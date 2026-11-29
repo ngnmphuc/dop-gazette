@@ -1,15 +1,15 @@
 {
  "cur": {
-  "pods": 15,
-  "en": 9,
-  "native": 9,
-  "names": 18,
+  "pods": 20,
+  "en": 12,
+  "native": 12,
+  "names": 24,
   "cycle": 0,
-  "names_prev": 18,
-  "feeds": 9,
-  "yt": 18,
-  "it": 3,
-  "itn": 3
+  "names_prev": 24,
+  "feeds": 19,
+  "yt": 4,
+  "it": 0,
+  "itn": 4
  },
  "feeds": {
   "team-deakins": {
@@ -25,8 +25,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T16:50:43Z",
-   "lastTry": "2026-11-29T16:50:43Z",
+   "lastOk": "2026-11-29T17:48:22Z",
+   "lastTry": "2026-11-29T17:48:22Z",
    "lastErr": ""
   },
   "cinematography-podcast": {
@@ -264,11 +264,86 @@
    "lastTry": "2026-11-29T16:50:43Z",
    "lastErr": ""
   },
-  "pod-da6ad943": {},
-  "pod-3b25820d": {},
-  "pod-51fab51d": {},
-  "pod-9b09fca1": {},
-  "pod-3c7e70fe": {},
+  "pod-da6ad943": {
+   "name": "Cinematographer Lifestyle: Presented By Frame Discreet",
+   "kind": "podcast",
+   "type": "craft",
+   "resolvedAt": "2026-11-29T17:48:22Z",
+   "url": "https://anchor.fm/s/9df03a0/podcast/rss",
+   "etag": "W/\"6d23-z70913baKopREdi+B6INAHD2r0o\"",
+   "lastMod": "",
+   "newest": "2023-05-14T04:58:17Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-29T17:48:22Z",
+   "lastTry": "2026-11-29T17:48:22Z",
+   "lastErr": ""
+  },
+  "pod-3b25820d": {
+   "name": "The Cinematographer 101 Podcast",
+   "kind": "podcast",
+   "type": "craft",
+   "resolvedAt": "2026-11-29T17:48:22Z",
+   "url": "https://rss.buzzsprout.com/2635309.rss",
+   "etag": "W/\"e52c61a278837f6ee0e3ed4d0feca4c6\"",
+   "lastMod": "Fri, 25 Sep 2026 16:54:21 GMT",
+   "newest": "2026-09-25T16:00:00Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-29T17:48:22Z",
+   "lastTry": "2026-11-29T17:48:22Z",
+   "lastErr": ""
+  },
+  "pod-51fab51d": {
+   "name": "The Cinematographer's Hustle Podcast",
+   "kind": "podcast",
+   "type": "craft",
+   "resolvedAt": "2026-11-29T17:48:22Z",
+   "url": "https://feeds.soundcloud.com/users/soundcloud:users:93120542/sounds.rss",
+   "etag": "",
+   "lastMod": "",
+   "newest": "2019-02-19T23:38:34Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-29T17:48:22Z",
+   "lastTry": "2026-11-29T17:48:22Z",
+   "lastErr": ""
+  },
+  "pod-9b09fca1": {
+   "name": "Kiwi Cinematographer",
+   "kind": "podcast",
+   "type": "craft",
+   "resolvedAt": "2026-11-29T17:48:22Z",
+   "url": "https://rss.libsyn.com/shows/286592/destinations/2205995.xml",
+   "etag": "W/\"d7afce7f47826d48af5ddff7c385811c\"",
+   "lastMod": "Thu, 05 Feb 2026 23:52:18 GMT",
+   "newest": "2022-08-23T20:56:11Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-29T17:48:22Z",
+   "lastTry": "2026-11-29T17:48:22Z",
+   "lastErr": ""
+  },
+  "pod-3c7e70fe": {
+   "name": "Cinematographer's Source",
+   "kind": "podcast",
+   "type": "craft",
+   "resolvedAt": "2026-11-29T17:48:22Z",
+   "url": "https://anchor.fm/s/dd5f7c/podcast/rss",
+   "etag": "W/\"f69-MWzrowyxlo9/Ax9yxTWljPQMQMU\"",
+   "lastMod": "",
+   "newest": "2017-09-10T16:58:55Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-29T17:48:22Z",
+   "lastTry": "2026-11-29T17:48:22Z",
+   "lastErr": ""
+  },
   "pod-da1158bd": {},
   "pod-fd3e4910": {},
   "pod-e226b3a5": {},
@@ -414,14 +489,14 @@
    "type": "film",
    "home": "https://variety.com/v/artisans/feed/",
    "url": "https://variety.com/v/artisans/feed/",
-   "etag": "W/\"3bb41fcead7ab374896ad66542da4d99\"",
-   "lastMod": "Sun, 29 Nov 2026 04:43:03 GMT",
+   "etag": "W/\"097b8d8787c718b8db8adacc3d070e2f\"",
+   "lastMod": "Sun, 29 Nov 2026 17:31:46 GMT",
    "newest": "2026-11-28T17:58:00Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T14:49:47Z",
-   "lastTry": "2026-11-29T14:49:47Z",
+   "lastOk": "2026-11-29T17:48:22Z",
+   "lastTry": "2026-11-29T17:48:22Z",
    "lastErr": ""
   },
   "deadline": {
@@ -430,14 +505,14 @@
    "type": "film",
    "home": "https://deadline.com/feed/",
    "url": "https://deadline.com/feed/",
-   "etag": "W/\"3444134e1ef23d804ed439baed93d7df\"",
-   "lastMod": "Sun, 29 Nov 2026 15:15:08 GMT",
-   "newest": "2026-11-29T15:15:00Z",
+   "etag": "W/\"bae9e5dd6d098d175c898f4b205a2ed4\"",
+   "lastMod": "Sun, 29 Nov 2026 17:33:19 GMT",
+   "newest": "2026-11-29T17:13:29Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T15:47:33Z",
-   "lastTry": "2026-11-29T15:47:33Z",
+   "lastOk": "2026-11-29T17:48:22Z",
+   "lastTry": "2026-11-29T17:48:22Z",
    "lastErr": ""
   },
   "hollywood-reporter": {
@@ -446,14 +521,14 @@
    "type": "film",
    "home": "https://www.hollywoodreporter.com/feed/",
    "url": "https://www.hollywoodreporter.com/feed/",
-   "etag": "W/\"e01241f73bab81919117cc04a002e3c3\"",
-   "lastMod": "Sun, 29 Nov 2026 05:35:21 GMT",
-   "newest": "2026-11-29T05:34:59Z",
+   "etag": "W/\"b6e185e7cf44c24a0c3ae8b73e9e1330\"",
+   "lastMod": "Sun, 29 Nov 2026 17:41:25 GMT",
+   "newest": "2026-11-29T16:53:07Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T15:47:33Z",
-   "lastTry": "2026-11-29T15:47:33Z",
+   "lastOk": "2026-11-29T17:48:22Z",
+   "lastTry": "2026-11-29T17:48:22Z",
    "lastErr": ""
   },
   "screen-daily": {
@@ -462,8 +537,8 @@
    "type": "film",
    "home": "https://www.screendaily.com/full-rss/",
    "ok": false,
-   "fails": 1,
-   "lastTry": "2026-11-29T15:47:33Z",
+   "fails": 2,
+   "lastTry": "2026-11-29T17:48:22Z",
    "lastErr": "HTTP 403"
   },
   "the-film-stage": {
@@ -478,8 +553,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T15:47:33Z",
-   "lastTry": "2026-11-29T15:47:33Z",
+   "lastOk": "2026-11-29T17:48:22Z",
+   "lastTry": "2026-11-29T17:48:22Z",
    "lastErr": ""
   },
   "moviemaker": {
@@ -488,14 +563,14 @@
    "type": "film",
    "home": "https://www.moviemaker.com/feed/",
    "url": "https://www.moviemaker.com/feed/",
-   "etag": "\"5a28bbb7e4c574a766c128a50fce1128\"",
-   "lastMod": "Sun, 29 Nov 2026 00:39:00 GMT",
-   "newest": "2026-11-29T00:39:00Z",
+   "etag": "\"653e60d4d8129045472e1c4703a2dc9e\"",
+   "lastMod": "Sun, 29 Nov 2026 17:01:00 GMT",
+   "newest": "2026-11-29T17:01:00Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T15:47:33Z",
-   "lastTry": "2026-11-29T15:47:33Z",
+   "lastOk": "2026-11-29T17:48:22Z",
+   "lastTry": "2026-11-29T17:48:22Z",
    "lastErr": ""
   },
   "little-white-lies": {
@@ -504,8 +579,8 @@
    "type": "film",
    "home": "https://lwlies.com/feed/",
    "ok": false,
-   "fails": 1,
-   "lastTry": "2026-11-29T15:47:33Z",
+   "fails": 2,
+   "lastTry": "2026-11-29T17:48:22Z",
    "lastErr": "fetch failed"
   },
   "cined": {
@@ -520,8 +595,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T15:47:33Z",
-   "lastTry": "2026-11-29T15:47:33Z",
+   "lastOk": "2026-11-29T17:48:22Z",
+   "lastTry": "2026-11-29T17:48:22Z",
    "lastErr": ""
   },
   "camerimage": {
@@ -530,8 +605,8 @@
    "type": "craft",
    "home": "https://camerimage.pl/en/feed/",
    "ok": false,
-   "fails": 1,
-   "lastTry": "2026-11-29T15:47:33Z",
+   "fails": 2,
+   "lastTry": "2026-11-29T17:48:22Z",
    "lastErr": "HTTP 404"
   },
   "afc": {
@@ -540,8 +615,8 @@
    "type": "craft",
    "home": "https://www.afcinema.com/spip.php?page=backend",
    "ok": false,
-   "fails": 1,
-   "lastTry": "2026-11-29T15:47:33Z",
+   "fails": 2,
+   "lastTry": "2026-11-29T17:48:22Z",
    "lastErr": "HTTP 403"
   },
   "vnexpress-giai-tri": {
@@ -582,8 +657,8 @@
    "type": "craft",
    "home": "https://www.youtube.com/@TeamDeakins",
    "ok": false,
-   "fails": 1,
-   "lastTry": "2026-11-29T14:49:47Z",
+   "fails": 2,
+   "lastTry": "2026-11-29T17:48:22Z",
    "lastErr": "HTTP 404"
   },
   "yt-in-depth-cine": {
@@ -596,8 +671,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T14:49:47Z",
-   "lastTry": "2026-11-29T14:49:47Z",
+   "lastOk": "2026-11-29T17:48:22Z",
+   "lastTry": "2026-11-29T17:48:22Z",
    "lastErr": ""
   },
   "yt-wandering-dp": {
@@ -610,8 +685,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T14:49:47Z",
-   "lastTry": "2026-11-29T14:49:47Z",
+   "lastOk": "2026-11-29T17:48:22Z",
+   "lastTry": "2026-11-29T17:48:22Z",
    "lastErr": ""
   },
   "yt-cinematography-database": {
@@ -624,8 +699,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T14:49:47Z",
-   "lastTry": "2026-11-29T14:49:47Z",
+   "lastOk": "2026-11-29T17:48:22Z",
+   "lastTry": "2026-11-29T17:48:22Z",
    "lastErr": ""
   },
   "yt-arri": {
@@ -792,23 +867,45 @@
    "lastTry": "2026-11-29T16:50:43Z",
    "lastErr": "HTTP 404"
   },
-  "yt-british-cinematographer": {},
-  "yt-filmlight": {}
+  "yt-british-cinematographer": {
+   "name": "British Cinematographer",
+   "kind": "youtube",
+   "type": "craft",
+   "home": "https://www.youtube.com/@britishcinematographer",
+   "channelId": "UC2dFrVTC9HlB_8LkpE6ylVQ",
+   "newest": "2026-11-17T16:30:02Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-29T17:48:22Z",
+   "lastTry": "2026-11-29T17:48:22Z",
+   "lastErr": ""
+  },
+  "yt-filmlight": {
+   "name": "@FilmLightTV",
+   "kind": "youtube",
+   "type": "film",
+   "home": "https://www.youtube.com/@FilmLightTV",
+   "ok": false,
+   "fails": 1,
+   "lastTry": "2026-11-29T17:48:22Z",
+   "lastErr": "HTTP 404"
+  }
  },
  "eng": {
   "bing": {
    "fails": 0,
-   "lastTry": "2026-11-29T16:50:43Z",
-   "lastOk": "2026-11-29T16:50:43Z",
+   "lastTry": "2026-11-29T17:48:22Z",
+   "lastOk": "2026-11-29T17:48:22Z",
    "lastErr": "",
-   "n": 27
+   "n": 36
   },
   "gnews": {
    "fails": 0,
-   "lastTry": "2026-11-29T16:50:43Z",
-   "lastOk": "2026-11-29T16:50:43Z",
+   "lastTry": "2026-11-29T17:48:22Z",
+   "lastOk": "2026-11-29T17:48:22Z",
    "lastErr": "",
-   "n": 9
+   "n": 12
   }
  },
  "discovered": {
@@ -1076,9 +1173,15 @@
   "carlo-di-palma": "2026-11-29T16:50:43Z",
   "charlotte-bruus-christensen": "2026-11-29T16:50:43Z",
   "chris-menges": "2026-11-29T16:50:43Z",
-  "christian-berger": "2026-11-29T16:50:43Z"
+  "christian-berger": "2026-11-29T16:50:43Z",
+  "christopher-doyle": "2026-11-29T17:48:22Z",
+  "chung-hoon-chung": "2026-11-29T17:48:22Z",
+  "claudio-miranda": "2026-11-29T17:48:22Z",
+  "conrad-l-hall": "2026-11-29T17:48:22Z",
+  "dante-spinotti": "2026-11-29T17:48:22Z",
+  "darius-khondji": "2026-11-29T17:48:22Z"
  },
- "updatedAt": "2026-11-29T16:50:43Z",
+ "updatedAt": "2026-11-29T17:48:22Z",
  "config": {
   "feeds": [
    {
