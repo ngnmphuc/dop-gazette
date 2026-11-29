@@ -1,3 +1,4 @@
 [
+{"at":"2026-11-29T15:47:33Z","ms":3333,"req":43,"fail":7,"raw":339,"added":44,"skipped":0,"via":{"pod":15,"bing":5,"gnews":5,"rss":3,"yt":9,"itunes":7},"pods":0,"errs":["afc: HTTP 403","little-white-lies: fetch failed","yt-kodak: HTTP 404","screen-daily: HTTP 403","camerimage: HTTP 404"]},
 {"at":"2026-11-29T14:49:47Z","ms":4085,"req":47,"fail":5,"raw":291,"added":105,"skipped":0,"via":{"pod":48,"bing":2,"gnews":0,"rss":39,"yt":9,"itunes":7},"pods":24,"errs":["american-cinematographer-podcast: không tìm thấy feed trên Apple Podcasts","theasc: HTTP 520","definition: HTTP 404","yt-team-deakins: HTTP 404"]}
 ]
