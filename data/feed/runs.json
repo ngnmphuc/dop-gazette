@@ -1,4 +1,5 @@
 [
+{"at":"2026-11-29T22:50:08Z","ms":3496,"req":36,"fail":4,"raw":242,"added":1,"skipped":0,"via":{"bing":0,"gnews":1,"rss":0,"itunes":0},"pods":0,"errs":["yt-camerimage: HTTP 404","yt-cooke: HTTP 404","yt-the-asc: HTTP 404","yt-filmlight: HTTP 404"]},
 {"at":"2026-11-29T21:50:11Z","ms":2738,"req":37,"fail":0,"raw":210,"added":5,"skipped":0,"via":{"bing":3,"gnews":1,"rss":0,"itunes":1},"pods":0,"errs":[]},
 {"at":"2026-11-29T20:52:07Z","ms":2698,"req":39,"fail":7,"raw":254,"added":4,"skipped":0,"via":{"bing":0,"gnews":4,"rss":0,"itunes":0},"pods":0,"errs":["afc: HTTP 403","little-white-lies: fetch failed","screen-daily: HTTP 403","yt-kodak: HTTP 404","camerimage: HTTP 404"]},
 {"at":"2026-11-29T20:22:58Z","ms":3740,"req":40,"fail":9,"raw":370,"added":22,"skipped":0,"via":{"bing":0,"gnews":21,"rss":1,"itunes":0},"pods":0,"errs":["afc: HTTP 403","theasc: HTTP 520","definition: HTTP 404","yt-cooke: HTTP 404","yt-the-asc: HTTP 404","yt-filmlight: HTTP 404","yt-team-deakins: HTTP 404"]},

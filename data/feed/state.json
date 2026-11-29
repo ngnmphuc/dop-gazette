@@ -1,15 +1,15 @@
 {
  "cur": {
-  "pods": 18,
-  "en": 7,
-  "native": 5,
-  "names": 54,
+  "pods": 2,
+  "en": 10,
+  "native": 8,
+  "names": 60,
   "cycle": 0,
-  "names_prev": 54,
-  "feeds": 12,
-  "yt": 14,
-  "it": 1,
-  "itn": 9
+  "names_prev": 60,
+  "feeds": 7,
+  "yt": 0,
+  "it": 2,
+  "itn": 10
  },
  "feeds": {
   "team-deakins": {
@@ -25,8 +25,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T21:50:11Z",
-   "lastTry": "2026-11-29T21:50:11Z",
+   "lastOk": "2026-11-29T22:50:08Z",
+   "lastTry": "2026-11-29T22:50:08Z",
    "lastErr": ""
   },
   "cinematography-podcast": {
@@ -42,8 +42,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T19:56:36Z",
-   "lastTry": "2026-11-29T19:56:36Z",
+   "lastOk": "2026-11-29T22:50:08Z",
+   "lastTry": "2026-11-29T22:50:08Z",
    "lastErr": ""
   },
   "wandering-dp": {
@@ -59,8 +59,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T19:56:36Z",
-   "lastTry": "2026-11-29T19:56:36Z",
+   "lastOk": "2026-11-29T22:50:08Z",
+   "lastTry": "2026-11-29T22:50:08Z",
    "lastErr": ""
   },
   "american-cinematographer-podcast": {
@@ -340,8 +340,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T17:48:22Z",
-   "lastTry": "2026-11-29T17:48:22Z",
+   "lastOk": "2026-11-29T22:50:08Z",
+   "lastTry": "2026-11-29T22:50:08Z",
    "lastErr": ""
   },
   "pod-da1158bd": {
@@ -356,8 +356,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T18:53:35Z",
-   "lastTry": "2026-11-29T18:53:35Z",
+   "lastOk": "2026-11-29T22:50:08Z",
+   "lastTry": "2026-11-29T22:50:08Z",
    "lastErr": ""
   },
   "pod-fd3e4910": {
@@ -447,8 +447,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T19:56:36Z",
-   "lastTry": "2026-11-29T19:56:36Z",
+   "lastOk": "2026-11-29T22:50:08Z",
+   "lastTry": "2026-11-29T22:50:08Z",
    "lastErr": ""
   },
   "british-cinematographer": {
@@ -463,8 +463,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T20:22:58Z",
-   "lastTry": "2026-11-29T20:22:58Z",
+   "lastOk": "2026-11-29T22:50:08Z",
+   "lastTry": "2026-11-29T22:50:08Z",
    "lastErr": ""
   },
   "theasc": {
@@ -489,8 +489,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T20:22:58Z",
-   "lastTry": "2026-11-29T20:22:58Z",
+   "lastOk": "2026-11-29T22:50:08Z",
+   "lastTry": "2026-11-29T22:50:08Z",
    "lastErr": ""
   },
   "definition": {
@@ -515,8 +515,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T21:50:11Z",
-   "lastTry": "2026-11-29T21:50:11Z",
+   "lastOk": "2026-11-29T22:50:08Z",
+   "lastTry": "2026-11-29T22:50:08Z",
    "lastErr": ""
   },
   "filmmaker-magazine": {
@@ -531,8 +531,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T21:50:11Z",
-   "lastTry": "2026-11-29T21:50:11Z",
+   "lastOk": "2026-11-29T22:50:08Z",
+   "lastTry": "2026-11-29T22:50:08Z",
    "lastErr": ""
   },
   "no-film-school": {
@@ -547,8 +547,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T21:50:11Z",
-   "lastTry": "2026-11-29T21:50:11Z",
+   "lastOk": "2026-11-29T22:50:08Z",
+   "lastTry": "2026-11-29T22:50:08Z",
    "lastErr": "",
    "n": 1
   },
@@ -564,8 +564,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T21:50:11Z",
-   "lastTry": "2026-11-29T21:50:11Z",
+   "lastOk": "2026-11-29T22:50:08Z",
+   "lastTry": "2026-11-29T22:50:08Z",
    "lastErr": ""
   },
   "indiewire": {
@@ -574,14 +574,14 @@
    "type": "film",
    "home": "https://www.indiewire.com/feed/",
    "url": "https://www.indiewire.com/feed/",
-   "etag": "W/\"f5182e1aed0dbe76ae6cd4799238400a\"",
-   "lastMod": "Sun, 29 Nov 2026 17:12:22 GMT",
+   "etag": "W/\"22de4c12f3cba3542644092fd7ce15e2\"",
+   "lastMod": "Sun, 29 Nov 2026 21:52:11 GMT",
    "newest": "2026-11-29T17:00:00Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T21:50:11Z",
-   "lastTry": "2026-11-29T21:50:11Z",
+   "lastOk": "2026-11-29T22:50:08Z",
+   "lastTry": "2026-11-29T22:50:08Z",
    "lastErr": ""
   },
   "variety-artisans": {
@@ -696,8 +696,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T20:52:07Z",
-   "lastTry": "2026-11-29T20:52:07Z",
+   "lastOk": "2026-11-29T22:50:08Z",
+   "lastTry": "2026-11-29T22:50:08Z",
    "lastErr": ""
   },
   "camerimage": {
@@ -732,8 +732,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T20:22:58Z",
-   "lastTry": "2026-11-29T20:22:58Z",
+   "lastOk": "2026-11-29T22:50:08Z",
+   "lastTry": "2026-11-29T22:50:08Z",
    "lastErr": ""
   },
   "dantri-giai-tri": {
@@ -742,14 +742,14 @@
    "type": "local",
    "home": "https://dantri.com.vn/rss/giai-tri.rss",
    "url": "https://dantri.com.vn/rss/giai-tri.rss",
-   "etag": "\"a0ff9603780dd1:0\"",
-   "lastMod": "Sun, 29 Nov 2026 19:25:21 GMT",
+   "etag": "\"829005180dd1:0\"",
+   "lastMod": "Sun, 29 Nov 2026 22:28:48 GMT",
    "newest": "2026-11-29T10:04:41Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T20:22:58Z",
-   "lastTry": "2026-11-29T20:22:58Z",
+   "lastOk": "2026-11-29T22:50:08Z",
+   "lastTry": "2026-11-29T22:50:08Z",
    "lastErr": ""
   },
   "yt-team-deakins": {
@@ -950,8 +950,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T19:56:36Z",
-   "lastTry": "2026-11-29T19:56:36Z",
+   "lastOk": "2026-11-29T22:50:08Z",
+   "lastTry": "2026-11-29T22:50:08Z",
    "lastErr": ""
   },
   "yt-camerimage": {
@@ -960,8 +960,8 @@
    "type": "craft",
    "home": "https://www.youtube.com/@camerimage",
    "ok": false,
-   "fails": 2,
-   "lastTry": "2026-11-29T19:56:36Z",
+   "fails": 3,
+   "lastTry": "2026-11-29T22:50:08Z",
    "lastErr": "HTTP 404"
   },
   "yt-cooke": {
@@ -970,8 +970,8 @@
    "type": "craft",
    "home": "https://www.youtube.com/@CookeOpticsTV",
    "ok": false,
-   "fails": 2,
-   "lastTry": "2026-11-29T20:22:58Z",
+   "fails": 3,
+   "lastTry": "2026-11-29T22:50:08Z",
    "lastErr": "HTTP 404"
   },
   "yt-the-asc": {
@@ -980,8 +980,8 @@
    "type": "craft",
    "home": "https://www.youtube.com/@theasc",
    "ok": false,
-   "fails": 2,
-   "lastTry": "2026-11-29T20:22:58Z",
+   "fails": 3,
+   "lastTry": "2026-11-29T22:50:08Z",
    "lastErr": "HTTP 404"
   },
   "yt-british-cinematographer": {
@@ -994,8 +994,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T20:22:58Z",
-   "lastTry": "2026-11-29T20:22:58Z",
+   "lastOk": "2026-11-29T22:50:08Z",
+   "lastTry": "2026-11-29T22:50:08Z",
    "lastErr": ""
   },
   "yt-filmlight": {
@@ -1004,25 +1004,25 @@
    "type": "film",
    "home": "https://www.youtube.com/@FilmLightTV",
    "ok": false,
-   "fails": 2,
-   "lastTry": "2026-11-29T20:22:58Z",
+   "fails": 3,
+   "lastTry": "2026-11-29T22:50:08Z",
    "lastErr": "HTTP 404"
   }
  },
  "eng": {
   "bing": {
    "fails": 0,
-   "lastTry": "2026-11-29T21:50:11Z",
-   "lastOk": "2026-11-29T21:50:11Z",
+   "lastTry": "2026-11-29T22:50:08Z",
+   "lastOk": "2026-11-29T22:50:08Z",
    "lastErr": "",
-   "n": 79
+   "n": 88
   },
   "gnews": {
    "fails": 0,
-   "lastTry": "2026-11-29T21:50:11Z",
-   "lastOk": "2026-11-29T21:50:11Z",
+   "lastTry": "2026-11-29T22:50:08Z",
+   "lastOk": "2026-11-29T22:50:08Z",
    "lastErr": "",
-   "n": 31
+   "n": 34
   }
  },
  "discovered": {
@@ -1266,9 +1266,15 @@
   "jean-yves-escoffier": "2026-11-29T21:50:11Z",
   "jeff-cronenweth": "2026-11-29T21:50:11Z",
   "jingsong-dong": "2026-11-29T21:50:11Z",
-  "john-alcott": "2026-11-29T21:50:11Z"
+  "john-alcott": "2026-11-29T21:50:11Z",
+  "john-f-seitz": "2026-11-29T22:50:08Z",
+  "john-seale": "2026-11-29T22:50:08Z",
+  "jordan-cronenweth": "2026-11-29T22:50:08Z",
+  "joseph-f-biroc": "2026-11-29T22:50:08Z",
+  "jost-vacano": "2026-11-29T22:50:08Z",
+  "kazue-nagatsuka": "2026-11-29T22:50:08Z"
  },
- "updatedAt": "2026-11-29T21:50:11Z",
+ "updatedAt": "2026-11-29T22:50:08Z",
  "config": {
   "feeds": [
    {
