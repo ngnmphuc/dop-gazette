@@ -1,15 +1,15 @@
 {
  "cur": {
-  "pods": 10,
-  "en": 6,
-  "native": 6,
-  "names": 12,
+  "pods": 15,
+  "en": 9,
+  "native": 9,
+  "names": 18,
   "cycle": 0,
-  "names_prev": 12,
-  "feeds": 20,
-  "yt": 12,
-  "it": 2,
-  "itn": 2
+  "names_prev": 18,
+  "feeds": 9,
+  "yt": 18,
+  "it": 3,
+  "itn": 3
  },
  "feeds": {
   "team-deakins": {
@@ -25,8 +25,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T15:47:33Z",
-   "lastTry": "2026-11-29T15:47:33Z",
+   "lastOk": "2026-11-29T16:50:43Z",
+   "lastTry": "2026-11-29T16:50:43Z",
    "lastErr": ""
   },
   "cinematography-podcast": {
@@ -184,11 +184,86 @@
    "lastTry": "2026-11-29T15:47:33Z",
    "lastErr": ""
   },
-  "pod-1c416524": {},
-  "pod-249593c1": {},
-  "pod-53d6a720": {},
-  "pod-3749faf7": {},
-  "pod-8976cc17": {},
+  "pod-1c416524": {
+   "name": "Cinematography for Actors",
+   "kind": "podcast",
+   "type": "craft",
+   "resolvedAt": "2026-11-29T16:50:43Z",
+   "url": "https://rss.buzzsprout.com/2280359.rss",
+   "etag": "W/\"c98d2f98f25f2ffd3ec892d5e09b15b4\"",
+   "lastMod": "Mon, 23 Nov 2026 21:24:32 GMT",
+   "newest": "2026-11-10T17:00:00Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-29T16:50:43Z",
+   "lastTry": "2026-11-29T16:50:43Z",
+   "lastErr": ""
+  },
+  "pod-249593c1": {
+   "name": "Check2 Studios - Cinematography and Video Production Tutorials \"How We Shot It\"",
+   "kind": "podcast",
+   "type": "craft",
+   "resolvedAt": "2026-11-29T16:50:43Z",
+   "url": "https://rss.libsyn.com/shows/126418/destinations/755622.xml",
+   "etag": "W/\"e19746432640587df4ccea20f8769bf7\"",
+   "lastMod": "Thu, 11 Dec 2025 02:10:46 GMT",
+   "newest": "2018-09-09T13:31:23Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-29T16:50:43Z",
+   "lastTry": "2026-11-29T16:50:43Z",
+   "lastErr": ""
+  },
+  "pod-53d6a720": {
+   "name": "Untitled Cinematography Podcast",
+   "kind": "podcast",
+   "type": "craft",
+   "resolvedAt": "2026-11-29T16:50:43Z",
+   "url": "https://www.robertmichaelonline.com/podcast/?format=rss",
+   "etag": "W/\"f08adf71d085d0aa709b438006a6f82c\"",
+   "lastMod": "",
+   "newest": "2024-12-16T19:00:31Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-29T16:50:43Z",
+   "lastTry": "2026-11-29T16:50:43Z",
+   "lastErr": ""
+  },
+  "pod-3749faf7": {
+   "name": "Game Cinematography Podcast",
+   "kind": "podcast",
+   "type": "craft",
+   "resolvedAt": "2026-11-29T16:50:43Z",
+   "url": "https://anchor.fm/s/5ab5ccdc/podcast/rss",
+   "etag": "W/\"b87-lmER94p4KoFXsF1DganYnmtbHwo\"",
+   "lastMod": "",
+   "newest": "2021-05-11T12:29:32Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-29T16:50:43Z",
+   "lastTry": "2026-11-29T16:50:43Z",
+   "lastErr": ""
+  },
+  "pod-8976cc17": {
+   "name": "Berlinale - Un balado sur la critique cinématographie",
+   "kind": "podcast",
+   "type": "craft",
+   "resolvedAt": "2026-11-29T16:50:43Z",
+   "url": "https://media.rss.com/berlinale/feed.xml",
+   "etag": "W/\"edc18e6c78cf94ba34ab32471f5e3814\"",
+   "lastMod": "Fri, 13 Nov 2026 21:23:25 GMT",
+   "newest": "2026-06-08T13:00:00Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-29T16:50:43Z",
+   "lastTry": "2026-11-29T16:50:43Z",
+   "lastErr": ""
+  },
   "pod-da6ad943": {},
   "pod-3b25820d": {},
   "pod-51fab51d": {},
@@ -213,8 +288,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T14:49:47Z",
-   "lastTry": "2026-11-29T14:49:47Z",
+   "lastOk": "2026-11-29T16:50:43Z",
+   "lastTry": "2026-11-29T16:50:43Z",
    "lastErr": ""
   },
   "theasc": {
@@ -223,9 +298,9 @@
    "type": "craft",
    "home": "https://theasc.com/feed",
    "ok": false,
-   "fails": 1,
-   "lastTry": "2026-11-29T14:49:47Z",
-   "lastErr": "HTTP 520"
+   "fails": 2,
+   "lastTry": "2026-11-29T16:50:43Z",
+   "lastErr": "không phải RSS"
   },
   "cinematography-world": {
    "name": "Cinematography World",
@@ -237,11 +312,11 @@
    "lastMod": "Fri, 27 Nov 2026 15:18:32 GMT",
    "newest": "2026-11-27T12:28:59Z",
    "first": true,
-   "ok": true,
-   "fails": 0,
+   "ok": false,
+   "fails": 1,
    "lastOk": "2026-11-29T14:49:47Z",
-   "lastTry": "2026-11-29T14:49:47Z",
-   "lastErr": ""
+   "lastTry": "2026-11-29T16:50:43Z",
+   "lastErr": "không phải RSS"
   },
   "definition": {
    "name": "Definition Magazine",
@@ -249,8 +324,8 @@
    "type": "film",
    "home": "https://definitionmagazine.com/feed/",
    "ok": false,
-   "fails": 1,
-   "lastTry": "2026-11-29T14:49:47Z",
+   "fails": 2,
+   "lastTry": "2026-11-29T16:50:43Z",
    "lastErr": "HTTP 404"
   },
   "the-credits": {
@@ -265,8 +340,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T14:49:47Z",
-   "lastTry": "2026-11-29T14:49:47Z",
+   "lastOk": "2026-11-29T16:50:43Z",
+   "lastTry": "2026-11-29T16:50:43Z",
    "lastErr": ""
   },
   "filmmaker-magazine": {
@@ -281,8 +356,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T14:49:47Z",
-   "lastTry": "2026-11-29T14:49:47Z",
+   "lastOk": "2026-11-29T16:50:43Z",
+   "lastTry": "2026-11-29T16:50:43Z",
    "lastErr": ""
   },
   "no-film-school": {
@@ -297,8 +372,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T14:49:47Z",
-   "lastTry": "2026-11-29T14:49:47Z",
+   "lastOk": "2026-11-29T16:50:43Z",
+   "lastTry": "2026-11-29T16:50:43Z",
    "lastErr": ""
   },
   "below-the-line": {
@@ -313,8 +388,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T14:49:47Z",
-   "lastTry": "2026-11-29T14:49:47Z",
+   "lastOk": "2026-11-29T16:50:43Z",
+   "lastTry": "2026-11-29T16:50:43Z",
    "lastErr": ""
   },
   "indiewire": {
@@ -323,14 +398,14 @@
    "type": "film",
    "home": "https://www.indiewire.com/feed/",
    "url": "https://www.indiewire.com/feed/",
-   "etag": "W/\"ddaf9902e6e0d7deb87b78f07373d948\"",
-   "lastMod": "Fri, 27 Nov 2026 22:08:06 GMT",
-   "newest": "2026-11-27T20:30:00Z",
+   "etag": "W/\"6c20f69835e0fb9e68090b695c9ff04a\"",
+   "lastMod": "Sun, 29 Nov 2026 16:35:14 GMT",
+   "newest": "2026-11-29T16:18:36Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T14:49:47Z",
-   "lastTry": "2026-11-29T14:49:47Z",
+   "lastOk": "2026-11-29T16:50:43Z",
+   "lastTry": "2026-11-29T16:50:43Z",
    "lastErr": ""
   },
   "variety-artisans": {
@@ -485,7 +560,22 @@
    "lastTry": "2026-11-29T15:47:33Z",
    "lastErr": ""
   },
-  "dantri-giai-tri": {},
+  "dantri-giai-tri": {
+   "name": "Dân trí Giải trí",
+   "kind": "rss",
+   "type": "local",
+   "home": "https://dantri.com.vn/rss/giai-tri.rss",
+   "url": "https://dantri.com.vn/rss/giai-tri.rss",
+   "etag": "\"c3b78bb21e80dd1:0\"",
+   "lastMod": "Sun, 29 Nov 2026 16:28:42 GMT",
+   "newest": "2026-11-29T10:04:41Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-29T16:50:43Z",
+   "lastTry": "2026-11-29T16:50:43Z",
+   "lastErr": ""
+  },
   "yt-team-deakins": {
    "name": "@TeamDeakins",
    "kind": "youtube",
@@ -630,29 +720,95 @@
    "lastTry": "2026-11-29T15:47:33Z",
    "lastErr": ""
   },
-  "yt-indiewire": {},
-  "yt-variety": {},
-  "yt-criterion": {},
-  "yt-camerimage": {},
-  "yt-cooke": {},
-  "yt-the-asc": {},
+  "yt-indiewire": {
+   "name": "IndieWire",
+   "kind": "youtube",
+   "type": "film",
+   "home": "https://www.youtube.com/@IndieWire",
+   "channelId": "UCtHwCi9Em8nWcpyF4z3aTNw",
+   "newest": "2026-11-27T23:00:08Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-29T16:50:43Z",
+   "lastTry": "2026-11-29T16:50:43Z",
+   "lastErr": ""
+  },
+  "yt-variety": {
+   "name": "Variety",
+   "kind": "youtube",
+   "type": "film",
+   "home": "https://www.youtube.com/@Variety",
+   "channelId": "UCgRQHK8Ttr1j9xCEpCAlgbQ",
+   "newest": "2026-11-27T16:10:30Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-29T16:50:43Z",
+   "lastTry": "2026-11-29T16:50:43Z",
+   "lastErr": ""
+  },
+  "yt-criterion": {
+   "name": "CRITERION",
+   "kind": "youtube",
+   "type": "film",
+   "home": "https://www.youtube.com/@CriterionCollection",
+   "channelId": "UCAP57cF-FSjJKzzXg7ntPlQ",
+   "newest": "2026-11-27T20:26:56Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-29T16:50:43Z",
+   "lastTry": "2026-11-29T16:50:43Z",
+   "lastErr": ""
+  },
+  "yt-camerimage": {
+   "name": "@camerimage",
+   "kind": "youtube",
+   "type": "craft",
+   "home": "https://www.youtube.com/@camerimage",
+   "ok": false,
+   "fails": 1,
+   "lastTry": "2026-11-29T16:50:43Z",
+   "lastErr": "HTTP 404"
+  },
+  "yt-cooke": {
+   "name": "@CookeOpticsTV",
+   "kind": "youtube",
+   "type": "craft",
+   "home": "https://www.youtube.com/@CookeOpticsTV",
+   "ok": false,
+   "fails": 1,
+   "lastTry": "2026-11-29T16:50:43Z",
+   "lastErr": "HTTP 404"
+  },
+  "yt-the-asc": {
+   "name": "@theasc",
+   "kind": "youtube",
+   "type": "craft",
+   "home": "https://www.youtube.com/@theasc",
+   "ok": false,
+   "fails": 1,
+   "lastTry": "2026-11-29T16:50:43Z",
+   "lastErr": "HTTP 404"
+  },
   "yt-british-cinematographer": {},
   "yt-filmlight": {}
  },
  "eng": {
   "bing": {
    "fails": 0,
-   "lastTry": "2026-11-29T15:47:33Z",
-   "lastOk": "2026-11-29T15:47:33Z",
+   "lastTry": "2026-11-29T16:50:43Z",
+   "lastOk": "2026-11-29T16:50:43Z",
    "lastErr": "",
-   "n": 18
+   "n": 27
   },
   "gnews": {
    "fails": 0,
-   "lastTry": "2026-11-29T15:47:33Z",
-   "lastOk": "2026-11-29T15:47:33Z",
+   "lastTry": "2026-11-29T16:50:43Z",
+   "lastOk": "2026-11-29T16:50:43Z",
    "lastErr": "",
-   "n": 6
+   "n": 9
   }
  },
  "discovered": {
@@ -914,9 +1070,15 @@
   "ben-richardson": "2026-11-29T15:47:33Z",
   "bill-pope": "2026-11-29T15:47:33Z",
   "bradford-young": "2026-11-29T15:47:33Z",
-  "bruce-surtees": "2026-11-29T15:47:33Z"
+  "bruce-surtees": "2026-11-29T15:47:33Z",
+  "bruno-delbonnel": "2026-11-29T16:50:43Z",
+  "caleb-deschanel": "2026-11-29T16:50:43Z",
+  "carlo-di-palma": "2026-11-29T16:50:43Z",
+  "charlotte-bruus-christensen": "2026-11-29T16:50:43Z",
+  "chris-menges": "2026-11-29T16:50:43Z",
+  "christian-berger": "2026-11-29T16:50:43Z"
  },
- "updatedAt": "2026-11-29T15:47:33Z",
+ "updatedAt": "2026-11-29T16:50:43Z",
  "config": {
   "feeds": [
    {
