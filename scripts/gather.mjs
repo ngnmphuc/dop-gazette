@@ -450,6 +450,8 @@ for (const line of seenText.split("\n")) {
   seenLines.push(line);
 }
 
+// Bài đăng mạng xã hội: không phải bài báo, bỏ.
+const SOCIAL = /(^|\.)(facebook\.com|fb\.com|instagram\.com|x\.com|twitter\.com|tiktok\.com|threads\.net|pinterest\.com|linkedin\.com)$/;
 const AGGREGATOR = new Set(["news.google.com", "bing.com", "msn.com", "youtube.com", "podcasts.apple.com", "itunes.apple.com", "yahoo.com", "news.yahoo.com", "flipboard.com", "newsbreak.com", "ground.news"]);
 const knownDomains = new Set([...SOURCES.map((s) => (s.domain || hostOf(s.url) || "").replace(/^www\./, "")), ...CFG.feeds.map((f) => hostOf(f.url))].filter(Boolean));
 const filmDomains = new Set([...knownDomains, "variety.com", "deadline.com", "hollywoodreporter.com", "indiewire.com", "screendaily.com", "filmmakermagazine.com", "nofilmschool.com", "theasc.com", "britishcinematographer.co.uk", "ascmag.com", "imdb.com", "letterboxd.com", "thewrap.com", "collider.com", "slashfilm.com", "empireonline.com", "bfi.org.uk", "cinema.de", "cine21.com"]);
@@ -461,6 +463,7 @@ const rawBy = {};
 for (const r of raws) rawBy[r.via] = (rawBy[r.via] || 0) + 1;
 for (const r of raws) {
   if (!r.title || !/^https?:\/\//i.test(r.url || "") || isPromo(r.title)) continue;
+  if (SOCIAL.test(r.dom || "") || /^(facebook|instagram|tiktok|x|threads)$/i.test(r.src || "")) continue;
   const cu = r.direct === false ? r.url : canonUrl(r.url);
   if (!cu) continue;
   const k1 = hash(cu);

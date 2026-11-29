@@ -23,6 +23,7 @@ function clean(x) {
   }
   const text = x.t + " " + (x.x || "");
   if (isPromo(x.t)) return null;
+  if (/(^|\.)(facebook\.com|fb\.com|instagram\.com|x\.com|twitter\.com|tiktok\.com|threads\.net|pinterest\.com|linkedin\.com)$/.test(x.d || "") || /^(facebook|instagram|tiktok|x|threads)$/i.test(x.s || "")) return null;
   const names = match(text);
   if (SEARCH.has(x.v) && !(hasStrong(text) || (names.length && hasFilm(text)))) return null;
   if (names.length) x.n = names; else delete x.n;
