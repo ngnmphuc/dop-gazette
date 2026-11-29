@@ -1,15 +1,15 @@
 {
  "cur": {
-  "pods": 13,
-  "en": 4,
-  "native": 2,
-  "names": 48,
+  "pods": 18,
+  "en": 7,
+  "native": 5,
+  "names": 54,
   "cycle": 0,
-  "names_prev": 48,
-  "feeds": 17,
-  "yt": 8,
-  "it": 0,
-  "itn": 8
+  "names_prev": 54,
+  "feeds": 12,
+  "yt": 14,
+  "it": 1,
+  "itn": 9
  },
  "feeds": {
   "team-deakins": {
@@ -25,8 +25,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T20:52:07Z",
-   "lastTry": "2026-11-29T20:52:07Z",
+   "lastOk": "2026-11-29T21:50:11Z",
+   "lastTry": "2026-11-29T21:50:11Z",
    "lastErr": ""
   },
   "cinematography-podcast": {
@@ -244,8 +244,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T16:50:43Z",
-   "lastTry": "2026-11-29T16:50:43Z",
+   "lastOk": "2026-11-29T21:50:11Z",
+   "lastTry": "2026-11-29T21:50:11Z",
    "lastErr": ""
   },
   "pod-8976cc17": {
@@ -276,8 +276,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T17:48:22Z",
-   "lastTry": "2026-11-29T17:48:22Z",
+   "lastOk": "2026-11-29T21:50:11Z",
+   "lastTry": "2026-11-29T21:50:11Z",
    "lastErr": ""
   },
   "pod-3b25820d": {
@@ -292,8 +292,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T17:48:22Z",
-   "lastTry": "2026-11-29T17:48:22Z",
+   "lastOk": "2026-11-29T21:50:11Z",
+   "lastTry": "2026-11-29T21:50:11Z",
    "lastErr": ""
   },
   "pod-51fab51d": {
@@ -308,8 +308,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T17:48:22Z",
-   "lastTry": "2026-11-29T17:48:22Z",
+   "lastOk": "2026-11-29T21:50:11Z",
+   "lastTry": "2026-11-29T21:50:11Z",
    "lastErr": ""
   },
   "pod-9b09fca1": {
@@ -324,8 +324,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T17:48:22Z",
-   "lastTry": "2026-11-29T17:48:22Z",
+   "lastOk": "2026-11-29T21:50:11Z",
+   "lastTry": "2026-11-29T21:50:11Z",
    "lastErr": ""
   },
   "pod-3c7e70fe": {
@@ -515,8 +515,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T20:22:58Z",
-   "lastTry": "2026-11-29T20:22:58Z",
+   "lastOk": "2026-11-29T21:50:11Z",
+   "lastTry": "2026-11-29T21:50:11Z",
    "lastErr": ""
   },
   "filmmaker-magazine": {
@@ -531,8 +531,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T20:22:58Z",
-   "lastTry": "2026-11-29T20:22:58Z",
+   "lastOk": "2026-11-29T21:50:11Z",
+   "lastTry": "2026-11-29T21:50:11Z",
    "lastErr": ""
   },
   "no-film-school": {
@@ -547,8 +547,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T20:22:58Z",
-   "lastTry": "2026-11-29T20:22:58Z",
+   "lastOk": "2026-11-29T21:50:11Z",
+   "lastTry": "2026-11-29T21:50:11Z",
    "lastErr": "",
    "n": 1
   },
@@ -564,8 +564,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T18:53:35Z",
-   "lastTry": "2026-11-29T18:53:35Z",
+   "lastOk": "2026-11-29T21:50:11Z",
+   "lastTry": "2026-11-29T21:50:11Z",
    "lastErr": ""
   },
   "indiewire": {
@@ -580,8 +580,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T19:56:36Z",
-   "lastTry": "2026-11-29T19:56:36Z",
+   "lastOk": "2026-11-29T21:50:11Z",
+   "lastTry": "2026-11-29T21:50:11Z",
    "lastErr": ""
   },
   "variety-artisans": {
@@ -590,14 +590,14 @@
    "type": "film",
    "home": "https://variety.com/v/artisans/feed/",
    "url": "https://variety.com/v/artisans/feed/",
-   "etag": "W/\"07a78f6b5344ef12db32e51adbab11ae\"",
-   "lastMod": "Sun, 29 Nov 2026 18:18:42 GMT",
+   "etag": "W/\"b2f37d860be2b0a4fe6d641e192a200b\"",
+   "lastMod": "Sun, 29 Nov 2026 20:30:56 GMT",
    "newest": "2026-11-28T17:58:00Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T20:52:07Z",
-   "lastTry": "2026-11-29T20:52:07Z",
+   "lastOk": "2026-11-29T21:50:11Z",
+   "lastTry": "2026-11-29T21:50:11Z",
    "lastErr": ""
   },
   "deadline": {
@@ -606,14 +606,14 @@
    "type": "film",
    "home": "https://deadline.com/feed/",
    "url": "https://deadline.com/feed/",
-   "etag": "W/\"720e4868f1d92df6e6df12da021d86ac\"",
-   "lastMod": "Sun, 29 Nov 2026 20:51:03 GMT",
-   "newest": "2026-11-29T20:50:52Z",
+   "etag": "W/\"8474efa09a6306d7dbae9e1c355ed409\"",
+   "lastMod": "Sun, 29 Nov 2026 21:19:10 GMT",
+   "newest": "2026-11-29T21:16:20Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T20:52:07Z",
-   "lastTry": "2026-11-29T20:52:07Z",
+   "lastOk": "2026-11-29T21:50:11Z",
+   "lastTry": "2026-11-29T21:50:11Z",
    "lastErr": ""
   },
   "hollywood-reporter": {
@@ -622,14 +622,14 @@
    "type": "film",
    "home": "https://www.hollywoodreporter.com/feed/",
    "url": "https://www.hollywoodreporter.com/feed/",
-   "etag": "W/\"dd184e0ceb45e4cd40c8f41b36bcc104\"",
-   "lastMod": "Sun, 29 Nov 2026 19:32:46 GMT",
-   "newest": "2026-11-29T19:32:40Z",
+   "etag": "W/\"51efafc67df395f0e3157d59fd8c902a\"",
+   "lastMod": "Sun, 29 Nov 2026 21:26:17 GMT",
+   "newest": "2026-11-29T21:26:10Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T20:52:07Z",
-   "lastTry": "2026-11-29T20:52:07Z",
+   "lastOk": "2026-11-29T21:50:11Z",
+   "lastTry": "2026-11-29T21:50:11Z",
    "lastErr": ""
   },
   "screen-daily": {
@@ -654,8 +654,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T20:52:07Z",
-   "lastTry": "2026-11-29T20:52:07Z",
+   "lastOk": "2026-11-29T21:50:11Z",
+   "lastTry": "2026-11-29T21:50:11Z",
    "lastErr": ""
   },
   "moviemaker": {
@@ -670,8 +670,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T20:52:07Z",
-   "lastTry": "2026-11-29T20:52:07Z",
+   "lastOk": "2026-11-29T21:50:11Z",
+   "lastTry": "2026-11-29T21:50:11Z",
    "lastErr": ""
   },
   "little-white-lies": {
@@ -866,8 +866,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T18:53:35Z",
-   "lastTry": "2026-11-29T18:53:35Z",
+   "lastOk": "2026-11-29T21:50:11Z",
+   "lastTry": "2026-11-29T21:50:11Z",
    "lastErr": ""
   },
   "yt-studiobinder": {
@@ -880,8 +880,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T18:53:35Z",
-   "lastTry": "2026-11-29T18:53:35Z",
+   "lastOk": "2026-11-29T21:50:11Z",
+   "lastTry": "2026-11-29T21:50:11Z",
    "lastErr": ""
   },
   "yt-bafta": {
@@ -894,8 +894,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T19:56:36Z",
-   "lastTry": "2026-11-29T19:56:36Z",
+   "lastOk": "2026-11-29T21:50:11Z",
+   "lastTry": "2026-11-29T21:50:11Z",
    "lastErr": ""
   },
   "yt-oscars": {
@@ -908,8 +908,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T19:56:36Z",
-   "lastTry": "2026-11-29T19:56:36Z",
+   "lastOk": "2026-11-29T21:50:11Z",
+   "lastTry": "2026-11-29T21:50:11Z",
    "lastErr": ""
   },
   "yt-indiewire": {
@@ -922,8 +922,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T19:56:36Z",
-   "lastTry": "2026-11-29T19:56:36Z",
+   "lastOk": "2026-11-29T21:50:11Z",
+   "lastTry": "2026-11-29T21:50:11Z",
    "lastErr": ""
   },
   "yt-variety": {
@@ -936,8 +936,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T19:56:36Z",
-   "lastTry": "2026-11-29T19:56:36Z",
+   "lastOk": "2026-11-29T21:50:11Z",
+   "lastTry": "2026-11-29T21:50:11Z",
    "lastErr": ""
   },
   "yt-criterion": {
@@ -1012,17 +1012,17 @@
  "eng": {
   "bing": {
    "fails": 0,
-   "lastTry": "2026-11-29T20:52:07Z",
-   "lastOk": "2026-11-29T20:52:07Z",
+   "lastTry": "2026-11-29T21:50:11Z",
+   "lastOk": "2026-11-29T21:50:11Z",
    "lastErr": "",
-   "n": 70
+   "n": 79
   },
   "gnews": {
    "fails": 0,
-   "lastTry": "2026-11-29T20:52:07Z",
-   "lastOk": "2026-11-29T20:52:07Z",
+   "lastTry": "2026-11-29T21:50:11Z",
+   "lastOk": "2026-11-29T21:50:11Z",
    "lastErr": "",
-   "n": 27
+   "n": 31
   }
  },
  "discovered": {
@@ -1260,9 +1260,15 @@
   "hong-kyung-pyo": "2026-11-29T20:52:07Z",
   "hoyte-van-hoytema": "2026-11-29T20:52:07Z",
   "jack-cardiff": "2026-11-29T20:52:07Z",
-  "jack-n-green": "2026-11-29T20:52:07Z"
+  "jack-n-green": "2026-11-29T20:52:07Z",
+  "janusz-kaminski": "2026-11-29T21:50:11Z",
+  "jarin-blaschke": "2026-11-29T21:50:11Z",
+  "jean-yves-escoffier": "2026-11-29T21:50:11Z",
+  "jeff-cronenweth": "2026-11-29T21:50:11Z",
+  "jingsong-dong": "2026-11-29T21:50:11Z",
+  "john-alcott": "2026-11-29T21:50:11Z"
  },
- "updatedAt": "2026-11-29T20:52:07Z",
+ "updatedAt": "2026-11-29T21:50:11Z",
  "config": {
   "feeds": [
    {
