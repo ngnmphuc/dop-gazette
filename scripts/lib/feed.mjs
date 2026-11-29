@@ -32,13 +32,54 @@ function atomLink(block) {
   return first;
 }
 
+/** Ảnh https hợp lệ (http được nâng lên https; ảnh lỗi sẽ bị trang ẩn đi). */
+export function httpsImage(u, base) {
+  if (!u) return "";
+  try {
+    const url = new URL(decodeEntities(String(u).trim()), base || undefined);
+    if (url.protocol === "http:") url.protocol = "https:";
+    if (url.protocol !== "https:") return "";
+    if (/\.(svg|gif)(\?|$)/i.test(url.pathname) || /pixel|spacer|blank|1x1|feedburner|gravatar|emoji/i.test(url.href)) return "";
+    return url.toString();
+  } catch {
+    return "";
+  }
+}
+
+/** Ảnh đầu tiên của một mục RSS/Atom: media:thumbnail, media:content, enclosure ảnh, itunes:image, News:Image, <img> trong mô tả. */
+function itemImage(b) {
+  const tryAttr = (re) => {
+    const m = b.match(re);
+    return m ? m[1] : "";
+  };
+  const cands = [
+    tryAttr(/<media:thumbnail\b[^>]*\burl\s*=\s*["']([^"']+)["']/i),
+    tryAttr(/<media:content\b(?=[^>]*\b(?:medium\s*=\s*["']image["']|type\s*=\s*["']image\/))[^>]*\burl\s*=\s*["']([^"']+)["']/i),
+    tryAttr(/<media:content\b[^>]*\burl\s*=\s*["']([^"']+\.(?:jpe?g|png|webp)(?:\?[^"']*)?)["']/i),
+    tryAttr(/<enclosure\b(?=[^>]*\btype\s*=\s*["']image\/)[^>]*\burl\s*=\s*["']([^"']+)["']/i),
+    tryAttr(/<itunes:image\b[^>]*\bhref\s*=\s*["']([^"']+)["']/i),
+    unwrap((b.match(/<News:Image>([\s\S]*?)<\/News:Image>/i) || [])[1] || ""),
+  ];
+  for (const c of cands) {
+    const u = httpsImage(c);
+    if (u) return u;
+  }
+  const html = decodeEntities(unwrap(inner(b, "content:encoded") || inner(b, "description") || inner(b, "content") || inner(b, "summary")));
+  for (const m of html.matchAll(/<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi)) {
+    if (/\bwidth\s*=\s*["']?1["'\s>]/i.test(m[0])) continue;
+    const u = httpsImage(m[1]);
+    if (u) return u;
+  }
+  return "";
+}
+
 export function looksLikeFeed(text) {
   const head = String(text).slice(0, 3000);
   return /<rss[\s>]|<feed[\s>]|<rdf:RDF[\s>]/i.test(head);
 }
 
 /**
- * Trả về { title, items: [{ title, link, guid, pub, desc, source, sourceUrl, duration, enclosure, videoId }] }.
+ * Trả về { title, image, items: [{ title, link, guid, pub, desc, source, sourceUrl, duration, enclosure, videoId, author, img }] }.
  */
 export function parseFeed(xml) {
   const text = String(xml ?? "");
@@ -47,6 +88,7 @@ export function parseFeed(xml) {
   const firstItem = text.search(atom ? /<entry[\s>]/i : /<item[\s>]/i);
   const chanPart = firstItem > 0 ? text.slice(0, firstItem) : text.slice(0, 4000);
   const feedTitle = stripHtml(inner(chanPart, "title"));
+  const feedImage = httpsImage((chanPart.match(/<itunes:image\b[^>]*\bhref\s*=\s*["']([^"']+)["']/i) || [])[1] || inner(inner(chanPart, "image"), "url") || inner(chanPart, "logo") || inner(chanPart, "icon"));
   const blocks = text.match(atom ? /<entry[\s>][\s\S]*?<\/entry>/gi : /<item[\s>][\s\S]*?<\/item>/gi) || [];
   const items = [];
   for (const b of blocks) {
@@ -70,9 +112,10 @@ export function parseFeed(xml) {
     const videoId = stripHtml(inner(b, "yt:videoId"));
     const author = stripHtml(inner(b, "author") ? inner(inner(b, "author"), "name") || inner(b, "author") : inner(b, "dc:creator"));
     if (!title && !link) continue;
-    items.push({ title, link, guid, pub, desc, source, sourceUrl, duration, enclosure, videoId, author });
+    const img = itemImage(b);
+    items.push({ title, link, guid, pub, desc, source, sourceUrl, duration, enclosure, videoId, author, img });
   }
-  return { title: feedTitle, items };
+  return { title: feedTitle, image: feedImage, items };
 }
 
 /** Link Bing News dạng apiclick.aspx?...&url=<link gốc> → link gốc. */
@@ -133,4 +176,41 @@ export function fmtDuration(d) {
   if (!sec) return "";
   const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), ss = sec % 60;
   return (h ? h + ":" + String(m).padStart(2, "0") : String(m)) + ":" + String(ss).padStart(2, "0");
+}
+
+/** Ảnh đại diện của trang (og:image, twitter:image) từ phần <head>. */
+export function metaImage(html, base) {
+  let fallback = "";
+  for (const t of String(html).match(/<meta\b[^>]*>/gi) || []) {
+    const key = ((t.match(/\b(?:property|name|itemprop)\s*=\s*["']([^"']+)["']/i) || [])[1] || "").toLowerCase();
+    if (!["og:image", "og:image:secure_url", "og:image:url", "twitter:image", "twitter:image:src", "image", "thumbnailurl"].includes(key)) continue;
+    const c = (t.match(/\bcontent\s*=\s*["']([^"']+)["']/i) || [])[1];
+    const u = httpsImage(c, base);
+    if (!u) continue;
+    if (key.startsWith("og:")) return u;
+    fallback ||= u;
+  }
+  return fallback;
+}
+
+/** Link RSS/Atom khai báo trong <head> của trang chủ. */
+export function feedLinks(html, base) {
+  const out = [];
+  for (const t of String(html).match(/<link\b[^>]*>/gi) || []) {
+    if (!/\brel\s*=\s*["'][^"']*alternate/i.test(t)) continue;
+    if (!/\btype\s*=\s*["']application\/(rss|atom)\+xml["']/i.test(t)) continue;
+    const h = (t.match(/\bhref\s*=\s*["']([^"']+)["']/i) || [])[1];
+    if (!h) continue;
+    try {
+      const u = new URL(decodeEntities(h), base).toString();
+      if (!/comment/i.test(u) && !out.includes(u)) out.push(u);
+    } catch {}
+  }
+  return out;
+}
+
+/** Mã ngôn ngữ khai báo ở thẻ <html lang="…">. */
+export function htmlLang(html) {
+  const m = String(html).match(/<html\b[^>]*\blang\s*=\s*["']([a-zA-Z]{2})/i);
+  return m ? m[1].toLowerCase() : "";
 }

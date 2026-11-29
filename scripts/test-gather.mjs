@@ -14,7 +14,7 @@ const d = (days) => new Date(now - days * 86400000).toUTCString();
 const iso = (days) => new Date(now - days * 86400000).toISOString();
 
 const rss = (title, items) => `<?xml version="1.0"?><rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:News="https://www.bing.com/news"><channel><title>${title}</title>${items
-  .map((i) => `<item><title><![CDATA[${i.t}]]></title><link>${i.l.replace(/&/g, "&amp;")}</link><pubDate>${i.p}</pubDate><description><![CDATA[${i.x || ""}]]></description>${i.src ? `<source url="${i.su}">${i.src}</source>` : ""}${i.ns ? `<News:Source>${i.ns}</News:Source>` : ""}${i.du ? `<itunes:duration>${i.du}</itunes:duration>` : ""}</item>`)
+  .map((i) => `<item><title><![CDATA[${i.t}]]></title><link>${i.l.replace(/&/g, "&amp;")}</link><pubDate>${i.p}</pubDate><description><![CDATA[${i.x || ""}]]></description>${i.src ? `<source url="${i.su}">${i.src}</source>` : ""}${i.ns ? `<News:Source>${i.ns}</News:Source>` : ""}${i.img ? `<media:content url="${i.img}" medium="image"/>` : ""}${i.bimg ? `<News:Image>${i.bimg}</News:Image>` : ""}${i.du ? `<itunes:duration>${i.du}</itunes:duration>` : ""}</item>`)
   .join("")}</channel></rss>`;
 
 let round = 0;
@@ -24,7 +24,7 @@ function respond(target) {
   if (h.endsWith("bing.com")) {
     const q = u.searchParams.get("q") || "";
     return ["application/rss+xml", rss("Bing: " + q, [
-      { t: `Roger Deakins on lighting 1917: an interview (${q.slice(0, 12)})`, l: "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=x&url=" + encodeURIComponent("https://www.indiewire.com/features/roger-deakins-interview-123/?utm_source=rss") + "&c=1", p: d(1), x: "The cinematographer talks about practical lights and the long takes.", ns: "IndieWire" },
+      { t: `Roger Deakins on lighting 1917: an interview (${q.slice(0, 12)})`, l: "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=x&url=" + encodeURIComponent("https://www.indiewire.com/features/roger-deakins-interview-123/?utm_source=rss") + "&c=1", p: d(1), x: "The cinematographer talks about practical lights and the long takes.", ns: "IndieWire", bimg: "https://www.bing.com/th?id=OVFT.test&amp;pid=News" },
       { t: "Stock market rallies on Friday", l: "http://www.bing.com/news/apiclick.aspx?url=" + encodeURIComponent("https://example.com/markets"), p: d(0), x: "Unrelated.", ns: "Example" },
       { t: "Ari Wegner to shoot new Jane Campion film", l: "http://www.bing.com/news/apiclick.aspx?url=" + encodeURIComponent("https://deadline.com/2026/11/ari-wegner-jane-campion-1236/"), p: d(2), x: "The Power of the Dog cinematographer reunites with Campion.", ns: "Deadline" },
       { t: "Old interview with Gordon Willis, cinematographer", l: "http://www.bing.com/news/apiclick.aspx?url=" + encodeURIComponent("https://example.org/willis"), p: d(400), x: "Old." },
@@ -70,8 +70,13 @@ function respond(target) {
   }
   if (h === "theasc.com") return [404];
   if (h === "vnexpress.net") return ["application/rss+xml", rss("VnExpress", [{ t: "Đạo diễn hình ảnh Nguyễn Vinh Phúc kể chuyện quay phim", l: "https://vnexpress.net/dao-dien-hinh-anh-123.html", p: d(1) }, { t: "Ca sĩ ra mắt MV mới", l: "https://vnexpress.net/ca-si-456.html", p: d(1) }])];
+  const path = u.pathname;
+  if (path === "/" || path === "") return ["text/html", `<html lang="en"><head><title>${h}</title><link rel="alternate" type="application/rss+xml" href="/feed/"></head><body></body></html>`];
+  if (!/\/(feed|rss)\b|\.xml$|\.rss$|backend|full-rss/.test(path + u.search)) {
+    return ["text/html", `<html><head><meta property="og:title" content="x"><meta property="og:image" content="/img/${path.length}.jpg"></head><body>…</body></html>`];
+  }
   return ["application/rss+xml", rss("Feed " + h, [
-    { t: `${h}: cinematographer interview about anamorphic lenses`, l: `https://${h}/craft/interview-${round}-${h.length}`, p: d(1), x: "A conversation with the director of photography." },
+    { t: `${h}: cinematographer interview about anamorphic lenses`, l: `https://${h}/craft/interview-${round}-${h.length}`, p: d(1), x: "A conversation with the director of photography.", img: h.length % 2 ? `https://${h}/wp-content/uploads/a${round}.jpg` : "" },
     { t: `${h}: box office weekend`, l: `https://${h}/news/box-office`, p: d(1) },
   ])];
 }
@@ -128,5 +133,9 @@ console.log("Nguồn lỗi:", Object.entries(state.feeds).filter(([, h]) => !h.o
 console.log("Podcast tự tìm thấy:", state.discovered.podcasts.map((p) => p.name));
 const domains = JSON.parse(await fs.readFile(path.join(feed, "domains.json"), "utf8"));
 console.log("Tên miền mới:", Object.keys(domains.items));
+const latest = JSON.parse(await fs.readFile(path.join(feed, "latest.json"), "utf8"));
+console.log("Có ảnh:", latest.filter((x) => x.i).length + "/" + latest.length, "· ví dụ:", [...new Set(latest.filter((x) => x.i).map((x) => x.v + " " + x.i.slice(0, 50)))].slice(0, 6));
+console.log("Không lấy được ảnh (ni):", latest.filter((x) => x.ni).length);
+console.log("RSS tự tìm thấy:", (state.auto?.feeds || []).map((f) => f.id + " ← " + f.from).slice(0, 8), "tổng", (state.auto?.feeds || []).length);
 console.log("Thư mục thử:", tmp);
 server.close();

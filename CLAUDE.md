@@ -4,10 +4,12 @@ Trang báo điện tử tổng hợp tài liệu học nghề cinematography (ph
 
 Mọi chữ hiển thị viết tiếng Việt, ngắn gọn, thực tế; giữ nguyên tên riêng và tiêu đề gốc.
 
+**Chế độ hiện tại (từ 30/11/2026): chỉ gom tin tự động, không dùng Claude.** Scheduled task bản tin của Claude đã tắt; trang lấy tin gom tự động làm nội dung chính, 9 bài đã xác minh nằm ở mục Tuyển chọn. Phần "Lần chạy bản tin" bên dưới chỉ dùng khi người dùng bật lại.
+
 ## Cấu trúc
 
 - `index.html`: toàn bộ trang (HTML, CSS, JS trong một file), đọc dữ liệu từ `data/`. `sw.js`, `manifest.webmanifest`, `icons/`: bản cài như ứng dụng (PWA).
-- `scripts/gather.mjs`: script gom tin tự động, chạy trên GitHub Actions 30 phút/lần (`.github/workflows/update.yml`). Cấu hình nguồn, truy vấn, kênh ở `config/gather.json`.
+- `scripts/gather.mjs`: script gom tin tự động, chạy trên GitHub Actions 15 phút/lần (`.github/workflows/update.yml`). Cấu hình nguồn, truy vấn, kênh ở `config/gather.json`. Script lấy ảnh đại diện từ nguồn (RSS, og:image, YouTube, Apple Podcasts; trường `i`) và tự tìm RSS trên trang chủ các nguồn (`state.auto` trong `data/feed/state.json`).
 - `scripts/bulletin.mjs`: công cụ cho lần chạy bản tin của Claude (`plan`, `apply`, `check`).
 - `scripts/clean-feed.mjs`: dọn lại `data/feed/` sau khi sửa bộ lọc. `scripts/test-gather.mjs`: thử script gom tin không cần mạng.
 - Workflow đưa trang lên nhánh `gh-pages` sau mỗi lần gom tin có tin mới và sau mỗi lần đẩy lên `main`.

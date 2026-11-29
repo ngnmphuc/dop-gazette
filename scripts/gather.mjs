@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// Gom tin tự động cho The DoP Gazette. Chạy trên GitHub Actions mỗi 30 phút, không cần thư viện ngoài (Node 18+).
+// Gom tin tự động cho The DoP Gazette. Chạy trên GitHub Actions 15 phút/lần, không cần thư viện ngoài (Node 18+).
 //
 // Nguồn: Bing News RSS và Google News RSS (tìm theo từ khoá nhiều ngôn ngữ + tên trong watchlist),
-// RSS của báo và hiệp hội, podcast (tìm feed qua Apple Podcasts), kênh YouTube (RSS của kênh),
-// tìm tập podcast qua iTunes Search API. Mỗi tin chỉ có tiêu đề, nguồn, ngày, đoạn trích ngắn, link,
-// và được đánh dấu "chưa xác minh". Claude xác minh và viết tóm tắt ở lần chạy bản tin.
+// RSS của báo và hiệp hội (kèm RSS tự tìm thấy trên trang chủ các nguồn), podcast (tìm feed qua Apple Podcasts),
+// kênh YouTube (RSS của kênh), tìm tập podcast qua iTunes Search API. Mỗi tin có tiêu đề, nguồn, ngày,
+// đoạn trích ngắn, link và ảnh đại diện do chính nguồn cung cấp (RSS hoặc og:image). Không cần Claude.
 //
 // Tuỳ chọn: --dry (không ghi file). Biến môi trường GATHER_REWRITE=http://127.0.0.1:port/ chuyển mọi
 // request sang máy chủ thử nghiệm (xem scripts/test-gather.mjs).
@@ -13,7 +13,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { norm, hash, clip, canonUrl, cleanUrl, hostOf, titleKey, readJSON, writeLines, writePretty, vnDay, isoOrNull, pool, rotate } from "./lib/util.mjs";
-import { parseFeed, looksLikeFeed, bingTarget, googleTarget, stripSourceSuffix, fmtDuration } from "./lib/feed.mjs";
+import { parseFeed, looksLikeFeed, bingTarget, googleTarget, stripSourceSuffix, fmtDuration, httpsImage, metaImage, feedLinks, htmlLang } from "./lib/feed.mjs";
 import { hasStrong, hasFilm, kindOf, isPromo, isCinePodcast, nameMatcher, langOf, hintLocale, localeFor } from "./lib/classify.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -44,6 +44,7 @@ state.eng ||= {};
 state.discovered ||= { podcasts: [] };
 state.daily ||= {};
 state.discovered.podcasts = state.discovered.podcasts.filter((p) => isCinePodcast(p.name));
+state.auto ||= { feeds: [], tried: {} };
 
 const matchNames = nameMatcher(WATCH);
 
@@ -72,6 +73,44 @@ async function get(url, { accept = "*/*", headers = {}, cond = null, timeout = L
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** Đọc phần đầu một trang HTML (tới </head> hoặc tối đa ~300 KB) để lấy og:image hay link RSS. */
+async function getHead(url, max = 300000) {
+  stats.req++;
+  const target = REWRITE ? REWRITE + encodeURIComponent(url) : url;
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 10000);
+  try {
+    const r = await fetch(target, { headers: { "User-Agent": UA, Accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5", "Accept-Language": "en-US,en;q=0.8" }, signal: ctl.signal, redirect: "follow" });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    if (!/html|xml/i.test(r.headers.get("content-type") || "")) throw new Error("không phải HTML");
+    const reader = r.body.getReader();
+    const dec = new TextDecoder("utf-8");
+    let html = "", n = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      n += value.length;
+      html += dec.decode(value, { stream: true });
+      if (n > max || /<\/head>/i.test(html)) break;
+    }
+    try {
+      await reader.cancel();
+    } catch {}
+    stats.ok++;
+    return { html, url: REWRITE ? url : r.url || url };
+  } catch (e) {
+    stats.fail++;
+    throw new Error(e.name === "AbortError" ? "hết thời gian chờ" : e.message || String(e));
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function ytThumb(u) {
+  const m = String(u || "").match(/[?&]v=([\w-]{6,})/) || String(u || "").match(/youtu\.be\/([\w-]{6,})/);
+  return m ? "https://i.ytimg.com/vi/" + m[1] + "/hqdefault.jpg" : "";
 }
 
 function note(id, err) {
@@ -140,7 +179,7 @@ async function bing(q, ctx) {
     engineResult("bing", true);
     for (const it of f.items) {
       const target = bingTarget(it.link);
-      push({ url: target, direct: true, title: it.title, desc: it.desc, pub: it.pub, src: it.source, dom: hostOf(target), lang: ctx.lang || langOf(it.title, "en"), via: "bing", feed: ctx.label, kindOf: ctx.kind, qname: ctx.qname, maxAge: L.searchMaxAgeDays });
+      push({ url: target, direct: true, title: it.title, desc: it.desc, pub: it.pub, src: it.source, dom: hostOf(target), lang: ctx.lang || langOf(it.title, "en"), via: "bing", feed: ctx.label, qname: ctx.qname, maxAge: L.searchMaxAgeDays, img: it.img });
     }
     return f.items.length;
   } catch (e) {
@@ -214,11 +253,11 @@ function searchTasks() {
 
 // ---------- RSS báo / hiệp hội ----------
 function rssTasks() {
-  const live = CFG.feeds.filter((f) => !resting(health(f.id)));
+  const live = [...CFG.feeds, ...state.auto.feeds].filter((f) => !resting(health(f.id)));
   const pick = rotate(live, state.cur.feeds || 0, L.feedsPerRun);
   state.cur.feeds = pick.next;
   return pick.pick.map((f) => T(f.id, async () => {
-    const h = health(f.id, { name: f.name, kind: "rss", type: f.type, home: f.url });
+    const h = health(f.id, { name: f.name, kind: "rss", type: f.type, home: f.home || f.url });
     const urls = [h.url, f.url, ...(f.alt || [])].filter((u, i, a) => u && a.indexOf(u) === i);
     let lastErr = null;
     for (const u of urls) {
@@ -239,7 +278,7 @@ function rssTasks() {
             const pt = it.pub ? Date.parse(it.pub) : 0;
             if (pt && pt > newest) newest = pt;
             if (pt && water && pt < water) return;
-            push({ url: it.link, direct: true, title: it.title, desc: it.desc, pub: it.pub, src: f.name, dom: hostOf(it.link) || hostOf(u), lang: f.lang || langOf(it.title, "en"), via: "rss", feed: f.id, trust: f.type, maxAge });
+            push({ url: it.link, direct: true, title: it.title, desc: it.desc, pub: it.pub, src: f.name, dom: hostOf(it.link) || hostOf(u), lang: f.lang || langOf(it.title, "en"), via: "rss", feed: f.id, trust: f.type, maxAge, img: it.img });
             n++;
           });
           if (newest) h.newest = new Date(newest).toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -312,7 +351,7 @@ function podcastTasks() {
           if (!first && pt && water && pt <= water) continue;
           const link = /^https?:/i.test(it.link) ? it.link : h.page || it.enclosure;
           if (!link) continue;
-          push({ url: link, direct: true, title: it.title, desc: it.desc, pub: it.pub, src: feed.title || p.name, dom: hostOf(link), lang: langOf(it.title + " " + it.desc, "en"), media: "audio", via: "pod", feed: p.id, trust: "craft", priority: !!p.priority, dur: fmtDuration(it.duration), maxAge: first ? 100000 : 120 });
+          push({ url: link, direct: true, title: it.title, desc: it.desc, pub: it.pub, src: feed.title || p.name, dom: hostOf(link), lang: langOf(it.title + " " + it.desc, "en"), media: "audio", via: "pod", feed: p.id, trust: "craft", priority: !!p.priority, dur: fmtDuration(it.duration), maxAge: first ? 100000 : 120, img: it.img || feed.image });
           n++;
         }
         if (newest) h.newest = new Date(newest).toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -343,7 +382,7 @@ function itunesTasks() {
       for (const e of res) {
         const url = e.trackViewUrl ? canonUrl(e.trackViewUrl) : "";
         if (!url) continue;
-        push({ url, direct: true, title: e.trackName || "", desc: (e.collectionName ? e.collectionName + ". " : "") + (e.shortDescription || e.description || ""), pub: isoOrNull(e.releaseDate), src: e.collectionName || "Apple Podcasts", dom: "podcasts.apple.com", lang: langOf(e.trackName || "", "en"), media: "audio", via: "itunes", feed: x.label, qname: x.qname, dur: e.trackTimeMillis ? fmtDuration(Math.round(e.trackTimeMillis / 1000)) : "", maxAge: 45 });
+        push({ url, direct: true, title: e.trackName || "", desc: (e.collectionName ? e.collectionName + ". " : "") + (e.shortDescription || e.description || ""), pub: isoOrNull(e.releaseDate), src: e.collectionName || "Apple Podcasts", dom: "podcasts.apple.com", lang: langOf(e.trackName || "", "en"), media: "audio", via: "itunes", feed: x.label, qname: x.qname, dur: e.trackTimeMillis ? fmtDuration(Math.round(e.trackTimeMillis / 1000)) : "", maxAge: 45, img: httpsImage(e.artworkUrl600 || e.artworkUrl160 || e.artworkUrl100) });
         k++;
       }
       return k;
@@ -408,7 +447,7 @@ function youtubeTasks() {
         if (pt > newest) newest = pt;
         if (!first && pt && water && pt <= water) continue;
         if (/#shorts?\b/i.test(it.title)) continue;
-        push({ url: it.link, direct: true, title: it.title, desc: it.desc, pub: it.pub, src: feed.title || "@" + c.handle, dom: "youtube.com", lang: langOf(it.title, "en"), media: "video", via: "yt", feed: c.id, trust: c.filter === "all" ? "craft" : "film", maxAge: first ? 60 : 30, note: c.note });
+        push({ url: it.link, direct: true, title: it.title, desc: it.desc, pub: it.pub, src: feed.title || "@" + c.handle, dom: "youtube.com", lang: langOf(it.title, "en"), media: "video", via: "yt", feed: c.id, trust: c.filter === "all" ? "craft" : "film", maxAge: first ? 60 : 30, note: c.note, img: ytThumb(it.link) || it.img });
         n++;
       }
       if (newest) h.newest = new Date(newest).toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -426,6 +465,51 @@ function youtubeTasks() {
 // ---------- chạy ----------
 const t0 = Date.now();
 const discovered = await discoverPodcasts();
+// ---------- tự tìm RSS trên trang chủ các nguồn ----------
+// Ứng viên: danh sách nguồn gốc (data/sources.json) và tên miền hay xuất hiện trong kết quả tìm (data/feed/domains.json).
+// Tìm thấy RSS hợp lệ thì thêm vào state.auto.feeds; tin từ đó vẫn phải có từ khoá quay phim hoặc tên trong watchlist.
+async function discoverFeeds() {
+  const tried = state.auto.tried;
+  const have = new Set([...CFG.feeds.map((f) => hostOf(f.url)), ...state.auto.feeds.map((f) => hostOf(f.home || f.url))]);
+  const doms = (await readJSON(P("data", "feed", "domains.json"), { items: {} })).items || {};
+  const cands = [];
+  for (const s of SOURCES) if (/^https:\/\//.test(s.url || "")) cands.push({ home: s.url, name: s.name, from: "Danh sách gốc" });
+  for (const [d, v] of Object.entries(doms).sort((a, b) => b[1].n - a[1].n)) if (v.n >= 2) cands.push({ home: "https://" + d + "/", name: v.s || d, from: "Tự bắt gặp", lang: (v.l || [])[0] });
+  const todo = cands.filter((c) => {
+    const h = hostOf(c.home);
+    if (!h || have.has(h) || [...have].some((x) => h.endsWith("." + x) || x.endsWith("." + h))) return false;
+    const t = tried[h];
+    return !t || NOW_MS - Date.parse(t.at) > (t.ok ? 30 : 14) * DAY;
+  }).slice(0, L.discoverPerRun);
+  let added = 0;
+  await pool(todo.map((c) => async () => {
+    const h = hostOf(c.home);
+    tried[h] = { at: NOW_ISO, ok: false };
+    try {
+      const page = await getHead(c.home);
+      const links = feedLinks(page.html, page.url);
+      const guesses = links.length ? links.slice(0, 2) : [new URL("feed/", c.home).toString(), new URL("rss", c.home).toString()];
+      for (const u of guesses) {
+        try {
+          const r = await get(u, { accept: "application/rss+xml,application/atom+xml,text/xml;q=0.9,*/*;q=0.5" });
+          if (!looksLikeFeed(r.body) || !parseFeed(r.body).items.length) continue;
+          if (state.auto.feeds.length >= L.autoFeedsMax) return;
+          state.auto.feeds.push({ id: "auto-" + h.replace(/[^a-z0-9]+/g, "-"), name: c.name, url: u, home: c.home, type: "film", lang: htmlLang(page.html) || c.lang || "", from: c.from, added: NOW_ISO });
+          tried[h] = { at: NOW_ISO, ok: true, feed: u };
+          have.add(h);
+          added++;
+          return;
+        } catch {}
+      }
+      tried[h].err = "không thấy RSS";
+    } catch (e) {
+      tried[h].err = String(e.message || e).slice(0, 80);
+    }
+  }), L.concurrency);
+  return added;
+}
+const autoFound = await discoverFeeds();
+
 const tasks = [...podcastTasks(), ...searchTasks(), ...rssTasks(), ...youtubeTasks(), ...itunesTasks()];
 const results = await pool(tasks, L.concurrency);
 const taskLog = results.map((r, i) => tasks[i].label + " → " + (r.ok ? r.value : "lỗi: " + (r.error?.message || r.error)));
@@ -507,6 +591,7 @@ for (const r of raws) {
     sc,
   };
   if (r.direct === false) item.gn = 1;
+  if (r.img) item.i = r.img;
   if (snip) item.x = snip;
   if (names.length) item.n = names;
   if (r.dur) item.du = r.dur;
@@ -527,18 +612,70 @@ for (const f of kept) {
 }
 const items = kept.map((f) => f.item).sort((a, b) => Date.parse(b.p || 0) - Date.parse(a.p || 0) || b.sc - a.sc);
 
+// ---------- ảnh đại diện ----------
+// Tin chưa có ảnh trong RSS: đọc og:image ở trang gốc (tin mới trước, rồi bổ sung dần cho tin cũ).
+// Không thử với link Google News (trang chuyển hướng), YouTube (ảnh suy ra từ mã video), Apple Podcasts.
+const NOIMG = /(^|\.)(news\.google\.com|youtube\.com|podcasts\.apple\.com|msn\.com)$/;
+const patch = new Map();
+async function enrich(list, cap) {
+  for (const x of list) {
+    if (!x.i && x.v === "yt") {
+      const t = ytThumb(x.u);
+      if (t) {
+        x.i = t;
+        patch.set(x.id, { i: t });
+      }
+    }
+  }
+  const todo = list.filter((x) => !x.i && !x.ni && !x.gn && /^https:\/\//.test(x.u || "") && !NOIMG.test(hostOf(x.u))).slice(0, cap);
+  const res = await pool(todo.map((x) => async () => {
+    const r = await getHead(x.u);
+    return metaImage(r.html, r.url || x.u);
+  }), L.concurrency);
+  let n = 0;
+  res.forEach((r, k) => {
+    const x = todo[k];
+    if (r.ok && r.value) {
+      x.i = r.value;
+      n++;
+    } else x.ni = 1;
+    patch.set(x.id, x.i ? { i: x.i } : { ni: 1 });
+  });
+  return n;
+}
+const imgNew = await enrich(items, L.ogPerRun);
+const oldLatest = (await readJSON(path.join(FEED_DIR, "latest.json"), [])).filter((x) => !items.some((y) => y.id === x.id));
+const imgOld = await enrich(oldLatest, L.ogBackfill);
+function applyPatch(list) {
+  let changed = false;
+  for (const x of list) {
+    const p = patch.get(x.id);
+    if (!p) continue;
+    if (p.i && x.i !== p.i) {
+      x.i = p.i;
+      delete x.ni;
+      changed = true;
+    } else if (p.ni && !x.i && !x.ni) {
+      x.ni = 1;
+      changed = true;
+    }
+  }
+  return changed;
+}
+
 // ---------- ghi file ----------
 const today = vnDay(NOW);
 const dayFile = path.join(DAYS_DIR, today + ".json");
 const dayItems = [...items, ...(await readJSON(dayFile, []))];
-const latest = [...items, ...(await readJSON(path.join(FEED_DIR, "latest.json"), []))]
+applyPatch(dayItems);
+const latest = [...items, ...oldLatest]
   .filter((x, i, a) => a.findIndex((y) => y.id === x.id) === i)
   .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0) || Date.parse(b.p || 0) - Date.parse(a.p || 0))
   .slice(0, L.latest);
 
 const index = await readJSON(path.join(FEED_DIR, "index.json"), { days: [] });
 const dayMap = new Map(index.days || []);
-dayMap.set(today, dayItems.length);
+if (dayItems.length) dayMap.set(today, dayItems.length);
 const days = [...dayMap.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1));
 
 // Tên miền mới bắt gặp (chưa có trong danh sách nguồn)
@@ -569,6 +706,8 @@ const run = {
   skipped: fresh.length - kept.length,
   via: stats.byVia,
   pods: discovered,
+  feedsFound: autoFound,
+  img: imgNew + imgOld,
   errs: stats.errs.slice(0, 10),
 };
 const runs = [run, ...(await readJSON(path.join(FEED_DIR, "runs.json"), []))].slice(0, 120);
@@ -583,17 +722,27 @@ state.config = {
   feeds: CFG.feeds.map((f) => ({ id: f.id, name: f.name, type: f.type, lang: f.lang, url: f.url })),
   podcasts: [...CFG.podcasts.map((p) => ({ id: p.id, name: p.name })), ...state.discovered.podcasts.map((p) => ({ id: p.id, name: p.name, discovered: true }))],
   youtube: CFG.youtube.map((c) => ({ id: c.id, handle: c.handle, filter: c.filter })),
+  auto: state.auto.feeds.map((f) => ({ id: f.id, name: f.name, url: f.url, home: f.home, from: f.from, lang: f.lang, added: f.added })),
   queries: { general: CFG.general.length, native: CFG.native.length, names: WATCH.length },
 };
 
 console.log(`Gom tin ${NOW_ISO}: ${stats.req} request (${stats.fail} lỗi), ${stats.raw} tin thô, ${items.length} tin mới${fresh.length > kept.length ? ", " + (fresh.length - kept.length) + " để lần sau" : ""}, ${Date.now() - t0} ms.`);
 for (const [v, n] of Object.entries(stats.byVia)) console.log(`  ${v}: ${n} tin mới / ${rawBy[v] || 0} tin thô`);
+console.log(`Ảnh: ${items.filter((x) => x.i).length}/${items.length} tin mới có ảnh, bổ sung ${imgOld} ảnh cho tin cũ. RSS mới tự tìm thấy: ${autoFound} (tổng ${state.auto.feeds.length}).`);
 console.log("Việc:\n  " + taskLog.join("\n  "));
 if (stats.errs.length) console.log("Lỗi:\n  " + stats.errs.join("\n  "));
 for (const it of items.slice(0, 15)) console.log(`  + [${it.k}] ${it.t} — ${it.s}${it.n ? " · " + it.n.join(", ") : ""}`);
 
 if (!DRY) {
-  if (items.length || !(await readJSON(dayFile, null))) await writeLines(dayFile, dayItems);
+  if (dayItems.length) await writeLines(dayFile, dayItems);
+  // Ảnh bổ sung cho tin của những ngày trước
+  const byId = new Map(latest.map((x) => [x.id, x]));
+  const otherDays = new Set([...patch.keys()].map((id) => byId.get(id)).filter(Boolean).map((x) => vnDay(x.at)).filter((d) => d !== today));
+  for (const d of otherDays) {
+    const f = path.join(DAYS_DIR, d + ".json");
+    const arr = await readJSON(f, null);
+    if (arr && applyPatch(arr)) await writeLines(f, arr);
+  }
   await writeLines(path.join(FEED_DIR, "latest.json"), latest);
   const { days: dl, ...head } = index;
   await fs.writeFile(path.join(FEED_DIR, "index.json"), JSON.stringify(head).slice(0, -1) + ',"days":[\n' + dl.map((x) => JSON.stringify(x)).join(",\n") + "\n]}\n");
