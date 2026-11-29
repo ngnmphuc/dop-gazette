@@ -1,0 +1,132 @@
+#!/usr/bin/env node
+// Kiểm thử gom tin không cần mạng: dựng máy chủ giả trả về RSS/JSON mẫu, chạy gather.mjs trên bản sao của repo.
+// Cách chạy: node scripts/test-gather.mjs
+import http from "node:http";
+import fs from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const now = Date.now();
+const d = (days) => new Date(now - days * 86400000).toUTCString();
+const iso = (days) => new Date(now - days * 86400000).toISOString();
+
+const rss = (title, items) => `<?xml version="1.0"?><rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:News="https://www.bing.com/news"><channel><title>${title}</title>${items
+  .map((i) => `<item><title><![CDATA[${i.t}]]></title><link>${i.l.replace(/&/g, "&amp;")}</link><pubDate>${i.p}</pubDate><description><![CDATA[${i.x || ""}]]></description>${i.src ? `<source url="${i.su}">${i.src}</source>` : ""}${i.ns ? `<News:Source>${i.ns}</News:Source>` : ""}${i.du ? `<itunes:duration>${i.du}</itunes:duration>` : ""}</item>`)
+  .join("")}</channel></rss>`;
+
+let round = 0;
+function respond(target) {
+  const u = new URL(target);
+  const h = u.hostname;
+  if (h.endsWith("bing.com")) {
+    const q = u.searchParams.get("q") || "";
+    return ["application/rss+xml", rss("Bing: " + q, [
+      { t: `Roger Deakins on lighting 1917: an interview (${q.slice(0, 12)})`, l: "http://www.bing.com/news/apiclick.aspx?ref=FexRss&aid=&tid=x&url=" + encodeURIComponent("https://www.indiewire.com/features/roger-deakins-interview-123/?utm_source=rss") + "&c=1", p: d(1), x: "The cinematographer talks about practical lights and the long takes.", ns: "IndieWire" },
+      { t: "Stock market rallies on Friday", l: "http://www.bing.com/news/apiclick.aspx?url=" + encodeURIComponent("https://example.com/markets"), p: d(0), x: "Unrelated.", ns: "Example" },
+      { t: "Ari Wegner to shoot new Jane Campion film", l: "http://www.bing.com/news/apiclick.aspx?url=" + encodeURIComponent("https://deadline.com/2026/11/ari-wegner-jane-campion-1236/"), p: d(2), x: "The Power of the Dog cinematographer reunites with Campion.", ns: "Deadline" },
+      { t: "Old interview with Gordon Willis, cinematographer", l: "http://www.bing.com/news/apiclick.aspx?url=" + encodeURIComponent("https://example.org/willis"), p: d(400), x: "Old." },
+    ])];
+  }
+  if (h === "news.google.com") {
+    const q = u.searchParams.get("q") || "";
+    const hl = u.searchParams.get("hl");
+    const t = hl === "vi" ? "Đạo diễn hình ảnh K'Linh Nguyễn chia sẻ về phim mới" : hl === "ko" ? "촬영감독 홍경표 인터뷰: 빛을 다루는 법" : hl === "ja" ? "撮影監督インタビュー：宮川一夫の仕事" : `Directeur de la photographie : entretien (${q.slice(0, 10)})`;
+    return ["application/rss+xml", rss("Google News", [
+      { t: t + " - Báo Mẫu", l: "https://news.google.com/rss/articles/CBMiAU_yqLN" + Buffer.from(t).toString("hex").slice(0, 20) + "?oc=5", p: d(1), x: `<a href="x">${t}</a>&nbsp;<font>Báo Mẫu</font>`, src: "Báo Mẫu", su: "https://baomau.vn" },
+    ])];
+  }
+  if (h === "itunes.apple.com") {
+    const ent = u.searchParams.get("entity");
+    const term = u.searchParams.get("term");
+    if (ent === "podcast") {
+      return ["application/json", JSON.stringify({ results: [
+        { collectionName: "Team Deakins", artistName: "Roger & James Deakins", feedUrl: "https://teamdeakins.libsyn.com/rss", collectionViewUrl: "https://podcasts.apple.com/us/podcast/team-deakins/id1?uo=4" },
+        { collectionName: "The Cinematography Podcast", feedUrl: "https://feeds.example.com/camnoir", collectionViewUrl: "https://podcasts.apple.com/us/podcast/x/id2" },
+        { collectionName: "Cinematography Conversations " + term.length, feedUrl: "https://feeds.example.com/cc" + term.length },
+        { collectionName: "Cooking Show", feedUrl: "https://feeds.example.com/cook" },
+      ] })];
+    }
+    return ["application/json", JSON.stringify({ results: [
+      { trackName: "Episode 88: Linus Sandgren, cinematographer", collectionName: "Film Craft Talk", releaseDate: iso(3), trackViewUrl: "https://podcasts.apple.com/us/podcast/film-craft/id9?i=1000&uo=4", trackTimeMillis: 3725000, shortDescription: "On shooting La La Land." },
+      { trackName: "Gardening tips", collectionName: "Garden", releaseDate: iso(1), trackViewUrl: "https://podcasts.apple.com/us/podcast/garden/id8?i=2" },
+    ] })];
+  }
+  if (h === "teamdeakins.libsyn.com") {
+    const eps = [{ t: "Nikolaus Summerer - Cinematographer", l: "https://teamdeakins.libsyn.com/nikolaus-summerer-cinematographer", p: d(5), du: "1:05:12" }, { t: "Greig Fraser - Cinematographer", l: "https://teamdeakins.libsyn.com/greig-fraser", p: d(12), du: "3912" }];
+    if (round > 0) eps.unshift({ t: "Rina Yang - Cinematographer", l: "https://teamdeakins.libsyn.com/rina-yang", p: d(0), du: "58:00" });
+    return ["application/rss+xml", rss("Team Deakins", eps)];
+  }
+  if (h === "feeds.example.com") return ["application/rss+xml", rss("Podcast " + u.pathname, [{ t: "Ep. 12 with a camera operator " + u.pathname, l: "https://example.com" + u.pathname + "/12", p: d(2) }])];
+  if (h === "www.youtube.com" && u.pathname.startsWith("/@")) {
+    if (u.pathname.includes("Panavision")) return [404];
+    return ["text/html", `<html><link rel="alternate" type="application/rss+xml" href="https://www.youtube.com/feeds/videos.xml?channel_id=UC${"a".repeat(21)}${u.pathname.length % 10}"></html>`];
+  }
+  if (h === "www.youtube.com" && u.pathname === "/feeds/videos.xml") {
+    const id = u.searchParams.get("channel_id");
+    return ["application/atom+xml", `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom" xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/"><title>Channel ${id.slice(-3)}</title><entry><id>yt:video:${id.slice(-5)}1</id><yt:videoId>${id.slice(-5)}1</yt:videoId><title>How Greig Fraser shot Dune: cinematography breakdown ${id.slice(-2)}</title><link rel="alternate" href="https://www.youtube.com/watch?v=${id.slice(-5)}1"/><published>${iso(2)}</published><media:group><media:description>Behind the scenes with the DP.</media:description></media:group></entry><entry><title>Unboxing a phone #shorts</title><link rel="alternate" href="https://www.youtube.com/watch?v=zz${id.slice(-3)}"/><published>${iso(1)}</published></entry></feed>`];
+  }
+  if (h === "theasc.com") return [404];
+  if (h === "vnexpress.net") return ["application/rss+xml", rss("VnExpress", [{ t: "Đạo diễn hình ảnh Nguyễn Vinh Phúc kể chuyện quay phim", l: "https://vnexpress.net/dao-dien-hinh-anh-123.html", p: d(1) }, { t: "Ca sĩ ra mắt MV mới", l: "https://vnexpress.net/ca-si-456.html", p: d(1) }])];
+  return ["application/rss+xml", rss("Feed " + h, [
+    { t: `${h}: cinematographer interview about anamorphic lenses`, l: `https://${h}/craft/interview-${round}-${h.length}`, p: d(1), x: "A conversation with the director of photography." },
+    { t: `${h}: box office weekend`, l: `https://${h}/news/box-office`, p: d(1) },
+  ])];
+}
+
+const server = http.createServer((req, res) => {
+  const target = decodeURIComponent(req.url.slice(1));
+  try {
+    const [type, body] = respond(target);
+    if (!body) {
+      res.writeHead(type || 404);
+      return res.end();
+    }
+    res.writeHead(200, { "Content-Type": type });
+    res.end(body);
+  } catch (e) {
+    res.writeHead(500);
+    res.end(String(e));
+  }
+});
+await new Promise((r) => server.listen(0, "127.0.0.1", r));
+const port = server.address().port;
+
+const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "gather-test-"));
+for (const p of ["scripts", "config", "data"]) await fs.cp(path.join(ROOT, p), path.join(tmp, p), { recursive: true });
+await fs.rm(path.join(tmp, "data", "feed"), { recursive: true, force: true });
+
+const env = { ...process.env, GATHER_REWRITE: `http://127.0.0.1:${port}/` };
+function run() {
+  return new Promise((resolve, reject) => {
+    import("node:child_process").then(({ execFile }) => {
+      execFile(process.execPath, [path.join(tmp, "scripts", "gather.mjs")], { env, timeout: 60000 }, (err, stdout, stderr) => (err ? reject(new Error(stderr || err.message)) : resolve(stdout)));
+    });
+  });
+}
+for (round = 0; round < 3; round++) {
+  console.log(`\n===== Lần ${round + 1} =====`);
+  console.log(await run());
+}
+const feed = path.join(tmp, "data", "feed");
+const files = await fs.readdir(path.join(feed, "days"));
+const day = JSON.parse(await fs.readFile(path.join(feed, "days", files[0]), "utf8"));
+const ids = new Set(day.map((x) => x.id));
+console.log("Ngày:", files, "số tin:", day.length, "id trùng:", day.length - ids.size);
+const urls = day.map((x) => x.u);
+console.log("Có link Bing gốc chưa giải mã:", urls.some((u) => u.includes("bing.com")));
+console.log("Có tin chứng khoán (lẽ ra bị lọc):", day.some((x) => /stock market/i.test(x.t)));
+console.log("Có tin cũ 400 ngày (lẽ ra bị lọc):", day.some((x) => /gordon willis/i.test(x.t)));
+console.log("Có video #shorts (lẽ ra bị lọc):", day.some((x) => /#shorts/i.test(x.t)));
+console.log("Team Deakins:", day.filter((x) => x.f === "team-deakins").map((x) => x.t + " [" + x.du + "]"));
+console.log("Khớp watchlist:", [...new Set(day.flatMap((x) => x.n || []))]);
+console.log("Loại:", day.reduce((m, x) => ((m[x.k] = (m[x.k] || 0) + 1), m), {}));
+const state = JSON.parse(await fs.readFile(path.join(feed, "state.json"), "utf8"));
+console.log("Nguồn lỗi:", Object.entries(state.feeds).filter(([, h]) => !h.ok).map(([k, h]) => k + " (" + h.lastErr + ")"));
+console.log("Podcast tự tìm thấy:", state.discovered.podcasts.map((p) => p.name));
+const domains = JSON.parse(await fs.readFile(path.join(feed, "domains.json"), "utf8"));
+console.log("Tên miền mới:", Object.keys(domains.items));
+console.log("Thư mục thử:", tmp);
+server.close();

@@ -1,0 +1,18 @@
+{
+ "config": {
+  "budget": {
+   "fetches": 22,
+   "maxA": 10,
+   "maxB": 8,
+   "searches": 30
+  },
+  "cadence": "2 lần/ngày (6:47 và 18:47)",
+  "updatedAt": "2026-11-29T13:41:18Z"
+ },
+ "academy": {
+  "nextYear": 2026,
+  "note": "Năm lễ trao giải Oscar kế tiếp cần đối chiếu trên oscars.org; giảm dần mỗi lần chạy.",
+  "perRun": 3,
+  "stopYear": 1929
+ }
+}

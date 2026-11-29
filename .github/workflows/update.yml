@@ -1,4 +1,4 @@
-# Gom tin tự động 30 phút/lần (miễn phí với repo Public) và đưa trang lên GitHub Pages.
+# Gom tin tự động 30 phút/lần (miễn phí với repo Public) và đưa trang lên GitHub Pages (nhánh gh-pages).
 # - Lịch: phút 07 và 37 mỗi giờ (giờ UTC). GitHub có thể chạy trễ vài phút khi đông.
 # - Bấm "Run workflow" trong tab Actions để gom tin ngay.
 # - Khi Claude (hoặc bạn) đẩy bài đã xác minh lên main, chỉ chạy bước đưa trang lên.
@@ -13,8 +13,6 @@ on:
 
 permissions:
   contents: write
-  pages: write
-  id-token: write
 
 concurrency:
   group: gazette
@@ -28,14 +26,13 @@ jobs:
     outputs:
       changed: ${{ steps.commit.outputs.changed }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 5
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
       - name: Gom tin
-        run: node scripts/gather.mjs
+        run: |
+          node --version
+          node scripts/gather.mjs
       - name: Lưu kết quả vào repo
         id: commit
         run: |
@@ -63,21 +60,34 @@ jobs:
     if: ${{ always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.gather.outputs.changed == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    environment:
-      name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           ref: main
-      - name: Dựng thư mục trang
+      - name: Đưa trang lên nhánh gh-pages
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          mkdir _site
+          if [ ! -f index.html ]; then echo "Chưa có index.html, bỏ qua."; exit 0; fi
+          rm -rf _site && mkdir _site
           cp -r index.html manifest.webmanifest sw.js icons data _site/
+          touch _site/.nojekyll
           git log -1 --format=%cI > _site/version.txt
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          path: _site
-      - id: deploy
-        uses: actions/deploy-pages@v4
+          cd _site
+          git init -q -b gh-pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Trang $(date -u +'%Y-%m-%d %H:%M') UTC"
+          git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
+      - name: Kiểm tra trang
+        run: |
+          [ -f index.html ] || exit 0
+          url="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/version.txt"
+          for i in 1 2 3 4 5 6; do
+            code=$(curl -s -o /dev/null -w "%{http_code}" "$url?t=$(date +%s)")
+            echo "Lần $i: $url -> $code"
+            [ "$code" = "200" ] && exit 0
+            sleep 20
+          done
+          echo "::warning::Trang chưa lên. Vào Settings → Pages, chọn Deploy from a branch → gh-pages → / (root)."

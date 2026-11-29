@@ -1,0 +1,189 @@
+// Hàm dùng chung cho script gom tin và script bản tin. Không cần thư viện ngoài.
+import fs from "node:fs/promises";
+import crypto from "node:crypto";
+
+const SPECIAL = { "đ": "d", "Đ": "d", "ł": "l", "Ł": "l", "ø": "o", "Ø": "o", "æ": "ae", "Æ": "ae", "œ": "oe", "Œ": "oe", "ß": "ss", "ı": "i", "þ": "th", "ð": "d" };
+
+/** Bỏ dấu Latin/Cyrillic, chữ thường; giữ nguyên khoảng trắng (dùng cho danh sách từ khoá). */
+export function fold(s) {
+  return String(s ?? "")
+    .replace(/[đĐłŁøØæÆœŒßıþð]/g, (c) => SPECIAL[c])
+    .normalize("NFD").replace(/[̀-ͯ]/g, "").normalize("NFC")
+    .replace(/[’‘`´]/g, "'")
+    .toLowerCase();
+}
+
+/** Chuẩn hoá để so khớp: bỏ dấu, chữ thường, gộp khoảng trắng. */
+export function norm(s) {
+  return fold(s).replace(/\s+/g, " ").trim();
+}
+
+export function slug(s) {
+  return norm(s).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
+
+export function hash(s, n = 12) {
+  return crypto.createHash("sha1").update(String(s)).digest("hex").slice(0, n);
+}
+
+const ENT = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " ", ndash: "–", mdash: "—", hellip: "…", rsquo: "’", lsquo: "‘", rdquo: "”", ldquo: "“", laquo: "«", raquo: "»", eacute: "é", egrave: "è", aacute: "á", agrave: "à", oacute: "ó", iacute: "í", uacute: "ú", ntilde: "ñ", ccedil: "ç", uuml: "ü", ouml: "ö", auml: "ä", copy: "©", reg: "®", trade: "™", middot: "·", bull: "•" };
+
+export function decodeEntities(s) {
+  return String(s ?? "").replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e) => {
+    if (e[0] === "#") {
+      const cp = e[1] === "x" || e[1] === "X" ? parseInt(e.slice(2), 16) : parseInt(e.slice(1), 10);
+      return Number.isFinite(cp) && cp > 0 && cp < 0x110000 ? String.fromCodePoint(cp) : m;
+    }
+    const v = ENT[e.toLowerCase()];
+    return v ?? m;
+  });
+}
+
+export function stripHtml(s) {
+  return decodeEntities(String(s ?? "")
+    .replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ")
+    .replace(/<br\s*\/?>/gi, " ")
+    .replace(/<\/(p|div|li|h\d)>/gi, " ")
+    .replace(/<[^>]+>/g, " "))
+    .replace(/\s+/g, " ").trim();
+}
+
+export function clip(s, n) {
+  s = String(s ?? "").trim();
+  if (s.length <= n) return s;
+  const cut = s.slice(0, n);
+  const sp = cut.lastIndexOf(" ");
+  return (sp > n * 0.6 ? cut.slice(0, sp) : cut).replace(/[\s,.;:–—-]+$/, "") + "…";
+}
+
+const TRACK = /^(utm_\w+|fbclid|gclid|dclid|msclkid|mc_cid|mc_eid|ocid|cmpid|cmp|smid|smtyp|ref|ref_src|ref_url|src|source|igshid|si|feature|guccounter|guce_referrer\w*|_ga|_gl|at_\w+|itm_\w+|sr_share|share|taid|uo|ito|cvid|form|ei|ved|usg)$/i;
+
+/** URL chuẩn để chống trùng: bỏ www, tham số theo dõi, dấu # và / cuối. */
+export function canonUrl(u) {
+  try {
+    const url = new URL(u);
+    if (!/^https?:$/.test(url.protocol)) return "";
+    url.protocol = "https:";
+    url.hash = "";
+    let host = url.hostname.toLowerCase().replace(/^(www|m|amp|mobile)\./, "");
+    if (host === "youtu.be") {
+      const id = url.pathname.slice(1).split("/")[0];
+      return id ? "https://youtube.com/watch?v=" + id : "";
+    }
+    if (host.endsWith("youtube.com")) {
+      host = "youtube.com";
+      const v = url.searchParams.get("v");
+      if (v) return "https://youtube.com/watch?v=" + v;
+      const sh = url.pathname.match(/^\/shorts\/([\w-]+)/);
+      if (sh) return "https://youtube.com/watch?v=" + sh[1];
+    }
+    const keep = [];
+    for (const [k, v] of url.searchParams) if (!TRACK.test(k) && !(k === "outputType" && v === "amp")) keep.push([k, v]);
+    keep.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
+    let path = url.pathname.replace(/\/amp\/?$/i, "/").replace(/\/+$/, "");
+    if (!path) path = "";
+    const qs = keep.length ? "?" + keep.map(([k, v]) => encodeURIComponent(k) + "=" + encodeURIComponent(v)).join("&") : "";
+    return "https://" + host + path + qs;
+  } catch {
+    return "";
+  }
+}
+
+/** Link để hiển thị: giữ nguyên địa chỉ, chỉ bỏ tham số theo dõi và phần #. */
+export function cleanUrl(u) {
+  try {
+    const url = new URL(u);
+    url.hash = "";
+    for (const k of [...url.searchParams.keys()]) if (TRACK.test(k)) url.searchParams.delete(k);
+    return url.toString();
+  } catch {
+    return u;
+  }
+}
+
+export function hostOf(u) {
+  try {
+    return new URL(u).hostname.toLowerCase().replace(/^(www|m|amp|mobile)\./, "");
+  } catch {
+    return "";
+  }
+}
+
+/** Khoá tiêu đề để bắt bài trùng đăng lại ở nhiều nơi. */
+export function titleKey(t) {
+  const k = norm(t).replace(/[^\p{L}\p{N} ]+/gu, " ").replace(/\s+/g, " ").trim();
+  return k.length >= 24 ? k.slice(0, 90) : "";
+}
+
+export async function readJSON(file, fallback) {
+  try {
+    return JSON.parse(await fs.readFile(file, "utf8"));
+  } catch {
+    return fallback;
+  }
+}
+
+/** Mảng JSON, mỗi bản ghi một dòng: đọc được, và git lưu thay đổi gọn. */
+export function linesJSON(arr) {
+  if (!arr.length) return "[\n]\n";
+  return "[\n" + arr.map((x) => JSON.stringify(x)).join(",\n") + "\n]\n";
+}
+
+export async function writeLines(file, arr) {
+  await fs.writeFile(file, linesJSON(arr));
+}
+
+export async function writePretty(file, obj) {
+  await fs.writeFile(file, JSON.stringify(obj, null, 1) + "\n");
+}
+
+const VN_OFFSET = 7 * 3600 * 1000;
+/** Ngày theo giờ Hà Nội (UTC+7, không đổi giờ mùa hè). */
+export function vnDay(d) {
+  const t = d instanceof Date ? d.getTime() : Date.parse(d);
+  return new Date(t + VN_OFFSET).toISOString().slice(0, 10);
+}
+export function vnHour(d) {
+  const t = d instanceof Date ? d.getTime() : Date.parse(d);
+  return new Date(t + VN_OFFSET).getUTCHours();
+}
+
+export function isoOrNull(s) {
+  if (!s) return null;
+  const t = Date.parse(String(s).trim());
+  if (!Number.isFinite(t)) return null;
+  // Bỏ ngày vô lý (tương lai xa hoặc trước năm 1990).
+  if (t > Date.now() + 2 * 86400000 || t < Date.UTC(1990, 0, 1)) return null;
+  return new Date(t).toISOString().replace(/\.\d{3}Z$/, "Z");
+}
+
+export function sleep(ms) {
+  return new Promise((r) => setTimeout(r, ms));
+}
+
+/** Chạy các việc với số luồng giới hạn; lỗi của một việc không dừng việc khác. */
+export async function pool(tasks, n) {
+  const out = new Array(tasks.length);
+  let i = 0;
+  async function worker() {
+    while (i < tasks.length) {
+      const k = i++;
+      try {
+        out[k] = { ok: true, value: await tasks[k]() };
+      } catch (e) {
+        out[k] = { ok: false, error: e };
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(n, tasks.length) }, worker));
+  return out;
+}
+
+/** Lấy phần tử theo vòng: trả về các phần tử từ cursor, và cursor mới. */
+export function rotate(arr, cursor, n) {
+  if (!arr.length || n <= 0) return { pick: [], next: 0 };
+  const c = ((cursor % arr.length) + arr.length) % arr.length;
+  const pick = [];
+  for (let k = 0; k < Math.min(n, arr.length); k++) pick.push(arr[(c + k) % arr.length]);
+  return { pick, next: (c + pick.length) % arr.length };
+}

@@ -1,0 +1,592 @@
+#!/usr/bin/env node
+// Gom tin tự động cho The DoP Gazette. Chạy trên GitHub Actions mỗi 30 phút, không cần thư viện ngoài (Node 18+).
+//
+// Nguồn: Bing News RSS và Google News RSS (tìm theo từ khoá nhiều ngôn ngữ + tên trong watchlist),
+// RSS của báo và hiệp hội, podcast (tìm feed qua Apple Podcasts), kênh YouTube (RSS của kênh),
+// tìm tập podcast qua iTunes Search API. Mỗi tin chỉ có tiêu đề, nguồn, ngày, đoạn trích ngắn, link,
+// và được đánh dấu "chưa xác minh". Claude xác minh và viết tóm tắt ở lần chạy bản tin.
+//
+// Tuỳ chọn: --dry (không ghi file). Biến môi trường GATHER_REWRITE=http://127.0.0.1:port/ chuyển mọi
+// request sang máy chủ thử nghiệm (xem scripts/test-gather.mjs).
+
+import fs from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { norm, hash, clip, canonUrl, cleanUrl, hostOf, titleKey, readJSON, writeLines, writePretty, vnDay, isoOrNull, pool, rotate } from "./lib/util.mjs";
+import { parseFeed, looksLikeFeed, bingTarget, googleTarget, stripSourceSuffix, fmtDuration } from "./lib/feed.mjs";
+import { hasStrong, hasFilm, kindOf, nameMatcher, langOf, hintLocale, localeFor } from "./lib/classify.mjs";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const P = (...a) => path.join(ROOT, ...a);
+const FEED_DIR = P("data", "feed");
+const DAYS_DIR = P("data", "feed", "days");
+const DRY = process.argv.includes("--dry");
+const REWRITE = process.env.GATHER_REWRITE || "";
+const UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 DoPGazette/1.0 (+https://github.com/ngnmphuc/dop-gazette)";
+const DAY = 86400000;
+
+const NOW = new Date();
+const NOW_MS = NOW.getTime();
+const NOW_ISO = NOW.toISOString().replace(/\.\d{3}Z$/, "Z");
+const stats = { req: 0, ok: 0, fail: 0, raw: 0, errs: [], byVia: {} };
+
+const CFG = await readJSON(P("config", "gather.json"), null);
+if (!CFG) throw new Error("Không đọc được config/gather.json");
+const L = CFG.limits;
+const WATCH = (await readJSON(P("data", "watchlist.json"), { names: [] })).names || [];
+const SOURCES = (await readJSON(P("data", "sources.json"), { items: [] })).items || [];
+await fs.mkdir(DAYS_DIR, { recursive: true });
+
+const state = await readJSON(P("data", "feed", "state.json"), {});
+state.cur ||= {};
+state.feeds ||= {};
+state.eng ||= {};
+state.discovered ||= { podcasts: [] };
+state.daily ||= {};
+
+const matchNames = nameMatcher(WATCH);
+
+// ---------- mạng ----------
+async function get(url, { accept = "*/*", headers = {}, cond = null, timeout = L.timeoutMs } = {}) {
+  stats.req++;
+  const target = REWRITE ? REWRITE + encodeURIComponent(url) : url;
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), timeout);
+  try {
+    const h = { "User-Agent": UA, Accept: accept, "Accept-Language": "en-US,en;q=0.8", ...headers };
+    if (cond?.etag) h["If-None-Match"] = cond.etag;
+    if (cond?.lastMod) h["If-Modified-Since"] = cond.lastMod;
+    const r = await fetch(target, { headers: h, signal: ctl.signal, redirect: "follow" });
+    if (r.status === 304) {
+      stats.ok++;
+      return { status: 304, body: "", etag: cond?.etag, lastMod: cond?.lastMod };
+    }
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    const body = await r.text();
+    stats.ok++;
+    return { status: r.status, body, etag: r.headers.get("etag") || "", lastMod: r.headers.get("last-modified") || "" };
+  } catch (e) {
+    stats.fail++;
+    throw new Error(e.name === "AbortError" ? "hết thời gian chờ" : e.message || String(e));
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function note(id, err) {
+  if (stats.errs.length < 12) stats.errs.push(id + ": " + (err?.message || err));
+}
+
+function health(id, meta) {
+  const h = (state.feeds[id] ||= {});
+  if (meta) Object.assign(h, meta);
+  return h;
+}
+function markOk(h, added) {
+  h.ok = true;
+  h.fails = 0;
+  h.lastOk = NOW_ISO;
+  h.lastTry = NOW_ISO;
+  h.lastErr = "";
+  if (added) h.n = (h.n || 0) + added;
+}
+function markFail(h, err) {
+  h.ok = false;
+  h.fails = (h.fails || 0) + 1;
+  h.lastTry = NOW_ISO;
+  h.lastErr = String(err?.message || err).slice(0, 120);
+}
+function resting(h) {
+  return (h.fails || 0) >= 4 && h.lastTry && NOW_MS - Date.parse(h.lastTry) < DAY;
+}
+
+// ---------- tin thô ----------
+// raw: { url, direct, title, desc, pub, src, dom, lang, media, via, feed, trust, priority, dur, qname }
+const raws = [];
+function push(r) {
+  stats.raw++;
+  stats.byVia[r.via] = (stats.byVia[r.via] || 0) + 0; // tạo khoá; đếm tin mới ở cuối
+  raws.push(r);
+}
+
+// ---------- tìm tin: Bing News, Google News ----------
+function engineOk(name) {
+  const e = (state.eng[name] ||= { fails: 0 });
+  return !((e.fails || 0) >= 3 && e.lastTry && NOW_MS - Date.parse(e.lastTry) < DAY / 2);
+}
+function engineResult(name, ok, err) {
+  const e = (state.eng[name] ||= { fails: 0 });
+  e.lastTry = NOW_ISO;
+  if (ok) {
+    e.fails = 0;
+    e.lastOk = NOW_ISO;
+    e.lastErr = "";
+    e.n = (e.n || 0) + 1;
+  } else {
+    e.fails = (e.fails || 0) + 1;
+    e.lastErr = String(err?.message || err).slice(0, 120);
+  }
+}
+
+async function bing(q, ctx) {
+  const url = "https://www.bing.com/news/search?q=" + encodeURIComponent(q) + "&format=rss&setlang=en-US&cc=US";
+  try {
+    const r = await get(url, { accept: "application/rss+xml,text/xml;q=0.9,*/*;q=0.5" });
+    if (!looksLikeFeed(r.body)) throw new Error("không trả về RSS");
+    const f = parseFeed(r.body);
+    engineResult("bing", true);
+    for (const it of f.items) {
+      const target = bingTarget(it.link);
+      push({ url: target, direct: true, title: it.title, desc: it.desc, pub: it.pub, src: it.source, dom: hostOf(target), lang: ctx.lang || langOf(it.title, "en"), via: "bing", feed: ctx.label, kindOf: ctx.kind, qname: ctx.qname, maxAge: L.searchMaxAgeDays });
+    }
+    return f.items.length;
+  } catch (e) {
+    engineResult("bing", false, e);
+    throw e;
+  }
+}
+
+async function gnews(q, ctx) {
+  const loc = ctx.loc || localeFor("en");
+  const url = "https://news.google.com/rss/search?q=" + encodeURIComponent(q) + "&hl=" + loc.hl + "&gl=" + loc.gl + "&ceid=" + encodeURIComponent(loc.ceid);
+  try {
+    const r = await get(url, { accept: "application/rss+xml,text/xml;q=0.9,*/*;q=0.5" });
+    if (!looksLikeFeed(r.body)) throw new Error("không trả về RSS");
+    const f = parseFeed(r.body);
+    engineResult("gnews", true);
+    for (const it of f.items) {
+      const t = googleTarget(it.link);
+      const title = stripSourceSuffix(it.title, it.source);
+      const dom = t.direct ? hostOf(t.url) : hostOf(it.sourceUrl);
+      // Mô tả của Google News chỉ lặp lại tiêu đề và tên báo: bỏ.
+      const desc = norm(it.desc).startsWith(norm(title).slice(0, 30)) ? "" : it.desc;
+      push({ url: t.url, direct: t.direct, title, desc, pub: it.pub, src: it.source, dom, lang: ctx.lang || langOf(title, "en"), via: "gnews", feed: ctx.label, qname: ctx.qname, maxAge: L.searchMaxAgeDays });
+    }
+    return f.items.length;
+  } catch (e) {
+    engineResult("gnews", false, e);
+    throw e;
+  }
+}
+
+function searchTasks() {
+  const tasks = [];
+  // Tiếng Anh, chủ đề chung
+  const en = rotate(CFG.general, state.cur.en || 0, L.enPerRun);
+  state.cur.en = en.next;
+  for (const q of en.pick) {
+    const label = "Tìm: " + q;
+    tasks.push(async () => (engineOk("bing") ? bing(q, { label }).catch(() => gnews(q + " when:14d", { label })) : gnews(q + " when:14d", { label })));
+  }
+  // Ngôn ngữ bản địa
+  const nat = rotate(CFG.native, state.cur.native || 0, L.nativePerRun);
+  state.cur.native = nat.next;
+  for (const n of nat.pick) {
+    const base = n.lang.split("-")[0];
+    const loc = n.lang === "en-IN" ? { hl: "en-IN", gl: "IN", ceid: "IN:en" } : n.lang === "en-GB" ? { hl: "en-GB", gl: "GB", ceid: "GB:en" } : localeFor(n.lang);
+    tasks.push(() => gnews(n.q + " when:14d", { label: "Tìm (" + n.lang + "): " + n.q, loc, lang: base }));
+  }
+  // Tên trong watchlist
+  const nm = rotate(WATCH, state.cur.names || 0, L.namesPerRun);
+  state.cur.names = nm.next;
+  state.cur.cycle = (state.cur.cycle || 0) + (nm.next < (state.cur.names_prev ?? -1) ? 1 : 0);
+  state.cur.names_prev = nm.next;
+  state.nameChecked ||= {};
+  for (const w of nm.pick) {
+    state.nameChecked[w.id] = NOW_ISO;
+    const label = "Tên: " + w.name;
+    const isVi = langOf(w.name, "") === "vi";
+    const q = '"' + w.name + '" cinematographer OR cinematography OR film';
+    if (isVi) tasks.push(() => gnews('"' + w.name + '" when:60d', { label, loc: localeFor("vi"), lang: "vi", qname: w.name }));
+    else tasks.push(async () => (engineOk("bing") ? bing(q, { label, qname: w.name }).catch(() => gnews(q + " when:30d", { label, qname: w.name })) : gnews(q + " when:30d", { label, qname: w.name })));
+    const local = (w.hints || []).map(hintLocale).filter(Boolean);
+    if (local.length) {
+      const h = local[(state.cur.cycle || 0) % local.length];
+      tasks.push(() => gnews('"' + h.q + '" when:60d', { label: label + " (" + h.lang + ")", loc: h, lang: h.lang, qname: w.name }));
+    }
+  }
+  return tasks;
+}
+
+// ---------- RSS báo / hiệp hội ----------
+function rssTasks() {
+  const live = CFG.feeds.filter((f) => !resting(health(f.id)));
+  const pick = rotate(live, state.cur.feeds || 0, L.feedsPerRun);
+  state.cur.feeds = pick.next;
+  return pick.pick.map((f) => async () => {
+    const h = health(f.id, { name: f.name, kind: "rss", type: f.type, home: f.url });
+    const urls = [h.url, f.url, ...(f.alt || [])].filter((u, i, a) => u && a.indexOf(u) === i);
+    let lastErr = null;
+    for (const u of urls) {
+      try {
+        const r = await get(u, { accept: "application/rss+xml,application/atom+xml,text/xml;q=0.9,*/*;q=0.5", cond: u === h.url ? { etag: h.etag, lastMod: h.lastMod } : null });
+        if (r.status !== 304 && !looksLikeFeed(r.body)) throw new Error("không phải RSS");
+        h.url = u;
+        h.etag = r.etag || "";
+        h.lastMod = r.lastMod || "";
+        let n = 0;
+        if (r.status !== 304) {
+          const feed = parseFeed(r.body);
+          const first = !h.first;
+          const maxAge = f.type === "craft" ? 60 : 21;
+          const water = h.newest ? Date.parse(h.newest) - 2 * DAY : 0;
+          let newest = h.newest ? Date.parse(h.newest) : 0;
+          feed.items.slice(0, first ? 25 : 60).forEach((it) => {
+            const pt = it.pub ? Date.parse(it.pub) : 0;
+            if (pt && pt > newest) newest = pt;
+            if (pt && water && pt < water) return;
+            push({ url: it.link, direct: true, title: it.title, desc: it.desc, pub: it.pub, src: f.name, dom: hostOf(it.link) || hostOf(u), lang: f.lang || langOf(it.title, "en"), via: "rss", feed: f.id, trust: f.type, maxAge });
+            n++;
+          });
+          if (newest) h.newest = new Date(newest).toISOString().replace(/\.\d{3}Z$/, "Z");
+          h.first = true;
+        }
+        markOk(h);
+        return n;
+      } catch (e) {
+        lastErr = e;
+      }
+    }
+    markFail(h, lastErr);
+    note(f.id, lastErr);
+    throw lastErr;
+  });
+}
+
+// ---------- Apple Podcasts / iTunes ----------
+let resolveBudget = L.resolvePerRun;
+
+async function itunesSearch(term, entity, limit) {
+  const url = "https://itunes.apple.com/search?media=podcast&entity=" + entity + "&limit=" + limit + "&country=us&term=" + encodeURIComponent(term);
+  const r = await get(url, { accept: "application/json" });
+  const j = JSON.parse(r.body);
+  return Array.isArray(j.results) ? j.results : [];
+}
+
+async function resolvePodcast(p, h) {
+  if (h.url && h.resolvedAt && NOW_MS - Date.parse(h.resolvedAt) < 30 * DAY && (h.fails || 0) < 3) return h.url;
+  if (p.feedUrl) {
+    h.resolvedAt = NOW_ISO;
+    return (h.url = p.feedUrl);
+  }
+  if (resolveBudget-- <= 0) return h.url || "";
+  const res = await itunesSearch(p.find || p.name, "podcast", 10);
+  const want = norm(p.match || p.name);
+  const hit = res.find((x) => norm(x.collectionName).includes(want) && x.feedUrl);
+  if (!hit) throw new Error("không tìm thấy feed trên Apple Podcasts");
+  h.url = hit.feedUrl;
+  h.page = hit.collectionViewUrl ? canonUrl(hit.collectionViewUrl) : "";
+  h.resolvedAt = NOW_ISO;
+  return h.url;
+}
+
+function podcastTasks() {
+  const all = [...CFG.podcasts, ...state.discovered.podcasts.map((d) => ({ ...d, discovered: true }))];
+  const pri = all.filter((p) => p.priority && !resting(health(p.id)));
+  const rest = all.filter((p) => !p.priority && !resting(health(p.id)));
+  const pick = rotate(rest, state.cur.pods || 0, Math.max(0, L.podsPerRun - pri.length));
+  state.cur.pods = pick.next;
+  return [...pri, ...pick.pick].map((p) => async () => {
+    const h = health(p.id, { name: p.name, kind: "podcast", type: "craft" });
+    try {
+      const url = await resolvePodcast(p, h);
+      if (!url) return 0;
+      const r = await get(url, { accept: "application/rss+xml,text/xml;q=0.9,*/*;q=0.5", cond: { etag: h.etag, lastMod: h.lastMod } });
+      h.etag = r.etag || "";
+      h.lastMod = r.lastMod || "";
+      let n = 0;
+      if (r.status !== 304) {
+        if (!looksLikeFeed(r.body)) throw new Error("không phải RSS");
+        const feed = parseFeed(r.body);
+        const first = !h.first;
+        const water = h.newest ? Date.parse(h.newest) : 0;
+        let newest = water;
+        const eps = first ? feed.items.slice(0, p.firstTake || 5) : feed.items.slice(0, 40);
+        for (const it of eps) {
+          const pt = it.pub ? Date.parse(it.pub) : 0;
+          if (pt > newest) newest = pt;
+          if (!first && pt && water && pt <= water) continue;
+          const link = /^https?:/i.test(it.link) ? it.link : h.page || it.enclosure;
+          if (!link) continue;
+          push({ url: link, direct: true, title: it.title, desc: it.desc, pub: it.pub, src: feed.title || p.name, dom: hostOf(link), lang: langOf(it.title + " " + it.desc, "en"), media: "audio", via: "pod", feed: p.id, trust: "craft", priority: !!p.priority, dur: fmtDuration(it.duration), maxAge: first ? 100000 : 120 });
+          n++;
+        }
+        if (newest) h.newest = new Date(newest).toISOString().replace(/\.\d{3}Z$/, "Z");
+        h.first = true;
+        if (feed.title) h.name = feed.title;
+      }
+      markOk(h);
+      return n;
+    } catch (e) {
+      markFail(h, e);
+      note(p.id, e);
+      throw e;
+    }
+  });
+}
+
+function itunesTasks() {
+  const tasks = [];
+  const t = rotate(CFG.itunesTerms, state.cur.it || 0, Math.max(1, L.itunesPerRun - 1));
+  state.cur.it = t.next;
+  const n = rotate(WATCH, state.cur.itn || 0, 1);
+  state.cur.itn = n.next;
+  const terms = [...t.pick.map((x) => ({ term: x, label: "Apple Podcasts: " + x })), ...n.pick.map((w) => ({ term: w.name, label: "Apple Podcasts: " + w.name, qname: w.name }))];
+  for (const x of terms) {
+    tasks.push(async () => {
+      const res = await itunesSearch(x.term, "podcastEpisode", 50);
+      let k = 0;
+      for (const e of res) {
+        const url = e.trackViewUrl ? canonUrl(e.trackViewUrl) : "";
+        if (!url) continue;
+        push({ url, direct: true, title: e.trackName || "", desc: (e.collectionName ? e.collectionName + ". " : "") + (e.shortDescription || e.description || ""), pub: isoOrNull(e.releaseDate), src: e.collectionName || "Apple Podcasts", dom: "podcasts.apple.com", lang: langOf(e.trackName || "", "en"), media: "audio", via: "itunes", feed: x.label, qname: x.qname, dur: e.trackTimeMillis ? fmtDuration(Math.round(e.trackTimeMillis / 1000)) : "", maxAge: 45 });
+        k++;
+      }
+      return k;
+    });
+  }
+  return tasks;
+}
+
+async function discoverPodcasts() {
+  if (state.daily.podcasts && NOW_MS - Date.parse(state.daily.podcasts) < 20 * 3600000) return 0;
+  state.daily.podcasts = NOW_ISO;
+  const known = new Set([...CFG.podcasts.map((p) => norm(p.name)), ...state.discovered.podcasts.map((p) => norm(p.name))]);
+  const knownFeeds = new Set(Object.values(state.feeds).map((h) => h.url).filter(Boolean));
+  const re = /cinematograph|director of photography|\bdop\b|\bthe dp\b|\bdp podcast|camera department|deakins/;
+  let added = 0;
+  for (const term of CFG.podcastDiscovery) {
+    try {
+      const res = await itunesSearch(term, "podcast", 25);
+      for (const x of res) {
+        const nm = norm(x.collectionName);
+        if (!x.feedUrl || !re.test(nm) || known.has(nm) || knownFeeds.has(x.feedUrl)) continue;
+        if (state.discovered.podcasts.length >= 30) break;
+        state.discovered.podcasts.push({ id: "pod-" + hash(x.feedUrl, 8), name: x.collectionName, artist: x.artistName || "", feedUrl: x.feedUrl, page: x.collectionViewUrl ? canonUrl(x.collectionViewUrl) : "", first: NOW_ISO, from: term, firstTake: 3 });
+        known.add(nm);
+        added++;
+      }
+    } catch (e) {
+      note("discover:" + term, e);
+    }
+  }
+  return added;
+}
+
+// ---------- YouTube ----------
+async function resolveChannel(c, h) {
+  if (h.channelId) return h.channelId;
+  if (resolveBudget-- <= 0) return "";
+  const r = await get("https://www.youtube.com/@" + encodeURIComponent(c.handle), { accept: "text/html", headers: { Cookie: "SOCS=CAI; CONSENT=YES+cb" } });
+  const m = r.body.match(/feeds\/videos\.xml\?channel_id=(UC[\w-]{22})/) || r.body.match(/"externalId":"(UC[\w-]{22})"/) || r.body.match(/itemprop="identifier" content="(UC[\w-]{22})"/) || r.body.match(/\/channel\/(UC[\w-]{22})/);
+  if (!m) throw new Error("không tìm thấy kênh @" + c.handle);
+  h.channelId = m[1];
+  return h.channelId;
+}
+
+function youtubeTasks() {
+  const live = CFG.youtube.filter((c) => !resting(health(c.id)));
+  const pick = rotate(live, state.cur.yt || 0, L.ytPerRun);
+  state.cur.yt = pick.next;
+  return pick.pick.map((c) => async () => {
+    const h = health(c.id, { name: "@" + c.handle, kind: "youtube", type: c.filter === "all" ? "craft" : "film", home: "https://www.youtube.com/@" + c.handle });
+    try {
+      const id = await resolveChannel(c, h);
+      if (!id) return 0;
+      const r = await get("https://www.youtube.com/feeds/videos.xml?channel_id=" + id, { accept: "application/atom+xml,text/xml;q=0.9,*/*;q=0.5" });
+      if (!looksLikeFeed(r.body)) throw new Error("không phải RSS");
+      const feed = parseFeed(r.body);
+      if (feed.title) h.name = feed.title;
+      const first = !h.first;
+      const water = h.newest ? Date.parse(h.newest) : 0;
+      let newest = water, n = 0;
+      for (const it of feed.items.slice(0, first ? (c.filter === "all" ? 5 : 15) : 15)) {
+        const pt = it.pub ? Date.parse(it.pub) : 0;
+        if (pt > newest) newest = pt;
+        if (!first && pt && water && pt <= water) continue;
+        if (/#shorts?\b/i.test(it.title)) continue;
+        push({ url: it.link, direct: true, title: it.title, desc: it.desc, pub: it.pub, src: feed.title || "@" + c.handle, dom: "youtube.com", lang: langOf(it.title, "en"), media: "video", via: "yt", feed: c.id, trust: c.filter === "all" ? "craft" : "film", maxAge: first ? 60 : 30, note: c.note });
+        n++;
+      }
+      if (newest) h.newest = new Date(newest).toISOString().replace(/\.\d{3}Z$/, "Z");
+      h.first = true;
+      markOk(h);
+      return n;
+    } catch (e) {
+      markFail(h, e);
+      note(c.id, e);
+      throw e;
+    }
+  });
+}
+
+// ---------- chạy ----------
+const t0 = Date.now();
+const discovered = await discoverPodcasts();
+const tasks = [...podcastTasks(), ...searchTasks(), ...rssTasks(), ...youtubeTasks(), ...itunesTasks()];
+const results = await pool(tasks, L.concurrency);
+results.forEach((r) => {
+  if (!r.ok && stats.errs.length < 12 && !stats.errs.some((e) => e.endsWith(r.error?.message))) stats.errs.push(String(r.error?.message || r.error));
+});
+
+// ---------- chống trùng ----------
+const seenFile = P("data", "feed", "seen.txt");
+let seenText = "";
+try {
+  seenText = await fs.readFile(seenFile, "utf8");
+} catch {}
+const seen = new Set();
+const seenLines = [];
+const keepAfter = vnDay(new Date(NOW_MS - 400 * DAY));
+for (const line of seenText.split("\n")) {
+  const [k, d] = line.split(" ");
+  if (!k) continue;
+  if (d && d < keepAfter) continue;
+  seen.add(k);
+  seenLines.push(line);
+}
+
+const AGGREGATOR = new Set(["news.google.com", "bing.com", "msn.com", "youtube.com", "podcasts.apple.com", "itunes.apple.com", "yahoo.com", "news.yahoo.com", "flipboard.com", "newsbreak.com", "ground.news"]);
+const knownDomains = new Set([...SOURCES.map((s) => (s.domain || hostOf(s.url) || "").replace(/^www\./, "")), ...CFG.feeds.map((f) => hostOf(f.url))].filter(Boolean));
+const filmDomains = new Set([...knownDomains, "variety.com", "deadline.com", "hollywoodreporter.com", "indiewire.com", "screendaily.com", "filmmakermagazine.com", "nofilmschool.com", "theasc.com", "britishcinematographer.co.uk", "ascmag.com", "imdb.com", "letterboxd.com", "thewrap.com", "collider.com", "slashfilm.com", "empireonline.com", "bfi.org.uk", "cinema.de", "cine21.com"]);
+const filmDomain = (d) => [...filmDomains].some((x) => d === x || d.endsWith("." + x));
+
+const fresh = [];
+const newKeys = [];
+for (const r of raws) {
+  if (!r.title || !/^https?:\/\//i.test(r.url || "")) continue;
+  const cu = r.direct === false ? r.url : canonUrl(r.url);
+  if (!cu) continue;
+  const k1 = hash(cu);
+  const tk = titleKey(r.title);
+  const k2 = tk ? hash("t:" + tk) : "";
+  if (seen.has(k1) || (k2 && seen.has(k2))) continue;
+  const pt = r.pub ? Date.parse(r.pub) : 0;
+  if (pt && r.maxAge && NOW_MS - pt > r.maxAge * DAY) continue;
+  const text = r.title + " " + (r.desc || "");
+  const names = matchNames(text);
+  const strong = hasStrong(text);
+  let ok;
+  if (r.trust === "craft") ok = true;
+  else if (r.qname) ok = names.includes(r.qname) && (strong || hasFilm(text) || filmDomain(r.dom || ""));
+  else ok = strong || (names.length > 0 && hasFilm(text));
+  if (!ok) continue;
+  const media = r.media || (r.via === "yt" ? "video" : "text");
+  const kind = kindOf(text, media);
+  let sc = 0;
+  if (names.length) sc += 5 + Math.min(names.length - 1, 2);
+  if (hasStrong(r.title)) sc += 3;
+  else if (strong) sc += 1;
+  if (["Phỏng vấn", "Podcast", "Masterclass", "BTS"].includes(kind)) sc += 2;
+  if (r.trust === "craft") sc += 2;
+  if (r.priority) sc += 4;
+  if (pt && NOW_MS - pt < 3 * DAY) sc += 1;
+  const snip = r.desc && norm(r.desc).slice(0, 40) !== norm(r.title).slice(0, 40) ? clip(r.desc, L.snippet) : "";
+  const item = {
+    id: "f" + k1.slice(0, 10),
+    t: clip(r.title, 220),
+    u: r.direct === false ? r.url : cleanUrl(r.url),
+    s: clip(r.src || r.dom || "", 60),
+    d: r.dom || "",
+    p: r.pub || null,
+    at: NOW_ISO,
+    k: kind,
+    m: media === "audio" ? "a" : media === "video" ? "v" : "t",
+    l: (r.lang || "en").slice(0, 2),
+    v: r.via,
+    f: r.feed || "",
+    sc,
+  };
+  if (r.direct === false) item.gn = 1;
+  if (snip) item.x = snip;
+  if (names.length) item.n = names;
+  if (r.dur) item.du = r.dur;
+  if (r.note) item.no = r.note;
+  if (pt && NOW_MS - pt > 60 * DAY) item.old = 1;
+  seen.add(k1);
+  if (k2) seen.add(k2);
+  fresh.push({ item, keys: [k1, k2].filter(Boolean) });
+}
+
+fresh.sort((a, b) => b.item.sc - a.item.sc || Date.parse(b.item.p || 0) - Date.parse(a.item.p || 0));
+const kept = fresh.slice(0, L.maxNewPerRun);
+for (const f of kept) {
+  for (const k of f.keys) newKeys.push(k + " " + vnDay(NOW));
+  stats.byVia[f.item.v] = (stats.byVia[f.item.v] || 0) + 1;
+}
+const items = kept.map((f) => f.item).sort((a, b) => Date.parse(b.p || 0) - Date.parse(a.p || 0) || b.sc - a.sc);
+
+// ---------- ghi file ----------
+const today = vnDay(NOW);
+const dayFile = path.join(DAYS_DIR, today + ".json");
+const dayItems = [...items, ...(await readJSON(dayFile, []))];
+const latest = [...items, ...(await readJSON(path.join(FEED_DIR, "latest.json"), []))]
+  .filter((x, i, a) => a.findIndex((y) => y.id === x.id) === i)
+  .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0) || Date.parse(b.p || 0) - Date.parse(a.p || 0))
+  .slice(0, L.latest);
+
+const index = await readJSON(path.join(FEED_DIR, "index.json"), { days: [] });
+const dayMap = new Map(index.days || []);
+dayMap.set(today, dayItems.length);
+const days = [...dayMap.entries()].sort((a, b) => (a[0] < b[0] ? 1 : -1));
+
+// Tên miền mới bắt gặp (chưa có trong danh sách nguồn)
+const domains = await readJSON(path.join(FEED_DIR, "domains.json"), { items: {} });
+for (const it of items) {
+  const d = it.d;
+  if (it.v !== "bing" && it.v !== "gnews") continue;
+  if (!d || AGGREGATOR.has(d) || knownDomains.has(d) || [...knownDomains].some((x) => d.endsWith("." + x))) continue;
+  const e = (domains.items[d] ||= { s: it.s, first: NOW_ISO, n: 0, l: [] });
+  e.n++;
+  e.last = NOW_ISO;
+  e.s = e.s || it.s;
+  if (!e.l.includes(it.l)) e.l.push(it.l);
+  if (!it.gn) {
+    e.t = it.t;
+    e.u = it.u;
+  } else if (!e.t) e.t = it.t;
+}
+domains.updatedAt = NOW_ISO;
+
+const run = {
+  at: NOW_ISO,
+  ms: Date.now() - t0,
+  req: stats.req,
+  fail: stats.fail,
+  raw: stats.raw,
+  added: items.length,
+  skipped: fresh.length - kept.length,
+  via: stats.byVia,
+  pods: discovered,
+  errs: stats.errs.slice(0, 10),
+};
+const runs = [run, ...(await readJSON(path.join(FEED_DIR, "runs.json"), []))].slice(0, 120);
+
+index.updatedAt = NOW_ISO;
+index.days = days;
+index.total = days.reduce((s, d) => s + d[1], 0);
+index.last = { at: NOW_ISO, added: items.length, req: stats.req, fail: stats.fail };
+
+state.updatedAt = NOW_ISO;
+state.config = {
+  feeds: CFG.feeds.map((f) => ({ id: f.id, name: f.name, type: f.type, lang: f.lang, url: f.url })),
+  podcasts: [...CFG.podcasts.map((p) => ({ id: p.id, name: p.name })), ...state.discovered.podcasts.map((p) => ({ id: p.id, name: p.name, discovered: true }))],
+  youtube: CFG.youtube.map((c) => ({ id: c.id, handle: c.handle, filter: c.filter })),
+  queries: { general: CFG.general.length, native: CFG.native.length, names: WATCH.length },
+};
+
+console.log(`Gom tin ${NOW_ISO}: ${stats.req} request (${stats.fail} lỗi), ${stats.raw} tin thô, ${items.length} tin mới${fresh.length > kept.length ? ", " + (fresh.length - kept.length) + " để lần sau" : ""}, ${Date.now() - t0} ms.`);
+for (const [v, n] of Object.entries(stats.byVia)) console.log(`  ${v}: ${n}`);
+if (stats.errs.length) console.log("Lỗi:\n  " + stats.errs.join("\n  "));
+for (const it of items.slice(0, 15)) console.log(`  + [${it.k}] ${it.t} — ${it.s}${it.n ? " · " + it.n.join(", ") : ""}`);
+
+if (!DRY) {
+  if (items.length || !(await readJSON(dayFile, null))) await writeLines(dayFile, dayItems);
+  await writeLines(path.join(FEED_DIR, "latest.json"), latest);
+  const { days: dl, ...head } = index;
+  await fs.writeFile(path.join(FEED_DIR, "index.json"), JSON.stringify(head).slice(0, -1) + ',"days":[\n' + dl.map((x) => JSON.stringify(x)).join(",\n") + "\n]}\n");
+  await writePretty(path.join(FEED_DIR, "state.json"), state);
+  await writePretty(path.join(FEED_DIR, "domains.json"), domains);
+  await writeLines(path.join(FEED_DIR, "runs.json"), runs);
+  await fs.writeFile(seenFile, [...seenLines, ...newKeys].join("\n") + "\n");
+}
