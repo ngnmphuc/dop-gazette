@@ -1,15 +1,15 @@
 {
  "cur": {
-  "pods": 2,
-  "en": 10,
-  "native": 8,
-  "names": 60,
+  "pods": 7,
+  "en": 13,
+  "native": 11,
+  "names": 66,
   "cycle": 0,
-  "names_prev": 60,
-  "feeds": 7,
-  "yt": 0,
-  "it": 2,
-  "itn": 10
+  "names_prev": 66,
+  "feeds": 4,
+  "yt": 6,
+  "it": 3,
+  "itn": 11
  },
  "feeds": {
   "team-deakins": {
@@ -25,8 +25,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T22:50:08Z",
-   "lastTry": "2026-11-29T22:50:08Z",
+   "lastOk": "2026-11-29T23:19:11Z",
+   "lastTry": "2026-11-29T23:19:11Z",
    "lastErr": ""
   },
   "cinematography-podcast": {
@@ -68,8 +68,8 @@
    "kind": "podcast",
    "type": "craft",
    "ok": false,
-   "fails": 2,
-   "lastTry": "2026-11-29T19:56:36Z",
+   "fails": 3,
+   "lastTry": "2026-11-29T23:19:11Z",
    "lastErr": "không tìm thấy feed trên Apple Podcasts"
   },
   "pod-a399e101": {
@@ -84,8 +84,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T20:22:58Z",
-   "lastTry": "2026-11-29T20:22:58Z",
+   "lastOk": "2026-11-29T23:19:11Z",
+   "lastTry": "2026-11-29T23:19:11Z",
    "lastErr": ""
   },
   "pod-b236430c": {
@@ -100,8 +100,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T20:22:58Z",
-   "lastTry": "2026-11-29T20:22:58Z",
+   "lastOk": "2026-11-29T23:19:11Z",
+   "lastTry": "2026-11-29T23:19:11Z",
    "lastErr": ""
   },
   "pod-e9ef05cc": {
@@ -110,14 +110,14 @@
    "type": "craft",
    "resolvedAt": "2026-11-29T15:47:33Z",
    "url": "https://anchor.fm/s/eafc40/podcast/rss",
-   "etag": "W/\"5822-w689czHTUfl99BCSe6qBgZjBDIs\"",
+   "etag": "W/\"5822-Xq9dFcN+oF9mxi9escd4OAdiClE\"",
    "lastMod": "",
    "newest": "2017-09-01T15:02:44Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T20:22:58Z",
-   "lastTry": "2026-11-29T20:22:58Z",
+   "lastOk": "2026-11-29T23:19:11Z",
+   "lastTry": "2026-11-29T23:19:11Z",
    "lastErr": ""
   },
   "pod-4015dd23": {
@@ -132,8 +132,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T20:22:58Z",
-   "lastTry": "2026-11-29T20:22:58Z",
+   "lastOk": "2026-11-29T23:19:11Z",
+   "lastTry": "2026-11-29T23:19:11Z",
    "lastErr": ""
   },
   "pod-cc246b6d": {
@@ -463,8 +463,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T22:50:08Z",
-   "lastTry": "2026-11-29T22:50:08Z",
+   "lastOk": "2026-11-29T23:19:11Z",
+   "lastTry": "2026-11-29T23:19:11Z",
    "lastErr": ""
   },
   "theasc": {
@@ -489,8 +489,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T22:50:08Z",
-   "lastTry": "2026-11-29T22:50:08Z",
+   "lastOk": "2026-11-29T23:19:11Z",
+   "lastTry": "2026-11-29T23:19:11Z",
    "lastErr": ""
   },
   "definition": {
@@ -515,8 +515,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T22:50:08Z",
-   "lastTry": "2026-11-29T22:50:08Z",
+   "lastOk": "2026-11-29T23:19:11Z",
+   "lastTry": "2026-11-29T23:19:11Z",
    "lastErr": ""
   },
   "filmmaker-magazine": {
@@ -531,8 +531,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T22:50:08Z",
-   "lastTry": "2026-11-29T22:50:08Z",
+   "lastOk": "2026-11-29T23:19:11Z",
+   "lastTry": "2026-11-29T23:19:11Z",
    "lastErr": ""
   },
   "no-film-school": {
@@ -590,14 +590,14 @@
    "type": "film",
    "home": "https://variety.com/v/artisans/feed/",
    "url": "https://variety.com/v/artisans/feed/",
-   "etag": "W/\"b2f37d860be2b0a4fe6d641e192a200b\"",
-   "lastMod": "Sun, 29 Nov 2026 20:30:56 GMT",
+   "etag": "W/\"d0103aefff6bb86ae1317cbce3e305cc\"",
+   "lastMod": "Sun, 29 Nov 2026 23:11:59 GMT",
    "newest": "2026-11-28T17:58:00Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T21:50:11Z",
-   "lastTry": "2026-11-29T21:50:11Z",
+   "lastOk": "2026-11-29T23:19:11Z",
+   "lastTry": "2026-11-29T23:19:11Z",
    "lastErr": ""
   },
   "deadline": {
@@ -612,8 +612,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T21:50:11Z",
-   "lastTry": "2026-11-29T21:50:11Z",
+   "lastOk": "2026-11-29T23:19:11Z",
+   "lastTry": "2026-11-29T23:19:11Z",
    "lastErr": ""
   },
   "hollywood-reporter": {
@@ -622,14 +622,14 @@
    "type": "film",
    "home": "https://www.hollywoodreporter.com/feed/",
    "url": "https://www.hollywoodreporter.com/feed/",
-   "etag": "W/\"51efafc67df395f0e3157d59fd8c902a\"",
-   "lastMod": "Sun, 29 Nov 2026 21:26:17 GMT",
+   "etag": "W/\"d9bad7cd165f4b08e528e869ba2b15e1\"",
+   "lastMod": "Sun, 29 Nov 2026 22:52:20 GMT",
    "newest": "2026-11-29T21:26:10Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T21:50:11Z",
-   "lastTry": "2026-11-29T21:50:11Z",
+   "lastOk": "2026-11-29T23:19:11Z",
+   "lastTry": "2026-11-29T23:19:11Z",
    "lastErr": ""
   },
   "screen-daily": {
@@ -654,8 +654,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T21:50:11Z",
-   "lastTry": "2026-11-29T21:50:11Z",
+   "lastOk": "2026-11-29T23:19:11Z",
+   "lastTry": "2026-11-29T23:19:11Z",
    "lastErr": ""
   },
   "moviemaker": {
@@ -670,8 +670,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T21:50:11Z",
-   "lastTry": "2026-11-29T21:50:11Z",
+   "lastOk": "2026-11-29T23:19:11Z",
+   "lastTry": "2026-11-29T23:19:11Z",
    "lastErr": ""
   },
   "little-white-lies": {
@@ -690,14 +690,14 @@
    "type": "film",
    "home": "https://www.cined.com/feed/",
    "url": "https://www.cined.com/feed/",
-   "etag": "W/\"db2f32c20a61a2896fd2b658b76686ed\"",
+   "etag": "W/\"a2fed0f31e6dac967f9b1b57a0ed3a99\"",
    "lastMod": "",
    "newest": "2026-11-29T11:51:29Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T22:50:08Z",
-   "lastTry": "2026-11-29T22:50:08Z",
+   "lastOk": "2026-11-29T23:19:11Z",
+   "lastTry": "2026-11-29T23:19:11Z",
    "lastErr": ""
   },
   "camerimage": {
@@ -732,8 +732,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T22:50:08Z",
-   "lastTry": "2026-11-29T22:50:08Z",
+   "lastOk": "2026-11-29T23:19:11Z",
+   "lastTry": "2026-11-29T23:19:11Z",
    "lastErr": ""
   },
   "dantri-giai-tri": {
@@ -742,14 +742,14 @@
    "type": "local",
    "home": "https://dantri.com.vn/rss/giai-tri.rss",
    "url": "https://dantri.com.vn/rss/giai-tri.rss",
-   "etag": "\"829005180dd1:0\"",
-   "lastMod": "Sun, 29 Nov 2026 22:28:48 GMT",
-   "newest": "2026-11-29T10:04:41Z",
+   "etag": "\"84b1c2a75580dd1:0\"",
+   "lastMod": "Sun, 29 Nov 2026 23:02:06 GMT",
+   "newest": "2026-11-29T23:00:00Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T22:50:08Z",
-   "lastTry": "2026-11-29T22:50:08Z",
+   "lastOk": "2026-11-29T23:19:11Z",
+   "lastTry": "2026-11-29T23:19:11Z",
    "lastErr": ""
   },
   "yt-team-deakins": {
@@ -758,8 +758,8 @@
    "type": "craft",
    "home": "https://www.youtube.com/@TeamDeakins",
    "ok": false,
-   "fails": 3,
-   "lastTry": "2026-11-29T20:22:58Z",
+   "fails": 4,
+   "lastTry": "2026-11-29T23:19:11Z",
    "lastErr": "HTTP 404"
   },
   "yt-in-depth-cine": {
@@ -772,8 +772,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T20:22:58Z",
-   "lastTry": "2026-11-29T20:22:58Z",
+   "lastOk": "2026-11-29T23:19:11Z",
+   "lastTry": "2026-11-29T23:19:11Z",
    "lastErr": ""
   },
   "yt-wandering-dp": {
@@ -786,8 +786,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T20:52:07Z",
-   "lastTry": "2026-11-29T20:52:07Z",
+   "lastOk": "2026-11-29T23:19:11Z",
+   "lastTry": "2026-11-29T23:19:11Z",
    "lastErr": ""
   },
   "yt-cinematography-database": {
@@ -800,8 +800,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T20:52:07Z",
-   "lastTry": "2026-11-29T20:52:07Z",
+   "lastOk": "2026-11-29T23:19:11Z",
+   "lastTry": "2026-11-29T23:19:11Z",
    "lastErr": ""
   },
   "yt-arri": {
@@ -814,8 +814,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T20:52:07Z",
-   "lastTry": "2026-11-29T20:52:07Z",
+   "lastOk": "2026-11-29T23:19:11Z",
+   "lastTry": "2026-11-29T23:19:11Z",
    "lastErr": ""
   },
   "yt-panavision": {
@@ -828,8 +828,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T20:52:07Z",
-   "lastTry": "2026-11-29T20:52:07Z",
+   "lastOk": "2026-11-29T23:19:11Z",
+   "lastTry": "2026-11-29T23:19:11Z",
    "lastErr": ""
   },
   "yt-kodak": {
@@ -1007,22 +1007,56 @@
    "fails": 3,
    "lastTry": "2026-11-29T22:50:08Z",
    "lastErr": "HTTP 404"
+  },
+  "auto-fdtimes-com": {
+   "name": "Film and Digital Times",
+   "kind": "rss",
+   "type": "film",
+   "home": "https://www.fdtimes.com",
+   "url": "https://www.fdtimes.com/feed/",
+   "etag": "W/\"d6b0131b8e46e8d8fbe5f6686fbf48a8\"",
+   "lastMod": "Tue, 24 Nov 2026 16:34:20 GMT",
+   "newest": "2026-11-24T16:33:27Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-29T23:19:11Z",
+   "lastTry": "2026-11-29T23:19:11Z",
+   "lastErr": "",
+   "n": 3
+  },
+  "auto-imago-org": {
+   "name": "IMAGO",
+   "kind": "rss",
+   "type": "film",
+   "home": "https://www.imago.org",
+   "url": "https://imago.org/feed/",
+   "etag": "\"79ed5635ba9953fbf16dfd6ca2c81249\"",
+   "lastMod": "",
+   "newest": "2026-11-24T13:57:30Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-29T23:19:11Z",
+   "lastTry": "2026-11-29T23:19:11Z",
+   "lastErr": "",
+   "n": 1
   }
  },
  "eng": {
   "bing": {
    "fails": 0,
-   "lastTry": "2026-11-29T22:50:08Z",
-   "lastOk": "2026-11-29T22:50:08Z",
+   "lastTry": "2026-11-29T23:19:11Z",
+   "lastOk": "2026-11-29T23:19:11Z",
    "lastErr": "",
-   "n": 88
+   "n": 96
   },
   "gnews": {
    "fails": 0,
-   "lastTry": "2026-11-29T22:50:08Z",
-   "lastOk": "2026-11-29T22:50:08Z",
+   "lastTry": "2026-11-29T23:19:11Z",
+   "lastOk": "2026-11-29T23:19:11Z",
    "lastErr": "",
-   "n": 34
+   "n": 39
   }
  },
  "discovered": {
@@ -1272,9 +1306,15 @@
   "jordan-cronenweth": "2026-11-29T22:50:08Z",
   "joseph-f-biroc": "2026-11-29T22:50:08Z",
   "jost-vacano": "2026-11-29T22:50:08Z",
-  "kazue-nagatsuka": "2026-11-29T22:50:08Z"
+  "kazue-nagatsuka": "2026-11-29T22:50:08Z",
+  "kazuo-miyagawa": "2026-11-29T23:19:11Z",
+  "k-linh-nguyen": "2026-11-29T23:19:11Z",
+  "lance-acord": "2026-11-29T23:19:11Z",
+  "laszlo-kovacs": "2026-11-29T23:19:11Z",
+  "leonardo-simoes": "2026-11-29T23:19:11Z",
+  "linus-sandgren": "2026-11-29T23:19:11Z"
  },
- "updatedAt": "2026-11-29T22:50:08Z",
+ "updatedAt": "2026-11-29T23:19:11Z",
  "config": {
   "feeds": [
    {
@@ -1635,10 +1675,76 @@
     "filter": "kw"
    }
   ],
+  "auto": [
+   {
+    "id": "auto-fdtimes-com",
+    "name": "Film and Digital Times",
+    "url": "https://www.fdtimes.com/feed/",
+    "home": "https://www.fdtimes.com",
+    "from": "Danh sách gốc",
+    "lang": "en",
+    "added": "2026-11-29T23:19:11Z"
+   },
+   {
+    "id": "auto-imago-org",
+    "name": "IMAGO",
+    "url": "https://imago.org/feed/",
+    "home": "https://www.imago.org",
+    "from": "Danh sách gốc",
+    "lang": "en",
+    "added": "2026-11-29T23:19:11Z"
+   }
+  ],
   "queries": {
    "general": 20,
    "native": 22,
    "names": 115
+  }
+ },
+ "auto": {
+  "feeds": [
+   {
+    "id": "auto-fdtimes-com",
+    "name": "Film and Digital Times",
+    "url": "https://www.fdtimes.com/feed/",
+    "home": "https://www.fdtimes.com",
+    "type": "film",
+    "lang": "en",
+    "from": "Danh sách gốc",
+    "added": "2026-11-29T23:19:11Z"
+   },
+   {
+    "id": "auto-imago-org",
+    "name": "IMAGO",
+    "url": "https://imago.org/feed/",
+    "home": "https://www.imago.org",
+    "type": "film",
+    "lang": "en",
+    "from": "Danh sách gốc",
+    "added": "2026-11-29T23:19:11Z"
+   }
+  ],
+  "tried": {
+   "bscine.com": {
+    "at": "2026-11-29T23:19:11Z",
+    "ok": false,
+    "err": "không thấy RSS"
+   },
+   "imago.org": {
+    "at": "2026-11-29T23:19:11Z",
+    "ok": true,
+    "feed": "https://imago.org/feed/"
+   },
+   "icgmagazine.com": {
+    "at": "2026-11-29T23:19:11Z",
+    "ok": false,
+    "err": "không thấy RSS"
+   },
+   "fdtimes.com": {
+    "at": "2026-11-29T23:19:11Z",
+    "ok": true,
+    "feed": "https://www.fdtimes.com/feed/"
+   }
   }
  }
 }
