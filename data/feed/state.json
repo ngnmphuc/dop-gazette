@@ -1,0 +1,1035 @@
+{
+ "cur": {
+  "pods": 5,
+  "en": 3,
+  "native": 3,
+  "names": 6,
+  "cycle": 0,
+  "names_prev": 6,
+  "feeds": 10,
+  "yt": 6,
+  "it": 1,
+  "itn": 1
+ },
+ "feeds": {
+  "team-deakins": {
+   "name": "Team Deakins",
+   "kind": "podcast",
+   "type": "craft",
+   "url": "https://rss.libsyn.com/shows/265448/destinations/2018942.xml",
+   "page": "https://podcasts.apple.com/us/podcast/team-deakins/id1510638084",
+   "resolvedAt": "2026-11-29T14:49:47Z",
+   "etag": "W/\"76b80066021a51e55d707075843fcedf\"",
+   "lastMod": "Wed, 25 Nov 2026 23:33:34 GMT",
+   "newest": "2026-11-25T08:30:00Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-29T14:49:47Z",
+   "lastTry": "2026-11-29T14:49:47Z",
+   "lastErr": ""
+  },
+  "cinematography-podcast": {
+   "name": "The Cinematography Podcast",
+   "kind": "podcast",
+   "type": "craft",
+   "url": "https://www.camnoir.com/feed/podcast/",
+   "page": "https://podcasts.apple.com/us/podcast/the-cinematography-podcast/id812436884",
+   "resolvedAt": "2026-11-29T14:49:47Z",
+   "etag": "W/\"7acac043f7271ddbb7313e956e1d9f23\"",
+   "lastMod": "",
+   "newest": "2026-11-21T01:28:00Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-29T14:49:47Z",
+   "lastTry": "2026-11-29T14:49:47Z",
+   "lastErr": ""
+  },
+  "wandering-dp": {
+   "name": "The Wandering DP Podcast",
+   "kind": "podcast",
+   "type": "craft",
+   "url": "https://wanderingdp.com/feed/podcast/",
+   "page": "https://podcasts.apple.com/us/podcast/the-wandering-dp-podcast/id922403150",
+   "resolvedAt": "2026-11-29T14:49:47Z",
+   "etag": "\"ca2cff65c45bac9d1d8f3d8f74311a78-gzip\"",
+   "lastMod": "Sun, 18 Oct 2026 06:01:47 GMT",
+   "newest": "2026-06-17T04:46:51Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-29T14:49:47Z",
+   "lastTry": "2026-11-29T14:49:47Z",
+   "lastErr": ""
+  },
+  "american-cinematographer-podcast": {
+   "name": "American Cinematographer Podcast",
+   "kind": "podcast",
+   "type": "craft",
+   "ok": false,
+   "fails": 1,
+   "lastTry": "2026-11-29T14:49:47Z",
+   "lastErr": "không tìm thấy feed trên Apple Podcasts"
+  },
+  "pod-a399e101": {
+   "name": "The Filmmaking & Cinematography Podcast",
+   "kind": "podcast",
+   "type": "craft",
+   "resolvedAt": "2026-11-29T14:49:47Z",
+   "url": "https://anchor.fm/s/f900e9a8/podcast/rss",
+   "etag": "W/\"19b21-XQkQ3R1yKmdkFmMXa8l+6SP0x7U\"",
+   "lastMod": "",
+   "newest": "2026-05-13T21:00:00Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-29T14:49:47Z",
+   "lastTry": "2026-11-29T14:49:47Z",
+   "lastErr": ""
+  },
+  "pod-b236430c": {
+   "name": "The Cinematography Lounge Podcast",
+   "kind": "podcast",
+   "type": "craft",
+   "resolvedAt": "2026-11-29T14:49:47Z",
+   "url": "https://anchor.fm/s/10fde78fc/podcast/rss",
+   "etag": "W/\"1eff-ESlJewQsLmQkw321teJ00GXlIwI\"",
+   "lastMod": "",
+   "newest": "2026-03-14T18:13:27Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-29T14:49:47Z",
+   "lastTry": "2026-11-29T14:49:47Z",
+   "lastErr": ""
+  },
+  "pod-e9ef05cc": {},
+  "pod-4015dd23": {},
+  "pod-cc246b6d": {},
+  "pod-06d0b889": {},
+  "pod-d76ce430": {},
+  "pod-1c416524": {},
+  "pod-249593c1": {},
+  "pod-53d6a720": {},
+  "pod-3749faf7": {},
+  "pod-8976cc17": {},
+  "pod-da6ad943": {},
+  "pod-3b25820d": {},
+  "pod-51fab51d": {},
+  "pod-9b09fca1": {},
+  "pod-3c7e70fe": {},
+  "pod-da1158bd": {},
+  "pod-fd3e4910": {},
+  "pod-e226b3a5": {},
+  "pod-5004d4bd": {},
+  "pod-491be28b": {},
+  "pod-59ec8fef": {},
+  "pod-29bca8fd": {},
+  "british-cinematographer": {
+   "name": "British Cinematographer",
+   "kind": "rss",
+   "type": "craft",
+   "home": "https://britishcinematographer.co.uk/feed/",
+   "url": "https://britishcinematographer.co.uk/feed/",
+   "etag": "",
+   "lastMod": "Fri, 27 Nov 2026 15:27:46 GMT",
+   "newest": "2026-11-27T12:22:36Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-29T14:49:47Z",
+   "lastTry": "2026-11-29T14:49:47Z",
+   "lastErr": ""
+  },
+  "theasc": {
+   "name": "American Cinematographer (ASC)",
+   "kind": "rss",
+   "type": "craft",
+   "home": "https://theasc.com/feed",
+   "ok": false,
+   "fails": 1,
+   "lastTry": "2026-11-29T14:49:47Z",
+   "lastErr": "HTTP 520"
+  },
+  "cinematography-world": {
+   "name": "Cinematography World",
+   "kind": "rss",
+   "type": "craft",
+   "home": "https://www.cinematography.world/feed/",
+   "url": "https://www.cinematography.world/feed/",
+   "etag": "\"38d38389cfd99b0bd18c3a81caa08f64\"",
+   "lastMod": "Fri, 27 Nov 2026 15:18:32 GMT",
+   "newest": "2026-11-27T12:28:59Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-29T14:49:47Z",
+   "lastTry": "2026-11-29T14:49:47Z",
+   "lastErr": ""
+  },
+  "definition": {
+   "name": "Definition Magazine",
+   "kind": "rss",
+   "type": "film",
+   "home": "https://definitionmagazine.com/feed/",
+   "ok": false,
+   "fails": 1,
+   "lastTry": "2026-11-29T14:49:47Z",
+   "lastErr": "HTTP 404"
+  },
+  "the-credits": {
+   "name": "The Credits (MPA)",
+   "kind": "rss",
+   "type": "film",
+   "home": "https://www.motionpictures.org/feed/",
+   "url": "https://www.motionpictures.org/feed/",
+   "etag": "\"95350928d663b737dbb05474da1320e1\"",
+   "lastMod": "Wed, 25 Nov 2026 18:10:44 GMT",
+   "newest": "2026-11-25T13:33:12Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-29T14:49:47Z",
+   "lastTry": "2026-11-29T14:49:47Z",
+   "lastErr": ""
+  },
+  "filmmaker-magazine": {
+   "name": "Filmmaker Magazine",
+   "kind": "rss",
+   "type": "film",
+   "home": "https://filmmakermagazine.com/feed/",
+   "url": "https://filmmakermagazine.com/feed/",
+   "etag": "W/\"c498fd90b152d6a359be704c4adda022\"",
+   "lastMod": "Thu, 26 Nov 2026 16:53:26 GMT",
+   "newest": "2026-11-25T18:30:40Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-29T14:49:47Z",
+   "lastTry": "2026-11-29T14:49:47Z",
+   "lastErr": ""
+  },
+  "no-film-school": {
+   "name": "No Film School",
+   "kind": "rss",
+   "type": "film",
+   "home": "https://nofilmschool.com/feeds/feed.rss",
+   "url": "https://nofilmschool.com/feeds/feed.rss",
+   "etag": "\"f66bc373544467191faa11df672509cd\"",
+   "lastMod": "Fri, 27 Nov 2026 19:00:01 GMT",
+   "newest": "2026-11-27T19:00:01Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-29T14:49:47Z",
+   "lastTry": "2026-11-29T14:49:47Z",
+   "lastErr": ""
+  },
+  "below-the-line": {
+   "name": "Below the Line",
+   "kind": "rss",
+   "type": "film",
+   "home": "https://www.btlnews.com/feed/",
+   "url": "https://www.btlnews.com/feed/",
+   "etag": "",
+   "lastMod": "",
+   "newest": "2026-11-17T11:39:45Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-29T14:49:47Z",
+   "lastTry": "2026-11-29T14:49:47Z",
+   "lastErr": ""
+  },
+  "indiewire": {
+   "name": "IndieWire",
+   "kind": "rss",
+   "type": "film",
+   "home": "https://www.indiewire.com/feed/",
+   "url": "https://www.indiewire.com/feed/",
+   "etag": "W/\"ddaf9902e6e0d7deb87b78f07373d948\"",
+   "lastMod": "Fri, 27 Nov 2026 22:08:06 GMT",
+   "newest": "2026-11-27T20:30:00Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-29T14:49:47Z",
+   "lastTry": "2026-11-29T14:49:47Z",
+   "lastErr": ""
+  },
+  "variety-artisans": {
+   "name": "Variety Artisans",
+   "kind": "rss",
+   "type": "film",
+   "home": "https://variety.com/v/artisans/feed/",
+   "url": "https://variety.com/v/artisans/feed/",
+   "etag": "W/\"3bb41fcead7ab374896ad66542da4d99\"",
+   "lastMod": "Sun, 29 Nov 2026 04:43:03 GMT",
+   "newest": "2026-11-28T17:58:00Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-29T14:49:47Z",
+   "lastTry": "2026-11-29T14:49:47Z",
+   "lastErr": ""
+  },
+  "deadline": {},
+  "hollywood-reporter": {},
+  "screen-daily": {},
+  "the-film-stage": {},
+  "moviemaker": {},
+  "little-white-lies": {},
+  "cined": {},
+  "camerimage": {},
+  "afc": {},
+  "vnexpress-giai-tri": {},
+  "dantri-giai-tri": {},
+  "yt-team-deakins": {
+   "name": "@TeamDeakins",
+   "kind": "youtube",
+   "type": "craft",
+   "home": "https://www.youtube.com/@TeamDeakins",
+   "ok": false,
+   "fails": 1,
+   "lastTry": "2026-11-29T14:49:47Z",
+   "lastErr": "HTTP 404"
+  },
+  "yt-in-depth-cine": {
+   "name": "In Depth Cine",
+   "kind": "youtube",
+   "type": "craft",
+   "home": "https://www.youtube.com/@InDepthCine",
+   "channelId": "UCUodELQsFwF8dq0X-bK9FQQ",
+   "newest": "2026-11-29T13:00:05Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-29T14:49:47Z",
+   "lastTry": "2026-11-29T14:49:47Z",
+   "lastErr": ""
+  },
+  "yt-wandering-dp": {
+   "name": "Wandering DP",
+   "kind": "youtube",
+   "type": "craft",
+   "home": "https://www.youtube.com/@WanderingDP",
+   "channelId": "UCp11sn-DcMSHl8KE1cqwn6w",
+   "newest": "2026-11-29T10:00:34Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-29T14:49:47Z",
+   "lastTry": "2026-11-29T14:49:47Z",
+   "lastErr": ""
+  },
+  "yt-cinematography-database": {
+   "name": "Cinematography Database",
+   "kind": "youtube",
+   "type": "craft",
+   "home": "https://www.youtube.com/@CinematographyDatabase",
+   "channelId": "UCnw2-4hXY26-W2w9Ja9GBvw",
+   "newest": "2026-09-06T18:18:36Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-29T14:49:47Z",
+   "lastTry": "2026-11-29T14:49:47Z",
+   "lastErr": ""
+  },
+  "yt-arri": {
+   "name": "@ARRIChannel",
+   "kind": "youtube",
+   "type": "film",
+   "home": "https://www.youtube.com/@ARRIChannel"
+  },
+  "yt-panavision": {
+   "name": "@Panavision",
+   "kind": "youtube",
+   "type": "film",
+   "home": "https://www.youtube.com/@Panavision"
+  },
+  "yt-kodak": {},
+  "yt-red": {},
+  "yt-no-film-school": {},
+  "yt-studiobinder": {},
+  "yt-bafta": {},
+  "yt-oscars": {},
+  "yt-indiewire": {},
+  "yt-variety": {},
+  "yt-criterion": {},
+  "yt-camerimage": {},
+  "yt-cooke": {},
+  "yt-the-asc": {},
+  "yt-british-cinematographer": {},
+  "yt-filmlight": {}
+ },
+ "eng": {
+  "bing": {
+   "fails": 0,
+   "lastTry": "2026-11-29T14:49:47Z",
+   "lastOk": "2026-11-29T14:49:47Z",
+   "lastErr": "",
+   "n": 9
+  },
+  "gnews": {
+   "fails": 0,
+   "lastTry": "2026-11-29T14:49:47Z",
+   "lastOk": "2026-11-29T14:49:47Z",
+   "lastErr": "",
+   "n": 3
+  }
+ },
+ "discovered": {
+  "podcasts": [
+   {
+    "id": "pod-a399e101",
+    "name": "The Filmmaking & Cinematography Podcast",
+    "artist": "Alex Sofonea",
+    "feedUrl": "https://anchor.fm/s/f900e9a8/podcast/rss",
+    "page": "https://podcasts.apple.com/us/podcast/the-filmmaking-cinematography-podcast/id1587145671",
+    "first": "2026-11-29T14:49:47Z",
+    "from": "cinematography",
+    "firstTake": 3
+   },
+   {
+    "id": "pod-b236430c",
+    "name": "The Cinematography Lounge Podcast",
+    "artist": "The Cinematography Lounge",
+    "feedUrl": "https://anchor.fm/s/10fde78fc/podcast/rss",
+    "page": "https://podcasts.apple.com/us/podcast/the-cinematography-lounge-podcast/id1883244155",
+    "first": "2026-11-29T14:49:47Z",
+    "from": "cinematography",
+    "firstTake": 3
+   },
+   {
+    "id": "pod-e9ef05cc",
+    "name": "Cinematography All The Things",
+    "artist": "Matt Workman",
+    "feedUrl": "https://anchor.fm/s/eafc40/podcast/rss",
+    "page": "https://podcasts.apple.com/us/podcast/cinematography-all-the-things/id1262065504",
+    "first": "2026-11-29T14:49:47Z",
+    "from": "cinematography",
+    "firstTake": 3
+   },
+   {
+    "id": "pod-4015dd23",
+    "name": "Candela: Photography & Cinematography Masters",
+    "artist": "Candela",
+    "feedUrl": "https://feed.podbean.com/candela/feed.xml",
+    "page": "https://podcasts.apple.com/us/podcast/candela-photography-cinematography-masters/id1496526751",
+    "first": "2026-11-29T14:49:47Z",
+    "from": "cinematography",
+    "firstTake": 3
+   },
+   {
+    "id": "pod-cc246b6d",
+    "name": "Cinematography Salon",
+    "artist": "Cinematography Salon",
+    "feedUrl": "https://anchor.fm/s/dda4f6b8/podcast/rss",
+    "page": "https://podcasts.apple.com/us/podcast/cinematography-salon/id1676340253",
+    "first": "2026-11-29T14:49:47Z",
+    "from": "cinematography",
+    "firstTake": 3
+   },
+   {
+    "id": "pod-06d0b889",
+    "name": "Capturing Light - A Director of Photography's Podcast",
+    "artist": "Director of Photography, Cinematography, Lighting, Filmmaking, and Digital Video",
+    "feedUrl": "https://gaddisvisuals.com/feed/podcast/",
+    "page": "https://podcasts.apple.com/us/podcast/capturing-light-a-director-of-photographys-podcast/id1444495664",
+    "first": "2026-11-29T14:49:47Z",
+    "from": "cinematography",
+    "firstTake": 3
+   },
+   {
+    "id": "pod-d76ce430",
+    "name": "Film & TV, The Creative Process: Acting, Directing, Writing, Cinematography, Producers, Composers, Costume Design, Talk Art &",
+    "artist": "Acting, Directing, Writing, Cinematography Producing Conversations: Creative Process Original Series",
+    "feedUrl": "https://thecreativeprocess.squarespace.com/film-tv?format=rss",
+    "page": "https://podcasts.apple.com/us/podcast/film-tv-the-creative-process-acting-directing-writing/id1592888750",
+    "first": "2026-11-29T14:49:47Z",
+    "from": "cinematography",
+    "firstTake": 3
+   },
+   {
+    "id": "pod-1c416524",
+    "name": "Cinematography for Actors",
+    "artist": "Cinematography for Actors Institute",
+    "feedUrl": "https://rss.buzzsprout.com/2280359.rss",
+    "page": "https://podcasts.apple.com/us/podcast/cinematography-for-actors/id1643325328",
+    "first": "2026-11-29T14:49:47Z",
+    "from": "cinematography",
+    "firstTake": 3
+   },
+   {
+    "id": "pod-249593c1",
+    "name": "Check2 Studios - Cinematography and Video Production Tutorials \"How We Shot It\"",
+    "artist": "Trevor Barone and Austin Roghelia",
+    "feedUrl": "https://rss.libsyn.com/shows/126418/destinations/755622.xml",
+    "page": "https://podcasts.apple.com/us/podcast/check2-studios-cinematography-and-video-production/id1413452472",
+    "first": "2026-11-29T14:49:47Z",
+    "from": "cinematography",
+    "firstTake": 3
+   },
+   {
+    "id": "pod-53d6a720",
+    "name": "Untitled Cinematography Podcast",
+    "artist": "Robert Michael Bodrogi",
+    "feedUrl": "https://www.robertmichaelonline.com/podcast/?format=rss",
+    "page": "https://podcasts.apple.com/us/podcast/untitled-cinematography-podcast/id1755778977",
+    "first": "2026-11-29T14:49:47Z",
+    "from": "cinematography",
+    "firstTake": 3
+   },
+   {
+    "id": "pod-3749faf7",
+    "name": "Game Cinematography Podcast",
+    "artist": "Ryan Jones",
+    "feedUrl": "https://anchor.fm/s/5ab5ccdc/podcast/rss",
+    "page": "https://podcasts.apple.com/us/podcast/game-cinematography-podcast/id1567141775",
+    "first": "2026-11-29T14:49:47Z",
+    "from": "cinematography",
+    "firstTake": 3
+   },
+   {
+    "id": "pod-8976cc17",
+    "name": "Berlinale - Un balado sur la critique cinématographie",
+    "artist": "Département de cinéma et communication - Cégep de Saint-Laurent",
+    "feedUrl": "https://media.rss.com/berlinale/feed.xml",
+    "page": "https://podcasts.apple.com/us/podcast/berlinale-un-balado-sur-la-critique-cin%C3%A9matographie/id1817705846",
+    "first": "2026-11-29T14:49:47Z",
+    "from": "cinematography",
+    "firstTake": 3
+   },
+   {
+    "id": "pod-da6ad943",
+    "name": "Cinematographer Lifestyle: Presented By Frame Discreet",
+    "artist": "Justin Lovell",
+    "feedUrl": "https://anchor.fm/s/9df03a0/podcast/rss",
+    "page": "https://podcasts.apple.com/us/podcast/cinematographer-lifestyle-presented-by-frame-discreet/id1457497882",
+    "first": "2026-11-29T14:49:47Z",
+    "from": "cinematographer",
+    "firstTake": 3
+   },
+   {
+    "id": "pod-3b25820d",
+    "name": "The Cinematographer 101 Podcast",
+    "artist": "Christophe Carcelle",
+    "feedUrl": "https://rss.buzzsprout.com/2635309.rss",
+    "page": "https://podcasts.apple.com/us/podcast/the-cinematographer-101-podcast/id6799092458",
+    "first": "2026-11-29T14:49:47Z",
+    "from": "cinematographer",
+    "firstTake": 3
+   },
+   {
+    "id": "pod-51fab51d",
+    "name": "The Cinematographer's Hustle Podcast",
+    "artist": "Barbie Leung",
+    "feedUrl": "https://feeds.soundcloud.com/users/soundcloud:users:93120542/sounds.rss",
+    "page": "https://podcasts.apple.com/us/podcast/the-cinematographers-hustle-podcast/id1453615716",
+    "first": "2026-11-29T14:49:47Z",
+    "from": "cinematographer",
+    "firstTake": 3
+   },
+   {
+    "id": "pod-9b09fca1",
+    "name": "Kiwi Cinematographer",
+    "artist": "Alexander Glucina",
+    "feedUrl": "https://rss.libsyn.com/shows/286592/destinations/2205995.xml",
+    "page": "https://podcasts.apple.com/us/podcast/kiwi-cinematographer/id1524548907",
+    "first": "2026-11-29T14:49:47Z",
+    "from": "cinematographer",
+    "firstTake": 3
+   },
+   {
+    "id": "pod-3c7e70fe",
+    "name": "Cinematographer's Source",
+    "artist": "Zack Santagate",
+    "feedUrl": "https://anchor.fm/s/dd5f7c/podcast/rss",
+    "page": "https://podcasts.apple.com/us/podcast/cinematographers-source/id1281656061",
+    "first": "2026-11-29T14:49:47Z",
+    "from": "cinematographer",
+    "firstTake": 3
+   },
+   {
+    "id": "pod-da1158bd",
+    "name": "Cinematographers on the Loose Podcast",
+    "artist": "Lorenzo Levrini & Thomas Terminet",
+    "feedUrl": "https://rss.libsyn.com/shows/257828/destinations/1953530.xml",
+    "page": "https://podcasts.apple.com/us/podcast/cinematographers-on-the-loose-podcast/id1508404249",
+    "first": "2026-11-29T14:49:47Z",
+    "from": "cinematographer",
+    "firstTake": 3
+   },
+   {
+    "id": "pod-fd3e4910",
+    "name": "Le Cinématographe",
+    "artist": "Le Cinématographe",
+    "feedUrl": "https://hearthis.at/le-cinmatographe-zl/podcast/",
+    "page": "https://podcasts.apple.com/us/podcast/le-cin%C3%A9matographe/id1555439354",
+    "first": "2026-11-29T14:49:47Z",
+    "from": "cinematographer",
+    "firstTake": 3
+   },
+   {
+    "id": "pod-e226b3a5",
+    "name": "Cinematographinnen – der Podcast",
+    "artist": "CINEMATOGRAPHINNEN - WOMEN* CINEMATOGRAPHERS NETWORK",
+    "feedUrl": "https://anchor.fm/s/110acbe74/podcast/rss",
+    "page": "https://podcasts.apple.com/us/podcast/cinematographinnen-der-podcast/id6784974214",
+    "first": "2026-11-29T14:49:47Z",
+    "from": "cinematographer",
+    "firstTake": 3
+   },
+   {
+    "id": "pod-5004d4bd",
+    "name": "Cinematograph | سینماتوگراف",
+    "artist": "Amir Abavisani",
+    "feedUrl": "https://feeds.acast.com/public/shows/624dfc11ebccf20012f59cd6",
+    "page": "https://podcasts.apple.com/us/podcast/cinematograph-%D8%B3%DB%8C%D9%86%D9%85%D8%A7%D8%AA%D9%88%DA%AF%D8%B1%D8%A7%D9%81/id1468994575",
+    "first": "2026-11-29T14:49:47Z",
+    "from": "cinematographer",
+    "firstTake": 3
+   },
+   {
+    "id": "pod-491be28b",
+    "name": "Conservatoire des techniques cinématographiques",
+    "artist": "La Cinémathèque française",
+    "feedUrl": "http://itunesu.pasoliniroma.com/rss.php?mode=cat&id=7",
+    "page": "https://podcasts.apple.com/us/podcast/conservatoire-des-techniques-cin%C3%A9matographiques/id783662971",
+    "first": "2026-11-29T14:49:47Z",
+    "from": "cinematographer",
+    "firstTake": 3
+   },
+   {
+    "id": "pod-59ec8fef",
+    "name": "Les 400 Coupes ✂️ Ficson Cinématographique",
+    "artist": "MimiRyudo & François TJP",
+    "feedUrl": "https://les400coupes.lepodcast.fr/rss",
+    "page": "https://podcasts.apple.com/us/podcast/les-400-coupes-ficson-cin%C3%A9matographique/id1770490003",
+    "first": "2026-11-29T14:49:47Z",
+    "from": "cinematographer",
+    "firstTake": 3
+   },
+   {
+    "id": "pod-29bca8fd",
+    "name": "The Camera Department Podcast",
+    "artist": "The Camera Department Podcast",
+    "feedUrl": "https://feeds.soundcloud.com/users/soundcloud:users:36650942/sounds.rss",
+    "page": "https://podcasts.apple.com/us/podcast/the-camera-department-podcast/id1509149236",
+    "first": "2026-11-29T14:49:47Z",
+    "from": "camera department",
+    "firstTake": 3
+   }
+  ]
+ },
+ "daily": {
+  "podcasts": "2026-11-29T14:49:47Z"
+ },
+ "nameChecked": {
+  "alain-marcoen": "2026-11-29T14:49:47Z",
+  "anthony-dod-mantle": "2026-11-29T14:49:47Z",
+  "ari-wegner": "2026-11-29T14:49:47Z",
+  "arthur-edeson": "2026-11-29T14:49:47Z",
+  "autumn-durald-arkapaw": "2026-11-29T14:49:47Z",
+  "barry-ackroyd": "2026-11-29T14:49:47Z"
+ },
+ "updatedAt": "2026-11-29T14:49:47Z",
+ "config": {
+  "feeds": [
+   {
+    "id": "british-cinematographer",
+    "name": "British Cinematographer",
+    "type": "craft",
+    "lang": "en",
+    "url": "https://britishcinematographer.co.uk/feed/"
+   },
+   {
+    "id": "theasc",
+    "name": "American Cinematographer (ASC)",
+    "type": "craft",
+    "lang": "en",
+    "url": "https://theasc.com/feed"
+   },
+   {
+    "id": "cinematography-world",
+    "name": "Cinematography World",
+    "type": "craft",
+    "lang": "en",
+    "url": "https://www.cinematography.world/feed/"
+   },
+   {
+    "id": "definition",
+    "name": "Definition Magazine",
+    "type": "film",
+    "lang": "en",
+    "url": "https://definitionmagazine.com/feed/"
+   },
+   {
+    "id": "the-credits",
+    "name": "The Credits (MPA)",
+    "type": "film",
+    "lang": "en",
+    "url": "https://www.motionpictures.org/feed/"
+   },
+   {
+    "id": "filmmaker-magazine",
+    "name": "Filmmaker Magazine",
+    "type": "film",
+    "lang": "en",
+    "url": "https://filmmakermagazine.com/feed/"
+   },
+   {
+    "id": "no-film-school",
+    "name": "No Film School",
+    "type": "film",
+    "lang": "en",
+    "url": "https://nofilmschool.com/feeds/feed.rss"
+   },
+   {
+    "id": "below-the-line",
+    "name": "Below the Line",
+    "type": "film",
+    "lang": "en",
+    "url": "https://www.btlnews.com/feed/"
+   },
+   {
+    "id": "indiewire",
+    "name": "IndieWire",
+    "type": "film",
+    "lang": "en",
+    "url": "https://www.indiewire.com/feed/"
+   },
+   {
+    "id": "variety-artisans",
+    "name": "Variety Artisans",
+    "type": "film",
+    "lang": "en",
+    "url": "https://variety.com/v/artisans/feed/"
+   },
+   {
+    "id": "deadline",
+    "name": "Deadline",
+    "type": "film",
+    "lang": "en",
+    "url": "https://deadline.com/feed/"
+   },
+   {
+    "id": "hollywood-reporter",
+    "name": "The Hollywood Reporter",
+    "type": "film",
+    "lang": "en",
+    "url": "https://www.hollywoodreporter.com/feed/"
+   },
+   {
+    "id": "screen-daily",
+    "name": "Screen Daily",
+    "type": "film",
+    "lang": "en",
+    "url": "https://www.screendaily.com/full-rss/"
+   },
+   {
+    "id": "the-film-stage",
+    "name": "The Film Stage",
+    "type": "film",
+    "lang": "en",
+    "url": "https://thefilmstage.com/feed/"
+   },
+   {
+    "id": "moviemaker",
+    "name": "MovieMaker",
+    "type": "film",
+    "lang": "en",
+    "url": "https://www.moviemaker.com/feed/"
+   },
+   {
+    "id": "little-white-lies",
+    "name": "Little White Lies",
+    "type": "film",
+    "lang": "en",
+    "url": "https://lwlies.com/feed/"
+   },
+   {
+    "id": "cined",
+    "name": "CineD",
+    "type": "film",
+    "lang": "en",
+    "url": "https://www.cined.com/feed/"
+   },
+   {
+    "id": "camerimage",
+    "name": "Camerimage",
+    "type": "craft",
+    "lang": "en",
+    "url": "https://camerimage.pl/en/feed/"
+   },
+   {
+    "id": "afc",
+    "name": "AFC (Pháp)",
+    "type": "craft",
+    "lang": "fr",
+    "url": "https://www.afcinema.com/spip.php?page=backend"
+   },
+   {
+    "id": "vnexpress-giai-tri",
+    "name": "VnExpress Giải trí",
+    "type": "local",
+    "lang": "vi",
+    "url": "https://vnexpress.net/rss/giai-tri.rss"
+   },
+   {
+    "id": "dantri-giai-tri",
+    "name": "Dân trí Giải trí",
+    "type": "local",
+    "lang": "vi",
+    "url": "https://dantri.com.vn/rss/giai-tri.rss"
+   }
+  ],
+  "podcasts": [
+   {
+    "id": "team-deakins",
+    "name": "Team Deakins"
+   },
+   {
+    "id": "cinematography-podcast",
+    "name": "The Cinematography Podcast"
+   },
+   {
+    "id": "wandering-dp",
+    "name": "The Wandering DP Podcast"
+   },
+   {
+    "id": "american-cinematographer-podcast",
+    "name": "American Cinematographer Podcast"
+   },
+   {
+    "id": "pod-a399e101",
+    "name": "The Filmmaking & Cinematography Podcast",
+    "discovered": true
+   },
+   {
+    "id": "pod-b236430c",
+    "name": "The Cinematography Lounge Podcast",
+    "discovered": true
+   },
+   {
+    "id": "pod-e9ef05cc",
+    "name": "Cinematography All The Things",
+    "discovered": true
+   },
+   {
+    "id": "pod-4015dd23",
+    "name": "Candela: Photography & Cinematography Masters",
+    "discovered": true
+   },
+   {
+    "id": "pod-cc246b6d",
+    "name": "Cinematography Salon",
+    "discovered": true
+   },
+   {
+    "id": "pod-06d0b889",
+    "name": "Capturing Light - A Director of Photography's Podcast",
+    "discovered": true
+   },
+   {
+    "id": "pod-d76ce430",
+    "name": "Film & TV, The Creative Process: Acting, Directing, Writing, Cinematography, Producers, Composers, Costume Design, Talk Art &",
+    "discovered": true
+   },
+   {
+    "id": "pod-1c416524",
+    "name": "Cinematography for Actors",
+    "discovered": true
+   },
+   {
+    "id": "pod-249593c1",
+    "name": "Check2 Studios - Cinematography and Video Production Tutorials \"How We Shot It\"",
+    "discovered": true
+   },
+   {
+    "id": "pod-53d6a720",
+    "name": "Untitled Cinematography Podcast",
+    "discovered": true
+   },
+   {
+    "id": "pod-3749faf7",
+    "name": "Game Cinematography Podcast",
+    "discovered": true
+   },
+   {
+    "id": "pod-8976cc17",
+    "name": "Berlinale - Un balado sur la critique cinématographie",
+    "discovered": true
+   },
+   {
+    "id": "pod-da6ad943",
+    "name": "Cinematographer Lifestyle: Presented By Frame Discreet",
+    "discovered": true
+   },
+   {
+    "id": "pod-3b25820d",
+    "name": "The Cinematographer 101 Podcast",
+    "discovered": true
+   },
+   {
+    "id": "pod-51fab51d",
+    "name": "The Cinematographer's Hustle Podcast",
+    "discovered": true
+   },
+   {
+    "id": "pod-9b09fca1",
+    "name": "Kiwi Cinematographer",
+    "discovered": true
+   },
+   {
+    "id": "pod-3c7e70fe",
+    "name": "Cinematographer's Source",
+    "discovered": true
+   },
+   {
+    "id": "pod-da1158bd",
+    "name": "Cinematographers on the Loose Podcast",
+    "discovered": true
+   },
+   {
+    "id": "pod-fd3e4910",
+    "name": "Le Cinématographe",
+    "discovered": true
+   },
+   {
+    "id": "pod-e226b3a5",
+    "name": "Cinematographinnen – der Podcast",
+    "discovered": true
+   },
+   {
+    "id": "pod-5004d4bd",
+    "name": "Cinematograph | سینماتوگراف",
+    "discovered": true
+   },
+   {
+    "id": "pod-491be28b",
+    "name": "Conservatoire des techniques cinématographiques",
+    "discovered": true
+   },
+   {
+    "id": "pod-59ec8fef",
+    "name": "Les 400 Coupes ✂️ Ficson Cinématographique",
+    "discovered": true
+   },
+   {
+    "id": "pod-29bca8fd",
+    "name": "The Camera Department Podcast",
+    "discovered": true
+   }
+  ],
+  "youtube": [
+   {
+    "id": "yt-team-deakins",
+    "handle": "TeamDeakins",
+    "filter": "all"
+   },
+   {
+    "id": "yt-in-depth-cine",
+    "handle": "InDepthCine",
+    "filter": "all"
+   },
+   {
+    "id": "yt-wandering-dp",
+    "handle": "WanderingDP",
+    "filter": "all"
+   },
+   {
+    "id": "yt-cinematography-database",
+    "handle": "CinematographyDatabase",
+    "filter": "all"
+   },
+   {
+    "id": "yt-arri",
+    "handle": "ARRIChannel",
+    "filter": "kw"
+   },
+   {
+    "id": "yt-panavision",
+    "handle": "Panavision",
+    "filter": "kw"
+   },
+   {
+    "id": "yt-kodak",
+    "handle": "KodakMotionPictureFilm",
+    "filter": "kw"
+   },
+   {
+    "id": "yt-red",
+    "handle": "REDDigitalCinema",
+    "filter": "kw"
+   },
+   {
+    "id": "yt-no-film-school",
+    "handle": "nofilmschool",
+    "filter": "kw"
+   },
+   {
+    "id": "yt-studiobinder",
+    "handle": "StudioBinder",
+    "filter": "kw"
+   },
+   {
+    "id": "yt-bafta",
+    "handle": "BAFTA",
+    "filter": "kw"
+   },
+   {
+    "id": "yt-oscars",
+    "handle": "Oscars",
+    "filter": "kw"
+   },
+   {
+    "id": "yt-indiewire",
+    "handle": "IndieWire",
+    "filter": "kw"
+   },
+   {
+    "id": "yt-variety",
+    "handle": "Variety",
+    "filter": "kw"
+   },
+   {
+    "id": "yt-criterion",
+    "handle": "CriterionCollection",
+    "filter": "kw"
+   },
+   {
+    "id": "yt-camerimage",
+    "handle": "camerimage",
+    "filter": "all"
+   },
+   {
+    "id": "yt-cooke",
+    "handle": "CookeOpticsTV",
+    "filter": "all"
+   },
+   {
+    "id": "yt-the-asc",
+    "handle": "theasc",
+    "filter": "all"
+   },
+   {
+    "id": "yt-british-cinematographer",
+    "handle": "britishcinematographer",
+    "filter": "all"
+   },
+   {
+    "id": "yt-filmlight",
+    "handle": "FilmLightTV",
+    "filter": "kw"
+   }
+  ],
+  "queries": {
+   "general": 20,
+   "native": 22,
+   "names": 115
+  }
+ }
+}
