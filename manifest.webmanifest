@@ -1,0 +1,25 @@
+{
+ "name": "The DoP Gazette",
+ "short_name": "DoP Gazette",
+ "description": "Bản tin cinematography: phỏng vấn, masterclass, podcast, BTS và dự án phim của các đạo diễn hình ảnh. Điểm tin gom tự động 30 phút/lần.",
+ "lang": "vi",
+ "dir": "ltr",
+ "id": "./",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#FFFFFF",
+ "theme_color": "#A3132B",
+ "categories": ["news", "education", "entertainment"],
+ "icons": [
+  { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+  { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+  { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+ ],
+ "shortcuts": [
+  { "name": "Điểm tin", "url": "./#diem-tin", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+  { "name": "Mới nhất", "url": "./#moi-nhat", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+  { "name": "Đã lưu", "url": "./#da-luu", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+ ]
+}

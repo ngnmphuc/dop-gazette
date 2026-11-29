@@ -35,7 +35,7 @@ const FILM = FILM_RAW.map(fold);
 const KINDS_RAW = [
   ["Masterclass", ["masterclass", "master class", "master-class", "workshop", "lecture", "seminar", "keynote", "bai giang", "lop hoc", "clase magistral", "aula magna", "lezione", "wyklad", "мастер-класс", "마스터클래스", "大師班", "大师班", "講義", "講演", "マスタークラス"]],
   ["BTS", ["behind the scenes", "behind-the-scenes", " bts", "bts ", "making of", "making-of", "on set", "on the set", "hau truong", "coulisses", "detras de camaras", "detras de las camaras", "bastidores", "dietro le quinte", "hinter den kulissen", "za kulisami", "за кадром", "비하인드", "메이킹", "メイキング", "舞台裏", "幕后", "幕後", "花絮"]],
-  ["Phỏng vấn", ["interview", "in conversation", "conversation with", "q&a", "q & a", " talks ", " talks:", " speaks", "discusses", "on shooting", "on lensing", "on capturing", "on filming", "how they shot", "how we shot", "phong van", "tro chuyen", "chia se ve", "chia se cach", "tam su", "ke chuyen", "entretien", "rencontre avec", "entrevista", "intervista", "wywiad", "rozmowa", "интервью", "인터뷰", "インタビュー", "专访", "專訪", "访谈", "訪談", "roportaj", "สัมภาษณ์", "wawancara", "مقابلة", "حوار"]],
+  ["Phỏng vấn", ["interview", "in conversation", "conversation with", "q&a", "q & a", " talks ", " talks:", " speaks", "discusses", " breaks down", "on shooting", "on lensing", "on capturing", "on filming", "how they shot", "how we shot", "phong van", "tro chuyen", "chia se ve", "chia se cach", "tam su", "ke chuyen", "entretien", "rencontre avec", "entrevista", "intervista", "wywiad", "rozmowa", "интервью", "인터뷰", "インタビュー", "专访", "專訪", "访谈", "訪談", "roportaj", "สัมภาษณ์", "wawancara", "مقابلة", "حوار"]],
   ["Dự án phim", ["to shoot", "will shoot", "set to lens", " to lens", " joins ", " boards ", "begins production", "begins filming", "starts filming", "start shooting", "starts shooting", "wraps", "wrapped", "in production", "first look", "first-look", "teaser", "trailer", "release date", "greenlit", " cast ", " casting ", "khoi quay", "dong may", "cong chieu", "ra mat", "tournage", "rodaje", "filmagens", "riprese", "dreharbeiten", "zdjecia do", "съёмки", "съемки", "크랭크인", "クランクイン", "开机", "開鏡", "杀青", "殺青"]],
   ["Giải thưởng", ["nominee", "nominated", "nomination", " wins ", "winner", "award", "shortlist", "golden frog", "oscar", "bafta", "emmy", "giai thuong", "de cu", "prix", "premio", "nagroda", "премия", "수상", "受賞", "获奖", "得獎"]],
   ["Phân tích", ["breakdown", "analysis", "video essay", "explained", "deconstruct", "how to light", "lighting tutorial", "phan tich", "analyse", "analisis"]],
@@ -44,8 +44,12 @@ const KINDS = KINDS_RAW.map(([k, words]) => [k, words.map(fold)]);
 
 export const KIND_LIST = ["Podcast", "Video", ...KINDS_RAW.map((k) => k[0]), "Tin"];
 
+// "ผู้กำกับภาพยนตร์" (đạo diễn phim) chứa "ผู้กำกับภาพ" (đạo diễn hình ảnh): bỏ trước khi so.
+const FALSE_HITS = [/ผู้กำกับภาพยนตร์/g];
+
 export function hasStrong(text) {
-  const t = " " + norm(text) + " ";
+  let t = " " + norm(text) + " ";
+  for (const re of FALSE_HITS) t = t.replace(re, " ");
   if (SOCIETY.test(text)) return true;
   return STRONG.some((k) => t.includes(k));
 }
@@ -55,12 +59,28 @@ export function hasFilm(text) {
   return FILM.some((k) => t.includes(k));
 }
 
-/** Chọn loại tin chính. media: "audio" | "video" | "text". */
-export function kindOf(text, media) {
-  const t = " " + norm(text) + " ";
+/** Chọn loại tin chính: xét tiêu đề trước, rồi mới tới mô tả. media: "audio" | "video" | "text". */
+export function kindOf(title, desc, media) {
+  const t = " " + norm(title) + " ";
   if (media === "audio" || /\bpodcast\b|\bepisode\b|\bep\.? ?\d/.test(t)) return "Podcast";
   for (const [k, words] of KINDS) if (words.some((w) => t.includes(w))) return k;
+  // "Cinematographer X on ...", "DP X talks/breaks down ..." là dạng phỏng vấn.
+  if (/\b(cinematographer|cinematographers|dp|dop|director of photography)\b.{0,60}\b(on|talks|discusses|reveals|explains|breaks down|recalls|shares)\b/.test(t)) return "Phỏng vấn";
+  // Mô tả hay nhắc giải thưởng, lịch chiếu một cách thoáng qua: chỉ dùng cho các dạng nội dung.
+  const x = " " + norm(desc) + " ";
+  for (const [k, words] of KINDS) if (k !== "Giải thưởng" && k !== "Dự án phim" && words.some((w) => x.includes(w))) return k;
   return media === "video" ? "Video" : "Tin";
+}
+
+/** Bài quảng cáo, tài trợ: bỏ. */
+export function isPromo(title) {
+  return /^\s*(sponsored|advertorial|promoted|partner content|paid post)\b|sponsored (feature|content|post)|\[ad\]|\(ad\)/i.test(title);
+}
+
+/** Podcast tự tìm thấy có đúng chủ đề quay phim không (theo tên). */
+export function isCinePodcast(name) {
+  const n = norm(name);
+  return /\bcinematograph(y|er|ers|er's)\b|director of photography|directors of photography|camera department|deakins|\bthe dp\b|\bdp podcast\b|\bdop\b/.test(n);
 }
 
 /** Bộ so khớp tên watchlist: tên chính + hints (bỏ tiền tố ngôn ngữ "ja:", "ko:"...). */

@@ -1,0 +1,78 @@
+// Service worker: cho phép cài như ứng dụng và đọc lại tin đã tải khi mất mạng.
+// - Khung trang (HTML, icon, manifest): dùng bản đã lưu, cập nhật ngầm.
+// - Dữ liệu (data/*.json): lấy mạng trước, mất mạng thì dùng bản đã lưu gần nhất.
+// - Phông chữ Google: lưu lại sau lần tải đầu.
+const SHELL = "dg-shell-v1";
+const DATA = "dg-data-v1";
+const FONTS = "dg-fonts-v1";
+const SHELL_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/favicon-32.png"];
+
+self.addEventListener("install", (e) => {
+  e.waitUntil(caches.open(SHELL).then((c) => c.addAll(SHELL_FILES)).then(() => self.skipWaiting()));
+});
+
+self.addEventListener("activate", (e) => {
+  const keep = new Set([SHELL, DATA, FONTS]);
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => !keep.has(k)).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+});
+
+function stripQuery(req) {
+  const u = new URL(req.url);
+  u.search = "";
+  return u.toString();
+}
+
+self.addEventListener("fetch", (e) => {
+  const req = e.request;
+  if (req.method !== "GET") return;
+  const url = new URL(req.url);
+
+  if (url.origin === self.location.origin) {
+    if (url.pathname.includes("/data/")) {
+      const key = stripQuery(req);
+      e.respondWith(
+        fetch(req)
+          .then((res) => {
+            if (res.ok) {
+              const copy = res.clone();
+              caches.open(DATA).then((c) => c.put(key, copy));
+            }
+            return res;
+          })
+          .catch(() => caches.match(key).then((m) => m || Response.error()))
+      );
+      return;
+    }
+    const isPage = req.mode === "navigate";
+    const key = isPage ? "./index.html" : req;
+    e.respondWith(
+      caches.open(SHELL).then((c) =>
+        c.match(key, { ignoreSearch: true }).then((cached) => {
+          const net = fetch(req)
+            .then((res) => {
+              if (res.ok) c.put(isPage ? "./index.html" : req, res.clone());
+              return res;
+            })
+            .catch(() => cached || Response.error());
+          return cached || net;
+        })
+      )
+    );
+    return;
+  }
+
+  if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") {
+    e.respondWith(
+      caches.open(FONTS).then((c) =>
+        c.match(req).then(
+          (m) =>
+            m ||
+            fetch(req).then((res) => {
+              if (res.ok || res.type === "opaque") c.put(req, res.clone());
+              return res;
+            })
+        )
+      )
+    );
+  }
+});

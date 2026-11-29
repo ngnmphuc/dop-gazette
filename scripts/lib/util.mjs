@@ -39,13 +39,19 @@ export function decodeEntities(s) {
   });
 }
 
-export function stripHtml(s) {
-  return decodeEntities(String(s ?? "")
+function dropTags(s) {
+  return s
     .replace(/<(script|style)[\s\S]*?<\/\1>/gi, " ")
     .replace(/<br\s*\/?>/gi, " ")
     .replace(/<\/(p|div|li|h\d)>/gi, " ")
-    .replace(/<[^>]+>/g, " "))
-    .replace(/\s+/g, " ").trim();
+    .replace(/<[^>]+>/g, " ");
+}
+
+/** Bỏ thẻ HTML, kể cả HTML bị mã hoá thành &lt;a&gt; (mô tả của Google News, nhiều RSS). */
+export function stripHtml(s) {
+  let t = dropTags(String(s ?? ""));
+  for (let i = 0; i < 2 && /&(lt|gt|amp|quot|#\d+|#x[0-9a-f]+);/i.test(t); i++) t = dropTags(decodeEntities(t));
+  return decodeEntities(t.replace(/<[^>]*$/, " ")).replace(/\s+/g, " ").trim();
 }
 
 export function clip(s, n) {

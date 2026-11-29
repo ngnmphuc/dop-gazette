@@ -14,7 +14,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { norm, hash, clip, canonUrl, cleanUrl, hostOf, titleKey, readJSON, writeLines, writePretty, vnDay, isoOrNull, pool, rotate } from "./lib/util.mjs";
 import { parseFeed, looksLikeFeed, bingTarget, googleTarget, stripSourceSuffix, fmtDuration } from "./lib/feed.mjs";
-import { hasStrong, hasFilm, kindOf, nameMatcher, langOf, hintLocale, localeFor } from "./lib/classify.mjs";
+import { hasStrong, hasFilm, kindOf, isPromo, isCinePodcast, nameMatcher, langOf, hintLocale, localeFor } from "./lib/classify.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const P = (...a) => path.join(ROOT, ...a);
@@ -43,6 +43,7 @@ state.feeds ||= {};
 state.eng ||= {};
 state.discovered ||= { podcasts: [] };
 state.daily ||= {};
+state.discovered.podcasts = state.discovered.podcasts.filter((p) => isCinePodcast(p.name));
 
 const matchNames = nameMatcher(WATCH);
 
@@ -99,6 +100,8 @@ function markFail(h, err) {
 function resting(h) {
   return (h.fails || 0) >= 4 && h.lastTry && NOW_MS - Date.parse(h.lastTry) < DAY;
 }
+
+const T = (label, fn) => Object.assign(fn, { label });
 
 // ---------- tin thô ----------
 // raw: { url, direct, title, desc, pub, src, dom, lang, media, via, feed, trust, priority, dur, qname }
@@ -176,7 +179,7 @@ function searchTasks() {
   state.cur.en = en.next;
   for (const q of en.pick) {
     const label = "Tìm: " + q;
-    tasks.push(async () => (engineOk("bing") ? bing(q, { label }).catch(() => gnews(q + " when:14d", { label })) : gnews(q + " when:14d", { label })));
+    tasks.push(T(label, async () => (engineOk("bing") ? bing(q, { label }).catch(() => gnews(q + " when:14d", { label })) : gnews(q + " when:14d", { label }))));
   }
   // Ngôn ngữ bản địa
   const nat = rotate(CFG.native, state.cur.native || 0, L.nativePerRun);
@@ -184,7 +187,8 @@ function searchTasks() {
   for (const n of nat.pick) {
     const base = n.lang.split("-")[0];
     const loc = n.lang === "en-IN" ? { hl: "en-IN", gl: "IN", ceid: "IN:en" } : n.lang === "en-GB" ? { hl: "en-GB", gl: "GB", ceid: "GB:en" } : localeFor(n.lang);
-    tasks.push(() => gnews(n.q + " when:14d", { label: "Tìm (" + n.lang + "): " + n.q, loc, lang: base }));
+    const lb = "Tìm (" + n.lang + "): " + n.q;
+    tasks.push(T(lb, () => gnews(n.q + " when:14d", { label: lb, loc, lang: base })));
   }
   // Tên trong watchlist
   const nm = rotate(WATCH, state.cur.names || 0, L.namesPerRun);
@@ -197,12 +201,12 @@ function searchTasks() {
     const label = "Tên: " + w.name;
     const isVi = langOf(w.name, "") === "vi";
     const q = '"' + w.name + '" cinematographer OR cinematography OR film';
-    if (isVi) tasks.push(() => gnews('"' + w.name + '" when:60d', { label, loc: localeFor("vi"), lang: "vi", qname: w.name }));
-    else tasks.push(async () => (engineOk("bing") ? bing(q, { label, qname: w.name }).catch(() => gnews(q + " when:30d", { label, qname: w.name })) : gnews(q + " when:30d", { label, qname: w.name })));
+    if (isVi) tasks.push(T(label, () => gnews('"' + w.name + '" when:60d', { label, loc: localeFor("vi"), lang: "vi", qname: w.name })));
+    else tasks.push(T(label, async () => (engineOk("bing") ? bing(q, { label, qname: w.name }).catch(() => gnews(q + " when:30d", { label, qname: w.name })) : gnews(q + " when:30d", { label, qname: w.name }))));
     const local = (w.hints || []).map(hintLocale).filter(Boolean);
     if (local.length) {
       const h = local[(state.cur.cycle || 0) % local.length];
-      tasks.push(() => gnews('"' + h.q + '" when:60d', { label: label + " (" + h.lang + ")", loc: h, lang: h.lang, qname: w.name }));
+      tasks.push(T(label + " (" + h.lang + ")", () => gnews('"' + h.q + '" when:60d', { label: label + " (" + h.lang + ")", loc: h, lang: h.lang, qname: w.name })));
     }
   }
   return tasks;
@@ -213,7 +217,7 @@ function rssTasks() {
   const live = CFG.feeds.filter((f) => !resting(health(f.id)));
   const pick = rotate(live, state.cur.feeds || 0, L.feedsPerRun);
   state.cur.feeds = pick.next;
-  return pick.pick.map((f) => async () => {
+  return pick.pick.map((f) => T(f.id, async () => {
     const h = health(f.id, { name: f.name, kind: "rss", type: f.type, home: f.url });
     const urls = [h.url, f.url, ...(f.alt || [])].filter((u, i, a) => u && a.indexOf(u) === i);
     let lastErr = null;
@@ -250,7 +254,7 @@ function rssTasks() {
     markFail(h, lastErr);
     note(f.id, lastErr);
     throw lastErr;
-  });
+  }));
 }
 
 // ---------- Apple Podcasts / iTunes ----------
@@ -286,7 +290,7 @@ function podcastTasks() {
   const rest = all.filter((p) => !p.priority && !resting(health(p.id)));
   const pick = rotate(rest, state.cur.pods || 0, Math.max(0, L.podsPerRun - pri.length));
   state.cur.pods = pick.next;
-  return [...pri, ...pick.pick].map((p) => async () => {
+  return [...pri, ...pick.pick].map((p) => T(p.id, async () => {
     const h = health(p.id, { name: p.name, kind: "podcast", type: "craft" });
     try {
       const url = await resolvePodcast(p, h);
@@ -322,7 +326,7 @@ function podcastTasks() {
       note(p.id, e);
       throw e;
     }
-  });
+  }));
 }
 
 function itunesTasks() {
@@ -333,7 +337,7 @@ function itunesTasks() {
   state.cur.itn = n.next;
   const terms = [...t.pick.map((x) => ({ term: x, label: "Apple Podcasts: " + x })), ...n.pick.map((w) => ({ term: w.name, label: "Apple Podcasts: " + w.name, qname: w.name }))];
   for (const x of terms) {
-    tasks.push(async () => {
+    tasks.push(T(x.label, async () => {
       const res = await itunesSearch(x.term, "podcastEpisode", 50);
       let k = 0;
       for (const e of res) {
@@ -343,7 +347,7 @@ function itunesTasks() {
         k++;
       }
       return k;
-    });
+    }));
   }
   return tasks;
 }
@@ -353,14 +357,13 @@ async function discoverPodcasts() {
   state.daily.podcasts = NOW_ISO;
   const known = new Set([...CFG.podcasts.map((p) => norm(p.name)), ...state.discovered.podcasts.map((p) => norm(p.name))]);
   const knownFeeds = new Set(Object.values(state.feeds).map((h) => h.url).filter(Boolean));
-  const re = /cinematograph|director of photography|\bdop\b|\bthe dp\b|\bdp podcast|camera department|deakins/;
   let added = 0;
   for (const term of CFG.podcastDiscovery) {
     try {
       const res = await itunesSearch(term, "podcast", 25);
       for (const x of res) {
         const nm = norm(x.collectionName);
-        if (!x.feedUrl || !re.test(nm) || known.has(nm) || knownFeeds.has(x.feedUrl)) continue;
+        if (!x.feedUrl || !isCinePodcast(x.collectionName) || known.has(nm) || knownFeeds.has(x.feedUrl)) continue;
         if (state.discovered.podcasts.length >= 30) break;
         state.discovered.podcasts.push({ id: "pod-" + hash(x.feedUrl, 8), name: x.collectionName, artist: x.artistName || "", feedUrl: x.feedUrl, page: x.collectionViewUrl ? canonUrl(x.collectionViewUrl) : "", first: NOW_ISO, from: term, firstTake: 3 });
         known.add(nm);
@@ -388,7 +391,7 @@ function youtubeTasks() {
   const live = CFG.youtube.filter((c) => !resting(health(c.id)));
   const pick = rotate(live, state.cur.yt || 0, L.ytPerRun);
   state.cur.yt = pick.next;
-  return pick.pick.map((c) => async () => {
+  return pick.pick.map((c) => T(c.id, async () => {
     const h = health(c.id, { name: "@" + c.handle, kind: "youtube", type: c.filter === "all" ? "craft" : "film", home: "https://www.youtube.com/@" + c.handle });
     try {
       const id = await resolveChannel(c, h);
@@ -417,7 +420,7 @@ function youtubeTasks() {
       note(c.id, e);
       throw e;
     }
-  });
+  }));
 }
 
 // ---------- chạy ----------
@@ -425,6 +428,7 @@ const t0 = Date.now();
 const discovered = await discoverPodcasts();
 const tasks = [...podcastTasks(), ...searchTasks(), ...rssTasks(), ...youtubeTasks(), ...itunesTasks()];
 const results = await pool(tasks, L.concurrency);
+const taskLog = results.map((r, i) => tasks[i].label + " → " + (r.ok ? r.value : "lỗi: " + (r.error?.message || r.error)));
 results.forEach((r) => {
   if (!r.ok && stats.errs.length < 12 && !stats.errs.some((e) => e.endsWith(r.error?.message))) stats.errs.push(String(r.error?.message || r.error));
 });
@@ -453,8 +457,10 @@ const filmDomain = (d) => [...filmDomains].some((x) => d === x || d.endsWith("."
 
 const fresh = [];
 const newKeys = [];
+const rawBy = {};
+for (const r of raws) rawBy[r.via] = (rawBy[r.via] || 0) + 1;
 for (const r of raws) {
-  if (!r.title || !/^https?:\/\//i.test(r.url || "")) continue;
+  if (!r.title || !/^https?:\/\//i.test(r.url || "") || isPromo(r.title)) continue;
   const cu = r.direct === false ? r.url : canonUrl(r.url);
   if (!cu) continue;
   const k1 = hash(cu);
@@ -472,7 +478,7 @@ for (const r of raws) {
   else ok = strong || (names.length > 0 && hasFilm(text));
   if (!ok) continue;
   const media = r.media || (r.via === "yt" ? "video" : "text");
-  const kind = kindOf(text, media);
+  const kind = kindOf(r.title, r.desc || "", media);
   let sc = 0;
   if (names.length) sc += 5 + Math.min(names.length - 1, 2);
   if (hasStrong(r.title)) sc += 3;
@@ -513,6 +519,8 @@ const kept = fresh.slice(0, L.maxNewPerRun);
 for (const f of kept) {
   for (const k of f.keys) newKeys.push(k + " " + vnDay(NOW));
   stats.byVia[f.item.v] = (stats.byVia[f.item.v] || 0) + 1;
+  const h = state.feeds[f.item.f];
+  if (h) h.n = (h.n || 0) + 1;
 }
 const items = kept.map((f) => f.item).sort((a, b) => Date.parse(b.p || 0) - Date.parse(a.p || 0) || b.sc - a.sc);
 
@@ -576,7 +584,8 @@ state.config = {
 };
 
 console.log(`Gom tin ${NOW_ISO}: ${stats.req} request (${stats.fail} lỗi), ${stats.raw} tin thô, ${items.length} tin mới${fresh.length > kept.length ? ", " + (fresh.length - kept.length) + " để lần sau" : ""}, ${Date.now() - t0} ms.`);
-for (const [v, n] of Object.entries(stats.byVia)) console.log(`  ${v}: ${n}`);
+for (const [v, n] of Object.entries(stats.byVia)) console.log(`  ${v}: ${n} tin mới / ${rawBy[v] || 0} tin thô`);
+console.log("Việc:\n  " + taskLog.join("\n  "));
 if (stats.errs.length) console.log("Lỗi:\n  " + stats.errs.join("\n  "));
 for (const it of items.slice(0, 15)) console.log(`  + [${it.k}] ${it.t} — ${it.s}${it.n ? " · " + it.n.join(", ") : ""}`);
 
