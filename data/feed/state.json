@@ -1,15 +1,15 @@
 {
  "cur": {
-  "pods": 3,
-  "en": 18,
-  "native": 18,
-  "names": 36,
+  "pods": 8,
+  "en": 1,
+  "native": 21,
+  "names": 42,
   "cycle": 0,
-  "names_prev": 36,
-  "feeds": 18,
-  "yt": 16,
-  "it": 2,
-  "itn": 6
+  "names_prev": 42,
+  "feeds": 7,
+  "yt": 2,
+  "it": 3,
+  "itn": 7
  },
  "feeds": {
   "team-deakins": {
@@ -25,8 +25,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T19:56:36Z",
-   "lastTry": "2026-11-29T19:56:36Z",
+   "lastOk": "2026-11-29T20:22:58Z",
+   "lastTry": "2026-11-29T20:22:58Z",
    "lastErr": ""
   },
   "cinematography-podcast": {
@@ -84,8 +84,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T14:49:47Z",
-   "lastTry": "2026-11-29T14:49:47Z",
+   "lastOk": "2026-11-29T20:22:58Z",
+   "lastTry": "2026-11-29T20:22:58Z",
    "lastErr": ""
   },
   "pod-b236430c": {
@@ -100,8 +100,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T14:49:47Z",
-   "lastTry": "2026-11-29T14:49:47Z",
+   "lastOk": "2026-11-29T20:22:58Z",
+   "lastTry": "2026-11-29T20:22:58Z",
    "lastErr": ""
   },
   "pod-e9ef05cc": {
@@ -110,14 +110,14 @@
    "type": "craft",
    "resolvedAt": "2026-11-29T15:47:33Z",
    "url": "https://anchor.fm/s/eafc40/podcast/rss",
-   "etag": "W/\"5822-Xq9dFcN+oF9mxi9escd4OAdiClE\"",
+   "etag": "W/\"5822-w689czHTUfl99BCSe6qBgZjBDIs\"",
    "lastMod": "",
    "newest": "2017-09-01T15:02:44Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T15:47:33Z",
-   "lastTry": "2026-11-29T15:47:33Z",
+   "lastOk": "2026-11-29T20:22:58Z",
+   "lastTry": "2026-11-29T20:22:58Z",
    "lastErr": ""
   },
   "pod-4015dd23": {
@@ -132,8 +132,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T15:47:33Z",
-   "lastTry": "2026-11-29T15:47:33Z",
+   "lastOk": "2026-11-29T20:22:58Z",
+   "lastTry": "2026-11-29T20:22:58Z",
    "lastErr": ""
   },
   "pod-cc246b6d": {
@@ -148,8 +148,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T15:47:33Z",
-   "lastTry": "2026-11-29T15:47:33Z",
+   "lastOk": "2026-11-29T20:22:58Z",
+   "lastTry": "2026-11-29T20:22:58Z",
    "lastErr": ""
   },
   "pod-06d0b889": {
@@ -463,8 +463,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T18:53:35Z",
-   "lastTry": "2026-11-29T18:53:35Z",
+   "lastOk": "2026-11-29T20:22:58Z",
+   "lastTry": "2026-11-29T20:22:58Z",
    "lastErr": ""
   },
   "theasc": {
@@ -473,8 +473,8 @@
    "type": "craft",
    "home": "https://theasc.com/feed",
    "ok": false,
-   "fails": 3,
-   "lastTry": "2026-11-29T18:53:35Z",
+   "fails": 4,
+   "lastTry": "2026-11-29T20:22:58Z",
    "lastErr": "HTTP 520"
   },
   "cinematography-world": {
@@ -489,8 +489,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T18:53:35Z",
-   "lastTry": "2026-11-29T18:53:35Z",
+   "lastOk": "2026-11-29T20:22:58Z",
+   "lastTry": "2026-11-29T20:22:58Z",
    "lastErr": ""
   },
   "definition": {
@@ -499,8 +499,8 @@
    "type": "film",
    "home": "https://definitionmagazine.com/feed/",
    "ok": false,
-   "fails": 3,
-   "lastTry": "2026-11-29T18:53:35Z",
+   "fails": 4,
+   "lastTry": "2026-11-29T20:22:58Z",
    "lastErr": "HTTP 404"
   },
   "the-credits": {
@@ -515,8 +515,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T18:53:35Z",
-   "lastTry": "2026-11-29T18:53:35Z",
+   "lastOk": "2026-11-29T20:22:58Z",
+   "lastTry": "2026-11-29T20:22:58Z",
    "lastErr": ""
   },
   "filmmaker-magazine": {
@@ -531,8 +531,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T18:53:35Z",
-   "lastTry": "2026-11-29T18:53:35Z",
+   "lastOk": "2026-11-29T20:22:58Z",
+   "lastTry": "2026-11-29T20:22:58Z",
    "lastErr": ""
   },
   "no-film-school": {
@@ -541,15 +541,16 @@
    "type": "film",
    "home": "https://nofilmschool.com/feeds/feed.rss",
    "url": "https://nofilmschool.com/feeds/feed.rss",
-   "etag": "\"f66bc373544467191faa11df672509cd\"",
-   "lastMod": "Fri, 27 Nov 2026 19:00:01 GMT",
-   "newest": "2026-11-27T19:00:01Z",
+   "etag": "\"5f447c86579e7792a870161d252e1c26\"",
+   "lastMod": "Fri, 27 Nov 2026 20:00:02 GMT",
+   "newest": "2026-11-27T20:00:02Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T18:53:35Z",
-   "lastTry": "2026-11-29T18:53:35Z",
-   "lastErr": ""
+   "lastOk": "2026-11-29T20:22:58Z",
+   "lastTry": "2026-11-29T20:22:58Z",
+   "lastErr": "",
+   "n": 1
   },
   "below-the-line": {
    "name": "Below the Line",
@@ -715,8 +716,8 @@
    "type": "craft",
    "home": "https://www.afcinema.com/spip.php?page=backend",
    "ok": false,
-   "fails": 2,
-   "lastTry": "2026-11-29T17:48:22Z",
+   "fails": 3,
+   "lastTry": "2026-11-29T20:22:58Z",
    "lastErr": "HTTP 403"
   },
   "vnexpress-giai-tri": {
@@ -731,8 +732,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T18:53:35Z",
-   "lastTry": "2026-11-29T18:53:35Z",
+   "lastOk": "2026-11-29T20:22:58Z",
+   "lastTry": "2026-11-29T20:22:58Z",
    "lastErr": ""
   },
   "dantri-giai-tri": {
@@ -741,14 +742,14 @@
    "type": "local",
    "home": "https://dantri.com.vn/rss/giai-tri.rss",
    "url": "https://dantri.com.vn/rss/giai-tri.rss",
-   "etag": "\"b32265e12f80dd1:0\"",
-   "lastMod": "Sun, 29 Nov 2026 18:31:42 GMT",
+   "etag": "\"a0ff9603780dd1:0\"",
+   "lastMod": "Sun, 29 Nov 2026 19:25:21 GMT",
    "newest": "2026-11-29T10:04:41Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T18:53:35Z",
-   "lastTry": "2026-11-29T18:53:35Z",
+   "lastOk": "2026-11-29T20:22:58Z",
+   "lastTry": "2026-11-29T20:22:58Z",
    "lastErr": ""
   },
   "yt-team-deakins": {
@@ -757,8 +758,8 @@
    "type": "craft",
    "home": "https://www.youtube.com/@TeamDeakins",
    "ok": false,
-   "fails": 2,
-   "lastTry": "2026-11-29T17:48:22Z",
+   "fails": 3,
+   "lastTry": "2026-11-29T20:22:58Z",
    "lastErr": "HTTP 404"
   },
   "yt-in-depth-cine": {
@@ -771,8 +772,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T17:48:22Z",
-   "lastTry": "2026-11-29T17:48:22Z",
+   "lastOk": "2026-11-29T20:22:58Z",
+   "lastTry": "2026-11-29T20:22:58Z",
    "lastErr": ""
   },
   "yt-wandering-dp": {
@@ -969,8 +970,8 @@
    "type": "craft",
    "home": "https://www.youtube.com/@CookeOpticsTV",
    "ok": false,
-   "fails": 1,
-   "lastTry": "2026-11-29T16:50:43Z",
+   "fails": 2,
+   "lastTry": "2026-11-29T20:22:58Z",
    "lastErr": "HTTP 404"
   },
   "yt-the-asc": {
@@ -979,8 +980,8 @@
    "type": "craft",
    "home": "https://www.youtube.com/@theasc",
    "ok": false,
-   "fails": 1,
-   "lastTry": "2026-11-29T16:50:43Z",
+   "fails": 2,
+   "lastTry": "2026-11-29T20:22:58Z",
    "lastErr": "HTTP 404"
   },
   "yt-british-cinematographer": {
@@ -993,8 +994,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T17:48:22Z",
-   "lastTry": "2026-11-29T17:48:22Z",
+   "lastOk": "2026-11-29T20:22:58Z",
+   "lastTry": "2026-11-29T20:22:58Z",
    "lastErr": ""
   },
   "yt-filmlight": {
@@ -1003,25 +1004,25 @@
    "type": "film",
    "home": "https://www.youtube.com/@FilmLightTV",
    "ok": false,
-   "fails": 1,
-   "lastTry": "2026-11-29T17:48:22Z",
+   "fails": 2,
+   "lastTry": "2026-11-29T20:22:58Z",
    "lastErr": "HTTP 404"
   }
  },
  "eng": {
   "bing": {
    "fails": 0,
-   "lastTry": "2026-11-29T19:56:36Z",
-   "lastOk": "2026-11-29T19:56:36Z",
+   "lastTry": "2026-11-29T20:22:58Z",
+   "lastOk": "2026-11-29T20:22:58Z",
    "lastErr": "",
-   "n": 54
+   "n": 61
   },
   "gnews": {
    "fails": 0,
-   "lastTry": "2026-11-29T19:56:36Z",
-   "lastOk": "2026-11-29T19:56:36Z",
+   "lastTry": "2026-11-29T20:22:58Z",
+   "lastOk": "2026-11-29T20:22:58Z",
    "lastErr": "",
-   "n": 18
+   "n": 23
   }
  },
  "discovered": {
@@ -1137,16 +1138,6 @@
     "firstTake": 3
    },
    {
-    "id": "pod-8976cc17",
-    "name": "Berlinale - Un balado sur la critique cinématographie",
-    "artist": "Département de cinéma et communication - Cégep de Saint-Laurent",
-    "feedUrl": "https://media.rss.com/berlinale/feed.xml",
-    "page": "https://podcasts.apple.com/us/podcast/berlinale-un-balado-sur-la-critique-cin%C3%A9matographie/id1817705846",
-    "first": "2026-11-29T14:49:47Z",
-    "from": "cinematography",
-    "firstTake": 3
-   },
-   {
     "id": "pod-da6ad943",
     "name": "Cinematographer Lifestyle: Presented By Frame Discreet",
     "artist": "Justin Lovell",
@@ -1207,56 +1198,6 @@
     "firstTake": 3
    },
    {
-    "id": "pod-fd3e4910",
-    "name": "Le Cinématographe",
-    "artist": "Le Cinématographe",
-    "feedUrl": "https://hearthis.at/le-cinmatographe-zl/podcast/",
-    "page": "https://podcasts.apple.com/us/podcast/le-cin%C3%A9matographe/id1555439354",
-    "first": "2026-11-29T14:49:47Z",
-    "from": "cinematographer",
-    "firstTake": 3
-   },
-   {
-    "id": "pod-e226b3a5",
-    "name": "Cinematographinnen – der Podcast",
-    "artist": "CINEMATOGRAPHINNEN - WOMEN* CINEMATOGRAPHERS NETWORK",
-    "feedUrl": "https://anchor.fm/s/110acbe74/podcast/rss",
-    "page": "https://podcasts.apple.com/us/podcast/cinematographinnen-der-podcast/id6784974214",
-    "first": "2026-11-29T14:49:47Z",
-    "from": "cinematographer",
-    "firstTake": 3
-   },
-   {
-    "id": "pod-5004d4bd",
-    "name": "Cinematograph | سینماتوگراف",
-    "artist": "Amir Abavisani",
-    "feedUrl": "https://feeds.acast.com/public/shows/624dfc11ebccf20012f59cd6",
-    "page": "https://podcasts.apple.com/us/podcast/cinematograph-%D8%B3%DB%8C%D9%86%D9%85%D8%A7%D8%AA%D9%88%DA%AF%D8%B1%D8%A7%D9%81/id1468994575",
-    "first": "2026-11-29T14:49:47Z",
-    "from": "cinematographer",
-    "firstTake": 3
-   },
-   {
-    "id": "pod-491be28b",
-    "name": "Conservatoire des techniques cinématographiques",
-    "artist": "La Cinémathèque française",
-    "feedUrl": "http://itunesu.pasoliniroma.com/rss.php?mode=cat&id=7",
-    "page": "https://podcasts.apple.com/us/podcast/conservatoire-des-techniques-cin%C3%A9matographiques/id783662971",
-    "first": "2026-11-29T14:49:47Z",
-    "from": "cinematographer",
-    "firstTake": 3
-   },
-   {
-    "id": "pod-59ec8fef",
-    "name": "Les 400 Coupes ✂️ Ficson Cinématographique",
-    "artist": "MimiRyudo & François TJP",
-    "feedUrl": "https://les400coupes.lepodcast.fr/rss",
-    "page": "https://podcasts.apple.com/us/podcast/les-400-coupes-ficson-cin%C3%A9matographique/id1770490003",
-    "first": "2026-11-29T14:49:47Z",
-    "from": "cinematographer",
-    "firstTake": 3
-   },
-   {
     "id": "pod-29bca8fd",
     "name": "The Camera Department Podcast",
     "artist": "The Camera Department Podcast",
@@ -1307,9 +1248,15 @@
   "freddie-francis": "2026-11-29T19:56:36Z",
   "freddie-young": "2026-11-29T19:56:36Z",
   "frederick-elmes": "2026-11-29T19:56:36Z",
-  "geoffrey-unsworth": "2026-11-29T19:56:36Z"
+  "geoffrey-unsworth": "2026-11-29T19:56:36Z",
+  "gilbert-taylor": "2026-11-29T20:22:58Z",
+  "giuseppe-rotunno": "2026-11-29T20:22:58Z",
+  "gordon-willis": "2026-11-29T20:22:58Z",
+  "gregg-toland": "2026-11-29T20:22:58Z",
+  "greig-fraser": "2026-11-29T20:22:58Z",
+  "guillermo-navarro": "2026-11-29T20:22:58Z"
  },
- "updatedAt": "2026-11-29T19:56:36Z",
+ "updatedAt": "2026-11-29T20:22:58Z",
  "config": {
   "feeds": [
    {
@@ -1533,11 +1480,6 @@
     "discovered": true
    },
    {
-    "id": "pod-8976cc17",
-    "name": "Berlinale - Un balado sur la critique cinématographie",
-    "discovered": true
-   },
-   {
     "id": "pod-da6ad943",
     "name": "Cinematographer Lifestyle: Presented By Frame Discreet",
     "discovered": true
@@ -1565,31 +1507,6 @@
    {
     "id": "pod-da1158bd",
     "name": "Cinematographers on the Loose Podcast",
-    "discovered": true
-   },
-   {
-    "id": "pod-fd3e4910",
-    "name": "Le Cinématographe",
-    "discovered": true
-   },
-   {
-    "id": "pod-e226b3a5",
-    "name": "Cinematographinnen – der Podcast",
-    "discovered": true
-   },
-   {
-    "id": "pod-5004d4bd",
-    "name": "Cinematograph | سینماتوگراف",
-    "discovered": true
-   },
-   {
-    "id": "pod-491be28b",
-    "name": "Conservatoire des techniques cinématographiques",
-    "discovered": true
-   },
-   {
-    "id": "pod-59ec8fef",
-    "name": "Les 400 Coupes ✂️ Ficson Cinématographique",
     "discovered": true
    },
    {
