@@ -12,7 +12,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { norm, hash, clip, canonUrl, cleanUrl, hostOf, titleKey, readJSON, writeLines, writePretty, vnDay, isoOrNull, pool, rotate } from "./lib/util.mjs";
+import { norm, hash, clip, canonUrl, cleanUrl, hostOf, titleKey, readJSON, writeLines, writePretty, vnDay, isoOrNull, pool, rotate, sleep } from "./lib/util.mjs";
 import { parseFeed, looksLikeFeed, bingTarget, googleTarget, stripSourceSuffix, fmtDuration, httpsImage, metaImage, feedLinks, htmlLang } from "./lib/feed.mjs";
 import { hasStrong, hasFilm, kindOf, isPromo, isCinePodcast, nameMatcher, langOf, hintLocale, localeFor } from "./lib/classify.mjs";
 
@@ -303,7 +303,7 @@ function rssTasks() {
             const pt = it.pub ? Date.parse(it.pub) : 0;
             if (pt && pt > newest) newest = pt;
             if (pt && water && pt < water) return;
-            push({ url: it.link, direct: true, title: it.title, desc: it.desc, pub: it.pub, src: f.name, dom: hostOf(it.link) || hostOf(u), lang: f.lang || langOf(it.title, "en"), via: "rss", feed: f.id, trust: f.type, maxAge, img: it.img });
+            push({ url: it.link, direct: true, title: it.title, desc: it.desc, pub: it.pub, src: f.name, dom: hostOf(it.link) || hostOf(u), lang: f.lang || langOf(it.title, "en"), via: "rss", feed: f.id, trust: f.type, maxAge, img: it.img, media: f.media });
             n++;
           });
           if (newest) h.newest = new Date(newest).toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -452,6 +452,8 @@ async function resolveChannel(c, h) {
   return h.channelId;
 }
 
+// Videos kept from "talks" channels even without cinematography words: conversations, roundtables, Q&As, behind the scenes
+const TALKS = /roundtable|round table|in conversation|conversations?\b|q ?& ?a\b|master ?class|panel|podcast|interview|behind[- ]the[- ]scenes|making[- ]of|\bbts\b|featurette|breaks? down|breakdown|notes on a scene|how .{0,40}\b(was|were) (shot|filmed|made|lit)\b/i;
 function youtubeTasks() {
   const live = CFG.youtube.filter((c) => !resting(health(c.id)));
   const pick = rotate(live, state.cur.yt || 0, L.ytPerRun);
@@ -459,6 +461,7 @@ function youtubeTasks() {
   return pick.pick.map((c) => T(c.id, async () => {
     const label = c.name || "@" + c.handle;
     const trust = c.section === "art" ? "art" : c.filter === "all" ? "craft" : "film";
+    const keep = c.match ? new RegExp(c.match, "i") : c.filter === "talks" ? TALKS : null;
     const h = health(c.id, { name: label, kind: "youtube", type: trust, home: c.handle ? "https://www.youtube.com/@" + c.handle : "https://www.youtube.com/channel/" + c.channelId });
     try {
       const id = await resolveChannel(c, h);
@@ -475,7 +478,7 @@ function youtubeTasks() {
         if (pt > newest) newest = pt;
         if (!first && pt && water && pt <= water) continue;
         if (/#shorts?\b/i.test(it.title)) continue;
-        push({ url: it.link, direct: true, title: it.title, desc: it.desc, pub: it.pub, src: feed.title || label, dom: "youtube.com", lang: langOf(it.title, "en"), media: "video", via: "yt", feed: c.id, trust, maxAge: first ? 60 : 30, note: c.note, img: ytThumb(it.link) || it.img });
+        push({ url: it.link, direct: true, title: it.title, desc: it.desc, pub: it.pub, src: feed.title || label, dom: "youtube.com", lang: langOf(it.title, "en"), media: "video", via: "yt", feed: c.id, trust: keep && keep.test(it.title) ? "craft" : trust, maxAge: first ? 60 : 30, note: c.note, img: ytThumb(it.link) || it.img });
         n++;
       }
       if (newest) h.newest = new Date(newest).toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -674,6 +677,44 @@ async function enrich(list, cap) {
 const imgNew = await enrich(items, L.ogPerRun);
 const oldLatest = (await readJSON(path.join(FEED_DIR, "latest.json"), [])).filter((x) => !items.some((y) => y.id === x.id));
 const imgOld = await enrich(oldLatest, L.ogBackfill);
+
+// ---------- English translation of non-English titles and snippets ----------
+// Google Translate's free endpoint (no key, unofficial). When it fails or throttles, stories keep their
+// original text and are tried again on a later run. te: English title, xe: English snippet, tr: detected language.
+async function translateOne(text) {
+  const r = await get("https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=en&dt=t&q=" + encodeURIComponent(text), { accept: "application/json" });
+  const j = JSON.parse(r.body);
+  return { text: (j[0] || []).map((seg) => (seg && seg[0]) || "").join("").trim(), from: String(j[2] || "") };
+}
+async function translateItems(list, cap) {
+  if (CFG.translate === false || !cap) return 0;
+  const todo = list.filter((x) => x.l && x.l !== "en" && !x.tr).slice(0, cap);
+  let n = 0, fails = 0;
+  for (const x of todo) {
+    if (fails >= 3) break; // throttled: stop for this run
+    try {
+      const r = await translateOne((x.x ? x.t + "\n\n" + x.x : x.t).slice(0, 1800));
+      const parts = r.text.split(/\n\s*\n/);
+      const p = { tr: (r.from || x.l).toLowerCase().slice(0, 5) };
+      if (p.tr !== "en") {
+        const te = clip(parts[0] || "", 220);
+        const xe = x.x && parts.length > 1 ? clip(parts.slice(1).join(" "), L.snippet) : "";
+        if (te && norm(te) !== norm(x.t)) p.te = te;
+        if (xe) p.xe = xe;
+      }
+      Object.assign(x, p);
+      patch.set(x.id, { ...(patch.get(x.id) || {}), ...p });
+      n++;
+    } catch (e) {
+      fails++;
+      stats.errs.push("translate: " + (e.message || e));
+    }
+    await sleep(250); // one at a time: the endpoint throttles bursts
+  }
+  return n;
+}
+const trNew = await translateItems(items, L.translatePerRun ?? 40);
+const trOld = await translateItems(oldLatest, L.translateBackfill ?? 40);
 function applyPatch(list) {
   let changed = false;
   for (const x of list) {
@@ -686,6 +727,12 @@ function applyPatch(list) {
     } else if (p.ni && !x.i && !x.ni) {
       x.ni = 1;
       changed = true;
+    }
+    for (const k of ["tr", "te", "xe"]) {
+      if (p[k] && x[k] !== p[k]) {
+        x[k] = p[k];
+        changed = true;
+      }
     }
   }
   return changed;
@@ -736,6 +783,7 @@ const run = {
   pods: discovered,
   feedsFound: autoFound,
   img: imgNew + imgOld,
+  tr: trNew + trOld,
   errs: stats.errs.slice(0, 10),
 };
 const runs = [run, ...(await readJSON(path.join(FEED_DIR, "runs.json"), []))].slice(0, 120);
@@ -757,7 +805,7 @@ state.config = {
 
 console.log(`Gather ${NOW_ISO}: ${stats.req} requests (${stats.fail} failed), ${stats.raw} raw items, ${items.length} new${fresh.length > kept.length ? ", " + (fresh.length - kept.length) + " left for next run" : ""}, ${Date.now() - t0} ms.`);
 for (const [v, n] of Object.entries(stats.byVia)) console.log(`  ${v}: ${n} new / ${rawBy[v] || 0} raw`);
-console.log(`Images: ${items.filter((x) => x.i).length}/${items.length} new items have one, ${imgOld} added to older items. New RSS feeds found: ${autoFound} (${state.auto.feeds.length} in total).`);
+console.log(`Images: ${items.filter((x) => x.i).length}/${items.length} new items have one, ${imgOld} added to older items. New RSS feeds found: ${autoFound} (${state.auto.feeds.length} in total). Translated to English: ${trNew} new, ${trOld} older.`);
 console.log("Tasks:\n  " + taskLog.join("\n  "));
 if (stats.errs.length) console.log("Errors:\n  " + stats.errs.join("\n  "));
 for (const it of items.slice(0, 15)) console.log(`  + [${it.k}] ${it.t} — ${it.s}${it.n ? " · " + it.n.join(", ") : ""}`);

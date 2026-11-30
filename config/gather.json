@@ -1,5 +1,5 @@
 {
- "note": "Automatic gathering settings (no Claude). Safe to edit by hand. A source that fails several times in a row rests for a day and its status shows on the Sources page. The script also looks for RSS feeds on the home pages of the sources in data/sources.json and of domains that keep showing up in search results (data/feed/domains.json). siteSearches: outlets read through Google News because their own site blocks GitHub's servers. blockDomains: outlets never shown. type art: photography, art and stage design sources, shown in the Photography & art section.",
+ "note": "Automatic gathering settings (no Claude). Safe to edit by hand. A source that fails several times in a row rests for a day and its status shows on the Sources page. The script also looks for RSS feeds on the home pages of the sources in data/sources.json and of domains that keep showing up in search results (data/feed/domains.json). siteSearches: outlets read through Google News because their own site blocks GitHub's servers. blockDomains: outlets never shown. youtube filter: all (every video), kw (only with cinematography words), talks (also roundtables, Q&As, conversations, behind the scenes, making-of); match: extra title pattern kept without cinematography words. translate: false turns off English translation of non-English titles and snippets. type art: photography, art and stage design sources, shown in the Photography & art section.",
  "limits": {
   "maxNewPerRun": 150,
   "enPerRun": 3,
@@ -7,7 +7,7 @@
   "namesPerRun": 10,
   "feedsPerRun": 18,
   "podsPerRun": 6,
-  "ytPerRun": 12,
+  "ytPerRun": 16,
   "itunesPerRun": 2,
   "resolvePerRun": 8,
   "timeoutMs": 15000,
@@ -18,7 +18,9 @@
   "ogPerRun": 30,
   "ogBackfill": 25,
   "discoverPerRun": 4,
-  "autoFeedsMax": 80
+  "autoFeedsMax": 80,
+  "translatePerRun": 40,
+  "translateBackfill": 40
  },
  "blockDomains": [
   "vnexpress.net",
@@ -333,6 +335,13 @@
    "name": "Live Design (stage lighting)",
    "url": "https://www.livedesignonline.com/rss.xml",
    "type": "art"
+  },
+  {
+   "id": "asc-vimeo",
+   "name": "American Cinematographer (Vimeo)",
+   "url": "https://vimeo.com/user50567664/videos/rss",
+   "type": "craft",
+   "media": "video"
   }
  ],
  "siteSearches": [
@@ -419,91 +428,109 @@
  ],
  "youtube": [
   {
-   "id": "yt-team-deakins",
-   "handle": "TeamDeakins",
-   "filter": "all"
+   "id": "yt-teamdeakins",
+   "filter": "all",
+   "channelId": "UCgZLGAW5xK5uuuPHOiFX0AA",
+   "name": "Team Deakins"
   },
   {
    "id": "yt-in-depth-cine",
    "handle": "InDepthCine",
    "filter": "all",
-   "note": "Secondary analysis"
+   "note": "Secondary analysis",
+   "channelId": "UCUodELQsFwF8dq0X-bK9FQQ"
   },
   {
    "id": "yt-wandering-dp",
    "handle": "WanderingDP",
-   "filter": "all"
+   "filter": "all",
+   "channelId": "UCp11sn-DcMSHl8KE1cqwn6w"
   },
   {
    "id": "yt-cinematography-database",
    "handle": "CinematographyDatabase",
-   "filter": "all"
+   "filter": "all",
+   "channelId": "UCnw2-4hXY26-W2w9Ja9GBvw"
   },
   {
    "id": "yt-arri",
    "handle": "ARRIChannel",
-   "filter": "kw"
+   "filter": "kw",
+   "channelId": "UCtdsiPRhmJoOrhvnFOyVxeQ"
   },
   {
    "id": "yt-panavision",
    "handle": "Panavision",
-   "filter": "kw"
+   "filter": "kw",
+   "channelId": "UCjjsTTWiWbeZGbbxqI0ExVw"
   },
   {
-   "id": "yt-kodak",
-   "handle": "KodakMotionPictureFilm",
-   "filter": "kw"
+   "id": "yt-kodak-film",
+   "filter": "kw",
+   "channelId": "UCbxEq4HrFy8F9CyrUiXPAMw",
+   "name": "Kodak Motion Picture Film"
   },
   {
    "id": "yt-red",
    "handle": "REDDigitalCinema",
-   "filter": "kw"
+   "filter": "kw",
+   "channelId": "UCbgqb0ODUGP0APcPGVxh-fg"
   },
   {
    "id": "yt-no-film-school",
    "handle": "nofilmschool",
-   "filter": "kw"
+   "filter": "kw",
+   "channelId": "UCM2FoYtC-2PQzMr_gDfQnHg"
   },
   {
    "id": "yt-studiobinder",
    "handle": "StudioBinder",
    "filter": "kw",
-   "note": "Secondary analysis"
+   "note": "Secondary analysis",
+   "channelId": "UCUFoQUaVRt3MVFxqwPUMLCQ"
   },
   {
    "id": "yt-bafta",
    "handle": "BAFTA",
-   "filter": "kw"
+   "filter": "kw",
+   "channelId": "UCtggghgcffr7-OSjiRXRM3Q"
   },
   {
    "id": "yt-oscars",
    "handle": "Oscars",
-   "filter": "kw"
+   "filter": "kw",
+   "channelId": "UCb-vZWBeWA5Q2818JmmJiqQ"
   },
   {
    "id": "yt-indiewire",
    "handle": "IndieWire",
-   "filter": "kw"
+   "filter": "kw",
+   "channelId": "UCtHwCi9Em8nWcpyF4z3aTNw"
   },
   {
    "id": "yt-variety",
    "handle": "Variety",
-   "filter": "kw"
+   "filter": "kw",
+   "channelId": "UCgRQHK8Ttr1j9xCEpCAlgbQ",
+   "match": "roundtable|artisans|below the line"
   },
   {
    "id": "yt-criterion",
    "handle": "CriterionCollection",
-   "filter": "kw"
+   "filter": "kw",
+   "channelId": "UCAP57cF-FSjJKzzXg7ntPlQ"
   },
   {
-   "id": "yt-camerimage",
-   "handle": "camerimage",
-   "filter": "all"
+   "id": "yt-camerimage-festival",
+   "filter": "all",
+   "channelId": "UCxsw14nfYCL_R5UyFfxM0vw",
+   "name": "Camerimage Festival"
   },
   {
-   "id": "yt-cooke",
-   "handle": "CookeOpticsTV",
-   "filter": "all"
+   "id": "yt-cooke-optics",
+   "filter": "all",
+   "channelId": "UC-Ya9gBlwOhRwtloTn1hvbA",
+   "name": "Cooke Optics"
   },
   {
    "id": "yt-asc",
@@ -514,7 +541,8 @@
   {
    "id": "yt-british-cinematographer",
    "handle": "britishcinematographer",
-   "filter": "all"
+   "filter": "all",
+   "channelId": "UC2dFrVTC9HlB_8LkpE6ylVQ"
   },
   {
    "id": "yt-frame-reference-podcast",
@@ -640,13 +668,15 @@
    "id": "yt-directors-guild-of-america",
    "name": "Directors Guild of America",
    "channelId": "UCtN09-o2yfJyo0QcaHzVvNg",
-   "filter": "kw"
+   "filter": "kw",
+   "match": "in conversation|q ?& ?a|director's cut|meet the|panel"
   },
   {
    "id": "yt-bafta-guru",
    "name": "BAFTA Guru",
    "channelId": "UC-IxEJXZh_SrU8SHz41-dZQ",
-   "filter": "kw"
+   "filter": "kw",
+   "match": "masterclass|in conversation|craft"
   },
   {
    "id": "yt-nerdwriter1",
@@ -729,6 +759,101 @@
    "channelId": "UC9NsCqQDxAgLB7oZZTVwgEQ",
    "filter": "all",
    "section": "art"
+  },
+  {
+   "id": "yt-thr",
+   "name": "The Hollywood Reporter",
+   "channelId": "UCZ8Sxmkweh65HetaZfR8YuA",
+   "filter": "kw",
+   "match": "roundtable"
+  },
+  {
+   "id": "yt-deadline",
+   "name": "Deadline Hollywood",
+   "channelId": "UC0fTbhgouDMneMzSluKaXAA",
+   "filter": "kw",
+   "match": "contenders|roundtable|craft"
+  },
+  {
+   "id": "yt-vanity-fair",
+   "name": "Vanity Fair",
+   "channelId": "UCIsbLox_y9dCIMLd8tdC6qg",
+   "filter": "kw",
+   "match": "notes on a scene"
+  },
+  {
+   "id": "yt-directors-cut",
+   "name": "The Director's Cut (DGA podcast)",
+   "channelId": "UCjQTkqdSMJxBBXnjKGqwcHg",
+   "filter": "all"
+  },
+  {
+   "id": "yt-film-roundtable",
+   "name": "Film Roundtable",
+   "channelId": "UCG_rD-lN-l7Bzxklqg8I9rQ",
+   "filter": "talks"
+  },
+  {
+   "id": "yt-dvdfilmbonus",
+   "name": "DVDFilmBonus",
+   "channelId": "UCFT_CAnc_fXBlxWBT4minsw",
+   "filter": "talks"
+  },
+  {
+   "id": "yt-filmisnow",
+   "name": "FilmIsNow Epic Movie Zone",
+   "channelId": "UCmQynT5NWU3Vsa9t0OGUhcA",
+   "filter": "kw",
+   "match": "behind the scenes|making of|\\bbts\\b|featurette"
+  },
+  {
+   "id": "yt-behind-the-curtain",
+   "name": "Behind the Curtain",
+   "channelId": "UC3osNjJeuDdvyALIEP-nh0g",
+   "filter": "talks"
+  },
+  {
+   "id": "yt-fame-focus",
+   "name": "Fame Focus",
+   "channelId": "UCfzuJecdM0uhX7HfICewt3Q",
+   "filter": "talks"
+  },
+  {
+   "id": "yt-shotdeck",
+   "name": "ShotDeck",
+   "channelId": "UC4Cg2HGoEwe2rYhYXjU-0qw",
+   "filter": "talks"
+  },
+  {
+   "id": "yt-learnfrommasters",
+   "name": "LearnFromMasters",
+   "channelId": "UCWjLl5TDZqMZimHbHXk0Wpg",
+   "filter": "talks"
+  },
+  {
+   "id": "yt-american-cinematheque",
+   "name": "American Cinematheque",
+   "channelId": "UCRvWis6L5YoyEkYcNk0wG8A",
+   "filter": "talks"
+  },
+  {
+   "id": "yt-tiff",
+   "name": "TIFF",
+   "channelId": "UCmUpllWyvJ2eNCbZcNBJb4Q",
+   "filter": "kw",
+   "match": "in conversation|master ?class|q ?& ?a"
+  },
+  {
+   "id": "yt-film-independent",
+   "name": "Film Independent",
+   "channelId": "UCZWlScCmjiezyIRAybUgXYQ",
+   "filter": "talks"
+  },
+  {
+   "id": "yt-soc",
+   "name": "Society of Camera Operators",
+   "channelId": "UCd5A3bv3WrHwAZOWJSKv8Mg",
+   "filter": "all"
   }
  ]
 }
