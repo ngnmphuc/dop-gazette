@@ -1,15 +1,15 @@
 {
  "cur": {
-  "pods": 14,
-  "en": 3,
-  "native": 19,
-  "names": 123,
+  "pods": 19,
+  "en": 6,
+  "native": 0,
+  "names": 130,
   "cycle": 0,
-  "names_prev": 123,
-  "feeds": 30,
-  "yt": 34,
-  "it": 1,
-  "itn": 21
+  "names_prev": 130,
+  "feeds": 10,
+  "yt": 50,
+  "it": 2,
+  "itn": 22
  },
  "feeds": {
   "team-deakins": {
@@ -25,8 +25,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T04:03:05Z",
-   "lastTry": "2026-11-30T04:03:05Z",
+   "lastOk": "2026-11-30T05:08:38Z",
+   "lastTry": "2026-11-30T05:08:38Z",
    "lastErr": ""
   },
   "cinematography-podcast": {
@@ -244,8 +244,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:56:45Z",
-   "lastTry": "2026-11-30T03:56:45Z",
+   "lastOk": "2026-11-30T05:08:38Z",
+   "lastTry": "2026-11-30T05:08:38Z",
    "lastErr": ""
   },
   "pod-8976cc17": {
@@ -276,8 +276,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:56:45Z",
-   "lastTry": "2026-11-30T03:56:45Z",
+   "lastOk": "2026-11-30T05:08:38Z",
+   "lastTry": "2026-11-30T05:08:38Z",
    "lastErr": ""
   },
   "pod-3b25820d": {
@@ -292,8 +292,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:57:33Z",
-   "lastTry": "2026-11-30T03:57:33Z",
+   "lastOk": "2026-11-30T05:08:38Z",
+   "lastTry": "2026-11-30T05:08:38Z",
    "lastErr": ""
   },
   "pod-51fab51d": {
@@ -308,8 +308,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:57:33Z",
-   "lastTry": "2026-11-30T03:57:33Z",
+   "lastOk": "2026-11-30T05:08:38Z",
+   "lastTry": "2026-11-30T05:08:38Z",
    "lastErr": ""
   },
   "pod-9b09fca1": {
@@ -324,8 +324,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:57:33Z",
-   "lastTry": "2026-11-30T03:57:33Z",
+   "lastOk": "2026-11-30T05:08:38Z",
+   "lastTry": "2026-11-30T05:08:38Z",
    "lastErr": ""
   },
   "pod-3c7e70fe": {
@@ -463,8 +463,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T04:00:22Z",
-   "lastTry": "2026-11-30T04:00:22Z",
+   "lastOk": "2026-11-30T05:08:38Z",
+   "lastTry": "2026-11-30T05:08:38Z",
    "lastErr": ""
   },
   "theasc": {
@@ -487,11 +487,11 @@
    "lastMod": "Fri, 27 Nov 2026 15:18:32 GMT",
    "newest": "2026-11-27T12:28:59Z",
    "first": true,
-   "ok": true,
-   "fails": 0,
+   "ok": false,
+   "fails": 1,
    "lastOk": "2026-11-30T04:00:22Z",
-   "lastTry": "2026-11-30T04:00:22Z",
-   "lastErr": ""
+   "lastTry": "2026-11-30T05:08:38Z",
+   "lastErr": "HTTP 502"
   },
   "definition": {
    "name": "Definition Magazine",
@@ -515,8 +515,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T04:00:22Z",
-   "lastTry": "2026-11-30T04:00:22Z",
+   "lastOk": "2026-11-30T05:08:38Z",
+   "lastTry": "2026-11-30T05:08:38Z",
    "lastErr": ""
   },
   "filmmaker-magazine": {
@@ -531,8 +531,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T04:00:22Z",
-   "lastTry": "2026-11-30T04:00:22Z",
+   "lastOk": "2026-11-30T05:08:38Z",
+   "lastTry": "2026-11-30T05:08:38Z",
    "lastErr": ""
   },
   "no-film-school": {
@@ -547,8 +547,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T04:00:22Z",
-   "lastTry": "2026-11-30T04:00:22Z",
+   "lastOk": "2026-11-30T05:08:38Z",
+   "lastTry": "2026-11-30T05:08:38Z",
    "lastErr": "",
    "n": 1
   },
@@ -564,8 +564,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T04:00:22Z",
-   "lastTry": "2026-11-30T04:00:22Z",
+   "lastOk": "2026-11-30T05:08:38Z",
+   "lastTry": "2026-11-30T05:08:38Z",
    "lastErr": ""
   },
   "indiewire": {
@@ -580,8 +580,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T04:00:22Z",
-   "lastTry": "2026-11-30T04:00:22Z",
+   "lastOk": "2026-11-30T05:08:38Z",
+   "lastTry": "2026-11-30T05:08:38Z",
    "lastErr": ""
   },
   "variety-artisans": {
@@ -590,14 +590,14 @@
    "type": "film",
    "home": "https://variety.com/v/artisans/feed/",
    "url": "https://variety.com/v/artisans/feed/",
-   "etag": "W/\"cb16110cd5b7174805a7600531672bc8\"",
-   "lastMod": "Mon, 30 Nov 2026 02:28:42 GMT",
+   "etag": "W/\"b18bf94ab898b3918af33da18563e121\"",
+   "lastMod": "Mon, 30 Nov 2026 01:02:25 GMT",
    "newest": "2026-11-28T17:58:00Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T04:00:22Z",
-   "lastTry": "2026-11-30T04:00:22Z",
+   "lastOk": "2026-11-30T05:08:38Z",
+   "lastTry": "2026-11-30T05:08:38Z",
    "lastErr": ""
   },
   "deadline": {
@@ -606,14 +606,14 @@
    "type": "film",
    "home": "https://deadline.com/feed/",
    "url": "https://deadline.com/feed/",
-   "etag": "W/\"4a26401ccce0c7e64565b5c6f87fd15f\"",
-   "lastMod": "Mon, 30 Nov 2026 03:55:04 GMT",
+   "etag": "W/\"a8f9f52df404759856b37fb053be01cc\"",
+   "lastMod": "Mon, 30 Nov 2026 04:01:19 GMT",
    "newest": "2026-11-30T03:55:02Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T04:00:22Z",
-   "lastTry": "2026-11-30T04:00:22Z",
+   "lastOk": "2026-11-30T05:08:38Z",
+   "lastTry": "2026-11-30T05:08:38Z",
    "lastErr": ""
   },
   "hollywood-reporter": {
@@ -622,14 +622,14 @@
    "type": "film",
    "home": "https://www.hollywoodreporter.com/feed/",
    "url": "https://www.hollywoodreporter.com/feed/",
-   "etag": "W/\"e3101c99cf35371179b5343e6522156e\"",
-   "lastMod": "Mon, 30 Nov 2026 02:22:41 GMT",
+   "etag": "W/\"415d5aa14285b527eaa7d30344de9c83\"",
+   "lastMod": "Mon, 30 Nov 2026 04:48:13 GMT",
    "newest": "2026-11-30T02:15:38Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T04:00:22Z",
-   "lastTry": "2026-11-30T04:00:22Z",
+   "lastOk": "2026-11-30T05:08:38Z",
+   "lastTry": "2026-11-30T05:08:38Z",
    "lastErr": ""
   },
   "screen-daily": {
@@ -1165,8 +1165,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T04:00:22Z",
-   "lastTry": "2026-11-30T04:00:22Z",
+   "lastOk": "2026-11-30T05:08:38Z",
+   "lastTry": "2026-11-30T05:08:38Z",
    "lastErr": ""
   },
   "frame-and-reference": {
@@ -1580,22 +1580,22 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:56:45Z",
-   "lastTry": "2026-11-30T03:56:45Z",
+   "lastOk": "2026-11-30T05:08:38Z",
+   "lastTry": "2026-11-30T05:08:38Z",
    "lastErr": ""
   },
   "yt-aputure": {
    "name": "Aputure",
    "kind": "youtube",
-   "type": "film",
+   "type": "craft",
    "home": "https://www.youtube.com/channel/UCc0D1yh3TGE8dJSLm9VmEdg",
    "channelId": "UCc0D1yh3TGE8dJSLm9VmEdg",
    "newest": "2026-11-27T18:02:36Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:56:45Z",
-   "lastTry": "2026-11-30T03:56:45Z",
+   "lastOk": "2026-11-30T05:08:38Z",
+   "lastTry": "2026-11-30T05:08:38Z",
    "lastErr": "",
    "n": 2
   },
@@ -1609,8 +1609,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:56:45Z",
-   "lastTry": "2026-11-30T03:56:45Z",
+   "lastOk": "2026-11-30T05:08:38Z",
+   "lastTry": "2026-11-30T05:08:38Z",
    "lastErr": ""
   },
   "yt-matthews-studio-equipment": {
@@ -1623,8 +1623,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:57:33Z",
-   "lastTry": "2026-11-30T03:57:33Z",
+   "lastOk": "2026-11-30T05:08:38Z",
+   "lastTry": "2026-11-30T05:08:38Z",
    "lastErr": ""
   },
   "yt-sharegrid": {
@@ -1637,8 +1637,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:57:33Z",
-   "lastTry": "2026-11-30T03:57:33Z",
+   "lastOk": "2026-11-30T05:08:38Z",
+   "lastTry": "2026-11-30T05:08:38Z",
    "lastErr": ""
   },
   "yt-directors-guild-of-america": {
@@ -1651,8 +1651,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:57:33Z",
-   "lastTry": "2026-11-30T03:57:33Z",
+   "lastOk": "2026-11-30T05:08:38Z",
+   "lastTry": "2026-11-30T05:08:38Z",
    "lastErr": "",
    "n": 3
   },
@@ -1666,8 +1666,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:57:33Z",
-   "lastTry": "2026-11-30T03:57:33Z",
+   "lastOk": "2026-11-30T05:08:38Z",
+   "lastTry": "2026-11-30T05:08:38Z",
    "lastErr": ""
   },
   "yt-nerdwriter1": {
@@ -1680,8 +1680,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:57:33Z",
-   "lastTry": "2026-11-30T03:57:33Z",
+   "lastOk": "2026-11-30T05:08:38Z",
+   "lastTry": "2026-11-30T05:08:38Z",
    "lastErr": ""
   },
   "yt-thomas-flight": {
@@ -1694,8 +1694,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:57:33Z",
-   "lastTry": "2026-11-30T03:57:33Z",
+   "lastOk": "2026-11-30T05:08:38Z",
+   "lastTry": "2026-11-30T05:08:38Z",
    "lastErr": ""
   },
   "yt-film-riot": {
@@ -1708,8 +1708,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:57:33Z",
-   "lastTry": "2026-11-30T03:57:33Z",
+   "lastOk": "2026-11-30T05:08:38Z",
+   "lastTry": "2026-11-30T05:08:38Z",
    "lastErr": ""
   },
   "yt-unobtainium-photobooks": {
@@ -1722,8 +1722,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:57:33Z",
-   "lastTry": "2026-11-30T03:57:33Z",
+   "lastOk": "2026-11-30T05:08:38Z",
+   "lastTry": "2026-11-30T05:08:38Z",
    "lastErr": "",
    "n": 5
   },
@@ -1748,8 +1748,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:57:33Z",
-   "lastTry": "2026-11-30T03:57:33Z",
+   "lastOk": "2026-11-30T05:08:38Z",
+   "lastTry": "2026-11-30T05:08:38Z",
    "lastErr": "",
    "n": 4
   },
@@ -1763,8 +1763,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:57:33Z",
-   "lastTry": "2026-11-30T03:57:33Z",
+   "lastOk": "2026-11-30T05:08:38Z",
+   "lastTry": "2026-11-30T05:08:38Z",
    "lastErr": "",
    "n": 4
   },
@@ -1778,8 +1778,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:57:33Z",
-   "lastTry": "2026-11-30T03:57:33Z",
+   "lastOk": "2026-11-30T05:08:38Z",
+   "lastTry": "2026-11-30T05:08:38Z",
    "lastErr": "",
    "n": 3
   },
@@ -1793,8 +1793,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:57:33Z",
-   "lastTry": "2026-11-30T03:57:33Z",
+   "lastOk": "2026-11-30T05:08:38Z",
+   "lastTry": "2026-11-30T05:08:38Z",
    "lastErr": ""
   },
   "yt-the-inner-code-of-art": {
@@ -1807,8 +1807,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:57:33Z",
-   "lastTry": "2026-11-30T03:57:33Z",
+   "lastOk": "2026-11-30T05:08:38Z",
+   "lastTry": "2026-11-30T05:08:38Z",
    "lastErr": "",
    "n": 5
   },
@@ -2132,13 +2132,100 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T04:00:22Z",
-   "lastTry": "2026-11-30T04:00:22Z",
+   "lastOk": "2026-11-30T05:08:38Z",
+   "lastTry": "2026-11-30T05:08:38Z",
    "lastErr": ""
   },
-  "auto-blackmagicdesign-com": {},
-  "auto-tw-news-yahoo-com": {},
-  "auto-magnumphotos-com": {}
+  "auto-blackmagicdesign-com": {
+   "name": "Blackmagic Design",
+   "kind": "rss",
+   "type": "film",
+   "home": "https://www.blackmagicdesign.com",
+   "url": "https://www.blackmagicdesign.com/rss",
+   "etag": "W/\"62a5e-IeFhUI7CwO+wPdAvSm3c99YB7YE\"",
+   "lastMod": "",
+   "newest": "2016-11-11T01:44:50Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-30T05:08:38Z",
+   "lastTry": "2026-11-30T05:08:38Z",
+   "lastErr": ""
+  },
+  "auto-tw-news-yahoo-com": {
+   "name": "Yahoo新聞",
+   "kind": "rss",
+   "type": "film",
+   "home": "https://tw.news.yahoo.com/",
+   "url": "https://tw.news.yahoo.com/rss",
+   "etag": "W/\"3689b885969ecd763fd769bb9a1a54f1\"",
+   "lastMod": "Mon, 30 Nov 2026 05:05:20 GMT",
+   "newest": "2026-11-30T05:01:00Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-30T05:08:38Z",
+   "lastTry": "2026-11-30T05:08:38Z",
+   "lastErr": ""
+  },
+  "auto-magnumphotos-com": {
+   "name": "Magnum Photos",
+   "kind": "rss",
+   "type": "film",
+   "home": "https://magnumphotos.com/",
+   "ok": false,
+   "fails": 1,
+   "lastTry": "2026-11-30T05:08:38Z",
+   "lastErr": "HTTP 403"
+  },
+  "auto-worldofreel-com": {
+   "name": "World of Reel",
+   "kind": "rss",
+   "type": "film",
+   "home": "https://worldofreel.com/",
+   "url": "https://www.worldofreel.com/blog?format=rss",
+   "etag": "W/\"aecf3881383283729bb18ee0b8ab0f21\"",
+   "lastMod": "",
+   "newest": "2026-11-29T23:19:59Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-30T05:08:38Z",
+   "lastTry": "2026-11-30T05:08:38Z",
+   "lastErr": ""
+  },
+  "auto-thehindu-com": {
+   "name": "The Hindu",
+   "kind": "rss",
+   "type": "film",
+   "home": "https://thehindu.com/",
+   "url": "https://www.thehindu.com/feeder/default.rss",
+   "etag": "",
+   "lastMod": "Mon, 30 Nov 2026 05:03:06 GMT",
+   "newest": "2026-11-30T05:03:06Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-30T05:08:38Z",
+   "lastTry": "2026-11-30T05:08:38Z",
+   "lastErr": ""
+  },
+  "auto-sportschosun-com": {
+   "name": "스포츠조선",
+   "kind": "rss",
+   "type": "film",
+   "home": "https://sportschosun.com/",
+   "url": "https://www.sportschosun.com/rss/index_all.htm",
+   "etag": "",
+   "lastMod": "Mon, 30 Nov 2026 05:04:10 GMT",
+   "newest": "2026-11-30T05:03:23Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-30T05:08:38Z",
+   "lastTry": "2026-11-30T05:08:38Z",
+   "lastErr": ""
+  }
  },
  "eng": {
   "bing": {
@@ -2150,10 +2237,10 @@
   },
   "gnews": {
    "fails": 0,
-   "lastTry": "2026-11-30T04:03:05Z",
-   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T05:08:38Z",
+   "lastOk": "2026-11-30T05:08:38Z",
    "lastErr": "",
-   "n": 188
+   "n": 209
   }
  },
  "discovered": {
@@ -2393,9 +2480,9 @@
   "jack-cardiff": "2026-11-30T04:00:22Z",
   "jack-n-green": "2026-11-30T04:00:22Z",
   "janusz-kaminski": "2026-11-30T04:03:05Z",
-  "jarin-blaschke": "2026-11-29T21:50:11Z",
-  "jean-yves-escoffier": "2026-11-29T21:50:11Z",
-  "jeff-cronenweth": "2026-11-29T21:50:11Z",
+  "jarin-blaschke": "2026-11-30T05:08:38Z",
+  "jean-yves-escoffier": "2026-11-30T05:08:38Z",
+  "jeff-cronenweth": "2026-11-30T05:08:38Z",
   "jingsong-dong": "2026-11-29T21:50:11Z",
   "john-alcott": "2026-11-29T21:50:11Z",
   "john-f-seitz": "2026-11-29T22:50:08Z",
@@ -2466,9 +2553,16 @@
   "james-hawkinson": "2026-11-30T04:03:05Z",
   "james-laxton": "2026-11-30T04:03:05Z",
   "james-whitaker": "2026-11-30T04:03:05Z",
-  "jamie-cairney": "2026-11-30T04:03:05Z"
+  "jamie-cairney": "2026-11-30T04:03:05Z",
+  "anton-usikov": "2026-11-30T05:08:38Z",
+  "asakazu-nakai": "2026-11-30T05:08:38Z",
+  "ben-davis": "2026-11-30T05:08:38Z",
+  "jasper-wolf": "2026-11-30T05:08:38Z",
+  "jay-holben": "2026-11-30T05:08:38Z",
+  "jeffrey-waldron": "2026-11-30T05:08:38Z",
+  "jessica-lee-gagne": "2026-11-30T05:08:38Z"
  },
- "updatedAt": "2026-11-30T04:03:05Z",
+ "updatedAt": "2026-11-30T05:08:38Z",
  "config": {
   "feeds": [
    {
@@ -3430,6 +3524,33 @@
     "from": "Seen in search results",
     "lang": "en",
     "added": "2026-11-30T04:03:05Z"
+   },
+   {
+    "id": "auto-worldofreel-com",
+    "name": "World of Reel",
+    "url": "https://www.worldofreel.com/blog?format=rss",
+    "home": "https://worldofreel.com/",
+    "from": "Seen in search results",
+    "lang": "en",
+    "added": "2026-11-30T05:08:38Z"
+   },
+   {
+    "id": "auto-thehindu-com",
+    "name": "The Hindu",
+    "url": "https://www.thehindu.com/feeder/default.rss",
+    "home": "https://thehindu.com/",
+    "from": "Seen in search results",
+    "lang": "en",
+    "added": "2026-11-30T05:08:38Z"
+   },
+   {
+    "id": "auto-sportschosun-com",
+    "name": "스포츠조선",
+    "url": "https://www.sportschosun.com/rss/index_all.htm",
+    "home": "https://sportschosun.com/",
+    "from": "Seen in search results",
+    "lang": "ko",
+    "added": "2026-11-30T05:08:38Z"
    }
   ],
   "sites": [
@@ -3595,6 +3716,36 @@
     "lang": "en",
     "from": "Seen in search results",
     "added": "2026-11-30T04:03:05Z"
+   },
+   {
+    "id": "auto-worldofreel-com",
+    "name": "World of Reel",
+    "url": "https://www.worldofreel.com/blog?format=rss",
+    "home": "https://worldofreel.com/",
+    "type": "film",
+    "lang": "en",
+    "from": "Seen in search results",
+    "added": "2026-11-30T05:08:38Z"
+   },
+   {
+    "id": "auto-thehindu-com",
+    "name": "The Hindu",
+    "url": "https://www.thehindu.com/feeder/default.rss",
+    "home": "https://thehindu.com/",
+    "type": "film",
+    "lang": "en",
+    "from": "Seen in search results",
+    "added": "2026-11-30T05:08:38Z"
+   },
+   {
+    "id": "auto-sportschosun-com",
+    "name": "스포츠조선",
+    "url": "https://www.sportschosun.com/rss/index_all.htm",
+    "home": "https://sportschosun.com/",
+    "type": "film",
+    "lang": "ko",
+    "from": "Seen in search results",
+    "added": "2026-11-30T05:08:38Z"
    }
   ],
   "tried": {
@@ -3817,6 +3968,26 @@
     "at": "2026-11-30T04:03:05Z",
     "ok": true,
     "feed": "https://tw.news.yahoo.com/rss"
+   },
+   "worldofreel.com": {
+    "at": "2026-11-30T05:08:38Z",
+    "ok": true,
+    "feed": "https://www.worldofreel.com/blog?format=rss"
+   },
+   "imdb.com": {
+    "at": "2026-11-30T05:08:38Z",
+    "ok": false,
+    "err": "no RSS found"
+   },
+   "thehindu.com": {
+    "at": "2026-11-30T05:08:38Z",
+    "ok": true,
+    "feed": "https://www.thehindu.com/feeder/default.rss"
+   },
+   "sportschosun.com": {
+    "at": "2026-11-30T05:08:38Z",
+    "ok": true,
+    "feed": "https://www.sportschosun.com/rss/index_all.htm"
    }
   }
  }
