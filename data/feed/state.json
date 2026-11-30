@@ -1,15 +1,15 @@
 {
  "cur": {
-  "pods": 17,
-  "en": 19,
-  "native": 17,
-  "names": 75,
+  "pods": 1,
+  "en": 2,
+  "native": 20,
+  "names": 78,
   "cycle": 0,
-  "names_prev": 75,
-  "feeds": 11,
-  "yt": 18,
-  "it": 1,
-  "itn": 13
+  "names_prev": 78,
+  "feeds": 2,
+  "yt": 7,
+  "it": 2,
+  "itn": 14
  },
  "feeds": {
   "team-deakins": {
@@ -25,8 +25,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T01:35:48Z",
-   "lastTry": "2026-11-30T01:35:48Z",
+   "lastOk": "2026-11-30T01:37:31Z",
+   "lastTry": "2026-11-30T01:37:31Z",
    "lastErr": ""
   },
   "cinematography-podcast": {
@@ -42,8 +42,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T22:50:08Z",
-   "lastTry": "2026-11-29T22:50:08Z",
+   "lastOk": "2026-11-30T01:37:31Z",
+   "lastTry": "2026-11-30T01:37:31Z",
    "lastErr": ""
   },
   "wandering-dp": {
@@ -324,8 +324,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T21:50:11Z",
-   "lastTry": "2026-11-29T21:50:11Z",
+   "lastOk": "2026-11-30T01:37:31Z",
+   "lastTry": "2026-11-30T01:37:31Z",
    "lastErr": ""
   },
   "pod-3c7e70fe": {
@@ -340,8 +340,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T22:50:08Z",
-   "lastTry": "2026-11-29T22:50:08Z",
+   "lastOk": "2026-11-30T01:37:31Z",
+   "lastTry": "2026-11-30T01:37:31Z",
    "lastErr": ""
   },
   "pod-da1158bd": {
@@ -356,8 +356,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T22:50:08Z",
-   "lastTry": "2026-11-29T22:50:08Z",
+   "lastOk": "2026-11-30T01:37:31Z",
+   "lastTry": "2026-11-30T01:37:31Z",
    "lastErr": ""
   },
   "pod-fd3e4910": {
@@ -447,8 +447,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T22:50:08Z",
-   "lastTry": "2026-11-29T22:50:08Z",
+   "lastOk": "2026-11-30T01:37:31Z",
+   "lastTry": "2026-11-30T01:37:31Z",
    "lastErr": ""
   },
   "british-cinematographer": {
@@ -463,8 +463,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T01:35:48Z",
-   "lastTry": "2026-11-30T01:35:48Z",
+   "lastOk": "2026-11-30T01:37:31Z",
+   "lastTry": "2026-11-30T01:37:31Z",
    "lastErr": ""
   },
   "theasc": {
@@ -489,8 +489,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T01:35:48Z",
-   "lastTry": "2026-11-30T01:35:48Z",
+   "lastOk": "2026-11-30T01:37:31Z",
+   "lastTry": "2026-11-30T01:37:31Z",
    "lastErr": ""
   },
   "definition": {
@@ -664,14 +664,14 @@
    "type": "film",
    "home": "https://www.moviemaker.com/feed/",
    "url": "https://www.moviemaker.com/feed/",
-   "etag": "\"653e60d4d8129045472e1c4703a2dc9e\"",
-   "lastMod": "Sun, 29 Nov 2026 17:01:00 GMT",
-   "newest": "2026-11-29T17:01:00Z",
+   "etag": "\"961bb7022690161d5d41f887f1083fd0\"",
+   "lastMod": "Mon, 30 Nov 2026 01:30:00 GMT",
+   "newest": "2026-11-30T01:30:00Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T00:13:31Z",
-   "lastTry": "2026-11-30T00:13:31Z",
+   "lastOk": "2026-11-30T01:37:31Z",
+   "lastTry": "2026-11-30T01:37:31Z",
    "lastErr": ""
   },
   "little-white-lies": {
@@ -696,8 +696,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T00:13:31Z",
-   "lastTry": "2026-11-30T00:13:31Z",
+   "lastOk": "2026-11-30T01:37:31Z",
+   "lastTry": "2026-11-30T01:37:31Z",
    "lastErr": ""
   },
   "camerimage": {
@@ -721,7 +721,7 @@
    "lastErr": "HTTP 403"
   },
   "vnexpress-giai-tri": {
-   "name": "VnExpress Giải trí",
+   "name": "VnExpress Entertainment",
    "kind": "rss",
    "type": "local",
    "home": "https://vnexpress.net/rss/giai-tri.rss",
@@ -732,24 +732,24 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T00:13:31Z",
-   "lastTry": "2026-11-30T00:13:31Z",
+   "lastOk": "2026-11-30T01:37:31Z",
+   "lastTry": "2026-11-30T01:37:31Z",
    "lastErr": ""
   },
   "dantri-giai-tri": {
-   "name": "Dân trí Giải trí",
+   "name": "Dân trí Entertainment",
    "kind": "rss",
    "type": "local",
    "home": "https://dantri.com.vn/rss/giai-tri.rss",
    "url": "https://dantri.com.vn/rss/giai-tri.rss",
-   "etag": "\"1ab1465b80dd1:0\"",
-   "lastMod": "Sun, 29 Nov 2026 23:40:32 GMT",
+   "etag": "\"76ead99a6780dd1:0\"",
+   "lastMod": "Mon, 30 Nov 2026 01:10:35 GMT",
    "newest": "2026-11-29T23:00:00Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T00:13:31Z",
-   "lastTry": "2026-11-30T00:13:31Z",
+   "lastOk": "2026-11-30T01:37:31Z",
+   "lastTry": "2026-11-30T01:37:31Z",
    "lastErr": ""
   },
   "yt-team-deakins": {
@@ -786,8 +786,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T23:19:11Z",
-   "lastTry": "2026-11-29T23:19:11Z",
+   "lastOk": "2026-11-30T01:37:31Z",
+   "lastTry": "2026-11-30T01:37:31Z",
    "lastErr": ""
   },
   "yt-cinematography-database": {
@@ -800,8 +800,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T23:19:11Z",
-   "lastTry": "2026-11-29T23:19:11Z",
+   "lastOk": "2026-11-30T01:37:31Z",
+   "lastTry": "2026-11-30T01:37:31Z",
    "lastErr": ""
   },
   "yt-arri": {
@@ -814,8 +814,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T23:19:11Z",
-   "lastTry": "2026-11-29T23:19:11Z",
+   "lastOk": "2026-11-30T01:37:31Z",
+   "lastTry": "2026-11-30T01:37:31Z",
    "lastErr": ""
   },
   "yt-panavision": {
@@ -828,8 +828,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T23:19:11Z",
-   "lastTry": "2026-11-29T23:19:11Z",
+   "lastOk": "2026-11-30T01:37:31Z",
+   "lastTry": "2026-11-30T01:37:31Z",
    "lastErr": ""
   },
   "yt-kodak": {
@@ -838,8 +838,8 @@
    "type": "film",
    "home": "https://www.youtube.com/@KodakMotionPictureFilm",
    "ok": false,
-   "fails": 3,
-   "lastTry": "2026-11-29T20:52:07Z",
+   "fails": 4,
+   "lastTry": "2026-11-30T01:37:31Z",
    "lastErr": "HTTP 404"
   },
   "yt-red": {
@@ -852,8 +852,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T00:13:31Z",
-   "lastTry": "2026-11-30T00:13:31Z",
+   "lastOk": "2026-11-30T01:37:31Z",
+   "lastTry": "2026-11-30T01:37:31Z",
    "lastErr": ""
   },
   "yt-no-film-school": {
@@ -1020,8 +1020,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T00:13:31Z",
-   "lastTry": "2026-11-30T00:13:31Z",
+   "lastOk": "2026-11-30T01:37:31Z",
+   "lastTry": "2026-11-30T01:37:31Z",
    "lastErr": "",
    "n": 3
   },
@@ -1037,8 +1037,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T00:13:31Z",
-   "lastTry": "2026-11-30T00:13:31Z",
+   "lastOk": "2026-11-30T01:37:31Z",
+   "lastTry": "2026-11-30T01:37:31Z",
    "lastErr": "",
    "n": 1
   },
@@ -1048,14 +1048,14 @@
    "type": "film",
    "home": "https://www.thewrap.com",
    "url": "https://www.thewrap.com/feed/",
-   "etag": "\"20ce37ecbc2520e2baae64d426ff4dac\"",
-   "lastMod": "Mon, 30 Nov 2026 00:10:58 GMT",
+   "etag": "\"ae68e6390d2754be328e919a3d0d6bc5\"",
+   "lastMod": "Mon, 30 Nov 2026 00:37:51 GMT",
    "newest": "2026-11-30T00:10:53Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T00:13:31Z",
-   "lastTry": "2026-11-30T00:13:31Z",
+   "lastOk": "2026-11-30T01:37:31Z",
+   "lastTry": "2026-11-30T01:37:31Z",
    "lastErr": ""
   },
   "auto-camnoir-com": {
@@ -1070,8 +1070,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T01:35:48Z",
-   "lastTry": "2026-11-30T01:35:48Z",
+   "lastOk": "2026-11-30T01:37:31Z",
+   "lastTry": "2026-11-30T01:37:31Z",
    "lastErr": ""
   },
   "auto-teamdeakins-com": {
@@ -1086,8 +1086,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T01:35:48Z",
-   "lastTry": "2026-11-30T01:35:48Z",
+   "lastOk": "2026-11-30T01:37:31Z",
+   "lastTry": "2026-11-30T01:37:31Z",
    "lastErr": ""
   },
   "auto-televisual-com": {
@@ -1102,8 +1102,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T01:35:48Z",
-   "lastTry": "2026-11-30T01:35:48Z",
+   "lastOk": "2026-11-30T01:37:31Z",
+   "lastTry": "2026-11-30T01:37:31Z",
    "lastErr": ""
   },
   "yt-asc": {
@@ -1120,22 +1120,54 @@
    "lastTry": "2026-11-30T01:35:48Z",
    "lastErr": "",
    "n": 2
+  },
+  "auto-playbackonline-ca": {
+   "name": "Playback",
+   "kind": "rss",
+   "type": "film",
+   "home": "https://playbackonline.ca",
+   "url": "https://playbackonline.ca/feed/",
+   "etag": "\"f77113765ac94c8444df12e832d0ca50\"",
+   "lastMod": "Fri, 27 Nov 2026 21:13:03 GMT",
+   "newest": "2026-11-27T17:01:33Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-30T01:37:31Z",
+   "lastTry": "2026-11-30T01:37:31Z",
+   "lastErr": ""
+  },
+  "auto-realscreen-com": {
+   "name": "Realscreen",
+   "kind": "rss",
+   "type": "film",
+   "home": "https://realscreen.com",
+   "url": "https://realscreen.com/feed/atom/",
+   "etag": "\"fe18f8c9208400c76c87e95b63136c62\"",
+   "lastMod": "Fri, 27 Nov 2026 19:36:54 GMT",
+   "newest": "2026-11-27T18:38:32Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-30T01:37:31Z",
+   "lastTry": "2026-11-30T01:37:31Z",
+   "lastErr": ""
   }
  },
  "eng": {
   "bing": {
    "fails": 0,
-   "lastTry": "2026-11-30T01:35:48Z",
-   "lastOk": "2026-11-30T01:35:48Z",
+   "lastTry": "2026-11-30T01:37:31Z",
+   "lastOk": "2026-11-30T01:37:31Z",
    "lastErr": "",
-   "n": 112
+   "n": 120
   },
   "gnews": {
    "fails": 0,
-   "lastTry": "2026-11-30T01:35:48Z",
-   "lastOk": "2026-11-30T01:35:48Z",
+   "lastTry": "2026-11-30T01:37:31Z",
+   "lastOk": "2026-11-30T01:37:31Z",
    "lastErr": "",
-   "n": 49
+   "n": 55
   }
  },
  "discovered": {
@@ -1401,11 +1433,14 @@
   "mihai-malaimare-jr": "2026-11-30T01:35:48Z",
   "natasha-braier": "2026-11-30T01:35:48Z",
   "nelson-lik-wai-yu": "2026-11-30T01:35:48Z",
-  "nestor-almendros": "2026-11-30T01:35:48Z",
-  "newton-thomas-sigel": "2026-11-30T01:35:48Z",
-  "nguyen-vinh-phuc": "2026-11-30T01:35:48Z"
+  "nestor-almendros": "2026-11-30T01:37:31Z",
+  "newton-thomas-sigel": "2026-11-30T01:37:31Z",
+  "nguyen-vinh-phuc": "2026-11-30T01:37:31Z",
+  "otello-martelli": "2026-11-30T01:37:31Z",
+  "owen-roizman": "2026-11-30T01:37:31Z",
+  "pen-jung-liao": "2026-11-30T01:37:31Z"
  },
- "updatedAt": "2026-11-30T01:35:48Z",
+ "updatedAt": "2026-11-30T01:37:31Z",
  "config": {
   "feeds": [
    {
@@ -1820,6 +1855,24 @@
     "from": "Source list",
     "lang": "",
     "added": "2026-11-30T01:35:48Z"
+   },
+   {
+    "id": "auto-playbackonline-ca",
+    "name": "Playback",
+    "url": "https://playbackonline.ca/feed/",
+    "home": "https://playbackonline.ca",
+    "from": "Source list",
+    "lang": "",
+    "added": "2026-11-30T01:37:31Z"
+   },
+   {
+    "id": "auto-realscreen-com",
+    "name": "Realscreen",
+    "url": "https://realscreen.com/feed/atom/",
+    "home": "https://realscreen.com",
+    "from": "Source list",
+    "lang": "",
+    "added": "2026-11-30T01:37:31Z"
    }
   ],
   "sites": [
@@ -1896,6 +1949,26 @@
     "lang": "",
     "from": "Source list",
     "added": "2026-11-30T01:35:48Z"
+   },
+   {
+    "id": "auto-playbackonline-ca",
+    "name": "Playback",
+    "url": "https://playbackonline.ca/feed/",
+    "home": "https://playbackonline.ca",
+    "type": "film",
+    "lang": "",
+    "from": "Source list",
+    "added": "2026-11-30T01:37:31Z"
+   },
+   {
+    "id": "auto-realscreen-com",
+    "name": "Realscreen",
+    "url": "https://realscreen.com/feed/atom/",
+    "home": "https://realscreen.com",
+    "type": "film",
+    "lang": "",
+    "from": "Source list",
+    "added": "2026-11-30T01:37:31Z"
    }
   ],
   "tried": {
@@ -1958,6 +2031,26 @@
     "at": "2026-11-30T01:35:48Z",
     "ok": true,
     "feed": "https://www.televisual.com/feed/"
+   },
+   "playbackonline.ca": {
+    "at": "2026-11-30T01:37:31Z",
+    "ok": true,
+    "feed": "https://playbackonline.ca/feed/"
+   },
+   "realscreen.com": {
+    "at": "2026-11-30T01:37:31Z",
+    "ok": true,
+    "feed": "https://realscreen.com/feed/atom/"
+   },
+   "festival-cannes.com": {
+    "at": "2026-11-30T01:37:31Z",
+    "ok": false,
+    "err": "HTTP 403"
+   },
+   "berlinale.de": {
+    "at": "2026-11-30T01:37:31Z",
+    "ok": false,
+    "err": "no RSS found"
    }
   }
  }

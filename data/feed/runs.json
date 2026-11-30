@@ -1,4 +1,5 @@
 [
+{"at":"2026-11-30T01:37:31Z","ms":8913,"req":75,"fail":16,"raw":409,"added":3,"skipped":0,"via":{"bing":0,"gnews":2,"rss":0,"itunes":1},"pods":0,"feedsFound":2,"img":13,"errs":["yt-kodak: HTTP 404"]},
 {"at":"2026-11-30T01:35:48Z","ms":12674,"req":77,"fail":10,"raw":242,"added":37,"skipped":0,"via":{"bing":2,"gnews":33,"rss":0,"yt":2,"itunes":0},"pods":0,"feedsFound":1,"img":22,"errs":["yt-cooke: HTTP 404","yt-camerimage: HTTP 404"]},
 {"at":"2026-11-30T00:13:31Z","ms":6475,"req":72,"fail":7,"raw":304,"added":2,"skipped":0,"via":{"bing":0,"gnews":2,"rss":0,"itunes":0},"pods":0,"feedsFound":3,"img":19,"errs":[]},
 {"at":"2026-11-29T23:19:11Z","ms":6336,"req":76,"fail":7,"raw":256,"added":4,"skipped":0,"via":{"bing":0,"gnews":0,"rss":4,"itunes":0},"pods":0,"feedsFound":2,"img":21,"errs":["american-cinematographer-podcast: không tìm thấy feed trên Apple Podcasts","yt-team-deakins: HTTP 404"]},
