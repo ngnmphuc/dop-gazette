@@ -147,13 +147,13 @@
   "techtimes.com": {
    "s": "Tech Times",
    "first": "2026-11-30T08:12:03Z",
-   "n": 1,
+   "n": 2,
    "l": [
     "en"
    ],
-   "last": "2026-11-30T08:12:03Z",
-   "t": "CineD Lab Test Compendium Ranks DJI Osmo Pocket 4P Above ARRI ALEXA 35 on Camera Dynamic Range",
-   "u": "https://www.techtimes.com/articles/331713/20261127/cined-lab-test-compendium-ranks-dji-osmo-pocket-4p-above-arri-alexa-35-camera-dynamic-range.htm"
+   "last": "2026-11-30T08:24:18Z",
+   "t": "Sony RIALTO 65 Camera Head at Inter BEE: No Lens Mount, 24p Limit in Full-Sensor 9.6K",
+   "u": "https://www.techtimes.com/articles/331052/20261118/sony-rialto-65-camera-head-inter-bee-no-lens-mount-24p-limit-full-sensor-96k.htm"
   },
   "engadget.com": {
    "s": "Engadget",
@@ -312,13 +312,13 @@
   "pttl.gr": {
    "s": "PTTL.gr",
    "first": "2026-11-30T03:27:45Z",
-   "n": 2,
+   "n": 3,
    "l": [
     "en"
    ],
-   "last": "2026-11-30T07:41:56Z",
-   "t": "Harry Potter at 25: How Cinematography Brought Hogwarts to Life",
-   "u": "https://www.pttl.gr/en/harry-potter-first-film-25-years-cinematography/"
+   "last": "2026-11-30T08:24:18Z",
+   "t": "Digger: Giovanni Ribisi’s VistaVision, 4,000 LEDs and Tom Cruise’s 19°C makeup limit",
+   "u": "https://www.pttl.gr/en/digger-lubezki-vistavision-ribisi-4000-led/"
   },
   "nilefm.com": {
    "s": "NileFM",
@@ -956,7 +956,40 @@
    ],
    "last": "2026-11-29T17:48:22Z",
    "t": "Фильм Максима и Евгении Арбугаевых победил на международном фестивале Camerimage"
+  },
+  "sportsvideo.org": {
+   "s": "Sports Video Group",
+   "first": "2026-11-30T08:24:18Z",
+   "n": 1,
+   "l": [
+    "en"
+   ],
+   "last": "2026-11-30T08:24:18Z",
+   "t": "DoP Peter Vidulich Shoots Netflix's Wonka's The Golden Ticket with More Than 100 Sony Cameras",
+   "u": "https://www.sportsvideo.org/2026/11/23/dop-peter-vidulich-shoots-netflixs-wonkas-the-golden-ticket-with-more-than-100-sony-cameras/"
+  },
+  "tvtechnology.com": {
+   "s": "TVTechnology",
+   "first": "2026-11-30T08:24:18Z",
+   "n": 1,
+   "l": [
+    "en"
+   ],
+   "last": "2026-11-30T08:24:18Z",
+   "t": "Panasonic Launches First Compact LUMIX Cinema Camera",
+   "u": "https://www.tvtechnology.com/production/panasonic-launches-first-compact-lumix-cinema-camera"
+  },
+  "varnam.my": {
+   "s": "Varnam Malaysia",
+   "first": "2026-11-30T08:24:18Z",
+   "n": 1,
+   "l": [
+    "en"
+   ],
+   "last": "2026-11-30T08:24:18Z",
+   "t": "Kartik Vijay Wins Best Cinematography at the 63rd Golden Horse Awards for Dead Tide",
+   "u": "https://varnam.my/125885/kartik-vijay-wins-best-cinematography-at-the-63rd-golden-horse-awards-for-dead-tide/"
   }
  },
- "updatedAt": "2026-11-30T08:12:03Z"
+ "updatedAt": "2026-11-30T08:24:18Z"
 }
