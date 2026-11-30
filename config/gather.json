@@ -1,5 +1,5 @@
 {
- "note": "Automatic gathering settings (no Claude). Safe to edit by hand. A source that fails several times in a row rests for a day and its status shows on the Sources page. The script also looks for RSS feeds on the home pages of the sources in data/sources.json and of domains that keep showing up in search results (data/feed/domains.json). siteSearches: outlets read through Google News because their own site blocks GitHub's servers. blockDomains: outlets never shown. youtube filter: all (every video), kw (only with cinematography words), talks (also roundtables, Q&As, conversations, behind the scenes, making-of); match: extra title pattern kept without cinematography words. translate: false turns off English translation of non-English titles and snippets. type art: photography, art and stage design sources, shown in the Photography & art section.",
+ "note": "Automatic gathering settings (no Claude). Safe to edit by hand. A source that fails several times in a row rests for a day and its status shows on the Sources page. The script also looks for RSS feeds on the home pages of the sources in data/sources.json and of domains that keep showing up in search results (data/feed/domains.json). siteSearches: outlets read through Google News because their own site blocks GitHub's servers or has no RSS. blockDomains: outlets never shown. techQueries: Google News searches for new cine gear. translate: false turns off English translation of non-English titles and snippets. Cinematography only: \"core\": true marks cinematography-only outlets (societies, cinematography podcasts and channels), whose every story is kept; type craft (feeds, site searches) and YouTube filter all keep stories that talk about the image (camera, light, lenses, framing, color…); type tech and YouTube filter tech keep cine gear and technique; podcasts found on Apple Podcasts count as craft when the show name says cinematography (not photography); everything else (type film, YouTube filter kw, judged on the video title, and news searches) needs a cinematography term, a watchlist DoP or cine-specific gear.",
  "limits": {
   "maxNewPerRun": 150,
   "enPerRun": 3,
@@ -162,7 +162,8 @@
    "name": "Normal Exposure (Richard Crudo, ASC)",
    "url": "https://normalexposure.com/feed/",
    "type": "craft",
-   "lang": "en"
+   "lang": "en",
+   "core": true
   },
   {
    "id": "filmmaker-iq",
@@ -176,35 +177,32 @@
    "name": "Cinematography.com: Cinematography News",
    "url": "https://cinematography.com/index.php?/forum/42-cinematography-news.xml/",
    "type": "craft",
-   "lang": "en"
+   "lang": "en",
+   "core": true
   },
   {
    "id": "cinematography-com-films",
    "name": "Cinematography.com: Cinematographers and Their Films",
    "url": "https://cinematography.com/index.php?/forum/3-cinematographers-and-their-films.xml/",
    "type": "craft",
-   "lang": "en"
+   "lang": "en",
+   "core": true
   },
   {
    "id": "cinematography-com-lighting",
    "name": "Cinematography.com: Lighting, Gaffing & Gear",
    "url": "https://cinematography.com/index.php?/forum/4-lighting-gaffing-gear.xml/",
    "type": "craft",
-   "lang": "en"
+   "lang": "en",
+   "core": true
   },
   {
    "id": "cinematography-com-onscreen",
    "name": "Cinematography.com: On Screen, Reviews & Observations",
    "url": "https://cinematography.com/index.php?/forum/11-on-screen-reviews-observations.xml/",
    "type": "craft",
-   "lang": "en"
-  },
-  {
-   "id": "cinematography-com-general",
-   "name": "Cinematography.com: General Discussion",
-   "url": "https://cinematography.com/index.php?/forum/2-general-discussion.xml/",
-   "type": "craft",
-   "lang": "en"
+   "lang": "en",
+   "core": true
   },
   {
    "id": "the-credits",
@@ -370,7 +368,8 @@
    "id": "csc",
    "name": "Canadian Society of Cinematographers",
    "url": "https://csc.ca/feed/",
-   "type": "craft"
+   "type": "craft",
+   "core": true
   },
   {
    "id": "filmmakers-academy",
@@ -391,35 +390,12 @@
    "type": "film"
   },
   {
-   "id": "aperture",
-   "name": "Aperture",
-   "url": "https://aperture.org/feed/",
-   "type": "art"
-  },
-  {
-   "id": "oeil-photo",
-   "name": "The Eye of Photography",
-   "url": "https://loeildelaphotographie.com/en/feed/",
-   "type": "art"
-  },
-  {
-   "id": "art-newspaper",
-   "name": "The Art Newspaper",
-   "url": "https://www.theartnewspaper.com/rss.xml",
-   "type": "art"
-  },
-  {
-   "id": "live-design",
-   "name": "Live Design (stage lighting)",
-   "url": "https://www.livedesignonline.com/rss.xml",
-   "type": "art"
-  },
-  {
    "id": "asc-vimeo",
    "name": "American Cinematographer (Vimeo)",
    "url": "https://vimeo.com/user50567664/videos/rss",
    "type": "craft",
-   "media": "video"
+   "media": "video",
+   "core": true
   }
  ],
  "siteSearches": [
@@ -427,19 +403,8 @@
    "name": "American Cinematographer (theasc.com)",
    "site": "theasc.com",
    "days": 30,
-   "type": "craft"
-  },
-  {
-   "name": "Magnum Photos",
-   "site": "magnumphotos.com",
-   "days": 30,
-   "type": "art"
-  },
-  {
-   "name": "British Journal of Photography",
-   "site": "1854.photography",
-   "days": 30,
-   "type": "art"
+   "type": "craft",
+   "core": true
   },
   {
    "name": "Asian Movie Pulse",
@@ -475,7 +440,8 @@
    "name": "AFC (France)",
    "site": "afcinema.com",
    "days": 30,
-   "type": "craft"
+   "type": "craft",
+   "core": true
   }
  ],
  "techQueries": [
@@ -497,27 +463,31 @@
    "find": "Team Deakins",
    "match": "deakins",
    "priority": true,
-   "firstTake": 30
+   "firstTake": 30,
+   "core": true
   },
   {
    "id": "cinematography-podcast",
    "name": "The Cinematography Podcast",
    "find": "The Cinematography Podcast",
    "match": "cinematography podcast",
-   "firstTake": 8
+   "firstTake": 8,
+   "core": true
   },
   {
    "id": "wandering-dp",
    "name": "The Wandering DP Podcast",
    "find": "Wandering DP",
    "match": "wandering dp",
-   "firstTake": 5
+   "firstTake": 5,
+   "core": true
   },
   {
    "id": "frame-and-reference",
    "name": "Frame & Reference Podcast",
    "feedUrl": "https://anchor.fm/s/47fcdbe4/podcast/rss",
-   "firstTake": 5
+   "firstTake": 5,
+   "core": true
   },
   {
    "id": "go-creative-show",
@@ -544,26 +514,30 @@
    "id": "yt-teamdeakins",
    "filter": "all",
    "channelId": "UCgZLGAW5xK5uuuPHOiFX0AA",
-   "name": "Team Deakins"
+   "name": "Team Deakins",
+   "core": true
   },
   {
    "id": "yt-in-depth-cine",
    "handle": "InDepthCine",
    "filter": "all",
    "note": "Secondary analysis",
-   "channelId": "UCUodELQsFwF8dq0X-bK9FQQ"
+   "channelId": "UCUodELQsFwF8dq0X-bK9FQQ",
+   "core": true
   },
   {
    "id": "yt-wandering-dp",
    "handle": "WanderingDP",
    "filter": "all",
-   "channelId": "UCp11sn-DcMSHl8KE1cqwn6w"
+   "channelId": "UCp11sn-DcMSHl8KE1cqwn6w",
+   "core": true
   },
   {
    "id": "yt-cinematography-database",
    "handle": "CinematographyDatabase",
    "filter": "all",
-   "channelId": "UCnw2-4hXY26-W2w9Ja9GBvw"
+   "channelId": "UCnw2-4hXY26-W2w9Ja9GBvw",
+   "core": true
   },
   {
    "id": "yt-arri",
@@ -624,8 +598,7 @@
    "id": "yt-variety",
    "handle": "Variety",
    "filter": "kw",
-   "channelId": "UCgRQHK8Ttr1j9xCEpCAlgbQ",
-   "match": "roundtable|artisans|below the line"
+   "channelId": "UCgRQHK8Ttr1j9xCEpCAlgbQ"
   },
   {
    "id": "yt-criterion",
@@ -643,13 +616,15 @@
    "id": "yt-cooke-optics",
    "filter": "all",
    "channelId": "UC-Ya9gBlwOhRwtloTn1hvbA",
-   "name": "Cooke Optics"
+   "name": "Cooke Optics",
+   "core": true
   },
   {
    "id": "yt-asc",
    "handle": "AmericanCinematographer",
    "channelId": "UCFjhAJXEcQBAcQIRhGUyCAA",
-   "filter": "all"
+   "filter": "all",
+   "core": true
   },
   {
    "id": "yt-british-cinematographer",
@@ -661,19 +636,22 @@
    "id": "yt-frame-reference-podcast",
    "name": "Frame & Reference Podcast",
    "channelId": "UCc6dGx5Q0XE3sCsYUMEDHNw",
-   "filter": "all"
+   "filter": "all",
+   "core": true
   },
   {
    "id": "yt-british-society-of-cinematographers",
    "name": "British Society of Cinematographers",
    "channelId": "UChASipfZY4MVjkBPP_rb9sg",
-   "filter": "all"
+   "filter": "all",
+   "core": true
   },
   {
    "id": "yt-cinematographers-on-cinematography",
    "name": "Cinematographers on cinematography",
    "channelId": "UC9fMI3sZlWPGfJGcKTBtokg",
-   "filter": "all"
+   "filter": "all",
+   "core": true
   },
   {
    "id": "yt-filmmakers-academy",
@@ -685,37 +663,43 @@
    "id": "yt-gaffer-gear",
    "name": "Gaffer & Gear",
    "channelId": "UCOgN351K45vTrozaadFPXlA",
-   "filter": "all"
+   "filter": "all",
+   "core": true
   },
   {
    "id": "yt-meet-the-gaffer",
    "name": "Meet The Gaffer",
    "channelId": "UCt7_XcAZ6vyc0j55qWDrjZQ",
-   "filter": "all"
+   "filter": "all",
+   "core": true
   },
   {
    "id": "yt-crafttruck",
    "name": "crafttruck",
    "channelId": "UCsr8UlbVxExyVA6DUDl3iqw",
-   "filter": "all"
+   "filter": "all",
+   "core": true
   },
   {
    "id": "yt-grip-tips",
    "name": "Grip Tips",
    "channelId": "UC6xliqRXcbqk6vU_GxaITQQ",
-   "filter": "all"
+   "filter": "all",
+   "core": true
   },
   {
    "id": "yt-cullen-kelly",
    "name": "Cullen Kelly",
    "channelId": "UCHZD22Eei2KX8wpJUzk0Bxg",
-   "filter": "all"
+   "filter": "all",
+   "core": true
   },
   {
    "id": "yt-the-film-look",
    "name": "The Film Look",
    "channelId": "UCG8T8xZYuuiSxa5mOHz2Q2g",
-   "filter": "all"
+   "filter": "all",
+   "core": true
   },
   {
    "id": "yt-media-division",
@@ -775,25 +759,29 @@
    "id": "yt-colour-training",
    "name": "Colour Training Channel",
    "channelId": "UCTeqYOk-oCft9xEAyKr9dPA",
-   "filter": "all"
+   "filter": "all",
+   "core": true
   },
   {
    "id": "yt-lens-addiction",
    "name": "Lens Addiction",
    "channelId": "UCl2aDfUI_jDw8DNR9BVxGkw",
-   "filter": "all"
+   "filter": "all",
+   "core": true
   },
   {
    "id": "yt-lux-lighting",
    "name": "Lux Lighting",
    "channelId": "UCnB9nIMch7Yly8Kebwm7u9w",
-   "filter": "all"
+   "filter": "all",
+   "core": true
   },
   {
    "id": "yt-epic-light-media",
    "name": "Epic Light Media",
    "channelId": "UCeO18n9AxKQS0BQfL6AamQw",
-   "filter": "all"
+   "filter": "all",
+   "core": true
   },
   {
    "id": "yt-potato-jet",
@@ -829,15 +817,13 @@
    "id": "yt-directors-guild-of-america",
    "name": "Directors Guild of America",
    "channelId": "UCtN09-o2yfJyo0QcaHzVvNg",
-   "filter": "kw",
-   "match": "in conversation|q ?& ?a|director's cut|meet the|panel|visual history|\\bep\\.? ?\\d+"
+   "filter": "kw"
   },
   {
    "id": "yt-bafta-guru",
    "name": "BAFTA Guru",
    "channelId": "UC-IxEJXZh_SrU8SHz41-dZQ",
-   "filter": "kw",
-   "match": "masterclass|in conversation|craft"
+   "filter": "kw"
   },
   {
    "id": "yt-nerdwriter1",
@@ -858,163 +844,96 @@
    "filter": "tech"
   },
   {
-   "id": "yt-unobtainium-photobooks",
-   "name": "unobtainium photobooks",
-   "channelId": "UC3P1qQ2m48HjYKSBZljwLUw",
-   "filter": "all",
-   "section": "art"
-  },
-  {
-   "id": "yt-the-photographic-eye",
-   "name": "The Photographic Eye",
-   "channelId": "UCdQ2jU3p06eoXfrSWchHOrQ",
-   "filter": "all",
-   "section": "art"
-  },
-  {
-   "id": "yt-cooph",
-   "name": "COOPH",
-   "channelId": "UCn5C6P1rxY6PEU6xUKapbCQ",
-   "filter": "all",
-   "section": "art"
-  },
-  {
-   "id": "yt-slanted-lens",
-   "name": "The Slanted Lens",
-   "channelId": "UCUbAIlQq6qdOCW7nURh9Qog",
-   "filter": "all",
-   "section": "art"
-  },
-  {
-   "id": "yt-great-art-explained",
-   "name": "Great Art Explained",
-   "channelId": "UCePDFpCr78_qmVtpoB1Axaw",
-   "filter": "all",
-   "section": "art"
-  },
-  {
-   "id": "yt-the-art-assignment",
-   "name": "The Art Assignment",
-   "channelId": "UCmQThz1OLYt8mb2PU540LOA",
-   "filter": "all",
-   "section": "art"
-  },
-  {
-   "id": "yt-the-inner-code-of-art",
-   "name": "The Inner Code of Art",
-   "channelId": "UCf1y9q0Htl8_cqTh0CtR37Q",
-   "filter": "all",
-   "section": "art"
-  },
-  {
-   "id": "yt-mathieu-stern",
-   "name": "Mathieu Stern",
-   "channelId": "UCYX22a35sKhA0T6ee7uZfvg",
-   "filter": "all",
-   "section": "art"
-  },
-  {
-   "id": "yt-magnum-photos",
-   "name": "Magnum Photos",
-   "handle": "MagnumPhotos",
-   "channelId": "UC9NsCqQDxAgLB7oZZTVwgEQ",
-   "filter": "all",
-   "section": "art"
-  },
-  {
    "id": "yt-thr",
    "name": "The Hollywood Reporter",
    "channelId": "UCZ8Sxmkweh65HetaZfR8YuA",
-   "filter": "kw",
-   "match": "roundtable"
+   "filter": "kw"
   },
   {
    "id": "yt-deadline",
    "name": "Deadline Hollywood",
    "channelId": "UC0fTbhgouDMneMzSluKaXAA",
-   "filter": "kw",
-   "match": "contenders|roundtable|craft"
+   "filter": "kw"
   },
   {
    "id": "yt-vanity-fair",
    "name": "Vanity Fair",
    "channelId": "UCIsbLox_y9dCIMLd8tdC6qg",
-   "filter": "kw",
-   "match": "notes on a scene"
+   "filter": "kw"
   },
   {
    "id": "yt-directors-cut",
    "name": "The Director's Cut (DGA podcast)",
    "channelId": "UCjQTkqdSMJxBBXnjKGqwcHg",
-   "filter": "all"
+   "filter": "kw"
   },
   {
    "id": "yt-film-roundtable",
    "name": "Film Roundtable",
    "channelId": "UCG_rD-lN-l7Bzxklqg8I9rQ",
-   "filter": "talks"
+   "filter": "kw"
   },
   {
    "id": "yt-dvdfilmbonus",
    "name": "DVDFilmBonus",
    "channelId": "UCFT_CAnc_fXBlxWBT4minsw",
-   "filter": "talks"
+   "filter": "kw"
   },
   {
    "id": "yt-filmisnow",
    "name": "FilmIsNow Epic Movie Zone",
    "channelId": "UCmQynT5NWU3Vsa9t0OGUhcA",
-   "filter": "kw",
-   "match": "behind the scenes|making of|\\bbts\\b|featurette"
+   "filter": "kw"
   },
   {
    "id": "yt-behind-the-curtain",
    "name": "Behind the Curtain",
    "channelId": "UC3osNjJeuDdvyALIEP-nh0g",
-   "filter": "talks"
+   "filter": "kw"
   },
   {
    "id": "yt-fame-focus",
    "name": "Fame Focus",
    "channelId": "UCfzuJecdM0uhX7HfICewt3Q",
-   "filter": "talks"
+   "filter": "kw"
   },
   {
    "id": "yt-shotdeck",
    "name": "ShotDeck",
    "channelId": "UC4Cg2HGoEwe2rYhYXjU-0qw",
-   "filter": "all"
+   "filter": "all",
+   "core": true
   },
   {
    "id": "yt-learnfrommasters",
    "name": "LearnFromMasters",
    "channelId": "UCWjLl5TDZqMZimHbHXk0Wpg",
-   "filter": "talks"
+   "filter": "kw"
   },
   {
    "id": "yt-american-cinematheque",
    "name": "American Cinematheque",
    "channelId": "UCRvWis6L5YoyEkYcNk0wG8A",
-   "filter": "all"
+   "filter": "kw"
   },
   {
    "id": "yt-tiff",
    "name": "TIFF",
    "channelId": "UCmUpllWyvJ2eNCbZcNBJb4Q",
-   "filter": "kw",
-   "match": "in conversation|master ?class|q ?& ?a"
+   "filter": "kw"
   },
   {
    "id": "yt-film-independent",
    "name": "Film Independent",
    "channelId": "UCZWlScCmjiezyIRAybUgXYQ",
-   "filter": "talks"
+   "filter": "kw"
   },
   {
    "id": "yt-soc",
    "name": "Society of Camera Operators",
    "channelId": "UCd5A3bv3WrHwAZOWJSKv8Mg",
-   "filter": "all"
+   "filter": "all",
+   "core": true
   }
  ]
 }

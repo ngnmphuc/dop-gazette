@@ -14,7 +14,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { norm, hash, clip, canonUrl, cleanUrl, hostOf, titleKey, readJSON, writeLines, writePretty, vnDay, isoOrNull, pool, rotate, sleep } from "./lib/util.mjs";
 import { parseFeed, looksLikeFeed, bingTarget, googleTarget, stripSourceSuffix, fmtDuration, httpsImage, metaImage, feedLinks, htmlLang } from "./lib/feed.mjs";
-import { hasStrong, hasFilm, kindOf, isPromo, isCinePodcast, nameMatcher, langOf, hintLocale, localeFor, TALKS, hasSociety, junkTitle, junkUrl, FILM_DOMAINS, techTags, techStrong, isDeal } from "./lib/classify.mjs";
+import { hasStrong, hasFilm, kindOf, isPromo, isCinePodcast, nameMatcher, langOf, hintLocale, localeFor, hasSociety, junkTitle, junkUrl, FILM_DOMAINS, techTags, techStrong, isDeal, craftWords, isCineShow } from "./lib/classify.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const P = (...a) => path.join(ROOT, ...a);
@@ -262,7 +262,7 @@ function searchTasks() {
   state.cur.sites = sites.next;
   for (const s of sites.pick) {
     const label = "Site: " + s.name;
-    tasks.push(T(label, () => gnews("site:" + s.site + " when:" + (s.days || 30) + "d", { label, trust: s.type || "craft", maxAge: s.days || 30 })));
+    tasks.push(T(label, () => gnews("site:" + s.site + " when:" + (s.days || 30) + "d", { label, trust: s.core ? "core" : s.type || "craft", maxAge: s.days || 30 })));
   }
   // Watchlist names: names never searched yet (just added) go first, then the rotation
   state.nameChecked ||= {};
@@ -315,7 +315,7 @@ function rssTasks() {
             const pt = it.pub ? Date.parse(it.pub) : 0;
             if (pt && pt > newest) newest = pt;
             if (pt && water && pt < water) return;
-            push({ url: it.link, direct: true, title: it.title, desc: it.desc, pub: it.pub, src: f.name, dom: hostOf(it.link) || hostOf(u), lang: f.lang || langOf(it.title, "en"), via: "rss", feed: f.id, trust: f.type, maxAge, img: it.img, media: f.media });
+            push({ url: it.link, direct: true, title: it.title, desc: it.desc, pub: it.pub, src: f.name, dom: hostOf(it.link) || hostOf(u), lang: f.lang || langOf(it.title, "en"), via: "rss", feed: f.id, trust: f.core ? "core" : f.type, maxAge, img: it.img, media: f.media });
             n++;
           });
           if (newest) h.newest = new Date(newest).toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -395,7 +395,7 @@ function podcastTasks() {
           if (!first && pt && water && pt <= water) continue;
           const link = linkOf(it);
           if (!link) continue;
-          push({ url: link, direct: true, title: it.title, desc: it.desc, pub: it.pub, src: feed.title || p.name, dom: hostOf(link), lang: langOf(it.title + " " + it.desc, "en"), media: "audio", via: "pod", feed: p.id, trust: "craft", priority: !!p.priority, dur: fmtDuration(it.duration), maxAge: first ? 100000 : 120, img: it.img || feed.image, audio: it.enclosure });
+          push({ url: link, direct: true, title: it.title, desc: it.desc, pub: it.pub, src: feed.title || p.name, dom: hostOf(link), lang: langOf(it.title + " " + it.desc, "en"), media: "audio", via: "pod", feed: p.id, trust: p.core ? "core" : !p.discovered || isCineShow(p.name) ? "craft" : "film", priority: !!p.priority, dur: fmtDuration(it.duration), maxAge: first ? 100000 : 120, img: it.img || feed.image, audio: it.enclosure });
           n++;
         }
         if (newest) h.newest = new Date(newest).toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -478,8 +478,7 @@ function youtubeTasks() {
   state.cur.yt = pick.next;
   return pick.pick.map((c) => T(c.id, async () => {
     const label = c.name || "@" + c.handle;
-    const trust = c.section === "art" ? "art" : c.filter === "all" ? "craft" : c.filter === "tech" ? "tech" : "film";
-    const keep = c.match ? new RegExp(c.match, "i") : c.filter === "talks" ? TALKS : null;
+    const trust = c.section === "art" ? "art" : c.core ? "core" : c.filter === "all" ? "craft" : c.filter === "tech" ? "tech" : "film";
     const h = health(c.id, { name: label, kind: "youtube", type: trust, home: c.handle ? "https://www.youtube.com/@" + c.handle : "https://www.youtube.com/channel/" + c.channelId });
     try {
       const id = await resolveChannel(c, h);
@@ -495,7 +494,7 @@ function youtubeTasks() {
         const pt = it.pub ? Date.parse(it.pub) : 0;
         if (pt > newest) newest = pt;
         if (!first && pt && water && pt <= water) continue;
-        push({ url: it.link, direct: true, title: it.title, desc: it.desc, pub: it.pub, src: feed.title || label, dom: "youtube.com", lang: langOf(it.title, "en"), media: "video", via: "yt", feed: c.id, trust: keep && keep.test(it.title) ? "craft" : trust, maxAge: first ? 60 : 30, note: c.note, img: ytThumb(it.link) || it.img });
+        push({ url: it.link, direct: true, title: it.title, desc: it.desc, pub: it.pub, src: feed.title || label, dom: "youtube.com", lang: langOf(it.title, "en"), media: "video", via: "yt", feed: c.id, trust, maxAge: first ? 60 : 30, note: c.note, img: ytThumb(it.link) || it.img });
         n++;
       }
       if (newest) h.newest = new Date(newest).toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -608,24 +607,28 @@ for (const r of raws) {
   // ("Director of Photography: …") under every clip, including trivia games and red-carpet videos.
   const text = r.title + " " + (r.via === "yt" && (r.trust === "film" || r.trust === "tech") ? "" : r.desc || "");
   const names = matchNames(text);
-  const strong = hasStrong(text) || (r.via === "yt" && hasSociety(r.title));
+  const strong = hasStrong(text) || ((r.via === "yt" || r.trust === "craft") && hasSociety(r.title)); // "Marcel Beneš AČK / …"
   let ok;
-  // Gear and technique: a story naming cine equipment or a specialised technique counts as cinematography
+  // Cinematography only. Cinematography outlets: their craft vocabulary is enough (they also post school, festival
+  // and business news). Gear outlets: cine equipment or a specialised technique. Everything else: a cinematography
+  // term, a watchlist DoP, or cine-specific gear.
+  if (r.trust === "art") continue; // photography & art sources are no longer gathered
   const tech = techStrong(text);
-  if (!strong && r.trust !== "art" && isDeal(r.title)) continue; // shop deals and gift guides
-  if (r.trust === "craft" || r.trust === "art") ok = true;
-  else if (r.trust === "tech") ok = strong || names.length > 0 || techTags(text).length > 0;
+  if (!strong && isDeal(r.title)) continue; // shop deals and gift guides
+  if (r.trust === "core") ok = true;
+  else if (r.trust === "craft") ok = strong || tech || names.length > 0 || craftWords(text) || techTags(text).length > 0;
+  else if (r.trust === "tech") ok = strong || names.length > 0 || tech;
   else if (r.qname) ok = names.includes(r.qname) && (strong || hasFilm(text) || filmDomain(r.dom || "") || tech);
-  else ok = strong || (names.length > 0 && hasFilm(text)) || tech;
+  else ok = strong || (names.length > 0 && (hasFilm(text) || r.via === "yt")) || tech; // a watchlist DoP in a video title is enough
   if (!ok) continue;
   const media = r.media || (r.via === "yt" ? "video" : "text");
-  const kind = r.trust === "art" ? "Art" : kindOf(r.title, r.desc || "", media);
+  const kind = kindOf(r.title, r.desc || "", media);
   let sc = 0;
   if (names.length) sc += 5 + Math.min(names.length - 1, 2);
   if (hasStrong(r.title)) sc += 3;
   else if (strong) sc += 1;
   if (["Interview", "Podcast", "Masterclass", "BTS"].includes(kind)) sc += 2;
-  if (r.trust === "craft") sc += 2;
+  if (r.trust === "craft" || r.trust === "core") sc += 2;
   if (r.priority) sc += 4;
   if (pt && NOW_MS - pt < 3 * DAY) sc += 1;
   const snip = r.desc && norm(r.desc).slice(0, 40) !== norm(r.title).slice(0, 40) ? clip(r.desc, L.snippet) : "";
@@ -936,11 +939,11 @@ index.last = { at: NOW_ISO, added: items.length, req: stats.req, fail: stats.fai
 
 state.updatedAt = NOW_ISO;
 state.config = {
-  feeds: CFG.feeds.map((f) => ({ id: f.id, name: f.name, type: f.type, lang: f.lang, url: f.url })),
-  podcasts: [...CFG.podcasts.map((p) => ({ id: p.id, name: p.name })), ...state.discovered.podcasts.map((p) => ({ id: p.id, name: p.name, discovered: true }))],
-  youtube: CFG.youtube.map((c) => ({ id: c.id, handle: c.handle || "", name: c.name || "", channelId: c.channelId || "", filter: c.filter, section: c.section || "" })),
+  feeds: CFG.feeds.map((f) => ({ id: f.id, name: f.name, type: f.type, core: !!f.core, lang: f.lang, url: f.url })),
+  podcasts: [...CFG.podcasts.map((p) => ({ id: p.id, name: p.name, core: !!p.core })), ...state.discovered.podcasts.map((p) => ({ id: p.id, name: p.name, discovered: true }))],
+  youtube: CFG.youtube.map((c) => ({ id: c.id, handle: c.handle || "", name: c.name || "", channelId: c.channelId || "", filter: c.filter, core: !!c.core })),
   auto: state.auto.feeds.map((f) => ({ id: f.id, name: f.name, url: f.url, home: f.home, from: f.from, lang: f.lang, added: f.added })),
-  sites: (CFG.siteSearches || []).map((x) => ({ name: x.name, site: x.site, days: x.days || 30, type: x.type || "craft" })),
+  sites: (CFG.siteSearches || []).map((x) => ({ name: x.name, site: x.site, days: x.days || 30, type: x.type || "craft", core: !!x.core })),
   queries: { general: CFG.general.length, native: CFG.native.length, names: WATCH.length },
 };
 

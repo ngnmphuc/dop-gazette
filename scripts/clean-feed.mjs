@@ -5,7 +5,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { norm, stripHtml, clip, readJSON, writeLines } from "./lib/util.mjs";
-import { hasStrong, hasFilm, kindOf, nameMatcher, isPromo, TALKS, hasSociety, junkTitle, junkUrl, FILM_DOMAINS, techTags, techStrong, isDeal } from "./lib/classify.mjs";
+import { hasStrong, hasFilm, kindOf, nameMatcher, isPromo, hasSociety, junkTitle, junkUrl, FILM_DOMAINS, techTags, techStrong, isDeal, craftWords, isCineShow } from "./lib/classify.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const FEED = path.join(ROOT, "data", "feed");
@@ -13,11 +13,24 @@ const WATCH = (await readJSON(path.join(ROOT, "data", "watchlist.json"), { names
 const match = nameMatcher(WATCH);
 const SEARCH = new Set(["bing", "gnews", "itunes"]);
 const CFG = (await readJSON(path.join(ROOT, "config", "gather.json"), { feeds: [] })) || { feeds: [] };
-// Site searches keep the type set in the config: craft and art are kept whole, film is keyword-filtered
-const SITE_TYPE = new Map((CFG.siteSearches || []).map((x) => ["Site: " + x.name, x.type || "craft"]));
-// Photography & art sources: RSS feeds and YouTube channels marked art in the config
-const ART = new Set([...(CFG.feeds || []).filter((f) => f.type === "art").map((f) => f.id), ...(CFG.youtube || []).filter((c) => c.section === "art").map((c) => c.id), ...[...SITE_TYPE].filter(([, t]) => t === "art").map(([l]) => l)]);
+// Where a story comes from decides how strict the cinematography check is (same rules as the gatherer):
+// craft = cinematography outlet (its craft vocabulary is enough), tech = gear outlet or gear search
+// (cine equipment or technique), film = everything else (cinematography term, watchlist DoP or cine gear).
+// Sources removed from the config count as film.
+// core = cinematography-only outlet: every story stays.
+const SITE = new Map((CFG.siteSearches || []).map((x) => ["Site: " + x.name, x.core ? "core" : x.type === "craft" || !x.type ? "craft" : "film"]));
+const FEEDS = new Map((CFG.feeds || []).map((f) => [f.id, f.core ? "core" : f.type]));
+const POD = new Map((CFG.podcasts || []).map((p) => [p.id, p.core ? "core" : "craft"]));
 const YT = new Map((CFG.youtube || []).map((c) => [c.id, c]));
+function modeOf(x) {
+  const f = String(x.f || "");
+  if (x.v === "rss") return { core: "core", craft: "craft", tech: "tech" }[FEEDS.get(f)] || "film";
+  if (x.v === "yt") { const c = YT.get(f); return c && !c.section ? (c.core ? "core" : { all: "craft", tech: "tech" }[c.filter] || "film") : "film"; }
+  if (x.v === "pod") return POD.get(f) || (isCineShow(x.s) ? "craft" : "film");
+  if (SITE.has(f)) return SITE.get(f);
+  if (f.startsWith("Tech: ")) return "tech";
+  return "film";
+}
 // Outlets the reader asked to leave out
 const BLOCK = (CFG.blockDomains || []).map((d) => String(d).toLowerCase().replace(/^www\./, ""));
 const blocked = (x) => {
@@ -40,32 +53,34 @@ function clean(x) {
     if (!t || norm(t).slice(0, 30) === norm(x.t).slice(0, 30)) delete x.x;
     else x.x = clip(t, 240);
   }
-  const text = x.t + " " + (x.x || "");
+  if (x.k === "Art") return null; // Photography & art was removed: cinematography only
   if (isPromo(x.t) || blocked(x) || junkTitle(x.t, x.s)) return null;
-  if (isDeal(x.t) && !hasStrong(x.t) && x.k !== "Art" && !ART.has(x.f)) return null;
+  if (isDeal(x.t) && !hasStrong(x.t)) return null;
   // Search results whose publisher link turned out to be a tag, section or home page
   if (SEARCH.has(x.v) && !x.gn && x.v !== "itunes" && junkUrl(x.u)) return null;
   if (/(^|\.)(facebook\.com|fb\.com|instagram\.com|x\.com|twitter\.com|tiktok\.com|threads\.net|pinterest\.com|linkedin\.com)$/.test(x.d || "") || /^(facebook|instagram|tiktok|x|threads)$/i.test(x.s || "")) return null;
-  const names = match(text);
-  const st = SITE_TYPE.get(String(x.f || ""));
-  const trusted = st === "craft" || st === "art";
-  // Gear searches ("Tech: …") keep stories that name equipment or a technique; any story naming cine gear counts
+  // Cinematography only. YouTube channels that are not cinematography channels are judged on the title alone
+  // (their descriptions list the crew of every clip).
+  const mode = modeOf(x);
+  const full = [x.t, x.te, x.x, x.xe].filter(Boolean).join(" ");
+  const body = x.v === "yt" && mode !== "craft" ? [x.t, x.te].filter(Boolean).join(" ") : full;
+  const nb = match(body);
+  const strong = hasStrong(body) || ((x.v === "yt" || mode === "craft") && hasSociety(x.t)); // "Marcel Beneš AČK / …"
+  const tech = techStrong(body);
+  const dom = String(x.d || "").replace(/^www\./, "");
   const tags = techTags([x.t, x.te].filter(Boolean).join(" "), [x.x, x.xe].filter(Boolean).join(" "));
-  const techOk = techStrong(text) || (String(x.f || "").startsWith("Tech: ") && tags.length > 0);
-  if (SEARCH.has(x.v) && !trusted && !techOk && !(hasStrong(text) || (names.length && (hasFilm(text) || filmDomain(String(x.d || "").replace(/^www\./, "")))))) return null;
-  // Filtered YouTube channels: the title alone must show cinematography, a watchlist name, or (talks / match) a conversation
-  const ch = x.v === "yt" ? YT.get(x.f) : null;
-  if (ch && ch.filter !== "all" && ch.section !== "art") {
-    const keep = ch.match ? new RegExp(ch.match, "i") : ch.filter === "talks" ? TALKS : null;
-    const tn = match(x.t);
-    if (!((keep && keep.test(x.t)) || hasStrong(x.t) || hasSociety(x.t) || tn.length || ((ch.filter === "tech" || techStrong(x.t)) && techTags(x.t).length))) return null;
-  }
-  // Technical topics (Tech tab) and vertical Shorts (Reels)
+  const ok =
+    mode === "core" ? true
+    : mode === "craft" ? strong || tech || nb.length > 0 || craftWords(body) || tags.length > 0
+    : mode === "tech" ? strong || tech || nb.length > 0
+    : strong || tech || (nb.length > 0 && (x.v === "yt" || hasFilm(body) || filmDomain(dom))); // a watchlist DoP in a video title is enough
+  if (!ok) return null;
+  // Technical topics (Tech tab), vertical Shorts (Reels), watchlist names, kind
   if (tags.length) x.tg = tags; else delete x.tg;
   if (x.m === "v" && /youtube\.com\/shorts\//.test(x.u || "")) x.sh = 1;
+  const names = match(full);
   if (names.length) x.n = names; else delete x.n;
-  // Stories filed under Photography & art stay there, even if their source was later removed from the config
-  x.k = ART.has(x.f) || x.k === "Art" ? "Art" : kindOf(x.t, x.x || "", x.m === "a" ? "audio" : x.m === "v" ? "video" : "text");
+  x.k = kindOf(x.t, x.x || "", x.m === "a" ? "audio" : x.m === "v" ? "video" : "text");
   if (JSON.stringify(x) !== before) changed++;
   return x;
 }

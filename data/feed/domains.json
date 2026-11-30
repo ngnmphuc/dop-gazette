@@ -133,27 +133,82 @@
    "t": "Cinematographer Sujith Sarang on ‘Aakasamlo Oka Tara’, career milestones and filmmaking",
    "u": "https://english.mathrubhumi.com/movies-music/news/cinematographer-sujith-sarang-on-aakasamlo-oka-tara-career-milestones-and-filmmaking-p3n54sfu"
   },
-  "ephotozine.com": {
-   "s": "ePHOTOzine",
-   "first": "2026-11-30T07:41:56Z",
+  "freeyork.org": {
+   "s": "freeyork",
+   "first": "2026-11-30T08:12:03Z",
    "n": 1,
    "l": [
     "en"
    ],
-   "last": "2026-11-30T07:41:56Z",
-   "t": "Thypoch Sculptor AF 23mm f/1.4 for Fujifilm X Announced",
-   "u": "https://www.ephotozine.com/article/thypoch-sculptor-af-23mm-f-1-4-for-fujifilm-x-announced-37689"
+   "last": "2026-11-30T08:12:03Z",
+   "t": "Honor Magic 9 Pro Max Video Comes Surprisingly Close to Arri Alexa Cameras",
+   "u": "https://freeyork.org/technology/honor-magic-9-pro/"
   },
-  "digitalcameraworld.com": {
-   "s": "Digital Camera World",
+  "techtimes.com": {
+   "s": "Tech Times",
+   "first": "2026-11-30T08:12:03Z",
+   "n": 1,
+   "l": [
+    "en"
+   ],
+   "last": "2026-11-30T08:12:03Z",
+   "t": "CineD Lab Test Compendium Ranks DJI Osmo Pocket 4P Above ARRI ALEXA 35 on Camera Dynamic Range",
+   "u": "https://www.techtimes.com/articles/331713/20261127/cined-lab-test-compendium-ranks-dji-osmo-pocket-4p-above-arri-alexa-35-camera-dynamic-range.htm"
+  },
+  "engadget.com": {
+   "s": "Engadget",
+   "first": "2026-11-30T08:12:03Z",
+   "n": 1,
+   "l": [
+    "en"
+   ],
+   "last": "2026-11-30T08:12:03Z",
+   "t": "Honor Teams Up With Cinema Camera-Maker Arri On The Magic 9 Pro Max",
+   "u": "https://www.engadget.com/2325316/honor-teams-up-with-cinema-camera-maker-arri-on-the-magic-9-pro-max/"
+  },
+  "marketscale.com": {
+   "s": "MarketScale",
+   "first": "2026-11-30T08:12:03Z",
+   "n": 1,
+   "l": [
+    "en"
+   ],
+   "last": "2026-11-30T08:12:03Z",
+   "t": "Panasonic’s LUMIX SHX1 adds LogC3 and BRAW to ease ARRI and Blackmagic matching",
+   "u": "https://www.marketscale.com/industries/pro-av/panasonics-lumix-shx1-is-built-to-match-footage-from-arri-and-blackmagic-cameras"
+  },
+  "petapixel.com": {
+   "s": "PetaPixel",
    "first": "2026-11-30T07:41:56Z",
    "n": 2,
    "l": [
     "en"
    ],
    "last": "2026-11-30T08:12:03Z",
-   "t": "The best lenses for iPhone and Android phones: add-on smartphone lenses",
-   "u": "https://www.digitalcameraworld.com/buying-guides/best-add-on-lenses-for-iphone-and-android-phones"
+   "t": "The Lumix SHX1 Box-Style Cinema Camera Is The Spirit of Varicam Reborn",
+   "u": "https://petapixel.com/2026/11/17/the-lumix-shx1-box-style-cinema-camera-is-the-spirit-of-varicam-reborn/"
+  },
+  "likeinamovie.it": {
+   "s": "Like in a Movie",
+   "first": "2026-11-30T08:12:03Z",
+   "n": 1,
+   "l": [
+    "it"
+   ],
+   "last": "2026-11-30T08:12:03Z",
+   "t": "L’operatore di macchina, cosa fa: la steadicam di Rocky",
+   "u": "https://www.likeinamovie.it/2026/11/18/operatore-di-macchina-steadicam-cosa-fa/"
+  },
+  "digitalcameraworld.com": {
+   "s": "Digital Camera World",
+   "first": "2026-11-30T07:41:56Z",
+   "n": 1,
+   "l": [
+    "en"
+   ],
+   "last": "2026-11-30T07:41:56Z",
+   "t": "Panasonic Lumix rumors 2026 - Camera rumors in 2026: What cameras are coming, officially and otherwise! - Page 6",
+   "u": "https://www.digitalcameraworld.com/news/camera-rumors/6"
   },
   "if.com.au": {
    "s": "IF Magazine",
@@ -209,17 +264,6 @@
    "last": "2026-11-30T07:41:56Z",
    "t": "Panasonic's Lumix SHX1 Is a 6K Box Cinema Camera That Records Blackmagic RAW to an SSD",
    "u": "https://fstoppers.com/gear/panasonics-lumix-shx1-6k-box-cinema-camera-records-blackmagic-raw-ssd-905569"
-  },
-  "petapixel.com": {
-   "s": "PetaPixel",
-   "first": "2026-11-30T07:41:56Z",
-   "n": 2,
-   "l": [
-    "en"
-   ],
-   "last": "2026-11-30T08:12:03Z",
-   "t": "How Close Can an Arri-Powered Phone Get to an Alexa Cinema Camera?",
-   "u": "https://petapixel.com/2026/11/19/how-close-can-an-arri-powered-phone-get-to-an-alexa-cinema-camera/"
   },
   "news.panasonic.com": {
    "s": "Panasonic Newsroom Global",
@@ -430,17 +474,6 @@
    "t": "Camerimage: AI is threatening the DP’s craft",
    "u": "https://www.ibc.org/production/features/camerimage-ai-is-threatening-the-dp-s-craft/22794"
   },
-  "1854.photography": {
-   "s": "1854 Photography",
-   "first": "2026-11-30T03:27:45Z",
-   "n": 16,
-   "l": [
-    "en"
-   ],
-   "last": "2026-11-30T03:27:45Z",
-   "t": "Spotlight: Visible Justice brings people together to consider justice, images and the legal system",
-   "u": "https://www.1854.photography/2026/11/spotlight-visible-justice-brings-people-together-to-explore-justice-images-and-the-legal-system/"
-  },
   "filmink.com.au": {
    "s": "FilmInk",
    "first": "2026-11-30T03:27:45Z",
@@ -495,17 +528,6 @@
    "last": "2026-11-30T03:27:45Z",
    "t": "Davido’s wedding shot me into limelight — Cinematographer, Durode Akintante",
    "u": "https://punchng.com/davidos-wedding-shot-me-into-limelight-cinematographer-durode-akintante/"
-  },
-  "magnumphotos.com": {
-   "s": "Magnum Photos",
-   "first": "2026-11-30T03:27:45Z",
-   "n": 6,
-   "l": [
-    "en"
-   ],
-   "last": "2026-11-30T03:27:45Z",
-   "t": "Magnum x Lavazza: The Pleasure of Coffee",
-   "u": "https://www.magnumphotos.com/arts-culture/lavazza-x-magnum-always-a-pleasure/"
   },
   "cosmicbook.news": {
    "s": "Cosmic Book News",
@@ -934,72 +956,6 @@
    ],
    "last": "2026-11-29T17:48:22Z",
    "t": "Фильм Максима и Евгении Арбугаевых победил на международном фестивале Camerimage"
-  },
-  "freeyork.org": {
-   "s": "freeyork",
-   "first": "2026-11-30T08:12:03Z",
-   "n": 1,
-   "l": [
-    "en"
-   ],
-   "last": "2026-11-30T08:12:03Z",
-   "t": "Honor Magic 9 Pro Max Video Comes Surprisingly Close to Arri Alexa Cameras",
-   "u": "https://freeyork.org/technology/honor-magic-9-pro/"
-  },
-  "wisevoter.com": {
-   "s": "Wisevoter",
-   "first": "2026-11-30T08:12:03Z",
-   "n": 1,
-   "l": [
-    "en"
-   ],
-   "last": "2026-11-30T08:12:03Z",
-   "t": "CineD Ranks DJI Osmo Pocket 4P Top on Dynamic Range",
-   "u": "https://wisevoter.com/world/2026/11/27/cined-ranks-osmo-pocket-4p-dynamic-range"
-  },
-  "techtimes.com": {
-   "s": "Tech Times",
-   "first": "2026-11-30T08:12:03Z",
-   "n": 1,
-   "l": [
-    "en"
-   ],
-   "last": "2026-11-30T08:12:03Z",
-   "t": "CineD Lab Test Compendium Ranks DJI Osmo Pocket 4P Above ARRI ALEXA 35 on Camera Dynamic Range",
-   "u": "https://www.techtimes.com/articles/331713/20261127/cined-lab-test-compendium-ranks-dji-osmo-pocket-4p-above-arri-alexa-35-camera-dynamic-range.htm"
-  },
-  "engadget.com": {
-   "s": "Engadget",
-   "first": "2026-11-30T08:12:03Z",
-   "n": 1,
-   "l": [
-    "en"
-   ],
-   "last": "2026-11-30T08:12:03Z",
-   "t": "Honor Teams Up With Cinema Camera-Maker Arri On The Magic 9 Pro Max",
-   "u": "https://www.engadget.com/2325316/honor-teams-up-with-cinema-camera-maker-arri-on-the-magic-9-pro-max/"
-  },
-  "marketscale.com": {
-   "s": "MarketScale",
-   "first": "2026-11-30T08:12:03Z",
-   "n": 1,
-   "l": [
-    "en"
-   ],
-   "last": "2026-11-30T08:12:03Z",
-   "t": "Panasonic’s LUMIX SHX1 adds LogC3 and BRAW to ease ARRI and Blackmagic matching",
-   "u": "https://www.marketscale.com/industries/pro-av/panasonics-lumix-shx1-is-built-to-match-footage-from-arri-and-blackmagic-cameras"
-  },
-  "likeinamovie.it": {
-   "s": "Like in a Movie",
-   "first": "2026-11-30T08:12:03Z",
-   "n": 1,
-   "l": [
-    "it"
-   ],
-   "last": "2026-11-30T08:12:03Z",
-   "t": "L’operatore di macchina, cosa fa: la steadicam di Rocky",
-   "u": "https://www.likeinamovie.it/2026/11/18/operatore-di-macchina-steadicam-cosa-fa/"
   }
  },
  "updatedAt": "2026-11-30T08:12:03Z"

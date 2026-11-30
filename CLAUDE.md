@@ -63,7 +63,8 @@ Mọi chữ hiển thị trên trang viết **tiếng Anh** (từ 30/11/2026), n
 
 - `format`: Interview, Masterclass, Podcast, BTS, Lecture, Panel, Oral history, Commentary, Production notes, Video, Analysis.
 - `status` của dự án: Announced, Pre-production, Shooting scheduled, Shooting, Wrapped, Post-production, Releasing soon, In release.
-- Loại tin gom tự động (`k` trong `data/feed`): Interview, Podcast, Video, Masterclass, BTS, Project, Awards, Analysis, News, Art (mục Photography & art: chỉ từ nguồn `type: art` / `section: art`).
+- Loại tin gom tự động (`k` trong `data/feed`): Interview, Podcast, Video, Masterclass, BTS, Project, Awards, Analysis, News.
+- Trang chỉ giữ tin về quay phim (từ 30/11/2026, đã bỏ mục Photography & art): nguồn `"core": true` giữ mọi tin, nguồn `craft` cần từ ngữ về hình ảnh, nguồn `tech` cần thiết bị/kỹ thuật quay phim, còn lại cần thuật ngữ quay phim, tên DoP trong watchlist hoặc thiết bị quay phim (`scripts/lib/classify.mjs`). `scripts/clean-feed.mjs` áp cùng luật cho tin đã gom. Bài ở phần A và dự án ở phần B cũng chỉ về quay phim.
 - Không lấy tin từ `blockDomains` trong `config/gather.json` (vnexpress.net, dantri.com.vn), kể cả khi tìm hay viết bài.
 - `status` của bài: `new` (đăng trong 12 tháng), `archive` (cũ hơn), `revisit` (giới thiệu lại, giải thích ở `statusNote`).
 - Người Academy chưa có trong watchlist: thêm vào `watch` với id là slug của tên và `"group": "academy"`.

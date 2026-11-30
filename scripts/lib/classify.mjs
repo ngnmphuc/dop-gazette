@@ -42,10 +42,8 @@ const KINDS_RAW = [
 ];
 const KINDS = KINDS_RAW.map(([k, words]) => [k, words.map(fold)]);
 
-// YouTube "talks" channels: videos kept even without cinematography words (conversations, roundtables, Q&As, behind the scenes)
-export const TALKS = /roundtable|round table|in conversation|conversations?\b|q ?& ?a\b|master ?class|panel|podcast|interview|behind[- ]the[- ]scenes|making[- ]of|\bbts\b|featurette|breaks? down|breakdown|notes on a scene|visual history|\bep\.? ?\d+|episode \d+|how .{0,40}\b(was|were) (shot|filmed|made|lit)\b/i;
 // Society letters after a name in a video title ("Michael Goi ASC", "Lol Crawley ASC, BSC"): a cinematographer
-export const hasSociety = (t) => /\b(ASC|BSC|AFC|CSC|ACS|AIC|AEC|NSC|ISC|HKSC|FSF|DFF|BVK|SBC|ADF|AMC|IMAGO)\b/.test(String(t || ""));
+export const hasSociety = (t) => /\b(ASC|BSC|AFC|CSC|ACS|AIC|AEC|NSC|ISC|HKSC|FSF|DFF|BVK|SBC|ADF|AMC|PSC|SASC|NZCS|AČK|IMAGO)\b/.test(String(t || ""));
 
 export const KIND_LIST = ["Podcast", "Video", ...KINDS_RAW.map((k) => k[0]), "News"];
 
@@ -144,6 +142,7 @@ export function junkTitle(title, src) {
   const t = String(title || "").trim();
   if (!t || /^[-–—|:·]/.test(t) || (src && norm(t) === norm(src))) return true;
   if (/^[\[(]?\s*(advertorial|sponsored|paid (content|post|partnership)|partner content|promoted)\s*[\]):|–—-]/i.test(t)) return true; // paid content
+  if (/^(articles? |posts? )?(category|categories|tag|tags|topic|topics|author|archives?)\s*:/i.test(t)) return true; // "Articles Category: Disney"
   return /\sArchives$|^(home|homepage|news|blog|podcasts?|videos?|festivals?|on screen|events?)\s*([|–—-].*)?$|store locator|page not found|^404\b|privacy policy|terms of (use|service)/i.test(t);
 }
 // Links that are not stories (found once a Google News link is resolved)
@@ -167,7 +166,7 @@ export const FILM_DOMAINS = ["variety.com", "deadline.com", "hollywoodreporter.c
 // general film outlet through the cinematography filter on their own; "weak" ones only tag stories already kept.
 const TECH_DEF = {
   cam: {
-    strong: ["arri alexa", "alexa 35", "alexa 265", "alexa 65", "alexa mini", "alexa mini lf", "alexa lf", "amira", "arricam", "arriflex", "arriraw", "red komodo", "komodo-x", "v-raptor", "red raptor", "red monstro", "red digital cinema", "redcode", "sony venice", "venice 2", "burano", "sony fx3", "sony fx6", "sony fx9", "fx30", "blackmagic", "ursa cine", "ursa mini", "pocket cinema camera", "bmpcc", "pyxis 6k", "canon c70", "canon c80", "canon c300", "canon c400", "canon c500", "cinema eos", "panavision dxl", "millennium dxl", "dxl2", "panavision millennium", "panaflex", "imax camera", "imax cameras", "imax film camera", "shot on imax", "filmed for imax", "aaton", "moviecam", "phantom flex", "phantom 4k", "freefly ember", "ronin 4d", "kinefinity", "z cam", "nikon zr", "lumix", "varicam", "panavision", "sony rialto", "sony fx5", "eos r5 c", "gfx eterna", "cinema camera", "cinema cameras", "cine camera", "camera test", "camera tests", "prores raw", "blackmagic raw", "s-log3", "slog3", "log c", "logc4", "global shutter", "open gate", "large format camera", "full-frame sensor", "full frame sensor"],
+    strong: ["arri alexa", "alexa 35", "alexa 265", "alexa 65", "alexa mini", "alexa mini lf", "alexa lf", "amira", "arricam", "arriflex", "arriraw", "red komodo", "komodo-x", "v-raptor", "red raptor", "red monstro", "red digital cinema", "redcode", "sony venice", "venice 2", "burano", "sony fx3", "sony fx6", "sony fx9", "fx30", "blackmagic", "ursa cine", "ursa mini", "pocket cinema camera", "bmpcc", "pyxis 6k", "canon c70", "canon c80", "canon c300", "canon c400", "canon c500", "cinema eos", "panavision dxl", "millennium dxl", "dxl2", "panavision millennium", "panaflex", "imax camera", "imax cameras", "imax film camera", "shot on imax", "filmed for imax", "aaton", "moviecam", "phantom flex", "phantom 4k", "freefly ember", "ronin 4d", "kinefinity", "z cam", "nikon zr", "lumix", "varicam", "panavision", "sony rialto", "sony fx5", "eos r5 c", "gfx eterna", "zenmuse", "cinema camera", "cinema cameras", "cine camera", "camera test", "camera tests", "prores raw", "blackmagic raw", "s-log3", "slog3", "log c", "logc4", "global shutter", "open gate", "large format camera", "full-frame sensor", "full frame sensor"],
     weak: ["gopro", "osmo pocket", "mirrorless", "camera body", "camera package", "large format", "super 35", "dynamic range", "frame rate", "high frame rate", "high-speed camera", "rolling shutter", "native iso", "dual iso", "dual base iso", "sensor", "8k", "6k", "4k raw", "raw recording", "codec", "camera settings"],
   },
   lens: {
@@ -187,7 +186,7 @@ const TECH_DEF = {
     weak: ["kodak", "35mm", "16mm", "65mm", "70mm", "8mm", "film scan", "negative scan", "aspect ratio", "academy ratio", "2.39:1", "1.85:1", "1.33:1", "1.66:1", "black-and-white", "black and white", "monochrome", "4:3"],
   },
   grip: {
-    strong: ["steadicam", "technocrane", "russian arm", "motion control", "easyrig", "key grip", "dolly grip", "remote head", "car rig", "snorricam", "cable cam", "spidercam", "fpv drone", "fpv drones", "bolt high-speed", "dolly zoom", "camera operator", "a-camera operator"],
+    strong: ["steadicam", "technocrane", "russian arm", "motion control", "easyrig", "key grip", "dolly grip", "remote head", "car rig", "snorricam", "cable cam", "spidercam", "fpv drone", "fpv drones", "dji inspire", "inspire 2", "inspire 3", "bolt high-speed", "dolly zoom", "camera operator", "a-camera operator"],
     weak: ["gimbal", "ronin", "dolly", "dolly track", "crane", "jib", "drone", "drones", "handheld", "hand-held", "slider", "rigging", "camera movement", "oner", "one-take", "single take", "long take", "long takes", "tracking shot", "tracking shots", "underwater housing", "grips"],
   },
   vp: {
@@ -224,4 +223,33 @@ export function techStrong(text) {
 // Shop deals, sales and gift guides (gear sites post many); not stories
 export function isDeal(title) {
   return /(^|[^a-z0-9])((black friday|cyber monday|prime day|holiday|christmas|boxing day|anniversary|summer|spring|winter)( 20\d\d)? (deals?|sales?|savings|discounts?)|deals? (on|of the)|save up to|discount(s|ed)?|coupons?|gift guide|price drop|flash sale|sale ends|giveaway)([^a-z0-9]|$)|save (usd )?\$|\$[\d,.]+ off|\d+% off/i.test(String(title || ""));
+}
+
+// ---------- Cinematography only ----------
+// Cinematography outlets (ASC, BSC, British Cinematographer, In Depth Cine, Team Deakins…) also post festival,
+// school and business news. Their stories stay when they are about the image: any of these words is enough there.
+// Other sources need a cinematography term (hasStrong), a watchlist DoP or cine-specific gear (techStrong).
+const CRAFT_RAW = [
+  "cinematograph", "cinematography", "camera", "cameras", "camerawork", "lens", "lenses", "lensing", "lighting", "light", "lights",
+  "shot", "shots", "shoot", "shooting", "filmed", "filming", "framing", "color grading", "colour grading", "color grade", "colour grade",
+  "grade", "grading", "colorist", "colourist", "color science", "colour science", "focus puller", "gaffer", "gaffers", "grip",
+  "grips", "anamorphic", "steadicam", "dolly", "crane", "drone", "aerial", "film stock", "35mm", "16mm", "65mm", "70mm", "imax", "kodak",
+  "arri", "on set", "behind the scenes", "bts", "making of", "dp", "dps", "dop", "dops", "dit", "oner", "long take", "tungsten", "xenon",
+  "hmi", "led panel", "led panels", "led light", "led lights", "led wall", "led volume", "fresnel", "practicals", "diffusion", "softbox", "lamp", "lamps",
+  "look of", "the look", "visual language", "visual style", "visual storytelling",
+  // French, Polish, Spanish
+  "tournage", "pellicule", "etalonnage", "cadrage", "zdjecia", "kamera", "camara", "iluminacion",
+];
+const CRAFT_RE = new RegExp("(^|[^a-z0-9])(" + CRAFT_RAW.map((p) => fold(p).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")([^a-z0-9]|$)");
+/** True when a story from a cinematography outlet talks about the image (camera, light, lenses, framing, color…). */
+// Figures of speech that use the same words ("shed light on", "in light of", "through the lens of")
+const CRAFT_FIGURES = /(shed|sheds|shedding|throw|throws|cast|casts|casting) (new |some |more |a )?light on|in (the )?light of|light-hearted|(bring|brings|brought|come|comes|came) to light|make light of|(through|from) (the|a|an|his|her|their|our|my) lens(es)? of/g;
+export function craftWords(text) {
+  return CRAFT_RE.test(" " + fold(String(text || "")).replace(CRAFT_FIGURES, " ") + " ");
+}
+/** A podcast whose name says it is about cinematography (not "cinématographe" = cinema, or film criticism). */
+// Shows that mix in stills photography ("Photography & Cinematography") count as general film shows.
+export function isCineShow(name) {
+  const n = norm(String(name || "")).replace(/directors? of photography/g, "dop");
+  return /\bcinematograph(y|er|ers)\b|camera department|\bthe dp\b|\bdp podcast\b|\bdops?\b|deakins/.test(n) && !/critique|cinematographe|cinematographie|photograph/.test(n);
 }
