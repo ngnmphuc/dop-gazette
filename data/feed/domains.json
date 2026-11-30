@@ -156,11 +156,11 @@
   "imdb.com": {
    "s": "IMDb",
    "first": "2026-11-30T03:27:45Z",
-   "n": 2,
+   "n": 3,
    "l": [
     "en"
    ],
-   "last": "2026-11-30T03:27:45Z",
+   "last": "2026-11-30T04:00:22Z",
    "t": "Exclusive | 'Ramayana' Cinematographer Pankaj Kumar: '60 Per Cent of Part 2 Is Already Shot; The VFX is Massive'"
   },
   "1854.photography": {
@@ -745,7 +745,17 @@
    ],
    "last": "2026-11-30T03:59:14Z",
    "t": "Документальный фильм Арбугаевых победил на международном фестивале Camerimage в Польше"
+  },
+  "biz.chosun.com": {
+   "s": "Chosunbiz",
+   "first": "2026-11-30T04:00:22Z",
+   "n": 1,
+   "l": [
+    "en"
+   ],
+   "last": "2026-11-30T04:00:22Z",
+   "t": "[Photo] Director of Photography Hong Kyung-pyo attends Yeongpyeong Awards ceremony"
   }
  },
- "updatedAt": "2026-11-30T03:59:14Z"
+ "updatedAt": "2026-11-30T04:00:22Z"
 }

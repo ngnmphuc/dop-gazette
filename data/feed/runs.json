@@ -1,4 +1,5 @@
 [
+{"at":"2026-11-30T04:00:22Z","ms":19370,"req":72,"fail":6,"raw":582,"added":7,"skipped":0,"via":{"gnews":2,"rss":0,"yt":5,"itunes":0},"pods":0,"feedsFound":1,"img":0,"tr":0,"errs":["auto-televisual-com: HTTP 502"]},
 {"at":"2026-11-30T03:59:14Z","ms":21839,"req":84,"fail":4,"raw":735,"added":56,"skipped":0,"via":{"pod":5,"gnews":6,"rss":0,"yt":45,"itunes":0},"pods":0,"feedsFound":0,"img":0,"tr":12,"errs":[]},
 {"at":"2026-11-30T03:57:33Z","ms":46349,"req":112,"fail":10,"raw":482,"added":34,"skipped":0,"via":{"gnews":1,"rss":7,"yt":26,"itunes":0},"pods":0,"feedsFound":0,"img":0,"tr":40,"errs":["auto-televisual-com: HTTP 502","cinematography-world: HTTP 502","yt-photo-book-guy: HTTP 404"]},
 {"at":"2026-11-30T03:56:45Z","ms":7176,"req":70,"fail":8,"raw":582,"added":28,"skipped":0,"via":{"gnews":2,"rss":17,"yt":9,"itunes":0},"pods":0,"feedsFound":0,"img":0,"errs":[]},
