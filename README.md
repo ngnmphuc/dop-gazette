@@ -37,7 +37,17 @@ Tin giữ lại được xếp loại (Interview, Podcast, Video, BTS, Mastercla
 
 **Ảnh** là ảnh đại diện do chính nguồn cung cấp (ảnh trong RSS, og:image, ảnh YouTube, ảnh bìa podcast). Tin không có ảnh hiện dạng chữ.
 
-Mọi tin đã gom được lưu theo ngày trong `data/feed/days/`. Trang **Archive** cho đọc lại theo ngày. Nút **☆ Save** đánh dấu tin để đọc sau trên máy của bạn. Mục **Editor's Picks** (link ở footer) giữ 9 bài tóm tắt đã xác minh từ trước (đã dịch sang tiếng Anh).
+Mọi tin đã gom được lưu theo ngày trong `data/feed/days/`. Trang **Archive** cho đọc lại theo ngày. Nút **☆ Save** đánh dấu tin để đọc sau trên máy của bạn. Bộ lọc **Editor's Picks (Archived)** trong Archive giữ 9 bài tóm tắt đã xác minh từ trước (đã dịch sang tiếng Anh).
+
+## Chế độ chủ trang (Admin)
+
+Mở trang với `?admin=1` (vd `https://ngnmphuc.github.io/dop-gazette/?admin=1`): trình duyệt nhớ chế độ này, tham số tự biến mất khỏi thanh địa chỉ. Khi bật: hiện form **Add a cinematographer**, nút **Remove** (tạo GitHub Issue), link **Sources** và **Gather Log** ở chân trang, và nút nhỏ **Admin mode · Exit** ở góc dưới. Tắt bằng nút Exit hoặc `?admin=0`. Người đọc thường không thấy các công cụ này; Watchlist hiện là danh sách DoP được theo dõi ("tracked"). Trang `#sources`, `#log` vẫn mở được nếu gõ trực tiếp.
+
+## Search, Saved, Editor's Picks
+
+- **Search** tìm trong toàn bộ Archive (chỉ mục `data/feed/search/`, tải khi mở Search), khớp tiêu đề gốc (Việt, Hàn, Nhật, Trung…) và tiêu đề tiếng Anh, tên DoP, nguồn, loại tin; cộng line-up Festivals & Awards và Film News. Bấm tin cũ mở thẳng trang đọc.
+- **Saved** có **Export backup** (file JSON gồm tin đã lưu và vị trí nghe podcast) và **Import backup** (kiểm tra file, gộp không trùng, không xoá gì). Nên giữ một bản sao lưu vì Safari có thể xoá dữ liệu trang sau vài tuần không mở.
+- **Editor's Picks** (ngừng cập nhật) nằm trong **Archive**, bộ lọc *Editor's Picks (Archived)*; link `#picks` cũ tự chuyển tới đó.
 
 ## Trợ năng (accessibility)
 

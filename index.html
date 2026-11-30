@@ -37,6 +37,13 @@
 :root[data-theme="dark"]{--film:#6DB5D6;--bg:#121314;--bg2:#1B1D1F;--ink:#E2E2DE;--head:#F2F2EF;--mute:#9B9B96;--line:#2B2D30;--brand:#E0475D;--onbrand:#FFFFFF;--link:#8AB8F2;--tally:#FF5B50;--ok:#4FC48C;--warn:#E0A43A;--gold:#E7B84A;--gold-ink:#F2CD72;--gold-bg:#2E2614;--foot:#0B0C0D;--foot-ink:#D5D5D0;--foot-mute:#8E8E89;--foot-hi:#FFFFFF;--shade:rgba(0,0,0,.7);color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
+html:not(.admin) .admin-only{display:none!important}
+.adminbar{position:fixed;left:max(10px,env(safe-area-inset-left,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:46;padding:6px 10px;border-radius:999px;background:var(--head);color:var(--bg);font:600 12px/1 var(--f-body);opacity:.85}
+.adminbar button{border:0;background:none;color:inherit;font:inherit;text-decoration:underline;cursor:pointer;padding:0}
+body.has-player .adminbar{bottom:calc(126px + env(safe-area-inset-bottom,0px))}
+.bk{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 14px}
+.bk label{cursor:pointer}
+.bk input:focus-visible+span,.bk label:focus-within{outline:2px solid var(--link)}
 .vh{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.55 var(--f-body);-webkit-font-smoothing:antialiased}
@@ -586,7 +593,7 @@ a.chip[aria-current="page"]{background:var(--head);border-color:var(--head);colo
       <div><div id="hero"></div><div class="subs" id="subs"></div></div>
       <aside class="side">
         <div><h2 class="box-h"><span>Just in</span><a href="#latest">All ›</a></h2><ol class="latest" id="sideLatest"></ol></div>
-        <div><h2 class="box-h"><span>Most mentioned DoPs</span><a href="#watchlist">Watchlist ›</a></h2><p class="sm" style="margin:-2px 0 4px">Past 7 days, from your watchlist</p><ol class="rank" id="rankList"></ol></div>
+        <div><h2 class="box-h"><span>Most mentioned DoPs</span><a href="#watchlist">Watchlist ›</a></h2><p class="sm" style="margin:-2px 0 4px">Past 7 days, among tracked DoPs</p><ol class="rank" id="rankList"></ol></div>
       </aside>
     </div>
     <section class="blk" id="festHomeBlk" hidden><div class="blk-h"><h2><a href="#festivals">At the festivals</a></h2><a class="all" href="#festivals">Festivals &amp; Awards ›</a></div><p class="blk-note">Competition line-ups with directors, cinematographers and prizes; what is coming up, festivals and awards.</p><div class="fwrap"><div class="fgrid" id="festHome" style="padding-top:4px"></div><div><h2 class="box-h"><span>Coming up</span><a href="#festivals">All ›</a></h2><ol class="upmini" id="upHome"></ol><h2 class="box-h mt"><span>Camera prizes</span></h2><ul class="prizes" id="prizeHome"></ul></div></div></section>
@@ -599,15 +606,15 @@ a.chip[aria-current="page"]{background:var(--head);border-color:var(--head);colo
     <div class="pagehead"><h1 id="listTitle"></h1><span id="listSub"></span></div>
     <div id="listInfo" hidden></div>
     <div class="wpanel" id="watchPanel" hidden>
-      <h2>Add a cinematographer</h2>
+      <div class="admin-only"><h2>Add a cinematographer</h2>
       <form class="addf" id="addForm" autocomplete="off">
         <input id="addName" type="text" maxlength="60" placeholder="Name, e.g. Hoyte van Hoytema" aria-label="Cinematographer's name" required>
         <input id="addHints" type="text" maxlength="200" placeholder="Other spellings (optional): ko:홍경표, Kyung-pyo Hong" aria-label="Other spellings">
         <button class="btn" type="submit">Add to watchlist</button>
       </form>
       <p class="msg" id="addMsg" role="status" hidden></p>
-      <p class="note">This opens a pre-filled issue on GitHub in a new tab. Click <b>Create</b> while signed in as the site's owner: the name is added within a minute, the next gather run searches it first, and its stories appear here. A prefix like <b>ko:</b>, <b>ja:</b>, <b>zh-TW:</b> or <b>vi:</b> searches news in that language. Issues from other GitHub accounts are ignored.</p>
-      <details class="grp" data-k="names"><summary><h3>All names in the watchlist</h3><span class="n"><span id="watchCount">0</span><i class="tg" aria-hidden="true"></i></span></summary>
+      <p class="note">This opens a pre-filled issue on GitHub in a new tab. Click <b>Create</b> while signed in as the site's owner: the name is added within a minute, the next gather run searches it first, and its stories appear here. A prefix like <b>ko:</b>, <b>ja:</b>, <b>zh-TW:</b> or <b>vi:</b> searches news in that language. Issues from other GitHub accounts are ignored.</p></div>
+      <details class="grp" data-k="names"><summary><h3>All tracked cinematographers</h3><span class="n"><span id="watchCount">0</span><i class="tg" aria-hidden="true"></i></span></summary>
         <input id="wq" class="search wide" type="search" placeholder="Find a name…" aria-label="Find a name in the watchlist" autocomplete="off">
         <div class="tbl"><table><thead><tr><th>Name</th><th>Other spellings</th><th>Last searched</th><th class="n">Stories</th><th></th></tr></thead><tbody id="watchBody"></tbody></table></div>
       </details>
@@ -634,7 +641,7 @@ a.chip[aria-current="page"]{background:var(--head);border-color:var(--head);colo
 
   <section class="view" id="v-festival" hidden><div id="festBox"></div></section>
 
-  <section class="view" id="v-picks" hidden>
+  <section class="view" id="v-picks" hidden inert data-retired="Editor's Picks now live in the Archive">
     <div class="pagehead"><h1>Editor's Picks</h1><span id="picksSub"></span></div>
     <p class="sub2">Summaries written earlier, each checked against the source page. This section is no longer updated: the site now gathers news automatically.</p>
     <div id="picksList"></div>
@@ -660,7 +667,7 @@ a.chip[aria-current="page"]{background:var(--head);border-color:var(--head);colo
   <section class="view" id="v-search" hidden>
     <div class="pagehead"><h1>Search</h1><span id="searchCount"></span></div>
     <input id="sq" class="search wide" type="search" placeholder="Search DoPs, films, sources…" aria-label="Search" autocomplete="off">
-    <p class="sub2">Searches the stories loaded on this device (about the 400 most recent, plus any days opened in the Archive) and the festival line-ups.</p>
+    <p class="sub2" id="searchNote">Searches every story in the archive (titles in their original language and in English, cinematographers, sources, type), the festival and awards line-ups and the film news.</p>
     <div id="searchBody"></div>
   </section>
 
@@ -675,7 +682,8 @@ a.chip[aria-current="page"]{background:var(--head);border-color:var(--head);colo
 
   <section class="view" id="v-saved" hidden>
     <div class="pagehead"><h1>Saved</h1><span id="savedInfo"></span></div>
-    <p class="sub2">Stories you marked with “☆ Save”. The list lives in this browser on this device and does not sync to others.</p>
+    <p class="sub2">Stories you marked with “☆ Save”. The list lives in this browser on this device and does not sync to others. Some browsers (Safari) clear site data after a few weeks without a visit: keep a backup.</p>
+    <div class="bk"><button type="button" class="ghost" id="bkExport">Export backup</button><label class="ghost" for="bkFile">Import backup</label><input type="file" id="bkFile" accept="application/json,.json" class="vh"><span class="msg" id="bkMsg" role="status" hidden></span></div>
     <div id="savedList"></div>
   </section>
 
@@ -700,7 +708,7 @@ a.chip[aria-current="page"]{background:var(--head);border-color:var(--head);colo
 
 <footer class="foot"><div class="wrap">
   <div><a class="logo" href="#home" aria-label="The DoP Gazette, home"><b>DoP</b><span>Gazette</span></a><p>Stories are gathered automatically from the press, podcasts, YouTube, Google News and Bing News in many languages, about every 30 minutes: reload the page for the newest. The lists carry cinematography only; general film news from the same film outlets sits in the separate Film news blocks. Tap a headline to read the story here: videos and podcasts play in the page, and article text is fetched from the original page when you open it (it is not stored on this site). The source name next to each story opens the original. Images and content belong to their publishers. Festival line-ups, genres and posters come from Wikipedia and Wikidata; posters belong to their owners. Code and data: <a href="https://github.com/ngnmphuc/dop-gazette" target="_blank" rel="noopener noreferrer">github.com/ngnmphuc/dop-gazette</a>.</p></div>
-  <nav class="fl-links" id="footLinks" aria-label="Archive and system"><a href="#archive">Archive</a><a href="#picks">Editor's Picks</a><a href="#sources">Sources</a><a href="#log">Gather Log</a></nav>
+  <nav class="fl-links" id="footLinks" aria-label="Archive and system"><a href="#archive">Archive</a><a href="#sources" class="admin-only">Sources</a><a href="#log" class="admin-only">Gather Log</a></nav>
 </div></footer>
 <div class="player" id="player" hidden>
   <img class="pl-art" id="plArt" alt="" referrerpolicy="no-referrer" hidden>
@@ -711,6 +719,7 @@ a.chip[aria-current="page"]{background:var(--head);border-color:var(--head);colo
   <audio id="plAudio" preload="metadata"></audio>
 </div>
 <button class="toast" id="toast" type="button" hidden></button>
+<div class="adminbar admin-only" role="status">Admin mode · <button type="button" id="adminExit">Exit</button></div>
 
 <script>
 (function(){
@@ -734,8 +743,18 @@ var KIND_LABEL={Interview:"Interview",Podcast:"Podcast",Video:"Video",BTS:"Behin
 var KMAP={"Phỏng vấn":"Interview","Dự án phim":"Project","Giải thưởng":"Awards","Phân tích":"Analysis","Tin":"News"};
 var LANG={en:"English",vi:"Vietnamese",fr:"French",es:"Spanish",pt:"Portuguese",it:"Italian",de:"German",ko:"Korean",ja:"Japanese",zh:"Chinese",pl:"Polish",ru:"Russian",tr:"Turkish",th:"Thai",id:"Indonesian",ar:"Arabic",nl:"Dutch",sv:"Swedish",cs:"Czech",hi:"Hindi"};
 var VIA={bing:"Bing News",gnews:"Google News",rss:"RSS",pod:"Podcast",yt:"YouTube",itunes:"Apple Podcasts"};
-var VIEWS=["home","list","festivals","festival","picks","article","read","reels","pods","search","archive","saved","scope","log"];
-var SAVE_KEY="dopGazette.saved.v1";
+var VIEWS=["home","list","festivals","festival","article","read","reels","pods","search","archive","saved","scope","log"];
+var SAVE_KEY="dopGazette.saved.v1",ADMIN_KEY="dopGazette.admin";
+// Owner mode: ?admin=1 turns it on (remembered in this browser), ?admin=0 or the Exit button turns it off. The
+// parameter is removed from the address bar at once so a shared link never carries it. Public readers never see
+// the GitHub-issue tools or the links to the technical pages (Sources, Gather log); those pages still open read-only
+// when their address is typed.
+var admin=(function(){
+  var m=/[?&]admin=([01])\b/.exec(location.search),on=false;
+  try{if(m){if(m[1]==="1")localStorage.setItem(ADMIN_KEY,"1");else localStorage.removeItem(ADMIN_KEY)}on=localStorage.getItem(ADMIN_KEY)==="1"}catch(e){on=!!m&&m[1]==="1"}
+  if(m&&history.replaceState){var q=location.search.replace(/([?&])admin=[01]\b&?/,"$1").replace(/[?&]$/,"");try{history.replaceState(null,"",location.pathname+q+location.hash)}catch(e){}}
+  return on;
+})();
 var HOME_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5 12 4.5l8.5 7"/><path d="M6 10v9.5h12V10"/></svg>';
 var SEARCH_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>';
 var PLAY_SVG='<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1v8l7-4z"/></svg>';
@@ -939,7 +958,7 @@ function renderFestUp(){
 // Poster (thumbnail of the film article's main image on Wikipedia) and genres of a festival film
 function posterHTML(f){var u=safeUrl(f.img);return u?'<img class="pst" src="'+esc(u)+'" alt="'+esc("Poster of "+f.t)+'" loading="lazy" decoding="async" referrerpolicy="no-referrer">':'<span class="pst none" aria-hidden="true">'+esc(String(f.t||"").split(/\s+/).filter(function(w){return/^[\p{L}\p{N}]/u.test(w)}).slice(0,2).map(function(w){return w.charAt(0).toUpperCase()}).join(""))+"</span>"}
 function genreHTML(f){return(f.g||[]).length?'<div class="gn">'+esc(f.g.join(" · "))+"</div>":""}
-function dopLinks(list){var ws=new Set(wlNames().map(function(w){return slug(w.name)}));return(list||[]).map(function(n){var k=slug(n);return'<a class="dp'+(ws.has(k)?" wl":"")+'" href="#dop-'+k+'"'+(ws.has(k)?' title="In your watchlist"':"")+">"+esc(n)+"</a>"}).join(", ")}
+function dopLinks(list){var ws=new Set(wlNames().map(function(w){return slug(w.name)}));return(list||[]).map(function(n){var k=slug(n);return'<a class="dp'+(ws.has(k)?" wl":"")+'" href="#dop-'+k+'"'+(ws.has(k)?' title="Tracked DoP"':"")+">"+esc(n)+"</a>"}).join(", ")}
 // The festival's main prize: the configured name, else the usual top-prize wording, else the first prize listed
 var TOP_PRIZE=/^(grand prix|golden|palme|best (narrative )?(feature|film)|tiger award|crystal globe|grand jury prize|u\.s\. dramatic$|platform prize)/i;
 function prizeRank(e,w){var a=norm(w),p=norm(e.prize||"");return p&&(a.indexOf(p)>-1||p.indexOf(a)>-1)?2:TOP_PRIZE.test(w)?1:0}
@@ -1053,7 +1072,7 @@ function renderFestival(id){
   if(CC.length)body+=CC.map(catHTML).join("");
   if(others.length)body+='<h2 class="fsec" style="margin-top:26px">'+(aw?"Other categories":"Other prizes")+" <span>· "+(aw?"nominees, the winner labelled":"the winners, from the competition above")+'</span></h2><div class="cats">'+others.map(catHTML).join("")+"</div>";
   var nd=films.filter(function(f){return(f.dop||[]).length}).length;
-  box.innerHTML='<div class="fhead"><nav class="crumb" aria-label="Breadcrumb"><a href="#home">Home</a> › <a href="#festivals">Festivals &amp; Awards</a></nav><h1>'+esc(e.edition)+'</h1><div class="meta">'+fStatusHTML(e)+tierHTML(e)+"<span>"+esc(fRange(e))+"</span>"+(e.country?"<span>"+esc(e.country)+"</span>":"")+"<span>"+esc(plural(films.length,"film","films")+", cinematographer known for "+nd)+"</span>"+links+'</div><p class="legend">Winners are labelled <b>Winner</b> (and shown in red). Names marked <b>★</b> are in your watchlist; click a cinematographer for their news and other festival films.</p></div><div style="max-width:900px"><div>'+body+'<p class="fsrc" style="margin-top:14px">From Wikipedia: <a href="'+esc(safeUrl(e.url))+'" target="_blank" rel="noopener noreferrer">'+esc(e.edition)+"</a>. "+(aw?"Nominees and winners as listed on that page; cinematographers of the best-film nominees come from each film’s Wikipedia page.":"Cinematographers come from the line-up table or each film’s Wikipedia page.")+" Not checked against the "+(aw?"academy’s":"festival’s")+" own site.</p></div></div>";
+  box.innerHTML='<div class="fhead"><nav class="crumb" aria-label="Breadcrumb"><a href="#home">Home</a> › <a href="#festivals">Festivals &amp; Awards</a></nav><h1>'+esc(e.edition)+'</h1><div class="meta">'+fStatusHTML(e)+tierHTML(e)+"<span>"+esc(fRange(e))+"</span>"+(e.country?"<span>"+esc(e.country)+"</span>":"")+"<span>"+esc(plural(films.length,"film","films")+", cinematographer known for "+nd)+"</span>"+links+'</div><p class="legend">Winners are labelled <b>Winner</b> (and shown in red). Names marked <b>★</b> are tracked DoPs; click a cinematographer for their news and other festival films.</p></div><div style="max-width:900px"><div>'+body+'<p class="fsrc" style="margin-top:14px">From Wikipedia: <a href="'+esc(safeUrl(e.url))+'" target="_blank" rel="noopener noreferrer">'+esc(e.edition)+"</a>. "+(aw?"Nominees and winners as listed on that page; cinematographers of the best-film nominees come from each film’s Wikipedia page.":"Cinematographers come from the line-up table or each film’s Wikipedia page.")+" Not checked against the "+(aw?"academy’s":"festival’s")+" own site.</p></div></div>";
 }
 function dopFestHTML(p){
   var hits=festFilms().filter(function(h){return(h.f.dop||[]).some(function(n){return slug(n)===p})});
@@ -1074,7 +1093,7 @@ function navKey(){
   if(v==="watch"||v==="dop")return"watchlist";
   if(v==="festivals"||v==="festival")return"festivals";
   if(v==="pods")return"podcasts";
-  return{tech:"tech",reels:"reels",film:"film",search:"search",saved:"saved",archive:"archive",picks:"picks",article:"picks",scope:"sources",log:"log"}[v]||"";
+  return{tech:"tech",reels:"reels",film:"film",search:"search",saved:"saved",archive:"archive",picks:"archive",article:"archive",scope:"sources",log:"log"}[v]||"";
 }
 function renderNav(){
   var key=navKey(),sig=key+"#"+saved.length;
@@ -1191,7 +1210,7 @@ function renderWatchPanel(){
   feedAll().forEach(function(x){(x.n||[]).forEach(function(n){var k=slug(n);cnt[k]=(cnt[k]||0)+1})});
   var wf=ws.filter(function(w){return!ui.wq||norm(w.name+" "+(w.hints||[]).join(" ")).indexOf(ui.wq)>-1}).slice().sort(function(a,b){return(b.fav?1:0)-(a.fav?1:0)||a.name.localeCompare(b.name,"en")});
   $("watchCount").textContent=ws.length;
-  $("watchBody").innerHTML=wf.length?wf.map(function(w){var k=slug(w.name);return'<tr><td><a href="#dop-'+k+'">'+esc(w.name)+"</a>"+(w.fav?' <span class="fav" title="Favourite: your highest-rated films on Letterboxd">★</span>':"")+(w.added&&Date.now()-ts(w.added)<14*864e5?' <span class="ok-tag">New</span>':"")+'</td><td class="sm">'+esc(hintTxt(w))+"</td>"+checked(nc[w.id])+'<td class="n">'+(cnt[k]||"")+'</td><td><a class="rm" href="'+esc(issueUrl("remove",w.name))+'" target="_blank" rel="noopener noreferrer" title="Opens a pre-filled GitHub issue">Remove</a></td></tr>'}).join(""):'<tr><td colspan="5">'+(ws.length?"No name matches.":(D.wl===null?"Loading…":"The watchlist is empty."))+"</td></tr>";
+  $("watchBody").innerHTML=wf.length?wf.map(function(w){var k=slug(w.name);return'<tr><td><a href="#dop-'+k+'">'+esc(w.name)+"</a>"+(w.fav?' <span class="fav" title="Featured">★</span>':"")+(w.added&&Date.now()-ts(w.added)<14*864e5?' <span class="ok-tag">New</span>':"")+'</td><td class="sm">'+esc(hintTxt(w))+"</td>"+checked(nc[w.id])+'<td class="n">'+(cnt[k]||"")+'</td><td>'+(admin?'<a class="rm" href="'+esc(issueUrl("remove",w.name))+'" target="_blank" rel="noopener noreferrer" title="Opens a pre-filled GitHub issue">Remove</a>':"")+"</td></tr>"}).join(""):'<tr><td colspan="5">'+(ws.length?"No name matches.":(D.wl===null?"Loading…":"The watchlist is empty."))+"</td></tr>";
 }
 function renderList(r){
   var base=listSource(r),title="",sub="",info="";
@@ -1217,13 +1236,13 @@ function renderList(r){
     if(gear.length)info='<h2 class="gearh">New gear</h2><div class="cards">'+gear.map(cardHTML).join("")+"</div>";
     base=base.filter(function(x){return techMatch(x,ui.tg)});
   }
-  else if(r.v==="watch"){title="Watchlist";sub="stories that mention a name in your watchlist";ensureScopeData();renderWatchPanel()}
+  else if(r.v==="watch"){title="Watchlist";sub="stories that mention a tracked cinematographer";ensureScopeData();renderWatchPanel()}
   else{
     var name=findName(r.p);
     title=name||"Cinematographer";
     var w=wlNames().filter(function(x){return slug(x.name)===r.p})[0];
-    if(w){var nc=D.fstate&&D.fstate.nameChecked?D.fstate.nameChecked[w.id]:"";var ig=/^Instagram @([A-Za-z0-9._]+)$/.exec(w.note||"");info='<div class="infobox"><div><b>In your watchlist</b>'+(w.fav?' · <span class="fav">★ Favourite</span>':"")+(ig?' · <a href="https://www.instagram.com/'+esc(ig[1])+'/" target="_blank" rel="noopener noreferrer">Instagram @'+esc(ig[1])+" ↗</a>":"")+(w.hints&&w.hints.length?' · <span class="mute">Other spellings: '+esc(hintTxt(w))+"</span>":"")+(w.note&&!ig?' · <span class="mute">'+esc(w.note)+"</span>":"")+"</div>"+(nc?"<div>Last searched in the news: "+esc(when(ts(nc)))+"</div>":"<div>Not searched yet: the next gather run will look for this name first.</div>")+'<div style="margin-top:6px"><a class="wbtn quiet" href="'+esc(issueUrl("remove",w.name))+'" target="_blank" rel="noopener noreferrer">Remove from watchlist</a></div></div>'}
-    else if(name){info='<div class="infobox"><div><b>Not in your watchlist.</b> Add the name to have the gatherer search the news for it every few hours.</div><div style="margin-top:6px"><a class="wbtn" href="'+esc(issueUrl("add",name))+'" target="_blank" rel="noopener noreferrer">+ Add to watchlist</a> <span class="sm">Opens a pre-filled GitHub issue; click Create.</span></div></div>'}
+    if(w){var nc=D.fstate&&D.fstate.nameChecked?D.fstate.nameChecked[w.id]:"";var ig=/^Instagram @([A-Za-z0-9._]+)$/.exec(w.note||"");info='<div class="infobox"><div><b>Tracked cinematographer</b>'+(w.fav?' · <span class="fav">★ Favourite</span>':"")+(ig?' · <a href="https://www.instagram.com/'+esc(ig[1])+'/" target="_blank" rel="noopener noreferrer">Instagram @'+esc(ig[1])+" ↗</a>":"")+(w.hints&&w.hints.length?' · <span class="mute">Other spellings: '+esc(hintTxt(w))+"</span>":"")+(w.note&&!ig?' · <span class="mute">'+esc(w.note)+"</span>":"")+"</div>"+(nc?"<div>Last searched in the news: "+esc(when(ts(nc)))+"</div>":"<div>Not searched yet: the next gather run will look for this name first.</div>")+(admin?'<div style="margin-top:6px"><a class="wbtn quiet" href="'+esc(issueUrl("remove",w.name))+'" target="_blank" rel="noopener noreferrer">Remove from watchlist</a></div>':"")+"</div>"}
+    else if(name){info=admin?'<div class="infobox"><div><b>Not tracked yet.</b> Add the name to have the gatherer search the news for it every few hours.</div><div style="margin-top:6px"><a class="wbtn" href="'+esc(issueUrl("add",name))+'" target="_blank" rel="noopener noreferrer">+ Add to watchlist</a> <span class="sm">Opens a pre-filled GitHub issue; click Create.</span></div></div>':'<div class="infobox"><div>Stories that mention this cinematographer. The name is not on the tracked list, so only stories found for other reasons appear here.</div></div>'}
     $("listFest").innerHTML=dopFestHTML(r.p);
   }
   var lc={_all:0};base.forEach(function(x){var l=x.l||"en";lc[l]=(lc[l]||0)+1;lc._all++});
@@ -1267,7 +1286,7 @@ function renderArticle(id){
   var kindTxt2={Direct:"First-hand source",Secondary:"Secondary analysis"}[a.kind]||a.kind;
   var meta=["<span>"+esc(a.source)+"</span>","<span>"+esc(dateTxt)+"</span>",a.duration?"<span>"+esc(a.duration)+"</span>":"",a.lang?"<span>"+esc(a.lang)+"</span>":"",kindTxt2?"<span>"+esc(kindTxt2)+"</span>":"",'<span class="ok-tag">Checked</span>'].join("");
   var dopFeed=feedAll().filter(function(x){return(x.n||[]).some(function(n){return ds.indexOf(n)>-1})}).slice(0,5);
-  box.innerHTML='<article class="art"><nav class="crumb" aria-label="Breadcrumb"><a href="#home">Home</a> › <a href="#picks">Editor\'s picks</a></nav><h1>'+esc(a.title||"Untitled")+'</h1><div class="meta">'+meta+"</div>"+(a.dek?'<p class="lede">'+esc(a.dek)+"</p>":"")+(facts.length?'<dl class="facts">'+facts.map(function(x){return"<dt>"+x[0]+"</dt><dd>"+x[1]+"</dd>"}).join("")+"</dl>":"")+'<div class="art-body">'+(a.points||[]).map(function(p){return"<p>"+esc(p)+"</p>"}).join("")+"</div>"+(a.gear?'<div class="spec"><b>Camera · lenses · format</b><span>'+esc(a.gear)+"</span></div>":"")+'<div class="actions">'+(url?'<a class="cta" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Read / watch the original at '+esc(a.source||host(url))+" ↗</a>":"")+saveBtn("a",a.id,true)+'</div><div class="verify"><b>How it was checked:</b> '+esc(a.verify||"Not recorded.")+(a.statusNote?"<br><b>Note:</b> "+esc(a.statusNote):"")+"</div>"+(dopFeed.length?'<section class="rel"><h2 class="box-h"><span>More news about '+esc(ds[0]||"this DoP")+"</span></h2>"+dopFeed.map(function(x){return rowHTML(x,false,true)}).join("")+"</section>":"")+"</article>";
+  box.innerHTML='<article class="art"><nav class="crumb" aria-label="Breadcrumb"><a href="#home">Home</a> › <a href="#archive-picks">Editor\'s Picks (Archived)</a></nav><h1>'+esc(a.title||"Untitled")+'</h1><div class="meta">'+meta+"</div>"+(a.dek?'<p class="lede">'+esc(a.dek)+"</p>":"")+(facts.length?'<dl class="facts">'+facts.map(function(x){return"<dt>"+x[0]+"</dt><dd>"+x[1]+"</dd>"}).join("")+"</dl>":"")+'<div class="art-body">'+(a.points||[]).map(function(p){return"<p>"+esc(p)+"</p>"}).join("")+"</div>"+(a.gear?'<div class="spec"><b>Camera · lenses · format</b><span>'+esc(a.gear)+"</span></div>":"")+'<div class="actions">'+(url?'<a class="cta" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Read / watch the original at '+esc(a.source||host(url))+" ↗</a>":"")+saveBtn("a",a.id,true)+'</div><div class="verify"><b>How it was checked:</b> '+esc(a.verify||"Not recorded.")+(a.statusNote?"<br><b>Note:</b> "+esc(a.statusNote):"")+"</div>"+(dopFeed.length?'<section class="rel"><h2 class="box-h"><span>More news about '+esc(ds[0]||"this DoP")+"</span></h2>"+dopFeed.map(function(x){return rowHTML(x,false,true)}).join("")+"</section>":"")+"</article>";
 }
 
 /* ---------- reader: stories open inside the site ----------
@@ -1796,18 +1815,40 @@ function renderPods(){
 }
 
 /* ---------- search, archive, saved ---------- */
+// The archive's search index (data/feed/search/index.json and one file per month, from scripts/build-indexes.mjs)
+// loads only when Search is opened or typed into, once per visit, and stays in memory.
+var SX=null,sxP=null;
+function loadSearchIndex(){
+  if(sxP)return sxP;
+  sxP=getJSON("feed/search/index.json").then(function(ix){
+    var months=Array.isArray(ix&&ix.months)?ix.months.map(function(m){return m[0]}).filter(function(m){return/^\d{4}-\d{2}$/.test(m)}):[];
+    return settle(months.map(function(m){return getJSON("feed/search/"+m+".json")})).then(function(r){
+      var L=[];r.forEach(function(x){if(x.ok&&Array.isArray(x.v))x.v.forEach(function(e){if(e&&typeof e.id==="string"){e._h=norm([e.t,e.te,e.s,(e.n||[]).join(" "),KIND_LABEL[e.k]||e.k].join(" "));L.push(e)}})});
+      SX={list:L,total:(ix&&ix.total)||L.length};
+      if(ui.r.v==="search")renderSearch();
+    });
+  }).catch(function(){sxP=null;SX={list:[],total:0,failed:true};if(ui.r.v==="search")renderSearch()});
+  return sxP;
+}
+// A story known only from the archive index: enough to list it; opening it goes through the id map (#read-<id>)
+function sxItem(e){return{id:e.id,t:e.t,te:e.te,s:e.s,k:e.k,n:e.n,m:"t",at:e.d+"T12:00:00Z",fromIndex:1}}
 function renderSearch(){
+  loadSearchIndex();
+  $("searchNote").textContent=SX&&!SX.failed?"Searches all "+SX.total.toLocaleString("en-GB")+" stories in the archive (titles in their original language and in English, cinematographers, sources, type), the festival and awards line-ups and the film news.":SX&&SX.failed?"The archive index could not be loaded: searching the stories loaded on this device, the festival line-ups and the film news.":"Loading the archive index…";
   if(!ui.q){$("searchCount").textContent="";$("searchBody").innerHTML='<p class="empty">Type a cinematographer, film, topic or source.</p>';return}
   var F=feedAll().filter(function(x){return fhay(x).indexOf(ui.q)>-1});
+  var have=new Set(F.map(function(x){return x.id})),loadedIds=new Set(feedAll().map(function(x){return x.id}));
+  var OLD=SX?SX.list.filter(function(e){return!loadedIds.has(e.id)&&!have.has(e.id)&&e._h.indexOf(ui.q)>-1}).map(sxItem):[];
+  var nLoaded=F.length;F=F.concat(OLD).sort(byFt);
   var A=D.arts.filter(function(a){return norm([a.dop,a.title,a.work,a.source,a.dek,(a.points||[]).join(" ")].join(" ")).indexOf(ui.q)>-1});
   var FF=festFilms().filter(function(h){var f=h.f;return norm([f.t,f.o,(f.dir||[]).join(" "),(f.dop||[]).join(" "),(f.g||[]).join(" "),h.e.name].join(" ")).indexOf(ui.q)>-1}).slice(0,40);
   var FN=filmAll().filter(function(x){return fhay(x).indexOf(ui.q)>-1});
-  $("searchCount").textContent=[plural(F.length,"story","stories"),FF.length?plural(FF.length,"festival film","festival films"):"",FN.length?plural(FN.length,"film news story","film news stories"):"",A.length?plural(A.length,"pick","picks"):""].filter(Boolean).join(", ");
+  $("searchCount").textContent=[plural(F.length,"story","stories")+(OLD.length?" ("+OLD.length+" from the archive)":""),FF.length?plural(FF.length,"festival film","festival films"):"",FN.length?plural(FN.length,"film news story","film news stories"):"",A.length?plural(A.length,"pick","picks"):""].filter(Boolean).join(", ");
   var ff=FF.length?'<h2 class="box-h mt"><span>At the festivals</span></h2><ul class="films">'+FF.map(function(h){var f=h.f;return'<li class="film'+((f.won||[]).length?" won":"")+'">'+posterHTML(f)+'<div class="fb"><h3>'+esc(f.t)+(f.o?'<span class="orig">'+esc(f.o)+"</span>":"")+"</h3>"+genreHTML(f)+'<div class="cr"><span><em>Festival</em><a href="#festival-'+esc(h.e.id)+'">'+esc(fShort(h.e))+"</a></span>"+((f.dir||[]).length?"<span><em>Director</em>"+esc(f.dir.join(", "))+"</span>":"")+"<span><em>Cinematographer</em>"+((f.dop||[]).length?dopLinks(f.dop):'<span class="na">not listed</span>')+"</span></div>"+((f.won||[]).length?'<div class="aw">'+f.won.map(function(w){return"<b>★ "+esc(w)+"</b>"}).join("")+"</div>":"")+"</div></li>"}).join("")+"</ul>":"";
   $("searchBody").innerHTML=(F.length?byDay(F.slice(0,80),true):'<p class="empty">No stories match.</p>')+ff+(FN.length?'<h2 class="box-h mt"><span>Film News</span><a href="#film">All ›</a></h2>'+FN.slice(0,30).map(function(x){return rowHTML(x,true,true)}).join(""):"")+(A.length?'<h2 class="box-h mt"><span>Editor\'s picks</span></h2>'+A.map(pickRow).join(""):"");
 }
 function renderArchive(){
-  $("aMode").innerHTML=[["f","Stories by day"]].concat(D.arts.length?[["a","Editor's picks"]]:[]).map(function(m){return'<button type="button" class="chip" data-am="'+m[0]+'" aria-pressed="'+(ui.amode===m[0])+'">'+m[1]+"</button>"}).join("");
+  $("aMode").innerHTML=[["f","Stories by day"]].concat(D.arts.length?[["a","Editor's Picks (Archived)"]]:[]).map(function(m){return'<button type="button" class="chip" data-am="'+m[0]+'" aria-pressed="'+(ui.amode===m[0])+'">'+m[1]+"</button>"}).join("");
   var el=$("archiveList");
   if(ui.amode==="a"){
     var A=D.arts.filter(function(a){return!ui.aq||norm(a.title+" "+a.dop+" "+a.source).indexOf(ui.aq)>-1});
@@ -1918,7 +1959,9 @@ function parseHash(){
   if((m=/^film-(.+)$/.exec(h)))return{v:"film",p:CATS.some(function(c){return c[0]===m[1]})?m[1]:""};
   if((m=/^dop-(.+)$/.exec(h)))return{v:"dop",p:m[1]};
   if((m=/^festival-(.+)$/.exec(h)))return{v:"festival",p:m[1]};
-  var simple={latest:"latest",tech:"tech",reels:"reels",podcasts:"pods",watchlist:"watch",festivals:"festivals",picks:"picks",archive:"archive",saved:"saved",sources:"scope",log:"log",search:"search",film:"film"};
+  // Editor's Picks (no longer updated) live in the Archive: old #picks links open it with that filter on
+  if(h==="picks"||h==="archive-picks")return{v:"archive",picks:true,canon:h==="picks"?"archive-picks":""};
+  var simple={latest:"latest",tech:"tech",reels:"reels",podcasts:"pods",watchlist:"watch",festivals:"festivals",archive:"archive",saved:"saved",sources:"scope",log:"log",search:"search",film:"film"};
   return simple[h]?{v:simple[h]}:{v:"home"};
 }
 function viewOf(v){return v==="latest"||v==="tech"||v==="watch"||v==="dop"||v==="film"?"list":v}
@@ -1932,7 +1975,6 @@ function renderView(){
   else if(v==="list")renderList(r);
   else if(v==="festivals")renderFestivals();
   else if(v==="festival")renderFestival(r.p);
-  else if(v==="picks")renderPicks();
   else if(v==="article")renderArticle(r.p);
   else if(v==="read")renderRead(r.p);
   else if(v==="reels")renderReels(r.p);
@@ -1956,12 +1998,13 @@ function route(first){
   if(ui.r.v!=="reels")prevHash=(location.hash||"#home").slice(1);
   if(ui.r.v==="dop"||ui.r.v==="watch")ensureScopeData();
   ui.awScroll=!!ui.r.awards;
+  if(ui.r.v==="archive")ui.amode=ui.r.picks?"a":(prev.v==="archive"?ui.amode:"f");
   refresh();
   if(!first){
     window.scrollTo(0,0);
     ["#navIn a[aria-current]",'#latestPills a[aria-current]'].forEach(function(s){var cur=document.querySelector(s);if(cur&&cur.scrollIntoView)cur.scrollIntoView({block:"nearest",inline:"center"})});
 
-    if(ui.r.v==="search")$("sq").focus();
+    if(ui.r.v==="search"){$("sq").focus();loadSearchIndex()}
   }
 }
 window.addEventListener("hashchange",function(){route(false)});
@@ -2025,6 +2068,7 @@ document.addEventListener("keydown",function(e){
 onChip("aMode","data-am",function(v){ui.amode=v});
 function onSearch(e){
   var raw=e.target.value;ui.q=norm(raw.trim());
+  loadSearchIndex();
   if(ui.r.v!=="search"){if(ui.q)location.hash="search"}else renderSearch();
 }
 $("sq").addEventListener("input",onSearch);
@@ -2037,7 +2081,7 @@ $("addForm").addEventListener("submit",function(e){
   msg.hidden=false;
   if(name.length<3||name.length>60||/https?:|www\.|@/.test(name)){msg.className="msg bad";msg.textContent="Enter a name of 3 to 60 characters.";return}
   var w=wlFind(name);
-  if(w){msg.className="msg";msg.innerHTML=esc(w.name)+' is already in your watchlist. <a href="#dop-'+slug(w.name)+'">See their stories ›</a>';return}
+  if(w){msg.className="msg";msg.innerHTML=esc(w.name)+' is already tracked. <a href="#dop-'+slug(w.name)+'">See their stories ›</a>';return}
   var url=issueUrl("add",name,hints),win=window.open(url,"_blank");
   if(win){try{win.opener=null}catch(err){}}
   msg.className="msg ok";
@@ -2102,7 +2146,8 @@ $("install").addEventListener("click",function(){
   installEvt.prompt();
   Promise.resolve(installEvt.userChoice).then(function(){installEvt=null;$("install").hidden=true},function(){});
 });
-if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){
+// Registered on the live site (https); on localhost only with ?sw=1, so local edits are never hidden by a cached copy
+if("serviceWorker" in navigator&&((location.protocol==="https:"&&location.hostname!=="localhost")||(location.hostname==="localhost"&&/[?&]sw=1\b/.test(location.search)))){
   // A new version of the site takes over in the background: offer a reload instead of waiting for the next visit
   var hadSW=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener("controllerchange",function(){if(hadSW)toast("The site was updated. Tap to reload.",function(){location.reload()})});
@@ -2201,6 +2246,48 @@ setInterval(poll,POLL_MS);
 document.addEventListener("visibilitychange",function(){if(!document.hidden&&Date.now()-lastPoll>120000)poll()});
 window.addEventListener("online",function(){if(Date.now()-lastPoll>30000)poll()});
 
+document.documentElement.classList.toggle("admin",admin);
+$("adminExit").addEventListener("click",function(){try{localStorage.removeItem(ADMIN_KEY)}catch(e){}admin=false;document.documentElement.classList.remove("admin");navSig="";refresh();toast("Admin mode is off.")});
+// Backup: saved stories and podcast positions in one versioned JSON file; import checks the file, then merges
+// (no duplicates, nothing deleted; the more recent podcast position wins)
+var BK_VERSION=1;
+function bkMsg(t,bad){var m=$("bkMsg");m.hidden=false;m.className="msg "+(bad?"bad":"ok");m.textContent=t}
+$("bkExport").addEventListener("click",function(){
+  var data={app:"The DoP Gazette",version:BK_VERSION,exportedAt:new Date().toISOString(),saved:saved,podcastProgress:posAll()};
+  var blob=new Blob([JSON.stringify(data,null,1)],{type:"application/json"}),a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download="dop-gazette-backup-"+dayKey(Date.now())+".json";document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000);
+  bkMsg("Backup saved: "+plural(saved.length,"story","stories")+", "+plural(Object.keys(data.podcastProgress).length,"podcast position","podcast positions")+".");
+});
+function bkCheck(d){
+  if(!d||typeof d!=="object"||Array.isArray(d))return"This is not a DoP Gazette backup file.";
+  if(d.version!==BK_VERSION)return"Unsupported backup version ("+esc(String(d.version))+").";
+  if(!Array.isArray(d.saved))return"The backup has no list of saved stories.";
+  if(d.podcastProgress!==undefined&&(typeof d.podcastProgress!=="object"||Array.isArray(d.podcastProgress)||d.podcastProgress===null))return"The podcast positions in the backup are malformed.";
+  return"";
+}
+$("bkFile").addEventListener("change",function(e){
+  var f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;
+  if(f.size>5e6){bkMsg("This file is too large to be a backup.",true);return}
+  f.text().then(function(txt){
+    var d;try{d=JSON.parse(txt)}catch(err){bkMsg("The file is not valid JSON, nothing was imported.",true);return}
+    var why=bkCheck(d);if(why){bkMsg(why+" Nothing was imported.",true);return}
+    var added=0,skipped=0;
+    d.saved.forEach(function(x){
+      if(!x||(x.kind!=="f"&&x.kind!=="a")||typeof x.id!=="string"||!x.id||x.id.length>40){skipped++;return}
+      if(isSaved(x.kind,x.id))return;
+      var clean={};Object.keys(x).forEach(function(k){var v=x[k];if(v==null||typeof v==="string"||typeof v==="number"||(Array.isArray(v)&&v.every(function(y){return typeof y==="string"})))clean[k]=v});
+      if(clean.u&&!safeUrl(clean.u))delete clean.u;if(clean.i&&!safeUrl(clean.i))delete clean.i;if(clean.au&&!safeUrl(clean.au))delete clean.au;
+      saved.push(clean);added++;
+    });
+    saved.sort(function(a,b){return ts(b.savedAt)-ts(a.savedAt)});storeSaved();
+    var pos=posAll(),pAdded=0;
+    Object.keys(d.podcastProgress||{}).forEach(function(id){var v=d.podcastProgress[id];if(!v||typeof v.t!=="number"||id.length>40)return;if(!pos[id]||(v.at||0)>(pos[id].at||0)){pos[id]={t:Math.max(0,Math.round(v.t)),d:Math.max(0,Math.round(+v.d||0)),done:v.done?1:0,at:+v.at||Date.now()};pAdded++}});
+    try{localStorage.setItem(POS_KEY,JSON.stringify(pos))}catch(err){}
+    bkMsg("Imported "+plural(added,"story","stories")+" and "+plural(pAdded,"podcast position","podcast positions")+(skipped?" ("+skipped+" invalid entries skipped)":"")+".");
+    renderSaved();navSig="";renderNav();
+  },function(){bkMsg("The file could not be read.",true)});
+});
 plRestore();
 route(true);
 loadAll();
