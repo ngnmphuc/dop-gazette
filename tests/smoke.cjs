@@ -49,7 +49,7 @@ server.listen(0, async () => {
     const word = await p.evaluate(() => { const t = (document.querySelector("#archiveList .it h3 a, #v-home .it h3 a") || {}).textContent || ""; return (t.match(/[A-Za-z]{6,}/) || [""])[0]; });
     await go("search", 1500); await p.fill("#sq", word); await p.waitForTimeout(1500);
     check(await p.evaluate(() => document.querySelectorAll("#searchBody .it").length > 0), `search finds “${word}”`);
-    check(await p.evaluate(() => /Searching (all|\d)/.test(document.getElementById("searchNote").textContent)), "search shows its coverage");
+    check(await p.evaluate(() => /Searched (all \d+ months?|\d+\/\d+ months)/.test(document.getElementById("searchNote").textContent)), "search shows its coverage");
     // An archive story opens from its id
     const id = await p.evaluate(() => { const a = document.querySelector('#searchBody a[href^="#read-"]'); return a ? a.getAttribute("href").slice(6) : ""; });
     await go("read-" + id, 1500);

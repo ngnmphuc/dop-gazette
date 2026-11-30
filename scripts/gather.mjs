@@ -1017,12 +1017,12 @@ index.last = { at: NOW_ISO, added: items.length, req: stats.req, fail: stats.fai
 
 state.updatedAt = NOW_ISO;
 state.config = {
-  feeds: CFG.feeds.map((f) => ({ id: f.id, name: f.name, type: f.type, core: !!f.core, lang: f.lang, url: f.url })),
+  feeds: CFG.feeds.map((f) => ({ id: f.id, name: f.name, type: f.type, core: !!f.core, lang: f.lang, url: f.url, region: f.region, note: f.note, alt: f.alt ? true : undefined })),
   podcasts: [...CFG.podcasts.map((p) => ({ id: p.id, name: p.name, core: !!p.core })), ...state.discovered.podcasts.map((p) => ({ id: p.id, name: p.name, discovered: true }))],
-  youtube: CFG.youtube.map((c) => ({ id: c.id, handle: c.handle || "", name: c.name || "", channelId: c.channelId || "", filter: c.filter, core: !!c.core })),
+  youtube: CFG.youtube.map((c) => ({ id: c.id, handle: c.handle || "", name: c.name || "", channelId: c.channelId || "", filter: c.filter, core: !!c.core, region: c.region, note: c.note })),
   auto: state.auto.feeds.map((f) => ({ id: f.id, name: f.name, url: f.url, home: f.home, from: f.from, lang: f.lang, added: f.added, blocked: autoBlocked(hostOf(f.home || f.url)) || undefined })),
   pending: state.auto.pending.map((p) => ({ host: p.host, name: p.name, url: p.url, home: p.home, from: p.from, found: p.found })),
-  sites: (CFG.siteSearches || []).map((x) => ({ name: x.name, site: x.site, days: x.days || 30, type: x.type || "craft", core: !!x.core })),
+  sites: (CFG.siteSearches || []).map((x) => ({ name: x.name, site: x.site, days: x.days || 30, type: x.type || "craft", core: !!x.core, region: x.region, note: x.note })),
   queries: { general: CFG.general.length, native: CFG.native.length, names: WATCH.length },
 };
 

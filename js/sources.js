@@ -1,6 +1,6 @@
 // sources.js: Sources & Methodology, Gather log, Saved (export/import backup).
 // ES module, loaded by index.html without a build step.
-import { $, D, LANG, VIA, ensureLogData, ensureScopeData, esc, findFeed, host, nk, plural, safeUrl, saveBtn, saved, ts, ui, when } from "./state.js";
+import { $, D, LANG, VIA, ensureLogData, ensureScopeData, esc, feedAll, findFeed, host, nk, plural, safeUrl, saveBtn, saved, ts, ui, when } from "./state.js";
 import { rowHTML } from "./feed.js";
 import { wlNames } from "./watchlist.js";
 import { pickRow } from "./archive.js";
@@ -26,6 +26,9 @@ function healthBadge(h){
   if((h.fails||0)>=4)return badge("Resting","rest")+'<div class="sm">'+esc(h.lastErr||"")+"</div>";
   return badge("Error","bad")+'<div class="sm">'+esc(h.lastErr||"")+"</div>";
 }
+// Region from the site's country domain (example.co.uk → UK); generic domains (.com, .org…) show no region
+var TLD_REGION={uk:"UK",fr:"France",de:"Germany",it:"Italy",es:"Spain",pt:"Portugal",br:"Brazil",mx:"Mexico",ar:"Argentina",kr:"South Korea",jp:"Japan",cn:"China",tw:"Taiwan",hk:"Hong Kong",vn:"Vietnam",th:"Thailand",in:"India",au:"Australia",nz:"New Zealand",ca:"Canada",ie:"Ireland",nl:"Netherlands",be:"Belgium",dk:"Denmark",se:"Sweden",no:"Norway",fi:"Finland",pl:"Poland",cz:"Czechia",ru:"Russia",tr:"Turkey",at:"Austria",ch:"Switzerland",id:"Indonesia",ph:"Philippines",ir:"Iran",za:"South Africa",gr:"Greece",ro:"Romania",hu:"Hungary"};
+function regionOf(u){var h=host(u||"");if(/(^|\.)youtube\.com$/.test(h))return"";var t=h.split(".").pop();return TLD_REGION[t]||""}
 function renderScope(){
   ensureScopeData();
   var st=D.fstate||{},feeds=st.feeds||{},cfg=st.config||{},rows=[],eng=st.eng||{};
@@ -34,17 +37,21 @@ function renderScope(){
   function scope(core,mode){return core?"cinematography · every story":mode==="craft"?"cinematography · stories about the image":mode==="tech"?"gear & technique":mode==="local"?"Vietnamese press · cinematography stories only":"film press · cinematography stories only"}
   // Tiers as on the page: 1 cinematography-only and cinematography-craft sources, 2 specialist podcasts and talk
   // channels, 3 film press, automatic feeds and site searches of general outlets, 4 gear and makers
-  (cfg.podcasts||[]).forEach(function(p){var h=feeds[p.id];rows.push({tier:p.core?1:2,name:(h&&h.name)||p.name,kind:"Podcast · "+(p.core?scope(true):p.discovered?"found automatically":scope(false,"craft")),h:h,url:h&&h.page})});
-  (cfg.feeds||[]).forEach(function(f){rows.push({tier:f.core||f.type==="craft"?1:f.type==="tech"?4:3,name:f.name,kind:"RSS · "+scope(f.core,f.type),h:feeds[f.id],url:f.url})});
-  (cfg.sites||[]).forEach(function(s){var g=eng.gnews;rows.push({tier:s.core||(s.type||"craft")==="craft"?1:s.type==="tech"?4:3,name:s.name,kind:"Google News site search · "+scope(s.core,s.type)+" (no RSS that GitHub’s servers can read)",h:g?{lastTry:g.lastTry,ok:!g.fails,fails:g.fails,lastErr:g.lastErr,lastOk:g.lastOk}:null,url:"https://"+s.site})});
-  (cfg.auto||[]).filter(function(f){return!f.blocked}).forEach(function(f){rows.push({tier:3,name:f.name,kind:"RSS found automatically"+(f.from?" · "+(FROM[f.from]||f.from):""),h:feeds[f.id],url:f.home||f.url})});
-  (cfg.youtube||[]).forEach(function(c){var h=feeds[c.id];rows.push({tier:c.core?1:c.filter==="tech"?4:2,name:(h&&h.name)||c.name||"@"+c.handle,kind:"YouTube · "+scope(c.core,c.filter==="all"?"craft":c.filter==="tech"?"tech":"film"),h:h,url:c.handle?"https://www.youtube.com/@"+c.handle:"https://www.youtube.com/channel/"+c.channelId})});
+  (cfg.podcasts||[]).forEach(function(p){var h=feeds[p.id];rows.push({tier:p.core?1:2,name:(h&&h.name)||p.name,kind:"Podcast · "+(p.core?scope(true):p.discovered?"found automatically":scope(false,"craft")),h:h,url:h&&h.page,c:p,lim:p.discovered?"Found automatically on Apple Podcasts; episodes need a cinematography term. ":""})});
+  (cfg.feeds||[]).forEach(function(f){rows.push({tier:f.core||f.type==="craft"?1:f.type==="tech"?4:3,name:f.name,kind:"RSS · "+scope(f.core,f.type),h:feeds[f.id],url:f.url,c:f,lim:(f.alt?"Read from an alternate feed address. ":"")+(f.core?"":f.type==="tech"?"Only cine gear and technique are kept. ":"Only stories with cinematography terms are kept. ")})});
+  (cfg.sites||[]).forEach(function(s){var g=eng.gnews;rows.push({tier:s.core||(s.type||"craft")==="craft"?1:s.type==="tech"?4:3,name:s.name,kind:"Google News site search · "+scope(s.core,s.type),h:g?{lastTry:g.lastTry,ok:!g.fails,fails:g.fails,lastErr:g.lastErr,lastOk:g.lastOk}:null,url:"https://"+s.site,c:s,lim:"Read through the Google News fallback: the site has no feed that GitHub’s servers can read (blocked or refused, e.g. HTTP 403/520). Only headlines Google News indexes from the past "+(s.days||30)+" days; publication dates are Google’s. "})});
+  (cfg.auto||[]).filter(function(f){return!f.blocked}).forEach(function(f){rows.push({tier:3,name:f.name,kind:"RSS found automatically"+(f.from?" · "+(FROM[f.from]||f.from):""),h:feeds[f.id],url:f.home||f.url,c:f,lim:"Approved feed found on the outlet’s home page; only stories with cinematography terms are kept. "})});
+  (cfg.youtube||[]).forEach(function(c){var h=feeds[c.id];rows.push({tier:c.core?1:c.filter==="tech"?4:2,name:(h&&h.name)||c.name||"@"+c.handle,kind:"YouTube · "+scope(c.core,c.filter==="all"?"craft":c.filter==="tech"?"tech":"film"),h:h,c:c,lim:c.core?"":"Judged on the video title only (descriptions list crew credits under every clip). ",url:c.handle?"https://www.youtube.com/@"+c.handle:"https://www.youtube.com/channel/"+c.channelId})});
   var okN=rows.filter(function(r){return r.h&&r.h.ok}).length;
   $("gsCount").textContent=rows.length?okN+"/"+rows.length:"…";
   var q=cfg.queries||{};
   function engTxt(e){return e?(e.fails?"failing ("+e.lastErr+")":"working"):"not run yet"}
   $("engSum").textContent=D.fstate?"Search: Bing News "+engTxt(eng.bing)+", Google News "+engTxt(eng.gnews)+". The gatherer rotates "+(q.general||0)+" English queries, "+(q.native||0)+" native-language queries and "+(q.names||0)+" watchlist names. Only cinematography stories are kept: cinematography-only outlets keep everything, other cinematography outlets keep stories about the image (camera, light, lenses, color), gear outlets keep cine gear and technique, and everything else needs a cinematography term, a watchlist DoP or cine gear. Headlines and snippets in other languages are translated to English automatically (original title shown underneath).":"Loading source status…";
-  $("gsBody").innerHTML=rows.length?rows.map(function(r){var u=safeUrl(r.url);return"<tr><td>"+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(r.name)+"</a>":esc(r.name))+"</td><td>"+esc(r.kind)+'</td><td class="sm">'+esc(TIER_LABEL[r.tier]||"")+"</td><td>"+healthBadge(r.h)+"</td>"+checked(r.h&&r.h.lastOk)+'<td class="n">'+(r.h&&r.h.n?r.h.n:"")+"</td></tr>"}).join(""):'<tr><td colspan="6">'+(D.fstate===false?"Could not load source status.":"Loading…")+"</td></tr>";
+  // Languages actually seen in the stories loaded from each source (configured language first)
+  var seenLang={};feedAll().forEach(function(x){var k=String(x.s||"").toLowerCase();if(!k||!x.l)return;(seenLang[k]||(seenLang[k]={}))[x.l]=1});
+  function regionLang(r){var c=r.c||{},reg=c.region||regionOf(r.url),langs=[];if(c.lang)langs.push(c.lang);Object.keys(seenLang[String(r.name||"").toLowerCase()]||{}).forEach(function(l){if(langs.indexOf(l)<0)langs.push(l)});return[reg,langs.map(function(l){return LANG[l]||l}).join(", ")].filter(Boolean).join(" · ")||"—"}
+  function limits(r){var t=(r.lim||"")+(r.c&&r.c.note&&!/^Instagram/.test(r.c.note)?r.c.note+". ":""),e=r.h&&r.h.lastErr?String(r.h.lastErr):"";if(e&&r.h&&!r.h.ok)t+="Last attempt failed: "+e.slice(0,80)+(/\b(403|451|520|521|429)\b/.test(e)?" (the site refuses GitHub’s servers)":"")+". ";return t.trim()||"—"}
+  $("gsBody").innerHTML=rows.length?rows.map(function(r){var u=safeUrl(r.url);return"<tr><td>"+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(r.name)+"</a>":esc(r.name))+"</td><td>"+esc(r.kind)+'</td><td class="sm">'+esc(TIER_LABEL[r.tier]||"")+'</td><td class="sm">'+esc(regionLang(r))+"</td><td>"+healthBadge(r.h)+"</td>"+checked(r.h&&r.h.lastOk)+'<td class="n">'+(r.h&&r.h.n?r.h.n:"")+'</td><td class="sm lim">'+esc(limits(r))+"</td></tr>"}).join(""):'<tr><td colspan="6">'+(D.fstate===false?"Could not load source status.":"Loading…")+"</td></tr>";
   var tried=st.auto&&st.auto.tried?st.auto.tried:{};
   // New RSS feeds wait for the owner's approval (config/gather.json approvedFeeds) before they are read
   function readingHost(d){return(cfg.auto||[]).some(function(f){return host(f.home||f.url)===d})}

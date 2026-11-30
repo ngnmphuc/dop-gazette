@@ -4,6 +4,7 @@
    Festival line-ups come from Wikipedia (data/festivals.json). */
 :root{
   --player-offset:0px;
+  --admin-offset:0px;
   --bg:#FFFFFF;--bg2:#F4F4F1;--ink:#232323;--head:#111111;--mute:#6D6D69;--line:#E3E3DF;
   --brand:#A3132B;--onbrand:#FFFFFF;--link:#0F5299;--tally:#DD2A1E;--ok:#1C7A4A;--warn:#9A6200;
   --gold:#C08A00;--gold-ink:#7A5200;--gold-bg:#FBF1D6;--film:#1D6A88;
@@ -343,8 +344,10 @@ html.reels-on,html.reels-on body{overflow:hidden}
 .pl-seek input{width:100%;min-width:0;margin:0;accent-color:var(--brand)}
 .pl-rate{border:1px solid var(--line)}
 @media (min-width:900px){.player{grid-template-columns:auto minmax(160px,260px) auto minmax(0,1fr) auto;grid-template-areas:"art meta ctl seek x";padding-block:10px calc(10px + env(safe-area-inset-bottom,0px))}}
-body.has-player{padding-bottom:116px}
-@media (min-width:900px){body.has-player{padding-bottom:76px}}
+/* Room under the page for what is fixed at the bottom: the podcast player (its measured height, --player-offset)
+   and the owner's "Admin mode · Exit" bar, so neither covers Show more, paging or the footer links */
+.foot{padding-bottom:calc(30px + var(--player-offset) + var(--admin-offset)) !important}
+:root.admin{--admin-offset:48px}
 body.has-player .toast{bottom:calc(126px + env(safe-area-inset-bottom,0px))}
 
 /* list pages, tools */
@@ -571,3 +574,12 @@ a.chip{text-decoration:none}
 a.chip[aria-current="page"]{background:var(--head);border-color:var(--head);color:var(--bg)}
 /* first paint: views wait for the router (see the inline script in index.html) */
 .js-boot main .view{visibility:hidden}
+/* reader access badge and fallback card */
+.rd-access{margin:10px 0 6px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:12.5px}
+.rd-badge{display:inline-block;padding:2px 8px;border-radius:3px;font-weight:600;letter-spacing:.02em}
+.rd-badge.full{background:var(--brand);color:#fff}
+.rd-badge.sum{border:1px solid var(--line);color:var(--ink);background:var(--bg2)}
+.rd-card-img{display:block;width:100%;max-height:300px;object-fit:cover;border-radius:3px;margin:0 0 12px}
+.rd-card-act{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+/* Sources table: notes column stays readable */
+td.lim{min-width:200px;max-width:340px;line-height:1.45}

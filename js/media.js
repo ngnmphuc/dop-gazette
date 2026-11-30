@@ -69,7 +69,7 @@ function rlActivate(i){
   if(i>=rl.shown-6)rlMore(rl.shown+30);
   if(i>=rl.list.length-4)rlExtend();
   var box=$("rlFeed").querySelector('.reel[data-i="'+i+'"] .rl-media');
-  if(box)box.insertAdjacentHTML("beforeend",reelFrame(x));
+  if(box&&!$("rlFeed").querySelector(".rl-frame"))box.insertAdjacentHTML("beforeend",reelFrame(x));
   try{history.replaceState(null,"","#reels-"+encodeURIComponent(x.id))}catch(e){}
 }
 // Virtual mounting: only the reel on screen has a player (one iframe at a time, rlStop removes the last one), and
@@ -93,7 +93,9 @@ function rlExtend(){
     rlMore(rl.shown+30);
   },function(){rl.loading=false});
 }
-function rlStop(){var f=$("rlFeed").querySelector(".rl-frame");if(f)f.remove();rl.cur=-1}
+// Removes every player (there should be one): the src is blanked first so iOS Safari stops the video and frees its
+// memory at once, then the element leaves the DOM
+function rlStop(){$("rlFeed").querySelectorAll(".rl-frame").forEach(function(f){try{f.src="about:blank"}catch(e){}f.remove()});rl.cur=-1}
 function rlClose(){location.hash=rl.back||"home"}
 function rlLeave(){
   if(!rl.open)return;

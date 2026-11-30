@@ -96,7 +96,7 @@ function loadText(x,quiet){
   var u=safeUrl(x.u);if(!u)return;
   if(rdMem[x.id]){showText(x,rdMem[x.id],quiet);return}
   if(!quiet){
-    el.innerHTML=rdLede(x)+'<p class="rd-msg" role="status"><span class="spin" aria-hidden="true"></span>Fetching the full text from '+esc(x.s||host(u))+'…<a class="rd-slow" id="rdSlow" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" hidden>Taking a while? Open original ↗</a></p>';
+    el.innerHTML=rdBadge(false,"Fetching full text…")+rdLede(x)+'<p class="rd-msg" role="status"><span class="spin" aria-hidden="true"></span>Fetching the full text from '+esc(x.s||host(u))+'…<a class="rd-slow" id="rdSlow" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" hidden>Taking a while? Open original ↗</a></p>';
     // After 4.5 seconds still loading: a quiet way out to the original
     setTimeout(function(){var sl=$("rdSlow");if(sl&&G.rdFor===x.id)sl.hidden=false},4500);
   }
@@ -122,9 +122,14 @@ function fetchText(u){
     var startJ=new Promise(function(res){jinaGo=res;setTimeout(res,1500)});
     var wp=tryWp(u,stop.signal).catch(function(e){jinaGo();throw e});
     var jina=startJ.then(function(){if(stop.signal.aborted)throw new Error("cancelled");return tryJina(u,false,stop.signal)});
-    return anyOf([wp,jina]).then(function(r){stop.abort();return r},function(errs){throw(errs[1]&&errs[1].message!=="cancelled"?errs[1]:errs[0])||new Error("no article")});
+    // Hard cap: whatever the two sources do, the reader gives up after RD_HARD ms and shows the fallback card
+    var hard=new Promise(function(res,rej){setTimeout(function(){stop.abort();var e=new Error("timed out");e.hard=1;rej(e)},RD_HARD)});
+    return Promise.race([anyOf([wp,jina]),hard.catch(function(e){throw[e]})]).then(function(r){stop.abort();return r},function(errs){throw(errs[1]&&errs[1].message!=="cancelled"?errs[1]:errs[0])||new Error("no article")});
   });
 }
+var RD_HARD=16000;
+// Access badge at the top of the text: the whole article fetched from the original, or only the summary this site keeps
+function rdBadge(full,extra){return'<p class="rd-access"><span class="rd-badge '+(full?"full":"sum")+'">'+(full?"Full article":"Summary · Original source")+"</span>"+(extra?'<span class="mute">'+esc(extra)+"</span>":"")+"</p>"}
 // Promise.any with a fallback for older browsers: first fulfilled value, or the list of errors
 function anyOf(ps){
   if(Promise.any)return Promise.any(ps).catch(function(e){throw(e&&e.errors)||[e]});
@@ -265,8 +270,8 @@ function showText(x,r,quiet){
   var el=$("rdBody");if(!el)return;
   var words=rdWords(r.h);if(quiet&&words<40)return;
   var foreign=langOfItem(x)!=="en";
-  el.innerHTML='<div class="rd-head"><span>'+(quiet?"Episode notes":"Full text")+" · "+Math.max(1,Math.round(words/230))+" min read · from "+esc(host(x.u))+"</span>"+(foreign?'<span id="rdTr"></span>':"")+'</div><div class="rd-text" id="rdText" lang="'+esc(langOfItem(x))+'"></div>';
-  $("rdText").innerHTML=r.h;
+  el.innerHTML=(quiet?"":rdBadge(true))+'<div class="rd-head"><span>'+(quiet?"Episode notes":"Full text")+" · "+Math.max(1,Math.round(words/230))+" min read · from "+esc(host(x.u))+"</span>"+(foreign?'<span id="rdTr"></span>':"")+'</div><div class="rd-text" id="rdText" lang="'+esc(langOfItem(x))+'"></div>';
+  $("rdText").innerHTML=purify(r.h); // sanitised again at display: cached copies come back from IndexedDB
   if(foreign)rdTranslate(x,r);
 }
 // Fallback card: the text could not be fetched (timeout, proxy error, a site that blocks readers, a paywall, offline).
@@ -277,7 +282,9 @@ function showFail(x,e){
   var el=$("rdBody");if(!el)return;var m=e&&e.message;
   var why=e&&e.why?e.why:!navigator.onLine?"You are offline, and this story was not saved for offline reading yet.":({"timed out":"The original page took too long to answer.",blocked:"This site blocks automated readers.",refused:"This site doesn’t let reader services fetch its pages.","no article":"No article text was found (it may be a video page, a gallery or behind a paywall).","not found":"The original page was not found.",busy:"The reader service is busy right now."}[m]||"The full text is not available here.");
   var shown=!!document.querySelector("#readBox .rd-desc");
-  el.innerHTML='<div class="rd-card" role="status"><p class="rd-card-why"><b>Full text unavailable.</b> '+esc(why)+" The button below opens the original.</p>"+(!shown&&tx(x)?'<p class="rd-card-x">'+esc(tx(x))+"</p>":"")+'<button type="button" class="ghost" data-rd="retry">Try again</button></div>';
+  var u=safeUrl(x.u),img=safeUrl(x.i),foreign=langOfItem(x)!=="en";
+  // Everything the site has about the story, at once: picture, the (translated) summary, the original and a translated view of it
+  el.innerHTML=rdBadge(false)+'<div class="rd-card" role="status">'+(img&&x.m!=="v"&&x.m!=="a"?'<img class="rd-card-img" src="'+esc(img)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':"")+'<p class="rd-card-why"><b>Full text unavailable.</b> '+esc(why)+"</p>"+(!shown&&tx(x)?'<p class="rd-card-x">'+esc(tx(x))+(x.xe?' <span class="mute">(summary machine-translated)</span>':"")+"</p>":"")+'<div class="rd-card-act">'+(u?'<a class="cta" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">Read on '+esc(x.s||host(u))+" ↗</a>":"")+(u&&foreign&&!x.gn?'<a class="ghost" href="https://translate.google.com/translate?sl=auto&amp;tl=en&amp;u='+encodeURIComponent(u)+'" target="_blank" rel="noopener noreferrer">Google Translate ↗</a>':"")+'<button type="button" class="ghost" data-rd="retry">Try again</button></div></div>';
 }
 // Translation: block by block (paragraphs, headings, list items), in batches of about 3,500 characters
 function gtx(text){return tfetch(GTX,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:"q="+encodeURIComponent(text)},RD_TIMEOUT).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(function(j){return{t:(j[0]||[]).map(function(s){return(s&&s[0])||""}).join(""),l:String(j[2]||"")}})}
@@ -308,7 +315,7 @@ function rdTranslate(x,r){
 }
 function rdShowTr(x,r){
   var box=$("rdText"),bar=$("rdTr");if(!box||!bar)return;
-  box.innerHTML=G.rdShowOrig?r.h:r.hen;box.setAttribute("lang",G.rdShowOrig?langOfItem(x):"en");
+  box.innerHTML=purify(G.rdShowOrig?r.h:r.hen);box.setAttribute("lang",G.rdShowOrig?langOfItem(x):"en");
   bar.innerHTML=(G.rdShowOrig?"Original ("+esc(LANG[r.from]||LANG[langOfItem(x)]||r.from||"")+")":"Translated from "+esc(LANG[r.from]||LANG[langOfItem(x)]||r.from||"another language")+" by Google Translate")+' · <button type="button" class="linkbtn" data-rd="orig">'+(G.rdShowOrig?"Show translation":"Show original")+"</button>";
 }
 // The last 25 stories read stay in this browser (re-checked by the sanitizer when read back)

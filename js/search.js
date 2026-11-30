@@ -21,24 +21,29 @@ var RELEVANCE_LABEL={};
 var TIER_LABEL={1:"Tier 1 · Official & professional",2:"Tier 2 · Specialist",3:"Tier 3 · General press & search",4:"Tier 4 · Commercial"};
 function sxHay(e){return norm([e.t,e.te,e.x,e.s,(e.n||[]).join(" "),KIND_LABEL[e.k]||e.k,(e.rt||[]).map(function(k){return RESEARCH_LABEL[k]}).join(" "),(e.tg||[]).map(function(k){return TECH_LABEL[k]||""}).join(" "),LANG[e.l]||""].join(" "))}
 function addSx(list,month){list.forEach(function(e){if(e&&typeof e.id==="string"&&!SX.seen.has(e.id)){SX.seen.add(e.id);e._h=sxHay(e);e._t=norm((e.t||"")+" "+(e.te||""));e._n=norm((e.n||[]).join(" "));e._s=norm(e.s);SX.list.push(e)}});SX.loaded.push(month)}
+// Runs fn over items with at most n requests at a time (keeps a phone's network and memory calm as the archive grows)
+function pool(items,n,fn){var i=0;function lane(){if(i>=items.length)return Promise.resolve();var x=items[i++];return Promise.resolve(fn(x)).then(lane,lane)}var lanes=[];for(var k=0;k<Math.min(n,items.length);k++)lanes.push(lane());return Promise.all(lanes)}
+var SX_LANES=2;
 function sxMonth(m){return getJSON("feed/search/"+m+".json").then(function(v){if(!Array.isArray(v))throw new Error("bad");addSx(v,m);SX.failed=SX.failed.filter(function(x){return x!==m})},function(){if(SX.failed.indexOf(m)<0)SX.failed.push(m)})}
 function loadSearchIndex(){
   if(sxP)return sxP;
   sxP=getJSON("feed/search/index.json").then(function(ix){
     var months=Array.isArray(ix&&ix.months)?ix.months.map(function(m){return m[0]}).filter(function(m){return/^\d{4}-\d{2}$/.test(m)}).sort().reverse():[];
     SX={list:[],seen:new Set(),total:(ix&&ix.total)||0,months:months,first:ix&&ix.first||"",last:ix&&ix.last||"",missing:ix&&ix.missing||[],loaded:[],failed:[],rest:months.slice(3)};
-    return Promise.all(months.slice(0,3).map(sxMonth)).then(function(){if(ui.r.v==="search")renderSearch();if(SX.rest.length)setTimeout(loadOlderSearch,4000)});
+    return pool(months.slice(0,3),SX_LANES,sxMonth).then(function(){if(ui.r.v==="search")renderSearch();if(SX.rest.length)setTimeout(loadOlderSearch,4000)});
   }).catch(function(){sxP=null;SX={list:[],seen:new Set(),total:0,months:[],loaded:[],failed:["index"],rest:[],noIndex:true};if(ui.r.v==="search")renderSearch()});
   return sxP;
 }
 function loadOlderSearch(){
   if(sxOld||!SX||!SX.rest||!SX.rest.length)return sxOld;
-  sxOld=(function next(){var b=SX.rest.splice(0,2);if(!b.length){sxOld=null;return Promise.resolve()}return Promise.all(b.map(sxMonth)).then(function(){if(ui.r.v==="search")renderSearch();return next()})})();
+  sxOld=(function next(){var b=SX.rest.splice(0,2);if(!b.length){sxOld=null;return Promise.resolve()}return pool(b,SX_LANES,sxMonth).then(function(){if(ui.r.v==="search")renderSearch();return next()})})();
   return sxOld;
 }
 function retrySearch(){
   if(!SX||SX.noIndex){sxP=null;SX=null;loadSearchIndex();renderSearch();return}
-  var f=SX.failed.slice();SX.failed=[];Promise.all(f.map(sxMonth)).then(function(){if(ui.r.v==="search")renderSearch()});
+  // Failed months stay listed as failed until they load: the note never claims more than what was searched
+  var f=SX.failed.slice();SX.retrying=true;if(ui.r.v==="search")renderSearch();
+  pool(f,SX_LANES,sxMonth).then(function(){SX.retrying=false;if(ui.r.v==="search")renderSearch()});
 }
 // A story known only from the index: enough to list it; opening it goes through the id map (#read-<id>)
 function sxItem(e){var x=findFeed(e.id);if(x)return x;return{id:e.id,t:e.t,te:e.te,s:e.s,k:e.k,n:e.n,x:e.x,l:e.l,m:e.m||"t",p:e.p?e.p+"T12:00:00Z":"",at:e.d+"T12:00:00Z",old:e.old,fromIndex:1}}
@@ -50,8 +55,10 @@ function searchCoverage(){
   if(!SX)return'<span class="spin" aria-hidden="true"></span>Loading the archive index…';
   if(SX.noIndex)return'<b>The archive index could not be loaded.</b> Results come only from the stories loaded on this device. <button type="button" class="linkbtn" id="sxRetry">Retry</button>';
   var all=SX.months.length,ok=SX.loaded.length,miss=SX.failed;
-  var txt=ok===all&&!miss.length?"Searching all "+SX.list.length.toLocaleString("en-GB")+" stories in the archive ("+esc(SX.first)+" to "+esc(SX.last)+")":"Searching "+SX.list.length.toLocaleString("en-GB")+" of "+SX.total.toLocaleString("en-GB")+" stories: "+ok+" of "+all+" months loaded"+(SX.rest.length?" (older months loading)":"");
-  if(miss.length)txt+='. <b class="bad">'+plural(miss.length,"month","months")+" could not be loaded ("+esc(miss.join(", "))+"): results are incomplete.</b> "+'<button type="button" class="linkbtn" id="sxRetry">Retry</button>';
+  var n=SX.list.length.toLocaleString("en-GB"),complete=all>0&&ok===all&&!miss.length;
+  // "all" only when every month listed by the index has loaded and none failed
+  var txt=complete?"Searched all "+all+" "+(all===1?"month":"months")+" of the archive · "+n+" stories ("+esc(SX.first)+" to "+esc(SX.last)+")":"Searched "+ok+"/"+all+" months · "+n+" of "+SX.total.toLocaleString("en-GB")+" stories"+(SX.rest.length||sxOld?" (older months loading…)":"");
+  if(miss.length)txt+=' — <b class="bad">'+miss.length+" "+(miss.length===1?"index":"indexes")+" failed to load ("+esc(miss.join(", "))+"): results are incomplete.</b> "+(SX.retrying?'<span class="mute">Retrying…</span>':'<button type="button" class="linkbtn" id="sxRetry">Retry failed months</button>');
   if((SX.missing||[]).length)txt+=' <span class="mute">The archive has no record for '+plural(SX.missing.length,"day","days")+".</span>";
   return txt;
 }
