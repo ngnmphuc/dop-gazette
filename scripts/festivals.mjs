@@ -64,7 +64,9 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   const years = [Y + 1, Y, Y - 1];
 
   // 1. Which edition pages exist (one batched query for every festival and year)
-  const cands = cfg.festivals.flatMap((f) => years.flatMap((y) => titlesFor(f, y).map((title) => ({ f, y, title }))));
+  const cands = cfg.festivals.flatMap((f) => years.flatMap((y) => titlesFor(f, y).map((title) => ({ f, y, title }))))
+    .concat(cfg.festivals.filter((f) => !f.qid && f.wp).map((f) => ({ f, y: 0, title: f.wp }))); // the festival's own article
+
   const exist = new Map();
   for (let i = 0; i < cands.length; i += 50) {
     const batch = cands.slice(i, i + 50);
@@ -74,6 +76,10 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
       for (const c of batch) {
         const p = get(c.title);
         exist.set(c.title, p && !p.missing ? { title: p.title, qid: p.pageprops?.wikibase_item || "" } : null);
+        if (!c.y && p && !p.missing) {
+          c.f.qid ||= p.pageprops?.wikibase_item || "";
+          c.f.wpTitle = p.title;
+        }
       }
     } catch (err) {
       stats.errs.push("pages: " + (err.message || err));
@@ -103,7 +109,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     // Some edition pages carry dates copied from an earlier year: trust Wikidata instead
     if (dates && !String(dates.start).startsWith(String(y))) dates = null;
     const ed = {
-      id: f.id, name: f.name, short: f.short, country: f.country, focus: f.focus || undefined,
+      id: f.id, name: f.name, short: f.short, country: f.country, focus: f.focus || undefined, tier: f.tier || undefined, kind: f.kind || undefined,
       edition: e.title, year: y, url: wpUrl(e.title), qid: e.qid,
       start: dates?.start || "", end: dates?.end || "", site: "",
       prize: f.prize, sections: [], films: [], cine: [], winners: [],
@@ -359,7 +365,53 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   editions.sort((a, b) => rank[a.status] - rank[b.status] || (a.status === "upcoming" ? Date.parse(a.start) - Date.parse(b.start) : when(b) - when(a)));
   comingUp.sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
 
-  const out = { updatedAt: iso(now), source: "Wikipedia (line-ups, awards, film infoboxes, genres, posters) and Wikidata (dates, websites, genres)", festivals: editions, comingUp, missing, errs: stats.errs.slice(0, 20) };
+  // 6. Upcoming festivals to track (FIAPF A-list and other influential festivals; awards ceremonies are left out).
+  // Dates, best first: official announcements and FIAPF's calendar (config dates), the edition's Wikipedia page or
+  // Wikidata item. When the next edition has none yet, it is estimated from the last known one, moved forward
+  // by 52 weeks per year (same weekdays), and marked expected.
+  const DAYS364 = 364 * DAY;
+  const dstr = (ms) => new Date(ms).toISOString().slice(0, 10);
+  const upcoming = [];
+  for (const f of cfg.festivals.filter((x) => x.tier === "A" || x.tier === "major")) {
+    const known = new Map(); // year → { start, end, src }
+    const add = (y, start, end, src) => { if (y && start && !known.has(y)) known.set(y, { start, end: end || start, src }); };
+    for (const [y, d] of Object.entries(f.dates || {})) add(+y, d[0], d[1], f.datesSrc?.[y] || "");
+    const ed = editions.find((e) => e.id === f.id);
+    if (ed) add(ed.year, ed.start, ed.end, ed.url);
+    for (const c of comingUp.filter((c) => c.id === f.id)) add(c.year, c.start, c.end, c.url);
+    if (!known.size) continue;
+    const site = (() => { const v = claims[f.qid]?.P856?.find((c) => c.rank !== "deprecated")?.mainsnak?.datavalue?.value; return typeof v === "string" && /^https?:\/\//.test(v) ? v : ""; })();
+    const base = { id: f.id, name: f.name, short: f.short, country: f.country, tier: f.tier, kind: f.kind || undefined, focus: f.focus || undefined, site, wp: f.wpTitle ? wpUrl(f.wpTitle) : "" };
+    const years = [...known.keys()].sort((a, b) => a - b);
+    // The first known edition that has not ended
+    const nextY = years.find((y) => Date.parse(known.get(y).end) + DAY > t0);
+    let e;
+    if (nextY) {
+      const k = known.get(nextY);
+      e = { ...base, year: nextY, start: k.start, end: k.end, dates: "confirmed", src: k.src };
+    } else {
+      // Estimate from the last known edition
+      const lastY = years[years.length - 1], k = known.get(lastY);
+      let n = 1;
+      while (Date.parse(k.end) + n * DAYS364 + DAY <= t0) n++;
+      e = { ...base, year: lastY + n, start: dstr(Date.parse(k.start) + n * DAYS364), end: dstr(Date.parse(k.end) + n * DAYS364), dates: "expected", from: { year: lastY, start: k.start, end: k.end, src: k.src } };
+    }
+    const note = f.notes?.[e.year];
+    if (note) {
+      // Postponed or cancelled edition: the estimate means nothing, the note says what is known
+      Object.assign(e, { note: note[0], noteSrc: note[1] || "", dates: "postponed" });
+      delete e.start; delete e.end; delete e.from;
+    }
+    const lineup = editions.find((x) => x.id === f.id && x.year === e.year && x.films.length >= 3);
+    if (lineup) e.lineup = lineup.films.length;
+    const ep = [...exist.entries()].find(([t, v]) => v && titlesFor(f, e.year).includes(t));
+    if (ep) e.page = wpUrl(ep[1].title);
+    e.status = e.start && Date.parse(e.start) <= t0 ? "now" : "upcoming";
+    upcoming.push(e);
+  }
+  upcoming.sort((a, b) => (a.start ? 0 : 1) - (b.start ? 0 : 1) || Date.parse(a.start || 0) - Date.parse(b.start || 0));
+
+  const out = { updatedAt: iso(now), source: "Wikipedia (line-ups, awards, film infoboxes, genres, posters) and Wikidata (dates, websites, genres); FIAPF's A-list and calendar; official announcements", festivals: editions, upcoming, comingUp, missing, errs: stats.errs.slice(0, 20) };
   await writePretty(P("data", "festivals.json"), out);
   await writePretty(P("data", "festivals-cache.json"), cache);
   const films = editions.reduce((s, e) => s + e.films.length, 0);
@@ -373,6 +425,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     log(`  ${e.status.padEnd(8)} ${e.edition} (${e.start || "?"} to ${e.end || "?"}) · ${e.films.length} films · ${e.sections.join(" + ")} · won: ${e.films.filter((f) => f.won.length).length} · cine: ${e.cine.length} · site: ${e.site || "-"}`);
   }
   for (const e of comingUp) log(`  coming   ${e.edition} (${e.start} to ${e.end})`);
+  for (const e of upcoming) log(`  next     ${e.short} ${e.year} (${e.start || "?"} to ${e.end || "?"}) · ${e.tier} · ${e.dates}${e.lineup ? " · line-up" : ""}${e.note ? " · " + e.note : ""}`);
   return out;
 }
 

@@ -53,9 +53,26 @@ Bấm tiêu đề (hoặc ảnh) là mở trang đọc của site (`#read-<id>`)
 
 Giới hạn: Screen Daily, AFC, diễn đàn Cinematography.com và bài có paywall chặn trình đọc tự động, nên chỉ hiện đoạn trích và nút mở trang gốc. Jina Reader miễn phí cho khoảng 20 bài/phút mỗi người đọc. Trang đọc gửi link bài cho Jina Reader và đoạn văn cho Google Dịch.
 
+## Menu
+
+Menu chia 6 nhóm. Hàng trên là các nhóm (bấm vào là mở mục đầu của nhóm), hàng dưới là các mục của nhóm đang xem. Nút **Sections** (☰) mở toàn bộ mục kèm một dòng mô tả.
+
+- **Newsroom:** Latest, Editor's Picks, Film News, Industry News
+- **Cinematography:** Analysis, Interviews, Tech, Film Projects, BTS, Masterclasses
+- **Media Library:** Video, Reels, Podcasts
+- **Festivals & Recognition:** Festivals, Awards
+- **My Library:** Watchlist, Saved
+- **Database & System:** Archive, Sources, Log
+
+Film News và Industry News không trùng tin: **Industry News** là tin ngành quay phim (hãng thiết bị, hiệp hội, nhân sự, rental house…) nằm trong luồng tin quay phim; **Film News** là luồng riêng gồm tin điện ảnh nói chung (đạo diễn, phim mới, liên hoan) không qua bộ lọc quay phim. Một tin chỉ thuộc một trong hai. Trong Film News, loại tin ngành điện ảnh chung được gọi là "Film Industry" để khỏi lẫn.
+
 ## Festivals (liên hoan phim)
 
-`scripts/festivals.mjs` chạy 6 giờ/lần (và mỗi lần bấm Run workflow), đọc trang Wikipedia của kỳ mới nhất ở 15 liên hoan (Camerimage, Cannes, Venice, Berlinale, Sundance, Rotterdam, Karlovy Vary, Locarno, TIFF, San Sebastián, Busan, Tokyo, Golden Horse, Red Sea, IFFI Goa) và 3 giải điện ảnh châu Á có hạng mục quay phim (Asia Pacific Screen Awards, Asian Film Awards, Blue Dragon). Với mỗi phim tranh giải: **poster**, tên phim (và tên gốc), **thể loại**, đạo diễn, quốc gia, **đạo diễn hình ảnh** (lấy từ infobox trang Wikipedia của phim; Camerimage ghi sẵn trong bảng), giải đã đoạt. Thể loại lấy từ câu đầu bài Wikipedia của phim ("… is a 2026 South Korean science fiction action film"), bài không ghi thì lấy từ Wikidata (P136); poster là ảnh chính của bài (ảnh nhỏ, thuộc hãng phim, chỉ để nhận diện phim; phim chưa có poster hiện chữ cái đầu); hộp **Camera prizes** gom các giải quay phim (Golden Frog, Best Cinematography…).
+**Hạng liên hoan:** tập trung vào 17 LHP hạng A theo FIAPF (danh sách A-list trong lịch 2026 của FIAPF, 11/3/2026: Berlinale, Cannes, Venice, Locarno, San Sebastián, Karlovy Vary, Toronto, Busan, Tokyo, Shanghai, Warsaw, Mar del Plata, Tallinn Black Nights, Cairo, IFFI Goa, Annecy (hoạt hình), Clermont-Ferrand (phim ngắn)) và các LHP có ảnh hưởng nhưng không nằm trong A-list (Sundance, Rotterdam, Telluride, New York, Camerimage, Red Sea). Golden Horse, Blue Dragon, Asia Pacific Screen Awards, Asian Film Awards là lễ trao giải (chỉ có danh sách đề cử, không theo dõi lịch). Hạng ghi ở trường `tier` trong `config/festivals.json`; trang Festivals lọc được theo hạng.
+
+**Upcoming festivals:** danh sách các kỳ sắp tới, xếp theo tháng, có ngày, số ngày còn lại, hạng, link trang chính thức, Wikipedia và nút thêm vào Google Calendar. Ngày lấy theo thứ tự: thông báo chính thức và lịch FIAPF (ghi trong `config/festivals.json`, trường `dates` kèm nguồn `datesSrc`), trang Wikipedia hoặc Wikidata của kỳ đó; kỳ chưa công bố ngày thì **ước tính** từ kỳ trước (lùi đúng 52 tuần để giữ thứ trong tuần) và ghi rõ "Expected". Kỳ hoãn hoặc huỷ ghi ở trường `notes` kèm nguồn (vd Red Sea 2026 hoãn sang cuối 2027). Khi trang Wikipedia của kỳ mới có danh sách tranh giải thì hiện "Line-up" và link sang trang kỳ đó. Trang chủ có hộp "Coming up" với 5 kỳ gần nhất. Mỗi năm nên cập nhật `dates` theo lịch FIAPF mới.
+
+`scripts/festivals.mjs` chạy 6 giờ/lần (và mỗi lần bấm Run workflow), đọc trang Wikipedia của kỳ mới nhất ở 23 liên hoan và 4 lễ trao giải có hạng mục quay phim (Golden Horse, Asia Pacific Screen Awards, Asian Film Awards, Blue Dragon). Liên hoan chưa có trang Wikipedia cho từng kỳ (Warsaw, Mar del Plata, Tallinn, Annecy, Clermont-Ferrand, Telluride, New York…) chỉ hiện trong danh sách sắp tới, chưa có danh sách phim. Với mỗi phim tranh giải: **poster**, tên phim (và tên gốc), **thể loại**, đạo diễn, quốc gia, **đạo diễn hình ảnh** (lấy từ infobox trang Wikipedia của phim; Camerimage ghi sẵn trong bảng), giải đã đoạt. Thể loại lấy từ câu đầu bài Wikipedia của phim ("… is a 2026 South Korean science fiction action film"), bài không ghi thì lấy từ Wikidata (P136); poster là ảnh chính của bài (ảnh nhỏ, thuộc hãng phim, chỉ để nhận diện phim; phim chưa có poster hiện chữ cái đầu); hộp **Camera prizes** gom các giải quay phim (Golden Frog, Best Cinematography…).
 
 Giới hạn: dữ liệu theo Wikipedia, chưa đối chiếu với trang chính thức của liên hoan; phim chưa có trang Wikipedia hoặc trang chưa ghi người quay thì hiện "not listed", không có thể loại, không có poster. Khi trang Wikipedia của kỳ mới có danh sách tranh giải, mục này tự chuyển sang kỳ mới. Thêm liên hoan: thêm một dòng vào `config/festivals.json`.
 
