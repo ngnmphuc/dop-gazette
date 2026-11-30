@@ -20,8 +20,9 @@ function fields(text) {
   for (const block of text.split(/^###\s+/m).slice(1)) {
     const nl = block.indexOf("\n");
     const label = block.slice(0, nl < 0 ? undefined : nl).trim().toLowerCase();
-    const value = nl < 0 ? "" : block.slice(nl + 1).trim();
-    out[label] = value === "_No response_" ? "" : value;
+    // Form inputs are single-line: keep the first line only (ignores footers some tools append)
+    const value = (nl < 0 ? "" : block.slice(nl + 1)).split("\n").map((l) => l.trim()).find(Boolean) || "";
+    out[label] = value === "_No response_" || /^-{3,}$/.test(value) ? "" : value;
   }
   return out;
 }
