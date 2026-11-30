@@ -17,7 +17,8 @@ bad() { echo "  FAIL $1"; fails=$((fails + 1)); }
 git -C "$REPO" rev-parse -q --verify origin/data >/dev/null || { echo "origin/data not found: git fetch origin data first"; exit 1; }
 git init -q --bare "$W/remote.git"
 git -C "$REPO" push -q "$W/remote.git" HEAD:refs/heads/main origin/data:refs/heads/data
-git -C "$REPO" rev-parse -q --verify origin/gh-pages >/dev/null && git -C "$REPO" push -q "$W/remote.git" origin/gh-pages:refs/heads/gh-pages
+# gh-pages starts out of date (whatever production serves), so the first run must publish
+mkdir -p "$W/seed" && git -C "$W/seed" init -q -b gh-pages && echo stale > "$W/seed/site-data.txt" && git -C "$W/seed" add -A && git -C "$W/seed" -c user.name=t -c user.email=t@t commit -qm seed && git -C "$W/seed" push -q "$W/remote.git" gh-pages
 # The working tree under test: main as it is on disk (uncommitted changes included)
 git -C "$W/remote.git" symbolic-ref HEAD refs/heads/main && git clone -q -b main "$W/remote.git" "$W/run" && (cd "$REPO" && git ls-files -co --exclude-standard -z | grep -zv '^data/feed\|^data/film\|^data/festivals' | xargs -0 -I{} cp --parents {} "$W/run/" 2>/dev/null)
 
