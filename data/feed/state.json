@@ -1,17 +1,17 @@
 {
  "cur": {
-  "pods": 20,
-  "en": 13,
-  "native": 5,
-  "names": 193,
+  "pods": 3,
+  "en": 16,
+  "native": 8,
+  "names": 200,
   "cycle": 0,
-  "names_prev": 193,
-  "feeds": 45,
-  "yt": 0,
-  "it": 3,
-  "itn": 31,
-  "sites": 6,
-  "tech": 6
+  "names_prev": 200,
+  "feeds": 14,
+  "yt": 18,
+  "it": 0,
+  "itn": 32,
+  "sites": 3,
+  "tech": 8
  },
  "feeds": {
   "team-deakins": {
@@ -27,8 +27,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T11:18:58Z",
-   "lastTry": "2026-11-30T11:18:58Z",
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
    "lastErr": "",
    "au": 1
   },
@@ -45,8 +45,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T08:32:56Z",
-   "lastTry": "2026-11-30T08:32:56Z",
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
    "lastErr": "",
    "au": 1
   },
@@ -63,8 +63,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T08:32:56Z",
-   "lastTry": "2026-11-30T08:32:56Z",
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
    "lastErr": "",
    "au": 1
   },
@@ -358,10 +358,11 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T08:28:47Z",
-   "lastTry": "2026-11-30T08:28:47Z",
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
    "lastErr": "",
-   "au": 1
+   "au": 1,
+   "fb": 1
   },
   "pod-29bca8fd": {
    "name": "The Camera Department Podcast",
@@ -375,10 +376,11 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T08:28:47Z",
-   "lastTry": "2026-11-30T08:28:47Z",
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
    "lastErr": "",
-   "au": 1
+   "au": 1,
+   "fb": 1
   },
   "british-cinematographer": {
    "name": "British Cinematographer",
@@ -387,14 +389,16 @@
    "home": "https://britishcinematographer.co.uk/feed/",
    "url": "https://britishcinematographer.co.uk/feed/",
    "etag": "",
-   "lastMod": "Fri, 27 Nov 2026 15:27:46 GMT",
-   "newest": "2026-11-27T12:22:36Z",
+   "lastMod": "Mon, 30 Nov 2026 11:12:36 GMT",
+   "newest": "2026-11-30T11:12:33Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T09:39:58Z",
-   "lastTry": "2026-11-30T09:39:58Z",
-   "lastErr": ""
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
+   "lastErr": "",
+   "fb": 1,
+   "n": 31
   },
   "cinematography-world": {
    "name": "Cinematography World",
@@ -408,9 +412,10 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T10:54:31Z",
-   "lastTry": "2026-11-30T10:54:31Z",
-   "lastErr": ""
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
+   "lastErr": "",
+   "fb": 1
   },
   "the-credits": {
    "name": "The Credits (MPA)",
@@ -424,9 +429,10 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T10:54:31Z",
-   "lastTry": "2026-11-30T10:54:31Z",
-   "lastErr": ""
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
+   "lastErr": "",
+   "fb": 1
   },
   "filmmaker-magazine": {
    "name": "Filmmaker Magazine",
@@ -440,9 +446,10 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T10:54:31Z",
-   "lastTry": "2026-11-30T10:54:31Z",
-   "lastErr": ""
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
+   "lastErr": "",
+   "fb": 1
   },
   "no-film-school": {
    "name": "No Film School",
@@ -456,10 +463,11 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T10:54:31Z",
-   "lastTry": "2026-11-30T10:54:31Z",
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
    "lastErr": "",
-   "n": 1
+   "n": 8,
+   "fb": 1
   },
   "below-the-line": {
    "name": "Below the Line",
@@ -600,8 +608,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T08:32:56Z",
-   "lastTry": "2026-11-30T08:32:56Z",
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
    "lastErr": ""
   },
   "yt-wandering-dp": {
@@ -610,13 +618,14 @@
    "type": "core",
    "home": "https://www.youtube.com/@WanderingDP",
    "channelId": "UCp11sn-DcMSHl8KE1cqwn6w",
-   "newest": "2026-11-29T10:00:34Z",
+   "newest": "2026-11-30T10:00:19Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T08:32:56Z",
-   "lastTry": "2026-11-30T08:32:56Z",
-   "lastErr": ""
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
+   "lastErr": "",
+   "n": 1
   },
   "yt-cinematography-database": {
    "name": "Cinematography Database",
@@ -628,8 +637,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T08:32:56Z",
-   "lastTry": "2026-11-30T08:32:56Z",
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
    "lastErr": ""
   },
   "yt-arri": {
@@ -642,9 +651,11 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T08:32:56Z",
-   "lastTry": "2026-11-30T08:32:56Z",
-   "lastErr": ""
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
+   "lastErr": "",
+   "fb": 1,
+   "n": 1
   },
   "yt-panavision": {
    "name": "Panavision",
@@ -656,9 +667,10 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T08:32:56Z",
-   "lastTry": "2026-11-30T08:32:56Z",
-   "lastErr": ""
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
+   "lastErr": "",
+   "fb": 1
   },
   "yt-red": {
    "name": "RED Digital Cinema",
@@ -670,8 +682,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T08:32:56Z",
-   "lastTry": "2026-11-30T08:32:56Z",
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
    "lastErr": ""
   },
   "yt-no-film-school": {
@@ -684,9 +696,10 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T08:32:56Z",
-   "lastTry": "2026-11-30T08:32:56Z",
-   "lastErr": ""
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
+   "lastErr": "",
+   "fb": 1
   },
   "yt-studiobinder": {
    "name": "StudioBinder",
@@ -698,9 +711,10 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T08:32:56Z",
-   "lastTry": "2026-11-30T08:32:56Z",
-   "lastErr": ""
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
+   "lastErr": "",
+   "fb": 1
   },
   "yt-bafta": {
    "name": "BAFTA",
@@ -712,9 +726,10 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T08:32:56Z",
-   "lastTry": "2026-11-30T08:32:56Z",
-   "lastErr": ""
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
+   "lastErr": "",
+   "fb": 1
   },
   "yt-oscars": {
    "name": "Oscars",
@@ -726,9 +741,10 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T08:32:56Z",
-   "lastTry": "2026-11-30T08:32:56Z",
-   "lastErr": ""
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
+   "lastErr": "",
+   "fb": 1
   },
   "yt-indiewire": {
    "name": "IndieWire",
@@ -740,9 +756,10 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T08:32:56Z",
-   "lastTry": "2026-11-30T08:32:56Z",
-   "lastErr": ""
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
+   "lastErr": "",
+   "fb": 1
   },
   "yt-variety": {
    "name": "Variety",
@@ -754,9 +771,10 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T09:39:58Z",
-   "lastTry": "2026-11-30T09:39:58Z",
-   "lastErr": ""
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
+   "lastErr": "",
+   "fb": 1
   },
   "yt-criterion": {
    "name": "CRITERION",
@@ -768,9 +786,10 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T09:39:58Z",
-   "lastTry": "2026-11-30T09:39:58Z",
-   "lastErr": ""
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
+   "lastErr": "",
+   "fb": 1
   },
   "yt-british-cinematographer": {
    "name": "British Cinematographer",
@@ -882,8 +901,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T09:39:58Z",
-   "lastTry": "2026-11-30T09:39:58Z",
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
    "lastErr": "",
    "n": 2
   },
@@ -950,8 +969,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T08:32:56Z",
-   "lastTry": "2026-11-30T08:32:56Z",
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
    "lastErr": "",
    "au": 1
   },
@@ -1431,8 +1450,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T08:32:56Z",
-   "lastTry": "2026-11-30T08:32:56Z",
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
    "lastErr": "",
    "n": 1
   },
@@ -1446,8 +1465,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T08:32:56Z",
-   "lastTry": "2026-11-30T08:32:56Z",
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
    "lastErr": ""
   },
   "yt-camerimage-festival": {
@@ -1460,10 +1479,11 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T09:39:58Z",
-   "lastTry": "2026-11-30T09:39:58Z",
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
    "lastErr": "",
-   "n": 5
+   "n": 13,
+   "fb": 1
   },
   "yt-cooke-optics": {
    "name": "Cooke Optics",
@@ -1475,8 +1495,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T09:39:58Z",
-   "lastTry": "2026-11-30T09:39:58Z",
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
    "lastErr": ""
   },
   "yt-thr": {
@@ -1749,15 +1769,16 @@
    "type": "film",
    "home": "https://tw.news.yahoo.com/",
    "url": "https://tw.news.yahoo.com/rss",
-   "etag": "W/\"52df8e2f6dc91c1fb1c1149c6ecddbe3\"",
-   "lastMod": "Mon, 30 Nov 2026 09:35:19 GMT",
-   "newest": "2026-11-30T09:31:23Z",
+   "etag": "W/\"adb8df3f58c08ba0eb2e4a1680c59b1d\"",
+   "lastMod": "Mon, 30 Nov 2026 11:20:19 GMT",
+   "newest": "2026-11-30T11:13:21Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T09:39:58Z",
-   "lastTry": "2026-11-30T09:39:58Z",
-   "lastErr": ""
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
+   "lastErr": "",
+   "fb": 1
   },
   "auto-worldofreel-com": {
    "name": "World of Reel",
@@ -1771,9 +1792,10 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T09:39:58Z",
-   "lastTry": "2026-11-30T09:39:58Z",
-   "lastErr": ""
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
+   "lastErr": "",
+   "fb": 1
   },
   "auto-thehindu-com": {
    "name": "The Hindu",
@@ -1782,14 +1804,15 @@
    "home": "https://thehindu.com/",
    "url": "https://www.thehindu.com/feeder/default.rss",
    "etag": "",
-   "lastMod": "Mon, 30 Nov 2026 09:33:15 GMT",
-   "newest": "2026-11-30T09:34:12Z",
+   "lastMod": "Mon, 30 Nov 2026 11:17:42 GMT",
+   "newest": "2026-11-30T11:19:18Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T09:39:58Z",
-   "lastTry": "2026-11-30T09:39:58Z",
-   "lastErr": ""
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
+   "lastErr": "",
+   "fb": 1
   },
   "auto-sportschosun-com": {
    "name": "스포츠조선",
@@ -1798,14 +1821,15 @@
    "home": "https://sportschosun.com/",
    "url": "https://www.sportschosun.com/rss/index_all.htm",
    "etag": "",
-   "lastMod": "Mon, 30 Nov 2026 09:34:11 GMT",
-   "newest": "2026-11-30T09:26:08Z",
+   "lastMod": "Mon, 30 Nov 2026 11:24:10 GMT",
+   "newest": "2026-11-30T11:16:47Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T09:39:58Z",
-   "lastTry": "2026-11-30T09:39:58Z",
-   "lastErr": ""
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
+   "lastErr": "",
+   "fb": 1
   },
   "normal-exposure": {
    "name": "Normal Exposure (Richard Crudo, ASC)",
@@ -1819,8 +1843,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T10:54:31Z",
-   "lastTry": "2026-11-30T10:54:31Z",
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
    "lastErr": ""
   },
   "filmmaker-iq": {
@@ -1835,9 +1859,10 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T10:54:31Z",
-   "lastTry": "2026-11-30T10:54:31Z",
-   "lastErr": ""
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
+   "lastErr": "",
+   "fb": 1
   },
   "cinematography-com-news": {
    "name": "Cinematography.com: Cinematography News",
@@ -1846,13 +1871,13 @@
    "home": "https://cinematography.com/index.php?/forum/42-cinematography-news.xml/",
    "url": "https://cinematography.com/index.php?/forum/42-cinematography-news.xml/",
    "etag": "",
-   "lastMod": "Mon, 30 Nov 2026 10:54:34 GMT",
+   "lastMod": "Mon, 30 Nov 2026 11:29:00 GMT",
    "newest": "2026-11-18T01:58:00Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T10:54:31Z",
-   "lastTry": "2026-11-30T10:54:31Z",
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
    "lastErr": "",
    "n": 8
   },
@@ -1863,13 +1888,13 @@
    "home": "https://cinematography.com/index.php?/forum/3-cinematographers-and-their-films.xml/",
    "url": "https://cinematography.com/index.php?/forum/3-cinematographers-and-their-films.xml/",
    "etag": "",
-   "lastMod": "Mon, 30 Nov 2026 10:54:34 GMT",
+   "lastMod": "Mon, 30 Nov 2026 11:29:00 GMT",
    "newest": "2026-11-05T23:35:38Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T10:54:31Z",
-   "lastTry": "2026-11-30T10:54:31Z",
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
    "lastErr": "",
    "n": 1
   },
@@ -1880,13 +1905,13 @@
    "home": "https://cinematography.com/index.php?/forum/4-lighting-gaffing-gear.xml/",
    "url": "https://cinematography.com/index.php?/forum/4-lighting-gaffing-gear.xml/",
    "etag": "",
-   "lastMod": "Mon, 30 Nov 2026 10:54:34 GMT",
+   "lastMod": "Mon, 30 Nov 2026 11:29:00 GMT",
    "newest": "2026-11-26T15:39:25Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T10:54:31Z",
-   "lastTry": "2026-11-30T10:54:31Z",
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
    "lastErr": "",
    "n": 6
   },
@@ -1897,13 +1922,13 @@
    "home": "https://cinematography.com/index.php?/forum/11-on-screen-reviews-observations.xml/",
    "url": "https://cinematography.com/index.php?/forum/11-on-screen-reviews-observations.xml/",
    "etag": "",
-   "lastMod": "Mon, 30 Nov 2026 10:54:34 GMT",
+   "lastMod": "Mon, 30 Nov 2026 11:29:00 GMT",
    "newest": "2026-11-10T11:39:51Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T10:54:31Z",
-   "lastTry": "2026-11-30T10:54:31Z",
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
    "lastErr": "",
    "n": 1
   },
@@ -1919,9 +1944,10 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T10:54:31Z",
-   "lastTry": "2026-11-30T10:54:31Z",
-   "lastErr": ""
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
+   "lastErr": "",
+   "fb": 1
   },
   "studiobinder": {
    "name": "StudioBinder",
@@ -1935,9 +1961,10 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T10:54:31Z",
-   "lastTry": "2026-11-30T10:54:31Z",
-   "lastErr": ""
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
+   "lastErr": "",
+   "fb": 1
   },
   "filmdaft": {
    "name": "FilmDaft",
@@ -1951,9 +1978,11 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T10:54:31Z",
-   "lastTry": "2026-11-30T10:54:31Z",
-   "lastErr": ""
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
+   "lastErr": "",
+   "fb": 1,
+   "n": 1
   },
   "high-on-films": {
    "name": "High On Films",
@@ -2099,9 +2128,10 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T09:39:58Z",
-   "lastTry": "2026-11-30T09:39:58Z",
-   "lastErr": ""
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
+   "lastErr": "",
+   "fb": 1
   },
   "yt-cined": {
    "name": "CineD",
@@ -2222,15 +2252,16 @@
    "type": "film",
    "home": "https://fstoppers.com/",
    "url": "https://fstoppers.com/feed",
-   "etag": "\"1796021995-br\"",
-   "lastMod": "Mon, 30 Nov 2026 06:59:55 GMT",
+   "etag": "\"1796032805-br\"",
+   "lastMod": "Mon, 30 Nov 2026 10:00:05 GMT",
    "newest": "2026-11-29T22:03:02Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T09:39:58Z",
-   "lastTry": "2026-11-30T09:39:58Z",
-   "lastErr": ""
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
+   "lastErr": "",
+   "fb": 1
   },
   "auto-pttl-gr": {
    "name": "PTTL.gr",
@@ -2244,9 +2275,10 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T09:39:58Z",
-   "lastTry": "2026-11-30T09:39:58Z",
-   "lastErr": ""
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
+   "lastErr": "",
+   "fb": 1
   },
   "auto-techtimes-com": {
    "name": "Tech Times",
@@ -2256,13 +2288,14 @@
    "url": "https://www.techtimes.com/rss/archives/archives.xml",
    "etag": "",
    "lastMod": "",
-   "newest": "2026-11-30T07:41:17Z",
+   "newest": "2026-11-30T11:27:52Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T09:39:58Z",
-   "lastTry": "2026-11-30T09:39:58Z",
-   "lastErr": ""
+   "lastOk": "2026-11-30T11:28:56Z",
+   "lastTry": "2026-11-30T11:28:56Z",
+   "lastErr": "",
+   "fb": 1
   }
  },
  "eng": {
@@ -2275,10 +2308,10 @@
   },
   "gnews": {
    "fails": 0,
-   "lastTry": "2026-11-30T11:18:58Z",
-   "lastOk": "2026-11-30T11:18:58Z",
+   "lastTry": "2026-11-30T11:28:56Z",
+   "lastOk": "2026-11-30T11:28:56Z",
    "lastErr": "",
-   "n": 409
+   "n": 431
   }
  },
  "discovered": {
@@ -2548,8 +2581,8 @@
   "newton-thomas-sigel": "2026-11-30T10:54:31Z",
   "nguyen-vinh-phuc": "2026-11-30T11:18:58Z",
   "otello-martelli": "2026-11-30T11:18:58Z",
-  "owen-roizman": "2026-11-30T02:45:29Z",
-  "pen-jung-liao": "2026-11-30T02:45:29Z",
+  "owen-roizman": "2026-11-30T11:28:56Z",
+  "pen-jung-liao": "2026-11-30T11:28:56Z",
   "ping-bin-lee": "2026-11-30T02:45:29Z",
   "rachel-morrison": "2026-11-30T02:45:29Z",
   "raoul-coutard": "2026-11-30T02:45:29Z",
@@ -2660,9 +2693,17 @@
   "nicolas-bolduc": "2026-11-30T11:18:58Z",
   "nigel-bluck": "2026-11-30T11:18:58Z",
   "oliver-stapleton": "2026-11-30T11:18:58Z",
-  "oren-soffer": "2026-11-30T11:18:58Z"
+  "oren-soffer": "2026-11-30T11:18:58Z",
+  "david-mullen": "2026-11-30T11:28:56Z",
+  "david-ungaro": "2026-11-30T11:28:56Z",
+  "dion-beebe": "2026-11-30T11:28:56Z",
+  "pat-scola": "2026-11-30T11:28:56Z",
+  "paul-cameron": "2026-11-30T11:28:56Z",
+  "paul-guilhaume": "2026-11-30T11:28:56Z",
+  "paul-sarossy": "2026-11-30T11:28:56Z",
+  "pedro-luque": "2026-11-30T11:28:56Z"
  },
- "updatedAt": "2026-11-30T11:18:58Z",
+ "updatedAt": "2026-11-30T11:28:56Z",
  "config": {
   "feeds": [
    {
@@ -4288,6 +4329,11 @@
    },
    "filmink.com.au": {
     "at": "2026-11-30T08:32:56Z",
+    "ok": false,
+    "err": "no RSS found"
+   },
+   "digg.com": {
+    "at": "2026-11-30T11:28:56Z",
     "ok": false,
     "err": "no RSS found"
    }
