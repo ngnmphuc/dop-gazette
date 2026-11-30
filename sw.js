@@ -4,10 +4,10 @@
 // - Icons, manifest: served from cache, refreshed in the background.
 // - Data (data/*.json): network first, the last cached copy when offline.
 // - Google fonts: cached after the first load.
-const SHELL = "dg-shell-v9";
+const SHELL = "dg-shell-v10";
 const DATA = "dg-data-v3";
 const FONTS = "dg-fonts-v1";
-const SHELL_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/favicon-32.png"];
+const SHELL_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/favicon-32.png", "./vendor/purify-3.1.6.min.js", "./vendor/readability-0.5.0.js"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(SHELL).then((c) => c.addAll(SHELL_FILES)).then(() => self.skipWaiting()));

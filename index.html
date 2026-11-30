@@ -239,6 +239,15 @@ a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{o
 .rd-text table{display:block;overflow-x:auto;max-width:100%;margin:0 0 16px;border-collapse:collapse;font-size:14px}
 .rd-text td,.rd-text th{padding:6px 8px;border:1px solid var(--line);vertical-align:top}
 .rd-text hr{margin:22px 0;border:0;border-top:1px solid var(--line)}
+.rd-card{margin:14px 0 4px;padding:18px 20px 16px;border:1px solid var(--line);border-top:3px solid var(--brand);border-radius:4px;background:var(--bg2)}
+.rd-card-src{font:600 12px/1.4 var(--f-body);letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
+.rd-card h2{margin:6px 0 8px;font:700 20px/1.35 var(--f-head);color:var(--head);text-wrap:balance}
+.rd-card-x{margin:0 0 14px;font-size:15px;line-height:1.6;color:var(--ink)}
+.rd-card .cta{font-size:15px}
+.rd-card-why{margin:12px 0 0;font-size:13px;color:var(--mute)}
+.rd-gone{max-width:620px;padding-block:30px 10px}
+.rd-gone h1{margin:0 0 10px;font:700 26px/1.25 var(--f-head);color:var(--head)}
+.rd-gone p{font-size:15px;line-height:1.6;color:var(--ink)}
 .rd-fail{margin:12px 0 4px;padding:12px 14px;border:1px solid var(--line);border-radius:4px;background:var(--bg2);font-size:14px}
 .rd-fail p{margin:0 0 10px}
 .rd-gt{font-size:13.5px;font-weight:600;color:var(--link)}
@@ -681,7 +690,7 @@ a.chip[aria-current="page"]{background:var(--head);border-color:var(--head);colo
 </main>
 
 <footer class="foot"><div class="wrap">
-  <div><a class="logo" href="#home" aria-label="The DoP Gazette, home"><b>DoP</b><span>Gazette</span></a><p>Stories are gathered automatically from the press, podcasts, YouTube, Google News and Bing News in many languages, about every 10 minutes: reload the page for the newest. The lists carry cinematography only; general film news from the same film outlets sits in the separate Film news blocks. Tap a headline to read the story here: videos and podcasts play in the page, and article text is fetched from the original page when you open it (it is not stored on this site). The source name next to each story opens the original. Images and content belong to their publishers. Festival line-ups, genres and posters come from Wikipedia and Wikidata; posters belong to their owners. Code and data: <a href="https://github.com/ngnmphuc/dop-gazette" target="_blank" rel="noopener">github.com/ngnmphuc/dop-gazette</a>.</p></div>
+  <div><a class="logo" href="#home" aria-label="The DoP Gazette, home"><b>DoP</b><span>Gazette</span></a><p>Stories are gathered automatically from the press, podcasts, YouTube, Google News and Bing News in many languages, about every 30 minutes: reload the page for the newest. The lists carry cinematography only; general film news from the same film outlets sits in the separate Film news blocks. Tap a headline to read the story here: videos and podcasts play in the page, and article text is fetched from the original page when you open it (it is not stored on this site). The source name next to each story opens the original. Images and content belong to their publishers. Festival line-ups, genres and posters come from Wikipedia and Wikidata; posters belong to their owners. Code and data: <a href="https://github.com/ngnmphuc/dop-gazette" target="_blank" rel="noopener">github.com/ngnmphuc/dop-gazette</a>.</p></div>
   <nav class="fl-links" id="footLinks" aria-label="Archive and system"><a href="#archive">Archive</a><a href="#picks">Editor's Picks</a><a href="#sources">Sources</a><a href="#log">Gather Log</a></nav>
 </div></footer>
 <div class="player" id="player" hidden>
@@ -1258,7 +1267,10 @@ function renderArticle(id){
    stories read are kept in this browser. Text in other languages is translated to English with Google
    Translate's free endpoint. Sites that block readers (Screen Daily, AFC, Cinematography.com, paywalls)
    show the summary and a link to the original. */
-var RD_LIB="vendor/readability-0.5.0.js",RD_KEY="dopGazette.reader.v1",JINA="https://r.jina.ai/";
+var RD_LIB="vendor/readability-0.5.0.js",PURIFY_LIB="vendor/purify-3.1.6.min.js",RD_KEY="dopGazette.reader.v1",JINA="https://r.jina.ai/";
+// Every request for an article (the site's WordPress API, Jina Reader, translation) gives up after 8 seconds:
+// the reader then shows the fallback card with a link to the original instead of waiting
+var RD_TIMEOUT=8000;
 var GTX="https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=en&dt=t";
 var RD_REMOVE="script,style,noscript,svg,form,button,nav,footer,aside,[role=navigation],[aria-hidden=true]";
 var NOT_WP=/(^|\.)(youtube\.com|youtu\.be|vimeo\.com|apple\.com|google\.com|msn\.com|yahoo\.com|nofilmschool\.com|mubi\.com|worldofreel\.com|imdb\.com|chosun\.com|cinematography\.com|screendaily\.com|afcinema\.com|letterboxd\.com|libsyn\.com|anchor\.fm|substack\.com|medium\.com)$/;
@@ -1288,7 +1300,7 @@ function renderRead(id){
     rdFor="";
     box.innerHTML='<p class="empty">'+(loaded?"Looking for this story in the archive…":"Loading…")+"</p>";
     $("readSide").innerHTML="";
-    if(loaded&&rdHunt!==id){rdHunt=id;huntStory(id).then(function(f){if(ui.r.v!=="read"||ui.r.p!==id)return;if(f)renderRead(id);else box.innerHTML='<p class="empty">This story was not found; the link may be out of date.</p><p><a href="#home">← Back to the front page</a></p>'})}
+    if(loaded&&rdHunt!==id){rdHunt=id;huntStory(id).then(function(f){if(ui.r.v!=="read"||ui.r.p!==id)return;if(f)renderRead(id);else{box.innerHTML=notFoundHTML();document.title="Story not found · The DoP Gazette"}})}
     return;
   }
   document.title=tt(x)+" · The DoP Gazette";
@@ -1302,23 +1314,35 @@ function renderRead(id){
   if(x.m==="t"&&!media)loadText(x,false);
   else if(x.m==="a"&&!/(^|\.)apple\.com$/.test(host(x.u))&&safeUrl(x.u)&&x.u!==x.au)loadText(x,true);// episode notes, shown only when found
 }
+// Shard of the archive's id map for a story id: ids are "f" + 10 hex digits and are filed under the digit after
+// the "f" (data/feed/id-map/<digit>.json, written by scripts/build-indexes.mjs). Anything else is not a story id.
+function idShard(id){return/^f[0-9a-f]{10}$/i.test(String(id||""))?String(id).charAt(1).toLowerCase():""}
+// A story that is not among the newest: one request to the id map gives its day, then that day's file is loaded
 function huntStory(id){
-  var days=D.fidx&&Array.isArray(D.fidx.days)?D.fidx.days.map(function(d){return d[0]}):[],i=0;
-  function next(){if(i>=Math.min(days.length,60))return Promise.resolve(null);var k=days[i++];return(D.fdays[k]?Promise.resolve():loadDay(k)).then(function(){return findFeed(id)||next()})}
-  return next();
+  var k=idShard(id);if(!k)return Promise.resolve(null);
+  return getJSON("feed/id-map/"+k+".json").then(function(m){
+    var day=m&&typeof m==="object"?m[id]:"";
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(day||""))return null;
+    return loadDay(day).then(function(){return findFeed(id)});
+  },function(){return null});
 }
+function notFoundHTML(){return'<div class="rd-gone"><h1>Story not found</h1><p>This story does not exist or has been removed from the archive. The link may be mistyped or out of date.</p><div class="actions"><a class="cta" href="#home">Back to the front page</a><a class="ghost" href="#search">Search the archive</a></div></div>'}
 function rdLede(x){return tx(x)?'<p class="lede">'+esc(tx(x))+"</p>":""}
 function loadText(x,quiet){
   var el=$("rdBody");if(!el)return;
-  if(x.gn){if(!quiet)el.innerHTML=rdLede(x)+'<p class="rd-msg">'+((x.gnf||0)>=2?"Google News did not give the publisher’s own link for this story, so it can only be read on the original page.":"This story still links through Google News. The gatherer looks up the publisher’s own link within the hour, then the full text can be shown here.")+"</p>";return}
+  if(x.gn){if(!quiet){var e0=new Error("gn");e0.why=(x.gnf||0)>=2?"Google News did not give the publisher’s own link for this story, so it can only be read on the original page.":"This story still links through Google News; the publisher’s own link is looked up within the hour, then the full text can be shown here.";showFail(x,e0)}return}
   var u=safeUrl(x.u);if(!u)return;
-  var c=rdMem[x.id]||rdCacheGet(x.id);
-  if(c){rdMem[x.id]=c;showText(x,c,quiet);return}
+  if(rdMem[x.id]){showText(x,rdMem[x.id],quiet);return}
   if(!quiet)el.innerHTML=rdLede(x)+'<p class="rd-msg"><span class="spin" aria-hidden="true"></span>Fetching the full text from '+esc(x.s||host(u))+"…</p>";
-  fetchText(u).then(function(r){rdMem[x.id]=r;rdCachePut(x.id,r);if(rdFor===x.id)showText(x,r,quiet)},function(e){if(rdFor===x.id&&!quiet)showFail(x,e)});
+  loadPurify().catch(function(){}).then(function(){return rdCacheGet(x.id)}).then(function(c){
+    if(rdFor!==x.id)return;
+    if(c){rdMem[x.id]=c;showText(x,c,quiet);return}
+    if(!navigator.onLine){if(!quiet)showFail(x,new Error("offline"));return}
+    return fetchText(u).then(function(r){rdMem[x.id]=r;rdCachePut(x.id,r);if(rdFor===x.id)showText(x,r,quiet)},function(e){if(rdFor===x.id&&!quiet)showFail(x,e)});
+  });
 }
 function tfetch(url,opt,ms){var ctl=new AbortController(),t=setTimeout(function(){ctl.abort()},ms);opt=opt||{};opt.signal=ctl.signal;return fetch(url,opt).then(function(r){clearTimeout(t);return r},function(e){clearTimeout(t);throw new Error(e&&e.name==="AbortError"?"timed out":"network")})}
-function fetchText(u){return tryWp(u).catch(function(){return tryJina(u)})}
+function fetchText(u){return loadPurify().catch(function(){}).then(function(){return tryWp(u)}).catch(function(){return tryJina(u)})}
 function wpApi(u){
   var x;try{x=new URL(u)}catch(e){return""}
   if(NOT_WP.test(x.hostname.replace(/^www\./,"")))return"";
@@ -1331,7 +1355,7 @@ function wpApi(u){
 function decodeEnt(s){var t=od.createElement("textarea");t.innerHTML=String(s||"");return t.value}
 function tryWp(u){
   var api=wpApi(u);if(!api)return Promise.reject(new Error("not WordPress"));
-  return tfetch(api,{credentials:"omit",headers:{Accept:"application/json"}},8000).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(function(j){
+  return tfetch(api,{credentials:"omit",headers:{Accept:"application/json"}},RD_TIMEOUT).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(function(j){
     var p=Array.isArray(j)?j[0]:j,html=p&&p.content&&p.content.rendered;
     if(!html||html.replace(/<[^>]+>/g,"").replace(/\s+/g," ").length<300)throw new Error("no text");
     return{h:sanitize(html,u),via:"wp",t:decodeEnt(p.title&&p.title.rendered)};
@@ -1345,13 +1369,13 @@ function loadReadability(){
 }
 // Jina Reader answers in JSON; its own refusals (rate limit, quota) are retried once after a short pause
 function tryJina(u,again){
-  return tfetch(JINA+u,{headers:{Accept:"application/json","X-Return-Format":"html","X-Remove-Selector":RD_REMOVE}},45000).then(function(r){
+  return tfetch(JINA+u,{headers:{Accept:"application/json","X-Return-Format":"html","X-Remove-Selector":RD_REMOVE}},RD_TIMEOUT).then(function(r){
     if(r.status===429||r.status===401||r.status===402||r.status===403||r.status===451||r.status>=500)return r.json().catch(function(){return{}}).then(function(j){
       var e=new Error(r.status===429?"busy":r.status>=500?"service":"service-refused");e.code=r.status;e.detail=String((j&&(j.readableMessage||j.message))||"").replace(/\s+/g," ").slice(0,160);throw e;
     });
     return r.json().catch(function(){throw new Error("no answer")});
   }).catch(function(e){
-    if(!again&&/^(busy|service|service-refused|network|no answer)$/.test(e.message))return new Promise(function(res){setTimeout(res,1800)}).then(function(){return tryJina(u,true)});
+    if(!again&&e.message==="busy")return new Promise(function(res){setTimeout(res,1800)}).then(function(){return tryJina(u,true)});
     throw e;
   }).then(function(j){
     var d=(j&&j.data)||{},html=String(d.html||""),title=String(d.title||"");
@@ -1419,9 +1443,36 @@ function rdTidy(root){
   function edge(first){for(var i=0;i<12;i++){var e=first?root.firstElementChild:root.lastElementChild;if(!e||e.querySelector("img,iframe")||/^(FIGURE|BLOCKQUOTE|TABLE|UL|OL)$/.test(e.nodeName))return;var t=e.textContent.replace(/\s+/g," ").trim();if(t.length<60&&(RD_JUNK.test(t)||!/[.!?…"”’)]$/.test(t)))root.removeChild(e);else return}}
   edge(true);edge(false);
 }
+// Two layers: rdWalk rebuilds the text from a short list of safe elements in an inert document (relative links and
+// images made absolute from the article's URL, images lazy and without referrer), then DOMPurify checks the result
+// against a strict allowlist: no scripts, styles, forms, event handlers, javascript: or data: URLs, and no frames
+// except YouTube (nocookie) and Vimeo players.
+var PURIFY_TAGS=["p","h2","h3","h4","ul","ol","li","blockquote","figure","figcaption","em","strong","u","sup","sub","br","hr","pre","code","table","thead","tbody","tfoot","tr","th","td","caption","a","img","dl","dt","dd","small","cite","q","mark","s","del","ins","abbr","div","iframe"];
+var PURIFY_ATTR=["href","target","rel","src","alt","loading","decoding","referrerpolicy","colspan","rowspan","class","title","allow","allowfullscreen"];
+var PLAYER_SRC=/^https:\/\/(www\.youtube-nocookie\.com\/embed\/[\w-]{11}|player\.vimeo\.com\/video\/\d+)(\?[^"'<>\s]*)?$/;
+var purifyHooked=false;
+function purify(html){
+  var P=window.DOMPurify;if(!P||!P.sanitize)return html;
+  if(!purifyHooked){purifyHooked=true;
+    P.addHook("uponSanitizeElement",function(node,data){if(data.tagName==="iframe"&&!PLAYER_SRC.test(node.getAttribute("src")||""))node.parentNode&&node.parentNode.removeChild(node)});
+    P.addHook("afterSanitizeAttributes",function(node){
+      if(node.tagName==="A"){var h=node.getAttribute("href")||"";if(!/^https?:\/\//i.test(h))node.removeAttribute("href");else{node.setAttribute("target","_blank");node.setAttribute("rel","noopener noreferrer")}}
+      if(node.tagName==="IMG"){if(!/^https?:\/\//i.test(node.getAttribute("src")||""))node.parentNode&&node.parentNode.removeChild(node);else{node.setAttribute("loading","lazy");node.setAttribute("referrerpolicy","no-referrer")}}
+      if(node.hasAttribute&&node.hasAttribute("class")&&node.getAttribute("class")!=="embed")node.removeAttribute("class");
+    });
+  }
+  return P.sanitize(html,{ALLOWED_TAGS:PURIFY_TAGS,ALLOWED_ATTR:PURIFY_ATTR,ALLOW_DATA_ATTR:false,ALLOWED_URI_REGEXP:/^https?:\/\//i,FORBID_TAGS:["style","script","form","input","object","embed","svg","math"],KEEP_CONTENT:true});
+}
 function sanitize(html,base){
   var src=new DOMParser().parseFromString("<!doctype html><html><body>"+String(html||"")+"</body></html>","text/html").body,out=od.createElement("div");
-  rdWalk(src,out,base,{img:0,emb:0});rdTidy(out);return out.innerHTML;
+  rdWalk(src,out,base,{img:0,emb:0});rdTidy(out);return purify(out.innerHTML);
+}
+var purifyLib=null;
+function loadPurify(){
+  if(window.DOMPurify)return Promise.resolve(window.DOMPurify);
+  if(purifyLib)return purifyLib;
+  purifyLib=new Promise(function(res,rej){var sc=document.createElement("script");sc.src=PURIFY_LIB;sc.async=true;sc.onload=function(){window.DOMPurify?res(window.DOMPurify):rej(new Error("reader script"))};sc.onerror=function(){purifyLib=null;rej(new Error("reader script"))};document.head.appendChild(sc)});
+  return purifyLib;
 }
 function rdWords(h){return(String(h).replace(/<[^>]+>/g," ").match(/\S+/g)||[]).length}
 function showText(x,r,quiet){
@@ -1432,14 +1483,15 @@ function showText(x,r,quiet){
   $("rdText").innerHTML=r.h;
   if(foreign)rdTranslate(x,r);
 }
+// Fallback card: the text could not be fetched (timeout, proxy error, a site that blocks readers, a paywall, offline).
+// Shows what the site already has — title, source, date, summary — and a clear way to the original.
 function showFail(x,e){
-  var el=$("rdBody");if(!el)return;var m=e&&e.message;
-  var code=e&&e.code?" (HTTP "+e.code+(e.detail?": "+esc(e.detail):"")+")":"";
-  var why={busy:"The reader service (Jina Reader) is busy right now; it allows about 20 pages a minute. Try again in a minute.",service:"The reader service (Jina Reader) is having trouble"+code+". Try again in a minute.","service-refused":"The reader service (Jina Reader) turned this request down"+code+". Try again in a minute, or read it on the original page.",network:"The reader service could not be reached (no connection, or a content blocker stopped r.jina.ai).",blocked:"This site blocks automated readers, so the text can only be read on the original page.",refused:"This site doesn’t let reader services fetch its pages.","no article":"No article text was found on the page (it may be a video page, a gallery, a forum thread or behind a paywall).","not found":"The original page was not found.","timed out":"The original page took too long to load.","reader script":"The reader script could not be loaded. Reload the page and try again."}[m]||"The text could not be fetched"+(m?" ("+esc(m)+")":"")+".";
-  el.innerHTML=rdLede(x)+'<div class="rd-fail"><p>'+why+'</p><button type="button" class="ghost" data-rd="retry">Try again</button></div>';
+  var el=$("rdBody");if(!el)return;var m=e&&e.message,u=safeUrl(x.u),t=ft(x);
+  var why=e&&e.why?e.why:!navigator.onLine?"You are offline, and this story was not saved for offline reading yet.":({"timed out":"The original page took too long to answer.",blocked:"This site blocks automated readers.",refused:"This site doesn’t let reader services fetch its pages.","no article":"No article text was found (it may be a video page, a gallery or behind a paywall).","not found":"The original page was not found.",busy:"The reader service is busy right now."}[m]||"The full text is not available here.");
+  el.innerHTML='<div class="rd-card"><div class="rd-card-src">'+esc(x.s||host(u)||"Source")+(t?" · "+esc(dmy(new Date(t))):"")+"</div><h2>"+esc(tt(x))+"</h2>"+(tx(x)?'<p class="rd-card-x">'+esc(tx(x))+"</p>":"")+(u?'<a class="cta" href="'+esc(u)+'" target="_blank" rel="noopener">Read it on '+esc(x.s||host(u))+" ↗</a>":"")+'<p class="rd-card-why">'+esc(why)+' <button type="button" class="linkbtn" data-rd="retry">Try again</button></p></div>';
 }
 // Translation: block by block (paragraphs, headings, list items), in batches of about 3,500 characters
-function gtx(text){return tfetch(GTX,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:"q="+encodeURIComponent(text)},20000).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(function(j){return{t:(j[0]||[]).map(function(s){return(s&&s[0])||""}).join(""),l:String(j[2]||"")}})}
+function gtx(text){return tfetch(GTX,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:"q="+encodeURIComponent(text)},RD_TIMEOUT).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(function(j){return{t:(j[0]||[]).map(function(s){return(s&&s[0])||""}).join(""),l:String(j[2]||"")}})}
 function rdBlocks(root){return Array.prototype.slice.call(root.querySelectorAll("p,h2,h3,h4,li,blockquote,figcaption,td,th,dt,dd")).filter(function(e){return!e.querySelector("p,li,blockquote,h2,h3,h4")&&e.textContent.trim()})}
 function rdTranslate(x,r){
   var bar=$("rdTr");if(!bar)return;
@@ -1471,17 +1523,53 @@ function rdShowTr(x,r){
   bar.innerHTML=(rdShowOrig?"Original ("+esc(LANG[r.from]||LANG[langOfItem(x)]||r.from||"")+")":"Translated from "+esc(LANG[r.from]||LANG[langOfItem(x)]||r.from||"another language")+" by Google Translate")+' · <button type="button" class="linkbtn" data-rd="orig">'+(rdShowOrig?"Show translation":"Show original")+"</button>";
 }
 // The last 25 stories read stay in this browser (re-checked by the sanitizer when read back)
-function rdCacheAll(){try{var c=JSON.parse(localStorage.getItem(RD_KEY)||"{}");return c&&typeof c==="object"?c:{}}catch(e){return{}}}
-function rdCacheGet(id){var e=rdCacheAll()[id];if(!e||!e.h)return null;return{h:sanitize(e.h,location.href),hen:e.hen?sanitize(e.hen,location.href):"",from:e.from||"",en:e.en,via:e.via}}
-function rdCachePut(id,r){
+// Articles read on this device are kept in IndexedDB (dopGazette/reader), newest 80 or about 8 MB, least recently
+// opened dropped first, so they reopen at once and can be read offline in the installed app. Browsers without
+// IndexedDB (or private windows that refuse it) fall back to a small localStorage cache.
+var RD_MAX=80,RD_BYTES=8e6,rdDbP=null;
+function rdDb(){
+  if(rdDbP)return rdDbP;
+  rdDbP=new Promise(function(res){
+    try{var rq=indexedDB.open("dopGazette",1);rq.onupgradeneeded=function(){rq.result.createObjectStore("reader",{keyPath:"id"})};rq.onsuccess=function(){res(rq.result)};rq.onerror=rq.onblocked=function(){res(null)}}catch(e){res(null)}
+  }).then(function(db){
+    // Articles cached by the earlier localStorage version move over once
+    if(db){var old=rdLsAll(),ks=Object.keys(old);if(ks.length){try{var tx=db.transaction("reader","readwrite"),st=tx.objectStore("reader");ks.forEach(function(k){var v=old[k];if(v&&v.h)st.put({id:k,h:v.h,hen:v.hen||"",from:v.from||"",en:v.en,via:v.via,t:v.t||Date.now(),n:String(v.h).length+String(v.hen||"").length})});localStorage.removeItem(RD_KEY)}catch(e){}}}
+    return db;
+  });
+  return rdDbP;
+}
+function rdLsAll(){try{var c=JSON.parse(localStorage.getItem(RD_KEY)||"{}");return c&&typeof c==="object"?c:{}}catch(e){return{}}}
+function rdLsPut(id,r){
   try{
-    var c=rdCacheAll();c[id]={h:r.h,hen:r.hen||"",from:r.from||"",en:r.en,via:r.via,t:Date.now()};
+    var c=rdLsAll();c[id]={h:r.h,hen:r.hen||"",from:r.from||"",en:r.en,via:r.via,t:Date.now()};
     var ks=Object.keys(c).sort(function(a,b){return(c[b].t||0)-(c[a].t||0)});ks.slice(25).forEach(function(k){delete c[k]});
     var s=JSON.stringify(c);if(s.length>2500000){ks.slice(8).forEach(function(k){delete c[k]});s=JSON.stringify(c)}
     localStorage.setItem(RD_KEY,s);
   }catch(e){}
 }
-
+function rdUnpack(e){return e&&e.h?{h:sanitize(e.h,location.href),hen:e.hen?sanitize(e.hen,location.href):"",from:e.from||"",en:e.en,via:e.via}:null}
+// Promise of the cached article (or null); opening it marks it as recently used
+function rdCacheGet(id){
+  return rdDb().then(function(db){
+    if(!db)return rdUnpack(rdLsAll()[id]);
+    return new Promise(function(res){
+      try{var st=db.transaction("reader","readwrite").objectStore("reader"),g=st.get(id);g.onsuccess=function(){var v=g.result;if(v){v.t=Date.now();try{st.put(v)}catch(e){}}res(rdUnpack(v))};g.onerror=function(){res(null)}}catch(e){res(null)}
+    });
+  }).catch(function(){return null});
+}
+function rdCachePut(id,r){
+  rdDb().then(function(db){
+    if(!db){rdLsPut(id,r);return}
+    try{
+      var st=db.transaction("reader","readwrite").objectStore("reader");
+      st.put({id:id,h:r.h,hen:r.hen||"",from:r.from||"",en:r.en,via:r.via,t:Date.now(),n:String(r.h).length+String(r.hen||"").length});
+      var all=st.getAll();all.onsuccess=function(){
+        var L=(all.result||[]).sort(function(a,b){return b.t-a.t}),sum=0;
+        L.forEach(function(v,i){sum+=v.n||0;if(i>=RD_MAX||sum>RD_BYTES)st.delete(v.id)});
+      };
+    }catch(e){rdLsPut(id,r)}
+  }).catch(function(){});
+}
 /* ---------- tech: gear and technique ----------
    Tags come from the gatherer (tg): gear = new equipment (launch, release, review, test), cam, lens, light,
    color, film (stock and formats), grip (movement), vp (virtual production). "DoPs on technique" = tagged
