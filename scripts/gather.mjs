@@ -31,7 +31,7 @@ const NOW_ISO = NOW.toISOString().replace(/\.\d{3}Z$/, "Z");
 const stats = { req: 0, ok: 0, fail: 0, raw: 0, errs: [], byVia: {} };
 
 const CFG = await readJSON(P("config", "gather.json"), null);
-if (!CFG) throw new Error("Không đọc được config/gather.json");
+if (!CFG) throw new Error("Cannot read config/gather.json");
 const L = CFG.limits;
 const WATCH = (await readJSON(P("data", "watchlist.json"), { names: [] })).names || [];
 const SOURCES = (await readJSON(P("data", "sources.json"), { items: [] })).items || [];
@@ -45,6 +45,15 @@ state.discovered ||= { podcasts: [] };
 state.daily ||= {};
 state.discovered.podcasts = state.discovered.podcasts.filter((p) => isCinePodcast(p.name));
 state.auto ||= { feeds: [], tried: {} };
+// Older runs stored Vietnamese labels and errors; show them in English from now on
+{
+  const EN = { "Danh sách gốc": "Source list", "Tự bắt gặp": "Seen in search results", "hết thời gian chờ": "timed out", "không phải HTML": "not HTML", "không trả về RSS": "no RSS returned", "không phải RSS": "not an RSS feed", "không tìm thấy feed trên Apple Podcasts": "feed not found on Apple Podcasts", "không thấy RSS": "no RSS found" };
+  const tr = (v) => (typeof v === "string" ? EN[v] || v.replace(/^không tìm thấy kênh @(.+)$/, "channel @$1 not found") : v);
+  for (const f of state.auto.feeds || []) f.from = tr(f.from);
+  for (const t of Object.values(state.auto.tried || {})) if (t.err) t.err = tr(t.err);
+  for (const h of Object.values(state.feeds || {})) if (h && h.lastErr) h.lastErr = tr(h.lastErr);
+  for (const e of Object.values(state.eng || {})) if (e && e.lastErr) e.lastErr = tr(e.lastErr);
+}
 
 const matchNames = nameMatcher(WATCH);
 
@@ -69,7 +78,7 @@ async function get(url, { accept = "*/*", headers = {}, cond = null, timeout = L
     return { status: r.status, body, etag: r.headers.get("etag") || "", lastMod: r.headers.get("last-modified") || "" };
   } catch (e) {
     stats.fail++;
-    throw new Error(e.name === "AbortError" ? "hết thời gian chờ" : e.message || String(e));
+    throw new Error(e.name === "AbortError" ? "timed out" : e.message || String(e));
   } finally {
     clearTimeout(timer);
   }
@@ -84,7 +93,7 @@ async function getHead(url, max = 300000) {
   try {
     const r = await fetch(target, { headers: { "User-Agent": UA, Accept: "text/html,application/xhtml+xml;q=0.9,*/*;q=0.5", "Accept-Language": "en-US,en;q=0.8" }, signal: ctl.signal, redirect: "follow" });
     if (!r.ok) throw new Error("HTTP " + r.status);
-    if (!/html|xml/i.test(r.headers.get("content-type") || "")) throw new Error("không phải HTML");
+    if (!/html|xml/i.test(r.headers.get("content-type") || "")) throw new Error("not HTML");
     const reader = r.body.getReader();
     const dec = new TextDecoder("utf-8");
     let html = "", n = 0;
@@ -102,7 +111,7 @@ async function getHead(url, max = 300000) {
     return { html, url: REWRITE ? url : r.url || url };
   } catch (e) {
     stats.fail++;
-    throw new Error(e.name === "AbortError" ? "hết thời gian chờ" : e.message || String(e));
+    throw new Error(e.name === "AbortError" ? "timed out" : e.message || String(e));
   } finally {
     clearTimeout(timer);
   }
@@ -174,7 +183,7 @@ async function bing(q, ctx) {
   const url = "https://www.bing.com/news/search?q=" + encodeURIComponent(q) + "&format=rss&setlang=en-US&cc=US";
   try {
     const r = await get(url, { accept: "application/rss+xml,text/xml;q=0.9,*/*;q=0.5" });
-    if (!looksLikeFeed(r.body)) throw new Error("không trả về RSS");
+    if (!looksLikeFeed(r.body)) throw new Error("no RSS returned");
     const f = parseFeed(r.body);
     engineResult("bing", true);
     for (const it of f.items) {
@@ -193,7 +202,7 @@ async function gnews(q, ctx) {
   const url = "https://news.google.com/rss/search?q=" + encodeURIComponent(q) + "&hl=" + loc.hl + "&gl=" + loc.gl + "&ceid=" + encodeURIComponent(loc.ceid);
   try {
     const r = await get(url, { accept: "application/rss+xml,text/xml;q=0.9,*/*;q=0.5" });
-    if (!looksLikeFeed(r.body)) throw new Error("không trả về RSS");
+    if (!looksLikeFeed(r.body)) throw new Error("no RSS returned");
     const f = parseFeed(r.body);
     engineResult("gnews", true);
     for (const it of f.items) {
@@ -202,7 +211,7 @@ async function gnews(q, ctx) {
       const dom = t.direct ? hostOf(t.url) : hostOf(it.sourceUrl);
       // Mô tả của Google News chỉ lặp lại tiêu đề và tên báo: bỏ.
       const desc = norm(it.desc).startsWith(norm(title).slice(0, 30)) ? "" : it.desc;
-      push({ url: t.url, direct: t.direct, title, desc, pub: it.pub, src: it.source, dom, lang: ctx.lang || langOf(title, "en"), via: "gnews", feed: ctx.label, qname: ctx.qname, maxAge: L.searchMaxAgeDays });
+      push({ url: t.url, direct: t.direct, title, desc, pub: it.pub, src: it.source, dom, lang: ctx.lang || langOf(title, "en"), via: "gnews", feed: ctx.label, qname: ctx.qname, trust: ctx.trust, maxAge: ctx.maxAge || L.searchMaxAgeDays });
     }
     return f.items.length;
   } catch (e) {
@@ -217,7 +226,7 @@ function searchTasks() {
   const en = rotate(CFG.general, state.cur.en || 0, L.enPerRun);
   state.cur.en = en.next;
   for (const q of en.pick) {
-    const label = "Tìm: " + q;
+    const label = "Search: " + q;
     tasks.push(T(label, async () => (engineOk("bing") ? bing(q, { label }).catch(() => gnews(q + " when:14d", { label })) : gnews(q + " when:14d", { label }))));
   }
   // Ngôn ngữ bản địa
@@ -226,18 +235,25 @@ function searchTasks() {
   for (const n of nat.pick) {
     const base = n.lang.split("-")[0];
     const loc = n.lang === "en-IN" ? { hl: "en-IN", gl: "IN", ceid: "IN:en" } : n.lang === "en-GB" ? { hl: "en-GB", gl: "GB", ceid: "GB:en" } : localeFor(n.lang);
-    const lb = "Tìm (" + n.lang + "): " + n.q;
+    const lb = "Search (" + n.lang + "): " + n.q;
     tasks.push(T(lb, () => gnews(n.q + " when:14d", { label: lb, loc, lang: base })));
   }
-  // Tên trong watchlist
-  const nm = rotate(WATCH, state.cur.names || 0, L.namesPerRun);
+  // Outlets whose own site blocks GitHub's servers (theasc.com answers 520): read them through Google News
+  for (const s of CFG.siteSearches || []) {
+    const label = "Site: " + s.name;
+    tasks.push(T(label, () => gnews("site:" + s.site + " when:" + (s.days || 30) + "d", { label, trust: s.type || "craft", maxAge: s.days || 30 })));
+  }
+  // Watchlist names: names never searched yet (just added) go first, then the rotation
+  state.nameChecked ||= {};
+  const never = WATCH.filter((w) => !state.nameChecked[w.id]).slice(0, Math.min(3, L.namesPerRun));
+  const nm = rotate(WATCH.filter((w) => !never.includes(w)), state.cur.names || 0, L.namesPerRun - never.length);
+  nm.pick = [...never, ...nm.pick];
   state.cur.names = nm.next;
   state.cur.cycle = (state.cur.cycle || 0) + (nm.next < (state.cur.names_prev ?? -1) ? 1 : 0);
   state.cur.names_prev = nm.next;
-  state.nameChecked ||= {};
   for (const w of nm.pick) {
     state.nameChecked[w.id] = NOW_ISO;
-    const label = "Tên: " + w.name;
+    const label = "Name: " + w.name;
     const isVi = langOf(w.name, "") === "vi";
     const q = '"' + w.name + '" cinematographer OR cinematography OR film';
     if (isVi) tasks.push(T(label, () => gnews('"' + w.name + '" when:60d', { label, loc: localeFor("vi"), lang: "vi", qname: w.name })));
@@ -263,7 +279,7 @@ function rssTasks() {
     for (const u of urls) {
       try {
         const r = await get(u, { accept: "application/rss+xml,application/atom+xml,text/xml;q=0.9,*/*;q=0.5", cond: u === h.url ? { etag: h.etag, lastMod: h.lastMod } : null });
-        if (r.status !== 304 && !looksLikeFeed(r.body)) throw new Error("không phải RSS");
+        if (r.status !== 304 && !looksLikeFeed(r.body)) throw new Error("not an RSS feed");
         h.url = u;
         h.etag = r.etag || "";
         h.lastMod = r.lastMod || "";
@@ -316,7 +332,7 @@ async function resolvePodcast(p, h) {
   const res = await itunesSearch(p.find || p.name, "podcast", 10);
   const want = norm(p.match || p.name);
   const hit = res.find((x) => norm(x.collectionName).includes(want) && x.feedUrl);
-  if (!hit) throw new Error("không tìm thấy feed trên Apple Podcasts");
+  if (!hit) throw new Error("feed not found on Apple Podcasts");
   h.url = hit.feedUrl;
   h.page = hit.collectionViewUrl ? canonUrl(hit.collectionViewUrl) : "";
   h.resolvedAt = NOW_ISO;
@@ -339,7 +355,7 @@ function podcastTasks() {
       h.lastMod = r.lastMod || "";
       let n = 0;
       if (r.status !== 304) {
-        if (!looksLikeFeed(r.body)) throw new Error("không phải RSS");
+        if (!looksLikeFeed(r.body)) throw new Error("not an RSS feed");
         const feed = parseFeed(r.body);
         const first = !h.first;
         const water = h.newest ? Date.parse(h.newest) : 0;
@@ -417,11 +433,12 @@ async function discoverPodcasts() {
 
 // ---------- YouTube ----------
 async function resolveChannel(c, h) {
+  if (c.channelId) return (h.channelId = c.channelId);
   if (h.channelId) return h.channelId;
   if (resolveBudget-- <= 0) return "";
   const r = await get("https://www.youtube.com/@" + encodeURIComponent(c.handle), { accept: "text/html", headers: { Cookie: "SOCS=CAI; CONSENT=YES+cb" } });
   const m = r.body.match(/feeds\/videos\.xml\?channel_id=(UC[\w-]{22})/) || r.body.match(/"externalId":"(UC[\w-]{22})"/) || r.body.match(/itemprop="identifier" content="(UC[\w-]{22})"/) || r.body.match(/\/channel\/(UC[\w-]{22})/);
-  if (!m) throw new Error("không tìm thấy kênh @" + c.handle);
+  if (!m) throw new Error("channel @" + c.handle + " not found");
   h.channelId = m[1];
   return h.channelId;
 }
@@ -436,7 +453,7 @@ function youtubeTasks() {
       const id = await resolveChannel(c, h);
       if (!id) return 0;
       const r = await get("https://www.youtube.com/feeds/videos.xml?channel_id=" + id, { accept: "application/atom+xml,text/xml;q=0.9,*/*;q=0.5" });
-      if (!looksLikeFeed(r.body)) throw new Error("không phải RSS");
+      if (!looksLikeFeed(r.body)) throw new Error("not an RSS feed");
       const feed = parseFeed(r.body);
       if (feed.title) h.name = feed.title;
       const first = !h.first;
@@ -473,8 +490,8 @@ async function discoverFeeds() {
   const have = new Set([...CFG.feeds.map((f) => hostOf(f.url)), ...state.auto.feeds.map((f) => hostOf(f.home || f.url))]);
   const doms = (await readJSON(P("data", "feed", "domains.json"), { items: {} })).items || {};
   const cands = [];
-  for (const s of SOURCES) if (/^https:\/\//.test(s.url || "")) cands.push({ home: s.url, name: s.name, from: "Danh sách gốc" });
-  for (const [d, v] of Object.entries(doms).sort((a, b) => b[1].n - a[1].n)) if (v.n >= 2) cands.push({ home: "https://" + d + "/", name: v.s || d, from: "Tự bắt gặp", lang: (v.l || [])[0] });
+  for (const s of SOURCES) if (/^https:\/\//.test(s.url || "")) cands.push({ home: s.url, name: s.name, from: "Source list" });
+  for (const [d, v] of Object.entries(doms).sort((a, b) => b[1].n - a[1].n)) if (v.n >= 2) cands.push({ home: "https://" + d + "/", name: v.s || d, from: "Seen in search results", lang: (v.l || [])[0] });
   const todo = cands.filter((c) => {
     const h = hostOf(c.home);
     if (!h || have.has(h) || [...have].some((x) => h.endsWith("." + x) || x.endsWith("." + h))) return false;
@@ -501,7 +518,7 @@ async function discoverFeeds() {
           return;
         } catch {}
       }
-      tried[h].err = "không thấy RSS";
+      tried[h].err = "no RSS found";
     } catch (e) {
       tried[h].err = String(e.message || e).slice(0, 80);
     }
@@ -512,7 +529,7 @@ const autoFound = await discoverFeeds();
 
 const tasks = [...podcastTasks(), ...searchTasks(), ...rssTasks(), ...youtubeTasks(), ...itunesTasks()];
 const results = await pool(tasks, L.concurrency);
-const taskLog = results.map((r, i) => tasks[i].label + " → " + (r.ok ? r.value : "lỗi: " + (r.error?.message || r.error)));
+const taskLog = results.map((r, i) => tasks[i].label + " → " + (r.ok ? r.value : "error: " + (r.error?.message || r.error)));
 results.forEach((r) => {
   if (!r.ok && stats.errs.length < 12 && !stats.errs.some((e) => e.endsWith(r.error?.message))) stats.errs.push(String(r.error?.message || r.error));
 });
@@ -570,7 +587,7 @@ for (const r of raws) {
   if (names.length) sc += 5 + Math.min(names.length - 1, 2);
   if (hasStrong(r.title)) sc += 3;
   else if (strong) sc += 1;
-  if (["Phỏng vấn", "Podcast", "Masterclass", "BTS"].includes(kind)) sc += 2;
+  if (["Interview", "Podcast", "Masterclass", "BTS"].includes(kind)) sc += 2;
   if (r.trust === "craft") sc += 2;
   if (r.priority) sc += 4;
   if (pt && NOW_MS - pt < 3 * DAY) sc += 1;
@@ -723,14 +740,15 @@ state.config = {
   podcasts: [...CFG.podcasts.map((p) => ({ id: p.id, name: p.name })), ...state.discovered.podcasts.map((p) => ({ id: p.id, name: p.name, discovered: true }))],
   youtube: CFG.youtube.map((c) => ({ id: c.id, handle: c.handle, filter: c.filter })),
   auto: state.auto.feeds.map((f) => ({ id: f.id, name: f.name, url: f.url, home: f.home, from: f.from, lang: f.lang, added: f.added })),
+  sites: (CFG.siteSearches || []).map((x) => ({ name: x.name, site: x.site, days: x.days || 30 })),
   queries: { general: CFG.general.length, native: CFG.native.length, names: WATCH.length },
 };
 
-console.log(`Gom tin ${NOW_ISO}: ${stats.req} request (${stats.fail} lỗi), ${stats.raw} tin thô, ${items.length} tin mới${fresh.length > kept.length ? ", " + (fresh.length - kept.length) + " để lần sau" : ""}, ${Date.now() - t0} ms.`);
-for (const [v, n] of Object.entries(stats.byVia)) console.log(`  ${v}: ${n} tin mới / ${rawBy[v] || 0} tin thô`);
-console.log(`Ảnh: ${items.filter((x) => x.i).length}/${items.length} tin mới có ảnh, bổ sung ${imgOld} ảnh cho tin cũ. RSS mới tự tìm thấy: ${autoFound} (tổng ${state.auto.feeds.length}).`);
-console.log("Việc:\n  " + taskLog.join("\n  "));
-if (stats.errs.length) console.log("Lỗi:\n  " + stats.errs.join("\n  "));
+console.log(`Gather ${NOW_ISO}: ${stats.req} requests (${stats.fail} failed), ${stats.raw} raw items, ${items.length} new${fresh.length > kept.length ? ", " + (fresh.length - kept.length) + " left for next run" : ""}, ${Date.now() - t0} ms.`);
+for (const [v, n] of Object.entries(stats.byVia)) console.log(`  ${v}: ${n} new / ${rawBy[v] || 0} raw`);
+console.log(`Images: ${items.filter((x) => x.i).length}/${items.length} new items have one, ${imgOld} added to older items. New RSS feeds found: ${autoFound} (${state.auto.feeds.length} in total).`);
+console.log("Tasks:\n  " + taskLog.join("\n  "));
+if (stats.errs.length) console.log("Errors:\n  " + stats.errs.join("\n  "));
 for (const it of items.slice(0, 15)) console.log(`  + [${it.k}] ${it.t} — ${it.s}${it.n ? " · " + it.n.join(", ") : ""}`);
 
 if (!DRY) {

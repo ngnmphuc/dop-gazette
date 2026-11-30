@@ -1,0 +1,58 @@
+# Adds or removes a watchlist name when the repo owner opens an "Add DoP: …" or "Remove DoP: …" issue
+# (the site's Watchlist page opens these issues pre-filled). Issues from anyone else are ignored.
+name: Watchlist from issues
+
+on:
+  issues:
+    types: [opened]
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: watchlist
+  cancel-in-progress: false
+
+jobs:
+  apply:
+    if: github.event.issue.user.login == github.repository_owner && (startsWith(github.event.issue.title, 'Add DoP') || startsWith(github.event.issue.title, 'Remove DoP'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - name: Update data/watchlist.json
+        id: apply
+        env:
+          TITLE: ${{ github.event.issue.title }}
+          BODY: ${{ github.event.issue.body }}
+        run: node scripts/watchlist-issue.mjs
+      - name: Commit and push
+        if: steps.apply.outputs.changed == 'true'
+        env:
+          MSG: ${{ steps.apply.outputs.message }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/watchlist.json
+          git commit -q -m "$MSG"
+          for i in 1 2 3 4; do
+            if git pull -q --rebase origin main && git push -q origin HEAD:main; then exit 0; fi
+            sleep $((i * 5))
+          done
+          echo "Could not push the watchlist change." >&2
+          exit 1
+      - name: Reply and close the issue
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NUM: ${{ github.event.issue.number }}
+          REPLY: ${{ steps.apply.outputs.reply }}
+        run: |
+          gh issue comment "$NUM" --repo "$GITHUB_REPOSITORY" --body "$REPLY"
+          gh issue close "$NUM" --repo "$GITHUB_REPOSITORY"
+      - name: Gather news now (searches the new name first) and redeploy
+        if: steps.apply.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run update.yml --repo "$GITHUB_REPOSITORY" --ref main

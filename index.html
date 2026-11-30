@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="vi">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>The DoP Gazette</title>
-<meta name="description" content="Tin tức cinematography gom tự động từ báo, podcast và YouTube khắp thế giới: phỏng vấn, masterclass, BTS và dự án phim của các đạo diễn hình ảnh.">
+<meta name="description" content="Cinematography news gathered automatically from the press, podcasts and YouTube worldwide: interviews, masterclasses, behind the scenes, festival line-ups and new projects of cinematographers.">
 <meta name="theme-color" content="#A3132B">
 <meta name="color-scheme" content="light dark">
 <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -18,11 +18,13 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Big+Shoulders+Display:wght@800&family=JetBrains+Mono:wght@500&family=Noto+Serif:wght@700&display=swap">
 <style>
-/* Báo điện tử kiểu Việt Nam, nội dung là tin gom tự động (không qua biên tập).
-   Ảnh đại diện lấy từ chính nguồn tin (RSS, og:image, YouTube, Apple Podcasts); tin không có ảnh hiện dạng chữ. */
+/* A newspaper-style front page for stories gathered automatically (not edited).
+   Images come from the sources themselves (RSS, og:image, YouTube, Apple Podcasts); stories without one show as text.
+   Festival line-ups come from Wikipedia (data/festivals.json). */
 :root{
   --bg:#FFFFFF;--bg2:#F4F4F1;--ink:#232323;--head:#111111;--mute:#6D6D69;--line:#E3E3DF;
   --brand:#A3132B;--onbrand:#FFFFFF;--link:#0F5299;--tally:#DD2A1E;--ok:#1C7A4A;--warn:#9A6200;
+  --gold:#C08A00;--gold-ink:#7A5200;--gold-bg:#FBF1D6;
   --foot:#17181A;--foot-ink:#D5D5D0;--foot-mute:#9A9A95;--foot-hi:#FFFFFF;--shade:rgba(0,0,0,.62);
   --f-head:"Noto Serif",Georgia,"Times New Roman",serif;
   --f-body:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
@@ -31,8 +33,8 @@
   color-scheme:light;
   padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121314;--bg2:#1B1D1F;--ink:#E2E2DE;--head:#F2F2EF;--mute:#9B9B96;--line:#2B2D30;--brand:#E0475D;--onbrand:#FFFFFF;--link:#8AB8F2;--tally:#FF5B50;--ok:#4FC48C;--warn:#E0A43A;--foot:#0B0C0D;--foot-ink:#D5D5D0;--foot-mute:#8E8E89;--foot-hi:#FFFFFF;--shade:rgba(0,0,0,.7);color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#121314;--bg2:#1B1D1F;--ink:#E2E2DE;--head:#F2F2EF;--mute:#9B9B96;--line:#2B2D30;--brand:#E0475D;--onbrand:#FFFFFF;--link:#8AB8F2;--tally:#FF5B50;--ok:#4FC48C;--warn:#E0A43A;--foot:#0B0C0D;--foot-ink:#D5D5D0;--foot-mute:#8E8E89;--foot-hi:#FFFFFF;--shade:rgba(0,0,0,.7);color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121314;--bg2:#1B1D1F;--ink:#E2E2DE;--head:#F2F2EF;--mute:#9B9B96;--line:#2B2D30;--brand:#E0475D;--onbrand:#FFFFFF;--link:#8AB8F2;--tally:#FF5B50;--ok:#4FC48C;--warn:#E0A43A;--gold:#E7B84A;--gold-ink:#F2CD72;--gold-bg:#2E2614;--foot:#0B0C0D;--foot-ink:#D5D5D0;--foot-mute:#8E8E89;--foot-hi:#FFFFFF;--shade:rgba(0,0,0,.7);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121314;--bg2:#1B1D1F;--ink:#E2E2DE;--head:#F2F2EF;--mute:#9B9B96;--line:#2B2D30;--brand:#E0475D;--onbrand:#FFFFFF;--link:#8AB8F2;--tally:#FF5B50;--ok:#4FC48C;--warn:#E0A43A;--gold:#E7B84A;--gold-ink:#F2CD72;--gold-bg:#2E2614;--foot:#0B0C0D;--foot-ink:#D5D5D0;--foot-mute:#8E8E89;--foot-hi:#FFFFFF;--shade:rgba(0,0,0,.7);color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
@@ -46,7 +48,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{o
 .sm{font-size:12.5px;color:var(--mute)}
 .mt{margin-top:26px}
 
-/* khung trang */
+/* page frame */
 .stripe{height:6px;background:repeating-linear-gradient(-45deg,var(--head) 0 9px,var(--bg) 9px 18px)}
 .util{background:var(--bg2);border-bottom:1px solid var(--line);font-size:12.5px;color:var(--mute)}
 .util .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;min-height:38px;padding-block:5px}
@@ -82,14 +84,14 @@ a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{o
 .tk a:hover{color:var(--brand)}
 .tk time{font:500 12px/1 var(--f-mono);color:var(--brand);margin-right:8px}
 
-/* ảnh */
+/* images */
 .pic{position:relative;display:block;overflow:hidden;border-radius:3px;background:var(--bg2);aspect-ratio:16/9}
 .pic img{display:block;width:100%;height:100%;object-fit:cover}
 .pic.sq img{object-fit:contain}
 .pic .md{position:absolute;left:8px;bottom:8px;display:inline-flex;align-items:center;gap:5px;padding:4px 7px;border-radius:3px;background:var(--shade);color:#FFFFFF;font:600 11px/1 var(--f-body)}
 .pic .md svg{width:11px;height:11px;fill:currentColor}
 
-/* tin */
+/* stories */
 .it h2,.it h3{margin:0;color:var(--head);overflow-wrap:anywhere}
 .it h2 a,.it h3 a{color:inherit;text-decoration:none}
 .it h2 a:hover,.it h3 a:hover{color:var(--brand)}
@@ -155,7 +157,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{o
 .empty{margin:0;padding-block:24px;font-size:15px;line-height:1.6;color:var(--mute);max-width:62ch}
 .ok-tag{display:inline-block;padding:2px 7px;border:1px solid var(--ok);border-radius:999px;font:600 11px/1.2 var(--f-body);color:var(--ok)}
 
-/* trang bài (tuyển chọn) */
+/* story page (editor's picks) */
 .artwrap{display:grid;gap:30px;padding-block:18px 6px}
 @media (min-width:1000px){.artwrap{grid-template-columns:minmax(0,1fr) 320px}}
 .art{max-width:740px;min-width:0}
@@ -178,7 +180,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{o
 .verify b{color:var(--ink)}
 .rel{margin-top:28px}
 
-/* trang danh sách, công cụ */
+/* list pages, tools */
 .pagehead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px;padding-block:18px 10px;border-bottom:2px solid var(--head)}
 .pagehead h1{margin:0;font:700 24px/1.2 var(--f-body);text-transform:uppercase;letter-spacing:.02em;color:var(--head)}
 .pagehead span{font-size:13px;color:var(--mute)}
@@ -208,7 +210,7 @@ details[open]>summary .tg::before{content:"−"}
 .grp .rows{padding-bottom:10px}
 .monh{margin:26px 0 4px;font:700 12px/1.2 var(--f-body);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
 
-/* bảng, nhãn */
+/* tables, badges */
 .tbl{overflow-x:auto}
 table{width:100%;min-width:600px;border-collapse:collapse;font-size:13.5px;line-height:1.45}
 th{text-align:left;padding:9px 10px;border-bottom:2px solid var(--head);font:700 11px/1.2 var(--f-body);letter-spacing:.08em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
@@ -237,7 +239,7 @@ td.n{font-family:var(--f-mono)}
 .run .body b{color:var(--ink);font-weight:600}
 @media (max-width:640px){.run>summary{grid-template-columns:auto minmax(0,1fr)}.run .c{grid-column:1/-1}}
 
-/* chân trang, thông báo */
+/* footer, toast */
 .foot{margin-top:46px;background:var(--foot);color:var(--foot-ink);padding-block:26px 30px}
 .foot .wrap{display:grid;gap:18px}
 @media (min-width:760px){.foot .wrap{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}}
@@ -249,101 +251,195 @@ td.n{font-family:var(--f-mono)}
 .fl-links a:hover{color:var(--foot-hi)}
 .toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:40;transform:translateX(-50%);max-width:calc(100% - 32px);display:flex;align-items:center;gap:8px;padding:11px 16px;border:0;border-radius:999px;background:var(--head);color:var(--bg);font:600 13.5px/1.3 var(--f-body);box-shadow:0 6px 24px rgba(0,0,0,.25);cursor:pointer;text-align:left}
 @media (prefers-reduced-motion:reduce){.arrive{animation:none}}
+
+/* festivals */
+.fintro{margin:12px 0 4px;font-size:14.5px;line-height:1.6;color:var(--ink);max-width:78ch}
+.fsrc{margin:6px 0 0;font-size:12.5px;line-height:1.55;color:var(--mute);max-width:86ch}
+.fgrid{display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));padding-top:14px}
+.fcard{display:flex;flex-direction:column;gap:7px;min-width:0;padding:14px 16px 15px;border:1px solid var(--line);border-top:3px solid var(--head);border-radius:4px;background:var(--bg)}
+.fcard.focus{border-top-color:var(--brand)}
+.fcard h3{margin:0;font:700 17px/1.3 var(--f-head);color:var(--head);text-wrap:balance}
+.fcard h3 a{color:inherit;text-decoration:none}
+.fcard h3 a:hover{color:var(--brand)}
+.fcard .ed{font-size:12.5px;color:var(--mute)}
+.fcard .top1{font-size:13.5px;line-height:1.5;color:var(--ink);overflow-wrap:anywhere}
+.fcard .top1 b{font-weight:600;color:var(--gold-ink)}
+.fcard .more{margin-top:auto;padding-top:4px;font:600 13px/1 var(--f-body);color:var(--brand);text-decoration:none}
+.focus-tag{align-self:flex-start;padding:3px 7px;border-radius:2px;background:var(--brand);color:var(--onbrand);font:700 10px/1.1 var(--f-body);letter-spacing:.07em;text-transform:uppercase}
+.st{display:inline-flex;align-items:center;gap:6px;font:700 10.5px/1.2 var(--f-body);letter-spacing:.07em;text-transform:uppercase;color:var(--mute)}
+.st i{flex:none;width:8px;height:8px;border-radius:50%;background:var(--mute)}
+.st.now{color:var(--tally)}
+.st.now i{background:var(--tally);box-shadow:0 0 0 3px color-mix(in srgb,var(--tally) 22%,transparent)}
+.st.upcoming{color:var(--ok)}
+.st.upcoming i{background:var(--ok)}
+.prizes{list-style:none;margin:0;padding:0}
+.prizes li{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:2px 14px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.45}
+.prizes .pz{display:block;font:600 11.5px/1.3 var(--f-body);letter-spacing:.04em;text-transform:uppercase;color:var(--gold-ink)}
+.prizes .who{font-weight:600;color:var(--head)}
+.prizes .fe{font-size:12.5px;color:var(--mute);white-space:nowrap;text-align:right}
+.prizes .nom{color:var(--mute)}
+.prizes .nom .who{font-weight:500;color:var(--ink)}
+.fhead{padding-block:18px 12px;border-bottom:2px solid var(--head)}
+.fhead h1{margin:8px 0 6px;font:700 clamp(23px,3.2vw,32px)/1.25 var(--f-head);color:var(--head);text-wrap:balance}
+.fhead .meta{margin-top:4px}
+.fsec{margin:22px 0 2px;font:700 13.5px/1.3 var(--f-body);letter-spacing:.05em;text-transform:uppercase;color:var(--brand)}
+.fsec span{font-weight:500;text-transform:none;letter-spacing:0;color:var(--mute)}
+.fwrap{display:grid;gap:30px;padding-top:6px}
+@media (min-width:1000px){.fwrap{grid-template-columns:minmax(0,1fr) 320px}}
+.films{list-style:none;margin:0;padding:0}
+.film{padding:13px 0;border-bottom:1px solid var(--line)}
+.film.won{background:linear-gradient(90deg,var(--gold-bg),transparent 70%);margin-inline:-10px;padding-inline:10px;border-radius:3px}
+.film h3{margin:0;font:700 16.5px/1.35 var(--f-head);color:var(--head);overflow-wrap:anywhere}
+.film h3 a{color:inherit;text-decoration:none}
+.film h3 a:hover{color:var(--brand)}
+.film .orig{margin-left:6px;font:400 13.5px/1.4 var(--f-body);color:var(--mute)}
+.film .cr{display:flex;flex-wrap:wrap;gap:2px 14px;margin-top:5px;font-size:14px;line-height:1.5;color:var(--ink)}
+.film .cr em{font-style:normal;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin-right:5px}
+.film .cr .na{color:var(--mute)}
+.aw{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:7px}
+.aw b{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:var(--gold-bg);border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);color:var(--gold-ink);font:600 12px/1.25 var(--f-body)}
+.aw span{font-size:12.5px;color:var(--mute)}
+a.dp{color:var(--link);font-weight:600;text-decoration:none}
+a.dp:hover{text-decoration:underline}
+a.dp.wl::after{content:"★";margin-left:3px;font-size:11px;color:var(--brand)}
+.legend{margin:8px 0 0;font-size:12.5px;color:var(--mute)}
+.legend b{color:var(--brand);font-weight:600}
+
+/* watchlist panel */
+.wpanel{display:grid;gap:10px;margin-top:14px;padding:16px;background:var(--bg2);border-radius:4px}
+.wpanel h2{margin:0;font:700 15px/1.2 var(--f-body);letter-spacing:.03em;text-transform:uppercase;color:var(--head)}
+.addf{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch}
+.addf input{flex:1 1 220px;min-width:0;font:400 14px/1.2 var(--f-body);padding:10px 12px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink)}
+.addf input::placeholder{color:var(--mute)}
+.addf .btn{padding:11px 15px;font-size:13.5px}
+.note{margin:0;font-size:13px;line-height:1.55;color:var(--mute);max-width:84ch}
+.note b{color:var(--ink)}
+.msg{margin:0;font-size:13.5px;font-weight:600;color:var(--ink)}
+.msg.ok{color:var(--ok)}
+.msg.bad{color:var(--tally)}
+.wbtn{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border:1px solid var(--brand);border-radius:4px;color:var(--brand);font:600 13px/1 var(--f-body);text-decoration:none;white-space:nowrap}
+.wbtn:hover{background:var(--brand);color:var(--onbrand)}
+.wbtn.quiet{border-color:var(--line);color:var(--mute)}
+.wbtn.quiet:hover{background:var(--bg);border-color:var(--tally);color:var(--tally)}
+td .rm{font-size:12.5px;color:var(--mute);text-decoration:none}
+td .rm:hover{color:var(--tally)}
 </style>
 </head>
 <body>
 <div class="stripe" aria-hidden="true"></div>
 <div class="util"><div class="wrap">
-  <div class="u-l"><b id="uDate">—</b><span id="uRun">Đang tải…</span><span class="sig"><i class="tally" id="lamp" aria-hidden="true"></i><span id="uState">Đang kết nối</span></span><span class="u-hide" id="uCount"></span></div>
-  <div class="u-r"><input id="uq" class="u-search" type="search" placeholder="Tìm DoP, phim, nguồn…" aria-label="Tìm kiếm" autocomplete="off"><button id="install" class="btn" type="button" hidden>Cài ứng dụng</button></div>
+  <div class="u-l"><b id="uDate">—</b><span id="uRun">Loading…</span><span class="sig"><i class="tally" id="lamp" aria-hidden="true"></i><span id="uState">Connecting</span></span><span class="u-hide" id="uCount"></span></div>
+  <div class="u-r"><input id="uq" class="u-search" type="search" placeholder="Search DoPs, films, sources…" aria-label="Search" autocomplete="off"><button id="install" class="btn" type="button" hidden>Install app</button></div>
 </div></div>
 <header class="wrap brandrow">
-  <a class="logo" href="#trang-chu" aria-label="The DoP Gazette, trang chủ"><b>DoP</b><span>Gazette</span></a>
-  <p class="tagl">Tin cinematography khắp thế giới, gom tự động từ báo, podcast và YouTube</p>
+  <a class="logo" href="#home" aria-label="The DoP Gazette, home"><b>DoP</b><span>Gazette</span></a>
+  <p class="tagl">Cinematography news from around the world, gathered automatically from the press, podcasts and YouTube</p>
 </header>
-<nav class="nav" aria-label="Chuyên mục"><div class="wrap nav-in" id="navIn"></div></nav>
-<div class="wrap"><div class="ticker"><span class="tk-l">Mới nhất</span><div class="tk" id="tk"></div></div></div>
+<nav class="nav" aria-label="Sections"><div class="wrap nav-in" id="navIn"></div></nav>
+<div class="wrap"><div class="ticker"><span class="tk-l">Latest</span><div class="tk" id="tk"></div></div></div>
 
 <main class="wrap">
   <section class="view" id="v-home">
     <div class="top">
       <div><div id="hero"></div><div class="subs" id="subs"></div></div>
       <aside class="side">
-        <div><h2 class="box-h"><span>Tin mới</span><a href="#moi-nhat">Tất cả ›</a></h2><ol class="latest" id="sideLatest"></ol></div>
-        <div><h2 class="box-h"><span>DoP được nhắc nhiều</span><a href="#watchlist">Watchlist ›</a></h2><p class="sm" style="margin:-2px 0 4px">7 ngày qua, trong watchlist của bạn</p><ol class="rank" id="rankList"></ol></div>
+        <div><h2 class="box-h"><span>Just in</span><a href="#latest">All ›</a></h2><ol class="latest" id="sideLatest"></ol></div>
+        <div><h2 class="box-h"><span>Most mentioned DoPs</span><a href="#watchlist">Watchlist ›</a></h2><p class="sm" style="margin:-2px 0 4px">Past 7 days, from your watchlist</p><ol class="rank" id="rankList"></ol></div>
       </aside>
     </div>
-    <section class="blk"><div class="blk-h"><h2><a href="#watchlist">Watchlist trên báo</a></h2><a class="all" href="#watchlist">Xem tất cả ›</a></div><div class="cards" id="wlHome"></div></section>
+    <section class="blk" id="festHomeBlk" hidden><div class="blk-h"><h2><a href="#festivals">At the festivals</a></h2><a class="all" href="#festivals">All festivals ›</a></div><p class="blk-note">Competition line-ups with directors, cinematographers and prizes.</p><div class="fwrap"><div class="fgrid" id="festHome" style="padding-top:4px"></div><div><h2 class="box-h"><span>Camera prizes</span></h2><ul class="prizes" id="prizeHome"></ul></div></div></section>
+    <section class="blk"><div class="blk-h"><h2><a href="#watchlist">Watchlist in the news</a></h2><a class="all" href="#watchlist">See all ›</a></div><div class="cards" id="wlHome"></div></section>
     <div id="sections"></div>
-    <section class="blk" id="picksBlk"><div class="blk-h"><h2><a href="#tuyen-chon">Tuyển chọn</a></h2><a class="all" href="#tuyen-chon">Xem tất cả ›</a></div><p class="blk-note">Bài tóm tắt tiếng Việt đã mở trang nguồn xác minh.</p><div id="picksHome"></div></section>
+    <section class="blk" id="picksBlk"><div class="blk-h"><h2><a href="#picks">Editor's picks</a></h2><a class="all" href="#picks">See all ›</a></div><p class="blk-note">Summaries checked against the source page.</p><div id="picksHome"></div></section>
   </section>
 
   <section class="view" id="v-list" hidden>
     <div class="pagehead"><h1 id="listTitle"></h1><span id="listSub"></span></div>
     <div id="listInfo" hidden></div>
+    <div class="wpanel" id="watchPanel" hidden>
+      <h2>Add a cinematographer</h2>
+      <form class="addf" id="addForm" autocomplete="off">
+        <input id="addName" type="text" maxlength="60" placeholder="Name, e.g. Hoyte van Hoytema" aria-label="Cinematographer's name" required>
+        <input id="addHints" type="text" maxlength="200" placeholder="Other spellings (optional): ko:홍경표, Kyung-pyo Hong" aria-label="Other spellings">
+        <button class="btn" type="submit">Add to watchlist</button>
+      </form>
+      <p class="msg" id="addMsg" role="status" hidden></p>
+      <p class="note">This opens a pre-filled issue on GitHub in a new tab. Click <b>Create</b> while signed in as the site's owner: the name is added within a minute, the next gather run searches it first, and its stories appear here. A prefix like <b>ko:</b>, <b>ja:</b>, <b>zh-TW:</b> or <b>vi:</b> searches news in that language. Issues from other GitHub accounts are ignored.</p>
+      <details class="grp" data-k="names"><summary><h3>All names in the watchlist</h3><span class="n"><span id="watchCount">0</span><i class="tg" aria-hidden="true"></i></span></summary>
+        <input id="wq" class="search wide" type="search" placeholder="Find a name…" aria-label="Find a name in the watchlist" autocomplete="off">
+        <div class="tbl"><table><thead><tr><th>Name</th><th>Other spellings</th><th>Last searched</th><th class="n">Stories</th><th></th></tr></thead><tbody id="watchBody"></tbody></table></div>
+      </details>
+    </div>
+    <div id="listFest"></div>
     <div class="tools">
-      <div class="chips" id="langChips" aria-label="Lọc theo ngôn ngữ"></div>
-      <input id="lq" class="search" type="search" placeholder="Lọc trong mục này…" aria-label="Lọc trong mục này" autocomplete="off">
+      <div class="chips" id="langChips" aria-label="Filter by language"></div>
+      <input id="lq" class="search" type="search" placeholder="Filter this section…" aria-label="Filter this section" autocomplete="off">
     </div>
     <div id="listBody"></div>
-    <button id="listMore" class="more-btn" type="button" hidden>Xem thêm</button>
+    <button id="listMore" class="more-btn" type="button" hidden>Show more</button>
   </section>
 
+  <section class="view" id="v-festivals" hidden>
+    <div class="pagehead"><h1>Festivals</h1><span id="festSub"></span></div>
+    <p class="fintro">Competition line-ups of major film festivals, with each film's director and cinematographer and the prizes they won. Each festival shows its latest edition and switches to the new one as soon as its Wikipedia page lists the competition.</p>
+    <p class="fsrc" id="festSrc"></p>
+    <div class="fwrap"><div><div class="fgrid" id="festGrid"></div><div id="festNext"></div></div><aside><h2 class="box-h" style="margin-top:14px"><span>Camera prizes</span></h2><ul class="prizes" id="prizeAll"></ul></aside></div>
+  </section>
+
+  <section class="view" id="v-festival" hidden><div id="festBox"></div></section>
+
   <section class="view" id="v-picks" hidden>
-    <div class="pagehead"><h1>Tuyển chọn</h1><span id="picksSub"></span></div>
-    <p class="sub2">Bài tóm tắt tiếng Việt viết trước đây: mỗi bài đã mở trang nguồn để xác minh. Phần này không còn cập nhật vì trang đã chuyển sang chỉ gom tin tự động.</p>
+    <div class="pagehead"><h1>Editor's picks</h1><span id="picksSub"></span></div>
+    <p class="sub2">Summaries written earlier, each checked against the source page. This section is no longer updated: the site now gathers news automatically.</p>
     <div id="picksList"></div>
   </section>
 
   <section class="view" id="v-article" hidden><div class="artwrap"><div id="artBox"></div><aside class="side" id="artSide"></aside></div></section>
 
   <section class="view" id="v-search" hidden>
-    <div class="pagehead"><h1>Tìm kiếm</h1><span id="searchCount"></span></div>
-    <input id="sq" class="search wide" type="search" placeholder="Tìm DoP, phim, nguồn…" aria-label="Tìm kiếm" autocomplete="off">
-    <p class="sub2">Tìm trong tin đã tải về máy (khoảng 400 tin mới nhất và những ngày đã mở ở Lưu trữ).</p>
+    <div class="pagehead"><h1>Search</h1><span id="searchCount"></span></div>
+    <input id="sq" class="search wide" type="search" placeholder="Search DoPs, films, sources…" aria-label="Search" autocomplete="off">
+    <p class="sub2">Searches the stories loaded on this device (about the 400 most recent, plus any days opened in the Archive) and the festival line-ups.</p>
     <div id="searchBody"></div>
   </section>
 
   <section class="view" id="v-archive" hidden>
-    <div class="pagehead"><h1>Lưu trữ</h1><span id="archiveInfo"></span></div>
+    <div class="pagehead"><h1>Archive</h1><span id="archiveInfo"></span></div>
     <div class="tools">
-      <div class="chips" id="aMode" aria-label="Loại lưu trữ"></div>
-      <input id="aq" class="search" type="search" placeholder="Tìm trong các ngày đã mở…" aria-label="Tìm trong lưu trữ" autocomplete="off">
+      <div class="chips" id="aMode" aria-label="Archive type"></div>
+      <input id="aq" class="search" type="search" placeholder="Search the days you've opened…" aria-label="Search the archive" autocomplete="off">
     </div>
     <div id="archiveList"></div>
   </section>
 
   <section class="view" id="v-saved" hidden>
-    <div class="pagehead"><h1>Đã lưu</h1><span id="savedInfo"></span></div>
-    <p class="sub2">Tin bạn bấm “☆ Lưu”. Danh sách nằm trong trình duyệt trên máy này, không đồng bộ sang máy khác.</p>
+    <div class="pagehead"><h1>Saved</h1><span id="savedInfo"></span></div>
+    <p class="sub2">Stories you marked with “☆ Save”. The list lives in this browser on this device and does not sync to others.</p>
     <div id="savedList"></div>
   </section>
 
   <section class="view" id="v-scope" hidden>
-    <div class="pagehead"><h1>Nguồn tin</h1><span id="scopeSum"></span></div>
+    <div class="pagehead"><h1>Sources</h1><span id="scopeSum"></span></div>
     <p class="sub2" id="engSum"></p>
-    <details class="grp" open><summary><h3>Nguồn đang đọc</h3><span class="n"><span id="gsCount">0</span><i class="tg" aria-hidden="true"></i></span></summary>
-      <div class="tbl"><table><thead><tr><th>Nguồn</th><th>Dạng</th><th>Trạng thái</th><th>Chạy tốt lần cuối</th><th class="n">Tin đã gom</th></tr></thead><tbody id="gsBody"></tbody></table></div>
+    <details class="grp" data-k="feeds" open><summary><h3>Sources being read</h3><span class="n"><span id="gsCount">0</span><i class="tg" aria-hidden="true"></i></span></summary>
+      <div class="tbl"><table><thead><tr><th>Source</th><th>Type</th><th>Status</th><th>Last worked</th><th class="n">Stories</th></tr></thead><tbody id="gsBody"></tbody></table></div>
     </details>
-    <details class="grp"><summary><h3>Tên miền mới bắt gặp</h3><span class="n"><span id="domCount">0</span><i class="tg" aria-hidden="true"></i></span></summary>
-      <p class="sub2">Báo xuất hiện trong kết quả tìm kiếm có liên quan. Từ 2 tin trở lên, script tự tìm RSS của báo đó và đọc thêm.</p>
-      <div class="tbl"><table><thead><tr><th>Tên miền</th><th>Ngôn ngữ</th><th>Gặp lần đầu</th><th class="n">Số tin</th><th>RSS</th><th>Ví dụ</th></tr></thead><tbody id="domBody"></tbody></table></div>
+    <details class="grp" data-k="domains"><summary><h3>New domains spotted</h3><span class="n"><span id="domCount">0</span><i class="tg" aria-hidden="true"></i></span></summary>
+      <p class="sub2">Outlets that appear in relevant search results. From 2 stories up, the gatherer looks for the outlet's RSS feed and starts reading it.</p>
+      <div class="tbl"><table><thead><tr><th>Domain</th><th>Language</th><th>First seen</th><th class="n">Stories</th><th>RSS</th><th>Example</th></tr></thead><tbody id="domBody"></tbody></table></div>
     </details>
-    <details class="grp"><summary><h3>Watchlist</h3><span class="n"><span id="watchCount">0</span><i class="tg" aria-hidden="true"></i></span></summary>
-      <input id="wq" class="search wide" type="search" placeholder="Tìm tên…" aria-label="Tìm trong watchlist" autocomplete="off">
-      <div class="tbl"><table><thead><tr><th>Tên</th><th>Tên khác</th><th>Tìm lần cuối</th><th class="n">Tin nhắc tên</th></tr></thead><tbody id="watchBody"></tbody></table></div>
-    </details>
+    <p class="sub2" style="margin-top:18px">The watchlist (names searched in the news) is on the <a href="#watchlist">Watchlist</a> page, where you can add and remove names. Festival line-ups come from Wikipedia: see <a href="#festivals">Festivals</a>.</p>
   </section>
 
   <section class="view" id="v-log" hidden>
-    <div class="pagehead"><h1>Nhật ký gom tin</h1><span>Mỗi lượt chạy trên GitHub Actions. Bấm một dòng để xem chi tiết.</span></div>
+    <div class="pagehead"><h1>Gather log</h1><span>One row per run on GitHub Actions. Click a row for details.</span></div>
     <div id="gLog" class="runs"></div>
   </section>
 </main>
 
 <footer class="foot"><div class="wrap">
-  <div><a class="logo" href="#trang-chu" aria-label="The DoP Gazette, trang chủ"><b>DoP</b><span>Gazette</span></a><p>Tin gom tự động từ báo, podcast, YouTube và Google News, Bing News nhiều thứ tiếng; không qua biên tập, hãy mở bài gốc để đọc đầy đủ. Ảnh và nội dung thuộc về nguồn đăng. Mã nguồn và dữ liệu: <a href="https://github.com/ngnmphuc/dop-gazette" target="_blank" rel="noopener">github.com/ngnmphuc/dop-gazette</a>.</p></div>
-  <nav class="fl-links" id="footLinks" aria-label="Liên kết cuối trang"></nav>
+  <div><a class="logo" href="#home" aria-label="The DoP Gazette, home"><b>DoP</b><span>Gazette</span></a><p>Stories are gathered automatically from the press, podcasts, YouTube, Google News and Bing News in many languages. Nothing is edited, so open the original to read it in full. Images and content belong to their publishers. Festival line-ups come from Wikipedia and Wikidata. Code and data: <a href="https://github.com/ngnmphuc/dop-gazette" target="_blank" rel="noopener">github.com/ngnmphuc/dop-gazette</a>.</p></div>
+  <nav class="fl-links" id="footLinks" aria-label="Footer links"></nav>
 </div></footer>
 <button class="toast" id="toast" type="button" hidden></button>
 
@@ -351,52 +447,60 @@ td.n{font-family:var(--f-mono)}
 (function(){
 "use strict";
 var $=function(id){return document.getElementById(id)};
-var ALL="Tất cả",PAGE=40,POLL_MS=5*60000;
-var CATS=[["phong-van","Phỏng vấn"],["podcast","Podcast"],["video","Video"],["bts","BTS"],["masterclass","Masterclass"],["phan-tich","Phân tích"],["du-an-phim","Dự án phim"],["giai-thuong","Giải thưởng"],["tin-nganh","Tin ngành"]];
-var KIND_OF_CAT={"phong-van":"Phỏng vấn","bts":"BTS","masterclass":"Masterclass","phan-tich":"Phân tích","du-an-phim":"Dự án phim","giai-thuong":"Giải thưởng","tin-nganh":"Tin"};
-var LANG={en:"Anh",vi:"Việt",fr:"Pháp",es:"Tây Ban Nha",pt:"Bồ Đào Nha",it:"Ý",de:"Đức",ko:"Hàn",ja:"Nhật",zh:"Trung",pl:"Ba Lan",ru:"Nga",tr:"Thổ Nhĩ Kỳ",th:"Thái",id:"Indonesia",ar:"Ả Rập",nl:"Hà Lan",sv:"Thuỵ Điển",cs:"Séc",hi:"Hindi"};
+var ALL="All",PAGE=40,POLL_MS=5*60000;
+var REPO="https://github.com/ngnmphuc/dop-gazette";
+var CATS=[["interviews","Interviews","Interview"],["podcasts","Podcasts","Podcast"],["video","Video","Video"],["bts","Behind the scenes","BTS"],["masterclasses","Masterclasses","Masterclass"],["analysis","Analysis","Analysis"],["projects","Film projects","Project"],["awards","Awards","Awards"],["industry","Industry news","News"]];
+var KIND_LABEL={Interview:"Interview",Podcast:"Podcast",Video:"Video",BTS:"Behind the scenes",Masterclass:"Masterclass",Analysis:"Analysis",Project:"Film project",Awards:"Awards",News:"Industry news"};
+// Stories gathered before the site switched to English carry Vietnamese kinds
+var KMAP={"Phỏng vấn":"Interview","Dự án phim":"Project","Giải thưởng":"Awards","Phân tích":"Analysis","Tin":"News"};
+var LANG={en:"English",vi:"Vietnamese",fr:"French",es:"Spanish",pt:"Portuguese",it:"Italian",de:"German",ko:"Korean",ja:"Japanese",zh:"Chinese",pl:"Polish",ru:"Russian",tr:"Turkish",th:"Thai",id:"Indonesian",ar:"Arabic",nl:"Dutch",sv:"Swedish",cs:"Czech",hi:"Hindi"};
 var VIA={bing:"Bing News",gnews:"Google News",rss:"RSS",pod:"Podcast",yt:"YouTube",itunes:"Apple Podcasts"};
-var VIEWS=["home","list","picks","article","search","archive","saved","scope","log"];
+var VIEWS=["home","list","festivals","festival","picks","article","search","archive","saved","scope","log"];
 var SAVE_KEY="dopGazette.saved.v1";
 var HOME_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5 12 4.5l8.5 7"/><path d="M6 10v9.5h12V10"/></svg>';
 var SEARCH_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>';
 var PLAY_SVG='<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1v8l7-4z"/></svg>';
-var D={fidx:null,flatest:[],fdays:{},arts:[],wl:null,fstate:null,fdom:null,fruns:null};
+var D={fidx:null,flatest:[],fdays:{},arts:[],wl:null,fest:null,fstate:null,fdom:null,fruns:null};
 var ui={r:{v:"home"},q:"",lq:"",lang:ALL,aq:"",amode:"f",wq:"",lim:PAGE,open:new Set(),shut:new Set()};
 var conn="connecting",loaded=false,seenF=null,fresh=new Set(),saved=loadSaved(),dayPromises={};
 var toastTimer=0,tkIdx=0,tkHold=false,navSig="",lastPoll=0,polling=false,installEvt=null;
 var reduce=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 
-/* ---------- tiện ích ---------- */
+/* ---------- helpers ---------- */
 function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
-function safeUrl(u){return typeof u==="string"&&/^https:\/\//i.test(u)?u:""}
+function safeUrl(u){return typeof u==="string"&&/^https?:\/\//i.test(u)?u:""}
 function norm(s){return String(s||"").replace(/[đĐ]/g,"d").replace(/[łŁ]/g,"l").normalize("NFD").replace(/[̀-ͯ]/g,"").normalize("NFC").toLowerCase()}
 function slug(s){return norm(s).replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")}
 function ts(v){var t=Date.parse(v);return isNaN(t)?0:t}
 function p2(n){return String(n).padStart(2,"0")}
 function hm(d){return p2(d.getHours())+":"+p2(d.getMinutes())}
-function dm(d){return p2(d.getDate())+"/"+p2(d.getMonth()+1)}
-function dmy(d){return dm(d)+"/"+d.getFullYear()}
-var fWd=new Intl.DateTimeFormat("vi-VN",{weekday:"long"});
-var fMon=new Intl.DateTimeFormat("vi-VN",{month:"long",year:"numeric"});
-function capF(s){return s?s.charAt(0).toUpperCase()+s.slice(1):s}
-function sameDay(a,b){return dmy(a)===dmy(b)}
+var fWd=new Intl.DateTimeFormat("en-GB",{weekday:"long"});
+var fDay=new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"short"});
+var fDayY=new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"short",year:"numeric"});
+var fLong=new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"long",year:"numeric"});
+var fMon=new Intl.DateTimeFormat("en-GB",{month:"long",year:"numeric"});
+function dm(d){return fDay.format(d)}
+function dmy(d){return fDayY.format(d)}
+function sameDay(a,b){return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate()}
 function when(t){var d=new Date(t);return sameDay(d,new Date())?hm(d):dm(d)+" "+hm(d)}
-function ago(t){var m=Math.round((Date.now()-t)/60000);if(m<1)return"vừa xong";if(m<60)return m+" phút trước";var h=Math.round(m/60);if(h<24)return h+" giờ trước";return Math.round(h/24)+" ngày trước"}
+function ago(t){var m=Math.round((Date.now()-t)/60000);if(m<1)return"just now";if(m<60)return m+" min ago";var h=Math.round(m/60);if(h<24)return h+" h ago";var d=Math.round(h/24);return d+(d===1?" day ago":" days ago")}
 function timeShort(t){return Date.now()-t<864e5?ago(t):dm(new Date(t))}
 function dayKey(t){var d=new Date(t);return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())}
-function dayLabel(t){var d=new Date(t);var s=capF(fWd.format(d))+", "+dmy(d);return sameDay(d,new Date())?"Hôm nay · "+s:s}
+function dayLabel(t){var d=new Date(t);var s=fWd.format(d)+", "+fLong.format(d);return sameDay(d,new Date())?"Today · "+s:s}
 function vnDayLabel(k){var p=k.split("-");return dayLabel(new Date(+p[0],+p[1]-1,+p[2],12).getTime())}
 function host(u){try{return new URL(u).hostname.replace(/^www\./,"")}catch(e){return""}}
 function ft(x){var p=ts(x.p),a=ts(x.at);return p&&(!a||p<=a+36e5)?p:a}
 function byFt(a,b){return ft(b)-ft(a)||(b.sc||0)-(a.sc||0)}
-function fhay(x){return norm([x.t,x.x,x.s,x.d,(x.n||[]).join(" "),x.k].join(" "))}
+function nk(x){if(x&&KMAP[x.k])x.k=KMAP[x.k];return x}
+function fhay(x){return norm([x.t,x.x,x.s,x.d,(x.n||[]).join(" "),KIND_LABEL[x.k]||x.k].join(" "))}
 function catLabel(c){for(var i=0;i<CATS.length;i++)if(CATS[i][0]===c)return CATS[i][1];return""}
-function inCat(x,c){if(c==="podcast")return x.k==="Podcast"||x.m==="a";if(c==="video")return x.k==="Video"||x.m==="v";return(x.k||"Tin")===KIND_OF_CAT[c]}
-function kindTxt(x){var k=x.k==="Tin"||!x.k?"Tin ngành":x.k;if(x.m==="v"&&k!=="Video")k+=" · Video";else if(x.m==="a"&&k!=="Podcast")k+=" · Podcast";return k}
-function catOfItem(x){if(x.k==="Podcast")return"podcast";if(x.k==="Video")return"video";for(var c in KIND_OF_CAT)if(KIND_OF_CAT[c]===(x.k||"Tin"))return c;return"tin-nganh"}
+function catKind(c){for(var i=0;i<CATS.length;i++)if(CATS[i][0]===c)return CATS[i][2];return""}
+function inCat(x,c){if(c==="podcasts")return x.k==="Podcast"||x.m==="a";if(c==="video")return x.k==="Video"||x.m==="v";return(x.k||"News")===catKind(c)}
+function kindTxt(x){var k=KIND_LABEL[x.k||"News"]||x.k;if(x.m==="v"&&x.k!=="Video")k+=" · Video";else if(x.m==="a"&&x.k!=="Podcast")k+=" · Podcast";return k}
+function catOfItem(x){for(var i=0;i<CATS.length;i++)if(CATS[i][2]===(x.k||"News"))return CATS[i][0];return"industry"}
+function plural(n,one,many){return n+" "+(n===1?one:many)}
 
-/* ---------- lưu tin (trên máy này) ---------- */
+/* ---------- saved stories (this device) ---------- */
 function loadSaved(){try{var v=JSON.parse(localStorage.getItem(SAVE_KEY)||"[]");return Array.isArray(v)?v:[]}catch(e){return[]}}
 function storeSaved(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(saved.slice(0,500)))}catch(e){}}
 function isSaved(kind,id){return saved.some(function(s){return s.kind===kind&&s.id===id})}
@@ -409,9 +513,9 @@ function toggleSave(kind,id){
   if(!snap)return false;
   snap.savedAt=new Date().toISOString();saved.unshift(snap);storeSaved();return true;
 }
-function saveBtn(kind,id,big){var on=isSaved(kind,id);return'<button type="button" class="'+(big?"ghost":"sv")+'" data-save="'+kind+":"+esc(id)+'" aria-pressed="'+on+'">'+(on?"★ Đã lưu":"☆ Lưu")+"</button>"}
+function saveBtn(kind,id,big){var on=isSaved(kind,id);return'<button type="button" class="'+(big?"ghost":"sv")+'" data-save="'+kind+":"+esc(id)+'" aria-pressed="'+on+'">'+(on?"★ Saved":"☆ Save")+"</button>"}
 
-/* ---------- dữ liệu tin ---------- */
+/* ---------- story data ---------- */
 function feedAll(){
   var map=new Map();
   D.flatest.forEach(function(x){map.set(x.id,x)});
@@ -420,13 +524,22 @@ function feedAll(){
 }
 function findFeed(id){var all=feedAll();for(var i=0;i<all.length;i++)if(all[i].id===id)return all[i];return null}
 function wlNames(){return D.wl&&Array.isArray(D.wl.names)?D.wl.names:[]}
+function wlFind(name){var k=norm(name).trim(),s=slug(name);return wlNames().filter(function(w){return slug(w.name)===s||norm(w.name)===k||(w.hints||[]).some(function(h){return norm(String(h).replace(/^[a-z]{2}(-[A-Za-z]{2})?:/,""))===k})})[0]||null}
+function hintTxt(w){return(w.hints||[]).map(function(h){return String(h).replace(/^[a-z]{2}(-[A-Za-z]{2})?:/,"")}).join(", ")}
+function festFilms(){var out=[];festList().forEach(function(e){(e.films||[]).forEach(function(f){out.push({e:e,f:f})})});return out}
 function findName(p){
   var w=wlNames().filter(function(x){return slug(x.name)===p})[0];if(w)return w.name;
   var f=feedAll();for(var i=0;i<f.length;i++){var n=f[i].n||[];for(var j=0;j<n.length;j++)if(slug(n[j])===p)return n[j]}
+  var ff=festFilms();for(var k=0;k<ff.length;k++){var ds=(ff[k].f.dop||[]).concat(ff[k].f.dir||[]);for(var m=0;m<ds.length;m++)if(slug(ds[m])===p)return ds[m]}
   return"";
 }
+function issueUrl(kind,name,hints){
+  var q="template="+(kind==="add"?"add-dop.yml":"remove-dop.yml")+"&title="+encodeURIComponent((kind==="add"?"Add DoP: ":"Remove DoP: ")+name)+"&name="+encodeURIComponent(name);
+  if(hints)q+="&hints="+encodeURIComponent(hints);
+  return REPO+"/issues/new?"+q;
+}
 
-/* ---------- khối tin ---------- */
+/* ---------- story blocks ---------- */
 function arrive(id){return fresh.has(id)?" arrive":""}
 function pic(x,big){
   var img=safeUrl(x.i),u=safeUrl(x.u);if(!img)return"";
@@ -439,8 +552,8 @@ function metaHTML(x,opt){
   opt=opt||{};
   var t=ft(x),u=safeUrl(x.u);
   var names=(x.n||[]).slice(0,3).map(function(n){return'<a class="nm" href="#dop-'+slug(n)+'">'+esc(n)+"</a>"}).join(", ");
-  var tr=u&&x.l&&x.l!=="en"&&x.l!=="vi"?'<a class="tr" href="https://translate.google.com/translate?sl=auto&amp;tl=vi&amp;u='+encodeURIComponent(u)+'" target="_blank" rel="noopener">Dịch</a>':"";
-  return'<div class="meta"><a class="k" href="#muc-'+catOfItem(x)+'">'+esc(kindTxt(x))+'</a><span class="src">'+esc(x.s||x.d||"")+"</span>"+(t?'<time title="'+esc((ts(x.p)?"Đăng ":"Gom lúc ")+dmy(new Date(t))+" "+hm(new Date(t)))+'">'+esc(timeShort(t))+"</time>":"")+(x.du&&x.m==="a"&&!opt.pic?"<span>"+esc(x.du)+"</span>":"")+(x.l&&x.l!=="en"?"<span>Tiếng "+esc(LANG[x.l]||x.l)+"</span>":"")+(x.old?"<span>Tin cũ</span>":"")+(x.gn?"<span>qua Google News</span>":"")+(names?"<span>"+names+"</span>":"")+tr+(opt.noSave?"":saveBtn("f",x.id))+"</div>";
+  var tr=u&&x.l&&x.l!=="en"?'<a class="tr" href="https://translate.google.com/translate?sl=auto&amp;tl=en&amp;u='+encodeURIComponent(u)+'" target="_blank" rel="noopener">Translate</a>':"";
+  return'<div class="meta"><a class="k" href="#section-'+catOfItem(x)+'">'+esc(kindTxt(x))+'</a><span class="src">'+esc(x.s||x.d||"")+"</span>"+(t?'<time title="'+esc((ts(x.p)?"Published ":"Gathered ")+dmy(new Date(t))+" "+hm(new Date(t)))+'">'+esc(timeShort(t))+"</time>":"")+(x.du&&x.m==="a"&&!opt.pic?"<span>"+esc(x.du)+"</span>":"")+(x.l&&x.l!=="en"?"<span>"+esc(LANG[x.l]||x.l)+"</span>":"")+(x.old?"<span>Older story</span>":"")+(x.gn?"<span>via Google News</span>":"")+(names?"<span>"+names+"</span>":"")+tr+(opt.noSave?"":saveBtn("f",x.id))+"</div>";
 }
 function heroHTML(x){var p=pic(x,true);return'<article class="it hero'+(p?"":" noimg")+arrive(x.id)+'">'+p+"<div><h2>"+titleA(x)+"</h2>"+(x.x?'<p class="x">'+esc(x.x)+"</p>":"")+metaHTML(x,{pic:!!p})+"</div></article>"}
 function subHTML(x){var p=pic(x);return'<article class="it sub'+(p?"":" noimg")+arrive(x.id)+'">'+p+"<div><h3>"+titleA(x)+"</h3>"+metaHTML(x,{pic:!!p,noSave:true})+"</div></article>"}
@@ -449,56 +562,143 @@ function rowHTML(x,wide,noSnip){var p=pic(x);return'<article class="it row'+(wid
 function cardHTML(x){var p=pic(x);return'<article class="it card'+(p?"":" noimg")+arrive(x.id)+'">'+p+"<h3>"+titleA(x)+"</h3>"+metaHTML(x,{pic:!!p,noSave:true})+"</article>"}
 function byDay(list,wide){
   var html="",last="";
-  list.forEach(function(x){var t=ft(x),k=t?dayKey(t):"0";if(k!==last){html+='<h2 class="dayh">'+esc(t?dayLabel(t):"Không rõ ngày")+"</h2>";last=k}html+=rowHTML(x,wide)});
+  list.forEach(function(x){var t=ft(x),k=t?dayKey(t):"0";if(k!==last){html+='<h2 class="dayh">'+esc(t?dayLabel(t):"Date unknown")+"</h2>";last=k}html+=rowHTML(x,wide)});
   return html;
 }
 
-/* ---------- bài tuyển chọn (đã xác minh) ---------- */
+/* ---------- editor's picks (checked) ---------- */
 function dopsOf(a){if(Array.isArray(a.dops)&&a.dops.length)return a.dops;return a.dop?[String(a.dop).replace(/,\s*[A-Z]{2,5}\b.*$/,"")]:[]}
-function pickRow(a){var t=ts(a.addedAt);return'<article class="it row wide noimg"><div><h3><a href="#bai-'+esc(a.id)+'">'+esc(a.title)+"</a></h3>"+(a.dek?'<p class="x">'+esc(a.dek)+"</p>":"")+'<div class="meta"><span class="k">'+esc(a.format||"Bài")+'</span><span class="src">'+esc(a.source||"")+"</span><span>"+esc(dopsOf(a).join(", "))+"</span>"+(t?"<time>"+esc(dmy(new Date(t)))+"</time>":"")+'<span class="ok-tag">Đã xác minh</span></div></div></article>'}
+function pickRow(a){var t=ts(a.addedAt);return'<article class="it row wide noimg"><div><h3><a href="#story-'+esc(a.id)+'">'+esc(a.title)+"</a></h3>"+(a.dek?'<p class="x">'+esc(a.dek)+"</p>":"")+'<div class="meta"><span class="k">'+esc(a.format||"Story")+'</span><span class="src">'+esc(a.source||"")+"</span><span>"+esc(dopsOf(a).join(", "))+"</span>"+(t?"<time>"+esc(dmy(new Date(t)))+"</time>":"")+'<span class="ok-tag">Checked</span></div></div></article>'}
 
-/* ---------- khung ---------- */
+/* ---------- festivals ---------- */
+function dayOf(s){var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||"");return m?new Date(+m[1],+m[2]-1,+m[3]):null}
+function fStatus(e){var s=dayOf(e.start),en=dayOf(e.end)||s,now=new Date();if(!s)return e.status||"past";if(now<s)return"upcoming";var lim=new Date(en.getTime()+864e5);return now<lim?"now":"past"}
+function festList(){
+  var L=D.fest&&Array.isArray(D.fest.festivals)?D.fest.festivals.slice():[];
+  var rank={now:0,upcoming:1,past:2};
+  L.forEach(function(e){e._st=fStatus(e)});
+  return L.sort(function(a,b){var r=rank[a._st]-rank[b._st];if(r)return r;if(a._st==="upcoming")return ts(a.start)-ts(b.start);return ts(b.end||b.start)-ts(a.end||a.start)});
+}
+function fRange(e){
+  var s=dayOf(e.start),en=dayOf(e.end);if(!s)return"";
+  if(!en||sameDay(s,en))return dmy(s);
+  if(s.getFullYear()!==en.getFullYear())return dmy(s)+" – "+dmy(en);
+  if(s.getMonth()===en.getMonth())return s.getDate()+"–"+dmy(en);
+  return dm(s)+" – "+dmy(en);
+}
+function fStatusHTML(e,short){
+  var st=e._st||fStatus(e),s=dayOf(e.start),en=dayOf(e.end)||s,txt;
+  if(st==="now")txt="On now"+(en?" · until "+dm(en):"");
+  else if(st==="upcoming")txt="Starts "+(s?dmy(s):"soon");
+  else txt=short?"Ended":en?"Ended "+dmy(en):"Finished";
+  return'<span class="st '+st+'"><i></i>'+esc(txt)+"</span>";
+}
+function fShort(e){return(e.short||e.name)+" "+e.year}
+function dopLinks(list){var ws=new Set(wlNames().map(function(w){return slug(w.name)}));return(list||[]).map(function(n){var k=slug(n);return'<a class="dp'+(ws.has(k)?" wl":"")+'" href="#dop-'+k+'"'+(ws.has(k)?' title="In your watchlist"':"")+">"+esc(n)+"</a>"}).join(", ")}
+// The festival's main prize: the configured name, else the usual top-prize wording, else the first prize listed
+var TOP_PRIZE=/^(grand prix|golden|palme|best (narrative )?(feature|film)|tiger award|crystal globe|grand jury prize|u\.s\. dramatic$|platform prize)/i;
+function prizeRank(e,w){var a=norm(w),p=norm(e.prize||"");return p&&(a.indexOf(p)>-1||p.indexOf(a)>-1)?2:TOP_PRIZE.test(w)?1:0}
+function topWinner(e){
+  var best=null,bestR=-1;
+  (e.films||[]).forEach(function(f){(f.won||[]).forEach(function(w){var r=prizeRank(e,w);if(r>bestR){best={f:f,w:w};bestR=r}})});
+  return best;
+}
+function festCard(e){
+  var tw=topWinner(e),w=tw&&tw.f,nd=(e.films||[]).filter(function(f){return(f.dop||[]).length}).length,n=(e.films||[]).length;
+  return'<article class="fcard'+(e.focus?" focus":"")+'">'+(e.focus?'<span class="focus-tag">The cinematographers’ festival</span>':"")+fStatusHTML(e,true)+'<h3><a href="#festival-'+esc(e.id)+'">'+esc(e.name)+"</a></h3>"+'<div class="ed">'+esc(fRange(e)+(e.country?" · "+e.country:""))+"</div>"+'<div class="top1">'+esc(plural(n,"film","films")+" in competition"+(nd?" · DoP named for "+nd:""))+"</div>"+(w?'<div class="top1"><b>★ '+esc(tw.w)+"</b> "+esc(w.t)+((w.dir||[]).length?", dir. "+esc(w.dir.join(", ")):"")+((w.dop||[]).length?" · DoP "+dopLinks(w.dop):"")+"</div>":(e._st==="past"?"":'<div class="top1">Prizes not announced yet.</div>'))+'<a class="more" href="#festival-'+esc(e.id)+'">Line-up ›</a></article>';
+}
+function prizeRows(limit,onlyWinners){
+  var rows=[];
+  festList().forEach(function(e){(e.cine||[]).forEach(function(c){if(onlyWinners&&!c.winner)return;rows.push({e:e,c:c})})});
+  rows.sort(function(a,b){return(b.c.winner?1:0)-(a.c.winner?1:0)||ts(b.e.end||b.e.start)-ts(a.e.end||a.e.start)});
+  rows.sort(function(a,b){return ts(b.e.end||b.e.start)-ts(a.e.end||a.e.start)});
+  return rows.slice(0,limit).map(function(r){
+    var c=r.c,who=c.who||"Not listed";
+    return'<li class="'+(c.winner?"":"nom")+'"><div><span class="pz">'+(c.winner?"★ ":"Nominee · ")+esc(c.a)+'</span><span class="who">'+esc(who)+"</span>"+(c.film?" · <i>"+esc(c.film)+"</i>":"")+'</div><a class="fe" href="#festival-'+esc(r.e.id)+'">'+esc(fShort(r.e))+"</a></li>";
+  }).join("");
+}
+function renderFestivals(){
+  var L=festList();
+  $("festSub").textContent=D.fest?plural(L.length,"festival","festivals")+(D.fest.updatedAt?" · updated "+ago(ts(D.fest.updatedAt)):""):(loaded?"":"Loading…");
+  $("festSrc").innerHTML=D.fest?"Source: each edition’s Wikipedia page (line-ups, prizes) and each film’s Wikipedia page (cinematographer; Camerimage lists them in its line-up), with dates and websites from Wikidata. Refreshed every 6 hours and not checked against the festivals’ own sites; a cinematographer appears only when the line-up or the film’s page names one.":"";
+  // Camerimage (the cinematographers' festival) leads while its latest edition is under 13 months old
+  var foc=L.filter(function(e){return e.focus&&Date.now()-ts(e.end||e.start)<400*864e5});
+  L=foc.concat(L.filter(function(e){return foc.indexOf(e)<0}));
+  $("festGrid").innerHTML=L.length?L.map(festCard).join(""):'<p class="empty">'+(D.fest===false?"Could not load the festival line-ups.":loaded?"No festival line-ups yet. They appear after the next gather run.":"Loading…")+"</p>";
+  var next=D.fest&&Array.isArray(D.fest.comingUp)?D.fest.comingUp:[];
+  $("festNext").innerHTML=next.length?'<h2 class="box-h mt"><span>Coming up</span></h2><ul class="prizes">'+next.map(function(e){return"<li><div><span class=\"who\">"+esc(e.edition)+"</span></div><span class=\"fe\">"+esc(fRange(e))+"</span></li>"}).join("")+"</ul>":"";
+  $("prizeAll").innerHTML=prizeRows(40,false)||'<li class="mute">No camera prizes in the current line-ups.</li>';
+}
+function renderFestival(id){
+  var e=festList().filter(function(x){return x.id===id})[0],box=$("festBox");
+  if(!e){box.innerHTML='<p class="empty">'+(D.fest===null?"Loading…":"This festival is not in the line-ups.")+'</p><p><a href="#festivals">← All festivals</a></p>';return}
+  var grid=e.sections&&e.sections.length===1&&e.prize===e.sections[0]&&(e.films||[]).every(function(f){return(f.nom||[]).indexOf(e.prize)>-1});
+  var links=[safeUrl(e.site)?'<a href="'+esc(e.site)+'" target="_blank" rel="noopener">Official site ↗</a>':"",safeUrl(e.url)?'<a href="'+esc(e.url)+'" target="_blank" rel="noopener">Wikipedia ↗</a>':""].filter(Boolean).join("");
+  var secs=e.sections||[],films=e.films||[];
+  function filmLi(f){
+    var won=f.won||[],noms=(f.nom||[]).filter(function(n){return won.indexOf(n)<0&&n!==e.prize});
+    var title=safeUrl("https://en.wikipedia.org/wiki/")&&f.wp?'<a href="https://en.wikipedia.org/wiki/'+esc(encodeURIComponent(f.wp.replace(/ /g,"_")))+'" target="_blank" rel="noopener">'+esc(f.t)+"</a>":esc(f.t);
+    var cr=[(f.dir||[]).length?"<span><em>Director</em>"+esc(f.dir.join(", "))+"</span>":"",'<span><em>Cinematographer</em>'+((f.dop||[]).length?dopLinks(f.dop):'<span class="na" title="Not named on the film’s Wikipedia page yet">not listed</span>')+"</span>",f.c?"<span><em>Country</em>"+esc(f.c)+"</span>":"",f.info?'<span class="na">'+esc(f.info)+"</span>":"",f.note?'<span class="na">'+esc(f.note.charAt(0).toUpperCase()+f.note.slice(1))+"</span>":""].join("");
+    var aw=won.map(function(w){return"<b>★ "+esc(w)+"</b>"}).join("")+(noms.length?"<span>Nominated: "+esc(noms.join(", "))+"</span>":"");
+    return'<li class="film'+(won.length?" won":"")+'"><h3>'+title+(f.o?'<span class="orig">'+esc(f.o)+"</span>":"")+'</h3><div class="cr">'+cr+"</div>"+(aw?'<div class="aw">'+aw+"</div>":"")+"</li>";
+  }
+  var body="";
+  if(secs.length>1){secs.forEach(function(s){var L=films.filter(function(f){return f.sec===s});if(L.length)body+='<h2 class="fsec">'+esc(s)+" <span>· "+plural(L.length,"film","films")+"</span></h2><ul class=\"films\">"+L.map(filmLi).join("")+"</ul>"})}
+  else body='<h2 class="fsec">'+esc(secs[0]||"Competition")+" <span>· "+plural(films.length,"film","films")+(grid?" nominated":" competing for the "+esc(e.prize))+"</span></h2><ul class=\"films\">"+films.map(filmLi).join("")+"</ul>";
+  var cine=(e.cine||[]).map(function(c){return'<li class="'+(c.winner?"":"nom")+'"><div><span class="pz">'+(c.winner?"★ ":"Nominee · ")+esc(c.a)+'</span><span class="who">'+esc(c.who||"Not listed")+"</span>"+(c.film?" · <i>"+esc(c.film)+"</i>":"")+"</div></li>"}).join("");
+  var wins=(e.winners||[]).map(function(w){return'<li><div><span class="pz">'+esc(w.a)+'</span><span class="who">'+esc((w.films||[]).join(" / ")||w.who)+"</span>"+((w.films||[]).length&&w.who?" · "+esc(w.who):"")+"</div></li>"}).join("");
+  var nd=films.filter(function(f){return(f.dop||[]).length}).length;
+  box.innerHTML='<div class="fhead"><nav class="crumb" aria-label="Breadcrumb"><a href="#home">Home</a> › <a href="#festivals">Festivals</a></nav><h1>'+esc(e.edition)+'</h1><div class="meta">'+fStatusHTML(e)+"<span>"+esc(fRange(e))+"</span>"+(e.country?"<span>"+esc(e.country)+"</span>":"")+"<span>"+esc(plural(films.length,"film","films")+", cinematographer known for "+nd)+"</span>"+links+'</div><p class="legend">Names marked <b>★</b> are in your watchlist. Click a cinematographer for their news and other festival films.</p></div><div class="fwrap"><div>'+body+'<p class="fsrc" style="margin-top:14px">From Wikipedia: <a href="'+esc(safeUrl(e.url))+'" target="_blank" rel="noopener">'+esc(e.edition)+"</a>. Cinematographers come from the line-up table or each film’s Wikipedia page. Not checked against the festival’s own site.</p></div><aside>"+(cine?'<h2 class="box-h" style="margin-top:14px"><span>Camera prizes</span></h2><ul class="prizes">'+cine+"</ul>":"")+(wins?'<h2 class="box-h mt"><span>Prizes</span></h2><ul class="prizes">'+wins+"</ul>":"")+"</aside></div>";
+}
+function dopFestHTML(p){
+  var hits=festFilms().filter(function(h){return(h.f.dop||[]).some(function(n){return slug(n)===p})});
+  if(!hits.length)return"";
+  return'<section class="blk" style="margin-top:18px"><div class="blk-h"><h2><a href="#festivals">At the festivals</a></h2></div><ul class="films">'+hits.map(function(h){var f=h.f;return'<li class="film'+((f.won||[]).length?" won":"")+'"><h3>'+esc(f.t)+(f.o?'<span class="orig">'+esc(f.o)+"</span>":"")+'</h3><div class="cr"><span><em>Festival</em><a href="#festival-'+esc(h.e.id)+'">'+esc(fShort(h.e))+"</a></span>"+((f.dir||[]).length?"<span><em>Director</em>"+esc(f.dir.join(", "))+"</span>":"")+"</div>"+((f.won||[]).length?'<div class="aw">'+f.won.map(function(w){return"<b>★ "+esc(w)+"</b>"}).join("")+"</div>":"")+"</li>"}).join("")+"</ul></section>";
+}
+
+/* ---------- frame ---------- */
 function catsPresent(){var F=feedAll();return CATS.filter(function(c){return F.some(function(x){return inCat(x,c[0])})})}
 function navKey(){
   var r=ui.r;
-  if(r.v==="home")return"trang-chu";
-  if(r.v==="latest")return"moi-nhat";
-  if(r.v==="cat")return"muc-"+r.p;
+  if(r.v==="home")return"home";
+  if(r.v==="latest")return"latest";
+  if(r.v==="cat")return"section-"+r.p;
   if(r.v==="watch")return"watchlist";
-  if(r.v==="picks"||r.v==="article")return"tuyen-chon";
-  return{archive:"luu-tru",saved:"da-luu",scope:"nguon",log:"nhat-ky",search:"tim-kiem"}[r.v]||"";
+  if(r.v==="festivals"||r.v==="festival")return"festivals";
+  if(r.v==="picks"||r.v==="article")return"picks";
+  return{archive:"archive",saved:"saved",scope:"sources",log:"log",search:"search"}[r.v]||"";
 }
 function renderNav(){
-  var cs=catsPresent(),key=navKey(),sig=cs.map(function(c){return c[0]}).join("|")+"#"+key+"#"+D.arts.length;
+  var cs=catsPresent(),key=navKey(),sig=cs.map(function(c){return c[0]}).join("|")+"#"+key+"#"+D.arts.length+"#"+(D.fest?1:0);
   if(sig===navSig)return;
   navSig=sig;
-  var items=[["trang-chu",HOME_SVG,"Trang chủ"],["moi-nhat","Mới nhất"]].concat(cs.map(function(c){return["muc-"+c[0],c[1]]})).concat([["watchlist","Watchlist"]]).concat(D.arts.length?[["tuyen-chon","Tuyển chọn"]]:[]).concat([["luu-tru","Lưu trữ"],["da-luu","Đã lưu"],["nguon","Nguồn"],["nhat-ky","Nhật ký"],["tim-kiem",SEARCH_SVG,"Tìm kiếm"]]);
+  var items=[["home",HOME_SVG,"Home"],["latest","Latest"],["festivals","Festivals"],["watchlist","Watchlist"]].concat(cs.map(function(c){return["section-"+c[0],c[1]]})).concat(D.arts.length?[["picks","Editor's picks"]]:[]).concat([["archive","Archive"],["saved","Saved"],["sources","Sources"],["log","Log"],["search",SEARCH_SVG,"Search"]]);
   $("navIn").innerHTML=items.map(function(it){return'<a href="#'+it[0]+'"'+(it[0]===key?' aria-current="page"':"")+(it[2]?' aria-label="'+it[2]+'"':"")+">"+it[1]+"</a>"}).join("");
   $("footLinks").innerHTML=items.slice(1,-1).map(function(it){return'<a href="#'+it[0]+'">'+it[1]+"</a>"}).join("");
 }
 function renderTicker(){
   var L=feedAll().slice(0,8);
-  if(!L.length){$("tk").innerHTML='<span class="mute">'+(conn==="off"?"Mất tín hiệu":"Đang tải tin…")+"</span>";return}
+  if(!L.length){$("tk").innerHTML='<span class="mute">'+(conn==="off"?"No connection":"Loading stories…")+"</span>";return}
   if(tkIdx>=L.length)tkIdx=0;
   var x=L[tkIdx],u=safeUrl(x.u),t=ft(x);
   $("tk").innerHTML=u?'<a href="'+esc(u)+'" target="_blank" rel="noopener"><time>'+esc(t?timeShort(t):"")+"</time>"+esc(x.t)+"</a>":esc(x.t);
 }
 function renderChrome(){
   var now=new Date();
-  $("uDate").textContent=capF(fWd.format(now))+", "+dmy(now);
+  $("uDate").textContent=fWd.format(now)+", "+fLong.format(now);
   var lamp=$("lamp"),st=$("uState"),fu=D.fidx?ts(D.fidx.updatedAt):0;
-  if(conn==="connecting"){lamp.className="tally";st.textContent="Đang kết nối"}
-  else if(conn==="off"){lamp.className="tally off";st.textContent=loaded&&D.flatest.length?"Đang xem bản lưu":"Mất tín hiệu"}
-  else if(fu&&Date.now()-fu<90*60000){lamp.className="tally live";st.textContent="Trực tiếp"}
-  else{lamp.className="tally slow";st.textContent="Chậm cập nhật"}
-  $("uRun").textContent=fu?"Cập nhật "+when(fu)+" · "+ago(fu):(loaded?"Chưa có lượt gom tin":"Đang tải…");
-  $("uCount").textContent=D.fidx&&D.fidx.total?D.fidx.total+" tin đã gom":"";
+  if(conn==="connecting"){lamp.className="tally";st.textContent="Connecting"}
+  else if(conn==="off"){lamp.className="tally off";st.textContent=loaded&&D.flatest.length?"Offline copy":"No connection"}
+  else if(fu&&Date.now()-fu<90*60000){lamp.className="tally live";st.textContent="Live"}
+  else{lamp.className="tally slow";st.textContent="Updating slowly"}
+  $("uRun").textContent=fu?"Updated "+when(fu)+" · "+ago(fu):(loaded?"No gather run yet":"Loading…");
+  $("uCount").textContent=D.fidx&&D.fidx.total?D.fidx.total.toLocaleString("en-GB")+" stories gathered":"";
 }
 
-/* ---------- trang chủ ---------- */
+/* ---------- home ---------- */
 function topPicks(F){
   var now=Date.now();
-  function score(x){return(x.sc||0)+(x.n&&x.n.length?3:0)+(["Phỏng vấn","BTS","Masterclass","Podcast","Video","Phân tích"].indexOf(x.k)>-1?2:0)+(safeUrl(x.i)?3:0)+(now-ft(x)<864e5?2:0)-(x.m==="a"?1:0)-(x.old?6:0)}
+  function score(x){return(x.sc||0)+(x.n&&x.n.length?3:0)+(["Interview","BTS","Masterclass","Podcast","Video","Analysis"].indexOf(x.k)>-1?2:0)+(safeUrl(x.i)?3:0)+(now-ft(x)<864e5?2:0)-(x.m==="a"?1:0)-(x.old?6:0)}
   var pool=F.filter(function(x){return!x.old&&now-ft(x)<4*864e5});
   if(pool.length<4)pool=F.slice(0,40);
   return pool.slice().sort(function(a,b){return score(b)-score(a)||ft(b)-ft(a)});
@@ -506,7 +706,7 @@ function topPicks(F){
 function renderHome(){
   var F=feedAll();
   if(!F.length){
-    $("hero").innerHTML='<p class="empty">'+(loaded?(conn==="off"?"Không tải được tin. Kiểm tra mạng rồi mở lại trang.":"Chưa có tin nào. Lượt gom tin đầu tiên sẽ đưa tin lên đây."):"Đang tải tin…")+"</p>";
+    $("hero").innerHTML='<p class="empty">'+(loaded?(conn==="off"?"Could not load stories. Check your connection and reopen the page.":"No stories yet. The first gather run will bring them here."):"Loading stories…")+"</p>";
     ["subs","sideLatest","wlHome","sections"].forEach(function(id){$(id).innerHTML=""});
   }else{
     var ranked=topPicks(F),used=new Set(),srcs=new Set();
@@ -523,7 +723,7 @@ function renderHome(){
     var wlImg=wl.filter(function(x){return safeUrl(x.i)}).slice(0,8);
     var wlShow=(wlImg.length>=4?wlImg:wl).slice(0,8);
     wlShow.forEach(function(x){used.add(x.id)});
-    $("wlHome").innerHTML=wlShow.length?wlShow.map(cardHTML).join(""):'<p class="empty">Chưa có tin nhắc tên người trong watchlist.</p>';
+    $("wlHome").innerHTML=wlShow.length?wlShow.map(cardHTML).join(""):'<p class="empty">No stories mention a watchlist name yet.</p>';
     $("sections").innerHTML=catsPresent().map(function(c){
       var L=F.filter(function(x){return inCat(x,c[0])&&!used.has(x.id)});
       if(!L.length)return"";
@@ -531,18 +731,27 @@ function renderHome(){
       var rest=L.filter(function(x){return x!==lead}).slice(0,4);
       used.add(lead.id);rest.forEach(function(x){used.add(x.id)});
       var total=F.filter(function(x){return inCat(x,c[0])}).length;
-      return'<section class="blk"><div class="blk-h"><h2><a href="#muc-'+c[0]+'">'+esc(c[1])+'</a></h2><a class="all" href="#muc-'+c[0]+'">Xem tất cả ('+total+') ›</a></div><div class="blk-body"><div>'+leadHTML(lead)+"</div><div>"+rest.map(function(x){return rowHTML(x,false,true)}).join("")+"</div></div></section>";
+      return'<section class="blk"><div class="blk-h"><h2><a href="#section-'+c[0]+'">'+esc(c[1])+'</a></h2><a class="all" href="#section-'+c[0]+'">See all ('+total+') ›</a></div><div class="blk-body"><div>'+leadHTML(lead)+"</div><div>"+rest.map(function(x){return rowHTML(x,false,true)}).join("")+"</div></div></section>";
     }).join("");
   }
   var cnt={},since=Date.now()-7*864e5;
   F.forEach(function(x){if(ft(x)>=since)(x.n||[]).forEach(function(n){cnt[n]=(cnt[n]||0)+1})});
-  var rk=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]||a.localeCompare(b,"vi")}).slice(0,8);
-  $("rankList").innerHTML=rk.length?rk.map(function(n){return'<li><a href="#dop-'+slug(n)+'">'+esc(n)+"</a><span>"+cnt[n]+" tin</span></li>"}).join(""):'<li class="mute">Chưa có dữ liệu.</li>';
+  var rk=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]||a.localeCompare(b,"en")}).slice(0,8);
+  $("rankList").innerHTML=rk.length?rk.map(function(n){return'<li><a href="#dop-'+slug(n)+'">'+esc(n)+"</a><span>"+plural(cnt[n],"story","stories")+"</span></li>"}).join(""):'<li class="mute">No data yet.</li>';
+  var FL=festList();
+  $("festHomeBlk").hidden=!FL.length;
+  if(FL.length){
+    var show=FL.filter(function(e){return e._st!=="past"}).concat(FL.filter(function(e){return e._st==="past"})).slice(0,4);
+    var foc=FL.filter(function(e){return e.focus})[0];
+    if(foc&&show.indexOf(foc)<0&&Date.now()-ts(foc.end||foc.start)<400*864e5)show[show.length-1]=foc;
+    $("festHome").innerHTML=show.map(festCard).join("");
+    $("prizeHome").innerHTML=prizeRows(7,true)||'<li class="mute">No camera prizes yet.</li>';
+  }
   $("picksBlk").hidden=!D.arts.length;
   $("picksHome").innerHTML=D.arts.slice(0,4).map(pickRow).join("");
 }
 
-/* ---------- danh sách ---------- */
+/* ---------- lists ---------- */
 function listSource(r){
   var F=feedAll();
   if(r.v==="cat")return F.filter(function(x){return inCat(x,r.p)});
@@ -551,15 +760,27 @@ function listSource(r){
   return F;
 }
 function chipsHTML(list,cur,attr,counts){return[ALL].concat(list).map(function(s){return'<button type="button" class="chip" '+attr+'="'+esc(s)+'" aria-pressed="'+(s===cur)+'">'+esc(s===ALL?ALL:(LANG[s]||s))+'<span class="n">'+(s===ALL?counts._all:(counts[s]||0))+"</span></button>"}).join("")}
+function renderWatchPanel(){
+  var ws=wlNames(),nc=D.fstate&&D.fstate.nameChecked||{},cnt={};
+  feedAll().forEach(function(x){(x.n||[]).forEach(function(n){var k=slug(n);cnt[k]=(cnt[k]||0)+1})});
+  var wf=ws.filter(function(w){return!ui.wq||norm(w.name+" "+(w.hints||[]).join(" ")).indexOf(ui.wq)>-1}).slice().sort(function(a,b){return a.name.localeCompare(b.name,"en")});
+  $("watchCount").textContent=ws.length;
+  $("watchBody").innerHTML=wf.length?wf.map(function(w){var k=slug(w.name);return'<tr><td><a href="#dop-'+k+'">'+esc(w.name)+"</a>"+(w.added&&Date.now()-ts(w.added)<14*864e5?' <span class="ok-tag">New</span>':"")+'</td><td class="sm">'+esc(hintTxt(w))+"</td>"+checked(nc[w.id])+'<td class="n">'+(cnt[k]||"")+'</td><td><a class="rm" href="'+esc(issueUrl("remove",w.name))+'" target="_blank" rel="noopener" title="Opens a pre-filled GitHub issue">Remove</a></td></tr>'}).join(""):'<tr><td colspan="5">'+(ws.length?"No name matches.":(D.wl===null?"Loading…":"The watchlist is empty."))+"</td></tr>";
+}
 function renderList(r){
   var base=listSource(r),title="",sub="",info="";
-  if(r.v==="latest"){title="Mới nhất";sub="tin mới đăng xếp trước"}
-  else if(r.v==="cat"){title=catLabel(r.p)||"Chuyên mục"}
-  else if(r.v==="watch"){title="Watchlist trên báo";sub="tin nhắc tên người trong watchlist"}
+  $("watchPanel").hidden=r.v!=="watch";
+  $("listFest").innerHTML="";
+  if(r.v==="latest"){title="Latest";sub="newest first"}
+  else if(r.v==="cat"){title=catLabel(r.p)||"Section"}
+  else if(r.v==="watch"){title="Watchlist";sub="stories that mention a name in your watchlist";ensureScopeData();renderWatchPanel()}
   else{
-    title=findName(r.p)||"DoP";
+    var name=findName(r.p);
+    title=name||"Cinematographer";
     var w=wlNames().filter(function(x){return slug(x.name)===r.p})[0];
-    if(w){var nc=D.fstate&&D.fstate.nameChecked?D.fstate.nameChecked[w.id]:"";info='<div class="infobox"><div><b>Trong watchlist của bạn</b>'+(w.hints&&w.hints.length?' · <span class="mute">Tên khác: '+esc(w.hints.map(function(h){return String(h).replace(/^[a-z]{2}(-[A-Z]{2})?:/,"")}).join(", "))+"</span>":"")+"</div>"+(nc?"<div>Tìm trên báo lần cuối: "+esc(when(ts(nc)))+"</div>":"")+"</div>"}
+    if(w){var nc=D.fstate&&D.fstate.nameChecked?D.fstate.nameChecked[w.id]:"";info='<div class="infobox"><div><b>In your watchlist</b>'+(w.hints&&w.hints.length?' · <span class="mute">Other spellings: '+esc(hintTxt(w))+"</span>":"")+(w.note?' · <span class="mute">'+esc(w.note)+"</span>":"")+"</div>"+(nc?"<div>Last searched in the news: "+esc(when(ts(nc)))+"</div>":"<div>Not searched yet: the next gather run will look for this name first.</div>")+'<div style="margin-top:6px"><a class="wbtn quiet" href="'+esc(issueUrl("remove",w.name))+'" target="_blank" rel="noopener">Remove from watchlist</a></div></div>'}
+    else if(name){info='<div class="infobox"><div><b>Not in your watchlist.</b> Add the name to have the gatherer search the news for it every few hours.</div><div style="margin-top:6px"><a class="wbtn" href="'+esc(issueUrl("add",name))+'" target="_blank" rel="noopener">+ Add to watchlist</a> <span class="sm">Opens a pre-filled GitHub issue; click Create.</span></div></div>'}
+    $("listFest").innerHTML=dopFestHTML(r.p);
   }
   var lc={_all:0};base.forEach(function(x){var l=x.l||"en";lc[l]=(lc[l]||0)+1;lc._all++});
   var langs=Object.keys(lc).filter(function(k){return k!=="_all"}).sort(function(a,b){return lc[b]-lc[a]});
@@ -567,12 +788,12 @@ function renderList(r){
   $("langChips").innerHTML=langs.length>1?chipsHTML(langs,ui.lang,"data-lang",lc):"";
   var list=base.filter(function(x){return(ui.lang===ALL||(x.l||"en")===ui.lang)&&(!ui.lq||fhay(x).indexOf(ui.lq)>-1)});
   $("listTitle").textContent=title;
-  $("listSub").textContent=loaded?list.length+" tin"+(sub?" · "+sub:""):"";
+  $("listSub").textContent=loaded?plural(list.length,"story","stories")+(sub?" · "+sub:""):"";
   $("listInfo").innerHTML=info;$("listInfo").hidden=!info;
-  $("listBody").innerHTML=list.length?byDay(list.slice(0,ui.lim),true):'<p class="empty">'+(loaded?"Chưa có tin nào ở mục này trong những ngày đã tải.":"Đang tải tin…")+"</p>";
+  $("listBody").innerHTML=list.length?byDay(list.slice(0,ui.lim),true):'<p class="empty">'+(loaded?(r.v==="dop"?"No stories about this name in the days loaded.":"No stories in this section in the days loaded."):"Loading stories…")+"</p>";
   var more=$("listMore"),older=olderDayKeys();
-  if(list.length>ui.lim){more.hidden=false;more.disabled=false;more.textContent="Xem thêm"}
-  else if(older.length){more.hidden=false;more.disabled=!!dayPromises[older[0]];more.textContent=more.disabled?"Đang tải…":"Tải tin ngày "+dm(new Date(older[0]+"T12:00:00"))}
+  if(list.length>ui.lim){more.hidden=false;more.disabled=false;more.textContent="Show more"}
+  else if(older.length){more.hidden=false;more.disabled=!!dayPromises[older[0]];more.textContent=more.disabled?"Loading…":"Load stories from "+dm(new Date(older[0]+"T12:00:00"))}
   else more.hidden=true;
 }
 function olderDayKeys(){
@@ -584,126 +805,131 @@ function olderDayKeys(){
 function vnDayOf(iso){var t=ts(iso);return t?new Date(t+7*3600000).toISOString().slice(0,10):""}
 function loadDay(k){
   if(D.fdays[k])return Promise.resolve(D.fdays[k]);
-  if(!dayPromises[k])dayPromises[k]=getJSON("feed/days/"+k+".json").then(function(v){D.fdays[k]=Array.isArray(v)?v:[];return D.fdays[k]},function(){D.fdays[k]=[];return[]}).then(function(v){delete dayPromises[k];return v});
+  if(!dayPromises[k])dayPromises[k]=getJSON("feed/days/"+k+".json").then(function(v){D.fdays[k]=Array.isArray(v)?v.map(nk):[];return D.fdays[k]},function(){D.fdays[k]=[];return[]}).then(function(v){delete dayPromises[k];return v});
   return dayPromises[k];
 }
 
-/* ---------- tuyển chọn, bài ---------- */
-function renderPicks(){$("picksSub").textContent=D.arts.length+" bài";$("picksList").innerHTML=D.arts.length?D.arts.map(pickRow).join(""):'<p class="empty">Không có bài.</p>'}
+/* ---------- picks, story page ---------- */
+function renderPicks(){$("picksSub").textContent=plural(D.arts.length,"story","stories");$("picksList").innerHTML=D.arts.length?D.arts.map(pickRow).join(""):'<p class="empty">No stories.</p>'}
 function renderArticle(id){
   var a=D.arts.filter(function(x){return x.id===id})[0],box=$("artBox");
-  $("artSide").innerHTML='<div><h2 class="box-h"><span>Tin mới</span><a href="#moi-nhat">Tất cả ›</a></h2><ol class="latest">'+feedAll().slice(0,10).map(function(x){var u=safeUrl(x.u),t=ft(x);return"<li><time>"+esc(t?timeShort(t):"")+"</time><div>"+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(x.t)+"</a>":esc(x.t))+'<span class="src">'+esc(x.s||x.d||"")+"</span></div></li>"}).join("")+"</ol></div>";
-  if(!a){box.innerHTML='<p class="empty">'+(loaded?"Không tìm thấy bài này; có thể đường dẫn đã cũ.":"Đang tải…")+'</p><p><a href="#trang-chu">← Về trang chủ</a></p>';return}
+  $("artSide").innerHTML='<div><h2 class="box-h"><span>Just in</span><a href="#latest">All ›</a></h2><ol class="latest">'+feedAll().slice(0,10).map(function(x){var u=safeUrl(x.u),t=ft(x);return"<li><time>"+esc(t?timeShort(t):"")+"</time><div>"+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(x.t)+"</a>":esc(x.t))+'<span class="src">'+esc(x.s||x.d||"")+"</span></div></li>"}).join("")+"</ol></div>";
+  if(!a){box.innerHTML='<p class="empty">'+(loaded?"This story was not found; the link may be out of date.":"Loading…")+'</p><p><a href="#home">← Back to the front page</a></p>';return}
   var url=safeUrl(a.url),ds=dopsOf(a);
-  var facts=[["DoP",ds.map(function(n){return'<a href="#dop-'+slug(n)+'">'+esc(n)+"</a>"}).join(", ")||esc(a.dop)],["Người chia sẻ",esc(a.voice)],["Giải thưởng",esc(a.award)],["Tác phẩm",esc(a.work)],["Quốc gia",esc(a.country)]].filter(function(x){return x[1]});
-  var dt=String(a.date||""),dateTxt=!dt||/chưa rõ/i.test(dt)?"Chưa rõ ngày đăng":/^\d/.test(dt)?"Đăng "+dt:dt;
-  var kindTxt2={"Trực tiếp":"Nguồn trực tiếp","Thứ cấp":"Phân tích thứ cấp"}[a.kind]||a.kind;
-  var meta=["<span>"+esc(a.source)+"</span>","<span>"+esc(dateTxt)+"</span>",a.duration?"<span>"+esc(a.duration)+"</span>":"",a.lang?"<span>Tiếng "+esc(a.lang)+"</span>":"",kindTxt2?"<span>"+esc(kindTxt2)+"</span>":"",'<span class="ok-tag">Đã xác minh</span>'].join("");
+  var facts=[["DoP",ds.map(function(n){return'<a href="#dop-'+slug(n)+'">'+esc(n)+"</a>"}).join(", ")||esc(a.dop)],["Speaker",esc(a.voice)],["Award",esc(a.award)],["Work",esc(a.work)],["Country",esc(a.country)]].filter(function(x){return x[1]});
+  var dt=String(a.date||""),dateTxt=!dt?"Date not given":/^\d/.test(dt)?"Published "+dt:dt;
+  var kindTxt2={Direct:"First-hand source",Secondary:"Secondary analysis"}[a.kind]||a.kind;
+  var meta=["<span>"+esc(a.source)+"</span>","<span>"+esc(dateTxt)+"</span>",a.duration?"<span>"+esc(a.duration)+"</span>":"",a.lang?"<span>"+esc(a.lang)+"</span>":"",kindTxt2?"<span>"+esc(kindTxt2)+"</span>":"",'<span class="ok-tag">Checked</span>'].join("");
   var dopFeed=feedAll().filter(function(x){return(x.n||[]).some(function(n){return ds.indexOf(n)>-1})}).slice(0,5);
-  box.innerHTML='<article class="art"><nav class="crumb" aria-label="Đường dẫn"><a href="#trang-chu">Trang chủ</a> › <a href="#tuyen-chon">Tuyển chọn</a></nav><h1>'+esc(a.title||"Không có tiêu đề")+'</h1><div class="meta">'+meta+"</div>"+(a.dek?'<p class="lede">'+esc(a.dek)+"</p>":"")+(facts.length?'<dl class="facts">'+facts.map(function(x){return"<dt>"+x[0]+"</dt><dd>"+x[1]+"</dd>"}).join("")+"</dl>":"")+'<div class="art-body">'+(a.points||[]).map(function(p){return"<p>"+esc(p)+"</p>"}).join("")+"</div>"+(a.gear?'<div class="spec"><b>Máy · ống kính · định dạng</b><span>'+esc(a.gear)+"</span></div>":"")+'<div class="actions">'+(url?'<a class="cta" href="'+esc(url)+'" target="_blank" rel="noopener">Đọc / xem bản gốc tại '+esc(a.source||host(url))+" ↗</a>":"")+saveBtn("a",a.id,true)+'</div><div class="verify"><b>Xác minh:</b> '+esc(a.verify||"Chưa ghi.")+(a.statusNote?"<br><b>Ghi chú:</b> "+esc(a.statusNote):"")+"</div>"+(dopFeed.length?'<section class="rel"><h2 class="box-h"><span>Tin mới về '+esc(ds[0]||"DoP")+"</span></h2>"+dopFeed.map(function(x){return rowHTML(x,false,true)}).join("")+"</section>":"")+"</article>";
+  box.innerHTML='<article class="art"><nav class="crumb" aria-label="Breadcrumb"><a href="#home">Home</a> › <a href="#picks">Editor\'s picks</a></nav><h1>'+esc(a.title||"Untitled")+'</h1><div class="meta">'+meta+"</div>"+(a.dek?'<p class="lede">'+esc(a.dek)+"</p>":"")+(facts.length?'<dl class="facts">'+facts.map(function(x){return"<dt>"+x[0]+"</dt><dd>"+x[1]+"</dd>"}).join("")+"</dl>":"")+'<div class="art-body">'+(a.points||[]).map(function(p){return"<p>"+esc(p)+"</p>"}).join("")+"</div>"+(a.gear?'<div class="spec"><b>Camera · lenses · format</b><span>'+esc(a.gear)+"</span></div>":"")+'<div class="actions">'+(url?'<a class="cta" href="'+esc(url)+'" target="_blank" rel="noopener">Read / watch the original at '+esc(a.source||host(url))+" ↗</a>":"")+saveBtn("a",a.id,true)+'</div><div class="verify"><b>How it was checked:</b> '+esc(a.verify||"Not recorded.")+(a.statusNote?"<br><b>Note:</b> "+esc(a.statusNote):"")+"</div>"+(dopFeed.length?'<section class="rel"><h2 class="box-h"><span>More news about '+esc(ds[0]||"this DoP")+"</span></h2>"+dopFeed.map(function(x){return rowHTML(x,false,true)}).join("")+"</section>":"")+"</article>";
 }
 
-/* ---------- tìm kiếm, lưu trữ, đã lưu ---------- */
+/* ---------- search, archive, saved ---------- */
 function renderSearch(){
   if($("sq").value!==$("uq").value&&document.activeElement!==$("sq"))$("sq").value=$("uq").value;
-  if(!ui.q){$("searchCount").textContent="";$("searchBody").innerHTML='<p class="empty">Gõ tên DoP, phim, chủ đề hoặc nguồn.</p>';return}
+  if(!ui.q){$("searchCount").textContent="";$("searchBody").innerHTML='<p class="empty">Type a cinematographer, film, topic or source.</p>';return}
   var F=feedAll().filter(function(x){return fhay(x).indexOf(ui.q)>-1});
   var A=D.arts.filter(function(a){return norm([a.dop,a.title,a.work,a.source,a.dek,(a.points||[]).join(" ")].join(" ")).indexOf(ui.q)>-1});
-  $("searchCount").textContent=F.length+" tin"+(A.length?", "+A.length+" bài tuyển chọn":"");
-  $("searchBody").innerHTML=(F.length?byDay(F.slice(0,80),true):'<p class="empty">Không có tin nào khớp.</p>')+(A.length?'<h2 class="box-h mt"><span>Tuyển chọn</span></h2>'+A.map(pickRow).join(""):"");
+  var FF=festFilms().filter(function(h){var f=h.f;return norm([f.t,f.o,(f.dir||[]).join(" "),(f.dop||[]).join(" "),h.e.name].join(" ")).indexOf(ui.q)>-1}).slice(0,40);
+  $("searchCount").textContent=[plural(F.length,"story","stories"),FF.length?plural(FF.length,"festival film","festival films"):"",A.length?plural(A.length,"pick","picks"):""].filter(Boolean).join(", ");
+  var ff=FF.length?'<h2 class="box-h mt"><span>At the festivals</span></h2><ul class="films">'+FF.map(function(h){var f=h.f;return'<li class="film'+((f.won||[]).length?" won":"")+'"><h3>'+esc(f.t)+(f.o?'<span class="orig">'+esc(f.o)+"</span>":"")+'</h3><div class="cr"><span><em>Festival</em><a href="#festival-'+esc(h.e.id)+'">'+esc(fShort(h.e))+"</a></span>"+((f.dir||[]).length?"<span><em>Director</em>"+esc(f.dir.join(", "))+"</span>":"")+"<span><em>Cinematographer</em>"+((f.dop||[]).length?dopLinks(f.dop):'<span class="na">not listed</span>')+"</span></div>"+((f.won||[]).length?'<div class="aw">'+f.won.map(function(w){return"<b>★ "+esc(w)+"</b>"}).join("")+"</div>":"")+"</li>"}).join("")+"</ul>":"";
+  $("searchBody").innerHTML=(F.length?byDay(F.slice(0,80),true):'<p class="empty">No stories match.</p>')+ff+(A.length?'<h2 class="box-h mt"><span>Editor\'s picks</span></h2>'+A.map(pickRow).join(""):"");
 }
 function renderArchive(){
-  $("aMode").innerHTML=[["f","Tin theo ngày"]].concat(D.arts.length?[["a","Tuyển chọn"]]:[]).map(function(m){return'<button type="button" class="chip" data-am="'+m[0]+'" aria-pressed="'+(ui.amode===m[0])+'">'+m[1]+"</button>"}).join("");
+  $("aMode").innerHTML=[["f","Stories by day"]].concat(D.arts.length?[["a","Editor's picks"]]:[]).map(function(m){return'<button type="button" class="chip" data-am="'+m[0]+'" aria-pressed="'+(ui.amode===m[0])+'">'+m[1]+"</button>"}).join("");
   var el=$("archiveList");
   if(ui.amode==="a"){
     var A=D.arts.filter(function(a){return!ui.aq||norm(a.title+" "+a.dop+" "+a.source).indexOf(ui.aq)>-1});
-    $("archiveInfo").textContent=A.length+" bài";
-    el.innerHTML=A.map(pickRow).join("")||'<p class="empty">Không có bài nào khớp.</p>';
+    $("archiveInfo").textContent=plural(A.length,"story","stories");
+    el.innerHTML=A.map(pickRow).join("")||'<p class="empty">No story matches.</p>';
     return;
   }
   var days=D.fidx&&Array.isArray(D.fidx.days)?D.fidx.days:[];
-  $("archiveInfo").textContent=days.length?days.length+" ngày · "+(D.fidx.total||0)+" tin":"";
-  if(!days.length){el.innerHTML='<p class="empty">'+(loaded?"Chưa có tin nào.":"Đang tải…")+"</p>";return}
+  $("archiveInfo").textContent=days.length?plural(days.length,"day","days")+" · "+plural(D.fidx.total||0,"story","stories"):"";
+  if(!days.length){el.innerHTML='<p class="empty">'+(loaded?"No stories yet.":"Loading…")+"</p>";return}
   var html="",lastMon="";
   days.forEach(function(d,i){
     var k=d[0],mon=k.slice(0,7),gk="fd:"+k;
-    if(mon!==lastMon){html+='<h2 class="monh">'+esc(capF(fMon.format(new Date(k+"T12:00:00"))))+"</h2>";lastMon=mon}
+    if(mon!==lastMon){html+='<h2 class="monh">'+esc(fMon.format(new Date(k+"T12:00:00")))+"</h2>";lastMon=mon}
     var open=ui.shut.has(gk)?false:(ui.open.has(gk)||i<1||(!!ui.aq&&!!D.fdays[k]));
     var items=D.fdays[k];
     var rows=items?items.filter(function(x){return!ui.aq||fhay(x).indexOf(ui.aq)>-1}).sort(byFt):null;
-    html+='<details class="grp" data-k="'+esc(gk)+'" data-day="'+esc(k)+'"'+(open?" open":"")+"><summary><h3>"+esc(vnDayLabel(k))+'</h3><span class="n">'+(rows&&ui.aq?rows.length+"/":"")+d[1]+' tin<i class="tg" aria-hidden="true"></i></span></summary><div class="rows">'+(rows?(rows.length?rows.map(function(x){return rowHTML(x,true,true)}).join(""):'<p class="empty">Không có tin nào khớp.</p>'):'<p class="empty">Đang tải…</p>')+"</div></details>";
+    html+='<details class="grp" data-k="'+esc(gk)+'" data-day="'+esc(k)+'"'+(open?" open":"")+"><summary><h3>"+esc(vnDayLabel(k))+'</h3><span class="n">'+(rows&&ui.aq?rows.length+"/":"")+plural(d[1],"story","stories")+'<i class="tg" aria-hidden="true"></i></span></summary><div class="rows">'+(rows?(rows.length?rows.map(function(x){return rowHTML(x,true,true)}).join(""):'<p class="empty">No story matches.</p>'):'<p class="empty">Loading…</p>')+"</div></details>";
     if(open&&!items&&!dayPromises[k])loadDay(k).then(function(){if(ui.r.v==="archive")renderArchive()});
   });
   el.innerHTML=html;
 }
 function renderSaved(){
   var el=$("savedList");
-  $("savedInfo").textContent=saved.length?saved.length+" mục":"";
-  if(!saved.length){el.innerHTML='<p class="empty">Chưa lưu gì. Bấm “☆ Lưu” ở một tin để đọc lại sau.</p>';return}
+  $("savedInfo").textContent=saved.length?plural(saved.length,"item","items"):"";
+  if(!saved.length){el.innerHTML='<p class="empty">Nothing saved yet. Tap “☆ Save” on a story to read it later.</p>';return}
   el.innerHTML=saved.map(function(s){
-    if(s.kind==="a"){var a=D.arts.filter(function(x){return x.id===s.id})[0];return a?pickRow(a):'<article class="it row wide noimg"><div><h3><a href="#bai-'+esc(s.id)+'">'+esc(s.t)+'</a></h3><div class="meta">'+saveBtn("a",s.id)+"</div></div></article>"}
-    var x=findFeed(s.id)||{id:s.id,t:s.t,u:s.u,s:s.s,k:s.k,m:s.m,p:s.p,at:s.at,n:s.n,gn:s.gn,i:s.i,l:s.l};
+    if(s.kind==="a"){var a=D.arts.filter(function(x){return x.id===s.id})[0];return a?pickRow(a):'<article class="it row wide noimg"><div><h3><a href="#story-'+esc(s.id)+'">'+esc(s.t)+'</a></h3><div class="meta">'+saveBtn("a",s.id)+"</div></div></article>"}
+    var x=findFeed(s.id)||nk({id:s.id,t:s.t,u:s.u,s:s.s,k:s.k,m:s.m,p:s.p,at:s.at,n:s.n,gn:s.gn,i:s.i,l:s.l});
     return rowHTML(x,true);
   }).join("");
 }
 
-/* ---------- nguồn, nhật ký ---------- */
-function checked(v){var t=ts(v);return t?'<td class="tm">'+esc(when(t))+"</td>":'<td class="na">Chưa chạy</td>'}
+/* ---------- sources, log ---------- */
+function checked(v){var t=ts(v);return t?'<td class="tm">'+esc(when(t))+"</td>":'<td class="na">Not yet</td>'}
 function badge(t,cls){return'<span class="badge '+(cls||"")+'"><i></i>'+esc(t)+"</span>"}
 function healthBadge(h){
-  if(!h||!h.lastTry)return badge("Chưa chạy");
-  if(h.ok)return badge("Hoạt động","good");
-  if((h.fails||0)>=4)return badge("Tạm dừng","rest")+'<div class="sm">'+esc(h.lastErr||"")+"</div>";
-  return badge("Lỗi","bad")+'<div class="sm">'+esc(h.lastErr||"")+"</div>";
+  if(!h||!h.lastTry)return badge("Not run yet");
+  if(h.ok)return badge("Working","good");
+  if((h.fails||0)>=4)return badge("Resting","rest")+'<div class="sm">'+esc(h.lastErr||"")+"</div>";
+  return badge("Error","bad")+'<div class="sm">'+esc(h.lastErr||"")+"</div>";
 }
 function renderScope(){
   ensureScopeData();
-  var st=D.fstate||{},feeds=st.feeds||{},cfg=st.config||{},rows=[];
-  (cfg.podcasts||[]).forEach(function(p){var h=feeds[p.id];rows.push({name:(h&&h.name)||p.name,kind:"Podcast"+(p.discovered?" · tự tìm thấy":""),h:h,url:h&&h.page})});
-  (cfg.feeds||[]).forEach(function(f){rows.push({name:f.name,kind:"RSS · "+(f.type==="craft"?"chuyên ngành":f.type==="local"?"báo Việt":"báo điện ảnh"),h:feeds[f.id],url:f.url})});
-  (cfg.auto||[]).forEach(function(f){rows.push({name:f.name,kind:"RSS tự tìm thấy · "+(f.from||""),h:feeds[f.id],url:f.home||f.url})});
-  (cfg.youtube||[]).forEach(function(c){var h=feeds[c.id];rows.push({name:(h&&h.name)||"@"+c.handle,kind:"YouTube"+(c.filter==="kw"?" · lọc từ khoá":""),h:h,url:"https://www.youtube.com/@"+c.handle})});
+  var st=D.fstate||{},feeds=st.feeds||{},cfg=st.config||{},rows=[],eng=st.eng||{};
+  var FROM={"Danh sách gốc":"source list","Tự bắt gặp":"seen in search results","Source list":"source list","Seen in search results":"seen in search results"};
+  (cfg.podcasts||[]).forEach(function(p){var h=feeds[p.id];rows.push({name:(h&&h.name)||p.name,kind:"Podcast"+(p.discovered?" · found automatically":""),h:h,url:h&&h.page})});
+  (cfg.feeds||[]).forEach(function(f){rows.push({name:f.name,kind:"RSS · "+(f.type==="craft"?"cinematography":f.type==="local"?"Vietnamese press":"film press"),h:feeds[f.id],url:f.url})});
+  (cfg.sites||[]).forEach(function(s){var g=eng.gnews;rows.push({name:s.name,kind:"Google News site search (the site blocks GitHub’s servers)",h:g?{lastTry:g.lastTry,ok:!g.fails,fails:g.fails,lastErr:g.lastErr,lastOk:g.lastOk}:null,url:"https://"+s.site})});
+  (cfg.auto||[]).forEach(function(f){rows.push({name:f.name,kind:"RSS found automatically"+(f.from?" · "+(FROM[f.from]||f.from):""),h:feeds[f.id],url:f.home||f.url})});
+  (cfg.youtube||[]).forEach(function(c){var h=feeds[c.id];rows.push({name:(h&&h.name)||"@"+c.handle,kind:"YouTube"+(c.filter==="kw"?" · keyword filter":""),h:h,url:"https://www.youtube.com/@"+c.handle})});
   var okN=rows.filter(function(r){return r.h&&r.h.ok}).length;
   $("gsCount").textContent=rows.length?okN+"/"+rows.length:"…";
-  var eng=st.eng||{},q=cfg.queries||{};
-  function engTxt(e){return e?(e.fails?"lỗi ("+e.lastErr+")":"hoạt động"):"chưa chạy"}
-  $("engSum").textContent=D.fstate?"Tìm tin: Bing News "+engTxt(eng.bing)+", Google News "+engTxt(eng.gnews)+". Xoay vòng "+(q.general||0)+" truy vấn tiếng Anh, "+(q.native||0)+" truy vấn tiếng bản địa và "+(q.names||0)+" tên trong watchlist. Mỗi tin chỉ lấy khi có từ khoá về quay phim hoặc tên trong watchlist.":"Đang tải trạng thái nguồn…";
-  $("gsBody").innerHTML=rows.length?rows.map(function(r){var u=safeUrl(r.url);return"<tr><td>"+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(r.name)+"</a>":esc(r.name))+"</td><td>"+esc(r.kind)+"</td><td>"+healthBadge(r.h)+"</td>"+checked(r.h&&r.h.lastOk)+'<td class="n">'+(r.h&&r.h.n?r.h.n:"")+"</td></tr>"}).join(""):'<tr><td colspan="5">'+(D.fstate===false?"Không tải được trạng thái nguồn.":"Đang tải…")+"</td></tr>";
+  var q=cfg.queries||{};
+  function engTxt(e){return e?(e.fails?"failing ("+e.lastErr+")":"working"):"not run yet"}
+  $("engSum").textContent=D.fstate?"Search: Bing News "+engTxt(eng.bing)+", Google News "+engTxt(eng.gnews)+". The gatherer rotates "+(q.general||0)+" English queries, "+(q.native||0)+" native-language queries and "+(q.names||0)+" watchlist names. A story is kept only if it mentions cinematography or a watchlist name.":"Loading source status…";
+  $("gsBody").innerHTML=rows.length?rows.map(function(r){var u=safeUrl(r.url);return"<tr><td>"+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(r.name)+"</a>":esc(r.name))+"</td><td>"+esc(r.kind)+"</td><td>"+healthBadge(r.h)+"</td>"+checked(r.h&&r.h.lastOk)+'<td class="n">'+(r.h&&r.h.n?r.h.n:"")+"</td></tr>"}).join(""):'<tr><td colspan="5">'+(D.fstate===false?"Could not load source status.":"Loading…")+"</td></tr>";
   var tried=st.auto&&st.auto.tried?st.auto.tried:{};
   var dom=D.fdom&&D.fdom.items?Object.keys(D.fdom.items).map(function(k){var v=D.fdom.items[k];return{d:k,s:v.s,n:v.n||0,first:v.first,l:v.l||[],t:v.t,u:v.u}}).sort(function(a,b){return b.n-a.n||ts(b.first)-ts(a.first)}):[];
   $("domCount").textContent=dom.length;
-  $("domBody").innerHTML=dom.length?dom.slice(0,80).map(function(x){var u=safeUrl(x.u),tr=tried[x.d];return"<tr><td><b>"+esc(x.d)+"</b>"+(x.s&&x.s!==x.d?'<div class="sm">'+esc(x.s)+"</div>":"")+"</td><td>"+esc(x.l.map(function(l){return LANG[l]||l}).join(", "))+"</td>"+checked(x.first)+'<td class="n">'+x.n+"</td><td>"+(tr?(tr.ok?badge("Đang đọc","good"):badge("Không có","")):'<span class="sm">'+(x.n>=2?"Chờ thử":"—")+"</span>")+"</td><td>"+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(x.t||"Xem")+"</a>":esc(x.t||""))+"</td></tr>"}).join(""):'<tr><td colspan="6">Chưa có.</td></tr>';
-  var ws=wlNames(),nc=st.nameChecked||{},cnt={};
-  feedAll().forEach(function(x){(x.n||[]).forEach(function(n){var k=slug(n);cnt[k]=(cnt[k]||0)+1})});
-  var wf=ws.filter(function(w){return!ui.wq||norm(w.name+" "+(w.hints||[]).join(" ")).indexOf(ui.wq)>-1});
-  $("watchCount").textContent=ws.length;
+  $("domBody").innerHTML=dom.length?dom.slice(0,80).map(function(x){var u=safeUrl(x.u),tr=tried[x.d];return"<tr><td><b>"+esc(x.d)+"</b>"+(x.s&&x.s!==x.d?'<div class="sm">'+esc(x.s)+"</div>":"")+"</td><td>"+esc(x.l.map(function(l){return LANG[l]||l}).join(", "))+"</td>"+checked(x.first)+'<td class="n">'+x.n+"</td><td>"+(tr?(tr.ok?badge("Reading","good"):badge("None","")):'<span class="sm">'+(x.n>=2?"Queued":"—")+"</span>")+"</td><td>"+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(x.t||"View")+"</a>":esc(x.t||""))+"</td></tr>"}).join(""):'<tr><td colspan="6">None yet.</td></tr>';
+  var ws=wlNames(),nc=st.nameChecked||{};
   var recent=ws.filter(function(w){return nc[w.id]&&Date.now()-ts(nc[w.id])<864e5}).length;
-  $("scopeSum").textContent=rows.length+" nguồn đọc trực tiếp · watchlist "+ws.length+" người, đã tìm "+recent+" người trong 24 giờ qua";
-  $("watchBody").innerHTML=wf.length?wf.map(function(w){var k=slug(w.name);return'<tr><td><a href="#dop-'+k+'">'+esc(w.name)+'</a></td><td class="sm">'+esc((w.hints||[]).map(function(h){return String(h).replace(/^[a-z]{2}(-[A-Z]{2})?:/,"")}).join(", "))+"</td>"+checked(nc[w.id])+'<td class="n">'+(cnt[k]||"")+"</td></tr>"}).join(""):'<tr><td colspan="4">'+(ws.length?"Không có tên nào khớp.":"Đang tải…")+"</td></tr>";
+  $("scopeSum").textContent=rows.length+" sources read directly · watchlist of "+ws.length+" names, "+recent+" searched in the past 24 hours";
 }
 function renderLog(){
   ensureLogData();
   var g=$("gLog");
-  if(D.fruns===null){g.innerHTML='<p class="empty">Đang tải…</p>';return}
-  if(!D.fruns.length){g.innerHTML='<p class="empty">Chưa có lượt gom tin nào.</p>';return}
+  if(D.fruns===null){g.innerHTML='<p class="empty">Loading…</p>';return}
+  if(!D.fruns.length){g.innerHTML='<p class="empty">No gather runs yet.</p>';return}
   g.innerHTML=D.fruns.slice(0,96).map(function(r){
     var t=ts(r.at),k="g:"+r.at,via=r.via||{};
     var vs=Object.keys(via).filter(function(v){return via[v]}).map(function(v){return(VIA[v]||v)+" "+via[v]}).join(", ");
-    return'<details class="run'+(r.fail&&r.fail>=r.req/2?" err":"")+'" data-k="'+esc(k)+'"'+(ui.open.has(k)?" open":"")+'><summary><span class="tm">'+(t?esc(when(t)):"—")+'</span><span class="r">'+esc((r.added||0)+" tin mới"+(vs?": "+vs:""))+'</span><span class="c">'+esc((r.req||0)+" request · "+(r.fail||0)+" lỗi")+'</span></summary><div class="body"><div><b>Tin thô:</b> '+esc(r.raw||0)+" · <b>Thời gian:</b> "+esc(Math.round((r.ms||0)/100)/10)+" giây"+(r.img!=null?" · <b>Ảnh mới:</b> "+esc(r.img):"")+(r.feedsFound?" · <b>RSS mới tìm thấy:</b> "+esc(r.feedsFound):"")+(r.pods?" · <b>Podcast mới tìm thấy:</b> "+esc(r.pods):"")+"</div>"+(r.errs&&r.errs.length?"<div><b>Lỗi:</b> "+esc(r.errs.join("; "))+"</div>":"")+"</div></details>";
+    return'<details class="run'+(r.fail&&r.fail>=r.req/2?" err":"")+'" data-k="'+esc(k)+'"'+(ui.open.has(k)?" open":"")+'><summary><span class="tm">'+(t?esc(when(t)):"—")+'</span><span class="r">'+esc((r.added||0)+" new"+(vs?": "+vs:""))+'</span><span class="c">'+esc((r.req||0)+" requests · "+(r.fail||0)+" failed")+'</span></summary><div class="body"><div><b>Raw items:</b> '+esc(r.raw||0)+" · <b>Time:</b> "+esc(Math.round((r.ms||0)/100)/10)+" s"+(r.img!=null?" · <b>New images:</b> "+esc(r.img):"")+(r.feedsFound?" · <b>New RSS feeds found:</b> "+esc(r.feedsFound):"")+(r.pods?" · <b>New podcasts found:</b> "+esc(r.pods):"")+"</div>"+(r.errs&&r.errs.length?"<div><b>Errors:</b> "+esc(r.errs.join("; "))+"</div>":"")+"</div></details>";
   }).join("");
 }
 
-/* ---------- định tuyến ---------- */
+/* ---------- routing ---------- */
+var CAT_LEGACY={"phong-van":"interviews",podcast:"podcasts",video:"video",bts:"bts",masterclass:"masterclasses","phan-tich":"analysis","du-an-phim":"projects","giai-thuong":"awards","tin-nganh":"industry"};
 function parseHash(){
   var h=(location.hash||"").replace(/^#/,"");
-  var legacy={front:"trang-chu","diem-tin":"moi-nhat","diem-tin-watchlist":"watchlist","diem-tin-podcast":"muc-podcast","diem-tin-du-an":"muc-du-an-phim","du-an":"muc-du-an-phim","pham-vi":"nguon",scope:"nguon",archive:"luu-tru",log:"nhat-ky"};
+  try{h=decodeURIComponent(h)}catch(e){}
+  var legacy={front:"home","trang-chu":"home","diem-tin":"latest","moi-nhat":"latest","diem-tin-watchlist":"watchlist","diem-tin-podcast":"section-podcasts","diem-tin-du-an":"section-projects","du-an":"section-projects","pham-vi":"sources",scope:"sources",nguon:"sources","luu-tru":"archive","nhat-ky":"log","tuyen-chon":"picks","da-luu":"saved","tim-kiem":"search","lien-hoan-phim":"festivals"};
   if(legacy[h])h=legacy[h];
   var m;
-  if(!h||h==="trang-chu")return{v:"home"};
-  if((m=/^bai-(.+)$/.exec(h)))return{v:"article",p:m[1]};
-  if((m=/^muc-(.+)$/.exec(h)))return{v:"cat",p:m[1]};
+  if((m=/^muc-(.+)$/.exec(h)))h="section-"+(CAT_LEGACY[m[1]]||m[1]);
+  if((m=/^bai-(.+)$/.exec(h)))h="story-"+m[1];
+  if(!h||h==="home")return{v:"home"};
+  if((m=/^story-(.+)$/.exec(h)))return{v:"article",p:m[1]};
+  if((m=/^section-(.+)$/.exec(h)))return{v:"cat",p:m[1]};
   if((m=/^dop-(.+)$/.exec(h)))return{v:"dop",p:m[1]};
-  var simple={"moi-nhat":"latest",watchlist:"watch","tuyen-chon":"picks","luu-tru":"archive","da-luu":"saved",nguon:"scope","nhat-ky":"log","tim-kiem":"search"};
+  if((m=/^festival-(.+)$/.exec(h)))return{v:"festival",p:m[1]};
+  var simple={latest:"latest",watchlist:"watch",festivals:"festivals",picks:"picks",archive:"archive",saved:"saved",sources:"scope",log:"log",search:"search"};
   return simple[h]?{v:simple[h]}:{v:"home"};
 }
 function viewOf(v){return v==="latest"||v==="cat"||v==="watch"||v==="dop"?"list":v}
@@ -712,6 +938,8 @@ function renderView(){
   VIEWS.forEach(function(x){$("v-"+x).hidden=x!==v});
   if(v==="home")renderHome();
   else if(v==="list")renderList(r);
+  else if(v==="festivals")renderFestivals();
+  else if(v==="festival")renderFestival(r.p);
   else if(v==="picks")renderPicks();
   else if(v==="article")renderArticle(r.p);
   else if(v==="search")renderSearch();
@@ -719,12 +947,15 @@ function renderView(){
   else if(v==="saved")renderSaved();
   else if(v==="scope")renderScope();
   else renderLog();
+  var t={home:"",latest:"Latest",festivals:"Festivals",picks:"Editor's picks",search:"Search",archive:"Archive",saved:"Saved",scope:"Sources",log:"Gather log",watch:"Watchlist"}[r.v];
+  if(r.v==="cat")t=catLabel(r.p);else if(r.v==="dop")t=findName(r.p);else if(r.v==="festival"){var e=festList().filter(function(x){return x.id===r.p})[0];t=e?e.edition:"Festivals"}else if(r.v==="article"){var a=D.arts.filter(function(x){return x.id===r.p})[0];t=a?a.title:""}
+  document.title=t?t+" · The DoP Gazette":"The DoP Gazette";
 }
 function refresh(){renderNav();renderTicker();renderView();renderChrome()}
 function route(first){
   var prev=ui.r;ui.r=parseHash();
   if(prev.v!==ui.r.v||prev.p!==ui.r.p){ui.lim=PAGE;ui.lq="";ui.lang=ALL;$("lq").value=""}
-  if(ui.r.v==="dop")ensureScopeData();
+  if(ui.r.v==="dop"||ui.r.v==="watch")ensureScopeData();
   refresh();
   if(!first){
     window.scrollTo(0,0);
@@ -735,7 +966,7 @@ function route(first){
 }
 window.addEventListener("hashchange",function(){route(false)});
 
-/* ---------- thông báo ---------- */
+/* ---------- toast ---------- */
 function toast(text,onClick){
   var b=$("toast");b.textContent=text;b.hidden=false;
   b.onclick=function(){b.hidden=true;if(onClick)onClick()};
@@ -743,20 +974,33 @@ function toast(text,onClick){
 }
 function markFresh(ids){ids.forEach(function(id){fresh.add(id)});setTimeout(function(){ids.forEach(function(id){fresh.delete(id)})},5000)}
 
-/* ---------- điều khiển ---------- */
+/* ---------- controls ---------- */
 function onChip(id,attr,fn){$(id).addEventListener("click",function(e){var b=e.target.closest("button["+attr+"]");if(b){fn(b.getAttribute(attr));renderView()}})}
 onChip("langChips","data-lang",function(v){ui.lang=v;ui.lim=PAGE});
 onChip("aMode","data-am",function(v){ui.amode=v});
 function onSearch(e){
   var raw=e.target.value;ui.q=norm(raw.trim());
   if(e.target.id==="uq")$("sq").value=raw;else $("uq").value=raw;
-  if(ui.r.v!=="search"){if(ui.q)location.hash="tim-kiem"}else renderSearch();
+  if(ui.r.v!=="search"){if(ui.q)location.hash="search"}else renderSearch();
 }
 $("uq").addEventListener("input",onSearch);
 $("sq").addEventListener("input",onSearch);
 $("lq").addEventListener("input",function(e){ui.lq=norm(e.target.value.trim());ui.lim=PAGE;renderList(ui.r)});
 $("aq").addEventListener("input",function(e){ui.aq=norm(e.target.value.trim());renderArchive()});
-$("wq").addEventListener("input",function(e){ui.wq=norm(e.target.value.trim());renderScope()});
+$("wq").addEventListener("input",function(e){ui.wq=norm(e.target.value.trim());renderWatchPanel()});
+$("addForm").addEventListener("submit",function(e){
+  e.preventDefault();
+  var name=$("addName").value.replace(/\s+/g," ").trim(),hints=$("addHints").value.replace(/\s+/g," ").trim(),msg=$("addMsg");
+  msg.hidden=false;
+  if(name.length<3||name.length>60||/https?:|www\.|@/.test(name)){msg.className="msg bad";msg.textContent="Enter a name of 3 to 60 characters.";return}
+  var w=wlFind(name);
+  if(w){msg.className="msg";msg.innerHTML=esc(w.name)+' is already in your watchlist. <a href="#dop-'+slug(w.name)+'">See their stories ›</a>';return}
+  var url=issueUrl("add",name,hints),win=window.open(url,"_blank");
+  if(win){try{win.opener=null}catch(err){}}
+  msg.className="msg ok";
+  msg.innerHTML=(win?"A GitHub issue for "+esc(name)+" opened in a new tab. Click <b>Create</b> there; the name shows up in this list within a few minutes.":'Your browser blocked the new tab: <a href="'+esc(url)+'" target="_blank" rel="noopener">open the GitHub issue</a>, then click Create.');
+  $("addName").value="";$("addHints").value="";
+});
 $("listMore").addEventListener("click",function(){
   var base=listSource(ui.r).filter(function(x){return(ui.lang===ALL||(x.l||"en")===ui.lang)&&(!ui.lq||fhay(x).indexOf(ui.lq)>-1)});
   if(base.length>ui.lim){ui.lim+=PAGE;renderList(ui.r);return}
@@ -769,7 +1013,7 @@ document.addEventListener("click",function(e){
   var b=e.target.closest("button[data-save]");if(!b)return;
   var v=b.getAttribute("data-save"),i=v.indexOf(":"),kind=v.slice(0,i),id=v.slice(i+1);
   var on=toggleSave(kind,id);
-  document.querySelectorAll('button[data-save="'+CSS.escape(v)+'"]').forEach(function(x){x.setAttribute("aria-pressed",String(on));x.textContent=on?"★ Đã lưu":"☆ Lưu"});
+  document.querySelectorAll('button[data-save="'+CSS.escape(v)+'"]').forEach(function(x){x.setAttribute("aria-pressed",String(on));x.textContent=on?"★ Saved":"☆ Save"});
   if(ui.r.v==="saved")renderSaved();
 });
 document.addEventListener("toggle",function(e){
@@ -779,7 +1023,7 @@ document.addEventListener("toggle",function(e){
   var day=d.getAttribute("data-day");
   if(d.open&&day&&!D.fdays[day]&&!dayPromises[day])loadDay(day).then(function(){if(ui.r.v==="archive")renderArchive()});
 },true);
-// Ảnh lỗi (nguồn chặn, đã xoá…): bỏ khung ảnh, tin hiện dạng chữ.
+// Broken images (blocked by the source, removed…): drop the frame, the story shows as text.
 document.addEventListener("error",function(e){
   var img=e.target;if(!img||img.tagName!=="IMG")return;
   var box=img.closest(".pic");if(!box)return;
@@ -791,9 +1035,9 @@ var tkEl=$("tk");
 if(!reduce)setInterval(function(){if(tkHold||document.hidden)return;tkIdx++;renderTicker()},5000);
 setInterval(renderChrome,30000);
 
-/* ---------- cài ứng dụng ---------- */
+/* ---------- install as an app ---------- */
 window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();installEvt=e;$("install").hidden=false});
-window.addEventListener("appinstalled",function(){installEvt=null;$("install").hidden=true;toast("Đã cài DoP Gazette vào máy.")});
+window.addEventListener("appinstalled",function(){installEvt=null;$("install").hidden=true;toast("DoP Gazette is installed on this device.")});
 $("install").addEventListener("click",function(){
   if(!installEvt)return;
   installEvt.prompt();
@@ -801,14 +1045,14 @@ $("install").addEventListener("click",function(){
 });
 if("serviceWorker" in navigator&&location.protocol==="https:"){window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})})}
 
-/* ---------- tải dữ liệu ---------- */
+/* ---------- data ---------- */
 function getJSON(p){return fetch("data/"+p+"?t="+Math.floor(Date.now()/60000),{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
 function settle(ps){return Promise.all(ps.map(function(p){return p.then(function(v){return{ok:true,v:v}},function(e){return{ok:false,e:e}})}))}
 function applyFeed(list,announce){
-  list=Array.isArray(list)?list:[];
+  list=Array.isArray(list)?list.map(nk):[];
   if(announce&&seenF){
     var nw=list.filter(function(x){return!seenF.has(x.id)});
-    if(nw.length){markFresh(nw.map(function(x){return x.id}));toast("Có "+nw.length+" tin mới",function(){if(ui.r.v!=="latest")location.hash="moi-nhat";else window.scrollTo(0,0)})}
+    if(nw.length){markFresh(nw.map(function(x){return x.id}));toast(plural(nw.length,"new story","new stories"),function(){if(ui.r.v!=="latest")location.hash="latest";else window.scrollTo(0,0)})}
   }
   seenF=new Set(list.map(function(x){return x.id}));
   D.flatest=list;
@@ -818,21 +1062,23 @@ function ensureScopeData(){
   if(scopeReq)return;scopeReq=true;
   settle([getJSON("feed/state.json"),getJSON("feed/domains.json")]).then(function(r){
     D.fstate=r[0].ok?r[0].v:false;D.fdom=r[1].ok?r[1].v:{items:{}};
-    if(ui.r.v==="scope"||ui.r.v==="dop")renderView();
+    if(ui.r.v==="scope"||ui.r.v==="dop"||ui.r.v==="watch")renderView();
   });
 }
 function ensureLogData(){
   if(logReq)return;logReq=true;
   getJSON("feed/runs.json").then(function(v){D.fruns=Array.isArray(v)?v:[]},function(){D.fruns=[]}).then(function(){if(ui.r.v==="log")renderLog()});
 }
+function loadFest(){return getJSON("festivals.json").then(function(v){D.fest=v&&Array.isArray(v.festivals)?v:false},function(){D.fest=false})}
 function loadAll(){
   var timer=setTimeout(function(){if(!loaded){conn="off";refresh()}},10000);
+  loadFest().then(function(){if(loaded)refresh()});
   return settle([getJSON("feed/index.json"),getJSON("feed/latest.json"),getJSON("articles.json"),getJSON("watchlist.json")]).then(function(r){
     clearTimeout(timer);
     if(r[0].ok)D.fidx=r[0].v;
     if(r[1].ok)applyFeed(r[1].v,false);
     if(r[2].ok)D.arts=(Array.isArray(r[2].v)?r[2].v:[]).slice().sort(function(a,b){return ts(b.addedAt)-ts(a.addedAt)});
-    if(r[3].ok)D.wl=r[3].v;
+    D.wl=r[3].ok?r[3].v:{names:[]};
     loaded=true;lastPoll=Date.now();
     conn=r[0].ok||r[1].ok?"live":"off";
     refresh();
@@ -849,7 +1095,14 @@ function poll(){
     if(today&&D.fdays[today])delete D.fdays[today];
     if(D.fstate!==null)scopeReq=false;
     if(D.fruns!==null)logReq=false;
-    return getJSON("feed/latest.json").then(function(v){applyFeed(v,true);refresh();if(ui.r.v==="scope")ensureScopeData();if(ui.r.v==="log")ensureLogData()});
+    return settle([getJSON("feed/latest.json"),getJSON("watchlist.json"),getJSON("festivals.json")]).then(function(r){
+      if(r[1].ok)D.wl=r[1].v;
+      if(r[2].ok&&r[2].v&&Array.isArray(r[2].v.festivals))D.fest=r[2].v;
+      if(r[0].ok)applyFeed(r[0].v,true);
+      refresh();
+      if(ui.r.v==="scope"||ui.r.v==="watch"||ui.r.v==="dop")ensureScopeData();
+      if(ui.r.v==="log")ensureLogData();
+    });
   },function(){conn="off";renderChrome()}).then(function(){polling=false},function(){polling=false});
 }
 setInterval(poll,POLL_MS);

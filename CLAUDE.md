@@ -2,7 +2,7 @@
 
 Trang báo điện tử tổng hợp tài liệu học nghề cinematography (phỏng vấn, masterclass, podcast, BTS…) và dự án phim của các đạo diễn hình ảnh. Trang tĩnh trên GitHub Pages: https://ngnmphuc.github.io/dop-gazette/
 
-Mọi chữ hiển thị viết tiếng Việt, ngắn gọn, thực tế; giữ nguyên tên riêng và tiêu đề gốc.
+Mọi chữ hiển thị trên trang viết **tiếng Anh** (từ 30/11/2026), ngắn gọn, thực tế; giữ nguyên tên riêng và tiêu đề gốc. Tài liệu cho người dùng (README) viết tiếng Việt.
 
 **Chế độ hiện tại (từ 30/11/2026): chỉ gom tin tự động, không dùng Claude.** Scheduled task bản tin của Claude đã tắt; trang lấy tin gom tự động làm nội dung chính, 9 bài đã xác minh nằm ở mục Tuyển chọn. Phần "Lần chạy bản tin" bên dưới chỉ dùng khi người dùng bật lại.
 
@@ -10,6 +10,8 @@ Mọi chữ hiển thị viết tiếng Việt, ngắn gọn, thực tế; giữ
 
 - `index.html`: toàn bộ trang (HTML, CSS, JS trong một file), đọc dữ liệu từ `data/`. `sw.js`, `manifest.webmanifest`, `icons/`: bản cài như ứng dụng (PWA).
 - `scripts/gather.mjs`: script gom tin tự động, chạy trên GitHub Actions 15 phút/lần (`.github/workflows/update.yml`). Cấu hình nguồn, truy vấn, kênh ở `config/gather.json`. Script lấy ảnh đại diện từ nguồn (RSS, og:image, YouTube, Apple Podcasts; trường `i`) và tự tìm RSS trên trang chủ các nguồn (`state.auto` trong `data/feed/state.json`).
+- `scripts/festivals.mjs`: danh sách phim tranh giải ở các liên hoan lớn (đạo diễn, DoP, giải) từ Wikipedia/Wikidata, chạy 6 giờ/lần trong workflow gom tin, ghi `data/festivals.json` và `data/festivals-cache.json`. Cấu hình ở `config/festivals.json`; bộ đọc wikitext ở `scripts/lib/wikitext.mjs`.
+- `scripts/watchlist-issue.mjs` + `.github/workflows/watchlist.yml` + `.github/ISSUE_TEMPLATE/`: thêm/bỏ tên watchlist từ issue "Add DoP: …" / "Remove DoP: …" do chủ repo mở (trang Watchlist mở sẵn issue này).
 - `scripts/bulletin.mjs`: công cụ cho lần chạy bản tin của Claude (`plan`, `apply`, `check`).
 - `scripts/clean-feed.mjs`: dọn lại `data/feed/` sau khi sửa bộ lọc. `scripts/test-gather.mjs`: thử script gom tin không cần mạng.
 - Workflow đưa trang lên nhánh `gh-pages` sau mỗi lần gom tin có tin mới và sau mỗi lần đẩy lên `main`.
@@ -17,7 +19,9 @@ Mọi chữ hiển thị viết tiếng Việt, ngắn gọn, thực tế; giữ
 ## Ai ghi file nào
 
 - `data/feed/**`: chỉ script gom tin ghi. Không sửa tay. Tin ở đây **chưa xác minh**.
-- `data/articles.json` (phần A), `data/projects.json` (phần B), `data/runs.json`, `data/watch.json`, `data/watchlist.json` (con trỏ), `data/sources.json`, `data/meta.json`, `data/status.json`: chỉ ghi qua `node scripts/bulletin.mjs apply`.
+- `data/festivals.json`, `data/festivals-cache.json`: chỉ `scripts/festivals.mjs` ghi.
+- `data/watchlist.json`: workflow watchlist (từ issue) hoặc `bulletin.mjs apply`.
+- `data/articles.json` (phần A), `data/projects.json` (phần B), `data/runs.json`, `data/watch.json`, `data/sources.json`, `data/meta.json`, `data/status.json`: chỉ ghi qua `node scripts/bulletin.mjs apply`. Nội dung viết tiếng Anh.
 - Hai bên không ghi chung file nên `git pull --rebase` không xung đột.
 
 ## Lần chạy bản tin
@@ -40,14 +44,14 @@ Mọi chữ hiển thị viết tiếng Việt, ngắn gọn, thực tế; giữ
            "scope": { "names": ["..."], "sources": ["..."], "discovery": ["truy vấn tìm nguồn mới"], "academy": ["2026", "2025"] } },
   "articles": [ {
     "dop": "Roger Deakins, ASC, BSC", "dops": ["Roger Deakins"], "voice": "", "country": "", "award": "", "work": "1917 (Sam Mendes)",
-    "title": "Tiêu đề gốc", "dek": "Một câu", "points": ["2–5 ý cụ thể"], "gear": "", "topics": ["Ánh sáng"],
-    "format": "Phỏng vấn", "kind": "Trực tiếp", "status": "new", "statusNote": "",
-    "source": "Tên nguồn", "date": "dd/mm/yyyy", "dateISO": "YYYY-MM-DD", "duration": "", "url": "https://...", "lang": "Anh",
-    "verify": "Đã kiểm tra tới đâu"
+    "title": "Original title", "dek": "One sentence", "points": ["2–5 specific points"], "gear": "", "topics": ["Lighting"],
+    "format": "Interview", "kind": "Direct", "status": "new", "statusNote": "",
+    "source": "Source name", "date": "28 Oct 2026", "dateISO": "YYYY-MM-DD", "duration": "", "url": "https://...", "lang": "English",
+    "verify": "What was checked"
   } ],
   "projects": [ {
-    "title": "", "kind": "Phim điện ảnh", "dop": "", "dops": [""], "director": "", "studio": "", "country": "", "genre": "",
-    "status": "Đang quay", "statusNote": "", "confirmed": "Chính thức", "milestone": "", "releaseDate": "", "newsDate": "", "source": "", "url": "https://..."
+    "title": "", "kind": "Feature film", "dop": "", "dops": [""], "director": "", "studio": "", "country": "", "genre": "",
+    "status": "Shooting", "statusNote": "", "confirmed": "Official", "milestone": "", "releaseDate": "", "newsDate": "", "source": "", "url": "https://..."
   } ],
   "watch": { "<id trong watchlist>": { "name": "", "group": "watchlist", "academy": "", "lastFound": "một câu" } },
   "sources": { "add": [ { "name": "", "url": "https://...", "domain": "", "type": "", "region": "", "lang": "", "note": "vì sao đáng theo dõi" } ],
@@ -57,8 +61,9 @@ Mọi chữ hiển thị viết tiếng Việt, ngắn gọn, thực tế; giữ
 }
 ```
 
-- `format`: Phỏng vấn, Masterclass, Podcast, BTS, Bài giảng, Hội thảo, Oral history, Commentary, Production notes, Video, Phân tích.
-- `status` của dự án: Mới công bố, Tiền kỳ, Đã lên lịch quay, Đang quay, Đã đóng máy, Hậu kỳ, Sắp phát hành, Đang chiếu.
+- `format`: Interview, Masterclass, Podcast, BTS, Lecture, Panel, Oral history, Commentary, Production notes, Video, Analysis.
+- `status` của dự án: Announced, Pre-production, Shooting scheduled, Shooting, Wrapped, Post-production, Releasing soon, In release.
+- Loại tin gom tự động (`k` trong `data/feed`): Interview, Podcast, Video, Masterclass, BTS, Project, Awards, Analysis, News.
 - `status` của bài: `new` (đăng trong 12 tháng), `archive` (cũ hơn), `revisit` (giới thiệu lại, giải thích ở `statusNote`).
 - Người Academy chưa có trong watchlist: thêm vào `watch` với id là slug của tên và `"group": "academy"`.
 - Con trỏ mới = (con trỏ cũ + số mục đã rà) chia lấy dư cho độ dài danh sách; `plan` in sẵn giá trị này.

@@ -1,9 +1,9 @@
-// Service worker: cho phép cài như ứng dụng và đọc lại tin đã tải khi mất mạng.
-// - Khung trang (HTML, icon, manifest): dùng bản đã lưu, cập nhật ngầm.
-// - Dữ liệu (data/*.json): lấy mạng trước, mất mạng thì dùng bản đã lưu gần nhất.
-// - Phông chữ Google: lưu lại sau lần tải đầu.
-const SHELL = "dg-shell-v2";
-const DATA = "dg-data-v2";
+// Service worker: lets the site install as an app and reopen loaded stories offline.
+// - Page shell (HTML, icons, manifest): served from cache, refreshed in the background.
+// - Data (data/*.json): network first, the last cached copy when offline.
+// - Google fonts: cached after the first load.
+const SHELL = "dg-shell-v3";
+const DATA = "dg-data-v3";
 const FONTS = "dg-fonts-v1";
 const SHELL_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/favicon-32.png"];
 

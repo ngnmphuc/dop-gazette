@@ -1,0 +1,24 @@
+name: Add a cinematographer
+description: Add a DoP to the watchlist. Only issues opened by the repo owner are applied.
+title: "Add DoP: "
+body:
+  - type: markdown
+    attributes:
+      value: Click **Create** and the watchlist updates itself within a minute, then a gather run searches this name first.
+  - type: input
+    id: name
+    attributes:
+      label: Name
+      description: Full name as usually written in English, e.g. Hoyte van Hoytema
+    validations:
+      required: true
+  - type: input
+    id: hints
+    attributes:
+      label: Other spellings (optional)
+      description: Comma-separated. Native script with a language prefix searches news in that language, e.g. ko:홍경표, ja:宮川一夫, zh-TW:李屏賓, vi:Nguyễn Văn A
+  - type: input
+    id: note
+    attributes:
+      label: Note (optional)
+      description: A short reminder, e.g. known films

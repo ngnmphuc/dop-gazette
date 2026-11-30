@@ -8,7 +8,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readJSON, writePretty, norm, pool } from "./lib/util.mjs";
-import { clean, filmsFromTable, awardsFromBullets, awardsFromGrid, infoboxField, infoboxDates } from "./lib/wikitext.mjs";
+import { clean, filmsFromTable, filmsFromList, awardsFromBullets, awardsFromGrid, infoboxField, infoboxDates } from "./lib/wikitext.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const P = (...a) => path.join(ROOT, ...a);
@@ -16,7 +16,10 @@ const UA = "DoPGazette/1.0 (https://github.com/ngnmphuc/dop-gazette; festival li
 const API = "https://en.wikipedia.org/w/api.php";
 const DAY = 86400000;
 // Prizes that usually go to (or include) the cinematographer. The page shows the prize's real name.
-const CINE = /cinematograph|photography|artistic contribution|golden frog|best camera/i;
+const CINE = /cinematograph|photography|artistic contribution|\bfrog\b|best camera/i;
+const NOT_CINE = /world cinema|lifetime|honorary|career|president'?s award|tribute/i; // honorary prizes for a body of work
+const isCine = (a) => CINE.test(a) && !NOT_CINE.test(a);
+const tidy = (a) => String(a).replace(/\s*,\s*\(/g, " (").replace(/\s+/g, " ").replace(/[\s,;:]+$/, "").trim();
 const AWARD_SECTION = /^(official )?awards?\b|awards and winners|^winners|^prizes|^palmar|^official selection awards|^main competition awards/i;
 
 function ordinal(n) {
@@ -78,24 +81,28 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
 
   // 2. Each festival: the newest edition that already has a competition line-up
   async function readEdition(f, y, e) {
-    const j = await wp({ action: "parse", page: e.title, prop: "wikitext|sections", redirects: "1" });
+    const j = await wp({ action: "parse", page: e.title, prop: "wikitext", redirects: "1" });
     const wt = j.parse.wikitext;
-    const buf = Buffer.from(wt, "utf8");
-    const secs = (j.parse.sections || [])
-      .filter((s) => typeof s.byteoffset === "number")
-      .map((s) => ({ level: Number(s.level), name: clean(s.line), at: s.byteoffset }));
+    // Headings are read from the wikitext itself: the API's section offsets do not line up with
+    // the returned text on pages with non-Latin characters.
+    const secs = [...wt.matchAll(/^(={2,6})[ \t]*(.+?)[ \t]*\1[ \t]*$/gm)].map((m) => ({ level: m[1].length, name: clean(m[2]), at: m.index }));
+    // Parent heading of each section: line-ups never sit under "Juries" or "Awards"
+    secs.forEach((s, i) => {
+      for (let k = i - 1; k >= 0; k--) if (secs[k].level < s.level) { s.parent = secs[k].name; break; }
+    });
     const textOf = (i, withSubs) => {
       const s = secs[i];
-      let end = buf.length;
+      let end = wt.length;
       for (let k = i + 1; k < secs.length; k++) {
         if (!withSubs || secs[k].level <= s.level) { end = secs[k].at; break; }
       }
-      return buf.subarray(s.at, end).toString("utf8");
+      return wt.slice(s.at, end);
     };
-    const intro = buf.subarray(0, secs.length ? secs[0].at : buf.length).toString("utf8");
-    const dates = infoboxDates(intro);
+    let dates = infoboxDates(wt.slice(0, secs.length ? secs[0].at : wt.length));
+    // Some edition pages carry dates copied from an earlier year: trust Wikidata instead
+    if (dates && !String(dates.start).startsWith(String(y))) dates = null;
     const ed = {
-      id: f.id, name: f.name, short: f.short, country: f.country, city: f.city || "",
+      id: f.id, name: f.name, short: f.short, country: f.country, focus: f.focus || undefined,
       edition: e.title, year: y, url: wpUrl(e.title), qid: e.qid,
       start: dates?.start || "", end: dates?.end || "", site: "",
       prize: f.prize, sections: [], films: [], cine: [], winners: [],
@@ -115,7 +122,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
         }
       }
       for (const g of grid) {
-        if (reC.test(g.a) || CINE.test(g.a)) {
+        if (reC.test(g.a) || isCine(g.a)) {
           for (const it of g.items) ed.cine.push({ a: g.a, who: it.who, film: it.films[0] || "", winner: it.winner });
         }
         const w = g.items.find((x) => x.winner);
@@ -137,8 +144,11 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     for (const re of res) {
       for (let i = 0; i < secs.length && ed.sections.length < want; i++) {
         if (!re.test(secs[i].name) || ed.sections.includes(secs[i].name)) continue;
-        const films = filmsFromTable(textOf(i, false));
-        if (films.length < 3) continue; // jury lists share the section name but have no table
+        if (/jur(y|ies)/i.test(secs[i].parent || "") || AWARD_SECTION.test(secs[i].parent || "")) continue;
+        const tx = textOf(i, false);
+        let films = filmsFromTable(tx);
+        if (films.length < 3) films = filmsFromList(tx); // some pages list the line-up as bullets
+        if (films.length < 3) continue; // jury lists share the section name but have no film titles
         ed.sections.push(secs[i].name);
         for (const fm of films) {
           if (ed.films.some((x) => key(x.t) === key(fm.t))) continue;
@@ -154,10 +164,12 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
       byTitle.set(key(fm.t), fm);
       if (fm.o) byTitle.set(key(fm.o), fm);
     }
-    const awardSecs = secs.map((s, i) => [s, i]).filter(([s]) => AWARD_SECTION.test(s.name));
+    const awardRe = f.awards ? new RegExp(f.awards, "i") : null;
+    const awardSecs = secs.map((s, i) => [s, i]).filter(([s]) => AWARD_SECTION.test(s.name) || (awardRe && awardRe.test(s.name)));
     const seen = new Set();
     for (const [, i] of awardSecs) {
-      for (const a of awardsFromBullets(textOf(i, true))) {
+      for (const a0 of awardsFromBullets(textOf(i, true))) {
+        const a = { ...a0, a: tidy(a0.a) };
         const sig = a.a + "|" + a.films.join(",") + "|" + a.who;
         if (seen.has(sig)) continue;
         seen.add(sig);
@@ -169,11 +181,18 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
           if (!fm.won.includes(a.a)) fm.won.push(a.a);
         }
         if (hit && ed.winners.length < 14) ed.winners.push(a);
-        if (CINE.test(a.a)) ed.cine.push({ a: a.a, who: a.who, film: a.films[0] || "", winner: true });
+        if (isCine(a.a)) ed.cine.push({ a: a.a, who: a.who, film: a.films[0] || "", winner: true });
       }
     }
-    // No awards section yet but the table marks winners: say only "highlighted as a winner"
-    if (!awardSecs.length) for (const fm of ed.films) if (fm.hl) fm.won.push("Winner (highlighted on Wikipedia)");
+    // Prizes marked only by the row colour (Camerimage frogs), or a winner highlight with no awards list yet
+    for (const fm of ed.films) {
+      const label = f.highlights?.[fm.bg];
+      if (label && !fm.won.length) {
+        fm.won.push(label);
+        if (isCine(label) && !ed.cine.some((c) => c.a === label && key(c.film) === key(fm.t))) ed.cine.push({ a: label, who: "", film: fm.t, winner: true });
+      }
+      else if (!label && fm.hl && !awardSecs.length && !fm.won.length) fm.won.push("Winner (highlighted on Wikipedia)");
+    }
     return ed;
   }
 
@@ -218,7 +237,11 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
       stats.errs.push("wikidata: " + (err.message || err));
     }
   }
-  const day = (c) => (c?.[0]?.mainsnak?.datavalue?.value?.time || "").replace(/^\+/, "").slice(0, 10).replace(/-00/g, "-01");
+  // Only day-precision dates (precision 11); year-only values would show as "1 January".
+  const day = (c) => {
+    const v = c?.find((x) => x.rank !== "deprecated")?.mainsnak?.datavalue?.value;
+    return v && v.precision >= 11 ? String(v.time).replace(/^\+/, "").slice(0, 10) : "";
+  };
   const site = (qid) => {
     const v = claims[qid]?.P856?.find((c) => c.rank !== "deprecated")?.mainsnak?.datavalue?.value;
     return typeof v === "string" && /^https?:\/\//.test(v) ? v : "";
@@ -232,6 +255,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   comingUp = comingUp.filter((e) => e.start && Date.parse(e.start) > now.getTime());
 
   // 4. Cinematographer (and director when the table lacks one) from each film's infobox, cached
+  // Films whose DoP is already in the line-up table (Camerimage) still get their article checked for a director.
   const titles = [...new Set(editions.flatMap((e) => e.films.map((f) => f.wp)).filter(Boolean))];
   const stale = titles
     .filter((t) => {
@@ -262,16 +286,24 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   for (const e of editions) {
     for (const fm of e.films) {
       const c = fm.wp ? cache.films[fm.wp] : null;
-      fm.dop = c?.dop || [];
+      fm.dop = fm.dop?.length ? fm.dop : c?.dop || [];
       if (!fm.dir.length && c?.dir?.length) fm.dir = c.dir;
       if (c && !c.page) fm.wp = ""; // red link: no article to point to
       delete fm.hl;
-      if (!fm.sec) delete fm.sec;
+      delete fm.bg;
+      for (const k of ["sec", "note", "info", "o", "c"]) if (!fm[k]) delete fm[k];
     }
     for (const c of e.cine) {
       const fm = e.films.find((x) => key(x.t) === key(c.film));
       if (fm && !c.who && fm.dop.length) c.who = fm.dop.join(", ");
     }
+    // Camera prizes: cinematography awards always; "artistic contribution" only when it went to the film's DoP
+    e.cine = e.cine.filter((c) => {
+      if (/cinematograph|photograph|\bfrog\b|camera/i.test(c.a)) return true;
+      const fm = e.films.find((x) => key(x.t) === key(c.film));
+      const who = norm(c.who);
+      return !!fm && fm.dop.some((d) => who.includes(norm(d)));
+    });
   }
 
   // 5. Status and order: on now → coming up → most recently finished

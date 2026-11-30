@@ -1,5 +1,5 @@
 {
- "note": "Cấu hình gom tin tự động (không dùng Claude). Sửa được tay. Nguồn hỏng nhiều lần sẽ tự tạm dừng (thử lại mỗi ngày) và hiện trạng thái ở trang Nguồn. Script tự tìm RSS trên trang chủ các nguồn trong data/sources.json và các tên miền hay gặp (data/feed/domains.json).",
+ "note": "Automatic gathering settings (no Claude). Safe to edit by hand. A source that fails several times in a row rests for a day and its status shows on the Sources page. The script also looks for RSS feeds on the home pages of the sources in data/sources.json and of domains that keep showing up in search results (data/feed/domains.json). siteSearches: outlets read through Google News because their own site blocks GitHub's servers.",
  "limits": {
   "maxNewPerRun": 150,
   "enPerRun": 3,
@@ -277,24 +277,32 @@
   },
   {
    "id": "afc",
-   "name": "AFC (Pháp)",
+   "name": "AFC (France)",
    "url": "https://www.afcinema.com/spip.php?page=backend",
    "type": "craft",
    "lang": "fr"
   },
   {
    "id": "vnexpress-giai-tri",
-   "name": "VnExpress Giải trí",
+   "name": "VnExpress Entertainment",
    "url": "https://vnexpress.net/rss/giai-tri.rss",
    "type": "local",
    "lang": "vi"
   },
   {
    "id": "dantri-giai-tri",
-   "name": "Dân trí Giải trí",
+   "name": "Dân trí Entertainment",
    "url": "https://dantri.com.vn/rss/giai-tri.rss",
    "type": "local",
    "lang": "vi"
+  }
+ ],
+ "siteSearches": [
+  {
+   "name": "American Cinematographer (theasc.com)",
+   "site": "theasc.com",
+   "days": 30,
+   "type": "craft"
   }
  ],
  "podcasts": [
@@ -351,7 +359,7 @@
    "id": "yt-in-depth-cine",
    "handle": "InDepthCine",
    "filter": "all",
-   "note": "Phân tích thứ cấp"
+   "note": "Secondary analysis"
   },
   {
    "id": "yt-wandering-dp",
@@ -392,7 +400,7 @@
    "id": "yt-studiobinder",
    "handle": "StudioBinder",
    "filter": "kw",
-   "note": "Phân tích thứ cấp"
+   "note": "Secondary analysis"
   },
   {
    "id": "yt-bafta",
@@ -430,8 +438,9 @@
    "filter": "all"
   },
   {
-   "id": "yt-the-asc",
-   "handle": "theasc",
+   "id": "yt-asc",
+   "handle": "AmericanCinematographer",
+   "channelId": "UCFjhAJXEcQBAcQIRhGUyCAA",
    "filter": "all"
   },
   {

@@ -1,8 +1,8 @@
 {
  "name": "The DoP Gazette",
  "short_name": "DoP Gazette",
- "description": "Bản tin cinematography: phỏng vấn, masterclass, podcast, BTS và dự án phim của các đạo diễn hình ảnh. Điểm tin gom tự động 30 phút/lần.",
- "lang": "vi",
+ "description": "Cinematography news gathered automatically from around the world: interviews, masterclasses, podcasts, behind the scenes, festival line-ups and new projects of cinematographers.",
+ "lang": "en",
  "dir": "ltr",
  "id": "./",
  "start_url": "./",
@@ -18,8 +18,9 @@
   { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
  ],
  "shortcuts": [
-  { "name": "Điểm tin", "url": "./#diem-tin", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
-  { "name": "Mới nhất", "url": "./#moi-nhat", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
-  { "name": "Đã lưu", "url": "./#da-luu", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  { "name": "Latest", "url": "./#latest", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+  { "name": "Festivals", "url": "./#festivals", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+  { "name": "Watchlist", "url": "./#watchlist", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+  { "name": "Saved", "url": "./#saved", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
  ]
 }

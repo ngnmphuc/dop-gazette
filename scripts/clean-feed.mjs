@@ -25,7 +25,9 @@ function clean(x) {
   if (isPromo(x.t)) return null;
   if (/(^|\.)(facebook\.com|fb\.com|instagram\.com|x\.com|twitter\.com|tiktok\.com|threads\.net|pinterest\.com|linkedin\.com)$/.test(x.d || "") || /^(facebook|instagram|tiktok|x|threads)$/i.test(x.s || "")) return null;
   const names = match(text);
-  if (SEARCH.has(x.v) && !(hasStrong(text) || (names.length && hasFilm(text)))) return null;
+  // Site searches on cinematography outlets (theasc.com) are kept whole, as when gathered
+  const trusted = String(x.f || "").startsWith("Site: ");
+  if (SEARCH.has(x.v) && !trusted && !(hasStrong(text) || (names.length && hasFilm(text)))) return null;
   if (names.length) x.n = names; else delete x.n;
   x.k = kindOf(x.t, x.x || "", x.m === "a" ? "audio" : x.m === "v" ? "video" : "text");
   if (JSON.stringify(x) !== before) changed++;

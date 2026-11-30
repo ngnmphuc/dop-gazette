@@ -132,7 +132,7 @@ export function splitNames(s) {
 
 /** Đọc bảng wikitable đầu tiên trong đoạn wikitext. Trả về { headers, rows: [{cells:[raw…], attrs}] } */
 export function parseTable(wt) {
-  const start = wt.search(/^\s*\{\|/m);
+  const start = wt.search(/^[ \t]*\{\|/m); // not \s*: that would start on the blank line before the table
   if (start < 0) return null;
   const lines = wt.slice(start).split("\n");
   const rows = [];
@@ -225,23 +225,36 @@ export function filmsFromTable(wt) {
   if (ti < 0) ti = find(/^(title|film|films|english-language title)/);
   if (ti < 0) ti = 0;
   const oi = find(/original title/);
-  const di = find(/director/);
+  const di = find(/^(?:film )?director(?!.*photograph)|directed by/);
+  const pi = find(/cinematograph|director of photography|^dop$|^dp$/);
   const ci = find(/countr/);
   const films = [];
   g.grid.forEach((row, k) => {
     const tc = row[ti];
     if (!tc) return;
-    const t = clean(tc.text);
-    if (!t || t.length > 160) return;
-    const o = oi > -1 && row[oi] && row[oi] !== tc ? clean(row[oi].text) : "";
-    const highlight = /background\s*:\s*#(eedd82|ffd700|faeb86|ffff99|fafad2|ccccff|b0c4de|ffdead)/i.test((g.rowAttrs[k] || "") + " " + (tc.attrs || ""));
+    // A cell spanning the whole row is a sub-heading or a note, not a film
+    if (tc.colspan >= Math.max(2, g.header.length - 1)) return;
+    let t = clean(tc.text);
+    let note = "";
+    const nm = t.match(/\s*\((opening|closing) film\)\s*$/i);
+    if (nm) { note = nm[1].toLowerCase() + " film"; t = t.slice(0, nm.index); }
+    t = t.replace(/\s*\((?:QP|[A-Z]{1,3})\)\s*$/, "").replace(/[\s*†‡§¤#]+$/, "").trim();
+    if (!t || t.length > 160 || /\[\[|\]\]|\{\{|^colspan|^rowspan|^style\s*=/i.test(t)) return;
+    const o = oi > -1 && row[oi] && row[oi] !== tc ? clean(row[oi].text).replace(/[\s*†‡§¤#]+$/, "") : "";
+    const bgm = ((g.rowAttrs[k] || "") + " " + (tc.attrs || "")).match(/background(?:-color)?\s*:\s*#?([0-9a-f]{6}|[0-9a-f]{3})\b/i);
+    const bg = bgm ? bgm[1].toLowerCase() : "";
+    const highlight = /^(eedd82|ffd700|faeb86|ffff99|fafad2|ccccff|b0c4de|ffdead|b6fcb6|daa520)$/.test(bg);
+    const names = (i) => (i > -1 && row[i] && row[i] !== tc ? splitNames(row[i].text).filter((x) => !/\[\[|\]\]|\{\{/.test(x)) : []);
     films.push({
       t,
       o: o && o !== t ? o : "",
       wp: firstLink(tc.text),
-      dir: di > -1 && row[di] ? splitNames(row[di].text) : [],
+      dir: names(di),
+      dop: pi > -1 ? names(pi) : undefined,
       c: ci > -1 && row[ci] ? clean(row[ci].text) : "",
+      note: note || undefined,
       hl: highlight || undefined,
+      bg: bg || undefined,
     });
   });
   return films.filter((f, i, a) => a.findIndex((x) => x.t === f.t) === i);
@@ -250,10 +263,15 @@ export function filmsFromTable(wt) {
 /** Danh sách giải dạng gạch đầu dòng: "* [[Palme d'Or]]: ''[[Film]]'' by [[Name]]". */
 export function awardsFromBullets(wt) {
   const out = [];
-  let parent = "";
+  let parent = "", ctx = "";
   for (const raw of String(wt).split("\n")) {
     const m = raw.match(/^(\*+)\s*(.*)$/);
-    if (!m) continue;
+    if (!m) {
+      // Unlabeled bullets take the label of the heading, ";term" or bold line above them
+      const h = raw.match(/^(={2,6})\s*(.+?)\s*\1\s*$/) || raw.match(/^\s*;\s*(.+)$/) || raw.match(/^\s*'''([^']+?)'''\s*:?\s*$/);
+      if (h) { ctx = clean(h[2] ?? h[1]).replace(/[:\s]+$/, ""); parent = ""; }
+      continue;
+    }
     const level = m[1].length;
     let line = stripRefs(m[2]).replace(/'''(?!')/g, "");
     const ci = indexTop(line, ":");
@@ -263,7 +281,7 @@ export function awardsFromBullets(wt) {
       rest = line.slice(ci + 1);
     }
     if (level === 1) parent = label || parent;
-    if (!label) label = level > 1 ? parent : "";
+    if (!label) label = level > 1 && parent ? parent : ctx;
     if (!label) continue;
     const films = [...rest.matchAll(/''(?!')(.+?)''(?!')/g)].map((x) => clean(x[1])).filter(Boolean);
     const who = clean(rest.replace(/''(?!')(.+?)''(?!')/g, " ").replace(/\b(by|for|in)\b/gi, " ").replace(/[()]/g, " ").replace(/\s[–—-]\s/g, " "));
@@ -298,17 +316,23 @@ export function awardsFromGrid(wt) {
   return out;
 }
 
-/** Giá trị một trường trong infobox (vd cinematography) → danh sách tên. */
-export function infoboxField(wt, field) {
+/** The first {{Infobox …}} block (without the outer braces), or "". */
+export function infoboxBlock(wt) {
   const s = String(wt);
   const start = s.search(/\{\{\s*Infobox/i);
-  if (start < 0) return [];
+  if (start < 0) return "";
   let depth = 0, end = s.length;
   for (let i = start; i < s.length; i++) {
     if (s.startsWith("{{", i)) { depth++; i++; }
     else if (s.startsWith("}}", i)) { depth--; i++; if (!depth) { end = i + 1; break; } }
   }
-  const box = s.slice(start + 2, end - 2);
+  return s.slice(start + 2, end - 2);
+}
+
+/** One infobox field (e.g. cinematography) as a list of names. */
+export function infoboxField(wt, field) {
+  const box = infoboxBlock(wt);
+  if (!box) return [];
   for (const part of splitTop(box, "|")) {
     const eq = part.indexOf("=");
     if (eq < 0) continue;
@@ -318,27 +342,60 @@ export function infoboxField(wt, field) {
   return [];
 }
 
-/** Ngày trong infobox: {{Start date|2026|5|12}} hoặc "12–23 May 2026" / "May 12–23, 2026". */
+/** Festival dates from the infobox: {{Start date|…}}/{{End date|…}}, {{Date range|…}}, or "12–23 May 2026". */
 const MONTHS = { january: 1, february: 2, march: 3, april: 4, may: 5, june: 6, july: 7, august: 8, september: 9, october: 10, november: 11, december: 12 };
 export function infoboxDates(wt) {
-  const s = stripRefs(String(wt));
+  const s = stripRefs(infoboxBlock(wt) || String(wt));
   const pad = (n) => String(n).padStart(2, "0");
-  const tpl = [...s.matchAll(/\{\{\s*(?:start date|end date|dts|start and end dates)\s*\|\s*(\d{4})\s*\|\s*(\d{1,2})\s*\|\s*(\d{1,2})(?:\s*\|\s*(\d{4})\s*\|\s*(\d{1,2})\s*\|\s*(\d{1,2}))?/gi)];
-  if (tpl.length) {
-    const a = tpl[0];
-    const start = a[1] + "-" + pad(a[2]) + "-" + pad(a[3]);
-    const b = a[4] ? [a[4], a[5], a[6]] : tpl[1] ? [tpl[1][1], tpl[1][2], tpl[1][3]] : null;
-    return { start, end: b ? b[0] + "-" + pad(b[1]) + "-" + pad(b[2]) : start };
+  const ymd = (a) => (a.length >= 3 && a[0] > 1900 && a[1] >= 1 && a[1] <= 12 && a[2] >= 1 && a[2] <= 31 ? a[0] + "-" + pad(a[1]) + "-" + pad(a[2]) : "");
+  let start = "", end = "";
+  for (const m of s.matchAll(/\{\{\s*(start date|end date|date range|start and end dates|dts|film date)\s*\|([^{}]*)\}\}/gi)) {
+    const nums = m[2].split("|").map((x) => x.trim()).filter((x) => /^\d{1,4}$/.test(x)).map(Number);
+    const kind = m[1].toLowerCase();
+    if (kind === "date range" || kind === "start and end dates") {
+      start ||= ymd(nums.slice(0, 3));
+      end ||= ymd(nums.slice(3, 6));
+    } else if (kind === "end date") end ||= ymd(nums);
+    else if (!start) start = ymd(nums);
+    else end ||= ymd(nums);
   }
-  const line = (s.match(/\|\s*(?:date|dates|festival date)\s*=([^\n]+)/i) || [])[1] || "";
+  if (start) return { start, end: end || start };
+  const line = (s.match(/\|\s*(?:date|dates|festival[ _]dates?)\s*=([^\n|]+)/i) || [])[1] || "";
   const t = clean(line);
+  const mo = (x) => MONTHS[String(x).toLowerCase()];
   let m = t.match(/(\d{1,2})\s*[–-]\s*(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/);
-  if (m && MONTHS[m[3].toLowerCase()]) return { start: m[4] + "-" + pad(MONTHS[m[3].toLowerCase()]) + "-" + pad(m[1]), end: m[4] + "-" + pad(MONTHS[m[3].toLowerCase()]) + "-" + pad(m[2]) };
+  if (m && mo(m[3])) return { start: m[4] + "-" + pad(mo(m[3])) + "-" + pad(m[1]), end: m[4] + "-" + pad(mo(m[3])) + "-" + pad(m[2]) };
   m = t.match(/([A-Za-z]+)\s+(\d{1,2})\s*[–-]\s*(\d{1,2}),?\s+(\d{4})/);
-  if (m && MONTHS[m[1].toLowerCase()]) return { start: m[4] + "-" + pad(MONTHS[m[1].toLowerCase()]) + "-" + pad(m[2]), end: m[4] + "-" + pad(MONTHS[m[1].toLowerCase()]) + "-" + pad(m[3]) };
+  if (m && mo(m[1])) return { start: m[4] + "-" + pad(mo(m[1])) + "-" + pad(m[2]), end: m[4] + "-" + pad(mo(m[1])) + "-" + pad(m[3]) };
   m = t.match(/(\d{1,2})\s+([A-Za-z]+)\s*[–-]\s*(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/);
-  if (m && MONTHS[m[2].toLowerCase()] && MONTHS[m[4].toLowerCase()]) return { start: m[5] + "-" + pad(MONTHS[m[2].toLowerCase()]) + "-" + pad(m[1]), end: m[5] + "-" + pad(MONTHS[m[4].toLowerCase()]) + "-" + pad(m[3]) };
+  if (m && mo(m[2]) && mo(m[4])) return { start: m[5] + "-" + pad(mo(m[2])) + "-" + pad(m[1]), end: m[5] + "-" + pad(mo(m[4])) + "-" + pad(m[3]) };
   m = t.match(/([A-Za-z]+)\s+(\d{1,2})\s*[–-]\s*([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})/);
-  if (m && MONTHS[m[1].toLowerCase()] && MONTHS[m[3].toLowerCase()]) return { start: m[5] + "-" + pad(MONTHS[m[1].toLowerCase()]) + "-" + pad(m[2]), end: m[5] + "-" + pad(MONTHS[m[3].toLowerCase()]) + "-" + pad(m[4]) };
+  if (m && mo(m[1]) && mo(m[3])) return { start: m[5] + "-" + pad(mo(m[1])) + "-" + pad(m[2]), end: m[5] + "-" + pad(mo(m[3])) + "-" + pad(m[4]) };
   return null;
+}
+
+/** Film line-up written as a bulleted list: "* ''Title'', Director (Country)" or "* ''Title'' by Director". */
+export function filmsFromList(wt) {
+  const films = [];
+  for (const raw of String(wt).split("\n")) {
+    const m = raw.match(/^\*+\s*(.*)$/);
+    if (!m) continue;
+    const line = stripRefs(m[1]).replace(/'''(?!')/g, "").trim();
+    const tm = line.match(/^''(?!')(.+?)''(?!')/);
+    if (!tm) continue;
+    const t = clean(tm[1]).replace(/[\s*†‡§¤#]+$/, "");
+    if (!t || t.length > 160) continue;
+    let rest = line.slice(tm.index + tm[0].length).trim();
+    let o = "";
+    const om = rest.match(/^\(([^()]+)\)\s*,?/);
+    if (om && !/\d{4}/.test(om[1])) { o = clean(om[1]); rest = rest.slice(om[0].length).trim(); }
+    rest = rest.replace(/^[,:–—-]\s*/, "").replace(/^(?:dir\.|directed by|director|by)\s+/i, "");
+    let dir = [], c = "", info = "";
+    const pm = rest.match(/^(.*?),?\s*\(([^()]*)\)\s*$/);
+    if (pm) { dir = splitNames(pm[1]); c = clean(pm[2]); }
+    else if (/^\s*$/.test(rest)) { /* title only */ }
+    else info = clean(rest); // "Director, Country, Country": can't tell names from countries, keep as written
+    films.push({ t, o: o && o !== t ? o : "", wp: firstLink(tm[1]), dir, c, info: info || undefined });
+  }
+  return films.filter((f, i, a) => a.findIndex((x) => x.t === f.t) === i);
 }

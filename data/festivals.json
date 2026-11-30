@@ -1,0 +1,4911 @@
+{
+ "updatedAt": "2026-11-30T01:30:48Z",
+ "source": "Wikipedia (line-ups, awards, film infoboxes) and Wikidata (dates, websites)",
+ "festivals": [
+  {
+   "id": "golden-horse",
+   "name": "Golden Horse Awards",
+   "short": "Golden Horse",
+   "country": "Taiwan",
+   "edition": "63rd Golden Horse Awards",
+   "year": 2026,
+   "url": "https://en.wikipedia.org/wiki/63rd_Golden_Horse_Awards",
+   "qid": "Q141758926",
+   "start": "2026-11-22",
+   "end": "2026-11-22",
+   "site": "https://www.goldenhorse.org.tw",
+   "prize": "Best Narrative Feature",
+   "sections": [
+    "Best Narrative Feature"
+   ],
+   "films": [
+    {
+     "t": "We Are Born Good",
+     "wp": "",
+     "dir": [],
+     "won": [
+      "Best Narrative Feature",
+      "Best Original Screenplay"
+     ],
+     "nom": [
+      "Best Narrative Feature",
+      "Best Leading Actor",
+      "Best Leading Actress",
+      "Best Supporting Actress",
+      "Best New Director",
+      "Best Original Screenplay",
+      "Best Film Editing",
+      "Best Original Film Song",
+      "Best Makeup & Costume Design"
+     ],
+     "dop": []
+    },
+    {
+     "t": "Girl",
+     "wp": "Girl (2025 film)",
+     "dir": [
+      "Shu Qi"
+     ],
+     "won": [
+      "Best New Director"
+     ],
+     "nom": [
+      "Best Narrative Feature",
+      "Best Supporting Actress",
+      "Best New Director",
+      "Best New Performer",
+      "Best Film Editing",
+      "Best Original Film Score",
+      "Best Cinematography",
+      "Best Sound Effects",
+      "Best Makeup & Costume Design",
+      "Best Art Direction"
+     ],
+     "dop": [
+      "Yu Jing-pin"
+     ]
+    },
+    {
+     "t": "Double Happiness",
+     "wp": "",
+     "dir": [],
+     "won": [
+      "Best Director",
+      "Best Leading Actor",
+      "Best Film Editing"
+     ],
+     "nom": [
+      "Best Narrative Feature",
+      "Best Director",
+      "Best Leading Actor",
+      "Best Leading Actress",
+      "Best Supporting Actor",
+      "Best Original Screenplay",
+      "Best Film Editing",
+      "Best Original Film Song",
+      "Best Cinematography"
+     ],
+     "dop": []
+    },
+    {
+     "t": "Arrested Memory",
+     "wp": "Arrested Memory",
+     "dir": [
+      "Sabu"
+     ],
+     "won": [
+      "Best Sound Effects",
+      "Best Art Direction"
+     ],
+     "nom": [
+      "Best Narrative Feature",
+      "Best Director",
+      "Best Leading Actor",
+      "Best Supporting Actor",
+      "Best Film Editing",
+      "Best Original Film Song",
+      "Best Cinematography",
+      "Best Sound Effects",
+      "Best Makeup & Costume Design",
+      "Best Art Direction",
+      "Best Action Choreography"
+     ],
+     "dop": [
+      "Jai Ip"
+     ]
+    },
+    {
+     "t": "We Are All Strangers",
+     "wp": "We Are All Strangers",
+     "dir": [
+      "Anthony Chen"
+     ],
+     "won": [
+      "Best Original Film Score"
+     ],
+     "nom": [
+      "Best Narrative Feature",
+      "Best Director",
+      "Best Leading Actress",
+      "Best Supporting Actor",
+      "Best Film Editing",
+      "Best Original Film Score",
+      "Best Makeup & Costume Design"
+     ],
+     "dop": [
+      "Teoh Gay Hian"
+     ]
+    }
+   ],
+   "cine": [
+    {
+     "a": "Best Cinematography",
+     "who": "Kartik Vijay",
+     "film": "Dead Tide",
+     "winner": true
+    },
+    {
+     "a": "Best Cinematography",
+     "who": "Yu Jing-pin",
+     "film": "Girl",
+     "winner": false
+    },
+    {
+     "a": "Best Cinematography",
+     "who": "Chen Chi-wen",
+     "film": "The Age of Goodbyes",
+     "winner": false
+    },
+    {
+     "a": "Best Cinematography",
+     "who": "Chen Ko-chin",
+     "film": "Double Happiness",
+     "winner": false
+    },
+    {
+     "a": "Best Cinematography",
+     "who": "Jai Ip",
+     "film": "Arrested Memory",
+     "winner": false
+    }
+   ],
+   "winners": [
+    {
+     "a": "Best Narrative Feature",
+     "films": [
+      "We Are Born Good"
+     ],
+     "who": ""
+    },
+    {
+     "a": "Best Director",
+     "films": [
+      "Double Happiness"
+     ],
+     "who": "Joseph Hsu Chen-chieh"
+    },
+    {
+     "a": "Best Leading Actor",
+     "films": [
+      "Double Happiness"
+     ],
+     "who": "Liu Kuan-ting"
+    },
+    {
+     "a": "Best Leading Actress",
+     "films": [
+      "Afterpiece"
+     ],
+     "who": "Angela Yuen"
+    },
+    {
+     "a": "Best Supporting Actor",
+     "films": [
+      "We're Nothing at All"
+     ],
+     "who": "Anson Kong"
+    },
+    {
+     "a": "Best Supporting Actress",
+     "films": [
+      "Sunshine Women's Choir"
+     ],
+     "who": "Judy Ongg"
+    },
+    {
+     "a": "Best New Director",
+     "films": [
+      "Girl"
+     ],
+     "who": "Shu Qi"
+    },
+    {
+     "a": "Best New Performer",
+     "films": [
+      "SAYANG"
+     ],
+     "who": "Nandagopall Mohan"
+    },
+    {
+     "a": "Best Original Screenplay",
+     "films": [
+      "We Are Born Good"
+     ],
+     "who": "Yeung Leung Chuen, Thomas"
+    },
+    {
+     "a": "Best Adapted Screenplay",
+     "films": [
+      "The Violinist"
+     ],
+     "who": "Ervin Han, Jordan Katherine See"
+    },
+    {
+     "a": "Best Film Editing",
+     "films": [
+      "Double Happiness"
+     ],
+     "who": "Chen Chun-hung"
+    },
+    {
+     "a": "Best Live Action Short Film",
+     "films": [
+      "Three Little Pigs"
+     ],
+     "who": "Chung Kam-nei"
+    },
+    {
+     "a": "Best Documentary Feature",
+     "films": [
+      "Scenes from Departure"
+     ],
+     "who": "Chan Kam-hei"
+    },
+    {
+     "a": "Best Documentary Short Film",
+     "films": [
+      "Night Journey"
+     ],
+     "who": "Tsai Ming-liang"
+    }
+   ],
+   "status": "past"
+  },
+  {
+   "id": "tokyo",
+   "name": "Tokyo International Film Festival",
+   "short": "Tokyo",
+   "country": "Japan",
+   "edition": "39th Tokyo International Film Festival",
+   "year": 2026,
+   "url": "https://en.wikipedia.org/wiki/39th_Tokyo_International_Film_Festival",
+   "qid": "Q141489380",
+   "start": "2026-10-26",
+   "end": "2026-11-04",
+   "site": "https://www.tiff-jp.net/",
+   "prize": "Tokyo Grand Prix",
+   "sections": [
+    "International Competition"
+   ],
+   "films": [
+    {
+     "t": "The Canary's Lullaby",
+     "o": "我親愛的怪孩子",
+     "wp": "",
+     "dir": [
+      "Ikeda Akira"
+     ],
+     "dop": [],
+     "c": "Taiwan, Japan",
+     "won": [],
+     "nom": [
+      "Tokyo Grand Prix"
+     ]
+    },
+    {
+     "t": "The Difficult Bride",
+     "wp": "The Difficult Bride",
+     "dir": [
+      "Rubaiyat Hossain"
+     ],
+     "dop": [
+      "Leonor Teles"
+     ],
+     "c": "Bangladesh, France, Portugal, Norway, Germany",
+     "won": [],
+     "nom": [
+      "Tokyo Grand Prix"
+     ]
+    },
+    {
+     "t": "Double Freedom",
+     "o": "La Libertad Doble",
+     "wp": "Double Freedom",
+     "dir": [
+      "Lisandro Alonso"
+     ],
+     "dop": [
+      "Cobi Migliora"
+     ],
+     "c": "Argentina, Chile, Luxembourg, Germany, Italy, Uruguay, United Kingdom",
+     "won": [
+      "Award for Best Director"
+     ],
+     "nom": [
+      "Tokyo Grand Prix"
+     ]
+    },
+    {
+     "t": "Even If Hell Came",
+     "o": "Se Venisse Anche l'Inferno",
+     "wp": "",
+     "dir": [
+      "Samuele Rossi"
+     ],
+     "dop": [],
+     "c": "Italy",
+     "won": [],
+     "nom": [
+      "Tokyo Grand Prix"
+     ]
+    },
+    {
+     "t": "Fuxi: Joy in Four Chapters",
+     "o": "腹喜",
+     "wp": "Fuxi: Joy in Four Chapters",
+     "dir": [
+      "Qiu Jiongjiong"
+     ],
+     "dop": [],
+     "c": "Hong Kong, Taiwan, Japan, Saudi Arabia, Qatar",
+     "won": [],
+     "nom": [
+      "Tokyo Grand Prix"
+     ]
+    },
+    {
+     "t": "Heysel 85",
+     "wp": "Heysel 85",
+     "dir": [
+      "Teodora Ana Mihai"
+     ],
+     "dop": [
+      "Marius Panduru"
+     ],
+     "c": "Belgium, Romania, Netherlands, Germany",
+     "won": [
+      "The Audience Award"
+     ],
+     "nom": [
+      "Tokyo Grand Prix"
+     ]
+    },
+    {
+     "t": "The Intertwining",
+     "o": "過怠",
+     "wp": "",
+     "dir": [
+      "Akira Yamamoto"
+     ],
+     "dop": [],
+     "c": "Japan",
+     "won": [],
+     "nom": [
+      "Tokyo Grand Prix"
+     ]
+    },
+    {
+     "t": "Magic Atlas",
+     "o": "魔法星图",
+     "wp": "",
+     "dir": [
+      "Sun Xun"
+     ],
+     "dop": [],
+     "c": "Singapore",
+     "won": [
+      "Special Jury Prize"
+     ],
+     "nom": [
+      "Tokyo Grand Prix"
+     ]
+    },
+    {
+     "t": "Memories of Prison",
+     "o": "Memórias do Cárcere",
+     "wp": "",
+     "dir": [
+      "Sérgio Graciano"
+     ],
+     "dop": [],
+     "c": "Portugal",
+     "won": [],
+     "nom": [
+      "Tokyo Grand Prix"
+     ]
+    },
+    {
+     "t": "The Night That Binds Us",
+     "o": "略知她一二",
+     "wp": "",
+     "dir": [
+      "Wang Jiang-yong"
+     ],
+     "dop": [],
+     "c": "France, Hong Kong",
+     "won": [
+      "Award for Best Actress"
+     ],
+     "nom": [
+      "Tokyo Grand Prix"
+     ]
+    },
+    {
+     "t": "Red Before Dawn",
+     "o": "Merah Sebelum Fajar",
+     "wp": "Red Before Dawn",
+     "dir": [
+      "Garin Nugroho"
+     ],
+     "dop": [
+      "Larry Manda"
+     ],
+     "c": "Indonesia",
+     "won": [],
+     "nom": [
+      "Tokyo Grand Prix"
+     ]
+    },
+    {
+     "t": "Sister Brother Manhole Cover",
+     "o": "Сестра, брат и шахта",
+     "wp": "Sister Brother Manhole Cover",
+     "dir": [
+      "Milcho Manchevski"
+     ],
+     "dop": [
+      "Stefano Falivene"
+     ],
+     "c": "North Macedonia, Bulgaria, Serbia, Albania, Italy, United Kingdom",
+     "won": [
+      "Tokyo Grand Prix (The Governor of Tokyo Award)"
+     ],
+     "nom": [
+      "Tokyo Grand Prix"
+     ]
+    },
+    {
+     "t": "Trees Are Watching",
+     "wp": "Trees Are Watching",
+     "dir": [
+      "Bahman Ghobadi"
+     ],
+     "dop": [
+      "Saba Mazloum",
+      "Touraj Aslani"
+     ],
+     "c": "Turkey",
+     "won": [],
+     "nom": [
+      "Tokyo Grand Prix"
+     ]
+    },
+    {
+     "t": "Two Cigarettes, Three Nights",
+     "o": "男ともだち",
+     "wp": "Two Cigarettes, Three Nights",
+     "dir": [
+      "Yukiko Mishima"
+     ],
+     "dop": [
+      "Otsuka Ko"
+     ],
+     "c": "Japan",
+     "won": [
+      "Award for Best Actor"
+     ],
+     "nom": [
+      "Tokyo Grand Prix"
+     ]
+    },
+    {
+     "t": "Until the Day Ends",
+     "o": "Do kraja dana",
+     "wp": "Until the Day Ends",
+     "dir": [
+      "Jelena Maksimović"
+     ],
+     "dop": [
+      "Paul Spengemann"
+     ],
+     "c": "Serbia, Bulgaria, Slovenia, Montenegro, Croatia, Germany",
+     "won": [
+      "Award for Best Artistic Contribution"
+     ],
+     "nom": [
+      "Tokyo Grand Prix"
+     ]
+    }
+   ],
+   "cine": [],
+   "winners": [
+    {
+     "a": "Tokyo Grand Prix (The Governor of Tokyo Award)",
+     "films": [
+      "Sister Brother Manhole Cover"
+     ],
+     "who": "Milcho Manchevski"
+    },
+    {
+     "a": "Special Jury Prize",
+     "films": [
+      "Magic Atlas"
+     ],
+     "who": "Sun Xun"
+    },
+    {
+     "a": "Award for Best Director",
+     "films": [
+      "Double Freedom"
+     ],
+     "who": "Lisandro Alonso"
+    },
+    {
+     "a": "Award for Best Actress",
+     "films": [
+      "The Night That Binds Us"
+     ],
+     "who": "Hu Ling"
+    },
+    {
+     "a": "Award for Best Actor",
+     "films": [
+      "Two Cigarettes, Three Nights"
+     ],
+     "who": "Ryo Narita"
+    },
+    {
+     "a": "Award for Best Artistic Contribution",
+     "films": [
+      "Until the Day Ends"
+     ],
+     "who": "Jelena Maksimović"
+    },
+    {
+     "a": "The Audience Award",
+     "films": [
+      "Heysel 85"
+     ],
+     "who": "Teodora Ana Mihai"
+    }
+   ],
+   "status": "past"
+  },
+  {
+   "id": "busan",
+   "name": "Busan International Film Festival",
+   "short": "Busan",
+   "country": "South Korea",
+   "edition": "31st Busan International Film Festival",
+   "year": 2026,
+   "url": "https://en.wikipedia.org/wiki/31st_Busan_International_Film_Festival",
+   "qid": "Q140361715",
+   "start": "2026-10-06",
+   "end": "2026-10-15",
+   "site": "http://www.biff.kr/",
+   "prize": "Busan Award for Best Film",
+   "sections": [
+    "Competition"
+   ],
+   "films": [
+    {
+     "t": "Beach Fictions",
+     "o": "그날의 태주",
+     "wp": "",
+     "dir": [
+      "Lim Ha-yeon"
+     ],
+     "dop": [],
+     "c": "South Korea",
+     "won": [
+      "New Currents Award (Special Mention)"
+     ],
+     "nom": [
+      "Busan Award for Best Film"
+     ]
+    },
+    {
+     "t": "Between Two Lovers",
+     "o": "このごにおよんで愛など",
+     "wp": "Between Two Lovers",
+     "dir": [
+      "Nanako Hirose"
+     ],
+     "dop": [
+      "Yao Hung-I"
+     ],
+     "c": "Japan",
+     "won": [],
+     "nom": [
+      "Busan Award for Best Film"
+     ]
+    },
+    {
+     "t": "The Day After Sunday",
+     "o": "日曜のあと",
+     "wp": "",
+     "dir": [
+      "Takuya Kato"
+     ],
+     "dop": [],
+     "c": "Japan",
+     "won": [],
+     "nom": [
+      "Busan Award for Best Film"
+     ]
+    },
+    {
+     "t": "The First Taste of Loneliness",
+     "o": "初次尝到寂寞",
+     "wp": "The First Taste of Loneliness",
+     "dir": [
+      "Gu You"
+     ],
+     "dop": [
+      "Mikiya Takimoto"
+     ],
+     "c": "China",
+     "won": [
+      "Best Actor Award",
+      "Artistic Contribution Award"
+     ],
+     "nom": [
+      "Busan Award for Best Film"
+     ]
+    },
+    {
+     "t": "Hilol",
+     "o": "Ҳилол",
+     "wp": "",
+     "dir": [
+      "Botir Abdurakhmanov"
+     ],
+     "dop": [],
+     "c": "Uzbekistan",
+     "won": [],
+     "nom": [
+      "Busan Award for Best Film"
+     ]
+    },
+    {
+     "t": "Long Long Night",
+     "o": "긴긴밤",
+     "wp": "Long Long Night",
+     "dir": [
+      "Youm Kyu-bock"
+     ],
+     "dop": [
+      "Sung In Cho"
+     ],
+     "c": "South Korea",
+     "won": [],
+     "nom": [
+      "Busan Award for Best Film"
+     ]
+    },
+    {
+     "t": "Midday Meal",
+     "o": "غذای نیمروز",
+     "wp": "Midday Meal",
+     "dir": [
+      "Majid Majidi"
+     ],
+     "dop": [
+      "Houman Behmanesh"
+     ],
+     "c": "Iran",
+     "won": [
+      "Best Film Award"
+     ],
+     "nom": [
+      "Busan Award for Best Film"
+     ]
+    },
+    {
+     "t": "My Mother",
+     "o": "IBUKU",
+     "wp": "My Mother (2026 film)",
+     "dir": [
+      "Eddie Cahyono"
+     ],
+     "dop": [
+      "Muhammad Firdaus"
+     ],
+     "c": "Indonesia, Japan",
+     "won": [
+      "Special Jury Award"
+     ],
+     "nom": [
+      "Busan Award for Best Film"
+     ]
+    },
+    {
+     "t": "Satoko Always",
+     "o": "さとこはいつも",
+     "wp": "Satoko Always",
+     "dir": [
+      "Shuichi Okita"
+     ],
+     "dop": [
+      "Akiko Ashizawa"
+     ],
+     "c": "Japan",
+     "won": [
+      "Best Actor Award"
+     ],
+     "nom": [
+      "Busan Award for Best Film"
+     ]
+    },
+    {
+     "t": "The Sea Speaks His Name",
+     "o": "Laut Bercerita",
+     "wp": "The Sea Speaks His Name",
+     "dir": [
+      "Yosep Anggi Noen"
+     ],
+     "dop": [
+      "Batara Goempar"
+     ],
+     "c": "Indonesia",
+     "won": [],
+     "nom": [
+      "Busan Award for Best Film"
+     ]
+    },
+    {
+     "t": "Shaving",
+     "o": "면도",
+     "wp": "Shaving (2026 film)",
+     "dir": [
+      "Kim Jung-hoon"
+     ],
+     "dop": [
+      "Jung Grim"
+     ],
+     "c": "South Korea",
+     "won": [],
+     "nom": [
+      "Busan Award for Best Film"
+     ]
+    },
+    {
+     "t": "silver express",
+     "o": "シルバー・エクスプレス",
+     "wp": "silver express",
+     "dir": [
+      "Miki Tanaka"
+     ],
+     "dop": [
+      "Kohei Tatsutomi"
+     ],
+     "c": "Japan",
+     "won": [],
+     "nom": [
+      "Busan Award for Best Film"
+     ]
+    },
+    {
+     "t": "To Be Ordinary",
+     "o": "有用的人",
+     "wp": "To Be Ordinary",
+     "dir": [
+      "Lee Yun-chan"
+     ],
+     "dop": [
+      "Lee Ming"
+     ],
+     "c": "Taiwan",
+     "won": [
+      "Best Director Award"
+     ],
+     "nom": [
+      "Busan Award for Best Film"
+     ]
+    }
+   ],
+   "cine": [],
+   "winners": [
+    {
+     "a": "Best Film Award",
+     "films": [
+      "Midday Meal"
+     ],
+     "who": "Majid Majidi"
+    },
+    {
+     "a": "Special Jury Award",
+     "films": [
+      "My Mother"
+     ],
+     "who": "Eddie Cahyono"
+    },
+    {
+     "a": "Best Director Award",
+     "films": [
+      "To Be Ordinary"
+     ],
+     "who": "Lee Yun-chan"
+    },
+    {
+     "a": "Best Actor Award",
+     "films": [
+      "The First Taste of Loneliness"
+     ],
+     "who": "Zhou Xun"
+    },
+    {
+     "a": "Best Actor Award",
+     "films": [
+      "Satoko Always"
+     ],
+     "who": "Kashun Himeno"
+    },
+    {
+     "a": "Artistic Contribution Award",
+     "films": [
+      "The First Taste of Loneliness"
+     ],
+     "who": "Li Danfeng sound director"
+    },
+    {
+     "a": "New Currents Award (Special Mention)",
+     "films": [
+      "Beach Fictions"
+     ],
+     "who": "Lim Hayeon"
+    }
+   ],
+   "status": "past"
+  },
+  {
+   "id": "san-sebastian",
+   "name": "San Sebastián International Film Festival",
+   "short": "San Sebastián",
+   "country": "Spain",
+   "edition": "74th San Sebastián International Film Festival",
+   "year": 2026,
+   "url": "https://en.wikipedia.org/wiki/74th_San_Sebasti%C3%A1n_International_Film_Festival",
+   "qid": "Q140734600",
+   "start": "2026-09-18",
+   "end": "2026-09-26",
+   "site": "https://www.sansebastianfestival.com/portada/2/es",
+   "prize": "Golden Shell",
+   "sections": [
+    "In competition"
+   ],
+   "films": [
+    {
+     "t": "5 More Minutes",
+     "o": "5 minutos más",
+     "wp": "Five More Minutes (film)",
+     "dir": [
+      "Javier Ruiz Caldera"
+     ],
+     "dop": [
+      "Sergi Vilanova Claudín"
+     ],
+     "c": "Spain",
+     "won": [
+      "Silver Shell for Best Supporting Performance"
+     ],
+     "nom": [
+      "Golden Shell"
+     ]
+    },
+    {
+     "t": "The Bad Father",
+     "o": "El mal padre",
+     "wp": "The Bad Father",
+     "dir": [
+      "Roberto Bueso"
+     ],
+     "dop": [
+      "Álex Catalán"
+     ],
+     "c": "Spain",
+     "won": [],
+     "nom": [
+      "Golden Shell"
+     ]
+    },
+    {
+     "t": "Border",
+     "o": "边境",
+     "wp": "",
+     "dir": [
+      "Ah Biao"
+     ],
+     "dop": [],
+     "c": "Hong Kong, United States, South Korea",
+     "won": [
+      "Special Jury Prize"
+     ],
+     "nom": [
+      "Golden Shell"
+     ]
+    },
+    {
+     "t": "Brace Your Heart",
+     "o": "Garrat du váimmu",
+     "wp": "Brace Your Heart",
+     "dir": [
+      "Amanda Kernell"
+     ],
+     "dop": [
+      "Sophia Olsson"
+     ],
+     "c": "Sweden, Norway, Denmark, Iceland, Bulgaria",
+     "won": [
+      "Silver Shell for Best Director"
+     ],
+     "nom": [
+      "Golden Shell"
+     ]
+    },
+    {
+     "t": "The Debut",
+     "wp": "The Debut (2026 film)",
+     "dir": [
+      "Jesse Eisenberg"
+     ],
+     "dop": [
+      "Drew Daniels"
+     ],
+     "c": "United States",
+     "won": [
+      "Feroz Zinemaldia Award"
+     ],
+     "nom": [
+      "Golden Shell"
+     ]
+    },
+    {
+     "t": "Ghost Song",
+     "o": "Geister",
+     "wp": "Ghost Song (film)",
+     "dir": [
+      "Fatih Akin"
+     ],
+     "dop": [
+      "Frank Griebe"
+     ],
+     "c": "Germany",
+     "won": [],
+     "nom": [
+      "Golden Shell"
+     ]
+    },
+    {
+     "t": "Glaxo",
+     "wp": "Glaxo (film)",
+     "dir": [
+      "Benjamín Naishtat"
+     ],
+     "dop": [
+      "Pedro Sotero"
+     ],
+     "c": "Brazil, Argentina",
+     "won": [],
+     "nom": [
+      "Golden Shell"
+     ]
+    },
+    {
+     "t": "Growth of the Soil",
+     "o": "Markens Grøde",
+     "wp": "Growth of the Soil (2026 film)",
+     "dir": [
+      "Hans Petter Moland"
+     ],
+     "dop": [
+      "Oskar Dahlsbakken"
+     ],
+     "c": "Norway, Denmark, Germany",
+     "won": [
+      "Silver Shell for Best Leading Performance",
+      "Jury Prize for Best Cinematography"
+     ],
+     "nom": [
+      "Golden Shell"
+     ]
+    },
+    {
+     "t": "In My Father's Room",
+     "o": "無用の人",
+     "wp": "In My Father's Room",
+     "dir": [
+      "Maha Harada"
+     ],
+     "dop": [
+      "Yoshio Kitagawa"
+     ],
+     "c": "Japan",
+     "won": [
+      "FIPRESCI Award"
+     ],
+     "nom": [
+      "Golden Shell"
+     ]
+    },
+    {
+     "t": "Krux",
+     "wp": "",
+     "dir": [
+      "Tony Vahl"
+     ],
+     "dop": [],
+     "c": "Germany, Poland",
+     "won": [],
+     "nom": [
+      "Golden Shell"
+     ]
+    },
+    {
+     "t": "Milo",
+     "o": "7:40 ce matin-là",
+     "wp": "Milo (film)",
+     "dir": [
+      "Nicole Garcia"
+     ],
+     "dop": [
+      "Yves Cape"
+     ],
+     "c": "France",
+     "won": [
+      "SGAE Award for Best Original Music"
+     ],
+     "nom": [
+      "Golden Shell"
+     ]
+    },
+    {
+     "t": "Les Misérables",
+     "wp": "Les Misérables (2026 film)",
+     "dir": [
+      "Fred Cavayé"
+     ],
+     "dop": [
+      "Denis Rouden"
+     ],
+     "c": "France",
+     "won": [],
+     "nom": [
+      "Golden Shell"
+     ]
+    },
+    {
+     "t": "My Sad Dead",
+     "o": "Mis muertos tristes",
+     "wp": "",
+     "dir": [
+      "Pablo Larraín"
+     ],
+     "dop": [],
+     "c": "Argentina, Chile",
+     "won": [],
+     "nom": [
+      "Golden Shell"
+     ]
+    },
+    {
+     "t": "On Behalf of My Son",
+     "o": "Vicentina pede disculpas",
+     "wp": "On Behalf of My Son",
+     "dir": [
+      "Gabriel Martins"
+     ],
+     "dop": [
+      "Leonardo Feliciano"
+     ],
+     "c": "Brazil",
+     "won": [
+      "Special Mention"
+     ],
+     "nom": [
+      "Golden Shell"
+     ]
+    },
+    {
+     "t": "Saints",
+     "o": "Sants",
+     "wp": "Saints (film)",
+     "dir": [
+      "Mikel Gurrea"
+     ],
+     "dop": [
+      "Julián Elizalde"
+     ],
+     "c": "Spain, Italy",
+     "won": [],
+     "nom": [
+      "Golden Shell"
+     ]
+    },
+    {
+     "t": "Tender Loving Care",
+     "wp": "Tender Loving Care (2026 film)",
+     "dir": [
+      "Mike Leigh"
+     ],
+     "dop": [
+      "Lucy Bristow"
+     ],
+     "c": "United Kingdom",
+     "won": [
+      "Golden Shell for Best Film",
+      "Silver Shell for Best Leading Performance",
+      "Jury Prize for Best Screenplay",
+      "SIGNIS Award"
+     ],
+     "nom": [
+      "Golden Shell"
+     ]
+    },
+    {
+     "t": "What Remains",
+     "o": "Artakalan",
+     "wp": "What Remains (2026 film)",
+     "dir": [
+      "Yeşim Ustaoğlu"
+     ],
+     "dop": [
+      "Kiril Prodanov"
+     ],
+     "c": "Turkey, France, Luxembourg, Bulgaria",
+     "won": [],
+     "nom": [
+      "Golden Shell"
+     ]
+    }
+   ],
+   "cine": [
+    {
+     "a": "Jury Prize for Best Cinematography",
+     "who": "Oskar Dahlsbakken",
+     "film": "Growth of the Soil",
+     "winner": true
+    }
+   ],
+   "winners": [
+    {
+     "a": "Golden Shell for Best Film",
+     "films": [
+      "Tender Loving Care"
+     ],
+     "who": ""
+    },
+    {
+     "a": "Special Jury Prize",
+     "films": [
+      "Border"
+     ],
+     "who": ""
+    },
+    {
+     "a": "Silver Shell for Best Director",
+     "films": [
+      "Brace Your Heart"
+     ],
+     "who": "Amanda Kernell"
+    },
+    {
+     "a": "Silver Shell for Best Leading Performance",
+     "films": [
+      "Tender Loving Care",
+      "Growth of the Soil"
+     ],
+     "who": "Kate O'Flynn and Asta Kamma August"
+    },
+    {
+     "a": "Silver Shell for Best Supporting Performance",
+     "films": [
+      "5 More Minutes"
+     ],
+     "who": "Javier Cámara"
+    },
+    {
+     "a": "Jury Prize for Best Cinematography",
+     "films": [
+      "Growth of the Soil"
+     ],
+     "who": "Oskar Dahlsbakken"
+    },
+    {
+     "a": "Jury Prize for Best Screenplay",
+     "films": [
+      "Tender Loving Care"
+     ],
+     "who": "Mike Leigh"
+    },
+    {
+     "a": "SGAE Award for Best Original Music",
+     "films": [
+      "Milo"
+     ],
+     "who": "Amine Bouhafa"
+    },
+    {
+     "a": "FIPRESCI Award",
+     "films": [
+      "In My Father's Room"
+     ],
+     "who": ""
+    },
+    {
+     "a": "Feroz Zinemaldia Award",
+     "films": [
+      "The Debut"
+     ],
+     "who": ""
+    },
+    {
+     "a": "SIGNIS Award",
+     "films": [
+      "Tender Loving Care"
+     ],
+     "who": ""
+    },
+    {
+     "a": "Special Mention",
+     "films": [
+      "On Behalf of My Son"
+     ],
+     "who": ""
+    }
+   ],
+   "status": "past"
+  },
+  {
+   "id": "toronto",
+   "name": "Toronto International Film Festival",
+   "short": "TIFF",
+   "country": "Canada",
+   "edition": "2026 Toronto International Film Festival",
+   "year": 2026,
+   "url": "https://en.wikipedia.org/wiki/2026_Toronto_International_Film_Festival",
+   "qid": "Q139801915",
+   "start": "2026-09-10",
+   "end": "2026-09-20",
+   "site": "https://www.tiff.net/",
+   "prize": "Platform Prize",
+   "sections": [
+    "Platform"
+   ],
+   "films": [
+    {
+     "t": "Angh",
+     "wp": "Angh (film)",
+     "dir": [
+      "Theja Rio"
+     ],
+     "dop": [
+      "Adam Pietkiewicz"
+     ],
+     "c": "India",
+     "won": [],
+     "nom": [
+      "Platform Prize"
+     ]
+    },
+    {
+     "t": "Brace Your Heart",
+     "o": "Garrat du Váimmu",
+     "wp": "Brace Your Heart",
+     "dir": [
+      "Amanda Kernell"
+     ],
+     "dop": [
+      "Sophia Olsson"
+     ],
+     "c": "Sweden, Norway, Denmark, Iceland, Bulgaria",
+     "won": [],
+     "nom": [
+      "Platform Prize"
+     ]
+    },
+    {
+     "t": "Children Untold",
+     "o": "わたしの知らない子どもたち",
+     "wp": "Children Untold",
+     "dir": [
+      "Miwa Nishikawa"
+     ],
+     "dop": [
+      "Norimichi Kasamatsu"
+     ],
+     "c": "Japan",
+     "won": [],
+     "nom": [
+      "Platform Prize"
+     ]
+    },
+    {
+     "t": "Djinn Wedding",
+     "o": "Cinlerin Düğünü",
+     "wp": "Djinn Wedding",
+     "dir": [
+      "Ferit Karahan"
+     ],
+     "dop": [
+      "Serdar Özdemir"
+     ],
+     "c": "Turkey",
+     "won": [],
+     "nom": [
+      "Platform Prize"
+     ]
+    },
+    {
+     "t": "Idda",
+     "wp": "Idda (film)",
+     "dir": [
+      "Irene Dionisio"
+     ],
+     "dop": [
+      "Gergely Pohárnok"
+     ],
+     "c": "Italy",
+     "won": [],
+     "nom": [
+      "Platform Prize"
+     ]
+    },
+    {
+     "t": "In the Heart of the South",
+     "wp": "In the Heart of the South",
+     "dir": [
+      "Nyla Innuksuk"
+     ],
+     "dop": [
+      "Ann Tipper"
+     ],
+     "c": "Canada",
+     "won": [],
+     "nom": [
+      "Platform Prize"
+     ]
+    },
+    {
+     "t": "Masc",
+     "wp": "Masc (film)",
+     "dir": [
+      "Bertil Nilsson"
+     ],
+     "dop": [],
+     "c": "United Kingdom",
+     "won": [],
+     "nom": [
+      "Platform Prize"
+     ]
+    },
+    {
+     "t": "On Behalf of My Son",
+     "o": "Vicentina Pede Desculpas",
+     "wp": "On Behalf of My Son",
+     "dir": [
+      "Gabriel Martins"
+     ],
+     "dop": [
+      "Leonardo Feliciano"
+     ],
+     "c": "Brazil",
+     "won": [],
+     "nom": [
+      "Platform Prize"
+     ]
+    },
+    {
+     "t": "Silenced Nights",
+     "wp": "Silenced Nights",
+     "dir": [
+      "Lawrence Fajardo"
+     ],
+     "dop": [
+      "Albert Banzon"
+     ],
+     "c": "Philippines",
+     "won": [],
+     "nom": [
+      "Platform Prize"
+     ]
+    },
+    {
+     "t": "The Smell of Apples",
+     "wp": "The Smell of Apples (film)",
+     "dir": [
+      "John Trengove"
+     ],
+     "dop": [
+      "Lennert Hillege"
+     ],
+     "c": "South Africa, Netherlands, Chile",
+     "won": [],
+     "nom": [
+      "Platform Prize"
+     ]
+    },
+    {
+     "t": "Wild, Wild East",
+     "o": "Dziki Dziki Wschód",
+     "wp": "Wild, Wild East",
+     "dir": [
+      "Jan Holoubek"
+     ],
+     "dop": [
+      "Bartłomiej Kaczmarek"
+     ],
+     "c": "Poland",
+     "won": [],
+     "nom": [
+      "Platform Prize"
+     ]
+    },
+    {
+     "t": "The World Before",
+     "o": "첫세계",
+     "wp": "The World Before (film)",
+     "dir": [
+      "Yoon Dan-bi"
+     ],
+     "dop": [
+      "Lee Seong-eun"
+     ],
+     "c": "South Korea",
+     "won": [],
+     "nom": [
+      "Platform Prize"
+     ]
+    }
+   ],
+   "cine": [],
+   "winners": [],
+   "status": "past"
+  },
+  {
+   "id": "venice",
+   "name": "Venice International Film Festival",
+   "short": "Venice",
+   "country": "Italy",
+   "edition": "83rd Venice International Film Festival",
+   "year": 2026,
+   "url": "https://en.wikipedia.org/wiki/83rd_Venice_International_Film_Festival",
+   "qid": "Q138684025",
+   "start": "2026-09-02",
+   "end": "2026-09-12",
+   "site": "https://www.labiennale.org/en/cinema/",
+   "prize": "Golden Lion",
+   "sections": [
+    "In Competition (Venezia 83)"
+   ],
+   "films": [
+    {
+     "t": "Back to Buenos Aires",
+     "o": "Ritorno a Buenos Aires",
+     "wp": "Back to Buenos Aires",
+     "dir": [
+      "Marco Bechis"
+     ],
+     "dop": [
+      "Fabrizio La Palombara"
+     ],
+     "c": "Italy, Brazil",
+     "won": [
+      "Award Francesco Pasinetti",
+      "Best Actor"
+     ],
+     "nom": [
+      "Golden Lion"
+     ]
+    },
+    {
+     "t": "A Bit of Light",
+     "o": "کمی نور",
+     "wp": "A Bit of Light (2026 film)",
+     "dir": [
+      "Ali Asgari"
+     ],
+     "dop": [
+      "Iman Tahsin"
+     ],
+     "c": "Iran, Switzerland, Italy, Canada, Turkey",
+     "won": [],
+     "nom": [
+      "Golden Lion"
+     ]
+    },
+    {
+     "t": "Bucking Fastard",
+     "wp": "Bucking Fastard",
+     "dir": [
+      "Werner Herzog"
+     ],
+     "dop": [
+      "Peter Zeitlinger"
+     ],
+     "c": "Ireland, United States",
+     "won": [],
+     "nom": [
+      "Golden Lion"
+     ]
+    },
+    {
+     "t": "Bunker",
+     "wp": "Bunker (2026 film)",
+     "dir": [
+      "Florian Zeller"
+     ],
+     "dop": [
+      "Ben Smithard"
+     ],
+     "c": "France, Spain",
+     "won": [],
+     "nom": [
+      "Golden Lion"
+     ]
+    },
+    {
+     "t": "Company",
+     "wp": "Company (2026 film)",
+     "dir": [
+      "Casey Affleck"
+     ],
+     "dop": [
+      "Masanobu Takayanagi",
+      "Lachlan Milne",
+      "Adam Arkapaw",
+      "Marcell Rév",
+      "Holger Jungnickel",
+      "Joaquin Baca Asay"
+     ],
+     "c": "United States, Canada, Romania, Italy, United Arab Emirates",
+     "won": [],
+     "nom": [
+      "Golden Lion"
+     ]
+    },
+    {
+     "t": "DAU",
+     "wp": "Dau (film)",
+     "dir": [
+      "Ilya Khrzhanovsky"
+     ],
+     "dop": [
+      "Jürgen Jürges",
+      "Manuel Alberto Claro",
+      "Lol Crawley"
+     ],
+     "c": "Germany, France, Sweden, Russia",
+     "won": [
+      "Silver Lion"
+     ],
+     "nom": [
+      "Golden Lion"
+     ]
+    },
+    {
+     "t": "The Echo Chamber",
+     "wp": "The Echo Chamber (film)",
+     "dir": [
+      "Andrea Pallaoro"
+     ],
+     "dop": [
+      "Diego García"
+     ],
+     "c": "Italy, Belgium",
+     "won": [],
+     "nom": [
+      "Golden Lion"
+     ]
+    },
+    {
+     "t": "The Fire Within You",
+     "o": "Il fuoco che ti porti dentro",
+     "wp": "The Fire Within You",
+     "dir": [
+      "Edoardo De Angelis"
+     ],
+     "dop": [
+      "Vladan Radovic"
+     ],
+     "c": "Italy",
+     "won": [
+      "Best Actress"
+     ],
+     "nom": [
+      "Golden Lion"
+     ]
+    },
+    {
+     "t": "A Good Little Soldier",
+     "o": "Un bon petit soldat",
+     "wp": "A Good Little Soldier",
+     "dir": [
+      "Stéphane Brizé"
+     ],
+     "dop": [
+      "Antoine Heberlé"
+     ],
+     "c": "France",
+     "won": [
+      "Best Screenplay"
+     ],
+     "nom": [
+      "Golden Lion"
+     ]
+    },
+    {
+     "t": "Ink",
+     "wp": "Ink (2026 film)",
+     "dir": [
+      "Danny Boyle"
+     ],
+     "dop": [
+      "Alwin H. Küchler"
+     ],
+     "c": "United Kingdom, United States",
+     "note": "opening film",
+     "won": [],
+     "nom": [
+      "Golden Lion"
+     ]
+    },
+    {
+     "t": "It Will Happen Tonight",
+     "o": "Succederà questa notte",
+     "wp": "It Will Happen Tonight",
+     "dir": [
+      "Nanni Moretti"
+     ],
+     "dop": [
+      "Francesco Di Giacomo"
+     ],
+     "c": "Italy, France, Spain",
+     "won": [],
+     "nom": [
+      "Golden Lion"
+     ]
+    },
+    {
+     "t": "Look Back",
+     "o": "ルックバック",
+     "wp": "Look Back (2026 film)",
+     "dir": [
+      "Hirokazu Kore-eda"
+     ],
+     "dop": [
+      "Senzo Ueno"
+     ],
+     "c": "Japan",
+     "won": [],
+     "nom": [
+      "Golden Lion"
+     ]
+    },
+    {
+     "t": "Mr. Nelson, Did You Kill People?",
+     "o": "ネルソンさん、あなたは人を殺しましたか？",
+     "wp": "Mr. Nelson, Did You Kill People?",
+     "dir": [
+      "Shinya Tsukamoto"
+     ],
+     "dop": [
+      "Shinya Tsukamoto"
+     ],
+     "c": "Japan, United States, Thailand, Vietnam",
+     "won": [],
+     "nom": [
+      "Golden Lion"
+     ]
+    },
+    {
+     "t": "NAZA",
+     "wp": "NAZA (film)",
+     "dir": [
+      "Yuval Abraham",
+      "Rachel Szor"
+     ],
+     "dop": [
+      "Rachel Szor"
+     ],
+     "c": "United Kingdom",
+     "won": [
+      "Special Jury Prize"
+     ],
+     "nom": [
+      "Golden Lion"
+     ]
+    },
+    {
+     "t": "One Minute to Midnight",
+     "o": "Un peu avant minuit",
+     "wp": "One Minute to Midnight",
+     "dir": [
+      "Nicolas Pariser"
+     ],
+     "dop": [
+      "Julia Mingo"
+     ],
+     "c": "France",
+     "won": [],
+     "nom": [
+      "Golden Lion"
+     ]
+    },
+    {
+     "t": "A Place to Heal",
+     "o": "15/18",
+     "wp": "A Place to Heal",
+     "dir": [
+      "Cédric Kahn"
+     ],
+     "dop": [
+      "Patrick Ghiringhelli"
+     ],
+     "c": "France",
+     "won": [
+      "Marcello Mastroianni Award"
+     ],
+     "nom": [
+      "Golden Lion"
+     ]
+    },
+    {
+     "t": "Possible Love",
+     "o": "가능한 사랑",
+     "wp": "Possible Love",
+     "dir": [
+      "Lee Chang-dong"
+     ],
+     "dop": [
+      "Kim Ji-yong"
+     ],
+     "c": "South Korea, United States",
+     "won": [
+      "Grand Jury Prize"
+     ],
+     "nom": [
+      "Golden Lion"
+     ]
+    },
+    {
+     "t": "Primetime",
+     "wp": "Primetime (film)",
+     "dir": [
+      "Lance Oppenheim"
+     ],
+     "dop": [
+      "David Bolen"
+     ],
+     "c": "United States",
+     "won": [],
+     "nom": [
+      "Golden Lion"
+     ]
+    },
+    {
+     "t": "The Spiral",
+     "o": "L'estranea",
+     "wp": "The Spiral (film)",
+     "dir": [
+      "Paolo Strippoli"
+     ],
+     "dop": [
+      "Cristiano Di Nicola"
+     ],
+     "c": "Italy, France, Belgium",
+     "won": [],
+     "nom": [
+      "Golden Lion"
+     ]
+    },
+    {
+     "t": "Wild Horse Nine",
+     "wp": "Wild Horse Nine",
+     "dir": [
+      "Martin McDonagh"
+     ],
+     "dop": [
+      "Ben Davis"
+     ],
+     "c": "United Kingdom, United States, Chile",
+     "won": [
+      "Volpi Cup for Best Actor"
+     ],
+     "nom": [
+      "Golden Lion"
+     ]
+    },
+    {
+     "t": "Woman Unknown",
+     "o": "Kvinde, ukendt",
+     "wp": "Woman Unknown (film)",
+     "dir": [
+      "May el-Toukhy"
+     ],
+     "dop": [
+      "Jasper Spanning"
+     ],
+     "c": "Denmark, Sweden, Latvia",
+     "won": [
+      "Golden Lion",
+      "Volpi Cup for Best Actress"
+     ],
+     "nom": [
+      "Golden Lion"
+     ]
+    }
+   ],
+   "cine": [],
+   "winners": [
+    {
+     "a": "Golden Lion",
+     "films": [
+      "Woman Unknown"
+     ],
+     "who": "May el-Toukhy"
+    },
+    {
+     "a": "Grand Jury Prize",
+     "films": [
+      "Possible Love"
+     ],
+     "who": "Lee Chang-dong"
+    },
+    {
+     "a": "Special Jury Prize",
+     "films": [
+      "NAZA"
+     ],
+     "who": "Yuval Abraham and Rachel Szor"
+    },
+    {
+     "a": "Silver Lion",
+     "films": [
+      "DAU"
+     ],
+     "who": "Ilya Khrzhanovsky"
+    },
+    {
+     "a": "Volpi Cup for Best Actress",
+     "films": [
+      "Woman Unknown"
+     ],
+     "who": "Mathilde Arcel"
+    },
+    {
+     "a": "Volpi Cup for Best Actor",
+     "films": [
+      "Wild Horse Nine"
+     ],
+     "who": "John Malkovich"
+    },
+    {
+     "a": "Best Screenplay",
+     "films": [
+      "A Good Little Soldier"
+     ],
+     "who": "Coralie Amedeo, Stéphane Brizé and Olivier Gorce"
+    },
+    {
+     "a": "Marcello Mastroianni Award",
+     "films": [
+      "A Place to Heal"
+     ],
+     "who": "Malou Khebizi"
+    },
+    {
+     "a": "Award Francesco Pasinetti",
+     "films": [
+      "Back to Buenos Aires"
+     ],
+     "who": "Marco Bechis'"
+    },
+    {
+     "a": "Best Actress",
+     "films": [
+      "The Fire Within You"
+     ],
+     "who": "Vanessa Scalera"
+    },
+    {
+     "a": "Best Actor",
+     "films": [
+      "Back to Buenos Aires"
+     ],
+     "who": "Adriano Giannini"
+    }
+   ],
+   "status": "past"
+  },
+  {
+   "id": "locarno",
+   "name": "Locarno Film Festival",
+   "short": "Locarno",
+   "country": "Switzerland",
+   "edition": "79th Locarno Film Festival",
+   "year": 2026,
+   "url": "https://en.wikipedia.org/wiki/79th_Locarno_Film_Festival",
+   "qid": "Q140521110",
+   "start": "2026-08-05",
+   "end": "2026-08-15",
+   "site": "https://www.locarnofestival.ch",
+   "prize": "Golden Leopard",
+   "sections": [
+    "Main Competition (Concorso Internazionale)"
+   ],
+   "films": [
+    {
+     "t": "Brave New Love",
+     "wp": "Brave New Love",
+     "dir": [
+      "Maria Bäck"
+     ],
+     "dop": [
+      "Maria von Hausswolff"
+     ],
+     "c": "Denmark, Sweden, Greece",
+     "won": [],
+     "nom": [
+      "Golden Leopard"
+     ]
+    },
+    {
+     "t": "D'ici là",
+     "wp": "",
+     "dir": [
+      "Sarah Leonor"
+     ],
+     "dop": [],
+     "c": "France",
+     "won": [],
+     "nom": [
+      "Golden Leopard"
+     ]
+    },
+    {
+     "t": "Donkey Princess",
+     "o": "Princesa Burro",
+     "wp": "",
+     "dir": [
+      "Cristobal León",
+      "Joaquín Cociña"
+     ],
+     "dop": [],
+     "c": "Chile, France, Uruguay, Netherlands, Germany",
+     "won": [],
+     "nom": [
+      "Golden Leopard"
+     ]
+    },
+    {
+     "t": "Far From the Trees",
+     "o": "Lejos de los árboles",
+     "wp": "Far From the Trees",
+     "dir": [
+      "Meritxell Colell"
+     ],
+     "dop": [
+      "Julián Elizalde"
+     ],
+     "c": "Spain, Peru, Italy",
+     "won": [],
+     "nom": [
+      "Golden Leopard"
+     ]
+    },
+    {
+     "t": "Hearing",
+     "o": "Thính Giác",
+     "wp": "Hearing (film)",
+     "dir": [
+      "Lê Bảo"
+     ],
+     "dop": [
+      "Nguyễn Vinh Phúc"
+     ],
+     "c": "Vietnam, Singapore, Norway, France, Indonesia, Saudi Arabia, Cambodia, Thailand, Taiwan",
+     "won": [],
+     "nom": [
+      "Golden Leopard"
+     ]
+    },
+    {
+     "t": "The House on the Moon",
+     "o": "明月共此時",
+     "wp": "",
+     "dir": [
+      "Nelson Yeo"
+     ],
+     "dop": [],
+     "c": "Singapore, Taiwan, Germany, Indonesia",
+     "won": [],
+     "nom": [
+      "Golden Leopard"
+     ]
+    },
+    {
+     "t": "I Rarely Wake Up Dreaming",
+     "o": "Selten wache ich träumend auf",
+     "wp": "I Rarely Wake Up Dreaming",
+     "dir": [
+      "Isabelle Stever"
+     ],
+     "dop": [
+      "Volodymyr Usyk"
+     ],
+     "c": "Germany, Ukraine",
+     "won": [],
+     "nom": [
+      "Golden Leopard"
+     ]
+    },
+    {
+     "t": "Ketticè",
+     "wp": "Ketticè",
+     "dir": [
+      "Giovanni Tortorici"
+     ],
+     "dop": [
+      "Camilla Cattabriga"
+     ],
+     "c": "Italy",
+     "won": [
+      "Pardo for Best Performance"
+     ],
+     "nom": [
+      "Golden Leopard"
+     ]
+    },
+    {
+     "t": "Manhunt",
+     "wp": "Manhunt (2026 film)",
+     "dir": [
+      "Wayne Wapeemukwa"
+     ],
+     "dop": [
+      "Jonathan Glendon"
+     ],
+     "c": "Canada",
+     "won": [],
+     "nom": [
+      "Golden Leopard"
+     ]
+    },
+    {
+     "t": "Nobody's Violence",
+     "o": "Violence du corps de l'autre",
+     "wp": "Nobody's Violence",
+     "dir": [
+      "Denis Côté"
+     ],
+     "dop": [
+      "Vincent Biron"
+     ],
+     "c": "Canada",
+     "won": [
+      "Special Mention"
+     ],
+     "nom": [
+      "Golden Leopard"
+     ]
+    },
+    {
+     "t": "Nowhere to Lay My Eyes",
+     "o": "눈둘데가 없네",
+     "wp": "Nowhere to Lay My Eyes",
+     "dir": [
+      "Hong Sang-soo"
+     ],
+     "dop": [
+      "Hong Sang-soo"
+     ],
+     "c": "South Korea",
+     "won": [
+      "Pardo for Best Direction",
+      "Pardo for Best Performance"
+     ],
+     "nom": [
+      "Golden Leopard"
+     ]
+    },
+    {
+     "t": "Objet a",
+     "wp": "Objet a (film)",
+     "dir": [
+      "Ann Oren"
+     ],
+     "dop": [
+      "Juan Sarmiento G."
+     ],
+     "c": "Germany, Luxembourg, Greece",
+     "won": [],
+     "nom": [
+      "Golden Leopard"
+     ]
+    },
+    {
+     "t": "O Jacaré",
+     "wp": "",
+     "dir": [
+      "Basil Da Cunha"
+     ],
+     "dop": [],
+     "c": "Switzerland, Portugal",
+     "won": [],
+     "nom": [
+      "Golden Leopard"
+     ]
+    },
+    {
+     "t": "Rehmat",
+     "wp": "Rehmat",
+     "dir": [
+      "Gurvinder Singh"
+     ],
+     "dop": [
+      "Shashank Walia"
+     ],
+     "c": "India, France",
+     "won": [],
+     "nom": [
+      "Golden Leopard"
+     ]
+    },
+    {
+     "t": "The Riverbank",
+     "o": "A Margem do Rio",
+     "wp": "",
+     "dir": [
+      "Matheus Farias",
+      "Enock Carvalho"
+     ],
+     "dop": [],
+     "c": "Brazil, Germany",
+     "won": [
+      "Special Jury Prize"
+     ],
+     "nom": [
+      "Golden Leopard"
+     ]
+    },
+    {
+     "t": "Wandering Trees",
+     "o": "Alberi erranti",
+     "wp": "",
+     "dir": [
+      "Salvatore Mereu"
+     ],
+     "dop": [],
+     "c": "Italy",
+     "won": [],
+     "nom": [
+      "Golden Leopard"
+     ]
+    },
+    {
+     "t": "You Don't Belong Here",
+     "o": "Nu e locul tau aici",
+     "wp": "You Don't Belong Here (film)",
+     "dir": [
+      "Florin Șerban"
+     ],
+     "dop": [
+      "Liviu Mãrghidan"
+     ],
+     "c": "Romania",
+     "won": [
+      "Golden Leopard",
+      "Special Mention"
+     ],
+     "nom": [
+      "Golden Leopard"
+     ]
+    }
+   ],
+   "cine": [],
+   "winners": [
+    {
+     "a": "Golden Leopard",
+     "films": [
+      "You Don't Belong Here"
+     ],
+     "who": "Florin Șerban"
+    },
+    {
+     "a": "Special Jury Prize",
+     "films": [
+      "The Riverbank"
+     ],
+     "who": "Matheus Farias and Enock Carvalho"
+    },
+    {
+     "a": "Pardo for Best Direction",
+     "films": [
+      "Nowhere to Lay My Eyes"
+     ],
+     "who": "Hong Sang-soo"
+    },
+    {
+     "a": "Pardo for Best Performance",
+     "films": [
+      "Ketticè"
+     ],
+     "who": "Monica Bellucci"
+    },
+    {
+     "a": "Pardo for Best Performance",
+     "films": [
+      "Nowhere to Lay My Eyes"
+     ],
+     "who": "Kim Min-hee"
+    },
+    {
+     "a": "Special Mention",
+     "films": [
+      "Nobody's Violence"
+     ],
+     "who": "Xavier Bergeron his performance"
+    },
+    {
+     "a": "Special Mention",
+     "films": [
+      "You Don't Belong Here"
+     ],
+     "who": "Teodor Butănescu his performance"
+    }
+   ],
+   "status": "past"
+  },
+  {
+   "id": "karlovy-vary",
+   "name": "Karlovy Vary International Film Festival",
+   "short": "Karlovy Vary",
+   "country": "Czech Republic",
+   "edition": "60th Karlovy Vary International Film Festival",
+   "year": 2026,
+   "url": "https://en.wikipedia.org/wiki/60th_Karlovy_Vary_International_Film_Festival",
+   "qid": "Q140444641",
+   "start": "2026-07-03",
+   "end": "2026-07-11",
+   "site": "https://www.kviff.com/",
+   "prize": "Crystal Globe",
+   "sections": [
+    "Crystal Globe"
+   ],
+   "films": [
+    {
+     "t": "3 Weeks After",
+     "o": "3 nedelje posle",
+     "wp": "3 Weeks After",
+     "dir": [
+      "Miroslav Terzić"
+     ],
+     "dop": [
+      "Damjan Radovanović"
+     ],
+     "c": "Serbia, Bulgaria, Italy, Croatia, Luxembourg",
+     "won": [
+      "Europa Cinemas Label Award"
+     ],
+     "nom": [
+      "Crystal Globe"
+     ]
+    },
+    {
+     "t": "Behind the Rain",
+     "wp": "",
+     "dir": [
+      "Valeria Sarmiento"
+     ],
+     "dop": [],
+     "c": "Chile",
+     "won": [],
+     "nom": [
+      "Crystal Globe"
+     ]
+    },
+    {
+     "t": "Black Money for White Nights",
+     "o": "Черни пари за бели нощи",
+     "wp": "Black Money for White Nights",
+     "dir": [
+      "Petar Valchanov",
+      "Kristina Grozeva"
+     ],
+     "dop": [
+      "Alexander Stanishev"
+     ],
+     "c": "Bulgaria, Greece",
+     "won": [],
+     "nom": [
+      "Crystal Globe"
+     ]
+    },
+    {
+     "t": "Chica Checa",
+     "wp": "Chica Checa",
+     "dir": [
+      "Šimon Holý"
+     ],
+     "dop": [
+      "Jana Hojdová"
+     ],
+     "c": "Czech Republic, France, Slovakia",
+     "won": [],
+     "nom": [
+      "Crystal Globe"
+     ]
+    },
+    {
+     "t": "Five Years, Four Months",
+     "wp": "",
+     "dir": [
+      "Esteban Hoyos García",
+      "Juan Miguel Gelacio Ramírez"
+     ],
+     "dop": [],
+     "c": "Colombia, USA",
+     "won": [],
+     "nom": [
+      "Crystal Globe"
+     ]
+    },
+    {
+     "t": "Fruit Gathering",
+     "o": "သစ်သီးခူး",
+     "wp": "Fruit Gathering",
+     "dir": [
+      "Aung Phyoe"
+     ],
+     "dop": [
+      "Thaiddhi"
+     ],
+     "c": "Myanmar, Czech Republic, France",
+     "won": [
+      "Grand Prix – Crystal Globe"
+     ],
+     "nom": [
+      "Crystal Globe"
+     ]
+    },
+    {
+     "t": "The Guest",
+     "o": "Gæsten",
+     "wp": "",
+     "dir": [
+      "Mads Mengel"
+     ],
+     "dop": [],
+     "c": "Denmark",
+     "won": [
+      "Special Jury Prize",
+      "Best Director Award"
+     ],
+     "nom": [
+      "Crystal Globe"
+     ]
+    },
+    {
+     "t": "A Happy Family",
+     "wp": "",
+     "dir": [
+      "Jan-Eric Mack"
+     ],
+     "dop": [],
+     "c": "Switzerland",
+     "won": [
+      "Best Actress Award"
+     ],
+     "nom": [
+      "Crystal Globe"
+     ]
+    },
+    {
+     "t": "Hijamat",
+     "wp": "",
+     "dir": [
+      "Nader Saeivar"
+     ],
+     "dop": [],
+     "c": "Germany",
+     "won": [],
+     "nom": [
+      "Crystal Globe"
+     ]
+    },
+    {
+     "t": "The Lion at My Back",
+     "wp": "",
+     "dir": [
+      "Tonia Mishiali"
+     ],
+     "dop": [],
+     "c": "Cyprus, Luxembourg, Greece",
+     "won": [
+      "Prize of the Ecumenical Jury"
+     ],
+     "nom": [
+      "Crystal Globe"
+     ]
+    },
+    {
+     "t": "Only Beautiful Things to Look At",
+     "o": "Prameň",
+     "wp": "Only Beautiful Things to Look At",
+     "dir": [
+      "Ivan Ostrochovský"
+     ],
+     "dop": [
+      "Juraj Chlpík"
+     ],
+     "c": "Czech Republic, Slovakia, Hungary",
+     "won": [
+      "FIPRESCI Award for Crystal Globe Competition"
+     ],
+     "nom": [
+      "Crystal Globe"
+     ]
+    },
+    {
+     "t": "Pipes",
+     "wp": "",
+     "dir": [
+      "Karim Kassem"
+     ],
+     "dop": [],
+     "c": "Lebanon",
+     "won": [
+      "Best Actor Award"
+     ],
+     "nom": [
+      "Crystal Globe"
+     ]
+    }
+   ],
+   "cine": [],
+   "winners": [
+    {
+     "a": "Grand Prix – Crystal Globe",
+     "films": [
+      "Fruit Gathering"
+     ],
+     "who": "Aung Phyoe"
+    },
+    {
+     "a": "Special Jury Prize",
+     "films": [
+      "The Guest"
+     ],
+     "who": "Mads Mengel"
+    },
+    {
+     "a": "Best Director Award",
+     "films": [
+      "The Guest"
+     ],
+     "who": "Mads Mengel"
+    },
+    {
+     "a": "Best Actress Award",
+     "films": [
+      "A Happy Family"
+     ],
+     "who": "Anna Schinz"
+    },
+    {
+     "a": "Best Actor Award",
+     "films": [
+      "Pipes"
+     ],
+     "who": "Ghassan Saad"
+    },
+    {
+     "a": "Prize of the Ecumenical Jury",
+     "films": [
+      "The Lion at My Back"
+     ],
+     "who": "Tonia Mishiali"
+    },
+    {
+     "a": "Europa Cinemas Label Award",
+     "films": [
+      "3 Weeks After",
+      "3 nedelje posle"
+     ],
+     "who": "Miroslav Terzić"
+    },
+    {
+     "a": "FIPRESCI Award for Crystal Globe Competition",
+     "films": [
+      "Only Beautiful Things to Look At",
+      "Prameň"
+     ],
+     "who": "Ivan Ostrochovský"
+    }
+   ],
+   "status": "past"
+  },
+  {
+   "id": "cannes",
+   "name": "Cannes Film Festival",
+   "short": "Cannes",
+   "country": "France",
+   "edition": "2026 Cannes Film Festival",
+   "year": 2026,
+   "url": "https://en.wikipedia.org/wiki/2026_Cannes_Film_Festival",
+   "qid": "Q138481168",
+   "start": "2026-05-12",
+   "end": "2026-05-23",
+   "site": "https://www.festival-cannes.com",
+   "prize": "Palme d'Or",
+   "sections": [
+    "In Competition"
+   ],
+   "films": [
+    {
+     "t": "All of a Sudden",
+     "o": "Soudain / 急に具合が悪くなる",
+     "wp": "All of a Sudden (2026 film)",
+     "dir": [
+      "Ryusuke Hamaguchi"
+     ],
+     "dop": [
+      "Alan Guichaoua"
+     ],
+     "c": "France, Japan, Germany, Belgium",
+     "won": [
+      "Best Actress"
+     ],
+     "nom": [
+      "Palme d'Or"
+     ]
+    },
+    {
+     "t": "Another Day",
+     "o": "Garance",
+     "wp": "Another Day (2026 film)",
+     "dir": [
+      "Jeanne Herry"
+     ],
+     "dop": [
+      "Antoine Cormier"
+     ],
+     "c": "France",
+     "won": [],
+     "nom": [
+      "Palme d'Or"
+     ]
+    },
+    {
+     "t": "The Beloved",
+     "o": "El ser querido",
+     "wp": "The Beloved (2026 film)",
+     "dir": [
+      "Rodrigo Sorogoyen"
+     ],
+     "dop": [
+      "Álex de Pablo"
+     ],
+     "c": "Spain, France",
+     "won": [],
+     "nom": [
+      "Palme d'Or"
+     ]
+    },
+    {
+     "t": "The Birthday Party",
+     "o": "Histoires de la Nuit",
+     "wp": "The Birthday Party (2026 film)",
+     "dir": [
+      "Léa Mysius"
+     ],
+     "dop": [
+      "Paul Guilhaume"
+     ],
+     "c": "France",
+     "won": [],
+     "nom": [
+      "Palme d'Or"
+     ]
+    },
+    {
+     "t": "Bitter Christmas",
+     "o": "Amarga Navidad",
+     "wp": "Bitter Christmas",
+     "dir": [
+      "Pedro Almodóvar"
+     ],
+     "dop": [
+      "Pau Esteve Birba"
+     ],
+     "c": "Spain",
+     "won": [],
+     "nom": [
+      "Palme d'Or"
+     ]
+    },
+    {
+     "t": "La bola negra",
+     "wp": "La bola negra",
+     "dir": [
+      "Javier Calvo",
+      "Javier Ambrossi"
+     ],
+     "dop": [
+      "Gris Jordana"
+     ],
+     "c": "Spain, France",
+     "won": [
+      "Best Director"
+     ],
+     "nom": [
+      "Palme d'Or"
+     ]
+    },
+    {
+     "t": "Coward",
+     "wp": "Coward (2026 film)",
+     "dir": [
+      "Lukas Dhont"
+     ],
+     "dop": [
+      "Frank van den Eeden"
+     ],
+     "c": "Belgium, France, Netherlands",
+     "won": [
+      "Best Actor"
+     ],
+     "nom": [
+      "Palme d'Or"
+     ]
+    },
+    {
+     "t": "The Dreamed Adventure",
+     "o": "Das Geträumte Abenteuer",
+     "wp": "The Dreamed Adventure",
+     "dir": [
+      "Valeska Grisebach"
+     ],
+     "dop": [
+      "Bernhard Keller"
+     ],
+     "c": "Germany, France, Austria, Bulgaria",
+     "won": [
+      "Jury Prize"
+     ],
+     "nom": [
+      "Palme d'Or"
+     ]
+    },
+    {
+     "t": "Fatherland",
+     "o": "Vaterland",
+     "wp": "Fatherland (2026 film)",
+     "dir": [
+      "Paweł Pawlikowski"
+     ],
+     "dop": [
+      "Łukasz Żal"
+     ],
+     "c": "Poland, France, Italy, Germany",
+     "won": [
+      "Best Director"
+     ],
+     "nom": [
+      "Palme d'Or"
+     ]
+    },
+    {
+     "t": "Fjord",
+     "wp": "Fjord (film)",
+     "dir": [
+      "Cristian Mungiu"
+     ],
+     "dop": [
+      "Tudor Vladimir Panduru"
+     ],
+     "c": "Romania, Norway, Denmark, Finland, France, Sweden",
+     "won": [
+      "Palme d'Or"
+     ],
+     "nom": [
+      "Palme d'Or"
+     ]
+    },
+    {
+     "t": "Gentle Monster",
+     "wp": "Gentle Monster (film)",
+     "dir": [
+      "Marie Kreutzer"
+     ],
+     "dop": [
+      "Judith Kaufmann"
+     ],
+     "c": "Austria, France, Germany",
+     "won": [],
+     "nom": [
+      "Palme d'Or"
+     ]
+    },
+    {
+     "t": "Hope",
+     "o": "호프",
+     "wp": "Hope (2026 film)",
+     "dir": [
+      "Na Hong-jin"
+     ],
+     "dop": [
+      "Hong Kyung-pyo"
+     ],
+     "c": "South Korea",
+     "won": [],
+     "nom": [
+      "Palme d'Or"
+     ]
+    },
+    {
+     "t": "The Man I Love",
+     "wp": "The Man I Love (2026 film)",
+     "dir": [
+      "Ira Sachs"
+     ],
+     "dop": [
+      "Josée Deshaies"
+     ],
+     "c": "United States, France",
+     "won": [],
+     "nom": [
+      "Palme d'Or"
+     ]
+    },
+    {
+     "t": "A Man of His Time",
+     "o": "Notre Salut",
+     "wp": "A Man of His Time",
+     "dir": [
+      "Emmanuel Marre"
+     ],
+     "dop": [
+      "Olivier Boonjingp"
+     ],
+     "c": "Belgium, France",
+     "won": [
+      "Best Screenplay"
+     ],
+     "nom": [
+      "Palme d'Or"
+     ]
+    },
+    {
+     "t": "Minotaur",
+     "o": "Минотавр",
+     "wp": "Minotaur (2026 film)",
+     "dir": [
+      "Andrey Zvyagintsev"
+     ],
+     "dop": [
+      "Mikhail Krichman"
+     ],
+     "c": "France, Latvia, Germany",
+     "won": [
+      "Grand Prix"
+     ],
+     "nom": [
+      "Palme d'Or"
+     ]
+    },
+    {
+     "t": "Moulin",
+     "wp": "Moulin (2026 film)",
+     "dir": [
+      "László Nemes"
+     ],
+     "dop": [
+      "Mátyás Erdély"
+     ],
+     "c": "France",
+     "won": [],
+     "nom": [
+      "Palme d'Or"
+     ]
+    },
+    {
+     "t": "Nagi Notes",
+     "o": "ナギダイアリー",
+     "wp": "Nagi Notes",
+     "dir": [
+      "Koji Fukada"
+     ],
+     "dop": [
+      "Hidetoshi Shinomiya"
+     ],
+     "c": "Japan, Singapore, Philippines, Thailand, France",
+     "won": [],
+     "nom": [
+      "Palme d'Or"
+     ]
+    },
+    {
+     "t": "Paper Tiger",
+     "wp": "Paper Tiger (2026 film)",
+     "dir": [
+      "James Gray"
+     ],
+     "dop": [
+      "Joaquín Baca-Asay"
+     ],
+     "c": "United States, Brazil",
+     "won": [],
+     "nom": [
+      "Palme d'Or"
+     ]
+    },
+    {
+     "t": "Parallel Tales",
+     "o": "Histoires Parallèles",
+     "wp": "Parallel Tales",
+     "dir": [
+      "Asghar Farhadi"
+     ],
+     "dop": [
+      "Guillaume Deffontaines"
+     ],
+     "c": "France, United States, Italy, Belgium",
+     "won": [],
+     "nom": [
+      "Palme d'Or"
+     ]
+    },
+    {
+     "t": "Sheep in the Box",
+     "o": "箱の中の羊",
+     "wp": "Sheep in the Box",
+     "dir": [
+      "Hirokazu Kore-eda"
+     ],
+     "dop": [
+      "Ryûto Kondô"
+     ],
+     "c": "Japan",
+     "won": [],
+     "nom": [
+      "Palme d'Or"
+     ]
+    },
+    {
+     "t": "The Unknown",
+     "o": "L'Inconnue",
+     "wp": "The Unknown (2026 film)",
+     "dir": [
+      "Arthur Harari"
+     ],
+     "dop": [
+      "Tom Harari"
+     ],
+     "c": "France, Italy",
+     "won": [],
+     "nom": [
+      "Palme d'Or"
+     ]
+    },
+    {
+     "t": "A Woman's Life",
+     "o": "La Vie d'une Femme",
+     "wp": "A Woman's Life (2026 film)",
+     "dir": [
+      "Charline Bourgeois-Tacquet"
+     ],
+     "dop": [
+      "Noé Bach"
+     ],
+     "c": "France, Belgium",
+     "won": [],
+     "nom": [
+      "Palme d'Or"
+     ]
+    }
+   ],
+   "cine": [],
+   "winners": [
+    {
+     "a": "Palme d'Or",
+     "films": [
+      "Fjord"
+     ],
+     "who": "Cristian Mungiu"
+    },
+    {
+     "a": "Grand Prix",
+     "films": [
+      "Minotaur"
+     ],
+     "who": "Andrey Zvyagintsev"
+    },
+    {
+     "a": "Jury Prize",
+     "films": [
+      "The Dreamed Adventure"
+     ],
+     "who": "Valeska Grisebach"
+    },
+    {
+     "a": "Best Director",
+     "films": [
+      "La bola negra"
+     ],
+     "who": "Javier Calvo and Javier Ambrossi"
+    },
+    {
+     "a": "Best Director",
+     "films": [
+      "Fatherland"
+     ],
+     "who": "Paweł Pawlikowski"
+    },
+    {
+     "a": "Best Actress",
+     "films": [
+      "All of a Sudden"
+     ],
+     "who": "Virginie Efira and Tao Okamoto"
+    },
+    {
+     "a": "Best Actor",
+     "films": [
+      "Coward"
+     ],
+     "who": "Emmanuel Macchia and Valentin Campagne"
+    },
+    {
+     "a": "Best Screenplay",
+     "films": [
+      "A Man of His Time"
+     ],
+     "who": "Emmanuel Marre"
+    }
+   ],
+   "status": "past"
+  },
+  {
+   "id": "berlin",
+   "name": "Berlin International Film Festival",
+   "short": "Berlinale",
+   "country": "Germany",
+   "edition": "76th Berlin International Film Festival",
+   "year": 2026,
+   "url": "https://en.wikipedia.org/wiki/76th_Berlin_International_Film_Festival",
+   "qid": "Q134698151",
+   "start": "2026-02-12",
+   "end": "2026-02-22",
+   "site": "https://www.berlinale.de/en/home.html",
+   "prize": "Golden Bear",
+   "sections": [
+    "Main Competition"
+   ],
+   "films": [
+    {
+     "t": "At the Sea",
+     "wp": "At the Sea",
+     "dir": [
+      "Kornél Mundruczó"
+     ],
+     "dop": [
+      "Yorick Le Saux"
+     ],
+     "c": "United States, Hungary",
+     "won": [],
+     "nom": [
+      "Golden Bear"
+     ]
+    },
+    {
+     "t": "Dao",
+     "wp": "Dao (2026 film)",
+     "dir": [
+      "Alain Gomis"
+     ],
+     "dop": [
+      "Amath Niane",
+      "Céline Bozon",
+      "Mabeye Deme"
+     ],
+     "c": "France, Guinea-Bissau, Senegal",
+     "won": [],
+     "nom": [
+      "Golden Bear"
+     ]
+    },
+    {
+     "t": "Dust",
+     "wp": "Dust (2026 film)",
+     "dir": [
+      "Anke Blondé"
+     ],
+     "dop": [
+      "Frank van den Eeden"
+     ],
+     "c": "Belgium, Greece, Poland, United Kingdom",
+     "won": [],
+     "nom": [
+      "Golden Bear"
+     ]
+    },
+    {
+     "t": "Everybody Digs Bill Evans",
+     "wp": "Everybody Digs Bill Evans (film)",
+     "dir": [
+      "Grant Gee"
+     ],
+     "dop": [
+      "Piers McGrail"
+     ],
+     "c": "Ireland, United Kingdom",
+     "won": [
+      "Silver Bear for Best Director"
+     ],
+     "nom": [
+      "Golden Bear"
+     ]
+    },
+    {
+     "t": "Home Stories",
+     "o": "Etwas ganz Besonderes",
+     "wp": "Home Stories",
+     "dir": [
+      "Eva Trobisch"
+     ],
+     "dop": [
+      "Adrian Campean"
+     ],
+     "c": "Germany",
+     "won": [],
+     "nom": [
+      "Golden Bear"
+     ]
+    },
+    {
+     "t": "In a Whisper",
+     "o": "À voix basse",
+     "wp": "In a Whisper (2026 film)",
+     "dir": [
+      "Leyla Bouzid"
+     ],
+     "dop": [
+      "Sébastien Goepfert"
+     ],
+     "c": "France, Tunisia",
+     "won": [],
+     "nom": [
+      "Golden Bear"
+     ]
+    },
+    {
+     "t": "Josephine",
+     "wp": "Josephine (2026 film)",
+     "dir": [
+      "Beth de Araújo"
+     ],
+     "dop": [
+      "Greta Zozula"
+     ],
+     "c": "United States",
+     "won": [],
+     "nom": [
+      "Golden Bear"
+     ]
+    },
+    {
+     "t": "The Loneliest Man in Town",
+     "o": "Wiener Blues – The Loneliest Man in Town",
+     "wp": "The Loneliest Man in Town",
+     "dir": [
+      "Tizza Covi",
+      "Rainer Frimmel"
+     ],
+     "dop": [
+      "Rainer Frimmel"
+     ],
+     "c": "Austria",
+     "won": [],
+     "nom": [
+      "Golden Bear"
+     ]
+    },
+    {
+     "t": "Flies",
+     "o": "Moscas",
+     "wp": "Flies (2026 film)",
+     "dir": [
+      "Fernando Eimbcke"
+     ],
+     "dop": [
+      "Maria Secco"
+     ],
+     "c": "Mexico",
+     "won": [],
+     "nom": [
+      "Golden Bear"
+     ]
+    },
+    {
+     "t": "My Wife Cries",
+     "o": "Meine Frau weint",
+     "wp": "My Wife Cries",
+     "dir": [
+      "Angela Schanelec"
+     ],
+     "dop": [
+      "Marius Panduru"
+     ],
+     "c": "Germany, France",
+     "won": [],
+     "nom": [
+      "Golden Bear"
+     ]
+    },
+    {
+     "t": "A New Dawn",
+     "o": "花緑青が明ける日に",
+     "wp": "A New Dawn (film)",
+     "dir": [
+      "Yoshitoshi Shinomiya"
+     ],
+     "dop": [
+      "Anna Tomizaki"
+     ],
+     "c": "France, Japan",
+     "won": [],
+     "nom": [
+      "Golden Bear"
+     ]
+    },
+    {
+     "t": "Nightborn",
+     "o": "Yön Lapsi",
+     "wp": "Nightborn",
+     "dir": [
+      "Hanna Bergholm"
+     ],
+     "dop": [
+      "Pietari Peltola"
+     ],
+     "c": "Finland, France, Lithuania, United Kingdom",
+     "won": [],
+     "nom": [
+      "Golden Bear"
+     ]
+    },
+    {
+     "t": "Nina Roza",
+     "wp": "Nina Roza",
+     "dir": [
+      "Geneviève Dulude-De Celles"
+     ],
+     "dop": [
+      "Alexandre Nour Desjardins"
+     ],
+     "c": "Belgium, Bulgaria, Canada, Italy",
+     "won": [
+      "Silver Bear for Best Screenplay"
+     ],
+     "nom": [
+      "Golden Bear"
+     ]
+    },
+    {
+     "t": "Queen at Sea",
+     "wp": "Queen at Sea",
+     "dir": [
+      "Lance Hammer"
+     ],
+     "dop": [
+      "Adolpho Veloso"
+     ],
+     "c": "United Kingdom, United States",
+     "won": [
+      "Silver Bear Jury Prize",
+      "Silver Bear for Best Supporting Performance"
+     ],
+     "nom": [
+      "Golden Bear"
+     ]
+    },
+    {
+     "t": "Rose",
+     "wp": "Rose (2026 film)",
+     "dir": [
+      "Markus Schleinzer"
+     ],
+     "dop": [
+      "Gerald Kerkletz"
+     ],
+     "c": "Austria, Germany",
+     "won": [
+      "Silver Bear for Best Leading Performance"
+     ],
+     "nom": [
+      "Golden Bear"
+     ]
+    },
+    {
+     "t": "Rosebush Pruning",
+     "wp": "Rosebush Pruning",
+     "dir": [
+      "Karim Aïnouz"
+     ],
+     "dop": [
+      "Hélène Louvart"
+     ],
+     "c": "Germany, Italy, Spain, United Kingdom",
+     "won": [],
+     "nom": [
+      "Golden Bear"
+     ]
+    },
+    {
+     "t": "Soumsoum, the Night of the Stars",
+     "o": "Soumsoum, la nuit des astres",
+     "wp": "Soumsoum, the Night of the Stars",
+     "dir": [
+      "Mahamat-Saleh Haroun"
+     ],
+     "dop": [
+      "Mathieu Giombini"
+     ],
+     "c": "Chad, France",
+     "won": [],
+     "nom": [
+      "Golden Bear"
+     ]
+    },
+    {
+     "t": "Salvation",
+     "o": "Kurtuluş",
+     "wp": "Salvation (2026 film)",
+     "dir": [
+      "Emin Alper"
+     ],
+     "dop": [
+      "Ahmet Sesigürgil",
+      "Barış Aygen"
+     ],
+     "c": "France, Greece, Netherlands, Saudi Arabia, Sweden, Turkey",
+     "won": [
+      "Silver Bear Grand Jury Prize"
+     ],
+     "nom": [
+      "Golden Bear"
+     ]
+    },
+    {
+     "t": "Yellow Letters",
+     "o": "Gelbe Briefe",
+     "wp": "Yellow Letters",
+     "dir": [
+      "İlker Çatak"
+     ],
+     "dop": [
+      "Judith Kaufmann"
+     ],
+     "c": "Germany, France, Turkey",
+     "won": [
+      "Golden Bear"
+     ],
+     "nom": [
+      "Golden Bear"
+     ]
+    },
+    {
+     "t": "We Are All Strangers",
+     "o": "我们不是陌生人",
+     "wp": "We Are All Strangers",
+     "dir": [
+      "Anthony Chen"
+     ],
+     "dop": [
+      "Teoh Gay Hian"
+     ],
+     "c": "Singapore",
+     "won": [],
+     "nom": [
+      "Golden Bear"
+     ]
+    },
+    {
+     "t": "Wolfram",
+     "wp": "Wolfram (film)",
+     "dir": [
+      "Warwick Thornton"
+     ],
+     "dop": [
+      "Warwick Thornton"
+     ],
+     "c": "Australia",
+     "won": [],
+     "nom": [
+      "Golden Bear"
+     ]
+    },
+    {
+     "t": "Yo (Love Is a Rebellious Bird)",
+     "wp": "Yo (Love Is a Rebellious Bird)",
+     "dir": [
+      "Anna Fitch",
+      "Banker White"
+     ],
+     "dop": [
+      "Banker White"
+     ],
+     "c": "United States",
+     "won": [
+      "Silver Bear for Outstanding Artistic Contribution"
+     ],
+     "nom": [
+      "Golden Bear"
+     ]
+    }
+   ],
+   "cine": [
+    {
+     "a": "Silver Bear for Outstanding Artistic Contribution",
+     "who": "Anna Fitch and Banker White",
+     "film": "Yo (Love Is a Rebellious Bird)",
+     "winner": true
+    }
+   ],
+   "winners": [
+    {
+     "a": "Golden Bear",
+     "films": [
+      "Yellow Letters"
+     ],
+     "who": "İlker Çatak"
+    },
+    {
+     "a": "Silver Bear Grand Jury Prize",
+     "films": [
+      "Salvation"
+     ],
+     "who": "Emin Alper"
+    },
+    {
+     "a": "Silver Bear Jury Prize",
+     "films": [
+      "Queen at Sea"
+     ],
+     "who": "Lance Hammer"
+    },
+    {
+     "a": "Silver Bear for Best Director",
+     "films": [
+      "Everybody Digs Bill Evans"
+     ],
+     "who": "Grant Gee"
+    },
+    {
+     "a": "Silver Bear for Best Leading Performance",
+     "films": [
+      "Rose"
+     ],
+     "who": "Sandra Hüller"
+    },
+    {
+     "a": "Silver Bear for Best Supporting Performance",
+     "films": [
+      "Queen at Sea"
+     ],
+     "who": "Anna Calder-Marshall"
+    },
+    {
+     "a": "Silver Bear for Best Supporting Performance",
+     "films": [
+      "Queen at Sea"
+     ],
+     "who": "Tom Courtenay"
+    },
+    {
+     "a": "Silver Bear for Best Screenplay",
+     "films": [
+      "Nina Roza"
+     ],
+     "who": "Geneviève Dulude-De Celles"
+    },
+    {
+     "a": "Silver Bear for Outstanding Artistic Contribution",
+     "films": [
+      "Yo (Love Is a Rebellious Bird)"
+     ],
+     "who": "Anna Fitch and Banker White"
+    }
+   ],
+   "status": "past"
+  },
+  {
+   "id": "rotterdam",
+   "name": "International Film Festival Rotterdam",
+   "short": "Rotterdam",
+   "country": "Netherlands",
+   "edition": "55th International Film Festival Rotterdam",
+   "year": 2026,
+   "url": "https://en.wikipedia.org/wiki/55th_International_Film_Festival_Rotterdam",
+   "qid": "Q136695406",
+   "start": "2026-01-29",
+   "end": "2026-02-08",
+   "site": "https://iffr.com/",
+   "prize": "Tiger Award",
+   "sections": [
+    "Tiger Competition"
+   ],
+   "films": [
+    {
+     "t": "La belle année",
+     "wp": "",
+     "dir": [
+      "Angelica Ruffier"
+     ],
+     "c": "Sweden, Norway",
+     "won": [
+      "Special Jury Awards"
+     ],
+     "nom": [
+      "Tiger Award"
+     ],
+     "dop": []
+    },
+    {
+     "t": "A Fading Man",
+     "wp": "",
+     "dir": [
+      "Welf Reinhart"
+     ],
+     "c": "Germany",
+     "won": [],
+     "nom": [
+      "Tiger Award"
+     ],
+     "dop": []
+    },
+    {
+     "t": "The Gymnast",
+     "wp": "The Gymnast (2026 film)",
+     "dir": [
+      "Charlotte Glynn"
+     ],
+     "c": "United States",
+     "won": [],
+     "nom": [
+      "Tiger Award"
+     ],
+     "dop": [
+      "Kayla Hoff"
+     ]
+    },
+    {
+     "t": "A Messy Tribute to Motherly Love",
+     "wp": "",
+     "dir": [
+      "Dan Geesin"
+     ],
+     "c": "Netherlands, Germany, Belgium",
+     "won": [],
+     "nom": [
+      "Tiger Award"
+     ],
+     "dop": []
+    },
+    {
+     "t": "My Semba",
+     "wp": "",
+     "dir": [
+      "Hugo Salvaterra"
+     ],
+     "c": "Angola",
+     "won": [],
+     "nom": [
+      "Tiger Award"
+     ],
+     "dop": []
+    },
+    {
+     "t": "Nangong Cheng",
+     "wp": "",
+     "dir": [
+      "Shao Pan"
+     ],
+     "c": "China",
+     "won": [],
+     "nom": [
+      "Tiger Award"
+     ],
+     "dop": []
+    },
+    {
+     "t": "O profeta",
+     "wp": "",
+     "dir": [
+      "Ique Langa"
+     ],
+     "c": "Mozambique, South Africa, Qatar",
+     "won": [],
+     "nom": [
+      "Tiger Award"
+     ],
+     "dop": []
+    },
+    {
+     "t": "Roid",
+     "wp": "Roid (film)",
+     "dir": [
+      "Mejbaur Rahman Sumon"
+     ],
+     "c": "Bangladesh",
+     "won": [],
+     "nom": [
+      "Tiger Award"
+     ],
+     "dop": [
+      "Xoaher Musavvir"
+     ]
+    },
+    {
+     "t": "Supporting Role",
+     "wp": "Supporting Role",
+     "dir": [
+      "Ana Urushadze"
+     ],
+     "c": "Georgia, Estonia, Turkey, Switzerland, United States",
+     "won": [
+      "Special Jury Awards",
+      "FIPRESCI Award"
+     ],
+     "nom": [
+      "Tiger Award"
+     ],
+     "dop": [
+      "Rein Kotov"
+     ]
+    },
+    {
+     "t": "Unerasable!",
+     "wp": "",
+     "dir": [
+      "Socrates Saint-Wulfstan Drakos"
+     ],
+     "c": "Belgium, Thailand, Sweden",
+     "won": [],
+     "nom": [
+      "Tiger Award"
+     ],
+     "dop": []
+    },
+    {
+     "t": "Variations on a Theme",
+     "wp": "",
+     "dir": [
+      "Jason Jacobs",
+      "Devon Delmar"
+     ],
+     "c": "South Africa, Netherlands, Qatar",
+     "won": [
+      "Tiger Award"
+     ],
+     "nom": [
+      "Tiger Award"
+     ],
+     "dop": []
+    },
+    {
+     "t": "Yellow Cake",
+     "wp": "",
+     "dir": [
+      "Tiago Melo"
+     ],
+     "c": "Brazil",
+     "won": [],
+     "nom": [
+      "Tiger Award"
+     ],
+     "dop": []
+    }
+   ],
+   "cine": [],
+   "winners": [
+    {
+     "a": "Tiger Award",
+     "films": [
+      "Variations on a Theme!"
+     ],
+     "who": "Jason Jacobs and Devon Delmar, South Africa, Netherlands, Qatar"
+    },
+    {
+     "a": "Special Jury Awards",
+     "films": [
+      "La belle année"
+     ],
+     "who": "Angelica Ruffier, Sweden, Norway"
+    },
+    {
+     "a": "Special Jury Awards",
+     "films": [
+      "Supporting Role"
+     ],
+     "who": "Ana Urushadze, Georgia, Estonia, Turkey, Switzerland, United States"
+    },
+    {
+     "a": "FIPRESCI Award",
+     "films": [
+      "Supporting Role"
+     ],
+     "who": "Ana Urushadze, Georgia, Estonia, Turkey, Switzerland, United States"
+    }
+   ],
+   "status": "past"
+  },
+  {
+   "id": "sundance",
+   "name": "Sundance Film Festival",
+   "short": "Sundance",
+   "country": "United States",
+   "edition": "2026 Sundance Film Festival",
+   "year": 2026,
+   "url": "https://en.wikipedia.org/wiki/2026_Sundance_Film_Festival",
+   "qid": "Q135339880",
+   "start": "2026-01-22",
+   "end": "2026-02-01",
+   "site": "https://www.sundance.org/festivals/sundance-film-festival",
+   "prize": "Grand Jury Prize",
+   "sections": [
+    "U.S. Dramatic Competition",
+    "World Cinema Dramatic Competition"
+   ],
+   "films": [
+    {
+     "t": "Bedford Park",
+     "wp": "Bedford Park (film)",
+     "dir": [
+      "Stephanie Ahn"
+     ],
+     "dop": [
+      "David McFarland"
+     ],
+     "c": "United States",
+     "sec": "U.S. Dramatic Competition",
+     "won": [
+      "U.S. Dramatic Special Jury Award for Debut Feature"
+     ],
+     "nom": [
+      "Grand Jury Prize"
+     ]
+    },
+    {
+     "t": "Carousel",
+     "wp": "Carousel (2026 film)",
+     "dir": [
+      "Rachel Lambert"
+     ],
+     "dop": [
+      "Dustin Lane"
+     ],
+     "c": "United States",
+     "sec": "U.S. Dramatic Competition",
+     "won": [],
+     "nom": [
+      "Grand Jury Prize"
+     ]
+    },
+    {
+     "t": "The Friend's House Is Here",
+     "wp": "The Friend's House Is Here",
+     "dir": [
+      "Hossein Keshavarz",
+      "Maryam Ataei"
+     ],
+     "dop": [
+      "Ali Ehsani"
+     ],
+     "c": "United States, Iran",
+     "sec": "U.S. Dramatic Competition",
+     "won": [
+      "U.S. Dramatic Special Jury Award for Ensemble Cast"
+     ],
+     "nom": [
+      "Grand Jury Prize"
+     ]
+    },
+    {
+     "t": "Ha-Chan, Shake Your Booty!",
+     "wp": "Ha-Chan, Shake Your Booty!",
+     "dir": [
+      "Josef Kubota Wladyka"
+     ],
+     "dop": [
+      "Daniel Satinoff"
+     ],
+     "c": "United States",
+     "sec": "U.S. Dramatic Competition",
+     "won": [
+      "U.S. Dramatic Directing Award"
+     ],
+     "nom": [
+      "Grand Jury Prize"
+     ]
+    },
+    {
+     "t": "Hot Water",
+     "wp": "Hot Water (2026 film)",
+     "dir": [
+      "Ramzi Bashour"
+     ],
+     "dop": [
+      "Alfonso Herrera Salcedo"
+     ],
+     "c": "United States",
+     "sec": "U.S. Dramatic Competition",
+     "won": [],
+     "nom": [
+      "Grand Jury Prize"
+     ]
+    },
+    {
+     "t": "Josephine",
+     "wp": "Josephine (2026 film)",
+     "dir": [
+      "Beth de Araújo"
+     ],
+     "dop": [
+      "Greta Zozula"
+     ],
+     "c": "United States",
+     "sec": "U.S. Dramatic Competition",
+     "won": [
+      "U.S. Dramatic"
+     ],
+     "nom": [
+      "Grand Jury Prize"
+     ]
+    },
+    {
+     "t": "The Musical",
+     "wp": "The Musical (2026 film)",
+     "dir": [
+      "Giselle Bonilla"
+     ],
+     "dop": [
+      "Tu Do"
+     ],
+     "c": "United States",
+     "sec": "U.S. Dramatic Competition",
+     "won": [],
+     "nom": [
+      "Grand Jury Prize"
+     ]
+    },
+    {
+     "t": "Run Amok",
+     "wp": "Run Amok (film)",
+     "dir": [
+      "NB Mager"
+     ],
+     "dop": [
+      "Shachar Langlev"
+     ],
+     "c": "United States",
+     "sec": "U.S. Dramatic Competition",
+     "won": [],
+     "nom": [
+      "Grand Jury Prize"
+     ]
+    },
+    {
+     "t": "Take Me Home",
+     "wp": "Take Me Home (2026 film)",
+     "dir": [
+      "Liz Sargent"
+     ],
+     "dop": [
+      "Farhad Ahmed Dehlvi"
+     ],
+     "c": "United States",
+     "sec": "U.S. Dramatic Competition",
+     "won": [
+      "Waldo Salt Screenwriting Award"
+     ],
+     "nom": [
+      "Grand Jury Prize"
+     ]
+    },
+    {
+     "t": "Union County",
+     "wp": "Union County (film)",
+     "dir": [
+      "Adam Meeks"
+     ],
+     "dop": [
+      "Stefan Weinberger"
+     ],
+     "c": "United States",
+     "sec": "U.S. Dramatic Competition",
+     "won": [],
+     "nom": [
+      "Grand Jury Prize"
+     ]
+    },
+    {
+     "t": "Big Girls Don't Cry",
+     "wp": "Big Girls Don't Cry (2026 film)",
+     "dir": [
+      "Paloma Schneideman"
+     ],
+     "dop": [
+      "Maria Ines Manchego"
+     ],
+     "c": "New Zealand",
+     "sec": "World Cinema Dramatic Competition",
+     "won": [],
+     "nom": [
+      "Grand Jury Prize"
+     ]
+    },
+    {
+     "t": "Extra Geography",
+     "wp": "Extra Geography",
+     "dir": [
+      "Molly Manners"
+     ],
+     "dop": [],
+     "c": "United Kingdom",
+     "sec": "World Cinema Dramatic Competition",
+     "won": [],
+     "nom": [
+      "Grand Jury Prize"
+     ]
+    },
+    {
+     "t": "Filipiñana",
+     "wp": "Filipiñana",
+     "dir": [
+      "Rafael Manuel"
+     ],
+     "dop": [
+      "Xenia Patricia"
+     ],
+     "c": "Singapore, United Kingdom, Philippines, France, Netherlands",
+     "sec": "World Cinema Dramatic Competition",
+     "won": [
+      "World Cinema Dramatic Special Jury Award for Creative Vision"
+     ],
+     "nom": [
+      "Grand Jury Prize"
+     ]
+    },
+    {
+     "t": "Hold onto Me",
+     "o": "Κράτα Με",
+     "wp": "Hold onto Me",
+     "dir": [
+      "Myrsini Aristidou"
+     ],
+     "dop": [
+      "Lasse Ulvedal Tolbøll"
+     ],
+     "c": "Cyprus, Denmark, Greece",
+     "sec": "World Cinema Dramatic Competition",
+     "won": [
+      "World Cinema Dramatic"
+     ],
+     "nom": [
+      "Grand Jury Prize"
+     ]
+    },
+    {
+     "t": "How to Divorce During the War",
+     "o": "Skyrybos karo metu",
+     "wp": "How to Divorce During the War",
+     "dir": [
+      "Andrius Blaževičius"
+     ],
+     "dop": [
+      "Narvydas Naujalis"
+     ],
+     "c": "Lithuania, Luxembourg, Ireland, Czech Republic",
+     "sec": "World Cinema Dramatic Competition",
+     "won": [
+      "World Cinema Dramatic Directing Award"
+     ],
+     "nom": [
+      "Grand Jury Prize"
+     ]
+    },
+    {
+     "t": "The Huntress",
+     "o": "La Cazadora",
+     "wp": "The Huntress (2026 film)",
+     "dir": [
+      "Suzanne Andrews Correa"
+     ],
+     "dop": [
+      "Maria Sarasvati Herrera"
+     ],
+     "c": "Mexico, United States",
+     "sec": "World Cinema Dramatic Competition",
+     "won": [],
+     "nom": [
+      "Grand Jury Prize"
+     ]
+    },
+    {
+     "t": "LADY",
+     "wp": "Lady (2026 film)",
+     "dir": [
+      "Olive Nwosu"
+     ],
+     "dop": [
+      "Alana Mejia Gonzalez"
+     ],
+     "c": "United Kingdom, Nigeria",
+     "sec": "World Cinema Dramatic Competition",
+     "won": [
+      "World Cinema Dramatic Special Jury Award for Acting Ensemble"
+     ],
+     "nom": [
+      "Grand Jury Prize"
+     ]
+    },
+    {
+     "t": "Levitating",
+     "o": "Para Perasuk",
+     "wp": "Levitating (film)",
+     "dir": [
+      "Wregas Bhanuteja"
+     ],
+     "dop": [
+      "Gunnar Nimpuno"
+     ],
+     "c": "Indonesia, Singapore, France",
+     "sec": "World Cinema Dramatic Competition",
+     "won": [],
+     "nom": [
+      "Grand Jury Prize"
+     ]
+    },
+    {
+     "t": "Shame and Money",
+     "wp": "Shame and Money",
+     "dir": [
+      "Visar Morina"
+     ],
+     "dop": [
+      "Janis Mazuch"
+     ],
+     "c": "Germany, Kosovo, Slovenia, Albania, North Macedonia, Belgium",
+     "sec": "World Cinema Dramatic Competition",
+     "won": [
+      "World Cinema Dramatic"
+     ],
+     "nom": [
+      "Grand Jury Prize"
+     ]
+    },
+    {
+     "t": "Tell Me Everything",
+     "o": "עצמאות",
+     "wp": "Tell Me Everything (2026 film)",
+     "dir": [
+      "Moshe Rosenthal"
+     ],
+     "dop": [
+      "Ziv Berkovich"
+     ],
+     "c": "Israel, France",
+     "sec": "World Cinema Dramatic Competition",
+     "won": [],
+     "nom": [
+      "Grand Jury Prize"
+     ]
+    }
+   ],
+   "cine": [],
+   "winners": [
+    {
+     "a": "U.S. Dramatic",
+     "films": [
+      "Josephine"
+     ],
+     "who": "Beth de Araújo"
+    },
+    {
+     "a": "World Cinema Dramatic",
+     "films": [
+      "Shame and Money"
+     ],
+     "who": "Visar Morina"
+    },
+    {
+     "a": "World Cinema Dramatic",
+     "films": [
+      "Hold onto Me"
+     ],
+     "who": "Myrsini Aristidou"
+    },
+    {
+     "a": "U.S. Dramatic Directing Award",
+     "films": [
+      "Ha-chan, Shake Your Booty!"
+     ],
+     "who": "Josef Kubota Wladyka"
+    },
+    {
+     "a": "World Cinema Dramatic Directing Award",
+     "films": [
+      "How to Divorce During the War"
+     ],
+     "who": "Andrius Blaževičius"
+    },
+    {
+     "a": "Waldo Salt Screenwriting Award",
+     "films": [
+      "Take Me Home"
+     ],
+     "who": "U.S. Dramatic: Liz Sargent"
+    },
+    {
+     "a": "U.S. Dramatic Special Jury Award for Ensemble Cast",
+     "films": [
+      "The Friend's House Is Here"
+     ],
+     "who": "the cast of"
+    },
+    {
+     "a": "U.S. Dramatic Special Jury Award for Debut Feature",
+     "films": [
+      "Bedford Park"
+     ],
+     "who": ""
+    },
+    {
+     "a": "World Cinema Dramatic Special Jury Award for Creative Vision",
+     "films": [
+      "Filipiñana"
+     ],
+     "who": ""
+    },
+    {
+     "a": "World Cinema Dramatic Special Jury Award for Acting Ensemble",
+     "films": [
+      "LADY"
+     ],
+     "who": ""
+    }
+   ],
+   "status": "past"
+  },
+  {
+   "id": "red-sea",
+   "name": "Red Sea International Film Festival",
+   "short": "Red Sea",
+   "country": "Saudi Arabia",
+   "edition": "2025 Red Sea International Film Festival",
+   "year": 2025,
+   "url": "https://en.wikipedia.org/wiki/2025_Red_Sea_International_Film_Festival",
+   "qid": "Q137710703",
+   "start": "2025-12-04",
+   "end": "2025-12-13",
+   "site": "",
+   "prize": "Golden Yusr",
+   "sections": [
+    "In Competition"
+   ],
+   "films": [
+    {
+     "t": "A Sad and Beautiful World",
+     "wp": "A Sad and Beautiful World",
+     "dir": [
+      "Cyril Aris"
+     ],
+     "dop": [
+      "Joe Saade"
+     ],
+     "c": "Lebanon, United States, Germany, Saudi Arabia, Qatar",
+     "won": [],
+     "nom": [
+      "Golden Yusr"
+     ]
+    },
+    {
+     "t": "All That's Left of You",
+     "wp": "All That's Left of You",
+     "dir": [
+      "Cherien Dabis"
+     ],
+     "dop": [
+      "Christopher Aoun"
+     ],
+     "c": "Germany, Greece, Jordan, Cyprus, Palestine",
+     "won": [],
+     "nom": [
+      "Golden Yusr"
+     ]
+    },
+    {
+     "t": "Allah Is Not Obliged",
+     "wp": "Allah Is Not Obliged",
+     "dir": [
+      "Zaven Najjar"
+     ],
+     "dop": [],
+     "c": "France, Luxembourg, Belgium, Canada, Saudi Arabia",
+     "won": [],
+     "nom": [
+      "Golden Yusr"
+     ]
+    },
+    {
+     "t": "Barni",
+     "wp": "Barni (film)",
+     "dir": [
+      "Mohammed Sheikh"
+     ],
+     "dop": [
+      "Rafael Mattar"
+     ],
+     "c": "Somalia, Djibouti, United States",
+     "won": [],
+     "nom": [
+      "Golden Yusr"
+     ]
+    },
+    {
+     "t": "Black Rabbit, White Rabbit",
+     "wp": "Black Rabbit, White Rabbit",
+     "dir": [
+      "Shahram Mokri"
+     ],
+     "dop": [
+      "Morteza Gheidi"
+     ],
+     "c": "Tajikistan, United Arab Emirates",
+     "won": [],
+     "nom": [
+      "Golden Yusr"
+     ]
+    },
+    {
+     "t": "Hijra",
+     "wp": "Hijra (film)",
+     "dir": [
+      "Shahad Ameen"
+     ],
+     "dop": [
+      "Miguel I. Littin-Menz"
+     ],
+     "c": "Saudi Arabia, Iraq, Egypt, United Kingdom",
+     "won": [],
+     "nom": [
+      "Golden Yusr"
+     ]
+    },
+    {
+     "t": "Irkalla: Gilgamesh's Dream",
+     "wp": "Irkalla: Gilgamesh's Dream",
+     "dir": [
+      "Mohamed Al-Daradji"
+     ],
+     "dop": [],
+     "c": "Iraq, United Kingdom, France, United Arab Emirates, Saudi Arabia, Qatar",
+     "won": [],
+     "nom": [
+      "Golden Yusr"
+     ]
+    },
+    {
+     "t": "Lost Land",
+     "wp": "Lost Land (film)",
+     "dir": [
+      "Akio Fujimoto"
+     ],
+     "dop": [
+      "Yoshio Kitagawa"
+     ],
+     "c": "Japan, France, Malaysia, Germany",
+     "won": [],
+     "nom": [
+      "Golden Yusr"
+     ]
+    },
+    {
+     "t": "Nighttime Sounds",
+     "wp": "Nighttime Sounds",
+     "dir": [
+      "Zhang Zhongchen"
+     ],
+     "dop": [
+      "Chang Reagon"
+     ],
+     "c": "China",
+     "won": [],
+     "nom": [
+      "Golden Yusr"
+     ]
+    },
+    {
+     "t": "Roqia",
+     "wp": "Roqia",
+     "dir": [
+      "Yanis Koussim"
+     ],
+     "dop": [
+      "Jean-Marie Delorme"
+     ],
+     "c": "France, Algeria, Qatar, Saudi Arabia",
+     "won": [],
+     "nom": [
+      "Golden Yusr"
+     ]
+    },
+    {
+     "t": "Sink",
+     "wp": "Sink (film)",
+     "dir": [
+      "Zain Duraie"
+     ],
+     "dop": [
+      "Farouk Laaridh"
+     ],
+     "c": "Jordan, Saudi Arabia, Qatar, France",
+     "won": [],
+     "nom": [
+      "Golden Yusr"
+     ]
+    },
+    {
+     "t": "The Stories",
+     "wp": "The Stories (film)",
+     "dir": [
+      "Abu Bakr Shawky"
+     ],
+     "dop": [
+      "Wolfgang Thaler"
+     ],
+     "c": "Egypt, France, Austria, Sweden",
+     "won": [],
+     "nom": [
+      "Golden Yusr"
+     ]
+    },
+    {
+     "t": "The World of Love",
+     "wp": "The World of Love",
+     "dir": [
+      "Yoon Ga-eun"
+     ],
+     "dop": [
+      "Kim Ji-hyun"
+     ],
+     "c": "South Korea",
+     "won": [],
+     "nom": [
+      "Golden Yusr"
+     ]
+    },
+    {
+     "t": "Truck Mama",
+     "wp": "Truck Mama",
+     "dir": [
+      "Zippy Nyaruri"
+     ],
+     "dop": [],
+     "c": "Kenya, South Africa, Saudi Arabia, Netherlands",
+     "won": [],
+     "nom": [
+      "Golden Yusr"
+     ]
+    },
+    {
+     "t": "Two Seasons, Two Strangers",
+     "wp": "Two Seasons, Two Strangers",
+     "dir": [
+      "Shô Miyake"
+     ],
+     "dop": [
+      "Yuta Tsukinaga"
+     ],
+     "c": "Japan",
+     "won": [],
+     "nom": [
+      "Golden Yusr"
+     ]
+    },
+    {
+     "t": "Yunan",
+     "wp": "Yunan (film)",
+     "dir": [
+      "Ameer Fakher Eldin"
+     ],
+     "dop": [
+      "Ronald Plante"
+     ],
+     "c": "Germany, Canada, Italy, Palestine, Qatar, Jordan, Saudi Arabia",
+     "won": [],
+     "nom": [
+      "Golden Yusr"
+     ]
+    }
+   ],
+   "cine": [],
+   "winners": [],
+   "status": "past"
+  },
+  {
+   "id": "iffi",
+   "name": "International Film Festival of India",
+   "short": "IFFI Goa",
+   "country": "India",
+   "edition": "56th International Film Festival of India",
+   "year": 2025,
+   "url": "https://en.wikipedia.org/wiki/56th_International_Film_Festival_of_India",
+   "qid": "Q136724136",
+   "start": "2025-11-20",
+   "end": "2025-11-28",
+   "site": "",
+   "prize": "Golden Peacock",
+   "sections": [
+    "International competition"
+   ],
+   "films": [
+    {
+     "t": "Amaran",
+     "o": "Tamil",
+     "wp": "Amaran (2024 film)",
+     "dir": [
+      "Rajkumar Periasamy"
+     ],
+     "dop": [
+      "CH Sai"
+     ],
+     "c": "Raaj Kamal Films International",
+     "won": [],
+     "nom": [
+      "Golden Peacock"
+     ]
+    },
+    {
+     "t": "Amrum",
+     "wp": "Amrum (film)",
+     "dir": [
+      "Fatih Akin"
+     ],
+     "dop": [
+      "Karl Walter Lindenlaub"
+     ],
+     "c": "Germany",
+     "won": [],
+     "nom": [
+      "Golden Peacock"
+     ]
+    },
+    {
+     "t": "C'est Si Bon!",
+     "o": "Moi qui t'aimais",
+     "wp": "",
+     "dir": [
+      "Diane Kurys"
+     ],
+     "dop": [],
+     "c": "France",
+     "won": [],
+     "nom": [
+      "Golden Peacock"
+     ]
+    },
+    {
+     "t": "Gondhal",
+     "o": "गोंधळ",
+     "wp": "Gondhal",
+     "dir": [
+      "Santosh Davakhar"
+     ],
+     "dop": [
+      "Amalendu Chaudhary"
+     ],
+     "c": "India",
+     "won": [
+      "Best Director"
+     ],
+     "nom": [
+      "Golden Peacock"
+     ]
+    },
+    {
+     "t": "Little Trouble Girls",
+     "o": "Kaj ti je deklica",
+     "wp": "Little Trouble Girls",
+     "dir": [
+      "Urška Djukić"
+     ],
+     "dop": [
+      "Lev Predan Kowarski"
+     ],
+     "c": "Slovenia, Italy, Croatia, Serbia",
+     "won": [
+      "Best Actress"
+     ],
+     "nom": [
+      "Golden Peacock"
+     ]
+    },
+    {
+     "t": "Mosquitoes",
+     "o": "Le Bambine",
+     "wp": "Mosquitoes (film)",
+     "dir": [
+      "Valentina Bertani",
+      "Nicole Bertani"
+     ],
+     "dop": [
+      "Marco Bassano",
+      "Luca Costantini"
+     ],
+     "c": "Italy, Switzerland, France",
+     "won": [],
+     "nom": [
+      "Golden Peacock"
+     ]
+    },
+    {
+     "t": "Mother's Baby",
+     "wp": "Mother's Baby",
+     "dir": [
+      "Johanna Moder"
+     ],
+     "dop": [
+      "Robert Oberrainer"
+     ],
+     "c": "Austria, Switzerland, Germany",
+     "won": [],
+     "nom": [
+      "Golden Peacock"
+     ]
+    },
+    {
+     "t": "My Father's Shadow",
+     "wp": "My Father's Shadow",
+     "dir": [
+      "Akinola Davies Jr."
+     ],
+     "dop": [
+      "Jermaine Edwards"
+     ],
+     "c": "United Kingdom, Ireland, Nigeria",
+     "won": [
+      "Special Jury Award"
+     ],
+     "nom": [
+      "Golden Peacock"
+     ]
+    },
+    {
+     "t": "A Poet",
+     "o": "Un Poeta",
+     "wp": "A Poet (film)",
+     "dir": [
+      "Simón Mesa Soto"
+     ],
+     "dop": [
+      "Juan Sarmiento G."
+     ],
+     "c": "Colombia, Germany, Sweden",
+     "won": [
+      "Best Actor"
+     ],
+     "nom": [
+      "Golden Peacock"
+     ]
+    },
+    {
+     "t": "Renoir",
+     "o": "ルノワール",
+     "wp": "Renoir (2025 film)",
+     "dir": [
+      "Chie Hayakawa"
+     ],
+     "dop": [
+      "Hideho Urata"
+     ],
+     "c": "Japan, Australia, France, Singapore, Philippines, Indonesia",
+     "won": [],
+     "nom": [
+      "Golden Peacock"
+     ]
+    },
+    {
+     "t": "Sarkeet",
+     "wp": "Sarkeet",
+     "dir": [
+      "Thamar KV"
+     ],
+     "dop": [
+      "Aeyaz"
+     ],
+     "c": "India",
+     "won": [],
+     "nom": [
+      "Golden Peacock"
+     ]
+    },
+    {
+     "t": "Sham",
+     "wp": "",
+     "dir": [
+      "Takashi Miike"
+     ],
+     "dop": [],
+     "c": "Japan",
+     "won": [],
+     "nom": [
+      "Golden Peacock"
+     ]
+    },
+    {
+     "t": "Skin of Youth",
+     "o": "Ồn Ào Tuổi Trẻ",
+     "wp": "",
+     "dir": [
+      "Ash Mayfair"
+     ],
+     "dop": [],
+     "c": "Vietnam, Singapore, Japan",
+     "won": [
+      "Golden Peacock (Best Film)"
+     ],
+     "nom": [
+      "Golden Peacock"
+     ]
+    },
+    {
+     "t": "Songs of Adam",
+     "wp": "",
+     "dir": [
+      "Oday Rasheed"
+     ],
+     "dop": [],
+     "c": "Iraq",
+     "won": [],
+     "nom": [
+      "Golden Peacock"
+     ]
+    },
+    {
+     "t": "The Visual Feminist Manifesto",
+     "wp": "",
+     "dir": [
+      "Farida Baqi"
+     ],
+     "dop": [],
+     "c": "Syria, Lebanon, Germany",
+     "won": [],
+     "nom": [
+      "Golden Peacock"
+     ]
+    }
+   ],
+   "cine": [],
+   "winners": [
+    {
+     "a": "Golden Peacock (Best Film)",
+     "films": [
+      "Skin of Youth"
+     ],
+     "who": "Ash Mayfair, Vietnam, Singapore, Japan"
+    },
+    {
+     "a": "Best Director",
+     "films": [
+      "Gondhal"
+     ],
+     "who": "Santosh Davakhar, India"
+    },
+    {
+     "a": "Best Actor",
+     "films": [
+      "A Poet"
+     ],
+     "who": "Ubeimar Rios"
+    },
+    {
+     "a": "Best Actress",
+     "films": [
+      "Little Trouble Girls"
+     ],
+     "who": "Jara Sofija Ostan"
+    },
+    {
+     "a": "Special Jury Award",
+     "films": [
+      "My Father's Shadow"
+     ],
+     "who": "Akinola Davies Jr., United Kingdom, Ireland, Nigeria"
+    }
+   ],
+   "status": "past"
+  },
+  {
+   "id": "camerimage",
+   "name": "Camerimage",
+   "short": "Camerimage",
+   "country": "Poland",
+   "focus": true,
+   "edition": "33rd International Film Festival of the Art of Cinematography Camerimage",
+   "year": 2025,
+   "url": "https://en.wikipedia.org/wiki/33rd_International_Film_Festival_of_the_Art_of_Cinematography_Camerimage",
+   "qid": "Q136799017",
+   "start": "2025-11-15",
+   "end": "2025-11-22",
+   "site": "https://camerimage.pl/en/",
+   "prize": "Golden Frog",
+   "sections": [
+    "Main Competition"
+   ],
+   "films": [
+    {
+     "t": "12 Paintings of Enslavement",
+     "o": "12 obrazów zniewolenia",
+     "wp": "",
+     "dir": [
+      "Lech Majewski"
+     ],
+     "dop": [
+      "Lech Majewski",
+      "Paweł Tybora"
+     ],
+     "c": "Poland",
+     "won": [],
+     "nom": [
+      "Golden Frog"
+     ]
+    },
+    {
+     "t": "Anemone",
+     "wp": "Anemone (film)",
+     "dir": [
+      "Ronan Day-Lewis"
+     ],
+     "dop": [
+      "Ben Fordesman"
+     ],
+     "c": "Switzerland, United Kingdom",
+     "note": "opening film",
+     "won": [],
+     "nom": [
+      "Golden Frog"
+     ]
+    },
+    {
+     "t": "Chopin, a Sonata in Paris",
+     "o": "Chopin, Chopin!",
+     "wp": "Chopin, a Sonata in Paris",
+     "dir": [
+      "Michał Kwieciński"
+     ],
+     "dop": [
+      "Michał Sobociński"
+     ],
+     "c": "Poland, France, Spain",
+     "won": [
+      "Bronze Frog"
+     ],
+     "nom": [
+      "Golden Frog"
+     ]
+    },
+    {
+     "t": "A Complete Unknown",
+     "wp": "A Complete Unknown",
+     "dir": [
+      "James Mangold"
+     ],
+     "dop": [
+      "Phedon Papamichael"
+     ],
+     "c": "United States",
+     "won": [],
+     "nom": [
+      "Golden Frog"
+     ]
+    },
+    {
+     "t": "F1",
+     "wp": "F1 (film)",
+     "dir": [
+      "Joseph Kosinski"
+     ],
+     "dop": [
+      "Claudio Miranda"
+     ],
+     "c": "United States",
+     "won": [],
+     "nom": [
+      "Golden Frog"
+     ]
+    },
+    {
+     "t": "Franz",
+     "wp": "Franz (2025 film)",
+     "dir": [
+      "Agnieszka Holland"
+     ],
+     "dop": [
+      "Tomasz Naumiuk"
+     ],
+     "c": "Czech Republic, Poland, Germany",
+     "won": [],
+     "nom": [
+      "Golden Frog"
+     ]
+    },
+    {
+     "t": "Hamnet",
+     "wp": "Hamnet (film)",
+     "dir": [
+      "Chloé Zhao"
+     ],
+     "dop": [
+      "Łukasz Żal"
+     ],
+     "c": "United Kingdom",
+     "won": [],
+     "nom": [
+      "Golden Frog"
+     ]
+    },
+    {
+     "t": "A House of Dynamite",
+     "wp": "A House of Dynamite",
+     "dir": [
+      "Kathryn Bigelow"
+     ],
+     "dop": [
+      "Barry Ackroyd"
+     ],
+     "c": "United States",
+     "won": [],
+     "nom": [
+      "Golden Frog"
+     ]
+    },
+    {
+     "t": "Late Shift",
+     "o": "Heldin",
+     "wp": "Late Shift (film)",
+     "dir": [
+      "Petra Volpe"
+     ],
+     "dop": [
+      "Judith Kaufmann"
+     ],
+     "c": "Switzerland, Germany",
+     "won": [
+      "Golden Frog"
+     ],
+     "nom": [
+      "Golden Frog"
+     ]
+    },
+    {
+     "t": "Mother",
+     "o": "Мајка",
+     "wp": "Mother (2025 film)",
+     "dir": [
+      "Teona Strugar Mitevska"
+     ],
+     "dop": [
+      "Virginie Saint-Martin"
+     ],
+     "c": "Belgium, Macedonia, Sweden, Denmark, India",
+     "won": [],
+     "nom": [
+      "Golden Frog"
+     ]
+    },
+    {
+     "t": "Nuremberg",
+     "wp": "Nuremberg (2025 film)",
+     "dir": [
+      "James Vanderbilt"
+     ],
+     "dop": [
+      "Dariusz Wolski"
+     ],
+     "c": "United States",
+     "won": [],
+     "nom": [
+      "Golden Frog"
+     ]
+    },
+    {
+     "t": "Sinners",
+     "wp": "Sinners (2025 film)",
+     "dir": [
+      "Ryan Coogler"
+     ],
+     "dop": [
+      "Autumn Durald Arkapaw"
+     ],
+     "c": "United States, Australia, Canada",
+     "won": [],
+     "nom": [
+      "Golden Frog"
+     ]
+    },
+    {
+     "t": "Sound of Falling",
+     "o": "In die Sonne schauen",
+     "wp": "Sound of Falling",
+     "dir": [
+      "Mascha Schilinski"
+     ],
+     "dop": [
+      "Fabian Gamper"
+     ],
+     "c": "Germany",
+     "won": [
+      "Silver Frog"
+     ],
+     "nom": [
+      "Golden Frog"
+     ]
+    },
+    {
+     "t": "Springsteen: Deliver Me from Nowhere",
+     "wp": "Springsteen: Deliver Me from Nowhere",
+     "dir": [
+      "Scott Cooper"
+     ],
+     "dop": [
+      "Masanobu Takayanagi"
+     ],
+     "c": "United States",
+     "won": [],
+     "nom": [
+      "Golden Frog"
+     ]
+    }
+   ],
+   "cine": [
+    {
+     "a": "Bronze Frog",
+     "who": "Michał Sobociński",
+     "film": "Chopin, a Sonata in Paris",
+     "winner": true
+    },
+    {
+     "a": "Golden Frog",
+     "who": "Judith Kaufmann",
+     "film": "Late Shift",
+     "winner": true
+    },
+    {
+     "a": "Silver Frog",
+     "who": "Fabian Gamper",
+     "film": "Sound of Falling",
+     "winner": true
+    }
+   ],
+   "winners": [],
+   "status": "past"
+  }
+ ],
+ "comingUp": [],
+ "missing": [],
+ "errs": []
+}

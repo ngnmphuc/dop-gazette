@@ -1,0 +1,1905 @@
+{
+ "films": {
+  "All of a Sudden (2026 film)": {
+   "dop": [
+    "Alan Guichaoua"
+   ],
+   "dir": [
+    "Ryusuke Hamaguchi"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "All of a Sudden (2026 film)"
+  },
+  "Another Day (2026 film)": {
+   "dop": [
+    "Antoine Cormier"
+   ],
+   "dir": [
+    "Jeanne Herry"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Another Day (2026 film)"
+  },
+  "The Beloved (2026 film)": {
+   "dop": [
+    "Álex de Pablo"
+   ],
+   "dir": [
+    "Rodrigo Sorogoyen"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "The Beloved (2026 film)"
+  },
+  "The Birthday Party (2026 film)": {
+   "dop": [
+    "Paul Guilhaume"
+   ],
+   "dir": [
+    "Léa Mysius"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "The Birthday Party (2026 film)"
+  },
+  "Bitter Christmas": {
+   "dop": [
+    "Pau Esteve Birba"
+   ],
+   "dir": [
+    "Pedro Almodóvar"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Bitter Christmas"
+  },
+  "La bola negra": {
+   "dop": [
+    "Gris Jordana"
+   ],
+   "dir": [
+    "Javier Calvo",
+    "Javier Ambrossi"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "La bola negra"
+  },
+  "Coward (2026 film)": {
+   "dop": [
+    "Frank van den Eeden"
+   ],
+   "dir": [
+    "Lukas Dhont"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Coward (2026 film)"
+  },
+  "The Dreamed Adventure": {
+   "dop": [
+    "Bernhard Keller"
+   ],
+   "dir": [
+    "Valeska Grisebach"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "The Dreamed Adventure"
+  },
+  "Fatherland (2026 film)": {
+   "dop": [
+    "Łukasz Żal"
+   ],
+   "dir": [
+    "Paweł Pawlikowski"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Fatherland (2026 film)"
+  },
+  "Fjord (film)": {
+   "dop": [
+    "Tudor Vladimir Panduru"
+   ],
+   "dir": [
+    "Cristian Mungiu"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Fjord (film)"
+  },
+  "Gentle Monster (film)": {
+   "dop": [
+    "Judith Kaufmann"
+   ],
+   "dir": [
+    "Marie Kreutzer"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Gentle Monster (film)"
+  },
+  "Hope (2026 film)": {
+   "dop": [
+    "Hong Kyung-pyo"
+   ],
+   "dir": [
+    "Na Hong-jin"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Hope (2026 film)"
+  },
+  "The Man I Love (2026 film)": {
+   "dop": [
+    "Josée Deshaies"
+   ],
+   "dir": [
+    "Ira Sachs"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "The Man I Love (2026 film)"
+  },
+  "A Man of His Time": {
+   "dop": [
+    "Olivier Boonjingp"
+   ],
+   "dir": [
+    "Emmanuel Marre"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "A Man of His Time"
+  },
+  "Minotaur (2026 film)": {
+   "dop": [
+    "Mikhail Krichman"
+   ],
+   "dir": [
+    "Andrey Zvyagintsev"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Minotaur (2026 film)"
+  },
+  "Moulin (2026 film)": {
+   "dop": [
+    "Mátyás Erdély"
+   ],
+   "dir": [
+    "László Nemes"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Moulin (2026 film)"
+  },
+  "Nagi Notes": {
+   "dop": [
+    "Hidetoshi Shinomiya"
+   ],
+   "dir": [
+    "Koji Fukada"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Nagi Notes"
+  },
+  "Paper Tiger (2026 film)": {
+   "dop": [
+    "Joaquín Baca-Asay"
+   ],
+   "dir": [
+    "James Gray"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Paper Tiger (2026 film)"
+  },
+  "Parallel Tales": {
+   "dop": [
+    "Guillaume Deffontaines"
+   ],
+   "dir": [
+    "Asghar Farhadi"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Parallel Tales"
+  },
+  "Sheep in the Box": {
+   "dop": [
+    "Ryûto Kondô"
+   ],
+   "dir": [
+    "Hirokazu Kore-eda"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Sheep in the Box"
+  },
+  "The Unknown (2026 film)": {
+   "dop": [
+    "Tom Harari"
+   ],
+   "dir": [
+    "Arthur Harari"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "The Unknown (2026 film)"
+  },
+  "A Woman's Life (2026 film)": {
+   "dop": [
+    "Noé Bach"
+   ],
+   "dir": [
+    "Charline Bourgeois-Tacquet"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "A Woman's Life (2026 film)"
+  },
+  "Anemone (film)": {
+   "dop": [
+    "Ben Fordesman"
+   ],
+   "dir": [
+    "Ronan Day-Lewis"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Anemone (film)"
+  },
+  "Chopin, a Sonata in Paris": {
+   "dop": [
+    "Michał Sobociński"
+   ],
+   "dir": [
+    "Michał Kwieciński"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Chopin, a Sonata in Paris"
+  },
+  "A Complete Unknown": {
+   "dop": [
+    "Phedon Papamichael"
+   ],
+   "dir": [
+    "James Mangold"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "A Complete Unknown"
+  },
+  "F1 (film)": {
+   "dop": [
+    "Claudio Miranda"
+   ],
+   "dir": [
+    "Joseph Kosinski"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "F1 (film)"
+  },
+  "Franz (2025 film)": {
+   "dop": [
+    "Tomasz Naumiuk"
+   ],
+   "dir": [
+    "Agnieszka Holland"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Franz (2025 film)"
+  },
+  "Hamnet (film)": {
+   "dop": [
+    "Łukasz Żal"
+   ],
+   "dir": [
+    "Chloé Zhao"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Hamnet (film)"
+  },
+  "A House of Dynamite": {
+   "dop": [
+    "Barry Ackroyd"
+   ],
+   "dir": [
+    "Kathryn Bigelow"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "A House of Dynamite"
+  },
+  "Late Shift (film)": {
+   "dop": [
+    "Judith Kaufmann"
+   ],
+   "dir": [
+    "Petra Volpe"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Late Shift (film)"
+  },
+  "Mother (2025 film)": {
+   "dop": [
+    "Virginie Saint-Martin"
+   ],
+   "dir": [
+    "Teona Strugar Mitevska"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Mother (2025 film)"
+  },
+  "Nuremberg (2025 film)": {
+   "dop": [
+    "Dariusz Wolski"
+   ],
+   "dir": [
+    "James Vanderbilt"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Nuremberg (2025 film)"
+  },
+  "Sinners (2025 film)": {
+   "dop": [
+    "Autumn Durald Arkapaw"
+   ],
+   "dir": [
+    "Ryan Coogler"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Sinners (2025 film)"
+  },
+  "Sound of Falling": {
+   "dop": [
+    "Fabian Gamper"
+   ],
+   "dir": [
+    "Mascha Schilinski"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Sound of Falling"
+  },
+  "Springsteen: Deliver Me from Nowhere": {
+   "dop": [
+    "Masanobu Takayanagi"
+   ],
+   "dir": [
+    "Scott Cooper"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Springsteen: Deliver Me from Nowhere"
+  },
+  "Back to Buenos Aires": {
+   "dop": [
+    "Fabrizio La Palombara"
+   ],
+   "dir": [
+    "Marco Bechis"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Back to Buenos Aires"
+  },
+  "A Bit of Light (2026 film)": {
+   "dop": [
+    "Iman Tahsin"
+   ],
+   "dir": [
+    "Ali Asgari"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "A Bit of Light (2026 film)"
+  },
+  "Bucking Fastard": {
+   "dop": [
+    "Peter Zeitlinger"
+   ],
+   "dir": [
+    "Werner Herzog"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Bucking Fastard"
+  },
+  "Bunker (2026 film)": {
+   "dop": [
+    "Ben Smithard"
+   ],
+   "dir": [
+    "Florian Zeller"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Bunker (2026 film)"
+  },
+  "Company (2026 film)": {
+   "dop": [
+    "Masanobu Takayanagi",
+    "Lachlan Milne",
+    "Adam Arkapaw",
+    "Marcell Rév",
+    "Holger Jungnickel",
+    "Joaquin Baca Asay"
+   ],
+   "dir": [
+    "Casey Affleck"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Company (2026 film)"
+  },
+  "Dau (film)": {
+   "dop": [
+    "Jürgen Jürges",
+    "Manuel Alberto Claro",
+    "Lol Crawley"
+   ],
+   "dir": [
+    "Ilya Khrzhanovsky"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Dau (film)"
+  },
+  "The Echo Chamber (film)": {
+   "dop": [
+    "Diego García"
+   ],
+   "dir": [
+    "Andrea Pallaoro"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "The Echo Chamber (film)"
+  },
+  "The Fire Within You": {
+   "dop": [
+    "Vladan Radovic"
+   ],
+   "dir": [
+    "Edoardo De Angelis"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "The Fire Within You"
+  },
+  "A Good Little Soldier": {
+   "dop": [
+    "Antoine Heberlé"
+   ],
+   "dir": [
+    "Stéphane Brizé"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "A Good Little Soldier"
+  },
+  "Ink (2026 film)": {
+   "dop": [
+    "Alwin H. Küchler"
+   ],
+   "dir": [
+    "Danny Boyle"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Ink (2026 film)"
+  },
+  "It Will Happen Tonight": {
+   "dop": [
+    "Francesco Di Giacomo"
+   ],
+   "dir": [
+    "Nanni Moretti"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "It Will Happen Tonight"
+  },
+  "Look Back (2026 film)": {
+   "dop": [
+    "Senzo Ueno"
+   ],
+   "dir": [
+    "Hirokazu Kore-eda"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Look Back (2026 film)"
+  },
+  "Mr. Nelson, Did You Kill People?": {
+   "dop": [
+    "Shinya Tsukamoto"
+   ],
+   "dir": [
+    "Shinya Tsukamoto"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Mr. Nelson, Did You Kill People?"
+  },
+  "NAZA (film)": {
+   "dop": [
+    "Rachel Szor"
+   ],
+   "dir": [
+    "Yuval Abraham",
+    "Rachel Szor"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "NAZA (film)"
+  },
+  "One Minute to Midnight": {
+   "dop": [
+    "Julia Mingo"
+   ],
+   "dir": [
+    "Nicolas Pariser"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "One Minute to Midnight"
+  },
+  "A Place to Heal": {
+   "dop": [
+    "Patrick Ghiringhelli"
+   ],
+   "dir": [
+    "Cédric Kahn"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "A Place to Heal"
+  },
+  "Possible Love": {
+   "dop": [
+    "Kim Ji-yong"
+   ],
+   "dir": [
+    "Lee Chang-dong"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Possible Love"
+  },
+  "Primetime (film)": {
+   "dop": [
+    "David Bolen"
+   ],
+   "dir": [
+    "Lance Oppenheim"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Primetime (film)"
+  },
+  "The Spiral (film)": {
+   "dop": [
+    "Cristiano Di Nicola"
+   ],
+   "dir": [
+    "Paolo Strippoli"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "The Spiral (film)"
+  },
+  "Wild Horse Nine": {
+   "dop": [
+    "Ben Davis"
+   ],
+   "dir": [
+    "Martin McDonagh"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Wild Horse Nine"
+  },
+  "Woman Unknown (film)": {
+   "dop": [
+    "Jasper Spanning"
+   ],
+   "dir": [
+    "May el-Toukhy"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Woman Unknown (film)"
+  },
+  "At the Sea": {
+   "dop": [
+    "Yorick Le Saux"
+   ],
+   "dir": [
+    "Kornél Mundruczó"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "At the Sea"
+  },
+  "Dao (2026 film)": {
+   "dop": [
+    "Amath Niane",
+    "Céline Bozon",
+    "Mabeye Deme"
+   ],
+   "dir": [
+    "Alain Gomis"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Dao (2026 film)"
+  },
+  "Dust (2026 film)": {
+   "dop": [
+    "Frank van den Eeden"
+   ],
+   "dir": [
+    "Anke Blondé"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Dust (2026 film)"
+  },
+  "Everybody Digs Bill Evans (film)": {
+   "dop": [
+    "Piers McGrail"
+   ],
+   "dir": [
+    "Grant Gee"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Everybody Digs Bill Evans (film)"
+  },
+  "Home Stories": {
+   "dop": [
+    "Adrian Campean"
+   ],
+   "dir": [
+    "Eva Trobisch"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Home Stories"
+  },
+  "In a Whisper (2026 film)": {
+   "dop": [
+    "Sébastien Goepfert"
+   ],
+   "dir": [
+    "Leyla Bouzid"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "In a Whisper (2026 film)"
+  },
+  "Josephine (2026 film)": {
+   "dop": [
+    "Greta Zozula"
+   ],
+   "dir": [
+    "Beth de Araújo"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Josephine (2026 film)"
+  },
+  "The Loneliest Man in Town": {
+   "dop": [
+    "Rainer Frimmel"
+   ],
+   "dir": [
+    "Tizza Covi",
+    "Rainer Frimmel"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "The Loneliest Man in Town"
+  },
+  "Flies (2026 film)": {
+   "dop": [
+    "Maria Secco"
+   ],
+   "dir": [
+    "Fernando Eimbcke"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Flies (2026 film)"
+  },
+  "My Wife Cries": {
+   "dop": [
+    "Marius Panduru"
+   ],
+   "dir": [
+    "Angela Schanelec"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "My Wife Cries"
+  },
+  "A New Dawn (film)": {
+   "dop": [
+    "Anna Tomizaki"
+   ],
+   "dir": [
+    "Yoshitoshi Shinomiya"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "A New Dawn (film)"
+  },
+  "Nightborn": {
+   "dop": [
+    "Pietari Peltola"
+   ],
+   "dir": [
+    "Hanna Bergholm"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Nightborn"
+  },
+  "Nina Roza": {
+   "dop": [
+    "Alexandre Nour Desjardins"
+   ],
+   "dir": [
+    "Geneviève Dulude-De Celles"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Nina Roza"
+  },
+  "Queen at Sea": {
+   "dop": [
+    "Adolpho Veloso"
+   ],
+   "dir": [
+    "Lance Hammer"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Queen at Sea"
+  },
+  "Rose (2026 film)": {
+   "dop": [
+    "Gerald Kerkletz"
+   ],
+   "dir": [
+    "Markus Schleinzer"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Rose (2026 film)"
+  },
+  "Rosebush Pruning": {
+   "dop": [
+    "Hélène Louvart"
+   ],
+   "dir": [
+    "Karim Aïnouz"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Rosebush Pruning"
+  },
+  "Soumsoum, the Night of the Stars": {
+   "dop": [
+    "Mathieu Giombini"
+   ],
+   "dir": [
+    "Mahamat-Saleh Haroun"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Soumsoum, the Night of the Stars"
+  },
+  "Salvation (2026 film)": {
+   "dop": [
+    "Ahmet Sesigürgil",
+    "Barış Aygen"
+   ],
+   "dir": [
+    "Emin Alper"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Salvation (2026 film)"
+  },
+  "Yellow Letters": {
+   "dop": [
+    "Judith Kaufmann"
+   ],
+   "dir": [
+    "İlker Çatak"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Yellow Letters"
+  },
+  "We Are All Strangers": {
+   "dop": [
+    "Teoh Gay Hian"
+   ],
+   "dir": [
+    "Anthony Chen"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "We Are All Strangers"
+  },
+  "Wolfram (film)": {
+   "dop": [
+    "Warwick Thornton"
+   ],
+   "dir": [
+    "Warwick Thornton"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Wolfram (film)"
+  },
+  "Yo (Love Is a Rebellious Bird)": {
+   "dop": [
+    "Banker White"
+   ],
+   "dir": [
+    "Anna Fitch",
+    "Banker White"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Yo (Love Is a Rebellious Bird)"
+  },
+  "The Gymnast (2026 film)": {
+   "dop": [
+    "Kayla Hoff"
+   ],
+   "dir": [
+    "Charlotte Glynn"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "The Gymnast (2026 film)"
+  },
+  "Roid (film)": {
+   "dop": [
+    "Xoaher Musavvir"
+   ],
+   "dir": [
+    "Mejbaur Rahman Sumon"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Roid (film)"
+  },
+  "Supporting Role": {
+   "dop": [
+    "Rein Kotov"
+   ],
+   "dir": [
+    "Ana Urushadze"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Supporting Role"
+  },
+  "Bedford Park (film)": {
+   "dop": [
+    "David McFarland"
+   ],
+   "dir": [
+    "Stephanie Ahn"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Bedford Park (film)"
+  },
+  "Carousel (2026 film)": {
+   "dop": [
+    "Dustin Lane"
+   ],
+   "dir": [
+    "Rachel Lambert"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Carousel (2026 film)"
+  },
+  "The Friend's House Is Here": {
+   "dop": [
+    "Ali Ehsani"
+   ],
+   "dir": [
+    "Hossein Keshavarz",
+    "Maryam Ataei"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "The Friend's House Is Here"
+  },
+  "Ha-Chan, Shake Your Booty!": {
+   "dop": [
+    "Daniel Satinoff"
+   ],
+   "dir": [
+    "Josef Kubota Wladyka"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Ha-Chan, Shake Your Booty!"
+  },
+  "Hot Water (2026 film)": {
+   "dop": [
+    "Alfonso Herrera Salcedo"
+   ],
+   "dir": [
+    "Ramzi Bashour"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Hot Water (2026 film)"
+  },
+  "The Musical (2026 film)": {
+   "dop": [
+    "Tu Do"
+   ],
+   "dir": [
+    "Giselle Bonilla"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "The Musical (2026 film)"
+  },
+  "Run Amok (film)": {
+   "dop": [
+    "Shachar Langlev"
+   ],
+   "dir": [
+    "NB Mager"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Run Amok (film)"
+  },
+  "Take Me Home (2026 film)": {
+   "dop": [
+    "Farhad Ahmed Dehlvi"
+   ],
+   "dir": [
+    "Liz Sargent"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Take Me Home (2026 film)"
+  },
+  "Union County (film)": {
+   "dop": [
+    "Stefan Weinberger"
+   ],
+   "dir": [
+    "Adam Meeks"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Union County (film)"
+  },
+  "Big Girls Don't Cry (2026 film)": {
+   "dop": [
+    "Maria Ines Manchego"
+   ],
+   "dir": [
+    "Paloma Schneideman"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Big Girls Don't Cry (2026 film)"
+  },
+  "Extra Geography": {
+   "dop": [],
+   "dir": [
+    "Molly Manners"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Extra Geography"
+  },
+  "Filipiñana": {
+   "dop": [
+    "Xenia Patricia"
+   ],
+   "dir": [
+    "Rafael Manuel"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Filipiñana"
+  },
+  "Hold onto Me": {
+   "dop": [
+    "Lasse Ulvedal Tolbøll"
+   ],
+   "dir": [
+    "Myrsini Aristidou"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Hold onto Me"
+  },
+  "How to Divorce During the War": {
+   "dop": [
+    "Narvydas Naujalis"
+   ],
+   "dir": [
+    "Andrius Blaževičius"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "How to Divorce During the War"
+  },
+  "The Huntress (2026 film)": {
+   "dop": [
+    "Maria Sarasvati Herrera"
+   ],
+   "dir": [
+    "Suzanne Andrews Correa"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "The Huntress (2026 film)"
+  },
+  "Lady (2026 film)": {
+   "dop": [
+    "Alana Mejia Gonzalez"
+   ],
+   "dir": [
+    "Olive Nwosu"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Lady (2026 film)"
+  },
+  "Levitating (film)": {
+   "dop": [
+    "Gunnar Nimpuno"
+   ],
+   "dir": [
+    "Wregas Bhanuteja"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Levitating (film)"
+  },
+  "Shame and Money": {
+   "dop": [
+    "Janis Mazuch"
+   ],
+   "dir": [
+    "Visar Morina"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Shame and Money"
+  },
+  "Tell Me Everything (2026 film)": {
+   "dop": [
+    "Ziv Berkovich"
+   ],
+   "dir": [
+    "Moshe Rosenthal"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Tell Me Everything (2026 film)"
+  },
+  "3 Weeks After": {
+   "dop": [
+    "Damjan Radovanović"
+   ],
+   "dir": [
+    "Miroslav Terzić"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "3 Weeks After"
+  },
+  "Black Money for White Nights": {
+   "dop": [
+    "Alexander Stanishev"
+   ],
+   "dir": [
+    "Petar Valchanov",
+    "Kristina Grozeva"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Black Money for White Nights"
+  },
+  "Chica Checa": {
+   "dop": [
+    "Jana Hojdová"
+   ],
+   "dir": [
+    "Šimon Holý"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Chica Checa"
+  },
+  "Fruit Gathering": {
+   "dop": [
+    "Thaiddhi"
+   ],
+   "dir": [
+    "Aung Phyoe"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Fruit Gathering"
+  },
+  "Only Beautiful Things to Look At": {
+   "dop": [
+    "Juraj Chlpík"
+   ],
+   "dir": [
+    "Ivan Ostrochovský"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Only Beautiful Things to Look At"
+  },
+  "Brave New Love": {
+   "dop": [
+    "Maria von Hausswolff"
+   ],
+   "dir": [
+    "Maria Bäck"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Brave New Love"
+  },
+  "Far From the Trees": {
+   "dop": [
+    "Julián Elizalde"
+   ],
+   "dir": [
+    "Meritxell Colell"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Far From the Trees"
+  },
+  "Hearing (film)": {
+   "dop": [
+    "Nguyễn Vinh Phúc"
+   ],
+   "dir": [
+    "Lê Bảo"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Hearing (film)"
+  },
+  "I Rarely Wake Up Dreaming": {
+   "dop": [
+    "Volodymyr Usyk"
+   ],
+   "dir": [
+    "Isabelle Stever"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "I Rarely Wake Up Dreaming"
+  },
+  "Ketticè": {
+   "dop": [
+    "Camilla Cattabriga"
+   ],
+   "dir": [
+    "Giovanni Tortorici"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Ketticè"
+  },
+  "Manhunt (2026 film)": {
+   "dop": [
+    "Jonathan Glendon"
+   ],
+   "dir": [
+    "Wayne Wapeemukwa"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Manhunt (2026 film)"
+  },
+  "Nobody's Violence": {
+   "dop": [
+    "Vincent Biron"
+   ],
+   "dir": [
+    "Denis Côté"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Nobody's Violence"
+  },
+  "Nowhere to Lay My Eyes": {
+   "dop": [
+    "Hong Sang-soo"
+   ],
+   "dir": [
+    "Hong Sang-soo"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Nowhere to Lay My Eyes"
+  },
+  "Objet a (film)": {
+   "dop": [
+    "Juan Sarmiento G."
+   ],
+   "dir": [
+    "Ann Oren"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Objet a (film)"
+  },
+  "Rehmat": {
+   "dop": [
+    "Shashank Walia"
+   ],
+   "dir": [
+    "Gurvinder Singh"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Rehmat"
+  },
+  "You Don't Belong Here (film)": {
+   "dop": [
+    "Liviu Mãrghidan"
+   ],
+   "dir": [
+    "Florin Șerban"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "You Don't Belong Here (film)"
+  },
+  "Angh (film)": {
+   "dop": [
+    "Adam Pietkiewicz"
+   ],
+   "dir": [
+    "Theja Rio"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Angh (film)"
+  },
+  "Brace Your Heart": {
+   "dop": [
+    "Sophia Olsson"
+   ],
+   "dir": [
+    "Amanda Kernell"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Brace Your Heart"
+  },
+  "Children Untold": {
+   "dop": [
+    "Norimichi Kasamatsu"
+   ],
+   "dir": [
+    "Miwa Nishikawa"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Children Untold"
+  },
+  "Djinn Wedding": {
+   "dop": [
+    "Serdar Özdemir"
+   ],
+   "dir": [
+    "Ferit Karahan"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Djinn Wedding"
+  },
+  "Idda (film)": {
+   "dop": [
+    "Gergely Pohárnok"
+   ],
+   "dir": [
+    "Irene Dionisio"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Idda (film)"
+  },
+  "In the Heart of the South": {
+   "dop": [
+    "Ann Tipper"
+   ],
+   "dir": [
+    "Nyla Innuksuk"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "In the Heart of the South"
+  },
+  "Masc (film)": {
+   "dop": [],
+   "dir": [
+    "Bertil Nilsson"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Masc (film)"
+  },
+  "On Behalf of My Son": {
+   "dop": [
+    "Leonardo Feliciano"
+   ],
+   "dir": [
+    "Gabriel Martins"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "On Behalf of My Son"
+  },
+  "Silenced Nights": {
+   "dop": [
+    "Albert Banzon"
+   ],
+   "dir": [
+    "Lawrence Fajardo"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Silenced Nights"
+  },
+  "The Smell of Apples (film)": {
+   "dop": [
+    "Lennert Hillege"
+   ],
+   "dir": [
+    "John Trengove"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "The Smell of Apples (film)"
+  },
+  "Wild, Wild East": {
+   "dop": [
+    "Bartłomiej Kaczmarek"
+   ],
+   "dir": [
+    "Jan Holoubek"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Wild, Wild East"
+  },
+  "The World Before (film)": {
+   "dop": [
+    "Lee Seong-eun"
+   ],
+   "dir": [
+    "Yoon Dan-bi"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "The World Before (film)"
+  },
+  "Five More Minutes (film)": {
+   "dop": [
+    "Sergi Vilanova Claudín"
+   ],
+   "dir": [
+    "es"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "5 More Minutes"
+  },
+  "The Bad Father": {
+   "dop": [
+    "Álex Catalán"
+   ],
+   "dir": [
+    "Roberto Bueso"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "The Bad Father"
+  },
+  "The Debut (2026 film)": {
+   "dop": [
+    "Drew Daniels"
+   ],
+   "dir": [
+    "Jesse Eisenberg"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "The Debut (2026 film)"
+  },
+  "Ghost Song (film)": {
+   "dop": [
+    "Frank Griebe"
+   ],
+   "dir": [
+    "Fatih Akin"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Ghost Song (film)"
+  },
+  "Glaxo (film)": {
+   "dop": [
+    "Pedro Sotero"
+   ],
+   "dir": [
+    "Benjamín Naishtat"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Glaxo (film)"
+  },
+  "Growth of the Soil (2026 film)": {
+   "dop": [
+    "Oskar Dahlsbakken"
+   ],
+   "dir": [
+    "Hans Petter Moland"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Growth of the Soil (2026 film)"
+  },
+  "In My Father's Room": {
+   "dop": [
+    "Yoshio Kitagawa"
+   ],
+   "dir": [
+    "Maha Harada"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "In My Father's Room"
+  },
+  "Milo (film)": {
+   "dop": [
+    "Yves Cape"
+   ],
+   "dir": [
+    "Nicole Garcia"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Milo (film)"
+  },
+  "Les Misérables (2026 film)": {
+   "dop": [
+    "Denis Rouden"
+   ],
+   "dir": [
+    "Fred Cavayé"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Les Misérables (2026 film)"
+  },
+  "Saints (film)": {
+   "dop": [
+    "Julián Elizalde"
+   ],
+   "dir": [
+    "Mikel Gurrea"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Saints (film)"
+  },
+  "Tender Loving Care (2026 film)": {
+   "dop": [
+    "Lucy Bristow"
+   ],
+   "dir": [
+    "Mike Leigh"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Tender Loving Care (2026 film)"
+  },
+  "What Remains (2026 film)": {
+   "dop": [
+    "Kiril Prodanov"
+   ],
+   "dir": [
+    "Yeşim Ustaoğlu"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "What Remains (2026 film)"
+  },
+  "Beach Fictions": {
+   "dop": [],
+   "dir": [],
+   "at": "2026-11-30T01:30:48Z",
+   "page": ""
+  },
+  "Between Two Lovers": {
+   "dop": [
+    "Yao Hung-I"
+   ],
+   "dir": [
+    "Nanako Hirose"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Between Two Lovers"
+  },
+  "The First Taste of Loneliness": {
+   "dop": [
+    "Mikiya Takimoto"
+   ],
+   "dir": [
+    "Gu You"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "The First Taste of Loneliness"
+  },
+  "Long Long Night": {
+   "dop": [
+    "Sung In Cho"
+   ],
+   "dir": [
+    "Youm Kyu-bock"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Long Long Night"
+  },
+  "Midday Meal": {
+   "dop": [
+    "Houman Behmanesh"
+   ],
+   "dir": [
+    "Majid Majidi"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Midday Meal"
+  },
+  "My Mother (2026 film)": {
+   "dop": [
+    "Muhammad Firdaus"
+   ],
+   "dir": [
+    "Eddie Cahyono"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "My Mother (2026 film)"
+  },
+  "Satoko Always": {
+   "dop": [
+    "Akiko Ashizawa"
+   ],
+   "dir": [
+    "Shūichi Okita"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Satoko Always"
+  },
+  "The Sea Speaks His Name": {
+   "dop": [
+    "Batara Goempar"
+   ],
+   "dir": [
+    "Yosep Anggi Noen"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "The Sea Speaks His Name"
+  },
+  "Shaving (2026 film)": {
+   "dop": [
+    "Jung Grim"
+   ],
+   "dir": [
+    "Kim Jung-hoon"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Shaving (film)"
+  },
+  "silver express": {
+   "dop": [
+    "Kohei Tatsutomi"
+   ],
+   "dir": [
+    "Miki Tanaka"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Silver Express"
+  },
+  "To Be Ordinary": {
+   "dop": [
+    "Lee Ming"
+   ],
+   "dir": [
+    "Lee Yun-chan"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "To Be Ordinary"
+  },
+  "The Canary's Lullaby": {
+   "dop": [],
+   "dir": [],
+   "at": "2026-11-30T01:30:48Z",
+   "page": ""
+  },
+  "The Difficult Bride": {
+   "dop": [
+    "Leonor Teles"
+   ],
+   "dir": [
+    "Rubaiyat Hossain"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "The Difficult Bride"
+  },
+  "Double Freedom": {
+   "dop": [
+    "Cobi Migliora"
+   ],
+   "dir": [
+    "Lisandro Alonso"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Double Freedom"
+  },
+  "Fuxi: Joy in Four Chapters": {
+   "dop": [],
+   "dir": [
+    "Qiu Jiongjiong"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Fuxi: Joy in Four Chapters"
+  },
+  "Heysel 85": {
+   "dop": [
+    "Marius Panduru"
+   ],
+   "dir": [
+    "Teodora Ana Mihai"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Heysel 85"
+  },
+  "Magic Atlas": {
+   "dop": [],
+   "dir": [],
+   "at": "2026-11-30T01:30:48Z",
+   "page": ""
+  },
+  "Red Before Dawn": {
+   "dop": [
+    "Larry Manda"
+   ],
+   "dir": [
+    "Garin Nugroho"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Red Before Dawn"
+  },
+  "Sister Brother Manhole Cover": {
+   "dop": [
+    "Stefano Falivene"
+   ],
+   "dir": [
+    "Milcho Manchevski"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Sister Brother Manhole Cover"
+  },
+  "Trees Are Watching": {
+   "dop": [
+    "Saba Mazloum",
+    "Touraj Aslani"
+   ],
+   "dir": [
+    "Bahman Ghobadi"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Trees Are Watching"
+  },
+  "Two Cigarettes, Three Nights": {
+   "dop": [
+    "Otsuka Ko"
+   ],
+   "dir": [
+    "Yukiko Mishima"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Two Cigarettes, Three Nights"
+  },
+  "Until the Day Ends": {
+   "dop": [
+    "Paul Spengemann"
+   ],
+   "dir": [
+    "Jelena Maksimović"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Until the Day Ends"
+  },
+  "Girl (2025 film)": {
+   "dop": [
+    "Yu Jing-pin"
+   ],
+   "dir": [
+    "Shu Qi"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Girl (2025 film)"
+  },
+  "Arrested Memory": {
+   "dop": [
+    "Jai Ip"
+   ],
+   "dir": [
+    "Sabu"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Arrested Memory"
+  },
+  "A Sad and Beautiful World": {
+   "dop": [
+    "Joe Saade"
+   ],
+   "dir": [
+    "Cyril Aris"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "A Sad and Beautiful World"
+  },
+  "All That's Left of You": {
+   "dop": [
+    "Christopher Aoun"
+   ],
+   "dir": [
+    "Cherien Dabis"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "All That's Left of You"
+  },
+  "Allah Is Not Obliged": {
+   "dop": [],
+   "dir": [
+    "Zaven Najjar"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Allah Is Not Obliged"
+  },
+  "Barni (film)": {
+   "dop": [
+    "Rafael Mattar"
+   ],
+   "dir": [
+    "Mohammed Sheikh"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Barni (film)"
+  },
+  "Black Rabbit, White Rabbit": {
+   "dop": [
+    "Morteza Gheidi"
+   ],
+   "dir": [
+    "Shahram Mokri"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Black Rabbit, White Rabbit"
+  },
+  "Hijra (film)": {
+   "dop": [
+    "Miguel I. Littin-Menz"
+   ],
+   "dir": [
+    "Shahad Ameen"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Hijra (film)"
+  },
+  "Irkalla: Gilgamesh's Dream": {
+   "dop": [],
+   "dir": [
+    "Mohamed Al-Daradji"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Irkalla: Gilgamesh's Dream"
+  },
+  "Lost Land (film)": {
+   "dop": [
+    "Yoshio Kitagawa"
+   ],
+   "dir": [
+    "Akio Fujimoto"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Lost Land (film)"
+  },
+  "Nighttime Sounds": {
+   "dop": [
+    "Chang Reagon"
+   ],
+   "dir": [
+    "Zhang Zhongchen"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Nighttime Sounds"
+  },
+  "Roqia": {
+   "dop": [
+    "Jean-Marie Delorme"
+   ],
+   "dir": [
+    "Yanis Koussim"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Roqia"
+  },
+  "Sink (film)": {
+   "dop": [
+    "Farouk Laaridh"
+   ],
+   "dir": [
+    "Zain Duraie"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Sink (film)"
+  },
+  "The Stories (film)": {
+   "dop": [
+    "Wolfgang Thaler"
+   ],
+   "dir": [
+    "Abu Bakr Shawky"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "The Stories (film)"
+  },
+  "The World of Love": {
+   "dop": [
+    "Kim Ji-hyun"
+   ],
+   "dir": [
+    "Yoon Ga-eun"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "The World of Love"
+  },
+  "Truck Mama": {
+   "dop": [],
+   "dir": [
+    "Zipporah Nyaruri"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Truck Mama"
+  },
+  "Two Seasons, Two Strangers": {
+   "dop": [
+    "Yuta Tsukinaga"
+   ],
+   "dir": [
+    "Sho Miyake"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Two Seasons, Two Strangers"
+  },
+  "Yunan (film)": {
+   "dop": [
+    "Ronald Plante"
+   ],
+   "dir": [
+    "Ameer Fakher Eldin"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Yunan (film)"
+  },
+  "Amaran (2024 film)": {
+   "dop": [
+    "CH Sai"
+   ],
+   "dir": [
+    "Rajkumar Periasamy"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Amaran (2024 film)"
+  },
+  "Amrum (film)": {
+   "dop": [
+    "Karl Walter Lindenlaub"
+   ],
+   "dir": [
+    "Fatih Akin"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Amrum (film)"
+  },
+  "C'est Si Bon!": {
+   "dop": [],
+   "dir": [],
+   "at": "2026-11-30T01:30:48Z",
+   "page": ""
+  },
+  "Gondhal": {
+   "dop": [
+    "Amalendu Chaudhary"
+   ],
+   "dir": [
+    "Santosh Davakhar"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Gondhal"
+  },
+  "Little Trouble Girls": {
+   "dop": [
+    "Lev Predan Kowarski"
+   ],
+   "dir": [
+    "Urška Djukić"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Little Trouble Girls"
+  },
+  "Mosquitoes (film)": {
+   "dop": [
+    "Marco Bassano",
+    "Luca Costantini"
+   ],
+   "dir": [
+    "Valentina Bertani",
+    "Nicole Bertani"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Mosquitoes (film)"
+  },
+  "Mother's Baby": {
+   "dop": [
+    "Robert Oberrainer"
+   ],
+   "dir": [
+    "Johanna Moder"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Mother's Baby"
+  },
+  "My Father's Shadow": {
+   "dop": [
+    "Jermaine Edwards"
+   ],
+   "dir": [
+    "Akinola Davies Jr."
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "My Father's Shadow"
+  },
+  "A Poet (film)": {
+   "dop": [
+    "Juan Sarmiento G."
+   ],
+   "dir": [
+    "Simón Mesa Soto"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "A Poet (film)"
+  },
+  "Renoir (2025 film)": {
+   "dop": [
+    "Hideho Urata"
+   ],
+   "dir": [
+    "Chie Hayakawa"
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Renoir (2025 film)"
+  },
+  "Sarkeet": {
+   "dop": [
+    "Aeyaz"
+   ],
+   "dir": [
+    "Thamar K. V."
+   ],
+   "at": "2026-11-30T01:30:48Z",
+   "page": "Sarkeet"
+  }
+ }
+}

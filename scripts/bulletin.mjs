@@ -13,8 +13,8 @@ import { norm, canonUrl, readJSON, writeLines, writePretty } from "./lib/util.mj
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const P = (...a) => path.join(ROOT, "data", ...a);
-const FORMATS = ["Phỏng vấn", "Masterclass", "Podcast", "BTS", "Bài giảng", "Hội thảo", "Oral history", "Commentary", "Production notes", "Video", "Phân tích"];
-const STATUSES = ["Mới công bố", "Tiền kỳ", "Đã lên lịch quay", "Đang quay", "Đã đóng máy", "Hậu kỳ", "Sắp phát hành", "Đang chiếu"];
+const FORMATS = ["Interview", "Masterclass", "Podcast", "BTS", "Lecture", "Panel", "Oral history", "Commentary", "Production notes", "Video", "Analysis"];
+const STATUSES = ["Announced", "Pre-production", "Shooting scheduled", "Shooting", "Wrapped", "Post-production", "Releasing soon", "In release"];
 const NOW = new Date();
 const NOW_ISO = NOW.toISOString().replace(/\.\d{3}Z$/, "Z");
 
@@ -113,13 +113,13 @@ async function plan() {
       let s = x.sc || 0;
       if (x.f === "team-deakins") s += 10;
       if ((x.n || []).some((n) => batch.has(n))) s += 5;
-      if (["Phỏng vấn", "Podcast", "Masterclass", "BTS"].includes(x.k)) s += 2;
+      if (["Interview", "Podcast", "Masterclass", "BTS"].includes(x.k)) s += 2;
       if (x.old) s -= 3;
       return { x, s };
     })
     .sort((a, b) => b.s - a.s || Date.parse(b.x.p || 0) - Date.parse(a.x.p || 0));
-  const a = cand.filter((c) => c.x.k !== "Dự án phim").slice(0, limit);
-  const bList = cand.filter((c) => c.x.k === "Dự án phim").slice(0, 12);
+  const a = cand.filter((c) => c.x.k !== "Project").slice(0, limit);
+  const bList = cand.filter((c) => c.x.k === "Project").slice(0, 12);
   const line = (c, i) => `  ${i + 1}. [${c.x.k}${c.x.du ? " " + c.x.du : ""}] ${c.x.t} — ${c.x.s || c.x.d} — ${c.x.p ? c.x.p.slice(0, 10) : "?"}${c.x.n ? " — " + c.x.n.join(", ") : ""}\n     ${c.x.u}${c.x.gn ? " (link qua Google News, cần tìm link gốc)" : ""}`;
   console.log(`\nỨng viên phần A từ điểm tin ${hours} giờ qua (chưa xác minh, chưa có trong bài): ${a.length}/${cand.length}`);
   a.forEach((c, i) => console.log(line(c, i)));
@@ -143,7 +143,7 @@ function checkArticle(a) {
   if (!FORMATS.includes(a.format)) errs.push("format không hợp lệ: " + a.format);
   if (!Array.isArray(a.points) || !a.points.length) errs.push("thiếu points");
   if (!a.verify) errs.push("thiếu verify");
-  if (a.kind && !["Trực tiếp", "Thứ cấp"].includes(a.kind)) errs.push("kind phải là Trực tiếp hoặc Thứ cấp");
+  if (a.kind && !["Direct", "Secondary"].includes(a.kind)) errs.push("kind must be Direct or Secondary");
   return errs;
 }
 function checkProject(p) {
@@ -188,7 +188,7 @@ async function apply(file) {
     for (const k of ["voice", "country", "award", "work", "dek", "gear", "statusNote", "duration", "lang"]) if (a[k] == null) a[k] = "";
     a.topics = Array.isArray(a.topics) ? a.topics : [];
     a.status = a.status || "new";
-    a.kind = a.kind || "Trực tiếp";
+    a.kind = a.kind || "Direct";
     d.arts.push(a);
     ids.add(a.id);
     urls.set(cu, a.id);
