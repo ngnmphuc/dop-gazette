@@ -1,6 +1,6 @@
 {
- "updatedAt": "2026-11-30T12:46:23Z",
- "source": "Wikipedia (line-ups, awards, film infoboxes, genres, posters) and Wikidata (dates, websites, genres); FIAPF's A-list and calendar; official announcements",
+ "updatedAt": "2026-11-30T13:22:30Z",
+ "source": "Wikipedia (line-ups, awards, film infoboxes, genres, posters) and Wikidata (dates, websites, genres); FIAPF's A-list and calendar; official announcements of festivals and awards",
  "festivals": [
   {
    "id": "blue-dragon",
@@ -7614,6 +7614,54 @@
  ],
  "upcoming": [
   {
+   "id": "critics-choice",
+   "name": "Critics Choice Awards",
+   "short": "Critics Choice",
+   "country": "United States",
+   "tier": "awards",
+   "ceremony": true,
+   "site": "https://www.criticschoice.com",
+   "wp": "https://en.wikipedia.org/wiki/Critics'_Choice_Movie_Awards",
+   "year": 2027,
+   "start": "2027-01-03",
+   "end": "2027-01-03",
+   "dates": "confirmed",
+   "src": "https://awardsradar.com/2026/04/20/32nd-annual-critics-choice-awards-to-be-held-on-january-3rd-2027/",
+   "status": "upcoming"
+  },
+  {
+   "id": "golden-globes",
+   "name": "Golden Globe Awards",
+   "short": "Golden Globes",
+   "country": "United States",
+   "tier": "awards",
+   "ceremony": true,
+   "site": "https://goldenglobes.com",
+   "wp": "https://en.wikipedia.org/wiki/Golden_Globe_Awards",
+   "year": 2027,
+   "start": "2027-01-10",
+   "end": "2027-01-10",
+   "dates": "confirmed",
+   "src": "https://awardswatch.com/2027-golden-globes-reveal-key-dates-adds-ai-rules-expands-podcast-pool/",
+   "status": "upcoming"
+  },
+  {
+   "id": "efa",
+   "name": "European Film Awards",
+   "short": "European Film Awards",
+   "country": "Greece (Athens)",
+   "tier": "awards",
+   "ceremony": true,
+   "site": "https://www.europeanfilmawards.eu",
+   "wp": "https://en.wikipedia.org/wiki/European_Film_Awards",
+   "year": 2027,
+   "start": "2027-01-16",
+   "end": "2027-01-16",
+   "dates": "confirmed",
+   "src": "https://www.europeanfilmacademy.org/press/european-film-awards-2027-athens/",
+   "status": "upcoming"
+  },
+  {
    "id": "sundance",
    "name": "Sundance Film Festival",
    "short": "Sundance",
@@ -7660,6 +7708,22 @@
    "status": "upcoming"
   },
   {
+   "id": "goya",
+   "name": "Goya Awards",
+   "short": "Goya",
+   "country": "Spain",
+   "tier": "awards",
+   "ceremony": true,
+   "site": "https://www.premiosgoya.com",
+   "wp": "https://en.wikipedia.org/wiki/Goya_Awards",
+   "year": 2027,
+   "start": "2027-02-06",
+   "end": "2027-02-06",
+   "dates": "confirmed",
+   "src": "https://rtvc.es/pamplona-acogera-gala-premios-goya-30-septiemmbre-2026/",
+   "status": "upcoming"
+  },
+  {
    "id": "berlin",
    "name": "Berlin International Film Festival",
    "short": "Berlinale",
@@ -7672,6 +7736,107 @@
    "end": "2027-02-21",
    "dates": "confirmed",
    "src": "https://www.berlinale.de/en/2027/news-press-releases/278428.html",
+   "status": "upcoming"
+  },
+  {
+   "id": "bafta",
+   "name": "BAFTA Film Awards",
+   "short": "BAFTA",
+   "country": "United Kingdom",
+   "tier": "awards",
+   "ceremony": true,
+   "site": "https://www.bafta.org",
+   "wp": "https://en.wikipedia.org/wiki/British_Academy_Film_Awards",
+   "year": 2027,
+   "start": "2027-02-21",
+   "end": "2027-02-21",
+   "dates": "confirmed",
+   "src": "https://www.bafta.org/media-centre/press-releases/2027-film-awards-opens-for-entries/",
+   "status": "upcoming"
+  },
+  {
+   "id": "cesar",
+   "name": "César Awards",
+   "short": "César",
+   "country": "France",
+   "tier": "awards",
+   "ceremony": true,
+   "site": "https://www.academie-cinema.org",
+   "wp": "https://en.wikipedia.org/wiki/C%C3%A9sar_Awards",
+   "year": 2027,
+   "start": "2027-02-25",
+   "end": "2027-02-25",
+   "dates": "confirmed",
+   "src": "https://stephanelarue.com/cesar-2027-lea-seydoux-presidera-la-52e-ceremonie-a-l-olympia/",
+   "status": "upcoming"
+  },
+  {
+   "id": "spirit",
+   "name": "Film Independent Spirit Awards",
+   "short": "Spirit Awards",
+   "country": "United States",
+   "tier": "awards",
+   "ceremony": true,
+   "site": "https://www.filmindependent.org/spirit-awards/",
+   "wp": "https://en.wikipedia.org/wiki/Independent_Spirit_Awards",
+   "year": 2027,
+   "start": "2027-03-06",
+   "end": "2027-03-06",
+   "dates": "confirmed",
+   "src": "https://www.filmindependent.org/press-releases/film-independent-spirit-awards-announces-2027-and-2028-dates/",
+   "status": "upcoming"
+  },
+  {
+   "id": "asc",
+   "name": "ASC Awards",
+   "short": "ASC Awards",
+   "country": "United States",
+   "tier": "awards",
+   "kind": "Cinematography",
+   "ceremony": true,
+   "site": "https://theasc.com/asc-awards",
+   "wp": "",
+   "year": 2027,
+   "start": "2027-03-07",
+   "end": "2027-03-07",
+   "dates": "confirmed",
+   "src": "https://theasc.com/asc-awards-dates-deadlines/",
+   "status": "upcoming"
+  },
+  {
+   "id": "asian-film-awards",
+   "name": "Asian Film Awards",
+   "short": "Asian Film Awards",
+   "country": "Hong Kong",
+   "tier": "awards",
+   "site": "",
+   "wp": "",
+   "year": 2027,
+   "start": "2027-03-14",
+   "end": "2027-03-14",
+   "dates": "expected",
+   "from": {
+    "year": 2026,
+    "start": "2026-03-15",
+    "end": "2026-03-15",
+    "src": "https://allafrica.com/stories/202603180499.html"
+   },
+   "status": "upcoming"
+  },
+  {
+   "id": "oscars",
+   "name": "Academy Awards",
+   "short": "Oscars",
+   "country": "United States",
+   "tier": "awards",
+   "ceremony": true,
+   "site": "https://www.oscars.org",
+   "wp": "https://en.wikipedia.org/wiki/Academy_Awards",
+   "year": 2027,
+   "start": "2027-03-14",
+   "end": "2027-03-14",
+   "dates": "confirmed",
+   "src": "https://press.oscars.org/news/academy-and-abc-announce-show-dates-99th-and-100th-oscarsr",
    "status": "upcoming"
   },
   {
@@ -7931,6 +8096,26 @@
    "status": "upcoming"
   },
   {
+   "id": "apsa",
+   "name": "Asia Pacific Screen Awards",
+   "short": "APSA",
+   "country": "Australia",
+   "tier": "awards",
+   "site": "",
+   "wp": "",
+   "year": 2027,
+   "start": "2027-10-29",
+   "end": "2027-10-29",
+   "dates": "expected",
+   "from": {
+    "year": 2026,
+    "start": "2026-10-30",
+    "end": "2026-10-30",
+    "src": "https://www.asiapacificscreenawards.com/asia-pacific-screen-forum"
+   },
+   "status": "upcoming"
+  },
+  {
    "id": "mar-del-plata",
    "name": "Mar del Plata International Film Festival",
    "short": "Mar del Plata",
@@ -8032,6 +8217,46 @@
    "status": "upcoming"
   },
   {
+   "id": "golden-horse",
+   "name": "Golden Horse Awards",
+   "short": "Golden Horse",
+   "country": "Taiwan",
+   "tier": "awards",
+   "site": "https://www.goldenhorse.org.tw",
+   "wp": "",
+   "year": 2027,
+   "start": "2027-11-21",
+   "end": "2027-11-21",
+   "dates": "expected",
+   "from": {
+    "year": 2026,
+    "start": "2026-11-22",
+    "end": "2026-11-22",
+    "src": "https://www.goldenhorse.org.tw/awards/ceremony/info/?r=en"
+   },
+   "status": "upcoming"
+  },
+  {
+   "id": "blue-dragon",
+   "name": "Blue Dragon Film Awards",
+   "short": "Blue Dragon",
+   "country": "South Korea",
+   "tier": "awards",
+   "site": "",
+   "wp": "",
+   "year": 2027,
+   "start": "2027-11-24",
+   "end": "2027-11-24",
+   "dates": "expected",
+   "from": {
+    "year": 2026,
+    "start": "2026-11-25",
+    "end": "2026-11-25",
+    "src": "https://www.soompi.com/article/1877253wpp/blue-dragon-film-awards-announces-date-for-2026-ceremony"
+   },
+   "status": "upcoming"
+  },
+  {
    "id": "red-sea",
    "name": "Red Sea International Film Festival",
    "short": "Red Sea",
@@ -8043,6 +8268,22 @@
    "dates": "postponed",
    "note": "Postponed: the sixth edition (planned for 3–12 Dec 2026) moves to late 2027, dates to be announced.",
    "noteSrc": "https://www.thenationalnews.com/arts-culture/2026/09/21/red-sea-film-festival-cancels-2026-event/",
+   "status": "upcoming"
+  },
+  {
+   "id": "bsc",
+   "name": "BSC Awards",
+   "short": "BSC Awards",
+   "country": "United Kingdom",
+   "tier": "awards",
+   "kind": "Cinematography",
+   "ceremony": true,
+   "site": "https://bscine.com",
+   "wp": "",
+   "year": 2027,
+   "dates": "tba",
+   "note": "The 71st BSC Awards: submissions are open, the ceremony date is not announced yet (the 2026 ceremony was in early February in London).",
+   "noteSrc": "https://bscine.com/news?id=593",
    "status": "upcoming"
   }
  ],
