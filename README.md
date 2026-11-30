@@ -25,6 +25,12 @@ Tin chỉ được lấy khi có từ khoá về quay phim hoặc tên người 
 
 Mọi tin đã gom được lưu theo ngày trong `data/feed/days/`. Trang **Archive** cho đọc lại theo ngày. Nút **☆ Save** đánh dấu tin để đọc sau trên máy của bạn. Mục **Editor's picks** giữ 9 bài tóm tắt đã xác minh từ trước (đã dịch sang tiếng Anh).
 
+## Tech, Reels, Podcasts
+
+- **Tech**: tin về kỹ thuật, tự gắn nhãn theo từ khoá: New gear (thiết bị mới ra mắt, review, test), DoPs on technique (phỏng vấn, BTS, masterclass, podcast có nói về kỹ thuật, hoặc nhắc tên DoP trong watchlist), Cameras, Lenses, Lighting, Color & post, Film & formats, Movement & grip, Virtual production. Nguồn chuyên thiết bị: Film and Digital Times, Newsshooter, Y.M.Cinema, ProVideo Coalition, Red Shark News, Lensrentals Blog, postPerspective, CineD; kênh YouTube CineD, Tom Antos, Colour Training Channel, Lens Addiction, Lux Lighting, Epic Light Media, Potato Jet, Full Time Filmmaker (lấy từ danh sách bạn subscribe); thêm tìm tin thiết bị mới trên Google News (`techQueries`, 2 truy vấn mỗi lượt). Tin rao giảm giá, quà tặng, bài quảng cáo (advertorial, sponsored) bị bỏ.
+- **Reels**: video YouTube và Vimeo lấy từ các nguồn, mỗi màn hình một video, lướt lên/xuống (máy tính: cuộn chuột, phím ↑ ↓, nút ▲ ▼). Video đang xem tự phát, mặc định tắt tiếng; bấm **Sound off/on** để bật tiếng (iPhone có thể cần bấm play trong khung video). Lọc All, Shorts (video dọc), Watchlist, Tech. Esc hoặc ✕ để thoát. Mở Reels thì podcast đang phát tạm dừng. Instagram, TikTok, Facebook không lấy được: các nền tảng này không có nguồn mở và điều khoản cấm thu thập tự động.
+- **Podcasts**: danh sách tập, lọc theo chương trình, tìm tập. Nút ▶ phát ngay; player ở cuối trang **phát tiếp khi chuyển tab**, tua −15/+30 giây, đổi tốc độ (1×, 1.25×, 1.5×, 2×, 0.75×), nhớ chỗ nghe dở trên máy (mục Continue listening), điều khiển được từ màn hình khoá điện thoại. Tập chưa có file âm thanh thì mở trong trang đọc (khung Apple Podcasts) hoặc nút Listen ↗ sang nguồn; tập cũ có file âm thanh dần sau vài lượt gom.
+
 ## Đọc ngay trên trang
 
 Bấm tiêu đề (hoặc ảnh) là mở trang đọc của site (`#read-<id>`), không sang trang gốc nữa. Tên nguồn cạnh mỗi tin (có dấu ↗) vẫn mở trang gốc.
@@ -72,7 +78,8 @@ Sửa `config/gather.json`:
 - `siteSearches`: báo đọc qua Google News vì trang chặn GitHub hoặc không có RSS (mỗi lượt `sitesPerRun` trang, xoay vòng);
 - `blockDomains`: báo không bao giờ lấy (vnexpress.net, dantri.com.vn);
 - `type: "art"` (feeds) hoặc `"section": "art"` (youtube): nguồn của mục Photography & art;
-- `podcasts`: tên podcast để tìm feed trên Apple Podcasts (hoặc ghi thẳng `feedUrl`); `youtube`: kênh theo `channelId` (kèm `name`) hoặc `handle`.
+- `podcasts`: tên podcast để tìm feed trên Apple Podcasts (hoặc ghi thẳng `feedUrl`); `youtube`: kênh theo `channelId` (kèm `name`) hoặc `handle`; `filter`: `all` lấy mọi video, `kw` chỉ video có từ khoá quay phim, `talks` thêm video trò chuyện/hậu trường, `tech` video về thiết bị và kỹ thuật;
+- `type: "tech"` (feeds): nguồn thiết bị, chỉ lấy tin có nhãn kỹ thuật; `techQueries`: truy vấn Google News về thiết bị mới.
 
 ## Lưu ý
 

@@ -5,7 +5,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { norm, stripHtml, clip, readJSON, writeLines } from "./lib/util.mjs";
-import { hasStrong, hasFilm, kindOf, nameMatcher, isPromo, TALKS, hasSociety, junkTitle, junkUrl, FILM_DOMAINS } from "./lib/classify.mjs";
+import { hasStrong, hasFilm, kindOf, nameMatcher, isPromo, TALKS, hasSociety, junkTitle, junkUrl, FILM_DOMAINS, techTags, techStrong, isDeal } from "./lib/classify.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const FEED = path.join(ROOT, "data", "feed");
@@ -42,20 +42,27 @@ function clean(x) {
   }
   const text = x.t + " " + (x.x || "");
   if (isPromo(x.t) || blocked(x) || junkTitle(x.t, x.s)) return null;
+  if (isDeal(x.t) && !hasStrong(x.t) && x.k !== "Art" && !ART.has(x.f)) return null;
   // Search results whose publisher link turned out to be a tag, section or home page
   if (SEARCH.has(x.v) && !x.gn && x.v !== "itunes" && junkUrl(x.u)) return null;
   if (/(^|\.)(facebook\.com|fb\.com|instagram\.com|x\.com|twitter\.com|tiktok\.com|threads\.net|pinterest\.com|linkedin\.com)$/.test(x.d || "") || /^(facebook|instagram|tiktok|x|threads)$/i.test(x.s || "")) return null;
   const names = match(text);
   const st = SITE_TYPE.get(String(x.f || ""));
   const trusted = st === "craft" || st === "art";
-  if (SEARCH.has(x.v) && !trusted && !(hasStrong(text) || (names.length && (hasFilm(text) || filmDomain(String(x.d || "").replace(/^www\./, "")))))) return null;
+  // Gear searches ("Tech: …") keep stories that name equipment or a technique; any story naming cine gear counts
+  const tags = techTags([x.t, x.te].filter(Boolean).join(" "), [x.x, x.xe].filter(Boolean).join(" "));
+  const techOk = techStrong(text) || (String(x.f || "").startsWith("Tech: ") && tags.length > 0);
+  if (SEARCH.has(x.v) && !trusted && !techOk && !(hasStrong(text) || (names.length && (hasFilm(text) || filmDomain(String(x.d || "").replace(/^www\./, "")))))) return null;
   // Filtered YouTube channels: the title alone must show cinematography, a watchlist name, or (talks / match) a conversation
   const ch = x.v === "yt" ? YT.get(x.f) : null;
   if (ch && ch.filter !== "all" && ch.section !== "art") {
     const keep = ch.match ? new RegExp(ch.match, "i") : ch.filter === "talks" ? TALKS : null;
     const tn = match(x.t);
-    if (!((keep && keep.test(x.t)) || hasStrong(x.t) || hasSociety(x.t) || tn.length)) return null;
+    if (!((keep && keep.test(x.t)) || hasStrong(x.t) || hasSociety(x.t) || tn.length || ((ch.filter === "tech" || techStrong(x.t)) && techTags(x.t).length))) return null;
   }
+  // Technical topics (Tech tab) and vertical Shorts (Reels)
+  if (tags.length) x.tg = tags; else delete x.tg;
+  if (x.m === "v" && /youtube\.com\/shorts\//.test(x.u || "")) x.sh = 1;
   if (names.length) x.n = names; else delete x.n;
   // Stories filed under Photography & art stay there, even if their source was later removed from the config
   x.k = ART.has(x.f) || x.k === "Art" ? "Art" : kindOf(x.t, x.x || "", x.m === "a" ? "audio" : x.m === "v" ? "video" : "text");

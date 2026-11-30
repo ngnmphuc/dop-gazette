@@ -143,6 +143,7 @@ export function localeFor(lang) {
 export function junkTitle(title, src) {
   const t = String(title || "").trim();
   if (!t || /^[-–—|:·]/.test(t) || (src && norm(t) === norm(src))) return true;
+  if (/^[\[(]?\s*(advertorial|sponsored|paid (content|post|partnership)|partner content|promoted)\s*[\]):|–—-]/i.test(t)) return true; // paid content
   return /\sArchives$|^(home|homepage|news|blog|podcasts?|videos?|festivals?|on screen|events?)\s*([|–—-].*)?$|store locator|page not found|^404\b|privacy policy|terms of (use|service)/i.test(t);
 }
 // Links that are not stories (found once a Google News link is resolved)
@@ -159,3 +160,68 @@ export function junkUrl(u) {
 
 // Film press: a watchlist name found in a story from these sites is enough, even without a film word
 export const FILM_DOMAINS = ["variety.com", "deadline.com", "hollywoodreporter.com", "indiewire.com", "screendaily.com", "filmmakermagazine.com", "nofilmschool.com", "theasc.com", "britishcinematographer.co.uk", "ascmag.com", "imdb.com", "letterboxd.com", "thewrap.com", "collider.com", "slashfilm.com", "empireonline.com", "bfi.org.uk", "cinema.de", "cine21.com"];
+
+// ---------- Technical topics (Tech tab) ----------
+// Each story gets tags for the technical side it covers. Lists are matched on folded text (lowercase, no accents),
+// whole words only. "strong" entries are specific enough (brands, models, specialised terms) to let a story from a
+// general film outlet through the cinematography filter on their own; "weak" ones only tag stories already kept.
+const TECH_DEF = {
+  cam: {
+    strong: ["arri alexa", "alexa 35", "alexa 265", "alexa 65", "alexa mini", "alexa mini lf", "alexa lf", "amira", "arricam", "arriflex", "arriraw", "red komodo", "komodo-x", "v-raptor", "red raptor", "red monstro", "red digital cinema", "redcode", "sony venice", "venice 2", "burano", "sony fx3", "sony fx6", "sony fx9", "fx30", "blackmagic", "ursa cine", "ursa mini", "pocket cinema camera", "bmpcc", "pyxis 6k", "canon c70", "canon c80", "canon c300", "canon c400", "canon c500", "cinema eos", "panavision dxl", "millennium dxl", "dxl2", "panavision millennium", "panaflex", "imax camera", "imax cameras", "imax film camera", "shot on imax", "filmed for imax", "aaton", "moviecam", "phantom flex", "phantom 4k", "freefly ember", "ronin 4d", "kinefinity", "z cam", "nikon zr", "lumix", "varicam", "panavision", "sony rialto", "sony fx5", "eos r5 c", "gfx eterna", "cinema camera", "cinema cameras", "cine camera", "camera test", "camera tests", "prores raw", "blackmagic raw", "s-log3", "slog3", "log c", "logc4", "global shutter", "open gate", "large format camera", "full-frame sensor", "full frame sensor"],
+    weak: ["gopro", "osmo pocket", "mirrorless", "camera body", "camera package", "large format", "super 35", "dynamic range", "frame rate", "high frame rate", "high-speed camera", "rolling shutter", "native iso", "dual iso", "dual base iso", "sensor", "8k", "6k", "4k raw", "raw recording", "codec", "camera settings"],
+  },
+  lens: {
+    strong: ["anamorphic", "cine lens", "cine lenses", "cine prime", "cine primes", "prime lens", "prime lenses", "zoom lens", "cooke optics", "cooke lenses", "cooke s4", "cooke s7", "cooke s8", "cooke panchro", "cooke anamorphic", "s8/i", "s7/i", "s4/i", "panchro/i", "full frame plus", "zeiss", "supreme prime", "supreme primes", "master prime", "master primes", "ultra prime", "ultra primes", "signature prime", "signature primes", "signature zoom", "panavision primo", "primo 70", "panaspeed", "ultra panatar", "leitz", "leica thalia", "summilux-c", "summicron-c", "angenieux", "optimo", "fujinon premista", "premista", "atlas lens", "atlas orion", "atlas mercury", "sigma cine", "dzofilm", "laowa", "sirui", "tokina vista", "canon k35", "k35", "super baltar", "baltar", "lomo", "hawk anamorphic", "vantage hawk", "kowa", "iron glass", "detuned", "rehoused", "rehousing", "lens test", "lens tests", "lens choice", "lens choices", "lens package", "vintage lens", "vintage lenses", "vintage glass", "lensed by", "lensing"],
+    weak: ["lenses", "primes", "t-stop", "focal length", "focal lengths", "bokeh", "lens flare", "lens flares", "diopter", "split diopter", "macro lens", "probe lens", "tilt-shift", "wide-angle lens", "telephoto", "lensbaby"],
+  },
+  light: {
+    strong: ["chief lighting technician", "lighting setup", "lighting setups", "lighting design", "lighting rig", "skypanel", "orbiter", "arri m18", "arri m40", "arri m90", "aputure", "amaran", "nanlux", "nanlite", "creamsource", "kino flo", "litepanels", "astera", "titan tube", "quasar science", "light meter", "sekonic", "book light", "negative fill", "lighting console", "led fixture", "led fixtures", "practical lights", "practical lighting", "day for night", "lee filters", "rosco"],
+    weak: ["gaffer", "gaffers", "lighting", "lit by", "key light", "fill light", "backlight", "backlighting", "practicals", "fresnel", "softbox", "diffusion", "color temperature", "colour temperature", "tungsten", "false color", "waveform", "moonlight", "night exterior", "night exteriors", "fixtures", "luminaire", "light source", "light sources"],
+  },
+  color: {
+    strong: ["color grading", "colour grading", "color grade", "colour grade", "colorist", "colourist", "color science", "colour science", "davinci resolve", "baselight", "film emulation", "print film emulation", "kodak 2383", "show lut", "look-up table", "digital intermediate", "digital imaging technician", "color pipeline", "colour pipeline", "dolby vision", "aces workflow"],
+    weak: ["grading", "luts", "film grain", "grain structure", "film look", "dailies", "color space", "colour space", "wide gamut", "rec.2020", "rec 2020", "rec.709", "rec 709", "look development", "on-set color"],
+  },
+  film: {
+    strong: ["film stock", "film stocks", "kodak vision3", "vision3", "vision 3", "500t", "250d", "200t", "kodak 5219", "kodak 5207", "kodak 5213", "kodak 5203", "eastman double-x", "double-x", "ektachrome", "fujifilm eterna", "shot on film", "shooting on film", "shot on 35mm", "shot on 16mm", "shot on 65mm", "super 16", "super16", "super 8", "super8", "celluloid", "film negative", "film lab", "fotokem", "cinelab", "photochemical", "bleach bypass", "push processing", "pushed two stops", "vistavision", "ultra panavision 70", "kodak motion picture", "kodak film"],
+    weak: ["kodak", "35mm", "16mm", "65mm", "70mm", "8mm", "film scan", "negative scan", "aspect ratio", "academy ratio", "2.39:1", "1.85:1", "1.33:1", "1.66:1", "black-and-white", "black and white", "monochrome", "4:3"],
+  },
+  grip: {
+    strong: ["steadicam", "technocrane", "russian arm", "motion control", "easyrig", "key grip", "dolly grip", "remote head", "car rig", "snorricam", "cable cam", "spidercam", "fpv drone", "fpv drones", "bolt high-speed", "dolly zoom", "camera operator", "a-camera operator"],
+    weak: ["gimbal", "ronin", "dolly", "dolly track", "crane", "jib", "drone", "drones", "handheld", "hand-held", "slider", "rigging", "camera movement", "oner", "one-take", "single take", "long take", "long takes", "tracking shot", "tracking shots", "underwater housing", "grips"],
+  },
+  vp: {
+    strong: ["virtual production", "led volume", "led volumes", "led wall", "led walls", "led stage", "icvfx", "in-camera vfx", "in-camera visual effects", "unreal engine", "stagecraft", "xr stage", "techvis", "mo-sys", "ncam"],
+    weak: ["previs", "previz", "camera tracking"],
+  },
+};
+// A launch, release or test of equipment ("New gear"), when the story also names gear or a gear maker
+const LAUNCH = /(^|[^a-z0-9])(announce[sd]?|announcing|launch(es|ed|ing)?|unveil(s|ed|ing)?|introduce[sd]?|introducing|debut(s|ed)?|release[sd]|ships|shipping|now available|available now|pre-?orders?|firmware|software update|hands-on|first look|first impressions|review|reviewed|tested|test footage|versus|comparison|price|pricing|nab show|nab 20\d\d|ibc 20\d\d|cine gear|bsc expo)([^a-z0-9]|$)/;
+const MAKERS = /(^|[^a-z0-9])(arri|red digital cinema|blackmagic|panavision|cooke optics|zeiss|leitz|angenieux|fujinon|sigma cine|atlas lens|dzofilm|laowa|sirui|aputure|amaran|nanlux|nanlite|creamsource|kino flo|astera|litepanels|godox|tilta|smallhd|teradek|atomos|freefly|easyrig|oconnor|sachtler|cartoni|kodak|fujifilm|lee filters|rosco|tiffen|schneider|sony cine|canon cinema|dji)([^a-z0-9]|$)/;
+const TECH_KEYS = Object.keys(TECH_DEF);
+const toRe = (list) => new RegExp("(^|[^a-z0-9])(" + list.map((p) => fold(p).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")([^a-z0-9]|$)");
+const TECH_RE = TECH_KEYS.map((k) => [k, toRe([...TECH_DEF[k].strong, ...TECH_DEF[k].weak])]);
+const TECH_STRONG = toRe(TECH_KEYS.flatMap((k) => TECH_DEF[k].strong));
+// "through the lens of …", "in the light of …" are figures of speech, not gear
+const FIGURES = /(through|from) (the|a|an|his|her|their|our|my) lens(es)? of|in (the )?light of/g;
+
+/** Tech tags for a story: gear (new equipment), cam, lens, light, color, film, grip, vp. */
+export function techTags(title, desc) {
+  const raw = String(title || "") + " " + String(desc || "");
+  const t = " " + fold(raw).replace(FIGURES, " ") + " ";
+  const tags = TECH_RE.filter(([, re]) => re.test(t)).map(([k]) => k);
+  const add = (k) => { if (!tags.includes(k)) tags.push(k); };
+  if (/\bLEDs?\b|\bHMIs?\b/.test(raw)) add("light");
+  if (/\bLUTs?\b|\bACES\b|\bDIT\b|\bHDR\b/.test(raw)) add("color");
+  if (LAUNCH.test(t) && (MAKERS.test(t) || TECH_STRONG.test(t))) tags.unshift("gear");
+  return tags;
+}
+/** True when the text names cine equipment or a specialised technique (enough for a general film outlet's story). */
+export function techStrong(text) {
+  return TECH_STRONG.test(" " + fold(String(text || "")).replace(FIGURES, " ") + " ");
+}
+
+// Shop deals, sales and gift guides (gear sites post many); not stories
+export function isDeal(title) {
+  return /(^|[^a-z0-9])((black friday|cyber monday|prime day|holiday|christmas|boxing day|anniversary|summer|spring|winter)( 20\d\d)? (deals?|sales?|savings|discounts?)|deals? (on|of the)|save up to|discount(s|ed)?|coupons?|gift guide|price drop|flash sale|sale ends|giveaway)([^a-z0-9]|$)|save (usd )?\$|\$[\d,.]+ off|\d+% off/i.test(String(title || ""));
+}

@@ -7,7 +7,7 @@
   "namesPerRun": 10,
   "feedsPerRun": 22,
   "podsPerRun": 6,
-  "ytPerRun": 16,
+  "ytPerRun": 18,
   "itunesPerRun": 2,
   "resolvePerRun": 8,
   "timeoutMs": 15000,
@@ -23,7 +23,8 @@
   "translateBackfill": 40,
   "sitesPerRun": 4,
   "resolveGooglePerRun": 30,
-  "resolveGoogleBackfill": 25
+  "resolveGoogleBackfill": 25,
+  "techPerRun": 2
  },
  "blockDomains": [
   "vnexpress.net",
@@ -313,7 +314,56 @@
    "id": "cined",
    "name": "CineD",
    "url": "https://www.cined.com/feed/",
-   "type": "film",
+   "type": "tech",
+   "lang": "en"
+  },
+  {
+   "id": "fdtimes",
+   "name": "Film and Digital Times",
+   "url": "https://www.fdtimes.com/feed/",
+   "type": "tech",
+   "lang": "en"
+  },
+  {
+   "id": "newsshooter",
+   "name": "Newsshooter",
+   "url": "https://www.newsshooter.com/feed/",
+   "type": "tech",
+   "lang": "en"
+  },
+  {
+   "id": "ymcinema",
+   "name": "Y.M.Cinema Magazine",
+   "url": "https://ymcinema.com/feed/",
+   "type": "tech",
+   "lang": "en"
+  },
+  {
+   "id": "provideo-coalition",
+   "name": "ProVideo Coalition",
+   "url": "https://www.provideocoalition.com/feed/",
+   "type": "tech",
+   "lang": "en"
+  },
+  {
+   "id": "red-shark-news",
+   "name": "Red Shark News",
+   "url": "https://www.redsharknews.com/rss.xml",
+   "type": "tech",
+   "lang": "en"
+  },
+  {
+   "id": "lensrentals",
+   "name": "Lensrentals Blog",
+   "url": "https://www.lensrentals.com/blog/feed.xml",
+   "type": "tech",
+   "lang": "en"
+  },
+  {
+   "id": "postperspective",
+   "name": "postPerspective",
+   "url": "https://postperspective.com/feed/",
+   "type": "tech",
    "lang": "en"
   },
   {
@@ -428,6 +478,18 @@
    "type": "craft"
   }
  ],
+ "techQueries": [
+  "cinema camera announced",
+  "cine lens announced",
+  "anamorphic lens",
+  "ARRI ALEXA",
+  "Sony VENICE",
+  "RED V-RAPTOR",
+  "Blackmagic URSA Cine",
+  "Kodak motion picture film",
+  "virtual production LED volume",
+  "Aputure OR Nanlux OR Creamsource OR \"ARRI Orbiter\" lighting"
+ ],
  "podcasts": [
   {
    "id": "team-deakins",
@@ -517,14 +579,14 @@
   },
   {
    "id": "yt-kodak-film",
-   "filter": "kw",
+   "filter": "tech",
    "channelId": "UCbxEq4HrFy8F9CyrUiXPAMw",
    "name": "Kodak Motion Picture Film"
   },
   {
    "id": "yt-red",
    "handle": "REDDigitalCinema",
-   "filter": "kw",
+   "filter": "tech",
    "channelId": "UCbgqb0ODUGP0APcPGVxh-fg"
   },
   {
@@ -683,7 +745,7 @@
    "id": "yt-wolfcrow",
    "name": "wolfcrow",
    "channelId": "UC7gBcKzHKc0oOR5-XiWdlFQ",
-   "filter": "kw"
+   "filter": "tech"
   },
   {
    "id": "yt-hollywood-camera-work",
@@ -698,22 +760,70 @@
    "filter": "all"
   },
   {
+   "id": "yt-cined",
+   "name": "CineD",
+   "channelId": "UCNz7Bd4cOw7f19Sz6nQjZNQ",
+   "filter": "tech"
+  },
+  {
+   "id": "yt-tom-antos",
+   "name": "Tom Antos",
+   "channelId": "UC7Q3kTW31Zey79mrYaB6Pug",
+   "filter": "tech"
+  },
+  {
+   "id": "yt-colour-training",
+   "name": "Colour Training Channel",
+   "channelId": "UCTeqYOk-oCft9xEAyKr9dPA",
+   "filter": "all"
+  },
+  {
+   "id": "yt-lens-addiction",
+   "name": "Lens Addiction",
+   "channelId": "UCl2aDfUI_jDw8DNR9BVxGkw",
+   "filter": "all"
+  },
+  {
+   "id": "yt-lux-lighting",
+   "name": "Lux Lighting",
+   "channelId": "UCnB9nIMch7Yly8Kebwm7u9w",
+   "filter": "all"
+  },
+  {
+   "id": "yt-epic-light-media",
+   "name": "Epic Light Media",
+   "channelId": "UCeO18n9AxKQS0BQfL6AamQw",
+   "filter": "all"
+  },
+  {
+   "id": "yt-potato-jet",
+   "name": "Potato Jet",
+   "channelId": "UCNJe8uQhM2G4jJFRWiM89Wg",
+   "filter": "tech"
+  },
+  {
+   "id": "yt-full-time-filmmaker",
+   "name": "Full Time Filmmaker",
+   "channelId": "UCw9zJ3qnebPPGsutiEAvu5Q",
+   "filter": "tech"
+  },
+  {
    "id": "yt-lee-filters",
    "name": "LEE Filters",
    "channelId": "UCnpkaQjKtWwrmUO0tTi6nkA",
-   "filter": "kw"
+   "filter": "tech"
   },
   {
    "id": "yt-matthews-studio-equipment",
    "name": "Matthews Studio Equipment",
    "channelId": "UChaTdLML44GpUrE31m5A9qQ",
-   "filter": "kw"
+   "filter": "tech"
   },
   {
    "id": "yt-sharegrid",
    "name": "ShareGrid",
    "channelId": "UCgV58jUJM2H7NprdO5118tQ",
-   "filter": "kw"
+   "filter": "tech"
   },
   {
    "id": "yt-directors-guild-of-america",
@@ -745,7 +855,7 @@
    "id": "yt-film-riot",
    "name": "Film Riot",
    "channelId": "UC6P24bhhCmMPOcujA9PKPTA",
-   "filter": "kw"
+   "filter": "tech"
   },
   {
    "id": "yt-unobtainium-photobooks",
@@ -765,6 +875,13 @@
    "id": "yt-cooph",
    "name": "COOPH",
    "channelId": "UCn5C6P1rxY6PEU6xUKapbCQ",
+   "filter": "all",
+   "section": "art"
+  },
+  {
+   "id": "yt-slanted-lens",
+   "name": "The Slanted Lens",
+   "channelId": "UCUbAIlQq6qdOCW7nURh9Qog",
    "filter": "all",
    "section": "art"
   },

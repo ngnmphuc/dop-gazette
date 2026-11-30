@@ -14,7 +14,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { norm, hash, clip, canonUrl, cleanUrl, hostOf, titleKey, readJSON, writeLines, writePretty, vnDay, isoOrNull, pool, rotate, sleep } from "./lib/util.mjs";
 import { parseFeed, looksLikeFeed, bingTarget, googleTarget, stripSourceSuffix, fmtDuration, httpsImage, metaImage, feedLinks, htmlLang } from "./lib/feed.mjs";
-import { hasStrong, hasFilm, kindOf, isPromo, isCinePodcast, nameMatcher, langOf, hintLocale, localeFor, TALKS, hasSociety, junkTitle, junkUrl, FILM_DOMAINS } from "./lib/classify.mjs";
+import { hasStrong, hasFilm, kindOf, isPromo, isCinePodcast, nameMatcher, langOf, hintLocale, localeFor, TALKS, hasSociety, junkTitle, junkUrl, FILM_DOMAINS, techTags, techStrong, isDeal } from "./lib/classify.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const P = (...a) => path.join(ROOT, ...a);
@@ -250,6 +250,13 @@ function searchTasks() {
     const lb = "Search (" + n.lang + "): " + n.q;
     tasks.push(T(lb, () => gnews(n.q + " when:14d", { label: lb, loc, lang: base })));
   }
+  // New equipment and technique (Tech tab): kept when the result names gear or a specialised technique
+  const tq = rotate(CFG.techQueries || [], state.cur.tech || 0, L.techPerRun ?? 2);
+  state.cur.tech = tq.next;
+  for (const q of tq.pick) {
+    const label = "Tech: " + q;
+    tasks.push(T(label, () => gnews(q + " when:14d", { label, trust: "tech", maxAge: 30 })));
+  }
   // Outlets whose own site blocks GitHub's servers (theasc.com answers 520) or has no RSS: read them through Google News
   const sites = rotate(CFG.siteSearches || [], state.cur.sites || 0, L.sitesPerRun ?? 4);
   state.cur.sites = sites.next;
@@ -301,7 +308,7 @@ function rssTasks() {
         if (r.status !== 304) {
           const feed = parseFeed(r.body);
           const first = !h.first;
-          const maxAge = f.type === "craft" || f.type === "art" ? 60 : 21;
+          const maxAge = f.type === "craft" || f.type === "art" ? 60 : f.type === "tech" ? 30 : 21;
           const water = h.newest ? Date.parse(h.newest) - 2 * DAY : 0;
           let newest = h.newest ? Date.parse(h.newest) : 0;
           feed.items.slice(0, first ? 25 : 60).forEach((it) => {
@@ -471,7 +478,7 @@ function youtubeTasks() {
   state.cur.yt = pick.next;
   return pick.pick.map((c) => T(c.id, async () => {
     const label = c.name || "@" + c.handle;
-    const trust = c.section === "art" ? "art" : c.filter === "all" ? "craft" : "film";
+    const trust = c.section === "art" ? "art" : c.filter === "all" ? "craft" : c.filter === "tech" ? "tech" : "film";
     const keep = c.match ? new RegExp(c.match, "i") : c.filter === "talks" ? TALKS : null;
     const h = health(c.id, { name: label, kind: "youtube", type: trust, home: c.handle ? "https://www.youtube.com/@" + c.handle : "https://www.youtube.com/channel/" + c.channelId });
     try {
@@ -488,7 +495,6 @@ function youtubeTasks() {
         const pt = it.pub ? Date.parse(it.pub) : 0;
         if (pt > newest) newest = pt;
         if (!first && pt && water && pt <= water) continue;
-        if (/#shorts?\b/i.test(it.title)) continue;
         push({ url: it.link, direct: true, title: it.title, desc: it.desc, pub: it.pub, src: feed.title || label, dom: "youtube.com", lang: langOf(it.title, "en"), media: "video", via: "yt", feed: c.id, trust: keep && keep.test(it.title) ? "craft" : trust, maxAge: first ? 60 : 30, note: c.note, img: ytThumb(it.link) || it.img });
         n++;
       }
@@ -600,13 +606,17 @@ for (const r of raws) {
   if (pt && r.maxAge && NOW_MS - pt > r.maxAge * DAY) continue;
   // Filtered YouTube channels are judged on the title only: video descriptions list crew credits
   // ("Director of Photography: …") under every clip, including trivia games and red-carpet videos.
-  const text = r.title + " " + (r.via === "yt" && r.trust === "film" ? "" : r.desc || "");
+  const text = r.title + " " + (r.via === "yt" && (r.trust === "film" || r.trust === "tech") ? "" : r.desc || "");
   const names = matchNames(text);
   const strong = hasStrong(text) || (r.via === "yt" && hasSociety(r.title));
   let ok;
+  // Gear and technique: a story naming cine equipment or a specialised technique counts as cinematography
+  const tech = techStrong(text);
+  if (!strong && r.trust !== "art" && isDeal(r.title)) continue; // shop deals and gift guides
   if (r.trust === "craft" || r.trust === "art") ok = true;
-  else if (r.qname) ok = names.includes(r.qname) && (strong || hasFilm(text) || filmDomain(r.dom || ""));
-  else ok = strong || (names.length > 0 && hasFilm(text));
+  else if (r.trust === "tech") ok = strong || names.length > 0 || techTags(text).length > 0;
+  else if (r.qname) ok = names.includes(r.qname) && (strong || hasFilm(text) || filmDomain(r.dom || "") || tech);
+  else ok = strong || (names.length > 0 && hasFilm(text)) || tech;
   if (!ok) continue;
   const media = r.media || (r.via === "yt" ? "video" : "text");
   const kind = r.trust === "art" ? "Art" : kindOf(r.title, r.desc || "", media);
@@ -619,9 +629,10 @@ for (const r of raws) {
   if (r.priority) sc += 4;
   if (pt && NOW_MS - pt < 3 * DAY) sc += 1;
   const snip = r.desc && norm(r.desc).slice(0, 40) !== norm(r.title).slice(0, 40) ? clip(r.desc, L.snippet) : "";
+  const short = media === "video" && (/\/shorts\//.test(r.url) || /#shorts?\b/i.test(r.title));
   const item = {
     id: "f" + k1.slice(0, 10),
-    t: clip(r.title, 220),
+    t: clip(short ? r.title.replace(/\s*#shorts?\b/gi, "").trim() || r.title : r.title, 220),
     u: r.direct === false ? r.url : cleanUrl(r.url),
     s: clip(r.src || r.dom || "", 60),
     d: r.dom || "",
@@ -641,6 +652,7 @@ for (const r of raws) {
   if (r.dur) item.du = r.dur;
   if (media === "audio" && /^https?:\/\//i.test(r.audio || "")) item.au = r.audio;
   if (r.note) item.no = r.note;
+  if (short) item.sh = 1; // vertical YouTube Short (Reels)
   if (pt && NOW_MS - pt > 60 * DAY) item.old = 1;
   seen.add(k1);
   if (k2) seen.add(k2);
@@ -713,7 +725,15 @@ async function resolveGoogle(list, cap) {
       x.d = hostOf(real);
       delete x.gn;
       delete x.ni;
-      setPatch(x.id, { u: real, d: x.d, gn: 0 });
+      const p = { u: real, d: x.d, gn: 0 };
+      // A YouTube result found through Google News is a video (Reels, in-site player)
+      if (/(^|\.)youtube\.com$/.test(x.d)) {
+        x.m = p.m = "v";
+        const th = ytThumb(real);
+        if (th && !x.i) x.i = p.i = th;
+        if (/\/shorts\//.test(real)) x.sh = p.sh = 1;
+      }
+      setPatch(x.id, p);
       n++;
     } catch (e) {
       fails++;
@@ -799,6 +819,12 @@ async function translateItems(list, cap) {
 }
 const trNew = await translateItems(items, L.translatePerRun ?? 40);
 const trOld = await translateItems(oldLatest, L.translateBackfill ?? 40);
+// Technical topics (Tech tab): on the original and the English title and snippet
+const tagsOf = (x) => techTags([x.t, x.te].filter(Boolean).join(" "), [x.x, x.xe].filter(Boolean).join(" "));
+for (const x of items) {
+  const tg = tagsOf(x);
+  if (tg.length) x.tg = tg;
+}
 function applyPatch(list) {
   let changed = false;
   for (let i = list.length - 1; i >= 0; i--) {
@@ -818,7 +844,7 @@ function applyPatch(list) {
       x.ni = 1;
       changed = true;
     }
-    for (const k of ["tr", "te", "xe", "u", "d", "au", "gnf"]) {
+    for (const k of ["tr", "te", "xe", "u", "d", "au", "gnf", "m", "sh"]) {
       if (p[k] && x[k] !== p[k]) {
         x[k] = p[k];
         changed = true;
@@ -893,11 +919,11 @@ index.last = { at: NOW_ISO, added: items.length, req: stats.req, fail: stats.fai
 // Automatically found feeds that keep failing are dropped (their site is tried again in 14 days),
 // and so are the ones for sites read through a Google News site search.
 {
-  const siteHosts = new Set((CFG.siteSearches || []).map((s) => String(s.site).replace(/^www\./, "")));
+  const siteHosts = new Set([...(CFG.siteSearches || []).map((s) => String(s.site).replace(/^www\./, "")), ...CFG.feeds.map((f) => hostOf(f.url))]);
   state.auto.feeds = state.auto.feeds.filter((f) => {
     const host = hostOf(f.home || f.url);
     const h = state.feeds[f.id];
-    const why = siteHosts.has(host) ? "read through a Google News site search" : h && (h.fails || 0) >= 6 ? "feed kept failing (" + (h.lastErr || "error") + ")" : "";
+    const why = siteHosts.has(host) ? "read through the configured feeds or a site search" : h && (h.fails || 0) >= 6 ? "feed kept failing (" + (h.lastErr || "error") + ")" : "";
     if (why) state.auto.tried[host] = { at: NOW_ISO, ok: false, err: why };
     return !why;
   });

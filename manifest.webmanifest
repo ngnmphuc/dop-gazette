@@ -19,6 +19,9 @@
  ],
  "shortcuts": [
   { "name": "Latest", "url": "./#latest", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+  { "name": "Reels", "url": "./#reels", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+  { "name": "Podcasts", "url": "./#podcasts", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+  { "name": "Tech", "url": "./#tech", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
   { "name": "Festivals", "url": "./#festivals", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
   { "name": "Watchlist", "url": "./#watchlist", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
   { "name": "Saved", "url": "./#saved", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
