@@ -45,6 +45,16 @@ state.discovered ||= { podcasts: [] };
 state.daily ||= {};
 state.discovered.podcasts = state.discovered.podcasts.filter((p) => isCinePodcast(p.name));
 state.auto ||= { feeds: [], tried: {} };
+state.auto.pending ||= [];
+// New RSS feeds are never read until the owner approves them (config approvedFeeds); aggregators and content farms
+// (config autoBlock: domain or regular expression) are never proposed, and an existing automatic feed that matches
+// autoBlock stops being read.
+const AUTO_BLOCK = (CFG.autoBlock || []).map((p) => { try { return /[\\^$*+?()[\]|]/.test(p) ? new RegExp(p, "i") : null; } catch { return null; } });
+function autoBlocked(host) {
+  const h = String(host || "").toLowerCase().replace(/^www\./, "");
+  return (CFG.autoBlock || []).some((p, i) => (AUTO_BLOCK[i] ? AUTO_BLOCK[i].test(h) : h === String(p).toLowerCase().replace(/^www\./, "") || h.endsWith("." + String(p).toLowerCase().replace(/^www\./, ""))));
+}
+const APPROVED = new Set((CFG.approvedFeeds || []).map((d) => String(d).toLowerCase().replace(/^www\./, "")));
 // Older runs stored Vietnamese labels and errors; show them in English from now on
 {
   const EN = { "Danh sách gốc": "Source list", "Tự bắt gặp": "Seen in search results", "hết thời gian chờ": "timed out", "không phải HTML": "not HTML", "không trả về RSS": "no RSS returned", "không phải RSS": "not an RSS feed", "không tìm thấy feed trên Apple Podcasts": "feed not found on Apple Podcasts", "không thấy RSS": "no RSS found" };
@@ -290,7 +300,7 @@ function searchTasks() {
 
 // ---------- RSS báo / hiệp hội ----------
 function rssTasks() {
-  const live = [...CFG.feeds, ...state.auto.feeds].filter((f) => !resting(health(f.id)));
+  const live = [...CFG.feeds, ...state.auto.feeds.filter((f) => !autoBlocked(hostOf(f.home || f.url)))].filter((f) => !resting(health(f.id)));
   const pick = rotate(live, state.cur.feeds || 0, L.feedsPerRun);
   state.cur.feeds = pick.next;
   return pick.pick.map((f) => T(f.id, async () => {
@@ -529,10 +539,10 @@ async function discoverFeeds() {
   const doms = (await readJSON(P("data", "feed", "domains.json"), { items: {} })).items || {};
   const cands = [];
   for (const s of SOURCES) if (/^https:\/\//.test(s.url || "")) cands.push({ home: s.url, name: s.name, from: "Source list" });
-  for (const [d, v] of Object.entries(doms).sort((a, b) => b[1].n - a[1].n)) if (v.n >= 2 && !blocked(d)) cands.push({ home: "https://" + d + "/", name: v.s || d, from: "Seen in search results", lang: (v.l || [])[0] });
+  for (const [d, v] of Object.entries(doms).sort((a, b) => b[1].n - a[1].n)) if (v.n >= 2 && !blocked(d) && !autoBlocked(d)) cands.push({ home: "https://" + d + "/", name: v.s || d, from: "Seen in search results", lang: (v.l || [])[0] });
   const todo = cands.filter((c) => {
     const h = hostOf(c.home);
-    if (!h || have.has(h) || [...have].some((x) => h.endsWith("." + x) || x.endsWith("." + h))) return false;
+    if (!h || autoBlocked(h) || state.auto.pending.some((p) => p.host === h) || have.has(h) || [...have].some((x) => h.endsWith("." + x) || x.endsWith("." + h))) return false;
     const t = tried[h];
     return !t || NOW_MS - Date.parse(t.at) > (t.ok ? 30 : 14) * DAY;
   }).slice(0, L.discoverPerRun);
@@ -548,9 +558,9 @@ async function discoverFeeds() {
         try {
           const r = await get(u, { accept: "application/rss+xml,application/atom+xml,text/xml;q=0.9,*/*;q=0.5" });
           if (!looksLikeFeed(r.body) || !parseFeed(r.body).items.length) continue;
-          if (state.auto.feeds.length >= L.autoFeedsMax) return;
-          state.auto.feeds.push({ id: "auto-" + h.replace(/[^a-z0-9]+/g, "-"), name: c.name, url: u, home: c.home, type: "film", lang: htmlLang(page.html) || c.lang || "", from: c.from, added: NOW_ISO });
-          tried[h] = { at: NOW_ISO, ok: true, feed: u };
+          // Found: waits in state.auto.pending for the owner's approval (approvedFeeds) before it is read
+          state.auto.pending.push({ host: h, id: "auto-" + h.replace(/[^a-z0-9]+/g, "-"), name: c.name, url: u, home: c.home, type: "film", lang: htmlLang(page.html) || c.lang || "", from: c.from, found: NOW_ISO });
+          tried[h] = { at: NOW_ISO, ok: true, feed: u, pending: true };
           have.add(h);
           added++;
           return;
@@ -564,6 +574,17 @@ async function discoverFeeds() {
   return added;
 }
 const autoFound = await discoverFeeds();
+// Approved pending feeds start being read; pending ones that became blocked are dropped
+state.auto.pending = state.auto.pending.filter((p) => {
+  const h = String(p.host || "").replace(/^www\./, "");
+  if (autoBlocked(h)) return false;
+  if (APPROVED.has(h) && state.auto.feeds.length < L.autoFeedsMax) {
+    const { host, found, ...f } = p;
+    state.auto.feeds.push({ ...f, added: NOW_ISO, approved: true });
+    return false;
+  }
+  return true;
+});
 
 const tasks = [...podcastTasks(), ...searchTasks(), ...rssTasks(), ...youtubeTasks(), ...itunesTasks()];
 const results = await pool(tasks, L.concurrency);
@@ -992,7 +1013,8 @@ state.config = {
   feeds: CFG.feeds.map((f) => ({ id: f.id, name: f.name, type: f.type, core: !!f.core, lang: f.lang, url: f.url })),
   podcasts: [...CFG.podcasts.map((p) => ({ id: p.id, name: p.name, core: !!p.core })), ...state.discovered.podcasts.map((p) => ({ id: p.id, name: p.name, discovered: true }))],
   youtube: CFG.youtube.map((c) => ({ id: c.id, handle: c.handle || "", name: c.name || "", channelId: c.channelId || "", filter: c.filter, core: !!c.core })),
-  auto: state.auto.feeds.map((f) => ({ id: f.id, name: f.name, url: f.url, home: f.home, from: f.from, lang: f.lang, added: f.added })),
+  auto: state.auto.feeds.map((f) => ({ id: f.id, name: f.name, url: f.url, home: f.home, from: f.from, lang: f.lang, added: f.added, blocked: autoBlocked(hostOf(f.home || f.url)) || undefined })),
+  pending: state.auto.pending.map((p) => ({ host: p.host, name: p.name, url: p.url, home: p.home, from: p.from, found: p.found })),
   sites: (CFG.siteSearches || []).map((x) => ({ name: x.name, site: x.site, days: x.days || 30, type: x.type || "craft", core: !!x.core })),
   queries: { general: CFG.general.length, native: CFG.native.length, names: WATCH.length },
 };

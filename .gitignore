@@ -1,0 +1,5 @@
+# Gathered data lives on the orphan "data" branch (scripts/pull-data.sh copies it here)
+/data/feed/
+/data/film/
+/data/festivals.json
+/data/festivals-cache.json

@@ -1,16 +1,16 @@
 # Gathers news and publishes the site to GitHub Pages (gh-pages branch). Free for a public repo.
-# - Schedule: GitHub starts scheduled runs late and skips many (in practice about once an hour), so each run
-#   gathers every 10 minutes for about 40 minutes (scripts/gather-loop.sh) and publishes the site after each
-#   pass: new stories reach the site about every 10 minutes. A new run cancels the one in progress.
-# - "Run workflow" in the Actions tab starts gathering now (and refreshes the festival line-ups).
-# - A push to main (by you or Claude) only republishes the site.
-# - Festival line-ups (scripts/festivals.mjs) refresh every 6 hours.
+# - Schedule: twice an hour (GitHub may start runs late or skip some). Each run gathers once
+#   (scripts/gather-run.sh), saves the data to the orphan "data" branch (one commit, no history) and republishes the
+#   site only when stories, film news or festivals changed: at most about 2–3 Pages builds an hour.
+# - "Run workflow" in the Actions tab gathers now (and refreshes the festival line-ups).
+# - A push to main (code, watchlist) only republishes the site, with the data from the data branch.
+# - One job at a time, never cancelled midway: two runs can never overwrite the data branch at once.
 name: Gather news and update site
 
 on:
   schedule:
     # Off the quarter hours, when GitHub is busiest
-    - cron: "7,22,37,52 * * * *"
+    - cron: "7,37 * * * *"
   workflow_dispatch:
   push:
     branches: [main]
@@ -19,24 +19,24 @@ permissions:
   contents: write
 
 concurrency:
-  group: gazette-${{ github.event_name == 'push' && 'deploy' || 'gather' }}
-  cancel-in-progress: true
+  group: gazette
+  cancel-in-progress: false
 
 jobs:
   gather:
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 55
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 5
-      - name: Gather every 10 minutes and publish the site after each pass
+      - name: Gather once, save the data branch, publish if something changed
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           node --version
-          bash scripts/gather-loop.sh
+          bash scripts/gather-run.sh
 
   deploy:
     if: github.event_name == 'push'

@@ -9,6 +9,7 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readJSON, writePretty, norm, pool } from "./lib/util.mjs";
+import { validateFestivals } from "./lib/validate-festivals.mjs";
 import { clean, filmsFromTable, filmsFromList, awardsFromBullets, awardsFromGrid, infoboxField, infoboxDates, leadGenres } from "./lib/wikitext.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -438,7 +439,25 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   upcoming.sort((a, b) => (a.start ? 0 : 1) - (b.start ? 0 : 1) || Date.parse(a.start || 0) - Date.parse(b.start || 0));
 
   const out = { updatedAt: iso(now), source: "Wikipedia (line-ups, awards, film infoboxes, genres, posters) and Wikidata (dates, websites, genres); FIAPF's A-list and calendar; official announcements of festivals and awards", festivals: editions, upcoming, comingUp, missing, errs: stats.errs.slice(0, 20) };
-  await writePretty(P("data", "festivals.json"), out);
+  // Checked against the previous file first: a broken parse keeps the last good line-ups (see lib/validate-festivals.mjs)
+  const prevOut = await readJSON(P("data", "festivals.json"), null);
+  const checked = validateFestivals(out, prevOut, { missingIds: missing.map((m) => m.split(" ")[0]) });
+  if (!checked.keptAll) {
+    const rank2 = { now: 0, upcoming: 1, past: 2 };
+    checked.data.festivals.sort((a, b) => rank2[a.status] - rank2[b.status] || (a.status === "upcoming" ? Date.parse(a.start) - Date.parse(b.start) : when(b) - when(a)));
+  }
+  await writePretty(P("data", "festivals.json"), checked.data);
+  if (checked.warnings.length) {
+    for (const w of checked.warnings) log("::warning::" + w);
+    // …and in the Gather log on the site: the errors of the latest gather run
+    const runsFile = P("data", "feed", "runs.json");
+    const runs = await readJSON(runsFile, null);
+    if (Array.isArray(runs) && runs.length) {
+      const k = runs.reduce((b, r, i) => (Date.parse(r.at || 0) > Date.parse(runs[b].at || 0) ? i : b), 0);
+      runs[k].errs = [...(runs[k].errs || []), ...checked.warnings].slice(-30);
+      await writePretty(runsFile, runs);
+    }
+  }
   await writePretty(P("data", "festivals-cache.json"), cache);
   const films = editions.reduce((s, e) => s + e.films.length, 0);
   const withDop = editions.reduce((s, e) => s + e.films.filter((f) => f.dop.length).length, 0);

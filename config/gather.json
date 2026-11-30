@@ -937,5 +937,25 @@
    "filter": "all",
    "core": true
   }
+ ],
+ "approvedFeeds": [],
+ "autoBlock": [
+  "msn.com",
+  "yahoo.com",
+  "news.google.com",
+  "newsbreak.com",
+  "flipboard.com",
+  "ground.news",
+  "dnyuz.com",
+  "digg.com",
+  "headtopics.com",
+  "newsnow.co.uk",
+  "inkl.com",
+  "smartnews.com",
+  "^.*\\.blogspot\\.com$",
+  "^news-?\\d+\\.",
+  "^(m|amp)\\.",
+  "aceshowbiz.com",
+  "latestly.com"
  ]
 }

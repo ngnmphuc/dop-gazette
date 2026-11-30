@@ -4,6 +4,10 @@
 set -e
 cd "$(dirname "$0")/.."
 [ -f index.html ] || { echo "No index.html yet, skipping."; exit 0; }
+# Gathered data lives on the orphan "data" branch; a deploy from main (no gather) fetches it first
+if [ ! -f data/feed/index.json ]; then
+  git fetch -q origin data && git archive FETCH_HEAD | tar -x
+fi
 SITE="${RUNNER_TEMP:-/tmp}/gazette-site"
 rm -rf "$SITE" && mkdir -p "$SITE"
 cp -r index.html manifest.webmanifest sw.js icons data vendor "$SITE/"
