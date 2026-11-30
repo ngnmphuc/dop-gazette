@@ -5,7 +5,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { norm, stripHtml, clip, readJSON, writeLines } from "./lib/util.mjs";
-import { hasStrong, hasFilm, kindOf, nameMatcher, isPromo, TALKS, hasSociety } from "./lib/classify.mjs";
+import { hasStrong, hasFilm, kindOf, nameMatcher, isPromo, TALKS, hasSociety, junkTitle, junkUrl, FILM_DOMAINS } from "./lib/classify.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const FEED = path.join(ROOT, "data", "feed");
@@ -25,6 +25,12 @@ const blocked = (x) => {
   const s = norm(String(x.s || "")).replace(/[^a-z0-9]/g, "");
   return BLOCK.some((b) => d === b || d.endsWith("." + b) || (s && s.startsWith(b.split(".")[0])));
 };
+// Same rule as the gatherer: a watchlist name in a story from a known film outlet is enough
+const SOURCES = (await readJSON(path.join(ROOT, "data", "sources.json"), { items: [] })).items || [];
+const hostOf = (u) => { try { return new URL(u).hostname.replace(/^(www|m|amp|mobile)\./, ""); } catch { return ""; } };
+const known = new Set([...SOURCES.map((s) => (s.domain || hostOf(s.url) || "").replace(/^www\./, "")), ...CFG.feeds.map((f) => hostOf(f.url))].filter(Boolean));
+const FILM = [...known, ...FILM_DOMAINS];
+const filmDomain = (d) => !!d && FILM.some((x) => d === x || d.endsWith("." + x));
 let dropped = 0, changed = 0;
 
 function clean(x) {
@@ -35,12 +41,14 @@ function clean(x) {
     else x.x = clip(t, 240);
   }
   const text = x.t + " " + (x.x || "");
-  if (isPromo(x.t) || blocked(x)) return null;
+  if (isPromo(x.t) || blocked(x) || junkTitle(x.t, x.s)) return null;
+  // Search results whose publisher link turned out to be a tag, section or home page
+  if (SEARCH.has(x.v) && !x.gn && x.v !== "itunes" && junkUrl(x.u)) return null;
   if (/(^|\.)(facebook\.com|fb\.com|instagram\.com|x\.com|twitter\.com|tiktok\.com|threads\.net|pinterest\.com|linkedin\.com)$/.test(x.d || "") || /^(facebook|instagram|tiktok|x|threads)$/i.test(x.s || "")) return null;
   const names = match(text);
   const st = SITE_TYPE.get(String(x.f || ""));
   const trusted = st === "craft" || st === "art";
-  if (SEARCH.has(x.v) && !trusted && !(hasStrong(text) || (names.length && hasFilm(text)))) return null;
+  if (SEARCH.has(x.v) && !trusted && !(hasStrong(text) || (names.length && (hasFilm(text) || filmDomain(String(x.d || "").replace(/^www\./, "")))))) return null;
   // Filtered YouTube channels: the title alone must show cinematography, a watchlist name, or (talks / match) a conversation
   const ch = x.v === "yt" ? YT.get(x.f) : null;
   if (ch && ch.filter !== "all" && ch.section !== "art") {
@@ -72,9 +80,6 @@ for (const f of (await fs.readdir(dayDir)).filter((f) => f.endsWith(".json"))) {
 }
 await writeLines(path.join(FEED, "latest.json"), run(await readJSON(path.join(FEED, "latest.json"), [])));
 // Tính lại danh sách tên miền mới bắt gặp từ tin tìm kiếm còn lại.
-const SOURCES = (await readJSON(path.join(ROOT, "data", "sources.json"), { items: [] })).items || [];
-const hostOf = (u) => { try { return new URL(u).hostname.replace(/^(www|m|amp|mobile)\./, ""); } catch { return ""; } };
-const known = new Set([...SOURCES.map((s) => (s.domain || hostOf(s.url) || "").replace(/^www\./, "")), ...CFG.feeds.map((f) => hostOf(f.url))].filter(Boolean));
 const AGG = new Set(["news.google.com", "bing.com", "msn.com", "youtube.com", "podcasts.apple.com", "itunes.apple.com", "yahoo.com", "news.yahoo.com", "flipboard.com", "newsbreak.com", "ground.news"]);
 const domFile = path.join(FEED, "domains.json");
 const domOld = await readJSON(domFile, { items: {} });

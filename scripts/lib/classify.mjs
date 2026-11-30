@@ -123,7 +123,7 @@ export function langOf(text, fallback = "en") {
 
 /** Hint có tiền tố mã ngôn ngữ ("ja:宮川一夫") → { q, hl, gl, ceid, lang } cho Google News. */
 const LOCALES = {
-  vi: ["vi", "VN", "VN:vi"], ko: ["ko", "KR", "KR:ko"], ja: ["ja", "JP", "JP:ja"], "zh-TW": ["zh-TW", "TW", "TW:zh-Hant"], "zh-CN": ["zh-CN", "CN", "CN:zh-Hans"],
+  en: ["en-US", "US", "US:en"], vi: ["vi", "VN", "VN:vi"], ko: ["ko", "KR", "KR:ko"], ja: ["ja", "JP", "JP:ja"], "zh-TW": ["zh-TW", "TW", "TW:zh-Hant"], "zh-CN": ["zh-CN", "CN", "CN:zh-Hans"],
   zh: ["zh-TW", "TW", "TW:zh-Hant"], th: ["th", "TH", "TH:th"], ru: ["ru", "RU", "RU:ru"], fr: ["fr", "FR", "FR:fr"], es: ["es-419", "MX", "MX:es-419"],
   pt: ["pt-BR", "BR", "BR:pt-419"], it: ["it", "IT", "IT:it"], de: ["de", "DE", "DE:de"], pl: ["pl", "PL", "PL:pl"], tr: ["tr", "TR", "TR:tr"], id: ["id", "ID", "ID:id"], ar: ["ar", "AE", "AE:ar"],
 };
@@ -138,3 +138,24 @@ export function localeFor(lang) {
   const loc = LOCALES[lang];
   return loc ? { hl: loc[0], gl: loc[1], ceid: loc[2] } : { hl: "en-US", gl: "US", ceid: "US:en" };
 }
+
+// Search results that are not stories: an empty headline ("- The ASC"), tag and section pages, shop pages.
+export function junkTitle(title, src) {
+  const t = String(title || "").trim();
+  if (!t || /^[-–—|:·]/.test(t) || (src && norm(t) === norm(src))) return true;
+  return /\sArchives$|^(home|homepage|news|blog|podcasts?|videos?|festivals?|on screen|events?)\s*([|–—-].*)?$|store locator|page not found|^404\b|privacy policy|terms of (use|service)/i.test(t);
+}
+// Links that are not stories (found once a Google News link is resolved)
+export function junkUrl(u) {
+  let x;
+  try {
+    x = new URL(u);
+  } catch {
+    return true;
+  }
+  const p = x.pathname;
+  return p === "/" || p === "" || /\/(wp-admin|wp-login|tag|tags|category|categories|author|authors|page\/\d+)(\/|$)|\*|^\/-[^/]+-\/?$/i.test(p) || /[?&](s|debut_articles|redirect)=/.test(x.search);
+}
+
+// Film press: a watchlist name found in a story from these sites is enough, even without a film word
+export const FILM_DOMAINS = ["variety.com", "deadline.com", "hollywoodreporter.com", "indiewire.com", "screendaily.com", "filmmakermagazine.com", "nofilmschool.com", "theasc.com", "britishcinematographer.co.uk", "ascmag.com", "imdb.com", "letterboxd.com", "thewrap.com", "collider.com", "slashfilm.com", "empireonline.com", "bfi.org.uk", "cinema.de", "cine21.com"];

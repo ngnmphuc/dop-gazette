@@ -8,8 +8,8 @@ Mọi chữ hiển thị trên trang viết **tiếng Anh** (từ 30/11/2026), n
 
 ## Cấu trúc
 
-- `index.html`: toàn bộ trang (HTML, CSS, JS trong một file), đọc dữ liệu từ `data/`. `sw.js`, `manifest.webmanifest`, `icons/`: bản cài như ứng dụng (PWA).
-- `scripts/gather.mjs`: script gom tin tự động, chạy trên GitHub Actions 15 phút/lần (`.github/workflows/update.yml`). Cấu hình nguồn, truy vấn, kênh ở `config/gather.json`. Script lấy ảnh đại diện từ nguồn (RSS, og:image, YouTube, Apple Podcasts; trường `i`) và tự tìm RSS trên trang chủ các nguồn (`state.auto` trong `data/feed/state.json`).
+- `index.html`: toàn bộ trang (HTML, CSS, JS trong một file), đọc dữ liệu từ `data/`. Bấm tiêu đề mở trang đọc `#read-<id>`: video YouTube/Vimeo, trình nghe podcast (`au`), toàn văn bài lấy lúc mở (API WordPress của báo, nếu không thì Jina Reader + `vendor/readability-0.5.0.js`), lọc qua danh sách thẻ an toàn, dịch sang tiếng Anh bằng Google Dịch. `sw.js`, `manifest.webmanifest`, `icons/`: bản cài như ứng dụng (PWA).
+- `scripts/gather.mjs`: script gom tin tự động, chạy trên GitHub Actions 15 phút/lần (`.github/workflows/update.yml`). Cấu hình nguồn, truy vấn, kênh ở `config/gather.json`. Script lấy ảnh đại diện từ nguồn (RSS, og:image, YouTube, Apple Podcasts; trường `i`), file âm thanh podcast (`au`), đổi link Google News sang link gốc (bỏ `gn`; `gnf` đếm lần thất bại, tối đa 2), dịch tiêu đề và đoạn trích (`te`, `xe`, `tr`) và tự tìm RSS trên trang chủ các nguồn (`state.auto` trong `data/feed/state.json`).
 - `scripts/festivals.mjs`: danh sách phim tranh giải ở các liên hoan lớn (đạo diễn, DoP, giải) từ Wikipedia/Wikidata, chạy 6 giờ/lần trong workflow gom tin, ghi `data/festivals.json` và `data/festivals-cache.json`. Cấu hình ở `config/festivals.json`; bộ đọc wikitext ở `scripts/lib/wikitext.mjs`.
 - `scripts/watchlist-issue.mjs` + `.github/workflows/watchlist.yml` + `.github/ISSUE_TEMPLATE/`: thêm/bỏ tên watchlist từ issue "Add DoP: …" / "Remove DoP: …" do chủ repo mở (trang Watchlist mở sẵn issue này).
 - `scripts/bulletin.mjs`: công cụ cho lần chạy bản tin của Claude (`plan`, `apply`, `check`).
@@ -74,3 +74,4 @@ Mọi chữ hiển thị trên trang viết **tiếng Anh** (từ 30/11/2026), n
 - Mở trang nguồn và kiểm tra nội dung từ chính trang. Không suy diễn từ snippet, tiêu đề hay mô tả ngắn. Không bịa giải thưởng, trích dẫn, nội dung hoặc URL.
 - Tin trong `data/feed` chỉ là manh mối: link Google News (`gn: 1`) phải tìm ra link gốc trước khi đưa vào bài.
 - Không liên hệ, đăng ký, mua hay làm hành động bên ngoài nào.
+- Repo công khai: không lưu toàn văn bài báo vào repo; trang đọc chỉ tải bài về trình duyệt của người đọc khi mở.

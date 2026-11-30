@@ -5,7 +5,7 @@
   "enPerRun": 3,
   "nativePerRun": 3,
   "namesPerRun": 10,
-  "feedsPerRun": 18,
+  "feedsPerRun": 22,
   "podsPerRun": 6,
   "ytPerRun": 16,
   "itunesPerRun": 2,
@@ -20,7 +20,10 @@
   "discoverPerRun": 4,
   "autoFeedsMax": 80,
   "translatePerRun": 40,
-  "translateBackfill": 40
+  "translateBackfill": 40,
+  "sitesPerRun": 4,
+  "resolveGooglePerRun": 30,
+  "resolveGoogleBackfill": 25
  },
  "blockDomains": [
   "vnexpress.net",
@@ -147,17 +150,6 @@
    "lang": "en"
   },
   {
-   "id": "theasc",
-   "name": "American Cinematographer (ASC)",
-   "url": "https://theasc.com/feed",
-   "alt": [
-    "https://theasc.com/rss",
-    "https://theasc.com/articles/rss"
-   ],
-   "type": "craft",
-   "lang": "en"
-  },
-  {
    "id": "cinematography-world",
    "name": "Cinematography World",
    "url": "https://www.cinematography.world/feed/",
@@ -165,10 +157,52 @@
    "lang": "en"
   },
   {
-   "id": "definition",
-   "name": "Definition Magazine",
-   "url": "https://definitionmagazine.com/feed/",
-   "type": "film",
+   "id": "normal-exposure",
+   "name": "Normal Exposure (Richard Crudo, ASC)",
+   "url": "https://normalexposure.com/feed/",
+   "type": "craft",
+   "lang": "en"
+  },
+  {
+   "id": "filmmaker-iq",
+   "name": "Filmmaker IQ",
+   "url": "https://filmmakeriq.com/feed/",
+   "type": "craft",
+   "lang": "en"
+  },
+  {
+   "id": "cinematography-com-news",
+   "name": "Cinematography.com: Cinematography News",
+   "url": "https://cinematography.com/index.php?/forum/42-cinematography-news.xml/",
+   "type": "craft",
+   "lang": "en"
+  },
+  {
+   "id": "cinematography-com-films",
+   "name": "Cinematography.com: Cinematographers and Their Films",
+   "url": "https://cinematography.com/index.php?/forum/3-cinematographers-and-their-films.xml/",
+   "type": "craft",
+   "lang": "en"
+  },
+  {
+   "id": "cinematography-com-lighting",
+   "name": "Cinematography.com: Lighting, Gaffing & Gear",
+   "url": "https://cinematography.com/index.php?/forum/4-lighting-gaffing-gear.xml/",
+   "type": "craft",
+   "lang": "en"
+  },
+  {
+   "id": "cinematography-com-onscreen",
+   "name": "Cinematography.com: On Screen, Reviews & Observations",
+   "url": "https://cinematography.com/index.php?/forum/11-on-screen-reviews-observations.xml/",
+   "type": "craft",
+   "lang": "en"
+  },
+  {
+   "id": "cinematography-com-general",
+   "name": "Cinematography.com: General Discussion",
+   "url": "https://cinematography.com/index.php?/forum/2-general-discussion.xml/",
+   "type": "craft",
    "lang": "en"
   },
   {
@@ -192,6 +226,34 @@
    "alt": [
     "https://nofilmschool.com/rss.xml"
    ],
+   "type": "film",
+   "lang": "en"
+  },
+  {
+   "id": "noam-kroll",
+   "name": "Noam Kroll",
+   "url": "https://noamkroll.com/feed/",
+   "type": "film",
+   "lang": "en"
+  },
+  {
+   "id": "studiobinder",
+   "name": "StudioBinder",
+   "url": "https://www.studiobinder.com/feed/",
+   "type": "film",
+   "lang": "en"
+  },
+  {
+   "id": "filmdaft",
+   "name": "FilmDaft",
+   "url": "https://filmdaft.com/feed/",
+   "type": "film",
+   "lang": "en"
+  },
+  {
+   "id": "high-on-films",
+   "name": "High On Films",
+   "url": "https://www.highonfilms.com/feed/",
    "type": "film",
    "lang": "en"
   },
@@ -234,16 +296,6 @@
    "lang": "en"
   },
   {
-   "id": "screen-daily",
-   "name": "Screen Daily",
-   "url": "https://www.screendaily.com/full-rss/",
-   "alt": [
-    "https://www.screendaily.com/feed/"
-   ],
-   "type": "film",
-   "lang": "en"
-  },
-  {
    "id": "the-film-stage",
    "name": "The Film Stage",
    "url": "https://thefilmstage.com/feed/",
@@ -258,35 +310,11 @@
    "lang": "en"
   },
   {
-   "id": "little-white-lies",
-   "name": "Little White Lies",
-   "url": "https://lwlies.com/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
    "id": "cined",
    "name": "CineD",
    "url": "https://www.cined.com/feed/",
    "type": "film",
    "lang": "en"
-  },
-  {
-   "id": "camerimage",
-   "name": "Camerimage",
-   "url": "https://camerimage.pl/en/feed/",
-   "alt": [
-    "https://camerimage.pl/feed/"
-   ],
-   "type": "craft",
-   "lang": "en"
-  },
-  {
-   "id": "afc",
-   "name": "AFC (France)",
-   "url": "https://www.afcinema.com/spip.php?page=backend",
-   "type": "craft",
-   "lang": "fr"
   },
   {
    "id": "csc",
@@ -368,6 +396,36 @@
    "site": "asianmoviepulse.com",
    "days": 30,
    "type": "film"
+  },
+  {
+   "name": "Screen Daily",
+   "site": "screendaily.com",
+   "days": 30,
+   "type": "film"
+  },
+  {
+   "name": "Little White Lies",
+   "site": "lwlies.com",
+   "days": 30,
+   "type": "film"
+  },
+  {
+   "name": "Definition Magazine",
+   "site": "definitionmagazine.com",
+   "days": 30,
+   "type": "film"
+  },
+  {
+   "name": "Camerimage",
+   "site": "camerimage.pl",
+   "days": 30,
+   "type": "craft"
+  },
+  {
+   "name": "AFC (France)",
+   "site": "afcinema.com",
+   "days": 30,
+   "type": "craft"
   }
  ],
  "podcasts": [
@@ -392,13 +450,6 @@
    "find": "Wandering DP",
    "match": "wandering dp",
    "firstTake": 5
-  },
-  {
-   "id": "american-cinematographer-podcast",
-   "name": "American Cinematographer Podcast",
-   "find": "American Cinematographer",
-   "match": "american cinematographer",
-   "firstTake": 8
   },
   {
    "id": "frame-and-reference",

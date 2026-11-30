@@ -14,7 +14,7 @@ const d = (days) => new Date(now - days * 86400000).toUTCString();
 const iso = (days) => new Date(now - days * 86400000).toISOString();
 
 const rss = (title, items) => `<?xml version="1.0"?><rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd" xmlns:News="https://www.bing.com/news"><channel><title>${title}</title>${items
-  .map((i) => `<item><title><![CDATA[${i.t}]]></title><link>${i.l.replace(/&/g, "&amp;")}</link><pubDate>${i.p}</pubDate><description><![CDATA[${i.x || ""}]]></description>${i.src ? `<source url="${i.su}">${i.src}</source>` : ""}${i.ns ? `<News:Source>${i.ns}</News:Source>` : ""}${i.img ? `<media:content url="${i.img}" medium="image"/>` : ""}${i.bimg ? `<News:Image>${i.bimg}</News:Image>` : ""}${i.du ? `<itunes:duration>${i.du}</itunes:duration>` : ""}</item>`)
+  .map((i) => `<item><title><![CDATA[${i.t}]]></title><link>${i.l.replace(/&/g, "&amp;")}</link><pubDate>${i.p}</pubDate><description><![CDATA[${i.x || ""}]]></description>${i.src ? `<source url="${i.su}">${i.src}</source>` : ""}${i.ns ? `<News:Source>${i.ns}</News:Source>` : ""}${i.img ? `<media:content url="${i.img}" medium="image"/>` : ""}${i.bimg ? `<News:Image>${i.bimg}</News:Image>` : ""}${i.du ? `<itunes:duration>${i.du}</itunes:duration>` : ""}${i.enc ? `<enclosure url="${i.enc}" length="1" type="audio/mpeg"/>` : ""}</item>`)
   .join("")}</channel></rss>`;
 
 let round = 0;
@@ -29,6 +29,13 @@ function respond(target) {
       { t: "Ari Wegner to shoot new Jane Campion film", l: "http://www.bing.com/news/apiclick.aspx?url=" + encodeURIComponent("https://deadline.com/2026/11/ari-wegner-jane-campion-1236/"), p: d(2), x: "The Power of the Dog cinematographer reunites with Campion.", ns: "Deadline" },
       { t: "Old interview with Gordon Willis, cinematographer", l: "http://www.bing.com/news/apiclick.aspx?url=" + encodeURIComponent("https://example.org/willis"), p: d(400), x: "Old." },
     ])];
+  }
+  // Google News article page (signature) and batchexecute (publisher link); the article id comes in the POST body
+  if (h === "news.google.com" && u.pathname.startsWith("/articles/")) return ["text/html", `<html><c-wiz><div jscontroller="x" data-n-a-sg="SIG${u.pathname.length}" data-n-a-ts="1764480000"></div></c-wiz></html>`];
+  if (h === "news.google.com" && u.pathname.includes("batchexecute")) {
+    const id = (decodeURIComponent(reqBody).match(/CBMi[\w-]+/) || ["x"])[0];
+    const link = id.endsWith("0") ? "https://baomau.vn/tag/phim" : "https://baomau.vn/bai-" + id.slice(-8) + ".html";
+    return ["application/json", ")]}'\n\n" + JSON.stringify([["wrb.fr", "Fbv4je", JSON.stringify(["garturlres", link, 1]), null, null, null, "generic"]])];
   }
   if (h === "news.google.com") {
     const q = u.searchParams.get("q") || "";
@@ -57,6 +64,8 @@ function respond(target) {
   if (h === "teamdeakins.libsyn.com") {
     const eps = [{ t: "Nikolaus Summerer - Cinematographer", l: "https://teamdeakins.libsyn.com/nikolaus-summerer-cinematographer", p: d(5), du: "1:05:12" }, { t: "Greig Fraser - Cinematographer", l: "https://teamdeakins.libsyn.com/greig-fraser", p: d(12), du: "3912" }];
     if (round > 0) eps.unshift({ t: "Rina Yang - Cinematographer", l: "https://teamdeakins.libsyn.com/rina-yang", p: d(0), du: "58:00" });
+    // Episode audio files appear from the second run: older episodes get them through the backfill
+    if (round > 0) eps.forEach((e) => (e.enc = e.l.replace("teamdeakins.libsyn.com", "traffic.libsyn.com/teamdeakins") + ".mp3"));
     return ["application/rss+xml", rss("Team Deakins", eps)];
   }
   if (h === "feeds.example.com") return ["application/rss+xml", rss("Podcast " + u.pathname, [{ t: "Ep. 12 with a camera operator " + u.pathname, l: "https://example.com" + u.pathname + "/12", p: d(2) }])];
@@ -72,7 +81,7 @@ function respond(target) {
   if (h === "vnexpress.net") return ["application/rss+xml", rss("VnExpress", [{ t: "Đạo diễn hình ảnh Nguyễn Vinh Phúc kể chuyện quay phim", l: "https://vnexpress.net/dao-dien-hinh-anh-123.html", p: d(1) }, { t: "Ca sĩ ra mắt MV mới", l: "https://vnexpress.net/ca-si-456.html", p: d(1) }])];
   const path = u.pathname;
   if (path === "/" || path === "") return ["text/html", `<html lang="en"><head><title>${h}</title><link rel="alternate" type="application/rss+xml" href="/feed/"></head><body></body></html>`];
-  if (!/\/(feed|rss)\b|\.xml$|\.rss$|backend|full-rss/.test(path + u.search)) {
+  if (!/\/(feed|rss)\b|\.xml\/?$|\.rss$|backend|full-rss/.test(path + u.search)) {
     return ["text/html", `<html><head><meta property="og:title" content="x"><meta property="og:image" content="/img/${path.length}.jpg"></head><body>…</body></html>`];
   }
   return ["application/rss+xml", rss("Feed " + h, [
@@ -81,8 +90,11 @@ function respond(target) {
   ])];
 }
 
-const server = http.createServer((req, res) => {
+let reqBody = "";
+const server = http.createServer(async (req, res) => {
   const target = decodeURIComponent(req.url.slice(1));
+  reqBody = "";
+  for await (const c of req) reqBody += c;
   try {
     const [type, body] = respond(target);
     if (!body) {
