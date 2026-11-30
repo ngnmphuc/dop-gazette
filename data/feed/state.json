@@ -1,17 +1,17 @@
 {
  "cur": {
-  "pods": 9,
-  "en": 6,
-  "native": 16,
-  "names": 21,
+  "pods": 14,
+  "en": 9,
+  "native": 19,
+  "names": 31,
   "cycle": 1,
-  "names_prev": 21,
-  "feeds": 22,
-  "yt": 64,
-  "it": 2,
-  "itn": 42,
-  "sites": 1,
-  "tech": 8
+  "names_prev": 31,
+  "feeds": 44,
+  "yt": 15,
+  "it": 3,
+  "itn": 43,
+  "sites": 5,
+  "tech": 0
  },
  "feeds": {
   "team-deakins": {
@@ -27,8 +27,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T13:22:24Z",
-   "lastTry": "2026-11-30T13:22:24Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "",
    "au": 1
   },
@@ -171,8 +171,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T12:46:08Z",
-   "lastTry": "2026-11-30T12:46:08Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "",
    "au": 1,
    "fb": 1,
@@ -190,8 +190,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T12:46:08Z",
-   "lastTry": "2026-11-30T12:46:08Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "",
    "au": 1,
    "fb": 1
@@ -208,8 +208,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T12:56:08Z",
-   "lastTry": "2026-11-30T12:56:08Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "",
    "au": 1,
    "fb": 1
@@ -226,8 +226,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T12:56:08Z",
-   "lastTry": "2026-11-30T12:56:08Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "",
    "au": 1,
    "fb": 1
@@ -244,8 +244,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T12:56:08Z",
-   "lastTry": "2026-11-30T12:56:08Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "",
    "au": 1,
    "fb": 1
@@ -614,8 +614,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T13:06:09Z",
-   "lastTry": "2026-11-30T13:06:09Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "",
    "n": 1
   },
@@ -629,8 +629,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T12:56:08Z",
-   "lastTry": "2026-11-30T12:56:08Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": ""
   },
   "yt-wandering-dp": {
@@ -643,8 +643,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T12:56:08Z",
-   "lastTry": "2026-11-30T12:56:08Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "",
    "n": 1
   },
@@ -658,8 +658,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T12:56:08Z",
-   "lastTry": "2026-11-30T12:56:08Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": ""
   },
   "yt-arri": {
@@ -672,8 +672,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T12:56:08Z",
-   "lastTry": "2026-11-30T12:56:08Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "",
    "fb": 1,
    "n": 1
@@ -688,8 +688,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T12:56:08Z",
-   "lastTry": "2026-11-30T12:56:08Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "",
    "fb": 1
   },
@@ -703,8 +703,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T12:56:08Z",
-   "lastTry": "2026-11-30T12:56:08Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": ""
   },
   "yt-no-film-school": {
@@ -717,8 +717,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T12:56:08Z",
-   "lastTry": "2026-11-30T12:56:08Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "",
    "fb": 1
   },
@@ -732,8 +732,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T12:56:08Z",
-   "lastTry": "2026-11-30T12:56:08Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "",
    "fb": 1
   },
@@ -747,8 +747,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T13:06:09Z",
-   "lastTry": "2026-11-30T13:06:09Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "",
    "fb": 1
   },
@@ -762,8 +762,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T13:06:09Z",
-   "lastTry": "2026-11-30T13:06:09Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "",
    "fb": 1
   },
@@ -777,8 +777,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T13:06:09Z",
-   "lastTry": "2026-11-30T13:06:09Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "",
    "fb": 1
   },
@@ -792,8 +792,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T13:06:09Z",
-   "lastTry": "2026-11-30T13:06:09Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "",
    "fb": 1
   },
@@ -807,8 +807,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T13:06:09Z",
-   "lastTry": "2026-11-30T13:06:09Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "",
    "fb": 1
   },
@@ -839,8 +839,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T13:16:08Z",
-   "lastTry": "2026-11-30T13:16:08Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "",
    "n": 1,
    "fb": 1
@@ -857,8 +857,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T13:16:08Z",
-   "lastTry": "2026-11-30T13:16:08Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "",
    "fb": 1
   },
@@ -874,8 +874,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T13:16:08Z",
-   "lastTry": "2026-11-30T13:16:08Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "",
    "fb": 1
   },
@@ -891,8 +891,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T13:16:08Z",
-   "lastTry": "2026-11-30T13:16:08Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "",
    "fb": 1
   },
@@ -908,8 +908,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T13:16:08Z",
-   "lastTry": "2026-11-30T13:16:08Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "",
    "fb": 1
   },
@@ -940,8 +940,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T13:16:08Z",
-   "lastTry": "2026-11-30T13:16:08Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "",
    "fb": 1
   },
@@ -957,8 +957,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T13:16:08Z",
-   "lastTry": "2026-11-30T13:16:08Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "",
    "fb": 1
   },
@@ -974,8 +974,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T13:16:08Z",
-   "lastTry": "2026-11-30T13:16:08Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "",
    "fb": 1
   },
@@ -1027,8 +1027,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T13:06:09Z",
-   "lastTry": "2026-11-30T13:06:09Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "",
    "n": 3
   },
@@ -1044,8 +1044,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T13:16:08Z",
-   "lastTry": "2026-11-30T13:16:08Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "",
    "n": 12,
    "fb": 1
@@ -1062,8 +1062,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T13:16:08Z",
-   "lastTry": "2026-11-30T13:16:08Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "",
    "n": 3,
    "fb": 1
@@ -1080,8 +1080,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T13:16:08Z",
-   "lastTry": "2026-11-30T13:16:08Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "",
    "fb": 1
   },
@@ -1461,14 +1461,14 @@
    "type": "craft",
    "home": "https://vimeo.com/user50567664/videos/rss",
    "url": "https://vimeo.com/user50567664/videos/rss",
-   "etag": "\"6ecca8c6447ada4a1f638b13252ae12e-gzip\"",
-   "lastMod": "Mon, 30 Nov 2026 13:03:28 GMT",
+   "etag": "\"ee1adc4cc802b99b3a466f49075bdc45-gzip\"",
+   "lastMod": "Mon, 30 Nov 2026 13:17:12 GMT",
    "newest": "2026-11-23T20:21:08Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T13:16:08Z",
-   "lastTry": "2026-11-30T13:16:08Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "",
    "n": 7
   },
@@ -1482,8 +1482,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T12:56:08Z",
-   "lastTry": "2026-11-30T12:56:08Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "",
    "n": 1
   },
@@ -1497,8 +1497,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T12:56:08Z",
-   "lastTry": "2026-11-30T12:56:08Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": ""
   },
   "yt-camerimage-festival": {
@@ -1726,8 +1726,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T12:56:08Z",
-   "lastTry": "2026-11-30T12:56:08Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "",
    "fb": 1
   },
@@ -1741,8 +1741,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T12:56:08Z",
-   "lastTry": "2026-11-30T12:56:08Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "",
    "n": 15,
    "fb": 1
@@ -1757,8 +1757,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T12:56:08Z",
-   "lastTry": "2026-11-30T12:56:08Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": ""
   },
   "auto-litepanels-com": {
@@ -1773,8 +1773,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T13:16:08Z",
-   "lastTry": "2026-11-30T13:16:08Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "",
    "fb": 1
   },
@@ -2045,8 +2045,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T13:06:09Z",
-   "lastTry": "2026-11-30T13:06:09Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "",
    "n": 4
   },
@@ -2062,8 +2062,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T13:06:09Z",
-   "lastTry": "2026-11-30T13:06:09Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": ""
   },
   "ymcinema": {
@@ -2078,8 +2078,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T13:06:09Z",
-   "lastTry": "2026-11-30T13:06:09Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "",
    "n": 6
   },
@@ -2095,8 +2095,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T13:06:09Z",
-   "lastTry": "2026-11-30T13:06:09Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "",
    "n": 1
   },
@@ -2112,8 +2112,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T13:06:09Z",
-   "lastTry": "2026-11-30T13:06:09Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "",
    "n": 2
   },
@@ -2129,8 +2129,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T13:06:09Z",
-   "lastTry": "2026-11-30T13:06:09Z",
+   "lastOk": "2026-11-30T13:32:24Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": ""
   },
   "postperspective": {
@@ -2144,9 +2144,9 @@
    "newest": "2026-11-23T22:38:21Z",
    "first": true,
    "ok": false,
-   "fails": 2,
+   "fails": 3,
    "lastOk": "2026-11-30T12:27:46Z",
-   "lastTry": "2026-11-30T13:06:09Z",
+   "lastTry": "2026-11-30T13:32:24Z",
    "lastErr": "fetch failed"
   },
   "auto-awardsradar-com": {
@@ -2340,11 +2340,11 @@
    "n": 123
   },
   "gnews": {
-   "fails": 1,
-   "lastTry": "2026-11-30T13:22:24Z",
-   "lastOk": "2026-11-30T13:22:24Z",
+   "fails": 2,
+   "lastTry": "2026-11-30T13:32:24Z",
+   "lastOk": "2026-11-30T13:32:24Z",
    "lastErr": "HTTP 429",
-   "n": 646
+   "n": 665
   }
  },
  "discovered": {
@@ -2537,13 +2537,13 @@
  "nameChecked": {
   "alain-marcoen": "2026-11-30T13:16:08Z",
   "anthony-dod-mantle": "2026-11-30T13:22:24Z",
-  "ari-wegner": "2026-11-29T14:49:47Z",
-  "arthur-edeson": "2026-11-29T14:49:47Z",
-  "autumn-durald-arkapaw": "2026-11-29T14:49:47Z",
-  "barry-ackroyd": "2026-11-29T14:49:47Z",
+  "ari-wegner": "2026-11-30T13:32:24Z",
+  "arthur-edeson": "2026-11-30T13:32:24Z",
+  "autumn-durald-arkapaw": "2026-11-30T13:32:24Z",
+  "barry-ackroyd": "2026-11-30T13:32:24Z",
   "benoit-debie": "2026-11-29T15:47:33Z",
   "benoit-delhomme": "2026-11-29T15:47:33Z",
-  "ben-richardson": "2026-11-29T15:47:33Z",
+  "ben-richardson": "2026-11-30T13:32:24Z",
   "bill-pope": "2026-11-29T15:47:33Z",
   "bradford-young": "2026-11-29T15:47:33Z",
   "bruce-surtees": "2026-11-29T15:47:33Z",
@@ -2659,15 +2659,15 @@
   "james-whitaker": "2026-11-30T04:03:05Z",
   "jamie-cairney": "2026-11-30T04:03:05Z",
   "anton-usikov": "2026-11-30T13:22:24Z",
-  "asakazu-nakai": "2026-11-30T05:08:38Z",
-  "ben-davis": "2026-11-30T05:08:38Z",
+  "asakazu-nakai": "2026-11-30T13:32:24Z",
+  "ben-davis": "2026-11-30T13:32:24Z",
   "jasper-wolf": "2026-11-30T05:08:38Z",
   "jay-holben": "2026-11-30T05:08:38Z",
   "jeffrey-waldron": "2026-11-30T05:08:38Z",
   "jessica-lee-gagne": "2026-11-30T06:26:19Z",
-  "ben-fordesman": "2026-11-30T06:26:19Z",
-  "ben-kutchins": "2026-11-30T06:26:19Z",
-  "ben-seresin": "2026-11-30T06:26:19Z",
+  "ben-fordesman": "2026-11-30T13:32:24Z",
+  "ben-kutchins": "2026-11-30T13:32:24Z",
+  "ben-seresin": "2026-11-30T13:32:24Z",
   "jo-willems": "2026-11-30T06:26:19Z",
   "jody-lee-lipes": "2026-11-30T06:26:19Z",
   "john-mathieson": "2026-11-30T06:26:19Z",
@@ -2794,7 +2794,7 @@
   "yves-belanger": "2026-11-30T13:06:09Z",
   "zoe-white": "2026-11-30T13:06:09Z"
  },
- "updatedAt": "2026-11-30T13:22:24Z",
+ "updatedAt": "2026-11-30T13:32:24Z",
  "config": {
   "feeds": [
    {
