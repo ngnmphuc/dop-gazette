@@ -74,7 +74,7 @@ jobs:
         run: |
           if [ ! -f index.html ]; then echo "No index.html yet, skipping."; exit 0; fi
           rm -rf _site && mkdir _site
-          cp -r index.html manifest.webmanifest sw.js icons data _site/
+          cp -r index.html manifest.webmanifest sw.js icons data vendor _site/
           touch _site/.nojekyll
           git log -1 --format=%cI > _site/version.txt
           cd _site
