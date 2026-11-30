@@ -1299,9 +1299,20 @@ function rlActivate(i){
   if(rl.cur>-2&&i>0)$("rlHint").hidden=true;
   rl.cur=i;
   if(i>=rl.shown-6)rlMore(rl.shown+30);
+  if(i>=rl.list.length-4)rlExtend();
   var box=$("rlFeed").querySelector('.reel[data-i="'+i+'"] .rl-media');
   if(box)box.insertAdjacentHTML("beforeend",reelFrame(x));
   try{history.replaceState(null,"","#reels-"+encodeURIComponent(x.id))}catch(e){}
+}
+function rlExtend(){
+  var older=olderDayKeys();if(!older.length||rl.loading)return;
+  rl.loading=true;
+  loadDay(older[0]).then(function(){
+    rl.loading=false;if(!rl.open)return;
+    var have=new Set(rl.list.map(function(x){return x.id}));
+    rl.list=rl.list.concat(feedAll().filter(function(x){return isVid(x)&&rlMatch(x,rl.filter)&&!have.has(x.id)}));
+    rlMore(rl.shown+30);
+  },function(){rl.loading=false});
 }
 function rlStop(){var f=$("rlFeed").querySelector(".rl-frame");if(f)f.remove();rl.cur=-1}
 function rlClose(){location.hash=rl.back||"home"}
@@ -1404,7 +1415,10 @@ function renderPods(){
   $("podResume").innerHTML=resume.length?'<h2 class="box-h mt"><span>Continue listening</span></h2>'+resume.map(epHTML).join(""):"";
   $("podSub").textContent=loaded?plural(list.length,"episode","episodes")+" · "+all.filter(canPlay).length+" play here":"";
   $("podList").innerHTML=list.length?(resume.length?'<h2 class="box-h mt"><span>Latest episodes</span></h2>':"")+list.slice(0,ui.plim).map(epHTML).join(""):'<p class="empty">'+(loaded?"No episodes in the days loaded.":"Loading episodes…")+"</p>";
-  $("podMore").hidden=list.length<=ui.plim;
+  var more=$("podMore"),older=olderDayKeys();
+  if(list.length>ui.plim){more.hidden=false;more.disabled=false;more.textContent="Show more"}
+  else if(older.length){more.hidden=false;more.disabled=!!dayPromises[older[0]];more.textContent=more.disabled?"Loading…":"Load older episodes"}
+  else more.hidden=true;
 }
 
 /* ---------- search, archive, saved ---------- */
@@ -1573,7 +1587,11 @@ onChip("langChips","data-lang",function(v){ui.lang=v;ui.lim=PAGE});
 onChip("techChips","data-tg",function(v){ui.tg=v;ui.lim=PAGE});
 onChip("podChips","data-pf",function(v){ui.pf=v;ui.plim=PAGE});
 $("pq").addEventListener("input",function(e){ui.pq=norm(e.target.value.trim());ui.plim=PAGE;renderPods()});
-$("podMore").addEventListener("click",function(){ui.plim+=PAGE;renderPods()});
+$("podMore").addEventListener("click",function(){
+  var b=$("podMore"),older=olderDayKeys();
+  if(b.textContent==="Show more"){ui.plim+=PAGE;renderPods();return}
+  if(older.length){b.disabled=true;b.textContent="Loading…";loadDay(older[0]).then(function(){if(ui.r.v==="pods")renderPods()})}
+});
 // Reels controls
 $("rlChips").addEventListener("click",function(e){var b=e.target.closest("button[data-rf]");if(!b)return;rl.filter=b.getAttribute("data-rf");rl.sig="";renderReels("")});
 $("rlClose").addEventListener("click",rlClose);
