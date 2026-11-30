@@ -296,10 +296,13 @@ function rssTasks() {
   return pick.pick.map((f) => T(f.id, async () => {
     const h = health(f.id, { name: f.name, kind: "rss", type: f.type, home: f.home || f.url });
     const urls = [h.url, f.url, ...(f.alt || [])].filter((u, i, a) => u && a.indexOf(u) === i);
+    // Film news started on 30 Nov 2026: film and cinematography outlets are read in full once (fb) so the
+    // film stream starts with their recent stories, not only the ones published after that day.
+    const fb = !h.fb && !f.core && (f.type === "film" || f.type === "craft");
     let lastErr = null;
     for (const u of urls) {
       try {
-        const r = await get(u, { accept: "application/rss+xml,application/atom+xml,text/xml;q=0.9,*/*;q=0.5", cond: u === h.url ? { etag: h.etag, lastMod: h.lastMod } : null });
+        const r = await get(u, { accept: "application/rss+xml,application/atom+xml,text/xml;q=0.9,*/*;q=0.5", cond: u === h.url && !fb ? { etag: h.etag, lastMod: h.lastMod } : null });
         if (r.status !== 304 && !looksLikeFeed(r.body)) throw new Error("not an RSS feed");
         h.url = u;
         h.etag = r.etag || "";
@@ -309,7 +312,7 @@ function rssTasks() {
           const feed = parseFeed(r.body);
           const first = !h.first;
           const maxAge = f.type === "craft" || f.type === "art" ? 60 : f.type === "tech" ? 30 : 21;
-          const water = h.newest ? Date.parse(h.newest) - 2 * DAY : 0;
+          const water = h.newest && !fb ? Date.parse(h.newest) - 2 * DAY : 0;
           let newest = h.newest ? Date.parse(h.newest) : 0;
           feed.items.slice(0, first ? 25 : 60).forEach((it) => {
             const pt = it.pub ? Date.parse(it.pub) : 0;
@@ -320,6 +323,7 @@ function rssTasks() {
           });
           if (newest) h.newest = new Date(newest).toISOString().replace(/\.\d{3}Z$/, "Z");
           h.first = true;
+          if (fb) h.fb = 1;
         }
         markOk(h);
         return n;
@@ -372,7 +376,8 @@ function podcastTasks() {
       const url = await resolvePodcast(p, h);
       if (!url) return 0;
       // h.au: the feed has been read once in full to give older episodes their audio file (in-site player)
-      const r = await get(url, { accept: "application/rss+xml,text/xml;q=0.9,*/*;q=0.5", cond: h.au ? { etag: h.etag, lastMod: h.lastMod } : null });
+      const fb = !h.fb && !p.core; // read in full once for film news (see rssTasks)
+      const r = await get(url, { accept: "application/rss+xml,text/xml;q=0.9,*/*;q=0.5", cond: h.au && !fb ? { etag: h.etag, lastMod: h.lastMod } : null });
       h.etag = r.etag || "";
       h.lastMod = r.lastMod || "";
       let n = 0;
@@ -380,8 +385,8 @@ function podcastTasks() {
         if (!looksLikeFeed(r.body)) throw new Error("not an RSS feed");
         const feed = parseFeed(r.body);
         const first = !h.first;
-        const water = h.newest ? Date.parse(h.newest) : 0;
-        let newest = water;
+        const water = h.newest && !fb ? Date.parse(h.newest) : 0;
+        let newest = h.newest ? Date.parse(h.newest) : 0;
         const linkOf = (it) => (/^https?:/i.test(it.link) ? it.link : h.page || it.enclosure);
         for (const it of feed.items.slice(0, 60)) {
           const link = linkOf(it);
@@ -401,6 +406,7 @@ function podcastTasks() {
         if (newest) h.newest = new Date(newest).toISOString().replace(/\.\d{3}Z$/, "Z");
         h.first = true;
         if (feed.title) h.name = feed.title;
+        if (fb) h.fb = 1;
       }
       markOk(h);
       return n;
@@ -488,8 +494,9 @@ function youtubeTasks() {
       const feed = parseFeed(r.body);
       if (feed.title) h.name = feed.title;
       const first = !h.first;
-      const water = h.newest ? Date.parse(h.newest) : 0;
-      let newest = water, n = 0;
+      const fb = !h.fb && !c.core && (c.filter === "kw" || c.filter === "all"); // read in full once for film news
+      const water = h.newest && !fb ? Date.parse(h.newest) : 0;
+      let newest = h.newest ? Date.parse(h.newest) : 0, n = 0;
       for (const it of feed.items.slice(0, first ? (c.filter === "all" ? 5 : 15) : 15)) {
         const pt = it.pub ? Date.parse(it.pub) : 0;
         if (pt > newest) newest = pt;
@@ -499,6 +506,7 @@ function youtubeTasks() {
       }
       if (newest) h.newest = new Date(newest).toISOString().replace(/\.\d{3}Z$/, "Z");
       h.first = true;
+      if (fb) h.fb = 1;
       markOk(h);
       return n;
     } catch (e) {
@@ -590,6 +598,20 @@ const filmDomain = (d) => [...filmDomains].some((x) => d === x || d.endsWith("."
 
 const fresh = [];
 const newKeys = [];
+// General film news (directors, new films, the wider industry): stories from the configured film and
+// cinematography outlets (feeds, YouTube channels, podcasts, site searches) that are not about cinematography.
+// They go to a separate stream (data/film) shown in their own blocks, never in the cinematography lists.
+// Search results, gear outlets, podcast episodes found by a name and automatically found feeds stay out.
+const filmFresh = [];
+const FILM_DAYS = L.filmDays ?? 14;
+function filmNews(r, pt) {
+  if (r.trust !== "film" && r.trust !== "craft") return false;
+  const site = r.via === "gnews" && String(r.feed || "").startsWith("Site: ");
+  if (!site && r.via !== "rss" && r.via !== "yt" && r.via !== "pod") return false;
+  if (String(r.feed || "").startsWith("auto-") || /photograph/i.test(r.src || "")) return false; // stills photography shows
+  if (pt && NOW_MS - pt > FILM_DAYS * DAY) return false;
+  return site || hasFilm(r.title + " " + (r.desc || ""));
+}
 const rawBy = {};
 for (const r of raws) rawBy[r.via] = (rawBy[r.via] || 0) + 1;
 for (const r of raws) {
@@ -622,7 +644,8 @@ for (const r of raws) {
   // ("Ben Davis & Kelly K Show"), and their shows talk about movies too.
   else if (r.qname) ok = names.includes(r.qname) && (strong || tech || (r.via !== "itunes" && (hasFilm(text) || filmDomain(r.dom || ""))));
   else ok = strong || tech || (names.length > 0 && r.via !== "itunes" && (hasFilm(text) || r.via === "yt")); // a watchlist DoP in a video title is enough
-  if (!ok) continue;
+  const film = !ok && filmNews(r, pt);
+  if (!ok && !film) continue;
   const media = r.media || (r.via === "yt" ? "video" : "text");
   const kind = kindOf(r.title, r.desc || "", media);
   let sc = 0;
@@ -660,9 +683,10 @@ for (const r of raws) {
   if (r.note) item.no = r.note;
   if (short) item.sh = 1; // vertical YouTube Short (Reels)
   if (pt && NOW_MS - pt > 60 * DAY) item.old = 1;
+  if (film) delete item.cv;
   seen.add(k1);
   if (k2) seen.add(k2);
-  fresh.push({ item, keys: [k1, k2].filter(Boolean) });
+  (film ? filmFresh : fresh).push({ item, keys: [k1, k2].filter(Boolean) });
 }
 
 fresh.sort((a, b) => b.item.sc - a.item.sc || Date.parse(b.item.p || 0) - Date.parse(a.item.p || 0));
@@ -674,6 +698,10 @@ for (const f of kept) {
   if (h) h.n = (h.n || 0) + 1;
 }
 const items = kept.map((f) => f.item).sort((a, b) => Date.parse(b.p || 0) - Date.parse(a.p || 0) || b.sc - a.sc);
+filmFresh.sort((a, b) => b.item.sc - a.item.sc || Date.parse(b.item.p || 0) - Date.parse(a.item.p || 0));
+const filmKept = filmFresh.slice(0, L.filmPerRun ?? 120);
+for (const f of filmKept) for (const k of f.keys) newKeys.push(k + " " + vnDay(NOW));
+const filmItems = filmKept.map((f) => f.item).sort((a, b) => Date.parse(b.p || 0) - Date.parse(a.p || 0) || b.sc - a.sc);
 const oldLatest = (await readJSON(path.join(FEED_DIR, "latest.json"), [])).filter((x) => !items.some((y) => y.id === x.id));
 // Changes to stories already written (other day files): id → fields; drop: 1 removes the story
 const patch = new Map();
@@ -825,6 +853,17 @@ async function translateItems(list, cap) {
 }
 const trNew = await translateItems(items, L.translatePerRun ?? 40);
 const trOld = await translateItems(oldLatest, L.translateBackfill ?? 40);
+// ---------- general film news (data/film): publisher links, images, translations on a smaller budget ----------
+const FILM_DIR = P("data", "film");
+const oldFilm = (await readJSON(path.join(FILM_DIR, "latest.json"), [])).filter((x) => !filmItems.some((y) => y.id === x.id));
+const gnFilm = (await resolveGoogle(filmItems, L.filmResolvePerRun ?? 10)) + (await resolveGoogle(oldFilm, 5));
+const imgFilm = (await enrich(filmItems, L.filmOgPerRun ?? 15)) + (await enrich(oldFilm, 5));
+const trFilm = (await translateItems(filmItems, L.filmTranslatePerRun ?? 10)) + (await translateItems(oldFilm, 5));
+const filmLatest = [...filmItems, ...oldFilm]
+  .filter((x) => !x._drop)
+  .filter((x, i, a) => a.findIndex((y) => y.id === x.id) === i)
+  .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0) || Date.parse(b.p || 0) - Date.parse(a.p || 0))
+  .slice(0, L.filmLatest ?? 400);
 // Technical topics (Tech tab): on the original and the English title and snippet
 const tagsOf = (x) => techTags([x.t, x.te].filter(Boolean).join(" "), [x.x, x.xe].filter(Boolean).join(" "));
 for (const x of items) {
@@ -906,6 +945,7 @@ const run = {
   fail: stats.fail,
   raw: stats.raw,
   added: items.length,
+  film: filmItems.filter((x) => !x._drop).length,
   skipped: fresh.length - kept.length,
   via: stats.byVia,
   pods: discovered,
@@ -956,6 +996,8 @@ console.log(`Images: ${items.filter((x) => x.i).length}/${items.length} new item
 console.log("Tasks:\n  " + taskLog.join("\n  "));
 if (stats.errs.length) console.log("Errors:\n  " + stats.errs.join("\n  "));
 for (const it of items.slice(0, 15)) console.log(`  + [${it.k}] ${it.t} — ${it.s}${it.n ? " · " + it.n.join(", ") : ""}`);
+console.log(`Film news: ${filmItems.length} new${filmFresh.length > filmKept.length ? ", " + (filmFresh.length - filmKept.length) + " left for next run" : ""}, ${filmLatest.length} kept (images ${imgFilm}, translated ${trFilm}, Google News links resolved ${gnFilm}).`);
+for (const it of filmItems.slice(0, 8)) console.log(`  ~ [${it.k}] ${it.t} — ${it.s}`);
 
 if (!DRY) {
   if (dayItems.length) await writeLines(dayFile, dayItems);
@@ -978,5 +1020,7 @@ if (!DRY) {
   await writePretty(path.join(FEED_DIR, "state.json"), state);
   await writePretty(path.join(FEED_DIR, "domains.json"), domains);
   await writeLines(path.join(FEED_DIR, "runs.json"), runs);
+  await fs.mkdir(FILM_DIR, { recursive: true });
+  await writeLines(path.join(FILM_DIR, "latest.json"), filmLatest);
   await fs.writeFile(seenFile, [...seenLines, ...newKeys].join("\n") + "\n");
 }

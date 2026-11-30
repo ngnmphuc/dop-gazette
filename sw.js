@@ -1,8 +1,10 @@
 // Service worker: lets the site install as an app and reopen loaded stories offline.
-// - Page shell (HTML, icons, manifest): served from cache, refreshed in the background.
+// - Page (HTML): network first, so a refresh always gets the newest version; the cached copy when offline
+//   or when the network takes more than 5 seconds.
+// - Icons, manifest: served from cache, refreshed in the background.
 // - Data (data/*.json): network first, the last cached copy when offline.
 // - Google fonts: cached after the first load.
-const SHELL = "dg-shell-v6";
+const SHELL = "dg-shell-v7";
 const DATA = "dg-data-v3";
 const FONTS = "dg-fonts-v1";
 const SHELL_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/favicon-32.png"];
@@ -43,14 +45,27 @@ self.addEventListener("fetch", (e) => {
       );
       return;
     }
-    const isPage = req.mode === "navigate";
-    const key = isPage ? "./index.html" : req;
+    if (req.mode === "navigate") {
+      e.respondWith(
+        caches.open(SHELL).then((c) => {
+          const cached = () => c.match("./index.html").then((m) => m || Response.error());
+          // revalidate with the server (GitHub Pages lets browsers keep pages for 10 minutes)
+          const net = fetch(req.url, { cache: "no-cache", credentials: "same-origin" }).then((res) => {
+            if (res.ok) c.put("./index.html", res.clone());
+            return res;
+          });
+          const slow = new Promise((ok) => setTimeout(ok, 5000)).then(() => c.match("./index.html")).then((m) => m || net);
+          return Promise.race([net, slow]).catch(cached);
+        })
+      );
+      return;
+    }
     e.respondWith(
       caches.open(SHELL).then((c) =>
-        c.match(key, { ignoreSearch: true }).then((cached) => {
+        c.match(req, { ignoreSearch: true }).then((cached) => {
           const net = fetch(req)
             .then((res) => {
-              if (res.ok) c.put(isPage ? "./index.html" : req, res.clone());
+              if (res.ok) c.put(req, res.clone());
               return res;
             })
             .catch(() => cached || Response.error());

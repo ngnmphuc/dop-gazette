@@ -24,7 +24,7 @@
 :root{
   --bg:#FFFFFF;--bg2:#F4F4F1;--ink:#232323;--head:#111111;--mute:#6D6D69;--line:#E3E3DF;
   --brand:#A3132B;--onbrand:#FFFFFF;--link:#0F5299;--tally:#DD2A1E;--ok:#1C7A4A;--warn:#9A6200;
-  --gold:#C08A00;--gold-ink:#7A5200;--gold-bg:#FBF1D6;
+  --gold:#C08A00;--gold-ink:#7A5200;--gold-bg:#FBF1D6;--film:#1D6A88;
   --foot:#17181A;--foot-ink:#D5D5D0;--foot-mute:#9A9A95;--foot-hi:#FFFFFF;--shade:rgba(0,0,0,.62);
   --f-head:"Noto Serif",Georgia,"Times New Roman",serif;
   --f-body:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
@@ -33,8 +33,8 @@
   color-scheme:light;
   padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121314;--bg2:#1B1D1F;--ink:#E2E2DE;--head:#F2F2EF;--mute:#9B9B96;--line:#2B2D30;--brand:#E0475D;--onbrand:#FFFFFF;--link:#8AB8F2;--tally:#FF5B50;--ok:#4FC48C;--warn:#E0A43A;--gold:#E7B84A;--gold-ink:#F2CD72;--gold-bg:#2E2614;--foot:#0B0C0D;--foot-ink:#D5D5D0;--foot-mute:#8E8E89;--foot-hi:#FFFFFF;--shade:rgba(0,0,0,.7);color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#121314;--bg2:#1B1D1F;--ink:#E2E2DE;--head:#F2F2EF;--mute:#9B9B96;--line:#2B2D30;--brand:#E0475D;--onbrand:#FFFFFF;--link:#8AB8F2;--tally:#FF5B50;--ok:#4FC48C;--warn:#E0A43A;--gold:#E7B84A;--gold-ink:#F2CD72;--gold-bg:#2E2614;--foot:#0B0C0D;--foot-ink:#D5D5D0;--foot-mute:#8E8E89;--foot-hi:#FFFFFF;--shade:rgba(0,0,0,.7);color-scheme:dark}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--film:#6DB5D6;--bg:#121314;--bg2:#1B1D1F;--ink:#E2E2DE;--head:#F2F2EF;--mute:#9B9B96;--line:#2B2D30;--brand:#E0475D;--onbrand:#FFFFFF;--link:#8AB8F2;--tally:#FF5B50;--ok:#4FC48C;--warn:#E0A43A;--gold:#E7B84A;--gold-ink:#F2CD72;--gold-bg:#2E2614;--foot:#0B0C0D;--foot-ink:#D5D5D0;--foot-mute:#8E8E89;--foot-hi:#FFFFFF;--shade:rgba(0,0,0,.7);color-scheme:dark}}
+:root[data-theme="dark"]{--film:#6DB5D6;--bg:#121314;--bg2:#1B1D1F;--ink:#E2E2DE;--head:#F2F2EF;--mute:#9B9B96;--line:#2B2D30;--brand:#E0475D;--onbrand:#FFFFFF;--link:#8AB8F2;--tally:#FF5B50;--ok:#4FC48C;--warn:#E0A43A;--gold:#E7B84A;--gold-ink:#F2CD72;--gold-bg:#2E2614;--foot:#0B0C0D;--foot-ink:#D5D5D0;--foot-mute:#8E8E89;--foot-hi:#FFFFFF;--shade:rgba(0,0,0,.7);color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html{-webkit-text-size-adjust:100%}
@@ -411,7 +411,12 @@ td.n{font-family:var(--f-mono)}
 .fwrap{display:grid;gap:30px;padding-top:6px}
 @media (min-width:1000px){.fwrap{grid-template-columns:minmax(0,1fr) 320px}}
 .films{list-style:none;margin:0;padding:0}
-.film{padding:13px 0;border-bottom:1px solid var(--line)}
+.film{display:grid;grid-template-columns:62px minmax(0,1fr);gap:14px;align-items:start;padding:13px 0;border-bottom:1px solid var(--line)}
+.film .fb{min-width:0}
+.pst{display:block;width:62px;height:auto;aspect-ratio:2/3;border-radius:3px;object-fit:cover;background:var(--bg2);box-shadow:0 0 0 1px var(--line)}
+.pst.none{display:flex;align-items:center;justify-content:center;font:700 15px/1 var(--f-head);letter-spacing:.04em;color:var(--mute)}
+.film .gn{margin-top:3px;font-size:12.5px;letter-spacing:.02em;color:var(--mute)}
+@media (min-width:760px){.film{grid-template-columns:76px minmax(0,1fr);gap:16px}.pst{width:76px}}
 .film.won{background:linear-gradient(90deg,var(--gold-bg),transparent 70%);margin-inline:-10px;padding-inline:10px;border-radius:3px}
 .film h3{margin:0;font:700 16.5px/1.35 var(--f-head);color:var(--head);overflow-wrap:anywhere}
 .film h3 a{color:inherit;text-decoration:none}
@@ -449,6 +454,17 @@ td .rm{font-size:12.5px;color:var(--mute);text-decoration:none}
 .fav{color:var(--brand);font-weight:600}
 .it .ot{margin:3px 0 0;font-size:12.5px;line-height:1.4;color:var(--mute);overflow-wrap:anywhere}
 td .rm:hover{color:var(--tally)}
+/* General film news: its own blocks, set apart from the cinematography lists */
+.fnews{margin:20px 0 24px;padding:12px 16px 2px;border:1px solid var(--line);border-top:3px solid var(--film);border-radius:4px;background:var(--bg2);min-width:0}
+.fnews .blk-h{margin-bottom:2px}
+.fnews .blk-h h2{font-size:14.5px;letter-spacing:.05em}
+.fnews .blk-h h2 a:hover,.blk.fblk .blk-h h2 a:hover{color:var(--film)}
+.fnews>.it:last-child,.fnews>.ep:last-child{border-bottom:0}
+.blk.fblk{border-top-color:var(--film)}
+.fzp{color:var(--film)}
+.fnews .fzp,.blk.fblk .fzp,.is-film .fzp{display:none}
+a.chip{text-decoration:none}
+a.chip[aria-current="page"]{background:var(--head);border-color:var(--head);color:var(--bg)}
 </style>
 </head>
 <body>
@@ -476,6 +492,7 @@ td .rm:hover{color:var(--tally)}
     <section class="blk" id="festHomeBlk" hidden><div class="blk-h"><h2><a href="#festivals">At the festivals</a></h2><a class="all" href="#festivals">All festivals ›</a></div><p class="blk-note">Competition line-ups with directors, cinematographers and prizes.</p><div class="fwrap"><div class="fgrid" id="festHome" style="padding-top:4px"></div><div><h2 class="box-h"><span>Camera prizes</span></h2><ul class="prizes" id="prizeHome"></ul></div></div></section>
     <section class="blk"><div class="blk-h"><h2><a href="#watchlist">Watchlist in the news</a></h2><a class="all" href="#watchlist">See all ›</a></div><div class="cards" id="wlHome"></div></section>
     <div id="sections"></div>
+    <div id="filmHome"></div>
     <section class="blk" id="picksBlk"><div class="blk-h"><h2><a href="#picks">Editor's picks</a></h2><a class="all" href="#picks">See all ›</a></div><p class="blk-note">Summaries checked against the source page.</p><div id="picksHome"></div></section>
   </section>
 
@@ -498,6 +515,7 @@ td .rm:hover{color:var(--tally)}
     </div>
     <div id="listFest"></div>
     <div class="chips tchips" id="techChips" hidden aria-label="Technical topics"></div>
+    <nav class="chips tchips" id="filmChips" hidden aria-label="Film news by type"></nav>
     <div class="tools">
       <div class="chips" id="langChips" aria-label="Filter by language"></div>
       <input id="lq" class="search" type="search" placeholder="Filter this section…" aria-label="Filter this section" autocomplete="off">
@@ -508,9 +526,9 @@ td .rm:hover{color:var(--tally)}
 
   <section class="view" id="v-festivals" hidden>
     <div class="pagehead"><h1>Festivals</h1><span id="festSub"></span></div>
-    <p class="fintro">Competition line-ups of major film festivals, with each film's director and cinematographer and the prizes they won. Each festival shows its latest edition and switches to the new one as soon as its Wikipedia page lists the competition.</p>
+    <p class="fintro">Competition line-ups of major film festivals, with each film's poster, genre, director and cinematographer and the prizes they won. Each festival shows its latest edition and switches to the new one as soon as its Wikipedia page lists the competition.</p>
     <p class="fsrc" id="festSrc"></p>
-    <div class="fwrap"><div><div class="fgrid" id="festGrid"></div><div id="festNext"></div></div><aside><h2 class="box-h" style="margin-top:14px"><span>Camera prizes</span></h2><ul class="prizes" id="prizeAll"></ul></aside></div>
+    <div class="fwrap"><div><div class="fgrid" id="festGrid"></div><div id="festNext"></div></div><aside><h2 class="box-h" style="margin-top:14px"><span>Camera prizes</span></h2><ul class="prizes" id="prizeAll"></ul><h2 class="box-h mt"><span>Festival news</span><a href="#film">Film news ›</a></h2><ol class="latest" id="festNews"></ol></aside></div>
   </section>
 
   <section class="view" id="v-festival" hidden><div id="festBox"></div></section>
@@ -580,7 +598,7 @@ td .rm:hover{color:var(--tally)}
 </main>
 
 <footer class="foot"><div class="wrap">
-  <div><a class="logo" href="#home" aria-label="The DoP Gazette, home"><b>DoP</b><span>Gazette</span></a><p>Stories are gathered automatically from the press, podcasts, YouTube, Google News and Bing News in many languages. Tap a headline to read the story here: videos and podcasts play in the page, and article text is fetched from the original page when you open it (it is not stored on this site). The source name next to each story opens the original. Images and content belong to their publishers. Festival line-ups come from Wikipedia and Wikidata. Code and data: <a href="https://github.com/ngnmphuc/dop-gazette" target="_blank" rel="noopener">github.com/ngnmphuc/dop-gazette</a>.</p></div>
+  <div><a class="logo" href="#home" aria-label="The DoP Gazette, home"><b>DoP</b><span>Gazette</span></a><p>Stories are gathered automatically from the press, podcasts, YouTube, Google News and Bing News in many languages, about every 10 minutes: reload the page for the newest. The lists carry cinematography only; general film news from the same film outlets sits in the separate Film news blocks. Tap a headline to read the story here: videos and podcasts play in the page, and article text is fetched from the original page when you open it (it is not stored on this site). The source name next to each story opens the original. Images and content belong to their publishers. Festival line-ups, genres and posters come from Wikipedia and Wikidata; posters belong to their owners. Code and data: <a href="https://github.com/ngnmphuc/dop-gazette" target="_blank" rel="noopener">github.com/ngnmphuc/dop-gazette</a>.</p></div>
   <nav class="fl-links" id="footLinks" aria-label="Footer links"></nav>
 </div></footer>
 <div class="player" id="player" hidden>
@@ -612,7 +630,7 @@ var SAVE_KEY="dopGazette.saved.v1";
 var HOME_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5 12 4.5l8.5 7"/><path d="M6 10v9.5h12V10"/></svg>';
 var SEARCH_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>';
 var PLAY_SVG='<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1v8l7-4z"/></svg>';
-var D={fidx:null,flatest:[],fdays:{},arts:[],wl:null,fest:null,fstate:null,fdom:null,fruns:null};
+var D={fidx:null,flatest:[],fdays:{},arts:[],wl:null,fest:null,fstate:null,fdom:null,fruns:null,film:null};
 var ui={r:{v:"home"},q:"",lq:"",lang:ALL,aq:"",amode:"f",wq:"",lim:PAGE,tg:"all",pf:ALL,pq:"",plim:PAGE,open:new Set(),shut:new Set()};
 var conn="connecting",loaded=false,seenF=null,fresh=new Set(),saved=loadSaved(),dayPromises={};
 var prevHash="home",toastTimer=0,tkIdx=0,tkHold=false,navSig="",lastPoll=0,polling=false,installEvt=null;
@@ -676,7 +694,11 @@ function feedAll(){
   Object.keys(D.fdays).forEach(function(k){(D.fdays[k]||[]).forEach(function(x){if(!map.has(x.id))map.set(x.id,x)})});
   return Array.from(map.values()).sort(byFt);
 }
-function findFeed(id){var all=feedAll();for(var i=0;i<all.length;i++)if(all[i].id===id)return all[i];return null}
+function findFeed(id){var all=feedAll();for(var i=0;i<all.length;i++)if(all[i].id===id)return all[i];var f=D.film||[];for(var j=0;j<f.length;j++)if(f[j].id===id)return f[j];return null}
+// General film news (data/film/latest.json): film outlets' stories that are not about cinematography. Kept apart:
+// shown only in the Film news blocks and page, never in the cinematography lists, Tech, Reels "All" or the ticker.
+function filmAll(){return D.film||[]}
+function applyFilm(v){D.film=(Array.isArray(v)?v:[]).map(function(x){x=nk(x);x.fz=1;return x}).sort(byFt)}
 function wlNames(){return D.wl&&Array.isArray(D.wl.names)?D.wl.names:[]}
 function wlFind(name){var k=norm(name).trim(),s=slug(name);return wlNames().filter(function(w){return slug(w.name)===s||norm(w.name)===k||(w.hints||[]).some(function(h){return norm(String(h).replace(/^[a-z]{2}(-[A-Za-z]{2})?:/,""))===k})})[0]||null}
 function hintTxt(w){return(w.hints||[]).map(function(h){return String(h).replace(/^[a-z]{2}(-[A-Za-z]{2})?:/,"")}).join(", ")}
@@ -711,7 +733,7 @@ function metaHTML(x,opt){
   opt=opt||{};
   var t=ft(x);
   var names=(x.n||[]).slice(0,3).map(function(n){return'<a class="nm" href="#dop-'+slug(n)+'">'+esc(n)+"</a>"}).join(", ");
-  return'<div class="meta"><a class="k" href="#section-'+catOfItem(x)+'">'+esc(kindTxt(x))+"</a>"+srcA(x)+(t?'<time title="'+esc((ts(x.p)?"Published ":"Gathered ")+dmy(new Date(t))+" "+hm(new Date(t)))+'">'+esc(timeShort(t))+"</time>":"")+(x.du&&x.m==="a"&&!opt.pic?"<span>"+esc(x.du)+"</span>":"")+(x.te?'<span title="'+esc("Original: "+x.t)+'">Translated from '+esc(LANG[x.tr]||LANG[x.l]||x.tr||x.l)+"</span>":x.l&&x.l!=="en"?"<span>"+esc(LANG[x.l]||x.l)+"</span>":"")+(x.old?"<span>Older story</span>":"")+(names?"<span>"+names+"</span>":"")+(ui.r.v==="tech"&&isTech(x)?'<span class="tgs">'+esc(techTagsTxt(x))+"</span>":"")+(opt.noSave?"":saveBtn("f",x.id))+"</div>";
+  return'<div class="meta"><a class="k" href="#'+(x.fz?"film-":"section-")+catOfItem(x)+'">'+(x.fz?'<span class="fzp">Film news · </span>':"")+esc(kindTxt(x))+"</a>"+srcA(x)+(t?'<time title="'+esc((ts(x.p)?"Published ":"Gathered ")+dmy(new Date(t))+" "+hm(new Date(t)))+'">'+esc(timeShort(t))+"</time>":"")+(x.du&&x.m==="a"&&!opt.pic?"<span>"+esc(x.du)+"</span>":"")+(x.te?'<span title="'+esc("Original: "+x.t)+'">Translated from '+esc(LANG[x.tr]||LANG[x.l]||x.tr||x.l)+"</span>":x.l&&x.l!=="en"?"<span>"+esc(LANG[x.l]||x.l)+"</span>":"")+(x.old?"<span>Older story</span>":"")+(names?"<span>"+names+"</span>":"")+(ui.r.v==="tech"&&isTech(x)?'<span class="tgs">'+esc(techTagsTxt(x))+"</span>":"")+(opt.noSave?"":saveBtn("f",x.id))+"</div>";
 }
 function heroHTML(x){var p=pic(x,true);return'<article class="it hero'+(p?"":" noimg")+arrive(x.id)+'">'+p+"<div><h2>"+titleA(x)+"</h2>"+origHTML(x)+(tx(x)?'<p class="x">'+esc(tx(x))+"</p>":"")+metaHTML(x,{pic:!!p})+"</div></article>"}
 function subHTML(x){var p=pic(x);return'<article class="it sub'+(p?"":" noimg")+arrive(x.id)+'">'+p+"<div><h3>"+titleA(x)+"</h3>"+metaHTML(x,{pic:!!p,noSave:true})+"</div></article>"}
@@ -720,10 +742,19 @@ function rowHTML(x,wide,noSnip){var p=pic(x);return'<article class="it row'+(wid
 function cardHTML(x){var p=pic(x);return'<article class="it card'+(p?"":" noimg")+arrive(x.id)+'">'+p+"<h3>"+titleA(x)+"</h3>"+metaHTML(x,{pic:!!p,noSave:true})+"</article>"}
 function latestLi(x){var t=ft(x);return"<li><time>"+esc(t?timeShort(t):"")+'</time><div><a href="'+readHref(x)+'">'+esc(tt(x))+'</a><span class="src">'+esc((x.s||x.d||"")+" · "+kindTxt(x))+"</span></div></li>"}
 function justIn(skip){return'<div><h2 class="box-h"><span>Just in</span><a href="#latest">All ›</a></h2><ol class="latest">'+feedAll().filter(function(x){return x.id!==skip}).slice(0,10).map(latestLi).join("")+"</ol></div>"}
-function byDay(list,wide){
+function byDay(list,wide,at,extra){
   var html="",last="";
-  list.forEach(function(x){var t=ft(x),k=t?dayKey(t):"0";if(k!==last){html+='<h2 class="dayh">'+esc(t?dayLabel(t):"Date unknown")+"</h2>";last=k}html+=rowHTML(x,wide)});
+  list.forEach(function(x,i){if(extra&&i===at){html+=extra;last=""}var t=ft(x),k=t?dayKey(t):"0";if(k!==last){html+='<h2 class="dayh">'+esc(t?dayLabel(t):"Date unknown")+"</h2>";last=k}html+=rowHTML(x,wide)});
+  if(extra&&list.length<=at)html+=extra;
   return html;
+}
+// Film news block for a section: the newest general film stories of the same type (cat), or of every type
+var FILM_NOTE="Directors, new films and the wider industry, from the film press. Not filtered for cinematography.";
+function filmPanel(cat,n,ep){
+  var L=filmAll().filter(function(x){return!cat||inCat(x,cat)}).slice(0,n||6);
+  if(!L.length)return"";
+  var href="#film"+(cat?"-"+cat:"");
+  return'<section class="fnews" aria-label="Film news"><div class="blk-h"><h2><a href="'+href+'">Film news'+(cat?" · "+esc(catLabel(cat)):"")+'</a></h2><a class="all" href="'+href+'">More ›</a></div><p class="blk-note">'+FILM_NOTE+"</p>"+L.map(function(x){return ep?epHTML(x):rowHTML(x,false,true)}).join("")+"</section>";
 }
 
 /* ---------- editor's picks (checked) ---------- */
@@ -754,6 +785,9 @@ function fStatusHTML(e,short){
   return'<span class="st '+st+'"><i></i>'+esc(txt)+"</span>";
 }
 function fShort(e){return(e.short||e.name)+" "+e.year}
+// Poster (thumbnail of the film article's main image on Wikipedia) and genres of a festival film
+function posterHTML(f){var u=safeUrl(f.img);return u?'<img class="pst" src="'+esc(u)+'" alt="'+esc("Poster of "+f.t)+'" loading="lazy" decoding="async" referrerpolicy="no-referrer">':'<span class="pst none" aria-hidden="true">'+esc(String(f.t||"").split(/\s+/).filter(function(w){return/^[\p{L}\p{N}]/u.test(w)}).slice(0,2).map(function(w){return w.charAt(0).toUpperCase()}).join(""))+"</span>"}
+function genreHTML(f){return(f.g||[]).length?'<div class="gn">'+esc(f.g.join(" · "))+"</div>":""}
 function dopLinks(list){var ws=new Set(wlNames().map(function(w){return slug(w.name)}));return(list||[]).map(function(n){var k=slug(n);return'<a class="dp'+(ws.has(k)?" wl":"")+'" href="#dop-'+k+'"'+(ws.has(k)?' title="In your watchlist"':"")+">"+esc(n)+"</a>"}).join(", ")}
 // The festival's main prize: the configured name, else the usual top-prize wording, else the first prize listed
 var TOP_PRIZE=/^(grand prix|golden|palme|best (narrative )?(feature|film)|tiger award|crystal globe|grand jury prize|u\.s\. dramatic$|platform prize)/i;
@@ -780,7 +814,7 @@ function prizeRows(limit,onlyWinners){
 function renderFestivals(){
   var L=festList();
   $("festSub").textContent=D.fest?plural(L.length,"festival","festivals")+(D.fest.updatedAt?" · updated "+ago(ts(D.fest.updatedAt)):""):(loaded?"":"Loading…");
-  $("festSrc").innerHTML=D.fest?"Source: each edition’s Wikipedia page (line-ups, prizes) and each film’s Wikipedia page (cinematographer; Camerimage lists them in its line-up), with dates and websites from Wikidata. Refreshed every 6 hours and not checked against the festivals’ own sites; a cinematographer appears only when the line-up or the film’s page names one.":"";
+  $("festSrc").innerHTML=D.fest?"Source: each edition’s Wikipedia page (line-ups, prizes) and each film’s Wikipedia page (cinematographer, genre from its first sentence, poster from its main image; Camerimage lists cinematographers in its line-up), with dates, websites and missing genres from Wikidata. Posters are shown small to identify the film and belong to their owners. Refreshed every 6 hours and not checked against the festivals’ own sites; a cinematographer appears only when the line-up or the film’s page names one.":"";
   // Camerimage (the cinematographers' festival) leads while its latest edition is under 13 months old
   var foc=L.filter(function(e){return e.focus&&Date.now()-ts(e.end||e.start)<400*864e5});
   L=foc.concat(L.filter(function(e){return foc.indexOf(e)<0}));
@@ -788,6 +822,17 @@ function renderFestivals(){
   var next=D.fest&&Array.isArray(D.fest.comingUp)?D.fest.comingUp:[];
   $("festNext").innerHTML=next.length?'<h2 class="box-h mt"><span>Coming up</span></h2><ul class="prizes">'+next.map(function(e){return"<li><div><span class=\"who\">"+esc(e.edition)+"</span></div><span class=\"fe\">"+esc(fRange(e))+"</span></li>"}).join("")+"</ul>":"";
   $("prizeAll").innerHTML=prizeRows(40,false)||'<li class="mute">No camera prizes in the current line-ups.</li>';
+  var fn=festNews(12);
+  $("festNews").innerHTML=fn.length?fn.map(latestLi).join(""):'<li class="mute">'+(loaded?"No festival news in the stories loaded.":"Loading…")+"</li>";
+}
+// Stories (cinematography and film news) that name one of the festivals
+var FEST_EXTRA=["Berlin Film Festival","Toronto Film Festival","Venice Film Festival","Tokyo Film Festival","IFFI","IFFR","BIFF","Mostra","Palme d'Or","Golden Lion","Golden Bear","Golden Frog"];
+function festNews(n){
+  var terms=[];festList().forEach(function(e){terms.push(e.name);if(e.short&&e.short!=="Tokyo")terms.push(e.short)});
+  terms=terms.concat(FEST_EXTRA).map(function(s){return norm(s).replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}).filter(Boolean);
+  if(!festList().length)return[];
+  var re=new RegExp("(^|[^a-z0-9])("+terms.join("|")+")([^a-z0-9]|$)");
+  return feedAll().concat(filmAll()).filter(function(x){return re.test(norm(tt(x)+" "+x.t))}).sort(byFt).slice(0,n);
 }
 function renderFestival(id){
   var e=festList().filter(function(x){return x.id===id})[0],box=$("festBox");
@@ -800,7 +845,7 @@ function renderFestival(id){
     var title=safeUrl("https://en.wikipedia.org/wiki/")&&f.wp?'<a href="https://en.wikipedia.org/wiki/'+esc(encodeURIComponent(f.wp.replace(/ /g,"_")))+'" target="_blank" rel="noopener">'+esc(f.t)+"</a>":esc(f.t);
     var cr=[(f.dir||[]).length?"<span><em>Director</em>"+esc(f.dir.join(", "))+"</span>":"",'<span><em>Cinematographer</em>'+((f.dop||[]).length?dopLinks(f.dop):'<span class="na" title="Not named on the film’s Wikipedia page yet">not listed</span>')+"</span>",f.c?"<span><em>Country</em>"+esc(f.c)+"</span>":"",f.info?'<span class="na">'+esc(f.info)+"</span>":"",f.note?'<span class="na">'+esc(f.note.charAt(0).toUpperCase()+f.note.slice(1))+"</span>":""].join("");
     var aw=won.map(function(w){return"<b>★ "+esc(w)+"</b>"}).join("")+(noms.length?"<span>Nominated: "+esc(noms.join(", "))+"</span>":"");
-    return'<li class="film'+(won.length?" won":"")+'"><h3>'+title+(f.o?'<span class="orig">'+esc(f.o)+"</span>":"")+'</h3><div class="cr">'+cr+"</div>"+(aw?'<div class="aw">'+aw+"</div>":"")+"</li>";
+    return'<li class="film'+(won.length?" won":"")+'">'+posterHTML(f)+'<div class="fb"><h3>'+title+(f.o?'<span class="orig">'+esc(f.o)+"</span>":"")+"</h3>"+genreHTML(f)+'<div class="cr">'+cr+"</div>"+(aw?'<div class="aw">'+aw+"</div>":"")+"</div></li>";
   }
   var body="";
   if(secs.length>1){secs.forEach(function(s){var L=films.filter(function(f){return f.sec===s});if(L.length)body+='<h2 class="fsec">'+esc(s)+" <span>· "+plural(L.length,"film","films")+"</span></h2><ul class=\"films\">"+L.map(filmLi).join("")+"</ul>"})}
@@ -813,7 +858,7 @@ function renderFestival(id){
 function dopFestHTML(p){
   var hits=festFilms().filter(function(h){return(h.f.dop||[]).some(function(n){return slug(n)===p})});
   if(!hits.length)return"";
-  return'<section class="blk" style="margin-top:18px"><div class="blk-h"><h2><a href="#festivals">At the festivals</a></h2></div><ul class="films">'+hits.map(function(h){var f=h.f;return'<li class="film'+((f.won||[]).length?" won":"")+'"><h3>'+esc(f.t)+(f.o?'<span class="orig">'+esc(f.o)+"</span>":"")+'</h3><div class="cr"><span><em>Festival</em><a href="#festival-'+esc(h.e.id)+'">'+esc(fShort(h.e))+"</a></span>"+((f.dir||[]).length?"<span><em>Director</em>"+esc(f.dir.join(", "))+"</span>":"")+"</div>"+((f.won||[]).length?'<div class="aw">'+f.won.map(function(w){return"<b>★ "+esc(w)+"</b>"}).join("")+"</div>":"")+"</li>"}).join("")+"</ul></section>";
+  return'<section class="blk" style="margin-top:18px"><div class="blk-h"><h2><a href="#festivals">At the festivals</a></h2></div><ul class="films">'+hits.map(function(h){var f=h.f;return'<li class="film'+((f.won||[]).length?" won":"")+'">'+posterHTML(f)+'<div class="fb"><h3>'+esc(f.t)+(f.o?'<span class="orig">'+esc(f.o)+"</span>":"")+"</h3>"+genreHTML(f)+'<div class="cr"><span><em>Festival</em><a href="#festival-'+esc(h.e.id)+'">'+esc(fShort(h.e))+"</a></span>"+((f.dir||[]).length?"<span><em>Director</em>"+esc(f.dir.join(", "))+"</span>":"")+"</div>"+((f.won||[]).length?'<div class="aw">'+f.won.map(function(w){return"<b>★ "+esc(w)+"</b>"}).join("")+"</div>":"")+"</div></li>"}).join("")+"</ul></section>";
 }
 
 /* ---------- frame ---------- */
@@ -827,6 +872,7 @@ function navKey(){
   if(r.v==="pods")return"podcasts";
   if(r.v==="cat")return"section-"+r.p;
   if(r.v==="watch")return"watchlist";
+  if(r.v==="film")return"film";
   if(r.v==="festivals"||r.v==="festival")return"festivals";
   if(r.v==="picks"||r.v==="article")return"picks";
   return{archive:"archive",saved:"saved",scope:"sources",log:"log",search:"search"}[r.v]||"";
@@ -835,7 +881,7 @@ function renderNav(){
   var cs=catsPresent(),key=navKey(),sig=cs.map(function(c){return c[0]}).join("|")+"#"+key+"#"+D.arts.length+"#"+(D.fest?1:0);
   if(sig===navSig)return;
   navSig=sig;
-  var items=[["home",HOME_SVG,"Home"],["latest","Latest"],["tech","Tech"],["reels","Reels"],["podcasts","Podcasts"],["festivals","Festivals"],["watchlist","Watchlist"]].concat(cs.filter(function(c){return c[0]!=="podcasts"}).map(function(c){return["section-"+c[0],c[1]]})).concat(D.arts.length?[["picks","Editor's picks"]]:[]).concat([["archive","Archive"],["saved","Saved"],["sources","Sources"],["log","Log"],["search",SEARCH_SVG,"Search"]]);
+  var items=[["home",HOME_SVG,"Home"],["latest","Latest"],["tech","Tech"],["reels","Reels"],["podcasts","Podcasts"],["festivals","Festivals"],["watchlist","Watchlist"],["film","Film news"]].concat(cs.filter(function(c){return c[0]!=="podcasts"}).map(function(c){return["section-"+c[0],c[1]]})).concat(D.arts.length?[["picks","Editor's picks"]]:[]).concat([["archive","Archive"],["saved","Saved"],["sources","Sources"],["log","Log"],["search",SEARCH_SVG,"Search"]]);
   $("navIn").innerHTML=items.map(function(it){return'<a href="#'+it[0]+'"'+(it[0]===key?' aria-current="page"':"")+(it[2]?' aria-label="'+it[2]+'"':"")+">"+it[1]+"</a>"}).join("");
   $("footLinks").innerHTML=items.slice(1,-1).map(function(it){return'<a href="#'+it[0]+'">'+it[1]+"</a>"}).join("");
 }
@@ -911,6 +957,11 @@ function renderHome(){
     $("festHome").innerHTML=show.map(festCard).join("");
     $("prizeHome").innerHTML=prizeRows(7,true)||'<li class="mute">No camera prizes yet.</li>';
   }
+  var FN=filmAll();
+  if(FN.length){
+    var fl=FN.filter(function(x){return safeUrl(x.i)})[0]||FN[0],fr=FN.filter(function(x){return x!==fl}).slice(0,5);
+    $("filmHome").innerHTML='<section class="blk fblk"><div class="blk-h"><h2><a href="#film">Film news</a></h2><a class="all" href="#film">See all ('+FN.length+') ›</a></div><p class="blk-note">'+FILM_NOTE+'</p><div class="blk-body"><div>'+leadHTML(fl)+"</div><div>"+fr.map(function(x){return rowHTML(x,false,true)}).join("")+"</div></div></section>";
+  }else $("filmHome").innerHTML="";
   $("picksBlk").hidden=!D.arts.length;
   $("picksHome").innerHTML=D.arts.slice(0,4).map(pickRow).join("");
 }
@@ -922,6 +973,7 @@ function listSource(r){
   if(r.v==="tech")return F.filter(isTech);
   if(r.v==="watch")return F.filter(function(x){return x.n&&x.n.length});
   if(r.v==="dop")return F.filter(function(x){return(x.n||[]).some(function(n){return slug(n)===r.p})});
+  if(r.v==="film")return filmAll().filter(function(x){return!r.p||inCat(x,r.p)});
   return F;
 }
 function chipsHTML(list,cur,attr,counts){return[ALL].concat(list).map(function(s){return'<button type="button" class="chip" '+attr+'="'+esc(s)+'" aria-pressed="'+(s===cur)+'">'+esc(s===ALL?ALL:(LANG[s]||s))+'<span class="n">'+(s===ALL?counts._all:(counts[s]||0))+"</span></button>"}).join("")}
@@ -936,8 +988,15 @@ function renderList(r){
   var base=listSource(r),title="",sub="",info="";
   $("watchPanel").hidden=r.v!=="watch";
   $("techChips").hidden=r.v!=="tech";
+  $("filmChips").hidden=r.v!=="film";
+  $("v-list").classList.toggle("is-film",r.v==="film");
   $("listFest").innerHTML="";
   if(r.v==="latest"){title="Latest";sub="newest first"}
+  else if(r.v==="film"){
+    title="Film news";sub="directors, new films and the wider industry · not filtered for cinematography";
+    var FA=filmAll(),fc={};FA.forEach(function(x){CATS.forEach(function(c){if(inCat(x,c[0]))fc[c[0]]=(fc[c[0]]||0)+1})});
+    $("filmChips").innerHTML=[["","All",FA.length]].concat(CATS.filter(function(c){return fc[c[0]]}).map(function(c){return[c[0],c[1],fc[c[0]]]})).map(function(c){return'<a class="chip" href="#film'+(c[0]?"-"+c[0]:"")+'"'+((r.p||"")===c[0]?' aria-current="page"':"")+">"+esc(c[1])+'<span class="n">'+c[2]+"</span></a>"}).join("");
+  }
   else if(r.v==="tech"){
     title="Tech";sub="cameras, lenses, lighting, color, film stock, movement and new gear";
     var tc={};base.forEach(function(x){TECH_TAGS.forEach(function(t){if(techMatch(x,t[0]))tc[t[0]]=(tc[t[0]]||0)+1})});
@@ -965,8 +1024,10 @@ function renderList(r){
   $("listTitle").textContent=title;
   $("listSub").textContent=loaded?plural(list.length,"story","stories")+(sub?" · "+sub:""):"";
   $("listInfo").innerHTML=info;$("listInfo").hidden=!info;
-  $("listBody").innerHTML=list.length?byDay(list.slice(0,ui.lim),true):'<p class="empty">'+(loaded?(r.v==="dop"?"No stories about this name in the days loaded.":r.v==="tech"?"No technical stories in the days loaded yet: gear outlets are read every few runs.":"No stories in this section in the days loaded."):"Loading stories…")+"</p>";
-  var more=$("listMore"),older=olderDayKeys();
+  // Latest and each section carry a Film news block after the 8th story
+  var fp=r.v==="latest"||r.v==="cat"?filmPanel(r.v==="cat"?r.p:"",6):"";
+  $("listBody").innerHTML=list.length?byDay(list.slice(0,ui.lim),true,8,fp):'<p class="empty">'+(loaded?(r.v==="dop"?"No stories about this name in the days loaded.":r.v==="tech"?"No technical stories in the days loaded yet: gear outlets are read every few runs.":r.v==="film"?(D.film===null?"Loading film news…":"No film news yet."):"No stories in this section in the days loaded."):"Loading stories…")+"</p>"+(list.length?"":fp);
+  var more=$("listMore"),older=r.v==="film"?[]:olderDayKeys();
   if(list.length>ui.lim){more.hidden=false;more.disabled=false;more.textContent="Show more"}
   else if(older.length){more.hidden=false;more.disabled=!!dayPromises[older[0]];more.textContent=more.disabled?"Loading…":"Load stories from "+dm(new Date(older[0]+"T12:00:00"))}
   else more.hidden=true;
@@ -1242,7 +1303,7 @@ function techTagsTxt(x){return(x.tg||[]).map(function(t){return TECH_LABEL[t]}).
 /* ---------- reels: the gathered videos, one per screen ----------
    Only the video on screen has a player (YouTube or Vimeo, muted autoplay unless sound is on); the others
    show their thumbnail. Swipe or scroll, arrow keys or j/k, Esc closes. */
-var RL_FILTERS=[["all","All"],["shorts","Shorts"],["watch","Watchlist"],["tech","Tech"]];
+var RL_FILTERS=[["all","All"],["shorts","Shorts"],["watch","Watchlist"],["tech","Tech"],["film","Film news"]];
 var SND_ON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
 var SND_OFF='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="m17 9 5 6M22 9l-5 6"/></svg>';
 var PAUSE_SVG='<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1h2.2v8H2zM5.8 1H8v8H5.8z"/></svg>';
@@ -1256,11 +1317,13 @@ function renderReels(p){
   var first=!rl.open;
   rl.open=true;document.documentElement.classList.add("reels-on");
   if(first){var a=$("plAudio");if(a&&!a.paused){a.pause();toast("Podcast paused for Reels.")}}
+  // "All" and the other filters are cinematography videos; "Film news" is general film videos (trailers, interviews…)
+  var all=feedAll().filter(isVid),fv=filmAll().filter(isVid);
+  if(p&&rl.filter!=="film"&&!all.some(function(x){return x.id===p})&&fv.some(function(x){return x.id===p}))rl.filter="film";
+  $("rlChips").innerHTML=RL_FILTERS.map(function(f){var n=f[0]==="all"?all.length:f[0]==="film"?fv.length:all.filter(function(x){return rlMatch(x,f[0])}).length;return n||f[0]===rl.filter?'<button type="button" class="rl-chip" data-rf="'+f[0]+'" aria-pressed="'+(rl.filter===f[0])+'">'+f[1]+" <span>"+n+"</span></button>":""}).join("");
   if(!first&&rl.sig===rl.filter+"|"+loaded)return;// a data refresh keeps the video that is playing
   rl.sig=rl.filter+"|"+loaded;
-  var all=feedAll().filter(isVid);
-  rl.list=all.filter(function(x){return rlMatch(x,rl.filter)});
-  $("rlChips").innerHTML=RL_FILTERS.map(function(f){var n=f[0]==="all"?all.length:all.filter(function(x){return rlMatch(x,f[0])}).length;return n||f[0]===rl.filter?'<button type="button" class="rl-chip" data-rf="'+f[0]+'" aria-pressed="'+(rl.filter===f[0])+'">'+f[1]+" <span>"+n+"</span></button>":""}).join("");
+  rl.list=rl.filter==="film"?fv:all.filter(function(x){return rlMatch(x,rl.filter)});
   rlSoundBtn();
   var feed=$("rlFeed");rlStop();if(rl.io)rl.io.disconnect();feed.innerHTML="";rl.shown=0;
   if(!rl.list.length){feed.innerHTML='<p class="rl-empty">'+(loaded?"No videos here yet.":"Loading videos…")+"</p>";return}
@@ -1414,7 +1477,9 @@ function renderPods(){
   var resume=plain?all.filter(function(x){var q=pos[x.id];return q&&!q.done&&q.t>30&&canPlay(x)}).sort(function(a,b){return pos[b.id].at-pos[a.id].at}).slice(0,4):[];
   $("podResume").innerHTML=resume.length?'<h2 class="box-h mt"><span>Continue listening</span></h2>'+resume.map(epHTML).join(""):"";
   $("podSub").textContent=loaded?plural(list.length,"episode","episodes")+" · "+all.filter(canPlay).length+" play here":"";
-  $("podList").innerHTML=list.length?(resume.length?'<h2 class="box-h mt"><span>Latest episodes</span></h2>':"")+list.slice(0,ui.plim).map(epHTML).join(""):'<p class="empty">'+(loaded?"No episodes in the days loaded.":"Loading episodes…")+"</p>";
+  var fpod=plain?filmPanel("podcasts",5,true):"",eps=list.slice(0,ui.plim).map(epHTML);
+  if(fpod)eps.splice(Math.min(6,eps.length),0,fpod);
+  $("podList").innerHTML=list.length?(resume.length?'<h2 class="box-h mt"><span>Latest episodes</span></h2>':"")+eps.join(""):'<p class="empty">'+(loaded?"No episodes in the days loaded.":"Loading episodes…")+"</p>"+fpod;
   var more=$("podMore"),older=olderDayKeys();
   if(list.length>ui.plim){more.hidden=false;more.disabled=false;more.textContent="Show more"}
   else if(older.length){more.hidden=false;more.disabled=!!dayPromises[older[0]];more.textContent=more.disabled?"Loading…":"Load older episodes"}
@@ -1427,10 +1492,11 @@ function renderSearch(){
   if(!ui.q){$("searchCount").textContent="";$("searchBody").innerHTML='<p class="empty">Type a cinematographer, film, topic or source.</p>';return}
   var F=feedAll().filter(function(x){return fhay(x).indexOf(ui.q)>-1});
   var A=D.arts.filter(function(a){return norm([a.dop,a.title,a.work,a.source,a.dek,(a.points||[]).join(" ")].join(" ")).indexOf(ui.q)>-1});
-  var FF=festFilms().filter(function(h){var f=h.f;return norm([f.t,f.o,(f.dir||[]).join(" "),(f.dop||[]).join(" "),h.e.name].join(" ")).indexOf(ui.q)>-1}).slice(0,40);
-  $("searchCount").textContent=[plural(F.length,"story","stories"),FF.length?plural(FF.length,"festival film","festival films"):"",A.length?plural(A.length,"pick","picks"):""].filter(Boolean).join(", ");
-  var ff=FF.length?'<h2 class="box-h mt"><span>At the festivals</span></h2><ul class="films">'+FF.map(function(h){var f=h.f;return'<li class="film'+((f.won||[]).length?" won":"")+'"><h3>'+esc(f.t)+(f.o?'<span class="orig">'+esc(f.o)+"</span>":"")+'</h3><div class="cr"><span><em>Festival</em><a href="#festival-'+esc(h.e.id)+'">'+esc(fShort(h.e))+"</a></span>"+((f.dir||[]).length?"<span><em>Director</em>"+esc(f.dir.join(", "))+"</span>":"")+"<span><em>Cinematographer</em>"+((f.dop||[]).length?dopLinks(f.dop):'<span class="na">not listed</span>')+"</span></div>"+((f.won||[]).length?'<div class="aw">'+f.won.map(function(w){return"<b>★ "+esc(w)+"</b>"}).join("")+"</div>":"")+"</li>"}).join("")+"</ul>":"";
-  $("searchBody").innerHTML=(F.length?byDay(F.slice(0,80),true):'<p class="empty">No stories match.</p>')+ff+(A.length?'<h2 class="box-h mt"><span>Editor\'s picks</span></h2>'+A.map(pickRow).join(""):"");
+  var FF=festFilms().filter(function(h){var f=h.f;return norm([f.t,f.o,(f.dir||[]).join(" "),(f.dop||[]).join(" "),(f.g||[]).join(" "),h.e.name].join(" ")).indexOf(ui.q)>-1}).slice(0,40);
+  var FN=filmAll().filter(function(x){return fhay(x).indexOf(ui.q)>-1});
+  $("searchCount").textContent=[plural(F.length,"story","stories"),FF.length?plural(FF.length,"festival film","festival films"):"",FN.length?plural(FN.length,"film news story","film news stories"):"",A.length?plural(A.length,"pick","picks"):""].filter(Boolean).join(", ");
+  var ff=FF.length?'<h2 class="box-h mt"><span>At the festivals</span></h2><ul class="films">'+FF.map(function(h){var f=h.f;return'<li class="film'+((f.won||[]).length?" won":"")+'">'+posterHTML(f)+'<div class="fb"><h3>'+esc(f.t)+(f.o?'<span class="orig">'+esc(f.o)+"</span>":"")+"</h3>"+genreHTML(f)+'<div class="cr"><span><em>Festival</em><a href="#festival-'+esc(h.e.id)+'">'+esc(fShort(h.e))+"</a></span>"+((f.dir||[]).length?"<span><em>Director</em>"+esc(f.dir.join(", "))+"</span>":"")+"<span><em>Cinematographer</em>"+((f.dop||[]).length?dopLinks(f.dop):'<span class="na">not listed</span>')+"</span></div>"+((f.won||[]).length?'<div class="aw">'+f.won.map(function(w){return"<b>★ "+esc(w)+"</b>"}).join("")+"</div>":"")+"</div></li>"}).join("")+"</ul>":"";
+  $("searchBody").innerHTML=(F.length?byDay(F.slice(0,80),true):'<p class="empty">No stories match.</p>')+ff+(FN.length?'<h2 class="box-h mt"><span>Film news</span><a href="#film">All ›</a></h2>'+FN.slice(0,30).map(function(x){return rowHTML(x,true,true)}).join(""):"")+(A.length?'<h2 class="box-h mt"><span>Editor\'s picks</span></h2>'+A.map(pickRow).join(""):"");
 }
 function renderArchive(){
   $("aMode").innerHTML=[["f","Stories by day"]].concat(D.arts.length?[["a","Editor's picks"]]:[]).map(function(m){return'<button type="button" class="chip" data-am="'+m[0]+'" aria-pressed="'+(ui.amode===m[0])+'">'+m[1]+"</button>"}).join("");
@@ -1529,12 +1595,13 @@ function parseHash(){
   if((m=/^reels-(.+)$/.exec(h)))return{v:"reels",p:m[1]};
   if(h==="section-podcasts")return{v:"pods"};
   if((m=/^section-(.+)$/.exec(h)))return CATS.some(function(c){return c[0]===m[1]})?{v:"cat",p:m[1]}:{v:"latest"};// removed sections (Photography & art) open Latest
+  if((m=/^film-(.+)$/.exec(h)))return{v:"film",p:CATS.some(function(c){return c[0]===m[1]})?m[1]:""};
   if((m=/^dop-(.+)$/.exec(h)))return{v:"dop",p:m[1]};
   if((m=/^festival-(.+)$/.exec(h)))return{v:"festival",p:m[1]};
-  var simple={latest:"latest",tech:"tech",reels:"reels",podcasts:"pods",watchlist:"watch",festivals:"festivals",picks:"picks",archive:"archive",saved:"saved",sources:"scope",log:"log",search:"search"};
+  var simple={latest:"latest",tech:"tech",reels:"reels",podcasts:"pods",watchlist:"watch",festivals:"festivals",picks:"picks",archive:"archive",saved:"saved",sources:"scope",log:"log",search:"search",film:"film"};
   return simple[h]?{v:simple[h]}:{v:"home"};
 }
-function viewOf(v){return v==="latest"||v==="tech"||v==="cat"||v==="watch"||v==="dop"?"list":v}
+function viewOf(v){return v==="latest"||v==="tech"||v==="cat"||v==="watch"||v==="dop"||v==="film"?"list":v}
 function renderView(){
   var r=ui.r,v=viewOf(r.v);
   VIEWS.forEach(function(x){$("v-"+x).hidden=x!==v});
@@ -1554,7 +1621,7 @@ function renderView(){
   else if(v==="saved")renderSaved();
   else if(v==="scope")renderScope();
   else renderLog();
-  var t={home:"",latest:"Latest",tech:"Tech",reels:"Reels",pods:"Podcasts",festivals:"Festivals",picks:"Editor's picks",search:"Search",archive:"Archive",saved:"Saved",scope:"Sources",log:"Gather log",watch:"Watchlist"}[r.v];
+  var t={home:"",latest:"Latest",tech:"Tech",reels:"Reels",pods:"Podcasts",festivals:"Festivals",picks:"Editor's picks",search:"Search",archive:"Archive",saved:"Saved",scope:"Sources",log:"Gather log",watch:"Watchlist",film:"Film news"}[r.v];
   if(r.v==="cat")t=catLabel(r.p);else if(r.v==="dop")t=findName(r.p);else if(r.v==="festival"){var e=festList().filter(function(x){return x.id===r.p})[0];t=e?e.edition:"Festivals"}else if(r.v==="article"){var a=D.arts.filter(function(x){return x.id===r.p})[0];t=a?a.title:""}else if(r.v==="read"){var fx=findFeed(r.p);t=fx?tt(fx):"Story"}
   document.title=t?t+" · The DoP Gazette":"The DoP Gazette";
 }
@@ -1657,6 +1724,7 @@ $("addForm").addEventListener("submit",function(e){
 $("listMore").addEventListener("click",function(){
   var base=listSource(ui.r).filter(function(x){return(ui.lang===ALL||(x.l||"en")===ui.lang)&&(!ui.lq||fhay(x).indexOf(ui.lq)>-1)});
   if(base.length>ui.lim){ui.lim+=PAGE;renderList(ui.r);return}
+  if(ui.r.v==="film")return;
   var older=olderDayKeys();if(!older.length)return;
   var k=older[0];
   loadDay(k).then(function(){ui.lim+=PAGE;if(viewOf(ui.r.v)==="list")renderList(ui.r)});
@@ -1690,6 +1758,7 @@ document.addEventListener("error",function(e){
   var img=e.target;if(!img||img.tagName!=="IMG")return;
   if(img.closest(".rd-text,.pod")){var fig=img.closest("figure");if(fig&&!fig.textContent.trim())fig.remove();else img.remove();return}
   if(img.classList.contains("ep-art")){var sp=document.createElement("span");sp.className="ep-art";img.replaceWith(sp);return}
+  if(img.classList.contains("pst")){var ps=document.createElement("span");ps.className="pst none";ps.setAttribute("aria-hidden","true");img.replaceWith(ps);return}
   if(img.id==="plArt"&&!/icon-192/.test(img.src)){img.src="icons/icon-192.png";return}
   if(img.closest(".reel")){img.style.visibility="hidden";return}
   var box=img.closest(".pic");if(!box)return;
@@ -1744,6 +1813,7 @@ function loadFest(){return getJSON("festivals.json").then(function(v){D.fest=v&&
 function loadAll(){
   var timer=setTimeout(function(){if(!loaded){conn="off";refresh()}},10000);
   loadFest().then(function(){if(loaded)refresh()});
+  getJSON("film/latest.json").then(applyFilm,function(){if(D.film===null)D.film=[]}).then(function(){if(loaded)refresh()});
   return settle([getJSON("feed/index.json"),getJSON("feed/latest.json"),getJSON("articles.json"),getJSON("watchlist.json")]).then(function(r){
     clearTimeout(timer);
     if(r[0].ok)D.fidx=r[0].v;
@@ -1766,8 +1836,9 @@ function poll(){
     if(today&&D.fdays[today])delete D.fdays[today];
     if(D.fstate!==null)scopeReq=false;
     if(D.fruns!==null)logReq=false;
-    return settle([getJSON("feed/latest.json"),getJSON("watchlist.json"),getJSON("festivals.json")]).then(function(r){
+    return settle([getJSON("feed/latest.json"),getJSON("watchlist.json"),getJSON("festivals.json"),getJSON("film/latest.json")]).then(function(r){
       if(r[1].ok)D.wl=r[1].v;
+      if(r[3].ok)applyFilm(r[3].v);
       if(r[2].ok&&r[2].v&&Array.isArray(r[2].v.festivals))D.fest=r[2].v;
       if(r[0].ok)applyFeed(r[0].v,true);
       refresh();

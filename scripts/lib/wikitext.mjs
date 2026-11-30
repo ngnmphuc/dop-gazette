@@ -421,3 +421,42 @@ export function filmsFromList(wt) {
   }
   return films.filter((f, i, a) => a.findIndex((x) => x.t === f.t) === i);
 }
+
+// ---------- Genre from the film article's first sentence: "… is a 2026 South Korean science fiction action film" ----------
+// Longer phrases are matched first, so "psychological thriller" is not also counted as "thriller".
+const GENRES = [
+  ["science fiction", "Science fiction"], ["sci-fi", "Science fiction"], ["comedy-drama", "Comedy-drama"], ["comedy drama", "Comedy-drama"],
+  ["black comedy", "Black comedy"], ["dark comedy", "Black comedy"], ["romantic comedy", "Romantic comedy"], ["psychological thriller", "Psychological thriller"],
+  ["psychological horror", "Psychological horror"], ["folk horror", "Folk horror"], ["body horror", "Body horror"], ["neo-noir", "Neo-noir"], ["film noir", "Film noir"],
+  ["coming-of-age", "Coming-of-age"], ["coming of age", "Coming-of-age"], ["martial arts", "Martial arts"], ["legal drama", "Legal drama"], ["period drama", "Period drama"],
+  ["historical drama", "Historical drama"], ["crime drama", "Crime drama"], ["war drama", "War drama"], ["family drama", "Family drama"], ["teen drama", "Teen drama"],
+  ["sports drama", "Sports drama"], ["romantic drama", "Romantic drama"], ["psychological drama", "Psychological drama"], ["political drama", "Political drama"],
+  ["erotic thriller", "Erotic thriller"], ["political thriller", "Political thriller"], ["crime thriller", "Crime thriller"], ["action thriller", "Action thriller"],
+  ["mystery thriller", "Mystery thriller"], ["horror comedy", "Horror comedy"], ["action comedy", "Action comedy"], ["road movie", "Road movie"], ["road film", "Road movie"],
+  ["found footage", "Found footage"], ["essay film", "Essay film"], ["post-apocalyptic", "Post-apocalyptic"], ["docudrama", "Docudrama"], ["documentary", "Documentary"],
+  ["mockumentary", "Mockumentary"], ["animated", "Animation"], ["animation", "Animation"], ["melodrama", "Melodrama"], ["drama", "Drama"], ["comedy", "Comedy"],
+  ["thriller", "Thriller"], ["horror", "Horror"], ["fantasy", "Fantasy"], ["action", "Action"], ["adventure", "Adventure"], ["crime", "Crime"], ["mystery", "Mystery"],
+  ["war", "War"], ["western", "Western"], ["musical", "Musical"], ["biographical", "Biographical"], ["biopic", "Biographical"], ["historical", "Historical"],
+  ["period", "Period"], ["satirical", "Satire"], ["satire", "Satire"], ["family", "Family"], ["sports", "Sports"], ["political", "Political"], ["erotic", "Erotic"],
+  ["experimental", "Experimental"], ["epic", "Epic"], ["slasher", "Slasher"], ["disaster", "Disaster"], ["heist", "Heist"], ["teen", "Teen"], ["anthology", "Anthology"],
+  ["superhero", "Superhero"], ["spy", "Spy"], ["wuxia", "Wuxia"], ["monster", "Monster"], ["zombie", "Zombie"], ["supernatural", "Supernatural"], ["silent", "Silent"],
+  ["romance", "Romance"], ["romantic", "Romance"], ["psychological", "Psychological"], ["dystopian", "Dystopian"], ["survival", "Survival"], ["noir", "Film noir"], ["short", "Short"],
+].sort((a, b) => b[0].length - a[0].length);
+const foldLower = (s) => String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+
+/** Up to three genres named in the article's first sentence, in the order written. */
+export function leadGenres(wt) {
+  const text = clean(String(wt ?? "").slice(0, 30000));
+  const m = /\b(?:is|was) an? (?:upcoming |unreleased |forthcoming )?([^.;:]{0,220}?)\b(film|movie|feature|documentary|docudrama|mockumentary)\b/i.exec(text);
+  if (!m) return [];
+  let d = " " + foldLower(m[1] + (/^(film|movie|feature)$/i.test(m[2]) ? "" : " " + m[2])).replace(/\[\d+\]/g, " ") + " ";
+  const found = [];
+  for (const [term, label] of GENRES) {
+    const re = new RegExp("(^|[^a-z0-9])" + term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "(?=[^a-z0-9]|$)", "g");
+    d = d.replace(re, (all, pre, at) => {
+      found.push([at, label]);
+      return pre + " ".repeat(all.length - pre.length);
+    });
+  }
+  return [...new Set(found.sort((a, b) => a[0] - b[0]).map((x) => x[1]))].slice(0, 3);
+}

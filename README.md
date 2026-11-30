@@ -1,12 +1,14 @@
 # The DoP Gazette
 
-Báo điện tử gom tự động tin về các đạo diễn hình ảnh trên khắp thế giới: phỏng vấn, masterclass, podcast, BTS, video, dự án phim, và danh sách phim tranh giải ở các liên hoan phim lớn. Giao diện bằng tiếng Anh. Bấm tiêu đề là đọc/xem/nghe ngay trên trang (xem mục **Đọc ngay trên trang**).
+Báo điện tử gom tự động tin về các đạo diễn hình ảnh trên khắp thế giới: phỏng vấn, masterclass, podcast, BTS, video, dự án phim, và danh sách phim tranh giải ở các liên hoan phim lớn (kèm poster, thể loại). Tin điện ảnh nói chung nằm riêng ở các khối **Film news**. Giao diện bằng tiếng Anh. Bấm tiêu đề là đọc/xem/nghe ngay trên trang (xem mục **Đọc ngay trên trang**).
 
 **Trang:** https://ngnmphuc.github.io/dop-gazette/
 
 ## Trang tự cập nhật thế nào
 
-Trang chạy hoàn toàn bằng script trên GitHub Actions, **không dùng Claude**, miễn phí với repo Public. Lịch đặt 15 phút/lần; GitHub hay chạy trễ hoặc bỏ lượt khi đông nên thực tế thưa hơn.
+Trang chạy hoàn toàn bằng script trên GitHub Actions, **không dùng Claude**, miễn phí với repo Public.
+
+**Tin mới khoảng 10 phút/lần, refresh trang là thấy:** GitHub chỉ thực sự khởi động lượt chạy theo lịch khoảng 1 giờ/lần (lịch đặt 15 phút/lần nhưng GitHub hay trễ, bỏ lượt), nên mỗi lượt chạy gom tin 10 phút/lần trong khoảng 40 phút (`scripts/gather-loop.sh`), lưu vào `main` và đưa trang lên ngay sau mỗi lần (`scripts/publish.sh`). Lượt mới bắt đầu thì lượt đang chạy dừng. Trang luôn tải dữ liệu mới nhất khi mở hay refresh (không lấy bản lưu trong trình duyệt), trang đang mở tự kiểm tra 5 phút/lần và báo khi có tin mới; bản cài như ứng dụng cũng tải trang mới nhất mỗi lần mở (khi có mạng). GitHub Pages giới hạn khoảng 10 lần đưa trang lên mỗi giờ nên không gom dày hơn 10 phút/lần.
 
 Mỗi lượt, `scripts/gather.mjs` đọc:
 
@@ -23,7 +25,9 @@ Mỗi lượt, `scripts/gather.mjs` đọc:
 - nguồn thiết bị (`tech`) giữ tin về thiết bị và kỹ thuật quay phim;
 - còn lại (báo điện ảnh, kênh talk, kết quả tìm kiếm) phải có thuật ngữ quay phim, thiết bị quay phim, hoặc tên DoP trong watchlist kèm ngữ cảnh phim (so nguyên từ). Tập podcast tìm theo tên trên Apple Podcasts phải có thuật ngữ quay phim (người dẫn chương trình hay trùng tên DoP). Podcast tự tìm được tính là nguồn nghề nếu tên chương trình nói về cinematography (chương trình có cả nhiếp ảnh thì không).
 
-Tin giữ lại được xếp loại (Interview, Podcast, Video, BTS, Masterclass, Analysis, Film project, Awards, Industry news) theo từ khoá. Mỗi tin ghi số phiên bản luật lúc được xét (`cv`); sửa bộ lọc xong thì tăng `RULES` trong `scripts/lib/classify.mjs` rồi chạy `node scripts/clean-feed.mjs` để xét lại tin cũ (từ tiêu đề và đoạn trích đã lưu). Tin rao giảm giá (Black Friday, Cyber Monday…) luôn bị bỏ. **Dịch sang tiếng Anh:** tin không phải tiếng Anh được dịch tiêu đề và đoạn trích sang tiếng Anh ngay lúc gom (endpoint dịch miễn phí của Google, không cần khoá; tối đa 40 tin mới và 40 tin cũ mỗi lượt). Tiêu đề gốc hiện nhỏ bên dưới; link **Full article in English** mở cả bài qua Google Dịch. Endpoint này không chính thức: nếu bị chặn thì tin giữ nguyên tiếng gốc và được dịch lại ở lượt sau. Tắt bằng `"translate": false` trong `config/gather.json`.
+Tin giữ lại được xếp loại (Interview, Podcast, Video, BTS, Masterclass, Analysis, Film project, Awards, Industry news) theo từ khoá.
+
+**Film news (tin điện ảnh nói chung):** tin từ các báo, kênh YouTube, podcast điện ảnh và báo nghề đã cấu hình (IndieWire, Variety, Deadline, The Hollywood Reporter, The Film Stage, MUBI Notebook, RogerEbert.com, Screen Daily, kênh talk, British Cinematographer…) mà **không** nói về quay phim (đạo diễn, phim mới, liên hoan, giải thưởng, ngành) được giữ riêng ở `data/film/latest.json` (400 tin mới nhất, đăng trong 14 ngày, cần có ngữ cảnh phim). Kết quả tìm kiếm, báo thiết bị, tập podcast tìm theo tên và RSS tự tìm không vào đây. Trên trang: khối **Film news** ở trang chủ, trong Latest và mỗi mục (sau tin thứ 8, cùng loại với mục: Interviews → phỏng vấn đạo diễn, diễn viên…), trong Podcasts (sau tập thứ 6), bộ lọc **Film news** trong Reels, hộp **Festival news** ở trang Festivals (tin nhắc tên các liên hoan), nhóm riêng trong Search, và trang riêng **Film news** (`#film`, lọc theo loại). Tech, Watchlist và trang từng DoP chỉ có tin quay phim. Mỗi tin ghi số phiên bản luật lúc được xét (`cv`); sửa bộ lọc xong thì tăng `RULES` trong `scripts/lib/classify.mjs` rồi chạy `node scripts/clean-feed.mjs` để xét lại tin cũ (từ tiêu đề và đoạn trích đã lưu). Tin rao giảm giá (Black Friday, Cyber Monday…) luôn bị bỏ. **Dịch sang tiếng Anh:** tin không phải tiếng Anh được dịch tiêu đề và đoạn trích sang tiếng Anh ngay lúc gom (endpoint dịch miễn phí của Google, không cần khoá; tối đa 40 tin mới và 40 tin cũ mỗi lượt). Tiêu đề gốc hiện nhỏ bên dưới; link **Full article in English** mở cả bài qua Google Dịch. Endpoint này không chính thức: nếu bị chặn thì tin giữ nguyên tiếng gốc và được dịch lại ở lượt sau. Tắt bằng `"translate": false` trong `config/gather.json`.
 
 **Link Google News** (`news.google.com/rss/articles/…`) được đổi sang link gốc của báo ngay lúc gom (30 tin mới và 25 tin cũ mỗi lượt), nhờ đó tin có ảnh và đọc được trên trang; kết quả hoá ra là trang chuyên mục, trang tag hay trùng với tin đã có thì bị bỏ. Tắt bằng `"resolveGoogle": false`.
 
@@ -51,9 +55,9 @@ Giới hạn: Screen Daily, AFC, diễn đàn Cinematography.com và bài có pa
 
 ## Festivals (liên hoan phim)
 
-`scripts/festivals.mjs` chạy 6 giờ/lần (và mỗi lần bấm Run workflow), đọc trang Wikipedia của kỳ mới nhất ở 15 liên hoan (Camerimage, Cannes, Venice, Berlinale, Sundance, Rotterdam, Karlovy Vary, Locarno, TIFF, San Sebastián, Busan, Tokyo, Golden Horse, Red Sea, IFFI Goa) và 3 giải điện ảnh châu Á có hạng mục quay phim (Asia Pacific Screen Awards, Asian Film Awards, Blue Dragon). Với mỗi phim tranh giải: tên phim (và tên gốc), đạo diễn, quốc gia, **đạo diễn hình ảnh** (lấy từ infobox trang Wikipedia của phim; Camerimage ghi sẵn trong bảng), giải đã đoạt; hộp **Camera prizes** gom các giải quay phim (Golden Frog, Best Cinematography…).
+`scripts/festivals.mjs` chạy 6 giờ/lần (và mỗi lần bấm Run workflow), đọc trang Wikipedia của kỳ mới nhất ở 15 liên hoan (Camerimage, Cannes, Venice, Berlinale, Sundance, Rotterdam, Karlovy Vary, Locarno, TIFF, San Sebastián, Busan, Tokyo, Golden Horse, Red Sea, IFFI Goa) và 3 giải điện ảnh châu Á có hạng mục quay phim (Asia Pacific Screen Awards, Asian Film Awards, Blue Dragon). Với mỗi phim tranh giải: **poster**, tên phim (và tên gốc), **thể loại**, đạo diễn, quốc gia, **đạo diễn hình ảnh** (lấy từ infobox trang Wikipedia của phim; Camerimage ghi sẵn trong bảng), giải đã đoạt. Thể loại lấy từ câu đầu bài Wikipedia của phim ("… is a 2026 South Korean science fiction action film"), bài không ghi thì lấy từ Wikidata (P136); poster là ảnh chính của bài (ảnh nhỏ, thuộc hãng phim, chỉ để nhận diện phim; phim chưa có poster hiện chữ cái đầu); hộp **Camera prizes** gom các giải quay phim (Golden Frog, Best Cinematography…).
 
-Giới hạn: dữ liệu theo Wikipedia, chưa đối chiếu với trang chính thức của liên hoan; phim chưa có trang Wikipedia hoặc trang chưa ghi người quay thì hiện "not listed". Khi trang Wikipedia của kỳ mới có danh sách tranh giải, mục này tự chuyển sang kỳ mới. Thêm liên hoan: thêm một dòng vào `config/festivals.json`.
+Giới hạn: dữ liệu theo Wikipedia, chưa đối chiếu với trang chính thức của liên hoan; phim chưa có trang Wikipedia hoặc trang chưa ghi người quay thì hiện "not listed", không có thể loại, không có poster. Khi trang Wikipedia của kỳ mới có danh sách tranh giải, mục này tự chuyển sang kỳ mới. Thêm liên hoan: thêm một dòng vào `config/festivals.json`.
 
 ## Thêm hoặc bỏ tên trong watchlist
 
@@ -73,7 +77,7 @@ Muốn có file APK (không bắt buộc): vào https://www.pwabuilder.com, dán
 
 ## Gom tin ngay
 
-Tab **Actions** → **Gather news and update site** → **Run workflow** (cũng làm mới danh sách liên hoan phim).
+Tab **Actions** → **Gather news and update site** → **Run workflow** (cũng làm mới danh sách liên hoan phim). Lượt mới thay lượt đang chạy và gom ngay.
 
 ## Thêm nguồn, từ khoá, kênh
 

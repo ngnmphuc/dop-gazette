@@ -111,6 +111,15 @@ for (const f of (await fs.readdir(dayDir)).filter((f) => f.endsWith(".json"))) {
   await writeLines(path.join(dayDir, f), list);
 }
 await writeLines(path.join(FEED, "latest.json"), run(await readJSON(path.join(FEED, "latest.json"), [])));
+// General film news (data/film): not about cinematography by design, so only promos, shop deals, junk pages,
+// blocked outlets and social posts are removed.
+const filmFile = path.join(ROOT, "data", "film", "latest.json");
+const film = await readJSON(filmFile, null);
+if (Array.isArray(film)) {
+  const keep = film.filter((x) => !(isPromo(x.t) || blocked(x) || junkTitle(x.t, x.s) || (isDeal(x.t) && !hasStrong(x.t)) || /(^|\.)(facebook\.com|instagram\.com|x\.com|twitter\.com|tiktok\.com)$/.test(x.d || "")));
+  if (keep.length !== film.length) await writeLines(filmFile, keep);
+  dropped += film.length - keep.length;
+}
 // Tính lại danh sách tên miền mới bắt gặp từ tin tìm kiếm còn lại.
 const AGG = new Set(["news.google.com", "bing.com", "msn.com", "youtube.com", "podcasts.apple.com", "itunes.apple.com", "yahoo.com", "news.yahoo.com", "flipboard.com", "newsbreak.com", "ground.news"]);
 const domFile = path.join(FEED, "domains.json");

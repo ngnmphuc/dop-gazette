@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 // Major film festivals: competition line-ups with director, cinematographer (DoP) and awards.
-// Source: the Wikipedia page of each edition (competition table, awards section) and each film's
-// infobox (cinematography). Dates and official websites come from Wikidata. No Claude needed.
+// Source: the Wikipedia page of each edition (competition table, awards section) and each film's article:
+// infobox (cinematography), first sentence (genre), main image (poster). Dates, official websites and genres
+// the article does not name come from Wikidata. No Claude needed.
 //   node scripts/festivals.mjs             refresh now
 //   node scripts/festivals.mjs --if-stale  refresh only if data/festivals.json is older than 6 hours
 //                                          (always refreshes on a manual "Run workflow")
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readJSON, writePretty, norm, pool } from "./lib/util.mjs";
-import { clean, filmsFromTable, filmsFromList, awardsFromBullets, awardsFromGrid, infoboxField, infoboxDates } from "./lib/wikitext.mjs";
+import { clean, filmsFromTable, filmsFromList, awardsFromBullets, awardsFromGrid, infoboxField, infoboxDates, leadGenres } from "./lib/wikitext.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const P = (...a) => path.join(ROOT, ...a);
@@ -254,13 +255,15 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   }
   comingUp = comingUp.filter((e) => e.start && Date.parse(e.start) > now.getTime());
 
-  // 4. Cinematographer (and director when the table lacks one) from each film's infobox, cached
+  // 4. Cinematographer (and director when the table lacks one) from each film's infobox, genre from the
+  // article's first sentence, poster from the article's main image (the infobox poster), cached.
   // Films whose DoP is already in the line-up table (Camerimage) still get their article checked for a director.
+  const CACHE_V = 2; // 2: genre and poster added
   const titles = [...new Set(editions.flatMap((e) => e.films.map((f) => f.wp)).filter(Boolean))];
   const stale = titles
     .filter((t) => {
       const c = cache.films[t];
-      if (!c) return true;
+      if (!c || c.v !== CACHE_V) return true;
       const age = now.getTime() - Date.parse(c.at || 0);
       return c.dop?.length ? age > 30 * DAY : age > 3 * DAY;
     })
@@ -268,18 +271,55 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   for (let i = 0; i < stale.length; i += 40) {
     const batch = stale.slice(i, i + 40);
     try {
-      const j = await wp({ action: "query", prop: "revisions", rvprop: "content", rvslots: "main", redirects: "1", titles: batch.join("|") });
+      // Posters are non-free images on English Wikipedia: pilicense=any returns them (a small thumbnail)
+      const j = await wp({ action: "query", prop: "revisions|pageimages|pageprops", rvprop: "content", rvslots: "main", piprop: "thumbnail", pithumbsize: "320", pilicense: "any", pilimit: "50", ppprop: "wikibase_item", redirects: "1", titles: batch.join("|") });
       const get = pageMap(j);
       for (const t of batch) {
         const p = get(t);
         if (p && !p.missing && !p.revisions) continue; // content cut off by the API size limit: retry next time
         const content = p?.revisions?.[0]?.slots?.main?.content || "";
-        cache.films[t] = { dop: infoboxField(content, "cinematography"), dir: infoboxField(content, "director"), at: iso(now), page: p && !p.missing ? p.title : "" };
+        const img = p?.thumbnail?.source || "";
+        cache.films[t] = {
+          dop: infoboxField(content, "cinematography"), dir: infoboxField(content, "director"), g: leadGenres(content),
+          img: /^https:\/\/upload\.wikimedia\.org\//.test(img) ? img : "", qid: p?.pageprops?.wikibase_item || "",
+          at: iso(now), page: p && !p.missing ? p.title : "", v: CACHE_V,
+        };
       }
     } catch (err) {
       stats.errs.push("infobox: " + (err.message || err));
     }
   }
+  // Genres from Wikidata (P136) for films whose first sentence names none (asked once per cached entry)
+  const noGenre = titles.filter((t) => cache.films[t]?.qid && !cache.films[t].g?.length && !cache.films[t].gw);
+  const gOf = {};
+  for (let i = 0; i < noGenre.length; i += 50) {
+    const batch = noGenre.slice(i, i + 50);
+    try {
+      const j = await getJSON("https://www.wikidata.org/w/api.php?" + new URLSearchParams({ action: "wbgetentities", format: "json", props: "claims", ids: batch.map((t) => cache.films[t].qid).join("|") }));
+      for (const t of batch) {
+        const cl = j.entities?.[cache.films[t].qid]?.claims?.P136 || [];
+        gOf[t] = cl.filter((c) => c.rank !== "deprecated").map((c) => c.mainsnak?.datavalue?.value?.id).filter(Boolean);
+        cache.films[t].gw = 1;
+      }
+    } catch (err) {
+      stats.errs.push("wikidata genres: " + (err.message || err));
+    }
+  }
+  const gIds = [...new Set(Object.values(gOf).flat())];
+  const gLabel = {};
+  for (let i = 0; i < gIds.length; i += 50) {
+    try {
+      const j = await getJSON("https://www.wikidata.org/w/api.php?" + new URLSearchParams({ action: "wbgetentities", format: "json", props: "labels", languages: "en", ids: gIds.slice(i, i + 50).join("|") }));
+      for (const [id, ent] of Object.entries(j.entities || {})) {
+        // "drama film" → "Drama"; skip labels that are not genres ("film based on a novel", "independent film")
+        const l = String(ent.labels?.en?.value || "").replace(/\s+(film|movie)$/i, "").trim();
+        if (l && !/based on|independent|^(film|feature|short)$|television/i.test(l)) gLabel[id] = l.charAt(0).toUpperCase() + l.slice(1);
+      }
+    } catch (err) {
+      stats.errs.push("wikidata genre labels: " + (err.message || err));
+    }
+  }
+  for (const [t, ids] of Object.entries(gOf)) cache.films[t].g = [...new Set(ids.map((id) => gLabel[id]).filter(Boolean))].slice(0, 3);
   // Drop cache entries no edition uses any more
   for (const t of Object.keys(cache.films)) if (!titles.includes(t)) delete cache.films[t];
 
@@ -288,6 +328,8 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
       const c = fm.wp ? cache.films[fm.wp] : null;
       fm.dop = fm.dop?.length ? fm.dop : c?.dop || [];
       if (!fm.dir.length && c?.dir?.length) fm.dir = c.dir;
+      if (c?.g?.length) fm.g = c.g; // genres
+      if (c?.img) fm.img = c.img; // poster thumbnail (Wikipedia)
       if (c && !c.page) fm.wp = ""; // red link: no article to point to
       delete fm.hl;
       delete fm.bg;
@@ -317,12 +359,14 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   editions.sort((a, b) => rank[a.status] - rank[b.status] || (a.status === "upcoming" ? Date.parse(a.start) - Date.parse(b.start) : when(b) - when(a)));
   comingUp.sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
 
-  const out = { updatedAt: iso(now), source: "Wikipedia (line-ups, awards, film infoboxes) and Wikidata (dates, websites)", festivals: editions, comingUp, missing, errs: stats.errs.slice(0, 20) };
+  const out = { updatedAt: iso(now), source: "Wikipedia (line-ups, awards, film infoboxes, genres, posters) and Wikidata (dates, websites, genres)", festivals: editions, comingUp, missing, errs: stats.errs.slice(0, 20) };
   await writePretty(P("data", "festivals.json"), out);
   await writePretty(P("data", "festivals-cache.json"), cache);
   const films = editions.reduce((s, e) => s + e.films.length, 0);
   const withDop = editions.reduce((s, e) => s + e.films.filter((f) => f.dop.length).length, 0);
-  log(`Festivals: ${editions.length} editions, ${films} films, DoP known for ${withDop}, ${comingUp.length} coming up, ${stats.req} requests, ${stale.length} infobox lookups`);
+  const withG = editions.reduce((s, e) => s + e.films.filter((f) => f.g?.length).length, 0);
+  const withImg = editions.reduce((s, e) => s + e.films.filter((f) => f.img).length, 0);
+  log(`Festivals: ${editions.length} editions, ${films} films, DoP known for ${withDop}, genre for ${withG}, poster for ${withImg}, ${comingUp.length} coming up, ${stats.req} requests, ${stale.length} infobox lookups`);
   if (missing.length) log("  Not shown: " + missing.join(", "));
   if (stats.errs.length) log("  Errors: " + stats.errs.join("; "));
   for (const e of editions) {

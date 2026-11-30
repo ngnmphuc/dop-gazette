@@ -1,13 +1,16 @@
-# Gathers news every 15 minutes (free for a public repo) and publishes the site to GitHub Pages (gh-pages branch).
-# - Schedule: every 15 minutes. GitHub often runs late or skips runs when busy, so in practice it is less often.
-# - "Run workflow" in the Actions tab gathers news now (and refreshes the festival line-ups).
+# Gathers news and publishes the site to GitHub Pages (gh-pages branch). Free for a public repo.
+# - Schedule: GitHub starts scheduled runs late and skips many (in practice about once an hour), so each run
+#   gathers every 10 minutes for about 40 minutes (scripts/gather-loop.sh) and publishes the site after each
+#   pass: new stories reach the site about every 10 minutes. A new run cancels the one in progress.
+# - "Run workflow" in the Actions tab starts gathering now (and refreshes the festival line-ups).
 # - A push to main (by you or Claude) only republishes the site.
 # - Festival line-ups (scripts/festivals.mjs) refresh every 6 hours.
 name: Gather news and update site
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    # Off the quarter hours, when GitHub is busiest
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
   push:
     branches: [main]
@@ -16,52 +19,27 @@ permissions:
   contents: write
 
 concurrency:
-  group: gazette
-  cancel-in-progress: false
+  group: gazette-${{ github.event_name == 'push' && 'deploy' || 'gather' }}
+  cancel-in-progress: true
 
 jobs:
   gather:
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 12
-    outputs:
-      changed: ${{ steps.commit.outputs.changed }}
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 5
-      - name: Gather news
+      - name: Gather every 10 minutes and publish the site after each pass
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           node --version
-          node scripts/gather.mjs
-      - name: Festival line-ups (every 6 hours)
-        continue-on-error: true
-        run: node scripts/festivals.mjs --if-stale
-      - name: Save results to the repo
-        id: commit
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/feed $(ls data/festivals.json data/festivals-cache.json 2>/dev/null)
-          if git diff --cached --quiet; then
-            echo "No new stories."
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          git commit -q -m "Gather $(date -u +'%Y-%m-%d %H:%M') UTC"
-          for i in 1 2 3 4; do
-            if git pull -q --rebase origin main && git push -q origin HEAD:main; then
-              echo "changed=true" >> "$GITHUB_OUTPUT"
-              exit 0
-            fi
-            sleep $((i * 5))
-          done
-          echo "Could not push the results to main." >&2
-          exit 1
+          bash scripts/gather-loop.sh
 
   deploy:
-    needs: gather
-    if: ${{ always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || needs.gather.outputs.changed == 'true') }}
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -71,19 +49,7 @@ jobs:
       - name: Publish to the gh-pages branch
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          if [ ! -f index.html ]; then echo "No index.html yet, skipping."; exit 0; fi
-          rm -rf _site && mkdir _site
-          cp -r index.html manifest.webmanifest sw.js icons data vendor _site/
-          touch _site/.nojekyll
-          git log -1 --format=%cI > _site/version.txt
-          cd _site
-          git init -q -b gh-pages
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git commit -q -m "Site $(date -u +'%Y-%m-%d %H:%M') UTC"
-          git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
+        run: bash scripts/publish.sh
       - name: Check the site
         run: |
           [ -f index.html ] || exit 0
