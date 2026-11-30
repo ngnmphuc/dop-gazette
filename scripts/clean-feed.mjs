@@ -12,6 +12,18 @@ const FEED = path.join(ROOT, "data", "feed");
 const WATCH = (await readJSON(path.join(ROOT, "data", "watchlist.json"), { names: [] })).names || [];
 const match = nameMatcher(WATCH);
 const SEARCH = new Set(["bing", "gnews", "itunes"]);
+const CFG = (await readJSON(path.join(ROOT, "config", "gather.json"), { feeds: [] })) || { feeds: [] };
+// Site searches keep the type set in the config: craft and art are kept whole, film is keyword-filtered
+const SITE_TYPE = new Map((CFG.siteSearches || []).map((x) => ["Site: " + x.name, x.type || "craft"]));
+// Photography & art sources: RSS feeds and YouTube channels marked art in the config
+const ART = new Set([...(CFG.feeds || []).filter((f) => f.type === "art").map((f) => f.id), ...(CFG.youtube || []).filter((c) => c.section === "art").map((c) => c.id), ...[...SITE_TYPE].filter(([, t]) => t === "art").map(([l]) => l)]);
+// Outlets the reader asked to leave out
+const BLOCK = (CFG.blockDomains || []).map((d) => String(d).toLowerCase().replace(/^www\./, ""));
+const blocked = (x) => {
+  const d = String(x.d || "").toLowerCase().replace(/^www\./, "");
+  const s = norm(String(x.s || "")).replace(/[^a-z0-9]/g, "");
+  return BLOCK.some((b) => d === b || d.endsWith("." + b) || (s && s.startsWith(b.split(".")[0])));
+};
 let dropped = 0, changed = 0;
 
 function clean(x) {
@@ -22,14 +34,14 @@ function clean(x) {
     else x.x = clip(t, 240);
   }
   const text = x.t + " " + (x.x || "");
-  if (isPromo(x.t)) return null;
+  if (isPromo(x.t) || blocked(x)) return null;
   if (/(^|\.)(facebook\.com|fb\.com|instagram\.com|x\.com|twitter\.com|tiktok\.com|threads\.net|pinterest\.com|linkedin\.com)$/.test(x.d || "") || /^(facebook|instagram|tiktok|x|threads)$/i.test(x.s || "")) return null;
   const names = match(text);
-  // Site searches on cinematography outlets (theasc.com) are kept whole, as when gathered
-  const trusted = String(x.f || "").startsWith("Site: ");
+  const st = SITE_TYPE.get(String(x.f || ""));
+  const trusted = st === "craft" || st === "art";
   if (SEARCH.has(x.v) && !trusted && !(hasStrong(text) || (names.length && hasFilm(text)))) return null;
   if (names.length) x.n = names; else delete x.n;
-  x.k = kindOf(x.t, x.x || "", x.m === "a" ? "audio" : x.m === "v" ? "video" : "text");
+  x.k = ART.has(x.f) ? "Art" : kindOf(x.t, x.x || "", x.m === "a" ? "audio" : x.m === "v" ? "video" : "text");
   if (JSON.stringify(x) !== before) changed++;
   return x;
 }
@@ -52,7 +64,6 @@ for (const f of (await fs.readdir(dayDir)).filter((f) => f.endsWith(".json"))) {
 await writeLines(path.join(FEED, "latest.json"), run(await readJSON(path.join(FEED, "latest.json"), [])));
 // Tính lại danh sách tên miền mới bắt gặp từ tin tìm kiếm còn lại.
 const SOURCES = (await readJSON(path.join(ROOT, "data", "sources.json"), { items: [] })).items || [];
-const CFG = await readJSON(path.join(ROOT, "config", "gather.json"), { feeds: [] });
 const hostOf = (u) => { try { return new URL(u).hostname.replace(/^(www|m|amp|mobile)\./, ""); } catch { return ""; } };
 const known = new Set([...SOURCES.map((s) => (s.domain || hostOf(s.url) || "").replace(/^www\./, "")), ...CFG.feeds.map((f) => hostOf(f.url))].filter(Boolean));
 const AGG = new Set(["news.google.com", "bing.com", "msn.com", "youtube.com", "podcasts.apple.com", "itunes.apple.com", "yahoo.com", "news.yahoo.com", "flipboard.com", "newsbreak.com", "ground.news"]);

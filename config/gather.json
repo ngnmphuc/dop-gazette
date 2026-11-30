@@ -1,13 +1,13 @@
 {
- "note": "Automatic gathering settings (no Claude). Safe to edit by hand. A source that fails several times in a row rests for a day and its status shows on the Sources page. The script also looks for RSS feeds on the home pages of the sources in data/sources.json and of domains that keep showing up in search results (data/feed/domains.json). siteSearches: outlets read through Google News because their own site blocks GitHub's servers.",
+ "note": "Automatic gathering settings (no Claude). Safe to edit by hand. A source that fails several times in a row rests for a day and its status shows on the Sources page. The script also looks for RSS feeds on the home pages of the sources in data/sources.json and of domains that keep showing up in search results (data/feed/domains.json). siteSearches: outlets read through Google News because their own site blocks GitHub's servers. blockDomains: outlets never shown. type art: photography, art and stage design sources, shown in the Photography & art section.",
  "limits": {
   "maxNewPerRun": 150,
   "enPerRun": 3,
   "nativePerRun": 3,
-  "namesPerRun": 6,
-  "feedsPerRun": 14,
+  "namesPerRun": 10,
+  "feedsPerRun": 18,
   "podsPerRun": 6,
-  "ytPerRun": 6,
+  "ytPerRun": 12,
   "itunesPerRun": 2,
   "resolvePerRun": 8,
   "timeoutMs": 15000,
@@ -20,6 +20,10 @@
   "discoverPerRun": 4,
   "autoFeedsMax": 80
  },
+ "blockDomains": [
+  "vnexpress.net",
+  "dantri.com.vn"
+ ],
  "general": [
   "cinematographer interview",
   "director of photography interview",
@@ -283,18 +287,58 @@
    "lang": "fr"
   },
   {
-   "id": "vnexpress-giai-tri",
-   "name": "VnExpress Entertainment",
-   "url": "https://vnexpress.net/rss/giai-tri.rss",
-   "type": "local",
-   "lang": "vi"
+   "id": "csc",
+   "name": "Canadian Society of Cinematographers",
+   "url": "https://csc.ca/feed/",
+   "type": "craft"
   },
   {
-   "id": "dantri-giai-tri",
-   "name": "Dân trí Entertainment",
-   "url": "https://dantri.com.vn/rss/giai-tri.rss",
-   "type": "local",
-   "lang": "vi"
+   "id": "filmmakers-academy",
+   "name": "Filmmakers Academy",
+   "url": "https://www.filmmakersacademy.com/feed/",
+   "type": "craft"
+  },
+  {
+   "id": "mubi-notebook",
+   "name": "MUBI Notebook",
+   "url": "https://mubi.com/notebook/posts.atom",
+   "type": "film"
+  },
+  {
+   "id": "rogerebert",
+   "name": "RogerEbert.com",
+   "url": "https://www.rogerebert.com/feed",
+   "type": "film"
+  },
+  {
+   "id": "aperture",
+   "name": "Aperture",
+   "url": "https://aperture.org/feed/",
+   "type": "art"
+  },
+  {
+   "id": "oeil-photo",
+   "name": "The Eye of Photography",
+   "url": "https://loeildelaphotographie.com/en/feed/",
+   "type": "art"
+  },
+  {
+   "id": "art-newspaper",
+   "name": "The Art Newspaper",
+   "url": "https://www.theartnewspaper.com/rss.xml",
+   "type": "art"
+  },
+  {
+   "id": "designboom",
+   "name": "designboom",
+   "url": "https://www.designboom.com/feed/",
+   "type": "art"
+  },
+  {
+   "id": "live-design",
+   "name": "Live Design (stage lighting)",
+   "url": "https://www.livedesignonline.com/rss.xml",
+   "type": "art"
   }
  ],
  "siteSearches": [
@@ -303,6 +347,24 @@
    "site": "theasc.com",
    "days": 30,
    "type": "craft"
+  },
+  {
+   "name": "Magnum Photos",
+   "site": "magnumphotos.com",
+   "days": 30,
+   "type": "art"
+  },
+  {
+   "name": "British Journal of Photography",
+   "site": "1854.photography",
+   "days": 30,
+   "type": "art"
+  },
+  {
+   "name": "Asian Movie Pulse",
+   "site": "asianmoviepulse.com",
+   "days": 30,
+   "type": "film"
   }
  ],
  "podcasts": [
@@ -334,6 +396,18 @@
    "find": "American Cinematographer",
    "match": "american cinematographer",
    "firstTake": 8
+  },
+  {
+   "id": "frame-and-reference",
+   "name": "Frame & Reference Podcast",
+   "feedUrl": "https://anchor.fm/s/47fcdbe4/podcast/rss",
+   "firstTake": 5
+  },
+  {
+   "id": "go-creative-show",
+   "name": "Go Creative Show",
+   "feedUrl": "https://rss.libsyn.com/shows/37796/destinations/102983.xml",
+   "firstTake": 5
   }
  ],
  "podcastDiscovery": [
@@ -452,6 +526,220 @@
    "id": "yt-filmlight",
    "handle": "FilmLightTV",
    "filter": "kw"
+  },
+  {
+   "id": "yt-frame-reference-podcast",
+   "name": "Frame & Reference Podcast",
+   "channelId": "UCc6dGx5Q0XE3sCsYUMEDHNw",
+   "filter": "all"
+  },
+  {
+   "id": "yt-british-society-of-cinematographers",
+   "name": "British Society of Cinematographers",
+   "channelId": "UChASipfZY4MVjkBPP_rb9sg",
+   "filter": "all"
+  },
+  {
+   "id": "yt-cinematographers-on-cinematography",
+   "name": "Cinematographers on cinematography",
+   "channelId": "UC9fMI3sZlWPGfJGcKTBtokg",
+   "filter": "all"
+  },
+  {
+   "id": "yt-filmmakers-academy",
+   "name": "Filmmakers Academy",
+   "channelId": "UCjHg96xQd03z-xXgMBRwYzw",
+   "filter": "all"
+  },
+  {
+   "id": "yt-gaffer-gear",
+   "name": "Gaffer & Gear",
+   "channelId": "UCOgN351K45vTrozaadFPXlA",
+   "filter": "all"
+  },
+  {
+   "id": "yt-meet-the-gaffer",
+   "name": "Meet The Gaffer",
+   "channelId": "UCt7_XcAZ6vyc0j55qWDrjZQ",
+   "filter": "all"
+  },
+  {
+   "id": "yt-crafttruck",
+   "name": "crafttruck",
+   "channelId": "UCsr8UlbVxExyVA6DUDl3iqw",
+   "filter": "all"
+  },
+  {
+   "id": "yt-grip-tips",
+   "name": "Grip Tips",
+   "channelId": "UC6xliqRXcbqk6vU_GxaITQQ",
+   "filter": "all"
+  },
+  {
+   "id": "yt-cullen-kelly",
+   "name": "Cullen Kelly",
+   "channelId": "UCHZD22Eei2KX8wpJUzk0Bxg",
+   "filter": "all"
+  },
+  {
+   "id": "yt-the-film-look",
+   "name": "The Film Look",
+   "channelId": "UCG8T8xZYuuiSxa5mOHz2Q2g",
+   "filter": "all"
+  },
+  {
+   "id": "yt-media-division",
+   "name": "Media Division",
+   "channelId": "UCPf67c3vUrFlNOERwjHyR2w",
+   "filter": "all"
+  },
+  {
+   "id": "yt-filmmaker-iq",
+   "name": "Filmmaker IQ",
+   "channelId": "UCSFAYalJ2Q7Tm_WmLgetmeg",
+   "filter": "all"
+  },
+  {
+   "id": "yt-dp-30-the-oral-history-of-hollywood",
+   "name": "DP/30: The Oral History Of Hollywood",
+   "channelId": "UCJa04c1KoMuti02B5Ji38kQ",
+   "filter": "kw"
+  },
+  {
+   "id": "yt-go-creative-show",
+   "name": "Go Creative Show",
+   "channelId": "UCkT176vXYpP58e2BVNOPfrg",
+   "filter": "kw"
+  },
+  {
+   "id": "yt-wolfcrow",
+   "name": "wolfcrow",
+   "channelId": "UC7gBcKzHKc0oOR5-XiWdlFQ",
+   "filter": "kw"
+  },
+  {
+   "id": "yt-hollywood-camera-work",
+   "name": "Hollywood Camera Work",
+   "channelId": "UCN8bm47tM6_ztCTu1WlRvlw",
+   "filter": "kw"
+  },
+  {
+   "id": "yt-aputure",
+   "name": "Aputure",
+   "channelId": "UCc0D1yh3TGE8dJSLm9VmEdg",
+   "filter": "kw"
+  },
+  {
+   "id": "yt-lee-filters",
+   "name": "LEE Filters",
+   "channelId": "UCnpkaQjKtWwrmUO0tTi6nkA",
+   "filter": "kw"
+  },
+  {
+   "id": "yt-matthews-studio-equipment",
+   "name": "Matthews Studio Equipment",
+   "channelId": "UChaTdLML44GpUrE31m5A9qQ",
+   "filter": "kw"
+  },
+  {
+   "id": "yt-sharegrid",
+   "name": "ShareGrid",
+   "channelId": "UCgV58jUJM2H7NprdO5118tQ",
+   "filter": "kw"
+  },
+  {
+   "id": "yt-directors-guild-of-america",
+   "name": "Directors Guild of America",
+   "channelId": "UCtN09-o2yfJyo0QcaHzVvNg",
+   "filter": "kw"
+  },
+  {
+   "id": "yt-bafta-guru",
+   "name": "BAFTA Guru",
+   "channelId": "UC-IxEJXZh_SrU8SHz41-dZQ",
+   "filter": "kw"
+  },
+  {
+   "id": "yt-nerdwriter1",
+   "name": "Nerdwriter1",
+   "channelId": "UCJkMlOu7faDgqh4PfzbpLdg",
+   "filter": "kw"
+  },
+  {
+   "id": "yt-thomas-flight",
+   "name": "Thomas Flight",
+   "channelId": "UCUyvQV2JsICeLZP4c_h40kA",
+   "filter": "kw"
+  },
+  {
+   "id": "yt-film-riot",
+   "name": "Film Riot",
+   "channelId": "UC6P24bhhCmMPOcujA9PKPTA",
+   "filter": "kw"
+  },
+  {
+   "id": "yt-unobtainium-photobooks",
+   "name": "unobtainium photobooks",
+   "channelId": "UC3P1qQ2m48HjYKSBZljwLUw",
+   "filter": "all",
+   "section": "art"
+  },
+  {
+   "id": "yt-photo-book-guy",
+   "name": "Photo Book Guy",
+   "channelId": "UCzjx1mZr9gR_wjIQF4HvYyg",
+   "filter": "all",
+   "section": "art"
+  },
+  {
+   "id": "yt-the-photographic-eye",
+   "name": "The Photographic Eye",
+   "channelId": "UCdQ2jU3p06eoXfrSWchHOrQ",
+   "filter": "all",
+   "section": "art"
+  },
+  {
+   "id": "yt-cooph",
+   "name": "COOPH",
+   "channelId": "UCn5C6P1rxY6PEU6xUKapbCQ",
+   "filter": "all",
+   "section": "art"
+  },
+  {
+   "id": "yt-great-art-explained",
+   "name": "Great Art Explained",
+   "channelId": "UCePDFpCr78_qmVtpoB1Axaw",
+   "filter": "all",
+   "section": "art"
+  },
+  {
+   "id": "yt-the-art-assignment",
+   "name": "The Art Assignment",
+   "channelId": "UCmQThz1OLYt8mb2PU540LOA",
+   "filter": "all",
+   "section": "art"
+  },
+  {
+   "id": "yt-the-inner-code-of-art",
+   "name": "The Inner Code of Art",
+   "channelId": "UCf1y9q0Htl8_cqTh0CtR37Q",
+   "filter": "all",
+   "section": "art"
+  },
+  {
+   "id": "yt-mathieu-stern",
+   "name": "Mathieu Stern",
+   "channelId": "UCYX22a35sKhA0T6ee7uZfvg",
+   "filter": "all",
+   "section": "art"
+  },
+  {
+   "id": "yt-magnum-photos",
+   "name": "Magnum Photos",
+   "handle": "MagnumPhotos",
+   "channelId": "UC9NsCqQDxAgLB7oZZTVwgEQ",
+   "filter": "all",
+   "section": "art"
   }
  ]
 }

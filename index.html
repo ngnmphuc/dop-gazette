@@ -322,6 +322,7 @@ a.dp.wl::after{content:"★";margin-left:3px;font-size:11px;color:var(--brand)}
 .wbtn.quiet{border-color:var(--line);color:var(--mute)}
 .wbtn.quiet:hover{background:var(--bg);border-color:var(--tally);color:var(--tally)}
 td .rm{font-size:12.5px;color:var(--mute);text-decoration:none}
+.fav{color:var(--brand);font-weight:600}
 td .rm:hover{color:var(--tally)}
 </style>
 </head>
@@ -449,8 +450,8 @@ td .rm:hover{color:var(--tally)}
 var $=function(id){return document.getElementById(id)};
 var ALL="All",PAGE=40,POLL_MS=5*60000;
 var REPO="https://github.com/ngnmphuc/dop-gazette";
-var CATS=[["interviews","Interviews","Interview"],["podcasts","Podcasts","Podcast"],["video","Video","Video"],["bts","Behind the scenes","BTS"],["masterclasses","Masterclasses","Masterclass"],["analysis","Analysis","Analysis"],["projects","Film projects","Project"],["awards","Awards","Awards"],["industry","Industry news","News"]];
-var KIND_LABEL={Interview:"Interview",Podcast:"Podcast",Video:"Video",BTS:"Behind the scenes",Masterclass:"Masterclass",Analysis:"Analysis",Project:"Film project",Awards:"Awards",News:"Industry news"};
+var CATS=[["interviews","Interviews","Interview"],["podcasts","Podcasts","Podcast"],["video","Video","Video"],["bts","Behind the scenes","BTS"],["masterclasses","Masterclasses","Masterclass"],["analysis","Analysis","Analysis"],["projects","Film projects","Project"],["awards","Awards","Awards"],["industry","Industry news","News"],["art","Photography & art","Art"]];
+var KIND_LABEL={Interview:"Interview",Podcast:"Podcast",Video:"Video",BTS:"Behind the scenes",Masterclass:"Masterclass",Analysis:"Analysis",Project:"Film project",Awards:"Awards",News:"Industry news",Art:"Photography & art"};
 // Stories gathered before the site switched to English carry Vietnamese kinds
 var KMAP={"Phỏng vấn":"Interview","Dự án phim":"Project","Giải thưởng":"Awards","Phân tích":"Analysis","Tin":"News"};
 var LANG={en:"English",vi:"Vietnamese",fr:"French",es:"Spanish",pt:"Portuguese",it:"Italian",de:"German",ko:"Korean",ja:"Japanese",zh:"Chinese",pl:"Polish",ru:"Russian",tr:"Turkish",th:"Thai",id:"Indonesian",ar:"Arabic",nl:"Dutch",sv:"Swedish",cs:"Czech",hi:"Hindi"};
@@ -698,7 +699,8 @@ function renderChrome(){
 /* ---------- home ---------- */
 function topPicks(F){
   var now=Date.now();
-  function score(x){return(x.sc||0)+(x.n&&x.n.length?3:0)+(["Interview","BTS","Masterclass","Podcast","Video","Analysis"].indexOf(x.k)>-1?2:0)+(safeUrl(x.i)?3:0)+(now-ft(x)<864e5?2:0)-(x.m==="a"?1:0)-(x.old?6:0)}
+  var favs=new Set(wlNames().filter(function(w){return w.fav}).map(function(w){return w.name}));
+  function score(x){return(x.sc||0)+(x.n&&x.n.length?3:0)+((x.n||[]).some(function(n){return favs.has(n)})?3:0)+(["Interview","BTS","Masterclass","Podcast","Video","Analysis"].indexOf(x.k)>-1?2:0)+(safeUrl(x.i)?3:0)+(now-ft(x)<864e5?2:0)-(x.m==="a"?1:0)-(x.old?6:0)}
   var pool=F.filter(function(x){return!x.old&&now-ft(x)<4*864e5});
   if(pool.length<4)pool=F.slice(0,40);
   return pool.slice().sort(function(a,b){return score(b)-score(a)||ft(b)-ft(a)});
@@ -763,9 +765,9 @@ function chipsHTML(list,cur,attr,counts){return[ALL].concat(list).map(function(s
 function renderWatchPanel(){
   var ws=wlNames(),nc=D.fstate&&D.fstate.nameChecked||{},cnt={};
   feedAll().forEach(function(x){(x.n||[]).forEach(function(n){var k=slug(n);cnt[k]=(cnt[k]||0)+1})});
-  var wf=ws.filter(function(w){return!ui.wq||norm(w.name+" "+(w.hints||[]).join(" ")).indexOf(ui.wq)>-1}).slice().sort(function(a,b){return a.name.localeCompare(b.name,"en")});
+  var wf=ws.filter(function(w){return!ui.wq||norm(w.name+" "+(w.hints||[]).join(" ")).indexOf(ui.wq)>-1}).slice().sort(function(a,b){return(b.fav?1:0)-(a.fav?1:0)||a.name.localeCompare(b.name,"en")});
   $("watchCount").textContent=ws.length;
-  $("watchBody").innerHTML=wf.length?wf.map(function(w){var k=slug(w.name);return'<tr><td><a href="#dop-'+k+'">'+esc(w.name)+"</a>"+(w.added&&Date.now()-ts(w.added)<14*864e5?' <span class="ok-tag">New</span>':"")+'</td><td class="sm">'+esc(hintTxt(w))+"</td>"+checked(nc[w.id])+'<td class="n">'+(cnt[k]||"")+'</td><td><a class="rm" href="'+esc(issueUrl("remove",w.name))+'" target="_blank" rel="noopener" title="Opens a pre-filled GitHub issue">Remove</a></td></tr>'}).join(""):'<tr><td colspan="5">'+(ws.length?"No name matches.":(D.wl===null?"Loading…":"The watchlist is empty."))+"</td></tr>";
+  $("watchBody").innerHTML=wf.length?wf.map(function(w){var k=slug(w.name);return'<tr><td><a href="#dop-'+k+'">'+esc(w.name)+"</a>"+(w.fav?' <span class="fav" title="Favourite: your highest-rated films on Letterboxd">★</span>':"")+(w.added&&Date.now()-ts(w.added)<14*864e5?' <span class="ok-tag">New</span>':"")+'</td><td class="sm">'+esc(hintTxt(w))+"</td>"+checked(nc[w.id])+'<td class="n">'+(cnt[k]||"")+'</td><td><a class="rm" href="'+esc(issueUrl("remove",w.name))+'" target="_blank" rel="noopener" title="Opens a pre-filled GitHub issue">Remove</a></td></tr>'}).join(""):'<tr><td colspan="5">'+(ws.length?"No name matches.":(D.wl===null?"Loading…":"The watchlist is empty."))+"</td></tr>";
 }
 function renderList(r){
   var base=listSource(r),title="",sub="",info="";
@@ -778,7 +780,7 @@ function renderList(r){
     var name=findName(r.p);
     title=name||"Cinematographer";
     var w=wlNames().filter(function(x){return slug(x.name)===r.p})[0];
-    if(w){var nc=D.fstate&&D.fstate.nameChecked?D.fstate.nameChecked[w.id]:"";info='<div class="infobox"><div><b>In your watchlist</b>'+(w.hints&&w.hints.length?' · <span class="mute">Other spellings: '+esc(hintTxt(w))+"</span>":"")+(w.note?' · <span class="mute">'+esc(w.note)+"</span>":"")+"</div>"+(nc?"<div>Last searched in the news: "+esc(when(ts(nc)))+"</div>":"<div>Not searched yet: the next gather run will look for this name first.</div>")+'<div style="margin-top:6px"><a class="wbtn quiet" href="'+esc(issueUrl("remove",w.name))+'" target="_blank" rel="noopener">Remove from watchlist</a></div></div>'}
+    if(w){var nc=D.fstate&&D.fstate.nameChecked?D.fstate.nameChecked[w.id]:"";var ig=/^Instagram @([A-Za-z0-9._]+)$/.exec(w.note||"");info='<div class="infobox"><div><b>In your watchlist</b>'+(w.fav?' · <span class="fav">★ Favourite</span>':"")+(ig?' · <a href="https://www.instagram.com/'+esc(ig[1])+'/" target="_blank" rel="noopener">Instagram @'+esc(ig[1])+" ↗</a>":"")+(w.hints&&w.hints.length?' · <span class="mute">Other spellings: '+esc(hintTxt(w))+"</span>":"")+(w.note&&!ig?' · <span class="mute">'+esc(w.note)+"</span>":"")+"</div>"+(nc?"<div>Last searched in the news: "+esc(when(ts(nc)))+"</div>":"<div>Not searched yet: the next gather run will look for this name first.</div>")+'<div style="margin-top:6px"><a class="wbtn quiet" href="'+esc(issueUrl("remove",w.name))+'" target="_blank" rel="noopener">Remove from watchlist</a></div></div>'}
     else if(name){info='<div class="infobox"><div><b>Not in your watchlist.</b> Add the name to have the gatherer search the news for it every few hours.</div><div style="margin-top:6px"><a class="wbtn" href="'+esc(issueUrl("add",name))+'" target="_blank" rel="noopener">+ Add to watchlist</a> <span class="sm">Opens a pre-filled GitHub issue; click Create.</span></div></div>'}
     $("listFest").innerHTML=dopFestHTML(r.p);
   }
@@ -884,10 +886,10 @@ function renderScope(){
   var st=D.fstate||{},feeds=st.feeds||{},cfg=st.config||{},rows=[],eng=st.eng||{};
   var FROM={"Danh sách gốc":"source list","Tự bắt gặp":"seen in search results","Source list":"source list","Seen in search results":"seen in search results"};
   (cfg.podcasts||[]).forEach(function(p){var h=feeds[p.id];rows.push({name:(h&&h.name)||p.name,kind:"Podcast"+(p.discovered?" · found automatically":""),h:h,url:h&&h.page})});
-  (cfg.feeds||[]).forEach(function(f){rows.push({name:f.name,kind:"RSS · "+(f.type==="craft"?"cinematography":f.type==="local"?"Vietnamese press":"film press"),h:feeds[f.id],url:f.url})});
-  (cfg.sites||[]).forEach(function(s){var g=eng.gnews;rows.push({name:s.name,kind:"Google News site search (the site blocks GitHub’s servers)",h:g?{lastTry:g.lastTry,ok:!g.fails,fails:g.fails,lastErr:g.lastErr,lastOk:g.lastOk}:null,url:"https://"+s.site})});
+  (cfg.feeds||[]).forEach(function(f){rows.push({name:f.name,kind:"RSS · "+(f.type==="craft"?"cinematography":f.type==="art"?"photography & art":f.type==="local"?"Vietnamese press":"film press"),h:feeds[f.id],url:f.url})});
+  (cfg.sites||[]).forEach(function(s){var g=eng.gnews;rows.push({name:s.name,kind:"Google News site search"+(s.type==="art"?" · photography & art":"")+" (the site blocks GitHub’s servers)",h:g?{lastTry:g.lastTry,ok:!g.fails,fails:g.fails,lastErr:g.lastErr,lastOk:g.lastOk}:null,url:"https://"+s.site})});
   (cfg.auto||[]).forEach(function(f){rows.push({name:f.name,kind:"RSS found automatically"+(f.from?" · "+(FROM[f.from]||f.from):""),h:feeds[f.id],url:f.home||f.url})});
-  (cfg.youtube||[]).forEach(function(c){var h=feeds[c.id];rows.push({name:(h&&h.name)||"@"+c.handle,kind:"YouTube"+(c.filter==="kw"?" · keyword filter":""),h:h,url:"https://www.youtube.com/@"+c.handle})});
+  (cfg.youtube||[]).forEach(function(c){var h=feeds[c.id];rows.push({name:(h&&h.name)||c.name||"@"+c.handle,kind:"YouTube"+(c.section==="art"?" · photography & art":c.filter==="kw"?" · keyword filter":""),h:h,url:c.handle?"https://www.youtube.com/@"+c.handle:"https://www.youtube.com/channel/"+c.channelId})});
   var okN=rows.filter(function(r){return r.h&&r.h.ok}).length;
   $("gsCount").textContent=rows.length?okN+"/"+rows.length:"…";
   var q=cfg.queries||{};

@@ -154,7 +154,16 @@ const T = (label, fn) => Object.assign(fn, { label });
 // ---------- tin thô ----------
 // raw: { url, direct, title, desc, pub, src, dom, lang, media, via, feed, trust, priority, dur, qname }
 const raws = [];
+// Outlets the reader asked to leave out (config blockDomains), matched on domain or source name
+const BLOCK = (CFG.blockDomains || []).map((d) => String(d).toLowerCase().replace(/^www\./, ""));
+const BLOCK_NAMES = BLOCK.map((d) => d.split(".")[0]);
+function blocked(dom, src) {
+  const d = String(dom || "").toLowerCase().replace(/^www\./, "");
+  const s = norm(String(src || "")).replace(/[^a-z0-9]/g, "");
+  return BLOCK.some((b) => d === b || d.endsWith("." + b)) || (s && BLOCK_NAMES.some((b) => s.startsWith(b)));
+}
 function push(r) {
+  if (blocked(r.dom, r.src)) return;
   stats.raw++;
   stats.byVia[r.via] = (stats.byVia[r.via] || 0) + 0; // tạo khoá; đếm tin mới ở cuối
   raws.push(r);
@@ -287,7 +296,7 @@ function rssTasks() {
         if (r.status !== 304) {
           const feed = parseFeed(r.body);
           const first = !h.first;
-          const maxAge = f.type === "craft" ? 60 : 21;
+          const maxAge = f.type === "craft" || f.type === "art" ? 60 : 21;
           const water = h.newest ? Date.parse(h.newest) - 2 * DAY : 0;
           let newest = h.newest ? Date.parse(h.newest) : 0;
           feed.items.slice(0, first ? 25 : 60).forEach((it) => {
@@ -448,7 +457,9 @@ function youtubeTasks() {
   const pick = rotate(live, state.cur.yt || 0, L.ytPerRun);
   state.cur.yt = pick.next;
   return pick.pick.map((c) => T(c.id, async () => {
-    const h = health(c.id, { name: "@" + c.handle, kind: "youtube", type: c.filter === "all" ? "craft" : "film", home: "https://www.youtube.com/@" + c.handle });
+    const label = c.name || "@" + c.handle;
+    const trust = c.section === "art" ? "art" : c.filter === "all" ? "craft" : "film";
+    const h = health(c.id, { name: label, kind: "youtube", type: trust, home: c.handle ? "https://www.youtube.com/@" + c.handle : "https://www.youtube.com/channel/" + c.channelId });
     try {
       const id = await resolveChannel(c, h);
       if (!id) return 0;
@@ -464,7 +475,7 @@ function youtubeTasks() {
         if (pt > newest) newest = pt;
         if (!first && pt && water && pt <= water) continue;
         if (/#shorts?\b/i.test(it.title)) continue;
-        push({ url: it.link, direct: true, title: it.title, desc: it.desc, pub: it.pub, src: feed.title || "@" + c.handle, dom: "youtube.com", lang: langOf(it.title, "en"), media: "video", via: "yt", feed: c.id, trust: c.filter === "all" ? "craft" : "film", maxAge: first ? 60 : 30, note: c.note, img: ytThumb(it.link) || it.img });
+        push({ url: it.link, direct: true, title: it.title, desc: it.desc, pub: it.pub, src: feed.title || label, dom: "youtube.com", lang: langOf(it.title, "en"), media: "video", via: "yt", feed: c.id, trust, maxAge: first ? 60 : 30, note: c.note, img: ytThumb(it.link) || it.img });
         n++;
       }
       if (newest) h.newest = new Date(newest).toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -491,7 +502,7 @@ async function discoverFeeds() {
   const doms = (await readJSON(P("data", "feed", "domains.json"), { items: {} })).items || {};
   const cands = [];
   for (const s of SOURCES) if (/^https:\/\//.test(s.url || "")) cands.push({ home: s.url, name: s.name, from: "Source list" });
-  for (const [d, v] of Object.entries(doms).sort((a, b) => b[1].n - a[1].n)) if (v.n >= 2) cands.push({ home: "https://" + d + "/", name: v.s || d, from: "Seen in search results", lang: (v.l || [])[0] });
+  for (const [d, v] of Object.entries(doms).sort((a, b) => b[1].n - a[1].n)) if (v.n >= 2 && !blocked(d)) cands.push({ home: "https://" + d + "/", name: v.s || d, from: "Seen in search results", lang: (v.l || [])[0] });
   const todo = cands.filter((c) => {
     const h = hostOf(c.home);
     if (!h || have.has(h) || [...have].some((x) => h.endsWith("." + x) || x.endsWith("." + h))) return false;
@@ -577,12 +588,12 @@ for (const r of raws) {
   const names = matchNames(text);
   const strong = hasStrong(text);
   let ok;
-  if (r.trust === "craft") ok = true;
+  if (r.trust === "craft" || r.trust === "art") ok = true;
   else if (r.qname) ok = names.includes(r.qname) && (strong || hasFilm(text) || filmDomain(r.dom || ""));
   else ok = strong || (names.length > 0 && hasFilm(text));
   if (!ok) continue;
   const media = r.media || (r.via === "yt" ? "video" : "text");
-  const kind = kindOf(r.title, r.desc || "", media);
+  const kind = r.trust === "art" ? "Art" : kindOf(r.title, r.desc || "", media);
   let sc = 0;
   if (names.length) sc += 5 + Math.min(names.length - 1, 2);
   if (hasStrong(r.title)) sc += 3;
@@ -738,9 +749,9 @@ state.updatedAt = NOW_ISO;
 state.config = {
   feeds: CFG.feeds.map((f) => ({ id: f.id, name: f.name, type: f.type, lang: f.lang, url: f.url })),
   podcasts: [...CFG.podcasts.map((p) => ({ id: p.id, name: p.name })), ...state.discovered.podcasts.map((p) => ({ id: p.id, name: p.name, discovered: true }))],
-  youtube: CFG.youtube.map((c) => ({ id: c.id, handle: c.handle, filter: c.filter })),
+  youtube: CFG.youtube.map((c) => ({ id: c.id, handle: c.handle || "", name: c.name || "", channelId: c.channelId || "", filter: c.filter, section: c.section || "" })),
   auto: state.auto.feeds.map((f) => ({ id: f.id, name: f.name, url: f.url, home: f.home, from: f.from, lang: f.lang, added: f.added })),
-  sites: (CFG.siteSearches || []).map((x) => ({ name: x.name, site: x.site, days: x.days || 30 })),
+  sites: (CFG.siteSearches || []).map((x) => ({ name: x.name, site: x.site, days: x.days || 30, type: x.type || "craft" })),
   queries: { general: CFG.general.length, native: CFG.native.length, names: WATCH.length },
 };
 

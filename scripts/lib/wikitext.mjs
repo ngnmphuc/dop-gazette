@@ -312,8 +312,30 @@ export function awardsFromGrid(wt) {
       items.push({ films, who, winner, wp: link });
     }
     if (label && items.length) out.push({ a: label, items });
+    else if (label) out.push({ a: label, items: [], pending: true });
   }
-  return out;
+  // Some pages put a row of category headers above a row of nominee lists (Blue Dragon):
+  // pair them column by column.
+  if (out.some((g) => g.pending)) {
+    const rows = String(wt).split(/^\s*\|-.*$/m).map((row) => {
+      const cells = [];
+      for (const line of row.split("\n")) {
+        if (/^\s*[|!](?![-}])/.test(line)) cells.push(line.replace(/^\s*[|!]/, ""));
+        else if (cells.length) cells[cells.length - 1] += "\n" + line;
+      }
+      return cells;
+    });
+    for (let r = 0; r + 1 < rows.length; r++) {
+      const heads = rows[r].map((c) => (/\{\{\s*Award category\s*\|/i.test(c) && !/^\*/m.test(c) ? clean(splitTop(c.slice(c.search(/\{\{\s*Award category\s*\|/i) + 2, c.lastIndexOf("}}")), "|").slice(2).join("|")) : null));
+      if (!heads.some(Boolean)) continue;
+      rows[r + 1].forEach((cell, k) => {
+        const g = heads[k] && out.find((x) => x.pending && x.a === heads[k]);
+        if (!g) return;
+        g.items = awardsFromGrid("{{Award category|x|" + heads[k] + "}}\n" + cell.replace(/^[^\n*]*\|\s*(?=\n|\*)/, ""))[0]?.items || [];
+      });
+    }
+  }
+  return out.filter((g) => g.items.length).map(({ pending, ...g }) => g);
 }
 
 /** The first {{Infobox …}} block (without the outer braces), or "". */
