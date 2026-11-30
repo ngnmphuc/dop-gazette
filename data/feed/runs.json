@@ -1,4 +1,5 @@
 [
+{"at":"2026-11-30T09:39:58Z","ms":10666,"req":107,"fail":1,"raw":888,"added":12,"skipped":0,"via":{"gnews":12,"rss":0,"itunes":0},"pods":0,"feedsFound":0,"img":7,"tr":1,"gn":12,"errs":[]},
 {"at":"2026-11-30T08:32:56Z","ms":12565,"req":82,"fail":1,"raw":375,"added":3,"skipped":0,"via":{"gnews":3,"rss":0,"itunes":0},"pods":0,"feedsFound":0,"img":1,"tr":0,"gn":3,"errs":[]},
 {"at":"2026-11-30T08:28:47Z","ms":10939,"req":154,"fail":28,"raw":885,"added":16,"skipped":0,"via":{"gnews":11,"rss":0,"itunes":5},"pods":0,"feedsFound":1,"img":7,"tr":3,"gn":22,"errs":[]},
 {"at":"2026-11-30T08:24:18Z","ms":11053,"req":180,"fail":19,"raw":667,"added":34,"skipped":0,"via":{"gnews":11,"rss":15,"yt":10,"itunes":0},"pods":0,"feedsFound":0,"img":17,"tr":1,"gn":34,"errs":[]},
