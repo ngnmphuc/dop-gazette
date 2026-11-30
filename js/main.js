@@ -1,0 +1,211 @@
+// main.js: Entry point: event listeners and controls, install prompt, then the first route and data load.
+// ES module, loaded by index.html without a build step.
+import { $, ADMIN_KEY, ALL, BK_VERSION, D, G, PAGE, POLL_MS, applyAdmin, bkCheck, bkMsg, dayKey, dayPromises, esc, fhay, isSaved, lastPoll, loadAll, loaded, norm, offerUpdate, plural, poll, reduce, safeUrl, saved, slug, storeSaved, toast, toggleSave, ts, ui, wlFind } from "./state.js";
+import { refresh, renderChrome, renderNav, renderTicker, renderView, route, viewOf } from "./router.js";
+import { listSource, loadDay, olderDayKeys, renderList } from "./feed.js";
+import { issueUrl, renderWatchPanel } from "./watchlist.js";
+import { renderArchive } from "./archive.js";
+import { RELEVANCE, RELEVANCE_LABEL, RESEARCH, RESEARCH_LABEL, SPAGE, loadOlderSearch, loadSearchIndex, renderSearch, retrySearch } from "./search.js";
+import { renderAwardsNews } from "./festivals.js";
+import { loadText, rdItem, rdMem, rdShowTr } from "./reader.js";
+import { POS_KEY, RATES, epById, fmtT, pl, plClose, plErr, plRestore, plSavePos, plSkip, plSync, plTimes, playEp, posAll, posPut, renderPods, renderReels, rl, rlActivate, rlClose, rlGo, rlSetSound } from "./media.js";
+import { renderSaved } from "./sources.js";
+
+document.addEventListener("click",function(e){if(e.target&&e.target.id==="awMore"){G.awAll=true;renderAwardsNews()}});
+try{rl.sound=localStorage.getItem("dopGazette.reelSound")==="1"}catch(e){}RESEARCH.forEach(function(r){RESEARCH_LABEL[r[0]]=r[1]});RELEVANCE.forEach(function(r){RELEVANCE_LABEL[r[0]]=r[1]});
+ui.sf={k:"",rl:"",rt:"",l:"",src:"",when:"",sort:"rel"};ui.slim=SPAGE;
+window.addEventListener("hashchange",function(){route(false)});
+
+/* ---------- controls ---------- */
+function onChip(id,attr,fn){$(id).addEventListener("click",function(e){var b=e.target.closest("button["+attr+"]");if(b){fn(b.getAttribute(attr));renderView()}})}
+onChip("langChips","data-lang",function(v){ui.lang=v;ui.lim=PAGE});
+onChip("techChips","data-tg",function(v){ui.tg=v;ui.lim=PAGE});
+onChip("podChips","data-pf",function(v){ui.pf=v;ui.plim=PAGE});
+onChip("festTier","data-ft",function(v){G.festTier=v});
+$("pq").addEventListener("input",function(e){ui.pq=norm(e.target.value.trim());ui.plim=PAGE;renderPods()});
+$("podMore").addEventListener("click",function(){
+  var b=$("podMore"),older=olderDayKeys();
+  if(b.textContent==="Show more"){ui.plim+=PAGE;renderPods();return}
+  if(older.length){b.disabled=true;b.textContent="Loading…";loadDay(older[0]).then(function(){if(ui.r.v==="pods")renderPods()})}
+});
+// Reels controls
+$("rlChips").addEventListener("click",function(e){var b=e.target.closest("button[data-rf]");if(!b)return;rl.filter=b.getAttribute("data-rf");rl.sig="";renderReels("")});
+$("rlClose").addEventListener("click",rlClose);
+$("rlSound").addEventListener("click",function(){rlSetSound(!rl.sound)});
+$("rlUp").addEventListener("click",function(){rlGo(-1)});
+$("rlDown").addEventListener("click",function(){rlGo(1)});
+$("rlFeed").addEventListener("click",function(e){var b=e.target.closest("button[data-rgo]");if(!b)return;var i=+b.getAttribute("data-rgo");if(i===rl.cur)return;var el=b.closest(".reel");$("rlFeed").scrollTo({top:el.offsetTop,behavior:reduce?"auto":"smooth"});setTimeout(function(){rlActivate(i)},reduce?0:450)});
+document.addEventListener("keydown",function(e){
+  if(ui.r.v!=="reels"||e.altKey||e.ctrlKey||e.metaKey)return;
+  var tg=e.target&&e.target.tagName;if(tg==="INPUT"||tg==="TEXTAREA")return;
+  var k=e.key;
+  if(k==="ArrowDown"||k==="PageDown"||k==="j"){e.preventDefault();rlGo(1)}
+  else if(k==="ArrowUp"||k==="PageUp"||k==="k"){e.preventDefault();rlGo(-1)}
+  else if(k==="Escape"){e.preventDefault();rlClose()}
+  else if(k==="m"){rlSetSound(!rl.sound)}
+});
+// Player controls
+(function(){
+  var a=$("plAudio");
+  $("plPlay").addEventListener("click",function(){if(!pl.x)return;if(a.paused){if(pl.seekTo&&!a.currentTime&&a.readyState<1)a.preload="metadata";a.play().catch(plErr)}else a.pause()});
+  $("plBack").addEventListener("click",function(){plSkip(-15)});
+  $("plFwd").addEventListener("click",function(){plSkip(30)});
+  $("plClose").addEventListener("click",plClose);
+  $("plRate").addEventListener("click",function(){pl.rate=RATES[(RATES.indexOf(pl.rate)+1)%RATES.length];a.playbackRate=pl.rate;$("plRate").textContent=pl.rate+"×";$("plRate").setAttribute("aria-label","Playback speed: "+pl.rate+"×")});
+  var r=$("plRange");
+  r.addEventListener("input",function(){pl.drag=true;var d=a.duration||0;if(d)$("plCur").textContent=fmtT(r.value/1000*d)});
+  r.addEventListener("change",function(){pl.drag=false;var d=a.duration||0;if(d){a.currentTime=r.value/1000*d;plTimes()}});
+  a.addEventListener("loadedmetadata",function(){if(pl.seekTo){try{a.currentTime=pl.seekTo}catch(e){}pl.seekTo=0}plTimes()});
+  a.addEventListener("timeupdate",function(){plTimes();if(pl.x&&Date.now()-pl.saved>5000){pl.saved=Date.now();plSavePos()}});
+  a.addEventListener("play",plSync);
+  a.addEventListener("pause",function(){plSavePos();plSync();if(ui.r.v==="pods")renderPods()});
+  a.addEventListener("ended",function(){if(pl.x)posPut(pl.x.id,a.duration||0,a.duration||0,true);plSync();if(ui.r.v==="pods")renderPods()});
+  a.addEventListener("error",function(){if(pl.x&&a.getAttribute("src"))toast("This episode could not be played here. Open the story to listen on the source.");plSync()});
+  document.addEventListener("visibilitychange",function(){if(document.hidden)plSavePos()});
+  window.addEventListener("pagehide",plSavePos);
+})();
+onChip("aMode","data-am",function(v){ui.amode=v});
+onChip("archiveNav","data-amon",function(v){ui.amon=v});
+// Filters, sort, paging and retry on the Search page
+["sfK","sfRl","sfRt","sfL","sfSrc","sfWhen","sfSort"].forEach(function(id){$(id).addEventListener("change",function(e){var k={sfK:"k",sfRl:"rl",sfRt:"rt",sfL:"l",sfSrc:"src",sfWhen:"when",sfSort:"sort"}[id];ui.sf[k]=e.target.value;ui.slim=SPAGE;loadSearchIndex().then(function(){loadOlderSearch()});renderSearch()})});
+$("sfClear").addEventListener("click",function(){ui.sf={k:"",rl:"",rt:"",l:"",src:"",when:"",sort:ui.sf.sort};ui.slim=SPAGE;renderSearch()});
+document.addEventListener("click",function(e){if(e.target.id==="sxMore"){ui.slim+=SPAGE;renderSearch()}else if(e.target.id==="sxRetry")retrySearch()});
+function onSearch(e){
+  var raw=e.target.value;ui.q=norm(raw.trim());ui.qRaw=raw.trim();ui.slim=SPAGE;
+  loadSearchIndex().then(function(){if(ui.q)loadOlderSearch()});
+  if(ui.r.v!=="search"){if(ui.q)location.hash="search"}else renderSearch();
+}
+$("sq").addEventListener("input",onSearch);
+// Links carrying data-sq open Search with that query (e.g. "Search all" on a DoP page)
+document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[data-sq]");if(!a)return;var q=a.getAttribute("data-sq");setTimeout(function(){$("sq").value=q;onSearch({target:$("sq")})},0)});
+$("lq").addEventListener("input",function(e){ui.lq=norm(e.target.value.trim());ui.lim=PAGE;renderList(ui.r)});
+$("aq").addEventListener("input",function(e){ui.aq=norm(e.target.value.trim());renderArchive()});
+$("wq").addEventListener("input",function(e){ui.wq=norm(e.target.value.trim());renderWatchPanel()});
+$("addForm").addEventListener("submit",function(e){
+  e.preventDefault();
+  var name=$("addName").value.replace(/\s+/g," ").trim(),hints=$("addHints").value.replace(/\s+/g," ").trim(),msg=$("addMsg");
+  msg.hidden=false;
+  if(name.length<3||name.length>60||/https?:|www\.|@/.test(name)){msg.className="msg bad";msg.textContent="Enter a name of 3 to 60 characters.";return}
+  var w=wlFind(name);
+  if(w){msg.className="msg";msg.innerHTML=esc(w.name)+' is already tracked. <a href="#dop-'+slug(w.name)+'">See their stories ›</a>';return}
+  var url=issueUrl("add",name,hints),win=window.open(url,"_blank");
+  if(win){try{win.opener=null}catch(err){}}
+  msg.className="msg ok";
+  msg.innerHTML=(win?"A GitHub issue for "+esc(name)+" opened in a new tab. Click <b>Create</b> there; the name shows up in this list within a few minutes.":'Your browser blocked the new tab: <a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">open the GitHub issue</a>, then click Create.');
+  $("addName").value="";$("addHints").value="";
+});
+$("listMore").addEventListener("click",function(){
+  var base=listSource(ui.r).filter(function(x){return(ui.lang===ALL||(x.l||"en")===ui.lang)&&(!ui.lq||fhay(x).indexOf(ui.lq)>-1)});
+  if(base.length>ui.lim){ui.lim+=PAGE;renderList(ui.r);return}
+  if(ui.r.v==="film")return;
+  var older=olderDayKeys();if(!older.length)return;
+  var k=older[0];
+  loadDay(k).then(function(){ui.lim+=PAGE;if(viewOf(ui.r.v)==="list")renderList(ui.r)});
+  renderList(ui.r);
+});
+document.addEventListener("click",function(e){
+  var pb=e.target.closest("[data-play]");
+  if(pb){var ex=epById(pb.getAttribute("data-play"));if(ex)playEp(ex);return}
+  var rb=e.target.closest("button[data-rd]");
+  if(rb){
+    var x=rdItem;if(!x||x.id!==G.rdFor)return;
+    if(rb.getAttribute("data-rd")==="retry"){delete rdMem[x.id];loadText(x,false)}
+    else{G.rdShowOrig=!G.rdShowOrig;var r=rdMem[x.id];if(r&&r.hen)rdShowTr(x,r)}
+    return;
+  }
+  var b=e.target.closest("button[data-save]");if(!b)return;
+  var v=b.getAttribute("data-save"),i=v.indexOf(":"),kind=v.slice(0,i),id=v.slice(i+1);
+  var on=toggleSave(kind,id);
+  document.querySelectorAll('button[data-save="'+CSS.escape(v)+'"]').forEach(function(x){x.setAttribute("aria-pressed",String(on));x.textContent=x.classList.contains("rl-sv")?(on?"★":"☆"):(on?"★ Saved":"☆ Save")});
+  if(ui.r.v==="saved")renderSaved();
+  renderNav();// the count on Saved
+});
+document.addEventListener("toggle",function(e){
+  var d=e.target;if(!d||d.tagName!=="DETAILS")return;
+  var k=d.getAttribute("data-k");if(!k)return;
+  if(d.open){ui.open.add(k);ui.shut.delete(k)}else{ui.open.delete(k);ui.shut.add(k)}
+  var day=d.getAttribute("data-day");
+  if(d.open&&day&&!D.fdays[day]&&!dayPromises[day])loadDay(day).then(function(){if(ui.r.v==="archive")renderArchive()});
+},true);
+// Broken images (blocked by the source, removed…): drop the frame, the story shows as text.
+document.addEventListener("error",function(e){
+  var img=e.target;if(!img||img.tagName!=="IMG")return;
+  if(img.closest(".rd-text,.pod")){var fig=img.closest("figure");if(fig&&!fig.textContent.trim())fig.remove();else img.remove();return}
+  if(img.classList.contains("ep-art")){var sp=document.createElement("span");sp.className="ep-art";img.replaceWith(sp);return}
+  if(img.classList.contains("pst")){var ps=document.createElement("span");ps.className="pst none";ps.setAttribute("aria-hidden","true");img.replaceWith(ps);return}
+  if(img.id==="plArt"){img.removeAttribute("src");img.hidden=true;return}
+  if(img.closest(".reel")){img.style.visibility="hidden";return}
+  var box=img.closest(".pic");if(!box)return;
+  var art=box.closest(".it");box.remove();if(art)art.classList.add("noimg");
+},true);
+var tkEl=$("tk");
+["mouseenter","focusin"].forEach(function(ev){tkEl.addEventListener(ev,function(){G.tkHold=true})});
+["mouseleave","focusout"].forEach(function(ev){tkEl.addEventListener(ev,function(){G.tkHold=false})});
+if(!reduce)setInterval(function(){if(G.tkHold||document.hidden)return;G.tkIdx++;renderTicker()},5000);
+setInterval(renderChrome,30000);
+
+/* ---------- install as an app ---------- */
+window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();G.installEvt=e;$("install").hidden=false});
+window.addEventListener("appinstalled",function(){G.installEvt=null;$("install").hidden=true;toast("DoP Gazette is installed on this device.")});
+$("install").addEventListener("click",function(){
+  if(!G.installEvt)return;
+  G.installEvt.prompt();
+  Promise.resolve(G.installEvt.userChoice).then(function(){G.installEvt=null;$("install").hidden=true},function(){});
+});
+// Registered on the live site (https); on localhost only with ?sw=1, so local edits are never hidden by a cached copy
+if("serviceWorker" in navigator&&((location.protocol==="https:"&&location.hostname!=="localhost")||(location.hostname==="localhost"&&/[?&]sw=1\b/.test(location.search)))){
+  // A new version of the site takes over in the background: offer a reload instead of waiting for the next visit
+  var hadSW=!!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener("controllerchange",function(){if(hadSW)toast("The site was updated. Tap to reload.",function(){location.reload()})});
+  window.addEventListener("load",function(){navigator.serviceWorker.register("sw.js").catch(function(){})});
+}
+$("errRetry").addEventListener("click",function(){var b=$("errRetry");b.disabled=true;b.textContent="Retrying…";loadAll().then(function(){b.disabled=false;b.textContent="Retry"})});
+if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",function(e){var m=e.data||{};if(m.type==="data-updated"&&loaded&&D.fidx&&m.at&&m.at!==D.fidx.updatedAt)offerUpdate(null)});
+setInterval(poll,POLL_MS);
+document.addEventListener("visibilitychange",function(){if(!document.hidden&&Date.now()-lastPoll>120000)poll()});
+window.addEventListener("online",function(){if(Date.now()-lastPoll>30000)poll()});
+applyAdmin();
+// --player-offset follows the podcast player's real height, so fixed items (the admin bar) sit above it
+(function(){
+  var pl=$("player"),root=document.documentElement;
+  function upd(){root.style.setProperty("--player-offset",pl.hidden?"0px":Math.ceil(pl.getBoundingClientRect().height)+"px")}
+  if(window.ResizeObserver)new ResizeObserver(upd).observe(pl);
+  new MutationObserver(upd).observe(pl,{attributes:true,attributeFilter:["hidden"]});
+  window.addEventListener("resize",upd);upd();
+})();
+$("adminExit").addEventListener("click",function(){try{localStorage.removeItem(ADMIN_KEY)}catch(e){}G.admin=false;applyAdmin();G.navSig="";refresh();toast("Admin mode is off.")});
+$("bkExport").addEventListener("click",function(){
+  var data={app:"The DoP Gazette",version:BK_VERSION,exportedAt:new Date().toISOString(),saved:saved,podcastProgress:posAll()};
+  var blob=new Blob([JSON.stringify(data,null,1)],{type:"application/json"}),a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download="dop-gazette-backup-"+dayKey(Date.now())+".json";document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000);
+  bkMsg("Backup saved: "+plural(saved.length,"story","stories")+", "+plural(Object.keys(data.podcastProgress).length,"podcast position","podcast positions")+".");
+});
+$("bkFile").addEventListener("change",function(e){
+  var f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;
+  if(f.size>5e6){bkMsg("This file is too large to be a backup.",true);return}
+  f.text().then(function(txt){
+    var d;try{d=JSON.parse(txt)}catch(err){bkMsg("The file is not valid JSON, nothing was imported.",true);return}
+    var why=bkCheck(d);if(why){bkMsg(why+" Nothing was imported.",true);return}
+    var added=0,skipped=0;
+    d.saved.forEach(function(x){
+      if(!x||(x.kind!=="f"&&x.kind!=="a")||typeof x.id!=="string"||!x.id||x.id.length>40){skipped++;return}
+      if(isSaved(x.kind,x.id))return;
+      var clean={};Object.keys(x).forEach(function(k){var v=x[k];if(v==null||typeof v==="string"||typeof v==="number"||(Array.isArray(v)&&v.every(function(y){return typeof y==="string"})))clean[k]=v});
+      if(clean.u&&!safeUrl(clean.u))delete clean.u;if(clean.i&&!safeUrl(clean.i))delete clean.i;if(clean.au&&!safeUrl(clean.au))delete clean.au;
+      saved.push(clean);added++;
+    });
+    saved.sort(function(a,b){return ts(b.savedAt)-ts(a.savedAt)});storeSaved();
+    var pos=posAll(),pAdded=0;
+    Object.keys(d.podcastProgress||{}).forEach(function(id){var v=d.podcastProgress[id];if(!v||typeof v.t!=="number"||id.length>40)return;if(!pos[id]||(v.at||0)>(pos[id].at||0)){pos[id]={t:Math.max(0,Math.round(v.t)),d:Math.max(0,Math.round(+v.d||0)),done:v.done?1:0,at:+v.at||Date.now()};pAdded++}});
+    try{localStorage.setItem(POS_KEY,JSON.stringify(pos))}catch(err){}
+    bkMsg("Imported "+plural(added,"story","stories")+" and "+plural(pAdded,"podcast position","podcast positions")+(skipped?" ("+skipped+" invalid entries skipped)":"")+".");
+    renderSaved();G.navSig="";renderNav();
+  },function(){bkMsg("The file could not be read.",true)});
+});
+plRestore();
+route(true);
+document.documentElement.classList.remove("js-boot");
+loadAll();
+
+export { onChip, onSearch, tkEl };

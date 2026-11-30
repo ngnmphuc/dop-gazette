@@ -1,5 +1,5 @@
 #!/bin/bash
-# Publishes the site (page, data, icons, reader script) to the gh-pages branch that GitHub Pages serves.
+# Publishes the site (page, css/, js/ modules, data, icons, reader script) to the gh-pages branch that GitHub Pages serves.
 # GitHub Actions only: needs TOKEN (the workflow's GITHUB_TOKEN) and GITHUB_REPOSITORY.
 set -e
 cd "$(dirname "$0")/.."
@@ -10,8 +10,14 @@ if [ ! -f data/feed/index.json ]; then
 fi
 SITE="${RUNNER_TEMP:-/tmp}/gazette-site"
 rm -rf "$SITE" && mkdir -p "$SITE"
-cp -r index.html manifest.webmanifest sw.js icons data vendor robots.txt sitemap.xml "$SITE/"
+cp -r index.html manifest.webmanifest sw.js icons css js data vendor robots.txt sitemap.xml "$SITE/"
 touch "$SITE/.nojekyll"
+# Version stamp (no bundler): every module and stylesheet URL gets ?v=<commit>, so a browser never mixes a new
+# page with modules it cached from the previous deploy (a missing export would stop the whole page).
+V=$(git rev-parse --short HEAD 2>/dev/null || date +%s)
+sed -i -E "s#(href=\"css/app\.css)\"#\1?v=$V\"#; s#(src=\"js/main\.js)\"#\1?v=$V\"#" "$SITE/index.html"
+sed -i -E "s#(from \"\./[a-z]+\.js)\"#\1?v=$V\"#g; s#(import\(\"\./[a-z]+\.js)\"#\1?v=$V\"#g" "$SITE"/js/*.js
+grep -q "js/main.js?v=$V" "$SITE/index.html" || { echo "Version stamp failed on index.html"; exit 1; }
 # BUILD_ONLY=1: stop here (CI tests the built site before publishing it)
 if [ -n "${BUILD_ONLY:-}" ]; then echo "Built $SITE"; exit 0; fi
 git log -1 --format=%cI > "$SITE/version.txt"

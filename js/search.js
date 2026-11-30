@@ -1,0 +1,110 @@
+// search.js: Search over the archive: monthly indexes loaded newest first in small batches, filters, sorting, paging, coverage and retry.
+// ES module, loaded by index.html without a build step.
+import { $, CATS, D, KIND_LABEL, LANG, TECH_LABEL, TECH_TAGS, dayKey, dmy, esc, feedAll, festFilms, fhay, filmAll, findFeed, ft, getJSON, norm, plural, ts, ui } from "./state.js";
+import { rowHTML } from "./feed.js";
+import { pickRow } from "./archive.js";
+import { dopLinks, fShort, genreHTML, posterHTML } from "./festivals.js";
+
+
+/* ---------- search, archive, saved ---------- */
+// ---------- Search: a research tool over the whole archive ----------
+// The archive's search index (data/feed/search: index.json + one file per month, scripts/build-indexes.mjs) holds
+// every story's title (original and English), excerpt, source, DoPs, type, language, publication and archive dates,
+// gear tags, technical research tags (inferred) and relevance level. It loads only when Search is used: the month
+// list and the 3 newest months first, older months 2 at a time once the reader types or filters. Months that fail
+// are listed with a Retry button, and the coverage line never claims the whole archive while any is missing.
+var SX=null,sxP=null,sxOld=null,SPAGE=50;
+var RESEARCH=[["camera","Camera"],["lens","Lens"],["film-stock","Film Stock"],["digital-format","Digital Format"],["lighting","Lighting"],["exposure","Exposure"],["composition","Composition"],["framing","Framing"],["blocking","Blocking"],["movement","Camera Movement"],["color","Color"],["filtration","Filtration"],["grip","Grip"],["production-design","Production Design"],["post","Post-production"],["workflow","Workflow"]];
+var RESEARCH_LABEL={};
+var RELEVANCE=[["core","Core Cinematography"],["craft","Craft-related"],["industry","Film Industry"],["gear","Gear & Commercial"]];
+var RELEVANCE_LABEL={};
+var TIER_LABEL={1:"Tier 1 · Official & professional",2:"Tier 2 · Specialist",3:"Tier 3 · General press & search",4:"Tier 4 · Commercial"};
+function sxHay(e){return norm([e.t,e.te,e.x,e.s,(e.n||[]).join(" "),KIND_LABEL[e.k]||e.k,(e.rt||[]).map(function(k){return RESEARCH_LABEL[k]}).join(" "),(e.tg||[]).map(function(k){return TECH_LABEL[k]||""}).join(" "),LANG[e.l]||""].join(" "))}
+function addSx(list,month){list.forEach(function(e){if(e&&typeof e.id==="string"&&!SX.seen.has(e.id)){SX.seen.add(e.id);e._h=sxHay(e);e._t=norm((e.t||"")+" "+(e.te||""));e._n=norm((e.n||[]).join(" "));e._s=norm(e.s);SX.list.push(e)}});SX.loaded.push(month)}
+function sxMonth(m){return getJSON("feed/search/"+m+".json").then(function(v){if(!Array.isArray(v))throw new Error("bad");addSx(v,m);SX.failed=SX.failed.filter(function(x){return x!==m})},function(){if(SX.failed.indexOf(m)<0)SX.failed.push(m)})}
+function loadSearchIndex(){
+  if(sxP)return sxP;
+  sxP=getJSON("feed/search/index.json").then(function(ix){
+    var months=Array.isArray(ix&&ix.months)?ix.months.map(function(m){return m[0]}).filter(function(m){return/^\d{4}-\d{2}$/.test(m)}).sort().reverse():[];
+    SX={list:[],seen:new Set(),total:(ix&&ix.total)||0,months:months,first:ix&&ix.first||"",last:ix&&ix.last||"",missing:ix&&ix.missing||[],loaded:[],failed:[],rest:months.slice(3)};
+    return Promise.all(months.slice(0,3).map(sxMonth)).then(function(){if(ui.r.v==="search")renderSearch();if(SX.rest.length)setTimeout(loadOlderSearch,4000)});
+  }).catch(function(){sxP=null;SX={list:[],seen:new Set(),total:0,months:[],loaded:[],failed:["index"],rest:[],noIndex:true};if(ui.r.v==="search")renderSearch()});
+  return sxP;
+}
+function loadOlderSearch(){
+  if(sxOld||!SX||!SX.rest||!SX.rest.length)return sxOld;
+  sxOld=(function next(){var b=SX.rest.splice(0,2);if(!b.length){sxOld=null;return Promise.resolve()}return Promise.all(b.map(sxMonth)).then(function(){if(ui.r.v==="search")renderSearch();return next()})})();
+  return sxOld;
+}
+function retrySearch(){
+  if(!SX||SX.noIndex){sxP=null;SX=null;loadSearchIndex();renderSearch();return}
+  var f=SX.failed.slice();SX.failed=[];Promise.all(f.map(sxMonth)).then(function(){if(ui.r.v==="search")renderSearch()});
+}
+// A story known only from the index: enough to list it; opening it goes through the id map (#read-<id>)
+function sxItem(e){var x=findFeed(e.id);if(x)return x;return{id:e.id,t:e.t,te:e.te,s:e.s,k:e.k,n:e.n,x:e.x,l:e.l,m:e.m||"t",p:e.p?e.p+"T12:00:00Z":"",at:e.d+"T12:00:00Z",old:e.old,fromIndex:1}}
+// Query: words (and "quoted phrases") must all appear; score favours title, cinematographer and source matches
+function parseQuery(q){var out=[],m,re=/"([^"]+)"|(\S+)/g;while((m=re.exec(q)))out.push(norm(m[1]||m[2]));return out.filter(Boolean)}
+function scoreOf(e,terms,phrase){var s=0;for(var i=0;i<terms.length;i++){var t=terms[i];if(e._h.indexOf(t)<0)return-1;s+=(e._t.indexOf(t)>-1?5:0)+(e._n.indexOf(t)>-1?6:0)+(e._s.indexOf(t)>-1?2:0)+1}if(phrase&&e._t.indexOf(phrase)>-1)s+=4;if(e.rl==="core")s+=1;return s}
+function sxDate(e,which){return ts(which==="p"?(e.p||e.d):e.d)}
+function searchCoverage(){
+  if(!SX)return'<span class="spin" aria-hidden="true"></span>Loading the archive index…';
+  if(SX.noIndex)return'<b>The archive index could not be loaded.</b> Results come only from the stories loaded on this device. <button type="button" class="linkbtn" id="sxRetry">Retry</button>';
+  var all=SX.months.length,ok=SX.loaded.length,miss=SX.failed;
+  var txt=ok===all&&!miss.length?"Searching all "+SX.list.length.toLocaleString("en-GB")+" stories in the archive ("+esc(SX.first)+" to "+esc(SX.last)+")":"Searching "+SX.list.length.toLocaleString("en-GB")+" of "+SX.total.toLocaleString("en-GB")+" stories: "+ok+" of "+all+" months loaded"+(SX.rest.length?" (older months loading)":"");
+  if(miss.length)txt+='. <b class="bad">'+plural(miss.length,"month","months")+" could not be loaded ("+esc(miss.join(", "))+"): results are incomplete.</b> "+'<button type="button" class="linkbtn" id="sxRetry">Retry</button>';
+  if((SX.missing||[]).length)txt+=' <span class="mute">The archive has no record for '+plural(SX.missing.length,"day","days")+".</span>";
+  return txt;
+}
+function sxOptions(sel,list,cur,anyLabel){$(sel).innerHTML='<option value="">'+esc(anyLabel)+"</option>"+list.map(function(o){return'<option value="'+esc(o[0])+'"'+(o[0]===cur?" selected":"")+">"+esc(o[1])+(o[2]!=null?" ("+o[2]+")":"")+"</option>"}).join("")}
+function renderSearch(){
+  loadSearchIndex();
+  $("searchNote").innerHTML=searchCoverage();
+  var f=ui.sf,terms=parseQuery(ui.qRaw||""),phrase=terms.length>1?norm(ui.qRaw||"").replace(/"/g,""):"";
+  // Pool: the archive index, plus any story loaded on this device that the index does not have yet
+  var pool=SX?SX.list.slice():[],inPool=new Set(pool.map(function(e){return e.id}));
+  feedAll().forEach(function(x){if(!inPool.has(x.id)){var e={id:x.id,t:x.t,te:x.te,x:x.xe||x.x,s:x.s||x.d,n:x.n,k:x.k||"News",l:x.l!=="en"?x.l:"",p:(x.p||"").slice(0,10),d:dayKey(ft(x)),tg:x.tg,rl:"",tr:0};e._h=sxHay(e);e._t=norm((e.t||"")+" "+(e.te||""));e._n=norm((e.n||[]).join(" "));e._s=norm(e.s);pool.push(e)}});
+  // Filter options from what is actually there
+  var cnt=function(key,arr){var c={};pool.forEach(function(e){(arr?(e[key]||[]):[e[key]]).forEach(function(v){if(v)c[v]=(c[v]||0)+1})});return c};
+  var kc=cnt("k"),lc=cnt("l"),sc=cnt("s"),rc=cnt("rt",true),gc=cnt("tg",true),vc=cnt("rl");
+  sxOptions("sfK",CATS.filter(function(c){return kc[c[2]]}).map(function(c){return[c[2],c[1],kc[c[2]]]}),f.k,"All types");
+  sxOptions("sfRl",RELEVANCE.filter(function(r){return vc[r[0]]}).map(function(r){return[r[0],r[1],vc[r[0]]]}),f.rl,"Any relevance");
+  sxOptions("sfRt",RESEARCH.filter(function(r){return rc[r[0]]}).map(function(r){return["rt:"+r[0],r[1],rc[r[0]]]}).concat(TECH_TAGS.filter(function(t){return gc[t[0]]&&t[0]!=="dop"}).map(function(t){return["tg:"+t[0],"Gear · "+t[1],gc[t[0]]]})),f.rt,"Any topic");
+  sxOptions("sfL",[["en","English"]].concat(Object.keys(lc).sort(function(a,b){return lc[b]-lc[a]}).map(function(l){return[l,LANG[l]||l,lc[l]]})),f.l,"Any language");
+  sxOptions("sfSrc",Object.keys(sc).sort(function(a,b){return sc[b]-sc[a]||a.localeCompare(b)}).slice(0,80).map(function(s){return[s,s,sc[s]]}),f.src,"Any source");
+  $("sfWhen").value=f.when;$("sfSort").value=f.sort;
+  var active=terms.length||f.k||f.rl||f.rt||f.l||f.src||f.when;
+  $("sfClear").hidden=!(f.k||f.rl||f.rt||f.l||f.src||f.when);
+  if(!active){$("searchCount").textContent="";$("searchBody").innerHTML='<p class="empty">Type a cinematographer, director, film, technique or source, or pick a filter to browse the archive by type, topic, language or source. Use "quotes" for an exact phrase.</p>';return}
+  var since=f.when?Date.now()-{"7":7,"30":30,"365":365}[f.when]*864e5:0;
+  var R=[];
+  pool.forEach(function(e){
+    if(f.k&&e.k!==f.k)return;if(f.rl&&e.rl!==f.rl)return;if(f.src&&e.s!==f.src)return;
+    if(f.l&&(f.l==="en"?!!e.l&&e.l!=="en":e.l!==f.l))return;
+    if(f.rt){var p=f.rt.split(":");if(((p[0]==="rt"?e.rt:e.tg)||[]).indexOf(p[1])<0)return}
+    if(since&&sxDate(e,"p")<since)return;
+    var sc2=terms.length?scoreOf(e,terms,phrase):0;if(sc2<0)return;
+    R.push({e:e,s:sc2});
+  });
+  var by=f.sort==="p"?function(a,b){return sxDate(b.e,"p")-sxDate(a.e,"p")}:f.sort==="d"?function(a,b){return sxDate(b.e,"d")-sxDate(a.e,"d")}:function(a,b){return b.s-a.s||sxDate(b.e,"p")-sxDate(a.e,"p")};
+  R.sort(by);
+  var A=terms.length?D.arts.filter(function(a){var h=norm([a.dop,a.title,a.work,a.source,a.dek,(a.points||[]).join(" ")].join(" "));return terms.every(function(t){return h.indexOf(t)>-1})}):[];
+  var FF=terms.length?festFilms().filter(function(h){var x=h.f,hh=norm([x.t,x.o,(x.dir||[]).join(" "),(x.dop||[]).join(" "),(x.g||[]).join(" "),h.e.name].join(" "));return terms.every(function(t){return hh.indexOf(t)>-1})}).slice(0,40):[];
+  var FN=terms.length?filmAll().filter(function(x){var hh=fhay(x);return terms.every(function(t){return hh.indexOf(t)>-1})}):[];
+  var partial=SX&&(SX.failed.length||SX.rest.length||SX.noIndex);
+  $("searchCount").textContent=plural(R.length,"story","stories")+(partial?" so far":"")+(FF.length?", "+plural(FF.length,"festival film","festival films"):"")+(FN.length?", "+plural(FN.length,"film news story","film news stories"):"")+(A.length?", "+plural(A.length,"pick","picks"):"");
+  var shown=R.slice(0,ui.slim).map(function(r){return sxRow(sxItem(r.e),r.e)}).join("");
+  var more=R.length>ui.slim?'<button type="button" class="more-btn" id="sxMore">Show '+Math.min(SPAGE,R.length-ui.slim)+" more of "+(R.length-ui.slim)+"</button>":"";
+  var ff=FF.length?'<h2 class="box-h mt"><span>At the festivals &amp; awards</span></h2><ul class="films">'+FF.map(function(h){var x=h.f;return'<li class="film'+((x.won||[]).length?" won":"")+'">'+posterHTML(x)+'<div class="fb"><h3>'+esc(x.t)+(x.o?'<span class="orig">'+esc(x.o)+"</span>":"")+"</h3>"+genreHTML(x)+'<div class="cr"><span><em>Festival</em><a href="#festival-'+esc(h.e.id)+'">'+esc(fShort(h.e))+"</a></span>"+((x.dir||[]).length?"<span><em>Director</em>"+esc(x.dir.join(", "))+"</span>":"")+"<span><em>Cinematographer</em>"+((x.dop||[]).length?dopLinks(x.dop):'<span class="na">not listed</span>')+"</span></div></div></li>"}).join("")+"</ul>":"";
+  $("searchBody").innerHTML=(R.length?'<div class="sx-list">'+shown+"</div>"+more:'<p class="empty">No stories match'+(partial?" in the part of the archive loaded so far":"")+". Try fewer words or remove a filter.</p>")+ff+(FN.length?'<h2 class="box-h mt"><span>Film News</span><a href="#film">All ›</a></h2>'+FN.slice(0,30).map(function(x){return rowHTML(x,true,true)}).join(""):"")+(A.length?'<h2 class="box-h mt"><span>Editor\'s Picks (Archived)</span></h2>'+A.map(pickRow).join(""):"");
+}
+// A result row: the usual story row, plus the research labels from the index (marked as automatic)
+function sxRow(x,e){
+  var html=rowHTML(x,true,false),lab=[];
+  if(e.rl)lab.push('<span class="lab rl-'+esc(e.rl)+'">'+esc(RELEVANCE_LABEL[e.rl])+"</span>");
+  (e.rt||[]).slice(0,4).forEach(function(k){lab.push('<span class="lab">'+esc(RESEARCH_LABEL[k])+"</span>")});
+  if(e.p&&e.d&&e.p!==e.d)lab.push('<span class="lab dim" title="Publication date from the source; archive date is when the gatherer found it">Published '+esc(dmy(new Date(e.p+"T12:00:00")))+" · collected "+esc(dmy(new Date(e.d+"T12:00:00")))+"</span>");
+  if(!lab.length)return html;
+  return html.replace(/<\/article>$/,'<div class="labs" title="Labels inferred automatically from the title, snippet and source">'+lab.join("")+'<span class="lab dim">auto</span></div></article>');
+}
+
+export { SX, sxP, sxOld, SPAGE, RESEARCH, RESEARCH_LABEL, RELEVANCE, RELEVANCE_LABEL, TIER_LABEL, sxHay, addSx, sxMonth, loadSearchIndex, loadOlderSearch, retrySearch, sxItem, parseQuery, scoreOf, sxDate, searchCoverage, sxOptions, renderSearch, sxRow };

@@ -1,0 +1,47 @@
+// watchlist.js: Watchlist table and DoP profiles (archive-wide counts from data/feed/dop-stats.json).
+// ES module, loaded by index.html without a build step.
+import { $, D, G, REPO, dm, dmy, esc, feedAll, festFilms, ft, getJSON, norm, slug, ts, ui, when } from "./state.js";
+import { renderList } from "./feed.js";
+
+function wlNames(){return D.wl&&Array.isArray(D.wl.names)?D.wl.names:[]}
+function hintTxt(w){return(w.hints||[]).map(function(h){return String(h).replace(/^[a-z]{2}(-[A-Za-z]{2})?:/,"")}).join(", ")}
+function findName(p){
+  var w=wlNames().filter(function(x){return slug(x.name)===p})[0];if(w)return w.name;
+  var f=feedAll();for(var i=0;i<f.length;i++){var n=f[i].n||[];for(var j=0;j<n.length;j++)if(slug(n[j])===p)return n[j]}
+  var ff=festFilms();for(var k=0;k<ff.length;k++){var ds=(ff[k].f.dop||[]).concat(ff[k].f.dir||[]);for(var m=0;m<ds.length;m++)if(slug(ds[m])===p)return ds[m]}
+  return"";
+}
+function issueUrl(kind,name,hints){
+  var q="template="+(kind==="add"?"add-dop.yml":"remove-dop.yml")+"&title="+encodeURIComponent((kind==="add"?"Add DoP: ":"Remove DoP: ")+name)+"&name="+encodeURIComponent(name);
+  if(hints)q+="&hints="+encodeURIComponent(hints);
+  return REPO+"/issues/new?"+q;
+}
+function renderWatchPanel(){
+  var ws=wlNames(),nc=D.fstate&&D.fstate.nameChecked||{},cnt={};
+  var lastStory={};
+  // Whole-archive counts from data/feed/dop-stats.json; until it loads (or if it fails) the loaded stories are used and the note says so
+  loadDopStats();
+  var st=D.dst&&D.dst.dops;
+  if(st)Object.keys(st).forEach(function(k){var d=st[k];if(d.totalStories)cnt[k]=d.totalStories;if(d.latestPublishedAt)lastStory[k]=ts(d.latestPublishedAt)});
+  else feedAll().forEach(function(x){(x.n||[]).forEach(function(n){var k=slug(n),t=ft(x);cnt[k]=(cnt[k]||0)+1;if(t>(lastStory[k]||0))lastStory[k]=t})});
+  $("wlScope").textContent=st?"Latest story and Stories count the whole archive ("+(D.dst.days||0)+" archive days"+(D.dst.first?", since "+dmy(new Date(D.dst.first+"T12:00:00")):"")+")."+"":D.dst===false?"Archive-wide counts could not be loaded: Latest story and Stories count only the stories loaded on this page (about the past two weeks).":"Loading archive-wide counts…";
+  var wf=ws.filter(function(w){return!ui.wq||norm(w.name+" "+(w.hints||[]).join(" ")).indexOf(ui.wq)>-1}).slice().sort(function(a,b){return(b.fav?1:0)-(a.fav?1:0)||a.name.localeCompare(b.name,"en")});
+  $("watchCount").textContent=ws.length;
+  $("watchBody").innerHTML=wf.length?wf.map(function(w){var k=slug(w.name);return'<tr><td><a href="#dop-'+k+'">'+esc(w.name)+"</a>"+(w.fav?' <span class="fav" title="Featured">★</span>':"")+(w.added&&Date.now()-ts(w.added)<14*864e5?' <span class="ok-tag">New</span>':"")+'</td><td class="sm">'+esc(hintTxt(w))+"</td>"+(ts(nc[w.id])?'<td class="tm">'+esc(when(ts(nc[w.id])))+"</td>":'<td class="na">Not checked yet</td>')+(lastStory[k]?'<td class="tm">'+esc(dm(new Date(lastStory[k])))+"</td>":'<td class="na">'+(ts(nc[w.id])?"No recent news":"—")+"</td>")+'<td class="n">'+(cnt[k]||"")+'</td><td>'+(G.admin?'<a class="rm" href="'+esc(issueUrl("remove",w.name))+'" target="_blank" rel="noopener noreferrer" title="Opens a pre-filled GitHub issue">Remove</a>':"")+"</td></tr>"}).join(""):'<tr><td colspan="6">'+(ws.length?"No name matches.":(D.wl===null?"Loading…":"The watchlist is empty."))+"</td></tr>";
+}
+
+/* ---------- data ---------- */
+function dopStatLine(k){
+  loadDopStats();
+  var d=D.dst&&D.dst.dops&&D.dst.dops[k];
+  if(!D.dst)return"";
+  if(!d||!d.totalStories)return"<div>No story in the archive names this cinematographer yet.</div>";
+  return"<div>"+d.totalStories+" "+(d.totalStories===1?"story":"stories")+" in the archive · latest: "+(d.latestStoryId?'<a href="#read-'+esc(d.latestStoryId)+'">'+esc(d.latestTitle||"story")+"</a>":"")+(d.latestPublishedAt?" ("+esc(dmy(new Date(ts(d.latestPublishedAt))))+")":"")+' · <a href="#search" data-sq="'+esc(d.name)+'">Search all</a></div>';
+}
+function loadDopStats(){
+  if(D.dst!==undefined)return;
+  D.dst=null;
+  getJSON("feed/dop-stats.json").then(function(d){if(!d||typeof d.dops!=="object")throw new Error("bad dop-stats");D.dst=d},function(){D.dst=false}).catch(function(){D.dst=false}).then(function(){if(ui.r&&(ui.r.v==="watch"||ui.r.v==="dop"))renderList(ui.r)});
+}
+
+export { wlNames, hintTxt, findName, issueUrl, renderWatchPanel, dopStatLine, loadDopStats };

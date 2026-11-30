@@ -1,0 +1,240 @@
+// state.js: Constants, shared state (D, ui, G), helpers, saved stories and storage, toast, data loading (fetch, polling, IndexedDB-free JSON).
+// ES module, loaded by index.html without a build step.
+import { refresh, renderChrome, renderView } from "./router.js";
+import { wlNames } from "./watchlist.js";
+import { festList } from "./festivals.js";
+import { renderLog } from "./sources.js";
+var $=function(id){return document.getElementById(id)};
+var ALL="All",PAGE=40,POLL_MS=5*60000;
+var REPO="https://github.com/ngnmphuc/dop-gazette";
+var CATS=[["interviews","Interviews","Interview"],["podcasts","Podcasts","Podcast"],["video","Video","Video"],["bts","Behind the Scenes","BTS"],["masterclasses","Masterclasses","Masterclass"],["analysis","Analysis","Analysis"],["projects","Film Projects","Project"],["awards","Awards","Awards"],["industry","Industry News","News"]];
+// Type filters at the top of Latest. Podcasts, video, awards and industry news have no filter: they have their own
+// pages (Podcasts, Reels, Festivals & Awards) or are simply Latest.
+var PILLS=[["interviews","Interviews"],["bts","BTS"],["masterclasses","Masterclass"],["analysis","Analysis"],["projects","Film Projects"],["industry","Industry News"]];
+function isPill(c){return PILLS.some(function(p){return p[0]===c})}
+function pillLabel(c){for(var i=0;i<PILLS.length;i++)if(PILLS[i][0]===c)return PILLS[i][1];return""}
+// Where a story's type tag leads, and the name shown for it (breadcrumbs)
+function catHref(c){return isPill(c)?"#latest-"+c:c==="podcasts"?"#podcasts":c==="video"?"#reels":c==="awards"?"#awards":"#latest-industry"}
+function catCrumb(c){return isPill(c)?pillLabel(c):c==="podcasts"?"Podcasts":c==="video"?"Reels":c==="awards"?"Festivals & Awards":"Latest"}
+var TECH_TAGS=[["gear","New gear"],["dop","DoPs on technique"],["cam","Cameras"],["lens","Lenses"],["light","Lighting"],["color","Color & post"],["film","Film & formats"],["grip","Movement & grip"],["vp","Virtual production"]];
+var TECH_LABEL={gear:"New gear",cam:"Cameras",lens:"Lenses",light:"Lighting",color:"Color & post",film:"Film & formats",grip:"Movement & grip",vp:"Virtual production"};
+var KIND_LABEL={Interview:"Interview",Podcast:"Podcast",Video:"Video",BTS:"Behind the scenes",Masterclass:"Masterclass",Analysis:"Analysis",Project:"Film project",Awards:"Awards",News:"Industry news"};
+// Stories gathered before the site switched to English carry Vietnamese kinds
+var KMAP={"Phỏng vấn":"Interview","Dự án phim":"Project","Giải thưởng":"Awards","Phân tích":"Analysis","Tin":"News"};
+var LANG={en:"English",vi:"Vietnamese",fr:"French",es:"Spanish",pt:"Portuguese",it:"Italian",de:"German",ko:"Korean",ja:"Japanese",zh:"Chinese",pl:"Polish",ru:"Russian",tr:"Turkish",th:"Thai",id:"Indonesian",ar:"Arabic",nl:"Dutch",sv:"Swedish",cs:"Czech",hi:"Hindi"};
+var VIA={bing:"Bing News",gnews:"Google News",rss:"RSS",pod:"Podcast",yt:"YouTube",itunes:"Apple Podcasts"};
+var VIEWS=["home","list","festivals","festival","article","read","reels","pods","search","archive","saved","scope","log"];
+var SAVE_KEY="dopGazette.saved.v1",ADMIN_KEY="dopGazette.admin";
+// Owner mode: ?admin=1 turns it on (remembered in this browser), ?admin=0 or the Exit button turns it off. The
+// parameter is removed from the address bar at once so a shared link never carries it. Public readers never see
+// the GitHub-issue tools or the links to the technical pages (Sources, Gather log); those pages still open read-only
+// when their address is typed.
+
+var HOME_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5 12 4.5l8.5 7"/><path d="M6 10v9.5h12V10"/></svg>';
+var SEARCH_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>';
+var PLAY_SVG='<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1v8l7-4z"/></svg>';
+var D={fidx:null,flatest:[],fdays:{},arts:[],wl:null,fest:null,fstate:null,fdom:null,fruns:null,film:null};
+var ui={r:{v:"home"},q:"",lq:"",lang:ALL,aq:"",amode:"f",wq:"",lim:PAGE,tg:"all",pf:ALL,pq:"",plim:PAGE,open:new Set(),shut:new Set()};
+var conn="connecting",loaded=false,seenF=null,fresh=new Set(),saved=loadSaved(),dayPromises={};
+var toastTimer=0,lastPoll=0,polling=false;
+var reduce=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+// State that more than one module reassigns lives on G (a module cannot reassign another module's variables)
+var G={awAll:false,
+  navSig:"",
+  tkIdx:0,
+  rdFor:"",
+  rdShowOrig:false,
+  prevHash:"home",
+  festTier:"all",
+  tkHold:false,
+  installEvt:null,
+  admin:(function(){
+  var m=/[?&]admin=([01])\b/.exec(location.search),on=false;
+  try{if(m){if(m[1]==="1")localStorage.setItem(ADMIN_KEY,"1");else localStorage.removeItem(ADMIN_KEY)}on=localStorage.getItem(ADMIN_KEY)==="1"}catch(e){on=!!m&&m[1]==="1"}
+  if(m&&history.replaceState){var q=location.search.replace(/([?&])admin=[01]\b&?/,"$1").replace(/[?&]$/,"");try{history.replaceState(null,"",location.pathname+q+location.hash)}catch(e){}}
+  return on;
+})()};
+
+/* ---------- helpers ---------- */
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function safeUrl(u){return typeof u==="string"&&/^https?:\/\//i.test(u)?u:""}
+function norm(s){return String(s||"").replace(/[đĐ]/g,"d").replace(/[łŁ]/g,"l").normalize("NFD").replace(/[̀-ͯ]/g,"").normalize("NFC").toLowerCase()}
+function slug(s){return norm(s).replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")}
+function ts(v){var t=Date.parse(v);return isNaN(t)?0:t}
+function p2(n){return String(n).padStart(2,"0")}
+function hm(d){return p2(d.getHours())+":"+p2(d.getMinutes())}
+var fWd=new Intl.DateTimeFormat("en-GB",{weekday:"long"});
+var fDay=new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"short"});
+var fDayY=new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"short",year:"numeric"});
+var fLong=new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"long",year:"numeric"});
+var fMon=new Intl.DateTimeFormat("en-GB",{month:"long",year:"numeric"});
+function dm(d){return fDay.format(d)}
+function dmy(d){return fDayY.format(d)}
+function sameDay(a,b){return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate()}
+function when(t){var d=new Date(t);return sameDay(d,new Date())?hm(d):dm(d)+" "+hm(d)}
+function ago(t){var m=Math.round((Date.now()-t)/60000);if(m<1)return"just now";if(m<60)return m+" min ago";var h=Math.round(m/60);if(h<24)return h+" h ago";var d=Math.round(h/24);return d+(d===1?" day ago":" days ago")}
+function timeShort(t){return Date.now()-t<864e5?ago(t):dm(new Date(t))}
+function dayKey(t){var d=new Date(t);return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())}
+function dayLabel(t){var d=new Date(t);var s=fWd.format(d)+", "+fLong.format(d);return sameDay(d,new Date())?"Today · "+s:s}
+function vnDayLabel(k){var p=k.split("-");return dayLabel(new Date(+p[0],+p[1]-1,+p[2],12).getTime())}
+function host(u){try{return new URL(u).hostname.replace(/^www\./,"")}catch(e){return""}}
+function ft(x){var p=ts(x.p),a=ts(x.at);return p&&(!a||p<=a+36e5)?p:a}
+function byFt(a,b){return ft(b)-ft(a)||(b.sc||0)-(a.sc||0)}
+function nk(x){if(x&&KMAP[x.k])x.k=KMAP[x.k];return x}
+function tt(x){return x.te||x.t}
+function tx(x){return x.xe||x.x}
+function fhay(x){return norm([x.t,x.te,x.x,x.xe,x.s,x.d,(x.n||[]).join(" "),KIND_LABEL[x.k]||x.k].join(" "))}
+function catLabel(c){for(var i=0;i<CATS.length;i++)if(CATS[i][0]===c)return CATS[i][1];return""}
+function catKind(c){for(var i=0;i<CATS.length;i++)if(CATS[i][0]===c)return CATS[i][2];return""}
+function inCat(x,c){if(c==="podcasts")return x.k==="Podcast"||x.m==="a";if(c==="video")return x.k==="Video"||x.m==="v";return(x.k||"News")===catKind(c)}
+function kindTxt(x){var k=KIND_LABEL[x.k||"News"]||x.k;if(x.m==="v"&&x.k!=="Video")k+=" · Video";else if(x.m==="a"&&x.k!=="Podcast")k+=" · Podcast";return k}
+function catOfItem(x){for(var i=0;i<CATS.length;i++)if(CATS[i][2]===(x.k||"News"))return CATS[i][0];return"industry"}
+function plural(n,one,many){return n+" "+(n===1?one:many)}
+
+/* ---------- saved stories (this device) ---------- */
+function loadSaved(){try{var v=JSON.parse(localStorage.getItem(SAVE_KEY)||"[]");return Array.isArray(v)?v:[]}catch(e){return[]}}
+function storeSaved(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(saved.slice(0,500)))}catch(e){}}
+function isSaved(kind,id){return saved.some(function(s){return s.kind===kind&&s.id===id})}
+function toggleSave(kind,id){
+  var i=saved.findIndex(function(s){return s.kind===kind&&s.id===id});
+  if(i>-1){saved.splice(i,1);storeSaved();return false}
+  var snap=null;
+  if(kind==="a"){var a=D.arts.filter(function(x){return x.id===id})[0];if(a)snap={kind:"a",id:id,t:a.title,s:a.source,f:a.format}}
+  else{var x=findFeed(id);if(x)snap={kind:"f",id:id,t:x.t,te:x.te,tr:x.tr,u:x.u,s:x.s||x.d,d:x.d,k:x.k,m:x.m,p:x.p,at:x.at,n:x.n,gn:x.gn,i:x.i,l:x.l,x:x.x,xe:x.xe,au:x.au,du:x.du}}
+  if(!snap)return false;
+  snap.savedAt=new Date().toISOString();saved.unshift(snap);storeSaved();return true;
+}
+function saveBtn(kind,id,big){var on=isSaved(kind,id);return'<button type="button" class="'+(big?"ghost":"sv")+'" data-save="'+kind+":"+esc(id)+'" aria-pressed="'+on+'" aria-label="Save this story for later">'+(on?"★ Saved":"☆ Save")+"</button>"}
+
+/* ---------- story data ---------- */
+function feedAll(){
+  var map=new Map();
+  D.flatest.forEach(function(x){map.set(x.id,x)});
+  Object.keys(D.fdays).forEach(function(k){(D.fdays[k]||[]).forEach(function(x){if(!map.has(x.id))map.set(x.id,x)})});
+  return Array.from(map.values()).sort(byFt);
+}
+function findFeed(id){var all=feedAll();for(var i=0;i<all.length;i++)if(all[i].id===id)return all[i];var f=D.film||[];for(var j=0;j<f.length;j++)if(f[j].id===id)return f[j];return null}
+// General film news (data/film/latest.json): film outlets' stories that are not about cinematography. Kept apart:
+// shown only in the Film news blocks and page, never in the cinematography lists, Tech, Reels "All" or the ticker.
+function filmAll(){return D.film||[]}
+function applyFilm(v){D.film=(Array.isArray(v)?v:[]).map(function(x){x=nk(x);x.fz=1;return x}).sort(byFt)}
+function wlFind(name){var k=norm(name).trim(),s=slug(name);return wlNames().filter(function(w){return slug(w.name)===s||norm(w.name)===k||(w.hints||[]).some(function(h){return norm(String(h).replace(/^[a-z]{2}(-[A-Za-z]{2})?:/,""))===k})})[0]||null}
+function festFilms(){var out=[];festList().forEach(function(e){(e.films||[]).forEach(function(f){out.push({e:e,f:f})})});return out}
+
+/* ---------- toast ---------- */
+function toast(text,onClick,sticky){
+  var b=$("toast");b.textContent=text;b.hidden=false;
+  b.onclick=function(){b.hidden=true;if(onClick)onClick()};
+  clearTimeout(toastTimer);if(!sticky)toastTimer=setTimeout(function(){b.hidden=true},onClick?15000:9000);
+}
+function markFresh(ids){ids.forEach(function(id){fresh.add(id)});setTimeout(function(){ids.forEach(function(id){fresh.delete(id)})},5000)}
+function getJSON(p){return fetch("data/"+p+"?t="+Math.floor(Date.now()/60000),{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
+function settle(ps){return Promise.all(ps.map(function(p){return p.then(function(v){return{ok:true,v:v}},function(e){return{ok:false,e:e}})}))}
+function applyFeed(list,announce){
+  list=Array.isArray(list)?list.map(nk):[];
+  if(announce&&seenF){
+    var nw=list.filter(function(x){return!seenF.has(x.id)});
+    if(nw.length)markFresh(nw.map(function(x){return x.id}));
+  }
+  seenF=new Set(list.map(function(x){return x.id}));
+  D.flatest=list;
+}
+var scopeReq=false,logReq=false;
+function ensureScopeData(){
+  if(scopeReq)return;scopeReq=true;
+  settle([getJSON("feed/state.json"),getJSON("feed/domains.json")]).then(function(r){
+    D.fstate=r[0].ok?r[0].v:false;D.fdom=r[1].ok?r[1].v:{items:{}};
+    if(ui.r.v==="scope"||ui.r.v==="dop"||ui.r.v==="watch")renderView();
+  });
+}
+function ensureLogData(){
+  if(logReq)return;logReq=true;
+  getJSON("feed/runs.json").then(function(v){D.fruns=Array.isArray(v)?v:[]},function(){D.fruns=[]}).then(function(){if(ui.r.v==="log")renderLog()});
+}
+function loadFest(){return getJSON("festivals.json").then(function(v){D.fest=v&&Array.isArray(v.festivals)?v:false},function(){D.fest=false})}
+// Error boundary: the news files could not be fetched, or came back broken. Shows a clear message with Retry
+// instead of empty lists and zero counts.
+// With the error banner up and nothing loaded, the empty home blocks (Just in, Most mentioned, festivals,
+// watchlist…) are hidden so only the message and Retry show; they come back with the data.
+function homeBlocks(on){
+  Array.prototype.forEach.call($("v-home").children,function(el){
+    if(el.id==="homeH1")return;
+    if(!on){if(!el.hidden){el.hidden=true;el.dataset.errHidden="1"}}
+    else if(el.dataset.errHidden){el.hidden=false;delete el.dataset.errHidden}
+  });
+}
+function showLoadError(msg){$("errMsg").textContent=msg;$("errWrap").hidden=false;if(!D.flatest.length)homeBlocks(false)}
+function hideLoadError(){$("errWrap").hidden=true;homeBlocks(true)}
+function loadAll(){
+  var timer=setTimeout(function(){if(!loaded){conn="off";refresh();showLoadError("The server is taking too long to answer. Check your connection and try again.")}},10000);
+  loadFest().then(function(){if(loaded)refresh()});
+  getJSON("film/latest.json").then(applyFilm,function(){if(D.film===null)D.film=[]}).then(function(){if(loaded)refresh()});
+  return settle([getJSON("feed/index.json"),getJSON("feed/latest.json"),getJSON("articles.json"),getJSON("watchlist.json")]).then(function(r){
+    clearTimeout(timer);
+    if(r[0].ok)D.fidx=r[0].v;
+    if(r[1].ok)applyFeed(r[1].v,false);
+    if(r[2].ok)D.arts=(Array.isArray(r[2].v)?r[2].v:[]).slice().sort(function(a,b){return ts(b.addedAt)-ts(a.addedAt)});
+    D.wl=r[3].ok?r[3].v:{names:[]};
+    loaded=true;lastPoll=Date.now();
+    conn=r[0].ok||r[1].ok?"live":"off";
+    var broken=r[1].ok&&!Array.isArray(r[1].v);
+    if(!r[0].ok&&!r[1].ok)showLoadError(navigator.onLine?"The news files could not be fetched. GitHub Pages may be busy: try again in a moment.":"You are offline. Connect and try again.");
+    else if(broken)showLoadError("The news file came back damaged. Try again in a moment.");
+    else hideLoadError();
+    refresh();
+  });
+}
+// New data on the server: a banner offers it ("New stories available — Refresh"); the page changes only when the
+// reader taps it, so nothing moves under them while they read. The service worker also tells open tabs when it
+// fetched a newer index.
+var pendingIdx=null;
+function offerUpdate(fi){
+  if(D.fidx&&fi&&fi.updatedAt===D.fidx.updatedAt)return;
+  pendingIdx=fi||pendingIdx||{};
+  toast("New stories available — Refresh",applyUpdate,true);
+}
+function applyUpdate(){
+  var fi=pendingIdx;pendingIdx=null;
+  return(fi&&fi.updatedAt?Promise.resolve(fi):getJSON("feed/index.json")).then(function(fi){
+    D.fidx=fi;
+    var today=fi.days&&fi.days[0]?fi.days[0][0]:"";
+    if(today&&D.fdays[today])delete D.fdays[today];
+    if(D.fstate!==null)scopeReq=false;
+    if(D.fruns!==null)logReq=false;
+    return settle([getJSON("feed/latest.json"),getJSON("watchlist.json"),getJSON("festivals.json"),getJSON("film/latest.json")]).then(function(r){
+      if(r[1].ok)D.wl=r[1].v;
+      if(r[3].ok)applyFilm(r[3].v);
+      if(r[2].ok&&r[2].v&&Array.isArray(r[2].v.festivals))D.fest=r[2].v;
+      if(r[0].ok)applyFeed(r[0].v,true);
+      refresh();
+      if(ui.r.v==="scope"||ui.r.v==="watch"||ui.r.v==="dop")ensureScopeData();
+      if(ui.r.v==="log")ensureLogData();
+    });
+  }).catch(function(){toast("Could not load the new stories. Try again in a moment.")});
+}
+function poll(){
+  if(polling||document.hidden||!loaded)return;
+  polling=true;lastPoll=Date.now();
+  getJSON("feed/index.json").then(function(fi){
+    conn="live";hideLoadError();
+    if(!D.fidx||fi.updatedAt!==D.fidx.updatedAt){if(D.flatest.length)offerUpdate(fi);else{pendingIdx=fi;return applyUpdate()}}
+    renderChrome();
+  },function(){conn="off";renderChrome()}).then(function(){polling=false},function(){polling=false});
+  if(!D.flatest.length)loadAll();
+}
+
+// Owner-only elements ship with hidden in the HTML (no flash for public readers) and are shown here only in owner mode
+function applyAdmin(){document.documentElement.classList.toggle("admin",G.admin);document.querySelectorAll(".admin-only").forEach(function(el){el.hidden=!G.admin})}
+// Backup: saved stories and podcast positions in one versioned JSON file; import checks the file, then merges
+// (no duplicates, nothing deleted; the more recent podcast position wins)
+var BK_VERSION=1;
+function bkMsg(t,bad){var m=$("bkMsg");m.hidden=false;m.className="msg "+(bad?"bad":"ok");m.textContent=t}
+function bkCheck(d){
+  if(!d||typeof d!=="object"||Array.isArray(d))return"This is not a DoP Gazette backup file.";
+  if(d.version!==BK_VERSION)return"Unsupported backup version ("+esc(String(d.version))+").";
+  if(!Array.isArray(d.saved))return"The backup has no list of saved stories.";
+  if(d.podcastProgress!==undefined&&(typeof d.podcastProgress!=="object"||Array.isArray(d.podcastProgress)||d.podcastProgress===null))return"The podcast positions in the backup are malformed.";
+  return"";
+}
+
+export { $, ALL, PAGE, POLL_MS, REPO, CATS, PILLS, isPill, pillLabel, catHref, catCrumb, TECH_TAGS, TECH_LABEL, KIND_LABEL, KMAP, LANG, VIA, VIEWS, SAVE_KEY, ADMIN_KEY, HOME_SVG, SEARCH_SVG, PLAY_SVG, D, ui, conn, loaded, seenF, fresh, saved, dayPromises, toastTimer, lastPoll, polling, reduce, G, esc, safeUrl, norm, slug, ts, p2, hm, fWd, fDay, fDayY, fLong, fMon, dm, dmy, sameDay, when, ago, timeShort, dayKey, dayLabel, vnDayLabel, host, ft, byFt, nk, tt, tx, fhay, catLabel, catKind, inCat, kindTxt, catOfItem, plural, loadSaved, storeSaved, isSaved, toggleSave, saveBtn, feedAll, findFeed, filmAll, applyFilm, wlFind, festFilms, toast, markFresh, getJSON, settle, applyFeed, scopeReq, logReq, ensureScopeData, ensureLogData, loadFest, homeBlocks, showLoadError, hideLoadError, loadAll, pendingIdx, offerUpdate, applyUpdate, poll, applyAdmin, BK_VERSION, bkMsg, bkCheck };
