@@ -974,11 +974,16 @@ function loadReadability(){
   rdLib=new Promise(function(res,rej){var sc=document.createElement("script");sc.src=RD_LIB;sc.async=true;sc.onload=function(){window.Readability?res(window.Readability):rej(new Error("reader script"))};sc.onerror=function(){rdLib=null;rej(new Error("reader script"))};document.head.appendChild(sc)});
   return rdLib;
 }
-function tryJina(u){
+// Jina Reader answers in JSON; its own refusals (rate limit, quota) are retried once after a short pause
+function tryJina(u,again){
   return tfetch(JINA+u,{headers:{Accept:"application/json","X-Return-Format":"html","X-Remove-Selector":RD_REMOVE}},45000).then(function(r){
-    if(r.status===429)throw new Error("busy");
-    if(r.status===401||r.status===402||r.status===403||r.status===451)throw new Error("refused");
+    if(r.status===429||r.status===401||r.status===402||r.status===403||r.status===451||r.status>=500)return r.json().catch(function(){return{}}).then(function(j){
+      var e=new Error(r.status===429?"busy":r.status>=500?"service":"service-refused");e.code=r.status;e.detail=String((j&&(j.readableMessage||j.message))||"").replace(/\s+/g," ").slice(0,160);throw e;
+    });
     return r.json().catch(function(){throw new Error("no answer")});
+  }).catch(function(e){
+    if(!again&&/^(busy|service|service-refused|network|no answer)$/.test(e.message))return new Promise(function(res){setTimeout(res,1800)}).then(function(){return tryJina(u,true)});
+    throw e;
   }).then(function(j){
     var d=(j&&j.data)||{},html=String(d.html||""),title=String(d.title||"");
     if(!html)throw new Error(j&&+j.code===403?"refused":"no answer");
@@ -1060,7 +1065,8 @@ function showText(x,r,quiet){
 }
 function showFail(x,e){
   var el=$("rdBody");if(!el)return;var m=e&&e.message;
-  var why={busy:"The reader service is busy right now (it allows about 20 pages a minute). Try again in a minute.",blocked:"This site blocks automated readers, so the text can only be read on the original page.",refused:"This site doesn’t let reader services fetch its pages.","no article":"No article text was found on the page (it may be a video page, a gallery, a forum thread or behind a paywall).","not found":"The original page was not found.","timed out":"The original page took too long to load."}[m]||"The text could not be fetched"+(m?" ("+esc(m)+")":"")+".";
+  var code=e&&e.code?" (HTTP "+e.code+(e.detail?": "+esc(e.detail):"")+")":"";
+  var why={busy:"The reader service (Jina Reader) is busy right now; it allows about 20 pages a minute. Try again in a minute.",service:"The reader service (Jina Reader) is having trouble"+code+". Try again in a minute.","service-refused":"The reader service (Jina Reader) turned this request down"+code+". Try again in a minute, or read it on the original page.",network:"The reader service could not be reached (no connection, or a content blocker stopped r.jina.ai).",blocked:"This site blocks automated readers, so the text can only be read on the original page.",refused:"This site doesn’t let reader services fetch its pages.","no article":"No article text was found on the page (it may be a video page, a gallery, a forum thread or behind a paywall).","not found":"The original page was not found.","timed out":"The original page took too long to load.","reader script":"The reader script could not be loaded. Reload the page and try again."}[m]||"The text could not be fetched"+(m?" ("+esc(m)+")":"")+".";
   el.innerHTML=rdLede(x)+'<div class="rd-fail"><p>'+why+'</p><button type="button" class="ghost" data-rd="retry">Try again</button></div>';
 }
 // Translation: block by block (paragraphs, headings, list items), in batches of about 3,500 characters
