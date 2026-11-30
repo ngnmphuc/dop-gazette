@@ -28,7 +28,8 @@ function ordinal(n) {
   return n + (s[(v - 20) % 10] || s[v] || s[0]);
 }
 function titlesFor(f, year) {
-  return [].concat(f.title).map((t) => t.replace("{year}", String(year)).replace("{ord}", f.ordBase ? ordinal(year - f.ordBase) : ""));
+  // {prev}: pages named after the year of the films honoured (2025 American Society of Cinematographers Awards = 2026 ceremony)
+  return [].concat(f.title).map((t) => t.replace("{year}", String(year)).replace("{prev}", String(year - 1)).replace("{ord}", f.ordBase ? ordinal(year - f.ordBase) : ""));
 }
 const key = (t) => norm(t).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 const iso = (d) => d.toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -109,7 +110,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     // Some edition pages carry dates copied from an earlier year: trust Wikidata instead
     if (dates && !String(dates.start).startsWith(String(y))) dates = null;
     const ed = {
-      id: f.id, name: f.name, short: f.short, country: f.country, focus: f.focus || undefined, tier: f.tier || undefined, kind: f.kind || undefined,
+      id: f.id, name: f.name, short: f.short, country: f.country, focus: f.focus || undefined, tier: f.tier || undefined, kind: f.kind || undefined, media: f.media || undefined,
       edition: e.title, year: y, url: wpUrl(e.title), qid: e.qid,
       start: dates?.start || "", end: dates?.end || "", site: "",
       prize: f.prize, sections: [], films: [], cine: [], winners: [],
@@ -117,10 +118,14 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
 
     if (f.grid) {
       // Awards ceremony laid out as a grid of categories (Golden Horse): nominees = the line-up.
-      const reF = new RegExp(f.grid.films, "i"), reC = new RegExp(f.grid.cine, "i");
-      const gi = secs.findIndex((s) => /winners and nominees|nominees|^awards$/i.test(s.name));
+      const reF = new RegExp(f.grid.films || "^$", "i"), reC = new RegExp(f.grid.cine || "cinematograph|photography", "i");
+      const gi = secs.findIndex((s) => /winners and nominees|nominees|nominations|^awards$|^winners$/i.test(s.name));
       const grid = awardsFromGrid(gi > -1 ? textOf(gi, true) : wt);
-      const cat = grid.find((g) => reF.test(g.a));
+      const cat = grid.find((g) => reF.test(g.a)) || grid[0];
+      // Every category with its nominees (the winner flagged); the main one is the line-up below
+      const cut = (t, n) => (t.length > n ? t.slice(0, n - 1).replace(/[\s,;]+\S*$/, "") + "…" : t);
+      // At most 30 categories, plus every cinematography one (the Canadian Screen Awards have 140)
+      ed.cats = grid.filter((g, i) => i < 30 || f.allCine || reC.test(g.a) || isCine(g.a)).map((g) => ({ a: g.a, cine: f.allCine || reC.test(g.a) || isCine(g.a) || undefined, n: g.items.slice(0, 16).map((it) => ({ t: it.films[0] || "", who: cut(it.who, 140), w: it.winner ? 1 : undefined })) }));
       if (cat) {
         ed.sections.push(cat.a);
         for (const it of cat.items) {
@@ -129,7 +134,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
         }
       }
       for (const g of grid) {
-        if (reC.test(g.a) || isCine(g.a)) {
+        if (f.allCine ? g === cat : reC.test(g.a) || isCine(g.a)) {
           for (const it of g.items) ed.cine.push({ a: g.a, who: it.who, film: it.films[0] || "", winner: it.winner });
         }
         const w = g.items.find((x) => x.winner);
@@ -190,6 +195,13 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
         if (hit && ed.winners.length < 14) ed.winners.push(a);
         if (isCine(a.a)) ed.cine.push({ a: a.a, who: a.who, film: a.films[0] || "", winner: true });
       }
+    }
+    // Prize categories for the line-up page: each prize with the competition film(s) it went to
+    ed.cats = [];
+    for (const w of ed.winners) {
+      let c = ed.cats.find((x) => x.a === w.a);
+      if (!c) ed.cats.push((c = { a: w.a, cine: isCine(w.a) || undefined, n: [] }));
+      for (const t of w.films.length ? w.films : [""]) c.n.push({ t, who: String(w.who || "").slice(0, 160), w: 1 });
     }
     // Prizes marked only by the row colour (Camerimage frogs), or a winner highlight with no awards list yet
     for (const fm of ed.films) {
@@ -257,7 +269,10 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     const cl = claims[e.qid] || {};
     e.start ||= day(cl.P580) || day(cl.P585);
     e.end ||= day(cl.P582) || e.start;
-    e.site = site(cfg.festivals.find((f) => f.id === e.id)?.qid);
+    // A start years before the edition (Satellite Awards on Wikidata) is not this edition's: keep the end only
+    if (e.start && e.year && +e.start.slice(0, 4) < e.year - 1) e.start = e.end;
+    const fc = cfg.festivals.find((f) => f.id === e.id);
+    e.site = fc?.site || site(fc?.qid);
   }
   comingUp = comingUp.filter((e) => e.start && Date.parse(e.start) > now.getTime());
 
@@ -375,19 +390,20 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   const dstr = (ms) => new Date(ms).toISOString().slice(0, 10);
   const upcoming = [];
   const tracked = cfg.festivals.filter((x) => x.tier === "A" || x.tier === "major" || x.tier === "awards")
-    .concat((cfg.ceremonies || []).map((c) => ({ ...c, tier: "awards", ceremony: true })));
+    .concat((cfg.ceremonies || []).map((c) => ({ ...c, tier: c.tier || "awards", ceremony: (c.tier || "awards") === "awards" })));
   for (const f of tracked) {
     const known = new Map(); // year → { start, end, src }
     const add = (y, start, end, src) => { if (y && start && !known.has(y)) known.set(y, { start, end: end || start, src }); };
     for (const [y, d] of Object.entries(f.dates || {})) add(+y, d[0], d[1], f.datesSrc?.[y] || "");
-    if (f.tier !== "awards") {
-      const ed = editions.find((e) => e.id === f.id);
-      if (ed) add(ed.year, ed.start, ed.end, ed.url);
-      for (const c of comingUp.filter((c) => c.id === f.id)) add(c.year, c.start, c.end, c.url);
-    }
+    // Awards: an edition's dates count only when they are the ceremony (at most 3 days); Wikidata often gives the
+    // eligibility or nomination period instead
+    const ok = (e) => f.tier !== "awards" || (e.start && Date.parse(e.end || e.start) - Date.parse(e.start) <= 3 * DAY);
+    const ed = editions.find((e) => e.id === f.id);
+    if (ed && ok(ed)) add(ed.year, ed.start, ed.end, ed.url);
+    for (const c of comingUp.filter((c) => c.id === f.id && ok(c))) add(c.year, c.start, c.end, c.url);
     const site = f.site || (() => { const v = claims[f.qid]?.P856?.find((c) => c.rank !== "deprecated")?.mainsnak?.datavalue?.value; return typeof v === "string" && /^https?:\/\//.test(v) ? v : ""; })();
-    const wpT = f.wpTitle || (f.ceremony ? f.wp : "");
-    const base = { id: f.id, name: f.name, short: f.short, country: f.country, tier: f.tier, kind: f.kind || undefined, focus: f.focus || undefined, ceremony: f.ceremony || undefined, site, wp: wpT ? wpUrl(wpT) : "" };
+    const wpT = f.wpTitle || (!f.title ? f.wp : "") || "";
+    const base = { id: f.id, name: f.name, short: f.short, country: f.country, tier: f.tier, kind: f.kind || undefined, media: f.media || undefined, focus: f.focus || undefined, ceremony: f.ceremony || f.tier === "awards" || undefined, site, wp: wpT ? wpUrl(wpT) : "" };
     if (!known.size) {
       if (f.tba) upcoming.push({ ...base, year: f.tba[0], dates: "tba", note: f.tba[1], noteSrc: f.tba[2] || "", status: "upcoming" });
       continue;
@@ -414,7 +430,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     }
     const lineup = editions.find((x) => x.id === f.id && x.year === e.year && x.films.length >= 3);
     if (lineup) e.lineup = lineup.films.length;
-    const ep = f.ceremony ? null : [...exist.entries()].find(([t, v]) => v && titlesFor(f, e.year).includes(t));
+    const ep = !f.title ? null : [...exist.entries()].find(([t, v]) => v && titlesFor(f, e.year).includes(t));
     if (ep) e.page = wpUrl(ep[1].title);
     e.status = e.start && Date.parse(e.start) <= t0 ? "now" : "upcoming";
     upcoming.push(e);

@@ -291,51 +291,102 @@ export function awardsFromBullets(wt) {
   return out;
 }
 
-/** Bảng giải dạng lưới (Golden Horse): ô {{Award category|màu|Tên giải}} rồi danh sách người thắng (in đậm) và đề cử. */
+// Index of the "}}" that closes a template whose "{{" came before `from` (nested templates skipped), or -1.
+function templateEnd(s, from) {
+  let d = 1;
+  for (let i = from; i < s.length - 1; i++) {
+    if (s[i] === "{" && s[i + 1] === "{") { d++; i++; }
+    else if (s[i] === "}" && s[i + 1] === "}") { d--; if (!d) return i; i++; }
+  }
+  return -1;
+}
+// Nominee bullets of one category. The winner is set in bold, or marked with ‡ / {{double dagger}} / {{blue ribbon}}.
+function gridItems(body) {
+  const items = [];
+  for (const raw of String(body).split("\n")) {
+    const m = raw.match(/^\s*(\*+)\s*(.*)$/);
+    if (!m) continue;
+    let txt = stripRefs(m[2]);
+    const winner = /'''|‡|\{\{\s*(double[ -]?dagger|blue ribbon|won)\b/i.test(txt);
+    txt = txt.replace(/\{\{\s*(double[ -]?dagger|blue ribbon|won)\b[^}]*\}\}/gi, "").replace(/‡/g, "");
+    const plain = txt.replace(/'''(?!')/g, "");
+    const films = [...plain.matchAll(/''(?!')(.+?)''(?!')/g)].map((x) => clean(x[1])).filter(Boolean);
+    const who = clean(plain.replace(/''(?!')(.+?)''(?!')/g, " ").replace(/\s[–—-]\s/g, " "));
+    const link = firstLink(plain.match(/''(?!')(.+?)''(?!')/)?.[1] || "");
+    if (films.length || who) items.push({ films, who, winner, wp: link });
+  }
+  return items;
+}
+// Cells of a table row: [{head, text}]; "!!" and "||" separate cells written on one line.
+function rowCells(row) {
+  const cells = [];
+  for (const line of row.split("\n")) {
+    if (/^\s*!/.test(line)) for (const c of splitTop(line.replace(/^\s*!/, ""), "!!")) cells.push({ head: true, text: c });
+    else if (/^\s*\|(?![-}+])/.test(line)) {
+      const body = line.replace(/^\s*\|/, "");
+      for (const c of splitTop(body, "||")) cells.push({ head: false, text: c });
+    }
+    else if (cells.length) cells[cells.length - 1].text += "\n" + line;
+  }
+  return cells;
+}
+// Label of a header cell: "{{Award category|colour|[[…|Best Film]]}}" or "style=… | [[…|Best Film]]"
+function headLabel(c) {
+  const k = c.search(/\{\{\s*Award category\s*\|/i);
+  if (k > -1) { const e = templateEnd(c, k + 2); return clean(splitTop(c.slice(k + 2, e < 0 ? c.length : e), "|").slice(2).join("|")); }
+  const parts = splitTop(c.split("\n")[0], "|");
+  return clean(parts[parts.length - 1]);
+}
+// A cell's value without its attributes ("style=… | value")
+function cellValue(t) { const p = splitTop(t, "|"); return p.length > 1 && /=/.test(p[0]) && !/\[\[|''/.test(p[0]) ? p.slice(1).join("|") : t; }
+
+/** Categories and nominees on an awards page (Academy Awards, BAFTA, Emmys, Golden Horse, ASC…):
+ *  [{a: category, items: [{films, who, winner, wp}]}]. Reads the usual layouts: a {{Award category}} cell over its
+ *  nominee list; a row of header cells over a row of nominee lists; or a table per category under its own heading,
+ *  the winner's row coloured or bold (European Film Awards). */
 export function awardsFromGrid(wt) {
+  wt = String(wt);
   const out = [];
-  const parts = String(wt).split(/\{\{\s*Award category\s*\|/i).slice(1);
-  for (const p of parts) {
-    const close = p.indexOf("}}");
-    const head = p.slice(0, close);
-    const label = clean(splitTop(head, "|").slice(1).join("|"));
-    const body = p.slice(close + 2).split(/\n\s*\|/)[0];
-    const items = [];
-    for (const raw of body.split("\n")) {
-      const m = raw.match(/^(\*+)\s*(.*)$/);
-      if (!m) continue;
-      const txt = stripRefs(m[2]);
-      const winner = m[1].length === 1 && /'''/.test(txt);
-      const films = [...txt.replace(/'''(?!')/g, "").matchAll(/''(?!')(.+?)''(?!')/g)].map((x) => clean(x[1]));
-      const who = clean(txt.replace(/'''(?!')/g, "").replace(/''(?!')(.+?)''(?!')/g, " ").replace(/\s[–—-]\s/g, " "));
-      const link = firstLink(txt.replace(/'''(?!')/g, "").match(/''(?!')(.+?)''(?!')/)?.[1] || "");
-      items.push({ films, who, winner, wp: link });
-    }
-    if (label && items.length) out.push({ a: label, items });
-    else if (label) out.push({ a: label, items: [], pending: true });
+  const add = (a, items) => { if (a && items.length && !out.some((g) => g.a === a)) out.push({ a, items }); };
+  // 1. {{Award category|colour|Name}} followed by its bullets in the same cell
+  const re = /\{\{\s*Award category\s*\|/gi;
+  let m;
+  while ((m = re.exec(wt))) {
+    const end = templateEnd(wt, m.index + 2);
+    if (end < 0) break;
+    const label = clean(splitTop(wt.slice(m.index + 2, end), "|").slice(2).join("|"));
+    add(label, gridItems(wt.slice(end + 2).split(/\n\s*[|!]/)[0]));
   }
-  // Some pages put a row of category headers above a row of nominee lists (Blue Dragon):
-  // pair them column by column.
-  if (out.some((g) => g.pending)) {
-    const rows = String(wt).split(/^\s*\|-.*$/m).map((row) => {
-      const cells = [];
-      for (const line of row.split("\n")) {
-        if (/^\s*[|!](?![-}])/.test(line)) cells.push(line.replace(/^\s*[|!]/, ""));
-        else if (cells.length) cells[cells.length - 1] += "\n" + line;
-      }
-      return cells;
-    });
+  // 2. A row of header cells over a row of nominee cells, paired column by column
+  for (const table of wt.split(/^\s*\{\|/m).slice(1)) {
+    const rows = table.split(/^\s*\|\}/m)[0].split(/^\s*\|-.*$/m).map(rowCells);
     for (let r = 0; r + 1 < rows.length; r++) {
-      const heads = rows[r].map((c) => (/\{\{\s*Award category\s*\|/i.test(c) && !/^\*/m.test(c) ? clean(splitTop(c.slice(c.search(/\{\{\s*Award category\s*\|/i) + 2, c.lastIndexOf("}}")), "|").slice(2).join("|")) : null));
-      if (!heads.some(Boolean)) continue;
-      rows[r + 1].forEach((cell, k) => {
-        const g = heads[k] && out.find((x) => x.pending && x.a === heads[k]);
-        if (!g) return;
-        g.items = awardsFromGrid("{{Award category|x|" + heads[k] + "}}\n" + cell.replace(/^[^\n*]*\|\s*(?=\n|\*)/, ""))[0]?.items || [];
-      });
+      const heads = rows[r];
+      if (!heads.length || !heads.every((c) => c.head || (/\{\{\s*Award category/i.test(c.text) && !/^\s*\*/m.test(c.text)))) continue;
+      const next = rows[r + 1];
+      if (!next.some((c) => /^\s*\*/m.test(c.text))) continue;
+      heads.forEach((h, k) => { if (next[k]) add(headLabel(h.text), gridItems(cellValue(next[k].text))); });
     }
   }
-  return out.filter((g) => g.items.length).map(({ pending, ...g }) => g);
+  if (out.length >= 3) return out;
+  // 3. One table per category under its heading; the winner's row is coloured or bold
+  const secs = [...wt.matchAll(/^(={2,6})\s*(.+?)\s*\1\s*$/gm)];
+  secs.forEach((h, i) => {
+    const body = wt.slice(h.index + h[0].length, i + 1 < secs.length ? secs[i + 1].index : wt.length);
+    const t = body.indexOf("{|");
+    if (t < 0) return;
+    const rows = body.slice(t).split(/^\s*\|\}/m)[0].split(/^\s*\|-.*$/m).map(rowCells).filter((r) => r.length && !r.every((c) => c.head));
+    const items = rows.map((r) => {
+      const winner = r.some((c) => /background|'''/i.test(c.text));
+      const vals = r.map((c) => cellValue(c.text));
+      const films = vals.flatMap((v) => [...v.replace(/'''(?!')/g, "").matchAll(/''(?!')(.+?)''(?!')/g)].map((x) => clean(x[1]))).filter(Boolean).slice(0, 1);
+      const who = vals.filter((v) => !/''/.test(v.replace(/'''(?!')/g, ""))).map(clean).filter(Boolean).join(", ");
+      const link = firstLink(vals.find((v) => /''/.test(v)) || "");
+      return { films, who, winner, wp: link };
+    }).filter((x) => x.films.length || x.who);
+    if (items.length >= 2 && !/^(references|see also|nominations and wins|multiple|wins by|by network|by program)/i.test(h[2])) add(clean(h[2]), items);
+  });
+  return out;
 }
 
 /** The first {{Infobox …}} block (without the outer braces), or "". */
