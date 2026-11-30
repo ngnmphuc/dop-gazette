@@ -1,12 +1,13 @@
 {
- "updatedAt": "2026-11-30T11:19:11Z",
- "source": "Wikipedia (line-ups, awards, film infoboxes, genres, posters) and Wikidata (dates, websites, genres)",
+ "updatedAt": "2026-11-30T12:46:23Z",
+ "source": "Wikipedia (line-ups, awards, film infoboxes, genres, posters) and Wikidata (dates, websites, genres); FIAPF's A-list and calendar; official announcements",
  "festivals": [
   {
    "id": "blue-dragon",
    "name": "Blue Dragon Film Awards",
    "short": "Blue Dragon",
    "country": "South Korea",
+   "tier": "awards",
    "edition": "47th Blue Dragon Film Awards",
    "year": 2026,
    "url": "https://en.wikipedia.org/wiki/47th_Blue_Dragon_Film_Awards",
@@ -296,6 +297,7 @@
    "name": "Golden Horse Awards",
    "short": "Golden Horse",
    "country": "Taiwan",
+   "tier": "awards",
    "edition": "63rd Golden Horse Awards",
    "year": 2026,
    "url": "https://en.wikipedia.org/wiki/63rd_Golden_Horse_Awards",
@@ -577,6 +579,7 @@
    "name": "Tokyo International Film Festival",
    "short": "Tokyo",
    "country": "Japan",
+   "tier": "A",
    "edition": "39th Tokyo International Film Festival",
    "year": 2026,
    "url": "https://en.wikipedia.org/wiki/39th_Tokyo_International_Film_Festival",
@@ -923,6 +926,7 @@
    "name": "Asia Pacific Screen Awards",
    "short": "APSA",
    "country": "Australia",
+   "tier": "awards",
    "edition": "19th Asia Pacific Screen Awards",
    "year": 2026,
    "url": "https://en.wikipedia.org/wiki/19th_Asia_Pacific_Screen_Awards",
@@ -1168,6 +1172,7 @@
    "name": "Busan International Film Festival",
    "short": "Busan",
    "country": "South Korea",
+   "tier": "A",
    "edition": "31st Busan International Film Festival",
    "year": 2026,
    "url": "https://en.wikipedia.org/wiki/31st_Busan_International_Film_Festival",
@@ -1496,6 +1501,7 @@
    "name": "San Sebastián International Film Festival",
    "short": "San Sebastián",
    "country": "Spain",
+   "tier": "A",
    "edition": "74th San Sebastián International Film Festival",
    "year": 2026,
    "url": "https://en.wikipedia.org/wiki/74th_San_Sebasti%C3%A1n_International_Film_Festival",
@@ -1949,6 +1955,7 @@
    "name": "Toronto International Film Festival",
    "short": "TIFF",
    "country": "Canada",
+   "tier": "A",
    "edition": "2026 Toronto International Film Festival",
    "year": 2026,
    "url": "https://en.wikipedia.org/wiki/2026_Toronto_International_Film_Festival",
@@ -2200,6 +2207,7 @@
    "name": "Venice International Film Festival",
    "short": "Venice",
    "country": "Italy",
+   "tier": "A",
    "edition": "83rd Venice International Film Festival",
    "year": 2026,
    "url": "https://en.wikipedia.org/wiki/83rd_Venice_International_Film_Festival",
@@ -2736,10 +2744,870 @@
    "status": "past"
   },
   {
+   "id": "telluride",
+   "name": "Telluride Film Festival",
+   "short": "Telluride",
+   "country": "United States",
+   "tier": "major",
+   "edition": "53rd Telluride Film Festival",
+   "year": 2026,
+   "url": "https://en.wikipedia.org/wiki/53rd_Telluride_Film_Festival",
+   "qid": "Q140329514",
+   "start": "2026-09-04",
+   "end": "2026-09-07",
+   "site": "https://www.telluridefilmfestival.org/",
+   "sections": [
+    "Main Program"
+   ],
+   "films": [
+    {
+     "t": "Act 3",
+     "wp": "",
+     "dir": [
+      "Christine Molloy",
+      "Joe Lawlor"
+     ],
+     "dop": [],
+     "c": "Ireland, United Kingdom",
+     "won": [],
+     "nom": [
+      null
+     ]
+    },
+    {
+     "t": "Alpha Gang",
+     "wp": "Alpha Gang",
+     "dir": [
+      "David Zellner",
+      "Nathan Zellner"
+     ],
+     "dop": [
+      "Mike Gioulakis"
+     ],
+     "c": "United States, Australia",
+     "won": [],
+     "nom": [
+      null
+     ],
+     "g": [
+      "Science fiction",
+      "Comedy"
+     ]
+    },
+    {
+     "t": "Avedon",
+     "wp": "Avedon (film)",
+     "dir": [
+      "Ron Howard"
+     ],
+     "dop": [
+      "Robert Chappell"
+     ],
+     "c": "United States",
+     "won": [],
+     "nom": [
+      null
+     ],
+     "g": [
+      "Documentary"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/8/8c/Avedon_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+     "t": "La bola negra",
+     "wp": "La bola negra",
+     "dir": [
+      "Javier Ambrossi",
+      "Javier Calvo"
+     ],
+     "dop": [
+      "Gris Jordana"
+     ],
+     "c": "Spain, France",
+     "won": [],
+     "nom": [
+      null
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/1/15/La_Bola_Negra_Teaser.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+     "t": "Bucking Fastard",
+     "wp": "Bucking Fastard",
+     "dir": [
+      "Werner Herzog"
+     ],
+     "dop": [
+      "Peter Zeitlinger"
+     ],
+     "c": "Ireland, United States",
+     "won": [],
+     "nom": [
+      null
+     ],
+     "g": [
+      "Drama"
+     ]
+    },
+    {
+     "t": "Burgundy",
+     "wp": "Burgundy (film)",
+     "dir": [
+      "Michael Dweck",
+      "Gregory Kershaw"
+     ],
+     "dop": [
+      "Michael Dweck",
+      "Gregory Kershaw"
+     ],
+     "c": "France",
+     "won": [],
+     "nom": [
+      null
+     ],
+     "g": [
+      "Documentary"
+     ]
+    },
+    {
+     "t": "Carl Sagan: We Are Made of Star Stuff",
+     "wp": "Carl Sagan: We Are Made of Star Stuff",
+     "dir": [
+      "Nanette Burstein"
+     ],
+     "dop": [
+      "Adam Beckman"
+     ],
+     "c": "United States",
+     "won": [],
+     "nom": [
+      null
+     ],
+     "g": [
+      "Documentary"
+     ]
+    },
+    {
+     "t": "Club Kid",
+     "wp": "Club Kid (film)",
+     "dir": [
+      "Jordan Firstman"
+     ],
+     "dop": [
+      "Adam Newport-Berra"
+     ],
+     "c": "United States",
+     "won": [],
+     "nom": [
+      null
+     ],
+     "g": [
+      "Comedy-drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/8/8f/Club_Kid_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+     "t": "The Debut",
+     "wp": "The Debut (2026 film)",
+     "dir": [
+      "Jesse Eisenberg"
+     ],
+     "dop": [
+      "Drew Daniels"
+     ],
+     "c": "United States",
+     "won": [],
+     "nom": [
+      null
+     ],
+     "g": [
+      "Musical",
+      "Comedy-drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/7/73/The_Debut_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+     "t": "The Disciple",
+     "wp": "The Disciple (2026 film)",
+     "dir": [
+      "Joanna Natasegara"
+     ],
+     "dop": [
+      "Franklin Dow",
+      "Pierre Aïm"
+     ],
+     "c": "United Kingdom, United States",
+     "won": [],
+     "nom": [
+      null
+     ],
+     "g": [
+      "Documentary"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/8/8f/The_Disciple_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+     "t": "Elsinore",
+     "wp": "Elsinore (film)",
+     "dir": [
+      "Simon Stone"
+     ],
+     "dop": [
+      "Mike Eley"
+     ],
+     "c": "United Kingdom",
+     "won": [],
+     "nom": [
+      null
+     ],
+     "g": [
+      "Biographical",
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/d/dc/Elsinore_Theatrical_Poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+     "t": "Everest: The Other Side",
+     "wp": "Everest: The Other Side",
+     "dir": [
+      "Elizabeth Chai Vasarhelyi",
+      "Jimmy Chin"
+     ],
+     "dop": [
+      "Clair Popkin",
+      "Jimmy Chin",
+      "Christopher Murphy"
+     ],
+     "c": "United States, China, Nepal",
+     "won": [],
+     "nom": [
+      null
+     ],
+     "g": [
+      "Documentary"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/6/64/Everest%2C_The_Other_Side_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+     "t": "Fatherland",
+     "o": "Vaterland",
+     "wp": "Fatherland (2026 film)",
+     "dir": [
+      "Paweł Pawlikowski"
+     ],
+     "dop": [
+      "Łukasz Żal"
+     ],
+     "c": "Poland, France, Germany, Italy",
+     "won": [],
+     "nom": [
+      null
+     ],
+     "g": [
+      "Biographical"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/7/73/Fatherland_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+     "t": "Fjord",
+     "wp": "Fjord (film)",
+     "dir": [
+      "Cristian Mungiu"
+     ],
+     "dop": [
+      "Tudor Vladimir Panduru"
+     ],
+     "c": "Romania, France, Norway, Sweden, Denmark",
+     "won": [],
+     "nom": [
+      null
+     ],
+     "g": [
+      "Thriller",
+      "Family drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/f/f2/Fjord_%282026%29_Theatrical_Release_Poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+     "t": "Gentle Monster",
+     "wp": "Gentle Monster (film)",
+     "dir": [
+      "Marie Kreutzer"
+     ],
+     "dop": [
+      "Judith Kaufmann"
+     ],
+     "c": "Austria, Germany, France",
+     "won": [],
+     "nom": [
+      null
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/9/92/Gentle_Monster_2026_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+     "t": "The Idiot(s)",
+     "wp": "The Idiot(s)",
+     "dir": [
+      "Małgorzata Szumowska",
+      "Michał Englert"
+     ],
+     "dop": [
+      "Michał Englert"
+     ],
+     "c": "Poland, Germany",
+     "won": [],
+     "nom": [
+      null
+     ],
+     "g": [
+      "Drama"
+     ]
+    },
+    {
+     "t": "Ink",
+     "wp": "Ink (2026 film)",
+     "dir": [
+      "Danny Boyle"
+     ],
+     "dop": [
+      "Alwin H. Küchler"
+     ],
+     "c": "United Kingdom, United States, France",
+     "won": [],
+     "nom": [
+      null
+     ],
+     "g": [
+      "Biographical",
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/0/05/Ink_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+     "t": "The Liberation",
+     "wp": "The Liberation (film)",
+     "dir": [
+      "Guy Nattiv"
+     ],
+     "dop": [
+      "Tudor Vladimir Panduru",
+      "Fabian Gamper"
+     ],
+     "c": "United Kingdom, United States, New Zealand",
+     "won": [],
+     "nom": [
+      null
+     ],
+     "g": [
+      "Mystery",
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/9/98/The_Liberation_%28film%29_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+     "t": "A Long Winter",
+     "wp": "A Long Winter",
+     "dir": [
+      "Andrew Haigh"
+     ],
+     "dop": [
+      "André Turpin"
+     ],
+     "c": "Canada, United Kingdom",
+     "won": [],
+     "nom": [
+      null
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/3/3b/A_Long_Winter_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+     "t": "Making Marie Antoinette",
+     "wp": "Making Marie Antoinette",
+     "dir": [
+      "Eleanor Coppola"
+     ],
+     "dop": [],
+     "c": "United States, Italy",
+     "won": [],
+     "nom": [
+      null
+     ],
+     "g": [
+      "Documentary"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/5/53/Making_Marie_Antoinette_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+     "t": "The Man I Love",
+     "wp": "The Man I Love (2026 film)",
+     "dir": [
+      "Ira Sachs"
+     ],
+     "dop": [
+      "Josée Deshaies"
+     ],
+     "c": "United States, France",
+     "won": [],
+     "nom": [
+      null
+     ],
+     "g": [
+      "Drama"
+     ]
+    },
+    {
+     "t": "Minotaur",
+     "o": "Минотавр",
+     "wp": "Minotaur (2026 film)",
+     "dir": [
+      "Andrey Zvyagintsev"
+     ],
+     "dop": [
+      "Mikhail Krichman"
+     ],
+     "c": "France, Germany, Latvia",
+     "won": [],
+     "nom": [
+      null
+     ],
+     "g": [
+      "Political thriller",
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/3/36/Minotaur_%282026_film%29_Promotional_Poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+     "t": "My Undesirable Friends: Part II – Exile",
+     "wp": "My Undesirable Friends: Part II – Exile",
+     "dir": [
+      "Julia Loktev"
+     ],
+     "dop": [
+      "Julia Loktev"
+     ],
+     "c": "United States",
+     "won": [],
+     "nom": [
+      null
+     ],
+     "g": [
+      "Documentary"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/e/e4/My_Undesirable_Friends_Exile.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+     "t": "Once Upon a Time in Harlem",
+     "wp": "Once Upon a Time in Harlem",
+     "dir": [
+      "William Greaves",
+      "David Greaves"
+     ],
+     "dop": [
+      "David Greaves",
+      "Doug Harris",
+      "David Hoffman",
+      "Jerry Pantzer"
+     ],
+     "c": "United States",
+     "won": [],
+     "nom": [
+      null
+     ],
+     "g": [
+      "Documentary"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/c/c0/Once_Upon_a_Time_in_Harlem%2C_2026_film.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+     "t": "The Only Living Pickpocket in New York",
+     "wp": "The Only Living Pickpocket in New York",
+     "dir": [
+      "Noah Segan"
+     ],
+     "dop": [
+      "Sam Levy"
+     ],
+     "c": "United States",
+     "won": [],
+     "nom": [
+      null
+     ],
+     "g": [
+      "Crime thriller"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/c/cd/The_Only_Living_Pickpocket_in_New_York_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+     "t": "Pete Townshend: Behind Blue Eyes",
+     "wp": "Pete Townshend: Behind Blue Eyes",
+     "dir": [
+      "Frank Marshall",
+      "Nigel Sinclair"
+     ],
+     "dop": [],
+     "c": "United States, United Kingdom",
+     "won": [],
+     "nom": [
+      null
+     ],
+     "g": [
+      "Documentary"
+     ]
+    },
+    {
+     "t": "Rehearsals for a Revolution",
+     "o": "خاطرات ایران",
+     "wp": "Rehearsals for a Revolution",
+     "dir": [
+      "Pegah Ahangarani"
+     ],
+     "dop": [],
+     "c": "Iran, Czech Republic, Spain",
+     "won": [],
+     "nom": [
+      null
+     ],
+     "g": [
+      "Documentary"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/e/e7/Rehearsals_for_a_Revolution_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+     "t": "Rose",
+     "wp": "Rose (2026 film)",
+     "dir": [
+      "Markus Schleinzer"
+     ],
+     "dop": [
+      "Gerald Kerkletz"
+     ],
+     "c": "Austria, Germany",
+     "won": [],
+     "nom": [
+      null
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/3/32/Rose_2026_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+     "t": "The Row",
+     "wp": "The Row (2026 film)",
+     "dir": [
+      "Bryan Fogel"
+     ],
+     "dop": [],
+     "c": "United States, Australia, Ireland",
+     "won": [],
+     "nom": [
+      null
+     ],
+     "g": [
+      "Documentary"
+     ]
+    },
+    {
+     "t": "The Story of Documentary Film",
+     "wp": "The Story of Documentary Film",
+     "dir": [
+      "Mark Cousins"
+     ],
+     "dop": [],
+     "c": "Scotland, United Kingdom",
+     "won": [],
+     "nom": [
+      null
+     ],
+     "g": [
+      "Documentary"
+     ]
+    },
+    {
+     "t": "Sumo: Spirit Weighs Nothing",
+     "wp": "Sumo: Spirit Weighs Nothing",
+     "dir": [
+      "Erik Shirai"
+     ],
+     "dop": [
+      "Hiroshi Hara",
+      "Erik Shirai"
+     ],
+     "c": "United States, Japan, United Kingdom, Denmark",
+     "won": [],
+     "nom": [
+      null
+     ],
+     "g": [
+      "Sports",
+      "Documentary"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/1/15/Sumo_Spirit_Weighs_Nothing_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+     "t": "Tender Loving Care",
+     "wp": "Tender Loving Care (2026 film)",
+     "dir": [
+      "Mike Leigh"
+     ],
+     "dop": [
+      "Lucy Bristow"
+     ],
+     "c": "United Kingdom",
+     "won": [],
+     "nom": [
+      null
+     ],
+     "g": [
+      "Comedy-drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/e/ed/Tender_Loving_Care_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+     "t": "Tenzing",
+     "wp": "Tenzing (film)",
+     "dir": [
+      "Jennifer Peedom"
+     ],
+     "dop": [
+      "Stefan Duscio"
+     ],
+     "c": "Australia, United Kingdom, United States, India, Nepal",
+     "won": [],
+     "nom": [
+      null
+     ],
+     "g": [
+      "Biographical"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/6/64/Tenzing_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+     "t": "The Unknown",
+     "o": "L'Inconnue",
+     "wp": "The Unknown (2026 film)",
+     "dir": [
+      "Arthur Harari"
+     ],
+     "dop": [
+      "Tom Harari"
+     ],
+     "c": "France, Italy",
+     "won": [],
+     "nom": [
+      null
+     ],
+     "g": [
+      "Psychological",
+      "Fantasy"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/2/29/The_Unknown_%282026_film%29_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+     "t": "Wild Horse Nine",
+     "wp": "Wild Horse Nine",
+     "dir": [
+      "Martin McDonagh"
+     ],
+     "dop": [
+      "Ben Davis"
+     ],
+     "c": "United Kingdom, Chile, United States",
+     "won": [],
+     "nom": [
+      null
+     ],
+     "g": [
+      "Black comedy"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/4/44/Wild_Horse_Nine_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+     "t": "You Can See Everything (secret screening)",
+     "wp": "You Can See Everything",
+     "dir": [
+      "Nathan Fielder",
+      "Lance Oppenheim"
+     ],
+     "dop": [
+      "David Bolen"
+     ],
+     "c": "United States",
+     "won": [],
+     "nom": [
+      null
+     ],
+     "g": [
+      "Documentary"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/9/9d/You_Can_See_Everything_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+     "t": "Beau Geste (1926)",
+     "wp": "Beau Geste (1926 film)",
+     "dir": [
+      "Herbert Brenon"
+     ],
+     "dop": [
+      "J. Roy Hunt"
+     ],
+     "c": "United States",
+     "won": [],
+     "nom": [
+      null
+     ],
+     "g": [
+      "Silent",
+      "Drama"
+     ]
+    },
+    {
+     "t": "Begotten (1989)",
+     "wp": "Begotten (film)",
+     "dir": [
+      "E. Elias Merhige"
+     ],
+     "dop": [
+      "E. Elias Merhige"
+     ],
+     "c": "United States",
+     "won": [],
+     "nom": [
+      null
+     ],
+     "g": [
+      "Horror"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/a/a0/Begotten%2C_World_Artists_VHS_Cover%2C_March_1990.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+     "t": "A Dance Through Time",
+     "wp": "",
+     "dir": [
+      "Sarah Gavron"
+     ],
+     "dop": [],
+     "c": "United Kingdom",
+     "won": [],
+     "nom": [
+      null
+     ]
+    },
+    {
+     "t": "The Buffalo Miracle",
+     "wp": "",
+     "dir": [
+      "Ben Proudfoot"
+     ],
+     "dop": [],
+     "c": "United States",
+     "won": [],
+     "nom": [
+      null
+     ]
+    },
+    {
+     "t": "Love, Rendered",
+     "wp": "",
+     "dir": [
+      "Liz Garbus"
+     ],
+     "dop": [],
+     "c": "United States",
+     "won": [],
+     "nom": [
+      null
+     ]
+    },
+    {
+     "t": "Maybe Tomorrow",
+     "o": "أغداً ألقاك",
+     "wp": "",
+     "dir": [
+      "Wafa Mustafa",
+      "Waad Al-Kateab"
+     ],
+     "dop": [],
+     "c": "United Kingdom, Syria, Germany",
+     "won": [],
+     "nom": [
+      null
+     ]
+    },
+    {
+     "t": "The Revolution Against Death",
+     "wp": "",
+     "dir": [
+      "Joshua Oppenheimer"
+     ],
+     "dop": [],
+     "c": "Denmark, Sweden, United States",
+     "won": [],
+     "nom": [
+      null
+     ]
+    },
+    {
+     "t": "Sawyer Avenue, Sunday Afternoon",
+     "wp": "Sawyer Avenue, Sunday Afternoon",
+     "dir": [
+      "Bill Morrison"
+     ],
+     "dop": [],
+     "c": "United States",
+     "won": [],
+     "nom": [
+      null
+     ],
+     "g": [
+      "Documentary"
+     ]
+    },
+    {
+     "t": "A Song for the Snow Lion",
+     "wp": "",
+     "dir": [
+      "Pawo Choyning Dorji"
+     ],
+     "dop": [],
+     "c": "Bhutan, United States",
+     "won": [],
+     "nom": [
+      null
+     ]
+    },
+    {
+     "t": "Witt v. Air Force",
+     "wp": "",
+     "dir": [
+      "Ben Proudfoot"
+     ],
+     "dop": [],
+     "c": "United States",
+     "won": [],
+     "nom": [
+      null
+     ]
+    }
+   ],
+   "cine": [],
+   "winners": [],
+   "status": "past"
+  },
+  {
    "id": "locarno",
    "name": "Locarno Film Festival",
    "short": "Locarno",
    "country": "Switzerland",
+   "tier": "A",
    "edition": "79th Locarno Film Festival",
    "year": 2026,
    "url": "https://en.wikipedia.org/wiki/79th_Locarno_Film_Festival",
@@ -3121,6 +3989,7 @@
    "name": "Karlovy Vary International Film Festival",
    "short": "Karlovy Vary",
    "country": "Czech Republic",
+   "tier": "A",
    "edition": "60th Karlovy Vary International Film Festival",
    "year": 2026,
    "url": "https://en.wikipedia.org/wiki/60th_Karlovy_Vary_International_Film_Festival",
@@ -3406,10 +4275,273 @@
    "status": "past"
   },
   {
+   "id": "annecy",
+   "name": "Annecy International Animation Film Festival",
+   "short": "Annecy",
+   "country": "France",
+   "tier": "A",
+   "kind": "Animation",
+   "edition": "2026 Annecy International Animation Film Festival",
+   "year": 2026,
+   "url": "https://en.wikipedia.org/wiki/2026_Annecy_International_Animation_Film_Festival",
+   "qid": "Q139856244",
+   "start": "2026-06-21",
+   "end": "2026-06-27",
+   "site": "https://www.annecy.org/",
+   "prize": "Cristal for a Feature Film",
+   "sections": [
+    "Feature films"
+   ],
+   "films": [
+    {
+     "t": "Decorado",
+     "wp": "Decorado",
+     "dir": [
+      "Alberto Vázquez"
+     ],
+     "dop": [],
+     "c": "Spain",
+     "won": [
+      "Paul Grimault Award"
+     ],
+     "nom": [
+      "Cristal for a Feature Film"
+     ],
+     "g": [
+      "Animation",
+      "Comedy-drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/8/87/Decorado_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+     "t": "In Waves",
+     "wp": "",
+     "dir": [
+      "Phuong Mai Nguyen"
+     ],
+     "dop": [],
+     "c": "France, Belgium",
+     "won": [],
+     "nom": [
+      "Cristal for a Feature Film"
+     ]
+    },
+    {
+     "t": "Iron Boy",
+     "o": "Le Corset",
+     "wp": "Iron Boy (film)",
+     "dir": [
+      "Louis Clichy"
+     ],
+     "dop": [],
+     "c": "France, Belgium",
+     "won": [
+      "Jury Award",
+      "Gan Foundation Award for Distribution",
+      "Audience Award for a Feature Film"
+     ],
+     "nom": [
+      "Cristal for a Feature Film"
+     ],
+     "g": [
+      "Animation",
+      "Coming-of-age"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/b/b7/Iron_Boy_film_poster.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+     "t": "Lucy Lost",
+     "o": "Lucy perdue",
+     "wp": "",
+     "dir": [
+      "Olivier Clert"
+     ],
+     "dop": [],
+     "c": "France",
+     "won": [],
+     "nom": [
+      "Cristal for a Feature Film"
+     ]
+    },
+    {
+     "t": "Nobody",
+     "o": "浪浪山小妖怪",
+     "wp": "Nobody (2025 film)",
+     "dir": [
+      "Shui Yu"
+     ],
+     "dop": [],
+     "c": "China",
+     "won": [],
+     "nom": [
+      "Cristal for a Feature Film"
+     ],
+     "g": [
+      "Animation",
+      "Fantasy"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/2/28/Nobody_2025_film_poster.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+     "t": "The Sunrise File",
+     "wp": "",
+     "dir": [
+      "Rupert Wyatt",
+      "Émilie Phuong"
+     ],
+     "dop": [],
+     "c": "France, Luxembourg",
+     "won": [],
+     "nom": [
+      "Cristal for a Feature Film"
+     ]
+    },
+    {
+     "t": "Tana",
+     "wp": "",
+     "dir": [
+      "Ji Zhao",
+      "Ke Er Zhu"
+     ],
+     "dop": [],
+     "c": "China",
+     "won": [],
+     "nom": [
+      "Cristal for a Feature Film"
+     ]
+    },
+    {
+     "t": "Tangles",
+     "wp": "Tangles",
+     "dir": [
+      "Leah Nelson"
+     ],
+     "dop": [],
+     "c": "Canada, United States",
+     "won": [],
+     "nom": [
+      "Cristal for a Feature Film"
+     ],
+     "g": [
+      "Animation",
+      "Biographical",
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/0/0f/Tangles_2026_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+     "t": "The Violinist",
+     "o": "La Violoniste",
+     "wp": "The Violinist",
+     "dir": [
+      "Ervin Han",
+      "Raúl García"
+     ],
+     "dop": [],
+     "c": "Singapore, Spain, Italy",
+     "won": [
+      "Cristal for Best Feature Film",
+      "SACEM Award for Best Original Soundtrack in a Feature Film"
+     ],
+     "nom": [
+      "Cristal for a Feature Film"
+     ],
+     "g": [
+      "Animation",
+      "Historical drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/4/48/The_Violinist_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    },
+    {
+     "t": "Viva Carmen",
+     "o": "Carmen, l'Oiseau Rebel",
+     "wp": "Viva Carmen",
+     "dir": [
+      "Sébastien Laudenbach"
+     ],
+     "dop": [],
+     "c": "France",
+     "won": [],
+     "nom": [
+      "Cristal for a Feature Film"
+     ],
+     "g": [
+      "Animation",
+      "Adventure"
+     ]
+    },
+    {
+     "t": "We Are Aliens",
+     "o": "我々は宇宙人",
+     "wp": "We Are Aliens",
+     "dir": [
+      "Kohei Kadowaki"
+     ],
+     "dop": [],
+     "c": "Japan, France",
+     "won": [],
+     "nom": [
+      "Cristal for a Feature Film"
+     ],
+     "g": [
+      "Animation"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/8/8f/We_Are_Aliens_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+    }
+   ],
+   "cine": [],
+   "winners": [
+    {
+     "a": "Cristal for Best Feature Film",
+     "films": [
+      "The Violinist"
+     ],
+     "who": "Ervin Han and Raúl García"
+    },
+    {
+     "a": "Jury Award",
+     "films": [
+      "Iron Boy"
+     ],
+     "who": "Louis Clichy"
+    },
+    {
+     "a": "Gan Foundation Award for Distribution",
+     "films": [
+      "Iron Boy"
+     ],
+     "who": "Louis Clichy"
+    },
+    {
+     "a": "Audience Award for a Feature Film",
+     "films": [
+      "Iron Boy"
+     ],
+     "who": "Louis Clichy"
+    },
+    {
+     "a": "Paul Grimault Award",
+     "films": [
+      "Decorado"
+     ],
+     "who": "Alberto Vázquez"
+    },
+    {
+     "a": "SACEM Award for Best Original Soundtrack in a Feature Film",
+     "films": [
+      "The Violinist"
+     ],
+     "who": "Ervin Han and Raúl García"
+    }
+   ],
+   "status": "past"
+  },
+  {
    "id": "cannes",
    "name": "Cannes Film Festival",
    "short": "Cannes",
    "country": "France",
+   "tier": "A",
    "edition": "2026 Cannes Film Festival",
    "year": 2026,
    "url": "https://en.wikipedia.org/wiki/2026_Cannes_Film_Festival",
@@ -3947,6 +5079,7 @@
    "name": "Berlin International Film Festival",
    "short": "Berlinale",
    "country": "Germany",
+   "tier": "A",
    "edition": "76th Berlin International Film Festival",
    "year": 2026,
    "url": "https://en.wikipedia.org/wiki/76th_Berlin_International_Film_Festival",
@@ -4488,6 +5621,7 @@
    "name": "International Film Festival Rotterdam",
    "short": "Rotterdam",
    "country": "Netherlands",
+   "tier": "major",
    "edition": "55th International Film Festival Rotterdam",
    "year": 2026,
    "url": "https://en.wikipedia.org/wiki/55th_International_Film_Festival_Rotterdam",
@@ -4721,6 +5855,7 @@
    "name": "Sundance Film Festival",
    "short": "Sundance",
    "country": "United States",
+   "tier": "major",
    "edition": "2026 Sundance Film Festival",
    "year": 2026,
    "url": "https://en.wikipedia.org/wiki/2026_Sundance_Film_Festival",
@@ -5231,13 +6366,14 @@
    "name": "Red Sea International Film Festival",
    "short": "Red Sea",
    "country": "Saudi Arabia",
+   "tier": "major",
    "edition": "2025 Red Sea International Film Festival",
    "year": 2025,
    "url": "https://en.wikipedia.org/wiki/2025_Red_Sea_International_Film_Festival",
    "qid": "Q137710703",
    "start": "2025-12-04",
    "end": "2025-12-13",
-   "site": "",
+   "site": "https://www.redseafilmfest.com",
    "prize": "Golden Yusr",
    "sections": [
     "In Competition"
@@ -5539,13 +6675,14 @@
    "name": "International Film Festival of India",
    "short": "IFFI Goa",
    "country": "India",
+   "tier": "A",
    "edition": "56th International Film Festival of India",
    "year": 2025,
    "url": "https://en.wikipedia.org/wiki/56th_International_Film_Festival_of_India",
    "qid": "Q136724136",
    "start": "2025-11-20",
    "end": "2025-11-28",
-   "site": "",
+   "site": "https://iffigoa.org/",
    "prize": "Golden Peacock",
    "sections": [
     "International competition"
@@ -5879,6 +7016,7 @@
    "short": "Camerimage",
    "country": "Poland",
    "focus": true,
+   "tier": "major",
    "edition": "33rd International Film Festival of the Art of Cinematography Camerimage",
    "year": 2025,
    "url": "https://en.wikipedia.org/wiki/33rd_International_Film_Festival_of_the_Art_of_Cinematography_Camerimage",
@@ -6201,6 +7339,7 @@
    "name": "Asian Film Awards",
    "short": "Asian Film Awards",
    "country": "Hong Kong",
+   "tier": "awards",
    "edition": "18th Asian Film Awards",
    "year": 2025,
    "url": "https://en.wikipedia.org/wiki/18th_Asian_Film_Awards",
@@ -6473,7 +7612,449 @@
    "status": "past"
   }
  ],
+ "upcoming": [
+  {
+   "id": "sundance",
+   "name": "Sundance Film Festival",
+   "short": "Sundance",
+   "country": "United States",
+   "tier": "major",
+   "site": "https://www.sundance.org/festivals/sundance-film-festival",
+   "wp": "",
+   "year": 2027,
+   "start": "2027-01-21",
+   "end": "2027-01-31",
+   "dates": "confirmed",
+   "src": "https://www.sundance.org/blogs/2027-sundance-film-festival-to-take-place-january-21-31-in-boulder-colorado/",
+   "status": "upcoming"
+  },
+  {
+   "id": "rotterdam",
+   "name": "International Film Festival Rotterdam",
+   "short": "Rotterdam",
+   "country": "Netherlands",
+   "tier": "major",
+   "site": "https://iffr.com/",
+   "wp": "",
+   "year": 2027,
+   "start": "2027-01-28",
+   "end": "2027-02-07",
+   "dates": "confirmed",
+   "src": "https://www.screendaily.com/news/rotterdam-film-festival-unveils-first-world-premieres-for-2027-edition/5221886.article",
+   "status": "upcoming"
+  },
+  {
+   "id": "clermont-ferrand",
+   "name": "Clermont-Ferrand International Short Film Festival",
+   "short": "Clermont-Ferrand",
+   "country": "France",
+   "tier": "A",
+   "kind": "Short films",
+   "site": "https://clermont-filmfest.org/",
+   "wp": "https://en.wikipedia.org/wiki/Clermont-Ferrand_International_Short_Film_Festival",
+   "year": 2027,
+   "start": "2027-01-29",
+   "end": "2027-02-06",
+   "dates": "confirmed",
+   "src": "https://www.lecourt-clermont.org/wp-content/uploads/2026/06/EN-Reglement-international-2027.pdf",
+   "status": "upcoming"
+  },
+  {
+   "id": "berlin",
+   "name": "Berlin International Film Festival",
+   "short": "Berlinale",
+   "country": "Germany",
+   "tier": "A",
+   "site": "https://www.berlinale.de/en/home.html",
+   "wp": "",
+   "year": 2027,
+   "start": "2027-02-10",
+   "end": "2027-02-21",
+   "dates": "confirmed",
+   "src": "https://www.berlinale.de/en/2027/news-press-releases/278428.html",
+   "status": "upcoming"
+  },
+  {
+   "id": "cannes",
+   "name": "Cannes Film Festival",
+   "short": "Cannes",
+   "country": "France",
+   "tier": "A",
+   "site": "https://www.festival-cannes.com",
+   "wp": "",
+   "year": 2027,
+   "start": "2027-05-11",
+   "end": "2027-05-22",
+   "dates": "confirmed",
+   "src": "https://www.screendaily.com/news/cannes-film-festival-confirms-2027-dates-for-80th-edition/5217448.article",
+   "status": "upcoming"
+  },
+  {
+   "id": "shanghai",
+   "name": "Shanghai International Film Festival",
+   "short": "Shanghai",
+   "country": "China",
+   "tier": "A",
+   "site": "http://www.siff.com/",
+   "wp": "https://en.wikipedia.org/wiki/Shanghai_International_Film_Festival",
+   "year": 2027,
+   "start": "2027-06-11",
+   "end": "2027-06-20",
+   "dates": "expected",
+   "from": {
+    "year": 2026,
+    "start": "2026-06-12",
+    "end": "2026-06-21",
+    "src": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"
+   },
+   "status": "upcoming"
+  },
+  {
+   "id": "annecy",
+   "name": "Annecy International Animation Film Festival",
+   "short": "Annecy",
+   "country": "France",
+   "tier": "A",
+   "kind": "Animation",
+   "site": "https://www.annecy.org/",
+   "wp": "https://en.wikipedia.org/wiki/Annecy_International_Animation_Film_Festival",
+   "year": 2027,
+   "start": "2027-06-20",
+   "end": "2027-06-26",
+   "dates": "expected",
+   "from": {
+    "year": 2026,
+    "start": "2026-06-21",
+    "end": "2026-06-27",
+    "src": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"
+   },
+   "status": "upcoming"
+  },
+  {
+   "id": "karlovy-vary",
+   "name": "Karlovy Vary International Film Festival",
+   "short": "Karlovy Vary",
+   "country": "Czech Republic",
+   "tier": "A",
+   "site": "https://www.kviff.com/",
+   "wp": "",
+   "year": 2027,
+   "start": "2027-07-02",
+   "end": "2027-07-10",
+   "dates": "expected",
+   "from": {
+    "year": 2026,
+    "start": "2026-07-03",
+    "end": "2026-07-11",
+    "src": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"
+   },
+   "status": "upcoming"
+  },
+  {
+   "id": "locarno",
+   "name": "Locarno Film Festival",
+   "short": "Locarno",
+   "country": "Switzerland",
+   "tier": "A",
+   "site": "https://www.locarnofestival.ch",
+   "wp": "",
+   "year": 2027,
+   "start": "2027-08-04",
+   "end": "2027-08-14",
+   "dates": "expected",
+   "from": {
+    "year": 2026,
+    "start": "2026-08-05",
+    "end": "2026-08-15",
+    "src": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"
+   },
+   "status": "upcoming"
+  },
+  {
+   "id": "venice",
+   "name": "Venice International Film Festival",
+   "short": "Venice",
+   "country": "Italy",
+   "tier": "A",
+   "site": "https://www.labiennale.org/en/cinema/",
+   "wp": "",
+   "year": 2027,
+   "start": "2027-09-01",
+   "end": "2027-09-11",
+   "dates": "expected",
+   "from": {
+    "year": 2026,
+    "start": "2026-09-02",
+    "end": "2026-09-12",
+    "src": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"
+   },
+   "status": "upcoming"
+  },
+  {
+   "id": "telluride",
+   "name": "Telluride Film Festival",
+   "short": "Telluride",
+   "country": "United States",
+   "tier": "major",
+   "site": "https://www.telluridefilmfestival.org/",
+   "wp": "https://en.wikipedia.org/wiki/Telluride_Film_Festival",
+   "year": 2027,
+   "start": "2027-09-03",
+   "end": "2027-09-06",
+   "dates": "expected",
+   "from": {
+    "year": 2026,
+    "start": "2026-09-04",
+    "end": "2026-09-07",
+    "src": "https://italymeetshollywood.com/2026/08/telluride-film-festival-2026-september-4-7-2026-telluride-colorado/"
+   },
+   "status": "upcoming"
+  },
+  {
+   "id": "toronto",
+   "name": "Toronto International Film Festival",
+   "short": "TIFF",
+   "country": "Canada",
+   "tier": "A",
+   "site": "https://www.tiff.net/",
+   "wp": "",
+   "year": 2027,
+   "start": "2027-09-09",
+   "end": "2027-09-19",
+   "dates": "expected",
+   "from": {
+    "year": 2026,
+    "start": "2026-09-10",
+    "end": "2026-09-20",
+    "src": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"
+   },
+   "status": "upcoming"
+  },
+  {
+   "id": "san-sebastian",
+   "name": "San Sebastián International Film Festival",
+   "short": "San Sebastián",
+   "country": "Spain",
+   "tier": "A",
+   "site": "https://www.sansebastianfestival.com/portada/2/es",
+   "wp": "",
+   "year": 2027,
+   "start": "2027-09-17",
+   "end": "2027-09-25",
+   "dates": "expected",
+   "from": {
+    "year": 2026,
+    "start": "2026-09-18",
+    "end": "2026-09-26",
+    "src": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"
+   },
+   "status": "upcoming"
+  },
+  {
+   "id": "nyff",
+   "name": "New York Film Festival",
+   "short": "NYFF",
+   "country": "United States",
+   "tier": "major",
+   "site": "http://www.filmlinc.com/nyff/",
+   "wp": "https://en.wikipedia.org/wiki/New_York_Film_Festival",
+   "year": 2027,
+   "start": "2027-09-24",
+   "end": "2027-10-11",
+   "dates": "expected",
+   "from": {
+    "year": 2026,
+    "start": "2026-09-25",
+    "end": "2026-10-12",
+    "src": "https://thefilmstage.com/64th-new-york-film-festival-announces-main-slate-lineup/"
+   },
+   "status": "upcoming"
+  },
+  {
+   "id": "busan",
+   "name": "Busan International Film Festival",
+   "short": "Busan",
+   "country": "South Korea",
+   "tier": "A",
+   "site": "http://www.biff.kr/",
+   "wp": "",
+   "year": 2027,
+   "start": "2027-10-05",
+   "end": "2027-10-14",
+   "dates": "expected",
+   "from": {
+    "year": 2026,
+    "start": "2026-10-06",
+    "end": "2026-10-15",
+    "src": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"
+   },
+   "status": "upcoming"
+  },
+  {
+   "id": "warsaw",
+   "name": "Warsaw International Film Festival",
+   "short": "Warsaw",
+   "country": "Poland",
+   "tier": "A",
+   "site": "http://www.wff.pl",
+   "wp": "https://en.wikipedia.org/wiki/Warsaw_Film_Festival",
+   "year": 2027,
+   "start": "2027-10-08",
+   "end": "2027-10-17",
+   "dates": "expected",
+   "from": {
+    "year": 2026,
+    "start": "2026-10-09",
+    "end": "2026-10-18",
+    "src": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"
+   },
+   "status": "upcoming"
+  },
+  {
+   "id": "tokyo",
+   "name": "Tokyo International Film Festival",
+   "short": "Tokyo",
+   "country": "Japan",
+   "tier": "A",
+   "site": "https://www.tiff-jp.net/",
+   "wp": "",
+   "year": 2027,
+   "start": "2027-10-25",
+   "end": "2027-11-03",
+   "dates": "expected",
+   "from": {
+    "year": 2026,
+    "start": "2026-10-26",
+    "end": "2026-11-04",
+    "src": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"
+   },
+   "status": "upcoming"
+  },
+  {
+   "id": "mar-del-plata",
+   "name": "Mar del Plata International Film Festival",
+   "short": "Mar del Plata",
+   "country": "Argentina",
+   "tier": "A",
+   "site": "http://www.mardelplatafilmfest.com/",
+   "wp": "https://en.wikipedia.org/wiki/Mar_del_Plata_International_Film_Festival",
+   "year": 2027,
+   "start": "2027-11-04",
+   "end": "2027-11-14",
+   "dates": "expected",
+   "from": {
+    "year": 2026,
+    "start": "2026-11-05",
+    "end": "2026-11-15",
+    "src": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"
+   },
+   "status": "upcoming"
+  },
+  {
+   "id": "tallinn",
+   "name": "Tallinn Black Nights Film Festival",
+   "short": "Tallinn Black Nights",
+   "country": "Estonia",
+   "tier": "A",
+   "site": "https://poff.ee/",
+   "wp": "https://en.wikipedia.org/wiki/Tallinn_Black_Nights_Film_Festival",
+   "year": 2027,
+   "start": "2027-11-05",
+   "end": "2027-11-21",
+   "dates": "expected",
+   "from": {
+    "year": 2026,
+    "start": "2026-11-06",
+    "end": "2026-11-22",
+    "src": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"
+   },
+   "status": "upcoming"
+  },
+  {
+   "id": "cairo",
+   "name": "Cairo International Film Festival",
+   "short": "Cairo",
+   "country": "Egypt",
+   "tier": "A",
+   "site": "https://www.ciff.org.eg/",
+   "wp": "https://en.wikipedia.org/wiki/Cairo_International_Film_Festival",
+   "year": 2027,
+   "start": "2027-11-10",
+   "end": "2027-11-19",
+   "dates": "expected",
+   "from": {
+    "year": 2026,
+    "start": "2026-11-11",
+    "end": "2026-11-20",
+    "src": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"
+   },
+   "status": "upcoming"
+  },
+  {
+   "id": "camerimage",
+   "name": "Camerimage",
+   "short": "Camerimage",
+   "country": "Poland",
+   "tier": "major",
+   "focus": true,
+   "site": "https://camerimage.pl/en/",
+   "wp": "",
+   "year": 2027,
+   "start": "2027-11-13",
+   "end": "2027-11-20",
+   "dates": "expected",
+   "from": {
+    "year": 2025,
+    "start": "2025-11-15",
+    "end": "2025-11-22",
+    "src": "https://en.wikipedia.org/wiki/33rd_International_Film_Festival_of_the_Art_of_Cinematography_Camerimage"
+   },
+   "status": "upcoming"
+  },
+  {
+   "id": "iffi",
+   "name": "International Film Festival of India",
+   "short": "IFFI Goa",
+   "country": "India",
+   "tier": "A",
+   "site": "https://iffigoa.org/",
+   "wp": "https://en.wikipedia.org/wiki/International_Film_Festival_of_India",
+   "year": 2027,
+   "start": "2027-11-19",
+   "end": "2027-11-27",
+   "dates": "expected",
+   "from": {
+    "year": 2026,
+    "start": "2026-11-20",
+    "end": "2026-11-28",
+    "src": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"
+   },
+   "status": "upcoming"
+  },
+  {
+   "id": "red-sea",
+   "name": "Red Sea International Film Festival",
+   "short": "Red Sea",
+   "country": "Saudi Arabia",
+   "tier": "major",
+   "site": "https://www.redseafilmfest.com",
+   "wp": "https://en.wikipedia.org/wiki/Red_Sea_International_Film_Festival",
+   "year": 2026,
+   "dates": "postponed",
+   "note": "Postponed: the sixth edition (planned for 3–12 Dec 2026) moves to late 2027, dates to be announced.",
+   "noteSrc": "https://www.thenationalnews.com/arts-culture/2026/09/21/red-sea-film-festival-cancels-2026-event/",
+   "status": "upcoming"
+  }
+ ],
  "comingUp": [],
- "missing": [],
+ "missing": [
+  "shanghai (no edition page)",
+  "clermont-ferrand (no edition page)",
+  "warsaw (no edition page)",
+  "mar-del-plata (no edition page)",
+  "tallinn (no edition page)",
+  "cairo (no edition page)",
+  "nyff (no edition page)"
+ ],
  "errs": []
 }
