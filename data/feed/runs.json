@@ -1,4 +1,5 @@
 [
+{"at":"2026-11-30T12:56:08Z","ms":7384,"req":78,"fail":9,"raw":794,"added":0,"film":2,"skipped":0,"via":{"gnews":0,"rss":0,"itunes":0},"pods":0,"feedsFound":0,"img":0,"tr":0,"gn":0,"errs":["HTTP 429","google news link: HTTP 429","google news link: HTTP 429"]},
 {"at":"2026-11-30T12:46:08Z","ms":14665,"req":119,"fail":16,"raw":455,"added":0,"film":13,"skipped":0,"via":{"gnews":0,"rss":0,"itunes":0},"pods":0,"feedsFound":0,"img":1,"tr":0,"gn":1,"errs":["postperspective: fetch failed"]},
 {"at":"2026-11-30T12:37:46Z","ms":4739,"req":77,"fail":7,"raw":497,"added":1,"film":0,"skipped":0,"via":{"gnews":1,"rss":0,"itunes":0},"pods":0,"feedsFound":0,"img":0,"tr":0,"gn":0,"errs":["HTTP 429","google news link: HTTP 429","google news link: HTTP 429"]},
 {"at":"2026-11-30T12:27:46Z","ms":10700,"req":119,"fail":10,"raw":864,"added":3,"film":7,"skipped":0,"via":{"gnews":3,"rss":0,"yt":0,"itunes":0},"pods":0,"feedsFound":0,"img":3,"tr":0,"gn":5,"errs":[]},
