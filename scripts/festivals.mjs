@@ -365,23 +365,33 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   editions.sort((a, b) => rank[a.status] - rank[b.status] || (a.status === "upcoming" ? Date.parse(a.start) - Date.parse(b.start) : when(b) - when(a)));
   comingUp.sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
 
-  // 6. Upcoming festivals to track (FIAPF A-list and other influential festivals; awards ceremonies are left out).
+  // 6. Upcoming festivals and awards ceremonies to track: FIAPF A-list and other influential festivals, and the
+  // tier-1 awards (the awards-tier festivals above plus cfg.ceremonies, which have no line-ups here).
   // Dates, best first: official announcements and FIAPF's calendar (config dates), the edition's Wikipedia page or
-  // Wikidata item. When the next edition has none yet, it is estimated from the last known one, moved forward
-  // by 52 weeks per year (same weekdays), and marked expected.
+  // Wikidata item (festivals only: for awards those give the eligibility period, not the ceremony). When the next
+  // edition has none yet, it is estimated from the last known one, moved forward by 52 weeks per year (same
+  // weekdays), and marked expected. A ceremony with no known date at all shows its tba note.
   const DAYS364 = 364 * DAY;
   const dstr = (ms) => new Date(ms).toISOString().slice(0, 10);
   const upcoming = [];
-  for (const f of cfg.festivals.filter((x) => x.tier === "A" || x.tier === "major")) {
+  const tracked = cfg.festivals.filter((x) => x.tier === "A" || x.tier === "major" || x.tier === "awards")
+    .concat((cfg.ceremonies || []).map((c) => ({ ...c, tier: "awards", ceremony: true })));
+  for (const f of tracked) {
     const known = new Map(); // year → { start, end, src }
     const add = (y, start, end, src) => { if (y && start && !known.has(y)) known.set(y, { start, end: end || start, src }); };
     for (const [y, d] of Object.entries(f.dates || {})) add(+y, d[0], d[1], f.datesSrc?.[y] || "");
-    const ed = editions.find((e) => e.id === f.id);
-    if (ed) add(ed.year, ed.start, ed.end, ed.url);
-    for (const c of comingUp.filter((c) => c.id === f.id)) add(c.year, c.start, c.end, c.url);
-    if (!known.size) continue;
-    const site = (() => { const v = claims[f.qid]?.P856?.find((c) => c.rank !== "deprecated")?.mainsnak?.datavalue?.value; return typeof v === "string" && /^https?:\/\//.test(v) ? v : ""; })();
-    const base = { id: f.id, name: f.name, short: f.short, country: f.country, tier: f.tier, kind: f.kind || undefined, focus: f.focus || undefined, site, wp: f.wpTitle ? wpUrl(f.wpTitle) : "" };
+    if (f.tier !== "awards") {
+      const ed = editions.find((e) => e.id === f.id);
+      if (ed) add(ed.year, ed.start, ed.end, ed.url);
+      for (const c of comingUp.filter((c) => c.id === f.id)) add(c.year, c.start, c.end, c.url);
+    }
+    const site = f.site || (() => { const v = claims[f.qid]?.P856?.find((c) => c.rank !== "deprecated")?.mainsnak?.datavalue?.value; return typeof v === "string" && /^https?:\/\//.test(v) ? v : ""; })();
+    const wpT = f.wpTitle || (f.ceremony ? f.wp : "");
+    const base = { id: f.id, name: f.name, short: f.short, country: f.country, tier: f.tier, kind: f.kind || undefined, focus: f.focus || undefined, ceremony: f.ceremony || undefined, site, wp: wpT ? wpUrl(wpT) : "" };
+    if (!known.size) {
+      if (f.tba) upcoming.push({ ...base, year: f.tba[0], dates: "tba", note: f.tba[1], noteSrc: f.tba[2] || "", status: "upcoming" });
+      continue;
+    }
     const years = [...known.keys()].sort((a, b) => a - b);
     // The first known edition that has not ended
     const nextY = years.find((y) => Date.parse(known.get(y).end) + DAY > t0);
@@ -404,14 +414,14 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     }
     const lineup = editions.find((x) => x.id === f.id && x.year === e.year && x.films.length >= 3);
     if (lineup) e.lineup = lineup.films.length;
-    const ep = [...exist.entries()].find(([t, v]) => v && titlesFor(f, e.year).includes(t));
+    const ep = f.ceremony ? null : [...exist.entries()].find(([t, v]) => v && titlesFor(f, e.year).includes(t));
     if (ep) e.page = wpUrl(ep[1].title);
     e.status = e.start && Date.parse(e.start) <= t0 ? "now" : "upcoming";
     upcoming.push(e);
   }
   upcoming.sort((a, b) => (a.start ? 0 : 1) - (b.start ? 0 : 1) || Date.parse(a.start || 0) - Date.parse(b.start || 0));
 
-  const out = { updatedAt: iso(now), source: "Wikipedia (line-ups, awards, film infoboxes, genres, posters) and Wikidata (dates, websites, genres); FIAPF's A-list and calendar; official announcements", festivals: editions, upcoming, comingUp, missing, errs: stats.errs.slice(0, 20) };
+  const out = { updatedAt: iso(now), source: "Wikipedia (line-ups, awards, film infoboxes, genres, posters) and Wikidata (dates, websites, genres); FIAPF's A-list and calendar; official announcements of festivals and awards", festivals: editions, upcoming, comingUp, missing, errs: stats.errs.slice(0, 20) };
   await writePretty(P("data", "festivals.json"), out);
   await writePretty(P("data", "festivals-cache.json"), cache);
   const films = editions.reduce((s, e) => s + e.films.length, 0);

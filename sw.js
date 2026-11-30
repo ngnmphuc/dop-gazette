@@ -4,7 +4,7 @@
 // - Icons, manifest: served from cache, refreshed in the background.
 // - Data (data/*.json): network first, the last cached copy when offline.
 // - Google fonts: cached after the first load.
-const SHELL = "dg-shell-v7";
+const SHELL = "dg-shell-v8";
 const DATA = "dg-data-v3";
 const FONTS = "dg-fonts-v1";
 const SHELL_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/favicon-32.png"];

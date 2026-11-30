@@ -33,7 +33,7 @@ Tin giữ lại được xếp loại (Interview, Podcast, Video, BTS, Mastercla
 
 **Ảnh** là ảnh đại diện do chính nguồn cung cấp (ảnh trong RSS, og:image, ảnh YouTube, ảnh bìa podcast). Tin không có ảnh hiện dạng chữ.
 
-Mọi tin đã gom được lưu theo ngày trong `data/feed/days/`. Trang **Archive** cho đọc lại theo ngày. Nút **☆ Save** đánh dấu tin để đọc sau trên máy của bạn. Mục **Editor's picks** giữ 9 bài tóm tắt đã xác minh từ trước (đã dịch sang tiếng Anh).
+Mọi tin đã gom được lưu theo ngày trong `data/feed/days/`. Trang **Archive** cho đọc lại theo ngày. Nút **☆ Save** đánh dấu tin để đọc sau trên máy của bạn. Mục **Editor's Picks** (link ở footer) giữ 9 bài tóm tắt đã xác minh từ trước (đã dịch sang tiếng Anh).
 
 ## Tech, Reels, Podcasts
 
@@ -55,22 +55,20 @@ Giới hạn: Screen Daily, AFC, diễn đàn Cinematography.com và bài có pa
 
 ## Menu
 
-Menu chia 6 nhóm. Hàng trên là các nhóm (bấm vào là mở mục đầu của nhóm), hàng dưới là các mục của nhóm đang xem. Nút **Sections** (☰) mở toàn bộ mục kèm một dòng mô tả.
+- **Thanh chính (7 trang):** Latest • Watchlist • Tech • Festivals & Awards • Reels • Podcasts | Film News. Vạch mảnh trước Film News tách luồng tin quay phim (`data/feed`) với luồng tin điện ảnh nói chung (`data/film`). Latest là trang chủ (logo cũng về đây).
+- **Góc phải thanh menu:** Search và Saved (có số bài đã lưu). Trên điện thoại thanh chính cuộn ngang, hai nút này luôn ở góc phải.
+- **Đầu trang Latest:** 5 nút lọc Interviews • BTS • Masterclass • Analysis • Film Projects. Không chọn nút nào là xem toàn bộ; bấm một nút để lọc (`#latest-interviews`…), bấm lại để bỏ lọc.
+- **Footer:** Archive • Editor's Picks • Sources • Gather Log.
 
-- **Newsroom:** Latest, Editor's Picks, Film News, Industry News
-- **Cinematography:** Analysis, Interviews, Tech, Film Projects, BTS, Masterclasses
-- **Media Library:** Video, Reels, Podcasts
-- **Festivals & Recognition:** Festivals, Awards
-- **My Library:** Watchlist, Saved
-- **Database & System:** Archive, Sources, Log
+Không còn mục riêng cho Podcast (đã có trang Podcasts), Video (Reels), Industry news (nằm sẵn trong Latest) và Awards (gộp vào Festivals & Awards: khối **Awards news** gồm tin quay phim có nhãn Awards). Link cũ vẫn mở đúng chỗ: `#section-…`, `#interviews` → bộ lọc trong Latest; `#awards` → Festivals & Awards (cuộn tới Awards news); `#video` → Reels; `#podcast` → Podcasts; `#industry` → Latest. Nhãn loại trên mỗi tin cũng dẫn tới các trang này.
 
-Film News và Industry News không trùng tin: **Industry News** là tin ngành quay phim (hãng thiết bị, hiệp hội, nhân sự, rental house…) nằm trong luồng tin quay phim; **Film News** là luồng riêng gồm tin điện ảnh nói chung (đạo diễn, phim mới, liên hoan) không qua bộ lọc quay phim. Một tin chỉ thuộc một trong hai. Trong Film News, loại tin ngành điện ảnh chung được gọi là "Film Industry" để khỏi lẫn.
+## Festivals & Awards (liên hoan phim và giải thưởng)
 
-## Festivals (liên hoan phim)
+**Hạng liên hoan:** tập trung vào 17 LHP hạng A theo FIAPF (danh sách A-list trong lịch 2026 của FIAPF, 11/3/2026: Berlinale, Cannes, Venice, Locarno, San Sebastián, Karlovy Vary, Toronto, Busan, Tokyo, Shanghai, Warsaw, Mar del Plata, Tallinn Black Nights, Cairo, IFFI Goa, Annecy (hoạt hình), Clermont-Ferrand (phim ngắn)) và các LHP có ảnh hưởng nhưng không nằm trong A-list (Sundance, Rotterdam, Telluride, New York, Camerimage, Red Sea). **Giải thưởng hạng 1 (Tier 1 awards, 14 lễ):** Critics Choice, Golden Globes, European Film Awards, Goya, BAFTA, César, Spirit Awards, ASC Awards, Oscars, BSC Awards (ghi ở mục `ceremonies` trong `config/festivals.json`, chỉ theo dõi lịch) và Golden Horse, Blue Dragon, Asia Pacific Screen Awards, Asian Film Awards (có thêm danh sách đề cử từ Wikipedia). ASC và BSC gắn nhãn Cinematography. Không có tổ chức nào xếp hạng A cho giải thưởng như FIAPF với liên hoan, nên đây là danh sách chọn theo tầm ảnh hưởng. Hạng ghi ở trường `tier`; trang lọc được theo hạng (All, FIAPF A-list, Influential, Tier 1 awards).
 
-**Hạng liên hoan:** tập trung vào 17 LHP hạng A theo FIAPF (danh sách A-list trong lịch 2026 của FIAPF, 11/3/2026: Berlinale, Cannes, Venice, Locarno, San Sebastián, Karlovy Vary, Toronto, Busan, Tokyo, Shanghai, Warsaw, Mar del Plata, Tallinn Black Nights, Cairo, IFFI Goa, Annecy (hoạt hình), Clermont-Ferrand (phim ngắn)) và các LHP có ảnh hưởng nhưng không nằm trong A-list (Sundance, Rotterdam, Telluride, New York, Camerimage, Red Sea). Golden Horse, Blue Dragon, Asia Pacific Screen Awards, Asian Film Awards là lễ trao giải (chỉ có danh sách đề cử, không theo dõi lịch). Hạng ghi ở trường `tier` trong `config/festivals.json`; trang Festivals lọc được theo hạng.
+**Upcoming festivals & awards:** danh sách các kỳ liên hoan và lễ trao giải sắp tới, xếp theo tháng, có ngày, số ngày còn lại, hạng, link trang chính thức, Wikipedia và nút thêm vào Google Calendar. Ngày lấy theo thứ tự: thông báo chính thức và lịch FIAPF (ghi trong `config/festivals.json`, trường `dates` kèm nguồn `datesSrc`), trang Wikipedia hoặc Wikidata của kỳ đó; kỳ chưa công bố ngày thì **ước tính** từ kỳ trước (lùi đúng 52 tuần để giữ thứ trong tuần) và ghi rõ "Expected". Kỳ hoãn hoặc huỷ ghi ở trường `notes` kèm nguồn (vd Red Sea 2026 hoãn sang cuối 2027). Khi trang Wikipedia của kỳ mới có danh sách tranh giải thì hiện "Line-up" và link sang trang kỳ đó. Lễ trao giải chỉ lấy ngày ghi trong config kèm nguồn (Wikipedia/Wikidata của các giải chỉ ghi giai đoạn xét giải, không phải ngày lễ); lễ chưa công bố ngày thì ước tính từ lễ năm trước, còn lễ không có ngày nào (BSC 2027) ghi "Not announced" với ghi chú ở trường `tba`. Ngày đã xác minh (30/11/2026): Critics Choice 3/1/2027, Golden Globes 10/1, European Film Awards 16/1 (Athens), Goya 6/2 (Pamplona), BAFTA 21/2, César 25/2, Spirit Awards 6/3, ASC Awards 7/3, Oscars 14/3/2027. Trang chủ có hộp "Coming up" với 5 kỳ gần nhất. Mỗi năm nên cập nhật `dates` theo lịch FIAPF mới và thông báo của các viện hàn lâm.
 
-**Upcoming festivals:** danh sách các kỳ sắp tới, xếp theo tháng, có ngày, số ngày còn lại, hạng, link trang chính thức, Wikipedia và nút thêm vào Google Calendar. Ngày lấy theo thứ tự: thông báo chính thức và lịch FIAPF (ghi trong `config/festivals.json`, trường `dates` kèm nguồn `datesSrc`), trang Wikipedia hoặc Wikidata của kỳ đó; kỳ chưa công bố ngày thì **ước tính** từ kỳ trước (lùi đúng 52 tuần để giữ thứ trong tuần) và ghi rõ "Expected". Kỳ hoãn hoặc huỷ ghi ở trường `notes` kèm nguồn (vd Red Sea 2026 hoãn sang cuối 2027). Khi trang Wikipedia của kỳ mới có danh sách tranh giải thì hiện "Line-up" và link sang trang kỳ đó. Trang chủ có hộp "Coming up" với 5 kỳ gần nhất. Mỗi năm nên cập nhật `dates` theo lịch FIAPF mới.
+**Awards news:** tin quay phim có nhãn Awards (ASC, BSC, Camerimage, Oscars, BAFTA…) hiện ngay dưới danh sách sắp tới, thay cho mục Awards riêng trước đây.
 
 `scripts/festivals.mjs` chạy 6 giờ/lần (và mỗi lần bấm Run workflow), đọc trang Wikipedia của kỳ mới nhất ở 23 liên hoan và 4 lễ trao giải có hạng mục quay phim (Golden Horse, Asia Pacific Screen Awards, Asian Film Awards, Blue Dragon). Liên hoan chưa có trang Wikipedia cho từng kỳ (Warsaw, Mar del Plata, Tallinn, Annecy, Clermont-Ferrand, Telluride, New York…) chỉ hiện trong danh sách sắp tới, chưa có danh sách phim. Với mỗi phim tranh giải: **poster**, tên phim (và tên gốc), **thể loại**, đạo diễn, quốc gia, **đạo diễn hình ảnh** (lấy từ infobox trang Wikipedia của phim; Camerimage ghi sẵn trong bảng), giải đã đoạt. Thể loại lấy từ câu đầu bài Wikipedia của phim ("… is a 2026 South Korean science fiction action film"), bài không ghi thì lấy từ Wikidata (P136); poster là ảnh chính của bài (ảnh nhỏ, thuộc hãng phim, chỉ để nhận diện phim; phim chưa có poster hiện chữ cái đầu); hộp **Camera prizes** gom các giải quay phim (Golden Frog, Best Cinematography…).
 
