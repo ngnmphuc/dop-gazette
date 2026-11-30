@@ -1,15 +1,15 @@
 {
  "cur": {
-  "pods": 12,
-  "en": 16,
-  "native": 14,
-  "names": 72,
+  "pods": 17,
+  "en": 19,
+  "native": 17,
+  "names": 75,
   "cycle": 0,
-  "names_prev": 72,
-  "feeds": 18,
-  "yt": 12,
-  "it": 0,
-  "itn": 12
+  "names_prev": 75,
+  "feeds": 11,
+  "yt": 18,
+  "it": 1,
+  "itn": 13
  },
  "feeds": {
   "team-deakins": {
@@ -25,8 +25,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T00:13:31Z",
-   "lastTry": "2026-11-30T00:13:31Z",
+   "lastOk": "2026-11-30T01:35:48Z",
+   "lastTry": "2026-11-30T01:35:48Z",
    "lastErr": ""
   },
   "cinematography-podcast": {
@@ -70,7 +70,7 @@
    "ok": false,
    "fails": 3,
    "lastTry": "2026-11-29T23:19:11Z",
-   "lastErr": "không tìm thấy feed trên Apple Podcasts"
+   "lastErr": "feed not found on Apple Podcasts"
   },
   "pod-a399e101": {
    "name": "The Filmmaking & Cinematography Podcast",
@@ -228,8 +228,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T20:52:07Z",
-   "lastTry": "2026-11-29T20:52:07Z",
+   "lastOk": "2026-11-30T01:35:48Z",
+   "lastTry": "2026-11-30T01:35:48Z",
    "lastErr": ""
   },
   "pod-3749faf7": {
@@ -244,8 +244,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T21:50:11Z",
-   "lastTry": "2026-11-29T21:50:11Z",
+   "lastOk": "2026-11-30T01:35:48Z",
+   "lastTry": "2026-11-30T01:35:48Z",
    "lastErr": ""
   },
   "pod-8976cc17": {
@@ -276,8 +276,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T21:50:11Z",
-   "lastTry": "2026-11-29T21:50:11Z",
+   "lastOk": "2026-11-30T01:35:48Z",
+   "lastTry": "2026-11-30T01:35:48Z",
    "lastErr": ""
   },
   "pod-3b25820d": {
@@ -292,8 +292,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T21:50:11Z",
-   "lastTry": "2026-11-29T21:50:11Z",
+   "lastOk": "2026-11-30T01:35:48Z",
+   "lastTry": "2026-11-30T01:35:48Z",
    "lastErr": ""
   },
   "pod-51fab51d": {
@@ -308,8 +308,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T21:50:11Z",
-   "lastTry": "2026-11-29T21:50:11Z",
+   "lastOk": "2026-11-30T01:35:48Z",
+   "lastTry": "2026-11-30T01:35:48Z",
    "lastErr": ""
   },
   "pod-9b09fca1": {
@@ -463,8 +463,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T23:19:11Z",
-   "lastTry": "2026-11-29T23:19:11Z",
+   "lastOk": "2026-11-30T01:35:48Z",
+   "lastTry": "2026-11-30T01:35:48Z",
    "lastErr": ""
   },
   "theasc": {
@@ -489,8 +489,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T23:19:11Z",
-   "lastTry": "2026-11-29T23:19:11Z",
+   "lastOk": "2026-11-30T01:35:48Z",
+   "lastTry": "2026-11-30T01:35:48Z",
    "lastErr": ""
   },
   "definition": {
@@ -515,8 +515,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T23:19:11Z",
-   "lastTry": "2026-11-29T23:19:11Z",
+   "lastOk": "2026-11-30T01:35:48Z",
+   "lastTry": "2026-11-30T01:35:48Z",
    "lastErr": ""
   },
   "filmmaker-magazine": {
@@ -531,8 +531,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T23:19:11Z",
-   "lastTry": "2026-11-29T23:19:11Z",
+   "lastOk": "2026-11-30T01:35:48Z",
+   "lastTry": "2026-11-30T01:35:48Z",
    "lastErr": ""
   },
   "no-film-school": {
@@ -547,8 +547,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T00:13:31Z",
-   "lastTry": "2026-11-30T00:13:31Z",
+   "lastOk": "2026-11-30T01:35:48Z",
+   "lastTry": "2026-11-30T01:35:48Z",
    "lastErr": "",
    "n": 1
   },
@@ -564,8 +564,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T00:13:31Z",
-   "lastTry": "2026-11-30T00:13:31Z",
+   "lastOk": "2026-11-30T01:35:48Z",
+   "lastTry": "2026-11-30T01:35:48Z",
    "lastErr": ""
   },
   "indiewire": {
@@ -574,14 +574,14 @@
    "type": "film",
    "home": "https://www.indiewire.com/feed/",
    "url": "https://www.indiewire.com/feed/",
-   "etag": "W/\"f1e101bb77d1c96ce45755aebaba4309\"",
-   "lastMod": "Mon, 30 Nov 2026 00:09:21 GMT",
+   "etag": "W/\"c071107b3e394c7a759061845aa6b5f5\"",
+   "lastMod": "Mon, 30 Nov 2026 00:27:15 GMT",
    "newest": "2026-11-29T17:00:00Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T00:13:31Z",
-   "lastTry": "2026-11-30T00:13:31Z",
+   "lastOk": "2026-11-30T01:35:48Z",
+   "lastTry": "2026-11-30T01:35:48Z",
    "lastErr": ""
   },
   "variety-artisans": {
@@ -590,14 +590,14 @@
    "type": "film",
    "home": "https://variety.com/v/artisans/feed/",
    "url": "https://variety.com/v/artisans/feed/",
-   "etag": "W/\"d0103aefff6bb86ae1317cbce3e305cc\"",
-   "lastMod": "Sun, 29 Nov 2026 23:11:59 GMT",
+   "etag": "W/\"b18bf94ab898b3918af33da18563e121\"",
+   "lastMod": "Mon, 30 Nov 2026 01:02:25 GMT",
    "newest": "2026-11-28T17:58:00Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T00:13:31Z",
-   "lastTry": "2026-11-30T00:13:31Z",
+   "lastOk": "2026-11-30T01:35:48Z",
+   "lastTry": "2026-11-30T01:35:48Z",
    "lastErr": ""
   },
   "deadline": {
@@ -606,14 +606,14 @@
    "type": "film",
    "home": "https://deadline.com/feed/",
    "url": "https://deadline.com/feed/",
-   "etag": "W/\"3ecb0a88e50400ee305abe4fc249af43\"",
-   "lastMod": "Mon, 30 Nov 2026 00:11:42 GMT",
-   "newest": "2026-11-30T00:10:44Z",
+   "etag": "W/\"86385d994128c8ea0876b7e88daabf4a\"",
+   "lastMod": "Mon, 30 Nov 2026 01:06:02 GMT",
+   "newest": "2026-11-30T01:04:32Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T00:13:31Z",
-   "lastTry": "2026-11-30T00:13:31Z",
+   "lastOk": "2026-11-30T01:35:48Z",
+   "lastTry": "2026-11-30T01:35:48Z",
    "lastErr": ""
   },
   "hollywood-reporter": {
@@ -622,14 +622,14 @@
    "type": "film",
    "home": "https://www.hollywoodreporter.com/feed/",
    "url": "https://www.hollywoodreporter.com/feed/",
-   "etag": "W/\"d9bad7cd165f4b08e528e869ba2b15e1\"",
-   "lastMod": "Sun, 29 Nov 2026 22:52:20 GMT",
+   "etag": "W/\"d24194206f30d5d5648de09caeac708e\"",
+   "lastMod": "Mon, 30 Nov 2026 00:38:43 GMT",
    "newest": "2026-11-29T21:26:10Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T00:13:31Z",
-   "lastTry": "2026-11-30T00:13:31Z",
+   "lastOk": "2026-11-30T01:35:48Z",
+   "lastTry": "2026-11-30T01:35:48Z",
    "lastErr": ""
   },
   "screen-daily": {
@@ -654,8 +654,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T00:13:31Z",
-   "lastTry": "2026-11-30T00:13:31Z",
+   "lastOk": "2026-11-30T01:35:48Z",
+   "lastTry": "2026-11-30T01:35:48Z",
    "lastErr": ""
   },
   "moviemaker": {
@@ -936,8 +936,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T21:50:11Z",
-   "lastTry": "2026-11-29T21:50:11Z",
+   "lastOk": "2026-11-30T01:35:48Z",
+   "lastTry": "2026-11-30T01:35:48Z",
    "lastErr": ""
   },
   "yt-criterion": {
@@ -950,8 +950,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T22:50:08Z",
-   "lastTry": "2026-11-29T22:50:08Z",
+   "lastOk": "2026-11-30T01:35:48Z",
+   "lastTry": "2026-11-30T01:35:48Z",
    "lastErr": ""
   },
   "yt-camerimage": {
@@ -960,8 +960,8 @@
    "type": "craft",
    "home": "https://www.youtube.com/@camerimage",
    "ok": false,
-   "fails": 3,
-   "lastTry": "2026-11-29T22:50:08Z",
+   "fails": 4,
+   "lastTry": "2026-11-30T01:35:48Z",
    "lastErr": "HTTP 404"
   },
   "yt-cooke": {
@@ -970,8 +970,8 @@
    "type": "craft",
    "home": "https://www.youtube.com/@CookeOpticsTV",
    "ok": false,
-   "fails": 3,
-   "lastTry": "2026-11-29T22:50:08Z",
+   "fails": 4,
+   "lastTry": "2026-11-30T01:35:48Z",
    "lastErr": "HTTP 404"
   },
   "yt-the-asc": {
@@ -994,8 +994,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-29T22:50:08Z",
-   "lastTry": "2026-11-29T22:50:08Z",
+   "lastOk": "2026-11-30T01:35:48Z",
+   "lastTry": "2026-11-30T01:35:48Z",
    "lastErr": ""
   },
   "yt-filmlight": {
@@ -1058,23 +1058,84 @@
    "lastTry": "2026-11-30T00:13:31Z",
    "lastErr": ""
   },
-  "auto-camnoir-com": {},
-  "auto-teamdeakins-com": {}
+  "auto-camnoir-com": {
+   "name": "The Cinematography Podcast",
+   "kind": "rss",
+   "type": "film",
+   "home": "https://www.camnoir.com",
+   "url": "https://www.camnoir.com/feed/podcast/",
+   "etag": "W/\"7acac043f7271ddbb7313e956e1d9f23\"",
+   "lastMod": "",
+   "newest": "2026-11-21T01:28:00Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-30T01:35:48Z",
+   "lastTry": "2026-11-30T01:35:48Z",
+   "lastErr": ""
+  },
+  "auto-teamdeakins-com": {
+   "name": "Team Deakins",
+   "kind": "rss",
+   "type": "film",
+   "home": "https://teamdeakins.com",
+   "url": "https://teamdeakins.com/feed",
+   "etag": "\"179271404455f1219078c283179a9071\"",
+   "lastMod": "Fri, 10 Mar 2023 21:17:28 GMT",
+   "newest": "2022-06-06T14:50:20Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-30T01:35:48Z",
+   "lastTry": "2026-11-30T01:35:48Z",
+   "lastErr": ""
+  },
+  "auto-televisual-com": {
+   "name": "Televisual",
+   "kind": "rss",
+   "type": "film",
+   "home": "https://www.televisual.com",
+   "url": "https://www.televisual.com/feed/",
+   "etag": "W/\"aca0340d0248cb361b0007d4f104e84a\"",
+   "lastMod": "Fri, 27 Nov 2026 12:38:48 GMT",
+   "newest": "2021-10-28T11:21:19Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-30T01:35:48Z",
+   "lastTry": "2026-11-30T01:35:48Z",
+   "lastErr": ""
+  },
+  "yt-asc": {
+   "name": "American Cinematographer",
+   "kind": "youtube",
+   "type": "craft",
+   "home": "https://www.youtube.com/@AmericanCinematographer",
+   "channelId": "UCFjhAJXEcQBAcQIRhGUyCAA",
+   "newest": "2026-11-16T08:00:34Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-30T01:35:48Z",
+   "lastTry": "2026-11-30T01:35:48Z",
+   "lastErr": "",
+   "n": 2
+  }
  },
  "eng": {
   "bing": {
    "fails": 0,
-   "lastTry": "2026-11-30T00:13:31Z",
-   "lastOk": "2026-11-30T00:13:31Z",
+   "lastTry": "2026-11-30T01:35:48Z",
+   "lastOk": "2026-11-30T01:35:48Z",
    "lastErr": "",
-   "n": 105
+   "n": 112
   },
   "gnews": {
    "fails": 0,
-   "lastTry": "2026-11-30T00:13:31Z",
-   "lastOk": "2026-11-30T00:13:31Z",
+   "lastTry": "2026-11-30T01:35:48Z",
+   "lastOk": "2026-11-30T01:35:48Z",
    "lastErr": "",
-   "n": 42
+   "n": 49
   }
  },
  "discovered": {
@@ -1336,9 +1397,15 @@
   "maryse-alberti": "2026-11-30T00:13:31Z",
   "matthew-libatique": "2026-11-30T00:13:31Z",
   "michael-ballhaus": "2026-11-30T00:13:31Z",
-  "michael-chapman": "2026-11-30T00:13:31Z"
+  "michael-chapman": "2026-11-30T00:13:31Z",
+  "mihai-malaimare-jr": "2026-11-30T01:35:48Z",
+  "natasha-braier": "2026-11-30T01:35:48Z",
+  "nelson-lik-wai-yu": "2026-11-30T01:35:48Z",
+  "nestor-almendros": "2026-11-30T01:35:48Z",
+  "newton-thomas-sigel": "2026-11-30T01:35:48Z",
+  "nguyen-vinh-phuc": "2026-11-30T01:35:48Z"
  },
- "updatedAt": "2026-11-30T00:13:31Z",
+ "updatedAt": "2026-11-30T01:35:48Z",
  "config": {
   "feeds": [
    {
@@ -1469,21 +1536,21 @@
    },
    {
     "id": "afc",
-    "name": "AFC (Pháp)",
+    "name": "AFC (France)",
     "type": "craft",
     "lang": "fr",
     "url": "https://www.afcinema.com/spip.php?page=backend"
    },
    {
     "id": "vnexpress-giai-tri",
-    "name": "VnExpress Giải trí",
+    "name": "VnExpress Entertainment",
     "type": "local",
     "lang": "vi",
     "url": "https://vnexpress.net/rss/giai-tri.rss"
    },
    {
     "id": "dantri-giai-tri",
-    "name": "Dân trí Giải trí",
+    "name": "Dân trí Entertainment",
     "type": "local",
     "lang": "vi",
     "url": "https://dantri.com.vn/rss/giai-tri.rss"
@@ -1684,8 +1751,8 @@
     "filter": "all"
    },
    {
-    "id": "yt-the-asc",
-    "handle": "theasc",
+    "id": "yt-asc",
+    "handle": "AmericanCinematographer",
     "filter": "all"
    },
    {
@@ -1705,7 +1772,7 @@
     "name": "Film and Digital Times",
     "url": "https://www.fdtimes.com/feed/",
     "home": "https://www.fdtimes.com",
-    "from": "Danh sách gốc",
+    "from": "Source list",
     "lang": "en",
     "added": "2026-11-29T23:19:11Z"
    },
@@ -1714,7 +1781,7 @@
     "name": "IMAGO",
     "url": "https://imago.org/feed/",
     "home": "https://www.imago.org",
-    "from": "Danh sách gốc",
+    "from": "Source list",
     "lang": "en",
     "added": "2026-11-29T23:19:11Z"
    },
@@ -1723,7 +1790,7 @@
     "name": "TheWrap",
     "url": "https://www.thewrap.com/feed/",
     "home": "https://www.thewrap.com",
-    "from": "Danh sách gốc",
+    "from": "Source list",
     "lang": "en",
     "added": "2026-11-30T00:13:31Z"
    },
@@ -1732,7 +1799,7 @@
     "name": "The Cinematography Podcast",
     "url": "https://www.camnoir.com/feed/podcast/",
     "home": "https://www.camnoir.com",
-    "from": "Danh sách gốc",
+    "from": "Source list",
     "lang": "en",
     "added": "2026-11-30T00:13:31Z"
    },
@@ -1741,9 +1808,25 @@
     "name": "Team Deakins",
     "url": "https://teamdeakins.com/feed",
     "home": "https://teamdeakins.com",
-    "from": "Danh sách gốc",
+    "from": "Source list",
     "lang": "en",
     "added": "2026-11-30T00:13:31Z"
+   },
+   {
+    "id": "auto-televisual-com",
+    "name": "Televisual",
+    "url": "https://www.televisual.com/feed/",
+    "home": "https://www.televisual.com",
+    "from": "Source list",
+    "lang": "",
+    "added": "2026-11-30T01:35:48Z"
+   }
+  ],
+  "sites": [
+   {
+    "name": "American Cinematographer (theasc.com)",
+    "site": "theasc.com",
+    "days": 30
    }
   ],
   "queries": {
@@ -1761,7 +1844,7 @@
     "home": "https://www.fdtimes.com",
     "type": "film",
     "lang": "en",
-    "from": "Danh sách gốc",
+    "from": "Source list",
     "added": "2026-11-29T23:19:11Z"
    },
    {
@@ -1771,7 +1854,7 @@
     "home": "https://www.imago.org",
     "type": "film",
     "lang": "en",
-    "from": "Danh sách gốc",
+    "from": "Source list",
     "added": "2026-11-29T23:19:11Z"
    },
    {
@@ -1781,7 +1864,7 @@
     "home": "https://www.thewrap.com",
     "type": "film",
     "lang": "en",
-    "from": "Danh sách gốc",
+    "from": "Source list",
     "added": "2026-11-30T00:13:31Z"
    },
    {
@@ -1791,7 +1874,7 @@
     "home": "https://www.camnoir.com",
     "type": "film",
     "lang": "en",
-    "from": "Danh sách gốc",
+    "from": "Source list",
     "added": "2026-11-30T00:13:31Z"
    },
    {
@@ -1801,15 +1884,25 @@
     "home": "https://teamdeakins.com",
     "type": "film",
     "lang": "en",
-    "from": "Danh sách gốc",
+    "from": "Source list",
     "added": "2026-11-30T00:13:31Z"
+   },
+   {
+    "id": "auto-televisual-com",
+    "name": "Televisual",
+    "url": "https://www.televisual.com/feed/",
+    "home": "https://www.televisual.com",
+    "type": "film",
+    "lang": "",
+    "from": "Source list",
+    "added": "2026-11-30T01:35:48Z"
    }
   ],
   "tried": {
    "bscine.com": {
     "at": "2026-11-29T23:19:11Z",
     "ok": false,
-    "err": "không thấy RSS"
+    "err": "no RSS found"
    },
    "imago.org": {
     "at": "2026-11-29T23:19:11Z",
@@ -1819,7 +1912,7 @@
    "icgmagazine.com": {
     "at": "2026-11-29T23:19:11Z",
     "ok": false,
-    "err": "không thấy RSS"
+    "err": "no RSS found"
    },
    "fdtimes.com": {
     "at": "2026-11-29T23:19:11Z",
@@ -1845,6 +1938,26 @@
     "at": "2026-11-30T00:13:31Z",
     "ok": false,
     "err": "HTTP 403"
+   },
+   "filmneweurope.com": {
+    "at": "2026-11-30T01:35:48Z",
+    "ok": false,
+    "err": "no RSS found"
+   },
+   "kftv.com": {
+    "at": "2026-11-30T01:35:48Z",
+    "ok": false,
+    "err": "no RSS found"
+   },
+   "broadcastnow.co.uk": {
+    "at": "2026-11-30T01:35:48Z",
+    "ok": false,
+    "err": "HTTP 403"
+   },
+   "televisual.com": {
+    "at": "2026-11-30T01:35:48Z",
+    "ok": true,
+    "feed": "https://www.televisual.com/feed/"
    }
   }
  }
