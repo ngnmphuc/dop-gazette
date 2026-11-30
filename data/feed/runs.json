@@ -1,4 +1,5 @@
 [
+{"at":"2026-11-30T13:42:24Z","ms":6359,"req":85,"fail":5,"raw":699,"added":0,"film":0,"skipped":0,"via":{"gnews":0,"rss":0,"itunes":0},"pods":0,"feedsFound":0,"img":0,"tr":0,"gn":0,"errs":[]},
 {"at":"2026-11-30T13:32:24Z","ms":14746,"req":89,"fail":11,"raw":509,"added":0,"film":1,"skipped":0,"via":{"gnews":0,"rss":0,"itunes":0},"pods":0,"feedsFound":0,"img":0,"tr":0,"gn":0,"errs":["postperspective: fetch failed","HTTP 429"]},
 {"at":"2026-11-30T13:22:24Z","ms":5761,"req":85,"fail":6,"raw":480,"added":0,"film":0,"skipped":0,"via":{"gnews":0,"rss":0,"itunes":0},"pods":0,"feedsFound":0,"img":0,"tr":0,"gn":0,"errs":["HTTP 429"]},
 {"at":"2026-11-30T13:16:08Z","ms":8956,"req":75,"fail":11,"raw":818,"added":0,"film":0,"skipped":0,"via":{"gnews":0,"rss":0,"yt":0,"itunes":0},"pods":0,"feedsFound":0,"img":0,"tr":0,"gn":0,"errs":["HTTP 429","google news link: HTTP 429"]},
