@@ -45,6 +45,22 @@ const known = new Set([...SOURCES.map((s) => (s.domain || hostOf(s.url) || "").r
 const FILM = [...known, ...FILM_DOMAINS];
 const filmDomain = (d) => !!d && FILM.some((x) => d === x || d.endsWith("." + x));
 let dropped = 0, changed = 0;
+// A story that fails the cinematography check but comes from a configured film or cinematography outlet moves to
+// general film news (data/film), as the gatherer does with new stories (filmNews in gather.mjs).
+const DAY = 86400000;
+const FILM_DAYS = (CFG.limits || {}).filmDays ?? 14;
+const NO_FILM = new Set([...CFG.feeds, ...(CFG.youtube || []), ...(CFG.podcasts || [])].filter((s) => s.film === false).map((s) => s.id));
+const toFilm = new Map();
+function filmOK(x, mode, full) {
+  if (mode !== "film" && mode !== "craft") return false;
+  const f = String(x.f || "");
+  const site = SITE.has(f);
+  const configured = site || (x.v === "rss" && FEEDS.has(f)) || (x.v === "yt" && YT.has(f)) || x.v === "pod";
+  if (!configured || NO_FILM.has(f) || /photograph/i.test(x.s || "")) return false;
+  const when = Date.parse(x.p || x.at || "");
+  if (when && Date.now() - when > FILM_DAYS * DAY) return false;
+  return site || hasFilm(full);
+}
 
 function clean(x) {
   const before = JSON.stringify(x);
@@ -83,7 +99,15 @@ function clean(x) {
     : mode === "craft" ? strong || tech || nb.length > 0 || craftWords(body) || tags.length > 0
     : mode === "tech" ? strong || tech || nb.length > 0
     : strong || tech || (nb.length > 0 && x.v !== "itunes" && (x.v === "yt" || hasFilm(body) || filmDomain(dom))); // a watchlist DoP in a video title is enough; podcast episodes found by name need a cinematography term
-  if (!ok) return null;
+  if (!ok) {
+    if (filmOK(x, mode, full)) {
+      delete x.cv;
+      delete x.tg;
+      x.k = kindOf(x.t, x.x || "", x.m === "a" ? "audio" : x.m === "v" ? "video" : "text");
+      toFilm.set(x.id, x);
+    }
+    return null;
+  }
   // Technical topics (Tech tab), vertical Shorts (Reels), watchlist names, kind
   if (tags.length) x.tg = tags; else delete x.tg;
   if (x.m === "v" && /youtube\.com\/shorts\//.test(x.u || "")) x.sh = 1;
@@ -115,11 +139,18 @@ await writeLines(path.join(FEED, "latest.json"), run(await readJSON(path.join(FE
 // blocked outlets and social posts are removed.
 const filmFile = path.join(ROOT, "data", "film", "latest.json");
 const film = await readJSON(filmFile, null);
-const NO_FILM = new Set([...CFG.feeds, ...(CFG.youtube || []), ...(CFG.podcasts || [])].filter((s) => s.film === false).map((s) => s.id));
-if (Array.isArray(film)) {
-  const keep = film.filter((x) => !(NO_FILM.has(x.f) || isPromo(x.t) || blocked(x) || junkTitle(x.t, x.s) || (isDeal(x.t) && !hasStrong(x.t)) || /(^|\.)(facebook\.com|instagram\.com|x\.com|twitter\.com|tiktok\.com)$/.test(x.d || "")));
-  if (keep.length !== film.length) await writeLines(filmFile, keep);
-  dropped += film.length - keep.length;
+if (Array.isArray(film) || toFilm.size) {
+  const cur = Array.isArray(film) ? film : [];
+  const moved = [...toFilm.values()].filter((x) => !cur.some((y) => y.id === x.id));
+  const keep = [...moved, ...cur]
+    .filter((x) => !(NO_FILM.has(x.f) || isPromo(x.t) || blocked(x) || junkTitle(x.t, x.s) || (isDeal(x.t) && !hasStrong(x.t)) || /(^|\.)(facebook\.com|instagram\.com|x\.com|twitter\.com|tiktok\.com)$/.test(x.d || "")))
+    .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0) || Date.parse(b.p || 0) - Date.parse(a.p || 0))
+    .slice(0, (CFG.limits || {}).filmLatest ?? 400);
+  if (moved.length || keep.length !== cur.length) {
+    await fs.mkdir(path.dirname(filmFile), { recursive: true });
+    await writeLines(filmFile, keep);
+  }
+  if (moved.length) console.log(`Chuyển ${moved.length} tin sang Film news.`);
 }
 // Tính lại danh sách tên miền mới bắt gặp từ tin tìm kiếm còn lại.
 const AGG = new Set(["news.google.com", "bing.com", "msn.com", "youtube.com", "podcasts.apple.com", "itunes.apple.com", "yahoo.com", "news.yahoo.com", "flipboard.com", "newsbreak.com", "ground.news"]);

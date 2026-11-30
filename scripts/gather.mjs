@@ -631,7 +631,10 @@ for (const r of raws) {
   if (pt && r.maxAge && NOW_MS - pt > r.maxAge * DAY) continue;
   // Filtered YouTube channels are judged on the title only: video descriptions list crew credits
   // ("Director of Photography: …") under every clip, including trivia games and red-carpet videos.
-  const text = r.title + " " + (r.via === "yt" && (r.trust === "film" || r.trust === "tech") ? "" : r.desc || "");
+  // Judged on the title and the opening of the description (about what the snippet shows): some feeds carry whole
+  // articles, where a passing "camera" or "shot" does not make a story about cinematography.
+  const lede = String(r.desc || "").slice(0, L.judgeChars ?? 400);
+  const text = r.title + " " + (r.via === "yt" && (r.trust === "film" || r.trust === "tech") ? "" : lede);
   const names = matchNames(text);
   const strong = hasStrong(text) || ((r.via === "yt" || r.trust === "craft" || r.trust === "tech") && hasSociety(r.title)); // "Marcel Beneš AČK / …"
   let ok;

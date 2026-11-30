@@ -237,7 +237,7 @@ export function isDeal(title) {
 // Version of the relevance rules. The gatherer judges each story on its full text and records this number (cv);
 // clean-feed only re-checks stories recorded under an older version, from the shorter stored snippet.
 // Bump it when the rules change in a way that should apply to stories already gathered.
-export const RULES = 3;
+export const RULES = 4; // 4: judged on the title and the opening of the description, not whole articles
 // Cinematography outlets (ASC, BSC, British Cinematographer, In Depth Cine, Team Deakins…) also post festival,
 // school and business news. Their stories stay when they are about the image: any of these words is enough there.
 // Other sources need a cinematography term (hasStrong), a watchlist DoP or cine-specific gear (techStrong).
