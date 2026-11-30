@@ -70,7 +70,7 @@ server.listen(0, async () => {
     check(await p.evaluate(() => document.querySelectorAll("#festGrid .fcard").length > 0 && document.querySelectorAll("#festUp li.up").length > 0), "festivals list line-ups and upcoming");
     // Watchlist: archive-wide counts loaded from dop-stats.json
     await go("watchlist", 1500);
-    check(await p.evaluate(() => /whole archive/.test(document.getElementById("wlScope").textContent)), "watchlist uses archive-wide DoP stats");
+    check(await p.evaluate(() => document.getElementById("wlScope").getAttribute("data-scope") === "archive"), "watchlist uses archive-wide DoP stats");
     // Search with one monthly index failing (HTTP 500): partial coverage stated, Retry failed months works
     const months = JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/search/index.json"), "utf8")).months.map((m) => m[0]);
     const bad = "/data/feed/search/" + months[0] + ".json";

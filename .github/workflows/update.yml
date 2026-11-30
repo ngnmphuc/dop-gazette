@@ -13,8 +13,8 @@ name: Gather news and update site
 
 on:
   schedule:
-    # Off the quarter hours, when GitHub is busiest
-    - cron: "7,37 * * * *"
+    # Minutes 00 and 30 (GitHub often starts scheduled runs a few minutes late at the top of the hour)
+    - cron: "0,30 * * * *"
   workflow_dispatch:
   push:
     branches: [main]

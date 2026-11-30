@@ -36,7 +36,7 @@ const key = (t) => norm(t).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 const iso = (d) => d.toISOString().replace(/\.\d{3}Z$/, "Z");
 const wpUrl = (t) => "https://en.wikipedia.org/wiki/" + encodeURIComponent(t.replace(/ /g, "_")).replace(/%2F/g, "/").replace(/%3A/g, ":");
 
-export async function refreshFestivals({ now = new Date(), log = console.log, maxFilmLookups = 240 } = {}) {
+export async function refreshFestivals({ now = new Date(), log = console.log, maxFilmLookups = 1500 } = {}) {
   const stats = { req: 0, errs: [] };
   async function getJSON(url) {
     stats.req++;
@@ -126,7 +126,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
       // Every category with its nominees (the winner flagged); the main one is the line-up below
       const cut = (t, n) => (t.length > n ? t.slice(0, n - 1).replace(/[\s,;]+\S*$/, "") + "…" : t);
       // At most 30 categories, plus every cinematography one (the Canadian Screen Awards have 140)
-      ed.cats = grid.filter((g, i) => i < 30 || f.allCine || reC.test(g.a) || isCine(g.a)).map((g) => ({ a: g.a, cine: f.allCine || reC.test(g.a) || isCine(g.a) || undefined, n: g.items.slice(0, 16).map((it) => ({ t: it.films[0] || "", who: cut(it.who, 140), w: it.winner ? 1 : undefined })) }));
+      ed.cats = grid.filter((g, i) => i < 30 || f.allCine || reC.test(g.a) || isCine(g.a)).map((g) => ({ a: g.a, cine: f.allCine || reC.test(g.a) || isCine(g.a) || undefined, n: g.items.slice(0, 16).map((it) => ({ t: it.films[0] || "", wp: it.films[0] ? it.wp || undefined : undefined, who: cut(it.who, 140), w: it.winner ? 1 : undefined })) }));
       if (cat) {
         ed.sections.push(cat.a);
         for (const it of cat.items) {
@@ -281,7 +281,14 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   // article's first sentence, poster from the article's main image (the infobox poster), cached.
   // Films whose DoP is already in the line-up table (Camerimage) still get their article checked for a director.
   const CACHE_V = 2; // 2: genre and poster added
-  const titles = [...new Set(editions.flatMap((e) => e.films.map((f) => f.wp)).filter(Boolean))];
+  // Every nominee in every category gets the same details as the best-film line-up: its article comes from the
+  // category's own link, else from the line-up film of the same title
+  for (const e of editions) for (const c of e.cats || []) for (const x of c.n) {
+    if (x.wp || !x.t) continue;
+    const fm = e.films.find((f) => key(f.t) === key(x.t) || (f.o && key(f.o) === key(x.t)));
+    if (fm?.wp) x.wp = fm.wp;
+  }
+  const titles = [...new Set(editions.flatMap((e) => e.films.map((f) => f.wp).concat((e.cats || []).flatMap((c) => c.n.map((x) => x.wp)))).filter(Boolean))];
   const stale = titles
     .filter((t) => {
       const c = cache.films[t];
@@ -345,6 +352,19 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   // Drop cache entries no edition uses any more
   for (const t of Object.keys(cache.films)) if (!titles.includes(t)) delete cache.films[t];
 
+  // Details of every film named in a category, once per article: { "<article>": { dop, dir, g, img } }
+  const filmInfo = {};
+  for (const e of editions) for (const c of e.cats || []) for (const x of c.n) {
+    const ci = x.wp ? cache.films[x.wp] : null;
+    if (!ci) continue;
+    if (!ci.page) { delete x.wp; continue; } // red link
+    const v = {};
+    if (ci.dop?.length) v.dop = ci.dop;
+    if (ci.dir?.length) v.dir = ci.dir;
+    if (ci.g?.length) v.g = ci.g;
+    if (ci.img) v.img = ci.img;
+    filmInfo[x.wp] = v;
+  }
   for (const e of editions) {
     for (const fm of e.films) {
       const c = fm.wp ? cache.films[fm.wp] : null;
@@ -438,7 +458,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   }
   upcoming.sort((a, b) => (a.start ? 0 : 1) - (b.start ? 0 : 1) || Date.parse(a.start || 0) - Date.parse(b.start || 0));
 
-  const out = { updatedAt: iso(now), source: "Wikipedia (line-ups, awards, film infoboxes, genres, posters) and Wikidata (dates, websites, genres); FIAPF's A-list and calendar; official announcements of festivals and awards", festivals: editions, upcoming, comingUp, missing, errs: stats.errs.slice(0, 20) };
+  const out = { updatedAt: iso(now), source: "Wikipedia (line-ups, awards, film infoboxes, genres, posters) and Wikidata (dates, websites, genres); FIAPF's A-list and calendar; official announcements of festivals and awards", festivals: editions, filmInfo, upcoming, comingUp, missing, errs: stats.errs.slice(0, 20) };
   // Checked against the previous file first: a broken parse keeps the last good line-ups (see lib/validate-festivals.mjs)
   const prevOut = await readJSON(P("data", "festivals.json"), null);
   const checked = validateFestivals(out, prevOut, { missingIds: missing.map((m) => m.split(" ")[0]) });

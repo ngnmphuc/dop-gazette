@@ -77,7 +77,7 @@
       </form>
       <p class="msg" id="addMsg" role="status" hidden></p>
       <p class="note">This opens a pre-filled issue on GitHub in a new tab. Click <b>Create</b> while signed in as the site's owner: the name is added within a minute, the next gather run searches it first, and its stories appear here. A prefix like <b>ko:</b>, <b>ja:</b>, <b>zh-TW:</b> or <b>vi:</b> searches news in that language. Issues from other GitHub accounts are ignored.</p></div>
-      <p class="note">Last checked: when the gatherer last searched the news for the name. Latest story: the newest story naming them in the whole archive (publication date, or the collection date when the source gave none); Stories: how many archive stories name them. <span id="wlScope"></span> Names in <a href="#search">Search</a> find every story. The personal list comes first in every rotation; names are matched as whole words, with their other spellings.</p>
+      <p class="note"><span id="wlScope"></span></p>
       <details class="grp" data-k="names"><summary><h3>All tracked cinematographers</h3><span class="n"><span id="watchCount">0</span><i class="tg" aria-hidden="true"></i></span></summary>
         <input id="wq" class="search wide" type="search" placeholder="Find a name…" aria-label="Find a name in the watchlist" autocomplete="off">
         <div class="tbl"><table><thead><tr><th>Name</th><th>Other spellings</th><th>Last checked</th><th>Latest story</th><th class="n">Stories</th><th></th></tr></thead><tbody id="watchBody"></tbody></table></div>
@@ -97,10 +97,8 @@
 
   <section class="view" id="v-festivals" hidden inert>
     <div class="pagehead"><h1>Festivals &amp; Awards</h1><span id="festSub"></span></div>
-    <p class="fintro">FIAPF’s A-list festivals, other influential festivals, the leading film and television awards and the cinematographers’ societies’ awards. First the line-ups (each category’s nominees with the winner marked “Winner”, the cinematography award right after best film), then what is coming up with a countdown, then the awards news. Line-ups switch to the new edition as soon as its Wikipedia page lists the nominees or the competition.</p>
-    <p class="fsrc" id="festSrc"></p>
-    <div class="chips" id="festTier" aria-label="Festival tier"></div>
-    <div class="fwrap"><div><h2 class="box-h" style="margin-top:14px"><span>Line-ups</span></h2><p class="sm" style="margin:-2px 0 0">The latest edition of each: the best-film nominees with the winner marked <b>Winner</b>, then the cinematography award.</p><div class="fgrid" id="festGrid"></div><div id="festNext"></div><section class="fup mt" id="festUp" aria-label="Upcoming festivals and awards"></section><section class="awn" id="festAwards" aria-label="Awards news"></section></div><aside><h2 class="box-h" style="margin-top:14px"><span>Camera prizes</span></h2><ul class="prizes" id="prizeAll"></ul><h2 class="box-h mt"><span>Festival news</span><a href="#film">Film News ›</a></h2><ol class="latest" id="festNews"></ol></aside></div>
+    <div class="chips" id="festTier" aria-label="Feature film or television"></div>
+    <div class="fwrap"><div><h2 class="box-h" style="margin-top:14px"><span>Line-ups</span></h2><div class="fgrid" id="festGrid"></div><div id="festNext"></div><section class="fup mt" id="festUp" aria-label="Upcoming festivals and awards"></section><section class="awn" id="festAwards" aria-label="Awards news"></section></div><aside><h2 class="box-h" style="margin-top:14px"><span>Camera prizes</span></h2><ul class="prizes" id="prizeAll"></ul><h2 class="box-h mt"><span>Festival news</span><a href="#film">Film News ›</a></h2><ol class="latest" id="festNews"></ol></aside></div>
   </section>
 
   <section class="view" id="v-festival" hidden inert><div id="festBox"></div></section>
@@ -115,7 +113,6 @@
   </section>
   <section class="view" id="v-pods" hidden inert>
     <div class="pagehead"><h1>Podcasts</h1><span id="podSub"></span></div>
-    <p class="blk-note" style="margin-top:10px">Press play and keep browsing: the player stays at the bottom of the page and remembers where you stopped.</p>
     <div id="podResume"></div>
     <div class="tools"><div class="chips" id="podChips" aria-label="Filter by show"></div><input id="pq" class="search" type="search" placeholder="Find an episode…" aria-label="Find an episode" autocomplete="off"></div>
     <div id="podList"></div>
@@ -153,36 +150,14 @@
 
   <section class="view" id="v-saved" hidden inert>
     <div class="pagehead"><h1>Saved</h1><span id="savedInfo"></span></div>
-    <p class="sub2">Stories you marked with “☆ Save”. The list lives in this browser on this device and does not sync to others. Some browsers (Safari) clear site data after a few weeks without a visit: keep a backup.</p>
+    <p class="sub2">Saved on this device.</p>
     <div class="bk"><button type="button" class="ghost" id="bkExport">Export backup</button><label class="ghost" for="bkFile">Import backup</label><input type="file" id="bkFile" accept="application/json,.json" class="vh"><span class="msg" id="bkMsg" role="status" hidden></span></div>
     <div id="savedList"></div>
   </section>
 
   <section class="view" id="v-scope" hidden inert>
-    <div class="pagehead"><h1>Sources &amp; Methodology</h1><span id="scopeSum"></span></div>
-    <section class="method" aria-label="How the site works">
-      <h2 class="box-h"><span>How stories are collected</span></h2>
-      <p>A script on GitHub Actions gathers stories <b>twice an hour</b> (GitHub may start a run late or skip one) from RSS feeds of cinematography societies, publications, blogs and makers; podcasts; YouTube channels; and Google News and Bing News searches in 16 languages, rotating through topics and the names on the tracked list. Team Deakins (website, podcast, YouTube) is read on every run. Nothing is written by hand: stories are <b>unverified leads</b> that link to the original.</p>
-      <h2 class="box-h mt"><span>What is kept</span></h2>
-      <p>Only cinematography stories. Cinematography-only sources keep everything; other cinematography outlets keep stories about the image (camera, light, lenses, colour); gear outlets keep cinematography gear and technique; everything else needs a cinematography term, a tracked cinematographer or cinematography gear in its title or opening. General film news from the same film outlets is kept apart under <a href="#film">Film News</a>. Deals and advertorials are dropped.</p>
-      <h2 class="box-h mt"><span>Labels (all automatic)</span></h2>
-      <ul class="mlist">
-        <li><b>Type</b> (Interview, BTS, Masterclass, Analysis, Film project, Awards, Industry news, Podcast, Video) from keywords in the title and snippet.</li>
-        <li><b>Relevance</b>: <i>Core Cinematography</i> (cinematography-only source, or an interview, BTS, masterclass or analysis naming a DoP) · <i>Craft-related</i> (cinematography-craft source or technical terms) · <i>Film Industry</i> (industry, projects, awards) · <i>Gear &amp; Commercial</i> (equipment, launches, reviews).</li>
-        <li><b>Research topics</b>: Camera, Lens, Film Stock, Digital Format, Lighting, Exposure, Composition, Framing, Blocking, Camera Movement, Color, Filtration, Grip, Production Design, Post-production, Workflow, when the title or snippet uses their terms.</li>
-        <li><b>Cinematographers</b>: names from the tracked list found in the title or snippet (whole words, with other spellings).</li>
-      </ul>
-      <p class="sub2">Labels are inferred, not checked by a person; they are marked “auto”. Translations (headlines and snippets in other languages) are machine translations by Google Translate, shown with the original title.</p>
-      <h2 class="box-h mt"><span>Dates</span></h2>
-      <p>Each story keeps two dates: when the source <b>published</b> it, and when the gatherer <b>collected</b> it (the archive day). Lists sort by publication date; stories published long before they were found are marked “Older story”.</p>
-      <h2 class="box-h mt"><span>Source tiers</span></h2>
-      <ul class="mlist"><li><b>Tier 1</b>: official organisations, professional cinematography publications, direct creator sources (ASC, BSC, Team Deakins…)</li><li><b>Tier 2</b>: specialist publications, professional interviews and talks</li><li><b>Tier 3</b>: general film journalism and search-engine results</li><li><b>Tier 4</b>: promotional and commercial material (makers, gear blogs)</li></ul>
-      <h2 class="box-h mt"><span>Festivals &amp; awards</span></h2>
-      <p>Line-ups, nominations, winners and film credits come from Wikipedia and Wikidata (secondary sources), labelled as such; they are not checked against the festivals’ own sites. Upcoming dates marked <i>confirmed</i> come from official announcements or FIAPF’s calendar, with the source linked; <i>expected</i> dates are estimates.</p>
-      <h2 class="box-h mt"><span>Limits</span></h2>
-      <p>Instagram, TikTok and Facebook cannot be read (no open feeds, and their terms forbid automated collection). Some sites block automated readers or have paywalls: their stories show a summary and a link to the original. The full text of an article is fetched from the original page in your browser when you open it, and is never stored on this site.</p>
-    </section>
-    <p class="sub2" id="engSum"></p>
+    <div class="pagehead"><h1>Sources</h1><span id="scopeSum"></span></div>
+    <p class="sub2" id="engSum" hidden></p>
     <details class="grp" data-k="feeds" open><summary><h3>Sources read directly</h3><span class="n"><span id="gsCount">0</span><i class="tg" aria-hidden="true"></i></span></summary>
       <div class="tbl"><table><thead><tr><th>Source</th><th>Type</th><th>Tier</th><th>Region / Language</th><th>Status</th><th>Last worked</th><th class="n">Stories</th><th>Notes / Limitations</th></tr></thead><tbody id="gsBody"></tbody></table></div>
     </details>
@@ -190,7 +165,6 @@
       <p class="sub2">Outlets that appear in relevant search results. From 2 stories up, the gatherer looks for the outlet's RSS feed; a feed it finds waits for approval before it is read, and aggregators and content farms are never proposed.</p>
       <div class="tbl"><table><thead><tr><th>Domain</th><th>Language</th><th>First seen</th><th class="n">Stories</th><th>RSS</th><th>Example</th></tr></thead><tbody id="domBody"></tbody></table></div>
     </details>
-    <p class="sub2" style="margin-top:18px">The watchlist (names searched in the news) is on the <a href="#watchlist">Watchlist</a> page, where you can add and remove names. Festival line-ups come from Wikipedia (a secondary source): see <a href="#festivals">Festivals &amp; Awards</a>.</p>
   </section>
 
   <section class="view" id="v-log" hidden inert>
@@ -200,8 +174,8 @@
 </main>
 
 <footer class="foot"><div class="wrap">
-  <div><a class="logo" href="#home" aria-label="The DoP Gazette, home"><b>DoP</b><span>Gazette</span></a><p>Stories are gathered automatically from the press, podcasts, YouTube, Google News and Bing News in many languages, about every 30 minutes: reload the page for the newest. The lists carry cinematography only; general film news from the same film outlets sits in the separate Film news blocks. Tap a headline to read the story here: videos and podcasts play in the page, and article text is fetched from the original page when you open it (it is not stored on this site). The source name next to each story opens the original. Images and content belong to their publishers. Festival line-ups, genres and posters come from Wikipedia and Wikidata; posters belong to their owners. Code and data: <a href="https://github.com/ngnmphuc/dop-gazette" target="_blank" rel="noopener noreferrer">github.com/ngnmphuc/dop-gazette</a>.</p></div>
-  <nav class="fl-links" id="footLinks" aria-label="Archive and system"><a href="#archive">Archive</a><a href="#archive-picks">Editor’s Picks</a><a href="#sources">Sources &amp; Methodology</a><a href="#log" class="admin-only" hidden>Gather Log</a></nav>
+  <div><a class="logo" href="#home" aria-label="The DoP Gazette, home"><b>DoP</b><span>Gazette</span></a></div>
+  <nav class="fl-links" id="footLinks" aria-label="Archive and system"><a href="#archive">Archive</a><a href="#archive-picks">Editor’s Picks</a><a href="#sources">Sources</a><a href="#log" class="admin-only" hidden>Gather Log</a></nav>
 </div></footer>
 <div class="player" id="player" hidden>
   <img class="pl-art" id="plArt" alt="" referrerpolicy="no-referrer" hidden>

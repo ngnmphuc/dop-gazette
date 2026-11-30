@@ -45,7 +45,7 @@ var G={awAll:false,
   rdFor:"",
   rdShowOrig:false,
   prevHash:"home",
-  festTier:"all",
+  festTier:"film",
   tkHold:false,
   installEvt:null,
   admin:(function(){
