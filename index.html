@@ -37,6 +37,7 @@
 :root[data-theme="dark"]{--film:#6DB5D6;--bg:#121314;--bg2:#1B1D1F;--ink:#E2E2DE;--head:#F2F2EF;--mute:#9B9B96;--line:#2B2D30;--brand:#E0475D;--onbrand:#FFFFFF;--link:#8AB8F2;--tally:#FF5B50;--ok:#4FC48C;--warn:#E0A43A;--gold:#E7B84A;--gold-ink:#F2CD72;--gold-bg:#2E2614;--foot:#0B0C0D;--foot-ink:#D5D5D0;--foot-mute:#8E8E89;--foot-hi:#FFFFFF;--shade:rgba(0,0,0,.7);color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
+.vh{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.55 var(--f-body);-webkit-font-smoothing:antialiased}
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
@@ -54,6 +55,11 @@ a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{o
 .util .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;min-height:38px;padding-block:5px}
 .u-l{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;min-width:0}
 .u-l b{color:var(--ink);font-weight:600}
+.skel{display:inline-block;width:150px;height:10px;border-radius:5px;vertical-align:middle;background:linear-gradient(90deg,var(--line),var(--bg),var(--line));background-size:200% 100%;animation:skel 1.2s linear infinite}
+@keyframes skel{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.skel{animation:none}}
+.errbar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:12px 0 0;padding:12px 16px;border:1px solid var(--tally);border-radius:4px;background:color-mix(in srgb,var(--tally) 8%,var(--bg));font-size:14px;color:var(--ink)}
+.errbar b{color:var(--tally)}
 .sig{display:inline-flex;align-items:center;gap:6px;color:var(--ink);font-weight:600}
 .tally{display:inline-block;flex:none;width:9px;height:9px;border-radius:50%;background:var(--mute)}
 .tally.live{background:var(--tally);box-shadow:0 0 0 3px color-mix(in srgb,var(--tally) 22%,transparent)}
@@ -242,9 +248,10 @@ a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{o
 .rd-card{margin:14px 0 4px;padding:18px 20px 16px;border:1px solid var(--line);border-top:3px solid var(--brand);border-radius:4px;background:var(--bg2)}
 .rd-card-src{font:600 12px/1.4 var(--f-body);letter-spacing:.04em;text-transform:uppercase;color:var(--mute)}
 .rd-card h2{margin:6px 0 8px;font:700 20px/1.35 var(--f-head);color:var(--head);text-wrap:balance}
-.rd-card-x{margin:0 0 14px;font-size:15px;line-height:1.6;color:var(--ink)}
+.rd-card-x{margin:0 0 14px;padding-left:12px;border-left:3px solid var(--line);font-size:15px;line-height:1.6;color:var(--ink)}
 .rd-card .cta{font-size:15px}
-.rd-card-why{margin:12px 0 0;font-size:13px;color:var(--mute)}
+.rd-card-why{margin:0 0 10px;font-size:14px;line-height:1.55;color:var(--ink)}
+.rd-slow{margin-left:10px;font-size:13px;color:var(--link)}
 .rd-gone{max-width:620px;padding-block:30px 10px}
 .rd-gone h1{margin:0 0 10px;font:700 26px/1.25 var(--f-head);color:var(--head)}
 .rd-gone p{font-size:15px;line-height:1.6;color:var(--ink)}
@@ -261,7 +268,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{o
 html.reels-on,html.reels-on body{overflow:hidden}
 #v-reels{position:fixed;inset:0;z-index:70;background:#000;color:#fff}
 .rl-top{position:absolute;top:0;left:0;right:0;z-index:3;display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 14px max(12px,env(safe-area-inset-left,0px));background:linear-gradient(rgba(0,0,0,.7),rgba(0,0,0,0))}
-.rl-top b{flex:none;font:700 17px/1 var(--f-body);letter-spacing:.02em}
+.rl-top .rl-h{flex:none;margin:0;font:700 17px/1 var(--f-body);letter-spacing:.02em;color:#fff}
 .rl-chips{display:flex;flex:1;gap:6px;min-width:0;overflow-x:auto;scrollbar-width:none}
 .rl-chips::-webkit-scrollbar{display:none}
 .rl-chip{flex:none;padding:7px 11px;border:1px solid rgba(255,255,255,.35);border-radius:999px;background:rgba(0,0,0,.35);color:#fff;font:600 12.5px/1 var(--f-body);cursor:pointer}
@@ -500,7 +507,7 @@ td.n{font-family:var(--f-mono)}
 .cat li .t{font-weight:600;color:var(--head)}
 .cat li .who{color:var(--mute)}
 .cat li.w,.cat li.w .t,.cat li.w .who{color:var(--brand);font-weight:700}
-.cat li.w::before{content:"★ ";color:var(--brand)}
+.cat li.w::before{content:"🏆 ";}
 .cat.cine{border-top-color:var(--brand);padding:12px 14px 6px;margin-top:10px;background:color-mix(in srgb,var(--brand) 5%,var(--bg));border-radius:0 0 4px 4px}
 .cat.cine h3{color:var(--brand)}
 .cat.cine h3::before{content:"◉ Cinematography · ";color:var(--brand)}
@@ -560,7 +567,7 @@ a.chip[aria-current="page"]{background:var(--head);border-color:var(--head);colo
 <body>
 <div class="stripe" aria-hidden="true"></div>
 <div class="util"><div class="wrap">
-  <div class="u-l"><b id="uDate">—</b><span id="uRun">Loading…</span><span class="sig"><i class="tally" id="lamp" aria-hidden="true"></i><span id="uState">Connecting</span></span><span class="u-hide" id="uCount"></span></div>
+  <div class="u-l"><b id="uDate"></b><span id="uRun" aria-live="polite"><span class="skel" aria-hidden="true"></span><span class="vh">Loading the news</span></span><span class="sig" id="uSig" hidden><i class="tally" id="lamp" aria-hidden="true"></i><span id="uState"></span></span><span class="u-hide" id="uCount"></span></div>
   <div class="u-r"><button id="install" class="btn" type="button" hidden>Install app</button></div>
 </div></div>
 <header class="wrap brandrow">
@@ -568,10 +575,12 @@ a.chip[aria-current="page"]{background:var(--head);border-color:var(--head);colo
   <p class="tagl">Cinematography news from around the world, gathered automatically from the press, podcasts and YouTube</p>
 </header>
 <nav class="nav" aria-label="Main"><div class="wrap nav-bar"><div class="nav-in" id="navIn"></div><div class="nav-util" id="navUtil"></div></div></nav>
+<div class="wrap" id="errWrap" hidden><div class="errbar" role="alert"><span><b>The news could not be loaded.</b> <span id="errMsg">Check your connection and try again.</span></span><button type="button" class="btn" id="errRetry">Retry</button></div></div>
 <div class="wrap"><div class="ticker"><span class="tk-l">Latest</span><div class="tk" id="tk"></div></div></div>
 
 <main class="wrap">
-  <section class="view" id="v-home">
+  <section class="view" id="v-home" aria-labelledby="homeH1">
+    <h1 class="vh" id="homeH1">The DoP Gazette: latest cinematography news</h1>
     <nav class="pills" id="homePills" aria-label="Latest by type"></nav>
     <div class="top">
       <div><div id="hero"></div><div class="subs" id="subs"></div></div>
@@ -617,10 +626,10 @@ a.chip[aria-current="page"]{background:var(--head);border-color:var(--head);colo
 
   <section class="view" id="v-festivals" hidden>
     <div class="pagehead"><h1>Festivals &amp; Awards</h1><span id="festSub"></span></div>
-    <p class="fintro">FIAPF’s A-list festivals, other influential festivals, the leading film and television awards and the cinematographers’ societies’ awards. First the line-ups (each category’s nominees, the winner in red, the cinematography award right after best film), then what is coming up with a countdown, then the awards news. Line-ups switch to the new edition as soon as its Wikipedia page lists the nominees or the competition.</p>
+    <p class="fintro">FIAPF’s A-list festivals, other influential festivals, the leading film and television awards and the cinematographers’ societies’ awards. First the line-ups (each category’s nominees with the winner marked “Winner”, the cinematography award right after best film), then what is coming up with a countdown, then the awards news. Line-ups switch to the new edition as soon as its Wikipedia page lists the nominees or the competition.</p>
     <p class="fsrc" id="festSrc"></p>
     <div class="chips" id="festTier" aria-label="Festival tier"></div>
-    <div class="fwrap"><div><h2 class="box-h" style="margin-top:14px"><span>Line-ups</span></h2><p class="sm" style="margin:-2px 0 0">The latest edition of each: the best-film nominees with the winner in red, then the cinematography award.</p><div class="fgrid" id="festGrid"></div><div id="festNext"></div><section class="fup mt" id="festUp" aria-label="Upcoming festivals and awards"></section><section class="awn" id="festAwards" aria-label="Awards news"></section></div><aside><h2 class="box-h" style="margin-top:14px"><span>Camera prizes</span></h2><ul class="prizes" id="prizeAll"></ul><h2 class="box-h mt"><span>Festival news</span><a href="#film">Film News ›</a></h2><ol class="latest" id="festNews"></ol></aside></div>
+    <div class="fwrap"><div><h2 class="box-h" style="margin-top:14px"><span>Line-ups</span></h2><p class="sm" style="margin:-2px 0 0">The latest edition of each: the best-film nominees with the winner marked <b>Winner</b>, then the cinematography award.</p><div class="fgrid" id="festGrid"></div><div id="festNext"></div><section class="fup mt" id="festUp" aria-label="Upcoming festivals and awards"></section><section class="awn" id="festAwards" aria-label="Awards news"></section></div><aside><h2 class="box-h" style="margin-top:14px"><span>Camera prizes</span></h2><ul class="prizes" id="prizeAll"></ul><h2 class="box-h mt"><span>Festival news</span><a href="#film">Film News ›</a></h2><ol class="latest" id="festNews"></ol></aside></div>
   </section>
 
   <section class="view" id="v-festival" hidden><div id="festBox"></div></section>
@@ -633,7 +642,7 @@ a.chip[aria-current="page"]{background:var(--head);border-color:var(--head);colo
 
   <section class="view" id="v-article" hidden><div class="artwrap"><div id="artBox"></div><aside class="side" id="artSide"></aside></div></section>
   <section class="view" id="v-reels" hidden aria-label="Reels">
-    <div class="rl-top"><button type="button" class="rl-btn" id="rlClose" aria-label="Close Reels"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><b>Reels</b><div class="rl-chips" id="rlChips" aria-label="Filter videos"></div><button type="button" class="rl-btn" id="rlSound" aria-pressed="false"></button></div>
+    <div class="rl-top"><button type="button" class="rl-btn" id="rlClose" aria-label="Close Reels"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><h1 class="rl-h">Reels</h1><div class="rl-chips" id="rlChips" aria-label="Filter videos"></div><button type="button" class="rl-btn" id="rlSound" aria-pressed="false"></button></div>
     <div class="rl-feed" id="rlFeed" tabindex="0"></div>
     <p class="rl-hint" id="rlHint" hidden>Swipe up for the next video</p>
     <div class="rl-nav"><button type="button" id="rlUp" aria-label="Previous video">▲</button><button type="button" id="rlDown" aria-label="Next video">▼</button></div>
@@ -690,14 +699,14 @@ a.chip[aria-current="page"]{background:var(--head);border-color:var(--head);colo
 </main>
 
 <footer class="foot"><div class="wrap">
-  <div><a class="logo" href="#home" aria-label="The DoP Gazette, home"><b>DoP</b><span>Gazette</span></a><p>Stories are gathered automatically from the press, podcasts, YouTube, Google News and Bing News in many languages, about every 30 minutes: reload the page for the newest. The lists carry cinematography only; general film news from the same film outlets sits in the separate Film news blocks. Tap a headline to read the story here: videos and podcasts play in the page, and article text is fetched from the original page when you open it (it is not stored on this site). The source name next to each story opens the original. Images and content belong to their publishers. Festival line-ups, genres and posters come from Wikipedia and Wikidata; posters belong to their owners. Code and data: <a href="https://github.com/ngnmphuc/dop-gazette" target="_blank" rel="noopener">github.com/ngnmphuc/dop-gazette</a>.</p></div>
+  <div><a class="logo" href="#home" aria-label="The DoP Gazette, home"><b>DoP</b><span>Gazette</span></a><p>Stories are gathered automatically from the press, podcasts, YouTube, Google News and Bing News in many languages, about every 30 minutes: reload the page for the newest. The lists carry cinematography only; general film news from the same film outlets sits in the separate Film news blocks. Tap a headline to read the story here: videos and podcasts play in the page, and article text is fetched from the original page when you open it (it is not stored on this site). The source name next to each story opens the original. Images and content belong to their publishers. Festival line-ups, genres and posters come from Wikipedia and Wikidata; posters belong to their owners. Code and data: <a href="https://github.com/ngnmphuc/dop-gazette" target="_blank" rel="noopener noreferrer">github.com/ngnmphuc/dop-gazette</a>.</p></div>
   <nav class="fl-links" id="footLinks" aria-label="Archive and system"><a href="#archive">Archive</a><a href="#picks">Editor's Picks</a><a href="#sources">Sources</a><a href="#log">Gather Log</a></nav>
 </div></footer>
 <div class="player" id="player" hidden>
-  <img class="pl-art" id="plArt" alt="" referrerpolicy="no-referrer">
+  <img class="pl-art" id="plArt" alt="" referrerpolicy="no-referrer" hidden>
   <div class="pl-meta"><a id="plTitle" href="#podcasts"></a><span id="plShow"></span></div>
   <div class="pl-ctl"><button type="button" id="plBack" aria-label="Back 15 seconds">−15</button><button type="button" class="pl-play paused" id="plPlay" aria-label="Play"></button><button type="button" id="plFwd" aria-label="Forward 30 seconds">+30</button></div>
-  <div class="pl-seek"><span id="plCur">0:00</span><input id="plRange" type="range" min="0" max="1000" step="1" value="0" aria-label="Position in the episode"><span id="plDur">0:00</span><button type="button" class="pl-rate" id="plRate" aria-label="Playback speed">1×</button></div>
+  <div class="pl-seek"><span id="plCur">0:00</span><input id="plRange" type="range" min="0" max="1000" step="1" value="0" aria-label="Position in the episode"><span id="plDur">0:00</span><button type="button" class="pl-rate" id="plRate" aria-label="Playback speed: 1×">1×</button></div>
   <button type="button" class="pl-x" id="plClose" aria-label="Close the player">✕</button>
   <audio id="plAudio" preload="metadata"></audio>
 </div>
@@ -785,7 +794,7 @@ function toggleSave(kind,id){
   if(!snap)return false;
   snap.savedAt=new Date().toISOString();saved.unshift(snap);storeSaved();return true;
 }
-function saveBtn(kind,id,big){var on=isSaved(kind,id);return'<button type="button" class="'+(big?"ghost":"sv")+'" data-save="'+kind+":"+esc(id)+'" aria-pressed="'+on+'">'+(on?"★ Saved":"☆ Save")+"</button>"}
+function saveBtn(kind,id,big){var on=isSaved(kind,id);return'<button type="button" class="'+(big?"ghost":"sv")+'" data-save="'+kind+":"+esc(id)+'" aria-pressed="'+on+'" aria-label="Save this story for later">'+(on?"★ Saved":"☆ Save")+"</button>"}
 
 /* ---------- story data ---------- */
 function feedAll(){
@@ -826,7 +835,7 @@ function pic(x,big){
 // Stories open in the site's reader (#read-id); the source name in the meta line links to the original page
 function readHref(x){return"#read-"+encodeURIComponent(x.id)}
 function titleA(x){var t=tt(x),ti=x.te?' title="'+esc(x.t)+'"':"";return'<a href="'+readHref(x)+'"'+ti+">"+esc(t)+"</a>"}
-function srcA(x){var u=safeUrl(x.u),s=x.s||x.d||host(u);return u?'<a class="src" href="'+esc(u)+'" target="_blank" rel="noopener" title="'+esc("Open the original"+(x.gn?" (through Google News)":"")+" at "+(host(u)||s))+'">'+esc(s)+' <span aria-hidden="true">↗</span></a>':'<span class="src">'+esc(s)+"</span>"}
+function srcA(x){var u=safeUrl(x.u),s=x.s||x.d||host(u);return u?'<a class="src" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" title="'+esc("Open the original"+(x.gn?" (through Google News)":"")+" at "+(host(u)||s))+'">'+esc(s)+' <span aria-hidden="true">↗</span></a>':'<span class="src">'+esc(s)+"</span>"}
 // Original title under a translated headline
 function origHTML(x){return x.te?'<p class="ot" lang="'+esc(x.tr||x.l||"")+'">'+esc(x.t)+"</p>":""}
 function metaHTML(x,opt){
@@ -912,8 +921,8 @@ function gcalUrl(e){
 function upRow(e){
   var lu=festList().filter(function(x){return x.id===e.id&&String(x.year)===String(e.year)})[0];
   var aw=e.tier==="awards",date=e.dates==="postponed"||e.dates==="tba"?"TBA":fRange(e),dw=aw?"Date":"Dates";
-  var st=e.dates==="confirmed"?(safeUrl(e.src)?'<a class="dst ok" href="'+esc(e.src)+'" target="_blank" rel="noopener" title="Source of the '+dw.toLowerCase()+'">'+dw+" confirmed ↗</a>":'<span class="dst ok">'+dw+" confirmed</span>"):e.dates==="expected"?'<span class="dst ex" title="Estimated from the '+esc(e.from.year)+(aw?" ceremony":" edition")+" ("+esc(fRange(e.from))+"); "+(aw?"the date is not announced yet":"the festival has not announced these dates yet")+'">Expected · based on '+esc(e.from.year)+"</span>":e.dates==="tba"?(safeUrl(e.noteSrc)?'<a class="dst tb" href="'+esc(e.noteSrc)+'" target="_blank" rel="noopener">Not announced ↗</a>':'<span class="dst tb">Not announced</span>'):(safeUrl(e.noteSrc)?'<a class="dst pp" href="'+esc(e.noteSrc)+'" target="_blank" rel="noopener">Postponed ↗</a>':'<span class="dst pp">Postponed</span>');
-  var links=[e.lineup&&lu?'<a href="#festival-'+esc(e.id)+'">Line-up: '+esc(plural(e.lineup,"film","films"))+" ›</a>":"",safeUrl(e.site)?'<a href="'+esc(e.site)+'" target="_blank" rel="noopener">Official site ↗</a>':"",safeUrl(e.page||e.wp)?'<a href="'+esc(e.page||e.wp)+'" target="_blank" rel="noopener">Wikipedia ↗</a>':"",e.dates==="confirmed"?'<a href="'+esc(gcalUrl(e))+'" target="_blank" rel="noopener">Add to Google Calendar ↗</a>':""].filter(Boolean).join("");
+  var st=e.dates==="confirmed"?(safeUrl(e.src)?'<a class="dst ok" href="'+esc(e.src)+'" target="_blank" rel="noopener noreferrer" title="Source of the '+dw.toLowerCase()+'">'+dw+" confirmed ↗</a>":'<span class="dst ok">'+dw+" confirmed</span>"):e.dates==="expected"?'<span class="dst ex" title="Estimated from the '+esc(e.from.year)+(aw?" ceremony":" edition")+" ("+esc(fRange(e.from))+"); "+(aw?"the date is not announced yet":"the festival has not announced these dates yet")+'">Expected · based on '+esc(e.from.year)+"</span>":e.dates==="tba"?(safeUrl(e.noteSrc)?'<a class="dst tb" href="'+esc(e.noteSrc)+'" target="_blank" rel="noopener noreferrer">Not announced ↗</a>':'<span class="dst tb">Not announced</span>'):(safeUrl(e.noteSrc)?'<a class="dst pp" href="'+esc(e.noteSrc)+'" target="_blank" rel="noopener noreferrer">Postponed ↗</a>':'<span class="dst pp">Postponed</span>');
+  var links=[e.lineup&&lu?'<a href="#festival-'+esc(e.id)+'">Line-up: '+esc(plural(e.lineup,"film","films"))+" ›</a>":"",safeUrl(e.site)?'<a href="'+esc(e.site)+'" target="_blank" rel="noopener noreferrer">Official site ↗</a>':"",safeUrl(e.page||e.wp)?'<a href="'+esc(e.page||e.wp)+'" target="_blank" rel="noopener noreferrer">Wikipedia ↗</a>':"",e.dates==="confirmed"?'<a href="'+esc(gcalUrl(e))+'" target="_blank" rel="noopener noreferrer">Add to Google Calendar ↗</a>':""].filter(Boolean).join("");
   if(aw)links=links.replace(">Line-up: ",">Nominees: ");
   return'<li class="up '+esc(e.status||"")+" "+esc(e.dates)+'"><div class="up-d"><b>'+esc(date)+"</b><span>"+esc(upWhen(e))+'</span></div><div class="up-b"><h3>'+esc(e.name)+' <span class="yr">'+esc(e.year)+'</span></h3><div class="up-m">'+tierHTML(e)+mediaTag(e)+(e.focus?'<span class="tier k">Cinematography</span>':"")+(aw?'<span class="tier k">Ceremony</span>':"")+"<span>"+esc(e.country||"")+"</span>"+st+"</div>"+(e.note?'<p class="up-n">'+esc(e.note)+"</p>":"")+(links?'<div class="up-l">'+links+"</div>":"")+"</div></li>";
 }
@@ -957,8 +966,8 @@ function cineCats(e){
 function festCard(e){
   var tw=topWinner(e),w=tw&&tw.f,nd=(e.films||[]).filter(function(f){return(f.dop||[]).length}).length,n=(e.films||[]).length,aw=e.tier==="awards";
   var cc=cineCats(e)[0],cw=cc&&(cc.n.filter(function(x){return x.w})[0]);
-  var cine=cc?'<div class="top1 cn"><em>'+esc(cc.a)+"</em>"+(cw?"<b>★ "+esc(cineWho(cw))+"</b>"+(cw.t?" · <i>"+esc(cw.t)+"</i>":""):esc(plural(cc.n.length,"nominee","nominees")+" · winner not announced yet"))+"</div>":"";
-  return'<article class="fcard'+(e.focus?" focus":"")+'">'+(e.focus?'<span class="focus-tag">The cinematographers’ festival</span>':"")+'<div class="fc-st">'+fStatusHTML(e,true)+tierHTML(e)+mediaTag(e)+"</div>"+'<h3><a href="#festival-'+esc(e.id)+'">'+esc(e.name)+"</a></h3>"+'<div class="ed">'+esc(fRange(e)+(e.country?" · "+e.country:""))+"</div>"+'<div class="top1">'+esc(plural(n,aw?"nominee":"film",aw?"nominees":"films")+(aw?" for "+(e.sections[0]||e.prize||"best film"):e.prize?" in competition":" in the line-up")+(nd&&!aw?" · DoP named for "+nd:""))+"</div>"+(w?'<div class="top1"><b>★ '+esc(aw?w.t:tw.w)+"</b> "+esc(aw?"":w.t)+((w.dir||[]).length?(aw?"":",")+" dir. "+esc(w.dir.join(", ")):"")+"</div>":(e._st==="past"?"":'<div class="top1">'+(aw?"Winners not announced yet.":"Prizes not announced yet.")+"</div>"))+cine+'<a class="more" href="#festival-'+esc(e.id)+'">'+(aw?"Nominees ›":"Line-up ›")+"</a></article>";
+  var cine=cc?'<div class="top1 cn"><em>'+esc(cc.a)+"</em>"+(cw?"<b><span class=\"vh\">Winner: </span>★ "+esc(cineWho(cw))+"</b>"+(cw.t?" · <i>"+esc(cw.t)+"</i>":""):esc(plural(cc.n.length,"nominee","nominees")+" · winner not announced yet"))+"</div>":"";
+  return'<article class="fcard'+(e.focus?" focus":"")+'">'+(e.focus?'<span class="focus-tag">The cinematographers’ festival</span>':"")+'<div class="fc-st">'+fStatusHTML(e,true)+tierHTML(e)+mediaTag(e)+"</div>"+'<h3><a href="#festival-'+esc(e.id)+'">'+esc(e.name)+"</a></h3>"+'<div class="ed">'+esc(fRange(e)+(e.country?" · "+e.country:""))+"</div>"+'<div class="top1">'+esc(plural(n,aw?"nominee":"film",aw?"nominees":"films")+(aw?" for "+(e.sections[0]||e.prize||"best film"):e.prize?" in competition":" in the line-up")+(nd&&!aw?" · DoP named for "+nd:""))+"</div>"+(w?'<div class="top1"><b><span class="vh">Winner: </span>★ '+esc(aw?w.t:tw.w)+"</b> "+esc(aw?"":w.t)+((w.dir||[]).length?(aw?"":",")+" dir. "+esc(w.dir.join(", ")):"")+"</div>":(e._st==="past"?"":'<div class="top1">'+(aw?"Winners not announced yet.":"Prizes not announced yet.")+"</div>"))+cine+'<a class="more" href="#festival-'+esc(e.id)+'">'+(aw?"Nominees ›":"Line-up ›")+"</a></article>";
 }
 // The person in a cinematography nomination: "Michael Bauman, ASC" → name first, the film separately
 function cineWho(x){return String(x.who||"").replace(/^"[^"]*"\s*/,"").replace(/\s+for\s+".*$/,"").replace(/\s*\([^)]*\)\s*$/,"")||x.t}
@@ -1015,12 +1024,12 @@ function renderFestival(id){
   var e=festList().filter(function(x){return x.id===id})[0],box=$("festBox");
   if(!e){box.innerHTML='<p class="empty">'+(D.fest===null?"Loading…":"This festival is not in the line-ups.")+'</p><p><a href="#festivals">← Festivals &amp; Awards</a></p>';return}
   var grid=e.sections&&e.sections.length===1&&e.prize===e.sections[0]&&(e.films||[]).every(function(f){return(f.nom||[]).indexOf(e.prize)>-1});
-  var links=[safeUrl(e.site)?'<a href="'+esc(e.site)+'" target="_blank" rel="noopener">Official site ↗</a>':"",safeUrl(e.url)?'<a href="'+esc(e.url)+'" target="_blank" rel="noopener">Wikipedia ↗</a>':""].filter(Boolean).join("");
+  var links=[safeUrl(e.site)?'<a href="'+esc(e.site)+'" target="_blank" rel="noopener noreferrer">Official site ↗</a>':"",safeUrl(e.url)?'<a href="'+esc(e.url)+'" target="_blank" rel="noopener noreferrer">Wikipedia ↗</a>':""].filter(Boolean).join("");
   var secs=e.sections||[],films=e.films||[];
   var tw0=topWinner(e),topF=tw0&&prizeRank(e,tw0.w)>0?tw0.f:null;
   function filmLi(f){
     var won=f.won||[],noms=(f.nom||[]).filter(function(n){return won.indexOf(n)<0&&n!==e.prize});
-    var title=safeUrl("https://en.wikipedia.org/wiki/")&&f.wp?'<a href="https://en.wikipedia.org/wiki/'+esc(encodeURIComponent(f.wp.replace(/ /g,"_")))+'" target="_blank" rel="noopener">'+esc(f.t)+"</a>":esc(f.t);
+    var title=safeUrl("https://en.wikipedia.org/wiki/")&&f.wp?'<a href="https://en.wikipedia.org/wiki/'+esc(encodeURIComponent(f.wp.replace(/ /g,"_")))+'" target="_blank" rel="noopener noreferrer">'+esc(f.t)+"</a>":esc(f.t);
     var cr=[(f.dir||[]).length?"<span><em>Director</em>"+esc(f.dir.join(", "))+"</span>":"",'<span><em>Cinematographer</em>'+((f.dop||[]).length?dopLinks(f.dop):'<span class="na" title="Not named on the film’s Wikipedia page yet">not listed</span>')+"</span>",f.c?"<span><em>Country</em>"+esc(f.c)+"</span>":"",f.info?'<span class="na">'+esc(f.info)+"</span>":"",f.note?'<span class="na">'+esc(f.note.charAt(0).toUpperCase()+f.note.slice(1))+"</span>":""].join("");
     var aw=won.map(function(w){return"<b>★ "+esc(w)+"</b>"}).join("")+(noms.length?"<span>Nominated: "+esc(noms.join(", "))+"</span>":"");
     var top=topF===f;
@@ -1037,14 +1046,14 @@ function renderFestival(id){
     var cine=!!c.cine,anyW=c.n.some(function(x){return x.w});
     return'<section class="cat'+(cine?" cine":"")+'"><h3>'+esc(c.a)+"</h3><ol>"+c.n.slice().sort(function(a,b){return(b.w?1:0)-(a.w?1:0)}).map(function(x){
       var main=cine?'<span class="t">'+esc(cineWho(x))+"</span>"+(x.t?' <span class="who">· <i>'+esc(x.t)+"</i></span>":""):(x.t?'<span class="t"><i>'+esc(x.t)+"</i></span>"+(x.who?' <span class="who">· '+esc(x.who)+"</span>":""):'<span class="t">'+esc(x.who)+"</span>");
-      return'<li'+(x.w?' class="w"':"")+">"+main+"</li>";
+      return'<li'+(x.w?' class="w"':"")+">"+main+(x.w?'<span class="wtag">Winner</span>':"")+"</li>";
     }).join("")+"</ol>"+(anyW?"":'<p class="pend">Winner not announced yet.</p>')+"</section>";
   }
   var mainKey=norm(main),CC=cineCats(e).filter(function(c){return norm(c.a)!==mainKey}),others=festCats(e).filter(function(c){return!c.cine&&norm(c.a)!==mainKey&&!(e.prize&&norm(c.a)===norm(e.prize))});
   if(CC.length)body+=CC.map(catHTML).join("");
-  if(others.length)body+='<h2 class="fsec" style="margin-top:26px">'+(aw?"Other categories":"Other prizes")+" <span>· "+(aw?"nominees, the winner in red":"the winners, from the competition above")+'</span></h2><div class="cats">'+others.map(catHTML).join("")+"</div>";
+  if(others.length)body+='<h2 class="fsec" style="margin-top:26px">'+(aw?"Other categories":"Other prizes")+" <span>· "+(aw?"nominees, the winner labelled":"the winners, from the competition above")+'</span></h2><div class="cats">'+others.map(catHTML).join("")+"</div>";
   var nd=films.filter(function(f){return(f.dop||[]).length}).length;
-  box.innerHTML='<div class="fhead"><nav class="crumb" aria-label="Breadcrumb"><a href="#home">Home</a> › <a href="#festivals">Festivals &amp; Awards</a></nav><h1>'+esc(e.edition)+'</h1><div class="meta">'+fStatusHTML(e)+tierHTML(e)+"<span>"+esc(fRange(e))+"</span>"+(e.country?"<span>"+esc(e.country)+"</span>":"")+"<span>"+esc(plural(films.length,"film","films")+", cinematographer known for "+nd)+"</span>"+links+'</div><p class="legend">Winners are in red. Names marked <b>★</b> are in your watchlist; click a cinematographer for their news and other festival films.</p></div><div style="max-width:900px"><div>'+body+'<p class="fsrc" style="margin-top:14px">From Wikipedia: <a href="'+esc(safeUrl(e.url))+'" target="_blank" rel="noopener">'+esc(e.edition)+"</a>. "+(aw?"Nominees and winners as listed on that page; cinematographers of the best-film nominees come from each film’s Wikipedia page.":"Cinematographers come from the line-up table or each film’s Wikipedia page.")+" Not checked against the "+(aw?"academy’s":"festival’s")+" own site.</p></div></div>";
+  box.innerHTML='<div class="fhead"><nav class="crumb" aria-label="Breadcrumb"><a href="#home">Home</a> › <a href="#festivals">Festivals &amp; Awards</a></nav><h1>'+esc(e.edition)+'</h1><div class="meta">'+fStatusHTML(e)+tierHTML(e)+"<span>"+esc(fRange(e))+"</span>"+(e.country?"<span>"+esc(e.country)+"</span>":"")+"<span>"+esc(plural(films.length,"film","films")+", cinematographer known for "+nd)+"</span>"+links+'</div><p class="legend">Winners are labelled <b>Winner</b> (and shown in red). Names marked <b>★</b> are in your watchlist; click a cinematographer for their news and other festival films.</p></div><div style="max-width:900px"><div>'+body+'<p class="fsrc" style="margin-top:14px">From Wikipedia: <a href="'+esc(safeUrl(e.url))+'" target="_blank" rel="noopener noreferrer">'+esc(e.edition)+"</a>. "+(aw?"Nominees and winners as listed on that page; cinematographers of the best-film nominees come from each film’s Wikipedia page.":"Cinematographers come from the line-up table or each film’s Wikipedia page.")+" Not checked against the "+(aw?"academy’s":"festival’s")+" own site.</p></div></div>";
 }
 function dopFestHTML(p){
   var hits=festFilms().filter(function(h){return(h.f.dop||[]).some(function(n){return slug(n)===p})});
@@ -1090,12 +1099,14 @@ function renderTicker(){
 function renderChrome(){
   var now=new Date();
   $("uDate").textContent=fWd.format(now)+", "+fLong.format(now);
-  var lamp=$("lamp"),st=$("uState"),fu=D.fidx?ts(D.fidx.updatedAt):0;
-  if(conn==="connecting"){lamp.className="tally";st.textContent="Connecting"}
-  else if(conn==="off"){lamp.className="tally off";st.textContent=loaded&&D.flatest.length?"Offline copy":"No connection"}
+  var lamp=$("lamp"),st=$("uState"),fu=D.fidx?ts(D.fidx.updatedAt):0,run=$("uRun");
+  // Until the first answer: a short loading bar; then the real time of the last gather
+  if(!loaded&&conn==="connecting"){$("uSig").hidden=true;return}
+  $("uSig").hidden=false;
+  if(conn==="off"){lamp.className="tally off";st.textContent=loaded&&D.flatest.length?"Offline copy":navigator.onLine?"Server unreachable":"Offline"}
   else if(fu&&Date.now()-fu<90*60000){lamp.className="tally live";st.textContent="Live"}
   else{lamp.className="tally slow";st.textContent="Updating slowly"}
-  $("uRun").textContent=fu?"Updated "+when(fu)+" · "+ago(fu):(loaded?"No gather run yet":"Loading…");
+  run.textContent=fu?"Updated "+ago(fu)+" ("+when(fu)+")":(loaded&&conn!=="off"?"Not updated yet":"");
   $("uCount").textContent=D.fidx&&D.fidx.total?D.fidx.total.toLocaleString("en-GB")+" stories gathered":"";
 }
 
@@ -1180,7 +1191,7 @@ function renderWatchPanel(){
   feedAll().forEach(function(x){(x.n||[]).forEach(function(n){var k=slug(n);cnt[k]=(cnt[k]||0)+1})});
   var wf=ws.filter(function(w){return!ui.wq||norm(w.name+" "+(w.hints||[]).join(" ")).indexOf(ui.wq)>-1}).slice().sort(function(a,b){return(b.fav?1:0)-(a.fav?1:0)||a.name.localeCompare(b.name,"en")});
   $("watchCount").textContent=ws.length;
-  $("watchBody").innerHTML=wf.length?wf.map(function(w){var k=slug(w.name);return'<tr><td><a href="#dop-'+k+'">'+esc(w.name)+"</a>"+(w.fav?' <span class="fav" title="Favourite: your highest-rated films on Letterboxd">★</span>':"")+(w.added&&Date.now()-ts(w.added)<14*864e5?' <span class="ok-tag">New</span>':"")+'</td><td class="sm">'+esc(hintTxt(w))+"</td>"+checked(nc[w.id])+'<td class="n">'+(cnt[k]||"")+'</td><td><a class="rm" href="'+esc(issueUrl("remove",w.name))+'" target="_blank" rel="noopener" title="Opens a pre-filled GitHub issue">Remove</a></td></tr>'}).join(""):'<tr><td colspan="5">'+(ws.length?"No name matches.":(D.wl===null?"Loading…":"The watchlist is empty."))+"</td></tr>";
+  $("watchBody").innerHTML=wf.length?wf.map(function(w){var k=slug(w.name);return'<tr><td><a href="#dop-'+k+'">'+esc(w.name)+"</a>"+(w.fav?' <span class="fav" title="Favourite: your highest-rated films on Letterboxd">★</span>':"")+(w.added&&Date.now()-ts(w.added)<14*864e5?' <span class="ok-tag">New</span>':"")+'</td><td class="sm">'+esc(hintTxt(w))+"</td>"+checked(nc[w.id])+'<td class="n">'+(cnt[k]||"")+'</td><td><a class="rm" href="'+esc(issueUrl("remove",w.name))+'" target="_blank" rel="noopener noreferrer" title="Opens a pre-filled GitHub issue">Remove</a></td></tr>'}).join(""):'<tr><td colspan="5">'+(ws.length?"No name matches.":(D.wl===null?"Loading…":"The watchlist is empty."))+"</td></tr>";
 }
 function renderList(r){
   var base=listSource(r),title="",sub="",info="";
@@ -1211,8 +1222,8 @@ function renderList(r){
     var name=findName(r.p);
     title=name||"Cinematographer";
     var w=wlNames().filter(function(x){return slug(x.name)===r.p})[0];
-    if(w){var nc=D.fstate&&D.fstate.nameChecked?D.fstate.nameChecked[w.id]:"";var ig=/^Instagram @([A-Za-z0-9._]+)$/.exec(w.note||"");info='<div class="infobox"><div><b>In your watchlist</b>'+(w.fav?' · <span class="fav">★ Favourite</span>':"")+(ig?' · <a href="https://www.instagram.com/'+esc(ig[1])+'/" target="_blank" rel="noopener">Instagram @'+esc(ig[1])+" ↗</a>":"")+(w.hints&&w.hints.length?' · <span class="mute">Other spellings: '+esc(hintTxt(w))+"</span>":"")+(w.note&&!ig?' · <span class="mute">'+esc(w.note)+"</span>":"")+"</div>"+(nc?"<div>Last searched in the news: "+esc(when(ts(nc)))+"</div>":"<div>Not searched yet: the next gather run will look for this name first.</div>")+'<div style="margin-top:6px"><a class="wbtn quiet" href="'+esc(issueUrl("remove",w.name))+'" target="_blank" rel="noopener">Remove from watchlist</a></div></div>'}
-    else if(name){info='<div class="infobox"><div><b>Not in your watchlist.</b> Add the name to have the gatherer search the news for it every few hours.</div><div style="margin-top:6px"><a class="wbtn" href="'+esc(issueUrl("add",name))+'" target="_blank" rel="noopener">+ Add to watchlist</a> <span class="sm">Opens a pre-filled GitHub issue; click Create.</span></div></div>'}
+    if(w){var nc=D.fstate&&D.fstate.nameChecked?D.fstate.nameChecked[w.id]:"";var ig=/^Instagram @([A-Za-z0-9._]+)$/.exec(w.note||"");info='<div class="infobox"><div><b>In your watchlist</b>'+(w.fav?' · <span class="fav">★ Favourite</span>':"")+(ig?' · <a href="https://www.instagram.com/'+esc(ig[1])+'/" target="_blank" rel="noopener noreferrer">Instagram @'+esc(ig[1])+" ↗</a>":"")+(w.hints&&w.hints.length?' · <span class="mute">Other spellings: '+esc(hintTxt(w))+"</span>":"")+(w.note&&!ig?' · <span class="mute">'+esc(w.note)+"</span>":"")+"</div>"+(nc?"<div>Last searched in the news: "+esc(when(ts(nc)))+"</div>":"<div>Not searched yet: the next gather run will look for this name first.</div>")+'<div style="margin-top:6px"><a class="wbtn quiet" href="'+esc(issueUrl("remove",w.name))+'" target="_blank" rel="noopener noreferrer">Remove from watchlist</a></div></div>'}
+    else if(name){info='<div class="infobox"><div><b>Not in your watchlist.</b> Add the name to have the gatherer search the news for it every few hours.</div><div style="margin-top:6px"><a class="wbtn" href="'+esc(issueUrl("add",name))+'" target="_blank" rel="noopener noreferrer">+ Add to watchlist</a> <span class="sm">Opens a pre-filled GitHub issue; click Create.</span></div></div>'}
     $("listFest").innerHTML=dopFestHTML(r.p);
   }
   var lc={_all:0};base.forEach(function(x){var l=x.l||"en";lc[l]=(lc[l]||0)+1;lc._all++});
@@ -1256,7 +1267,7 @@ function renderArticle(id){
   var kindTxt2={Direct:"First-hand source",Secondary:"Secondary analysis"}[a.kind]||a.kind;
   var meta=["<span>"+esc(a.source)+"</span>","<span>"+esc(dateTxt)+"</span>",a.duration?"<span>"+esc(a.duration)+"</span>":"",a.lang?"<span>"+esc(a.lang)+"</span>":"",kindTxt2?"<span>"+esc(kindTxt2)+"</span>":"",'<span class="ok-tag">Checked</span>'].join("");
   var dopFeed=feedAll().filter(function(x){return(x.n||[]).some(function(n){return ds.indexOf(n)>-1})}).slice(0,5);
-  box.innerHTML='<article class="art"><nav class="crumb" aria-label="Breadcrumb"><a href="#home">Home</a> › <a href="#picks">Editor\'s picks</a></nav><h1>'+esc(a.title||"Untitled")+'</h1><div class="meta">'+meta+"</div>"+(a.dek?'<p class="lede">'+esc(a.dek)+"</p>":"")+(facts.length?'<dl class="facts">'+facts.map(function(x){return"<dt>"+x[0]+"</dt><dd>"+x[1]+"</dd>"}).join("")+"</dl>":"")+'<div class="art-body">'+(a.points||[]).map(function(p){return"<p>"+esc(p)+"</p>"}).join("")+"</div>"+(a.gear?'<div class="spec"><b>Camera · lenses · format</b><span>'+esc(a.gear)+"</span></div>":"")+'<div class="actions">'+(url?'<a class="cta" href="'+esc(url)+'" target="_blank" rel="noopener">Read / watch the original at '+esc(a.source||host(url))+" ↗</a>":"")+saveBtn("a",a.id,true)+'</div><div class="verify"><b>How it was checked:</b> '+esc(a.verify||"Not recorded.")+(a.statusNote?"<br><b>Note:</b> "+esc(a.statusNote):"")+"</div>"+(dopFeed.length?'<section class="rel"><h2 class="box-h"><span>More news about '+esc(ds[0]||"this DoP")+"</span></h2>"+dopFeed.map(function(x){return rowHTML(x,false,true)}).join("")+"</section>":"")+"</article>";
+  box.innerHTML='<article class="art"><nav class="crumb" aria-label="Breadcrumb"><a href="#home">Home</a> › <a href="#picks">Editor\'s picks</a></nav><h1>'+esc(a.title||"Untitled")+'</h1><div class="meta">'+meta+"</div>"+(a.dek?'<p class="lede">'+esc(a.dek)+"</p>":"")+(facts.length?'<dl class="facts">'+facts.map(function(x){return"<dt>"+x[0]+"</dt><dd>"+x[1]+"</dd>"}).join("")+"</dl>":"")+'<div class="art-body">'+(a.points||[]).map(function(p){return"<p>"+esc(p)+"</p>"}).join("")+"</div>"+(a.gear?'<div class="spec"><b>Camera · lenses · format</b><span>'+esc(a.gear)+"</span></div>":"")+'<div class="actions">'+(url?'<a class="cta" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Read / watch the original at '+esc(a.source||host(url))+" ↗</a>":"")+saveBtn("a",a.id,true)+'</div><div class="verify"><b>How it was checked:</b> '+esc(a.verify||"Not recorded.")+(a.statusNote?"<br><b>Note:</b> "+esc(a.statusNote):"")+"</div>"+(dopFeed.length?'<section class="rel"><h2 class="box-h"><span>More news about '+esc(ds[0]||"this DoP")+"</span></h2>"+dopFeed.map(function(x){return rowHTML(x,false,true)}).join("")+"</section>":"")+"</article>";
 }
 
 /* ---------- reader: stories open inside the site ----------
@@ -1270,7 +1281,7 @@ function renderArticle(id){
 var RD_LIB="vendor/readability-0.5.0.js",PURIFY_LIB="vendor/purify-3.1.6.min.js",RD_KEY="dopGazette.reader.v1",JINA="https://r.jina.ai/";
 // Every request for an article (the site's WordPress API, Jina Reader, translation) gives up after 8 seconds:
 // the reader then shows the fallback card with a link to the original instead of waiting
-var RD_TIMEOUT=8000;
+var RD_TIMEOUT=8000,JINA_TIMEOUT=14000;// Jina Reader renders the page itself: it gets longer
 var GTX="https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=en&dt=t";
 var RD_REMOVE="script,style,noscript,svg,form,button,nav,footer,aside,[role=navigation],[aria-hidden=true]";
 var NOT_WP=/(^|\.)(youtube\.com|youtu\.be|vimeo\.com|apple\.com|google\.com|msn\.com|yahoo\.com|nofilmschool\.com|mubi\.com|worldofreel\.com|imdb\.com|chosun\.com|cinematography\.com|screendaily\.com|afcinema\.com|letterboxd\.com|libsyn\.com|anchor\.fm|substack\.com|medium\.com)$/;
@@ -1309,7 +1320,7 @@ function renderRead(id){
   var u=safeUrl(x.u),c=catOfItem(x),media=mediaHTML(x),foreign=langOfItem(x)!=="en";
   var rel=feedAll().filter(function(y){return y.id!==x.id&&(x.n||[]).some(function(n){return(y.n||[]).indexOf(n)>-1})}).slice(0,5),relTitle=x.n&&x.n.length?"More about "+x.n[0]:"";
   if(!rel.length){rel=feedAll().filter(function(y){return y.id!==x.id&&y.s&&y.s===x.s}).slice(0,5);relTitle="More from "+(x.s||"this source")}
-  box.innerHTML='<article class="art rd"><nav class="crumb" aria-label="Breadcrumb"><a href="#home">Home</a> › <a href="'+(x.fz?"#film":catHref(c))+'">'+esc(x.fz?"Film News":catCrumb(c))+"</a></nav><h1>"+esc(tt(x))+"</h1>"+origHTML(x)+metaHTML(x)+media+(media&&tx(x)?'<p class="rd-desc">'+esc(tx(x))+"</p>":"")+'<div class="rd-body" id="rdBody"></div><div class="actions">'+(u?'<a class="cta" href="'+esc(u)+'" target="_blank" rel="noopener">'+(x.m==="v"?"Watch":x.m==="a"?"Listen":"Read")+" on "+esc(x.s||host(u))+" ↗</a>":"")+saveBtn("f",x.id,true)+(u&&foreign&&!x.gn?'<a class="rd-gt" href="https://translate.google.com/translate?sl=auto&amp;tl=en&amp;u='+encodeURIComponent(u)+'" target="_blank" rel="noopener">Open in Google Translate ↗</a>':"")+'</div><p class="rd-note">Full text is fetched from the original page when you open a story and is not stored on this site. Images and words belong to '+esc(x.s||"the publisher")+".</p>"+(rel.length?'<section class="rel"><h2 class="box-h"><span>'+esc(relTitle)+"</span></h2>"+rel.map(function(y){return rowHTML(y,false,true)}).join("")+"</section>":"")+"</article>";
+  box.innerHTML='<article class="art rd"><nav class="crumb" aria-label="Breadcrumb"><a href="#home">Home</a> › <a href="'+(x.fz?"#film":catHref(c))+'">'+esc(x.fz?"Film News":catCrumb(c))+"</a></nav><h1>"+esc(tt(x))+"</h1>"+origHTML(x)+metaHTML(x)+media+(media&&tx(x)?'<p class="rd-desc">'+esc(tx(x))+"</p>":"")+'<div class="rd-body" id="rdBody"></div><div class="actions">'+(u?'<a class="cta" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+(x.m==="v"?"Watch":x.m==="a"?"Listen":"Read")+" on "+esc(x.s||host(u))+" ↗</a>":"")+saveBtn("f",x.id,true)+(u&&foreign&&!x.gn?'<a class="rd-gt" href="https://translate.google.com/translate?sl=auto&amp;tl=en&amp;u='+encodeURIComponent(u)+'" target="_blank" rel="noopener noreferrer">Open in Google Translate ↗</a>':"")+'</div><p class="rd-note">Full text is fetched from the original page when you open a story and is not stored on this site. Images and words belong to '+esc(x.s||"the publisher")+".</p>"+(rel.length?'<section class="rel"><h2 class="box-h"><span>'+esc(relTitle)+"</span></h2>"+rel.map(function(y){return rowHTML(y,false,true)}).join("")+"</section>":"")+"</article>";
   $("readSide").innerHTML=justIn(id);
   if(x.m==="t"&&!media)loadText(x,false);
   else if(x.m==="a"&&!/(^|\.)apple\.com$/.test(host(x.u))&&safeUrl(x.u)&&x.u!==x.au)loadText(x,true);// episode notes, shown only when found
@@ -1333,7 +1344,11 @@ function loadText(x,quiet){
   if(x.gn){if(!quiet){var e0=new Error("gn");e0.why=(x.gnf||0)>=2?"Google News did not give the publisher’s own link for this story, so it can only be read on the original page.":"This story still links through Google News; the publisher’s own link is looked up within the hour, then the full text can be shown here.";showFail(x,e0)}return}
   var u=safeUrl(x.u);if(!u)return;
   if(rdMem[x.id]){showText(x,rdMem[x.id],quiet);return}
-  if(!quiet)el.innerHTML=rdLede(x)+'<p class="rd-msg"><span class="spin" aria-hidden="true"></span>Fetching the full text from '+esc(x.s||host(u))+"…</p>";
+  if(!quiet){
+    el.innerHTML=rdLede(x)+'<p class="rd-msg" role="status"><span class="spin" aria-hidden="true"></span>Fetching the full text from '+esc(x.s||host(u))+'…<a class="rd-slow" id="rdSlow" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" hidden>Taking a while? Open original ↗</a></p>';
+    // After 4.5 seconds still loading: a quiet way out to the original
+    setTimeout(function(){var sl=$("rdSlow");if(sl&&rdFor===x.id)sl.hidden=false},4500);
+  }
   loadPurify().catch(function(){}).then(function(){return rdCacheGet(x.id)}).then(function(c){
     if(rdFor!==x.id)return;
     if(c){rdMem[x.id]=c;showText(x,c,quiet);return}
@@ -1369,7 +1384,7 @@ function loadReadability(){
 }
 // Jina Reader answers in JSON; its own refusals (rate limit, quota) are retried once after a short pause
 function tryJina(u,again){
-  return tfetch(JINA+u,{headers:{Accept:"application/json","X-Return-Format":"html","X-Remove-Selector":RD_REMOVE}},RD_TIMEOUT).then(function(r){
+  return tfetch(JINA+u,{headers:{Accept:"application/json","X-Return-Format":"html","X-Remove-Selector":RD_REMOVE}},JINA_TIMEOUT).then(function(r){
     if(r.status===429||r.status===401||r.status===402||r.status===403||r.status===451||r.status>=500)return r.json().catch(function(){return{}}).then(function(j){
       var e=new Error(r.status===429?"busy":r.status>=500?"service":"service-refused");e.code=r.status;e.detail=String((j&&(j.readableMessage||j.message))||"").replace(/\s+/g," ").slice(0,160);throw e;
     });
@@ -1485,10 +1500,13 @@ function showText(x,r,quiet){
 }
 // Fallback card: the text could not be fetched (timeout, proxy error, a site that blocks readers, a paywall, offline).
 // Shows what the site already has — title, source, date, summary — and a clear way to the original.
+// The title, source and the "Read on …" button are already on the page (header and the button row right under
+// this card), so the card only says why, shows the summary when it is not shown above, and offers a retry.
 function showFail(x,e){
-  var el=$("rdBody");if(!el)return;var m=e&&e.message,u=safeUrl(x.u),t=ft(x);
+  var el=$("rdBody");if(!el)return;var m=e&&e.message;
   var why=e&&e.why?e.why:!navigator.onLine?"You are offline, and this story was not saved for offline reading yet.":({"timed out":"The original page took too long to answer.",blocked:"This site blocks automated readers.",refused:"This site doesn’t let reader services fetch its pages.","no article":"No article text was found (it may be a video page, a gallery or behind a paywall).","not found":"The original page was not found.",busy:"The reader service is busy right now."}[m]||"The full text is not available here.");
-  el.innerHTML='<div class="rd-card"><div class="rd-card-src">'+esc(x.s||host(u)||"Source")+(t?" · "+esc(dmy(new Date(t))):"")+"</div><h2>"+esc(tt(x))+"</h2>"+(tx(x)?'<p class="rd-card-x">'+esc(tx(x))+"</p>":"")+(u?'<a class="cta" href="'+esc(u)+'" target="_blank" rel="noopener">Read it on '+esc(x.s||host(u))+" ↗</a>":"")+'<p class="rd-card-why">'+esc(why)+' <button type="button" class="linkbtn" data-rd="retry">Try again</button></p></div>';
+  var shown=!!document.querySelector("#readBox .rd-desc");
+  el.innerHTML='<div class="rd-card" role="status"><p class="rd-card-why"><b>Full text unavailable.</b> '+esc(why)+" The button below opens the original.</p>"+(!shown&&tx(x)?'<p class="rd-card-x">'+esc(tx(x))+"</p>":"")+'<button type="button" class="ghost" data-rd="retry">Try again</button></div>';
 }
 // Translation: block by block (paragraphs, headings, list items), in batches of about 3,500 characters
 function gtx(text){return tfetch(GTX,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:"q="+encodeURIComponent(text)},RD_TIMEOUT).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(function(j){return{t:(j[0]||[]).map(function(s){return(s&&s[0])||""}).join(""),l:String(j[2]||"")}})}
@@ -1614,7 +1632,7 @@ function renderReels(p){
 function reelHTML(x,i){
   var th=thumbOf(x),t=ft(x),u=safeUrl(x.u),on=isSaved("f",x.id);
   var names=(x.n||[]).slice(0,3).map(function(n){return'<a href="#dop-'+slug(n)+'">'+esc(n)+"</a>"}).join(", ");
-  return'<article class="reel" data-i="'+i+'" data-id="'+esc(x.id)+'">'+(th?'<img class="rl-bg" src="'+esc(th)+'" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer">':"")+'<div class="rl-media '+(isShort(x)?"tall":"wide")+'">'+(th?'<img src="'+esc(th)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':"")+'<button type="button" class="rl-play" data-rgo="'+i+'" aria-label="Play this video">'+PLAY_SVG+'</button></div><div class="rl-info"><div class="rl-src">'+esc((x.s||x.d||"")+(t?" · "+timeShort(t):""))+'</div><h3><a href="'+readHref(x)+'">'+esc(tt(x))+"</a></h3>"+(names?'<div class="rl-names">'+names+"</div>":"")+'</div><div class="rl-acts"><button type="button" class="rl-sv" data-save="f:'+esc(x.id)+'" aria-pressed="'+on+'" aria-label="Save">'+(on?"★":"☆")+"</button>"+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener" aria-label="Open on '+esc(host(u))+'">↗</a>':"")+"</div></article>";
+  return'<article class="reel" data-i="'+i+'" data-id="'+esc(x.id)+'">'+(th?'<img class="rl-bg" src="'+esc(th)+'" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer">':"")+'<div class="rl-media '+(isShort(x)?"tall":"wide")+'">'+(th?'<img src="'+esc(th)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':"")+'<button type="button" class="rl-play" data-rgo="'+i+'" aria-label="Play this video">'+PLAY_SVG+'</button></div><div class="rl-info"><div class="rl-src">'+esc((x.s||x.d||"")+(t?" · "+timeShort(t):""))+'</div><h3><a href="'+readHref(x)+'">'+esc(tt(x))+"</a></h3>"+(names?'<div class="rl-names">'+names+"</div>":"")+'</div><div class="rl-acts"><button type="button" class="rl-sv" data-save="f:'+esc(x.id)+'" aria-pressed="'+on+'" aria-label="Save">'+(on?"★":"☆")+"</button>"+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" aria-label="Open on '+esc(host(u))+'">↗</a>':"")+"</div></article>";
 }
 function rlMore(n){
   var feed=$("rlFeed"),html="",end=Math.min(n,rl.list.length);
@@ -1639,11 +1657,23 @@ function rlActivate(i){
   var x=rl.list[i];if(!x)return;
   if(rl.cur>-2&&i>0)$("rlHint").hidden=true;
   rl.cur=i;
+  rlWindow(i);
   if(i>=rl.shown-6)rlMore(rl.shown+30);
   if(i>=rl.list.length-4)rlExtend();
   var box=$("rlFeed").querySelector('.reel[data-i="'+i+'"] .rl-media');
   if(box)box.insertAdjacentHTML("beforeend",reelFrame(x));
   try{history.replaceState(null,"","#reels-"+encodeURIComponent(x.id))}catch(e){}
+}
+// Virtual mounting: only the reel on screen has a player (one iframe at a time, rlStop removes the last one), and
+// only the reels within 3 of it keep their pictures loaded; farther ones drop them so long sessions stay light.
+function rlWindow(i){
+  $("rlFeed").querySelectorAll(".reel").forEach(function(el){
+    var near=Math.abs(+el.getAttribute("data-i")-i)<=3;
+    el.querySelectorAll("img").forEach(function(im){
+      if(near&&im.dataset.src){im.src=im.dataset.src;delete im.dataset.src}
+      else if(!near&&im.getAttribute("src")){im.dataset.src=im.getAttribute("src");im.removeAttribute("src")}
+    });
+  });
 }
 function rlExtend(){
   var older=olderDayKeys();if(!older.length||rl.loading)return;
@@ -1698,7 +1728,8 @@ function epById(id){return findFeed(id)||(pl.x&&pl.x.id===id?pl.x:null)||(rdItem
 function plSnap(x){return{id:x.id,t:x.t,te:x.te,tr:x.tr,s:x.s,i:x.i,au:x.au,du:x.du,u:x.u,k:x.k,m:x.m,l:x.l,at:x.at,p:x.p,n:x.n}}
 function plStore(){try{if(pl.x)localStorage.setItem(PL_KEY,JSON.stringify(plSnap(pl.x)));else localStorage.removeItem(PL_KEY)}catch(e){}}
 function plShow(x){
-  $("plArt").src=safeUrl(x.i)||"icons/icon-192.png";$("plTitle").textContent=tt(x);$("plTitle").href=readHref(x);$("plShow").textContent=x.s||"Podcast";
+  // Cover art only when the episode has one: no empty src, no needless request
+  var art=$("plArt"),ai=safeUrl(x.i);if(ai){art.src=ai;art.hidden=false}else{art.removeAttribute("src");art.hidden=true}$("plTitle").textContent=tt(x);$("plTitle").href=readHref(x);$("plShow").textContent=x.s||"Podcast";
   $("player").hidden=false;document.body.classList.add("has-player");
 }
 function playEp(x,auto){
@@ -1741,7 +1772,7 @@ function plRestore(){
 function epHTML(x){
   var p=posGet(x.id),done=!!(p&&p.done),pct=p&&p.d&&!done?Math.min(100,Math.round(p.t/p.d*100)):0,t=ft(x),img=safeUrl(x.i),u=safeUrl(x.u),play=canPlay(x),on=play&&pl.x&&pl.x.id===x.id&&!$("plAudio").paused;
   var inStory=!play&&(!!appleEmbed(x.u)||!!ytId(x.u));
-  var act=play?'<button type="button" class="ep-play" data-play="'+esc(x.id)+'" aria-pressed="'+on+'" aria-label="'+(on?"Pause":"Play")+'">'+(on?PAUSE_SVG:PLAY_SVG)+"</button>":inStory?'<a class="ep-ext" href="'+readHref(x)+'">Listen in the story</a>':u?'<a class="ep-ext" href="'+esc(u)+'" target="_blank" rel="noopener" title="'+esc("Listen on "+(host(u)||"the source"))+'">Listen ↗<small>'+esc(host(u))+"</small></a>":"";
+  var act=play?'<button type="button" class="ep-play" data-play="'+esc(x.id)+'" aria-pressed="'+on+'" aria-label="'+(on?"Pause":"Play")+'">'+(on?PAUSE_SVG:PLAY_SVG)+"</button>":inStory?'<a class="ep-ext" href="'+readHref(x)+'">Listen in the story</a>':u?'<a class="ep-ext" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" title="'+esc("Listen on "+(host(u)||"the source"))+'">Listen ↗<small>'+esc(host(u))+"</small></a>":"";
   return'<article class="ep'+(done?" done":"")+'">'+(img?'<img class="ep-art" src="'+esc(img)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'<span class="ep-art" aria-hidden="true"></span>')+'<div class="ep-main"><div class="ep-show">'+esc(x.s||"Podcast")+(t?" · "+esc(timeShort(t)):"")+(x.du?" · "+esc(x.du):"")+(done?" · Played":pct?" · "+pct+"% heard":"")+'</div><h3><a href="'+readHref(x)+'">'+esc(tt(x))+"</a></h3>"+(tx(x)?'<p class="x">'+esc(tx(x))+"</p>":"")+(pct?'<div class="ep-bar" aria-hidden="true"><i style="width:'+pct+'%"></i></div>':"")+"</div>"+act+"</article>";
 }
 function renderPods(){
@@ -1835,13 +1866,13 @@ function renderScope(){
   var q=cfg.queries||{};
   function engTxt(e){return e?(e.fails?"failing ("+e.lastErr+")":"working"):"not run yet"}
   $("engSum").textContent=D.fstate?"Search: Bing News "+engTxt(eng.bing)+", Google News "+engTxt(eng.gnews)+". The gatherer rotates "+(q.general||0)+" English queries, "+(q.native||0)+" native-language queries and "+(q.names||0)+" watchlist names. Only cinematography stories are kept: cinematography-only outlets keep everything, other cinematography outlets keep stories about the image (camera, light, lenses, color), gear outlets keep cine gear and technique, and everything else needs a cinematography term, a watchlist DoP or cine gear. Headlines and snippets in other languages are translated to English automatically (original title shown underneath).":"Loading source status…";
-  $("gsBody").innerHTML=rows.length?rows.map(function(r){var u=safeUrl(r.url);return"<tr><td>"+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(r.name)+"</a>":esc(r.name))+"</td><td>"+esc(r.kind)+"</td><td>"+healthBadge(r.h)+"</td>"+checked(r.h&&r.h.lastOk)+'<td class="n">'+(r.h&&r.h.n?r.h.n:"")+"</td></tr>"}).join(""):'<tr><td colspan="5">'+(D.fstate===false?"Could not load source status.":"Loading…")+"</td></tr>";
+  $("gsBody").innerHTML=rows.length?rows.map(function(r){var u=safeUrl(r.url);return"<tr><td>"+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(r.name)+"</a>":esc(r.name))+"</td><td>"+esc(r.kind)+"</td><td>"+healthBadge(r.h)+"</td>"+checked(r.h&&r.h.lastOk)+'<td class="n">'+(r.h&&r.h.n?r.h.n:"")+"</td></tr>"}).join(""):'<tr><td colspan="5">'+(D.fstate===false?"Could not load source status.":"Loading…")+"</td></tr>";
   var tried=st.auto&&st.auto.tried?st.auto.tried:{};
   // New RSS feeds wait for the owner's approval (config/gather.json approvedFeeds) before they are read
   function readingHost(d){return(cfg.auto||[]).some(function(f){return host(f.home||f.url)===d})}
   var dom=D.fdom&&D.fdom.items?Object.keys(D.fdom.items).map(function(k){var v=D.fdom.items[k];return{d:k,s:v.s,n:v.n||0,first:v.first,l:v.l||[],t:v.t,u:v.u}}).sort(function(a,b){return b.n-a.n||ts(b.first)-ts(a.first)}):[];
   $("domCount").textContent=dom.length;
-  $("domBody").innerHTML=dom.length?dom.slice(0,80).map(function(x){var u=safeUrl(x.u),tr=tried[x.d];return"<tr><td><b>"+esc(x.d)+"</b>"+(x.s&&x.s!==x.d?'<div class="sm">'+esc(x.s)+"</div>":"")+"</td><td>"+esc(x.l.map(function(l){return LANG[l]||l}).join(", "))+"</td>"+checked(x.first)+'<td class="n">'+x.n+"</td><td>"+(tr?(tr.pending&&!readingHost(x.d)?badge("Pending approval","rest"):tr.ok?badge("Reading","good"):badge("None","")):'<span class="sm">'+(x.n>=2?"Queued":"—")+"</span>")+"</td><td>"+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener">'+esc(x.t||"View")+"</a>":esc(x.t||""))+"</td></tr>"}).join(""):'<tr><td colspan="6">None yet.</td></tr>';
+  $("domBody").innerHTML=dom.length?dom.slice(0,80).map(function(x){var u=safeUrl(x.u),tr=tried[x.d];return"<tr><td><b>"+esc(x.d)+"</b>"+(x.s&&x.s!==x.d?'<div class="sm">'+esc(x.s)+"</div>":"")+"</td><td>"+esc(x.l.map(function(l){return LANG[l]||l}).join(", "))+"</td>"+checked(x.first)+'<td class="n">'+x.n+"</td><td>"+(tr?(tr.pending&&!readingHost(x.d)?badge("Pending approval","rest"):tr.ok?badge("Reading","good"):badge("None","")):'<span class="sm">'+(x.n>=2?"Queued":"—")+"</span>")+"</td><td>"+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(x.t||"View")+"</a>":esc(x.t||""))+"</td></tr>"}).join(""):'<tr><td colspan="6">None yet.</td></tr>';
   var ws=wlNames(),nc=st.nameChecked||{};
   var recent=ws.filter(function(w){return nc[w.id]&&Date.now()-ts(nc[w.id])<864e5}).length;
   $("scopeSum").textContent=rows.length+" sources read directly · watchlist of "+ws.length+" names, "+recent+" searched in the past 24 hours";
@@ -1893,7 +1924,8 @@ function parseHash(){
 function viewOf(v){return v==="latest"||v==="tech"||v==="watch"||v==="dop"||v==="film"?"list":v}
 function renderView(){
   var r=ui.r,v=viewOf(r.v);
-  VIEWS.forEach(function(x){$("v-"+x).hidden=x!==v});
+  // Hidden views are also inert: no Tab stops or screen-reader content behind the page in view
+  VIEWS.forEach(function(x){var el=$("v-"+x),off=x!==v;el.hidden=off;if(off)el.setAttribute("inert","");else el.removeAttribute("inert")});
   if(v!=="read"&&rdFor){rdFor="";$("readBox").innerHTML=""}// leaving the reader stops its video (podcasts keep playing in the player)
   if(v!=="reels")rlLeave();
   if(v==="home")renderHome();
@@ -1935,10 +1967,10 @@ function route(first){
 window.addEventListener("hashchange",function(){route(false)});
 
 /* ---------- toast ---------- */
-function toast(text,onClick){
+function toast(text,onClick,sticky){
   var b=$("toast");b.textContent=text;b.hidden=false;
   b.onclick=function(){b.hidden=true;if(onClick)onClick()};
-  clearTimeout(toastTimer);toastTimer=setTimeout(function(){b.hidden=true},onClick?15000:9000);
+  clearTimeout(toastTimer);if(!sticky)toastTimer=setTimeout(function(){b.hidden=true},onClick?15000:9000);
 }
 function markFresh(ids){ids.forEach(function(id){fresh.add(id)});setTimeout(function(){ids.forEach(function(id){fresh.delete(id)})},5000)}
 
@@ -1977,7 +2009,7 @@ document.addEventListener("keydown",function(e){
   $("plBack").addEventListener("click",function(){plSkip(-15)});
   $("plFwd").addEventListener("click",function(){plSkip(30)});
   $("plClose").addEventListener("click",plClose);
-  $("plRate").addEventListener("click",function(){pl.rate=RATES[(RATES.indexOf(pl.rate)+1)%RATES.length];a.playbackRate=pl.rate;$("plRate").textContent=pl.rate+"×"});
+  $("plRate").addEventListener("click",function(){pl.rate=RATES[(RATES.indexOf(pl.rate)+1)%RATES.length];a.playbackRate=pl.rate;$("plRate").textContent=pl.rate+"×";$("plRate").setAttribute("aria-label","Playback speed: "+pl.rate+"×")});
   var r=$("plRange");
   r.addEventListener("input",function(){pl.drag=true;var d=a.duration||0;if(d)$("plCur").textContent=fmtT(r.value/1000*d)});
   r.addEventListener("change",function(){pl.drag=false;var d=a.duration||0;if(d){a.currentTime=r.value/1000*d;plTimes()}});
@@ -2009,7 +2041,7 @@ $("addForm").addEventListener("submit",function(e){
   var url=issueUrl("add",name,hints),win=window.open(url,"_blank");
   if(win){try{win.opener=null}catch(err){}}
   msg.className="msg ok";
-  msg.innerHTML=(win?"A GitHub issue for "+esc(name)+" opened in a new tab. Click <b>Create</b> there; the name shows up in this list within a few minutes.":'Your browser blocked the new tab: <a href="'+esc(url)+'" target="_blank" rel="noopener">open the GitHub issue</a>, then click Create.');
+  msg.innerHTML=(win?"A GitHub issue for "+esc(name)+" opened in a new tab. Click <b>Create</b> there; the name shows up in this list within a few minutes.":'Your browser blocked the new tab: <a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">open the GitHub issue</a>, then click Create.');
   $("addName").value="";$("addHints").value="";
 });
 $("listMore").addEventListener("click",function(){
@@ -2051,7 +2083,7 @@ document.addEventListener("error",function(e){
   if(img.closest(".rd-text,.pod")){var fig=img.closest("figure");if(fig&&!fig.textContent.trim())fig.remove();else img.remove();return}
   if(img.classList.contains("ep-art")){var sp=document.createElement("span");sp.className="ep-art";img.replaceWith(sp);return}
   if(img.classList.contains("pst")){var ps=document.createElement("span");ps.className="pst none";ps.setAttribute("aria-hidden","true");img.replaceWith(ps);return}
-  if(img.id==="plArt"&&!/icon-192/.test(img.src)){img.src="icons/icon-192.png";return}
+  if(img.id==="plArt"){img.removeAttribute("src");img.hidden=true;return}
   if(img.closest(".reel")){img.style.visibility="hidden";return}
   var box=img.closest(".pic");if(!box)return;
   var art=box.closest(".it");box.remove();if(art)art.classList.add("noimg");
@@ -2070,7 +2102,7 @@ $("install").addEventListener("click",function(){
   installEvt.prompt();
   Promise.resolve(installEvt.userChoice).then(function(){installEvt=null;$("install").hidden=true},function(){});
 });
-if("serviceWorker" in navigator&&location.protocol==="https:"){
+if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hostname==="localhost")){
   // A new version of the site takes over in the background: offer a reload instead of waiting for the next visit
   var hadSW=!!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener("controllerchange",function(){if(hadSW)toast("The site was updated. Tap to reload.",function(){location.reload()})});
@@ -2084,7 +2116,7 @@ function applyFeed(list,announce){
   list=Array.isArray(list)?list.map(nk):[];
   if(announce&&seenF){
     var nw=list.filter(function(x){return!seenF.has(x.id)});
-    if(nw.length){markFresh(nw.map(function(x){return x.id}));toast(plural(nw.length,"new story","new stories"),function(){if(ui.r.v!=="latest")location.hash="latest";else window.scrollTo(0,0)})}
+    if(nw.length)markFresh(nw.map(function(x){return x.id}));
   }
   seenF=new Set(list.map(function(x){return x.id}));
   D.flatest=list;
@@ -2102,8 +2134,13 @@ function ensureLogData(){
   getJSON("feed/runs.json").then(function(v){D.fruns=Array.isArray(v)?v:[]},function(){D.fruns=[]}).then(function(){if(ui.r.v==="log")renderLog()});
 }
 function loadFest(){return getJSON("festivals.json").then(function(v){D.fest=v&&Array.isArray(v.festivals)?v:false},function(){D.fest=false})}
+// Error boundary: the news files could not be fetched, or came back broken. Shows a clear message with Retry
+// instead of empty lists and zero counts.
+function showLoadError(msg){$("errMsg").textContent=msg;$("errWrap").hidden=false}
+function hideLoadError(){$("errWrap").hidden=true}
+$("errRetry").addEventListener("click",function(){var b=$("errRetry");b.disabled=true;b.textContent="Retrying…";loadAll().then(function(){b.disabled=false;b.textContent="Retry"})});
 function loadAll(){
-  var timer=setTimeout(function(){if(!loaded){conn="off";refresh()}},10000);
+  var timer=setTimeout(function(){if(!loaded){conn="off";refresh();showLoadError("The server is taking too long to answer. Check your connection and try again.")}},10000);
   loadFest().then(function(){if(loaded)refresh()});
   getJSON("film/latest.json").then(applyFilm,function(){if(D.film===null)D.film=[]}).then(function(){if(loaded)refresh()});
   return settle([getJSON("feed/index.json"),getJSON("feed/latest.json"),getJSON("articles.json"),getJSON("watchlist.json")]).then(function(r){
@@ -2114,15 +2151,25 @@ function loadAll(){
     D.wl=r[3].ok?r[3].v:{names:[]};
     loaded=true;lastPoll=Date.now();
     conn=r[0].ok||r[1].ok?"live":"off";
+    var broken=r[1].ok&&!Array.isArray(r[1].v);
+    if(!r[0].ok&&!r[1].ok)showLoadError(navigator.onLine?"The news files could not be fetched. GitHub Pages may be busy: try again in a moment.":"You are offline. Connect and try again.");
+    else if(broken)showLoadError("The news file came back damaged. Try again in a moment.");
+    else hideLoadError();
     refresh();
   });
 }
-function poll(){
-  if(polling||document.hidden||!loaded)return;
-  polling=true;lastPoll=Date.now();
-  getJSON("feed/index.json").then(function(fi){
-    conn="live";
-    if(D.fidx&&fi.updatedAt===D.fidx.updatedAt){renderChrome();return}
+// New data on the server: a banner offers it ("New stories available — Refresh"); the page changes only when the
+// reader taps it, so nothing moves under them while they read. The service worker also tells open tabs when it
+// fetched a newer index.
+var pendingIdx=null;
+function offerUpdate(fi){
+  if(D.fidx&&fi&&fi.updatedAt===D.fidx.updatedAt)return;
+  pendingIdx=fi||pendingIdx||{};
+  toast("New stories available — Refresh",applyUpdate,true);
+}
+function applyUpdate(){
+  var fi=pendingIdx;pendingIdx=null;
+  return(fi&&fi.updatedAt?Promise.resolve(fi):getJSON("feed/index.json")).then(function(fi){
     D.fidx=fi;
     var today=fi.days&&fi.days[0]?fi.days[0][0]:"";
     if(today&&D.fdays[today])delete D.fdays[today];
@@ -2137,8 +2184,19 @@ function poll(){
       if(ui.r.v==="scope"||ui.r.v==="watch"||ui.r.v==="dop")ensureScopeData();
       if(ui.r.v==="log")ensureLogData();
     });
-  },function(){conn="off";renderChrome()}).then(function(){polling=false},function(){polling=false});
+  }).catch(function(){toast("Could not load the new stories. Try again in a moment.")});
 }
+function poll(){
+  if(polling||document.hidden||!loaded)return;
+  polling=true;lastPoll=Date.now();
+  getJSON("feed/index.json").then(function(fi){
+    conn="live";hideLoadError();
+    if(!D.fidx||fi.updatedAt!==D.fidx.updatedAt){if(D.flatest.length)offerUpdate(fi);else{pendingIdx=fi;return applyUpdate()}}
+    renderChrome();
+  },function(){conn="off";renderChrome()}).then(function(){polling=false},function(){polling=false});
+  if(!D.flatest.length)loadAll();
+}
+if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",function(e){var m=e.data||{};if(m.type==="data-updated"&&loaded&&D.fidx&&m.at&&m.at!==D.fidx.updatedAt)offerUpdate(null)});
 setInterval(poll,POLL_MS);
 document.addEventListener("visibilitychange",function(){if(!document.hidden&&Date.now()-lastPoll>120000)poll()});
 window.addEventListener("online",function(){if(Date.now()-lastPoll>30000)poll()});

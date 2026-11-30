@@ -2,9 +2,10 @@
 // - Page (HTML): network first, so a refresh always gets the newest version; the cached copy when offline
 //   or when the network takes more than 5 seconds.
 // - Icons, manifest: served from cache, refreshed in the background.
-// - Data (data/*.json): network first, the last cached copy when offline.
+// - Data (data/*.json): network first, the last cached copy when offline; a newer feed index is announced to
+//   open tabs (they offer "New stories available — Refresh").
 // - Google fonts: cached after the first load.
-const SHELL = "dg-shell-v10";
+const SHELL = "dg-shell-v11";
 const DATA = "dg-data-v3";
 const FONTS = "dg-fonts-v1";
 const SHELL_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/favicon-32.png", "./vendor/purify-3.1.6.min.js", "./vendor/readability-0.5.0.js"];
@@ -37,7 +38,18 @@ self.addEventListener("fetch", (e) => {
           .then((res) => {
             if (res.ok) {
               const copy = res.clone();
-              caches.open(DATA).then((c) => c.put(key, copy));
+              caches.open(DATA).then(async (c) => {
+                // A newer feed index than the one cached: tell every open tab ("New stories available — Refresh")
+                if (key.endsWith("/data/feed/index.json")) {
+                  const old = await c.match(key).then((m) => (m ? m.json() : null)).catch(() => null);
+                  const now = await copy.clone().json().catch(() => null);
+                  if (old && now && old.updatedAt !== now.updatedAt) {
+                    const tabs = await self.clients.matchAll({ type: "window" });
+                    tabs.forEach((t) => t.postMessage({ type: "data-updated", at: now.updatedAt }));
+                  }
+                }
+                await c.put(key, copy);
+              });
             }
             return res;
           })
