@@ -1,4 +1,5 @@
 [
+{"at":"2026-11-30T02:45:29Z","ms":8579,"req":79,"fail":12,"raw":407,"added":11,"skipped":0,"via":{"bing":0,"gnews":11,"rss":0,"itunes":0},"pods":0,"feedsFound":1,"img":17,"errs":["american-cinematographer-podcast: feed not found on Apple Podcasts"]},
 {"at":"2026-11-30T01:37:31Z","ms":8913,"req":75,"fail":16,"raw":409,"added":3,"skipped":0,"via":{"bing":0,"gnews":2,"rss":0,"itunes":1},"pods":0,"feedsFound":2,"img":13,"errs":["yt-kodak: HTTP 404"]},
 {"at":"2026-11-30T01:35:48Z","ms":12674,"req":77,"fail":10,"raw":242,"added":37,"skipped":0,"via":{"bing":2,"gnews":33,"rss":0,"yt":2,"itunes":0},"pods":0,"feedsFound":1,"img":22,"errs":["yt-cooke: HTTP 404","yt-camerimage: HTTP 404"]},
 {"at":"2026-11-30T00:13:31Z","ms":6475,"req":72,"fail":7,"raw":304,"added":2,"skipped":0,"via":{"bing":0,"gnews":2,"rss":0,"itunes":0},"pods":0,"feedsFound":3,"img":19,"errs":[]},
