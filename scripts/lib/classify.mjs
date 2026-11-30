@@ -43,7 +43,7 @@ const KINDS_RAW = [
   ["Masterclass", ["masterclass", "master class", "master-class", "workshop", "lecture", "seminar", "keynote", "bai giang", "lop hoc", "clase magistral", "aula magna", "lezione", "wyklad", "мастер-класс", "마스터클래스", "大師班", "大师班", "講義", "講演", "マスタークラス"]],
   ["BTS", ["behind the scenes", "behind-the-scenes", " bts", "bts ", "making of", "making-of", "on set", "on the set", "hau truong", "coulisses", "detras de camaras", "detras de las camaras", "bastidores", "dietro le quinte", "hinter den kulissen", "za kulisami", "за кадром", "비하인드", "메이킹", "メイキング", "舞台裏", "幕后", "幕後", "花絮"]],
   ["Interview", ["interview", "in conversation", "conversation with", "conversations", "roundtable", "round table", "fireside chat", "panel discussion", "q&a", "q & a", " talks ", " talks:", " speaks", "discusses", " breaks down", "on shooting", "on lensing", "on capturing", "on filming", "how they shot", "how we shot", "phong van", "tro chuyen", "chia se ve", "chia se cach", "tam su", "ke chuyen", "entretien", "rencontre avec", "entrevista", "intervista", "wywiad", "rozmowa", "интервью", "인터뷰", "インタビュー", "专访", "專訪", "访谈", "訪談", "roportaj", "สัมภาษณ์", "wawancara", "مقابلة", "حوار"]],
-  ["Project", ["to shoot", "will shoot", "set to lens", " to lens", " joins ", " boards ", "begins production", "begins filming", "starts filming", "start shooting", "starts shooting", "wraps", "wrapped", "in production", "first look", "first-look", "teaser", "trailer", "release date", "greenlit", " cast ", " casting ", "khoi quay", "dong may", "cong chieu", "ra mat", "tournage", "rodaje", "filmagens", "riprese", "dreharbeiten", "zdjecia do", "съёмки", "съемки", "크랭크인", "クランクイン", "开机", "開鏡", "杀青", "殺青"]],
+  ["Project", ["to shoot", "will shoot", "may shoot", "to photograph", "will photograph", "may photograph", "in talks to", "set to lens", " to lens", " joins ", " boards ", "begins production", "begins filming", "starts filming", "start shooting", "starts shooting", "wraps", "wrapped", "in production", "first look", "first-look", "teaser", "trailer", "release date", "greenlit", " cast ", " casting ", "khoi quay", "dong may", "cong chieu", "ra mat", "tournage", "rodaje", "filmagens", "riprese", "dreharbeiten", "zdjecia do", "съёмки", "съемки", "크랭크인", "クランクイン", "开机", "開鏡", "杀青", "殺青"]],
   ["Awards", ["nominee", "nominated", "nomination", " wins ", "winner", "award", "shortlist", "golden frog", "oscar", "bafta", "emmy", "giai thuong", "de cu", "prix", "premio", "nagroda", "премия", "수상", "受賞", "获奖", "得獎"]],
   ["Analysis", ["breakdown", "analysis", "video essay", "explained", "deconstruct", "how to light", "lighting tutorial", "phan tich", "analyse", "analisis"]],
 ];
@@ -75,6 +75,12 @@ export function kindOf(title, desc, media) {
   for (const [k, words] of KINDS) if (words.some((w) => t.includes(w))) return k;
   // "Cinematographer X on ...", "DP X talks/breaks down ..." là dạng phỏng vấn.
   if (/\b(cinematographer|cinematographers|dp|dop|director of photography)\b.{0,60}\b(on|talks|discusses|reveals|explains|breaks down|recalls|shares)\b/.test(t)) return "Interview";
+  // A cinematographer quoted in the headline ("…, directora de fotografía de 'X': "Había…"", "Le chef opérateur : « … »",
+  // "X Cinematographer Says…"): an interview. Needs both the cinematographer and the quote or the speech verb, so a
+  // news item that merely names a DoP stays News.
+  const dopWord = /\b(cinematographer|director of photography|dop|dp|directora? de fotografia|director de fotografia|diretora? de fotografia|direttore della fotografia|directeur de la photographie|chef operateur|kameramann|kamerafrau|operator obrazu|quay phim|dao dien hinh anh)\b/;
+  const quoted = /[:,]\s*["“«‘']\s*\S|^\s*["“«]/.test(String(title || "")) || /\b(says|said|tells|told|reveals|recalls|admits|promises|explains|dice|dijo|explica|cuenta|raconte|explique|erzahlt|racconta)\b/.test(t);
+  if (dopWord.test(t) && quoted) return "Interview";
   // Mô tả hay nhắc giải thưởng, lịch chiếu một cách thoáng qua: chỉ dùng cho các dạng nội dung.
   const x = " " + norm(desc) + " ";
   for (const [k, words] of KINDS) if (k !== "Awards" && k !== "Project" && words.some((w) => x.includes(w))) return k;

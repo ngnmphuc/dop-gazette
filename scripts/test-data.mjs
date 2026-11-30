@@ -102,6 +102,7 @@ if (six) {
       if (!byId.has(e.id)) fail(`search/${m}.json: ${e.id} is not in the archive days`);
       if (e.d.slice(0, 7) !== m) fail(`search/${m}.json: ${e.id} dated ${e.d}`);
       if (e.rl && !RL.has(e.rl)) fail(`search/${m}.json: ${e.id} has unknown relevance ${e.rl}`);
+      if (e.cf !== undefined && !(Number.isInteger(e.cf) && e.cf >= 0 && e.cf <= 100)) fail(`search/${m}.json: ${e.id} has a confidence outside 0–100 (${e.cf})`);
       for (const t of e.rt || []) if (!RT.has(t)) fail(`search/${m}.json: ${e.id} has unknown topic ${t}`);
     }
   }

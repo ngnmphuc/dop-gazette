@@ -129,7 +129,7 @@ function fetchText(u){
 }
 var RD_HARD=16000;
 // Access badge at the top of the text: the whole article fetched from the original, or only the summary this site keeps
-function rdBadge(full,extra){return'<p class="rd-access"><span class="rd-badge '+(full?"full":"sum")+'">'+(full?"Full article":"Summary · Original source")+"</span>"+(extra?'<span class="mute">'+esc(extra)+"</span>":"")+"</p>"}
+function rdBadge(full,extra){return'<p class="rd-access"><span class="rd-badge '+(full?"full":"sum")+'">'+(full?"Full text":"Excerpt only · read the original")+"</span>"+(extra?'<span class="mute">'+esc(extra)+"</span>":"")+"</p>"}
 // Promise.any with a fallback for older browsers: first fulfilled value, or the list of errors
 function anyOf(ps){
   if(Promise.any)return Promise.any(ps).catch(function(e){throw(e&&e.errors)||[e]});

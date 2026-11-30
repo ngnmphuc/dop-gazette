@@ -4,7 +4,7 @@
 
 // Technical research tags: a tag needs one of its terms (whole words) in the title or snippet.
 // The 16 research-topic dictionaries live in classify.mjs with the other cinematography vocabulary.
-import { RESEARCH_TOPICS, RESEARCH_LABEL, researchTags } from "./classify.mjs";
+import { RESEARCH_TOPICS, RESEARCH_LABEL, researchTags, hasStrong } from "./classify.mjs";
 export const RESEARCH_TAGS = RESEARCH_TOPICS;
 export { RESEARCH_LABEL, researchTags };
 
@@ -44,3 +44,22 @@ export function tierOf(x, src) {
   if (x.v === "pod" || x.v === "itunes") return 2;
   return 3;
 }
+
+// Confidence of the automatic labels (type, relevance, cinematographer), 0–100, from what the story itself shows:
+// a cinematography-only or craft source, an explicit type word ("interview", "behind the scenes"…), a tracked DoP
+// named, a cinematography term in the title, research topics found. A story found only through a search engine,
+// with no such evidence, scores low and is flagged for review (rv) — it is kept and shown, never dropped.
+export function confidenceOf(x, src, rt) {
+  let c = 40;
+  if (src?.core) c += 30;
+  else if (src?.type === "craft") c += 15;
+  else if (src?.type === "tech") c += 5;
+  if (x.k && x.k !== "News") c += 10;
+  if ((x.n || []).length) c += 15;
+  if (hasStrong(x.t || "") || hasStrong(x.te || "")) c += 10;
+  if ((rt || []).length) c += 5;
+  if (!src && (x.v === "gnews" || x.v === "bing")) c -= 10;
+  if (x.gn) c -= 5;
+  return Math.max(0, Math.min(100, c));
+}
+export const REVIEW_BELOW = 45;

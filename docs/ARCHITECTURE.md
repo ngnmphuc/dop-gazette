@@ -30,6 +30,21 @@ Không bundler, không dependency khi chạy: `index.html` (khung HTML, view nà
 
 `scripts/publish.sh` gắn `?v=<commit>` vào `css/app.css`, `js/main.js` và mọi `import` khi deploy; `sw.js` lấy `js/`, `css/` từ mạng trước (bản cache khi offline), nên một trang không bao giờ chạy module của hai lần deploy khác nhau.
 
+## Trạng thái từng công đoạn (gather-run.sh)
+
+Mỗi lượt ghi bảng **ok / partial / failed / skipped** cho từng công đoạn vào Summary của job:
+
+| Công đoạn | Bắt buộc? | Khi lỗi |
+|---|---|---|
+| Lấy nhánh `data` | Có | Nhánh có mà không fetch được (3 lần) → **failed**, dừng, không ghi gì (tránh ghi đè Archive). Chưa có nhánh → tạo mới |
+| Gom tin (`gather.mjs`) | Có | Script lỗi → **failed**, không lưu. ≥ 50 % request lỗi → **partial** |
+| Festivals | Không | Lỗi → **partial**, giữ nguyên `festivals.json` cũ |
+| Chỉ mục, kiểm tra JSON, Archive không giảm, `test-data.mjs` | Có | **failed**, không lưu |
+| Lưu nhánh `data` | Có | Push bị từ chối (nhánh vừa đổi) → **failed** |
+| Publish | Có khi cần | So dấu vân tay dữ liệu (`site-data.txt` trên `gh-pages`, `scripts/site-paths.sh`) với dữ liệu hiện tại: khác thì check JS + smoke test rồi publish; lỗi → **failed** (dữ liệu đã lưu, lượt sau thử lại) |
+
+Job báo đỏ khi có công đoạn **failed**; **partial** vẫn xanh nhưng có cảnh báo. Lưu ý GitHub thường chạy lịch trễ hoặc bỏ lượt khi tải cao, và trong cùng hàng đợi `gazette` chỉ giữ một lượt chờ: lượt chờ cũ bị thay bằng lượt mới (lượt đang chạy không bao giờ bị huỷ).
+
 ## Pipeline gom tin (`.github/workflows/update.yml`, job `gather`)
 
 Lịch: phút 00 và 30 mỗi giờ (GitHub có thể trễ hoặc bỏ lượt). Một hàng đợi `gazette`, không huỷ lượt đang chạy. Mỗi lượt (`scripts/gather-run.sh`):
@@ -79,4 +94,5 @@ Lấy dữ liệu nhánh `data` → dựng lại chỉ mục (`scripts/build-ind
 | Festivals mất line-up | `data/festivals.json` → `warnings`; Gather log trên trang (chế độ `?admin=1`) |
 | Một nguồn không có tin | Trang Sources: cột Status, Last worked, lỗi cuối |
 | Deploy đỏ ở "JavaScript checks" | Dòng `::error::` chỉ ra file và tên import/export bị lệch |
+| Trang báo "could not be loaded" ở một khu vực | File đó lỗi khi tải; bấm Retry. Header ghi "Offline copy" khi đang dùng bản service worker lưu |
 | Chạy thử dưới máy | `bash scripts/pull-data.sh`, `node scripts/build-indexes.mjs`, `node scripts/test-data.mjs`, `node tests/check-js.mjs`, `BUILD_ONLY=1 RUNNER_TEMP=/tmp bash scripts/publish.sh`, `node tests/smoke.cjs /tmp/gazette-site` (cần `npm i --no-save playwright` và `npx playwright install chromium`) |

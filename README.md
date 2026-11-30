@@ -31,7 +31,8 @@ node scripts/test-data.mjs                # JSON, schema, trùng mã, id-map ↔
 node tests/check-js.mjs                   # cú pháp, import/export giữa module, danh sách cache của sw.js
 BUILD_ONLY=1 RUNNER_TEMP=/tmp bash scripts/publish.sh
 npm i --no-save playwright && npx playwright install chromium
-node tests/smoke.cjs /tmp/gazette-site    # trình duyệt: các trang, lỗi JS/console.error, Search khi 1 tháng lỗi 500, tràn ngang 390px
+node tests/smoke.cjs /tmp/gazette-site    # trình duyệt: mọi trang, reader, lỗi JS/console.error, request lỗi, từng file lỗi 500 + Retry, service worker offline/file hỏng, Search khi 1 tháng lỗi, tràn ngang 390px
+bash tests/test-pipeline.sh               # gather-run.sh trên bản sao: lỗi gom tin, không fetch được nhánh data, Archive giảm, festivals lỗi (partial), smoke lỗi, publish bù
 ```
 
 Mỗi lượt, `scripts/gather.mjs` đọc:

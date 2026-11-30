@@ -11,7 +11,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { researchTags, relevanceOf, sourceIndex, tierOf } from "./lib/taxonomy.mjs";
+import { researchTags, relevanceOf, sourceIndex, tierOf, confidenceOf, REVIEW_BELOW } from "./lib/taxonomy.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const FEED = path.join(ROOT, "data", "feed");
@@ -71,6 +71,8 @@ export async function buildIndexes() {
       if (rt.length) e.rt = rt;
       e.rl = relevanceOf(x, src, rt);
       e.tr = tierOf(x, src);
+      e.cf = confidenceOf(x, src, rt); // automatic labels: confidence 0–100
+      if (e.cf < REVIEW_BELOW) e.rv = 1; // low confidence: flagged for review on the site
       if (x.old) e.old = 1;
       m.set(x.id, e);
     }
