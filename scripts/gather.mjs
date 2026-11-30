@@ -604,8 +604,12 @@ const newKeys = [];
 // Search results, gear outlets, podcast episodes found by a name and automatically found feeds stay out.
 const filmFresh = [];
 const FILM_DAYS = L.filmDays ?? 14;
+// "film": false on a source keeps it out of film news (FilmIsNow: TV clip compilations)
+const NO_FILM = new Set([...CFG.feeds, ...CFG.youtube, ...CFG.podcasts].filter((s) => s.film === false).map((s) => s.id)
+  .concat((CFG.siteSearches || []).filter((s) => s.film === false).map((s) => "Site: " + s.name)));
 function filmNews(r, pt) {
   if (r.trust !== "film" && r.trust !== "craft") return false;
+  if (NO_FILM.has(r.feed)) return false;
   const site = r.via === "gnews" && String(r.feed || "").startsWith("Site: ");
   if (!site && r.via !== "rss" && r.via !== "yt" && r.via !== "pod") return false;
   if (String(r.feed || "").startsWith("auto-") || /photograph/i.test(r.src || "")) return false; // stills photography shows

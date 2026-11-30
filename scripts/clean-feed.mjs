@@ -115,8 +115,9 @@ await writeLines(path.join(FEED, "latest.json"), run(await readJSON(path.join(FE
 // blocked outlets and social posts are removed.
 const filmFile = path.join(ROOT, "data", "film", "latest.json");
 const film = await readJSON(filmFile, null);
+const NO_FILM = new Set([...CFG.feeds, ...(CFG.youtube || []), ...(CFG.podcasts || [])].filter((s) => s.film === false).map((s) => s.id));
 if (Array.isArray(film)) {
-  const keep = film.filter((x) => !(isPromo(x.t) || blocked(x) || junkTitle(x.t, x.s) || (isDeal(x.t) && !hasStrong(x.t)) || /(^|\.)(facebook\.com|instagram\.com|x\.com|twitter\.com|tiktok\.com)$/.test(x.d || "")));
+  const keep = film.filter((x) => !(NO_FILM.has(x.f) || isPromo(x.t) || blocked(x) || junkTitle(x.t, x.s) || (isDeal(x.t) && !hasStrong(x.t)) || /(^|\.)(facebook\.com|instagram\.com|x\.com|twitter\.com|tiktok\.com)$/.test(x.d || "")));
   if (keep.length !== film.length) await writeLines(filmFile, keep);
   dropped += film.length - keep.length;
 }

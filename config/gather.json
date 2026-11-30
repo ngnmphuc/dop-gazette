@@ -884,7 +884,8 @@
    "id": "yt-filmisnow",
    "name": "FilmIsNow Epic Movie Zone",
    "channelId": "UCmQynT5NWU3Vsa9t0OGUhcA",
-   "filter": "kw"
+   "filter": "kw",
+   "film": false
   },
   {
    "id": "yt-behind-the-curtain",

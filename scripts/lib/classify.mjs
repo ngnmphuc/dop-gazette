@@ -149,6 +149,8 @@ export function junkTitle(title, src) {
   if (!t || /^[-–—|:·]/.test(t) || (src && norm(t) === norm(src))) return true;
   if (/^[\[(]?\s*(advertorial|sponsored|paid (content|post|partnership)|partner content|promoted)\s*[\]):|–—-]/i.test(t)) return true; // paid content
   if (/^(articles? |posts? )?(category|categories|tag|tags|topic|topics|author|archives?)\s*:/i.test(t)) return true; // "Articles Category: Disney"
+  // Author, section and edition pages that Google News lists as stories ("Contributions from …", "… Reviews and Articles")
+  if (/^contributions? (from|by)\b|\b(reviews and articles|articles and reviews)$|^(features|reviews|interviews|opinion|columns|lists|culture)$|^screen (digital|print) edition\b|\bfilm industry news from\b/i.test(t)) return true;
   return /\sArchives$|^(home|homepage|news|blog|podcasts?|videos?|festivals?|on screen|events?)\s*([|–—-].*)?$|store locator|page not found|^404\b|privacy policy|terms of (use|service)/i.test(t);
 }
 // Links that are not stories (found once a Google News link is resolved)
