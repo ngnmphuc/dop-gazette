@@ -89,3 +89,5 @@ jobs:
           done
           echo "::error::GitHub Pages still serves another version after 5 minutes (Settings → Pages must be: Deploy from a branch → gh-pages → / (root))."
           exit 1
+      - name: Live site check in a browser (fails if the production site does not work)
+        run: node tests/live.cjs "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/"
