@@ -41,6 +41,12 @@ if [ -n "$bad" ]; then
   exit 1
 fi
 
+# Data tests (scripts/test-data.mjs): JSON, ids, dates, indexes, festivals. A critical failure stops the run.
+if ! node scripts/test-data.mjs; then
+  echo "::error::Data tests failed: not saving."
+  exit 1
+fi
+
 # One-commit snapshot of the data paths, built in a separate index (main's index is not touched)
 export GIT_INDEX_FILE="${RUNNER_TEMP:-/tmp}/data-index"
 rm -f "$GIT_INDEX_FILE"

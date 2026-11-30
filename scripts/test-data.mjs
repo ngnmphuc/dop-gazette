@@ -1,0 +1,91 @@
+// Data integrity tests, run before the data branch is saved (gather-run.sh) and before every deploy.
+// Critical failures exit with code 1: the run stops, nothing is saved or published. Warnings are printed only.
+//   node scripts/test-data.mjs            (data in ./data, e.g. after scripts/pull-data.sh)
+//   node scripts/test-data.mjs <site dir> (a built site)
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { shapeErrors } from "./lib/validate-festivals.mjs";
+
+const ROOT = path.resolve(process.argv[2] || path.join(path.dirname(fileURLToPath(import.meta.url)), ".."));
+const D = (...p) => path.join(ROOT, "data", ...p);
+const fails = [], warns = [];
+const fail = (m) => fails.push(m), warn = (m) => warns.push(m);
+function json(file, need = true) {
+  if (!fs.existsSync(file)) { if (need) fail("missing " + path.relative(ROOT, file)); return null; }
+  try { return JSON.parse(fs.readFileSync(file, "utf8")); } catch (e) { fail("invalid JSON " + path.relative(ROOT, file) + ": " + e.message); return null; }
+}
+const ID = /^f[0-9a-f]{10}$/;
+
+// 1. Every JSON file parses
+for (const dir of ["feed", "film"]) {
+  const walk = (d) => { if (!fs.existsSync(d)) return; for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) walk(p); else if (f.endsWith(".json")) json(p); } };
+  walk(D(dir));
+}
+
+// 2. Daily archive: records, ids, dates
+const dayFiles = fs.existsSync(D("feed", "days")) ? fs.readdirSync(D("feed", "days")).filter((f) => f.endsWith(".json")).sort() : [];
+if (!dayFiles.length) fail("no archive days in data/feed/days");
+const byId = new Map(), titles = new Map();
+let records = 0;
+for (const f of dayFiles) {
+  if (!/^\d{4}-\d{2}-\d{2}\.json$/.test(f)) { fail("bad day file name " + f); continue; }
+  const list = json(D("feed", "days", f));
+  if (!Array.isArray(list)) { fail(f + " is not a list"); continue; }
+  for (const x of list) {
+    records++;
+    if (!x || !ID.test(x.id || "")) { fail(f + ": story with a malformed id " + (x && x.id)); continue; }
+    if (byId.has(x.id)) fail(`duplicate story id ${x.id} in ${byId.get(x.id)} and ${f}`);
+    byId.set(x.id, f.slice(0, 10));
+    if (typeof x.t !== "string" || !x.t.trim()) fail(f + ": story " + x.id + " has no title");
+    if (!/^https?:\/\//.test(x.u || "")) fail(f + ": story " + x.id + " has no http(s) link");
+    if (!Date.parse(x.at || "")) fail(f + ": story " + x.id + " has no collection date");
+    if (x.p && Date.parse(x.p) > Date.now() + 2 * 864e5) warn(`${x.id}: publication date in the future (${x.p})`);
+    if (x.p && x.at && Date.parse(x.p) > Date.parse(x.at) + 2 * 864e5) warn(`${x.id}: published after it was collected`);
+    const k = (x.s || "") + "|" + String(x.te || x.t).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    if (titles.has(k) && titles.get(k).m === x.m) warn(`same title from the same source: ${x.id} and ${titles.get(k).id} (“${(x.te || x.t).slice(0, 60)}”)`);
+    titles.set(k, { id: x.id, m: x.m });
+  }
+}
+
+// 3. Feed index and latest list agree with the archive
+const idx = json(D("feed", "index.json"));
+if (idx) {
+  const listed = new Map((idx.days || []).map((d) => [d[0], d[1]]));
+  for (const f of dayFiles) if (!listed.has(f.slice(0, 10))) fail("day " + f + " missing from feed/index.json");
+  for (const [k] of listed) if (!dayFiles.includes(k + ".json")) fail("feed/index.json lists a day with no file: " + k);
+  for (const f of dayFiles) { const n = (json(D("feed", "days", f)) || []).length; if (listed.has(f.slice(0, 10)) && listed.get(f.slice(0, 10)) !== n) warn(`count for ${f.slice(0, 10)}: index says ${listed.get(f.slice(0, 10))}, file has ${n}`); }
+}
+const latest = json(D("feed", "latest.json"));
+if (latest && !Array.isArray(latest)) fail("feed/latest.json is not a list");
+for (const x of latest || []) if (!byId.has(x.id)) warn("latest story " + x.id + " is not in the archive days");
+
+// 4. Indexes: every story reachable by id map and search index
+const shard = (id) => (ID.test(id) ? id[1] : "_");
+const maps = {};
+for (const [id, day] of byId) {
+  const s = shard(id);
+  maps[s] ||= json(D("feed", "id-map", s + ".json")) || {};
+  if (maps[s][id] !== day) fail(`id-map/${s}.json: ${id} → ${maps[s][id] || "missing"} (archive: ${day})`);
+}
+const six = json(D("feed", "search", "index.json"));
+if (six) {
+  if (six.total !== byId.size) fail(`search index total ${six.total} ≠ ${byId.size} stories in the archive`);
+  let n = 0;
+  for (const [m] of six.months || []) { const L = json(D("feed", "search", m + ".json")); if (!Array.isArray(L)) fail("search month " + m + " is not a list"); else n += L.length; }
+  if (n < byId.size) fail(`search months hold ${n} stories, the archive ${byId.size}`);
+  if ((six.missing || []).length) warn("archive days missing: " + six.missing.join(", "));
+}
+
+// 5. Festivals
+const fest = json(D("festivals.json"), false);
+if (fest) { for (const e of shapeErrors(fest)) fail("festivals.json: " + e); if ((fest.warnings || []).length) warn("festivals: " + fest.warnings.join("; ")); }
+
+// 6. Hand-kept data on main
+for (const f of ["watchlist.json", "articles.json"]) { const v = json(D(f), false); if (f === "watchlist.json" && v && !Array.isArray(v.names)) fail("watchlist.json has no names list"); }
+
+console.log(`Data tests: ${dayFiles.length} days, ${records} records, ${byId.size} stories · ${fails.length} failures, ${warns.length} warnings`);
+for (const w of warns.slice(0, 25)) console.log("  warning: " + w);
+if (warns.length > 25) console.log(`  … ${warns.length - 25} more warnings`);
+for (const f of fails.slice(0, 40)) console.log("::error::" + f);
+process.exit(fails.length ? 1 : 0);

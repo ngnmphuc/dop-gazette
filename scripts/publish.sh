@@ -10,8 +10,10 @@ if [ ! -f data/feed/index.json ]; then
 fi
 SITE="${RUNNER_TEMP:-/tmp}/gazette-site"
 rm -rf "$SITE" && mkdir -p "$SITE"
-cp -r index.html manifest.webmanifest sw.js icons data vendor "$SITE/"
+cp -r index.html manifest.webmanifest sw.js icons data vendor robots.txt sitemap.xml "$SITE/"
 touch "$SITE/.nojekyll"
+# BUILD_ONLY=1: stop here (CI tests the built site before publishing it)
+if [ -n "${BUILD_ONLY:-}" ]; then echo "Built $SITE"; exit 0; fi
 git log -1 --format=%cI > "$SITE/version.txt"
 cd "$SITE"
 git init -q -b gh-pages

@@ -3,7 +3,9 @@
 #   (scripts/gather-run.sh), saves the data to the orphan "data" branch (one commit, no history) and republishes the
 #   site only when stories, film news or festivals changed: at most about 2–3 Pages builds an hour.
 # - "Run workflow" in the Actions tab gathers now (and refreshes the festival line-ups).
-# - A push to main (code, watchlist) only republishes the site, with the data from the data branch.
+# - A push to main (code, watchlist) republishes the site with the data from the data branch, after the data tests
+#   and a browser smoke test of the built site pass (a failure stops the deploy).
+# - Gather runs run the data tests before saving (a failure stops the run: nothing saved or published).
 # - One job at a time, never cancelled midway: two runs can never overwrite the data branch at once.
 name: Gather news and update site
 
@@ -41,23 +43,37 @@ jobs:
   deploy:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v5
         with:
           ref: main
+      - name: Data tests (stop on failure)
+        run: |
+          git fetch -q origin data && git archive FETCH_HEAD | tar -x
+          node scripts/test-data.mjs
+      - name: Build the site
+        env:
+          BUILD_ONLY: "1"
+        run: bash scripts/publish.sh
+      - name: Browser smoke test of the built site (stop on failure)
+        run: |
+          npm i --no-save --no-audit --no-fund playwright@1.48.2 >/dev/null
+          npx playwright install --with-deps chromium >/dev/null
+          node tests/smoke.cjs "$RUNNER_TEMP/gazette-site"
       - name: Publish to the gh-pages branch
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: bash scripts/publish.sh
-      - name: Check the site
+      - name: Check that GitHub Pages serves this version (fails if it does not)
         run: |
-          [ -f index.html ] || exit 0
+          want=$(git log -1 --format=%cI)
           url="https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/version.txt"
-          for i in 1 2 3 4 5 6; do
-            code=$(curl -s -o /dev/null -w "%{http_code}" "$url?t=$(date +%s)")
-            echo "Try $i: $url -> $code"
-            [ "$code" = "200" ] && exit 0
+          for i in $(seq 1 15); do
+            got=$(curl -s "$url?t=$(date +%s)" || true)
+            echo "Try $i: $url -> ${got:-no answer} (want $want)"
+            [ "$got" = "$want" ] && exit 0
             sleep 20
           done
-          echo "::warning::The site is not up yet. Go to Settings → Pages, choose Deploy from a branch → gh-pages → / (root)."
+          echo "::error::GitHub Pages still serves another version after 5 minutes (Settings → Pages must be: Deploy from a branch → gh-pages → / (root))."
+          exit 1
