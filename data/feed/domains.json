@@ -411,12 +411,13 @@
   "pttl.gr": {
    "s": "PTTL.gr",
    "first": "2026-11-30T03:27:45Z",
-   "n": 1,
+   "n": 2,
    "l": [
     "en"
    ],
-   "last": "2026-11-30T03:27:45Z",
-   "t": "Harry Potter at 25: How Cinematography Brought Hogwarts to Life"
+   "last": "2026-11-30T07:41:56Z",
+   "t": "Panasonic LUMIX: Official November 17 Teaser – Is a New Cine Camera Coming?",
+   "u": "https://www.pttl.gr/en/panasonic-lumix-november-17-2026-cine-camera-teaser/"
   },
   "ndtv.com": {
    "s": "NDTV",
@@ -572,12 +573,13 @@
   "fstoppers.com": {
    "s": "Fstoppers",
    "first": "2026-11-29T20:22:58Z",
-   "n": 1,
+   "n": 2,
    "l": [
     "en"
    ],
-   "last": "2026-11-29T20:22:58Z",
-   "t": "How Cinematographer Thorsten Thielow Shot the Billie Jean King Documentary 'Give Me the Ball!' for ESPN's 30 for 30"
+   "last": "2026-11-30T07:41:56Z",
+   "t": "Panasonic's Lumix SHX1 Is a 6K Box Cinema Camera That Records Blackmagic RAW to an SSD",
+   "u": "https://fstoppers.com/gear/panasonics-lumix-shx1-6k-box-cinema-camera-records-blackmagic-raw-ssd-905569"
   },
   "cinejour.com": {
    "s": "cinejour",
@@ -799,7 +801,128 @@
    ],
    "last": "2026-11-29T17:48:22Z",
    "t": "Фильм Максима и Евгении Арбугаевых победил на международном фестивале Camerimage"
+  },
+  "ephotozine.com": {
+   "s": "ePHOTOzine",
+   "first": "2026-11-30T07:41:56Z",
+   "n": 1,
+   "l": [
+    "en"
+   ],
+   "last": "2026-11-30T07:41:56Z",
+   "t": "Thypoch Sculptor AF 23mm f/1.4 for Fujifilm X Announced",
+   "u": "https://www.ephotozine.com/article/thypoch-sculptor-af-23mm-f-1-4-for-fujifilm-x-announced-37689"
+  },
+  "digitalcameraworld.com": {
+   "s": "Digital Camera World",
+   "first": "2026-11-30T07:41:56Z",
+   "n": 1,
+   "l": [
+    "en"
+   ],
+   "last": "2026-11-30T07:41:56Z",
+   "t": "Panasonic Lumix rumors 2026 - Camera rumors in 2026: What cameras are coming, officially and otherwise! - Page 6",
+   "u": "https://www.digitalcameraworld.com/news/camera-rumors/6"
+  },
+  "if.com.au": {
+   "s": "IF Magazine",
+   "first": "2026-11-30T07:41:56Z",
+   "n": 1,
+   "l": [
+    "en"
+   ],
+   "last": "2026-11-30T07:41:56Z",
+   "t": "Panasonic launches compact cinema camera LUMIX SHX1",
+   "u": "https://if.com.au/panasonic-launches-compact-cinema-camera-lumix-shx1/"
+  },
+  "newsbricks.com": {
+   "s": "NewsBricks",
+   "first": "2026-11-30T07:41:56Z",
+   "n": 1,
+   "l": [
+    "en"
+   ],
+   "last": "2026-11-30T07:41:56Z",
+   "t": "Panasonic LUMIX SHX1 6K Cinema Camera Unveiled at $4,699",
+   "u": "https://www.newsbricks.com/technology/panasonic-lumix-shx1-6k-cinema-camera-features"
+  },
+  "finance.yahoo.com": {
+   "s": "Yahoo Finance",
+   "first": "2026-11-30T07:41:56Z",
+   "n": 1,
+   "l": [
+    "en"
+   ],
+   "last": "2026-11-30T07:41:56Z",
+   "t": "Panasonic SHX1 Full-Frame LUMIX Box Cine Camera; YouTube First Look And More Info at B&H",
+   "u": "https://finance.yahoo.com/technology/articles/panasonic-shx1-full-frame-lumix-140200996.html"
+  },
+  "capturemag.com.au": {
+   "s": "Capture Magazine",
+   "first": "2026-11-30T07:41:56Z",
+   "n": 1,
+   "l": [
+    "en"
+   ],
+   "last": "2026-11-30T07:41:56Z",
+   "t": "Panasonic unveils Lumix SHX1 full-frame cinema camera",
+   "u": "https://www.capturemag.com.au/news/panasonic-unveils-lumix-shx1-full-frame-cinema-camera"
+  },
+  "petapixel.com": {
+   "s": "PetaPixel",
+   "first": "2026-11-30T07:41:56Z",
+   "n": 1,
+   "l": [
+    "en"
+   ],
+   "last": "2026-11-30T07:41:56Z",
+   "t": "The Lumix SHX1 Box-Style Cinema Camera Is The Spirit of Varicam Reborn",
+   "u": "https://petapixel.com/2026/11/17/the-lumix-shx1-box-style-cinema-camera-is-the-spirit-of-varicam-reborn/"
+  },
+  "news.panasonic.com": {
+   "s": "Panasonic Newsroom Global",
+   "first": "2026-11-30T07:41:56Z",
+   "n": 1,
+   "l": [
+    "en"
+   ],
+   "last": "2026-11-30T07:41:56Z",
+   "t": "Panasonic Announces the LUMIX SHX1, the First",
+   "u": "https://news.panasonic.com/global/press/en261117-1"
+  },
+  "finance.biggo.com": {
+   "s": "BigGo Finance",
+   "first": "2026-11-30T07:41:56Z",
+   "n": 1,
+   "l": [
+    "en"
+   ],
+   "last": "2026-11-30T07:41:56Z",
+   "t": "Panasonic to launch ¥810,000 box-style cinema camera, targeting Japan's individual creator market",
+   "u": "https://finance.biggo.com/news/bd9d506a-c7d1-4d33-9996-9541b7dfe1be"
+  },
+  "camerajabber.com": {
+   "s": "Camera Jabber",
+   "first": "2026-11-30T07:41:56Z",
+   "n": 1,
+   "l": [
+    "en"
+   ],
+   "last": "2026-11-30T07:41:56Z",
+   "t": "Panasonic Lumix SHX1 price, specifications and availability announced",
+   "u": "https://camerajabber.com/photography-news/panasonic-lumix-shx1-price-specifications-and-availability-announced/"
+  },
+  "imaging-resource.com": {
+   "s": "Imaging Resource",
+   "first": "2026-11-30T07:41:56Z",
+   "n": 1,
+   "l": [
+    "en"
+   ],
+   "last": "2026-11-30T07:41:56Z",
+   "t": "Panasonic Launches Lumix SHX1, Its First Cinema Camera Under the Lumix Brand",
+   "u": "https://www.imaging-resource.com/news/panasonic-launches-lumix-shx1-its-first-cinema-camera-under-the-lumix-brand/"
   }
  },
- "updatedAt": "2026-11-30T06:26:19Z"
+ "updatedAt": "2026-11-30T07:41:56Z"
 }
