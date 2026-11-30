@@ -7,8 +7,14 @@
    "dir": [
     "Ryusuke Hamaguchi"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "All of a Sudden (2026 film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/9/99/All_of_a_Sudden_2026_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q137946980",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "All of a Sudden (2026 film)",
+   "v": 2
   },
   "Another Day (2026 film)": {
    "dop": [
@@ -17,8 +23,14 @@
    "dir": [
     "Jeanne Herry"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Another Day (2026 film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "",
+   "qid": "Q139078666",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Another Day (2026 film)",
+   "v": 2
   },
   "The Beloved (2026 film)": {
    "dop": [
@@ -27,8 +39,14 @@
    "dir": [
     "Rodrigo Sorogoyen"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "The Beloved (2026 film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/b/b1/The_Beloved_%282026_film%29_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q132240260",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "The Beloved (2026 film)",
+   "v": 2
   },
   "The Birthday Party (2026 film)": {
    "dop": [
@@ -37,8 +55,14 @@
    "dir": [
     "Léa Mysius"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "The Birthday Party (2026 film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/9/94/Histoires_de_la_nuit_2026_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q139078113",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "The Birthday Party (2026 film)",
+   "v": 2
   },
   "Bitter Christmas": {
    "dop": [
@@ -47,8 +71,17 @@
    "dir": [
     "Pedro Almodóvar"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Bitter Christmas"
+   "g": [
+    "Comedy",
+    "Comedy drama",
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/9/98/Bitter_Christmas_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q134839394",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Bitter Christmas",
+   "v": 2,
+   "gw": 1
   },
   "La bola negra": {
    "dop": [
@@ -58,8 +91,14 @@
     "Javier Calvo",
     "Javier Ambrossi"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "La bola negra"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/1/15/La_Bola_Negra_Teaser.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q134548431",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "La bola negra",
+   "v": 2
   },
   "Coward (2026 film)": {
    "dop": [
@@ -68,8 +107,15 @@
    "dir": [
     "Lukas Dhont"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Coward (2026 film)"
+   "g": [
+    "War",
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/1/18/Coward_%282026%29_international_promotional_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q138793955",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Coward (2026 film)",
+   "v": 2
   },
   "The Dreamed Adventure": {
    "dop": [
@@ -78,8 +124,14 @@
    "dir": [
     "Valeska Grisebach"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "The Dreamed Adventure"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/1/1d/The_Dreamed_Adventure_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q138996634",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "The Dreamed Adventure",
+   "v": 2
   },
   "Fatherland (2026 film)": {
    "dop": [
@@ -88,8 +140,14 @@
    "dir": [
     "Paweł Pawlikowski"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Fatherland (2026 film)"
+   "g": [
+    "Biographical"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/7/73/Fatherland_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q135825188",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Fatherland (2026 film)",
+   "v": 2
   },
   "Fjord (film)": {
    "dop": [
@@ -98,8 +156,15 @@
    "dir": [
     "Cristian Mungiu"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Fjord (film)"
+   "g": [
+    "Thriller",
+    "Family drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/f/f2/Fjord_%282026%29_Theatrical_Release_Poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q137652478",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Fjord (film)",
+   "v": 2
   },
   "Gentle Monster (film)": {
    "dop": [
@@ -108,8 +173,14 @@
    "dir": [
     "Marie Kreutzer"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Gentle Monster (film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/9/92/Gentle_Monster_2026_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q136335212",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Gentle Monster (film)",
+   "v": 2
   },
   "Hope (2026 film)": {
    "dop": [
@@ -118,8 +189,16 @@
    "dir": [
     "Na Hong-jin"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Hope (2026 film)"
+   "g": [
+    "Epic",
+    "Science fiction",
+    "Monster"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/0/03/Hope_%282026_film%29_poster.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q117429496",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Hope (2026 film)",
+   "v": 2
   },
   "The Man I Love (2026 film)": {
    "dop": [
@@ -128,8 +207,14 @@
    "dir": [
     "Ira Sachs"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "The Man I Love (2026 film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "",
+   "qid": "Q136410906",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "The Man I Love (2026 film)",
+   "v": 2
   },
   "A Man of His Time": {
    "dop": [
@@ -138,8 +223,14 @@
    "dir": [
     "Emmanuel Marre"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "A Man of His Time"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/4/42/Notre_Salut_2026_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q139078156",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "A Man of His Time",
+   "v": 2
   },
   "Minotaur (2026 film)": {
    "dop": [
@@ -148,8 +239,15 @@
    "dir": [
     "Andrey Zvyagintsev"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Minotaur (2026 film)"
+   "g": [
+    "Political thriller",
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/3/36/Minotaur_%282026_film%29_Promotional_Poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q137612975",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Minotaur (2026 film)",
+   "v": 2
   },
   "Moulin (2026 film)": {
    "dop": [
@@ -158,8 +256,17 @@
    "dir": [
     "László Nemes"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Moulin (2026 film)"
+   "g": [
+    "Drama",
+    "Biographical",
+    "War"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/8/88/Moulin_L%C3%A1szl%C3%B3_Nemes_2026.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q136680004",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Moulin (2026 film)",
+   "v": 2,
+   "gw": 1
   },
   "Nagi Notes": {
    "dop": [
@@ -168,8 +275,14 @@
    "dir": [
     "Koji Fukada"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Nagi Notes"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/c/cc/Nagi_Notes_2026_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q139079810",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Nagi Notes",
+   "v": 2
   },
   "Paper Tiger (2026 film)": {
    "dop": [
@@ -178,8 +291,14 @@
    "dir": [
     "James Gray"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Paper Tiger (2026 film)"
+   "g": [
+    "Crime drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/e/e3/Paper_Tiger_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q134708172",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Paper Tiger (2026 film)",
+   "v": 2
   },
   "Parallel Tales": {
    "dop": [
@@ -188,8 +307,14 @@
    "dir": [
     "Asghar Farhadi"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Parallel Tales"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/c/c7/Parallel-tales-2026.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q134184074",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Parallel Tales",
+   "v": 2
   },
   "Sheep in the Box": {
    "dop": [
@@ -198,8 +323,15 @@
    "dir": [
     "Hirokazu Kore-eda"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Sheep in the Box"
+   "g": [
+    "Science fiction",
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/b/bd/Sheep_in_the_Box_2026.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q137640905",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Sheep in the Box",
+   "v": 2
   },
   "The Unknown (2026 film)": {
    "dop": [
@@ -208,8 +340,15 @@
    "dir": [
     "Arthur Harari"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "The Unknown (2026 film)"
+   "g": [
+    "Psychological",
+    "Fantasy"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/2/29/The_Unknown_%282026_film%29_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q134549687",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "The Unknown (2026 film)",
+   "v": 2
   },
   "A Woman's Life (2026 film)": {
    "dop": [
@@ -218,8 +357,14 @@
    "dir": [
     "Charline Bourgeois-Tacquet"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "A Woman's Life (2026 film)"
+   "g": [
+    "Comedy-drama"
+   ],
+   "img": "",
+   "qid": "Q139078971",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "A Woman's Life (2026 film)",
+   "v": 2
   },
   "Anemone (film)": {
    "dop": [
@@ -228,8 +373,14 @@
    "dir": [
     "Ronan Day-Lewis"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Anemone (film)"
+   "g": [
+    "Psychological drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/d/df/Anemone_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q130394023",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Anemone (film)",
+   "v": 2
   },
   "Chopin, a Sonata in Paris": {
    "dop": [
@@ -238,8 +389,16 @@
    "dir": [
     "Michał Kwieciński"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Chopin, a Sonata in Paris"
+   "g": [
+    "Period",
+    "Biographical",
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/b/b5/Chopin_Chopin_2025.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q130305038",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Chopin, a Sonata in Paris",
+   "v": 2
   },
   "A Complete Unknown": {
    "dop": [
@@ -248,8 +407,14 @@
    "dir": [
     "James Mangold"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "A Complete Unknown"
+   "g": [
+    "Biographical"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/d/d5/A_Complete_Unknown_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q118175825",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "A Complete Unknown",
+   "v": 2
   },
   "F1 (film)": {
    "dop": [
@@ -258,8 +423,14 @@
    "dir": [
     "Joseph Kosinski"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "F1 (film)"
+   "g": [
+    "Sports drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/3/38/F1_%282025_film%29.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q114246242",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "F1 (film)",
+   "v": 2
   },
   "Franz (2025 film)": {
    "dop": [
@@ -268,8 +439,15 @@
    "dir": [
     "Agnieszka Holland"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Franz (2025 film)"
+   "g": [
+    "Biographical",
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/6/60/Franz_2025.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q113362702",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Franz (2025 film)",
+   "v": 2
   },
   "Hamnet (film)": {
    "dop": [
@@ -278,8 +456,14 @@
    "dir": [
     "Chloé Zhao"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Hamnet (film)"
+   "g": [
+    "Historical drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/1/1f/Hamnet_film_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q122741016",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Hamnet (film)",
+   "v": 2
   },
   "A House of Dynamite": {
    "dop": [
@@ -288,8 +472,14 @@
    "dir": [
     "Kathryn Bigelow"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "A House of Dynamite"
+   "g": [
+    "Political thriller"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/e/e9/A_House_of_Dynamite.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q131686066",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "A House of Dynamite",
+   "v": 2
   },
   "Late Shift (film)": {
    "dop": [
@@ -298,8 +488,14 @@
    "dir": [
     "Petra Volpe"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Late Shift (film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/e/e9/Late_Shift_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q131820884",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Late Shift (film)",
+   "v": 2
   },
   "Mother (2025 film)": {
    "dop": [
@@ -308,8 +504,14 @@
    "dir": [
     "Teona Strugar Mitevska"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Mother (2025 film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/1/11/Mother_2025_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q135466587",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Mother (2025 film)",
+   "v": 2
   },
   "Nuremberg (2025 film)": {
    "dop": [
@@ -318,8 +520,15 @@
    "dir": [
     "James Vanderbilt"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Nuremberg (2025 film)"
+   "g": [
+    "Psychological thriller",
+    "Historical drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/2/25/Nuremberg_2025_film_theatrical_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q124393313",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Nuremberg (2025 film)",
+   "v": 2
   },
   "Sinners (2025 film)": {
    "dop": [
@@ -328,8 +537,14 @@
    "dir": [
     "Ryan Coogler"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Sinners (2025 film)"
+   "g": [
+    "Horror"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/5/5f/Sinners_%282025_film%29_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q125473145",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Sinners (2025 film)",
+   "v": 2
   },
   "Sound of Falling": {
    "dop": [
@@ -338,8 +553,14 @@
    "dir": [
     "Mascha Schilinski"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Sound of Falling"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/2/23/In_die_Sonne_schauen_poster.webp?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q133848181",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Sound of Falling",
+   "v": 2
   },
   "Springsteen: Deliver Me from Nowhere": {
    "dop": [
@@ -348,8 +569,16 @@
    "dir": [
     "Scott Cooper"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Springsteen: Deliver Me from Nowhere"
+   "g": [
+    "Biographical",
+    "Musical",
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/5/58/Springsteen_%E2%80%93_Deliver_Me_from_Nowhere_%28poster%29.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q125401070",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Springsteen: Deliver Me from Nowhere",
+   "v": 2
   },
   "Back to Buenos Aires": {
    "dop": [
@@ -358,8 +587,15 @@
    "dir": [
     "Marco Bechis"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Back to Buenos Aires"
+   "g": [
+    "Historical",
+    "Thriller"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/8/88/Back_to_Buenos_Aires.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q140680798",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Back to Buenos Aires",
+   "v": 2
   },
   "A Bit of Light (2026 film)": {
    "dop": [
@@ -368,8 +604,14 @@
    "dir": [
     "Ali Asgari"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "A Bit of Light (2026 film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "",
+   "qid": "Q140678610",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "A Bit of Light (2026 film)",
+   "v": 2
   },
   "Bucking Fastard": {
    "dop": [
@@ -378,8 +620,14 @@
    "dir": [
     "Werner Herzog"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Bucking Fastard"
+   "g": [
+    "Drama"
+   ],
+   "img": "",
+   "qid": "Q133833410",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Bucking Fastard",
+   "v": 2
   },
   "Bunker (2026 film)": {
    "dop": [
@@ -388,8 +636,14 @@
    "dir": [
     "Florian Zeller"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Bunker (2026 film)"
+   "g": [
+    "Psychological thriller"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/a/a1/Bunker_2026_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q137295429",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Bunker (2026 film)",
+   "v": 2
   },
   "Company (2026 film)": {
    "dop": [
@@ -403,8 +657,15 @@
    "dir": [
     "Casey Affleck"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Company (2026 film)"
+   "g": [
+    "Anthology",
+    "Mystery"
+   ],
+   "img": "",
+   "qid": "Q140673897",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Company (2026 film)",
+   "v": 2
   },
   "Dau (film)": {
    "dop": [
@@ -415,8 +676,14 @@
    "dir": [
     "Ilya Khrzhanovsky"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Dau (film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "",
+   "qid": "Q140676305",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Dau (film)",
+   "v": 2
   },
   "The Echo Chamber (film)": {
    "dop": [
@@ -425,8 +692,14 @@
    "dir": [
     "Andrea Pallaoro"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "The Echo Chamber (film)"
+   "g": [
+    "Romantic drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/c/cf/The_Echo_Chamber_%28film%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q140715020",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "The Echo Chamber (film)",
+   "v": 2
   },
   "The Fire Within You": {
    "dop": [
@@ -435,8 +708,14 @@
    "dir": [
     "Edoardo De Angelis"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "The Fire Within You"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/2/23/The_Fire_Within_You_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q140965602",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "The Fire Within You",
+   "v": 2
   },
   "A Good Little Soldier": {
    "dop": [
@@ -445,8 +724,14 @@
    "dir": [
     "Stéphane Brizé"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "A Good Little Soldier"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/9/95/Good_Little_Soldier.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q140680910",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "A Good Little Soldier",
+   "v": 2
   },
   "Ink (2026 film)": {
    "dop": [
@@ -455,8 +740,15 @@
    "dir": [
     "Danny Boyle"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Ink (2026 film)"
+   "g": [
+    "Biographical",
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/0/05/Ink_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q136391219",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Ink (2026 film)",
+   "v": 2
   },
   "It Will Happen Tonight": {
    "dop": [
@@ -465,8 +757,14 @@
    "dir": [
     "Nanni Moretti"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "It Will Happen Tonight"
+   "g": [
+    "Drama"
+   ],
+   "img": "",
+   "qid": "Q138095047",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "It Will Happen Tonight",
+   "v": 2
   },
   "Look Back (2026 film)": {
    "dop": [
@@ -475,8 +773,15 @@
    "dir": [
     "Hirokazu Kore-eda"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Look Back (2026 film)"
+   "g": [
+    "Coming-of-age",
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/4/42/Look_Back_%282026%29_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q137190293",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Look Back (2026 film)",
+   "v": 2
   },
   "Mr. Nelson, Did You Kill People?": {
    "dop": [
@@ -485,8 +790,15 @@
    "dir": [
     "Shinya Tsukamoto"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Mr. Nelson, Did You Kill People?"
+   "g": [
+    "War",
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/1/1e/Mr._Nelson%2C_Did_You_Kill_People%3F.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q140681528",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Mr. Nelson, Did You Kill People?",
+   "v": 2
   },
   "NAZA (film)": {
    "dop": [
@@ -496,8 +808,14 @@
     "Yuval Abraham",
     "Rachel Szor"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "NAZA (film)"
+   "g": [
+    "Documentary"
+   ],
+   "img": "",
+   "qid": "Q141168534",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "NAZA (film)",
+   "v": 2
   },
   "One Minute to Midnight": {
    "dop": [
@@ -506,8 +824,14 @@
    "dir": [
     "Nicolas Pariser"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "One Minute to Midnight"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/7/7b/One_Minute_to_Midnight.webp?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q140739344",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "One Minute to Midnight",
+   "v": 2
   },
   "A Place to Heal": {
    "dop": [
@@ -516,8 +840,14 @@
    "dir": [
     "Cédric Kahn"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "A Place to Heal"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/0/0b/A_Place_to_Heal.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q140782993",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "A Place to Heal",
+   "v": 2
   },
   "Possible Love": {
    "dop": [
@@ -526,8 +856,14 @@
    "dir": [
     "Lee Chang-dong"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Possible Love"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/8/86/Possible_Love_film_poster.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q137843740",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Possible Love",
+   "v": 2
   },
   "Primetime (film)": {
    "dop": [
@@ -536,8 +872,15 @@
    "dir": [
     "Lance Oppenheim"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Primetime (film)"
+   "g": [
+    "Psychological",
+    "Crime thriller"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/f/f2/Primetime_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q133273688",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Primetime (film)",
+   "v": 2
   },
   "The Spiral (film)": {
    "dop": [
@@ -546,8 +889,14 @@
    "dir": [
     "Paolo Strippoli"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "The Spiral (film)"
+   "g": [
+    "Thriller"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/d/dd/Lestranea-adattamento-poster-4x5-1.webp?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q140739770",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "The Spiral (film)",
+   "v": 2
   },
   "Wild Horse Nine": {
    "dop": [
@@ -556,8 +905,14 @@
    "dir": [
     "Martin McDonagh"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Wild Horse Nine"
+   "g": [
+    "Black comedy"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/4/44/Wild_Horse_Nine_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q133341572",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Wild Horse Nine",
+   "v": 2
   },
   "Woman Unknown (film)": {
    "dop": [
@@ -566,8 +921,14 @@
    "dir": [
     "May el-Toukhy"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Woman Unknown (film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/0/07/Woman_Unknown_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q140743054",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Woman Unknown (film)",
+   "v": 2
   },
   "At the Sea": {
    "dop": [
@@ -576,8 +937,14 @@
    "dir": [
     "Kornél Mundruczó"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "At the Sea"
+   "g": [
+    "Drama"
+   ],
+   "img": "",
+   "qid": "Q127163233",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "At the Sea",
+   "v": 2
   },
   "Dao (2026 film)": {
    "dop": [
@@ -588,8 +955,14 @@
    "dir": [
     "Alain Gomis"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Dao (2026 film)"
+   "g": [
+    "Docudrama"
+   ],
+   "img": "",
+   "qid": "Q137827464",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Dao (2026 film)",
+   "v": 2
   },
   "Dust (2026 film)": {
    "dop": [
@@ -598,8 +971,14 @@
    "dir": [
     "Anke Blondé"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Dust (2026 film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "",
+   "qid": "Q137828707",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Dust (2026 film)",
+   "v": 2
   },
   "Everybody Digs Bill Evans (film)": {
    "dop": [
@@ -608,8 +987,15 @@
    "dir": [
     "Grant Gee"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Everybody Digs Bill Evans (film)"
+   "g": [
+    "Biographical",
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/f/f4/Everybody_Digs_Bill_Evans_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q136087547",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Everybody Digs Bill Evans (film)",
+   "v": 2
   },
   "Home Stories": {
    "dop": [
@@ -618,8 +1004,15 @@
    "dir": [
     "Eva Trobisch"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Home Stories"
+   "g": [
+    "Coming-of-age",
+    "Family drama"
+   ],
+   "img": "",
+   "qid": "Q137827734",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Home Stories",
+   "v": 2
   },
   "In a Whisper (2026 film)": {
    "dop": [
@@ -628,8 +1021,14 @@
    "dir": [
     "Leyla Bouzid"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "In a Whisper (2026 film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "",
+   "qid": "Q138013977",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "In a Whisper (2026 film)",
+   "v": 2
   },
   "Josephine (2026 film)": {
    "dop": [
@@ -638,8 +1037,15 @@
    "dir": [
     "Beth de Araújo"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Josephine (2026 film)"
+   "g": [
+    "Psychological drama",
+    "Crime thriller"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/e/e1/Josephine_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q128502486",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Josephine (2026 film)",
+   "v": 2
   },
   "The Loneliest Man in Town": {
    "dop": [
@@ -649,8 +1055,14 @@
     "Tizza Covi",
     "Rainer Frimmel"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "The Loneliest Man in Town"
+   "g": [
+    "Drama"
+   ],
+   "img": "",
+   "qid": "Q137826283",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "The Loneliest Man in Town",
+   "v": 2
   },
   "Flies (2026 film)": {
    "dop": [
@@ -659,8 +1071,14 @@
    "dir": [
     "Fernando Eimbcke"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Flies (2026 film)"
+   "g": [
+    "Comedy-drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/3/35/Flies_2026_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q137829298",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Flies (2026 film)",
+   "v": 2
   },
   "My Wife Cries": {
    "dop": [
@@ -669,8 +1087,14 @@
    "dir": [
     "Angela Schanelec"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "My Wife Cries"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/7/7a/My_Wife_Cries.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q137970482",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "My Wife Cries",
+   "v": 2
   },
   "A New Dawn (film)": {
    "dop": [
@@ -679,8 +1103,15 @@
    "dir": [
     "Yoshitoshi Shinomiya"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "A New Dawn (film)"
+   "g": [
+    "Animation",
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/3/3c/A_New_Dawn_%28film%29_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q136352585",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "A New Dawn (film)",
+   "v": 2
   },
   "Nightborn": {
    "dop": [
@@ -689,8 +1120,15 @@
    "dir": [
     "Hanna Bergholm"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Nightborn"
+   "g": [
+    "Fantasy",
+    "Horror"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/2/2f/Nightborn.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q131372717",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Nightborn",
+   "v": 2
   },
   "Nina Roza": {
    "dop": [
@@ -699,8 +1137,14 @@
    "dir": [
     "Geneviève Dulude-De Celles"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Nina Roza"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/8/8a/Nina_Roza_film.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q137832534",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Nina Roza",
+   "v": 2
   },
   "Queen at Sea": {
    "dop": [
@@ -709,8 +1153,14 @@
    "dir": [
     "Lance Hammer"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Queen at Sea"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/5/55/Queen_at_Sea_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q137836706",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Queen at Sea",
+   "v": 2
   },
   "Rose (2026 film)": {
    "dop": [
@@ -719,8 +1169,14 @@
    "dir": [
     "Markus Schleinzer"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Rose (2026 film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/3/32/Rose_2026_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q136458718",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Rose (2026 film)",
+   "v": 2
   },
   "Rosebush Pruning": {
    "dop": [
@@ -729,8 +1185,15 @@
    "dir": [
     "Karim Aïnouz"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Rosebush Pruning"
+   "g": [
+    "Satire",
+    "Thriller"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/0/0d/Rosebush_Pruning_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q130369934",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Rosebush Pruning",
+   "v": 2
   },
   "Soumsoum, the Night of the Stars": {
    "dop": [
@@ -739,8 +1202,14 @@
    "dir": [
     "Mahamat-Saleh Haroun"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Soumsoum, the Night of the Stars"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/4/41/Soumsoum%2C_the_Night_of_the_Stars_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q138012469",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Soumsoum, the Night of the Stars",
+   "v": 2
   },
   "Salvation (2026 film)": {
    "dop": [
@@ -750,8 +1219,14 @@
    "dir": [
     "Emin Alper"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Salvation (2026 film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "",
+   "qid": "Q138031189",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Salvation (2026 film)",
+   "v": 2
   },
   "Yellow Letters": {
    "dop": [
@@ -760,8 +1235,14 @@
    "dir": [
     "İlker Çatak"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Yellow Letters"
+   "g": [
+    "Political drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/8/83/Yellow_Letters_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q136163095",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Yellow Letters",
+   "v": 2
   },
   "We Are All Strangers": {
    "dop": [
@@ -770,8 +1251,14 @@
    "dir": [
     "Anthony Chen"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "We Are All Strangers"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/f/f7/We_Are_All_Strangers_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q137883355",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "We Are All Strangers",
+   "v": 2
   },
   "Wolfram (film)": {
    "dop": [
@@ -780,8 +1267,15 @@
    "dir": [
     "Warwick Thornton"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Wolfram (film)"
+   "g": [
+    "Western",
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/8/8d/Wolfram_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q136376941",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Wolfram (film)",
+   "v": 2
   },
   "Yo (Love Is a Rebellious Bird)": {
    "dop": [
@@ -791,8 +1285,14 @@
     "Anna Fitch",
     "Banker White"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Yo (Love Is a Rebellious Bird)"
+   "g": [
+    "Documentary"
+   ],
+   "img": "",
+   "qid": "Q137998111",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Yo (Love Is a Rebellious Bird)",
+   "v": 2
   },
   "The Gymnast (2026 film)": {
    "dop": [
@@ -801,8 +1301,14 @@
    "dir": [
     "Charlotte Glynn"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "The Gymnast (2026 film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "",
+   "qid": "Q137513960",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "The Gymnast (2026 film)",
+   "v": 2
   },
   "Roid (film)": {
    "dop": [
@@ -811,8 +1317,15 @@
    "dir": [
     "Mejbaur Rahman Sumon"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Roid (film)"
+   "g": [
+    "Mystery",
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/a/a2/Roid_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q137425048",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Roid (film)",
+   "v": 2
   },
   "Supporting Role": {
    "dop": [
@@ -821,8 +1334,14 @@
    "dir": [
     "Ana Urushadze"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Supporting Role"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/4/4e/Supporting_Role_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q140694635",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Supporting Role",
+   "v": 2
   },
   "Bedford Park (film)": {
    "dop": [
@@ -831,8 +1350,14 @@
    "dir": [
     "Stephanie Ahn"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Bedford Park (film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/b/bd/Bedford_Park_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q137380439",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Bedford Park (film)",
+   "v": 2
   },
   "Carousel (2026 film)": {
    "dop": [
@@ -841,8 +1366,14 @@
    "dir": [
     "Rachel Lambert"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Carousel (2026 film)"
+   "g": [
+    "Romantic drama"
+   ],
+   "img": "",
+   "qid": "Q137356286",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Carousel (2026 film)",
+   "v": 2
   },
   "The Friend's House Is Here": {
    "dop": [
@@ -852,8 +1383,14 @@
     "Hossein Keshavarz",
     "Maryam Ataei"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "The Friend's House Is Here"
+   "g": [
+    "Drama"
+   ],
+   "img": "",
+   "qid": "Q137380440",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "The Friend's House Is Here",
+   "v": 2
   },
   "Ha-Chan, Shake Your Booty!": {
    "dop": [
@@ -862,8 +1399,14 @@
    "dir": [
     "Josef Kubota Wladyka"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Ha-Chan, Shake Your Booty!"
+   "g": [
+    "Comedy-drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/d/d2/Official_Poster_%26_Trailer_HA-CHAN%2C_SHAKE_YOUR_BOOTY%21.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q137380441",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Ha-Chan, Shake Your Booty!",
+   "v": 2
   },
   "Hot Water (2026 film)": {
    "dop": [
@@ -872,8 +1415,14 @@
    "dir": [
     "Ramzi Bashour"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Hot Water (2026 film)"
+   "g": [
+    "Comedy-drama"
+   ],
+   "img": "",
+   "qid": "Q137380442",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Hot Water (2026 film)",
+   "v": 2
   },
   "The Musical (2026 film)": {
    "dop": [
@@ -882,8 +1431,14 @@
    "dir": [
     "Giselle Bonilla"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "The Musical (2026 film)"
+   "g": [
+    "Comedy"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/5/57/The_Musical_2026_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q137380443",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "The Musical (2026 film)",
+   "v": 2
   },
   "Run Amok (film)": {
    "dop": [
@@ -892,8 +1447,14 @@
    "dir": [
     "NB Mager"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Run Amok (film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "",
+   "qid": "Q137380444",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Run Amok (film)",
+   "v": 2
   },
   "Take Me Home (2026 film)": {
    "dop": [
@@ -902,8 +1463,14 @@
    "dir": [
     "Liz Sargent"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Take Me Home (2026 film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/8/8d/Take_Me_Home_2026_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q137599931",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Take Me Home (2026 film)",
+   "v": 2
   },
   "Union County (film)": {
    "dop": [
@@ -912,8 +1479,14 @@
    "dir": [
     "Adam Meeks"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Union County (film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/3/3b/Union_County_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q137356271",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Union County (film)",
+   "v": 2
   },
   "Big Girls Don't Cry (2026 film)": {
    "dop": [
@@ -922,16 +1495,27 @@
    "dir": [
     "Paloma Schneideman"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Big Girls Don't Cry (2026 film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "",
+   "qid": "Q137387274",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Big Girls Don't Cry (2026 film)",
+   "v": 2
   },
   "Extra Geography": {
    "dop": [],
    "dir": [
     "Molly Manners"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Extra Geography"
+   "g": [],
+   "img": "",
+   "qid": "Q137423828",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Extra Geography",
+   "v": 2,
+   "gw": 1
   },
   "Filipiñana": {
    "dop": [
@@ -940,8 +1524,14 @@
    "dir": [
     "Rafael Manuel"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Filipiñana"
+   "g": [
+    "Comedy-drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/d/d5/Filipi%C3%B1ana_film_poster.webp?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q137836697",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Filipiñana",
+   "v": 2
   },
   "Hold onto Me": {
    "dop": [
@@ -950,8 +1540,14 @@
    "dir": [
     "Myrsini Aristidou"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Hold onto Me"
+   "g": [
+    "Drama"
+   ],
+   "img": "",
+   "qid": "Q137435416",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Hold onto Me",
+   "v": 2
   },
   "How to Divorce During the War": {
    "dop": [
@@ -960,8 +1556,14 @@
    "dir": [
     "Andrius Blaževičius"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "How to Divorce During the War"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/2/2e/How_to_Divorce_During_the_War.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q137356281",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "How to Divorce During the War",
+   "v": 2
   },
   "The Huntress (2026 film)": {
    "dop": [
@@ -970,8 +1572,15 @@
    "dir": [
     "Suzanne Andrews Correa"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "The Huntress (2026 film)"
+   "g": [
+    "Drama",
+    "Thriller"
+   ],
+   "img": "",
+   "qid": "Q137436977",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "The Huntress (2026 film)",
+   "v": 2
   },
   "Lady (2026 film)": {
    "dop": [
@@ -980,8 +1589,14 @@
    "dir": [
     "Olive Nwosu"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Lady (2026 film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/3/3e/Lady_2026_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q137538926",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Lady (2026 film)",
+   "v": 2
   },
   "Levitating (film)": {
    "dop": [
@@ -990,8 +1605,15 @@
    "dir": [
     "Wregas Bhanuteja"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Levitating (film)"
+   "g": [
+    "Supernatural",
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/9/9d/Levitating_%28film%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q137356274",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Levitating (film)",
+   "v": 2
   },
   "Shame and Money": {
    "dop": [
@@ -1000,8 +1622,14 @@
    "dir": [
     "Visar Morina"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Shame and Money"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/d/d5/Shame_and_Money_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q137596774",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Shame and Money",
+   "v": 2
   },
   "Tell Me Everything (2026 film)": {
    "dop": [
@@ -1010,8 +1638,14 @@
    "dir": [
     "Moshe Rosenthal"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Tell Me Everything (2026 film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/3/32/Sundance_Launch_Poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q137600012",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Tell Me Everything (2026 film)",
+   "v": 2
   },
   "3 Weeks After": {
    "dop": [
@@ -1020,8 +1654,14 @@
    "dir": [
     "Miroslav Terzić"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "3 Weeks After"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/e/e6/3_Weeks_After_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q140456105",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "3 Weeks After",
+   "v": 2
   },
   "Black Money for White Nights": {
    "dop": [
@@ -1031,8 +1671,15 @@
     "Petar Valchanov",
     "Kristina Grozeva"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Black Money for White Nights"
+   "g": [
+    "Comedy drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/0/09/Black_Money_for_White_Nights_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q140460447",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Black Money for White Nights",
+   "v": 2,
+   "gw": 1
   },
   "Chica Checa": {
    "dop": [
@@ -1041,8 +1688,14 @@
    "dir": [
     "Šimon Holý"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Chica Checa"
+   "g": [
+    "Comedy-drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/6/67/Chica_Checa_film_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q130739632",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Chica Checa",
+   "v": 2
   },
   "Fruit Gathering": {
    "dop": [
@@ -1051,8 +1704,14 @@
    "dir": [
     "Aung Phyoe"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Fruit Gathering"
+   "g": [
+    "Romantic drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/a/ac/Fruit_Gathering_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q140520061",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Fruit Gathering",
+   "v": 2
   },
   "Only Beautiful Things to Look At": {
    "dop": [
@@ -1061,8 +1720,14 @@
    "dir": [
     "Ivan Ostrochovský"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Only Beautiful Things to Look At"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/f/f1/Only_Beautiful_Things_to_Look_At_film_poster.webp?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q140373470",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Only Beautiful Things to Look At",
+   "v": 2
   },
   "Brave New Love": {
    "dop": [
@@ -1071,8 +1736,14 @@
    "dir": [
     "Maria Bäck"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Brave New Love"
+   "g": [
+    "Romantic drama"
+   ],
+   "img": "",
+   "qid": "Q140694627",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Brave New Love",
+   "v": 2
   },
   "Far From the Trees": {
    "dop": [
@@ -1081,8 +1752,14 @@
    "dir": [
     "Meritxell Colell"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Far From the Trees"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/0/06/Far_From_the_Trees_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q141103820",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Far From the Trees",
+   "v": 2
   },
   "Hearing (film)": {
    "dop": [
@@ -1091,8 +1768,14 @@
    "dir": [
     "Lê Bảo"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Hearing (film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/2/2f/Hearing_2026_Vietnamese_film.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q141727661",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Hearing (film)",
+   "v": 2
   },
   "I Rarely Wake Up Dreaming": {
    "dop": [
@@ -1101,8 +1784,14 @@
    "dir": [
     "Isabelle Stever"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "I Rarely Wake Up Dreaming"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/6/64/I_Rarely_Wake_Up_Dreaming_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q140233896",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "I Rarely Wake Up Dreaming",
+   "v": 2
   },
   "Ketticè": {
    "dop": [
@@ -1111,8 +1800,14 @@
    "dir": [
     "Giovanni Tortorici"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Ketticè"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/9/9c/Kettice_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q140870051",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Ketticè",
+   "v": 2
   },
   "Manhunt (2026 film)": {
    "dop": [
@@ -1121,8 +1816,14 @@
    "dir": [
     "Wayne Wapeemukwa"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Manhunt (2026 film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "",
+   "qid": "Q140484494",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Manhunt (2026 film)",
+   "v": 2
   },
   "Nobody's Violence": {
    "dop": [
@@ -1131,8 +1832,14 @@
    "dir": [
     "Denis Côté"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Nobody's Violence"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/2/2e/Nobody%27s_Violence_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q136376466",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Nobody's Violence",
+   "v": 2
   },
   "Nowhere to Lay My Eyes": {
    "dop": [
@@ -1141,8 +1848,14 @@
    "dir": [
     "Hong Sang-soo"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Nowhere to Lay My Eyes"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/3/35/Nowhere_to_Lay_My_Eyes_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q140473557",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Nowhere to Lay My Eyes",
+   "v": 2
   },
   "Objet a (film)": {
    "dop": [
@@ -1151,8 +1864,14 @@
    "dir": [
     "Ann Oren"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Objet a (film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/a/a0/Objet_a.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q141108429",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Objet a (film)",
+   "v": 2
   },
   "Rehmat": {
    "dop": [
@@ -1161,8 +1880,14 @@
    "dir": [
     "Gurvinder Singh"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Rehmat"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/2/26/Rehmat_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q140472994",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Rehmat",
+   "v": 2
   },
   "You Don't Belong Here (film)": {
    "dop": [
@@ -1171,8 +1896,14 @@
    "dir": [
     "Florin Șerban"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "You Don't Belong Here (film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/0/06/You_Don%27t_Belong_Here_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q140680088",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "You Don't Belong Here (film)",
+   "v": 2
   },
   "Angh (film)": {
    "dop": [
@@ -1181,8 +1912,14 @@
    "dir": [
     "Theja Rio"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Angh (film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/c/c5/Angh-international-movie-poster.webp?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q141182278",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Angh (film)",
+   "v": 2
   },
   "Brace Your Heart": {
    "dop": [
@@ -1191,8 +1928,14 @@
    "dir": [
     "Amanda Kernell"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Brace Your Heart"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/2/2c/Brace_Your_Heart_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q133879455",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Brace Your Heart",
+   "v": 2
   },
   "Children Untold": {
    "dop": [
@@ -1201,8 +1944,14 @@
    "dir": [
     "Miwa Nishikawa"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Children Untold"
+   "g": [
+    "War drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/e/e1/Children_Untold_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q140673941",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Children Untold",
+   "v": 2
   },
   "Djinn Wedding": {
    "dop": [
@@ -1211,8 +1960,14 @@
    "dir": [
     "Ferit Karahan"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Djinn Wedding"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/a/a5/Djinn_Wedding_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q141019607",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Djinn Wedding",
+   "v": 2
   },
   "Idda (film)": {
    "dop": [
@@ -1221,8 +1976,14 @@
    "dir": [
     "Irene Dionisio"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Idda (film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/3/37/Idda_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q140942724",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Idda (film)",
+   "v": 2
   },
   "In the Heart of the South": {
    "dop": [
@@ -1231,16 +1992,28 @@
    "dir": [
     "Nyla Innuksuk"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "In the Heart of the South"
+   "g": [
+    "Thriller"
+   ],
+   "img": "",
+   "qid": "Q140646977",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "In the Heart of the South",
+   "v": 2
   },
   "Masc (film)": {
    "dop": [],
    "dir": [
     "Bertil Nilsson"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Masc (film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "",
+   "qid": "Q141142553",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Masc (film)",
+   "v": 2
   },
   "On Behalf of My Son": {
    "dop": [
@@ -1249,8 +2022,14 @@
    "dir": [
     "Gabriel Martins"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "On Behalf of My Son"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/f/fe/On_Behalf_of_My_Son_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q140180606",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "On Behalf of My Son",
+   "v": 2
   },
   "Silenced Nights": {
    "dop": [
@@ -1259,8 +2038,14 @@
    "dir": [
     "Lawrence Fajardo"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Silenced Nights"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/8/81/Silenced_Nights_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q140996280",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Silenced Nights",
+   "v": 2
   },
   "The Smell of Apples (film)": {
    "dop": [
@@ -1269,8 +2054,14 @@
    "dir": [
     "John Trengove"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "The Smell of Apples (film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "",
+   "qid": "Q140921109",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "The Smell of Apples (film)",
+   "v": 2
   },
   "Wild, Wild East": {
    "dop": [
@@ -1279,8 +2070,14 @@
    "dir": [
     "Jan Holoubek"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Wild, Wild East"
+   "g": [
+    "War drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/e/e6/Wild%2C_Wild_East_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q141350709",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Wild, Wild East",
+   "v": 2
   },
   "The World Before (film)": {
    "dop": [
@@ -1289,8 +2086,14 @@
    "dir": [
     "Yoon Dan-bi"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "The World Before (film)"
+   "g": [
+    "Romantic drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/6/62/The_World_Before_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q140953662",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "The World Before (film)",
+   "v": 2
   },
   "Five More Minutes (film)": {
    "dop": [
@@ -1299,8 +2102,15 @@
    "dir": [
     "es"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "5 More Minutes"
+   "g": [
+    "Fantasy",
+    "Comedy"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/8/88/5_More_Minutes_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q136484794",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "5 More Minutes",
+   "v": 2
   },
   "The Bad Father": {
    "dop": [
@@ -1309,8 +2119,14 @@
    "dir": [
     "Roberto Bueso"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "The Bad Father"
+   "g": [
+    "Comedy-drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/f/fa/The_Bad_Father_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q140694626",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "The Bad Father",
+   "v": 2
   },
   "The Debut (2026 film)": {
    "dop": [
@@ -1319,8 +2135,15 @@
    "dir": [
     "Jesse Eisenberg"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "The Debut (2026 film)"
+   "g": [
+    "Musical",
+    "Comedy-drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/7/73/The_Debut_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q133885802",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "The Debut (2026 film)",
+   "v": 2
   },
   "Ghost Song (film)": {
    "dop": [
@@ -1329,8 +2152,15 @@
    "dir": [
     "Fatih Akin"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Ghost Song (film)"
+   "g": [
+    "Fantasy",
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/7/70/Ghost_Song_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q141136175",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Ghost Song (film)",
+   "v": 2
   },
   "Glaxo (film)": {
    "dop": [
@@ -1339,8 +2169,14 @@
    "dir": [
     "Benjamín Naishtat"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Glaxo (film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "",
+   "qid": "Q140590731",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Glaxo (film)",
+   "v": 2
   },
   "Growth of the Soil (2026 film)": {
    "dop": [
@@ -1349,8 +2185,15 @@
    "dir": [
     "Hans Petter Moland"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Growth of the Soil (2026 film)"
+   "g": [
+    "Epic",
+    "Romantic drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/f/f3/Growth_of_the_Soil_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q140681805",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Growth of the Soil (2026 film)",
+   "v": 2
   },
   "In My Father's Room": {
    "dop": [
@@ -1359,8 +2202,14 @@
    "dir": [
     "Maha Harada"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "In My Father's Room"
+   "g": [
+    "Drama"
+   ],
+   "img": "",
+   "qid": "Q141580249",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "In My Father's Room",
+   "v": 2
   },
   "Milo (film)": {
    "dop": [
@@ -1369,8 +2218,14 @@
    "dir": [
     "Nicole Garcia"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Milo (film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "",
+   "qid": "Q136663112",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Milo (film)",
+   "v": 2
   },
   "Les Misérables (2026 film)": {
    "dop": [
@@ -1379,8 +2234,14 @@
    "dir": [
     "Fred Cavayé"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Les Misérables (2026 film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/9/92/Les_Mis%C3%A9rables_2026_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q138509280",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Les Misérables (2026 film)",
+   "v": 2
   },
   "Saints (film)": {
    "dop": [
@@ -1389,8 +2250,14 @@
    "dir": [
     "Mikel Gurrea"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Saints (film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "",
+   "qid": "Q140628848",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Saints (film)",
+   "v": 2
   },
   "Tender Loving Care (2026 film)": {
    "dop": [
@@ -1399,8 +2266,14 @@
    "dir": [
     "Mike Leigh"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Tender Loving Care (2026 film)"
+   "g": [
+    "Comedy-drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/e/ed/Tender_Loving_Care_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q140570558",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Tender Loving Care (2026 film)",
+   "v": 2
   },
   "What Remains (2026 film)": {
    "dop": [
@@ -1409,14 +2282,24 @@
    "dir": [
     "Yeşim Ustaoğlu"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "What Remains (2026 film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "",
+   "qid": "Q141575617",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "What Remains (2026 film)",
+   "v": 2
   },
   "Beach Fictions": {
    "dop": [],
    "dir": [],
-   "at": "2026-11-30T01:30:48Z",
-   "page": ""
+   "g": [],
+   "img": "",
+   "qid": "",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "",
+   "v": 2
   },
   "Between Two Lovers": {
    "dop": [
@@ -1425,8 +2308,14 @@
    "dir": [
     "Nanako Hirose"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Between Two Lovers"
+   "g": [
+    "Romantic drama"
+   ],
+   "img": "",
+   "qid": "Q141247881",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Between Two Lovers",
+   "v": 2
   },
   "The First Taste of Loneliness": {
    "dop": [
@@ -1435,8 +2324,14 @@
    "dir": [
     "Gu You"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "The First Taste of Loneliness"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/4/46/The_First_Taste_of_Loneliness.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q141441305",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "The First Taste of Loneliness",
+   "v": 2
   },
   "Long Long Night": {
    "dop": [
@@ -1445,8 +2340,15 @@
    "dir": [
     "Youm Kyu-bock"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Long Long Night"
+   "g": [
+    "Animation",
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/3/38/Long_Long_Night_film_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q141534471",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Long Long Night",
+   "v": 2
   },
   "Midday Meal": {
    "dop": [
@@ -1455,8 +2357,14 @@
    "dir": [
     "Majid Majidi"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Midday Meal"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/3/3e/Midday_Meal_2026_film.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q142323667",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Midday Meal",
+   "v": 2
   },
   "My Mother (2026 film)": {
    "dop": [
@@ -1465,8 +2373,14 @@
    "dir": [
     "Eddie Cahyono"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "My Mother (2026 film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/2/29/My_Mother_2026_film_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q141489108",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "My Mother (2026 film)",
+   "v": 2
   },
   "Satoko Always": {
    "dop": [
@@ -1475,8 +2389,14 @@
    "dir": [
     "Shūichi Okita"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Satoko Always"
+   "g": [
+    "Comedy-drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/d/de/Satoko_Always_Poster.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q141744883",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Satoko Always",
+   "v": 2
   },
   "The Sea Speaks His Name": {
    "dop": [
@@ -1485,8 +2405,14 @@
    "dir": [
     "Yosep Anggi Noen"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "The Sea Speaks His Name"
+   "g": [
+    "Political drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/c/c9/The_Sea_Speaks_His_Name.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q138737016",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "The Sea Speaks His Name",
+   "v": 2
   },
   "Shaving (2026 film)": {
    "dop": [
@@ -1495,8 +2421,15 @@
    "dir": [
     "Kim Jung-hoon"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Shaving (film)"
+   "g": [
+    "Psychological thriller",
+    "Horror"
+   ],
+   "img": "",
+   "qid": "Q140897988",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Shaving (film)",
+   "v": 2
   },
   "silver express": {
    "dop": [
@@ -1505,8 +2438,14 @@
    "dir": [
     "Miki Tanaka"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Silver Express"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/a/aa/Silver_express_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q141682668",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Silver Express",
+   "v": 2
   },
   "To Be Ordinary": {
    "dop": [
@@ -1515,14 +2454,25 @@
    "dir": [
     "Lee Yun-chan"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "To Be Ordinary"
+   "g": [
+    "Coming-of-age",
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/6/62/To_Be_Ordinary_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q141630597",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "To Be Ordinary",
+   "v": 2
   },
   "The Canary's Lullaby": {
    "dop": [],
    "dir": [],
-   "at": "2026-11-30T01:30:48Z",
-   "page": ""
+   "g": [],
+   "img": "",
+   "qid": "",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "",
+   "v": 2
   },
   "The Difficult Bride": {
    "dop": [
@@ -1531,8 +2481,14 @@
    "dir": [
     "Rubaiyat Hossain"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "The Difficult Bride"
+   "g": [
+    "Psychological drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/0/0f/The_Difficult_Bride.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q140888643",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "The Difficult Bride",
+   "v": 2
   },
   "Double Freedom": {
    "dop": [
@@ -1541,16 +2497,30 @@
    "dir": [
     "Lisandro Alonso"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Double Freedom"
+   "g": [
+    "Slow cinema"
+   ],
+   "img": "",
+   "qid": "Q139374854",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Double Freedom",
+   "v": 2,
+   "gw": 1
   },
   "Fuxi: Joy in Four Chapters": {
    "dop": [],
    "dir": [
     "Qiu Jiongjiong"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Fuxi: Joy in Four Chapters"
+   "g": [
+    "Drama",
+    "Fantasy"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/7/72/Fuxi_Joy_in_Four_Chapters_poster.webp?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q141749815",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Fuxi: Joy in Four Chapters",
+   "v": 2
   },
   "Heysel 85": {
    "dop": [
@@ -1559,14 +2529,24 @@
    "dir": [
     "Teodora Ana Mihai"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Heysel 85"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/0/08/Heysel_85.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q137785342",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Heysel 85",
+   "v": 2
   },
   "Magic Atlas": {
    "dop": [],
    "dir": [],
-   "at": "2026-11-30T01:30:48Z",
-   "page": ""
+   "g": [],
+   "img": "",
+   "qid": "",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "",
+   "v": 2
   },
   "Red Before Dawn": {
    "dop": [
@@ -1575,8 +2555,14 @@
    "dir": [
     "Garin Nugroho"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Red Before Dawn"
+   "g": [
+    "Historical drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/3/37/Red_Before_Dawn_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q141630601",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Red Before Dawn",
+   "v": 2
   },
   "Sister Brother Manhole Cover": {
    "dop": [
@@ -1585,8 +2571,14 @@
    "dir": [
     "Milcho Manchevski"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Sister Brother Manhole Cover"
+   "g": [
+    "Comedy-drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/3/3c/Sister_Brother_Manhole_Cover_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q141641679",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Sister Brother Manhole Cover",
+   "v": 2
   },
   "Trees Are Watching": {
    "dop": [
@@ -1596,8 +2588,14 @@
    "dir": [
     "Bahman Ghobadi"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Trees Are Watching"
+   "g": [
+    "Psychological horror"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/4/4e/Trees_Are_Watching_film_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q141637011",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Trees Are Watching",
+   "v": 2
   },
   "Two Cigarettes, Three Nights": {
    "dop": [
@@ -1606,8 +2604,14 @@
    "dir": [
     "Yukiko Mishima"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Two Cigarettes, Three Nights"
+   "g": [
+    "Romantic drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/7/72/Two_Cigarettes%2C_Three_Nights_film_poster.webp?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q141630614",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Two Cigarettes, Three Nights",
+   "v": 2
   },
   "Until the Day Ends": {
    "dop": [
@@ -1616,8 +2620,15 @@
    "dir": [
     "Jelena Maksimović"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Until the Day Ends"
+   "g": [
+    "Coming-of-age",
+    "Drama"
+   ],
+   "img": "",
+   "qid": "Q140775360",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Until the Day Ends",
+   "v": 2
   },
   "Girl (2025 film)": {
    "dop": [
@@ -1626,8 +2637,15 @@
    "dir": [
     "Shu Qi"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Girl (2025 film)"
+   "g": [
+    "Coming-of-age",
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/e/eb/Girl_2025_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q135495258",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Girl (2025 film)",
+   "v": 2
   },
   "Arrested Memory": {
    "dop": [
@@ -1636,8 +2654,14 @@
    "dir": [
     "Sabu"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Arrested Memory"
+   "g": [
+    "Action comedy"
+   ],
+   "img": "",
+   "qid": "Q141563553",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Arrested Memory",
+   "v": 2
   },
   "A Sad and Beautiful World": {
    "dop": [
@@ -1646,8 +2670,15 @@
    "dir": [
     "Cyril Aris"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "A Sad and Beautiful World"
+   "g": [
+    "Romantic comedy",
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/c/c4/A_Sad_and_Beautiful_World_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q136379364",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "A Sad and Beautiful World",
+   "v": 2
   },
   "All That's Left of You": {
    "dop": [
@@ -1656,16 +2687,28 @@
    "dir": [
     "Cherien Dabis"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "All That's Left of You"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/4/4c/All_That%27s_Left_of_You_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q131439095",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "All That's Left of You",
+   "v": 2
   },
   "Allah Is Not Obliged": {
    "dop": [],
    "dir": [
     "Zaven Najjar"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Allah Is Not Obliged"
+   "g": [
+    "Animation"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/7/70/Allah_Is_Not_Obliged_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q134888465",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Allah Is Not Obliged",
+   "v": 2
   },
   "Barni (film)": {
    "dop": [
@@ -1674,8 +2717,13 @@
    "dir": [
     "Mohammed Sheikh"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Barni (film)"
+   "g": [],
+   "img": "https://upload.wikimedia.org/wikipedia/en/4/44/Barni_film_poster.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q137570233",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Barni (film)",
+   "v": 2,
+   "gw": 1
   },
   "Black Rabbit, White Rabbit": {
    "dop": [
@@ -1684,8 +2732,15 @@
    "dir": [
     "Shahram Mokri"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Black Rabbit, White Rabbit"
+   "g": [
+    "Mystery",
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/9/9e/Black_Rabbit%2C_White_Rabbit_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q136183765",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Black Rabbit, White Rabbit",
+   "v": 2
   },
   "Hijra (film)": {
    "dop": [
@@ -1694,16 +2749,28 @@
    "dir": [
     "Shahad Ameen"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Hijra (film)"
+   "g": [
+    "Adventure",
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/b/b1/Hijra_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q136675861",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Hijra (film)",
+   "v": 2
   },
   "Irkalla: Gilgamesh's Dream": {
    "dop": [],
    "dir": [
     "Mohamed Al-Daradji"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Irkalla: Gilgamesh's Dream"
+   "g": [],
+   "img": "",
+   "qid": "Q137570216",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Irkalla: Gilgamesh's Dream",
+   "v": 2,
+   "gw": 1
   },
   "Lost Land (film)": {
    "dop": [
@@ -1712,8 +2779,13 @@
    "dir": [
     "Akio Fujimoto"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Lost Land (film)"
+   "g": [],
+   "img": "https://upload.wikimedia.org/wikipedia/en/f/f6/Lost_Land_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q136529119",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Lost Land (film)",
+   "v": 2,
+   "gw": 1
   },
   "Nighttime Sounds": {
    "dop": [
@@ -1722,8 +2794,13 @@
    "dir": [
     "Zhang Zhongchen"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Nighttime Sounds"
+   "g": [],
+   "img": "",
+   "qid": "Q137554585",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Nighttime Sounds",
+   "v": 2,
+   "gw": 1
   },
   "Roqia": {
    "dop": [
@@ -1732,8 +2809,14 @@
    "dir": [
     "Yanis Koussim"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Roqia"
+   "g": [
+    "Psychological thriller"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/3/38/Roqia_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q137554597",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Roqia",
+   "v": 2
   },
   "Sink (film)": {
    "dop": [
@@ -1742,8 +2825,14 @@
    "dir": [
     "Zain Duraie"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Sink (film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/f/fe/Sink_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q136139164",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Sink (film)",
+   "v": 2
   },
   "The Stories (film)": {
    "dop": [
@@ -1752,8 +2841,14 @@
    "dir": [
     "Abu Bakr Shawky"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "The Stories (film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/8/84/%22The_Stories%22_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q137570235",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "The Stories (film)",
+   "v": 2
   },
   "The World of Love": {
    "dop": [
@@ -1762,16 +2857,28 @@
    "dir": [
     "Yoon Ga-eun"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "The World of Love"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/b/bb/The_World_of_Love.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q135488622",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "The World of Love",
+   "v": 2
   },
   "Truck Mama": {
    "dop": [],
    "dir": [
     "Zipporah Nyaruri"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Truck Mama"
+   "g": [
+    "Documentary"
+   ],
+   "img": "",
+   "qid": "Q137301311",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Truck Mama",
+   "v": 2
   },
   "Two Seasons, Two Strangers": {
    "dop": [
@@ -1780,8 +2887,14 @@
    "dir": [
     "Sho Miyake"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Two Seasons, Two Strangers"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/e/e7/Two_Seasons%2C_Two_Strangers_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q135266274",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Two Seasons, Two Strangers",
+   "v": 2
   },
   "Yunan (film)": {
    "dop": [
@@ -1790,8 +2903,14 @@
    "dir": [
     "Ameer Fakher Eldin"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Yunan (film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/2/2d/Yunan_%28film%29_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q131840041",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Yunan (film)",
+   "v": 2
   },
   "Amaran (2024 film)": {
    "dop": [
@@ -1800,8 +2919,16 @@
    "dir": [
     "Rajkumar Periasamy"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Amaran (2024 film)"
+   "g": [
+    "Biographical",
+    "Action",
+    "War"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/5/54/Amaran_2024_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q123119123",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Amaran (2024 film)",
+   "v": 2
   },
   "Amrum (film)": {
    "dop": [
@@ -1810,14 +2937,24 @@
    "dir": [
     "Fatih Akin"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Amrum (film)"
+   "g": [
+    "Historical drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/5/51/Amrum_Poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q133525486",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Amrum (film)",
+   "v": 2
   },
   "C'est Si Bon!": {
    "dop": [],
    "dir": [],
-   "at": "2026-11-30T01:30:48Z",
-   "page": ""
+   "g": [],
+   "img": "",
+   "qid": "",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "",
+   "v": 2
   },
   "Gondhal": {
    "dop": [
@@ -1826,8 +2963,14 @@
    "dir": [
     "Santosh Davakhar"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Gondhal"
+   "g": [
+    "Psychological thriller"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/e/e9/Gondhal_film.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q136992584",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Gondhal",
+   "v": 2
   },
   "Little Trouble Girls": {
    "dop": [
@@ -1836,8 +2979,14 @@
    "dir": [
     "Urška Djukić"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Little Trouble Girls"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/3/34/Little_Trouble_Girls_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q132174492",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Little Trouble Girls",
+   "v": 2
   },
   "Mosquitoes (film)": {
    "dop": [
@@ -1848,8 +2997,15 @@
     "Valentina Bertani",
     "Nicole Bertani"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Mosquitoes (film)"
+   "g": [
+    "Coming-of-age",
+    "Comedy-drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/3/3c/Mosquitoes_2025.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q135647695",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Mosquitoes (film)",
+   "v": 2
   },
   "Mother's Baby": {
    "dop": [
@@ -1858,8 +3014,14 @@
    "dir": [
     "Johanna Moder"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Mother's Baby"
+   "g": [
+    "Thriller"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/f/f9/Mother%27s_Baby_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q131840281",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Mother's Baby",
+   "v": 2
   },
   "My Father's Shadow": {
    "dop": [
@@ -1868,8 +3030,14 @@
    "dir": [
     "Akinola Davies Jr."
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "My Father's Shadow"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/f/f7/My_Father%27s_Shadow_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q132197250",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "My Father's Shadow",
+   "v": 2
   },
   "A Poet (film)": {
    "dop": [
@@ -1878,8 +3046,17 @@
    "dir": [
     "Simón Mesa Soto"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "A Poet (film)"
+   "g": [
+    "Tragicomedy",
+    "Comedy",
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/2/25/A_Poet_%28film%29_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q134278077",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "A Poet (film)",
+   "v": 2,
+   "gw": 1
   },
   "Renoir (2025 film)": {
    "dop": [
@@ -1888,8 +3065,15 @@
    "dir": [
     "Chie Hayakawa"
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Renoir (2025 film)"
+   "g": [
+    "Coming-of-age",
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/5/5a/Renoir_2025.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q133852834",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Renoir (2025 film)",
+   "v": 2
   },
   "Sarkeet": {
    "dop": [
@@ -1898,8 +3082,14 @@
    "dir": [
     "Thamar K. V."
    ],
-   "at": "2026-11-30T01:30:48Z",
-   "page": "Sarkeet"
+   "g": [
+    "Family drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/e/ec/Sarkeet_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q134480223",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Sarkeet",
+   "v": 2
   },
   "Guria (film)": {
    "dop": [
@@ -1909,8 +3099,14 @@
    "dir": [
     "Levan Koguashvili"
    ],
-   "at": "2026-11-30T03:27:55Z",
-   "page": "Guria (film)"
+   "g": [
+    "Comedy-drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/c/c8/Guria_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q141278436",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Guria (film)",
+   "v": 2
   },
   "9 Temples to Heaven": {
    "dop": [
@@ -1919,8 +3115,14 @@
    "dir": [
     "Sompot Chidgasornpongse"
    ],
-   "at": "2026-11-30T03:27:55Z",
-   "page": "9 Temples to Heaven"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/1/1a/9_Temples_to_Heaven_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q139553503",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "9 Temples to Heaven",
+   "v": 2
   },
   "Elephants in the Fog": {
    "dop": [
@@ -1929,8 +3131,14 @@
    "dir": [
     "Abinash Bikram Shah"
    ],
-   "at": "2026-11-30T03:27:55Z",
-   "page": "Elephants in the Fog"
+   "g": [
+    "Thriller"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/2/20/Elephants_in_the_Fog_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q139159598",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Elephants in the Fog",
+   "v": 2
   },
   "No Good Men": {
    "dop": [
@@ -1939,8 +3147,14 @@
    "dir": [
     "Shahrbanoo Sadat"
    ],
-   "at": "2026-11-30T03:27:55Z",
-   "page": "No Good Men"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/5/5f/No_Good_Men_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q137809709",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "No Good Men",
+   "v": 2
   },
   "All We Imagine as Light": {
    "dop": [
@@ -1949,8 +3163,14 @@
    "dir": [
     "Payal Kapadia"
    ],
-   "at": "2026-11-30T03:27:55Z",
-   "page": "All We Imagine as Light"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/1/1c/All_We_Imagine_as_Light_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q125422662",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "All We Imagine as Light",
+   "v": 2
   },
   "Black Dog (2024 film)": {
    "dop": [
@@ -1959,8 +3179,14 @@
    "dir": [
     "Guan Hu"
    ],
-   "at": "2026-11-30T03:27:55Z",
-   "page": "Black Dog (2024 film)"
+   "g": [
+    "Drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/2/2f/Black_Dog_%E7%8B%97%E9%98%B5_2024_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q126074918",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Black Dog (2024 film)",
+   "v": 2
   },
   "Exhuma": {
    "dop": [
@@ -1969,8 +3195,14 @@
    "dir": [
     "Jang Jae-hyun"
    ],
-   "at": "2026-11-30T03:27:55Z",
-   "page": "Exhuma"
+   "g": [
+    "Horror"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/1/13/Exhuma_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q117322466",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Exhuma",
+   "v": 2
   },
   "Twilight of the Warriors: Walled In": {
    "dop": [
@@ -1979,8 +3211,14 @@
    "dir": [
     "Soi Cheang"
    ],
-   "at": "2026-11-30T03:27:55Z",
-   "page": "Twilight of the Warriors: Walled In"
+   "g": [
+    "Action"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/0/02/TwilightoftheWarriorsWalledIn.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q109984826",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Twilight of the Warriors: Walled In",
+   "v": 2
   },
   "Colony (2026 film)": {
    "dop": [
@@ -1989,8 +3227,15 @@
    "dir": [
     "Yeon Sang-ho"
    ],
-   "at": "2026-11-30T03:27:55Z",
-   "page": "Colony (2026 film)"
+   "g": [
+    "Action",
+    "Horror"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/2/2d/Colony_%282026_film%29_poster.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q134285034",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "Colony (2026 film)",
+   "v": 2
   },
   "The Assassin(s)": {
    "dop": [
@@ -1999,8 +3244,15 @@
    "dir": [
     "Hur Jin-ho"
    ],
-   "at": "2026-11-30T03:27:55Z",
-   "page": "The Assassin(s)"
+   "g": [
+    "Crime",
+    "Political thriller"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/4/49/The_Assassin%28s%29_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q140594181",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "The Assassin(s)",
+   "v": 2
   },
   "The King's Warden": {
    "dop": [
@@ -2009,8 +3261,14 @@
    "dir": [
     "Jang Hang-jun"
    ],
-   "at": "2026-11-30T03:27:55Z",
-   "page": "The King's Warden"
+   "g": [
+    "Historical drama"
+   ],
+   "img": "https://upload.wikimedia.org/wikipedia/en/a/a0/The_King%27s_Warden_film_poster.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled",
+   "qid": "Q137592424",
+   "at": "2026-11-30T11:19:11Z",
+   "page": "The King's Warden",
+   "v": 2
   }
  }
 }

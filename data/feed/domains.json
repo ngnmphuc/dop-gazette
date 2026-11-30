@@ -674,13 +674,13 @@
   "digg.com": {
    "s": "Digg",
    "first": "2026-11-30T03:27:45Z",
-   "n": 1,
+   "n": 2,
    "l": [
     "en"
    ],
-   "last": "2026-11-30T03:27:45Z",
-   "t": "Steven Spielberg hopes to shoot a Western in 2027. Janusz Kamiński is already picturing the view",
-   "u": "https://digg.com/entertainment/og9yakia"
+   "last": "2026-11-30T11:18:58Z",
+   "t": "‘Artificial’ opens Camerimage, and the AI debate gets a robot",
+   "u": "https://digg.com/entertainment/f87e0zuh"
   },
   "punchng.com": {
    "s": "Punch Newspapers",
@@ -1128,5 +1128,5 @@
    "t": "Фильм Максима и Евгении Арбугаевых победил на международном фестивале Camerimage"
   }
  },
- "updatedAt": "2026-11-30T10:54:31Z"
+ "updatedAt": "2026-11-30T11:18:58Z"
 }

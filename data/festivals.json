@@ -1,6 +1,6 @@
 {
- "updatedAt": "2026-11-30T08:33:09Z",
- "source": "Wikipedia (line-ups, awards, film infoboxes) and Wikidata (dates, websites)",
+ "updatedAt": "2026-11-30T11:19:11Z",
+ "source": "Wikipedia (line-ups, awards, film infoboxes, genres, posters) and Wikidata (dates, websites, genres)",
  "festivals": [
   {
    "id": "blue-dragon",
@@ -44,7 +44,13 @@
      ],
      "dop": [
       "Hong Kyung-pyo"
-     ]
+     ],
+     "g": [
+      "Epic",
+      "Science fiction",
+      "Monster"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/0/03/Hope_%282026_film%29_poster.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Colony",
@@ -66,7 +72,12 @@
      ],
      "dop": [
       "Byun Bong-sun"
-     ]
+     ],
+     "g": [
+      "Action",
+      "Horror"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/2/2d/Colony_%282026_film%29_poster.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "The World of Love",
@@ -87,7 +98,11 @@
      ],
      "dop": [
       "Kim Ji-hyun"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/b/bb/The_World_of_Love.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "The Assassin(s)",
@@ -106,7 +121,12 @@
      ],
      "dop": [
       "Lee Mo-gae"
-     ]
+     ],
+     "g": [
+      "Crime",
+      "Political thriller"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/4/49/The_Assassin%28s%29_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "The King's Warden",
@@ -130,7 +150,11 @@
      ],
      "dop": [
       "Choi Young-hwan"
-     ]
+     ],
+     "g": [
+      "Historical drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/a/a0/The_King%27s_Warden_film_poster.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     }
    ],
    "cine": [
@@ -328,7 +352,12 @@
      ],
      "dop": [
       "Yu Jing-pin"
-     ]
+     ],
+     "g": [
+      "Coming-of-age",
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/e/eb/Girl_2025_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Double Happiness",
@@ -377,6 +406,9 @@
      ],
      "dop": [
       "Jai Ip"
+     ],
+     "g": [
+      "Action comedy"
      ]
     },
     {
@@ -399,7 +431,11 @@
      ],
      "dop": [
       "Teoh Gay Hian"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/f/f7/We_Are_All_Strangers_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     }
    ],
    "cine": [
@@ -580,7 +616,11 @@
      "won": [],
      "nom": [
       "Tokyo Grand Prix"
-     ]
+     ],
+     "g": [
+      "Psychological drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/0/0f/The_Difficult_Bride.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Double Freedom",
@@ -598,6 +638,9 @@
      ],
      "nom": [
       "Tokyo Grand Prix"
+     ],
+     "g": [
+      "Slow cinema"
      ]
     },
     {
@@ -626,7 +669,12 @@
      "won": [],
      "nom": [
       "Tokyo Grand Prix"
-     ]
+     ],
+     "g": [
+      "Drama",
+      "Fantasy"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/7/72/Fuxi_Joy_in_Four_Chapters_poster.webp?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Heysel 85",
@@ -643,7 +691,11 @@
      ],
      "nom": [
       "Tokyo Grand Prix"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/0/08/Heysel_85.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "The Intertwining",
@@ -719,7 +771,11 @@
      "won": [],
      "nom": [
       "Tokyo Grand Prix"
-     ]
+     ],
+     "g": [
+      "Historical drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/3/37/Red_Before_Dawn_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Sister Brother Manhole Cover",
@@ -737,7 +793,11 @@
      ],
      "nom": [
       "Tokyo Grand Prix"
-     ]
+     ],
+     "g": [
+      "Comedy-drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/3/3c/Sister_Brother_Manhole_Cover_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Trees Are Watching",
@@ -753,7 +813,11 @@
      "won": [],
      "nom": [
       "Tokyo Grand Prix"
-     ]
+     ],
+     "g": [
+      "Psychological horror"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/4/4e/Trees_Are_Watching_film_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Two Cigarettes, Three Nights",
@@ -771,7 +835,11 @@
      ],
      "nom": [
       "Tokyo Grand Prix"
-     ]
+     ],
+     "g": [
+      "Romantic drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/7/72/Two_Cigarettes%2C_Three_Nights_film_poster.webp?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Until the Day Ends",
@@ -789,6 +857,10 @@
      ],
      "nom": [
       "Tokyo Grand Prix"
+     ],
+     "g": [
+      "Coming-of-age",
+      "Drama"
      ]
     }
    ],
@@ -879,7 +951,11 @@
      "dop": [
       "Gigi Samsonadze",
       "Giorgi Shvelidze"
-     ]
+     ],
+     "g": [
+      "Comedy-drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/c/c8/Guria_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "9 Temples to Heaven",
@@ -896,7 +972,11 @@
      ],
      "dop": [
       "Jonathan Ricquebourg"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/1/1a/9_Temples_to_Heaven_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "All of a Sudden",
@@ -912,7 +992,11 @@
      ],
      "dop": [
       "Alan Guichaoua"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/9/99/All_of_a_Sudden_2026_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Elephants in the Fog",
@@ -930,7 +1014,11 @@
      ],
      "dop": [
       "Noé Bach"
-     ]
+     ],
+     "g": [
+      "Thriller"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/2/20/Elephants_in_the_Fog_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "No Good Men",
@@ -948,7 +1036,11 @@
      ],
      "dop": [
       "Virginie Surdej"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/5/5f/No_Good_Men_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     }
    ],
    "cine": [
@@ -1118,6 +1210,9 @@
      "won": [],
      "nom": [
       "Busan Award for Best Film"
+     ],
+     "g": [
+      "Romantic drama"
      ]
     },
     {
@@ -1151,7 +1246,11 @@
      ],
      "nom": [
       "Busan Award for Best Film"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/4/46/The_First_Taste_of_Loneliness.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Hilol",
@@ -1181,7 +1280,12 @@
      "won": [],
      "nom": [
       "Busan Award for Best Film"
-     ]
+     ],
+     "g": [
+      "Animation",
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/3/38/Long_Long_Night_film_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Midday Meal",
@@ -1199,7 +1303,11 @@
      ],
      "nom": [
       "Busan Award for Best Film"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/3/3e/Midday_Meal_2026_film.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "My Mother",
@@ -1217,7 +1325,11 @@
      ],
      "nom": [
       "Busan Award for Best Film"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/2/29/My_Mother_2026_film_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Satoko Always",
@@ -1235,7 +1347,11 @@
      ],
      "nom": [
       "Busan Award for Best Film"
-     ]
+     ],
+     "g": [
+      "Comedy-drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/d/de/Satoko_Always_Poster.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "The Sea Speaks His Name",
@@ -1251,7 +1367,11 @@
      "won": [],
      "nom": [
       "Busan Award for Best Film"
-     ]
+     ],
+     "g": [
+      "Political drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/c/c9/The_Sea_Speaks_His_Name.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Shaving",
@@ -1267,6 +1387,10 @@
      "won": [],
      "nom": [
       "Busan Award for Best Film"
+     ],
+     "g": [
+      "Psychological thriller",
+      "Horror"
      ]
     },
     {
@@ -1283,7 +1407,11 @@
      "won": [],
      "nom": [
       "Busan Award for Best Film"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/a/aa/Silver_express_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "To Be Ordinary",
@@ -1301,7 +1429,12 @@
      ],
      "nom": [
       "Busan Award for Best Film"
-     ]
+     ],
+     "g": [
+      "Coming-of-age",
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/6/62/To_Be_Ordinary_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     }
    ],
    "cine": [],
@@ -1391,7 +1524,12 @@
      ],
      "nom": [
       "Golden Shell"
-     ]
+     ],
+     "g": [
+      "Fantasy",
+      "Comedy"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/8/88/5_More_Minutes_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "The Bad Father",
@@ -1407,7 +1545,11 @@
      "won": [],
      "nom": [
       "Golden Shell"
-     ]
+     ],
+     "g": [
+      "Comedy-drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/f/fa/The_Bad_Father_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Border",
@@ -1441,7 +1583,11 @@
      ],
      "nom": [
       "Golden Shell"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/2/2c/Brace_Your_Heart_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "The Debut",
@@ -1458,7 +1604,12 @@
      ],
      "nom": [
       "Golden Shell"
-     ]
+     ],
+     "g": [
+      "Musical",
+      "Comedy-drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/7/73/The_Debut_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Ghost Song",
@@ -1474,7 +1625,12 @@
      "won": [],
      "nom": [
       "Golden Shell"
-     ]
+     ],
+     "g": [
+      "Fantasy",
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/7/70/Ghost_Song_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Glaxo",
@@ -1489,6 +1645,9 @@
      "won": [],
      "nom": [
       "Golden Shell"
+     ],
+     "g": [
+      "Drama"
      ]
     },
     {
@@ -1508,7 +1667,12 @@
      ],
      "nom": [
       "Golden Shell"
-     ]
+     ],
+     "g": [
+      "Epic",
+      "Romantic drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/f/f3/Growth_of_the_Soil_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "In My Father's Room",
@@ -1526,6 +1690,9 @@
      ],
      "nom": [
       "Golden Shell"
+     ],
+     "g": [
+      "Drama"
      ]
     },
     {
@@ -1557,6 +1724,9 @@
      ],
      "nom": [
       "Golden Shell"
+     ],
+     "g": [
+      "Drama"
      ]
     },
     {
@@ -1572,7 +1742,11 @@
      "won": [],
      "nom": [
       "Golden Shell"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/9/92/Les_Mis%C3%A9rables_2026_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "My Sad Dead",
@@ -1604,7 +1778,11 @@
      ],
      "nom": [
       "Golden Shell"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/f/fe/On_Behalf_of_My_Son_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Saints",
@@ -1620,6 +1798,9 @@
      "won": [],
      "nom": [
       "Golden Shell"
+     ],
+     "g": [
+      "Drama"
      ]
     },
     {
@@ -1640,7 +1821,11 @@
      ],
      "nom": [
       "Golden Shell"
-     ]
+     ],
+     "g": [
+      "Comedy-drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/e/ed/Tender_Loving_Care_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "What Remains",
@@ -1656,6 +1841,9 @@
      "won": [],
      "nom": [
       "Golden Shell"
+     ],
+     "g": [
+      "Drama"
      ]
     }
    ],
@@ -1786,7 +1974,11 @@
      "won": [],
      "nom": [
       "Platform Prize"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/c/c5/Angh-international-movie-poster.webp?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Brace Your Heart",
@@ -1802,7 +1994,11 @@
      "won": [],
      "nom": [
       "Platform Prize"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/2/2c/Brace_Your_Heart_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Children Untold",
@@ -1818,7 +2014,11 @@
      "won": [],
      "nom": [
       "Platform Prize"
-     ]
+     ],
+     "g": [
+      "War drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/e/e1/Children_Untold_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Djinn Wedding",
@@ -1834,7 +2034,11 @@
      "won": [],
      "nom": [
       "Platform Prize"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/a/a5/Djinn_Wedding_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Idda",
@@ -1849,7 +2053,11 @@
      "won": [],
      "nom": [
       "Platform Prize"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/3/37/Idda_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "In the Heart of the South",
@@ -1864,6 +2072,9 @@
      "won": [],
      "nom": [
       "Platform Prize"
+     ],
+     "g": [
+      "Thriller"
      ]
     },
     {
@@ -1877,6 +2088,9 @@
      "won": [],
      "nom": [
       "Platform Prize"
+     ],
+     "g": [
+      "Drama"
      ]
     },
     {
@@ -1893,7 +2107,11 @@
      "won": [],
      "nom": [
       "Platform Prize"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/f/fe/On_Behalf_of_My_Son_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Silenced Nights",
@@ -1908,7 +2126,11 @@
      "won": [],
      "nom": [
       "Platform Prize"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/8/81/Silenced_Nights_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "The Smell of Apples",
@@ -1923,6 +2145,9 @@
      "won": [],
      "nom": [
       "Platform Prize"
+     ],
+     "g": [
+      "Drama"
      ]
     },
     {
@@ -1939,7 +2164,11 @@
      "won": [],
      "nom": [
       "Platform Prize"
-     ]
+     ],
+     "g": [
+      "War drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/e/e6/Wild%2C_Wild_East_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "The World Before",
@@ -1955,7 +2184,11 @@
      "won": [],
      "nom": [
       "Platform Prize"
-     ]
+     ],
+     "g": [
+      "Romantic drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/6/62/The_World_Before_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     }
    ],
    "cine": [],
@@ -1996,7 +2229,12 @@
      ],
      "nom": [
       "Golden Lion"
-     ]
+     ],
+     "g": [
+      "Historical",
+      "Thriller"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/8/88/Back_to_Buenos_Aires.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "A Bit of Light",
@@ -2012,6 +2250,9 @@
      "won": [],
      "nom": [
       "Golden Lion"
+     ],
+     "g": [
+      "Drama"
      ]
     },
     {
@@ -2027,6 +2268,9 @@
      "won": [],
      "nom": [
       "Golden Lion"
+     ],
+     "g": [
+      "Drama"
      ]
     },
     {
@@ -2042,7 +2286,11 @@
      "won": [],
      "nom": [
       "Golden Lion"
-     ]
+     ],
+     "g": [
+      "Psychological thriller"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/a/a1/Bunker_2026_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Company",
@@ -2062,6 +2310,10 @@
      "won": [],
      "nom": [
       "Golden Lion"
+     ],
+     "g": [
+      "Anthology",
+      "Mystery"
      ]
     },
     {
@@ -2081,6 +2333,9 @@
      ],
      "nom": [
       "Golden Lion"
+     ],
+     "g": [
+      "Drama"
      ]
     },
     {
@@ -2096,7 +2351,11 @@
      "won": [],
      "nom": [
       "Golden Lion"
-     ]
+     ],
+     "g": [
+      "Romantic drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/c/cf/The_Echo_Chamber_%28film%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "The Fire Within You",
@@ -2114,7 +2373,11 @@
      ],
      "nom": [
       "Golden Lion"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/2/23/The_Fire_Within_You_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "A Good Little Soldier",
@@ -2132,7 +2395,11 @@
      ],
      "nom": [
       "Golden Lion"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/9/95/Good_Little_Soldier.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Ink",
@@ -2148,7 +2415,12 @@
      "won": [],
      "nom": [
       "Golden Lion"
-     ]
+     ],
+     "g": [
+      "Biographical",
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/0/05/Ink_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "It Will Happen Tonight",
@@ -2164,6 +2436,9 @@
      "won": [],
      "nom": [
       "Golden Lion"
+     ],
+     "g": [
+      "Drama"
      ]
     },
     {
@@ -2180,7 +2455,12 @@
      "won": [],
      "nom": [
       "Golden Lion"
-     ]
+     ],
+     "g": [
+      "Coming-of-age",
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/4/42/Look_Back_%282026%29_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Mr. Nelson, Did You Kill People?",
@@ -2196,7 +2476,12 @@
      "won": [],
      "nom": [
       "Golden Lion"
-     ]
+     ],
+     "g": [
+      "War",
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/1/1e/Mr._Nelson%2C_Did_You_Kill_People%3F.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "NAZA",
@@ -2214,6 +2499,9 @@
      ],
      "nom": [
       "Golden Lion"
+     ],
+     "g": [
+      "Documentary"
      ]
     },
     {
@@ -2230,7 +2518,11 @@
      "won": [],
      "nom": [
       "Golden Lion"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/7/7b/One_Minute_to_Midnight.webp?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "A Place to Heal",
@@ -2248,7 +2540,11 @@
      ],
      "nom": [
       "Golden Lion"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/0/0b/A_Place_to_Heal.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Possible Love",
@@ -2266,7 +2562,11 @@
      ],
      "nom": [
       "Golden Lion"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/8/86/Possible_Love_film_poster.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Primetime",
@@ -2281,7 +2581,12 @@
      "won": [],
      "nom": [
       "Golden Lion"
-     ]
+     ],
+     "g": [
+      "Psychological",
+      "Crime thriller"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/f/f2/Primetime_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "The Spiral",
@@ -2297,7 +2602,11 @@
      "won": [],
      "nom": [
       "Golden Lion"
-     ]
+     ],
+     "g": [
+      "Thriller"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/d/dd/Lestranea-adattamento-poster-4x5-1.webp?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Wild Horse Nine",
@@ -2314,7 +2623,11 @@
      ],
      "nom": [
       "Golden Lion"
-     ]
+     ],
+     "g": [
+      "Black comedy"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/4/44/Wild_Horse_Nine_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Woman Unknown",
@@ -2333,7 +2646,11 @@
      ],
      "nom": [
       "Golden Lion"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/0/07/Woman_Unknown_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     }
    ],
    "cine": [],
@@ -2448,6 +2765,9 @@
      "won": [],
      "nom": [
       "Golden Leopard"
+     ],
+     "g": [
+      "Romantic drama"
      ]
     },
     {
@@ -2492,7 +2812,11 @@
      "won": [],
      "nom": [
       "Golden Leopard"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/0/06/Far_From_the_Trees_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Hearing",
@@ -2508,7 +2832,11 @@
      "won": [],
      "nom": [
       "Golden Leopard"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/2/2f/Hearing_2026_Vietnamese_film.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "The House on the Moon",
@@ -2538,7 +2866,11 @@
      "won": [],
      "nom": [
       "Golden Leopard"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/6/64/I_Rarely_Wake_Up_Dreaming_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Ketticè",
@@ -2555,7 +2887,11 @@
      ],
      "nom": [
       "Golden Leopard"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/9/9c/Kettice_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Manhunt",
@@ -2570,6 +2906,9 @@
      "won": [],
      "nom": [
       "Golden Leopard"
+     ],
+     "g": [
+      "Drama"
      ]
     },
     {
@@ -2588,7 +2927,11 @@
      ],
      "nom": [
       "Golden Leopard"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/2/2e/Nobody%27s_Violence_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Nowhere to Lay My Eyes",
@@ -2607,7 +2950,11 @@
      ],
      "nom": [
       "Golden Leopard"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/3/35/Nowhere_to_Lay_My_Eyes_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Objet a",
@@ -2622,7 +2969,11 @@
      "won": [],
      "nom": [
       "Golden Leopard"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/a/a0/Objet_a.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "O Jacaré",
@@ -2650,7 +3001,11 @@
      "won": [],
      "nom": [
       "Golden Leopard"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/2/26/Rehmat_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "The Riverbank",
@@ -2700,7 +3055,11 @@
      ],
      "nom": [
       "Golden Leopard"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/0/06/You_Don%27t_Belong_Here_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     }
    ],
    "cine": [],
@@ -2790,7 +3149,11 @@
      ],
      "nom": [
       "Crystal Globe"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/e/e6/3_Weeks_After_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Behind the Rain",
@@ -2820,7 +3183,11 @@
      "won": [],
      "nom": [
       "Crystal Globe"
-     ]
+     ],
+     "g": [
+      "Comedy drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/0/09/Black_Money_for_White_Nights_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Chica Checa",
@@ -2835,7 +3202,11 @@
      "won": [],
      "nom": [
       "Crystal Globe"
-     ]
+     ],
+     "g": [
+      "Comedy-drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/6/67/Chica_Checa_film_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Five Years, Four Months",
@@ -2867,7 +3238,11 @@
      ],
      "nom": [
       "Crystal Globe"
-     ]
+     ],
+     "g": [
+      "Romantic drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/a/ac/Fruit_Gathering_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "The Guest",
@@ -2945,7 +3320,11 @@
      ],
      "nom": [
       "Crystal Globe"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/f/f1/Only_Beautiful_Things_to_Look_At_film_poster.webp?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Pipes",
@@ -3059,7 +3438,11 @@
      ],
      "nom": [
       "Palme d'Or"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/9/99/All_of_a_Sudden_2026_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Another Day",
@@ -3075,6 +3458,9 @@
      "won": [],
      "nom": [
       "Palme d'Or"
+     ],
+     "g": [
+      "Drama"
      ]
     },
     {
@@ -3091,7 +3477,11 @@
      "won": [],
      "nom": [
       "Palme d'Or"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/b/b1/The_Beloved_%282026_film%29_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "The Birthday Party",
@@ -3107,7 +3497,11 @@
      "won": [],
      "nom": [
       "Palme d'Or"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/9/94/Histoires_de_la_nuit_2026_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Bitter Christmas",
@@ -3123,7 +3517,13 @@
      "won": [],
      "nom": [
       "Palme d'Or"
-     ]
+     ],
+     "g": [
+      "Comedy",
+      "Comedy drama",
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/9/98/Bitter_Christmas_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "La bola negra",
@@ -3141,7 +3541,11 @@
      ],
      "nom": [
       "Palme d'Or"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/1/15/La_Bola_Negra_Teaser.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Coward",
@@ -3158,7 +3562,12 @@
      ],
      "nom": [
       "Palme d'Or"
-     ]
+     ],
+     "g": [
+      "War",
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/1/18/Coward_%282026%29_international_promotional_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "The Dreamed Adventure",
@@ -3176,7 +3585,11 @@
      ],
      "nom": [
       "Palme d'Or"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/1/1d/The_Dreamed_Adventure_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Fatherland",
@@ -3194,7 +3607,11 @@
      ],
      "nom": [
       "Palme d'Or"
-     ]
+     ],
+     "g": [
+      "Biographical"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/7/73/Fatherland_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Fjord",
@@ -3211,7 +3628,12 @@
      ],
      "nom": [
       "Palme d'Or"
-     ]
+     ],
+     "g": [
+      "Thriller",
+      "Family drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/f/f2/Fjord_%282026%29_Theatrical_Release_Poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Gentle Monster",
@@ -3226,7 +3648,11 @@
      "won": [],
      "nom": [
       "Palme d'Or"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/9/92/Gentle_Monster_2026_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Hope",
@@ -3242,7 +3668,13 @@
      "won": [],
      "nom": [
       "Palme d'Or"
-     ]
+     ],
+     "g": [
+      "Epic",
+      "Science fiction",
+      "Monster"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/0/03/Hope_%282026_film%29_poster.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "The Man I Love",
@@ -3257,6 +3689,9 @@
      "won": [],
      "nom": [
       "Palme d'Or"
+     ],
+     "g": [
+      "Drama"
      ]
     },
     {
@@ -3275,7 +3710,11 @@
      ],
      "nom": [
       "Palme d'Or"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/4/42/Notre_Salut_2026_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Minotaur",
@@ -3293,7 +3732,12 @@
      ],
      "nom": [
       "Palme d'Or"
-     ]
+     ],
+     "g": [
+      "Political thriller",
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/3/36/Minotaur_%282026_film%29_Promotional_Poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Moulin",
@@ -3308,7 +3752,13 @@
      "won": [],
      "nom": [
       "Palme d'Or"
-     ]
+     ],
+     "g": [
+      "Drama",
+      "Biographical",
+      "War"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/8/88/Moulin_L%C3%A1szl%C3%B3_Nemes_2026.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Nagi Notes",
@@ -3324,7 +3774,11 @@
      "won": [],
      "nom": [
       "Palme d'Or"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/c/cc/Nagi_Notes_2026_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Paper Tiger",
@@ -3339,7 +3793,11 @@
      "won": [],
      "nom": [
       "Palme d'Or"
-     ]
+     ],
+     "g": [
+      "Crime drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/e/e3/Paper_Tiger_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Parallel Tales",
@@ -3355,7 +3813,11 @@
      "won": [],
      "nom": [
       "Palme d'Or"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/c/c7/Parallel-tales-2026.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Sheep in the Box",
@@ -3371,7 +3833,12 @@
      "won": [],
      "nom": [
       "Palme d'Or"
-     ]
+     ],
+     "g": [
+      "Science fiction",
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/b/bd/Sheep_in_the_Box_2026.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "The Unknown",
@@ -3387,7 +3854,12 @@
      "won": [],
      "nom": [
       "Palme d'Or"
-     ]
+     ],
+     "g": [
+      "Psychological",
+      "Fantasy"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/2/29/The_Unknown_%282026_film%29_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "A Woman's Life",
@@ -3403,6 +3875,9 @@
      "won": [],
      "nom": [
       "Palme d'Or"
+     ],
+     "g": [
+      "Comedy-drama"
      ]
     }
    ],
@@ -3497,6 +3972,9 @@
      "won": [],
      "nom": [
       "Golden Bear"
+     ],
+     "g": [
+      "Drama"
      ]
     },
     {
@@ -3514,6 +3992,9 @@
      "won": [],
      "nom": [
       "Golden Bear"
+     ],
+     "g": [
+      "Docudrama"
      ]
     },
     {
@@ -3529,6 +4010,9 @@
      "won": [],
      "nom": [
       "Golden Bear"
+     ],
+     "g": [
+      "Drama"
      ]
     },
     {
@@ -3546,7 +4030,12 @@
      ],
      "nom": [
       "Golden Bear"
-     ]
+     ],
+     "g": [
+      "Biographical",
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/f/f4/Everybody_Digs_Bill_Evans_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Home Stories",
@@ -3562,6 +4051,10 @@
      "won": [],
      "nom": [
       "Golden Bear"
+     ],
+     "g": [
+      "Coming-of-age",
+      "Family drama"
      ]
     },
     {
@@ -3578,6 +4071,9 @@
      "won": [],
      "nom": [
       "Golden Bear"
+     ],
+     "g": [
+      "Drama"
      ]
     },
     {
@@ -3593,7 +4089,12 @@
      "won": [],
      "nom": [
       "Golden Bear"
-     ]
+     ],
+     "g": [
+      "Psychological drama",
+      "Crime thriller"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/e/e1/Josephine_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "The Loneliest Man in Town",
@@ -3610,6 +4111,9 @@
      "won": [],
      "nom": [
       "Golden Bear"
+     ],
+     "g": [
+      "Drama"
      ]
     },
     {
@@ -3626,7 +4130,11 @@
      "won": [],
      "nom": [
       "Golden Bear"
-     ]
+     ],
+     "g": [
+      "Comedy-drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/3/35/Flies_2026_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "My Wife Cries",
@@ -3642,7 +4150,11 @@
      "won": [],
      "nom": [
       "Golden Bear"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/7/7a/My_Wife_Cries.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "A New Dawn",
@@ -3658,7 +4170,12 @@
      "won": [],
      "nom": [
       "Golden Bear"
-     ]
+     ],
+     "g": [
+      "Animation",
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/3/3c/A_New_Dawn_%28film%29_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Nightborn",
@@ -3674,7 +4191,12 @@
      "won": [],
      "nom": [
       "Golden Bear"
-     ]
+     ],
+     "g": [
+      "Fantasy",
+      "Horror"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/2/2f/Nightborn.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Nina Roza",
@@ -3691,7 +4213,11 @@
      ],
      "nom": [
       "Golden Bear"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/8/8a/Nina_Roza_film.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Queen at Sea",
@@ -3709,7 +4235,11 @@
      ],
      "nom": [
       "Golden Bear"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/5/55/Queen_at_Sea_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Rose",
@@ -3726,7 +4256,11 @@
      ],
      "nom": [
       "Golden Bear"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/3/32/Rose_2026_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Rosebush Pruning",
@@ -3741,7 +4275,12 @@
      "won": [],
      "nom": [
       "Golden Bear"
-     ]
+     ],
+     "g": [
+      "Satire",
+      "Thriller"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/0/0d/Rosebush_Pruning_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Soumsoum, the Night of the Stars",
@@ -3757,7 +4296,11 @@
      "won": [],
      "nom": [
       "Golden Bear"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/4/41/Soumsoum%2C_the_Night_of_the_Stars_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Salvation",
@@ -3776,6 +4319,9 @@
      ],
      "nom": [
       "Golden Bear"
+     ],
+     "g": [
+      "Drama"
      ]
     },
     {
@@ -3794,7 +4340,11 @@
      ],
      "nom": [
       "Golden Bear"
-     ]
+     ],
+     "g": [
+      "Political drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/8/83/Yellow_Letters_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "We Are All Strangers",
@@ -3810,7 +4360,11 @@
      "won": [],
      "nom": [
       "Golden Bear"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/f/f7/We_Are_All_Strangers_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Wolfram",
@@ -3825,7 +4379,12 @@
      "won": [],
      "nom": [
       "Golden Bear"
-     ]
+     ],
+     "g": [
+      "Western",
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/8/8d/Wolfram_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Yo (Love Is a Rebellious Bird)",
@@ -3843,6 +4402,9 @@
      ],
      "nom": [
       "Golden Bear"
+     ],
+     "g": [
+      "Documentary"
      ]
     }
    ],
@@ -3979,6 +4541,9 @@
      ],
      "dop": [
       "Kayla Hoff"
+     ],
+     "g": [
+      "Drama"
      ]
     },
     {
@@ -4046,7 +4611,12 @@
      ],
      "dop": [
       "Xoaher Musavvir"
-     ]
+     ],
+     "g": [
+      "Mystery",
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/a/a2/Roid_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Supporting Role",
@@ -4064,7 +4634,11 @@
      ],
      "dop": [
       "Rein Kotov"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/4/4e/Supporting_Role_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Unerasable!",
@@ -4176,7 +4750,11 @@
      ],
      "nom": [
       "Grand Jury Prize"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/b/bd/Bedford_Park_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Carousel",
@@ -4192,6 +4770,9 @@
      "won": [],
      "nom": [
       "Grand Jury Prize"
+     ],
+     "g": [
+      "Romantic drama"
      ]
     },
     {
@@ -4211,6 +4792,9 @@
      ],
      "nom": [
       "Grand Jury Prize"
+     ],
+     "g": [
+      "Drama"
      ]
     },
     {
@@ -4229,7 +4813,11 @@
      ],
      "nom": [
       "Grand Jury Prize"
-     ]
+     ],
+     "g": [
+      "Comedy-drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/d/d2/Official_Poster_%26_Trailer_HA-CHAN%2C_SHAKE_YOUR_BOOTY%21.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Hot Water",
@@ -4245,6 +4833,9 @@
      "won": [],
      "nom": [
       "Grand Jury Prize"
+     ],
+     "g": [
+      "Comedy-drama"
      ]
     },
     {
@@ -4263,7 +4854,12 @@
      ],
      "nom": [
       "Grand Jury Prize"
-     ]
+     ],
+     "g": [
+      "Psychological drama",
+      "Crime thriller"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/e/e1/Josephine_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "The Musical",
@@ -4279,7 +4875,11 @@
      "won": [],
      "nom": [
       "Grand Jury Prize"
-     ]
+     ],
+     "g": [
+      "Comedy"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/5/57/The_Musical_2026_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Run Amok",
@@ -4295,6 +4895,9 @@
      "won": [],
      "nom": [
       "Grand Jury Prize"
+     ],
+     "g": [
+      "Drama"
      ]
     },
     {
@@ -4313,7 +4916,11 @@
      ],
      "nom": [
       "Grand Jury Prize"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/8/8d/Take_Me_Home_2026_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Union County",
@@ -4329,7 +4936,11 @@
      "won": [],
      "nom": [
       "Grand Jury Prize"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/3/3b/Union_County_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Big Girls Don't Cry",
@@ -4345,6 +4956,9 @@
      "won": [],
      "nom": [
       "Grand Jury Prize"
+     ],
+     "g": [
+      "Drama"
      ]
     },
     {
@@ -4377,7 +4991,11 @@
      ],
      "nom": [
       "Grand Jury Prize"
-     ]
+     ],
+     "g": [
+      "Comedy-drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/d/d5/Filipi%C3%B1ana_film_poster.webp?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Hold onto Me",
@@ -4396,6 +5014,9 @@
      ],
      "nom": [
       "Grand Jury Prize"
+     ],
+     "g": [
+      "Drama"
      ]
     },
     {
@@ -4415,7 +5036,11 @@
      ],
      "nom": [
       "Grand Jury Prize"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/2/2e/How_to_Divorce_During_the_War.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "The Huntress",
@@ -4432,6 +5057,10 @@
      "won": [],
      "nom": [
       "Grand Jury Prize"
+     ],
+     "g": [
+      "Drama",
+      "Thriller"
      ]
     },
     {
@@ -4450,7 +5079,11 @@
      ],
      "nom": [
       "Grand Jury Prize"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/3/3e/Lady_2026_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Levitating",
@@ -4467,7 +5100,12 @@
      "won": [],
      "nom": [
       "Grand Jury Prize"
-     ]
+     ],
+     "g": [
+      "Supernatural",
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/9/9d/Levitating_%28film%29.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Shame and Money",
@@ -4485,7 +5123,11 @@
      ],
      "nom": [
       "Grand Jury Prize"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/d/d5/Shame_and_Money_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Tell Me Everything",
@@ -4502,7 +5144,11 @@
      "won": [],
      "nom": [
       "Grand Jury Prize"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/3/32/Sundance_Launch_Poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     }
    ],
    "cine": [],
@@ -4610,7 +5256,12 @@
      "won": [],
      "nom": [
       "Golden Yusr"
-     ]
+     ],
+     "g": [
+      "Romantic comedy",
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/c/c4/A_Sad_and_Beautiful_World_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "All That's Left of You",
@@ -4625,7 +5276,11 @@
      "won": [],
      "nom": [
       "Golden Yusr"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/4/4c/All_That%27s_Left_of_You_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Allah Is Not Obliged",
@@ -4638,7 +5293,11 @@
      "won": [],
      "nom": [
       "Golden Yusr"
-     ]
+     ],
+     "g": [
+      "Animation"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/7/70/Allah_Is_Not_Obliged_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Barni",
@@ -4653,7 +5312,8 @@
      "won": [],
      "nom": [
       "Golden Yusr"
-     ]
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/4/44/Barni_film_poster.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Black Rabbit, White Rabbit",
@@ -4668,7 +5328,12 @@
      "won": [],
      "nom": [
       "Golden Yusr"
-     ]
+     ],
+     "g": [
+      "Mystery",
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/9/9e/Black_Rabbit%2C_White_Rabbit_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Hijra",
@@ -4683,7 +5348,12 @@
      "won": [],
      "nom": [
       "Golden Yusr"
-     ]
+     ],
+     "g": [
+      "Adventure",
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/b/b1/Hijra_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Irkalla: Gilgamesh's Dream",
@@ -4711,7 +5381,8 @@
      "won": [],
      "nom": [
       "Golden Yusr"
-     ]
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/f/f6/Lost_Land_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Nighttime Sounds",
@@ -4741,7 +5412,11 @@
      "won": [],
      "nom": [
       "Golden Yusr"
-     ]
+     ],
+     "g": [
+      "Psychological thriller"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/3/38/Roqia_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Sink",
@@ -4756,7 +5431,11 @@
      "won": [],
      "nom": [
       "Golden Yusr"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/f/fe/Sink_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "The Stories",
@@ -4771,7 +5450,11 @@
      "won": [],
      "nom": [
       "Golden Yusr"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/8/84/%22The_Stories%22_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "The World of Love",
@@ -4786,7 +5469,11 @@
      "won": [],
      "nom": [
       "Golden Yusr"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/b/bb/The_World_of_Love.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Truck Mama",
@@ -4799,6 +5486,9 @@
      "won": [],
      "nom": [
       "Golden Yusr"
+     ],
+     "g": [
+      "Documentary"
      ]
     },
     {
@@ -4814,7 +5504,11 @@
      "won": [],
      "nom": [
       "Golden Yusr"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/e/e7/Two_Seasons%2C_Two_Strangers_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Yunan",
@@ -4829,7 +5523,11 @@
      "won": [],
      "nom": [
       "Golden Yusr"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/2/2d/Yunan_%28film%29_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     }
    ],
    "cine": [],
@@ -4867,7 +5565,13 @@
      "won": [],
      "nom": [
       "Golden Peacock"
-     ]
+     ],
+     "g": [
+      "Biographical",
+      "Action",
+      "War"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/5/54/Amaran_2024_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Amrum",
@@ -4882,7 +5586,11 @@
      "won": [],
      "nom": [
       "Golden Peacock"
-     ]
+     ],
+     "g": [
+      "Historical drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/5/51/Amrum_Poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "C'est Si Bon!",
@@ -4914,7 +5622,11 @@
      ],
      "nom": [
       "Golden Peacock"
-     ]
+     ],
+     "g": [
+      "Psychological thriller"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/e/e9/Gondhal_film.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Little Trouble Girls",
@@ -4932,7 +5644,11 @@
      ],
      "nom": [
       "Golden Peacock"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/3/34/Little_Trouble_Girls_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Mosquitoes",
@@ -4950,7 +5666,12 @@
      "won": [],
      "nom": [
       "Golden Peacock"
-     ]
+     ],
+     "g": [
+      "Coming-of-age",
+      "Comedy-drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/3/3c/Mosquitoes_2025.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Mother's Baby",
@@ -4965,7 +5686,11 @@
      "won": [],
      "nom": [
       "Golden Peacock"
-     ]
+     ],
+     "g": [
+      "Thriller"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/f/f9/Mother%27s_Baby_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "My Father's Shadow",
@@ -4982,7 +5707,11 @@
      ],
      "nom": [
       "Golden Peacock"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/f/f7/My_Father%27s_Shadow_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "A Poet",
@@ -5000,7 +5729,13 @@
      ],
      "nom": [
       "Golden Peacock"
-     ]
+     ],
+     "g": [
+      "Tragicomedy",
+      "Comedy",
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/2/25/A_Poet_%28film%29_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Renoir",
@@ -5016,7 +5751,12 @@
      "won": [],
      "nom": [
       "Golden Peacock"
-     ]
+     ],
+     "g": [
+      "Coming-of-age",
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/5/5a/Renoir_2025.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Sarkeet",
@@ -5031,7 +5771,11 @@
      "won": [],
      "nom": [
       "Golden Peacock"
-     ]
+     ],
+     "g": [
+      "Family drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/e/ec/Sarkeet_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Sham",
@@ -5178,7 +5922,11 @@
      "won": [],
      "nom": [
       "Golden Frog"
-     ]
+     ],
+     "g": [
+      "Psychological drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/d/df/Anemone_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Chopin, a Sonata in Paris",
@@ -5196,7 +5944,13 @@
      ],
      "nom": [
       "Golden Frog"
-     ]
+     ],
+     "g": [
+      "Period",
+      "Biographical",
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/b/b5/Chopin_Chopin_2025.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "A Complete Unknown",
@@ -5211,7 +5965,11 @@
      "won": [],
      "nom": [
       "Golden Frog"
-     ]
+     ],
+     "g": [
+      "Biographical"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/d/d5/A_Complete_Unknown_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "F1",
@@ -5226,7 +5984,11 @@
      "won": [],
      "nom": [
       "Golden Frog"
-     ]
+     ],
+     "g": [
+      "Sports drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/3/38/F1_%282025_film%29.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Franz",
@@ -5241,7 +6003,12 @@
      "won": [],
      "nom": [
       "Golden Frog"
-     ]
+     ],
+     "g": [
+      "Biographical",
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/6/60/Franz_2025.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Hamnet",
@@ -5256,7 +6023,11 @@
      "won": [],
      "nom": [
       "Golden Frog"
-     ]
+     ],
+     "g": [
+      "Historical drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/1/1f/Hamnet_film_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "A House of Dynamite",
@@ -5271,7 +6042,11 @@
      "won": [],
      "nom": [
       "Golden Frog"
-     ]
+     ],
+     "g": [
+      "Political thriller"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/e/e9/A_House_of_Dynamite.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Late Shift",
@@ -5289,7 +6064,11 @@
      ],
      "nom": [
       "Golden Frog"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/e/e9/Late_Shift_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Mother",
@@ -5305,7 +6084,11 @@
      "won": [],
      "nom": [
       "Golden Frog"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/1/11/Mother_2025_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Nuremberg",
@@ -5320,7 +6103,12 @@
      "won": [],
      "nom": [
       "Golden Frog"
-     ]
+     ],
+     "g": [
+      "Psychological thriller",
+      "Historical drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/2/25/Nuremberg_2025_film_theatrical_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Sinners",
@@ -5335,7 +6123,11 @@
      "won": [],
      "nom": [
       "Golden Frog"
-     ]
+     ],
+     "g": [
+      "Horror"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/5/5f/Sinners_%282025_film%29_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Sound of Falling",
@@ -5353,7 +6145,11 @@
      ],
      "nom": [
       "Golden Frog"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/2/23/In_die_Sonne_schauen_poster.webp?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Springsteen: Deliver Me from Nowhere",
@@ -5368,7 +6164,13 @@
      "won": [],
      "nom": [
       "Golden Frog"
-     ]
+     ],
+     "g": [
+      "Biographical",
+      "Musical",
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/5/58/Springsteen_%E2%80%93_Deliver_Me_from_Nowhere_%28poster%29.png?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     }
    ],
    "cine": [
@@ -5430,7 +6232,11 @@
      ],
      "dop": [
       "Ranabir Das"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/1/1c/All_We_Imagine_as_Light_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Black Dog",
@@ -5448,7 +6254,11 @@
      ],
      "dop": [
       "Gao Weizhe"
-     ]
+     ],
+     "g": [
+      "Drama"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/2/2f/Black_Dog_%E7%8B%97%E9%98%B5_2024_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Exhuma",
@@ -5475,7 +6285,11 @@
      ],
      "dop": [
       "Lee Mo-gae"
-     ]
+     ],
+     "g": [
+      "Horror"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/1/13/Exhuma_film_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     },
     {
      "t": "Teki Cometh",
@@ -5517,7 +6331,11 @@
      ],
      "dop": [
       "Cheng Siu-keung"
-     ]
+     ],
+     "g": [
+      "Action"
+     ],
+     "img": "https://upload.wikimedia.org/wikipedia/en/0/02/TwilightoftheWarriorsWalledIn.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
     }
    ],
    "cine": [
