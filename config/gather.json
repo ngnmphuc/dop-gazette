@@ -455,13 +455,13 @@
   {
    "id": "yt-arri",
    "handle": "ARRIChannel",
-   "filter": "kw",
+   "filter": "all",
    "channelId": "UCtdsiPRhmJoOrhvnFOyVxeQ"
   },
   {
    "id": "yt-panavision",
    "handle": "Panavision",
-   "filter": "kw",
+   "filter": "all",
    "channelId": "UCjjsTTWiWbeZGbbxqI0ExVw"
   },
   {
@@ -644,7 +644,7 @@
    "id": "yt-aputure",
    "name": "Aputure",
    "channelId": "UCc0D1yh3TGE8dJSLm9VmEdg",
-   "filter": "kw"
+   "filter": "all"
   },
   {
    "id": "yt-lee-filters",
@@ -669,7 +669,7 @@
    "name": "Directors Guild of America",
    "channelId": "UCtN09-o2yfJyo0QcaHzVvNg",
    "filter": "kw",
-   "match": "in conversation|q ?& ?a|director's cut|meet the|panel"
+   "match": "in conversation|q ?& ?a|director's cut|meet the|panel|visual history|\\bep\\.? ?\\d+"
   },
   {
    "id": "yt-bafta-guru",
@@ -815,7 +815,7 @@
    "id": "yt-shotdeck",
    "name": "ShotDeck",
    "channelId": "UC4Cg2HGoEwe2rYhYXjU-0qw",
-   "filter": "talks"
+   "filter": "all"
   },
   {
    "id": "yt-learnfrommasters",
@@ -827,7 +827,7 @@
    "id": "yt-american-cinematheque",
    "name": "American Cinematheque",
    "channelId": "UCRvWis6L5YoyEkYcNk0wG8A",
-   "filter": "talks"
+   "filter": "all"
   },
   {
    "id": "yt-tiff",

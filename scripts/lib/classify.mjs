@@ -42,6 +42,11 @@ const KINDS_RAW = [
 ];
 const KINDS = KINDS_RAW.map(([k, words]) => [k, words.map(fold)]);
 
+// YouTube "talks" channels: videos kept even without cinematography words (conversations, roundtables, Q&As, behind the scenes)
+export const TALKS = /roundtable|round table|in conversation|conversations?\b|q ?& ?a\b|master ?class|panel|podcast|interview|behind[- ]the[- ]scenes|making[- ]of|\bbts\b|featurette|breaks? down|breakdown|notes on a scene|visual history|\bep\.? ?\d+|episode \d+|how .{0,40}\b(was|were) (shot|filmed|made|lit)\b/i;
+// Society letters after a name in a video title ("Michael Goi ASC", "Lol Crawley ASC, BSC"): a cinematographer
+export const hasSociety = (t) => /\b(ASC|BSC|AFC|CSC|ACS|AIC|AEC|NSC|ISC|HKSC|FSF|DFF|BVK|SBC|ADF|AMC|IMAGO)\b/.test(String(t || ""));
+
 export const KIND_LIST = ["Podcast", "Video", ...KINDS_RAW.map((k) => k[0]), "News"];
 
 // "ผู้กำกับภาพยนตร์" (đạo diễn phim) chứa "ผู้กำกับภาพ" (đạo diễn hình ảnh): bỏ trước khi so.

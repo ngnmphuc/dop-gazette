@@ -5,7 +5,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { norm, stripHtml, clip, readJSON, writeLines } from "./lib/util.mjs";
-import { hasStrong, hasFilm, kindOf, nameMatcher, isPromo } from "./lib/classify.mjs";
+import { hasStrong, hasFilm, kindOf, nameMatcher, isPromo, TALKS, hasSociety } from "./lib/classify.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const FEED = path.join(ROOT, "data", "feed");
@@ -17,6 +17,7 @@ const CFG = (await readJSON(path.join(ROOT, "config", "gather.json"), { feeds: [
 const SITE_TYPE = new Map((CFG.siteSearches || []).map((x) => ["Site: " + x.name, x.type || "craft"]));
 // Photography & art sources: RSS feeds and YouTube channels marked art in the config
 const ART = new Set([...(CFG.feeds || []).filter((f) => f.type === "art").map((f) => f.id), ...(CFG.youtube || []).filter((c) => c.section === "art").map((c) => c.id), ...[...SITE_TYPE].filter(([, t]) => t === "art").map(([l]) => l)]);
+const YT = new Map((CFG.youtube || []).map((c) => [c.id, c]));
 // Outlets the reader asked to leave out
 const BLOCK = (CFG.blockDomains || []).map((d) => String(d).toLowerCase().replace(/^www\./, ""));
 const blocked = (x) => {
@@ -40,6 +41,13 @@ function clean(x) {
   const st = SITE_TYPE.get(String(x.f || ""));
   const trusted = st === "craft" || st === "art";
   if (SEARCH.has(x.v) && !trusted && !(hasStrong(text) || (names.length && hasFilm(text)))) return null;
+  // Filtered YouTube channels: the title alone must show cinematography, a watchlist name, or (talks / match) a conversation
+  const ch = x.v === "yt" ? YT.get(x.f) : null;
+  if (ch && ch.filter !== "all" && ch.section !== "art") {
+    const keep = ch.match ? new RegExp(ch.match, "i") : ch.filter === "talks" ? TALKS : null;
+    const tn = match(x.t);
+    if (!((keep && keep.test(x.t)) || hasStrong(x.t) || hasSociety(x.t) || tn.length)) return null;
+  }
   if (names.length) x.n = names; else delete x.n;
   // Stories filed under Photography & art stay there, even if their source was later removed from the config
   x.k = ART.has(x.f) || x.k === "Art" ? "Art" : kindOf(x.t, x.x || "", x.m === "a" ? "audio" : x.m === "v" ? "video" : "text");

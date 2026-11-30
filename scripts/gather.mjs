@@ -14,7 +14,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { norm, hash, clip, canonUrl, cleanUrl, hostOf, titleKey, readJSON, writeLines, writePretty, vnDay, isoOrNull, pool, rotate, sleep } from "./lib/util.mjs";
 import { parseFeed, looksLikeFeed, bingTarget, googleTarget, stripSourceSuffix, fmtDuration, httpsImage, metaImage, feedLinks, htmlLang } from "./lib/feed.mjs";
-import { hasStrong, hasFilm, kindOf, isPromo, isCinePodcast, nameMatcher, langOf, hintLocale, localeFor } from "./lib/classify.mjs";
+import { hasStrong, hasFilm, kindOf, isPromo, isCinePodcast, nameMatcher, langOf, hintLocale, localeFor, TALKS, hasSociety } from "./lib/classify.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const P = (...a) => path.join(ROOT, ...a);
@@ -452,8 +452,6 @@ async function resolveChannel(c, h) {
   return h.channelId;
 }
 
-// Videos kept from "talks" channels even without cinematography words: conversations, roundtables, Q&As, behind the scenes
-const TALKS = /roundtable|round table|in conversation|conversations?\b|q ?& ?a\b|master ?class|panel|podcast|interview|behind[- ]the[- ]scenes|making[- ]of|\bbts\b|featurette|breaks? down|breakdown|notes on a scene|how .{0,40}\b(was|were) (shot|filmed|made|lit)\b/i;
 function youtubeTasks() {
   const live = CFG.youtube.filter((c) => !resting(health(c.id)));
   const pick = rotate(live, state.cur.yt || 0, L.ytPerRun);
@@ -587,9 +585,11 @@ for (const r of raws) {
   if (seen.has(k1) || (k2 && seen.has(k2))) continue;
   const pt = r.pub ? Date.parse(r.pub) : 0;
   if (pt && r.maxAge && NOW_MS - pt > r.maxAge * DAY) continue;
-  const text = r.title + " " + (r.desc || "");
+  // Filtered YouTube channels are judged on the title only: video descriptions list crew credits
+  // ("Director of Photography: …") under every clip, including trivia games and red-carpet videos.
+  const text = r.title + " " + (r.via === "yt" && r.trust === "film" ? "" : r.desc || "");
   const names = matchNames(text);
-  const strong = hasStrong(text);
+  const strong = hasStrong(text) || (r.via === "yt" && hasSociety(r.title));
   let ok;
   if (r.trust === "craft" || r.trust === "art") ok = true;
   else if (r.qname) ok = names.includes(r.qname) && (strong || hasFilm(text) || filmDomain(r.dom || ""));
