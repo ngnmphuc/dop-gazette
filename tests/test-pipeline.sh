@@ -33,17 +33,18 @@ run() { # run <name> [env…] : runs gather-run.sh, prints exit code and the sum
 stage_of() { grep -E "^\| $1 \|" "$W/summary.md" | awk -F'|' '{gsub(/ /,"",$3);print $3}' | head -1; }
 
 echo "Pipeline test in $W"
-D0=$(ref data)
 
 # A. normal run: data unchanged, site published with its fingerprint
 rc=$(run A)
 [ "$rc" = 0 ] && [ "$(stage_of publish)" = ok ] && git -C "$W/remote.git" show gh-pages:site-data.txt >/dev/null 2>&1 && ok "normal run publishes and records site-data.txt" || { bad "normal run (exit $rc, publish $(stage_of publish))"; tail -20 "$W/A.log"; }
-[ "$(ref data)" = "$D0" ] && ok "unchanged data: data branch not rewritten" || bad "data branch rewritten without changes"
+# The first run may save once (indexes rebuilt by this code); from here on the data branch must not move
+D0=$(ref data)
 P1=$(ref gh-pages)
 
-# B. same data again: nothing to publish
+# B. same data again: nothing saved, nothing to publish
 rc=$(run B)
 [ "$rc" = 0 ] && [ "$(stage_of publish)" = skipped ] && [ "$(ref gh-pages)" = "$P1" ] && ok "second run skips publishing (gh-pages serves this data)" || bad "second run (exit $rc, publish $(stage_of publish))"
+[ "$(ref data)" = "$D0" ] && [ "$(stage_of 'save data branch')" = skipped ] && ok "unchanged data: data branch not rewritten" || bad "data branch rewritten without changes"
 
 # C. gather crashes: failure, nothing saved
 rc=$(run C GATHER_CMD="bash -c 'echo crash; exit 3'")
