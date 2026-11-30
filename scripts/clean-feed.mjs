@@ -41,7 +41,8 @@ function clean(x) {
   const trusted = st === "craft" || st === "art";
   if (SEARCH.has(x.v) && !trusted && !(hasStrong(text) || (names.length && hasFilm(text)))) return null;
   if (names.length) x.n = names; else delete x.n;
-  x.k = ART.has(x.f) ? "Art" : kindOf(x.t, x.x || "", x.m === "a" ? "audio" : x.m === "v" ? "video" : "text");
+  // Stories filed under Photography & art stay there, even if their source was later removed from the config
+  x.k = ART.has(x.f) || x.k === "Art" ? "Art" : kindOf(x.t, x.x || "", x.m === "a" ? "audio" : x.m === "v" ? "video" : "text");
   if (JSON.stringify(x) !== before) changed++;
   return x;
 }

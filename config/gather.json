@@ -329,12 +329,6 @@
    "type": "art"
   },
   {
-   "id": "designboom",
-   "name": "designboom",
-   "url": "https://www.designboom.com/feed/",
-   "type": "art"
-  },
-  {
    "id": "live-design",
    "name": "Live Design (stage lighting)",
    "url": "https://www.livedesignonline.com/rss.xml",
@@ -521,11 +515,6 @@
    "id": "yt-british-cinematographer",
    "handle": "britishcinematographer",
    "filter": "all"
-  },
-  {
-   "id": "yt-filmlight",
-   "handle": "FilmLightTV",
-   "filter": "kw"
   },
   {
    "id": "yt-frame-reference-podcast",
