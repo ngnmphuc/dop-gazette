@@ -18,10 +18,10 @@ Mỗi lượt, `scripts/gather.mjs` đọc:
 
 **Chỉ giữ tin về quay phim** (từ 30/11/2026; mục Photography & art và các nguồn nhiếp ảnh, hội hoạ đã bỏ):
 
-- nguồn chỉ nói về quay phim (`"core": true`: ASC, CSC, AFC, Normal Exposure, diễn đàn Cinematography.com, Team Deakins, In Depth Cine, Wandering DP, Frame & Reference, The Cinematography Podcast, Gaffer & Gear, Cullen Kelly…) giữ mọi tin;
+- nguồn chỉ nói về quay phim (`"core": true`: ASC, CSC, AFC, Normal Exposure, Film and Digital Times, diễn đàn Cinematography.com, Team Deakins, In Depth Cine, Wandering DP, Frame & Reference, The Cinematography Podcast, Gaffer & Gear, Cullen Kelly…) giữ mọi tin;
 - nguồn nghề khác (`craft`: British Cinematographer, Cinematography World, Filmmakers Academy, Camerimage, kênh ARRI, Panavision, Aputure…) chỉ giữ tin nói về hình ảnh (máy quay, ánh sáng, ống kính, khuôn hình, màu, hậu trường) hoặc có tên DoP (kể cả dạng "Tên BSC");
 - nguồn thiết bị (`tech`) giữ tin về thiết bị và kỹ thuật quay phim;
-- còn lại (báo điện ảnh, kênh talk, kết quả tìm kiếm) phải có thuật ngữ quay phim, tên DoP trong watchlist hoặc thiết bị quay phim. Podcast tự tìm được tính là nguồn nghề nếu tên chương trình nói về cinematography (chương trình có cả nhiếp ảnh thì không).
+- còn lại (báo điện ảnh, kênh talk, kết quả tìm kiếm) phải có thuật ngữ quay phim, thiết bị quay phim, hoặc tên DoP trong watchlist kèm ngữ cảnh phim (so nguyên từ). Tập podcast tìm theo tên trên Apple Podcasts phải có thuật ngữ quay phim (người dẫn chương trình hay trùng tên DoP). Podcast tự tìm được tính là nguồn nghề nếu tên chương trình nói về cinematography (chương trình có cả nhiếp ảnh thì không).
 
 Tin giữ lại được xếp loại (Interview, Podcast, Video, BTS, Masterclass, Analysis, Film project, Awards, Industry news) theo từ khoá. Mỗi tin ghi số phiên bản luật lúc được xét (`cv`); sửa bộ lọc xong thì tăng `RULES` trong `scripts/lib/classify.mjs` rồi chạy `node scripts/clean-feed.mjs` để xét lại tin cũ (từ tiêu đề và đoạn trích đã lưu). Tin rao giảm giá (Black Friday, Cyber Monday…) luôn bị bỏ. **Dịch sang tiếng Anh:** tin không phải tiếng Anh được dịch tiêu đề và đoạn trích sang tiếng Anh ngay lúc gom (endpoint dịch miễn phí của Google, không cần khoá; tối đa 40 tin mới và 40 tin cũ mỗi lượt). Tiêu đề gốc hiện nhỏ bên dưới; link **Full article in English** mở cả bài qua Google Dịch. Endpoint này không chính thức: nếu bị chặn thì tin giữ nguyên tiếng gốc và được dịch lại ở lượt sau. Tắt bằng `"translate": false` trong `config/gather.json`.
 

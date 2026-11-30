@@ -618,8 +618,10 @@ for (const r of raws) {
   if (r.trust === "core") ok = true;
   else if (r.trust === "craft") ok = strong || tech || names.length > 0 || craftWords(text) || techTags(text).length > 0;
   else if (r.trust === "tech") ok = strong || names.length > 0 || tech;
-  else if (r.qname) ok = names.includes(r.qname) && (strong || hasFilm(text) || filmDomain(r.dom || "") || tech);
-  else ok = strong || (names.length > 0 && (hasFilm(text) || r.via === "yt")) || tech; // a watchlist DoP in a video title is enough
+  // Podcast episodes found by a watchlist name need a cinematography term: hosts share names with DoPs
+  // ("Ben Davis & Kelly K Show"), and their shows talk about movies too.
+  else if (r.qname) ok = names.includes(r.qname) && (strong || tech || (r.via !== "itunes" && (hasFilm(text) || filmDomain(r.dom || ""))));
+  else ok = strong || tech || (names.length > 0 && r.via !== "itunes" && (hasFilm(text) || r.via === "yt")); // a watchlist DoP in a video title is enough
   if (!ok) continue;
   const media = r.media || (r.via === "yt" ? "video" : "text");
   const kind = kindOf(r.title, r.desc || "", media);

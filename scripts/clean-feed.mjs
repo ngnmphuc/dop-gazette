@@ -82,7 +82,7 @@ function clean(x) {
     mode === "core" ? true
     : mode === "craft" ? strong || tech || nb.length > 0 || craftWords(body) || tags.length > 0
     : mode === "tech" ? strong || tech || nb.length > 0
-    : strong || tech || (nb.length > 0 && (x.v === "yt" || hasFilm(body) || filmDomain(dom))); // a watchlist DoP in a video title is enough
+    : strong || tech || (nb.length > 0 && x.v !== "itunes" && (x.v === "yt" || hasFilm(body) || filmDomain(dom))); // a watchlist DoP in a video title is enough; podcast episodes found by name need a cinematography term
   if (!ok) return null;
   // Technical topics (Tech tab), vertical Shorts (Reels), watchlist names, kind
   if (tags.length) x.tg = tags; else delete x.tg;

@@ -23,15 +23,21 @@ const STRONG = STRONG_RAW.map(fold);
 // Hiệp hội viết sau tên: "Roger Deakins, ASC, BSC".
 const SOCIETY = /,\s*(asc|bsc|afc|csc|acs|aic|aec|nsc|isc|hksc|ssc|fsf|dff|bvk|psc|sbc|adf|amc|ccc|tsc|nzcs|sasc|imago|gsc)\b/i;
 
-// Ngữ cảnh điện ảnh: dùng khi tin chỉ khớp tên người (tên dễ trùng với người ngoài ngành). Không dùng các từ chung
-// như "podcast", "episode", "interview", "director", "festival": tập podcast tuyển dụng có khách tên Ben Richardson không phải tin quay phim.
+// Ngữ cảnh điện ảnh: dùng khi tin chỉ khớp tên người (tên dễ trùng với người ngoài ngành). So khớp nguyên từ ("arri"
+// không khớp "married", "hbo" không khớp "neighbors", "cine" không khớp "medicine"); dấu * cho phép đuôi (films,
+// filmmaker, movies, cameras…). Không dùng các từ chung như "podcast", "episode", "interview", "director", "festival".
 const FILM_RAW = [
-  "film", "movie", "cinema", "cinemat", "camera", "shot ", "shoot", "lens", "lighting", "frame", "oscar", "academy award", "bafta", "emmy", "cannes",
-  "venice", "berlinale", "series", "netflix", "hbo", "a24", "trailer", "premiere", "screen", "imax", "35mm", "16mm", "65mm", "70mm", "kodak", "arri",
-  "panavision", "anamorphic", "masterclass", "documentary", "sundance", "tiff", "toronto",
-  "phim", "dien anh", "dao dien", "quay", "cine", "pelicula", "filme", "kino", "영화", "映画", "电影", "電影", "ภาพยนตร์", "фильм", "кино",
+  "film*", "movie*", "cinema*", "camera*", "shot", "shots", "shoot", "shoots", "shooting", "lens", "lenses", "lensing", "lensed", "lighting",
+  "frame", "frames", "framing", "oscar*", "academy award*", "bafta*", "emmy", "emmys", "cannes", "venice", "berlinale", "series", "netflix",
+  "hbo", "a24", "trailer*", "premiere*", "screen", "screens", "screening*", "screenplay*", "screenwriter*", "imax", "35mm", "16mm", "65mm",
+  "70mm", "kodak", "arri", "panavision", "anamorphic", "masterclass*", "documentar*", "sundance", "tiff", "toronto", "hollywood", "cineast*",
+  "phim", "dien anh", "dao dien", "quay phim", "cine", "pelicula*", "filme*", "kino", "영화", "映画", "电影", "電影", "ภาพยนตร์", "фильм", "кино",
 ];
-const FILM = FILM_RAW.map(fold);
+const FILM_RE = new RegExp("(^|[^a-z0-9])(" + FILM_RAW.map((w) => {
+  const open = w.endsWith("*");
+  const f = fold(open ? w.slice(0, -1) : w).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return open ? f + "[a-z0-9]*" : f;
+}).join("|") + ")(?=[^a-z0-9]|$)");
 
 const KINDS_RAW = [
   ["Masterclass", ["masterclass", "master class", "master-class", "workshop", "lecture", "seminar", "keynote", "bai giang", "lop hoc", "clase magistral", "aula magna", "lezione", "wyklad", "мастер-класс", "마스터클래스", "大師班", "大师班", "講義", "講演", "マスタークラス"]],
@@ -59,8 +65,7 @@ export function hasStrong(text) {
 }
 
 export function hasFilm(text) {
-  const t = " " + norm(text) + " ";
-  return FILM.some((k) => t.includes(k));
+  return FILM_RE.test(" " + norm(text) + " ");
 }
 
 /** Chọn loại tin chính: xét tiêu đề trước, rồi mới tới mô tả. media: "audio" | "video" | "text". */
@@ -167,8 +172,8 @@ export const FILM_DOMAINS = ["variety.com", "deadline.com", "hollywoodreporter.c
 // general film outlet through the cinematography filter on their own; "weak" ones only tag stories already kept.
 const TECH_DEF = {
   cam: {
-    strong: ["arri alexa", "alexa 35", "alexa 265", "alexa 65", "alexa mini", "alexa mini lf", "alexa lf", "amira", "arricam", "arriflex", "arriraw", "red komodo", "komodo-x", "v-raptor", "red raptor", "red monstro", "red digital cinema", "redcode", "sony venice", "venice 2", "burano", "sony fx3", "sony fx6", "sony fx9", "fx30", "blackmagic", "ursa cine", "ursa mini", "pocket cinema camera", "bmpcc", "pyxis 6k", "canon c70", "canon c80", "canon c300", "canon c400", "canon c500", "cinema eos", "panavision dxl", "millennium dxl", "dxl2", "panavision millennium", "panaflex", "imax camera", "imax cameras", "imax film camera", "shot on imax", "filmed for imax", "aaton", "moviecam", "phantom flex", "phantom 4k", "freefly ember", "ronin 4d", "kinefinity", "z cam", "nikon zr", "lumix", "varicam", "panavision", "sony rialto", "sony fx5", "eos r5 c", "gfx eterna", "zenmuse", "cinema camera", "cinema cameras", "cine camera", "camera test", "camera tests", "prores raw", "blackmagic raw", "s-log3", "slog3", "log c", "logc4", "global shutter", "open gate", "large format camera", "full-frame sensor", "full frame sensor"],
-    weak: ["gopro", "osmo pocket", "mirrorless", "camera body", "camera package", "large format", "super 35", "dynamic range", "frame rate", "high frame rate", "high-speed camera", "rolling shutter", "native iso", "dual iso", "dual base iso", "sensor", "8k", "6k", "4k raw", "raw recording", "codec", "camera settings"],
+    strong: ["arri alexa", "alexa 35", "alexa 265", "alexa 65", "alexa mini", "alexa mini lf", "alexa lf", "amira", "arricam", "arriflex", "arriraw", "red komodo", "komodo-x", "v-raptor", "red raptor", "red monstro", "red digital cinema", "redcode", "sony venice", "venice 2", "burano", "sony fx3", "sony fx6", "sony fx9", "fx30", "blackmagic camera", "blackmagic cinema camera", "blackmagic pyxis", "blackmagic ursa", "ursa cine", "ursa mini", "pocket cinema camera", "bmpcc", "pyxis 6k", "z cinema", "shx1", "au-shx1", "video assist", "video tap", "canon c70", "canon c80", "canon c300", "canon c400", "canon c500", "cinema eos", "panavision dxl", "millennium dxl", "dxl2", "panavision millennium", "panaflex", "imax camera", "imax cameras", "imax film camera", "shot on imax", "filmed for imax", "aaton", "moviecam", "phantom flex", "phantom 4k", "freefly ember", "ronin 4d", "kinefinity", "z cam", "nikon zr", "varicam", "panavision", "sony rialto", "sony fx5", "eos r5 c", "gfx eterna", "zenmuse", "cinema camera", "cinema cameras", "cine camera", "camera test", "camera tests", "prores raw", "blackmagic raw", "s-log3", "slog3", "log c", "logc4", "global shutter", "open gate", "large format camera", "full-frame sensor", "full frame sensor"],
+    weak: ["lumix", "blackmagic", "gopro", "osmo pocket", "mirrorless", "camera body", "camera package", "large format", "super 35", "dynamic range", "frame rate", "high frame rate", "high-speed camera", "rolling shutter", "native iso", "dual iso", "dual base iso", "sensor", "8k", "6k", "4k raw", "raw recording", "codec", "camera settings"],
   },
   lens: {
     strong: ["anamorphic", "cine lens", "cine lenses", "cine prime", "cine primes", "prime lens", "prime lenses", "zoom lens", "cooke optics", "cooke lenses", "cooke s4", "cooke s7", "cooke s8", "cooke panchro", "cooke anamorphic", "s8/i", "s7/i", "s4/i", "panchro/i", "full frame plus", "zeiss", "supreme prime", "supreme primes", "master prime", "master primes", "ultra prime", "ultra primes", "signature prime", "signature primes", "signature zoom", "panavision primo", "primo 70", "panaspeed", "ultra panatar", "leitz", "leica thalia", "summilux-c", "summicron-c", "angenieux", "optimo", "fujinon premista", "premista", "atlas lens", "atlas orion", "atlas mercury", "sigma cine", "dzofilm", "laowa", "sirui", "tokina vista", "canon k35", "k35", "super baltar", "baltar", "lomo", "hawk anamorphic", "vantage hawk", "kowa", "iron glass", "detuned", "rehoused", "rehousing", "lens test", "lens tests", "lens choice", "lens choices", "lens package", "vintage lens", "vintage lenses", "vintage glass", "lensed by", "lensing"],
@@ -230,7 +235,7 @@ export function isDeal(title) {
 // Version of the relevance rules. The gatherer judges each story on its full text and records this number (cv);
 // clean-feed only re-checks stories recorded under an older version, from the shorter stored snippet.
 // Bump it when the rules change in a way that should apply to stories already gathered.
-export const RULES = 2;
+export const RULES = 3;
 // Cinematography outlets (ASC, BSC, British Cinematographer, In Depth Cine, Team Deakins…) also post festival,
 // school and business news. Their stories stay when they are about the image: any of these words is enough there.
 // Other sources need a cinematography term (hasStrong), a watchlist DoP or cine-specific gear (techStrong).

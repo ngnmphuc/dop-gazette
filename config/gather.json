@@ -320,6 +320,7 @@
    "name": "Film and Digital Times",
    "url": "https://www.fdtimes.com/feed/",
    "type": "tech",
+   "core": true,
    "lang": "en"
   },
   {
