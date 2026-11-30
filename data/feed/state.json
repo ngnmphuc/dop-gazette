@@ -1,15 +1,15 @@
 {
  "cur": {
-  "pods": 16,
-  "en": 11,
-  "native": 7,
-  "names": 95,
+  "pods": 21,
+  "en": 14,
+  "native": 10,
+  "names": 102,
   "cycle": 0,
-  "names_prev": 95,
-  "feeds": 21,
-  "yt": 37,
-  "it": 1,
-  "itn": 17
+  "names_prev": 102,
+  "feeds": 8,
+  "yt": 53,
+  "it": 2,
+  "itn": 18
  },
  "feeds": {
   "team-deakins": {
@@ -25,8 +25,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:56:45Z",
-   "lastTry": "2026-11-30T03:56:45Z",
+   "lastOk": "2026-11-30T03:57:33Z",
+   "lastTry": "2026-11-30T03:57:33Z",
    "lastErr": ""
   },
   "cinematography-podcast": {
@@ -292,8 +292,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T01:35:48Z",
-   "lastTry": "2026-11-30T01:35:48Z",
+   "lastOk": "2026-11-30T03:57:33Z",
+   "lastTry": "2026-11-30T03:57:33Z",
    "lastErr": ""
   },
   "pod-51fab51d": {
@@ -308,8 +308,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T01:35:48Z",
-   "lastTry": "2026-11-30T01:35:48Z",
+   "lastOk": "2026-11-30T03:57:33Z",
+   "lastTry": "2026-11-30T03:57:33Z",
    "lastErr": ""
   },
   "pod-9b09fca1": {
@@ -324,8 +324,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T01:37:31Z",
-   "lastTry": "2026-11-30T01:37:31Z",
+   "lastOk": "2026-11-30T03:57:33Z",
+   "lastTry": "2026-11-30T03:57:33Z",
    "lastErr": ""
   },
   "pod-3c7e70fe": {
@@ -340,8 +340,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T01:37:31Z",
-   "lastTry": "2026-11-30T01:37:31Z",
+   "lastOk": "2026-11-30T03:57:33Z",
+   "lastTry": "2026-11-30T03:57:33Z",
    "lastErr": ""
   },
   "pod-da1158bd": {
@@ -356,8 +356,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T01:37:31Z",
-   "lastTry": "2026-11-30T01:37:31Z",
+   "lastOk": "2026-11-30T03:57:33Z",
+   "lastTry": "2026-11-30T03:57:33Z",
    "lastErr": ""
   },
   "pod-fd3e4910": {
@@ -463,8 +463,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:27:45Z",
-   "lastTry": "2026-11-30T03:27:45Z",
+   "lastOk": "2026-11-30T03:57:33Z",
+   "lastTry": "2026-11-30T03:57:33Z",
    "lastErr": ""
   },
   "theasc": {
@@ -487,11 +487,11 @@
    "lastMod": "Fri, 27 Nov 2026 15:18:32 GMT",
    "newest": "2026-11-27T12:28:59Z",
    "first": true,
-   "ok": true,
-   "fails": 0,
+   "ok": false,
+   "fails": 1,
    "lastOk": "2026-11-30T03:27:45Z",
-   "lastTry": "2026-11-30T03:27:45Z",
-   "lastErr": ""
+   "lastTry": "2026-11-30T03:57:33Z",
+   "lastErr": "HTTP 502"
   },
   "definition": {
    "name": "Definition Magazine",
@@ -515,8 +515,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:27:45Z",
-   "lastTry": "2026-11-30T03:27:45Z",
+   "lastOk": "2026-11-30T03:57:33Z",
+   "lastTry": "2026-11-30T03:57:33Z",
    "lastErr": ""
   },
   "filmmaker-magazine": {
@@ -531,8 +531,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:56:45Z",
-   "lastTry": "2026-11-30T03:56:45Z",
+   "lastOk": "2026-11-30T03:57:33Z",
+   "lastTry": "2026-11-30T03:57:33Z",
    "lastErr": ""
   },
   "no-film-school": {
@@ -547,8 +547,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:56:45Z",
-   "lastTry": "2026-11-30T03:56:45Z",
+   "lastOk": "2026-11-30T03:57:33Z",
+   "lastTry": "2026-11-30T03:57:33Z",
    "lastErr": "",
    "n": 1
   },
@@ -564,8 +564,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:56:45Z",
-   "lastTry": "2026-11-30T03:56:45Z",
+   "lastOk": "2026-11-30T03:57:33Z",
+   "lastTry": "2026-11-30T03:57:33Z",
    "lastErr": ""
   },
   "indiewire": {
@@ -580,8 +580,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:56:45Z",
-   "lastTry": "2026-11-30T03:56:45Z",
+   "lastOk": "2026-11-30T03:57:33Z",
+   "lastTry": "2026-11-30T03:57:33Z",
    "lastErr": ""
   },
   "variety-artisans": {
@@ -590,14 +590,14 @@
    "type": "film",
    "home": "https://variety.com/v/artisans/feed/",
    "url": "https://variety.com/v/artisans/feed/",
-   "etag": "W/\"b18bf94ab898b3918af33da18563e121\"",
-   "lastMod": "Mon, 30 Nov 2026 01:02:25 GMT",
+   "etag": "W/\"88c6e4d86ce7304693cc479cde1c97f7\"",
+   "lastMod": "Mon, 30 Nov 2026 03:40:58 GMT",
    "newest": "2026-11-28T17:58:00Z",
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:56:45Z",
-   "lastTry": "2026-11-30T03:56:45Z",
+   "lastOk": "2026-11-30T03:57:33Z",
+   "lastTry": "2026-11-30T03:57:33Z",
    "lastErr": ""
   },
   "deadline": {
@@ -1020,8 +1020,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:27:45Z",
-   "lastTry": "2026-11-30T03:27:45Z",
+   "lastOk": "2026-11-30T03:57:33Z",
+   "lastTry": "2026-11-30T03:57:33Z",
    "lastErr": "",
    "n": 3
   },
@@ -1037,8 +1037,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:27:45Z",
-   "lastTry": "2026-11-30T03:27:45Z",
+   "lastOk": "2026-11-30T03:57:33Z",
+   "lastTry": "2026-11-30T03:57:33Z",
    "lastErr": "",
    "n": 1
   },
@@ -1054,8 +1054,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:27:45Z",
-   "lastTry": "2026-11-30T03:27:45Z",
+   "lastOk": "2026-11-30T03:57:33Z",
+   "lastTry": "2026-11-30T03:57:33Z",
    "lastErr": ""
   },
   "auto-camnoir-com": {
@@ -1070,8 +1070,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:27:45Z",
-   "lastTry": "2026-11-30T03:27:45Z",
+   "lastOk": "2026-11-30T03:57:33Z",
+   "lastTry": "2026-11-30T03:57:33Z",
    "lastErr": ""
   },
   "auto-teamdeakins-com": {
@@ -1086,8 +1086,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:27:45Z",
-   "lastTry": "2026-11-30T03:27:45Z",
+   "lastOk": "2026-11-30T03:57:33Z",
+   "lastTry": "2026-11-30T03:57:33Z",
    "lastErr": ""
   },
   "auto-televisual-com": {
@@ -1100,11 +1100,11 @@
    "lastMod": "Fri, 27 Nov 2026 12:38:48 GMT",
    "newest": "2021-10-28T11:21:19Z",
    "first": true,
-   "ok": true,
-   "fails": 0,
+   "ok": false,
+   "fails": 1,
    "lastOk": "2026-11-30T03:27:45Z",
-   "lastTry": "2026-11-30T03:27:45Z",
-   "lastErr": ""
+   "lastTry": "2026-11-30T03:57:33Z",
+   "lastErr": "HTTP 502"
   },
   "yt-asc": {
    "name": "American Cinematographer",
@@ -1133,8 +1133,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:27:45Z",
-   "lastTry": "2026-11-30T03:27:45Z",
+   "lastOk": "2026-11-30T03:57:33Z",
+   "lastTry": "2026-11-30T03:57:33Z",
    "lastErr": ""
   },
   "auto-realscreen-com": {
@@ -1149,8 +1149,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:27:45Z",
-   "lastTry": "2026-11-30T03:27:45Z",
+   "lastOk": "2026-11-30T03:57:33Z",
+   "lastTry": "2026-11-30T03:57:33Z",
    "lastErr": ""
   },
   "auto-bfi-org-uk": {
@@ -1165,8 +1165,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:27:45Z",
-   "lastTry": "2026-11-30T03:27:45Z",
+   "lastOk": "2026-11-30T03:57:33Z",
+   "lastTry": "2026-11-30T03:57:33Z",
    "lastErr": ""
   },
   "frame-and-reference": {},
@@ -1579,8 +1579,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:56:45Z",
-   "lastTry": "2026-11-30T03:56:45Z",
+   "lastOk": "2026-11-30T03:57:33Z",
+   "lastTry": "2026-11-30T03:57:33Z",
    "lastErr": ""
   },
   "yt-sharegrid": {
@@ -1593,8 +1593,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:56:45Z",
-   "lastTry": "2026-11-30T03:56:45Z",
+   "lastOk": "2026-11-30T03:57:33Z",
+   "lastTry": "2026-11-30T03:57:33Z",
    "lastErr": ""
   },
   "yt-directors-guild-of-america": {
@@ -1607,8 +1607,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:56:45Z",
-   "lastTry": "2026-11-30T03:56:45Z",
+   "lastOk": "2026-11-30T03:57:33Z",
+   "lastTry": "2026-11-30T03:57:33Z",
    "lastErr": "",
    "n": 3
   },
@@ -1622,22 +1622,217 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:56:45Z",
-   "lastTry": "2026-11-30T03:56:45Z",
+   "lastOk": "2026-11-30T03:57:33Z",
+   "lastTry": "2026-11-30T03:57:33Z",
    "lastErr": ""
   },
-  "yt-nerdwriter1": {},
-  "yt-thomas-flight": {},
-  "yt-film-riot": {},
-  "yt-unobtainium-photobooks": {},
-  "yt-photo-book-guy": {},
-  "yt-the-photographic-eye": {},
-  "yt-cooph": {},
-  "yt-great-art-explained": {},
-  "yt-the-art-assignment": {},
-  "yt-the-inner-code-of-art": {},
-  "yt-mathieu-stern": {},
-  "yt-magnum-photos": {}
+  "yt-nerdwriter1": {
+   "name": "Nerdwriter1",
+   "kind": "youtube",
+   "type": "film",
+   "home": "https://www.youtube.com/channel/UCJkMlOu7faDgqh4PfzbpLdg",
+   "channelId": "UCJkMlOu7faDgqh4PfzbpLdg",
+   "newest": "2026-11-05T13:30:00Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-30T03:57:33Z",
+   "lastTry": "2026-11-30T03:57:33Z",
+   "lastErr": ""
+  },
+  "yt-thomas-flight": {
+   "name": "Thomas Flight",
+   "kind": "youtube",
+   "type": "film",
+   "home": "https://www.youtube.com/channel/UCUyvQV2JsICeLZP4c_h40kA",
+   "channelId": "UCUyvQV2JsICeLZP4c_h40kA",
+   "newest": "2026-11-28T17:36:12Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-30T03:57:33Z",
+   "lastTry": "2026-11-30T03:57:33Z",
+   "lastErr": ""
+  },
+  "yt-film-riot": {
+   "name": "Film Riot",
+   "kind": "youtube",
+   "type": "film",
+   "home": "https://www.youtube.com/channel/UC6P24bhhCmMPOcujA9PKPTA",
+   "channelId": "UC6P24bhhCmMPOcujA9PKPTA",
+   "newest": "2026-11-19T20:12:20Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-30T03:57:33Z",
+   "lastTry": "2026-11-30T03:57:33Z",
+   "lastErr": ""
+  },
+  "yt-unobtainium-photobooks": {
+   "name": "unobtainium photobooks",
+   "kind": "youtube",
+   "type": "art",
+   "home": "https://www.youtube.com/channel/UC3P1qQ2m48HjYKSBZljwLUw",
+   "channelId": "UC3P1qQ2m48HjYKSBZljwLUw",
+   "newest": "2026-11-29T14:49:55Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-30T03:57:33Z",
+   "lastTry": "2026-11-30T03:57:33Z",
+   "lastErr": "",
+   "n": 5
+  },
+  "yt-photo-book-guy": {
+   "name": "Photo Book Guy",
+   "kind": "youtube",
+   "type": "art",
+   "home": "https://www.youtube.com/channel/UCzjx1mZr9gR_wjIQF4HvYyg",
+   "channelId": "UCzjx1mZr9gR_wjIQF4HvYyg",
+   "ok": false,
+   "fails": 1,
+   "lastTry": "2026-11-30T03:57:33Z",
+   "lastErr": "HTTP 404"
+  },
+  "yt-the-photographic-eye": {
+   "name": "The Photographic Eye",
+   "kind": "youtube",
+   "type": "art",
+   "home": "https://www.youtube.com/channel/UCdQ2jU3p06eoXfrSWchHOrQ",
+   "channelId": "UCdQ2jU3p06eoXfrSWchHOrQ",
+   "newest": "2026-11-27T15:00:10Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-30T03:57:33Z",
+   "lastTry": "2026-11-30T03:57:33Z",
+   "lastErr": "",
+   "n": 4
+  },
+  "yt-cooph": {
+   "name": "COOPH",
+   "kind": "youtube",
+   "type": "art",
+   "home": "https://www.youtube.com/channel/UCn5C6P1rxY6PEU6xUKapbCQ",
+   "channelId": "UCn5C6P1rxY6PEU6xUKapbCQ",
+   "newest": "2026-11-25T16:00:08Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-30T03:57:33Z",
+   "lastTry": "2026-11-30T03:57:33Z",
+   "lastErr": "",
+   "n": 4
+  },
+  "yt-great-art-explained": {
+   "name": "Great Art Explained",
+   "kind": "youtube",
+   "type": "art",
+   "home": "https://www.youtube.com/channel/UCePDFpCr78_qmVtpoB1Axaw",
+   "channelId": "UCePDFpCr78_qmVtpoB1Axaw",
+   "newest": "2026-11-01T19:02:14Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-30T03:57:33Z",
+   "lastTry": "2026-11-30T03:57:33Z",
+   "lastErr": "",
+   "n": 3
+  },
+  "yt-the-art-assignment": {
+   "name": "The Art Assignment",
+   "kind": "youtube",
+   "type": "art",
+   "home": "https://www.youtube.com/channel/UCmQThz1OLYt8mb2PU540LOA",
+   "channelId": "UCmQThz1OLYt8mb2PU540LOA",
+   "newest": "2022-11-18T19:13:18Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-30T03:57:33Z",
+   "lastTry": "2026-11-30T03:57:33Z",
+   "lastErr": ""
+  },
+  "yt-the-inner-code-of-art": {
+   "name": "The Inner Code of Art",
+   "kind": "youtube",
+   "type": "art",
+   "home": "https://www.youtube.com/channel/UCf1y9q0Htl8_cqTh0CtR37Q",
+   "channelId": "UCf1y9q0Htl8_cqTh0CtR37Q",
+   "newest": "2026-11-22T14:45:06Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-30T03:57:33Z",
+   "lastTry": "2026-11-30T03:57:33Z",
+   "lastErr": "",
+   "n": 5
+  },
+  "yt-mathieu-stern": {
+   "name": "Mathieu Stern",
+   "kind": "youtube",
+   "type": "art",
+   "home": "https://www.youtube.com/channel/UCYX22a35sKhA0T6ee7uZfvg",
+   "channelId": "UCYX22a35sKhA0T6ee7uZfvg",
+   "newest": "2026-11-28T15:00:03Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-30T03:57:33Z",
+   "lastTry": "2026-11-30T03:57:33Z",
+   "lastErr": "",
+   "n": 5
+  },
+  "yt-magnum-photos": {
+   "name": "MagnumPhotos",
+   "kind": "youtube",
+   "type": "art",
+   "home": "https://www.youtube.com/@MagnumPhotos",
+   "channelId": "UC9NsCqQDxAgLB7oZZTVwgEQ",
+   "newest": "2007-06-14T11:00:54Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-30T03:57:33Z",
+   "lastTry": "2026-11-30T03:57:33Z",
+   "lastErr": ""
+  },
+  "asc-vimeo": {
+   "name": "American Cinematographer (Vimeo)",
+   "kind": "rss",
+   "type": "craft",
+   "home": "https://vimeo.com/user50567664/videos/rss",
+   "url": "https://vimeo.com/user50567664/videos/rss",
+   "etag": "\"12b14842be22b6bad53fcdfbc7e21152-gzip\"",
+   "lastMod": "Mon, 30 Nov 2026 03:48:01 GMT",
+   "newest": "2026-11-23T20:21:08Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-30T03:57:33Z",
+   "lastTry": "2026-11-30T03:57:33Z",
+   "lastErr": "",
+   "n": 7
+  },
+  "yt-teamdeakins": {},
+  "yt-kodak-film": {},
+  "yt-camerimage-festival": {},
+  "yt-cooke-optics": {},
+  "yt-thr": {},
+  "yt-deadline": {},
+  "yt-vanity-fair": {},
+  "yt-directors-cut": {},
+  "yt-film-roundtable": {},
+  "yt-dvdfilmbonus": {},
+  "yt-filmisnow": {},
+  "yt-behind-the-curtain": {},
+  "yt-fame-focus": {},
+  "yt-shotdeck": {},
+  "yt-learnfrommasters": {},
+  "yt-american-cinematheque": {},
+  "yt-tiff": {},
+  "yt-film-independent": {},
+  "yt-soc": {}
  },
  "eng": {
   "bing": {
@@ -1649,10 +1844,10 @@
   },
   "gnews": {
    "fails": 0,
-   "lastTry": "2026-11-30T03:56:45Z",
-   "lastOk": "2026-11-30T03:56:45Z",
+   "lastTry": "2026-11-30T03:57:33Z",
+   "lastOk": "2026-11-30T03:57:33Z",
    "lastErr": "",
-   "n": 107
+   "n": 127
   }
  },
  "discovered": {
@@ -1875,11 +2070,11 @@
   "emmanuel-lubezki": "2026-11-30T03:27:45Z",
   "erik-messerschmidt": "2026-11-30T03:27:45Z",
   "ernest-r-dickerson": "2026-11-30T03:56:45Z",
-  "freddie-francis": "2026-11-29T19:56:36Z",
-  "freddie-young": "2026-11-29T19:56:36Z",
-  "frederick-elmes": "2026-11-29T19:56:36Z",
-  "geoffrey-unsworth": "2026-11-29T19:56:36Z",
-  "gilbert-taylor": "2026-11-29T20:22:58Z",
+  "freddie-francis": "2026-11-30T03:57:33Z",
+  "freddie-young": "2026-11-30T03:57:33Z",
+  "frederick-elmes": "2026-11-30T03:57:33Z",
+  "geoffrey-unsworth": "2026-11-30T03:57:33Z",
+  "gilbert-taylor": "2026-11-30T03:57:33Z",
   "giuseppe-rotunno": "2026-11-29T20:22:58Z",
   "gordon-willis": "2026-11-29T20:22:58Z",
   "gregg-toland": "2026-11-29T20:22:58Z",
@@ -1942,9 +2137,14 @@
   "evgenia-alexandrova": "2026-11-30T03:56:45Z",
   "fabian-gamper": "2026-11-30T03:56:45Z",
   "fabian-wagner": "2026-11-30T03:56:45Z",
-  "florian-hoffmeister": "2026-11-30T03:56:45Z"
+  "florian-hoffmeister": "2026-11-30T03:56:45Z",
+  "alex-disenhof": "2026-11-30T03:57:33Z",
+  "alexander-dynan": "2026-11-30T03:57:33Z",
+  "alice-brooks": "2026-11-30T03:57:33Z",
+  "galo-olivares": "2026-11-30T03:57:33Z",
+  "gavin-struthers": "2026-11-30T03:57:33Z"
  },
- "updatedAt": "2026-11-30T03:56:45Z",
+ "updatedAt": "2026-11-30T03:57:33Z",
  "config": {
   "feeds": [
    {
@@ -2127,6 +2327,12 @@
     "name": "Live Design (stage lighting)",
     "type": "art",
     "url": "https://www.livedesignonline.com/rss.xml"
+   },
+   {
+    "id": "asc-vimeo",
+    "name": "American Cinematographer (Vimeo)",
+    "type": "craft",
+    "url": "https://vimeo.com/user50567664/videos/rss"
    }
   ],
   "podcasts": [
@@ -2247,10 +2453,10 @@
   ],
   "youtube": [
    {
-    "id": "yt-team-deakins",
-    "handle": "TeamDeakins",
-    "name": "",
-    "channelId": "",
+    "id": "yt-teamdeakins",
+    "handle": "",
+    "name": "Team Deakins",
+    "channelId": "UCgZLGAW5xK5uuuPHOiFX0AA",
     "filter": "all",
     "section": ""
    },
@@ -2258,7 +2464,7 @@
     "id": "yt-in-depth-cine",
     "handle": "InDepthCine",
     "name": "",
-    "channelId": "",
+    "channelId": "UCUodELQsFwF8dq0X-bK9FQQ",
     "filter": "all",
     "section": ""
    },
@@ -2266,7 +2472,7 @@
     "id": "yt-wandering-dp",
     "handle": "WanderingDP",
     "name": "",
-    "channelId": "",
+    "channelId": "UCp11sn-DcMSHl8KE1cqwn6w",
     "filter": "all",
     "section": ""
    },
@@ -2274,7 +2480,7 @@
     "id": "yt-cinematography-database",
     "handle": "CinematographyDatabase",
     "name": "",
-    "channelId": "",
+    "channelId": "UCnw2-4hXY26-W2w9Ja9GBvw",
     "filter": "all",
     "section": ""
    },
@@ -2282,7 +2488,7 @@
     "id": "yt-arri",
     "handle": "ARRIChannel",
     "name": "",
-    "channelId": "",
+    "channelId": "UCtdsiPRhmJoOrhvnFOyVxeQ",
     "filter": "kw",
     "section": ""
    },
@@ -2290,15 +2496,15 @@
     "id": "yt-panavision",
     "handle": "Panavision",
     "name": "",
-    "channelId": "",
+    "channelId": "UCjjsTTWiWbeZGbbxqI0ExVw",
     "filter": "kw",
     "section": ""
    },
    {
-    "id": "yt-kodak",
-    "handle": "KodakMotionPictureFilm",
-    "name": "",
-    "channelId": "",
+    "id": "yt-kodak-film",
+    "handle": "",
+    "name": "Kodak Motion Picture Film",
+    "channelId": "UCbxEq4HrFy8F9CyrUiXPAMw",
     "filter": "kw",
     "section": ""
    },
@@ -2306,7 +2512,7 @@
     "id": "yt-red",
     "handle": "REDDigitalCinema",
     "name": "",
-    "channelId": "",
+    "channelId": "UCbgqb0ODUGP0APcPGVxh-fg",
     "filter": "kw",
     "section": ""
    },
@@ -2314,7 +2520,7 @@
     "id": "yt-no-film-school",
     "handle": "nofilmschool",
     "name": "",
-    "channelId": "",
+    "channelId": "UCM2FoYtC-2PQzMr_gDfQnHg",
     "filter": "kw",
     "section": ""
    },
@@ -2322,7 +2528,7 @@
     "id": "yt-studiobinder",
     "handle": "StudioBinder",
     "name": "",
-    "channelId": "",
+    "channelId": "UCUFoQUaVRt3MVFxqwPUMLCQ",
     "filter": "kw",
     "section": ""
    },
@@ -2330,7 +2536,7 @@
     "id": "yt-bafta",
     "handle": "BAFTA",
     "name": "",
-    "channelId": "",
+    "channelId": "UCtggghgcffr7-OSjiRXRM3Q",
     "filter": "kw",
     "section": ""
    },
@@ -2338,7 +2544,7 @@
     "id": "yt-oscars",
     "handle": "Oscars",
     "name": "",
-    "channelId": "",
+    "channelId": "UCb-vZWBeWA5Q2818JmmJiqQ",
     "filter": "kw",
     "section": ""
    },
@@ -2346,7 +2552,7 @@
     "id": "yt-indiewire",
     "handle": "IndieWire",
     "name": "",
-    "channelId": "",
+    "channelId": "UCtHwCi9Em8nWcpyF4z3aTNw",
     "filter": "kw",
     "section": ""
    },
@@ -2354,7 +2560,7 @@
     "id": "yt-variety",
     "handle": "Variety",
     "name": "",
-    "channelId": "",
+    "channelId": "UCgRQHK8Ttr1j9xCEpCAlgbQ",
     "filter": "kw",
     "section": ""
    },
@@ -2362,23 +2568,23 @@
     "id": "yt-criterion",
     "handle": "CriterionCollection",
     "name": "",
-    "channelId": "",
+    "channelId": "UCAP57cF-FSjJKzzXg7ntPlQ",
     "filter": "kw",
     "section": ""
    },
    {
-    "id": "yt-camerimage",
-    "handle": "camerimage",
-    "name": "",
-    "channelId": "",
+    "id": "yt-camerimage-festival",
+    "handle": "",
+    "name": "Camerimage Festival",
+    "channelId": "UCxsw14nfYCL_R5UyFfxM0vw",
     "filter": "all",
     "section": ""
    },
    {
-    "id": "yt-cooke",
-    "handle": "CookeOpticsTV",
-    "name": "",
-    "channelId": "",
+    "id": "yt-cooke-optics",
+    "handle": "",
+    "name": "Cooke Optics",
+    "channelId": "UC-Ya9gBlwOhRwtloTn1hvbA",
     "filter": "all",
     "section": ""
    },
@@ -2394,7 +2600,7 @@
     "id": "yt-british-cinematographer",
     "handle": "britishcinematographer",
     "name": "",
-    "channelId": "",
+    "channelId": "UC2dFrVTC9HlB_8LkpE6ylVQ",
     "filter": "all",
     "section": ""
    },
@@ -2669,6 +2875,126 @@
     "channelId": "UC9NsCqQDxAgLB7oZZTVwgEQ",
     "filter": "all",
     "section": "art"
+   },
+   {
+    "id": "yt-thr",
+    "handle": "",
+    "name": "The Hollywood Reporter",
+    "channelId": "UCZ8Sxmkweh65HetaZfR8YuA",
+    "filter": "kw",
+    "section": ""
+   },
+   {
+    "id": "yt-deadline",
+    "handle": "",
+    "name": "Deadline Hollywood",
+    "channelId": "UC0fTbhgouDMneMzSluKaXAA",
+    "filter": "kw",
+    "section": ""
+   },
+   {
+    "id": "yt-vanity-fair",
+    "handle": "",
+    "name": "Vanity Fair",
+    "channelId": "UCIsbLox_y9dCIMLd8tdC6qg",
+    "filter": "kw",
+    "section": ""
+   },
+   {
+    "id": "yt-directors-cut",
+    "handle": "",
+    "name": "The Director's Cut (DGA podcast)",
+    "channelId": "UCjQTkqdSMJxBBXnjKGqwcHg",
+    "filter": "all",
+    "section": ""
+   },
+   {
+    "id": "yt-film-roundtable",
+    "handle": "",
+    "name": "Film Roundtable",
+    "channelId": "UCG_rD-lN-l7Bzxklqg8I9rQ",
+    "filter": "talks",
+    "section": ""
+   },
+   {
+    "id": "yt-dvdfilmbonus",
+    "handle": "",
+    "name": "DVDFilmBonus",
+    "channelId": "UCFT_CAnc_fXBlxWBT4minsw",
+    "filter": "talks",
+    "section": ""
+   },
+   {
+    "id": "yt-filmisnow",
+    "handle": "",
+    "name": "FilmIsNow Epic Movie Zone",
+    "channelId": "UCmQynT5NWU3Vsa9t0OGUhcA",
+    "filter": "kw",
+    "section": ""
+   },
+   {
+    "id": "yt-behind-the-curtain",
+    "handle": "",
+    "name": "Behind the Curtain",
+    "channelId": "UC3osNjJeuDdvyALIEP-nh0g",
+    "filter": "talks",
+    "section": ""
+   },
+   {
+    "id": "yt-fame-focus",
+    "handle": "",
+    "name": "Fame Focus",
+    "channelId": "UCfzuJecdM0uhX7HfICewt3Q",
+    "filter": "talks",
+    "section": ""
+   },
+   {
+    "id": "yt-shotdeck",
+    "handle": "",
+    "name": "ShotDeck",
+    "channelId": "UC4Cg2HGoEwe2rYhYXjU-0qw",
+    "filter": "talks",
+    "section": ""
+   },
+   {
+    "id": "yt-learnfrommasters",
+    "handle": "",
+    "name": "LearnFromMasters",
+    "channelId": "UCWjLl5TDZqMZimHbHXk0Wpg",
+    "filter": "talks",
+    "section": ""
+   },
+   {
+    "id": "yt-american-cinematheque",
+    "handle": "",
+    "name": "American Cinematheque",
+    "channelId": "UCRvWis6L5YoyEkYcNk0wG8A",
+    "filter": "talks",
+    "section": ""
+   },
+   {
+    "id": "yt-tiff",
+    "handle": "",
+    "name": "TIFF",
+    "channelId": "UCmUpllWyvJ2eNCbZcNBJb4Q",
+    "filter": "kw",
+    "section": ""
+   },
+   {
+    "id": "yt-film-independent",
+    "handle": "",
+    "name": "Film Independent",
+    "channelId": "UCZWlScCmjiezyIRAybUgXYQ",
+    "filter": "talks",
+    "section": ""
+   },
+   {
+    "id": "yt-soc",
+    "handle": "",
+    "name": "Society of Camera Operators",
+    "channelId": "UCd5A3bv3WrHwAZOWJSKv8Mg",
+    "filter": "all",
+    "section": ""
    }
   ],
   "auto": [
@@ -3017,6 +3343,26 @@
    },
    "filmschool.lodz.pl": {
     "at": "2026-11-30T03:56:45Z",
+    "ok": false,
+    "err": "no RSS found"
+   },
+   "arri.com": {
+    "at": "2026-11-30T03:57:33Z",
+    "ok": false,
+    "err": "no RSS found"
+   },
+   "kodak.com": {
+    "at": "2026-11-30T03:57:33Z",
+    "ok": false,
+    "err": "HTTP 403"
+   },
+   "panavision.com": {
+    "at": "2026-11-30T03:57:33Z",
+    "ok": false,
+    "err": "no RSS found"
+   },
+   "red.com": {
+    "at": "2026-11-30T03:57:33Z",
     "ok": false,
     "err": "no RSS found"
    }

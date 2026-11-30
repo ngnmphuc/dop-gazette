@@ -1,4 +1,5 @@
 [
+{"at":"2026-11-30T03:57:33Z","ms":46349,"req":112,"fail":10,"raw":482,"added":34,"skipped":0,"via":{"gnews":1,"rss":7,"yt":26,"itunes":0},"pods":0,"feedsFound":0,"img":0,"tr":40,"errs":["auto-televisual-com: HTTP 502","cinematography-world: HTTP 502","yt-photo-book-guy: HTTP 404"]},
 {"at":"2026-11-30T03:56:45Z","ms":7176,"req":70,"fail":8,"raw":582,"added":28,"skipped":0,"via":{"gnews":2,"rss":17,"yt":9,"itunes":0},"pods":0,"feedsFound":0,"img":0,"errs":[]},
 {"at":"2026-11-30T03:27:45Z","ms":8404,"req":74,"fail":8,"raw":621,"added":121,"skipped":0,"via":{"gnews":46,"rss":55,"yt":20,"itunes":0},"pods":0,"feedsFound":0,"img":6,"errs":["yt-filmlight: HTTP 404"]},
 {"at":"2026-11-30T02:45:29Z","ms":8579,"req":79,"fail":12,"raw":407,"added":11,"skipped":0,"via":{"bing":0,"gnews":11,"rss":0,"itunes":0},"pods":0,"feedsFound":1,"img":17,"errs":["american-cinematographer-podcast: feed not found on Apple Podcasts"]},
