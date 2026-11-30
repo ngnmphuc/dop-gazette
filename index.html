@@ -22,6 +22,7 @@
    Images come from the sources themselves (RSS, og:image, YouTube, Apple Podcasts); stories without one show as text.
    Festival line-ups come from Wikipedia (data/festivals.json). */
 :root{
+  --player-offset:0px;
   --bg:#FFFFFF;--bg2:#F4F4F1;--ink:#232323;--head:#111111;--mute:#6D6D69;--line:#E3E3DF;
   --brand:#A3132B;--onbrand:#FFFFFF;--link:#0F5299;--tally:#DD2A1E;--ok:#1C7A4A;--warn:#9A6200;
   --gold:#C08A00;--gold-ink:#7A5200;--gold-bg:#FBF1D6;--film:#1D6A88;
@@ -38,9 +39,8 @@
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 html:not(.admin) .admin-only{display:none!important}
-.adminbar{position:fixed;left:max(10px,env(safe-area-inset-left,0px));bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:46;padding:6px 10px;border-radius:999px;background:var(--head);color:var(--bg);font:600 12px/1 var(--f-body);opacity:.85}
+.adminbar{position:fixed;left:max(10px,env(safe-area-inset-left,0px));bottom:calc(12px + var(--player-offset) + env(safe-area-inset-bottom,0px));z-index:46;padding:6px 10px;border-radius:999px;background:var(--head);color:var(--bg);font:600 12px/1 var(--f-body);opacity:.85}
 .adminbar button{border:0;background:none;color:inherit;font:inherit;text-decoration:underline;cursor:pointer;padding:0}
-body.has-player .adminbar{bottom:calc(126px + env(safe-area-inset-bottom,0px))}
 .bk{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 14px}
 .bk label{cursor:pointer}
 .bk input:focus-visible+span,.bk label:focus-within{outline:2px solid var(--link)}
@@ -606,7 +606,7 @@ a.chip[aria-current="page"]{background:var(--head);border-color:var(--head);colo
     <div class="pagehead"><h1 id="listTitle"></h1><span id="listSub"></span></div>
     <div id="listInfo" hidden></div>
     <div class="wpanel" id="watchPanel" hidden>
-      <div class="admin-only"><h2>Add a cinematographer</h2>
+      <div class="admin-only" hidden><h2>Add a cinematographer</h2>
       <form class="addf" id="addForm" autocomplete="off">
         <input id="addName" type="text" maxlength="60" placeholder="Name, e.g. Hoyte van Hoytema" aria-label="Cinematographer's name" required>
         <input id="addHints" type="text" maxlength="200" placeholder="Other spellings (optional): ko:홍경표, Kyung-pyo Hong" aria-label="Other spellings">
@@ -641,11 +641,6 @@ a.chip[aria-current="page"]{background:var(--head);border-color:var(--head);colo
 
   <section class="view" id="v-festival" hidden><div id="festBox"></div></section>
 
-  <section class="view" id="v-picks" hidden inert data-retired="Editor's Picks now live in the Archive">
-    <div class="pagehead"><h1>Editor's Picks</h1><span id="picksSub"></span></div>
-    <p class="sub2">Summaries written earlier, each checked against the source page. This section is no longer updated: the site now gathers news automatically.</p>
-    <div id="picksList"></div>
-  </section>
 
   <section class="view" id="v-article" hidden><div class="artwrap"><div id="artBox"></div><aside class="side" id="artSide"></aside></div></section>
   <section class="view" id="v-reels" hidden aria-label="Reels">
@@ -708,7 +703,7 @@ a.chip[aria-current="page"]{background:var(--head);border-color:var(--head);colo
 
 <footer class="foot"><div class="wrap">
   <div><a class="logo" href="#home" aria-label="The DoP Gazette, home"><b>DoP</b><span>Gazette</span></a><p>Stories are gathered automatically from the press, podcasts, YouTube, Google News and Bing News in many languages, about every 30 minutes: reload the page for the newest. The lists carry cinematography only; general film news from the same film outlets sits in the separate Film news blocks. Tap a headline to read the story here: videos and podcasts play in the page, and article text is fetched from the original page when you open it (it is not stored on this site). The source name next to each story opens the original. Images and content belong to their publishers. Festival line-ups, genres and posters come from Wikipedia and Wikidata; posters belong to their owners. Code and data: <a href="https://github.com/ngnmphuc/dop-gazette" target="_blank" rel="noopener noreferrer">github.com/ngnmphuc/dop-gazette</a>.</p></div>
-  <nav class="fl-links" id="footLinks" aria-label="Archive and system"><a href="#archive">Archive</a><a href="#sources" class="admin-only">Sources</a><a href="#log" class="admin-only">Gather Log</a></nav>
+  <nav class="fl-links" id="footLinks" aria-label="Archive and system"><a href="#archive">Archive</a><a href="#sources" class="admin-only" hidden>Sources</a><a href="#log" class="admin-only" hidden>Gather Log</a></nav>
 </div></footer>
 <div class="player" id="player" hidden>
   <img class="pl-art" id="plArt" alt="" referrerpolicy="no-referrer" hidden>
@@ -719,7 +714,7 @@ a.chip[aria-current="page"]{background:var(--head);border-color:var(--head);colo
   <audio id="plAudio" preload="metadata"></audio>
 </div>
 <button class="toast" id="toast" type="button" hidden></button>
-<div class="adminbar admin-only" role="status">Admin mode · <button type="button" id="adminExit">Exit</button></div>
+<div class="adminbar admin-only" role="status" hidden>Admin mode · <button type="button" id="adminExit">Exit</button></div>
 
 <script>
 (function(){
@@ -1275,7 +1270,6 @@ function loadDay(k){
 }
 
 /* ---------- picks, story page ---------- */
-function renderPicks(){$("picksSub").textContent=plural(D.arts.length,"story","stories");$("picksList").innerHTML=D.arts.length?D.arts.map(pickRow).join(""):'<p class="empty">No stories.</p>'}
 function renderArticle(id){
   var a=D.arts.filter(function(x){return x.id===id})[0],box=$("artBox");
   $("artSide").innerHTML=justIn("");
@@ -1375,8 +1369,29 @@ function loadText(x,quiet){
     return fetchText(u).then(function(r){rdMem[x.id]=r;rdCachePut(x.id,r);if(rdFor===x.id)showText(x,r,quiet)},function(e){if(rdFor===x.id&&!quiet)showFail(x,e)});
   });
 }
-function tfetch(url,opt,ms){var ctl=new AbortController(),t=setTimeout(function(){ctl.abort()},ms);opt=opt||{};opt.signal=ctl.signal;return fetch(url,opt).then(function(r){clearTimeout(t);return r},function(e){clearTimeout(t);throw new Error(e&&e.name==="AbortError"?"timed out":"network")})}
-function fetchText(u){return loadPurify().catch(function(){}).then(function(){return tryWp(u)}).catch(function(){return tryJina(u)})}
+// fetch with a timeout; `stop` (an AbortSignal) cancels it early when another source already answered
+function tfetch(url,opt,ms,stop){
+  var ctl=new AbortController(),t=setTimeout(function(){ctl.abort()},ms);opt=opt||{};opt.signal=ctl.signal;
+  if(stop){if(stop.aborted)ctl.abort();else stop.addEventListener("abort",function(){ctl.abort()})}
+  return fetch(url,opt).then(function(r){clearTimeout(t);return r},function(e){clearTimeout(t);throw new Error(stop&&stop.aborted?"cancelled":e&&e.name==="AbortError"?"timed out":"network")});
+}
+// Both sources race: the site's own WordPress API first (fast, 8 s), Jina Reader 1.5 s later (or at once if the
+// WordPress try already failed; 14 s). The first good text wins and the other request is cancelled. A clear refusal
+// (401, 403, 429, 451) fails that source at once, so the fallback card comes as soon as both are out.
+function fetchText(u){
+  return loadPurify().catch(function(){}).then(function(){
+    var stop=new AbortController(),jinaGo;
+    var startJ=new Promise(function(res){jinaGo=res;setTimeout(res,1500)});
+    var wp=tryWp(u,stop.signal).catch(function(e){jinaGo();throw e});
+    var jina=startJ.then(function(){if(stop.signal.aborted)throw new Error("cancelled");return tryJina(u,false,stop.signal)});
+    return anyOf([wp,jina]).then(function(r){stop.abort();return r},function(errs){throw(errs[1]&&errs[1].message!=="cancelled"?errs[1]:errs[0])||new Error("no article")});
+  });
+}
+// Promise.any with a fallback for older browsers: first fulfilled value, or the list of errors
+function anyOf(ps){
+  if(Promise.any)return Promise.any(ps).catch(function(e){throw(e&&e.errors)||[e]});
+  return new Promise(function(res,rej){var n=ps.length,errs=[];ps.forEach(function(p,i){p.then(res,function(e){errs[i]=e;if(--n===0)rej(errs)})})});
+}
 function wpApi(u){
   var x;try{x=new URL(u)}catch(e){return""}
   if(NOT_WP.test(x.hostname.replace(/^www\./,"")))return"";
@@ -1387,9 +1402,9 @@ function wpApi(u){
   return x.origin+"/wp-json/wp/v2/posts?slug="+encodeURIComponent(decodeURIComponent(last))+"&"+f;
 }
 function decodeEnt(s){var t=od.createElement("textarea");t.innerHTML=String(s||"");return t.value}
-function tryWp(u){
+function tryWp(u,stop){
   var api=wpApi(u);if(!api)return Promise.reject(new Error("not WordPress"));
-  return tfetch(api,{credentials:"omit",headers:{Accept:"application/json"}},RD_TIMEOUT).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(function(j){
+  return tfetch(api,{credentials:"omit",headers:{Accept:"application/json"}},RD_TIMEOUT,stop).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(function(j){
     var p=Array.isArray(j)?j[0]:j,html=p&&p.content&&p.content.rendered;
     if(!html||html.replace(/<[^>]+>/g,"").replace(/\s+/g," ").length<300)throw new Error("no text");
     return{h:sanitize(html,u),via:"wp",t:decodeEnt(p.title&&p.title.rendered)};
@@ -1402,15 +1417,14 @@ function loadReadability(){
   return rdLib;
 }
 // Jina Reader answers in JSON; its own refusals (rate limit, quota) are retried once after a short pause
-function tryJina(u,again){
-  return tfetch(JINA+u,{headers:{Accept:"application/json","X-Return-Format":"html","X-Remove-Selector":RD_REMOVE}},JINA_TIMEOUT).then(function(r){
+function tryJina(u,again,stop){
+  return tfetch(JINA+u,{headers:{Accept:"application/json","X-Return-Format":"html","X-Remove-Selector":RD_REMOVE}},JINA_TIMEOUT,stop).then(function(r){
     if(r.status===429||r.status===401||r.status===402||r.status===403||r.status===451||r.status>=500)return r.json().catch(function(){return{}}).then(function(j){
       var e=new Error(r.status===429?"busy":r.status>=500?"service":"service-refused");e.code=r.status;e.detail=String((j&&(j.readableMessage||j.message))||"").replace(/\s+/g," ").slice(0,160);throw e;
     });
     return r.json().catch(function(){throw new Error("no answer")});
   }).catch(function(e){
-    if(!again&&e.message==="busy")return new Promise(function(res){setTimeout(res,1800)}).then(function(){return tryJina(u,true)});
-    throw e;
+    throw e;// refusals (401, 403, 429, 451) fail at once: no retry, the fallback card shows sooner
   }).then(function(j){
     var d=(j&&j.data)||{},html=String(d.html||""),title=String(d.title||"");
     if(!html)throw new Error(j&&+j.code===403?"refused":"no answer");
@@ -1818,23 +1832,41 @@ function renderPods(){
 // The archive's search index (data/feed/search/index.json and one file per month, from scripts/build-indexes.mjs)
 // loads only when Search is opened or typed into, once per visit, and stays in memory.
 var SX=null,sxP=null;
+// Stage 1 (on opening Search): the month list and the 3 newest months, for instant results. Stage 2: the older months,
+// two at a time, as soon as the reader types (or a few seconds later), so a long archive never fires dozens of
+// requests at once.
+var sxOld=null;
+function addSx(list){list.forEach(function(e){if(e&&typeof e.id==="string"&&!SX.seen.has(e.id)){SX.seen.add(e.id);e._h=norm([e.t,e.te,e.s,(e.n||[]).join(" "),KIND_LABEL[e.k]||e.k].join(" "));SX.list.push(e)}})}
 function loadSearchIndex(){
   if(sxP)return sxP;
   sxP=getJSON("feed/search/index.json").then(function(ix){
-    var months=Array.isArray(ix&&ix.months)?ix.months.map(function(m){return m[0]}).filter(function(m){return/^\d{4}-\d{2}$/.test(m)}):[];
-    return settle(months.map(function(m){return getJSON("feed/search/"+m+".json")})).then(function(r){
-      var L=[];r.forEach(function(x){if(x.ok&&Array.isArray(x.v))x.v.forEach(function(e){if(e&&typeof e.id==="string"){e._h=norm([e.t,e.te,e.s,(e.n||[]).join(" "),KIND_LABEL[e.k]||e.k].join(" "));L.push(e)}})});
-      SX={list:L,total:(ix&&ix.total)||L.length};
+    var months=Array.isArray(ix&&ix.months)?ix.months.map(function(m){return m[0]}).filter(function(m){return/^\d{4}-\d{2}$/.test(m)}).sort().reverse():[];
+    SX={list:[],seen:new Set(),total:(ix&&ix.total)||0,months:months.length,loadedMonths:0,rest:months.slice(3)};
+    return settle(months.slice(0,3).map(function(m){return getJSON("feed/search/"+m+".json")})).then(function(r){
+      r.forEach(function(x){if(x.ok&&Array.isArray(x.v)){addSx(x.v);SX.loadedMonths++}});
       if(ui.r.v==="search")renderSearch();
+      if(SX.rest.length)setTimeout(loadOlderSearch,4000);
     });
-  }).catch(function(){sxP=null;SX={list:[],total:0,failed:true};if(ui.r.v==="search")renderSearch()});
+  }).catch(function(){sxP=null;SX={list:[],seen:new Set(),total:0,failed:true,rest:[]};if(ui.r.v==="search")renderSearch()});
   return sxP;
+}
+function loadOlderSearch(){
+  if(sxOld||!SX||!SX.rest||!SX.rest.length)return sxOld;
+  sxOld=(function next(){
+    var batch=SX.rest.splice(0,2);if(!batch.length)return Promise.resolve();
+    return settle(batch.map(function(m){return getJSON("feed/search/"+m+".json")})).then(function(r){
+      r.forEach(function(x){if(x.ok&&Array.isArray(x.v)){addSx(x.v);SX.loadedMonths++}});
+      if(ui.r.v==="search"&&ui.q)renderSearch();
+      return next();
+    });
+  })();
+  return sxOld;
 }
 // A story known only from the archive index: enough to list it; opening it goes through the id map (#read-<id>)
 function sxItem(e){return{id:e.id,t:e.t,te:e.te,s:e.s,k:e.k,n:e.n,m:"t",at:e.d+"T12:00:00Z",fromIndex:1}}
 function renderSearch(){
   loadSearchIndex();
-  $("searchNote").textContent=SX&&!SX.failed?"Searches all "+SX.total.toLocaleString("en-GB")+" stories in the archive (titles in their original language and in English, cinematographers, sources, type), the festival and awards line-ups and the film news.":SX&&SX.failed?"The archive index could not be loaded: searching the stories loaded on this device, the festival line-ups and the film news.":"Loading the archive index…";
+  $("searchNote").textContent=SX&&!SX.failed?(SX.rest&&SX.rest.length?"Loading older months… ":"")+"Searches all "+SX.total.toLocaleString("en-GB")+" stories in the archive (titles in their original language and in English, cinematographers, sources, type), the festival and awards line-ups and the film news.":SX&&SX.failed?"The archive index could not be loaded: searching the stories loaded on this device, the festival line-ups and the film news.":"Loading the archive index…";
   if(!ui.q){$("searchCount").textContent="";$("searchBody").innerHTML='<p class="empty">Type a cinematographer, film, topic or source.</p>';return}
   var F=feedAll().filter(function(x){return fhay(x).indexOf(ui.q)>-1});
   var have=new Set(F.map(function(x){return x.id})),loadedIds=new Set(feedAll().map(function(x){return x.id}));
@@ -2068,7 +2100,7 @@ document.addEventListener("keydown",function(e){
 onChip("aMode","data-am",function(v){ui.amode=v});
 function onSearch(e){
   var raw=e.target.value;ui.q=norm(raw.trim());
-  loadSearchIndex();
+  loadSearchIndex().then(function(){if(ui.q)loadOlderSearch()});
   if(ui.r.v!=="search"){if(ui.q)location.hash="search"}else renderSearch();
 }
 $("sq").addEventListener("input",onSearch);
@@ -2181,8 +2213,17 @@ function ensureLogData(){
 function loadFest(){return getJSON("festivals.json").then(function(v){D.fest=v&&Array.isArray(v.festivals)?v:false},function(){D.fest=false})}
 // Error boundary: the news files could not be fetched, or came back broken. Shows a clear message with Retry
 // instead of empty lists and zero counts.
-function showLoadError(msg){$("errMsg").textContent=msg;$("errWrap").hidden=false}
-function hideLoadError(){$("errWrap").hidden=true}
+// With the error banner up and nothing loaded, the empty home blocks (Just in, Most mentioned, festivals,
+// watchlist…) are hidden so only the message and Retry show; they come back with the data.
+function homeBlocks(on){
+  Array.prototype.forEach.call($("v-home").children,function(el){
+    if(el.id==="homeH1")return;
+    if(!on){if(!el.hidden){el.hidden=true;el.dataset.errHidden="1"}}
+    else if(el.dataset.errHidden){el.hidden=false;delete el.dataset.errHidden}
+  });
+}
+function showLoadError(msg){$("errMsg").textContent=msg;$("errWrap").hidden=false;if(!D.flatest.length)homeBlocks(false)}
+function hideLoadError(){$("errWrap").hidden=true;homeBlocks(true)}
 $("errRetry").addEventListener("click",function(){var b=$("errRetry");b.disabled=true;b.textContent="Retrying…";loadAll().then(function(){b.disabled=false;b.textContent="Retry"})});
 function loadAll(){
   var timer=setTimeout(function(){if(!loaded){conn="off";refresh();showLoadError("The server is taking too long to answer. Check your connection and try again.")}},10000);
@@ -2246,8 +2287,18 @@ setInterval(poll,POLL_MS);
 document.addEventListener("visibilitychange",function(){if(!document.hidden&&Date.now()-lastPoll>120000)poll()});
 window.addEventListener("online",function(){if(Date.now()-lastPoll>30000)poll()});
 
-document.documentElement.classList.toggle("admin",admin);
-$("adminExit").addEventListener("click",function(){try{localStorage.removeItem(ADMIN_KEY)}catch(e){}admin=false;document.documentElement.classList.remove("admin");navSig="";refresh();toast("Admin mode is off.")});
+// Owner-only elements ship with hidden in the HTML (no flash for public readers) and are shown here only in owner mode
+function applyAdmin(){document.documentElement.classList.toggle("admin",admin);document.querySelectorAll(".admin-only").forEach(function(el){el.hidden=!admin})}
+applyAdmin();
+// --player-offset follows the podcast player's real height, so fixed items (the admin bar) sit above it
+(function(){
+  var pl=$("player"),root=document.documentElement;
+  function upd(){root.style.setProperty("--player-offset",pl.hidden?"0px":Math.ceil(pl.getBoundingClientRect().height)+"px")}
+  if(window.ResizeObserver)new ResizeObserver(upd).observe(pl);
+  new MutationObserver(upd).observe(pl,{attributes:true,attributeFilter:["hidden"]});
+  window.addEventListener("resize",upd);upd();
+})();
+$("adminExit").addEventListener("click",function(){try{localStorage.removeItem(ADMIN_KEY)}catch(e){}admin=false;applyAdmin();navSig="";refresh();toast("Admin mode is off.")});
 // Backup: saved stories and podcast positions in one versioned JSON file; import checks the file, then merges
 // (no duplicates, nothing deleted; the more recent podcast position wins)
 var BK_VERSION=1;
