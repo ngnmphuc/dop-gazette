@@ -1,7 +1,272 @@
 {
- "updatedAt": "2026-11-30T01:30:48Z",
+ "updatedAt": "2026-11-30T03:27:55Z",
  "source": "Wikipedia (line-ups, awards, film infoboxes) and Wikidata (dates, websites)",
  "festivals": [
+  {
+   "id": "blue-dragon",
+   "name": "Blue Dragon Film Awards",
+   "short": "Blue Dragon",
+   "country": "South Korea",
+   "edition": "47th Blue Dragon Film Awards",
+   "year": 2026,
+   "url": "https://en.wikipedia.org/wiki/47th_Blue_Dragon_Film_Awards",
+   "qid": "",
+   "start": "2026-10-12",
+   "end": "2026-11-25",
+   "site": "",
+   "prize": "Best Film",
+   "sections": [
+    "Best Film"
+   ],
+   "films": [
+    {
+     "t": "Hope",
+     "wp": "Hope (2026 film)",
+     "dir": [
+      "Na Hong-jin"
+     ],
+     "won": [
+      "Best Film",
+      "Best Cinematography and Lighting"
+     ],
+     "nom": [
+      "Best Film",
+      "Best Director",
+      "Best Actor",
+      "Best Supporting Actor",
+      "Best New Actress",
+      "Best Editing",
+      "Best Cinematography and Lighting",
+      "Best Art Direction",
+      "Best Music",
+      "Technical Award",
+      "Audience Choice Award for Most Popular Film"
+     ],
+     "dop": [
+      "Hong Kyung-pyo"
+     ]
+    },
+    {
+     "t": "Colony",
+     "wp": "Colony (2026 film)",
+     "dir": [
+      "Yeon Sang-ho"
+     ],
+     "won": [
+      "Best Supporting Actor"
+     ],
+     "nom": [
+      "Best Film",
+      "Best Director",
+      "Best Supporting Actor",
+      "Best Supporting Actress",
+      "Best Cinematography and Lighting",
+      "Technical Award",
+      "Audience Choice Award for Most Popular Film"
+     ],
+     "dop": [
+      "Byun Bong-sun"
+     ]
+    },
+    {
+     "t": "The World of Love",
+     "wp": "The World of Love",
+     "dir": [
+      "Yoon Ga-eun"
+     ],
+     "won": [
+      "Best Director",
+      "Best New Actress"
+     ],
+     "nom": [
+      "Best Film",
+      "Best Director",
+      "Best Supporting Actress",
+      "Best New Actress",
+      "Best Screenplay"
+     ],
+     "dop": [
+      "Kim Ji-hyun"
+     ]
+    },
+    {
+     "t": "The Assassin(s)",
+     "wp": "The Assassin(s)",
+     "dir": [
+      "Hur Jin-ho"
+     ],
+     "won": [],
+     "nom": [
+      "Best Film",
+      "Best Director",
+      "Best Actor",
+      "Best Supporting Actor",
+      "Best Art Direction",
+      "Audience Choice Award for Most Popular Film"
+     ],
+     "dop": [
+      "Lee Mo-gae"
+     ]
+    },
+    {
+     "t": "The King's Warden",
+     "wp": "The King's Warden",
+     "dir": [
+      "Jang Hang-jun"
+     ],
+     "won": [
+      "Best New Actor",
+      "Audience Choice Award for Most Popular Film"
+     ],
+     "nom": [
+      "Best Film",
+      "Best Director",
+      "Best Actor",
+      "Best Supporting Actress",
+      "Best New Actor",
+      "Best Screenplay",
+      "Best Art Direction",
+      "Audience Choice Award for Most Popular Film"
+     ],
+     "dop": [
+      "Choi Young-hwan"
+     ]
+    }
+   ],
+   "cine": [
+    {
+     "a": "Best Cinematography and Lighting",
+     "who": "Hong Kyung-pyo",
+     "film": "Hope",
+     "winner": true
+    },
+    {
+     "a": "Best Cinematography and Lighting",
+     "who": "Kim Ji-yong",
+     "film": "Possible Love",
+     "winner": false
+    },
+    {
+     "a": "Best Cinematography and Lighting",
+     "who": "Byun Bong-sun",
+     "film": "Colony",
+     "winner": false
+    },
+    {
+     "a": "Best Cinematography and Lighting",
+     "who": "Cho Hyung-rae",
+     "film": "Good News",
+     "winner": false
+    },
+    {
+     "a": "Best Cinematography and Lighting",
+     "who": "Yang Hyun-suk",
+     "film": "Humint",
+     "winner": false
+    }
+   ],
+   "winners": [
+    {
+     "a": "Best Film",
+     "films": [
+      "Hope"
+     ],
+     "who": ""
+    },
+    {
+     "a": "Best Director",
+     "films": [
+      "The World of Love"
+     ],
+     "who": "Yoon Ga-eun"
+    },
+    {
+     "a": "Best Actor",
+     "films": [
+      "Possible Love"
+     ],
+     "who": "Sul Kyung-gu"
+    },
+    {
+     "a": "Best Actress",
+     "films": [
+      "Possible Love"
+     ],
+     "who": "Jeon Do-yeon"
+    },
+    {
+     "a": "Best Supporting Actor",
+     "films": [
+      "Colony"
+     ],
+     "who": "Koo Kyo-hwan"
+    },
+    {
+     "a": "Best Supporting Actress",
+     "films": [
+      "Possible Love"
+     ],
+     "who": "Cho Yeo-jeong"
+    },
+    {
+     "a": "Best New Actor",
+     "films": [
+      "The King's Warden"
+     ],
+     "who": "Park Ji-hoon"
+    },
+    {
+     "a": "Best New Actress",
+     "films": [
+      "The World of Love"
+     ],
+     "who": "Seo Su-bin"
+    },
+    {
+     "a": "Best New Director",
+     "films": [
+      "The Journey to Gyeongju"
+     ],
+     "who": "Kim Mi-jo"
+    },
+    {
+     "a": "Best Screenplay",
+     "films": [
+      "Possible Love"
+     ],
+     "who": "Lee Chang-dong, Oh Jung-mi"
+    },
+    {
+     "a": "Best Editing",
+     "films": [
+      "Good News"
+     ],
+     "who": "Kim Sang-bum"
+    },
+    {
+     "a": "Best Cinematography and Lighting",
+     "films": [
+      "Hope"
+     ],
+     "who": "Hong Kyung-pyo"
+    },
+    {
+     "a": "Best Art Direction",
+     "films": [
+      "Good News"
+     ],
+     "who": "Han Ah-reum"
+    },
+    {
+     "a": "Best Music",
+     "films": [
+      "Pavane"
+     ],
+     "who": "Minhwi Lee"
+    }
+   ],
+   "status": "past"
+  },
   {
    "id": "golden-horse",
    "name": "Golden Horse Awards",
@@ -577,6 +842,231 @@
       "Heysel 85"
      ],
      "who": "Teodora Ana Mihai"
+    }
+   ],
+   "status": "past"
+  },
+  {
+   "id": "apsa",
+   "name": "Asia Pacific Screen Awards",
+   "short": "APSA",
+   "country": "Australia",
+   "edition": "19th Asia Pacific Screen Awards",
+   "year": 2026,
+   "url": "https://en.wikipedia.org/wiki/19th_Asia_Pacific_Screen_Awards",
+   "qid": "Q141431220",
+   "start": "2026-09-09",
+   "end": "2026-10-30",
+   "site": "",
+   "prize": "Best Film",
+   "sections": [
+    "Best Film"
+   ],
+   "films": [
+    {
+     "t": "Guria",
+     "wp": "Guria (film)",
+     "dir": [
+      "Levan Koguashvili"
+     ],
+     "won": [
+      "Best Film"
+     ],
+     "nom": [
+      "Best Film",
+      "Best Cinematography"
+     ],
+     "dop": [
+      "Gigi Samsonadze",
+      "Giorgi Shvelidze"
+     ]
+    },
+    {
+     "t": "9 Temples to Heaven",
+     "wp": "9 Temples to Heaven",
+     "dir": [
+      "Sompot Chidgasornpongse"
+     ],
+     "won": [
+      "Best Director"
+     ],
+     "nom": [
+      "Best Film",
+      "Best Director"
+     ],
+     "dop": [
+      "Jonathan Ricquebourg"
+     ]
+    },
+    {
+     "t": "All of a Sudden",
+     "wp": "All of a Sudden (2026 film)",
+     "dir": [
+      "Ryusuke Hamaguchi"
+     ],
+     "won": [],
+     "nom": [
+      "Best Film",
+      "Best Director",
+      "Best Performance"
+     ],
+     "dop": [
+      "Alan Guichaoua"
+     ]
+    },
+    {
+     "t": "Elephants in the Fog",
+     "wp": "Elephants in the Fog",
+     "dir": [
+      "Abinash Bikram Shah"
+     ],
+     "won": [
+      "Best Performance"
+     ],
+     "nom": [
+      "Best Film",
+      "Best Director",
+      "Best Performance"
+     ],
+     "dop": [
+      "Noé Bach"
+     ]
+    },
+    {
+     "t": "No Good Men",
+     "wp": "No Good Men",
+     "dir": [
+      "Shahrbanoo Sadat"
+     ],
+     "won": [
+      "Jury Grand Prize"
+     ],
+     "nom": [
+      "Best Film",
+      "Best Performance",
+      "Jury Grand Prize"
+     ],
+     "dop": [
+      "Virginie Surdej"
+     ]
+    }
+   ],
+   "cine": [
+    {
+     "a": "Best Cinematography",
+     "who": "Nguyễn Vinh Phúc",
+     "film": "Hearing",
+     "winner": true
+    },
+    {
+     "a": "Best Cinematography",
+     "who": "Batara Goempar",
+     "film": "Four Seasons in Java",
+     "winner": false
+    },
+    {
+     "a": "Best Cinematography",
+     "who": "Emo Weemhoff",
+     "film": "The Burning Giants",
+     "winner": false
+    },
+    {
+     "a": "Best Cinematography",
+     "who": "Gigi Samsonadze and Giorgi Shvelidze",
+     "film": "Guria",
+     "winner": false
+    },
+    {
+     "a": "Best Cinematography",
+     "who": "Warwick Thornton",
+     "film": "Wolfram",
+     "winner": false
+    }
+   ],
+   "winners": [
+    {
+     "a": "Best Film",
+     "films": [
+      "Guria"
+     ],
+     "who": "(), Directed by Levan Koguashvili"
+    },
+    {
+     "a": "Best Director",
+     "films": [
+      "9 Temples to Heaven"
+     ],
+     "who": "Sompot Chidgasornpongse"
+    },
+    {
+     "a": "Best Animated Film",
+     "films": [
+      "The Violinist"
+     ],
+     "who": "(), Directed by Ervin Han, Raúl García"
+    },
+    {
+     "a": "Best Documentary Film",
+     "films": [
+      "One in a Million"
+     ],
+     "who": "(), Directed by Itab Azzam, Jack MacInness"
+    },
+    {
+     "a": "Best Youth Film",
+     "films": [
+      "Big Girls Don't Cry"
+     ],
+     "who": "(), Directed by Paloma Schneideman"
+    },
+    {
+     "a": "Best Cinematography",
+     "films": [
+      "Hearing"
+     ],
+     "who": "Nguyễn Vinh Phúc"
+    },
+    {
+     "a": "Best Performance",
+     "films": [
+      "Elephants in the Fog"
+     ],
+     "who": "Pushpa Thing Lama"
+    },
+    {
+     "a": "Best Screenplay",
+     "films": [
+      "Yesterday the Eye Didn’t Sleep"
+     ],
+     "who": "Rakan Mayasi"
+    },
+    {
+     "a": "Best New Performer",
+     "films": [
+      "The World Before"
+     ],
+     "who": "Sim Su-bin ()"
+    },
+    {
+     "a": "Young Cinema Award",
+     "films": [
+      "Members of the Problematic Family"
+     ],
+     "who": "R Gowtham ()"
+    },
+    {
+     "a": "Jury Grand Prize",
+     "films": [
+      "No Good Men"
+     ],
+     "who": "(), Directed by Shahrbanoo Sadat"
+    },
+    {
+     "a": "Cultural Diversity Award",
+     "films": [
+      "Another Birth"
+     ],
+     "who": "(,, ), Directed and produced by Isabelle Kalandar"
     }
    ],
    "status": "past"
@@ -4902,6 +5392,266 @@
     }
    ],
    "winners": [],
+   "status": "past"
+  },
+  {
+   "id": "asian-film-awards",
+   "name": "Asian Film Awards",
+   "short": "Asian Film Awards",
+   "country": "Hong Kong",
+   "edition": "18th Asian Film Awards",
+   "year": 2025,
+   "url": "https://en.wikipedia.org/wiki/18th_Asian_Film_Awards",
+   "qid": "Q131904915",
+   "start": "2025-01-10",
+   "end": "2025-03-16",
+   "site": "",
+   "prize": "Best Film",
+   "sections": [
+    "Best Film"
+   ],
+   "films": [
+    {
+     "t": "All We Imagine as Light",
+     "wp": "All We Imagine as Light",
+     "dir": [
+      "Payal Kapadia"
+     ],
+     "won": [
+      "Best Film"
+     ],
+     "nom": [
+      "Best Film",
+      "Best Director",
+      "Best Actress",
+      "Best Supporting Actress",
+      "Best Screenplay",
+      "Best Editing"
+     ],
+     "dop": [
+      "Ranabir Das"
+     ]
+    },
+    {
+     "t": "Black Dog",
+     "wp": "Black Dog (2024 film)",
+     "dir": [
+      "Guan Hu"
+     ],
+     "won": [],
+     "nom": [
+      "Best Film",
+      "Best Director",
+      "Best Actor",
+      "Best Production Design",
+      "Best Visual Effects"
+     ],
+     "dop": [
+      "Gao Weizhe"
+     ]
+    },
+    {
+     "t": "Exhuma",
+     "wp": "Exhuma",
+     "dir": [
+      "Jang Jae-hyun"
+     ],
+     "won": [
+      "Best Costume Design",
+      "Best Visual Effects"
+     ],
+     "nom": [
+      "Best Film",
+      "Best Director",
+      "Best Actor",
+      "Best Actress",
+      "Best Newcomer",
+      "Best Screenplay",
+      "Best Original Music",
+      "Best Costume Design",
+      "Best Production Design",
+      "Best Visual Effects",
+      "Best Sound"
+     ],
+     "dop": [
+      "Lee Mo-gae"
+     ]
+    },
+    {
+     "t": "Teki Cometh",
+     "wp": "",
+     "dir": [],
+     "won": [
+      "Best Director"
+     ],
+     "nom": [
+      "Best Film",
+      "Best Director",
+      "Best Actor",
+      "Best Supporting Actress",
+      "Best Cinematography",
+      "Best Costume Design"
+     ],
+     "dop": []
+    },
+    {
+     "t": "Twilight of the Warriors: Walled In",
+     "wp": "Twilight of the Warriors: Walled In",
+     "dir": [
+      "Soi Cheang"
+     ],
+     "won": [
+      "Best Editing",
+      "Best Production Design"
+     ],
+     "nom": [
+      "Best Film",
+      "Best Supporting Actor",
+      "Best Editing",
+      "Best Cinematography",
+      "Best Original Music",
+      "Best Costume Design",
+      "Best Production Design",
+      "Best Visual Effects",
+      "Best Sound"
+     ],
+     "dop": [
+      "Cheng Siu-keung"
+     ]
+    }
+   ],
+   "cine": [
+    {
+     "a": "Best Cinematography",
+     "who": "Hong Kyung-pyo",
+     "film": "Harbin",
+     "winner": true
+    },
+    {
+     "a": "Best Cinematography",
+     "who": "Lu Songye",
+     "film": "My Friend An Delie",
+     "winner": false
+    },
+    {
+     "a": "Best Cinematography",
+     "who": "Aziz Zhambakiyiv",
+     "film": "Shambhala",
+     "winner": false
+    },
+    {
+     "a": "Best Cinematography",
+     "who": "Hidetoshi Shinomiya",
+     "film": "Teki Cometh",
+     "winner": false
+    },
+    {
+     "a": "Best Cinematography",
+     "who": "Cheng Siu-keung",
+     "film": "Twilight of the Warriors: Walled In",
+     "winner": false
+    }
+   ],
+   "winners": [
+    {
+     "a": "Best Film",
+     "films": [
+      "All We Imagine as Light"
+     ],
+     "who": "(India / France / Netherlands / Luxembourg)"
+    },
+    {
+     "a": "Best Director",
+     "films": [
+      "Teki Cometh"
+     ],
+     "who": "Daihachi Yoshida"
+    },
+    {
+     "a": "Best Actor",
+     "films": [
+      "Papa"
+     ],
+     "who": "Sean Lau"
+    },
+    {
+     "a": "Best Actress",
+     "films": [
+      "Santosh"
+     ],
+     "who": "Shahana Goswami"
+    },
+    {
+     "a": "Best Supporting Actor",
+     "films": [
+      "Stranger Eyes"
+     ],
+     "who": "Lee Kang-sheng"
+    },
+    {
+     "a": "Best Supporting Actress",
+     "films": [
+      "Yen and Ai-Lee"
+     ],
+     "who": "Yang Kuei-mei"
+    },
+    {
+     "a": "Best New Director",
+     "films": [
+      "Santosh"
+     ],
+     "who": "/ Sandhya Suri"
+    },
+    {
+     "a": "Best Newcomer",
+     "films": [
+      "Happyend"
+     ],
+     "who": "Hayato Kurihara"
+    },
+    {
+     "a": "Best Screenplay",
+     "films": [
+      "The Seed of the Sacred Fig"
+     ],
+     "who": "Mohammad Rasoulof"
+    },
+    {
+     "a": "Best Editing",
+     "films": [
+      "Twilight of the Warriors: Walled In"
+     ],
+     "who": "Cheung Ka-fai"
+    },
+    {
+     "a": "Best Cinematography",
+     "films": [
+      "Harbin"
+     ],
+     "who": "Hong Kyung-pyo"
+    },
+    {
+     "a": "Best Original Music",
+     "films": [
+      "The Last Dance"
+     ],
+     "who": "Chu Wan Pin"
+    },
+    {
+     "a": "Best Costume Design",
+     "films": [
+      "Exhuma"
+     ],
+     "who": "Choi Yoon-sun"
+    },
+    {
+     "a": "Best Production Design",
+     "films": [
+      "Twilight of the Warriors: Walled In"
+     ],
+     "who": "Kenneth Mak, Chau Sai Hung Ambrose"
+    }
+   ],
    "status": "past"
   }
  ],
