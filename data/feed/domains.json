@@ -488,13 +488,13 @@
   "imdb.com": {
    "s": "IMDb",
    "first": "2026-11-30T03:27:45Z",
-   "n": 3,
+   "n": 4,
    "l": [
     "en"
    ],
-   "last": "2026-11-30T04:03:05Z",
-   "t": "‘Primetime’ Cinematographer & Editor On Making Robert Pattinson Look Like A “Superhero” & Breakdown Viral Meme Catchphrase—The Process",
-   "u": "https://www.imdb.com/news/ni66118110/"
+   "last": "2026-11-30T08:32:56Z",
+   "t": "‘Iron Man’ Cinematographer Matthew Libatique Says AI ‘Could Replace Marvel’ VFX, but They’ll Never ‘Use AI Actors’",
+   "u": "https://www.imdb.com/it/news/ni66088061/"
   },
   "biz.chosun.com": {
    "s": "Chosunbiz",
@@ -1039,7 +1039,18 @@
    ],
    "last": "2026-11-29T17:48:22Z",
    "t": "Фильм Максима и Евгении Арбугаевых победил на международном фестивале Camerimage"
+  },
+  "foro3d.com": {
+   "s": "Foro3D",
+   "first": "2026-11-30T08:32:56Z",
+   "n": 1,
+   "l": [
+    "en"
+   ],
+   "last": "2026-11-30T08:32:56Z",
+   "t": "SNTIENT 2.0: dystopia in LED volume with Unreal Engine 5",
+   "u": "https://foro3d.com/en/2026/noviembre/sntient-20-distopia-en-led-volume-con-unreal-engine-5.html"
   }
  },
- "updatedAt": "2026-11-30T08:28:47Z"
+ "updatedAt": "2026-11-30T08:32:56Z"
 }
