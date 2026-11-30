@@ -206,11 +206,11 @@
   "imdb.com": {
    "s": "IMDb",
    "first": "2026-11-30T03:27:45Z",
-   "n": 2,
+   "n": 3,
    "l": [
     "en"
    ],
-   "last": "2026-11-30T03:27:45Z",
+   "last": "2026-11-30T04:03:05Z",
    "t": "Exclusive | 'Ramayana' Cinematographer Pankaj Kumar: '60 Per Cent of Part 2 Is Already Shot; The VFX is Massive'"
   },
   "1854.photography": {
@@ -276,11 +276,11 @@
   "worldofreel.com": {
    "s": "World of Reel",
    "first": "2026-11-30T03:27:45Z",
-   "n": 2,
+   "n": 4,
    "l": [
     "en"
    ],
-   "last": "2026-11-30T03:27:45Z",
+   "last": "2026-11-30T04:03:05Z",
    "t": "Confirmed: Emmanuel Lubezki Shooting Ben Stiller's ‘Airman' — Louis Garrel and Harry Lawtey Join Jeremy Allen White in A24’s WWII Thriller"
   },
   "magnumphotos.com": {
@@ -755,7 +755,17 @@
    "last": "2026-11-29T17:48:22Z",
    "t": "‘Fatherland’ Wins Top Camerimage Cinematography Prize, ‘Wild Horse Nine’ Takes Audience Award",
    "u": "https://awardswatch.com/fatherland-wins-top-camerimage-cinematography-prize-wild-horse-nine-takes-audience-award/"
+  },
+  "news18.com": {
+   "s": "News18",
+   "first": "2026-11-30T04:03:05Z",
+   "n": 1,
+   "l": [
+    "en"
+   ],
+   "last": "2026-11-30T04:03:05Z",
+   "t": "Ramayana 2: Sunny Deol's Hanuman To Have 'Fabulous Sequences', Cinematographer Teases Grand Visuals"
   }
  },
- "updatedAt": "2026-11-30T04:00:22Z"
+ "updatedAt": "2026-11-30T04:03:05Z"
 }

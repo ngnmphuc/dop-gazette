@@ -1,15 +1,15 @@
 {
  "cur": {
-  "pods": 9,
-  "en": 0,
-  "native": 16,
-  "names": 116,
+  "pods": 14,
+  "en": 3,
+  "native": 19,
+  "names": 123,
   "cycle": 0,
-  "names_prev": 116,
-  "feeds": 12,
-  "yt": 18,
-  "it": 0,
-  "itn": 20
+  "names_prev": 123,
+  "feeds": 30,
+  "yt": 34,
+  "it": 1,
+  "itn": 21
  },
  "feeds": {
   "team-deakins": {
@@ -25,8 +25,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T04:00:22Z",
-   "lastTry": "2026-11-30T04:00:22Z",
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": ""
   },
   "cinematography-podcast": {
@@ -164,8 +164,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:27:45Z",
-   "lastTry": "2026-11-30T03:27:45Z",
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": ""
   },
   "pod-d76ce430": {
@@ -180,8 +180,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:27:45Z",
-   "lastTry": "2026-11-30T03:27:45Z",
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": ""
   },
   "pod-1c416524": {
@@ -196,8 +196,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:56:45Z",
-   "lastTry": "2026-11-30T03:56:45Z",
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": ""
   },
   "pod-249593c1": {
@@ -212,8 +212,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:56:45Z",
-   "lastTry": "2026-11-30T03:56:45Z",
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": ""
   },
   "pod-53d6a720": {
@@ -228,8 +228,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:56:45Z",
-   "lastTry": "2026-11-30T03:56:45Z",
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": ""
   },
   "pod-3749faf7": {
@@ -696,8 +696,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:59:14Z",
-   "lastTry": "2026-11-30T03:59:14Z",
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": ""
   },
   "camerimage": {
@@ -994,8 +994,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:27:45Z",
-   "lastTry": "2026-11-30T03:27:45Z",
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": ""
   },
   "yt-filmlight": {
@@ -1020,8 +1020,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:59:14Z",
-   "lastTry": "2026-11-30T03:59:14Z",
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": "",
    "n": 3
   },
@@ -1037,8 +1037,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:59:14Z",
-   "lastTry": "2026-11-30T03:59:14Z",
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": "",
    "n": 1
   },
@@ -1054,8 +1054,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:59:14Z",
-   "lastTry": "2026-11-30T03:59:14Z",
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": ""
   },
   "auto-camnoir-com": {
@@ -1070,8 +1070,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:59:14Z",
-   "lastTry": "2026-11-30T03:59:14Z",
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": ""
   },
   "auto-teamdeakins-com": {
@@ -1086,8 +1086,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T04:00:22Z",
-   "lastTry": "2026-11-30T04:00:22Z",
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": ""
   },
   "auto-televisual-com": {
@@ -1101,9 +1101,9 @@
    "newest": "2021-10-28T11:21:19Z",
    "first": true,
    "ok": false,
-   "fails": 2,
+   "fails": 3,
    "lastOk": "2026-11-30T03:27:45Z",
-   "lastTry": "2026-11-30T04:00:22Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": "HTTP 502"
   },
   "yt-asc": {
@@ -1133,8 +1133,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T04:00:22Z",
-   "lastTry": "2026-11-30T04:00:22Z",
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": ""
   },
   "auto-realscreen-com": {
@@ -1149,8 +1149,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T04:00:22Z",
-   "lastTry": "2026-11-30T04:00:22Z",
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": ""
   },
   "auto-bfi-org-uk": {
@@ -1214,8 +1214,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:59:14Z",
-   "lastTry": "2026-11-30T03:59:14Z",
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": "",
    "n": 3
   },
@@ -1231,8 +1231,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:59:14Z",
-   "lastTry": "2026-11-30T03:59:14Z",
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": "",
    "n": 12
   },
@@ -1248,8 +1248,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:59:14Z",
-   "lastTry": "2026-11-30T03:59:14Z",
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": "",
    "n": 2
   },
@@ -1265,8 +1265,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:59:14Z",
-   "lastTry": "2026-11-30T03:59:14Z",
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": ""
   },
   "aperture": {
@@ -1281,8 +1281,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:59:14Z",
-   "lastTry": "2026-11-30T03:59:14Z",
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": "",
    "n": 10
   },
@@ -1298,8 +1298,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:59:14Z",
-   "lastTry": "2026-11-30T03:59:14Z",
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": "",
    "n": 10
   },
@@ -1315,8 +1315,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:59:14Z",
-   "lastTry": "2026-11-30T03:59:14Z",
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": "",
    "n": 25
   },
@@ -1349,8 +1349,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:59:14Z",
-   "lastTry": "2026-11-30T03:59:14Z",
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": ""
   },
   "yt-frame-reference-podcast": {
@@ -1363,8 +1363,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:27:45Z",
-   "lastTry": "2026-11-30T03:27:45Z",
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": "",
    "n": 1
   },
@@ -1378,8 +1378,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:27:45Z",
-   "lastTry": "2026-11-30T03:27:45Z",
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": "",
    "n": 3
   },
@@ -1393,8 +1393,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:27:45Z",
-   "lastTry": "2026-11-30T03:27:45Z",
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": ""
   },
   "yt-filmmakers-academy": {
@@ -1407,8 +1407,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:27:45Z",
-   "lastTry": "2026-11-30T03:27:45Z",
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": "",
    "n": 5
   },
@@ -1422,8 +1422,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:27:45Z",
-   "lastTry": "2026-11-30T03:27:45Z",
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": "",
    "n": 3
   },
@@ -1437,8 +1437,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:27:45Z",
-   "lastTry": "2026-11-30T03:27:45Z",
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": "",
    "n": 3
   },
@@ -1452,8 +1452,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:27:45Z",
-   "lastTry": "2026-11-30T03:27:45Z",
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": ""
   },
   "yt-grip-tips": {
@@ -1466,8 +1466,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:27:45Z",
-   "lastTry": "2026-11-30T03:27:45Z",
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": ""
   },
   "yt-cullen-kelly": {
@@ -1480,12 +1480,25 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:27:45Z",
-   "lastTry": "2026-11-30T03:27:45Z",
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": "",
    "n": 5
   },
-  "yt-the-film-look": {},
+  "yt-the-film-look": {
+   "name": "The Film Look",
+   "kind": "youtube",
+   "type": "craft",
+   "home": "https://www.youtube.com/channel/UCG8T8xZYuuiSxa5mOHz2Q2g",
+   "channelId": "UCG8T8xZYuuiSxa5mOHz2Q2g",
+   "newest": "2021-12-03T16:00:22Z",
+   "first": true,
+   "ok": true,
+   "fails": 0,
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
+   "lastErr": ""
+  },
   "yt-media-division": {
    "name": "Media Division",
    "kind": "youtube",
@@ -1496,8 +1509,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:56:45Z",
-   "lastTry": "2026-11-30T03:56:45Z",
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": "",
    "n": 4
   },
@@ -1511,8 +1524,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:56:45Z",
-   "lastTry": "2026-11-30T03:56:45Z",
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": ""
   },
   "yt-dp-30-the-oral-history-of-hollywood": {
@@ -1525,8 +1538,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:56:45Z",
-   "lastTry": "2026-11-30T03:56:45Z",
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": ""
   },
   "yt-go-creative-show": {
@@ -1539,8 +1552,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:56:45Z",
-   "lastTry": "2026-11-30T03:56:45Z",
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": ""
   },
   "yt-wolfcrow": {
@@ -1553,8 +1566,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:56:45Z",
-   "lastTry": "2026-11-30T03:56:45Z",
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": ""
   },
   "yt-hollywood-camera-work": {
@@ -1840,8 +1853,8 @@
    "first": true,
    "ok": true,
    "fails": 0,
-   "lastOk": "2026-11-30T03:59:14Z",
-   "lastTry": "2026-11-30T03:59:14Z",
+   "lastOk": "2026-11-30T04:03:05Z",
+   "lastTry": "2026-11-30T04:03:05Z",
    "lastErr": "",
    "n": 7
   },
@@ -2122,7 +2135,10 @@
    "lastOk": "2026-11-30T04:00:22Z",
    "lastTry": "2026-11-30T04:00:22Z",
    "lastErr": ""
-  }
+  },
+  "auto-blackmagicdesign-com": {},
+  "auto-tw-news-yahoo-com": {},
+  "auto-magnumphotos-com": {}
  },
  "eng": {
   "bing": {
@@ -2134,10 +2150,10 @@
   },
   "gnews": {
    "fails": 0,
-   "lastTry": "2026-11-30T04:00:22Z",
-   "lastOk": "2026-11-30T04:00:22Z",
+   "lastTry": "2026-11-30T04:03:05Z",
+   "lastOk": "2026-11-30T04:03:05Z",
    "lastErr": "",
-   "n": 168
+   "n": 188
   }
  },
  "discovered": {
@@ -2376,7 +2392,7 @@
   "hoyte-van-hoytema": "2026-11-30T04:00:22Z",
   "jack-cardiff": "2026-11-30T04:00:22Z",
   "jack-n-green": "2026-11-30T04:00:22Z",
-  "janusz-kaminski": "2026-11-29T21:50:11Z",
+  "janusz-kaminski": "2026-11-30T04:03:05Z",
   "jarin-blaschke": "2026-11-29T21:50:11Z",
   "jean-yves-escoffier": "2026-11-29T21:50:11Z",
   "jeff-cronenweth": "2026-11-29T21:50:11Z",
@@ -2441,9 +2457,18 @@
   "andrew-droz-palermo": "2026-11-30T04:00:22Z",
   "andrew-dunn": "2026-11-30T04:00:22Z",
   "andrew-wehde": "2026-11-30T04:00:22Z",
-  "j-michael-muro": "2026-11-30T04:00:22Z"
+  "j-michael-muro": "2026-11-30T04:00:22Z",
+  "andrij-parekh": "2026-11-30T04:03:05Z",
+  "anna-franquesa-solano": "2026-11-30T04:03:05Z",
+  "ante-cheng": "2026-11-30T04:03:05Z",
+  "jacques-jouffret": "2026-11-30T04:03:05Z",
+  "jakob-ihre": "2026-11-30T04:03:05Z",
+  "james-hawkinson": "2026-11-30T04:03:05Z",
+  "james-laxton": "2026-11-30T04:03:05Z",
+  "james-whitaker": "2026-11-30T04:03:05Z",
+  "jamie-cairney": "2026-11-30T04:03:05Z"
  },
- "updatedAt": "2026-11-30T04:00:22Z",
+ "updatedAt": "2026-11-30T04:03:05Z",
  "config": {
   "feeds": [
    {
@@ -2788,7 +2813,7 @@
     "handle": "ARRIChannel",
     "name": "",
     "channelId": "UCtdsiPRhmJoOrhvnFOyVxeQ",
-    "filter": "kw",
+    "filter": "all",
     "section": ""
    },
    {
@@ -2796,7 +2821,7 @@
     "handle": "Panavision",
     "name": "",
     "channelId": "UCjjsTTWiWbeZGbbxqI0ExVw",
-    "filter": "kw",
+    "filter": "all",
     "section": ""
    },
    {
@@ -3036,7 +3061,7 @@
     "handle": "",
     "name": "Aputure",
     "channelId": "UCc0D1yh3TGE8dJSLm9VmEdg",
-    "filter": "kw",
+    "filter": "all",
     "section": ""
    },
    {
@@ -3244,7 +3269,7 @@
     "handle": "",
     "name": "ShotDeck",
     "channelId": "UC4Cg2HGoEwe2rYhYXjU-0qw",
-    "filter": "talks",
+    "filter": "all",
     "section": ""
    },
    {
@@ -3260,7 +3285,7 @@
     "handle": "",
     "name": "American Cinematheque",
     "channelId": "UCRvWis6L5YoyEkYcNk0wG8A",
-    "filter": "talks",
+    "filter": "all",
     "section": ""
    },
    {
@@ -3378,6 +3403,33 @@
     "from": "Source list",
     "lang": "en",
     "added": "2026-11-30T04:00:22Z"
+   },
+   {
+    "id": "auto-blackmagicdesign-com",
+    "name": "Blackmagic Design",
+    "url": "https://www.blackmagicdesign.com/rss",
+    "home": "https://www.blackmagicdesign.com",
+    "from": "Source list",
+    "lang": "en",
+    "added": "2026-11-30T04:03:05Z"
+   },
+   {
+    "id": "auto-tw-news-yahoo-com",
+    "name": "Yahoo新聞",
+    "url": "https://tw.news.yahoo.com/rss",
+    "home": "https://tw.news.yahoo.com/",
+    "from": "Seen in search results",
+    "lang": "zh",
+    "added": "2026-11-30T04:03:05Z"
+   },
+   {
+    "id": "auto-magnumphotos-com",
+    "name": "Magnum Photos",
+    "url": "https://magnumphotos.com/feed/",
+    "home": "https://magnumphotos.com/",
+    "from": "Seen in search results",
+    "lang": "en",
+    "added": "2026-11-30T04:03:05Z"
    }
   ],
   "sites": [
@@ -3513,6 +3565,36 @@
     "lang": "en",
     "from": "Source list",
     "added": "2026-11-30T04:00:22Z"
+   },
+   {
+    "id": "auto-blackmagicdesign-com",
+    "name": "Blackmagic Design",
+    "url": "https://www.blackmagicdesign.com/rss",
+    "home": "https://www.blackmagicdesign.com",
+    "type": "film",
+    "lang": "en",
+    "from": "Source list",
+    "added": "2026-11-30T04:03:05Z"
+   },
+   {
+    "id": "auto-tw-news-yahoo-com",
+    "name": "Yahoo新聞",
+    "url": "https://tw.news.yahoo.com/rss",
+    "home": "https://tw.news.yahoo.com/",
+    "type": "film",
+    "lang": "zh",
+    "from": "Seen in search results",
+    "added": "2026-11-30T04:03:05Z"
+   },
+   {
+    "id": "auto-magnumphotos-com",
+    "name": "Magnum Photos",
+    "url": "https://magnumphotos.com/feed/",
+    "home": "https://magnumphotos.com/",
+    "type": "film",
+    "lang": "en",
+    "from": "Seen in search results",
+    "added": "2026-11-30T04:03:05Z"
    }
   ],
   "tried": {
@@ -3715,6 +3797,26 @@
     "at": "2026-11-30T04:00:22Z",
     "ok": false,
     "err": "no RSS found"
+   },
+   "blackmagicdesign.com": {
+    "at": "2026-11-30T04:03:05Z",
+    "ok": true,
+    "feed": "https://www.blackmagicdesign.com/rss"
+   },
+   "1854.photography": {
+    "at": "2026-11-30T04:03:05Z",
+    "ok": false,
+    "err": "HTTP 403"
+   },
+   "magnumphotos.com": {
+    "at": "2026-11-30T04:03:05Z",
+    "ok": true,
+    "feed": "https://magnumphotos.com/feed/"
+   },
+   "tw.news.yahoo.com": {
+    "at": "2026-11-30T04:03:05Z",
+    "ok": true,
+    "feed": "https://tw.news.yahoo.com/rss"
    }
   }
  }
