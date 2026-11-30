@@ -893,7 +893,7 @@ function topWinner(e){
 }
 function festCard(e){
   var tw=topWinner(e),w=tw&&tw.f,nd=(e.films||[]).filter(function(f){return(f.dop||[]).length}).length,n=(e.films||[]).length;
-  return'<article class="fcard'+(e.focus?" focus":"")+'">'+(e.focus?'<span class="focus-tag">The cinematographers’ festival</span>':"")+'<div class="fc-st">'+fStatusHTML(e,true)+tierHTML(e)+"</div>"+'<h3><a href="#festival-'+esc(e.id)+'">'+esc(e.name)+"</a></h3>"+'<div class="ed">'+esc(fRange(e)+(e.country?" · "+e.country:""))+"</div>"+'<div class="top1">'+esc(plural(n,"film","films")+" in competition"+(nd?" · DoP named for "+nd:""))+"</div>"+(w?'<div class="top1"><b>★ '+esc(tw.w)+"</b> "+esc(w.t)+((w.dir||[]).length?", dir. "+esc(w.dir.join(", ")):"")+((w.dop||[]).length?" · DoP "+dopLinks(w.dop):"")+"</div>":(e._st==="past"?"":'<div class="top1">Prizes not announced yet.</div>'))+'<a class="more" href="#festival-'+esc(e.id)+'">Line-up ›</a></article>';
+  return'<article class="fcard'+(e.focus?" focus":"")+'">'+(e.focus?'<span class="focus-tag">The cinematographers’ festival</span>':"")+'<div class="fc-st">'+fStatusHTML(e,true)+tierHTML(e)+"</div>"+'<h3><a href="#festival-'+esc(e.id)+'">'+esc(e.name)+"</a></h3>"+'<div class="ed">'+esc(fRange(e)+(e.country?" · "+e.country:""))+"</div>"+'<div class="top1">'+esc(plural(n,"film","films")+(e.prize?" in competition":" in the line-up")+(nd?" · DoP named for "+nd:""))+"</div>"+(w?'<div class="top1"><b>★ '+esc(tw.w)+"</b> "+esc(w.t)+((w.dir||[]).length?", dir. "+esc(w.dir.join(", ")):"")+((w.dop||[]).length?" · DoP "+dopLinks(w.dop):"")+"</div>":(e._st==="past"?"":'<div class="top1">Prizes not announced yet.</div>'))+'<a class="more" href="#festival-'+esc(e.id)+'">Line-up ›</a></article>';
 }
 function prizeRows(limit,onlyWinners){
   var rows=[];
@@ -948,7 +948,7 @@ function renderFestival(id){
   }
   var body="";
   if(secs.length>1){secs.forEach(function(s){var L=films.filter(function(f){return f.sec===s});if(L.length)body+='<h2 class="fsec">'+esc(s)+" <span>· "+plural(L.length,"film","films")+"</span></h2><ul class=\"films\">"+L.map(filmLi).join("")+"</ul>"})}
-  else body='<h2 class="fsec">'+esc(secs[0]||"Competition")+" <span>· "+plural(films.length,"film","films")+(grid?" nominated":" competing for the "+esc(e.prize))+"</span></h2><ul class=\"films\">"+films.map(filmLi).join("")+"</ul>";
+  else body='<h2 class="fsec">'+esc(secs[0]||"Competition")+" <span>· "+plural(films.length,"film","films")+(grid?" nominated":e.prize?" competing for the "+esc(e.prize):" in the line-up")+"</span></h2><ul class=\"films\">"+films.map(filmLi).join("")+"</ul>";
   var cine=(e.cine||[]).map(function(c){return'<li class="'+(c.winner?"":"nom")+'"><div><span class="pz">'+(c.winner?"★ ":"Nominee · ")+esc(c.a)+'</span><span class="who">'+esc(c.who||"Not listed")+"</span>"+(c.film?" · <i>"+esc(c.film)+"</i>":"")+"</div></li>"}).join("");
   var wins=(e.winners||[]).map(function(w){return'<li><div><span class="pz">'+esc(w.a)+'</span><span class="who">'+esc((w.films||[]).join(" / ")||w.who)+"</span>"+((w.films||[]).length&&w.who?" · "+esc(w.who):"")+"</div></li>"}).join("");
   var nd=films.filter(function(f){return(f.dop||[]).length}).length;
