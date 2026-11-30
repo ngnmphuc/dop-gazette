@@ -48,9 +48,12 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: main
-      - name: Data tests (stop on failure)
+      - name: Rebuild indexes and run data tests (stop on failure)
         run: |
           git fetch -q origin data && git archive FETCH_HEAD | tar -x
+          # Rebuild the indexes (id-map, search, dop-stats) from the archive days with this commit's code, so a change
+          # to the taxonomy or index format reaches the site at once; the archive days themselves are not touched.
+          node scripts/build-indexes.mjs
           node scripts/test-data.mjs
       - name: Build the site
         env:

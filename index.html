@@ -645,7 +645,7 @@ a.chip[aria-current="page"]{background:var(--head);border-color:var(--head);colo
       </form>
       <p class="msg" id="addMsg" role="status" hidden></p>
       <p class="note">This opens a pre-filled issue on GitHub in a new tab. Click <b>Create</b> while signed in as the site's owner: the name is added within a minute, the next gather run searches it first, and its stories appear here. A prefix like <b>ko:</b>, <b>ja:</b>, <b>zh-TW:</b> or <b>vi:</b> searches news in that language. Issues from other GitHub accounts are ignored.</p></div>
-      <p class="note">Last checked: when the gatherer last searched the news for the name. Latest story: the newest story naming them among the stories loaded (about the past two weeks; older ones are in <a href="#search">Search</a>). The personal list comes first in every rotation; names are matched as whole words, with their other spellings.</p>
+      <p class="note">Last checked: when the gatherer last searched the news for the name. Latest story: the newest story naming them in the whole archive (publication date, or the collection date when the source gave none); Stories: how many archive stories name them. <span id="wlScope"></span> Names in <a href="#search">Search</a> find every story. The personal list comes first in every rotation; names are matched as whole words, with their other spellings.</p>
       <details class="grp" data-k="names"><summary><h3>All tracked cinematographers</h3><span class="n"><span id="watchCount">0</span><i class="tg" aria-hidden="true"></i></span></summary>
         <input id="wq" class="search wide" type="search" placeholder="Find a name…" aria-label="Find a name in the watchlist" autocomplete="off">
         <div class="tbl"><table><thead><tr><th>Name</th><th>Other spellings</th><th>Last checked</th><th>Latest story</th><th class="n">Stories</th><th></th></tr></thead><tbody id="watchBody"></tbody></table></div>
@@ -922,7 +922,7 @@ function metaHTML(x,opt){
   opt=opt||{};
   var t=ft(x);
   var names=(x.n||[]).slice(0,3).map(function(n){return'<a class="nm" href="#dop-'+slug(n)+'">'+esc(n)+"</a>"}).join(", ");
-  return'<div class="meta"><a class="k" href="'+(x.fz?"#film-"+catOfItem(x):catHref(catOfItem(x)))+'">'+(x.fz?'<span class="fzp">Film News · </span>':"")+esc(kindTxt(x))+"</a>"+srcA(x)+(t?'<time title="'+esc((ts(x.p)?"Published ":"Gathered ")+dmy(new Date(t))+" "+hm(new Date(t)))+'">'+esc(timeShort(t))+"</time>":"")+(x.du&&x.m==="a"&&!opt.pic?"<span>"+esc(x.du)+"</span>":"")+(x.te?'<span title="'+esc("Original: "+x.t)+'">Translated from '+esc(LANG[x.tr]||LANG[x.l]||x.tr||x.l)+"</span>":x.l&&x.l!=="en"?"<span>"+esc(LANG[x.l]||x.l)+"</span>":"")+(x.old?"<span>Older story</span>":"")+(names?"<span>"+names+"</span>":"")+(ui.r.v==="tech"&&isTech(x)?'<span class="tgs">'+esc(techTagsTxt(x))+"</span>":"")+(opt.noSave?"":saveBtn("f",x.id))+"</div>";
+  return'<div class="meta"><a class="k" href="'+(x.fz?"#film-"+catOfItem(x):catHref(catOfItem(x)))+'">'+(x.fz?'<span class="fzp">Film News · </span>':"")+esc(kindTxt(x))+"</a>"+srcA(x)+(t?'<time title="'+esc((ts(x.p)?"Published ":"Collected ")+dmy(new Date(t))+" "+hm(new Date(t))+(x.pd==="url"?" (date from the article's URL)":ts(x.p)?"":" (publication date unknown)"))+'">'+esc(timeShort(t))+"</time>":"")+(x.du&&x.m==="a"&&!opt.pic?"<span>"+esc(x.du)+"</span>":"")+(x.te?'<span title="'+esc("Original: "+x.t)+'">Translated from '+esc(LANG[x.tr]||LANG[x.l]||x.tr||x.l)+"</span>":x.l&&x.l!=="en"?"<span>"+esc(LANG[x.l]||x.l)+"</span>":"")+(x.old?"<span>Older story</span>":"")+(!ts(x.p)&&x.nd?'<span title="The source gave no publication date; the time shown is when it was collected">Date unknown</span>':"")+(names?"<span>"+names+"</span>":"")+(ui.r.v==="tech"&&isTech(x)?'<span class="tgs">'+esc(techTagsTxt(x))+"</span>":"")+(opt.noSave?"":saveBtn("f",x.id))+"</div>";
 }
 function heroHTML(x){var p=pic(x,true);return'<article class="it hero'+(p?"":" noimg")+arrive(x.id)+'">'+p+"<div><h2>"+titleA(x)+"</h2>"+origHTML(x)+(tx(x)?'<p class="x">'+esc(tx(x))+"</p>":"")+metaHTML(x,{pic:!!p})+"</div></article>"}
 function subHTML(x){var p=pic(x);return'<article class="it sub'+(p?"":" noimg")+arrive(x.id)+'">'+p+"<div><h3>"+titleA(x)+"</h3>"+metaHTML(x,{pic:!!p,noSave:true})+"</div></article>"}
@@ -1271,7 +1271,12 @@ function chipsHTML(list,cur,attr,counts){return[ALL].concat(list).map(function(s
 function renderWatchPanel(){
   var ws=wlNames(),nc=D.fstate&&D.fstate.nameChecked||{},cnt={};
   var lastStory={};
-  feedAll().forEach(function(x){(x.n||[]).forEach(function(n){var k=slug(n),t=ft(x);cnt[k]=(cnt[k]||0)+1;if(t>(lastStory[k]||0))lastStory[k]=t})});
+  // Whole-archive counts from data/feed/dop-stats.json; until it loads (or if it fails) the loaded stories are used and the note says so
+  loadDopStats();
+  var st=D.dst&&D.dst.dops;
+  if(st)Object.keys(st).forEach(function(k){var d=st[k];if(d.totalStories)cnt[k]=d.totalStories;if(d.latestPublishedAt)lastStory[k]=ts(d.latestPublishedAt)});
+  else feedAll().forEach(function(x){(x.n||[]).forEach(function(n){var k=slug(n),t=ft(x);cnt[k]=(cnt[k]||0)+1;if(t>(lastStory[k]||0))lastStory[k]=t})});
+  $("wlScope").textContent=st?"Latest story and Stories count the whole archive ("+(D.dst.days||0)+" archive days"+(D.dst.first?", since "+dmy(new Date(D.dst.first+"T12:00:00")):"")+")."+"":D.dst===false?"Archive-wide counts could not be loaded: Latest story and Stories count only the stories loaded on this page (about the past two weeks).":"Loading archive-wide counts…";
   var wf=ws.filter(function(w){return!ui.wq||norm(w.name+" "+(w.hints||[]).join(" ")).indexOf(ui.wq)>-1}).slice().sort(function(a,b){return(b.fav?1:0)-(a.fav?1:0)||a.name.localeCompare(b.name,"en")});
   $("watchCount").textContent=ws.length;
   $("watchBody").innerHTML=wf.length?wf.map(function(w){var k=slug(w.name);return'<tr><td><a href="#dop-'+k+'">'+esc(w.name)+"</a>"+(w.fav?' <span class="fav" title="Featured">★</span>':"")+(w.added&&Date.now()-ts(w.added)<14*864e5?' <span class="ok-tag">New</span>':"")+'</td><td class="sm">'+esc(hintTxt(w))+"</td>"+(ts(nc[w.id])?'<td class="tm">'+esc(when(ts(nc[w.id])))+"</td>":'<td class="na">Not checked yet</td>')+(lastStory[k]?'<td class="tm">'+esc(dm(new Date(lastStory[k])))+"</td>":'<td class="na">'+(ts(nc[w.id])?"No recent news":"—")+"</td>")+'<td class="n">'+(cnt[k]||"")+'</td><td>'+(admin?'<a class="rm" href="'+esc(issueUrl("remove",w.name))+'" target="_blank" rel="noopener noreferrer" title="Opens a pre-filled GitHub issue">Remove</a>':"")+"</td></tr>"}).join(""):'<tr><td colspan="6">'+(ws.length?"No name matches.":(D.wl===null?"Loading…":"The watchlist is empty."))+"</td></tr>";
@@ -1305,7 +1310,7 @@ function renderList(r){
     var name=findName(r.p);
     title=name||"Cinematographer";
     var w=wlNames().filter(function(x){return slug(x.name)===r.p})[0];
-    if(w){var nc=D.fstate&&D.fstate.nameChecked?D.fstate.nameChecked[w.id]:"";var ig=/^Instagram @([A-Za-z0-9._]+)$/.exec(w.note||"");info='<div class="infobox"><div><b>Tracked cinematographer</b>'+(w.fav?' · <span class="fav">★ Favourite</span>':"")+(ig?' · <a href="https://www.instagram.com/'+esc(ig[1])+'/" target="_blank" rel="noopener noreferrer">Instagram @'+esc(ig[1])+" ↗</a>":"")+(w.hints&&w.hints.length?' · <span class="mute">Other spellings: '+esc(hintTxt(w))+"</span>":"")+(w.note&&!ig?' · <span class="mute">'+esc(w.note)+"</span>":"")+"</div>"+(nc?"<div>Last searched in the news: "+esc(when(ts(nc)))+"</div>":"<div>Not searched yet: the next gather run will look for this name first.</div>")+(admin?'<div style="margin-top:6px"><a class="wbtn quiet" href="'+esc(issueUrl("remove",w.name))+'" target="_blank" rel="noopener noreferrer">Remove from watchlist</a></div>':"")+"</div>"}
+    if(w){var nc=D.fstate&&D.fstate.nameChecked?D.fstate.nameChecked[w.id]:"";var ig=/^Instagram @([A-Za-z0-9._]+)$/.exec(w.note||"");info='<div class="infobox"><div><b>Tracked cinematographer</b>'+(w.fav?' · <span class="fav">★ Favourite</span>':"")+(ig?' · <a href="https://www.instagram.com/'+esc(ig[1])+'/" target="_blank" rel="noopener noreferrer">Instagram @'+esc(ig[1])+" ↗</a>":"")+(w.hints&&w.hints.length?' · <span class="mute">Other spellings: '+esc(hintTxt(w))+"</span>":"")+(w.note&&!ig?' · <span class="mute">'+esc(w.note)+"</span>":"")+"</div>"+(nc?"<div>Last searched in the news: "+esc(when(ts(nc)))+"</div>":"<div>Not searched yet: the next gather run will look for this name first.</div>")+dopStatLine(r.p)+(admin?'<div style="margin-top:6px"><a class="wbtn quiet" href="'+esc(issueUrl("remove",w.name))+'" target="_blank" rel="noopener noreferrer">Remove from watchlist</a></div>':"")+"</div>"}
     else if(name){info=admin?'<div class="infobox"><div><b>Not tracked yet.</b> Add the name to have the gatherer search the news for it every few hours.</div><div style="margin-top:6px"><a class="wbtn" href="'+esc(issueUrl("add",name))+'" target="_blank" rel="noopener noreferrer">+ Add to watchlist</a> <span class="sm">Opens a pre-filled GitHub issue; click Create.</span></div></div>':'<div class="infobox"><div>Stories that mention this cinematographer. The name is not on the tracked list, so only stories found for other reasons appear here.</div></div>'}
     $("listFest").innerHTML=dopFestHTML(r.p);
   }
@@ -1402,7 +1407,7 @@ function renderRead(id){
   var u=safeUrl(x.u),c=catOfItem(x),media=mediaHTML(x),foreign=langOfItem(x)!=="en";
   var rel=feedAll().filter(function(y){return y.id!==x.id&&(x.n||[]).some(function(n){return(y.n||[]).indexOf(n)>-1})}).slice(0,5),relTitle=x.n&&x.n.length?"More about "+x.n[0]:"";
   if(!rel.length){rel=feedAll().filter(function(y){return y.id!==x.id&&y.s&&y.s===x.s}).slice(0,5);relTitle="More from "+(x.s||"this source")}
-  var pubT=ts(x.p),colT=ts(x.at),dates=(pubT?"Published "+dmy(new Date(pubT)):"Publication date not given")+(colT&&(!pubT||Math.abs(colT-pubT)>36e5*36)?" · collected "+dmy(new Date(colT)):"");
+  var pubT=ts(x.p),colT=ts(x.at),dates=(pubT?"Published "+dmy(new Date(pubT))+(x.pd==="url"?" (from the URL)":""):"Publication date not given by the source")+(colT&&(!pubT||Math.abs(colT-pubT)>36e5*36)?" · collected "+dmy(new Date(colT)):"");
   box.innerHTML='<article class="art rd"><nav class="crumb" aria-label="Breadcrumb"><a href="#home">Home</a> › <a href="'+(x.fz?"#film":catHref(c))+'">'+esc(x.fz?"Film News":catCrumb(c))+"</a></nav><h1>"+esc(tt(x))+"</h1>"+origHTML(x)+metaHTML(x)+'<p class="rd-dates">'+esc(dates)+(x.te?" · headline machine-translated":"")+(x.fromIndex?" · from the archive index":"")+"</p>"+media+(media&&tx(x)?'<p class="rd-desc">'+esc(tx(x))+"</p>":"")+'<div class="rd-body" id="rdBody"></div><div class="actions">'+(u?'<a class="cta" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+(x.m==="v"?"Watch":x.m==="a"?"Listen":"Read")+" on "+esc(x.s||host(u))+" ↗</a>":"")+saveBtn("f",x.id,true)+(u&&foreign&&!x.gn?'<a class="rd-gt" href="https://translate.google.com/translate?sl=auto&amp;tl=en&amp;u='+encodeURIComponent(u)+'" target="_blank" rel="noopener noreferrer">Open in Google Translate ↗</a>':"")+'</div><p class="rd-note">Full text is fetched from the original page when you open a story and is not stored on this site. Images and words belong to '+esc(x.s||"the publisher")+".</p>"+(rel.length?'<section class="rel"><h2 class="box-h"><span>'+esc(relTitle)+"</span></h2>"+rel.map(function(y){return rowHTML(y,false,true)}).join("")+"</section>":"")+"</article>";
   $("readSide").innerHTML=justIn(id);
   if(x.m==="t"&&!media)loadText(x,false);
@@ -2239,6 +2244,8 @@ function onSearch(e){
   if(ui.r.v!=="search"){if(ui.q)location.hash="search"}else renderSearch();
 }
 $("sq").addEventListener("input",onSearch);
+// Links carrying data-sq open Search with that query (e.g. "Search all" on a DoP page)
+document.addEventListener("click",function(e){var a=e.target.closest&&e.target.closest("a[data-sq]");if(!a)return;var q=a.getAttribute("data-sq");setTimeout(function(){$("sq").value=q;onSearch({target:$("sq")})},0)});
 $("lq").addEventListener("input",function(e){ui.lq=norm(e.target.value.trim());ui.lim=PAGE;renderList(ui.r)});
 $("aq").addEventListener("input",function(e){ui.aq=norm(e.target.value.trim());renderArchive()});
 $("wq").addEventListener("input",function(e){ui.wq=norm(e.target.value.trim());renderWatchPanel()});
@@ -2322,6 +2329,18 @@ if("serviceWorker" in navigator&&((location.protocol==="https:"&&location.hostna
 }
 
 /* ---------- data ---------- */
+function dopStatLine(k){
+  loadDopStats();
+  var d=D.dst&&D.dst.dops&&D.dst.dops[k];
+  if(!D.dst)return"";
+  if(!d||!d.totalStories)return"<div>No story in the archive names this cinematographer yet.</div>";
+  return"<div>"+d.totalStories+" "+(d.totalStories===1?"story":"stories")+" in the archive · latest: "+(d.latestStoryId?'<a href="#read-'+esc(d.latestStoryId)+'">'+esc(d.latestTitle||"story")+"</a>":"")+(d.latestPublishedAt?" ("+esc(dmy(new Date(ts(d.latestPublishedAt))))+")":"")+' · <a href="#search" data-sq="'+esc(d.name)+'">Search all</a></div>';
+}
+function loadDopStats(){
+  if(D.dst!==undefined)return;
+  D.dst=null;
+  getJSON("feed/dop-stats.json").then(function(d){if(!d||typeof d.dops!=="object")throw new Error("bad dop-stats");D.dst=d},function(){D.dst=false}).catch(function(){D.dst=false}).then(function(){if(ui.r&&(ui.r.v==="watch"||ui.r.v==="dop"))renderList(ui.r)});
+}
 function getJSON(p){return fetch("data/"+p+"?t="+Math.floor(Date.now()/60000),{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
 function settle(ps){return Promise.all(ps.map(function(p){return p.then(function(v){return{ok:true,v:v}},function(e){return{ok:false,e:e}})}))}
 function applyFeed(list,announce){

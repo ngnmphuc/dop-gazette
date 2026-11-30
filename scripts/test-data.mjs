@@ -68,6 +68,13 @@ for (const [id, day] of byId) {
   maps[s] ||= json(D("feed", "id-map", s + ".json")) || {};
   if (maps[s][id] !== day) fail(`id-map/${s}.json: ${id} → ${maps[s][id] || "missing"} (archive: ${day})`);
 }
+for (const s of "0123456789abcdef") {
+  maps[s] ||= json(D("feed", "id-map", s + ".json")) || {};
+  for (const [id, day] of Object.entries(maps[s])) {
+    if (shard(id) !== s) fail(`id-map/${s}.json holds ${id}, which belongs in ${shard(id)}.json`);
+    if (!byId.has(id)) fail(`id-map/${s}.json: ${id} → ${day} is not in the archive days`);
+  }
+}
 const six = json(D("feed", "search", "index.json"));
 if (six) {
   if (six.total !== byId.size) fail(`search index total ${six.total} ≠ ${byId.size} stories in the archive`);
@@ -75,6 +82,37 @@ if (six) {
   for (const [m] of six.months || []) { const L = json(D("feed", "search", m + ".json")); if (!Array.isArray(L)) fail("search month " + m + " is not a list"); else n += L.length; }
   if (n < byId.size) fail(`search months hold ${n} stories, the archive ${byId.size}`);
   if ((six.missing || []).length) warn("archive days missing: " + six.missing.join(", "));
+}
+
+// 4b. Search month schema, months listed in index.json must exist, stray month files, and DoP stats
+const RT = new Set(["camera","lens","film-stock","digital-format","lighting","exposure","composition","framing","blocking","movement","color","filtration","grip","production-design","post","workflow"]);
+const RL = new Set(["core", "craft", "industry", "gear"]);
+if (six) {
+  if (!Array.isArray(six.months)) fail("search/index.json has no months list");
+  const files = fs.existsSync(D("feed", "search")) ? fs.readdirSync(D("feed", "search")).filter((f) => /^\d{4}-\d{2}\.json$/.test(f)) : [];
+  const listedM = new Set((six.months || []).map((m) => m[0]));
+  for (const f of files) if (!listedM.has(f.slice(0, 7))) fail("search/" + f + " is not listed in search/index.json");
+  for (const [m, n] of six.months || []) {
+    if (!/^\d{4}-\d{2}$/.test(m)) { fail("search/index.json lists a malformed month " + m); continue; }
+    const L = json(D("feed", "search", m + ".json"));
+    if (!Array.isArray(L)) continue;
+    if (L.length !== n) fail(`search/index.json says ${n} stories for ${m}, the file has ${L.length}`);
+    for (const e of L) {
+      if (!e || !ID.test(e.id || "") || typeof e.t !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(e.d || "")) { fail(`search/${m}.json: malformed entry ${e && e.id}`); continue; }
+      if (!byId.has(e.id)) fail(`search/${m}.json: ${e.id} is not in the archive days`);
+      if (e.d.slice(0, 7) !== m) fail(`search/${m}.json: ${e.id} dated ${e.d}`);
+      if (e.rl && !RL.has(e.rl)) fail(`search/${m}.json: ${e.id} has unknown relevance ${e.rl}`);
+      for (const t of e.rt || []) if (!RT.has(t)) fail(`search/${m}.json: ${e.id} has unknown topic ${t}`);
+    }
+  }
+}
+const ds = json(D("feed", "dop-stats.json"));
+if (ds) {
+  if (typeof ds.dops !== "object" || !ds.dops) fail("dop-stats.json has no dops object");
+  else for (const [k, d] of Object.entries(ds.dops)) {
+    if (!d || typeof d.name !== "string" || !Number.isInteger(d.totalStories) || d.totalStories < 0) { fail("dop-stats.json: malformed entry " + k); continue; }
+    if (d.totalStories && (!byId.has(d.latestStoryId) || !Date.parse(d.latestPublishedAt || ""))) fail(`dop-stats.json: ${k} latest story ${d.latestStoryId} is not in the archive or has no date`);
+  }
 }
 
 // 5. Festivals

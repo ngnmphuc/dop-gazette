@@ -265,3 +265,68 @@ export function isCineShow(name) {
   const n = norm(String(name || "")).replace(/directors? of photography/g, "dop");
   return /\bcinematograph(y|er|ers)\b|camera department|\bthe dp\b|\bdp podcast\b|\bdops?\b|deakins/.test(n) && !/critique|cinematographe|cinematographie|photograph/.test(n);
 }
+
+// ---------- 16 research topics (inferred, shown as "auto" on the site) ----------
+// Each topic has "sure" terms (set and trade vocabulary that rarely means anything else) and "weak" terms
+// (everyday words such as light, frame, colour, grade, raw) that only count when the same text also talks about
+// cinematography (CINE_CTX). Matching is on whole words, case-insensitive, on the title + snippet (original and English).
+// Research topics are computed when the search index is built, not stored in data/feed, so changing them needs no
+// RULES bump and no clean-feed pass: the next index build relabels the whole archive.
+const CINE_CTX = /\b(cinematograph\w*|director of photography|DoPs?|DPs?|camera\w*|lens\w*|shot on|shooting|filmmak\w*|on set|gaffer|colou?rist|footage|frames? rate|image|visuals?|imax|steadicam|anamorphic)\b/i;
+const W = (s) => new RegExp("(?<![\\p{L}\\p{N}])(?:" + s + ")(?![\\p{L}\\p{N}])", "iu");
+export const RESEARCH_TOPICS = [
+  ["camera", "Camera",
+    W("arri|alexa(?: ?(?:35|65|mini(?: lf)?|lf|265))?|arricam|arriflex|sony venice(?: 2)?|venice 2|burano|sony fx[369]|fx3|fx6|red (?:komodo|v-raptor|raptor|monstro|dragon|helium)|v-raptor|panavision dxl2?|panaflex|millennium xl2?|blackmagic (?:ursa|pyxis|cinema camera)|ursa cine|canon c(?:300|500|70|80|400)|eos c\\d{2,3}|imax(?: 65 ?mm| cameras?| 65| film cameras?)|bolex|aaton|cinema cameras?|camera bodies|camera bod(?:y)?|large[- ]format camera|vistavision"),
+    W("cameras?|65 ?mm")],
+  ["lens", "Lens",
+    W("anamorphics?|spherical lens(?:es)?|cooke(?: s[478]i?| anamorphic| panchro)?|master primes?|signature primes?|supreme primes?|ultra primes?|atlas orion|panavision (?:c-series|e-series|g-series|primo)|primo 70|leitz (?:primes|elsie|summilux)|zeiss (?:supreme|ultra|master|super speed)s?|super speeds?|canon k-?35|kowa|lomo|hawk v-lite|diopters?|split diopter|focal lengths?|vintage glass|vintage lenses|rehoused lenses|zoom lens(?:es)?|prime lens(?:es)?|wide-angle lens|telephoto|macro lens|tilt-shift|lens choice|lens package|lensing|bokeh|focus pull(?:er|ing)?|1st ac|first ac"),
+    W("lens(?:es)?|primes|zooms?|glass")],
+  ["film-stock", "Film Stock",
+    W("film stocks?|kodak vision ?3|vision ?3|kodak (?:5219|5207|5213|5203|5222|500t|250d|200t|50d|ektachrome|double-x|tri-x)|5219|5207|5213|5203|500t|250d|ektachrome|double-x|fujifilm eterna|orwo|celluloid|photochemical|shot on (?:35|16|65|70) ?mm|shot on film|on 35 ?mm|on 16 ?mm|super ?16|super ?8|super ?35|35 ?mm film|16 ?mm film|65 ?mm film|70 ?mm (?:film|print)|film negative|negative stock|reversal (?:film|stock)|release prints?|answer print|film lab(?:oratory)?|fotokem|kodak"),
+    W("35 ?mm|16 ?mm|70 ?mm|film grain|grain|print|negative")],
+  ["digital-format", "Digital Format",
+    W("arriraw|x-ocn|prores(?: raw| 4444| 422)?|redcode(?: raw)?|blackmagic raw|braw|cinema dng|log ?c ?[34]?|s-log ?3|slog3|s-gamut ?3?|open gate|full[- ]frame sensor|large[- ]format sensor|super 35 sensor|vistavision sensor|sensor size|dynamic range|dual (?:native|base) iso|native iso|bit depth|10-bit|12-bit|16-bit|4:4:4|4:2:2|hdr grade|dolby vision|codec|recording format|frame rates?|high frame rate|hfr|48 ?fps|120 ?fps|resolution of \\d+k"),
+    W("raw|sensor|8k|6k|4k|log|hdr|fps")],
+  ["lighting", "Lighting",
+    W("lighting (?:design|setup|plan|package|choices?|scheme)|key light|fill light|back ?light(?:ing)?|rim light|edge light|negative fill|bounce(?: board| light)?|book light|soft ?box|space lights?|china balls?|chimera|hmis?|tungsten|skypanels?|aputure|astera(?: tubes)?|kino ?flos?|creamsource|arri orbiter|litemat|nanlux|led (?:panels?|tubes?|walls?)|practicals?|practical lights?|available light|natural light|motivated light(?:ing)?|chiaroscuro|low[- ]key|high[- ]key|gaffers?|best boy electric|electricians?|sparks|day[- ]for[- ]night|night exteriors?|moonlight|magic hour|golden hour|blue hour|candlelight|firelight|light(?:ing)? the (?:scene|set|actors?|faces?)|lit (?:the|with|by|a)|top ?light|side ?light"),
+    W("lighting|light|lights|lit|shadows?|contrast|silhouettes?")],
+  ["exposure", "Exposure",
+    W("t-?stops?|f-?stops?|stop down|wide open|light meters?|incident (?:reading|meter)|spot meter|false colou?r|waveforms?|histogram|zebras|overexpos\\w*|underexpos\\w*|exposure index|ei ?\\d{3,4}|iso ?\\d{3,5}|push(?:ed)? (?:one|two|a) stops?|pull(?:ed)? (?:one|two|a) stops?|pushed? process(?:ing)?|exposure latitude|highlight roll-?off|clipping|middle gr[ae]y|grey card|exposure"),
+    W("exposing|expose")],
+  ["composition", "Composition",
+    W("composition(?:s|al)?|compositional|rule of thirds|symmetr(?:y|ical)|negative space|leading lines|depth staging|deep focus|shallow depth of field|depth of field|foreground|tableau(?:x)?|visual language|visual grammar|frame within a frame|lens height|eye level|low angles?|high angles?|dutch angles?|single-point perspective"),
+    W("composed|composing")],
+  ["framing", "Framing",
+    W("framing|aspect ratios?|2\\.39(?::1)?|2\\.35(?::1)?|1\\.85(?::1)?|1\\.66(?::1)?|1\\.33(?::1)?|1\\.37(?::1)?|1\\.43(?::1)?|4:3|academy ratio|scope ratio|widescreen|letterbox(?:ed|ing)?|close-?ups?|extreme close-?ups?|medium shots?|wide shots?|establishing shots?|over-the-shoulder|two-?shots?|insert shots?|shot sizes?|headroom|lead room|nose room|coverage|shot list|storyboards?"),
+    W("frame|framed|frames")],
+  ["blocking", "Blocking",
+    W("blocking|staging|mise[- ]en[- ]sc[eè]ne|choreograph(?:y|ed|ing)|eyelines?|actors'? marks|hit (?:their|the) marks?|rehearsals?|rehearsed|camera rehearsal|line[- ]up|walk-?through|180[- ]degree rule|crossing the line"),
+    null],
+  ["movement", "Camera Movement",
+    W("steadicam|dolly(?: shots?| track| zoom)?|technocrane|super ?techno|crane shots?|cranes?|jib arm|handheld|hand-held|gimbal|ronin|trinity rig|movi|tracking shots?|oners?|long takes?|single takes?|one[- ]shot|one continuous (?:shot|take)|whip pans?|crash zooms?|dolly zoom|vertigo shot|push-?ins?|pull-?outs?|pans? and tilts?|tilt shots?|drone shots?|fpv drones?|aerials?|cable ?cam|spidercam|camera move(?:s|ment)?|moving camera|snorricam|bodycam"),
+    W("zooms?|pans?|tilts?")],
+  ["color", "Color",
+    W("colou?r grad(?:e|ed|es|ing)|colou?rists?|luts?|show luts?|look-?up tables?|colou?r palettes?|colou?r science|colou?r pipeline|colou?r space|aces|acescct|rec\\.? ?709|rec\\.? ?2020|p3|davinci resolve|baselight|digital intermediate|di (?:suite|session)|skin tones?|teal and orange|bleach bypass|desaturat\\w*|monochrome|black[- ]and[- ]white|b&w|technicolor|colou?r temperature|white balance|kelvin"),
+    W("colou?rs?|colou?red|grade|graded|grading|palette|hues?|tones?")],
+  ["filtration", "Filtration",
+    W("filtration|nd filters?|neutral density|ird?nd|variable nd|pro-?mist|black pro-?mist|black satin|glimmerglass|hollywood black magic|classic soft|soft fx|tiffen|schneider (?:filters|hollywood)|polari[sz](?:er|ing) filters?|polari[sz]ers?|diffusion filters?|in-camera diffusion|net(?:s)? behind the lens|stocking on the lens|optical filters?|streak filters?|star filters?|matte box"),
+    W("filters?|diffusion|haze|smoke")],
+  ["grip", "Grip",
+    W("key grips?|dolly grips?|best boy grip|grips?|rigging|riggers?|c-stands?|overheads?|butterfl(?:y|ies)|silks?|solids|flags|floppies|ultrabounce|griffolyn|rags|12x12|20x20|car mounts?|hostess tray|hood mount|russian arm|camera cars?|process trailer|low ?loader|condors?|scissor lifts?|lighting balloons?|dana dolly|fisher dolly|chapman|sliders?|speed rail"),
+    null],
+  ["production-design", "Production Design",
+    W("production designers?|production design|set design(?:ers?)?|set decorat(?:or|ion)|art direct(?:ion|ors?)|built sets?|sets? built|soundstages?|backlots?|practical locations?|location scout(?:ing)?|costume design(?:ers?)?|wardrobe|period details?|props? master|world-?building|design palette|matte paintings?"),
+    null],
+  ["post", "Post-production",
+    W("post-?production|vfx|visual effects|cgi|compositing|composited|virtual production|led volume|icvfx|in-camera vfx|stagecraft|unreal engine|rotoscop\\w*|green ?screen|blue ?screen|chroma key|digital intermediate|finishing|conform(?:ed|ing)?|online edit|offline edit|picture lock|editors?|editing|cut(?:ting)? room|sound mix|imax (?:dmr|conversion)|remaster(?:ed|ing)?|restor(?:ed|ation)|4k restoration|scan(?:ned)? at \\dk"),
+    null],
+  ["workflow", "Workflow",
+    W("workflows?|dits?|digital imaging technicians?|data wrangl\\w*|on-set (?:colou?r|grading|monitoring|lut)|camera tests?|lens tests?|wardrobe tests?|makeup tests?|prep(?:aration)? (?:weeks?|period)|camera prep|camera reports?|dailies|rushes|proxies|media management|camera department|camera crew|second unit|splinter unit|multi-?camera|two-camera|a and b cameras?|a-camera|b-camera|previs(?:ualization)?|techvis|shot planning|look development|look book|lookbook|camera notes"),
+    W("pipeline")],
+];
+export const RESEARCH_LABEL = Object.fromEntries(RESEARCH_TOPICS.map(([k, l]) => [k, l]));
+export function researchTags(text) {
+  const t = String(text || "");
+  const ctx = CINE_CTX.test(t);
+  return RESEARCH_TOPICS.filter(([, , sure, weak]) => sure.test(t) || (ctx && weak && weak.test(t))).map(([k]) => k);
+}

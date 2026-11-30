@@ -12,7 +12,7 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { norm, hash, clip, canonUrl, cleanUrl, hostOf, titleKey, readJSON, writeLines, writePretty, vnDay, isoOrNull, pool, rotate, sleep } from "./lib/util.mjs";
+import { norm, hash, clip, canonUrl, cleanUrl, hostOf, titleKey, readJSON, writeLines, writePretty, vnDay, isoOrNull, urlDate, pool, rotate, sleep } from "./lib/util.mjs";
 import { parseFeed, looksLikeFeed, bingTarget, googleTarget, stripSourceSuffix, fmtDuration, httpsImage, metaImage, feedLinks, htmlLang } from "./lib/feed.mjs";
 import { hasStrong, hasFilm, kindOf, isPromo, isCinePodcast, nameMatcher, langOf, hintLocale, localeFor, hasSociety, junkTitle, junkUrl, FILM_DOMAINS, techTags, techStrong, isDeal, craftWords, isCineShow, RULES } from "./lib/classify.mjs";
 
@@ -648,6 +648,11 @@ for (const r of raws) {
   const tk = titleKey(r.title);
   const k2 = tk ? hash("t:" + tk) : "";
   if (seen.has(k1) || (k2 && seen.has(k2))) continue;
+  // No publication date from the source: take the one in the URL when there is one (marked pd: "url"), so an old
+  // article is still dropped by maxAge or labelled old; with none at all the story is marked nd (date unknown) and the
+  // site shows its collection time as such, never as a publication date.
+  let pubFrom = "";
+  if (!r.pub) { const ud = urlDate(r.url); if (ud) { r.pub = ud; pubFrom = "url"; } }
   const pt = r.pub ? Date.parse(r.pub) : 0;
   if (pt && r.maxAge && NOW_MS - pt > r.maxAge * DAY) continue;
   // Filtered YouTube channels are judged on the title only: video descriptions list crew credits
@@ -711,6 +716,8 @@ for (const r of raws) {
   if (r.note) item.no = r.note;
   if (short) item.sh = 1; // vertical YouTube Short (Reels)
   if (pt && NOW_MS - pt > 60 * DAY) item.old = 1;
+  if (pubFrom) item.pd = pubFrom;
+  if (!pt) item.nd = 1;
   if (film) delete item.cv;
   seen.add(k1);
   if (k2) seen.add(k2);

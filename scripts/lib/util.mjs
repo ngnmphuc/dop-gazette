@@ -154,9 +154,26 @@ export function vnHour(d) {
   return new Date(t + VN_OFFSET).getUTCHours();
 }
 
+// A date with no time zone ("2026-11-29 10:00", "Sat, 29 Nov 2026 10:00:00") is read as UTC, not as the time zone of
+// the machine running the gatherer, so the same feed gives the same date everywhere.
+export function withZone(s) {
+  const v = String(s).trim();
+  if (/^\d{4}-\d{2}-\d{2}[T ]\d{1,2}:\d{2}(:\d{2}(\.\d+)?)?$/.test(v)) return v.replace(" ", "T") + "Z";
+  if (/^(\w{3},?\s+)?\d{1,2}\s+\w{3,9}\s+\d{4}\s+\d{1,2}:\d{2}(:\d{2})?$/.test(v)) return v + " GMT";
+  return v;
+}
+// Publication date written in an article's URL (/2026/11/29/…, /2026-11-29-…), for sources that give no date
+export function urlDate(u) {
+  const m = /\/((?:19|20)\d{2})[\/-](\d{1,2})[\/-](\d{1,2})(?=[\/-]|$)/.exec(String(u || ""));
+  if (!m) return null;
+  const y = +m[1], mo = +m[2], d = +m[3];
+  if (mo < 1 || mo > 12 || d < 1 || d > 31) return null;
+  return isoOrNull(`${m[1]}-${String(mo).padStart(2, "0")}-${String(d).padStart(2, "0")}T12:00:00Z`);
+}
+
 export function isoOrNull(s) {
   if (!s) return null;
-  const t = Date.parse(String(s).trim());
+  const t = Date.parse(withZone(s));
   if (!Number.isFinite(t)) return null;
   // Bỏ ngày vô lý (tương lai xa hoặc trước năm 1990).
   if (t > Date.now() + 2 * 86400000 || t < Date.UTC(1990, 0, 1)) return null;

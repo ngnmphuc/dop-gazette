@@ -12,7 +12,7 @@ git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 DATA_PATHS=(data/feed data/film data/festivals.json data/festivals-cache.json)
 # What a reader sees: a change here publishes the site
-SITE_PATHS=(data/feed/days data/feed/latest.json data/feed/search data/feed/id-map data/film data/festivals.json)
+SITE_PATHS=(data/feed/days data/feed/latest.json data/feed/search data/feed/id-map data/feed/dop-stats.json data/film data/festivals.json)
 
 OLD=""
 if git fetch -q origin data 2>/dev/null; then OLD=$(git rev-parse FETCH_HEAD); fi

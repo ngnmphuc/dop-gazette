@@ -4,6 +4,9 @@
 // - data/feed/search/YYYY-MM.json + search/index.json: per story id, title (original and English), excerpt, archive
 //   day, publication date, source, DoPs, type, language, gear tags, technical research tags (inferred), relevance
 //   level and source tier, by month; index.json adds counts, first and last day and the days missing from the archive.
+// - data/feed/dop-stats.json: for every DoP named in the archive (and every watchlist name, even with no story yet),
+//   totalStories, latestPublishedAt (publication date, or the collection time when the source gave none or a later one),
+//   latestStoryId, latestTitle, over the whole archive, so the Watchlist page is not limited to the stories it loads.
 // Files are only rewritten when their content changes.
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -28,7 +31,11 @@ export async function buildIndexes() {
   const cfg = JSON.parse(await fs.readFile(path.join(ROOT, "config", "gather.json"), "utf8").catch(() => "{}"));
   const SRC = sourceIndex(cfg);
   const days = (await fs.readdir(path.join(FEED, "days")).catch(() => [])).filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort();
-  const ids = {}, months = {};
+  const ids = {}, months = {}, dops = {};
+  const slug = (v) => String(v || "").replace(/[đĐ]/g, "d").replace(/[łŁ]/g, "l").normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  // Same rule as the site (ft): the publication date, unless it is missing or later than the collection time
+  const when = (x) => { const p = Date.parse(x.p || ""), a = Date.parse(x.at || ""); return Number.isFinite(p) && (!Number.isFinite(a) || p <= a + 36e5) ? p : Number.isFinite(a) ? a : 0; };
+  const seenDop = new Set();
   for (const f of days) {
     const day = f.slice(0, 10);
     let list;
@@ -37,6 +44,17 @@ export async function buildIndexes() {
     for (const x of list) {
       if (!x || typeof x.id !== "string") continue;
       ids[x.id] ||= day; // a story stays in the first day it was filed under
+      if (Array.isArray(x.n) && !seenDop.has(x.id)) {
+        seenDop.add(x.id);
+        for (const name of new Set(x.n)) {
+          const k = slug(name);
+          if (!k) continue;
+          const d = (dops[k] ||= { name, totalStories: 0, latestPublishedAt: null, latestStoryId: null, latestTitle: null, _t: -1 });
+          d.totalStories++;
+          const t = when(x);
+          if (t > d._t) { d._t = t; d.latestPublishedAt = t ? new Date(t).toISOString().replace(/\.\d{3}Z$/, "Z") : null; d.latestStoryId = x.id; d.latestTitle = x.te || x.t || ""; }
+        }
+      }
       const m = (months[day.slice(0, 7)] ||= new Map());
       if (m.has(x.id)) continue;
       const e = { id: x.id, t: x.t || "", d: day, s: x.s || x.d || "", k: x.k || "News" };
@@ -78,6 +96,16 @@ export async function buildIndexes() {
   const missing = [];
   if (first) for (let t = Date.parse(first + "T00:00:00Z"); t <= Date.parse(last + "T00:00:00Z"); t += 864e5) { const k = new Date(t).toISOString().slice(0, 10); if (!have.has(k)) missing.push(k); }
   if (await writeIfChanged(path.join(FEED, "search", "index.json"), { v: 2, months: list.reverse(), total: Object.keys(ids).length, first, last, days: days.length, missing })) changed++;
+  const wl = JSON.parse(await fs.readFile(path.join(ROOT, "data", "watchlist.json"), "utf8").catch(() => "{}"));
+  for (const w of wl.names || []) {
+    const k = slug(w.name);
+    if (!k) continue;
+    const d = (dops[k] ||= { name: w.name, totalStories: 0, latestPublishedAt: null, latestStoryId: null, latestTitle: null });
+    d.watch = w.id;
+  }
+  const out = {};
+  for (const k of Object.keys(dops).sort()) { const { _t, ...d } = dops[k]; out[k] = d; }
+  if (await writeIfChanged(path.join(FEED, "dop-stats.json"), { v: 1, days: days.length, first, last, dops: out })) changed++;
   console.log(`Indexes: ${Object.keys(ids).length} stories in ${days.length} days, ${list.length} months, ${changed} files updated.`);
   return { stories: Object.keys(ids).length, changed };
 }
