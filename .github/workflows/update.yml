@@ -3,9 +3,11 @@
 #   (scripts/gather-run.sh), saves the data to the orphan "data" branch (one commit, no history) and republishes the
 #   site only when stories, film news or festivals changed: at most about 2–3 Pages builds an hour.
 # - "Run workflow" in the Actions tab gathers now (and refreshes the festival line-ups).
-# - A push to main (code, watchlist) republishes the site with the data from the data branch, after the data tests
-#   and a browser smoke test of the built site pass (a failure stops the deploy).
-# - Gather runs run the data tests before saving (a failure stops the run: nothing saved or published).
+# - A push to main (code, watchlist) republishes the site with the data from the data branch, after the indexes are
+#   rebuilt and the data tests, the JavaScript checks (tests/check-js.mjs) and a browser smoke test of the built site
+#   (tests/smoke.cjs) pass. Any failure stops the job before gh-pages is touched.
+# - Gather runs run the data tests before saving (a failure stops the run: nothing saved or published), and the
+#   JavaScript checks and the smoke test before publishing (a failure keeps the saved data but does not publish).
 # - One job at a time, never cancelled midway: two runs can never overwrite the data branch at once.
 name: Gather news and update site
 
@@ -55,6 +57,8 @@ jobs:
           # to the taxonomy or index format reaches the site at once; the archive days themselves are not touched.
           node scripts/build-indexes.mjs
           node scripts/test-data.mjs
+      - name: JavaScript checks (syntax, module imports/exports, service worker list; stop on failure)
+        run: node tests/check-js.mjs
       - name: Build the site
         env:
           BUILD_ONLY: "1"

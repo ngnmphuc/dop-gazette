@@ -116,7 +116,7 @@ if (ds) {
 }
 
 // 5. Festivals
-const fest = json(D("festivals.json"), false);
+const fest = json(D("festivals.json")); // required: the Festivals & Awards page reads it
 if (fest) { for (const e of shapeErrors(fest)) fail("festivals.json: " + e); if ((fest.warnings || []).length) warn("festivals: " + fest.warnings.join("; ")); }
 
 // 6. Hand-kept data on main

@@ -6,9 +6,29 @@ Trang tĩnh trên GitHub Pages (nhánh `gh-pages`), không có máy chủ riêng
 
 | Nhánh | Nội dung |
 |---|---|
-| `main` | Code (`index.html`, `sw.js`, `scripts/`, `tests/`), cấu hình (`config/`), dữ liệu sửa tay (`data/watchlist.json`, `data/articles.json` = Editor's Picks…) |
+| `main` | Code (`index.html`, `css/app.css`, `js/*.js`, `sw.js`, `scripts/`, `tests/`), cấu hình (`config/`), dữ liệu sửa tay (`data/watchlist.json`, `data/articles.json` = Editor's Picks…) |
 | `data` | Dữ liệu gom tự động: `data/feed/**`, `data/film/**`, `data/festivals.json`, `data/festivals-cache.json`. Orphan, luôn 1 commit |
 | `gh-pages` | Trang đã dựng: `main` + dữ liệu từ `data` |
+
+## Mã nguồn trang
+
+Không bundler, không dependency khi chạy: `index.html` (khung HTML, view nào cũng có `hidden` + `inert` sẵn; một script inline nhỏ giữ các view vô hình tới khi định tuyến xong, tối đa 4 giây) → `css/app.css` → `js/main.js` (ES module) import 10 module còn lại:
+
+| Module | Việc |
+|---|---|
+| `state.js` | Hằng số, trạng thái `D` (dữ liệu), `ui`, `G` (biến nhiều module gán lại), hàm tiện ích, Saved, toast, tải dữ liệu và poll |
+| `router.js` | Khung trang, thanh điều hướng, định tuyến hash, ẩn/`inert` view, một `<h1>` |
+| `feed.js` | Thẻ tin, trang chủ, Latest và bộ lọc, Tech, Film News |
+| `watchlist.js` | Bảng Watchlist, trang từng DoP (`dop-stats.json`) |
+| `archive.js` | Archive theo năm/tháng/ngày, Editor's Picks (Archived) |
+| `search.js` | Search: tải chỉ mục tháng (mới trước, 2 request cùng lúc), bộ lọc, sắp xếp, phân trang, độ phủ, Retry |
+| `festivals.js` | Festivals & Awards |
+| `reader.js` | Trang đọc: WordPress API / Jina Reader chạy đua, giới hạn cứng 16 s, lọc 2 lớp + DOMPurify (cả lúc hiển thị), cache IndexedDB, thẻ dự phòng |
+| `media.js` | Reels (một iframe), Podcasts và player |
+| `sources.js` | Sources & Methodology, Gather log, Saved (backup) |
+| `main.js` | Gắn sự kiện, cài app, định tuyến lần đầu, tải dữ liệu |
+
+`scripts/publish.sh` gắn `?v=<commit>` vào `css/app.css`, `js/main.js` và mọi `import` khi deploy; `sw.js` lấy `js/`, `css/` từ mạng trước (bản cache khi offline), nên một trang không bao giờ chạy module của hai lần deploy khác nhau.
 
 ## Pipeline gom tin (`.github/workflows/update.yml`, job `gather`)
 
@@ -18,13 +38,13 @@ Lịch: phút 7 và 37 mỗi giờ (GitHub có thể trễ hoặc bỏ lượt).
 2. `scripts/gather.mjs`: đọc RSS, podcast, YouTube, Google News/Bing News (16 ngôn ngữ, xoay vòng chủ đề và tên trong watchlist; Team Deakins mọi lượt), đổi link Google News sang link gốc, dịch tiêu đề/đoạn trích, gắn loại tin (`k`) và nhãn thiết bị (`tg`), lọc chỉ giữ tin quay phim (`scripts/lib/classify.mjs`), tin điện ảnh chung vào `data/film/`. Chống trùng theo URL chuẩn hoá và mã tin `f` + 10 chữ số hex (băm URL). Mỗi tin giữ ngày đăng `p` và ngày gom `at`; tin đăng lâu trước khi gom được đánh dấu `old`. Sức khoẻ từng nguồn (lần thử, lần thành công, số lần lỗi liên tiếp, lỗi cuối) ở `data/feed/state.json`; nguồn lỗi nhiều lần tạm nghỉ.
 3. `scripts/festivals.mjs --if-stale` (6 giờ/lần): line-up, đề cử, giải từ Wikipedia/Wikidata, qua `scripts/lib/validate-festivals.mjs` (giữ bản cũ nếu dữ liệu mới hỏng/sụt).
 4. `scripts/build-indexes.mjs`: chỉ mục `id-map` và `search` (dưới).
-5. `scripts/test-data.mjs`: kiểm tra dữ liệu. **Lỗi nghiêm trọng thì dừng, không lưu, không publish.**
+5. `scripts/test-data.mjs`: kiểm tra dữ liệu (JSON hợp lệ, mã tin, ngày, trùng mã, `id-map` khớp `days/` hai chiều, `search/index.json` không liệt kê tháng không tồn tại và số tin khớp từng tháng, schema `search/*.json`, `dop-stats.json`, `festivals.json`). **Lỗi nghiêm trọng thì dừng, không lưu, không publish.**
 6. Lưu nhánh `data` (1 commit, `--force-with-lease`; dừng nếu số file `data/feed/days` giảm).
-7. Chỉ chạy `scripts/publish.sh` khi nội dung đọc được đổi (ngày, latest, chỉ mục, film, festivals).
+7. Chỉ publish khi nội dung đọc được đổi (ngày, latest, chỉ mục, `dop-stats.json`, film, festivals), và chỉ sau khi `tests/check-js.mjs` và smoke test trên trang vừa dựng đều qua; lỗi thì dữ liệu vẫn được lưu nhưng trang không đổi.
 
 ## Deploy khi đẩy lên `main` (job `deploy`)
 
-Lấy dữ liệu nhánh `data` → `scripts/test-data.mjs` → dựng trang (`BUILD_ONLY=1 scripts/publish.sh`) → `tests/smoke.cjs` (Playwright: các trang chính, 1 `<h1>`, bộ lọc, Archive, Search, mở tin theo mã, Festivals, không cuộn ngang trên điện thoại, không lỗi JavaScript) → publish `gh-pages` → kiểm tra GitHub Pages phục vụ đúng phiên bản (`version.txt`). Bước nào lỗi thì job dừng và báo đỏ.
+Lấy dữ liệu nhánh `data` → dựng lại chỉ mục (`scripts/build-indexes.mjs`) → `scripts/test-data.mjs` → `tests/check-js.mjs` (cú pháp từng module, mọi tên import đều được export, module nào cũng nối tới `main.js`, danh sách cache của `sw.js` khớp `js/`) → dựng trang (`BUILD_ONLY=1 scripts/publish.sh`) → `tests/smoke.cjs` (Playwright: các trang chính, 1 `<h1>`, bộ lọc, Archive, Search, mở tin theo mã, Festivals, không cuộn ngang trên điện thoại, không lỗi JavaScript) → publish `gh-pages` → kiểm tra GitHub Pages phục vụ đúng phiên bản (`version.txt`). Bước nào lỗi thì job dừng và báo đỏ.
 
 ## Phân loại (`scripts/lib/taxonomy.mjs`, tất cả tự động, ghi "auto" trên trang)
 
@@ -38,6 +58,7 @@ Lấy dữ liệu nhánh `data` → `scripts/test-data.mjs` → dựng trang (`B
 
 - `data/feed/days/YYYY-MM-DD.json`: bản ghi theo ngày gom (nguồn gốc của mọi thứ, chỉ tăng).
 - `data/feed/id-map/<x>.json` (16 file): mã tin → ngày, theo chữ số hex thứ 2 của mã. Mở `#read-<id>` cũ bằng 2 request.
+- `data/feed/dop-stats.json`: `{v: 1, days, first, last, dops: {<slug tên>: {name, totalStories, latestPublishedAt, latestStoryId, latestTitle, watch?}}}`. Tính trên toàn bộ Archive cho mọi DoP được nhắc tên và mọi tên trong watchlist (kể cả khi chưa có tin); `latestPublishedAt` là ngày đăng, hoặc giờ gom khi nguồn không ghi ngày hay ghi ngày sau lúc gom. Trang Watchlist (cột Latest story, Stories) và trang từng DoP đọc file này.
 - `data/feed/search/YYYY-MM.json`: tiêu đề gốc và tiếng Anh, đoạn trích (≤ 240 ký tự), nguồn, DoP, loại, ngôn ngữ, ngày đăng/ngày gom, `tg`, `rt`, `rl`, `tr`. `search/index.json`: danh sách tháng, tổng số, ngày đầu/cuối, các ngày thiếu.
 - Trang Search tải index + 3 tháng mới nhất khi mở, tháng cũ hơn 2 file một lượt; tháng nào lỗi được ghi rõ ("results are incomplete") kèm Retry. Lọc theo loại, mức liên quan, chủ đề, ngôn ngữ, nguồn, thời gian; sắp theo độ khớp, ngày đăng, ngày gom; hiện 50 kết quả/lần.
 - Archive: theo năm/tháng/ngày, ngày sớm nhất, các ngày không có bản ghi, số tin thật của mỗi ngày.
@@ -57,4 +78,5 @@ Lấy dữ liệu nhánh `data` → `scripts/test-data.mjs` → dựng trang (`B
 | "GitHub Pages still serves another version" | Settings → Pages: Deploy from a branch → `gh-pages` → `/ (root)`; hoặc Pages đang chậm, chạy lại job |
 | Festivals mất line-up | `data/festivals.json` → `warnings`; Gather log trên trang (chế độ `?admin=1`) |
 | Một nguồn không có tin | Trang Sources & Methodology: cột Status, Last worked, lỗi cuối |
-| Chạy thử dưới máy | `bash scripts/pull-data.sh`, `node scripts/test-data.mjs`, `BUILD_ONLY=1 RUNNER_TEMP=/tmp bash scripts/publish.sh`, `node tests/smoke.cjs /tmp/gazette-site` (cần `npm i playwright`) |
+| Deploy đỏ ở "JavaScript checks" | Dòng `::error::` chỉ ra file và tên import/export bị lệch |
+| Chạy thử dưới máy | `bash scripts/pull-data.sh`, `node scripts/build-indexes.mjs`, `node scripts/test-data.mjs`, `node tests/check-js.mjs`, `BUILD_ONLY=1 RUNNER_TEMP=/tmp bash scripts/publish.sh`, `node tests/smoke.cjs /tmp/gazette-site` (cần `npm i --no-save playwright` và `npx playwright install chromium`) |

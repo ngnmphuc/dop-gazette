@@ -14,7 +14,25 @@ Trang chạy hoàn toàn bằng script trên GitHub Actions, **không dùng Clau
 
 **Dữ liệu gom tự động nằm ở nhánh `data`, không nằm trên `main`:** `data/feed/**`, `data/film/**`, `data/festivals.json`, `data/festivals-cache.json` được lưu trên nhánh orphan `data`, luôn chỉ có **một commit** (mỗi lượt thay commit cũ), nên lịch sử Git không phình. Lịch sử tin không mất vì các file ngày trong `data/feed/days/` tích luỹ dần. `main` chỉ giữ code, cấu hình, watchlist và Editor's Picks; các đường dẫn trên bị bỏ qua (`.gitignore`). Bảo vệ khi ghi: lượt chạy kiểm tra mọi file JSON đọc được, **dừng và báo lỗi nếu số file trong `data/feed/days/` ít hơn bản trên nhánh `data`**, và đẩy bằng `--force-with-lease` (bị từ chối nếu nhánh đã đổi trong lúc chạy). **Lấy dữ liệu về máy để chạy thử:** `bash scripts/pull-data.sh` (hoặc `git fetch origin data && git archive FETCH_HEAD | tar -x`).
 
-**Chỉ mục toàn bộ Archive** (tạo lại sau mỗi lượt bởi `scripts/build-indexes.mjs`): `data/feed/id-map/0.json` … `f.json` (mã tin → ngày, chia theo chữ số hex đầu tiên sau chữ `f` của mã tin, nên mở một tin cũ chỉ cần 1 request) và `data/feed/search/YYYY-MM.json` (mã, tiêu đề gốc và tiêu đề tiếng Anh, ngày, nguồn, DoP, loại; `search/index.json` liệt kê các tháng).
+**Chỉ mục toàn bộ Archive** (tạo lại sau mỗi lượt bởi `scripts/build-indexes.mjs`): `data/feed/id-map/0.json` … `f.json` (mã tin → ngày, chia theo chữ số hex đầu tiên sau chữ `f` của mã tin, nên mở một tin cũ chỉ cần 1 request) và `data/feed/search/YYYY-MM.json` và `data/feed/dop-stats.json`.
+
+`search/YYYY-MM.json` là mảng, mỗi phần tử: `id`, `t` (tiêu đề gốc), `te` (tiêu đề tiếng Anh nếu khác), `d` (ngày gom = ngày Archive), `p` (ngày đăng, nếu có), `s` (nguồn), `k` (loại), `n` (DoP), `x` (đoạn trích ≤ 240 ký tự), `l` (ngôn ngữ, bỏ khi là `en`), `m` (`a`/`v` khi là audio/video), `tg` (nhãn thiết bị), `rt` (chủ đề kỹ thuật), `rl` (mức liên quan), `tr` (hạng nguồn), `old`. `search/index.json`: `{v: 2, months: [["YYYY-MM", số tin]…] (mới nhất trước), total, first, last, days, missing}`.
+
+`data/feed/dop-stats.json`: `{v: 1, days, first, last, dops: {<slug tên>: {name, totalStories, latestPublishedAt, latestStoryId, latestTitle, watch?}}}`. Tính trên toàn bộ Archive cho mọi DoP được nhắc tên và mọi tên trong watchlist (kể cả khi chưa có tin); `latestPublishedAt` là ngày đăng, hoặc giờ gom khi nguồn không ghi ngày hay ghi ngày sau lúc gom. Trang Watchlist (cột Latest story, Stories) và trang từng DoP đọc file này.
+
+**Mã nguồn trang (không cần build):** `index.html` (khung HTML), `css/app.css`, và 11 ES module trong `js/`: `state.js` (hằng số, trạng thái `D`/`ui`/`G`, hàm tiện ích, Saved, tải dữ liệu), `router.js` (khung trang, định tuyến hash, `inert`, một `<h1>`), `feed.js` (Latest, Tech, Film News, thẻ tin), `watchlist.js`, `archive.js` (Archive, Editor's Picks), `search.js`, `festivals.js`, `reader.js` (trang đọc, DOMPurify), `media.js` (Reels, Podcasts, player), `sources.js` (Sources & Methodology, Gather log, Saved), `main.js` (sự kiện, khởi động). Khi deploy, `scripts/publish.sh` gắn `?v=<commit>` vào đường dẫn module để trình duyệt không trộn file của hai lần deploy.
+
+**Kiểm thử (chạy trước mỗi lần publish, lỗi thì dừng):**
+
+```
+bash scripts/pull-data.sh                 # lấy dữ liệu nhánh data về máy
+node scripts/build-indexes.mjs            # dựng lại id-map, search, dop-stats
+node scripts/test-data.mjs                # JSON, schema, trùng mã, id-map ↔ days, search, dop-stats, festivals
+node tests/check-js.mjs                   # cú pháp, import/export giữa module, danh sách cache của sw.js
+BUILD_ONLY=1 RUNNER_TEMP=/tmp bash scripts/publish.sh
+npm i --no-save playwright && npx playwright install chromium
+node tests/smoke.cjs /tmp/gazette-site    # trình duyệt: các trang, lỗi JS/console.error, Search khi 1 tháng lỗi 500, tràn ngang 390px
+```
 
 Mỗi lượt, `scripts/gather.mjs` đọc:
 
@@ -82,7 +100,7 @@ Giới hạn: Screen Daily, AFC, diễn đàn Cinematography.com và bài có pa
 - **Thanh chính (7 trang):** Latest • Watchlist • Tech • Festivals & Awards • Reels • Podcasts | Film News. Vạch mảnh trước Film News tách luồng tin quay phim (`data/feed`) với luồng tin điện ảnh nói chung (`data/film`). Latest là trang chủ (logo cũng về đây).
 - **Góc phải thanh menu:** Search và Saved (có số bài đã lưu). Trên điện thoại thanh chính cuộn ngang, hai nút này luôn ở góc phải.
 - **Đầu trang Latest:** 6 nút lọc Interviews • BTS • Masterclass • Analysis • Film Projects • Industry News. Không chọn nút nào là xem toàn bộ; bấm một nút để lọc (`#latest-interviews`…), bấm lại để bỏ lọc.
-- **Footer:** Archive • Search • Saved • Sources & Methodology (chế độ Admin thêm Gather Log).
+- **Footer:** Archive • Editor's Picks • Sources & Methodology (chế độ Admin thêm Gather Log). Search và Saved nằm cố định ở header nên không lặp lại ở footer.
 
 Không còn mục riêng cho Podcast (đã có trang Podcasts), Video (Reels), Industry news (nằm sẵn trong Latest) và Awards (gộp vào Festivals & Awards: khối **Awards news** gồm tin quay phim có nhãn Awards). Link cũ vẫn mở đúng chỗ: `#section-…`, `#interviews` → bộ lọc trong Latest; `#awards` → Festivals & Awards (cuộn tới Awards news); `#video` → Reels; `#podcast` → Podcasts; `#industry` → Latest. Nhãn loại trên mỗi tin cũng dẫn tới các trang này.
 

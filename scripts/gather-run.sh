@@ -68,5 +68,13 @@ else
     if [ "$(git rev-parse -q --verify "$NEW:$p" || true)" != "$(git rev-parse -q --verify "$OLD:$p" || true)" ]; then publish=1; echo "Changed: $p"; break; fi
   done
 fi
-if [ -n "$publish" ]; then bash scripts/publish.sh
+if [ -n "$publish" ]; then
+  # Same gate as a deploy from main: code checks and a browser smoke test of the built site before gh-pages changes
+  node tests/check-js.mjs || { echo "::error::JavaScript checks failed: not publishing."; exit 1; }
+  BUILD_ONLY=1 bash scripts/publish.sh
+  if ! node -e 'require("playwright")' 2>/dev/null; then
+    npm i --no-save --no-audit --no-fund playwright@1.48.2 >/dev/null && npx playwright install --with-deps chromium >/dev/null
+  fi
+  node tests/smoke.cjs "${RUNNER_TEMP:-/tmp}/gazette-site" || { echo "::error::Smoke test failed: data saved, site not published."; exit 1; }
+  bash scripts/publish.sh
 else echo "Only bookkeeping changed (state, logs): site not republished."; fi
