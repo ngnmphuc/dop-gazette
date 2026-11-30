@@ -1,4 +1,4 @@
-# Tạm thời: dò nguồn. Xoá sau khi dùng.
+# Temporary: festival parsing check. Delete after use.
 name: Probe
 on:
   workflow_dispatch:

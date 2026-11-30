@@ -1,0 +1,344 @@
+// Đọc wikitext của Wikipedia: làm sạch chữ, bảng (wikitable), danh sách giải thưởng, infobox phim.
+import { decodeEntities } from "./util.mjs";
+
+/** Cắt chuỗi theo dấu phân cách, bỏ qua phần nằm trong [[ ]] và {{ }}. */
+export function splitTop(s, sep) {
+  const out = [];
+  let depthL = 0, depthT = 0, cur = "";
+  for (let i = 0; i < s.length; i++) {
+    const two = s.slice(i, i + 2);
+    if (two === "[[") { depthL++; cur += two; i++; continue; }
+    if (two === "]]" && depthL) { depthL--; cur += two; i++; continue; }
+    if (two === "{{") { depthT++; cur += two; i++; continue; }
+    if (two === "}}" && depthT) { depthT--; cur += two; i++; continue; }
+    if (!depthL && !depthT && s.startsWith(sep, i)) { out.push(cur); cur = ""; i += sep.length - 1; continue; }
+    cur += s[i];
+  }
+  out.push(cur);
+  return out;
+}
+
+/** Vị trí ký tự c đầu tiên nằm ngoài [[ ]] và {{ }} (-1 nếu không có). */
+export function indexTop(s, c, from = 0) {
+  let depthL = 0, depthT = 0;
+  for (let i = from; i < s.length; i++) {
+    const two = s.slice(i, i + 2);
+    if (two === "[[") { depthL++; i++; continue; }
+    if (two === "]]" && depthL) { depthL--; i++; continue; }
+    if (two === "{{") { depthT++; i++; continue; }
+    if (two === "}}" && depthT) { depthT--; i++; continue; }
+    if (!depthL && !depthT && s[i] === c) return i;
+  }
+  return -1;
+}
+
+function stripRefs(s) {
+  return s
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<ref\b[^>]*\/>/gi, "")
+    .replace(/<ref\b[^>]*>[\s\S]*?<\/ref>/gi, "")
+    .replace(/<ref\b[^>]*>[\s\S]*$/gi, "");
+}
+
+/** Bỏ [[File:…]] / [[Image:…]] kể cả khi chú thích có link lồng nhau. */
+function stripFiles(s) {
+  let out = "", i = 0;
+  while (i < s.length) {
+    const m = s.slice(i).match(/^\[\[(File|Image|Tập tin):/i);
+    if (m) {
+      let depth = 0, j = i;
+      for (; j < s.length; j++) {
+        if (s.startsWith("[[", j)) { depth++; j++; }
+        else if (s.startsWith("]]", j)) { depth--; j++; if (!depth) break; }
+      }
+      i = j + 1;
+      continue;
+    }
+    out += s[i++];
+  }
+  return out;
+}
+
+const LIST_TPL = /^(hlist|flatlist|plainlist|plain list|ubl|unbulleted list|bulleted list|ublist|collapsible list|nowrap list)$/i;
+const KEEP_FIRST = /^(nowrap|small|big|nobold|noitalic|lang-?[a-z-]*|transliteration|abbr|sic|title case|longitem|center|centre|resize|em|strong|var|font)$/i;
+
+/** Thay template trong cùng (không lồng) bằng chữ thường. */
+function expandTemplate(body) {
+  const parts = splitTop(body, "|").map((p) => p.trim());
+  const name = (parts[0] || "").trim();
+  const args = parts.slice(1).filter((a) => !/^[a-z_ ]+\s*=/i.test(a));
+  const named = Object.fromEntries(parts.slice(1).filter((a) => /^[a-z_ ]+\s*=/i.test(a)).map((a) => [a.slice(0, a.indexOf("=")).trim().toLowerCase(), a.slice(a.indexOf("=") + 1).trim()]));
+  if (LIST_TPL.test(name)) {
+    const items = args.length === 1 && /(^|\n)\s*\*/.test(args[0]) ? args[0].split(/(?:^|\n)\s*\*+/).map((x) => x.trim()).filter(Boolean) : args;
+    return items.join(", ");
+  }
+  if (/^(ill|interlanguage link|illm|ill2)$/i.test(name)) return named.lt || args[0] || "";
+  if (/^sort$/i.test(name)) return args[1] || args[0] || "";
+  if (/^(sortname)$/i.test(name)) return [args[0], args[1]].filter(Boolean).join(" ");
+  if (/^(lang|lang-x)$/i.test(name)) return args[1] || "";
+  if (KEEP_FIRST.test(name)) return args[0] || "";
+  if (/^nihongo/i.test(name)) return args[0] || args[1] || "";
+  if (/^(flag|flagcountry|flagu|flag country)$/i.test(name)) return args[0] || "";
+  if (/^(film date|start date|end date|dts)$/i.test(name)) return args.join("-");
+  if (/^award category$/i.test(name)) return args[1] || "";
+  if (/^(efn|refn|ref|r|rp|cite|citation|sfn|dagger|double dagger|\*|flagicon|nbsp|ndash|mdash)/i.test(name)) return name === "ndash" ? "–" : name === "mdash" ? "—" : name === "nbsp" ? " " : "";
+  return "";
+}
+
+export function expandTemplates(s) {
+  let prev;
+  let guard = 0;
+  do {
+    prev = s;
+    s = s.replace(/\{\{([^{}]*)\}\}/g, (m, body) => expandTemplate(body));
+  } while (s !== prev && guard++ < 20);
+  return s;
+}
+
+/** [[A|B]] → B, [[A]] → A. */
+export function unlink(s) {
+  return s.replace(/\[\[([^\[\]|]*)\|([^\[\]]*)\]\]/g, "$2").replace(/\[\[:?([^\[\]|]*)\]\]/g, (m, a) => a.replace(/^[a-z]{2,3}:/, ""));
+}
+
+/** Wikitext → chữ thường, gọn. */
+export function clean(s) {
+  let t = String(s ?? "");
+  t = stripRefs(t);
+  t = stripFiles(t);
+  t = t.replace(/<br\s*\/?>/gi, ", ");
+  t = expandTemplates(t);
+  t = unlink(t);
+  t = t.replace(/'''''|'''|''/g, "");
+  t = t.replace(/<[^>]+>/g, "");
+  t = decodeEntities(t);
+  t = t.replace(/\[https?:\/\/\S+\s([^\]]+)\]/g, "$1").replace(/\[https?:\/\/[^\]]+\]/g, "");
+  return t.replace(/\s+/g, " ").replace(/\s+,/g, ",").replace(/^[\s,;:–—-]+|[\s,;:–—-]+$/g, "").trim();
+}
+
+/** Đích của link đầu tiên (không tính File:). */
+export function firstLink(s) {
+  const t = stripFiles(stripRefs(String(s ?? "")));
+  const m = t.match(/\[\[([^\[\]|#]+)(?:#[^\[\]|]*)?(?:\|[^\[\]]*)?\]\]/);
+  return m && !/^[a-z]{2,3}:/i.test(m[1]) ? m[1].trim() : "";
+}
+
+/** Danh sách tên: "A, B and C" → [A, B, C]. */
+export function splitNames(s) {
+  return clean(String(s ?? "").replace(/\n\s*[*#]*\s*/g, ", "))
+    .split(/\s*(?:,|;|\/|\band\b|&|\n)\s*/)
+    .map((x) => x.replace(/\(.*?\)/g, "").trim())
+    .filter((x) => x && x.length > 1 && x.length < 60 && !/^(with|et al\.?|etc\.?)$/i.test(x));
+}
+
+/** Đọc bảng wikitable đầu tiên trong đoạn wikitext. Trả về { headers, rows: [{cells:[raw…], attrs}] } */
+export function parseTable(wt) {
+  const start = wt.search(/^\s*\{\|/m);
+  if (start < 0) return null;
+  const lines = wt.slice(start).split("\n");
+  const rows = [];
+  let cur = null, curAttrs = "", depth = 0;
+  for (let k = 1; k < lines.length; k++) {
+    const raw = lines[k];
+    const l = raw.trim();
+    if (/^\{\|/.test(l)) { depth++; if (cur && cur.length) cur[cur.length - 1].text += "\n" + raw; continue; }
+    if (/^\|\}/.test(l)) { if (depth) { depth--; if (cur && cur.length) cur[cur.length - 1].text += "\n" + raw; continue; } break; }
+    if (depth) { if (cur && cur.length) cur[cur.length - 1].text += "\n" + raw; continue; }
+    if (/^\|\+/.test(l)) continue;
+    if (/^\|-/.test(l)) {
+      if (cur && cur.length) rows.push({ cells: cur, attrs: curAttrs });
+      cur = [];
+      curAttrs = l.slice(2);
+      continue;
+    }
+    if (!cur) cur = [];
+    if (l.startsWith("!") || l.startsWith("|")) {
+      const head = l.startsWith("!");
+      const parts = splitTop(l.slice(1), head ? "!!" : "||");
+      if (head && parts.length === 1) parts.splice(0, 1, ...splitTop(l.slice(1), "||"));
+      for (const p of parts) cur.push(cell(p, head));
+      continue;
+    }
+    if (cur.length) cur[cur.length - 1].text += "\n" + raw;
+  }
+  if (cur && cur.length) rows.push({ cells: cur, attrs: curAttrs });
+  return rows;
+}
+
+function cell(p, head) {
+  const i = indexTop(p, "|");
+  let attrs = "", text = p;
+  if (i > -1 && p[i + 1] !== "|") {
+    const before = p.slice(0, i);
+    if (/=/.test(before) && !/\[\[|\{\{|''/.test(before)) {
+      attrs = before;
+      text = p.slice(i + 1);
+    }
+  }
+  const span = (name) => {
+    const m = attrs.match(new RegExp(name + '\\s*=\\s*"?(\\d+)', "i"));
+    return m ? Math.max(1, Math.min(20, parseInt(m[1], 10))) : 1;
+  };
+  return { head, text: text.trim(), attrs, colspan: span("colspan"), rowspan: span("rowspan") };
+}
+
+/** Bảng → lưới cột (xử lý colspan/rowspan). Trả về { header: [tên cột], grid: [[{text, attrs}]], rowAttrs } */
+export function tableGrid(rows) {
+  if (!rows || !rows.length) return null;
+  let hi = rows.findIndex((r) => r.cells.length && r.cells.every((c) => c.head));
+  if (hi < 0) hi = 0;
+  const header = [];
+  for (const c of rows[hi].cells) for (let k = 0; k < c.colspan; k++) header.push(clean(c.text).toLowerCase());
+  const grid = [], rowAttrs = [];
+  const carry = [];
+  for (const r of rows.slice(hi + 1)) {
+    const out = [];
+    let col = 0;
+    const cells = r.cells.slice();
+    while (cells.length || (carry[col] && carry[col].left > 0)) {
+      if (carry[col] && carry[col].left > 0) {
+        out[col] = carry[col].cell;
+        carry[col].left--;
+        col++;
+        continue;
+      }
+      if (!cells.length) break;
+      const c = cells.shift();
+      for (let k = 0; k < c.colspan; k++) {
+        out[col + k] = c;
+        if (c.rowspan > 1) carry[col + k] = { cell: c, left: c.rowspan - 1 };
+      }
+      col += c.colspan;
+    }
+    while (carry[col] && carry[col].left > 0) { out[col] = carry[col].cell; carry[col].left--; col++; }
+    grid.push(out);
+    rowAttrs.push(r.attrs || "");
+  }
+  return { header, grid, rowAttrs };
+}
+
+/** Lấy danh sách phim từ bảng tranh giải. */
+export function filmsFromTable(wt) {
+  const g = tableGrid(parseTable(wt));
+  if (!g) return [];
+  const find = (re) => g.header.findIndex((h) => re.test(h));
+  let ti = find(/english title/);
+  if (ti < 0) ti = find(/^(title|film|films|english-language title)/);
+  if (ti < 0) ti = 0;
+  const oi = find(/original title/);
+  const di = find(/director/);
+  const ci = find(/countr/);
+  const films = [];
+  g.grid.forEach((row, k) => {
+    const tc = row[ti];
+    if (!tc) return;
+    const t = clean(tc.text);
+    if (!t || t.length > 160) return;
+    const o = oi > -1 && row[oi] && row[oi] !== tc ? clean(row[oi].text) : "";
+    const highlight = /background\s*:\s*#(eedd82|ffd700|faeb86|ffff99|fafad2|ccccff|b0c4de|ffdead)/i.test((g.rowAttrs[k] || "") + " " + (tc.attrs || ""));
+    films.push({
+      t,
+      o: o && o !== t ? o : "",
+      wp: firstLink(tc.text),
+      dir: di > -1 && row[di] ? splitNames(row[di].text) : [],
+      c: ci > -1 && row[ci] ? clean(row[ci].text) : "",
+      hl: highlight || undefined,
+    });
+  });
+  return films.filter((f, i, a) => a.findIndex((x) => x.t === f.t) === i);
+}
+
+/** Danh sách giải dạng gạch đầu dòng: "* [[Palme d'Or]]: ''[[Film]]'' by [[Name]]". */
+export function awardsFromBullets(wt) {
+  const out = [];
+  let parent = "";
+  for (const raw of String(wt).split("\n")) {
+    const m = raw.match(/^(\*+)\s*(.*)$/);
+    if (!m) continue;
+    const level = m[1].length;
+    let line = stripRefs(m[2]).replace(/'''(?!')/g, "");
+    const ci = indexTop(line, ":");
+    let label = "", rest = line;
+    if (ci > -1 && !/^\s*''/.test(line.slice(0, ci))) {
+      label = clean(line.slice(0, ci));
+      rest = line.slice(ci + 1);
+    }
+    if (level === 1) parent = label || parent;
+    if (!label) label = level > 1 ? parent : "";
+    if (!label) continue;
+    const films = [...rest.matchAll(/''(?!')(.+?)''(?!')/g)].map((x) => clean(x[1])).filter(Boolean);
+    const who = clean(rest.replace(/''(?!')(.+?)''(?!')/g, " ").replace(/\b(by|for|in)\b/gi, " ").replace(/[()]/g, " ").replace(/\s[–—-]\s/g, " "));
+    if (!films.length && !who) continue;
+    out.push({ a: label.replace(/[:\s]+$/, ""), films, who });
+  }
+  return out;
+}
+
+/** Bảng giải dạng lưới (Golden Horse): ô {{Award category|màu|Tên giải}} rồi danh sách người thắng (in đậm) và đề cử. */
+export function awardsFromGrid(wt) {
+  const out = [];
+  const parts = String(wt).split(/\{\{\s*Award category\s*\|/i).slice(1);
+  for (const p of parts) {
+    const close = p.indexOf("}}");
+    const head = p.slice(0, close);
+    const label = clean(splitTop(head, "|").slice(1).join("|"));
+    const body = p.slice(close + 2).split(/\n\s*\|/)[0];
+    const items = [];
+    for (const raw of body.split("\n")) {
+      const m = raw.match(/^(\*+)\s*(.*)$/);
+      if (!m) continue;
+      const txt = stripRefs(m[2]);
+      const winner = m[1].length === 1 && /'''/.test(txt);
+      const films = [...txt.replace(/'''(?!')/g, "").matchAll(/''(?!')(.+?)''(?!')/g)].map((x) => clean(x[1]));
+      const who = clean(txt.replace(/'''(?!')/g, "").replace(/''(?!')(.+?)''(?!')/g, " ").replace(/\s[–—-]\s/g, " "));
+      const link = firstLink(txt.replace(/'''(?!')/g, "").match(/''(?!')(.+?)''(?!')/)?.[1] || "");
+      items.push({ films, who, winner, wp: link });
+    }
+    if (label && items.length) out.push({ a: label, items });
+  }
+  return out;
+}
+
+/** Giá trị một trường trong infobox (vd cinematography) → danh sách tên. */
+export function infoboxField(wt, field) {
+  const s = String(wt);
+  const start = s.search(/\{\{\s*Infobox/i);
+  if (start < 0) return [];
+  let depth = 0, end = s.length;
+  for (let i = start; i < s.length; i++) {
+    if (s.startsWith("{{", i)) { depth++; i++; }
+    else if (s.startsWith("}}", i)) { depth--; i++; if (!depth) { end = i + 1; break; } }
+  }
+  const box = s.slice(start + 2, end - 2);
+  for (const part of splitTop(box, "|")) {
+    const eq = part.indexOf("=");
+    if (eq < 0) continue;
+    if (part.slice(0, eq).trim().toLowerCase() !== field) continue;
+    return [...new Set(splitNames(part.slice(eq + 1)))].slice(0, 6);
+  }
+  return [];
+}
+
+/** Ngày trong infobox: {{Start date|2026|5|12}} hoặc "12–23 May 2026" / "May 12–23, 2026". */
+const MONTHS = { january: 1, february: 2, march: 3, april: 4, may: 5, june: 6, july: 7, august: 8, september: 9, october: 10, november: 11, december: 12 };
+export function infoboxDates(wt) {
+  const s = stripRefs(String(wt));
+  const pad = (n) => String(n).padStart(2, "0");
+  const tpl = [...s.matchAll(/\{\{\s*(?:start date|end date|dts|start and end dates)\s*\|\s*(\d{4})\s*\|\s*(\d{1,2})\s*\|\s*(\d{1,2})(?:\s*\|\s*(\d{4})\s*\|\s*(\d{1,2})\s*\|\s*(\d{1,2}))?/gi)];
+  if (tpl.length) {
+    const a = tpl[0];
+    const start = a[1] + "-" + pad(a[2]) + "-" + pad(a[3]);
+    const b = a[4] ? [a[4], a[5], a[6]] : tpl[1] ? [tpl[1][1], tpl[1][2], tpl[1][3]] : null;
+    return { start, end: b ? b[0] + "-" + pad(b[1]) + "-" + pad(b[2]) : start };
+  }
+  const line = (s.match(/\|\s*(?:date|dates|festival date)\s*=([^\n]+)/i) || [])[1] || "";
+  const t = clean(line);
+  let m = t.match(/(\d{1,2})\s*[–-]\s*(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/);
+  if (m && MONTHS[m[3].toLowerCase()]) return { start: m[4] + "-" + pad(MONTHS[m[3].toLowerCase()]) + "-" + pad(m[1]), end: m[4] + "-" + pad(MONTHS[m[3].toLowerCase()]) + "-" + pad(m[2]) };
+  m = t.match(/([A-Za-z]+)\s+(\d{1,2})\s*[–-]\s*(\d{1,2}),?\s+(\d{4})/);
+  if (m && MONTHS[m[1].toLowerCase()]) return { start: m[4] + "-" + pad(MONTHS[m[1].toLowerCase()]) + "-" + pad(m[2]), end: m[4] + "-" + pad(MONTHS[m[1].toLowerCase()]) + "-" + pad(m[3]) };
+  m = t.match(/(\d{1,2})\s+([A-Za-z]+)\s*[–-]\s*(\d{1,2})\s+([A-Za-z]+)\s+(\d{4})/);
+  if (m && MONTHS[m[2].toLowerCase()] && MONTHS[m[4].toLowerCase()]) return { start: m[5] + "-" + pad(MONTHS[m[2].toLowerCase()]) + "-" + pad(m[1]), end: m[5] + "-" + pad(MONTHS[m[4].toLowerCase()]) + "-" + pad(m[3]) };
+  m = t.match(/([A-Za-z]+)\s+(\d{1,2})\s*[–-]\s*([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})/);
+  if (m && MONTHS[m[1].toLowerCase()] && MONTHS[m[3].toLowerCase()]) return { start: m[5] + "-" + pad(MONTHS[m[1].toLowerCase()]) + "-" + pad(m[2]), end: m[5] + "-" + pad(MONTHS[m[3].toLowerCase()]) + "-" + pad(m[4]) };
+  return null;
+}
