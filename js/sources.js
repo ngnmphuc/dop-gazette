@@ -1,6 +1,6 @@
 // sources.js: Sources & Methodology, Gather log, Saved (export/import backup).
 // ES module, loaded by index.html without a build step.
-import { $, D, LANG, VIA, ensureLogData, ensureScopeData, esc, feedAll, findFeed, host, nk, plural, safeUrl, saveBtn, saved, ts, ui, when } from "./state.js";
+import { $, LS, loadErrHTML, D, LANG, VIA, ensureLogData, ensureScopeData, esc, feedAll, findFeed, host, nk, plural, safeUrl, saveBtn, saved, ts, ui, when } from "./state.js";
 import { rowHTML } from "./feed.js";
 import { wlNames } from "./watchlist.js";
 import { pickRow } from "./archive.js";
@@ -60,12 +60,13 @@ function renderScope(){
   $("domBody").innerHTML=dom.length?dom.slice(0,80).map(function(x){var u=safeUrl(x.u),tr=tried[x.d];return"<tr><td><b>"+esc(x.d)+"</b>"+(x.s&&x.s!==x.d?'<div class="sm">'+esc(x.s)+"</div>":"")+"</td><td>"+esc(x.l.map(function(l){return LANG[l]||l}).join(", "))+"</td>"+checked(x.first)+'<td class="n">'+x.n+"</td><td>"+(tr?(tr.pending&&!readingHost(x.d)?badge("Pending approval","rest"):tr.ok?badge("Reading","good"):badge("None","")):'<span class="sm">'+(x.n>=2?"Queued":"—")+"</span>")+"</td><td>"+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(x.t||"View")+"</a>":esc(x.t||""))+"</td></tr>"}).join(""):'<tr><td colspan="6">None yet.</td></tr>';
   var ws=wlNames(),nc=st.nameChecked||{};
   var recent=ws.filter(function(w){return nc[w.id]&&Date.now()-ts(nc[w.id])<864e5}).length;
-  $("scopeSum").textContent=plural(rows.length,"source","sources");
+  $("scopeSum").textContent=D.fstate?plural(rows.length,"source","sources"):"";
+  if(D.fstate===false){$("gsCount").textContent="—";$("gsBody").innerHTML='<tr><td colspan="8">'+loadErrHTML("scope","span")+"</td></tr>"}
 }
 function renderLog(){
   ensureLogData();
   var g=$("gLog");
-  if(D.fruns===null){g.innerHTML='<p class="empty">Loading…</p>';return}
+  if(D.fruns===null){g.innerHTML=LS.log==="err"?loadErrHTML("log"):'<p class="empty">Loading…</p>';return}
   if(!D.fruns.length){g.innerHTML='<p class="empty">No gather runs yet.</p>';return}
   g.innerHTML=D.fruns.slice(0,96).map(function(r){
     var t=ts(r.at),k="g:"+r.at,via=r.via||{};

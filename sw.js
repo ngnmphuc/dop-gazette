@@ -4,11 +4,12 @@
 // - Code (css/, js/ modules): network first (revalidated), the cached copy when offline, so a page never runs
 //   modules from two different deploys.
 // - Icons, manifest: served from cache, refreshed in the background.
-// - Data (data/*.json): network first, the last cached copy when offline; a newer feed index is announced to
-//   open tabs (they offer "New stories available — Refresh").
+// - Data (data/*.json): network first. Only complete, valid JSON is cached; on a network or HTTP error the last
+//   good copy is served with an x-dg-cache: 1 header (the page then shows "Offline copy"). A newer feed index is
+//   announced to open tabs (they offer "New stories available — Refresh").
 // - Google fonts: cached after the first load.
-const SHELL = "dg-shell-v18";
-const DATA = "dg-data-v3";
+const SHELL = "dg-shell-v20";
+const DATA = "dg-data-v4";
 const FONTS = "dg-fonts-v1";
 const SHELL_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/favicon-32.png", "./vendor/purify-3.1.6.min.js", "./vendor/readability-0.5.0.js",
   "./css/app.css", ...["state", "router", "feed", "watchlist", "archive", "search", "festivals", "reader", "media", "sources", "main"].map((m) => "./js/" + m + ".js")];
@@ -36,27 +37,36 @@ self.addEventListener("fetch", (e) => {
   if (url.origin === self.location.origin) {
     if (url.pathname.includes("/data/")) {
       const key = stripQuery(req);
+      // The last good copy, marked so the page can say it shows saved (possibly old) data
+      const fallback = () =>
+        caches.open(DATA).then((c) => c.match(key)).then((m) => {
+          if (!m) return null;
+          const h = new Headers(m.headers);
+          h.set("x-dg-cache", "1");
+          return m.blob().then((b) => new Response(b, { status: 200, statusText: "OK (offline copy)", headers: h }));
+        });
       e.respondWith(
         fetch(req)
-          .then((res) => {
-            if (res.ok) {
-              const copy = res.clone();
-              caches.open(DATA).then(async (c) => {
-                // A newer feed index than the one cached: tell every open tab ("New stories available — Refresh")
-                if (key.endsWith("/data/feed/index.json")) {
-                  const old = await c.match(key).then((m) => (m ? m.json() : null)).catch(() => null);
-                  const now = await copy.clone().json().catch(() => null);
-                  if (old && now && old.updatedAt !== now.updatedAt) {
-                    const tabs = await self.clients.matchAll({ type: "window" });
-                    tabs.forEach((t) => t.postMessage({ type: "data-updated", at: now.updatedAt }));
-                  }
-                }
-                await c.put(key, copy);
-              });
+          .then(async (res) => {
+            if (!res.ok) return (await fallback()) || res; // HTTP error: the saved copy if there is one, else the error
+            // Only complete, valid JSON is cached: an error page or a body cut off mid-download never replaces a good copy
+            const text = await res.clone().text().catch(() => null);
+            let data;
+            try { data = text === null ? undefined : JSON.parse(text); } catch { data = undefined; }
+            if (data === undefined) return (await fallback()) || res;
+            const c = await caches.open(DATA);
+            // A newer feed index than the one cached: tell every open tab ("New stories available — Refresh")
+            if (key.endsWith("/data/feed/index.json")) {
+              const old = await c.match(key).then((m) => (m ? m.json() : null)).catch(() => null);
+              if (old && data && old.updatedAt !== data.updatedAt) {
+                const tabs = await self.clients.matchAll({ type: "window" });
+                tabs.forEach((t) => t.postMessage({ type: "data-updated", at: data.updatedAt }));
+              }
             }
-            return res;
+            await c.put(key, new Response(text, { headers: { "content-type": "application/json", "x-dg-saved": new Date().toISOString() } }));
+            return new Response(text, { status: res.status, statusText: res.statusText, headers: res.headers });
           })
-          .catch(() => caches.match(key).then((m) => m || Response.error()))
+          .catch(async () => (await fallback()) || Response.error())
       );
       return;
     }

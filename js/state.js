@@ -25,6 +25,8 @@ var LANG={en:"English",vi:"Vietnamese",fr:"French",es:"Spanish",pt:"Portuguese",
 var VIA={bing:"Bing News",gnews:"Google News",rss:"RSS",pod:"Podcast",yt:"YouTube",itunes:"Apple Podcasts"};
 var VIEWS=["home","list","festivals","festival","article","read","reels","pods","search","archive","saved","scope","log"];
 var SAVE_KEY="dopGazette.saved.v1",ADMIN_KEY="dopGazette.admin";
+// NOT a security mechanism: owner mode only shows or hides tools in this browser. Anyone can turn it on; what it
+// links to (GitHub issues) is checked on GitHub's side (watchlist.yml acts only on issues opened by the repo owner).
 // Owner mode: ?admin=1 turns it on (remembered in this browser), ?admin=0 or the Exit button turns it off. The
 // parameter is removed from the address bar at once so a shared link never carries it. Public readers never see
 // the GitHub-issue tools or the links to the technical pages (Sources, Gather log); those pages still open read-only
@@ -128,7 +130,23 @@ function toast(text,onClick,sticky){
   clearTimeout(toastTimer);if(!sticky)toastTimer=setTimeout(function(){b.hidden=true},onClick?15000:9000);
 }
 function markFresh(ids){ids.forEach(function(id){fresh.add(id)});setTimeout(function(){ids.forEach(function(id){fresh.delete(id)})},5000)}
-function getJSON(p){return fetch("data/"+p+"?t="+Math.floor(Date.now()/60000),{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()})}
+// Load state of each data file, so a failed download is never shown as an empty list or a zero:
+// LS[key] = "ok" | "err" (could not be fetched or was damaged); STALE[path] = served from the offline copy
+var LS={},STALE={};
+function getJSON(p){return fetch("data/"+p+"?t="+Math.floor(Date.now()/60000),{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);STALE[p]=r.headers.get("x-dg-cache")==="1";return r.json()})}
+// A clear message in place of the missing content, with a Retry that reloads only that file
+var LOAD_NAME={core:"The news",wl:"The watchlist",arts:"Editor’s Picks",film:"Film News",fest:"Festival line-ups",scope:"Source status",log:"The gather log",dst:"Archive-wide counts"};
+function loadErrHTML(key,tag){return"<"+(tag||"p")+' class="empty lerr" role="alert"><b>'+esc(LOAD_NAME[key]||"This data")+" could not be loaded.</b> "+'<button type="button" class="linkbtn" data-retry="'+esc(key)+'">Retry</button></'+(tag||"p")+">"}
+function retryLoad(key){
+  if(key==="core"){loadAll();return}
+  if(key==="wl"){LS.wl="";getJSON("watchlist.json").then(function(v){if(!v||!Array.isArray(v.names))throw new Error("bad");D.wl=v;LS.wl="ok"},function(){LS.wl="err"}).then(refresh);refresh();return}
+  if(key==="arts"){LS.arts="";getJSON("articles.json").then(function(v){if(!Array.isArray(v))throw new Error("bad");D.arts=v.slice().sort(function(a,b){return ts(b.addedAt)-ts(a.addedAt)});LS.arts="ok"},function(){LS.arts="err"}).then(refresh);refresh();return}
+  if(key==="film"){loadFilm().then(refresh);return}
+  if(key==="fest"){D.fest=null;refresh();loadFest().then(refresh);return}
+  if(key==="scope"){scopeReq=false;D.fstate=null;ensureScopeData();refresh();return}
+  if(key==="log"){logReq=false;D.fruns=null;ensureLogData();refresh();return}
+}
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-retry]");if(!b)return;var k=b.getAttribute("data-retry");if(k==="dst")return;retryLoad(k)});
 function settle(ps){return Promise.all(ps.map(function(p){return p.then(function(v){return{ok:true,v:v}},function(e){return{ok:false,e:e}})}))}
 function applyFeed(list,announce){
   list=Array.isArray(list)?list.map(nk):[];
@@ -143,15 +161,16 @@ var scopeReq=false,logReq=false;
 function ensureScopeData(){
   if(scopeReq)return;scopeReq=true;
   settle([getJSON("feed/state.json"),getJSON("feed/domains.json")]).then(function(r){
-    D.fstate=r[0].ok?r[0].v:false;D.fdom=r[1].ok?r[1].v:{items:{}};
+    D.fstate=r[0].ok&&r[0].v&&typeof r[0].v==="object"?r[0].v:false;LS.scope=D.fstate?"ok":"err";D.fdom=r[1].ok?r[1].v:{items:{}};
     if(ui.r.v==="scope"||ui.r.v==="dop"||ui.r.v==="watch")renderView();
   });
 }
 function ensureLogData(){
   if(logReq)return;logReq=true;
-  getJSON("feed/runs.json").then(function(v){D.fruns=Array.isArray(v)?v:[]},function(){D.fruns=[]}).then(function(){if(ui.r.v==="log")renderLog()});
+  getJSON("feed/runs.json").then(function(v){if(!Array.isArray(v))throw new Error("bad");D.fruns=v;LS.log="ok"}).catch(function(){D.fruns=null;LS.log="err"}).then(function(){if(ui.r.v==="log")renderLog()});
 }
-function loadFest(){return getJSON("festivals.json").then(function(v){D.fest=v&&Array.isArray(v.festivals)?v:false},function(){D.fest=false})}
+function loadFest(){return getJSON("festivals.json").then(function(v){if(!v||!Array.isArray(v.festivals))throw new Error("bad");D.fest=v;LS.fest="ok"}).catch(function(){if(!D.fest)D.fest=false;LS.fest="err"})}
+function loadFilm(){LS.film="";return getJSON("film/latest.json").then(function(v){if(!Array.isArray(v))throw new Error("bad");applyFilm(v);LS.film="ok"}).catch(function(){LS.film="err"})}
 // Error boundary: the news files could not be fetched, or came back broken. Shows a clear message with Retry
 // instead of empty lists and zero counts.
 // With the error banner up and nothing loaded, the empty home blocks (Just in, Most mentioned, festivals,
@@ -163,23 +182,28 @@ function homeBlocks(on){
     else if(el.dataset.errHidden){el.hidden=false;delete el.dataset.errHidden}
   });
 }
-function showLoadError(msg){$("errMsg").textContent=msg;$("errWrap").hidden=false;if(!D.flatest.length)homeBlocks(false)}
+function showLoadError(msg,partial){$("errHead").textContent=partial?"Some data could not be loaded.":"The news could not be loaded.";$("errMsg").textContent=msg;$("errWrap").hidden=false;if(!D.flatest.length)homeBlocks(false)}
 function hideLoadError(){$("errWrap").hidden=true;homeBlocks(true)}
 function loadAll(){
   var timer=setTimeout(function(){if(!loaded){conn="off";refresh();showLoadError("The server is taking too long to answer. Check your connection and try again.")}},10000);
   loadFest().then(function(){if(loaded)refresh()});
-  getJSON("film/latest.json").then(applyFilm,function(){if(D.film===null)D.film=[]}).then(function(){if(loaded)refresh()});
+  loadFilm().then(function(){if(loaded)refresh()});
   return settle([getJSON("feed/index.json"),getJSON("feed/latest.json"),getJSON("articles.json"),getJSON("watchlist.json")]).then(function(r){
     clearTimeout(timer);
-    if(r[0].ok)D.fidx=r[0].v;
-    if(r[1].ok)applyFeed(r[1].v,false);
-    if(r[2].ok)D.arts=(Array.isArray(r[2].v)?r[2].v:[]).slice().sort(function(a,b){return ts(b.addedAt)-ts(a.addedAt)});
-    D.wl=r[3].ok?r[3].v:{names:[]};
+    // Each file on its own: what came back damaged counts as failed, and what failed stays marked "err" (with a
+    // Retry where it is shown) instead of turning into an empty list
+    var idxOk=r[0].ok&&r[0].v&&Array.isArray(r[0].v.days),latOk=r[1].ok&&Array.isArray(r[1].v),artOk=r[2].ok&&Array.isArray(r[2].v),wlOk=r[3].ok&&r[3].v&&Array.isArray(r[3].v.names);
+    if(idxOk)D.fidx=r[0].v;
+    if(latOk)applyFeed(r[1].v,false);
+    if(artOk)D.arts=r[2].v.slice().sort(function(a,b){return ts(b.addedAt)-ts(a.addedAt)});
+    if(wlOk)D.wl=r[3].v;
+    LS.fidx=idxOk?"ok":"err";LS.flatest=latOk?"ok":"err";LS.arts=artOk?"ok":"err";LS.wl=wlOk?"ok":"err";
+    D.stale=!!(STALE["feed/index.json"]||STALE["feed/latest.json"]);
     loaded=true;lastPoll=Date.now();
-    conn=r[0].ok||r[1].ok?"live":"off";
-    var broken=r[1].ok&&!Array.isArray(r[1].v);
-    if(!r[0].ok&&!r[1].ok)showLoadError(navigator.onLine?"The news files could not be fetched. GitHub Pages may be busy: try again in a moment.":"You are offline. Connect and try again.");
-    else if(broken)showLoadError("The news file came back damaged. Try again in a moment.");
+    conn=idxOk||latOk?"live":"off";
+    if(!idxOk&&!latOk)showLoadError(navigator.onLine?"The news files could not be fetched. GitHub Pages may be busy: try again in a moment.":"You are offline. Connect and try again.");
+    else if(!latOk)showLoadError("The latest stories could not be loaded"+(r[1].ok?" (the file came back damaged)":"")+". Older days still open from the archive.",true);
+    else if(!idxOk)showLoadError("The archive index could not be loaded: the latest stories show, older days do not.",true);
     else hideLoadError();
     refresh();
   });
@@ -216,7 +240,7 @@ function poll(){
   if(polling||document.hidden||!loaded)return;
   polling=true;lastPoll=Date.now();
   getJSON("feed/index.json").then(function(fi){
-    conn="live";hideLoadError();
+    conn="live";D.stale=!!STALE["feed/index.json"];hideLoadError();
     if(!D.fidx||fi.updatedAt!==D.fidx.updatedAt){if(D.flatest.length)offerUpdate(fi);else{pendingIdx=fi;return applyUpdate()}}
     renderChrome();
   },function(){conn="off";renderChrome()}).then(function(){polling=false},function(){polling=false});
@@ -237,4 +261,4 @@ function bkCheck(d){
   return"";
 }
 
-export { $, ALL, PAGE, POLL_MS, REPO, CATS, PILLS, isPill, pillLabel, catHref, catCrumb, TECH_TAGS, TECH_LABEL, KIND_LABEL, KMAP, LANG, VIA, VIEWS, SAVE_KEY, ADMIN_KEY, HOME_SVG, SEARCH_SVG, PLAY_SVG, D, ui, conn, loaded, seenF, fresh, saved, dayPromises, toastTimer, lastPoll, polling, reduce, G, esc, safeUrl, norm, slug, ts, p2, hm, fWd, fDay, fDayY, fLong, fMon, dm, dmy, sameDay, when, ago, timeShort, dayKey, dayLabel, vnDayLabel, host, ft, byFt, nk, tt, tx, fhay, catLabel, catKind, inCat, kindTxt, catOfItem, plural, loadSaved, storeSaved, isSaved, toggleSave, saveBtn, feedAll, findFeed, filmAll, applyFilm, wlFind, festFilms, toast, markFresh, getJSON, settle, applyFeed, scopeReq, logReq, ensureScopeData, ensureLogData, loadFest, homeBlocks, showLoadError, hideLoadError, loadAll, pendingIdx, offerUpdate, applyUpdate, poll, applyAdmin, BK_VERSION, bkMsg, bkCheck };
+export { LS, STALE, LOAD_NAME, loadErrHTML, retryLoad, loadFilm, $, ALL, PAGE, POLL_MS, REPO, CATS, PILLS, isPill, pillLabel, catHref, catCrumb, TECH_TAGS, TECH_LABEL, KIND_LABEL, KMAP, LANG, VIA, VIEWS, SAVE_KEY, ADMIN_KEY, HOME_SVG, SEARCH_SVG, PLAY_SVG, D, ui, conn, loaded, seenF, fresh, saved, dayPromises, toastTimer, lastPoll, polling, reduce, G, esc, safeUrl, norm, slug, ts, p2, hm, fWd, fDay, fDayY, fLong, fMon, dm, dmy, sameDay, when, ago, timeShort, dayKey, dayLabel, vnDayLabel, host, ft, byFt, nk, tt, tx, fhay, catLabel, catKind, inCat, kindTxt, catOfItem, plural, loadSaved, storeSaved, isSaved, toggleSave, saveBtn, feedAll, findFeed, filmAll, applyFilm, wlFind, festFilms, toast, markFresh, getJSON, settle, applyFeed, scopeReq, logReq, ensureScopeData, ensureLogData, loadFest, homeBlocks, showLoadError, hideLoadError, loadAll, pendingIdx, offerUpdate, applyUpdate, poll, applyAdmin, BK_VERSION, bkMsg, bkCheck };

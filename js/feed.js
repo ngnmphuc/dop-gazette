@@ -1,6 +1,6 @@
 // feed.js: Story cards and rows, the home page, Latest and its filters, Tech, Film News lists.
 // ES module, loaded by index.html without a build step.
-import { $, ALL, CATS, D, G, LANG, PLAY_SVG, TECH_LABEL, TECH_TAGS, catHref, catLabel, catOfItem, conn, dayKey, dayLabel, dayPromises, dm, dmy, ensureScopeData, esc, feedAll, fhay, filmAll, fresh, ft, getJSON, hm, host, inCat, isPill, kindTxt, loaded, nk, pillLabel, plural, safeUrl, saveBtn, slug, timeShort, ts, tt, tx, ui, when } from "./state.js";
+import { $, LS, loadErrHTML, ALL, CATS, D, G, LANG, PLAY_SVG, TECH_LABEL, TECH_TAGS, catHref, catLabel, catOfItem, conn, dayKey, dayLabel, dayPromises, dm, dmy, ensureScopeData, esc, feedAll, fhay, filmAll, fresh, ft, getJSON, hm, host, inCat, isPill, kindTxt, loaded, nk, pillLabel, plural, safeUrl, saveBtn, slug, timeShort, ts, tt, tx, ui, when } from "./state.js";
 import { catsPresent, filmCatLabel, pillsHTML } from "./router.js";
 import { dopStatLine, findName, hintTxt, issueUrl, renderWatchPanel, wlNames } from "./watchlist.js";
 import { dayOf, dopFestHTML, fRange, festCard, festList, prizeRows, tierHTML, upList, upWhen } from "./festivals.js";
@@ -168,6 +168,9 @@ function renderList(r){
   $("listInfo").innerHTML=info;$("listInfo").hidden=!info;
   // Latest and each section carry a Film news block after the 8th story
   var fp=r.v==="latest"?filmPanel(r.p||"",6):"";
+  // A file that failed to load gets an error with Retry, never "no stories"
+  var failed=!list.length&&loaded&&(r.v==="film"?LS.film==="err":LS.flatest==="err"&&!feedAll().length);
+  if(failed){$("listBody").innerHTML=loadErrHTML(r.v==="film"?"film":"core");$("listSub").textContent="";return}
   $("listBody").innerHTML=list.length?byDay(list.slice(0,ui.lim),true,8,fp):'<p class="empty">'+(loaded?(r.v==="dop"?"No stories about this name in the days loaded.":r.v==="tech"?"No technical stories in the days loaded yet: gear outlets are read every few runs.":r.v==="film"?(D.film===null?"Loading film news…":"No film news yet."):"No stories of this type in the days loaded."):"Loading stories…")+"</p>"+(list.length?"":fp);
   var more=$("listMore"),older=r.v==="film"?[]:olderDayKeys();
   if(list.length>ui.lim){more.hidden=false;more.disabled=false;more.textContent="Show more"}

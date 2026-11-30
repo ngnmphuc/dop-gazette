@@ -1,6 +1,6 @@
 // festivals.js: Festivals & Awards: line-ups, nominees and winners, upcoming dates, verification labels.
 // ES module, loaded by index.html without a build step.
-import { $, D, G, ago, byFt, dm, dmy, esc, feedAll, festFilms, filmAll, inCat, loaded, norm, plural, safeUrl, sameDay, slug, ts, tt, ui } from "./state.js";
+import { $, LS, loadErrHTML, D, G, ago, byFt, dm, dmy, esc, feedAll, festFilms, filmAll, inCat, loaded, norm, plural, safeUrl, sameDay, slug, ts, tt, ui } from "./state.js";
 import { latestLi, rowHTML } from "./feed.js";
 import { wlNames } from "./watchlist.js";
 
@@ -57,7 +57,7 @@ function gcalUrl(e){
 }
 function upRow(e){
   var lu=festList().filter(function(x){return x.id===e.id&&String(x.year)===String(e.year)})[0];
-  var aw=e.tier==="awards",date=e.dates==="postponed"||e.dates==="tba"?"TBA":fRange(e),dw=aw?"Date":"Dates";
+  var aw=e.tier==="awards",date=e.dates==="postponed"||e.dates==="tba"?"TBA":(e.dates==="expected"?"≈ ":"")+fRange(e),dw=aw?"Date":"Dates";
   // Confirmed dates count as official only when their source is not Wikipedia/Wikidata
   if(e.dates==="confirmed"&&/wikipedia\.org|wikidata\.org/.test(e.src||""))e=Object.assign({},e,{dates:"wiki"});
   var st=e.dates==="wiki"?(safeUrl(e.src)?'<a class="dst ex" href="'+esc(e.src)+'" target="_blank" rel="noopener noreferrer" title="Dates from Wikipedia, not yet checked against an official announcement">Dates from Wikipedia ↗</a>':'<span class="dst ex">Dates from Wikipedia</span>'):e.dates==="confirmed"?(safeUrl(e.src)?'<a class="dst ok" href="'+esc(e.src)+'" target="_blank" rel="noopener noreferrer" title="Official announcement or FIAPF calendar">'+dw+" confirmed (official) ↗</a>":'<span class="dst ok">'+dw+" confirmed</span>"):e.dates==="expected"?'<span class="dst ex" title="Estimated from the '+esc(e.from.year)+(aw?" ceremony":" edition")+" ("+esc(fRange(e.from))+"); "+(aw?"the date is not announced yet":"the festival has not announced these dates yet")+'">Expected · based on '+esc(e.from.year)+"</span>":e.dates==="tba"?(safeUrl(e.noteSrc)?'<a class="dst tb" href="'+esc(e.noteSrc)+'" target="_blank" rel="noopener noreferrer">Not announced ↗</a>':'<span class="dst tb">Not announced</span>'):(safeUrl(e.noteSrc)?'<a class="dst pp" href="'+esc(e.noteSrc)+'" target="_blank" rel="noopener noreferrer">Postponed ↗</a>':'<span class="dst pp">Postponed</span>');
@@ -134,7 +134,7 @@ function renderFestivals(){
   renderFestUp();
   renderAwardsNews();
   L=L.filter(tierOK);
-  $("festGrid").innerHTML=L.length?L.map(festCard).join(""):'<p class="empty">'+(D.fest===false?"Could not load the festival line-ups.":loaded?"No festival line-ups yet. They appear after the next gather run.":"Loading…")+"</p>";
+  $("festGrid").innerHTML=L.length?L.map(festCard).join(""):'<p class="empty">'+(D.fest===false?loadErrHTML("fest","span"):loaded?"No festival line-ups yet. They appear after the next gather run.":"Loading…")+"</p>";
   $("festNext").innerHTML="";
   $("prizeAll").innerHTML=prizeRows(40,false)||'<li class="mute">No camera prizes in the current line-ups.</li>';
   var fn=festNews(12);

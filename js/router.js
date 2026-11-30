@@ -54,6 +54,8 @@ function renderChrome(){
   if(!loaded&&conn==="connecting"){$("uSig").hidden=true;return}
   $("uSig").hidden=false;
   if(conn==="off"){lamp.className="tally off";st.textContent=loaded&&D.flatest.length?"Offline copy":navigator.onLine?"Server unreachable":"Offline"}
+  // Served from the service worker's offline copy: say so instead of "Live"
+  else if(D.stale){lamp.className="tally off";st.textContent="Offline copy"}
   else if(fu&&Date.now()-fu<90*60000){lamp.className="tally live";st.textContent="Live"}
   else{lamp.className="tally slow";st.textContent="Updating slowly"}
   run.textContent=fu?"Updated "+ago(fu)+" ("+when(fu)+")":(loaded&&conn!=="off"?"Not updated yet":"");

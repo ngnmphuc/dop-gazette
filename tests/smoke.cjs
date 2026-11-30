@@ -6,20 +6,32 @@
 // an old story that cannot be opened, owner-only tools visible to the public, a console.error, an element wider than
 // a 390 px phone screen (outside its own scroll box), or a Search that hides a failed monthly index (one month is
 // made to answer HTTP 500: the page must say so and offer a working Retry).
+// Also: each data file (watchlist, latest stories, film news, festivals, source status) answering 500 must show an
+// error with a Retry that works, never an empty list; the service worker must serve the last good copy (marked
+// "Offline copy") when the data fails or comes back damaged, and go back to live data when the server answers.
+// Severity: "critical" checks fail the run (exit 1); "warning" checks (content that depends on what was gathered,
+// like upcoming festivals or reels) are printed but do not block a deploy.
 const http = require("http"), fs = require("fs"), path = require("path");
 const { chromium } = require("playwright");
 const ROOT = path.resolve(process.argv[2] || ".");
 const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".webmanifest": "application/manifest+json", ".xml": "application/xml", ".txt": "text/plain" };
 const failing = new Set(); // paths answered with HTTP 500 (simulated outage)
+const damaged = new Set(); // paths answered with a cut-off body (connection lost mid-download)
+let allDataDown = false;
 const server = http.createServer((req, res) => {
-  if (failing.has(req.url.split("?")[0])) { res.writeHead(500); return res.end(); }
+  const u0 = req.url.split("?")[0];
+  if (failing.has(u0) || (allDataDown && u0.startsWith("/data/"))) { res.writeHead(500); return res.end(); }
+  if (damaged.has(u0)) { const t = fs.readFileSync(path.join(ROOT, u0)); res.writeHead(200, { "content-type": "application/json" }); return res.end(t.subarray(0, Math.floor(t.length / 2))); }
   const p = path.join(ROOT, decodeURIComponent(req.url.split("?")[0]).replace(/^\/+/, "") || "index.html");
   if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { "content-type": TYPES[path.extname(p)] || "application/octet-stream" });
   fs.createReadStream(p).pipe(res);
 });
-const fails = [];
-const check = (ok, msg) => { if (!ok) fails.push(msg); console.log((ok ? "  ok   " : "  FAIL ") + msg); };
+const fails = [], warns = [];
+const check = (ok, msg, level = "critical") => {
+  if (!ok) (level === "warning" ? warns : fails).push(msg);
+  console.log((ok ? "  ok   " : level === "warning" ? "  WARN " : "  FAIL ") + msg);
+};
 server.listen(0, async () => {
   const base = `http://localhost:${server.address().port}/index.html`;
   const b = await chromium.launch();
@@ -33,7 +45,10 @@ server.listen(0, async () => {
       pg.on("console", (m) => { if (m.type() !== "error") return; const u = (m.location() || {}).url || ""; if (/Failed to load resource/.test(m.text()) && (!/^http:\/\/localhost/.test(u) || /HTTP 500|status of 500/.test(m.text()) || failingNow)) return; errs.push("console.error: " + m.text()); });
     };
     let failingNow = false;
-    watch(p);
+    // Same-origin requests that fail (other than the ones this test breaks on purpose)
+    const badReq = [];
+    const watchReq = (pg) => pg.on("response", (r) => { const u = new URL(r.url()); if (u.hostname === "localhost" && r.status() >= 400 && !failingNow && !failing.has(u.pathname)) badReq.push(r.status() + " " + u.pathname); });
+    watch(p); watchReq(p);
     const go = async (h, wait = 900) => { await p.goto(base + "#" + h); await p.waitForTimeout(wait); };
     const h1 = () => p.evaluate(() => [...document.querySelectorAll("h1")].filter((e) => e.getClientRects().length).map((e) => e.textContent.trim()));
     await go("home", 1500);
@@ -44,6 +59,12 @@ server.listen(0, async () => {
       await go(r);
       const hs = await h1();
       check(hs.length === 1, `#${r}: one visible h1 (${hs.join(" | ") || "none"})`);
+    }
+    // Every page shows its content (counts depend on what was gathered: warnings)
+    for (const [r, sel, what] of [["tech", "#listBody .it", "Tech stories"], ["reels", "#rlFeed .reel", "reels"], ["podcasts", "#podList .it, #podList li, #podList article", "podcast episodes"], ["film", "#listBody .it", "Film News stories"], ["watchlist", "#watchBody tr", "watchlist names"]]) {
+      await go(r, 1200);
+      const n = await p.evaluate((sel) => document.querySelectorAll(sel).length, sel);
+      check(n > 0, `#${r} shows ${what} (${n})`, r === "watchlist" ? "critical" : "warning");
     }
     await go("latest");
     const nLatest = await p.evaluate(() => document.querySelectorAll("#listBody .it").length);
@@ -64,10 +85,15 @@ server.listen(0, async () => {
     const id = await p.evaluate(() => { const a = document.querySelector('#searchBody a[href^="#read-"]'); return a ? a.getAttribute("href").slice(6) : ""; });
     await go("read-" + id, 1500);
     check(await p.evaluate(() => !!document.querySelector("#readBox h1") && !/not found/i.test(document.querySelector("#readBox h1").textContent)), "a story opens by id");
+    // The reader ends in text or the fallback card (third-party readers are blocked here), never a spinner
+    await p.waitForSelector("#rdBody .rd-text, #rdBody .rd-card, #readBox .rl-frame, #readBox iframe, #readBox audio, #readBox .rd-player", { timeout: 20000 }).catch(() => {});
+    check(await p.evaluate(() => !!document.querySelector("#rdBody .rd-text, #rdBody .rd-card") || !!document.querySelector("#readBox iframe, #readBox audio, #readBox .rd-player")), "the reader shows the text or a fallback card with the original link");
+    check(await p.evaluate(() => !!document.querySelector("#readBox .rd-badge")) || await p.evaluate(() => !document.querySelector("#rdBody .rd-card")), "the reader labels full text vs summary");
     await go("read-fffffffffff", 1500);
     check(await p.evaluate(() => /not found/i.test((document.querySelector("#readBox h1") || {}).textContent || "")), "unknown story id shows Story not found");
     await go("festivals", 1200);
-    check(await p.evaluate(() => document.querySelectorAll("#festGrid .fcard").length > 0 && document.querySelectorAll("#festUp li.up").length > 0), "festivals list line-ups and upcoming");
+    check(await p.evaluate(() => document.querySelectorAll("#festGrid .fcard").length > 0), "festivals list line-ups");
+    check(await p.evaluate(() => document.querySelectorAll("#festUp li.up").length > 0), "festivals list upcoming dates", "warning");
     // Watchlist: archive-wide counts loaded from dop-stats.json
     await go("watchlist", 1500);
     check(await p.evaluate(() => document.getElementById("wlScope").getAttribute("data-scope") === "archive"), "watchlist uses archive-wide DoP stats");
@@ -84,6 +110,43 @@ server.listen(0, async () => {
     const note2 = await s5.evaluate(() => document.getElementById("searchNote").textContent);
     check(/Searched all/.test(note2) && !/failed/.test(note2), "Retry failed months loads it (" + note2.slice(0, 60) + ")");
     failingNow = false; await s5.close();
+    // Each data file failing on its own: an error with a Retry that works, never an empty list or a zero
+    for (const [file, route, okSel] of [["/data/watchlist.json", "watchlist", "#watchBody tr td a"], ["/data/feed/latest.json", "latest", "#listBody .it"], ["/data/film/latest.json", "film", "#listBody .it"], ["/data/festivals.json", "festivals", "#festGrid .fcard"], ["/data/feed/state.json", "sources", "#gsBody tr td a"]]) {
+      failing.add(file); failingNow = true;
+      const fp = await ctx.newPage(); watch(fp);
+      await fp.goto(base + "#" + route); await fp.waitForTimeout(1800);
+      // The visible message for this page: an in-place error, or the banner when the news itself failed
+      const vis = () => [...document.querySelectorAll(".lerr [data-retry], #errRetry")].filter((b) => b.getClientRects().length && !b.closest("[hidden]"));
+      const shown = await fp.evaluate((vs) => { const b = eval(vs)()[0]; return b ? b.closest(".lerr, .errbar").textContent.replace(/\s+/g, " ").trim() : ""; }, "(" + vis.toString() + ")");
+      check(/could not be loaded/i.test(shown), `${file} failing: #${route} says so with Retry (${shown.slice(0, 60) || "nothing"})`);
+      failing.delete(file);
+      await fp.evaluate((vs) => { const b = eval(vs)()[0]; if (b) b.click(); }, "(" + vis.toString() + ")"); await fp.waitForTimeout(1500);
+      const back = await fp.evaluate((sel) => document.querySelectorAll(sel).length, okSel);
+      check(back > 0 && !(await fp.evaluate(() => [...document.querySelectorAll(".lerr")].some((e) => e.getClientRects().length))), `${file}: Retry loads it (${back})`);
+      failingNow = false; await fp.close();
+    }
+    // Service worker (registered on localhost with ?sw=1): last good copy when the data fails or is cut off
+    const sc = await b.newContext({ viewport: { width: 1280, height: 900 } });
+    await sc.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
+    const sp = await sc.newPage(); watch(sp);
+    const swBase = base + "?sw=1";
+    await sp.goto(swBase + "#latest"); await sp.waitForTimeout(1500);
+    await sp.evaluate(() => navigator.serviceWorker && navigator.serviceWorker.ready);
+    await sp.reload(); await sp.waitForTimeout(1800); // second load goes through the worker and fills its data cache
+    const live = await sp.evaluate(() => document.getElementById("uState").textContent);
+    failingNow = true; allDataDown = true;
+    await sp.reload(); await sp.waitForTimeout(1800);
+    const off = await sp.evaluate(() => ({ st: document.getElementById("uState").textContent, n: document.querySelectorAll("#listBody .it").length }));
+    check(off.n > 10 && /Offline copy/.test(off.st), `data down: the worker serves the saved copy, marked (${off.st}, ${off.n} stories; was ${live})`);
+    allDataDown = false; damaged.add("/data/feed/latest.json");
+    await sp.reload(); await sp.waitForTimeout(1800);
+    const cut = await sp.evaluate(() => ({ st: document.getElementById("uState").textContent, n: document.querySelectorAll("#listBody .it").length }));
+    check(cut.n > 10, `damaged latest.json is not cached: the good copy is used (${cut.n} stories, ${cut.st})`);
+    damaged.clear(); failingNow = false;
+    await sp.reload(); await sp.waitForTimeout(1800);
+    const back2 = await sp.evaluate(() => document.getElementById("uState").textContent);
+    check(!/Offline copy/.test(back2), `server back: live data again (${back2})`);
+    await sc.close();
     // Phone (390 px): no sideways scrolling, and no element sticking out of the screen outside its own scroll box
     const mc = await b.newContext({ serviceWorkers: "block", viewport: { width: 390, height: 844 }, isMobile: true });
     await mc.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
@@ -105,8 +168,9 @@ server.listen(0, async () => {
       check(w <= 392 && !wide.length, `phone #${r}: no horizontal overflow (${w}px${wide.length ? "; " + wide.join(", ") : ""})`);
     }
     check(errs.length === 0, "no JavaScript errors" + (errs.length ? ": " + errs.slice(0, 3).join(" | ") : ""));
+    check(badReq.length === 0, "no failed requests to the site" + (badReq.length ? ": " + [...new Set(badReq)].slice(0, 5).join(", ") : ""));
   } catch (e) { fails.push("smoke test crashed: " + e.message); console.log(e); }
   await b.close(); server.close();
-  console.log(fails.length ? `Smoke test: ${fails.length} failures` : "Smoke test: all passed");
+  console.log((fails.length ? `Smoke test: ${fails.length} failures` : "Smoke test: all passed") + (warns.length ? ` (${warns.length} warnings)` : ""));
   process.exit(fails.length ? 1 : 0);
 });
