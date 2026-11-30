@@ -1,80 +1,139 @@
 #!/bin/bash
 # GitHub Actions only. One gather pass, then save and (maybe) publish:
-#   1. the newest data from the orphan "data" branch (one commit, no history: it never bloats the repo);
-#   2. gather news, festival line-ups when stale (6 h), archive indexes;
-#   3. safety checks: every JSON file parses, and the archive (data/feed/days) has not lost files;
-#   4. save the data as a new single commit on "data" (force-push with lease: refused if the branch moved meanwhile);
-#   5. publish the site to gh-pages only when stories, film news, festivals or indexes changed.
+#   1. the newest data from the orphan "data" branch (one commit, no history: it never bloats the repo). If the
+#      branch exists but cannot be fetched, the run stops: starting from empty files could overwrite the archive;
+#   2. gather news (required), festival line-ups when stale (optional: on failure the previous file is kept),
+#      archive indexes (required);
+#   3. safety checks: every JSON file parses, the archive (data/feed/days) has not lost files, data tests pass;
+#   4. save the data as a new single commit on "data" (push with lease: refused if the branch moved meanwhile);
+#   5. publish when what the site serves differs from what is on gh-pages (a fingerprint of the readable data,
+#      site-data.txt, is compared, so a publish that failed earlier is retried on the next run), and only after the
+#      JavaScript checks and the browser smoke test pass.
+# Every stage is reported as ok / partial / failed in the job summary. A required stage that fails ends the run in
+# failure; an optional one (festivals, a share of sources) marks it partial and the run goes on.
 # Code and the hand-edited data (watchlist, editor's picks) stay on main.
+# Test hooks (tests/test-pipeline.sh): GATHER_CMD, FEST_CMD, SMOKE_CMD replace those steps; PUBLISH_REMOTE in publish.sh.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 DATA_PATHS=(data/feed data/film data/festivals.json data/festivals-cache.json)
-# What a reader sees: a change here publishes the site
-SITE_PATHS=(data/feed/days data/feed/latest.json data/feed/search data/feed/id-map data/feed/dop-stats.json data/film data/festivals.json)
+# What a reader sees (SITE_PATHS) and its fingerprint (site_hash): scripts/site-paths.sh
+source scripts/site-paths.sh
+TMP="${RUNNER_TEMP:-/tmp}"
 
+# ---------- stage report ----------
+declare -a REPORT=()
+OVERALL="success"
+stage() { # stage <name> <ok|partial|failed|skipped> <note>
+  REPORT+=("| $1 | $2 | ${3:-} |")
+  echo "[stage] $1: $2${3:+ — $3}"
+  if [ "$2" = "failed" ]; then OVERALL="failed"; elif [ "$2" = "partial" ] && [ "$OVERALL" = "success" ]; then OVERALL="partial"; fi
+}
+summary() {
+  {
+    echo "### Gather run: $OVERALL"
+    echo
+    echo "| Stage | Result | Note |"
+    echo "|---|---|---|"
+    printf '%s\n' "${REPORT[@]}"
+  } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
+  if [ "$OVERALL" = "partial" ]; then echo "::warning::Gather run finished partially: see the job summary."; fi
+}
+fail() { stage "$1" failed "$2"; echo "::error::$1: $2"; summary; exit 1; }
+trap 'rc=$?; if [ $rc -ne 0 ] && [ "$OVERALL" != "failed" ]; then stage "unexpected error" failed "exit $rc at line $LINENO"; summary; fi' EXIT
+
+
+# ---------- 1. data branch ----------
 OLD=""
-if git fetch -q origin data 2>/dev/null; then OLD=$(git rev-parse FETCH_HEAD); fi
-if [ -n "$OLD" ]; then
+set +e
+git ls-remote --exit-code --heads origin data >/dev/null 2>&1
+LS_RC=$?
+set -e
+if [ $LS_RC -eq 0 ]; then
+  for i in 1 2 3; do
+    if git fetch -q origin data 2>/dev/null; then OLD=$(git rev-parse FETCH_HEAD); break; fi
+    sleep $((i * 5))
+  done
+  [ -n "$OLD" ] || fail "fetch data branch" "the data branch exists but could not be fetched (3 tries): stopping so nothing is overwritten"
   rm -rf "${DATA_PATHS[@]}"
   git archive "$OLD" | tar -x
-  echo "Data from the data branch (${OLD:0:7})."
+  [ -d data/feed/days ] || fail "fetch data branch" "data branch ${OLD:0:7} has no data/feed/days"
+  stage "fetch data branch" ok "${OLD:0:7}"
+elif [ $LS_RC -eq 2 ]; then
+  stage "fetch data branch" ok "no data branch yet: starting a new archive"
 else
-  echo "::warning::No data branch yet: starting from the files on main."
+  fail "fetch data branch" "could not reach the repository (git ls-remote exit $LS_RC)"
 fi
 OLD_DAYS=$(ls data/feed/days/*.json 2>/dev/null | wc -l)
+OLD_STORIES=$(node -e 'try{console.log(require("./data/feed/index.json").total||0)}catch{console.log(0)}')
 
-node scripts/gather.mjs || echo "::warning::The gather script failed."
-node scripts/festivals.mjs --if-stale || echo "::warning::Festival line-ups failed."
-node scripts/build-indexes.mjs || echo "::warning::Building the archive indexes failed."
+# ---------- 2. gather, festivals, indexes ----------
+set +e
+bash -c "${GATHER_CMD:-node scripts/gather.mjs}" 2>&1 | tee "$TMP/gather.log"
+G_RC=${PIPESTATUS[0]}
+set -e
+[ $G_RC -eq 0 ] || fail "gather" "scripts/gather.mjs exited with $G_RC: nothing saved, the archive stays as it was"
+read -r REQ FAILED < <(sed -nE 's/^Gather .*Z: ([0-9]+) requests \(([0-9]+) failed\).*/\1 \2/p' "$TMP/gather.log" | head -1) || true
+REQ=${REQ:-0}; FAILED=${FAILED:-0}
+if [ "$REQ" -gt 0 ] && [ $((FAILED * 100 / REQ)) -ge 50 ]; then stage "gather" partial "$FAILED of $REQ requests failed"
+else stage "gather" ok "$REQ requests, $FAILED failed"; fi
 
-# Safety: never save broken or shrunken data over the good copy
+cp data/festivals.json "$TMP/festivals.prev.json" 2>/dev/null || true
+cp data/festivals-cache.json "$TMP/festivals-cache.prev.json" 2>/dev/null || true
+set +e
+bash -c "${FEST_CMD:-node scripts/festivals.mjs --if-stale}"
+F_RC=$?
+set -e
+if [ $F_RC -eq 0 ]; then stage "festivals" ok
+else
+  # Optional: keep the previous files untouched
+  cp "$TMP/festivals.prev.json" data/festivals.json 2>/dev/null || true
+  cp "$TMP/festivals-cache.prev.json" data/festivals-cache.json 2>/dev/null || true
+  stage "festivals" partial "festivals.mjs exited with $F_RC: previous line-ups kept"
+fi
+
+node scripts/build-indexes.mjs || fail "indexes" "scripts/build-indexes.mjs failed: nothing saved"
+stage "indexes" ok
+
+# ---------- 3. safety checks ----------
 NEW_DAYS=$(ls data/feed/days/*.json 2>/dev/null | wc -l)
-if [ "$NEW_DAYS" -lt "$OLD_DAYS" ]; then
-  echo "::error::data/feed/days shrank from $OLD_DAYS to $NEW_DAYS files: not saving."
-  exit 1
-fi
+[ "$NEW_DAYS" -ge "$OLD_DAYS" ] || fail "archive check" "data/feed/days shrank from $OLD_DAYS to $NEW_DAYS files: not saving"
+NEW_STORIES=$(node -e 'try{console.log(require("./data/feed/search/index.json").total||0)}catch{console.log(0)}')
 bad=$(find "${DATA_PATHS[@]}" -name '*.json' 2>/dev/null | while read -r f; do node -e 'JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"))' "$f" 2>/dev/null || echo "$f"; done)
-if [ -n "$bad" ]; then
-  echo "::error::Invalid JSON, not saving: $bad"
-  exit 1
-fi
+[ -z "$bad" ] || fail "JSON check" "invalid JSON, not saving: $bad"
+node scripts/test-data.mjs || fail "data tests" "scripts/test-data.mjs failed: not saving"
+stage "data tests" ok "$NEW_DAYS days, $NEW_STORIES stories (was $OLD_DAYS days)"
 
-# Data tests (scripts/test-data.mjs): JSON, ids, dates, indexes, festivals. A critical failure stops the run.
-if ! node scripts/test-data.mjs; then
-  echo "::error::Data tests failed: not saving."
-  exit 1
-fi
-
-# One-commit snapshot of the data paths, built in a separate index (main's index is not touched)
-export GIT_INDEX_FILE="${RUNNER_TEMP:-/tmp}/data-index"
+# ---------- 4. save ----------
+export GIT_INDEX_FILE="$TMP/data-index"
 rm -f "$GIT_INDEX_FILE"
 git add -f "${DATA_PATHS[@]}"
 TREE=$(git write-tree)
 unset GIT_INDEX_FILE
 if [ -n "$OLD" ] && [ "$TREE" = "$(git rev-parse "$OLD^{tree}")" ]; then
-  echo "No changes."
-  exit 0
-fi
-NEW=$(git commit-tree "$TREE" -m "Data $(date -u +'%Y-%m-%d %H:%M') UTC")
-git push -q --force-with-lease="refs/heads/data:$OLD" origin "$NEW:refs/heads/data"
-echo "Saved data ${NEW:0:7}."
-
-publish=""
-if [ -z "$OLD" ]; then publish=1
+  stage "save data branch" skipped "no change"
 else
-  for p in "${SITE_PATHS[@]}"; do
-    if [ "$(git rev-parse -q --verify "$NEW:$p" || true)" != "$(git rev-parse -q --verify "$OLD:$p" || true)" ]; then publish=1; echo "Changed: $p"; break; fi
-  done
+  NEW=$(git commit-tree "$TREE" -m "Data $(date -u +'%Y-%m-%d %H:%M') UTC")
+  # The lease: refused if "data" moved since it was fetched (or, for a first save, if it appeared meanwhile)
+  git push -q --force-with-lease="refs/heads/data:$OLD" origin "$NEW:refs/heads/data" || fail "save data branch" "push refused or failed: the data branch was not changed"
+  stage "save data branch" ok "${NEW:0:7}"
 fi
-if [ -n "$publish" ]; then
-  # Same gate as a deploy from main: code checks and a browser smoke test of the built site before gh-pages changes
-  node tests/check-js.mjs || { echo "::error::JavaScript checks failed: not publishing."; exit 1; }
+
+# ---------- 5. publish ----------
+HASH=$(site_hash)
+LIVE=""
+if git fetch -q origin gh-pages 2>/dev/null; then LIVE=$(git show FETCH_HEAD:site-data.txt 2>/dev/null || true); fi
+if [ "$HASH" = "$LIVE" ]; then
+  stage "publish" skipped "gh-pages already serves this data"
+else
+  node tests/check-js.mjs || fail "publish" "JavaScript checks failed: data saved, site not published"
   BUILD_ONLY=1 bash scripts/publish.sh
   if ! node -e 'require("playwright")' 2>/dev/null; then
-    npm i --no-save --no-audit --no-fund playwright@1.48.2 >/dev/null && npx playwright install --with-deps chromium >/dev/null
+    npm i --no-save --no-audit --no-fund playwright@1.48.2 >/dev/null && npx playwright install --with-deps chromium >/dev/null || fail "publish" "could not install the browser for the smoke test"
   fi
-  node tests/smoke.cjs "${RUNNER_TEMP:-/tmp}/gazette-site" || { echo "::error::Smoke test failed: data saved, site not published."; exit 1; }
-  bash scripts/publish.sh
-else echo "Only bookkeeping changed (state, logs): site not republished."; fi
+  bash -c "${SMOKE_CMD:-node tests/smoke.cjs $TMP/gazette-site}" || fail "publish" "smoke test failed: data saved, site not published (the next run retries)"
+  bash scripts/publish.sh || fail "publish" "push to gh-pages failed"
+  stage "publish" ok "${LIVE:+replaced ${LIVE:0:8}, }data ${HASH:0:8}"
+fi
+summary

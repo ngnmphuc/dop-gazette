@@ -50,6 +50,7 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: main
+          fetch-depth: 0 # the pipeline test copies main into a local repository
       - name: Rebuild indexes and run data tests (stop on failure)
         run: |
           git fetch -q origin data && git archive FETCH_HEAD | tar -x
@@ -59,6 +60,10 @@ jobs:
           node scripts/test-data.mjs
       - name: JavaScript checks (syntax, module imports/exports, service worker list; stop on failure)
         run: node tests/check-js.mjs
+      - name: Pipeline test (gather-run failure paths on a local copy; stop on failure)
+        run: |
+          git fetch -q origin data:refs/remotes/origin/data gh-pages:refs/remotes/origin/gh-pages
+          bash tests/test-pipeline.sh
       - name: Build the site
         env:
           BUILD_ONLY: "1"

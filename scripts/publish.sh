@@ -12,6 +12,9 @@ SITE="${RUNNER_TEMP:-/tmp}/gazette-site"
 rm -rf "$SITE" && mkdir -p "$SITE"
 cp -r index.html manifest.webmanifest sw.js icons css js data vendor robots.txt sitemap.xml "$SITE/"
 touch "$SITE/.nojekyll"
+# Fingerprint of the data published (see scripts/site-paths.sh)
+source scripts/site-paths.sh
+site_hash > "$SITE/site-data.txt"
 # Version stamp (no bundler): every module and stylesheet URL gets ?v=<commit>, so a browser never mixes a new
 # page with modules it cached from the previous deploy (a missing export would stop the whole page).
 V=$(git rev-parse --short HEAD 2>/dev/null || date +%s)
@@ -27,5 +30,5 @@ git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 git add -A
 git commit -q -m "Site $(date -u +'%Y-%m-%d %H:%M') UTC"
-git push -q -f "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" gh-pages
+git push -q -f "${PUBLISH_REMOTE:-https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git}" gh-pages
 echo "Published $(date -u +'%H:%M') UTC"

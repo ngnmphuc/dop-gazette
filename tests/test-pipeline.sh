@@ -1,0 +1,84 @@
+#!/bin/bash
+# Pipeline test (no GitHub, no network): runs scripts/gather-run.sh against a throwaway copy of the repository with a
+# local bare remote holding main, data and gh-pages, and checks each failure path:
+#   bash tests/test-pipeline.sh            (needs the data branch: run where origin/data exists, e.g. after a fetch)
+# Scenarios: a normal run publishes and records the data fingerprint; a second run skips publishing; the gather
+# step crashing, the data branch not fetchable, the archive shrinking and the smoke test failing all end in failure
+# with the data branch (and gh-pages) untouched; festivals failing is "partial" and keeps the previous file; a
+# gh-pages that serves other data (an earlier publish failed) is republished.
+set -uo pipefail
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
+W=$(mktemp -d)
+trap '[ -n "${KEEP:-}" ] || rm -rf "$W"' EXIT
+fails=0
+ok() { echo "  ok   $1"; }
+bad() { echo "  FAIL $1"; fails=$((fails + 1)); }
+
+git -C "$REPO" rev-parse -q --verify origin/data >/dev/null || { echo "origin/data not found: git fetch origin data first"; exit 1; }
+git init -q --bare "$W/remote.git"
+git -C "$REPO" push -q "$W/remote.git" HEAD:refs/heads/main origin/data:refs/heads/data
+git -C "$REPO" rev-parse -q --verify origin/gh-pages >/dev/null && git -C "$REPO" push -q "$W/remote.git" origin/gh-pages:refs/heads/gh-pages
+# The working tree under test: main as it is on disk (uncommitted changes included)
+git -C "$W/remote.git" symbolic-ref HEAD refs/heads/main && git clone -q -b main "$W/remote.git" "$W/run" && (cd "$REPO" && git ls-files -co --exclude-standard -z | grep -zv '^data/feed\|^data/film\|^data/festivals' | xargs -0 -I{} cp --parents {} "$W/run/" 2>/dev/null)
+
+ref() { git -C "$W/remote.git" rev-parse -q --verify "refs/heads/$1" 2>/dev/null || echo none; }
+G_OK="echo 'Gather 2026-01-01T00:00:00Z: 10 requests (0 failed), 0 raw items, 0 new, 1 ms.'"
+run() { # run <name> [env…] : runs gather-run.sh, prints exit code and the summary's stage lines
+  local name=$1; shift
+  rm -rf "$W/tmp"; mkdir -p "$W/tmp"; : > "$W/summary.md"
+  (cd "$W/run" && env KEEP_LOG=1 RUNNER_TEMP="$W/tmp" GITHUB_STEP_SUMMARY="$W/summary.md" PUBLISH_REMOTE="$W/remote.git" \
+     GATHER_CMD="$G_OK" FEST_CMD="true" SMOKE_CMD="true" "$@" bash scripts/gather-run.sh > "$W/$name.log" 2>&1)
+  echo $?
+}
+stage_of() { grep -E "^\| $1 \|" "$W/summary.md" | awk -F'|' '{gsub(/ /,"",$3);print $3}' | head -1; }
+
+echo "Pipeline test in $W"
+D0=$(ref data)
+
+# A. normal run: data unchanged, site published with its fingerprint
+rc=$(run A)
+[ "$rc" = 0 ] && [ "$(stage_of publish)" = ok ] && git -C "$W/remote.git" show gh-pages:site-data.txt >/dev/null 2>&1 && ok "normal run publishes and records site-data.txt" || { bad "normal run (exit $rc, publish $(stage_of publish))"; tail -20 "$W/A.log"; }
+[ "$(ref data)" = "$D0" ] && ok "unchanged data: data branch not rewritten" || bad "data branch rewritten without changes"
+P1=$(ref gh-pages)
+
+# B. same data again: nothing to publish
+rc=$(run B)
+[ "$rc" = 0 ] && [ "$(stage_of publish)" = skipped ] && [ "$(ref gh-pages)" = "$P1" ] && ok "second run skips publishing (gh-pages serves this data)" || bad "second run (exit $rc, publish $(stage_of publish))"
+
+# C. gather crashes: failure, nothing saved
+rc=$(run C GATHER_CMD="bash -c 'echo crash; exit 3'")
+[ "$rc" != 0 ] && [ "$(stage_of gather)" = failed ] && [ "$(ref data)" = "$D0" ] && ok "gather crash fails the run, data untouched" || bad "gather crash (exit $rc, gather $(stage_of gather))"
+
+# D. festivals fail: partial, previous file kept, run succeeds
+rc=$(run D FEST_CMD="bash -c 'echo broken > data/festivals.json; exit 4'")
+fest_same=$(cd "$W/run" && git -C "$W/remote.git" show data:data/festivals.json | cmp -s - data/festivals.json && echo y)
+[ "$rc" = 0 ] && [ "$(stage_of festivals)" = partial ] && [ "$fest_same" = y ] && grep -q "Gather run: partial" "$W/summary.md" && ok "festivals failure is partial, previous festivals.json kept" || bad "festivals failure (exit $rc, festivals $(stage_of festivals), kept $fest_same)"
+
+# E. data branch exists but cannot be fetched: stop before anything is written
+mkdir -p "$W/shim"
+cat > "$W/shim/git" <<EOF
+#!/bin/bash
+if [ "\$1" = fetch ] && [[ " \$* " == *" origin data"* ]]; then echo "simulated network error" >&2; exit 128; fi
+exec $(command -v git) "\$@"
+EOF
+chmod +x "$W/shim/git"
+rc=$(run E PATH="$W/shim:$PATH")
+[ "$rc" != 0 ] && [ "$(stage_of 'fetch data branch')" = failed ] && [ "$(ref data)" = "$D0" ] && ok "unfetchable data branch stops the run, data untouched" || bad "unfetchable data branch (exit $rc)"
+
+# F. archive shrinks: refused
+rc=$(run F GATHER_CMD="bash -c 'rm -f \$(ls data/feed/days/*.json | head -1); $G_OK'")
+[ "$rc" != 0 ] && [ "$(ref data)" = "$D0" ] && ok "shrunken archive is refused, data untouched" || bad "shrunken archive (exit $rc)"
+
+# G. gh-pages serves other data (an earlier publish failed): republished
+git clone -q -b gh-pages "$W/remote.git" "$W/ghp" && echo "0000" > "$W/ghp/site-data.txt" && git -C "$W/ghp" add -A && git -C "$W/ghp" -c user.name=t -c user.email=t@t commit -qm stale && git -C "$W/ghp" push -qf origin HEAD:gh-pages
+rc=$(run G)
+[ "$rc" = 0 ] && [ "$(stage_of publish)" = ok ] && [ "$(git -C "$W/remote.git" show gh-pages:site-data.txt)" != "0000" ] && ok "stale gh-pages is republished on the next run" || bad "stale gh-pages (exit $rc, publish $(stage_of publish))"
+
+# H. smoke test fails: failure, gh-pages untouched
+git -C "$W/ghp" fetch -q origin gh-pages && git -C "$W/ghp" reset -q --hard FETCH_HEAD && echo "1111" > "$W/ghp/site-data.txt" && git -C "$W/ghp" add -A && git -C "$W/ghp" -c user.name=t -c user.email=t@t commit -qm stale2 && git -C "$W/ghp" push -qf origin HEAD:gh-pages
+P2=$(ref gh-pages)
+rc=$(run H SMOKE_CMD="false")
+[ "$rc" != 0 ] && [ "$(stage_of publish)" = failed ] && [ "$(ref gh-pages)" = "$P2" ] && ok "failed smoke test blocks publishing" || bad "failed smoke test (exit $rc, publish $(stage_of publish))"
+
+echo "Pipeline test: $([ $fails = 0 ] && echo "all passed" || echo "$fails failures")"
+exit $((fails > 0))
