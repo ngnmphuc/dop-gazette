@@ -23,11 +23,12 @@ const STRONG = STRONG_RAW.map(fold);
 // Hiệp hội viết sau tên: "Roger Deakins, ASC, BSC".
 const SOCIETY = /,\s*(asc|bsc|afc|csc|acs|aic|aec|nsc|isc|hksc|ssc|fsf|dff|bvk|psc|sbc|adf|amc|ccc|tsc|nzcs|sasc|imago|gsc)\b/i;
 
-// Ngữ cảnh điện ảnh: dùng khi tin chỉ khớp tên người (tên dễ trùng với người ngoài ngành).
+// Ngữ cảnh điện ảnh: dùng khi tin chỉ khớp tên người (tên dễ trùng với người ngoài ngành). Không dùng các từ chung
+// như "podcast", "episode", "interview", "director", "festival": tập podcast tuyển dụng có khách tên Ben Richardson không phải tin quay phim.
 const FILM_RAW = [
-  "film", "movie", "cinema", "cinemat", "camera", "shot ", "shoot", "lens", "lighting", "frame", "director", "oscar", "academy award", "bafta", "emmy", "cannes",
-  "venice", "berlinale", "festival", "series", "netflix", "hbo", "a24", "trailer", "premiere", "screen", "imax", "35mm", "16mm", "65mm", "70mm", "kodak", "arri",
-  "panavision", "anamorphic", "episode", "podcast", "interview", "masterclass", "documentary", "sundance", "tiff", "toronto",
+  "film", "movie", "cinema", "cinemat", "camera", "shot ", "shoot", "lens", "lighting", "frame", "oscar", "academy award", "bafta", "emmy", "cannes",
+  "venice", "berlinale", "series", "netflix", "hbo", "a24", "trailer", "premiere", "screen", "imax", "35mm", "16mm", "65mm", "70mm", "kodak", "arri",
+  "panavision", "anamorphic", "masterclass", "documentary", "sundance", "tiff", "toronto",
   "phim", "dien anh", "dao dien", "quay", "cine", "pelicula", "filme", "kino", "영화", "映画", "电影", "電影", "ภาพยนตร์", "фильм", "кино",
 ];
 const FILM = FILM_RAW.map(fold);
@@ -222,10 +223,14 @@ export function techStrong(text) {
 
 // Shop deals, sales and gift guides (gear sites post many); not stories
 export function isDeal(title) {
-  return /(^|[^a-z0-9])((black friday|cyber monday|prime day|holiday|christmas|boxing day|anniversary|summer|spring|winter)( 20\d\d)? (deals?|sales?|savings|discounts?)|deals? (on|of the)|save up to|discount(s|ed)?|coupons?|gift guide|price drop|flash sale|sale ends|giveaway)([^a-z0-9]|$)|save (usd )?\$|\$[\d,.]+ off|\d+% off/i.test(String(title || ""));
+  return /(^|[^a-z0-9])(black friday|cyber monday|cyber week|prime (big deal )?days?|boxing day|((holiday|christmas|anniversary|summer|spring|winter)( 20\d\d)? (deals?|sales?|savings|discounts?))|lowest price|deals? (on|of the)|save up to|discount(s|ed)?|coupons?|gift guide|price drop|flash sale|sale ends|giveaway)([^a-z0-9]|$)|save (usd )?\$|\$[\d,.]+ off|\d+% off/i.test(String(title || ""));
 }
 
 // ---------- Cinematography only ----------
+// Version of the relevance rules. The gatherer judges each story on its full text and records this number (cv);
+// clean-feed only re-checks stories recorded under an older version, from the shorter stored snippet.
+// Bump it when the rules change in a way that should apply to stories already gathered.
+export const RULES = 2;
 // Cinematography outlets (ASC, BSC, British Cinematographer, In Depth Cine, Team Deakins…) also post festival,
 // school and business news. Their stories stay when they are about the image: any of these words is enough there.
 // Other sources need a cinematography term (hasStrong), a watchlist DoP or cine-specific gear (techStrong).

@@ -14,7 +14,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { norm, hash, clip, canonUrl, cleanUrl, hostOf, titleKey, readJSON, writeLines, writePretty, vnDay, isoOrNull, pool, rotate, sleep } from "./lib/util.mjs";
 import { parseFeed, looksLikeFeed, bingTarget, googleTarget, stripSourceSuffix, fmtDuration, httpsImage, metaImage, feedLinks, htmlLang } from "./lib/feed.mjs";
-import { hasStrong, hasFilm, kindOf, isPromo, isCinePodcast, nameMatcher, langOf, hintLocale, localeFor, hasSociety, junkTitle, junkUrl, FILM_DOMAINS, techTags, techStrong, isDeal, craftWords, isCineShow } from "./lib/classify.mjs";
+import { hasStrong, hasFilm, kindOf, isPromo, isCinePodcast, nameMatcher, langOf, hintLocale, localeFor, hasSociety, junkTitle, junkUrl, FILM_DOMAINS, techTags, techStrong, isDeal, craftWords, isCineShow, RULES } from "./lib/classify.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const P = (...a) => path.join(ROOT, ...a);
@@ -607,7 +607,7 @@ for (const r of raws) {
   // ("Director of Photography: …") under every clip, including trivia games and red-carpet videos.
   const text = r.title + " " + (r.via === "yt" && (r.trust === "film" || r.trust === "tech") ? "" : r.desc || "");
   const names = matchNames(text);
-  const strong = hasStrong(text) || ((r.via === "yt" || r.trust === "craft") && hasSociety(r.title)); // "Marcel Beneš AČK / …"
+  const strong = hasStrong(text) || ((r.via === "yt" || r.trust === "craft" || r.trust === "tech") && hasSociety(r.title)); // "Marcel Beneš AČK / …"
   let ok;
   // Cinematography only. Cinematography outlets: their craft vocabulary is enough (they also post school, festival
   // and business news). Gear outlets: cine equipment or a specialised technique. Everything else: a cinematography
@@ -647,6 +647,7 @@ for (const r of raws) {
     v: r.via,
     f: r.feed || "",
     sc,
+    cv: RULES, // judged on the full text under this version of the cinematography rules
   };
   if (r.direct === false) item.gn = 1;
   if (r.img) item.i = r.img;

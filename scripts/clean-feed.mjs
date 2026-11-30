@@ -5,7 +5,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { norm, stripHtml, clip, readJSON, writeLines } from "./lib/util.mjs";
-import { hasStrong, hasFilm, kindOf, nameMatcher, isPromo, hasSociety, junkTitle, junkUrl, FILM_DOMAINS, techTags, techStrong, isDeal, craftWords, isCineShow } from "./lib/classify.mjs";
+import { hasStrong, hasFilm, kindOf, nameMatcher, isPromo, hasSociety, junkTitle, junkUrl, FILM_DOMAINS, techTags, techStrong, isDeal, craftWords, isCineShow, RULES } from "./lib/classify.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const FEED = path.join(ROOT, "data", "feed");
@@ -59,13 +59,22 @@ function clean(x) {
   // Search results whose publisher link turned out to be a tag, section or home page
   if (SEARCH.has(x.v) && !x.gn && x.v !== "itunes" && junkUrl(x.u)) return null;
   if (/(^|\.)(facebook\.com|fb\.com|instagram\.com|x\.com|twitter\.com|tiktok\.com|threads\.net|pinterest\.com|linkedin\.com)$/.test(x.d || "") || /^(facebook|instagram|tiktok|x|threads)$/i.test(x.s || "")) return null;
-  // Cinematography only. YouTube channels that are not cinematography channels are judged on the title alone
-  // (their descriptions list the crew of every clip).
+  // Cinematography only. The gatherer already judged stories on their full text under the current rules (cv);
+  // only older stories are judged again here, from the stored title and snippet. Stories from the first run of
+  // the cinematography-only rules (30 Nov 2026, 08:24 UTC) were judged before cv was recorded.
+  const cv = x.cv || (String(x.at || "") >= "2026-11-30T08:24:00Z" ? 2 : 0);
+  if (cv === RULES) {
+    if (x.m === "v" && /youtube\.com\/shorts\//.test(x.u || "")) x.sh = 1;
+    if (JSON.stringify(x) !== before) changed++;
+    return x;
+  }
+  // YouTube channels that are not cinematography channels are judged on the title alone (their descriptions list
+  // the crew of every clip).
   const mode = modeOf(x);
   const full = [x.t, x.te, x.x, x.xe].filter(Boolean).join(" ");
   const body = x.v === "yt" && mode !== "craft" ? [x.t, x.te].filter(Boolean).join(" ") : full;
   const nb = match(body);
-  const strong = hasStrong(body) || ((x.v === "yt" || mode === "craft") && hasSociety(x.t)); // "Marcel Beneš AČK / …"
+  const strong = hasStrong(body) || ((x.v === "yt" || mode === "craft" || mode === "tech") && hasSociety(x.t)); // "Marcel Beneš AČK / …"
   const tech = techStrong(body);
   const dom = String(x.d || "").replace(/^www\./, "");
   const tags = techTags([x.t, x.te].filter(Boolean).join(" "), [x.x, x.xe].filter(Boolean).join(" "));
@@ -81,6 +90,7 @@ function clean(x) {
   const names = match(full);
   if (names.length) x.n = names; else delete x.n;
   x.k = kindOf(x.t, x.x || "", x.m === "a" ? "audio" : x.m === "v" ? "video" : "text");
+  x.cv = RULES;
   if (JSON.stringify(x) !== before) changed++;
   return x;
 }
