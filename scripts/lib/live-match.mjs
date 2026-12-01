@@ -6,7 +6,8 @@
 import { decodeEntities } from "./util.mjs";
 
 const fold = (s) => String(s || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[đĐ]/g, "d").toLowerCase();
-const clean = (s) => fold(s).replace(/[’‘`´]/g, "'").replace(/[“”«»„]/g, '"').replace(/[^\p{L}\p{N}'"&:+-]+/gu, " ").replace(/\s+/g, " ").trim();
+// Lower case, no accents, no quotes or punctuation except apostrophes inside words and & + -
+const clean = (s) => fold(s).replace(/[’‘`´]/g, "'").replace(/(^|[^\p{L}])'|'(?![\p{L}])/gu, "$1 ").replace(/[^\p{L}\p{N}'&+-]+/gu, " ").replace(/\s+/g, " ").trim();
 
 // HTML to lines of text, one block element per line
 export function pageLines(html) {
@@ -24,13 +25,35 @@ export function pageLines(html) {
 const WIN = /(^| )(winner|winners|won|wins|win|gagnant|gagnante|laureat|laureate|ganador|ganadora|vencedor|vencedora|vincitore|vincitrice|gewinner|gewinnerin|preistrager|preistragerin|zwyciezca|nagroda dla)( |$)|★|🏆|✓|\(w\)/;
 const STOP_PREFIX = /^(the |best |outstanding |achievement in |award for |prize for |prix (de la |du |de l'|d')?|premio (al |a la |a )?|premio |preis fur (die |den |das )?|golden |silver |special jury |the award for )/;
 
-// Ways a category can be written: "Best Cinematography" → "best cinematography", "cinematography"
+// Ways a category can be written. Wikipedia says "Best Actor", the Academy "Actor in a Leading Role", BAFTA
+// "Leading Actor"; "Best Director" is "Directing", "Best Original Screenplay" "Writing (Original Screenplay)"…
+const SYN = [
+  [/^(best )?(lead(ing)? )?actor( in a leading role)?$/, ["best actor", "actor in a leading role", "leading actor", "lead actor", "best leading actor", "best actor in a leading role", "best performance by an actor"]],
+  [/^(best )?(lead(ing)? )?actress( in a leading role)?$/, ["best actress", "actress in a leading role", "leading actress", "lead actress", "best leading actress", "best actress in a leading role"]],
+  [/^(best )?(supporting actor|actor in a supporting role)$/, ["best supporting actor", "supporting actor", "actor in a supporting role", "best actor in a supporting role"]],
+  [/^(best )?(supporting actress|actress in a supporting role)$/, ["best supporting actress", "supporting actress", "actress in a supporting role", "best actress in a supporting role"]],
+  [/^(best )?(director|directing|direction)$/, ["best director", "directing", "director", "best direction"]],
+  [/^(best )?(cinematography|photography)$/, ["best cinematography", "cinematography", "best photography"]],
+  [/^(best )?(picture|film|motion picture)$/, ["best picture", "best film", "best motion picture"]],
+  [/^(best )?original screenplay$/, ["best original screenplay", "original screenplay", "writing original screenplay"]],
+  [/^(best )?adapted screenplay$/, ["best adapted screenplay", "adapted screenplay", "writing adapted screenplay"]],
+  [/^(best )?(film )?editing$/, ["best editing", "film editing", "best film editing", "editing"]],
+  [/^(best )?production design$/, ["best production design", "production design"]],
+  [/^(best )?costume design$/, ["best costume design", "costume design"]],
+  [/^(best )?original score$/, ["best original score", "original score", "music original score"]],
+  [/^(best )?original song$/, ["best original song", "original song", "music original song"]],
+  [/^(best )?visual effects$/, ["best visual effects", "visual effects", "special visual effects"]],
+  [/^(best )?(sound|best sound)$/, ["best sound", "sound"]],
+  [/^(best )?makeup and hairstyling$/, ["best makeup and hairstyling", "makeup and hairstyling", "make up hair"]],
+  [/^(best )?casting$/, ["best casting", "casting"]],
+];
 function catKeys(name) {
   const full = clean(name);
   let core = full;
   for (let i = 0; i < 3; i++) core = core.replace(STOP_PREFIX, "");
   const keys = new Set([full]);
-  if (core && core !== full && (core.split(" ").length >= 2 || core.length >= 9)) keys.add(core);
+  if (core && core !== full && (core.split(" ").length >= 2 || core.length >= 7)) keys.add(core);
+  for (const [re, alt] of SYN) if (re.test(full) || re.test(core)) alt.forEach((a) => keys.add(a));
   return [...keys].filter((k) => k.length >= 4);
 }
 // Ways a nominee can be written: the film title, and the first person named (acting and craft categories)
@@ -51,7 +74,8 @@ export function findWinners(lines, cats) {
   // Heading lines: short lines naming a category (a line naming two categories is not a heading of either)
   const headOf = lines.map((l) => {
     if (l.length > 90) return -1;
-    const hits = K.map((k, i) => (k.keys.some((key) => has(l, key)) ? i : -1)).filter((i) => i >= 0);
+    // a one-word name ("cinematography", "directing") only counts on a line of its own
+    const hits = K.map((k, i) => (k.keys.some((key) => has(l, key) && (key.includes(" ") || l.length <= key.length + 12)) ? i : -1)).filter((i) => i >= 0);
     if (hits.length === 1) return hits[0];
     if (hits.length > 1) {
       // the longest exact name wins ("best documentary director" over "best director")

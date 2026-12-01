@@ -1,1 +1,7 @@
-{"verified":{}}
+{
+  "note": "Live award results (scripts/live.mjs). pages: results pages read first for an event ({year} = edition year). verified: events whose replay on their last edition found winners and none wrong (node scripts/live.mjs --eval); only these show live winners on the site, the others show the LIVE notice and links.",
+  "pages": {
+    "oscars": ["https://www.oscars.org/oscars/ceremonies/{year}"]
+  },
+  "verified": {}
+}

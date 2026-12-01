@@ -71,7 +71,9 @@ function resultLinks(html, base, year) {
     if (!/^https?:/.test(u) || site(hostOf(u)) !== site(hostOf(base))) continue;
     const label = (u + " " + m[2].replace(/<[^>]+>/g, " ")).toLowerCase();
     if (!WINWORD.test(label)) continue;
-    out.push({ u, score: (label.includes(String(year)) ? 2 : 0) + (/winner|palmar|laureat|results|gewinner|vincitor|ganador/.test(label) ? 2 : 0) });
+    // results pages first; news, blogs, videos and galleries last
+    const score = (label.includes(String(year)) ? 3 : 0) + (/winner|palmar|laureat|results|gewinner|vincitor|ganador|ceremon|nominee/.test(label) ? 3 : 0) - (/news|blog|video|gallery|galerie|photo|press|ticket|shop|donat|member|governor|sci-tech|saa\b|honorary/.test(label) ? 4 : 0);
+    if (score > 0) out.push({ u, score });
   }
   const seen = new Set();
   return out.sort((a, b) => b.score - a.score).filter((x) => !seen.has(x.u) && seen.add(x.u)).slice(0, 4).map((x) => x.u);
@@ -79,12 +81,18 @@ function resultLinks(html, base, year) {
 
 // Press "winners" articles for an edition, through Bing News
 async function pressArticles(name, short, year) {
-  const q = `"${short || name}" ${year} winners`;
-  const r = await get("https://www.bing.com/news/search?format=rss&q=" + encodeURIComponent(q));
-  if (!r.ok) return { urls: [], err: r.err };
   const key = (short || name).toLowerCase().split(/\s+/).filter((w) => w.length > 2);
   const urls = [], hosts = new Set();
-  for (const it of parseFeed(r.text).items) {
+  const items = [];
+  let err = "";
+  // News search, then the trade papers that publish a full "winners list" for most ceremonies
+  for (const q of [`"${short || name}" ${year} winners`, `${short || name} ${year} winners list site:variety.com`, `${short || name} ${year} winners list site:deadline.com`]) {
+    const r = await get("https://www.bing.com/news/search?format=rss&q=" + encodeURIComponent(q));
+    if (r.ok) items.push(...parseFeed(r.text).items); else err = r.err;
+    await sleep(500);
+  }
+  if (!items.length && err) return { urls: [], err };
+  for (const it of items) {
     const u = bingTarget(it.link) || it.link;
     const h = hostOf(u);
     const t = (it.title || "").toLowerCase();
@@ -111,6 +119,13 @@ async function readEvent(e, year) {
   const cats = candidates(e);
   const sources = [], per = [];
   if (!cats.length) return { sources, winners: {}, note: "nominees not known yet" };
+  // Results pages named in config/live.json ("{year}" is the edition year), read first
+  for (const tpl of LIVECFG.pages?.[e.id] || []) {
+    const u = tpl.replace(/\{year\}/g, year);
+    const r = await getRendered(u);
+    sources.push({ u, kind: "official", ok: r.ok, err: r.err, via: r.via });
+    if (r.ok) per.push({ kind: "official", host: site(hostOf(r.url)), w: findWinners(pageLines(r.text), cats) });
+  }
   // Official site
   if (e.site) {
     const home = await getRendered(e.site);
@@ -156,6 +171,7 @@ async function readEvent(e, year) {
   return { sources, winners };
 }
 
+const LIVECFG = await readJSON(path.join(ROOT, "config", "live.json"), { verified: {}, pages: {} });
 const fest = await readJSON(path.join(ROOT, "data", "festivals.json"), null);
 if (!fest || !Array.isArray(fest.festivals)) { console.log("Live: no festivals.json, nothing to do."); process.exit(0); }
 const byId = Object.fromEntries(fest.festivals.map((e) => [e.id, e]));
@@ -182,7 +198,7 @@ if (EVAL) {
 }
 
 // Live pass
-const cfg = await readJSON(path.join(ROOT, "config", "live.json"), { verified: {} });
+const cfg = LIVECFG;
 const prev = await readJSON(path.join(ROOT, "data", "live.json"), { events: [] });
 const prevBy = Object.fromEntries((prev.events || []).map((x) => [x.id + ":" + x.year, x]));
 const H = 36e5;
