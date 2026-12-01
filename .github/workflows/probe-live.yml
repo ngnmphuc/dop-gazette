@@ -12,3 +12,4 @@ jobs:
       - run: node scripts/live.mjs --eval
       - uses: actions/upload-artifact@v4
         with: { name: live-eval, path: data/live-eval.json }
+      - run: node -e 'const r=require("./data/live-eval.json");for(const[k,v]of Object.entries(r.events)){console.log("EV",k,v.correct+"/"+v.categories);v.sources.forEach(s=>console.log("   ",s))}'
