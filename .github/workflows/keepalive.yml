@@ -1,17 +1,21 @@
 # Keeps the gather schedule. GitHub drops or delays scheduled runs when it is busy (in practice about one run every
-# 60–70 minutes, sometimes none for hours), so after each "Gather news and update site" run this waits for the next
-# slot and, if no run of that workflow has started since the slot, starts one:
+# 60–70 minutes, sometimes none for hours). This job stays up for about 5½ hours and, at every slot, starts a run of
+# "Gather news and update site" if none has started since the slot:
 #   - normally every :00 and :30 (UTC), a full gather run;
 #   - while an award ceremony is live (data/live.json on the data branch says "live": true), every 5 minutes a
 #     "live" run that only reads the results and publishes them (the :00 and :30 slots stay full runs).
-# The new run ends by triggering this workflow again, so the chain continues even when the schedule does not fire;
-# a scheduled run that does fire restarts it if it ever breaks. Uses only GITHUB_TOKEN (actions: write).
+# Runs it starts with GITHUB_TOKEN do not trigger workflows themselves, so this job loops instead of chaining; it is
+# (re)started by scheduled or push runs of the gather workflow and by its own schedule, and a newer copy replaces
+# the running one. Uses only GITHUB_TOKEN (actions: write).
 name: Keep the gather schedule
 
 on:
   workflow_run:
     workflows: ["Gather news and update site"]
     types: [completed]
+  schedule:
+    - cron: "17 */3 * * *" # restarts the watcher if every other trigger was dropped
+  workflow_dispatch:
 
 permissions:
   actions: write
@@ -19,33 +23,37 @@ permissions:
 
 concurrency:
   group: keepalive
-  cancel-in-progress: true # one waiter is enough
+  cancel-in-progress: true # one watcher is enough; the newest replaces the running one
 
 jobs:
-  next:
+  watch:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 340
     steps:
-      - name: Wait for the next slot, then start a gather run if none has started
+      - name: Start a gather run at every slot GitHub skips
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
-          live=$(gh api "repos/$REPO/contents/data/live.json?ref=data" -q .content 2>/dev/null | base64 -d 2>/dev/null | jq -r '.live // false' 2>/dev/null || echo false)
-          step=1800; [ "$live" = "true" ] && step=300
-          now=$(date -u +%s)
-          slot=$(( (now / step + 1) * step ))
-          grace=120; [ "$step" = 300 ] && grace=20
-          mode=full; [ "$step" = 300 ] && [ $(( slot % 1800 )) -ne 0 ] && mode=live
-          wait=$(( slot - now + grace ))
-          echo "Live ceremony: $live. Next slot $(date -u -d @$slot +%H:%M) UTC ($mode), waiting ${wait}s"
-          sleep "$wait"
-          since=$(date -u -d @$slot +%Y-%m-%dT%H:%M:%SZ)
-          started=$(gh api "repos/$REPO/actions/workflows/update.yml/runs?per_page=20" \
-            -q "[.workflow_runs[] | select(.created_at >= \"$since\" and .event != \"push\")] | length")
-          if [ "${started:-0}" -gt 0 ]; then
-            echo "A gather run already started after $since: nothing to do."
-          else
-            echo "No gather run since $since: starting a $mode run."
-            gh api -X POST "repos/$REPO/actions/workflows/update.yml/dispatches" -f ref=main -f "inputs[mode]=$mode"
-          fi
+          end=$(( $(date -u +%s) + 330 * 60 ))
+          while [ "$(date -u +%s)" -lt "$end" ]; do
+            live=$(gh api "repos/$REPO/contents/data/live.json?ref=data" -q .content 2>/dev/null | base64 -d 2>/dev/null | jq -r '.live // false' 2>/dev/null || echo false)
+            step=1800; grace=120
+            if [ "$live" = "true" ]; then step=300; grace=20; fi
+            now=$(date -u +%s)
+            slot=$(( (now / step + 1) * step ))
+            mode=full
+            if [ "$step" = 300 ] && [ $(( slot % 1800 )) -ne 0 ]; then mode=live; fi
+            [ $(( slot + grace )) -lt "$end" ] || break
+            echo "$(date -u +%H:%M) live=$live; next slot $(date -u -d @$slot +%H:%M) UTC ($mode)"
+            sleep $(( slot - now + grace ))
+            since=$(date -u -d @$slot +%Y-%m-%dT%H:%M:%SZ)
+            started=$(gh api "repos/$REPO/actions/workflows/update.yml/runs?per_page=20" \
+              -q "[.workflow_runs[] | select(.created_at >= \"$since\" and .event != \"push\")] | length" 2>/dev/null || echo 0)
+            if [ "${started:-0}" -gt 0 ]; then
+              echo "  a gather run started after $since: nothing to do"
+            else
+              echo "  no gather run since $since: starting a $mode run"
+              gh api -X POST "repos/$REPO/actions/workflows/update.yml/dispatches" -f ref=main -f "inputs[mode]=$mode" || echo "  dispatch failed"
+            fi
+          done
