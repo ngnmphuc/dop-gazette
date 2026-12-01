@@ -3,3 +3,5 @@
 /data/film/
 /data/festivals.json
 /data/festivals-cache.json
+/data/live.json
+/data/live-eval.json

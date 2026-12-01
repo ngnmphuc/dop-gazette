@@ -28,7 +28,7 @@ run() { # run <name> [env…] : runs gather-run.sh, prints exit code and the sum
   local name=$1; shift
   rm -rf "$W/tmp"; mkdir -p "$W/tmp"; : > "$W/summary.md"
   (cd "$W/run" && env KEEP_LOG=1 RUNNER_TEMP="$W/tmp" GITHUB_STEP_SUMMARY="$W/summary.md" PUBLISH_REMOTE="$W/remote.git" \
-     GATHER_CMD="$G_OK" FEST_CMD="true" SMOKE_CMD="true" "$@" bash scripts/gather-run.sh > "$W/$name.log" 2>&1)
+     GATHER_CMD="$G_OK" FEST_CMD="true" LIVE_CMD="true" SMOKE_CMD="true" "$@" bash scripts/gather-run.sh > "$W/$name.log" 2>&1)
   echo $?
 }
 stage_of() { grep -E "^\| $1 \|" "$W/summary.md" | awk -F'|' '{gsub(/ /,"",$3);print $3}' | head -1; }
@@ -81,6 +81,10 @@ git -C "$W/ghp" fetch -q origin gh-pages && git -C "$W/ghp" reset -q --hard FETC
 P2=$(ref gh-pages)
 rc=$(run H SMOKE_CMD="false")
 [ "$rc" != 0 ] && [ "$(stage_of publish)" = failed ] && [ "$(ref gh-pages)" = "$P2" ] && ok "failed smoke test blocks publishing" || bad "failed smoke test (exit $rc, publish $(stage_of publish))"
+
+# I. live-results run (every 5 minutes during a ceremony): no gather, new results saved and published
+rc=$(run I RUN_MODE=live GATHER_CMD="false" LIVE_CMD="echo '{\"v\":1,\"updatedAt\":\"2027-03-14T22:00:00Z\",\"live\":true,\"events\":[{\"id\":\"oscars\",\"name\":\"Academy Awards\",\"year\":2027,\"start\":\"2027-03-14\",\"end\":\"2027-03-14\",\"state\":\"live\",\"winners\":{}}]}' > data/live.json")
+[ "$rc" = 0 ] && [ "$(stage_of gather)" = skipped ] && [ "$(stage_of 'live results')" = ok ] && [ "$(stage_of 'save data branch')" = ok ] && [ "$(stage_of publish)" = ok ] && git -C "$W/remote.git" show data:data/live.json | grep -q oscars && ok "live run skips gathering, saves and publishes the results" || bad "live run (exit $rc, gather $(stage_of gather), live $(stage_of 'live results'), save $(stage_of 'save data branch'), publish $(stage_of publish))"
 
 echo "Pipeline test: $([ $fails = 0 ] && echo "all passed" || echo "$fails failures")"
 exit $((fails > 0))

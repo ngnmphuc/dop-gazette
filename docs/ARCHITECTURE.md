@@ -45,6 +45,17 @@ Mỗi lượt ghi bảng **ok / partial / failed / skipped** cho từng công đ
 
 Job báo đỏ khi có công đoạn **failed**; **partial** vẫn xanh nhưng có cảnh báo. Lưu ý GitHub thường chạy lịch trễ hoặc bỏ lượt khi tải cao, và trong cùng hàng đợi `gazette` chỉ giữ một lượt chờ: lượt chờ cũ bị thay bằng lượt mới (lượt đang chạy không bao giờ bị huỷ).
 
+## Kết quả trao giải live
+
+`scripts/live.mjs` chạy trong mọi lượt gom tin. Một lễ vào khung live từ 12 giờ trước ngày đầu tới 36 giờ sau ngày cuối (chỉ ngày đã xác nhận, không dùng ngày ước tính). Trong khung đó:
+
+1. Đọc trang kết quả chính thức (`pages` trong `config/live.json`, trang chủ của lễ và các link kết quả trên đó; trang chặn máy chủ GitHub hoặc dựng bằng JavaScript thì đọc qua Jina Reader) và bài "winners list" của báo ngành tìm qua Bing News.
+2. `scripts/lib/live-match.mjs` khớp với đề cử đã biết: ghi người thắng chỉ khi đúng một đề cử được đánh dấu thắng ("winner", ★…) hoặc là đề cử duy nhất dưới tên hạng mục; trang chỉ liệt kê đề cử thì không ra gì.
+3. Nguồn: trang chính thức là đủ; báo cần 2 tờ cùng kết quả, hoặc 1 bài winners list của báo ngành lớn có đánh dấu rõ. Nguồn mâu thuẫn thì bỏ hạng mục đó.
+4. Ghi `data/live.json`; khi có lễ đang live, `keepalive.yml` chạy lượt `mode=live` mỗi 5 phút (không gom tin, smoke test rút gọn), trang tự tải lại mỗi phút. Độ trễ thực tế khoảng 5–10 phút sau khi nguồn công bố.
+
+`node scripts/live.mjs --eval` (cần mạng, chạy trên GitHub) chạy lại trên kỳ gần nhất đã có kết quả của từng lễ và so với kết quả đã biết; kết quả ghi ở `config/live.json` → `verified`.
+
 ## Pipeline gom tin (`.github/workflows/update.yml`, job `gather`)
 
 Lịch: phút 00 và 30 mỗi giờ; GitHub thường bỏ hoặc trễ lượt theo lịch, nên `keepalive.yml` chạy sau mỗi lượt, chờ tới mốc :00/:30 kế tiếp và tự kích hoạt một lượt nếu lịch không chạy (GitHub có thể trễ hoặc bỏ lượt). Một hàng đợi `gazette`, không huỷ lượt đang chạy. Mỗi lượt (`scripts/gather-run.sh`):

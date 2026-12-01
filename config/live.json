@@ -1,0 +1,17 @@
+{
+ "note": "Live award results (scripts/live.mjs). pages: results pages read first for an event ({year} = edition year). verified: events whose replay on their last edition (node scripts/live.mjs --eval, run on GitHub) found winners and none wrong, with the count; every event shows live winners with their source, these are the ones the matcher has been checked on.",
+ "pages": {
+  "oscars": [
+   "https://www.oscars.org/oscars/ceremonies/{year}"
+  ]
+ },
+ "verified": {
+  "critics-choice": "28/30 (2026)",
+  "bafta": "24/26 (2026)",
+  "oscars": "15/23 (2026)",
+  "satellite": "11/23 (2026)",
+  "golden-globes": "10/28 (2026)",
+  "asc": "5/6 (2026)",
+  "venice": "5/11 (2026, acting prizes excluded)"
+ }
+}

@@ -583,3 +583,11 @@ a.chip[aria-current="page"]{background:var(--head);border-color:var(--head);colo
 .rd-card-act{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 /* Sources table: notes column stays readable */
 td.lim{min-width:200px;max-width:340px;line-height:1.45}
+/* live award results */
+.livebar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;margin:12px 0 4px;padding:9px 12px;border:1px solid var(--line);border-radius:4px;font-size:13px;background:var(--bg2)}
+.livebar.on{border-color:var(--brand)}
+.livebar.on b{color:var(--brand);letter-spacing:.06em}
+.livebar span{color:var(--mute)}
+.live-dot{width:9px;height:9px;border-radius:50%;background:var(--brand);animation:livepulse 1.6s ease-in-out infinite}
+@keyframes livepulse{50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){.live-dot{animation:none}}

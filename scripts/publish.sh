@@ -12,6 +12,8 @@ SITE="${RUNNER_TEMP:-/tmp}/gazette-site"
 rm -rf "$SITE" && mkdir -p "$SITE"
 cp -r index.html manifest.webmanifest sw.js icons css js data vendor robots.txt sitemap.xml "$SITE/"
 touch "$SITE/.nojekyll"
+# Live award results: an empty file until the first ceremony window (the page always asks for it)
+[ -f "$SITE/data/live.json" ] || echo '{"v":1,"updatedAt":null,"live":false,"events":[]}' > "$SITE/data/live.json"
 # Fingerprint of the data published (see scripts/site-paths.sh)
 source scripts/site-paths.sh
 site_hash > "$SITE/site-data.txt"

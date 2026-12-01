@@ -12,12 +12,12 @@
 # Every stage is reported as ok / partial / failed in the job summary. A required stage that fails ends the run in
 # failure; an optional one (festivals, a share of sources) marks it partial and the run goes on.
 # Code and the hand-edited data (watchlist, editor's picks) stay on main.
-# Test hooks (tests/test-pipeline.sh): GATHER_CMD, FEST_CMD, SMOKE_CMD replace those steps; PUBLISH_REMOTE in publish.sh.
+# Test hooks (tests/test-pipeline.sh): GATHER_CMD, FEST_CMD, LIVE_CMD, SMOKE_CMD replace those steps; PUBLISH_REMOTE in publish.sh.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-DATA_PATHS=(data/feed data/film data/festivals.json data/festivals-cache.json)
+DATA_PATHS=(data/feed data/film data/festivals.json data/festivals-cache.json data/live.json data/live-eval.json)
 # What a reader sees (SITE_PATHS) and its fingerprint (site_hash): scripts/site-paths.sh
 source scripts/site-paths.sh
 TMP="${RUNNER_TEMP:-/tmp}"
@@ -68,7 +68,13 @@ fi
 OLD_DAYS=$(ls data/feed/days/*.json 2>/dev/null | wc -l)
 OLD_STORIES=$(node -e 'try{console.log(require("./data/feed/index.json").total||0)}catch{console.log(0)}')
 
-# ---------- 2. gather, festivals, indexes ----------
+# ---------- 2. gather, festivals, live results, indexes ----------
+# RUN_MODE=live (every 5 minutes during a ceremony): only the live award results, then save and publish
+RUN_MODE="${RUN_MODE:-full}"
+if [ "$RUN_MODE" = "live" ]; then
+  stage "gather" skipped "live results only"
+  stage "festivals" skipped "live results only"
+else
 set +e
 bash -c "${GATHER_CMD:-node scripts/gather.mjs}" 2>&1 | tee "$TMP/gather.log"
 G_RC=${PIPESTATUS[0]}
@@ -92,15 +98,30 @@ else
   cp "$TMP/festivals-cache.prev.json" data/festivals-cache.json 2>/dev/null || true
   stage "festivals" partial "festivals.mjs exited with $F_RC: previous line-ups kept"
 fi
+fi
+
+# Live award results (optional: on failure the previous data/live.json is kept)
+cp data/live.json "$TMP/live.prev.json" 2>/dev/null || true
+set +e
+bash -c "${LIVE_CMD:-node scripts/live.mjs}"
+L_RC=$?
+set -e
+if [ $L_RC -eq 0 ]; then stage "live results" ok
+else
+  cp "$TMP/live.prev.json" data/live.json 2>/dev/null || rm -f data/live.json
+  stage "live results" partial "live.mjs exited with $L_RC: previous results kept"
+fi
 
 node scripts/build-indexes.mjs || fail "indexes" "scripts/build-indexes.mjs failed: nothing saved"
 stage "indexes" ok
 
 # ---------- 3. safety checks ----------
+# Only the data paths that exist (live.json appears with the first ceremony window)
+HAVE=(); for p in "${DATA_PATHS[@]}"; do [ -e "$p" ] && HAVE+=("$p"); done
 NEW_DAYS=$(ls data/feed/days/*.json 2>/dev/null | wc -l)
 [ "$NEW_DAYS" -ge "$OLD_DAYS" ] || fail "archive check" "data/feed/days shrank from $OLD_DAYS to $NEW_DAYS files: not saving"
 NEW_STORIES=$(node -e 'try{console.log(require("./data/feed/search/index.json").total||0)}catch{console.log(0)}')
-bad=$(find "${DATA_PATHS[@]}" -name '*.json' 2>/dev/null | while read -r f; do node -e 'JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"))' "$f" 2>/dev/null || echo "$f"; done)
+bad=$(find "${HAVE[@]}" -name '*.json' 2>/dev/null | while read -r f; do node -e 'JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"))' "$f" 2>/dev/null || echo "$f"; done)
 [ -z "$bad" ] || fail "JSON check" "invalid JSON, not saving: $bad"
 node scripts/test-data.mjs || fail "data tests" "scripts/test-data.mjs failed: not saving"
 stage "data tests" ok "$NEW_DAYS days, $NEW_STORIES stories (was $OLD_DAYS days)"
@@ -108,7 +129,7 @@ stage "data tests" ok "$NEW_DAYS days, $NEW_STORIES stories (was $OLD_DAYS days)
 # ---------- 4. save ----------
 export GIT_INDEX_FILE="$TMP/data-index"
 rm -f "$GIT_INDEX_FILE"
-git add -f "${DATA_PATHS[@]}"
+git add -f "${HAVE[@]}"
 TREE=$(git write-tree)
 unset GIT_INDEX_FILE
 if [ -n "$OLD" ] && [ "$TREE" = "$(git rev-parse "$OLD^{tree}")" ]; then
@@ -132,6 +153,8 @@ else
   if ! node -e 'require("playwright")' 2>/dev/null; then
     npm i --no-save --no-audit --no-fund playwright@1.48.2 >/dev/null && npx playwright install --with-deps chromium >/dev/null || fail "publish" "could not install the browser for the smoke test"
   fi
+  # live-results runs (every 5 minutes during a ceremony) use the quick smoke test: core pages, festivals, JS errors
+  if [ "$RUN_MODE" = "live" ]; then export SMOKE_QUICK=1; fi
   bash -c "${SMOKE_CMD:-node tests/smoke.cjs $TMP/gazette-site}" || fail "publish" "smoke test failed: data saved, site not published (the next run retries)"
   bash scripts/publish.sh || fail "publish" "push to gh-pages failed"
   stage "publish" ok "${LIVE:+replaced ${LIVE:0:8}, }data ${HASH:0:8}"

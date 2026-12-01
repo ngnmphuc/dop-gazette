@@ -107,6 +107,15 @@ if (six) {
     }
   }
 }
+// Live award results (optional file): shape only
+const lv = fs.existsSync(D("live.json")) ? json(D("live.json")) : null;
+if (lv) {
+  if (!Array.isArray(lv.events)) fail("live.json has no events list");
+  else for (const ev of lv.events) {
+    if (!ev.id || !ev.year || !/^\d{4}-\d{2}-\d{2}$/.test(ev.start || "") || !["live", "soon"].includes(ev.state) || typeof ev.winners !== "object") fail("live.json: malformed event " + (ev.id || "?"));
+    for (const [a, w] of Object.entries(ev.winners || {})) if (!w || typeof w.t !== "string" || !["official", "press"].includes(w.by)) fail(`live.json: ${ev.id} ${a}: malformed winner`);
+  }
+}
 const ds = json(D("feed", "dop-stats.json"));
 if (ds) {
   if (typeof ds.dops !== "object" || !ds.dops) fail("dop-stats.json has no dops object");

@@ -15,11 +15,14 @@ const http = require("http"), fs = require("fs"), path = require("path");
 const { chromium } = require("playwright");
 const ROOT = path.resolve(process.argv[2] || ".");
 const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".webmanifest": "application/manifest+json", ".xml": "application/xml", ".txt": "text/plain" };
+const QUICK = !!process.env.SMOKE_QUICK; // live-results runs during a ceremony: core checks only
+const overrides = new Map(); // path → JSON body served instead of the file
 const failing = new Set(); // paths answered with HTTP 500 (simulated outage)
 const damaged = new Set(); // paths answered with a cut-off body (connection lost mid-download)
 let allDataDown = false;
 const server = http.createServer((req, res) => {
   const u0 = req.url.split("?")[0];
+  if (overrides.has(u0)) { res.writeHead(200, { "content-type": "application/json" }); return res.end(overrides.get(u0)); }
   if (failing.has(u0) || (allDataDown && u0.startsWith("/data/"))) { res.writeHead(500); return res.end(); }
   if (damaged.has(u0)) { const t = fs.readFileSync(path.join(ROOT, u0)); res.writeHead(200, { "content-type": "application/json" }); return res.end(t.subarray(0, Math.floor(t.length / 2))); }
   const p = path.join(ROOT, decodeURIComponent(req.url.split("?")[0]).replace(/^\/+/, "") || "index.html");
@@ -97,6 +100,23 @@ server.listen(0, async () => {
     // Watchlist: archive-wide counts loaded from dop-stats.json
     await go("watchlist", 1500);
     check(await p.evaluate(() => document.getElementById("wlScope").getAttribute("data-scope") === "archive"), "watchlist uses archive-wide DoP stats");
+    // Live award results: a live event shows the LIVE banner, and its announced winner is marked on the festival page
+    {
+      const F = JSON.parse(fs.readFileSync(path.join(ROOT, "data/festivals.json"), "utf8"));
+      const side = (x, c) => c.a !== x.prize && c.a !== (x.sections || [])[0] && (c.n || []).filter((n) => !n.w && n.t).length && c.n.length > 2;
+      const e = F.festivals.find((x) => (x.cats || []).some((c) => side(x, c)));
+      const c = e.cats.find((c) => side(e, c));
+      const nom = c.n.find((n) => !n.w && n.t);
+      overrides.set("/data/live.json", JSON.stringify({ v: 1, updatedAt: new Date().toISOString(), live: true, events: [{ id: e.id, name: e.name, year: e.year, start: "2026-01-01", end: "2026-01-01", official: "https://example.org/", state: "live", winners: { [c.a]: { t: nom.t, by: "official", src: "example.org", at: new Date().toISOString() } } }] }));
+      const lp = await ctx.newPage(); watch(lp);
+      await lp.goto(base + "#festivals"); await lp.waitForTimeout(1500);
+      check(await lp.evaluate(() => /LIVE/.test((document.querySelector("#festLive .livebar.on") || {}).textContent || "")), "live event: LIVE banner on Festivals & Awards");
+      await lp.goto(base + "#festival-" + e.id); await lp.waitForTimeout(1500);
+      const tags = await lp.evaluate(() => [...document.querySelectorAll("#festBox .wtag")].filter((t) => /live/.test(t.textContent)).map((t) => t.closest("li").querySelector("h3").textContent));
+      check(tags.length === 1 && tags[0].includes(nom.t), `live event: "${nom.t}" marked Winner · live in ${c.a} (${tags.join(" | ") || "none"})`);
+      overrides.delete("/data/live.json"); await lp.close();
+    }
+    if (!QUICK) { // outage, retry and service-worker scenarios: deploys and full gather runs (SMOKE_QUICK=1 skips them)
     // Search with one monthly index failing (HTTP 500): partial coverage stated, Retry failed months works
     const months = JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/search/index.json"), "utf8")).months.map((m) => m[0]);
     const bad = "/data/feed/search/" + months[0] + ".json";
@@ -147,6 +167,7 @@ server.listen(0, async () => {
     const back2 = await sp.evaluate(() => document.getElementById("uState").textContent);
     check(!/Offline copy/.test(back2), `server back: live data again (${back2})`);
     await sc.close();
+    } // end of the full-only checks
     // Phone (390 px): no sideways scrolling, and no element sticking out of the screen outside its own scroll box
     const mc = await b.newContext({ serviceWorkers: "block", viewport: { width: 390, height: 844 }, isMobile: true });
     await mc.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
