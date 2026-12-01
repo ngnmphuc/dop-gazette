@@ -3,9 +3,11 @@ on: push
 jobs:
   eval:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 50
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - run: git fetch -q origin data && git archive FETCH_HEAD | tar -x
+      - run: node scripts/live.mjs --eval
+      - run: node -e 'const r=require("./data/live-eval.json");for(const[k,v]of Object.entries(r.events)){console.log("EV",k,v.correct+"/"+v.categories,"wrong",v.wrong);v.wrongs.forEach(w=>console.log("   WRONG",w));v.sources.forEach(s=>console.log("   ",s))}'
