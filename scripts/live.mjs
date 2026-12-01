@@ -38,6 +38,28 @@ async function get(u, ms = 15000) {
     return { ok: false, err: e.name === "AbortError" ? "timeout" : e.message, url: u };
   } finally { clearTimeout(t); }
 }
+// Pages that refuse GitHub's servers (HTTP 403 from bot protection) or build their content with JavaScript are read
+// again through Jina Reader, which loads them in a real browser and returns the rendered HTML. Free tier: about 20
+// requests a minute, so calls are spaced out.
+let lastJina = 0;
+async function getRendered(u) {
+  const direct = await get(u);
+  const thin = direct.ok && pageLines(direct.text).length < 40;
+  if (direct.ok && !thin) return direct;
+  const wait = lastJina + 3500 - Date.now();
+  if (wait > 0) await sleep(wait);
+  lastJina = Date.now();
+  const ac = new AbortController();
+  const t = setTimeout(() => ac.abort(), 30000);
+  try {
+    const r = await fetch("https://r.jina.ai/" + u, { headers: { "X-Return-Format": "html", "X-Timeout": "20" }, signal: ac.signal });
+    if (!r.ok) return direct.ok ? direct : { ok: false, err: (direct.err || "") + "; reader HTTP " + r.status, url: u };
+    const text = await r.text();
+    return { ok: true, text, url: u, via: "reader" };
+  } catch (e) {
+    return direct.ok ? direct : { ok: false, err: (direct.err || "") + "; reader " + (e.name === "AbortError" ? "timeout" : e.message), url: u };
+  } finally { clearTimeout(t); }
+}
 const site = (h) => h.replace(/^www\./, "").split(".").slice(-2).join(".");
 
 // Links on an official page that lead to results: same site, a winner/award word in the address or the link text
@@ -91,13 +113,13 @@ async function readEvent(e, year) {
   if (!cats.length) return { sources, winners: {}, note: "nominees not known yet" };
   // Official site
   if (e.site) {
-    const home = await get(e.site);
-    sources.push({ u: e.site, kind: "official", ok: home.ok, err: home.err });
+    const home = await getRendered(e.site);
+    sources.push({ u: e.site, kind: "official", ok: home.ok, err: home.err, via: home.via });
     if (home.ok) {
       per.push({ kind: "official", host: site(hostOf(home.url)), w: findWinners(pageLines(home.text), cats) });
       for (const u of resultLinks(home.text, home.url, year)) {
-        const r = await get(u);
-        sources.push({ u, kind: "official", ok: r.ok, err: r.err });
+        const r = await getRendered(u);
+        sources.push({ u, kind: "official", ok: r.ok, err: r.err, via: r.via });
         if (r.ok) per.push({ kind: "official", host: site(hostOf(r.url)), w: findWinners(pageLines(r.text), cats) });
       }
     }
@@ -106,8 +128,8 @@ async function readEvent(e, year) {
   const pr = await pressArticles(e.name, e.short, year);
   if (pr.err) sources.push({ u: "bing news", kind: "press", ok: false, err: pr.err });
   for (const u of pr.urls) {
-    const r = await get(u);
-    sources.push({ u, kind: "press", ok: r.ok, err: r.err });
+    const r = await getRendered(u);
+    sources.push({ u, kind: "press", ok: r.ok, err: r.err, via: r.via });
     if (r.ok) per.push({ kind: "press", host: site(hostOf(r.url)), w: findWinners(pageLines(r.text), cats) });
     await sleep(300);
   }
@@ -152,7 +174,7 @@ if (EVAL) {
       if (!(a in truth)) continue;
       if (truth[a] === w.t) correct++; else { wrong++; wrongs.push(`${a}: got ${w.t}, was ${truth[a]}`); }
     }
-    report.events[e.id] = { year: e.year, categories: Object.keys(truth).length, correct, wrong, missed: Object.keys(truth).length - correct - wrong, wrongs, sources: r.sources.map((s) => `${s.kind} ${s.ok ? "ok" : s.err} ${s.u}`) };
+    report.events[e.id] = { year: e.year, categories: Object.keys(truth).length, correct, wrong, missed: Object.keys(truth).length - correct - wrong, wrongs, sources: r.sources.map((s) => `${s.kind} ${s.ok ? "ok" : s.err}${s.via ? " (" + s.via + ")" : ""} ${s.u}`) };
     console.log(`${e.id} ${e.year}: ${correct} correct, ${wrong} wrong of ${Object.keys(truth).length} (${r.sources.filter((s) => s.ok).length}/${r.sources.length} sources)`);
   }
   await writePretty(path.join(ROOT, "data", "live-eval.json"), report);
