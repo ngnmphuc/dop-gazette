@@ -1,0 +1,14 @@
+name: probe-live
+on: push
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - run: git fetch -q origin data && git archive FETCH_HEAD | tar -x
+      - run: node scripts/live.mjs --eval
+      - uses: actions/upload-artifact@v4
+        with: { name: live-eval, path: data/live-eval.json }
