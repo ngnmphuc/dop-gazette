@@ -1,0 +1,26 @@
+# Manual tool: finds Wikipedia page names and their sections for festival/award editions (scripts/wiki-find.mjs).
+# Run from the Actions tab with a list of queries separated by ";".
+name: Find Wikipedia pages
+on:
+  workflow_dispatch:
+    inputs:
+      queries:
+        description: 'Queries separated by ";" (e.g. "Gotham Awards 2025; British Independent Film Awards 2025")'
+        required: true
+permissions:
+  contents: read
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: Search
+        env:
+          QUERIES: ${{ inputs.queries }}
+        run: |
+          IFS=';' read -ra Q <<< "$QUERIES"
+          args=(); for q in "${Q[@]}"; do q="$(echo "$q" | sed 's/^ *//;s/ *$//')"; [ -n "$q" ] && args+=("$q"); done
+          node scripts/wiki-find.mjs "${args[@]}"
