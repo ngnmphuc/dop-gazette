@@ -62,7 +62,7 @@ async function pressArticles(name, short, year) {
   if (!r.ok) return { urls: [], err: r.err };
   const key = (short || name).toLowerCase().split(/\s+/).filter((w) => w.length > 2);
   const urls = [], hosts = new Set();
-  for (const it of parseFeed(r.text)) {
+  for (const it of parseFeed(r.text).items) {
     const u = bingTarget(it.link) || it.link;
     const h = hostOf(u);
     const t = (it.title || "").toLowerCase();
