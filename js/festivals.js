@@ -30,14 +30,14 @@ function fStatusHTML(e,short){
 }
 function fShort(e){return(e.short||e.name)+" "+e.year}
 // Tiers: FIAPF's A-list (2026), other influential festivals, awards ceremonies
-var TIERS=[["film","Feature film"],["tv","Television"]];
+var TIERS=[["film","Feature film"],["tv","Television"],["indie","Independent"]];
 function tierHTML(e){return"";
   // tags removed from cards (Feature film / Television is the only split)
   return e.tier==="A"?'<span class="tier a" title="On FIAPF’s A-list of film festivals (2026)">FIAPF A</span>':e.tier==="major"?'<span class="tier m" title="Influential festival that is not on FIAPF’s A-list">Influential</span>':e.tier==="awards"?'<span class="tier w" title="One of the leading film awards">Tier 1 award</span>':""}
 // Cinematography: the cinematographers' festival and societies' awards, and every awards ceremony with a
 // cinematography category; Television: TV festivals and awards
 function isCineFest(e){return e.focus||e.kind==="Cinematography"||(e.cats||[]).some(function(c){return c.cine})||(e.cine||[]).length>0}
-function tierOK(e){return G.festTier==="tv"?e.media==="TV":e.media!=="TV"}
+function tierOK(e){return G.festTier==="tv"?e.media==="TV":G.festTier==="indie"?!!e.indie:e.media!=="TV"}
 var cineIds={};
 function mediaTag(e){return"";return(e.media==="TV"?'<span class="tier k">TV</span>':"")+(e.kind?'<span class="tier k">'+esc(e.kind)+"</span>":"")}
 function upList(){return D.fest&&Array.isArray(D.fest.upcoming)?D.fest.upcoming.slice():[]}
@@ -131,7 +131,7 @@ function renderFestivals(){
   var ids=Object.keys(allF);
   var nAw=ids.filter(function(id){return allF[id]==="awards"}).length;
   $("festSub").textContent=D.fest?"":(loaded?"":"Loading…");
-  $("festTier").innerHTML=TIERS.map(function(c){var n=ids.filter(function(id){return c[0]==="tv"?byId[id].media==="TV":byId[id].media!=="TV"}).length;return'<button type="button" class="chip" data-ft="'+c[0]+'" aria-pressed="'+(G.festTier===c[0])+'">'+esc(c[1])+'<span class="n">'+n+"</span></button>"}).join("");
+  $("festTier").innerHTML=TIERS.map(function(c){var n=ids.filter(function(id){var x=byId[id];return c[0]==="tv"?x.media==="TV":c[0]==="indie"?!!x.indie:x.media!=="TV"}).length;return'<button type="button" class="chip" data-ft="'+c[0]+'" aria-pressed="'+(G.festTier===c[0])+'">'+esc(c[1])+'<span class="n">'+n+"</span></button>"}).join("");
   renderFestUp();
   renderAwardsNews();
   L=L.filter(tierOK);

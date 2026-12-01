@@ -111,7 +111,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     // Some edition pages carry dates copied from an earlier year: trust Wikidata instead
     if (dates && !String(dates.start).startsWith(String(y))) dates = null;
     const ed = {
-      id: f.id, name: f.name, short: f.short, country: f.country, focus: f.focus || undefined, tier: f.tier || undefined, kind: f.kind || undefined, media: f.media || undefined,
+      id: f.id, name: f.name, short: f.short, country: f.country, focus: f.focus || undefined, tier: f.tier || undefined, kind: f.kind || undefined, media: f.media || undefined, indie: f.indie || undefined,
       edition: e.title, year: y, url: wpUrl(e.title), qid: e.qid,
       start: dates?.start || "", end: dates?.end || "", site: "",
       prize: f.prize, sections: [], films: [], cine: [], winners: [],
@@ -424,7 +424,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     for (const c of comingUp.filter((c) => c.id === f.id && ok(c))) add(c.year, c.start, c.end, c.url);
     const site = f.site || (() => { const v = claims[f.qid]?.P856?.find((c) => c.rank !== "deprecated")?.mainsnak?.datavalue?.value; return typeof v === "string" && /^https?:\/\//.test(v) ? v : ""; })();
     const wpT = f.wpTitle || (!f.title ? f.wp : "") || "";
-    const base = { id: f.id, name: f.name, short: f.short, country: f.country, tier: f.tier, kind: f.kind || undefined, media: f.media || undefined, focus: f.focus || undefined, ceremony: f.ceremony || f.tier === "awards" || undefined, site, wp: wpT ? wpUrl(wpT) : "" };
+    const base = { id: f.id, name: f.name, short: f.short, country: f.country, tier: f.tier, kind: f.kind || undefined, media: f.media || undefined, indie: f.indie || undefined, focus: f.focus || undefined, ceremony: f.ceremony || f.tier === "awards" || undefined, site, wp: wpT ? wpUrl(wpT) : "" };
     if (!known.size) {
       if (f.tba) upcoming.push({ ...base, year: f.tba[0], dates: "tba", note: f.tba[1], noteSrc: f.tba[2] || "", status: "upcoming" });
       continue;
