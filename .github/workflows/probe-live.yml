@@ -9,7 +9,4 @@ jobs:
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
       - run: git fetch -q origin data && git archive FETCH_HEAD | tar -x
-      - run: node scripts/live.mjs --eval
-      - uses: actions/upload-artifact@v4
-        with: { name: live-eval, path: data/live-eval.json }
-      - run: node -e 'const r=require("./data/live-eval.json");for(const[k,v]of Object.entries(r.events)){console.log("EV",k,v.correct+"/"+v.categories);v.sources.forEach(s=>console.log("   ",s))}'
+      - run: node probe/dump.mjs https://www.academie-cinema.org/palmares/ https://goldenglobes.com/winners-nominees/ https://www.berlinale.de/en/festival/awards-and-juries/all-prizes-and-juries.html "https://variety.com/lists/bafta-film-awards-2026-winners-list/best-director-4/" https://www.oscars.org/oscars/ceremonies/2026 https://www.televisionacademy.com/awards/nominees-winners
