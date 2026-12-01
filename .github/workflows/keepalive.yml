@@ -1,0 +1,43 @@
+# Keeps the gather schedule at two runs an hour. GitHub drops or delays scheduled runs when it is busy (in practice
+# about one run every 60–70 minutes, sometimes none for hours), so after each "Gather news and update site" run this
+# waits for the next :00 or :30 slot (UTC) and, if no run of that workflow has started since the slot, starts one.
+# The new run ends by triggering this workflow again, so the chain continues even when the schedule does not fire;
+# a scheduled run that does fire restarts it if it ever breaks. Uses only GITHUB_TOKEN (actions: write).
+name: Keep the gather schedule
+
+on:
+  workflow_run:
+    workflows: ["Gather news and update site"]
+    types: [completed]
+
+permissions:
+  actions: write
+
+concurrency:
+  group: keepalive
+  cancel-in-progress: true # one waiter is enough
+
+jobs:
+  next:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Wait for the next :00 or :30 slot, then start a gather run if none has started
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          now=$(date -u +%s)
+          slot=$(( (now / 1800 + 1) * 1800 ))   # next :00 or :30 UTC
+          wait=$(( slot - now + 120 ))          # 2 minutes of grace for the schedule to fire on its own
+          echo "Next slot $(date -u -d @$slot +%H:%M) UTC, waiting ${wait}s"
+          sleep "$wait"
+          since=$(date -u -d @$slot +%Y-%m-%dT%H:%M:%SZ)
+          started=$(gh api "repos/$REPO/actions/workflows/update.yml/runs?per_page=20" \
+            -q "[.workflow_runs[] | select(.created_at >= \"$since\" and .event != \"push\")] | length")
+          if [ "${started:-0}" -gt 0 ]; then
+            echo "A gather run already started after $since: nothing to do."
+          else
+            echo "No gather run since $since: starting one."
+            gh api -X POST "repos/$REPO/actions/workflows/update.yml/dispatches" -f ref=main
+          fi

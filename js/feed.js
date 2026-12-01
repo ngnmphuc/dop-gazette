@@ -50,6 +50,16 @@ function filmPanel(cat,n,ep){
 }
 
 /* ---------- home ---------- */
+function isNotable(x){
+  if(x.old||x.m==="a"||!safeUrl(x.i))return false;
+  if(/\b(sale|deals?|discount|black friday|cyber (?:monday|week)|\d+% off|giveaway)\b/i.test((x.te||"")+" "+x.t))return false;
+  return!!(x.n&&x.n.length)||["Interview","BTS","Masterclass","Analysis","Project"].indexOf(x.k)>-1||(x.sc||0)>=3;
+}
+function newestNotable(F){
+  var now=Date.now(),best=null;
+  F.forEach(function(x){var t=ft(x);if(now-t<3*864e5&&isNotable(x)&&(!best||t>ft(best)))best=x});
+  return best;
+}
 function topPicks(F){
   var now=Date.now();
   var favs=new Set(wlNames().filter(function(w){return w.fav}).map(function(w){return w.name}));
@@ -66,7 +76,9 @@ function renderHome(){
     ["subs","sideLatest","wlHome","sections"].forEach(function(id){$(id).innerHTML=""});
   }else{
     var ranked=topPicks(F),used=new Set(),srcs=new Set();
-    var hero=ranked.filter(function(x){return safeUrl(x.i)&&x.m!=="a"})[0]||ranked[0];
+    // Lead story: the newest notable one (a picture, and a cinematographer named, a craft type or a cinematography
+    // source), so each new notable story replaces the lead at once; the ranking only fills the rest
+    var hero=newestNotable(F)||ranked.filter(function(x){return safeUrl(x.i)&&x.m!=="a"})[0]||ranked[0];
     used.add(hero.id);srcs.add(hero.s);
     var subs=[];
     ranked.forEach(function(x){if(subs.length<3&&!used.has(x.id)&&safeUrl(x.i)&&!srcs.has(x.s)){subs.push(x);used.add(x.id);srcs.add(x.s)}});
@@ -197,4 +209,4 @@ function isTech(x){return!!(x.tg&&x.tg.length)}
 function techMatch(x,t){if(!isTech(x))return false;if(t==="all")return true;if(t==="dop")return!!(x.n&&x.n.length)||["Interview","BTS","Masterclass","Podcast","Analysis"].indexOf(x.k)>-1;return x.tg.indexOf(t)>-1}
 function techTagsTxt(x){return(x.tg||[]).map(function(t){return TECH_LABEL[t]}).filter(Boolean).join(" · ")}
 
-export { arrive, pic, readHref, titleA, srcA, origHTML, metaHTML, heroHTML, subHTML, leadHTML, rowHTML, cardHTML, latestLi, justIn, byDay, FILM_NOTE, filmPanel, topPicks, renderHome, listSource, chipsHTML, renderList, olderDayKeys, vnDayOf, loadDay, isTech, techMatch, techTagsTxt };
+export { isNotable, newestNotable, arrive, pic, readHref, titleA, srcA, origHTML, metaHTML, heroHTML, subHTML, leadHTML, rowHTML, cardHTML, latestLi, justIn, byDay, FILM_NOTE, filmPanel, topPicks, renderHome, listSource, chipsHTML, renderList, olderDayKeys, vnDayOf, loadDay, isTech, techMatch, techTagsTxt };

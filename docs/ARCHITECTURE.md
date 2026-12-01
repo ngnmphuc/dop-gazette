@@ -47,7 +47,7 @@ Job báo đỏ khi có công đoạn **failed**; **partial** vẫn xanh nhưng c
 
 ## Pipeline gom tin (`.github/workflows/update.yml`, job `gather`)
 
-Lịch: phút 00 và 30 mỗi giờ (GitHub có thể trễ hoặc bỏ lượt). Một hàng đợi `gazette`, không huỷ lượt đang chạy. Mỗi lượt (`scripts/gather-run.sh`):
+Lịch: phút 00 và 30 mỗi giờ; GitHub thường bỏ hoặc trễ lượt theo lịch, nên `keepalive.yml` chạy sau mỗi lượt, chờ tới mốc :00/:30 kế tiếp và tự kích hoạt một lượt nếu lịch không chạy (GitHub có thể trễ hoặc bỏ lượt). Một hàng đợi `gazette`, không huỷ lượt đang chạy. Mỗi lượt (`scripts/gather-run.sh`):
 
 1. Lấy dữ liệu mới nhất từ nhánh `data`.
 2. `scripts/gather.mjs`: đọc RSS, podcast, YouTube, Google News/Bing News (16 ngôn ngữ, xoay vòng chủ đề và tên trong watchlist; Team Deakins mọi lượt), đổi link Google News sang link gốc, dịch tiêu đề/đoạn trích, gắn loại tin (`k`) và nhãn thiết bị (`tg`), lọc chỉ giữ tin quay phim (`scripts/lib/classify.mjs`), tin điện ảnh chung vào `data/film/`. Chống trùng theo URL chuẩn hoá và mã tin `f` + 10 chữ số hex (băm URL). Mỗi tin giữ ngày đăng `p` và ngày gom `at`; tin đăng lâu trước khi gom được đánh dấu `old`. Sức khoẻ từng nguồn (lần thử, lần thành công, số lần lỗi liên tiếp, lỗi cuối) ở `data/feed/state.json`; nguồn lỗi nhiều lần tạm nghỉ.
