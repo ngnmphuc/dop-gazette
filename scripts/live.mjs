@@ -112,7 +112,8 @@ function candidates(e) {
   if (grid.length) return e.cats.map((c) => ({ a: c.a, n: c.n.map((x) => ({ t: x.t, who: x.who })) }));
   const films = (e.films || []).map((f) => ({ t: f.t, who: (f.dir || []).join(", ") }));
   if (!films.length) return [];
-  return (e.cats || []).map((c) => ({ a: c.a, n: films }));
+  // Acting prizes at festivals name the performer, who is not in the line-up: left out rather than guessed
+  return (e.cats || []).filter((c) => !/actor|actress|performance|interpret|acteur|actrice|actriz|attore|attrice|darsteller|schauspiel/i.test(c.a)).map((c) => ({ a: c.a, n: films }));
 }
 
 async function readEvent(e, year) {
@@ -145,7 +146,8 @@ async function readEvent(e, year) {
   for (const u of pr.urls) {
     const r = await getRendered(u);
     sources.push({ u, kind: "press", ok: r.ok, err: r.err, via: r.via });
-    if (r.ok) per.push({ kind: "press", host: site(hostOf(r.url)), w: findWinners(pageLines(r.text), cats) });
+    // A "winners list" article from a trade paper counts on its own when the winner is explicitly marked
+    if (r.ok) per.push({ kind: "press", host: site(hostOf(r.url)), list: /winner/i.test(u) && /(variety|deadline|hollywoodreporter|indiewire|screendaily)\./.test(hostOf(u)), w: findWinners(pageLines(r.text), cats) });
     await sleep(300);
   }
   // Official result wins; press only when two outlets agree; any disagreement drops the category
@@ -163,8 +165,11 @@ async function readEvent(e, year) {
     const byT = {};
     press.forEach((p) => (byT[p.w[c.a].t] ||= []).push(p.host));
     const ts = Object.keys(byT);
-    if (ts.length === 1 && new Set(byT[ts[0]]).size >= 2) {
-      const w = press[0].w[c.a];
+    if (ts.length !== 1) continue; // outlets disagree: nothing
+    const agree = press.filter((p) => p.w[c.a].t === ts[0]);
+    const single = agree.length === 1 && agree[0].list && agree[0].w[c.a].how === "marked";
+    if (new Set(byT[ts[0]]).size >= 2 || single) {
+      const w = agree[0].w[c.a];
       winners[c.a] = { t: w.t, who: w.who, by: "press", src: [...new Set(byT[ts[0]])].join(", ") };
     }
   }
