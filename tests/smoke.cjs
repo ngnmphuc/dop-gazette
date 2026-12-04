@@ -68,7 +68,7 @@ server.listen(0, async () => {
     await p.click("#adminExit"); await p.waitForTimeout(300);
     check(await p.evaluate(() => !document.querySelector(".admin-el, #addForm, #adminExit")), "Exit removes the owner tools");
     await go("home", 900);
-    for (const r of ["home-cinematography", "home-crafts", "home-reviews", "home-boxoffice", "home-tech", "videos", "latest", "watchlist", "tech", "festivals", "reels", "podcasts", "film", "search", "archive", "saved", "sources", "log", "archive-picks", "latest-bts", "latest-projects", "dop-roger-deakins"]) {
+    for (const r of ["films", "home-cinematography", "home-crafts", "home-reviews", "home-boxoffice", "home-tech", "videos", "latest", "watchlist", "tech", "festivals", "reels", "podcasts", "film", "search", "archive", "saved", "sources", "log", "archive-picks", "latest-bts", "latest-projects", "dop-roger-deakins"]) {
       await go(r);
       const hs = await h1();
       check(hs.length === 1, `#${r}: one visible h1 (${hs.join(" | ") || "none"})`);
@@ -82,7 +82,7 @@ server.listen(0, async () => {
     // Navigation: Home, Festivals & Awards, Watchlist, Videos, Podcasts; Home's sub tabs in their order
     await go("home", 900);
     const navs = await p.evaluate(() => ({ nav: [...document.querySelectorAll("#navIn a")].map((a) => a.textContent).join("|"), pills: [...document.querySelectorAll("#homePills a")].map((a) => a.firstChild.textContent).join("|") }));
-    check(navs.nav === "Home|Festivals & Awards|Watchlist|Videos|Podcasts", `main navigation: ${navs.nav}`);
+    check(navs.nav === "Home|Trending Films|Festivals & Awards|Watchlist|Videos|Podcasts", `main navigation: ${navs.nav}`);
     check(navs.pills === "Cinematography|Interviews|BTS|Masterclass|Analysis|Film Projects|Tech|Crafts|Reviews|Box Office", `Home sub tabs: ${navs.pills}`);
     // Home: every news story of both streams and nothing else (no podcast episodes, no blocks of other pages)
     const hm = await p.evaluate(() => ({ n: document.querySelectorAll("#homeList .it").length, film: !!document.querySelector("#homeList .fzp"), other: !!document.querySelector("#v-home #festHome, #v-home #wlHome, #v-home #sections, #v-home #rankList") }));
@@ -95,6 +95,10 @@ server.listen(0, async () => {
       const ok = await p.evaluate(() => !!document.querySelector('#latestPills a[aria-current="true"]') && document.querySelectorAll("#listBody .it").length > 0);
       check(ok, `sub tab #home-${c} works`);
     }
+    // Trending Films: ranked films with their details, no television
+    await go("films", 1500);
+    const tf = await p.evaluate(() => ({ n: document.querySelectorAll(".tfilms > li").length, h: document.querySelectorAll(".tfilms > li h3").length, rk: (document.querySelector(".tfilms .rk") || {}).textContent, buzz: document.querySelectorAll(".tfilms .buzz").length }));
+    check(tf.n > 5 && tf.h === tf.n && tf.rk === "1" && tf.buzz === tf.n, `Trending Films ranks ${tf.n} films with their details`);
     // Cinematography holds the cinematography stream only; old addresses lead to the new pages
     await go("home-cinematography");
     check(await p.evaluate(() => !document.querySelector("#listBody .fzp") && document.querySelectorAll("#listBody .it").length > 0), "Cinematography has no film-press stories");

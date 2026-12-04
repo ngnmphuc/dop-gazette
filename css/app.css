@@ -633,3 +633,12 @@ td.lim{min-width:200px;max-width:340px;line-height:1.45}
 .stg.s-post{border-color:var(--ink)}
 .stg.s-pre{border-color:var(--mute)}
 .fx-src{font-size:12px;color:var(--mute)}
+
+/* Trending films */
+.tfilms{list-style:none;padding:0;counter-reset:none}
+.tfilms .film{position:relative}
+.tfilms .rk{position:absolute;left:-2px;top:8px;z-index:1;min-width:24px;padding:1px 6px;border-radius:3px;background:var(--head);color:var(--bg);font:700 12px/1.5 var(--f-body);text-align:center}
+.buzz{margin-top:6px;font-size:13px;color:var(--mute)}.buzz b{color:var(--brand)}
+.circ{margin-top:4px;font-size:13px;line-height:1.55}.circ em{font-style:normal;color:var(--mute);margin-right:4px}.circ .tw{color:var(--gold-ink,var(--brand));font-weight:600}
+.tnews{margin:6px 0 0;padding-left:16px;font-size:13px;line-height:1.45}.tnews li{margin:2px 0}
+.rels{display:block}

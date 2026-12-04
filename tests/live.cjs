@@ -54,7 +54,7 @@ const check = (ok, msg) => { if (!ok) fails.push(msg); console.log((ok ? "  ok  
     check(await p.evaluate(() => document.querySelectorAll("#festGrid .fcard").length > 0) && !(await errShown()), "Festivals & Awards lists line-ups");
     await go("sources", 3500);
     check(await p.evaluate(() => document.querySelectorAll("#gsBody tr td a").length > 0) && !(await errShown()), "Sources lists the sources");
-    for (const r of ["home", "home-tech", "videos", "podcasts", "home-reviews"]) { await go(r, 2000); check(!(await errShown()), `#${r} loads without an error message`); }
+    for (const r of ["home", "films", "home-tech", "videos", "podcasts", "home-reviews"]) { await go(r, 2000); check(!(await errShown()), `#${r} loads without an error message`); }
     check(errs.length === 0, "no JavaScript errors" + (errs.length ? ": " + errs.slice(0, 3).join(" | ") : ""));
     check(badReq.length === 0, "no failed requests to the site" + (badReq.length ? ": " + [...new Set(badReq)].slice(0, 5).join(", ") : ""));
     // 3. Phone

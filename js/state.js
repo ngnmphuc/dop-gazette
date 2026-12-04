@@ -23,7 +23,7 @@ var KIND_LABEL={Interview:"Interview",Podcast:"Podcast",Video:"Video",BTS:"Behin
 var KMAP={"Phỏng vấn":"Interview","Dự án phim":"Project","Giải thưởng":"Awards","Phân tích":"Analysis","Tin":"News"};
 var LANG={en:"English",vi:"Vietnamese",fr:"French",es:"Spanish",pt:"Portuguese",it:"Italian",de:"German",ko:"Korean",ja:"Japanese",zh:"Chinese",pl:"Polish",ru:"Russian",tr:"Turkish",th:"Thai",id:"Indonesian",ar:"Arabic",nl:"Dutch",sv:"Swedish",cs:"Czech",hi:"Hindi"};
 var VIA={bing:"Bing News",gnews:"Google News",rss:"RSS",pod:"Podcast",yt:"YouTube",itunes:"Apple Podcasts"};
-var VIEWS=["home","list","festivals","festival","article","read","reels","pods","search","archive","saved","scope","log"];
+var VIEWS=["home","list","films","festivals","festival","article","read","reels","pods","search","archive","saved","scope","log"];
 var SAVE_KEY="dopGazette.saved.v1",ADMIN_KEY="dopGazette.admin";
 // NOT a security mechanism: owner mode only shows or hides tools in this browser. Anyone can turn it on; what it
 // links to (GitHub issues) is checked on GitHub's side (watchlist.yml acts only on issues opened by the repo owner).

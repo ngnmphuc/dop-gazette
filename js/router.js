@@ -5,7 +5,7 @@ import { everyAll, readHref, renderHome, renderList, subList } from "./feed.js";
 import { findName } from "./watchlist.js";
 import { renderArchive } from "./archive.js";
 import { loadSearchIndex, renderSearch } from "./search.js";
-import { festList, renderFestival, renderFestivals } from "./festivals.js";
+import { festList, renderFestival, renderFestivals, renderFilms } from "./festivals.js";
 import { renderArticle, renderRead } from "./reader.js";
 import { renderPods, renderReels, rl, rlLeave } from "./media.js";
 import { renderLog, renderSaved, renderScope } from "./sources.js";
@@ -16,7 +16,7 @@ function catsPresent(){var F=feedAll();return CATS.filter(function(c){return F.s
 // Navigation. Primary row: five pages (Home holds the sub tabs: News, Interviews, BTS, Masterclass, Analysis,
 // Film Projects, Tech); Search and Saved pinned at the right. Archive, Editor's Picks, Sources and the Gather Log
 // are in the footer.
-var NAV=[["home","Home"],["festivals","Festivals & Awards"],["watchlist","Watchlist"],["videos","Videos"],["podcasts","Podcasts"]];
+var NAV=[["home","Home"],["films","Trending Films"],["festivals","Festivals & Awards"],["watchlist","Watchlist"],["videos","Videos"],["podcasts","Podcasts"]];
 var SAVED_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>';
 function filmCatLabel(c){return c==="industry"?"Film Industry":catLabel(c)}
 function navKey(){
@@ -24,6 +24,7 @@ function navKey(){
   if(v==="home"||v==="latest"||v==="tech")return"home";
   if(v==="watch"||v==="dop")return"watchlist";
   if(v==="festivals"||v==="festival")return"festivals";
+  if(v==="films")return"films";
   if(v==="pods")return"podcasts";
   return{reels:"videos",search:"search",saved:"saved",archive:"archive",picks:"archive",article:"archive",scope:"sources",log:"log"}[v]||"";
 }
@@ -102,7 +103,7 @@ function parseHash(){
   if((m=/^festival-(.+)$/.exec(h)))return{v:"festival",p:m[1]};
   // Editor's Picks (no longer updated) live in the Archive: old #picks links open it with that filter on
   if(h==="picks"||h==="archive-picks")return{v:"archive",picks:true,canon:h==="picks"?"archive-picks":""};
-  var simple={podcasts:"pods",watchlist:"watch",festivals:"festivals",archive:"archive",saved:"saved",sources:"scope",methodology:"scope",log:"log",search:"search"};
+  var simple={films:"films","trending-films":"films",podcasts:"pods",watchlist:"watch",festivals:"festivals",archive:"archive",saved:"saved",sources:"scope",methodology:"scope",log:"log",search:"search"};
   return simple[h]?{v:simple[h]}:{v:"home"};
 }
 function viewOf(v){return v==="latest"||v==="tech"||v==="watch"||v==="dop"?"list":v}
@@ -115,6 +116,7 @@ function renderView(){
   if(v==="home")renderHome();
   else if(v==="list")renderList(r);
   else if(v==="festivals")renderFestivals();
+  else if(v==="films")renderFilms();
   else if(v==="festival")renderFestival(r.p);
   else if(v==="article")renderArticle(r.p);
   else if(v==="read")renderRead(r.p);
@@ -125,7 +127,7 @@ function renderView(){
   else if(v==="saved")renderSaved();
   else if(v==="scope")renderScope();
   else renderLog();
-  var t={home:"",latest:"All stories",tech:"Tech",reels:"Videos",pods:"Podcasts",festivals:"Festivals & Awards",picks:"Editor's Picks",search:"Search",archive:"Archive",saved:"Saved",scope:"Sources & Methodology",log:"Gather log",watch:"Watchlist"}[r.v];
+  var t={home:"",films:"Trending Films",latest:"All stories",tech:"Tech",reels:"Videos",pods:"Podcasts",festivals:"Festivals & Awards",picks:"Editor's Picks",search:"Search",archive:"Archive",saved:"Saved",scope:"Sources & Methodology",log:"Gather log",watch:"Watchlist"}[r.v];
   if(r.v==="latest"&&r.p)t=pillLabel(r.p);else if(r.v==="dop")t=findName(r.p);else if(r.v==="festival"){var e=festList().filter(function(x){return x.id===r.p})[0];t=e?e.edition:"Festivals & Awards"}else if(r.v==="article"){var a=D.arts.filter(function(x){return x.id===r.p})[0];t=a?a.title:""}else if(r.v==="read"){var fx=findFeed(r.p);t=fx?tt(fx):"Story"}
   document.title=t?t+" · The DoP Gazette":"The DoP Gazette";
 }

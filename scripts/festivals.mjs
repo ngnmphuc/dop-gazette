@@ -322,7 +322,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
           at: iso(now), page: p && !p.missing ? p.title : "", v: CACHE_V,
           // Budget and box office as the infobox states them; cameras, lenses and stocks the article names
           bud: infoboxMoney(content, "budget"), gro: infoboxMoney(content, "gross"), kit: gearMentions(content), x: 1,
-          ...(cache.films[t] ? { im: cache.films[t].im, rt: cache.films[t].rt, rtid: cache.films[t].rtid, yt: cache.films[t].yt, budW: cache.films[t].budW, groW: cache.films[t].groW, xw: cache.films[t].xw, xv: cache.films[t].xv, ir: cache.films[t].ir, iv: cache.films[t].iv, ar: cache.films[t].ar, rel: cache.films[t].rel, wts: cache.films[t].wts, wtsAt: cache.films[t].wtsAt } : {}),
+          ...(cache.films[t] ? { im: cache.films[t].im, rt: cache.films[t].rt, rtid: cache.films[t].rtid, yt: cache.films[t].yt, budW: cache.films[t].budW, groW: cache.films[t].groW, xw: cache.films[t].xw, xv: cache.films[t].xv, ir: cache.films[t].ir, iv: cache.films[t].iv, ar: cache.films[t].ar, rel: cache.films[t].rel, rels: cache.films[t].rels, wts: cache.films[t].wts, wtsAt: cache.films[t].wtsAt } : {}),
         };
       }
     } catch (err) {
@@ -361,8 +361,9 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   }
   for (const [t, ids] of Object.entries(gOf)) cache.films[t].g = [...new Set(ids.map((id) => gLabel[id]).filter(Boolean))].slice(0, 3);
   // IMDb id, Rotten Tomatoes score, trailer and money figures from Wikidata (asked again after 10 days)
-  const noExt = titles.filter((t) => cache.films[t]?.qid && (!cache.films[t].xw || cache.films[t].xv !== 2 || now.getTime() - Date.parse(cache.films[t].xw) > 10 * DAY)).slice(0, 1500);
+  const noExt = titles.filter((t) => cache.films[t]?.qid && (!cache.films[t].xw || cache.films[t].xv !== 3 || now.getTime() - Date.parse(cache.films[t].xw) > 10 * DAY)).slice(0, 1500);
   const arIds = new Map(); // film → aspect-ratio item ids (labels fetched below)
+  const relIds = new Map(); // film → [{ p: place item id, d }]
   const money = (cl) => {
     const v = (cl || []).filter((c) => c.rank !== "deprecated").map((c) => c.mainsnak?.datavalue?.value).find((x) => x && x.amount);
     if (!v) return "";
@@ -390,23 +391,30 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
         // Aspect ratio (P2061: items such as "2.39:1"), first release date (P577, the earliest, day precision)
         const ar = val("P2061").map((v) => v.id).filter(Boolean);
         if (ar.length) arIds.set(t, ar); else delete c.ar;
-        const rel = (cl.P577 || []).filter((x) => x.rank !== "deprecated" && x.mainsnak?.datavalue?.value?.precision >= 11).map((x) => String(x.mainsnak.datavalue.value.time).replace(/^\+/, "").slice(0, 10)).sort()[0];
-        if (rel) c.rel = rel; else delete c.rel;
-        c.xw = iso(now); c.xv = 2;
+        const pubs = (cl.P577 || []).filter((x) => x.rank !== "deprecated" && x.mainsnak?.datavalue?.value?.precision >= 11)
+          .map((x) => ({ d: String(x.mainsnak.datavalue.value.time).replace(/^\+/, "").slice(0, 10), p: (x.qualifiers?.P291 || [])[0]?.datavalue?.value?.id || "" }))
+          .sort((a, b) => (a.d < b.d ? -1 : 1));
+        if (pubs[0]) c.rel = pubs[0].d; else delete c.rel;
+        // Release dates by country (P577 with "place of publication" P291): the earliest per country, labels below
+        const byPlace = new Map();
+        for (const x of pubs) if (x.p && !byPlace.has(x.p)) byPlace.set(x.p, x.d);
+        if (byPlace.size) { relIds.set(t, [...byPlace].map(([p, d]) => ({ p, d }))); } else delete c.rels;
+        c.xw = iso(now); c.xv = 3;
       }
     } catch (err) {
       stats.errs.push("wikidata details: " + (err.message || err));
     }
   }
-  const arAll = [...new Set([...arIds.values()].flat())];
+  const arAll = [...new Set([...arIds.values()].flat(), ...[...relIds.values()].flat().map((x) => x.p))];
   const arLabel = {};
   for (let i = 0; i < arAll.length; i += 50) {
     try {
       const j = await getJSON("https://www.wikidata.org/w/api.php?" + new URLSearchParams({ action: "wbgetentities", format: "json", props: "labels", languages: "en", ids: arAll.slice(i, i + 50).join("|") }));
-      for (const [id, ent] of Object.entries(j.entities || {})) { const l = String(ent.labels?.en?.value || ""); if (/^\d+(?:\.\d+)?\s*:\s*1$|^\d+:\d+$/.test(l.trim())) arLabel[id] = l.replace(/\s+/g, ""); }
+      for (const [id, ent] of Object.entries(j.entities || {})) { const l = String(ent.labels?.en?.value || "").trim(); if (/^\d+(?:\.\d+)?\s*:\s*1$|^\d+:\d+$/.test(l)) arLabel[id] = l.replace(/\s+/g, ""); else if (l) arLabel[id] = l; }
     } catch (err) { stats.errs.push("wikidata aspect ratios: " + (err.message || err)); }
   }
-  for (const [t, ids] of arIds) { const l = [...new Set(ids.map((id) => arLabel[id]).filter(Boolean))]; if (l.length) cache.films[t].ar = l.join(", "); else delete cache.films[t].ar; }
+  for (const [t, L] of relIds) { const r = L.map((x) => ({ c: arLabel[x.p] || "", d: x.d })).filter((x) => x.c && x.c.length < 40).slice(0, 8); if (r.length) cache.films[t].rels = r; else delete cache.films[t].rels; }
+  for (const [t, ids] of arIds) { const l = [...new Set(ids.map((id) => arLabel[id]).filter((v) => v && /^\d+(?:\.\d+)?:\d+$/.test(v)))]; if (l.length) cache.films[t].ar = l.join(", "); else delete cache.films[t].ar; }
   // IMDb ratings from IMDb's own dataset (title.ratings.tsv.gz, refreshed daily by IMDb; personal and
   // non-commercial use): read once a day for the films with an IMDb id
   const imIds = new Map();
@@ -504,6 +512,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     if (ci.wts) { v.wts = ci.wts.u; for (const k of ["th", "pvod", "svod", "on"]) if (ci.wts[k]) v[k] = ci.wts[k]; }
     if (ci.ar) v.ar = ci.ar;
     if (ci.rel) v.rel = ci.rel;
+    if (ci.rels?.length) v.rels = ci.rels;
     if (ci.yt) v.yt = ci.yt;
     if (!Object.keys(v).length) delete filmInfo[t];
   }
