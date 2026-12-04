@@ -410,7 +410,7 @@ function podcastTasks() {
           if (!first && pt && water && pt <= water) continue;
           const link = linkOf(it);
           if (!link) continue;
-          push({ url: link, direct: true, title: it.title, desc: it.desc, pub: it.pub, src: feed.title || p.name, dom: hostOf(link), lang: langOf(it.title + " " + it.desc, "en"), media: "audio", via: "pod", feed: p.id, trust: p.core ? "core" : !p.discovered || isCineShow(p.name) ? "craft" : "film", priority: !!p.priority, dur: fmtDuration(it.duration), maxAge: first ? 100000 : 120, img: it.img || feed.image, audio: it.enclosure });
+          push({ url: link, direct: true, title: it.title, desc: it.desc, pub: it.pub, src: feed.title || p.name, dom: hostOf(link), lang: langOf(it.title + " " + it.desc, "en"), media: "audio", via: "pod", feed: p.id, trust: p.core ? "core" : p.type || (!p.discovered || isCineShow(p.name) ? "craft" : "film"), priority: !!p.priority, dur: fmtDuration(it.duration), maxAge: first ? 100000 : 120, img: it.img || feed.image, audio: it.enclosure });
           n++;
         }
         if (newest) h.newest = new Date(newest).toISOString().replace(/\.\d{3}Z$/, "Z");

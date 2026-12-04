@@ -10,11 +10,11 @@ var REPO="https://github.com/ngnmphuc/dop-gazette";
 var CATS=[["interviews","Interviews","Interview"],["podcasts","Podcasts","Podcast"],["video","Video","Video"],["bts","Behind the Scenes","BTS"],["masterclasses","Masterclasses","Masterclass"],["analysis","Analysis","Analysis"],["projects","Film Projects","Project"],["awards","Awards","Awards"],["industry","Industry News","News"]];
 // Type filters at the top of Latest. Podcasts, video, awards and industry news have no filter: they have their own
 // pages (Podcasts, Reels, Festivals & Awards) or are simply Latest.
-var PILLS=[["news","News"],["interviews","Interviews"],["bts","BTS"],["masterclasses","Masterclass"],["analysis","Analysis"],["projects","Film Projects"],["tech","Tech"]];
+var PILLS=[["cinematography","Cinematography"],["interviews","Interviews"],["bts","BTS"],["masterclasses","Masterclass"],["analysis","Analysis"],["projects","Film Projects"],["tech","Tech"],["crafts","Crafts"],["reviews","Reviews"],["boxoffice","Box Office"]];
 function isPill(c){return PILLS.some(function(p){return p[0]===c})}
 function pillLabel(c){for(var i=0;i<PILLS.length;i++)if(PILLS[i][0]===c)return PILLS[i][1];return""}
 // Where a story's type tag leads, and the name shown for it (breadcrumbs)
-function catHref(c){return isPill(c)?"#home-"+c:c==="podcasts"?"#podcasts":c==="video"?"#videos":c==="awards"?"#awards":"#home-news"}
+function catHref(c){return isPill(c)?"#home-"+c:c==="podcasts"?"#podcasts":c==="video"?"#videos":c==="awards"?"#awards":"#home"}
 function catCrumb(c){return isPill(c)?pillLabel(c):c==="podcasts"?"Podcasts":c==="video"?"Videos":c==="awards"?"Festivals & Awards":"News"}
 var TECH_TAGS=[["gear","New gear"],["dop","DoPs on technique"],["cam","Cameras"],["lens","Lenses"],["light","Lighting"],["color","Color & post"],["film","Film & formats"],["grip","Movement & grip"],["vp","Virtual production"]];
 var TECH_LABEL={gear:"New gear",cam:"Cameras",lens:"Lenses",light:"Lighting",color:"Color & post",film:"Film & formats",grip:"Movement & grip",vp:"Virtual production"};

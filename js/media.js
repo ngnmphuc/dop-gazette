@@ -1,7 +1,7 @@
 // media.js: Videos (one live iframe at a time) and Podcasts with the persistent player.
 // ES module, loaded by index.html without a build step.
 import { $, inCat, ALL, PLAY_SVG, dayPromises, esc, feedAll, fhay, filmAll, findFeed, ft, host, isSaved, loaded, p2, plural, reduce, safeUrl, slug, timeShort, toast, tt, tx, ui } from "./state.js";
-import { everyAll, filmPanel, isTech, loadDay, olderDayKeys, readHref } from "./feed.js";
+import { everyAll, isCraft, isTech, loadDay, olderDayKeys, readHref } from "./feed.js";
 import { appleEmbed, httpsUrl, rdItem, vimeoId, ytId } from "./reader.js";
 
 
@@ -9,14 +9,14 @@ import { appleEmbed, httpsUrl, rdItem, vimeoId, ytId } from "./reader.js";
    Only the video on screen has a player (YouTube or Vimeo, muted autoplay unless sound is on); the others
    show their thumbnail. Swipe or scroll, arrow keys or j/k, Esc closes. */
 // Videos gathers every YouTube/Vimeo story: the cinematography stream and the film press together
-var RL_FILTERS=[["all","All"],["interviews","Interviews"],["bts","BTS"],["masterclasses","Masterclass"],["analysis","Breakdowns"],["tech","New tech"],["news","News"],["watch","Watchlist"],["shorts","Shorts"]];
+var RL_FILTERS=[["all","All"],["interviews","Interviews"],["bts","BTS"],["masterclasses","Masterclass"],["analysis","Breakdowns"],["tech","New tech"],["crafts","Crafts"],["news","News"],["watch","Watchlist"],["shorts","Shorts"]];
 var SND_ON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
 var SND_OFF='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="m17 9 5 6M22 9l-5 6"/></svg>';
 var PAUSE_SVG='<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1h2.2v8H2zM5.8 1H8v8H5.8z"/></svg>';
 var rl={open:false,sig:"",filter:"all",list:[],shown:0,cur:-1,io:null,sound:false,back:""};
 function isVid(x){return x.m==="v"&&(!!ytId(x.u)||!!vimeoId(x.u))}
 function isShort(x){return!!x.sh||/youtube\.com\/shorts\//.test(x.u||"")}
-function rlMatch(x,f){return f==="all"?true:f==="shorts"?isShort(x):f==="watch"?!!(x.n&&x.n.length):f==="tech"?isTech(x):f==="news"?!!x.fz||inCat(x,"industry"):inCat(x,f)}
+function rlMatch(x,f){return f==="all"?true:f==="shorts"?isShort(x):f==="watch"?!!(x.n&&x.n.length):f==="tech"?isTech(x):f==="news"?!!x.fz||inCat(x,"industry"):f==="crafts"?isCraft(x):inCat(x,f)}
 function thumbOf(x){var y=ytId(x.u);return safeUrl(x.i)||(y?"https://i.ytimg.com/vi/"+y+"/hqdefault.jpg":"")}
 function renderReels(p){
   var first=!rl.open;
@@ -186,9 +186,9 @@ function epHTML(x){
   return'<article class="ep'+(done?" done":"")+'">'+(img?'<img class="ep-art" src="'+esc(img)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'<span class="ep-art" aria-hidden="true"></span>')+'<div class="ep-main"><div class="ep-show">'+esc(x.s||"Podcast")+(t?" · "+esc(timeShort(t)):"")+(x.du?" · "+esc(x.du):"")+(done?" · Played":pct?" · "+pct+"% heard":"")+'</div><h3><a href="'+readHref(x)+'">'+esc(tt(x))+"</a></h3>"+(tx(x)?'<p class="x">'+esc(tx(x))+"</p>":"")+(pct?'<div class="ep-bar" aria-hidden="true"><i style="width:'+pct+'%"></i></div>':"")+"</div>"+act+"</article>";
 }
 function renderPods(){
-  var all=feedAll().filter(isPod),cnt={};
+  var all=everyAll().filter(isPod),cnt={};
   all.forEach(function(x){var k=x.s||"Podcast";cnt[k]=(cnt[k]||0)+1});
-  var shows=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]||a.localeCompare(b,"en")}).slice(0,14);
+  var shows=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]||a.localeCompare(b,"en")}).slice(0,24);
   if(ui.pf!==ALL&&!cnt[ui.pf])ui.pf=ALL;
   $("podChips").innerHTML=[ALL].concat(shows).map(function(k){return'<button type="button" class="chip" data-pf="'+esc(k)+'" aria-pressed="'+(k===ui.pf)+'">'+esc(k)+'<span class="n">'+(k===ALL?all.length:cnt[k])+"</span></button>"}).join("");
   var list=all.filter(function(x){return(ui.pf===ALL||(x.s||"Podcast")===ui.pf)&&(!ui.pq||fhay(x).indexOf(ui.pq)>-1)});
@@ -196,8 +196,7 @@ function renderPods(){
   var resume=plain?all.filter(function(x){var q=pos[x.id];return q&&!q.done&&q.t>30&&canPlay(x)}).sort(function(a,b){return pos[b.id].at-pos[a.id].at}).slice(0,4):[];
   $("podResume").innerHTML=resume.length?'<h2 class="box-h mt"><span>Continue listening</span></h2>'+resume.map(epHTML).join(""):"";
   $("podSub").textContent=loaded?plural(list.length,"episode","episodes")+" · "+all.filter(canPlay).length+" play here":"";
-  var fpod=plain?filmPanel("podcasts",5,true):"",eps=list.slice(0,ui.plim).map(epHTML);
-  if(fpod)eps.splice(Math.min(6,eps.length),0,fpod);
+  var eps=list.slice(0,ui.plim).map(epHTML);
   $("podList").innerHTML=list.length?(resume.length?'<h2 class="box-h mt"><span>Latest episodes</span></h2>':"")+eps.join(""):'<p class="empty">'+(loaded?"No episodes in the days loaded.":"Loading episodes…")+"</p>"+fpod;
   var more=$("podMore"),older=olderDayKeys();
   if(list.length>ui.plim){more.hidden=false;more.disabled=false;more.textContent="Show more"}

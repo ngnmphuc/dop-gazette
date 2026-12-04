@@ -10,7 +10,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readJSON, writePretty, norm, pool } from "./lib/util.mjs";
 import { validateFestivals } from "./lib/validate-festivals.mjs";
-import { clean, filmsFromTable, filmsFromList, awardsFromBullets, awardsFromGrid, infoboxField, infoboxDates, leadGenres } from "./lib/wikitext.mjs";
+import { clean, filmsFromTable, filmsFromList, awardsFromBullets, awardsFromGrid, infoboxField, infoboxDates, leadGenres, infoboxMoney, gearMentions } from "./lib/wikitext.mjs";
+import { gunzipSync } from "node:zlib";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const P = (...a) => path.join(ROOT, ...a);
@@ -294,14 +295,15 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     if (fm?.wp) x.wp = fm.wp;
   }
   const titles = [...new Set(editions.flatMap((e) => e.films.map((f) => f.wp).concat((e.cats || []).flatMap((c) => c.n.map((x) => x.wp)))).filter(Boolean))];
-  const stale = titles
-    .filter((t) => {
-      const c = cache.films[t];
-      if (!c || c.v !== CACHE_V) return true;
-      const age = now.getTime() - Date.parse(c.at || 0);
-      return c.dop?.length ? age > 30 * DAY : age > 3 * DAY;
-    })
-    .slice(0, maxFilmLookups);
+  const due = titles.filter((t) => {
+    const c = cache.films[t];
+    if (!c || c.v !== CACHE_V) return true;
+    const age = now.getTime() - Date.parse(c.at || 0);
+    return c.dop?.length ? age > 30 * DAY : age > 3 * DAY;
+  });
+  // Articles read before budget, box office and camera details were kept (x: 1): 400 a run until all have them
+  const noX = titles.filter((t) => cache.films[t] && cache.films[t].v === CACHE_V && !cache.films[t].x && !due.includes(t)).slice(0, 400);
+  const stale = [...due, ...noX].slice(0, maxFilmLookups);
   for (let i = 0; i < stale.length; i += 40) {
     const batch = stale.slice(i, i + 40);
     try {
@@ -317,6 +319,9 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
           dop: infoboxField(content, "cinematography"), dir: infoboxField(content, "director"), g: leadGenres(content),
           img: /^https:\/\/upload\.wikimedia\.org\//.test(img) ? img : "", qid: p?.pageprops?.wikibase_item || "",
           at: iso(now), page: p && !p.missing ? p.title : "", v: CACHE_V,
+          // Budget and box office as the infobox states them; cameras, lenses and stocks the article names
+          bud: infoboxMoney(content, "budget"), gro: infoboxMoney(content, "gross"), kit: gearMentions(content), x: 1,
+          ...(cache.films[t] ? { im: cache.films[t].im, rt: cache.films[t].rt, rtid: cache.films[t].rtid, yt: cache.films[t].yt, budW: cache.films[t].budW, groW: cache.films[t].groW, xw: cache.films[t].xw, ir: cache.films[t].ir, iv: cache.films[t].iv } : {}),
         };
       }
     } catch (err) {
@@ -354,6 +359,62 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     }
   }
   for (const [t, ids] of Object.entries(gOf)) cache.films[t].g = [...new Set(ids.map((id) => gLabel[id]).filter(Boolean))].slice(0, 3);
+  // IMDb id, Rotten Tomatoes score, trailer and money figures from Wikidata (asked again after 10 days)
+  const noExt = titles.filter((t) => cache.films[t]?.qid && (!cache.films[t].xw || now.getTime() - Date.parse(cache.films[t].xw) > 10 * DAY)).slice(0, 1500);
+  const money = (cl) => {
+    const v = (cl || []).filter((c) => c.rank !== "deprecated").map((c) => c.mainsnak?.datavalue?.value).find((x) => x && x.amount);
+    if (!v) return "";
+    const sym = { Q4917: "$", Q4916: "€", Q25224: "£", Q8146: "¥", Q202040: "₩", Q39099: "CN¥", Q80524: "₹", Q259502: "A$", Q1104069: "CA$" }[String(v.unit || "").split("/").pop()];
+    const n = Math.abs(Number(v.amount));
+    if (!sym || !Number.isFinite(n) || !n) return "";
+    return sym + (n >= 1e9 ? +(n / 1e9).toFixed(2) + " billion" : n >= 1e6 ? +(n / 1e6).toFixed(1) + " million" : n.toLocaleString("en-US"));
+  };
+  for (let i = 0; i < noExt.length; i += 50) {
+    const batch = noExt.slice(i, i + 50);
+    try {
+      const j = await getJSON("https://www.wikidata.org/w/api.php?" + new URLSearchParams({ action: "wbgetentities", format: "json", props: "claims", ids: batch.map((t) => cache.films[t].qid).join("|") }));
+      for (const t of batch) {
+        const c = cache.films[t], cl = j.entities?.[c.qid]?.claims || {};
+        const val = (p) => (cl[p] || []).filter((x) => x.rank !== "deprecated").sort((a, b) => (b.rank === "preferred") - (a.rank === "preferred")).map((x) => x.mainsnak?.datavalue?.value).filter(Boolean);
+        c.im = val("P345").find((v) => /^tt\d{5,10}$/.test(v)) || "";
+        // Rotten Tomatoes score (P444 "review score" by Q105584), the newest one
+        const rts = (cl.P444 || []).filter((x) => x.rank !== "deprecated" && (x.qualifiers?.P447 || []).some((q) => q.datavalue?.value?.id === "Q105584"))
+          .map((x) => ({ v: String(x.mainsnak?.datavalue?.value || ""), at: (x.qualifiers?.P585 || [])[0]?.datavalue?.value?.time || "" }))
+          .filter((x) => /^\d{1,3}\s?%$/.test(x.v)).sort((a, b) => (b.at > a.at ? 1 : -1));
+        c.rt = rts[0] ? rts[0].v.replace(/\s/g, "") : "";
+        c.rtid = val("P1258").find((v) => /^m\/[\w-]+$/.test(v)) || "";
+        c.yt = val("P1651").find((v) => /^[\w-]{11}$/.test(v)) || "";
+        c.budW = money(cl.P2130); c.groW = money(cl.P2142);
+        c.xw = iso(now);
+      }
+    } catch (err) {
+      stats.errs.push("wikidata details: " + (err.message || err));
+    }
+  }
+  // IMDb ratings from IMDb's own dataset (title.ratings.tsv.gz, refreshed daily by IMDb; personal and
+  // non-commercial use): read once a day for the films with an IMDb id
+  const imIds = new Map();
+  for (const t of titles) { const c = cache.films[t]; if (c?.im) imIds.set(c.im, t); }
+  if (imIds.size && (!cache.imdbAt || now.getTime() - Date.parse(cache.imdbAt) > 20 * 3600000)) {
+    try {
+      stats.req++;
+      const r = await fetch("https://datasets.imdbws.com/title.ratings.tsv.gz", { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(60000) });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const txt = gunzipSync(Buffer.from(await r.arrayBuffer())).toString("utf8");
+      let n = 0;
+      for (const line of txt.split("\n")) {
+        const tab = line.indexOf("\t");
+        const t = tab > 0 && imIds.get(line.slice(0, tab));
+        if (!t) continue;
+        const [, avg, votes] = line.split("\t");
+        cache.films[t].ir = +avg; cache.films[t].iv = +votes; n++;
+      }
+      cache.imdbAt = iso(now);
+      log(`IMDb ratings: ${n} of ${imIds.size} films`);
+    } catch (err) {
+      stats.errs.push("imdb ratings: " + (err.message || err));
+    }
+  }
   // Drop cache entries no edition uses any more
   for (const t of Object.keys(cache.films)) if (!titles.includes(t)) delete cache.films[t];
 
@@ -369,6 +430,21 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     if (ci.g?.length) v.g = ci.g;
     if (ci.img) v.img = ci.img;
     filmInfo[x.wp] = v;
+  }
+  // Ratings, money, camera and trailer for every film with an article, line-ups and categories alike
+  for (const t of titles) {
+    const ci = cache.films[t];
+    if (!ci?.page) continue;
+    const v = filmInfo[t] || (filmInfo[t] = {});
+    if (ci.im) v.im = ci.im;
+    if (ci.ir) { v.ir = ci.ir; v.iv = ci.iv; }
+    if (ci.rt) v.rt = ci.rt;
+    if (ci.rtid) v.rtid = ci.rtid;
+    if (ci.bud || ci.budW) v.bud = ci.bud || ci.budW;
+    if (ci.gro || ci.groW) v.gro = ci.gro || ci.groW;
+    if (ci.kit?.length) v.kit = ci.kit;
+    if (ci.yt) v.yt = ci.yt;
+    if (!Object.keys(v).length) delete filmInfo[t];
   }
   for (const e of editions) {
     for (const fm of e.films) {

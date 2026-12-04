@@ -51,18 +51,11 @@
 
 <main class="wrap">
   <section class="view" id="v-home" aria-labelledby="homeH1">
-    <h1 class="vh" id="homeH1">The DoP Gazette: latest cinematography news</h1>
+    <h1 class="vh" id="homeH1">The DoP Gazette: cinematography and film news</h1>
     <nav class="pills" id="homePills" aria-label="Home sections"></nav>
-    <div class="top">
-      <div><div id="hero"></div><div class="subs" id="subs"></div></div>
-      <aside class="side">
-        <div><h2 class="box-h"><span>Just in</span><a href="#home-all">All ›</a></h2><ol class="latest" id="sideLatest"></ol></div>
-        <div><h2 class="box-h"><span>Most mentioned DoPs</span><a href="#watchlist">Watchlist ›</a></h2><p class="sm" style="margin:-2px 0 4px">Past 7 days, among tracked DoPs</p><ol class="rank" id="rankList"></ol></div>
-      </aside>
-    </div>
-    <section class="blk" id="festHomeBlk" hidden><div class="blk-h"><h2><a href="#festivals">At the festivals</a></h2><a class="all" href="#festivals">Festivals &amp; Awards ›</a></div><p class="blk-note">Competition line-ups with directors, cinematographers and prizes; what is coming up, festivals and awards.</p><div class="fwrap"><div class="fgrid" id="festHome" style="padding-top:4px"></div><div><h2 class="box-h"><span>Coming up</span><a href="#festivals">All ›</a></h2><ol class="upmini" id="upHome"></ol><h2 class="box-h mt"><span>Camera prizes</span></h2><ul class="prizes" id="prizeHome"></ul></div></div></section>
-    <section class="blk"><div class="blk-h"><h2><a href="#watchlist">Watchlist in the news</a></h2><a class="all" href="#watchlist">See all ›</a></div><div class="cards" id="wlHome"></div></section>
-    <div id="sections"></div>
+    <div class="top home-top"><div><div id="hero"></div><div class="subs" id="subs"></div></div></div>
+    <div id="homeList"></div>
+    <button type="button" class="more-btn" id="homeMore" hidden>Show more</button>
   </section>
 
   <section class="view" id="v-list" hidden inert>

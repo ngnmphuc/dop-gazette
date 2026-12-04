@@ -511,3 +511,66 @@ export function leadGenres(wt) {
   }
   return [...new Set(found.sort((a, b) => a[0] - b[0]).map((x) => x[1]))].slice(0, 3);
 }
+
+/** A money field of a film infobox ("budget", "gross") as short text: "$30 million", "€4.2 million". */
+const CUR = { "US$": "$", USD: "$", "US dollar": "$", GBP: "£", "£": "£", EUR: "€", "€": "€", INR: "₹", JPY: "¥", "¥": "¥", KRW: "₩", CNY: "CN¥", RMB: "CN¥", AUD: "A$", CAD: "CA$", HKD: "HK$", NZD: "NZ$", BRL: "R$", MXN: "MX$", CHF: "CHF ", SEK: "SEK ", NOK: "NOK ", DKK: "DKK ", PLN: "zł ", RUB: "₽", TRY: "₺", THB: "฿", VND: "₫", IDR: "Rp ", PHP: "₱", ZAR: "R ", NGN: "₦", ARS: "ARS ", CLP: "CLP ", COP: "COP " };
+export function infoboxMoney(wt, field) {
+  const box = infoboxBlock(wt);
+  if (!box) return "";
+  for (const part of splitTop(box, "|")) {
+    const eq = part.indexOf("=");
+    if (eq < 0 || part.slice(0, eq).trim().toLowerCase() !== field) continue;
+    let v = stripRefs(part.slice(eq + 1));
+    // {{US$|30 million}}, {{GBP|4.2 million|link=yes}}, {{Currency|30 million|USD}}
+    v = v.replace(/\{\{\s*currency\s*\|\s*([^|{}]+)\|\s*([A-Z]{3})[^{}]*\}\}/gi, (m, a, c) => (CUR[c] || c + " ") + a.trim());
+    v = v.replace(/\{\{\s*(US\$|USD|US dollar|GBP|£|EUR|€|INR|JPY|¥|KRW|CNY|RMB|AUD|CAD|HKD|NZD|BRL|MXN|CHF|SEK|NOK|DKK|PLN|RUB|TRY|THB|VND|IDR|PHP|ZAR|NGN|ARS|CLP|COP)\s*\|\s*([^|{}]+)[^{}]*\}\}/gi, (m, c, a) => (CUR[c] || CUR[c.toUpperCase()] || c + " ") + a.trim());
+    // {{estimation}}, {{nowrap|…}} and the like: clean() keeps their text or drops them
+    v = clean(v).replace(/\s*\((?:estimated|est\.?|gross|worldwide)\)\s*/gi, " ").replace(/\s+/g, " ").trim();
+    v = v.split(/\s*(?:,\s*(?=[^\d])|;)\s*/)[0]; // the first figure when the field lists several
+    if (!/\d/.test(v) || v.length > 48) return "";
+    return v;
+  }
+  return "";
+}
+
+/** Cameras, lenses and film stocks named in the article's lead and its production/filming sections, as they are
+ * written there (no guessing): ["ARRI Alexa 65", "Panavision Ultra Vista", "35 mm film"]. */
+const GEAR = [
+  /\bARRI(?:FLEX)?\s+(?:Alexa|Amira|Arricam|435|235|416|765)(?:\s+(?:Mini|LF|65|35|XT|SXT|Plus|Studio|2|Xtreme))*\b/gi,
+  /\bAlexa(?:\s+(?:Mini|LF|65|35|XT|SXT|Plus|Studio))+\b/g,
+  /\bRED\s+(?:V-Raptor|Monstro|Komodo|Helium|Dragon|Epic|Weapon|Gemini|Ranger|One)(?:\s+(?:8K|6K|VV|XL|X|MX))*\b/g,
+  /\bSony\s+(?:Venice(?:\s+2)?|FX[369]|FX30|F55|F65|Burano|CineAlta)\b/gi,
+  /\bBlackmagic\s+(?:URSA(?:\s+Mini)?(?:\s+Pro)?(?:\s+12K|\s+4\.6K|\s+Cine)?|Pocket Cinema Camera(?:\s+[46]K)?)\b/gi,
+  /\bCanon\s+(?:EOS\s+)?C(?:70|100|200|300|400|500)(?:\s+Mark\s+(?:II|III))?\b/g,
+  /\bPanavision\s+(?:Millennium\s+DXL2?|DXL2?|Panaflex\s+\w+|Millennium\s+XL2?|Ultra Vista|Sphero\s*65|System\s*65|Primo(?:\s+\w+)?|C-series|E-series|T-series|anamorphic(?:\s+lenses)?)\b/gi,
+  /\bUltra Panavision 70\b|\bVistaVision\b|\bTechniscope\b|\bIMAX(?:\s+(?:65 ?mm|70 ?mm|MKIV|MSM|film cameras?|cameras?))?\b/g,
+  /\bKodak\s+(?:Vision ?3|Vision3|Ektachrome|Double-X|Tri-X|Eastman Double-X)(?:\s+\d{3}T?|\s+\d{4})?\b/gi,
+  /\b(?:Super\s+)?(?:8|16|35|65|70)\s?mm\s+(?:film|stock|negative|format|celluloid)\b/gi,
+  /\bshot on (?:Super\s+)?(?:8|16|35|65|70)\s?mm\b/gi,
+  /\bCooke\s+(?:S[4-8](?:\/i)?|Panchro(?:\/i)?(?:\s+Classic)?|Speed Panchro|Anamorphic(?:\/i)?|Varotal)\b/gi,
+  /\bZeiss\s+(?:Super Speeds?|Master Primes?|Ultra Primes?|Supreme Primes?|Standard Speeds?|Master Anamorphics?)\b/gi,
+  /\bLeica\s+(?:Summilux-C|Summicron-C|Thalia|Summilux|Summicron)\b/gi,
+  /\bAng[ée]nieux\s+Optimo(?:\s+\w+)?\b/gi,
+  /\bHawk\s+(?:V-Lite|V-Plus|MiniHawk|65)\b/gi,
+  /\bCanon\s+K-?35s?\b|\b(?:Super\s+)?Baltars?\b|\bAtlas Orion\b|\bKowa anamorphics?\b|\bLomo\s+(?:anamorphics?|Squarefront|Roundfront)\b/gi,
+  /\biPhone\s+\d{1,2}(?:\s+Pro(?:\s+Max)?)?\b/g,
+];
+const PROD_SECTION = /production|filming|cinematograph|photography|visual style|development|technical|camera|format/i;
+export function gearMentions(wt) {
+  const s = String(wt || "");
+  // The lead (before the first heading) and the production-type sections
+  const parts = [];
+  const heads = [...s.matchAll(/^(={2,4})\s*([^=\n]+?)\s*\1\s*$/gm)];
+  parts.push(s.slice(0, heads.length ? heads[0].index : s.length));
+  heads.forEach((h, i) => { if (PROD_SECTION.test(h[2])) parts.push(s.slice(h.index, i + 1 < heads.length ? heads[i + 1].index : s.length)); });
+  const text = clean(parts.join("\n").replace(/\{\{\s*(?:infobox|film date|cite)[\s\S]*?\}\}/gi, " "));
+  const out = [], seen = new Set();
+  for (const re of GEAR) for (const m of text.matchAll(re)) {
+    const v = m[0].replace(/\s+/g, " ").replace(/^shot on /i, "").trim();
+    const k = v.toLowerCase().replace(/[\s-]/g, "");
+    if (seen.has(k) || [...seen].some((x) => x.includes(k))) continue;
+    seen.add(k); out.push(v);
+    if (out.length >= 6) return out;
+  }
+  return out;
+}

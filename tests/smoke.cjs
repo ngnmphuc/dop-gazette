@@ -68,13 +68,13 @@ server.listen(0, async () => {
     await p.click("#adminExit"); await p.waitForTimeout(300);
     check(await p.evaluate(() => !document.querySelector(".admin-el, #addForm, #adminExit")), "Exit removes the owner tools");
     await go("home", 900);
-    for (const r of ["latest", "watchlist", "tech", "festivals", "reels", "podcasts", "film", "search", "archive", "saved", "sources", "log", "archive-picks", "latest-bts", "latest-projects", "dop-roger-deakins"]) {
+    for (const r of ["home-cinematography", "home-crafts", "home-reviews", "home-boxoffice", "home-tech", "videos", "latest", "watchlist", "tech", "festivals", "reels", "podcasts", "film", "search", "archive", "saved", "sources", "log", "archive-picks", "latest-bts", "latest-projects", "dop-roger-deakins"]) {
       await go(r);
       const hs = await h1();
       check(hs.length === 1, `#${r}: one visible h1 (${hs.join(" | ") || "none"})`);
     }
     // Every page shows its content (counts depend on what was gathered: warnings)
-    for (const [r, sel, what] of [["home-tech", "#listBody .it", "Tech stories"], ["videos", "#rlFeed .reel", "videos"], ["podcasts", "#podList .it, #podList li, #podList article", "podcast episodes"], ["home-news", "#listBody .it", "News stories"], ["watchlist", "#watchBody tr", "watchlist names"]]) {
+    for (const [r, sel, what] of [["home-tech", "#listBody .it", "Tech stories"], ["videos", "#rlFeed .reel", "videos"], ["podcasts", "#podList .it, #podList li, #podList article", "podcast episodes"], ["home-cinematography", "#listBody .it", "Cinematography stories"], ["watchlist", "#watchBody tr", "watchlist names"]]) {
       await go(r, 1200);
       const n = await p.evaluate((sel) => document.querySelectorAll(sel).length, sel);
       check(n > 0, `#${r} shows ${what} (${n})`, r === "watchlist" ? "critical" : "warning");
@@ -83,19 +83,19 @@ server.listen(0, async () => {
     await go("home", 900);
     const navs = await p.evaluate(() => ({ nav: [...document.querySelectorAll("#navIn a")].map((a) => a.textContent).join("|"), pills: [...document.querySelectorAll("#homePills a")].map((a) => a.firstChild.textContent).join("|") }));
     check(navs.nav === "Home|Festivals & Awards|Watchlist|Videos|Podcasts", `main navigation: ${navs.nav}`);
-    check(navs.pills === "News|Interviews|BTS|Masterclass|Analysis|Film Projects|Tech", `Home sub tabs: ${navs.pills}`);
-    await go("home-all");
-    const nLatest = await p.evaluate(() => document.querySelectorAll("#listBody .it").length);
-    check(nLatest > 10, `All stories lists stories (${nLatest})`);
-    for (const c of ["interviews", "news", "tech"]) {
+    check(navs.pills === "Cinematography|Interviews|BTS|Masterclass|Analysis|Film Projects|Tech|Crafts|Reviews|Box Office", `Home sub tabs: ${navs.pills}`);
+    // Home: every news story of both streams and nothing else (no podcast episodes, no blocks of other pages)
+    const hm = await p.evaluate(() => ({ n: document.querySelectorAll("#homeList .it").length, film: !!document.querySelector("#homeList .fzp"), other: !!document.querySelector("#v-home #festHome, #v-home #wlHome, #v-home #sections, #v-home #rankList") }));
+    check(hm.n > 10 && hm.film && !hm.other, `Home lists news of both streams only (${hm.n} stories, film press ${hm.film})`);
+    for (const c of ["interviews", "cinematography", "tech"]) {
       await go("home-" + c);
       const ok = await p.evaluate(() => !!document.querySelector('#latestPills a[aria-current="true"]') && document.querySelectorAll("#listBody .it").length > 0);
       check(ok, `sub tab #home-${c} works`);
     }
-    // News holds the film press and industry news; old addresses lead to the new pages
-    await go("home-news");
-    check(await p.evaluate(() => !!document.querySelector("#listBody .fzp")), "News includes the film press");
-    for (const [from, to] of [["latest-industry", "#home-news"], ["film", "#home-news"], ["tech", "#home-tech"], ["latest-bts", "#home-bts"], ["reels", "#videos"], ["latest", "#home-all"]]) {
+    // Cinematography holds the cinematography stream only; old addresses lead to the new pages
+    await go("home-cinematography");
+    check(await p.evaluate(() => !document.querySelector("#listBody .fzp") && document.querySelectorAll("#listBody .it").length > 0), "Cinematography has no film-press stories");
+    for (const [from, to] of [["latest-industry", "#home"], ["film", "#home"], ["home-news", "#home"], ["tech", "#home-tech"], ["latest-bts", "#home-bts"], ["reels", "#videos"], ["latest", "#home"]]) {
       await go(from, 500);
       check((await p.evaluate(() => location.hash)).replace(/^#videos-.+/, "#videos") === to, `#${from} leads to ${to}`);
     }
@@ -202,7 +202,7 @@ server.listen(0, async () => {
     check(/Searched all/.test(note2) && !/failed/.test(note2), "Retry failed months loads it (" + note2.slice(0, 60) + ")");
     failingNow = false; await s5.close();
     // Each data file failing on its own: an error with a Retry that works, never an empty list or a zero
-    for (const [file, route, okSel] of [["/data/watchlist.json", "watchlist", "#watchBody tr td a"], ["/data/feed/latest.json", "home-all", "#listBody .it"], ["/data/film/latest.json", "home-news", "#listBody .it"], ["/data/festivals.json", "festivals", "#festGrid .fcard"], ["/data/feed/state.json", "sources", "#gsBody tr td a"]]) {
+    for (const [file, route, okSel] of [["/data/watchlist.json", "watchlist", "#watchBody tr td a"], ["/data/feed/latest.json", "home-cinematography", "#listBody .it"], ["/data/festivals.json", "festivals", "#festGrid .fcard"], ["/data/feed/state.json", "sources", "#gsBody tr td a"]]) {
       failing.add(file); failingNow = true;
       const fp = await ctx.newPage(); watch(fp);
       await fp.goto(base + "#" + route); await fp.waitForTimeout(1800);
@@ -221,7 +221,7 @@ server.listen(0, async () => {
     await sc.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
     const sp = await sc.newPage(); watch(sp);
     const swBase = base + "?sw=1";
-    await sp.goto(swBase + "#home-all"); await sp.waitForTimeout(1500);
+    await sp.goto(swBase + "#home-cinematography"); await sp.waitForTimeout(1500);
     await sp.evaluate(() => navigator.serviceWorker && navigator.serviceWorker.ready);
     await sp.reload(); await sp.waitForTimeout(1800); // second load goes through the worker and fills its data cache
     const live = await sp.evaluate(() => document.getElementById("uState").textContent);
@@ -342,7 +342,7 @@ server.listen(0, async () => {
     }
     // Back from a story returns to the same place in the list (mobile Chrome / Safari do not do it for hash pages):
     // the story that was at the top of the screen is there again
-    await m.goto(base + "#home-all"); await m.waitForTimeout(1000);
+    await m.goto(base + "#home-cinematography"); await m.waitForTimeout(1000);
     await m.evaluate(() => window.scrollTo(0, 1400)); await m.waitForTimeout(500);
     const topStory = () => m.evaluate(() => { const a = [...document.querySelectorAll('#listBody a[href^="#read-"]')].find((x) => x.getBoundingClientRect().height && x.getBoundingClientRect().top >= 0); return a ? a.getAttribute("href") + "@" + Math.round(a.getBoundingClientRect().top) : ""; });
     const s0 = await topStory();

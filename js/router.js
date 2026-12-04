@@ -21,7 +21,7 @@ var SAVED_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 
 function filmCatLabel(c){return c==="industry"?"Film Industry":catLabel(c)}
 function navKey(){
   var v=ui.r.v;
-  if(v==="home"||v==="latest"||v==="tech"||v==="news")return"home";
+  if(v==="home"||v==="latest"||v==="tech")return"home";
   if(v==="watch"||v==="dop")return"watchlist";
   if(v==="festivals"||v==="festival")return"festivals";
   if(v==="pods")return"podcasts";
@@ -82,22 +82,22 @@ function parseHash(){
   if((m=/^read-(.+)$/.exec(h)))return{v:"read",p:m[1]};
   if((m=/^(?:videos|reels)-(.+)$/.exec(h)))return{v:"reels",p:m[1]};
   // Home and its sub tabs (#home-news, #home-interviews … #home-tech); #home-all lists every story
-  if((m=/^home-(.+)$/.exec(h))){if(m[1]==="news")return{v:"news"};if(m[1]==="tech")return{v:"tech"};if(m[1]==="all")return{v:"latest"};if(isPill(m[1]))return{v:"latest",p:m[1]};return{v:"home",canon:"home"}}
+  if((m=/^home-(.+)$/.exec(h))){if(m[1]==="tech")return{v:"tech"};if(isPill(m[1]))return{v:"latest",p:m[1]};return{v:"home",canon:"home"}}
   // Old section pages and bare type names (#section-interviews, #awards, #video, #podcast, #industry…) lead to
   // the page or filter that holds them now; removed sections (Photography & art) open Latest
   if((m=/^section-(.+)$/.exec(h)))h=m[1];
   var TYPE={interview:"interviews",masterclass:"masterclasses",project:"projects","film-projects":"projects",podcast:"podcasts",award:"awards",news:"industry","industry-news":"industry","behind-the-scenes":"bts"};
   if(TYPE[h])h=TYPE[h];
-  if(h==="industry"||h==="film"||/^film-/.test(h)||h==="news")return{v:"news",canon:"home-news"};
+  // News was folded into Home (4 Dec 2026): its old addresses open Home
+  if(h==="industry"||h==="film"||/^film-/.test(h)||h==="news"||h==="latest")return{v:"home",canon:"home"};
   if(h==="tech")return{v:"tech",canon:"home-tech"};
   if(isPill(h))return{v:"latest",p:h,canon:"home-"+h};
   if(h==="podcasts")return{v:"pods",canon:"podcasts"};
   if(h==="video"||h==="reels"||h==="videos")return{v:"reels",canon:h==="videos"?"":"videos"};
   if(h==="awards")return{v:"festivals",awards:true};
   // Latest is now Home: #latest-<tab> opens the sub tab, #latest the list of every story
-  if((m=/^latest-(.+)$/.exec(h))){var lp=m[1]==="industry"?"news":m[1];return lp==="news"?{v:"news",canon:"home-news"}:lp==="tech"?{v:"tech",canon:"home-tech"}:isPill(lp)?{v:"latest",p:lp,canon:"home-"+lp}:{v:"latest",canon:"home-all"}}
-  if(h==="latest")return{v:"latest",canon:"home-all"};
-  if(CATS.some(function(c){return c[0]===h})||/^(photography|art|photo)/.test(h))return{v:"latest",canon:"home-all"};
+  if((m=/^latest-(.+)$/.exec(h))){var lp=m[1];return lp==="tech"?{v:"tech",canon:"home-tech"}:isPill(lp)?{v:"latest",p:lp,canon:"home-"+lp}:{v:"home",canon:"home"}}
+  if(CATS.some(function(c){return c[0]===h})||/^(photography|art|photo)/.test(h))return{v:"home",canon:"home"};
   if((m=/^dop-(.+)$/.exec(h)))return{v:"dop",p:m[1]};
   if((m=/^festival-(.+)$/.exec(h)))return{v:"festival",p:m[1]};
   // Editor's Picks (no longer updated) live in the Archive: old #picks links open it with that filter on
@@ -105,7 +105,7 @@ function parseHash(){
   var simple={podcasts:"pods",watchlist:"watch",festivals:"festivals",archive:"archive",saved:"saved",sources:"scope",methodology:"scope",log:"log",search:"search"};
   return simple[h]?{v:simple[h]}:{v:"home"};
 }
-function viewOf(v){return v==="latest"||v==="tech"||v==="watch"||v==="dop"||v==="news"?"list":v}
+function viewOf(v){return v==="latest"||v==="tech"||v==="watch"||v==="dop"?"list":v}
 function renderView(){
   var r=ui.r,v=viewOf(r.v);
   // Hidden views are also inert: no Tab stops or screen-reader content behind the page in view
@@ -125,7 +125,7 @@ function renderView(){
   else if(v==="saved")renderSaved();
   else if(v==="scope")renderScope();
   else renderLog();
-  var t={home:"",latest:"All stories",tech:"Tech",news:"News",reels:"Videos",pods:"Podcasts",festivals:"Festivals & Awards",picks:"Editor's Picks",search:"Search",archive:"Archive",saved:"Saved",scope:"Sources & Methodology",log:"Gather log",watch:"Watchlist"}[r.v];
+  var t={home:"",latest:"All stories",tech:"Tech",reels:"Videos",pods:"Podcasts",festivals:"Festivals & Awards",picks:"Editor's Picks",search:"Search",archive:"Archive",saved:"Saved",scope:"Sources & Methodology",log:"Gather log",watch:"Watchlist"}[r.v];
   if(r.v==="latest"&&r.p)t=pillLabel(r.p);else if(r.v==="dop")t=findName(r.p);else if(r.v==="festival"){var e=festList().filter(function(x){return x.id===r.p})[0];t=e?e.edition:"Festivals & Awards"}else if(r.v==="article"){var a=D.arts.filter(function(x){return x.id===r.p})[0];t=a?a.title:""}else if(r.v==="read"){var fx=findFeed(r.p);t=fx?tt(fx):"Story"}
   document.title=t?t+" · The DoP Gazette":"The DoP Gazette";
 }

@@ -33,7 +33,7 @@ function leadHTML(x){var p=pic(x);return'<article class="it lead'+(p?"":" noimg"
 function rowHTML(x,wide,noSnip){var p=pic(x);return'<article class="it row'+(wide?" wide":"")+(p?"":" noimg")+arrive(x.id)+'">'+p+"<div><h3>"+titleA(x)+"</h3>"+origHTML(x)+(tx(x)&&!noSnip?'<p class="x">'+esc(tx(x))+"</p>":"")+metaHTML(x,{pic:!!p})+"</div></article>"}
 function cardHTML(x){var p=pic(x);return'<article class="it card'+(p?"":" noimg")+arrive(x.id)+'">'+p+"<h3>"+titleA(x)+"</h3>"+metaHTML(x,{pic:!!p,noSave:true})+"</article>"}
 function latestLi(x){var t=ft(x);return"<li><time>"+esc(t?timeShort(t):"")+'</time><div><a href="'+readHref(x)+'">'+esc(tt(x))+'</a><span class="src">'+esc((x.s||x.d||"")+" · "+kindTxt(x))+"</span></div></li>"}
-function justIn(skip){return'<div><h2 class="box-h"><span>Just in</span><a href="#home-all">All ›</a></h2><ol class="latest">'+everyAll().filter(function(x){return x.id!==skip}).slice(0,10).map(latestLi).join("")+"</ol></div>"}
+function justIn(skip){return'<div><h2 class="box-h"><span>Just in</span><a href="#home">All ›</a></h2><ol class="latest">'+everyAll().filter(function(x){return x.id!==skip}).slice(0,10).map(latestLi).join("")+"</ol></div>"}
 function byDay(list,wide,at,extra){
   var html="",last="";
   list.forEach(function(x,i){if(extra&&i===at){html+=extra;last=""}var t=ft(x),k=t?dayKey(t):"0";if(k!==last){html+='<h2 class="dayh">'+esc(t?dayLabel(t):"Date unknown")+"</h2>";last=k}html+=rowHTML(x,wide)});
@@ -52,12 +52,28 @@ function filmPanel(cat,n,ep){
 /* ---------- home: every stream (cinematography and the film press) ---------- */
 function byTime(a,b){return ft(b)-ft(a)}
 function uniq(L){var seen=new Set();return L.filter(function(x){if(!x||seen.has(x.id))return false;seen.add(x.id);return true})}
-// News sub tab: the film press (data/film) and the cinematography stream's industry news, newest first
-function newsAll(){return uniq(filmAll().concat(feedAll().filter(function(x){return inCat(x,"industry")}))).sort(byTime)}
-// Home and "All stories": both streams together
+// Both streams together (Videos, Podcasts); Home: the same without podcast episodes
 function everyAll(){return uniq(feedAll().concat(filmAll())).sort(byTime)}
-// Stories of one Home sub tab
-function subList(p){return p==="news"?newsAll():p==="tech"?feedAll().filter(isTech):feedAll().filter(function(x){return inCat(x,p)})}
+function homeAll(){return everyAll().filter(function(x){return x.m!=="a"})}
+// Sections drawn from the outlet and the headline (they work on stories gathered before the sections existed):
+// reviews and criticism, box office, and the other crafts (editing, sound, VFX, production design)
+var REVIEW_DOM=/(^|\.)(rogerebert\.com|lwlies\.com|filmcomment\.com|reverseshot\.org|sensesofcinema\.com|bfi\.org\.uk|cahiersducinema\.com|criterion\.com|rottentomatoes\.com)$/;
+var BOX_DOM=/(^|\.)(boxofficepro\.com|the-numbers\.com|boxofficemojo\.com|boxofficevietnam\.com|comscore\.com)$/;
+var CRAFT_DOM=/(^|\.)(postperspective\.com|provideocoalition\.com|frame\.io|asoundeffect\.com|beforesandafters\.com|fxguide\.com|productiondesignerscollective\.org|cinemaeditormagazine\.com|adg\.org|setdecor\.com|artdepartmental\.com|interiorsjournal\.com)$/;
+function domOf(x){return host(safeUrl(x.u))||String(x.d||"")}
+function isReview(x){return/\breview(s|ed)?\b|\bcritique\b/i.test(tt(x)+" "+x.t)||REVIEW_DOM.test(domOf(x))}
+function isBox(x){return/\bbox[- ]office\b|opening weekend|weekend (?:gross|box|ticket)|\bgrosse[sd]\b|ticket sales|\badmissions\b/i.test(tt(x)+" "+x.t)||BOX_DOM.test(domOf(x))}
+function isCraft(x){return CRAFT_DOM.test(domOf(x))||(!!x.fz&&/\b(film editor|editing|edited by|colou?rist|colou?r grad\w*|sound design\w*|sound mix\w*|re-recording|foley|composer|film score|vfx|visual effects|production design\w*|set decorat\w*|costume design\w*|hair and make-?up|make-?up artist)\b/i.test(tt(x)+" "+x.t))}
+// Stories of one Home sub tab: Cinematography = the cinematography stream; the craft types and Tech as before;
+// Crafts, Reviews and Box Office across both streams
+function subList(p){
+  if(p==="cinematography")return homeAll().filter(function(x){return!x.fz});
+  if(p==="tech")return feedAll().filter(isTech);
+  if(p==="crafts")return homeAll().filter(isCraft);
+  if(p==="reviews")return homeAll().filter(isReview);
+  if(p==="boxoffice")return homeAll().filter(isBox);
+  return feedAll().filter(function(x){return inCat(x,p)});
+}
 function isNotable(x){
   if(x.old||x.m==="a"||!safeUrl(x.i))return false;
   if(/\b(sale|deals?|discount|black friday|cyber (?:monday|week)|\d+% off|giveaway)\b/i.test((x.te||"")+" "+x.t))return false;
@@ -76,67 +92,40 @@ function topPicks(F){
   if(pool.length<4)pool=F.slice(0,40);
   return pool.slice().sort(function(a,b){return score(b)-score(a)||ft(b)-ft(a)});
 }
+// Home: every news story of both streams (the cinematography stream and the film press), newest first, with
+// the newest notable cinematography story on top; podcast episodes live on Podcasts. Nothing else on the page.
 function renderHome(){
-  var F=feedAll();
+  var F=homeAll();
   $("homePills").innerHTML=F.length?pillsHTML(""):"";
+  var more=$("homeMore");
   if(!F.length){
     $("hero").innerHTML='<p class="empty">'+(loaded?(conn==="off"?"Could not load stories. Check your connection and reopen the page.":"No stories yet. The first gather run will bring them here."):"Loading stories…")+"</p>";
-    ["subs","sideLatest","wlHome","sections"].forEach(function(id){$(id).innerHTML=""});
-  }else{
-    var ranked=topPicks(F),used=new Set(),srcs=new Set();
-    // Lead story: the newest notable one (a picture, and a cinematographer named, a craft type or a cinematography
-    // source), so each new notable story replaces the lead at once; the ranking only fills the rest
-    var hero=newestNotable(F)||ranked.filter(function(x){return safeUrl(x.i)&&x.m!=="a"})[0]||ranked[0];
-    used.add(hero.id);srcs.add(hero.s);
-    var subs=[];
-    ranked.forEach(function(x){if(subs.length<3&&!used.has(x.id)&&safeUrl(x.i)&&!srcs.has(x.s)){subs.push(x);used.add(x.id);srcs.add(x.s)}});
-    ranked.forEach(function(x){if(subs.length<3&&!used.has(x.id)){subs.push(x);used.add(x.id)}});
-    $("hero").innerHTML=heroHTML(hero);
-    $("subs").innerHTML=subs.map(subHTML).join("");
-    var side=everyAll().filter(function(x){return!used.has(x.id)}).slice(0,12);
-    $("sideLatest").innerHTML=side.map(latestLi).join("");
-    var wl=F.filter(function(x){return x.n&&x.n.length&&!used.has(x.id)});
-    var wlImg=wl.filter(function(x){return safeUrl(x.i)}).slice(0,8);
-    var wlShow=(wlImg.length>=4?wlImg:wl).slice(0,8);
-    wlShow.forEach(function(x){used.add(x.id)});
-    $("wlHome").innerHTML=wlShow.length?wlShow.map(cardHTML).join(""):'<p class="empty">No stories mention a watchlist name yet.</p>';
-    // A block per Home sub tab, in the tabs' order, then videos, podcasts and awards; each leads to its page
-    var BL=[["news","News"],["interviews","Interviews"],["bts","Behind the Scenes"],["masterclasses","Masterclasses"],["analysis","Analysis"],["projects","Film Projects"],["tech","Tech"],["video","Videos"],["podcasts","Podcasts"],["awards","Awards"]];
-    $("sections").innerHTML=BL.map(function(c){
-      var src=isPill(c[0])?subList(c[0]):F.filter(function(x){return inCat(x,c[0])});
-      var L=src.filter(function(x){return!used.has(x.id)});
-      if(!L.length)return"";
-      var lead=L.filter(function(x){return safeUrl(x.i)})[0]||L[0];
-      var rest=L.filter(function(x){return x!==lead}).slice(0,4);
-      used.add(lead.id);rest.forEach(function(x){used.add(x.id)});
-      var total=src.length;
-      var h=catHref(c[0]),nm=c[1];
-      return'<section class="blk"><div class="blk-h"><h2><a href="'+h+'">'+esc(nm)+'</a></h2><a class="all" href="'+h+'">'+(c[0]==="video"?"Open Videos ›":c[0]==="awards"?"Festivals & Awards ›":"See all ("+total+") ›")+'</a></div><div class="blk-body"><div>'+leadHTML(lead)+"</div><div>"+rest.map(function(x){return rowHTML(x,false,true)}).join("")+"</div></div></section>";
-    }).join("");
+    $("subs").innerHTML="";$("homeList").innerHTML="";more.hidden=true;return;
   }
-  var cnt={},since=Date.now()-7*864e5;
-  F.forEach(function(x){if(ft(x)>=since)(x.n||[]).forEach(function(n){cnt[n]=(cnt[n]||0)+1})});
-  var rk=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]||a.localeCompare(b,"en")}).slice(0,8);
-  $("rankList").innerHTML=rk.length?rk.map(function(n){return'<li><a href="#dop-'+slug(n)+'">'+esc(n)+"</a><span>"+plural(cnt[n],"story","stories")+"</span></li>"}).join(""):'<li class="mute">No data yet.</li>';
-  var FL=festList();
-  $("festHomeBlk").hidden=!FL.length;
-  if(FL.length){
-    var show=FL.filter(function(e){return e._st!=="past"}).concat(FL.filter(function(e){return e._st==="past"})).slice(0,4);
-    var foc=FL.filter(function(e){return e.focus})[0];
-    if(foc&&show.indexOf(foc)<0&&Date.now()-ts(foc.end||foc.start)<400*864e5)show[show.length-1]=foc;
-    $("festHome").innerHTML=show.map(festCard).join("");
-    $("prizeHome").innerHTML=prizeRows(7,true)||'<li class="mute">No camera prizes yet.</li>';
-    var UP=upList().filter(function(e){return e.dates!=="postponed"&&dayOf(e.start)}).sort(function(a,b){return ts(a.start)-ts(b.start)}).slice(0,5);
-    $("upHome").innerHTML=UP.length?UP.map(function(e){return'<li><a href="#festivals"><b>'+esc((e.short||e.name)+" "+e.year)+"</b>"+tierHTML(e)+"<span>"+esc((e.dates==="expected"?"Expected ":"")+fRange(e)+" · "+upWhen(e))+"</span></a></li>"}).join(""):'<li class="mute">No dates yet.</li>';
-  }
+  var C=feedAll().filter(function(x){return x.m!=="a"}),ranked=topPicks(C.length?C:F),used=new Set(),srcs=new Set();
+  // Lead story: the newest notable one (a picture, and a cinematographer named, a craft type or a cinematography
+  // source), so each new notable story replaces the lead at once; the ranking only fills the rest
+  var hero=newestNotable(C)||ranked.filter(function(x){return safeUrl(x.i)})[0]||ranked[0]||F[0];
+  used.add(hero.id);srcs.add(hero.s);
+  var subs=[];
+  ranked.forEach(function(x){if(subs.length<3&&!used.has(x.id)&&safeUrl(x.i)&&!srcs.has(x.s)){subs.push(x);used.add(x.id);srcs.add(x.s)}});
+  ranked.forEach(function(x){if(subs.length<3&&!used.has(x.id)){subs.push(x);used.add(x.id)}});
+  $("hero").innerHTML=heroHTML(hero);
+  $("subs").innerHTML=subs.map(subHTML).join("");
+  var L=F.filter(function(x){return!used.has(x.id)});
+  $("homeList").innerHTML=byDay(L.slice(0,ui.lim),true);
+  var older=olderDayKeys();
+  if(L.length>ui.lim){more.hidden=false;more.disabled=false;more.textContent="Show more"}
+  else if(older.length){more.hidden=false;more.disabled=!!dayPromises[older[0]];more.textContent=more.disabled?"Loading…":"Load stories from "+dm(new Date(older[0]+"T12:00:00"))}
+  else more.hidden=true;
 }
 
 /* ---------- lists ---------- */
+var SUB_NOTE={cinematography:"cinematography stories only",crafts:"editing, sound, VFX and production design",reviews:"reviews and criticism",boxoffice:"box office and the market"};
 function listSource(r){
   var F=feedAll();
-  if(r.v==="news")return newsAll();
-  if(r.v==="latest"&&!r.p)return everyAll();
-  if(r.v==="latest"&&r.p)return F.filter(function(x){return inCat(x,r.p)});
+  if(r.v==="latest"&&!r.p)return homeAll();
+  if(r.v==="latest"&&r.p)return subList(r.p);
   if(r.v==="tech")return F.filter(isTech);
   if(r.v==="watch"){var fo=ui.wfol&&followed.length?followedIds():null;return F.filter(function(x){return x.n&&x.n.length&&(!fo||x.n.some(function(n){return fo.indexOf(slug(n))>-1}))})}
   if(r.v==="dop")return F.filter(function(x){return(x.n||[]).some(function(n){return slug(n)===r.p})});
@@ -148,12 +137,11 @@ function renderList(r){
   $("watchPanel").hidden=r.v!=="watch";
   $("techChips").hidden=r.v!=="tech";
   $("filmChips").hidden=true;
-  var sub_=r.v==="latest"||r.v==="tech"||r.v==="news";
+  var sub_=r.v==="latest"||r.v==="tech";
   $("latestPills").hidden=!sub_;
   if(sub_)$("latestPills").innerHTML=pillsHTML(r.v==="latest"?r.p||"":r.v);
   $("listFest").innerHTML="";
-  if(r.v==="latest"){title=r.p?pillLabel(r.p)==="Masterclass"?"Masterclasses":catLabel(r.p):"All stories";sub=r.p?"":"cinematography and the film press, newest first"}
-  else if(r.v==="news"){title="News";sub="the film press and industry news";if(LS.film==="err")info=loadErrHTML("film")}
+  if(r.v==="latest"){title=r.p?{masterclasses:"Masterclasses",bts:"Behind the Scenes"}[r.p]||pillLabel(r.p):"All stories";sub=r.p?SUB_NOTE[r.p]||"":"cinematography and the film press, newest first"}
   else if(r.v==="tech"){
     title="Tech";sub="cameras, lenses, lighting, color, film stock, movement and new gear";
     var tc={};base.forEach(function(x){TECH_TAGS.forEach(function(t){if(techMatch(x,t[0]))tc[t[0]]=(tc[t[0]]||0)+1})});
@@ -189,9 +177,9 @@ function renderList(r){
   // Latest and each section carry a Film news block after the 8th story
   var fp="";
   // A file that failed to load gets an error with Retry, never "no stories"
-  var failed=!list.length&&loaded&&(r.v==="news"?LS.film==="err"&&LS.flatest==="err":LS.flatest==="err"&&!feedAll().length);
+  var failed=!list.length&&loaded&&(LS.flatest==="err"&&!feedAll().length);
   if(failed){$("listBody").innerHTML=loadErrHTML("core");$("listSub").textContent="";return}
-  $("listBody").innerHTML=list.length?byDay(list.slice(0,ui.lim),true,8,fp):'<p class="empty">'+(loaded?(r.v==="dop"?"No stories about this name in the days loaded.":r.v==="tech"?"No technical stories in the days loaded yet: gear outlets are read every few runs.":r.v==="news"?(D.film===null?"Loading news…":"No film news yet."):"No stories of this type in the days loaded."):"Loading stories…")+"</p>"+(list.length?"":fp);
+  $("listBody").innerHTML=list.length?byDay(list.slice(0,ui.lim),true,8,fp):'<p class="empty">'+(loaded?(r.v==="dop"?"No stories about this name in the days loaded.":r.v==="tech"?"No technical stories in the days loaded yet: gear outlets are read every few runs.":r.v==="film"?(D.film===null?"Loading news…":"No film news yet."):"No stories of this type in the days loaded."):"Loading stories…")+"</p>"+(list.length?"":fp);
   var more=$("listMore"),older=olderDayKeys();
   if(list.length>ui.lim){more.hidden=false;more.disabled=false;more.textContent="Show more"}
   else if(older.length){more.hidden=false;more.disabled=!!dayPromises[older[0]];more.textContent=more.disabled?"Loading…":"Load stories from "+dm(new Date(older[0]+"T12:00:00"))}
@@ -217,4 +205,4 @@ function isTech(x){return!!(x.tg&&x.tg.length)}
 function techMatch(x,t){if(!isTech(x))return false;if(t==="all")return true;if(t==="dop")return!!(x.n&&x.n.length)||["Interview","BTS","Masterclass","Podcast","Analysis"].indexOf(x.k)>-1;return x.tg.indexOf(t)>-1}
 function techTagsTxt(x){return(x.tg||[]).map(function(t){return TECH_LABEL[t]}).filter(Boolean).join(" · ")}
 
-export { byTime, uniq, newsAll, everyAll, subList, isNotable, newestNotable, arrive, pic, readHref, titleA, srcA, origHTML, metaHTML, heroHTML, subHTML, leadHTML, rowHTML, cardHTML, latestLi, justIn, byDay, FILM_NOTE, filmPanel, topPicks, renderHome, listSource, chipsHTML, renderList, olderDayKeys, vnDayOf, loadDay, isTech, techMatch, techTagsTxt };
+export { byTime, uniq, everyAll, homeAll, isReview, isBox, isCraft, subList, isNotable, newestNotable, arrive, pic, readHref, titleA, srcA, origHTML, metaHTML, heroHTML, subHTML, leadHTML, rowHTML, cardHTML, latestLi, justIn, byDay, FILM_NOTE, filmPanel, topPicks, renderHome, listSource, chipsHTML, renderList, olderDayKeys, vnDayOf, loadDay, isTech, techMatch, techTagsTxt };

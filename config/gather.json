@@ -5,8 +5,8 @@
   "enPerRun": 3,
   "nativePerRun": 3,
   "namesPerRun": 10,
-  "feedsPerRun": 22,
-  "podsPerRun": 6,
+  "feedsPerRun": 30,
+  "podsPerRun": 8,
   "ytPerRun": 18,
   "itunesPerRun": 2,
   "resolvePerRun": 8,
@@ -21,10 +21,11 @@
   "autoFeedsMax": 80,
   "translatePerRun": 40,
   "translateBackfill": 40,
-  "sitesPerRun": 4,
+  "sitesPerRun": 5,
   "resolveGooglePerRun": 30,
   "resolveGoogleBackfill": 25,
-  "techPerRun": 2
+  "techPerRun": 2,
+  "filmLatest": 600
  },
  "blockDomains": [
   "vnexpress.net",
@@ -341,7 +342,7 @@
    "id": "provideo-coalition",
    "name": "ProVideo Coalition",
    "url": "https://www.provideocoalition.com/feed/",
-   "type": "tech",
+   "type": "film",
    "lang": "en"
   },
   {
@@ -362,7 +363,7 @@
    "id": "postperspective",
    "name": "postPerspective",
    "url": "https://postperspective.com/feed/",
-   "type": "tech",
+   "type": "film",
    "lang": "en"
   },
   {
@@ -397,6 +398,83 @@
    "type": "craft",
    "media": "video",
    "core": true
+  },
+  {
+   "id": "variety",
+   "name": "Variety",
+   "url": "https://variety.com/feed/",
+   "type": "film",
+   "lang": "en"
+  },
+  {
+   "id": "the-ankler",
+   "name": "The Ankler",
+   "url": "https://theankler.com/feed/",
+   "type": "film",
+   "lang": "en"
+  },
+  {
+   "id": "bfi-sight-and-sound",
+   "name": "Sight and Sound (BFI)",
+   "url": "https://www.bfi.org.uk/rss-feed",
+   "type": "film",
+   "lang": "en"
+  },
+  {
+   "id": "film-comment",
+   "name": "Film Comment",
+   "url": "https://www.filmcomment.com/feed/",
+   "type": "film",
+   "lang": "en"
+  },
+  {
+   "id": "rotten-tomatoes",
+   "name": "Rotten Tomatoes (editorial)",
+   "url": "https://editorial.rottentomatoes.com/feed/",
+   "type": "film",
+   "lang": "en"
+  },
+  {
+   "id": "icg-magazine",
+   "name": "ICG Magazine (Local 600)",
+   "url": "https://www.icgmagazine.com/web/feed/",
+   "type": "craft",
+   "lang": "en"
+  },
+  {
+   "id": "frameio-insider",
+   "name": "Frame.io Insider",
+   "url": "https://blog.frame.io/feed/",
+   "type": "film",
+   "lang": "en"
+  },
+  {
+   "id": "production-designers-collective",
+   "name": "Production Designers Collective",
+   "url": "https://www.productiondesignerscollective.org/feed/",
+   "type": "film",
+   "lang": "en"
+  },
+  {
+   "id": "a-sound-effect",
+   "name": "A Sound Effect",
+   "url": "https://www.asoundeffect.com/feed/",
+   "type": "film",
+   "lang": "en"
+  },
+  {
+   "id": "befores-afters",
+   "name": "befores & afters",
+   "url": "https://beforesandafters.com/feed/",
+   "type": "film",
+   "lang": "en"
+  },
+  {
+   "id": "fxguide",
+   "name": "fxguide",
+   "url": "https://www.fxguide.com/feed/",
+   "type": "film",
+   "lang": "en"
   }
  ],
  "siteSearches": [
@@ -443,6 +521,86 @@
    "days": 30,
    "type": "craft",
    "core": true
+  },
+  {
+   "name": "Cineuropa",
+   "site": "cineuropa.org",
+   "days": 30,
+   "type": "film"
+  },
+  {
+   "name": "Senses of Cinema",
+   "site": "sensesofcinema.com",
+   "days": 30,
+   "type": "film"
+  },
+  {
+   "name": "The Criterion Collection – Current",
+   "site": "criterion.com",
+   "days": 30,
+   "type": "film"
+  },
+  {
+   "name": "Cahiers du Cinéma",
+   "site": "cahiersducinema.com",
+   "days": 30,
+   "type": "film",
+   "lang": "fr"
+  },
+  {
+   "name": "Reverse Shot",
+   "site": "reverseshot.org",
+   "days": 30,
+   "type": "film"
+  },
+  {
+   "name": "Boxoffice Pro",
+   "site": "boxofficepro.com",
+   "days": 30,
+   "type": "film"
+  },
+  {
+   "name": "The Numbers",
+   "site": "the-numbers.com",
+   "days": 30,
+   "type": "film"
+  },
+  {
+   "name": "Box Office Vietnam",
+   "site": "boxofficevietnam.com",
+   "days": 30,
+   "type": "film",
+   "lang": "vi"
+  },
+  {
+   "name": "CinemaEditor (ACE)",
+   "site": "cinemaeditormagazine.com",
+   "days": 30,
+   "type": "film"
+  },
+  {
+   "name": "Perspective (ADG)",
+   "site": "adg.org",
+   "days": 30,
+   "type": "film"
+  },
+  {
+   "name": "Set Decor (SDSA)",
+   "site": "setdecor.com",
+   "days": 30,
+   "type": "film"
+  },
+  {
+   "name": "Art Departmental",
+   "site": "artdepartmental.com",
+   "days": 30,
+   "type": "film"
+  },
+  {
+   "name": "Interiors Journal",
+   "site": "interiorsjournal.com",
+   "days": 30,
+   "type": "film"
   }
  ],
  "techQueries": [
@@ -495,6 +653,111 @@
    "name": "Go Creative Show",
    "feedUrl": "https://rss.libsyn.com/shows/37796/destinations/102983.xml",
    "firstTake": 5
+  },
+  {
+   "id": "the-kodakery",
+   "name": "The Kodakery",
+   "feedUrl": "https://feeds.soundcloud.com/users/soundcloud:users:190739215/sounds.rss",
+   "firstTake": 5,
+   "core": true
+  },
+  {
+   "id": "the-rough-cut",
+   "name": "The Rough Cut (Matt Feury)",
+   "feedUrl": "https://rss.libsyn.com/shows/126811/destinations/759218.xml",
+   "firstTake": 3,
+   "type": "film"
+  },
+  {
+   "id": "art-of-the-cut-podcast",
+   "name": "Art of the Cut (Steve Hullfish)",
+   "feedUrl": "https://anchor.fm/s/897a6e9c/podcast/rss",
+   "firstTake": 3,
+   "type": "film"
+  },
+  {
+   "id": "the-offset-podcast",
+   "name": "The Offset Podcast",
+   "feedUrl": "https://feeds.transistor.fm/the-offset-podcast",
+   "firstTake": 3,
+   "type": "film"
+  },
+  {
+   "id": "tonebenders",
+   "name": "Tonebenders",
+   "feedUrl": "https://feeds.soundcloud.com/users/soundcloud:users:100156494/sounds.rss",
+   "firstTake": 3,
+   "type": "film"
+  },
+  {
+   "id": "twenty-thousand-hertz",
+   "name": "Twenty Thousand Hertz",
+   "feedUrl": "https://feed.20k.org",
+   "firstTake": 3,
+   "type": "film"
+  },
+  {
+   "id": "dolby-creator-talks",
+   "name": "Dolby Creator Talks",
+   "feedUrl": "https://feeds.captivate.fm/lgrryfwwqsudbpgecmgsdy/",
+   "firstTake": 3,
+   "type": "film"
+  },
+  {
+   "id": "fxguide-vfx-show",
+   "name": "fxguide: The VFX Show",
+   "feedUrl": "https://www.fxguide.com/category/vfxshow/feed/",
+   "firstTake": 3,
+   "type": "film"
+  },
+  {
+   "id": "befores-afters-podcast",
+   "name": "befores & afters podcast",
+   "feedUrl": "https://rss.libsyn.com/shows/428781/destinations/3572073.xml",
+   "firstTake": 3,
+   "type": "film"
+  },
+  {
+   "id": "decorating-the-set",
+   "name": "Decorating the Set",
+   "feedUrl": "https://podclubhouse.com/category/decorating-the-set/feed/",
+   "firstTake": 3,
+   "type": "film"
+  },
+  {
+   "id": "dga-directors-cut",
+   "name": "The Director's Cut (DGA)",
+   "feedUrl": "https://feed.podbean.com/thedirectorscutadgapodcast/feed.xml",
+   "firstTake": 3,
+   "type": "film"
+  },
+  {
+   "id": "filmmaker-toolkit",
+   "name": "IndieWire's Filmmaker Toolkit",
+   "feedUrl": "https://feeds.megaphone.fm/PMC3965722282",
+   "firstTake": 3,
+   "type": "film"
+  },
+  {
+   "id": "scriptnotes",
+   "name": "Scriptnotes",
+   "feedUrl": "https://rss.libsyn.com/shows/44610/destinations/143783.xml",
+   "firstTake": 3,
+   "type": "film"
+  },
+  {
+   "id": "film-comment-podcast",
+   "name": "The Film Comment Podcast",
+   "feedUrl": "https://feeds.transistor.fm/the-film-comment-podcast",
+   "firstTake": 3,
+   "type": "film"
+  },
+  {
+   "id": "mubi-podcast",
+   "name": "MUBI Podcast",
+   "feedUrl": "https://rss.buzzsprout.com/1788738.rss",
+   "firstTake": 3,
+   "type": "film"
   }
  ],
  "podcastDiscovery": [

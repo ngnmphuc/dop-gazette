@@ -88,7 +88,7 @@ else stage "gather" ok "$REQ requests, $FAILED failed"; fi
 cp data/festivals.json "$TMP/festivals.prev.json" 2>/dev/null || true
 cp data/festivals-cache.json "$TMP/festivals-cache.prev.json" 2>/dev/null || true
 set +e
-timeout 180 bash -c "${FEST_CMD:-node scripts/festivals.mjs --if-stale}"
+timeout 240 bash -c "${FEST_CMD:-node scripts/festivals.mjs --if-stale}"
 F_RC=$?
 set -e
 if [ $F_RC -eq 0 ]; then stage "festivals" ok

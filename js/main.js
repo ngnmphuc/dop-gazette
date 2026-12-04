@@ -2,7 +2,7 @@
 // ES module, loaded by index.html without a build step.
 import { BK_EXPORTED_KEY, BK_REMIND_KEY, followed, mergeFollowed, toggleFollow, $, ADMIN_KEY, ALL, BK_VERSION, D, G, PAGE, POLL_MS, applyAdmin, bkCheck, bkMsg, dayKey, dayPromises, esc, fhay, isSaved, lastPoll, loadAll, loaded, norm, offerUpdate, plural, poll, reduce, safeUrl, saved, slug, storeSaved, toast, toggleSave, ts, ui, wlFind } from "./state.js";
 import { refresh, renderChrome, renderNav, renderTicker, renderView, route, viewOf } from "./router.js";
-import { listSource, loadDay, olderDayKeys, renderList } from "./feed.js";
+import { listSource, loadDay, olderDayKeys, renderList, homeAll, renderHome } from "./feed.js";
 import { issueUrl, renderWatchPanel } from "./watchlist.js";
 import { renderArchive } from "./archive.js";
 import { RELEVANCE, RELEVANCE_LABEL, RESEARCH, RESEARCH_LABEL, SPAGE, loadOlderSearch, loadSearchIndex, renderSearch, retrySearch } from "./search.js";
@@ -94,6 +94,14 @@ document.addEventListener("submit",function(e){
   msg.className="msg ok";
   msg.innerHTML=(win?"A GitHub issue for "+esc(name)+" opened in a new tab. Click <b>Create</b> there; the name shows up in this list within a few minutes.":'Your browser blocked the new tab: <a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">open the GitHub issue</a>, then click Create.');
   $("addName").value="";$("addHints").value="";
+});
+// Home: more stories, then older days from the archive
+$("homeMore").addEventListener("click",function(){
+  var n=homeAll().length;
+  if(n>ui.lim+4){ui.lim+=PAGE;renderHome();return}
+  var older=olderDayKeys();if(!older.length)return;
+  loadDay(older[0]).then(function(){ui.lim+=PAGE;if(ui.r.v==="home")renderHome()});
+  renderHome();
 });
 $("listMore").addEventListener("click",function(){
   var base=listSource(ui.r).filter(function(x){return(ui.lang===ALL||(x.l||"en")===ui.lang)&&(!ui.lq||fhay(x).indexOf(ui.lq)>-1)});
