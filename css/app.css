@@ -66,7 +66,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.55 var(--f-b
 body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:30;background:var(--bg)}
 img{max-width:100%}
 a{color:var(--link)}
-a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,[tabindex]:focus-visible{outline:2px solid var(--link);outline-offset:2px}
 .wrap{max-width:1140px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
 .mute{color:var(--mute)}
 .sm{font-size:12.5px;color:var(--mute)}
@@ -778,3 +778,11 @@ a.lab:hover{border-color:var(--brand);color:var(--brand)}
 .rd-brief dd{margin:0}
 .rd-brief .rd-brief-h{font:700 12px/1.2 var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--head)}
 .pl-src{display:block;font:600 12px/1.4 var(--f-body);color:var(--brand)}
+/* Skeleton while the first stories load */
+.skel{display:grid;gap:10px;padding-block:8px}
+.skel span{display:block;background:var(--soft,rgba(0,0,0,.06));border-radius:2px}
+.sk-pic{aspect-ratio:16/9;max-width:640px}
+.sk-l{height:14px;max-width:560px}
+.sk-l.s{max-width:280px}
+@media (prefers-reduced-motion:no-preference){.skel span{animation:skp 1.4s ease-in-out infinite}}
+@keyframes skp{50%{opacity:.5}}

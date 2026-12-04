@@ -180,7 +180,7 @@ function retryLoad(key){
   if(key==="wl"){LS.wl="";getJSON("watchlist.json").then(function(v){if(!v||!Array.isArray(v.names))throw new Error("bad");D.wl=v;LS.wl="ok"},function(){LS.wl="err"}).then(refresh);refresh();return}
   if(key==="arts"){LS.arts="";getJSON("articles.json").then(function(v){if(!Array.isArray(v))throw new Error("bad");D.arts=v.slice().sort(function(a,b){return ts(b.addedAt)-ts(a.addedAt)});LS.arts="ok"},function(){LS.arts="err"}).then(refresh);refresh();return}
   if(key==="film"){loadFilm().then(refresh);return}
-  if(key==="fest"){D.fest=null;refresh();loadFest().then(refresh);return}
+  if(key==="fest"){D.fest=null;refresh();festReq=loadFest().then(refresh);return}
   if(key==="scope"){scopeReq=false;D.fstate=null;ensureScopeData();refresh();return}
   if(key==="log"){logReq=false;D.fruns=null;ensureLogData();refresh();return}
 }
@@ -221,6 +221,10 @@ function loadLive(){
   }).catch(function(){if(!D.live)D.live={events:[]}});
 }
 function loadFest(){return getJSON("festivals.json").then(function(v){if(!v||!Array.isArray(v.festivals))throw new Error("bad");D.fest=v;LS.fest="ok"}).catch(function(){if(!D.fest)D.fest=false;LS.fest="err"})}
+// festivals.json (about 1.3 MB) loads only when a page needs it (Festivals, Trending Films, a festival, Search,
+// a DoP page); otherwise a few seconds after the first stories are on screen (Home's festivals strip)
+var festReq=null;
+function ensureFest(){if(!festReq)festReq=loadFest().then(function(){if(loaded)refresh()});return festReq}
 function loadFilm(){LS.film="";return getJSON("film/latest.json").then(function(v){if(!Array.isArray(v))throw new Error("bad");applyFilm(v);LS.film="ok"}).catch(function(){LS.film="err"})}
 // Error boundary: the news files could not be fetched, or came back broken. Shows a clear message with Retry
 // instead of empty lists and zero counts.
@@ -237,7 +241,8 @@ function showLoadError(msg,partial){$("errHead").textContent=partial?"Some data 
 function hideLoadError(){$("errWrap").hidden=true;homeBlocks(true)}
 function loadAll(){
   var timer=setTimeout(function(){if(!loaded){conn="off";refresh();showLoadError("The server is taking too long to answer. Check your connection and try again.")}},10000);
-  loadFest().then(function(){if(loaded)refresh()});
+  if(/^#?(festivals|films|trending-films|festival-|awards|search|topic-|dop-)/.test(location.hash||""))ensureFest();
+  else setTimeout(ensureFest,2500);
   loadLive();
   loadFilm().then(function(){if(loaded)refresh()});
   return settle([getJSON("feed/index.json"),getJSON("feed/latest.json"),getJSON("articles.json"),getJSON("watchlist.json")]).then(function(r){
@@ -324,4 +329,4 @@ function bkCheck(d){
   return"";
 }
 
-export { META_KEY, metaAll, metaClean, metaPut, FOLLOW_KEY, BK_EXPORTED_KEY, BK_REMIND_KEY, followed, isFollowed, followedIds, toggleFollow, mergeFollowed, followBtn, loadLive, LS, STALE, LOAD_NAME, loadErrHTML, retryLoad, loadFilm, $, ALL, PAGE, POLL_MS, REPO, CATS, PILLS, isPill, pillLabel, catHref, catCrumb, TECH_TAGS, TECH_LABEL, KIND_LABEL, KMAP, LANG, VIA, VIEWS, SAVE_KEY, ADMIN_KEY, HOME_SVG, SEARCH_SVG, PLAY_SVG, D, ui, conn, loaded, seenF, fresh, saved, dayPromises, toastTimer, lastPoll, polling, reduce, G, esc, safeUrl, norm, slug, ts, p2, hm, fWd, fDay, fDayY, fLong, fMon, dm, dmy, sameDay, when, ago, timeShort, dayKey, dayLabel, vnDayLabel, host, ft, byFt, nk, tt, tx, fhay, catLabel, catKind, inCat, kindTxt, catOfItem, plural, loadSaved, storeSaved, isSaved, toggleSave, saveBtn, feedAll, findFeed, filmAll, applyFilm, wlFind, festFilms, toast, markFresh, getJSON, settle, applyFeed, scopeReq, logReq, ensureScopeData, ensureLogData, loadFest, homeBlocks, showLoadError, hideLoadError, loadAll, pendingIdx, offerUpdate, applyUpdate, poll, applyAdmin, BK_VERSION, bkMsg, bkCheck };
+export { ensureFest, META_KEY, metaAll, metaClean, metaPut, FOLLOW_KEY, BK_EXPORTED_KEY, BK_REMIND_KEY, followed, isFollowed, followedIds, toggleFollow, mergeFollowed, followBtn, loadLive, LS, STALE, LOAD_NAME, loadErrHTML, retryLoad, loadFilm, $, ALL, PAGE, POLL_MS, REPO, CATS, PILLS, isPill, pillLabel, catHref, catCrumb, TECH_TAGS, TECH_LABEL, KIND_LABEL, KMAP, LANG, VIA, VIEWS, SAVE_KEY, ADMIN_KEY, HOME_SVG, SEARCH_SVG, PLAY_SVG, D, ui, conn, loaded, seenF, fresh, saved, dayPromises, toastTimer, lastPoll, polling, reduce, G, esc, safeUrl, norm, slug, ts, p2, hm, fWd, fDay, fDayY, fLong, fMon, dm, dmy, sameDay, when, ago, timeShort, dayKey, dayLabel, vnDayLabel, host, ft, byFt, nk, tt, tx, fhay, catLabel, catKind, inCat, kindTxt, catOfItem, plural, loadSaved, storeSaved, isSaved, toggleSave, saveBtn, feedAll, findFeed, filmAll, applyFilm, wlFind, festFilms, toast, markFresh, getJSON, settle, applyFeed, scopeReq, logReq, ensureScopeData, ensureLogData, loadFest, homeBlocks, showLoadError, hideLoadError, loadAll, pendingIdx, offerUpdate, applyUpdate, poll, applyAdmin, BK_VERSION, bkMsg, bkCheck };

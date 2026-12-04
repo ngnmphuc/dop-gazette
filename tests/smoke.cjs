@@ -91,6 +91,12 @@ server.listen(0, async () => {
       await p.keyboard.press("Escape"); await p.waitForTimeout(300);
       check(await p.evaluate(() => document.getElementById("rlStage").hidden && !document.querySelector("iframe") && location.hash === "#videos"), "Esc closes Theater and removes the player");
     }
+    // Keyboard: Tab reaches the main navigation with a visible focus ring; "/" opens Search
+    await go("home", 1000);
+    await p.evaluate(() => document.activeElement && document.activeElement.blur());
+    let navFocus = null;
+    for (let i = 0; i < 25 && !navFocus; i++) { await p.keyboard.press("Tab"); navFocus = await p.evaluate(() => { const a = document.activeElement; if (!a || !a.closest("#navIn")) return null; const cs = getComputedStyle(a); return { t: a.textContent.trim(), ring: (cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0) || cs.boxShadow !== "none" }; }); }
+    check(!!navFocus && navFocus.ring, `keyboard: Tab reaches the navigation with a focus ring (${navFocus ? navFocus.t : "not reached"})`);
     // Search: suggestions, address keeps query and filters, highlighting, quick chips, Advanced filters drawer
     await go("search", 1200);
     await p.fill("#sq", ""); await p.type("#sq", "came", { delay: 20 }); await p.waitForTimeout(400);
@@ -404,25 +410,37 @@ server.listen(0, async () => {
     { const sm = fs.readFileSync(path.join(ROOT, "sitemap.xml"), "utf8"); const n = (sm.match(/<loc>/g) || []).length; check(n > 100 && /\/s\/f[0-9a-f]+\.html/.test(sm) && /\/dop\//.test(sm) && /\/film\//.test(sm), `sitemap.xml lists the share pages (${n} URLs)`); }
     for (const f of ["rss-interviews.xml", "rss-podcasts.xml", "rss-gear.xml"]) { const t = fs.existsSync(path.join(ROOT, f)) ? fs.readFileSync(path.join(ROOT, f), "utf8") : ""; const n = (t.match(/<item>/g) || []).length; check(/^<\?xml/.test(t) && /<rss version="2.0"/.test(t) && n > 0 && !/&(?!amp;|lt;|gt;|quot;|apos;|#)/.test(t), `${f} is RSS 2.0 (${n} items)`); }
     } // end of the full-only checks
-    // Phone (390 px): no sideways scrolling, and no element sticking out of the screen outside its own scroll box
+    // Phone and tablet widths (360, 390, 768 px): no sideways scrolling, and no element sticking out of the screen
+    // outside its own scroll box
+    const overflow = (pg) => pg.evaluate(() => {
+      const vw = document.documentElement.clientWidth, out = [];
+      const scrolls = (e) => { for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) { const o = getComputedStyle(a).overflowX; if (o === "auto" || o === "scroll" || o === "hidden" || o === "clip") return true; } return false; };
+      for (const e of document.querySelectorAll("body *")) {
+        if (!e.getClientRects().length || e.closest("[hidden],[inert]")) continue;
+        const r = e.getBoundingClientRect();
+        if ((r.right > vw + 1 || r.left < -1) && r.width > 0 && getComputedStyle(e).position !== "fixed" && !scrolls(e)) out.push(e.tagName.toLowerCase() + (e.id ? "#" + e.id : e.className ? "." + String(e.className).split(" ")[0] : "") + " " + Math.round(r.left) + "–" + Math.round(r.right));
+        if (out.length > 3) break;
+      }
+      return { w: document.documentElement.scrollWidth, wide: out };
+    });
     const mc = await b.newContext({ serviceWorkers: "block", viewport: { width: 390, height: 844 }, isMobile: true });
     await mc.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
     const m = await mc.newPage(); watch(m);
-    for (const r of ["home", "latest", "watchlist", "tech", "festivals", "podcasts", "film", "search", "archive", "saved", "sources"]) {
+    for (const r of ["home", "latest", "watchlist", "tech", "festivals", "films", "videos", "podcasts", "film", "search", "topic-tg-light", "archive", "saved", "sources", "sources-health"]) {
       await m.goto(base + "#" + r); await m.waitForTimeout(900);
-      const w = await m.evaluate(() => document.documentElement.scrollWidth);
-      const wide = await m.evaluate(() => {
-        const vw = document.documentElement.clientWidth, out = [];
-        const scrolls = (e) => { for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) { const o = getComputedStyle(a).overflowX; if (o === "auto" || o === "scroll" || o === "hidden" || o === "clip") return true; } return false; };
-        for (const e of document.querySelectorAll("body *")) {
-          if (!e.getClientRects().length || e.closest("[hidden],[inert]")) continue;
-          const r = e.getBoundingClientRect();
-          if ((r.right > vw + 1 || r.left < -1) && r.width > 0 && getComputedStyle(e).position !== "fixed" && !scrolls(e)) out.push(e.tagName.toLowerCase() + (e.id ? "#" + e.id : e.className ? "." + String(e.className).split(" ")[0] : "") + " " + Math.round(r.left) + "–" + Math.round(r.right));
-          if (out.length > 3) break;
-        }
-        return out;
-      });
-      check(w <= 392 && !wide.length, `phone #${r}: no horizontal overflow (${w}px${wide.length ? "; " + wide.join(", ") : ""})`);
+      const o = await overflow(m);
+      check(o.w <= 392 && !o.wide.length, `phone #${r}: no horizontal overflow (${o.w}px${o.wide.length ? "; " + o.wide.join(", ") : ""})`);
+    }
+    for (const W of [360, 768]) {
+      const xc = await b.newContext({ serviceWorkers: "block", viewport: { width: W, height: 900 }, isMobile: W < 700 });
+      await xc.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
+      const xp = await xc.newPage(); watch(xp);
+      for (const r of ["home", "videos", "search", "festivals", "films", "sources-health", "saved"]) {
+        await xp.goto(base + "#" + r); await xp.waitForTimeout(800);
+        const o = await overflow(xp);
+        check(o.w <= W + 2 && !o.wide.length, `${W}px #${r}: no horizontal overflow (${o.w}px${o.wide.length ? "; " + o.wide.join(", ") : ""})`);
+      }
+      await xc.close();
     }
     // Back from a story returns to the same place in the list (mobile Chrome / Safari do not do it for hash pages):
     // the story that was at the top of the screen is there again

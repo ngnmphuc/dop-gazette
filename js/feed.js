@@ -20,7 +20,8 @@ function pic(x,big){
   var img=safeUrl(x.i);
   var md=x.m==="v"?'<span class="md">'+PLAY_SVG+" Video</span>":x.m==="a"?'<span class="md">Podcast'+(x.du?" · "+esc(x.du):"")+"</span>":"";
   if(!img)return x.m==="a"?"":'<a class="pic g" href="'+readHref(x)+'" tabindex="-1" aria-hidden="true">'+genPic(x)+md+"</a>";
-  var inner='<img src="'+esc(img)+'" alt="" loading="'+(big?"eager":"lazy")+'" decoding="async" referrerpolicy="no-referrer">'+md;
+  // Width and height reserve the box before the picture arrives (no layout shift); the lead picture loads first
+  var inner='<img src="'+esc(img)+'" alt="" '+(x.m==="a"?'width="300" height="300"':'width="640" height="360"')+' loading="'+(big?"eager":"lazy")+'"'+(big?' fetchpriority="high"':"")+' decoding="async" referrerpolicy="no-referrer">'+md;
   // The drawn picture travels with the real one, for when that one fails to load
   return'<a class="pic'+(x.m==="a"?" sq":"")+'" href="'+readHref(x)+'" tabindex="-1" aria-hidden="true"'+(x.m==="a"?"":' data-gen="'+esc(genPic(x))+'"')+">"+inner+"</a>";
 }
@@ -190,7 +191,8 @@ function renderHome(){
   var more=$("homeMore");
   var hide=function(){["hCraft","hSpot","hWatch","wireTabs"].forEach(function(id){$(id).hidden=true});$("leadRule").hidden=true};
   if(!F.length){
-    $("hero").innerHTML='<p class="empty">'+(loaded?(conn==="off"?"Could not load stories. Check your connection and reopen the page.":"No stories yet. The first gather run will bring them here."):"Loading stories…")+"</p>";
+    // While the first file loads: grey placeholders in the shape of the page (skeleton), not an empty page
+    $("hero").innerHTML=loaded?'<p class="empty">'+(conn==="off"?"Could not load stories. Check your connection and reopen the page.":"No stories yet. The first gather run will bring them here.")+"</p>":'<div class="skel" role="status" aria-label="Loading stories"><span class="sk-pic"></span><span class="sk-l"></span><span class="sk-l"></span><span class="sk-l s"></span></div>';
     $("subs").innerHTML="";$("homeList").innerHTML="";$("trendH").hidden=true;$("latestH").hidden=true;more.hidden=true;hide();return;
   }
   var T=trending(F),used=new Set();

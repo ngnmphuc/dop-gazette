@@ -12,6 +12,8 @@ SITE="${RUNNER_TEMP:-/tmp}/gazette-site"
 rm -rf "$SITE" && mkdir -p "$SITE"
 cp -r index.html manifest.webmanifest sw.js icons css js data vendor robots.txt sitemap.xml "$SITE/"
 touch "$SITE/.nojekyll"
+# Build cache of the indexes and gatherer bookkeeping are not served
+rm -f "$SITE/data/feed/index-cache.json"
 # RSS feeds (feed.xml and the topic feeds rss-*.xml next to the page)
 node scripts/build-rss.mjs "$SITE"
 # Share pages (s/<id>, dop/<slug>, film/<slug>), sitemap.xml, and the newest stories as plain links in index.html

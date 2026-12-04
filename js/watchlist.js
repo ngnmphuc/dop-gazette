@@ -1,7 +1,7 @@
 // watchlist.js: Watchlist table and DoP profiles (archive-wide counts from data/feed/dop-stats.json).
 // ES module, loaded by index.html without a build step.
 import { $, followBtn, followed, followedIds, LS, loadErrHTML, D, G, REPO, dm, dmy, esc, feedAll, festFilms, ft, getJSON, norm, slug, ts, ui, when } from "./state.js";
-import { renderList } from "./feed.js";
+import { renderHome, renderList } from "./feed.js";
 
 function wlNames(){return D.wl&&Array.isArray(D.wl.names)?D.wl.names:[]}
 function hintTxt(w){return(w.hints||[]).map(function(h){return String(h).replace(/^[a-z]{2}(-[A-Za-z]{2})?:/,"")}).join(", ")}
@@ -42,7 +42,7 @@ function dopStatLine(k){
 function loadDopStats(){
   if(D.dst!==undefined)return;
   D.dst=null;
-  getJSON("feed/dop-stats.json").then(function(d){if(!d||typeof d.dops!=="object")throw new Error("bad dop-stats");D.dst=d},function(){D.dst=false}).catch(function(){D.dst=false}).then(function(){if(ui.r&&(ui.r.v==="watch"||ui.r.v==="dop"))renderList(ui.r)});
+  getJSON("feed/dop-stats.json").then(function(d){if(!d||typeof d.dops!=="object")throw new Error("bad dop-stats");D.dst=d},function(){D.dst=false}).catch(function(){D.dst=false}).then(function(){if(ui.r&&ui.r.v==="home")renderHome();else if(ui.r&&(ui.r.v==="watch"||ui.r.v==="dop"))renderList(ui.r)});
 }
 
 export { wlNames, hintTxt, findName, issueUrl, renderWatchPanel, dopStatLine, loadDopStats };

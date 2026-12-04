@@ -1,6 +1,6 @@
 // router.js: Page frame (navigation, header) and hash routing: which view shows, inert/hidden on the others, one visible <h1>.
 // ES module, loaded by index.html without a build step.
-import { $, ALL, CATS, D, G, PAGE, PILLS, SEARCH_SVG, VIEWS, ago, catLabel, conn, ensureScopeData, esc, fLong, fWd, feedAll, findFeed, ft, inCat, isPill, loaded, pillLabel, plural, saved, timeShort, ts, tt, ui, when } from "./state.js";
+import { $, ensureFest, ALL, CATS, D, G, PAGE, PILLS, SEARCH_SVG, VIEWS, ago, catLabel, conn, ensureScopeData, esc, fLong, fWd, feedAll, findFeed, ft, inCat, isPill, loaded, pillLabel, plural, saved, timeShort, ts, tt, ui, when } from "./state.js";
 import { everyAll, readHref, renderHome, renderList, subList } from "./feed.js";
 import { findName } from "./watchlist.js";
 import { renderArchive } from "./archive.js";
@@ -118,6 +118,7 @@ function renderView(){
   VIEWS.forEach(function(x){var el=$("v-"+x),off=x!==v;el.hidden=off;if(off)el.setAttribute("inert","");else el.removeAttribute("inert")});
   if(v!=="read"&&G.rdFor){G.rdFor="";$("readBox").innerHTML=""}// leaving the reader stops its video (podcasts keep playing in the player)
   if(v!=="reels")rlLeave();
+  if(v==="festivals"||v==="films"||v==="festival"||v==="search"||(v==="list"&&r.v==="dop"))ensureFest();
   if(v==="home")renderHome();
   else if(v==="list")renderList(r);
   else if(v==="festivals")renderFestivals();

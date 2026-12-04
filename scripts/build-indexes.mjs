@@ -9,12 +9,14 @@
 //   latestStoryId, latestTitle, over the whole archive, so the Watchlist page is not limited to the stories it loads.
 // Files are only rewritten when their content changes.
 import fs from "node:fs/promises";
+import crypto from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { researchTags, relevanceOf, sourceIndex, tierOf, confidenceOf, REVIEW_BELOW } from "./lib/taxonomy.mjs";
 import { loadOverrides, overrideOf, applyOverride } from "./lib/overrides.mjs";
 
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+// INDEX_ROOT: another copy of the repository (tests)
+const ROOT = process.env.INDEX_ROOT ? path.resolve(process.env.INDEX_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const FEED = path.join(ROOT, "data", "feed");
 
 async function writeIfChanged(file, obj) {
@@ -28,8 +30,14 @@ async function writeIfChanged(file, obj) {
 // Shard of a story id: the digit after the "f" prefix; anything else goes to _.json
 export const shardOf = (id) => (/^f[0-9a-f]{10}$/i.test(id) ? id[1].toLowerCase() : "_");
 
-export async function buildIndexes() {
-  const cfg = JSON.parse(await fs.readFile(path.join(ROOT, "config", "gather.json"), "utf8").catch(() => "{}"));
+// Incremental by default: a month is rebuilt only when one of its day files changed (content hash), or when the
+// rules behind the index changed (this script, the taxonomy, the classifier, config/gather.json, the overrides);
+// otherwise its search file is reused with the cached id list and DoP events (data/feed/index-cache.json).
+// --full rebuilds every month. Both give identical files (tests/test-indexes.mjs).
+const sha = (t) => crypto.createHash("sha1").update(t).digest("hex");
+export async function buildIndexes({ full = false } = {}) {
+  const cfgText = await fs.readFile(path.join(ROOT, "config", "gather.json"), "utf8").catch(() => "{}");
+  const cfg = JSON.parse(cfgText);
   const SRC = sourceIndex(cfg);
   const OVR = loadOverrides(ROOT); // manual corrections: type, tags, DoPs, hidden
   const days = (await fs.readdir(path.join(FEED, "days")).catch(() => [])).filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort();
@@ -37,49 +45,80 @@ export async function buildIndexes() {
   const slug = (v) => String(v || "").replace(/[đĐ]/g, "d").replace(/[łŁ]/g, "l").normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
   // Same rule as the site (ft): the publication date, unless it is missing or later than the collection time
   const when = (x) => { const p = Date.parse(x.p || ""), a = Date.parse(x.at || ""); return Number.isFinite(p) && (!Number.isFinite(a) || p <= a + 36e5) ? p : Number.isFinite(a) ? a : 0; };
-  const seenDop = new Set();
-  for (const f of days) {
-    const day = f.slice(0, 10);
-    let list;
-    try { list = JSON.parse(await fs.readFile(path.join(FEED, "days", f), "utf8")); } catch { console.warn("Indexes: could not read " + f); continue; }
-    if (!Array.isArray(list)) continue;
-    for (const x of list) {
-      if (!x || typeof x.id !== "string") continue;
-      ids[x.id] ||= day; // a story stays in the first day it was filed under
-      const rule = overrideOf(OVR, x);
-      if (rule) applyOverride(x, rule);
-      if (x.hid) continue; // hidden by an override: still found by id, not listed in Search or the DoP statistics
-      if (Array.isArray(x.n) && !seenDop.has(x.id)) {
-        seenDop.add(x.id);
-        for (const name of new Set(x.n)) {
-          const k = slug(name);
-          if (!k) continue;
-          const d = (dops[k] ||= { name, totalStories: 0, latestPublishedAt: null, latestStoryId: null, latestTitle: null, _t: -1 });
-          d.totalStories++;
-          const t = when(x);
-          if (t > d._t) { d._t = t; d.latestPublishedAt = t ? new Date(t).toISOString().replace(/\.\d{3}Z$/, "Z") : null; d.latestStoryId = x.id; d.latestTitle = x.te || x.t || ""; }
-        }
+  const here = path.dirname(fileURLToPath(import.meta.url));
+  const ruleKey = sha([cfgText, await fs.readFile(path.join(ROOT, "config", "overrides.json"), "utf8").catch(() => ""), ...(await Promise.all(["build-indexes.mjs", "lib/taxonomy.mjs", "lib/classify.mjs", "lib/overrides.mjs"].map((f) => fs.readFile(path.join(here, f), "utf8").catch(() => ""))))].join("\u0000"));
+  const CACHE = path.join(FEED, "index-cache.json");
+  let cache = full ? null : JSON.parse(await fs.readFile(CACHE, "utf8").catch(() => "null"));
+  if (!cache || cache.v !== 1 || cache.key !== ruleKey) cache = { v: 1, key: ruleKey, months: {} };
+  const byMonth = {};
+  for (const f of days) (byMonth[f.slice(0, 7)] ||= []).push(f);
+  const newCache = { v: 1, key: ruleKey, months: {} };
+  let rebuilt = 0;
+  for (const mo of Object.keys(byMonth).sort()) {
+    const texts = [];
+    for (const f of byMonth[mo]) texts.push([f, await fs.readFile(path.join(FEED, "days", f), "utf8").catch(() => null)]);
+    const h = sha(texts.map(([f, t]) => f + ":" + (t == null ? "-" : sha(t))).join("\n"));
+    const c = cache.months[mo];
+    let reuse = null;
+    if (c && c.h === h) { try { const L = JSON.parse(await fs.readFile(path.join(FEED, "search", mo + ".json"), "utf8")); if (Array.isArray(L)) reuse = L; } catch {} }
+    if (reuse) {
+      months[mo] = new Map(reuse.map((e) => [e.id, e]));
+      newCache.months[mo] = c;
+      continue;
+    }
+    rebuilt++;
+    const m = (months[mo] = new Map());
+    const idl = [], ev = [], seenEv = new Set(), seenId = new Set();
+    for (const [f, text] of texts) {
+      const day = f.slice(0, 10);
+      let list;
+      try { list = JSON.parse(text); } catch { console.warn("Indexes: could not read " + f); continue; }
+      if (!Array.isArray(list)) continue;
+      for (const x of list) {
+        if (!x || typeof x.id !== "string") continue;
+        if (!seenId.has(x.id)) { seenId.add(x.id); idl.push([x.id, day]); }
+        const rule = overrideOf(OVR, x);
+        if (rule) applyOverride(x, rule);
+        if (x.hid) continue; // hidden by an override: still found by id, not listed in Search or the DoP statistics
+        if (Array.isArray(x.n) && !seenEv.has(x.id)) { seenEv.add(x.id); ev.push([x.id, when(x), x.te || x.t || "", [...new Set(x.n)]]); }
+        if (m.has(x.id)) continue;
+        const e = { id: x.id, t: x.t || "", d: day, s: x.s || x.d || "", k: x.k || "News" };
+        if (x.te && x.te !== x.t) e.te = x.te;
+        if (Array.isArray(x.n) && x.n.length) e.n = x.n;
+        const ex = String(x.xe || x.x || "").replace(/\s+/g, " ").trim();
+        if (ex) e.x = ex.length > 240 ? ex.slice(0, 239).replace(/\s+\S*$/, "") + "…" : ex;
+        if (/^\d{4}-\d{2}-\d{2}/.test(x.p || "")) e.p = x.p.slice(0, 10);
+        if (x.l && x.l !== "en") e.l = x.l;
+        if (x.m && x.m !== "t") e.m = x.m;
+        if (Array.isArray(x.tg) && x.tg.length) e.tg = x.tg;
+        const src = SRC.get(String(x.s || "").toLowerCase()) || null;
+        const rt = researchTags([x.t, x.te, x.x, x.xe].join(" "));
+        if (rt.length) e.rt = rt;
+        e.rl = relevanceOf(x, src, rt);
+        e.tr = tierOf(x, src);
+        e.cf = confidenceOf(x, src, rt); // automatic labels: confidence 0–100
+        if (e.cf < REVIEW_BELOW) e.rv = 1; // low confidence: flagged for review on the site
+        if (x.old) e.old = 1;
+        m.set(x.id, e);
       }
-      const m = (months[day.slice(0, 7)] ||= new Map());
-      if (m.has(x.id)) continue;
-      const e = { id: x.id, t: x.t || "", d: day, s: x.s || x.d || "", k: x.k || "News" };
-      if (x.te && x.te !== x.t) e.te = x.te;
-      if (Array.isArray(x.n) && x.n.length) e.n = x.n;
-      const ex = String(x.xe || x.x || "").replace(/\s+/g, " ").trim();
-      if (ex) e.x = ex.length > 240 ? ex.slice(0, 239).replace(/\s+\S*$/, "") + "…" : ex;
-      if (/^\d{4}-\d{2}-\d{2}/.test(x.p || "")) e.p = x.p.slice(0, 10);
-      if (x.l && x.l !== "en") e.l = x.l;
-      if (x.m && x.m !== "t") e.m = x.m;
-      if (Array.isArray(x.tg) && x.tg.length) e.tg = x.tg;
-      const src = SRC.get(String(x.s || "").toLowerCase()) || null;
-      const rt = researchTags([x.t, x.te, x.x, x.xe].join(" "));
-      if (rt.length) e.rt = rt;
-      e.rl = relevanceOf(x, src, rt);
-      e.tr = tierOf(x, src);
-      e.cf = confidenceOf(x, src, rt); // automatic labels: confidence 0–100
-      if (e.cf < REVIEW_BELOW) e.rv = 1; // low confidence: flagged for review on the site
-      if (x.old) e.old = 1;
-      m.set(x.id, e);
+    }
+    newCache.months[mo] = { h, ids: idl, ev };
+  }
+  // Merge the months in date order: the same results as reading every day file in order
+  const seenDop = new Set();
+  for (const mo of Object.keys(newCache.months).sort()) {
+    const c = newCache.months[mo];
+    for (const [id, day] of c.ids) ids[id] ||= day; // a story stays in the first day it was filed under
+    for (const [id, t, title, names] of c.ev) {
+      if (seenDop.has(id)) continue;
+      seenDop.add(id);
+      for (const name of names) {
+        const k = slug(name);
+        if (!k) continue;
+        const d = (dops[k] ||= { name, totalStories: 0, latestPublishedAt: null, latestStoryId: null, latestTitle: null, _t: -1 });
+        d.totalStories++;
+        if (t > d._t) { d._t = t; d.latestPublishedAt = t ? new Date(t).toISOString().replace(/\.\d{3}Z$/, "Z") : null; d.latestStoryId = id; d.latestTitle = title; }
+      }
     }
   }
   let changed = 0;
@@ -113,8 +152,9 @@ export async function buildIndexes() {
   const out = {};
   for (const k of Object.keys(dops).sort()) { const { _t, ...d } = dops[k]; out[k] = d; }
   if (await writeIfChanged(path.join(FEED, "dop-stats.json"), { v: 1, days: days.length, first, last, dops: out })) changed++;
-  console.log(`Indexes: ${Object.keys(ids).length} stories in ${days.length} days, ${list.length} months, ${changed} files updated.`);
+  await writeIfChanged(CACHE, newCache);
+  console.log(`Indexes: ${Object.keys(ids).length} stories in ${days.length} days, ${list.length} months (${rebuilt} rebuilt${full ? ", full" : ""}), ${changed} files updated.`);
   return { stories: Object.keys(ids).length, changed };
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await buildIndexes();
+if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) await buildIndexes({ full: process.argv.includes("--full") });
