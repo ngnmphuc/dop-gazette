@@ -1,0 +1,26 @@
+# Manual tool: tests candidate news sources and podcasts before they go into config/gather.json
+# (scripts/feed-check.mjs). Run from the Actions tab with entries separated by ";":
+#   "Variety | https://variety.com/; pod: Scriptnotes"
+name: Check feeds
+on:
+  workflow_dispatch:
+    inputs:
+      entries:
+        description: 'Entries separated by ";": "Name | URL" (a feed or a home page) or "pod: Podcast name"'
+        required: true
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: Check
+        env:
+          ENTRIES: ${{ inputs.entries }}
+        run: |
+          IFS=';' read -ra E <<< "$ENTRIES"
+          node scripts/feed-check.mjs "${E[@]}"

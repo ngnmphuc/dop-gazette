@@ -1,0 +1,54 @@
+// Manual tool (Actions → "Check feeds"): tests candidate sources before they go into config/gather.json.
+//   node scripts/feed-check.mjs "Name | https://url" "Name | https://home.page/" "pod: Podcast name" …
+// A URL that answers a feed prints its item count and newest date; a web page is searched for <link rel=alternate>
+// feeds (and /feed/, /rss) that are then tested. "pod:" looks the show up in the iTunes Search API and tests its feed.
+import { parseFeed, looksLikeFeed, feedLinks } from "./lib/feed.mjs";
+
+const UA = "Mozilla/5.0 (compatible; DoPGazetteFeedCheck/1.0; +https://github.com/ngnmphuc/dop-gazette)";
+async function get(url) {
+  try {
+    const r = await fetch(url, { headers: { "user-agent": UA, accept: "application/rss+xml, application/atom+xml, application/xml, text/xml, text/html, */*" }, redirect: "follow", signal: AbortSignal.timeout(15000) });
+    const body = await r.text();
+    return { status: r.status, url: r.url, body, type: r.headers.get("content-type") || "" };
+  } catch (e) { return { status: 0, url, body: "", err: e.message }; }
+}
+function feedInfo(body) {
+  const f = parseFeed(body);
+  const items = f.items || [];
+  const dates = items.map((i) => Date.parse(i.pub || "")).filter(Number.isFinite).sort((a, b) => b - a);
+  return { title: f.title || "", n: items.length, newest: dates[0] ? new Date(dates[0]).toISOString().slice(0, 10) : "no dates", first: (items[0] || {}).title || "" };
+}
+async function tryFeed(url) {
+  const r = await get(url);
+  if (r.status === 200 && looksLikeFeed(r.body)) { const i = feedInfo(r.body); return { ok: i.n > 0, line: `FEED ${r.url} · ${i.n} items · newest ${i.newest} · "${i.title}" · e.g. ${i.first.slice(0, 70)}` }; }
+  return { ok: false, line: `no feed at ${url} (${r.status}${r.err ? " " + r.err : ""})`, html: r.status === 200 ? r.body : "", final: r.url };
+}
+async function check(name, url) {
+  console.log(`\n## ${name}`);
+  const a = await tryFeed(url);
+  console.log("  " + a.line);
+  if (a.ok) return;
+  const cands = new Set(a.html ? feedLinks(a.html, a.final || url) : []);
+  try { const u = new URL(a.final || url); for (const p of ["/feed/", "/rss", "/rss.xml", "/feed.xml", "/atom.xml"]) cands.add(u.origin + p); } catch {}
+  let found = 0;
+  for (const c of cands) { if (c === url) continue; const b = await tryFeed(c); if (b.ok) { console.log("  " + b.line); if (++found >= 3) break; } }
+  if (!found) console.log("  NO FEED FOUND");
+}
+async function pod(term) {
+  console.log(`\n## podcast: ${term}`);
+  const r = await get("https://itunes.apple.com/search?media=podcast&entity=podcast&limit=4&term=" + encodeURIComponent(term));
+  let res = [];
+  try { res = JSON.parse(r.body).results || []; } catch {}
+  if (!res.length) { console.log("  NOT FOUND in iTunes"); return; }
+  for (const p of res.slice(0, 3)) {
+    let extra = "no feedUrl";
+    if (p.feedUrl) { const f = await get(p.feedUrl); extra = f.status === 200 && looksLikeFeed(f.body) ? (() => { const i = feedInfo(f.body); return `${i.n} eps · newest ${i.newest}`; })() : `feed ${f.status}`; }
+    console.log(`  "${p.collectionName}" by ${p.artistName} · id ${p.collectionId} · ${p.feedUrl || ""} · ${extra}`);
+  }
+}
+for (const arg of process.argv.slice(2)) {
+  const s = arg.trim();
+  if (!s) continue;
+  if (/^pod:/i.test(s)) await pod(s.replace(/^pod:\s*/i, ""));
+  else { const [name, url] = s.includes("|") ? s.split("|").map((x) => x.trim()) : [s, s]; await check(name, url); }
+}
