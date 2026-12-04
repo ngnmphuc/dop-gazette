@@ -355,7 +355,8 @@ body.has-player .toast{bottom:calc(126px + env(safe-area-inset-bottom,0px))}
 .pagehead h1{margin:0;font:700 24px/1.2 var(--f-body);text-transform:uppercase;letter-spacing:.02em;color:var(--head)}
 .pagehead span{font-size:13px;color:var(--mute)}
 .sub2{margin:10px 0 12px;font-size:13px;color:var(--mute);max-width:80ch}
-.dayh{margin:24px 0 2px;font:700 13.5px/1.2 var(--f-body);text-transform:uppercase;letter-spacing:.05em;color:var(--brand)}
+.dayh{margin:30px 0 4px;padding:9px 0 7px;border-top:3px double var(--head);border-bottom:1px solid var(--line);font:700 14.5px/1.2 var(--f-body);text-transform:uppercase;letter-spacing:.05em;color:var(--head)}
+.dayh:first-child{margin-top:8px}
 .infobox{display:grid;gap:4px;margin-top:14px;padding:14px 16px;background:var(--bg2);border-radius:4px;font-size:14px}
 .more-btn{display:block;margin:20px auto 0;padding:11px 22px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--head);font:600 14px/1 var(--f-body);cursor:pointer}
 .more-btn:hover{border-color:var(--brand);color:var(--brand)}
@@ -631,4 +632,4 @@ td.lim{min-width:200px;max-width:340px;line-height:1.45}
 .stg.s-shooting{background:var(--brand);color:var(--onbrand);border-color:var(--brand)}
 .stg.s-post{border-color:var(--ink)}
 .stg.s-pre{border-color:var(--mute)}
-.fx.spec{display:block}.fx.spec>span{display:block}.fx-src{font-size:12px;color:var(--mute)}
+.fx-src{font-size:12px;color:var(--mute)}

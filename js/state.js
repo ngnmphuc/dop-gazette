@@ -77,7 +77,7 @@ function when(t){var d=new Date(t);return sameDay(d,new Date())?hm(d):dm(d)+" "+
 function ago(t){var m=Math.round((Date.now()-t)/60000);if(m<1)return"just now";if(m<60)return m+" min ago";var h=Math.round(m/60);if(h<24)return h+" h ago";var d=Math.round(h/24);return d+(d===1?" day ago":" days ago")}
 function timeShort(t){return Date.now()-t<864e5?ago(t):dm(new Date(t))}
 function dayKey(t){var d=new Date(t);return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())}
-function dayLabel(t){var d=new Date(t);var s=fWd.format(d)+", "+fLong.format(d);return sameDay(d,new Date())?"Today · "+s:s}
+function dayLabel(t){var d=new Date(t),y=new Date();y.setDate(y.getDate()-1);var s=fWd.format(d)+", "+fLong.format(d);return sameDay(d,new Date())?"Today · "+s:sameDay(d,y)?"Yesterday · "+s:s}
 function vnDayLabel(k){var p=k.split("-");return dayLabel(new Date(+p[0],+p[1]-1,+p[2],12).getTime())}
 function host(u){try{return new URL(u).hostname.replace(/^www\./,"")}catch(e){return""}}
 function ft(x){var p=ts(x.p),a=ts(x.at);return p&&(!a||p<=a+36e5)?p:a}

@@ -97,9 +97,16 @@ function filmFacts(wp,t,year){
   if(fi.rt)n.push('<span class="fx-r" title="Rotten Tomatoes Tomatometer (Wikidata)"><b>RT</b> '+esc(fi.rt)+"</span>");
   if(fi.bud)n.push("<span><em>Budget</em> "+esc(fi.bud)+"</span>");
   if(fi.gro)n.push("<span><em>Box office</em> "+esc(fi.gro)+"</span>");
-  // Tech specs from ShotOnWhat? (camera, lenses, negative: whichever it lists); else what the Wikipedia article names
-  var spec=[["Camera",fi.cam],["Lenses",fi.lens],["Negative",fi.neg]].filter(function(z){return(z[1]||[]).length}).map(function(z){return"<span><em>"+z[0]+"</em> "+esc(z[1].join(", "))+"</span>"});
-  var kit=spec.length?'<div class="fx spec">'+spec.join("")+(fi.sow?'<a class="fx-src" href="https://shotonwhat.com/'+esc(encodeURIComponent(fi.sow))+'" target="_blank" rel="noopener noreferrer">ShotOnWhat ›</a>':"")+"</div>":(fi.kit||[]).length?'<div class="fx kit"><em>Camera &amp; lenses</em> '+esc(fi.kit.join(" · "))+' <span class="fx-src">(Wikipedia)</span></div>':"";
+  // Aspect ratio (Wikidata); releases: first release (Wikidata), US theatrical, PVOD and SVOD (When To Stream)
+  if(fi.ar)n.push("<span><em>Aspect ratio</em> "+esc(fi.ar)+"</span>");
+  var rd=function(d){var t=Date.parse(d+"T12:00:00");return isNaN(t)?esc(d):esc(dmy(new Date(t)))};
+  var rl=[];
+  if(fi.rel&&fi.rel!==fi.th)rl.push("<span><em>First release</em> "+rd(fi.rel)+"</span>");
+  if(fi.th)rl.push("<span><em>Theatrical (US)</em> "+rd(fi.th)+"</span>");
+  if(fi.pvod)rl.push("<span><em>VOD</em> "+rd(fi.pvod)+"</span>");
+  if(fi.svod)rl.push("<span><em>Streaming</em> "+rd(fi.svod)+(fi.on?" · "+esc(fi.on):"")+"</span>");
+  var rels=rl.length?'<div class="fx rel">'+rl.join("")+(fi.wts?'<a class="fx-src" href="https://whentostream.com/'+esc(fi.wts)+'" target="_blank" rel="noopener noreferrer">When To Stream ›</a>':"")+"</div>":"";
+  var kit=((fi.kit||[]).length?'<div class="fx kit"><em>Camera &amp; lenses</em> '+esc(fi.kit.join(" · "))+' <span class="fx-src">(Wikipedia)</span></div>':"")+rels;
   var q=encodeURIComponent((t||"")+" "+(year||"")+" official trailer");
   L.push(fi.yt?'<a href="https://www.youtube.com/watch?v='+esc(fi.yt)+'" target="_blank" rel="noopener noreferrer">Trailer ›</a>':'<a href="https://www.youtube.com/results?search_query='+q+'" target="_blank" rel="noopener noreferrer" title="Search YouTube">Find trailer ›</a>');
   if(fi.im){L.push('<a href="https://www.imdb.com/title/'+esc(fi.im)+'/" target="_blank" rel="noopener noreferrer">IMDb ›</a>');L.push('<a href="https://www.imdb.com/title/'+esc(fi.im)+'/technical/" target="_blank" rel="noopener noreferrer">Tech specs ›</a>')}
@@ -268,7 +275,7 @@ function renderFestival(id){
   var mainKey=norm(main),CC=cineCats(e).filter(function(c){return norm(c.a)!==mainKey}),others=festCats(e).filter(function(c){return!c.cine&&norm(c.a)!==mainKey&&!(e.prize&&norm(c.a)===norm(e.prize))});
   body+=CC.concat(others).map(catHTML).join("");
   var nd=films.filter(function(f){return(f.dop||[]).length}).length;
-  box.innerHTML=liveBanner(ev)+'<div class="fhead"><nav class="crumb" aria-label="Breadcrumb"><a href="#home">Home</a> › <a href="#festivals">Festivals &amp; Awards</a></nav><h1>'+esc(e.edition)+'</h1><div class="meta">'+fStatusHTML(e)+tierHTML(e)+"<span>"+esc(fRange(e))+"</span>"+(e.country?"<span>"+esc(e.country)+"</span>":"")+links+'<span class="mute">Source: Wikipedia</span>'+'</div></div><div style="max-width:900px"><div>'+body+'</div><p class="fsrc">IMDb ratings: information courtesy of IMDb (imdb.com), used with permission. Rotten Tomatoes scores, budgets, box office and trailers: Wikidata and Wikipedia. Camera, lenses and negative: ShotOnWhat? (shotonwhat.com), else as named in the film’s Wikipedia article.</p></div>';
+  box.innerHTML=liveBanner(ev)+'<div class="fhead"><nav class="crumb" aria-label="Breadcrumb"><a href="#home">Home</a> › <a href="#festivals">Festivals &amp; Awards</a></nav><h1>'+esc(e.edition)+'</h1><div class="meta">'+fStatusHTML(e)+tierHTML(e)+"<span>"+esc(fRange(e))+"</span>"+(e.country?"<span>"+esc(e.country)+"</span>":"")+links+'<span class="mute">Source: Wikipedia</span>'+'</div></div><div style="max-width:900px"><div>'+body+'</div><p class="fsrc">IMDb ratings: information courtesy of IMDb (imdb.com), used with permission. Rotten Tomatoes scores, budgets, box office and trailers: Wikidata and Wikipedia. Aspect ratio and first release: Wikidata. US theatrical, VOD and streaming dates: When To Stream (whentostream.com). Cameras and lenses: as named in the film’s Wikipedia article.</p></div>';
 }
 function dopFestHTML(p){
   var hits=festFilms().filter(function(h){return(h.f.dop||[]).some(function(n){return slug(n)===p})});

@@ -54,7 +54,15 @@ function byTime(a,b){return ft(b)-ft(a)}
 function uniq(L){var seen=new Set();return L.filter(function(x){if(!x||seen.has(x.id))return false;seen.add(x.id);return true})}
 // Both streams together (Videos, Podcasts); Home: the same without podcast episodes
 function everyAll(){return uniq(feedAll().concat(filmAll())).sort(byTime)}
-function homeAll(){return everyAll().filter(function(x){return x.m!=="a"})}
+// Home: news without podcast episodes and YouTube Shorts (they live on Podcasts and Videos)
+function homeAll(){return everyAll().filter(function(x){return x.m!=="a"&&!isShortV(x)})}
+function isShortV(x){return!!x.sh||/youtube\.com\/shorts\//.test(x.u||"")}
+// Videos count as an interview or a behind-the-scenes piece only when the title says so: channels label their
+// tutorials, gear tips and promotions with the same types
+var VID_INT=/\binterview|in conversation|conversation with|\bq ?& ?a\b|\btalks?\b|discuss|sits? down|\bon (?:shooting|lensing|lighting|filming|the cinematography)|[—–-] ?(?:cinematographer|dop|dp|director of photography)\b/i;
+var VID_BTS=/behind the scenes|\bbts\b|making of|on set|on location|breakdown|how (?:we|they|i) (?:shot|filmed|lit)|how .{0,40} was (?:shot|filmed|lit)/i;
+var PROMO=/challenge|prizes?|giveaway|\bsale\b|discount|webinar|\blive\b|presentation|sponsored|unboxing|what to buy|gear guide|tutorial|road to pro|course/i;
+function vidOK(x,re){if(x.m!=="v")return true;var t=tt(x)+" "+x.t;return re.test(t)&&!PROMO.test(t)}
 // Sections drawn from the outlet and the headline (they work on stories gathered before the sections existed):
 // reviews and criticism, box office, and the other crafts (editing, sound, VFX, production design)
 var REVIEW_DOM=/(^|\.)(rogerebert\.com|lwlies\.com|filmcomment\.com|reverseshot\.org|sensesofcinema\.com|bfi\.org\.uk|cahiersducinema\.com|criterion\.com|rottentomatoes\.com)$/;
@@ -63,7 +71,10 @@ var CRAFT_DOM=/(^|\.)(postperspective\.com|provideocoalition\.com|frame\.io|asou
 function domOf(x){return host(safeUrl(x.u))||String(x.d||"")}
 function isReview(x){return/\breview(s|ed)?\b|\bcritique\b/i.test(tt(x)+" "+x.t)||REVIEW_DOM.test(domOf(x))}
 function isBox(x){return/\bbox[- ]office\b|opening weekend|weekend (?:gross|box|ticket)|\bgrosse[sd]\b|ticket sales|\badmissions\b/i.test(tt(x)+" "+x.t)||BOX_DOM.test(domOf(x))}
-function isCraft(x){return CRAFT_DOM.test(domOf(x))||(!!x.fz&&/\b(film editor|editing|edited by|colou?rist|colou?r grad\w*|sound design\w*|sound mix\w*|re-recording|foley|composer|film score|vfx|visual effects|production design\w*|set decorat\w*|costume design\w*|hair and make-?up|make-?up artist)\b/i.test(tt(x)+" "+x.t))}
+var CRAFT_WORDS=/\b(editor|editing|edited|cut|colou?rist|grad(?:e|ing)|sound|mix(?:er|ing)?|foley|score|composer|music|vfx|visual effects|effects|animation|production design\w*|set decorat\w*|art direct\w*|costume|make-?up|hair)\b/i;
+// Crafts: editing, sound, VFX, design. Gear news from the post outlets stays in Tech
+var GEARISH=/\b(cameras?|lens(?:es)?|firmware|monitors?|gimbals?|sensors?|plug-?ins?|apps?|software|updat\w*|announc\w*|launch\w*|releas\w*|reviews?|gear|kit|gift|deals?|stock library|nab|ibc|price)\b/i;
+function isCraft(x){if(isTech(x)||GEARISH.test(tt(x)))return false;return(CRAFT_DOM.test(domOf(x))&&CRAFT_WORDS.test(tt(x)+" "+x.t+" "+(tx(x)||"").slice(0,200)))||(!!x.fz&&/\b(film editor|editing|edited by|colou?rist|colou?r grad\w*|sound design\w*|sound mix\w*|re-recording|foley|composer|film score|vfx|visual effects|production design\w*|set decorat\w*|costume design\w*|hair and make-?up|make-?up artist)\b/i.test(tt(x)+" "+x.t))}
 // Stories of one Home sub tab: Cinematography = the cinematography stream; the craft types and Tech as before;
 // Crafts, Reviews and Box Office across both streams
 function subList(p){
@@ -73,7 +84,10 @@ function subList(p){
   if(p==="crafts")return homeAll().filter(isCraft);
   if(p==="reviews")return homeAll().filter(isReview);
   if(p==="boxoffice")return homeAll().filter(isBox);
-  return feedAll().filter(function(x){return inCat(x,p)});
+  // Interviews with people about their work: gear interviews (firmware, kits) stay in Tech, award announcements out
+  if(p==="interviews")return feedAll().filter(function(x){return inCat(x,p)&&!isShortV(x)&&vidOK(x,VID_INT)&&!/\b(firmware|gear kit|essential gear|honorees?|nominations?|line-?up)\b/i.test(tt(x))&&!(x.tg||[]).includes("gear")});
+  if(p==="bts")return feedAll().filter(function(x){return inCat(x,p)&&!isShortV(x)&&vidOK(x,VID_BTS)});
+  return feedAll().filter(function(x){return inCat(x,p)&&!isShortV(x)});
 }
 function isNotable(x){
   if(x.old||x.m==="a"||!safeUrl(x.i))return false;

@@ -12,7 +12,7 @@ import { readJSON, writePretty, norm, pool } from "./lib/util.mjs";
 import { validateFestivals } from "./lib/validate-festivals.mjs";
 import { clean, filmsFromTable, filmsFromList, awardsFromBullets, awardsFromGrid, infoboxField, infoboxDates, leadGenres, infoboxMoney, gearMentions } from "./lib/wikitext.mjs";
 import { gunzipSync } from "node:zlib";
-import { sowSlug, parseSow } from "./lib/shotonwhat.mjs";
+import { wtsSlug, parseWts } from "./lib/whentostream.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const P = (...a) => path.join(ROOT, ...a);
@@ -322,7 +322,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
           at: iso(now), page: p && !p.missing ? p.title : "", v: CACHE_V,
           // Budget and box office as the infobox states them; cameras, lenses and stocks the article names
           bud: infoboxMoney(content, "budget"), gro: infoboxMoney(content, "gross"), kit: gearMentions(content), x: 1,
-          ...(cache.films[t] ? { im: cache.films[t].im, rt: cache.films[t].rt, rtid: cache.films[t].rtid, yt: cache.films[t].yt, budW: cache.films[t].budW, groW: cache.films[t].groW, xw: cache.films[t].xw, ir: cache.films[t].ir, iv: cache.films[t].iv } : {}),
+          ...(cache.films[t] ? { im: cache.films[t].im, rt: cache.films[t].rt, rtid: cache.films[t].rtid, yt: cache.films[t].yt, budW: cache.films[t].budW, groW: cache.films[t].groW, xw: cache.films[t].xw, xv: cache.films[t].xv, ir: cache.films[t].ir, iv: cache.films[t].iv, ar: cache.films[t].ar, rel: cache.films[t].rel, wts: cache.films[t].wts, wtsAt: cache.films[t].wtsAt } : {}),
         };
       }
     } catch (err) {
@@ -361,7 +361,8 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   }
   for (const [t, ids] of Object.entries(gOf)) cache.films[t].g = [...new Set(ids.map((id) => gLabel[id]).filter(Boolean))].slice(0, 3);
   // IMDb id, Rotten Tomatoes score, trailer and money figures from Wikidata (asked again after 10 days)
-  const noExt = titles.filter((t) => cache.films[t]?.qid && (!cache.films[t].xw || now.getTime() - Date.parse(cache.films[t].xw) > 10 * DAY)).slice(0, 1500);
+  const noExt = titles.filter((t) => cache.films[t]?.qid && (!cache.films[t].xw || cache.films[t].xv !== 2 || now.getTime() - Date.parse(cache.films[t].xw) > 10 * DAY)).slice(0, 1500);
+  const arIds = new Map(); // film → aspect-ratio item ids (labels fetched below)
   const money = (cl) => {
     const v = (cl || []).filter((c) => c.rank !== "deprecated").map((c) => c.mainsnak?.datavalue?.value).find((x) => x && x.amount);
     if (!v) return "";
@@ -386,12 +387,26 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
         c.rtid = val("P1258").find((v) => /^m\/[\w-]+$/.test(v)) || "";
         c.yt = val("P1651").find((v) => /^[\w-]{11}$/.test(v)) || "";
         c.budW = money(cl.P2130); c.groW = money(cl.P2142);
-        c.xw = iso(now);
+        // Aspect ratio (P2061: items such as "2.39:1"), first release date (P577, the earliest, day precision)
+        const ar = val("P2061").map((v) => v.id).filter(Boolean);
+        if (ar.length) arIds.set(t, ar); else delete c.ar;
+        const rel = (cl.P577 || []).filter((x) => x.rank !== "deprecated" && x.mainsnak?.datavalue?.value?.precision >= 11).map((x) => String(x.mainsnak.datavalue.value.time).replace(/^\+/, "").slice(0, 10)).sort()[0];
+        if (rel) c.rel = rel; else delete c.rel;
+        c.xw = iso(now); c.xv = 2;
       }
     } catch (err) {
       stats.errs.push("wikidata details: " + (err.message || err));
     }
   }
+  const arAll = [...new Set([...arIds.values()].flat())];
+  const arLabel = {};
+  for (let i = 0; i < arAll.length; i += 50) {
+    try {
+      const j = await getJSON("https://www.wikidata.org/w/api.php?" + new URLSearchParams({ action: "wbgetentities", format: "json", props: "labels", languages: "en", ids: arAll.slice(i, i + 50).join("|") }));
+      for (const [id, ent] of Object.entries(j.entities || {})) { const l = String(ent.labels?.en?.value || ""); if (/^\d+(?:\.\d+)?\s*:\s*1$|^\d+:\d+$/.test(l.trim())) arLabel[id] = l.replace(/\s+/g, ""); }
+    } catch (err) { stats.errs.push("wikidata aspect ratios: " + (err.message || err)); }
+  }
+  for (const [t, ids] of arIds) { const l = [...new Set(ids.map((id) => arLabel[id]).filter(Boolean))]; if (l.length) cache.films[t].ar = l.join(", "); else delete cache.films[t].ar; }
   // IMDb ratings from IMDb's own dataset (title.ratings.tsv.gz, refreshed daily by IMDb; personal and
   // non-commercial use): read once a day for the films with an IMDb id
   const imIds = new Map();
@@ -416,50 +431,48 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
       stats.errs.push("imdb ratings: " + (err.message || err));
     }
   }
-  // Cameras, lenses and film negative from ShotOnWhat? (shotonwhat.com/<slug>-<year>): the film's year from its
-  // article title "(2025 film)", else the edition years; a page counts when it names the film's DoP or director.
-  // Found pages are read again after 60 days, missing ones after 30; at most 120 requests a run, two at a time.
+  // US theatrical, PVOD and SVOD dates from When To Stream (whentostream.com/wp-json/wp/v2/pages?slug=<slug>-<year>):
+  // the film's year from its article title "(2025 film)", else the edition years; when the page names a director,
+  // it must be the film's. Films with every date known are read again after 30 days, others after 7, missing after
+  // 14. At most 80 requests and 40 s a run, two at a time.
   const yearsOf = new Map();
   for (const e of editions) for (const t of [...e.films.map((f) => f.wp), ...(e.cats || []).flatMap((c) => c.n.map((x) => x.wp))]) if (t) (yearsOf.get(t) || yearsOf.set(t, new Set()).get(t)).add(+e.year);
-  const sowDue = titles.filter((t) => {
+  for (const c of Object.values(cache.films)) { delete c.sow; delete c.sowAt; } // ShotOnWhat is no longer read
+  const wtsDue = titles.filter((t) => {
     const c = cache.films[t];
     if (!c?.page) return false;
-    const age = now.getTime() - Date.parse(c.sowAt || 0);
-    return !c.sowAt || age > (c.sow ? 60 : 30) * DAY;
+    const age = now.getTime() - Date.parse(c.wtsAt || 0);
+    return !c.wtsAt || age > (!c.wts ? 14 : c.wts.svod && c.wts.pvod ? 30 : 7) * DAY;
   });
-  // A time budget too: the site is slow at times, and the whole festivals step must end well inside its limit
-  let sowReq = 0, sowHit = 0, sowFail = 0;
-  const sowEnd = Date.now() + 45000;
-  const sowStop = () => sowReq >= 120 || Date.now() > sowEnd || sowFail >= 3;
-  const sowOne = async (t) => {
+  let wReq = 0, wHit = 0, wFail = 0;
+  const wEnd = Date.now() + 40000;
+  const wStop = () => wReq >= 80 || Date.now() > wEnd || wFail >= 3;
+  const wtsOne = async (t) => {
     const c = cache.films[t];
     const fy = +(/\((\d{4})\b[^)]*\)\s*$/.exec(c.page) || [])[1];
     const ys = [...new Set([fy, ...[...(yearsOf.get(t) || [])].flatMap((y) => [y, y - 1])].filter(Boolean))].slice(0, 3);
-    const slug = sowSlug(c.page);
-    if (!slug) { c.sowAt = iso(now); return; }
+    const slug = wtsSlug(c.page);
+    if (!slug) { c.wtsAt = iso(now); return; }
     for (const y of ys) {
-      if (sowStop()) return; // the rest next run (sowAt not set)
-      sowReq++; stats.req++;
-      const url = "https://shotonwhat.com/" + slug + "-" + y;
-      let r;
-      try { r = await fetch(url, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(8000) }); } catch (e) { sowFail++; throw e; }
-      if (r.status === 404) { await r.text().catch(() => ""); continue; }
-      if (!r.ok) { sowFail++; throw new Error("HTTP " + r.status); }
-      const html = await r.text();
-      const d = parseSow(html);
-      const people = [...(c.dop || []), ...(c.dir || [])].map((n) => norm(n)).filter(Boolean);
-      if (people.length && !people.some((n) => d.names.includes(n))) continue; // another film with the same name
-      if (d.cam.length || d.lens.length || d.neg.length) { c.sow = { u: slug + "-" + y, cam: d.cam, lens: d.lens, neg: d.neg }; sowHit++; }
-      else delete c.sow;
-      c.sowAt = iso(now);
+      if (wStop()) return; // the rest next run (wtsAt not set)
+      wReq++; stats.req++;
+      let j;
+      try { j = await getJSON("https://whentostream.com/wp-json/wp/v2/pages?" + new URLSearchParams({ slug: slug + "-" + y, _fields: "link,content" })); } catch (e) { wFail++; throw e; }
+      const pg = Array.isArray(j) ? j[0] : null;
+      if (!pg) continue;
+      const d = parseWts(pg.content?.rendered || "");
+      const dirs = (c.dir || []).map((n) => norm(n));
+      if (d.dir && dirs.length && !dirs.some((n) => d.dir.includes(n))) continue; // another film of that name
+      if (d.th || d.pvod || d.svod) { c.wts = { u: String(pg.link || "").replace(/^https:\/\/whentostream\.com\//, ""), th: d.th, pvod: d.pvod, svod: d.svod, on: d.svodOn }; wHit++; }
+      c.wtsAt = iso(now);
       return;
     }
-    if (!sowStop()) { delete c.sow; c.sowAt = iso(now); }
+    if (!wStop()) { delete c.wts; c.wtsAt = iso(now); }
   };
-  const sowRes = await pool(sowDue.slice(0, 80).map((t) => () => sowOne(t)), 2);
-  const sowErr = sowRes.filter((x) => !x.ok).length;
-  if (sowErr) stats.errs.push(`shotonwhat: ${sowErr} pages failed`);
-  log(`ShotOnWhat: ${sowReq} requests, ${sowHit} films found${sowErr ? ", " + sowErr + " failed" : ""}, ${sowDue.length} films due, ${Math.round((Date.now() - sowEnd + 45000) / 1000)} s`);
+  const wRes = await pool(wtsDue.slice(0, 60).map((t) => () => wtsOne(t)), 2);
+  const wErr = wRes.filter((x) => !x.ok).length;
+  if (wErr) stats.errs.push(`whentostream: ${wErr} pages failed`);
+  log(`When To Stream: ${wReq} requests, ${wHit} films with dates${wErr ? ", " + wErr + " failed" : ""}, ${wtsDue.length} due`);
   // Drop cache entries no edition uses any more
   for (const t of Object.keys(cache.films)) if (!titles.includes(t)) delete cache.films[t];
 
@@ -488,7 +501,9 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     if (ci.bud || ci.budW) v.bud = ci.bud || ci.budW;
     if (ci.gro || ci.groW) v.gro = ci.gro || ci.groW;
     if (ci.kit?.length) v.kit = ci.kit;
-    if (ci.sow) { v.sow = ci.sow.u; if (ci.sow.cam?.length) v.cam = ci.sow.cam; if (ci.sow.lens?.length) v.lens = ci.sow.lens; if (ci.sow.neg?.length) v.neg = ci.sow.neg; }
+    if (ci.wts) { v.wts = ci.wts.u; for (const k of ["th", "pvod", "svod", "on"]) if (ci.wts[k]) v[k] = ci.wts[k]; }
+    if (ci.ar) v.ar = ci.ar;
+    if (ci.rel) v.rel = ci.rel;
     if (ci.yt) v.yt = ci.yt;
     if (!Object.keys(v).length) delete filmInfo[t];
   }

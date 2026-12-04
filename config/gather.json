@@ -5,7 +5,7 @@
   "enPerRun": 3,
   "nativePerRun": 3,
   "namesPerRun": 10,
-  "feedsPerRun": 30,
+  "feedsPerRun": 32,
   "podsPerRun": 8,
   "ytPerRun": 18,
   "itunesPerRun": 2,
@@ -474,6 +474,34 @@
    "id": "fxguide",
    "name": "fxguide",
    "url": "https://www.fxguide.com/feed/",
+   "type": "film",
+   "lang": "en"
+  },
+  {
+   "id": "awardswatch",
+   "name": "AwardsWatch",
+   "url": "https://awardswatch.com/feed/",
+   "type": "film",
+   "lang": "en"
+  },
+  {
+   "id": "fangoria",
+   "name": "Fangoria",
+   "url": "https://www.fangoria.com/feed/",
+   "type": "film",
+   "lang": "en"
+  },
+  {
+   "id": "slashfilm",
+   "name": "/Film (SlashFilm)",
+   "url": "https://www.slashfilm.com/feed/",
+   "type": "film",
+   "lang": "en"
+  },
+  {
+   "id": "texas-observer",
+   "name": "Texas Observer (film)",
+   "url": "https://www.texasobserver.org/feed/",
    "type": "film",
    "lang": "en"
   }
