@@ -20,7 +20,7 @@ Trang chạy hoàn toàn bằng script trên GitHub Actions, **không dùng Clau
 
 `data/feed/dop-stats.json`: `{v: 1, days, first, last, dops: {<slug tên>: {name, totalStories, latestPublishedAt, latestStoryId, latestTitle, watch?}}}`. Tính trên toàn bộ Archive cho mọi DoP được nhắc tên và mọi tên trong watchlist (kể cả khi chưa có tin); `latestPublishedAt` là ngày đăng, hoặc giờ gom khi nguồn không ghi ngày hay ghi ngày sau lúc gom. Trang Watchlist (cột Latest story, Stories) và trang từng DoP đọc file này.
 
-**Mã nguồn trang (không cần build):** `index.html` (khung HTML), `css/app.css`, và 11 ES module trong `js/`: `state.js` (hằng số, trạng thái `D`/`ui`/`G`, hàm tiện ích, Saved, tải dữ liệu), `router.js` (khung trang, định tuyến hash, `inert`, một `<h1>`), `feed.js` (Latest, Tech, Film News, thẻ tin), `watchlist.js`, `archive.js` (Archive, Editor's Picks), `search.js`, `festivals.js`, `reader.js` (trang đọc, DOMPurify), `media.js` (Reels, Podcasts, player), `sources.js` (Sources & Methodology, Gather log, Saved), `main.js` (sự kiện, khởi động). Khi deploy, `scripts/publish.sh` gắn `?v=<commit>` vào đường dẫn module để trình duyệt không trộn file của hai lần deploy.
+**Mã nguồn trang (không cần build):** `index.html` (khung HTML), `css/app.css`, và 11 ES module trong `js/`: `state.js` (hằng số, trạng thái `D`/`ui`/`G`, hàm tiện ích, Saved, tải dữ liệu), `router.js` (khung trang, định tuyến hash, `inert`, một `<h1>`), `feed.js` (Home, sub tab, thẻ tin), `watchlist.js`, `archive.js` (Archive, Editor's Picks), `search.js`, `festivals.js`, `reader.js` (trang đọc, DOMPurify), `media.js` (Videos, Podcasts, player), `sources.js` (Sources & Methodology, Gather log, Saved), `main.js` (sự kiện, khởi động). Khi deploy, `scripts/publish.sh` gắn `?v=<commit>` vào đường dẫn module để trình duyệt không trộn file của hai lần deploy.
 
 **Kiểm thử (chạy trước mỗi lần publish, lỗi thì dừng):**
 
@@ -100,12 +100,12 @@ Giới hạn: Screen Daily, AFC, diễn đàn Cinematography.com và bài có pa
 
 ## Menu
 
-- **Thanh chính (7 trang):** Latest • Watchlist • Tech • Festivals & Awards • Reels • Podcasts | Film News. Vạch mảnh trước Film News tách luồng tin quay phim (`data/feed`) với luồng tin điện ảnh nói chung (`data/film`). Latest là trang chủ (logo cũng về đây).
+- **Thanh chính (5 trang):** Home • Festivals & Awards • Watchlist • Videos • Podcasts. Home là trang chủ (logo cũng về đây), tổng hợp cả tin quay phim (`data/feed`) lẫn tin điện ảnh nói chung (`data/film`). Videos gom mọi video YouTube/Vimeo của cả hai luồng (lọc Interviews, BTS, Masterclass, Breakdowns, New tech, News, Watchlist, Shorts).
 - **Góc phải thanh menu:** Search và Saved (có số bài đã lưu). Trên điện thoại thanh chính cuộn ngang, hai nút này luôn ở góc phải.
-- **Đầu trang Latest:** 6 nút lọc Interviews • BTS • Masterclass • Analysis • Film Projects • Industry News. Không chọn nút nào là xem toàn bộ; bấm một nút để lọc (`#latest-interviews`…), bấm lại để bỏ lọc.
+- **Sub tab của Home:** News • Interviews • BTS • Masterclass • Analysis • Film Projects • Tech (`#home-news`, `#home-interviews`… `#home-tech`). News gộp tin điện ảnh nói chung và Industry News. Bấm lại tab đang chọn để về Home; `#home-all` liệt kê mọi tin.
 - **Footer:** credits (nguồn tin, Wikipedia/Wikidata) + link repo; Archive • Editor's Picks • Sources • RSS (chế độ Admin thêm Gather Log). Search và Saved nằm cố định ở header nên không lặp lại ở footer.
 
-Không còn mục riêng cho Podcast (đã có trang Podcasts), Video (Reels), Industry news (nằm sẵn trong Latest) và Awards (gộp vào Festivals & Awards: khối **Awards news** gồm tin quay phim có nhãn Awards). Link cũ vẫn mở đúng chỗ: `#section-…`, `#interviews` → bộ lọc trong Latest; `#awards` → Festivals & Awards (cuộn tới Awards news); `#video` → Reels; `#podcast` → Podcasts; `#industry` → Latest. Nhãn loại trên mỗi tin cũng dẫn tới các trang này.
+Không còn mục riêng cho Podcast (đã có trang Podcasts), Video (Reels), Industry news (nằm sẵn trong Latest) và Awards (gộp vào Festivals & Awards: khối **Awards news** gồm tin quay phim có nhãn Awards). Link cũ vẫn mở đúng chỗ: `#section-…`, `#interviews` → bộ lọc trong Latest; `#awards` → Festivals & Awards (cuộn tới Awards news); `#video`, `#reels` → Videos; `#podcast` → Podcasts; `#industry`, `#film`, `#latest-industry` → News; `#tech` → `#home-tech`; `#latest-<loại>` → `#home-<loại>`; `#latest` → `#home-all`. Nhãn loại trên mỗi tin cũng dẫn tới các trang này.
 
 ## Festivals & Awards (liên hoan phim và giải thưởng)
 

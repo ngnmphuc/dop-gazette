@@ -74,18 +74,47 @@ server.listen(0, async () => {
       check(hs.length === 1, `#${r}: one visible h1 (${hs.join(" | ") || "none"})`);
     }
     // Every page shows its content (counts depend on what was gathered: warnings)
-    for (const [r, sel, what] of [["tech", "#listBody .it", "Tech stories"], ["reels", "#rlFeed .reel", "reels"], ["podcasts", "#podList .it, #podList li, #podList article", "podcast episodes"], ["film", "#listBody .it", "Film News stories"], ["watchlist", "#watchBody tr", "watchlist names"]]) {
+    for (const [r, sel, what] of [["home-tech", "#listBody .it", "Tech stories"], ["videos", "#rlFeed .reel", "videos"], ["podcasts", "#podList .it, #podList li, #podList article", "podcast episodes"], ["home-news", "#listBody .it", "News stories"], ["watchlist", "#watchBody tr", "watchlist names"]]) {
       await go(r, 1200);
       const n = await p.evaluate((sel) => document.querySelectorAll(sel).length, sel);
       check(n > 0, `#${r} shows ${what} (${n})`, r === "watchlist" ? "critical" : "warning");
     }
-    await go("latest");
+    // Navigation: Home, Festivals & Awards, Watchlist, Videos, Podcasts; Home's sub tabs in their order
+    await go("home", 900);
+    const navs = await p.evaluate(() => ({ nav: [...document.querySelectorAll("#navIn a")].map((a) => a.textContent).join("|"), pills: [...document.querySelectorAll("#homePills a")].map((a) => a.firstChild.textContent).join("|") }));
+    check(navs.nav === "Home|Festivals & Awards|Watchlist|Videos|Podcasts", `main navigation: ${navs.nav}`);
+    check(navs.pills === "News|Interviews|BTS|Masterclass|Analysis|Film Projects|Tech", `Home sub tabs: ${navs.pills}`);
+    await go("home-all");
     const nLatest = await p.evaluate(() => document.querySelectorAll("#listBody .it").length);
-    check(nLatest > 10, `Latest lists stories (${nLatest})`);
-    for (const c of ["interviews", "industry"]) {
-      await go("latest-" + c);
-      const ok = await p.evaluate((c) => document.querySelector(`#latestPills a[aria-current="true"]`) && document.querySelectorAll("#listBody .it").length > 0, c);
-      check(!!ok, `filter #latest-${c} works`);
+    check(nLatest > 10, `All stories lists stories (${nLatest})`);
+    for (const c of ["interviews", "news", "tech"]) {
+      await go("home-" + c);
+      const ok = await p.evaluate(() => !!document.querySelector('#latestPills a[aria-current="true"]') && document.querySelectorAll("#listBody .it").length > 0);
+      check(ok, `sub tab #home-${c} works`);
+    }
+    // News holds the film press and industry news; old addresses lead to the new pages
+    await go("home-news");
+    check(await p.evaluate(() => !!document.querySelector("#listBody .fzp")), "News includes the film press");
+    for (const [from, to] of [["latest-industry", "#home-news"], ["film", "#home-news"], ["tech", "#home-tech"], ["latest-bts", "#home-bts"], ["reels", "#videos"], ["latest", "#home-all"]]) {
+      await go(from, 500);
+      check((await p.evaluate(() => location.hash)).replace(/^#videos-.+/, "#videos") === to, `#${from} leads to ${to}`);
+    }
+    // Festivals & Awards: Upcoming first, nearest date first; line-ups on now/upcoming by date, then past; no
+    // artistic-contribution or other non-camera prizes among the camera prizes
+    await go("festivals", 1200);
+    const fo = await p.evaluate(() => { const up = document.getElementById("festUp"), lu = document.getElementById("festGrid"); return { first: !!up && !!lu && (up.compareDocumentPosition(lu) & Node.DOCUMENT_POSITION_FOLLOWING) > 0, prizes: document.getElementById("prizeAll").textContent }; });
+    check(fo.first, "Upcoming is above the line-ups");
+    check(!/artistic contribution|cam[eé]ra d.or/i.test(fo.prizes), "camera prizes hold no artistic-contribution or Caméra d'Or prize");
+    {
+      const fj = JSON.parse(fs.readFileSync(path.join(ROOT, "data/festivals.json"), "utf8"));
+      const st = (e) => { const t = Date.now(), s = Date.parse(e.start), en = Date.parse(e.end || e.start) + 864e5; return s && t < s ? 1 : s && t <= en ? 0 : 2; };
+      const cards = await p.evaluate(() => [...document.querySelectorAll("#festGrid .fcard h3 a")].map((a) => a.getAttribute("href").slice(10)));
+      const ed = cards.map((id) => fj.festivals.find((e) => e.id === id)).filter(Boolean);
+      let ordered = true;
+      for (let i = 1; i < ed.length; i++) { const a = ed[i - 1], b = ed[i], sa = st(a), sb = st(b); if (sa > sb || (sa === sb && (sa < 2 ? Date.parse(a.start) > Date.parse(b.start) : Date.parse(a.end || a.start) < Date.parse(b.end || b.start)))) { ordered = false; break; } }
+      check(ordered, `line-ups ordered: on now and upcoming by date, then past, most recent first (${ed.length})`);
+      const up = await p.evaluate(() => [...document.querySelectorAll("#festUp .uplist li:not(.up-mo)")].length);
+      check(up > 0 && up <= 8, `Upcoming shows the nearest ${up} (Show all for the rest)`);
     }
     await go("archive", 1200);
     check(await p.evaluate(() => /since/.test(document.getElementById("archiveInfo").textContent) && document.querySelectorAll("#archiveList details").length > 0), "archive lists days with counts");
@@ -173,7 +202,7 @@ server.listen(0, async () => {
     check(/Searched all/.test(note2) && !/failed/.test(note2), "Retry failed months loads it (" + note2.slice(0, 60) + ")");
     failingNow = false; await s5.close();
     // Each data file failing on its own: an error with a Retry that works, never an empty list or a zero
-    for (const [file, route, okSel] of [["/data/watchlist.json", "watchlist", "#watchBody tr td a"], ["/data/feed/latest.json", "latest", "#listBody .it"], ["/data/film/latest.json", "film", "#listBody .it"], ["/data/festivals.json", "festivals", "#festGrid .fcard"], ["/data/feed/state.json", "sources", "#gsBody tr td a"]]) {
+    for (const [file, route, okSel] of [["/data/watchlist.json", "watchlist", "#watchBody tr td a"], ["/data/feed/latest.json", "home-all", "#listBody .it"], ["/data/film/latest.json", "home-news", "#listBody .it"], ["/data/festivals.json", "festivals", "#festGrid .fcard"], ["/data/feed/state.json", "sources", "#gsBody tr td a"]]) {
       failing.add(file); failingNow = true;
       const fp = await ctx.newPage(); watch(fp);
       await fp.goto(base + "#" + route); await fp.waitForTimeout(1800);
@@ -192,7 +221,7 @@ server.listen(0, async () => {
     await sc.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
     const sp = await sc.newPage(); watch(sp);
     const swBase = base + "?sw=1";
-    await sp.goto(swBase + "#latest"); await sp.waitForTimeout(1500);
+    await sp.goto(swBase + "#home-all"); await sp.waitForTimeout(1500);
     await sp.evaluate(() => navigator.serviceWorker && navigator.serviceWorker.ready);
     await sp.reload(); await sp.waitForTimeout(1800); // second load goes through the worker and fills its data cache
     const live = await sp.evaluate(() => document.getElementById("uState").textContent);
@@ -313,7 +342,7 @@ server.listen(0, async () => {
     }
     // Back from a story returns to the same place in the list (mobile Chrome / Safari do not do it for hash pages):
     // the story that was at the top of the screen is there again
-    await m.goto(base + "#latest"); await m.waitForTimeout(1000);
+    await m.goto(base + "#home-all"); await m.waitForTimeout(1000);
     await m.evaluate(() => window.scrollTo(0, 1400)); await m.waitForTimeout(500);
     const topStory = () => m.evaluate(() => { const a = [...document.querySelectorAll('#listBody a[href^="#read-"]')].find((x) => x.getBoundingClientRect().height && x.getBoundingClientRect().top >= 0); return a ? a.getAttribute("href") + "@" + Math.round(a.getBoundingClientRect().top) : ""; });
     const s0 = await topStory();

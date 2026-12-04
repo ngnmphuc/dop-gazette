@@ -1,33 +1,33 @@
-// media.js: Reels (one live iframe at a time) and Podcasts with the persistent player.
+// media.js: Videos (one live iframe at a time) and Podcasts with the persistent player.
 // ES module, loaded by index.html without a build step.
-import { $, ALL, PLAY_SVG, dayPromises, esc, feedAll, fhay, filmAll, findFeed, ft, host, isSaved, loaded, p2, plural, reduce, safeUrl, slug, timeShort, toast, tt, tx, ui } from "./state.js";
-import { filmPanel, isTech, loadDay, olderDayKeys, readHref } from "./feed.js";
+import { $, inCat, ALL, PLAY_SVG, dayPromises, esc, feedAll, fhay, filmAll, findFeed, ft, host, isSaved, loaded, p2, plural, reduce, safeUrl, slug, timeShort, toast, tt, tx, ui } from "./state.js";
+import { everyAll, filmPanel, isTech, loadDay, olderDayKeys, readHref } from "./feed.js";
 import { appleEmbed, httpsUrl, rdItem, vimeoId, ytId } from "./reader.js";
 
 
 /* ---------- reels: the gathered videos, one per screen ----------
    Only the video on screen has a player (YouTube or Vimeo, muted autoplay unless sound is on); the others
    show their thumbnail. Swipe or scroll, arrow keys or j/k, Esc closes. */
-var RL_FILTERS=[["all","All"],["shorts","Shorts"],["watch","Watchlist"],["tech","Tech"],["film","Film News"]];
+// Videos gathers every YouTube/Vimeo story: the cinematography stream and the film press together
+var RL_FILTERS=[["all","All"],["interviews","Interviews"],["bts","BTS"],["masterclasses","Masterclass"],["analysis","Breakdowns"],["tech","New tech"],["news","News"],["watch","Watchlist"],["shorts","Shorts"]];
 var SND_ON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
 var SND_OFF='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="m17 9 5 6M22 9l-5 6"/></svg>';
 var PAUSE_SVG='<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1h2.2v8H2zM5.8 1H8v8H5.8z"/></svg>';
 var rl={open:false,sig:"",filter:"all",list:[],shown:0,cur:-1,io:null,sound:false,back:""};
 function isVid(x){return x.m==="v"&&(!!ytId(x.u)||!!vimeoId(x.u))}
 function isShort(x){return!!x.sh||/youtube\.com\/shorts\//.test(x.u||"")}
-function rlMatch(x,f){return f==="shorts"?isShort(x):f==="watch"?!!(x.n&&x.n.length):f==="tech"?isTech(x):true}
+function rlMatch(x,f){return f==="all"?true:f==="shorts"?isShort(x):f==="watch"?!!(x.n&&x.n.length):f==="tech"?isTech(x):f==="news"?!!x.fz||inCat(x,"industry"):inCat(x,f)}
 function thumbOf(x){var y=ytId(x.u);return safeUrl(x.i)||(y?"https://i.ytimg.com/vi/"+y+"/hqdefault.jpg":"")}
 function renderReels(p){
   var first=!rl.open;
   rl.open=true;document.documentElement.classList.add("reels-on");
-  if(first){var a=$("plAudio");if(a&&!a.paused){a.pause();toast("Podcast paused for Reels.")}}
-  // "All" and the other filters are cinematography videos; "Film news" is general film videos (trailers, interviews…)
-  var all=feedAll().filter(isVid),fv=filmAll().filter(isVid);
-  if(p&&rl.filter!=="film"&&!all.some(function(x){return x.id===p})&&fv.some(function(x){return x.id===p}))rl.filter="film";
-  $("rlChips").innerHTML=RL_FILTERS.map(function(f){var n=f[0]==="all"?all.length:f[0]==="film"?fv.length:all.filter(function(x){return rlMatch(x,f[0])}).length;return n||f[0]===rl.filter?'<button type="button" class="rl-chip" data-rf="'+f[0]+'" aria-pressed="'+(rl.filter===f[0])+'">'+f[1]+" <span>"+n+"</span></button>":""}).join("");
+  if(first){var a=$("plAudio");if(a&&!a.paused){a.pause();toast("Podcast paused for Videos.")}}
+  var all=everyAll().filter(isVid);
+  if(p&&!rl.list.some(function(x){return x.id===p})&&all.some(function(x){return x.id===p}))rl.filter="all";
+  $("rlChips").innerHTML=RL_FILTERS.map(function(f){var n=all.filter(function(x){return rlMatch(x,f[0])}).length;return n||f[0]===rl.filter?'<button type="button" class="rl-chip" data-rf="'+f[0]+'" aria-pressed="'+(rl.filter===f[0])+'">'+f[1]+" <span>"+n+"</span></button>":""}).join("");
   if(!first&&rl.sig===rl.filter+"|"+loaded)return;// a data refresh keeps the video that is playing
   rl.sig=rl.filter+"|"+loaded;
-  rl.list=rl.filter==="film"?fv:all.filter(function(x){return rlMatch(x,rl.filter)});
+  rl.list=all.filter(function(x){return rlMatch(x,rl.filter)});
   rlSoundBtn();
   var feed=$("rlFeed");rlStop();if(rl.io)rl.io.disconnect();feed.innerHTML="";rl.shown=0;
   if(!rl.list.length){feed.innerHTML='<p class="rl-empty">'+(loaded?"No videos here yet.":"Loading videos…")+"</p>";return}
@@ -70,7 +70,7 @@ function rlActivate(i){
   if(i>=rl.list.length-4)rlExtend();
   var box=$("rlFeed").querySelector('.reel[data-i="'+i+'"] .rl-media');
   if(box&&!$("rlFeed").querySelector(".rl-frame"))box.insertAdjacentHTML("beforeend",reelFrame(x));
-  try{history.replaceState(null,"","#reels-"+encodeURIComponent(x.id))}catch(e){}
+  try{history.replaceState(null,"","#videos-"+encodeURIComponent(x.id))}catch(e){}
 }
 // Virtual mounting: only the reel on screen has a player (one iframe at a time, rlStop removes the last one), and
 // only the reels within 3 of it keep their pictures loaded; farther ones drop them so long sessions stay light.

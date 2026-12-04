@@ -6,7 +6,7 @@ import { listSource, loadDay, olderDayKeys, renderList } from "./feed.js";
 import { issueUrl, renderWatchPanel } from "./watchlist.js";
 import { renderArchive } from "./archive.js";
 import { RELEVANCE, RELEVANCE_LABEL, RESEARCH, RESEARCH_LABEL, SPAGE, loadOlderSearch, loadSearchIndex, renderSearch, retrySearch } from "./search.js";
-import { renderAwardsNews } from "./festivals.js";
+import { renderAwardsNews, renderFestivals } from "./festivals.js";
 import { loadText, rdItem, rdMem, rdShowTr } from "./reader.js";
 import { POS_KEY, RATES, epById, fmtT, pl, plClose, plErr, plRestore, plSavePos, plSkip, plSync, plTimes, playEp, posAll, posPut, renderPods, renderReels, rl, rlActivate, rlClose, rlGo, rlSetSound } from "./media.js";
 import { renderSaved } from "./sources.js";
@@ -98,7 +98,6 @@ document.addEventListener("submit",function(e){
 $("listMore").addEventListener("click",function(){
   var base=listSource(ui.r).filter(function(x){return(ui.lang===ALL||(x.l||"en")===ui.lang)&&(!ui.lq||fhay(x).indexOf(ui.lq)>-1)});
   if(base.length>ui.lim){ui.lim+=PAGE;renderList(ui.r);return}
-  if(ui.r.v==="film")return;
   var older=olderDayKeys();if(!older.length)return;
   var k=older[0];
   loadDay(k).then(function(){ui.lim+=PAGE;if(viewOf(ui.r.v)==="list")renderList(ui.r)});
@@ -175,6 +174,8 @@ applyAdmin();
   window.addEventListener("resize",upd);upd();
 })();
 document.addEventListener("click",function(e){if(!e.target.closest||!e.target.closest("#adminExit"))return;try{localStorage.removeItem(ADMIN_KEY)}catch(e){}G.admin=false;applyAdmin();G.navSig="";refresh();toast("Admin mode is off.")});
+// Upcoming festivals: the first 8, then all
+document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("#festUpMore")){G.upAll=true;renderFestivals()}});
 // Follow / Following (Watchlist table and cinematographer pages): kept on this device, in the backup
 document.addEventListener("click",function(e){
   var b=e.target.closest&&e.target.closest("button.follow[data-follow]");

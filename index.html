@@ -47,23 +47,22 @@
 </header>
 <nav class="nav" aria-label="Main"><div class="wrap nav-bar"><div class="nav-in" id="navIn"></div><div class="nav-util" id="navUtil"></div></div></nav>
 <div class="wrap" id="errWrap" hidden><div class="errbar" role="alert"><span><b id="errHead"></b> <span id="errMsg"></span></span><button type="button" class="btn" id="errRetry">Retry</button></div></div>
-<div class="wrap"><div class="ticker"><span class="tk-l">Latest</span><div class="tk" id="tk"></div></div></div>
+<div class="wrap"><div class="ticker"><span class="tk-l">Newest</span><div class="tk" id="tk"></div></div></div>
 
 <main class="wrap">
   <section class="view" id="v-home" aria-labelledby="homeH1">
     <h1 class="vh" id="homeH1">The DoP Gazette: latest cinematography news</h1>
-    <nav class="pills" id="homePills" aria-label="Latest by type"></nav>
+    <nav class="pills" id="homePills" aria-label="Home sections"></nav>
     <div class="top">
       <div><div id="hero"></div><div class="subs" id="subs"></div></div>
       <aside class="side">
-        <div><h2 class="box-h"><span>Just in</span><a href="#latest">All ›</a></h2><ol class="latest" id="sideLatest"></ol></div>
+        <div><h2 class="box-h"><span>Just in</span><a href="#home-all">All ›</a></h2><ol class="latest" id="sideLatest"></ol></div>
         <div><h2 class="box-h"><span>Most mentioned DoPs</span><a href="#watchlist">Watchlist ›</a></h2><p class="sm" style="margin:-2px 0 4px">Past 7 days, among tracked DoPs</p><ol class="rank" id="rankList"></ol></div>
       </aside>
     </div>
     <section class="blk" id="festHomeBlk" hidden><div class="blk-h"><h2><a href="#festivals">At the festivals</a></h2><a class="all" href="#festivals">Festivals &amp; Awards ›</a></div><p class="blk-note">Competition line-ups with directors, cinematographers and prizes; what is coming up, festivals and awards.</p><div class="fwrap"><div class="fgrid" id="festHome" style="padding-top:4px"></div><div><h2 class="box-h"><span>Coming up</span><a href="#festivals">All ›</a></h2><ol class="upmini" id="upHome"></ol><h2 class="box-h mt"><span>Camera prizes</span></h2><ul class="prizes" id="prizeHome"></ul></div></div></section>
     <section class="blk"><div class="blk-h"><h2><a href="#watchlist">Watchlist in the news</a></h2><a class="all" href="#watchlist">See all ›</a></div><div class="cards" id="wlHome"></div></section>
     <div id="sections"></div>
-    <div id="filmHome"></div>
   </section>
 
   <section class="view" id="v-list" hidden inert>
@@ -84,7 +83,7 @@
         <div class="tbl"><table><thead><tr><th>Name</th><th>Other spellings</th><th>Last checked</th><th>Latest story</th><th class="n">Stories</th><th></th></tr></thead><tbody id="watchBody"></tbody></table></div>
       </details>
     </div>
-    <nav class="pills" id="latestPills" aria-label="Latest by type" hidden></nav>
+    <nav class="pills" id="latestPills" aria-label="Home sections" hidden></nav>
     <div id="listFest"></div>
     <div class="chips tchips" id="techChips" hidden aria-label="Technical topics"></div>
     <nav class="chips tchips" id="filmChips" hidden aria-label="Film news by type"></nav>
@@ -99,15 +98,15 @@
   <section class="view" id="v-festivals" hidden inert>
     <div class="pagehead"><h1>Festivals &amp; Awards</h1><span id="festSub"></span></div>
     <div class="chips" id="festTier" aria-label="Feature film or television"></div>
-    <div id="festLive"></div><div class="fwrap"><div><h2 class="box-h" style="margin-top:14px"><span>Line-ups</span></h2><div class="fgrid" id="festGrid"></div><div id="festNext"></div><section class="fup mt" id="festUp" aria-label="Upcoming festivals and awards"></section><section class="awn" id="festAwards" aria-label="Awards news"></section></div><aside><h2 class="box-h" style="margin-top:14px"><span>Camera prizes</span></h2><ul class="prizes" id="prizeAll"></ul><h2 class="box-h mt"><span>Festival news</span><a href="#film">Film News ›</a></h2><ol class="latest" id="festNews"></ol></aside></div>
+    <div id="festLive"></div><div class="fwrap"><div><section class="fup" id="festUp" aria-label="Upcoming festivals and awards"></section><h2 class="box-h mt"><span>Line-ups</span></h2><div class="fgrid" id="festGrid"></div><div id="festNext"></div><section class="awn" id="festAwards" aria-label="Awards news"></section></div><aside><h2 class="box-h" style="margin-top:14px"><span>Camera prizes</span></h2><ul class="prizes" id="prizeAll"></ul><h2 class="box-h mt"><span>Festival news</span><a href="#home-news">News ›</a></h2><ol class="latest" id="festNews"></ol></aside></div>
   </section>
 
   <section class="view" id="v-festival" hidden inert><div id="festBox"></div></section>
 
 
   <section class="view" id="v-article" hidden inert><div class="artwrap"><div id="artBox"></div><aside class="side" id="artSide"></aside></div></section>
-  <section class="view" id="v-reels" hidden inert aria-label="Reels">
-    <div class="rl-top"><button type="button" class="rl-btn" id="rlClose" aria-label="Close Reels"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><h1 class="rl-h">Reels</h1><div class="rl-chips" id="rlChips" aria-label="Filter videos"></div><button type="button" class="rl-btn" id="rlSound" aria-pressed="false"></button></div>
+  <section class="view" id="v-reels" hidden inert aria-label="Videos">
+    <div class="rl-top"><button type="button" class="rl-btn" id="rlClose" aria-label="Close Videos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><h1 class="rl-h">Videos</h1><div class="rl-chips" id="rlChips" aria-label="Filter videos"></div><button type="button" class="rl-btn" id="rlSound" aria-pressed="false"></button></div>
     <div class="rl-feed" id="rlFeed" tabindex="0"></div>
     <p class="rl-hint" id="rlHint" hidden>Swipe up for the next video</p>
     <div class="rl-nav"><button type="button" id="rlUp" aria-label="Previous video">▲</button><button type="button" id="rlDown" aria-label="Next video">▼</button></div>

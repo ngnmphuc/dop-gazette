@@ -8,11 +8,20 @@ import { wlNames } from "./watchlist.js";
 /* ---------- festivals ---------- */
 function dayOf(s){var m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s||"");return m?new Date(+m[1],+m[2]-1,+m[3]):null}
 function fStatus(e){var s=dayOf(e.start),en=dayOf(e.end)||s,now=new Date();if(!s)return e.status||"past";if(now<s)return"upcoming";var lim=new Date(en.getTime()+864e5);return now<lim?"now":"past"}
+// Not camera prizes, even when older data marks them so: artistic-contribution prizes (Berlin, Tokyo, Busan go to
+// editors, composers, designers or directors as often as DoPs), the Caméra d'Or (first feature), honorary awards
+var NOT_CAM=/artistic contribution|cam[eé]ra d.or|lifetime|honorary|career achievement|president'?s award|board of governors/i;
+function notCam(e){
+  if(e._nc)return;e._nc=1;
+  if(Array.isArray(e.cine))e.cine=e.cine.filter(function(c){return!NOT_CAM.test(c.a||"")});
+  (e.cats||[]).forEach(function(c){if(c.cine&&NOT_CAM.test(c.a||""))delete c.cine});
+}
 function festList(){
   var L=D.fest&&Array.isArray(D.fest.festivals)?D.fest.festivals.slice():[];
   var rank={now:0,upcoming:1,past:2};
-  L.forEach(function(e){e._st=fStatus(e)});
-  return L.sort(function(a,b){var r=rank[a._st]-rank[b._st];if(r)return r;if(a._st==="upcoming")return ts(a.start)-ts(b.start);return ts(b.end||b.start)-ts(a.end||a.start)});
+  L.forEach(function(e){e._st=fStatus(e);notCam(e)});
+  // On now and upcoming: nearest date first (by start); then the ones that have ended, most recent first
+  return L.sort(function(a,b){var r=rank[a._st]-rank[b._st];if(r)return r;if(a._st!=="past")return ts(a.start)-ts(b.start)||ts(a.end||a.start)-ts(b.end||b.start);return ts(b.end||b.start)-ts(a.end||a.start)});
 }
 function fRange(e){
   var s=dayOf(e.start),en=dayOf(e.end);if(!s)return"";
@@ -68,12 +77,14 @@ function upRow(e){
 function renderFestUp(){
   var U=upList().filter(tierOK),M=["January","February","March","April","May","June","July","August","September","October","November","December"];
   var dated=U.filter(function(e){return e.dates!=="postponed"&&dayOf(e.start)}).sort(function(a,b){return ts(a.start)-ts(b.start)}),tba=U.filter(function(e){return dated.indexOf(e)<0});
-  var html="",last="";
+  var html="",last="",LIM=8,all=dated.concat(tba),cut=G.upAll?all.length:LIM;
+  // Nearest first; the first 8, the rest behind "Show all"
+  if(!G.upAll){dated=dated.slice(0,LIM);tba=tba.slice(0,Math.max(0,LIM-dated.length))}
   dated.forEach(function(e){var s=dayOf(e.start),k=e.status==="now"?"Happening now":M[s.getMonth()]+" "+s.getFullYear();if(k!==last){html+='<li class="up-mo">'+esc(k)+"</li>";last=k}html+=upRow(e)});
   if(tba.length)html+='<li class="up-mo">Dates to be announced</li>'+tba.map(upRow).join("");
   var nA=U.filter(function(e){return e.tier==="A"}).length,nW=U.filter(function(e){return e.tier==="awards"}).length,nF=U.length-nW;
   var cnt=[nF?plural(nF,"festival","festivals"):"",nW?plural(nW,"awards ceremony","awards ceremonies"):""].filter(Boolean).join(" and ")||"Nothing";
-  $("festUp").innerHTML=D.fest?'<div class="fup-h"><h2 class="box-h"><span>Upcoming</span></h2></div>'+(html?'<ol class="uplist">'+html+"</ol>":'<p class="empty">Nothing coming up.</p>'):"";
+  $("festUp").innerHTML=D.fest?'<div class="fup-h"><h2 class="box-h"><span>Upcoming</span></h2></div>'+(html?'<ol class="uplist">'+html+"</ol>"+(all.length>cut?'<button type="button" class="more-btn" id="festUpMore">Show all upcoming ('+all.length+")</button>":""):'<p class="empty">Nothing coming up.</p>'):"";
 }
 // Poster (thumbnail of the film article's main image on Wikipedia) and genres of a festival film
 function posterHTML(f){var u=safeUrl(f.img);return u?'<img class="pst" src="'+esc(u)+'" alt="'+esc("Poster of "+f.t)+'" loading="lazy" decoding="async" referrerpolicy="no-referrer">':'<span class="pst none" aria-hidden="true">'+esc(String(f.t||"").split(/\s+/).filter(function(w){return/^[\p{L}\p{N}]/u.test(w)}).slice(0,2).map(function(w){return w.charAt(0).toUpperCase()}).join(""))+"</span>"}
@@ -144,9 +155,6 @@ function renderFestivals(){
   renderLiveList();
   var L=festList();
   $("festSub").textContent=D.fest?plural(L.length,"festival","festivals")+(D.fest.updatedAt?" · updated "+ago(ts(D.fest.updatedAt)):""):(loaded?"":"Loading…");
-  // Camerimage (the cinematographers' festival) leads while its latest edition is under 13 months old
-  var foc=L.filter(function(e){return e.focus&&Date.now()-ts(e.end||e.start)<400*864e5});
-  L=foc.concat(L.filter(function(e){return foc.indexOf(e)<0}));
   var allF={},byId={};cineIds={};L.concat(upList()).forEach(function(e){allF[e.id]=e.tier||"";byId[e.id]=byId[e.id]||e;if(isCineFest(e))cineIds[e.id]=1;if(e.media)byId[e.id].media=e.media});
   var ids=Object.keys(allF);
   var nAw=ids.filter(function(id){return allF[id]==="awards"}).length;

@@ -10,12 +10,12 @@ var REPO="https://github.com/ngnmphuc/dop-gazette";
 var CATS=[["interviews","Interviews","Interview"],["podcasts","Podcasts","Podcast"],["video","Video","Video"],["bts","Behind the Scenes","BTS"],["masterclasses","Masterclasses","Masterclass"],["analysis","Analysis","Analysis"],["projects","Film Projects","Project"],["awards","Awards","Awards"],["industry","Industry News","News"]];
 // Type filters at the top of Latest. Podcasts, video, awards and industry news have no filter: they have their own
 // pages (Podcasts, Reels, Festivals & Awards) or are simply Latest.
-var PILLS=[["interviews","Interviews"],["bts","BTS"],["masterclasses","Masterclass"],["analysis","Analysis"],["projects","Film Projects"],["industry","Industry News"]];
+var PILLS=[["news","News"],["interviews","Interviews"],["bts","BTS"],["masterclasses","Masterclass"],["analysis","Analysis"],["projects","Film Projects"],["tech","Tech"]];
 function isPill(c){return PILLS.some(function(p){return p[0]===c})}
 function pillLabel(c){for(var i=0;i<PILLS.length;i++)if(PILLS[i][0]===c)return PILLS[i][1];return""}
 // Where a story's type tag leads, and the name shown for it (breadcrumbs)
-function catHref(c){return isPill(c)?"#latest-"+c:c==="podcasts"?"#podcasts":c==="video"?"#reels":c==="awards"?"#awards":"#latest-industry"}
-function catCrumb(c){return isPill(c)?pillLabel(c):c==="podcasts"?"Podcasts":c==="video"?"Reels":c==="awards"?"Festivals & Awards":"Latest"}
+function catHref(c){return isPill(c)?"#home-"+c:c==="podcasts"?"#podcasts":c==="video"?"#videos":c==="awards"?"#awards":"#home-news"}
+function catCrumb(c){return isPill(c)?pillLabel(c):c==="podcasts"?"Podcasts":c==="video"?"Videos":c==="awards"?"Festivals & Awards":"News"}
 var TECH_TAGS=[["gear","New gear"],["dop","DoPs on technique"],["cam","Cameras"],["lens","Lenses"],["light","Lighting"],["color","Color & post"],["film","Film & formats"],["grip","Movement & grip"],["vp","Virtual production"]];
 var TECH_LABEL={gear:"New gear",cam:"Cameras",lens:"Lenses",light:"Lighting",color:"Color & post",film:"Film & formats",grip:"Movement & grip",vp:"Virtual production"};
 var KIND_LABEL={Interview:"Interview",Podcast:"Podcast",Video:"Video",BTS:"Behind the scenes",Masterclass:"Masterclass",Analysis:"Analysis",Project:"Film project",Awards:"Awards",News:"Industry news"};
@@ -41,7 +41,7 @@ var conn="connecting",loaded=false,seenF=null,fresh=new Set(),saved=loadSaved(),
 var toastTimer=0,lastPoll=0,polling=false;
 var reduce=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 // State that more than one module reassigns lives on G (a module cannot reassign another module's variables)
-var G={awAll:false,
+var G={awAll:false,upAll:false,
   navSig:"",
   tkIdx:0,
   rdFor:"",
@@ -172,7 +172,7 @@ function getJSON(p){
   });
 }
 // A clear message in place of the missing content, with a Retry that reloads only that file
-var LOAD_NAME={core:"The news",wl:"The watchlist",arts:"Editor’s Picks",film:"Film News",fest:"Festival line-ups",scope:"Source status",log:"The gather log",dst:"Archive-wide counts"};
+var LOAD_NAME={core:"The news",wl:"The watchlist",arts:"Editor’s Picks",film:"The film press",fest:"Festival line-ups",scope:"Source status",log:"The gather log",dst:"Archive-wide counts"};
 function loadErrHTML(key,tag){return"<"+(tag||"p")+' class="empty lerr" role="alert"><b>'+esc(LOAD_NAME[key]||"This data")+" could not be loaded.</b> "+'<button type="button" class="linkbtn" data-retry="'+esc(key)+'">Retry</button></'+(tag||"p")+">"}
 function retryLoad(key){
   if(key==="core"){loadAll();return}

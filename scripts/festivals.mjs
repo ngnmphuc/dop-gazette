@@ -17,10 +17,12 @@ const P = (...a) => path.join(ROOT, ...a);
 const UA = "DoPGazette/1.0 (https://github.com/ngnmphuc/dop-gazette; festival line-ups)";
 const API = "https://en.wikipedia.org/w/api.php";
 const DAY = 86400000;
-// Prizes that usually go to (or include) the cinematographer. The page shows the prize's real name.
-const CINE = /cinematograph|photography|artistic contribution|\bfrog\b|best camera/i;
-// honorary prizes for a body of work, and directing prizes ("Best Director: Multi-Camera")
-const NOT_CINE = /world cinema|lifetime|honorary|career|president'?s award|tribute|director|directing/i;
+// Cinematography prizes only. The page shows the prize's real name. "Artistic contribution" prizes (Berlin's
+// Silver Bear, Tokyo, Busan) go to editors, composers, designers or directors as often as to DoPs: not camera prizes.
+const CINE = /cinematograph|photography|\bfrog\b|best camera/i;
+// honorary prizes for a body of work, directing prizes ("Best Director: Multi-Camera", but not "Director of
+// Photography"), the Caméra d'Or (a first-feature prize) and artistic-contribution prizes
+const NOT_CINE = /world cinema|lifetime|honorary|career|president'?s award|tribute|director(?! of photography)|directing|cam[eé]ra d.or|artistic contribution/i;
 const isCine = (a) => CINE.test(a) && !NOT_CINE.test(a);
 const tidy = (a) => String(a).replace(/\s*,\s*\(/g, " (").replace(/\s+/g, " ").replace(/[\s,;:]+$/, "").trim();
 const AWARD_SECTION = /^(official )?awards?\b|awards and winners|^winners|^prizes|^palmar|^official selection awards|^main competition awards/i;
@@ -384,14 +386,13 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
       const fm = e.films.find((x) => key(x.t) === key(c.film));
       if (fm && !c.who && fm.dop.length) c.who = fm.dop.join(", ");
     }
-    // Camera prizes: cinematography awards always; "artistic contribution" only when it went to the film's DoP
+    // Camera prizes: cinematography awards only (a cinematographers' society: every category)
     e.cine = e.cine.filter((c) => {
-      if (c.soc) { delete c.soc; return true; } // a cinematographers' society: every category is a camera prize
-      if (/cinematograph|photograph|\bfrog\b|camera/i.test(c.a)) return true;
-      const fm = e.films.find((x) => key(x.t) === key(c.film));
-      const who = norm(c.who);
-      return !!fm && fm.dop.some((d) => who.includes(norm(d)));
+      if (c.soc) { delete c.soc; return true; }
+      return /cinematograph|photograph|\bfrog\b|camera/i.test(c.a) && !NOT_CINE.test(c.a);
     });
+    // Categories marked as camera prizes on the festival page follow the same rule
+    for (const c of e.cats || []) if (c.cine && NOT_CINE.test(c.a)) delete c.cine;
   }
 
   // 5. Status and order: on now → coming up → most recently finished

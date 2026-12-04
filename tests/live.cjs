@@ -35,9 +35,9 @@ const check = (ok, msg) => { if (!ok) fails.push(msg); console.log((ok ? "  ok  
     p.on("response", (r) => { const u = new URL(r.url()); if (u.host === host && r.status() >= 400) badReq.push(r.status() + " " + u.pathname); });
     const go = async (h, w = 2500) => { await p.goto(BASE + "#" + h); await p.waitForTimeout(w); };
     const errShown = () => p.evaluate(() => [...document.querySelectorAll(".lerr, #errWrap")].some((e) => !e.hidden && e.getClientRects().length));
-    await go("latest", 4000);
+    await go("home-all", 4000);
     const n = await p.evaluate(() => document.querySelectorAll("#listBody .it").length);
-    check(n > 10 && !(await errShown()), `Latest lists ${n} stories`);
+    check(n > 10 && !(await errShown()), `All stories lists ${n} stories`);
     await go("watchlist");
     const wl = await p.evaluate(() => ({ c: document.getElementById("watchCount").textContent, rows: document.querySelectorAll("#watchBody tr td a").length, scope: document.getElementById("wlScope").getAttribute("data-scope") }));
     check(+wl.c > 0 && wl.rows > 0 && !(await errShown()), `Watchlist: ${wl.c} names, ${wl.rows} rows, counts ${wl.scope}`);
@@ -54,12 +54,12 @@ const check = (ok, msg) => { if (!ok) fails.push(msg); console.log((ok ? "  ok  
     check(await p.evaluate(() => document.querySelectorAll("#festGrid .fcard").length > 0) && !(await errShown()), "Festivals & Awards lists line-ups");
     await go("sources", 3500);
     check(await p.evaluate(() => document.querySelectorAll("#gsBody tr td a").length > 0) && !(await errShown()), "Sources lists the sources");
-    for (const r of ["tech", "reels", "podcasts", "film"]) { await go(r, 2000); check(!(await errShown()), `#${r} loads without an error message`); }
+    for (const r of ["home-tech", "videos", "podcasts", "home-news"]) { await go(r, 2000); check(!(await errShown()), `#${r} loads without an error message`); }
     check(errs.length === 0, "no JavaScript errors" + (errs.length ? ": " + errs.slice(0, 3).join(" | ") : ""));
     check(badReq.length === 0, "no failed requests to the site" + (badReq.length ? ": " + [...new Set(badReq)].slice(0, 5).join(", ") : ""));
     // 3. Phone
     const m = await (await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true })).newPage();
-    for (const r of ["latest", "watchlist", "festivals", "search"]) {
+    for (const r of ["home", "watchlist", "festivals", "search"]) {
       await m.goto(BASE + "#" + r); await m.waitForTimeout(2000);
       const w = await m.evaluate(() => document.documentElement.scrollWidth);
       check(w <= 392, `phone #${r}: no sideways scroll (${w}px)`);
