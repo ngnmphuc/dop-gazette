@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       entries:
-        description: 'Entries separated by ";": "Name | URL" (a feed or a home page) or "pod: Podcast name"'
+        description: 'Entries separated by ";": "Name | URL" (a feed or a home page) , "pod: Podcast name" or "page: URL"'
         required: true
 permissions:
   contents: read

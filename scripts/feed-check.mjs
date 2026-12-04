@@ -46,9 +46,23 @@ async function pod(term) {
     console.log(`  "${p.collectionName}" by ${p.artistName} · id ${p.collectionId} · ${p.feedUrl || ""} · ${extra}`);
   }
 }
+// "page: URL": status, links and the lines that name cameras, lenses or film stocks (for data sources that are pages)
+async function page(url) {
+  console.log(`\n## page: ${url}`);
+  const r = await get(url);
+  console.log(`  ${r.status} ${r.url} ${r.type}${r.err ? " " + r.err : ""} · ${r.body.length} bytes`);
+  const text = r.body.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ");
+  const links = [...new Set([...r.body.matchAll(/href="([^"]+)"/g)].map((m) => m[1]))].filter((h) => !/\.(css|js|png|jpg|svg|ico)(\?|$)/.test(h)).slice(0, 60);
+  console.log("  links: " + links.join(" "));
+  const lines = text.replace(/<(br|\/p|\/div|\/li|\/tr|\/h\d|\/dd|\/dt)[^>]*>/gi, "\n").replace(/<[^>]+>/g, " ").split("\n").map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean);
+  lines.filter((l) => /camera|lens|negative|film stock|format|aspect|cinematograph|laboratory|printed/i.test(l)).slice(0, 40).forEach((l) => console.log("  | " + l.slice(0, 200)));
+  const m = r.body.match(/<(?:main|article)[\s\S]{0,4000}/i);
+  if (m) console.log("  HTML: " + m[0].replace(/\s+/g, " ").slice(0, 2500));
+}
 for (const arg of process.argv.slice(2)) {
   const s = arg.trim();
   if (!s) continue;
   if (/^pod:/i.test(s)) await pod(s.replace(/^pod:\s*/i, ""));
+  else if (/^page:/i.test(s)) await page(s.replace(/^page:\s*/i, ""));
   else { const [name, url] = s.includes("|") ? s.split("|").map((x) => x.trim()) : [s, s]; await check(name, url); }
 }
