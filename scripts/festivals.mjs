@@ -427,7 +427,10 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     const age = now.getTime() - Date.parse(c.sowAt || 0);
     return !c.sowAt || age > (c.sow ? 60 : 30) * DAY;
   });
-  let sowReq = 0, sowHit = 0;
+  // A time budget too: the site is slow at times, and the whole festivals step must end well inside its limit
+  let sowReq = 0, sowHit = 0, sowFail = 0;
+  const sowEnd = Date.now() + 45000;
+  const sowStop = () => sowReq >= 120 || Date.now() > sowEnd || sowFail >= 3;
   const sowOne = async (t) => {
     const c = cache.films[t];
     const fy = +(/\((\d{4})\b[^)]*\)\s*$/.exec(c.page) || [])[1];
@@ -435,12 +438,13 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     const slug = sowSlug(c.page);
     if (!slug) { c.sowAt = iso(now); return; }
     for (const y of ys) {
-      if (sowReq >= 120) return; // the rest next run (sowAt not set)
+      if (sowStop()) return; // the rest next run (sowAt not set)
       sowReq++; stats.req++;
       const url = "https://shotonwhat.com/" + slug + "-" + y;
-      const r = await fetch(url, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(15000) });
+      let r;
+      try { r = await fetch(url, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(8000) }); } catch (e) { sowFail++; throw e; }
       if (r.status === 404) { await r.text().catch(() => ""); continue; }
-      if (!r.ok) throw new Error("HTTP " + r.status);
+      if (!r.ok) { sowFail++; throw new Error("HTTP " + r.status); }
       const html = await r.text();
       const d = parseSow(html);
       const people = [...(c.dop || []), ...(c.dir || [])].map((n) => norm(n)).filter(Boolean);
@@ -450,12 +454,12 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
       c.sowAt = iso(now);
       return;
     }
-    if (sowReq < 120) { delete c.sow; c.sowAt = iso(now); }
+    if (!sowStop()) { delete c.sow; c.sowAt = iso(now); }
   };
   const sowRes = await pool(sowDue.slice(0, 80).map((t) => () => sowOne(t)), 2);
   const sowErr = sowRes.filter((x) => !x.ok).length;
   if (sowErr) stats.errs.push(`shotonwhat: ${sowErr} pages failed`);
-  log(`ShotOnWhat: ${sowReq} requests, ${sowHit} films found${sowErr ? ", " + sowErr + " failed" : ""}`);
+  log(`ShotOnWhat: ${sowReq} requests, ${sowHit} films found${sowErr ? ", " + sowErr + " failed" : ""}, ${sowDue.length} films due, ${Math.round((Date.now() - sowEnd + 45000) / 1000)} s`);
   // Drop cache entries no edition uses any more
   for (const t of Object.keys(cache.films)) if (!titles.includes(t)) delete cache.films[t];
 
