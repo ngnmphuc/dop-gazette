@@ -642,3 +642,11 @@ td.lim{min-width:200px;max-width:340px;line-height:1.45}
 .circ{margin-top:4px;font-size:13px;line-height:1.55}.circ em{font-style:normal;color:var(--mute);margin-right:4px}.circ .tw{color:var(--gold-ink,var(--brand));font-weight:600}
 .tnews{margin:6px 0 0;padding-left:16px;font-size:13px;line-height:1.45}.tnews li{margin:2px 0}
 .rels{display:block}
+
+/* Drawn thumbnails for stories without a picture */
+.pic.g{background:none}
+.gen{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:10px 12px;background:linear-gradient(135deg,hsl(var(--gh) 38% 30%),hsl(calc(var(--gh) + 28) 42% 18%));color:#FFFFFF;overflow:hidden}
+.gen-l{font:700 clamp(34px,7vw,88px)/.9 var(--f-head);letter-spacing:-.02em;opacity:.95}
+.gen-s{font:700 10.5px/1.2 var(--f-body);letter-spacing:.08em;text-transform:uppercase;opacity:.85;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it.row .gen-l,.it.card .gen-l,.it.sub .gen-l{font-size:44px}
+.it.hero .gen-l{font-size:110px}

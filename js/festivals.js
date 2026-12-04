@@ -110,7 +110,12 @@ function filmFacts(wp,t,year){
   if(fi.svod)rl.push("<span><em>Streaming</em> "+rd(fi.svod)+(fi.on?" · "+esc(fi.on):"")+"</span>");
   // Release dates by country (Wikidata), the earliest first
   var rels=rl.length?'<div class="fx rel">'+rl.join("")+(fi.wts?'<a class="fx-src" href="https://whentostream.com/'+esc(fi.wts)+'" target="_blank" rel="noopener noreferrer">When To Stream ›</a>':"")+"</div>":"";
-  var kit=((fi.kit||[]).length?'<div class="fx kit"><em>Camera &amp; lenses</em> '+esc(fi.kit.join(" · "))+' <span class="fx-src">(Wikipedia)</span></div>':"")+rels;
+  // What the Wikipedia article names, sorted into camera, lenses and negative (film stock, gauge or format)
+  var NEG=/kodak|fuji|ektachrome|double-x|tri-x|\bmm\b|\d ?mm (?:film|stock|negative|format|celluloid)|^(?:super )?\d+ ?mm$|vistavision|ultra panavision 70|techniscope|imax (?:65|70)/i;
+  var LENS=/lens|cooke|zeiss|leica|summilux|summicron|thalia|ang[ée]nieux|optimo|hawk|baltar|atlas|kowa|lomo|k-?35|primo|ultra vista|sphero|[cet]-series|anamorphic/i;
+  var kc=[],kl=[],kn=[];(fi.kit||[]).forEach(function(k){var L=NEG.test(k)?kn:LENS.test(k)?kl:kc;if(L===kc)k=k.replace(/\s+(?:film\s+)?cameras?$/i,"");var n=k.toLowerCase().replace(/[\s-]/g,"");if(!L.some(function(y){return y.toLowerCase().replace(/[\s-]/g,"")===n}))L.push(k)});
+  var krows=[["Camera",kc],["Lenses",kl],["Negative",kn]].filter(function(z){return z[1].length}).map(function(z){return'<div class="fx kit"><em>'+z[0]+"</em> "+esc(z[1].join(" · "))+"</div>"}).join("");
+  var kit=(krows?krows.replace(/<\/div>$/,' <span class="fx-src">(Wikipedia)</span></div>'):"")+rels;
   var q=encodeURIComponent((t||"")+" "+(year||"")+" official trailer");
   L.push(fi.yt?'<a href="https://www.youtube.com/watch?v='+esc(fi.yt)+'" target="_blank" rel="noopener noreferrer">Trailer ›</a>':'<a href="https://www.youtube.com/results?search_query='+q+'" target="_blank" rel="noopener noreferrer" title="Search YouTube">Find trailer ›</a>');
   if(fi.im){L.push('<a href="https://www.imdb.com/title/'+esc(fi.im)+'/" target="_blank" rel="noopener noreferrer">IMDb ›</a>');L.push('<a href="https://www.imdb.com/title/'+esc(fi.im)+'/technical/" target="_blank" rel="noopener noreferrer">Tech specs ›</a>')}

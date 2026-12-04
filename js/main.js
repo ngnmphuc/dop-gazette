@@ -144,7 +144,9 @@ document.addEventListener("error",function(e){
   if(img.id==="plArt"){img.remove();return}
   if(img.closest(".reel")){img.style.visibility="hidden";return}
   var box=img.closest(".pic");if(!box)return;
-  var art=box.closest(".it");box.remove();if(art)art.classList.add("noimg");
+  // A picture that fails to load is replaced by the drawn one
+  var art=box.closest(".it"),g=box.getAttribute("data-gen");
+  if(g){img.outerHTML=g;box.classList.add("g")}else{box.remove();if(art)art.classList.add("noimg")}
 },true);
 var tkEl=$("tk");
 ["mouseenter","focusin"].forEach(function(ev){tkEl.addEventListener(ev,function(){G.tkHold=true})});

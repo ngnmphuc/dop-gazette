@@ -9,11 +9,20 @@ import { epHTML } from "./media.js";
 
 /* ---------- story blocks ---------- */
 function arrive(id){return fresh.has(id)?" arrive":""}
+// A story without a picture gets a drawn one: the first letter of its headline on a colour taken from the outlet
+// (the same outlet, the same colour), with the outlet's name
+function genPic(x){
+  var t=String(tt(x)||"").replace(/^[^\p{L}\p{N}]+/u,""),l=(t.match(/^[\p{L}\p{N}]/u)||["·"])[0].toUpperCase();
+  var s=String(x.s||x.d||""),h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%360;
+  return'<span class="gen" style="--gh:'+h+'"><span class="gen-l">'+esc(l)+'</span><span class="gen-s">'+esc(s.replace(/ ↗$/,"").slice(0,40))+"</span></span>";
+}
 function pic(x,big){
-  var img=safeUrl(x.i);if(!img)return"";
+  var img=safeUrl(x.i);
   var md=x.m==="v"?'<span class="md">'+PLAY_SVG+" Video</span>":x.m==="a"?'<span class="md">Podcast'+(x.du?" · "+esc(x.du):"")+"</span>":"";
+  if(!img)return x.m==="a"?"":'<a class="pic g" href="'+readHref(x)+'" tabindex="-1" aria-hidden="true">'+genPic(x)+md+"</a>";
   var inner='<img src="'+esc(img)+'" alt="" loading="'+(big?"eager":"lazy")+'" decoding="async" referrerpolicy="no-referrer">'+md;
-  return'<a class="pic'+(x.m==="a"?" sq":"")+'" href="'+readHref(x)+'" tabindex="-1" aria-hidden="true">'+inner+"</a>";
+  // The drawn picture travels with the real one, for when that one fails to load
+  return'<a class="pic'+(x.m==="a"?" sq":"")+'" href="'+readHref(x)+'" tabindex="-1" aria-hidden="true"'+(x.m==="a"?"":' data-gen="'+esc(genPic(x))+'"')+">"+inner+"</a>";
 }
 // Stories open in the site's reader (#read-id); the source name in the meta line links to the original page
 function readHref(x){return"#read-"+encodeURIComponent(x.id)}
@@ -304,4 +313,4 @@ function isTech(x){return!!(x.tg&&x.tg.length)}
 function techMatch(x,t){if(!isTech(x))return false;if(t==="all")return true;if(t==="dop")return!!(x.n&&x.n.length)||["Interview","BTS","Masterclass","Podcast","Analysis"].indexOf(x.k)>-1;return x.tg.indexOf(t)>-1}
 function techTagsTxt(x){return(x.tg||[]).map(function(t){return TECH_LABEL[t]}).filter(Boolean).join(" · ")}
 
-export { projStage, projectsAll, trending, STAGES, byTime, uniq, everyAll, homeAll, isReview, isBox, isCraft, subList, isNotable, newestNotable, arrive, pic, readHref, titleA, srcA, origHTML, metaHTML, heroHTML, subHTML, leadHTML, rowHTML, cardHTML, latestLi, justIn, byDay, FILM_NOTE, filmPanel, topPicks, renderHome, listSource, chipsHTML, renderList, olderDayKeys, vnDayOf, loadDay, isTech, techMatch, techTagsTxt };
+export { genPic, projStage, projectsAll, trending, STAGES, byTime, uniq, everyAll, homeAll, isReview, isBox, isCraft, subList, isNotable, newestNotable, arrive, pic, readHref, titleA, srcA, origHTML, metaHTML, heroHTML, subHTML, leadHTML, rowHTML, cardHTML, latestLi, justIn, byDay, FILM_NOTE, filmPanel, topPicks, renderHome, listSource, chipsHTML, renderList, olderDayKeys, vnDayOf, loadDay, isTech, techMatch, techTagsTxt };
