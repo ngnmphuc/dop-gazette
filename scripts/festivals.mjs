@@ -139,7 +139,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
       for (const g of grid) {
         // Every category of a cinematographers' society (ASC: features, series, documentaries, music videos)
         if (f.allCine || ((reC.test(g.a) || isCine(g.a)) && !NOT_CINE.test(g.a))) {
-          for (const it of g.items) ed.cine.push({ a: g.a, who: it.who, film: it.films[0] || "", winner: it.winner });
+          for (const it of g.items) ed.cine.push({ a: g.a, who: it.who, film: it.films[0] || "", winner: it.winner, soc: f.allCine || undefined });
         }
         const w = g.items.find((x) => x.winner);
         if (w && ed.winners.length < 14) ed.winners.push({ a: g.a, films: w.films, who: w.who });
@@ -386,6 +386,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     }
     // Camera prizes: cinematography awards always; "artistic contribution" only when it went to the film's DoP
     e.cine = e.cine.filter((c) => {
+      if (c.soc) { delete c.soc; return true; } // a cinematographers' society: every category is a camera prize
       if (/cinematograph|photograph|\bfrog\b|camera/i.test(c.a)) return true;
       const fm = e.films.find((x) => key(x.t) === key(c.film));
       const who = norm(c.who);
