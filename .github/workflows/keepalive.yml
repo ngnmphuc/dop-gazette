@@ -36,6 +36,22 @@ jobs:
           REPO: ${{ github.repository }}
         run: |
           end=$(( $(date -u +%s) + 330 * 60 ))
+          check() { # check <slot epoch> <mode>: dispatch a gather run if none started since the slot
+            since=$(date -u -d @$1 +%Y-%m-%dT%H:%M:%SZ)
+            started=$(gh api "repos/$REPO/actions/workflows/update.yml/runs?per_page=20" \
+              -q "[.workflow_runs[] | select(.created_at >= \"$since\" and .event != \"push\")] | length" 2>/dev/null || echo 0)
+            if [ "${started:-0}" -gt 0 ]; then
+              echo "  a gather run started after $since: nothing to do"
+            else
+              echo "  no gather run since $since: starting a $2 run"
+              gh api -X POST "repos/$REPO/actions/workflows/update.yml/dispatches" -f ref=main -f "inputs[mode]=$2" || echo "  dispatch failed"
+            fi
+          }
+          # A watcher that replaces another one just after a slot checks that slot too (it would otherwise wait
+          # for the next one and leave a 30-minute gap)
+          now=$(date -u +%s); prev=$(( now / 1800 * 1800 ))
+          if [ $(( now - prev )) -lt 120 ]; then sleep $(( prev + 120 - now )); fi
+          echo "$(date -u +%H:%M) checking the last slot $(date -u -d @$prev +%H:%M) UTC"; check "$prev" full
           while [ "$(date -u +%s)" -lt "$end" ]; do
             live=$(gh api "repos/$REPO/contents/data/live.json?ref=data" -q .content 2>/dev/null | base64 -d 2>/dev/null | jq -r '.live // false' 2>/dev/null || echo false)
             step=1800; grace=120
@@ -47,13 +63,5 @@ jobs:
             [ $(( slot + grace )) -lt "$end" ] || break
             echo "$(date -u +%H:%M) live=$live; next slot $(date -u -d @$slot +%H:%M) UTC ($mode)"
             sleep $(( slot - now + grace ))
-            since=$(date -u -d @$slot +%Y-%m-%dT%H:%M:%SZ)
-            started=$(gh api "repos/$REPO/actions/workflows/update.yml/runs?per_page=20" \
-              -q "[.workflow_runs[] | select(.created_at >= \"$since\" and .event != \"push\")] | length" 2>/dev/null || echo 0)
-            if [ "${started:-0}" -gt 0 ]; then
-              echo "  a gather run started after $since: nothing to do"
-            else
-              echo "  no gather run since $since: starting a $mode run"
-              gh api -X POST "repos/$REPO/actions/workflows/update.yml/dispatches" -f ref=main -f "inputs[mode]=$mode" || echo "  dispatch failed"
-            fi
+            check "$slot" "$mode"
           done
