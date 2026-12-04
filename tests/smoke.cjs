@@ -60,7 +60,14 @@ server.listen(0, async () => {
     await go("home", 1500);
     check(await p.evaluate(() => document.querySelectorAll("#v-home .it").length > 5), "home lists stories");
     check(await p.evaluate(() => !/Loading/.test(document.getElementById("uRun").textContent) && /Updated/.test(document.getElementById("uRun").textContent)), "header shows the last update");
-    check(await p.evaluate(() => [...document.querySelectorAll(".admin-only")].every((e) => e.hidden || !e.getClientRects().length)), "owner-only tools hidden for the public");
+    // Owner-only parts are not in the public page at all (they live in <template> until admin mode)
+    check(await p.evaluate(() => !document.querySelector(".admin-el, #addForm, #adminExit, #domBody, a[href='#log']")), "owner-only tools are absent from the public page");
+    // Admin mode adds them; Exit removes them again
+    await p.goto(base + "?admin=1#watchlist"); await p.waitForTimeout(900);
+    check(await p.evaluate(() => !!document.querySelector("#addForm") && !!document.querySelector("#adminExit") && !!document.querySelector("#footLinks a[href='#log']")), "admin mode shows the owner tools");
+    await p.click("#adminExit"); await p.waitForTimeout(300);
+    check(await p.evaluate(() => !document.querySelector(".admin-el, #addForm, #adminExit")), "Exit removes the owner tools");
+    await go("home", 900);
     for (const r of ["latest", "watchlist", "tech", "festivals", "reels", "podcasts", "film", "search", "archive", "saved", "sources", "log", "archive-picks", "latest-bts", "latest-projects", "dop-roger-deakins"]) {
       await go(r);
       const hs = await h1();
@@ -87,6 +94,27 @@ server.listen(0, async () => {
     await go("search", 1500); await p.fill("#sq", word); await p.waitForTimeout(1500);
     check(await p.evaluate(() => document.querySelectorAll("#searchBody .it").length > 0), `search finds “${word}”`);
     check(await p.evaluate(() => /Searched (all \d+ months?|\d+\/\d+ months)/.test(document.getElementById("searchNote").textContent)), "search shows its coverage");
+    // An old story (outside the 400 newest the page holds) is found under each of the 6 filters and the 3 sort orders
+    {
+      const latestIds = new Set(JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/latest.json"), "utf8")).map((x) => x.id));
+      const ms = JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/search/index.json"), "utf8")).months.map((m) => m[0]).sort();
+      let old = null;
+      for (const mo of ms) { old = JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/search", mo + ".json"), "utf8")).find((e) => !latestIds.has(e.id) && (e.rt || []).length && /[A-Za-z]{4,}.*[A-Za-z]{4,}/.test(e.t)); if (old) break; }
+      if (!old) check(false, "no story outside the newest 400 to search for", "warning");
+      else {
+        const q = old.t.replace(/[^\p{L}\p{N} ]+/gu, " ").split(/\s+/).filter((w) => w.length > 3).slice(0, 5).join(" ");
+        const setF = async (sel, v) => { await p.evaluate(([s, v]) => { const e = document.getElementById(s); e.value = v; e.dispatchEvent(new Event("change", { bubbles: true })); }, [sel, v]); await p.waitForTimeout(500); return p.evaluate(([s, v]) => document.getElementById(s).value === v, [sel, v]); };
+        const found = () => p.evaluate((id) => !!document.querySelector('#searchBody a[href="#read-' + id + '"]'), old.id);
+        await go("search", 1200); await p.fill("#sq", q); await p.waitForTimeout(3500);
+        const res = [];
+        for (const [sel, v] of [["sfK", old.k], ["sfRl", old.rl], ["sfRt", "rt:" + old.rt[0]], ["sfL", old.l || "en"], ["sfSrc", old.s], ["sfWhen", "365"]]) {
+          const set = await setF(sel, v); res.push(sel + (set && (await found()) ? " ok" : set ? " MISS" : " no-option")); await setF(sel, "");
+        }
+        for (const v of ["rel", "p", "d"]) { await setF("sfSort", v); res.push("sort " + v + ((await found()) ? " ok" : " MISS")); }
+        await setF("sfSort", "rel");
+        check(!res.some((r) => / MISS| no-option/.test(r)), `old story ${old.id} (${old.d}) found with each filter and sort: ${res.join(", ")}`);
+      }
+    }
     // An archive story opens from its id
     const id = await p.evaluate(() => { const a = document.querySelector('#searchBody a[href^="#read-"]'); return a ? a.getAttribute("href").slice(6) : ""; });
     await go("read-" + id, 1500);
@@ -202,6 +230,16 @@ server.listen(0, async () => {
     check(/v=deploy2/.test(off2.src || "") && off2.n > 10 && !jsErr.length, `offline after the deploy: same-version modules from cache (${off2.src}, ${off2.n} stories)`);
     await sc.setOffline(false); allDataDown = false; failingNow = false; newVersion = "";
     await sc.close();
+    // The page without JavaScript (what crawlers and link previews read): no owner tools, no error sentence, no
+    // image without a source, and the footer credits with the repository link
+    const nj = await b.newContext({ javaScriptEnabled: false });
+    const np = await nj.newPage(); await np.goto(base); await np.waitForTimeout(300);
+    const st = await np.evaluate(() => { const t = document.body.innerText; return { adminText: /Admin mode|Add a cinematographer|Issues from other GitHub|Gather Log|New domains spotted/.test(document.body.textContent) || !!document.querySelector("#addForm, #adminExit, #domBody, #plArt"), err: /could not be loaded|Check your connection/i.test(document.body.textContent), emptyImg: [...document.images].filter((i) => !i.getAttribute("src")).length, credits: /original publishers/.test(document.querySelector("footer").textContent) && !!document.querySelector('footer a[href="https://github.com/ngnmphuc/dop-gazette"]') }; });
+    check(!st.adminText, "no-JS page: no owner-only text or controls");
+    check(!st.err, "no-JS page: no error sentence in the static page");
+    check(st.emptyImg === 0, `no-JS page: no <img> without a source (${st.emptyImg})`);
+    check(st.credits, "no-JS page: footer credits and repository link");
+    await nj.close();
     } // end of the full-only checks
     // Phone (390 px): no sideways scrolling, and no element sticking out of the screen outside its own scroll box
     const mc = await b.newContext({ serviceWorkers: "block", viewport: { width: 390, height: 844 }, isMobile: true });
@@ -223,6 +261,20 @@ server.listen(0, async () => {
       });
       check(w <= 392 && !wide.length, `phone #${r}: no horizontal overflow (${w}px${wide.length ? "; " + wide.join(", ") : ""})`);
     }
+    // Back from a story returns to the same place in the list (mobile Chrome / Safari do not do it for hash pages):
+    // the story that was at the top of the screen is there again
+    await m.goto(base + "#latest"); await m.waitForTimeout(1000);
+    await m.evaluate(() => window.scrollTo(0, 1400)); await m.waitForTimeout(500);
+    const topStory = () => m.evaluate(() => { const a = [...document.querySelectorAll('#listBody a[href^="#read-"]')].find((x) => x.getBoundingClientRect().height && x.getBoundingClientRect().top >= 0); return a ? a.getAttribute("href") + "@" + Math.round(a.getBoundingClientRect().top) : ""; });
+    const s0 = await topStory();
+    if (s0 && (await m.evaluate(() => scrollY)) > 1000) {
+      await m.evaluate(() => { const a = [...document.querySelectorAll('#listBody .it a[href^="#read-"]')].find((x) => { const r = x.getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight; }); a.click(); });
+      await m.waitForTimeout(900);
+      await m.goBack(); await m.waitForTimeout(2000);
+      const s1 = await topStory();
+      const [h0, t0] = s0.split("@"), [h1, t1] = s1.split("@");
+      check(h0 === h1 && Math.abs(t0 - t1) < 30, `phone: back from a story restores the list position (${s0} → ${s1})`);
+    } else check(false, "phone: back-from-story check could not scroll the list", "warning");
     check(errs.length === 0, "no JavaScript errors" + (errs.length ? ": " + errs.slice(0, 3).join(" | ") : ""));
     check(badReq.length === 0, "no failed requests to the site" + (badReq.length ? ": " + [...new Set(badReq)].slice(0, 5).join(", ") : ""));
   } catch (e) { fails.push("smoke test crashed: " + e.message); console.log(e); }

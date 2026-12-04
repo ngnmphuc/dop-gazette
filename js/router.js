@@ -126,17 +126,38 @@ function renderView(){
   document.title=t?t+" · The DoP Gazette":"The DoP Gazette";
 }
 function refresh(){renderNav();renderTicker();renderView();renderChrome()}
+// Scroll position (and list length) per page, so going back from a story returns to where the reader was
+// (mobile Chrome and Safari do not restore it for hash pages that re-render)
+var SCR={};
+try{SCR=JSON.parse(sessionStorage.getItem("dgScroll")||"{}")||{}}catch(e){}
+try{if("scrollRestoration" in history)history.scrollRestoration="manual"}catch(e){}
+var scrT=0;
+function curKey(){return location.hash||"#home"}
+// The story nearest the top of the screen is kept as an anchor: images or blocks that settle after the list is
+// drawn again would shift a plain pixel position
+function topAnchor(){var as=document.querySelectorAll('main section:not([hidden]) a[href^="#read-"]');for(var i=0;i<as.length;i++){var r=as[i].getBoundingClientRect();if(r.height&&r.top>=0)return{a:as[i].getAttribute("href"),o:Math.round(r.top)}}return null}
+window.addEventListener("scroll",function(){if(ui.r&&ui.r.v==="read")return;var k=curKey(),t=topAnchor();SCR[k]={y:window.scrollY,lim:ui.lim,a:t&&t.a,o:t&&t.o};clearTimeout(scrT);scrT=setTimeout(function(){try{sessionStorage.setItem("dgScroll",JSON.stringify(SCR))}catch(e){}},300)},{passive:true});
+var userMoved=false;["wheel","touchstart","keydown"].forEach(function(ev){window.addEventListener(ev,function(){userMoved=true},{passive:true})});
+function restoreScroll(s){
+  userMoved=false;var n=0,t0=Date.now();
+  function target(){if(s.a){var el=document.querySelector('main section:not([hidden]) a[href="'+s.a+'"]');if(el&&el.getClientRects().length)return window.scrollY+el.getBoundingClientRect().top-(s.o||0)}return s.y}
+  // Re-applied while the page settles (about 1.5 s), unless the reader scrolls first
+  (function go(){if(userMoved)return;var y=Math.max(0,Math.round(target()));if(Math.abs(window.scrollY-y)>1)window.scrollTo(0,y);if(Date.now()-t0<1500)setTimeout(go,++n<4?50:150)})();
+}
 function route(first){
   var prev=ui.r;ui.r=parseHash();
+  var back=!first&&prev&&prev.v==="read"&&ui.r.v!=="read"&&SCR[curKey()];
   // Old links (#section-…, #video, #industry…) are rewritten to the address of the page they now open
   if(ui.r.canon&&history.replaceState){try{history.replaceState(null,"","#"+ui.r.canon)}catch(e){}}
   if(ui.r.v==="reels"&&prev.v!=="reels")rl.back=first?"home":(prev.v==="home"?"home":G.prevHash||"home");
   if(prev.v!==ui.r.v||prev.p!==ui.r.p||prev.awards!==ui.r.awards){ui.lim=PAGE;ui.lq="";ui.lang=ALL;$("lq").value="";if(ui.r.v!=="tech")ui.tg="all";ui.plim=PAGE}
   if(ui.r.v!=="reels")G.prevHash=(location.hash||"#home").slice(1);
   if(ui.r.v==="dop"||ui.r.v==="watch")ensureScopeData();
+  if(back&&SCR[curKey()].lim)ui.lim=Math.max(ui.lim,SCR[curKey()].lim);
   ui.awScroll=!!ui.r.awards;
   if(ui.r.v==="archive")ui.amode=ui.r.picks?"a":(prev.v==="archive"?ui.amode:"f");
   refresh();
+  if(back){restoreScroll(back);return}
   if(!first){
     window.scrollTo(0,0);
     ["#navIn a[aria-current]",'#latestPills a[aria-current]'].forEach(function(s){var cur=document.querySelector(s);if(cur&&cur.scrollIntoView)cur.scrollIntoView({block:"nearest",inline:"center"})});

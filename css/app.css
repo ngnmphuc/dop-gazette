@@ -20,7 +20,7 @@
 :root[data-theme="dark"]{--film:#6DB5D6;--bg:#121314;--bg2:#1B1D1F;--ink:#E2E2DE;--head:#F2F2EF;--mute:#9B9B96;--line:#2B2D30;--brand:#E0475D;--onbrand:#FFFFFF;--link:#8AB8F2;--tally:#FF5B50;--ok:#4FC48C;--warn:#E0A43A;--gold:#E7B84A;--gold-ink:#F2CD72;--gold-bg:#2E2614;--foot:#0B0C0D;--foot-ink:#D5D5D0;--foot-mute:#8E8E89;--foot-hi:#FFFFFF;--shade:rgba(0,0,0,.7);color-scheme:dark}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
-html:not(.admin) .admin-only{display:none!important}
+html:not(.admin) .admin-el{display:none!important}
 .adminbar{position:fixed;left:max(10px,env(safe-area-inset-left,0px));bottom:calc(12px + var(--player-offset) + env(safe-area-inset-bottom,0px));z-index:46;padding:6px 10px;border-radius:999px;background:var(--head);color:var(--bg);font:600 12px/1 var(--f-body);opacity:.85}
 .adminbar button{border:0;background:none;color:inherit;font:inherit;text-decoration:underline;cursor:pointer;padding:0}
 .bk{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 14px}
@@ -599,3 +599,5 @@ td.lim{min-width:200px;max-width:340px;line-height:1.45}
 .prizes .pzc .nom{font-size:13px}
 /* more than 4 hours since the last gather */
 #uRun.late{color:var(--brand);font-weight:600}
+
+.foot .fl-cred{font-size:12.5px}

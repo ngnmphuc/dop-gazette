@@ -82,7 +82,7 @@ function renderSearch(){
   sxOptions("sfRl",RELEVANCE.filter(function(r){return vc[r[0]]}).map(function(r){return[r[0],r[1],vc[r[0]]]}),f.rl,"Any relevance");
   sxOptions("sfRt",RESEARCH.filter(function(r){return rc[r[0]]}).map(function(r){return["rt:"+r[0],r[1],rc[r[0]]]}).concat(TECH_TAGS.filter(function(t){return gc[t[0]]&&t[0]!=="dop"}).map(function(t){return["tg:"+t[0],"Gear · "+t[1],gc[t[0]]]})),f.rt,"Any topic");
   sxOptions("sfL",[["en","English"]].concat(Object.keys(lc).sort(function(a,b){return lc[b]-lc[a]}).map(function(l){return[l,LANG[l]||l,lc[l]]})),f.l,"Any language");
-  sxOptions("sfSrc",Object.keys(sc).sort(function(a,b){return sc[b]-sc[a]||a.localeCompare(b)}).slice(0,80).map(function(s){return[s,s,sc[s]]}),f.src,"Any source");
+  sxOptions("sfSrc",Object.keys(sc).sort(function(a,b){return sc[b]-sc[a]||a.localeCompare(b)}).map(function(s){return[s,s,sc[s]]}),f.src,"Any source");
   $("sfWhen").value=f.when;$("sfSort").value=f.sort;
   var active=terms.length||f.k||f.rl||f.rt||f.l||f.src||f.when;
   $("sfClear").hidden=!(f.k||f.rl||f.rt||f.l||f.src||f.when);

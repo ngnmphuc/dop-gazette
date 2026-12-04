@@ -45,7 +45,7 @@
   <p class="tagl">Cinematography news from around the world, gathered automatically from the press, podcasts and YouTube</p>
 </header>
 <nav class="nav" aria-label="Main"><div class="wrap nav-bar"><div class="nav-in" id="navIn"></div><div class="nav-util" id="navUtil"></div></div></nav>
-<div class="wrap" id="errWrap" hidden><div class="errbar" role="alert"><span><b id="errHead">The news could not be loaded.</b> <span id="errMsg">Check your connection and try again.</span></span><button type="button" class="btn" id="errRetry">Retry</button></div></div>
+<div class="wrap" id="errWrap" hidden><div class="errbar" role="alert"><span><b id="errHead"></b> <span id="errMsg"></span></span><button type="button" class="btn" id="errRetry">Retry</button></div></div>
 <div class="wrap"><div class="ticker"><span class="tk-l">Latest</span><div class="tk" id="tk"></div></div></div>
 
 <main class="wrap">
@@ -69,14 +69,14 @@
     <div class="pagehead"><h1 id="listTitle"></h1><span id="listSub"></span></div>
     <div id="listInfo" hidden></div>
     <div class="wpanel" id="watchPanel" hidden>
-      <div class="admin-only" hidden><h2>Add a cinematographer</h2>
+      <template class="admin-tpl"><div class="admin-el"><h2>Add a cinematographer</h2>
       <form class="addf" id="addForm" autocomplete="off">
         <input id="addName" type="text" maxlength="60" placeholder="Name, e.g. Hoyte van Hoytema" aria-label="Cinematographer's name" required>
         <input id="addHints" type="text" maxlength="200" placeholder="Other spellings (optional): ko:홍경표, Kyung-pyo Hong" aria-label="Other spellings">
         <button class="btn" type="submit">Add to watchlist</button>
       </form>
       <p class="msg" id="addMsg" role="status" hidden></p>
-      <p class="note">This opens a pre-filled issue on GitHub in a new tab. Click <b>Create</b> while signed in as the site's owner: the name is added within a minute, the next gather run searches it first, and its stories appear here. A prefix like <b>ko:</b>, <b>ja:</b>, <b>zh-TW:</b> or <b>vi:</b> searches news in that language. Issues from other GitHub accounts are ignored.</p></div>
+      <p class="note">Opens a pre-filled GitHub issue; click <b>Create</b>. Prefix <b>ko:</b>, <b>ja:</b>, <b>vi:</b>… for news in that language.</p></div></template>
       <p class="note"><span id="wlScope"></span></p>
       <details class="grp" data-k="names"><summary><h3>All tracked cinematographers</h3><span class="n"><span id="watchCount">0</span><i class="tg" aria-hidden="true"></i></span></summary>
         <input id="wq" class="search wide" type="search" placeholder="Find a name…" aria-label="Find a name in the watchlist" autocomplete="off">
@@ -161,10 +161,9 @@
     <details class="grp" data-k="feeds" open><summary><h3>Sources read directly</h3><span class="n"><span id="gsCount">0</span><i class="tg" aria-hidden="true"></i></span></summary>
       <div class="tbl"><table><thead><tr><th>Source</th><th>Type</th><th>Tier</th><th>Region / Language</th><th>Status</th><th>Last worked</th><th class="n">Stories</th><th>Notes / Limitations</th></tr></thead><tbody id="gsBody"></tbody></table></div>
     </details>
-    <details class="grp admin-only" data-k="domains" hidden><summary><h3>New domains spotted</h3><span class="n"><span id="domCount">0</span><i class="tg" aria-hidden="true"></i></span></summary>
-      <p class="sub2">Outlets that appear in relevant search results. From 2 stories up, the gatherer looks for the outlet's RSS feed; a feed it finds waits for approval before it is read, and aggregators and content farms are never proposed.</p>
+    <template class="admin-tpl"><details class="grp admin-el" data-k="domains"><summary><h3>New domains spotted</h3><span class="n"><span id="domCount">0</span><i class="tg" aria-hidden="true"></i></span></summary>
       <div class="tbl"><table><thead><tr><th>Domain</th><th>Language</th><th>First seen</th><th class="n">Stories</th><th>RSS</th><th>Example</th></tr></thead><tbody id="domBody"></tbody></table></div>
-    </details>
+    </details></template>
   </section>
 
   <section class="view" id="v-log" hidden inert>
@@ -174,11 +173,11 @@
 </main>
 
 <footer class="foot"><div class="wrap">
-  <div><a class="logo" href="#home" aria-label="The DoP Gazette, home"><b>DoP</b><span>Gazette</span></a></div>
-  <nav class="fl-links" id="footLinks" aria-label="Archive and system"><a href="#archive">Archive</a><a href="#archive-picks">Editor’s Picks</a><a href="#sources">Sources</a><a href="#log" class="admin-only" hidden>Gather Log</a></nav>
+  <div><a class="logo" href="#home" aria-label="The DoP Gazette, home"><b>DoP</b><span>Gazette</span></a>
+    <p class="fl-cred">Stories are gathered automatically from the press, podcasts and YouTube; texts and images belong to their original publishers. Festival data and posters come from Wikipedia and Wikidata. <a href="https://github.com/ngnmphuc/dop-gazette" rel="noopener">Source code on GitHub</a></p></div>
+  <nav class="fl-links" id="footLinks" aria-label="Archive and system"><a href="#archive">Archive</a><a href="#archive-picks">Editor’s Picks</a><a href="#sources">Sources</a><template class="admin-tpl"><a href="#log" class="admin-el">Gather Log</a></template></nav>
 </div></footer>
 <div class="player" id="player" hidden>
-  <img class="pl-art" id="plArt" alt="" referrerpolicy="no-referrer" hidden>
   <div class="pl-meta"><a id="plTitle" href="#podcasts"></a><span id="plShow"></span></div>
   <div class="pl-ctl"><button type="button" id="plBack" aria-label="Back 15 seconds">−15</button><button type="button" class="pl-play paused" id="plPlay" aria-label="Play"></button><button type="button" id="plFwd" aria-label="Forward 30 seconds">+30</button></div>
   <div class="pl-seek"><span id="plCur">0:00</span><input id="plRange" type="range" min="0" max="1000" step="1" value="0" aria-label="Position in the episode"><span id="plDur">0:00</span><button type="button" class="pl-rate" id="plRate" aria-label="Playback speed: 1×">1×</button></div>
@@ -186,7 +185,7 @@
   <audio id="plAudio" preload="metadata"></audio>
 </div>
 <button class="toast" id="toast" type="button" hidden></button>
-<div class="adminbar admin-only" role="status" hidden>Admin mode · <button type="button" id="adminExit">Exit</button></div>
+<template class="admin-tpl"><div class="adminbar admin-el" role="status">Admin mode · <button type="button" id="adminExit">Exit</button></div></template>
 
 <script type="module" src="js/main.js"></script>
 </body>

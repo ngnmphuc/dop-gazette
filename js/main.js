@@ -81,7 +81,8 @@ document.addEventListener("click",function(e){var a=e.target.closest&&e.target.c
 $("lq").addEventListener("input",function(e){ui.lq=norm(e.target.value.trim());ui.lim=PAGE;renderList(ui.r)});
 $("aq").addEventListener("input",function(e){ui.aq=norm(e.target.value.trim());renderArchive()});
 $("wq").addEventListener("input",function(e){ui.wq=norm(e.target.value.trim());renderWatchPanel()});
-$("addForm").addEventListener("submit",function(e){
+document.addEventListener("submit",function(e){
+  if(!e.target||e.target.id!=="addForm")return;
   e.preventDefault();
   var name=$("addName").value.replace(/\s+/g," ").trim(),hints=$("addHints").value.replace(/\s+/g," ").trim(),msg=$("addMsg");
   msg.hidden=false;
@@ -133,7 +134,7 @@ document.addEventListener("error",function(e){
   if(img.closest(".rd-text,.pod")){var fig=img.closest("figure");if(fig&&!fig.textContent.trim())fig.remove();else img.remove();return}
   if(img.classList.contains("ep-art")){var sp=document.createElement("span");sp.className="ep-art";img.replaceWith(sp);return}
   if(img.classList.contains("pst")){var ps=document.createElement("span");ps.className="pst none";ps.setAttribute("aria-hidden","true");img.replaceWith(ps);return}
-  if(img.id==="plArt"){img.removeAttribute("src");img.hidden=true;return}
+  if(img.id==="plArt"){img.remove();return}
   if(img.closest(".reel")){img.style.visibility="hidden";return}
   var box=img.closest(".pic");if(!box)return;
   var art=box.closest(".it");box.remove();if(art)art.classList.add("noimg");
@@ -173,7 +174,7 @@ applyAdmin();
   new MutationObserver(upd).observe(pl,{attributes:true,attributeFilter:["hidden"]});
   window.addEventListener("resize",upd);upd();
 })();
-$("adminExit").addEventListener("click",function(){try{localStorage.removeItem(ADMIN_KEY)}catch(e){}G.admin=false;applyAdmin();G.navSig="";refresh();toast("Admin mode is off.")});
+document.addEventListener("click",function(e){if(!e.target.closest||!e.target.closest("#adminExit"))return;try{localStorage.removeItem(ADMIN_KEY)}catch(e){}G.admin=false;applyAdmin();G.navSig="";refresh();toast("Admin mode is off.")});
 $("bkExport").addEventListener("click",function(){
   var data={app:"The DoP Gazette",version:BK_VERSION,exportedAt:new Date().toISOString(),saved:saved,podcastProgress:posAll()};
   var blob=new Blob([JSON.stringify(data,null,1)],{type:"application/json"}),a=document.createElement("a");

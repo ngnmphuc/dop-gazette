@@ -139,7 +139,7 @@ function plSnap(x){return{id:x.id,t:x.t,te:x.te,tr:x.tr,s:x.s,i:x.i,au:x.au,du:x
 function plStore(){try{if(pl.x)localStorage.setItem(PL_KEY,JSON.stringify(plSnap(pl.x)));else localStorage.removeItem(PL_KEY)}catch(e){}}
 function plShow(x){
   // Cover art only when the episode has one: no empty src, no needless request
-  var art=$("plArt"),ai=safeUrl(x.i);if(ai){art.src=ai;art.hidden=false}else{art.removeAttribute("src");art.hidden=true}$("plTitle").textContent=tt(x);$("plTitle").href=readHref(x);$("plShow").textContent=x.s||"Podcast";
+  var art=$("plArt"),ai=safeUrl(x.i);if(ai){if(!art){art=document.createElement("img");art.className="pl-art";art.id="plArt";art.alt="";art.referrerPolicy="no-referrer";$("player").prepend(art)}art.src=ai}else if(art)art.remove();$("plTitle").textContent=tt(x);$("plTitle").href=readHref(x);$("plShow").textContent=x.s||"Podcast";
   $("player").hidden=false;document.body.classList.add("has-player");
 }
 function playEp(x,auto){

@@ -101,6 +101,8 @@ if (six) {
       if (!e || !ID.test(e.id || "") || typeof e.t !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(e.d || "")) { fail(`search/${m}.json: malformed entry ${e && e.id}`); continue; }
       if (!byId.has(e.id)) fail(`search/${m}.json: ${e.id} is not in the archive days`);
       if (e.d.slice(0, 7) !== m) fail(`search/${m}.json: ${e.id} dated ${e.d}`);
+      // Every record carries what the 6 search filters and 3 sort orders read: type, relevance, source, date (p or d)
+      for (const k of ["k", "rl", "s"]) if (typeof e[k] !== "string" || !e[k]) fail(`search/${m}.json: ${e.id} has no ${k} (a search filter needs it)`);
       if (e.rl && !RL.has(e.rl)) fail(`search/${m}.json: ${e.id} has unknown relevance ${e.rl}`);
       if (e.cf !== undefined && !(Number.isInteger(e.cf) && e.cf >= 0 && e.cf <= 100)) fail(`search/${m}.json: ${e.id} has a confidence outside 0–100 (${e.cf})`);
       for (const t of e.rt || []) if (!RT.has(t)) fail(`search/${m}.json: ${e.id} has unknown topic ${t}`);

@@ -279,7 +279,8 @@ function poll(){
 }
 
 // Owner-only elements ship with hidden in the HTML (no flash for public readers) and are shown here only in owner mode
-function applyAdmin(){document.documentElement.classList.toggle("admin",G.admin);document.querySelectorAll(".admin-only").forEach(function(el){el.hidden=!G.admin})}
+// Owner-only parts live in <template class="admin-tpl"> and enter the page only in admin mode (not a security measure)
+function applyAdmin(){document.documentElement.classList.toggle("admin",G.admin);document.querySelectorAll("template.admin-tpl").forEach(function(t){var n=t.nextElementSibling,on=n&&n.classList.contains("admin-el");if(G.admin&&!on)t.after(t.content.cloneNode(true));else if(!G.admin&&on)n.remove()})}
 // Backup: saved stories and podcast positions in one versioned JSON file; import checks the file, then merges
 // (no duplicates, nothing deleted; the more recent podcast position wins)
 var BK_VERSION=1;
