@@ -13,7 +13,13 @@ const check = (ok, msg) => { if (!ok) fails.push(msg); console.log((ok ? "  ok  
   try {
     // 1. Data files
     for (const f of ["feed/index.json", "feed/latest.json", "watchlist.json", "festivals.json", "film/latest.json", "feed/search/index.json", "feed/dop-stats.json", "feed/state.json"]) {
-      const r = await fetch(BASE + "data/" + f + "?t=" + Date.now()).catch((e) => ({ ok: false, status: e.message }));
+      // GitHub Pages answers a short-lived 5xx now and then: up to 3 tries before it counts as a failure
+      let r;
+      for (let i = 0; i < 3; i++) {
+        r = await fetch(BASE + "data/" + f + "?t=" + Date.now()).catch((e) => ({ ok: false, status: e.message }));
+        if (r.ok || (typeof r.status === "number" && r.status < 500)) break;
+        await new Promise((res) => setTimeout(res, 5000));
+      }
       let ok = r.ok, note = String(r.status);
       if (ok) { try { await r.json(); } catch { ok = false; note += " invalid JSON"; } }
       check(ok, `data/${f}: ${note}`);
