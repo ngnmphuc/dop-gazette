@@ -1,7 +1,8 @@
 // search.js: Search over the archive: monthly indexes loaded newest first in small batches, filters, sorting, paging, coverage and retry.
 // ES module, loaded by index.html without a build step.
-import { $, CATS, D, KIND_LABEL, LANG, TECH_LABEL, TECH_TAGS, dayKey, dmy, esc, feedAll, festFilms, fhay, filmAll, findFeed, ft, getJSON, norm, plural, ts, ui } from "./state.js";
+import { $, G, CATS, D, KIND_LABEL, LANG, TECH_LABEL, TECH_TAGS, dayKey, dmy, esc, feedAll, festFilms, fhay, filmAll, findFeed, ft, getJSON, norm, plural, ts, ui } from "./state.js";
 import { rowHTML } from "./feed.js";
+import { wlNames } from "./watchlist.js";
 import { pickRow } from "./archive.js";
 import { dopLinks, fShort, genreHTML, posterHTML } from "./festivals.js";
 
@@ -68,7 +69,57 @@ function searchCoverage(){
   return txt;
 }
 function sxOptions(sel,list,cur,anyLabel){$(sel).innerHTML='<option value="">'+esc(anyLabel)+"</option>"+list.map(function(o){return'<option value="'+esc(o[0])+'"'+(o[0]===cur?" selected":"")+">"+esc(o[1])+(o[2]!=null?" ("+o[2]+")":"")+"</option>"}).join("")}
+// ---------- research tools: state in the address, history, quick chips, suggestions, highlighting, hubs ----------
+var SF_KEYS=["k","rl","rt","l","src","when","sort"];
+function sxState(){var p=new URLSearchParams();if(ui.qRaw)p.set("q",ui.qRaw);SF_KEYS.forEach(function(k){var v=ui.sf[k];if(v&&!(k==="sort"&&v==="rel"))p.set(k,v)});return p.toString()}
+function sxSync(){if(ui.r.v!=="search"||ui.r.topic)return;var st=sxState(),h="#search"+(st?"?"+st:"");if(location.hash!==h){try{history.replaceState(null,"",h)}catch(e){}ui.r.p=st;G.sxApplied=st}}
+function sxApply(qs){var p=new URLSearchParams(qs||"");ui.qRaw=(p.get("q")||"").slice(0,200);ui.q=norm(ui.qRaw);SF_KEYS.forEach(function(k){ui.sf[k]=(p.get(k)||(k==="sort"?"rel":"")).slice(0,80)});$("sq").value=ui.qRaw}
+var HIST_KEY="dopGazette.searchHist.v1";
+function histAll(){try{var v=JSON.parse(localStorage.getItem(HIST_KEY)||"[]");return Array.isArray(v)?v.filter(function(x){return typeof x==="string"&&x}).slice(0,8):[]}catch(e){return[]}}
+function histAdd(q){q=String(q||"").trim();if(q.length<2)return;var a=histAll().filter(function(x){return x.toLowerCase()!==q.toLowerCase()});a.unshift(q.slice(0,120));try{localStorage.setItem(HIST_KEY,JSON.stringify(a.slice(0,8)))}catch(e){}}
+function histClear(){try{localStorage.removeItem(HIST_KEY)}catch(e){}}
+var QUICK=[["Interviews",{k:"Interview"}],["Behind the scenes",{k:"BTS"}],["Lighting",{rt:"rt:lighting"}],["Lenses",{rt:"rt:lens"}],["Film stock",{rt:"rt:film-stock"}],["Color",{rt:"rt:color"}],["Camera movement",{rt:"rt:movement"}],["Past 7 days",{when:"7"}]];
+function topicLabel(t){var p=String(t||"").split(":");return p[0]==="tg"?(TECH_LABEL[p[1]]||p[1]):(RESEARCH_LABEL[p[1]]||p[1])}
+function sfLabel(k,v){if(k==="k"){var c=CATS.filter(function(c){return c[2]===v})[0];return c?c[1]:v}if(k==="rl")return RELEVANCE_LABEL[v]||v;if(k==="rt")return topicLabel(v);if(k==="l")return LANG[v]||v;if(k==="when")return"Past "+v+" days";if(k==="sort")return v==="p"?"Newest published":"Newest collected";return v}
+// Suggestions: cinematographers (watchlist and every name in the index), research topics, gear tags, sources
+var SUG=null,SUGn=-1;
+function sugBuild(){
+  var n=SX?SX.list.length:0;if(SUG&&SUGn===n)return SUG;SUGn=n;
+  var dc={},sc={};(SX?SX.list:[]).forEach(function(e){(e.n||[]).forEach(function(x){dc[x]=(dc[x]||0)+1});if(e.s)sc[e.s]=(sc[e.s]||0)+1});
+  wlNames().forEach(function(w){if(!/^[a-z-]{2,5}:/.test(w.name))dc[w.name]=dc[w.name]||0});
+  SUG=Object.keys(dc).map(function(x){return{t:"DoP",l:x,n:dc[x],q:x}})
+    .concat(RESEARCH.map(function(r){return{t:"Topic",l:r[1],rt:"rt:"+r[0]}}),TECH_TAGS.filter(function(t){return t[0]!=="dop"}).map(function(t){return{t:"Gear",l:t[1],rt:"tg:"+t[0]}}))
+    .concat(Object.keys(sc).map(function(x){return{t:"Source",l:x,n:sc[x],src:x}}));
+  SUG.forEach(function(o){o._k=tok(o.l)});
+  return SUG;
+}
+function sugFor(q){var n=tok(q).trim();if(n.length<2)return[];var rank={Topic:0,Gear:1,DoP:2,Source:3};return sugBuild().filter(function(o){return o._k.indexOf(" "+n)>-1}).sort(function(a,b){return rank[a.t]-rank[b.t]||(b.n||0)-(a.n||0)||a.l.localeCompare(b.l)}).slice(0,8)}
+function quickHTML(){
+  var h=histAll(),f=ui.sf;
+  return QUICK.map(function(c){var k=Object.keys(c[1])[0],on=f[k]===c[1][k];return'<button type="button" class="pill" data-qk="'+esc(k)+'" data-qv="'+esc(c[1][k])+'" aria-pressed="'+on+'">'+esc(c[0])+"</button>"}).join("")+(h.length&&!ui.qRaw?'<span class="sx-hist"><span class="mute">Recent:</span> '+h.map(function(q){return'<button type="button" class="linkbtn" data-hq="'+esc(q)+'">'+esc(q)+"</button>"}).join(" · ")+' <button type="button" class="linkbtn mute" id="sxHistClear">Clear history</button></span>':"");
+}
+// Marks the query words in titles and snippets, accent-insensitively ("lubezki" marks "Lubezki" and "Lubézki")
+function hlEl(el,terms){
+  if(!terms.length)return;
+  var walk=document.createTreeWalker(el,NodeFilter.SHOW_TEXT),nodes=[],nd;while((nd=walk.nextNode()))nodes.push(nd);
+  nodes.forEach(function(node){
+    var s=node.data,ns="",map=[];
+    for(var i=0;i<s.length;i++){var c=norm(s[i]).replace(/[^\p{L}\p{N}]/gu," ");ns+=(c[0]||" ");map.push(i)}
+    var R=[];terms.forEach(function(t){var from=0,k;while(t&&(k=ns.indexOf(t,from))>-1){var pre=k===0||ns[k-1]===" ";if(pre)R.push([k,k+t.length]);from=k+1}});
+    if(!R.length)return;
+    R.sort(function(a,b){return a[0]-b[0]});var M=[];R.forEach(function(r){var l=M[M.length-1];if(l&&r[0]<=l[1])l[1]=Math.max(l[1],r[1]);else M.push(r.slice())});
+    var fr=document.createDocumentFragment(),pos=0;
+    M.forEach(function(r){fr.appendChild(document.createTextNode(s.slice(pos,r[0])));var mk=document.createElement("mark");mk.textContent=s.slice(r[0],r[1]);fr.appendChild(mk);pos=r[1]});
+    fr.appendChild(document.createTextNode(s.slice(pos)));node.parentNode.replaceChild(fr,node);
+  });
+}
 function renderSearch(){
+  // The address decides the state when it carries one (#search?…, #topic-…); typing updates the address
+  if(ui.r.topic){if(G.sxTopic!==ui.r.topic){G.sxTopic=ui.r.topic;G.sxApplied=null;sxApply("rt="+encodeURIComponent(ui.r.topic))}}
+  else{if(G.sxTopic){G.sxTopic="";if(ui.r.p==null)sxApply("")}if(ui.r.p!=null&&ui.r.p!==G.sxApplied){G.sxApplied=ui.r.p;sxApply(ui.r.p)}}
+  var hub=ui.r.topic;
+  $("searchH1").textContent=hub?(hub.indexOf("tg:")===0?"Gear: ":"")+topicLabel(hub):"Search";
+  $("sxHub").hidden=!hub;
   loadSearchIndex();
   $("searchNote").innerHTML=searchCoverage();
   var f=ui.sf,terms=parseQuery(ui.qRaw||""),phrase=terms.length>1?tok(String(ui.qRaw||"").replace(/"/g,"")).trim():"";
@@ -85,7 +136,13 @@ function renderSearch(){
   sxOptions("sfSrc",Object.keys(sc).sort(function(a,b){return sc[b]-sc[a]||a.localeCompare(b)}).map(function(s){return[s,s,sc[s]]}),f.src,"Any source");
   $("sfWhen").value=f.when;$("sfSort").value=f.sort;
   var active=terms.length||f.k||f.rl||f.rt||f.l||f.src||f.when;
-  $("sfClear").hidden=!(f.k||f.rl||f.rt||f.l||f.src||f.when);
+  var act=SF_KEYS.filter(function(k){return f[k]&&!(k==="sort"&&f[k]==="rel")});
+  $("sfN").textContent=act.length?"("+act.length+" active)":"";
+  $("sxActive").innerHTML=act.length?act.map(function(k){return'<button type="button" class="chip-x" data-sfx="'+k+'" aria-label="Remove filter: '+esc(sfLabel(k,f[k]))+'">'+esc(sfLabel(k,f[k]))+" ✕</button>"}).join("")+'<button type="button" class="linkbtn" id="sfClear">Clear all</button>':"";
+  $("sxQuick").innerHTML=quickHTML();
+  if(hub){var hc={};pool.forEach(function(e){(e.rt||[]).forEach(function(k){hc["rt:"+k]=(hc["rt:"+k]||0)+1});(e.tg||[]).forEach(function(k){hc["tg:"+k]=(hc["tg:"+k]||0)+1})});
+    $("sxHub").innerHTML='<p class="hub-k">Gear &amp; craft hub · every story in the archive labelled <b>'+esc(topicLabel(hub))+'</b> (labels are automatic: check the source)</p>'+[["Craft topics",RESEARCH.map(function(r){return"rt:"+r[0]})],["Gear",TECH_TAGS.filter(function(t){return t[0]!=="dop"}).map(function(t){return"tg:"+t[0]})]].map(function(g){var ks=g[1].filter(function(k){return hc[k]});return ks.length?'<nav class="hub-tags" aria-label="'+g[0]+'"><span class="hub-g">'+g[0]+"</span>"+ks.map(function(k){var a=k.split(":");return'<a class="lab'+(k===hub?" on":"")+'" href="#topic-'+a[0]+"-"+a[1]+'"'+(k===hub?' aria-current="page"':"")+">"+esc(topicLabel(k))+' <span class="n">'+hc[k]+"</span></a>"}).join("")+"</nav>":""}).join("")}
+  sxSync();
   if(!active){$("searchCount").textContent="";$("searchBody").innerHTML='<p class="empty">Type a cinematographer, director, film, technique or source, or pick a filter to browse the archive by type, topic, language or source. Use "quotes" for an exact phrase.</p>';return}
   var since=f.when?Date.now()-{"7":7,"30":30,"365":365}[f.when]*864e5:0;
   var R=[],need=terms.length,close=false;
@@ -111,6 +168,7 @@ function renderSearch(){
   var more=R.length>ui.slim?'<button type="button" class="more-btn" id="sxMore">Show '+Math.min(SPAGE,R.length-ui.slim)+" more of "+(R.length-ui.slim)+"</button>":"";
   var ff=FF.length?'<h2 class="box-h mt"><span>At the festivals &amp; awards</span></h2><ul class="films">'+FF.map(function(h){var x=h.f;return'<li class="film'+((x.won||[]).length?" won":"")+'">'+posterHTML(x)+'<div class="fb"><h3>'+esc(x.t)+(x.o?'<span class="orig">'+esc(x.o)+"</span>":"")+"</h3>"+genreHTML(x)+'<div class="cr"><span><em>Festival</em><a href="#festival-'+esc(h.e.id)+'">'+esc(fShort(h.e))+"</a></span>"+((x.dir||[]).length?"<span><em>Director</em>"+esc(x.dir.join(", "))+"</span>":"")+"<span><em>Cinematographer</em>"+((x.dop||[]).length?dopLinks(x.dop):'<span class="na">not listed</span>')+"</span></div></div></li>"}).join("")+"</ul>":"";
   $("searchBody").innerHTML=(R.length?'<div class="sx-list">'+shown+"</div>"+more:'<p class="empty">No stories match'+(partial?" in the part of the archive loaded so far":"")+". Try fewer words or remove a filter.</p>")+ff+(FN.length?'<h2 class="box-h mt"><span>Film News</span><a href="#film">All ›</a></h2>'+FN.slice(0,30).map(function(x){return rowHTML(x,true,true)}).join(""):"")+(A.length?'<h2 class="box-h mt"><span>Editor\'s Picks (Archived)</span></h2>'+A.map(pickRow).join(""):"");
+  $("searchBody").querySelectorAll(".sx-list h3, .sx-list .x").forEach(function(el){hlEl(el,terms)});
 }
 // A result row: the usual story row, plus the research labels from the index (marked as automatic)
 function sxRow(x,e){
@@ -118,10 +176,10 @@ function sxRow(x,e){
   if(e.rl)lab.push('<span class="lab rl-'+esc(e.rl)+'">'+esc(RELEVANCE_LABEL[e.rl])+"</span>");
   // Automatic labels with little evidence behind them (found only by a search engine, no type word, no DoP named)
   if(e.rv)lab.push('<span class="lab dim" title="Labels inferred with low confidence ('+esc(e.cf)+'/100): check the source">Unverified labels</span>');
-  (e.rt||[]).slice(0,4).forEach(function(k){lab.push('<span class="lab">'+esc(RESEARCH_LABEL[k])+"</span>")});
+  (e.rt||[]).slice(0,4).forEach(function(k){if(RESEARCH_LABEL[k])lab.push('<a class="lab" href="#topic-rt-'+esc(k)+'">'+esc(RESEARCH_LABEL[k])+"</a>")});
   if(e.p&&e.d&&e.p!==e.d)lab.push('<span class="lab dim" title="Publication date from the source; archive date is when the gatherer found it">Published '+esc(dmy(new Date(e.p+"T12:00:00")))+" · collected "+esc(dmy(new Date(e.d+"T12:00:00")))+"</span>");
   if(!lab.length)return html;
   return html.replace(/<\/article>$/,'<div class="labs" title="Labels inferred automatically from the title, snippet and source">'+lab.join("")+'<span class="lab dim">auto</span></div></article>');
 }
 
-export { SX, sxP, sxOld, SPAGE, RESEARCH, RESEARCH_LABEL, RELEVANCE, RELEVANCE_LABEL, TIER_LABEL, sxHay, addSx, sxMonth, loadSearchIndex, loadOlderSearch, retrySearch, sxItem, parseQuery, scoreOf, sxDate, searchCoverage, sxOptions, renderSearch, sxRow };
+export { SF_KEYS, sxState, sxSync, sxApply, histAll, histAdd, histClear, QUICK, topicLabel, sugFor, hlEl, SX, sxP, sxOld, SPAGE, RESEARCH, RESEARCH_LABEL, RELEVANCE, RELEVANCE_LABEL, TIER_LABEL, sxHay, addSx, sxMonth, loadSearchIndex, loadOlderSearch, retrySearch, sxItem, parseQuery, scoreOf, sxDate, searchCoverage, sxOptions, renderSearch, sxRow };

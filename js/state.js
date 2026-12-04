@@ -36,7 +36,7 @@ var HOME_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5 12 
 var SEARCH_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>';
 var PLAY_SVG='<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1v8l7-4z"/></svg>';
 var D={fidx:null,flatest:[],fdays:{},arts:[],wl:null,fest:null,fstate:null,fdom:null,fruns:null,film:null};
-var ui={r:{v:"home"},stg:"",q:"",lq:"",lang:ALL,aq:"",amode:"f",wq:"",lim:PAGE,tg:"all",pf:ALL,pq:"",plim:PAGE,open:new Set(),shut:new Set()};
+var ui={r:{v:"home"},stg:"",wire:"all",dtab:"all",q:"",lq:"",lang:ALL,aq:"",amode:"f",wq:"",lim:PAGE,tg:"all",pf:ALL,pq:"",plim:PAGE,open:new Set(),shut:new Set()};
 var conn="connecting",loaded=false,seenF=null,fresh=new Set(),saved=loadSaved(),dayPromises={};
 var toastTimer=0,lastPoll=0,polling=false;
 var reduce=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -204,7 +204,7 @@ function ensureScopeData(){
 }
 function ensureLogData(){
   if(logReq)return;logReq=true;
-  getJSON("feed/runs.json").then(function(v){if(!Array.isArray(v))throw new Error("bad");D.fruns=v;LS.log="ok"}).catch(function(){D.fruns=null;LS.log="err"}).then(function(){if(ui.r.v==="log")renderLog()});
+  getJSON("feed/runs.json").then(function(v){if(!Array.isArray(v))throw new Error("bad");D.fruns=v;LS.log="ok"}).catch(function(){D.fruns=null;LS.log="err"}).then(function(){if(ui.r.v==="log")renderLog();else if(ui.r.v==="scope")renderView()});
 }
 // Live award results (data/live.json, written every 5 minutes during a ceremony): fetched with the festivals, then
 // every minute while an event is live; the festival pages re-render when it changes
@@ -306,14 +306,21 @@ function applyAdmin(){document.documentElement.classList.toggle("admin",G.admin)
 // Backup: saved stories, followed cinematographers (followedDops, optional: older backups have none) and podcast positions in one versioned JSON file; import checks the file, then merges
 // (no duplicates, nothing deleted; the more recent podcast position wins)
 var BK_VERSION=1;
+// Notes and tags on saved items ("f:<id>" → {note, tags}), kept beside the saved list; backups carry them as the
+// optional savedMeta field (older backups have none and still import)
+var META_KEY="dopGazette.savedMeta.v1";
+function metaAll(){try{var v=JSON.parse(localStorage.getItem(META_KEY)||"{}");return v&&typeof v==="object"&&!Array.isArray(v)?v:{}}catch(e){return{}}}
+function metaClean(v){if(!v||typeof v!=="object")return null;var note=typeof v.note==="string"?v.note.slice(0,2000):"",tags=Array.isArray(v.tags)?v.tags.filter(function(t){return typeof t==="string"}).map(function(t){return t.trim().slice(0,40)}).filter(Boolean).slice(0,12):[];return note||tags.length?{note:note,tags:tags}:null}
+function metaPut(key,v){var a=metaAll(),c=metaClean(v);if(c)a[key]=c;else delete a[key];try{localStorage.setItem(META_KEY,JSON.stringify(a))}catch(e){}}
 function bkMsg(t,bad){var m=$("bkMsg");m.hidden=false;m.className="msg "+(bad?"bad":"ok");m.textContent=t}
 function bkCheck(d){
   if(!d||typeof d!=="object"||Array.isArray(d))return"This is not a DoP Gazette backup file.";
   if(d.version!==BK_VERSION)return"Unsupported backup version ("+esc(String(d.version))+").";
   if(!Array.isArray(d.saved))return"The backup has no list of saved stories.";
   if(d.followedDops!==undefined&&!Array.isArray(d.followedDops))return"The followed cinematographers in the backup are malformed.";
+  if(d.savedMeta!==undefined&&(typeof d.savedMeta!=="object"||Array.isArray(d.savedMeta)||d.savedMeta===null))return"The notes and tags in the backup are malformed.";
   if(d.podcastProgress!==undefined&&(typeof d.podcastProgress!=="object"||Array.isArray(d.podcastProgress)||d.podcastProgress===null))return"The podcast positions in the backup are malformed.";
   return"";
 }
 
-export { FOLLOW_KEY, BK_EXPORTED_KEY, BK_REMIND_KEY, followed, isFollowed, followedIds, toggleFollow, mergeFollowed, followBtn, loadLive, LS, STALE, LOAD_NAME, loadErrHTML, retryLoad, loadFilm, $, ALL, PAGE, POLL_MS, REPO, CATS, PILLS, isPill, pillLabel, catHref, catCrumb, TECH_TAGS, TECH_LABEL, KIND_LABEL, KMAP, LANG, VIA, VIEWS, SAVE_KEY, ADMIN_KEY, HOME_SVG, SEARCH_SVG, PLAY_SVG, D, ui, conn, loaded, seenF, fresh, saved, dayPromises, toastTimer, lastPoll, polling, reduce, G, esc, safeUrl, norm, slug, ts, p2, hm, fWd, fDay, fDayY, fLong, fMon, dm, dmy, sameDay, when, ago, timeShort, dayKey, dayLabel, vnDayLabel, host, ft, byFt, nk, tt, tx, fhay, catLabel, catKind, inCat, kindTxt, catOfItem, plural, loadSaved, storeSaved, isSaved, toggleSave, saveBtn, feedAll, findFeed, filmAll, applyFilm, wlFind, festFilms, toast, markFresh, getJSON, settle, applyFeed, scopeReq, logReq, ensureScopeData, ensureLogData, loadFest, homeBlocks, showLoadError, hideLoadError, loadAll, pendingIdx, offerUpdate, applyUpdate, poll, applyAdmin, BK_VERSION, bkMsg, bkCheck };
+export { META_KEY, metaAll, metaClean, metaPut, FOLLOW_KEY, BK_EXPORTED_KEY, BK_REMIND_KEY, followed, isFollowed, followedIds, toggleFollow, mergeFollowed, followBtn, loadLive, LS, STALE, LOAD_NAME, loadErrHTML, retryLoad, loadFilm, $, ALL, PAGE, POLL_MS, REPO, CATS, PILLS, isPill, pillLabel, catHref, catCrumb, TECH_TAGS, TECH_LABEL, KIND_LABEL, KMAP, LANG, VIA, VIEWS, SAVE_KEY, ADMIN_KEY, HOME_SVG, SEARCH_SVG, PLAY_SVG, D, ui, conn, loaded, seenF, fresh, saved, dayPromises, toastTimer, lastPoll, polling, reduce, G, esc, safeUrl, norm, slug, ts, p2, hm, fWd, fDay, fDayY, fLong, fMon, dm, dmy, sameDay, when, ago, timeShort, dayKey, dayLabel, vnDayLabel, host, ft, byFt, nk, tt, tx, fhay, catLabel, catKind, inCat, kindTxt, catOfItem, plural, loadSaved, storeSaved, isSaved, toggleSave, saveBtn, feedAll, findFeed, filmAll, applyFilm, wlFind, festFilms, toast, markFresh, getJSON, settle, applyFeed, scopeReq, logReq, ensureScopeData, ensureLogData, loadFest, homeBlocks, showLoadError, hideLoadError, loadAll, pendingIdx, offerUpdate, applyUpdate, poll, applyAdmin, BK_VERSION, bkMsg, bkCheck };

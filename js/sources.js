@@ -1,19 +1,30 @@
 // sources.js: Sources & Methodology, Gather log, Saved (export/import backup).
 // ES module, loaded by index.html without a build step.
-import { $, LS, loadErrHTML, D, LANG, VIA, ensureLogData, ensureScopeData, esc, feedAll, findFeed, host, nk, plural, safeUrl, saveBtn, saved, ts, ui, when } from "./state.js";
+import { $, G, metaAll, norm, LS, loadErrHTML, D, LANG, VIA, ensureLogData, ensureScopeData, esc, feedAll, findFeed, host, nk, plural, safeUrl, saveBtn, saved, ts, ui, when } from "./state.js";
 import { rowHTML } from "./feed.js";
 import { wlNames } from "./watchlist.js";
 import { pickRow } from "./archive.js";
 import { TIER_LABEL } from "./search.js";
 
 function renderSaved(){
-  var el=$("savedList");
+  var el=$("savedList"),ma=metaAll();
   $("savedInfo").textContent=saved.length?plural(saved.length,"item","items"):"";
-  if(!saved.length){el.innerHTML='<p class="empty">Nothing saved yet. Tap “☆ Save” on a story to read it later.</p>';return}
-  el.innerHTML=saved.map(function(s){
-    if(s.kind==="a"){var a=D.arts.filter(function(x){return x.id===s.id})[0];return a?pickRow(a):'<article class="it row wide noimg"><div><h3><a href="#story-'+esc(s.id)+'">'+esc(s.t)+'</a></h3><div class="meta">'+saveBtn("a",s.id)+"</div></div></article>"}
-    var x=findFeed(s.id)||nk({id:s.id,t:s.t,te:s.te,tr:s.tr,u:s.u,s:s.s,k:s.k,m:s.m,p:s.p,at:s.at,n:s.n,gn:s.gn,i:s.i,l:s.l});
-    return rowHTML(x,true);
+  $("svq").hidden=$("svMd").hidden=!saved.length;
+  if(!saved.length){$("svTags").innerHTML="";el.innerHTML='<p class="empty">Nothing saved yet. Tap “☆ Save” on a story to read it later.</p>';return}
+  var tc={};saved.forEach(function(s){((ma[s.kind+":"+s.id]||{}).tags||[]).forEach(function(t){tc[t]=(tc[t]||0)+1})});
+  var tags=Object.keys(tc).sort(function(a,b){return tc[b]-tc[a]||a.localeCompare(b)});
+  if(ui.svtag&&!tc[ui.svtag])ui.svtag="";
+  $("svTags").innerHTML=tags.length?tags.map(function(t){return'<button type="button" class="chip" data-svtag="'+esc(t)+'" aria-pressed="'+(ui.svtag===t)+'">'+esc(t)+'<span class="n">'+tc[t]+"</span></button>"}).join(""):"";
+  var q=norm((ui.svq||"").trim());
+  var L=saved.filter(function(s){var m=ma[s.kind+":"+s.id]||{};if(ui.svtag&&(m.tags||[]).indexOf(ui.svtag)<0)return false;return!q||norm([s.t,s.te,s.s,(s.n||[]).join(" "),m.note,(m.tags||[]).join(" ")].join(" ")).indexOf(q)>-1});
+  if(!L.length){el.innerHTML='<p class="empty">No saved item matches.</p>';return}
+  el.innerHTML=L.map(function(s){
+    var key=s.kind+":"+s.id,m=ma[key]||{},row;
+    if(s.kind==="a"){var a=D.arts.filter(function(x){return x.id===s.id})[0];row=a?pickRow(a):'<article class="it row wide noimg"><div><h3><a href="#story-'+esc(s.id)+'">'+esc(s.t)+'</a></h3><div class="meta">'+saveBtn("a",s.id)+"</div></div></article>"}
+    else{var x=findFeed(s.id)||nk({id:s.id,t:s.t,te:s.te,tr:s.tr,u:s.u,s:s.s,k:s.k,m:s.m,p:s.p,at:s.at,n:s.n,gn:s.gn,i:s.i,l:s.l});row=rowHTML(x,true)}
+    var has=m.note||(m.tags||[]).length;
+    var meta='<div class="sv-meta">'+((m.tags||[]).length?'<span class="sv-tags">'+m.tags.map(function(t){return'<button type="button" class="lab" data-svtag="'+esc(t)+'">'+esc(t)+"</button>"}).join("")+"</span>":"")+(m.note?'<p class="sv-note">'+esc(m.note)+"</p>":"")+'<details class="sv-ed"><summary>'+(has?"Edit note and tags":"Add a note or tags")+'</summary><form><label>Note<textarea rows="3" maxlength="2000">'+esc(m.note||"")+'</textarea></label><label>Tags <span class="mute">(comma separated)</span><input type="text" maxlength="300" value="'+esc((m.tags||[]).join(", "))+'"></label><button type="button" class="ghost" data-svmeta="'+esc(key)+'">Save note</button></form></details></div>';
+    return row.replace(/<\/article>$/,meta+"</article>");
   }).join("");
 }
 
@@ -29,8 +40,33 @@ function healthBadge(h){
 // Region from the site's country domain (example.co.uk → UK); generic domains (.com, .org…) show no region
 var TLD_REGION={uk:"UK",fr:"France",de:"Germany",it:"Italy",es:"Spain",pt:"Portugal",br:"Brazil",mx:"Mexico",ar:"Argentina",kr:"South Korea",jp:"Japan",cn:"China",tw:"Taiwan",hk:"Hong Kong",vn:"Vietnam",th:"Thailand",in:"India",au:"Australia",nz:"New Zealand",ca:"Canada",ie:"Ireland",nl:"Netherlands",be:"Belgium",dk:"Denmark",se:"Sweden",no:"Norway",fi:"Finland",pl:"Poland",cz:"Czechia",ru:"Russia",tr:"Turkey",at:"Austria",ch:"Switzerland",id:"Indonesia",ph:"Philippines",ir:"Iran",za:"South Africa",gr:"Greece",ro:"Romania",hu:"Hungary"};
 function regionOf(u){var h=host(u||"");if(/(^|\.)youtube\.com$/.test(h))return"";var t=h.split(".").pop();return TLD_REGION[t]||""}
+// Pipeline health (#sources-health): is the site being updated, and which sources are failing. Readers see the
+// status and the sources that fail; in owner mode the page also links the full gather log.
+var ERR_LABEL={network:"Network error",timeout:"Timed out",http_429:"Rate limited (429)",http_403:"Refused (403)",http_404:"Not found (404)",http_5xx:"Server error (5xx)",http:"HTTP error",invalid_feed:"Not a valid feed",parse_error:"Could not be read"};
+function errType(h){if(h.errorType)return h.errorType;var e=String(h.lastErr||"");return/\b429\b/.test(e)?"http_429":/\b403\b/.test(e)?"http_403":/\b404\b/.test(e)?"http_404":/\b5\d\d\b/.test(e)?"http_5xx":/timeout|abort/i.test(e)?"timeout":/HTTP/.test(e)?"http":e?"network":""}
+function renderHealth(){
+  ensureScopeData();ensureLogData();
+  var box=$("healthBox"),st=D.fstate,runs=Array.isArray(D.fruns)?D.fruns.slice().sort(function(a,b){return ts(b.at)-ts(a.at)}):null;
+  if(st===false&&LS.log==="err"){box.innerHTML=loadErrHTML("scope");return}
+  if(!st||!runs){box.innerHTML='<p class="empty">Loading pipeline status…</p>';return}
+  var last=runs[0],age=last?(Date.now()-ts(last.at))/36e5:1e9,day=runs.filter(function(r){return Date.now()-ts(r.at)<864e5});
+  var bad=day.filter(function(r){return r.req&&r.fail>=r.req/2}).length;
+  var feeds=st.feeds||{},F=Object.keys(feeds).map(function(k){var h=feeds[k];return{id:k,name:h.name||k,h:h}});
+  var ok=F.filter(function(f){return f.h.ok}).length,rest=F.filter(function(f){return!f.h.ok&&(f.h.consecutiveFailures||f.h.fails||0)>=4}).length,err=F.filter(function(f){return f.h.lastTry&&!f.h.ok}).length-rest;
+  var lvl=age>4?["Delayed","bad","No update for "+Math.round(age)+" hours."]:bad>day.length/4||err+rest>F.length/3?["Degraded","rest",bad+" of the last "+day.length+" runs had many failed requests."]:["Healthy","good","Updated "+when(ts(last.at))+"."];
+  var fail=F.filter(function(f){return f.h.lastTry&&!f.h.ok}).sort(function(a,b){return(b.h.consecutiveFailures||b.h.fails||0)-(a.h.consecutiveFailures||a.h.fails||0)});
+  var types={};fail.forEach(function(f){var t=errType(f.h);types[t]=(types[t]||0)+1});
+  box.innerHTML='<div class="hl-sum">'+badge(lvl[0],lvl[1])+' <span>'+esc(lvl[2])+'</span></div><ul class="hl-kpi"><li><b>'+esc(last?when(ts(last.at)):"—")+"</b><span>last run</span></li><li><b>"+day.length+"</b><span>runs in 24 h</span></li><li><b>"+day.reduce(function(n,r){return n+(r.added||0)},0)+"</b><span>new stories in 24 h</span></li><li><b>"+ok+"/"+F.length+"</b><span>sources working</span></li></ul>"+
+    '<details class="grp"><summary><h3>Failing sources</h3><span class="n">'+fail.length+'<i class="tg" aria-hidden="true"></i></span></summary>'+(fail.length?'<p class="sm">'+Object.keys(types).map(function(t){return esc((ERR_LABEL[t]||t)+": "+types[t])}).join(" · ")+'</p><div class="tbl"><table><thead><tr><th>Source</th><th>Error</th><th class="n">Failures in a row</th><th>Last success</th><th>Next try</th></tr></thead><tbody>'+fail.slice(0,60).map(function(f){var h=f.h,u=h.cooldownUntil&&ts(h.cooldownUntil)>Date.now()?"after "+when(ts(h.cooldownUntil)).replace(/ ago$/,""):"next run";return"<tr><td>"+esc(f.name)+'</td><td class="sm">'+esc(ERR_LABEL[errType(h)]||"Error")+(h.lastErr?'<div class="mute">'+esc(String(h.lastErr).slice(0,90))+"</div>":"")+'</td><td class="n">'+esc(h.consecutiveFailures||h.fails||0)+"</td>"+checked(h.lastSuccessAt||h.lastOk)+'<td class="sm">'+esc(u)+"</td></tr>"}).join("")+"</tbody></table></div>":'<p class="sm">None: every source read on its last attempt.</p>')+"</details>"+
+    '<details class="grp"><summary><h3>Recent runs</h3><span class="n">'+Math.min(12,runs.length)+'<i class="tg" aria-hidden="true"></i></span></summary><ol class="hl-runs">'+runs.slice(0,12).map(function(r){return"<li"+(r.req&&r.fail>=r.req/2?' class="bad"':"")+"><span>"+esc(when(ts(r.at)))+"</span><span>"+esc((r.added||0)+" new · "+(r.req||0)+" requests · "+(r.fail||0)+" failed")+"</span></li>"}).join("")+"</ol></details>"+
+    (G.admin?'<p class="sm"><a href="#log">Full gather log ›</a></p>':"");
+}
 function renderScope(){
   ensureScopeData();
+  var hv=ui.r.p==="health";
+  $("healthBox").hidden=!hv;$("scopeMain").hidden=hv;$("scopeH1").textContent=hv?"Pipeline health":"Sources";
+  $("scTabS").setAttribute("aria-current",hv?"false":"page");$("scTabH").setAttribute("aria-current",hv?"page":"false");
+  if(hv){renderHealth();return}
   var st=D.fstate||{},feeds=st.feeds||{},cfg=st.config||{},rows=[],eng=st.eng||{};
   var FROM={"Danh sách gốc":"source list","Tự bắt gặp":"seen in search results","Source list":"source list","Seen in search results":"seen in search results"};
   // How strictly each source is filtered (cinematography only): every story, stories about the image, gear, or cinematography stories only
@@ -75,4 +111,4 @@ function renderLog(){
   }).join("");
 }
 
-export { renderSaved, checked, badge, healthBadge, renderScope, renderLog };
+export { renderHealth, errType, renderSaved, checked, badge, healthBadge, renderScope, renderLog };

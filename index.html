@@ -58,9 +58,13 @@
     <nav class="pills" id="homePills" aria-label="Home sections"></nav>
     <h2 class="box-h hsec" id="trendH" hidden><span>Trending now</span></h2>
     <div class="top home-top"><div><div id="hero"></div><div class="subs" id="subs"></div></div></div>
-    <h2 class="box-h hsec" id="latestH" hidden><span>Latest news</span></h2>
+    <p class="lead-rule" id="leadRule" hidden>Lead and trending: the stories the most outlets covered in the last 48 hours, then relevance to cinematography, then the newest.</p>
+    <section class="hblk" id="hCraft" hidden aria-labelledby="hCraftH"><h2 class="box-h hsec" id="hCraftH"><span>Craft &amp; technique</span><a href="#home-cinematography">Cinematography ›</a></h2><div class="cards" id="hCraftList"></div></section>
+    <div class="wire-h"><h2 class="box-h hsec" id="latestH" hidden><span>Latest news</span></h2><div class="seg" id="wireTabs" role="group" aria-label="Latest news: show" hidden></div></div>
     <div id="homeList"></div>
     <button type="button" class="more-btn" id="homeMore" hidden>Show more</button>
+    <section class="hblk" id="hSpot" hidden aria-labelledby="hSpotH"><h2 class="box-h hsec" id="hSpotH"><span>DoP spotlight</span><a href="#watchlist">Watchlist ›</a></h2><div class="spot" id="hSpotBody"></div></section>
+    <section class="hblk" id="hWatch" hidden aria-labelledby="hWatchH"><h2 class="box-h hsec" id="hWatchH"><span>Watch &amp; listen</span><a href="#videos">Videos ›</a></h2><div class="hwatch" id="hWatchBody"></div></section>
   </section>
 
   <section class="view" id="v-list" hidden inert>
@@ -125,8 +129,12 @@
   <section class="view" id="v-read" hidden inert><div class="artwrap"><div id="readBox"></div><aside class="side" id="readSide"></aside></div></section>
 
   <section class="view" id="v-search" hidden inert>
-    <div class="pagehead"><h1>Search</h1><span id="searchCount"></span></div>
-    <input id="sq" class="search wide" type="search" placeholder="Search cinematographers, directors, films, techniques, sources…" aria-label="Search the archive" autocomplete="off">
+    <div class="pagehead"><h1 id="searchH1">Search</h1><span id="searchCount"></span></div>
+    <nav class="seg sx-tabs" aria-label="Archive tools"><a href="#search" aria-current="page">Search</a><a href="#archive">Browse by date</a></nav>
+    <div class="sx-hub" id="sxHub" hidden></div>
+    <div class="sx-box"><input id="sq" class="search wide" type="search" placeholder="Search cinematographers, directors, films, techniques, sources…" aria-label="Search the archive" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="sqSug" aria-expanded="false"><ul class="sx-sug" id="sqSug" role="listbox" aria-label="Suggestions" hidden></ul></div>
+    <div class="sx-quick" id="sxQuick"></div>
+    <details class="sx-adv" id="sfAdv"><summary>Advanced filters <span id="sfN"></span></summary>
     <div class="sfilters" role="group" aria-label="Filter and sort the results">
       <label>Type<select id="sfK"></select></label>
       <label>Relevance<select id="sfRl"></select></label>
@@ -135,14 +143,15 @@
       <label>Source<select id="sfSrc"></select></label>
       <label>Published<select id="sfWhen"><option value="">Any time</option><option value="7">Past 7 days</option><option value="30">Past 30 days</option><option value="365">Past 12 months</option></select></label>
       <label>Sort<select id="sfSort"><option value="rel">Best match</option><option value="p">Newest published</option><option value="d">Newest collected</option></select></label>
-      <button type="button" class="linkbtn" id="sfClear" hidden>Clear filters</button>
-    </div>
+    </div></details>
+    <div class="sx-active" id="sxActive"></div>
     <p class="sub2 sx-cov" id="searchNote" role="status"></p>
     <div id="searchBody"></div>
   </section>
 
   <section class="view" id="v-archive" hidden inert>
     <div class="pagehead"><h1>Archive</h1><span id="archiveInfo"></span></div>
+    <nav class="seg sx-tabs" aria-label="Archive tools"><a href="#search">Search</a><a href="#archive" aria-current="page">Browse by date</a></nav>
     <div class="tools">
       <div class="chips" id="aMode" aria-label="Archive type"></div>
       <input id="aq" class="search" type="search" placeholder="Filter the days you've opened…" aria-label="Filter the opened days" autocomplete="off">
@@ -155,12 +164,17 @@
   <section class="view" id="v-saved" hidden inert>
     <div class="pagehead"><h1>Saved</h1><span id="savedInfo"></span></div>
     <p class="sub2">Saved on this device.</p>
-    <div class="bk"><button type="button" class="ghost" id="bkExport">Export backup</button><label class="ghost" for="bkFile">Import backup</label><input type="file" id="bkFile" accept="application/json,.json" class="vh"><span class="msg" id="bkMsg" role="status" hidden></span></div>
+    <div class="bk"><button type="button" class="ghost" id="bkExport">Export backup</button><label class="ghost" for="bkFile">Import backup</label><input type="file" id="bkFile" accept="application/json,.json" class="vh"><button type="button" class="ghost" id="svMd">Export as Markdown</button><span class="msg" id="bkMsg" role="status" hidden></span></div>
+    <input id="svq" class="search" type="search" placeholder="Search saved stories, notes and tags…" aria-label="Search saved stories" autocomplete="off">
+    <div class="chips" id="svTags" role="group" aria-label="Filter by tag"></div>
     <div id="savedList"></div>
   </section>
 
   <section class="view" id="v-scope" hidden inert>
-    <div class="pagehead"><h1>Sources</h1><span id="scopeSum"></span></div>
+    <div class="pagehead"><h1 id="scopeH1">Sources</h1><span id="scopeSum"></span></div>
+    <nav class="seg sx-tabs" aria-label="Sources"><a href="#sources" id="scTabS" aria-current="page">Sources</a><a href="#sources-health" id="scTabH">Pipeline health</a></nav>
+    <div id="healthBox" hidden></div>
+    <div id="scopeMain">
     <p class="sub2" id="engSum" hidden></p>
     <details class="grp" data-k="feeds" open><summary><h3>Sources read directly</h3><span class="n"><span id="gsCount">0</span><i class="tg" aria-hidden="true"></i></span></summary>
       <div class="tbl"><table><thead><tr><th>Source</th><th>Type</th><th>Tier</th><th>Region / Language</th><th>Status</th><th>Last worked</th><th class="n">Stories</th><th>Notes / Limitations</th></tr></thead><tbody id="gsBody"></tbody></table></div>
@@ -168,6 +182,7 @@
     <template class="admin-tpl"><details class="grp admin-el" data-k="domains"><summary><h3>New domains spotted</h3><span class="n"><span id="domCount">0</span><i class="tg" aria-hidden="true"></i></span></summary>
       <div class="tbl"><table><thead><tr><th>Domain</th><th>Language</th><th>First seen</th><th class="n">Stories</th><th>RSS</th><th>Example</th></tr></thead><tbody id="domBody"></tbody></table></div>
     </details></template>
+    </div>
   </section>
 
   <section class="view" id="v-log" hidden inert>

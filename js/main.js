@@ -1,11 +1,11 @@
 // main.js: Entry point: event listeners and controls, install prompt, then the first route and data load.
 // ES module, loaded by index.html without a build step.
-import { BK_EXPORTED_KEY, BK_REMIND_KEY, followed, mergeFollowed, toggleFollow, $, ADMIN_KEY, ALL, BK_VERSION, D, G, PAGE, POLL_MS, applyAdmin, bkCheck, bkMsg, dayKey, dayPromises, esc, fhay, isSaved, lastPoll, loadAll, loaded, norm, offerUpdate, plural, poll, reduce, safeUrl, saved, slug, storeSaved, toast, toggleSave, ts, ui, wlFind } from "./state.js";
+import { META_KEY, metaAll, metaClean, metaPut, BK_EXPORTED_KEY, BK_REMIND_KEY, followed, mergeFollowed, toggleFollow, $, ADMIN_KEY, ALL, BK_VERSION, D, G, PAGE, POLL_MS, applyAdmin, bkCheck, bkMsg, dayKey, dayPromises, esc, fhay, isSaved, lastPoll, loadAll, loaded, norm, offerUpdate, plural, poll, reduce, safeUrl, saved, slug, storeSaved, toast, toggleSave, ts, ui, wlFind } from "./state.js";
 import { refresh, renderChrome, renderNav, renderTicker, renderView, route, viewOf } from "./router.js";
 import { listSource, loadDay, olderDayKeys, renderList, homeAll, renderHome } from "./feed.js";
 import { issueUrl, renderWatchPanel } from "./watchlist.js";
 import { renderArchive } from "./archive.js";
-import { RELEVANCE, RELEVANCE_LABEL, RESEARCH, RESEARCH_LABEL, SPAGE, loadOlderSearch, loadSearchIndex, renderSearch, retrySearch } from "./search.js";
+import { RELEVANCE, RELEVANCE_LABEL, RESEARCH, RESEARCH_LABEL, SPAGE, histAdd, histClear, loadOlderSearch, loadSearchIndex, renderSearch, retrySearch, sugFor } from "./search.js";
 import { renderAwardsNews, renderFestivals } from "./festivals.js";
 import { loadText, rdItem, rdMem, rdShowTr } from "./reader.js";
 import { POS_KEY, RATES, epById, fmtT, pl, plClose, plErr, plRestore, plSavePos, plSkip, plSync, plTimes, playEp, posAll, posPut, renderPods, renderReels, rl, rlClose, rlGo, rlPlay, rlSetMode, rlShowMore, rlStage } from "./media.js";
@@ -69,13 +69,49 @@ document.addEventListener("keydown",function(e){
 onChip("aMode","data-am",function(v){ui.amode=v});
 onChip("archiveNav","data-amon",function(v){ui.amon=v});
 // Filters, sort, paging and retry on the Search page
-["sfK","sfRl","sfRt","sfL","sfSrc","sfWhen","sfSort"].forEach(function(id){$(id).addEventListener("change",function(e){var k={sfK:"k",sfRl:"rl",sfRt:"rt",sfL:"l",sfSrc:"src",sfWhen:"when",sfSort:"sort"}[id];ui.sf[k]=e.target.value;ui.slim=SPAGE;loadSearchIndex().then(function(){loadOlderSearch()});renderSearch()})});
-$("sfClear").addEventListener("click",function(){ui.sf={k:"",rl:"",rt:"",l:"",src:"",when:"",sort:ui.sf.sort};ui.slim=SPAGE;renderSearch()});
+["sfK","sfRl","sfRt","sfL","sfSrc","sfWhen","sfSort"].forEach(function(id){$(id).addEventListener("change",function(e){var k={sfK:"k",sfRl:"rl",sfRt:"rt",sfL:"l",sfSrc:"src",sfWhen:"when",sfSort:"sort"}[id];ui.sf[k]=e.target.value;ui.slim=SPAGE;loadSearchIndex().then(function(){loadOlderSearch()});goSearch()})});
+// Active filter chips (✕ removes one), Clear all, quick chips and recent searches
+$("v-search").addEventListener("click",function(e){
+  var t=e.target.closest("button");if(!t)return;
+  if(t.id==="sfClear"){ui.sf={k:"",rl:"",rt:"",l:"",src:"",when:"",sort:ui.sf.sort};ui.slim=SPAGE;goSearch();return}
+  if(t.id==="sxHistClear"){histClear();renderSearch();return}
+  var k=t.getAttribute("data-sfx");if(k){ui.sf[k]=k==="sort"?"rel":"";ui.slim=SPAGE;goSearch();return}
+  k=t.getAttribute("data-qk");if(k){var v=t.getAttribute("data-qv");ui.sf[k]=ui.sf[k]===v?"":v;ui.slim=SPAGE;goSearch();return}
+  var hq=t.getAttribute("data-hq");if(hq!=null){$("sq").value=hq;onSearch({target:$("sq")});return}
+});
+// From a hub (#topic-…) a filter change turns it into an ordinary search with the same filters
+function goSearch(){if(ui.r.topic){ui.r={v:"search",p:null};try{history.replaceState(null,"","#search")}catch(e){}G.sxTopic=""}renderSearch()}
+// Suggestions under the search box: ↑/↓ to move, Enter to pick, Esc to close
+var sug={L:[],i:-1};
+function sugShow(){
+  var box=$("sqSug"),q=$("sq").value;sug.L=sugFor(q);sug.i=-1;
+  if(!sug.L.length||document.activeElement!==$("sq")){box.hidden=true;$("sq").setAttribute("aria-expanded","false");box.innerHTML="";return}
+  box.innerHTML=sug.L.map(function(o,i){return'<li role="option" id="sqo'+i+'" data-i="'+i+'" aria-selected="false"><span>'+esc(o.l)+'</span><em>'+esc(o.t)+(o.n?" · "+o.n:"")+"</em></li>"}).join("");
+  box.hidden=false;$("sq").setAttribute("aria-expanded","true");
+}
+function sugHide(){$("sqSug").hidden=true;$("sq").setAttribute("aria-expanded","false");$("sq").removeAttribute("aria-activedescendant");sug.i=-1}
+function sugMove(d){if(!sug.L.length)return;sug.i=(sug.i+d+sug.L.length)%sug.L.length;$("sqSug").querySelectorAll("li").forEach(function(li,i){li.setAttribute("aria-selected",String(i===sug.i))});$("sq").setAttribute("aria-activedescendant","sqo"+sug.i)}
+function sugPick(i){
+  var o=sug.L[i];if(!o)return;sugHide();
+  if(o.rt){ui.sf.rt=o.rt;$("sq").value="";}else if(o.src){ui.sf.src=o.src;$("sq").value="";}else $("sq").value=o.q;
+  onSearch({target:$("sq")});histAdd(o.l);
+}
+$("sq").addEventListener("keydown",function(e){
+  if(e.key==="ArrowDown"){if($("sqSug").hidden)sugShow();e.preventDefault();sugMove(1)}
+  else if(e.key==="ArrowUp"){e.preventDefault();sugMove(-1)}
+  else if(e.key==="Enter"){if(sug.i>-1&&!$("sqSug").hidden){e.preventDefault();sugPick(sug.i)}else{sugHide();histAdd($("sq").value)}}
+  else if(e.key==="Escape"){if(!$("sqSug").hidden){e.preventDefault();sugHide()}}
+});
+$("sq").addEventListener("blur",function(){setTimeout(sugHide,150);if(ui.r.v==="search")histAdd($("sq").value)});
+$("sqSug").addEventListener("mousedown",function(e){var li=e.target.closest("li[data-i]");if(li){e.preventDefault();sugPick(+li.getAttribute("data-i"))}});
+// "/" anywhere (outside a text field) jumps to Search
+document.addEventListener("keydown",function(e){if(e.key!=="/"||e.ctrlKey||e.metaKey||e.altKey)return;var tg=e.target&&e.target.tagName;if(tg==="INPUT"||tg==="TEXTAREA"||tg==="SELECT"||(e.target&&e.target.isContentEditable))return;e.preventDefault();if(ui.r.v!=="search")location.hash="search";setTimeout(function(){$("sq").focus()},50)});
 document.addEventListener("click",function(e){if(e.target.id==="sxMore"){ui.slim+=SPAGE;renderSearch()}else if(e.target.id==="sxRetry")retrySearch()});
 function onSearch(e){
   var raw=e.target.value;ui.q=norm(raw.trim());ui.qRaw=raw.trim();ui.slim=SPAGE;
   loadSearchIndex().then(function(){if(ui.q)loadOlderSearch()});
-  if(ui.r.v!=="search"){if(ui.q)location.hash="search"}else renderSearch();
+  if(ui.r.v!=="search"){if(ui.q)location.hash="search"}else goSearch();
+  sugShow();
 }
 $("sq").addEventListener("input",onSearch);
 // Links carrying data-sq open Search with that query (e.g. "Search all" on a DoP page)
@@ -97,6 +133,26 @@ document.addEventListener("submit",function(e){
   msg.innerHTML=(win?"A GitHub issue for "+esc(name)+" opened in a new tab. Click <b>Create</b> there; the name shows up in this list within a few minutes.":'Your browser blocked the new tab: <a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">open the GitHub issue</a>, then click Create.');
   $("addName").value="";$("addHints").value="";
 });
+// Saved: search, tag filter, notes and tags, Markdown export
+$("svq").addEventListener("input",function(e){ui.svq=e.target.value;renderSaved()});
+$("v-saved").addEventListener("click",function(e){
+  var b=e.target.closest("button");if(!b)return;
+  var t=b.getAttribute("data-svtag");if(t!=null){ui.svtag=ui.svtag===t?"":t;renderSaved();return}
+  var k=b.getAttribute("data-svmeta");if(k){var f=b.closest("form");metaPut(k,{note:f.querySelector("textarea").value,tags:f.querySelector("input").value.split(",")});renderSaved();return}
+  if(b.id==="svMd")exportMarkdown();
+});
+$("v-saved").addEventListener("submit",function(e){e.preventDefault()});
+function exportMarkdown(){
+  var ma=metaAll(),L=["# The DoP Gazette: saved stories","","Exported "+new Date().toISOString().slice(0,10)+" · "+plural(saved.length,"item","items"),""];
+  saved.forEach(function(s){var m=ma[s.kind+":"+s.id]||{},u=safeUrl(s.u),t=(s.te||s.t||"").replace(/[\[\]]/g,"");L.push("- "+(u?"["+t+"]("+u+")":t)+(s.s?" · "+s.s:"")+(s.p?" · "+String(s.p).slice(0,10):""));if(m.tags&&m.tags.length)L.push("  - Tags: "+m.tags.join(", "));if(m.note)L.push("  - Note: "+m.note.replace(/\s*\n\s*/g," "))});
+  var blob=new Blob([L.join("\n")+"\n"],{type:"text/markdown"}),a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);a.download="dop-gazette-saved-"+dayKey(Date.now())+".md";document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000);
+}
+// DoP page: All / Articles / Videos / Podcasts
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("button[data-dtab]");if(!b)return;ui.dtab=b.getAttribute("data-dtab");ui.lim=PAGE;renderView()});
+// Home: latest wire filter (All / Cinematography / Film news)
+$("wireTabs").addEventListener("click",function(e){var b=e.target.closest("button[data-wire]");if(!b)return;ui.wire=b.getAttribute("data-wire");ui.lim=PAGE;renderHome()});
 // Home: more stories, then older days from the archive
 $("homeMore").addEventListener("click",function(){
   var n=homeAll().length;
@@ -219,7 +275,7 @@ function remindBackup(){
 }
 document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest(".save,[data-save]"))setTimeout(remindBackup,0)});
 $("bkExport").addEventListener("click",function(){
-  var data={app:"The DoP Gazette",version:BK_VERSION,exportedAt:new Date().toISOString(),saved:saved,followedDops:followed.slice(),podcastProgress:posAll()};
+  var data={app:"The DoP Gazette",version:BK_VERSION,exportedAt:new Date().toISOString(),saved:saved,savedMeta:metaAll(),followedDops:followed.slice(),podcastProgress:posAll()};
   var blob=new Blob([JSON.stringify(data,null,1)],{type:"application/json"}),a=document.createElement("a");
   a.href=URL.createObjectURL(blob);a.download="dop-gazette-backup-"+dayKey(Date.now())+".json";document.body.appendChild(a);a.click();
   setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000);
@@ -245,8 +301,11 @@ $("bkFile").addEventListener("change",function(e){
     var pos=posAll(),pAdded=0;
     Object.keys(d.podcastProgress||{}).forEach(function(id){var v=d.podcastProgress[id];if(!v||typeof v.t!=="number"||id.length>40)return;if(!pos[id]||(v.at||0)>(pos[id].at||0)){pos[id]={t:Math.max(0,Math.round(v.t)),d:Math.max(0,Math.round(+v.d||0)),done:v.done?1:0,at:+v.at||Date.now()};pAdded++}});
     try{localStorage.setItem(POS_KEY,JSON.stringify(pos))}catch(err){}
-    var fAdded=mergeFollowed(d.followedDops);
-    bkMsg("Imported "+plural(added,"story","stories")+", "+plural(fAdded,"followed cinematographer","followed cinematographers")+" and "+plural(pAdded,"podcast position","podcast positions")+(skipped?" ("+skipped+" invalid entries skipped)":"")+".");
+    var fAdded=mergeFollowed(d.followedDops),mAdded=0,ma=metaAll();
+    // Notes and tags: added where this device has none for that item (nothing here is overwritten)
+    Object.keys(d.savedMeta||{}).forEach(function(k){if(!/^[fa]:[\w-]{1,40}$/.test(k)||ma[k])return;var c=metaClean(d.savedMeta[k]);if(c){ma[k]=c;mAdded++}});
+    if(mAdded)try{localStorage.setItem(META_KEY,JSON.stringify(ma))}catch(err){}
+    bkMsg("Imported "+plural(added,"story","stories")+", "+plural(fAdded,"followed cinematographer","followed cinematographers")+" and "+plural(pAdded,"podcast position","podcast positions")+(mAdded?", "+plural(mAdded,"note","notes"):"")+(skipped?" ("+skipped+" invalid entries skipped)":"")+".");
     renderSaved();G.navSig="";renderNav();if(ui.r.v==="watch"||ui.r.v==="dop")renderList(ui.r);
   },function(){bkMsg("The file could not be read.",true)});
 });

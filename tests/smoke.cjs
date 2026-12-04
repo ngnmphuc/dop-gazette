@@ -91,6 +91,25 @@ server.listen(0, async () => {
       await p.keyboard.press("Escape"); await p.waitForTimeout(300);
       check(await p.evaluate(() => document.getElementById("rlStage").hidden && !document.querySelector("iframe") && location.hash === "#videos"), "Esc closes Theater and removes the player");
     }
+    // Search: suggestions, address keeps query and filters, highlighting, quick chips, Advanced filters drawer
+    await go("search", 1200);
+    await p.fill("#sq", ""); await p.type("#sq", "came", { delay: 20 }); await p.waitForTimeout(400);
+    const sg = await p.evaluate(() => ({ n: document.querySelectorAll("#sqSug li").length, exp: document.getElementById("sq").getAttribute("aria-expanded") }));
+    check(sg.n > 0 && sg.exp === "true", `Search suggests as you type (${sg.n})`);
+    await p.keyboard.press("ArrowDown"); await p.keyboard.press("Enter"); await p.waitForTimeout(500);
+    check(await p.evaluate(() => /^#search\?/.test(location.hash) && !!document.querySelector("#sxActive .chip-x, #sq:not(:placeholder-shown)")), "a picked suggestion becomes a query or a filter in the address");
+    await p.fill("#sq", "cinematographer"); await p.waitForTimeout(800); await p.keyboard.press("Escape");
+    const sx = await p.evaluate(() => ({ h: location.hash, marks: document.querySelectorAll("#searchBody mark").length, adv: !!document.querySelector("details#sfAdv select#sfK"), quick: document.querySelectorAll("#sxQuick .pill").length }));
+    check(/q=cinematographer/.test(sx.h) && sx.marks > 0 && sx.adv && sx.quick >= 4, `Search: state in the address, ${sx.marks} highlights, quick chips, Advanced filters`);
+    await p.goto(base + "#search?q=lighting&k=Interview"); await p.waitForTimeout(1500);
+    check(await p.evaluate(() => document.getElementById("sq").value === "lighting" && document.getElementById("sfK").value === "Interview" && /Interview/.test(document.getElementById("sxActive").textContent)), "a #search?… link restores the query and filters");
+    await p.goto(base + "#topic-tg-light"); await p.waitForTimeout(1500);
+    const hub = await p.evaluate(() => ({ h1: document.getElementById("searchH1").textContent, tags: document.querySelectorAll("#sxHub .hub-tags a").length, vis: [...document.querySelectorAll("h1")].filter((h) => h.offsetParent).length }));
+    check(/Lighting/.test(hub.h1) && hub.tags > 1 && hub.vis === 1, `Gear & craft hub #topic-tg-light (${hub.h1}, ${hub.tags} topic links)`);
+    // Pipeline health tab in Sources
+    await go("sources-health", 1800);
+    const hl = await p.evaluate(() => ({ box: !document.getElementById("healthBox").hidden, main: document.getElementById("scopeMain").hidden, badge: !!document.querySelector("#healthBox .badge"), h1: document.getElementById("scopeH1").textContent }));
+    check(hl.box && hl.main && hl.badge && hl.h1 === "Pipeline health", "Sources › Pipeline health shows a status badge");
     // Navigation: Home, Festivals & Awards, Watchlist, Videos, Podcasts; Home's sub tabs in their order
     await go("home", 900);
     const navs = await p.evaluate(() => ({ nav: [...document.querySelectorAll("#navIn a")].map((a) => a.textContent).join("|"), pills: [...document.querySelectorAll("#homePills a")].map((a) => a.firstChild.textContent).join("|") }));
@@ -102,6 +121,14 @@ server.listen(0, async () => {
     // On top: what is trending (stories several outlets cover), then the latest news, newest first
     const tr = await p.evaluate(() => { const ts = [...document.querySelectorAll("#homeList .it time")].map((t) => Date.parse(t.getAttribute("datetime") || "") || 0).filter(Boolean); return { top: !document.getElementById("trendH").hidden && !!document.querySelector("#hero .it"), latest: !document.getElementById("latestH").hidden, ordered: ts.every((v, i) => !i || v <= ts[i - 1] + 6e4) }; });
     check(tr.top && tr.latest, "Home: Trending now on top, Latest news below");
+    // Six blocks and no story twice on Home
+    const hb = await p.evaluate(() => { const ids = [...document.querySelectorAll("#v-home a[href^='#read-'], #v-home a[href^='#videos-']")].filter((a) => !a.closest(".trn") && !a.closest(".sp-st") && (a.closest("h2,h3") || a.closest(".latest") || a.classList.contains("vthumb"))).map((a) => [a.closest("article, li"), a.getAttribute("href").replace(/^#(read|videos)-/, "")]).filter((v, i, A) => A.findIndex((w) => w[0] === v[0] && w[1] === v[1]) === i).map((v) => v[1]); const dup = ids.filter((x, i) => ids.indexOf(x) !== i); return { dup: [...new Set(dup)], rule: !document.getElementById("leadRule").hidden, wire: [...document.querySelectorAll("#wireTabs button")].map((b) => b.textContent).join("|"), blocks: ["hCraft", "hSpot", "hWatch"].filter((id) => !document.getElementById(id).hidden) }; });
+    check(hb.dup.length === 0, `Home: no story shown twice${hb.dup.length ? " (" + hb.dup.join(", ") + ")" : ""}`);
+    check(hb.rule && hb.wire === "All|Cinematography|Film news", `Home: lead rule shown, latest wire tabs (${hb.wire})`);
+    check(hb.blocks.length >= 2, `Home blocks shown: ${hb.blocks.join(", ")}`, "warning");
+    await p.click('#wireTabs button[data-wire="film"]'); await p.waitForTimeout(200);
+    check(await p.evaluate(() => { const its = [...document.querySelectorAll("#homeList .it")]; return its.length > 0 && its.every((i) => i.querySelector(".fzp")); }), "Latest wire: Film news shows film press only");
+    await p.click('#wireTabs button[data-wire="all"]'); await p.waitForTimeout(200);
     for (const c of ["interviews", "cinematography", "tech"]) {
       await go("home-" + c);
       const ok = await p.evaluate(() => !!document.querySelector('#latestPills a[aria-current="true"]') && document.querySelectorAll("#listBody .it").length > 0);
@@ -305,16 +332,28 @@ server.listen(0, async () => {
       // Export → clear → import: saved stories and followed names come back
       await f.evaluate(() => localStorage.setItem("dopGazette.saved.v1", JSON.stringify([{ kind: "f", id: "fsmoke00001", t: "Smoke story", savedAt: new Date().toISOString() }])));
       await f.goto(base + "#saved"); await f.reload(); await f.waitForTimeout(800);
+      // A note and tags on the saved story, then the saved-list search and tag filter
+      await f.click(".sv-ed summary"); await f.fill(".sv-ed textarea", "Smoke note about anamorphic"); await f.fill(".sv-ed input", "lenses, smoke"); await f.click(".sv-ed [data-svmeta]"); await f.waitForTimeout(300);
+      const sv = await f.evaluate(() => ({ note: (document.querySelector(".sv-note") || {}).textContent || "", tags: document.querySelectorAll("#svTags [data-svtag]").length }));
+      check(sv.note.includes("anamorphic") && sv.tags === 2, "Saved: note and tags kept on the item");
+      await f.fill("#svq", "anamorphic"); await f.waitForTimeout(200);
+      check(await f.evaluate(() => document.querySelectorAll("#savedList .it").length === 1), "Saved search finds notes");
+      await f.fill("#svq", "zzzz-nothing"); await f.waitForTimeout(200);
+      check(await f.evaluate(() => /No saved item matches/.test(document.getElementById("savedList").textContent)), "Saved search: no match message");
+      await f.fill("#svq", ""); await f.waitForTimeout(200);
+      const [md] = await Promise.all([f.waitForEvent("download"), f.click("#svMd")]);
+      const mdTxt = fs.readFileSync(await md.path(), "utf8");
+      check(/^# The DoP Gazette: saved stories/.test(mdTxt) && /Smoke story/.test(mdTxt) && /Note: Smoke note/.test(mdTxt) && /Tags: lenses, smoke/.test(mdTxt), "Export as Markdown lists stories, tags and notes");
       const [dl] = await Promise.all([f.waitForEvent("download"), f.click("#bkExport")]);
       const bk = JSON.parse(fs.readFileSync(await dl.path(), "utf8"));
-      check(bk.version === 1 && Array.isArray(bk.followedDops) && bk.followedDops.some((x) => x.id === fid) && bk.saved.length === 1, "export includes saved stories and followedDops");
-      await f.evaluate(() => { localStorage.removeItem("dopGazette.saved.v1"); localStorage.removeItem("dopGazette.follow.v1"); });
+      check(bk.version === 1 && Array.isArray(bk.followedDops) && bk.followedDops.some((x) => x.id === fid) && bk.saved.length === 1 && bk.savedMeta && bk.savedMeta["f:fsmoke00001"], "export includes saved stories, notes and followedDops");
+      await f.evaluate(() => { localStorage.removeItem("dopGazette.saved.v1"); localStorage.removeItem("dopGazette.follow.v1"); localStorage.removeItem("dopGazette.savedMeta.v1"); });
       await f.reload(); await f.waitForTimeout(800);
       const tmpBk = path.join(require("os").tmpdir(), "dg-bk-" + process.pid + ".json");
       fs.writeFileSync(tmpBk, JSON.stringify(bk));
       await f.setInputFiles("#bkFile", tmpBk); await f.waitForTimeout(600);
       const back = await f.evaluate(() => ({ s: JSON.parse(localStorage.getItem("dopGazette.saved.v1") || "[]").length, fo: localStorage.getItem("dopGazette.follow.v1") || "", msg: document.getElementById("bkMsg").textContent }));
-      check(back.s === 1 && back.fo.includes(fid), `import restores saved stories and followed names (${back.msg})`);
+      check(back.s === 1 && back.fo.includes(fid) && /Smoke note/.test(await f.evaluate(() => localStorage.getItem("dopGazette.savedMeta.v1") || "")), `import restores saved stories, notes and followed names (${back.msg})`);
       // An older backup (no followedDops) still imports
       fs.writeFileSync(tmpBk, JSON.stringify({ app: "The DoP Gazette", version: 1, exportedAt: "2026-11-30T00:00:00Z", saved: [{ kind: "f", id: "fsmoke00002", t: "Older", savedAt: "2026-11-30T00:00:00Z" }], podcastProgress: {} }));
       await f.setInputFiles("#bkFile", tmpBk); await f.waitForTimeout(600);

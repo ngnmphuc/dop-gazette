@@ -71,7 +71,11 @@ function renderChrome(){
 /* ---------- routing ---------- */
 var CAT_LEGACY={"phong-van":"interviews",podcast:"podcasts",video:"video",bts:"bts",masterclass:"masterclasses","phan-tich":"analysis","du-an-phim":"projects","giai-thuong":"awards","tin-nganh":"industry"};
 function parseHash(){
-  var h=(location.hash||"").replace(/^#/,"");
+  var h=(location.hash||"").replace(/^#/,""),m0;
+  // Search keeps its query and filters in the address: #search?q=…&rt=… (read before decoding, so & stays a separator)
+  if((m0=/^search\?(.*)$/.exec(h)))return{v:"search",p:m0[1]};
+  // Gear & craft hubs: every story labelled with one gear tag (tg) or research topic (rt)
+  if((m0=/^topic-(tg|rt)-([a-z0-9-]+)$/.exec(h)))return{v:"search",topic:m0[1]+":"+m0[2]};
   try{h=decodeURIComponent(h)}catch(e){}
   var legacy={front:"home","trang-chu":"home","diem-tin":"latest","moi-nhat":"latest","diem-tin-watchlist":"watchlist","diem-tin-podcast":"podcasts","diem-tin-du-an":"latest-projects","du-an":"latest-projects","pham-vi":"sources",scope:"sources",nguon:"sources","luu-tru":"archive","nhat-ky":"log","tuyen-chon":"picks","da-luu":"saved","tim-kiem":"search","lien-hoan-phim":"festivals"};
   if(legacy[h])h=legacy[h];
@@ -101,6 +105,7 @@ function parseHash(){
   if(CATS.some(function(c){return c[0]===h})||/^(photography|art|photo)/.test(h))return{v:"home",canon:"home"};
   if((m=/^dop-(.+)$/.exec(h)))return{v:"dop",p:m[1]};
   if((m=/^festival-(.+)$/.exec(h)))return{v:"festival",p:m[1]};
+  if(h==="sources-health"||h==="health"||h==="pipeline")return{v:"scope",p:"health",canon:h==="sources-health"?"":"sources-health"};
   // Editor's Picks (no longer updated) live in the Archive: old #picks links open it with that filter on
   if(h==="picks"||h==="archive-picks")return{v:"archive",picks:true,canon:h==="picks"?"archive-picks":""};
   var simple={films:"films","trending-films":"films",podcasts:"pods",watchlist:"watch",festivals:"festivals",archive:"archive",saved:"saved",sources:"scope",methodology:"scope",log:"log",search:"search"};
@@ -155,7 +160,7 @@ function route(first){
   var back=!first&&prev&&prev.v==="read"&&ui.r.v!=="read"&&SCR[curKey()];
   // Old links (#section-…, #video, #industry…) are rewritten to the address of the page they now open
   if(ui.r.canon&&history.replaceState){try{history.replaceState(null,"","#"+ui.r.canon)}catch(e){}}
-  if(prev.v!==ui.r.v||prev.p!==ui.r.p||prev.awards!==ui.r.awards){ui.lim=PAGE;ui.lq="";ui.lang=ALL;$("lq").value="";if(ui.r.v!=="tech")ui.tg="all";ui.plim=PAGE}
+  if(prev.v!==ui.r.v||prev.p!==ui.r.p||prev.awards!==ui.r.awards||prev.topic!==ui.r.topic){ui.lim=PAGE;ui.lq="";ui.lang=ALL;$("lq").value="";if(ui.r.v!=="tech")ui.tg="all";if(ui.r.v!=="dop"||prev.p!==ui.r.p)ui.dtab="all";ui.plim=PAGE}
   if(ui.r.v!=="reels")G.prevHash=(location.hash||"#home").slice(1);
   if(ui.r.v==="dop"||ui.r.v==="watch")ensureScopeData();
   if(back&&SCR[curKey()].lim)ui.lim=Math.max(ui.lim,SCR[curKey()].lim);
