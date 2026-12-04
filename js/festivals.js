@@ -101,12 +101,14 @@ function filmFacts(wp,t,year){
   if(fi.ar)n.push("<span><em>Aspect ratio</em> "+esc(fi.ar)+"</span>");
   var rd=function(d){var t=Date.parse(d+"T12:00:00");return isNaN(t)?esc(d):esc(dmy(new Date(t)))};
   var rl=[];
-  if(fi.rel&&fi.rel!==fi.th)rl.push("<span><em>First release</em> "+rd(fi.rel)+"</span>");
+  // First release (Wikidata, with where it happened when known: a festival or a country); without it, the earliest
+  // festival premiere or first release from the dated list
+  var first=fi.rel?{d:fi.rel,c:((fi.rels||[]).filter(function(r){return r.d===fi.rel})[0]||{}).c||""}:(fi.rels||[]).slice().sort(function(a,b){return a.d<b.d?-1:1})[0];
+  if(first&&first.d!==fi.th)rl.push("<span><em>First release</em> "+rd(first.d)+(first.c?" · "+esc(first.c):"")+"</span>");
   if(fi.th)rl.push("<span><em>Theatrical (US)</em> "+rd(fi.th)+"</span>");
   if(fi.pvod)rl.push("<span><em>VOD</em> "+rd(fi.pvod)+"</span>");
   if(fi.svod)rl.push("<span><em>Streaming</em> "+rd(fi.svod)+(fi.on?" · "+esc(fi.on):"")+"</span>");
   // Release dates by country (Wikidata), the earliest first
-  if((fi.rels||[]).length)rl.push('<span class="rels"><em>Releases</em> '+fi.rels.slice(0,6).map(function(r){return esc(r.c)+" "+rd(r.d)}).join(" · ")+"</span>");
   var rels=rl.length?'<div class="fx rel">'+rl.join("")+(fi.wts?'<a class="fx-src" href="https://whentostream.com/'+esc(fi.wts)+'" target="_blank" rel="noopener noreferrer">When To Stream ›</a>':"")+"</div>":"";
   var kit=((fi.kit||[]).length?'<div class="fx kit"><em>Camera &amp; lenses</em> '+esc(fi.kit.join(" · "))+' <span class="fx-src">(Wikipedia)</span></div>':"")+rels;
   var q=encodeURIComponent((t||"")+" "+(year||"")+" official trailer");
@@ -277,7 +279,7 @@ function renderFestival(id){
   var mainKey=norm(main),CC=cineCats(e).filter(function(c){return norm(c.a)!==mainKey}),others=festCats(e).filter(function(c){return!c.cine&&norm(c.a)!==mainKey&&!(e.prize&&norm(c.a)===norm(e.prize))});
   body+=CC.concat(others).map(catHTML).join("");
   var nd=films.filter(function(f){return(f.dop||[]).length}).length;
-  box.innerHTML=liveBanner(ev)+'<div class="fhead"><nav class="crumb" aria-label="Breadcrumb"><a href="#home">Home</a> › <a href="#festivals">Festivals &amp; Awards</a></nav><h1>'+esc(e.edition)+'</h1><div class="meta">'+fStatusHTML(e)+tierHTML(e)+"<span>"+esc(fRange(e))+"</span>"+(e.country?"<span>"+esc(e.country)+"</span>":"")+links+'<span class="mute">Source: Wikipedia</span>'+'</div></div><div style="max-width:900px"><div>'+body+'</div><p class="fsrc">IMDb ratings: information courtesy of IMDb (imdb.com), used with permission. Rotten Tomatoes scores, budgets, box office and trailers: Wikidata and Wikipedia. Aspect ratio, first release and releases by country: Wikidata. US theatrical, VOD and streaming dates: When To Stream (whentostream.com). Cameras and lenses: as named in the film’s Wikipedia article.</p></div>';
+  box.innerHTML=liveBanner(ev)+'<div class="fhead"><nav class="crumb" aria-label="Breadcrumb"><a href="#home">Home</a> › <a href="#festivals">Festivals &amp; Awards</a></nav><h1>'+esc(e.edition)+'</h1><div class="meta">'+fStatusHTML(e)+tierHTML(e)+"<span>"+esc(fRange(e))+"</span>"+(e.country?"<span>"+esc(e.country)+"</span>":"")+links+'<span class="mute">Source: Wikipedia</span>'+'</div></div><div style="max-width:900px"><div>'+body+'</div><p class="fsrc">IMDb ratings: information courtesy of IMDb (imdb.com), used with permission. Rotten Tomatoes scores, budgets, box office and trailers: Wikidata and Wikipedia. Aspect ratio and first release: Wikidata. US theatrical, VOD and streaming dates: When To Stream (whentostream.com). Cameras and lenses: as named in the film’s Wikipedia article.</p></div>';
 }
 function dopFestHTML(p){
   var hits=festFilms().filter(function(h){return(h.f.dop||[]).some(function(n){return slug(n)===p})});

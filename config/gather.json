@@ -630,6 +630,12 @@
    "site": "interiorsjournal.com",
    "days": 30,
    "type": "film"
+  },
+  {
+   "name": "Phantasmag",
+   "site": "phantasmag.com",
+   "days": 30,
+   "type": "film"
   }
  ],
  "techQueries": [
