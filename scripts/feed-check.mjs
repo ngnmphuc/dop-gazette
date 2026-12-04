@@ -65,5 +65,13 @@ for (const arg of process.argv.slice(2)) {
   if (!s) continue;
   if (/^pod:/i.test(s)) await pod(s.replace(/^pod:\s*/i, ""));
   else if (/^page:/i.test(s)) await page(s.replace(/^page:\s*/i, ""));
+  else if (/^raw:/i.test(s)) { // "raw: URL @ word": the HTML around each place the word occurs (first 6)
+    const [u, w] = s.replace(/^raw:\s*/i, "").split("@").map((x) => x.trim());
+    const r = await get(u);
+    console.log(`\n## raw: ${u} (${r.status}, ${r.body.length} bytes)`);
+    let i = -1, n = 0;
+    while (w && (i = r.body.indexOf(w, i + 1)) > -1 && n++ < 6) console.log("  ~ " + r.body.slice(Math.max(0, i - 300), i + 900).replace(/\s+/g, " "));
+    if (!w) console.log("  ~ " + r.body.slice(0, 3000).replace(/\s+/g, " "));
+  }
   else { const [name, url] = s.includes("|") ? s.split("|").map((x) => x.trim()) : [s, s]; await check(name, url); }
 }
