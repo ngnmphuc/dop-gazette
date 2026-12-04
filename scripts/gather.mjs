@@ -267,6 +267,14 @@ function searchTasks() {
     const label = "Tech: " + q;
     tasks.push(T(label, () => gnews(q + " when:14d", { label, trust: "tech", maxAge: 30 })));
   }
+  // Film projects (Home → Film Projects): production news of the trade press (announced, prep, shooting, post).
+  // Results go to the film stream; the page keeps those naming notable directors and cinematographers.
+  const pq = rotate(CFG.projectQueries || [], state.cur.projects || 0, L.projectsPerRun ?? 3);
+  state.cur.projects = pq.next;
+  for (const q of pq.pick) {
+    const label = "Projects: " + q.replace(/\s*\(site:.*$/, "");
+    tasks.push(T(label, () => gnews(q + " when:14d", { label, trust: "film", maxAge: 30 })));
+  }
   // Outlets whose own site blocks GitHub's servers (theasc.com answers 520) or has no RSS: read them through Google News
   const sites = rotate(CFG.siteSearches || [], state.cur.sites || 0, L.sitesPerRun ?? 4);
   state.cur.sites = sites.next;
@@ -631,7 +639,7 @@ const NO_FILM = new Set([...CFG.feeds, ...CFG.youtube, ...CFG.podcasts].filter((
 function filmNews(r, pt) {
   if (r.trust !== "film" && r.trust !== "craft") return false;
   if (NO_FILM.has(r.feed)) return false;
-  const site = r.via === "gnews" && String(r.feed || "").startsWith("Site: ");
+  const site = r.via === "gnews" && /^(Site|Projects): /.test(String(r.feed || ""));
   if (!site && r.via !== "rss" && r.via !== "yt" && r.via !== "pod") return false;
   if (String(r.feed || "").startsWith("auto-") || /photograph/i.test(r.src || "")) return false; // stills photography shows
   if (pt && NOW_MS - pt > FILM_DAYS * DAY) return false;

@@ -12,6 +12,7 @@ import { readJSON, writePretty, norm, pool } from "./lib/util.mjs";
 import { validateFestivals } from "./lib/validate-festivals.mjs";
 import { clean, filmsFromTable, filmsFromList, awardsFromBullets, awardsFromGrid, infoboxField, infoboxDates, leadGenres, infoboxMoney, gearMentions } from "./lib/wikitext.mjs";
 import { gunzipSync } from "node:zlib";
+import { sowSlug, parseSow } from "./lib/shotonwhat.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const P = (...a) => path.join(ROOT, ...a);
@@ -415,6 +416,46 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
       stats.errs.push("imdb ratings: " + (err.message || err));
     }
   }
+  // Cameras, lenses and film negative from ShotOnWhat? (shotonwhat.com/<slug>-<year>): the film's year from its
+  // article title "(2025 film)", else the edition years; a page counts when it names the film's DoP or director.
+  // Found pages are read again after 60 days, missing ones after 30; at most 120 requests a run, two at a time.
+  const yearsOf = new Map();
+  for (const e of editions) for (const t of [...e.films.map((f) => f.wp), ...(e.cats || []).flatMap((c) => c.n.map((x) => x.wp))]) if (t) (yearsOf.get(t) || yearsOf.set(t, new Set()).get(t)).add(+e.year);
+  const sowDue = titles.filter((t) => {
+    const c = cache.films[t];
+    if (!c?.page) return false;
+    const age = now.getTime() - Date.parse(c.sowAt || 0);
+    return !c.sowAt || age > (c.sow ? 60 : 30) * DAY;
+  });
+  let sowReq = 0, sowHit = 0;
+  const sowOne = async (t) => {
+    const c = cache.films[t];
+    const fy = +(/\((\d{4})\b[^)]*\)\s*$/.exec(c.page) || [])[1];
+    const ys = [...new Set([fy, ...[...(yearsOf.get(t) || [])].flatMap((y) => [y, y - 1])].filter(Boolean))].slice(0, 3);
+    const slug = sowSlug(c.page);
+    if (!slug) { c.sowAt = iso(now); return; }
+    for (const y of ys) {
+      if (sowReq >= 120) return; // the rest next run (sowAt not set)
+      sowReq++; stats.req++;
+      const url = "https://shotonwhat.com/" + slug + "-" + y;
+      const r = await fetch(url, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(15000) });
+      if (r.status === 404) { await r.text().catch(() => ""); continue; }
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      const html = await r.text();
+      const d = parseSow(html);
+      const people = [...(c.dop || []), ...(c.dir || [])].map((n) => norm(n)).filter(Boolean);
+      if (people.length && !people.some((n) => d.names.includes(n))) continue; // another film with the same name
+      if (d.cam.length || d.lens.length || d.neg.length) { c.sow = { u: slug + "-" + y, cam: d.cam, lens: d.lens, neg: d.neg }; sowHit++; }
+      else delete c.sow;
+      c.sowAt = iso(now);
+      return;
+    }
+    if (sowReq < 120) { delete c.sow; c.sowAt = iso(now); }
+  };
+  const sowRes = await pool(sowDue.slice(0, 80).map((t) => () => sowOne(t)), 2);
+  const sowErr = sowRes.filter((x) => !x.ok).length;
+  if (sowErr) stats.errs.push(`shotonwhat: ${sowErr} pages failed`);
+  log(`ShotOnWhat: ${sowReq} requests, ${sowHit} films found${sowErr ? ", " + sowErr + " failed" : ""}`);
   // Drop cache entries no edition uses any more
   for (const t of Object.keys(cache.films)) if (!titles.includes(t)) delete cache.films[t];
 
@@ -443,6 +484,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     if (ci.bud || ci.budW) v.bud = ci.bud || ci.budW;
     if (ci.gro || ci.groW) v.gro = ci.gro || ci.groW;
     if (ci.kit?.length) v.kit = ci.kit;
+    if (ci.sow) { v.sow = ci.sow.u; if (ci.sow.cam?.length) v.cam = ci.sow.cam; if (ci.sow.lens?.length) v.lens = ci.sow.lens; if (ci.sow.neg?.length) v.neg = ci.sow.neg; }
     if (ci.yt) v.yt = ci.yt;
     if (!Object.keys(v).length) delete filmInfo[t];
   }

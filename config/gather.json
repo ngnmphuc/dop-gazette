@@ -25,7 +25,8 @@
   "resolveGooglePerRun": 30,
   "resolveGoogleBackfill": 25,
   "techPerRun": 2,
-  "filmLatest": 600
+  "filmLatest": 600,
+  "projectsPerRun": 3
  },
  "blockDomains": [
   "vnexpress.net",
@@ -1224,5 +1225,17 @@
   "techtimes.com",
   "pttl.gr",
   "fstoppers.com"
+ ],
+ "projectQueries": [
+  "\"begins filming\" (site:deadline.com OR site:variety.com OR site:hollywoodreporter.com OR site:screendaily.com OR site:indiewire.com OR site:thewrap.com OR site:cineuropa.org OR site:theplaylist.net)",
+  "\"starts shooting\" (site:deadline.com OR site:variety.com OR site:hollywoodreporter.com OR site:screendaily.com OR site:indiewire.com OR site:thewrap.com OR site:cineuropa.org OR site:theplaylist.net)",
+  "\"begins production\" (site:deadline.com OR site:variety.com OR site:hollywoodreporter.com OR site:screendaily.com OR site:indiewire.com OR site:thewrap.com OR site:cineuropa.org OR site:theplaylist.net)",
+  "\"wraps production\" OR \"wraps filming\" (site:deadline.com OR site:variety.com OR site:hollywoodreporter.com OR site:screendaily.com OR site:indiewire.com OR site:thewrap.com OR site:cineuropa.org OR site:theplaylist.net)",
+  "\"post-production\" director (site:deadline.com OR site:variety.com OR site:hollywoodreporter.com OR site:screendaily.com OR site:indiewire.com OR site:thewrap.com OR site:cineuropa.org OR site:theplaylist.net)",
+  "\"to direct\" (site:deadline.com OR site:variety.com OR site:hollywoodreporter.com OR site:screendaily.com OR site:indiewire.com OR site:thewrap.com OR site:cineuropa.org OR site:theplaylist.net)",
+  "\"next film\" director (site:deadline.com OR site:variety.com OR site:hollywoodreporter.com OR site:screendaily.com OR site:indiewire.com OR site:thewrap.com OR site:cineuropa.org OR site:theplaylist.net)",
+  "\"principal photography\" (site:deadline.com OR site:variety.com OR site:hollywoodreporter.com OR site:screendaily.com OR site:indiewire.com OR site:thewrap.com OR site:cineuropa.org OR site:theplaylist.net)",
+  "cinematographer OR DP \"to shoot\" (site:deadline.com OR site:variety.com OR site:hollywoodreporter.com OR site:screendaily.com OR site:indiewire.com OR site:thewrap.com OR site:cineuropa.org OR site:theplaylist.net)",
+  "\"pre-production\" film (site:deadline.com OR site:variety.com OR site:hollywoodreporter.com OR site:screendaily.com OR site:indiewire.com OR site:thewrap.com OR site:cineuropa.org OR site:theplaylist.net)"
  ]
 }

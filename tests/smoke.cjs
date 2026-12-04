@@ -59,7 +59,7 @@ server.listen(0, async () => {
     const h1 = () => p.evaluate(() => [...document.querySelectorAll("h1")].filter((e) => e.getClientRects().length).map((e) => e.textContent.trim()));
     await go("home", 1500);
     check(await p.evaluate(() => document.querySelectorAll("#v-home .it").length > 5), "home lists stories");
-    check(await p.evaluate(() => !/Loading/.test(document.getElementById("uRun").textContent) && /Updated/.test(document.getElementById("uRun").textContent)), "header shows the last update");
+    check(await p.evaluate(() => !/Loading/.test(document.getElementById("uRun").textContent) && /updated/i.test(document.getElementById("uRun").textContent)), "header shows the last update");
     // Owner-only parts are not in the public page at all (they live in <template> until admin mode)
     check(await p.evaluate(() => !document.querySelector(".admin-el, #addForm, #adminExit, #domBody, a[href='#log']")), "owner-only tools are absent from the public page");
     // Admin mode adds them; Exit removes them again
@@ -87,6 +87,9 @@ server.listen(0, async () => {
     // Home: every news story of both streams and nothing else (no podcast episodes, no blocks of other pages)
     const hm = await p.evaluate(() => ({ n: document.querySelectorAll("#homeList .it").length, film: !!document.querySelector("#homeList .fzp"), other: !!document.querySelector("#v-home #festHome, #v-home #wlHome, #v-home #sections, #v-home #rankList") }));
     check(hm.n > 10 && hm.film && !hm.other, `Home lists news of both streams only (${hm.n} stories, film press ${hm.film})`);
+    // On top: what is trending (stories several outlets cover), then the latest news, newest first
+    const tr = await p.evaluate(() => { const ts = [...document.querySelectorAll("#homeList .it time")].map((t) => Date.parse(t.getAttribute("datetime") || "") || 0).filter(Boolean); return { top: !document.getElementById("trendH").hidden && !!document.querySelector("#hero .it"), latest: !document.getElementById("latestH").hidden, ordered: ts.every((v, i) => !i || v <= ts[i - 1] + 6e4) }; });
+    check(tr.top && tr.latest, "Home: Trending now on top, Latest news below");
     for (const c of ["interviews", "cinematography", "tech"]) {
       await go("home-" + c);
       const ok = await p.evaluate(() => !!document.querySelector('#latestPills a[aria-current="true"]') && document.querySelectorAll("#listBody .it").length > 0);
