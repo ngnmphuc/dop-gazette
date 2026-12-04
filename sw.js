@@ -1,21 +1,34 @@
 // Service worker: lets the site install as an app and reopen loaded stories offline.
 // - Page (HTML): network first, so a refresh always gets the newest version; the cached copy when offline
 //   or when the network takes more than 5 seconds.
-// - Code (css/, js/ modules): network first (revalidated), the cached copy when offline, so a page never runs
-//   modules from two different deploys.
+// - Code (css/, js/ modules): every deploy loads them as ?v=<commit>. They are cached under that exact address,
+//   network first, so a page only ever gets modules of its own version: the cached copy of the same ?v when the
+//   network fails, never a copy from another deploy (mixing versions breaks the imports). Installing the worker
+//   caches the whole set of the current version; older versions of a file are dropped once a newer one is cached.
 // - Icons, manifest: served from cache, refreshed in the background.
 // - Data (data/*.json): network first. Only complete, valid JSON is cached; on a network or HTTP error the last
 //   good copy is served with an x-dg-cache: 1 header (the page then shows "Offline copy"). A newer feed index is
 //   announced to open tabs (they offer "New stories available — Refresh").
 // - Google fonts: cached after the first load.
-const SHELL = "dg-shell-v24";
+const SHELL = "dg-shell-v25";
 const DATA = "dg-data-v4";
 const FONTS = "dg-fonts-v1";
-const SHELL_FILES = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/favicon-32.png", "./vendor/purify-3.1.6.min.js", "./vendor/readability-0.5.0.js",
-  "./css/app.css", ...["state", "router", "feed", "watchlist", "archive", "search", "festivals", "reader", "media", "sources", "main"].map((m) => "./js/" + m + ".js")];
+const SHELL_FILES = ["./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/favicon-32.png", "./vendor/purify-3.1.6.min.js", "./vendor/readability-0.5.0.js"];
+const MODULES = ["state", "router", "feed", "watchlist", "archive", "search", "festivals", "reader", "media", "sources", "main"];
+
+// The page and the exact code it loads (css/app.css?v=…, js/*.js?v=…, read from the page itself)
+async function cacheVersion(c) {
+  const res = await fetch("./index.html", { cache: "no-cache" });
+  if (!res.ok) throw new Error("index.html " + res.status);
+  const html = await res.clone().text();
+  const v = (/js\/main\.js\?v=([\w-]+)/.exec(html) || [])[1];
+  const q = v ? "?v=" + v : "";
+  await c.put("./index.html", res);
+  await c.addAll(["./css/app.css" + q, ...MODULES.map((m) => "./js/" + m + ".js" + q)]);
+}
 
 self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(SHELL).then((c) => c.addAll(SHELL_FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(SHELL).then((c) => Promise.all([c.addAll(SHELL_FILES), cacheVersion(c)])).then(() => self.skipWaiting()));
 });
 
 self.addEventListener("activate", (e) => {
@@ -71,15 +84,19 @@ self.addEventListener("fetch", (e) => {
       return;
     }
     if (/\/(js|css)\/[^/]+\.(js|css)$/.test(url.pathname)) {
-      const key = stripQuery(req);
       e.respondWith(
         caches.open(SHELL).then((c) =>
           fetch(req, { cache: "no-cache" })
             .then((res) => {
-              if (res.ok) c.put(key, res.clone());
+              if (res.ok) {
+                c.put(req, res.clone());
+                // drop the copies of this file from other versions
+                c.keys().then((ks) => ks.forEach((k) => { const u = new URL(k.url); if (u.pathname === url.pathname && u.search !== url.search) c.delete(k); }));
+              } else if (res.status >= 500) return c.match(req).then((m) => m || res); // server hiccup: same version from cache
               return res;
             })
-            .catch(() => c.match(key).then((m) => m || Response.error()))
+            // offline: only the copy of this exact version
+            .catch(() => c.match(req).then((m) => m || Response.error()))
         )
       );
       return;

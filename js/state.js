@@ -133,7 +133,22 @@ function markFresh(ids){ids.forEach(function(id){fresh.add(id)});setTimeout(func
 // Load state of each data file, so a failed download is never shown as an empty list or a zero:
 // LS[key] = "ok" | "err" (could not be fetched or was damaged); STALE[path] = served from the offline copy
 var LS={},STALE={};
-function getJSON(p){return fetch("data/"+p+"?t="+Math.floor(Date.now()/60000),{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);STALE[p]=r.headers.get("x-dg-cache")==="1";return r.json()})}
+// Fetches data/<p>. A failed request (network or 5xx) is tried once more after 1.5 s; if it fails again, the last
+// good copy in the service worker's data cache is used (STALE[p] = true, shown as "Offline copy") — the worker does
+// the same when it controls the page, this covers the first visit and a worker that has not taken over yet.
+var DATA_CACHE="dg-data-v4";
+function fetchData(p){return fetch("data/"+p+"?t="+Math.floor(Date.now()/60000),{cache:"no-store"}).then(function(r){if(!r.ok){var e=new Error("HTTP "+r.status);e.status=r.status;throw e}STALE[p]=r.headers.get("x-dg-cache")==="1";return r.json()})}
+function cachedData(p){
+  if(!window.caches)return Promise.reject(new Error("no cache"));
+  var url=new URL("data/"+p,location.href).href;
+  return caches.open(DATA_CACHE).then(function(c){return c.match(url)}).then(function(m){if(!m)throw new Error("not cached");STALE[p]=true;return m.json()});
+}
+function getJSON(p){
+  return fetchData(p).catch(function(e){
+    if(e.status&&e.status<500)throw e; // 404 and the like: the file is not there, no retry
+    return new Promise(function(ok){setTimeout(ok,1500)}).then(function(){return fetchData(p)}).catch(function(e2){return cachedData(p).catch(function(){throw e2})});
+  });
+}
 // A clear message in place of the missing content, with a Retry that reloads only that file
 var LOAD_NAME={core:"The news",wl:"The watchlist",arts:"Editor’s Picks",film:"Film News",fest:"Festival line-ups",scope:"Source status",log:"The gather log",dst:"Archive-wide counts"};
 function loadErrHTML(key,tag){return"<"+(tag||"p")+' class="empty lerr" role="alert"><b>'+esc(LOAD_NAME[key]||"This data")+" could not be loaded.</b> "+'<button type="button" class="linkbtn" data-retry="'+esc(key)+'">Retry</button></'+(tag||"p")+">"}
@@ -213,11 +228,13 @@ function loadAll(){
     if(wlOk)D.wl=r[3].v;
     LS.fidx=idxOk?"ok":"err";LS.flatest=latOk?"ok":"err";LS.arts=artOk?"ok":"err";LS.wl=wlOk?"ok":"err";
     D.stale=!!(STALE["feed/index.json"]||STALE["feed/latest.json"]);
+    if(idxOk)D.idxDown=false;
     loaded=true;lastPoll=Date.now();
     conn=idxOk||latOk?"live":"off";
     if(!idxOk&&!latOk)showLoadError(navigator.onLine?"The news files could not be fetched. GitHub Pages may be busy: try again in a moment.":"You are offline. Connect and try again.");
     else if(!latOk)showLoadError("The latest stories could not be loaded"+(r[1].ok?" (the file came back damaged)":"")+". Older days still open from the archive.",true);
-    else if(!idxOk)showLoadError("The archive index could not be loaded: the latest stories show, older days do not.",true);
+    // archive index missing but the latest stories loaded: a light note in the header, not a page-wide error
+    else if(!idxOk){hideLoadError();D.idxDown=true}
     else hideLoadError();
     refresh();
   });

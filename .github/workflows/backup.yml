@@ -1,0 +1,45 @@
+# Weekly cold backup of the data branch (the archive keeps only one commit, so its history is not a backup).
+# Every Sunday: the whole data branch as data-YYYY-MM-DD.tar.gz in a GitHub Release "data-backup-YYYY-MM-DD";
+# the 4 newest backups are kept, older releases and their tags are deleted. Restore: download the archive, unpack
+# it into a checkout and follow "Sao lưu và khôi phục" in docs/ARCHITECTURE.md.
+name: Weekly data backup
+
+on:
+  schedule:
+    - cron: "41 3 * * 0" # Sunday 03:41 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 1
+      - name: Archive the data branch and publish it as a release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git fetch -q --depth=1 origin data
+          day=$(date -u +%Y-%m-%d)
+          tag="data-backup-$day"
+          file="data-$day.tar.gz"
+          git archive --format=tar.gz -o "$file" FETCH_HEAD
+          tar -tzf "$file" | grep -q '^data/feed/days/' || { echo "::error::the archive has no data/feed/days"; exit 1; }
+          days=$(tar -tzf "$file" | grep -c '^data/feed/days/.*\.json$')
+          size=$(du -h "$file" | cut -f1)
+          gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true
+          gh release create "$tag" "$file" --target main --title "Data backup $day" \
+            --notes "Data branch commit $(git rev-parse --short FETCH_HEAD): $days archive days, $size compressed."
+          # Keep the 4 newest backups
+          gh release list --limit 100 --json tagName,createdAt -q '[.[] | select(.tagName | startswith("data-backup-"))] | sort_by(.createdAt) | reverse | .[4:] | .[].tagName' |
+            while read -r old; do echo "Deleting $old"; gh release delete "$old" --yes --cleanup-tag; done

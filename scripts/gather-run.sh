@@ -76,7 +76,7 @@ if [ "$RUN_MODE" = "live" ]; then
   stage "festivals" skipped "live results only"
 else
 set +e
-bash -c "${GATHER_CMD:-node scripts/gather.mjs}" 2>&1 | tee "$TMP/gather.log"
+timeout 300 bash -c "${GATHER_CMD:-node scripts/gather.mjs}" 2>&1 | tee "$TMP/gather.log"
 G_RC=${PIPESTATUS[0]}
 set -e
 [ $G_RC -eq 0 ] || fail "gather" "scripts/gather.mjs exited with $G_RC: nothing saved, the archive stays as it was"
@@ -88,7 +88,7 @@ else stage "gather" ok "$REQ requests, $FAILED failed"; fi
 cp data/festivals.json "$TMP/festivals.prev.json" 2>/dev/null || true
 cp data/festivals-cache.json "$TMP/festivals-cache.prev.json" 2>/dev/null || true
 set +e
-bash -c "${FEST_CMD:-node scripts/festivals.mjs --if-stale}"
+timeout 180 bash -c "${FEST_CMD:-node scripts/festivals.mjs --if-stale}"
 F_RC=$?
 set -e
 if [ $F_RC -eq 0 ]; then stage "festivals" ok
@@ -103,7 +103,7 @@ fi
 # Live award results (optional: on failure the previous data/live.json is kept)
 cp data/live.json "$TMP/live.prev.json" 2>/dev/null || true
 set +e
-bash -c "${LIVE_CMD:-node scripts/live.mjs}"
+timeout 150 bash -c "${LIVE_CMD:-node scripts/live.mjs}"
 L_RC=$?
 set -e
 if [ $L_RC -eq 0 ]; then stage "live results" ok
@@ -120,6 +120,14 @@ stage "indexes" ok
 HAVE=(); for p in "${DATA_PATHS[@]}"; do [ -e "$p" ] && HAVE+=("$p"); done
 NEW_DAYS=$(ls data/feed/days/*.json 2>/dev/null | wc -l)
 [ "$NEW_DAYS" -ge "$OLD_DAYS" ] || fail "archive check" "data/feed/days shrank from $OLD_DAYS to $NEW_DAYS files: not saving"
+# No day may lose stories abnormally (10 or more, or over 20 %)
+if [ -n "$OLD" ]; then node scripts/check-days.mjs "$OLD" || fail "archive check" "a day file lost stories abnormally: not saving"; fi
+# Published size: a warning in the gather log above 500 MB (GitHub Pages allows 1 GB)
+SIZE_MB=$(du -smc "${HAVE[@]}" index.html css js vendor icons 2>/dev/null | tail -1 | cut -f1)
+if [ "${SIZE_MB:-0}" -gt 500 ]; then
+  node -e 'const f="data/feed/runs.json",fs=require("fs");try{const r=JSON.parse(fs.readFileSync(f,"utf8"));if(r[0]){(r[0].errs||(r[0].errs=[])).push("Site size "+process.argv[1]+" MB is over 500 MB (GitHub Pages limit: 1 GB)");fs.writeFileSync(f,JSON.stringify(r))}}catch{}' "$SIZE_MB"
+  stage "size check" partial "published data is ${SIZE_MB} MB (over 500 MB)"
+fi
 NEW_STORIES=$(node -e 'try{console.log(require("./data/feed/search/index.json").total||0)}catch{console.log(0)}')
 bad=$(find "${HAVE[@]}" -name '*.json' 2>/dev/null | while read -r f; do node -e 'JSON.parse(require("fs").readFileSync(process.argv[1],"utf8"))' "$f" 2>/dev/null || echo "$f"; done)
 [ -z "$bad" ] || fail "JSON check" "invalid JSON, not saving: $bad"

@@ -597,3 +597,5 @@ td.lim{min-width:200px;max-width:340px;line-height:1.45}
 .prizes .pzc{margin:6px 0 2px}
 .prizes .pzc .pw .who{font-weight:600;color:var(--head)}
 .prizes .pzc .nom{font-size:13px}
+/* more than 4 hours since the last gather */
+#uRun.late{color:var(--brand);font-weight:600}

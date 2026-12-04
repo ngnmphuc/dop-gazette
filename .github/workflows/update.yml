@@ -27,6 +27,7 @@ on:
 
 permissions:
   contents: write
+  issues: write # alert issue after two failed runs in a row (scripts/alert.sh)
 
 concurrency:
   group: gazette
@@ -36,7 +37,7 @@ jobs:
   gather:
     if: github.event_name != 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
         with:
@@ -47,11 +48,17 @@ jobs:
         run: |
           node --version
           RUN_MODE="${{ inputs.mode || 'full' }}" bash scripts/gather-run.sh
+      - name: Alert issue (opens after two failures in a row, closes on success)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB_STATUS: ${{ job.status }}
+        run: bash scripts/alert.sh
 
   deploy:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v5
         with:
@@ -99,3 +106,9 @@ jobs:
           exit 1
       - name: Live site check in a browser (fails if the production site does not work)
         run: node tests/live.cjs "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}/"
+      - name: Alert issue (opens after two failures in a row, closes on success)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB_STATUS: ${{ job.status }}
+        run: bash scripts/alert.sh

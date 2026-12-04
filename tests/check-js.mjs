@@ -65,11 +65,11 @@ for (const m of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/g)) {
 
 // 4. Service worker shell list = the modules on disk (offline needs all of them)
 const sw = read("sw.js");
-const listed = (/\[((?:\s*"[a-z]+",?)+)\s*\]\.map\(\(m\) => "\.\/js\/"/.exec(sw) || [, ""])[1].match(/[a-z]+/g) || [];
+const listed = ((/\[((?:\s*"[a-z]+",?)+)\s*\]\.map\(\(m\) => "\.\/js\/"/.exec(sw) || /const MODULES = \[((?:\s*"[a-z]+",?)+)\s*\]/.exec(sw)) || [, ""])[1].match(/[a-z]+/g) || [];
 const want = mods.map((f) => f.replace(/\.js$/, ""));
 const missing = want.filter((m) => !listed.includes(m)), extra = listed.filter((m) => !want.includes(m));
 if (missing.length || extra.length) fail(`sw.js shell list out of step with js/: missing ${missing.join(", ") || "none"}, extra ${extra.join(", ") || "none"}`);
-if (!sw.includes('"./css/app.css"')) fail("sw.js shell list does not include css/app.css");
+if (!/"\.\/css\/app\.css"/.test(sw)) fail("sw.js shell list does not include css/app.css");
 
 console.log(`JS checks: ${mods.length} modules, ${Object.values(importsOf).reduce((n, a) => n + a.reduce((k, i) => k + i.names.length, 0), 0)} imported names · ${fails.length} failures`);
 for (const f of fails) console.log("::error::" + f);

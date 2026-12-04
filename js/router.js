@@ -56,9 +56,14 @@ function renderChrome(){
   if(conn==="off"){lamp.className="tally off";st.textContent=loaded&&D.flatest.length?"Offline copy":navigator.onLine?"Server unreachable":"Offline"}
   // Served from the service worker's offline copy: say so instead of "Live"
   else if(D.stale){lamp.className="tally off";st.textContent="Offline copy"}
+  else if(D.idxDown){lamp.className="tally off";st.textContent="Archive index delayed"}
   else if(fu&&Date.now()-fu<90*60000){lamp.className="tally live";st.textContent="Live"}
   else{lamp.className="tally slow";st.textContent="Updating slowly"}
-  run.textContent=fu?"Updated "+ago(fu)+" ("+when(fu)+")":(loaded&&conn!=="off"?"Not updated yet":"");
+  // More than 4 hours without a gather: the time is flagged so a reader knows the news may be behind
+  var late=fu&&Date.now()-fu>4*36e5;
+  if(late&&conn!=="off"&&!D.stale){lamp.className="tally off";st.textContent="Updates delayed"}
+  run.classList.toggle("late",!!late);
+  run.textContent=fu?(late?"Last updated ":"Updated ")+ago(fu)+" ("+when(fu)+")":(loaded&&conn!=="off"?"Not updated yet":"");
   $("uCount").textContent=D.fidx&&D.fidx.total?D.fidx.total.toLocaleString("en-GB")+" stories gathered":"";
 }
 

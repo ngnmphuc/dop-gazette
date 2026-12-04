@@ -71,6 +71,10 @@ rc=$(run E PATH="$W/shim:$PATH")
 rc=$(run F GATHER_CMD="bash -c 'rm -f \$(ls data/feed/days/*.json | head -1); $G_OK'")
 [ "$rc" != 0 ] && [ "$(ref data)" = "$D0" ] && ok "shrunken archive is refused, data untouched" || bad "shrunken archive (exit $rc)"
 
+# F2. one day loses 10 stories: refused
+rc=$(run F2 GATHER_CMD="node -e 'const fs=require(\"fs\");const f=\"data/feed/days/\"+fs.readdirSync(\"data/feed/days\").sort()[0];const a=JSON.parse(fs.readFileSync(f,\"utf8\"));fs.writeFileSync(f,JSON.stringify(a.slice(10)))'; $G_OK")
+[ "$rc" != 0 ] && [ "$(stage_of 'archive check')" = failed ] && [ "$(ref data)" = "$D0" ] && ok "a day losing 10 stories is refused, data untouched" || bad "day shrink (exit $rc, archive check $(stage_of 'archive check'))"
+
 # G. gh-pages serves other data (an earlier publish failed): republished
 git clone -q -b gh-pages "$W/remote.git" "$W/ghp" && echo "0000" > "$W/ghp/site-data.txt" && git -C "$W/ghp" add -A && git -C "$W/ghp" -c user.name=t -c user.email=t@t commit -qm stale && git -C "$W/ghp" push -qf origin HEAD:gh-pages
 rc=$(run G)

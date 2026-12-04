@@ -20,6 +20,7 @@ const overrides = new Map(); // path → JSON body served instead of the file
 const failing = new Set(); // paths answered with HTTP 500 (simulated outage)
 const damaged = new Set(); // paths answered with a cut-off body (connection lost mid-download)
 let allDataDown = false;
+let newVersion = ""; // simulated deploy (see the service-worker scenarios)
 const server = http.createServer((req, res) => {
   const u0 = req.url.split("?")[0];
   if (overrides.has(u0)) { res.writeHead(200, { "content-type": "application/json" }); return res.end(overrides.get(u0)); }
@@ -28,6 +29,8 @@ const server = http.createServer((req, res) => {
   const p = path.join(ROOT, decodeURIComponent(req.url.split("?")[0]).replace(/^\/+/, "") || "index.html");
   if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { "content-type": TYPES[path.extname(p)] || "application/octet-stream" });
+  // A new deploy: every ?v=<commit> in the page and the modules becomes ?v=<newVersion>
+  if (newVersion && /\.(html|js)$/.test(p) && !/sw\.js$/.test(p)) return res.end(fs.readFileSync(p, "utf8").replace(/\?v=[\w-]+/g, "?v=" + newVersion));
   fs.createReadStream(p).pipe(res);
 });
 const fails = [], warns = [];
@@ -89,8 +92,19 @@ server.listen(0, async () => {
     await go("read-" + id, 1500);
     check(await p.evaluate(() => !!document.querySelector("#readBox h1") && !/not found/i.test(document.querySelector("#readBox h1").textContent)), "a story opens by id");
     // The reader ends in text or the fallback card (third-party readers are blocked here), never a spinner
-    await p.waitForSelector("#rdBody .rd-text, #rdBody .rd-card, #readBox .rl-frame, #readBox iframe, #readBox audio, #readBox .rd-player", { timeout: 20000 }).catch(() => {});
-    check(await p.evaluate(() => !!document.querySelector("#rdBody .rd-text, #rdBody .rd-card") || !!document.querySelector("#readBox iframe, #readBox audio, #readBox .rd-player")), "the reader shows the text or a fallback card with the original link");
+    // Every kind of story ends in something to read or play: text or the fallback card, a video frame, a podcast
+    // card (.pod) or an Apple Podcasts frame. (On 2 Dec 2026 the first story was a podcast, its .pod card was not in
+    // this list, and the check blocked publishing for 17 hours.)
+    const RD = "#rdBody .rd-text, #rdBody .rd-card, #readBox .embed iframe, #readBox .pod, #readBox audio";
+    await p.waitForSelector(RD, { timeout: 20000 }).catch(() => {});
+    check(await p.evaluate((sel) => !!document.querySelector(sel), RD), "the reader shows the text, a fallback card or the media player");
+    // A text story, opened on purpose, ends in its text or the fallback card with the original link
+    const tid = JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/latest.json"), "utf8")).find((x) => (!x.m || x.m === "t") && !/youtube|youtu\.be|vimeo/.test(x.u))?.id;
+    if (tid) {
+      await go("read-" + tid, 1000);
+      await p.waitForSelector("#rdBody .rd-text, #rdBody .rd-card", { timeout: 20000 }).catch(() => {});
+      check(await p.evaluate(() => !!document.querySelector("#rdBody .rd-text, #rdBody .rd-card a[href^='http']")), "a text story shows its text or the fallback card with the original link");
+    }
     check(await p.evaluate(() => !!document.querySelector("#readBox .rd-badge")) || await p.evaluate(() => !document.querySelector("#rdBody .rd-card")), "the reader labels full text vs summary");
     await go("read-fffffffffff", 1500);
     check(await p.evaluate(() => /not found/i.test((document.querySelector("#readBox h1") || {}).textContent || "")), "unknown story id shows Story not found");
@@ -166,6 +180,27 @@ server.listen(0, async () => {
     await sp.reload(); await sp.waitForTimeout(1800);
     const back2 = await sp.evaluate(() => document.getElementById("uState").textContent);
     check(!/Offline copy/.test(back2), `server back: live data again (${back2})`);
+    // Only the archive index failing: the page keeps working from the saved copy, no page-wide error
+    failing.add("/data/feed/index.json"); failingNow = true;
+    await sp.reload(); await sp.waitForTimeout(2500);
+    const idx = await sp.evaluate(() => ({ st: document.getElementById("uState").textContent, n: document.querySelectorAll("#listBody .it").length, banner: !document.getElementById("errWrap").hidden }));
+    check(idx.n > 10 && !idx.banner, `index.json failing: stories still listed, no error banner (${idx.st}, ${idx.n} stories)`);
+    failing.delete("/data/feed/index.json"); failingNow = false;
+    // A new deploy while the worker holds the old version: new page and modules load together, no 404, no false offline
+    const before = await sp.evaluate(() => document.querySelector('script[type="module"]').getAttribute("src"));
+    newVersion = "deploy2";
+    const jsErr = [], js404 = [];
+    sp.on("pageerror", (e) => jsErr.push(e.message));
+    sp.on("response", (r) => { if (/\/js\//.test(r.url()) && r.status() >= 400) js404.push(r.status() + " " + r.url()); });
+    await sp.reload(); await sp.waitForTimeout(2500);
+    const after = await sp.evaluate(() => ({ src: document.querySelector('script[type="module"]').getAttribute("src"), st: document.getElementById("uState").textContent, n: document.querySelectorAll("#listBody .it").length, banner: !document.getElementById("errWrap").hidden }));
+    check(/v=deploy2/.test(after.src) && !jsErr.length && !js404.length && after.n > 10 && !after.banner && !/Offline/.test(after.st), `new deploy under an old worker: ${before} → ${after.src}, ${after.n} stories, "${after.st}"${jsErr.length ? ", JS: " + jsErr[0] : ""}${js404.length ? ", " + js404[0] : ""}`);
+    // Offline right after the deploy: the cached copy of the same version runs
+    allDataDown = true; failingNow = true;
+    await sc.setOffline(true); await sp.reload().catch(() => {}); await sp.waitForTimeout(2500);
+    const off2 = await sp.evaluate(() => ({ src: (document.querySelector('script[type="module"]') || {}).getAttribute?.("src"), n: document.querySelectorAll("#listBody .it").length }));
+    check(/v=deploy2/.test(off2.src || "") && off2.n > 10 && !jsErr.length, `offline after the deploy: same-version modules from cache (${off2.src}, ${off2.n} stories)`);
+    await sc.setOffline(false); allDataDown = false; failingNow = false; newVersion = "";
     await sc.close();
     } // end of the full-only checks
     // Phone (390 px): no sideways scrolling, and no element sticking out of the screen outside its own scroll box
