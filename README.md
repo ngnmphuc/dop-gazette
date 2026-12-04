@@ -73,6 +73,8 @@ Mở trang với `?admin=1` (vd `https://ngnmphuc.github.io/dop-gazette/?admin=1
 - **Home:** 6 khối không lặp tin: tin chính và Trending (nhiều báo cùng đưa trong 48 giờ), Craft & technique, Latest news (lọc All / Cinematography / Film news), DoP spotlight, Watch & listen kèm lịch liên hoan sắp tới.
 - **Search:** gợi ý khi gõ, lịch sử tìm, chip nhanh, Advanced filters, link chia sẻ giữ nguyên từ khoá và bộ lọc (`#search?q=…`), tô sáng từ khoá; mỗi nhãn kỹ thuật mở trang tổng hợp chủ đề (`#topic-…`). Phím `/` mở Search.
 - **Saved:** tìm trong mục đã lưu, ghi chú và tag cho từng tin, Export as Markdown; backup JSON mang theo ghi chú.
+- **Trang đọc:** chỉnh cỡ chữ (A−/A+), nền Light / Sepia / Dark, thanh tiến độ, phím J/K (tin sau/trước), S (lưu), Esc (quay lại); bài cùng chủ đề từ báo khác ở mục "Related coverage"; bài không đọc được toàn văn có "Editorial brief".
+- **Sửa tay:** `config/overrides.json` sửa loại tin, nhãn, DoP hoặc ẩn một tin (theo mã tin hoặc URL); `config/filter-rules.json` thêm từ khoá lọc và mẫu tiêu đề bị loại.
 - **Sources › Pipeline health:** trạng thái cập nhật của trang và các nguồn đang lỗi.
 - **Videos:** lưới 16:9; bấm một video thì mở chế độ Theater (một player, Previous/Next, danh sách bên dưới); lọc theo Interviews & Talks, Lighting & Gaffing, Camera & Lenses, Color & Post, Festivals & Roundtables, Shorts.
 - **Saved** có **Export backup** (file JSON gồm tin đã lưu, DoP đang follow và vị trí nghe podcast; có thanh nhắc khi đã có từ 10 mục mà chưa export lần nào) và **Import backup** (kiểm tra file, gộp không trùng, không xoá gì). Nên giữ một bản sao lưu vì Safari có thể xoá dữ liệu trang sau vài tuần không mở.

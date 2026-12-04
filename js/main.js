@@ -7,7 +7,7 @@ import { issueUrl, renderWatchPanel } from "./watchlist.js";
 import { renderArchive } from "./archive.js";
 import { RELEVANCE, RELEVANCE_LABEL, RESEARCH, RESEARCH_LABEL, SPAGE, histAdd, histClear, loadOlderSearch, loadSearchIndex, renderSearch, retrySearch, sugFor } from "./search.js";
 import { renderAwardsNews, renderFestivals } from "./festivals.js";
-import { loadText, rdItem, rdMem, rdShowTr } from "./reader.js";
+import { loadText, rdItem, rdMem, rdShowTr, rdSet, rdProgress, rdStep } from "./reader.js";
 import { POS_KEY, RATES, epById, fmtT, pl, plClose, plErr, plRestore, plSavePos, plSkip, plSync, plTimes, playEp, posAll, posPut, renderPods, renderReels, rl, rlClose, rlGo, rlPlay, rlSetMode, rlShowMore, rlStage } from "./media.js";
 import { renderSaved } from "./sources.js";
 
@@ -62,7 +62,7 @@ document.addEventListener("keydown",function(e){
   a.addEventListener("play",plSync);
   a.addEventListener("pause",function(){plSavePos();plSync();if(ui.r.v==="pods")renderPods()});
   a.addEventListener("ended",function(){if(pl.x)posPut(pl.x.id,a.duration||0,a.duration||0,true);plSync();if(ui.r.v==="pods")renderPods()});
-  a.addEventListener("error",function(){if(pl.x&&a.getAttribute("src"))toast("This episode could not be played here. Open the story to listen on the source.");plSync()});
+  a.addEventListener("error",function(){if(pl.x&&a.getAttribute("src"))plErr(new Error("media"));plSync()});
   document.addEventListener("visibilitychange",function(){if(document.hidden)plSavePos()});
   window.addEventListener("pagehide",plSavePos);
 })();
@@ -149,6 +149,18 @@ function exportMarkdown(){
   a.href=URL.createObjectURL(blob);a.download="dop-gazette-saved-"+dayKey(Date.now())+".md";document.body.appendChild(a);a.click();
   setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000);
 }
+// Reader: text size, page colour, progress bar, J / K / S / Esc
+$("v-read").addEventListener("click",function(e){var b=e.target.closest("button[data-rfs],button[data-rth]");if(!b)return;if(b.hasAttribute("data-rfs"))rdSet("fs",+b.getAttribute("data-rfs"));else rdSet("th",b.getAttribute("data-rth"))});
+window.addEventListener("scroll",function(){if(ui.r.v==="read")rdProgress()},{passive:true});
+window.addEventListener("hashchange",function(){setTimeout(rdProgress,0)});
+document.addEventListener("keydown",function(e){
+  if(ui.r.v!=="read"||e.altKey||e.ctrlKey||e.metaKey)return;
+  var tg=e.target&&e.target.tagName;if(tg==="INPUT"||tg==="TEXTAREA"||tg==="SELECT"||(e.target&&e.target.isContentEditable))return;
+  if(e.key==="j"){e.preventDefault();rdStep(1)}
+  else if(e.key==="k"){e.preventDefault();rdStep(-1)}
+  else if(e.key==="s"){var sb=document.querySelector("#readBox .actions [data-save]");if(sb){e.preventDefault();sb.click()}}
+  else if(e.key==="Escape"){e.preventDefault();if(history.length>1)history.back();else location.hash=G.prevHash||"home"}
+});
 // DoP page: All / Articles / Videos / Podcasts
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("button[data-dtab]");if(!b)return;ui.dtab=b.getAttribute("data-dtab");ui.lim=PAGE;renderView()});
 // Home: latest wire filter (All / Cinematography / Film news)

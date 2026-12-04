@@ -1,0 +1,11 @@
+{
+  "note": "Extra cinematography filter rules, read by scripts/lib/classify.mjs on top of the built-in lists. tier1: a match counts as a cinematography term (keeps the story from any source, adds the weight to its score). tier2: context words that only add their weight to the score. penalties: a headline matching the pattern gets the weight added to its score; a total at or below dropAt drops the story. version: raise it when the rules change (stories record it as cv; scripts/clean-feed.mjs re-judges stories with an older cv).",
+  "version": 4,
+  "dropAt": -5,
+  "tier1": { "weight": 3, "terms": ["focus puller", "first assistant camera", "camera assistant", "steadicam operator", "digital imaging technician"] },
+  "tier2": { "weight": 1, "terms": ["color grade", "colour grade", "color grading", "colour grading", "aspect ratio", "frame rate", "camera test", "lens test", "film stock"] },
+  "penalties": [
+    { "pattern": "\\b(coupon|promo code|discount code)s?\\b", "weight": -5, "why": "shopping codes" },
+    { "pattern": "\\b(horoscope|lottery results|crossword)\\b", "weight": -5, "why": "not film content" }
+  ]
+}

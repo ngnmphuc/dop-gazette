@@ -14,7 +14,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { norm, hash, clip, canonUrl, cleanUrl, hostOf, titleKey, readJSON, writeLines, writePretty, vnDay, isoOrNull, urlDate, pool, rotate, sleep } from "./lib/util.mjs";
 import { parseFeed, looksLikeFeed, bingTarget, googleTarget, stripSourceSuffix, fmtDuration, httpsImage, metaImage, feedLinks, htmlLang } from "./lib/feed.mjs";
-import { hasStrong, hasFilm, kindOf, isPromo, isCinePodcast, nameMatcher, langOf, hintLocale, localeFor, hasSociety, junkTitle, junkUrl, FILM_DOMAINS, techTags, techStrong, isDeal, craftWords, isCineShow, RULES } from "./lib/classify.mjs";
+import { hasStrong, hasFilm, kindOf, isPromo, isCinePodcast, nameMatcher, langOf, hintLocale, localeFor, hasSociety, junkTitle, junkUrl, FILM_DOMAINS, techTags, techStrong, isDeal, craftWords, isCineShow, RULES, FR, ruleAdjust } from "./lib/classify.mjs";
+import { loadOverrides, overrideOf, applyOverride } from "./lib/overrides.mjs";
+import { clusterStories } from "./lib/cluster.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const P = (...a) => path.join(ROOT, ...a);
@@ -68,29 +70,70 @@ const APPROVED = new Set((CFG.approvedFeeds || []).map((d) => String(d).toLowerC
 const matchNames = nameMatcher(WATCH);
 
 // ---------- mạng ----------
-async function get(url, { accept = "*/*", headers = {}, cond = null, timeout = L.timeoutMs, method = "GET", body: payload } = {}) {
-  stats.req++;
-  const target = REWRITE ? REWRITE + encodeURIComponent(url) : url;
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), timeout);
-  try {
-    const h = { "User-Agent": UA, Accept: accept, "Accept-Language": "en-US,en;q=0.8", ...headers };
-    if (cond?.etag) h["If-None-Match"] = cond.etag;
-    if (cond?.lastMod) h["If-Modified-Since"] = cond.lastMod;
-    const r = await fetch(target, { method, body: payload, headers: h, signal: ctl.signal, redirect: "follow" });
-    if (r.status === 304) {
+// Errors carry a type the health table and Pipeline Health show: network, timeout, http_429, http_403, http_404,
+// http_5xx, http (other status), invalid_feed, parse_error.
+class FetchError extends Error {
+  constructor(message, type, status = 0, retryAfter = 0) { super(message); this.type = type; this.status = status; this.retryAfter = retryAfter; }
+}
+function errTypeOf(e) {
+  if (e && e.type) return e.type;
+  const m = String(e?.message || e || "");
+  return /timed out/.test(m) ? "timeout" : /HTTP 429/.test(m) ? "http_429" : /HTTP 403/.test(m) ? "http_403" : /HTTP 404/.test(m) ? "http_404" : /HTTP 5\d\d/.test(m) ? "http_5xx" : /HTTP/.test(m) ? "http" : /RSS|feed/i.test(m) ? "invalid_feed" : /parse|XML|JSON/i.test(m) ? "parse_error" : "network";
+}
+const statusType = (st) => (st === 429 ? "http_429" : st === 403 ? "http_403" : st === 404 ? "http_404" : st >= 500 ? "http_5xx" : "http");
+// Retry-After: seconds or an HTTP date → milliseconds (0 when absent or unreadable)
+function retryAfterMs(v) { if (!v) return 0; const n = Number(v); if (Number.isFinite(n)) return Math.max(0, n * 1000); const t = Date.parse(v); return Number.isFinite(t) ? Math.max(0, t - Date.now()) : 0; }
+// Per-domain politeness: at most one request to a host every DOMAIN_GAP ms; a host that answered 429 (or 503 with
+// Retry-After) is left alone until its Retry-After has passed, for the rest of this run.
+const DOMAIN_GAP = 300;
+const domNext = new Map(), domCool = new Map();
+async function domainTurn(host) {
+  if (!host) return;
+  const cool = domCool.get(host) || 0;
+  if (cool > Date.now()) throw new FetchError("HTTP 429 (cooling down)", "http_429", 429);
+  const at = Math.max(Date.now(), domNext.get(host) || 0);
+  domNext.set(host, at + DOMAIN_GAP);
+  if (at > Date.now()) await sleep(at - Date.now());
+}
+async function get(url, { accept = "*/*", headers = {}, cond = null, timeout = L.timeoutMs, method = "GET", body: payload, retries = 1 } = {}) {
+  const host = hostOf(url);
+  for (let attempt = 0; ; attempt++) {
+    stats.req++;
+    const target = REWRITE ? REWRITE + encodeURIComponent(url) : url;
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), timeout);
+    try {
+      await domainTurn(host);
+      const h = { "User-Agent": UA, Accept: accept, "Accept-Language": "en-US,en;q=0.8", ...headers };
+      if (cond?.etag) h["If-None-Match"] = cond.etag;
+      if (cond?.lastMod) h["If-Modified-Since"] = cond.lastMod;
+      let r;
+      try { r = await fetch(target, { method, body: payload, headers: h, signal: ctl.signal, redirect: "follow" }); }
+      catch (e) { throw new FetchError(e.name === "AbortError" ? "timed out" : e.message || String(e), e.name === "AbortError" ? "timeout" : "network"); }
+      if (r.status === 304) {
+        stats.ok++;
+        return { status: 304, body: "", etag: cond?.etag, lastMod: cond?.lastMod };
+      }
+      if (!r.ok) {
+        const ra = retryAfterMs(r.headers.get("retry-after"));
+        if (r.status === 429 || (r.status === 503 && ra)) domCool.set(host, Date.now() + Math.max(ra, 60000));
+        throw new FetchError("HTTP " + r.status, statusType(r.status), r.status, ra);
+      }
+      let body;
+      try { body = await r.text(); } catch (e) { throw new FetchError(e.name === "AbortError" ? "timed out" : "body: " + (e.message || e), e.name === "AbortError" ? "timeout" : "network"); }
       stats.ok++;
-      return { status: 304, body: "", etag: cond?.etag, lastMod: cond?.lastMod };
+      return { status: r.status, body, etag: r.headers.get("etag") || "", lastMod: r.headers.get("last-modified") || "" };
+    } catch (e0) {
+      const e = e0 instanceof FetchError ? e0 : new FetchError(e0.message || String(e0), errTypeOf(e0));
+      stats.fail++;
+      // Retry once with backoff (1 s, then 2 s…) for timeouts, network errors and 5xx; a 429/503 only when its
+      // Retry-After is short (≤ 8 s). 403/404 and the rest are not retried.
+      const wait = e.type === "http_429" || (e.status === 503 && e.retryAfter) ? (e.retryAfter && e.retryAfter <= 8000 && !/cooling/.test(e.message) ? e.retryAfter : -1) : ["timeout", "network", "http_5xx"].includes(e.type) ? 1000 * 2 ** attempt : -1;
+      if (attempt < retries && wait >= 0) { if (wait) await sleep(wait); if (wait && e.type === "http_429") domCool.delete(host); continue; }
+      throw e;
+    } finally {
+      clearTimeout(timer);
     }
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    const body = await r.text();
-    stats.ok++;
-    return { status: r.status, body, etag: r.headers.get("etag") || "", lastMod: r.headers.get("last-modified") || "" };
-  } catch (e) {
-    stats.fail++;
-    throw new Error(e.name === "AbortError" ? "timed out" : e.message || String(e));
-  } finally {
-    clearTimeout(timer);
   }
 }
 
@@ -141,21 +184,42 @@ function health(id, meta) {
   if (meta) Object.assign(h, meta);
   return h;
 }
-function markOk(h, added) {
+// Source health: lastSuccessAt, lastAttemptAt, lastError, errorType, consecutiveFailures, recentStories, status
+// ("ok" | "failing" | "cooldown"), cooldownUntil. The older fields (ok, fails, lastOk, lastTry, lastErr) are kept so
+// earlier pages and tools still read them. Circuit breaker: from the 2nd failure in a row the source rests for
+// 30 min × 2^(failures-2), at most 24 h; a 429 rests at least its Retry-After (and 1 h).
+function markOk(h, items) {
   h.ok = true;
   h.fails = 0;
   h.lastOk = NOW_ISO;
   h.lastTry = NOW_ISO;
   h.lastErr = "";
-  if (added) h.n = (h.n || 0) + added;
+  h.lastSuccessAt = NOW_ISO;
+  h.lastAttemptAt = NOW_ISO;
+  h.lastError = "";
+  h.errorType = "";
+  h.consecutiveFailures = 0;
+  h.status = "ok";
+  delete h.cooldownUntil;
+  // items read from the source on this attempt (h.n counts the stories kept, see keep())
+  if (typeof items === "number") h.recentStories = items;
 }
 function markFail(h, err) {
   h.ok = false;
   h.fails = (h.fails || 0) + 1;
   h.lastTry = NOW_ISO;
   h.lastErr = String(err?.message || err).slice(0, 120);
+  h.lastAttemptAt = NOW_ISO;
+  h.lastError = h.lastErr;
+  h.errorType = errTypeOf(err);
+  h.consecutiveFailures = h.fails;
+  let rest = h.fails >= 2 ? Math.min(DAY, 30 * 60000 * 2 ** (h.fails - 2)) : 0;
+  if (h.errorType === "http_429") rest = Math.max(rest, err?.retryAfter || 0, 3600000);
+  if (rest) { h.cooldownUntil = new Date(NOW_MS + rest).toISOString().replace(/\.\d{3}Z$/, "Z"); h.status = "cooldown"; }
+  else { delete h.cooldownUntil; h.status = "failing"; }
 }
 function resting(h) {
+  if (h.cooldownUntil) return Date.parse(h.cooldownUntil) > NOW_MS;
   return (h.fails || 0) >= 4 && h.lastTry && NOW_MS - Date.parse(h.lastTry) < DAY;
 }
 
@@ -321,7 +385,7 @@ function rssTasks() {
     for (const u of urls) {
       try {
         const r = await get(u, { accept: "application/rss+xml,application/atom+xml,text/xml;q=0.9,*/*;q=0.5", cond: u === h.url && !fb ? { etag: h.etag, lastMod: h.lastMod } : null });
-        if (r.status !== 304 && !looksLikeFeed(r.body)) throw new Error("not an RSS feed");
+        if (r.status !== 304 && !looksLikeFeed(r.body)) throw new FetchError("not an RSS feed", "invalid_feed");
         h.url = u;
         h.etag = r.etag || "";
         h.lastMod = r.lastMod || "";
@@ -343,7 +407,7 @@ function rssTasks() {
           h.first = true;
           if (fb) h.fb = 1;
         }
-        markOk(h);
+        markOk(h, n);
         return n;
       } catch (e) {
         lastErr = e;
@@ -426,7 +490,7 @@ function podcastTasks() {
         if (feed.title) h.name = feed.title;
         if (fb) h.fb = 1;
       }
-      markOk(h);
+      markOk(h, n);
       return n;
     } catch (e) {
       markFail(h, e);
@@ -525,7 +589,7 @@ function youtubeTasks() {
       if (newest) h.newest = new Date(newest).toISOString().replace(/\.\d{3}Z$/, "Z");
       h.first = true;
       if (fb) h.fb = 1;
-      markOk(h);
+      markOk(h, n);
       return n;
     } catch (e) {
       markFail(h, e);
@@ -678,6 +742,8 @@ for (const r of raws) {
   if (r.trust === "art") continue; // photography & art sources are no longer gathered
   const tech = techStrong(text);
   if (!strong && isDeal(r.title)) continue; // shop deals and gift guides
+  const adj = ruleAdjust(r.title, text); // config/filter-rules.json: tier 2 words and headline penalties
+  if (adj.drop) continue;
   if (r.trust === "core") ok = true;
   else if (r.trust === "craft") ok = strong || tech || names.length > 0 || craftWords(text) || techTags(text).length > 0;
   else if (r.trust === "tech") ok = strong || names.length > 0 || tech;
@@ -691,8 +757,9 @@ for (const r of raws) {
   const kind = kindOf(r.title, r.desc || "", media);
   let sc = 0;
   if (names.length) sc += 5 + Math.min(names.length - 1, 2);
-  if (hasStrong(r.title)) sc += 3;
+  if (hasStrong(r.title)) sc += FR.tier1.weight;
   else if (strong) sc += 1;
+  sc += adj.add;
   if (["Interview", "Podcast", "Masterclass", "BTS"].includes(kind)) sc += 2;
   if (r.trust === "craft" || r.trust === "core") sc += 2;
   if (r.priority) sc += 4;
@@ -924,6 +991,7 @@ function applyPatch(list) {
       changed = true;
       continue;
     }
+    if (p.ov && applyOverride(x, p.ov)) changed = true;
     if (p.i && x.i !== p.i) {
       x.i = p.i;
       delete x.ni;
@@ -949,6 +1017,13 @@ function applyPatch(list) {
 
 // ---------- ghi file ----------
 const today = vnDay(NOW);
+// Manual corrections (config/overrides.json): applied to new and recent stories, and to their day files via the patch
+const OVR = loadOverrides(ROOT);
+if (OVR.bad.length) stats.errs.push("overrides: " + OVR.bad.slice(0, 3).join("; "));
+if (OVR.size) for (const x of [...items, ...oldLatest, ...filmItems, ...oldFilm]) {
+  const rule = overrideOf(OVR, x);
+  if (rule && applyOverride(x, rule)) setPatch(x.id, { ov: rule });
+}
 const dayFile = path.join(DAYS_DIR, today + ".json");
 const dayItems = [...items.filter((x) => !x._drop), ...(await readJSON(dayFile, []))];
 applyPatch(dayItems);
@@ -957,6 +1032,9 @@ const latest = [...items, ...oldLatest]
   .filter((x, i, a) => a.findIndex((y) => y.id === x.id) === i)
   .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0) || Date.parse(b.p || 0) - Date.parse(a.p || 0))
   .slice(0, L.latest);
+// Story clusters (cl) over both streams, last 72 hours: "Related coverage" in the reader
+const nClusters = clusterStories([...latest, ...filmLatest], NOW_MS);
+console.log("Story clusters: " + nClusters);
 
 const index = await readJSON(path.join(FEED_DIR, "index.json"), { days: [] });
 const dayMap = new Map(index.days || []);

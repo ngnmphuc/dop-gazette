@@ -1,5 +1,26 @@
 // Lọc và phân loại tin: có liên quan đến cinematography không, thuộc dạng nào, nhắc tới ai trong watchlist.
 import { norm, fold } from "./util.mjs";
+import fsSync from "node:fs";
+import pathMod from "node:path";
+import { fileURLToPath } from "node:url";
+
+// Extra rules from config/filter-rules.json (tier 1 terms, tier 2 context words, headline penalties, rule version)
+function loadRules() {
+  const def = { version: 0, dropAt: -5, tier1: { weight: 3, terms: [] }, tier2: { weight: 1, terms: [] }, penalties: [] };
+  try {
+    const f = pathMod.join(pathMod.dirname(fileURLToPath(import.meta.url)), "..", "..", "config", "filter-rules.json");
+    const r = JSON.parse(fsSync.readFileSync(f, "utf8"));
+    const terms = (t) => (Array.isArray(t?.terms) ? t.terms.filter((x) => typeof x === "string" && x.trim().length > 2) : []);
+    const num = (v, d) => (Number.isFinite(+v) ? +v : d);
+    return {
+      version: num(r.version, 0), dropAt: num(r.dropAt, -5),
+      tier1: { weight: num(r.tier1?.weight, 3), terms: terms(r.tier1) },
+      tier2: { weight: num(r.tier2?.weight, 1), terms: terms(r.tier2) },
+      penalties: (Array.isArray(r.penalties) ? r.penalties : []).map((p) => { try { return { re: new RegExp(p.pattern, "i"), w: num(p.weight, -1), why: p.why || "" }; } catch { return null; } }).filter(Boolean),
+    };
+  } catch { return def; }
+}
+export const FR = loadRules();
 
 // Từ khoá mạnh: thấy là gần như chắc chắn nói về quay phim / đạo diễn hình ảnh. Mọi danh sách đi qua fold() khi nạp.
 const STRONG_RAW = [
@@ -18,7 +39,7 @@ const STRONG_RAW = [
   // Hàn / Nhật / Trung / Thái / Ả Rập
   "촬영감독", "撮影監督", "摄影指导", "攝影指導", "攝影師", "摄影师", "ผู้กำกับภาพ", "مدير التصوير",
 ];
-const STRONG = STRONG_RAW.map(fold);
+const STRONG = [...STRONG_RAW, ...FR.tier1.terms].map(fold);
 
 // Hiệp hội viết sau tên: "Roger Deakins, ASC, BSC".
 const SOCIETY = /,\s*(asc|bsc|afc|csc|acs|aic|aec|nsc|isc|hksc|ssc|fsf|dff|bvk|psc|sbc|adf|amc|ccc|tsc|nzcs|sasc|imago|gsc)\b/i;
@@ -243,7 +264,7 @@ export function isDeal(title) {
 // Version of the relevance rules. The gatherer judges each story on its full text and records this number (cv);
 // clean-feed only re-checks stories recorded under an older version, from the shorter stored snippet.
 // Bump it when the rules change in a way that should apply to stories already gathered.
-export const RULES = 4; // 4: judged on the title and the opening of the description, not whole articles
+export const RULES = Math.max(4, FR.version); // 4: judged on the title and the opening of the description, not whole articles
 // Cinematography outlets (ASC, BSC, British Cinematographer, In Depth Cine, Team Deakins…) also post festival,
 // school and business news. Their stories stay when they are about the image: any of these words is enough there.
 // Other sources need a cinematography term (hasStrong), a watchlist DoP or cine-specific gear (techStrong).
@@ -335,4 +356,14 @@ export function researchTags(text) {
   const t = String(text || "");
   const ctx = CINE_CTX.test(t);
   return RESEARCH_TOPICS.filter(([, , sure, weak]) => sure.test(t) || (ctx && weak && weak.test(t))).map(([k]) => k);
+}
+
+// Score adjustment from config/filter-rules.json: tier 2 words found in the text (weight each, at most 3) plus the
+// penalties whose pattern matches the headline. drop: the total of the penalties reaches dropAt.
+const TIER2 = FR.tier2.terms.map((t) => fold(t));
+export function ruleAdjust(title, text) {
+  const f = " " + fold(String(text || "")) + " ";
+  const t2 = Math.min(3, TIER2.filter((w) => f.includes(w)).length) * FR.tier2.weight;
+  const pen = FR.penalties.filter((p) => p.re.test(String(title || ""))).reduce((n, p) => n + p.w, 0);
+  return { add: t2 + pen, drop: pen < 0 && pen <= FR.dropAt };
 }

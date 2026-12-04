@@ -9,7 +9,6 @@ Only findings backed by code or a test run are listed. "Already in place" lists 
 | Sev. | Finding | Evidence |
 |---|---|---|
 | High | The gatherer treats every HTTP failure alike: `get()` throws `"HTTP " + status`; a 429 (rate limited) counts like a 404, `Retry-After` is ignored, and the cooldown (`skipFeed`) starts only after 4 failures of any kind. | `scripts/gather.mjs` `get()`, `feedFail()`, `skipFeed()` |
-| Medium | The same story is archived twice under two ids (same title, same source). | `test-data` warnings: `fd8ef714602`, `fe253b4b52c`, `f8c4f6fb219` (“🔴 Live: Pro Colorist AMA”) |
 | Medium | Shared links carry no preview: every story is a `#read-<id>` hash, so link previews show the home page; `sitemap.xml` lists one URL. | `sitemap.xml`; no per-story HTML in `scripts/publish.sh` |
 
 ## Architecture / UX weaknesses
@@ -27,9 +26,19 @@ Only findings backed by code or a test run are listed. "Already in place" lists 
 
 ## Checked, not a bug
 
+- The `test-data` warning "same title from the same source" (`fd8ef714602`, `fe253b4b52c`, `f8c4f6fb219`, “🔴 Live: Pro Colorist AMA”, Cullen Kelly) is three different YouTube live streams (different video ids, 10 Oct, 24 Oct, 3 Dec) with the same title, not a duplicate.
+- Canonical URLs (tracking parameters removed, Google News links resolved to the publisher's link) were already in place: `canonUrl`/`cleanUrl` in `scripts/lib/util.mjs`; story ids are unchanged.
 - `index.html` has 11 `<h1>`, but only `#v-home` is not `hidden`, and its `<h1>` is the only one in a visible section; every other view is `hidden` + `inert`. The smoke test checks one visible `<h1>` per route.
 - The audio player starts `hidden`; owner tools are in `<template>`; `#errWrap` is empty until an error.
 
 ## Already in place (kept)
 
 `mediaSession` with seek ±15/30 s and resume by episode (`js/media.js`); lazy-image normalisation (`data-src`, `data-lazy-src`, `srcset`) and a "no text / bot wall" check before the reader shows a fallback card (`js/reader.js`); DOMPurify plus allowlist; translation cache; RSS `feed.xml`; JSON-LD in `index.html`; accent-insensitive search; Follow; Export/Import backup.
+
+## Fixed in this round
+
+| Phase | What changed |
+|---|---|
+| 1 | Videos: 16:9 grid + Theater view, channel-group chips. Share pages `s/<id>.html`, `dop/<slug>.html`, `film/<slug>.html` (canonical, Open Graph, JSON-LD, redirect to the #hash); `sitemap.xml` lists them; 15 newest stories as plain links in `index.html`; `rss-interviews.xml`, `rss-podcasts.xml`, `rss-gear.xml`. Design tokens, reduced motion. |
+| 2 | Home in six blocks without repeats; Search with suggestions, history, quick chips, Advanced filters, state in the address, highlighting, `/` key; Gear & craft hubs (`#topic-…`); DoP page tabs and archive stats; festival date labels (Officially confirmed / Reported / Estimated); Sources › Pipeline health; Saved search, notes, tags, Markdown export. |
+| 3 | Gatherer: typed errors (network, timeout, http_429, http_403, http_404, http_5xx, invalid_feed, parse_error), one retry with backoff, Retry-After honoured, per-domain spacing and cooldown, circuit breaker (30 min × 2^n, ≤ 24 h), health fields (lastSuccessAt, lastAttemptAt, lastError, errorType, consecutiveFailures, recentStories, status, cooldownUntil). `config/filter-rules.json` (tier 1/2 terms with weights, headline penalties, rule version) and `config/overrides.json` (type, tags, DoPs, hidden; by id or URL; applied by the gatherer and build-indexes). Story clusters (`cl`, 72 h) and "Related coverage (N)" in the reader. Reader: A−/A+, Light/Sepia/Dark, progress bar, J/K/S/Esc, editorial brief on the fallback card. Podcast player links the episode's page when the audio cannot play. Film gear: Wikidata "uses" (P2283) when the item is camera/lens/film gear, and gear named in cinematography press headlines about the film, each linked to its story. |

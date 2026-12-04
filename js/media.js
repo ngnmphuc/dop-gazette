@@ -149,6 +149,8 @@ function plStore(){try{if(pl.x)localStorage.setItem(PL_KEY,JSON.stringify(plSnap
 function plShow(x){
   // Cover art only when the episode has one: no empty src, no needless request
   var art=$("plArt"),ai=safeUrl(x.i);if(ai){if(!art){art=document.createElement("img");art.className="pl-art";art.id="plArt";art.alt="";art.referrerPolicy="no-referrer";$("player").prepend(art)}art.src=ai}else if(art)art.remove();$("plTitle").textContent=tt(x);$("plTitle").href=readHref(x);$("plShow").textContent=x.s||"Podcast";
+  // Fallback: the episode's own page (Apple Podcasts, the show's site), shown when the audio cannot play here
+  var su=safeUrl(x.u);$("plSrc").hidden=true;if(su&&su!==x.au)$("plSrc").href=su;else $("plSrc").removeAttribute("href");
   $("player").hidden=false;document.body.classList.add("has-player");
 }
 function playEp(x,auto){
@@ -161,7 +163,7 @@ function playEp(x,auto){
   if(auto!==false)a.play().catch(plErr);
   plSync();
 }
-function plErr(e){if(e&&(e.name==="NotAllowedError"||e.name==="AbortError"))return;toast("This episode could not be played here. Open the story to listen on the source.")}
+function plErr(e){if(e&&(e.name==="NotAllowedError"||e.name==="AbortError"))return;var s=$("plSrc");if(s&&s.getAttribute("href"))s.hidden=false;toast("This episode could not be played here. "+(s&&s.getAttribute("href")?"Use “Listen on the source” in the player.":"Open the story to listen on the source."))}
 function plSavePos(){var a=$("plAudio");if(pl.x&&a.getAttribute("src")&&a.currentTime>0)posPut(pl.x.id,a.currentTime,a.duration||0,a.duration&&a.currentTime>a.duration-30)}
 function plTimes(){var a=$("plAudio"),d=a.duration||0,t=a.currentTime||0;$("plCur").textContent=fmtT(t);$("plDur").textContent=d?fmtT(d):(pl.x&&pl.x.du)||"0:00";if(!pl.drag)$("plRange").value=d?Math.round(t/d*1000):0}
 function plSync(){

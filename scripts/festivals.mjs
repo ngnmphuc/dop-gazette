@@ -6,11 +6,12 @@
 //   node scripts/festivals.mjs             refresh now
 //   node scripts/festivals.mjs --if-stale  refresh only if data/festivals.json is older than 6 hours
 //                                          (always refreshes on a manual "Run workflow")
+import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readJSON, writePretty, norm, pool } from "./lib/util.mjs";
 import { validateFestivals } from "./lib/validate-festivals.mjs";
-import { clean, filmsFromTable, filmsFromList, awardsFromBullets, awardsFromGrid, infoboxField, infoboxDates, leadGenres, infoboxMoney, gearMentions } from "./lib/wikitext.mjs";
+import { clean, filmsFromTable, filmsFromList, awardsFromBullets, awardsFromGrid, infoboxField, infoboxDates, leadGenres, infoboxMoney, gearMentions, gearText } from "./lib/wikitext.mjs";
 import { gunzipSync } from "node:zlib";
 import { wtsSlug, parseWts } from "./lib/whentostream.mjs";
 
@@ -361,9 +362,10 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   }
   for (const [t, ids] of Object.entries(gOf)) cache.films[t].g = [...new Set(ids.map((id) => gLabel[id]).filter(Boolean))].slice(0, 3);
   // IMDb id, Rotten Tomatoes score, trailer and money figures from Wikidata (asked again after 10 days)
-  const noExt = titles.filter((t) => cache.films[t]?.qid && (!cache.films[t].xw || cache.films[t].xv !== 4 || now.getTime() - Date.parse(cache.films[t].xw) > 10 * DAY)).slice(0, 1500);
+  const noExt = titles.filter((t) => cache.films[t]?.qid && (!cache.films[t].xw || cache.films[t].xv !== 5 || now.getTime() - Date.parse(cache.films[t].xw) > 10 * DAY)).slice(0, 1500);
   const arIds = new Map(); // film → aspect-ratio item ids (labels fetched below)
   const relIds = new Map(); // film → [{ p: place item id, d }]
+  const usesIds = new Map(); // film → equipment item ids (P2283)
   const money = (cl) => {
     const v = (cl || []).filter((c) => c.rank !== "deprecated").map((c) => c.mainsnak?.datavalue?.value).find((x) => x && x.amount);
     if (!v) return "";
@@ -399,13 +401,16 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
         const byPlace = new Map();
         for (const x of pubs) if (x.p && !byPlace.has(x.p)) byPlace.set(x.p, x.d);
         if (byPlace.size) { relIds.set(t, [...byPlace].map(([p, d]) => ({ p, d }))); } else delete c.rels;
-        c.xw = iso(now); c.xv = 4;
+        // Equipment the film "uses" (P2283), kept only when the label names camera, lens or film-stock gear
+        const uses = val("P2283").map((v) => v.id).filter(Boolean);
+        if (uses.length) usesIds.set(t, uses); else delete c.kitW;
+        c.xw = iso(now); c.xv = 5;
       }
     } catch (err) {
       stats.errs.push("wikidata details: " + (err.message || err));
     }
   }
-  const arAll = [...new Set([...[...arIds.values()].flat(), ...[...relIds.values()].flat().map((x) => x.p)])];
+  const arAll = [...new Set([...[...arIds.values()].flat(), ...[...relIds.values()].flat().map((x) => x.p), ...[...usesIds.values()].flat()])];
   const arLabel = {};
   for (let i = 0; i < arAll.length; i += 50) {
     try {
@@ -414,6 +419,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     } catch (err) { stats.errs.push("wikidata aspect ratios: " + (err.message || err)); }
   }
   for (const [t, L] of relIds) { const r = L.map((x) => ({ c: arLabel[x.p] || "", d: x.d })).filter((x) => x.c && x.c.length < 40).slice(0, 8); if (r.length) cache.films[t].rels = r; else delete cache.films[t].rels; }
+  for (const [t, ids] of usesIds) { const g = [...new Set(ids.map((id) => arLabel[id]).filter((l) => l && gearText(l).length))].slice(0, 6); if (g.length) cache.films[t].kitW = g; else delete cache.films[t].kitW; }
   for (const [t, ids] of arIds) { const l = [...new Set(ids.map((id) => arLabel[id]).filter((v) => v && /^\d+(?:\.\d+)?:\d+$/.test(v)))]; if (l.length) cache.films[t].ar = l.join(", "); else delete cache.films[t].ar; }
   // IMDb ratings from IMDb's own dataset (title.ratings.tsv.gz, refreshed daily by IMDb; personal and
   // non-commercial use): read once a day for the films with an IMDb id
@@ -509,6 +515,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     if (ci.bud || ci.budW) v.bud = ci.bud || ci.budW;
     if (ci.gro || ci.groW) v.gro = ci.gro || ci.groW;
     if (ci.kit?.length) v.kit = ci.kit;
+    if (ci.kitW?.length) v.kitW = ci.kitW;
     if (ci.wts) { v.wts = ci.wts.u; for (const k of ["th", "pvod", "svod", "on"]) if (ci.wts[k]) v[k] = ci.wts[k]; }
     if (ci.ar) v.ar = ci.ar;
     if (ci.rel) v.rel = ci.rel;
@@ -516,6 +523,41 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     if (ci.yt) v.yt = ci.yt;
     if (!Object.keys(v).length) delete filmInfo[t];
   }
+  // Gear named in the cinematography press: stories of the archive's search index whose headline names the film
+  // (in quotes, or its exact capitalised title of 2+ words) and that are about the image (a camera, lens or film
+  // topic, a gear tag, or the film's DoP named). The gear terms come from the headline and snippet only, each
+  // with the story it came from (kitP: [{g, id, s}]). Nothing is inferred from a film's other credits.
+  try {
+    const dir = path.join(ROOT, "data/feed/search");
+    const months = fs.existsSync(dir) ? fs.readdirSync(dir).filter((f) => /^\d{4}-\d{2}\.json$/.test(f)) : [];
+    const S = [];
+    for (const f of months) { try { const L = JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")); if (Array.isArray(L)) for (const e of L) { const txt = (e.t || "") + " " + (e.te || "") + " " + (e.x || ""); if (gearText(txt, 1).length) S.push({ e, txt, hd: (e.t || "") + " " + (e.te || "") }); } } catch {} }
+    const dopOf = {};
+    for (const e of editions) for (const fm of e.films) if (fm.wp && fm.dop?.length) dopOf[fm.wp] = fm.dop;
+    const shown = {};
+    for (const e of editions) for (const fm of e.films) if (fm.wp && !shown[fm.wp]) shown[fm.wp] = fm.t || fm.wp;
+    const IMAGE = /camera|lens|film-stock|digital-format|lighting|color/;
+    let hits = 0;
+    for (const [wp, title] of Object.entries(shown)) {
+      const t = String(title).trim();
+      if (t.length < 3) continue;
+      const words = t.split(/\s+/).length;
+      const esc = t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const quoted = new RegExp("[‘'\"“]" + esc + "[’'\"”]");
+      const exact = words >= 2 ? new RegExp("(^|[^\\p{L}])" + esc + "($|[^\\p{L}])", "u") : null;
+      const dops = (dopOf[wp] || []).map((n) => norm(n));
+      const out = [], seenG = new Set();
+      for (const { e, txt, hd } of S) {
+        if (!(quoted.test(hd) || (exact && exact.test(hd)))) continue;
+        const about = (e.rt || []).some((k) => IMAGE.test(k)) || (e.tg || []).some((k) => /cam|lens|film|light|color/.test(k)) || (e.n || []).some((n) => dops.includes(norm(n)));
+        if (!about) continue;
+        for (const g of gearText(txt)) { const k = g.toLowerCase().replace(/[\s-]/g, ""); if ([...seenG].some((x) => x.includes(k) || k.includes(x))) continue; seenG.add(k); out.push({ g, id: e.id, s: e.s || "" }); }
+        if (out.length >= 6) break;
+      }
+      if (out.length) { (filmInfo[wp] ||= {}).kitP = out.slice(0, 6); hits++; }
+    }
+    console.log("Gear from the press: " + hits + " films (" + S.length + " stories name gear)");
+  } catch (err) { stats.errs.push("press gear: " + (err.message || err)); }
   for (const e of editions) {
     for (const fm of e.films) {
       const c = fm.wp ? cache.films[fm.wp] : null;

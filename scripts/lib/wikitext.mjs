@@ -556,6 +556,18 @@ const GEAR = [
   /\biPhone\s+\d{1,2}(?:\s+Pro(?:\s+Max)?)?\b/g,
 ];
 const PROD_SECTION = /production|filming|cinematograph|photography|visual style|development|technical|camera|format/i;
+// Gear named in plain text (a headline, a snippet, a Wikidata label): the same patterns as gearMentions
+export function gearText(text, max = 6) {
+  const out = [], seen = new Set();
+  for (const re of GEAR) for (const m of String(text || "").matchAll(re)) {
+    const v = m[0].replace(/\s+/g, " ").replace(/^shot on /i, "").trim();
+    const k = v.toLowerCase().replace(/[\s-]/g, "");
+    if (seen.has(k) || [...seen].some((x) => x.includes(k))) continue;
+    seen.add(k); out.push(v);
+    if (out.length >= max) return out;
+  }
+  return out;
+}
 export function gearMentions(wt) {
   const s = String(wt || "");
   // The lead (before the first heading) and the production-type sections

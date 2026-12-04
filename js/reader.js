@@ -1,7 +1,7 @@
 // reader.js: Story pages read inside the site: WordPress API / Jina Reader raced with timeouts, sanitised (allow-list + DOMPurify), IndexedDB cache, fallback card.
 // ES module, loaded by index.html without a build step.
-import { $, D, G, LANG, PLAY_SVG, catCrumb, catHref, catOfItem, dmy, esc, feedAll, findFeed, getJSON, host, loaded, nk, safeUrl, saveBtn, saved, slug, ts, tt, tx, ui } from "./state.js";
-import { justIn, loadDay, metaHTML, origHTML, rowHTML } from "./feed.js";
+import { $, D, G, TECH_LABEL, LANG, PLAY_SVG, catCrumb, catHref, catOfItem, dmy, esc, feedAll, findFeed, getJSON, host, loaded, nk, safeUrl, saveBtn, saved, slug, ts, tt, tx, ui } from "./state.js";
+import { everyAll, justIn, latestLi, loadDay, metaHTML, origHTML, rowHTML } from "./feed.js";
 import { dopsOf } from "./archive.js";
 import { PAUSE_SVG, fmtT, pl, posGet } from "./media.js";
 
@@ -54,6 +54,15 @@ function mediaHTML(x){
   var ae=appleEmbed(x.u);
   return ae?frameHTML(ae,tt(x),"ap","autoplay *; encrypted-media *; clipboard-write"):"";
 }
+// Reading tools: text size (A−/A+), Light / Sepia / Dark, kept in this browser; a progress bar while reading
+var RD_PREF="dopGazette.reader.v1";
+function rdPref(){try{var v=JSON.parse(localStorage.getItem(RD_PREF)||"{}");return{fs:Math.max(-2,Math.min(3,+v.fs||0)),th:["light","sepia","dark"].indexOf(v.th)>-1?v.th:""}}catch(e){return{fs:0,th:""}}}
+function rdApply(){var p=rdPref(),v=$("v-read");v.style.setProperty("--rd-scale",String(1+p.fs*0.1));["light","sepia","dark"].forEach(function(t){v.classList.toggle("rd-th-"+t,p.th===t)});document.querySelectorAll("[data-rth]").forEach(function(b){b.setAttribute("aria-pressed",String((p.th||"light")===b.getAttribute("data-rth")))})}
+function rdSet(k,v){var p=rdPref();if(k==="fs")p.fs=Math.max(-2,Math.min(3,p.fs+v));else p.th=v==="light"?"":v;try{localStorage.setItem(RD_PREF,JSON.stringify(p))}catch(e){}rdApply()}
+function rdTools(){return'<div class="rd-tools" role="toolbar" aria-label="Reading options"><button type="button" data-rfs="-1" aria-label="Smaller text">A−</button><button type="button" data-rfs="1" aria-label="Larger text">A+</button><span class="seg" role="group" aria-label="Page colour"><button type="button" data-rth="light">Light</button><button type="button" data-rth="sepia">Sepia</button><button type="button" data-rth="dark">Dark</button></span><span class="rd-keys mute" aria-hidden="true">J / K next · S save · Esc back</span></div>'}
+function rdProgress(){var bar=$("rdProg");if(!bar)return;if(ui.r.v!=="read"){bar.hidden=true;return}var a=document.querySelector("#readBox .rd");if(!a){bar.hidden=true;return}var r=a.getBoundingClientRect(),h=r.height-window.innerHeight,p=h>0?Math.min(1,Math.max(0,-r.top/h)):1;bar.hidden=false;bar.style.transform="scaleX("+p.toFixed(3)+")"}
+// J / K: the next or previous story (newest first, both streams); S: save; Esc: back to where the reader came from
+function rdStep(d){var x=rdItem;if(!x)return;var L=everyAll(),i=L.findIndex(function(y){return y.id===x.id});if(i<0)return;var y=L[i+d];if(y)location.hash="read-"+y.id}
 function renderRead(id){
   var box=$("readBox"),x=findFeed(id);
   if(!x){var sv=saved.filter(function(s){return s.kind==="f"&&s.id===id})[0];if(sv)x=nk({id:sv.id,t:sv.t,te:sv.te,tr:sv.tr,u:sv.u,s:sv.s,d:sv.d,k:sv.k,m:sv.m,p:sv.p,at:sv.at,n:sv.n,gn:sv.gn,i:sv.i,l:sv.l,x:sv.x,xe:sv.xe,au:sv.au,du:sv.du})}
@@ -70,9 +79,12 @@ function renderRead(id){
   var u=safeUrl(x.u),c=catOfItem(x),media=mediaHTML(x),foreign=langOfItem(x)!=="en";
   var rel=feedAll().filter(function(y){return y.id!==x.id&&(x.n||[]).some(function(n){return(y.n||[]).indexOf(n)>-1})}).slice(0,5),relTitle=x.n&&x.n.length?"More about "+x.n[0]:"";
   if(!rel.length){rel=feedAll().filter(function(y){return y.id!==x.id&&y.s&&y.s===x.s}).slice(0,5);relTitle="More from "+(x.s||"this source")}
+  // Related coverage: the other stories of the same cluster (cl, written by the gatherer over the last 72 hours)
+  var cov=x.cl?everyAll().filter(function(y){return y.cl===x.cl&&y.id!==x.id}):[];
   var pubT=ts(x.p),colT=ts(x.at),dates=(pubT?"Published "+dmy(new Date(pubT))+(x.pd==="url"?" (from the URL)":""):"Publication date not given by the source")+(colT&&(!pubT||Math.abs(colT-pubT)>36e5*36)?" · collected "+dmy(new Date(colT)):"");
-  box.innerHTML='<article class="art rd"><nav class="crumb" aria-label="Breadcrumb"><a href="#home">Home</a> › <a href="'+(x.fz?"#home-news":catHref(c))+'">'+esc(x.fz?"News":catCrumb(c))+"</a></nav><h1>"+esc(tt(x))+"</h1>"+origHTML(x)+metaHTML(x)+'<p class="rd-dates">'+esc(dates)+(x.te?" · headline machine-translated":"")+(x.fromIndex?" · from the archive index":"")+"</p>"+media+(media&&tx(x)?'<p class="rd-desc">'+esc(tx(x))+"</p>":"")+'<div class="rd-body" id="rdBody"></div><div class="actions">'+(u?'<a class="cta" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+(x.m==="v"?"Watch":x.m==="a"?"Listen":"Read")+" on "+esc(x.s||host(u))+" ↗</a>":"")+saveBtn("f",x.id,true)+(u&&foreign&&!x.gn?'<a class="rd-gt" href="https://translate.google.com/translate?sl=auto&amp;tl=en&amp;u='+encodeURIComponent(u)+'" target="_blank" rel="noopener noreferrer">Open in Google Translate ↗</a>':"")+'</div><p class="rd-note">© '+esc(x.s||"the publisher")+"</p>"+(rel.length?'<section class="rel"><h2 class="box-h"><span>'+esc(relTitle)+"</span></h2>"+rel.map(function(y){return rowHTML(y,false,true)}).join("")+"</section>":"")+"</article>";
+  box.innerHTML='<article class="art rd"><nav class="crumb" aria-label="Breadcrumb"><a href="#home">Home</a> › <a href="'+(x.fz?"#home-news":catHref(c))+'">'+esc(x.fz?"News":catCrumb(c))+"</a></nav><h1>"+esc(tt(x))+"</h1>"+origHTML(x)+metaHTML(x)+'<p class="rd-dates">'+esc(dates)+(x.te?" · headline machine-translated":"")+(x.fromIndex?" · from the archive index":"")+"</p>"+rdTools()+media+(media&&tx(x)?'<p class="rd-desc">'+esc(tx(x))+"</p>":"")+'<div class="rd-body" id="rdBody"></div><div class="actions">'+(u?'<a class="cta" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+(x.m==="v"?"Watch":x.m==="a"?"Listen":"Read")+" on "+esc(x.s||host(u))+" ↗</a>":"")+saveBtn("f",x.id,true)+(u&&foreign&&!x.gn?'<a class="rd-gt" href="https://translate.google.com/translate?sl=auto&amp;tl=en&amp;u='+encodeURIComponent(u)+'" target="_blank" rel="noopener noreferrer">Open in Google Translate ↗</a>':"")+'</div><p class="rd-note">© '+esc(x.s||"the publisher")+"</p>"+(cov.length?'<section class="rel" id="rdCov"><h2 class="box-h"><span>Related coverage ('+cov.length+")</span></h2><ol class=\"latest\">"+cov.slice(0,8).map(latestLi).join("")+"</ol></section>":"")+(rel.length?'<section class="rel"><h2 class="box-h"><span>'+esc(relTitle)+"</span></h2>"+rel.map(function(y){return rowHTML(y,false,true)}).join("")+"</section>":"")+"</article>";
   $("readSide").innerHTML=justIn(id);
+  rdApply();rdProgress();
   if(x.m==="t"&&!media)loadText(x,false);
   else if(x.m==="a"&&!/(^|\.)apple\.com$/.test(host(x.u))&&safeUrl(x.u)&&x.u!==x.au)loadText(x,true);// episode notes, shown only when found
 }
@@ -278,13 +290,19 @@ function showText(x,r,quiet){
 // Shows what the site already has — title, source, date, summary — and a clear way to the original.
 // The title, source and the "Read on …" button are already on the page (header and the button row right under
 // this card), so the card only says why, shows the summary when it is not shown above, and offers a retry.
+// Editorial brief: what the site knows about a story whose text cannot be shown (paywall, bot wall, truncated
+// page): source, type, dates, cinematographers named, gear and topic labels (links to the hubs). No invented text.
+function briefHTML(x){
+  var t=ts(x.p),rows=[["Source",esc(x.s||host(x.u)||"")],["Type",esc(x.k||"News")],["Published",t?esc(dmy(new Date(t))):""],["Cinematographers",(x.n||[]).map(function(n){return'<a href="#dop-'+slug(n)+'">'+esc(n)+"</a>"}).join(", ")],["Labels",(x.tg||[]).filter(function(g){return TECH_LABEL[g]&&g!=="dop"}).map(function(g){return'<a href="#topic-tg-'+esc(g)+'">'+esc(TECH_LABEL[g])+"</a>"}).join(" · ")]].filter(function(r){return r[1]});
+  return'<dl class="rd-brief"><dt class="rd-brief-h">Editorial brief</dt>'+rows.map(function(r){return"<div><dt>"+r[0]+"</dt><dd>"+r[1]+"</dd></div>"}).join("")+"</dl>";
+}
 function showFail(x,e){
   var el=$("rdBody");if(!el)return;var m=e&&e.message;
   var why=e&&e.why?e.why:!navigator.onLine?"You are offline, and this story was not saved for offline reading yet.":({"timed out":"The original page took too long to answer.",blocked:"This site blocks automated readers.",refused:"This site doesn’t let reader services fetch its pages.","no article":"No article text was found (it may be a video page, a gallery or behind a paywall).","not found":"The original page was not found.",busy:"The reader service is busy right now."}[m]||"The full text is not available here.");
   var shown=!!document.querySelector("#readBox .rd-desc");
   var u=safeUrl(x.u),img=safeUrl(x.i),foreign=langOfItem(x)!=="en";
   // Everything the site has about the story, at once: picture, the (translated) summary, the original and a translated view of it
-  el.innerHTML=rdBadge(false)+'<div class="rd-card" role="status">'+(img&&x.m!=="v"&&x.m!=="a"?'<img class="rd-card-img" src="'+esc(img)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':"")+'<p class="rd-card-why"><b>Full text unavailable.</b> '+esc(why)+"</p>"+(!shown&&tx(x)?'<p class="rd-card-x">'+esc(tx(x))+(x.xe?' <span class="mute">(summary machine-translated)</span>':"")+"</p>":"")+'<div class="rd-card-act">'+(u?'<a class="cta" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">Read on '+esc(x.s||host(u))+" ↗</a>":"")+(u&&foreign&&!x.gn?'<a class="ghost" href="https://translate.google.com/translate?sl=auto&amp;tl=en&amp;u='+encodeURIComponent(u)+'" target="_blank" rel="noopener noreferrer">Google Translate ↗</a>':"")+'<button type="button" class="ghost" data-rd="retry">Try again</button></div></div>';
+  el.innerHTML=rdBadge(false)+'<div class="rd-card" role="status">'+(img&&x.m!=="v"&&x.m!=="a"?'<img class="rd-card-img" src="'+esc(img)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':"")+'<p class="rd-card-why"><b>Full text unavailable.</b> '+esc(why)+"</p>"+briefHTML(x)+(!shown&&tx(x)?'<p class="rd-card-x">'+esc(tx(x))+(x.xe?' <span class="mute">(summary machine-translated)</span>':"")+"</p>":"")+'<div class="rd-card-act">'+(u?'<a class="cta" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">Read on '+esc(x.s||host(u))+" ↗</a>":"")+(u&&foreign&&!x.gn?'<a class="ghost" href="https://translate.google.com/translate?sl=auto&amp;tl=en&amp;u='+encodeURIComponent(u)+'" target="_blank" rel="noopener noreferrer">Google Translate ↗</a>':"")+'<button type="button" class="ghost" data-rd="retry">Try again</button></div></div>';
 }
 // Translation: block by block (paragraphs, headings, list items), in batches of about 3,500 characters
 function gtx(text){return tfetch(GTX,{method:"POST",headers:{"Content-Type":"application/x-www-form-urlencoded;charset=UTF-8"},body:"q="+encodeURIComponent(text)},RD_TIMEOUT).then(function(r){if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}).then(function(j){return{t:(j[0]||[]).map(function(s){return(s&&s[0])||""}).join(""),l:String(j[2]||"")}})}
@@ -367,4 +385,4 @@ function rdCachePut(id,r){
   }).catch(function(){});
 }
 
-export { renderArticle, RD_LIB, PURIFY_LIB, RD_KEY, JINA, RD_TIMEOUT, JINA_TIMEOUT, GTX, RD_REMOVE, NOT_WP, rdLib, rdMem, rdItem, rdHunt, od, ytId, vimeoId, appleEmbed, httpsUrl, langOfItem, frameHTML, mediaHTML, renderRead, idShard, huntStory, notFoundHTML, rdLede, loadText, tfetch, fetchText, anyOf, wpApi, decodeEnt, tryWp, loadReadability, tryJina, RD_TAG, RD_SKIP, RD_INLINE, absUrl, imgSrc, embedEl, rdWalk, RD_JUNK, rdTidy, PURIFY_TAGS, PURIFY_ATTR, PLAYER_SRC, purifyHooked, purify, sanitize, purifyLib, loadPurify, rdWords, showText, showFail, gtx, rdBlocks, rdTranslate, rdShowTr, RD_MAX, RD_BYTES, rdDbP, rdDb, rdLsAll, rdLsPut, rdUnpack, rdCacheGet, rdCachePut };
+export { rdPref, rdApply, rdSet, rdTools, rdProgress, rdStep, briefHTML, renderArticle, RD_LIB, PURIFY_LIB, RD_KEY, JINA, RD_TIMEOUT, JINA_TIMEOUT, GTX, RD_REMOVE, NOT_WP, rdLib, rdMem, rdItem, rdHunt, od, ytId, vimeoId, appleEmbed, httpsUrl, langOfItem, frameHTML, mediaHTML, renderRead, idShard, huntStory, notFoundHTML, rdLede, loadText, tfetch, fetchText, anyOf, wpApi, decodeEnt, tryWp, loadReadability, tryJina, RD_TAG, RD_SKIP, RD_INLINE, absUrl, imgSrc, embedEl, rdWalk, RD_JUNK, rdTidy, PURIFY_TAGS, PURIFY_ATTR, PLAYER_SRC, purifyHooked, purify, sanitize, purifyLib, loadPurify, rdWords, showText, showFail, gtx, rdBlocks, rdTranslate, rdShowTr, RD_MAX, RD_BYTES, rdDbP, rdDb, rdLsAll, rdLsPut, rdUnpack, rdCacheGet, rdCachePut };

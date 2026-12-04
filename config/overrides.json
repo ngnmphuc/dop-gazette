@@ -1,0 +1,4 @@
+{
+  "note": "Manual corrections, applied by scripts/gather.mjs and scripts/build-indexes.mjs (scripts/lib/overrides.mjs). Match a story by \"id\" (f + 10 hex digits) or \"url\". Fields: \"k\" primary type, \"tg\" gear/topic tags, \"n\" cinematographers named, \"hidden\": true hides it on the site. Add \"why\" for the record.",
+  "items": []
+}

@@ -135,12 +135,13 @@ function feedAll(){
   var map=new Map();
   D.flatest.forEach(function(x){map.set(x.id,x)});
   Object.keys(D.fdays).forEach(function(k){(D.fdays[k]||[]).forEach(function(x){if(!map.has(x.id))map.set(x.id,x)})});
-  return Array.from(map.values()).sort(byFt);
+  // hid: hidden by a manual correction (config/overrides.json)
+  return Array.from(map.values()).filter(function(x){return!x.hid}).sort(byFt);
 }
 function findFeed(id){var all=feedAll();for(var i=0;i<all.length;i++)if(all[i].id===id)return all[i];var f=D.film||[];for(var j=0;j<f.length;j++)if(f[j].id===id)return f[j];return null}
 // General film news (data/film/latest.json): film outlets' stories that are not about cinematography. Kept apart:
 // shown only in the Film news blocks and page, never in the cinematography lists, Tech, Reels "All" or the ticker.
-function filmAll(){return D.film||[]}
+function filmAll(){return(D.film||[]).filter(function(x){return!x.hid})}
 function applyFilm(v){D.film=(Array.isArray(v)?v:[]).map(function(x){x=nk(x);x.fz=1;return x}).sort(byFt)}
 function wlFind(name){var k=norm(name).trim(),s=slug(name);return wlNames().filter(function(w){return slug(w.name)===s||norm(w.name)===k||(w.hints||[]).some(function(h){return norm(String(h).replace(/^[a-z]{2}(-[A-Za-z]{2})?:/,""))===k})})[0]||null}
 function festFilms(){var out=[];festList().forEach(function(e){(e.films||[]).forEach(function(f){out.push({e:e,f:f})})});return out}

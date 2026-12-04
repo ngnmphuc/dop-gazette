@@ -207,6 +207,17 @@ server.listen(0, async () => {
       await go("read-" + tid, 1000);
       await p.waitForSelector("#rdBody .rd-text, #rdBody .rd-card", { timeout: 20000 }).catch(() => {});
       check(await p.evaluate(() => !!document.querySelector("#rdBody .rd-text, #rdBody .rd-card a[href^='http']")), "a text story shows its text or the fallback card with the original link");
+      if (await p.evaluate(() => !!document.querySelector("#rdBody .rd-card"))) check(await p.evaluate(() => /Editorial brief/.test((document.querySelector("#rdBody .rd-brief") || {}).textContent || "")), "the fallback card carries an editorial brief");
+      // Reading tools: text size and page colour (kept in this browser), progress bar, J / K / Esc
+      await p.click('#readBox [data-rfs="1"]'); await p.click('#readBox [data-rth="sepia"]'); await p.waitForTimeout(100);
+      const rt = await p.evaluate(() => ({ sc: getComputedStyle(document.getElementById("v-read")).getPropertyValue("--rd-scale").trim(), sep: document.getElementById("v-read").classList.contains("rd-th-sepia"), prog: !document.getElementById("rdProg").hidden }));
+      check(rt.sc === "1.1" && rt.sep && rt.prog, `reader tools: larger text (${rt.sc}), sepia, progress bar`);
+      await p.click('#readBox [data-rfs="-1"]'); await p.click('#readBox [data-rth="light"]');
+      await p.keyboard.press("j"); await p.waitForTimeout(600);
+      const nx = await p.evaluate(() => location.hash);
+      check(/^#read-/.test(nx) && nx !== "#read-" + tid, "J opens the next story");
+      await p.keyboard.press("Escape"); await p.waitForTimeout(600);
+      check(await p.evaluate((t) => location.hash === "#read-" + t, tid), "Esc goes back");
     }
     check(await p.evaluate(() => !!document.querySelector("#readBox .rd-badge")) || await p.evaluate(() => !document.querySelector("#rdBody .rd-card")), "the reader labels full text vs summary");
     await go("read-fffffffffff", 1500);

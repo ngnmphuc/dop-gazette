@@ -126,6 +126,7 @@
     <div id="podList"></div>
     <button id="podMore" class="more-btn" type="button" hidden>Show more</button>
   </section>
+  <div class="rd-prog" id="rdProg" hidden aria-hidden="true"></div>
   <section class="view" id="v-read" hidden inert><div class="artwrap"><div id="readBox"></div><aside class="side" id="readSide"></aside></div></section>
 
   <section class="view" id="v-search" hidden inert>
@@ -197,7 +198,7 @@
   <nav class="fl-links" id="footLinks" aria-label="Archive and system"><a href="#archive">Archive</a><a href="#archive-picks">Editor’s Picks</a><a href="#sources">Sources</a><a href="feed.xml" type="application/rss+xml">RSS</a><template class="admin-tpl"><a href="#log" class="admin-el">Gather Log</a></template></nav>
 </div></footer>
 <div class="player" id="player" hidden>
-  <div class="pl-meta"><a id="plTitle" href="#podcasts"></a><span id="plShow"></span></div>
+  <div class="pl-meta"><a id="plTitle" href="#podcasts"></a><span id="plShow"></span><a class="pl-src" id="plSrc" href="#" target="_blank" rel="noopener noreferrer" hidden>Listen on the source ↗</a></div>
   <div class="pl-ctl"><button type="button" id="plBack" aria-label="Back 15 seconds">−15</button><button type="button" class="pl-play paused" id="plPlay" aria-label="Play"></button><button type="button" id="plFwd" aria-label="Forward 30 seconds">+30</button></div>
   <div class="pl-seek"><span id="plCur">0:00</span><input id="plRange" type="range" min="0" max="1000" step="1" value="0" aria-label="Position in the episode"><span id="plDur">0:00</span><button type="button" class="pl-rate" id="plRate" aria-label="Playback speed: 1×">1×</button></div>
   <button type="button" class="pl-x" id="plClose" aria-label="Close the player">✕</button>

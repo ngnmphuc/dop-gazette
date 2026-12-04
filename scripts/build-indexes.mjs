@@ -12,6 +12,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { researchTags, relevanceOf, sourceIndex, tierOf, confidenceOf, REVIEW_BELOW } from "./lib/taxonomy.mjs";
+import { loadOverrides, overrideOf, applyOverride } from "./lib/overrides.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const FEED = path.join(ROOT, "data", "feed");
@@ -30,6 +31,7 @@ export const shardOf = (id) => (/^f[0-9a-f]{10}$/i.test(id) ? id[1].toLowerCase(
 export async function buildIndexes() {
   const cfg = JSON.parse(await fs.readFile(path.join(ROOT, "config", "gather.json"), "utf8").catch(() => "{}"));
   const SRC = sourceIndex(cfg);
+  const OVR = loadOverrides(ROOT); // manual corrections: type, tags, DoPs, hidden
   const days = (await fs.readdir(path.join(FEED, "days")).catch(() => [])).filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort();
   const ids = {}, months = {}, dops = {};
   const slug = (v) => String(v || "").replace(/[đĐ]/g, "d").replace(/[łŁ]/g, "l").normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
@@ -44,6 +46,9 @@ export async function buildIndexes() {
     for (const x of list) {
       if (!x || typeof x.id !== "string") continue;
       ids[x.id] ||= day; // a story stays in the first day it was filed under
+      const rule = overrideOf(OVR, x);
+      if (rule) applyOverride(x, rule);
+      if (x.hid) continue; // hidden by an override: still found by id, not listed in Search or the DoP statistics
       if (Array.isArray(x.n) && !seenDop.has(x.id)) {
         seenDop.add(x.id);
         for (const name of new Set(x.n)) {

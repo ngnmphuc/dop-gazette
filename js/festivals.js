@@ -119,9 +119,12 @@ function filmFacts(wp,t,year){
   // A mention that names only a maker used for both (Panavision), or reads as camera and lens at once, goes to a
   // shared "Camera & lenses" row instead of being guessed into one of them
   var CAM=/camera|alexa|arri(?:flex|cam)?\b|amira|\bred\b|sony|venice|burano|blackmagic|ursa|canon c\d|eos|imax|panaflex|millennium|dxl|iphone|system 65/i;
-  var kc=[],kl=[],kn=[],kb=[];(fi.kit||[]).forEach(function(k){var isL=LENS.test(k)&&!/^anamorphic$/i.test(k),isC=CAM.test(k);var L=NEG.test(k)?kn:isL&&!isC?kl:isC&&!isL?kc:kb;if(L===kc)k=k.replace(/\s+(?:film\s+)?cameras?$/i,"");var n=k.toLowerCase().replace(/[\s-]/g,"");if(!L.some(function(y){return y.toLowerCase().replace(/[\s-]/g,"")===n}))L.push(k)});
+  var kc=[],kl=[],kn=[],kb=[];(fi.kit||[]).concat(fi.kitW||[]).forEach(function(k){var isL=LENS.test(k)&&!/^anamorphic$/i.test(k),isC=CAM.test(k);var L=NEG.test(k)?kn:isL&&!isC?kl:isC&&!isL?kc:kb;if(L===kc)k=k.replace(/\s+(?:film\s+)?cameras?$/i,"");var n=k.toLowerCase().replace(/[\s-]/g,"");if(!L.some(function(y){return y.toLowerCase().replace(/[\s-]/g,"")===n}))L.push(k)});
   var krows=[["Camera",kc],["Lenses",kl],["Camera &amp; lenses",kb],["Negative",kn]].filter(function(z){return z[1].length}).map(function(z){return'<div class="fx kit"><em>'+z[0]+"</em> "+esc(z[1].join(" · "))+"</div>"}).join("");
-  var kit=(krows?krows.replace(/<\/div>$/,' <span class="fx-src">(Wikipedia)</span></div>'):"")+rels;
+  var ksrc=[(fi.kit||[]).length?"Wikipedia":"",(fi.kitW||[]).length?"Wikidata":""].filter(Boolean).join(", ");
+  // Gear named in cinematography press stories about the film: each term links the story it came from
+  var kp=(fi.kitP||[]).filter(function(k){return k&&k.g&&k.id}).map(function(k){return'<a href="#read-'+esc(k.id)+'" title="'+esc("From "+(k.s||"a story")+": open the story")+'">'+esc(k.g)+"</a>"+(k.s?' <span class="fx-src">('+esc(k.s)+")</span>":"")});
+  var kit=(krows?krows.replace(/<\/div>$/,' <span class="fx-src">('+ksrc+')</span></div>'):"")+(kp.length?'<div class="fx kit"><em>In the press</em> '+kp.join(" · ")+"</div>":"")+rels;
   var q=encodeURIComponent((t||"")+" "+(year||"")+" official trailer");
   L.push(fi.yt?'<a href="https://www.youtube.com/watch?v='+esc(fi.yt)+'" target="_blank" rel="noopener noreferrer">Trailer ›</a>':'<a href="https://www.youtube.com/results?search_query='+q+'" target="_blank" rel="noopener noreferrer" title="Search YouTube">Find trailer ›</a>');
   if(fi.im){L.push('<a href="https://www.imdb.com/title/'+esc(fi.im)+'/" target="_blank" rel="noopener noreferrer">IMDb ›</a>');L.push('<a href="https://www.imdb.com/title/'+esc(fi.im)+'/technical/" target="_blank" rel="noopener noreferrer">Tech specs ›</a>')}
