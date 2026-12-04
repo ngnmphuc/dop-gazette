@@ -10,7 +10,7 @@
 //   good copy is served with an x-dg-cache: 1 header (the page then shows "Offline copy"). A newer feed index is
 //   announced to open tabs (they offer "New stories available — Refresh").
 // - Google fonts: cached after the first load.
-const SHELL = "dg-shell-v35";
+const SHELL = "dg-shell-v36";
 const DATA = "dg-data-v4";
 const FONTS = "dg-fonts-v1";
 const SHELL_FILES = ["./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/favicon-32.png", "./vendor/purify-3.1.6.min.js", "./vendor/readability-0.5.0.js"];
@@ -103,6 +103,8 @@ self.addEventListener("fetch", (e) => {
     }
     // The RSS feed and text files always come from the network (never a cached or index.html copy)
     if (/\.(xml|txt)$/.test(url.pathname)) return;
+    // Share pages (s/, dop/, film/) only redirect to a #hash: always from the network, never cached
+    if (/\/(s|dop|film)\/[^/]+\.html$/.test(url.pathname)) return;
     if (req.mode === "navigate" && /\/(index\.html)?$/.test(url.pathname)) {
       e.respondWith(
         caches.open(SHELL).then((c) => {

@@ -17,7 +17,10 @@ const date = (s) => { const t = Date.parse(s || ""); return Number.isFinite(t) ?
 const httpUrl = (u) => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ""; } catch { return ""; } };
 
 const list = JSON.parse(fs.readFileSync(path.join(dir, "data/feed/latest.json"), "utf8"));
-const items = list.filter((x) => x && x.id && x.t && !x.gn).slice(0, MAX).map((x) => {
+const film = (() => { try { return JSON.parse(fs.readFileSync(path.join(dir, "data/film/latest.json"), "utf8")); } catch { return []; } })();
+const byTime = (a, b) => (Date.parse(b.p || b.at) || 0) - (Date.parse(a.p || a.at) || 0);
+const every = (() => { const m = new Map(); for (const x of list.concat(film)) if (x && x.id && !m.has(x.id)) m.set(x.id, x); return [...m.values()].sort(byTime); })();
+const item = (x) => {
   const own = SITE + "#read-" + x.id;
   const link = httpUrl(x.u) || own;
   const desc = x.xe || x.x || "";
@@ -29,24 +32,35 @@ const items = list.filter((x) => x && x.id && x.t && !x.gn).slice(0, MAX).map((x
     date(x.p || x.at) && `<pubDate>${date(x.p || x.at)}</pubDate>`,
     x.k && `<category>${esc(x.k)}</category>`,
     x.s && `<source url="${esc(SITE + "feed.xml")}">${esc(x.s)}</source>`,
+    httpUrl(x.au) && `<enclosure url="${esc(httpUrl(x.au))}" length="0" type="audio/mpeg"/>`,
     `<description>${esc((desc ? desc + " " : "") + "Source: " + (x.s || x.d || "") + ". On The DoP Gazette: " + own)}</description>`,
     "</item>",
   ].filter(Boolean).join("");
-});
-const built = date(list[0] && (list[0].at || list[0].p)) || new Date().toUTCString();
-const xml = `<?xml version="1.0" encoding="UTF-8"?>
+};
+// feed.xml keeps its old content (newest cinematography stories); the three topic feeds draw on both streams
+const FEEDS = [
+  ["feed.xml", "The DoP Gazette", "Cinematography news gathered automatically from the press, podcasts and YouTube.", list, MAX, () => true],
+  ["rss-interviews.xml", "The DoP Gazette: Interviews", "Interviews, masterclasses and talks with cinematographers and filmmakers.", every, 50, (x) => /^(Interview|Masterclass)$/.test(x.k || "")],
+  ["rss-podcasts.xml", "The DoP Gazette: Podcasts", "Podcast episodes on cinematography and filmmaking.", every, 50, (x) => x.m === "a" || x.k === "Podcast"],
+  ["rss-gear.xml", "The DoP Gazette: Gear & Tech", "Cameras, lenses, lighting, color and other cinematography technology.", list, 50, (x) => Array.isArray(x.tg) && x.tg.length > 0],
+];
+for (const [file, title, about, src, max, keep] of FEEDS) {
+  const L = src.filter((x) => x && x.id && x.t && !x.gn && keep(x)).slice(0, max);
+  const built = date(L[0] && (L[0].at || L[0].p)) || new Date().toUTCString();
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
 <channel>
-<title>The DoP Gazette</title>
+<title>${esc(title)}</title>
 <link>${SITE}</link>
-<atom:link href="${SITE}feed.xml" rel="self" type="application/rss+xml"/>
-<description>Cinematography news gathered automatically from the press, podcasts and YouTube. Texts and images belong to their original publishers.</description>
+<atom:link href="${SITE}${file}" rel="self" type="application/rss+xml"/>
+<description>${esc(about)} Texts and images belong to their original publishers.</description>
 <language>en</language>
 <lastBuildDate>${built}</lastBuildDate>
 <ttl>30</ttl>
-${items.join("\n")}
+${L.map(item).join("\n")}
 </channel>
 </rss>
 `;
-fs.writeFileSync(path.join(dir, "feed.xml"), xml);
-console.log(`feed.xml: ${items.length} stories`);
+  fs.writeFileSync(path.join(dir, file), xml);
+  console.log(`${file}: ${L.length} stories`);
+}

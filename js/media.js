@@ -5,116 +5,125 @@ import { everyAll, isCraft, isTech, loadDay, olderDayKeys, readHref } from "./fe
 import { appleEmbed, httpsUrl, rdItem, vimeoId, ytId } from "./reader.js";
 
 
-/* ---------- reels: the gathered videos, one per screen ----------
-   Only the video on screen has a player (YouTube or Vimeo, muted autoplay unless sound is on); the others
-   show their thumbnail. Swipe or scroll, arrow keys or j/k, Esc closes. */
-// Videos gathers every YouTube/Vimeo story: the cinematography stream and the film press together
-var RL_FILTERS=[["all","All"],["interviews","Interviews"],["bts","BTS"],["masterclasses","Masterclass"],["analysis","Breakdowns"],["tech","New tech"],["crafts","Crafts"],["news","News"],["watch","Watchlist"],["shorts","Shorts"]];
-var SND_ON='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
-var SND_OFF='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path d="m17 9 5 6M22 9l-5 6"/></svg>';
+/* ---------- Videos: a 16:9 cinema grid with a theater player ----------
+   Every gathered YouTube/Vimeo story (cinematography stream and film press). Grid shows thumbnails only; a click
+   opens Theater: one player (the only iframe on the page), the title and links, previous/next, and the rest of the
+   list below as the playlist. #videos-<id> opens Theater on that video. Keys in Theater: j/k or ←/→, Esc back to Grid. */
+var RL_FILTERS=[["all","All"],["talks","Interviews & Talks"],["light","Lighting & Gaffing"],["camera","Camera & Lenses"],["color","Color & Post"],["fest","Festivals & Roundtables"],["shorts","Shorts"]];
 var PAUSE_SVG='<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1h2.2v8H2zM5.8 1H8v8H5.8z"/></svg>';
-var rl={open:false,sig:"",filter:"all",list:[],shown:0,cur:-1,io:null,sound:false,back:""};
+var RL_PAGE=24;
+var rl={open:false,sig:"",filter:"all",mode:"grid",list:[],shown:0,cur:-1,loading:false};
 function isVid(x){return x.m==="v"&&(!!ytId(x.u)||!!vimeoId(x.u))}
 function isShort(x){return!!x.sh||/youtube\.com\/shorts\//.test(x.u||"")}
-function rlMatch(x,f){return f==="all"?true:f==="shorts"?isShort(x):f==="watch"?!!(x.n&&x.n.length):f==="tech"?isTech(x):f==="news"?!!x.fz||inCat(x,"industry"):f==="crafts"?isCraft(x):inCat(x,f)}
+function hasTg(x,a){return(x.tg||[]).some(function(t){return a.indexOf(t)>=0})||(x.rt||[]).some(function(t){return a.indexOf(t)>=0})}
+var RX={
+  talks:/\b(interview|in conversation|conversation with|talks?\b|q ?& ?a|podcast|panel|masterclass|lecture|keynote|seminar|discuss(es|ion)?|on (shooting|lensing|filming))/i,
+  light:/\b(light(ing|s)?|gaff(er|ing)|lamp|led|aputure|nanlite|godox|kino ?flo|arri sky|skypanel|hmi|tungsten|softbox|diffusion)\b/i,
+  camera:/\b(camera|lens(es)?|anamorphic|prime|zoom|alexa|arri|venice|red (v-raptor|komodo)|sony fx|blackmagic|ursa|cooke|zeiss|panavision|leitz|atlas|sensor|35 ?mm|16 ?mm|65 ?mm|imax|film stock|kodak)\b/i,
+  color:/\b(colou?r(ist|ing| grade| grading)?|grad(e|ing)|davinci|resolve|baselight|lut|post[- ]production|editing|editor|vfx|visual effects|dailies|hdr)\b/i,
+  fest:/\b(festival|cannes|sundance|berlinale|venice|tiff|toronto|telluride|camerimage|tribeca|sxsw|locarno|rotterdam|roundtable|awards?|oscars?|bafta|asc awards|nominee|premiere)\b/i
+};
+function rlMatch(x,f){
+  if(f==="shorts")return isShort(x);
+  if(isShort(x))return false;// Shorts are vertical: they have their own chip
+  if(f==="all")return true;
+  var t=(x.t||"")+" "+(x.te||"");
+  if(f==="talks")return inCat(x,"interviews")||inCat(x,"masterclasses")||RX.talks.test(t);
+  if(f==="light")return hasTg(x,["light","lighting"])||RX.light.test(t);
+  if(f==="camera")return hasTg(x,["cam","lens","film","camera","film-stock","digital-format"])||RX.camera.test(t);
+  if(f==="color")return hasTg(x,["color","post","workflow"])||isCraft(x)||RX.color.test(t);
+  if(f==="fest")return RX.fest.test(t);
+  return true;
+}
 function thumbOf(x){var y=ytId(x.u);return safeUrl(x.i)||(y?"https://i.ytimg.com/vi/"+y+"/hqdefault.jpg":"")}
+function rlSrc(x){var t=ft(x);return(x.s||x.d||"")+(t?" · "+timeShort(t):"")}
 function renderReels(p){
-  var first=!rl.open;
-  rl.open=true;document.documentElement.classList.add("reels-on");
-  if(first){var a=$("plAudio");if(a&&!a.paused){a.pause();toast("Podcast paused for Videos.")}}
+  rl.open=true;
   var all=everyAll().filter(isVid);
-  if(p&&!rl.list.some(function(x){return x.id===p})&&all.some(function(x){return x.id===p}))rl.filter="all";
-  $("rlChips").innerHTML=RL_FILTERS.map(function(f){var n=all.filter(function(x){return rlMatch(x,f[0])}).length;return n||f[0]===rl.filter?'<button type="button" class="rl-chip" data-rf="'+f[0]+'" aria-pressed="'+(rl.filter===f[0])+'">'+f[1]+" <span>"+n+"</span></button>":""}).join("");
-  if(!first&&rl.sig===rl.filter+"|"+loaded)return;// a data refresh keeps the video that is playing
-  rl.sig=rl.filter+"|"+loaded;
-  rl.list=all.filter(function(x){return rlMatch(x,rl.filter)});
-  rlSoundBtn();
-  var feed=$("rlFeed");rlStop();if(rl.io)rl.io.disconnect();feed.innerHTML="";rl.shown=0;
-  if(!rl.list.length){feed.innerHTML='<p class="rl-empty">'+(loaded?"No videos here yet.":"Loading videos…")+"</p>";return}
-  var start=0;if(p){var k=rl.list.findIndex(function(x){return x.id===p});if(k>0)start=k}
-  rlObserver();rlMore(Math.max(30,start+10));
-  var hint=$("rlHint");hint.textContent=matchMedia("(hover:hover)").matches?"Scroll or press ↓ for the next video":"Swipe up for the next video";hint.hidden=false;
-  var el=feed.querySelector('.reel[data-i="'+start+'"]');feed.scrollTop=el?el.offsetTop:0;
-  try{feed.focus({preventScroll:true})}catch(e){}
+  if(p&&all.some(function(x){return x.id===p})&&!rl.list.some(function(x){return x.id===p})){var px=all.find(function(x){return x.id===p});rl.filter=isShort(px)?"shorts":"all"}
+  $("rlChips").innerHTML=RL_FILTERS.map(function(f){var n=all.filter(function(x){return rlMatch(x,f[0])}).length;return n||f[0]===rl.filter?'<button type="button" class="pill" data-rf="'+f[0]+'" aria-pressed="'+(rl.filter===f[0])+'">'+esc(f[1])+' <span class="n">'+n+"</span></button>":""}).join("");
+  var sig=rl.filter+"|"+loaded;
+  if(rl.sig!==sig){rl.sig=sig;rl.list=all.filter(function(x){return rlMatch(x,rl.filter)});rl.shown=0;$("rlFeed").innerHTML=""}
+  $("rlSub").textContent=rl.list.length?plural(rl.list.length,"video"):"";
+  if(p){var k=rl.list.findIndex(function(x){return x.id===p});if(k>=0){rl.mode="theater";rl.cur=k}}
+  if(rl.mode==="theater"&&rl.cur<0&&rl.list.length)rl.cur=0;
+  rlModeBtns();
+  if(!rl.list.length){rlStop();$("rlStage").hidden=true;$("rlFeed").innerHTML='<p class="empty">'+(loaded?"No videos here yet.":"Loading videos…")+"</p>";$("rlMore").hidden=true;return}
+  if(!rl.shown)rlMore(Math.max(RL_PAGE,rl.cur+1));
+  if(rl.mode==="theater")rlStage(false);else{rlStop();$("rlStage").hidden=true}
+  rlMark();
 }
 function reelHTML(x,i){
-  var th=thumbOf(x),t=ft(x),u=safeUrl(x.u),on=isSaved("f",x.id);
-  var names=(x.n||[]).slice(0,3).map(function(n){return'<a href="#dop-'+slug(n)+'">'+esc(n)+"</a>"}).join(", ");
-  return'<article class="reel" data-i="'+i+'" data-id="'+esc(x.id)+'">'+(th?'<img class="rl-bg" src="'+esc(th)+'" alt="" aria-hidden="true" loading="lazy" referrerpolicy="no-referrer">':"")+'<div class="rl-media '+(isShort(x)?"tall":"wide")+'">'+(th?'<img src="'+esc(th)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':"")+'<button type="button" class="rl-play" data-rgo="'+i+'" aria-label="Play this video">'+PLAY_SVG+'</button></div><div class="rl-info"><div class="rl-src">'+esc((x.s||x.d||"")+(t?" · "+timeShort(t):""))+'</div><h3><a href="'+readHref(x)+'">'+esc(tt(x))+"</a></h3>"+(names?'<div class="rl-names">'+names+"</div>":"")+'</div><div class="rl-acts"><button type="button" class="rl-sv" data-save="f:'+esc(x.id)+'" aria-pressed="'+on+'" aria-label="Save">'+(on?"★":"☆")+"</button>"+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" aria-label="Open on '+esc(host(u))+'">↗</a>':"")+"</div></article>";
+  var th=thumbOf(x),u=safeUrl(x.u),on=isSaved("f",x.id);
+  var names=(x.n||[]).slice(0,2).map(function(n){return'<a href="#dop-'+slug(n)+'">'+esc(n)+"</a>"}).join(", ");
+  return'<article class="vcard" data-i="'+i+'" data-id="'+esc(x.id)+'"><button type="button" class="vthumb" data-rgo="'+i+'" aria-label="Play: '+esc(tt(x))+'">'+(th?'<img src="'+esc(th)+'" alt="" loading="lazy" decoding="async" width="480" height="270" referrerpolicy="no-referrer">':"")+(isShort(x)?'<span class="vtag">Short</span>':"")+'<span class="vplay">'+PLAY_SVG+'</span></button><div class="vbody"><div class="vsrc">'+esc(rlSrc(x))+'</div><h3><a href="'+readHref(x)+'">'+esc(tt(x))+"</a></h3>"+(names?'<div class="vnames">'+names+"</div>":"")+'<div class="vacts"><button type="button" class="sv" data-save="f:'+esc(x.id)+'" aria-pressed="'+on+'" aria-label="Save">'+(on?"★ Saved":"☆ Save")+"</button>"+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(host(u))+" ↗</a>":"")+"</div></div></article>";
 }
 function rlMore(n){
   var feed=$("rlFeed"),html="",end=Math.min(n,rl.list.length);
   for(var i=rl.shown;i<end;i++)html+=reelHTML(rl.list[i],i);
-  if(!html)return;
-  feed.insertAdjacentHTML("beforeend",html);
-  feed.querySelectorAll(".reel:not([data-o])").forEach(function(el){el.setAttribute("data-o","1");if(rl.io)rl.io.observe(el)});
-  rl.shown=end;
-}
-function rlObserver(){
-  rl.io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting&&e.intersectionRatio>=.6)rlActivate(+e.target.getAttribute("data-i"))})},{root:$("rlFeed"),threshold:[.6]});
+  if(html)feed.insertAdjacentHTML("beforeend",html);
+  rl.shown=Math.max(rl.shown,end);
+  var b=$("rlMore");b.hidden=rl.shown>=rl.list.length&&!olderDayKeys().length;b.disabled=false;b.textContent="Show more";
 }
 function reelFrame(x){
-  var y=ytId(x.u),v=y?null:vimeoId(x.u),m=rl.sound?0:1,src;
-  if(y)src="https://www.youtube-nocookie.com/embed/"+y+"?autoplay=1&mute="+m+"&playsinline=1&rel=0&modestbranding=1&enablejsapi=1&loop=1&playlist="+y+"&origin="+encodeURIComponent(location.origin);
-  else src="https://player.vimeo.com/video/"+v.id+"?autoplay=1&muted="+m+"&loop=1&playsinline=1&dnt=1&title=0&byline=0&portrait=0"+(v.h?"&h="+v.h:"");
+  var y=ytId(x.u),v=y?null:vimeoId(x.u),src;
+  if(y)src="https://www.youtube-nocookie.com/embed/"+y+"?autoplay=1&playsinline=1&rel=0&modestbranding=1";
+  else src="https://player.vimeo.com/video/"+v.id+"?autoplay=1&playsinline=1&dnt=1&title=0&byline=0&portrait=0"+(v.h?"&h="+v.h:"");
   return'<iframe class="rl-frame" src="'+esc(src)+'" title="'+esc(tt(x))+'" allow="autoplay; encrypted-media; picture-in-picture; fullscreen; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
 }
-function rlActivate(i){
-  if(i===rl.cur||!rl.open)return;
-  rlStop();
-  var x=rl.list[i];if(!x)return;
-  if(rl.cur>-2&&i>0)$("rlHint").hidden=true;
-  rl.cur=i;
-  rlWindow(i);
-  if(i>=rl.shown-6)rlMore(rl.shown+30);
-  if(i>=rl.list.length-4)rlExtend();
-  var box=$("rlFeed").querySelector('.reel[data-i="'+i+'"] .rl-media');
-  if(box&&!$("rlFeed").querySelector(".rl-frame"))box.insertAdjacentHTML("beforeend",reelFrame(x));
+// Theater: the chosen video above the list. play=true starts it (a click); otherwise it shows the still with a play button.
+function rlStage(play){
+  var x=rl.list[rl.cur],st=$("rlStage");if(!x){st.hidden=true;return}
+  var th=thumbOf(x),u=safeUrl(x.u),names=(x.n||[]).map(function(n){return'<a href="#dop-'+slug(n)+'">'+esc(n)+"</a>"}).join(", ");
+  if(st.getAttribute("data-id")!==x.id||play){
+    rlStop();
+    st.setAttribute("data-id",x.id);
+    st.innerHTML='<div class="vscreen">'+(play?reelFrame(x):(th?'<img src="'+esc(th)+'" alt="" width="1280" height="720" referrerpolicy="no-referrer">':"")+'<button type="button" class="vplay big" data-rplay="1" aria-label="Play: '+esc(tt(x))+'">'+PLAY_SVG+"</button>")+'</div><div class="vinfo"><div class="vsrc">'+esc(rlSrc(x))+'</div><h2><a href="'+readHref(x)+'">'+esc(tt(x))+"</a></h2>"+(names?'<div class="vnames">'+names+"</div>":"")+'<div class="vacts"><button type="button" data-rstep="-1"'+(rl.cur<=0?" disabled":"")+'>← Previous</button><button type="button" data-rstep="1"'+(rl.cur>=rl.list.length-1&&!olderDayKeys().length?" disabled":"")+'>Next →</button><button type="button" class="sv" data-save="f:'+esc(x.id)+'" aria-pressed="'+isSaved("f",x.id)+'">'+(isSaved("f",x.id)?"★ Saved":"☆ Save")+"</button>"+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">Open on '+esc(host(u))+" ↗</a>":"")+"</div></div>";
+  }
+  st.hidden=false;
   try{history.replaceState(null,"","#videos-"+encodeURIComponent(x.id))}catch(e){}
+  rlMark();
 }
-// Virtual mounting: only the reel on screen has a player (one iframe at a time, rlStop removes the last one), and
-// only the reels within 3 of it keep their pictures loaded; farther ones drop them so long sessions stay light.
-function rlWindow(i){
-  $("rlFeed").querySelectorAll(".reel").forEach(function(el){
-    var near=Math.abs(+el.getAttribute("data-i")-i)<=3;
-    el.querySelectorAll("img").forEach(function(im){
-      if(near&&im.dataset.src){im.src=im.dataset.src;delete im.dataset.src}
-      else if(!near&&im.getAttribute("src")){im.dataset.src=im.getAttribute("src");im.removeAttribute("src")}
-    });
-  });
+function rlMark(){$("rlFeed").querySelectorAll(".vcard").forEach(function(el){var on=rl.mode==="theater"&&+el.getAttribute("data-i")===rl.cur;el.classList.toggle("on",on);if(on)el.setAttribute("aria-current","true");else el.removeAttribute("aria-current")})}
+function rlModeBtns(){
+  $("v-reels").classList.toggle("theater",rl.mode==="theater");
+  $("rlGrid").setAttribute("aria-pressed",String(rl.mode==="grid"));$("rlTheater").setAttribute("aria-pressed",String(rl.mode==="theater"));
+}
+function rlPlay(i){
+  if(!rl.list[i])return;
+  rl.mode="theater";rl.cur=i;rlModeBtns();
+  if(i>=rl.shown-2)rlMore(rl.shown+RL_PAGE);
+  rlStage(true);
+  var st=$("rlStage");try{st.scrollIntoView({block:"start",behavior:reduce?"auto":"smooth"})}catch(e){}
+}
+function rlSetMode(m){
+  rl.mode=m;rlModeBtns();
+  if(m==="grid"){rlStop();$("rlStage").hidden=true;$("rlStage").removeAttribute("data-id");try{history.replaceState(null,"","#videos")}catch(e){}rlMark()}
+  else{if(rl.cur<0)rl.cur=0;rlStage(false)}
 }
 function rlExtend(){
-  var older=olderDayKeys();if(!older.length||rl.loading)return;
-  rl.loading=true;
-  loadDay(older[0]).then(function(){
+  var older=olderDayKeys();if(!older.length||rl.loading)return Promise.resolve();
+  rl.loading=true;var b=$("rlMore");b.disabled=true;b.textContent="Loading…";
+  return loadDay(older[0]).then(function(){
     rl.loading=false;if(!rl.open)return;
     var have=new Set(rl.list.map(function(x){return x.id}));
     rl.list=rl.list.concat(feedAll().filter(function(x){return isVid(x)&&rlMatch(x,rl.filter)&&!have.has(x.id)}));
-    rlMore(rl.shown+30);
-  },function(){rl.loading=false});
+    rlMore(rl.shown+RL_PAGE);
+  },function(){rl.loading=false;rlMore(rl.shown)});
 }
-// Removes every player (there should be one): the src is blanked first so iOS Safari stops the video and frees its
-// memory at once, then the element leaves the DOM
-function rlStop(){$("rlFeed").querySelectorAll(".rl-frame").forEach(function(f){try{f.src="about:blank"}catch(e){}f.remove()});rl.cur=-1}
-function rlClose(){location.hash=rl.back||"home"}
+function rlShowMore(){if(rl.shown<rl.list.length)rlMore(rl.shown+RL_PAGE);else rlExtend()}
+// Removes the player: src blanked first so iOS Safari stops the video and frees its memory at once
+function rlStop(){document.querySelectorAll("#rlStage .rl-frame").forEach(function(f){try{f.src="about:blank"}catch(e){}f.remove()})}
+function rlClose(){rlSetMode("grid")}
 function rlLeave(){
   if(!rl.open)return;
-  rl.open=false;rl.sig="";rlStop();if(rl.io){rl.io.disconnect();rl.io=null}
-  $("rlFeed").innerHTML="";$("rlHint").hidden=true;document.documentElement.classList.remove("reels-on");
+  rl.open=false;rlStop();var st=$("rlStage");st.hidden=true;st.removeAttribute("data-id");st.innerHTML="";
 }
 function rlGo(d){
-  var feed=$("rlFeed"),i=Math.max(0,Math.min(rl.list.length-1,(rl.cur<0?0:rl.cur)+d));
-  if(i>=rl.shown)rlMore(i+20);
-  var el=feed.querySelector('.reel[data-i="'+i+'"]');
-  if(el)feed.scrollTo({top:el.offsetTop,behavior:reduce?"auto":"smooth"});
-}
-function rlSoundBtn(){var b=$("rlSound");b.setAttribute("aria-pressed",String(rl.sound));b.innerHTML=(rl.sound?SND_ON:SND_OFF)+"<span>"+(rl.sound?"Sound on":"Sound off")+"</span>"}
-function rlSetSound(on){
-  rl.sound=on;try{localStorage.setItem("dopGazette.reelSound",on?"1":"0")}catch(e){}
-  rlSoundBtn();
-  var f=$("rlFeed").querySelector(".rl-frame");if(!f||!f.contentWindow)return;
-  var yt=/youtube/.test(f.src),msgs=yt?[{event:"command",func:on?"unMute":"mute",args:[]}].concat(on?[{event:"command",func:"setVolume",args:[100]},{event:"command",func:"playVideo",args:[]}]:[]):[{method:"setVolume",value:on?1:0},{method:"setMuted",value:!on}];
-  msgs.forEach(function(m){try{f.contentWindow.postMessage(JSON.stringify(m),"*")}catch(e){}});
+  var i=rl.cur+d;
+  if(i<0)return;
+  if(i>=rl.list.length){rlExtend().then(function(){if(rl.list[i])rlPlay(i)});return}
+  rlPlay(i);
 }
 
 /* ---------- podcasts and the player ----------
@@ -204,4 +213,4 @@ function renderPods(){
   else more.hidden=true;
 }
 
-export { RL_FILTERS, SND_ON, SND_OFF, PAUSE_SVG, rl, isVid, isShort, rlMatch, thumbOf, renderReels, reelHTML, rlMore, rlObserver, reelFrame, rlActivate, rlWindow, rlExtend, rlStop, rlClose, rlLeave, rlGo, rlSoundBtn, rlSetSound, POS_KEY, PL_KEY, RATES, pl, posAll, posGet, posPut, fmtT, canPlay, isPod, epById, plSnap, plStore, plShow, playEp, plErr, plSavePos, plTimes, plSync, plSkip, plMedia, plClose, plRestore, epHTML, renderPods };
+export { RL_FILTERS, PAUSE_SVG, rl, isVid, isShort, rlMatch, thumbOf, renderReels, reelHTML, rlMore, reelFrame, rlStage, rlPlay, rlSetMode, rlShowMore, rlExtend, rlStop, rlClose, rlLeave, rlGo, POS_KEY, PL_KEY, RATES, pl, posAll, posGet, posPut, fmtT, canPlay, isPod, epById, plSnap, plStore, plShow, playEp, plErr, plSavePos, plTimes, plSync, plSkip, plMedia, plClose, plRestore, epHTML, renderPods };

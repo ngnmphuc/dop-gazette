@@ -1,0 +1,174 @@
+// Static pages written at build time next to index.html, so links shared or crawled carry a real title and preview:
+//   node scripts/build-static.mjs <siteDir>
+// - s/<id>.html      one page per story of the last 30 days (NewsArticle)
+// - dop/<slug>.html  one page per watchlist cinematographer (Person)
+// - film/<slug>.html one page per film in the festival and awards data (Movie)
+// - sitemap.xml      the home page and every page above
+// - index.html       the 15 newest stories as plain links inside #homeList (replaced as soon as the page script
+//                    renders Home) and a CollectionPage + NewsMediaOrganization JSON-LD block
+// Each stub page has its own canonical URL and Open Graph tags, then sends the browser to the matching #hash of the
+// single-page site at once (meta refresh, plus location.replace when scripts run). Nothing is invented: every field
+// comes from the gathered data (title, source, date, excerpt, picture) or the festival data (director, DoP, poster).
+import fs from "node:fs";
+import path from "node:path";
+
+const SITE = "https://ngnmphuc.github.io/dop-gazette/";
+const DAYS = 30, SNAP = 15;
+const dir = process.argv[2];
+if (!dir) { console.error("usage: node scripts/build-static.mjs <siteDir>"); process.exit(2); }
+
+const clean = (s) => String(s ?? "").replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "");
+const esc = (s) => clean(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+const json = (o) => JSON.stringify(o).replace(/</g, "\\u003c");
+const httpUrl = (u) => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ""; } catch { return ""; } };
+const read = (p, d) => { try { return JSON.parse(fs.readFileSync(path.join(dir, p), "utf8")); } catch { return d; } };
+const iso = (s) => { const t = Date.parse(s || ""); return Number.isFinite(t) ? new Date(t).toISOString() : ""; };
+// Same slug as the page's slug() in js/state.js: accents dropped, lower case, runs of other characters to "-"
+const slug = (s) => String(s || "").replace(/[đĐ]/g, "d").replace(/[łŁ]/g, "l").normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+const safeId = (id) => /^[a-z0-9_-]{4,40}$/i.test(id || "");
+const cut = (s, n) => { s = clean(s).replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, "") + "…" : s; };
+
+function page({ url, hash, title, desc, image, type, ld }) {
+  const target = "../#" + hash;
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)} · The DoP Gazette</title>
+<meta name="description" content="${esc(desc)}">
+<link rel="canonical" href="${esc(url)}">
+<meta property="og:type" content="${esc(type)}">
+<meta property="og:site_name" content="The DoP Gazette">
+<meta property="og:title" content="${esc(title)}">
+<meta property="og:description" content="${esc(desc)}">
+<meta property="og:url" content="${esc(url)}">
+<meta property="og:image" content="${esc(image || SITE + "icons/icon-512.png")}">
+<meta name="twitter:card" content="${image ? "summary_large_image" : "summary"}">
+<meta name="twitter:title" content="${esc(title)}">
+<meta name="twitter:description" content="${esc(desc)}">
+<meta http-equiv="refresh" content="0;url=${esc(target)}">
+<script type="application/ld+json">${json(ld)}</script>
+<script>location.replace(${json(target)})</script>
+</head>
+<body style="font:16px/1.5 Georgia,serif;max-width:40em;margin:40px auto;padding:0 16px">
+<p><a href="${esc(target)}">${esc(title)}</a> · The DoP Gazette</p>
+<p>${esc(desc)}</p>
+</body>
+</html>
+`;
+}
+function writeAll(sub, pages) {
+  const d = path.join(dir, sub);
+  fs.rmSync(d, { recursive: true, force: true });
+  fs.mkdirSync(d, { recursive: true });
+  for (const [name, html] of pages) fs.writeFileSync(path.join(d, name + ".html"), html);
+}
+const urls = [{ loc: SITE, freq: "hourly", pri: "1.0" }];
+
+// ---- stories of the last 30 days
+const now = Date.now(), since = now - DAYS * 864e5;
+const seen = new Map();
+const add = (x) => { if (x && safeId(x.id) && x.t && !seen.has(x.id)) { const t = Date.parse(x.p || x.at || ""); if (Number.isFinite(t) && t >= since && t <= now + 864e5) seen.set(x.id, x); } };
+const daysDir = path.join(dir, "data/feed/days");
+const dayFiles = fs.existsSync(daysDir) ? fs.readdirSync(daysDir).filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().reverse() : [];
+for (const f of dayFiles) {
+  if (Date.parse(f.slice(0, 10)) < since - 864e5) break;
+  const L = read("data/feed/days/" + f, []);
+  (Array.isArray(L) ? L : L.items || []).forEach(add);
+}
+read("data/feed/latest.json", []).forEach(add);
+read("data/film/latest.json", []).forEach(add);
+const stories = [...seen.values()].sort((a, b) => Date.parse(b.p || b.at) - Date.parse(a.p || a.at));
+const kindType = { Interview: "Interview", Podcast: "PodcastEpisode", Video: "VideoObject" };
+writeAll("s", stories.map((x) => {
+  const url = SITE + "s/" + x.id + ".html";
+  const title = cut(x.te || x.t, 160);
+  const src = x.s || x.d || "";
+  const desc = cut((x.xe || x.x || "") || `${x.k || "Story"} from ${src}.`, 280);
+  const image = httpUrl(x.i);
+  const orig = httpUrl(x.u);
+  urls.push({ loc: url, last: iso(x.p || x.at), freq: "weekly", pri: "0.5" });
+  return [x.id, page({
+    url, hash: "read-" + x.id, title, desc: src ? `${desc} (${src})` : desc, image, type: "article",
+    ld: { "@context": "https://schema.org", "@type": "NewsArticle", headline: title, url, datePublished: iso(x.p || x.at) || undefined,
+      image: image || undefined, inLanguage: x.l || undefined, genre: x.k || undefined,
+      about: (x.n || []).map((n) => ({ "@type": "Person", name: n })),
+      publisher: src ? { "@type": "Organization", name: src } : undefined,
+      isBasedOn: orig || undefined, additionalType: kindType[x.k] },
+  })];
+}));
+
+// ---- watchlist cinematographers
+const wl = read("data/watchlist.json", { names: [] });
+const dops = (wl.names || []).filter((n) => n && n.name && !/^[a-z-]{2,5}:/.test(n.name));
+const dopSeen = new Set();
+writeAll("dop", dops.flatMap((n) => {
+  const s = slug(n.name);
+  if (!s || dopSeen.has(s)) return [];
+  dopSeen.add(s);
+  const url = SITE + "dop/" + s + ".html";
+  urls.push({ loc: url, freq: "daily", pri: "0.6" });
+  return [[s, page({
+    url, hash: "dop-" + s, title: n.name + ": cinematographer", type: "profile",
+    desc: `News, interviews, videos and podcasts about ${n.name} gathered by The DoP Gazette.`,
+    ld: { "@context": "https://schema.org", "@type": "Person", name: n.name, jobTitle: "Cinematographer", url },
+  })]];
+}));
+
+// ---- films in the festival and awards data
+const fest = read("data/festivals.json", { festivals: [], filmInfo: {} });
+const films = new Map();
+const edTime = (e) => Date.parse(e.end || e.start || "") || 0;
+for (const e of (fest.festivals || []).slice().sort((a, b) => edTime(b) - edTime(a))) {
+  for (const f of e.films || []) {
+    const key = f.wp || "";
+    if (!key || films.has(key)) continue;
+    films.set(key, { f, e });
+  }
+}
+const filmSeen = new Set();
+writeAll("film", [...films.values()].flatMap(({ f, e }) => {
+  const s = slug(f.wp);
+  if (!s || filmSeen.has(s)) return [];
+  filmSeen.add(s);
+  const info = (fest.filmInfo || {})[f.wp] || {};
+  const dir_ = info.dir || f.dir || [], dop = info.dop || f.dop || [];
+  const image = httpUrl(info.img || f.img);
+  const url = SITE + "film/" + s + ".html";
+  const bits = [dir_.length && "Directed by " + dir_.join(", "), dop.length && "cinematography by " + dop.join(", "), "in " + (e.edition || e.name)].filter(Boolean);
+  urls.push({ loc: url, freq: "weekly", pri: "0.4" });
+  return [[s, page({
+    url, hash: "festival-" + e.id, title: f.t || f.wp, type: "video.movie", image,
+    desc: cut(bits.join(", ") + ".", 280),
+    ld: { "@context": "https://schema.org", "@type": "Movie", name: f.t || f.wp, url, image: image || undefined,
+      director: dir_.map((n) => ({ "@type": "Person", name: n })),
+      contributor: dop.map((n) => ({ "@type": "Person", name: n, jobTitle: "Director of photography" })),
+      genre: (info.g || f.g || []).length ? (info.g || f.g) : undefined,
+      sameAs: [info.im && "https://www.imdb.com/title/" + info.im + "/", "https://en.wikipedia.org/wiki/" + encodeURIComponent(f.wp.replace(/ /g, "_"))].filter(Boolean) },
+  })]];
+}));
+
+// ---- sitemap
+fs.writeFileSync(path.join(dir, "sitemap.xml"), `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urls.map((u) => `  <url><loc>${esc(u.loc)}</loc>${u.last ? `<lastmod>${u.last.slice(0, 10)}</lastmod>` : ""}<changefreq>${u.freq}</changefreq><priority>${u.pri}</priority></url>`).join("\n")}
+</urlset>
+`);
+
+// ---- index.html: newest stories as plain links, and the JSON-LD block
+const ixPath = path.join(dir, "index.html");
+let ix = fs.readFileSync(ixPath, "utf8");
+const snap = read("data/feed/latest.json", []).filter((x) => x && safeId(x.id) && x.t).slice(0, SNAP);
+const href = (x) => (seen.has(x.id) ? "s/" + x.id + ".html" : "#read-" + x.id);
+const snapHTML = snap.length ? `<ol class="snap">${snap.map((x) => `<li><a href="${esc(href(x))}">${esc(cut(x.te || x.t, 200))}</a> <span class="src">${esc(x.s || x.d || "")}${iso(x.p || x.at) ? " · " + iso(x.p || x.at).slice(0, 10) : ""}</span></li>`).join("")}</ol>` : "";
+if (!ix.includes('<div id="homeList"></div>')) { console.error("build-static: #homeList not found in index.html"); process.exit(1); }
+ix = ix.replace('<div id="homeList"></div>', `<div id="homeList">${snapHTML}</div>`);
+const ld = { "@context": "https://schema.org", "@graph": [
+  { "@type": "NewsMediaOrganization", "@id": SITE + "#org", name: "The DoP Gazette", url: SITE, logo: SITE + "icons/icon-512.png" },
+  { "@type": "CollectionPage", name: "The DoP Gazette", url: SITE, inLanguage: "en", publisher: { "@id": SITE + "#org" },
+    mainEntity: { "@type": "ItemList", itemListElement: snap.map((x, i) => ({ "@type": "ListItem", position: i + 1, url: seen.has(x.id) ? SITE + "s/" + x.id + ".html" : SITE + "#read-" + x.id, name: cut(x.te || x.t, 200) })) } },
+] };
+ix = ix.replace("</head>", `<script type="application/ld+json">${json(ld)}</script>\n</head>`);
+fs.writeFileSync(ixPath, ix);
+console.log(`static: ${stories.length} story pages, ${dopSeen.size} DoP pages, ${filmSeen.size} film pages, sitemap ${urls.length} URLs, snapshot ${snap.length}`);

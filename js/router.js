@@ -155,7 +155,6 @@ function route(first){
   var back=!first&&prev&&prev.v==="read"&&ui.r.v!=="read"&&SCR[curKey()];
   // Old links (#section-…, #video, #industry…) are rewritten to the address of the page they now open
   if(ui.r.canon&&history.replaceState){try{history.replaceState(null,"","#"+ui.r.canon)}catch(e){}}
-  if(ui.r.v==="reels"&&prev.v!=="reels")rl.back=first?"home":(prev.v==="home"?"home":G.prevHash||"home");
   if(prev.v!==ui.r.v||prev.p!==ui.r.p||prev.awards!==ui.r.awards){ui.lim=PAGE;ui.lq="";ui.lang=ALL;$("lq").value="";if(ui.r.v!=="tech")ui.tg="all";ui.plim=PAGE}
   if(ui.r.v!=="reels")G.prevHash=(location.hash||"#home").slice(1);
   if(ui.r.v==="dop"||ui.r.v==="watch")ensureScopeData();

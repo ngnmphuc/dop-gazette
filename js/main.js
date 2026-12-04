@@ -8,11 +8,11 @@ import { renderArchive } from "./archive.js";
 import { RELEVANCE, RELEVANCE_LABEL, RESEARCH, RESEARCH_LABEL, SPAGE, loadOlderSearch, loadSearchIndex, renderSearch, retrySearch } from "./search.js";
 import { renderAwardsNews, renderFestivals } from "./festivals.js";
 import { loadText, rdItem, rdMem, rdShowTr } from "./reader.js";
-import { POS_KEY, RATES, epById, fmtT, pl, plClose, plErr, plRestore, plSavePos, plSkip, plSync, plTimes, playEp, posAll, posPut, renderPods, renderReels, rl, rlActivate, rlClose, rlGo, rlSetSound } from "./media.js";
+import { POS_KEY, RATES, epById, fmtT, pl, plClose, plErr, plRestore, plSavePos, plSkip, plSync, plTimes, playEp, posAll, posPut, renderPods, renderReels, rl, rlClose, rlGo, rlPlay, rlSetMode, rlShowMore, rlStage } from "./media.js";
 import { renderSaved } from "./sources.js";
 
 document.addEventListener("click",function(e){if(e.target&&e.target.id==="awMore"){G.awAll=true;renderAwardsNews()}});
-try{rl.sound=localStorage.getItem("dopGazette.reelSound")==="1"}catch(e){}RESEARCH.forEach(function(r){RESEARCH_LABEL[r[0]]=r[1]});RELEVANCE.forEach(function(r){RELEVANCE_LABEL[r[0]]=r[1]});
+RESEARCH.forEach(function(r){RESEARCH_LABEL[r[0]]=r[1]});RELEVANCE.forEach(function(r){RELEVANCE_LABEL[r[0]]=r[1]});
 ui.sf={k:"",rl:"",rt:"",l:"",src:"",when:"",sort:"rel"};ui.slim=SPAGE;
 window.addEventListener("hashchange",function(){route(false)});
 
@@ -28,21 +28,23 @@ $("podMore").addEventListener("click",function(){
   if(b.textContent==="Show more"){ui.plim+=PAGE;renderPods();return}
   if(older.length){b.disabled=true;b.textContent="Loading…";loadDay(older[0]).then(function(){if(ui.r.v==="pods")renderPods()})}
 });
-// Reels controls
-$("rlChips").addEventListener("click",function(e){var b=e.target.closest("button[data-rf]");if(!b)return;rl.filter=b.getAttribute("data-rf");rl.sig="";renderReels("")});
-$("rlClose").addEventListener("click",rlClose);
-$("rlSound").addEventListener("click",function(){rlSetSound(!rl.sound)});
-$("rlUp").addEventListener("click",function(){rlGo(-1)});
-$("rlDown").addEventListener("click",function(){rlGo(1)});
-$("rlFeed").addEventListener("click",function(e){var b=e.target.closest("button[data-rgo]");if(!b)return;var i=+b.getAttribute("data-rgo");if(i===rl.cur)return;var el=b.closest(".reel");$("rlFeed").scrollTo({top:el.offsetTop,behavior:reduce?"auto":"smooth"});setTimeout(function(){rlActivate(i)},reduce?0:450)});
+// Videos controls (grid and theater)
+$("rlChips").addEventListener("click",function(e){var b=e.target.closest("button[data-rf]");if(!b)return;rl.filter=b.getAttribute("data-rf");rl.sig="";rl.cur=rl.mode==="theater"?0:-1;renderReels("")});
+$("rlGrid").addEventListener("click",function(){rlSetMode("grid")});
+$("rlTheater").addEventListener("click",function(){rlSetMode("theater")});
+$("rlMore").addEventListener("click",rlShowMore);
+$("rlFeed").addEventListener("click",function(e){var b=e.target.closest("button[data-rgo]");if(!b)return;rlPlay(+b.getAttribute("data-rgo"))});
+$("rlStage").addEventListener("click",function(e){
+  if(e.target.closest("button[data-rplay]")){rlStage(true);return}
+  var b=e.target.closest("button[data-rstep]");if(b)rlGo(+b.getAttribute("data-rstep"));
+});
 document.addEventListener("keydown",function(e){
-  if(ui.r.v!=="reels"||e.altKey||e.ctrlKey||e.metaKey)return;
-  var tg=e.target&&e.target.tagName;if(tg==="INPUT"||tg==="TEXTAREA")return;
+  if(ui.r.v!=="reels"||rl.mode!=="theater"||e.altKey||e.ctrlKey||e.metaKey)return;
+  var tg=e.target&&e.target.tagName;if(tg==="INPUT"||tg==="TEXTAREA"||tg==="SELECT")return;
   var k=e.key;
-  if(k==="ArrowDown"||k==="PageDown"||k==="j"){e.preventDefault();rlGo(1)}
-  else if(k==="ArrowUp"||k==="PageUp"||k==="k"){e.preventDefault();rlGo(-1)}
+  if(k==="j"||k==="ArrowRight"){e.preventDefault();rlGo(1)}
+  else if(k==="k"||k==="ArrowLeft"){e.preventDefault();rlGo(-1)}
   else if(k==="Escape"){e.preventDefault();rlClose()}
-  else if(k==="m"){rlSetSound(!rl.sound)}
 });
 // Player controls
 (function(){

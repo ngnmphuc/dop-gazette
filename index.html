@@ -24,6 +24,9 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="alternate" type="application/rss+xml" title="The DoP Gazette" href="feed.xml">
+<link rel="alternate" type="application/rss+xml" title="The DoP Gazette: Interviews" href="rss-interviews.xml">
+<link rel="alternate" type="application/rss+xml" title="The DoP Gazette: Podcasts" href="rss-podcasts.xml">
+<link rel="alternate" type="application/rss+xml" title="The DoP Gazette: Gear &amp; Tech" href="rss-gear.xml">
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -105,11 +108,12 @@
 
 
   <section class="view" id="v-article" hidden inert><div class="artwrap"><div id="artBox"></div><aside class="side" id="artSide"></aside></div></section>
-  <section class="view" id="v-reels" hidden inert aria-label="Videos">
-    <div class="rl-top"><button type="button" class="rl-btn" id="rlClose" aria-label="Close Videos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button><h1 class="rl-h">Videos</h1><div class="rl-chips" id="rlChips" aria-label="Filter videos"></div><button type="button" class="rl-btn" id="rlSound" aria-pressed="false"></button></div>
-    <div class="rl-feed" id="rlFeed" tabindex="0"></div>
-    <p class="rl-hint" id="rlHint" hidden>Swipe up for the next video</p>
-    <div class="rl-nav"><button type="button" id="rlUp" aria-label="Previous video">▲</button><button type="button" id="rlDown" aria-label="Next video">▼</button></div>
+  <section class="view" id="v-reels" hidden inert>
+    <div class="pagehead"><h1>Videos</h1><span id="rlSub"></span><div class="vmode" role="group" aria-label="Layout"><button type="button" id="rlGrid" aria-pressed="true">Grid</button><button type="button" id="rlTheater" aria-pressed="false">Theater</button></div></div>
+    <div class="pills" id="rlChips" role="group" aria-label="Filter videos"></div>
+    <div class="vstage" id="rlStage" hidden></div>
+    <div class="vgrid" id="rlFeed"></div>
+    <button type="button" class="more-btn" id="rlMore" hidden>Show more</button>
   </section>
   <section class="view" id="v-pods" hidden inert>
     <div class="pagehead"><h1>Podcasts</h1><span id="podSub"></span></div>

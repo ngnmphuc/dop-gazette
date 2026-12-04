@@ -12,8 +12,10 @@ SITE="${RUNNER_TEMP:-/tmp}/gazette-site"
 rm -rf "$SITE" && mkdir -p "$SITE"
 cp -r index.html manifest.webmanifest sw.js icons css js data vendor robots.txt sitemap.xml "$SITE/"
 touch "$SITE/.nojekyll"
-# RSS feed of the newest stories (feed.xml next to the page)
+# RSS feeds (feed.xml and the topic feeds rss-*.xml next to the page)
 node scripts/build-rss.mjs "$SITE"
+# Share pages (s/<id>, dop/<slug>, film/<slug>), sitemap.xml, and the newest stories as plain links in index.html
+node scripts/build-static.mjs "$SITE"
 # Live award results: an empty file until the first ceremony window (the page always asks for it)
 [ -f "$SITE/data/live.json" ] || echo '{"v":1,"updatedAt":null,"live":false,"events":[]}' > "$SITE/data/live.json"
 # Fingerprint of the data published (see scripts/site-paths.sh)

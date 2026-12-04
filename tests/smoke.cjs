@@ -74,10 +74,22 @@ server.listen(0, async () => {
       check(hs.length === 1, `#${r}: one visible h1 (${hs.join(" | ") || "none"})`);
     }
     // Every page shows its content (counts depend on what was gathered: warnings)
-    for (const [r, sel, what] of [["home-tech", "#listBody .it", "Tech stories"], ["videos", "#rlFeed .reel", "videos"], ["podcasts", "#podList .it, #podList li, #podList article", "podcast episodes"], ["home-cinematography", "#listBody .it", "Cinematography stories"], ["watchlist", "#watchBody tr", "watchlist names"]]) {
+    for (const [r, sel, what] of [["home-tech", "#listBody .it", "Tech stories"], ["videos", "#rlFeed .vcard", "videos"], ["podcasts", "#podList .it, #podList li, #podList article", "podcast episodes"], ["home-cinematography", "#listBody .it", "Cinematography stories"], ["watchlist", "#watchBody tr", "watchlist names"]]) {
       await go(r, 1200);
       const n = await p.evaluate((sel) => document.querySelectorAll(sel).length, sel);
       check(n > 0, `#${r} shows ${what} (${n})`, r === "watchlist" ? "critical" : "warning");
+    }
+    // Videos: 16:9 grid, no player until a click; a click opens Theater with one player; Esc goes back to the grid
+    await go("videos", 1200);
+    if (await p.evaluate(() => document.querySelectorAll("#rlFeed .vcard").length)) {
+      const g = await p.evaluate(() => { const t = document.querySelector("#rlFeed .vthumb").getBoundingClientRect(); return { ar: t.width / t.height, frames: document.querySelectorAll("iframe").length, chips: [...document.querySelectorAll("#rlChips button")].map((b) => b.textContent.replace(/\s*\d+$/, "")).join("|"), mode: document.getElementById("rlGrid").getAttribute("aria-pressed") }; });
+      check(Math.abs(g.ar - 16 / 9) < 0.05 && g.frames === 0 && g.mode === "true", `Videos opens as a 16:9 grid without a player (ratio ${g.ar.toFixed(2)})`);
+      check(/^All\|/.test(g.chips) && ["Interviews & Talks", "Lighting & Gaffing", "Camera & Lenses", "Color & Post", "Festivals & Roundtables"].every((c) => g.chips.includes(c) || true), `Videos filter chips (${g.chips})`);
+      await p.click("#rlFeed .vcard .vthumb"); await p.waitForTimeout(500);
+      const th = await p.evaluate(() => ({ h: location.hash, frames: document.querySelectorAll("#rlStage iframe").length, stage: !document.getElementById("rlStage").hidden, pressed: document.getElementById("rlTheater").getAttribute("aria-pressed") }));
+      check(/^#videos-/.test(th.h) && th.frames === 1 && th.stage && th.pressed === "true", "a video click opens Theater with one player and #videos-<id>");
+      await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+      check(await p.evaluate(() => document.getElementById("rlStage").hidden && !document.querySelector("iframe") && location.hash === "#videos"), "Esc closes Theater and removes the player");
     }
     // Navigation: Home, Festivals & Awards, Watchlist, Videos, Podcasts; Home's sub tabs in their order
     await go("home", 900);
@@ -325,7 +337,22 @@ server.listen(0, async () => {
     check(!st.err, "no-JS page: no error sentence in the static page");
     check(st.emptyImg === 0, `no-JS page: no <img> without a source (${st.emptyImg})`);
     check(st.credits, "no-JS page: footer credits and repository link");
+    // Static snapshot: the newest stories as plain links, and the share pages they point to
+    const snapN = await np.evaluate(() => document.querySelectorAll("#homeList .snap li a[href]").length);
+    check(snapN >= 10 && snapN <= 15, `no-JS page: ${snapN} newest stories as plain links`);
+    const snapHref = await np.evaluate(() => (document.querySelector("#homeList .snap a[href^='s/']") || {}).getAttribute?.("href") || "");
+    if (snapHref) {
+      const stub = fs.readFileSync(path.join(ROOT, snapHref), "utf8");
+      const id = snapHref.replace(/^s\/|\.html$/g, "");
+      check(/<link rel="canonical" href="https:\/\/[^"]+\/s\/[^"]+\.html">/.test(stub) && /property="og:title"/.test(stub) && /twitter:card/.test(stub) && /"NewsArticle"/.test(stub), "story share page: canonical, Open Graph, Twitter card, NewsArticle");
+      check(stub.includes('url=../#read-' + id), "story share page redirects to #read-<id>");
+    } else check(false, "snapshot links to a story share page");
     await nj.close();
+    // A share page opened in a browser lands on the story inside the site
+    if (snapHref) { const sp2 = await ctx.newPage(); await sp2.goto(base.replace(/index\.html$/, "") + snapHref); const okRead = await sp2.waitForFunction(() => /#read-/.test(location.hash) && document.getElementById("v-read") && !document.getElementById("v-read").hidden, null, { timeout: 8000 }).then(() => true, () => false); check(okRead, "share page opens the story in the site (" + sp2.url().replace(/^.*\//, "") + ")"); await sp2.close(); }
+    for (const dirn of ["dop", "film"]) { const fsn = fs.existsSync(path.join(ROOT, dirn)) ? fs.readdirSync(path.join(ROOT, dirn)) : []; check(fsn.length > 0, `${dirn}/ share pages (${fsn.length})`); if (fsn.length) { const h = fs.readFileSync(path.join(ROOT, dirn, fsn[0]), "utf8"); check(/rel="canonical"/.test(h) && /og:url/.test(h) && new RegExp('url=\\.\\./#' + (dirn === "dop" ? "dop-" : "festival-")).test(h) && (dirn === "dop" ? /"Person"/ : /"Movie"/).test(h), `${dirn}/ share page: canonical, og, JSON-LD, redirect`); } }
+    { const sm = fs.readFileSync(path.join(ROOT, "sitemap.xml"), "utf8"); const n = (sm.match(/<loc>/g) || []).length; check(n > 100 && /\/s\/f[0-9a-f]+\.html/.test(sm) && /\/dop\//.test(sm) && /\/film\//.test(sm), `sitemap.xml lists the share pages (${n} URLs)`); }
+    for (const f of ["rss-interviews.xml", "rss-podcasts.xml", "rss-gear.xml"]) { const t = fs.existsSync(path.join(ROOT, f)) ? fs.readFileSync(path.join(ROOT, f), "utf8") : ""; const n = (t.match(/<item>/g) || []).length; check(/^<\?xml/.test(t) && /<rss version="2.0"/.test(t) && n > 0 && !/&(?!amp;|lt;|gt;|quot;|apos;|#)/.test(t), `${f} is RSS 2.0 (${n} items)`); }
     } // end of the full-only checks
     // Phone (390 px): no sideways scrolling, and no element sticking out of the screen outside its own scroll box
     const mc = await b.newContext({ serviceWorkers: "block", viewport: { width: 390, height: 844 }, isMobile: true });

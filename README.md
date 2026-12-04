@@ -68,7 +68,9 @@ Mở trang với `?admin=1` (vd `https://ngnmphuc.github.io/dop-gazette/?admin=1
 
 - **Search** là công cụ tra cứu: lọc theo loại, mức liên quan (Core Cinematography, Craft-related, Film Industry, Gear & Commercial), chủ đề kỹ thuật (16 thẻ), ngôn ngữ, nguồn, thời gian; sắp theo độ khớp, ngày đăng hoặc ngày gom; cụm từ trong ngoặc kép; báo rõ phần Archive đã tải và tháng nào lỗi (kèm Retry). Tìm trong toàn bộ Archive (chỉ mục `data/feed/search/`, tải khi mở Search), khớp tiêu đề gốc (Việt, Hàn, Nhật, Trung…) và tiêu đề tiếng Anh, tên DoP, nguồn, loại tin; cộng line-up Festivals & Awards và Film News. Bấm tin cũ mở thẳng trang đọc.
 - **Follow:** nút Follow / Following ở bảng Watchlist và trang từng DoP (lưu trên máy này); khi đã follow ít nhất 1 người, trang Watchlist có bộ lọc **My followed DoPs**.
-- **RSS:** `feed.xml` (100 tin quay phim mới nhất), link ở footer.
+- **RSS:** `feed.xml` (100 tin quay phim mới nhất), `rss-interviews.xml` (phỏng vấn, masterclass), `rss-podcasts.xml`, `rss-gear.xml` (thiết bị, kỹ thuật); link ở footer và `<head>`.
+- **Link chia sẻ:** mỗi tin 30 ngày gần nhất có trang `s/<mã tin>.html`, mỗi DoP trong watchlist có `dop/<slug>.html`, mỗi phim trong dữ liệu liên hoan có `film/<slug>.html`: Facebook, Zalo, X hiện đúng tiêu đề và ảnh, người mở được chuyển ngay vào trang tương ứng. `sitemap.xml` liệt kê các trang này.
+- **Videos:** lưới 16:9; bấm một video thì mở chế độ Theater (một player, Previous/Next, danh sách bên dưới); lọc theo Interviews & Talks, Lighting & Gaffing, Camera & Lenses, Color & Post, Festivals & Roundtables, Shorts.
 - **Saved** có **Export backup** (file JSON gồm tin đã lưu, DoP đang follow và vị trí nghe podcast; có thanh nhắc khi đã có từ 10 mục mà chưa export lần nào) và **Import backup** (kiểm tra file, gộp không trùng, không xoá gì). Nên giữ một bản sao lưu vì Safari có thể xoá dữ liệu trang sau vài tuần không mở.
 - **Editor's Picks** (ngừng cập nhật) nằm trong **Archive**, bộ lọc *Editor's Picks (Archived)*; link `#picks` cũ tự chuyển tới đó.
 
