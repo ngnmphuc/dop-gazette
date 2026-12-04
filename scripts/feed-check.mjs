@@ -51,6 +51,7 @@ async function page(url) {
   console.log(`\n## page: ${url}`);
   const r = await get(url);
   console.log(`  ${r.status} ${r.url} ${r.type}${r.err ? " " + r.err : ""} · ${r.body.length} bytes`);
+  if (/robots\.txt$/.test(url) || /^text\/plain/.test(r.type)) { console.log(r.body.split("\n").map((l) => "  > " + l).join("\n")); return; }
   const text = r.body.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>/gi, " ");
   const links = [...new Set([...r.body.matchAll(/href="([^"]+)"/g)].map((m) => m[1]))].filter((h) => !/\.(css|js|png|jpg|svg|ico)(\?|$)/.test(h)).slice(0, 60);
   console.log("  links: " + links.join(" "));
