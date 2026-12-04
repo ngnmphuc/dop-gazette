@@ -93,6 +93,28 @@ function kindTxt(x){var k=KIND_LABEL[x.k||"News"]||x.k;if(x.m==="v"&&x.k!=="Vide
 function catOfItem(x){for(var i=0;i<CATS.length;i++)if(CATS[i][2]===(x.k||"News"))return CATS[i][0];return"industry"}
 function plural(n,one,many){return n+" "+(n===1?one:many)}
 
+/* ---------- followed cinematographers (this device) ---------- */
+// [{id: slug, name, at}] in localStorage; part of the Export/Import backup as followedDops
+var FOLLOW_KEY="dopGazette.follow.v1",BK_EXPORTED_KEY="dopGazette.exportedAt",BK_REMIND_KEY="dopGazette.backupReminder";
+var FID=/^[a-z0-9][a-z0-9-]{0,79}$/;
+function loadFollowed(){try{var v=JSON.parse(localStorage.getItem(FOLLOW_KEY)||"[]");return Array.isArray(v)?v.filter(function(f){return f&&FID.test(f.id||"")}):[]}catch(e){return[]}}
+var followed=loadFollowed();
+function storeFollowed(){try{localStorage.setItem(FOLLOW_KEY,JSON.stringify(followed.slice(0,500)))}catch(e){}}
+function isFollowed(id){return followed.some(function(f){return f.id===id})}
+function followedIds(){return followed.map(function(f){return f.id})}
+function toggleFollow(id,name){
+  if(!FID.test(id||""))return false;
+  var i=followed.findIndex(function(f){return f.id===id});
+  if(i>-1){followed.splice(i,1);storeFollowed();return false}
+  followed.unshift({id:id,name:String(name||id).slice(0,80),at:new Date().toISOString()});storeFollowed();return true;
+}
+// Merges followed names from a backup (strings or {id, name, at}); returns how many were added
+function mergeFollowed(list){
+  var n=0;(Array.isArray(list)?list:[]).forEach(function(f){var o=typeof f==="string"?{id:f}:f;if(!o||!FID.test(o.id||"")||isFollowed(o.id))return;followed.push({id:o.id,name:typeof o.name==="string"?o.name.slice(0,80):o.id,at:typeof o.at==="string"?o.at:new Date().toISOString()});n++});
+  if(n)storeFollowed();return n;
+}
+function followBtn(id,name){var on=isFollowed(id);return'<button type="button" class="follow" data-follow="'+esc(id)+'" data-name="'+esc(name||"")+'" aria-pressed="'+on+'">'+(on?"Following":"Follow")+"</button>"}
+
 /* ---------- saved stories (this device) ---------- */
 function loadSaved(){try{var v=JSON.parse(localStorage.getItem(SAVE_KEY)||"[]");return Array.isArray(v)?v:[]}catch(e){return[]}}
 function storeSaved(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(saved.slice(0,500)))}catch(e){}}
@@ -281,7 +303,7 @@ function poll(){
 // Owner-only elements ship with hidden in the HTML (no flash for public readers) and are shown here only in owner mode
 // Owner-only parts live in <template class="admin-tpl"> and enter the page only in admin mode (not a security measure)
 function applyAdmin(){document.documentElement.classList.toggle("admin",G.admin);document.querySelectorAll("template.admin-tpl").forEach(function(t){var n=t.nextElementSibling,on=n&&n.classList.contains("admin-el");if(G.admin&&!on)t.after(t.content.cloneNode(true));else if(!G.admin&&on)n.remove()})}
-// Backup: saved stories and podcast positions in one versioned JSON file; import checks the file, then merges
+// Backup: saved stories, followed cinematographers (followedDops, optional: older backups have none) and podcast positions in one versioned JSON file; import checks the file, then merges
 // (no duplicates, nothing deleted; the more recent podcast position wins)
 var BK_VERSION=1;
 function bkMsg(t,bad){var m=$("bkMsg");m.hidden=false;m.className="msg "+(bad?"bad":"ok");m.textContent=t}
@@ -289,8 +311,9 @@ function bkCheck(d){
   if(!d||typeof d!=="object"||Array.isArray(d))return"This is not a DoP Gazette backup file.";
   if(d.version!==BK_VERSION)return"Unsupported backup version ("+esc(String(d.version))+").";
   if(!Array.isArray(d.saved))return"The backup has no list of saved stories.";
+  if(d.followedDops!==undefined&&!Array.isArray(d.followedDops))return"The followed cinematographers in the backup are malformed.";
   if(d.podcastProgress!==undefined&&(typeof d.podcastProgress!=="object"||Array.isArray(d.podcastProgress)||d.podcastProgress===null))return"The podcast positions in the backup are malformed.";
   return"";
 }
 
-export { loadLive, LS, STALE, LOAD_NAME, loadErrHTML, retryLoad, loadFilm, $, ALL, PAGE, POLL_MS, REPO, CATS, PILLS, isPill, pillLabel, catHref, catCrumb, TECH_TAGS, TECH_LABEL, KIND_LABEL, KMAP, LANG, VIA, VIEWS, SAVE_KEY, ADMIN_KEY, HOME_SVG, SEARCH_SVG, PLAY_SVG, D, ui, conn, loaded, seenF, fresh, saved, dayPromises, toastTimer, lastPoll, polling, reduce, G, esc, safeUrl, norm, slug, ts, p2, hm, fWd, fDay, fDayY, fLong, fMon, dm, dmy, sameDay, when, ago, timeShort, dayKey, dayLabel, vnDayLabel, host, ft, byFt, nk, tt, tx, fhay, catLabel, catKind, inCat, kindTxt, catOfItem, plural, loadSaved, storeSaved, isSaved, toggleSave, saveBtn, feedAll, findFeed, filmAll, applyFilm, wlFind, festFilms, toast, markFresh, getJSON, settle, applyFeed, scopeReq, logReq, ensureScopeData, ensureLogData, loadFest, homeBlocks, showLoadError, hideLoadError, loadAll, pendingIdx, offerUpdate, applyUpdate, poll, applyAdmin, BK_VERSION, bkMsg, bkCheck };
+export { FOLLOW_KEY, BK_EXPORTED_KEY, BK_REMIND_KEY, followed, isFollowed, followedIds, toggleFollow, mergeFollowed, followBtn, loadLive, LS, STALE, LOAD_NAME, loadErrHTML, retryLoad, loadFilm, $, ALL, PAGE, POLL_MS, REPO, CATS, PILLS, isPill, pillLabel, catHref, catCrumb, TECH_TAGS, TECH_LABEL, KIND_LABEL, KMAP, LANG, VIA, VIEWS, SAVE_KEY, ADMIN_KEY, HOME_SVG, SEARCH_SVG, PLAY_SVG, D, ui, conn, loaded, seenF, fresh, saved, dayPromises, toastTimer, lastPoll, polling, reduce, G, esc, safeUrl, norm, slug, ts, p2, hm, fWd, fDay, fDayY, fLong, fMon, dm, dmy, sameDay, when, ago, timeShort, dayKey, dayLabel, vnDayLabel, host, ft, byFt, nk, tt, tx, fhay, catLabel, catKind, inCat, kindTxt, catOfItem, plural, loadSaved, storeSaved, isSaved, toggleSave, saveBtn, feedAll, findFeed, filmAll, applyFilm, wlFind, festFilms, toast, markFresh, getJSON, settle, applyFeed, scopeReq, logReq, ensureScopeData, ensureLogData, loadFest, homeBlocks, showLoadError, hideLoadError, loadAll, pendingIdx, offerUpdate, applyUpdate, poll, applyAdmin, BK_VERSION, bkMsg, bkCheck };

@@ -67,7 +67,9 @@ Mở trang với `?admin=1` (vd `https://ngnmphuc.github.io/dop-gazette/?admin=1
 ## Search, Saved, Editor's Picks
 
 - **Search** là công cụ tra cứu: lọc theo loại, mức liên quan (Core Cinematography, Craft-related, Film Industry, Gear & Commercial), chủ đề kỹ thuật (16 thẻ), ngôn ngữ, nguồn, thời gian; sắp theo độ khớp, ngày đăng hoặc ngày gom; cụm từ trong ngoặc kép; báo rõ phần Archive đã tải và tháng nào lỗi (kèm Retry). Tìm trong toàn bộ Archive (chỉ mục `data/feed/search/`, tải khi mở Search), khớp tiêu đề gốc (Việt, Hàn, Nhật, Trung…) và tiêu đề tiếng Anh, tên DoP, nguồn, loại tin; cộng line-up Festivals & Awards và Film News. Bấm tin cũ mở thẳng trang đọc.
-- **Saved** có **Export backup** (file JSON gồm tin đã lưu và vị trí nghe podcast) và **Import backup** (kiểm tra file, gộp không trùng, không xoá gì). Nên giữ một bản sao lưu vì Safari có thể xoá dữ liệu trang sau vài tuần không mở.
+- **Follow:** nút Follow / Following ở bảng Watchlist và trang từng DoP (lưu trên máy này); khi đã follow ít nhất 1 người, trang Watchlist có bộ lọc **My followed DoPs**.
+- **RSS:** `feed.xml` (100 tin quay phim mới nhất), link ở footer.
+- **Saved** có **Export backup** (file JSON gồm tin đã lưu, DoP đang follow và vị trí nghe podcast; có thanh nhắc khi đã có từ 10 mục mà chưa export lần nào) và **Import backup** (kiểm tra file, gộp không trùng, không xoá gì). Nên giữ một bản sao lưu vì Safari có thể xoá dữ liệu trang sau vài tuần không mở.
 - **Editor's Picks** (ngừng cập nhật) nằm trong **Archive**, bộ lọc *Editor's Picks (Archived)*; link `#picks` cũ tự chuyển tới đó.
 
 ## Trợ năng (accessibility)
@@ -101,7 +103,7 @@ Giới hạn: Screen Daily, AFC, diễn đàn Cinematography.com và bài có pa
 - **Thanh chính (7 trang):** Latest • Watchlist • Tech • Festivals & Awards • Reels • Podcasts | Film News. Vạch mảnh trước Film News tách luồng tin quay phim (`data/feed`) với luồng tin điện ảnh nói chung (`data/film`). Latest là trang chủ (logo cũng về đây).
 - **Góc phải thanh menu:** Search và Saved (có số bài đã lưu). Trên điện thoại thanh chính cuộn ngang, hai nút này luôn ở góc phải.
 - **Đầu trang Latest:** 6 nút lọc Interviews • BTS • Masterclass • Analysis • Film Projects • Industry News. Không chọn nút nào là xem toàn bộ; bấm một nút để lọc (`#latest-interviews`…), bấm lại để bỏ lọc.
-- **Footer:** Archive • Editor's Picks • Sources (chế độ Admin thêm Gather Log). Search và Saved nằm cố định ở header nên không lặp lại ở footer.
+- **Footer:** credits (nguồn tin, Wikipedia/Wikidata) + link repo; Archive • Editor's Picks • Sources • RSS (chế độ Admin thêm Gather Log). Search và Saved nằm cố định ở header nên không lặp lại ở footer.
 
 Không còn mục riêng cho Podcast (đã có trang Podcasts), Video (Reels), Industry news (nằm sẵn trong Latest) và Awards (gộp vào Festivals & Awards: khối **Awards news** gồm tin quay phim có nhãn Awards). Link cũ vẫn mở đúng chỗ: `#section-…`, `#interviews` → bộ lọc trong Latest; `#awards` → Festivals & Awards (cuộn tới Awards news); `#video` → Reels; `#podcast` → Podcasts; `#industry` → Latest. Nhãn loại trên mỗi tin cũng dẫn tới các trang này.
 

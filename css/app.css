@@ -600,4 +600,13 @@ td.lim{min-width:200px;max-width:340px;line-height:1.45}
 /* more than 4 hours since the last gather */
 #uRun.late{color:var(--brand);font-weight:600}
 
+/* Follow / Following (this device) */
+.follow{display:inline-flex;align-items:center;margin-left:6px;padding:4px 9px;border:1px solid var(--brand);border-radius:999px;background:var(--bg);color:var(--brand);font:600 12px/1.2 var(--f-body);cursor:pointer;vertical-align:1px;white-space:nowrap}
+.follow:hover{background:color-mix(in srgb,var(--brand) 8%,var(--bg))}
+.follow[aria-pressed="true"]{background:var(--brand);color:var(--onbrand)}
+.folrow{margin:0 0 10px}.folrow .follow{margin-left:0;padding:7px 13px;font-size:13px}
+.folbar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
+/* Backup reminder */
+.remind{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin:12px 0 0;padding:10px 14px;border:1px solid var(--line);border-radius:4px;background:var(--bg);font-size:14px}
+.remind-act{display:inline-flex;align-items:center;gap:12px}
 .foot .fl-cred{font-size:12.5px}

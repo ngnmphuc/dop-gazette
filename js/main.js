@@ -1,6 +1,6 @@
 // main.js: Entry point: event listeners and controls, install prompt, then the first route and data load.
 // ES module, loaded by index.html without a build step.
-import { $, ADMIN_KEY, ALL, BK_VERSION, D, G, PAGE, POLL_MS, applyAdmin, bkCheck, bkMsg, dayKey, dayPromises, esc, fhay, isSaved, lastPoll, loadAll, loaded, norm, offerUpdate, plural, poll, reduce, safeUrl, saved, slug, storeSaved, toast, toggleSave, ts, ui, wlFind } from "./state.js";
+import { BK_EXPORTED_KEY, BK_REMIND_KEY, followed, mergeFollowed, toggleFollow, $, ADMIN_KEY, ALL, BK_VERSION, D, G, PAGE, POLL_MS, applyAdmin, bkCheck, bkMsg, dayKey, dayPromises, esc, fhay, isSaved, lastPoll, loadAll, loaded, norm, offerUpdate, plural, poll, reduce, safeUrl, saved, slug, storeSaved, toast, toggleSave, ts, ui, wlFind } from "./state.js";
 import { refresh, renderChrome, renderNav, renderTicker, renderView, route, viewOf } from "./router.js";
 import { listSource, loadDay, olderDayKeys, renderList } from "./feed.js";
 import { issueUrl, renderWatchPanel } from "./watchlist.js";
@@ -175,12 +175,42 @@ applyAdmin();
   window.addEventListener("resize",upd);upd();
 })();
 document.addEventListener("click",function(e){if(!e.target.closest||!e.target.closest("#adminExit"))return;try{localStorage.removeItem(ADMIN_KEY)}catch(e){}G.admin=false;applyAdmin();G.navSig="";refresh();toast("Admin mode is off.")});
+// Follow / Following (Watchlist table and cinematographer pages): kept on this device, in the backup
+document.addEventListener("click",function(e){
+  var b=e.target.closest&&e.target.closest("button.follow[data-follow]");
+  if(b){
+    var id=b.getAttribute("data-follow"),on=toggleFollow(id,b.getAttribute("data-name"));
+    document.querySelectorAll('button.follow[data-follow="'+id+'"]').forEach(function(x){x.setAttribute("aria-pressed",on);x.textContent=on?"Following":"Follow"});
+    toast(on?"Following "+(b.getAttribute("data-name")||id)+" on this device.":"Unfollowed.");
+    if(ui.r.v==="watch")renderList(ui.r);
+    remindBackup();return;
+  }
+  if(e.target.closest&&e.target.closest("#wFol")){ui.wfol=!ui.wfol;ui.lim=PAGE;renderList(ui.r)}
+});
+// A reminder to export a backup once 10 or more saved stories and followed names live only in this browser
+function remindBackup(){
+  var n=saved.length+followed.length,done=false;
+  try{done=!!localStorage.getItem(BK_EXPORTED_KEY)||!!localStorage.getItem(BK_REMIND_KEY)}catch(e){done=true}
+  var bar=$("bkRemind");
+  if(n<10||done){if(bar)bar.remove();return}
+  if(!bar){
+    bar=document.createElement("div");bar.className="wrap";bar.id="bkRemind";
+    bar.innerHTML='<div class="remind" role="status"><span id="bkRemindTxt"></span><span class="remind-act"><button type="button" class="btn" id="bkRemindGo">Export backup</button><button type="button" class="linkbtn" id="bkRemindX">Dismiss</button></span></div>';
+    $("errWrap").after(bar);
+    $("bkRemindGo").addEventListener("click",function(){$("bkExport").click()});
+    $("bkRemindX").addEventListener("click",function(){try{localStorage.setItem(BK_REMIND_KEY,new Date().toISOString())}catch(err){}bar.remove()});
+  }
+  $("bkRemindTxt").textContent=n+" saved stories and followed cinematographers are kept only in this browser. Export a backup to keep them.";
+}
+document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest(".save,[data-save]"))setTimeout(remindBackup,0)});
 $("bkExport").addEventListener("click",function(){
-  var data={app:"The DoP Gazette",version:BK_VERSION,exportedAt:new Date().toISOString(),saved:saved,podcastProgress:posAll()};
+  var data={app:"The DoP Gazette",version:BK_VERSION,exportedAt:new Date().toISOString(),saved:saved,followedDops:followed.slice(),podcastProgress:posAll()};
   var blob=new Blob([JSON.stringify(data,null,1)],{type:"application/json"}),a=document.createElement("a");
   a.href=URL.createObjectURL(blob);a.download="dop-gazette-backup-"+dayKey(Date.now())+".json";document.body.appendChild(a);a.click();
   setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000);
-  bkMsg("Backup saved: "+plural(saved.length,"story","stories")+", "+plural(Object.keys(data.podcastProgress).length,"podcast position","podcast positions")+".");
+  try{localStorage.setItem(BK_EXPORTED_KEY,data.exportedAt)}catch(e){}
+  remindBackup();
+  bkMsg("Backup saved: "+plural(saved.length,"story","stories")+", "+plural(followed.length,"followed cinematographer","followed cinematographers")+", "+plural(Object.keys(data.podcastProgress).length,"podcast position","podcast positions")+".");
 });
 $("bkFile").addEventListener("change",function(e){
   var f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;
@@ -200,13 +230,15 @@ $("bkFile").addEventListener("change",function(e){
     var pos=posAll(),pAdded=0;
     Object.keys(d.podcastProgress||{}).forEach(function(id){var v=d.podcastProgress[id];if(!v||typeof v.t!=="number"||id.length>40)return;if(!pos[id]||(v.at||0)>(pos[id].at||0)){pos[id]={t:Math.max(0,Math.round(v.t)),d:Math.max(0,Math.round(+v.d||0)),done:v.done?1:0,at:+v.at||Date.now()};pAdded++}});
     try{localStorage.setItem(POS_KEY,JSON.stringify(pos))}catch(err){}
-    bkMsg("Imported "+plural(added,"story","stories")+" and "+plural(pAdded,"podcast position","podcast positions")+(skipped?" ("+skipped+" invalid entries skipped)":"")+".");
-    renderSaved();G.navSig="";renderNav();
+    var fAdded=mergeFollowed(d.followedDops);
+    bkMsg("Imported "+plural(added,"story","stories")+", "+plural(fAdded,"followed cinematographer","followed cinematographers")+" and "+plural(pAdded,"podcast position","podcast positions")+(skipped?" ("+skipped+" invalid entries skipped)":"")+".");
+    renderSaved();G.navSig="";renderNav();if(ui.r.v==="watch"||ui.r.v==="dop")renderList(ui.r);
   },function(){bkMsg("The file could not be read.",true)});
 });
 plRestore();
 route(true);
 document.documentElement.classList.remove("js-boot");
 loadAll();
+remindBackup();
 
 export { onChip, onSearch, tkEl };

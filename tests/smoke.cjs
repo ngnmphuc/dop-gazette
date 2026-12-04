@@ -230,6 +230,56 @@ server.listen(0, async () => {
     check(/v=deploy2/.test(off2.src || "") && off2.n > 10 && !jsErr.length, `offline after the deploy: same-version modules from cache (${off2.src}, ${off2.n} stories)`);
     await sc.setOffline(false); allDataDown = false; failingNow = false; newVersion = "";
     await sc.close();
+    // RSS: feed.xml parses as XML, holds 50–100 stories, and the page advertises it
+    {
+      const xmlTxt = fs.existsSync(path.join(ROOT, "feed.xml")) ? fs.readFileSync(path.join(ROOT, "feed.xml"), "utf8") : "";
+      const rx = await p.evaluate((t) => { const d = new DOMParser().parseFromString(t, "application/xml"); return { err: !!d.querySelector("parsererror") || !t, rss: d.documentElement.nodeName === "rss" && d.documentElement.getAttribute("version") === "2.0", n: d.querySelectorAll("channel > item").length, ok: [...d.querySelectorAll("item")].every((i) => i.querySelector("title")?.textContent && /^https?:/.test(i.querySelector("link")?.textContent || "") && i.querySelector("guid")) }; }, xmlTxt);
+      check(!rx.err && rx.rss && rx.n >= Math.min(50, JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/latest.json"), "utf8")).length) && rx.n <= 100 && rx.ok, `feed.xml is valid RSS 2.0 (${rx.n} items)`);
+      await go("home", 600);
+      check(await p.evaluate(() => !!document.querySelector('head link[rel="alternate"][type="application/rss+xml"][href="feed.xml"]') && !!document.querySelector('footer a[href="feed.xml"]')), "feed.xml linked in the head and the footer");
+    }
+    // Follow / Following, the "My followed DoPs" filter, the backup (with followedDops) and the backup reminder
+    {
+      const fc = await b.newContext({ serviceWorkers: "block", viewport: { width: 1280, height: 900 }, acceptDownloads: true });
+      await fc.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
+      const f = await fc.newPage(); watch(f);
+      await f.goto(base + "#watchlist"); await f.waitForTimeout(1500);
+      check(!(await f.$("#wFol")), "no followed-DoPs filter before following anyone");
+      const fid = await f.evaluate(() => { const b = document.querySelector("#watchBody button.follow"); b.click(); return b.getAttribute("data-follow"); });
+      await f.waitForTimeout(400);
+      const fs1 = await f.evaluate((id) => ({ pressed: document.querySelector('#watchBody button.follow[data-follow="' + id + '"]').getAttribute("aria-pressed"), chip: !!document.querySelector("#wFol"), stored: localStorage.getItem("dopGazette.follow.v1") || "" }), fid);
+      check(fs1.pressed === "true" && fs1.chip && fs1.stored.includes(fid), `Follow on the watchlist (${fid}) shows Following and the filter`);
+      await f.click("#wFol"); await f.waitForTimeout(400);
+      const rows = await f.evaluate(() => [...document.querySelectorAll("#watchBody button.follow")].map((b) => b.getAttribute("data-follow")));
+      check(rows.length === 1 && rows[0] === fid, `"My followed DoPs" keeps only followed names (${rows.length} row)`);
+      await f.goto(base + "#dop-" + fid); await f.waitForTimeout(1000);
+      check(await f.evaluate((id) => { const b = document.querySelector('#listInfo button.follow[data-follow="' + id + '"]'); return !!b && b.getAttribute("aria-pressed") === "true" && b.textContent === "Following"; }, fid), "cinematographer page shows Following");
+      // Export → clear → import: saved stories and followed names come back
+      await f.evaluate(() => localStorage.setItem("dopGazette.saved.v1", JSON.stringify([{ kind: "f", id: "fsmoke00001", t: "Smoke story", savedAt: new Date().toISOString() }])));
+      await f.goto(base + "#saved"); await f.reload(); await f.waitForTimeout(800);
+      const [dl] = await Promise.all([f.waitForEvent("download"), f.click("#bkExport")]);
+      const bk = JSON.parse(fs.readFileSync(await dl.path(), "utf8"));
+      check(bk.version === 1 && Array.isArray(bk.followedDops) && bk.followedDops.some((x) => x.id === fid) && bk.saved.length === 1, "export includes saved stories and followedDops");
+      await f.evaluate(() => { localStorage.removeItem("dopGazette.saved.v1"); localStorage.removeItem("dopGazette.follow.v1"); });
+      await f.reload(); await f.waitForTimeout(800);
+      const tmpBk = path.join(require("os").tmpdir(), "dg-bk-" + process.pid + ".json");
+      fs.writeFileSync(tmpBk, JSON.stringify(bk));
+      await f.setInputFiles("#bkFile", tmpBk); await f.waitForTimeout(600);
+      const back = await f.evaluate(() => ({ s: JSON.parse(localStorage.getItem("dopGazette.saved.v1") || "[]").length, fo: localStorage.getItem("dopGazette.follow.v1") || "", msg: document.getElementById("bkMsg").textContent }));
+      check(back.s === 1 && back.fo.includes(fid), `import restores saved stories and followed names (${back.msg})`);
+      // An older backup (no followedDops) still imports
+      fs.writeFileSync(tmpBk, JSON.stringify({ app: "The DoP Gazette", version: 1, exportedAt: "2026-11-30T00:00:00Z", saved: [{ kind: "f", id: "fsmoke00002", t: "Older", savedAt: "2026-11-30T00:00:00Z" }], podcastProgress: {} }));
+      await f.setInputFiles("#bkFile", tmpBk); await f.waitForTimeout(600);
+      check(await f.evaluate(() => /^Imported 1 story/.test(document.getElementById("bkMsg").textContent) && JSON.parse(localStorage.getItem("dopGazette.saved.v1")).length === 2), "a backup without followedDops still imports");
+      fs.unlinkSync(tmpBk);
+      // Reminder: 10 or more saved + followed, never exported → a bar; Dismiss hides it for good
+      await f.evaluate(() => { localStorage.removeItem("dopGazette.exportedAt"); localStorage.removeItem("dopGazette.backupReminder"); localStorage.setItem("dopGazette.saved.v1", JSON.stringify(Array.from({ length: 9 }, (_, i) => ({ kind: "f", id: "fsmoke1000" + i, t: "S" + i, savedAt: new Date().toISOString() })))); });
+      await f.goto(base + "#home"); await f.reload(); await f.waitForTimeout(900);
+      check(await f.evaluate(() => { const r = document.getElementById("bkRemind"); return !!r && /10 saved stories/.test(r.textContent); }), "backup reminder at 10 saved + followed");
+      await f.click("#bkRemindX"); await f.reload(); await f.waitForTimeout(900);
+      check(!(await f.$("#bkRemind")), "dismissed reminder stays hidden");
+      await fc.close();
+    }
     // The page without JavaScript (what crawlers and link previews read): no owner tools, no error sentence, no
     // image without a source, and the footer credits with the repository link
     const nj = await b.newContext({ javaScriptEnabled: false });

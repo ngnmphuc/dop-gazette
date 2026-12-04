@@ -91,14 +91,16 @@ Lấy dữ liệu nhánh `data` → dựng lại chỉ mục (`scripts/build-ind
 
 ## Sao lưu và khôi phục
 
-- Nhánh `data` chỉ giữ 1 commit, nên **sao lưu dữ liệu** bằng cách tải về định kỳ: `bash scripts/pull-data.sh` rồi nén thư mục `data/`. Bản trên `gh-pages` cũng chứa đủ dữ liệu (`git archive origin/gh-pages data`).
+- **Tự động:** `.github/workflows/backup.yml` mỗi Chủ nhật 03:41 UTC nén nhánh `data` thành `data-YYYY-MM-DD.tar.gz` trong Release `data-backup-YYYY-MM-DD`, giữ 4 bản mới nhất. Khôi phục: tải file, giải nén vào một checkout, làm theo bước dưới.
+- Nhánh `data` chỉ giữ 1 commit, nên có thể **sao lưu tay** bằng cách tải về: `bash scripts/pull-data.sh` rồi nén thư mục `data/`. Bản trên `gh-pages` cũng chứa đủ dữ liệu (`git archive origin/gh-pages data`).
 - Khôi phục: chép `data/feed`, `data/film`, `data/festivals*.json` vào một checkout, chạy `node scripts/build-indexes.mjs` và `node scripts/test-data.mjs`, rồi tạo commit orphan và đẩy lên `data` (xem các bước trong `scripts/gather-run.sh`).
-- Người đọc: trang Saved có Export/Import backup (tin đã lưu + vị trí nghe podcast).
+- Người đọc: trang Saved có Export/Import backup (tin đã lưu, DoP đang follow, vị trí nghe podcast); thanh nhắc khi có ≥10 mục mà chưa export.
 
 ## Xử lý sự cố
 
 | Hiện tượng | Xem ở đâu / làm gì |
 |---|---|
+| Issue "[Alert] Pipeline failure" | ≥2 lượt liền lỗi; mở link lượt chạy trong issue, đọc bảng công đoạn trong Summary. Issue tự đóng khi lượt sau xanh |
 | Không có tin mới | Tab Actions → "Gather news and update site": lượt cuối có lỗi đỏ? Lỗi "Data tests failed" → đọc dòng `::error::` |
 | Deploy đỏ ở smoke test | Log bước "Browser smoke test": dòng `FAIL` cho biết trang/chức năng hỏng |
 | "GitHub Pages still serves another version" | Settings → Pages: Deploy from a branch → `gh-pages` → `/ (root)`; hoặc Pages đang chậm, chạy lại job |
