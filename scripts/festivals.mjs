@@ -19,7 +19,8 @@ const API = "https://en.wikipedia.org/w/api.php";
 const DAY = 86400000;
 // Prizes that usually go to (or include) the cinematographer. The page shows the prize's real name.
 const CINE = /cinematograph|photography|artistic contribution|\bfrog\b|best camera/i;
-const NOT_CINE = /world cinema|lifetime|honorary|career|president'?s award|tribute/i; // honorary prizes for a body of work
+// honorary prizes for a body of work, and directing prizes ("Best Director: Multi-Camera")
+const NOT_CINE = /world cinema|lifetime|honorary|career|president'?s award|tribute|director|directing/i;
 const isCine = (a) => CINE.test(a) && !NOT_CINE.test(a);
 const tidy = (a) => String(a).replace(/\s*,\s*\(/g, " (").replace(/\s+/g, " ").replace(/[\s,;:]+$/, "").trim();
 const AWARD_SECTION = /^(official )?awards?\b|awards and winners|^winners|^prizes|^palmar|^official selection awards|^main competition awards/i;
@@ -126,7 +127,8 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
       // Every category with its nominees (the winner flagged); the main one is the line-up below
       const cut = (t, n) => (t.length > n ? t.slice(0, n - 1).replace(/[\s,;]+\S*$/, "") + "…" : t);
       // At most 30 categories, plus every cinematography one (the Canadian Screen Awards have 140)
-      ed.cats = grid.filter((g, i) => i < 30 || f.allCine || reC.test(g.a) || isCine(g.a)).map((g) => ({ a: g.a, cine: f.allCine || reC.test(g.a) || isCine(g.a) || undefined, n: g.items.slice(0, 16).map((it) => ({ t: it.films[0] || "", wp: it.films[0] ? it.wp || undefined : undefined, who: cut(it.who, 140), w: it.winner ? 1 : undefined })) }));
+      const cineCat = (a) => f.allCine || ((reC.test(a) || isCine(a)) && !NOT_CINE.test(a));
+      ed.cats = grid.filter((g, i) => i < 30 || cineCat(g.a)).map((g) => ({ a: g.a, cine: cineCat(g.a) || undefined, n: g.items.slice(0, 16).map((it) => ({ t: it.films[0] || "", wp: it.films[0] ? it.wp || undefined : undefined, who: cut(it.who, 140), w: it.winner ? 1 : undefined })) }));
       if (cat) {
         ed.sections.push(cat.a);
         for (const it of cat.items) {
@@ -135,7 +137,8 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
         }
       }
       for (const g of grid) {
-        if (f.allCine ? g === cat : reC.test(g.a) || isCine(g.a)) {
+        // Every category of a cinematographers' society (ASC: features, series, documentaries, music videos)
+        if (f.allCine || ((reC.test(g.a) || isCine(g.a)) && !NOT_CINE.test(g.a))) {
           for (const it of g.items) ed.cine.push({ a: g.a, who: it.who, film: it.films[0] || "", winner: it.winner });
         }
         const w = g.items.find((x) => x.winner);

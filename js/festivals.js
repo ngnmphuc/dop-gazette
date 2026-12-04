@@ -120,6 +120,26 @@ function prizeRows(limit,onlyWinners){
     return'<li class="'+(c.winner?"":"nom")+'"><div><span class="pz">'+(c.winner?"★ ":"Nominee · ")+esc(c.a)+'</span><span class="who">'+esc(who)+"</span>"+(c.film?" · <i>"+esc(c.film)+"</i>":"")+'</div><a class="fe" href="#festival-'+esc(r.e.id)+'">'+esc(fShort(r.e))+"</a></li>";
   }).join("");
 }
+// Camera prizes of every event in the selected tab (Feature film / Television / Independent), grouped by event and
+// prize: the winner first, then the other nominees
+function prizeGroups(){
+  var out=[];
+  // A television prize belongs to the Television tab even at a film awards (ASC series, AACTA television, Canadian
+  // Screen Awards, Platino miniseries); Feature film keeps the film prizes; Independent keeps the indie events
+  var tvCat=function(e,a){return e.media==="TV"||/series|television|\btv\b|episode|miniseries|limited|factual|telefilm|comedy programme|drama programme/i.test(a)};
+  festList().forEach(function(e){
+    var C=(e.cine||[]).filter(function(c){return G.festTier==="tv"?tvCat(e,c.a):G.festTier==="indie"?!!e.indie:!tvCat(e,c.a)});
+    if(!C.length)return;
+    var by={},order=[];
+    C.forEach(function(c){if(!by[c.a]){by[c.a]=[];order.push(c.a)}by[c.a].push(c)});
+    var body=order.map(function(a){
+      var L=by[a].slice().sort(function(x,y){return(y.winner?1:0)-(x.winner?1:0)});
+      return'<div class="pzc"><span class="pz">'+esc(a)+"</span>"+L.map(function(c){return'<div class="'+(c.winner?"pw":"nom")+'">'+(c.winner?"★ ":"")+'<span class="who">'+esc(c.who||"Not listed")+"</span>"+(c.film?" · <i>"+esc(c.film)+"</i>":"")+"</div>"}).join("")+"</div>";
+    }).join("");
+    out.push({t:ts(e.end||e.start),h:'<li class="pzg"><a class="pze" href="#festival-'+esc(e.id)+'">'+esc(fShort(e))+"</a>"+body+"</li>"});
+  });
+  return out.sort(function(a,b){return b.t-a.t}).map(function(x){return x.h}).join("");
+}
 function renderFestivals(){
   renderLiveList();
   var L=festList();
@@ -137,7 +157,7 @@ function renderFestivals(){
   L=L.filter(tierOK);
   $("festGrid").innerHTML=L.length?L.map(festCard).join(""):'<p class="empty">'+(D.fest===false?loadErrHTML("fest","span"):loaded?"No festival line-ups yet. They appear after the next gather run.":"Loading…")+"</p>";
   $("festNext").innerHTML="";
-  $("prizeAll").innerHTML=prizeRows(40,false)||'<li class="mute">No camera prizes in the current line-ups.</li>';
+  $("prizeAll").innerHTML=prizeGroups()||'<li class="mute">No camera prizes in this section.</li>';
   var fn=festNews(12);
   $("festNews").innerHTML=fn.length?fn.map(latestLi).join(""):'<li class="mute">'+(loaded?"No festival news in the stories loaded.":"Loading…")+"</li>";
 }
