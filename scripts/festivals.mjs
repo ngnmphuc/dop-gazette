@@ -361,7 +361,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   }
   for (const [t, ids] of Object.entries(gOf)) cache.films[t].g = [...new Set(ids.map((id) => gLabel[id]).filter(Boolean))].slice(0, 3);
   // IMDb id, Rotten Tomatoes score, trailer and money figures from Wikidata (asked again after 10 days)
-  const noExt = titles.filter((t) => cache.films[t]?.qid && (!cache.films[t].xw || cache.films[t].xv !== 3 || now.getTime() - Date.parse(cache.films[t].xw) > 10 * DAY)).slice(0, 1500);
+  const noExt = titles.filter((t) => cache.films[t]?.qid && (!cache.films[t].xw || cache.films[t].xv !== 4 || now.getTime() - Date.parse(cache.films[t].xw) > 10 * DAY)).slice(0, 1500);
   const arIds = new Map(); // film → aspect-ratio item ids (labels fetched below)
   const relIds = new Map(); // film → [{ p: place item id, d }]
   const money = (cl) => {
@@ -399,13 +399,13 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
         const byPlace = new Map();
         for (const x of pubs) if (x.p && !byPlace.has(x.p)) byPlace.set(x.p, x.d);
         if (byPlace.size) { relIds.set(t, [...byPlace].map(([p, d]) => ({ p, d }))); } else delete c.rels;
-        c.xw = iso(now); c.xv = 3;
+        c.xw = iso(now); c.xv = 4;
       }
     } catch (err) {
       stats.errs.push("wikidata details: " + (err.message || err));
     }
   }
-  const arAll = [...new Set([...arIds.values()].flat(), ...[...relIds.values()].flat().map((x) => x.p))];
+  const arAll = [...new Set([...[...arIds.values()].flat(), ...[...relIds.values()].flat().map((x) => x.p)])];
   const arLabel = {};
   for (let i = 0; i < arAll.length; i += 50) {
     try {
