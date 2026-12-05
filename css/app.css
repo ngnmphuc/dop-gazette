@@ -936,3 +936,4 @@ main{min-height:100vh}
 .sv-hl{margin:6px 0;padding:0;list-style:none;display:grid;gap:4px;font-size:14px}
 .hl-btn{position:absolute;z-index:60;padding:7px 12px;border:0;background:var(--head);color:var(--bg);font:600 13px/1 var(--f-body);box-shadow:var(--shadow-2,0 6px 18px rgba(0,0,0,.2));cursor:pointer}
 .mr-sug .linkbtn,.sx-rel .linkbtn,.sx-dym .linkbtn,.sx-ent .linkbtn,.sx-hist .linkbtn{display:inline-block;min-height:24px;line-height:24px}
+@media (max-width:560px){.box-h .kick{display:none}}
