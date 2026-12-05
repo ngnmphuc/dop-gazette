@@ -1,6 +1,6 @@
 // The cinematography gate (scripts/lib/classify.mjs screen(), syndicated(), kindOf()) on real headlines that
 // leaked or were wrongly kept in December 2026. Run in CI: node tests/test-classify.mjs
-import { screen, syndicated, kindOf } from "../scripts/lib/classify.mjs";
+import { screen, screenStored, syndicated, kindOf } from "../scripts/lib/classify.mjs";
 
 let fail = 0, n = 0;
 const check = (ok, what) => { n++; console.log((ok ? "  ok   " : "  FAIL ") + what); if (!ok) fail++; };
@@ -32,6 +32,22 @@ check(syndicated("wisevoter.com", "Wisevoter"), "press-release site blocked: Wis
 check(syndicated("www.prnewswire.com", "PR Newswire") && syndicated("example.com", "Variety via Flipboard"), "PR wire and Flipboard copies blocked");
 check(kindOf("Lily Collins to Star as Audrey Hepburn in Gia Coppola’s ‘Golightly’", "the 'Breakfast at Tiffany's' making of adaptation", "text") !== "BTS", "casting news is never Behind the scenes");
 
+// Stories in other languages (5 Dec 2026): film words of other languages are context for a tracked name, the
+// Vietnamese name of the prize is a signal, and the English translation (te) is read when the original headline has
+// no signal; other rejections stand
+{
+  const st = (x) => screenStored({ f: "Search (xx): test", ...x });
+  const k = (x, what) => { const g = st(x); check(g.ok, `keep (${g.why}): ${what}`); };
+  const r = (x, what) => { const g = st(x); check(!g.ok, `reject (${g.why}): ${what}`); };
+  k({ t: "討論牆 | 李屏賓出席杜林電影節(圖)", n: ["Ping Bin Lee"], f: "Name: Ping Bin Lee (zh)" }, "a tracked name at a film festival, in Chinese");
+  k({ t: "Nguyễn Vinh Phúc thắng giải Quay phim xuất sắc nhất: 'Món quà vô giá cho bố Vinh Sơn'", n: ["Nguyễn Vinh Phúc"] }, "Best Cinematography, in Vietnamese");
+  k({ t: "Jon Kilik To EP Oscar Hopeful ‘Robert Richardson: The White Devil’", n: ["Robert Richardson"], f: "Search: cinematographer behind the scenes" }, "a tracked name in an Oscar story");
+  k({ t: "Le magicien des images revient à Lyon", te: "The cinematographer of 'Dune' returns to Lyon" }, "a French headline judged on its English translation");
+  r({ t: "李屏賓帶女兒逛街", te: "Lee Ping-bing goes shopping with his daughter", n: ["Ping Bin Lee"], f: "Name: Ping Bin Lee (zh)" }, "a tracked name without film context, even translated");
+  r({ t: "Un titre sans rapport", te: "An unrelated headline about the weather" }, "a translation without a signal");
+  r({ t: "Trump firma una orden ejecutiva", te: "Trump signs an executive order on cinematography" }, "a political headline is not saved by its translation");
+}
+
 // Must pass
 keep("How 'I Play Rocky' Rebuilt Scenes From the Original 'Rocky'", "core");
 keep("I Play Rocky: Sean Porter Campbell, ASC on recreating an icon", "core");
@@ -50,6 +66,16 @@ check(kindOf("Behind the scenes of Dune with Greig Fraser", "", "text") === "BTS
 // only (they may be film press); republisher copies are never gathered in either stream
 for (const t of ["Lily Collins to Star as Audrey Hepburn in Gia Coppola’s ‘Golightly’", "The ‘Behemoth’ Score Explained: Why 9 Composers Writing 9 Cues for Wildly Different Sources", "Billy Ray Cyrus & Jason Earles To Headline Music-Themed Sitcom 'Clyde', Reuniting With 'Hannah Montana' Co-Star"]) { const c = screen({ title: t, trust: "film" }); check(!c.ok, `not cinematography (${c.why}): ${t.slice(0, 60)}`); }
 check(syndicated("wisevoter.com", "Wisevoter") && syndicated("msn.com", "Variety on MSN"), "Wisevoter and MSN copies are never gathered");
+// Another craft as the subject (producer, editor, composer…): film press, unless a core term or a tracked DoP
+for (const [t, ok, names] of [
+  ["‘Club Kid’ Producer Alex Coco on Finding Arlo, Working with Jordan Firstman and the Commitment to Shooting on Film [Audio Interview]", false, []],
+  ["Composer Ludwig Göransson Talks Scoring Sinners", false, []],
+  ["Editor Jennifer Lame on cutting Oppenheimer on 65mm IMAX", true, []],
+  ["Production Designer Hannah Beachler and Cinematographer Autumn Durald Arkapaw Build the Juke Joint", true, []],
+  ["Producer and DP Bradford Young on shooting on film", true, ["Bradford Young"]],
+]) { const g = screen({ title: t, desc: "", trust: "film", names }); check(g.ok === ok, `another craft: "${t.slice(0, 60)}" → ${ok ? "kept" : "film press"} (${g.why})`); }
+check(screen({ title: "Producer Alex Coco on Finding Arlo", desc: "", trust: "core", names: [] }).ok, "a cinematography outlet keeps its producer interview");
+
 // Story types (kindOf, KIND_V 2): whole-word matching, gear headlines, the "Name on <film>" interview form, TV recaps
 const K = (t, d = "", m = "text") => kindOf(t, d, m);
 for (const [t, want, m, d] of [
@@ -70,6 +96,10 @@ for (const [t, want, m, d] of [
   ["BSC to honour Barry Ackroyd BSC at 71st awards", "Awards"],
   ["Behind the scenes of Dune with Greig Fraser", "BTS"],
   ["Kornél Mundruczó Wraps Stalin Epic 'The Revolution According to Kamo'", "Project"],
+  ["Cinematographer Ben Davis Shoots 'Wild Horse Nine' [Video]", "BTS"],
+  ["Glass, Steel, and a Moving Camera: Jeff Cronenweth Shoots ‘The Social Reckoning’", "BTS"],
+  ["Lily Collins to Star in Biopic as Crew Shoots ‘Golightly’ in Paris", "News"],
+  ["Jörgen Persson, Cinematographer on ‘Pelle the Conqueror,’ ‘A Swedish Love Story’ and ‘The House of the Spirits,’ Dies at 90", "News"],
 ]) check(K(t, d || "", m || "text") === want, `kind: "${t.slice(0, 60)}" → ${want} (got ${K(t, d || "", m || "text")})`);
 
 console.log(fail ? `Classify: ${fail} of ${n} failures` : `Classify: all ${n} passed`);

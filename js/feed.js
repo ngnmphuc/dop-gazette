@@ -51,7 +51,7 @@ function xfmtHTML(x){
   filmKeys(x).forEach(function(k){(M[k]||[]).forEach(function(y){
     var g=fmtOf(y);if(y.id===x.id||g===f||seen[g]||Math.abs(ft(y)-t)>48*36e5)return;
     if((x.n||[]).length&&(y.n||[]).length&&!x.n.some(function(n){return y.n.indexOf(n)>-1}))return;
-    seen[g]=1;out.push('<a class="xfmt" href="'+readHref(y)+'">Also on '+(g==="a"?"Podcast":g==="v"?"Video":"Article")+"</a>");
+    seen[g]=1;out.push('<a class="xfmt" href="'+readHref(y)+'">Also as '+(g==="a"?"podcast":g==="v"?"video":"article")+"</a>");
   })});
   return out.join("");
 }
@@ -64,10 +64,52 @@ function metaHTML(x,opt){
 function heroHTML(x){var p=pic(x,true);return'<article class="it hero'+(p?"":" noimg")+arrive(x.id)+'">'+p+"<div><h2>"+titleA(x)+"</h2>"+origHTML(x)+(tx(x)?'<p class="x">'+esc(tx(x))+"</p>":"")+metaHTML(x,{pic:!!p})+"</div></article>"}
 function subHTML(x){var p=pic(x);return'<article class="it sub'+(p?"":" noimg")+arrive(x.id)+'">'+p+"<div><h3>"+titleA(x)+"</h3>"+metaHTML(x,{pic:!!p,noSave:true})+"</div></article>"}
 function leadHTML(x){var p=pic(x);return'<article class="it lead'+(p?"":" noimg")+arrive(x.id)+'">'+p+"<h3>"+titleA(x)+"</h3>"+origHTML(x)+(tx(x)?'<p class="x">'+esc(tx(x))+"</p>":"")+metaHTML(x,{pic:!!p})+"</article>"}
-function rowHTML(x,wide,noSnip){var p=pic(x);return'<article class="it row'+(wide?" wide":"")+(p?"":" noimg")+arrive(x.id)+'">'+p+"<div><h3>"+titleA(x)+"</h3>"+origHTML(x)+(tx(x)&&!noSnip?'<p class="x">'+esc(tx(x))+"</p>":"")+metaHTML(x,{pic:!!p})+"</div></article>"}
+function rowHTML(x,wide,noSnip){var p=pic(x);return'<article class="it row'+(wide?" wide":"")+(p?"":" noimg")+arrive(x.id)+'">'+p+"<div><h3>"+titleA(x)+"</h3>"+origHTML(x)+(tx(x)&&!noSnip?'<p class="x">'+esc(tx(x))+"</p>":"")+metaHTML(x,{pic:!!p})+serHTML(x)+"</div></article>"}
+/* ---------- video series ----------
+   A channel posting a numbered series ("… | Road to Pro 1.6", "ToruńCAMERIMAGE 2026 | Day 7") fills a list with one
+   series: from 3 videos of the same channel and series name, a list shows the newest one with the others folded
+   under it ("Series · Road to Pro · 9 more videos"), nothing removed. A burst of unrelated videos from one channel
+   (IndieWire's interviews of a day) is not a series and stays as it is. */
+var SER_RE=/\s[|｜]\s*([^|｜]+?)\s*(?:(?:ep\.?|episode|part|pt\.?|vol\.?|#)\s*)?(\d+(?:\.\d+)?)\s*$/i;
+var SER_GENERIC=/^(day|part|episode|ep|chapter|vol|volume|week|session|lesson|module)$/i;
+function seriesOf(x){
+  if(!x||x.m!=="v")return null;
+  var t=String(x.t||""),src=x.s||x.d||"",m=SER_RE.exec(t);
+  if(m&&!/^(?:19|20)\d\d$/.test(m[2])){// "| Camerimage 2026" is a year, not an episode
+    var name=m[1].trim(),label=SER_GENERIC.test(name)?t.slice(0,m.index).trim():name;
+    if(label)return{key:"s-"+norm(src)+"|"+norm(SER_GENERIC.test(name)?name:label),label:label};
+  }
+  // A show posted again and again under the same title ("🔴 Live: Pro Colorist AMA" every other week): its title
+  // is the series (grouped only when the channel has 3 of them, like the numbered ones)
+  var same=t.replace(/^[^\p{L}\p{N}]+/u,"").trim();
+  return same?{key:"t-"+norm(src)+"|"+norm(same),label:same}:null;// norm keeps Chinese, Korean… (slug would drop them)
+}
+// list (newest first) → the same list with each series folded into its newest video (x._ser = {key, label, items})
+function groupSeries(list){
+  var cnt={},meta={};list.forEach(function(x){var s=seriesOf(x);if(s){cnt[s.key]=(cnt[s.key]||0)+1;if(!meta[s.key])meta[s.key]=s}});
+  var keys=Object.keys(cnt).filter(function(k){return cnt[k]>=3});
+  if(!keys.length)return list;
+  var rep={},out=[];
+  list.forEach(function(x){var s=seriesOf(x),k=s&&cnt[s.key]>=3?s.key:"";
+    if(!k){out.push(x);return}
+    if(!rep[k]){var c=Object.assign({},x);c._ser={key:k,label:meta[k].label,items:[]};rep[k]=c;out.push(c)}else rep[k]._ser.items.push(x)});
+  return out;
+}
+// A filter that lets one video of each series through (blocks of a few picks: This week, Craft, Watch & listen)
+function serOnce(){var seen=new Set();return function(x){var s=seriesOf(x);if(!s)return true;if(seen.has(s.key))return false;seen.add(s.key);return true}}
+function serHTML(x){
+  var S=x._ser;if(!S||!S.items.length)return"";
+  return'<details class="ser"><summary><span class="ser-k">Series</span> <b>'+esc(S.label)+"</b> · "+esc(plural(S.items.length,"more video","more videos"))+'</summary><ol>'+S.items.map(function(y){var t=ft(y);return'<li><a href="'+readHref(y)+'">'+esc(tt(y))+'</a> <span class="na">'+esc(t?dm(new Date(t)):"")+"</span></li>"}).join("")+"</ol></details>";
+}
 function cardHTML(x){var p=pic(x);return'<article class="it card'+(p?"":" noimg")+arrive(x.id)+'">'+p+"<h3>"+titleA(x)+"</h3>"+metaHTML(x,{pic:!!p,noSave:true})+"</article>"}
 function latestLi(x){var t=ft(x);return"<li><time>"+esc(t?timeShort(t):"")+'</time><div><a href="'+readHref(x)+'">'+esc(tt(x))+'</a><span class="src">'+esc((x.s||x.d||"")+" · "+kindTxt(x))+"</span></div></li>"}
-function justIn(skip){return'<div><h2 class="box-h"><span>Just in</span><a href="#home">All ›</a></h2><ol class="latest">'+everyAll().filter(function(x){return x.id!==skip}).slice(0,10).map(latestLi).join("")+"</ol></div>"}
+// Beside a story: the newest stories of its own stream. A cinematography story gets the cinematography front (no
+// film press, no off-topic story, no podcast episode); a film press story gets the Film press tab
+function justIn(skip){
+  var x=everyAll().filter(function(y){return y.id===skip})[0],film=!!(x&&x.fz);
+  var L=everyAll().filter(function(y){return y.id!==skip&&y.m!=="a"&&(film?!!y.fz&&!(D.offFilm&&D.offFilm.has(y.id)):!y.fz&&!offTopic(y))}).slice(0,10);
+  return'<div><h2 class="box-h"><span>Just in</span><a href="'+(film?"#home-news":"#home")+'">All ›</a></h2><ol class="latest">'+L.map(latestLi).join("")+"</ol></div>";
+}
 function byDay(list,wide,at,extra,deco){
   var html="",last="";
   list.forEach(function(x,i){if(extra&&i===at){html+=extra;last=""}var t=ft(x),k=t?dayKey(t):"0";if(k!==last){html+='<h3 class="dayh">'+esc(t?dayLabel(t):"Date unknown")+"</h3>";last=k}var r=rowHTML(x,wide);html+=deco?deco(x,r):r});
@@ -210,7 +252,7 @@ var WIRE=[["cine","Cinematography"],["film","Film press"]];
 function craftPick(F,used){
   var now=Date.now();
   return F.filter(function(x){return!used.has(x.id)&&!x.fz&&x.m!=="a"&&!x.old&&now-ft(x)<7*864e5&&((x.tg&&x.tg.length)||["Interview","BTS","Masterclass","Analysis"].indexOf(x.k)>-1)&&!/\b(sale|deals?|discount|\d+% off|giveaway)\b/i.test(tt(x))})
-    .sort(function(a,b){return(safeUrl(b.i)?1:0)-(safeUrl(a.i)?1:0)||(b.sc||0)-(a.sc||0)||ft(b)-ft(a)}).slice(0,4);
+    .sort(function(a,b){return(safeUrl(b.i)?1:0)-(safeUrl(a.i)?1:0)||(b.sc||0)-(a.sc||0)||ft(b)-ft(a)}).filter(serOnce()).slice(0,4);
 }
 function spotPick(F,used){
   var now=Date.now(),c={};
@@ -220,8 +262,8 @@ function spotPick(F,used){
   return{name:best,all:c[best],rest:c[best].filter(function(x){return!used.has(x.id)}).slice(0,3)};
 }
 function watchPick(used){
-  var A=everyAll(),v=[],a=[];
-  A.forEach(function(x){if(used.has(x.id)||offTopic(x))return;if(v.length<4&&isVid(x)&&!isShort(x))v.push(x);else if(a.length<3&&(x.m==="a"||x.k==="Podcast"))a.push(x)});
+  var A=everyAll(),v=[],a=[],one=serOnce();
+  A.forEach(function(x){if(used.has(x.id)||offTopic(x))return;if(v.length<4&&isVid(x)&&!isShort(x)){if(one(x))v.push(x)}else if(a.length<3&&(x.m==="a"||x.k==="Podcast"))a.push(x)});
   return{v:v,a:a};
 }
 function festStrip(){
@@ -259,7 +301,7 @@ function renderHome(){
   // This week in cinematography: five craft stories of the last 7 days (interviews, BTS, masterclasses, analysis, or
   // naming a cinematographer), the most relevant first, none already on the page
   var now7=Date.now()-7*864e5;
-  var Wk=Q.filter(function(x){return!used.has(x.id)&&x.m!=="a"&&!x.old&&ft(x)>now7&&(["Interview","BTS","Masterclass","Analysis"].indexOf(x.k)>-1||(x.n&&x.n.length))}).sort(function(a,b){return(b.sc||0)-(a.sc||0)||ft(b)-ft(a)}).slice(0,5);
+  var Wk=Q.filter(function(x){return!used.has(x.id)&&x.m!=="a"&&!x.old&&ft(x)>now7&&(["Interview","BTS","Masterclass","Analysis"].indexOf(x.k)>-1||(x.n&&x.n.length))}).sort(function(a,b){return(b.sc||0)-(a.sc||0)||ft(b)-ft(a)}).filter(serOnce()).slice(0,5);
   Wk.forEach(function(x){used.add(x.id)});
   $("hWeek").hidden=Wk.length<3;
   $("hWeekList").innerHTML=Wk.map(function(x){return'<li><a href="'+readHref(x)+'">'+esc(tt(x))+'</a><span class="wk-m">'+esc(x.s||x.d||"")+(x.n&&x.n.length?" · "+esc(x.n[0]):"")+"</span></li>"}).join("");
@@ -285,6 +327,7 @@ function renderHome(){
   $("wireTabs").hidden=false;
   $("wireTabs").innerHTML=WIRE.map(function(w){return'<button type="button" data-wire="'+w[0]+'" aria-pressed="'+(ui.wire===w[0])+'">'+w[1]+"</button>"}).join("");
   $("latestH").hidden=false;
+  L=groupSeries(L);ui.homeN=L.length;
   $("homeList").innerHTML=L.length?byDay(L.slice(0,ui.lim),true):'<p class="empty">No stories here yet.</p>';
   var older=olderKeysFor(ui.r);
   if(L.length>ui.lim){more.hidden=false;more.disabled=false;more.textContent="Show more"}
@@ -389,7 +432,8 @@ function renderList(r){
     if(!DT.some(function(t){return t[0]===ui.dtab}))ui.dtab="all";
     var tgc={};base.forEach(function(x){(x.tg||[]).forEach(function(t){if(TECH_LABEL[t]&&t!=="dop")tgc[t]=(tgc[t]||0)+1})});
     var tgs=Object.keys(tgc).sort(function(a,b){return tgc[b]-tgc[a]});
-    info+=(name?'<div class="dop-st">'+dopStatLine(r.p)+"</div>":"")+'<div class="chips dop-tabs" role="group" aria-label="Show">'+DT.map(function(t){var n=base.filter(function(x){return dm_(x,t[0])}).length;return n||t[0]==="all"?'<button type="button" class="chip" data-dtab="'+t[0]+'" aria-pressed="'+(ui.dtab===t[0])+'">'+t[1]+'<span class="n">'+n+"</span></button>":""}).join("")+"</div>";
+    // the archive line once: a tracked name has it in its box already
+    info+=(name&&!w?'<div class="dop-st">'+dopStatLine(r.p)+"</div>":"")+'<div class="chips dop-tabs" role="group" aria-label="Show">'+DT.map(function(t){var n=base.filter(function(x){return dm_(x,t[0])}).length;return n||t[0]==="all"?'<button type="button" class="chip" data-dtab="'+t[0]+'" aria-pressed="'+(ui.dtab===t[0])+'">'+t[1]+'<span class="n">'+n+"</span></button>":""}).join("")+"</div>";
     base=base.filter(function(x){return dm_(x,ui.dtab)});
   }
   var lc={_all:0};base.forEach(function(x){var l=x.l||"en";lc[l]=(lc[l]||0)+1;lc._all++});
@@ -406,9 +450,10 @@ function renderList(r){
   var failed=!list.length&&loaded&&(LS.flatest==="err"&&!feedAll().length);
   if(failed){$("listBody").innerHTML=loadErrHTML("core");$("listSub").textContent="";return}
   var deco=r.v==="latest"&&r.p==="projects"?function(x,h){return h.replace("<h3>","<h3>"+stageTag(x)+" ")}:null;
-  $("listBody").innerHTML=list.length?byDay(list.slice(0,ui.lim),true,8,fp,deco):'<p class="empty">'+(loaded?(r.v==="dop"?"No stories about this name in the days loaded.":r.v==="tech"?"No technical stories in the days loaded yet: gear outlets are read every few runs.":r.v==="film"?(D.film===null?"Loading news…":"No film news yet."):"No stories of this type in the days loaded."):"Loading stories…")+"</p>"+(list.length?"":fp);
+  var shown=groupSeries(list);ui.listN=shown.length;
+  $("listBody").innerHTML=list.length?byDay(shown.slice(0,ui.lim),true,8,fp,deco):'<p class="empty">'+(loaded?(r.v==="dop"?"No stories about this name in the days loaded.":r.v==="tech"?"No technical stories in the days loaded yet: gear outlets are read every few runs.":r.v==="film"?(D.film===null?"Loading news…":"No film news yet."):"No stories of this type in the days loaded."):"Loading stories…")+"</p>"+(list.length?"":fp);
   var more=$("listMore"),older=olderKeysFor(r);
-  if(list.length>ui.lim){more.hidden=false;more.disabled=false;more.textContent="Show more"}
+  if(shown.length>ui.lim){more.hidden=false;more.disabled=false;more.textContent="Show more"}
   else if(older.length){more.hidden=false;more.disabled=olderLoading(r,older[0]);more.textContent=more.disabled?"Loading…":"Load stories from "+dm(new Date(older[0]+"T12:00:00"))}
   else more.hidden=true;
 }
@@ -442,4 +487,4 @@ function isTech(x){return!!(x.tg&&x.tg.length)}
 function techMatch(x,t){if(!isTech(x))return false;if(t==="all")return true;if(t==="dop")return!!(x.n&&x.n.length)||["Interview","BTS","Masterclass","Podcast","Analysis"].indexOf(x.k)>-1;return x.tg.indexOf(t)>-1}
 function techTagsTxt(x){return(x.tg||[]).map(function(t){return TECH_LABEL[t]}).filter(Boolean).join(" · ")}
 
-export { filmKeys, xfmtHTML, isLowQ, genPic, projStage, projectsAll, trending, STAGES, byTime, uniq, everyAll, homeAll, isReview, isBox, isCraft, subList, isNotable, newestNotable, arrive, pic, readHref, titleA, srcA, origHTML, metaHTML, heroHTML, subHTML, leadHTML, rowHTML, cardHTML, latestLi, justIn, byDay, FILM_NOTE, filmPanel, topPicks, renderHome, listSource, chipsHTML, renderList, olderDayKeys, vnDayOf, loadDay, isTech, techMatch, techTagsTxt, olderKeysFor, loadOlderFor };
+export { filmKeys, xfmtHTML, isLowQ, genPic, projStage, projectsAll, trending, STAGES, byTime, uniq, everyAll, homeAll, isReview, isBox, isCraft, subList, isNotable, newestNotable, arrive, pic, readHref, titleA, srcA, origHTML, metaHTML, heroHTML, subHTML, leadHTML, rowHTML, cardHTML, latestLi, justIn, byDay, FILM_NOTE, filmPanel, topPicks, renderHome, listSource, chipsHTML, renderList, olderDayKeys, vnDayOf, loadDay, isTech, techMatch, techTagsTxt, olderKeysFor, loadOlderFor, seriesOf, groupSeries };

@@ -146,3 +146,10 @@ Lấy dữ liệu nhánh `data` → dựng lại chỉ mục (`scripts/build-ind
 `screen({title, desc, trust, names, tags})` trong `scripts/lib/classify.mjs` trả `{ok, why}`. `why`: politics, mainstream entertainment, another craft, corporate PR, promotion, social prompt, not cine gear, no cinematography signal. Gather gọi sau luật giữ tin cũ (không đạt thì tin chỉ có thể vào luồng báo điện ảnh). `build-indexes.mjs` chấm lại mọi tin của Archive: mục Search có `off: <why>`; `data/feed/offfront.json` `{v:1, ids:{<id>: <why>}}` (tin 30 ngày của luồng quay phim + video/podcast của `data/film/latest.json`); `data/feed/topics.json` `{v:1, total, tg:{}, rt:{}}`. Test: `tests/test-classify.mjs`.
 
 Film press (`data/film`) dùng luật `filmNews` như trước đợt nâng cấp 4 pha (5/12); `offfront.json` `film` chỉ ghi bản đăng lại. Không còn giới hạn số tin theo nguồn/ngày khi hiển thị.
+
+## Chuỗi video và đa ngôn ngữ (5/12/2026)
+
+- `js/feed.js` `seriesOf(x)`: khoá chuỗi `s-<nguồn>|<tên chuỗi>` (đuôi "| Tên N", không nhận năm 19xx/20xx) hoặc `t-<nguồn>|<tiêu đề>` (tiêu đề lặp lại); `groupSeries(list)` gộp khoá có ≥3 video vào video mới nhất (bản sao nông có `_ser {key, label, items}`), không xoá gì. Dùng ở Latest (Home), `renderList`, lưới Videos (`rlBuild`, `rl.ser`).
+- `scripts/lib/classify.mjs` `screenStored(x, trust)`: `screen()` trên tiêu đề gốc; nếu chỉ thiếu tín hiệu ("no cinematography signal") và có `te`, chấm lại trên bản dịch. Lý do loại khác (chính trị, social prompt, another craft…) giữ nguyên.
+- `scripts/gather.mjs` `translateItems`: `badTranslation` (không có chữ, hoặc "en" cho tiêu đề không Latin / không đổi chữ) → `trn` +1, thử lại lượt sau; lần thứ 3 thì `tr` = ngôn ngữ gốc, không dịch nữa. `trn` được vá vào file ngày.
+- `scripts/lib/cluster.mjs`: tiêu đề CJK liên kết khi mỗi bên ≥6 cặp ký tự và Jaccard cặp ký tự ≥0,6.

@@ -1068,14 +1068,30 @@ async function translateOne(text) {
   const j = JSON.parse(r.body);
   return { text: (j[0] || []).map((seg) => (seg && seg[0]) || "").join("").trim(), from: String(j[2] || "") };
 }
+// A headline in a script other than Latin (Cyrillic, Arabic, Thai, Japanese, Chinese, Korean)
+const NON_LATIN = /[\u0400-\u04FF\u0600-\u06FF\u0E00-\u0E7F\u3040-\u30FF\u3400-\u9FFF\uAC00-\uD7AF]/;
+// An answer that cannot be right: no text, or "English" for a headline in another script (the endpoint sometimes
+// answers so under load: 13 Chinese and 1 Vietnamese stories were left untranslated for good, Dec 2026)
+const badTranslation = (x, r) => !r.text || (/^en/i.test(r.from || "") && (NON_LATIN.test(x.t) || norm(r.text.split(/\n\s*\n/)[0] || "") === norm(x.t)));
 async function translateItems(list, cap) {
   if (CFG.translate === false || !cap) return 0;
-  const todo = list.filter((x) => !x._drop && x.l && x.l !== "en" && !x.tr).slice(0, cap);
+  // Not translated yet, or marked English after such an answer (tr "en" without te): tried again, 3 times at most
+  const due = (x) => (x.trn || 0) < 3 && (!x.tr || (x.tr === "en" && !x.te));
+  const todo = list.filter((x) => !x._drop && x.l && x.l !== "en" && due(x)).slice(0, cap);
   let n = 0, fails = 0;
   for (const x of todo) {
     if (fails >= 3) break; // throttled: stop for this run
     try {
       const r = await translateOne((x.x ? x.t + "\n\n" + x.x : x.t).slice(0, 1800));
+      if (badTranslation(x, r)) {
+        // tried again on a later run; after the third such answer the story keeps its own language, untranslated
+        const k = (x.trn || 0) + 1, p = { trn: k };
+        if (k >= 3) p.tr = x.l; // given up: the story keeps its own language
+        Object.assign(x, p);
+        patch.set(x.id, { ...(patch.get(x.id) || {}), ...p });
+        await sleep(250);
+        continue;
+      }
       const parts = r.text.split(/\n\s*\n/);
       const p = { tr: (r.from || x.l).toLowerCase().slice(0, 5) };
       if (p.tr !== "en") {
@@ -1134,7 +1150,7 @@ function applyPatch(list) {
       x.ni = p.ni;
       changed = true;
     }
-    for (const k of ["tr", "te", "xe", "u", "d", "au", "gnf", "m", "sh"]) {
+    for (const k of ["tr", "trn", "te", "xe", "u", "d", "au", "gnf", "m", "sh"]) {
       if (p[k] && x[k] !== p[k]) {
         x[k] = p[k];
         changed = true;

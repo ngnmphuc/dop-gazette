@@ -29,7 +29,11 @@ function sig(x) {
   // Names: the cinematographers the gatherer matched, and capitalised runs of 2–3 words in the headline
   const ents = new Set((x.n || []).map((n) => norm(n)));
   for (const m of title.matchAll(/(?:^|[^\p{L}])(\p{Lu}[\p{Ll}'’-]+(?:\s+\p{Lu}[\p{Ll}'’-]+){1,2})/gu)) ents.add(norm(m[1]));
-  return { q: [...new Set(q)], w: [...new Set(words)], ev, ents };
+  // Chinese, Japanese and Korean headlines have no spaces between words: their characters in pairs (bigrams), to
+  // link near-identical headlines of two outlets (the same wire story)
+  const cj = new Set();
+  for (const run of (x.t || "").match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]{2,}/gu) || []) for (let i = 0; i + 1 < run.length; i++) cj.add(run.slice(i, i + 2));
+  return { q: [...new Set(q)], w: [...new Set(words)], ev, ents, cj };
 }
 // rank(x): lower is better (source tier); used to pick the story that represents the cluster
 export function clusterStories(list, nowMs = Date.now(), hours = 72, rank = () => 3) {
@@ -52,7 +56,10 @@ export function clusterStories(list, nowMs = Date.now(), hours = 72, rank = () =
     const swx = sw.filter((w) => !eWords.has(w)); // uncommon words besides the shared name
     const qAny = a.q.some((q) => b.q.includes(q));
     const uni = new Set([...a.w, ...b.w]).size, jac = uni ? a.w.filter((w) => b.w.includes(w)).length / uni : 0;
-    if (sq || sw.length >= 3 || (se && (qAny || sev || swx.length >= 1)) || (jac >= 0.5 && sw.length >= 2)) { nb[i].push(j); nb[j].push(i); }
+    // CJK headlines: at least 6 character pairs each and 60 % of them shared (one outlet's copy of another's story)
+    let cjk = false;
+    if (a.cj.size >= 6 && b.cj.size >= 6) { let c = 0; for (const g of a.cj) if (b.cj.has(g)) c++; cjk = c / (a.cj.size + b.cj.size - c) >= 0.6; }
+    if (sq || sw.length >= 3 || (se && (qAny || sev || swx.length >= 1)) || (jac >= 0.5 && sw.length >= 2) || cjk) { nb[i].push(j); nb[j].push(i); }
   }
   const taken = new Set();
   let n = 0;

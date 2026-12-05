@@ -172,7 +172,8 @@ function sxRow(x,e){
   var html=rowHTML(x,true,false),lab=[];
   if(e.p&&e.d&&e.p!==e.d)lab.push('<span class="lab dim" title="Publication date from the source; archive date is when the gatherer found it">Published '+esc(dmy(new Date(e.p+"T12:00:00")))+" · collected "+esc(dmy(new Date(e.d+"T12:00:00")))+"</span>");
   if(!lab.length)return html;
-  return html.replace(/<\/article>$/,'<div class="labs">'+lab.join("")+"</div></article>");
+  // inside the text column (a third child of the row's grid fell under the thumbnail on a phone)
+  return html.replace(/<\/div><\/article>$/,'<div class="labs">'+lab.join("")+"</div></div></article>");
 }
 
 export { SF_KEYS, sxState, sxSync, sxApply, histAll, histAdd, histClear, QUICK, topicLabel, sugFor, hlEl, SX, sxP, sxOld, SPAGE, RESEARCH, RESEARCH_LABEL, RELEVANCE, RELEVANCE_LABEL, TIER_LABEL, sxHay, addSx, sxMonth, loadSearchIndex, loadOlderSearch, retrySearch, sxItem, parseQuery, scoreOf, sxDate, searchCoverage, sxOptions, renderSearch, sxRow };

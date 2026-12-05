@@ -94,6 +94,35 @@ server.listen(0, async () => {
       await p.keyboard.press("Escape"); await p.waitForTimeout(300);
       check(await p.evaluate(() => document.getElementById("rlStage").hidden && !document.querySelector("iframe") && location.hash === "#videos"), "Esc closes Theater and removes the player");
     }
+    // Video series (5 Dec 2026): four numbered videos of one channel ("… | Smoke Series 3") fold into the newest one
+    // on Home's latest list and in the Videos grid; every episode stays reachable (the list under the row, the
+    // series view of the grid, a link to a folded episode)
+    {
+      const lat = JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/latest.json"), "utf8"));
+      const t0 = Date.now();
+      const fx = [1, 2, 3, 4].map((n) => ({ id: "fsertest00" + n, t: "Smoke check video " + n + " | Smoke Series " + n, u: "https://www.youtube.com/watch?v=smokeSer00" + n, s: "Smoke Channel", d: "youtube.com", p: new Date(t0 - n * 6e5).toISOString(), at: new Date(t0 - n * 6e5).toISOString(), k: "Video", m: "v", l: "en", v: "yt", f: "yt-smoke", sc: 0, cv: 4 }));
+      // ...and a show posted again under the same title ("🔴 Live: Pro Colorist AMA" every other week)
+      const fy = [1, 2, 3].map((n) => ({ ...fx[0], id: "fsertest01" + n, t: "🔴 Live: Smoke AMA", u: "https://www.youtube.com/watch?v=smokeAMA00" + n, s: "Smoke Live", f: "yt-smoke-live", p: new Date(t0 - (30 + n) * 6e5).toISOString(), at: new Date(t0 - (30 + n) * 6e5).toISOString() }));
+      overrides.set("/data/feed/latest.json", JSON.stringify(fx.concat(fy, lat)));
+      await go("home", 300); await p.reload(); await p.waitForTimeout(1800);
+      const ama = await p.evaluate(() => [...document.querySelectorAll("#homeList article h3 a")].filter((a) => /Smoke AMA/.test(a.textContent)).length);
+      check(ama <= 1, `Home: the same show posted three times under one title is one row (${ama})`);
+      const hs = await p.evaluate(() => { const rows = [...document.querySelectorAll("#homeList article h3 a")].filter((a) => /Smoke Series/.test(a.textContent)); const all = new Set([...document.querySelectorAll("#v-home a[href^='#read-fsertest'], #v-home a[href^='#videos-fsertest']")].map((a) => a.getAttribute("href").replace(/^#(read|videos)-/, ""))); const ser = document.querySelector("#homeList .ser"); return { rows: rows.length, all: all.size, sum: ser ? ser.querySelector("summary").textContent : "", li: ser ? ser.querySelectorAll("li a").length : 0 }; });
+      check(hs.rows === 1 && hs.all === 4 && /Smoke Series/.test(hs.sum) && hs.li >= 2, `Home: a 4-part video series is one row with the other episodes under it (${hs.rows} row, "${hs.sum}", ${hs.li} listed, ${hs.all}/4 reachable)`);
+      await go("videos", 1500);
+      const vs = await p.evaluate(() => ({ tiles: [...document.querySelectorAll("#rlFeed .vcard h3")].filter((h) => /Smoke Series/.test(h.textContent)).length, btn: (document.querySelector("#rlFeed .vser") || {}).textContent || "" }));
+      check(vs.tiles === 1 && /Smoke Series · all 4/.test(vs.btn), `Videos: the series is one tile (${vs.tiles}, "${vs.btn}")`);
+      await p.click("#rlFeed .vser"); await p.waitForTimeout(500);
+      const vo = await p.evaluate(() => ({ n: document.querySelectorAll("#rlFeed .vcard").length, chip: (document.querySelector('#rlChips button[data-vser=""]') || {}).textContent || "", sub: document.getElementById("rlSub").textContent }));
+      check(vo.n === 4 && /Series · Smoke Series/.test(vo.chip) && vo.sub === "4 videos", `Videos: "all 4" lists the whole series (${vo.n} tiles, ${vo.sub})`);
+      await p.click('#rlChips button[data-vser=""]'); await p.waitForTimeout(400);
+      check(await p.evaluate(() => !document.querySelector('#rlChips button[data-vser=""]') && document.querySelectorAll("#rlFeed .vcard").length > 4), "Videos: the Series chip goes back to all videos");
+      await p.goto(base + "#videos-fsertest003"); await p.waitForTimeout(1500);
+      const dl = await p.evaluate(() => ({ sub: document.getElementById("rlSub").textContent, h: (document.querySelector("#rlStage:not([hidden]) h2") || {}).textContent || "" }));
+      check(dl.sub === "4 videos" && /Smoke check video 3/.test(dl.h), `a link to a folded episode opens it in its series (${dl.sub}, "${dl.h}")`);
+      await p.keyboard.press("Escape");
+      overrides.delete("/data/feed/latest.json"); await go("home", 300); await p.reload(); await p.waitForTimeout(800);
+    }
     // Keyboard: Tab reaches the main navigation with a visible focus ring; "/" opens Search
     await go("home", 1000);
     await p.evaluate(() => document.activeElement && document.activeElement.blur());
@@ -110,6 +139,8 @@ server.listen(0, async () => {
     await p.fill("#sq", "cinematographer"); await p.waitForTimeout(800); await p.keyboard.press("Escape");
     const sx = await p.evaluate(() => ({ h: location.hash, marks: document.querySelectorAll("#searchBody mark").length, adv: !!document.querySelector("details#sfAdv select#sfK"), quick: document.querySelectorAll("#sxQuick .pill").length }));
     check(/q=cinematographer/.test(sx.h) && sx.marks > 0 && sx.adv && sx.quick >= 4, `Search: state in the address, ${sx.marks} highlights, quick chips, Advanced filters`);
+    // Result rows keep their labels (publication date…) in the text column, and no snippet shows a bare link
+    check(await p.evaluate(() => !document.querySelector("#searchBody .it.row > .labs") && ![...document.querySelectorAll("#searchBody p.x")].some((x) => /https?:\/\//.test(x.textContent))), "Search: result labels sit in the text column, snippets have no bare links");
     await p.goto(base + "#search?q=lighting&k=Interview"); await p.waitForTimeout(1500);
     check(await p.evaluate(() => document.getElementById("sq").value === "lighting" && document.getElementById("sfK").value === "Interview" && /Interview/.test(document.getElementById("sxActive").textContent)), "a #search?… link restores the query and filters");
     await p.goto(base + "#topic-tg-light"); await p.waitForTimeout(1500);
@@ -224,6 +255,7 @@ server.listen(0, async () => {
     const lq = await p.evaluate(() => { const PROMPT = /^(?=[^"“‘]*$)(?=(?:\S+\s+){0,9}\S+\?$)(?=.*\byou(?:r|'re)?\b).*/i; const top = [...document.querySelectorAll("#hero h2, #subs h3, #hCraftList h3")].concat([...document.querySelectorAll("#homeList .it h3")].slice(0, 10)); return { prompt: top.filter((h) => PROMPT.test(h.textContent.trim())).map((h) => h.textContent.trim()), msn: [...document.querySelectorAll("#v-home .src, #v-home .trn a")].filter((a) => / on MSN$|^MSN$|^Yahoo/.test(a.textContent.replace(/\s*↗$/, "").trim())).length }; });
     check(!lq.prompt.length, `Home: no social prompt in the Lead, Trending, Craft or top 10 latest${lq.prompt.length ? " (" + lq.prompt.join(" | ") + ")" : ""}`);
     check(lq.msn === 0, "Home: no republisher copy (MSN, Yahoo) anywhere");
+    check(await p.evaluate(() => ![...document.querySelectorAll("#v-home p.x")].some((x) => /https?:\/\//.test(x.textContent))), "Home: no snippet shows a bare link");
     // Six blocks and no story twice on Home
     const hb = await p.evaluate(() => { const ids = [...document.querySelectorAll("#v-home a[href^='#read-'], #v-home a[href^='#videos-']")].filter((a) => !a.closest(".trn") && !a.closest(".sp-st") && (a.closest("h2,h3") || a.closest(".latest") || a.classList.contains("vthumb"))).map((a) => [a.closest("article, li"), a.getAttribute("href").replace(/^#(read|videos)-/, "")]).filter((v, i, A) => A.findIndex((w) => w[0] === v[0] && w[1] === v[1]) === i).map((v) => v[1]); const dup = ids.filter((x, i) => ids.indexOf(x) !== i); return { dup: [...new Set(dup)], rule: !document.getElementById("leadRule"), wire: [...document.querySelectorAll("#wireTabs button")].map((b) => b.textContent).join("|"), blocks: ["hCraft", "hSpot", "hWatch"].filter((id) => !document.getElementById(id).hidden) }; });
     check(hb.dup.length === 0, `Home: no story shown twice${hb.dup.length ? " (" + hb.dup.join(", ") + ")" : ""}`);
@@ -311,12 +343,19 @@ server.listen(0, async () => {
       await go("read-" + tid, 1000);
       await p.waitForSelector("#rdBody .rd-text, #rdBody .rd-card", { timeout: 20000 }).catch(() => {});
       check(await p.evaluate(() => !!document.querySelector("#rdBody .rd-text, #rdBody .rd-card a[href^='http']")), "a text story shows its text or the fallback card with the original link");
+      {
+        const filmIds = new Set(JSON.parse(fs.readFileSync(path.join(ROOT, "data/film/latest.json"), "utf8")).map((x) => x.id));
+        const side = await p.evaluate(() => [...document.querySelectorAll("#readSide a[href^='#read-']")].map((a) => a.getAttribute("href").slice(6)));
+        check(side.length > 0 && !side.some((id) => filmIds.has(id)), `"Just in" beside a cinematography story lists the cinematography stream only (${side.length} stories)`);
+      }
       if (await p.evaluate(() => !!document.querySelector("#rdBody .rd-card"))) check(await p.evaluate(() => /Editorial brief/.test((document.querySelector("#rdBody .rd-brief") || {}).textContent || "")), "the fallback card carries an editorial brief");
       // Reading tools: text size and page colour (kept in this browser), progress bar, J / K / Esc
       await p.click('#readBox [data-rfs="1"]'); await p.click('#readBox [data-rth="sepia"]'); await p.waitForTimeout(100);
       const rt = await p.evaluate(() => ({ sc: getComputedStyle(document.getElementById("v-read")).getPropertyValue("--rd-scale").trim(), sep: document.getElementById("v-read").classList.contains("rd-th-sepia"), prog: !document.getElementById("rdProg").hidden }));
       check(rt.sc === "1.1" && rt.sep && rt.prog, `reader tools: larger text (${rt.sc}), sepia, progress bar`);
-      await p.click('#readBox [data-rfs="-1"]'); await p.click('#readBox [data-rth="light"]');
+      // with no colour chosen, the pressed button is the site's theme (dark by default)
+      await p.click('#readBox [data-rfs="-1"]'); await p.click('#readBox [data-rth="dark"]'); await p.waitForTimeout(100);
+      check(await p.evaluate(() => { const v = document.getElementById("v-read"); return !v.className.includes("rd-th-") && document.querySelector('#readBox [data-rth="dark"]').getAttribute("aria-pressed") === "true" && !(localStorage.getItem("dopGazette.reader.v1") || "").includes('"th":"dark"'); }), "reader: choosing the site's own colour (Dark) goes back to following the site");
       await p.keyboard.press("j"); await p.waitForTimeout(600);
       const nx = await p.evaluate(() => location.hash);
       check(/^#read-/.test(nx) && nx !== "#read-" + tid, "J opens the next story");
@@ -346,6 +385,10 @@ server.listen(0, async () => {
       await lp.goto(base + "#festival-" + e.id); await lp.waitForTimeout(1500);
       const tags = await lp.evaluate(() => [...document.querySelectorAll("#festBox .wtag")].filter((t) => /live/.test(t.textContent)).map((t) => t.closest("li").querySelector("h3").textContent));
       check(tags.length === 1 && tags[0].includes(nom.t), `live event: "${nom.t}" marked Winner · live in ${c.a} (${tags.join(" | ") || "none"})`);
+      // Film facts (5 Dec 2026): every film card shows IMDb, RT, Camera and Lenses, with TBA where no source has them
+      // yet; a source label never sits on a TBA row
+      const tb = await lp.evaluate(() => { const C = [...document.querySelectorAll("#festBox li.film .fb")].filter((f) => f.querySelector(".fx")); const has = (f, re) => [...f.querySelectorAll(".fx-r, .fx.kit")].some((r) => re.test(r.textContent)); return { n: C.length, all: C.every((f) => has(f, /^IMDb/) && has(f, /^RT/) && has(f, /^(Camera|Camera & lenses)\b/) && has(f, /^(Lenses|Camera & lenses)\b/)), tba: document.querySelectorAll("#festBox .tba").length, srcOnTba: [...document.querySelectorAll("#festBox .fx.kit")].filter((r) => r.querySelector(".tba") && r.querySelector(".fx-src")).length }; });
+      check(tb.n > 0 && tb.all && tb.srcOnTba === 0, `festival film cards keep IMDb, RT, Camera and Lenses rows (${tb.n} cards, ${tb.tba} TBA, ${tb.srcOnTba} source on TBA)`);
       overrides.delete("/data/live.json"); await lp.close();
     }
     if (!QUICK) { // outage, retry and service-worker scenarios: deploys and full gather runs (SMOKE_QUICK=1 skips them)
@@ -435,15 +478,20 @@ server.listen(0, async () => {
       const f = await fc.newPage(); watch(f);
       await f.goto(base + "#watchlist"); await f.waitForTimeout(1500);
       check(!(await f.$("#wFol")), "no followed-DoPs filter before following anyone");
-      const fid = await f.evaluate(() => { const b = document.querySelector("#watchBody button.follow"); b.click(); return b.getAttribute("data-follow"); });
-      await f.waitForTimeout(400);
-      const fs1 = await f.evaluate((id) => ({ pressed: document.querySelector('#watchBody button.follow[data-follow="' + id + '"]').getAttribute("aria-pressed"), chip: !!document.querySelector("#wFol"), stored: localStorage.getItem("dopGazette.follow.v1") || "" }), fid);
-      check(fs1.pressed === "true" && fs1.chip && fs1.stored.includes(fid), `Follow on the watchlist (${fid}) shows Following and the filter`);
-      await f.click("#wFol"); await f.waitForTimeout(400);
-      const rows = await f.evaluate(() => [...document.querySelectorAll("#watchBody button.follow")].map((b) => b.getAttribute("data-follow")));
-      check(rows.length === 1 && rows[0] === fid, `"My followed DoPs" keeps only followed names (${rows.length} row)`);
+      // The watchlist table has no Follow buttons (5 Dec 2026): following happens on a cinematographer's page
+      check(await f.evaluate(() => document.querySelectorAll("#watchBody tr").length > 0 && !document.querySelector("#watchBody button.follow")), "the watchlist table has no Follow buttons");
+      const fid = await f.evaluate(() => { const a = document.querySelector('#watchBody a[href^="#dop-"]'); return a.getAttribute("href").slice(5); });
       await f.goto(base + "#dop-" + fid); await f.waitForTimeout(1000);
-      check(await f.evaluate((id) => { const b = document.querySelector('#listInfo button.follow[data-follow="' + id + '"]'); return !!b && b.getAttribute("aria-pressed") === "true" && b.textContent === "Following"; }, fid), "cinematographer page shows Following");
+      const arch = await f.evaluate(() => (document.getElementById("listInfo").textContent.match(/in the archive/g) || []).length);
+      check(arch <= 1, `a cinematographer's page states the archive count once (${arch})`);
+      await f.evaluate((id) => document.querySelector('#listInfo button.follow[data-follow="' + id + '"]').click(), fid);
+      await f.waitForTimeout(400);
+      check(await f.evaluate((id) => { const b = document.querySelector('#listInfo button.follow[data-follow="' + id + '"]'); return !!b && b.getAttribute("aria-pressed") === "true" && b.textContent === "Following" && (localStorage.getItem("dopGazette.follow.v1") || "").includes(id); }, fid), `Follow on the cinematographer page (${fid}) shows Following and is stored`);
+      await f.goto(base + "#watchlist"); await f.waitForTimeout(1000);
+      check(await f.evaluate(() => !!document.getElementById("wFol")), "the watchlist offers the followed-DoPs filter once someone is followed");
+      await f.click("#wFol"); await f.waitForTimeout(400);
+      const rows = await f.evaluate(() => [...document.querySelectorAll('#watchBody a[href^="#dop-"]')].map((a) => a.getAttribute("href").slice(5)));
+      check(rows.length === 1 && rows[0] === fid, `"My followed DoPs" keeps only followed names (${rows.length} row)`);
       // Export → clear → import: saved stories and followed names come back
       await f.evaluate(() => localStorage.setItem("dopGazette.saved.v1", JSON.stringify([{ kind: "f", id: "fsmoke00001", t: "Smoke story", savedAt: new Date().toISOString() }])));
       await f.goto(base + "#saved"); await f.reload(); await f.waitForTimeout(800);
@@ -569,7 +617,7 @@ server.listen(0, async () => {
           check(await vp.evaluate(() => ["rss.xml", "rss-interviews.xml", "rss-podcasts.xml", "rss-gear.xml"].every((f) => !!document.querySelector('#v-scope a[href="' + f + '"]'))), "Sources lists the four RSS feeds");
           await vgo("home", 1500);
           check(await vp.evaluate(() => !document.querySelector("#v-home .meta .tgs, #searchBody .labs a, #v-list .dop-tags")), "no automatic gear or topic labels on cards");
-          check(await vp.evaluate(() => [...document.querySelectorAll("#v-home .xfmt")].every((a) => /^Also on (Podcast|Video|Article)$/.test(a.textContent) && /^#read-/.test(a.getAttribute("href")))), "cross-format badges link to the other format");
+          check(await vp.evaluate(() => [...document.querySelectorAll("#v-home .xfmt")].every((a) => /^Also as (podcast|video|article)$/.test(a.textContent) && /^#read-/.test(a.getAttribute("href")))), "cross-format badges link to the other format");
         }
         await vgo("videos", 2500);
         const dead = await vp.evaluate(() => [...document.images].filter((i) => i.complete && i.naturalWidth === 120 && i.naturalHeight === 90 && i.getClientRects().length).length);

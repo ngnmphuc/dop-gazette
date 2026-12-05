@@ -17,7 +17,7 @@ function catHref(c){return isPill(c)?"#home-"+c:c==="podcasts"?"#podcasts":c==="
 function catCrumb(c){return isPill(c)?pillLabel(c):c==="podcasts"?"Podcasts":c==="video"?"Videos":c==="awards"?"Festivals & Awards":"News"}
 var TECH_TAGS=[["gear","New gear"],["dop","DoPs on technique"],["cam","Cameras"],["lens","Lenses"],["light","Lighting"],["color","Color & post"],["film","Film & formats"],["grip","Movement & grip"],["vp","Virtual production"]];
 var TECH_LABEL={gear:"New gear",cam:"Cameras",lens:"Lenses",light:"Lighting",color:"Color & post",film:"Film & formats",grip:"Movement & grip",vp:"Virtual production"};
-var KIND_LABEL={Interview:"Interview",Podcast:"Podcast",Video:"Video",BTS:"Behind the scenes",Masterclass:"Masterclass",Analysis:"Analysis",Project:"Film project",Awards:"Awards",News:"Industry news"};
+var KIND_LABEL={Interview:"Interview",Podcast:"Podcast",Video:"Video",BTS:"Behind the scenes",Masterclass:"Masterclass",Analysis:"Analysis",Project:"Film project",Awards:"Awards",News:"News"};
 // Stories gathered before the site switched to English carry Vietnamese kinds
 var KMAP={"Phỏng vấn":"Interview","Dự án phim":"Project","Giải thưởng":"Awards","Phân tích":"Analysis","Tin":"News"};
 var LANG={en:"English",vi:"Vietnamese",fr:"French",es:"Spanish",pt:"Portuguese",it:"Italian",de:"German",ko:"Korean",ja:"Japanese",zh:"Chinese",pl:"Polish",ru:"Russian",tr:"Turkish",th:"Thai",id:"Indonesian",ar:"Arabic",nl:"Dutch",sv:"Swedish",cs:"Czech",hi:"Hindi"};
@@ -94,7 +94,19 @@ var OFF_TOPIC=/\b(trump|white house|congress|senate|republicans?|democrats?|elec
 var CINE_WORD=/cinematograph|\bd\.?o\.?p\b|\bdp\b|director of photography|camera|lens(es|ing)?\b|lighting|gaffer|shot on|imax|35 ?mm|65 ?mm|70 ?mm|anamorphic|colou?r grad/i;
 function offTopic(x){if(D.off&&D.off.has(x.id))return true;var t=(x.te||x.t||"")+" "+(x.xe||x.x||"").slice(0,160);return OFF_TOPIC.test(x.te||x.t||"")&&!(x.n&&x.n.length)&&!(x.tg&&x.tg.length)&&!CINE_WORD.test(t)}
 function tt(x){return x.te||x.t}
-function tx(x){return x.xe||x.x}
+// A snippet as shown. Video and podcast descriptions often turn into lists of links ("Everything F&R Online ::
+// https://… Support F&R Directly :: https://…"): the snippet stops before its first link, at the end of a sentence
+// (or is left out when nothing readable comes before it). The show's name repeated at its start goes too
+// ("Frame By Frame. What happens when…" under Frame By Frame).
+function tx(x){
+  var s=String(x.xe||x.x||"").replace(/\s+/g," ").trim();if(!s)return"";
+  var m=/https?:\/\//i.exec(s);
+  if(m){var pre=s.slice(0,m.index),cut=Math.max(pre.lastIndexOf(". "),pre.lastIndexOf("! "),pre.lastIndexOf("? ")),bare=pre.replace(/[\s:(\-–—|▶►•]+$/,"");
+    s=cut>=40?pre.slice(0,cut+1):bare.length>=80&&!/\bhere$/i.test(bare)?bare+"…":""}
+  var n=String(x.s||"").trim();
+  if(n.length>2&&s.slice(0,n.length+1).toLowerCase()===n.toLowerCase()+".")s=s.slice(n.length+1).trim();
+  return s;
+}
 function fhay(x){return norm([x.t,x.te,x.x,x.xe,x.s,x.d,(x.n||[]).join(" "),KIND_LABEL[x.k]||x.k].join(" "))}
 function catLabel(c){for(var i=0;i<CATS.length;i++)if(CATS[i][0]===c)return CATS[i][1];return""}
 function catKind(c){for(var i=0;i<CATS.length;i++)if(CATS[i][0]===c)return CATS[i][2];return""}

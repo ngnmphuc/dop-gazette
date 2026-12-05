@@ -1,13 +1,13 @@
 // main.js: Entry point: event listeners and controls, install prompt, then the first route and data load.
 // ES module, loaded by index.html without a build step.
-import { META_KEY, metaAll, metaClean, metaPut, BK_EXPORTED_KEY, BK_REMIND_KEY, followed, mergeFollowed, toggleFollow, $, ADMIN_KEY, ALL, BK_VERSION, D, G, PAGE, POLL_MS, applyAdmin, bkCheck, bkMsg, dayKey, dayPromises, esc, fhay, isSaved, lastPoll, loadAll, loaded, norm, offerUpdate, plural, poll, reduce, safeUrl, saved, slug, storeSaved, toast, toggleSave, ts, ui, wlFind } from "./state.js";
+import { META_KEY, metaAll, metaClean, metaPut, BK_EXPORTED_KEY, BK_REMIND_KEY, followed, mergeFollowed, toggleFollow, $, ADMIN_KEY, BK_VERSION, D, G, PAGE, POLL_MS, applyAdmin, bkCheck, bkMsg, dayKey, dayPromises, esc, isSaved, lastPoll, loadAll, loaded, norm, offerUpdate, plural, poll, reduce, safeUrl, saved, slug, storeSaved, toast, toggleSave, ts, ui, wlFind } from "./state.js";
 import { refresh, renderChrome, renderNav, renderTicker, renderView, route, viewOf } from "./router.js";
-import { listSource, loadDay, olderDayKeys, renderList, homeAll, renderHome, olderKeysFor, loadOlderFor } from "./feed.js";
+import { loadDay, olderDayKeys, renderList, renderHome, olderKeysFor, loadOlderFor } from "./feed.js";
 import { issueUrl, renderWatchPanel } from "./watchlist.js";
 import { renderArchive } from "./archive.js";
 import { RELEVANCE, RELEVANCE_LABEL, RESEARCH, RESEARCH_LABEL, SPAGE, histAdd, histClear, loadOlderSearch, loadSearchIndex, renderSearch, retrySearch, sugFor } from "./search.js";
 import { renderAwardsNews, renderFestivals } from "./festivals.js";
-import { loadText, rdItem, rdMem, rdShowTr, rdSet, rdProgress, rdStep } from "./reader.js";
+import { loadText, rdApply, rdItem, rdMem, rdShowTr, rdSet, rdProgress, rdStep } from "./reader.js";
 import { POS_KEY, RATES, epById, fmtT, pl, plClose, plErr, plRestore, plSavePos, plSkip, plSync, plTimes, playEp, posAll, posPut, renderPods, renderReels, rl, rlClose, rlGo, rlPlay, rlSetMode, rlShowMore, rlStage } from "./media.js";
 import { renderSaved } from "./sources.js";
 
@@ -29,11 +29,16 @@ $("podMore").addEventListener("click",function(){
   if(older.length){b.disabled=true;b.textContent="Loading…";loadDay(older[0]).then(function(){if(ui.r.v==="pods")renderPods()})}
 });
 // Videos controls (grid and theater)
-$("rlChips").addEventListener("click",function(e){var b=e.target.closest("button[data-rf]");if(!b)return;rl.filter=b.getAttribute("data-rf");rl.sig="";rl.cur=rl.mode==="theater"?0:-1;renderReels("")});
+$("rlChips").addEventListener("click",function(e){var b=e.target.closest("button[data-rf]");if(!b)return;rl.filter=b.getAttribute("data-rf");rl.ser="";rl.sig="";rl.cur=rl.mode==="theater"?0:-1;renderReels("")});
 $("rlGrid").addEventListener("click",function(){rlSetMode("grid")});
 $("rlTheater").addEventListener("click",function(){rlSetMode("theater")});
 $("rlMore").addEventListener("click",rlShowMore);
 $("rlFeed").addEventListener("click",function(e){var b=e.target.closest("button[data-rgo]");if(!b)return;rlPlay(+b.getAttribute("data-rgo"))});
+// Videos: a series tile's "Series · … ›" lists every video of the series; the Series chip (✕) goes back to all videos
+$("v-reels").addEventListener("click",function(e){var b=e.target.closest("button[data-vser]");if(!b)return;
+  rl.ser=b.getAttribute("data-vser");rl.sig="";rl.cur=rl.mode==="theater"?0:-1;renderReels("");
+  try{$("rlChips").scrollIntoView({block:"start",behavior:reduce?"auto":"smooth"})}catch(err){}
+  var f=$("rlChips").querySelector("button");if(f)f.focus({preventScroll:true})});
 $("rlStage").addEventListener("click",function(e){
   if(e.target.closest("button[data-rplay]")){rlStage(true);return}
   var b=e.target.closest("button[data-rstep]");if(b)rlGo(+b.getAttribute("data-rstep"));
@@ -168,16 +173,15 @@ document.addEventListener("click",function(e){var b=e.target.closest&&e.target.c
 $("wireTabs").addEventListener("click",function(e){var b=e.target.closest("button[data-wire]");if(!b)return;ui.wire=b.getAttribute("data-wire");ui.lim=PAGE;renderHome()});
 // Home: more stories, then older days from the archive
 $("homeMore").addEventListener("click",function(){
-  // the list on screen is one wire (cinematography or film press): count that one, else older days never load
-  var n=homeAll().filter(function(x){return ui.wire==="film"?!!x.fz:!x.fz}).length;
-  if(n>ui.lim+4){ui.lim+=PAGE;renderHome();return}
+  // the entries on screen (one wire, video series folded: ui.homeN from renderHome); more of them first, then older days
+  if((ui.homeN||0)>ui.lim){ui.lim+=PAGE;renderHome();return}
   var older=olderKeysFor(ui.r);if(!older.length)return;
   loadOlderFor(ui.r,older[0]).then(function(){ui.lim+=PAGE;if(ui.r.v==="home")renderHome()});
   renderHome();
 });
 $("listMore").addEventListener("click",function(){
-  var base=listSource(ui.r).filter(function(x){return(ui.lang===ALL||(x.l||"en")===ui.lang)&&(!ui.lq||fhay(x).indexOf(ui.lq)>-1)});
-  if(base.length>ui.lim){ui.lim+=PAGE;renderList(ui.r);return}
+  // entries on screen (video series folded: ui.listN from renderList)
+  if((ui.listN||0)>ui.lim){ui.lim+=PAGE;renderList(ui.r);return}
   var older=olderKeysFor(ui.r);if(!older.length)return;
   var k=older[0];
   loadOlderFor(ui.r,k).then(function(){ui.lim+=PAGE;if(viewOf(ui.r.v)==="list")renderList(ui.r)});
@@ -238,7 +242,7 @@ setInterval(renderChrome,30000);
 /* ---------- install as an app ---------- */
 // Theme: dark by default (index.html sets data-theme before the first paint); the button switches and remembers
 function themeShow(){var dark=document.documentElement.getAttribute("data-theme")!=="light",b=$("themeBtn");if(b){b.textContent=dark?"Dark":"Light";b.setAttribute("aria-pressed",String(dark));b.setAttribute("aria-label",dark?"Dark mode on: switch to light":"Light mode on: switch to dark")}var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",dark?"#121314":"#A3132B")}
-$("themeBtn").addEventListener("click",function(){var light=document.documentElement.getAttribute("data-theme")!=="light";document.documentElement.setAttribute("data-theme",light?"light":"dark");try{if(light)localStorage.setItem("dopGazette.theme","light");else localStorage.removeItem("dopGazette.theme")}catch(e){}themeShow()});
+$("themeBtn").addEventListener("click",function(){var light=document.documentElement.getAttribute("data-theme")!=="light";document.documentElement.setAttribute("data-theme",light?"light":"dark");try{if(light)localStorage.setItem("dopGazette.theme","light");else localStorage.removeItem("dopGazette.theme")}catch(e){}themeShow();rdApply()});
 themeShow();
 window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();G.installEvt=e;$("install").hidden=false});
 window.addEventListener("appinstalled",function(){G.installEvt=null;$("install").hidden=true;toast("DoP Gazette is installed on this device.")});

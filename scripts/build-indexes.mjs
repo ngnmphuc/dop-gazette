@@ -14,7 +14,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { researchTags, relevanceOf, sourceIndex, tierOf, confidenceOf, REVIEW_BELOW } from "./lib/taxonomy.mjs";
 import { loadOverrides, overrideOf, applyOverride } from "./lib/overrides.mjs";
-import { screen, syndicated, trustOf } from "./lib/classify.mjs";
+import { screenStored, syndicated } from "./lib/classify.mjs";
 
 // INDEX_ROOT: another copy of the repository (tests)
 const ROOT = process.env.INDEX_ROOT ? path.resolve(process.env.INDEX_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -106,7 +106,7 @@ export async function buildIndexes({ full = false } = {}) {
         if (x.old) e.old = 1;
         // Re-screened with the current cinematography gate: a story gathered under older rules that now fails is
         // flagged (kept in the archive and found by id, left out of the front, Videos, Podcasts and default Search)
-        const g = screen({ title: x.t, desc: x.x || "", trust: trustOf(x), names: x.n || [], tags: x.tg || [] });
+        const g = screenStored(x);
         if (!g.ok) e.off = g.why;
         m.set(x.id, e);
       }
@@ -173,7 +173,7 @@ export async function buildIndexes({ full = false } = {}) {
     for (const x of await read(path.join(FEED, "latest.json"))) {
       if (!x || typeof x.id !== "string" || off[x.id]) continue;
       if (syndicated(x.d, x.s)) { off[x.id] = "republisher"; continue; }
-      const g = screen({ title: x.t, desc: x.x || "", trust: trustOf(x), names: x.n || [], tags: x.tg || [] });
+      const g = screenStored(x);
       if (!g.ok) off[x.id] = g.why;
     }
     // film: republisher copies in the film press stream (hidden from the Film press tab); film-press videos and
@@ -184,7 +184,7 @@ export async function buildIndexes({ full = false } = {}) {
       if (syndicated(x.d, x.s)) { film[x.id] = off[x.id] = "republisher"; continue; }
       // The Film press tab keeps the film stream as gathered (no film-mode re-screening since 5 Dec, 16:40)
       if (x.m !== "v" && x.m !== "a") continue;
-      const g = screen({ title: x.t, desc: x.x || "", trust: "film", names: x.n || [], tags: x.tg || [] });
+      const g = screenStored(x, "film");
       if (!g.ok) off[x.id] = g.why;
     }
     if (await writeIfChanged(path.join(FEED, "offfront.json"), { v: 1, ids: off, film })) changed++;

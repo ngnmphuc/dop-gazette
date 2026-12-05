@@ -1,7 +1,7 @@
 // media.js: Videos (one live iframe at a time) and Podcasts with the persistent player.
 // ES module, loaded by index.html without a build step.
 import { $, inCat, ALL, PLAY_SVG, dayPromises, esc, feedAll, fhay, filmAll, findFeed, ft, host, isSaved, loaded, p2, plural, reduce, safeUrl, slug, timeShort, toast, tt, tx, ui, offTopic, norm } from "./state.js";
-import { everyAll, genPic, isCraft, isTech, loadDay, olderDayKeys, readHref } from "./feed.js";
+import { everyAll, genPic, groupSeries, isCraft, isTech, loadDay, olderDayKeys, readHref, seriesOf } from "./feed.js";
 import { appleEmbed, httpsUrl, rdItem, vimeoId, ytId } from "./reader.js";
 
 
@@ -12,7 +12,7 @@ import { appleEmbed, httpsUrl, rdItem, vimeoId, ytId } from "./reader.js";
 var RL_FILTERS=[["all","All"],["talks","Interviews & Talks"],["light","Lighting & Gaffing"],["camera","Camera & Lenses"],["color","Color & Post"],["fest","Festivals & Roundtables"],["shorts","Shorts"]];
 var PAUSE_SVG='<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1h2.2v8H2zM5.8 1H8v8H5.8z"/></svg>';
 var RL_PAGE=24;
-var rl={open:false,sig:"",filter:"all",mode:"grid",list:[],shown:0,cur:-1,loading:false};
+var rl={open:false,sig:"",filter:"all",ser:"",mode:"grid",list:[],shown:0,cur:-1,loading:false};
 function isVid(x){return x.m==="v"&&(!!ytId(x.u)||!!vimeoId(x.u))}
 function isShort(x){return!!x.sh||/youtube\.com\/shorts\//.test(x.u||"")}
 function hasTg(x,a){return(x.tg||[]).some(function(t){return a.indexOf(t)>=0})||(x.rt||[]).some(function(t){return a.indexOf(t)>=0})}
@@ -37,17 +37,29 @@ function rlMatch(x,f){
 }
 function thumbOf(x){var y=ytId(x.u);return safeUrl(x.i)||(y?"https://i.ytimg.com/vi/"+y+"/hqdefault.jpg":"")}
 function rlSrc(x){var t=ft(x);return(x.s||x.d||"")+(t?" · "+timeShort(t):"")}
+// Every video of the page: off-topic stories (film music, celebrity features…) stay out; a video that is the filmed
+// version of a podcast episode on Podcasts lives there only
+function rlAll(){
+  var podT=new Set(everyAll().filter(function(x){return isPod(x)&&!isVid(x)}).map(epKey));
+  return everyAll().filter(function(x){return isVid(x)&&!offTopic(x)&&!podT.has(epKey(x))});
+}
+// The grid: one tile per video series (groupSeries: its newest video, "N videos" lists them all); rl.ser = one series
+function rlBuild(all){
+  if(rl.ser){var S=all.filter(function(x){var s=seriesOf(x);return!!s&&s.key===rl.ser});if(S.length>1)return S;rl.ser=""}
+  return groupSeries(all.filter(function(x){return rlMatch(x,rl.filter)}));
+}
+function rlCount(L){return L.reduce(function(a,x){return a+1+(x._ser?x._ser.items.length:0)},0)}
 function renderReels(p){
   rl.open=true;
-  // Off-topic stories (film music, celebrity features…) stay out; a video that is the filmed version of a podcast
-  // episode on Podcasts lives there only
-  var podT=new Set(everyAll().filter(function(x){return isPod(x)&&!isVid(x)}).map(epKey));
-  var all=everyAll().filter(function(x){return isVid(x)&&!offTopic(x)&&!podT.has(epKey(x))});
-  if(p&&all.some(function(x){return x.id===p})&&!rl.list.some(function(x){return x.id===p})){var px=all.find(function(x){return x.id===p});rl.filter=isShort(px)?"shorts":"all"}
-  $("rlChips").innerHTML=RL_FILTERS.map(function(f){var n=all.filter(function(x){return rlMatch(x,f[0])}).length;return n||f[0]===rl.filter?'<button type="button" class="pill" data-rf="'+f[0]+'" aria-pressed="'+(rl.filter===f[0])+'">'+esc(f[1])+' <span class="n">'+n+"</span></button>":""}).join("");
-  var sig=rl.filter+"|"+loaded;
-  if(rl.sig!==sig){rl.sig=sig;rl.list=all.filter(function(x){return rlMatch(x,rl.filter)});rl.shown=0;$("rlFeed").innerHTML=""}
-  $("rlSub").textContent=rl.list.length?plural(rl.list.length,"video"):"";
+  var all=rlAll();
+  if(p&&all.some(function(x){return x.id===p})&&!rl.list.some(function(x){return x.id===p})){var px=all.find(function(x){return x.id===p});rl.filter=isShort(px)?"shorts":"all";rl.ser="";
+    // a video folded into its series tile: open the series
+    var ps=seriesOf(px);if(ps&&!rlBuild(all).some(function(x){return x.id===p}))rl.ser=ps.key}
+  var serLabel="";if(rl.ser){var sx=groupSeries(all).find(function(x){return x._ser&&x._ser.key===rl.ser});serLabel=sx?sx._ser.label:""}
+  $("rlChips").innerHTML=(rl.ser?'<button type="button" class="pill ser-on" data-vser="" aria-pressed="true" aria-label="Series: '+esc(serLabel)+'. Show all videos">Series · '+esc(serLabel)+' <span aria-hidden="true">✕</span></button>':"")+RL_FILTERS.map(function(f){var n=all.filter(function(x){return rlMatch(x,f[0])}).length;return n||f[0]===rl.filter?'<button type="button" class="pill" data-rf="'+f[0]+'" aria-pressed="'+(!rl.ser&&rl.filter===f[0])+'">'+esc(f[1])+' <span class="n">'+n+"</span></button>":""}).join("");
+  var sig=rl.filter+"|"+rl.ser+"|"+loaded;
+  if(rl.sig!==sig){rl.sig=sig;rl.list=rlBuild(all);rl.shown=0;$("rlFeed").innerHTML=""}
+  $("rlSub").textContent=rl.list.length?plural(rlCount(rl.list),"video"):"";
   if(p){var k=rl.list.findIndex(function(x){return x.id===p});if(k>=0){rl.mode="theater";rl.cur=k}}
   if(rl.mode==="theater"&&rl.cur<0&&rl.list.length)rl.cur=0;
   rlModeBtns();
@@ -57,9 +69,9 @@ function renderReels(p){
   rlMark();
 }
 function reelHTML(x,i){
-  var th=thumbOf(x),u=safeUrl(x.u),on=isSaved("f",x.id);
+  var th=thumbOf(x),u=safeUrl(x.u),on=isSaved("f",x.id),S=x._ser&&x._ser.items.length?x._ser:null;
   var names=(x.n||[]).slice(0,2).map(function(n){return'<a href="#dop-'+slug(n)+'">'+esc(n)+"</a>"}).join(", ");
-  return'<article class="vcard" data-i="'+i+'" data-id="'+esc(x.id)+'"><button type="button" class="vthumb" data-rgo="'+i+'" data-gen="'+esc(genPic(x))+'" aria-label="Play: '+esc(tt(x))+'">'+(th?'<img src="'+esc(th)+'" alt="" loading="lazy" decoding="async" width="480" height="270" referrerpolicy="no-referrer">':"")+(isShort(x)?'<span class="vtag">Short</span>':"")+'<span class="vplay">'+PLAY_SVG+'</span></button><div class="vbody"><div class="vsrc">'+esc(rlSrc(x))+'</div><h3><a href="'+readHref(x)+'">'+esc(tt(x))+"</a></h3>"+(names?'<div class="vnames">'+names+"</div>":"")+'<div class="vacts"><button type="button" class="sv" data-save="f:'+esc(x.id)+'" aria-pressed="'+on+'" aria-label="Save">'+(on?"★ Saved":"☆ Save")+"</button>"+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(host(u))+" ↗</a>":"")+"</div></div></article>";
+  return'<article class="vcard" data-i="'+i+'" data-id="'+esc(x.id)+'"><button type="button" class="vthumb" data-rgo="'+i+'" data-gen="'+esc(genPic(x))+'" aria-label="Play: '+esc(tt(x))+'">'+(th?'<img src="'+esc(th)+'" alt="" loading="lazy" decoding="async" width="480" height="270" referrerpolicy="no-referrer">':"")+(isShort(x)&&!S?'<span class="vtag">Short</span>':"")+(S?'<span class="vtag vser-n">'+esc(plural(S.items.length+1,"video"))+"</span>":"")+'<span class="vplay">'+PLAY_SVG+'</span></button><div class="vbody"><div class="vsrc">'+esc(rlSrc(x))+'</div><h3><a href="'+readHref(x)+'">'+esc(tt(x))+"</a></h3>"+(names?'<div class="vnames">'+names+"</div>":"")+(S?'<button type="button" class="vser" data-vser="'+esc(S.key)+'">Series · '+esc(S.label)+" · all "+esc(String(S.items.length+1))+" ›</button>":"")+'<div class="vacts"><button type="button" class="sv" data-save="f:'+esc(x.id)+'" aria-pressed="'+on+'" aria-label="Save">'+(on?"★ Saved":"☆ Save")+"</button>"+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(host(u))+" ↗</a>":"")+"</div></div></article>";
 }
 function rlMore(n){
   var feed=$("rlFeed"),html="",end=Math.min(n,rl.list.length);
@@ -81,7 +93,7 @@ function rlStage(play){
   if(st.getAttribute("data-id")!==x.id||play){
     rlStop();
     st.setAttribute("data-id",x.id);
-    st.innerHTML='<div class="vscreen" data-gen="'+esc(genPic(x))+'">'+(play?reelFrame(x):(th?'<img src="'+esc(th)+'" alt="" width="1280" height="720" referrerpolicy="no-referrer">':"")+'<button type="button" class="vplay big" data-rplay="1" aria-label="Play: '+esc(tt(x))+'">'+PLAY_SVG+"</button>")+'</div><div class="vinfo"><div class="vsrc">'+esc(rlSrc(x))+'</div><h2><a href="'+readHref(x)+'">'+esc(tt(x))+"</a></h2>"+(names?'<div class="vnames">'+names+"</div>":"")+'<div class="vacts"><button type="button" data-rstep="-1"'+(rl.cur<=0?" disabled":"")+'>← Previous</button><button type="button" data-rstep="1"'+(rl.cur>=rl.list.length-1&&!olderDayKeys().length?" disabled":"")+'>Next →</button><button type="button" class="sv" data-save="f:'+esc(x.id)+'" aria-pressed="'+isSaved("f",x.id)+'">'+(isSaved("f",x.id)?"★ Saved":"☆ Save")+"</button>"+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">Open on '+esc(host(u))+" ↗</a>":"")+"</div></div>";
+    st.innerHTML='<div class="vscreen" data-gen="'+esc(genPic(x))+'">'+(play?reelFrame(x):(th?'<img src="'+esc(th)+'" alt="" width="1280" height="720" referrerpolicy="no-referrer">':"")+'<button type="button" class="vplay big" data-rplay="1" aria-label="Play: '+esc(tt(x))+'">'+PLAY_SVG+"</button>")+'</div><div class="vinfo"><div class="vsrc">'+esc(rlSrc(x))+'</div><h2><a href="'+readHref(x)+'">'+esc(tt(x))+"</a></h2>"+(names?'<div class="vnames">'+names+"</div>":"")+(x._ser&&x._ser.items.length?'<button type="button" class="vser" data-vser="'+esc(x._ser.key)+'">Series · '+esc(x._ser.label)+" · all "+esc(String(x._ser.items.length+1))+" ›</button>":"")+'<div class="vacts"><button type="button" data-rstep="-1"'+(rl.cur<=0?" disabled":"")+'>← Previous</button><button type="button" data-rstep="1"'+(rl.cur>=rl.list.length-1&&!olderDayKeys().length?" disabled":"")+'>Next →</button><button type="button" class="sv" data-save="f:'+esc(x.id)+'" aria-pressed="'+isSaved("f",x.id)+'">'+(isSaved("f",x.id)?"★ Saved":"☆ Save")+"</button>"+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">Open on '+esc(host(u))+" ↗</a>":"")+"</div></div>";
   }
   st.hidden=false;
   try{history.replaceState(null,"","#videos-"+encodeURIComponent(x.id))}catch(e){}
@@ -109,9 +121,15 @@ function rlExtend(){
   rl.loading=true;var b=$("rlMore");b.disabled=true;b.textContent="Loading…";
   return loadDay(older[0]).then(function(){
     rl.loading=false;if(!rl.open)return;
-    var have=new Set(rl.list.map(function(x){return x.id}));
-    rl.list=rl.list.concat(feedAll().filter(function(x){return isVid(x)&&rlMatch(x,rl.filter)&&!have.has(x.id)}));
-    rlMore(rl.shown+RL_PAGE);
+    // An older day can add episodes to a series tile already on screen (or make a new series): the tiles shown are
+    // kept when they are unchanged, else the grid is drawn again; the video playing stays the current one
+    var key=function(x){return x.id+":"+(x._ser?x._ser.items.length:0)};
+    var curId=rl.list[rl.cur]?rl.list[rl.cur].id:"",before=rl.list.slice(0,rl.shown).map(key).join(),n=rl.shown;
+    rl.list=rlBuild(rlAll());
+    if(curId){var k=rl.list.findIndex(function(x){return x.id===curId||(x._ser&&x._ser.items.some(function(y){return y.id===curId}))});if(k>=0)rl.cur=k}
+    if(rl.list.slice(0,n).map(key).join()!==before){rl.shown=0;$("rlFeed").innerHTML=""}
+    rlMore(n+RL_PAGE);rlMark();
+    $("rlSub").textContent=rl.list.length?plural(rlCount(rl.list),"video"):"";
   },function(){rl.loading=false;rlMore(rl.shown)});
 }
 function rlShowMore(){if(rl.shown<rl.list.length)rlMore(rl.shown+RL_PAGE);else rlExtend()}
@@ -222,4 +240,4 @@ function renderPods(){
   else more.hidden=true;
 }
 
-export { RL_FILTERS, PAUSE_SVG, rl, isVid, isShort, rlMatch, thumbOf, renderReels, reelHTML, rlMore, reelFrame, rlStage, rlPlay, rlSetMode, rlShowMore, rlExtend, rlStop, rlClose, rlLeave, rlGo, POS_KEY, PL_KEY, RATES, pl, posAll, posGet, posPut, fmtT, canPlay, isPod, epById, plSnap, plStore, plShow, playEp, plErr, plSavePos, plTimes, plSync, plSkip, plMedia, plClose, plRestore, epHTML, renderPods };
+export { RL_FILTERS, PAUSE_SVG, rl, rlAll, isVid, isShort, rlMatch, thumbOf, renderReels, reelHTML, rlMore, reelFrame, rlStage, rlPlay, rlSetMode, rlShowMore, rlExtend, rlStop, rlClose, rlLeave, rlGo, POS_KEY, PL_KEY, RATES, pl, posAll, posGet, posPut, fmtT, canPlay, isPod, epById, plSnap, plStore, plShow, playEp, plErr, plSavePos, plTimes, plSync, plSkip, plMedia, plClose, plRestore, epHTML, renderPods };

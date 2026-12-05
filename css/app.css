@@ -170,7 +170,9 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .sub{display:grid;grid-template-columns:132px minmax(0,1fr);gap:12px;padding-block:12px;border-bottom:1px solid var(--line)}
 .sub.noimg{grid-template-columns:1fr}
 .sub h3{font:700 15.5px/1.38 var(--f-head)}
-@media (min-width:640px){.subs{grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;padding-top:16px}.sub{display:block;padding:0;border:0}.sub h3{margin-top:9px;font-size:16px}.sub.noimg h3{margin-top:0}}
+@media (min-width:640px){.subs{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;padding-top:16px}.sub{display:block;padding:0;border:0}.sub h3{margin-top:9px;font-size:16px}.sub.noimg h3{margin-top:0}}
+/* four stories under the lead: 2 × 2 on a tablet, one row of four on a desktop (three columns left one alone) */
+@media (min-width:1080px){.subs{grid-template-columns:repeat(4,minmax(0,1fr))}.sub h3{font-size:15.5px}}
 .side{display:grid;gap:24px;align-content:start;min-width:0}
 .box-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 0 8px;padding-left:10px;border-left:4px solid var(--brand);font:700 15px/1.1 var(--f-body);text-transform:uppercase;letter-spacing:.04em;color:var(--head)}
 .box-h a{flex:none;font:500 12.5px/1 var(--f-body);text-transform:none;letter-spacing:0;color:var(--mute);text-decoration:none}
@@ -635,6 +637,8 @@ td.lim{min-width:200px;max-width:340px;line-height:1.45}
 .fx{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:5px;font-size:13px;color:var(--ink)}
 .fx em{font-style:normal;color:var(--mute);margin-right:4px}
 .fx-r b{font-weight:700;margin-right:3px}
+/* Not confirmed yet: the field stays, marked TBA */
+.tba{display:inline-block;padding:1px 5px;border:1px dashed var(--line);border-radius:3px;color:var(--mute);font:600 10.5px/1.4 var(--f-mono);letter-spacing:.06em;vertical-align:1px;cursor:help}
 .fx.kit{display:block}
 .fx.lk a{font-weight:600;font-size:12.5px}
 .fsrc{font-size:12px;color:var(--mute);margin-top:18px;line-height:1.5}
@@ -776,6 +780,9 @@ a.lab:hover{border-color:var(--brand);color:var(--brand)}
 #v-read.rd-th-dark .rd{background:#16161a;color:#e7e3da;padding:16px;margin-inline:-16px}
 #v-read.rd-th-dark .rd h1,#v-read.rd-th-dark .rd-body,#v-read.rd-th-dark .rd .meta,#v-read.rd-th-dark .rd h3 a{color:#e7e3da}
 #v-read.rd-th-dark .rd a{color:#f19aa6}
+#v-read.rd-th-light .rd{background:#fbfaf7;color:#1d1d1f;padding:16px;margin-inline:-16px}
+#v-read.rd-th-light .rd h1,#v-read.rd-th-light .rd-body,#v-read.rd-th-light .rd .meta,#v-read.rd-th-light .rd h3 a{color:#1d1d1f}
+#v-read.rd-th-light .rd a{color:#a3253a}
 .rd-prog{position:fixed;top:0;left:0;right:0;z-index:90;height:3px;background:var(--brand-fill);transform:scaleX(0);transform-origin:0 50%}
 .rd-brief{display:grid;gap:4px;margin:10px 0;padding:10px 12px;border-left:3px solid var(--brand);background:var(--soft,rgba(0,0,0,.03));font-size:13.5px}
 .rd-brief>div{display:flex;gap:10px}
@@ -857,3 +864,24 @@ a.lab:hover{border-color:var(--brand);color:var(--brand)}
 .pillar span{font-size:12px;color:var(--mute)}
 .pillar:hover{border-color:var(--brand)}
 .pillar:hover b{color:var(--brand)}
+/* Video series folded under their newest video (feed.js groupSeries, 5 Dec 2026): a list row opens the other
+   episodes; a Videos tile carries the count and a link that lists the whole series */
+.ser{margin-top:7px;font-size:13px}
+.ser>summary{display:inline-flex;flex-wrap:wrap;align-items:baseline;gap:2px 6px;cursor:pointer;color:var(--mute);font-weight:600;list-style:none}
+.ser>summary::-webkit-details-marker{display:none}
+.ser>summary::before{content:"+";font:600 12px/1 var(--f-mono);color:var(--brand)}
+.ser[open]>summary::before{content:"\2212"}
+.ser>summary b{color:var(--ink)}
+.ser-k{font:600 10.5px/1.4 var(--f-mono);letter-spacing:.06em;text-transform:uppercase;color:var(--brand)}
+.ser ol{margin:6px 0 2px;padding:0 0 0 10px;list-style:none;border-left:2px solid var(--line)}
+.ser li{margin:4px 0;line-height:1.4}
+.ser li a{color:var(--ink);text-decoration:none}
+.ser li a:hover{color:var(--brand);text-decoration:underline}
+.ser .na{color:var(--mute);font-size:12px;white-space:nowrap}
+.vtag.vser-n{text-transform:none;letter-spacing:.02em}
+/* A drawn thumbnail under a media badge or a play button (both bottom left): the outlet name moves to the right */
+.pic:has(.md) .gen-s,.vthumb .gen-s{align-self:flex-end;max-width:calc(100% - 88px)}
+@media (max-width:639px){.it.row .pic:has(.md) .gen-s{display:none}}
+.vser{display:block;margin-top:5px;padding:0;border:0;background:none;color:var(--brand);font:600 13px/1.4 var(--f-body);cursor:pointer;text-align:left}
+.vser:hover{text-decoration:underline}
+.pill.ser-on{border-color:var(--brand)}

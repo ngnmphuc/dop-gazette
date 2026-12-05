@@ -28,7 +28,7 @@ const STRONG_RAW = [
   "camera operator", "director/dp", " dp on ", " dp of ", " the dp ", " dps ", "lensing", "lensed by", "shot by cinematographer",
   "american cinematographer", "british cinematographer", "camerimage", "team deakins",
   // Việt
-  "dao dien hinh anh", "quay phim chinh", "nha quay phim",
+  "dao dien hinh anh", "quay phim chinh", "nha quay phim", "quay phim xuat sac", "giai quay phim",
   // Pháp
   "directeur de la photographie", "directrice de la photographie", "chef operateur", "cheffe operatrice", "chef-operateur",
   // Tây Ban Nha / Bồ Đào Nha / Ý
@@ -94,7 +94,7 @@ export const CASTING = /\b(to (star|direct|helm|lead|play)|set to (star|direct)|
 /** Chọn loại tin chính: xét tiêu đề trước, rồi mới tới mô tả. media: "audio" | "video" | "text". */
 // Version of the story-type rules below: when it changes, gather.mjs re-types every story already archived once
 // (data/feed/days, data/film), so the Interviews, BTS and Podcasts lists follow the current rules.
-export const KIND_V = 2;
+export const KIND_V = 3;
 // Whole-word matching ("on set" must not match "edition set", "talks" not "Nobody Talks About"); words in scripts
 // without spaces between words (CJK, Thai) are matched as they are.
 // The start of a word is always a word start; its end is open (award → awards, awarded) unless the word was listed
@@ -116,6 +116,10 @@ const NAME_ON = /^[\s'"‘“]*\p{Lu}[\p{L}'’.-]+(?: (?:\p{Lu}[\p{L}'’.-]+|d
 // "'Paper Tiger' — Cinematographer Joaquín Baca-Asay" (American Cinematographer's video interviews)
 const FILM_DASH_DOP = /^\s*['‘"“].+['’"”]\s+[—–-]\s+(cinematographer|director of photography|dp)\b/i;
 const NAME_SLASH = /^\p{Lu}[\p{L}'’.-]+(?: \p{Lu}[\p{L}'’.-]+){1,3}(?:,? [A-Z]{3,5})* \/ \S/u;
+// "Cinematographer Ben Davis Shoots 'Wild Horse Nine'", "Jeff Cronenweth Shoots ‘The Social Reckoning’" (The ASC's
+// and the trade papers' features on a shoot): behind the scenes (KIND_V 3)
+const OBIT = /\b(dies|died|dead at \d+|obituary|passes away|passed away|in memoriam)\b/;
+const SHOOTS_FILM = /\bshoots\s+[‘'"“][^’'"”]{2,60}[’'"”]/i;
 const HOW_SHOT = /\bhow (?:\S+ ){1,8}(?:was|were|got) (?:shot|lit|filmed|photographed|lensed)\b|\binside (?:the )?(?:\S+ ){0,6}(?:cinematography|camerawork|camera work|lighting|look|visuals)\b|\bbehind the shot\b/;
 // Lists and rankings ("5 Best '80s Sci-Fi Movies Nobody Talks About"): never an interview or behind-the-scenes
 const LISTICLE = /^\s*(the )?\d+ (best|worst|great|greatest|essential|underrated|most)\b|\branked\b|\b(nobody|no one|everyone) talks\b/;
@@ -132,7 +136,9 @@ export function kindOf(title, desc, media) {
   const casting = CASTING.test(t);
   const gear = GEAR_HEAD.test(t) && !PROD_CUE.test(t);
   const raw = String(title || "");
-  if (HOW_SHOT.test(t) && !casting) return "BTS";
+  if ((HOW_SHOT.test(t) || SHOOTS_FILM.test(raw)) && !casting) return "BTS";
+  // An obituary ("Jörgen Persson, Cinematographer on 'Pelle the Conqueror' …, Dies at 90") is news, not an interview
+  if (OBIT.test(t) && media !== "video") return "News";
   const list = LISTICLE.test(t);
   for (const [k, words] of KIND_RE) {
     if ((casting || gear || list) && k === "BTS") continue;
@@ -429,9 +435,12 @@ export function ruleAdjust(title, text) {
 // cinematography signal in the headline or the opening), 4 tests (tests/test-classify.mjs).
 // It is used by the gatherer, by scripts/build-indexes.mjs (data/feed/offfront.json: stories gathered under older
 // rules that now fail) and, through that file, by the site.
+// "<Role> <Capitalised Name>": the headline is about that person's craft (directors are not on the list: they talk
+// about the image as often as cinematographers do)
+const ROLE_SUBJECT = /\b(?:[Pp]roducers?|[Ee]xecutive [Pp]roducer|[Ee]ditors?|[Cc]omposers?|[Ss]creenwriters?|[Ww]riters?|[Aa]ctors?|[Aa]ctress(?:es)?|[Ss]tars?|[Ss]howrunners?|[Pp]roduction [Dd]esigners?|[Cc]ostume [Dd]esigners?|[Cc]asting [Dd]irectors?|[Ss]ound [Dd]esigners?|[Ss]ound [Mm]ixers?|[Ss]upervising [Ss]ound [Ee]ditors?|VFX [Ss]upervisors?|[Cc]horeographers?|[Mm]ake-?[Uu]p (?:[Aa]rtists?|[Dd]esigners?)|[Hh]air (?:and|&) [Mm]ake-?[Uu]p)\s+\p{Lu}\p{L}+(?:\s+\p{Lu}\p{L}+)+/u;
 export const CORE_TERM = /cinematograph|director of photography|\bgaffer|anamorphic|\b(16|35|65|70) ?mm\b|\bimax\b|\barri\b|\balexa\b|panavision|\bkodak\b/i;
 const CINE_SIGNAL = /cinematograph|director of photography|\bd\.?o\.?p\.?\b|\bdp\b|\bgaffer|anamorphic|\b(8|16|35|65|70) ?mm\b|\bimax\b|\barri\b|\balexa\b|panavision|\bkodak\b|\bred (komodo|raptor|v-raptor|dsmc)|\bvenice 2?\b|\bcamera (operator|work|test|movement|department)\b|\b(shot|lensed|filmed) (on|with|in)\b|\blens(es|ing)?\b|\blighting\b|\bcolou?r (grade|grading|science)\b|\bvisual (language|style|look)\b|\bframing\b|\bcinema camera|\bfilm stock|\bnegative\b|steadicam|\bfocus pull|\bdolly\b|\bcrane shot|x-ocn|arriraw|\bbraw\b|prores raw|redcode|\b(asc|bsc|afc|csc|acs|aic|nsc|ssc)\b/i;
-export const NAME_CONTEXT = /cinematograph|\bd\.?o\.?p\.?\b|\bdp\b|director of photography|\b(asc|bsc|afc|csc|acs|aic|nsc|ssc)\b|shot by|lensed|camera|lighting|\b(16|35|65|70) ?mm\b|\bfilms?\b|cinema|movie|documentary|\b(look|shot|shoot|shooting|visuals?)\b|\b(on|talks|interview|discusses|honou?red|honou?rs|tribute|award|dies|dead|obituary|career|retrospective)\b|攝影|摄影|撮影|촬영|التصوير|fotograf|photograph/i;
+export const NAME_CONTEXT = /cinematograph|\bd\.?o\.?p\.?\b|\bdp\b|director of photography|\b(asc|bsc|afc|csc|acs|aic|nsc|ssc)\b|shot by|lensed|camera|lighting|\b(16|35|65|70) ?mm\b|\bfilms?\b|cinema|movie|documentary|\b(look|shot|shoot|shooting|visuals?)\b|\b(on|talks|interview|discusses|honou?red|honou?rs|tribute|award|dies|dead|obituary|career|retrospective)\b|攝影|摄影|撮影|촬영|التصوير|fotograf|photograph|電影|电影|映画|영화|\bphim\b|pel[ií]cula|\bfilme?s?\b|cin[ée]ma|\bkino\b|фильм|кино|فيلم|سينما|hollywood|\boscars?\b|festival/i;
 const HARD = [
   ["politics", /\b(trump|white house|senate|congress|election|national forest|executive order|tariffs?|governor)\b/i],
   ["mainstream entertainment", /\bto star (as|in)\b|\bcast in\b|\bjoins? (the )?cast\b|\bsitcom\b|hannah montana|taylor swift|women in entertainment|red carpet|\bnew to streaming\b|\bwhat to watch\b|\bwhere to (stream|watch)\b|ending explained|weekend box office|box office gross|\bacting debut\b|\bto headline\b/i],
@@ -460,6 +469,10 @@ export function screen(story) {
   if (socialPrompt(title, names)) return { ok: false, why: "social prompt" };
   if (trust === "core") return { ok: true, why: "cinematography outlet" };
   if (trust === "craft") return { ok: true, why: "craft outlet" };
+  // Another craft as the subject ("'Club Kid' Producer Alex Coco on … Shooting on Film", "Editor X on …",
+  // "Composer Y Talks …"): the film press story of that craft, even when it mentions shooting on film, unless the
+  // headline has a core cinematography term or names a tracked cinematographer
+  if (ROLE_SUBJECT.test(title) && !core && !names.some((n) => title.includes(n))) return { ok: false, why: "another craft" };
   const both = title + " " + lede;
   const gear = techStrong(both) || techTags(title, lede).length > 0 || (story.tags || []).length > 0;
   if (trust === "tech") return gear || hasStrong(both) || CINE_SIGNAL.test(both) ? { ok: true, why: "cine gear" } : { ok: false, why: "not cine gear" };
@@ -469,6 +482,17 @@ export function screen(story) {
   if (names.length && NAME_CONTEXT.test(title + " " + lede)) return { ok: true, why: "watchlist DoP" };
   if (gear) return { ok: true, why: "cine gear" };
   return { ok: false, why: "no cinematography signal" };
+}
+// A stored story, as build-indexes re-screens the archive. When the original headline has no cinematography signal
+// and the gatherer has its English translation (te, xe), the translation is judged too: a story in Vietnamese,
+// Chinese or French then counts the same words as an English one. Rejections for any other reason (politics, a
+// social prompt, another craft…) stand as they are.
+export function screenStored(x, trust) {
+  const base = { trust: trust ?? trustOf(x), names: x.n || [], tags: x.tg || [] };
+  const g = screen({ title: x.t || "", desc: x.x || "", ...base });
+  if (g.ok || g.why !== "no cinematography signal" || !x.te || x.te === x.t) return g;
+  const e = screen({ title: x.te, desc: x.xe || "", ...base });
+  return e.ok ? { ok: true, why: e.why + " (English translation)" } : g;
 }
 // Republishers and press-release wires (config/gather.json "syndication")
 const SYN = (() => {

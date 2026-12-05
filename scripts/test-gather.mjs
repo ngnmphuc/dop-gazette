@@ -85,6 +85,14 @@ function respond(target) {
     if (/\/feed\/?$/.test(u.pathname)) return ["application/rss+xml", rss("Blocked", [{ t: "Cinematographer interview on anamorphic lenses " + round, l: "https://blocked.example/craft/" + round, p: d(0), x: "The director of photography on lighting." }])];
     return [403];
   }
+  // Google Translate (gather.mjs translateItems): the Korean headline (gathered on run 2) gets an answer that cannot
+  // be right ("en", the text unchanged) twice, as the endpoint gave for Chinese and Vietnamese headlines in Dec 2026;
+  // the third request gets a real translation
+  if (h === "translate.googleapis.com") {
+    const q = u.searchParams.get("q") || "";
+    if (/촬영감독 홍경표/.test(q)) { hits.trKo = (hits.trKo || 0) + 1; return ["application/json", JSON.stringify(hits.trKo <= 2 ? [[[q, q, null, null, 10]], null, "en"] : [[["Cinematographer Hong Kyung-pyo interview: how to handle light", q, null, null, 10]], null, "ko"])]; }
+    return ["application/json", JSON.stringify([[["EN " + q.slice(0, 80), q, null, null, 10]], null, ""])];
+  }
   if (h === "r.jina.ai" && target.includes("blocked.example")) { hits.blocked[round] = (hits.blocked[round] || 0) + 1; return [451]; }
   if (h === "vnexpress.net") return ["application/rss+xml", rss("VnExpress", [{ t: "Đạo diễn hình ảnh Nguyễn Vinh Phúc kể chuyện quay phim", l: "https://vnexpress.net/dao-dien-hinh-anh-123.html", p: d(1) }, { t: "Ca sĩ ra mắt MV mới", l: "https://vnexpress.net/ca-si-456.html", p: d(1) }])];
   const path = u.pathname;
@@ -128,6 +136,7 @@ await fs.rm(path.join(tmp, "data", "feed"), { recursive: true, force: true });
   const gp = path.join(tmp, "config", "gather.json");
   const g = JSON.parse(await fs.readFile(gp, "utf8"));
   g.feeds.push({ id: "blocked-test", name: "Blocked Test", url: "https://blocked.example/feed/", core: true });
+  g.limits = { ...(g.limits || {}), translatePerRun: 500, translateBackfill: 500 }; // every headline is translated on its first run
   await fs.writeFile(gp, JSON.stringify(g));
 }
 // Film press archive: a day file older than the retention (365 days) is deleted, a recent one is kept and merged
@@ -219,6 +228,11 @@ check(latest.filter((x) => x.i).length > 0, "thumbnails are found on pages that 
   check(kept.find((x) => x.id === "fkind000002")?.k === "BTS", "a story typed by hand (override) keeps its type");
   check(fl.length > 0 && fl.every((x) => inDays.has(x.id)), `every film press story in latest.json is in a day file (${fl.length})`);
   check(fi.keepDays === 365 && fi.days.length === files.length && fi.total === inDays.size, `film/index.json lists the days (${fi.days.length} days, ${fi.total} stories)`);
+}
+{
+  const ko = all.find((x) => /촬영감독 홍경표/.test(x.t)), ja = all.find((x) => /撮影監督インタビュー/.test(x.t));
+  check(!!ko && hits.trKo === 3 && ko.te === "Cinematographer Hong Kyung-pyo interview: how to handle light" && ko.tr === "ko" && ko.trn === 2, `a translation answer that cannot be right ("en" for a Korean headline) is tried again on later runs (${hits.trKo} requests; ${ko ? JSON.stringify({ tr: ko.tr, trn: ko.trn, te: ko.te }) : "no story"})`);
+  check(!!ja && /^EN /.test(ja.te || "") && !ja.trn, `other headlines are translated on their first run (${ja ? ja.te : "no story"})`);
 }
 const awr = runsJ.filter((r) => r.award);
 check(awr.length === runsJ.length && awr.every((r) => r.award.searched.length === Math.min(6, r.award.active)), `every run searches award-season names first (${awr.map((r) => r.award.searched.length + "/" + r.award.active).join(", ")})`);

@@ -37,5 +37,18 @@ const js = fs.readFileSync(path.join(REPO, "js/state.js"), "utf8");
 const m = /var SYND=(\{.*?\});/.exec(js);
 const site = m ? JSON.parse(m[1].replace(/(\w+):/g, '"$1":')) : null;
 check(!!site && site.domains.join() === cfg.syndication.domains.join() && site.sourcePattern === cfg.syndication.sourcePattern, "js/state.js SYND matches config/gather.json syndication");
+// Chinese headlines (no spaces between words): one outlet's copy of another's story is one cluster; two stories about
+// the same cinematographer at different events are not (30 Nov – 2 Dec 2026)
+{
+  const C = [
+    st("f0000000c01", "觀佛法表演感觸深 李屏賓：拍電影能幫助人就成功了", "信吉衛視+", "sjtv.com.tw", { n: ["Ping Bin Lee"] }),
+    st("f0000000c02", "觀佛法表演感觸深李屏賓：拍電影能幫助人就成功了| 娛樂", "中央社 CNA", "cna.com.tw", { n: ["Ping Bin Lee"] }),
+    st("f0000000c03", "倫敦臺灣電影季「臺灣出品」開幕 李屏賓訪英分享", "Yahoo新聞", "tw.news.yahoo.com", { n: ["Ping Bin Lee"] }),
+    st("f0000000c04", "李屏賓出席杜林電影節(圖)", "LINE TODAY", "today.line.me", { n: ["Ping Bin Lee"] }),
+  ];
+  clusterStories(C, now);
+  check(C[0].cl && C[0].cl === C[1].cl, "two outlets' copies of one Chinese story are one cluster");
+  check(!C[2].cl && !C[3].cl, "Chinese stories about the same cinematographer at other events are not clustered");
+}
 console.log(fail ? `Cluster test: ${fail} failures` : "Cluster test: all passed");
 process.exit(fail ? 1 : 0);
