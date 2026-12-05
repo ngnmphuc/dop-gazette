@@ -127,5 +127,13 @@ OLDDEL="node -e 'const fs=require(\"fs\");for(const f of fs.readdirSync(\"data/f
 rc=$(run M3 GATHER_CMD="$OLDDEL")
 [ "$rc" = 0 ] && [ "$(ref data)" != "$D1" ] && ! git -C "$W/remote.git" ls-tree --name-only data data/film/days/ | grep -q "$(date -u -d '-400 days' +%Y-%m-%d)" && ok "a film press day past the retention is deleted and saved" || bad "retention delete (exit $rc, archive check $(stage_of 'archive check'))"
 
+# N. main moved on to newer code after this run checked out: the run saves its data but does not publish its older
+# code over the site (the deploy of the new commit, or the next run, publishes)
+git clone -q -b main "$W/remote.git" "$W/newer" && echo "<!-- newer -->" >> "$W/newer/index.html" && git -C "$W/newer" -c user.name=t -c user.email=t@t commit -qam newer && git -C "$W/newer" push -q origin main
+P0=$(ref gh-pages)
+NEWDATA="node -e 'const fs=require(\"fs\"),f=\"data/feed/runs.json\";let r=[];try{r=JSON.parse(fs.readFileSync(f,\"utf8\"))}catch{}r.unshift({at:new Date().toISOString().replace(/\\.\\d+Z\$/,\"Z\"),req:1,fail:0,added:0,n:Math.random()});fs.writeFileSync(f,JSON.stringify(r));fs.writeFileSync(\"data/film/latest.json\",JSON.stringify(JSON.parse(fs.readFileSync(\"data/film/latest.json\",\"utf8\")).concat([])))' && $G_OK"
+rc=$(run N GATHER_CMD="$NEWDATA")
+[ "$rc" = 0 ] && [ "$(stage_of publish)" = skipped ] && grep -q "newer code" "$W/summary.md" && [ "$(ref gh-pages)" = "$P0" ] && ok "a run older than main does not publish its code over the site" || bad "older run published (exit $rc, publish $(stage_of publish))"
+
 echo "Pipeline test: $([ $fails = 0 ] && echo "all passed" || echo "$fails failures")"
 exit $((fails > 0))

@@ -196,8 +196,15 @@ fi
 HASH=$(site_fp)
 LIVE=""
 if git fetch -q origin gh-pages 2>/dev/null; then LIVE=$(git show FETCH_HEAD:site-data.txt 2>/dev/null || true); fi
+# A run that checked out main before a newer commit (deploys run in their own queue) must not publish its older
+# code over the newer site: when main has changed beyond this checkout (the watchlist aside, which award watch
+# commits itself), the run leaves publishing to the deploy or the next run.
+NEWER=""
+if git fetch -q origin main 2>/dev/null && ! git diff --quiet HEAD FETCH_HEAD -- . ':(exclude)data/watchlist.json' 2>/dev/null; then NEWER=$(git rev-parse --short FETCH_HEAD); fi
 if [ "$HASH" = "$LIVE" ]; then
   stage "publish" skipped "gh-pages already serves this data and code"
+elif [ -n "$NEWER" ]; then
+  stage "publish" skipped "main has newer code ($NEWER) than this run: the deploy or the next run publishes (data saved)"
 else
   node tests/check-js.mjs || fail "publish" "JavaScript checks failed: data saved, site not published"
   node tests/test-classify.mjs >/dev/null || fail "publish" "cinematography gate test failed: data saved, site not published"

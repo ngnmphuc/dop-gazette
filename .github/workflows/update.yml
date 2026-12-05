@@ -95,7 +95,7 @@ jobs:
         run: node scripts/test-gather.mjs
       - name: Pipeline test (gather-run failure paths on a local copy; stop on failure)
         run: |
-          git fetch -q origin data:refs/remotes/origin/data gh-pages:refs/remotes/origin/gh-pages
+          git fetch -q origin +data:refs/remotes/origin/data +gh-pages:refs/remotes/origin/gh-pages  # "+": both branches are force-pushed (data may change while a deploy runs)
           bash tests/test-pipeline.sh
       - name: Backup and restore test (backup-data.sh, restore-data.mjs on temporary copies; stop on failure)
         run: bash tests/test-backup.sh
