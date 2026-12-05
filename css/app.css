@@ -877,7 +877,7 @@ a.lab:hover{border-color:var(--brand);color:var(--brand)}
 .vtag.vser-n{text-transform:none;letter-spacing:.02em}
 /* A drawn thumbnail under a media badge or a play button (both bottom left): the outlet name moves to the right */
 .pic:has(.md) .gen-s,.vthumb .gen-s{align-self:flex-end;max-width:calc(100% - 88px)}
-@media (max-width:639px){.it.row .pic:has(.md) .gen-s{display:none}}
+@media (max-width:639px){.pic:has(.md) .gen-s{display:none}}
 .vser{display:block;margin-top:5px;padding:0;border:0;background:none;color:var(--brand);font:600 13px/1.4 var(--f-body);cursor:pointer;text-align:left}
 .vser:hover{text-decoration:underline}
 .pill.ser-on{border-color:var(--brand)}

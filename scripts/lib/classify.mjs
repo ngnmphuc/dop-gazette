@@ -202,7 +202,7 @@ export function langOf(text, fallback = "en") {
   if (/[฀-๿]/.test(s)) return "th";
   if (/[Ѐ-ӿ]/.test(s)) return "ru";
   if (/[؀-ۿ]/.test(s)) return "ar";
-  if (/[ăâđêôơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(s)) return "vi";
+  if (/[ăđơưạảấầẩẫậắằẳẵặẹẻẽếềểễệỉịọỏốồổỗộớờởỡợụủứừửữựỳỵỷỹ]/i.test(s)) return "vi";
   return fallback;
 }
 

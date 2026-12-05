@@ -256,6 +256,18 @@ server.listen(0, async () => {
     check(!lq.prompt.length, `Home: no social prompt in the Lead, Trending, Craft or top 10 latest${lq.prompt.length ? " (" + lq.prompt.join(" | ") + ")" : ""}`);
     check(lq.msn === 0, "Home: no republisher copy (MSN, Yahoo) anywhere");
     check(await p.evaluate(() => ![...document.querySelectorAll("#v-home p.x")].some((x) => /https?:\/\//.test(x.textContent))), "Home: no snippet shows a bare link");
+    {
+      // Sections of the cinematography stream leave out what the archive re-screen moved off the front
+      const offIds = new Set(Object.keys(JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/offfront.json"), "utf8")).ids || {}));
+      const leak = [];
+      for (const sec of ["cinematography", "interviews", "bts", "masterclass", "analysis"]) {
+        await go("home-" + sec, 900);
+        const ids = await p.evaluate(() => [...document.querySelectorAll("#listBody article h3 a[href^='#read-']")].map((a) => a.getAttribute("href").slice(6)));
+        ids.filter((id) => offIds.has(id)).forEach((id) => leak.push(sec + ":" + id));
+      }
+      check(leak.length === 0, `cinematography sections hold no off-front story (${leak.join(", ") || "none"})`);
+      await go("home", 600);
+    }
     // Six blocks and no story twice on Home
     const hb = await p.evaluate(() => { const ids = [...document.querySelectorAll("#v-home a[href^='#read-'], #v-home a[href^='#videos-']")].filter((a) => !a.closest(".trn") && !a.closest(".sp-st") && (a.closest("h2,h3") || a.closest(".latest") || a.classList.contains("vthumb"))).map((a) => [a.closest("article, li"), a.getAttribute("href").replace(/^#(read|videos)-/, "")]).filter((v, i, A) => A.findIndex((w) => w[0] === v[0] && w[1] === v[1]) === i).map((v) => v[1]); const dup = ids.filter((x, i) => ids.indexOf(x) !== i); return { dup: [...new Set(dup)], rule: !document.getElementById("leadRule"), wire: [...document.querySelectorAll("#wireTabs button")].map((b) => b.textContent).join("|"), blocks: ["hCraft", "hSpot", "hWatch"].filter((id) => !document.getElementById(id).hidden) }; });
     check(hb.dup.length === 0, `Home: no story shown twice${hb.dup.length ? " (" + hb.dup.join(", ") + ")" : ""}`);

@@ -154,7 +154,10 @@ function isCraft(x){if(isTech(x)||GEARISH.test(tt(x)))return false;return(CRAFT_
 // Stories of one Home sub tab: Cinematography = the cinematography stream; the craft types and Tech as before;
 // Crafts, Reviews and Box Office across both streams
 function subList(p){
-  if(p==="cinematography")return homeAll().filter(function(x){return!x.fz});
+  // Stories the archive re-screen moved off the cinematography front (offfront.json: another craft, no signal…)
+  // stay out of its sections too; they remain in Search and on cinematographers' pages
+  var on=function(x){return!(D.off&&D.off.has(x.id))};
+  if(p==="cinematography")return homeAll().filter(function(x){return!x.fz&&on(x)});
   // Film News: the film press stream (data/film), minus republished copies
   if(p==="news")return homeAll().filter(function(x){return x.fz&&!(D.offFilm&&D.offFilm.has(x.id))});
   if(p==="tech")return feedAll().filter(isTech);
@@ -163,9 +166,9 @@ function subList(p){
   if(p==="reviews")return homeAll().filter(isReview);
   if(p==="boxoffice")return homeAll().filter(isBox);
   // Interviews with people about their work: gear interviews (firmware, kits) stay in Tech, award announcements out
-  if(p==="interviews")return feedAll().filter(function(x){return inCat(x,p)&&!isShortV(x)&&vidOK(x,VID_INT)&&!/\b(firmware|gear kit|essential gear|honorees?|nominations?|line-?up)\b/i.test(tt(x))&&!(x.tg||[]).includes("gear")});
-  if(p==="bts")return feedAll().filter(function(x){return inCat(x,p)&&!isShortV(x)&&vidOK(x,VID_BTS)});
-  return feedAll().filter(function(x){return inCat(x,p)&&!isShortV(x)});
+  if(p==="interviews")return feedAll().filter(function(x){return on(x)&&inCat(x,p)&&!isShortV(x)&&vidOK(x,VID_INT)&&!/\b(firmware|gear kit|essential gear|honorees?|nominations?|line-?up)\b/i.test(tt(x))&&!(x.tg||[]).includes("gear")});
+  if(p==="bts")return feedAll().filter(function(x){return on(x)&&inCat(x,p)&&!isShortV(x)&&vidOK(x,VID_BTS)});
+  return feedAll().filter(function(x){return on(x)&&inCat(x,p)&&!isShortV(x)});
 }
 function isNotable(x){
   if(x.old||x.m==="a"||!safeUrl(x.i))return false;
@@ -344,7 +347,8 @@ var NOT_PROJ=/\breview\b|trailer|teaser|box office|recap|explained|obituary|\bdi
 function projStage(x){
   var t=tt(x)+" "+(x.te?x.t:"");
   if(NOT_PROJ.test(t)||isTech(x))return"";
-  if(/\b(wraps?|wrapped)\b(?! (?:up|party))|\bin post\b|post-?production|enters post/i.test(t))return"post";
+  // "Wraps Stalin Epic 'Kamo'" is the end of a shoot; "Wraps His Trilogy And Shines A Light…" is not
+  if(/\b(wraps?|wrapped)\b(?! (?:up|party|his|her|their|its|a\b|an\b|the (?:year|season|series|trilogy|festival)|trilogy|season|year|career))|\bin post\b|post-?production|enters post/i.test(t))return"post";
   if(/(?:begins?|began|starts?|started|kicks? off|commences?|underway|now) (?:filming|shooting|production|lensing)|(?:filming|shooting|production|lensing) (?:begins|began|starts|started|is underway|underway|kicks off)|cameras (?:roll|are rolling|rolling)|principal photography|currently (?:filming|shooting)|first[- ]look (?:at|image|photo)|set (?:photos|images)/i.test(t))return"shooting";
   if(/pre-?production|prepping|casting (?:begins|call|underway)|in (?:final )?talks|joins? (?:the )?cast|(?:to |will |set to )?(?:co-)?stars? in\b|to (?:co-)?star\b|tapped to (?:shoot|lens|star)|set to (?:star|shoot|lens)|lands? (?:lead|the lead|role)|boards? |adds? .{0,40}to (?:the )?cast|rounds? out (?:the )?cast|(?:sets?|cast) (?:series )?(?:regulars|leads?|ensemble)/i.test(t))return"pre";
   if(/to (?:direct|helm|write and direct)\b|will (?:direct|helm)\b|set to (?:direct|helm)|(?:sets?|unveils?|reveals?|announces?|lines? up|plots?|readies) (?:his |her |their )?(?:next|new) (?:film|feature|movie|project)|next (?:film|feature|movie|project)|in (?:the )?works|in development|develop(?:s|ing)\b|greenlit|green-?lights?|re-?teams?|reunites? with|teams? (?:up )?(?:on|for|with)|attached to|adaptation of|to adapt|adapting|(?:acquires?|options?|nabs?|lands?|wins?) .{0,30}(?:rights|book|novel|script|spec)|sets? .{0,50}(?:film|movie|feature|adaptation|drama|thriller|comedy|horror|documentary|biopic)\b/i.test(t))return"announced";
