@@ -5,3 +5,4 @@
 /data/festivals-cache.json
 /data/live.json
 /data/live-eval.json
+node_modules/

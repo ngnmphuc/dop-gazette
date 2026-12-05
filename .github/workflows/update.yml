@@ -106,6 +106,10 @@ jobs:
           node tests/smoke.cjs "$RUNNER_TEMP/gazette-site"
       - name: "Hostile feed data test (markup and javascript: URLs in stories never run; stop on failure)"
         run: node tests/xss.cjs "$RUNNER_TEMP/gazette-site"
+      - name: Accessibility test (axe-core, WCAG A/AA, dark and light themes; stop on serious issues)
+        run: |
+          npm i --no-save --no-audit --no-fund axe-core@4.10.2 >/dev/null
+          node tests/a11y.cjs "$RUNNER_TEMP/gazette-site"
       - name: Publish to the gh-pages branch
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
