@@ -5,7 +5,7 @@
 # Scenarios: a normal run publishes and records the data fingerprint; a second run skips publishing; the gather
 # step crashing, the data branch not fetchable, the archive shrinking and the smoke test failing all end in failure
 # with the data branch (and gh-pages) untouched; festivals failing is "partial" and keeps the previous file; a
-# gh-pages that serves other data (an earlier publish failed) is republished.
+# gh-pages that serves other data (an earlier publish failed) or older code (a deploy never ran) is republished.
 set -uo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 W=$(mktemp -d)
@@ -79,6 +79,11 @@ rc=$(run F2 GATHER_CMD="node -e 'const fs=require(\"fs\");const f=\"data/feed/da
 git clone -q -b gh-pages "$W/remote.git" "$W/ghp" && echo "0000" > "$W/ghp/site-data.txt" && git -C "$W/ghp" add -A && git -C "$W/ghp" -c user.name=t -c user.email=t@t commit -qm stale && git -C "$W/ghp" push -qf origin HEAD:gh-pages
 rc=$(run G)
 [ "$rc" = 0 ] && [ "$(stage_of publish)" = ok ] && [ "$(git -C "$W/remote.git" show gh-pages:site-data.txt)" != "0000" ] && ok "stale gh-pages is republished on the next run" || bad "stale gh-pages (exit $rc, publish $(stage_of publish))"
+
+# G2. gh-pages serves this data but older code (a deploy from main never ran): republished with the new code
+git -C "$W/ghp" fetch -q origin gh-pages && git -C "$W/ghp" reset -q --hard FETCH_HEAD && sed -i 's/code:.*/code:000000000000/' "$W/ghp/site-data.txt" && git -C "$W/ghp" add -A && git -C "$W/ghp" -c user.name=t -c user.email=t@t commit -qm oldcode && git -C "$W/ghp" push -qf origin HEAD:gh-pages
+rc=$(run G2)
+[ "$rc" = 0 ] && [ "$(stage_of publish)" = ok ] && ! git -C "$W/remote.git" show gh-pages:site-data.txt | grep -q "code:000000000000" && grep -q "data unchanged" "$W/summary.md" && ok "gh-pages with older code is republished (data unchanged)" || bad "older code on gh-pages (exit $rc, publish $(stage_of publish))"
 
 # H. smoke test fails: failure, gh-pages untouched
 git -C "$W/ghp" fetch -q origin gh-pages && git -C "$W/ghp" reset -q --hard FETCH_HEAD && echo "1111" > "$W/ghp/site-data.txt" && git -C "$W/ghp" add -A && git -C "$W/ghp" -c user.name=t -c user.email=t@t commit -qm stale2 && git -C "$W/ghp" push -qf origin HEAD:gh-pages

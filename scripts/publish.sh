@@ -22,7 +22,7 @@ node scripts/build-static.mjs "$SITE"
 [ -f "$SITE/data/live.json" ] || echo '{"v":1,"updatedAt":null,"live":false,"events":[]}' > "$SITE/data/live.json"
 # Fingerprint of the data published (see scripts/site-paths.sh)
 source scripts/site-paths.sh
-site_hash > "$SITE/site-data.txt"
+site_fp > "$SITE/site-data.txt"
 # Version stamp (no bundler): every module and stylesheet URL gets ?v=<commit>, so a browser never mixes a new
 # page with modules it cached from the previous deploy (a missing export would stop the whole page).
 V=$(git rev-parse --short HEAD 2>/dev/null || date +%s)

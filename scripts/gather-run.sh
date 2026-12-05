@@ -18,7 +18,7 @@ cd "$(dirname "$0")/.."
 git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 DATA_PATHS=(data/feed data/film data/festivals.json data/festivals-cache.json data/live.json data/live-eval.json)
-# What a reader sees (SITE_PATHS) and its fingerprint (site_hash): scripts/site-paths.sh
+# What a reader sees (SITE_PATHS, CODE_PATHS) and its fingerprint (site_fp): scripts/site-paths.sh
 source scripts/site-paths.sh
 TMP="${RUNNER_TEMP:-/tmp}"
 
@@ -150,11 +150,11 @@ else
 fi
 
 # ---------- 5. publish ----------
-HASH=$(site_hash)
+HASH=$(site_fp)
 LIVE=""
 if git fetch -q origin gh-pages 2>/dev/null; then LIVE=$(git show FETCH_HEAD:site-data.txt 2>/dev/null || true); fi
 if [ "$HASH" = "$LIVE" ]; then
-  stage "publish" skipped "gh-pages already serves this data"
+  stage "publish" skipped "gh-pages already serves this data and code"
 else
   node tests/check-js.mjs || fail "publish" "JavaScript checks failed: data saved, site not published"
   node tests/test-classify.mjs >/dev/null || fail "publish" "cinematography gate test failed: data saved, site not published"
@@ -166,6 +166,7 @@ else
   if [ "$RUN_MODE" = "live" ]; then export SMOKE_QUICK=1; fi
   bash -c "${SMOKE_CMD:-node tests/smoke.cjs $TMP/gazette-site}" || fail "publish" "smoke test failed: data saved, site not published (the next run retries)"
   bash scripts/publish.sh || fail "publish" "push to gh-pages failed"
-  stage "publish" ok "${LIVE:+replaced ${LIVE:0:8}, }data ${HASH:0:8}"
+  why="data ${HASH:0:8}"; [ "${LIVE%% *}" = "${HASH%% *}" ] && why="code ${HASH##*code:} (data unchanged)"
+  stage "publish" ok "${LIVE:+replaced ${LIVE:0:8}, }$why"
 fi
 summary
