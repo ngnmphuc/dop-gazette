@@ -795,7 +795,7 @@ a.lab:hover{border-color:var(--brand);color:var(--brand)}
 .fx.lk{gap:6px 8px}
 .fx.lk a{display:inline-block;padding:3px 9px;border:var(--bd);border-radius:999px;white-space:nowrap;color:var(--head)}
 .fx.lk a:hover{border-color:var(--brand);color:var(--brand);text-decoration:none}
-.uplist .up-b a{white-space:nowrap}
+.uplist .up-b a{display:inline-block;max-width:100%}
 /* Podcasts on phones: the action goes under the text instead of squeezing the title */
 @media (max-width:640px){
   .ep{grid-template-columns:56px minmax(0,1fr);grid-template-areas:"art main" ". act"}
