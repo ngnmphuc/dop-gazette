@@ -2,23 +2,8 @@
 // ES module, loaded by index.html without a build step.
 import { $, D, G, TECH_LABEL, LANG, PLAY_SVG, catCrumb, catHref, catOfItem, dmy, esc, feedAll, findFeed, getJSON, host, loaded, nk, safeUrl, saveBtn, saved, slug, ts, tt, tx, ui } from "./state.js";
 import { everyAll, justIn, latestLi, loadDay, metaHTML, origHTML, rowHTML } from "./feed.js";
-import { dopsOf } from "./archive.js";
 import { PAUSE_SVG, fmtT, pl, posGet } from "./media.js";
 
-
-/* ---------- picks, story page ---------- */
-function renderArticle(id){
-  var a=D.arts.filter(function(x){return x.id===id})[0],box=$("artBox");
-  $("artSide").innerHTML=justIn("");
-  if(!a){box.innerHTML='<p class="empty">'+(loaded?"This story was not found; the link may be out of date.":"Loading…")+'</p><p><a href="#home">← Back to the front page</a></p>';return}
-  var url=safeUrl(a.url),ds=dopsOf(a);
-  var facts=[["DoP",ds.map(function(n){return'<a href="#dop-'+slug(n)+'">'+esc(n)+"</a>"}).join(", ")||esc(a.dop)],["Speaker",esc(a.voice)],["Award",esc(a.award)],["Work",esc(a.work)],["Country",esc(a.country)]].filter(function(x){return x[1]});
-  var dt=String(a.date||""),dateTxt=!dt?"Date not given":/^\d/.test(dt)?"Published "+dt:dt;
-  var kindTxt2={Direct:"First-hand source",Secondary:"Secondary analysis"}[a.kind]||a.kind;
-  var meta=["<span>"+esc(a.source)+"</span>","<span>"+esc(dateTxt)+"</span>",a.duration?"<span>"+esc(a.duration)+"</span>":"",a.lang?"<span>"+esc(a.lang)+"</span>":"",kindTxt2?"<span>"+esc(kindTxt2)+"</span>":"",'<span class="ok-tag">Checked</span>'].join("");
-  var dopFeed=feedAll().filter(function(x){return(x.n||[]).some(function(n){return ds.indexOf(n)>-1})}).slice(0,5);
-  box.innerHTML='<article class="art"><nav class="crumb" aria-label="Breadcrumb"><a href="#home">Home</a> › <a href="#archive-picks">Editor\'s Picks (Archived)</a></nav><h1>'+esc(a.title||"Untitled")+'</h1><div class="meta">'+meta+"</div>"+(a.dek?'<p class="lede">'+esc(a.dek)+"</p>":"")+(facts.length?'<dl class="facts">'+facts.map(function(x){return"<dt>"+x[0]+"</dt><dd>"+x[1]+"</dd>"}).join("")+"</dl>":"")+'<div class="art-body">'+(a.points||[]).map(function(p){return"<p>"+esc(p)+"</p>"}).join("")+"</div>"+(a.gear?'<div class="spec"><b>Camera · lenses · format</b><span>'+esc(a.gear)+"</span></div>":"")+'<div class="actions">'+(url?'<a class="cta" href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Read / watch the original at '+esc(a.source||host(url))+" ↗</a>":"")+saveBtn("a",a.id,true)+'</div><div class="verify"><b>How it was checked:</b> '+esc(a.verify||"Not recorded.")+(a.statusNote?"<br><b>Note:</b> "+esc(a.statusNote):"")+"</div>"+(dopFeed.length?'<section class="rel"><h2 class="box-h"><span>More news about '+esc(ds[0]||"this DoP")+"</span></h2>"+dopFeed.map(function(x){return rowHTML(x,false,true)}).join("")+"</section>":"")+"</article>";
-}
 
 /* ---------- reader: stories open inside the site ----------
    Videos play in the page (YouTube, Vimeo), podcast episodes in an audio player (Apple Podcasts embed when
@@ -385,4 +370,4 @@ function rdCachePut(id,r){
   }).catch(function(){});
 }
 
-export { rdPref, rdApply, rdSet, rdTools, rdProgress, rdStep, briefHTML, renderArticle, RD_LIB, PURIFY_LIB, RD_KEY, JINA, RD_TIMEOUT, JINA_TIMEOUT, GTX, RD_REMOVE, NOT_WP, rdLib, rdMem, rdItem, rdHunt, od, ytId, vimeoId, appleEmbed, httpsUrl, langOfItem, frameHTML, mediaHTML, renderRead, idShard, huntStory, notFoundHTML, rdLede, loadText, tfetch, fetchText, anyOf, wpApi, decodeEnt, tryWp, loadReadability, tryJina, RD_TAG, RD_SKIP, RD_INLINE, absUrl, imgSrc, embedEl, rdWalk, RD_JUNK, rdTidy, PURIFY_TAGS, PURIFY_ATTR, PLAYER_SRC, purifyHooked, purify, sanitize, purifyLib, loadPurify, rdWords, showText, showFail, gtx, rdBlocks, rdTranslate, rdShowTr, RD_MAX, RD_BYTES, rdDbP, rdDb, rdLsAll, rdLsPut, rdUnpack, rdCacheGet, rdCachePut };
+export { rdPref, rdApply, rdSet, rdTools, rdProgress, rdStep, briefHTML, RD_LIB, PURIFY_LIB, RD_KEY, JINA, RD_TIMEOUT, JINA_TIMEOUT, GTX, RD_REMOVE, NOT_WP, rdLib, rdMem, rdItem, rdHunt, od, ytId, vimeoId, appleEmbed, httpsUrl, langOfItem, frameHTML, mediaHTML, renderRead, idShard, huntStory, notFoundHTML, rdLede, loadText, tfetch, fetchText, anyOf, wpApi, decodeEnt, tryWp, loadReadability, tryJina, RD_TAG, RD_SKIP, RD_INLINE, absUrl, imgSrc, embedEl, rdWalk, RD_JUNK, rdTidy, PURIFY_TAGS, PURIFY_ATTR, PLAYER_SRC, purifyHooked, purify, sanitize, purifyLib, loadPurify, rdWords, showText, showFail, gtx, rdBlocks, rdTranslate, rdShowTr, RD_MAX, RD_BYTES, rdDbP, rdDb, rdLsAll, rdLsPut, rdUnpack, rdCacheGet, rdCachePut };

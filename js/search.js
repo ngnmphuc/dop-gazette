@@ -3,7 +3,6 @@
 import { $, G, CATS, D, KIND_LABEL, LANG, TECH_LABEL, TECH_TAGS, dayKey, dmy, esc, feedAll, festFilms, fhay, filmAll, findFeed, ft, getJSON, norm, plural, ts, ui } from "./state.js";
 import { rowHTML } from "./feed.js";
 import { wlNames } from "./watchlist.js";
-import { pickRow } from "./archive.js";
 import { dopLinks, fShort, genreHTML, posterHTML } from "./festivals.js";
 
 
@@ -158,16 +157,15 @@ function renderSearch(){
   if(!R.length&&terms.length>=3){need=terms.length-1;close=true;collect()}
   var by=f.sort==="p"?function(a,b){return sxDate(b.e,"p")-sxDate(a.e,"p")}:f.sort==="d"?function(a,b){return sxDate(b.e,"d")-sxDate(a.e,"d")}:function(a,b){return b.s-a.s||sxDate(b.e,"p")-sxDate(a.e,"p")};
   R.sort(by);
-  var A=terms.length?D.arts.filter(function(a){var h=tok([a.dop,a.title,a.work,a.source,a.dek,(a.points||[]).join(" ")].join(" "));return terms.every(function(t){return h.indexOf(t)>-1})}):[];
   var FF=terms.length?festFilms().filter(function(h){var x=h.f,hh=tok([x.t,x.o,(x.dir||[]).join(" "),(x.dop||[]).join(" "),(x.g||[]).join(" "),h.e.name].join(" "));return terms.every(function(t){return hh.indexOf(t)>-1})}).slice(0,40):[];
   var FN=terms.length?filmAll().filter(function(x){var hh=tok(fhay(x));return terms.every(function(t){return hh.indexOf(t)>-1})}):[];
   var partial=SX&&(SX.failed.length||SX.rest.length||SX.noIndex);
-  $("searchCount").textContent=plural(R.length,"story","stories")+(partial?" so far":"")+(FF.length?", "+plural(FF.length,"festival film","festival films"):"")+(FN.length?", "+plural(FN.length,"film news story","film news stories"):"")+(A.length?", "+plural(A.length,"pick","picks"):"");
+  $("searchCount").textContent=plural(R.length,"story","stories")+(partial?" so far":"")+(FF.length?", "+plural(FF.length,"festival film","festival films"):"")+(FN.length?", "+plural(FN.length,"film news story","film news stories"):"");
   var closeNote=close&&R.length?'<p class="sm">No story has every word; these have all but one.</p>':"";
   var shown=closeNote+R.slice(0,ui.slim).map(function(r){return sxRow(sxItem(r.e),r.e)}).join("");
   var more=R.length>ui.slim?'<button type="button" class="more-btn" id="sxMore">Show '+Math.min(SPAGE,R.length-ui.slim)+" more of "+(R.length-ui.slim)+"</button>":"";
   var ff=FF.length?'<h2 class="box-h mt"><span>At the festivals &amp; awards</span></h2><ul class="films">'+FF.map(function(h){var x=h.f;return'<li class="film'+((x.won||[]).length?" won":"")+'">'+posterHTML(x)+'<div class="fb"><h3>'+esc(x.t)+(x.o?'<span class="orig">'+esc(x.o)+"</span>":"")+"</h3>"+genreHTML(x)+'<div class="cr"><span><em>Festival</em><a href="#festival-'+esc(h.e.id)+'">'+esc(fShort(h.e))+"</a></span>"+((x.dir||[]).length?"<span><em>Director</em>"+esc(x.dir.join(", "))+"</span>":"")+"<span><em>Cinematographer</em>"+((x.dop||[]).length?dopLinks(x.dop):'<span class="na">not listed</span>')+"</span></div></div></li>"}).join("")+"</ul>":"";
-  $("searchBody").innerHTML=(R.length?'<div class="sx-list">'+shown+"</div>"+more:'<p class="empty">No stories match'+(partial?" in the part of the archive loaded so far":"")+". Try fewer words or remove a filter.</p>")+ff+(FN.length?'<h2 class="box-h mt"><span>Film News</span><a href="#film">All ›</a></h2>'+FN.slice(0,30).map(function(x){return rowHTML(x,true,true)}).join(""):"")+(A.length?'<h2 class="box-h mt"><span>Editor\'s Picks (Archived)</span></h2>'+A.map(pickRow).join(""):"");
+  $("searchBody").innerHTML=(R.length?'<div class="sx-list">'+shown+"</div>"+more:'<p class="empty">No stories match'+(partial?" in the part of the archive loaded so far":"")+". Try fewer words or remove a filter.</p>")+ff+(FN.length?'<h2 class="box-h mt"><span>Film News</span><a href="#film">All ›</a></h2>'+FN.slice(0,30).map(function(x){return rowHTML(x,true,true)}).join(""):"");
   $("searchBody").querySelectorAll(".sx-list h3, .sx-list .x").forEach(function(el){hlEl(el,terms)});
 }
 // A result row: the usual story row, plus the research labels from the index (marked as automatic)

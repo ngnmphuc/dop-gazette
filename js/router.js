@@ -6,7 +6,7 @@ import { findName } from "./watchlist.js";
 import { renderArchive } from "./archive.js";
 import { loadSearchIndex, renderSearch } from "./search.js";
 import { festList, renderFestival, renderFestivals, renderFilms } from "./festivals.js";
-import { renderArticle, renderRead } from "./reader.js";
+import { renderRead } from "./reader.js";
 import { renderPods, renderReels, rl, rlLeave } from "./media.js";
 import { renderSaved, renderScope } from "./sources.js";
 
@@ -14,8 +14,8 @@ import { renderSaved, renderScope } from "./sources.js";
 /* ---------- frame ---------- */
 function catsPresent(){var F=feedAll();return CATS.filter(function(c){return F.some(function(x){return inCat(x,c[0])})})}
 // Navigation. Primary row: five pages (Home holds the sub tabs: News, Interviews, BTS, Masterclass, Analysis,
-// Film Projects, Tech); Search and Saved pinned at the right. Archive, Editor's Picks, Sources and the Gather Log
-// are in the footer.
+// Film Projects, Tech); Search and Saved pinned at the right. The Archive opens from Search ("Browse by date");
+// Sources has no link (#sources).
 var NAV=[["home","Home"],["films","Trending Films"],["festivals","Festivals & Awards"],["watchlist","Watchlist"],["videos","Videos"],["podcasts","Podcasts"]];
 var SAVED_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>';
 function filmCatLabel(c){return c==="industry"?"Film Industry":catLabel(c)}
@@ -26,7 +26,7 @@ function navKey(){
   if(v==="festivals"||v==="festival")return"festivals";
   if(v==="films")return"films";
   if(v==="pods")return"podcasts";
-  return{reels:"videos",search:"search",saved:"saved",archive:"archive",picks:"archive",article:"archive",scope:"sources"}[v]||"";
+  return{reels:"videos",search:"search",saved:"saved",archive:"archive",scope:"sources"}[v]||"";
 }
 function renderNav(){
   var key=navKey(),sig=key+"#"+saved.length;
@@ -34,7 +34,6 @@ function renderNav(){
   G.navSig=sig;
   $("navIn").innerHTML=NAV.map(function(n){return'<a href="#'+n[0]+'"'+(key===n[0]?' aria-current="page"':"")+">"+esc(n[1])+"</a>"}).join("");
   $("navUtil").innerHTML='<a href="#search"'+(key==="search"?' aria-current="page"':"")+' aria-label="Search">'+SEARCH_SVG+'<span class="lbl">Search</span></a><a href="#saved"'+(key==="saved"?' aria-current="page"':"")+' aria-label="'+esc("Saved"+(saved.length?", "+plural(saved.length,"story","stories"):""))+'">'+SAVED_SVG+'<span class="lbl">Saved</span>'+(saved.length?'<span class="cnt">'+(saved.length>99?"99+":saved.length)+"</span>":"")+"</a>";
-  document.querySelectorAll("#footLinks a").forEach(function(a){if(a.getAttribute("href")==="#"+key)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
 }
 // Home's sub tabs: a link per tab; the one on links back to Home
 function pillsHTML(cur){
@@ -83,7 +82,7 @@ function parseHash(){
   if((m=/^muc-(.+)$/.exec(h)))h="section-"+(CAT_LEGACY[m[1]]||m[1]);
   if((m=/^bai-(.+)$/.exec(h)))h="story-"+m[1];
   if(!h||h==="home")return{v:"home"};
-  if((m=/^story-(.+)$/.exec(h)))return{v:"article",p:m[1]};
+  if(/^story-/.test(h))return{v:"archive",canon:"archive"};
   if((m=/^read-(.+)$/.exec(h)))return{v:"read",p:m[1]};
   if((m=/^(?:videos|reels)-(.+)$/.exec(h)))return{v:"reels",p:m[1]};
   // Home and its sub tabs (#home-news, #home-interviews … #home-tech); #home-all lists every story
@@ -107,8 +106,8 @@ function parseHash(){
   if((m=/^festival-(.+)$/.exec(h)))return{v:"festival",p:m[1]};
   // The gather log lives in Sources › Pipeline health (old #log / #gather-log links open it there)
   if(h==="sources-health"||h==="health"||h==="pipeline"||h==="log"||h==="gather-log"||h==="nhat-ky")return{v:"scope",p:"health",canon:h==="sources-health"?"":"sources-health"};
-  // Editor's Picks (no longer updated) live in the Archive: old #picks links open it with that filter on
-  if(h==="picks"||h==="archive-picks")return{v:"archive",picks:true,canon:h==="picks"?"archive-picks":""};
+  // Editor's Picks were removed: old links open the Archive
+  if(h==="picks"||h==="archive-picks")return{v:"archive",canon:"archive"};
   var simple={films:"films","trending-films":"films",podcasts:"pods",watchlist:"watch",festivals:"festivals",archive:"archive",saved:"saved",sources:"scope",methodology:"scope",search:"search"};
   return simple[h]?{v:simple[h]}:{v:"home"};
 }
@@ -130,7 +129,6 @@ function renderView(){
   else if(v==="festivals")renderFestivals();
   else if(v==="films")renderFilms();
   else if(v==="festival")renderFestival(r.p);
-  else if(v==="article")renderArticle(r.p);
   else if(v==="read")renderRead(r.p);
   else if(v==="reels")renderReels(r.p);
   else if(v==="pods")renderPods();
@@ -138,8 +136,8 @@ function renderView(){
   else if(v==="archive")renderArchive();
   else if(v==="saved")renderSaved();
   else if(v==="scope")renderScope();
-  var t={home:"",films:"Trending Films",latest:"All stories",tech:"Tech",reels:"Videos",pods:"Podcasts",festivals:"Festivals & Awards",picks:"Editor's Picks",search:"Search",archive:"Archive",saved:"Saved",scope:"Sources & Methodology",watch:"Watchlist"}[r.v];
-  if(r.v==="latest"&&r.p)t=pillLabel(r.p);else if(r.v==="dop")t=findName(r.p);else if(r.v==="festival"){var e=festList().filter(function(x){return x.id===r.p})[0];t=e?e.edition:"Festivals & Awards"}else if(r.v==="article"){var a=D.arts.filter(function(x){return x.id===r.p})[0];t=a?a.title:""}else if(r.v==="read"){var fx=findFeed(r.p);t=fx?tt(fx):"Story"}
+  var t={home:"",films:"Trending Films",latest:"All stories",tech:"Tech",reels:"Videos",pods:"Podcasts",festivals:"Festivals & Awards",search:"Search",archive:"Archive",saved:"Saved",scope:"Sources & Methodology",watch:"Watchlist"}[r.v];
+  if(r.v==="latest"&&r.p)t=pillLabel(r.p);else if(r.v==="dop")t=findName(r.p);else if(r.v==="festival"){var e=festList().filter(function(x){return x.id===r.p})[0];t=e?e.edition:"Festivals & Awards"}else if(r.v==="read"){var fx=findFeed(r.p);t=fx?tt(fx):"Story"}
   document.title=t?t+" · The DoP Gazette":"The DoP Gazette";
 }
 function refresh(){renderNav();renderTicker();renderView();renderChrome()}
@@ -171,7 +169,6 @@ function route(first){
   if(ui.r.v==="dop"||ui.r.v==="watch")ensureScopeData();
   if(back&&SCR[curKey()].lim)ui.lim=Math.max(ui.lim,SCR[curKey()].lim);
   ui.awScroll=!!ui.r.awards;
-  if(ui.r.v==="archive")ui.amode=ui.r.picks?"a":(prev.v==="archive"?ui.amode:"f");
   refresh();
   if(back){restoreScroll(back);return}
   if(!first){

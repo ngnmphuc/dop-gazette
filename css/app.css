@@ -206,7 +206,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .empty{margin:0;padding-block:24px;font-size:15px;line-height:1.6;color:var(--mute);max-width:62ch}
 .ok-tag{display:inline-block;padding:2px 7px;border:1px solid var(--ok);border-radius:999px;font:600 11px/1.2 var(--f-body);color:var(--ok)}
 
-/* story page (editor's picks) */
+/* story page */
 .artwrap{display:grid;gap:30px;padding-block:18px 6px}
 @media (min-width:1000px){.artwrap{grid-template-columns:minmax(0,1fr) 320px}}
 .art{max-width:740px;min-width:0}
@@ -360,7 +360,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .pl-rate{border:1px solid var(--line)}
 @media (min-width:900px){.player{grid-template-columns:auto minmax(160px,260px) auto minmax(0,1fr) auto;grid-template-areas:"art meta ctl seek x";padding-block:10px calc(10px + env(safe-area-inset-bottom,0px))}}
 /* Room under the page for what is fixed at the bottom: the podcast player (its measured height, --player-offset)
-   and the owner's "Admin mode · Exit" bar, so neither covers Show more, paging or the footer links */
+   and the owner's "Admin mode · Exit" bar, so neither covers Show more, paging or the footer */
 .foot{padding-bottom:calc(30px + var(--player-offset) + var(--admin-offset)) !important}
 :root.admin{--admin-offset:48px}
 body.has-player .toast{bottom:calc(126px + env(safe-area-inset-bottom,0px))}
@@ -428,16 +428,10 @@ td.n{font-family:var(--f-mono)}
 /* footer, toast */
 .foot{margin-top:46px;background:var(--foot);color:var(--foot-ink);padding-block:26px 30px}
 .foot .wrap{display:grid;gap:18px}
-@media (min-width:760px){.foot .wrap{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}}
 .foot .logo{color:var(--foot-ink)}
 .foot p{margin:10px 0 0;font-size:13px;line-height:1.6;color:var(--foot-mute);max-width:60ch}
 .foot a{color:var(--foot-ink)}
-.fl-links{display:flex;flex-wrap:wrap;align-items:center;align-content:start;gap:6px 0}
-.fl-links a{padding:4px 0;font:600 13.5px/1.3 var(--f-body);color:var(--foot-ink);text-decoration:none}
-.fl-links a:hover,.fl-links a[aria-current]{color:var(--foot-hi);text-decoration:underline}
-.fl-links a+a::before{content:"•";display:inline-block;margin:0 12px;color:var(--foot-mute);text-decoration:none}
-@media (min-width:760px){.fl-links{justify-content:flex-end}}
-.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:40;transform:translateX(-50%);max-width:calc(100% - 32px);display:flex;align-items:center;gap:8px;padding:11px 16px;border:0;border-radius:999px;background:var(--head);color:var(--bg);font:600 13.5px/1.3 var(--f-body);box-shadow:0 6px 24px rgba(0,0,0,.25);cursor:pointer;text-align:left}
+@media (min-width:760px){.toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:40;transform:translateX(-50%);max-width:calc(100% - 32px);display:flex;align-items:center;gap:8px;padding:11px 16px;border:0;border-radius:999px;background:var(--head);color:var(--bg);font:600 13.5px/1.3 var(--f-body);box-shadow:0 6px 24px rgba(0,0,0,.25);cursor:pointer;text-align:left}
 @media (prefers-reduced-motion:reduce){.arrive{animation:none}}
 
 /* festivals */

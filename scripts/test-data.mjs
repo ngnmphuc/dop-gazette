@@ -141,7 +141,7 @@ const fest = json(D("festivals.json")); // required: the Festivals & Awards page
 if (fest) { for (const e of shapeErrors(fest)) fail("festivals.json: " + e); if ((fest.warnings || []).length) warn("festivals: " + fest.warnings.join("; ")); }
 
 // 6. Hand-kept data on main
-for (const f of ["watchlist.json", "articles.json"]) { const v = json(D(f), false); if (f === "watchlist.json" && v && !Array.isArray(v.names)) fail("watchlist.json has no names list"); }
+for (const f of ["watchlist.json"]) { const v = json(D(f), false); if (f === "watchlist.json" && v && !Array.isArray(v.names)) fail("watchlist.json has no names list"); }
 
 console.log(`Data tests: ${dayFiles.length} days, ${records} records, ${byId.size} stories · ${fails.length} failures, ${warns.length} warnings`);
 for (const w of warns.slice(0, 25)) console.log("  warning: " + w);

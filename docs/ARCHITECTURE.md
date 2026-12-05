@@ -6,7 +6,7 @@ Trang tĩnh trên GitHub Pages (nhánh `gh-pages`), không có máy chủ riêng
 
 | Nhánh | Nội dung |
 |---|---|
-| `main` | Code (`index.html`, `css/app.css`, `js/*.js`, `sw.js`, `scripts/`, `tests/`), cấu hình (`config/`), dữ liệu sửa tay (`data/watchlist.json`, `data/articles.json` = Editor's Picks…) |
+| `main` | Code (`index.html`, `css/app.css`, `js/*.js`, `sw.js`, `scripts/`, `tests/`), cấu hình (`config/`), dữ liệu sửa tay (`data/watchlist.json`, `data/sources.json`: danh sách nguồn gốc để tự tìm RSS) |
 | `data` | Dữ liệu gom tự động: `data/feed/**`, `data/film/**`, `data/festivals.json`, `data/festivals-cache.json`. Orphan, luôn 1 commit |
 | `gh-pages` | Trang đã dựng: `main` + dữ liệu từ `data` |
 
@@ -20,7 +20,7 @@ Không bundler, không dependency khi chạy: `index.html` (khung HTML, view nà
 | `router.js` | Khung trang, thanh điều hướng, định tuyến hash, ẩn/`inert` view; HTML tĩnh chỉ có 1 `<h1>` (tiêu đề các view khác là `h2[data-h1]`, `promoteH1` đổi thành `h1` cho view đang hiện) |
 | `feed.js` | Thẻ tin, trang chủ 6 khối (Lead/Trending theo cụm `cl`, "Also covered by (N)"; Craft & technique; Latest news All/Cinematography/Film news; DoP spotlight; Watch & listen + Festivals), các sub tab, `isLowQ` (tin chất lượng thấp không lên đầu) |
 | `watchlist.js` | Bảng Watchlist, trang từng DoP (`dop-stats.json`) |
-| `archive.js` | Archive theo năm/tháng/ngày, Editor's Picks (Archived) |
+| `archive.js` | Archive theo năm/tháng/ngày (mở từ tab Browse by date của Search) |
 | `search.js` | Search: tải chỉ mục tháng (mới trước, 2 request cùng lúc), gợi ý, lịch sử, chip nhanh, Advanced filters, trạng thái trên địa chỉ `#search?…`, tô sáng, hub `#topic-…`, độ phủ, Retry |
 | `festivals.js` | Festivals & Awards |
 | `reader.js` | Trang đọc: WordPress API / Jina Reader chạy đua, giới hạn cứng 16 s, lọc 2 lớp + DOMPurify (cả lúc hiển thị), cache IndexedDB, thẻ dự phòng có Editorial brief, A−/A+, Light/Sepia/Dark, thanh tiến độ, J/K/S/Esc, Related coverage |
@@ -58,9 +58,13 @@ Job báo đỏ khi có công đoạn **failed**; **partial** vẫn xanh nhưng c
 
 ## Dựng trang (`scripts/publish.sh`)
 
-- `scripts/build-rss.mjs`: `feed.xml` và `rss.xml` (100 tin quay phim), `rss-interviews.xml`, `rss-podcasts.xml`, `rss-gear.xml` (50 tin); xếp theo thời gian hiệu lực, bỏ bản republisher và tin ẩn. Link ở `<head>` và footer.
+- `scripts/build-rss.mjs`: `feed.xml` và `rss.xml` (100 tin quay phim), `rss-interviews.xml`, `rss-podcasts.xml`, `rss-gear.xml` (50 tin); xếp theo thời gian hiệu lực, bỏ bản republisher và tin ẩn. Link ở `<head>` (footer không có danh sách link).
 - `scripts/build-static.mjs`: trang chia sẻ `s/<id>.html` (tin 30 ngày, NewsArticle), `dop/<slug>.html` (Person), `film/<slug>.html` (Movie), mỗi trang có canonical, Open Graph, Twitter card, JSON-LD và chuyển ngay sang `#hash` (meta refresh + `location.replace`); `sitemap.xml` liệt kê chúng; `index.html` nhận 15 tin mới nhất của cả hai luồng (bỏ podcast, Shorts, republisher, tin chất lượng thấp, tin quá 7 ngày) dạng vạch ngày + hàng tin như trang thật, kèm JSON-LD CollectionPage/NewsMediaOrganization.
 - **Thời gian hiệu lực** (dùng ở trang, chỉ mục, snapshot, RSS): ngày đăng `p` nhưng không quá giờ gom `at`; không có `p` thì dùng `at`.
+
+## Ảnh đại diện
+
+Ảnh trong RSS, og:image ở trang gốc, ảnh YouTube, ảnh bìa podcast. Trang chặn máy chủ GitHub (theasc.com, afcinema.com…) được đọc lại qua Jina Reader (HTML đã dựng: og:image, không có thì ảnh đầu tiên trong bài), tối đa `ogReaderPerRun` (8) lượt mỗi lần gom, cách nhau 3,5 s. `ni` đếm số lần thất bại; tin được thử tối đa 3 lần qua các lượt sau. Trang hiện ảnh vẽ (`genPic`) khi tin không có ảnh hoặc ảnh tải lỗi.
 
 ## Sửa tay và luật lọc
 
@@ -98,7 +102,7 @@ Lấy dữ liệu nhánh `data` → dựng lại chỉ mục (`scripts/build-ind
 - `data/feed/days/YYYY-MM-DD.json`: bản ghi theo ngày gom (nguồn gốc của mọi thứ, chỉ tăng).
 - `data/feed/id-map/<x>.json` (16 file): mã tin → ngày, theo chữ số hex thứ 2 của mã. Mở `#read-<id>` cũ bằng 2 request.
 - `data/feed/dop-stats.json`: `{v: 1, days, first, last, dops: {<slug tên>: {name, totalStories, latestPublishedAt, latestStoryId, latestTitle, watch?}}}`. Tính trên toàn bộ Archive cho mọi DoP được nhắc tên và mọi tên trong watchlist (kể cả khi chưa có tin); `latestPublishedAt` là ngày đăng, hoặc giờ gom khi nguồn không ghi ngày hay ghi ngày sau lúc gom. Trang Watchlist (cột Latest story, Stories) và trang từng DoP đọc file này.
-- `data/feed/search/YYYY-MM.json`: tiêu đề gốc và tiếng Anh, đoạn trích (≤ 240 ký tự), nguồn, DoP, loại, ngôn ngữ, ngày đăng/ngày gom, `tg`, `rt`, `rl`, `tr`. `search/index.json`: danh sách tháng, tổng số, ngày đầu/cuối, các ngày thiếu.
+- `data/feed/search/YYYY-MM.json`: mảng, mỗi phần tử `id`, `t` (tiêu đề gốc), `te` (tiêu đề tiếng Anh nếu khác), `d` (ngày gom), `p` (ngày đăng), `s` (nguồn), `k` (loại), `n` (DoP), `x` (đoạn trích ≤ 240 ký tự), `l` (ngôn ngữ, bỏ khi `en`), `m` (`a`/`v`), `tg`, `rt`, `rl`, `tr`, `cf`, `rv`, `old`. `search/index.json`: `{v: 2, months: [["YYYY-MM", số tin]…] (mới trước), total, first, last, days, missing}`.
 - Trang Search tải index + 3 tháng mới nhất khi mở, tháng cũ hơn 2 file một lượt; tháng nào lỗi được ghi rõ ("results are incomplete") kèm Retry. Lọc theo loại, mức liên quan, chủ đề, ngôn ngữ, nguồn, thời gian; sắp theo độ khớp, ngày đăng, ngày gom; hiện 50 kết quả/lần.
 - Archive: theo năm/tháng/ngày, ngày sớm nhất, các ngày không có bản ghi, số tin thật của mỗi ngày.
 

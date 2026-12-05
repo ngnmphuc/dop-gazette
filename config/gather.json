@@ -17,6 +17,7 @@
   "searchMaxAgeDays": 45,
   "ogPerRun": 30,
   "ogBackfill": 25,
+  "ogReaderPerRun": 8,
   "discoverPerRun": 4,
   "autoFeedsMax": 80,
   "translatePerRun": 40,
@@ -246,13 +247,6 @@
    "id": "studiobinder",
    "name": "StudioBinder",
    "url": "https://www.studiobinder.com/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "filmdaft",
-   "name": "FilmDaft",
-   "url": "https://filmdaft.com/feed/",
    "type": "film",
    "lang": "en"
   },

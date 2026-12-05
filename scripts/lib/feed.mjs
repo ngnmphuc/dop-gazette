@@ -193,6 +193,22 @@ export function metaImage(html, base) {
   return fallback;
 }
 
+/** First article picture in a page body, for pages with no og:image (skips logos, icons, avatars, tracking pixels). */
+export function bodyImage(html, base) {
+  const h = String(html);
+  const from = Math.max(0, h.search(/<(article|main)\b/i), h.search(/<body\b/i));
+  for (const t of h.slice(from).match(/<img\b[^>]*>/gi) || []) {
+    if (/logo|icon|avatar|sprite|pixel|badge|emoji|gravatar|spinner|placeholder|blank\.gif/i.test(t)) continue;
+    const w = +((t.match(/\bwidth\s*=\s*["']?(\d+)/i) || [])[1] || 0);
+    if (w && w < 200) continue;
+    const src = (t.match(/\b(?:data-src|data-lazy-src|src)\s*=\s*["']([^"']+)["']/i) || [])[1];
+    if (!src || /^data:|\.svg(\?|$)/i.test(src)) continue;
+    const u = httpsImage(src, base);
+    if (u) return u;
+  }
+  return "";
+}
+
 /** Link RSS/Atom khai báo trong <head> của trang chủ. */
 export function feedLinks(html, base) {
   const out = [];

@@ -70,7 +70,7 @@ server.listen(0, async () => {
     await p.click("#adminExit"); await p.waitForTimeout(300);
     check(await p.evaluate(() => !document.querySelector(".admin-el, #addForm, #adminExit")), "Exit removes the owner tools");
     await go("home", 900);
-    for (const r of ["films", "home-cinematography", "home-crafts", "home-reviews", "home-boxoffice", "home-tech", "videos", "latest", "watchlist", "tech", "festivals", "reels", "podcasts", "film", "search", "archive", "saved", "sources", "log", "archive-picks", "latest-bts", "latest-projects", "dop-roger-deakins"]) {
+    for (const r of ["films", "home-cinematography", "home-crafts", "home-reviews", "home-boxoffice", "home-tech", "videos", "latest", "watchlist", "tech", "festivals", "reels", "podcasts", "film", "search", "archive", "saved", "sources", "log", "archive-picks", "story-old", "latest-bts", "latest-projects", "dop-roger-deakins"]) {
       await go(r);
       const hs = await h1();
       const all = await p.evaluate(() => document.querySelectorAll("h1").length);
@@ -336,7 +336,7 @@ server.listen(0, async () => {
       const rx = await p.evaluate((t) => { const d = new DOMParser().parseFromString(t, "application/xml"); return { err: !!d.querySelector("parsererror") || !t, rss: d.documentElement.nodeName === "rss" && d.documentElement.getAttribute("version") === "2.0", n: d.querySelectorAll("channel > item").length, ok: [...d.querySelectorAll("item")].every((i) => i.querySelector("title")?.textContent && /^https?:/.test(i.querySelector("link")?.textContent || "") && i.querySelector("guid")) }; }, xmlTxt);
       check(!rx.err && rx.rss && rx.n >= Math.min(50, JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/latest.json"), "utf8")).length) && rx.n <= 100 && rx.ok, `feed.xml is valid RSS 2.0 (${rx.n} items)`);
       await go("home", 600);
-      check(await p.evaluate(() => !!document.querySelector('head link[rel="alternate"][type="application/rss+xml"][href="feed.xml"]') && ["rss.xml", "rss-interviews.xml", "rss-podcasts.xml", "rss-gear.xml"].every((f) => !!document.querySelector('footer a[href="' + f + '"]'))), "RSS linked in the head, and every RSS feed in the footer");
+      check(await p.evaluate(() => !!document.querySelector('head link[rel="alternate"][type="application/rss+xml"][href="feed.xml"]') && !document.querySelector("footer nav, #footLinks")), "RSS linked in the head; the footer has no link list");
     }
     // Follow / Following, the "My followed DoPs" filter, the backup (with followedDops) and the backup reminder
     {

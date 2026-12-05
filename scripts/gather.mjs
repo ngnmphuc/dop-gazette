@@ -13,7 +13,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { norm, hash, clip, canonUrl, cleanUrl, hostOf, titleKey, readJSON, writeLines, writePretty, vnDay, isoOrNull, urlDate, pool, rotate, sleep } from "./lib/util.mjs";
-import { parseFeed, looksLikeFeed, bingTarget, googleTarget, stripSourceSuffix, fmtDuration, httpsImage, metaImage, feedLinks, htmlLang } from "./lib/feed.mjs";
+import { parseFeed, looksLikeFeed, bingTarget, googleTarget, stripSourceSuffix, fmtDuration, httpsImage, metaImage, bodyImage, feedLinks, htmlLang } from "./lib/feed.mjs";
 import { hasStrong, hasFilm, kindOf, isPromo, isCinePodcast, nameMatcher, langOf, hintLocale, localeFor, hasSociety, junkTitle, junkUrl, FILM_DOMAINS, techTags, techStrong, isDeal, craftWords, isCineShow, RULES, FR, ruleAdjust } from "./lib/classify.mjs";
 import { loadOverrides, overrideOf, applyOverride } from "./lib/overrides.mjs";
 import { clusterStories } from "./lib/cluster.mjs";
@@ -901,10 +901,47 @@ const gnNew = await resolveGoogle(items, L.resolveGooglePerRun ?? 30);
 const gnOld = await resolveGoogle(oldLatest, L.resolveGoogleBackfill ?? 25);
 for (let i = items.length - 1; i >= 0; i--) if (items[i]._drop) items.splice(i, 1);
 
-// ---------- ảnh đại diện ----------
-// Tin chưa có ảnh trong RSS: đọc og:image ở trang gốc (tin mới trước, rồi bổ sung dần cho tin cũ).
-// Không thử với link Google News (trang chuyển hướng), YouTube (ảnh suy ra từ mã video), Apple Podcasts.
+// ---------- thumbnails ----------
+// Stories with no picture in their feed: read og:image on the original page (newest first, then older ones).
+// Pages that refuse GitHub's servers (bot protection, rate limits) are read once more through Jina Reader, which
+// loads them in a real browser; it allows about 20 requests a minute, so at most L.ogReaderPerRun calls per run,
+// 3.5 s apart. ni counts failed attempts; a story is tried up to IMG_TRIES times over later runs.
+// Not tried: Google News links (redirect pages), YouTube (picture from the video id), Apple Podcasts, MSN.
 const NOIMG = /(^|\.)(news\.google\.com|youtube\.com|podcasts\.apple\.com|msn\.com)$/;
+const IMG_TRIES = 3;
+let readerLeft = L.ogReaderPerRun ?? 8;
+let readerNext = 0;
+async function readerHTML(u) {
+  if (readerLeft <= 0) throw new Error("reader budget used");
+  readerLeft--;
+  const slot = Math.max(Date.now(), readerNext);
+  readerNext = slot + 3500;
+  if (slot > Date.now()) await sleep(slot - Date.now());
+  stats.req++;
+  const ac = new AbortController();
+  const t = setTimeout(() => ac.abort(), 25000);
+  try {
+    const target = "https://r.jina.ai/" + u;
+    const r = await fetch(REWRITE ? REWRITE + encodeURIComponent(target) : target, { headers: { "X-Return-Format": "html", "X-Timeout": "15" }, signal: ac.signal });
+    if (!r.ok) throw new Error("reader HTTP " + r.status);
+    stats.ok++;
+    return await r.text();
+  } catch (e) {
+    stats.fail++;
+    throw new Error(e.name === "AbortError" ? "reader timed out" : e.message || String(e));
+  } finally {
+    clearTimeout(t);
+  }
+}
+async function pageImage(x) {
+  try {
+    const r = await getHead(x.u);
+    const img = metaImage(r.html, r.url || x.u);
+    if (img) return img;
+  } catch {}
+  const html = await readerHTML(x.u);
+  return metaImage(html, x.u) || bodyImage(html, x.u);
+}
 async function enrich(list, cap) {
   list = list.filter((x) => !x._drop);
   for (const x of list) {
@@ -916,19 +953,17 @@ async function enrich(list, cap) {
       }
     }
   }
-  const todo = list.filter((x) => !x.i && !x.ni && !x.gn && /^https:\/\//.test(x.u || "") && !NOIMG.test(hostOf(x.u))).slice(0, cap);
-  const res = await pool(todo.map((x) => async () => {
-    const r = await getHead(x.u);
-    return metaImage(r.html, r.url || x.u);
-  }), L.concurrency);
+  const todo = list.filter((x) => !x.i && (x.ni || 0) < IMG_TRIES && !x.gn && /^https:\/\//.test(x.u || "") && !NOIMG.test(hostOf(x.u))).slice(0, cap);
+  const res = await pool(todo.map((x) => () => pageImage(x)), L.concurrency);
   let n = 0;
   res.forEach((r, k) => {
     const x = todo[k];
     if (r.ok && r.value) {
       x.i = r.value;
+      delete x.ni;
       n++;
-    } else x.ni = 1;
-    setPatch(x.id, x.i ? { i: x.i } : { ni: 1 });
+    } else x.ni = (x.ni || 0) + 1;
+    setPatch(x.id, x.i ? { i: x.i } : { ni: x.ni });
   });
   return n;
 }
@@ -1005,8 +1040,8 @@ function applyPatch(list) {
       x.i = p.i;
       delete x.ni;
       changed = true;
-    } else if (p.ni && !x.i && !x.ni) {
-      x.ni = 1;
+    } else if (p.ni && !x.i && (x.ni || 0) < p.ni) {
+      x.ni = p.ni;
       changed = true;
     }
     for (const k of ["tr", "te", "xe", "u", "d", "au", "gnf", "m", "sh"]) {

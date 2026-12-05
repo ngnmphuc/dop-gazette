@@ -66,7 +66,6 @@ document.addEventListener("keydown",function(e){
   document.addEventListener("visibilitychange",function(){if(document.hidden)plSavePos()});
   window.addEventListener("pagehide",plSavePos);
 })();
-onChip("aMode","data-am",function(v){ui.amode=v});
 onChip("archiveNav","data-amon",function(v){ui.amon=v});
 // Filters, sort, paging and retry on the Search page
 ["sfK","sfRl","sfRt","sfL","sfSrc","sfWhen","sfSort"].forEach(function(id){$(id).addEventListener("change",function(e){var k={sfK:"k",sfRl:"rl",sfRt:"rt",sfL:"l",sfSrc:"src",sfWhen:"when",sfSort:"sort"}[id];ui.sf[k]=e.target.value;ui.slim=SPAGE;loadSearchIndex().then(function(){loadOlderSearch()});goSearch()})});

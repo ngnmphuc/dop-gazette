@@ -1,21 +1,11 @@
-// archive.js: Archive by year, month and day; Editor's Picks (archived).
+// archive.js: Archive by year, month and day.
 // ES module, loaded by index.html without a build step.
-import { $, LS, loadErrHTML, D, byFt, dayPromises, dm, dmy, esc, fMon, fhay, loaded, norm, plural, ts, ui, vnDayLabel } from "./state.js";
+import { $, LS, loadErrHTML, D, byFt, dayPromises, dm, dmy, esc, fMon, fhay, loaded, plural, ui, vnDayLabel } from "./state.js";
 import { loadDay, rowHTML } from "./feed.js";
 
 
-/* ---------- editor's picks (checked) ---------- */
-function dopsOf(a){if(Array.isArray(a.dops)&&a.dops.length)return a.dops;return a.dop?[String(a.dop).replace(/,\s*[A-Z]{2,5}\b.*$/,"")]:[]}
-function pickRow(a){var t=ts(a.addedAt);return'<article class="it row wide noimg"><div><h3><a href="#story-'+esc(a.id)+'">'+esc(a.title)+"</a></h3>"+(a.dek?'<p class="x">'+esc(a.dek)+"</p>":"")+'<div class="meta"><span class="k">'+esc(a.format||"Story")+'</span><span class="src">'+esc(a.source||"")+"</span><span>"+esc(dopsOf(a).join(", "))+"</span>"+(t?"<time>"+esc(dmy(new Date(t)))+"</time>":"")+'<span class="ok-tag">Checked</span></div></div></article>'}
 function renderArchive(){
-  $("aMode").innerHTML=[["f","Stories by day"]].concat(D.arts.length||LS.arts==="err"?[["a","Editor's Picks (Archived)"]]:[]).map(function(m){return'<button type="button" class="chip" data-am="'+m[0]+'" aria-pressed="'+(ui.amode===m[0])+'">'+m[1]+"</button>"}).join("");
   var el=$("archiveList");
-  if(ui.amode==="a"){
-    var A=D.arts.filter(function(a){return!ui.aq||norm(a.title+" "+a.dop+" "+a.source).indexOf(ui.aq)>-1});
-    $("archiveInfo").textContent=LS.arts==="err"&&!D.arts.length?"":plural(A.length,"story","stories");
-    el.innerHTML=A.map(pickRow).join("")||(LS.arts==="err"?loadErrHTML("arts"):'<p class="empty">No story matches.</p>');
-    return;
-  }
   var days=D.fidx&&Array.isArray(D.fidx.days)?D.fidx.days:[];
   var total=days.reduce(function(s,d){return s+(+d[1]||0)},0),first=days.length?days[days.length-1][0]:"",last=days.length?days[0][0]:"";
   $("archiveInfo").textContent=days.length?plural(days.length,"day","days")+" · "+plural(total,"story","stories")+" · since "+dmy(new Date(first+"T12:00:00")):"";
@@ -40,4 +30,4 @@ function renderArchive(){
   el.innerHTML=html;
 }
 
-export { dopsOf, pickRow, renderArchive };
+export { renderArchive };

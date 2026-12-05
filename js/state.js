@@ -22,7 +22,7 @@ var KIND_LABEL={Interview:"Interview",Podcast:"Podcast",Video:"Video",BTS:"Behin
 var KMAP={"Phỏng vấn":"Interview","Dự án phim":"Project","Giải thưởng":"Awards","Phân tích":"Analysis","Tin":"News"};
 var LANG={en:"English",vi:"Vietnamese",fr:"French",es:"Spanish",pt:"Portuguese",it:"Italian",de:"German",ko:"Korean",ja:"Japanese",zh:"Chinese",pl:"Polish",ru:"Russian",tr:"Turkish",th:"Thai",id:"Indonesian",ar:"Arabic",nl:"Dutch",sv:"Swedish",cs:"Czech",hi:"Hindi"};
 var VIA={bing:"Bing News",gnews:"Google News",rss:"RSS",pod:"Podcast",yt:"YouTube",itunes:"Apple Podcasts"};
-var VIEWS=["home","list","films","festivals","festival","article","read","reels","pods","search","archive","saved","scope"];
+var VIEWS=["home","list","films","festivals","festival","read","reels","pods","search","archive","saved","scope"];
 var SAVE_KEY="dopGazette.saved.v1",ADMIN_KEY="dopGazette.admin";
 // NOT a security mechanism: owner mode only shows or hides tools in this browser. Anyone can turn it on; what it
 // links to (GitHub issues) is checked on GitHub's side (watchlist.yml acts only on issues opened by the repo owner).
@@ -34,8 +34,8 @@ var SAVE_KEY="dopGazette.saved.v1",ADMIN_KEY="dopGazette.admin";
 var HOME_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5 12 4.5l8.5 7"/><path d="M6 10v9.5h12V10"/></svg>';
 var SEARCH_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>';
 var PLAY_SVG='<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1v8l7-4z"/></svg>';
-var D={fidx:null,flatest:[],fdays:{},arts:[],wl:null,fest:null,fstate:null,fdom:null,fruns:null,film:null};
-var ui={r:{v:"home"},stg:"",wire:"all",dtab:"all",q:"",lq:"",lang:ALL,aq:"",amode:"f",wq:"",lim:PAGE,tg:"all",pf:ALL,pq:"",plim:PAGE,open:new Set(),shut:new Set()};
+var D={fidx:null,flatest:[],fdays:{},wl:null,fest:null,fstate:null,fdom:null,fruns:null,film:null};
+var ui={r:{v:"home"},stg:"",wire:"all",dtab:"all",q:"",lq:"",lang:ALL,aq:"",wq:"",lim:PAGE,tg:"all",pf:ALL,pq:"",plim:PAGE,open:new Set(),shut:new Set()};
 var conn="connecting",loaded=false,seenF=null,fresh=new Set(),saved=loadSaved(),dayPromises={};
 var toastTimer=0,lastPoll=0,polling=false;
 var reduce=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -124,8 +124,7 @@ function toggleSave(kind,id){
   var i=saved.findIndex(function(s){return s.kind===kind&&s.id===id});
   if(i>-1){saved.splice(i,1);storeSaved();return false}
   var snap=null;
-  if(kind==="a"){var a=D.arts.filter(function(x){return x.id===id})[0];if(a)snap={kind:"a",id:id,t:a.title,s:a.source,f:a.format}}
-  else{var x=findFeed(id);if(x)snap={kind:"f",id:id,t:x.t,te:x.te,tr:x.tr,u:x.u,s:x.s||x.d,d:x.d,k:x.k,m:x.m,p:x.p,at:x.at,n:x.n,gn:x.gn,i:x.i,l:x.l,x:x.x,xe:x.xe,au:x.au,du:x.du}}
+  if(kind!=="a"){var x=findFeed(id);if(x)snap={kind:"f",id:id,t:x.t,te:x.te,tr:x.tr,u:x.u,s:x.s||x.d,d:x.d,k:x.k,m:x.m,p:x.p,at:x.at,n:x.n,gn:x.gn,i:x.i,l:x.l,x:x.x,xe:x.xe,au:x.au,du:x.du}}
   if(!snap)return false;
   snap.savedAt=new Date().toISOString();saved.unshift(snap);storeSaved();return true;
 }
@@ -179,12 +178,11 @@ function getJSON(p){
   });
 }
 // A clear message in place of the missing content, with a Retry that reloads only that file
-var LOAD_NAME={core:"The news",wl:"The watchlist",arts:"Editor’s Picks",film:"The film press",fest:"Festival line-ups",scope:"Source status",log:"The gather log",dst:"Archive-wide counts"};
+var LOAD_NAME={core:"The news",wl:"The watchlist",film:"The film press",fest:"Festival line-ups",scope:"Source status",log:"The gather log",dst:"Archive-wide counts"};
 function loadErrHTML(key,tag){return"<"+(tag||"p")+' class="empty lerr" role="alert"><b>'+esc(LOAD_NAME[key]||"This data")+" could not be loaded.</b> "+'<button type="button" class="linkbtn" data-retry="'+esc(key)+'">Retry</button></'+(tag||"p")+">"}
 function retryLoad(key){
   if(key==="core"){loadAll();return}
   if(key==="wl"){LS.wl="";getJSON("watchlist.json").then(function(v){if(!v||!Array.isArray(v.names))throw new Error("bad");D.wl=v;LS.wl="ok"},function(){LS.wl="err"}).then(refresh);refresh();return}
-  if(key==="arts"){LS.arts="";getJSON("articles.json").then(function(v){if(!Array.isArray(v))throw new Error("bad");D.arts=v.slice().sort(function(a,b){return ts(b.addedAt)-ts(a.addedAt)});LS.arts="ok"},function(){LS.arts="err"}).then(refresh);refresh();return}
   if(key==="film"){loadFilm().then(refresh);return}
   if(key==="fest"){D.fest=null;refresh();festReq=loadFest().then(refresh);return}
   if(key==="scope"){scopeReq=false;D.fstate=null;ensureScopeData();refresh();return}
@@ -251,16 +249,15 @@ function loadAll(){
   else setTimeout(ensureFest,2500);
   loadLive();
   loadFilm().then(function(){if(loaded)refresh()});
-  return settle([getJSON("feed/index.json"),getJSON("feed/latest.json"),getJSON("articles.json"),getJSON("watchlist.json")]).then(function(r){
+  return settle([getJSON("feed/index.json"),getJSON("feed/latest.json"),getJSON("watchlist.json")]).then(function(r){
     clearTimeout(timer);
     // Each file on its own: what came back damaged counts as failed, and what failed stays marked "err" (with a
     // Retry where it is shown) instead of turning into an empty list
-    var idxOk=r[0].ok&&r[0].v&&Array.isArray(r[0].v.days),latOk=r[1].ok&&Array.isArray(r[1].v),artOk=r[2].ok&&Array.isArray(r[2].v),wlOk=r[3].ok&&r[3].v&&Array.isArray(r[3].v.names);
+    var idxOk=r[0].ok&&r[0].v&&Array.isArray(r[0].v.days),latOk=r[1].ok&&Array.isArray(r[1].v),wlOk=r[2].ok&&r[2].v&&Array.isArray(r[2].v.names);
     if(idxOk)D.fidx=r[0].v;
     if(latOk)applyFeed(r[1].v,false);
-    if(artOk)D.arts=r[2].v.slice().sort(function(a,b){return ts(b.addedAt)-ts(a.addedAt)});
-    if(wlOk)D.wl=r[3].v;
-    LS.fidx=idxOk?"ok":"err";LS.flatest=latOk?"ok":"err";LS.arts=artOk?"ok":"err";LS.wl=wlOk?"ok":"err";
+    if(wlOk)D.wl=r[2].v;
+    LS.fidx=idxOk?"ok":"err";LS.flatest=latOk?"ok":"err";LS.wl=wlOk?"ok":"err";
     D.stale=!!(STALE["feed/index.json"]||STALE["feed/latest.json"]);
     if(idxOk)D.idxDown=false;
     loaded=true;lastPoll=Date.now();

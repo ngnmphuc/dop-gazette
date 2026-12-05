@@ -3,7 +3,6 @@
 import { $, G, metaAll, norm, LS, loadErrHTML, D, LANG, VIA, ensureLogData, ensureScopeData, esc, feedAll, findFeed, host, nk, plural, safeUrl, saveBtn, saved, ts, ui, when } from "./state.js";
 import { rowHTML } from "./feed.js";
 import { wlNames } from "./watchlist.js";
-import { pickRow } from "./archive.js";
 import { TIER_LABEL } from "./search.js";
 
 function renderSaved(){
@@ -20,7 +19,8 @@ function renderSaved(){
   if(!L.length){el.innerHTML='<p class="empty">No saved item matches.</p>';return}
   el.innerHTML=L.map(function(s){
     var key=s.kind+":"+s.id,m=ma[key]||{},row;
-    if(s.kind==="a"){var a=D.arts.filter(function(x){return x.id===s.id})[0];row=a?pickRow(a):'<article class="it row wide noimg"><div><h3><a href="#story-'+esc(s.id)+'">'+esc(s.t)+'</a></h3><div class="meta">'+saveBtn("a",s.id)+"</div></div></article>"}
+    // Saved Editor's Picks (section removed): title only, with the button to remove it
+    if(s.kind==="a"){row='<article class="it row wide noimg"><div><h3>'+esc(s.t||"Removed story")+'</h3><div class="meta">'+saveBtn("a",s.id)+"</div></div></article>"}
     else{var x=findFeed(s.id)||nk({id:s.id,t:s.t,te:s.te,tr:s.tr,u:s.u,s:s.s,k:s.k,m:s.m,p:s.p,at:s.at,n:s.n,gn:s.gn,i:s.i,l:s.l});row=rowHTML(x,true)}
     var has=m.note||(m.tags||[]).length;
     var meta='<div class="sv-meta">'+((m.tags||[]).length?'<span class="sv-tags">'+m.tags.map(function(t){return'<button type="button" class="lab" data-svtag="'+esc(t)+'">'+esc(t)+"</button>"}).join("")+"</span>":"")+(m.note?'<p class="sv-note">'+esc(m.note)+"</p>":"")+'<details class="sv-ed"><summary>'+(has?"Edit note and tags":"Add a note or tags")+'</summary><form><label>Note<textarea rows="3" maxlength="2000">'+esc(m.note||"")+'</textarea></label><label>Tags <span class="mute">(comma separated)</span><input type="text" maxlength="300" value="'+esc((m.tags||[]).join(", "))+'"></label><button type="button" class="ghost" data-svmeta="'+esc(key)+'">Save note</button></form></details></div>';
