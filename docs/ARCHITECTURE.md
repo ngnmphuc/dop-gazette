@@ -32,7 +32,7 @@ Không bundler, không dependency khi chạy: `index.html` (khung HTML, view nà
 
 ## Trạng thái từng công đoạn (gather-run.sh)
 
-Mỗi lượt ghi bảng **ok / partial / failed / skipped** cho từng công đoạn vào Summary của job:
+Mỗi lượt ghi bảng **ok / partial / failed / skipped** kèm thời lượng (giây) cho từng công đoạn vào Summary của job. Các công đoạn tới "data tests" còn được ghi vào mục của lượt đó trong `data/feed/runs.json` (`stages: [{n, st, at, s, note}]`, chỉ khi `gather.mjs` vừa ghi mục mới) để Pipeline health đọc; kết quả publish nằm ở `build.json` trên `gh-pages`. `runs.json` còn có `rej` (số mục bị loại theo lý do: `blocked`, `junk`, `seen` = trùng, `old`, `deal`, `notCine`) và `imgSkip` (tin không thử ảnh vì trang đang bị tạm nghỉ).
 
 | Công đoạn | Bắt buộc? | Khi lỗi |
 |---|---|---|
@@ -41,7 +41,7 @@ Mỗi lượt ghi bảng **ok / partial / failed / skipped** cho từng công đ
 | Festivals | Không | Lỗi → **partial**, giữ nguyên `festivals.json` cũ |
 | Chỉ mục, kiểm tra JSON, Archive không giảm, `test-data.mjs` | Có | **failed**, không lưu |
 | Lưu nhánh `data` | Có | Push bị từ chối (nhánh vừa đổi) → **failed** |
-| Publish | Có khi cần | So dấu vân tay dữ liệu (`site-data.txt` trên `gh-pages`, `scripts/site-paths.sh`) với dữ liệu hiện tại: khác thì check JS + smoke test rồi publish; lỗi → **failed** (dữ liệu đã lưu, lượt sau thử lại) |
+| Publish | Có khi cần | So dấu vân tay (`site-data.txt` trên `gh-pages` = `<băm dữ liệu> code:<băm code>`, `scripts/site-paths.sh`) với bản hiện tại: khác (dữ liệu mới, publish trước lỗi, hoặc code trên `main` chưa lên site) thì check JS + smoke test rồi publish; lỗi → **failed** (dữ liệu đã lưu, lượt sau thử lại) |
 
 Job báo đỏ khi có công đoạn **failed**; **partial** vẫn xanh nhưng có cảnh báo. Lưu ý GitHub thường chạy lịch trễ hoặc bỏ lượt khi tải cao, và trong cùng hàng đợi `gazette` chỉ giữ một lượt chờ: lượt chờ cũ bị thay bằng lượt mới (lượt đang chạy không bao giờ bị huỷ).
 
@@ -64,7 +64,11 @@ Job báo đỏ khi có công đoạn **failed**; **partial** vẫn xanh nhưng c
 
 ## Ảnh đại diện
 
-Ảnh trong RSS, og:image ở trang gốc, ảnh YouTube, ảnh bìa podcast. Trang chặn máy chủ GitHub (theasc.com, afcinema.com…) được đọc lại qua Jina Reader (HTML đã dựng: og:image, không có thì ảnh đầu tiên trong bài), tối đa `ogReaderPerRun` (8) lượt mỗi lần gom, cách nhau 3,5 s. `ni` đếm số lần thất bại; tin được thử tối đa 6 lần (cuối cùng là tìm đúng tiêu đề trên Bing News, lấy ảnh của mục cùng URL, tối đa `ogBingPerRun` (16) request, truy vấn có `site:` trước) qua các lượt sau. Trang hiện ảnh vẽ (`genPic`) khi tin không có ảnh hoặc ảnh tải lỗi.
+Ảnh trong RSS, og:image ở trang gốc, ảnh YouTube, ảnh bìa podcast. Trang chặn máy chủ GitHub (theasc.com, afcinema.com…) được đọc lại qua Jina Reader (HTML đã dựng: og:image, không có thì ảnh đầu tiên trong bài), tối đa `ogReaderPerRun` (8) lượt mỗi lần gom, cách nhau 3,5 s. `ni` đếm số lần thất bại; tin được thử tối đa 6 lần (cuối cùng là tìm đúng tiêu đề trên Bing News, lấy ảnh của mục cùng URL, tối đa `ogBingPerRun` (16) request, truy vấn có `site:` trước) qua các lượt sau. Trang hiện ảnh vẽ (`genPic`) khi tin không có ảnh hoặc ảnh tải lỗi. **Tạm nghỉ theo trang** (5/12/2026): trang nào hỏng cả chuỗi (trang gốc, Jina, Bing) 3 lượt liền thì không thử ảnh 1 ngày, tăng gấp đôi tới tối đa 7 ngày (`state.imgHosts`), một lần lấy được ảnh là xoá; tin vẫn được gom bình thường. Test: `scripts/test-gather.mjs`.
+
+## Pipeline health (`#sources-health`)
+
+Khối **Checks** (`healthChecks` trong `js/sources.js`) chỉ báo khi vượt ngưỡng: không có lượt chạy > 4 giờ (Problem); khoảng cách giữa hai lượt > 90 phút; công đoạn failed/partial của lượt cuối; > 1/4 số lượt 24 giờ có ≥ 50 % request lỗi; tin quay phim mới 24 giờ < 30 % ngày thường (trung vị các ngày đủ của Archive, bỏ ngày đầu, cần ≥ 10); tỉ lệ trùng (`rej.seen/raw`) 6 lượt gần nhất tăng > 15 điểm; ngày Archive không có file (30 ngày, Problem); nguồn quay phim (`core`/`craft`) không đọc được > 2 ngày; > 40 % tin trong tuần không có ảnh; lỗi hệ thống của gatherer (dung lượng, overrides, dịch). Dòng cuối: build đang chạy trên site (`build.json`: commit, băm code, băm dữ liệu, giờ publish). Smoke test giả lập lượt cũ 6 giờ, công đoạn partial, ngày thiếu.
 
 ## Sửa tay và luật lọc
 
