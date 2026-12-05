@@ -34,7 +34,7 @@ var SAVE_KEY="dopGazette.saved.v1",ADMIN_KEY="dopGazette.admin";
 var HOME_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5 12 4.5l8.5 7"/><path d="M6 10v9.5h12V10"/></svg>';
 var SEARCH_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>';
 var PLAY_SVG='<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1v8l7-4z"/></svg>';
-var D={fidx:null,flatest:[],fdays:{},off:null,offFilm:null,topics:null,wl:null,fest:null,fstate:null,fdom:null,fruns:null,film:null};
+var D={build:null,fidx:null,flatest:[],fdays:{},off:null,offFilm:null,topics:null,wl:null,fest:null,fstate:null,fdom:null,fruns:null,film:null};
 var ui={r:{v:"home"},stg:"",wire:"cine",dtab:"all",q:"",lq:"",lang:ALL,aq:"",wq:"",lim:PAGE,tg:"all",pf:ALL,pq:"",plim:PAGE,open:new Set(),shut:new Set()};
 var conn="connecting",loaded=false,seenF=null,fresh=new Set(),saved=loadSaved(),dayPromises={};
 var toastTimer=0,lastPoll=0,polling=false;
@@ -218,6 +218,8 @@ function ensureScopeData(){
 }
 function ensureLogData(){
   if(logReq)return;logReq=true;
+  // The build record of the live site (scripts/publish.sh): optional, Pipeline health shows it when present
+  fetch("build.json?t="+Math.floor(Date.now()/60000),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(v){D.build=v&&v.at?v:null}).catch(function(){D.build=null}).then(function(){if(ui.r.v==="scope")renderView()});
   getJSON("feed/runs.json").then(function(v){if(!Array.isArray(v))throw new Error("bad");D.fruns=v;LS.log="ok"}).catch(function(){D.fruns=null;LS.log="err"}).then(function(){if(ui.r.v==="scope")renderView()});
 }
 // Live award results (data/live.json, written every 5 minutes during a ceremony): fetched with the festivals, then

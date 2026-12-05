@@ -95,5 +95,11 @@ rc=$(run H SMOKE_CMD="false")
 rc=$(run I RUN_MODE=live GATHER_CMD="false" LIVE_CMD="echo '{\"v\":1,\"updatedAt\":\"2027-03-14T22:00:00Z\",\"live\":true,\"events\":[{\"id\":\"oscars\",\"name\":\"Academy Awards\",\"year\":2027,\"start\":\"2027-03-14\",\"end\":\"2027-03-14\",\"state\":\"live\",\"winners\":{}}]}' > data/live.json")
 [ "$rc" = 0 ] && [ "$(stage_of gather)" = skipped ] && [ "$(stage_of 'live results')" = ok ] && [ "$(stage_of 'save data branch')" = ok ] && [ "$(stage_of publish)" = ok ] && git -C "$W/remote.git" show data:data/live.json | grep -q oscars && ok "live run skips gathering, saves and publishes the results" || bad "live run (exit $rc, gather $(stage_of gather), live $(stage_of 'live results'), save $(stage_of 'save data branch'), publish $(stage_of publish))"
 
+# K. a run that gathers records its stages (name, result, start, seconds) in its runs.json entry on the data branch
+G_NEW="node -e 'const fs=require(\"fs\"),f=\"data/feed/runs.json\";let r=[];try{r=JSON.parse(fs.readFileSync(f,\"utf8\"))}catch{}r.unshift({at:new Date().toISOString().replace(/\\.\\d+Z\$/,\"Z\"),req:1,fail:0,added:0});fs.writeFileSync(f,JSON.stringify(r))' && $G_OK"
+rc=$(run K GATHER_CMD="$G_NEW")
+st=$(git -C "$W/remote.git" show data:data/feed/runs.json 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s)[0]||{};console.log((r.stages||[]).map(x=>x.n+"="+x.st+(Number.isFinite(x.s)&&x.at?"":"?")).join(","))})')
+[ "$rc" = 0 ] && [[ "$st" == *"gather=ok"* ]] && [[ "$st" == *"data tests=ok"* ]] && [[ "$st" != *"?"* ]] && ok "stages are recorded in the run's runs.json entry ($st)" || bad "stages not recorded (exit $rc: $st)"
+
 echo "Pipeline test: $([ $fails = 0 ] && echo "all passed" || echo "$fails failures")"
 exit $((fails > 0))

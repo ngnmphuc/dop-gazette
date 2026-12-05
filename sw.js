@@ -101,8 +101,8 @@ self.addEventListener("fetch", (e) => {
       );
       return;
     }
-    // The RSS feed and text files always come from the network (never a cached or index.html copy)
-    if (/\.(xml|txt)$/.test(url.pathname)) return;
+    // The RSS feed, text files and the build record always come from the network (never a cached or index.html copy)
+    if (/\.(xml|txt)$|\/build\.json$/.test(url.pathname)) return;
     // Share pages (s/, dop/, film/) only redirect to a #hash: always from the network, never cached
     if (/\/(s|dop|film)\/[^/]+\.html$/.test(url.pathname)) return;
     if (req.mode === "navigate" && /\/(index\.html)?$/.test(url.pathname)) {

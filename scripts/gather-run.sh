@@ -25,17 +25,23 @@ TMP="${RUNNER_TEMP:-/tmp}"
 # ---------- stage report ----------
 declare -a REPORT=()
 OVERALL="success"
-stage() { # stage <name> <ok|partial|failed|skipped> <note>
-  REPORT+=("| $1 | $2 | ${3:-} |")
-  echo "[stage] $1: $2${3:+ — $3}"
+STAGES_TSV="$(mktemp)"   # name, result, started (epoch s), seconds, note: saved into runs.json (Pipeline health)
+MARK=$(date -u +%s); RUN_START=$MARK
+stage() { # stage <name> <ok|partial|failed|skipped> <note>  (duration = time since the previous stage ended)
+  local now; now=$(date -u +%s)
+  local dur=$((now - MARK))
+  REPORT+=("| $1 | $2 | ${dur} s | ${3:-} |")
+  printf '%s\t%s\t%s\t%s\t%s\n' "$1" "$2" "$MARK" "$dur" "${3:-}" >> "$STAGES_TSV"
+  MARK=$now
+  echo "[stage] $1: $2 (${dur} s)${3:+ — $3}"
   if [ "$2" = "failed" ]; then OVERALL="failed"; elif [ "$2" = "partial" ] && [ "$OVERALL" = "success" ]; then OVERALL="partial"; fi
 }
 summary() {
   {
     echo "### Gather run: $OVERALL"
     echo
-    echo "| Stage | Result | Note |"
-    echo "|---|---|---|"
+    echo "| Stage | Result | Time | Note |"
+    echo "|---|---|---|---|"
     printf '%s\n' "${REPORT[@]}"
   } >> "${GITHUB_STEP_SUMMARY:-/dev/null}"
   if [ "$OVERALL" = "partial" ]; then echo "::warning::Gather run finished partially: see the job summary."; fi
@@ -133,6 +139,19 @@ bad=$(find "${HAVE[@]}" -name '*.json' 2>/dev/null | while read -r f; do node -e
 [ -z "$bad" ] || fail "JSON check" "invalid JSON, not saving: $bad"
 node scripts/test-data.mjs || fail "data tests" "scripts/test-data.mjs failed: not saving"
 stage "data tests" ok "$NEW_DAYS days, $NEW_STORIES stories (was $OLD_DAYS days)"
+
+# The stages so far (gather → data tests) go into this run's runs.json entry, so Pipeline health shows them. The
+# publish that follows is recorded on gh-pages itself (build.json, scripts/publish.sh), which the page also reads.
+if [ "$RUN_MODE" != "live" ] && [ -f data/feed/runs.json ]; then
+  node -e '
+    const fs=require("fs"),f="data/feed/runs.json",[tsv]=process.argv.slice(1);
+    const r=JSON.parse(fs.readFileSync(f,"utf8"));
+    const rows=fs.readFileSync(tsv,"utf8").trim().split("\n").filter(Boolean).map(l=>{const[n,st,at,s,note]=l.split("\t");return{n,st,at:new Date(+at*1e3).toISOString().replace(/\.\d+Z$/,"Z"),s:+s,note:note||undefined}});
+    // only this run'"'"'s entry (gather.mjs writes it); an older entry is left as it is
+    if(r[0]&&Date.parse(r[0].at)>=(+process.argv[2]-5)*1e3)r[0].stages=rows;else process.exit(0);
+    fs.writeFileSync(f,JSON.stringify(r));
+  ' "$STAGES_TSV" "$RUN_START" || echo "::warning::could not record the stages in runs.json"
+fi
 
 # ---------- 4. save ----------
 export GIT_INDEX_FILE="$TMP/data-index"

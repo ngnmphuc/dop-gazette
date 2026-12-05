@@ -118,6 +118,26 @@ server.listen(0, async () => {
     await go("sources-health", 1800);
     const hl = await p.evaluate(() => ({ box: !document.getElementById("healthBox").hidden, main: document.getElementById("scopeMain").hidden, badge: !!document.querySelector("#healthBox .badge"), h1: document.getElementById("scopeH1").textContent }));
     check(hl.box && hl.main && hl.badge && hl.h1 === "Pipeline health", "Sources › Pipeline health shows a status badge");
+    const ck = await p.evaluate(() => ({ n: document.querySelectorAll(".hl-checks li").length, build: !!document.querySelector(".hl-build"), txt: [...document.querySelectorAll(".hl-checks li")].map((l) => l.textContent).join(" | ") }));
+    check(ck.n >= 3 && ck.build && !/undefined|NaN/.test(ck.txt), `Pipeline health › Checks: ${ck.n} checks and the live build line`);
+    // Anomalies: a last run 6 hours old, a missing archive day and a failed stage are reported, not shown as clear
+    {
+      const runs = JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/runs.json"), "utf8"));
+      const old = new Date(Date.now() - 6 * 36e5).toISOString().replace(/\.\d+Z$/, "Z");
+      const r0 = Object.assign({}, runs[0], { at: old, stages: [{ n: "festivals", st: "partial", at: old, s: 3, note: "festivals.mjs exited with 1" }] });
+      const fi = JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/index.json"), "utf8"));
+      const days = (fi.days || []).slice().sort((a, b) => (a[0] < b[0] ? -1 : 1));
+      const fi2 = Object.assign({}, fi, { days: days.length > 2 ? days.filter((d, k) => k !== 1) : days });
+      overrides.set("/data/feed/runs.json", JSON.stringify([r0].concat(runs.slice(1).map((r) => Object.assign({}, r, { at: old })))));
+      overrides.set("/data/feed/index.json", JSON.stringify(fi2));
+      await p.goto(base + "#sources-health"); await p.reload(); await p.waitForTimeout(2200);
+      const an = await p.evaluate(() => [...document.querySelectorAll(".hl-checks li")].map((l) => l.textContent).join(" | "));
+      check(/Problem\s*Updates/.test(an), "Checks: no run for hours is a problem");
+      check(/Check\s*Last run stages.*festivals: partial/.test(an), "Checks: a partial stage of the last run is listed");
+      check(days.length <= 2 || /Problem\s*Archive days.*No stories saved on/.test(an), "Checks: a missing archive day is a problem");
+      overrides.delete("/data/feed/runs.json"); overrides.delete("/data/feed/index.json");
+      await p.reload(); await p.waitForTimeout(800);
+    }
     // Navigation: Home, Festivals & Awards, Watchlist, Videos, Podcasts; Home's sub tabs in their order
     await go("home", 900);
     const navs = await p.evaluate(() => ({ nav: [...document.querySelectorAll("#navIn a")].map((a) => a.textContent).join("|"), pills: [...document.querySelectorAll("#homePills a")].map((a) => a.firstChild.textContent).join("|") }));

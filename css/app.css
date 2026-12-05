@@ -737,6 +737,9 @@ a.lab:hover{border-color:var(--brand);color:var(--brand)}
 .hl-runs{margin:6px 0;padding:0;list-style:none;font-size:13px}
 .hl-runs li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;padding:6px 0;border-bottom:var(--bd)}
 .hl-runs li.bad{color:var(--bad,#b3261e)}
+.hl-checks li>span:first-child{display:inline-flex;align-items:center;gap:8px;font-weight:600}
+.hl-checks li>span:last-child{flex:1 1 260px;min-width:0;color:var(--mute);overflow-wrap:anywhere}
+.hl-build{margin:8px 0 4px;overflow-wrap:anywhere}
 /* Saved: notes and tags */
 #svq{margin-top:12px}
 #svTags{margin-top:8px}

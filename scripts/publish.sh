@@ -23,6 +23,8 @@ node scripts/build-static.mjs "$SITE"
 # Fingerprint of the data published (see scripts/site-paths.sh)
 source scripts/site-paths.sh
 site_fp > "$SITE/site-data.txt"
+# Build record (Pipeline health shows it: which code and data the live site serves, and since when)
+node -e 'const [fp,commit]=process.argv.slice(1);const [data,code]=fp.split(" ");let gather=null;try{gather=require(process.cwd()+"/data/feed/index.json").updatedAt||null}catch{}console.log(JSON.stringify({at:new Date().toISOString().replace(/\.\d+Z$/,"Z"),commit,code:String(code||"").replace(/^code:/,""),data:data.slice(0,12),gather}))' "$(cat "$SITE/site-data.txt")" "$(git rev-parse --short HEAD 2>/dev/null || echo unknown)" > "$SITE/build.json"
 # Version stamp (no bundler): every module and stylesheet URL gets ?v=<commit>, so a browser never mixes a new
 # page with modules it cached from the previous deploy (a missing export would stop the whole page).
 V=$(git rev-parse --short HEAD 2>/dev/null || date +%s)

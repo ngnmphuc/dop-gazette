@@ -50,6 +50,65 @@ function regionOf(u){var h=host(u||"");if(/(^|\.)youtube\.com$/.test(h))return""
 // status and the sources that fail; in owner mode the page also links the full gather log.
 var ERR_LABEL={network:"Network error",timeout:"Timed out",http_429:"Rate limited (429)",http_403:"Refused (403)",http_404:"Not found (404)",http_5xx:"Server error (5xx)",http:"HTTP error",invalid_feed:"Not a valid feed",parse_error:"Could not be read"};
 function errType(h){if(h.errorType)return h.errorType;var e=String(h.lastErr||"");return/\b429\b/.test(e)?"http_429":/\b403\b/.test(e)?"http_403":/\b404\b/.test(e)?"http_404":/\b5\d\d\b/.test(e)?"http_5xx":/timeout|abort/i.test(e)?"timeout":/HTTP/.test(e)?"http":e?"network":""}
+// Checks: automatic signs of trouble, each against a threshold so one bad request or one slow run raises nothing.
+// Reads only what the page already has: runs.json (recent runs, their stages and rejected counts), state.json
+// (sources, rested thumbnail sites), the archive index (stories per day) and the newest stories.
+var DAY=864e5;
+function healthChecks(runs,st){
+  var out=[],now=Date.now();
+  function add(lvl,label,text){out.push({lvl:lvl,label:label,text:text})}
+  var day=runs.filter(function(r){return now-ts(r.at)<DAY});
+  // 1. Runs: the last one, gaps between runs, the stages of the last run
+  var last=runs[0],age=last?(now-ts(last.at))/36e5:1e9;
+  if(age>4)add("bad","Updates","No gather run for "+Math.round(age)+" hours.");
+  else{
+    var gap=0;for(var i=1;i<day.length;i++)gap=Math.max(gap,ts(day[i-1].at)-ts(day[i].at));
+    if(day.length>1&&gap>90*6e4)add("warn","Run schedule","Longest gap between runs in 24 h: "+Math.round(gap/6e4)+" minutes (scheduled every 30).");
+    else add("ok","Run schedule",plural(day.length,"run","runs")+" in 24 h"+(day.length>1?", longest gap "+Math.round(gap/6e4)+" minutes":"")+".");
+  }
+  var stg=(last&&last.stages)||[],badStg=stg.filter(function(x){return x.st==="failed"||x.st==="partial"});
+  if(stg.length)add(badStg.length?"warn":"ok","Last run stages",badStg.length?badStg.map(function(x){return x.n+": "+x.st+(x.note?" ("+x.note+")":"")}).join("; "):stg.map(function(x){return x.n+" "+x.s+" s"}).join(" · "));
+  // 2. Failed requests: runs where half the requests failed
+  var heavy=day.filter(function(r){return r.req&&r.fail>=r.req/2}).length;
+  if(day.length>=4&&heavy>day.length/4)add("warn","Failed requests",heavy+" of "+day.length+" runs in 24 h had half their requests fail.");
+  // 3. New stories: the last 24 h against the usual day (median of the complete archive days, the first one aside)
+  var covered=runs.length&&now-ts(runs[runs.length-1].at)>=DAY;
+  var days=((D.fidx&&D.fidx.days)||[]).slice().sort(function(a,b){return a[0]<b[0]?-1:1});
+  var today=new Date().toISOString().slice(0,10),full=days.filter(function(d,k){return k>0&&d[0]<today}).map(function(d){return d[1]}).slice(-7).sort(function(a,b){return a-b});
+  var usual=full.length>=3?full[Math.floor(full.length/2)]:0,n24=day.reduce(function(n,r){return n+(r.added||0)},0);
+  if(covered&&usual>=10&&n24<usual*0.3)add("warn","New stories",n24+" cinematography stories in 24 h; a usual day brings about "+usual+".");
+  else if(covered)add("ok","New stories",n24+" cinematography stories and "+day.reduce(function(n,r){return n+(r.film||0)},0)+" film press stories in 24 h"+(usual?" (usual day: about "+usual+" cinematography stories)":"")+".");
+  // 4. Duplicates: share of gathered items already in the archive, last 6 runs against the 24 h before them
+  var rj=runs.filter(function(r){return r.rej&&r.raw}),dup=function(L){var s=0,t=0;L.forEach(function(r){s+=r.rej.seen||0;t+=r.raw});return t?s/t:null};
+  var dNow=dup(rj.slice(0,6)),dBefore=dup(rj.slice(6,54));
+  if(dNow!=null){
+    if(dBefore!=null&&dNow-dBefore>0.15)add("warn","Duplicates","Already-gathered items rose to "+Math.round(dNow*100)+"% of what sources return (from "+Math.round(dBefore*100)+"%).");
+    else{var rr=rj.slice(0,6).reduce(function(a,r){Object.keys(r.rej).forEach(function(k){a[k]=(a[k]||0)+r.rej[k]});return a},{});add("ok","Duplicates and rejected items",Math.round(dNow*100)+"% of items returned were already in the archive (last 6 runs); left out: "+Object.keys(rr).filter(function(k){return rr[k]&&k!=="seen"}).map(function(k){return({notCine:"not cinematography",old:"too old",junk:"no title/link or social",deal:"shop deals",blocked:"blocked sites"}[k]||k)+" "+rr[k]}).join(", ")+".")}
+  }
+  // 5. Archive days: a calendar day with no file in the last 30 days (no run saved anything that day)
+  if(days.length){
+    var have=new Set(days.map(function(d){return d[0]})),miss=[],first=Math.max(Date.parse(days[0][0]+"T00:00:00Z"),now-30*DAY);
+    for(var t=first;t<now-DAY;t+=DAY){var k=new Date(t).toISOString().slice(0,10);if(!have.has(k))miss.push(k)}
+    add(miss.length?"bad":"ok","Archive days",miss.length?"No stories saved on "+miss.join(", ")+".":"Every day since "+days[0][0]+" has its file ("+days.length+" days).");
+  }
+  // 6. Stale sources: cinematography outlets that have not been read for two days
+  var cfg=(st&&st.config)||{},feeds=(st&&st.feeds)||{},core=(cfg.feeds||[]).filter(function(f){return f.core||f.type==="craft"});
+  var stale=core.filter(function(f){var h=feeds[f.id];var okAt=h&&ts(h.lastSuccessAt||h.lastOk);return h&&h.lastTry&&(!okAt||now-okAt>2*DAY)});
+  if(stale.length)add("warn","Cinematography sources",stale.length+" not read for over two days: "+stale.slice(0,5).map(function(f){return f.name}).join(", ")+(stale.length>5?"…":"")+".");
+  else if(core.length)add("ok","Cinematography sources","All "+core.length+" read within two days.");
+  // 7. Thumbnails: newest week without a picture; sites whose pictures are paused
+  var wk=(D.flatest||[]).filter(function(x){return now-ts(x.at)<7*DAY&&x.m!=="a"}),noPic=wk.filter(function(x){return!x.i}).length;
+  var rested=Object.keys((st&&st.imgHosts)||{}).filter(function(h){var e=st.imgHosts[h];return e.until&&ts(e.until)>now});
+  if(wk.length>=20)add(noPic>wk.length*0.4?"warn":"ok","Thumbnails",noPic+" of "+wk.length+" stories this week have no picture"+(rested.length?"; picture requests paused for "+plural(rested.length,"site","sites")+" that refuse them ("+rested.slice(0,4).join(", ")+(rested.length>4?"…":"")+")":"")+".");
+  // 8. Run errors reported by the gatherer (site size, overrides…): only the ones that are not per-request noise
+  var sys=(last&&last.errs||[]).filter(function(e){return/^(Site size|overrides|translate)/.test(e)});
+  if(sys.length)add("warn","Gatherer",sys.join("; "));
+  return out;
+}
+function buildLine(){
+  var b=D.build;if(!b)return"";
+  return'<p class="sm hl-build">Live site: build <b>'+esc(b.commit||"?")+"</b> (code "+esc(String(b.code||"").slice(0,8))+") · data "+esc(String(b.data||"").slice(0,8))+" · published "+esc(when(ts(b.at)))+(b.gather?" · data gathered "+esc(when(ts(b.gather))):"")+"</p>";
+}
 function renderHealth(){
   ensureScopeData();ensureLogData();
   var box=$("healthBox"),st=D.fstate,runs=Array.isArray(D.fruns)?D.fruns.slice().sort(function(a,b){return ts(b.at)-ts(a.at)}):null;
@@ -63,6 +122,7 @@ function renderHealth(){
   var fail=F.filter(function(f){return f.h.lastTry&&!f.h.ok}).sort(function(a,b){return(b.h.consecutiveFailures||b.h.fails||0)-(a.h.consecutiveFailures||a.h.fails||0)});
   var types={};fail.forEach(function(f){var t=errType(f.h);types[t]=(types[t]||0)+1});
   box.innerHTML='<div class="hl-sum">'+badge(lvl[0],lvl[1])+' <span>'+esc(lvl[2])+'</span></div><ul class="hl-kpi"><li><b>'+esc(last?when(ts(last.at)):"—")+"</b><span>last run</span></li><li><b>"+day.length+"</b><span>runs in 24 h</span></li><li><b>"+day.reduce(function(n,r){return n+(r.added||0)},0)+"</b><span>new stories in 24 h</span></li><li><b>"+ok+"/"+F.length+"</b><span>sources working</span></li></ul>"+
+    (function(){var C=healthChecks(runs,st),w=C.filter(function(c){return c.lvl!=="ok"}).length;return'<details class="grp" data-k="checks"'+(w?" open":"")+'><summary><h3>Checks</h3><span class="n">'+(w?w+" to look at":"all clear")+'<i class="tg" aria-hidden="true"></i></span></summary><ul class="hl-runs hl-checks">'+C.map(function(c){return'<li><span>'+badge(c.lvl==="ok"?"OK":c.lvl==="bad"?"Problem":"Check",c.lvl==="ok"?"good":c.lvl==="bad"?"bad":"rest")+" "+esc(c.label)+"</span><span>"+esc(c.text)+"</span></li>"}).join("")+"</ul>"+buildLine()+"</details>"})()+
     '<details class="grp"><summary><h3>Failing sources</h3><span class="n">'+fail.length+'<i class="tg" aria-hidden="true"></i></span></summary>'+(fail.length?'<p class="sm">'+Object.keys(types).map(function(t){return esc((ERR_LABEL[t]||t)+": "+types[t])}).join(" · ")+'</p><div class="tbl"><table><thead><tr><th>Source</th><th>Error</th><th class="n">Failures in a row</th><th>Last success</th><th>Next try</th></tr></thead><tbody>'+fail.slice(0,60).map(function(f){var h=f.h,u=h.cooldownUntil&&ts(h.cooldownUntil)>Date.now()?"after "+when(ts(h.cooldownUntil)).replace(/ ago$/,""):"next run";return"<tr><td>"+esc(f.name)+'</td><td class="sm">'+esc(ERR_LABEL[errType(h)]||"Error")+(h.lastErr?'<div class="mute">'+esc(String(h.lastErr).slice(0,90))+"</div>":"")+'</td><td class="n">'+esc(h.consecutiveFailures||h.fails||0)+"</td>"+checked(h.lastSuccessAt||h.lastOk)+'<td class="sm">'+esc(u)+"</td></tr>"}).join("")+"</tbody></table></div>":'<p class="sm">None: every source read on its last attempt.</p>')+"</details>"+
     '<details class="grp"><summary><h3>Recent runs</h3><span class="n">'+Math.min(12,runs.length)+'<i class="tg" aria-hidden="true"></i></span></summary><ol class="hl-runs">'+runs.slice(0,12).map(function(r){return"<li"+(r.req&&r.fail>=r.req/2?' class="bad"':"")+"><span>"+esc(when(ts(r.at)))+"</span><span>"+esc((r.added||0)+" new · "+(r.req||0)+" requests · "+(r.fail||0)+" failed")+"</span></li>"}).join("")+"</ol></details>"+
     // Owner mode: the full gather log (one row per run) under the summary
