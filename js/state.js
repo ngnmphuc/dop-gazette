@@ -233,7 +233,7 @@ function loadLive(){
     if(changed&&ui.r&&(ui.r.v==="festivals"||ui.r.v==="festival"))refresh();
   }).catch(function(){if(!D.live)D.live={events:[]}});
 }
-function loadFest(){return getJSON("festivals.json").then(function(v){if(!v||!Array.isArray(v.festivals))throw new Error("bad");D.fest=v;LS.fest="ok"}).catch(function(){if(!D.fest)D.fest=false;LS.fest="err"})}
+function loadFest(){getJSON("event-times.json").then(function(v){D.times=v&&v.items||{};if(D.fest)refresh()}).catch(function(){D.times={}});return getJSON("festivals.json").then(function(v){if(!v||!Array.isArray(v.festivals))throw new Error("bad");D.fest=v;LS.fest="ok"}).catch(function(){if(!D.fest)D.fest=false;LS.fest="err"})}
 // festivals.json (about 1.3 MB) loads only when a page needs it (Festivals, Trending Films, a festival, Search,
 // a DoP page); otherwise a few seconds after the first stories are on screen (Home's festivals strip)
 var festReq=null;

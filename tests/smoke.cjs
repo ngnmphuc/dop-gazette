@@ -140,9 +140,9 @@ server.listen(0, async () => {
     check(!lq.prompt.length, `Home: no social prompt in the Lead, Trending, Craft or top 10 latest${lq.prompt.length ? " (" + lq.prompt.join(" | ") + ")" : ""}`);
     check(lq.msn === 0, "Home: no republisher copy (MSN, Yahoo) anywhere");
     // Six blocks and no story twice on Home
-    const hb = await p.evaluate(() => { const ids = [...document.querySelectorAll("#v-home a[href^='#read-'], #v-home a[href^='#videos-']")].filter((a) => !a.closest(".trn") && !a.closest(".sp-st") && (a.closest("h2,h3") || a.closest(".latest") || a.classList.contains("vthumb"))).map((a) => [a.closest("article, li"), a.getAttribute("href").replace(/^#(read|videos)-/, "")]).filter((v, i, A) => A.findIndex((w) => w[0] === v[0] && w[1] === v[1]) === i).map((v) => v[1]); const dup = ids.filter((x, i) => ids.indexOf(x) !== i); return { dup: [...new Set(dup)], rule: !document.getElementById("leadRule").hidden, wire: [...document.querySelectorAll("#wireTabs button")].map((b) => b.textContent).join("|"), blocks: ["hCraft", "hSpot", "hWatch"].filter((id) => !document.getElementById(id).hidden) }; });
+    const hb = await p.evaluate(() => { const ids = [...document.querySelectorAll("#v-home a[href^='#read-'], #v-home a[href^='#videos-']")].filter((a) => !a.closest(".trn") && !a.closest(".sp-st") && (a.closest("h2,h3") || a.closest(".latest") || a.classList.contains("vthumb"))).map((a) => [a.closest("article, li"), a.getAttribute("href").replace(/^#(read|videos)-/, "")]).filter((v, i, A) => A.findIndex((w) => w[0] === v[0] && w[1] === v[1]) === i).map((v) => v[1]); const dup = ids.filter((x, i) => ids.indexOf(x) !== i); return { dup: [...new Set(dup)], rule: !document.getElementById("leadRule"), wire: [...document.querySelectorAll("#wireTabs button")].map((b) => b.textContent).join("|"), blocks: ["hCraft", "hSpot", "hWatch"].filter((id) => !document.getElementById(id).hidden) }; });
     check(hb.dup.length === 0, `Home: no story shown twice${hb.dup.length ? " (" + hb.dup.join(", ") + ")" : ""}`);
-    check(hb.rule && hb.wire === "Cinematography|Film press", `Home: lead rule shown, latest wire tabs (${hb.wire})`);
+    check(hb.rule && hb.wire === "Cinematography|Film press", `Home: no (i) rule, latest wire tabs (${hb.wire})`);
     check(hb.blocks.length >= 2, `Home blocks shown: ${hb.blocks.join(", ")}`, "warning");
     await p.click('#wireTabs button[data-wire="film"]'); await p.waitForTimeout(200);
     check(await p.evaluate(() => { const its = [...document.querySelectorAll("#homeList .it")]; return its.length > 0 && its.every((i) => i.querySelector(".fzp")); }), "Latest wire: Film press shows film press only");
@@ -422,15 +422,7 @@ server.listen(0, async () => {
         const vgo = async (h, w = 1200) => { await vp.goto(base + "#" + h); await vp.waitForTimeout(w); };
         await vgo("home", 1500);
         check(await vp.evaluate(() => { const r = [...document.styleSheets].find((x) => /app\.css/.test(x.href || "")); if (!r) return false; const top = [...r.cssRules].filter((x) => x.selectorText).map((x) => x.selectorText); return [/^\.tfilms\b/, /^\.gen\b/, /\.uplist\b/].every((re) => top.some((t) => re.test(t))); }), `[${width}] late stylesheet rules (.tfilms, .gen, .uplist) are top-level`);
-        const tip = async () => vp.evaluate(() => { const t = document.getElementById("leadTip"); return { hidden: !t || t.hidden || t.offsetHeight === 0, upper: t ? getComputedStyle(t).textTransform : "" }; });
-        if (await vp.evaluate(() => { const b = document.getElementById("leadRule"); return !!b && !b.hidden && b.offsetParent !== null; })) {
-          check((await tip()).hidden, `[${width}] "Trending now" rule starts hidden`);
-          await vp.click("#leadRule"); await vp.waitForTimeout(150);
-          const open = await tip();
-          check(!open.hidden && open.upper !== "uppercase", `[${width}] (i) shows the rule in normal case`);
-          await vp.mouse.move(1, 1); await vp.click("#leadRule"); await vp.waitForTimeout(150);
-          check((await tip()).hidden, `[${width}] (i) hides it again`);
-        }
+        check(await vp.evaluate(() => !document.querySelector("#trendH button, #trendH .tip") && !/stories the most outlets/i.test(document.getElementById("trendH").textContent)), `[${width}] "Trending now" has no (i) explanation`);
         check(await vp.evaluate(() => [...document.querySelectorAll("#v-home .trn a")].every((a) => getComputedStyle(a).color !== "rgb(0, 0, 238)")), `[${width}] "Also covered by" links are styled`);
         check(await vp.evaluate(() => [...document.querySelectorAll("#v-home .gen")].every((g) => getComputedStyle(g).position === "absolute")), `[${width}] drawn thumbnails are styled`);
         for (const r of ["home", "films", "festivals", "watchlist", "videos", "podcasts", "search", "archive", "saved", "sources"]) {
@@ -444,6 +436,16 @@ server.listen(0, async () => {
         await vgo("festivals", 2500);
         const fe = await vp.evaluate(() => ({ n: document.querySelectorAll(".uplist li").length, lists: [...document.querySelectorAll(".uplist, #v-festivals .films")].filter((l) => getComputedStyle(l).listStyleType !== "none").length, blue: [...document.querySelectorAll(".uplist a")].filter((a) => getComputedStyle(a).color === "rgb(0, 0, 238)").length }));
         if (fe.n) check(!fe.lists && !fe.blue, `[${width}] Festivals: no list numbers (${fe.lists}), no default-blue links (${fe.blue})`);
+        if (width === 1280) {
+          const times = JSON.parse(fs.readFileSync(path.join(ROOT, "data/event-times.json"), "utf8")).items || {};
+          const fu = await vp.evaluate(() => ({ t: [...document.querySelectorAll("#festUp .up-t")].map((e) => e.textContent), ids: [...document.querySelectorAll("#festUp li.up h3")].map((h) => h.textContent) }));
+          if (Object.keys(times).length) check(fu.t.some((t) => /\d\d:\d\d GMT\+7$/.test(t)) || !fu.ids.some((h) => /Golden Globe|Academy Awards/.test(h)), `Festivals: announced ceremony times shown in GMT+7 (${fu.t.filter((t) => /GMT/.test(t)).join(", ")})`);
+          await vgo("sources", 1500);
+          check(await vp.evaluate(() => ["rss.xml", "rss-interviews.xml", "rss-podcasts.xml", "rss-gear.xml"].every((f) => !!document.querySelector('#v-scope a[href="' + f + '"]'))), "Sources lists the four RSS feeds");
+          await vgo("home", 1500);
+          check(await vp.evaluate(() => [...document.querySelectorAll("#v-home .meta .tgs")].every((t) => t.querySelectorAll("a").length <= 3)), "story cards show at most three gear chips");
+          check(await vp.evaluate(() => [...document.querySelectorAll("#v-home .xfmt")].every((a) => /^Also on (Podcast|Video|Article)$/.test(a.textContent) && /^#read-/.test(a.getAttribute("href")))), "cross-format badges link to the other format");
+        }
         await vgo("videos", 2500);
         const dead = await vp.evaluate(() => [...document.images].filter((i) => i.complete && i.naturalWidth === 120 && i.naturalHeight === 90 && i.getClientRects().length).length);
         check(dead === 0, `[${width}] Videos: no dead YouTube placeholder shown (${dead})`);
@@ -479,7 +481,9 @@ server.listen(0, async () => {
       const vis = html.replace(/<template[^]*?<\/template>/g, "");
       const shownTables = [...vis.matchAll(/<details class="grp"(?![^>]*\bhidden\b)[^>]*>/g)].length;
       check(shownTables === 0, `static: every table group starts hidden (${shownTables} shown)`);
-      check(/<div class="player" id="player" hidden>/.test(vis) && /id="leadTip"[^>]*\bhidden\b/.test(vis), "static: audio player and the Trending rule start hidden");
+      check(/<div class="player" id="player" hidden>/.test(vis) && !/id="leadTip"/.test(vis), "static: audio player starts hidden; no (i) rule under Trending now");
+      const latestPart = (vis.match(/id="latestH"[^]*?<div class="snap">[^]*?<\/div>\s*<\/div>/) || [""])[0];
+      check(!/<h2 class="dayh"/.test(vis) && /<h3 class="dayh"/.test(latestPart), "static: day headers under Latest news are <h3>");
       // Cache busting: every module import carries the same ?v= as the page; the service worker's lists match the build
       const v = (/js\/main\.js\?v=([\w-]+)/.exec(html) || [])[1] || "";
       const jsDir = path.join(ROOT, "js"), mods = fs.readdirSync(jsDir).filter((f) => f.endsWith(".js"));

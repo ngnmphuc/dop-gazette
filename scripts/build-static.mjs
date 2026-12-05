@@ -186,7 +186,7 @@ const dayH = (t) => { const d = new Date(t); return DAYS_EN[d.getUTCDay()] + ", 
 let lastDay = "", snapHTML = "";
 for (const x of snap) {
   const t = eff(x), k = new Date(t).toISOString().slice(0, 10);
-  if (k !== lastDay) { snapHTML += `<h2 class="dayh">${esc(dayH(t))}</h2>`; lastDay = k; }
+  if (k !== lastDay) { snapHTML += `<h3 class="dayh">${esc(dayH(t))}</h3>`; lastDay = k; }
   snapHTML += `<article class="it row wide noimg snap-it"><div><h3><a href="${esc(href(x))}">${esc(cut(x.te || x.t, 200))}</a></h3><div class="meta"><span class="src">${esc(x.s || x.d || "")}</span> · <time datetime="${new Date(t).toISOString()}">${String(new Date(t).getUTCHours()).padStart(2, "0")}:${String(new Date(t).getUTCMinutes()).padStart(2, "0")} UTC</time></div></div></article>`;
 }
 if (snapHTML) snapHTML = `<div class="snap">${snapHTML}</div>`;

@@ -127,6 +127,11 @@ if (lv) {
     for (const [a, w] of Object.entries(ev.winners || {})) if (!w || typeof w.t !== "string" || !["official", "press"].includes(w.by)) fail(`live.json: ${ev.id} ${a}: malformed winner`);
   }
 }
+// event-times.json (hand-edited ceremony start times): every entry has a UTC time and a source
+{
+  const et = json(D("event-times.json"), false);
+  if (et) for (const [k, v] of Object.entries(et.items || {})) if (!/^[a-z0-9-]+-\d{4}$/.test(k) || !/Z$/.test(String(v?.at || "")) || !Number.isFinite(Date.parse(v.at)) || !/^https:\/\//.test(v.src || "")) fail("event-times.json: bad entry " + k);
+}
 // offfront.json (build-indexes re-screening): optional; when present, ids of known stories with a reason
 {
   const of = json(D("feed", "offfront.json"), false);

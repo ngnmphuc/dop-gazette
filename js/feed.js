@@ -31,11 +31,35 @@ function titleA(x){var t=tt(x),ti=x.te?' title="'+esc(x.t)+'"':"";return'<a href
 function srcA(x){var u=safeUrl(x.u),s=x.s||x.d||host(u);return u?'<a class="src" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" title="'+esc("Open the original"+(x.gn?" (through Google News)":"")+" at "+(host(u)||s))+'">'+esc(s)+' <span aria-hidden="true">↗</span></a>':'<span class="src">'+esc(s)+"</span>"}
 // Original title under a translated headline
 function origHTML(x){return x.te?'<p class="ot" lang="'+esc(x.tr||x.l||"")+'">'+esc(x.t)+"</p>":""}
+// Cross-format pairing: an article, a podcast episode and a video about the same film (a quoted title, or the
+// "Film: …" prefix of a podcast title) within 48 hours, with the same cinematographer when both name one
+var XF={sig:"",map:{}};
+function fmtOf(x){return x.m==="a"||x.k==="Podcast"||/\bpodcast\b/i.test(x.s||"")?"a":x.m==="v"?"v":"t"}
+function filmKeys(x){
+  var t=tt(x)||"",K=[];
+  (t.match(/[‘'"“]([^’'"”]{3,60})[’'"”]/g)||[]).forEach(function(m){K.push(norm(m.slice(1,-1)).replace(/[\s,.;:!?…-]+$/,""))});
+  var pre=/^([^:|–—]{3,40}):\s/.exec(t);if(pre&&pre[1].split(/\s+/).length<=6)K.push(norm(pre[1]));
+  return K.filter(function(k){return k.length>=3});
+}
+function xfMap(){
+  var A=everyAll(),sig=A.length+":"+(A[0]?A[0].id:"");
+  if(XF.sig!==sig){XF.sig=sig;XF.map={};A.forEach(function(y){filmKeys(y).forEach(function(k){(XF.map[k]||(XF.map[k]=[])).push(y)})})}
+  return XF.map;
+}
+function xfmtHTML(x){
+  var M=xfMap(),f=fmtOf(x),t=ft(x),seen={},out=[];
+  filmKeys(x).forEach(function(k){(M[k]||[]).forEach(function(y){
+    var g=fmtOf(y);if(y.id===x.id||g===f||seen[g]||Math.abs(ft(y)-t)>48*36e5)return;
+    if((x.n||[]).length&&(y.n||[]).length&&!x.n.some(function(n){return y.n.indexOf(n)>-1}))return;
+    seen[g]=1;out.push('<a class="xfmt" href="'+readHref(y)+'">Also on '+(g==="a"?"Podcast":g==="v"?"Video":"Article")+"</a>");
+  })});
+  return out.join("");
+}
 function metaHTML(x,opt){
   opt=opt||{};
   var t=ft(x);
   var names=(x.n||[]).slice(0,3).map(function(n){return'<a class="nm" href="#dop-'+slug(n)+'">'+esc(n)+"</a>"}).join(", ");
-  return'<div class="meta"><a class="k" href="'+(x.fz?"#home-news":catHref(catOfItem(x)))+'">'+(x.fz?'<span class="fzp">Film press · </span>':"")+esc(kindTxt(x))+"</a>"+srcA(x)+(t?'<time datetime="'+new Date(t).toISOString()+'" title="'+esc((ts(x.p)?"Published ":"Collected ")+dmy(new Date(t))+" "+hm(new Date(t))+(x.pd==="url"?" (date from the article's URL)":ts(x.p)?"":" (publication date unknown)"))+'">'+esc(timeShort(t))+"</time>":"")+(x.du&&x.m==="a"&&!opt.pic?"<span>"+esc(x.du)+"</span>":"")+(x.te?'<span title="'+esc("Original: "+x.t)+'">Translated from '+esc(LANG[x.tr]||LANG[x.l]||x.tr||x.l)+"</span>":x.l&&x.l!=="en"?"<span>"+esc(LANG[x.l]||x.l)+"</span>":"")+(x.old?"<span>Older story</span>":"")+(!ts(x.p)&&x.nd?'<span title="The source gave no publication date; the time shown is when it was collected">Date unknown</span>':"")+(names?"<span>"+names+"</span>":"")+(x.tg&&x.tg.length&&(ui.r.v==="tech"||ui.r.v==="search"||opt.tags)?'<span class="tgs">'+x.tg.filter(function(t){return TECH_LABEL[t]&&t!=="dop"}).map(function(t){return'<a href="#topic-tg-'+esc(t)+'">'+esc(TECH_LABEL[t])+"</a>"}).join(" · ")+"</span>":"")+(opt.noSave?"":saveBtn("f",x.id))+"</div>";
+  return'<div class="meta"><a class="k" href="'+(x.fz?"#home-news":catHref(catOfItem(x)))+'">'+(x.fz?'<span class="fzp">Film press · </span>':"")+esc(kindTxt(x))+"</a>"+srcA(x)+(t?'<time datetime="'+new Date(t).toISOString()+'" title="'+esc((ts(x.p)?"Published ":"Collected ")+dmy(new Date(t))+" "+hm(new Date(t))+(x.pd==="url"?" (date from the article's URL)":ts(x.p)?"":" (publication date unknown)"))+'">'+esc(timeShort(t))+"</time>":"")+(x.du&&x.m==="a"&&!opt.pic?"<span>"+esc(x.du)+"</span>":"")+(x.te?'<span title="'+esc("Original: "+x.t)+'">Translated from '+esc(LANG[x.tr]||LANG[x.l]||x.tr||x.l)+"</span>":x.l&&x.l!=="en"?"<span>"+esc(LANG[x.l]||x.l)+"</span>":"")+(x.old?"<span>Older story</span>":"")+(!ts(x.p)&&x.nd?'<span title="The source gave no publication date; the time shown is when it was collected">Date unknown</span>':"")+(names?"<span>"+names+"</span>":"")+xfmtHTML(x)+(x.tg&&x.tg.length?'<span class="tgs">'+x.tg.filter(function(t){return TECH_LABEL[t]&&t!=="dop"}).slice(0,3).map(function(t){return'<a href="#topic-tg-'+esc(t)+'">'+esc(TECH_LABEL[t])+"</a>"}).join(" · ")+"</span>":"")+(opt.noSave?"":saveBtn("f",x.id))+"</div>";
 }
 function heroHTML(x){var p=pic(x,true);return'<article class="it hero'+(p?"":" noimg")+arrive(x.id)+'">'+p+"<div><h2>"+titleA(x)+"</h2>"+origHTML(x)+(tx(x)?'<p class="x">'+esc(tx(x))+"</p>":"")+metaHTML(x,{pic:!!p})+"</div></article>"}
 function subHTML(x){var p=pic(x);return'<article class="it sub'+(p?"":" noimg")+arrive(x.id)+'">'+p+"<div><h3>"+titleA(x)+"</h3>"+metaHTML(x,{pic:!!p,noSave:true})+"</div></article>"}
@@ -46,7 +70,7 @@ function latestLi(x){var t=ft(x);return"<li><time>"+esc(t?timeShort(t):"")+'</ti
 function justIn(skip){return'<div><h2 class="box-h"><span>Just in</span><a href="#home">All ›</a></h2><ol class="latest">'+everyAll().filter(function(x){return x.id!==skip}).slice(0,10).map(latestLi).join("")+"</ol></div>"}
 function byDay(list,wide,at,extra,deco){
   var html="",last="";
-  list.forEach(function(x,i){if(extra&&i===at){html+=extra;last=""}var t=ft(x),k=t?dayKey(t):"0";if(k!==last){html+='<h2 class="dayh">'+esc(t?dayLabel(t):"Date unknown")+"</h2>";last=k}var r=rowHTML(x,wide);html+=deco?deco(x,r):r});
+  list.forEach(function(x,i){if(extra&&i===at){html+=extra;last=""}var t=ft(x),k=t?dayKey(t):"0";if(k!==last){html+='<h3 class="dayh">'+esc(t?dayLabel(t):"Date unknown")+"</h3>";last=k}var r=rowHTML(x,wide);html+=deco?deco(x,r):r});
   if(extra&&list.length<=at)html+=extra;
   return html;
 }
@@ -57,7 +81,7 @@ function byDayCapped(list){
   list.forEach(function(x){var t=ft(x),k=t?dayKey(t):"0";if(!by[k]){by[k]=[];days.push(k)}by[k].push(x)});
   days.forEach(function(k){
     var D_=by[k],t=ft(D_[0]),n={},extra={},order=[];
-    html+='<h2 class="dayh">'+esc(t?dayLabel(t):"Date unknown")+"</h2>";
+    html+='<h3 class="dayh">'+esc(t?dayLabel(t):"Date unknown")+"</h3>";
     D_.forEach(function(x){var s=x.s||x.d||"";n[s]=(n[s]||0)+1;if(n[s]<=2)html+=rowHTML(x,true);else{if(!extra[s]){extra[s]=[];order.push(s)}extra[s].push(x)}});
     order.forEach(function(s){html+='<details class="more-src"><summary>+'+extra[s].length+" more from "+esc(s)+"</summary>"+extra[s].map(function(x){return rowHTML(x,true)}).join("")+"</details>"});
   });
@@ -215,13 +239,13 @@ function festStrip(){
   if(!D.fest)return"";
   var U=upList().filter(function(e){return e.dates!=="postponed"&&dayOf(e.start)&&(e.status==="now"||dayOf(e.end||e.start)>=new Date(Date.now()-864e5))}).sort(function(a,b){return ts(a.start)-ts(b.start)}).slice(0,4);
   if(!U.length)return"";
-  return'<div class="hfest"><h3 class="box-h"><span>Festivals &amp; awards</span><a href="#festivals">All ›</a></h3><ol>'+U.map(function(e){var lu=e.lineup?'#festival-'+esc(e.id):"#festivals";return'<li><a href="'+lu+'"><b>'+esc(e.short||e.name)+'</b> <span class="yr">'+esc(e.year)+'</span></a><span class="hf-d">'+esc((e.dates==="expected"?"≈ ":"")+fRange(e))+" · "+esc(upWhen(e))+"</span></li>"}).join("")+"</ol></div>";
+  return'<div class="hfest"><h3 class="box-h"><span>Festivals &amp; awards</span><a href="#festivals">All ›</a></h3><ol>'+U.map(function(e){var lu=e.lineup?'#festival-'+esc(e.id):"#festivals";return'<li><a href="'+lu+'"><b>'+esc(e.short||e.name)+'</b> <span class="yr">'+esc(e.year)+'</span></a><span class="hf-d">'+esc((e.dates==="expected"?"≈ ":"")+fRange(e))+" · "+esc(upWhen(e))+(function(){var tm=(D.times||{})[e.id+"-"+e.year];return tm&&ts(tm.at)?" · "+esc(new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Ho_Chi_Minh",hour:"2-digit",minute:"2-digit",hour12:false}).format(new Date(ts(tm.at))))+" GMT+7":""})()+"</span></li>"}).join("")+"</ol></div>";
 }
 function renderHome(){
   var F=homeAll();
   $("homePills").innerHTML=F.length?pillsHTML(""):"";
   var more=$("homeMore");
-  var hide=function(){["hCraft","hSpot","hWatch","wireTabs"].forEach(function(id){$(id).hidden=true});$("leadRule").hidden=true};
+  var hide=function(){["hCraft","hSpot","hWatch","wireTabs"].forEach(function(id){$(id).hidden=true})};
   if(!F.length){
     // While the first file loads: grey placeholders in the shape of the page (skeleton), not an empty page
     $("hero").innerHTML=loaded?'<p class="empty">'+(conn==="off"?"Could not load stories. Check your connection and reopen the page.":"No stories yet. The first gather run will bring them here.")+"</p>":'<div class="hskel" role="status" aria-label="Loading stories"><span class="sk-pic"></span><span class="sk-l"></span><span class="sk-l"></span><span class="sk-l s"></span></div>';
@@ -239,7 +263,6 @@ function renderHome(){
   $("trendH").hidden=false;
   $("hero").innerHTML=heroHTML(lead.lead).replace(/<\/div><\/article>$/,trendNote(lead)+"</div></article>");
   $("subs").innerHTML=picks.slice(1).map(function(c){return subHTML(c.lead).replace(/<\/div><\/article>$/,trendNote(c)+"</div></article>")}).join("");
-  $("leadRule").hidden=false;// the (i) button beside "Trending now"
   // 3: craft and technique
   var C=craftPick(Q,used);C.forEach(function(x){used.add(x.id)});
   $("hCraft").hidden=!C.length;

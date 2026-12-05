@@ -57,7 +57,7 @@
   <section class="view" id="v-home" aria-labelledby="homeH1">
     <h1 class="vh" id="homeH1" data-h1>The DoP Gazette: cinematography and film news</h1>
     <nav class="pills" id="homePills" aria-label="Home sections"></nav>
-    <h2 class="box-h hsec" id="trendH" hidden><span>Trending now <button type="button" class="info" id="leadRule" hidden aria-controls="leadTip" aria-expanded="false" aria-label="How these stories are chosen">i</button><span class="tip" id="leadTip" role="note" hidden>The stories the most outlets covered in the last 48 hours, then relevance to cinematography, then the newest. Each story is shown once, from its original outlet.</span></span></h2>
+    <h2 class="box-h hsec" id="trendH" hidden><span>Trending now</span></h2>
     <div class="top home-top"><div><div id="hero"></div><div class="subs" id="subs"></div></div></div>
     <section class="hblk" id="hCraft" hidden aria-labelledby="hCraftH"><h2 class="box-h hsec" id="hCraftH"><span>Craft &amp; technique</span><a href="#home-cinematography">Cinematography ›</a></h2><div class="cards" id="hCraftList"></div></section>
     <div class="wire-h"><h2 class="box-h hsec" id="latestH" hidden><span>Latest news</span></h2><div class="seg" id="wireTabs" role="group" aria-label="Latest news: show" hidden></div></div>
@@ -112,7 +112,7 @@
 
 
   <section class="view" id="v-reels" hidden inert>
-    <div class="pagehead"><h2 data-h1>Videos</h2><span id="rlSub"></span><div class="vmode" role="group" aria-label="Layout"><button type="button" id="rlGrid" aria-pressed="true">Grid</button><button type="button" id="rlTheater" aria-pressed="false">Theater</button></div></div>
+    <div class="pagehead"><h2 data-h1>Videos</h2><span id="rlSub"></span><div class="vmode" role="group" aria-label="Layout"><button type="button" id="rlGrid" aria-pressed="true">Grid</button> <button type="button" id="rlTheater" aria-pressed="false">Theater</button></div></div>
     <div class="pills" id="rlChips" role="group" aria-label="Filter videos"></div>
     <div class="vstage" id="rlStage" hidden></div>
     <div class="vgrid" id="rlFeed"></div>
@@ -174,6 +174,7 @@
     <div id="healthBox" hidden></div>
     <div id="scopeMain">
     <p class="sub2" id="engSum" hidden></p>
+    <p class="sub2 rss-list" id="rssList">RSS feeds: <a href="rss.xml" type="application/rss+xml">All stories</a> · <a href="rss-interviews.xml" type="application/rss+xml">Interviews &amp; masterclasses</a> · <a href="rss-podcasts.xml" type="application/rss+xml">Podcasts</a> · <a href="rss-gear.xml" type="application/rss+xml">Gear &amp; tech</a></p>
     <details class="grp" data-k="feeds" open hidden><summary><h3>Sources read directly</h3><span class="n"><span id="gsCount">0</span><i class="tg" aria-hidden="true"></i></span></summary>
       <div class="tbl"><table><thead><tr><th>Source</th><th>Type</th><th>Tier</th><th>Region / Language</th><th>Status</th><th>Last worked</th><th class="n">Stories</th><th>Notes / Limitations</th></tr></thead><tbody id="gsBody"></tbody></table></div>
     </details>

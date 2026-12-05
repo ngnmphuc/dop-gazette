@@ -163,15 +163,6 @@ document.addEventListener("keydown",function(e){
 // DoP page: All / Articles / Videos / Podcasts
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("button[data-dtab]");if(!b)return;ui.dtab=b.getAttribute("data-dtab");ui.lim=PAGE;renderView()});
 // (i) beside "Trending now": a tap opens or closes the explanation (hover and focus show it too)
-// "Trending now" (i): the rule stays hidden (attribute, so it holds even without the stylesheet) until a click
-// pins it open; hover and keyboard focus show it for as long as they last
-(function(){var b=$("leadRule"),t=$("leadTip"),pin=false;
-  var show=function(v){t.hidden=!v;b.setAttribute("aria-expanded",String(v))};
-  b.addEventListener("click",function(){pin=!pin;show(pin)});
-  ["mouseenter","focus"].forEach(function(ev){b.addEventListener(ev,function(){show(true)})});
-  ["mouseleave","blur"].forEach(function(ev){b.addEventListener(ev,function(){if(!pin)show(false)})});
-  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!t.hidden){pin=false;show(false)}});
-})();
 // Home: latest wire filter (All / Cinematography / Film news)
 $("wireTabs").addEventListener("click",function(e){var b=e.target.closest("button[data-wire]");if(!b)return;ui.wire=b.getAttribute("data-wire");ui.lim=PAGE;renderHome()});
 // Home: more stories, then older days from the archive
