@@ -25,7 +25,6 @@ Không bundler, không dependency khi chạy: `index.html` (khung HTML, view nà
 | `festivals.js` | Festivals & Awards |
 | `reader.js` | Trang đọc: WordPress API / Jina Reader chạy đua, giới hạn cứng 16 s, lọc 2 lớp + DOMPurify (cả lúc hiển thị), cache IndexedDB, thẻ dự phòng có Editorial brief, A−/A+, Light/Sepia/Dark, thanh tiến độ, J/K/S/Esc, Related coverage |
 | `media.js` | Videos: lưới 16:9 + Theater (một iframe), Podcasts và player (link "Listen on the source" khi lỗi) |
-| `research.js` | Techniques (`#techniques`, `#technique-<id>`), Equipment (`#equipment`, `#equipment-<id>`), Films (`#films-all`, `#films-<slug>`), phần dữ liệu đã xác minh của trang DoP, nhóm thực thể / Did you mean / Related searches cho Search; đọc `data/techniques.json`, `data/equipment.json` và chỉ mục Search |
 | `sources.js` | Sources, Pipeline health (`#sources-health`; Gather log đầy đủ ở chế độ owner; `#log`, `#gather-log` chuyển về đây), Saved (tìm, ghi chú, tag, Markdown, backup) |
 | `main.js` | Gắn sự kiện, cài app, định tuyến lần đầu, tải dữ liệu |
 
@@ -57,14 +56,10 @@ Job báo đỏ khi có công đoạn **failed**; **partial** vẫn xanh nhưng c
 
 `node scripts/live.mjs --eval` (cần mạng, chạy trên GitHub) chạy lại trên kỳ gần nhất đã có kết quả của từng lễ và so với kết quả đã biết; kết quả ghi ở `config/live.json` → `verified`.
 
-## Thiết kế
-
-Xem `docs/DESIGN.md` (token màu, chữ, khoảng cách; mẫu bố cục từng khối).
-
 ## Dựng trang (`scripts/publish.sh`)
 
 - `scripts/build-rss.mjs`: `feed.xml` và `rss.xml` (100 tin quay phim), `rss-interviews.xml`, `rss-podcasts.xml`, `rss-gear.xml` (50 tin); xếp theo thời gian hiệu lực, bỏ bản republisher và tin ẩn. Link ở `<head>` và footer.
-- `scripts/build-static.mjs`: trang chia sẻ `s/<id>.html` (tin 30 ngày, NewsArticle; chuyển ngay sang `#read-<id>`, `noindex`, không vào sitemap); trang nghiên cứu đọc được không cần JS, không chuyển hướng: `dop/<slug>.html` (watchlist + DoP có phim trong dữ liệu liên hoan; Person), `film/<slug>.html` (Movie), `technique/<id>.html` (DefinedTerm), `equipment/<id>.html` (Product), có canonical, Open Graph, JSON-LD và link vào trang đầy đủ; trang mỏng (không có nội dung) bị `noindex` và không vào `sitemap.xml`; smoke kiểm tra không có link nội bộ hỏng; `index.html` nhận 15 tin mới nhất của cả hai luồng (bỏ podcast, Shorts, republisher, tin chất lượng thấp, tin quá 7 ngày) dạng vạch ngày + hàng tin như trang thật, kèm JSON-LD CollectionPage/NewsMediaOrganization.
+- `scripts/build-static.mjs`: trang chia sẻ `s/<id>.html` (tin 30 ngày, NewsArticle), `dop/<slug>.html` (Person), `film/<slug>.html` (Movie), mỗi trang có canonical, Open Graph, Twitter card, JSON-LD và chuyển ngay sang `#hash` (meta refresh + `location.replace`); `sitemap.xml` liệt kê chúng; `index.html` nhận 15 tin mới nhất của cả hai luồng (bỏ podcast, Shorts, republisher, tin chất lượng thấp, tin quá 7 ngày) dạng vạch ngày + hàng tin như trang thật, kèm JSON-LD CollectionPage/NewsMediaOrganization.
 - **Thời gian hiệu lực** (dùng ở trang, chỉ mục, snapshot, RSS): ngày đăng `p` nhưng không quá giờ gom `at`; không có `p` thì dùng `at`.
 
 ## Sửa tay và luật lọc
@@ -88,7 +83,7 @@ Lịch: phút 00 và 30 mỗi giờ; GitHub thường bỏ hoặc trễ lượt 
 
 ## Deploy khi đẩy lên `main` (job `deploy`)
 
-Lấy dữ liệu nhánh `data` → dựng lại chỉ mục (`scripts/build-indexes.mjs`) → `scripts/test-data.mjs` → `tests/check-js.mjs` (cú pháp từng module, mọi tên import đều được export, module nào cũng nối tới `main.js`, danh sách cache của `sw.js` khớp `js/`) → dựng trang (`BUILD_ONLY=1 scripts/publish.sh`) → các test đơn vị (`tests/test-live.mjs`, `test-overrides.mjs`, `test-indexes.mjs`, `test-cluster.mjs`) → `tests/a11y.cjs` (axe-core, WCAG A/AA, sáng và tối; dừng khi có lỗi serious/critical) → `tests/smoke.cjs` (Playwright: HTML tĩnh 1 `<h1>`, snapshot đúng thứ tự, không bản republisher, `?v=` và precache, các trang chính, 1 `<h1>` mỗi route, không tin chất lượng thấp ở đầu Home, không tràn ngang ở 360/390/768/1280 px, Tab có viền focus, bộ lọc, Archive, Search, mở tin theo mã, Festivals, không cuộn ngang trên điện thoại, không lỗi JavaScript) → publish `gh-pages` → kiểm tra GitHub Pages phục vụ đúng phiên bản (`version.txt`). Bước nào lỗi thì job dừng và báo đỏ.
+Lấy dữ liệu nhánh `data` → dựng lại chỉ mục (`scripts/build-indexes.mjs`) → `scripts/test-data.mjs` → `tests/check-js.mjs` (cú pháp từng module, mọi tên import đều được export, module nào cũng nối tới `main.js`, danh sách cache của `sw.js` khớp `js/`) → dựng trang (`BUILD_ONLY=1 scripts/publish.sh`) → các test đơn vị (`tests/test-live.mjs`, `test-overrides.mjs`, `test-indexes.mjs`, `test-cluster.mjs`) → `tests/smoke.cjs` (Playwright: HTML tĩnh 1 `<h1>`, snapshot đúng thứ tự, không bản republisher, `?v=` và precache, các trang chính, 1 `<h1>` mỗi route, không tin chất lượng thấp ở đầu Home, không tràn ngang ở 360/390/768/1280 px, Tab có viền focus, bộ lọc, Archive, Search, mở tin theo mã, Festivals, không cuộn ngang trên điện thoại, không lỗi JavaScript) → publish `gh-pages` → kiểm tra GitHub Pages phục vụ đúng phiên bản (`version.txt`). Bước nào lỗi thì job dừng và báo đỏ.
 
 ## Phân loại (`scripts/lib/taxonomy.mjs`, tất cả tự động, ghi "auto" trên trang)
 
@@ -127,9 +122,3 @@ Lấy dữ liệu nhánh `data` → dựng lại chỉ mục (`scripts/build-ind
 | Deploy đỏ ở "JavaScript checks" | Dòng `::error::` chỉ ra file và tên import/export bị lệch |
 | Trang báo "could not be loaded" ở một khu vực | File đó lỗi khi tải; bấm Retry. Header ghi "Offline copy" khi đang dùng bản service worker lưu |
 | Chạy thử dưới máy | `bash scripts/pull-data.sh`, `node scripts/build-indexes.mjs`, `node scripts/test-data.mjs`, `node tests/check-js.mjs`, `BUILD_ONLY=1 RUNNER_TEMP=/tmp bash scripts/publish.sh`, `node tests/smoke.cjs /tmp/gazette-site` (cần `npm i --no-save playwright` và `npx playwright install chromium`) |
-
-## Công cụ đo
-
-- `node tests/perf.cjs <site> <thư mục> <nhãn>`: FCP, LCP, CLS, thời gian long task, số request cho Home ở 390/1280 px và ảnh chụp từng trang.
-- `node tests/a11y.cjs <site>` (cần `npm i --no-save axe-core@4.10.2`).
-- Sửa tin: `scripts/override-issue.mjs` + `.github/workflows/overrides.yml` (issue `Fix story: <id>` của chủ repo).

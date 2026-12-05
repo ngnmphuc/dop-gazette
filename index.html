@@ -36,7 +36,7 @@
 <link rel="stylesheet" href="css/app.css">
 <!-- Until the first route is drawn, the views stay invisible (no flash of the home page under #search, #read-… and
      the like). Removed by js/main.js; the timer is a safety net if a module fails to load. -->
-<script>try{var t=localStorage.getItem("dopGazette.theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t)}catch(e){}document.documentElement.classList.add("js-boot","js");setTimeout(function(){document.documentElement.classList.remove("js-boot")},4000)</script>
+<script>document.documentElement.classList.add("js-boot");setTimeout(function(){document.documentElement.classList.remove("js-boot")},4000)</script>
 </head>
 <body>
 <noscript><p style="padding:16px;font:15px/1.5 sans-serif">The DoP Gazette needs JavaScript to show its stories. It gathers cinematography news (interviews, behind-the-scenes, masterclasses, podcasts, festivals and awards) from publications, podcasts and YouTube channels around the world, with a searchable archive. Source code and data: <a href="https://github.com/ngnmphuc/dop-gazette">github.com/ngnmphuc/dop-gazette</a>.</p></noscript>
@@ -49,26 +49,22 @@
   <a class="logo" href="#home" aria-label="The DoP Gazette, home"><b>DoP</b><span>Gazette</span></a>
   <p class="tagl">Cinematography news from around the world, gathered automatically from the press, podcasts and YouTube</p>
 </header>
-<nav class="nav" aria-label="Main"><div class="wrap nav-bar"><div class="nav-in" id="navIn"><a href="#home">Discover</a><a href="#people">People</a><a href="#films">Films</a><a href="#techniques">Techniques</a><a href="#equipment">Equipment</a><a href="#watch">Watch &amp; Listen</a><a href="#festivals">Festivals</a><a href="#research">My Research</a></div><div class="nav-util" id="navUtil"><a href="#search" aria-label="Search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><span class="lbl">Search</span></a><button type="button" class="theme-b" id="themeBtn" aria-label="Colour theme: system"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4a8 8 0 0 1 0 16z" fill="currentColor"/></svg><span class="lbl" id="themeLbl">Auto</span></button></div></div></nav>
+<nav class="nav" aria-label="Main"><div class="wrap nav-bar"><div class="nav-in" id="navIn"></div><div class="nav-util" id="navUtil"></div></div></nav>
 <div class="wrap" id="errWrap" hidden><div class="errbar" role="alert"><span><b id="errHead"></b> <span id="errMsg"></span></span><button type="button" class="btn" id="errRetry"></button></div></div>
 <div class="wrap"><div class="ticker"><span class="tk-l">Newest</span><div class="tk" id="tk"></div></div></div>
 
 <main class="wrap">
   <section class="view" id="v-home" aria-labelledby="homeH1">
     <h1 class="vh" id="homeH1" data-h1>The DoP Gazette: cinematography and film news</h1>
-    <nav class="pills" id="homePills" aria-label="Discover sections"></nav>
-    <h2 class="box-h hsec" id="trendH" hidden><span>Today’s highlights <button type="button" class="info" id="leadRule" hidden aria-describedby="leadTip" aria-label="How these stories are chosen">i</button><span class="tip" id="leadTip" role="tooltip">Selected automatically: the stories the most outlets covered in the last 48 hours, then relevance to cinematography, then the newest. Each story is shown once, from its original outlet. Editor’s picks are marked as such.</span></span><span class="kick">Selected automatically</span></h2>
+    <nav class="pills" id="homePills" aria-label="Home sections"></nav>
+    <h2 class="box-h hsec" id="trendH" hidden><span>Trending now <button type="button" class="info" id="leadRule" hidden aria-describedby="leadTip" aria-label="How these stories are chosen">i</button><span class="tip" id="leadTip" role="tooltip">The stories the most outlets covered in the last 48 hours, then relevance to cinematography, then the newest. Each story is shown once, from its original outlet.</span></span></h2>
     <div class="top home-top"><div><div id="hero"></div><div class="subs" id="subs"></div></div></div>
-    <div class="wire-h"><h2 class="box-h hsec" id="latestH" hidden><span>Latest stories</span></h2><div class="seg" id="wireTabs" role="group" aria-label="Latest stories: show" hidden></div></div>
+    <section class="hblk" id="hCraft" hidden aria-labelledby="hCraftH"><h2 class="box-h hsec" id="hCraftH"><span>Craft &amp; technique</span><a href="#home-cinematography">Cinematography ›</a></h2><div class="cards" id="hCraftList"></div></section>
+    <div class="wire-h"><h2 class="box-h hsec" id="latestH" hidden><span>Latest news</span></h2><div class="seg" id="wireTabs" role="group" aria-label="Latest news: show" hidden></div></div>
     <div id="homeList"></div>
     <button type="button" class="more-btn" id="homeMore" hidden>Show more</button>
-    <section class="hblk hb-deep" id="hCraft" hidden aria-labelledby="hCraftH"><h2 class="box-h hsec" id="hCraftH"><span>Deep dive</span><a href="#home-masterclasses">Masterclasses ›</a></h2><p class="hb-note">Interviews, masterclasses and analysis from the last two weeks.</p><ol class="deep" id="hCraftList"></ol></section>
-    <section class="hblk hb-frame" id="hFrame" hidden aria-labelledby="hFrameH"><h2 class="box-h hsec" id="hFrameH"><span>Behind the frame</span><a href="#home-bts">BTS ›</a></h2><div class="frame-row" id="hFrameList"></div></section>
-    <section class="hblk hb-spot" id="hSpot" hidden aria-labelledby="hSpotH"><h2 class="box-h hsec" id="hSpotH"><span>Trending cinematographers</span><a href="#people">People ›</a></h2><p class="hb-note" id="hSpotNote"></p><div class="spot" id="hSpotBody"></div></section>
-    <section class="hblk hb-proj" id="hProj" hidden aria-labelledby="hProjH"><h2 class="box-h hsec" id="hProjH"><span>Films &amp; projects</span><a href="#films">Films ›</a></h2><div class="proj-grid" id="hProjBody"></div></section>
-    <section class="hblk" id="hWatch" hidden aria-labelledby="hWatchH"><h2 class="box-h hsec" id="hWatchH"><span>Watch &amp; listen</span><a href="#videos">All ›</a></h2><div class="hwatch" id="hWatchBody"></div></section>
-    <section class="hblk hb-fest" id="hFest" hidden aria-labelledby="hFestH"><h2 class="box-h hsec" id="hFestH"><span>Festivals &amp; awards</span><a href="#festivals">All ›</a></h2><div class="fest-grid" id="hFestBody"></div></section>
-    <section class="hblk hb-picks" id="hPicks" hidden aria-labelledby="hPicksH"><h2 class="box-h hsec" id="hPicksH"><span>Editor’s picks</span><a href="#archive-picks">All picks ›</a></h2><p class="hb-note">Checked by the editor against the source: who, what, where.</p><div id="hPicksBody"></div></section>
+    <section class="hblk" id="hSpot" hidden aria-labelledby="hSpotH"><h2 class="box-h hsec" id="hSpotH"><span>DoP spotlight</span><a href="#watchlist">Watchlist ›</a></h2><div class="spot" id="hSpotBody"></div></section>
+    <section class="hblk" id="hWatch" hidden aria-labelledby="hWatchH"><h2 class="box-h hsec" id="hWatchH"><span>Watch &amp; listen</span><a href="#videos">Videos ›</a></h2><div class="hwatch" id="hWatchBody"></div></section>
   </section>
 
   <section class="view" id="v-list" hidden inert>
@@ -102,35 +98,8 @@
   </section>
 
   <section class="view" id="v-films" hidden inert>
-    <div class="pagehead"><h2 data-h1 id="filmsH1">Trending films</h2><span id="filmsSub"></span></div>
-    <nav class="seg sx-tabs" aria-label="Films"><a href="#films" id="fTabT" aria-current="page">Trending</a><a href="#films-all" id="fTabA">All films</a></nav>
+    <div class="pagehead"><h2 data-h1>Trending Films</h2><span id="filmsSub"></span></div>
     <div id="filmsBox" style="max-width:900px"></div>
-    <div id="filmsAll" hidden><input id="fq" class="search" type="search" placeholder="Filter by title, director or cinematographer…" aria-label="Filter films" autocomplete="off"><div id="filmsAllList"></div></div>
-  </section>
-  <section class="view" id="v-film" hidden inert>
-    <nav class="crumb" aria-label="Breadcrumb"><a href="#films">Films</a> › <a href="#films-all">All films</a></nav>
-    <div class="pagehead"><h2 data-h1 id="filmTitle">Film</h2><span id="filmSub"></span></div>
-    <div id="filmBox"></div>
-  </section>
-  <section class="view" id="v-techniques" hidden inert>
-    <div class="pagehead"><h2 data-h1>Techniques</h2><span id="techSub"></span></div>
-    <p class="hb-note">A library of cinematography topics. Each topic gathers the archive’s stories, interviews, masterclasses and videos about it, with the cinematographers, films and equipment they name.</p>
-    <div id="techBox"></div>
-  </section>
-  <section class="view" id="v-technique" hidden inert>
-    <nav class="crumb" aria-label="Breadcrumb"><a href="#techniques">Techniques</a></nav>
-    <div class="pagehead"><h2 data-h1 id="tqTitle">Technique</h2><span id="tqSub"></span></div>
-    <div id="tqBox"></div>
-  </section>
-  <section class="view" id="v-equipment" hidden inert>
-    <div class="pagehead"><h2 data-h1>Equipment</h2><span id="eqSub"></span></div>
-    <p class="hb-note">Cameras, lenses, film stocks, lighting and grip, with the films whose sourced data names them and the stories that mention them.</p>
-    <div id="eqBox"></div>
-  </section>
-  <section class="view" id="v-gear" hidden inert>
-    <nav class="crumb" aria-label="Breadcrumb"><a href="#equipment">Equipment</a></nav>
-    <div class="pagehead"><h2 data-h1 id="gearTitle">Equipment</h2><span id="gearSub"></span></div>
-    <div id="gearBox"></div>
   </section>
 
   <section class="view" id="v-festivals" hidden inert>
@@ -144,7 +113,6 @@
 
   <section class="view" id="v-article" hidden inert><div class="artwrap"><div id="artBox"></div><aside class="side" id="artSide"></aside></div></section>
   <section class="view" id="v-reels" hidden inert>
-    <nav class="seg sx-tabs wl-tabs" aria-label="Watch &amp; Listen"><a href="#videos" aria-current="page">Videos</a><a href="#podcasts">Podcasts</a></nav>
     <div class="pagehead"><h2 data-h1>Videos</h2><span id="rlSub"></span><div class="vmode" role="group" aria-label="Layout"><button type="button" id="rlGrid" aria-pressed="true">Grid</button><button type="button" id="rlTheater" aria-pressed="false">Theater</button></div></div>
     <div class="pills" id="rlChips" role="group" aria-label="Filter videos"></div>
     <div class="vstage" id="rlStage" hidden></div>
@@ -152,7 +120,6 @@
     <button type="button" class="more-btn" id="rlMore" hidden>Show more</button>
   </section>
   <section class="view" id="v-pods" hidden inert>
-    <nav class="seg sx-tabs wl-tabs" aria-label="Watch &amp; Listen"><a href="#videos">Videos</a><a href="#podcasts" aria-current="page">Podcasts</a></nav>
     <div class="pagehead"><h2 data-h1>Podcasts</h2><span id="podSub"></span></div>
     <div id="podResume"></div>
     <div class="tools"><div class="chips" id="podChips" aria-label="Filter by show"></div><input id="pq" class="search" type="search" placeholder="Find an episode…" aria-label="Find an episode" autocomplete="off"></div>
@@ -160,7 +127,6 @@
     <button id="podMore" class="more-btn" type="button" hidden>Show more</button>
   </section>
   <div class="rd-prog" id="rdProg" hidden aria-hidden="true"></div>
-  <button type="button" class="hl-btn" id="hlBtn" hidden>Highlight</button>
   <section class="view" id="v-read" hidden inert><div class="artwrap"><div id="readBox"></div><aside class="side" id="readSide"></aside></div></section>
 
   <section class="view" id="v-search" hidden inert>
@@ -196,18 +162,12 @@
   </section>
 
   <section class="view" id="v-saved" hidden inert>
-    <div class="pagehead"><h2 data-h1>My Research</h2><span id="savedInfo"></span></div>
-    <p class="sub2">Your saved stories, references, collections, notes and history are kept in this browser only (no account, no sync): export a backup to keep them or move them to another device.</p>
+    <div class="pagehead"><h2 data-h1>Saved</h2><span id="savedInfo"></span></div>
+    <p class="sub2">Saved on this device.</p>
     <div class="bk"><button type="button" class="ghost" id="bkExport">Export backup</button><label class="ghost" for="bkFile">Import backup</label><input type="file" id="bkFile" accept="application/json,.json" class="vh"><button type="button" class="ghost" id="svMd">Export as Markdown</button><span class="msg" id="bkMsg" role="status" hidden></span></div>
-    <div class="mr-grid">
-      <aside class="mr-side" id="mrSide" aria-label="Collections and references"></aside>
-      <div class="mr-main">
-        <input id="svq" class="search" type="search" placeholder="Search saved stories, notes, highlights and tags…" aria-label="Search saved stories" autocomplete="off">
-        <div class="chips" id="svTags" role="group" aria-label="Filter by tag"></div>
-        <div id="savedList"></div>
-        <div id="mrMore"></div>
-      </div>
-    </div>
+    <input id="svq" class="search" type="search" placeholder="Search saved stories, notes and tags…" aria-label="Search saved stories" autocomplete="off">
+    <div class="chips" id="svTags" role="group" aria-label="Filter by tag"></div>
+    <div id="savedList"></div>
   </section>
 
   <section class="view" id="v-scope" hidden inert>

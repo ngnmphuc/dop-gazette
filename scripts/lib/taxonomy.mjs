@@ -49,23 +49,6 @@ export function tierOf(x, src) {
 // a cinematography-only or craft source, an explicit type word ("interview", "behind the scenes"…), a tracked DoP
 // named, a cinematography term in the title, research topics found. A story found only through a search engine,
 // with no such evidence, scores low and is flagged for review (rv) — it is kept and shown, never dropped.
-// Why a story is in the archive and labelled as it is, in plain terms (no score): the source kind, a type word in
-// the headline, a cinematographer named, a cinematography term, a technical topic, a manual correction, or only a
-// search-engine result. Shown on the site instead of a confidence number.
-export function reasonsOf(x, src, rt) {
-  const w = [];
-  if (src?.core) w.push("src-core"); else if (src?.type === "craft") w.push("src-craft"); else if (src?.type === "tech") w.push("src-tech");
-  else if (src) w.push("src-film");
-  if (x.k && x.k !== "News") w.push("type");
-  if ((x.n || []).length) w.push("dop");
-  if (hasStrong(x.t || "") || hasStrong(x.te || "")) w.push("term");
-  if ((rt || []).length) w.push("topic");
-  if (x.ov) w.push("manual");
-  if (!src && (x.v === "gnews" || x.v === "bing")) w.push("search");
-  return w;
-}
-// Few signals: found by a search engine only, with no type word, no cinematographer and no cinematography term
-export const fewSignals = (w) => !w.some((r) => /^src-(core|craft)$|^dop$|^term$|^manual$/.test(r)) && !w.includes("type");
 export function confidenceOf(x, src, rt) {
   let c = 40;
   if (src?.core) c += 30;

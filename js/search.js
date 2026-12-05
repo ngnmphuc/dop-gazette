@@ -3,7 +3,6 @@
 import { $, G, CATS, D, KIND_LABEL, LANG, TECH_LABEL, TECH_TAGS, dayKey, dmy, esc, feedAll, festFilms, fhay, filmAll, findFeed, ft, getJSON, norm, plural, ts, ui } from "./state.js";
 import { rowHTML } from "./feed.js";
 import { wlNames } from "./watchlist.js";
-import { didYouMean, entityGroupsHTML, relatedSearches } from "./research.js";
 import { pickRow } from "./archive.js";
 import { dopLinks, fShort, genreHTML, posterHTML } from "./festivals.js";
 
@@ -34,20 +33,20 @@ function loadSearchIndex(){
   sxP=getJSON("feed/search/index.json").then(function(ix){
     var months=Array.isArray(ix&&ix.months)?ix.months.map(function(m){return m[0]}).filter(function(m){return/^\d{4}-\d{2}$/.test(m)}).sort().reverse():[];
     SX={list:[],seen:new Set(),total:(ix&&ix.total)||0,months:months,first:ix&&ix.first||"",last:ix&&ix.last||"",missing:ix&&ix.missing||[],loaded:[],failed:[],rest:months.slice(3)};
-    return pool(months.slice(0,3),SX_LANES,sxMonth).then(function(){if(ui.r.v==="search")renderSearch();else if(G.onIndex)G.onIndex();if(SX.rest.length)setTimeout(loadOlderSearch,4000)});
-  }).catch(function(){sxP=null;SX={list:[],seen:new Set(),total:0,months:[],loaded:[],failed:["index"],rest:[],noIndex:true};if(ui.r.v==="search")renderSearch();else if(G.onIndex)G.onIndex()});
+    return pool(months.slice(0,3),SX_LANES,sxMonth).then(function(){if(ui.r.v==="search")renderSearch();if(SX.rest.length)setTimeout(loadOlderSearch,4000)});
+  }).catch(function(){sxP=null;SX={list:[],seen:new Set(),total:0,months:[],loaded:[],failed:["index"],rest:[],noIndex:true};if(ui.r.v==="search")renderSearch()});
   return sxP;
 }
 function loadOlderSearch(){
   if(sxOld||!SX||!SX.rest||!SX.rest.length)return sxOld;
-  sxOld=(function next(){var b=SX.rest.splice(0,2);if(!b.length){sxOld=null;return Promise.resolve()}return pool(b,SX_LANES,sxMonth).then(function(){if(ui.r.v==="search")renderSearch();else if(G.onIndex)G.onIndex();return next()})})();
+  sxOld=(function next(){var b=SX.rest.splice(0,2);if(!b.length){sxOld=null;return Promise.resolve()}return pool(b,SX_LANES,sxMonth).then(function(){if(ui.r.v==="search")renderSearch();return next()})})();
   return sxOld;
 }
 function retrySearch(){
   if(!SX||SX.noIndex){sxP=null;SX=null;loadSearchIndex();renderSearch();return}
   // Failed months stay listed as failed until they load: the note never claims more than what was searched
-  var f=SX.failed.slice();SX.retrying=true;if(ui.r.v==="search")renderSearch();else if(G.onIndex)G.onIndex();
-  pool(f,SX_LANES,sxMonth).then(function(){SX.retrying=false;if(ui.r.v==="search")renderSearch();else if(G.onIndex)G.onIndex()});
+  var f=SX.failed.slice();SX.retrying=true;if(ui.r.v==="search")renderSearch();
+  pool(f,SX_LANES,sxMonth).then(function(){SX.retrying=false;if(ui.r.v==="search")renderSearch()});
 }
 // A story known only from the index: enough to list it; opening it goes through the id map (#read-<id>)
 function sxItem(e){var x=findFeed(e.id);if(x)return x;return{id:e.id,t:e.t,te:e.te,s:e.s,k:e.k,n:e.n,x:e.x,l:e.l,m:e.m||"t",p:e.p?e.p+"T12:00:00Z":"",at:e.d+"T12:00:00Z",old:e.old,fromIndex:1}}
@@ -168,11 +167,7 @@ function renderSearch(){
   var shown=closeNote+R.slice(0,ui.slim).map(function(r){return sxRow(sxItem(r.e),r.e)}).join("");
   var more=R.length>ui.slim?'<button type="button" class="more-btn" id="sxMore">Show '+Math.min(SPAGE,R.length-ui.slim)+" more of "+(R.length-ui.slim)+"</button>":"";
   var ff=FF.length?'<h2 class="box-h mt"><span>At the festivals &amp; awards</span></h2><ul class="films">'+FF.map(function(h){var x=h.f;return'<li class="film'+((x.won||[]).length?" won":"")+'">'+posterHTML(x)+'<div class="fb"><h3>'+esc(x.t)+(x.o?'<span class="orig">'+esc(x.o)+"</span>":"")+"</h3>"+genreHTML(x)+'<div class="cr"><span><em>Festival</em><a href="#festival-'+esc(h.e.id)+'">'+esc(fShort(h.e))+"</a></span>"+((x.dir||[]).length?"<span><em>Director</em>"+esc(x.dir.join(", "))+"</span>":"")+"<span><em>Cinematographer</em>"+((x.dop||[]).length?dopLinks(x.dop):'<span class="na">not listed</span>')+"</span></div></div></li>"}).join("")+"</ul>":"";
-  // Entities first (cinematographers, techniques, equipment, films, festivals, sources), then the stories;
-  // "Did you mean" when the spelling is close to a known name; related searches from synonyms
-  var ent=ui.qRaw?entityGroupsHTML(ui.qRaw):"",dym=ui.qRaw&&R.length<3?didYouMean(ui.qRaw):"",rel=ui.qRaw?relatedSearches(ui.qRaw):[];
-  var aids=(dym?'<p class="sx-dym">Did you mean <button type="button" class="linkbtn" data-hq="'+esc(dym)+'">'+esc(dym)+"</button>?</p>":"")+(rel.length?'<p class="sx-rel"><span class="mute">Related searches:</span> '+rel.map(function(w){return'<button type="button" class="linkbtn" data-hq="'+esc(w)+'">'+esc(w)+"</button>"}).join(" · ")+"</p>":"");
-  $("searchBody").innerHTML=aids+ent+(R.length?'<h2 class="box-h mt"><span>Stories</span></h2><div class="sx-list">'+shown+"</div>"+more:'<p class="empty">No stories match'+(partial?" in the part of the archive loaded so far":"")+". Try fewer words or remove a filter.</p>")+ff+(FN.length?'<h2 class="box-h mt"><span>Film News</span><a href="#film">All ›</a></h2>'+FN.slice(0,30).map(function(x){return rowHTML(x,true,true)}).join(""):"")+(A.length?'<h2 class="box-h mt"><span>Editor\'s Picks (Archived)</span></h2>'+A.map(pickRow).join(""):"");
+  $("searchBody").innerHTML=(R.length?'<div class="sx-list">'+shown+"</div>"+more:'<p class="empty">No stories match'+(partial?" in the part of the archive loaded so far":"")+". Try fewer words or remove a filter.</p>")+ff+(FN.length?'<h2 class="box-h mt"><span>Film News</span><a href="#film">All ›</a></h2>'+FN.slice(0,30).map(function(x){return rowHTML(x,true,true)}).join(""):"")+(A.length?'<h2 class="box-h mt"><span>Editor\'s Picks (Archived)</span></h2>'+A.map(pickRow).join(""):"");
   $("searchBody").querySelectorAll(".sx-list h3, .sx-list .x").forEach(function(el){hlEl(el,terms)});
 }
 // A result row: the usual story row, plus the research labels from the index (marked as automatic)
@@ -180,10 +175,7 @@ function sxRow(x,e){
   var html=rowHTML(x,true,false),lab=[];
   if(e.rl)lab.push('<span class="lab rl-'+esc(e.rl)+'">'+esc(RELEVANCE_LABEL[e.rl])+"</span>");
   // Automatic labels with little evidence behind them (found only by a search engine, no type word, no DoP named)
-  // Why the story is here: what matched (no score). Few signals: marked as unverified labels
-  var W={"src-core":"cinematography source","src-craft":"craft source","src-tech":"gear source","src-film":"film press source",type:"type word in the headline",dop:"cinematographer named",term:"cinematography term",topic:"technical topic",manual:"corrected by hand",search:"found by a search engine"};
-  if(e.rv)lab.push('<span class="lab dim" title="Only weak signals matched: check the source">Unverified labels</span>');
-  if(e.why&&e.why.length)lab.push('<span class="lab dim why" title="Why this story is in the archive">Why: '+esc(e.why.map(function(w){return W[w]||w}).join(", "))+"</span>");
+  if(e.rv)lab.push('<span class="lab dim" title="Labels inferred with low confidence ('+esc(e.cf)+'/100): check the source">Unverified labels</span>');
   (e.rt||[]).slice(0,4).forEach(function(k){if(RESEARCH_LABEL[k])lab.push('<a class="lab" href="#topic-rt-'+esc(k)+'">'+esc(RESEARCH_LABEL[k])+"</a>")});
   if(e.p&&e.d&&e.p!==e.d)lab.push('<span class="lab dim" title="Publication date from the source; archive date is when the gatherer found it">Published '+esc(dmy(new Date(e.p+"T12:00:00")))+" · collected "+esc(dmy(new Date(e.d+"T12:00:00")))+"</span>");
   if(!lab.length)return html;

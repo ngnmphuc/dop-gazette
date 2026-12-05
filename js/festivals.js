@@ -306,9 +306,8 @@ function dopFestHTML(p){
    last 14 days that name the film (titles of one short word only when quoted), plus its run on the circuit
    (selections, nominations, wins over the past 13 months). Each film is shown like a line-up entry. */
 var TF={sig:"",list:[]};
-// all: every edition in the data (the Films directory); otherwise the last 400 days (Trending Films)
-function filmsIndex(all){
-  var by={},since=all?0:Date.now()-400*864e5;
+function filmsIndex(){
+  var by={},since=Date.now()-400*864e5;
   var tvCat=/series|television|\btv\b|episode|miniseries|limited|factual|telefilm|programme|drama programme/i;
   festList().forEach(function(e){
     // Films only: television awards and television categories are left out
@@ -377,4 +376,4 @@ function renderFilms(){
   }).join("")+'</ol><p class="fsrc">Ranked by how many outlets named the film in the last 14 days, its festival selections, nominations and wins, and IMDb votes. IMDb ratings: information courtesy of IMDb (imdb.com), used with permission. Other details: Wikipedia, Wikidata and When To Stream.</p>':'<p class="empty">'+(loaded?"No films to rank yet.":"Loading…")+"</p>";
 }
 
-export { filmsIndex, filmFacts, trendingFilms, renderFilms, dayOf, fStatus, festList, fRange, fStatusHTML, fShort, TIERS, tierHTML, isCineFest, tierOK, cineIds, mediaTag, upList, dayStart, upWhen, gcalUrl, upRow, renderFestUp, posterHTML, genreHTML, dopLinks, TOP_PRIZE, prizeRank, topWinner, festCats, FROG, frogRank, cineCats, festCard, cineWho, prizeRows, renderFestivals, renderAwardsNews, FEST_EXTRA, festNews, renderFestival, dopFestHTML };
+export { trendingFilms, renderFilms, dayOf, fStatus, festList, fRange, fStatusHTML, fShort, TIERS, tierHTML, isCineFest, tierOK, cineIds, mediaTag, upList, dayStart, upWhen, gcalUrl, upRow, renderFestUp, posterHTML, genreHTML, dopLinks, TOP_PRIZE, prizeRank, topWinner, festCats, FROG, frogRank, cineCats, festCard, cineWho, prizeRows, renderFestivals, renderAwardsNews, FEST_EXTRA, festNews, renderFestival, dopFestHTML };

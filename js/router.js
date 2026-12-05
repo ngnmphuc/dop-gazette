@@ -9,7 +9,6 @@ import { festList, renderFestival, renderFestivals, renderFilms } from "./festiv
 import { renderArticle, renderRead } from "./reader.js";
 import { renderPods, renderReels, rl, rlLeave } from "./media.js";
 import { renderSaved, renderScope } from "./sources.js";
-import { renderEquipment, renderFilmPage, renderFilmsDir, renderGear, renderTechnique, renderTechniques } from "./research.js";
 
 
 /* ---------- frame ---------- */
@@ -17,32 +16,24 @@ function catsPresent(){var F=feedAll();return CATS.filter(function(c){return F.s
 // Navigation. Primary row: five pages (Home holds the sub tabs: News, Interviews, BTS, Masterclass, Analysis,
 // Film Projects, Tech); Search and Saved pinned at the right. Archive, Editor's Picks, Sources and the Gather Log
 // are in the footer.
-// Main navigation (also written in the static page, so it is there before the scripts run): Discover, People,
-// Films, Techniques, Equipment, Watch & Listen, Festivals, My Research; Search in the right corner
-var NAV=[["home","Discover"],["people","People"],["films","Films"],["techniques","Techniques"],["equipment","Equipment"],["watch","Watch & Listen"],["festivals","Festivals"],["research","My Research"]];
+var NAV=[["home","Home"],["films","Trending Films"],["festivals","Festivals & Awards"],["watchlist","Watchlist"],["videos","Videos"],["podcasts","Podcasts"]];
 var SAVED_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>';
 function filmCatLabel(c){return c==="industry"?"Film Industry":catLabel(c)}
 function navKey(){
   var v=ui.r.v;
   if(v==="home"||v==="latest"||v==="tech")return"home";
-  if(v==="watch"||v==="dop")return"people";
+  if(v==="watch"||v==="dop")return"watchlist";
   if(v==="festivals"||v==="festival")return"festivals";
-  if(v==="films"||v==="film")return"films";
-  if(v==="techniques"||v==="technique")return"techniques";
-  if(v==="equipment"||v==="gear")return"equipment";
-  if(v==="pods"||v==="reels")return"watch";
-  if(v==="saved")return"research";
-  if(v==="search")return ui.r.topic?"techniques":"search";
-  return{archive:"archive",picks:"archive",article:"archive",scope:"sources"}[v]||"";
+  if(v==="films")return"films";
+  if(v==="pods")return"podcasts";
+  return{reels:"videos",search:"search",saved:"saved",archive:"archive",picks:"archive",article:"archive",scope:"sources"}[v]||"";
 }
 function renderNav(){
   var key=navKey(),sig=key+"#"+saved.length;
   if(sig===G.navSig)return;
   G.navSig=sig;
-  var nav=$("navIn");
-  if(nav.querySelectorAll("a").length!==NAV.length)nav.innerHTML=NAV.map(function(n){return'<a href="#'+n[0]+'">'+esc(n[1])+"</a>"}).join("");
-  nav.querySelectorAll("a").forEach(function(a){var on=a.getAttribute("href")==="#"+key;if(on)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current");if(a.getAttribute("href")==="#research")a.innerHTML="My Research"+(saved.length?'<span class="cnt" aria-label="'+esc(plural(saved.length,"saved item","saved items"))+'">'+(saved.length>99?"99+":saved.length)+"</span>":"")});
-  var sa=$("navUtil").querySelector('a[href="#search"]');if(sa){if(key==="search")sa.setAttribute("aria-current","page");else sa.removeAttribute("aria-current")}
+  $("navIn").innerHTML=NAV.map(function(n){return'<a href="#'+n[0]+'"'+(key===n[0]?' aria-current="page"':"")+">"+esc(n[1])+"</a>"}).join("");
+  $("navUtil").innerHTML='<a href="#search"'+(key==="search"?' aria-current="page"':"")+' aria-label="Search">'+SEARCH_SVG+'<span class="lbl">Search</span></a><a href="#saved"'+(key==="saved"?' aria-current="page"':"")+' aria-label="'+esc("Saved"+(saved.length?", "+plural(saved.length,"story","stories"):""))+'">'+SAVED_SVG+'<span class="lbl">Saved</span>'+(saved.length?'<span class="cnt">'+(saved.length>99?"99+":saved.length)+"</span>":"")+"</a>";
   document.querySelectorAll("#footLinks a").forEach(function(a){if(a.getAttribute("href")==="#"+key)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")});
 }
 // Home's sub tabs: a link per tab; the one on links back to Home
@@ -118,14 +109,6 @@ function parseHash(){
   if(h==="sources-health"||h==="health"||h==="pipeline"||h==="log"||h==="gather-log"||h==="nhat-ky")return{v:"scope",p:"health",canon:h==="sources-health"?"":"sources-health"};
   // Editor's Picks (no longer updated) live in the Archive: old #picks links open it with that filter on
   if(h==="picks"||h==="archive-picks")return{v:"archive",picks:true,canon:h==="picks"?"archive-picks":""};
-  if(h==="people")return{v:"watch"};
-  if(h==="watch")return{v:"reels",canon:"videos"};
-  if(h==="research")return{v:"saved"};
-  if(h==="techniques")return{v:"techniques"};
-  if(h==="equipment")return{v:"equipment"};
-  if((m=/^technique-([a-z0-9-]+)$/.exec(h)))return{v:"technique",p:m[1]};
-  if((m=/^equipment-([a-z0-9-]+)$/.exec(h)))return{v:"gear",p:m[1]};
-  if((m=/^films-(.+)$/.exec(h)))return h==="films-all"?{v:"films",p:"all"}:{v:"film",p:m[1]};
   var simple={films:"films","trending-films":"films",podcasts:"pods",watchlist:"watch",festivals:"festivals",archive:"archive",saved:"saved",sources:"scope",methodology:"scope",search:"search"};
   return simple[h]?{v:simple[h]}:{v:"home"};
 }
@@ -141,16 +124,11 @@ function renderView(){
   promoteH1(v);
   if(v!=="read"&&G.rdFor){G.rdFor="";$("readBox").innerHTML=""}// leaving the reader stops its video (podcasts keep playing in the player)
   if(v!=="reels")rlLeave();
-  if(v==="festivals"||v==="films"||v==="film"||v==="festival"||v==="search"||v==="techniques"||v==="technique"||v==="equipment"||v==="gear"||(v==="list"&&r.v==="dop"))ensureFest();
+  if(v==="festivals"||v==="films"||v==="festival"||v==="search"||(v==="list"&&r.v==="dop"))ensureFest();
   if(v==="home")renderHome();
   else if(v==="list")renderList(r);
   else if(v==="festivals")renderFestivals();
-  else if(v==="films"){if(!renderFilmsDir(r))renderFilms()}
-  else if(v==="film")renderFilmPage(r.p);
-  else if(v==="techniques")renderTechniques();
-  else if(v==="technique")renderTechnique(r.p);
-  else if(v==="equipment")renderEquipment();
-  else if(v==="gear")renderGear(r.p);
+  else if(v==="films")renderFilms();
   else if(v==="festival")renderFestival(r.p);
   else if(v==="article")renderArticle(r.p);
   else if(v==="read")renderRead(r.p);
@@ -160,8 +138,7 @@ function renderView(){
   else if(v==="archive")renderArchive();
   else if(v==="saved")renderSaved();
   else if(v==="scope")renderScope();
-  var t={home:"",films:r.p==="all"?"All films":"Trending Films",latest:"All stories",tech:"Tech",reels:"Videos",pods:"Podcasts",festivals:"Festivals & Awards",picks:"Editor's Picks",search:"Search",archive:"Archive",saved:"My Research",scope:"Sources & Methodology",watch:"People",techniques:"Techniques",equipment:"Equipment"}[r.v];
-  if(r.v==="film"||r.v==="technique"||r.v==="gear"){var h=document.querySelector("#v-"+r.v+" [data-h1]");t=h?h.textContent:""}
+  var t={home:"",films:"Trending Films",latest:"All stories",tech:"Tech",reels:"Videos",pods:"Podcasts",festivals:"Festivals & Awards",picks:"Editor's Picks",search:"Search",archive:"Archive",saved:"Saved",scope:"Sources & Methodology",watch:"Watchlist"}[r.v];
   if(r.v==="latest"&&r.p)t=pillLabel(r.p);else if(r.v==="dop")t=findName(r.p);else if(r.v==="festival"){var e=festList().filter(function(x){return x.id===r.p})[0];t=e?e.edition:"Festivals & Awards"}else if(r.v==="article"){var a=D.arts.filter(function(x){return x.id===r.p})[0];t=a?a.title:""}else if(r.v==="read"){var fx=findFeed(r.p);t=fx?tt(fx):"Story"}
   document.title=t?t+" · The DoP Gazette":"The DoP Gazette";
 }

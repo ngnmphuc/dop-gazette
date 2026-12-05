@@ -803,8 +803,6 @@ for (const r of raws) {
   if (pubFrom) item.pd = pubFrom;
   if (!pt) item.nd = 1;
   if (film) delete item.cv;
-  // Why the story was kept (shown in the reader): the rule that let it in
-  item.w = film ? "film" : r.trust === "core" ? "core" : strong ? "term" : names.length ? "dop" : tech ? "gear" : r.trust === "craft" ? "craft" : "other";
   seen.add(k1);
   if (k2) seen.add(k2);
   (film ? filmFresh : fresh).push({ item, keys: [k1, k2].filter(Boolean) });

@@ -110,12 +110,6 @@ server.listen(0, async () => {
     await p.fill("#sq", "cinematographer"); await p.waitForTimeout(800); await p.keyboard.press("Escape");
     const sx = await p.evaluate(() => ({ h: location.hash, marks: document.querySelectorAll("#searchBody mark").length, adv: !!document.querySelector("details#sfAdv select#sfK"), quick: document.querySelectorAll("#sxQuick .pill").length }));
     check(/q=cinematographer/.test(sx.h) && sx.marks > 0 && sx.adv && sx.quick >= 4, `Search: state in the address, ${sx.marks} highlights, quick chips, Advanced filters`);
-    // Unified search: groups of cinematographers, techniques, equipment, films beside the stories; related searches
-    await p.goto(base + "#search?q=natural%20lighting"); await p.waitForTimeout(2500);
-    const us = await p.evaluate(() => ({ g: [...document.querySelectorAll("#searchBody .sx-ent .sub-h")].map((h) => h.textContent), tech: !!document.querySelector("#searchBody .sx-ent a[href='#technique-natural-light']"), rel: !!document.querySelector("#searchBody .sx-rel") }));
-    check(us.tech && us.rel, `Search "natural lighting": technique group and related searches (${us.g.join(", ")})`);
-    await p.goto(base + "#search?q=fraserr"); await p.waitForTimeout(2500);
-    check(await p.evaluate(() => /Did you mean/.test((document.querySelector("#searchBody .sx-dym") || {}).textContent || "")), "Search: spelling tolerance offers 'Did you mean'");
     await p.goto(base + "#search?q=lighting&k=Interview"); await p.waitForTimeout(1500);
     check(await p.evaluate(() => document.getElementById("sq").value === "lighting" && document.getElementById("sfK").value === "Interview" && /Interview/.test(document.getElementById("sxActive").textContent)), "a #search?… link restores the query and filters");
     await p.goto(base + "#topic-tg-light"); await p.waitForTimeout(1500);
@@ -127,30 +121,8 @@ server.listen(0, async () => {
     check(hl.box && hl.main && hl.badge && hl.h1 === "Pipeline health", "Sources › Pipeline health shows a status badge");
     // Navigation: Home, Festivals & Awards, Watchlist, Videos, Podcasts; Home's sub tabs in their order
     await go("home", 900);
-    const navs = await p.evaluate(() => ({ nav: [...document.querySelectorAll("#navIn a")].map((a) => a.firstChild.textContent).join("|"), pills: [...document.querySelectorAll("#homePills a")].map((a) => a.firstChild.textContent).join("|") }));
-    check(navs.nav === "Discover|People|Films|Techniques|Equipment|Watch & Listen|Festivals|My Research", `main navigation: ${navs.nav}`);
-    // Research platform: Techniques, a technique, Equipment, an equipment entry, All films, a film page, the
-    // section names in the navigation, sourced labels, and every page honest about the archive coverage
-    for (const [r, sel, what] of [["techniques", "#techBox .tq-g li a[href^='#technique-']", "Techniques library lists topics"], ["technique-lighting", "#tqBox .tq-def", "a technique page has its definition"], ["equipment", "#eqBox .eq-t a[href^='#equipment-']", "Equipment directory lists entries"], ["equipment-arri-alexa-35", "#gearBox .eq-facts", "an equipment page has maker and category"], ["films-all", "#filmsAllList .fl-t a[href^='#films-']", "All films lists films"], ["people", "#listBox, #v-list", "People opens the cinematographer directory"]]) {
-      await go(r, 2200);
-      check(await p.evaluate((q) => !!document.querySelector(q), sel), `${what} (#${r})`);
-    }
-    await go("techniques", 2000);
-    check(await p.evaluate(() => /archive/i.test((document.querySelector("#techBox .rs-cov") || {}).textContent || "")), "research pages state the archive coverage");
-    const firstFilm = await p.evaluate(() => { const a = document.querySelector("a[href^='#films-']:not([href='#films-all'])"); return a ? a.getAttribute("href") : ""; });
-    await go("films-all", 2000);
-    const fl = await p.evaluate(() => (document.querySelector("#filmsAllList .fl-t tbody a[href^='#films-']") || {}).getAttribute?.("href") || "");
-    if (fl) { await p.goto(base + fl); await p.waitForTimeout(2000); check(await p.evaluate(() => !document.getElementById("v-film").hidden && document.querySelectorAll("h1").length === 1 && /Wikipedia/.test(document.getElementById("filmBox").textContent)), `a film page opens with sourced credits (${fl})`); }
-    await go("watch", 1200);
-    check(await p.evaluate(() => location.hash === "#videos" && !!document.querySelector("#v-reels .wl-tabs a[href='#podcasts']")), "Watch & Listen opens Videos with a Podcasts tab");
-    await go("research", 1200);
-    check(await p.evaluate(() => !document.getElementById("v-saved").hidden && /My Research/.test(document.querySelector("#v-saved h1").textContent)), "My Research opens the saved workspace");
-    // Theme: System → Light → Dark, kept
-    await go("home", 800);
-    await p.click("#themeBtn"); await p.click("#themeBtn");
-    check(await p.evaluate(() => document.documentElement.getAttribute("data-theme") === "dark" && localStorage.getItem("dopGazette.theme") === "dark"), "theme switch: dark kept in this browser");
-    await p.click("#themeBtn");
-    check(await p.evaluate(() => !document.documentElement.getAttribute("data-theme")), "theme switch back to system");
+    const navs = await p.evaluate(() => ({ nav: [...document.querySelectorAll("#navIn a")].map((a) => a.textContent).join("|"), pills: [...document.querySelectorAll("#homePills a")].map((a) => a.firstChild.textContent).join("|") }));
+    check(navs.nav === "Home|Trending Films|Festivals & Awards|Watchlist|Videos|Podcasts", `main navigation: ${navs.nav}`);
     check(navs.pills === "Cinematography|Interviews|BTS|Masterclass|Analysis|Film Projects|Tech|Crafts|Reviews|Box Office", `Home sub tabs: ${navs.pills}`);
     // Home: every news story of both streams and nothing else (no podcast episodes, no blocks of other pages)
     const hm = await p.evaluate(() => ({ n: document.querySelectorAll("#homeList .it").length, film: !!document.querySelector("#homeList .fzp"), other: !!document.querySelector("#v-home #festHome, #v-home #wlHome, #v-home #sections, #v-home #rankList") }));
@@ -397,28 +369,15 @@ server.listen(0, async () => {
       const [md] = await Promise.all([f.waitForEvent("download"), f.click("#svMd")]);
       const mdTxt = fs.readFileSync(await md.path(), "utf8");
       check(/^# The DoP Gazette: saved stories/.test(mdTxt) && /Smoke story/.test(mdTxt) && /Note: Smoke note/.test(mdTxt) && /Tags: lenses, smoke/.test(mdTxt), "Export as Markdown lists stories, tags and notes");
-      // My Research: a collection, the item in it, a reference of your own, the collection filter
-      await f.fill('#mrSide form[data-form="coll"] input', "Lighting Research"); await f.click('#mrSide form[data-form="coll"] button'); await f.waitForTimeout(200);
-      await f.click('[data-coll=""]'); await f.waitForTimeout(150);
-      await f.click(".sv-ed summary"); await f.check('.sv-ed input[data-collbox]'); await f.waitForTimeout(150);
-      await f.click('[data-coll="lighting-research"]'); await f.waitForTimeout(200);
-      check(await f.evaluate(() => document.querySelectorAll("#savedList .it").length === 1 && /Lighting Research/.test(document.getElementById("savedList").textContent)), "My Research: a collection holds the saved story");
-      await f.click('[data-coll=""]');
-      await f.fill('#mrSide form[data-form="ref"] input[name="t"]', "My lighting reference"); await f.fill('#mrSide form[data-form="ref"] input[name="u"]', "https://example.com/ref"); await f.click('#mrSide form[data-form="ref"] button'); await f.waitForTimeout(250);
-      check(await f.evaluate(() => /My lighting reference/.test(document.getElementById("savedList").textContent) && JSON.parse(localStorage.getItem("dopGazette.saved.v1")).some((x) => x.kind === "r")), "My Research: a reference of your own is saved");
-      await f.evaluate(() => { const a = JSON.parse(localStorage.getItem("dopGazette.saved.v1")); localStorage.setItem("dopGazette.saved.v1", JSON.stringify(a.filter((x) => x.kind !== "r"))); });
-      await f.reload(); await f.waitForTimeout(600);
       const [dl] = await Promise.all([f.waitForEvent("download"), f.click("#bkExport")]);
       const bk = JSON.parse(fs.readFileSync(await dl.path(), "utf8"));
-      check(bk.version === 2 && Array.isArray(bk.collections) && bk.collections.some((c) => c.name === "Lighting Research" && c.items.includes("f:fsmoke00001")), "backup version 2 carries the collections");
-      check( Array.isArray(bk.followedDops) && bk.followedDops.some((x) => x.id === fid) && bk.saved.length === 1 && bk.savedMeta && bk.savedMeta["f:fsmoke00001"], "export includes saved stories, notes and followedDops");
-      await f.evaluate(() => { localStorage.removeItem("dopGazette.saved.v1"); localStorage.removeItem("dopGazette.follow.v1"); localStorage.removeItem("dopGazette.savedMeta.v1"); localStorage.removeItem("dopGazette.collections.v1"); });
+      check(bk.version === 1 && Array.isArray(bk.followedDops) && bk.followedDops.some((x) => x.id === fid) && bk.saved.length === 1 && bk.savedMeta && bk.savedMeta["f:fsmoke00001"], "export includes saved stories, notes and followedDops");
+      await f.evaluate(() => { localStorage.removeItem("dopGazette.saved.v1"); localStorage.removeItem("dopGazette.follow.v1"); localStorage.removeItem("dopGazette.savedMeta.v1"); });
       await f.reload(); await f.waitForTimeout(800);
       const tmpBk = path.join(require("os").tmpdir(), "dg-bk-" + process.pid + ".json");
       fs.writeFileSync(tmpBk, JSON.stringify(bk));
       await f.setInputFiles("#bkFile", tmpBk); await f.waitForTimeout(600);
       const back = await f.evaluate(() => ({ s: JSON.parse(localStorage.getItem("dopGazette.saved.v1") || "[]").length, fo: localStorage.getItem("dopGazette.follow.v1") || "", msg: document.getElementById("bkMsg").textContent }));
-      check(await f.evaluate(() => /Lighting Research/.test(localStorage.getItem("dopGazette.collections.v1") || "")), "import restores the collections");
       check(back.s === 1 && back.fo.includes(fid) && /Smoke note/.test(await f.evaluate(() => localStorage.getItem("dopGazette.savedMeta.v1") || "")), `import restores saved stories, notes and followed names (${back.msg})`);
       // An older backup (no followedDops) still imports
       fs.writeFileSync(tmpBk, JSON.stringify({ app: "The DoP Gazette", version: 1, exportedAt: "2026-11-30T00:00:00Z", saved: [{ kind: "f", id: "fsmoke00002", t: "Older", savedAt: "2026-11-30T00:00:00Z" }], podcastProgress: {} }));
@@ -476,16 +435,8 @@ server.listen(0, async () => {
     await nj.close();
     // A share page opened in a browser lands on the story inside the site
     if (snapHref) { const sp2 = await ctx.newPage(); await sp2.goto(base.replace(/index\.html$/, "") + snapHref); const okRead = await sp2.waitForFunction(() => /#read-/.test(location.hash) && document.getElementById("v-read") && !document.getElementById("v-read").hidden, null, { timeout: 8000 }).then(() => true, () => false); check(okRead, "share page opens the story in the site (" + sp2.url().replace(/^.*\//, "") + ")"); await sp2.close(); }
-    // Research pages (dop/, film/, technique/, equipment/): readable without scripts, canonical, Open Graph, JSON-LD,
-    // a link into the site, no redirect; story share pages redirect and are noindex
-    for (const [dirn, ld] of [["dop", "Person"], ["film", "Movie"], ["technique", "DefinedTerm"], ["equipment", "Product"]]) {
-      const fsn = fs.existsSync(path.join(ROOT, dirn)) ? fs.readdirSync(path.join(ROOT, dirn)) : [];
-      const rich = fsn.map((f) => fs.readFileSync(path.join(ROOT, dirn, f), "utf8")).find((h) => !/noindex/.test(h));
-      check(fsn.length > 0 && !!rich && /rel="canonical"/.test(rich) && /og:url/.test(rich) && new RegExp('"' + ld + '"').test(rich) && /<h1>/.test(rich) && /Open the full page in The DoP Gazette/.test(rich) && !/http-equiv="refresh"/.test(rich), `${dirn}/ research pages: content, canonical, og, ${ld}, link into the site, no redirect (${fsn.length})`);
-    }
-    { let n = 0, bad = []; for (const d of ["dop", "film", "technique", "equipment"]) for (const f of fs.existsSync(path.join(ROOT, d)) ? fs.readdirSync(path.join(ROOT, d)) : []) { const h = fs.readFileSync(path.join(ROOT, d, f), "utf8"); for (const m of h.matchAll(/href="(\.\.\/[^"#]+)"/g)) { if (m[1] === "../") continue; n++; if (!fs.existsSync(path.join(ROOT, d, m[1]))) bad.push(d + "/" + f + " → " + m[1]); } } check(!bad.length, `research pages: ${n} internal links, none broken${bad.length ? " (" + bad.slice(0, 3).join(", ") + ")" : ""}`); }
-    if (snapHref) check(/noindex/.test(fs.readFileSync(path.join(ROOT, snapHref), "utf8")), "story share pages are noindex");
-    { const sm = fs.readFileSync(path.join(ROOT, "sitemap.xml"), "utf8"); const n = (sm.match(/<loc>/g) || []).length; check(n > 100 && !/\/s\/f[0-9a-f]+\.html/.test(sm) && /\/dop\//.test(sm) && /\/film\//.test(sm) && /\/technique\//.test(sm), `sitemap.xml lists research pages, not story share pages (${n} URLs)`); }
+    for (const dirn of ["dop", "film"]) { const fsn = fs.existsSync(path.join(ROOT, dirn)) ? fs.readdirSync(path.join(ROOT, dirn)) : []; check(fsn.length > 0, `${dirn}/ share pages (${fsn.length})`); if (fsn.length) { const h = fs.readFileSync(path.join(ROOT, dirn, fsn[0]), "utf8"); check(/rel="canonical"/.test(h) && /og:url/.test(h) && new RegExp('url=\\.\\./#' + (dirn === "dop" ? "dop-" : "festival-")).test(h) && (dirn === "dop" ? /"Person"/ : /"Movie"/).test(h), `${dirn}/ share page: canonical, og, JSON-LD, redirect`); } }
+    { const sm = fs.readFileSync(path.join(ROOT, "sitemap.xml"), "utf8"); const n = (sm.match(/<loc>/g) || []).length; check(n > 100 && /\/s\/f[0-9a-f]+\.html/.test(sm) && /\/dop\//.test(sm) && /\/film\//.test(sm), `sitemap.xml lists the share pages (${n} URLs)`); }
     for (const f of ["rss.xml", "rss-interviews.xml", "rss-podcasts.xml", "rss-gear.xml"]) { const t = fs.existsSync(path.join(ROOT, f)) ? fs.readFileSync(path.join(ROOT, f), "utf8") : ""; const n = (t.match(/<item>/g) || []).length; check(/^<\?xml/.test(t) && /<rss version="2.0"/.test(t) && n > 0 && !/&(?!amp;|lt;|gt;|quot;|apos;|#)/.test(t), `${f} is RSS 2.0 (${n} items)`); }
     } // end of the full-only checks
     // Phone and tablet widths (360, 390, 768 px): no sideways scrolling, and no element sticking out of the screen
