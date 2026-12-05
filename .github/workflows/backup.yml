@@ -1,7 +1,8 @@
 # Weekly cold backup of the data branch (the archive keeps only one commit, so its history is not a backup).
 # Every Sunday: the whole data branch as data-YYYY-MM-DD.tar.gz in a GitHub Release "data-backup-YYYY-MM-DD";
-# the 4 newest backups are kept, older releases and their tags are deleted. Restore: download the archive, unpack
-# it into a checkout and follow "Sao lưu và khôi phục" in docs/ARCHITECTURE.md.
+# the 4 newest backups are kept, older releases and their tags are deleted. The archive also holds main's
+# hand-maintained files under main/. Restore: scripts/restore-data.mjs (tests/test-backup.sh runs both in CI) and
+# "Sao lưu và khôi phục" in docs/ARCHITECTURE.md.
 name: Weekly data backup
 
 on:
@@ -33,13 +34,13 @@ jobs:
           day=$(date -u +%Y-%m-%d)
           tag="data-backup-$day"
           file="data-$day.tar.gz"
-          git archive --format=tar.gz -o "$file" FETCH_HEAD
-          tar -tzf "$file" | grep -q '^data/feed/days/' || { echo "::error::the archive has no data/feed/days"; exit 1; }
-          days=$(tar -tzf "$file" | grep -c '^data/feed/days/.*\.json$')
-          size=$(du -h "$file" | cut -f1)
+          # The data branch plus main's hand-maintained files (watchlist, sources, event times, config/), checked:
+          # scripts/backup-data.sh fails when archive days, source state or the watchlist are missing
+          info=$(bash scripts/backup-data.sh FETCH_HEAD HEAD "$file")
+          echo "$info"
           gh release delete "$tag" --yes --cleanup-tag 2>/dev/null || true
           gh release create "$tag" "$file" --target main --title "Data backup $day" \
-            --notes "Data branch commit $(git rev-parse --short FETCH_HEAD): $days archive days, $size compressed."
+            --notes "Data branch commit $(git rev-parse --short FETCH_HEAD), main $(git rev-parse --short HEAD): $info. Restore: node scripts/restore-data.mjs $file --full (or --month, --day, --story, --config); see docs/ARCHITECTURE.md."
           # Keep the 4 newest backups
           gh release list --limit 100 --json tagName,createdAt -q '[.[] | select(.tagName | startswith("data-backup-"))] | sort_by(.createdAt) | reverse | .[4:] | .[].tagName' |
             while read -r old; do echo "Deleting $old"; gh release delete "$old" --yes --cleanup-tag; done
