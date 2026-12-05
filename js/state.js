@@ -1,0 +1,365 @@
+// state.js: Constants, shared state (D, ui, G), helpers, saved stories and storage, toast, data loading (fetch, polling, IndexedDB-free JSON).
+// ES module, loaded by index.html without a build step.
+import { refresh, renderChrome, renderView } from "./router.js?v=8c45a9f";
+import { wlNames } from "./watchlist.js?v=8c45a9f";
+import { festList } from "./festivals.js?v=8c45a9f";
+var $=function(id){return document.getElementById(id)};
+var ALL="All",PAGE=40,POLL_MS=5*60000;
+var REPO="https://github.com/ngnmphuc/dop-gazette";
+var CATS=[["interviews","Interviews","Interview"],["podcasts","Podcasts","Podcast"],["video","Video","Video"],["bts","Behind the Scenes","BTS"],["masterclasses","Masterclasses","Masterclass"],["analysis","Analysis","Analysis"],["projects","Film Projects","Project"],["awards","Awards","Awards"],["industry","Industry News","News"]];
+// Type filters at the top of Latest. Podcasts, video, awards and industry news have no filter: they have their own
+// pages (Podcasts, Reels, Festivals & Awards) or are simply Latest.
+var PILLS=[["cinematography","Cinematography"],["news","Film News"],["interviews","Interviews"],["bts","BTS"],["masterclasses","Masterclass"],["analysis","Analysis"],["projects","Film Projects"],["tech","Tech"],["crafts","Crafts"],["reviews","Reviews"],["boxoffice","Box Office"]];
+function isPill(c){return PILLS.some(function(p){return p[0]===c})}
+function pillLabel(c){for(var i=0;i<PILLS.length;i++)if(PILLS[i][0]===c)return PILLS[i][1];return""}
+// Where a story's type tag leads, and the name shown for it (breadcrumbs)
+function catHref(c){return isPill(c)?"#home-"+c:c==="podcasts"?"#podcasts":c==="video"?"#videos":c==="awards"?"#awards":"#home"}
+function catCrumb(c){return isPill(c)?pillLabel(c):c==="podcasts"?"Podcasts":c==="video"?"Videos":c==="awards"?"Festivals & Awards":"News"}
+var TECH_TAGS=[["gear","New gear"],["dop","DoPs on technique"],["cam","Cameras"],["lens","Lenses"],["light","Lighting"],["color","Color & post"],["film","Film & formats"],["grip","Movement & grip"],["vp","Virtual production"]];
+var TECH_LABEL={gear:"New gear",cam:"Cameras",lens:"Lenses",light:"Lighting",color:"Color & post",film:"Film & formats",grip:"Movement & grip",vp:"Virtual production"};
+var KIND_LABEL={Interview:"Interview",Podcast:"Podcast",Video:"Video",BTS:"Behind the scenes",Masterclass:"Masterclass",Analysis:"Analysis",Project:"Film project",Awards:"Awards",News:"Industry news"};
+// Stories gathered before the site switched to English carry Vietnamese kinds
+var KMAP={"Phỏng vấn":"Interview","Dự án phim":"Project","Giải thưởng":"Awards","Phân tích":"Analysis","Tin":"News"};
+var LANG={en:"English",vi:"Vietnamese",fr:"French",es:"Spanish",pt:"Portuguese",it:"Italian",de:"German",ko:"Korean",ja:"Japanese",zh:"Chinese",pl:"Polish",ru:"Russian",tr:"Turkish",th:"Thai",id:"Indonesian",ar:"Arabic",nl:"Dutch",sv:"Swedish",cs:"Czech",hi:"Hindi"};
+var VIA={bing:"Bing News",gnews:"Google News",rss:"RSS",pod:"Podcast",yt:"YouTube",itunes:"Apple Podcasts"};
+var VIEWS=["home","list","films","festivals","festival","read","reels","pods","search","archive","saved","scope"];
+var SAVE_KEY="dopGazette.saved.v1",ADMIN_KEY="dopGazette.admin";
+// NOT a security mechanism: owner mode only shows or hides tools in this browser. Anyone can turn it on; what it
+// links to (GitHub issues) is checked on GitHub's side (watchlist.yml acts only on issues opened by the repo owner).
+// Owner mode: ?admin=1 turns it on (remembered in this browser), ?admin=0 or the Exit button turns it off. The
+// parameter is removed from the address bar at once so a shared link never carries it. Public readers never see
+// the GitHub-issue tools or the links to the technical pages (Sources, Gather log); those pages still open read-only
+// when their address is typed.
+
+var HOME_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5 12 4.5l8.5 7"/><path d="M6 10v9.5h12V10"/></svg>';
+var SEARCH_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>';
+var PLAY_SVG='<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1v8l7-4z"/></svg>';
+var D={build:null,filmIdx:null,filmDays:{},fidx:null,flatest:[],fdays:{},off:null,offFilm:null,topics:null,wl:null,fest:null,fstate:null,fdom:null,fruns:null,film:null};
+var ui={r:{v:"home"},stg:"",wire:"cine",dtab:"all",q:"",lq:"",lang:ALL,aq:"",wq:"",lim:PAGE,tg:"all",pf:ALL,pq:"",plim:PAGE,open:new Set(),shut:new Set()};
+var conn="connecting",loaded=false,seenF=null,fresh=new Set(),saved=loadSaved(),dayPromises={};
+var toastTimer=0,lastPoll=0,polling=false;
+var reduce=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+// State that more than one module reassigns lives on G (a module cannot reassign another module's variables)
+var G={awAll:false,upAll:false,
+  navSig:"",
+  tkIdx:0,
+  rdFor:"",
+  rdShowOrig:false,
+  prevHash:"home",
+  festTier:"film",
+  tkHold:false,
+  installEvt:null,
+  admin:(function(){
+  var m=/[?&]admin=([01])\b/.exec(location.search),on=false;
+  try{if(m){if(m[1]==="1")localStorage.setItem(ADMIN_KEY,"1");else localStorage.removeItem(ADMIN_KEY)}on=localStorage.getItem(ADMIN_KEY)==="1"}catch(e){on=!!m&&m[1]==="1"}
+  if(m&&history.replaceState){var q=location.search.replace(/([?&])admin=[01]\b&?/,"$1").replace(/[?&]$/,"");try{history.replaceState(null,"",location.pathname+q+location.hash)}catch(e){}}
+  return on;
+})()};
+
+/* ---------- helpers ---------- */
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+function safeUrl(u){return typeof u==="string"&&/^https?:\/\//i.test(u)?u:""}
+function norm(s){return String(s||"").replace(/[đĐ]/g,"d").replace(/[łŁ]/g,"l").normalize("NFD").replace(/[̀-ͯ]/g,"").normalize("NFC").toLowerCase()}
+function slug(s){return norm(s).replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"")}
+function ts(v){var t=Date.parse(v);return isNaN(t)?0:t}
+function p2(n){return String(n).padStart(2,"0")}
+function hm(d){return p2(d.getHours())+":"+p2(d.getMinutes())}
+var fWd=new Intl.DateTimeFormat("en-GB",{weekday:"long"});
+var fDay=new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"short"});
+var fDayY=new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"short",year:"numeric"});
+var fLong=new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"long",year:"numeric"});
+var fMon=new Intl.DateTimeFormat("en-GB",{month:"long",year:"numeric"});
+function dm(d){return fDay.format(d)}
+function dmy(d){return fDayY.format(d)}
+function sameDay(a,b){return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate()}
+function when(t){var d=new Date(t);return sameDay(d,new Date())?hm(d):dm(d)+" "+hm(d)}
+function ago(t){var m=Math.round((Date.now()-t)/60000);if(m<1)return"just now";if(m<60)return m+" min ago";var h=Math.round(m/60);if(h<24)return h+" h ago";var d=Math.round(h/24);return d+(d===1?" day ago":" days ago")}
+function timeShort(t){return Date.now()-t<864e5?ago(t):dm(new Date(t))}
+function dayKey(t){var d=new Date(t);return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())}
+function dayLabel(t){var d=new Date(t),y=new Date();y.setDate(y.getDate()-1);var s=fWd.format(d)+", "+fLong.format(d);return sameDay(d,new Date())?"Today · "+s:sameDay(d,y)?"Yesterday · "+s:s}
+function vnDayLabel(k){var p=k.split("-");return dayLabel(new Date(+p[0],+p[1]-1,+p[2],12).getTime())}
+function host(u){try{return new URL(u).hostname.replace(/^www\./,"")}catch(e){return""}}
+// Effective time: the publication date, capped at the collection time (a date in the future is a time-zone slip);
+// with no publication date, the collection time
+function ft(x){var p=ts(x.p),a=ts(x.at);return p&&a?Math.min(p,a):p||a}
+function byFt(a,b){return ft(b)-ft(a)||(b.sc||0)-(a.sc||0)}
+// Casting and development news ("X to Star as…", "Y to Direct…") is never behind-the-scenes, even when the film
+// is about the making of another one (same rule as CASTING in scripts/lib/classify.mjs)
+var CASTING=/\b(to (star|direct|helm|lead|play)|set to (star|direct)|cast (as|in)|joins? (the )?cast|starring|tapped to|boards?)\b/i;
+function nk(x){if(x&&KMAP[x.k])x.k=KMAP[x.k];if(x&&x.k==="BTS"&&CASTING.test(x.te||x.t||""))x.k="News";return x}
+// Off-topic for the cinematography front (ticker, Trending, Latest, Videos, Podcasts): politics, casting, streaming
+// lists, film music and celebrity features, unless the story names a cinematographer, carries a gear tag or uses a
+// camera word. Same patterns as the penalties in config/filter-rules.json (which keep them out of data/feed).
+var OFF_TOPIC=/\b(trump|white house|congress|senate|republicans?|democrats?|election|national forest|taylor swift|women in entertainment|thr news podcast|red carpet|composers?|soundtrack|film score|original score|the score of|score of|original song|what to watch|new to streaming|streaming this (week|month)|best (movies|films|shows|horror movies)( new)? (to stream|on netflix|streaming)|free (horror )?movies streaming)\b|\b(to star|cast as|cast in|joins? (the )?cast)\b/i;
+var CINE_WORD=/cinematograph|\bd\.?o\.?p\b|\bdp\b|director of photography|camera|lens(es|ing)?\b|lighting|gaffer|shot on|imax|35 ?mm|65 ?mm|70 ?mm|anamorphic|colou?r grad/i;
+function offTopic(x){if(D.off&&D.off.has(x.id))return true;var t=(x.te||x.t||"")+" "+(x.xe||x.x||"").slice(0,160);return OFF_TOPIC.test(x.te||x.t||"")&&!(x.n&&x.n.length)&&!(x.tg&&x.tg.length)&&!CINE_WORD.test(t)}
+function tt(x){return x.te||x.t}
+function tx(x){return x.xe||x.x}
+function fhay(x){return norm([x.t,x.te,x.x,x.xe,x.s,x.d,(x.n||[]).join(" "),KIND_LABEL[x.k]||x.k].join(" "))}
+function catLabel(c){for(var i=0;i<CATS.length;i++)if(CATS[i][0]===c)return CATS[i][1];return""}
+function catKind(c){for(var i=0;i<CATS.length;i++)if(CATS[i][0]===c)return CATS[i][2];return""}
+function inCat(x,c){if(c==="podcasts")return x.k==="Podcast"||x.m==="a";if(c==="video")return x.k==="Video"||x.m==="v";return(x.k||"News")===catKind(c)}
+function kindTxt(x){var k=KIND_LABEL[x.k||"News"]||x.k;if(x.m==="v"&&x.k!=="Video")k+=" · Video";else if(x.m==="a"&&x.k!=="Podcast")k+=" · Podcast";return k}
+function catOfItem(x){for(var i=0;i<CATS.length;i++)if(CATS[i][2]===(x.k||"News"))return CATS[i][0];return"industry"}
+function plural(n,one,many){return n+" "+(n===1?one:(many||one+"s"))}
+
+/* ---------- followed cinematographers (this device) ---------- */
+// [{id: slug, name, at}] in localStorage; part of the Export/Import backup as followedDops
+var FOLLOW_KEY="dopGazette.follow.v1",BK_EXPORTED_KEY="dopGazette.exportedAt",BK_REMIND_KEY="dopGazette.backupReminder";
+var FID=/^[a-z0-9][a-z0-9-]{0,79}$/;
+function loadFollowed(){try{var v=JSON.parse(localStorage.getItem(FOLLOW_KEY)||"[]");return Array.isArray(v)?v.filter(function(f){return f&&FID.test(f.id||"")}):[]}catch(e){return[]}}
+var followed=loadFollowed();
+function storeFollowed(){try{localStorage.setItem(FOLLOW_KEY,JSON.stringify(followed.slice(0,500)))}catch(e){}}
+function isFollowed(id){return followed.some(function(f){return f.id===id})}
+function followedIds(){return followed.map(function(f){return f.id})}
+function toggleFollow(id,name){
+  if(!FID.test(id||""))return false;
+  var i=followed.findIndex(function(f){return f.id===id});
+  if(i>-1){followed.splice(i,1);storeFollowed();return false}
+  followed.unshift({id:id,name:String(name||id).slice(0,80),at:new Date().toISOString()});storeFollowed();return true;
+}
+// Merges followed names from a backup (strings or {id, name, at}); returns how many were added
+function mergeFollowed(list){
+  var n=0;(Array.isArray(list)?list:[]).forEach(function(f){var o=typeof f==="string"?{id:f}:f;if(!o||!FID.test(o.id||"")||isFollowed(o.id))return;followed.push({id:o.id,name:typeof o.name==="string"?o.name.slice(0,80):o.id,at:typeof o.at==="string"?o.at:new Date().toISOString()});n++});
+  if(n)storeFollowed();return n;
+}
+function followBtn(id,name){var on=isFollowed(id);return'<button type="button" class="follow" data-follow="'+esc(id)+'" data-name="'+esc(name||"")+'" aria-pressed="'+on+'">'+(on?"Following":"Follow")+"</button>"}
+
+/* ---------- saved stories (this device) ---------- */
+function loadSaved(){try{var v=JSON.parse(localStorage.getItem(SAVE_KEY)||"[]");return Array.isArray(v)?v:[]}catch(e){return[]}}
+function storeSaved(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(saved.slice(0,500)))}catch(e){}}
+function isSaved(kind,id){return saved.some(function(s){return s.kind===kind&&s.id===id})}
+function toggleSave(kind,id){
+  var i=saved.findIndex(function(s){return s.kind===kind&&s.id===id});
+  if(i>-1){saved.splice(i,1);storeSaved();return false}
+  var snap=null;
+  if(kind!=="a"){var x=findFeed(id);if(x)snap={kind:"f",id:id,t:x.t,te:x.te,tr:x.tr,u:x.u,s:x.s||x.d,d:x.d,k:x.k,m:x.m,p:x.p,at:x.at,n:x.n,gn:x.gn,i:x.i,l:x.l,x:x.x,xe:x.xe,au:x.au,du:x.du}}
+  if(!snap)return false;
+  snap.savedAt=new Date().toISOString();saved.unshift(snap);storeSaved();return true;
+}
+function saveBtn(kind,id,big){var on=isSaved(kind,id);return'<button type="button" class="'+(big?"ghost":"sv")+'" data-save="'+kind+":"+esc(id)+'" aria-pressed="'+on+'" aria-label="Save this story for later">'+(on?"★ Saved":"☆ Save")+"</button>"}
+
+/* ---------- story data ---------- */
+// Republisher copies (MSN, Yahoo, AOL, Flipboard, NewsBreak) gathered before they were blocked: never shown.
+// Same list as config/gather.json "syndication" (tests/test-overrides.mjs checks they match).
+var SYND={"domains":["msn.com","yahoo.com","aol.com","flipboard.com","newsbreak.com","wisevoter.com","prnewswire.com","globenewswire.com","businesswire.com","accesswire.com","einpresswire.com","marketwatch.com","benzinga.com","digg.com","imdb.com"],"sourcePattern":"( on MSN| via Yahoo| via AOL| via Flipboard)$|^(MSN|Yahoo|Yahoo [A-Z][a-z]+|AOL|Flipboard|NewsBreak|Wisevoter|PR Newswire|GlobeNewswire|Business Wire|ACCESSWIRE|EIN Presswire|MarketWatch|Benzinga)$"};
+var SYND_RE=new RegExp(SYND.sourcePattern);
+function isSynd(x){var d=String(x.d||"").toLowerCase().replace(/^www\./,"");return SYND.domains.some(function(b){return d===b||d.slice(-b.length-1)==="."+b})||SYND_RE.test(String(x.s||"").trim())}
+function feedAll(){
+  var map=new Map();
+  D.flatest.forEach(function(x){map.set(x.id,x)});
+  Object.keys(D.fdays).forEach(function(k){(D.fdays[k]||[]).forEach(function(x){if(!map.has(x.id))map.set(x.id,x)})});
+  // hid: hidden by a manual correction (config/overrides.json)
+  return Array.from(map.values()).filter(function(x){return!x.hid&&!isSynd(x)}).sort(byFt);
+}
+function findFeed(id){var all=feedAll();for(var i=0;i<all.length;i++)if(all[i].id===id)return all[i];var f=D.film||[];for(var j=0;j<f.length;j++)if(f[j].id===id)return f[j];return null}
+// General film news (data/film/latest.json): film outlets' stories that are not about cinematography. Kept apart:
+// shown only in the Film news blocks and page, never in the cinematography lists, Tech, Reels "All" or the ticker.
+function filmAll(){return(D.film||[]).filter(function(x){return!x.hid&&!isSynd(x)})}
+function applyFilm(v){var old=(D.film||[]).filter(function(x){return x._day}),L=(Array.isArray(v)?v:[]).map(function(x){x=nk(x);x.fz=1;return x});D.filmOldest=L.reduce(function(m,x){return!m||(x.at&&x.at<m)?x.at:m},"");var have=new Set(L.map(function(x){return x.id}));D.film=L.concat(old.filter(function(x){return!have.has(x.id)})).sort(byFt)}
+function wlFind(name){var k=norm(name).trim(),s=slug(name);return wlNames().filter(function(w){return slug(w.name)===s||norm(w.name)===k||(w.hints||[]).some(function(h){return norm(String(h).replace(/^[a-z]{2}(-[A-Za-z]{2})?:/,""))===k})})[0]||null}
+function festFilms(){var out=[];festList().forEach(function(e){(e.films||[]).forEach(function(f){out.push({e:e,f:f})})});return out}
+
+/* ---------- toast ---------- */
+function toast(text,onClick,sticky){
+  var b=$("toast");b.textContent=text;b.hidden=false;
+  b.onclick=function(){b.hidden=true;if(onClick)onClick()};
+  clearTimeout(toastTimer);if(!sticky)toastTimer=setTimeout(function(){b.hidden=true},onClick?15000:9000);
+}
+function markFresh(ids){ids.forEach(function(id){fresh.add(id)});setTimeout(function(){ids.forEach(function(id){fresh.delete(id)})},5000)}
+// Load state of each data file, so a failed download is never shown as an empty list or a zero:
+// LS[key] = "ok" | "err" (could not be fetched or was damaged); STALE[path] = served from the offline copy
+var LS={},STALE={};
+// Fetches data/<p>. A failed request (network or 5xx) is tried once more after 1.5 s; if it fails again, the last
+// good copy in the service worker's data cache is used (STALE[p] = true, shown as "Offline copy") — the worker does
+// the same when it controls the page, this covers the first visit and a worker that has not taken over yet.
+var DATA_CACHE="dg-data-v4";
+function fetchData(p){return fetch("data/"+p+"?t="+Math.floor(Date.now()/60000),{cache:"no-store"}).then(function(r){if(!r.ok){var e=new Error("HTTP "+r.status);e.status=r.status;throw e}STALE[p]=r.headers.get("x-dg-cache")==="1";return r.json()})}
+function cachedData(p){
+  if(!window.caches)return Promise.reject(new Error("no cache"));
+  var url=new URL("data/"+p,location.href).href;
+  return caches.open(DATA_CACHE).then(function(c){return c.match(url)}).then(function(m){if(!m)throw new Error("not cached");STALE[p]=true;return m.json()});
+}
+function getJSON(p){
+  return fetchData(p).catch(function(e){
+    if(e.status&&e.status<500)throw e; // 404 and the like: the file is not there, no retry
+    return new Promise(function(ok){setTimeout(ok,1500)}).then(function(){return fetchData(p)}).catch(function(e2){return cachedData(p).catch(function(){throw e2})});
+  });
+}
+// A clear message in place of the missing content, with a Retry that reloads only that file
+var LOAD_NAME={core:"The news",wl:"The watchlist",film:"The film press",fest:"Festival line-ups",scope:"Source status",log:"The gather log",dst:"Archive-wide counts"};
+function loadErrHTML(key,tag){return"<"+(tag||"p")+' class="empty lerr" role="alert"><b>'+esc(LOAD_NAME[key]||"This data")+" could not be loaded.</b> "+'<button type="button" class="linkbtn" data-retry="'+esc(key)+'">Retry</button></'+(tag||"p")+">"}
+function retryLoad(key){
+  if(key==="core"){loadAll();return}
+  if(key==="wl"){LS.wl="";getJSON("watchlist.json").then(function(v){if(!v||!Array.isArray(v.names))throw new Error("bad");D.wl=v;LS.wl="ok"},function(){LS.wl="err"}).then(refresh);refresh();return}
+  if(key==="film"){loadFilm().then(refresh);return}
+  if(key==="fest"){D.fest=null;refresh();festReq=loadFest().then(refresh);return}
+  if(key==="scope"){scopeReq=false;D.fstate=null;ensureScopeData();refresh();return}
+  if(key==="log"){logReq=false;D.fruns=null;ensureLogData();refresh();return}
+}
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-retry]");if(!b)return;var k=b.getAttribute("data-retry");if(k==="dst")return;retryLoad(k)});
+function settle(ps){return Promise.all(ps.map(function(p){return p.then(function(v){return{ok:true,v:v}},function(e){return{ok:false,e:e}})}))}
+function applyFeed(list,announce){
+  list=Array.isArray(list)?list.map(nk):[];
+  if(announce&&seenF){
+    var nw=list.filter(function(x){return!seenF.has(x.id)});
+    if(nw.length)markFresh(nw.map(function(x){return x.id}));
+  }
+  seenF=new Set(list.map(function(x){return x.id}));
+  D.flatest=list;
+}
+var scopeReq=false,logReq=false;
+function ensureScopeData(){
+  if(scopeReq)return;scopeReq=true;
+  settle([getJSON("feed/state.json"),getJSON("feed/domains.json")]).then(function(r){
+    D.fstate=r[0].ok&&r[0].v&&typeof r[0].v==="object"?r[0].v:false;LS.scope=D.fstate?"ok":"err";D.fdom=r[1].ok?r[1].v:{items:{}};
+    if(ui.r.v==="scope"||ui.r.v==="dop"||ui.r.v==="watch")renderView();
+  });
+}
+function ensureLogData(){
+  if(logReq)return;logReq=true;
+  // The build record of the live site (scripts/publish.sh): optional, Pipeline health shows it when present
+  fetch("build.json?t="+Math.floor(Date.now()/60000),{cache:"no-store"}).then(function(r){return r.ok?r.json():null}).then(function(v){D.build=v&&v.at?v:null}).catch(function(){D.build=null}).then(function(){if(ui.r.v==="scope")renderView()});
+  getJSON("feed/runs.json").then(function(v){if(!Array.isArray(v))throw new Error("bad");D.fruns=v;LS.log="ok"}).catch(function(){D.fruns=null;LS.log="err"}).then(function(){if(ui.r.v==="scope")renderView()});
+}
+// Live award results (data/live.json, written every 5 minutes during a ceremony): fetched with the festivals, then
+// every minute while an event is live; the festival pages re-render when it changes
+var liveTimer=null;
+function loadLive(){
+  return getJSON("live.json").then(function(v){
+    if(!v||!Array.isArray(v.events))throw new Error("bad");
+    var changed=!D.live||D.live.updatedAt!==v.updatedAt;
+    D.live=v;
+    if(v.live&&!liveTimer)liveTimer=setInterval(function(){if(document.visibilityState!=="hidden")loadLive()},60000);
+    if(!v.live&&liveTimer){clearInterval(liveTimer);liveTimer=null}
+    if(changed&&ui.r&&(ui.r.v==="festivals"||ui.r.v==="festival"))refresh();
+  }).catch(function(){if(!D.live)D.live={events:[]}});
+}
+function loadFest(){getJSON("event-times.json").then(function(v){D.times=v&&v.items||{};if(D.fest)refresh()}).catch(function(){D.times={}});return getJSON("festivals.json").then(function(v){if(!v||!Array.isArray(v.festivals))throw new Error("bad");D.fest=v;LS.fest="ok"}).catch(function(){if(!D.fest)D.fest=false;LS.fest="err"})}
+// festivals.json (about 1.3 MB) loads only when a page needs it (Festivals, Trending Films, a festival, Search,
+// a DoP page); otherwise a few seconds after the first stories are on screen (Home's festivals strip)
+var festReq=null;
+function ensureFest(){if(!festReq)festReq=loadFest().then(function(){if(loaded)refresh()});return festReq}
+function loadFilm(){LS.film="";
+  // The film press archive's day list (data/film/index.json): optional, it only offers older days
+  getJSON("film/index.json").then(function(v){D.filmIdx=v&&Array.isArray(v.days)?v:null}).catch(function(){D.filmIdx=null});
+  return getJSON("film/latest.json").then(function(v){if(!Array.isArray(v))throw new Error("bad");applyFilm(v);LS.film="ok"}).catch(function(){LS.film="err"})}
+// One older day of the film press (data/film/days/<day>.json), merged into D.film
+var filmDayP={};
+function loadFilmDay(k){
+  D.filmDays=D.filmDays||{};
+  if(D.filmDays[k])return Promise.resolve();
+  if(!filmDayP[k])filmDayP[k]=getJSON("film/days/"+k+".json").then(function(v){
+    var have=new Set((D.film||[]).map(function(x){return x.id}));
+    var add=(Array.isArray(v)?v:[]).filter(function(x){return x&&x.id&&!have.has(x.id)}).map(function(x){x=nk(x);x.fz=1;x._day=1;return x});
+    D.film=(D.film||[]).concat(add).sort(byFt);D.filmDays[k]=true;
+  },function(){D.filmDays[k]=true}).then(function(){delete filmDayP[k]});
+  return filmDayP[k];
+}
+function filmDayLoading(k){return!!filmDayP[k]}
+// Error boundary: the news files could not be fetched, or came back broken. Shows a clear message with Retry
+// instead of empty lists and zero counts.
+// With the error banner up and nothing loaded, the empty home blocks (Just in, Most mentioned, festivals,
+// watchlist…) are hidden so only the message and Retry show; they come back with the data.
+function homeBlocks(on){
+  Array.prototype.forEach.call($("v-home").children,function(el){
+    if(el.id==="homeH1")return;
+    if(!on){if(!el.hidden){el.hidden=true;el.dataset.errHidden="1"}}
+    else if(el.dataset.errHidden){el.hidden=false;delete el.dataset.errHidden}
+  });
+}
+function showLoadError(msg,partial){$("errRetry").textContent="Retry";$("errHead").textContent=partial?"Some data could not be loaded.":"The news could not be loaded.";$("errMsg").textContent=msg;$("errWrap").hidden=false;if(!D.flatest.length)homeBlocks(false)}
+function hideLoadError(){$("errWrap").hidden=true;homeBlocks(true)}
+function loadAll(){
+  var timer=setTimeout(function(){if(!loaded){conn="off";refresh();showLoadError("The server is taking too long to answer. Check your connection and try again.")}},10000);
+  if(/^#?(festivals|films|trending-films|festival-|awards|search|topic-|dop-)/.test(location.hash||""))ensureFest();
+  else setTimeout(ensureFest,2500);
+  loadLive();
+  // Stories the current cinematography gate keeps off the front, Videos and Podcasts (scripts/build-indexes.mjs)
+  getJSON("feed/topics.json").then(function(v){if(v&&v.tg){D.topics=v;if(loaded)refresh()}}).catch(function(){});
+  getJSON("feed/offfront.json").then(function(v){if(v&&v.ids&&typeof v.ids==="object"){D.off=new Set(Object.keys(v.ids));D.offFilm=new Set(Object.keys(v.film||{}));if(loaded)refresh()}}).catch(function(){});
+  loadFilm().then(function(){if(loaded)refresh()});
+  return settle([getJSON("feed/index.json"),getJSON("feed/latest.json"),getJSON("watchlist.json")]).then(function(r){
+    clearTimeout(timer);
+    // Each file on its own: what came back damaged counts as failed, and what failed stays marked "err" (with a
+    // Retry where it is shown) instead of turning into an empty list
+    var idxOk=r[0].ok&&r[0].v&&Array.isArray(r[0].v.days),latOk=r[1].ok&&Array.isArray(r[1].v),wlOk=r[2].ok&&r[2].v&&Array.isArray(r[2].v.names);
+    if(idxOk)D.fidx=r[0].v;
+    if(latOk)applyFeed(r[1].v,false);
+    if(wlOk)D.wl=r[2].v;
+    LS.fidx=idxOk?"ok":"err";LS.flatest=latOk?"ok":"err";LS.wl=wlOk?"ok":"err";
+    D.stale=!!(STALE["feed/index.json"]||STALE["feed/latest.json"]);
+    if(idxOk)D.idxDown=false;
+    loaded=true;lastPoll=Date.now();
+    conn=idxOk||latOk?"live":"off";
+    if(!idxOk&&!latOk)showLoadError(navigator.onLine?"The news files could not be fetched. GitHub Pages may be busy: try again in a moment.":"You are offline. Connect and try again.");
+    else if(!latOk)showLoadError("The latest stories could not be loaded"+(r[1].ok?" (the file came back damaged)":"")+". Older days still open from the archive.",true);
+    // archive index missing but the latest stories loaded: a light note in the header, not a page-wide error
+    else if(!idxOk){hideLoadError();D.idxDown=true}
+    else hideLoadError();
+    refresh();
+  });
+}
+// New data on the server: a banner offers it ("New stories available — Refresh"); the page changes only when the
+// reader taps it, so nothing moves under them while they read. The service worker also tells open tabs when it
+// fetched a newer index.
+var pendingIdx=null;
+function offerUpdate(fi){
+  if(D.fidx&&fi&&fi.updatedAt===D.fidx.updatedAt)return;
+  pendingIdx=fi||pendingIdx||{};
+  toast("New stories available — Refresh",applyUpdate,true);
+}
+function applyUpdate(){
+  var fi=pendingIdx;pendingIdx=null;
+  return(fi&&fi.updatedAt?Promise.resolve(fi):getJSON("feed/index.json")).then(function(fi){
+    D.fidx=fi;
+    var today=fi.days&&fi.days[0]?fi.days[0][0]:"";
+    if(today&&D.fdays[today])delete D.fdays[today];
+    if(D.fstate!==null)scopeReq=false;
+    if(D.fruns!==null)logReq=false;
+    return settle([getJSON("feed/latest.json"),getJSON("watchlist.json"),getJSON("festivals.json"),getJSON("film/latest.json")]).then(function(r){
+      if(r[1].ok)D.wl=r[1].v;
+      if(r[3].ok)applyFilm(r[3].v);
+      if(r[2].ok&&r[2].v&&Array.isArray(r[2].v.festivals))D.fest=r[2].v;
+      if(r[0].ok)applyFeed(r[0].v,true);
+      refresh();
+      if(ui.r.v==="scope"||ui.r.v==="watch"||ui.r.v==="dop")ensureScopeData();
+      if(ui.r.v==="scope"&&ui.r.p==="health"){logReq=false;ensureLogData()}
+    });
+  }).catch(function(){toast("Could not load the new stories. Try again in a moment.")});
+}
+function poll(){
+  if(polling||document.hidden||!loaded)return;
+  polling=true;lastPoll=Date.now();
+  getJSON("feed/index.json").then(function(fi){
+    conn="live";D.stale=!!STALE["feed/index.json"];hideLoadError();
+    if(!D.fidx||fi.updatedAt!==D.fidx.updatedAt){if(D.flatest.length)offerUpdate(fi);else{pendingIdx=fi;return applyUpdate()}}
+    renderChrome();
+  },function(){conn="off";renderChrome()}).then(function(){polling=false},function(){polling=false});
+  if(!D.flatest.length)loadAll();
+}
+
+// Owner-only elements ship with hidden in the HTML (no flash for public readers) and are shown here only in owner mode
+// Owner-only parts live in <template class="admin-tpl"> and enter the page only in admin mode (not a security measure)
+function applyAdmin(){document.documentElement.classList.toggle("admin",G.admin);document.querySelectorAll("template.admin-tpl").forEach(function(t){var n=t.nextElementSibling,on=n&&n.classList.contains("admin-el");if(G.admin&&!on)t.after(t.content.cloneNode(true));else if(!G.admin&&on)n.remove()})}
+// Backup: saved stories, followed cinematographers (followedDops, optional: older backups have none) and podcast positions in one versioned JSON file; import checks the file, then merges
+// (no duplicates, nothing deleted; the more recent podcast position wins)
+var BK_VERSION=1;
+// Notes and tags on saved items ("f:<id>" → {note, tags}), kept beside the saved list; backups carry them as the
+// optional savedMeta field (older backups have none and still import)
+var META_KEY="dopGazette.savedMeta.v1";
+function metaAll(){try{var v=JSON.parse(localStorage.getItem(META_KEY)||"{}");return v&&typeof v==="object"&&!Array.isArray(v)?v:{}}catch(e){return{}}}
+function metaClean(v){if(!v||typeof v!=="object")return null;var note=typeof v.note==="string"?v.note.slice(0,2000):"",tags=Array.isArray(v.tags)?v.tags.filter(function(t){return typeof t==="string"}).map(function(t){return t.trim().slice(0,40)}).filter(Boolean).slice(0,12):[];var col=typeof v.col==="string"?v.col.replace(/\s+/g," ").trim().slice(0,60):"";if(!note&&!tags.length&&!col)return null;var o={note:note,tags:tags};if(col)o.col=col;return o}
+function metaPut(key,v){var a=metaAll(),c=metaClean(v);if(c)a[key]=c;else delete a[key];try{localStorage.setItem(META_KEY,JSON.stringify(a))}catch(e){}}
+function bkMsg(t,bad){var m=$("bkMsg");m.hidden=false;m.className="msg "+(bad?"bad":"ok");m.textContent=t}
+function bkCheck(d){
+  if(!d||typeof d!=="object"||Array.isArray(d))return"This is not a DoP Gazette backup file.";
+  if(d.version!==BK_VERSION)return"Unsupported backup version ("+esc(String(d.version))+").";
+  if(!Array.isArray(d.saved))return"The backup has no list of saved stories.";
+  if(d.followedDops!==undefined&&!Array.isArray(d.followedDops))return"The followed cinematographers in the backup are malformed.";
+  if(d.savedMeta!==undefined&&(typeof d.savedMeta!=="object"||Array.isArray(d.savedMeta)||d.savedMeta===null))return"The notes and tags in the backup are malformed.";
+  if(d.podcastProgress!==undefined&&(typeof d.podcastProgress!=="object"||Array.isArray(d.podcastProgress)||d.podcastProgress===null))return"The podcast positions in the backup are malformed.";
+  return"";
+}
+
+export { loadFilmDay, filmDayLoading, CASTING, OFF_TOPIC, offTopic, SYND, isSynd, ensureFest, META_KEY, metaAll, metaClean, metaPut, FOLLOW_KEY, BK_EXPORTED_KEY, BK_REMIND_KEY, followed, isFollowed, followedIds, toggleFollow, mergeFollowed, followBtn, loadLive, LS, STALE, LOAD_NAME, loadErrHTML, retryLoad, loadFilm, $, ALL, PAGE, POLL_MS, REPO, CATS, PILLS, isPill, pillLabel, catHref, catCrumb, TECH_TAGS, TECH_LABEL, KIND_LABEL, KMAP, LANG, VIA, VIEWS, SAVE_KEY, ADMIN_KEY, HOME_SVG, SEARCH_SVG, PLAY_SVG, D, ui, conn, loaded, seenF, fresh, saved, dayPromises, toastTimer, lastPoll, polling, reduce, G, esc, safeUrl, norm, slug, ts, p2, hm, fWd, fDay, fDayY, fLong, fMon, dm, dmy, sameDay, when, ago, timeShort, dayKey, dayLabel, vnDayLabel, host, ft, byFt, nk, tt, tx, fhay, catLabel, catKind, inCat, kindTxt, catOfItem, plural, loadSaved, storeSaved, isSaved, toggleSave, saveBtn, feedAll, findFeed, filmAll, applyFilm, wlFind, festFilms, toast, markFresh, getJSON, settle, applyFeed, scopeReq, logReq, ensureScopeData, ensureLogData, loadFest, homeBlocks, showLoadError, hideLoadError, loadAll, pendingIdx, offerUpdate, applyUpdate, poll, applyAdmin, BK_VERSION, bkMsg, bkCheck };
