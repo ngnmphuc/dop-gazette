@@ -34,7 +34,7 @@ var SAVE_KEY="dopGazette.saved.v1",ADMIN_KEY="dopGazette.admin";
 var HOME_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5 12 4.5l8.5 7"/><path d="M6 10v9.5h12V10"/></svg>';
 var SEARCH_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>';
 var PLAY_SVG='<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1v8l7-4z"/></svg>';
-var D={build:null,fidx:null,flatest:[],fdays:{},off:null,offFilm:null,topics:null,wl:null,fest:null,fstate:null,fdom:null,fruns:null,film:null};
+var D={build:null,filmIdx:null,filmDays:{},fidx:null,flatest:[],fdays:{},off:null,offFilm:null,topics:null,wl:null,fest:null,fstate:null,fdom:null,fruns:null,film:null};
 var ui={r:{v:"home"},stg:"",wire:"cine",dtab:"all",q:"",lq:"",lang:ALL,aq:"",wq:"",lim:PAGE,tg:"all",pf:ALL,pq:"",plim:PAGE,open:new Set(),shut:new Set()};
 var conn="connecting",loaded=false,seenF=null,fresh=new Set(),saved=loadSaved(),dayPromises={};
 var toastTimer=0,lastPoll=0,polling=false;
@@ -156,7 +156,7 @@ function findFeed(id){var all=feedAll();for(var i=0;i<all.length;i++)if(all[i].i
 // General film news (data/film/latest.json): film outlets' stories that are not about cinematography. Kept apart:
 // shown only in the Film news blocks and page, never in the cinematography lists, Tech, Reels "All" or the ticker.
 function filmAll(){return(D.film||[]).filter(function(x){return!x.hid&&!isSynd(x)})}
-function applyFilm(v){D.film=(Array.isArray(v)?v:[]).map(function(x){x=nk(x);x.fz=1;return x}).sort(byFt)}
+function applyFilm(v){var old=(D.film||[]).filter(function(x){return x._day}),L=(Array.isArray(v)?v:[]).map(function(x){x=nk(x);x.fz=1;return x});D.filmOldest=L.reduce(function(m,x){return!m||(x.at&&x.at<m)?x.at:m},"");var have=new Set(L.map(function(x){return x.id}));D.film=L.concat(old.filter(function(x){return!have.has(x.id)})).sort(byFt)}
 function wlFind(name){var k=norm(name).trim(),s=slug(name);return wlNames().filter(function(w){return slug(w.name)===s||norm(w.name)===k||(w.hints||[]).some(function(h){return norm(String(h).replace(/^[a-z]{2}(-[A-Za-z]{2})?:/,""))===k})})[0]||null}
 function festFilms(){var out=[];festList().forEach(function(e){(e.films||[]).forEach(function(f){out.push({e:e,f:f})})});return out}
 
@@ -240,7 +240,23 @@ function loadFest(){getJSON("event-times.json").then(function(v){D.times=v&&v.it
 // a DoP page); otherwise a few seconds after the first stories are on screen (Home's festivals strip)
 var festReq=null;
 function ensureFest(){if(!festReq)festReq=loadFest().then(function(){if(loaded)refresh()});return festReq}
-function loadFilm(){LS.film="";return getJSON("film/latest.json").then(function(v){if(!Array.isArray(v))throw new Error("bad");applyFilm(v);LS.film="ok"}).catch(function(){LS.film="err"})}
+function loadFilm(){LS.film="";
+  // The film press archive's day list (data/film/index.json): optional, it only offers older days
+  getJSON("film/index.json").then(function(v){D.filmIdx=v&&Array.isArray(v.days)?v:null}).catch(function(){D.filmIdx=null});
+  return getJSON("film/latest.json").then(function(v){if(!Array.isArray(v))throw new Error("bad");applyFilm(v);LS.film="ok"}).catch(function(){LS.film="err"})}
+// One older day of the film press (data/film/days/<day>.json), merged into D.film
+var filmDayP={};
+function loadFilmDay(k){
+  D.filmDays=D.filmDays||{};
+  if(D.filmDays[k])return Promise.resolve();
+  if(!filmDayP[k])filmDayP[k]=getJSON("film/days/"+k+".json").then(function(v){
+    var have=new Set((D.film||[]).map(function(x){return x.id}));
+    var add=(Array.isArray(v)?v:[]).filter(function(x){return x&&x.id&&!have.has(x.id)}).map(function(x){x=nk(x);x.fz=1;x._day=1;return x});
+    D.film=(D.film||[]).concat(add).sort(byFt);D.filmDays[k]=true;
+  },function(){D.filmDays[k]=true}).then(function(){delete filmDayP[k]});
+  return filmDayP[k];
+}
+function filmDayLoading(k){return!!filmDayP[k]}
 // Error boundary: the news files could not be fetched, or came back broken. Shows a clear message with Retry
 // instead of empty lists and zero counts.
 // With the error banner up and nothing loaded, the empty home blocks (Just in, Most mentioned, festivals,
@@ -346,4 +362,4 @@ function bkCheck(d){
   return"";
 }
 
-export { CASTING, OFF_TOPIC, offTopic, SYND, isSynd, ensureFest, META_KEY, metaAll, metaClean, metaPut, FOLLOW_KEY, BK_EXPORTED_KEY, BK_REMIND_KEY, followed, isFollowed, followedIds, toggleFollow, mergeFollowed, followBtn, loadLive, LS, STALE, LOAD_NAME, loadErrHTML, retryLoad, loadFilm, $, ALL, PAGE, POLL_MS, REPO, CATS, PILLS, isPill, pillLabel, catHref, catCrumb, TECH_TAGS, TECH_LABEL, KIND_LABEL, KMAP, LANG, VIA, VIEWS, SAVE_KEY, ADMIN_KEY, HOME_SVG, SEARCH_SVG, PLAY_SVG, D, ui, conn, loaded, seenF, fresh, saved, dayPromises, toastTimer, lastPoll, polling, reduce, G, esc, safeUrl, norm, slug, ts, p2, hm, fWd, fDay, fDayY, fLong, fMon, dm, dmy, sameDay, when, ago, timeShort, dayKey, dayLabel, vnDayLabel, host, ft, byFt, nk, tt, tx, fhay, catLabel, catKind, inCat, kindTxt, catOfItem, plural, loadSaved, storeSaved, isSaved, toggleSave, saveBtn, feedAll, findFeed, filmAll, applyFilm, wlFind, festFilms, toast, markFresh, getJSON, settle, applyFeed, scopeReq, logReq, ensureScopeData, ensureLogData, loadFest, homeBlocks, showLoadError, hideLoadError, loadAll, pendingIdx, offerUpdate, applyUpdate, poll, applyAdmin, BK_VERSION, bkMsg, bkCheck };
+export { loadFilmDay, filmDayLoading, CASTING, OFF_TOPIC, offTopic, SYND, isSynd, ensureFest, META_KEY, metaAll, metaClean, metaPut, FOLLOW_KEY, BK_EXPORTED_KEY, BK_REMIND_KEY, followed, isFollowed, followedIds, toggleFollow, mergeFollowed, followBtn, loadLive, LS, STALE, LOAD_NAME, loadErrHTML, retryLoad, loadFilm, $, ALL, PAGE, POLL_MS, REPO, CATS, PILLS, isPill, pillLabel, catHref, catCrumb, TECH_TAGS, TECH_LABEL, KIND_LABEL, KMAP, LANG, VIA, VIEWS, SAVE_KEY, ADMIN_KEY, HOME_SVG, SEARCH_SVG, PLAY_SVG, D, ui, conn, loaded, seenF, fresh, saved, dayPromises, toastTimer, lastPoll, polling, reduce, G, esc, safeUrl, norm, slug, ts, p2, hm, fWd, fDay, fDayY, fLong, fMon, dm, dmy, sameDay, when, ago, timeShort, dayKey, dayLabel, vnDayLabel, host, ft, byFt, nk, tt, tx, fhay, catLabel, catKind, inCat, kindTxt, catOfItem, plural, loadSaved, storeSaved, isSaved, toggleSave, saveBtn, feedAll, findFeed, filmAll, applyFilm, wlFind, festFilms, toast, markFresh, getJSON, settle, applyFeed, scopeReq, logReq, ensureScopeData, ensureLogData, loadFest, homeBlocks, showLoadError, hideLoadError, loadAll, pendingIdx, offerUpdate, applyUpdate, poll, applyAdmin, BK_VERSION, bkMsg, bkCheck };

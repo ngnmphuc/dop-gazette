@@ -46,6 +46,11 @@ node scripts/restore-data.mjs "$OUT" --to "$E" --config >/dev/null && cmp -s "$E
 cp -r "$E/restored-main/config/." "$E/config/"; cp "$E/restored-main/data/"*.json "$E/data/"
 INDEX_ROOT="$E" node scripts/build-indexes.mjs --full >/dev/null 2>&1 && node scripts/test-data.mjs "$E" >/dev/null 2>&1 && ok "restored copy: indexes rebuild and data tests pass" || bad "restored copy: indexes or data tests fail"
 
+# 2b. The film press archive comes back too (when the data has one)
+if [ -d data/film/days ]; then
+  [ "$(ls "$E/data/film/days" 2>/dev/null | LC_ALL=C sort | tr '\n' ' ')" = "$(ls data/film/days | LC_ALL=C sort | tr '\n' ' ')" ] && ok "full restore: film press archive days are back" || bad "full restore: film press days differ"
+fi
+
 # 3. Month restore: a lost day file and lost stories come back; a story already there is kept as it is
 C="$W/copy"; mkdir -p "$C"; cp -r "$REPO/data" "$C/"
 month=$(ls data/feed/days | tail -1 | cut -c1-7)

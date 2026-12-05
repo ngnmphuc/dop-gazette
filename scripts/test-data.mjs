@@ -155,6 +155,38 @@ if (ds) {
 const fest = json(D("festivals.json")); // required: the Festivals & Awards page reads it
 if (fest) { for (const e of shapeErrors(fest)) fail("festivals.json: " + e); if ((fest.warnings || []).length) warn("festivals: " + fest.warnings.join("; ")); }
 
+// 5b. Film press archive (data/film/days, data/film/index.json): every story of latest.json is in a day file, ids
+// unique across days, the index lists exactly the day files with their counts
+{
+  const dir = D("film", "days");
+  if (fs.existsSync(dir)) {
+    const files = fs.readdirSync(dir).filter((f) => f.endsWith(".json")).sort();
+    const seenF = new Map();
+    const counts = {};
+    for (const f of files) {
+      if (!/^\d{4}-\d{2}-\d{2}\.json$/.test(f)) { fail("film/days/" + f + ": bad file name"); continue; }
+      const L = json(path.join(dir, f));
+      if (!Array.isArray(L)) { fail("film/days/" + f + " is not a list"); continue; }
+      counts[f.slice(0, 10)] = L.length;
+      for (const x of L) {
+        if (!x || !ID.test(x.id || "") || !x.t || !/^https?:\/\//.test(x.u || "")) { fail(`film/days/${f}: malformed story ${x && x.id}`); continue; }
+        if (seenF.has(x.id)) fail(`film press story ${x.id} in two day files (${seenF.get(x.id)}, ${f})`);
+        seenF.set(x.id, f);
+      }
+    }
+    const fl = json(D("film", "latest.json"), false) || [];
+    const missing = fl.filter((x) => !seenF.has(x.id));
+    if (files.length && missing.length) fail(`${missing.length} film press stories of latest.json are in no day file (e.g. ${missing[0].id})`);
+    const fi = json(D("film", "index.json"), false);
+    if (files.length && !fi) fail("data/film/days exists but data/film/index.json does not");
+    if (fi) {
+      const listed = new Map((fi.days || []).map((d) => [d[0], d[1]]));
+      for (const [d, n] of Object.entries(counts)) if (listed.get(d) !== n) fail(`film/index.json: ${d} listed with ${listed.get(d)} stories, the file has ${n}`);
+      for (const d of listed.keys()) if (!(d in counts)) fail(`film/index.json lists ${d}, which has no file`);
+    }
+  }
+}
+
 // 6. Hand-kept data on main
 for (const f of ["watchlist.json"]) { const v = json(D(f), false); if (f === "watchlist.json" && v && !Array.isArray(v.names)) fail("watchlist.json has no names list"); }
 // Watchlist: unique ids and names; award records (scripts/award-watch.mjs) well formed (the page and the gatherer

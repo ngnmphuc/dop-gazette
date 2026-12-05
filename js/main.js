@@ -2,7 +2,7 @@
 // ES module, loaded by index.html without a build step.
 import { META_KEY, metaAll, metaClean, metaPut, BK_EXPORTED_KEY, BK_REMIND_KEY, followed, mergeFollowed, toggleFollow, $, ADMIN_KEY, ALL, BK_VERSION, D, G, PAGE, POLL_MS, applyAdmin, bkCheck, bkMsg, dayKey, dayPromises, esc, fhay, isSaved, lastPoll, loadAll, loaded, norm, offerUpdate, plural, poll, reduce, safeUrl, saved, slug, storeSaved, toast, toggleSave, ts, ui, wlFind } from "./state.js";
 import { refresh, renderChrome, renderNav, renderTicker, renderView, route, viewOf } from "./router.js";
-import { listSource, loadDay, olderDayKeys, renderList, homeAll, renderHome } from "./feed.js";
+import { listSource, loadDay, olderDayKeys, renderList, homeAll, renderHome, olderKeysFor, loadOlderFor } from "./feed.js";
 import { issueUrl, renderWatchPanel } from "./watchlist.js";
 import { renderArchive } from "./archive.js";
 import { RELEVANCE, RELEVANCE_LABEL, RESEARCH, RESEARCH_LABEL, SPAGE, histAdd, histClear, loadOlderSearch, loadSearchIndex, renderSearch, retrySearch, sugFor } from "./search.js";
@@ -168,18 +168,19 @@ document.addEventListener("click",function(e){var b=e.target.closest&&e.target.c
 $("wireTabs").addEventListener("click",function(e){var b=e.target.closest("button[data-wire]");if(!b)return;ui.wire=b.getAttribute("data-wire");ui.lim=PAGE;renderHome()});
 // Home: more stories, then older days from the archive
 $("homeMore").addEventListener("click",function(){
-  var n=homeAll().length;
+  // the list on screen is one wire (cinematography or film press): count that one, else older days never load
+  var n=homeAll().filter(function(x){return ui.wire==="film"?!!x.fz:!x.fz}).length;
   if(n>ui.lim+4){ui.lim+=PAGE;renderHome();return}
-  var older=olderDayKeys();if(!older.length)return;
-  loadDay(older[0]).then(function(){ui.lim+=PAGE;if(ui.r.v==="home")renderHome()});
+  var older=olderKeysFor(ui.r);if(!older.length)return;
+  loadOlderFor(ui.r,older[0]).then(function(){ui.lim+=PAGE;if(ui.r.v==="home")renderHome()});
   renderHome();
 });
 $("listMore").addEventListener("click",function(){
   var base=listSource(ui.r).filter(function(x){return(ui.lang===ALL||(x.l||"en")===ui.lang)&&(!ui.lq||fhay(x).indexOf(ui.lq)>-1)});
   if(base.length>ui.lim){ui.lim+=PAGE;renderList(ui.r);return}
-  var older=olderDayKeys();if(!older.length)return;
+  var older=olderKeysFor(ui.r);if(!older.length)return;
   var k=older[0];
-  loadDay(k).then(function(){ui.lim+=PAGE;if(viewOf(ui.r.v)==="list")renderList(ui.r)});
+  loadOlderFor(ui.r,k).then(function(){ui.lim+=PAGE;if(viewOf(ui.r.v)==="list")renderList(ui.r)});
   renderList(ui.r);
 });
 document.addEventListener("click",function(e){

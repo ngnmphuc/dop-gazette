@@ -143,6 +143,37 @@ server.listen(0, async () => {
         await p.click("#wAw"); await p.waitForTimeout(300);
       } else check(true, "Watchlist › Award season: no camera prize under way in this data", "warning");
     }
+    // Film press archive: with latest.json holding only the newest day, Film News offers the older days
+    // (data/film/days) after the last "Show more", and loading one adds its stories
+    if (fs.existsSync(path.join(ROOT, "data/film/index.json"))) {
+      const fl = JSON.parse(fs.readFileSync(path.join(ROOT, "data/film/latest.json"), "utf8"));
+      const vn = (t) => new Date(Date.parse(t) + 7 * 36e5).toISOString().slice(0, 10);
+      const top = fl.length ? vn(fl.reduce((m, x) => (x.at > m ? x.at : m), "")) : "";
+      const fidx = JSON.parse(fs.readFileSync(path.join(ROOT, "data/film/index.json"), "utf8"));
+      if (top && (fidx.days || []).some((d) => d[0] < top)) {
+        overrides.set("/data/film/latest.json", JSON.stringify(fl.filter((x) => vn(x.at) === top)));
+        await p.goto(base + "#home-news"); await p.reload(); await p.waitForTimeout(1500);
+        let txt = "", before = 0;
+        for (let i = 0; i < 40; i++) {
+          txt = await p.evaluate(() => { const b = document.getElementById("listMore"); return b && !b.hidden ? b.textContent : ""; });
+          if (!txt || /^Load stories from/.test(txt)) break;
+          await p.click("#listMore"); await p.waitForTimeout(150);
+        }
+        before = await p.evaluate(() => document.querySelectorAll("#listBody .it").length);
+        const offered = /^Load stories from/.test(txt);
+        // The first day offered can be the oldest day of latest.json itself (often partly there): load until one adds
+        let after = before;
+        for (let i = 0; offered && i < 4 && after <= before; i++) {
+          const t = await p.evaluate(() => { const b = document.getElementById("listMore"); return b && !b.hidden ? b.textContent : ""; });
+          if (/^Show more/.test(t)) { await p.click("#listMore"); await p.waitForTimeout(300); }
+          else if (/^Load stories from/.test(t)) { txt = t; await p.click("#listMore"); await p.waitForTimeout(1500); }
+          else break;
+          after = await p.evaluate(() => document.querySelectorAll("#listBody .it").length);
+        }
+        check(offered && after > before, `Film News loads older film press days from the archive (${txt || "no button"}: ${before} → ${after} stories)`);
+        overrides.delete("/data/film/latest.json"); await p.reload(); await p.waitForTimeout(600);
+      } else check(true, "Film press archive: one day only in this data, nothing older to load", "warning");
+    }
     // Pipeline health tab in Sources
     await go("sources-health", 1800);
     const hl = await p.evaluate(() => ({ box: !document.getElementById("healthBox").hidden, main: document.getElementById("scopeMain").hidden, badge: !!document.querySelector("#healthBox .badge"), h1: document.getElementById("scopeH1").textContent }));

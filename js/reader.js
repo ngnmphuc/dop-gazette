@@ -1,6 +1,6 @@
 // reader.js: Story pages read inside the site: WordPress API / Jina Reader raced with timeouts, sanitised (allow-list + DOMPurify), IndexedDB cache, fallback card.
 // ES module, loaded by index.html without a build step.
-import { $, D, G, TECH_LABEL, LANG, PLAY_SVG, catCrumb, catHref, catOfItem, dmy, esc, feedAll, findFeed, getJSON, host, loaded, metaAll, metaPut, nk, safeUrl, saveBtn, saved, slug, toast, toggleSave, ts, tt, tx, ui, offTopic } from "./state.js";
+import { loadFilmDay, $, D, G, TECH_LABEL, LANG, PLAY_SVG, catCrumb, catHref, catOfItem, dmy, esc, feedAll, findFeed, getJSON, host, loaded, metaAll, metaPut, nk, safeUrl, saveBtn, saved, slug, toast, toggleSave, ts, tt, tx, ui, offTopic } from "./state.js";
 import { everyAll, justIn, latestLi, loadDay, metaHTML, origHTML, rowHTML, filmKeys } from "./feed.js";
 import { PAUSE_SVG, fmtT, pl, posGet } from "./media.js";
 
@@ -85,9 +85,14 @@ function huntStory(id){
   var k=idShard(id);if(!k)return Promise.resolve(null);
   return getJSON("feed/id-map/"+k+".json").then(function(m){
     var day=m&&typeof m==="object"?m[id]:"";
-    if(!/^\d{4}-\d{2}-\d{2}$/.test(day||""))return null;
+    if(!/^\d{4}-\d{2}-\d{2}$/.test(day||""))return huntFilm(id);
     return loadDay(day).then(function(){return findFeed(id)});
-  },function(){return null});
+  },function(){return huntFilm(id)});
+}
+// A film press story older than film/latest.json: its day files, newest first (at most 14 files)
+function huntFilm(id){
+  var days=(D.filmIdx&&D.filmIdx.days||[]).map(function(d){return d[0]}).sort().reverse().slice(0,14);
+  return(function next(i){if(i>=days.length)return Promise.resolve(null);return loadFilmDay(days[i]).then(function(){return findFeed(id)||next(i+1)})})(0);
 }
 function notFoundHTML(){return'<div class="rd-gone"><h1>Story not found</h1><p>This story does not exist or has been removed from the archive. The link may be mistyped or out of date.</p><div class="actions"><a class="cta" href="#home">Back to the front page</a><a class="ghost" href="#search">Search the archive</a></div></div>'}
 function rdLede(x){return tx(x)?'<p class="lede">'+esc(tx(x))+"</p>":""}

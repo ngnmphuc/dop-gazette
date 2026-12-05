@@ -45,8 +45,8 @@ function write(f, v) {
   fs.writeFileSync(f, typeof v === "string" ? v : JSON.stringify(v));
 }
 // One day file: stories of the backup that this copy lacks are added back (same order: newest first)
-function mergeDay(name, onlyId) {
-  const from = path.join(SRC, "data/feed/days", name), to = path.join(TO, "data/feed/days", name);
+function mergeDay(name, onlyId, dir = "data/feed/days") {
+  const from = path.join(SRC, dir, name), to = path.join(TO, dir, name);
   if (!fs.existsSync(from)) return false;
   const b = rd(from), bItems = items(b).filter((x) => !onlyId || x.id === onlyId);
   if (!bItems.length) return false;
@@ -95,6 +95,10 @@ try {
   } else if (has("--full")) {
     summary.mode = "full";
     dayFiles().forEach((f) => mergeDay(f));
+    // The film press archive (data/film/days, since 5 Dec 2026): merged day by day the same way
+    const fdir = path.join(SRC, "data/film/days");
+    if (fs.existsSync(fdir)) for (const f of fs.readdirSync(fdir).filter((x) => /^\d{4}-\d{2}-\d{2}\.json$/.test(x)).sort()) mergeDay(f, null, "data/film/days");
+    copyIfMissing("data/film/index.json");
     // The film press stream: stories of the backup missing here are added back
     const fb = path.join(SRC, "data/film/latest.json"), ft = path.join(TO, "data/film/latest.json");
     if (fs.existsSync(fb)) {

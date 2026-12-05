@@ -1169,6 +1169,35 @@ const latest = [...items, ...oldLatest]
 // Story clusters (cl) over both streams, last 72 hours: "Related coverage" in the reader
 // Representative of a cluster: the best source tier (taxonomy.mjs); republisher copies take no part
 const SRC_IX = sourceIndex(CFG);
+// Film press archive (data/film/days/YYYY-MM-DD.json, by collection day in Vietnam time, like data/feed/days):
+// latest.json keeps only the newest L.filmLatest stories, so every film story is also kept in its day file.
+// Stories still in latest.json are written again each run (newer picture, translation or publisher link win);
+// stories already gone from latest.json stay as they are in their day file. Day files older than L.filmKeepDays
+// (default 365) are deleted: the film press is not kept forever (the cinematography archive is). The weekly backup
+// (backup.yml) keeps the deleted days for four more weeks. data/film/index.json lists the days for the page.
+async function writeFilmDays() {
+  const dir = path.join(FILM_DIR, "days");
+  await fs.mkdir(dir, { recursive: true });
+  const byDay = {};
+  for (const x of filmLatest) { const d = vnDay(x.at || NOW_ISO); (byDay[d] ||= []).push(x); }
+  for (const [d, list] of Object.entries(byDay)) {
+    const f = path.join(dir, d + ".json");
+    const old = await readJSON(f, []);
+    const fresh = new Map(list.map((x) => [x.id, x]));
+    const merged = [...list, ...old.filter((x) => !fresh.has(x.id))].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0) || Date.parse(b.p || 0) - Date.parse(a.p || 0));
+    await writeLines(f, merged);
+  }
+  const keep = L.filmKeepDays ?? 365;
+  const cut = vnDay(new Date(NOW_MS - keep * DAY));
+  const days = [];
+  for (const f of (await fs.readdir(dir)).filter((n) => /^\d{4}-\d{2}-\d{2}\.json$/.test(n)).sort()) {
+    const d = f.slice(0, 10);
+    if (d < cut) { await fs.rm(path.join(dir, f)); continue; }
+    days.push([d, (await readJSON(path.join(dir, f), [])).length]);
+  }
+  days.reverse();
+  await fs.writeFile(path.join(FILM_DIR, "index.json"), JSON.stringify({ v: 1, updatedAt: NOW_ISO, keepDays: keep, total: days.reduce((n, d) => n + d[1], 0), days }) + "\n");
+}
 const both = [...latest, ...filmLatest];
 for (const x of both) if (syndicated(x.d, x.s)) { delete x.cl; delete x.cr; }
 const nClusters = clusterStories(both.filter((x) => !syndicated(x.d, x.s)), NOW_MS, 72, (x) => tierOf(x, SRC_IX.get(String(x.s || "").toLowerCase()) || null));
@@ -1285,5 +1314,6 @@ if (!DRY) {
   await writeLines(path.join(FEED_DIR, "runs.json"), runs);
   await fs.mkdir(FILM_DIR, { recursive: true });
   await writeLines(path.join(FILM_DIR, "latest.json"), filmLatest);
+  await writeFilmDays();
   await fs.writeFile(seenFile, [...seenLines, ...newKeys].join("\n") + "\n");
 }

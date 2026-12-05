@@ -113,5 +113,18 @@ M1=$(ref main)
 rc=$(run L2 AWARD_CMD="exit 3")
 [ "$rc" = 0 ] && [ "$(stage_of 'award watch')" = partial ] && [ "$(ref main)" = "$M1" ] && ok "award watch failure is partial, main untouched" || bad "award watch failure (exit $rc, stage $(stage_of 'award watch'))"
 
+# M. film press archive: a run that creates film day files saves them; a later run losing one of their stories is
+# refused (data untouched); deleting a day older than the retention is allowed
+MK="node -e 'const fs=require(\"fs\");fs.mkdirSync(\"data/film/days\",{recursive:true});const old=new Date(Date.now()-400*864e5).toISOString().slice(0,10);fs.writeFileSync(\"data/film/days/2026-12-01.json\",JSON.stringify([{id:\"fa000000001\",t:\"A\",u:\"https://a.example/1\",at:\"2026-12-01T01:00:00Z\"},{id:\"fa000000002\",t:\"B\",u:\"https://a.example/2\",at:\"2026-12-01T02:00:00Z\"}]));fs.writeFileSync(\"data/film/days/\"+old+\".json\",JSON.stringify([{id:\"fa000000003\",t:\"C\",u:\"https://a.example/3\",at:old+\"T01:00:00Z\"}]));const L=JSON.parse(fs.readFileSync(\"data/film/latest.json\",\"utf8\"));const by={};for(const x of L){const d=new Date(Date.parse(x.at)+252e5).toISOString().slice(0,10);(by[d]=by[d]||[]).push(x)}for(const [d,l] of Object.entries(by))if(!fs.existsSync(\"data/film/days/\"+d+\".json\"))fs.writeFileSync(\"data/film/days/\"+d+\".json\",JSON.stringify(l));const days=fs.readdirSync(\"data/film/days\").sort().reverse().map(f=>[f.slice(0,10),JSON.parse(fs.readFileSync(\"data/film/days/\"+f,\"utf8\")).length]);fs.writeFileSync(\"data/film/index.json\",JSON.stringify({v:1,keepDays:365,total:days.reduce((n,d)=>n+d[1],0),days}))' && $G_OK"
+rc=$(run M1 GATHER_CMD="$MK")
+D1=$(ref data)
+[ "$rc" = 0 ] && git -C "$W/remote.git" show data:data/film/days/2026-12-01.json >/dev/null 2>&1 && ok "film press day files are saved on the data branch" || bad "film days not saved (exit $rc)"
+LOSE="node -e 'const fs=require(\"fs\"),f=\"data/film/days/2026-12-01.json\";fs.writeFileSync(f,JSON.stringify(JSON.parse(fs.readFileSync(f,\"utf8\")).slice(1)))' && $G_OK"
+rc=$(run M2 GATHER_CMD="$LOSE")
+[ "$rc" != 0 ] && [ "$(stage_of 'archive check')" = failed ] && [ "$(ref data)" = "$D1" ] && ok "losing one film press story is refused, data untouched" || bad "film story loss (exit $rc, archive check $(stage_of 'archive check'))"
+OLDDEL="node -e 'const fs=require(\"fs\");for(const f of fs.readdirSync(\"data/film/days\"))if(f.slice(0,10)<new Date(Date.now()-365*864e5).toISOString().slice(0,10))fs.rmSync(\"data/film/days/\"+f);const days=fs.readdirSync(\"data/film/days\").sort().reverse().map(f=>[f.slice(0,10),JSON.parse(fs.readFileSync(\"data/film/days/\"+f,\"utf8\")).length]);fs.writeFileSync(\"data/film/index.json\",JSON.stringify({v:1,keepDays:365,total:days.reduce((n,d)=>n+d[1],0),days}))' && $G_OK"
+rc=$(run M3 GATHER_CMD="$OLDDEL")
+[ "$rc" = 0 ] && [ "$(ref data)" != "$D1" ] && ! git -C "$W/remote.git" ls-tree --name-only data data/film/days/ | grep -q "$(date -u -d '-400 days' +%Y-%m-%d)" && ok "a film press day past the retention is deleted and saved" || bad "retention delete (exit $rc, archive check $(stage_of 'archive check'))"
+
 echo "Pipeline test: $([ $fails = 0 ] && echo "all passed" || echo "$fails failures")"
 exit $((fails > 0))

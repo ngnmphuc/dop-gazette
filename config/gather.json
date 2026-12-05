@@ -6,6 +6,7 @@
   "nativePerRun": 3,
   "namesPerRun": 10,
   "awardPerRun": 6,
+  "filmKeepDays": 365,
   "feedsPerRun": 32,
   "podsPerRun": 8,
   "ytPerRun": 18,

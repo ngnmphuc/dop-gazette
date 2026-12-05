@@ -130,6 +130,13 @@ await fs.rm(path.join(tmp, "data", "feed"), { recursive: true, force: true });
   g.feeds.push({ id: "blocked-test", name: "Blocked Test", url: "https://blocked.example/feed/", core: true });
   await fs.writeFile(gp, JSON.stringify(g));
 }
+// Film press archive: a day file older than the retention (365 days) is deleted, a recent one is kept and merged
+{
+  const fd = path.join(tmp, "data", "film", "days");
+  await fs.mkdir(fd, { recursive: true });
+  await fs.writeFile(path.join(fd, iso(400).slice(0, 10) + ".json"), JSON.stringify([{ id: "fold0000001", t: "Old film story", u: "https://example.com/old", s: "Old", at: iso(400) }]));
+  await fs.writeFile(path.join(fd, iso(3).slice(0, 10) + ".json"), JSON.stringify([{ id: "fkeep000001", t: "Kept film story", u: "https://example.com/kept", s: "Kept", at: iso(3) }]));
+}
 // A camera-prize nominee in award season (scripts/award-watch.mjs record): searched first by every run
 {
   const wp = path.join(tmp, "data", "watchlist.json");
@@ -198,6 +205,18 @@ check((hits.blocked[4] || 0) === 0, `no thumbnail request to the rested site on 
 check((r0.imgSkip || 0) > 0, `the run reports the stories it did not try (${r0.imgSkip || 0})`);
 check(all.some((x) => /blocked\.example/.test(x.u)), "the rested site's stories are still gathered");
 check(latest.filter((x) => x.i).length > 0, "thumbnails are found on pages that give one");
+{
+  const fd = path.join(tmp, "data", "film", "days");
+  const files = (await fs.readdir(fd)).sort();
+  const fi = JSON.parse(await fs.readFile(path.join(tmp, "data", "film", "index.json"), "utf8"));
+  const fl = JSON.parse(await fs.readFile(path.join(tmp, "data", "film", "latest.json"), "utf8"));
+  const inDays = new Set();
+  for (const f of files) for (const x of JSON.parse(await fs.readFile(path.join(fd, f), "utf8"))) inDays.add(x.id);
+  check(!files.includes(iso(400).slice(0, 10) + ".json"), "film press day older than 365 days is deleted");
+  check(inDays.has("fkeep000001"), "a recent film press day keeps stories that left latest.json");
+  check(fl.length > 0 && fl.every((x) => inDays.has(x.id)), `every film press story in latest.json is in a day file (${fl.length})`);
+  check(fi.keepDays === 365 && fi.days.length === files.length && fi.total === inDays.size, `film/index.json lists the days (${fi.days.length} days, ${fi.total} stories)`);
+}
 const awr = runsJ.filter((r) => r.award);
 check(awr.length === runsJ.length && awr.every((r) => r.award.searched.length === Math.min(6, r.award.active)), `every run searches award-season names first (${awr.map((r) => r.award.searched.length + "/" + r.award.active).join(", ")})`);
 check(awr.some((r) => r.award.searched.includes("Award Test Dop")), "the rotation reaches a newly added nominee");
