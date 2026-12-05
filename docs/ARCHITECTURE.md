@@ -64,7 +64,7 @@ Job báo đỏ khi có công đoạn **failed**; **partial** vẫn xanh nhưng c
 
 ## Ảnh đại diện
 
-Ảnh trong RSS, og:image ở trang gốc, ảnh YouTube, ảnh bìa podcast. Trang chặn máy chủ GitHub (theasc.com, afcinema.com…) được đọc lại qua Jina Reader (HTML đã dựng: og:image, không có thì ảnh đầu tiên trong bài), tối đa `ogReaderPerRun` (8) lượt mỗi lần gom, cách nhau 3,5 s. `ni` đếm số lần thất bại; tin được thử tối đa 3 lần qua các lượt sau. Trang hiện ảnh vẽ (`genPic`) khi tin không có ảnh hoặc ảnh tải lỗi.
+Ảnh trong RSS, og:image ở trang gốc, ảnh YouTube, ảnh bìa podcast. Trang chặn máy chủ GitHub (theasc.com, afcinema.com…) được đọc lại qua Jina Reader (HTML đã dựng: og:image, không có thì ảnh đầu tiên trong bài), tối đa `ogReaderPerRun` (8) lượt mỗi lần gom, cách nhau 3,5 s. `ni` đếm số lần thất bại; tin được thử tối đa 4 lần (cuối cùng là tìm đúng tiêu đề trên Bing News, lấy ảnh của mục cùng URL, tối đa `ogBingPerRun` (6) lượt) qua các lượt sau. Trang hiện ảnh vẽ (`genPic`) khi tin không có ảnh hoặc ảnh tải lỗi.
 
 ## Sửa tay và luật lọc
 
