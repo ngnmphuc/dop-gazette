@@ -57,3 +57,27 @@ Only findings backed by code or a test run are listed. "Already in place" lists 
 | Low | Only feed.xml in the footer; the topic feeds were not discoverable. | footer | rss.xml + three topic feeds in the footer and `<head>` |
 
 Checked and in place: `?v=<commit>` stamping covers every import inside `js/*.js` (smoke now verifies it), the service worker's precache list matches the build (verified), share pages `s/`, `dop/`, `film/` and `sitemap.xml` are generated on every publish.
+
+## Redesign audit — Phase 0 (5 Dec 2026, branch `redesign` from `838fc4a`)
+
+Baseline: the full gate passed on `838fc4a` (build-indexes full/incremental, test-data, check-js, build, smoke "all passed", test-pipeline, test-live, test-overrides, test-indexes, test-cluster). The live site (github.io) cannot be reached from the build sandbox, so the browser checks below ran in Chromium (Playwright) on a local build of the same commit with the current `data` branch (7 archive days, 29 Nov – 5 Dec 2026). Without JavaScript the page shows only the static snapshot: that is by design, not a production failure.
+
+New tools: `tests/perf.cjs` (FCP, LCP, CLS, long tasks, requests, screenshots per route at 390/1280 px) and `tests/a11y.cjs` (axe-core 4.10, WCAG 2.0–2.2 A/AA, light and dark).
+
+Baseline figures (Home, local server): 390 px FCP 140 ms, LCP 488 ms, **CLS 0.00**, long tasks 338 ms, 21 requests, 1.5 MB; 1280 px FCP 64 ms, LCP 404 ms, **CLS 0.65**, long tasks 282 ms. axe: 20 serious/critical findings over 12 routes × 2 colour schemes.
+
+| Sev. | Type | Finding | Root cause | Files | Proposed fix |
+|---|---|---|---|---|---|
+| High | Bug | Home layout shift 0.65 on desktop | The static snapshot is visible while scripts run; the Trending block is inserted above it when data arrives and pushes it down | `index.html`, `js/feed.js`, `css/app.css` | Snapshot only for no-JS readers and crawlers; reserve the lead area while loading |
+| High | Bug (a11y) | `aria-pressed="null"` on podcast play buttons (critical, 32 nodes) | `epHTML` writes the expression `play&&pl.x&&…`, which is `null` when nothing plays | `js/media.js` | Always a boolean |
+| High | Bug (a11y) | Dark mode: white on the dark-mode accent (ticker label, active chips) fails 4.5:1 | Same `--onbrand` in both schemes | `css/app.css` | Dark `--onbrand` near-black |
+| Medium | Bug (a11y) | Touch targets under 24 px (type label, DoP names in meta lines) | Inline 12 px links with no padding | `css/app.css` | Minimum 24 px hit area |
+| Medium | Bug (a11y) | Chip counters `.n` at 0.7 opacity fail contrast on the active chip | Opacity on coloured background | `css/app.css` | Full-opacity counters |
+| Medium | Data honesty | "Labels inferred with low confidence (NN/100)" shows an invented-looking percentage | `cf` score printed in Search | `js/search.js` | Show the reason (what matched), not a number |
+| Medium | SEO | 1,220 story share pages in `sitemap.xml` are thin (redirect + one line); DoP and film pages carry no content | Built only as share previews | `scripts/build-static.mjs` | Story pages `noindex` and out of the sitemap; prerender DoP, film, technique and equipment pages with real content |
+| Medium | IA | No People, Films, Techniques or Equipment sections; Videos and Podcasts are separate tabs; Saved is a flat list | Product grew as a news feed | `js/router.js`, `index.html` | New navigation and pages (Phases 2–4) |
+| Medium | UX | No light/dark switch (system preference only) | Not built | `css/app.css`, `js/main.js` | Light / Dark / System control |
+| Medium | Search | No grouping by entity, no synonyms, no spelling tolerance, no related searches | Story-only index | `js/search.js` | Grouped results, synonym and alias expansion, "Did you mean" (Phase 4) |
+| Low | Data | Source table shows Working / Error / Resting only | Two-state health | `js/sources.js` | Active / Healthy / Temporarily failing / Blocked / Pending approval / Inactive |
+| Low | Workflow | Corrections need a hand edit of `config/overrides.json` | No issue route | `.github/workflows`, `scripts/` | Owner-only issue workflow ("Fix story: …") like the watchlist one |
+| Info | Limit | Archive holds 7 days; film gear for 68/992 films; no verified portraits or biographies in the data | Young archive; Wikipedia/Wikidata coverage | — | Profiles show only sourced facts; gaps are stated on the page |
