@@ -479,6 +479,7 @@ server.listen(0, async () => {
       const vis = html.replace(/<template[^]*?<\/template>/g, "");
       const shownTables = [...vis.matchAll(/<details class="grp"(?![^>]*\bhidden\b)[^>]*>/g)].length;
       check(shownTables === 0, `static: every table group starts hidden (${shownTables} shown)`);
+      check(/<div class="player" id="player" hidden>/.test(vis) && /id="leadTip"[^>]*\bhidden\b/.test(vis), "static: audio player and the Trending rule start hidden");
       // Cache busting: every module import carries the same ?v= as the page; the service worker's lists match the build
       const v = (/js\/main\.js\?v=([\w-]+)/.exec(html) || [])[1] || "";
       const jsDir = path.join(ROOT, "js"), mods = fs.readdirSync(jsDir).filter((f) => f.endsWith(".js"));

@@ -57,3 +57,16 @@ Only findings backed by code or a test run are listed. "Already in place" lists 
 | Low | Only feed.xml in the footer; the topic feeds were not discoverable. | footer | rss.xml + three topic feeds in the footer and `<head>` |
 
 Checked and in place: `?v=<commit>` stamping covers every import inside `js/*.js` (smoke now verifies it), the service worker's precache list matches the build (verified), share pages `s/`, `dop/`, `film/` and `sitemap.xml` are generated on every publish.
+
+## Repair — 5 Dec 2026 (after the cleanup commit `cd2aed8`)
+
+| Sev. | Finding (live, mobile) | Root cause | Fix |
+|---|---|---|---|
+| P0 | Trending Films, Festivals & Awards, drawn thumbnails, "Also covered by", the (i) rule and Podcasts lost their styling (numbered lists, glued labels, default blue links, rule shown in capitals) | The cleanup removed the footer link rules with a line regex that also cut the tail of `@media (min-width:760px){.fl-links{…}}`, leaving the block open: every rule after it stopped applying | Rule restored; smoke now checks brace balance, that late rules are top-level, list markers, link colours and label spacing at 390 and 1280 px |
+| P0 | "41 undefined" on Videos | `plural(n,"video")` without a plural form | `plural` adds "s" when no plural is given; smoke fails on "undefined"/"NaN" on ten routes |
+| P0 | Trending rule visible by default | CSS-only hiding (see above) | Hidden by the `hidden` attribute, toggled by the (i) button (aria-expanded), Esc closes |
+| P1 | Grey YouTube placeholder (120×90) in Videos | YouTube answers a missing thumbnail with a placeholder, not an error | Load handler: large variants fall back to hqdefault, otherwise the drawn title card; smoke serves the placeholder and checks it is replaced |
+| P1 | Podcast titles squeezed on phones | Action in a third column | Under 640 px the action sits under the text |
+| P0 | Politics, celebrity, streaming lists, film music on the ticker, Trending and Latest; casting labelled Behind the scenes | The front mixed the film press in; no topic rule for the front; "making of" matched BTS | Front (ticker, Trending, Latest default, static snapshot) from the cinematography stream only, film press in its own tab; off-topic rule on the front, Videos and Podcasts; gatherer penalties with scope "cinematography" (filter-rules v5); casting never BTS; at most two stories per outlet per day in Latest ("+N more from …") |
+
+Not done: restoring the footer links (Archive, Editor's Picks, Sources, RSS) asked in the repair brief — the owner removed them on purpose the same day, and Editor's Picks no longer exists. RSS stays linked in `<head>`.

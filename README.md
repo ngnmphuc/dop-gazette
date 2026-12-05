@@ -26,7 +26,7 @@ The site is static (GitHub Pages) and updated by scripts on GitHub Actions. No p
 
 ## Pages
 
-- **Home:** Trending now (stories several outlets ran in 48 h), Latest news by day, and sub tabs: Cinematography, Interviews, BTS, Masterclass, Analysis, Film Projects, Tech, Crafts, Reviews, Box Office.
+- **Home:** the front is cinematography only: the ticker, Trending now (stories several outlets ran in 48 h) and Latest news by day (at most two stories per outlet per day, the rest behind "+N more from …"). The film press has its own tab in Latest. Politics, casting, streaming lists, film music and celebrity features stay off the front, Videos and Podcasts. Sub tabs: Cinematography, Interviews, BTS, Masterclass, Analysis, Film Projects, Tech, Crafts, Reviews, Box Office.
 - **Trending Films:** films in recent festival line-ups and awards, ranked by press coverage, festival run and IMDb votes.
 - **Festivals & Awards:** upcoming editions with dated sources, line-ups, nominees and winners from Wikipedia/Wikidata, camera prizes, live results during ceremonies (official pages and trade press).
 - **Watchlist:** tracked cinematographers with archive counts; Follow (stored in the browser).
