@@ -124,11 +124,15 @@ server.listen(0, async () => {
     const navs = await p.evaluate(() => ({ nav: [...document.querySelectorAll("#navIn a")].map((a) => a.textContent).join("|"), pills: [...document.querySelectorAll("#homePills a")].map((a) => a.firstChild.textContent).join("|") }));
     check(navs.nav === "Home|Trending Films|Festivals & Awards|Watchlist|Videos|Podcasts", `main navigation: ${navs.nav}`);
     check(navs.pills === "Cinematography|Interviews|BTS|Masterclass|Analysis|Film Projects|Tech|Crafts|Reviews|Box Office", `Home sub tabs: ${navs.pills}`);
-    // Home: every news story of both streams and nothing else (no podcast episodes, no blocks of other pages)
-    const hm = await p.evaluate(() => ({ n: document.querySelectorAll("#homeList .it").length, film: !!document.querySelector("#homeList .fzp"), other: !!document.querySelector("#v-home #festHome, #v-home #wlHome, #v-home #sections, #v-home #rankList") }));
-    check(hm.n > 10 && hm.film && !hm.other, `Home lists news of both streams only (${hm.n} stories, film press ${hm.film})`);
+    // Home front: the cinematography stream only (the film press has its own tab), nothing from other pages
+    const hm = await p.evaluate(() => ({ n: document.querySelectorAll("#homeList .it").length, film: !!document.querySelector("#hero .fzp, #subs .fzp, #homeList .fzp, #hCraftList .fzp"), other: !!document.querySelector("#v-home #festHome, #v-home #wlHome, #v-home #sections, #v-home #rankList") }));
+    check(hm.n > 10 && !hm.film && !hm.other, `Home front lists cinematography stories only (${hm.n} stories, film press ${hm.film})`);
+    // No off-topic story on the front: ticker, Trending, Latest
+    const junk = await p.evaluate(() => { const RE = /\b(trump|taylor swift|women in entertainment|new to streaming|what to watch|composers?|soundtrack)\b|\bto star as\b/i; return [...document.querySelectorAll("#tk a, #hero h2, #subs h3, #homeList > .it h3")].map((h) => h.textContent.trim()).filter((t) => RE.test(t)); });
+    check(!junk.length, `Home front and ticker: no politics, celebrity, streaming-list or film-music story${junk.length ? " (" + junk.slice(0, 3).join(" | ") + ")" : ""}`);
+    check(await p.evaluate(() => [...document.querySelectorAll("#homeList .dayh")].every((h) => { const by = {}; let n = h.nextElementSibling; while (n && !n.classList.contains("dayh")) { if (n.matches(".it")) { const s = (n.querySelector(".src") || {}).textContent || ""; by[s] = (by[s] || 0) + 1; } n = n.nextElementSibling; } return Object.values(by).every((v) => v <= 2); })), "Latest news: at most two stories per outlet per day before \"+N more\"");
     // On top: what is trending (stories several outlets cover), then the latest news, newest first
-    const tr = await p.evaluate(() => { const ts = [...document.querySelectorAll("#homeList .it time")].map((t) => Date.parse(t.getAttribute("datetime") || "") || 0).filter(Boolean); return { top: !document.getElementById("trendH").hidden && !!document.querySelector("#hero .it"), latest: !document.getElementById("latestH").hidden, ordered: ts.every((v, i) => !i || v <= ts[i - 1] + 6e4) }; });
+    const tr = await p.evaluate(() => { const ts = [...document.querySelectorAll("#homeList > .it time")].map((t) => Date.parse(t.getAttribute("datetime") || "") || 0).filter(Boolean); return { top: !document.getElementById("trendH").hidden && !!document.querySelector("#hero .it"), latest: !document.getElementById("latestH").hidden, ordered: ts.every((v, i) => !i || v <= ts[i - 1] + 6e4) }; });
     check(tr.top && tr.latest, "Home: Trending now on top, Latest news below");
     check(tr.ordered, "Home: latest news newest first by effective time (publication capped at collection)");
     // Low quality (short social prompts, machine-translated local search results) and republisher copies never lead
@@ -138,11 +142,11 @@ server.listen(0, async () => {
     // Six blocks and no story twice on Home
     const hb = await p.evaluate(() => { const ids = [...document.querySelectorAll("#v-home a[href^='#read-'], #v-home a[href^='#videos-']")].filter((a) => !a.closest(".trn") && !a.closest(".sp-st") && (a.closest("h2,h3") || a.closest(".latest") || a.classList.contains("vthumb"))).map((a) => [a.closest("article, li"), a.getAttribute("href").replace(/^#(read|videos)-/, "")]).filter((v, i, A) => A.findIndex((w) => w[0] === v[0] && w[1] === v[1]) === i).map((v) => v[1]); const dup = ids.filter((x, i) => ids.indexOf(x) !== i); return { dup: [...new Set(dup)], rule: !document.getElementById("leadRule").hidden, wire: [...document.querySelectorAll("#wireTabs button")].map((b) => b.textContent).join("|"), blocks: ["hCraft", "hSpot", "hWatch"].filter((id) => !document.getElementById(id).hidden) }; });
     check(hb.dup.length === 0, `Home: no story shown twice${hb.dup.length ? " (" + hb.dup.join(", ") + ")" : ""}`);
-    check(hb.rule && hb.wire === "All|Cinematography|Film news", `Home: lead rule shown, latest wire tabs (${hb.wire})`);
+    check(hb.rule && hb.wire === "Cinematography|Film press", `Home: lead rule shown, latest wire tabs (${hb.wire})`);
     check(hb.blocks.length >= 2, `Home blocks shown: ${hb.blocks.join(", ")}`, "warning");
     await p.click('#wireTabs button[data-wire="film"]'); await p.waitForTimeout(200);
-    check(await p.evaluate(() => { const its = [...document.querySelectorAll("#homeList .it")]; return its.length > 0 && its.every((i) => i.querySelector(".fzp")); }), "Latest wire: Film news shows film press only");
-    await p.click('#wireTabs button[data-wire="all"]'); await p.waitForTimeout(200);
+    check(await p.evaluate(() => { const its = [...document.querySelectorAll("#homeList .it")]; return its.length > 0 && its.every((i) => i.querySelector(".fzp")); }), "Latest wire: Film press shows film press only");
+    await p.click('#wireTabs button[data-wire="cine"]'); await p.waitForTimeout(200);
     for (const c of ["interviews", "cinematography", "tech"]) {
       await go("home-" + c);
       const ok = await p.evaluate(() => !!document.querySelector('#latestPills a[aria-current="true"]') && document.querySelectorAll("#listBody .it").length > 0);
@@ -443,7 +447,12 @@ server.listen(0, async () => {
         await vgo("videos", 2500);
         const dead = await vp.evaluate(() => [...document.images].filter((i) => i.complete && i.naturalWidth === 120 && i.naturalHeight === 90 && i.getClientRects().length).length);
         check(dead === 0, `[${width}] Videos: no dead YouTube placeholder shown (${dead})`);
+        const JUNK = "\\b(taylor swift|women in entertainment|composers?|soundtrack|trump)\\b";
+        const vj = await vp.evaluate((re) => [...document.querySelectorAll("#v-reels .vcard h3, #v-reels .vcard .vt")].slice(0, 12).map((e) => e.textContent).filter((t) => new RegExp(re, "i").test(t)), JUNK);
+        check(!vj.length, `[${width}] Videos: no film-music or celebrity episode at the top${vj.length ? " (" + vj[0] + ")" : ""}`);
         await vgo("podcasts", 1500);
+        const pj = await vp.evaluate((re) => [...document.querySelectorAll("#v-pods .ep h3")].slice(0, 12).map((e) => e.textContent).filter((t) => new RegExp(re, "i").test(t)), JUNK);
+        check(!pj.length, `[${width}] Podcasts: no film-music or celebrity episode at the top${pj.length ? " (" + pj[0] + ")" : ""}`);
         if (width === 390) {
           const narrow = await vp.evaluate(() => [...document.querySelectorAll("#v-pods .ep-main")].slice(0, 8).filter((m) => m.getBoundingClientRect().width < 200).length);
           check(narrow === 0, `[390] Podcasts: episode titles at least 200 px wide (${narrow} narrower)`);
@@ -459,6 +468,14 @@ server.listen(0, async () => {
       const dts = [...html.matchAll(/snap-it"[^]*?<time datetime="([^"]+)"/g)].map((m) => Date.parse(m[1]));
       check(dts.length >= 10 && dts.every((v, i) => !i || v <= dts[i - 1]), `static snapshot newest first (${dts.length} stories)`);
       check(!/on MSN<|>MSN<\/span>|>Yahoo/.test(html), "static snapshot has no republisher copy");
+      {
+        const snapPart = (html.match(/<div class="snap">[^]*?<\/div>\s*<\/div>/) || [""])[0];
+        const filmIds = new Set(JSON.parse(fs.readFileSync(path.join(ROOT, "data/film/latest.json"), "utf8")).map((x) => x.id));
+        const ids = [...snapPart.matchAll(/(?:#read-|s\/)(f[0-9a-f]{10})/g)].map((m) => m[1]);
+        check(ids.length > 0 && !ids.some((id) => filmIds.has(id)), `static snapshot: cinematography stream only (${ids.length} stories)`);
+        check(!/\b(Trump|Taylor Swift|New to Streaming|Composers)\b/.test(snapPart), "static snapshot: no off-topic story");
+        check(/<\/span> · <time/.test(snapPart), "static snapshot: outlet and time separated");
+      }
       const vis = html.replace(/<template[^]*?<\/template>/g, "");
       const shownTables = [...vis.matchAll(/<details class="grp"(?![^>]*\bhidden\b)[^>]*>/g)].length;
       check(shownTables === 0, `static: every table group starts hidden (${shownTables} shown)`);

@@ -16,7 +16,7 @@ function loadRules() {
       version: num(r.version, 0), dropAt: num(r.dropAt, -5),
       tier1: { weight: num(r.tier1?.weight, 3), terms: terms(r.tier1) },
       tier2: { weight: num(r.tier2?.weight, 1), terms: terms(r.tier2) },
-      penalties: (Array.isArray(r.penalties) ? r.penalties : []).map((p) => { try { return { re: new RegExp(p.pattern, "i"), w: num(p.weight, -1), why: p.why || "" }; } catch { return null; } }).filter(Boolean),
+      penalties: (Array.isArray(r.penalties) ? r.penalties : []).map((p) => { try { return { re: new RegExp(p.pattern, "i"), w: num(p.weight, -1), why: p.why || "", cine: p.scope === "cinematography" }; } catch { return null; } }).filter(Boolean),
     };
   } catch { return def; }
 }
@@ -89,11 +89,16 @@ export function hasFilm(text) {
   return FILM_RE.test(" " + norm(text) + " ");
 }
 
+// Same pattern as CASTING in js/state.js (applied to normalised, lower-case text)
+export const CASTING = /\b(to (star|direct|helm|lead|play)|set to (star|direct)|cast (as|in)|joins? (the )?cast|starring|tapped to|boards?)\b/;
 /** Chọn loại tin chính: xét tiêu đề trước, rồi mới tới mô tả. media: "audio" | "video" | "text". */
 export function kindOf(title, desc, media) {
   const t = " " + norm(title) + " ";
   if (media === "audio" || /\bpodcast\b|\bepisode\b|\bep\.? ?\d/.test(t)) return "Podcast";
-  for (const [k, words] of KINDS) if (words.some((w) => t.includes(w))) return k;
+  // Casting and development news ("X to Star as…", "Y to Direct…") is never behind-the-scenes, even when the
+  // film is about the making of another one ("… Making-of Movie 'Golightly'")
+  const casting = CASTING.test(t);
+  for (const [k, words] of KINDS) if (!(casting && k === "BTS") && words.some((w) => t.includes(w))) return k;
   // "Cinematographer X on ...", "DP X talks/breaks down ..." là dạng phỏng vấn.
   if (/\b(cinematographer|cinematographers|dp|dop|director of photography)\b.{0,60}\b(on|talks|discusses|reveals|explains|breaks down|recalls|shares)\b/.test(t)) return "Interview";
   // A cinematographer quoted in the headline ("…, directora de fotografía de 'X': "Había…"", "Le chef opérateur : « … »",
@@ -104,7 +109,7 @@ export function kindOf(title, desc, media) {
   if (dopWord.test(t) && quoted) return "Interview";
   // Mô tả hay nhắc giải thưởng, lịch chiếu một cách thoáng qua: chỉ dùng cho các dạng nội dung.
   const x = " " + norm(desc) + " ";
-  for (const [k, words] of KINDS) if (k !== "Awards" && k !== "Project" && words.some((w) => x.includes(w))) return k;
+  for (const [k, words] of KINDS) if (k !== "Awards" && k !== "Project" && !(casting && k === "BTS") && words.some((w) => x.includes(w))) return k;
   return media === "video" ? "Video" : "News";
 }
 
@@ -364,6 +369,10 @@ const TIER2 = FR.tier2.terms.map((t) => fold(t));
 export function ruleAdjust(title, text) {
   const f = " " + fold(String(text || "")) + " ";
   const t2 = Math.min(3, TIER2.filter((w) => f.includes(w)).length) * FR.tier2.weight;
-  const pen = FR.penalties.filter((p) => p.re.test(String(title || ""))).reduce((n, p) => n + p.w, 0);
-  return { add: t2 + pen, drop: pen < 0 && pen <= FR.dropAt };
+  // scope "cinematography": the penalty only keeps the story out of the cinematography stream (it may still be
+  // film news: casting, a streaming list); the others drop the story everywhere
+  const hit = FR.penalties.filter((p) => p.re.test(String(title || "")));
+  const pen = hit.filter((p) => !p.cine).reduce((n, p) => n + p.w, 0);
+  const cinePen = hit.filter((p) => p.cine).reduce((n, p) => n + p.w, 0);
+  return { add: t2 + pen + cinePen, drop: pen < 0 && pen <= FR.dropAt, notCine: cinePen < 0 && cinePen <= FR.dropAt };
 }

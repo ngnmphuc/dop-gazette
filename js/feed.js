@@ -1,6 +1,6 @@
 // feed.js: Story cards and rows, the home page, Latest and its filters, Tech, Film News lists.
 // ES module, loaded by index.html without a build step.
-import { $, norm, followBtn, followed, followedIds, LS, loadErrHTML, ALL, CATS, D, G, LANG, PLAY_SVG, TECH_LABEL, TECH_TAGS, catHref, catLabel, catOfItem, conn, dayKey, dayLabel, dayPromises, dm, dmy, ensureScopeData, esc, feedAll, fhay, filmAll, fresh, ft, getJSON, hm, host, inCat, isPill, kindTxt, loaded, nk, pillLabel, plural, safeUrl, saveBtn, slug, timeShort, ts, tt, tx, ui, when } from "./state.js";
+import { $, norm, followBtn, followed, followedIds, LS, loadErrHTML, ALL, CATS, D, G, LANG, PLAY_SVG, TECH_LABEL, TECH_TAGS, catHref, catLabel, catOfItem, conn, dayKey, dayLabel, dayPromises, dm, dmy, ensureScopeData, esc, feedAll, fhay, filmAll, fresh, ft, getJSON, hm, host, inCat, isPill, kindTxt, loaded, nk, pillLabel, plural, safeUrl, saveBtn, slug, timeShort, ts, tt, tx, ui, when, offTopic } from "./state.js";
 import { catsPresent, filmCatLabel, pillsHTML } from "./router.js";
 import { dopStatLine, findName, hintTxt, issueUrl, renderWatchPanel, wlNames } from "./watchlist.js";
 import { dayOf, dopFestHTML, fRange, festCard, festList, prizeRows, tierHTML, upList, upWhen } from "./festivals.js";
@@ -48,6 +48,19 @@ function byDay(list,wide,at,extra,deco){
   var html="",last="";
   list.forEach(function(x,i){if(extra&&i===at){html+=extra;last=""}var t=ft(x),k=t?dayKey(t):"0";if(k!==last){html+='<h2 class="dayh">'+esc(t?dayLabel(t):"Date unknown")+"</h2>";last=k}var r=rowHTML(x,wide);html+=deco?deco(x,r):r});
   if(extra&&list.length<=at)html+=extra;
+  return html;
+}
+// Latest news by day, at most two stories per outlet per day: the rest of that outlet's stories that day sit behind
+// "+N more from <outlet>" at the end of the day (so one outlet posting five stories at once does not flood the list)
+function byDayCapped(list){
+  var html="",days=[],by={};
+  list.forEach(function(x){var t=ft(x),k=t?dayKey(t):"0";if(!by[k]){by[k]=[];days.push(k)}by[k].push(x)});
+  days.forEach(function(k){
+    var D_=by[k],t=ft(D_[0]),n={},extra={},order=[];
+    html+='<h2 class="dayh">'+esc(t?dayLabel(t):"Date unknown")+"</h2>";
+    D_.forEach(function(x){var s=x.s||x.d||"";n[s]=(n[s]||0)+1;if(n[s]<=2)html+=rowHTML(x,true);else{if(!extra[s]){extra[s]=[];order.push(s)}extra[s].push(x)}});
+    order.forEach(function(s){html+='<details class="more-src"><summary>+'+extra[s].length+" more from "+esc(s)+"</summary>"+extra[s].map(function(x){return rowHTML(x,true)}).join("")+"</details>"});
+  });
   return html;
 }
 // Film news block for a section: the newest general film stories of the same type (cat), or of every type
@@ -180,7 +193,7 @@ function trendNote(c){
 // Home, six blocks, no story twice: 1 Lead and 2 Trending (stories the most outlets covered in 48 hours), 3 Craft &
 // Technique, 4 Latest wire (All / Cinematography / Film news, newest first by day), 5 DoP spotlight (the
 // cinematographer named in the most stories this week, from the archive only), 6 Watch & Listen and Festivals.
-var WIRE=[["all","All"],["cine","Cinematography"],["film","Film news"]];
+var WIRE=[["cine","Cinematography"],["film","Film press"]];
 function craftPick(F,used){
   var now=Date.now();
   return F.filter(function(x){return!used.has(x.id)&&!x.fz&&x.m!=="a"&&!x.old&&now-ft(x)<7*864e5&&((x.tg&&x.tg.length)||["Interview","BTS","Masterclass","Analysis"].indexOf(x.k)>-1)&&!/\b(sale|deals?|discount|\d+% off|giveaway)\b/i.test(tt(x))})
@@ -195,7 +208,7 @@ function spotPick(F,used){
 }
 function watchPick(used){
   var A=everyAll(),v=[],a=[];
-  A.forEach(function(x){if(used.has(x.id))return;if(v.length<4&&isVid(x)&&!isShort(x))v.push(x);else if(a.length<3&&(x.m==="a"||x.k==="Podcast"))a.push(x)});
+  A.forEach(function(x){if(used.has(x.id)||offTopic(x))return;if(v.length<4&&isVid(x)&&!isShort(x))v.push(x);else if(a.length<3&&(x.m==="a"||x.k==="Podcast"))a.push(x)});
   return{v:v,a:a};
 }
 function festStrip(){
@@ -215,7 +228,9 @@ function renderHome(){
     // The static snapshot of the newest stories (written at build time) stays until the data is here
     $("subs").innerHTML="";if(loaded)$("homeList").innerHTML="";$("trendH").hidden=true;$("latestH").hidden=!!$("homeList").querySelector(".snap")?false:true;more.hidden=true;hide();return;
   }
-  var Q=F.filter(function(x){return!isLowQ(x)}),T=trending(Q),used=new Set();
+  // The front (Trending, Craft, Latest) is the cinematography stream only; the film press has its own tab
+  var Fc=F.filter(function(x){return!x.fz&&!offTopic(x)});
+  var Q=Fc.filter(function(x){return!isLowQ(x)}),T=trending(Q),used=new Set();
   // 1–2: fewer than 5 stories covered by several outlets: the best-ranked single stories of the last days fill the rest
   var picks=T.slice(0,5);
   if(picks.length<5)topPicks(Q.filter(function(x){return x.m!=="a"})).forEach(function(x){if(picks.length<5&&!picks.some(function(c){return c.lead.id===x.id||c.rest.some(function(y){return y.id===x.id})}))picks.push({lead:x,rest:[],n:1})});
@@ -241,11 +256,12 @@ function renderHome(){
   $("hWatchBody").innerHTML=(W.v.length?'<div class="hw-v">'+W.v.map(function(x){var th=thumbOf(x);return'<article class="hw"><a class="vthumb" href="#videos-'+esc(x.id)+'" aria-label="Watch: '+esc(tt(x))+'">'+(th?'<img src="'+esc(th)+'" alt="" loading="lazy" decoding="async" width="480" height="270" referrerpolicy="no-referrer">':"")+'<span class="vplay">'+PLAY_SVG+'</span></a><div class="vsrc">'+esc(x.s||x.d||"")+'</div><h3><a href="#videos-'+esc(x.id)+'">'+esc(tt(x))+"</a></h3></article>"}).join("")+"</div>":"")+'<div class="hw-side">'+(W.a.length?'<div class="hw-a"><h3 class="box-h"><span>Listen</span><a href="#podcasts">Podcasts ›</a></h3>'+W.a.map(epHTML).join("")+"</div>":"")+fs+"</div>";
   $("hWatch").hidden=!(W.v.length||W.a.length||fs);
   // 4: the latest wire, everything else, newest first
-  var L=F.filter(function(x){return!used.has(x.id)&&(ui.wire==="cine"?!x.fz:ui.wire==="film"?!!x.fz:!isLowQ(x))});
+  if(ui.wire!=="film")ui.wire="cine";
+  var L=ui.wire==="film"?F.filter(function(x){return!used.has(x.id)&&!!x.fz}):Fc.filter(function(x){return!used.has(x.id)});
   $("wireTabs").hidden=false;
-  $("wireTabs").innerHTML=WIRE.map(function(w){return'<button type="button" data-wire="'+w[0]+'" aria-pressed="'+((ui.wire||"all")===w[0])+'">'+w[1]+"</button>"}).join("");
+  $("wireTabs").innerHTML=WIRE.map(function(w){return'<button type="button" data-wire="'+w[0]+'" aria-pressed="'+(ui.wire===w[0])+'">'+w[1]+"</button>"}).join("");
   $("latestH").hidden=false;
-  $("homeList").innerHTML=L.length?byDay(L.slice(0,ui.lim),true):'<p class="empty">No stories here yet.</p>';
+  $("homeList").innerHTML=L.length?byDayCapped(L.slice(0,ui.lim)):'<p class="empty">No stories here yet.</p>';
   var older=olderDayKeys();
   if(L.length>ui.lim){more.hidden=false;more.disabled=false;more.textContent="Show more"}
   else if(older.length){more.hidden=false;more.disabled=!!dayPromises[older[0]];more.textContent=more.disabled?"Loading…":"Load stories from "+dm(new Date(older[0]+"T12:00:00"))}
@@ -388,4 +404,4 @@ function isTech(x){return!!(x.tg&&x.tg.length)}
 function techMatch(x,t){if(!isTech(x))return false;if(t==="all")return true;if(t==="dop")return!!(x.n&&x.n.length)||["Interview","BTS","Masterclass","Podcast","Analysis"].indexOf(x.k)>-1;return x.tg.indexOf(t)>-1}
 function techTagsTxt(x){return(x.tg||[]).map(function(t){return TECH_LABEL[t]}).filter(Boolean).join(" · ")}
 
-export { isLowQ, genPic, projStage, projectsAll, trending, STAGES, byTime, uniq, everyAll, homeAll, isReview, isBox, isCraft, subList, isNotable, newestNotable, arrive, pic, readHref, titleA, srcA, origHTML, metaHTML, heroHTML, subHTML, leadHTML, rowHTML, cardHTML, latestLi, justIn, byDay, FILM_NOTE, filmPanel, topPicks, renderHome, listSource, chipsHTML, renderList, olderDayKeys, vnDayOf, loadDay, isTech, techMatch, techTagsTxt };
+export { byDayCapped, isLowQ, genPic, projStage, projectsAll, trending, STAGES, byTime, uniq, everyAll, homeAll, isReview, isBox, isCraft, subList, isNotable, newestNotable, arrive, pic, readHref, titleA, srcA, origHTML, metaHTML, heroHTML, subHTML, leadHTML, rowHTML, cardHTML, latestLi, justIn, byDay, FILM_NOTE, filmPanel, topPicks, renderHome, listSource, chipsHTML, renderList, olderDayKeys, vnDayOf, loadDay, isTech, techMatch, techTagsTxt };

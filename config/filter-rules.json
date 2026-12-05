@@ -1,6 +1,6 @@
 {
-  "note": "Extra cinematography filter rules, read by scripts/lib/classify.mjs on top of the built-in lists. tier1: a match counts as a cinematography term (keeps the story from any source, adds the weight to its score). tier2: context words that only add their weight to the score. penalties: a headline matching the pattern gets the weight added to its score; a total at or below dropAt drops the story. version: raise it when the rules change (stories record it as cv; scripts/clean-feed.mjs re-judges stories with an older cv). A penalty below dropAt only lowers the score; the site also keeps low-quality stories (social prompts, machine-translated search results) out of the Lead, Trending and the top of Home (isLowQ in js/feed.js).",
-  "version": 4,
+  "note": "Extra cinematography filter rules, read by scripts/lib/classify.mjs on top of the built-in lists. tier1: a match counts as a cinematography term (keeps the story from any source, adds the weight to its score). tier2: context words that only add their weight to the score. penalties: a headline matching the pattern gets the weight added to its score; a total at or below dropAt drops the story. version: raise it when the rules change (stories record it as cv; scripts/clean-feed.mjs re-judges stories with an older cv). A penalty below dropAt only lowers the score; the site also keeps low-quality stories (social prompts, machine-translated search results) out of the Lead, Trending and the top of Home (isLowQ in js/feed.js). scope \"cinematography\": the penalty only keeps a story out of the cinematography stream (it can still be film news); without it the story is dropped everywhere.",
+  "version": 5,
   "dropAt": -5,
   "tier1": {
     "weight": 3,
@@ -41,6 +41,36 @@
       "pattern": "^(?=[^\"“‘]*$)(?=(?:\\S+\\s+){0,9}\\S+\\?$)(?=.*\\byou(?:r|'re)?\\b).*",
       "weight": -3,
       "why": "short social prompt addressed to the reader (\"What's your north star film?\")"
+    },
+    {
+      "pattern": "\\b(trump|white house|congress|senate|republicans?|democrats?|election|national forest)\\b",
+      "weight": -6,
+      "why": "politics",
+      "scope": "cinematography"
+    },
+    {
+      "pattern": "\\b(to star (as|in)|cast as|cast in|joins? (the )?cast)\\b",
+      "weight": -6,
+      "why": "casting news",
+      "scope": "cinematography"
+    },
+    {
+      "pattern": "\\b(what to watch|new to streaming|streaming this (week|month)|best (movies|films|shows|horror movies)( new)? (to stream|on netflix|streaming)|free (horror )?movies streaming)\\b",
+      "weight": -6,
+      "why": "streaming lists",
+      "scope": "cinematography"
+    },
+    {
+      "pattern": "\\b(composers?|soundtrack|film score|original score|the score of|score of|original song)\\b",
+      "weight": -6,
+      "why": "film music",
+      "scope": "cinematography"
+    },
+    {
+      "pattern": "\\b(taylor swift|women in entertainment|thr news podcast|red carpet)\\b",
+      "weight": -6,
+      "why": "celebrity features",
+      "scope": "cinematography"
     }
   ]
 }

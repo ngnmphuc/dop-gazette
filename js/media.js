@@ -1,6 +1,6 @@
 // media.js: Videos (one live iframe at a time) and Podcasts with the persistent player.
 // ES module, loaded by index.html without a build step.
-import { $, inCat, ALL, PLAY_SVG, dayPromises, esc, feedAll, fhay, filmAll, findFeed, ft, host, isSaved, loaded, p2, plural, reduce, safeUrl, slug, timeShort, toast, tt, tx, ui } from "./state.js";
+import { $, inCat, ALL, PLAY_SVG, dayPromises, esc, feedAll, fhay, filmAll, findFeed, ft, host, isSaved, loaded, p2, plural, reduce, safeUrl, slug, timeShort, toast, tt, tx, ui, offTopic, norm } from "./state.js";
 import { everyAll, genPic, isCraft, isTech, loadDay, olderDayKeys, readHref } from "./feed.js";
 import { appleEmbed, httpsUrl, rdItem, vimeoId, ytId } from "./reader.js";
 
@@ -39,7 +39,10 @@ function thumbOf(x){var y=ytId(x.u);return safeUrl(x.i)||(y?"https://i.ytimg.com
 function rlSrc(x){var t=ft(x);return(x.s||x.d||"")+(t?" · "+timeShort(t):"")}
 function renderReels(p){
   rl.open=true;
-  var all=everyAll().filter(isVid);
+  // Off-topic stories (film music, celebrity features…) stay out; a video that is the filmed version of a podcast
+  // episode on Podcasts lives there only
+  var podT=new Set(everyAll().filter(function(x){return isPod(x)&&!isVid(x)}).map(epKey));
+  var all=everyAll().filter(function(x){return isVid(x)&&!offTopic(x)&&!podT.has(epKey(x))});
   if(p&&all.some(function(x){return x.id===p})&&!rl.list.some(function(x){return x.id===p})){var px=all.find(function(x){return x.id===p});rl.filter=isShort(px)?"shorts":"all"}
   $("rlChips").innerHTML=RL_FILTERS.map(function(f){var n=all.filter(function(x){return rlMatch(x,f[0])}).length;return n||f[0]===rl.filter?'<button type="button" class="pill" data-rf="'+f[0]+'" aria-pressed="'+(rl.filter===f[0])+'">'+esc(f[1])+' <span class="n">'+n+"</span></button>":""}).join("");
   var sig=rl.filter+"|"+loaded;
@@ -142,6 +145,8 @@ function posPut(id,t,d,done){
 }
 function fmtT(s){s=Math.max(0,Math.floor(s||0));var h=Math.floor(s/3600),m=Math.floor(s%3600/60);return(h?h+":"+p2(m):m)+":"+p2(s%60)}
 function canPlay(x){return!!(x&&httpsUrl(x.au))}
+// Episode title without the show suffix ("… | Filmmaker Toolkit Podcast"), to match a video with its podcast episode
+function epKey(x){return norm(String(x.te||x.t||"").split(/\s[|–—]\s/)[0]).replace(/\s+/g," ").trim()}
 function isPod(x){return x.m==="a"||x.k==="Podcast"}
 function epById(id){return findFeed(id)||(pl.x&&pl.x.id===id?pl.x:null)||(rdItem&&rdItem.id===id?rdItem:null)}
 function plSnap(x){return{id:x.id,t:x.t,te:x.te,tr:x.tr,s:x.s,i:x.i,au:x.au,du:x.du,u:x.u,k:x.k,m:x.m,l:x.l,at:x.at,p:x.p,n:x.n}}
@@ -197,7 +202,7 @@ function epHTML(x){
   return'<article class="ep'+(done?" done":"")+'">'+(img?'<img class="ep-art" src="'+esc(img)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'<span class="ep-art" aria-hidden="true"></span>')+'<div class="ep-main"><div class="ep-show">'+esc(x.s||"Podcast")+(t?" · "+esc(timeShort(t)):"")+(x.du?" · "+esc(x.du):"")+(done?" · Played":pct?" · "+pct+"% heard":"")+'</div><h3><a href="'+readHref(x)+'">'+esc(tt(x))+"</a></h3>"+(tx(x)?'<p class="x">'+esc(tx(x))+"</p>":"")+(pct?'<div class="ep-bar" aria-hidden="true"><i style="width:'+pct+'%"></i></div>':"")+"</div>"+act+"</article>";
 }
 function renderPods(){
-  var all=everyAll().filter(isPod),cnt={};
+  var all=everyAll().filter(function(x){return isPod(x)&&!offTopic(x)}),cnt={};
   all.forEach(function(x){var k=x.s||"Podcast";cnt[k]=(cnt[k]||0)+1});
   var shows=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]||a.localeCompare(b,"en")}).slice(0,24);
   if(ui.pf!==ALL&&!cnt[ui.pf])ui.pf=ALL;

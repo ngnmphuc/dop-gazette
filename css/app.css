@@ -805,3 +805,8 @@ a.lab:hover{border-color:var(--brand);color:var(--brand)}
   .ep-ext small{max-width:40vw}
   .ep-play{width:40px;height:40px}
 }
+/* "+N more from <outlet>" under a day of the latest news */
+.more-src{border-bottom:1px solid var(--line)}
+.more-src>summary{padding:9px 0;cursor:pointer;font:600 13px/1.4 var(--f-body);color:var(--brand);list-style:none}
+.more-src>summary::-webkit-details-marker{display:none}
+.more-src[open]>summary{color:var(--mute)}

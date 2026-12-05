@@ -760,6 +760,9 @@ for (const r of raws) {
   // ("Ben Davis & Kelly K Show"), and their shows talk about movies too.
   else if (r.qname) ok = names.includes(r.qname) && (strong || tech || (r.via !== "itunes" && (hasFilm(text) || filmDomain(r.dom || ""))));
   else ok = strong || tech || (names.length > 0 && r.via !== "itunes" && (hasFilm(text) || r.via === "yt")); // a watchlist DoP in a video title is enough
+  // Politics, casting, streaming lists, film music, celebrity features (filter-rules scope "cinematography"):
+  // never in the cinematography stream unless the headline names a watchlist DoP or a cinematography term
+  if (ok && adj.notCine && !names.length && !hasStrong(r.title)) ok = false;
   const film = !ok && filmNews(r, pt);
   if (!ok && !film) continue;
   const media = r.media || (r.via === "yt" ? "video" : "text");
