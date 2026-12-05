@@ -157,6 +157,20 @@ if (fest) { for (const e of shapeErrors(fest)) fail("festivals.json: " + e); if 
 
 // 6. Hand-kept data on main
 for (const f of ["watchlist.json"]) { const v = json(D(f), false); if (f === "watchlist.json" && v && !Array.isArray(v.names)) fail("watchlist.json has no names list"); }
+// Watchlist: unique ids and names; award records (scripts/award-watch.mjs) well formed (the page and the gatherer
+// read from/to as dates)
+{
+  const v = json(D("watchlist.json"), false);
+  if (v && Array.isArray(v.names)) {
+    const ids = new Set(), nm = new Set();
+    for (const w of v.names) {
+      if (!w || !w.id || !w.name) { fail("watchlist: an entry without id or name"); continue; }
+      if (ids.has(w.id)) fail("watchlist: duplicate id " + w.id); ids.add(w.id);
+      const k = w.name.toLowerCase(); if (nm.has(k)) fail("watchlist: duplicate name " + w.name); nm.add(k);
+      for (const r of w.aw || []) if (!r || !r.e || !r.n || !r.a || !/^\d{4}-\d{2}-\d{2}$/.test(r.from || "") || !/^\d{4}-\d{2}-\d{2}$/.test(r.to || "") || r.from > r.to || typeof r.won !== "boolean") fail(`watchlist: ${w.id} has a malformed award record ${JSON.stringify(r).slice(0, 120)}`);
+    }
+  }
+}
 
 console.log(`Data tests: ${dayFiles.length} days, ${records} records, ${byId.size} stories · ${fails.length} failures, ${warns.length} warnings`);
 for (const w of warns.slice(0, 25)) console.log("  warning: " + w);

@@ -28,7 +28,7 @@ run() { # run <name> [env…] : runs gather-run.sh, prints exit code and the sum
   local name=$1; shift
   rm -rf "$W/tmp"; mkdir -p "$W/tmp"; : > "$W/summary.md"
   (cd "$W/run" && env KEEP_LOG=1 RUNNER_TEMP="$W/tmp" GITHUB_STEP_SUMMARY="$W/summary.md" PUBLISH_REMOTE="$W/remote.git" \
-     GATHER_CMD="$G_OK" FEST_CMD="true" LIVE_CMD="true" SMOKE_CMD="true" "$@" bash scripts/gather-run.sh > "$W/$name.log" 2>&1)
+     GATHER_CMD="$G_OK" FEST_CMD="true" LIVE_CMD="true" SMOKE_CMD="true" AWARD_CMD="echo '{\"changed\":false,\"message\":\"no change\",\"active\":0}'" "$@" bash scripts/gather-run.sh > "$W/$name.log" 2>&1)
   echo $?
 }
 stage_of() { grep -E "^\| $1 \|" "$W/summary.md" | awk -F'|' '{gsub(/ /,"",$3);print $3}' | head -1; }
@@ -100,6 +100,18 @@ G_NEW="node -e 'const fs=require(\"fs\"),f=\"data/feed/runs.json\";let r=[];try{
 rc=$(run K GATHER_CMD="$G_NEW")
 st=$(git -C "$W/remote.git" show data:data/feed/runs.json 2>/dev/null | node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{const r=JSON.parse(s)[0]||{};console.log((r.stages||[]).map(x=>x.n+"="+x.st+(Number.isFinite(x.s)&&x.at?"":"?")).join(","))})')
 [ "$rc" = 0 ] && [[ "$st" == *"gather=ok"* ]] && [[ "$st" == *"data tests=ok"* ]] && [[ "$st" != *"?"* ]] && ok "stages are recorded in the run's runs.json entry ($st)" || bad "stages not recorded (exit $rc: $st)"
+
+# L. award watch adds a name: committed to main on top of its newest commit (watchlist only), the run goes on
+M0=$(ref main)
+A_ADD="node -e 'const fs=require(\"fs\"),f=\"data/watchlist.json\",w=JSON.parse(fs.readFileSync(f,\"utf8\"));w.names.push({hints:[],id:\"test-award-dop\",name:\"Test Award Dop\",note:\"Nominated: Test 2027\",src:\"award\",aw:[]});fs.writeFileSync(f,JSON.stringify(w))' && echo '{\"changed\":true,\"message\":\"Watchlist: 1 cinematographers added from award nominations\",\"active\":1}'"
+rc=$(run L AWARD_CMD="$A_ADD")
+M1=$(ref main)
+[ "$rc" = 0 ] && [ "$(stage_of 'award watch')" = ok ] && [ "$M1" != "$M0" ] && [ "$(git -C "$W/remote.git" rev-parse "$M1^")" = "$M0" ] \
+  && git -C "$W/remote.git" show main:data/watchlist.json | grep -q test-award-dop \
+  && [ "$(git -C "$W/remote.git" diff --name-only "$M0" "$M1")" = "data/watchlist.json" ] && ok "award watch commits the watchlist to main (one file, on top of main)" || bad "award watch commit (exit $rc, stage $(stage_of 'award watch'))"
+# L2. award watch failing is partial: the run goes on, main untouched
+rc=$(run L2 AWARD_CMD="exit 3")
+[ "$rc" = 0 ] && [ "$(stage_of 'award watch')" = partial ] && [ "$(ref main)" = "$M1" ] && ok "award watch failure is partial, main untouched" || bad "award watch failure (exit $rc, stage $(stage_of 'award watch'))"
 
 echo "Pipeline test: $([ $fails = 0 ] && echo "all passed" || echo "$fails failures")"
 exit $((fails > 0))

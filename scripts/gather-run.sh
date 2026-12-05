@@ -12,7 +12,7 @@
 # Every stage is reported as ok / partial / failed in the job summary. A required stage that fails ends the run in
 # failure; an optional one (festivals, a share of sources) marks it partial and the run goes on.
 # Code and the hand-edited data (watchlist, editor's picks) stay on main.
-# Test hooks (tests/test-pipeline.sh): GATHER_CMD, FEST_CMD, LIVE_CMD, SMOKE_CMD replace those steps; PUBLISH_REMOTE in publish.sh.
+# Test hooks (tests/test-pipeline.sh): GATHER_CMD, FEST_CMD, LIVE_CMD, SMOKE_CMD, AWARD_CMD replace those steps; PUBLISH_REMOTE in publish.sh.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 git config user.name "github-actions[bot]"
@@ -73,6 +73,30 @@ else
 fi
 OLD_DAYS=$(ls data/feed/days/*.json 2>/dev/null | wc -l)
 OLD_STORIES=$(node -e 'try{console.log(require("./data/feed/index.json").total||0)}catch{console.log(0)}')
+
+# ---------- 1b. award watch (optional) ----------
+# Cinematographers nominated for or winning a camera prize at a festival or awards under way join the watchlist
+# (scripts/award-watch.mjs) and are searched first by this run's gather. The change is committed to main on top of
+# its newest commit (never forced; refused when main moved: the next run tries again) and published with this run.
+if [ "${RUN_MODE:-full}" != "live" ]; then
+  set +e
+  git fetch -q origin main 2>/dev/null && BASE=$(git rev-parse FETCH_HEAD) || BASE=""
+  if [ -n "$BASE" ] && git cat-file -e "$BASE:data/watchlist.json" 2>/dev/null; then git show "$BASE:data/watchlist.json" > data/watchlist.json; fi
+  AW=$(timeout 60 bash -c "${AWARD_CMD:-node scripts/award-watch.mjs}" 2>&1 | tail -1)
+  set -e
+  A_MSG=$(node -e 'try{const o=JSON.parse(process.argv[1]);console.log((o.changed?"1":"0")+"\t"+(o.message||"")+"\t"+(o.active||0))}catch{console.log("x\t\t0")}' "$AW")
+  IFS=$'\t' read -r A_CH A_TXT A_ACT <<< "$A_MSG"
+  if [ "$A_CH" = "x" ]; then stage "award watch" partial "award-watch.mjs failed: ${AW:0:120}"
+  elif [ "$A_CH" = "1" ] && [ -n "$BASE" ]; then
+    export GIT_INDEX_FILE="$TMP/main-index"
+    rm -f "$GIT_INDEX_FILE"; git read-tree "$BASE"
+    git update-index --add --cacheinfo "100644,$(git hash-object -w data/watchlist.json),data/watchlist.json"
+    MTREE=$(git write-tree); unset GIT_INDEX_FILE
+    MC=$(git commit-tree "$MTREE" -p "$BASE" -m "$A_TXT (automatic, scripts/award-watch.mjs)")
+    if git push -q origin "$MC:refs/heads/main" 2>/dev/null; then stage "award watch" ok "$A_TXT; $A_ACT names in award season; main ${MC:0:7}"
+    else stage "award watch" partial "$A_TXT, but main moved: not committed (next run retries); searched this run anyway"; fi
+  else stage "award watch" ok "${A_TXT:-no change}; $A_ACT names in award season"; fi
+fi
 
 # ---------- 2. gather, festivals, live results, indexes ----------
 # RUN_MODE=live (every 5 minutes during a ceremony): only the live award results, then save and publish

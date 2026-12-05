@@ -5,6 +5,7 @@
   "enPerRun": 3,
   "nativePerRun": 3,
   "namesPerRun": 10,
+  "awardPerRun": 6,
   "feedsPerRun": 32,
   "podsPerRun": 8,
   "ytPerRun": 18,

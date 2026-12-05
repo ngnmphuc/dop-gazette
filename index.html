@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -16,8 +16,10 @@
 <meta name="twitter:title" content="The DoP Gazette">
 <meta name="twitter:description" content="Cinematography news and a searchable research archive, gathered automatically from the press, podcasts and YouTube.">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"The DoP Gazette","url":"https://ngnmphuc.github.io/dop-gazette/","description":"Cinematography news and research archive, gathered automatically.","inLanguage":"en"}</script>
-<meta name="theme-color" content="#A3132B">
-<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#121314">
+<meta name="color-scheme" content="dark light">
+<!-- Dark by default; a reader who chose Light (button in the top bar) keeps it: set before the first paint -->
+<script>try{if(localStorage.getItem("dopGazette.theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="DoP Gazette">
@@ -43,7 +45,7 @@
 <div class="stripe" aria-hidden="true"></div>
 <div class="util"><div class="wrap">
   <div class="u-l"><b id="uDate"></b><span id="uRun" aria-live="polite"><span class="skel" aria-hidden="true"></span></span><span class="sig" id="uSig" hidden><i class="tally" id="lamp" aria-hidden="true"></i><span id="uState"></span></span><span class="u-hide" id="uCount"></span></div>
-  <div class="u-r"><button id="install" class="btn" type="button" hidden>Install app</button></div>
+  <div class="u-r"><button id="themeBtn" class="thm" type="button" aria-pressed="true" title="Switch between dark and light">Dark</button><button id="install" class="btn" type="button" hidden>Install app</button></div>
 </div></div>
 <header class="wrap brandrow">
   <a class="logo" href="#home" aria-label="The DoP Gazette, home"><b>DoP</b><span>Gazette</span></a>

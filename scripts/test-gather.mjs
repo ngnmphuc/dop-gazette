@@ -130,6 +130,14 @@ await fs.rm(path.join(tmp, "data", "feed"), { recursive: true, force: true });
   g.feeds.push({ id: "blocked-test", name: "Blocked Test", url: "https://blocked.example/feed/", core: true });
   await fs.writeFile(gp, JSON.stringify(g));
 }
+// A camera-prize nominee in award season (scripts/award-watch.mjs record): searched first by every run
+{
+  const wp = path.join(tmp, "data", "watchlist.json");
+  const w = JSON.parse(await fs.readFile(wp, "utf8"));
+  w.names.push({ hints: [], id: "award-test-dop", name: "Award Test Dop", note: "Nominated: Test Awards 2027", src: "award", aw: [{ e: "test-2027", n: "Test Awards 2027", a: "Best Cinematography", film: "Test Film", won: false, from: iso(5).slice(0, 10), to: iso(-30).slice(0, 10) }] });
+  w.names.push({ hints: [], id: "past-award-dop", name: "Past Award Dop", note: "", src: "award", aw: [{ e: "old-2025", n: "Old 2025", a: "Best Cinematography", from: iso(400).slice(0, 10), to: iso(300).slice(0, 10) }] });
+  await fs.writeFile(wp, JSON.stringify(w));
+}
 const env = { ...process.env, GATHER_REWRITE: `http://127.0.0.1:${port}/` };
 function run() {
   return new Promise((resolve, reject) => {
@@ -190,5 +198,9 @@ check((hits.blocked[4] || 0) === 0, `no thumbnail request to the rested site on 
 check((r0.imgSkip || 0) > 0, `the run reports the stories it did not try (${r0.imgSkip || 0})`);
 check(all.some((x) => /blocked\.example/.test(x.u)), "the rested site's stories are still gathered");
 check(latest.filter((x) => x.i).length > 0, "thumbnails are found on pages that give one");
+const awr = runsJ.filter((r) => r.award);
+check(awr.length === runsJ.length && awr.every((r) => r.award.searched.length === Math.min(6, r.award.active)), `every run searches award-season names first (${awr.map((r) => r.award.searched.length + "/" + r.award.active).join(", ")})`);
+check(awr.some((r) => r.award.searched.includes("Award Test Dop")), "the rotation reaches a newly added nominee");
+check(!runsJ.some((r) => r.award && r.award.searched.includes("Past Award Dop")), "a nominee whose season has ended is not searched first");
 console.log(fails.length ? `Gather test: ${fails.length} failures` : "Gather test: all passed");
 process.exit(fails.length ? 1 : 0);

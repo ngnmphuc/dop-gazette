@@ -4,6 +4,11 @@ import { $, followBtn, followed, followedIds, LS, loadErrHTML, D, G, REPO, dm, d
 import { renderHome, renderList } from "./feed.js";
 
 function wlNames(){return D.wl&&Array.isArray(D.wl.names)?D.wl.names:[]}
+// Award season (scripts/award-watch.mjs): the camera-prize records of a name whose festival or awards is under way,
+// newest edition first; awardSlugs() lists those names for the "Award season" filter
+function awActive(w){var now=Date.now();return(w&&w.aw||[]).filter(function(r){return ts(r.from)<=now&&now<=ts(r.to)+864e5}).sort(function(a,b){return ts(a.to)-ts(b.to)})}
+function awardSlugs(){return wlNames().filter(function(w){return awActive(w).length}).map(function(w){return slug(w.name)})}
+function awLine(w){var A=awActive(w);if(!A.length)return"";return'<div class="sm awl">'+A.slice(0,2).map(function(r){return'<span class="'+(r.won?"aw-won":"aw-nom")+'">'+(r.won?"Won":"Nominated")+"</span> "+esc(r.n+" · "+r.a+(r.film?" ("+r.film+")":""))}).join("<br>")+"</div>"}
 function hintTxt(w){return(w.hints||[]).map(function(h){return String(h).replace(/^[a-z]{2}(-[A-Za-z]{2})?:/,"")}).join(", ")}
 function findName(p){
   var w=wlNames().filter(function(x){return slug(x.name)===p})[0];if(w)return w.name;
@@ -26,11 +31,11 @@ function renderWatchPanel(){
   else feedAll().forEach(function(x){(x.n||[]).forEach(function(n){var k=slug(n),t=ft(x);cnt[k]=(cnt[k]||0)+1;if(t>(lastStory[k]||0))lastStory[k]=t})});
   $("wlScope").textContent=st?"":D.dst===false?"Archive-wide counts unavailable: showing recent stories only.":"";$("wlScope").setAttribute("data-scope",st?"archive":D.dst===false?"recent":"loading");
   var fo=ui.wfol&&followed.length?followedIds():null;
-  var wf=ws.filter(function(w){return!fo||fo.indexOf(slug(w.name))>-1}).filter(function(w){return!ui.wq||norm(w.name+" "+(w.hints||[]).join(" ")).indexOf(ui.wq)>-1}).slice().sort(function(a,b){return(b.fav?1:0)-(a.fav?1:0)||a.name.localeCompare(b.name,"en")});
+  var wf=ws.filter(function(w){return!fo||fo.indexOf(slug(w.name))>-1}).filter(function(w){return!ui.waw||awActive(w).length}).filter(function(w){return!ui.wq||norm(w.name+" "+(w.hints||[]).join(" ")).indexOf(ui.wq)>-1}).slice().sort(function(a,b){return(b.fav?1:0)-(a.fav?1:0)||(awActive(b).length?1:0)-(awActive(a).length?1:0)||a.name.localeCompare(b.name,"en")});
   $("watchCount").textContent=LS.wl==="err"&&!D.wl?"—":ws.length;
   // The table starts hidden in the static page: shown once it has rows (or an error to show)
   $("watchCount").closest("details").hidden=!ws.length&&!(LS.wl==="err"&&!D.wl);
-  $("watchBody").innerHTML=wf.length?wf.map(function(w){var k=slug(w.name);return'<tr><td><a href="#dop-'+k+'">'+esc(w.name)+"</a> "+followBtn(k,w.name)+(w.fav?' <span class="fav" title="Featured">★</span>':"")+(w.added&&Date.now()-ts(w.added)<14*864e5?' <span class="ok-tag">New</span>':"")+'</td><td class="sm">'+esc(hintTxt(w))+"</td>"+(ts(nc[w.id])?'<td class="tm">'+esc(when(ts(nc[w.id])))+"</td>":'<td class="na">Not checked yet</td>')+(lastStory[k]?'<td class="tm">'+esc(dm(new Date(lastStory[k])))+"</td>":'<td class="na">'+(ts(nc[w.id])?"No recent news":"—")+"</td>")+'<td class="n">'+(cnt[k]||"")+'</td><td>'+(G.admin?'<a class="rm" href="'+esc(issueUrl("remove",w.name))+'" target="_blank" rel="noopener noreferrer" title="Opens a pre-filled GitHub issue">Remove</a>':"")+"</td></tr>"}).join(""):'<tr><td colspan="6">'+(ws.length?(fo&&!ui.wq?"None of the names you follow is on the watchlist.":"No name matches."):LS.wl==="err"&&!D.wl?loadErrHTML("wl","span"):(D.wl===null?"Loading…":"The watchlist is empty."))+"</td></tr>";
+  $("watchBody").innerHTML=wf.length?wf.map(function(w){var k=slug(w.name);return'<tr><td><a href="#dop-'+k+'">'+esc(w.name)+"</a> "+followBtn(k,w.name)+(w.fav?' <span class="fav" title="Featured">★</span>':"")+(w.added&&Date.now()-ts(w.added)<14*864e5?' <span class="ok-tag">New</span>':"")+awLine(w)+'</td><td class="sm">'+esc(hintTxt(w))+"</td>"+(ts(nc[w.id])?'<td class="tm">'+esc(when(ts(nc[w.id])))+"</td>":'<td class="na">Not checked yet</td>')+(lastStory[k]?'<td class="tm">'+esc(dm(new Date(lastStory[k])))+"</td>":'<td class="na">'+(ts(nc[w.id])?"No recent news":"—")+"</td>")+'<td class="n">'+(cnt[k]||"")+'</td><td>'+(G.admin?'<a class="rm" href="'+esc(issueUrl("remove",w.name))+'" target="_blank" rel="noopener noreferrer" title="Opens a pre-filled GitHub issue">Remove</a>':"")+"</td></tr>"}).join(""):'<tr><td colspan="6">'+(ws.length?(fo&&!ui.wq?"None of the names you follow is on the watchlist.":"No name matches."):LS.wl==="err"&&!D.wl?loadErrHTML("wl","span"):(D.wl===null?"Loading…":"The watchlist is empty."))+"</td></tr>";
 }
 
 /* ---------- data ---------- */
@@ -47,4 +52,4 @@ function loadDopStats(){
   getJSON("feed/dop-stats.json").then(function(d){if(!d||typeof d.dops!=="object")throw new Error("bad dop-stats");D.dst=d},function(){D.dst=false}).catch(function(){D.dst=false}).then(function(){if(ui.r&&ui.r.v==="home")renderHome();else if(ui.r&&(ui.r.v==="watch"||ui.r.v==="dop"))renderList(ui.r)});
 }
 
-export { wlNames, hintTxt, findName, issueUrl, renderWatchPanel, dopStatLine, loadDopStats };
+export { awActive, awardSlugs, awLine, wlNames, hintTxt, findName, issueUrl, renderWatchPanel, dopStatLine, loadDopStats };

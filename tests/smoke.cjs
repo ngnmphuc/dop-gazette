@@ -114,6 +114,35 @@ server.listen(0, async () => {
     check(await p.evaluate(() => document.getElementById("sq").value === "lighting" && document.getElementById("sfK").value === "Interview" && /Interview/.test(document.getElementById("sxActive").textContent)), "a #search?… link restores the query and filters");
     await p.goto(base + "#topic-tg-light"); await p.waitForTimeout(1500);
     check(await p.evaluate(() => /^#search\b/.test(location.hash) && document.getElementById("sxHub").hidden && !document.getElementById("sfRt") && !document.getElementById("sfRl")), "old gear/craft hub links open Search; no topic or relevance filters");
+    // Theme: dark by default whatever the system says; the button switches to light and the choice survives a reload
+    {
+      const tc = await b.newContext({ serviceWorkers: "block", viewport: { width: 1280, height: 900 }, colorScheme: "light" });
+      await tc.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
+      const tp = await tc.newPage(); watch(tp);
+      await tp.goto(base); await tp.waitForTimeout(700);
+      const t0 = await tp.evaluate(() => ({ th: document.documentElement.dataset.theme, bg: getComputedStyle(document.body).backgroundColor, btn: document.getElementById("themeBtn").getAttribute("aria-pressed") }));
+      check(t0.th === "dark" && t0.bg === "rgb(18, 19, 20)" && t0.btn === "true", `dark by default on a light system (${t0.th}, ${t0.bg})`);
+      await tp.click("#themeBtn"); await tp.reload(); await tp.waitForTimeout(500);
+      const t1 = await tp.evaluate(() => ({ th: document.documentElement.dataset.theme, bg: getComputedStyle(document.body).backgroundColor }));
+      check(t1.th === "light" && t1.bg === "rgb(255, 255, 255)", `Light chosen with the button stays after a reload (${t1.th})`);
+      await tp.click("#themeBtn"); await tp.waitForTimeout(200);
+      check(await tp.evaluate(() => document.documentElement.dataset.theme === "dark" && localStorage.getItem("dopGazette.theme") === null), "the button switches back to dark");
+      await tc.close();
+    }
+    // Award season (scripts/award-watch.mjs): nominees of a camera prize under way carry their prize in the watchlist,
+    // and the "Award season" chip keeps their stories and names only
+    {
+      const wlj = JSON.parse(fs.readFileSync(path.join(ROOT, "data/watchlist.json"), "utf8"));
+      const now = Date.now(), act = wlj.names.filter((w) => (w.aw || []).some((r) => Date.parse(r.from) <= now && now <= Date.parse(r.to) + 864e5));
+      if (act.length) {
+        await go("watchlist", 1500);
+        const has = await p.evaluate(() => !!document.getElementById("wAw"));
+        await p.click("#wAw"); await p.waitForTimeout(700);
+        const aw = await p.evaluate(() => ({ rows: document.querySelectorAll("#watchBody tr").length, lines: document.querySelectorAll("#watchBody .awl").length, sub: document.getElementById("listSub").textContent }));
+        check(has && aw.rows === aw.lines && aw.rows > 0 && /award season/.test(aw.sub), `Watchlist › Award season: ${aw.rows} names, each with its prize`);
+        await p.click("#wAw"); await p.waitForTimeout(300);
+      } else check(true, "Watchlist › Award season: no camera prize under way in this data", "warning");
+    }
     // Pipeline health tab in Sources
     await go("sources-health", 1800);
     const hl = await p.evaluate(() => ({ box: !document.getElementById("healthBox").hidden, main: document.getElementById("scopeMain").hidden, badge: !!document.querySelector("#healthBox .badge"), h1: document.getElementById("scopeH1").textContent }));

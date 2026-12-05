@@ -235,6 +235,10 @@ if(!reduce)setInterval(function(){if(G.tkHold||document.hidden)return;G.tkIdx++;
 setInterval(renderChrome,30000);
 
 /* ---------- install as an app ---------- */
+// Theme: dark by default (index.html sets data-theme before the first paint); the button switches and remembers
+function themeShow(){var dark=document.documentElement.getAttribute("data-theme")!=="light",b=$("themeBtn");if(b){b.textContent=dark?"Dark":"Light";b.setAttribute("aria-pressed",String(dark));b.setAttribute("aria-label",dark?"Dark mode on: switch to light":"Light mode on: switch to dark")}var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute("content",dark?"#121314":"#A3132B")}
+$("themeBtn").addEventListener("click",function(){var light=document.documentElement.getAttribute("data-theme")!=="light";document.documentElement.setAttribute("data-theme",light?"light":"dark");try{if(light)localStorage.setItem("dopGazette.theme","light");else localStorage.removeItem("dopGazette.theme")}catch(e){}themeShow()});
+themeShow();
 window.addEventListener("beforeinstallprompt",function(e){e.preventDefault();G.installEvt=e;$("install").hidden=false});
 window.addEventListener("appinstalled",function(){G.installEvt=null;$("install").hidden=true;toast("DoP Gazette is installed on this device.")});
 $("install").addEventListener("click",function(){
@@ -279,6 +283,7 @@ document.addEventListener("click",function(e){
     remindBackup();return;
   }
   if(e.target.closest&&e.target.closest("#wFol")){ui.wfol=!ui.wfol;ui.lim=PAGE;renderList(ui.r)}
+  if(e.target.closest&&e.target.closest("#wAw")){ui.waw=!ui.waw;ui.lim=PAGE;renderList(ui.r)}
 });
 // A reminder to export a backup once 10 or more saved stories and followed names live only in this browser
 function remindBackup(){

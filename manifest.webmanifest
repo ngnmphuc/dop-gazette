@@ -9,8 +9,8 @@
  "scope": "./",
  "display": "standalone",
  "orientation": "any",
- "background_color": "#FFFFFF",
- "theme_color": "#A3132B",
+ "background_color": "#121314",
+ "theme_color": "#121314",
  "categories": ["news", "education", "entertainment"],
  "icons": [
   { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },

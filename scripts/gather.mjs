@@ -32,6 +32,7 @@ const NOW = new Date();
 const NOW_MS = NOW.getTime();
 const NOW_ISO = NOW.toISOString().replace(/\.\d{3}Z$/, "Z");
 const stats = { req: 0, ok: 0, fail: 0, raw: 0, errs: [], byVia: {} };
+const awardRun = { active: 0, names: [] }; // award-season names searched this run (runs.json "award")
 // Raw items left out this run, by reason (runs.json "rej"; Pipeline health turns these into a duplicate rate and a
 // rejection breakdown). "seen" = already gathered (duplicates), "blocked" = blocked domain or republisher.
 const rej = { blocked: 0, junk: 0, seen: 0, old: 0, deal: 0, notCine: 0 };
@@ -377,6 +378,27 @@ function searchTasks() {
     if (local.length) {
       const h = local[(state.cur.cycle || 0) % local.length];
       tasks.push(T(label + " (" + h.lang + ")", () => gnews('"' + h.q + '" when:60d', { label: label + " (" + h.lang + ")", loc: h, lang: h.lang, qname: w.name })));
+    }
+  }
+  // Award season (scripts/award-watch.mjs): nominees and winners of a cinematography prize whose festival or awards
+  // is under way are searched first, L.awardPerRun names a run in turn (on top of the rotation above), with the
+  // film's title so the press about the nominated work is found too; newest week only, then 14 days.
+  const inWindow = (w) => (w.aw || []).filter((r) => Date.parse(r.from) <= NOW_MS && NOW_MS <= Date.parse(r.to + "T23:59:59Z"));
+  const awardNames = WATCH.filter((w) => inWindow(w).length && !nm.pick.includes(w));
+  const aw = rotate(awardNames, state.cur.award || 0, L.awardPerRun ?? 6);
+  state.cur.award = aw.next;
+  awardRun.active = awardNames.length;
+  for (const w of aw.pick) {
+    state.nameChecked[w.id] = NOW_ISO;
+    const films = [...new Set(inWindow(w).map((r) => r.film).filter(Boolean))].slice(0, 2);
+    const label = "Award: " + w.name;
+    const q = '"' + w.name + '" (' + ['cinematographer', 'cinematography', ...films.map((f) => '"' + f + '"')].join(" OR ") + ")";
+    awardRun.names.push(w.name);
+    tasks.push(T(label, async () => (engineOk("bing") ? bing(q, { label, qname: w.name }).catch(() => gnews(q + " when:14d", { label, qname: w.name })) : gnews(q + " when:7d", { label, qname: w.name }))));
+    const local = (w.hints || []).map(hintLocale).filter(Boolean);
+    if (local.length) {
+      const h = local[(state.cur.cycle || 0) % local.length];
+      tasks.push(T(label + " (" + h.lang + ")", () => gnews('"' + h.q + '" when:14d', { label: label + " (" + h.lang + ")", loc: h, lang: h.lang, qname: w.name })));
     }
   }
   return tasks;
@@ -1189,6 +1211,7 @@ const run = {
   feedsFound: autoFound,
   img: imgNew + imgOld,
   imgSkip: imgSkipped || undefined,
+  award: awardRun.names.length ? { active: awardRun.active, searched: awardRun.names } : undefined,
   tr: trNew + trOld,
   gn: gnNew + gnOld,
   rej,
