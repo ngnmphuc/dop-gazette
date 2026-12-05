@@ -31,11 +31,23 @@ function renderSaved(){
 /* ---------- sources, log ---------- */
 function checked(v){var t=ts(v);return t?'<td class="tm">'+esc(when(t))+"</td>":'<td class="na">Not yet</td>'}
 function badge(t,cls){return'<span class="badge '+(cls||"")+'"><i></i>'+esc(t)+"</span>"}
-function healthBadge(h){
-  if(!h||!h.lastTry)return badge("Not run yet");
-  if(h.ok)return badge("Working","good");
-  if((h.fails||0)>=4)return badge("Resting","rest")+'<div class="sm">'+esc(h.lastErr||"")+"</div>";
-  return badge("Error","bad")+'<div class="sm">'+esc(h.lastErr||"")+"</div>";
+// Source status, in plain words: Healthy (read on the last attempt, a story in the last 14 days), Active (read, but
+// quieter), Inactive (no story for 30 days, or never read yet), Temporarily failing (errors, retried later), Blocked
+// (the site refuses GitHub's servers: 401/403/451/520), Pending approval (found automatically, not approved yet),
+// Deprecated ("deprecated": true in config/gather.json)
+var ST_LABEL={healthy:["Healthy","good"],active:["Active","good"],inactive:["Inactive",""],failing:["Temporarily failing","rest"],blocked:["Blocked","bad"],pending:["Pending approval","rest"],deprecated:["Deprecated",""]};
+function sourceStatus(h,c){
+  if(c&&c.deprecated)return"deprecated";
+  if(c&&c.pending)return"pending";
+  if(!h||!h.lastTry)return"inactive";
+  var e=String(h.lastErr||""),et=h.errorType||"";
+  if(!h.ok)return(et==="http_403"||/\b(401|403|451|520|521)\b/.test(e))&&(h.consecutiveFailures||h.fails||0)>=2?"blocked":"failing";
+  var nw=ts(h.newest||h.lastOk),age=nw?(Date.now()-nw)/864e5:1e9;
+  return age<=14?"healthy":age<=30?"active":"inactive";
+}
+function healthBadge(h,c){
+  var k=sourceStatus(h,c),L=ST_LABEL[k];
+  return badge(L[0],L[1])+((k==="failing"||k==="blocked")&&h&&h.lastErr?'<div class="sm">'+esc(h.lastErr)+"</div>":"");
 }
 // Region from the site's country domain (example.co.uk → UK); generic domains (.com, .org…) show no region
 var TLD_REGION={uk:"UK",fr:"France",de:"Germany",it:"Italy",es:"Spain",pt:"Portugal",br:"Brazil",mx:"Mexico",ar:"Argentina",kr:"South Korea",jp:"Japan",cn:"China",tw:"Taiwan",hk:"Hong Kong",vn:"Vietnam",th:"Thailand",in:"India",au:"Australia",nz:"New Zealand",ca:"Canada",ie:"Ireland",nl:"Netherlands",be:"Belgium",dk:"Denmark",se:"Sweden",no:"Norway",fi:"Finland",pl:"Poland",cz:"Czechia",ru:"Russia",tr:"Turkey",at:"Austria",ch:"Switzerland",id:"Indonesia",ph:"Philippines",ir:"Iran",za:"South Africa",gr:"Greece",ro:"Romania",hu:"Hungary"};
@@ -80,6 +92,8 @@ function renderScope(){
   (cfg.sites||[]).forEach(function(s){var g=eng.gnews;rows.push({tier:s.core||(s.type||"craft")==="craft"?1:s.type==="tech"?4:3,name:s.name,kind:"Google News site search · "+scope(s.core,s.type),h:g?{lastTry:g.lastTry,ok:!g.fails,fails:g.fails,lastErr:g.lastErr,lastOk:g.lastOk}:null,url:"https://"+s.site,c:s,lim:"Read through the Google News fallback: the site has no feed that GitHub’s servers can read (blocked or refused, e.g. HTTP 403/520). Only headlines Google News indexes from the past "+(s.days||30)+" days; publication dates are Google’s. "})});
   (cfg.auto||[]).filter(function(f){return!f.blocked}).forEach(function(f){rows.push({tier:3,name:f.name,kind:"RSS found automatically"+(f.from?" · "+(FROM[f.from]||f.from):""),h:feeds[f.id],url:f.home||f.url,c:f,lim:"Approved feed found on the outlet’s home page; only stories with cinematography terms are kept. "})});
   (cfg.youtube||[]).forEach(function(c){var h=feeds[c.id];rows.push({tier:c.core?1:c.filter==="tech"?4:2,name:(h&&h.name)||c.name||"@"+c.handle,kind:"YouTube · "+scope(c.core,c.filter==="all"?"craft":c.filter==="tech"?"tech":"film"),h:h,c:c,lim:c.core?"":"Judged on the video title only (descriptions list crew credits under every clip). ",url:c.handle?"https://www.youtube.com/@"+c.handle:"https://www.youtube.com/channel/"+c.channelId})});
+  // Feeds found automatically that wait for the owner's approval (config/gather.json approvedFeeds): listed, not read
+  ((st.auto&&st.auto.pending)||cfg.pending||[]).forEach(function(f){if(!f||!f.name)return;rows.push({tier:3,name:f.name,kind:"RSS found automatically · waiting for approval",h:null,url:f.home||f.url,c:Object.assign({pending:true},f),lim:"Not read until the owner approves it. "})});
   var okN=rows.filter(function(r){return r.h&&r.h.ok}).length;
   $("gsCount").textContent=rows.length?okN+"/"+rows.length:"…";
   $("gsCount").closest("details").hidden=!rows.length&&D.fstate!==false;// hidden in the static page until it has rows
@@ -90,7 +104,7 @@ function renderScope(){
   var seenLang={};feedAll().forEach(function(x){var k=String(x.s||"").toLowerCase();if(!k||!x.l)return;(seenLang[k]||(seenLang[k]={}))[x.l]=1});
   function regionLang(r){var c=r.c||{},reg=c.region||regionOf(r.url),langs=[];if(c.lang)langs.push(c.lang);Object.keys(seenLang[String(r.name||"").toLowerCase()]||{}).forEach(function(l){if(langs.indexOf(l)<0)langs.push(l)});return[reg,langs.map(function(l){return LANG[l]||l}).join(", ")].filter(Boolean).join(" · ")||"—"}
   function limits(r){var t=(r.lim||"")+(r.c&&r.c.note&&!/^Instagram/.test(r.c.note)?r.c.note+". ":""),e=r.h&&r.h.lastErr?String(r.h.lastErr):"";if(e&&r.h&&!r.h.ok)t+="Last attempt failed: "+e.slice(0,80)+(/\b(403|451|520|521|429)\b/.test(e)?" (the site refuses GitHub’s servers)":"")+". ";return t.trim()||"—"}
-  $("gsBody").innerHTML=rows.length?rows.map(function(r){var u=safeUrl(r.url);return"<tr><td>"+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(r.name)+"</a>":esc(r.name))+"</td><td>"+esc(r.kind)+'</td><td class="sm">'+esc(TIER_LABEL[r.tier]||"")+'</td><td class="sm">'+esc(regionLang(r))+"</td><td>"+healthBadge(r.h)+"</td>"+checked(r.h&&r.h.lastOk)+'<td class="n">'+(r.h&&r.h.n?r.h.n:"")+'</td><td class="sm lim">'+esc(limits(r))+"</td></tr>"}).join(""):'<tr><td colspan="6">'+(D.fstate===false?"Could not load source status.":"Loading…")+"</td></tr>";
+  $("gsBody").innerHTML=rows.length?rows.map(function(r){var u=safeUrl(r.url);return"<tr><td>"+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(r.name)+"</a>":esc(r.name))+"</td><td>"+esc(r.kind)+'</td><td class="sm">'+esc(TIER_LABEL[r.tier]||"")+'</td><td class="sm">'+esc(regionLang(r))+"</td><td>"+healthBadge(r.h,r.c)+"</td>"+checked(r.h&&r.h.lastOk)+'<td class="n">'+(r.h&&r.h.n?r.h.n:"")+'</td><td class="sm lim">'+esc(limits(r))+"</td></tr>"}).join(""):'<tr><td colspan="6">'+(D.fstate===false?"Could not load source status.":"Loading…")+"</td></tr>";
   var tried=st.auto&&st.auto.tried?st.auto.tried:{};
   // New RSS feeds wait for the owner's approval (config/gather.json approvedFeeds) before they are read
   function readingHost(d){return(cfg.auto||[]).some(function(f){return host(f.home||f.url)===d})}
@@ -114,4 +128,4 @@ function renderLog(){
   }).join("");
 }
 
-export { renderHealth, errType, renderSaved, checked, badge, healthBadge, renderScope, renderLog };
+export { sourceStatus, renderHealth, errType, renderSaved, checked, badge, healthBadge, renderScope, renderLog };

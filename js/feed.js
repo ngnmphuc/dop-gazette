@@ -213,7 +213,7 @@ function renderHome(){
     // While the first file loads: grey placeholders in the shape of the page (skeleton), not an empty page
     $("hero").innerHTML=loaded?'<p class="empty">'+(conn==="off"?"Could not load stories. Check your connection and reopen the page.":"No stories yet. The first gather run will bring them here.")+"</p>":'<div class="hskel" role="status" aria-label="Loading stories"><span class="sk-pic"></span><span class="sk-l"></span><span class="sk-l"></span><span class="sk-l s"></span></div>';
     // The static snapshot of the newest stories (written at build time) stays until the data is here
-    $("subs").innerHTML="";if(loaded)$("homeList").innerHTML="";$("trendH").hidden=true;$("latestH").hidden=!!$("homeList").querySelector(".snap")?false:true;more.hidden=true;hide();return;
+    $("subs").innerHTML="";if(loaded)$("homeList").innerHTML="";$("trendH").hidden=true;$("latestH").hidden=true;more.hidden=true;hide();return;
   }
   var Q=F.filter(function(x){return!isLowQ(x)}),T=trending(Q),used=new Set();
   // 1–2: fewer than 5 stories covered by several outlets: the best-ranked single stories of the last days fill the rest

@@ -293,7 +293,7 @@ function showText(x,r,quiet){
 // Editorial brief: what the site knows about a story whose text cannot be shown (paywall, bot wall, truncated
 // page): source, type, dates, cinematographers named, gear and topic labels (links to the hubs). No invented text.
 function briefHTML(x){
-  var t=ts(x.p),rows=[["Source",esc(x.s||host(x.u)||"")],["Type",esc(x.k||"News")],["Published",t?esc(dmy(new Date(t))):""],["Cinematographers",(x.n||[]).map(function(n){return'<a href="#dop-'+slug(n)+'">'+esc(n)+"</a>"}).join(", ")],["Labels",(x.tg||[]).filter(function(g){return TECH_LABEL[g]&&g!=="dop"}).map(function(g){return'<a href="#topic-tg-'+esc(g)+'">'+esc(TECH_LABEL[g])+"</a>"}).join(" · ")]].filter(function(r){return r[1]});
+  var t=ts(x.p),rows=[["Source",esc(x.s||host(x.u)||"")],["Type",esc(x.k||"News")],["Published",t?esc(dmy(new Date(t))):""],["Cinematographers",(x.n||[]).map(function(n){return'<a href="#dop-'+slug(n)+'">'+esc(n)+"</a>"}).join(", ")],["Why it is here",{core:"From a cinematography source",craft:"Craft source, about the image",term:"A cinematography term in the headline or summary",dop:"Names a tracked cinematographer",gear:"Cinema gear or technique",film:"Film press (general film news)",other:"Matched the cinematography filter"}[x.w]||""],["Labels",(x.tg||[]).filter(function(g){return TECH_LABEL[g]&&g!=="dop"}).map(function(g){return'<a href="#topic-tg-'+esc(g)+'">'+esc(TECH_LABEL[g])+"</a>"}).join(" · ")]].filter(function(r){return r[1]});
   return'<dl class="rd-brief"><dt class="rd-brief-h">Editorial brief</dt>'+rows.map(function(r){return"<div><dt>"+r[0]+"</dt><dd>"+r[1]+"</dd></div>"}).join("")+"</dl>";
 }
 function showFail(x,e){

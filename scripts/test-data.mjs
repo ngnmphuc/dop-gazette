@@ -50,8 +50,11 @@ for (const f of dayFiles) {
     if (x.p && Date.parse(x.p) > Date.now() + 2 * 864e5) warn(`${x.id}: publication date in the future (${x.p})`);
     if (x.p && x.at && Date.parse(x.p) > Date.parse(x.at) + 2 * 864e5) warn(`${x.id}: published after it was collected`);
     const k = (x.s || "") + "|" + String(x.te || x.t).toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
-    if (titles.has(k) && titles.get(k).m === x.m) warn(`same title from the same source: ${x.id} and ${titles.get(k).id} (“${(x.te || x.t).slice(0, 60)}”)`);
-    titles.set(k, { id: x.id, m: x.m });
+    // A likely duplicate: same source, same title, same medium, published within two days (a weekly show reusing
+    // its title, e.g. a recurring live stream, is not a duplicate)
+    const pt = Date.parse(x.p || x.at || "") || 0, prev = titles.get(k);
+    if (prev && prev.m === x.m && Math.abs(prev.t - pt) < 2 * 864e5) warn(`same title from the same source: ${x.id} and ${prev.id} (“${(x.te || x.t).slice(0, 60)}”)`);
+    titles.set(k, { id: x.id, m: x.m, t: pt });
   }
 }
 
@@ -113,7 +116,7 @@ if (six) {
       // Every record carries what the 6 search filters and 3 sort orders read: type, relevance, source, date (p or d)
       for (const k of ["k", "rl", "s"]) if (typeof e[k] !== "string" || !e[k]) fail(`search/${m}.json: ${e.id} has no ${k} (a search filter needs it)`);
       if (e.rl && !RL.has(e.rl)) fail(`search/${m}.json: ${e.id} has unknown relevance ${e.rl}`);
-      if (e.cf !== undefined && !(Number.isInteger(e.cf) && e.cf >= 0 && e.cf <= 100)) fail(`search/${m}.json: ${e.id} has a confidence outside 0–100 (${e.cf})`);
+      if (e.why !== undefined && !(Array.isArray(e.why) && e.why.every((w) => typeof w === "string"))) fail(`search/${m}.json: ${e.id} has malformed reasons (why)`);
       for (const t of e.rt || []) if (!RT.has(t)) fail(`search/${m}.json: ${e.id} has unknown topic ${t}`);
     }
   }

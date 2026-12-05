@@ -12,7 +12,7 @@ import fs from "node:fs/promises";
 import crypto from "node:crypto";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { researchTags, relevanceOf, sourceIndex, tierOf, confidenceOf, REVIEW_BELOW } from "./lib/taxonomy.mjs";
+import { researchTags, relevanceOf, sourceIndex, tierOf, reasonsOf, fewSignals } from "./lib/taxonomy.mjs";
 import { loadOverrides, overrideOf, applyOverride } from "./lib/overrides.mjs";
 
 // INDEX_ROOT: another copy of the repository (tests)
@@ -100,8 +100,8 @@ export async function buildIndexes({ full = false } = {}) {
         if (rt.length) e.rt = rt;
         e.rl = relevanceOf(x, src, rt);
         e.tr = tierOf(x, src);
-        e.cf = confidenceOf(x, src, rt); // automatic labels: confidence 0–100
-        if (e.cf < REVIEW_BELOW) e.rv = 1; // low confidence: flagged for review on the site
+        e.why = reasonsOf(x, src, rt); // why it is here and labelled so (shown on the site; no score)
+        if (fewSignals(e.why)) e.rv = 1; // few signals: flagged on the site as unverified labels
         if (x.old) e.old = 1;
         m.set(x.id, e);
       }

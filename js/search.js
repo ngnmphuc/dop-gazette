@@ -175,7 +175,10 @@ function sxRow(x,e){
   var html=rowHTML(x,true,false),lab=[];
   if(e.rl)lab.push('<span class="lab rl-'+esc(e.rl)+'">'+esc(RELEVANCE_LABEL[e.rl])+"</span>");
   // Automatic labels with little evidence behind them (found only by a search engine, no type word, no DoP named)
-  if(e.rv)lab.push('<span class="lab dim" title="Labels inferred with low confidence ('+esc(e.cf)+'/100): check the source">Unverified labels</span>');
+  // Why the story is here: what matched (no score). Few signals: marked as unverified labels
+  var W={"src-core":"cinematography source","src-craft":"craft source","src-tech":"gear source","src-film":"film press source",type:"type word in the headline",dop:"cinematographer named",term:"cinematography term",topic:"technical topic",manual:"corrected by hand",search:"found by a search engine"};
+  if(e.rv)lab.push('<span class="lab dim" title="Only weak signals matched: check the source">Unverified labels</span>');
+  if(e.why&&e.why.length)lab.push('<span class="lab dim why" title="Why this story is in the archive">Why: '+esc(e.why.map(function(w){return W[w]||w}).join(", "))+"</span>");
   (e.rt||[]).slice(0,4).forEach(function(k){if(RESEARCH_LABEL[k])lab.push('<a class="lab" href="#topic-rt-'+esc(k)+'">'+esc(RESEARCH_LABEL[k])+"</a>")});
   if(e.p&&e.d&&e.p!==e.d)lab.push('<span class="lab dim" title="Publication date from the source; archive date is when the gatherer found it">Published '+esc(dmy(new Date(e.p+"T12:00:00")))+" · collected "+esc(dmy(new Date(e.d+"T12:00:00")))+"</span>");
   if(!lab.length)return html;
