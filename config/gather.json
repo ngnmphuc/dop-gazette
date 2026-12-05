@@ -7,7 +7,7 @@
   "namesPerRun": 10,
   "awardPerRun": 6,
   "filmKeepDays": 365,
-  "feedsPerRun": 32,
+  "feedsPerRun": 40,
   "podsPerRun": 8,
   "ytPerRun": 18,
   "itunesPerRun": 2,
@@ -24,7 +24,7 @@
   "autoFeedsMax": 80,
   "translatePerRun": 40,
   "translateBackfill": 40,
-  "sitesPerRun": 5,
+  "sitesPerRun": 6,
   "resolveGooglePerRun": 30,
   "resolveGoogleBackfill": 25,
   "techPerRun": 2,
@@ -52,9 +52,9 @@
    "einpresswire.com",
    "marketwatch.com",
    "benzinga.com",
-    "digg.com",
-    "imdb.com"
-   ],
+   "digg.com",
+   "imdb.com"
+  ],
   "sourcePattern": "( on MSN| via Yahoo| via AOL| via Flipboard)$|^(MSN|Yahoo|Yahoo [A-Z][a-z]+|AOL|Flipboard|NewsBreak|Wisevoter|PR Newswire|GlobeNewswire|Business Wire|ACCESSWIRE|EIN Presswire|MarketWatch|Benzinga)$"
  },
  "general": [
@@ -522,6 +522,90 @@
    "url": "https://www.texasobserver.org/feed/",
    "type": "film",
    "lang": "en"
+  },
+  {
+   "id": "variety-asia",
+   "name": "Variety Asia",
+   "url": "https://variety.com/c/global/asia/feed/",
+   "type": "film",
+   "lang": "en"
+  },
+  {
+   "id": "thr-asia",
+   "name": "The Hollywood Reporter Asia",
+   "url": "https://www.hollywoodreporter.com/t/asia/feed/",
+   "type": "film",
+   "lang": "en"
+  },
+  {
+   "id": "variety-global",
+   "name": "Variety Global",
+   "url": "https://variety.com/c/global/feed/",
+   "type": "film",
+   "lang": "en"
+  },
+  {
+   "id": "screenanarchy",
+   "name": "ScreenAnarchy",
+   "url": "http://feeds.screenanarchy.com/sa-everything",
+   "type": "film",
+   "lang": "en"
+  },
+  {
+   "id": "cinema-escapist",
+   "name": "Cinema Escapist",
+   "url": "https://www.cinemaescapist.com/feed/",
+   "type": "film",
+   "lang": "en"
+  },
+  {
+   "id": "the-hindu-movies",
+   "name": "The Hindu (Movies)",
+   "url": "https://www.thehindu.com/entertainment/movies/feeder/default.rss",
+   "type": "film",
+   "lang": "en"
+  },
+  {
+   "id": "rappler-movies",
+   "name": "Rappler (Movies)",
+   "url": "https://www.rappler.com/entertainment/movies/feed/",
+   "type": "film",
+   "lang": "en"
+  },
+  {
+   "id": "eiga-com",
+   "name": "Eiga.com",
+   "url": "https://feeds.eiga.com/eiga_news.xml",
+   "type": "film",
+   "lang": "ja"
+  },
+  {
+   "id": "asian-film-awards",
+   "name": "Asian Film Awards Academy",
+   "url": "https://www.afa-academy.com/feed/",
+   "type": "film",
+   "lang": "en"
+  },
+  {
+   "id": "apsa",
+   "name": "Asia Pacific Screen Awards",
+   "url": "https://www.asiapacificscreenawards.com/feed",
+   "type": "film",
+   "lang": "en"
+  },
+  {
+   "id": "tuoitre-vanhoa",
+   "name": "Tuổi Trẻ (Văn hóa)",
+   "url": "https://tuoitre.vn/rss/van-hoa.rss",
+   "type": "film",
+   "lang": "vi"
+  },
+  {
+   "id": "thanhnien-giaitri",
+   "name": "Thanh Niên (Giải trí)",
+   "url": "https://thanhnien.vn/rss/giai-tri.rss",
+   "type": "film",
+   "lang": "vi"
   }
  ],
  "siteSearches": [
@@ -659,6 +743,31 @@
    "name": "Entertainment Weekly",
    "site": "ew.com",
    "days": 14,
+   "type": "film"
+  },
+  {
+   "name": "HanCinema",
+   "site": "hancinema.net",
+   "days": 30,
+   "type": "film"
+  },
+  {
+   "name": "Film Companion",
+   "site": "filmcompanion.in",
+   "days": 30,
+   "type": "film"
+  },
+  {
+   "name": "Cine21",
+   "site": "cine21.com",
+   "days": 30,
+   "type": "film",
+   "lang": "ko"
+  },
+  {
+   "name": "Film Business Asia",
+   "site": "filmbusinessasia.com",
+   "days": 30,
    "type": "film"
   }
  ],
