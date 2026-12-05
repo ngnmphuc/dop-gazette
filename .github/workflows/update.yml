@@ -29,8 +29,12 @@ permissions:
   contents: write
   issues: write # alert issue after two failed runs in a row (scripts/alert.sh)
 
+# Gather runs share one queue (only one writes the data branch at a time). Deploys from main have their own: in
+# the "gazette" queue a waiting push run was replaced by the next gather run (every 5 minutes during a live
+# ceremony), so the full deploy tests never ran. A deploy only reads the data branch; if it publishes gh-pages
+# with data a gather run has just replaced, the next gather run sees the fingerprint differ and republishes.
 concurrency:
-  group: gazette
+  group: ${{ github.event_name == 'push' && 'gazette-deploy' || 'gazette' }}
   cancel-in-progress: false
 
 jobs:
