@@ -102,11 +102,11 @@ server.listen(0, async () => {
       const t0 = Date.now();
       const fx = [1, 2, 3, 4].map((n) => ({ id: "fsertest00" + n, t: "Smoke check video " + n + " | Smoke Series " + n, u: "https://www.youtube.com/watch?v=smokeSer00" + n, s: "Smoke Channel", d: "youtube.com", p: new Date(t0 - n * 6e5).toISOString(), at: new Date(t0 - n * 6e5).toISOString(), k: "Video", m: "v", l: "en", v: "yt", f: "yt-smoke", sc: 0, cv: 4 }));
       // ...and a show posted again under the same title ("🔴 Live: Pro Colorist AMA" every other week)
-      const fy = [1, 2, 3].map((n) => ({ ...fx[0], id: "fsertest01" + n, t: "🔴 Live: Smoke AMA", u: "https://www.youtube.com/watch?v=smokeAMA00" + n, s: "Smoke Live", f: "yt-smoke-live", p: new Date(t0 - (30 + n) * 6e5).toISOString(), at: new Date(t0 - (30 + n) * 6e5).toISOString() }));
+      const fy = [1, 2, 3, 4].map((n) => ({ ...fx[0], id: "fseramat0" + n, t: "🔴 Live: Smoke AMA", u: "https://www.youtube.com/watch?v=smokeAMA00" + n, s: "Smoke Live", f: "yt-smoke-live", p: new Date(t0 - (30 + n) * 6e5).toISOString(), at: new Date(t0 - (30 + n) * 6e5).toISOString() }));
       overrides.set("/data/feed/latest.json", JSON.stringify(fx.concat(fy, lat)));
       await go("home", 300); await p.reload(); await p.waitForTimeout(1800);
       const ama = await p.evaluate(() => [...document.querySelectorAll("#homeList article h3 a")].filter((a) => /Smoke AMA/.test(a.textContent)).length);
-      check(ama <= 1, `Home: the same show posted three times under one title is one row (${ama})`);
+      check(ama <= 1, `Home: the same show posted four times under one title is one row (${ama}; one may sit in Watch & listen)`);
       const hs = await p.evaluate(() => { const rows = [...document.querySelectorAll("#homeList article h3 a")].filter((a) => /Smoke Series/.test(a.textContent)); const all = new Set([...document.querySelectorAll("#v-home a[href^='#read-fsertest'], #v-home a[href^='#videos-fsertest']")].map((a) => a.getAttribute("href").replace(/^#(read|videos)-/, ""))); const ser = document.querySelector("#homeList .ser"); return { rows: rows.length, all: all.size, sum: ser ? ser.querySelector("summary").textContent : "", li: ser ? ser.querySelectorAll("li a").length : 0 }; });
       check(hs.rows === 1 && hs.all === 4 && /Smoke Series/.test(hs.sum) && hs.li >= 2, `Home: a 4-part video series is one row with the other episodes under it (${hs.rows} row, "${hs.sum}", ${hs.li} listed, ${hs.all}/4 reachable)`);
       await go("videos", 1500);
