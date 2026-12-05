@@ -41,6 +41,7 @@ rc=$(run A)
 # The first run may save once (indexes rebuilt by this code); from here on the data branch must not move
 D0=$(ref data)
 P1=$(ref gh-pages)
+git -C "$W/remote.git" show gh-pages:data/film/index.json >/dev/null 2>&1 && ok "the published site always has data/film/index.json (empty before the film archive exists)" || bad "gh-pages has no data/film/index.json (the page would get a 404)"
 
 # B. same data again: nothing saved, nothing to publish
 rc=$(run B)
