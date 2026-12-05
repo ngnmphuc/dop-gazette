@@ -64,14 +64,17 @@ server.listen(0, async () => {
     check(await p.evaluate(() => !document.querySelector(".admin-el, #addForm, #adminExit, #domBody, a[href='#log']")), "owner-only tools are absent from the public page");
     // Admin mode adds them; Exit removes them again
     await p.goto(base + "?admin=1#watchlist"); await p.waitForTimeout(900);
-    check(await p.evaluate(() => !!document.querySelector("#addForm") && !!document.querySelector("#adminExit") && !!document.querySelector("#footLinks a[href='#log']")), "admin mode shows the owner tools");
+    check(await p.evaluate(() => !!document.querySelector("#addForm") && !!document.querySelector("#adminExit")), "admin mode shows the owner tools");
+    await go("sources-health", 1800);
+    check(await p.evaluate(() => !!document.querySelector("#healthBox #gLog")), "admin mode: the gather log sits in Sources › Pipeline health");
     await p.click("#adminExit"); await p.waitForTimeout(300);
     check(await p.evaluate(() => !document.querySelector(".admin-el, #addForm, #adminExit")), "Exit removes the owner tools");
     await go("home", 900);
     for (const r of ["films", "home-cinematography", "home-crafts", "home-reviews", "home-boxoffice", "home-tech", "videos", "latest", "watchlist", "tech", "festivals", "reels", "podcasts", "film", "search", "archive", "saved", "sources", "log", "archive-picks", "latest-bts", "latest-projects", "dop-roger-deakins"]) {
       await go(r);
       const hs = await h1();
-      check(hs.length === 1, `#${r}: one visible h1 (${hs.join(" | ") || "none"})`);
+      const all = await p.evaluate(() => document.querySelectorAll("h1").length);
+      check(hs.length === 1 && all === 1, `#${r}: one visible h1 and one in the document (${hs.join(" | ") || "none"}; ${all} in all)`);
     }
     // Every page shows its content (counts depend on what was gathered: warnings)
     for (const [r, sel, what] of [["home-tech", "#listBody .it", "Tech stories"], ["videos", "#rlFeed .vcard", "videos"], ["podcasts", "#podList .it, #podList li, #podList article", "podcast episodes"], ["home-cinematography", "#listBody .it", "Cinematography stories"], ["watchlist", "#watchBody tr", "watchlist names"]]) {
@@ -127,6 +130,11 @@ server.listen(0, async () => {
     // On top: what is trending (stories several outlets cover), then the latest news, newest first
     const tr = await p.evaluate(() => { const ts = [...document.querySelectorAll("#homeList .it time")].map((t) => Date.parse(t.getAttribute("datetime") || "") || 0).filter(Boolean); return { top: !document.getElementById("trendH").hidden && !!document.querySelector("#hero .it"), latest: !document.getElementById("latestH").hidden, ordered: ts.every((v, i) => !i || v <= ts[i - 1] + 6e4) }; });
     check(tr.top && tr.latest, "Home: Trending now on top, Latest news below");
+    check(tr.ordered, "Home: latest news newest first by effective time (publication capped at collection)");
+    // Low quality (short social prompts, machine-translated local search results) and republisher copies never lead
+    const lq = await p.evaluate(() => { const PROMPT = /^(?=[^"“‘]*$)(?=(?:\S+\s+){0,9}\S+\?$)(?=.*\byou(?:r|'re)?\b).*/i; const top = [...document.querySelectorAll("#hero h2, #subs h3, #hCraftList h3")].concat([...document.querySelectorAll("#homeList .it h3")].slice(0, 10)); return { prompt: top.filter((h) => PROMPT.test(h.textContent.trim())).map((h) => h.textContent.trim()), msn: [...document.querySelectorAll("#v-home .src, #v-home .trn a")].filter((a) => / on MSN$|^MSN$|^Yahoo/.test(a.textContent.replace(/\s*↗$/, "").trim())).length }; });
+    check(!lq.prompt.length, `Home: no social prompt in the Lead, Trending, Craft or top 10 latest${lq.prompt.length ? " (" + lq.prompt.join(" | ") + ")" : ""}`);
+    check(lq.msn === 0, "Home: no republisher copy (MSN, Yahoo) anywhere");
     // Six blocks and no story twice on Home
     const hb = await p.evaluate(() => { const ids = [...document.querySelectorAll("#v-home a[href^='#read-'], #v-home a[href^='#videos-']")].filter((a) => !a.closest(".trn") && !a.closest(".sp-st") && (a.closest("h2,h3") || a.closest(".latest") || a.classList.contains("vthumb"))).map((a) => [a.closest("article, li"), a.getAttribute("href").replace(/^#(read|videos)-/, "")]).filter((v, i, A) => A.findIndex((w) => w[0] === v[0] && w[1] === v[1]) === i).map((v) => v[1]); const dup = ids.filter((x, i) => ids.indexOf(x) !== i); return { dup: [...new Set(dup)], rule: !document.getElementById("leadRule").hidden, wire: [...document.querySelectorAll("#wireTabs button")].map((b) => b.textContent).join("|"), blocks: ["hCraft", "hSpot", "hWatch"].filter((id) => !document.getElementById(id).hidden) }; });
     check(hb.dup.length === 0, `Home: no story shown twice${hb.dup.length ? " (" + hb.dup.join(", ") + ")" : ""}`);
@@ -147,7 +155,7 @@ server.listen(0, async () => {
     // Cinematography holds the cinematography stream only; old addresses lead to the new pages
     await go("home-cinematography");
     check(await p.evaluate(() => !document.querySelector("#listBody .fzp") && document.querySelectorAll("#listBody .it").length > 0), "Cinematography has no film-press stories");
-    for (const [from, to] of [["latest-industry", "#home"], ["film", "#home"], ["home-news", "#home"], ["tech", "#home-tech"], ["latest-bts", "#home-bts"], ["reels", "#videos"], ["latest", "#home"]]) {
+    for (const [from, to] of [["log", "#sources-health"], ["gather-log", "#sources-health"], ["latest-industry", "#home"], ["film", "#home"], ["home-news", "#home"], ["tech", "#home-tech"], ["latest-bts", "#home-bts"], ["reels", "#videos"], ["latest", "#home"]]) {
       await go(from, 500);
       check((await p.evaluate(() => location.hash)).replace(/^#videos-.+/, "#videos") === to, `#${from} leads to ${to}`);
     }
@@ -328,7 +336,7 @@ server.listen(0, async () => {
       const rx = await p.evaluate((t) => { const d = new DOMParser().parseFromString(t, "application/xml"); return { err: !!d.querySelector("parsererror") || !t, rss: d.documentElement.nodeName === "rss" && d.documentElement.getAttribute("version") === "2.0", n: d.querySelectorAll("channel > item").length, ok: [...d.querySelectorAll("item")].every((i) => i.querySelector("title")?.textContent && /^https?:/.test(i.querySelector("link")?.textContent || "") && i.querySelector("guid")) }; }, xmlTxt);
       check(!rx.err && rx.rss && rx.n >= Math.min(50, JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/latest.json"), "utf8")).length) && rx.n <= 100 && rx.ok, `feed.xml is valid RSS 2.0 (${rx.n} items)`);
       await go("home", 600);
-      check(await p.evaluate(() => !!document.querySelector('head link[rel="alternate"][type="application/rss+xml"][href="feed.xml"]') && !!document.querySelector('footer a[href="feed.xml"]')), "feed.xml linked in the head and the footer");
+      check(await p.evaluate(() => !!document.querySelector('head link[rel="alternate"][type="application/rss+xml"][href="feed.xml"]') && ["rss.xml", "rss-interviews.xml", "rss-podcasts.xml", "rss-gear.xml"].every((f) => !!document.querySelector('footer a[href="' + f + '"]'))), "RSS linked in the head, and every RSS feed in the footer");
     }
     // Follow / Following, the "My followed DoPs" filter, the backup (with followedDops) and the backup reminder
     {
@@ -393,8 +401,29 @@ server.listen(0, async () => {
     check(!st.err, "no-JS page: no error sentence in the static page");
     check(st.emptyImg === 0, `no-JS page: no <img> without a source (${st.emptyImg})`);
     check(st.credits, "no-JS page: footer credits and repository link");
+    // Static HTML (before any script): one <h1> in the whole file, the snapshot newest first, nothing empty showing
+    {
+      const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
+      const h1 = (html.match(/<h1[\s>]/g) || []).length;
+      check(h1 === 1, `static index.html has exactly one <h1> (${h1})`);
+      const dts = [...html.matchAll(/snap-it"[^]*?<time datetime="([^"]+)"/g)].map((m) => Date.parse(m[1]));
+      check(dts.length >= 10 && dts.every((v, i) => !i || v <= dts[i - 1]), `static snapshot newest first (${dts.length} stories)`);
+      check(!/on MSN<|>MSN<\/span>|>Yahoo/.test(html), "static snapshot has no republisher copy");
+      const vis = html.replace(/<template[^]*?<\/template>/g, "");
+      const shownTables = [...vis.matchAll(/<details class="grp"(?![^>]*\bhidden\b)[^>]*>/g)].length;
+      check(shownTables === 0, `static: every table group starts hidden (${shownTables} shown)`);
+      // Cache busting: every module import carries the same ?v= as the page; the service worker's lists match the build
+      const v = (/js\/main\.js\?v=([\w-]+)/.exec(html) || [])[1] || "";
+      const jsDir = path.join(ROOT, "js"), mods = fs.readdirSync(jsDir).filter((f) => f.endsWith(".js"));
+      const bad = mods.flatMap((f) => [...fs.readFileSync(path.join(jsDir, f), "utf8").matchAll(/(?:from |import\()"\.\/([a-z]+\.js)(\?v=[\w-]+)?"/g)].filter((m) => m[2] !== "?v=" + v).map((m) => f + "→" + m[1]));
+      check(!!v && !bad.length && /css\/app\.css\?v=/.test(html), `every module import is stamped ?v=${v}${bad.length ? " (missing: " + bad.slice(0, 3).join(", ") + ")" : ""}`);
+      const sw = fs.readFileSync(path.join(ROOT, "sw.js"), "utf8");
+      const swMods = JSON.parse((/const MODULES = (\[[^\]]*\])/.exec(sw) || [])[1] || "[]"), swFiles = JSON.parse((/const SHELL_FILES = (\[[^\]]*\])/.exec(sw) || [])[1] || "[]");
+      check(swMods.slice().sort().join() === mods.map((f) => f.replace(/\.js$/, "")).sort().join() && swFiles.every((f) => fs.existsSync(path.join(ROOT, f))), `service worker precache matches the build (${swMods.length} modules, ${swFiles.length} files)`);
+      check(/<div class="player" id="player" hidden/.test(html) && !/Retry<\/button>/.test(vis) && !/>Loading the news/.test(vis), "static: player, Retry and loading lines hidden or absent");
+    }
     // Static snapshot: the newest stories as plain links, and the share pages they point to
-    const snapN = await np.evaluate(() => document.querySelectorAll("#homeList .snap li a[href]").length);
+    const snapN = await np.evaluate(() => document.querySelectorAll("#homeList .snap h3 a[href]").length);
     check(snapN >= 10 && snapN <= 15, `no-JS page: ${snapN} newest stories as plain links`);
     const snapHref = await np.evaluate(() => (document.querySelector("#homeList .snap a[href^='s/']") || {}).getAttribute?.("href") || "");
     if (snapHref) {
@@ -408,7 +437,7 @@ server.listen(0, async () => {
     if (snapHref) { const sp2 = await ctx.newPage(); await sp2.goto(base.replace(/index\.html$/, "") + snapHref); const okRead = await sp2.waitForFunction(() => /#read-/.test(location.hash) && document.getElementById("v-read") && !document.getElementById("v-read").hidden, null, { timeout: 8000 }).then(() => true, () => false); check(okRead, "share page opens the story in the site (" + sp2.url().replace(/^.*\//, "") + ")"); await sp2.close(); }
     for (const dirn of ["dop", "film"]) { const fsn = fs.existsSync(path.join(ROOT, dirn)) ? fs.readdirSync(path.join(ROOT, dirn)) : []; check(fsn.length > 0, `${dirn}/ share pages (${fsn.length})`); if (fsn.length) { const h = fs.readFileSync(path.join(ROOT, dirn, fsn[0]), "utf8"); check(/rel="canonical"/.test(h) && /og:url/.test(h) && new RegExp('url=\\.\\./#' + (dirn === "dop" ? "dop-" : "festival-")).test(h) && (dirn === "dop" ? /"Person"/ : /"Movie"/).test(h), `${dirn}/ share page: canonical, og, JSON-LD, redirect`); } }
     { const sm = fs.readFileSync(path.join(ROOT, "sitemap.xml"), "utf8"); const n = (sm.match(/<loc>/g) || []).length; check(n > 100 && /\/s\/f[0-9a-f]+\.html/.test(sm) && /\/dop\//.test(sm) && /\/film\//.test(sm), `sitemap.xml lists the share pages (${n} URLs)`); }
-    for (const f of ["rss-interviews.xml", "rss-podcasts.xml", "rss-gear.xml"]) { const t = fs.existsSync(path.join(ROOT, f)) ? fs.readFileSync(path.join(ROOT, f), "utf8") : ""; const n = (t.match(/<item>/g) || []).length; check(/^<\?xml/.test(t) && /<rss version="2.0"/.test(t) && n > 0 && !/&(?!amp;|lt;|gt;|quot;|apos;|#)/.test(t), `${f} is RSS 2.0 (${n} items)`); }
+    for (const f of ["rss.xml", "rss-interviews.xml", "rss-podcasts.xml", "rss-gear.xml"]) { const t = fs.existsSync(path.join(ROOT, f)) ? fs.readFileSync(path.join(ROOT, f), "utf8") : ""; const n = (t.match(/<item>/g) || []).length; check(/^<\?xml/.test(t) && /<rss version="2.0"/.test(t) && n > 0 && !/&(?!amp;|lt;|gt;|quot;|apos;|#)/.test(t), `${f} is RSS 2.0 (${n} items)`); }
     } // end of the full-only checks
     // Phone and tablet widths (360, 390, 768 px): no sideways scrolling, and no element sticking out of the screen
     // outside its own scroll box

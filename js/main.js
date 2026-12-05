@@ -163,6 +163,8 @@ document.addEventListener("keydown",function(e){
 });
 // DoP page: All / Articles / Videos / Podcasts
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("button[data-dtab]");if(!b)return;ui.dtab=b.getAttribute("data-dtab");ui.lim=PAGE;renderView()});
+// (i) beside "Trending now": a tap opens or closes the explanation (hover and focus show it too)
+$("leadRule").addEventListener("click",function(){var b=$("leadRule");b.setAttribute("aria-expanded",String(b.getAttribute("aria-expanded")!=="true"))});
 // Home: latest wire filter (All / Cinematography / Film news)
 $("wireTabs").addEventListener("click",function(e){var b=e.target.closest("button[data-wire]");if(!b)return;ui.wire=b.getAttribute("data-wire");ui.lim=PAGE;renderHome()});
 // Home: more stories, then older days from the archive

@@ -8,7 +8,7 @@ import { loadSearchIndex, renderSearch } from "./search.js";
 import { festList, renderFestival, renderFestivals, renderFilms } from "./festivals.js";
 import { renderArticle, renderRead } from "./reader.js";
 import { renderPods, renderReels, rl, rlLeave } from "./media.js";
-import { renderLog, renderSaved, renderScope } from "./sources.js";
+import { renderSaved, renderScope } from "./sources.js";
 
 
 /* ---------- frame ---------- */
@@ -26,7 +26,7 @@ function navKey(){
   if(v==="festivals"||v==="festival")return"festivals";
   if(v==="films")return"films";
   if(v==="pods")return"podcasts";
-  return{reels:"videos",search:"search",saved:"saved",archive:"archive",picks:"archive",article:"archive",scope:"sources",log:"log"}[v]||"";
+  return{reels:"videos",search:"search",saved:"saved",archive:"archive",picks:"archive",article:"archive",scope:"sources"}[v]||"";
 }
 function renderNav(){
   var key=navKey(),sig=key+"#"+saved.length;
@@ -105,17 +105,23 @@ function parseHash(){
   if(CATS.some(function(c){return c[0]===h})||/^(photography|art|photo)/.test(h))return{v:"home",canon:"home"};
   if((m=/^dop-(.+)$/.exec(h)))return{v:"dop",p:m[1]};
   if((m=/^festival-(.+)$/.exec(h)))return{v:"festival",p:m[1]};
-  if(h==="sources-health"||h==="health"||h==="pipeline")return{v:"scope",p:"health",canon:h==="sources-health"?"":"sources-health"};
+  // The gather log lives in Sources › Pipeline health (old #log / #gather-log links open it there)
+  if(h==="sources-health"||h==="health"||h==="pipeline"||h==="log"||h==="gather-log"||h==="nhat-ky")return{v:"scope",p:"health",canon:h==="sources-health"?"":"sources-health"};
   // Editor's Picks (no longer updated) live in the Archive: old #picks links open it with that filter on
   if(h==="picks"||h==="archive-picks")return{v:"archive",picks:true,canon:h==="picks"?"archive-picks":""};
-  var simple={films:"films","trending-films":"films",podcasts:"pods",watchlist:"watch",festivals:"festivals",archive:"archive",saved:"saved",sources:"scope",methodology:"scope",log:"log",search:"search"};
+  var simple={films:"films","trending-films":"films",podcasts:"pods",watchlist:"watch",festivals:"festivals",archive:"archive",saved:"saved",sources:"scope",methodology:"scope",search:"search"};
   return simple[h]?{v:simple[h]}:{v:"home"};
 }
 function viewOf(v){return v==="latest"||v==="tech"||v==="watch"||v==="dop"?"list":v}
+// One <h1> in the document: each view's title is an h2[data-h1] in the static page; the view on screen gets it as
+// h1, the others go back to h2 (the reader writes its own h1, so there every title stays h2)
+function retag(el,tag){if(el.tagName===tag.toUpperCase())return el;var n=document.createElement(tag);Array.prototype.forEach.call(el.attributes,function(a){n.setAttribute(a.name,a.value)});while(el.firstChild)n.appendChild(el.firstChild);el.parentNode.replaceChild(n,el);return n}
+function promoteH1(v){document.querySelectorAll("[data-h1]").forEach(function(el){var on=v!=="read"&&!!el.closest("#v-"+v);retag(el,on?"h1":"h2")})}
 function renderView(){
   var r=ui.r,v=viewOf(r.v);
   // Hidden views are also inert: no Tab stops or screen-reader content behind the page in view
   VIEWS.forEach(function(x){var el=$("v-"+x),off=x!==v;el.hidden=off;if(off)el.setAttribute("inert","");else el.removeAttribute("inert")});
+  promoteH1(v);
   if(v!=="read"&&G.rdFor){G.rdFor="";$("readBox").innerHTML=""}// leaving the reader stops its video (podcasts keep playing in the player)
   if(v!=="reels")rlLeave();
   if(v==="festivals"||v==="films"||v==="festival"||v==="search"||(v==="list"&&r.v==="dop"))ensureFest();
@@ -132,8 +138,7 @@ function renderView(){
   else if(v==="archive")renderArchive();
   else if(v==="saved")renderSaved();
   else if(v==="scope")renderScope();
-  else renderLog();
-  var t={home:"",films:"Trending Films",latest:"All stories",tech:"Tech",reels:"Videos",pods:"Podcasts",festivals:"Festivals & Awards",picks:"Editor's Picks",search:"Search",archive:"Archive",saved:"Saved",scope:"Sources & Methodology",log:"Gather log",watch:"Watchlist"}[r.v];
+  var t={home:"",films:"Trending Films",latest:"All stories",tech:"Tech",reels:"Videos",pods:"Podcasts",festivals:"Festivals & Awards",picks:"Editor's Picks",search:"Search",archive:"Archive",saved:"Saved",scope:"Sources & Methodology",watch:"Watchlist"}[r.v];
   if(r.v==="latest"&&r.p)t=pillLabel(r.p);else if(r.v==="dop")t=findName(r.p);else if(r.v==="festival"){var e=festList().filter(function(x){return x.id===r.p})[0];t=e?e.edition:"Festivals & Awards"}else if(r.v==="article"){var a=D.arts.filter(function(x){return x.id===r.p})[0];t=a?a.title:""}else if(r.v==="read"){var fx=findFeed(r.p);t=fx?tt(fx):"Story"}
   document.title=t?t+" · The DoP Gazette":"The DoP Gazette";
 }

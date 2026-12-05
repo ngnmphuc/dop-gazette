@@ -24,6 +24,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="alternate" type="application/rss+xml" title="The DoP Gazette" href="feed.xml">
+<link rel="alternate" type="application/rss+xml" title="The DoP Gazette (rss.xml)" href="rss.xml">
 <link rel="alternate" type="application/rss+xml" title="The DoP Gazette: Interviews" href="rss-interviews.xml">
 <link rel="alternate" type="application/rss+xml" title="The DoP Gazette: Podcasts" href="rss-podcasts.xml">
 <link rel="alternate" type="application/rss+xml" title="The DoP Gazette: Gear &amp; Tech" href="rss-gear.xml">
@@ -41,7 +42,7 @@
 <noscript><p style="padding:16px;font:15px/1.5 sans-serif">The DoP Gazette needs JavaScript to show its stories. It gathers cinematography news (interviews, behind-the-scenes, masterclasses, podcasts, festivals and awards) from publications, podcasts and YouTube channels around the world, with a searchable archive. Source code and data: <a href="https://github.com/ngnmphuc/dop-gazette">github.com/ngnmphuc/dop-gazette</a>.</p></noscript>
 <div class="stripe" aria-hidden="true"></div>
 <div class="util"><div class="wrap">
-  <div class="u-l"><b id="uDate"></b><span id="uRun" aria-live="polite"><span class="skel" aria-hidden="true"></span><span class="vh">Loading the news</span></span><span class="sig" id="uSig" hidden><i class="tally" id="lamp" aria-hidden="true"></i><span id="uState"></span></span><span class="u-hide" id="uCount"></span></div>
+  <div class="u-l"><b id="uDate"></b><span id="uRun" aria-live="polite"><span class="skel" aria-hidden="true"></span></span><span class="sig" id="uSig" hidden><i class="tally" id="lamp" aria-hidden="true"></i><span id="uState"></span></span><span class="u-hide" id="uCount"></span></div>
   <div class="u-r"><button id="install" class="btn" type="button" hidden>Install app</button></div>
 </div></div>
 <header class="wrap brandrow">
@@ -49,16 +50,15 @@
   <p class="tagl">Cinematography news from around the world, gathered automatically from the press, podcasts and YouTube</p>
 </header>
 <nav class="nav" aria-label="Main"><div class="wrap nav-bar"><div class="nav-in" id="navIn"></div><div class="nav-util" id="navUtil"></div></div></nav>
-<div class="wrap" id="errWrap" hidden><div class="errbar" role="alert"><span><b id="errHead"></b> <span id="errMsg"></span></span><button type="button" class="btn" id="errRetry">Retry</button></div></div>
+<div class="wrap" id="errWrap" hidden><div class="errbar" role="alert"><span><b id="errHead"></b> <span id="errMsg"></span></span><button type="button" class="btn" id="errRetry"></button></div></div>
 <div class="wrap"><div class="ticker"><span class="tk-l">Newest</span><div class="tk" id="tk"></div></div></div>
 
 <main class="wrap">
   <section class="view" id="v-home" aria-labelledby="homeH1">
-    <h1 class="vh" id="homeH1">The DoP Gazette: cinematography and film news</h1>
+    <h1 class="vh" id="homeH1" data-h1>The DoP Gazette: cinematography and film news</h1>
     <nav class="pills" id="homePills" aria-label="Home sections"></nav>
-    <h2 class="box-h hsec" id="trendH" hidden><span>Trending now</span></h2>
+    <h2 class="box-h hsec" id="trendH" hidden><span>Trending now <button type="button" class="info" id="leadRule" hidden aria-describedby="leadTip" aria-label="How these stories are chosen">i</button><span class="tip" id="leadTip" role="tooltip">The stories the most outlets covered in the last 48 hours, then relevance to cinematography, then the newest. Each story is shown once, from its original outlet.</span></span></h2>
     <div class="top home-top"><div><div id="hero"></div><div class="subs" id="subs"></div></div></div>
-    <p class="lead-rule" id="leadRule" hidden>Lead and trending: the stories the most outlets covered in the last 48 hours, then relevance to cinematography, then the newest.</p>
     <section class="hblk" id="hCraft" hidden aria-labelledby="hCraftH"><h2 class="box-h hsec" id="hCraftH"><span>Craft &amp; technique</span><a href="#home-cinematography">Cinematography ›</a></h2><div class="cards" id="hCraftList"></div></section>
     <div class="wire-h"><h2 class="box-h hsec" id="latestH" hidden><span>Latest news</span></h2><div class="seg" id="wireTabs" role="group" aria-label="Latest news: show" hidden></div></div>
     <div id="homeList"></div>
@@ -69,7 +69,7 @@
 
   <section class="view" id="v-list" hidden inert>
     <nav class="pills" id="latestPills" aria-label="Home sections" hidden></nav>
-    <div class="pagehead"><h1 id="listTitle"></h1><span id="listSub"></span></div>
+    <div class="pagehead"><h2 data-h1 id="listTitle"></h2><span id="listSub"></span></div>
     <div id="listInfo" hidden></div>
     <div class="wpanel" id="watchPanel" hidden>
       <template class="admin-tpl"><div class="admin-el"><h2>Add a cinematographer</h2>
@@ -81,7 +81,7 @@
       <p class="msg" id="addMsg" role="status" hidden></p>
       <p class="note">Opens a pre-filled GitHub issue; click <b>Create</b>. Prefix <b>ko:</b>, <b>ja:</b>, <b>vi:</b>… for news in that language.</p></div></template>
       <p class="note"><span id="wlScope"></span></p>
-      <details class="grp" data-k="names"><summary><h3>All tracked cinematographers</h3><span class="n"><span id="watchCount">0</span><i class="tg" aria-hidden="true"></i></span></summary>
+      <details class="grp" data-k="names" hidden><summary><h3>All tracked cinematographers</h3><span class="n"><span id="watchCount">0</span><i class="tg" aria-hidden="true"></i></span></summary>
         <input id="wq" class="search wide" type="search" placeholder="Find a name…" aria-label="Find a name in the watchlist" autocomplete="off">
         <div class="tbl"><table><thead><tr><th>Name</th><th>Other spellings</th><th>Last checked</th><th>Latest story</th><th class="n">Stories</th><th></th></tr></thead><tbody id="watchBody"></tbody></table></div>
       </details>
@@ -98,12 +98,12 @@
   </section>
 
   <section class="view" id="v-films" hidden inert>
-    <div class="pagehead"><h1>Trending Films</h1><span id="filmsSub"></span></div>
+    <div class="pagehead"><h2 data-h1>Trending Films</h2><span id="filmsSub"></span></div>
     <div id="filmsBox" style="max-width:900px"></div>
   </section>
 
   <section class="view" id="v-festivals" hidden inert>
-    <div class="pagehead"><h1>Festivals &amp; Awards</h1><span id="festSub"></span></div>
+    <div class="pagehead"><h2 data-h1>Festivals &amp; Awards</h2><span id="festSub"></span></div>
     <div class="chips" id="festTier" aria-label="Feature film or television"></div>
     <div id="festLive"></div><div class="fwrap"><div><section class="fup" id="festUp" aria-label="Upcoming festivals and awards"></section><h2 class="box-h mt"><span>Line-ups</span></h2><div class="fgrid" id="festGrid"></div><div id="festNext"></div><section class="awn" id="festAwards" aria-label="Awards news"></section></div><aside><h2 class="box-h" style="margin-top:14px"><span>Camera prizes</span></h2><ul class="prizes" id="prizeAll"></ul><h2 class="box-h mt"><span>Festival news</span><a href="#home-news">News ›</a></h2><ol class="latest" id="festNews"></ol></aside></div>
   </section>
@@ -113,14 +113,14 @@
 
   <section class="view" id="v-article" hidden inert><div class="artwrap"><div id="artBox"></div><aside class="side" id="artSide"></aside></div></section>
   <section class="view" id="v-reels" hidden inert>
-    <div class="pagehead"><h1>Videos</h1><span id="rlSub"></span><div class="vmode" role="group" aria-label="Layout"><button type="button" id="rlGrid" aria-pressed="true">Grid</button><button type="button" id="rlTheater" aria-pressed="false">Theater</button></div></div>
+    <div class="pagehead"><h2 data-h1>Videos</h2><span id="rlSub"></span><div class="vmode" role="group" aria-label="Layout"><button type="button" id="rlGrid" aria-pressed="true">Grid</button><button type="button" id="rlTheater" aria-pressed="false">Theater</button></div></div>
     <div class="pills" id="rlChips" role="group" aria-label="Filter videos"></div>
     <div class="vstage" id="rlStage" hidden></div>
     <div class="vgrid" id="rlFeed"></div>
     <button type="button" class="more-btn" id="rlMore" hidden>Show more</button>
   </section>
   <section class="view" id="v-pods" hidden inert>
-    <div class="pagehead"><h1>Podcasts</h1><span id="podSub"></span></div>
+    <div class="pagehead"><h2 data-h1>Podcasts</h2><span id="podSub"></span></div>
     <div id="podResume"></div>
     <div class="tools"><div class="chips" id="podChips" aria-label="Filter by show"></div><input id="pq" class="search" type="search" placeholder="Find an episode…" aria-label="Find an episode" autocomplete="off"></div>
     <div id="podList"></div>
@@ -130,7 +130,7 @@
   <section class="view" id="v-read" hidden inert><div class="artwrap"><div id="readBox"></div><aside class="side" id="readSide"></aside></div></section>
 
   <section class="view" id="v-search" hidden inert>
-    <div class="pagehead"><h1 id="searchH1">Search</h1><span id="searchCount"></span></div>
+    <div class="pagehead"><h2 data-h1 id="searchH1">Search</h2><span id="searchCount"></span></div>
     <nav class="seg sx-tabs" aria-label="Archive tools"><a href="#search" aria-current="page">Search</a><a href="#archive">Browse by date</a></nav>
     <div class="sx-hub" id="sxHub" hidden></div>
     <div class="sx-box"><input id="sq" class="search wide" type="search" placeholder="Search cinematographers, directors, films, techniques, sources…" aria-label="Search the archive" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="sqSug" aria-expanded="false"><ul class="sx-sug" id="sqSug" role="listbox" aria-label="Suggestions" hidden></ul></div>
@@ -151,19 +151,18 @@
   </section>
 
   <section class="view" id="v-archive" hidden inert>
-    <div class="pagehead"><h1>Archive</h1><span id="archiveInfo"></span></div>
+    <div class="pagehead"><h2 data-h1>Archive</h2><span id="archiveInfo"></span></div>
     <nav class="seg sx-tabs" aria-label="Archive tools"><a href="#search">Search</a><a href="#archive" aria-current="page">Browse by date</a></nav>
     <div class="tools">
       <div class="chips" id="aMode" aria-label="Archive type"></div>
       <input id="aq" class="search" type="search" placeholder="Filter the days you've opened…" aria-label="Filter the opened days" autocomplete="off">
     </div>
     <div id="archiveNav"></div>
-    <p class="sub2">To search every day at once, use <a href="#search">Search</a>.</p>
     <div id="archiveList"></div>
   </section>
 
   <section class="view" id="v-saved" hidden inert>
-    <div class="pagehead"><h1>Saved</h1><span id="savedInfo"></span></div>
+    <div class="pagehead"><h2 data-h1>Saved</h2><span id="savedInfo"></span></div>
     <p class="sub2">Saved on this device.</p>
     <div class="bk"><button type="button" class="ghost" id="bkExport">Export backup</button><label class="ghost" for="bkFile">Import backup</label><input type="file" id="bkFile" accept="application/json,.json" class="vh"><button type="button" class="ghost" id="svMd">Export as Markdown</button><span class="msg" id="bkMsg" role="status" hidden></span></div>
     <input id="svq" class="search" type="search" placeholder="Search saved stories, notes and tags…" aria-label="Search saved stories" autocomplete="off">
@@ -172,12 +171,12 @@
   </section>
 
   <section class="view" id="v-scope" hidden inert>
-    <div class="pagehead"><h1 id="scopeH1">Sources</h1><span id="scopeSum"></span></div>
+    <div class="pagehead"><h2 data-h1 id="scopeH1">Sources</h2><span id="scopeSum"></span></div>
     <nav class="seg sx-tabs" aria-label="Sources"><a href="#sources" id="scTabS" aria-current="page">Sources</a><a href="#sources-health" id="scTabH">Pipeline health</a></nav>
     <div id="healthBox" hidden></div>
     <div id="scopeMain">
     <p class="sub2" id="engSum" hidden></p>
-    <details class="grp" data-k="feeds" open><summary><h3>Sources read directly</h3><span class="n"><span id="gsCount">0</span><i class="tg" aria-hidden="true"></i></span></summary>
+    <details class="grp" data-k="feeds" open hidden><summary><h3>Sources read directly</h3><span class="n"><span id="gsCount">0</span><i class="tg" aria-hidden="true"></i></span></summary>
       <div class="tbl"><table><thead><tr><th>Source</th><th>Type</th><th>Tier</th><th>Region / Language</th><th>Status</th><th>Last worked</th><th class="n">Stories</th><th>Notes / Limitations</th></tr></thead><tbody id="gsBody"></tbody></table></div>
     </details>
     <template class="admin-tpl"><details class="grp admin-el" data-k="domains"><summary><h3>New domains spotted</h3><span class="n"><span id="domCount">0</span><i class="tg" aria-hidden="true"></i></span></summary>
@@ -186,16 +185,12 @@
     </div>
   </section>
 
-  <section class="view" id="v-log" hidden inert>
-    <div class="pagehead"><h1>Gather log</h1><span>One row per run on GitHub Actions. Click a row for details.</span></div>
-    <div id="gLog" class="runs"></div>
-  </section>
 </main>
 
 <footer class="foot"><div class="wrap">
   <div><a class="logo" href="#home" aria-label="The DoP Gazette, home"><b>DoP</b><span>Gazette</span></a>
     <p class="fl-cred">Stories are gathered automatically from the press, podcasts and YouTube; texts and images belong to their original publishers. Festival data and posters come from Wikipedia and Wikidata. <a href="https://github.com/ngnmphuc/dop-gazette" rel="noopener">Source code on GitHub</a></p></div>
-  <nav class="fl-links" id="footLinks" aria-label="Archive and system"><a href="#archive">Archive</a><a href="#archive-picks">Editor’s Picks</a><a href="#sources">Sources</a><a href="feed.xml" type="application/rss+xml">RSS</a><template class="admin-tpl"><a href="#log" class="admin-el">Gather Log</a></template></nav>
+  <nav class="fl-links" id="footLinks" aria-label="Archive and system"><a href="#archive">Archive</a><a href="#archive-picks">Editor’s Picks</a><a href="#sources">Sources</a><span class="rss-l">RSS: <a href="rss.xml" type="application/rss+xml">All stories</a> · <a href="rss-interviews.xml" type="application/rss+xml">Interviews</a> · <a href="rss-podcasts.xml" type="application/rss+xml">Podcasts</a> · <a href="rss-gear.xml" type="application/rss+xml">Gear &amp; tech</a></span></nav>
 </div></footer>
 <div class="player" id="player" hidden>
   <div class="pl-meta"><a id="plTitle" href="#podcasts"></a><span id="plShow"></span><a class="pl-src" id="plSrc" href="#" target="_blank" rel="noopener noreferrer" hidden>Listen on the source ↗</a></div>
