@@ -3,7 +3,6 @@
 import { refresh, renderChrome, renderView } from "./router.js";
 import { wlNames } from "./watchlist.js";
 import { festList } from "./festivals.js";
-import { renderLog } from "./sources.js";
 var $=function(id){return document.getElementById(id)};
 var ALL="All",PAGE=40,POLL_MS=5*60000;
 var REPO="https://github.com/ngnmphuc/dop-gazette";
@@ -23,7 +22,7 @@ var KIND_LABEL={Interview:"Interview",Podcast:"Podcast",Video:"Video",BTS:"Behin
 var KMAP={"Phỏng vấn":"Interview","Dự án phim":"Project","Giải thưởng":"Awards","Phân tích":"Analysis","Tin":"News"};
 var LANG={en:"English",vi:"Vietnamese",fr:"French",es:"Spanish",pt:"Portuguese",it:"Italian",de:"German",ko:"Korean",ja:"Japanese",zh:"Chinese",pl:"Polish",ru:"Russian",tr:"Turkish",th:"Thai",id:"Indonesian",ar:"Arabic",nl:"Dutch",sv:"Swedish",cs:"Czech",hi:"Hindi"};
 var VIA={bing:"Bing News",gnews:"Google News",rss:"RSS",pod:"Podcast",yt:"YouTube",itunes:"Apple Podcasts"};
-var VIEWS=["home","list","films","festivals","festival","article","read","reels","pods","search","archive","saved","scope","log"];
+var VIEWS=["home","list","films","festivals","festival","article","read","reels","pods","search","archive","saved","scope"];
 var SAVE_KEY="dopGazette.saved.v1",ADMIN_KEY="dopGazette.admin";
 // NOT a security mechanism: owner mode only shows or hides tools in this browser. Anyone can turn it on; what it
 // links to (GitHub issues) is checked on GitHub's side (watchlist.yml acts only on issues opened by the repo owner).
@@ -80,7 +79,9 @@ function dayKey(t){var d=new Date(t);return d.getFullYear()+"-"+p2(d.getMonth()+
 function dayLabel(t){var d=new Date(t),y=new Date();y.setDate(y.getDate()-1);var s=fWd.format(d)+", "+fLong.format(d);return sameDay(d,new Date())?"Today · "+s:sameDay(d,y)?"Yesterday · "+s:s}
 function vnDayLabel(k){var p=k.split("-");return dayLabel(new Date(+p[0],+p[1]-1,+p[2],12).getTime())}
 function host(u){try{return new URL(u).hostname.replace(/^www\./,"")}catch(e){return""}}
-function ft(x){var p=ts(x.p),a=ts(x.at);return p&&(!a||p<=a+36e5)?p:a}
+// Effective time: the publication date, capped at the collection time (a date in the future is a time-zone slip);
+// with no publication date, the collection time
+function ft(x){var p=ts(x.p),a=ts(x.at);return p&&a?Math.min(p,a):p||a}
 function byFt(a,b){return ft(b)-ft(a)||(b.sc||0)-(a.sc||0)}
 function nk(x){if(x&&KMAP[x.k])x.k=KMAP[x.k];return x}
 function tt(x){return x.te||x.t}
@@ -131,17 +132,22 @@ function toggleSave(kind,id){
 function saveBtn(kind,id,big){var on=isSaved(kind,id);return'<button type="button" class="'+(big?"ghost":"sv")+'" data-save="'+kind+":"+esc(id)+'" aria-pressed="'+on+'" aria-label="Save this story for later">'+(on?"★ Saved":"☆ Save")+"</button>"}
 
 /* ---------- story data ---------- */
+// Republisher copies (MSN, Yahoo, AOL, Flipboard, NewsBreak) gathered before they were blocked: never shown.
+// Same list as config/gather.json "syndication" (tests/test-overrides.mjs checks they match).
+var SYND={domains:["msn.com","yahoo.com","aol.com","flipboard.com","newsbreak.com"],sourcePattern:"( on MSN| via Yahoo| via AOL)$|^(MSN|Yahoo|Yahoo [A-Z][a-z]+|AOL|Flipboard|NewsBreak)$"};
+var SYND_RE=new RegExp(SYND.sourcePattern);
+function isSynd(x){var d=String(x.d||"").toLowerCase().replace(/^www\./,"");return SYND.domains.some(function(b){return d===b||d.slice(-b.length-1)==="."+b})||SYND_RE.test(String(x.s||"").trim())}
 function feedAll(){
   var map=new Map();
   D.flatest.forEach(function(x){map.set(x.id,x)});
   Object.keys(D.fdays).forEach(function(k){(D.fdays[k]||[]).forEach(function(x){if(!map.has(x.id))map.set(x.id,x)})});
   // hid: hidden by a manual correction (config/overrides.json)
-  return Array.from(map.values()).filter(function(x){return!x.hid}).sort(byFt);
+  return Array.from(map.values()).filter(function(x){return!x.hid&&!isSynd(x)}).sort(byFt);
 }
 function findFeed(id){var all=feedAll();for(var i=0;i<all.length;i++)if(all[i].id===id)return all[i];var f=D.film||[];for(var j=0;j<f.length;j++)if(f[j].id===id)return f[j];return null}
 // General film news (data/film/latest.json): film outlets' stories that are not about cinematography. Kept apart:
 // shown only in the Film news blocks and page, never in the cinematography lists, Tech, Reels "All" or the ticker.
-function filmAll(){return(D.film||[]).filter(function(x){return!x.hid})}
+function filmAll(){return(D.film||[]).filter(function(x){return!x.hid&&!isSynd(x)})}
 function applyFilm(v){D.film=(Array.isArray(v)?v:[]).map(function(x){x=nk(x);x.fz=1;return x}).sort(byFt)}
 function wlFind(name){var k=norm(name).trim(),s=slug(name);return wlNames().filter(function(w){return slug(w.name)===s||norm(w.name)===k||(w.hints||[]).some(function(h){return norm(String(h).replace(/^[a-z]{2}(-[A-Za-z]{2})?:/,""))===k})})[0]||null}
 function festFilms(){var out=[];festList().forEach(function(e){(e.films||[]).forEach(function(f){out.push({e:e,f:f})})});return out}
@@ -205,7 +211,7 @@ function ensureScopeData(){
 }
 function ensureLogData(){
   if(logReq)return;logReq=true;
-  getJSON("feed/runs.json").then(function(v){if(!Array.isArray(v))throw new Error("bad");D.fruns=v;LS.log="ok"}).catch(function(){D.fruns=null;LS.log="err"}).then(function(){if(ui.r.v==="log")renderLog();else if(ui.r.v==="scope")renderView()});
+  getJSON("feed/runs.json").then(function(v){if(!Array.isArray(v))throw new Error("bad");D.fruns=v;LS.log="ok"}).catch(function(){D.fruns=null;LS.log="err"}).then(function(){if(ui.r.v==="scope")renderView()});
 }
 // Live award results (data/live.json, written every 5 minutes during a ceremony): fetched with the festivals, then
 // every minute while an event is live; the festival pages re-render when it changes
@@ -237,7 +243,7 @@ function homeBlocks(on){
     else if(el.dataset.errHidden){el.hidden=false;delete el.dataset.errHidden}
   });
 }
-function showLoadError(msg,partial){$("errHead").textContent=partial?"Some data could not be loaded.":"The news could not be loaded.";$("errMsg").textContent=msg;$("errWrap").hidden=false;if(!D.flatest.length)homeBlocks(false)}
+function showLoadError(msg,partial){$("errRetry").textContent="Retry";$("errHead").textContent=partial?"Some data could not be loaded.":"The news could not be loaded.";$("errMsg").textContent=msg;$("errWrap").hidden=false;if(!D.flatest.length)homeBlocks(false)}
 function hideLoadError(){$("errWrap").hidden=true;homeBlocks(true)}
 function loadAll(){
   var timer=setTimeout(function(){if(!loaded){conn="off";refresh();showLoadError("The server is taking too long to answer. Check your connection and try again.")}},10000);
@@ -291,7 +297,7 @@ function applyUpdate(){
       if(r[0].ok)applyFeed(r[0].v,true);
       refresh();
       if(ui.r.v==="scope"||ui.r.v==="watch"||ui.r.v==="dop")ensureScopeData();
-      if(ui.r.v==="log")ensureLogData();
+      if(ui.r.v==="scope"&&ui.r.p==="health"){logReq=false;ensureLogData()}
     });
   }).catch(function(){toast("Could not load the new stories. Try again in a moment.")});
 }
@@ -329,4 +335,4 @@ function bkCheck(d){
   return"";
 }
 
-export { ensureFest, META_KEY, metaAll, metaClean, metaPut, FOLLOW_KEY, BK_EXPORTED_KEY, BK_REMIND_KEY, followed, isFollowed, followedIds, toggleFollow, mergeFollowed, followBtn, loadLive, LS, STALE, LOAD_NAME, loadErrHTML, retryLoad, loadFilm, $, ALL, PAGE, POLL_MS, REPO, CATS, PILLS, isPill, pillLabel, catHref, catCrumb, TECH_TAGS, TECH_LABEL, KIND_LABEL, KMAP, LANG, VIA, VIEWS, SAVE_KEY, ADMIN_KEY, HOME_SVG, SEARCH_SVG, PLAY_SVG, D, ui, conn, loaded, seenF, fresh, saved, dayPromises, toastTimer, lastPoll, polling, reduce, G, esc, safeUrl, norm, slug, ts, p2, hm, fWd, fDay, fDayY, fLong, fMon, dm, dmy, sameDay, when, ago, timeShort, dayKey, dayLabel, vnDayLabel, host, ft, byFt, nk, tt, tx, fhay, catLabel, catKind, inCat, kindTxt, catOfItem, plural, loadSaved, storeSaved, isSaved, toggleSave, saveBtn, feedAll, findFeed, filmAll, applyFilm, wlFind, festFilms, toast, markFresh, getJSON, settle, applyFeed, scopeReq, logReq, ensureScopeData, ensureLogData, loadFest, homeBlocks, showLoadError, hideLoadError, loadAll, pendingIdx, offerUpdate, applyUpdate, poll, applyAdmin, BK_VERSION, bkMsg, bkCheck };
+export { SYND, isSynd, ensureFest, META_KEY, metaAll, metaClean, metaPut, FOLLOW_KEY, BK_EXPORTED_KEY, BK_REMIND_KEY, followed, isFollowed, followedIds, toggleFollow, mergeFollowed, followBtn, loadLive, LS, STALE, LOAD_NAME, loadErrHTML, retryLoad, loadFilm, $, ALL, PAGE, POLL_MS, REPO, CATS, PILLS, isPill, pillLabel, catHref, catCrumb, TECH_TAGS, TECH_LABEL, KIND_LABEL, KMAP, LANG, VIA, VIEWS, SAVE_KEY, ADMIN_KEY, HOME_SVG, SEARCH_SVG, PLAY_SVG, D, ui, conn, loaded, seenF, fresh, saved, dayPromises, toastTimer, lastPoll, polling, reduce, G, esc, safeUrl, norm, slug, ts, p2, hm, fWd, fDay, fDayY, fLong, fMon, dm, dmy, sameDay, when, ago, timeShort, dayKey, dayLabel, vnDayLabel, host, ft, byFt, nk, tt, tx, fhay, catLabel, catKind, inCat, kindTxt, catOfItem, plural, loadSaved, storeSaved, isSaved, toggleSave, saveBtn, feedAll, findFeed, filmAll, applyFilm, wlFind, festFilms, toast, markFresh, getJSON, settle, applyFeed, scopeReq, logReq, ensureScopeData, ensureLogData, loadFest, homeBlocks, showLoadError, hideLoadError, loadAll, pendingIdx, offerUpdate, applyUpdate, poll, applyAdmin, BK_VERSION, bkMsg, bkCheck };

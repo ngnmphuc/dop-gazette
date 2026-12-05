@@ -43,8 +43,12 @@ export async function buildIndexes({ full = false } = {}) {
   const days = (await fs.readdir(path.join(FEED, "days")).catch(() => [])).filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort();
   const ids = {}, months = {}, dops = {};
   const slug = (v) => String(v || "").replace(/[đĐ]/g, "d").replace(/[łŁ]/g, "l").normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-  // Same rule as the site (ft): the publication date, unless it is missing or later than the collection time
-  const when = (x) => { const p = Date.parse(x.p || ""), a = Date.parse(x.at || ""); return Number.isFinite(p) && (!Number.isFinite(a) || p <= a + 36e5) ? p : Number.isFinite(a) ? a : 0; };
+  // Same rule as the site (ft): the publication date capped at the collection time; the collection time when there is none
+  const when = (x) => { const p = Date.parse(x.p || ""), a = Date.parse(x.at || ""); return Number.isFinite(p) && Number.isFinite(a) ? Math.min(p, a) : Number.isFinite(p) ? p : Number.isFinite(a) ? a : 0; };
+  // Republisher copies (config/gather.json "syndication") stay out of Search and the DoP statistics
+  const SYND_DOMS = (cfg.syndication?.domains || []).map((d) => String(d).toLowerCase());
+  const SYND_SRC = cfg.syndication?.sourcePattern ? new RegExp(cfg.syndication.sourcePattern) : null;
+  const synd = (x) => { const d = String(x.d || "").toLowerCase().replace(/^www\./, ""); return SYND_DOMS.some((b) => d === b || d.endsWith("." + b)) || !!(SYND_SRC && SYND_SRC.test(String(x.s || "").trim())); };
   const here = path.dirname(fileURLToPath(import.meta.url));
   const ruleKey = sha([cfgText, await fs.readFile(path.join(ROOT, "config", "overrides.json"), "utf8").catch(() => ""), ...(await Promise.all(["build-indexes.mjs", "lib/taxonomy.mjs", "lib/classify.mjs", "lib/overrides.mjs"].map((f) => fs.readFile(path.join(here, f), "utf8").catch(() => ""))))].join("\u0000"));
   const CACHE = path.join(FEED, "index-cache.json");
@@ -79,7 +83,7 @@ export async function buildIndexes({ full = false } = {}) {
         if (!seenId.has(x.id)) { seenId.add(x.id); idl.push([x.id, day]); }
         const rule = overrideOf(OVR, x);
         if (rule) applyOverride(x, rule);
-        if (x.hid) continue; // hidden by an override: still found by id, not listed in Search or the DoP statistics
+        if (x.hid || synd(x)) continue; // hidden by an override (or a republisher copy): still found by id, not listed in Search or the DoP statistics
         if (Array.isArray(x.n) && !seenEv.has(x.id)) { seenEv.add(x.id); ev.push([x.id, when(x), x.te || x.t || "", [...new Set(x.n)]]); }
         if (m.has(x.id)) continue;
         const e = { id: x.id, t: x.t || "", d: day, s: x.s || x.d || "", k: x.k || "News" };

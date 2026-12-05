@@ -18,8 +18,14 @@ const httpUrl = (u) => { try { const x = new URL(u); return /^https?:$/.test(x.p
 
 const list = JSON.parse(fs.readFileSync(path.join(dir, "data/feed/latest.json"), "utf8"));
 const film = (() => { try { return JSON.parse(fs.readFileSync(path.join(dir, "data/film/latest.json"), "utf8")); } catch { return []; } })();
-const byTime = (a, b) => (Date.parse(b.p || b.at) || 0) - (Date.parse(a.p || a.at) || 0);
-const every = (() => { const m = new Map(); for (const x of list.concat(film)) if (x && x.id && !m.has(x.id)) m.set(x.id, x); return [...m.values()].sort(byTime); })();
+// Newest first by effective time (publication capped at collection), as on the site
+const eff = (x) => { const p = Date.parse(x.p || ""), a = Date.parse(x.at || ""); return Number.isFinite(p) && Number.isFinite(a) ? Math.min(p, a) : Number.isFinite(p) ? p : Number.isFinite(a) ? a : 0; };
+const byTime = (a, b) => eff(b) - eff(a);
+const GCFG = (() => { try { return JSON.parse(fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "..", "config", "gather.json"), "utf8")); } catch { return {}; } })();
+const SY_D = GCFG.syndication?.domains || [], SY_S = GCFG.syndication?.sourcePattern ? new RegExp(GCFG.syndication.sourcePattern) : null;
+const synd = (x) => { const d = String(x.d || "").toLowerCase().replace(/^www\./, ""); return SY_D.some((b) => d === b || d.endsWith("." + b)) || !!(SY_S && SY_S.test(String(x.s || "").trim())); };
+const cine = list.filter((x) => x && !x.hid && !synd(x)).sort(byTime);
+const every = (() => { const m = new Map(); for (const x of list.concat(film)) if (x && x.id && !x.hid && !synd(x) && !m.has(x.id)) m.set(x.id, x); return [...m.values()].sort(byTime); })();
 const item = (x) => {
   const own = SITE + "#read-" + x.id;
   const link = httpUrl(x.u) || own;
@@ -39,14 +45,15 @@ const item = (x) => {
 };
 // feed.xml keeps its old content (newest cinematography stories); the three topic feeds draw on both streams
 const FEEDS = [
-  ["feed.xml", "The DoP Gazette", "Cinematography news gathered automatically from the press, podcasts and YouTube.", list, MAX, () => true],
+  ["feed.xml", "The DoP Gazette", "Cinematography news gathered automatically from the press, podcasts and YouTube.", cine, MAX, () => true],
+  ["rss.xml", "The DoP Gazette", "Cinematography news gathered automatically from the press, podcasts and YouTube.", cine, MAX, () => true],
   ["rss-interviews.xml", "The DoP Gazette: Interviews", "Interviews, masterclasses and talks with cinematographers and filmmakers.", every, 50, (x) => /^(Interview|Masterclass)$/.test(x.k || "")],
   ["rss-podcasts.xml", "The DoP Gazette: Podcasts", "Podcast episodes on cinematography and filmmaking.", every, 50, (x) => x.m === "a" || x.k === "Podcast"],
-  ["rss-gear.xml", "The DoP Gazette: Gear & Tech", "Cameras, lenses, lighting, color and other cinematography technology.", list, 50, (x) => Array.isArray(x.tg) && x.tg.length > 0],
+  ["rss-gear.xml", "The DoP Gazette: Gear & Tech", "Cameras, lenses, lighting, color and other cinematography technology.", cine, 50, (x) => Array.isArray(x.tg) && x.tg.length > 0],
 ];
 for (const [file, title, about, src, max, keep] of FEEDS) {
   const L = src.filter((x) => x && x.id && x.t && !x.gn && keep(x)).slice(0, max);
-  const built = date(L[0] && (L[0].at || L[0].p)) || new Date().toUTCString();
+  const built = date(L[0] && L[0].at) || new Date().toUTCString();
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
 <channel>

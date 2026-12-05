@@ -17,6 +17,7 @@ import { parseFeed, looksLikeFeed, bingTarget, googleTarget, stripSourceSuffix, 
 import { hasStrong, hasFilm, kindOf, isPromo, isCinePodcast, nameMatcher, langOf, hintLocale, localeFor, hasSociety, junkTitle, junkUrl, FILM_DOMAINS, techTags, techStrong, isDeal, craftWords, isCineShow, RULES, FR, ruleAdjust } from "./lib/classify.mjs";
 import { loadOverrides, overrideOf, applyOverride } from "./lib/overrides.mjs";
 import { clusterStories } from "./lib/cluster.mjs";
+import { sourceIndex, tierOf } from "./lib/taxonomy.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const P = (...a) => path.join(ROOT, ...a);
@@ -234,7 +235,15 @@ const audioById = new Map();
 // Outlets the reader asked to leave out (config blockDomains), matched on domain or source name
 const BLOCK = (CFG.blockDomains || []).map((d) => String(d).toLowerCase().replace(/^www\./, ""));
 const BLOCK_NAMES = BLOCK.map((d) => d.split(".")[0]);
+// Republishers (MSN, Yahoo, AOL, Flipboard, NewsBreak): copies of other outlets' stories, never gathered
+const SYND_DOMS = (CFG.syndication?.domains || []).map((d) => String(d).toLowerCase());
+const SYND_SRC = CFG.syndication?.sourcePattern ? new RegExp(CFG.syndication.sourcePattern) : null;
+function syndicated(dom, src) {
+  const d = String(dom || "").toLowerCase().replace(/^www\./, "");
+  return SYND_DOMS.some((b) => d === b || d.endsWith("." + b)) || !!(SYND_SRC && SYND_SRC.test(String(src || "").trim()));
+}
 function blocked(dom, src) {
+  if (syndicated(dom, src)) return true;
   const d = String(dom || "").toLowerCase().replace(/^www\./, "");
   const s = norm(String(src || "")).replace(/[^a-z0-9]/g, "");
   return BLOCK.some((b) => d === b || d.endsWith("." + b)) || (s && BLOCK_NAMES.some((b) => s.startsWith(b)));
@@ -1033,7 +1042,11 @@ const latest = [...items, ...oldLatest]
   .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0) || Date.parse(b.p || 0) - Date.parse(a.p || 0))
   .slice(0, L.latest);
 // Story clusters (cl) over both streams, last 72 hours: "Related coverage" in the reader
-const nClusters = clusterStories([...latest, ...filmLatest], NOW_MS);
+// Representative of a cluster: the best source tier (taxonomy.mjs); republisher copies take no part
+const SRC_IX = sourceIndex(CFG);
+const both = [...latest, ...filmLatest];
+for (const x of both) if (syndicated(x.d, x.s)) { delete x.cl; delete x.cr; }
+const nClusters = clusterStories(both.filter((x) => !syndicated(x.d, x.s)), NOW_MS, 72, (x) => tierOf(x, SRC_IX.get(String(x.s || "").toLowerCase()) || null));
 console.log("Story clusters: " + nClusters);
 
 const index = await readJSON(path.join(FEED_DIR, "index.json"), { days: [] });

@@ -32,6 +32,11 @@
   "vnexpress.net",
   "dantri.com.vn"
  ],
+ "syndication": {
+  "note": "Republishers (Bing/Google News often list their copies): never gathered, and hidden on the site and in the indexes. The same list is in js/state.js (SYND); tests/test-overrides.mjs checks they match.",
+  "domains": ["msn.com", "yahoo.com", "aol.com", "flipboard.com", "newsbreak.com"],
+  "sourcePattern": "( on MSN| via Yahoo| via AOL)$|^(MSN|Yahoo|Yahoo [A-Z][a-z]+|AOL|Flipboard|NewsBreak)$"
+ },
  "general": [
   "cinematographer interview",
   "director of photography interview",

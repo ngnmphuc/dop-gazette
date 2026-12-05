@@ -22,6 +22,14 @@ const esc = (s) => clean(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace
 const json = (o) => JSON.stringify(o).replace(/</g, "\\u003c");
 const httpUrl = (u) => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ""; } catch { return ""; } };
 const read = (p, d) => { try { return JSON.parse(fs.readFileSync(path.join(dir, p), "utf8")); } catch { return d; } };
+// Effective time, as on the site (ft): the publication date capped at the collection time, else the collection time
+const eff = (x) => { const p = Date.parse(x.p || ""), a = Date.parse(x.at || ""); return Number.isFinite(p) && Number.isFinite(a) ? Math.min(p, a) : Number.isFinite(p) ? p : Number.isFinite(a) ? a : 0; };
+// Republisher copies and low-quality stories (the same rules as the site: js/state.js isSynd, js/feed.js isLowQ)
+const GCFG = (() => { try { return JSON.parse(fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "..", "config", "gather.json"), "utf8")); } catch { return {}; } })();
+const SY_D = (GCFG.syndication?.domains || []), SY_S = GCFG.syndication?.sourcePattern ? new RegExp(GCFG.syndication.sourcePattern) : null;
+const synd = (x) => { const d = String(x.d || "").toLowerCase().replace(/^www\./, ""); return SY_D.some((b) => d === b || d.endsWith("." + b)) || !!(SY_S && SY_S.test(String(x.s || "").trim())); };
+const PROMPT = /^(?=[^"“‘]*$)(?=(?:\S+\s+){0,9}\S+\?$)(?=.*\byou(?:r|'re)?\b).*/i;
+const lowQ = (x) => { const t = x.te || x.t || ""; return (PROMPT.test(t) && !(x.n || []).some((n) => t.includes(n))) || (!!x.te && (x.v === "bing" || x.v === "gnews") && /^Search \(/.test(x.f || "")); };
 const iso = (s) => { const t = Date.parse(s || ""); return Number.isFinite(t) ? new Date(t).toISOString() : ""; };
 // Same slug as the page's slug() in js/state.js: accents dropped, lower case, runs of other characters to "-"
 const slug = (s) => String(s || "").replace(/[đĐ]/g, "d").replace(/[łŁ]/g, "l").normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
@@ -69,7 +77,7 @@ const urls = [{ loc: SITE, freq: "hourly", pri: "1.0" }];
 // ---- stories of the last 30 days
 const now = Date.now(), since = now - DAYS * 864e5;
 const seen = new Map();
-const add = (x) => { if (x && safeId(x.id) && x.t && !seen.has(x.id)) { const t = Date.parse(x.p || x.at || ""); if (Number.isFinite(t) && t >= since && t <= now + 864e5) seen.set(x.id, x); } };
+const add = (x) => { if (x && safeId(x.id) && x.t && !x.hid && !synd(x) && !seen.has(x.id)) { const t = Date.parse(x.p || x.at || ""); if (Number.isFinite(t) && t >= since && t <= now + 864e5) seen.set(x.id, x); } };
 const daysDir = path.join(dir, "data/feed/days");
 const dayFiles = fs.existsSync(daysDir) ? fs.readdirSync(daysDir).filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().reverse() : [];
 for (const f of dayFiles) {
@@ -159,9 +167,22 @@ ${urls.map((u) => `  <url><loc>${esc(u.loc)}</loc>${u.last ? `<lastmod>${u.last.
 // ---- index.html: newest stories as plain links, and the JSON-LD block
 const ixPath = path.join(dir, "index.html");
 let ix = fs.readFileSync(ixPath, "utf8");
-const snap = read("data/feed/latest.json", []).filter((x) => x && safeId(x.id) && x.t).slice(0, SNAP);
+// The newest stories of both streams as on Home's latest news (no podcasts, Shorts, hidden, republisher or
+// low-quality stories, nothing over 7 days old), newest first by effective time, grouped by day like the page
+const snapAll = [...read("data/feed/latest.json", []), ...read("data/film/latest.json", [])];
+const snapSeen = new Set();
+const snap = snapAll.filter((x) => x && safeId(x.id) && x.t && !x.hid && !x.old && !synd(x) && !lowQ(x) && x.m !== "a" && x.k !== "Podcast" && !x.sh && eff(x) && now - eff(x) < 7 * 864e5 && !snapSeen.has(x.id) && snapSeen.add(x.id))
+  .sort((a, b) => eff(b) - eff(a)).slice(0, SNAP);
 const href = (x) => (seen.has(x.id) ? "s/" + x.id + ".html" : "#read-" + x.id);
-const snapHTML = snap.length ? `<ol class="snap">${snap.map((x) => `<li><a href="${esc(href(x))}">${esc(cut(x.te || x.t, 200))}</a> <span class="src">${esc(x.s || x.d || "")}${iso(x.p || x.at) ? " · " + iso(x.p || x.at).slice(0, 10) : ""}</span></li>`).join("")}</ol>` : "";
+const DAYS_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+const dayH = (t) => { const d = new Date(t); return DAYS_EN[d.getUTCDay()] + ", " + d.getUTCDate() + " " + MON[d.getUTCMonth()] + " " + d.getUTCFullYear(); };
+let lastDay = "", snapHTML = "";
+for (const x of snap) {
+  const t = eff(x), k = new Date(t).toISOString().slice(0, 10);
+  if (k !== lastDay) { snapHTML += `<h2 class="dayh">${esc(dayH(t))}</h2>`; lastDay = k; }
+  snapHTML += `<article class="it row wide noimg snap-it"><div><h3><a href="${esc(href(x))}">${esc(cut(x.te || x.t, 200))}</a></h3><div class="meta"><span class="src">${esc(x.s || x.d || "")}</span><time datetime="${new Date(t).toISOString()}">${String(new Date(t).getUTCHours()).padStart(2, "0")}:${String(new Date(t).getUTCMinutes()).padStart(2, "0")} UTC</time></div></div></article>`;
+}
+if (snapHTML) snapHTML = `<div class="snap">${snapHTML}</div>`;
 if (!ix.includes('<div id="homeList"></div>')) { console.error("build-static: #homeList not found in index.html"); process.exit(1); }
 ix = ix.replace('<div id="homeList"></div>', `<div id="homeList">${snapHTML}</div>`);
 const ld = { "@context": "https://schema.org", "@graph": [

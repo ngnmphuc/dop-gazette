@@ -79,6 +79,8 @@ jobs:
         run: node tests/test-overrides.mjs
       - name: Incremental indexes equal a full rebuild
         run: node tests/test-indexes.mjs
+      - name: Clusters, republishers and low-quality rules
+        run: node tests/test-cluster.mjs
       - name: Pipeline test (gather-run failure paths on a local copy; stop on failure)
         run: |
           git fetch -q origin data:refs/remotes/origin/data gh-pages:refs/remotes/origin/gh-pages

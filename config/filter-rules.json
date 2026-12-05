@@ -1,11 +1,46 @@
 {
-  "note": "Extra cinematography filter rules, read by scripts/lib/classify.mjs on top of the built-in lists. tier1: a match counts as a cinematography term (keeps the story from any source, adds the weight to its score). tier2: context words that only add their weight to the score. penalties: a headline matching the pattern gets the weight added to its score; a total at or below dropAt drops the story. version: raise it when the rules change (stories record it as cv; scripts/clean-feed.mjs re-judges stories with an older cv).",
+  "note": "Extra cinematography filter rules, read by scripts/lib/classify.mjs on top of the built-in lists. tier1: a match counts as a cinematography term (keeps the story from any source, adds the weight to its score). tier2: context words that only add their weight to the score. penalties: a headline matching the pattern gets the weight added to its score; a total at or below dropAt drops the story. version: raise it when the rules change (stories record it as cv; scripts/clean-feed.mjs re-judges stories with an older cv). A penalty below dropAt only lowers the score; the site also keeps low-quality stories (social prompts, machine-translated search results) out of the Lead, Trending and the top of Home (isLowQ in js/feed.js).",
   "version": 4,
   "dropAt": -5,
-  "tier1": { "weight": 3, "terms": ["focus puller", "first assistant camera", "camera assistant", "steadicam operator", "digital imaging technician"] },
-  "tier2": { "weight": 1, "terms": ["color grade", "colour grade", "color grading", "colour grading", "aspect ratio", "frame rate", "camera test", "lens test", "film stock"] },
+  "tier1": {
+    "weight": 3,
+    "terms": [
+      "focus puller",
+      "first assistant camera",
+      "camera assistant",
+      "steadicam operator",
+      "digital imaging technician"
+    ]
+  },
+  "tier2": {
+    "weight": 1,
+    "terms": [
+      "color grade",
+      "colour grade",
+      "color grading",
+      "colour grading",
+      "aspect ratio",
+      "frame rate",
+      "camera test",
+      "lens test",
+      "film stock"
+    ]
+  },
   "penalties": [
-    { "pattern": "\\b(coupon|promo code|discount code)s?\\b", "weight": -5, "why": "shopping codes" },
-    { "pattern": "\\b(horoscope|lottery results|crossword)\\b", "weight": -5, "why": "not film content" }
+    {
+      "pattern": "\\b(coupon|promo code|discount code)s?\\b",
+      "weight": -5,
+      "why": "shopping codes"
+    },
+    {
+      "pattern": "\\b(horoscope|lottery results|crossword)\\b",
+      "weight": -5,
+      "why": "not film content"
+    },
+    {
+      "pattern": "^(?=[^\"“‘]*$)(?=(?:\\S+\\s+){0,9}\\S+\\?$)(?=.*\\byou(?:r|'re)?\\b).*",
+      "weight": -3,
+      "why": "short social prompt addressed to the reader (\"What's your north star film?\")"
+    }
   ]
 }

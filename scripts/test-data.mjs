@@ -4,6 +4,7 @@
 //   node scripts/test-data.mjs <site dir> (a built site)
 import fs from "node:fs";
 import path from "node:path";
+import { loadOverrides, overrideOf } from "./lib/overrides.mjs";
 import { fileURLToPath } from "node:url";
 import { shapeErrors } from "./lib/validate-festivals.mjs";
 
@@ -26,7 +27,12 @@ for (const dir of ["feed", "film"]) {
 // 2. Daily archive: records, ids, dates
 const dayFiles = fs.existsSync(D("feed", "days")) ? fs.readdirSync(D("feed", "days")).filter((f) => f.endsWith(".json")).sort() : [];
 if (!dayFiles.length) fail("no archive days in data/feed/days");
-const byId = new Map(), titles = new Map();
+const byId = new Map(), titles = new Map(), unlisted = new Set();
+// Not listed in Search: hidden by an override, or a republisher copy (config/gather.json "syndication")
+const gc = json(path.join(ROOT, "config", "gather.json"), false) || {};
+const SD = gc.syndication?.domains || [], SS = gc.syndication?.sourcePattern ? new RegExp(gc.syndication.sourcePattern) : null;
+const synd = (x) => { const d = String(x.d || "").toLowerCase().replace(/^www\./, ""); return SD.some((b) => d === b || d.endsWith("." + b)) || !!(SS && SS.test(String(x.s || "").trim())); };
+const OVR = loadOverrides(ROOT);
 let records = 0;
 for (const f of dayFiles) {
   if (!/^\d{4}-\d{2}-\d{2}\.json$/.test(f)) { fail("bad day file name " + f); continue; }
@@ -37,6 +43,7 @@ for (const f of dayFiles) {
     if (!x || !ID.test(x.id || "")) { fail(f + ": story with a malformed id " + (x && x.id)); continue; }
     if (byId.has(x.id)) fail(`duplicate story id ${x.id} in ${byId.get(x.id)} and ${f}`);
     byId.set(x.id, f.slice(0, 10));
+    if (x.hid || synd(x) || overrideOf(OVR, x)?.hidden) unlisted.add(x.id);
     if (typeof x.t !== "string" || !x.t.trim()) fail(f + ": story " + x.id + " has no title");
     if (!/^https?:\/\//.test(x.u || "")) fail(f + ": story " + x.id + " has no http(s) link");
     if (!Date.parse(x.at || "")) fail(f + ": story " + x.id + " has no collection date");
@@ -80,7 +87,9 @@ if (six) {
   if (six.total !== byId.size) fail(`search index total ${six.total} ≠ ${byId.size} stories in the archive`);
   let n = 0;
   for (const [m] of six.months || []) { const L = json(D("feed", "search", m + ".json")); if (!Array.isArray(L)) fail("search month " + m + " is not a list"); else n += L.length; }
-  if (n < byId.size) fail(`search months hold ${n} stories, the archive ${byId.size}`);
+  // Stories hidden by an override (hid) or republisher copies (config/gather.json syndication) are not listed
+  const listed = byId.size - unlisted.size;
+  if (n < listed) fail(`search months hold ${n} stories, the archive ${listed} listable (${byId.size} in all)`);
   if ((six.missing || []).length) warn("archive days missing: " + six.missing.join(", "));
 }
 

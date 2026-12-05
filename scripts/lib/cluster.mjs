@@ -1,31 +1,58 @@
 // Story clusters: stories of the last 72 hours from different outlets about the same thing. Two stories are linked
 // when their headlines share a quoted title (headlines quoting at most two titles) or three uncommon words; a
 // cluster is a seed story and its direct links (no chaining, so one broad story cannot merge unrelated ones).
-// Members of a cluster of 2+ stories get cl = "c" + the seed's id; the site lists them as "Related coverage".
-// Same rules as the Trending block on Home (js/feed.js trending()).
+// Members of a cluster of 2+ stories get cl = "c" + the representative's id; the site lists them as "Related coverage".
+// Event words are matched as one meaning (dead/dies/obituary, wins/named/awarded, shoots/lensed/DP); two stories
+// naming the same person (or film) and the same event or quoted title are linked too, as are headlines with a
+// word overlap (Jaccard) of 0.5 or more. The best-tier story of a cluster carries cr: 1 (its representative).
 const STOP = new Set("the and for with from that this into over about after before their they them have has had will what when where which while your more most than then just into onto upon also film films movie movies series season episode new news first last year years says said review watch video interview trailer official exclusive update report reports here there best only how why who its it's his her him she he are was were been being out off all any can not but you our one two three".split(" "));
 // Craft words every cinematography headline shares: never enough to link two stories
 for (const w of "cinematographer cinematographers cinematography director directors camera cameras behind scenes interview shoots shooting shot shots lens lenses lighting visual visuals look looks".split(" ")) STOP.add(w);
 const norm = (s) => String(s || "").replace(/[đĐ]/g, "d").normalize("NFD").replace(/[̀-ͯ]/g, "").normalize("NFC").toLowerCase();
-function words(x) {
-  const title = x.te || x.t || "", t = norm(title), q = [];
-  for (const m of title.match(/[‘'"“]([^’'"”]{3,60})[’'"”]/g) || []) q.push("q:" + norm(m.slice(1, -1)));
-  return [...new Set(q.concat(t.split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 3 && !STOP.has(w) && !/^\d+$/.test(w))))];
+// Event words with the same meaning count as one ("Dead" = "Dies at 90" = "obituary")
+const EVENTS = [
+  ["~died", /^(dead|dies|died|death|passes|passed|obituary|obit|rip|mourns?)$/],
+  ["~won", /^(wins?|won|named|awarded|winners?|honou?red|honou?rs|takes)$/],
+  ["~shoot", /^(shoots|shot|lensed|lenses|lensing|cinematography|dp|dop|cinematographer)$/],
+];
+const QUOTE = /[‘'"“]([^’'"”]{3,60})[’'"”]/g;
+const cleanQ = (q) => norm(q).replace(/[\s,.;:!?…-]+$/, "").trim();
+function sig(x) {
+  const title = x.te || x.t || "", t = norm(title), q = [], ev = new Set(), words = [];
+  for (const m of title.matchAll(QUOTE)) { const v = cleanQ(m[1]); if (v.length >= 3) q.push("q:" + v); }
+  for (const w of t.split(/[^\p{L}\p{N}]+/u)) {
+    if (!w) continue;
+    const e = EVENTS.find(([, re]) => re.test(w));
+    if (e) { ev.add(e[0]); continue; }
+    if (w.length > 3 && !STOP.has(w) && !/^\d+$/.test(w)) words.push(w);
+  }
+  // Names: the cinematographers the gatherer matched, and capitalised runs of 2–3 words in the headline
+  const ents = new Set((x.n || []).map((n) => norm(n)));
+  for (const m of title.matchAll(/(?:^|[^\p{L}])(\p{Lu}[\p{Ll}'’-]+(?:\s+\p{Lu}[\p{Ll}'’-]+){1,2})/gu)) ents.add(norm(m[1]));
+  return { q: [...new Set(q)], w: [...new Set(words)], ev, ents };
 }
-export function clusterStories(list, nowMs = Date.now(), hours = 72) {
-  for (const x of list) delete x.cl;
-  const when = (x) => { const p = Date.parse(x.p || ""), a = Date.parse(x.at || ""); return Number.isFinite(p) && (!Number.isFinite(a) || p <= a + 36e5) ? p : a || 0; };
-  const pool = list.filter((x) => !x.old && !x.hid && nowMs - when(x) < hours * 36e5);
+// rank(x): lower is better (source tier); used to pick the story that represents the cluster
+export function clusterStories(list, nowMs = Date.now(), hours = 72, rank = () => 3) {
+  for (const x of list) { delete x.cl; delete x.cr; }
+  const when = (x) => { const p = Date.parse(x.p || ""), a = Date.parse(x.at || ""); return Number.isFinite(p) && Number.isFinite(a) ? Math.min(p, a) : Number.isFinite(p) ? p : a || 0; };
+  const pool = list.filter((x) => !x.old && !x.hid && !x.synd && nowMs - when(x) < hours * 36e5);
   if (pool.length < 2) return 0;
-  const W = pool.map(words), df = {};
-  for (const ws of W) for (const w of ws) df[w] = (df[w] || 0) + 1;
+  const S = pool.map(sig), df = {};
+  for (const g of S) for (const w of new Set([...g.w, ...g.q])) df[w] = (df[w] || 0) + 1;
   const cap = Math.max(3, Math.round(pool.length * 0.06));
   const nb = pool.map(() => []);
-  const quotes = W.map((ws) => ws.filter((w) => w.startsWith("q:")).length);
   for (let i = 0; i < pool.length; i++) for (let j = i + 1; j < pool.length; j++) {
     if ((pool[i].s || pool[i].d) === (pool[j].s || pool[j].d)) continue;
-    const shared = W[i].filter((w) => df[w] <= cap && W[j].includes(w));
-    if ((quotes[i] <= 2 && quotes[j] <= 2 && shared.some((w) => w.startsWith("q:"))) || shared.filter((w) => !w.startsWith("q:")).length >= 3) { nb[i].push(j); nb[j].push(i); }
+    const a = S[i], b = S[j];
+    const sq = a.q.length <= 2 && b.q.length <= 2 && a.q.some((q) => b.q.includes(q));
+    const sw = a.w.filter((w) => df[w] <= cap && b.w.includes(w));
+    const shE = [...a.ents].filter((e) => b.ents.has(e)), se = shE.length > 0;
+    const sev = [...a.ev].some((e) => e !== "~shoot" && b.ev.has(e)); // died / won: shoot words are in every headline
+    const eWords = new Set(shE.join(" ").split(" "));
+    const swx = sw.filter((w) => !eWords.has(w)); // uncommon words besides the shared name
+    const qAny = a.q.some((q) => b.q.includes(q));
+    const uni = new Set([...a.w, ...b.w]).size, jac = uni ? a.w.filter((w) => b.w.includes(w)).length / uni : 0;
+    if (sq || sw.length >= 3 || (se && (qAny || sev || swx.length >= 1)) || (jac >= 0.5 && sw.length >= 2)) { nb[i].push(j); nb[j].push(i); }
   }
   const taken = new Set();
   let n = 0;
@@ -34,8 +61,14 @@ export function clusterStories(list, nowMs = Date.now(), hours = 72) {
     const mem = [i, ...nb[i].filter((j) => !taken.has(j))];
     if (mem.length < 2) continue;
     mem.forEach((j) => taken.add(j));
-    const cid = "c" + pool[i].id;
+    // Representative: the best source tier, then a story read from the outlet itself (not a search result), then a
+    // the story linked to most others, then a picture, then the higher score
+    const direct = (x) => (x.v === "bing" || x.v === "gnews" ? 1 : 0);
+    const links = new Map(mem.map((j) => [pool[j], nb[j].length]));
+    const rep = mem.map((j) => pool[j]).sort((a, b) => rank(a) - rank(b) || direct(a) - direct(b) || links.get(b) - links.get(a) || (b.i ? 1 : 0) - (a.i ? 1 : 0) || (b.sc || 0) - (a.sc || 0))[0];
+    const cid = "c" + rep.id;
     for (const j of mem) pool[j].cl = cid;
+    rep.cr = 1;
     n++;
   }
   return n;
