@@ -908,7 +908,7 @@ for (let i = items.length - 1; i >= 0; i--) if (items[i]._drop) items.splice(i, 
 // 3.5 s apart. ni counts failed attempts; a story is tried up to IMG_TRIES times over later runs.
 // Not tried: Google News links (redirect pages), YouTube (picture from the video id), Apple Podcasts, MSN.
 const NOIMG = /(^|\.)(news\.google\.com|youtube\.com|podcasts\.apple\.com|msn\.com)$/;
-const IMG_TRIES = 4;
+const IMG_TRIES = 6;
 let readerLeft = L.ogReaderPerRun ?? 8;
 let readerNext = 0;
 async function readerHTML(u) {
@@ -934,7 +934,7 @@ async function readerHTML(u) {
   }
 }
 // Last resort: Bing News often carries a thumbnail for the same story (News:Image); exact-title search, same URL.
-let bingImgLeft = L.ogBingPerRun ?? 10;
+let bingImgLeft = L.ogBingPerRun ?? 16;
 async function bingImage(x) {
   const want = canonUrl(x.u);
   const host = hostOf(x.u).replace(/^www\./, "");
