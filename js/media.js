@@ -1,7 +1,7 @@
 // media.js: Videos (one live iframe at a time) and Podcasts with the persistent player.
 // ES module, loaded by index.html without a build step.
 import { $, inCat, ALL, PLAY_SVG, dayPromises, esc, feedAll, fhay, filmAll, findFeed, ft, host, isSaved, loaded, p2, plural, reduce, safeUrl, slug, timeShort, toast, tt, tx, ui } from "./state.js";
-import { everyAll, isCraft, isTech, loadDay, olderDayKeys, readHref } from "./feed.js";
+import { everyAll, genPic, isCraft, isTech, loadDay, olderDayKeys, readHref } from "./feed.js";
 import { appleEmbed, httpsUrl, rdItem, vimeoId, ytId } from "./reader.js";
 
 
@@ -56,7 +56,7 @@ function renderReels(p){
 function reelHTML(x,i){
   var th=thumbOf(x),u=safeUrl(x.u),on=isSaved("f",x.id);
   var names=(x.n||[]).slice(0,2).map(function(n){return'<a href="#dop-'+slug(n)+'">'+esc(n)+"</a>"}).join(", ");
-  return'<article class="vcard" data-i="'+i+'" data-id="'+esc(x.id)+'"><button type="button" class="vthumb" data-rgo="'+i+'" aria-label="Play: '+esc(tt(x))+'">'+(th?'<img src="'+esc(th)+'" alt="" loading="lazy" decoding="async" width="480" height="270" referrerpolicy="no-referrer">':"")+(isShort(x)?'<span class="vtag">Short</span>':"")+'<span class="vplay">'+PLAY_SVG+'</span></button><div class="vbody"><div class="vsrc">'+esc(rlSrc(x))+'</div><h3><a href="'+readHref(x)+'">'+esc(tt(x))+"</a></h3>"+(names?'<div class="vnames">'+names+"</div>":"")+'<div class="vacts"><button type="button" class="sv" data-save="f:'+esc(x.id)+'" aria-pressed="'+on+'" aria-label="Save">'+(on?"★ Saved":"☆ Save")+"</button>"+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(host(u))+" ↗</a>":"")+"</div></div></article>";
+  return'<article class="vcard" data-i="'+i+'" data-id="'+esc(x.id)+'"><button type="button" class="vthumb" data-rgo="'+i+'" data-gen="'+esc(genPic(x))+'" aria-label="Play: '+esc(tt(x))+'">'+(th?'<img src="'+esc(th)+'" alt="" loading="lazy" decoding="async" width="480" height="270" referrerpolicy="no-referrer">':"")+(isShort(x)?'<span class="vtag">Short</span>':"")+'<span class="vplay">'+PLAY_SVG+'</span></button><div class="vbody"><div class="vsrc">'+esc(rlSrc(x))+'</div><h3><a href="'+readHref(x)+'">'+esc(tt(x))+"</a></h3>"+(names?'<div class="vnames">'+names+"</div>":"")+'<div class="vacts"><button type="button" class="sv" data-save="f:'+esc(x.id)+'" aria-pressed="'+on+'" aria-label="Save">'+(on?"★ Saved":"☆ Save")+"</button>"+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(host(u))+" ↗</a>":"")+"</div></div></article>";
 }
 function rlMore(n){
   var feed=$("rlFeed"),html="",end=Math.min(n,rl.list.length);
@@ -78,7 +78,7 @@ function rlStage(play){
   if(st.getAttribute("data-id")!==x.id||play){
     rlStop();
     st.setAttribute("data-id",x.id);
-    st.innerHTML='<div class="vscreen">'+(play?reelFrame(x):(th?'<img src="'+esc(th)+'" alt="" width="1280" height="720" referrerpolicy="no-referrer">':"")+'<button type="button" class="vplay big" data-rplay="1" aria-label="Play: '+esc(tt(x))+'">'+PLAY_SVG+"</button>")+'</div><div class="vinfo"><div class="vsrc">'+esc(rlSrc(x))+'</div><h2><a href="'+readHref(x)+'">'+esc(tt(x))+"</a></h2>"+(names?'<div class="vnames">'+names+"</div>":"")+'<div class="vacts"><button type="button" data-rstep="-1"'+(rl.cur<=0?" disabled":"")+'>← Previous</button><button type="button" data-rstep="1"'+(rl.cur>=rl.list.length-1&&!olderDayKeys().length?" disabled":"")+'>Next →</button><button type="button" class="sv" data-save="f:'+esc(x.id)+'" aria-pressed="'+isSaved("f",x.id)+'">'+(isSaved("f",x.id)?"★ Saved":"☆ Save")+"</button>"+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">Open on '+esc(host(u))+" ↗</a>":"")+"</div></div>";
+    st.innerHTML='<div class="vscreen" data-gen="'+esc(genPic(x))+'">'+(play?reelFrame(x):(th?'<img src="'+esc(th)+'" alt="" width="1280" height="720" referrerpolicy="no-referrer">':"")+'<button type="button" class="vplay big" data-rplay="1" aria-label="Play: '+esc(tt(x))+'">'+PLAY_SVG+"</button>")+'</div><div class="vinfo"><div class="vsrc">'+esc(rlSrc(x))+'</div><h2><a href="'+readHref(x)+'">'+esc(tt(x))+"</a></h2>"+(names?'<div class="vnames">'+names+"</div>":"")+'<div class="vacts"><button type="button" data-rstep="-1"'+(rl.cur<=0?" disabled":"")+'>← Previous</button><button type="button" data-rstep="1"'+(rl.cur>=rl.list.length-1&&!olderDayKeys().length?" disabled":"")+'>Next →</button><button type="button" class="sv" data-save="f:'+esc(x.id)+'" aria-pressed="'+isSaved("f",x.id)+'">'+(isSaved("f",x.id)?"★ Saved":"☆ Save")+"</button>"+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">Open on '+esc(host(u))+" ↗</a>":"")+"</div></div>";
   }
   st.hidden=false;
   try{history.replaceState(null,"","#videos-"+encodeURIComponent(x.id))}catch(e){}

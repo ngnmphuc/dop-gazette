@@ -401,6 +401,56 @@ server.listen(0, async () => {
     check(!st.err, "no-JS page: no error sentence in the static page");
     check(st.emptyImg === 0, `no-JS page: no <img> without a source (${st.emptyImg})`);
     check(st.credits, "no-JS page: footer credits and repository link");
+    // Visual integrity (5 Dec 2026: an unclosed @media block in app.css silently broke every rule after it).
+    // The stylesheet parses with balanced braces and its late rules are top-level; on a phone and on a desktop the
+    // lists have no bullets or numbers, links in cards are not the browser's default blue, the "Trending now" rule
+    // starts hidden and toggles, no page prints "undefined" or "NaN", podcast titles keep their width, and a dead
+    // YouTube thumbnail (the 120×90 grey placeholder) is replaced.
+    {
+      const css = fs.readFileSync(path.join(ROOT, "css/app.css"), "utf8").replace(/\/\*[^]*?\*\//g, "");
+      let depth = 0, neg = false; for (const ch of css) { if (ch === "{") depth++; else if (ch === "}") { depth--; if (depth < 0) neg = true; } }
+      check(depth === 0 && !neg, `css/app.css braces balance (depth ${depth})`);
+      const GREY = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAHgAAABaCAIAAAD8YgW4AAAA3klEQVR4Xu3QQQ0AIBDAMMC/sJNFEMFerYEl2zOz+O/8T/AYHTE6YnTE6IjREaMjRkeMjhgdMTpidMToiNERoyNGR4yOGB0xOmJ0xOiI0RGjI0ZHjI4YHTE6YnTE6IjREaMjRkeMjhgdMTpidMToiNERoyNGR4yOGB0xOmJ0xOiI0RGjI0ZHjI4YHTE6YnTE6IjREaMjRkeMjhgdMTpidMToiNERoyNGR4yOGB0xOmJ0xOiI0RGjI0ZHjI4YHTE6YnTE6IjREaMjRkeMjhgdMTpidMToiNERoyNGR4yOXKD4AwzBg8qbAAAAAElFTkSuQmCC", "base64");
+      for (const width of [390, 1280]) {
+        const vc = await b.newContext({ serviceWorkers: "block", viewport: { width, height: 900 } });
+        await vc.route(/^https?:\/\/(?!localhost)/, (r) => /ytimg\.com/.test(r.request().url()) ? r.fulfill({ status: 200, contentType: "image/png", body: GREY }) : r.abort());
+        const vp = await vc.newPage(); watch(vp);
+        const vgo = async (h, w = 1200) => { await vp.goto(base + "#" + h); await vp.waitForTimeout(w); };
+        await vgo("home", 1500);
+        check(await vp.evaluate(() => { const r = [...document.styleSheets].find((x) => /app\.css/.test(x.href || "")); if (!r) return false; const top = [...r.cssRules].filter((x) => x.selectorText).map((x) => x.selectorText); return [/^\.tfilms\b/, /^\.gen\b/, /\.uplist\b/].every((re) => top.some((t) => re.test(t))); }), `[${width}] late stylesheet rules (.tfilms, .gen, .uplist) are top-level`);
+        const tip = async () => vp.evaluate(() => { const t = document.getElementById("leadTip"); return { hidden: !t || t.hidden || t.offsetHeight === 0, upper: t ? getComputedStyle(t).textTransform : "" }; });
+        if (await vp.evaluate(() => { const b = document.getElementById("leadRule"); return !!b && !b.hidden && b.offsetParent !== null; })) {
+          check((await tip()).hidden, `[${width}] "Trending now" rule starts hidden`);
+          await vp.click("#leadRule"); await vp.waitForTimeout(150);
+          const open = await tip();
+          check(!open.hidden && open.upper !== "uppercase", `[${width}] (i) shows the rule in normal case`);
+          await vp.mouse.move(1, 1); await vp.click("#leadRule"); await vp.waitForTimeout(150);
+          check((await tip()).hidden, `[${width}] (i) hides it again`);
+        }
+        check(await vp.evaluate(() => [...document.querySelectorAll("#v-home .trn a")].every((a) => getComputedStyle(a).color !== "rgb(0, 0, 238)")), `[${width}] "Also covered by" links are styled`);
+        check(await vp.evaluate(() => [...document.querySelectorAll("#v-home .gen")].every((g) => getComputedStyle(g).position === "absolute")), `[${width}] drawn thumbnails are styled`);
+        for (const r of ["home", "films", "festivals", "watchlist", "videos", "podcasts", "search", "archive", "saved", "sources"]) {
+          await vgo(r, r === "films" || r === "festivals" ? 2200 : 1100);
+          const bad = await vp.evaluate(() => (document.querySelector("main") || document.body).innerText.match(/.{0,24}\b(undefined|NaN)\b.{0,12}/));
+          check(!bad, `[${width}] #${r} prints no undefined/NaN${bad ? " (" + bad[0] + ")" : ""}`);
+        }
+        await vgo("films", 2500);
+        const fl = await vp.evaluate(() => ({ n: document.querySelectorAll(".tfilms .film").length, lists: [...document.querySelectorAll("#v-films ol, #v-films ul")].filter((l) => getComputedStyle(l).listStyleType !== "none").length, blue: [...document.querySelectorAll(".tfilms a")].filter((a) => getComputedStyle(a).color === "rgb(0, 0, 238)").length, glued: [...document.querySelectorAll(".tfilms .cr>span, .tfilms .fx>span")].filter((s) => { const e = s.querySelector("em"); return e && e.nextSibling && /^\S/.test(e.nextSibling.textContent || "") && getComputedStyle(e).marginRight === "0px"; }).length }));
+        if (fl.n) check(!fl.lists && !fl.blue && !fl.glued, `[${width}] Trending Films: no list markers (${fl.lists}), no default-blue links (${fl.blue}), labels apart from values (${fl.glued})`);
+        await vgo("festivals", 2500);
+        const fe = await vp.evaluate(() => ({ n: document.querySelectorAll(".uplist li").length, lists: [...document.querySelectorAll(".uplist, #v-festivals .films")].filter((l) => getComputedStyle(l).listStyleType !== "none").length, blue: [...document.querySelectorAll(".uplist a")].filter((a) => getComputedStyle(a).color === "rgb(0, 0, 238)").length }));
+        if (fe.n) check(!fe.lists && !fe.blue, `[${width}] Festivals: no list numbers (${fe.lists}), no default-blue links (${fe.blue})`);
+        await vgo("videos", 2500);
+        const dead = await vp.evaluate(() => [...document.images].filter((i) => i.complete && i.naturalWidth === 120 && i.naturalHeight === 90 && i.getClientRects().length).length);
+        check(dead === 0, `[${width}] Videos: no dead YouTube placeholder shown (${dead})`);
+        await vgo("podcasts", 1500);
+        if (width === 390) {
+          const narrow = await vp.evaluate(() => [...document.querySelectorAll("#v-pods .ep-main")].slice(0, 8).filter((m) => m.getBoundingClientRect().width < 200).length);
+          check(narrow === 0, `[390] Podcasts: episode titles at least 200 px wide (${narrow} narrower)`);
+        }
+        await vc.close();
+      }
+    }
     // Static HTML (before any script): one <h1> in the whole file, the snapshot newest first, nothing empty showing
     {
       const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");

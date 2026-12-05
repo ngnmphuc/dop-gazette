@@ -163,7 +163,15 @@ document.addEventListener("keydown",function(e){
 // DoP page: All / Articles / Videos / Podcasts
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("button[data-dtab]");if(!b)return;ui.dtab=b.getAttribute("data-dtab");ui.lim=PAGE;renderView()});
 // (i) beside "Trending now": a tap opens or closes the explanation (hover and focus show it too)
-$("leadRule").addEventListener("click",function(){var b=$("leadRule");b.setAttribute("aria-expanded",String(b.getAttribute("aria-expanded")!=="true"))});
+// "Trending now" (i): the rule stays hidden (attribute, so it holds even without the stylesheet) until a click
+// pins it open; hover and keyboard focus show it for as long as they last
+(function(){var b=$("leadRule"),t=$("leadTip"),pin=false;
+  var show=function(v){t.hidden=!v;b.setAttribute("aria-expanded",String(v))};
+  b.addEventListener("click",function(){pin=!pin;show(pin)});
+  ["mouseenter","focus"].forEach(function(ev){b.addEventListener(ev,function(){show(true)})});
+  ["mouseleave","blur"].forEach(function(ev){b.addEventListener(ev,function(){if(!pin)show(false)})});
+  document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!t.hidden){pin=false;show(false)}});
+})();
 // Home: latest wire filter (All / Cinematography / Film news)
 $("wireTabs").addEventListener("click",function(e){var b=e.target.closest("button[data-wire]");if(!b)return;ui.wire=b.getAttribute("data-wire");ui.lim=PAGE;renderHome()});
 // Home: more stories, then older days from the archive
@@ -207,17 +215,26 @@ document.addEventListener("toggle",function(e){
   if(d.open&&day&&!D.fdays[day]&&!dayPromises[day])loadDay(day).then(function(){if(ui.r.v==="archive")renderArchive()});
 },true);
 // Broken images (blocked by the source, removed…): drop the frame, the story shows as text.
-document.addEventListener("error",function(e){
-  var img=e.target;if(!img||img.tagName!=="IMG")return;
+function brokenImg(img){
   if(img.closest(".rd-text,.pod")){var fig=img.closest("figure");if(fig&&!fig.textContent.trim())fig.remove();else img.remove();return}
   if(img.classList.contains("ep-art")){var sp=document.createElement("span");sp.className="ep-art";img.replaceWith(sp);return}
   if(img.classList.contains("pst")){var ps=document.createElement("span");ps.className="pst none";ps.setAttribute("aria-hidden","true");img.replaceWith(ps);return}
   if(img.id==="plArt"){img.remove();return}
   if(img.closest(".reel")){img.style.visibility="hidden";return}
+  var vbox=img.closest(".vthumb,.vscreen");if(vbox){var vg=vbox.getAttribute("data-gen");if(vg)img.outerHTML=vg;else img.remove();return}
   var box=img.closest(".pic");if(!box)return;
   // A picture that fails to load is replaced by the drawn one
   var art=box.closest(".it"),g=box.getAttribute("data-gen");
   if(g){img.outerHTML=g;box.classList.add("g")}else{box.remove();if(art)art.classList.add("noimg")}
+}
+document.addEventListener("error",function(e){var img=e.target;if(img&&img.tagName==="IMG")brokenImg(img)},true);
+// YouTube answers a missing thumbnail with a 120×90 grey placeholder instead of an error: try the standard size
+// (hqdefault) for the large variants, otherwise treat it as a broken picture
+document.addEventListener("load",function(e){
+  var img=e.target;if(!img||img.tagName!=="IMG"||img.naturalWidth>120||!/ytimg\.com\/vi(_webp)?\//.test(img.currentSrc||img.src))return;
+  var src=img.currentSrc||img.src;
+  if(/\/(maxresdefault|sddefault|hq720)\./.test(src)){img.src=src.replace(/\/(maxresdefault|sddefault|hq720)\./,"/hqdefault.");return}
+  brokenImg(img);
 },true);
 var tkEl=$("tk");
 ["mouseenter","focusin"].forEach(function(ev){tkEl.addEventListener(ev,function(){G.tkHold=true})});

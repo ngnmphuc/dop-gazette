@@ -92,7 +92,7 @@ function catKind(c){for(var i=0;i<CATS.length;i++)if(CATS[i][0]===c)return CATS[
 function inCat(x,c){if(c==="podcasts")return x.k==="Podcast"||x.m==="a";if(c==="video")return x.k==="Video"||x.m==="v";return(x.k||"News")===catKind(c)}
 function kindTxt(x){var k=KIND_LABEL[x.k||"News"]||x.k;if(x.m==="v"&&x.k!=="Video")k+=" · Video";else if(x.m==="a"&&x.k!=="Podcast")k+=" · Podcast";return k}
 function catOfItem(x){for(var i=0;i<CATS.length;i++)if(CATS[i][2]===(x.k||"News"))return CATS[i][0];return"industry"}
-function plural(n,one,many){return n+" "+(n===1?one:many)}
+function plural(n,one,many){return n+" "+(n===1?one:(many||one+"s"))}
 
 /* ---------- followed cinematographers (this device) ---------- */
 // [{id: slug, name, at}] in localStorage; part of the Export/Import backup as followedDops
