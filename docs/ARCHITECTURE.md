@@ -130,3 +130,5 @@ Lấy dữ liệu nhánh `data` → dựng lại chỉ mục (`scripts/build-ind
 ## Bộ lọc quay phim (5/12/2026)
 
 `screen({title, desc, trust, names, tags})` trong `scripts/lib/classify.mjs` trả `{ok, why}`. `why`: politics, mainstream entertainment, another craft, corporate PR, promotion, social prompt, not cine gear, no cinematography signal. Gather gọi sau luật giữ tin cũ (không đạt thì tin chỉ có thể vào luồng báo điện ảnh). `build-indexes.mjs` chấm lại mọi tin của Archive: mục Search có `off: <why>`; `data/feed/offfront.json` `{v:1, ids:{<id>: <why>}}` (tin 30 ngày của luồng quay phim + video/podcast của `data/film/latest.json`); `data/feed/topics.json` `{v:1, total, tg:{}, rt:{}}`. Test: `tests/test-classify.mjs`.
+
+`screenFilm({title, names})`: chế độ `film` cho `data/film` và tab Film press (chặn politics, celebrity gossip, sitcom or reality TV, promotion, social prompt hướng tới người đọc; còn lại nhận). `offfront.json` có thêm `film: {<id>: <why>}`. Không còn giới hạn số tin theo nguồn/ngày khi hiển thị.

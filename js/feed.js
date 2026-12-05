@@ -74,19 +74,6 @@ function byDay(list,wide,at,extra,deco){
   if(extra&&list.length<=at)html+=extra;
   return html;
 }
-// Latest news by day, at most two stories per outlet per day: the rest of that outlet's stories that day sit behind
-// "+N more from <outlet>" at the end of the day (so one outlet posting five stories at once does not flood the list)
-function byDayCapped(list){
-  var html="",days=[],by={};
-  list.forEach(function(x){var t=ft(x),k=t?dayKey(t):"0";if(!by[k]){by[k]=[];days.push(k)}by[k].push(x)});
-  days.forEach(function(k){
-    var D_=by[k],t=ft(D_[0]),n={},extra={},order=[];
-    html+='<h3 class="dayh">'+esc(t?dayLabel(t):"Date unknown")+"</h3>";
-    D_.forEach(function(x){var s=x.s||x.d||"";n[s]=(n[s]||0)+1;if(n[s]<=2)html+=rowHTML(x,true);else{if(!extra[s]){extra[s]=[];order.push(s)}extra[s].push(x)}});
-    order.forEach(function(s){html+='<details class="more-src"><summary>+'+extra[s].length+" more from "+esc(s)+"</summary>"+extra[s].map(function(x){return rowHTML(x,true)}).join("")+"</details>"});
-  });
-  return html;
-}
 // Film news block for a section: the newest general film stories of the same type (cat), or of every type
 var FILM_NOTE="Directors, new films and the wider industry, from the film press. Not filtered for cinematography.";
 function filmPanel(cat,n,ep){
@@ -287,11 +274,12 @@ function renderHome(){
   $("hWatch").hidden=!(W.v.length||W.a.length||fs);
   // 4: the latest wire, everything else, newest first
   if(ui.wire!=="film")ui.wire="cine";
-  var L=ui.wire==="film"?F.filter(function(x){return!used.has(x.id)&&!!x.fz}):Fc.filter(function(x){return!used.has(x.id)});
+  // Film press: the film stream in film mode (politics, gossip, reality TV, promotions left out: D.offFilm)
+  var L=ui.wire==="film"?F.filter(function(x){return!used.has(x.id)&&!!x.fz&&!(D.offFilm&&D.offFilm.has(x.id))}):Fc.filter(function(x){return!used.has(x.id)});
   $("wireTabs").hidden=false;
   $("wireTabs").innerHTML=WIRE.map(function(w){return'<button type="button" data-wire="'+w[0]+'" aria-pressed="'+(ui.wire===w[0])+'">'+w[1]+"</button>"}).join("");
   $("latestH").hidden=false;
-  $("homeList").innerHTML=L.length?byDayCapped(L.slice(0,ui.lim)):'<p class="empty">No stories here yet.</p>';
+  $("homeList").innerHTML=L.length?byDay(L.slice(0,ui.lim),true):'<p class="empty">No stories here yet.</p>';
   var older=olderDayKeys();
   if(L.length>ui.lim){more.hidden=false;more.disabled=false;more.textContent="Show more"}
   else if(older.length){more.hidden=false;more.disabled=!!dayPromises[older[0]];more.textContent=more.disabled?"Loading…":"Load stories from "+dm(new Date(older[0]+"T12:00:00"))}
@@ -435,4 +423,4 @@ function isTech(x){return!!(x.tg&&x.tg.length)}
 function techMatch(x,t){if(!isTech(x))return false;if(t==="all")return true;if(t==="dop")return!!(x.n&&x.n.length)||["Interview","BTS","Masterclass","Podcast","Analysis"].indexOf(x.k)>-1;return x.tg.indexOf(t)>-1}
 function techTagsTxt(x){return(x.tg||[]).map(function(t){return TECH_LABEL[t]}).filter(Boolean).join(" · ")}
 
-export { filmKeys, xfmtHTML, byDayCapped, isLowQ, genPic, projStage, projectsAll, trending, STAGES, byTime, uniq, everyAll, homeAll, isReview, isBox, isCraft, subList, isNotable, newestNotable, arrive, pic, readHref, titleA, srcA, origHTML, metaHTML, heroHTML, subHTML, leadHTML, rowHTML, cardHTML, latestLi, justIn, byDay, FILM_NOTE, filmPanel, topPicks, renderHome, listSource, chipsHTML, renderList, olderDayKeys, vnDayOf, loadDay, isTech, techMatch, techTagsTxt };
+export { filmKeys, xfmtHTML, isLowQ, genPic, projStage, projectsAll, trending, STAGES, byTime, uniq, everyAll, homeAll, isReview, isBox, isCraft, subList, isNotable, newestNotable, arrive, pic, readHref, titleA, srcA, origHTML, metaHTML, heroHTML, subHTML, leadHTML, rowHTML, cardHTML, latestLi, justIn, byDay, FILM_NOTE, filmPanel, topPicks, renderHome, listSource, chipsHTML, renderList, olderDayKeys, vnDayOf, loadDay, isTech, techMatch, techTagsTxt };

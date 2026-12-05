@@ -453,3 +453,26 @@ export function trustOf(x) {
   if (/^pod-/.test(f)) return isCinePodcast(x.s || "") ? "craft" : "film";
   return "";
 }
+// Film mode (the film press stream, data/film, and the "Film press" tab): mainstream film news is welcome without a
+// cinematography word (projects, casting, directors, writers, editing, score, design, sound, VFX, criticism, awards,
+// festivals, release and market), but the junk is refused as in the cinematography gate: politics, celebrity gossip
+// and singers on tour, sitcoms and reality TV, promotions, empty social prompts. Republishers and PR wires are never
+// gathered at all (syndicated()).
+const FILM_HARD = [
+  ["politics", /\b(trump|white house|senate|congress|election|national forest|executive order|tariffs?|governor)\b/i],
+  ["celebrity gossip", /\btaylor swift\b|women in entertainment|red carpet|\bon tour\b|\b(world|stadium|arena|north american|farewell) tour\b|\btour dates\b|\b(dating|engaged|engagement|divorce|breakup|pregnan\w*|wedding|girlfriend|boyfriend)\b|\bthr news podcast\b/i],
+  ["sitcom or reality TV", /\bsitcom\b|hannah montana|\breality (tv|show|series|star|competition)\b|\b(the bachelor|bachelorette|survivor|love island|big brother|real housewives|dancing with the stars|american idol|the voice)\b/i],
+  ["promotion", /\bfree\b.{0,50}\bevent\b|\bregister now\b|\bsign up free\b|\bblack friday\b|\bcyber monday\b|\bdiscount\b|\bdeal alert\b|\bgiveaway\b|\bpromo code\b|\bcoupon\b/i],
+];
+export function screenFilm(story) {
+  const title = String(story.title || "");
+  if (CORE_TERM.test(title)) return { ok: true, why: "cinematography term" };
+  for (const [why, re] of FILM_HARD) {
+    if (!re.test(title)) continue;
+    if (why === "celebrity gossip" && /\bdirector\b/i.test(title) && !/red carpet|\bon tour\b/i.test(title)) continue; // a director interview that names a singer
+    return { ok: false, why };
+  }
+  // A question to the reader ("What's your north star film?"); headline questions about the industry stay
+  if (socialPrompt(title, story.names || []) && /\byou(r|'re)?\b/i.test(title)) return { ok: false, why: "social prompt" };
+  return { ok: true, why: "film news" };
+}

@@ -14,7 +14,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { norm, hash, clip, canonUrl, cleanUrl, hostOf, titleKey, readJSON, writeLines, writePretty, vnDay, isoOrNull, urlDate, pool, rotate, sleep } from "./lib/util.mjs";
 import { parseFeed, looksLikeFeed, bingTarget, googleTarget, stripSourceSuffix, fmtDuration, httpsImage, metaImage, bodyImage, feedLinks, htmlLang } from "./lib/feed.mjs";
-import { hasStrong, hasFilm, kindOf, isPromo, isCinePodcast, nameMatcher, langOf, hintLocale, localeFor, hasSociety, junkTitle, junkUrl, FILM_DOMAINS, techTags, techStrong, isDeal, craftWords, isCineShow, RULES, FR, ruleAdjust, screen, NAME_CONTEXT } from "./lib/classify.mjs";
+import { hasStrong, hasFilm, kindOf, isPromo, isCinePodcast, nameMatcher, langOf, hintLocale, localeFor, hasSociety, junkTitle, junkUrl, FILM_DOMAINS, techTags, techStrong, isDeal, craftWords, isCineShow, RULES, FR, ruleAdjust, screen, NAME_CONTEXT, screenFilm } from "./lib/classify.mjs";
 import { loadOverrides, overrideOf, applyOverride } from "./lib/overrides.mjs";
 import { clusterStories } from "./lib/cluster.mjs";
 import { sourceIndex, tierOf } from "./lib/taxonomy.mjs";
@@ -767,7 +767,7 @@ for (const r of raws) {
   // Politics, casting, streaming lists, film music, celebrity features (filter-rules scope "cinematography"):
   // never in the cinematography stream unless the headline names a watchlist DoP or a cinematography term
   if (ok && adj.notCine && !names.length && !hasStrong(r.title)) ok = false;
-  const film = !ok && filmNews(r, pt);
+  const film = !ok && filmNews(r, pt) && screenFilm({ title: r.title, names }).ok; // film mode: mainstream film news, junk refused
   if (!ok && !film) continue;
   const media = r.media || (r.via === "yt" ? "video" : "text");
   const kind = kindOf(r.title, r.desc || "", media);

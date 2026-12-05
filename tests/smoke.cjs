@@ -129,7 +129,13 @@ server.listen(0, async () => {
     // No off-topic story on the front: ticker, Trending, Latest
     const junk = await p.evaluate(() => { const RE = /\b(trump|taylor swift|women in entertainment|new to streaming|what to watch|composers?|soundtrack)\b|\bto star as\b/i; return [...document.querySelectorAll("#tk a, #hero h2, #subs h3, #homeList > .it h3")].map((h) => h.textContent.trim()).filter((t) => RE.test(t)); });
     check(!junk.length, `Home front and ticker: no politics, celebrity, streaming-list or film-music story${junk.length ? " (" + junk.slice(0, 3).join(" | ") + ")" : ""}`);
-    check(await p.evaluate(() => [...document.querySelectorAll("#homeList .dayh")].every((h) => { const by = {}; let n = h.nextElementSibling; while (n && !n.classList.contains("dayh")) { if (n.matches(".it")) { const s = (n.querySelector(".src") || {}).textContent || ""; by[s] = (by[s] || 0) + 1; } n = n.nextElementSibling; } return Object.values(by).every((v) => v <= 2); })), "Latest news: at most two stories per outlet per day before \"+N more\"");
+    // No per-outlet cap: every story of the day is listed (no "+N more from …"), newest first; the data agrees
+    {
+      const sh = await p.evaluate(() => ({ more: document.querySelectorAll("#homeList details.more-src").length, rows: [...document.querySelectorAll("#homeList > .it")].map((a) => ((a.querySelector(".src") || {}).textContent || "").trim()) }));
+      const cnt = {}; sh.rows.forEach((s) => { cnt[s] = (cnt[s] || 0) + 1; });
+      check(sh.more === 0, "Latest news: no \"+N more from …\" groups; every story is listed");
+      check(Object.values(cnt).some((n) => n > 2) || sh.rows.length < 10, `Latest news: an outlet with several stories shows all of them (${Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 2).map((e) => e.join(" ")).join(", ")})`, "warning");
+    }
     // On top: what is trending (stories several outlets cover), then the latest news, newest first
     const tr = await p.evaluate(() => { const ts = [...document.querySelectorAll("#homeList > .it time")].map((t) => Date.parse(t.getAttribute("datetime") || "") || 0).filter(Boolean); return { top: !document.getElementById("trendH").hidden && !!document.querySelector("#hero .it"), latest: !document.getElementById("latestH").hidden, ordered: ts.every((v, i) => !i || v <= ts[i - 1] + 6e4) }; });
     check(tr.top && tr.latest, "Home: Trending now on top, Latest news below");
@@ -145,6 +151,8 @@ server.listen(0, async () => {
     check(hb.blocks.length >= 2, `Home blocks shown: ${hb.blocks.join(", ")}`, "warning");
     await p.click('#wireTabs button[data-wire="film"]'); await p.waitForTimeout(200);
     check(await p.evaluate(() => { const its = [...document.querySelectorAll("#homeList .it")]; return its.length > 0 && its.every((i) => i.querySelector(".fzp")); }), "Latest wire: Film press shows film press only");
+    check(await p.evaluate(() => ![...document.querySelectorAll("#homeList .it h3")].some((h) => /\bTrump\b|Sitcom|Red Carpet/i.test(h.textContent) || (/\bTaylor Swift\b/.test(h.textContent) && !/\bDirector\b/i.test(h.textContent)))), "Film press: no politics, gossip or sitcom stories");
+    check(await p.evaluate(() => !document.querySelector("#homeList details.more-src")), "Film press: no per-outlet cap");
     await p.click('#wireTabs button[data-wire="cine"]'); await p.waitForTimeout(200);
     for (const c of ["interviews", "cinematography", "tech"]) {
       await go("home-" + c);

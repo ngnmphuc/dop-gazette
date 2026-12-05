@@ -168,18 +168,15 @@ ${urls.map((u) => `  <url><loc>${esc(u.loc)}</loc>${u.last ? `<lastmod>${u.last.
 const ixPath = path.join(dir, "index.html");
 let ix = fs.readFileSync(ixPath, "utf8");
 // The newest cinematography stories as on Home's latest news (the film press is not on the front; no podcasts,
-// Shorts, hidden, republisher, low-quality or off-topic stories, nothing over 7 days old, at most two per outlet
-// per day), newest first by effective time, grouped by day like the page. OFF_TOPIC/CINE_WORD: same as js/state.js.
+// Shorts, hidden, republisher, low-quality or off-topic stories, nothing over 7 days old), newest first by effective time, grouped by day like the page. OFF_TOPIC/CINE_WORD: same as js/state.js.
 const OFF_TOPIC = /\b(trump|white house|congress|senate|republicans?|democrats?|election|national forest|taylor swift|women in entertainment|thr news podcast|red carpet|composers?|soundtrack|film score|original score|the score of|score of|original song|what to watch|new to streaming|streaming this (week|month)|best (movies|films|shows|horror movies)( new)? (to stream|on netflix|streaming)|free (horror )?movies streaming)\b|\b(to star|cast as|cast in|joins? (the )?cast)\b/i;
 const CINE_WORD = /cinematograph|\bd\.?o\.?p\b|\bdp\b|director of photography|camera|lens(es|ing)?\b|lighting|gaffer|shot on|imax|35 ?mm|65 ?mm|70 ?mm|anamorphic|colou?r grad/i;
 const OFF = new Set(Object.keys(read("data/feed/offfront.json", { ids: {} }).ids || {})); // build-indexes re-screening
 const offTopic = (x) => OFF.has(x.id) || OFF_TOPIC.test(x.te || x.t || "") && !(x.n || []).length && !(x.tg || []).length && !CINE_WORD.test((x.te || x.t || "") + " " + String(x.xe || x.x || "").slice(0, 160));
 const snapAll = read("data/feed/latest.json", []);
-const perDay = new Map();
-const capOk = (x) => { const k = new Date(eff(x)).toISOString().slice(0, 10) + "|" + (x.s || x.d || ""); const n = (perDay.get(k) || 0) + 1; perDay.set(k, n); return n <= 2; };
 const snapSeen = new Set();
 const snap = snapAll.filter((x) => x && safeId(x.id) && x.t && !x.hid && !x.old && !synd(x) && !lowQ(x) && x.m !== "a" && x.k !== "Podcast" && !x.sh && eff(x) && now - eff(x) < 7 * 864e5 && !offTopic(x) && !snapSeen.has(x.id) && snapSeen.add(x.id))
-  .sort((a, b) => eff(b) - eff(a)).filter(capOk).slice(0, SNAP);
+  .sort((a, b) => eff(b) - eff(a)).slice(0, SNAP);
 const href = (x) => (seen.has(x.id) ? "s/" + x.id + ".html" : "#read-" + x.id);
 const DAYS_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 const dayH = (t) => { const d = new Date(t); return DAYS_EN[d.getUTCDay()] + ", " + d.getUTCDate() + " " + MON[d.getUTCMonth()] + " " + d.getUTCFullYear(); };

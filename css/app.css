@@ -799,11 +799,6 @@ a.lab:hover{border-color:var(--brand);color:var(--brand)}
   .ep-ext small{max-width:40vw}
   .ep-play{width:40px;height:40px}
 }
-/* "+N more from <outlet>" under a day of the latest news */
-.more-src{border-bottom:1px solid var(--line)}
-.more-src>summary{padding:9px 0;cursor:pointer;font:600 13px/1.4 var(--f-body);color:var(--brand);list-style:none}
-.more-src>summary::-webkit-details-marker{display:none}
-.more-src[open]>summary{color:var(--mute)}
 /* "Also on Podcast / Video / Article": the same film and cinematographer in another format within 48 hours */
 .meta .xfmt{display:inline-flex;align-items:center;min-height:24px;padding:0 8px;border:1px solid var(--line);border-radius:999px;font:600 11.5px/1 var(--f-body);color:var(--head);text-decoration:none}
 .meta .xfmt:hover{border-color:var(--brand);color:var(--brand)}

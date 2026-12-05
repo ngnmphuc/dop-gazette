@@ -1,7 +1,7 @@
 {
  "note": "Automatic gathering settings (no Claude). Safe to edit by hand. A source that fails several times in a row rests for a day and its status shows on the Sources page. The script also looks for RSS feeds on the home pages of the sources in data/sources.json and of domains that keep showing up in search results (data/feed/domains.json). siteSearches: outlets read through Google News because their own site blocks GitHub's servers or has no RSS. blockDomains: outlets never shown. techQueries: Google News searches for new cine gear. translate: false turns off English translation of non-English titles and snippets. Cinematography only: \"core\": true marks cinematography-only outlets (societies, cinematography podcasts and channels), whose every story is kept; type craft (feeds, site searches) and YouTube filter all keep stories that talk about the image (camera, light, lenses, framing, color…); type tech and YouTube filter tech keep cine gear and technique; podcasts found on Apple Podcasts count as craft when the show name says cinematography (not photography); everything else (type film, YouTube filter kw, judged on the video title, and news searches) needs a cinematography term, a watchlist DoP or cine-specific gear.",
  "limits": {
-  "maxNewPerRun": 150,
+  "maxNewPerRun": 300,
   "enPerRun": 3,
   "nativePerRun": 3,
   "namesPerRun": 10,
@@ -26,8 +26,9 @@
   "resolveGooglePerRun": 30,
   "resolveGoogleBackfill": 25,
   "techPerRun": 2,
-  "filmLatest": 600,
-  "projectsPerRun": 3
+  "filmLatest": 1000,
+  "projectsPerRun": 3,
+  "filmPerRun": 250
  },
  "blockDomains": [
   "vnexpress.net",
