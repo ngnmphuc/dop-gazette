@@ -140,6 +140,8 @@ export async function buildIndexes({ full = false } = {}) {
     if (k === "_" && !shards._) continue;
     if (await writeIfChanged(path.join(FEED, "id-map", k + ".json"), shards[k] || {})) changed++;
   }
+  // total: every story id in the archive (old links open by id); listed: the stories Search lists (republished copies
+  // are left out of the monthly files), the figure Search compares its coverage with
   const list = [];
   for (const [mo, m] of Object.entries(months).sort()) {
     if (await writeIfChanged(path.join(FEED, "search", mo + ".json"), [...m.values()])) changed++;
@@ -150,7 +152,7 @@ export async function buildIndexes({ full = false } = {}) {
   const first = days.length ? days[0].slice(0, 10) : "", last = days.length ? days[days.length - 1].slice(0, 10) : "";
   const missing = [];
   if (first) for (let t = Date.parse(first + "T00:00:00Z"); t <= Date.parse(last + "T00:00:00Z"); t += 864e5) { const k = new Date(t).toISOString().slice(0, 10); if (!have.has(k)) missing.push(k); }
-  if (await writeIfChanged(path.join(FEED, "search", "index.json"), { v: 2, months: list.reverse(), total: Object.keys(ids).length, first, last, days: days.length, missing })) changed++;
+  if (await writeIfChanged(path.join(FEED, "search", "index.json"), { v: 2, months: list.reverse(), total: Object.keys(ids).length, listed: list.reduce((n, m) => n + m[1], 0), first, last, days: days.length, missing })) changed++;
   const wl = JSON.parse(await fs.readFile(path.join(ROOT, "data", "watchlist.json"), "utf8").catch(() => "{}"));
   for (const w of wl.names || []) {
     const k = slug(w.name);

@@ -90,6 +90,8 @@ if (six) {
   // Stories hidden by an override (hid) or republisher copies (config/gather.json syndication) are not listed
   const listed = byId.size - unlisted.size;
   if (n < listed) fail(`search months hold ${n} stories, the archive ${listed} listable (${byId.size} in all)`);
+  // Search shows its coverage against "listed": it must be what the monthly files hold
+  if (six.listed !== undefined && six.listed !== n) fail(`search/index.json listed ${six.listed} ≠ ${n} stories in the monthly files`);
   if ((six.missing || []).length) warn("archive days missing: " + six.missing.join(", "));
 }
 
