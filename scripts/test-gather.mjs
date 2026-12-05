@@ -135,7 +135,7 @@ await fs.rm(path.join(tmp, "data", "feed"), { recursive: true, force: true });
   const fd = path.join(tmp, "data", "film", "days");
   await fs.mkdir(fd, { recursive: true });
   await fs.writeFile(path.join(fd, iso(400).slice(0, 10) + ".json"), JSON.stringify([{ id: "fold0000001", t: "Old film story", u: "https://example.com/old", s: "Old", at: iso(400) }]));
-  await fs.writeFile(path.join(fd, iso(3).slice(0, 10) + ".json"), JSON.stringify([{ id: "fkeep000001", t: "Kept film story", u: "https://example.com/kept", s: "Kept", at: iso(3) }]));
+  await fs.writeFile(path.join(fd, iso(3).slice(0, 10) + ".json"), JSON.stringify([{ id: "fkeep000001", t: "Kept film story", u: "https://example.com/kept", s: "Kept", at: iso(3) }, { id: "fkind000001", t: "IRONGLASS ADAPTERS adds three new lenses to its RED P Limited Edition Set", u: "https://example.com/lens", s: "Kept", at: iso(3), k: "BTS", m: "t" }, { id: "fkind000002", t: "Kept by hand", u: "https://example.com/hand", s: "Kept", at: iso(3), k: "BTS", m: "t", ov: { k: "BTS" } }]));
 }
 // A camera-prize nominee in award season (scripts/award-watch.mjs record): searched first by every run
 {
@@ -214,6 +214,9 @@ check(latest.filter((x) => x.i).length > 0, "thumbnails are found on pages that 
   for (const f of files) for (const x of JSON.parse(await fs.readFile(path.join(fd, f), "utf8"))) inDays.add(x.id);
   check(!files.includes(iso(400).slice(0, 10) + ".json"), "film press day older than 365 days is deleted");
   check(inDays.has("fkeep000001"), "a recent film press day keeps stories that left latest.json");
+  const kept = JSON.parse(await fs.readFile(path.join(fd, iso(3).slice(0, 10) + ".json"), "utf8"));
+  check(kept.find((x) => x.id === "fkind000001")?.k === "News", "an archived story typed under old rules is typed again (BTS → News)");
+  check(kept.find((x) => x.id === "fkind000002")?.k === "BTS", "a story typed by hand (override) keeps its type");
   check(fl.length > 0 && fl.every((x) => inDays.has(x.id)), `every film press story in latest.json is in a day file (${fl.length})`);
   check(fi.keepDays === 365 && fi.days.length === files.length && fi.total === inDays.size, `film/index.json lists the days (${fi.days.length} days, ${fi.total} stories)`);
 }

@@ -51,8 +51,10 @@
    "accesswire.com",
    "einpresswire.com",
    "marketwatch.com",
-   "benzinga.com"
-  ],
+   "benzinga.com",
+    "digg.com",
+    "imdb.com"
+   ],
   "sourcePattern": "( on MSN| via Yahoo| via AOL| via Flipboard)$|^(MSN|Yahoo|Yahoo [A-Z][a-z]+|AOL|Flipboard|NewsBreak|Wisevoter|PR Newswire|GlobeNewswire|Business Wire|ACCESSWIRE|EIN Presswire|MarketWatch|Benzinga)$"
  },
  "general": [

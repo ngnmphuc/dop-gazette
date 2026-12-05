@@ -142,7 +142,7 @@ function saveBtn(kind,id,big){var on=isSaved(kind,id);return'<button type="butto
 /* ---------- story data ---------- */
 // Republisher copies (MSN, Yahoo, AOL, Flipboard, NewsBreak) gathered before they were blocked: never shown.
 // Same list as config/gather.json "syndication" (tests/test-overrides.mjs checks they match).
-var SYND={"domains":["msn.com","yahoo.com","aol.com","flipboard.com","newsbreak.com","wisevoter.com","prnewswire.com","globenewswire.com","businesswire.com","accesswire.com","einpresswire.com","marketwatch.com","benzinga.com"],"sourcePattern":"( on MSN| via Yahoo| via AOL| via Flipboard)$|^(MSN|Yahoo|Yahoo [A-Z][a-z]+|AOL|Flipboard|NewsBreak|Wisevoter|PR Newswire|GlobeNewswire|Business Wire|ACCESSWIRE|EIN Presswire|MarketWatch|Benzinga)$"};
+var SYND={"domains":["msn.com","yahoo.com","aol.com","flipboard.com","newsbreak.com","wisevoter.com","prnewswire.com","globenewswire.com","businesswire.com","accesswire.com","einpresswire.com","marketwatch.com","benzinga.com","digg.com","imdb.com"],"sourcePattern":"( on MSN| via Yahoo| via AOL| via Flipboard)$|^(MSN|Yahoo|Yahoo [A-Z][a-z]+|AOL|Flipboard|NewsBreak|Wisevoter|PR Newswire|GlobeNewswire|Business Wire|ACCESSWIRE|EIN Presswire|MarketWatch|Benzinga)$"};
 var SYND_RE=new RegExp(SYND.sourcePattern);
 function isSynd(x){var d=String(x.d||"").toLowerCase().replace(/^www\./,"");return SYND.domains.some(function(b){return d===b||d.slice(-b.length-1)==="."+b})||SYND_RE.test(String(x.s||"").trim())}
 function feedAll(){

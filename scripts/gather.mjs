@@ -14,7 +14,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { norm, hash, clip, canonUrl, cleanUrl, hostOf, titleKey, readJSON, writeLines, writePretty, vnDay, isoOrNull, urlDate, pool, rotate, sleep } from "./lib/util.mjs";
 import { parseFeed, looksLikeFeed, bingTarget, googleTarget, stripSourceSuffix, fmtDuration, httpsImage, metaImage, bodyImage, feedLinks, htmlLang } from "./lib/feed.mjs";
-import { hasStrong, hasFilm, kindOf, isPromo, isCinePodcast, nameMatcher, langOf, hintLocale, localeFor, hasSociety, junkTitle, junkUrl, FILM_DOMAINS, techTags, techStrong, isDeal, craftWords, isCineShow, RULES, FR, ruleAdjust, screen, NAME_CONTEXT } from "./lib/classify.mjs";
+import { KIND_V, hasStrong, hasFilm, kindOf, isPromo, isCinePodcast, nameMatcher, langOf, hintLocale, localeFor, hasSociety, junkTitle, junkUrl, FILM_DOMAINS, techTags, techStrong, isDeal, craftWords, isCineShow, RULES, FR, ruleAdjust, screen, NAME_CONTEXT } from "./lib/classify.mjs";
 import { loadOverrides, overrideOf, applyOverride } from "./lib/overrides.mjs";
 import { clusterStories } from "./lib/cluster.mjs";
 import { sourceIndex, tierOf } from "./lib/taxonomy.mjs";
@@ -1169,6 +1169,28 @@ const latest = [...items, ...oldLatest]
 // Story clusters (cl) over both streams, last 72 hours: "Related coverage" in the reader
 // Representative of a cluster: the best source tier (taxonomy.mjs); republisher copies take no part
 const SRC_IX = sourceIndex(CFG);
+// Story types (kindOf) changed (KIND_V in classify.mjs): every story already archived is typed again once, in the
+// cinematography days, latest.json and the film press files, so Interviews, BTS, Podcasts… follow the current rules.
+// Stories corrected by hand (config/overrides.json, ov) keep their type. Only the type changes; nothing is removed.
+async function retypeArchive() {
+  if (state.kindV === KIND_V) return;
+  const media = (x) => (x.m === "a" ? "audio" : x.m === "v" ? "video" : "text");
+  let n = 0;
+  const fix = (L) => { let c = 0; for (const x of L) { if (!x || x.ov || !x.t) continue; const k = kindOf(x.t, x.x || "", media(x)); if (k !== x.k) { x.k = k; c++; } } n += c; return c; };
+  const files = [
+    ...(await fs.readdir(DAYS_DIR)).filter((f) => f.endsWith(".json")).map((f) => path.join(DAYS_DIR, f)),
+    ...(await fs.readdir(path.join(FILM_DIR, "days")).catch(() => [])).filter((f) => f.endsWith(".json")).map((f) => path.join(FILM_DIR, "days", f)),
+    path.join(FEED_DIR, "latest.json"),
+    path.join(FILM_DIR, "latest.json"),
+  ];
+  for (const f of files) {
+    const L = await readJSON(f, null);
+    if (Array.isArray(L) && fix(L)) await writeLines(f, L);
+  }
+  state.kindV = KIND_V;
+  await writePretty(path.join(FEED_DIR, "state.json"), state);
+  console.log(`Story types: rules v${KIND_V}, ${n} archived stories typed again.`);
+}
 // Film press archive (data/film/days/YYYY-MM-DD.json, by collection day in Vietnam time, like data/feed/days):
 // latest.json keeps only the newest L.filmLatest stories, so every film story is also kept in its day file.
 // Stories still in latest.json are written again each run (newer picture, translation or publisher link win);
@@ -1315,5 +1337,6 @@ if (!DRY) {
   await fs.mkdir(FILM_DIR, { recursive: true });
   await writeLines(path.join(FILM_DIR, "latest.json"), filmLatest);
   await writeFilmDays();
+  await retypeArchive();
   await fs.writeFile(seenFile, [...seenLines, ...newKeys].join("\n") + "\n");
 }

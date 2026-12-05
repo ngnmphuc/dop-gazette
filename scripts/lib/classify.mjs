@@ -92,13 +92,55 @@ export function hasFilm(text) {
 // Same pattern as CASTING in js/state.js (applied to normalised, lower-case text)
 export const CASTING = /\b(to (star|direct|helm|lead|play)|set to (star|direct)|cast (as|in)|joins? (the )?cast|starring|tapped to|boards?)\b/;
 /** Chọn loại tin chính: xét tiêu đề trước, rồi mới tới mô tả. media: "audio" | "video" | "text". */
+// Version of the story-type rules below: when it changes, gather.mjs re-types every story already archived once
+// (data/feed/days, data/film), so the Interviews, BTS and Podcasts lists follow the current rules.
+export const KIND_V = 2;
+// Whole-word matching ("on set" must not match "edition set", "talks" not "Nobody Talks About"); words in scripts
+// without spaces between words (CJK, Thai) are matched as they are.
+// The start of a word is always a word start; its end is open (award → awards, awarded) unless the word was listed
+// with a trailing space (" talks ", "bts ").
+const KIND_RE = KINDS.map(([k, words]) => [k, words.map((w) => {
+  const core = w.trim();
+  if (/[^\x00-\x7f]/.test(core) && !/[a-z]/.test(core)) return { has: (t) => t.includes(core) };
+  const re = new RegExp("(^|[^a-z0-9])" + core.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + (/\s$/.test(w) ? "(?=[^a-z0-9]|$)" : ""));
+  return { has: (t) => re.test(t) };
+})]);
+const kindHit = (t, k, words) => words.some((m) => m.has(t));
+// A gear or software headline (firmware, apps, lenses, cages…) without a production: never BTS or a film project
+const GEAR_HEAD = /\b(firmware|app|update|adapters?|lens(es)?|lens set|cage|gimbal|monitor|light meter|battery|batteries|codec|sensor|plug-?in|luts?|software|v-?raptor|komodo|alexa ?(35|mini|265)?|fx[3-9]|fx30|burano|venice 2|ursa|pyxis|lumix|nikon z|canon c\d+|eos|dji|ronin|teradek|tilta|smallrig|aputure|nanlite|godox|resolve|premiere pro|final cut)\b/;
+const PROD_CUE = /\b(film|movie|feature|series|season|documentary|director|shoot(s|ing)? (on|in)|wraps|cast|starring)\b/;
+// "Erik Messerschmidt on …", "Stefan Duscio, ACS on TENZING", "Gris Jordana On …", "Joaquin Baca-Asay / Paper Tiger":
+// a cinematographer speaking about a work (the house style of American Cinematographer, British Cinematographer,
+// Film and Digital Times, The Film Stage…). Needs a capitalised name of 2–4 words at the start.
+const NAME_ON = /^[\s'"‘“]*\p{Lu}[\p{L}'’.-]+(?: (?:\p{Lu}[\p{L}'’.-]+|de|da|van|von|der|del|le|la)){1,4}(?:,? (?:ASC|BSC|AFC|CSC|ACS|AIC|AEC|NSC|ISC|HKSC|FSF|DFF|BVK|SBC|ADF|AMC|PSC|SASC|NZCS|IMAGO))*,? (?:on|On|talks|Talks|discusses|Discusses|breaks down|Breaks Down) /u;
+// "'Paper Tiger' — Cinematographer Joaquín Baca-Asay" (American Cinematographer's video interviews)
+const FILM_DASH_DOP = /^\s*['‘"“].+['’"”]\s+[—–-]\s+(cinematographer|director of photography|dp)\b/i;
+const NAME_SLASH = /^\p{Lu}[\p{L}'’.-]+(?: \p{Lu}[\p{L}'’.-]+){1,3}(?:,? [A-Z]{3,5})* \/ \S/u;
+const HOW_SHOT = /\bhow (?:\S+ ){1,8}(?:was|were|got) (?:shot|lit|filmed|photographed|lensed)\b|\binside (?:the )?(?:\S+ ){0,6}(?:cinematography|camerawork|camera work|lighting|look|visuals)\b|\bbehind the shot\b/;
+// Lists and rankings ("5 Best '80s Sci-Fi Movies Nobody Talks About"): never an interview or behind-the-scenes
+const LISTICLE = /^\s*(the )?\d+ (best|worst|great|greatest|essential|underrated|most)\b|\branked\b|\b(nobody|no one|everyone) talks\b/;
+// "Episode" alone is a TV recap or a release schedule as often as a podcast
+const NOT_POD = /\b(recap|ending explained|release dates?|premiere date|tv series|season \d+ episode|episode \d+ review|review)\b/;
+
 export function kindOf(title, desc, media) {
   const t = " " + norm(title) + " ";
-  if (media === "audio" || /\bpodcast\b|\bepisode\b|\bep\.? ?\d/.test(t)) return "Podcast";
+  if (media === "audio") return "Podcast";
+  if (/\bpodcast\b|\bep\.? ?\d/.test(t) && !/\b(apologi[sz]es|controvers)/.test(t)) return "Podcast";
+  if (/\bepisode\b/.test(t) && !NOT_POD.test(t) && media !== "video") return "Podcast";
   // Casting and development news ("X to Star as…", "Y to Direct…") is never behind-the-scenes, even when the
   // film is about the making of another one ("… Making-of Movie 'Golightly'")
   const casting = CASTING.test(t);
-  for (const [k, words] of KINDS) if (!(casting && k === "BTS") && words.some((w) => t.includes(w))) return k;
+  const gear = GEAR_HEAD.test(t) && !PROD_CUE.test(t);
+  const raw = String(title || "");
+  if (HOW_SHOT.test(t) && !casting) return "BTS";
+  const list = LISTICLE.test(t);
+  for (const [k, words] of KIND_RE) {
+    if ((casting || gear || list) && k === "BTS") continue;
+    if (list && k === "Interview") continue;
+    if (gear && k === "Project") continue;
+    if (kindHit(t, k, words)) return k;
+  }
+  if (NAME_ON.test(raw) || NAME_SLASH.test(raw) || FILM_DASH_DOP.test(raw)) return "Interview";
   // "Cinematographer X on ...", "DP X talks/breaks down ..." là dạng phỏng vấn.
   if (/\b(cinematographer|cinematographers|dp|dop|director of photography)\b.{0,60}\b(on|talks|discusses|reveals|explains|breaks down|recalls|shares)\b/.test(t)) return "Interview";
   // A cinematographer quoted in the headline ("…, directora de fotografía de 'X': "Había…"", "Le chef opérateur : « … »",
@@ -109,7 +151,8 @@ export function kindOf(title, desc, media) {
   if (dopWord.test(t) && quoted) return "Interview";
   // Mô tả hay nhắc giải thưởng, lịch chiếu một cách thoáng qua: chỉ dùng cho các dạng nội dung.
   const x = " " + norm(desc) + " ";
-  for (const [k, words] of KINDS) if (k !== "Awards" && k !== "Project" && !(casting && k === "BTS") && words.some((w) => x.includes(w))) return k;
+  // Video descriptions carry channel boilerplate ("interviews, tutorials, behind the scenes…"): titles only
+  for (const [k, words] of KIND_RE) if (k !== "Awards" && k !== "Project" && (media !== "video" || k === "Analysis") && !((casting || gear) && k === "BTS") && kindHit(x, k, words)) return k;
   return media === "video" ? "Video" : "News";
 }
 

@@ -50,5 +50,27 @@ check(kindOf("Behind the scenes of Dune with Greig Fraser", "", "text") === "BTS
 // only (they may be film press); republisher copies are never gathered in either stream
 for (const t of ["Lily Collins to Star as Audrey Hepburn in Gia Coppola’s ‘Golightly’", "The ‘Behemoth’ Score Explained: Why 9 Composers Writing 9 Cues for Wildly Different Sources", "Billy Ray Cyrus & Jason Earles To Headline Music-Themed Sitcom 'Clyde', Reuniting With 'Hannah Montana' Co-Star"]) { const c = screen({ title: t, trust: "film" }); check(!c.ok, `not cinematography (${c.why}): ${t.slice(0, 60)}`); }
 check(syndicated("wisevoter.com", "Wisevoter") && syndicated("msn.com", "Variety on MSN"), "Wisevoter and MSN copies are never gathered");
+// Story types (kindOf, KIND_V 2): whole-word matching, gear headlines, the "Name on <film>" interview form, TV recaps
+const K = (t, d = "", m = "text") => kindOf(t, d, m);
+for (const [t, want, m, d] of [
+  ["IRONGLASS ADAPTERS adds three new lenses to its RED P Limited Edition Set", "News"],
+  ["Nikon ZR Joins KOMODO and V-RAPTOR in the RED Control App", "News"],
+  ["5 Best '80s Sci-Fi Movies Nobody Talks About Anymore", "News"],
+  ["Erik Messerschmidt on The Further Mis-Adventures of Cliff Booth, David Fincher and Quentin Tarantino", "Interview"],
+  ["Stefan Duscio, ACS on TENZING", "Interview"],
+  ["Joaquin Baca-Asay / Paper Tiger", "Interview"],
+  ["'Paper Tiger' — Cinematographer Joaquín Baca-Asay", "Interview", "video"],
+  ["How “Primetime” Was Shot – ALEXA 35 at ISO 6400, a 16mm Print", "BTS"],
+  ["Inside the Gritty, Neo-Noir Cinematography of 'Furious' with DP Doug Emmett", "BTS"],
+  ["‘Survivor 51’ recap: The best episode of the season", "News"],
+  ["NBA star Josh Hart apologizes for controversial comments made on podcast hosted with Jalen Brunson", "News"],
+  ["Love of Your Life with Rachel Morrison and Malcolm Washington (Ep. 630)", "Podcast"],
+  ["The Primary Node: Curves, Exposure & Contrast | Road to Pro 1.2", "Video", "video", "interviews, tutorials and behind the scenes"],
+  ["Camerimage 2026 winners announced", "Awards"],
+  ["BSC to honour Barry Ackroyd BSC at 71st awards", "Awards"],
+  ["Behind the scenes of Dune with Greig Fraser", "BTS"],
+  ["Kornél Mundruczó Wraps Stalin Epic 'The Revolution According to Kamo'", "Project"],
+]) check(K(t, d || "", m || "text") === want, `kind: "${t.slice(0, 60)}" → ${want} (got ${K(t, d || "", m || "text")})`);
+
 console.log(fail ? `Classify: ${fail} of ${n} failures` : `Classify: all ${n} passed`);
 process.exit(fail ? 1 : 0);
