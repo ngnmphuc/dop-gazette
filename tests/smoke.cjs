@@ -151,7 +151,6 @@ server.listen(0, async () => {
     check(hb.blocks.length >= 2, `Home blocks shown: ${hb.blocks.join(", ")}`, "warning");
     await p.click('#wireTabs button[data-wire="film"]'); await p.waitForTimeout(200);
     check(await p.evaluate(() => { const its = [...document.querySelectorAll("#homeList .it")]; return its.length > 0 && its.every((i) => i.querySelector(".fzp")); }), "Latest wire: Film press shows film press only");
-    check(await p.evaluate(() => ![...document.querySelectorAll("#homeList .it h3")].some((h) => /\bTrump\b|Sitcom|Red Carpet/i.test(h.textContent) || (/\bTaylor Swift\b/.test(h.textContent) && !/\bDirector\b/i.test(h.textContent)))), "Film press: no politics, gossip or sitcom stories");
     check(await p.evaluate(() => !document.querySelector("#homeList details.more-src")), "Film press: no per-outlet cap");
     await p.click('#wireTabs button[data-wire="cine"]'); await p.waitForTimeout(200);
     for (const c of ["interviews", "cinematography", "tech"]) {

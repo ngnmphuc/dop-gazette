@@ -14,7 +14,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { researchTags, relevanceOf, sourceIndex, tierOf, confidenceOf, REVIEW_BELOW } from "./lib/taxonomy.mjs";
 import { loadOverrides, overrideOf, applyOverride } from "./lib/overrides.mjs";
-import { screen, screenFilm, syndicated, trustOf } from "./lib/classify.mjs";
+import { screen, syndicated, trustOf } from "./lib/classify.mjs";
 
 // INDEX_ROOT: another copy of the repository (tests)
 const ROOT = process.env.INDEX_ROOT ? path.resolve(process.env.INDEX_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -174,14 +174,13 @@ export async function buildIndexes({ full = false } = {}) {
       const g = screen({ title: x.t, desc: x.x || "", trust: trustOf(x), names: x.n || [], tags: x.tg || [] });
       if (!g.ok) off[x.id] = g.why;
     }
-    // film: the film press stream re-screened in film mode (screenFilm): junk gathered under older rules leaves the
-    // "Film press" tab too; film-press videos and episodes also need the cinematography gate for Videos and Podcasts
+    // film: republisher copies in the film press stream (hidden from the Film press tab); film-press videos and
+    // episodes also need the cinematography gate for Videos and Podcasts
     const film = {};
     for (const x of await read(path.join(ROOT, "data", "film", "latest.json"))) {
       if (!x || typeof x.id !== "string") continue;
       if (syndicated(x.d, x.s)) { film[x.id] = off[x.id] = "republisher"; continue; }
-      const f = screenFilm({ title: x.te || x.t, names: x.n || [] });
-      if (!f.ok) { film[x.id] = f.why; off[x.id] = f.why; continue; }
+      // The Film press tab keeps the film stream as gathered (no film-mode re-screening since 5 Dec, 16:40)
       if (x.m !== "v" && x.m !== "a") continue;
       const g = screen({ title: x.t, desc: x.x || "", trust: "film", names: x.n || [], tags: x.tg || [] });
       if (!g.ok) off[x.id] = g.why;
