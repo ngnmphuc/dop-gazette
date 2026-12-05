@@ -113,8 +113,7 @@ server.listen(0, async () => {
     await p.goto(base + "#search?q=lighting&k=Interview"); await p.waitForTimeout(1500);
     check(await p.evaluate(() => document.getElementById("sq").value === "lighting" && document.getElementById("sfK").value === "Interview" && /Interview/.test(document.getElementById("sxActive").textContent)), "a #search?… link restores the query and filters");
     await p.goto(base + "#topic-tg-light"); await p.waitForTimeout(1500);
-    const hub = await p.evaluate(() => ({ h1: document.getElementById("searchH1").textContent, tags: document.querySelectorAll("#sxHub .hub-tags a").length, vis: [...document.querySelectorAll("h1")].filter((h) => h.offsetParent).length }));
-    check(/Lighting/.test(hub.h1) && hub.tags > 1 && hub.vis === 1, `Gear & craft hub #topic-tg-light (${hub.h1}, ${hub.tags} topic links)`);
+    check(await p.evaluate(() => /^#search\b/.test(location.hash) && document.getElementById("sxHub").hidden && !document.getElementById("sfRt") && !document.getElementById("sfRl")), "old gear/craft hub links open Search; no topic or relevance filters");
     // Pipeline health tab in Sources
     await go("sources-health", 1800);
     const hl = await p.evaluate(() => ({ box: !document.getElementById("healthBox").hidden, main: document.getElementById("scopeMain").hidden, badge: !!document.querySelector("#healthBox .badge"), h1: document.getElementById("scopeH1").textContent }));
@@ -192,7 +191,7 @@ server.listen(0, async () => {
       const latestIds = new Set(JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/latest.json"), "utf8")).map((x) => x.id));
       const ms = JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/search/index.json"), "utf8")).months.map((m) => m[0]).sort();
       let old = null;
-      for (const mo of ms) { old = JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/search", mo + ".json"), "utf8")).find((e) => !latestIds.has(e.id) && (e.rt || []).length && /[A-Za-z]{4,}.*[A-Za-z]{4,}/.test(e.t)); if (old) break; }
+      for (const mo of ms) { old = JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/search", mo + ".json"), "utf8")).find((e) => !latestIds.has(e.id) && !e.off && /[A-Za-z]{4,}.*[A-Za-z]{4,}/.test(e.t)); if (old) break; }
       if (!old) check(false, "no story outside the newest 400 to search for", "warning");
       else {
         const q = old.t.replace(/[^\p{L}\p{N} ]+/gu, " ").split(/\s+/).filter((w) => w.length > 3).slice(0, 5).join(" ");
@@ -200,7 +199,7 @@ server.listen(0, async () => {
         const found = () => p.evaluate((id) => !!document.querySelector('#searchBody a[href="#read-' + id + '"]'), old.id);
         await go("search", 1200); await p.fill("#sq", q); await p.waitForTimeout(3500);
         const res = [];
-        for (const [sel, v] of [["sfK", old.k], ["sfRl", old.rl], ["sfRt", "rt:" + old.rt[0]], ["sfL", old.l || "en"], ["sfSrc", old.s], ["sfWhen", "365"]]) {
+        for (const [sel, v] of [["sfK", old.k], ["sfL", old.l || "en"], ["sfSrc", old.s], ["sfWhen", "365"]]) {
           const set = await setF(sel, v); res.push(sel + (set && (await found()) ? " ok" : set ? " MISS" : " no-option")); await setF(sel, "");
         }
         for (const v of ["rel", "p", "d"]) { await setF("sfSort", v); res.push("sort " + v + ((await found()) ? " ok" : " MISS")); }
@@ -415,7 +414,7 @@ server.listen(0, async () => {
       const hw = await rp.evaluate(() => ({ week: document.querySelectorAll("#hWeekList li").length, shown: !document.getElementById("hWeek").hidden, pil: [...document.querySelectorAll("#hPillars .pillar")].map((a) => a.querySelector("span").textContent), lead: (document.querySelector("#hero h2 a") || {}).getAttribute ? document.querySelector("#hero h2 a").getAttribute("href") : "" }));
       check(!hw.shown || (hw.week >= 3 && hw.week <= 5), `Home: "This week in cinematography" lists 3–5 stories (${hw.week})`, "warning");
       check(await rp.evaluate(() => { const lead = (document.querySelector("#hero h2 a") || {}).href; return ![...document.querySelectorAll("#hWeekList a")].some((a) => a.href === lead); }), "weekly digest does not repeat the lead story");
-      check(hw.pil.length === 6 && hw.pil.every((t) => /^\d+ stor(y|ies)$/.test(t)), `Home: six craft pillars with archive counts (${hw.pil.join(", ")})`);
+      check(hw.pil.length === 0, "Home: no automatic gear-label pillars");
       // Collections
       const sid = await rp.evaluate(() => { const a = document.querySelector("#homeList .it [data-save]"); if (a) a.click(); return a ? a.getAttribute("data-save") : ""; });
       await rp.goto(base + "#saved"); await rp.waitForTimeout(700);
@@ -478,11 +477,11 @@ server.listen(0, async () => {
         if (width === 1280) {
           const times = JSON.parse(fs.readFileSync(path.join(ROOT, "data/event-times.json"), "utf8")).items || {};
           const fu = await vp.evaluate(() => ({ t: [...document.querySelectorAll("#festUp .up-t")].map((e) => e.textContent), ids: [...document.querySelectorAll("#festUp li.up h3")].map((h) => h.textContent) }));
-          if (Object.keys(times).length) check(fu.t.some((t) => /\d\d:\d\d GMT\+7$/.test(t)) || !fu.ids.some((h) => /Golden Globe|Academy Awards/.test(h)), `Festivals: announced ceremony times shown in GMT+7 (${fu.t.filter((t) => /GMT/.test(t)).join(", ")})`);
+          if (Object.keys(times).length) check(fu.t.some((t) => /^\d\d:\d\d GMT\+7$/.test(t)) || !fu.ids.some((h) => /Golden Globe|Academy Awards/.test(h)), `Festivals: announced ceremony times shown in GMT+7 (${fu.t.filter((t) => /GMT/.test(t)).join(", ")})`);
           await vgo("sources", 1500);
           check(await vp.evaluate(() => ["rss.xml", "rss-interviews.xml", "rss-podcasts.xml", "rss-gear.xml"].every((f) => !!document.querySelector('#v-scope a[href="' + f + '"]'))), "Sources lists the four RSS feeds");
           await vgo("home", 1500);
-          check(await vp.evaluate(() => [...document.querySelectorAll("#v-home .meta .tgs")].every((t) => t.querySelectorAll("a").length <= 3)), "story cards show at most three gear chips");
+          check(await vp.evaluate(() => !document.querySelector("#v-home .meta .tgs, #searchBody .labs a, #v-list .dop-tags")), "no automatic gear or topic labels on cards");
           check(await vp.evaluate(() => [...document.querySelectorAll("#v-home .xfmt")].every((a) => /^Also on (Podcast|Video|Article)$/.test(a.textContent) && /^#read-/.test(a.getAttribute("href")))), "cross-format badges link to the other format");
         }
         await vgo("videos", 2500);

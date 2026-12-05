@@ -78,7 +78,8 @@ function parseHash(){
   // Search keeps its query and filters in the address: #search?q=…&rt=… (read before decoding, so & stays a separator)
   if((m0=/^search\?(.*)$/.exec(h)))return{v:"search",p:m0[1]};
   // Gear & craft hubs: every story labelled with one gear tag (tg) or research topic (rt)
-  if((m0=/^topic-(tg|rt)-([a-z0-9-]+)$/.exec(h)))return{v:"search",topic:m0[1]+":"+m0[2]};
+  // Gear & craft hubs were removed with the automatic labels: old #topic-… links open Search
+  if(/^topic-(tg|rt)-[a-z0-9-]+$/.test(h))return{v:"search",canon:"search"};
   try{h=decodeURIComponent(h)}catch(e){}
   var legacy={front:"home","trang-chu":"home","diem-tin":"latest","moi-nhat":"latest","diem-tin-watchlist":"watchlist","diem-tin-podcast":"podcasts","diem-tin-du-an":"latest-projects","du-an":"latest-projects","pham-vi":"sources",scope:"sources",nguon:"sources","luu-tru":"archive","nhat-ky":"log","tuyen-chon":"picks","da-luu":"saved","tim-kiem":"search","lien-hoan-phim":"festivals"};
   if(legacy[h])h=legacy[h];

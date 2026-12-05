@@ -64,6 +64,10 @@ function gcalUrl(e){
   var after=new Date(en.getTime());after.setDate(after.getDate()+1);
   return"https://calendar.google.com/calendar/render?"+new URLSearchParams({action:"TEMPLATE",text:e.name+" "+e.year,dates:f(s)+"/"+f(after),details:"Dates: "+fRange(e)+(e.site?"\n"+e.site:""),location:e.country||""}).toString();
 }
+// GMT+7 (Asia/Ho_Chi_Minh, no daylight time) for announced ceremony times
+var GMT7_D=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Ho_Chi_Minh",day:"numeric",month:"short",year:"numeric"}),GMT7_T=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Ho_Chi_Minh",hour:"2-digit",minute:"2-digit",hour12:false});
+function gmt7Date(d){return GMT7_D.format(d)}
+function gmt7Time(d){return GMT7_T.format(d)}
 function upRow(e){
   var lu=festList().filter(function(x){return x.id===e.id&&String(x.year)===String(e.year)})[0];
   var aw=e.tier==="awards",date=e.dates==="postponed"||e.dates==="tba"?"TBA":(e.dates==="expected"?"≈ ":"")+fRange(e),dw=aw?"Date":"Dates";
@@ -77,7 +81,8 @@ function upRow(e){
   if(aw)links=links.replace(">Line-up: ",">Nominees: ");
   // Announced start time (data/event-times.json), shown in GMT+7 with the time as announced in the tooltip
   var tm=(D.times||{})[e.id+"-"+e.year],tmH="";
-  if(tm&&ts(tm.at)){var at=new Date(ts(tm.at)),gmt7=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Ho_Chi_Minh",weekday:"short",day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",hour12:false}).format(at);tmH='<span class="up-t" title="'+esc("As announced: "+tm.local)+'">'+esc(gmt7)+" GMT+7</span>"+(safeUrl(tm.src)?' <a class="up-ts" href="'+esc(tm.src)+'" target="_blank" rel="noopener noreferrer">source ↗</a>':"")}
+  // With an announced time, the date above is the date in GMT+7 too (a US evening ceremony is the next morning here)
+  if(tm&&ts(tm.at)){var at=new Date(ts(tm.at));date=gmt7Date(at);tmH='<span class="up-t" title="'+esc("As announced: "+tm.local)+'">'+esc(gmt7Time(at))+" GMT+7</span>"+(safeUrl(tm.src)?' <a class="up-ts" href="'+esc(tm.src)+'" target="_blank" rel="noopener noreferrer">source ↗</a>':"")}
   else if(aw&&e.dates==="confirmed")tmH='<span class="up-t na">Time not announced</span>';
   return'<li class="up '+esc(e.status||"")+" "+esc(e.dates)+'"><div class="up-d"><b>'+esc(date)+"</b><span>"+esc(upWhen(e))+"</span>"+tmH+'</div><div class="up-b"><h3>'+esc(e.name)+' <span class="yr">'+esc(e.year)+'</span></h3><div class="up-m">'+tierHTML(e)+mediaTag(e)+"<span>"+esc(e.country||"")+"</span>"+st+"</div>"+(e.note?'<p class="up-n">'+esc(e.note)+"</p>":"")+(links?'<div class="up-l">'+links+"</div>":"")+"</div></li>";
 }
@@ -379,4 +384,4 @@ function renderFilms(){
   }).join("")+'</ol><p class="fsrc">Ranked by how many outlets named the film in the last 14 days, its festival selections, nominations and wins, and IMDb votes. IMDb ratings: information courtesy of IMDb (imdb.com), used with permission. Other details: Wikipedia, Wikidata and When To Stream.</p>':'<p class="empty">'+(loaded?"No films to rank yet.":"Loading…")+"</p>";
 }
 
-export { trendingFilms, renderFilms, dayOf, fStatus, festList, fRange, fStatusHTML, fShort, TIERS, tierHTML, isCineFest, tierOK, cineIds, mediaTag, upList, dayStart, upWhen, gcalUrl, upRow, renderFestUp, posterHTML, genreHTML, dopLinks, TOP_PRIZE, prizeRank, topWinner, festCats, FROG, frogRank, cineCats, festCard, cineWho, prizeRows, renderFestivals, renderAwardsNews, FEST_EXTRA, festNews, renderFestival, dopFestHTML };
+export { gmt7Date, gmt7Time, trendingFilms, renderFilms, dayOf, fStatus, festList, fRange, fStatusHTML, fShort, TIERS, tierHTML, isCineFest, tierOK, cineIds, mediaTag, upList, dayStart, upWhen, gcalUrl, upRow, renderFestUp, posterHTML, genreHTML, dopLinks, TOP_PRIZE, prizeRank, topWinner, festCats, FROG, frogRank, cineCats, festCard, cineWho, prizeRows, renderFestivals, renderAwardsNews, FEST_EXTRA, festNews, renderFestival, dopFestHTML };
