@@ -137,13 +137,14 @@ $("svq").addEventListener("input",function(e){ui.svq=e.target.value;renderSaved(
 $("v-saved").addEventListener("click",function(e){
   var b=e.target.closest("button");if(!b)return;
   var t=b.getAttribute("data-svtag");if(t!=null){ui.svtag=ui.svtag===t?"":t;renderSaved();return}
-  var k=b.getAttribute("data-svmeta");if(k){var f=b.closest("form");metaPut(k,{note:f.querySelector("textarea").value,tags:f.querySelector("input").value.split(",")});renderSaved();return}
+  var c=b.getAttribute("data-svcol");if(c!=null){ui.svcol=ui.svcol===c?"":c;renderSaved();return}
+  var k=b.getAttribute("data-svmeta");if(k){var f=b.closest("form"),ci=f.querySelector(".sv-col");metaPut(k,{note:f.querySelector("textarea").value,tags:f.querySelector("input").value.split(","),col:ci?ci.value:""});renderSaved();return}
   if(b.id==="svMd")exportMarkdown();
 });
 $("v-saved").addEventListener("submit",function(e){e.preventDefault()});
 function exportMarkdown(){
   var ma=metaAll(),L=["# The DoP Gazette: saved stories","","Exported "+new Date().toISOString().slice(0,10)+" · "+plural(saved.length,"item","items"),""];
-  saved.forEach(function(s){var m=ma[s.kind+":"+s.id]||{},u=safeUrl(s.u),t=(s.te||s.t||"").replace(/[\[\]]/g,"");L.push("- "+(u?"["+t+"]("+u+")":t)+(s.s?" · "+s.s:"")+(s.p?" · "+String(s.p).slice(0,10):""));if(m.tags&&m.tags.length)L.push("  - Tags: "+m.tags.join(", "));if(m.note)L.push("  - Note: "+m.note.replace(/\s*\n\s*/g," "))});
+  saved.forEach(function(s){var m=ma[s.kind+":"+s.id]||{},u=safeUrl(s.u),t=(s.te||s.t||"").replace(/[\[\]]/g,"");L.push("- "+(u?"["+t+"]("+u+")":t)+(s.s?" · "+s.s:"")+(s.p?" · "+String(s.p).slice(0,10):""));if(m.col)L.push("  - Collection: "+m.col);if(m.tags&&m.tags.length)L.push("  - Tags: "+m.tags.join(", "));if(m.note)L.push("  - Note: "+m.note.replace(/\s*\n\s*/g," "))});
   var blob=new Blob([L.join("\n")+"\n"],{type:"text/markdown"}),a=document.createElement("a");
   a.href=URL.createObjectURL(blob);a.download="dop-gazette-saved-"+dayKey(Date.now())+".md";document.body.appendChild(a);a.click();
   setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000);

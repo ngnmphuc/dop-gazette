@@ -9,13 +9,18 @@ function renderSaved(){
   var el=$("savedList"),ma=metaAll();
   $("savedInfo").textContent=saved.length?plural(saved.length,"item","items"):"";
   $("svq").hidden=$("svMd").hidden=!saved.length;
-  if(!saved.length){$("svTags").innerHTML="";el.innerHTML='<p class="empty">Nothing saved yet. Tap “☆ Save” on a story to read it later.</p>';return}
+  if(!saved.length){$("svTags").innerHTML="";$("svCols").innerHTML="";el.innerHTML='<p class="empty">Nothing saved yet. Tap “☆ Save” on a story to read it later.</p>';return}
   var tc={};saved.forEach(function(s){((ma[s.kind+":"+s.id]||{}).tags||[]).forEach(function(t){tc[t]=(tc[t]||0)+1})});
   var tags=Object.keys(tc).sort(function(a,b){return tc[b]-tc[a]||a.localeCompare(b)});
   if(ui.svtag&&!tc[ui.svtag])ui.svtag="";
   $("svTags").innerHTML=tags.length?tags.map(function(t){return'<button type="button" class="chip" data-svtag="'+esc(t)+'" aria-pressed="'+(ui.svtag===t)+'">'+esc(t)+'<span class="n">'+tc[t]+"</span></button>"}).join(""):"";
+  // Collections (one project per saved story, in the note's metadata): a filter row above the tags
+  var cc={};saved.forEach(function(s){var c=(ma[s.kind+":"+s.id]||{}).col;if(c)cc[c]=(cc[c]||0)+1});
+  var cols=Object.keys(cc).sort(function(a,b){return a.localeCompare(b)});
+  if(ui.svcol&&!cc[ui.svcol])ui.svcol="";
+  $("svCols").innerHTML=cols.length?'<span class="sv-k">Collections</span>'+cols.map(function(c){return'<button type="button" class="chip" data-svcol="'+esc(c)+'" aria-pressed="'+(ui.svcol===c)+'">'+esc(c)+'<span class="n">'+cc[c]+"</span></button>"}).join(""):"";
   var q=norm((ui.svq||"").trim());
-  var L=saved.filter(function(s){var m=ma[s.kind+":"+s.id]||{};if(ui.svtag&&(m.tags||[]).indexOf(ui.svtag)<0)return false;return!q||norm([s.t,s.te,s.s,(s.n||[]).join(" "),m.note,(m.tags||[]).join(" ")].join(" ")).indexOf(q)>-1});
+  var L=saved.filter(function(s){var m=ma[s.kind+":"+s.id]||{};if(ui.svtag&&(m.tags||[]).indexOf(ui.svtag)<0)return false;if(ui.svcol&&m.col!==ui.svcol)return false;return!q||norm([s.t,s.te,s.s,(s.n||[]).join(" "),m.note,(m.tags||[]).join(" ")].join(" ")).indexOf(q)>-1});
   if(!L.length){el.innerHTML='<p class="empty">No saved item matches.</p>';return}
   el.innerHTML=L.map(function(s){
     var key=s.kind+":"+s.id,m=ma[key]||{},row;
@@ -23,9 +28,10 @@ function renderSaved(){
     if(s.kind==="a"){row='<article class="it row wide noimg"><div><h3>'+esc(s.t||"Removed story")+'</h3><div class="meta">'+saveBtn("a",s.id)+"</div></div></article>"}
     else{var x=findFeed(s.id)||nk({id:s.id,t:s.t,te:s.te,tr:s.tr,u:s.u,s:s.s,k:s.k,m:s.m,p:s.p,at:s.at,n:s.n,gn:s.gn,i:s.i,l:s.l});row=rowHTML(x,true)}
     var has=m.note||(m.tags||[]).length;
-    var meta='<div class="sv-meta">'+((m.tags||[]).length?'<span class="sv-tags">'+m.tags.map(function(t){return'<button type="button" class="lab" data-svtag="'+esc(t)+'">'+esc(t)+"</button>"}).join("")+"</span>":"")+(m.note?'<p class="sv-note">'+esc(m.note)+"</p>":"")+'<details class="sv-ed"><summary>'+(has?"Edit note and tags":"Add a note or tags")+'</summary><form><label>Note<textarea rows="3" maxlength="2000">'+esc(m.note||"")+'</textarea></label><label>Tags <span class="mute">(comma separated)</span><input type="text" maxlength="300" value="'+esc((m.tags||[]).join(", "))+'"></label><button type="button" class="ghost" data-svmeta="'+esc(key)+'">Save note</button></form></details></div>';
+    var meta='<div class="sv-meta">'+((m.tags||[]).length?'<span class="sv-tags">'+m.tags.map(function(t){return'<button type="button" class="lab" data-svtag="'+esc(t)+'">'+esc(t)+"</button>"}).join("")+"</span>":"")+(m.note?'<p class="sv-note">'+esc(m.note)+"</p>":"")+'<details class="sv-ed"><summary>'+(has||m.col?"Edit note, tags and collection":"Add a note, tags or a collection")+'</summary><form><label>Note<textarea rows="3" maxlength="2000">'+esc(m.note||"")+'</textarea></label><label>Tags <span class="mute">(comma separated)</span><input type="text" maxlength="300" value="'+esc((m.tags||[]).join(", "))+'"></label><label>Collection <span class="mute">(a project name)</span><input type="text" class="sv-col" maxlength="60" list="svColList" value="'+esc(m.col||"")+'"></label><button type="button" class="ghost" data-svmeta="'+esc(key)+'">Save note</button></form></details></div>';
+    if(m.col)meta=meta.replace('<div class="sv-meta">','<div class="sv-meta"><button type="button" class="lab col" data-svcol="'+esc(m.col)+'">'+esc(m.col)+"</button>");
     return row.replace(/<\/article>$/,meta+"</article>");
-  }).join("");
+  }).join("")+'<datalist id="svColList">'+cols.map(function(c){return'<option value="'+esc(c)+'">'}).join("")+"</datalist>";
 }
 
 /* ---------- sources, log ---------- */

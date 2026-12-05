@@ -59,7 +59,8 @@
     <nav class="pills" id="homePills" aria-label="Home sections"></nav>
     <h2 class="box-h hsec" id="trendH" hidden><span>Trending now</span></h2>
     <div class="top home-top"><div><div id="hero"></div><div class="subs" id="subs"></div></div></div>
-    <section class="hblk" id="hCraft" hidden aria-labelledby="hCraftH"><h2 class="box-h hsec" id="hCraftH"><span>Craft &amp; technique</span><a href="#home-cinematography">Cinematography ›</a></h2><div class="cards" id="hCraftList"></div></section>
+    <section class="hblk" id="hWeek" hidden aria-labelledby="hWeekH"><h2 class="box-h hsec" id="hWeekH"><span>This week in cinematography</span></h2><ol class="week" id="hWeekList"></ol></section>
+    <section class="hblk" id="hCraft" hidden aria-labelledby="hCraftH"><h2 class="box-h hsec" id="hCraftH"><span>Craft &amp; technique</span><a href="#home-cinematography">Cinematography ›</a></h2><div class="pillars" id="hPillars" hidden></div><div class="cards" id="hCraftList"></div></section>
     <div class="wire-h"><h2 class="box-h hsec" id="latestH" hidden><span>Latest news</span></h2><div class="seg" id="wireTabs" role="group" aria-label="Latest news: show" hidden></div></div>
     <div id="homeList"></div>
     <button type="button" class="more-btn" id="homeMore" hidden>Show more</button>
@@ -164,6 +165,7 @@
     <p class="sub2">Saved on this device.</p>
     <div class="bk"><button type="button" class="ghost" id="bkExport">Export backup</button><label class="ghost" for="bkFile">Import backup</label><input type="file" id="bkFile" accept="application/json,.json" class="vh"><button type="button" class="ghost" id="svMd">Export as Markdown</button><span class="msg" id="bkMsg" role="status" hidden></span></div>
     <input id="svq" class="search" type="search" placeholder="Search saved stories, notes and tags…" aria-label="Search saved stories" autocomplete="off">
+    <div class="chips" id="svCols" role="group" aria-label="Filter by collection"></div>
     <div class="chips" id="svTags" role="group" aria-label="Filter by tag"></div>
     <div id="savedList"></div>
   </section>

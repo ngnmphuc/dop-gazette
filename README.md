@@ -19,26 +19,31 @@ The site is static (GitHub Pages) and updated by scripts on GitHub Actions. No p
 - Bing News and Google News in 16 languages, rotating topics and watchlist names.
 - RSS feeds of cinematography magazines, societies, blogs, the film press and gear sites; sites without a readable feed through Google News `site:` searches.
 - YouTube channels (by channel id), Vimeo, podcasts (Apple Podcasts lookup, audio files kept for the in-site player).
-- Only cinematography stories enter the main feed (`scripts/lib/classify.mjs`): cinematography-only sources keep everything, other sources need cinematography terms, cine gear or a watchlist name. General film news goes to a separate stream (`data/film/`).
+- Only cinematography stories enter the main feed. A four-layer gate (`screen()` in `scripts/lib/classify.mjs`, tested on real headlines in `tests/test-classify.mjs`):
+  1. republishers and press-release wires (MSN, Yahoo, Flipboard, Wisevoter, PR Newswire, GlobeNewswire…) are never gathered;
+  2. headlines about politics, mainstream entertainment (casting, sitcoms, streaming lists, box office), other crafts (score, costume, make-up, casting), corporate PR and promotions are refused unless the headline itself has a core cinematography term (cinematographer, director of photography, gaffer, anamorphic, 35mm/65mm, IMAX, ARRI, Panavision, Kodak); empty social prompts too;
+  3. cinematography outlets pass (promotions and prompts aside), gear outlets need cine gear or technique, the film press, mixed channels and podcasts and searches need an explicit cinematography signal in the headline or opening; watchlist names count only next to film or camera context;
+  4. `scripts/build-indexes.mjs` re-screens the archive with the current gate: stories gathered under older rules that now fail stay in the archive (and keep their links) but leave the front, Videos, Podcasts and default Search (`data/feed/offfront.json`).
+  General film news goes to a separate stream (`data/film/`), shown only in the "Film press" tab of Latest.
 - Non-English headlines and snippets are machine-translated to English; the original title is shown underneath.
 - Thumbnails come from the source (feed image, og:image, YouTube, podcast artwork). Pages that block GitHub's servers are read again through Jina Reader; stories with no picture show a generated title card.
 - Republished copies (MSN, Yahoo, AOL, Flipboard, NewsBreak) are skipped; stories about the same event are grouped and the best source leads.
 
 ## Pages
 
-- **Home:** the front is cinematography only: the ticker, Trending now (stories several outlets ran in 48 h) and Latest news by day (at most two stories per outlet per day, the rest behind "+N more from …"). The film press has its own tab in Latest. Politics, casting, streaming lists, film music and celebrity features stay off the front, Videos and Podcasts. Sub tabs: Cinematography, Interviews, BTS, Masterclass, Analysis, Film Projects, Tech, Crafts, Reviews, Box Office.
+- **Home:** "This week in cinematography" (five craft stories of the week), craft pillars with archive counts (cameras, lenses, film stock, lighting, color, movement), "Also on Podcast / Video" badges when the same film and cinematographer appear in another format within 48 hours, up to three gear chips per story. The front is cinematography only: the ticker, Trending now (stories several outlets ran in 48 h) and Latest news by day (at most two stories per outlet per day, the rest behind "+N more from …"). The film press has its own tab in Latest. Politics, casting, streaming lists, film music and celebrity features stay off the front, Videos and Podcasts. Sub tabs: Cinematography, Interviews, BTS, Masterclass, Analysis, Film Projects, Tech, Crafts (Reviews and Box Office links still open).
 - **Trending Films:** films in recent festival line-ups and awards, ranked by press coverage, festival run and IMDb votes.
-- **Festivals & Awards:** upcoming editions with dated sources, line-ups, nominees and winners from Wikipedia/Wikidata, camera prizes, live results during ceremonies (official pages and trade press).
+- **Festivals & Awards:** upcoming editions with dated sources and, where a broadcaster or the academy announced it, the ceremony start time shown in GMT+7 (`data/event-times.json`, hand-edited with sources), line-ups, nominees and winners from Wikipedia/Wikidata, camera prizes, live results during ceremonies (official pages and trade press).
 - **Watchlist:** tracked cinematographers with archive counts; Follow (stored in the browser).
 - **Videos** (grid and theater player) and **Podcasts** (player that keeps playing across pages and remembers the position).
 - **Search** across the whole archive with filters, suggestions and topic hubs; **Browse by date** opens the archive by day.
-- **Saved:** stories saved in this browser, notes and tags, Markdown export, JSON backup and restore.
+- **Saved:** stories saved in this browser, notes, tags and collections (one project per story), quotes saved from the reader ("Save quote to notes"), Markdown export, JSON backup and restore (older backups still import).
 - RSS: `rss.xml` (same as `feed.xml`), `rss-interviews.xml`, `rss-podcasts.xml`, `rss-gear.xml`.
 - Installable as an app (PWA, offline copy of loaded stories).
 
 ## Reading inside the site
 
-Article text is fetched in the reader's browser when a story is opened (the publisher's WordPress API, otherwise Jina Reader + Mozilla Readability), cleaned through an allow-list and DOMPurify, and cached in IndexedDB (80 stories). Nothing from the articles is stored in this repository. When the text cannot be fetched (paywall, bot protection, timeout) the page shows the summary and a link to the original.
+Article text is fetched in the reader's browser when a story is opened (the publisher's WordPress API, otherwise Jina Reader + Mozilla Readability), cleaned through an allow-list and DOMPurify, and cached in IndexedDB (80 stories). Nothing from the articles is stored in this repository. When the text cannot be fetched (paywall, bot protection, timeout) the page shows the summary and a link to the original. After three failed Jina Reader requests in a row the reader pauses Jina for ten minutes and shows the editorial brief at once. Related stories (same cinematographer, film or gear) close the page.
 
 ## Owner tools
 

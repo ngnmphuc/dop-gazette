@@ -126,3 +126,7 @@ Lấy dữ liệu nhánh `data` → dựng lại chỉ mục (`scripts/build-ind
 | Deploy đỏ ở "JavaScript checks" | Dòng `::error::` chỉ ra file và tên import/export bị lệch |
 | Trang báo "could not be loaded" ở một khu vực | File đó lỗi khi tải; bấm Retry. Header ghi "Offline copy" khi đang dùng bản service worker lưu |
 | Chạy thử dưới máy | `bash scripts/pull-data.sh`, `node scripts/build-indexes.mjs`, `node scripts/test-data.mjs`, `node tests/check-js.mjs`, `BUILD_ONLY=1 RUNNER_TEMP=/tmp bash scripts/publish.sh`, `node tests/smoke.cjs /tmp/gazette-site` (cần `npm i --no-save playwright` và `npx playwright install chromium`) |
+
+## Bộ lọc quay phim (5/12/2026)
+
+`screen({title, desc, trust, names, tags})` trong `scripts/lib/classify.mjs` trả `{ok, why}`. `why`: politics, mainstream entertainment, another craft, corporate PR, promotion, social prompt, not cine gear, no cinematography signal. Gather gọi sau luật giữ tin cũ (không đạt thì tin chỉ có thể vào luồng báo điện ảnh). `build-indexes.mjs` chấm lại mọi tin của Archive: mục Search có `off: <why>`; `data/feed/offfront.json` `{v:1, ids:{<id>: <why>}}` (tin 30 ngày của luồng quay phim + video/podcast của `data/film/latest.json`); `data/feed/topics.json` `{v:1, total, tg:{}, rt:{}}`. Test: `tests/test-classify.mjs`.

@@ -1,7 +1,7 @@
 // reader.js: Story pages read inside the site: WordPress API / Jina Reader raced with timeouts, sanitised (allow-list + DOMPurify), IndexedDB cache, fallback card.
 // ES module, loaded by index.html without a build step.
-import { $, D, G, TECH_LABEL, LANG, PLAY_SVG, catCrumb, catHref, catOfItem, dmy, esc, feedAll, findFeed, getJSON, host, loaded, nk, safeUrl, saveBtn, saved, slug, ts, tt, tx, ui } from "./state.js";
-import { everyAll, justIn, latestLi, loadDay, metaHTML, origHTML, rowHTML } from "./feed.js";
+import { $, D, G, TECH_LABEL, LANG, PLAY_SVG, catCrumb, catHref, catOfItem, dmy, esc, feedAll, findFeed, getJSON, host, loaded, metaAll, metaPut, nk, safeUrl, saveBtn, saved, slug, toast, toggleSave, ts, tt, tx, ui, offTopic } from "./state.js";
+import { everyAll, justIn, latestLi, loadDay, metaHTML, origHTML, rowHTML, filmKeys } from "./feed.js";
 import { PAUSE_SVG, fmtT, pl, posGet } from "./media.js";
 
 
@@ -62,8 +62,12 @@ function renderRead(id){
   if(G.rdFor===id&&box.querySelector(".rd")){$("readSide").innerHTML=justIn(id);return}// keep the player and the text
   G.rdFor=id;rdItem=x;G.rdShowOrig=false;
   var u=safeUrl(x.u),c=catOfItem(x),media=mediaHTML(x),foreign=langOfItem(x)!=="en";
-  var rel=feedAll().filter(function(y){return y.id!==x.id&&(x.n||[]).some(function(n){return(y.n||[]).indexOf(n)>-1})}).slice(0,5),relTitle=x.n&&x.n.length?"More about "+x.n[0]:"";
-  if(!rel.length){rel=feedAll().filter(function(y){return y.id!==x.id&&y.s&&y.s===x.s}).slice(0,5);relTitle="More from "+(x.s||"this source")}
+  // Related stories (up to four): the same cinematographer, then the same film, then the same gear; else the same outlet
+  var fk=filmKeys(x),pool=feedAll().filter(function(y){return y.id!==x.id&&!offTopic(y)}),rel,relTitle;
+  rel=pool.filter(function(y){return(x.n||[]).some(function(n){return(y.n||[]).indexOf(n)>-1})}).slice(0,4);relTitle=x.n&&x.n.length?"More about "+x.n[0]:"";
+  if(!rel.length&&fk.length){rel=pool.filter(function(y){return filmKeys(y).some(function(k){return fk.indexOf(k)>-1})}).slice(0,4);relTitle="More about this film"}
+  if(!rel.length&&(x.tg||[]).length){rel=pool.filter(function(y){return(y.tg||[]).some(function(t){return t!=="gear"&&x.tg.indexOf(t)>-1})}).slice(0,4);relTitle="Related stories"}
+  if(!rel.length){rel=pool.filter(function(y){return y.s&&y.s===x.s}).slice(0,4);relTitle="More from "+(x.s||"this source")}
   // Related coverage: the other stories of the same cluster (cl, written by the gatherer over the last 72 hours)
   var cov=x.cl?everyAll().filter(function(y){return y.cl===x.cl&&y.id!==x.id}):[];
   var pubT=ts(x.p),colT=ts(x.at),dates=(pubT?"Published "+dmy(new Date(pubT))+(x.pd==="url"?" (from the URL)":""):"Publication date not given by the source")+(colT&&(!pubT||Math.abs(colT-pubT)>36e5*36)?" · collected "+dmy(new Date(colT)):"");
@@ -118,13 +122,19 @@ function fetchText(u){
     var stop=new AbortController(),jinaGo;
     var startJ=new Promise(function(res){jinaGo=res;setTimeout(res,1500)});
     var wp=tryWp(u,stop.signal).catch(function(e){jinaGo();throw e});
-    var jina=startJ.then(function(){if(stop.signal.aborted)throw new Error("cancelled");return tryJina(u,false,stop.signal)});
+    // Session circuit breaker: after three Jina failures in a row the reader skips it for ten minutes and shows the
+    // editorial brief card straight away (the WordPress API is still tried)
+    var jina=jinaOpen()?Promise.reject(new Error("reader paused")):startJ.then(function(){if(stop.signal.aborted)throw new Error("cancelled");return tryJina(u,false,stop.signal)}).then(function(r){jinaMark(true);return r},function(e){if(e&&e.message!=="cancelled")jinaMark(false);throw e});
     // Hard cap: whatever the two sources do, the reader gives up after RD_HARD ms and shows the fallback card
     var hard=new Promise(function(res,rej){setTimeout(function(){stop.abort();var e=new Error("timed out");e.hard=1;rej(e)},RD_HARD)});
     return Promise.race([anyOf([wp,jina]),hard.catch(function(e){throw[e]})]).then(function(r){stop.abort();return r},function(errs){throw(errs[1]&&errs[1].message!=="cancelled"?errs[1]:errs[0])||new Error("no article")});
   });
 }
 var RD_HARD=16000;
+var JCB_KEY="dgJinaCB";
+function jinaState(){try{return JSON.parse(sessionStorage.getItem(JCB_KEY)||"{}")||{}}catch(e){return{}}}
+function jinaOpen(){var s=jinaState();return!!s.until&&s.until>Date.now()}
+function jinaMark(ok){var s=jinaState();if(ok)s={};else{s.fails=(s.fails||0)+1;if(s.fails>=3){s.until=Date.now()+10*6e4;s.fails=0}}try{sessionStorage.setItem(JCB_KEY,JSON.stringify(s))}catch(e){}}
 // Access badge at the top of the text: the whole article fetched from the original, or only the summary this site keeps
 function rdBadge(full,extra){return'<p class="rd-access"><span class="rd-badge '+(full?"full":"sum")+'">'+(full?"Full text":"Excerpt only · read the original")+"</span>"+(extra?'<span class="mute">'+esc(extra)+"</span>":"")+"</p>"}
 // Promise.any with a fallback for older browsers: first fulfilled value, or the list of errors
@@ -281,9 +291,25 @@ function briefHTML(x){
   var t=ts(x.p),rows=[["Source",esc(x.s||host(x.u)||"")],["Type",esc(x.k||"News")],["Published",t?esc(dmy(new Date(t))):""],["Cinematographers",(x.n||[]).map(function(n){return'<a href="#dop-'+slug(n)+'">'+esc(n)+"</a>"}).join(", ")],["Labels",(x.tg||[]).filter(function(g){return TECH_LABEL[g]&&g!=="dop"}).map(function(g){return'<a href="#topic-tg-'+esc(g)+'">'+esc(TECH_LABEL[g])+"</a>"}).join(" · ")]].filter(function(r){return r[1]});
   return'<dl class="rd-brief"><dt class="rd-brief-h">Editorial brief</dt>'+rows.map(function(r){return"<div><dt>"+r[0]+"</dt><dd>"+r[1]+"</dd></div>"}).join("")+"</dl>";
 }
+// "Save quote to notes": select a passage of the article text, the button saves the story (if needed) and adds the
+// quote to its note in Saved (localStorage, part of the backup)
+function quoteBtn(){
+  var b=$("rdQuote");
+  if(!b){b=document.createElement("button");b.type="button";b.id="rdQuote";b.className="rd-quote";b.hidden=true;b.textContent="Save quote to notes";document.body.appendChild(b);
+    b.addEventListener("mousedown",function(e){e.preventDefault()});
+    b.addEventListener("click",function(){var q=b.getAttribute("data-q"),id=G.rdFor;if(!q||!id)return;if(!saved.some(function(s){return s.kind==="f"&&s.id===id}))toggleSave("f",id);var k="f:"+id,m=metaAll()[k]||{};metaPut(k,{note:((m.note||"")+(m.note?"\n\n":"")+"“"+q+"”").slice(0,2000),tags:m.tags||[],col:m.col||""});b.hidden=true;try{getSelection().removeAllRanges()}catch(e){}toast("Quote saved to the story’s notes in Saved.")})}
+  return b;
+}
+document.addEventListener("selectionchange",function(){
+  var b=quoteBtn(),sel=getSelection(),txt=sel&&!sel.isCollapsed?String(sel).replace(/\s+/g," ").trim():"";
+  var body=$("rdBody"),inBody=!!(body&&sel&&sel.anchorNode&&body.contains(sel.anchorNode));
+  if(!inBody||txt.length<20){b.hidden=true;return}
+  var r=sel.getRangeAt(0).getBoundingClientRect();
+  b.setAttribute("data-q",txt.slice(0,600));b.style.top=Math.max(8,window.scrollY+r.top-44)+"px";b.style.left=Math.max(8,Math.min(window.scrollX+r.left,window.scrollX+innerWidth-200))+"px";b.hidden=false;
+});
 function showFail(x,e){
   var el=$("rdBody");if(!el)return;var m=e&&e.message;
-  var why=e&&e.why?e.why:!navigator.onLine?"You are offline, and this story was not saved for offline reading yet.":({"timed out":"The original page took too long to answer.",blocked:"This site blocks automated readers.",refused:"This site doesn’t let reader services fetch its pages.","no article":"No article text was found (it may be a video page, a gallery or behind a paywall).","not found":"The original page was not found.",busy:"The reader service is busy right now."}[m]||"The full text is not available here.");
+  var why=e&&e.why?e.why:!navigator.onLine?"You are offline, and this story was not saved for offline reading yet.":({"reader paused":"The text reader failed several times in a row, so it is paused for a few minutes; here is what the site knows about the story.","timed out":"The original page took too long to answer.",blocked:"This site blocks automated readers.",refused:"This site doesn’t let reader services fetch its pages.","no article":"No article text was found (it may be a video page, a gallery or behind a paywall).","not found":"The original page was not found.",busy:"The reader service is busy right now."}[m]||"The full text is not available here.");
   var shown=!!document.querySelector("#readBox .rd-desc");
   var u=safeUrl(x.u),img=safeUrl(x.i),foreign=langOfItem(x)!=="en";
   // Everything the site has about the story, at once: picture, the (translated) summary, the original and a translated view of it
@@ -370,4 +396,4 @@ function rdCachePut(id,r){
   }).catch(function(){});
 }
 
-export { rdPref, rdApply, rdSet, rdTools, rdProgress, rdStep, briefHTML, RD_LIB, PURIFY_LIB, RD_KEY, JINA, RD_TIMEOUT, JINA_TIMEOUT, GTX, RD_REMOVE, NOT_WP, rdLib, rdMem, rdItem, rdHunt, od, ytId, vimeoId, appleEmbed, httpsUrl, langOfItem, frameHTML, mediaHTML, renderRead, idShard, huntStory, notFoundHTML, rdLede, loadText, tfetch, fetchText, anyOf, wpApi, decodeEnt, tryWp, loadReadability, tryJina, RD_TAG, RD_SKIP, RD_INLINE, absUrl, imgSrc, embedEl, rdWalk, RD_JUNK, rdTidy, PURIFY_TAGS, PURIFY_ATTR, PLAYER_SRC, purifyHooked, purify, sanitize, purifyLib, loadPurify, rdWords, showText, showFail, gtx, rdBlocks, rdTranslate, rdShowTr, RD_MAX, RD_BYTES, rdDbP, rdDb, rdLsAll, rdLsPut, rdUnpack, rdCacheGet, rdCachePut };
+export { jinaOpen, jinaMark, rdPref, rdApply, rdSet, rdTools, rdProgress, rdStep, briefHTML, RD_LIB, PURIFY_LIB, RD_KEY, JINA, RD_TIMEOUT, JINA_TIMEOUT, GTX, RD_REMOVE, NOT_WP, rdLib, rdMem, rdItem, rdHunt, od, ytId, vimeoId, appleEmbed, httpsUrl, langOfItem, frameHTML, mediaHTML, renderRead, idShard, huntStory, notFoundHTML, rdLede, loadText, tfetch, fetchText, anyOf, wpApi, decodeEnt, tryWp, loadReadability, tryJina, RD_TAG, RD_SKIP, RD_INLINE, absUrl, imgSrc, embedEl, rdWalk, RD_JUNK, rdTidy, PURIFY_TAGS, PURIFY_ATTR, PLAYER_SRC, purifyHooked, purify, sanitize, purifyLib, loadPurify, rdWords, showText, showFail, gtx, rdBlocks, rdTranslate, rdShowTr, RD_MAX, RD_BYTES, rdDbP, rdDb, rdLsAll, rdLsPut, rdUnpack, rdCacheGet, rdCachePut };

@@ -245,7 +245,7 @@ function renderHome(){
   var F=homeAll();
   $("homePills").innerHTML=F.length?pillsHTML(""):"";
   var more=$("homeMore");
-  var hide=function(){["hCraft","hSpot","hWatch","wireTabs"].forEach(function(id){$(id).hidden=true})};
+  var hide=function(){["hWeek","hCraft","hSpot","hWatch","wireTabs"].forEach(function(id){$(id).hidden=true})};
   if(!F.length){
     // While the first file loads: grey placeholders in the shape of the page (skeleton), not an empty page
     $("hero").innerHTML=loaded?'<p class="empty">'+(conn==="off"?"Could not load stories. Check your connection and reopen the page.":"No stories yet. The first gather run will bring them here.")+"</p>":'<div class="hskel" role="status" aria-label="Loading stories"><span class="sk-pic"></span><span class="sk-l"></span><span class="sk-l"></span><span class="sk-l s"></span></div>';
@@ -263,6 +263,18 @@ function renderHome(){
   $("trendH").hidden=false;
   $("hero").innerHTML=heroHTML(lead.lead).replace(/<\/div><\/article>$/,trendNote(lead)+"</div></article>");
   $("subs").innerHTML=picks.slice(1).map(function(c){return subHTML(c.lead).replace(/<\/div><\/article>$/,trendNote(c)+"</div></article>")}).join("");
+  // This week in cinematography: five craft stories of the last 7 days (interviews, BTS, masterclasses, analysis, or
+  // naming a cinematographer), the most relevant first, none already on the page
+  var now7=Date.now()-7*864e5;
+  var Wk=Q.filter(function(x){return!used.has(x.id)&&x.m!=="a"&&!x.old&&ft(x)>now7&&(["Interview","BTS","Masterclass","Analysis"].indexOf(x.k)>-1||(x.n&&x.n.length))}).sort(function(a,b){return(b.sc||0)-(a.sc||0)||ft(b)-ft(a)}).slice(0,5);
+  Wk.forEach(function(x){used.add(x.id)});
+  $("hWeek").hidden=Wk.length<3;
+  $("hWeekList").innerHTML=Wk.map(function(x){return'<li><a href="'+readHref(x)+'">'+esc(tt(x))+'</a><span class="wk-m">'+esc(x.s||x.d||"")+(x.n&&x.n.length?" · "+esc(x.n[0]):"")+"</span></li>"}).join("");
+  // Craft pillars with their story counts in the whole archive (data/feed/topics.json, written by build-indexes)
+  var PIL=[["cam","Cameras & sensors"],["lens","Lenses & anamorphic"],["film","Film stock"],["light","Lighting & gaffing"],["color","Color science"],["grip","Camera movement"]];
+  var TC=D.topics&&D.topics.tg||null;
+  $("hPillars").hidden=!TC;
+  $("hPillars").innerHTML=TC?PIL.map(function(p){return'<a class="pillar" href="#topic-tg-'+p[0]+'"><b>'+esc(p[1])+'</b><span>'+esc(plural(TC[p[0]]||0,"story","stories"))+"</span></a>"}).join(""):"";
   // 3: craft and technique
   var C=craftPick(Q,used);C.forEach(function(x){used.add(x.id)});
   $("hCraft").hidden=!C.length;
@@ -427,4 +439,4 @@ function isTech(x){return!!(x.tg&&x.tg.length)}
 function techMatch(x,t){if(!isTech(x))return false;if(t==="all")return true;if(t==="dop")return!!(x.n&&x.n.length)||["Interview","BTS","Masterclass","Podcast","Analysis"].indexOf(x.k)>-1;return x.tg.indexOf(t)>-1}
 function techTagsTxt(x){return(x.tg||[]).map(function(t){return TECH_LABEL[t]}).filter(Boolean).join(" · ")}
 
-export { byDayCapped, isLowQ, genPic, projStage, projectsAll, trending, STAGES, byTime, uniq, everyAll, homeAll, isReview, isBox, isCraft, subList, isNotable, newestNotable, arrive, pic, readHref, titleA, srcA, origHTML, metaHTML, heroHTML, subHTML, leadHTML, rowHTML, cardHTML, latestLi, justIn, byDay, FILM_NOTE, filmPanel, topPicks, renderHome, listSource, chipsHTML, renderList, olderDayKeys, vnDayOf, loadDay, isTech, techMatch, techTagsTxt };
+export { filmKeys, xfmtHTML, byDayCapped, isLowQ, genPic, projStage, projectsAll, trending, STAGES, byTime, uniq, everyAll, homeAll, isReview, isBox, isCraft, subList, isNotable, newestNotable, arrive, pic, readHref, titleA, srcA, origHTML, metaHTML, heroHTML, subHTML, leadHTML, rowHTML, cardHTML, latestLi, justIn, byDay, FILM_NOTE, filmPanel, topPicks, renderHome, listSource, chipsHTML, renderList, olderDayKeys, vnDayOf, loadDay, isTech, techMatch, techTagsTxt };

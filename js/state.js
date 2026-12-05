@@ -34,7 +34,7 @@ var SAVE_KEY="dopGazette.saved.v1",ADMIN_KEY="dopGazette.admin";
 var HOME_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5 12 4.5l8.5 7"/><path d="M6 10v9.5h12V10"/></svg>';
 var SEARCH_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>';
 var PLAY_SVG='<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1v8l7-4z"/></svg>';
-var D={fidx:null,flatest:[],fdays:{},off:null,wl:null,fest:null,fstate:null,fdom:null,fruns:null,film:null};
+var D={fidx:null,flatest:[],fdays:{},off:null,topics:null,wl:null,fest:null,fstate:null,fdom:null,fruns:null,film:null};
 var ui={r:{v:"home"},stg:"",wire:"cine",dtab:"all",q:"",lq:"",lang:ALL,aq:"",wq:"",lim:PAGE,tg:"all",pf:ALL,pq:"",plim:PAGE,open:new Set(),shut:new Set()};
 var conn="connecting",loaded=false,seenF=null,fresh=new Set(),saved=loadSaved(),dayPromises={};
 var toastTimer=0,lastPoll=0,polling=false;
@@ -258,6 +258,7 @@ function loadAll(){
   else setTimeout(ensureFest,2500);
   loadLive();
   // Stories the current cinematography gate keeps off the front, Videos and Podcasts (scripts/build-indexes.mjs)
+  getJSON("feed/topics.json").then(function(v){if(v&&v.tg){D.topics=v;if(loaded)refresh()}}).catch(function(){});
   getJSON("feed/offfront.json").then(function(v){if(v&&v.ids&&typeof v.ids==="object"){D.off=new Set(Object.keys(v.ids));if(loaded)refresh()}}).catch(function(){});
   loadFilm().then(function(){if(loaded)refresh()});
   return settle([getJSON("feed/index.json"),getJSON("feed/latest.json"),getJSON("watchlist.json")]).then(function(r){
@@ -330,7 +331,7 @@ var BK_VERSION=1;
 // optional savedMeta field (older backups have none and still import)
 var META_KEY="dopGazette.savedMeta.v1";
 function metaAll(){try{var v=JSON.parse(localStorage.getItem(META_KEY)||"{}");return v&&typeof v==="object"&&!Array.isArray(v)?v:{}}catch(e){return{}}}
-function metaClean(v){if(!v||typeof v!=="object")return null;var note=typeof v.note==="string"?v.note.slice(0,2000):"",tags=Array.isArray(v.tags)?v.tags.filter(function(t){return typeof t==="string"}).map(function(t){return t.trim().slice(0,40)}).filter(Boolean).slice(0,12):[];return note||tags.length?{note:note,tags:tags}:null}
+function metaClean(v){if(!v||typeof v!=="object")return null;var note=typeof v.note==="string"?v.note.slice(0,2000):"",tags=Array.isArray(v.tags)?v.tags.filter(function(t){return typeof t==="string"}).map(function(t){return t.trim().slice(0,40)}).filter(Boolean).slice(0,12):[];var col=typeof v.col==="string"?v.col.replace(/\s+/g," ").trim().slice(0,60):"";if(!note&&!tags.length&&!col)return null;var o={note:note,tags:tags};if(col)o.col=col;return o}
 function metaPut(key,v){var a=metaAll(),c=metaClean(v);if(c)a[key]=c;else delete a[key];try{localStorage.setItem(META_KEY,JSON.stringify(a))}catch(e){}}
 function bkMsg(t,bad){var m=$("bkMsg");m.hidden=false;m.className="msg "+(bad?"bad":"ok");m.textContent=t}
 function bkCheck(d){

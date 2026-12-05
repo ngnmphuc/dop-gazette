@@ -405,6 +405,45 @@ server.listen(0, async () => {
     check(!st.err, "no-JS page: no error sentence in the static page");
     check(st.emptyImg === 0, `no-JS page: no <img> without a source (${st.emptyImg})`);
     check(st.credits, "no-JS page: footer credits and repository link");
+    // Research tools (5 Dec 2026): weekly digest and craft pillars on Home, Saved collections (kept in the backup),
+    // "Save quote to notes" in the reader, and the reader's circuit breaker for Jina Reader (third-party calls fail here)
+    {
+      const rc = await b.newContext({ serviceWorkers: "block", viewport: { width: 1280, height: 900 } });
+      await rc.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
+      const rp = await rc.newPage(); watch(rp);
+      await rp.goto(base + "#home"); await rp.waitForTimeout(1800);
+      const hw = await rp.evaluate(() => ({ week: document.querySelectorAll("#hWeekList li").length, shown: !document.getElementById("hWeek").hidden, pil: [...document.querySelectorAll("#hPillars .pillar")].map((a) => a.querySelector("span").textContent), lead: (document.querySelector("#hero h2 a") || {}).getAttribute ? document.querySelector("#hero h2 a").getAttribute("href") : "" }));
+      check(!hw.shown || (hw.week >= 3 && hw.week <= 5), `Home: "This week in cinematography" lists 3–5 stories (${hw.week})`, "warning");
+      check(await rp.evaluate(() => { const lead = (document.querySelector("#hero h2 a") || {}).href; return ![...document.querySelectorAll("#hWeekList a")].some((a) => a.href === lead); }), "weekly digest does not repeat the lead story");
+      check(hw.pil.length === 6 && hw.pil.every((t) => /^\d+ stor(y|ies)$/.test(t)), `Home: six craft pillars with archive counts (${hw.pil.join(", ")})`);
+      // Collections
+      const sid = await rp.evaluate(() => { const a = document.querySelector("#homeList .it [data-save]"); if (a) a.click(); return a ? a.getAttribute("data-save") : ""; });
+      await rp.goto(base + "#saved"); await rp.waitForTimeout(700);
+      const hasRow = await rp.evaluate(() => !!document.querySelector("#savedList .sv-ed"));
+      check(hasRow, "Saved: a saved story has the note / tags / collection form");
+      if (hasRow) {
+        await rp.evaluate(() => { const d = document.querySelector("#savedList .sv-ed"); d.open = true; d.querySelector(".sv-col").value = "Rocky research"; d.querySelector("[data-svmeta]").click(); });
+        await rp.waitForTimeout(300);
+        check(await rp.evaluate(() => !!document.querySelector('#svCols [data-svcol="Rocky research"]') && !!document.querySelector('#savedList .lab.col')), "Saved: collection chip and label appear");
+        check(await rp.evaluate(() => { const m = JSON.parse(localStorage.getItem("dopGazette.savedMeta.v1") || "{}"); return Object.values(m).some((v) => v.col === "Rocky research"); }), "Saved: the collection is stored with the notes (part of the backup)");
+      }
+      // Save quote to notes, then the Jina breaker: three failed reads pause Jina for the session
+      const ids = await rp.evaluate(() => [...document.querySelectorAll("#homeList .it h3 a[href^='#read-']")].slice(0, 4).map((a) => a.getAttribute("href")));
+      for (let i = 0; i < ids.length; i++) {
+        await rp.goto(base + ids[i]); await rp.waitForSelector("#rdBody .rd-text, #rdBody .rd-card", { timeout: 20000 }).catch(() => {});
+        if (i === 0) {
+          const ok = await rp.evaluate(() => { const el = document.querySelector("#rdBody .rd-card-why, #rdBody p"); if (!el) return false; const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); return String(s).trim().length >= 20; });
+          if (ok) {
+            await rp.waitForTimeout(200);
+            const vis = await rp.evaluate(() => { const b = document.getElementById("rdQuote"); return !!b && !b.hidden; });
+            check(vis, "Reader: selecting text shows \"Save quote to notes\"");
+            if (vis) { await rp.click("#rdQuote"); await rp.waitForTimeout(200); check(await rp.evaluate(() => Object.values(JSON.parse(localStorage.getItem("dopGazette.savedMeta.v1") || "{}")).some((v) => /“/.test(v.note || ""))), "Reader: the quote is in the story's notes"); }
+          }
+        }
+      }
+      if (ids.length >= 3) check(await rp.evaluate(() => { try { const s = JSON.parse(sessionStorage.getItem("dgJinaCB") || "{}"); return !!s.until && s.until > Date.now(); } catch (e) { return false; } }), "Reader: after three failed Jina reads the breaker pauses it");
+      await rc.close();
+    }
     // Visual integrity (5 Dec 2026: an unclosed @media block in app.css silently broke every rule after it).
     // The stylesheet parses with balanced braces and its late rules are top-level; on a phone and on a desktop the
     // lists have no bullets or numbers, links in cards are not the browser's default blue, the "Trending now" rule
