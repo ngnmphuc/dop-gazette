@@ -45,9 +45,11 @@ jobs:
       - name: Gather once, save the data branch, publish if something changed
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MODE: ${{ inputs.mode || 'full' }} # through env, never pasted into the script
         run: |
           node --version
-          RUN_MODE="${{ inputs.mode || 'full' }}" bash scripts/gather-run.sh
+          case "$MODE" in full|live) ;; *) echo "::error::unknown mode $MODE"; exit 1;; esac
+          RUN_MODE="$MODE" bash scripts/gather-run.sh
       - name: Alert issue (opens after two failures in a row, closes on success)
         if: always()
         env:
@@ -100,7 +102,7 @@ jobs:
           npm i --no-save --no-audit --no-fund playwright@1.48.2 >/dev/null
           npx playwright install --with-deps chromium >/dev/null
           node tests/smoke.cjs "$RUNNER_TEMP/gazette-site"
-      - name: Hostile feed data test (markup and javascript: URLs in stories never run; stop on failure)
+      - name: "Hostile feed data test (markup and javascript: URLs in stories never run; stop on failure)"
         run: node tests/xss.cjs "$RUNNER_TEMP/gazette-site"
       - name: Publish to the gh-pages branch
         env:
