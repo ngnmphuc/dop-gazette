@@ -81,3 +81,22 @@ Baseline figures (Home, local server): 390 px FCP 140 ms, LCP 488 ms, **CLS 0.00
 | Low | Data | Source table shows Working / Error / Resting only | Two-state health | `js/sources.js` | Active / Healthy / Temporarily failing / Blocked / Pending approval / Inactive |
 | Low | Workflow | Corrections need a hand edit of `config/overrides.json` | No issue route | `.github/workflows`, `scripts/` | Owner-only issue workflow ("Fix story: …") like the watchlist one |
 | Info | Limit | Archive holds 7 days; film gear for 68/992 films; no verified portraits or biographies in the data | Young archive; Wikipedia/Wikidata coverage | — | Profiles show only sourced facts; gaps are stated on the page |
+
+## Redesign — result (5 Dec 2026, branch `redesign`, commits `71894f8`…)
+
+All findings above are fixed on `redesign` except the "Info" limits. Same local build, same data, same tools:
+
+| Home | FCP | LCP | CLS | Long tasks | Size |
+|---|---|---|---|---|---|
+| 390 px before → after | 140 → 76 ms | 488 → 316 ms | 0.00 → 0.00 | 338 → 240 ms | 1501 → 1408 kB |
+| 1280 px before → after | 64 → 64 ms | 404 → 280 ms | **0.65 → 0.02** | 282 → 201 ms | — |
+
+axe-core (12 routes × light/dark): 20 serious/critical → **0**; now a CI step (`tests/a11y.cjs`). Static pages: 520 DoP, 307 film, 20 technique, 48 equipment; `sitemap.xml` 678 URLs (thin pages and the 1,219 story share pages are `noindex` and left out); 0 broken internal links (smoke).
+
+Not done, and why:
+- Portraits, biographies, nationalities, guild memberships: no verified source in the data; not invented.
+- Equipment specifications: no licensed source; pages link to the maker.
+- Synonyms feed "Related searches" only; they do not widen matching (avoids false hits).
+- Playlists: collections and history only; no ordered queue.
+- No sync between devices (local storage + backup file only).
+- Highlights are not covered by the smoke test; the live site was not tested (sandbox cannot reach github.io).
