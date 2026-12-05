@@ -471,28 +471,24 @@ server.listen(0, async () => {
       await go("home", 600);
       check(await p.evaluate(() => !!document.querySelector('head link[rel="alternate"][type="application/rss+xml"][href="feed.xml"]') && !document.querySelector("footer nav, #footLinks")), "RSS linked in the head; the footer has no link list");
     }
-    // Follow / Following, the "My followed DoPs" filter, the backup (with followedDops) and the backup reminder
+    // No Follow anywhere since 6 Dec 2026 (no button, no "My followed DoPs" filter); names followed before stay in
+    // the backup (followedDops), the backup and the backup reminder
     {
       const fc = await b.newContext({ serviceWorkers: "block", viewport: { width: 1280, height: 900 }, acceptDownloads: true });
       await fc.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
       const f = await fc.newPage(); watch(f);
-      await f.goto(base + "#watchlist"); await f.waitForTimeout(1500);
-      check(!(await f.$("#wFol")), "no followed-DoPs filter before following anyone");
-      // The watchlist table has no Follow buttons (5 Dec 2026): following happens on a cinematographer's page
-      check(await f.evaluate(() => document.querySelectorAll("#watchBody tr").length > 0 && !document.querySelector("#watchBody button.follow")), "the watchlist table has no Follow buttons");
-      const fid = await f.evaluate(() => { const a = document.querySelector('#watchBody a[href^="#dop-"]'); return a.getAttribute("href").slice(5); });
-      await f.goto(base + "#dop-" + fid); await f.waitForTimeout(1000);
+      const fid = "roger-deakins";
+      await f.goto(base + "#home"); await f.evaluate((id) => localStorage.setItem("dopGazette.follow.v1", JSON.stringify([{ id, name: "Roger Deakins", at: "2026-12-01T00:00:00Z" }])), fid);
+      await f.goto(base + "#watchlist"); await f.reload(); await f.waitForTimeout(1500);
+      check(await f.evaluate(() => document.querySelectorAll("#watchBody tr").length > 0 && !document.querySelector("button.follow") && !document.getElementById("wFol")), "Watchlist: no Follow button and no followed-DoPs filter");
+      const did = await f.evaluate(() => { const a = document.querySelector('#watchBody a[href^="#dop-"]'); return a.getAttribute("href").slice(5); });
+      await f.goto(base + "#dop-" + did); await f.waitForTimeout(1000);
       const arch = await f.evaluate(() => (document.getElementById("listInfo").textContent.match(/in the archive/g) || []).length);
       check(arch <= 1, `a cinematographer's page states the archive count once (${arch})`);
-      await f.evaluate((id) => document.querySelector('#listInfo button.follow[data-follow="' + id + '"]').click(), fid);
-      await f.waitForTimeout(400);
-      check(await f.evaluate((id) => { const b = document.querySelector('#listInfo button.follow[data-follow="' + id + '"]'); return !!b && b.getAttribute("aria-pressed") === "true" && b.textContent === "Following" && (localStorage.getItem("dopGazette.follow.v1") || "").includes(id); }, fid), `Follow on the cinematographer page (${fid}) shows Following and is stored`);
-      await f.goto(base + "#watchlist"); await f.waitForTimeout(1000);
-      check(await f.evaluate(() => !!document.getElementById("wFol")), "the watchlist offers the followed-DoPs filter once someone is followed");
-      await f.click("#wFol"); await f.waitForTimeout(400);
-      const rows = await f.evaluate(() => [...document.querySelectorAll('#watchBody a[href^="#dop-"]')].map((a) => a.getAttribute("href").slice(5)));
-      check(rows.length === 1 && rows[0] === fid, `"My followed DoPs" keeps only followed names (${rows.length} row)`);
-      // Export → clear → import: saved stories and followed names come back
+      check(await f.evaluate(() => !document.querySelector("button.follow")), "a cinematographer's page has no Follow button");
+      await f.goto(base + "#home"); await f.waitForTimeout(1200);
+      check(await f.evaluate(() => !document.querySelector("button.follow")), "Home (DoP spotlight) has no Follow button");
+      // Export → clear → import: saved stories (and names followed before) come back
       await f.evaluate(() => localStorage.setItem("dopGazette.saved.v1", JSON.stringify([{ kind: "f", id: "fsmoke00001", t: "Smoke story", savedAt: new Date().toISOString() }])));
       await f.goto(base + "#saved"); await f.reload(); await f.waitForTimeout(800);
       // A note and tags on the saved story, then the saved-list search and tag filter
@@ -522,10 +518,10 @@ server.listen(0, async () => {
       await f.setInputFiles("#bkFile", tmpBk); await f.waitForTimeout(600);
       check(await f.evaluate(() => /^Imported 1 story/.test(document.getElementById("bkMsg").textContent) && JSON.parse(localStorage.getItem("dopGazette.saved.v1")).length === 2), "a backup without followedDops still imports");
       fs.unlinkSync(tmpBk);
-      // Reminder: 10 or more saved + followed, never exported → a bar; Dismiss hides it for good
-      await f.evaluate(() => { localStorage.removeItem("dopGazette.exportedAt"); localStorage.removeItem("dopGazette.backupReminder"); localStorage.setItem("dopGazette.saved.v1", JSON.stringify(Array.from({ length: 9 }, (_, i) => ({ kind: "f", id: "fsmoke1000" + i, t: "S" + i, savedAt: new Date().toISOString() })))); });
+      // Reminder: 10 or more saved stories, never exported → a bar; Dismiss hides it for good
+      await f.evaluate(() => { localStorage.removeItem("dopGazette.exportedAt"); localStorage.removeItem("dopGazette.backupReminder"); localStorage.setItem("dopGazette.saved.v1", JSON.stringify(Array.from({ length: 10 }, (_, i) => ({ kind: "f", id: "fsmoke100" + String(i).padStart(2, "0"), t: "S" + i, savedAt: new Date().toISOString() })))); });
       await f.goto(base + "#home"); await f.reload(); await f.waitForTimeout(900);
-      check(await f.evaluate(() => { const r = document.getElementById("bkRemind"); return !!r && /10 saved stories/.test(r.textContent); }), "backup reminder at 10 saved + followed");
+      check(await f.evaluate(() => { const r = document.getElementById("bkRemind"); return !!r && /10 saved stories/.test(r.textContent); }), "backup reminder at 10 saved stories");
       await f.click("#bkRemindX"); await f.reload(); await f.waitForTimeout(900);
       check(!(await f.$("#bkRemind")), "dismissed reminder stays hidden");
       await fc.close();

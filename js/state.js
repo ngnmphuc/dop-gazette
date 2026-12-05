@@ -123,19 +123,11 @@ function loadFollowed(){try{var v=JSON.parse(localStorage.getItem(FOLLOW_KEY)||"
 var followed=loadFollowed();
 function storeFollowed(){try{localStorage.setItem(FOLLOW_KEY,JSON.stringify(followed.slice(0,500)))}catch(e){}}
 function isFollowed(id){return followed.some(function(f){return f.id===id})}
-function followedIds(){return followed.map(function(f){return f.id})}
-function toggleFollow(id,name){
-  if(!FID.test(id||""))return false;
-  var i=followed.findIndex(function(f){return f.id===id});
-  if(i>-1){followed.splice(i,1);storeFollowed();return false}
-  followed.unshift({id:id,name:String(name||id).slice(0,80),at:new Date().toISOString()});storeFollowed();return true;
-}
 // Merges followed names from a backup (strings or {id, name, at}); returns how many were added
 function mergeFollowed(list){
   var n=0;(Array.isArray(list)?list:[]).forEach(function(f){var o=typeof f==="string"?{id:f}:f;if(!o||!FID.test(o.id||"")||isFollowed(o.id))return;followed.push({id:o.id,name:typeof o.name==="string"?o.name.slice(0,80):o.id,at:typeof o.at==="string"?o.at:new Date().toISOString()});n++});
   if(n)storeFollowed();return n;
 }
-function followBtn(id,name){var on=isFollowed(id);return'<button type="button" class="follow" data-follow="'+esc(id)+'" data-name="'+esc(name||"")+'" aria-pressed="'+on+'">'+(on?"Following":"Follow")+"</button>"}
 
 /* ---------- saved stories (this device) ---------- */
 function loadSaved(){try{var v=JSON.parse(localStorage.getItem(SAVE_KEY)||"[]");return Array.isArray(v)?v:[]}catch(e){return[]}}
@@ -374,4 +366,4 @@ function bkCheck(d){
   return"";
 }
 
-export { loadFilmDay, filmDayLoading, CASTING, OFF_TOPIC, offTopic, SYND, isSynd, ensureFest, META_KEY, metaAll, metaClean, metaPut, FOLLOW_KEY, BK_EXPORTED_KEY, BK_REMIND_KEY, followed, isFollowed, followedIds, toggleFollow, mergeFollowed, followBtn, loadLive, LS, STALE, LOAD_NAME, loadErrHTML, retryLoad, loadFilm, $, ALL, PAGE, POLL_MS, REPO, CATS, PILLS, isPill, pillLabel, catHref, catCrumb, TECH_TAGS, TECH_LABEL, KIND_LABEL, KMAP, LANG, VIA, VIEWS, SAVE_KEY, ADMIN_KEY, HOME_SVG, SEARCH_SVG, PLAY_SVG, D, ui, conn, loaded, seenF, fresh, saved, dayPromises, toastTimer, lastPoll, polling, reduce, G, esc, safeUrl, norm, slug, ts, p2, hm, fWd, fDay, fDayY, fLong, fMon, dm, dmy, sameDay, when, ago, timeShort, dayKey, dayLabel, vnDayLabel, host, ft, byFt, nk, tt, tx, fhay, catLabel, catKind, inCat, kindTxt, catOfItem, plural, loadSaved, storeSaved, isSaved, toggleSave, saveBtn, feedAll, findFeed, filmAll, applyFilm, wlFind, festFilms, toast, markFresh, getJSON, settle, applyFeed, scopeReq, logReq, ensureScopeData, ensureLogData, loadFest, homeBlocks, showLoadError, hideLoadError, loadAll, pendingIdx, offerUpdate, applyUpdate, poll, applyAdmin, BK_VERSION, bkMsg, bkCheck };
+export { loadFilmDay, filmDayLoading, CASTING, OFF_TOPIC, offTopic, SYND, isSynd, ensureFest, META_KEY, metaAll, metaClean, metaPut, FOLLOW_KEY, BK_EXPORTED_KEY, BK_REMIND_KEY, followed, isFollowed, mergeFollowed, loadLive, LS, STALE, LOAD_NAME, loadErrHTML, retryLoad, loadFilm, $, ALL, PAGE, POLL_MS, REPO, CATS, PILLS, isPill, pillLabel, catHref, catCrumb, TECH_TAGS, TECH_LABEL, KIND_LABEL, KMAP, LANG, VIA, VIEWS, SAVE_KEY, ADMIN_KEY, HOME_SVG, SEARCH_SVG, PLAY_SVG, D, ui, conn, loaded, seenF, fresh, saved, dayPromises, toastTimer, lastPoll, polling, reduce, G, esc, safeUrl, norm, slug, ts, p2, hm, fWd, fDay, fDayY, fLong, fMon, dm, dmy, sameDay, when, ago, timeShort, dayKey, dayLabel, vnDayLabel, host, ft, byFt, nk, tt, tx, fhay, catLabel, catKind, inCat, kindTxt, catOfItem, plural, loadSaved, storeSaved, isSaved, toggleSave, saveBtn, feedAll, findFeed, filmAll, applyFilm, wlFind, festFilms, toast, markFresh, getJSON, settle, applyFeed, scopeReq, logReq, ensureScopeData, ensureLogData, loadFest, homeBlocks, showLoadError, hideLoadError, loadAll, pendingIdx, offerUpdate, applyUpdate, poll, applyAdmin, BK_VERSION, bkMsg, bkCheck };

@@ -1,6 +1,6 @@
 // watchlist.js: Watchlist table and DoP profiles (archive-wide counts from data/feed/dop-stats.json).
 // ES module, loaded by index.html without a build step.
-import { $, followed, followedIds, LS, loadErrHTML, D, G, REPO, dm, dmy, esc, feedAll, festFilms, ft, getJSON, norm, slug, ts, ui, when } from "./state.js";
+import { $, LS, loadErrHTML, D, G, REPO, dm, dmy, esc, feedAll, festFilms, ft, getJSON, norm, slug, ts, ui, when } from "./state.js";
 import { renderHome, renderList } from "./feed.js";
 
 function wlNames(){return D.wl&&Array.isArray(D.wl.names)?D.wl.names:[]}
@@ -30,8 +30,7 @@ function renderWatchPanel(){
   if(st)Object.keys(st).forEach(function(k){var d=st[k];if(d.totalStories)cnt[k]=d.totalStories;if(d.latestPublishedAt)lastStory[k]=ts(d.latestPublishedAt)});
   else feedAll().forEach(function(x){(x.n||[]).forEach(function(n){var k=slug(n),t=ft(x);cnt[k]=(cnt[k]||0)+1;if(t>(lastStory[k]||0))lastStory[k]=t})});
   $("wlScope").textContent=st?"":D.dst===false?"Archive-wide counts unavailable: showing recent stories only.":"";$("wlScope").setAttribute("data-scope",st?"archive":D.dst===false?"recent":"loading");
-  var fo=ui.wfol&&followed.length?followedIds():null;
-  var wf=ws.filter(function(w){return!fo||fo.indexOf(slug(w.name))>-1}).filter(function(w){return!ui.waw||awActive(w).length}).filter(function(w){return!ui.wq||norm(w.name+" "+(w.hints||[]).join(" ")).indexOf(ui.wq)>-1}).slice().sort(function(a,b){return(b.fav?1:0)-(a.fav?1:0)||(awActive(b).length?1:0)-(awActive(a).length?1:0)||a.name.localeCompare(b.name,"en")});
+  var wf=ws.filter(function(w){return!ui.waw||awActive(w).length}).filter(function(w){return!ui.wq||norm(w.name+" "+(w.hints||[]).join(" ")).indexOf(ui.wq)>-1}).slice().sort(function(a,b){return(b.fav?1:0)-(a.fav?1:0)||(awActive(b).length?1:0)-(awActive(a).length?1:0)||a.name.localeCompare(b.name,"en")});
   $("watchCount").textContent=LS.wl==="err"&&!D.wl?"—":ws.length;
   // The table starts hidden in the static page: shown once it has rows (or an error to show)
   $("watchCount").closest("details").hidden=!ws.length&&!(LS.wl==="err"&&!D.wl);

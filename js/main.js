@@ -1,6 +1,6 @@
 // main.js: Entry point: event listeners and controls, install prompt, then the first route and data load.
 // ES module, loaded by index.html without a build step.
-import { META_KEY, metaAll, metaClean, metaPut, BK_EXPORTED_KEY, BK_REMIND_KEY, followed, mergeFollowed, toggleFollow, $, ADMIN_KEY, BK_VERSION, D, G, PAGE, POLL_MS, applyAdmin, bkCheck, bkMsg, dayKey, dayPromises, esc, isSaved, lastPoll, loadAll, loaded, norm, offerUpdate, plural, poll, reduce, safeUrl, saved, slug, storeSaved, toast, toggleSave, ts, ui, wlFind } from "./state.js";
+import { META_KEY, metaAll, metaClean, metaPut, BK_EXPORTED_KEY, BK_REMIND_KEY, followed, mergeFollowed, $, ADMIN_KEY, BK_VERSION, D, G, PAGE, POLL_MS, applyAdmin, bkCheck, bkMsg, dayKey, dayPromises, esc, isSaved, lastPoll, loadAll, loaded, norm, offerUpdate, plural, poll, reduce, safeUrl, saved, slug, storeSaved, toast, toggleSave, ts, ui, wlFind } from "./state.js";
 import { refresh, renderChrome, renderNav, renderTicker, renderView, route, viewOf } from "./router.js";
 import { loadDay, olderDayKeys, renderList, renderHome, olderKeysFor, loadOlderFor } from "./feed.js";
 import { issueUrl, renderWatchPanel } from "./watchlist.js";
@@ -277,22 +277,13 @@ document.addEventListener("click",function(e){if(!e.target.closest||!e.target.cl
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("button[data-stg]");if(b){ui.stg=b.getAttribute("data-stg");ui.lim=PAGE;renderList(ui.r)}});
 // Upcoming festivals: the first 8, then all
 document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("#festUpMore")){G.upAll=true;renderFestivals()}});
-// Follow / Following (Watchlist table and cinematographer pages): kept on this device, in the backup
+// Award season chip on the Watchlist (Follow was removed on 6 Dec 2026; names followed before stay in the backup)
 document.addEventListener("click",function(e){
-  var b=e.target.closest&&e.target.closest("button.follow[data-follow]");
-  if(b){
-    var id=b.getAttribute("data-follow"),on=toggleFollow(id,b.getAttribute("data-name"));
-    document.querySelectorAll('button.follow[data-follow="'+id+'"]').forEach(function(x){x.setAttribute("aria-pressed",on);x.textContent=on?"Following":"Follow"});
-    toast(on?"Following "+(b.getAttribute("data-name")||id)+" on this device.":"Unfollowed.");
-    if(ui.r.v==="watch")renderList(ui.r);
-    remindBackup();return;
-  }
-  if(e.target.closest&&e.target.closest("#wFol")){ui.wfol=!ui.wfol;ui.lim=PAGE;renderList(ui.r)}
   if(e.target.closest&&e.target.closest("#wAw")){ui.waw=!ui.waw;ui.lim=PAGE;renderList(ui.r)}
 });
 // A reminder to export a backup once 10 or more saved stories and followed names live only in this browser
 function remindBackup(){
-  var n=saved.length+followed.length,done=false;
+  var n=saved.length,done=false;
   try{done=!!localStorage.getItem(BK_EXPORTED_KEY)||!!localStorage.getItem(BK_REMIND_KEY)}catch(e){done=true}
   var bar=$("bkRemind");
   if(n<10||done){if(bar)bar.remove();return}
@@ -303,7 +294,7 @@ function remindBackup(){
     $("bkRemindGo").addEventListener("click",function(){$("bkExport").click()});
     $("bkRemindX").addEventListener("click",function(){try{localStorage.setItem(BK_REMIND_KEY,new Date().toISOString())}catch(err){}bar.remove()});
   }
-  $("bkRemindTxt").textContent=n+" saved stories and followed cinematographers are kept only in this browser. Export a backup to keep them.";
+  $("bkRemindTxt").textContent=n+" saved stories are kept only in this browser. Export a backup to keep them.";
 }
 document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest(".save,[data-save]"))setTimeout(remindBackup,0)});
 $("bkExport").addEventListener("click",function(){

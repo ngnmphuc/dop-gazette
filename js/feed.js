@@ -1,6 +1,6 @@
 // feed.js: Story cards and rows, the home page, Latest and its filters, Tech, Film News lists.
 // ES module, loaded by index.html without a build step.
-import { loadFilmDay, filmDayLoading, $, norm, followBtn, followed, followedIds, LS, loadErrHTML, ALL, CATS, D, G, LANG, PLAY_SVG, TECH_LABEL, TECH_TAGS, catHref, catLabel, catOfItem, conn, dayKey, dayLabel, dayPromises, dm, dmy, ensureScopeData, esc, feedAll, fhay, filmAll, fresh, ft, getJSON, hm, host, inCat, isPill, kindTxt, loaded, nk, pillLabel, plural, safeUrl, saveBtn, slug, timeShort, ts, tt, tx, ui, when, offTopic } from "./state.js";
+import { loadFilmDay, filmDayLoading, $, norm, LS, loadErrHTML, ALL, CATS, D, G, LANG, PLAY_SVG, TECH_LABEL, TECH_TAGS, catHref, catLabel, catOfItem, conn, dayKey, dayLabel, dayPromises, dm, dmy, ensureScopeData, esc, feedAll, fhay, filmAll, fresh, ft, getJSON, hm, host, inCat, isPill, kindTxt, loaded, nk, pillLabel, plural, safeUrl, saveBtn, slug, timeShort, ts, tt, tx, ui, when, offTopic } from "./state.js";
 import { catsPresent, filmCatLabel, pillsHTML } from "./router.js";
 import { awLine, awardSlugs, dopStatLine, findName, hintTxt, issueUrl, renderWatchPanel, wlNames } from "./watchlist.js";
 import { dayOf, dopFestHTML, fRange, festCard, festList, prizeRows, tierHTML, upList, upWhen, gmt7Date, gmt7Time } from "./festivals.js";
@@ -312,7 +312,7 @@ function renderHome(){
   // 5: DoP spotlight (counts and latest story from the archive statistics; nothing written about the person)
   var S=spotPick(everyAll(),used);
   if(S){S.rest.forEach(function(x){used.add(x.id)});var k=slug(S.name);
-    $("hSpotBody").innerHTML='<div class="sp-h"><h3><a href="#dop-'+esc(k)+'">'+esc(S.name)+"</a></h3>"+followBtn(k,S.name)+'</div><p class="sp-n">Named in '+esc(plural(S.all.length,"story","stories"))+' in the last 7 days</p><div class="sp-st">'+dopStatLine(k)+"</div>"+(S.rest.length?'<ol class="latest">'+S.rest.map(latestLi).join("")+"</ol>":"")+'<a class="sp-more" href="#dop-'+esc(k)+'">All coverage ›</a>';
+    $("hSpotBody").innerHTML='<div class="sp-h"><h3><a href="#dop-'+esc(k)+'">'+esc(S.name)+"</a></h3></div>"+'<p class="sp-n">Named in '+esc(plural(S.all.length,"story","stories"))+' in the last 7 days</p><div class="sp-st">'+dopStatLine(k)+"</div>"+(S.rest.length?'<ol class="latest">'+S.rest.map(latestLi).join("")+"</ol>":"")+'<a class="sp-more" href="#dop-'+esc(k)+'">All coverage ›</a>';
   }
   $("hSpot").hidden=!S;
   // 6: watch & listen, festivals
@@ -378,7 +378,7 @@ function listSource(r){
   if(r.v==="latest"&&!r.p)return homeAll();
   if(r.v==="latest"&&r.p)return subList(r.p);
   if(r.v==="tech")return F.filter(isTech);
-  if(r.v==="watch"){var fo=ui.wfol&&followed.length?followedIds():null,as=ui.waw?awardSlugs():null;return F.filter(function(x){return x.n&&x.n.length&&(!fo||x.n.some(function(n){return fo.indexOf(slug(n))>-1}))&&(!as||x.n.some(function(n){return as.indexOf(slug(n))>-1}))})}
+  if(r.v==="watch"){var as=ui.waw?awardSlugs():null;return F.filter(function(x){return x.n&&x.n.length&&(!as||x.n.some(function(n){return as.indexOf(slug(n))>-1}))})}
   if(r.v==="dop")return everyAll().filter(function(x){return(x.n||[]).some(function(n){return slug(n)===r.p})});
   return F;
 }
@@ -411,13 +411,11 @@ function renderList(r){
     base=base.filter(function(x){return techMatch(x,ui.tg)});
   }
   else if(r.v==="watch"){
-    if(!followed.length)ui.wfol=false;
-    title="Watchlist";sub=ui.wfol?"stories that mention a cinematographer you follow":"stories that mention a tracked cinematographer";ensureScopeData();renderWatchPanel();
-    // "My followed DoPs" appears once the reader follows someone
+    title="Watchlist";sub="stories that mention a tracked cinematographer";ensureScopeData();renderWatchPanel();
     // "Award season": stories naming a nominee or winner of a camera prize whose festival or awards is under way
     var nAw=awardSlugs().length;if(!nAw)ui.waw=false;
     if(ui.waw)sub="stories that mention a nominee or winner of a camera prize in this award season";
-    if(followed.length||nAw)info='<div class="folbar">'+(followed.length?'<button type="button" class="chip" id="wFol" aria-pressed="'+!!ui.wfol+'">My followed DoPs<span class="n">'+followed.length+"</span></button>":"")+(nAw?' <button type="button" class="chip" id="wAw" aria-pressed="'+!!ui.waw+'">Award season<span class="n">'+nAw+"</span></button>":"")+"</div>";
+    if(nAw)info='<div class="folbar">'+(nAw?'<button type="button" class="chip" id="wAw" aria-pressed="'+!!ui.waw+'">Award season<span class="n">'+nAw+"</span></button>":"")+"</div>";
   }
   else{
     var name=findName(r.p);
@@ -425,7 +423,7 @@ function renderList(r){
     var w=wlNames().filter(function(x){return slug(x.name)===r.p})[0];
     if(w){var nc=D.fstate&&D.fstate.nameChecked?D.fstate.nameChecked[w.id]:"";var ig=/^Instagram @([A-Za-z0-9._]+)$/.exec(w.note||"");info='<div class="infobox"><div><b>Tracked cinematographer</b>'+(w.fav?' · <span class="fav">★ Favourite</span>':"")+(ig?' · <a href="https://www.instagram.com/'+esc(ig[1])+'/" target="_blank" rel="noopener noreferrer">Instagram @'+esc(ig[1])+" ↗</a>":"")+(w.hints&&w.hints.length?' · <span class="mute">Other spellings: '+esc(hintTxt(w))+"</span>":"")+(w.note&&!ig?' · <span class="mute">'+esc(w.note)+"</span>":"")+"</div>"+(nc?"<div>Last searched in the news: "+esc(when(ts(nc)))+"</div>":"<div>Not searched yet: the next gather run will look for this name first.</div>")+dopStatLine(r.p)+(G.admin?'<div style="margin-top:6px"><a class="wbtn quiet" href="'+esc(issueUrl("remove",w.name))+'" target="_blank" rel="noopener noreferrer">Remove from watchlist</a></div>':"")+"</div>"}
     else if(name){info=G.admin?'<div class="infobox"><div><b>Not tracked yet.</b> Add the name to have the gatherer search the news for it every few hours.</div><div style="margin-top:6px"><a class="wbtn" href="'+esc(issueUrl("add",name))+'" target="_blank" rel="noopener noreferrer">+ Add to watchlist</a> <span class="sm">Opens a pre-filled GitHub issue; click Create.</span></div></div>':'<div class="infobox"><div>Stories that mention this cinematographer. The name is not on the tracked list, so only stories found for other reasons appear here.</div></div>'}
-    if(name)info='<div class="folrow">'+followBtn(r.p,name)+"</div>"+info+(w?awLine(w):"");
+    if(name&&w)info+=awLine(w);
     $("listFest").innerHTML=dopFestHTML(r.p);
     // Tabs by medium, the archive count (dop-stats.json) and the labels of the stories (links to the hubs)
     var DT=[["all","All"],["text","Articles"],["video","Videos"],["audio","Podcasts"]],dm_=function(x,t){return t==="all"||(t==="video"?x.m==="v":t==="audio"?(x.m==="a"||x.k==="Podcast"):x.m!=="v"&&x.m!=="a"&&x.k!=="Podcast")};
