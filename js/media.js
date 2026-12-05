@@ -1,6 +1,6 @@
 // media.js: Videos (one live iframe at a time) and Podcasts with the persistent player.
 // ES module, loaded by index.html without a build step.
-import { $, inCat, ALL, PLAY_SVG, dayPromises, esc, feedAll, fhay, filmAll, findFeed, ft, host, isSaved, loaded, p2, plural, reduce, safeUrl, slug, timeShort, toast, tt, tx, ui } from "./state.js";
+import { rhistPush, $, inCat, ALL, PLAY_SVG, dayPromises, esc, feedAll, fhay, filmAll, findFeed, ft, host, isSaved, loaded, p2, plural, reduce, safeUrl, slug, timeShort, toast, tt, tx, ui } from "./state.js";
 import { everyAll, isCraft, isTech, loadDay, olderDayKeys, readHref } from "./feed.js";
 import { appleEmbed, httpsUrl, rdItem, vimeoId, ytId } from "./reader.js";
 
@@ -91,7 +91,7 @@ function rlModeBtns(){
 }
 function rlPlay(i){
   if(!rl.list[i])return;
-  rl.mode="theater";rl.cur=i;rlModeBtns();
+  rl.mode="theater";rl.cur=i;rlModeBtns();rhistPush(rl.list[i],"watched");
   if(i>=rl.shown-2)rlMore(rl.shown+RL_PAGE);
   rlStage(true);
   var st=$("rlStage");try{st.scrollIntoView({block:"start",behavior:reduce?"auto":"smooth"})}catch(e){}

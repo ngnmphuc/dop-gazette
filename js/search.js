@@ -3,6 +3,7 @@
 import { $, G, CATS, D, KIND_LABEL, LANG, TECH_LABEL, TECH_TAGS, dayKey, dmy, esc, feedAll, festFilms, fhay, filmAll, findFeed, ft, getJSON, norm, plural, ts, ui } from "./state.js";
 import { rowHTML } from "./feed.js";
 import { wlNames } from "./watchlist.js";
+import { didYouMean, entityGroupsHTML, relatedSearches } from "./research.js";
 import { pickRow } from "./archive.js";
 import { dopLinks, fShort, genreHTML, posterHTML } from "./festivals.js";
 
@@ -167,7 +168,11 @@ function renderSearch(){
   var shown=closeNote+R.slice(0,ui.slim).map(function(r){return sxRow(sxItem(r.e),r.e)}).join("");
   var more=R.length>ui.slim?'<button type="button" class="more-btn" id="sxMore">Show '+Math.min(SPAGE,R.length-ui.slim)+" more of "+(R.length-ui.slim)+"</button>":"";
   var ff=FF.length?'<h2 class="box-h mt"><span>At the festivals &amp; awards</span></h2><ul class="films">'+FF.map(function(h){var x=h.f;return'<li class="film'+((x.won||[]).length?" won":"")+'">'+posterHTML(x)+'<div class="fb"><h3>'+esc(x.t)+(x.o?'<span class="orig">'+esc(x.o)+"</span>":"")+"</h3>"+genreHTML(x)+'<div class="cr"><span><em>Festival</em><a href="#festival-'+esc(h.e.id)+'">'+esc(fShort(h.e))+"</a></span>"+((x.dir||[]).length?"<span><em>Director</em>"+esc(x.dir.join(", "))+"</span>":"")+"<span><em>Cinematographer</em>"+((x.dop||[]).length?dopLinks(x.dop):'<span class="na">not listed</span>')+"</span></div></div></li>"}).join("")+"</ul>":"";
-  $("searchBody").innerHTML=(R.length?'<div class="sx-list">'+shown+"</div>"+more:'<p class="empty">No stories match'+(partial?" in the part of the archive loaded so far":"")+". Try fewer words or remove a filter.</p>")+ff+(FN.length?'<h2 class="box-h mt"><span>Film News</span><a href="#film">All ›</a></h2>'+FN.slice(0,30).map(function(x){return rowHTML(x,true,true)}).join(""):"")+(A.length?'<h2 class="box-h mt"><span>Editor\'s Picks (Archived)</span></h2>'+A.map(pickRow).join(""):"");
+  // Entities first (cinematographers, techniques, equipment, films, festivals, sources), then the stories;
+  // "Did you mean" when the spelling is close to a known name; related searches from synonyms
+  var ent=ui.qRaw?entityGroupsHTML(ui.qRaw):"",dym=ui.qRaw&&R.length<3?didYouMean(ui.qRaw):"",rel=ui.qRaw?relatedSearches(ui.qRaw):[];
+  var aids=(dym?'<p class="sx-dym">Did you mean <button type="button" class="linkbtn" data-hq="'+esc(dym)+'">'+esc(dym)+"</button>?</p>":"")+(rel.length?'<p class="sx-rel"><span class="mute">Related searches:</span> '+rel.map(function(w){return'<button type="button" class="linkbtn" data-hq="'+esc(w)+'">'+esc(w)+"</button>"}).join(" · ")+"</p>":"");
+  $("searchBody").innerHTML=aids+ent+(R.length?'<h2 class="box-h mt"><span>Stories</span></h2><div class="sx-list">'+shown+"</div>"+more:'<p class="empty">No stories match'+(partial?" in the part of the archive loaded so far":"")+". Try fewer words or remove a filter.</p>")+ff+(FN.length?'<h2 class="box-h mt"><span>Film News</span><a href="#film">All ›</a></h2>'+FN.slice(0,30).map(function(x){return rowHTML(x,true,true)}).join(""):"")+(A.length?'<h2 class="box-h mt"><span>Editor\'s Picks (Archived)</span></h2>'+A.map(pickRow).join(""):"");
   $("searchBody").querySelectorAll(".sx-list h3, .sx-list .x").forEach(function(el){hlEl(el,terms)});
 }
 // A result row: the usual story row, plus the research labels from the index (marked as automatic)

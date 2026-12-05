@@ -190,6 +190,47 @@ function renderFilmPage(k){
     '<aside class="rs-side">'+(topics.length?'<section class="rs-b"><h2 class="sub-h">Techniques in the coverage</h2><ul class="rs-tags">'+topics.map(function(z){return'<li><a href="#technique-'+esc(z[0].id)+'">'+esc(z[0].name)+'</a> <span class="n">'+z[1]+"</span></li>"}).join("")+"</ul></section>":"")+((f.dop||[]).length?'<section class="rs-b"><h2 class="sub-h">Cinematographer</h2><ul class="rs-tags">'+f.dop.map(function(n){return'<li><a href="#dop-'+esc(slug(n))+'">'+esc(n)+"</a> "+followBtn(slug(n),n)+"</li>"}).join("")+"</ul></section>":"")+"</aside></div>";
 }
 
+/* ---------- Unified search: entities beside the stories ---------- */
+// Synonyms and alternative spellings used for "Related searches" (never to claim a match the text does not have)
+var SYN=[["natural light","available light","daylight","golden hour"],["cinematographer","director of photography","dop","dp"],["anamorphic","anamorphic lenses","scope"],["film stock","35mm","16mm","kodak"],["camera movement","steadicam","dolly","handheld"],["color grading","colour grading","colorist","grade"],["lighting","gaffer","lighting design"],["virtual production","led volume","led wall"],["depth of field","shallow focus","deep focus"],["behind the scenes","bts","making of"],["masterclass","lecture","workshop"],["blocking","staging"],["lens","lenses","glass"]];
+function relatedSearches(q){
+  var n=norm(q).trim();if(!n)return[];
+  var out=[];SYN.forEach(function(g){if(g.some(function(w){return n===w||n.indexOf(w)>-1}))g.forEach(function(w){if(w!==n&&out.indexOf(w)<0)out.push(w)})});
+  return out.slice(0,6);
+}
+function lev(a,b){if(Math.abs(a.length-b.length)>2)return 9;var d=[],i,j;for(i=0;i<=a.length;i++)d[i]=[i];for(j=0;j<=b.length;j++)d[0][j]=j;for(i=1;i<=a.length;i++)for(j=1;j<=b.length;j++)d[i][j]=Math.min(d[i-1][j]+1,d[i][j-1]+1,d[i-1][j-1]+(a[i-1]===b[j-1]?0:1));return d[a.length][b.length]}
+// Spelling tolerance: a name, topic or product within two letters of the query ("Deakens" → "Deakins")
+function didYouMean(q){
+  var n=norm(q).trim();if(n.length<4)return"";
+  var V=[];(SX?SX.list:[]).forEach(function(e){(e.n||[]).forEach(function(x){V.push(x)})});
+  if(KB.tech)KB.tech.topics.forEach(function(t){V.push(t.name)});if(KB.gear)KB.gear.items.forEach(function(g){V.push(g.name)});
+  var best="",bd=3,seen=new Set();
+  V.forEach(function(v){if(seen.has(v))return;seen.add(v);var nv=norm(v);if(nv===n)return;
+    var d=lev(n,nv);if(d<bd&&d<=Math.max(1,Math.floor(n.length/5))){bd=d;best=v}
+    nv.split(/\s+/).forEach(function(w){if(w.length>=5&&n.length>=5){var dw=lev(n,w);if(dw>0&&dw<bd&&dw<=2){bd=dw;best=v}}});
+  });
+  return best;
+}
+function entityGroupsHTML(q){
+  var n=norm(q).trim();if(n.length<2)return"";
+  if(!KB.tech)loadKB().then(function(){if(ui.r.v==="search"&&G.reRender)G.reRender()});
+  var has=function(h){return norm(h).indexOf(n)>-1};
+  var groups=[];
+  // People: names in the archive's index and the festival credits
+  var pc={};(SX?SX.list:[]).forEach(function(e){(e.n||[]).forEach(function(x){if(has(x))pc[x]=(pc[x]||0)+1})});
+  if(D.fest)allFilms().forEach(function(f){(f.dop||[]).forEach(function(x){if(has(x)&&!pc[x])pc[x]=0})});
+  var P=Object.keys(pc).sort(function(a,b){return pc[b]-pc[a]}).slice(0,6);
+  if(P.length)groups.push(["Cinematographers",P.map(function(x){return'<a href="#dop-'+esc(slug(x))+'">'+esc(x)+"</a>"+(pc[x]?' <span class="n">'+pc[x]+"</span>":"")})]);
+  if(KB.tech){var T=KB.tech.topics.filter(function(t){var nn=norm(t.name);return nn.indexOf(n)>-1||n.indexOf(nn)>-1||(t.terms||[]).some(function(w){var nw=norm(w);return nw===n||(n.length>4&&nw.indexOf(n)>-1)})}).slice(0,6);if(T.length)groups.push(["Techniques",T.map(function(t){return'<a href="#technique-'+esc(t.id)+'">'+esc(t.name)+"</a>"})])}
+  if(KB.gear){var E=KB.gear.items.filter(function(g){return has(g.name+" "+g.maker)||(g._re&&g._re.test(q))}).slice(0,6);if(E.length)groups.push(["Equipment",E.map(function(g){return'<a href="#equipment-'+esc(g.id)+'">'+esc((g.maker?g.maker+" ":"")+g.name)+"</a>"})])}
+  if(D.fest){var F=allFilms().filter(function(f){return has(f.t)||(f.o&&has(f.o))||(f.dir||[]).some(has)}).slice(0,6);if(F.length)groups.push(["Films",F.map(function(f){return'<a href="#films-'+esc(slug(f.wp||f.t))+'"><i>'+esc(f.t)+"</i></a>"+((f.dir||[]).length?' <span class="n">dir. '+esc(f.dir[0])+"</span>":"")})])}
+  if(D.fest&&Array.isArray(D.fest.festivals)){var seenF=new Set(),FE=D.fest.festivals.filter(function(e){var k=e.id;if(seenF.has(k)||!has(e.name+" "+(e.short||"")))return false;seenF.add(k);return true}).slice(0,4);if(FE.length)groups.push(["Festivals",FE.map(function(e){return'<a href="#festival-'+esc(e.id)+'">'+esc(e.edition||e.name)+"</a>"})])}
+  var sc={};(SX?SX.list:[]).forEach(function(e){if(e.s&&has(e.s))sc[e.s]=(sc[e.s]||0)+1});
+  var S=Object.keys(sc).sort(function(a,b){return sc[b]-sc[a]}).slice(0,4);
+  if(S.length)groups.push(["Sources",S.map(function(x){return'<button type="button" class="linkbtn" data-sxsrc="'+esc(x)+'">'+esc(x)+'</button> <span class="n">'+sc[x]+"</span>"})]);
+  return groups.length?'<div class="sx-ent">'+groups.map(function(g){return'<section><h2 class="sub-h">'+esc(g[0])+"</h2><ul>"+g[1].map(function(h){return"<li>"+h+"</li>"}).join("")+"</ul></section>"}).join("")+"</div>":"";
+}
+
 /* ---------- DoP profile: filmography and collaborators from the festival data; equipment named in coverage ---------- */
 function dopResearchHTML(k,name){
   if(!D.fest)return"";
@@ -206,4 +247,4 @@ function dopResearchHTML(k,name){
     (gear.length?'<section class="rs-b"><h2 class="sub-h">Equipment named in stories about '+esc(name)+'</h2><ul class="rs-tags">'+gear.map(function(z){return'<li><a href="#equipment-'+esc(z[0].id)+'">'+esc((z[0].maker?z[0].maker+" ":"")+z[0].name)+'</a> <span class="n">'+z[1].length+"</span></li>"}).join("")+'</ul><p class="hb-src">Named in the same story; not proof of use.</p></section>':"");
 }
 
-export { withIndex, KB, loadKB, termsRe, corpus, coverage, matchTopic, matchGear, filmNameRe, renderTechniques, renderTechnique, filmExamples, renderEquipment, filmsUsing, renderGear, allFilms, filmBySlug, filmYear, renderFilmsDir, renderFilmPage, dopResearchHTML };
+export { relatedSearches, didYouMean, entityGroupsHTML, withIndex, KB, loadKB, termsRe, corpus, coverage, matchTopic, matchGear, filmNameRe, renderTechniques, renderTechnique, filmExamples, renderEquipment, filmsUsing, renderGear, allFilms, filmBySlug, filmYear, renderFilmsDir, renderFilmPage, dopResearchHTML };

@@ -317,17 +317,37 @@ function poll(){
 function applyAdmin(){document.documentElement.classList.toggle("admin",G.admin);document.querySelectorAll("template.admin-tpl").forEach(function(t){var n=t.nextElementSibling,on=n&&n.classList.contains("admin-el");if(G.admin&&!on)t.after(t.content.cloneNode(true));else if(!G.admin&&on)n.remove()})}
 // Backup: saved stories, followed cinematographers (followedDops, optional: older backups have none) and podcast positions in one versioned JSON file; import checks the file, then merges
 // (no duplicates, nothing deleted; the more recent podcast position wins)
-var BK_VERSION=1;
+// Backup files: version 2 adds collections and references (kind "r") and highlights in the notes; version 1 files
+// (saved, followedDops, podcastProgress, savedMeta) still import
+var BK_VERSION=2;
 // Notes and tags on saved items ("f:<id>" → {note, tags}), kept beside the saved list; backups carry them as the
 // optional savedMeta field (older backups have none and still import)
 var META_KEY="dopGazette.savedMeta.v1";
 function metaAll(){try{var v=JSON.parse(localStorage.getItem(META_KEY)||"{}");return v&&typeof v==="object"&&!Array.isArray(v)?v:{}}catch(e){return{}}}
-function metaClean(v){if(!v||typeof v!=="object")return null;var note=typeof v.note==="string"?v.note.slice(0,2000):"",tags=Array.isArray(v.tags)?v.tags.filter(function(t){return typeof t==="string"}).map(function(t){return t.trim().slice(0,40)}).filter(Boolean).slice(0,12):[];return note||tags.length?{note:note,tags:tags}:null}
+function metaClean(v){if(!v||typeof v!=="object")return null;var note=typeof v.note==="string"?v.note.slice(0,2000):"",tags=Array.isArray(v.tags)?v.tags.filter(function(t){return typeof t==="string"}).map(function(t){return t.trim().slice(0,40)}).filter(Boolean).slice(0,12):[],hl=Array.isArray(v.hl)?v.hl.filter(function(t){return typeof t==="string"&&t.trim()}).map(function(t){return t.trim().slice(0,600)}).slice(0,30):[];var o={note:note,tags:tags};if(hl.length)o.hl=hl;return note||tags.length||hl.length?o:null}
+// Collections: named groups of saved items ("f:<id>", "a:<id>", "r:<id>"), kept in this browser
+var COLL_KEY="dopGazette.collections.v1";
+var COLL_SUGGEST=["Lighting Research","Natural Lighting","Camera Movement","Composition","Roger Deakins","Film Stock Research","Anamorphic","Visual References","Films to Study"];
+function collAll(){try{var v=JSON.parse(localStorage.getItem(COLL_KEY)||"[]");return Array.isArray(v)?v.filter(function(c){return c&&typeof c.name==="string"&&Array.isArray(c.items)}):[]}catch(e){return[]}}
+function collStore(L){try{localStorage.setItem(COLL_KEY,JSON.stringify(L.slice(0,100)))}catch(e){}}
+function collAdd(name){name=String(name||"").trim().slice(0,60);if(!name)return null;var L=collAll();var c=L.filter(function(x){return x.name.toLowerCase()===name.toLowerCase()})[0];if(c)return c;c={id:slug(name)||"c"+Date.now().toString(36),name:name,items:[],at:new Date().toISOString()};L.push(c);collStore(L);return c}
+function collToggle(id,key,on){var L=collAll(),c=L.filter(function(x){return x.id===id})[0];if(!c)return;var i=c.items.indexOf(key);if(on&&i<0)c.items.unshift(key);if(!on&&i>-1)c.items.splice(i,1);collStore(L)}
+function collDelete(id){collStore(collAll().filter(function(x){return x.id!==id}))}
+// Merge (import): collections joined by name, their items united; nothing removed
+function collMerge(L){if(!Array.isArray(L))return 0;var mine=collAll(),n=0;L.forEach(function(c){if(!c||typeof c.name!=="string"||!Array.isArray(c.items))return;var m=mine.filter(function(x){return x.name.toLowerCase()===c.name.trim().toLowerCase()})[0];if(!m){m={id:slug(c.name)||"c"+Date.now().toString(36),name:c.name.trim().slice(0,60),items:[],at:c.at||new Date().toISOString()};mine.push(m);n++}c.items.forEach(function(k){if(typeof k==="string"&&/^[far]:[\w-]{1,40}$/.test(k)&&m.items.indexOf(k)<0)m.items.push(k)})});collStore(mine);return n}
+// Your own references (a link and a note that is not a gathered story): saved items of kind "r"
+function addRef(t,u,note){u=safeUrl(u);t=String(t||"").trim().slice(0,200);if(!u&&!t)return null;var r={kind:"r",id:"r"+Date.now().toString(36),t:t||u,u:u||"",savedAt:new Date().toISOString()};saved.unshift(r);storeSaved();if(note)metaPut("r:"+r.id,{note:note});return r}
+// Reading, watching and listening history (this browser, last 100)
+var RHIST_KEY="dopGazette.history.v1";
+function rhistAll(){try{var v=JSON.parse(localStorage.getItem(RHIST_KEY)||"[]");return Array.isArray(v)?v:[]}catch(e){return[]}}
+function rhistPush(x,how){if(!x||!x.id)return;var L=rhistAll().filter(function(h){return h.id!==x.id});L.unshift({id:x.id,t:x.te||x.t,s:x.s||x.d||"",how:how||"read",at:new Date().toISOString()});try{localStorage.setItem(RHIST_KEY,JSON.stringify(L.slice(0,100)))}catch(e){}}
+function rhistClear(){try{localStorage.removeItem(RHIST_KEY)}catch(e){}}
 function metaPut(key,v){var a=metaAll(),c=metaClean(v);if(c)a[key]=c;else delete a[key];try{localStorage.setItem(META_KEY,JSON.stringify(a))}catch(e){}}
 function bkMsg(t,bad){var m=$("bkMsg");m.hidden=false;m.className="msg "+(bad?"bad":"ok");m.textContent=t}
 function bkCheck(d){
   if(!d||typeof d!=="object"||Array.isArray(d))return"This is not a DoP Gazette backup file.";
-  if(d.version!==BK_VERSION)return"Unsupported backup version ("+esc(String(d.version))+").";
+  if(d.version!==1&&d.version!==2)return"Unsupported backup version ("+esc(String(d.version))+").";
+  if(d.collections!==undefined&&!Array.isArray(d.collections))return"The collections in the backup are malformed.";
   if(!Array.isArray(d.saved))return"The backup has no list of saved stories.";
   if(d.followedDops!==undefined&&!Array.isArray(d.followedDops))return"The followed cinematographers in the backup are malformed.";
   if(d.savedMeta!==undefined&&(typeof d.savedMeta!=="object"||Array.isArray(d.savedMeta)||d.savedMeta===null))return"The notes and tags in the backup are malformed.";
@@ -335,4 +355,4 @@ function bkCheck(d){
   return"";
 }
 
-export { SYND, isSynd, ensureFest, META_KEY, metaAll, metaClean, metaPut, FOLLOW_KEY, BK_EXPORTED_KEY, BK_REMIND_KEY, followed, isFollowed, followedIds, toggleFollow, mergeFollowed, followBtn, loadLive, LS, STALE, LOAD_NAME, loadErrHTML, retryLoad, loadFilm, $, ALL, PAGE, POLL_MS, REPO, CATS, PILLS, isPill, pillLabel, catHref, catCrumb, TECH_TAGS, TECH_LABEL, KIND_LABEL, KMAP, LANG, VIA, VIEWS, SAVE_KEY, ADMIN_KEY, HOME_SVG, SEARCH_SVG, PLAY_SVG, D, ui, conn, loaded, seenF, fresh, saved, dayPromises, toastTimer, lastPoll, polling, reduce, G, esc, safeUrl, norm, slug, ts, p2, hm, fWd, fDay, fDayY, fLong, fMon, dm, dmy, sameDay, when, ago, timeShort, dayKey, dayLabel, vnDayLabel, host, ft, byFt, nk, tt, tx, fhay, catLabel, catKind, inCat, kindTxt, catOfItem, plural, loadSaved, storeSaved, isSaved, toggleSave, saveBtn, feedAll, findFeed, filmAll, applyFilm, wlFind, festFilms, toast, markFresh, getJSON, settle, applyFeed, scopeReq, logReq, ensureScopeData, ensureLogData, loadFest, homeBlocks, showLoadError, hideLoadError, loadAll, pendingIdx, offerUpdate, applyUpdate, poll, applyAdmin, BK_VERSION, bkMsg, bkCheck };
+export { COLL_KEY, COLL_SUGGEST, collAll, collStore, collAdd, collToggle, collDelete, collMerge, addRef, RHIST_KEY, rhistAll, rhistPush, rhistClear, SYND, isSynd, ensureFest, META_KEY, metaAll, metaClean, metaPut, FOLLOW_KEY, BK_EXPORTED_KEY, BK_REMIND_KEY, followed, isFollowed, followedIds, toggleFollow, mergeFollowed, followBtn, loadLive, LS, STALE, LOAD_NAME, loadErrHTML, retryLoad, loadFilm, $, ALL, PAGE, POLL_MS, REPO, CATS, PILLS, isPill, pillLabel, catHref, catCrumb, TECH_TAGS, TECH_LABEL, KIND_LABEL, KMAP, LANG, VIA, VIEWS, SAVE_KEY, ADMIN_KEY, HOME_SVG, SEARCH_SVG, PLAY_SVG, D, ui, conn, loaded, seenF, fresh, saved, dayPromises, toastTimer, lastPoll, polling, reduce, G, esc, safeUrl, norm, slug, ts, p2, hm, fWd, fDay, fDayY, fLong, fMon, dm, dmy, sameDay, when, ago, timeShort, dayKey, dayLabel, vnDayLabel, host, ft, byFt, nk, tt, tx, fhay, catLabel, catKind, inCat, kindTxt, catOfItem, plural, loadSaved, storeSaved, isSaved, toggleSave, saveBtn, feedAll, findFeed, filmAll, applyFilm, wlFind, festFilms, toast, markFresh, getJSON, settle, applyFeed, scopeReq, logReq, ensureScopeData, ensureLogData, loadFest, homeBlocks, showLoadError, hideLoadError, loadAll, pendingIdx, offerUpdate, applyUpdate, poll, applyAdmin, BK_VERSION, bkMsg, bkCheck };

@@ -160,6 +160,7 @@
     <button id="podMore" class="more-btn" type="button" hidden>Show more</button>
   </section>
   <div class="rd-prog" id="rdProg" hidden aria-hidden="true"></div>
+  <button type="button" class="hl-btn" id="hlBtn" hidden>Highlight</button>
   <section class="view" id="v-read" hidden inert><div class="artwrap"><div id="readBox"></div><aside class="side" id="readSide"></aside></div></section>
 
   <section class="view" id="v-search" hidden inert>
@@ -196,11 +197,17 @@
 
   <section class="view" id="v-saved" hidden inert>
     <div class="pagehead"><h2 data-h1>My Research</h2><span id="savedInfo"></span></div>
-    <p class="sub2">Saved on this device.</p>
+    <p class="sub2">Your saved stories, references, collections, notes and history are kept in this browser only (no account, no sync): export a backup to keep them or move them to another device.</p>
     <div class="bk"><button type="button" class="ghost" id="bkExport">Export backup</button><label class="ghost" for="bkFile">Import backup</label><input type="file" id="bkFile" accept="application/json,.json" class="vh"><button type="button" class="ghost" id="svMd">Export as Markdown</button><span class="msg" id="bkMsg" role="status" hidden></span></div>
-    <input id="svq" class="search" type="search" placeholder="Search saved stories, notes and tags…" aria-label="Search saved stories" autocomplete="off">
-    <div class="chips" id="svTags" role="group" aria-label="Filter by tag"></div>
-    <div id="savedList"></div>
+    <div class="mr-grid">
+      <aside class="mr-side" id="mrSide" aria-label="Collections and references"></aside>
+      <div class="mr-main">
+        <input id="svq" class="search" type="search" placeholder="Search saved stories, notes, highlights and tags…" aria-label="Search saved stories" autocomplete="off">
+        <div class="chips" id="svTags" role="group" aria-label="Filter by tag"></div>
+        <div id="savedList"></div>
+        <div id="mrMore"></div>
+      </div>
+    </div>
   </section>
 
   <section class="view" id="v-scope" hidden inert>

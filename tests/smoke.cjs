@@ -110,6 +110,12 @@ server.listen(0, async () => {
     await p.fill("#sq", "cinematographer"); await p.waitForTimeout(800); await p.keyboard.press("Escape");
     const sx = await p.evaluate(() => ({ h: location.hash, marks: document.querySelectorAll("#searchBody mark").length, adv: !!document.querySelector("details#sfAdv select#sfK"), quick: document.querySelectorAll("#sxQuick .pill").length }));
     check(/q=cinematographer/.test(sx.h) && sx.marks > 0 && sx.adv && sx.quick >= 4, `Search: state in the address, ${sx.marks} highlights, quick chips, Advanced filters`);
+    // Unified search: groups of cinematographers, techniques, equipment, films beside the stories; related searches
+    await p.goto(base + "#search?q=natural%20lighting"); await p.waitForTimeout(2500);
+    const us = await p.evaluate(() => ({ g: [...document.querySelectorAll("#searchBody .sx-ent .sub-h")].map((h) => h.textContent), tech: !!document.querySelector("#searchBody .sx-ent a[href='#technique-natural-light']"), rel: !!document.querySelector("#searchBody .sx-rel") }));
+    check(us.tech && us.rel, `Search "natural lighting": technique group and related searches (${us.g.join(", ")})`);
+    await p.goto(base + "#search?q=fraserr"); await p.waitForTimeout(2500);
+    check(await p.evaluate(() => /Did you mean/.test((document.querySelector("#searchBody .sx-dym") || {}).textContent || "")), "Search: spelling tolerance offers 'Did you mean'");
     await p.goto(base + "#search?q=lighting&k=Interview"); await p.waitForTimeout(1500);
     check(await p.evaluate(() => document.getElementById("sq").value === "lighting" && document.getElementById("sfK").value === "Interview" && /Interview/.test(document.getElementById("sxActive").textContent)), "a #search?… link restores the query and filters");
     await p.goto(base + "#topic-tg-light"); await p.waitForTimeout(1500);
@@ -391,15 +397,28 @@ server.listen(0, async () => {
       const [md] = await Promise.all([f.waitForEvent("download"), f.click("#svMd")]);
       const mdTxt = fs.readFileSync(await md.path(), "utf8");
       check(/^# The DoP Gazette: saved stories/.test(mdTxt) && /Smoke story/.test(mdTxt) && /Note: Smoke note/.test(mdTxt) && /Tags: lenses, smoke/.test(mdTxt), "Export as Markdown lists stories, tags and notes");
+      // My Research: a collection, the item in it, a reference of your own, the collection filter
+      await f.fill('#mrSide form[data-form="coll"] input', "Lighting Research"); await f.click('#mrSide form[data-form="coll"] button'); await f.waitForTimeout(200);
+      await f.click('[data-coll=""]'); await f.waitForTimeout(150);
+      await f.click(".sv-ed summary"); await f.check('.sv-ed input[data-collbox]'); await f.waitForTimeout(150);
+      await f.click('[data-coll="lighting-research"]'); await f.waitForTimeout(200);
+      check(await f.evaluate(() => document.querySelectorAll("#savedList .it").length === 1 && /Lighting Research/.test(document.getElementById("savedList").textContent)), "My Research: a collection holds the saved story");
+      await f.click('[data-coll=""]');
+      await f.fill('#mrSide form[data-form="ref"] input[name="t"]', "My lighting reference"); await f.fill('#mrSide form[data-form="ref"] input[name="u"]', "https://example.com/ref"); await f.click('#mrSide form[data-form="ref"] button'); await f.waitForTimeout(250);
+      check(await f.evaluate(() => /My lighting reference/.test(document.getElementById("savedList").textContent) && JSON.parse(localStorage.getItem("dopGazette.saved.v1")).some((x) => x.kind === "r")), "My Research: a reference of your own is saved");
+      await f.evaluate(() => { const a = JSON.parse(localStorage.getItem("dopGazette.saved.v1")); localStorage.setItem("dopGazette.saved.v1", JSON.stringify(a.filter((x) => x.kind !== "r"))); });
+      await f.reload(); await f.waitForTimeout(600);
       const [dl] = await Promise.all([f.waitForEvent("download"), f.click("#bkExport")]);
       const bk = JSON.parse(fs.readFileSync(await dl.path(), "utf8"));
-      check(bk.version === 1 && Array.isArray(bk.followedDops) && bk.followedDops.some((x) => x.id === fid) && bk.saved.length === 1 && bk.savedMeta && bk.savedMeta["f:fsmoke00001"], "export includes saved stories, notes and followedDops");
-      await f.evaluate(() => { localStorage.removeItem("dopGazette.saved.v1"); localStorage.removeItem("dopGazette.follow.v1"); localStorage.removeItem("dopGazette.savedMeta.v1"); });
+      check(bk.version === 2 && Array.isArray(bk.collections) && bk.collections.some((c) => c.name === "Lighting Research" && c.items.includes("f:fsmoke00001")), "backup version 2 carries the collections");
+      check( Array.isArray(bk.followedDops) && bk.followedDops.some((x) => x.id === fid) && bk.saved.length === 1 && bk.savedMeta && bk.savedMeta["f:fsmoke00001"], "export includes saved stories, notes and followedDops");
+      await f.evaluate(() => { localStorage.removeItem("dopGazette.saved.v1"); localStorage.removeItem("dopGazette.follow.v1"); localStorage.removeItem("dopGazette.savedMeta.v1"); localStorage.removeItem("dopGazette.collections.v1"); });
       await f.reload(); await f.waitForTimeout(800);
       const tmpBk = path.join(require("os").tmpdir(), "dg-bk-" + process.pid + ".json");
       fs.writeFileSync(tmpBk, JSON.stringify(bk));
       await f.setInputFiles("#bkFile", tmpBk); await f.waitForTimeout(600);
       const back = await f.evaluate(() => ({ s: JSON.parse(localStorage.getItem("dopGazette.saved.v1") || "[]").length, fo: localStorage.getItem("dopGazette.follow.v1") || "", msg: document.getElementById("bkMsg").textContent }));
+      check(await f.evaluate(() => /Lighting Research/.test(localStorage.getItem("dopGazette.collections.v1") || "")), "import restores the collections");
       check(back.s === 1 && back.fo.includes(fid) && /Smoke note/.test(await f.evaluate(() => localStorage.getItem("dopGazette.savedMeta.v1") || "")), `import restores saved stories, notes and followed names (${back.msg})`);
       // An older backup (no followedDops) still imports
       fs.writeFileSync(tmpBk, JSON.stringify({ app: "The DoP Gazette", version: 1, exportedAt: "2026-11-30T00:00:00Z", saved: [{ kind: "f", id: "fsmoke00002", t: "Older", savedAt: "2026-11-30T00:00:00Z" }], podcastProgress: {} }));
