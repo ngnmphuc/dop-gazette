@@ -18,6 +18,7 @@ const rss = (title, items) => `<?xml version="1.0"?><rss version="2.0" xmlns:itu
   .join("")}</channel></rss>`;
 
 let round = 0;
+const hits = { blocked: {} }; // requests to the refusing site's pages (and the reader for them), by run
 function respond(target) {
   const u = new URL(target);
   const h = u.hostname;
@@ -78,6 +79,13 @@ function respond(target) {
     return ["application/atom+xml", `<?xml version="1.0"?><feed xmlns="http://www.w3.org/2005/Atom" xmlns:yt="http://www.youtube.com/xml/schemas/2015" xmlns:media="http://search.yahoo.com/mrss/"><title>Channel ${id.slice(-3)}</title><entry><id>yt:video:${id.slice(-5)}1</id><yt:videoId>${id.slice(-5)}1</yt:videoId><title>How Greig Fraser shot Dune: cinematography breakdown ${id.slice(-2)}</title><link rel="alternate" href="https://www.youtube.com/watch?v=${id.slice(-5)}1"/><published>${iso(2)}</published><media:group><media:description>Behind the scenes with the DP.</media:description></media:group></entry><entry><title>Unboxing a phone #shorts</title><link rel="alternate" href="https://www.youtube.com/watch?v=zz${id.slice(-3)}"/><published>${iso(1)}</published></entry></feed>`];
   }
   if (h === "theasc.com") return [404];
+  // A site that refuses servers: its feed works, its pages answer 403 and Jina Reader 451 (thumbnail breaker)
+  if (h === "blocked.example") {
+    hits.blocked[round] = (hits.blocked[round] || 0) + (/\/feed\/?$/.test(u.pathname) ? 0 : 1);
+    if (/\/feed\/?$/.test(u.pathname)) return ["application/rss+xml", rss("Blocked", [{ t: "Cinematographer interview on anamorphic lenses " + round, l: "https://blocked.example/craft/" + round, p: d(0), x: "The director of photography on lighting." }])];
+    return [403];
+  }
+  if (h === "r.jina.ai" && target.includes("blocked.example")) { hits.blocked[round] = (hits.blocked[round] || 0) + 1; return [451]; }
   if (h === "vnexpress.net") return ["application/rss+xml", rss("VnExpress", [{ t: "Đạo diễn hình ảnh Nguyễn Vinh Phúc kể chuyện quay phim", l: "https://vnexpress.net/dao-dien-hinh-anh-123.html", p: d(1) }, { t: "Ca sĩ ra mắt MV mới", l: "https://vnexpress.net/ca-si-456.html", p: d(1) }])];
   const path = u.pathname;
   if (path === "/" || path === "") return ["text/html", `<html lang="en"><head><title>${h}</title><link rel="alternate" type="application/rss+xml" href="/feed/"></head><body></body></html>`];
@@ -115,6 +123,13 @@ const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "gather-test-"));
 for (const p of ["scripts", "config", "data"]) await fs.cp(path.join(ROOT, p), path.join(tmp, p), { recursive: true });
 await fs.rm(path.join(tmp, "data", "feed"), { recursive: true, force: true });
 
+// The refusing site as a core feed of the test copy
+{
+  const gp = path.join(tmp, "config", "gather.json");
+  const g = JSON.parse(await fs.readFile(gp, "utf8"));
+  g.feeds.push({ id: "blocked-test", name: "Blocked Test", url: "https://blocked.example/feed/", core: true });
+  await fs.writeFile(gp, JSON.stringify(g));
+}
 const env = { ...process.env, GATHER_REWRITE: `http://127.0.0.1:${port}/` };
 function run() {
   return new Promise((resolve, reject) => {
@@ -123,7 +138,7 @@ function run() {
     });
   });
 }
-for (round = 0; round < 3; round++) {
+for (round = 0; round < 5; round++) {
   console.log(`\n===== Lần ${round + 1} =====`);
   console.log(await run());
 }
@@ -151,3 +166,29 @@ console.log("Không lấy được ảnh (ni):", latest.filter((x) => x.ni).leng
 console.log("RSS tự tìm thấy:", (state.auto?.feeds || []).map((f) => f.id + " ← " + f.from).slice(0, 8), "tổng", (state.auto?.feeds || []).length);
 console.log("Thư mục thử:", tmp);
 server.close();
+
+// ---------- assertions (exit 1 on failure) ----------
+const fails = [];
+const check = (ok, msg) => { console.log((ok ? "  ok   " : "  FAIL ") + msg); if (!ok) fails.push(msg); };
+const all = [];
+for (const f of files) all.push(...JSON.parse(await fs.readFile(path.join(feed, "days", f), "utf8")));
+check(all.length > 0, `stories gathered (${all.length})`);
+check(new Set(all.map((x) => x.id)).size === all.length, "no duplicate story id");
+check(!all.some((x) => (x.u || "").includes("bing.com")), "Bing redirect links are resolved");
+check(!all.some((x) => /stock market/i.test(x.t)), "off-topic story (stock market) is left out");
+check(!all.some((x) => /gordon willis/i.test(x.t)), "a 400-day-old story is left out");
+check(!all.some((x) => /#shorts/i.test(x.t)), "#shorts tags are removed from titles");
+check(!all.some((x) => /vnexpress\.net/.test(x.u || "")), "blocked domains (vnexpress.net) are not gathered");
+const runsJ = JSON.parse(await fs.readFile(path.join(feed, "runs.json"), "utf8"));
+const r0 = runsJ[0];
+check(runsJ.length === 5, `one runs.json entry per run (${runsJ.length})`);
+check(r0.rej && typeof r0.rej.seen === "number" && r0.rej.seen > 0, `runs.json records rejected items by reason (${JSON.stringify(r0.rej)})`);
+check(r0.rej && r0.rej.notCine > 0, "off-topic items are counted as rejected");
+const ih = state.imgHosts && state.imgHosts["blocked.example"];
+check(!!(ih && ih.until && Date.parse(ih.until) > Date.now()), `a site that refuses every thumbnail request is rested (${JSON.stringify(ih)})`);
+check((hits.blocked[4] || 0) === 0, `no thumbnail request to the rested site on the next run (${hits.blocked[4] || 0}; earlier runs ${[0, 1, 2, 3].map((k) => hits.blocked[k] || 0).join("/")})`);
+check((r0.imgSkip || 0) > 0, `the run reports the stories it did not try (${r0.imgSkip || 0})`);
+check(all.some((x) => /blocked\.example/.test(x.u)), "the rested site's stories are still gathered");
+check(latest.filter((x) => x.i).length > 0, "thumbnails are found on pages that give one");
+console.log(fails.length ? `Gather test: ${fails.length} failures` : "Gather test: all passed");
+process.exit(fails.length ? 1 : 0);

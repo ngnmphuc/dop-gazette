@@ -83,6 +83,8 @@ jobs:
         run: node tests/test-indexes.mjs
       - name: Clusters, republishers and low-quality rules
         run: node tests/test-cluster.mjs
+      - name: Gatherer against a local mock server (filters, dedup, rejected counts, thumbnail breaker; stop on failure)
+        run: node scripts/test-gather.mjs
       - name: Pipeline test (gather-run failure paths on a local copy; stop on failure)
         run: |
           git fetch -q origin data:refs/remotes/origin/data gh-pages:refs/remotes/origin/gh-pages

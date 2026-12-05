@@ -32,6 +32,9 @@ const NOW = new Date();
 const NOW_MS = NOW.getTime();
 const NOW_ISO = NOW.toISOString().replace(/\.\d{3}Z$/, "Z");
 const stats = { req: 0, ok: 0, fail: 0, raw: 0, errs: [], byVia: {} };
+// Raw items left out this run, by reason (runs.json "rej"; Pipeline health turns these into a duplicate rate and a
+// rejection breakdown). "seen" = already gathered (duplicates), "blocked" = blocked domain or republisher.
+const rej = { blocked: 0, junk: 0, seen: 0, old: 0, deal: 0, notCine: 0 };
 
 const CFG = await readJSON(P("config", "gather.json"), null);
 if (!CFG) throw new Error("Cannot read config/gather.json");
@@ -249,7 +252,7 @@ function blocked(dom, src) {
   return BLOCK.some((b) => d === b || d.endsWith("." + b)) || (s && BLOCK_NAMES.some((b) => s.startsWith(b)));
 }
 function push(r) {
-  if (blocked(r.dom, r.src)) return;
+  if (blocked(r.dom, r.src)) { rej.blocked++; return; }
   stats.raw++;
   stats.byVia[r.via] = (stats.byVia[r.via] || 0) + 0; // tạo khoá; đếm tin mới ở cuối
   raws.push(r);
@@ -721,21 +724,21 @@ function filmNews(r, pt) {
 const rawBy = {};
 for (const r of raws) rawBy[r.via] = (rawBy[r.via] || 0) + 1;
 for (const r of raws) {
-  if (!r.title || !/^https?:\/\//i.test(r.url || "") || isPromo(r.title) || junkTitle(r.title, r.src)) continue;
-  if (SOCIAL.test(r.dom || "") || /^(facebook|instagram|tiktok|x|threads)$/i.test(r.src || "")) continue;
+  if (!r.title || !/^https?:\/\//i.test(r.url || "") || isPromo(r.title) || junkTitle(r.title, r.src)) { rej.junk++; continue; }
+  if (SOCIAL.test(r.dom || "") || /^(facebook|instagram|tiktok|x|threads)$/i.test(r.src || "")) { rej.junk++; continue; }
   const cu = r.direct === false ? r.url : canonUrl(r.url);
-  if (!cu) continue;
+  if (!cu) { rej.junk++; continue; }
   const k1 = hash(cu);
   const tk = titleKey(r.title);
   const k2 = tk ? hash("t:" + tk) : "";
-  if (seen.has(k1) || (k2 && seen.has(k2))) continue;
+  if (seen.has(k1) || (k2 && seen.has(k2))) { rej.seen++; continue; }
   // No publication date from the source: take the one in the URL when there is one (marked pd: "url"), so an old
   // article is still dropped by maxAge or labelled old; with none at all the story is marked nd (date unknown) and the
   // site shows its collection time as such, never as a publication date.
   let pubFrom = "";
   if (!r.pub) { const ud = urlDate(r.url); if (ud) { r.pub = ud; pubFrom = "url"; } }
   const pt = r.pub ? Date.parse(r.pub) : 0;
-  if (pt && r.maxAge && NOW_MS - pt > r.maxAge * DAY) continue;
+  if (pt && r.maxAge && NOW_MS - pt > r.maxAge * DAY) { rej.old++; continue; }
   // Filtered YouTube channels are judged on the title only: video descriptions list crew credits
   // ("Director of Photography: …") under every clip, including trivia games and red-carpet videos.
   // Judged on the title and the opening of the description (about what the snippet shows): some feeds carry whole
@@ -750,9 +753,9 @@ for (const r of raws) {
   // Cinematography only. Cinematography outlets: their craft vocabulary is enough (they also post school, festival
   // and business news). Gear outlets: cine equipment or a specialised technique. Everything else: a cinematography
   // term, a watchlist DoP, or cine-specific gear.
-  if (r.trust === "art") continue; // photography & art sources are no longer gathered
+  if (r.trust === "art") { rej.junk++; continue; } // photography & art sources are no longer gathered
   const tech = techStrong(text);
-  if (!strong && isDeal(r.title)) continue; // shop deals and gift guides
+  if (!strong && isDeal(r.title)) { rej.deal++; continue; } // shop deals and gift guides
   const adj = ruleAdjust(r.title, text); // config/filter-rules.json: tier 2 words and headline penalties
   if (r.trust === "core") ok = true;
   else if (r.trust === "craft") ok = strong || tech || names.length > 0 || craftWords(text) || techTags(text).length > 0;
@@ -770,7 +773,7 @@ for (const r of raws) {
   // Film press: the rule from before the 5 Dec upgrades (filmNews only: film/craft outlets, recent, with film context).
   // Republisher and PR-wire copies are still never gathered (duplicates of the original articles).
   const film = !ok && filmNews(r, pt);
-  if (!ok && !film) continue;
+  if (!ok && !film) { rej.notCine++; continue; }
   const media = r.media || (r.via === "yt" ? "video" : "text");
   const kind = kindOf(r.title, r.desc || "", media);
   let sc = 0;
@@ -987,6 +990,14 @@ async function pageImage(x) {
   if (imgNotes++ < 3) stats.errs.push("thumbnail " + hostOf(x.u) + ": " + why.join("; "));
   throw new Error(why.join("; "));
 }
+// Per-site breaker: a site whose pages gave no picture through the whole chain (page, reader, Bing) 3 runs in a row
+// is left alone for a day, doubling up to 7 days (state.imgHosts); one success clears it. Without it, sites that
+// always refuse (402/403/451 to servers) were retried for every story on every run: about 20 failed requests and
+// 30 s per run, and the failed-request share Pipeline health reads.
+const imgHosts = (state.imgHosts ||= {});
+const imgHostOf = (x) => hostOf(x.u).replace(/^www\./, "");
+function imgHostCooling(h) { const e = imgHosts[h]; return !!(e && e.until && Date.parse(e.until) > NOW_MS); }
+let imgSkipped = 0;
 async function enrich(list, cap) {
   list = list.filter((x) => !x._drop);
   for (const x of list) {
@@ -998,18 +1009,30 @@ async function enrich(list, cap) {
       }
     }
   }
-  const todo = list.filter((x) => !x.i && (x.ni || 0) < IMG_TRIES && !x.gn && /^https:\/\//.test(x.u || "") && !NOIMG.test(hostOf(x.u))).slice(0, cap);
+  const want = list.filter((x) => !x.i && (x.ni || 0) < IMG_TRIES && !x.gn && /^https:\/\//.test(x.u || "") && !NOIMG.test(hostOf(x.u)));
+  const todo = want.filter((x) => !imgHostCooling(imgHostOf(x))).slice(0, cap);
+  imgSkipped += want.length - want.filter((x) => !imgHostCooling(imgHostOf(x))).length;
   const res = await pool(todo.map((x) => () => pageImage(x)), L.concurrency);
   let n = 0;
+  const runOk = {}, runFail = {};
   res.forEach((r, k) => {
-    const x = todo[k];
+    const x = todo[k], h = imgHostOf(x);
     if (r.ok && r.value) {
       x.i = r.value;
       delete x.ni;
       n++;
-    } else x.ni = (x.ni || 0) + 1;
+      runOk[h] = 1;
+    } else { x.ni = (x.ni || 0) + 1; runFail[h] = 1; }
     setPatch(x.id, x.i ? { i: x.i } : { ni: x.ni });
   });
+  for (const h of Object.keys(runOk)) delete imgHosts[h];
+  for (const h of Object.keys(runFail)) {
+    if (runOk[h]) continue;
+    const e = (imgHosts[h] ||= { f: 0 });
+    e.f++;
+    e.last = NOW_ISO;
+    if (e.f >= 3) e.until = new Date(NOW_MS + Math.min(7, 2 ** (e.f - 3)) * DAY).toISOString();
+  }
   return n;
 }
 const imgNew = await enrich(items, L.ogPerRun);
@@ -1165,8 +1188,10 @@ const run = {
   pods: discovered,
   feedsFound: autoFound,
   img: imgNew + imgOld,
+  imgSkip: imgSkipped || undefined,
   tr: trNew + trOld,
   gn: gnNew + gnOld,
+  rej,
   errs: stats.errs.slice(0, 10),
 };
 const runs = [run, ...(await readJSON(path.join(FEED_DIR, "runs.json"), []))].slice(0, 120);
