@@ -5,6 +5,8 @@ import { catsPresent, filmCatLabel, pillsHTML } from "./router.js";
 import { dopStatLine, findName, hintTxt, issueUrl, renderWatchPanel, wlNames } from "./watchlist.js";
 import { dayOf, dopFestHTML, fRange, festCard, festList, prizeRows, tierHTML, upList, upWhen } from "./festivals.js";
 import { epHTML, isShort, isVid, thumbOf } from "./media.js";
+import { pickRow } from "./archive.js";
+import { dopResearchHTML, withIndex } from "./research.js";
 
 
 /* ---------- story blocks ---------- */
@@ -177,46 +179,75 @@ function trendNote(c){
   var a=function(x){return'<a href="'+readHref(x)+'">'+esc(x.s||x.d||"")+"</a>"};
   return'<p class="trn"><b>Also covered by ('+R.length+')</b> '+R.slice(0,3).map(a).join(" · ")+(R.length>3?' <details class="trn-more"><summary>+'+(R.length-3)+' more</summary>'+R.slice(3).map(a).join(" · ")+"</details>":"")+"</p>";
 }
-// Home, six blocks, no story twice: 1 Lead and 2 Trending (stories the most outlets covered in 48 hours), 3 Craft &
-// Technique, 4 Latest wire (All / Cinematography / Film news, newest first by day), 5 DoP spotlight (the
-// cinematographer named in the most stories this week, from the archive only), 6 Watch & Listen and Festivals.
+// Discover (Home), nine sections, no story twice:
+//   A Today's highlights (automatic: stories most outlets covered in 48 h; labelled as such)
+//   B Latest stories (All / Cinematography / Film news, newest first by day; 12 first, Show more)
+//   C Deep dive (interviews, masterclasses, analysis of the cinematography stream, 14 days; text-led list)
+//   D Behind the frame (BTS, lighting breakdowns, camera tests, making-of; picture-led row)
+//   E Trending cinematographers (named in the most stories in 7 days: counts and dates from the stories)
+//   F Films & projects (projects in the news with their stage; festival films with a sourced DoP credit)
+//   G Watch & listen (videos, podcasts)   H Festivals & awards (upcoming; recent cinematography winners)
+//   I Editor's picks (checked by hand; data/articles.json)
 var WIRE=[["all","All"],["cine","Cinematography"],["film","Film news"]];
+var HOME_FIRST=12;
+var FRAME_RE=/behind[- ]the[- ]scenes|\bbts\b|making[- ]of|lighting (?:breakdown|setup|diagram)|camera test|lens test|on set|\bset visit|shot breakdown|how (?:we|they|it was) (?:shot|lit|filmed)/i;
 function craftPick(F,used){
   var now=Date.now();
-  return F.filter(function(x){return!used.has(x.id)&&!x.fz&&x.m!=="a"&&!x.old&&now-ft(x)<7*864e5&&((x.tg&&x.tg.length)||["Interview","BTS","Masterclass","Analysis"].indexOf(x.k)>-1)&&!/\b(sale|deals?|discount|\d+% off|giveaway)\b/i.test(tt(x))})
-    .sort(function(a,b){return(safeUrl(b.i)?1:0)-(safeUrl(a.i)?1:0)||(b.sc||0)-(a.sc||0)||ft(b)-ft(a)}).slice(0,4);
+  return F.filter(function(x){return!used.has(x.id)&&!x.fz&&x.m!=="a"&&!x.old&&now-ft(x)<14*864e5&&["Interview","Masterclass","Analysis"].indexOf(x.k)>-1&&!/\b(sale|deals?|discount|\d+% off|giveaway)\b/i.test(tt(x))})
+    .sort(function(a,b){return(b.sc||0)-(a.sc||0)||ft(b)-ft(a)}).slice(0,5);
 }
-function spotPick(F,used){
+function framePick(F,used){
+  var now=Date.now();
+  return F.filter(function(x){return!used.has(x.id)&&x.m!=="a"&&!x.old&&now-ft(x)<14*864e5&&(x.k==="BTS"||FRAME_RE.test(tt(x)))&&!isShort(x)})
+    .sort(function(a,b){return(safeUrl(b.i)||thumbOf(b)?1:0)-(safeUrl(a.i)||thumbOf(a)?1:0)||ft(b)-ft(a)}).slice(0,4);
+}
+// Cinematographers named in the most stories of the last 7 days (at least 2): the counts and dates are the stories'
+function spotList(F){
   var now=Date.now(),c={};
   F.forEach(function(x){if(now-ft(x)<7*864e5)(x.n||[]).forEach(function(n){(c[n]||(c[n]=[])).push(x)})});
-  var best=Object.keys(c).sort(function(a,b){return c[b].length-c[a].length||ft(c[b][0])-ft(c[a][0])})[0];
-  if(!best||c[best].length<2)return null;
-  return{name:best,all:c[best],rest:c[best].filter(function(x){return!used.has(x.id)}).slice(0,3)};
+  return Object.keys(c).filter(function(n){return c[n].length>=2}).sort(function(a,b){return c[b].length-c[a].length||ft(c[b][0])-ft(c[a][0])}).slice(0,5).map(function(n){var L=c[n].slice().sort(byTime);return{name:n,all:L,last:ft(L[0]),srcs:new Set(L.map(function(x){return x.s||x.d})).size}});
 }
 function watchPick(used){
   var A=everyAll(),v=[],a=[];
   A.forEach(function(x){if(used.has(x.id))return;if(v.length<4&&isVid(x)&&!isShort(x))v.push(x);else if(a.length<3&&(x.m==="a"||x.k==="Podcast"))a.push(x)});
   return{v:v,a:a};
 }
-function festStrip(){
+function festUpHTML(){
   if(!D.fest)return"";
-  var U=upList().filter(function(e){return e.dates!=="postponed"&&dayOf(e.start)&&(e.status==="now"||dayOf(e.end||e.start)>=new Date(Date.now()-864e5))}).sort(function(a,b){return ts(a.start)-ts(b.start)}).slice(0,4);
+  var U=upList().filter(function(e){return e.dates!=="postponed"&&dayOf(e.start)&&(e.status==="now"||dayOf(e.end||e.start)>=new Date(Date.now()-864e5))}).sort(function(a,b){return ts(a.start)-ts(b.start)}).slice(0,5);
   if(!U.length)return"";
-  return'<div class="hfest"><h3 class="box-h"><span>Festivals &amp; awards</span><a href="#festivals">All ›</a></h3><ol>'+U.map(function(e){var lu=e.lineup?'#festival-'+esc(e.id):"#festivals";return'<li><a href="'+lu+'"><b>'+esc(e.short||e.name)+'</b> <span class="yr">'+esc(e.year)+'</span></a><span class="hf-d">'+esc((e.dates==="expected"?"≈ ":"")+fRange(e))+" · "+esc(upWhen(e))+"</span></li>"}).join("")+"</ol></div>";
+  return'<div class="hfest"><h3 class="sub-h">Coming up</h3><ol>'+U.map(function(e){var lu=e.lineup?'#festival-'+esc(e.id):"#festivals";return'<li><a href="'+lu+'"><b>'+esc(e.short||e.name)+'</b> <span class="yr">'+esc(e.year)+'</span></a><span class="hf-d">'+esc((e.dates==="expected"?"≈ ":"")+fRange(e))+" · "+esc(upWhen(e))+"</span></li>"}).join("")+"</ol></div>";
+}
+// Recent cinematography prizes (festival and awards data from Wikipedia): winner, film, prize, event
+function festWinHTML(){
+  if(!D.fest||!Array.isArray(D.fest.festivals))return"";
+  var W=[];
+  D.fest.festivals.slice().sort(function(a,b){return ts(b.end||b.start)-ts(a.end||a.start)}).forEach(function(e){if(ts(e.end||e.start)>Date.now())return;(e.cine||[]).forEach(function(c){if(c.winner&&c.who&&W.length<5)W.push({e:e,c:c})})});
+  if(!W.length)return"";
+  return'<div class="hwin"><h3 class="sub-h">Recent cinematography winners</h3><ol>'+W.map(function(w){return'<li><b>'+dopLinkTxt(w.c.who)+"</b> · <i>"+esc(w.c.film||"")+'</i><span class="hf-d">'+esc(w.c.a||"Cinematography")+' · <a href="#festival-'+esc(w.e.id)+'">'+esc(w.e.short||w.e.name)+" "+esc(w.e.year||"")+"</a></span></li>"}).join("")+'</ol><p class="hb-src">Source: Wikipedia</p></div>';
+}
+function dopLinkTxt(who){return String(who||"").split(/\s*(?:,| and | & )\s*/).filter(Boolean).map(function(n){return'<a href="#dop-'+slug(n)+'">'+esc(n)+"</a>"}).join(", ")}
+// Festival films with a DoP credit (Wikipedia infobox), from the most recent editions
+function creditsHTML(){
+  if(!D.fest||!Array.isArray(D.fest.festivals))return"";
+  var seen=new Set(),L=[];
+  D.fest.festivals.slice().filter(function(e){return ts(e.start)<=Date.now()+30*864e5}).sort(function(a,b){return ts(b.start)-ts(a.start)}).forEach(function(e){(e.films||[]).forEach(function(f){if(L.length<5&&f.wp&&(f.dop||[]).length&&!seen.has(f.wp)){seen.add(f.wp);L.push({e:e,f:f})}})});
+  if(!L.length)return"";
+  return'<div class="hcred"><h3 class="sub-h">Festival films · verified credits</h3><ol>'+L.map(function(h){return'<li><a href="#films-'+esc(slug(h.f.wp))+'"><i>'+esc(h.f.t)+"</i></a>"+((h.f.dir||[]).length?" · dir. "+esc(h.f.dir.join(", ")):"")+'<span class="hf-d">DoP '+dopLinkTxt(h.f.dop.join(", "))+" · "+esc(h.e.short||h.e.name)+"</span></li>"}).join("")+'</ol><p class="hb-src">Credits: Wikipedia</p></div>';
 }
 function renderHome(){
   var F=homeAll();
   $("homePills").innerHTML=F.length?pillsHTML(""):"";
   var more=$("homeMore");
-  var hide=function(){["hCraft","hSpot","hWatch","wireTabs"].forEach(function(id){$(id).hidden=true});$("leadRule").hidden=true};
+  var BLOCKS=["hCraft","hFrame","hSpot","hProj","hWatch","hFest","hPicks","wireTabs"];
   if(!F.length){
     // While the first file loads: grey placeholders in the shape of the page (skeleton), not an empty page
     $("hero").innerHTML=loaded?'<p class="empty">'+(conn==="off"?"Could not load stories. Check your connection and reopen the page.":"No stories yet. The first gather run will bring them here.")+"</p>":'<div class="hskel" role="status" aria-label="Loading stories"><span class="sk-pic"></span><span class="sk-l"></span><span class="sk-l"></span><span class="sk-l s"></span></div>';
-    // The static snapshot of the newest stories (written at build time) stays until the data is here
-    $("subs").innerHTML="";if(loaded)$("homeList").innerHTML="";$("trendH").hidden=true;$("latestH").hidden=true;more.hidden=true;hide();return;
+    $("subs").innerHTML="";if(loaded)$("homeList").innerHTML="";$("trendH").hidden=true;$("latestH").hidden=true;more.hidden=true;
+    BLOCKS.forEach(function(id){$(id).hidden=true});$("leadRule").hidden=true;return;
   }
   var Q=F.filter(function(x){return!isLowQ(x)}),T=trending(Q),used=new Set();
-  // 1–2: fewer than 5 stories covered by several outlets: the best-ranked single stories of the last days fill the rest
+  // A: fewer than 5 stories covered by several outlets: the best-ranked single stories of the last days fill the rest
   var picks=T.slice(0,5);
   if(picks.length<5)topPicks(Q.filter(function(x){return x.m!=="a"})).forEach(function(x){if(picks.length<5&&!picks.some(function(c){return c.lead.id===x.id||c.rest.some(function(y){return y.id===x.id})}))picks.push({lead:x,rest:[],n:1})});
   picks.forEach(function(c){used.add(c.lead.id);c.rest.forEach(function(x){used.add(x.id)})});
@@ -224,30 +255,46 @@ function renderHome(){
   $("trendH").hidden=false;
   $("hero").innerHTML=heroHTML(lead.lead).replace(/<\/div><\/article>$/,trendNote(lead)+"</div></article>");
   $("subs").innerHTML=picks.slice(1).map(function(c){return subHTML(c.lead).replace(/<\/div><\/article>$/,trendNote(c)+"</div></article>")}).join("");
-  $("leadRule").hidden=false;// the (i) button beside "Trending now"
-  // 3: craft and technique
+  $("leadRule").hidden=false;
+  // C: deep dive (text-led, numbered)
   var C=craftPick(Q,used);C.forEach(function(x){used.add(x.id)});
   $("hCraft").hidden=!C.length;
-  $("hCraftList").innerHTML=C.map(cardHTML).join("");
-  // 5: DoP spotlight (counts and latest story from the archive statistics; nothing written about the person)
-  var S=spotPick(everyAll(),used);
-  if(S){S.rest.forEach(function(x){used.add(x.id)});var k=slug(S.name);
-    $("hSpotBody").innerHTML='<div class="sp-h"><h3><a href="#dop-'+esc(k)+'">'+esc(S.name)+"</a></h3>"+followBtn(k,S.name)+'</div><p class="sp-n">Named in '+esc(plural(S.all.length,"story","stories"))+' in the last 7 days</p><div class="sp-st">'+dopStatLine(k)+"</div>"+(S.rest.length?'<ol class="latest">'+S.rest.map(latestLi).join("")+"</ol>":"")+'<a class="sp-more" href="#dop-'+esc(k)+'">All coverage ›</a>';
-  }
-  $("hSpot").hidden=!S;
-  // 6: watch & listen, festivals
+  $("hCraftList").innerHTML=C.map(function(x){var t=ft(x);return'<li><span class="dk">'+esc(kindTxt(x))+'</span><h3><a href="'+readHref(x)+'">'+esc(tt(x))+"</a></h3>"+(tx(x)?'<p class="x">'+esc(tx(x))+"</p>":"")+metaHTML(x,{noSave:true})+"</li>"}).join("");
+  // D: behind the frame (picture-led)
+  var Fr=framePick(Q,used);Fr.forEach(function(x){used.add(x.id)});
+  $("hFrame").hidden=!Fr.length;
+  $("hFrameList").innerHTML=Fr.map(cardHTML).join("");
+  // E: trending cinematographers, with the numbers behind the trend
+  var S=spotList(everyAll());
+  $("hSpot").hidden=!S.length;
+  $("hSpotNote").textContent=S.length?"Named in the most stories of the last 7 days (two or more), with the number of stories and outlets and the date of the latest.":"";
+  $("hSpotBody").innerHTML=S.length?'<table class="spot-t"><thead><tr><th scope="col">Cinematographer</th><th scope="col" class="n">Stories</th><th scope="col" class="n">Outlets</th><th scope="col">Latest</th><th scope="col"><span class="vh">Follow</span></th></tr></thead><tbody>'+S.map(function(d){var k=slug(d.name),x=d.all[0];return'<tr><th scope="row"><a href="#dop-'+esc(k)+'">'+esc(d.name)+'</a><div class="sm"><a href="'+readHref(x)+'">'+esc(tt(x))+'</a></div></th><td class="n">'+d.all.length+'</td><td class="n">'+d.srcs+"</td><td>"+esc(dmy(new Date(d.last)))+"</td><td>"+followBtn(k,d.name)+"</td></tr>"}).join("")+"</tbody></table>":"";
+  // F: films & projects
+  var P=projectsAll().filter(function(x){return!used.has(x.id)}).slice(0,5);P.forEach(function(x){used.add(x.id)});
+  var cr=creditsHTML();
+  $("hProjBody").innerHTML=(P.length?'<div class="hproj"><h3 class="sub-h">Projects in the news</h3><ol>'+P.map(function(x){return'<li>'+stageTag(x)+' <a href="'+readHref(x)+'">'+esc(tt(x))+'</a><span class="hf-d">'+esc((x.s||x.d||"")+" · "+timeShort(ft(x)))+"</span></li>"}).join("")+'</ol><a class="hb-more" href="#home-projects">All film projects ›</a></div>':"")+cr;
+  $("hProj").hidden=!(P.length||cr);
+  // G: watch & listen
   var W=watchPick(used);W.v.concat(W.a).forEach(function(x){used.add(x.id)});
-  var fs=festStrip();
-  $("hWatchBody").innerHTML=(W.v.length?'<div class="hw-v">'+W.v.map(function(x){var th=thumbOf(x);return'<article class="hw"><a class="vthumb" href="#videos-'+esc(x.id)+'" aria-label="Watch: '+esc(tt(x))+'">'+(th?'<img src="'+esc(th)+'" alt="" loading="lazy" decoding="async" width="480" height="270" referrerpolicy="no-referrer">':"")+'<span class="vplay">'+PLAY_SVG+'</span></a><div class="vsrc">'+esc(x.s||x.d||"")+'</div><h3><a href="#videos-'+esc(x.id)+'">'+esc(tt(x))+"</a></h3></article>"}).join("")+"</div>":"")+'<div class="hw-side">'+(W.a.length?'<div class="hw-a"><h3 class="box-h"><span>Listen</span><a href="#podcasts">Podcasts ›</a></h3>'+W.a.map(epHTML).join("")+"</div>":"")+fs+"</div>";
-  $("hWatch").hidden=!(W.v.length||W.a.length||fs);
-  // 4: the latest wire, everything else, newest first
+  $("hWatchBody").innerHTML=(W.v.length?'<div class="hw-v">'+W.v.map(function(x){var th=thumbOf(x);return'<article class="hw"><a class="vthumb" href="#videos-'+esc(x.id)+'" aria-label="Watch: '+esc(tt(x))+'">'+(th?'<img src="'+esc(th)+'" alt="" loading="lazy" decoding="async" width="480" height="270" referrerpolicy="no-referrer">':"")+'<span class="vplay">'+PLAY_SVG+'</span></a><div class="vsrc">'+esc(x.s||x.d||"")+'</div><h3><a href="#videos-'+esc(x.id)+'">'+esc(tt(x))+"</a></h3></article>"}).join("")+"</div>":"")+(W.a.length?'<div class="hw-side"><div class="hw-a"><h3 class="sub-h">Listen</h3>'+W.a.map(epHTML).join("")+'<a class="hb-more" href="#podcasts">All podcasts ›</a></div></div>':"");
+  $("hWatch").hidden=!(W.v.length||W.a.length);
+  // H: festivals & awards
+  var fu=festUpHTML(),fw=festWinHTML();
+  $("hFestBody").innerHTML=fu+fw;
+  $("hFest").hidden=!(fu||fw);
+  // I: editor's picks (checked by hand)
+  var A=(D.arts||[]).slice(0,3);
+  $("hPicksBody").innerHTML=A.map(function(a){return pickRow(a).replace('<span class="k">','<span class="vlab">Editor’s pick</span><span class="k">')}).join("");
+  $("hPicks").hidden=!A.length;
+  // B: latest stories, everything not shown above, newest first
   var L=F.filter(function(x){return!used.has(x.id)&&(ui.wire==="cine"?!x.fz:ui.wire==="film"?!!x.fz:!isLowQ(x))});
   $("wireTabs").hidden=false;
   $("wireTabs").innerHTML=WIRE.map(function(w){return'<button type="button" data-wire="'+w[0]+'" aria-pressed="'+((ui.wire||"all")===w[0])+'">'+w[1]+"</button>"}).join("");
   $("latestH").hidden=false;
-  $("homeList").innerHTML=L.length?byDay(L.slice(0,ui.lim),true):'<p class="empty">No stories here yet.</p>';
+  var lim=ui.hlim||HOME_FIRST;
+  $("homeList").innerHTML=L.length?byDay(L.slice(0,lim),true):'<p class="empty">No stories here yet.</p>';
   var older=olderDayKeys();
-  if(L.length>ui.lim){more.hidden=false;more.disabled=false;more.textContent="Show more"}
+  if(L.length>lim){more.hidden=false;more.disabled=false;more.textContent="Show more"}
   else if(older.length){more.hidden=false;more.disabled=!!dayPromises[older[0]];more.textContent=more.disabled?"Loading…":"Load stories from "+dm(new Date(older[0]+"T12:00:00"))}
   else more.hidden=true;
 }
@@ -328,7 +375,7 @@ function renderList(r){
   }
   else if(r.v==="watch"){
     if(!followed.length)ui.wfol=false;
-    title="Watchlist";sub=ui.wfol?"stories that mention a cinematographer you follow":"stories that mention a tracked cinematographer";ensureScopeData();renderWatchPanel();
+    title="People";sub=ui.wfol?"stories that mention a cinematographer you follow":"stories that mention a tracked cinematographer";ensureScopeData();renderWatchPanel();
     // "My followed DoPs" appears once the reader follows someone
     if(followed.length)info='<div class="folbar"><button type="button" class="chip" id="wFol" aria-pressed="'+!!ui.wfol+'">My followed DoPs<span class="n">'+followed.length+"</span></button></div>";
   }
@@ -339,13 +386,14 @@ function renderList(r){
     if(w){var nc=D.fstate&&D.fstate.nameChecked?D.fstate.nameChecked[w.id]:"";var ig=/^Instagram @([A-Za-z0-9._]+)$/.exec(w.note||"");info='<div class="infobox"><div><b>Tracked cinematographer</b>'+(w.fav?' · <span class="fav">★ Favourite</span>':"")+(ig?' · <a href="https://www.instagram.com/'+esc(ig[1])+'/" target="_blank" rel="noopener noreferrer">Instagram @'+esc(ig[1])+" ↗</a>":"")+(w.hints&&w.hints.length?' · <span class="mute">Other spellings: '+esc(hintTxt(w))+"</span>":"")+(w.note&&!ig?' · <span class="mute">'+esc(w.note)+"</span>":"")+"</div>"+(nc?"<div>Last searched in the news: "+esc(when(ts(nc)))+"</div>":"<div>Not searched yet: the next gather run will look for this name first.</div>")+dopStatLine(r.p)+(G.admin?'<div style="margin-top:6px"><a class="wbtn quiet" href="'+esc(issueUrl("remove",w.name))+'" target="_blank" rel="noopener noreferrer">Remove from watchlist</a></div>':"")+"</div>"}
     else if(name){info=G.admin?'<div class="infobox"><div><b>Not tracked yet.</b> Add the name to have the gatherer search the news for it every few hours.</div><div style="margin-top:6px"><a class="wbtn" href="'+esc(issueUrl("add",name))+'" target="_blank" rel="noopener noreferrer">+ Add to watchlist</a> <span class="sm">Opens a pre-filled GitHub issue; click Create.</span></div></div>':'<div class="infobox"><div>Stories that mention this cinematographer. The name is not on the tracked list, so only stories found for other reasons appear here.</div></div>'}
     if(name)info='<div class="folrow">'+followBtn(r.p,name)+"</div>"+info;
-    $("listFest").innerHTML=dopFestHTML(r.p);
+    // Filmography, collaborators and equipment from verified data (research.js); the archive index loads behind
+    $("listFest").innerHTML=dopResearchHTML(r.p,name||findName(r.p)||"");withIndex();
     // Tabs by medium, the archive count (dop-stats.json) and the labels of the stories (links to the hubs)
     var DT=[["all","All"],["text","Articles"],["video","Videos"],["audio","Podcasts"]],dm_=function(x,t){return t==="all"||(t==="video"?x.m==="v":t==="audio"?(x.m==="a"||x.k==="Podcast"):x.m!=="v"&&x.m!=="a"&&x.k!=="Podcast")};
     if(!DT.some(function(t){return t[0]===ui.dtab}))ui.dtab="all";
     var tgc={};base.forEach(function(x){(x.tg||[]).forEach(function(t){if(TECH_LABEL[t]&&t!=="dop")tgc[t]=(tgc[t]||0)+1})});
     var tgs=Object.keys(tgc).sort(function(a,b){return tgc[b]-tgc[a]});
-    info+=(name?'<div class="dop-st">'+dopStatLine(r.p)+"</div>":"")+(tgs.length?'<div class="hub-tags dop-tags"><span class="hub-g">Topics in these stories</span>'+tgs.map(function(t){return'<a class="lab" href="#topic-tg-'+esc(t)+'">'+esc(TECH_LABEL[t])+' <span class="n">'+tgc[t]+"</span></a>"}).join("")+"</div>":"")+'<div class="chips dop-tabs" role="group" aria-label="Show">'+DT.map(function(t){var n=base.filter(function(x){return dm_(x,t[0])}).length;return n||t[0]==="all"?'<button type="button" class="chip" data-dtab="'+t[0]+'" aria-pressed="'+(ui.dtab===t[0])+'">'+t[1]+'<span class="n">'+n+"</span></button>":""}).join("")+"</div>";
+    info+=(tgs.length?'<div class="hub-tags dop-tags"><span class="hub-g">Topics in these stories</span>'+tgs.map(function(t){return'<a class="lab" href="#topic-tg-'+esc(t)+'">'+esc(TECH_LABEL[t])+' <span class="n">'+tgc[t]+"</span></a>"}).join("")+"</div>":"")+'<div class="chips dop-tabs" role="group" aria-label="Show">'+DT.map(function(t){var n=base.filter(function(x){return dm_(x,t[0])}).length;return n||t[0]==="all"?'<button type="button" class="chip" data-dtab="'+t[0]+'" aria-pressed="'+(ui.dtab===t[0])+'">'+t[1]+'<span class="n">'+n+"</span></button>":""}).join("")+"</div>";
     base=base.filter(function(x){return dm_(x,ui.dtab)});
   }
   var lc={_all:0};base.forEach(function(x){var l=x.l||"en";lc[l]=(lc[l]||0)+1;lc._all++});

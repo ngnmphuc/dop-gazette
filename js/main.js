@@ -1,6 +1,7 @@
 // main.js: Entry point: event listeners and controls, install prompt, then the first route and data load.
 // ES module, loaded by index.html without a build step.
 import { META_KEY, metaAll, metaClean, metaPut, BK_EXPORTED_KEY, BK_REMIND_KEY, followed, mergeFollowed, toggleFollow, $, ADMIN_KEY, ALL, BK_VERSION, D, G, PAGE, POLL_MS, applyAdmin, bkCheck, bkMsg, dayKey, dayPromises, esc, fhay, isSaved, lastPoll, loadAll, loaded, norm, offerUpdate, plural, poll, reduce, safeUrl, saved, slug, storeSaved, toast, toggleSave, ts, ui, wlFind } from "./state.js";
+import { loadKB } from "./research.js";
 import { refresh, renderChrome, renderNav, renderTicker, renderView, route, viewOf } from "./router.js";
 import { listSource, loadDay, olderDayKeys, renderList, homeAll, renderHome } from "./feed.js";
 import { issueUrl, renderWatchPanel } from "./watchlist.js";
@@ -165,14 +166,24 @@ document.addEventListener("keydown",function(e){
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("button[data-dtab]");if(!b)return;ui.dtab=b.getAttribute("data-dtab");ui.lim=PAGE;renderView()});
 // (i) beside "Trending now": a tap opens or closes the explanation (hover and focus show it too)
 $("leadRule").addEventListener("click",function(){var b=$("leadRule");b.setAttribute("aria-expanded",String(b.getAttribute("aria-expanded")!=="true"))});
+// The research pages draw themselves again when the archive index or the knowledge base arrives
+G.reRender=renderView;
+// Colour theme: System (follows the device) → Light → Dark, kept in this browser
+var THEME_KEY="dopGazette.theme";
+function themeShow(){var t=document.documentElement.getAttribute("data-theme")||"";$("themeLbl").textContent=t==="light"?"Light":t==="dark"?"Dark":"Auto";$("themeBtn").setAttribute("aria-label","Colour theme: "+(t||"system")+". Change")}
+$("themeBtn").addEventListener("click",function(){var t=document.documentElement.getAttribute("data-theme")||"",n=t===""?"light":t==="light"?"dark":"";if(n)document.documentElement.setAttribute("data-theme",n);else document.documentElement.removeAttribute("data-theme");try{if(n)localStorage.setItem(THEME_KEY,n);else localStorage.removeItem(THEME_KEY)}catch(e){}themeShow()});
+themeShow();
+// Films directory: filter and Show more; knowledge base Retry
+$("fq").addEventListener("input",function(e){ui.fq=e.target.value;ui.flim=60;renderView()});
+document.addEventListener("click",function(e){var t=e.target;if(t.id==="flMore"){ui.flim=(ui.flim||60)+120;renderView()}else if(t.closest&&t.closest("[data-retry-kb]")){loadKB().then(renderView)}});
 // Home: latest wire filter (All / Cinematography / Film news)
-$("wireTabs").addEventListener("click",function(e){var b=e.target.closest("button[data-wire]");if(!b)return;ui.wire=b.getAttribute("data-wire");ui.lim=PAGE;renderHome()});
+$("wireTabs").addEventListener("click",function(e){var b=e.target.closest("button[data-wire]");if(!b)return;ui.wire=b.getAttribute("data-wire");ui.hlim=0;renderHome()});
 // Home: more stories, then older days from the archive
 $("homeMore").addEventListener("click",function(){
-  var n=homeAll().length;
-  if(n>ui.lim+4){ui.lim+=PAGE;renderHome();return}
+  var n=homeAll().length,h=ui.hlim||12;
+  if(n>h+4){ui.hlim=h+PAGE;renderHome();return}
   var older=olderDayKeys();if(!older.length)return;
-  loadDay(older[0]).then(function(){ui.lim+=PAGE;if(ui.r.v==="home")renderHome()});
+  loadDay(older[0]).then(function(){ui.hlim=(ui.hlim||12)+PAGE;if(ui.r.v==="home")renderHome()});
   renderHome();
 });
 $("listMore").addEventListener("click",function(){

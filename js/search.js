@@ -33,20 +33,20 @@ function loadSearchIndex(){
   sxP=getJSON("feed/search/index.json").then(function(ix){
     var months=Array.isArray(ix&&ix.months)?ix.months.map(function(m){return m[0]}).filter(function(m){return/^\d{4}-\d{2}$/.test(m)}).sort().reverse():[];
     SX={list:[],seen:new Set(),total:(ix&&ix.total)||0,months:months,first:ix&&ix.first||"",last:ix&&ix.last||"",missing:ix&&ix.missing||[],loaded:[],failed:[],rest:months.slice(3)};
-    return pool(months.slice(0,3),SX_LANES,sxMonth).then(function(){if(ui.r.v==="search")renderSearch();if(SX.rest.length)setTimeout(loadOlderSearch,4000)});
-  }).catch(function(){sxP=null;SX={list:[],seen:new Set(),total:0,months:[],loaded:[],failed:["index"],rest:[],noIndex:true};if(ui.r.v==="search")renderSearch()});
+    return pool(months.slice(0,3),SX_LANES,sxMonth).then(function(){if(ui.r.v==="search")renderSearch();else if(G.onIndex)G.onIndex();if(SX.rest.length)setTimeout(loadOlderSearch,4000)});
+  }).catch(function(){sxP=null;SX={list:[],seen:new Set(),total:0,months:[],loaded:[],failed:["index"],rest:[],noIndex:true};if(ui.r.v==="search")renderSearch();else if(G.onIndex)G.onIndex()});
   return sxP;
 }
 function loadOlderSearch(){
   if(sxOld||!SX||!SX.rest||!SX.rest.length)return sxOld;
-  sxOld=(function next(){var b=SX.rest.splice(0,2);if(!b.length){sxOld=null;return Promise.resolve()}return pool(b,SX_LANES,sxMonth).then(function(){if(ui.r.v==="search")renderSearch();return next()})})();
+  sxOld=(function next(){var b=SX.rest.splice(0,2);if(!b.length){sxOld=null;return Promise.resolve()}return pool(b,SX_LANES,sxMonth).then(function(){if(ui.r.v==="search")renderSearch();else if(G.onIndex)G.onIndex();return next()})})();
   return sxOld;
 }
 function retrySearch(){
   if(!SX||SX.noIndex){sxP=null;SX=null;loadSearchIndex();renderSearch();return}
   // Failed months stay listed as failed until they load: the note never claims more than what was searched
-  var f=SX.failed.slice();SX.retrying=true;if(ui.r.v==="search")renderSearch();
-  pool(f,SX_LANES,sxMonth).then(function(){SX.retrying=false;if(ui.r.v==="search")renderSearch()});
+  var f=SX.failed.slice();SX.retrying=true;if(ui.r.v==="search")renderSearch();else if(G.onIndex)G.onIndex();
+  pool(f,SX_LANES,sxMonth).then(function(){SX.retrying=false;if(ui.r.v==="search")renderSearch();else if(G.onIndex)G.onIndex()});
 }
 // A story known only from the index: enough to list it; opening it goes through the id map (#read-<id>)
 function sxItem(e){var x=findFeed(e.id);if(x)return x;return{id:e.id,t:e.t,te:e.te,s:e.s,k:e.k,n:e.n,x:e.x,l:e.l,m:e.m||"t",p:e.p?e.p+"T12:00:00Z":"",at:e.d+"T12:00:00Z",old:e.old,fromIndex:1}}

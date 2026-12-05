@@ -121,8 +121,30 @@ server.listen(0, async () => {
     check(hl.box && hl.main && hl.badge && hl.h1 === "Pipeline health", "Sources › Pipeline health shows a status badge");
     // Navigation: Home, Festivals & Awards, Watchlist, Videos, Podcasts; Home's sub tabs in their order
     await go("home", 900);
-    const navs = await p.evaluate(() => ({ nav: [...document.querySelectorAll("#navIn a")].map((a) => a.textContent).join("|"), pills: [...document.querySelectorAll("#homePills a")].map((a) => a.firstChild.textContent).join("|") }));
-    check(navs.nav === "Home|Trending Films|Festivals & Awards|Watchlist|Videos|Podcasts", `main navigation: ${navs.nav}`);
+    const navs = await p.evaluate(() => ({ nav: [...document.querySelectorAll("#navIn a")].map((a) => a.firstChild.textContent).join("|"), pills: [...document.querySelectorAll("#homePills a")].map((a) => a.firstChild.textContent).join("|") }));
+    check(navs.nav === "Discover|People|Films|Techniques|Equipment|Watch & Listen|Festivals|My Research", `main navigation: ${navs.nav}`);
+    // Research platform: Techniques, a technique, Equipment, an equipment entry, All films, a film page, the
+    // section names in the navigation, sourced labels, and every page honest about the archive coverage
+    for (const [r, sel, what] of [["techniques", "#techBox .tq-g li a[href^='#technique-']", "Techniques library lists topics"], ["technique-lighting", "#tqBox .tq-def", "a technique page has its definition"], ["equipment", "#eqBox .eq-t a[href^='#equipment-']", "Equipment directory lists entries"], ["equipment-arri-alexa-35", "#gearBox .eq-facts", "an equipment page has maker and category"], ["films-all", "#filmsAllList .fl-t a[href^='#films-']", "All films lists films"], ["people", "#listBox, #v-list", "People opens the cinematographer directory"]]) {
+      await go(r, 2200);
+      check(await p.evaluate((q) => !!document.querySelector(q), sel), `${what} (#${r})`);
+    }
+    await go("techniques", 2000);
+    check(await p.evaluate(() => /archive/i.test((document.querySelector("#techBox .rs-cov") || {}).textContent || "")), "research pages state the archive coverage");
+    const firstFilm = await p.evaluate(() => { const a = document.querySelector("a[href^='#films-']:not([href='#films-all'])"); return a ? a.getAttribute("href") : ""; });
+    await go("films-all", 2000);
+    const fl = await p.evaluate(() => (document.querySelector("#filmsAllList .fl-t tbody a[href^='#films-']") || {}).getAttribute?.("href") || "");
+    if (fl) { await p.goto(base + fl); await p.waitForTimeout(2000); check(await p.evaluate(() => !document.getElementById("v-film").hidden && document.querySelectorAll("h1").length === 1 && /Wikipedia/.test(document.getElementById("filmBox").textContent)), `a film page opens with sourced credits (${fl})`); }
+    await go("watch", 1200);
+    check(await p.evaluate(() => location.hash === "#videos" && !!document.querySelector("#v-reels .wl-tabs a[href='#podcasts']")), "Watch & Listen opens Videos with a Podcasts tab");
+    await go("research", 1200);
+    check(await p.evaluate(() => !document.getElementById("v-saved").hidden && /My Research/.test(document.querySelector("#v-saved h1").textContent)), "My Research opens the saved workspace");
+    // Theme: System → Light → Dark, kept
+    await go("home", 800);
+    await p.click("#themeBtn"); await p.click("#themeBtn");
+    check(await p.evaluate(() => document.documentElement.getAttribute("data-theme") === "dark" && localStorage.getItem("dopGazette.theme") === "dark"), "theme switch: dark kept in this browser");
+    await p.click("#themeBtn");
+    check(await p.evaluate(() => !document.documentElement.getAttribute("data-theme")), "theme switch back to system");
     check(navs.pills === "Cinematography|Interviews|BTS|Masterclass|Analysis|Film Projects|Tech|Crafts|Reviews|Box Office", `Home sub tabs: ${navs.pills}`);
     // Home: every news story of both streams and nothing else (no podcast episodes, no blocks of other pages)
     const hm = await p.evaluate(() => ({ n: document.querySelectorAll("#homeList .it").length, film: !!document.querySelector("#homeList .fzp"), other: !!document.querySelector("#v-home #festHome, #v-home #wlHome, #v-home #sections, #v-home #rankList") }));
