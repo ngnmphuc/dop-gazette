@@ -71,6 +71,27 @@ const missing = want.filter((m) => !listed.includes(m)), extra = listed.filter((
 if (missing.length || extra.length) fail(`sw.js shell list out of step with js/: missing ${missing.join(", ") || "none"}, extra ${extra.join(", ") || "none"}`);
 if (!/"\.\/css\/app\.css"/.test(sw)) fail("sw.js shell list does not include css/app.css");
 
+// Workflow files: a plain (unquoted) YAML value with ": " inside is invalid and stops every run of that workflow
+// before it starts (a step name "… javascript: URLs …" did, 5 Dec 2026). No YAML parser here: plain scalars after a
+// "key: " are scanned for a second ": " or a " #".
+{
+  const wfDir = path.join(ROOT, ".github", "workflows");
+  for (const f of fs.existsSync(wfDir) ? fs.readdirSync(wfDir).filter((x) => /\.ya?ml$/.test(x)) : []) {
+    const lines = fs.readFileSync(path.join(wfDir, f), "utf8").split("\n");
+    let block = -1; // indentation of a "run: |" block being skipped
+    lines.forEach((l, i) => {
+      const ind = l.search(/\S/);
+      if (block >= 0) { if (ind < 0 || ind > block) return; block = -1; }
+      const m = /^(\s*)(?:- )?([\w-]+):[ ](.*)$/.exec(l);
+      if (!m) return;
+      const v = m[3];
+      if (/^[|>]/.test(v)) { block = m[1].length; return; }
+      if (/^["'[{]/.test(v) || /^\$\{\{/.test(v)) return;
+      const val = v.replace(/\s+#.*$/, "");
+      if (/: /.test(val) || /:$/.test(val)) fail(`.github/workflows/${f}:${i + 1}: unquoted value with ": " (invalid YAML): ${l.trim().slice(0, 80)}`);
+    });
+  }
+}
 console.log(`JS checks: ${mods.length} modules, ${Object.values(importsOf).reduce((n, a) => n + a.reduce((k, i) => k + i.names.length, 0), 0)} imported names · ${fails.length} failures`);
 for (const f of fails) console.log("::error::" + f);
 process.exit(fails.length ? 1 : 0);
