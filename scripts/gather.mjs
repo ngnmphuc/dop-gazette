@@ -934,15 +934,20 @@ async function readerHTML(u) {
   }
 }
 // Last resort: Bing News often carries a thumbnail for the same story (News:Image); exact-title search, same URL.
-let bingImgLeft = L.ogBingPerRun ?? 6;
+let bingImgLeft = L.ogBingPerRun ?? 10;
 async function bingImage(x) {
-  if (bingImgLeft <= 0) throw new Error("bing budget used");
-  bingImgLeft--;
-  const r = await get("https://www.bing.com/news/search?q=" + encodeURIComponent('"' + clip(x.t, 120) + '"') + "&format=rss&setlang=en-US&cc=US", { accept: "application/rss+xml,text/xml;q=0.9,*/*;q=0.5", retries: 0 });
-  if (!looksLikeFeed(r.body)) throw new Error("no RSS returned");
   const want = canonUrl(x.u);
-  const hit = parseFeed(r.body).items.find((it) => it.img && canonUrl(bingTarget(it.link)) === want);
-  return hit ? httpsImage(hit.img) : "";
+  const host = hostOf(x.u).replace(/^www\./, "");
+  // Bing answers a query with no results with an HTML page, so the site-restricted query goes first, then the bare title
+  for (const q of [clip(x.t, 110) + " site:" + host, clip(x.t, 110)]) {
+    if (bingImgLeft <= 0) throw new Error("bing budget used");
+    bingImgLeft--;
+    const r = await get("https://www.bing.com/news/search?q=" + encodeURIComponent(q) + "&format=rss&setlang=en-US&cc=US", { accept: "application/rss+xml,text/xml;q=0.9,*/*;q=0.5", retries: 0 });
+    if (!looksLikeFeed(r.body)) continue;
+    const hit = parseFeed(r.body).items.find((it) => it.img && canonUrl(bingTarget(it.link)) === want);
+    if (hit) return httpsImage(hit.img);
+  }
+  return "";
 }
 let imgNotes = 0;
 async function pageImage(x) {
@@ -959,7 +964,7 @@ async function pageImage(x) {
     const html = await readerHTML(x.u);
     const img = metaImage(html, x.u) || bodyImage(html, x.u);
     if (img) return img;
-    why.push("reader: no picture in " + html.length + " bytes");
+    why.push("reader: no picture (" + html.length + " bytes: " + html.replace(/\s+/g, " ").slice(0, 90) + ")");
   } catch (e) {
     why.push(e.message || String(e));
   }
