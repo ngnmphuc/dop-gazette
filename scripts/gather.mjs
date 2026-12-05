@@ -14,7 +14,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { norm, hash, clip, canonUrl, cleanUrl, hostOf, titleKey, readJSON, writeLines, writePretty, vnDay, isoOrNull, urlDate, pool, rotate, sleep } from "./lib/util.mjs";
 import { parseFeed, looksLikeFeed, bingTarget, googleTarget, stripSourceSuffix, fmtDuration, httpsImage, metaImage, bodyImage, feedLinks, htmlLang } from "./lib/feed.mjs";
-import { hasStrong, hasFilm, kindOf, isPromo, isCinePodcast, nameMatcher, langOf, hintLocale, localeFor, hasSociety, junkTitle, junkUrl, FILM_DOMAINS, techTags, techStrong, isDeal, craftWords, isCineShow, RULES, FR, ruleAdjust } from "./lib/classify.mjs";
+import { hasStrong, hasFilm, kindOf, isPromo, isCinePodcast, nameMatcher, langOf, hintLocale, localeFor, hasSociety, junkTitle, junkUrl, FILM_DOMAINS, techTags, techStrong, isDeal, craftWords, isCineShow, RULES, FR, ruleAdjust, screen, NAME_CONTEXT } from "./lib/classify.mjs";
 import { loadOverrides, overrideOf, applyOverride } from "./lib/overrides.mjs";
 import { clusterStories } from "./lib/cluster.mjs";
 import { sourceIndex, tierOf } from "./lib/taxonomy.mjs";
@@ -742,7 +742,9 @@ for (const r of raws) {
   // articles, where a passing "camera" or "shot" does not make a story about cinematography.
   const lede = String(r.desc || "").slice(0, L.judgeChars ?? 400);
   const text = r.title + " " + (r.via === "yt" && (r.trust === "film" || r.trust === "tech") ? "" : lede);
-  const names = matchNames(text);
+  let names = matchNames(text);
+  // Watchlist names count outside cinematography outlets only next to film or camera context (common names)
+  if (names.length && r.trust !== "core" && r.trust !== "craft" && !NAME_CONTEXT.test(text)) names = [];
   const strong = hasStrong(text) || ((r.via === "yt" || r.trust === "craft" || r.trust === "tech") && hasSociety(r.title)); // "Marcel Beneš AČK / …"
   let ok;
   // Cinematography only. Cinematography outlets: their craft vocabulary is enough (they also post school, festival
@@ -760,6 +762,8 @@ for (const r of raws) {
   // ("Ben Davis & Kelly K Show"), and their shows talk about movies too.
   else if (r.qname) ok = names.includes(r.qname) && (strong || tech || (r.via !== "itunes" && (hasFilm(text) || filmDomain(r.dom || ""))));
   else ok = strong || tech || (names.length > 0 && r.via !== "itunes" && (hasFilm(text) || r.via === "yt")); // a watchlist DoP in a video title is enough
+  // The cinematography gate (classify.mjs screen()): hard headline patterns, social prompts and source-tier strictness
+  if (ok) { const g = screen({ title: r.title, desc: r.desc || "", trust: r.trust || "", names }); if (!g.ok) ok = false; }
   // Politics, casting, streaming lists, film music, celebrity features (filter-rules scope "cinematography"):
   // never in the cinematography stream unless the headline names a watchlist DoP or a cinematography term
   if (ok && adj.notCine && !names.length && !hasStrong(r.title)) ok = false;

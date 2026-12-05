@@ -123,7 +123,7 @@ server.listen(0, async () => {
     await go("home", 900);
     const navs = await p.evaluate(() => ({ nav: [...document.querySelectorAll("#navIn a")].map((a) => a.textContent).join("|"), pills: [...document.querySelectorAll("#homePills a")].map((a) => a.firstChild.textContent).join("|") }));
     check(navs.nav === "Home|Trending Films|Festivals & Awards|Watchlist|Videos|Podcasts", `main navigation: ${navs.nav}`);
-    check(navs.pills === "Cinematography|Interviews|BTS|Masterclass|Analysis|Film Projects|Tech|Crafts|Reviews|Box Office", `Home sub tabs: ${navs.pills}`);
+    check(navs.pills === "Cinematography|Interviews|BTS|Masterclass|Analysis|Film Projects|Tech|Crafts", `Home sub tabs: ${navs.pills}`);
     // Home front: the cinematography stream only (the film press has its own tab), nothing from other pages
     const hm = await p.evaluate(() => ({ n: document.querySelectorAll("#homeList .it").length, film: !!document.querySelector("#hero .fzp, #subs .fzp, #homeList .fzp, #hCraftList .fzp"), other: !!document.querySelector("#v-home #festHome, #v-home #wlHome, #v-home #sections, #v-home #rankList") }));
     check(hm.n > 10 && !hm.film && !hm.other, `Home front lists cinematography stories only (${hm.n} stories, film press ${hm.film})`);

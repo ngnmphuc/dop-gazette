@@ -144,8 +144,9 @@ function renderSearch(){
   sxSync();
   if(!active){$("searchCount").textContent="";$("searchBody").innerHTML='<p class="empty">Type a cinematographer, director, film, technique or source, or pick a filter to browse the archive by type, topic, language or source. Use "quotes" for an exact phrase.</p>';return}
   var since=f.when?Date.now()-{"7":7,"30":30,"365":365}[f.when]*864e5:0;
-  var R=[],need=terms.length,close=false;
-  function collect(){pool.forEach(function(e){
+  var R=[],need=terms.length,close=false,offN=0;
+  function collect(){offN=0;pool.forEach(function(e){
+    if(e.off){offN++;return}// off the cinematography gate (build-indexes re-screening): kept in the archive, not listed
     if(f.k&&e.k!==f.k)return;if(f.rl&&e.rl!==f.rl)return;if(f.src&&e.s!==f.src)return;
     if(f.l&&(f.l==="en"?!!e.l&&e.l!=="en":e.l!==f.l))return;
     if(f.rt){var p=f.rt.split(":");if(((p[0]==="rt"?e.rt:e.tg)||[]).indexOf(p[1])<0)return}

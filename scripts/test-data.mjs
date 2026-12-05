@@ -127,6 +127,14 @@ if (lv) {
     for (const [a, w] of Object.entries(ev.winners || {})) if (!w || typeof w.t !== "string" || !["official", "press"].includes(w.by)) fail(`live.json: ${ev.id} ${a}: malformed winner`);
   }
 }
+// offfront.json (build-indexes re-screening): optional; when present, ids of known stories with a reason
+{
+  const of = json(D("feed", "offfront.json"), false);
+  if (of) {
+    if (typeof of.ids !== "object" || !of.ids) fail("offfront.json has no ids object");
+    else for (const [id, why] of Object.entries(of.ids)) if (!/^f[0-9a-f]{10}$/.test(id) || typeof why !== "string") { fail("offfront.json: malformed entry " + id); break; }
+  }
+}
 const ds = json(D("feed", "dop-stats.json"));
 if (ds) {
   if (typeof ds.dops !== "object" || !ds.dops) fail("dop-stats.json has no dops object");

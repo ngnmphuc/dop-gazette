@@ -376,3 +376,80 @@ export function ruleAdjust(title, text) {
   const cinePen = hit.filter((p) => p.cine).reduce((n, p) => n + p.w, 0);
   return { add: t2 + pen + cinePen, drop: pen < 0 && pen <= FR.dropAt, notCine: cinePen < 0 && cinePen <= FR.dropAt };
 }
+
+// ---------- Cinematography gate (5 Dec 2026) ----------
+// screen() decides whether a story may stand in the cinematography stream (and on Videos and Podcasts). Four layers:
+// 1 republishers and press-release wires (config/gather.json "syndication": never gathered at all), 2 hard headline
+// patterns (politics, mainstream entertainment, other crafts, corporate PR, promotions, empty social prompts) unless
+// the headline itself carries a core cinematography term, 3 source-tier strictness (cinematography outlets pass;
+// gear outlets need cine gear or technique; the film press, mixed channels and searches need an explicit
+// cinematography signal in the headline or the opening), 4 tests (tests/test-classify.mjs).
+// It is used by the gatherer, by scripts/build-indexes.mjs (data/feed/offfront.json: stories gathered under older
+// rules that now fail) and, through that file, by the site.
+export const CORE_TERM = /cinematograph|director of photography|\bgaffer|anamorphic|\b(16|35|65|70) ?mm\b|\bimax\b|\barri\b|\balexa\b|panavision|\bkodak\b/i;
+const CINE_SIGNAL = /cinematograph|director of photography|\bd\.?o\.?p\.?\b|\bdp\b|\bgaffer|anamorphic|\b(8|16|35|65|70) ?mm\b|\bimax\b|\barri\b|\balexa\b|panavision|\bkodak\b|\bred (komodo|raptor|v-raptor|dsmc)|\bvenice 2?\b|\bcamera (operator|work|test|movement|department)\b|\b(shot|lensed|filmed) (on|with|in)\b|\blens(es|ing)?\b|\blighting\b|\bcolou?r (grade|grading|science)\b|\bvisual (language|style|look)\b|\bframing\b|\bcinema camera|\bfilm stock|\bnegative\b|steadicam|\bfocus pull|\bdolly\b|\bcrane shot|x-ocn|arriraw|\bbraw\b|prores raw|redcode|\b(asc|bsc|afc|csc|acs|aic|nsc|ssc)\b/i;
+export const NAME_CONTEXT = /cinematograph|\bd\.?o\.?p\.?\b|\bdp\b|director of photography|\b(asc|bsc|afc|csc|acs|aic|nsc|ssc)\b|shot by|lensed|camera|lighting|\b(16|35|65|70) ?mm\b|\bfilms?\b|cinema|movie|documentary|\b(look|shot|shoot|shooting|visuals?)\b|\b(on|talks|interview|discusses|honou?red|honou?rs|tribute|award|dies|dead|obituary|career|retrospective)\b|攝影|摄影|撮影|촬영|التصوير|fotograf|photograph/i;
+const HARD = [
+  ["politics", /\b(trump|white house|senate|congress|election|national forest|executive order|tariffs?|governor)\b/i],
+  ["mainstream entertainment", /\bto star (as|in)\b|\bcast in\b|\bjoins? (the )?cast\b|\bsitcom\b|hannah montana|taylor swift|women in entertainment|red carpet|\bnew to streaming\b|\bwhat to watch\b|\bwhere to (stream|watch)\b|ending explained|weekend box office|box office gross|\bacting debut\b|\bto headline\b/i],
+  ["another craft", /\bscore explained\b|\boriginal score\b|\bfilm score\b|\bscore of\b|\bcomposers?\b|\bsoundtrack\b|\boriginal song\b|\bon tour\b|\bcostume design|\bmakeup (&|and) hair\b|\bcasting director\b/i],
+  ["corporate PR", /\bnames\b.{0,60}\bpreferred\b.{0,40}\bprovider\b|\bannounces? (a )?strategic partnership\b|\bappointed (as )?(president|ceo|cfo|coo|vp|vice president)\b|\b(president|ceo|cfo|vp)\b.{0,30}\bappointed\b/i],
+  ["promotion", /\bfree\b.{0,50}\bevent\b|\bregister now\b|\bsign up free\b|\bblack friday\b|\bcyber monday\b|\bdiscount\b|\bdeal alert\b|\bgiveaway\b/i],
+];
+const ALWAYS = new Set(["promotion"]); // checked even for cinematography outlets (with the core-term exception)
+function socialPrompt(title, names) {
+  const t = String(title || "").trim();
+  if (t.length > 55 || !/\?\s*$/.test(t)) return false;
+  if ((names || []).some((n) => t.includes(n))) return false;
+  if (/["“‘'][^"”’']{2,}["”’']/.test(t) && !/\b(what's|whats|what is|which|who)\b/i.test(t.split(/["“‘']/)[0] || "")) return false; // names a film
+  return !CINE_SIGNAL.test(t);
+}
+/** story: { title, desc, trust ("core" | "craft" | "tech" | "film" | "" for searches), names: [watchlist DoPs], tags: [gear tags] } */
+export function screen(story) {
+  const title = String(story.title || ""), lede = String(story.desc || "").slice(0, 320), trust = story.trust || "";
+  const names = story.names || [];
+  const core = CORE_TERM.test(title);
+  for (const [why, re] of HARD) {
+    if (!re.test(title) || core) continue;
+    if (trust === "core" && !ALWAYS.has(why)) continue;
+    return { ok: false, why };
+  }
+  if (socialPrompt(title, names)) return { ok: false, why: "social prompt" };
+  if (trust === "core") return { ok: true, why: "cinematography outlet" };
+  if (trust === "craft") return { ok: true, why: "craft outlet" };
+  const both = title + " " + lede;
+  const gear = techStrong(both) || techTags(title, lede).length > 0 || (story.tags || []).length > 0;
+  if (trust === "tech") return gear || hasStrong(both) || CINE_SIGNAL.test(both) ? { ok: true, why: "cine gear" } : { ok: false, why: "not cine gear" };
+  // Film press, mixed channels and podcasts, searches: an explicit signal in the headline or the opening
+  // (hasStrong also knows the cinematographer's title in other languages: 촬영감독, 撮影監督, مدير التصوير…)
+  if (CINE_SIGNAL.test(title) || CINE_SIGNAL.test(lede) || hasStrong(both)) return { ok: true, why: "cinematography signal" };
+  if (names.length && NAME_CONTEXT.test(title + " " + lede)) return { ok: true, why: "watchlist DoP" };
+  if (gear) return { ok: true, why: "cine gear" };
+  return { ok: false, why: "no cinematography signal" };
+}
+// Republishers and press-release wires (config/gather.json "syndication")
+const SYN = (() => {
+  try {
+    const c = JSON.parse(fsSync.readFileSync(pathMod.join(pathMod.dirname(fileURLToPath(import.meta.url)), "..", "..", "config", "gather.json"), "utf8")).syndication || {};
+    return { d: (c.domains || []).map((x) => String(x).toLowerCase()), s: c.sourcePattern ? new RegExp(c.sourcePattern) : null };
+  } catch { return { d: [], s: null }; }
+})();
+export function syndicated(domain, source) {
+  const d = String(domain || "").toLowerCase().replace(/^www\./, "");
+  return SYN.d.some((b) => d === b || d.endsWith("." + b)) || (!!SYN.s && SYN.s.test(String(source || "").trim()));
+}
+// Source tier of a stored story (its feed id or search label "f"), as the gatherer judged it
+const GCFG = (() => { try { return JSON.parse(fsSync.readFileSync(pathMod.join(pathMod.dirname(fileURLToPath(import.meta.url)), "..", "..", "config", "gather.json"), "utf8")); } catch { return {}; } })();
+const TIER = new Map();
+for (const f of GCFG.feeds || []) TIER.set(f.id, f.core ? "core" : f.type || "");
+for (const s of GCFG.siteSearches || []) TIER.set("Site: " + s.name, s.core ? "core" : s.type || "craft");
+for (const c of GCFG.youtube || []) if (c.id) TIER.set(c.id, c.core ? "core" : c.filter === "all" ? "craft" : c.filter === "tech" ? "tech" : "film");
+for (const p of GCFG.podcasts || []) if (p.id) TIER.set(p.id, p.core ? "core" : p.type || "craft");
+export function trustOf(x) {
+  const f = String(x.f || "");
+  if (TIER.has(f)) return TIER.get(f);
+  if (/^Tech: /.test(f)) return "tech";
+  if (/^Projects: /.test(f)) return "film";
+  if (/^pod-/.test(f)) return isCinePodcast(x.s || "") ? "craft" : "film";
+  return "";
+}

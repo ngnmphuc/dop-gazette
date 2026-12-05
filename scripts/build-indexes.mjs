@@ -14,6 +14,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { researchTags, relevanceOf, sourceIndex, tierOf, confidenceOf, REVIEW_BELOW } from "./lib/taxonomy.mjs";
 import { loadOverrides, overrideOf, applyOverride } from "./lib/overrides.mjs";
+import { screen, syndicated, trustOf } from "./lib/classify.mjs";
 
 // INDEX_ROOT: another copy of the repository (tests)
 const ROOT = process.env.INDEX_ROOT ? path.resolve(process.env.INDEX_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -103,6 +104,10 @@ export async function buildIndexes({ full = false } = {}) {
         e.cf = confidenceOf(x, src, rt); // automatic labels: confidence 0–100
         if (e.cf < REVIEW_BELOW) e.rv = 1; // low confidence: flagged for review on the site
         if (x.old) e.old = 1;
+        // Re-screened with the current cinematography gate: a story gathered under older rules that now fails is
+        // flagged (kept in the archive and found by id, left out of the front, Videos, Podcasts and default Search)
+        const g = screen({ title: x.t, desc: x.x || "", trust: trustOf(x), names: x.n || [], tags: x.tg || [] });
+        if (!g.ok) e.off = g.why;
         m.set(x.id, e);
       }
     }
@@ -156,6 +161,26 @@ export async function buildIndexes({ full = false } = {}) {
   const out = {};
   for (const k of Object.keys(dops).sort()) { const { _t, ...d } = dops[k]; out[k] = d; }
   if (await writeIfChanged(path.join(FEED, "dop-stats.json"), { v: 1, days: days.length, first, last, dops: out })) changed++;
+  // data/feed/offfront.json: stories of the last 30 days that the current gate keeps off the front (ticker, Trending,
+  // Latest, the static snapshot, Videos, Podcasts): cinematography-stream stories gathered under older rules, and
+  // film-press videos and podcast episodes without a cinematography signal. The day files and id-map are untouched.
+  {
+    const since = Date.now() - 30 * 864e5, off = {};
+    for (const m of Object.values(months)) for (const e of m.values()) if (e.off && Date.parse(e.d + "T00:00:00Z") >= since) off[e.id] = e.off;
+    const read = async (f) => { try { const v = JSON.parse(await fs.readFile(f, "utf8")); return Array.isArray(v) ? v : []; } catch { return []; } };
+    for (const x of await read(path.join(FEED, "latest.json"))) {
+      if (!x || typeof x.id !== "string" || off[x.id]) continue;
+      if (syndicated(x.d, x.s)) { off[x.id] = "republisher"; continue; }
+      const g = screen({ title: x.t, desc: x.x || "", trust: trustOf(x), names: x.n || [], tags: x.tg || [] });
+      if (!g.ok) off[x.id] = g.why;
+    }
+    for (const x of await read(path.join(ROOT, "data", "film", "latest.json"))) {
+      if (!x || typeof x.id !== "string" || (x.m !== "v" && x.m !== "a")) continue;
+      const g = screen({ title: x.t, desc: x.x || "", trust: "film", names: x.n || [], tags: x.tg || [] });
+      if (!g.ok) off[x.id] = g.why;
+    }
+    if (await writeIfChanged(path.join(FEED, "offfront.json"), { v: 1, ids: off })) changed++;
+  }
   await writeIfChanged(CACHE, newCache);
   console.log(`Indexes: ${Object.keys(ids).length} stories in ${days.length} days, ${list.length} months (${rebuilt} rebuilt${full ? ", full" : ""}), ${changed} files updated.`);
   return { stories: Object.keys(ids).length, changed };

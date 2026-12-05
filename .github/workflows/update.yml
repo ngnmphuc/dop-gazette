@@ -75,6 +75,8 @@ jobs:
         run: node tests/check-js.mjs
       - name: Live results matcher test (stop on failure)
         run: node tests/test-live.mjs
+      - name: Cinematography gate on real headlines (stop on failure)
+        run: node tests/test-classify.mjs
       - name: Overrides and filter rules
         run: node tests/test-overrides.mjs
       - name: Incremental indexes equal a full rebuild

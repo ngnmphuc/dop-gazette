@@ -36,8 +36,11 @@ function renderNav(){
   $("navUtil").innerHTML='<a href="#search"'+(key==="search"?' aria-current="page"':"")+' aria-label="Search">'+SEARCH_SVG+'<span class="lbl">Search</span></a><a href="#saved"'+(key==="saved"?' aria-current="page"':"")+' aria-label="'+esc("Saved"+(saved.length?", "+plural(saved.length,"story","stories"):""))+'">'+SAVED_SVG+'<span class="lbl">Saved</span>'+(saved.length?'<span class="cnt">'+(saved.length>99?"99+":saved.length)+"</span>":"")+"</a>";
 }
 // Home's sub tabs: a link per tab; the one on links back to Home
+var HIDDEN_PILLS=["reviews","boxoffice"];
 function pillsHTML(cur){
-  return PILLS.map(function(p){var on=cur===p[0],n=subList(p[0]).length;return'<a class="pill" href="#'+(on?"home":"home-"+p[0])+'"'+(on?' aria-current="true" title="Back to Home"':"")+">"+esc(p[1])+(n?'<span class="n">'+n+"</span>":"")+"</a>"}).join("");
+  // Reviews and Box Office are film-press lists: their routes still work (#home-reviews, #home-boxoffice) but they
+  // are not in the cinematography sub tabs
+  return PILLS.filter(function(p){return HIDDEN_PILLS.indexOf(p[0])<0||cur===p[0]}).map(function(p){var on=cur===p[0],n=subList(p[0]).length;return'<a class="pill" href="#'+(on?"home":"home-"+p[0])+'"'+(on?' aria-current="true" title="Back to Home"':"")+">"+esc(p[1])+(n?'<span class="n">'+n+"</span>":"")+"</a>"}).join("");
 }
 function renderTicker(){
   // Cinematography stream only (the film press is not in the ticker), off-topic stories left out

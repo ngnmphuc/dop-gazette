@@ -172,7 +172,8 @@ let ix = fs.readFileSync(ixPath, "utf8");
 // per day), newest first by effective time, grouped by day like the page. OFF_TOPIC/CINE_WORD: same as js/state.js.
 const OFF_TOPIC = /\b(trump|white house|congress|senate|republicans?|democrats?|election|national forest|taylor swift|women in entertainment|thr news podcast|red carpet|composers?|soundtrack|film score|original score|the score of|score of|original song|what to watch|new to streaming|streaming this (week|month)|best (movies|films|shows|horror movies)( new)? (to stream|on netflix|streaming)|free (horror )?movies streaming)\b|\b(to star|cast as|cast in|joins? (the )?cast)\b/i;
 const CINE_WORD = /cinematograph|\bd\.?o\.?p\b|\bdp\b|director of photography|camera|lens(es|ing)?\b|lighting|gaffer|shot on|imax|35 ?mm|65 ?mm|70 ?mm|anamorphic|colou?r grad/i;
-const offTopic = (x) => OFF_TOPIC.test(x.te || x.t || "") && !(x.n || []).length && !(x.tg || []).length && !CINE_WORD.test((x.te || x.t || "") + " " + String(x.xe || x.x || "").slice(0, 160));
+const OFF = new Set(Object.keys(read("data/feed/offfront.json", { ids: {} }).ids || {})); // build-indexes re-screening
+const offTopic = (x) => OFF.has(x.id) || OFF_TOPIC.test(x.te || x.t || "") && !(x.n || []).length && !(x.tg || []).length && !CINE_WORD.test((x.te || x.t || "") + " " + String(x.xe || x.x || "").slice(0, 160));
 const snapAll = read("data/feed/latest.json", []);
 const perDay = new Map();
 const capOk = (x) => { const k = new Date(eff(x)).toISOString().slice(0, 10) + "|" + (x.s || x.d || ""); const n = (perDay.get(k) || 0) + 1; perDay.set(k, n); return n <= 2; };

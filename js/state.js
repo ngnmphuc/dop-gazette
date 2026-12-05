@@ -34,7 +34,7 @@ var SAVE_KEY="dopGazette.saved.v1",ADMIN_KEY="dopGazette.admin";
 var HOME_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5 12 4.5l8.5 7"/><path d="M6 10v9.5h12V10"/></svg>';
 var SEARCH_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>';
 var PLAY_SVG='<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1v8l7-4z"/></svg>';
-var D={fidx:null,flatest:[],fdays:{},wl:null,fest:null,fstate:null,fdom:null,fruns:null,film:null};
+var D={fidx:null,flatest:[],fdays:{},off:null,wl:null,fest:null,fstate:null,fdom:null,fruns:null,film:null};
 var ui={r:{v:"home"},stg:"",wire:"cine",dtab:"all",q:"",lq:"",lang:ALL,aq:"",wq:"",lim:PAGE,tg:"all",pf:ALL,pq:"",plim:PAGE,open:new Set(),shut:new Set()};
 var conn="connecting",loaded=false,seenF=null,fresh=new Set(),saved=loadSaved(),dayPromises={};
 var toastTimer=0,lastPoll=0,polling=false;
@@ -92,7 +92,7 @@ function nk(x){if(x&&KMAP[x.k])x.k=KMAP[x.k];if(x&&x.k==="BTS"&&CASTING.test(x.t
 // camera word. Same patterns as the penalties in config/filter-rules.json (which keep them out of data/feed).
 var OFF_TOPIC=/\b(trump|white house|congress|senate|republicans?|democrats?|election|national forest|taylor swift|women in entertainment|thr news podcast|red carpet|composers?|soundtrack|film score|original score|the score of|score of|original song|what to watch|new to streaming|streaming this (week|month)|best (movies|films|shows|horror movies)( new)? (to stream|on netflix|streaming)|free (horror )?movies streaming)\b|\b(to star|cast as|cast in|joins? (the )?cast)\b/i;
 var CINE_WORD=/cinematograph|\bd\.?o\.?p\b|\bdp\b|director of photography|camera|lens(es|ing)?\b|lighting|gaffer|shot on|imax|35 ?mm|65 ?mm|70 ?mm|anamorphic|colou?r grad/i;
-function offTopic(x){var t=(x.te||x.t||"")+" "+(x.xe||x.x||"").slice(0,160);return OFF_TOPIC.test(x.te||x.t||"")&&!(x.n&&x.n.length)&&!(x.tg&&x.tg.length)&&!CINE_WORD.test(t)}
+function offTopic(x){if(D.off&&D.off.has(x.id))return true;var t=(x.te||x.t||"")+" "+(x.xe||x.x||"").slice(0,160);return OFF_TOPIC.test(x.te||x.t||"")&&!(x.n&&x.n.length)&&!(x.tg&&x.tg.length)&&!CINE_WORD.test(t)}
 function tt(x){return x.te||x.t}
 function tx(x){return x.xe||x.x}
 function fhay(x){return norm([x.t,x.te,x.x,x.xe,x.s,x.d,(x.n||[]).join(" "),KIND_LABEL[x.k]||x.k].join(" "))}
@@ -142,7 +142,7 @@ function saveBtn(kind,id,big){var on=isSaved(kind,id);return'<button type="butto
 /* ---------- story data ---------- */
 // Republisher copies (MSN, Yahoo, AOL, Flipboard, NewsBreak) gathered before they were blocked: never shown.
 // Same list as config/gather.json "syndication" (tests/test-overrides.mjs checks they match).
-var SYND={domains:["msn.com","yahoo.com","aol.com","flipboard.com","newsbreak.com"],sourcePattern:"( on MSN| via Yahoo| via AOL)$|^(MSN|Yahoo|Yahoo [A-Z][a-z]+|AOL|Flipboard|NewsBreak)$"};
+var SYND={"domains":["msn.com","yahoo.com","aol.com","flipboard.com","newsbreak.com","wisevoter.com","prnewswire.com","globenewswire.com","businesswire.com","accesswire.com","einpresswire.com","marketwatch.com","benzinga.com"],"sourcePattern":"( on MSN| via Yahoo| via AOL| via Flipboard)$|^(MSN|Yahoo|Yahoo [A-Z][a-z]+|AOL|Flipboard|NewsBreak|Wisevoter|PR Newswire|GlobeNewswire|Business Wire|ACCESSWIRE|EIN Presswire|MarketWatch|Benzinga)$"};
 var SYND_RE=new RegExp(SYND.sourcePattern);
 function isSynd(x){var d=String(x.d||"").toLowerCase().replace(/^www\./,"");return SYND.domains.some(function(b){return d===b||d.slice(-b.length-1)==="."+b})||SYND_RE.test(String(x.s||"").trim())}
 function feedAll(){
@@ -257,6 +257,8 @@ function loadAll(){
   if(/^#?(festivals|films|trending-films|festival-|awards|search|topic-|dop-)/.test(location.hash||""))ensureFest();
   else setTimeout(ensureFest,2500);
   loadLive();
+  // Stories the current cinematography gate keeps off the front, Videos and Podcasts (scripts/build-indexes.mjs)
+  getJSON("feed/offfront.json").then(function(v){if(v&&v.ids&&typeof v.ids==="object"){D.off=new Set(Object.keys(v.ids));if(loaded)refresh()}}).catch(function(){});
   loadFilm().then(function(){if(loaded)refresh()});
   return settle([getJSON("feed/index.json"),getJSON("feed/latest.json"),getJSON("watchlist.json")]).then(function(r){
     clearTimeout(timer);
