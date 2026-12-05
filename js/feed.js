@@ -113,6 +113,8 @@ function isCraft(x){if(isTech(x)||GEARISH.test(tt(x)))return false;return(CRAFT_
 // Crafts, Reviews and Box Office across both streams
 function subList(p){
   if(p==="cinematography")return homeAll().filter(function(x){return!x.fz});
+  // Film News: the film press stream (data/film), minus republished copies
+  if(p==="news")return homeAll().filter(function(x){return x.fz&&!(D.offFilm&&D.offFilm.has(x.id))});
   if(p==="tech")return feedAll().filter(isTech);
   if(p==="projects")return projectsAll();
   if(p==="crafts")return homeAll().filter(isCraft);
@@ -323,7 +325,7 @@ function projectsAll(){return homeAll().filter(function(x){var s=projStage(x);if
 function stageTag(x){var s=STAGES.filter(function(z){return z[0]===x._stg})[0];return s?'<span class="stg s-'+s[0]+'">'+esc(s[1])+"</span>":""}
 
 /* ---------- lists ---------- */
-var SUB_NOTE={projects:"announced, in pre-production, shooting or in post · notable directors and cinematographers",cinematography:"cinematography stories only",crafts:"editing, sound, VFX and production design",reviews:"reviews and criticism",boxoffice:"box office and the market"};
+var SUB_NOTE={projects:"announced, in pre-production, shooting or in post · notable directors and cinematographers",cinematography:"cinematography stories only",news:"the film press, newest first",crafts:"editing, sound, VFX and production design",reviews:"reviews and criticism",boxoffice:"box office and the market"};
 function listSource(r){
   var F=feedAll();
   if(r.v==="latest"&&!r.p)return homeAll();

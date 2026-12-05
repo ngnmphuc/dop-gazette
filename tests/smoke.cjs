@@ -122,7 +122,7 @@ server.listen(0, async () => {
     await go("home", 900);
     const navs = await p.evaluate(() => ({ nav: [...document.querySelectorAll("#navIn a")].map((a) => a.textContent).join("|"), pills: [...document.querySelectorAll("#homePills a")].map((a) => a.firstChild.textContent).join("|") }));
     check(navs.nav === "Home|Trending Films|Festivals & Awards|Watchlist|Videos|Podcasts", `main navigation: ${navs.nav}`);
-    check(navs.pills === "Cinematography|Interviews|BTS|Masterclass|Analysis|Film Projects|Tech|Crafts", `Home sub tabs: ${navs.pills}`);
+    check(navs.pills === "Cinematography|Film News|Interviews|BTS|Masterclass|Analysis|Film Projects|Tech|Crafts", `Home sub tabs: ${navs.pills}`);
     // Home front: the cinematography stream only (the film press has its own tab), nothing from other pages
     const hm = await p.evaluate(() => ({ n: document.querySelectorAll("#homeList .it").length, film: !!document.querySelector("#hero .fzp, #subs .fzp, #homeList .fzp, #hCraftList .fzp"), other: !!document.querySelector("#v-home #festHome, #v-home #wlHome, #v-home #sections, #v-home #rankList") }));
     check(hm.n > 10 && !hm.film && !hm.other, `Home front lists cinematography stories only (${hm.n} stories, film press ${hm.film})`);
@@ -165,7 +165,7 @@ server.listen(0, async () => {
     // Cinematography holds the cinematography stream only; old addresses lead to the new pages
     await go("home-cinematography");
     check(await p.evaluate(() => !document.querySelector("#listBody .fzp") && document.querySelectorAll("#listBody .it").length > 0), "Cinematography has no film-press stories");
-    for (const [from, to] of [["log", "#sources-health"], ["gather-log", "#sources-health"], ["latest-industry", "#home"], ["film", "#home"], ["home-news", "#home"], ["tech", "#home-tech"], ["latest-bts", "#home-bts"], ["reels", "#videos"], ["latest", "#home"]]) {
+    for (const [from, to] of [["log", "#sources-health"], ["gather-log", "#sources-health"], ["latest-industry", "#home"], ["film", "#home"], ["home-news", "#home-news"], ["tech", "#home-tech"], ["latest-bts", "#home-bts"], ["reels", "#videos"], ["latest", "#home"]]) {
       await go(from, 500);
       check((await p.evaluate(() => location.hash)).replace(/^#videos-.+/, "#videos") === to, `#${from} leads to ${to}`);
     }
