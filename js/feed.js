@@ -237,9 +237,13 @@ function renderHome(){
   var hide=function(){["hWeek","hCraft","hSpot","hWatch","wireTabs"].forEach(function(id){$(id).hidden=true})};
   if(!F.length){
     // While the first file loads: grey placeholders in the shape of the page (skeleton), not an empty page
-    $("hero").innerHTML=loaded?'<p class="empty">'+(conn==="off"?"Could not load stories. Check your connection and reopen the page.":"No stories yet. The first gather run will bring them here.")+"</p>":'<div class="hskel" role="status" aria-label="Loading stories"><span class="sk-pic"></span><span class="sk-l"></span><span class="sk-l"></span><span class="sk-l s"></span></div>';
+    $("hero").innerHTML=loaded?'<p class="empty">'+(conn==="off"?"Could not load stories. Check your connection and reopen the page.":"No stories yet. The first gather run will bring them here.")+"</p>":'<div class="hskel" role="status" aria-label="Loading stories"><span class="sk-pic"></span><span class="sk-t"><span class="sk-l k"></span><span class="sk-l h"></span><span class="sk-l h"></span><span class="sk-l h s"></span><span class="sk-l"></span><span class="sk-l"></span><span class="sk-l"></span><span class="sk-l s"></span></span></div>';
     // The static snapshot of the newest stories (written at build time) stays until the data is here
-    $("subs").innerHTML="";if(loaded)$("homeList").innerHTML="";$("trendH").hidden=true;$("latestH").hidden=!!$("homeList").querySelector(".snap")?false:true;more.hidden=true;hide();return;
+    if(loaded)$("subs").innerHTML="";if(loaded)$("homeList").innerHTML="";$("trendH").hidden=!!loaded;$("latestH").hidden=!!$("homeList").querySelector(".snap")?false:true;more.hidden=true;hide();
+    // ...and the four stories under the lead keep their place with grey cards, so the snapshot below starts under
+    // the fold and does not jump when the page fills (layout shift)
+    if(!loaded)$("subs").innerHTML=new Array(5).join('<div class="it sub sk-sub" aria-hidden="true"><span class="sk-pic"></span><span class="sk-l"></span><span class="sk-l"></span><span class="sk-l s"></span></div>');
+    return;
   }
   // The front (Trending, Craft, Latest) is the cinematography stream only; the film press has its own tab
   var Fc=F.filter(function(x){return!x.fz&&!offTopic(x)});

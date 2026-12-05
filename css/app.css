@@ -99,7 +99,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .tagl{margin:0;font-size:12.5px;color:var(--mute);text-align:right;max-width:38ch}
 @media (max-width:700px){.tagl{display:none}}
 .nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-top:1px solid var(--line);border-bottom:2px solid var(--head)}
-.nav-bar{display:flex;align-items:stretch}
+.nav-bar{display:flex;align-items:stretch;min-height:42px}
 /* Primary navigation: seven pages in one row (scrolls sideways on phones), the two utilities pinned at the right */
 .nav-in{display:flex;align-items:stretch;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none;scroll-padding-inline:12px}
 .nav-in::-webkit-scrollbar{display:none}
@@ -771,11 +771,25 @@ a.lab:hover{border-color:var(--brand);color:var(--brand)}
 .rd-brief .rd-brief-h{font:700 12px/1.2 var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--head)}
 .pl-src{display:block;font:600 12px/1.4 var(--f-body);color:var(--brand)}
 /* Skeleton while the first stories load */
-.hskel{display:grid;gap:10px;padding-block:8px}
+/* Sized like the lead story it stands in for (picture, then kicker, headline and summary; side by side from 700 px),
+   and the bars that fill in after the data arrives keep their height: nothing jumps when the page fills (CLS). */
+.hskel{display:grid;gap:14px;padding-block:8px}
 .hskel span{display:block;background:var(--soft,rgba(0,0,0,.06));border-radius:2px}
+.hskel .sk-t{display:grid;gap:10px;background:none;align-content:start}
 .sk-pic{aspect-ratio:16/9;max-width:640px}
 .sk-l{height:14px;max-width:560px}
 .sk-l.s{max-width:280px}
+.sk-l.k{height:12px;max-width:120px}
+.sk-l.h{height:26px}
+@media (min-width:700px){.hskel{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:20px}.sk-pic{max-width:none}}
+#v-home #homePills:empty{min-height:56px}
+@media (min-width:900px) and (max-width:1079px){#v-home #homePills:empty{min-height:95px}}
+.sk-sub{display:grid;gap:8px;padding-block:12px}
+.sk-sub span{display:block;background:var(--soft,rgba(0,0,0,.06));border-radius:2px}
+.sk-sub .sk-pic{max-width:none}
+@media (max-width:639px){.sk-sub{grid-template-columns:110px minmax(0,1fr);grid-template-rows:auto auto 1fr}.sk-sub .sk-pic{grid-row:span 3;aspect-ratio:4/3}.sk-sub{min-height:120px}}
+@media (prefers-reduced-motion:no-preference){.sk-sub span{animation:skp 1.4s ease-in-out infinite}}
+@media (max-width:499px){.util .wrap{min-height:59px}}
 @media (prefers-reduced-motion:no-preference){.hskel span{animation:skp 1.4s ease-in-out infinite}}
 @keyframes skp{50%{opacity:.5}}
 

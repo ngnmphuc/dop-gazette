@@ -588,6 +588,19 @@ server.listen(0, async () => {
       }
       await xc.close();
     }
+    // Layout stability: Home must not jump while the stories arrive (cumulative layout shift under 0.1, "good" in Core
+    // Web Vitals). The data files answer 600 ms late so the loading state (skeleton, static snapshot) is on screen first.
+    if (!QUICK) for (const W of [390, 768, 1024, 1280]) {
+      const lc = await b.newContext({ serviceWorkers: "block", viewport: { width: W, height: 844 }, isMobile: W < 700 });
+      await lc.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
+      await lc.route(/\/data\//, (r) => setTimeout(() => r.continue().catch(() => {}), 600));
+      const lp2 = await lc.newPage();
+      await lp2.addInitScript(() => { window.__cls = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: "layout-shift", buffered: true }); });
+      await lp2.goto(base); await lp2.waitForTimeout(3500);
+      const cls = await lp2.evaluate(() => window.__cls);
+      check(cls < 0.1, `${W}px Home: layout shift while loading ${cls.toFixed(3)} (under 0.1)`);
+      await lc.close();
+    }
     // Back from a story returns to the same place in the list (mobile Chrome / Safari do not do it for hash pages):
     // the story that was at the top of the screen is there again
     await m.goto(base + "#home-cinematography"); await m.waitForTimeout(1000);
