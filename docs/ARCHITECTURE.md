@@ -17,18 +17,18 @@ Không bundler, không dependency khi chạy: `index.html` (khung HTML, view nà
 | Module | Việc |
 |---|---|
 | `state.js` | Hằng số, trạng thái `D` (dữ liệu), `ui`, `G` (biến nhiều module gán lại), hàm tiện ích, Saved, toast, tải dữ liệu và poll |
-| `router.js` | Khung trang, thanh điều hướng, định tuyến hash, ẩn/`inert` view, một `<h1>` |
-| `feed.js` | Thẻ tin, trang chủ, Latest và bộ lọc, Tech, Film News |
+| `router.js` | Khung trang, thanh điều hướng, định tuyến hash, ẩn/`inert` view; HTML tĩnh chỉ có 1 `<h1>` (tiêu đề các view khác là `h2[data-h1]`, `promoteH1` đổi thành `h1` cho view đang hiện) |
+| `feed.js` | Thẻ tin, trang chủ 6 khối (Lead/Trending theo cụm `cl`, "Also covered by (N)"; Craft & technique; Latest news All/Cinematography/Film news; DoP spotlight; Watch & listen + Festivals), các sub tab, `isLowQ` (tin chất lượng thấp không lên đầu) |
 | `watchlist.js` | Bảng Watchlist, trang từng DoP (`dop-stats.json`) |
 | `archive.js` | Archive theo năm/tháng/ngày, Editor's Picks (Archived) |
-| `search.js` | Search: tải chỉ mục tháng (mới trước, 2 request cùng lúc), bộ lọc, sắp xếp, phân trang, độ phủ, Retry |
+| `search.js` | Search: tải chỉ mục tháng (mới trước, 2 request cùng lúc), gợi ý, lịch sử, chip nhanh, Advanced filters, trạng thái trên địa chỉ `#search?…`, tô sáng, hub `#topic-…`, độ phủ, Retry |
 | `festivals.js` | Festivals & Awards |
-| `reader.js` | Trang đọc: WordPress API / Jina Reader chạy đua, giới hạn cứng 16 s, lọc 2 lớp + DOMPurify (cả lúc hiển thị), cache IndexedDB, thẻ dự phòng |
-| `media.js` | Reels (một iframe), Podcasts và player |
-| `sources.js` | Sources, Gather log, Saved (backup) |
+| `reader.js` | Trang đọc: WordPress API / Jina Reader chạy đua, giới hạn cứng 16 s, lọc 2 lớp + DOMPurify (cả lúc hiển thị), cache IndexedDB, thẻ dự phòng có Editorial brief, A−/A+, Light/Sepia/Dark, thanh tiến độ, J/K/S/Esc, Related coverage |
+| `media.js` | Videos: lưới 16:9 + Theater (một iframe), Podcasts và player (link "Listen on the source" khi lỗi) |
+| `sources.js` | Sources, Pipeline health (`#sources-health`; Gather log đầy đủ ở chế độ owner; `#log`, `#gather-log` chuyển về đây), Saved (tìm, ghi chú, tag, Markdown, backup) |
 | `main.js` | Gắn sự kiện, cài app, định tuyến lần đầu, tải dữ liệu |
 
-`scripts/publish.sh` gắn `?v=<commit>` vào `css/app.css`, `js/main.js` và mọi `import` khi deploy; `sw.js` lấy `js/`, `css/` từ mạng trước (bản cache khi offline), nên một trang không bao giờ chạy module của hai lần deploy khác nhau.
+`scripts/publish.sh` gắn `?v=<commit>` (smoke test kiểm tra mọi import trong `js/*.js` đã gắn, và danh sách precache của `sw.js` khớp file đã dựng) vào `css/app.css`, `js/main.js` và mọi `import` khi deploy; `sw.js` lấy `js/`, `css/` từ mạng trước (bản cache khi offline), nên một trang không bao giờ chạy module của hai lần deploy khác nhau.
 
 ## Trạng thái từng công đoạn (gather-run.sh)
 
@@ -56,21 +56,34 @@ Job báo đỏ khi có công đoạn **failed**; **partial** vẫn xanh nhưng c
 
 `node scripts/live.mjs --eval` (cần mạng, chạy trên GitHub) chạy lại trên kỳ gần nhất đã có kết quả của từng lễ và so với kết quả đã biết; kết quả ghi ở `config/live.json` → `verified`.
 
+## Dựng trang (`scripts/publish.sh`)
+
+- `scripts/build-rss.mjs`: `feed.xml` và `rss.xml` (100 tin quay phim), `rss-interviews.xml`, `rss-podcasts.xml`, `rss-gear.xml` (50 tin); xếp theo thời gian hiệu lực, bỏ bản republisher và tin ẩn. Link ở `<head>` và footer.
+- `scripts/build-static.mjs`: trang chia sẻ `s/<id>.html` (tin 30 ngày, NewsArticle), `dop/<slug>.html` (Person), `film/<slug>.html` (Movie), mỗi trang có canonical, Open Graph, Twitter card, JSON-LD và chuyển ngay sang `#hash` (meta refresh + `location.replace`); `sitemap.xml` liệt kê chúng; `index.html` nhận 15 tin mới nhất của cả hai luồng (bỏ podcast, Shorts, republisher, tin chất lượng thấp, tin quá 7 ngày) dạng vạch ngày + hàng tin như trang thật, kèm JSON-LD CollectionPage/NewsMediaOrganization.
+- **Thời gian hiệu lực** (dùng ở trang, chỉ mục, snapshot, RSS): ngày đăng `p` nhưng không quá giờ gom `at`; không có `p` thì dùng `at`.
+
+## Sửa tay và luật lọc
+
+- `config/filter-rules.json`: `tier1` (từ coi như thuật ngữ quay phim), `tier2` (từ ngữ cảnh cộng điểm), `penalties` (mẫu tiêu đề trừ điểm; tổng ≤ `dropAt` thì bỏ; có mẫu cho câu hỏi kiểu social prompt), `version`.
+- `config/overrides.json`: sửa `k`, `tg`, `n` hoặc ẩn (`hidden`) một tin theo `id`/`url`; gather và build-indexes đều áp.
+- `config/gather.json` `syndication`: tên miền và mẫu tên nguồn của republisher (msn.com, yahoo.com, aol.com, flipboard.com, newsbreak.com, "… on MSN", "… via Yahoo"): không gom, và ẩn bản cũ trên trang, trong Search, snapshot, RSS và cụm tin. `js/state.js` giữ bản sao (`SYND`), `tests/test-cluster.mjs` kiểm tra hai bản khớp.
+- Cụm tin (`scripts/lib/cluster.mjs`, 72 giờ): trùng tên phim trong ngoặc, ≥3 từ hiếm, cùng tên người + cùng sự kiện (dead/dies/obituary, wins/named/awarded) hoặc thêm 1 từ hiếm, hay độ trùng từ (Jaccard) ≥ 0,5; bài đại diện (`cr: 1`) là nguồn hạng cao nhất (`tierOf`), rồi bài đọc trực tiếp từ báo, rồi bài nối nhiều nhất.
+
 ## Pipeline gom tin (`.github/workflows/update.yml`, job `gather`)
 
 Lịch: phút 00 và 30 mỗi giờ; GitHub thường bỏ hoặc trễ lượt theo lịch, nên `keepalive.yml` chạy một job canh khoảng 5,5 giờ: tới mỗi mốc :00/:30 (5 phút khi có lễ đang live) mà chưa có lượt nào thì tự kích hoạt. Nó được khởi động lại sau mỗi lượt theo lịch hoặc deploy, và có lịch riêng mỗi 3 giờ để tự hồi phục (GitHub có thể trễ hoặc bỏ lượt). Một hàng đợi `gazette`, không huỷ lượt đang chạy. Mỗi lượt (`scripts/gather-run.sh`):
 
 1. Lấy dữ liệu mới nhất từ nhánh `data`.
-2. `scripts/gather.mjs`: đọc RSS, podcast, YouTube, Google News/Bing News (16 ngôn ngữ, xoay vòng chủ đề và tên trong watchlist; Team Deakins mọi lượt), đổi link Google News sang link gốc, dịch tiêu đề/đoạn trích, gắn loại tin (`k`) và nhãn thiết bị (`tg`), lọc chỉ giữ tin quay phim (`scripts/lib/classify.mjs`), tin điện ảnh chung vào `data/film/`. Chống trùng theo URL chuẩn hoá và mã tin `f` + 10 chữ số hex (băm URL). Mỗi tin giữ ngày đăng `p` và ngày gom `at`; tin đăng lâu trước khi gom được đánh dấu `old`. Sức khoẻ từng nguồn (lần thử, lần thành công, số lần lỗi liên tiếp, lỗi cuối) ở `data/feed/state.json`; nguồn lỗi nhiều lần tạm nghỉ.
+2. `scripts/gather.mjs`: đọc RSS, podcast, YouTube, Google News/Bing News (16 ngôn ngữ, xoay vòng chủ đề và tên trong watchlist; Team Deakins mọi lượt), đổi link Google News sang link gốc, dịch tiêu đề/đoạn trích, gắn loại tin (`k`) và nhãn thiết bị (`tg`), lọc chỉ giữ tin quay phim (`scripts/lib/classify.mjs`), tin điện ảnh chung vào `data/film/`. Chống trùng theo URL chuẩn hoá và mã tin `f` + 10 chữ số hex (băm URL). Mỗi tin giữ ngày đăng `p` và ngày gom `at`; tin đăng lâu trước khi gom được đánh dấu `old`. Sức khoẻ từng nguồn ở `data/feed/state.json` (`lastSuccessAt`, `lastAttemptAt`, `lastError`, `errorType`, `consecutiveFailures`, `recentStories`, `status`, `cooldownUntil`); lỗi có loại (network, timeout, http_429/403/404/5xx, invalid_feed, parse_error), thử lại 1 lần, tôn trọng Retry-After, nghỉ theo cấp số nhân (tối đa 24 giờ). Trang hiện ở Sources › Pipeline health.
 3. `scripts/festivals.mjs --if-stale` (6 giờ/lần): line-up, đề cử, giải từ Wikipedia/Wikidata, qua `scripts/lib/validate-festivals.mjs` (giữ bản cũ nếu dữ liệu mới hỏng/sụt).
-4. `scripts/build-indexes.mjs`: chỉ mục `id-map` và `search` (dưới).
+4. `scripts/build-indexes.mjs`: chỉ mục `id-map` và `search` (dưới); mặc định chỉ dựng lại tháng có file ngày đổi (`data/feed/index-cache.json`), `--full` dựng lại hết, `tests/test-indexes.mjs` kiểm tra hai cách cho cùng kết quả.
 5. `scripts/test-data.mjs`: kiểm tra dữ liệu (JSON hợp lệ, mã tin, ngày, trùng mã, `id-map` khớp `days/` hai chiều, `search/index.json` không liệt kê tháng không tồn tại và số tin khớp từng tháng, schema `search/*.json`, `dop-stats.json`, `festivals.json`). **Lỗi nghiêm trọng thì dừng, không lưu, không publish.**
 6. Lưu nhánh `data` (1 commit, `--force-with-lease`; dừng nếu số file `data/feed/days` giảm).
 7. Chỉ publish khi nội dung đọc được đổi (ngày, latest, chỉ mục, `dop-stats.json`, film, festivals), và chỉ sau khi `tests/check-js.mjs` và smoke test trên trang vừa dựng đều qua; lỗi thì dữ liệu vẫn được lưu nhưng trang không đổi.
 
 ## Deploy khi đẩy lên `main` (job `deploy`)
 
-Lấy dữ liệu nhánh `data` → dựng lại chỉ mục (`scripts/build-indexes.mjs`) → `scripts/test-data.mjs` → `tests/check-js.mjs` (cú pháp từng module, mọi tên import đều được export, module nào cũng nối tới `main.js`, danh sách cache của `sw.js` khớp `js/`) → dựng trang (`BUILD_ONLY=1 scripts/publish.sh`) → `tests/smoke.cjs` (Playwright: các trang chính, 1 `<h1>`, bộ lọc, Archive, Search, mở tin theo mã, Festivals, không cuộn ngang trên điện thoại, không lỗi JavaScript) → publish `gh-pages` → kiểm tra GitHub Pages phục vụ đúng phiên bản (`version.txt`). Bước nào lỗi thì job dừng và báo đỏ.
+Lấy dữ liệu nhánh `data` → dựng lại chỉ mục (`scripts/build-indexes.mjs`) → `scripts/test-data.mjs` → `tests/check-js.mjs` (cú pháp từng module, mọi tên import đều được export, module nào cũng nối tới `main.js`, danh sách cache của `sw.js` khớp `js/`) → dựng trang (`BUILD_ONLY=1 scripts/publish.sh`) → các test đơn vị (`tests/test-live.mjs`, `test-overrides.mjs`, `test-indexes.mjs`, `test-cluster.mjs`) → `tests/smoke.cjs` (Playwright: HTML tĩnh 1 `<h1>`, snapshot đúng thứ tự, không bản republisher, `?v=` và precache, các trang chính, 1 `<h1>` mỗi route, không tin chất lượng thấp ở đầu Home, không tràn ngang ở 360/390/768/1280 px, Tab có viền focus, bộ lọc, Archive, Search, mở tin theo mã, Festivals, không cuộn ngang trên điện thoại, không lỗi JavaScript) → publish `gh-pages` → kiểm tra GitHub Pages phục vụ đúng phiên bản (`version.txt`). Bước nào lỗi thì job dừng và báo đỏ.
 
 ## Phân loại (`scripts/lib/taxonomy.mjs`, tất cả tự động, ghi "auto" trên trang)
 
