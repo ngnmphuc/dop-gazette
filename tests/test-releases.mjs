@@ -18,7 +18,7 @@ const MONTH = `<div><a href="https://whentostream.com/streaming-january-2027/">J
 <h2 class="wp-block-heading">December 2, 2026</h2><div>${fig("la-bola-negra-2026", "La Bola Negra 2")}${fig("by-any-means-2026", "By Any Means 10")}</div><hr/>
 <h2 class="wp-block-heading">December 9, 2026</h2><div>${fig("hamnet-2025", "Hamnet")}</div>`;
 const FILM = {
-  "la-bola-negra-2026": { t: "La Bola Negra", c: "Director : Javier Calvo Cast : x PVOD Release Date : N/A SVOD Release Date : December 2, 2026 (Netflix)" },
+  "la-bola-negra-2026": { t: "La Bola Negra (2026)", c: "Director : Javier Calvo Cast : x PVOD Release Date : N/A SVOD Release Date : December 2, 2026 (Netflix)" },
   "by-any-means-2026": { t: "By Any Means", c: "Theater Date : October 3, 2026 PVOD Release Date : December 2, 2026 SVOD Release Date : N/A" },
 };
 const mv = (i, o) => `movies[${i}] = {id: ${o.id}, casing: '${o.casing || ""}', artworkurl: '', title_sort: '', title: '${o.title}', edition: '${o.edition || ""}', extended: '', title_keywords: '${o.kw}', studio: '${o.studio}', year: '${o.year}', yearend: '${o.year}', releasedate: '${o.date}', popularity: ${i}, width: 156, height: 198};`;
@@ -51,7 +51,12 @@ const server = http.createServer((req, res) => {
     const f = FILM[slug];
     return send(200, JSON.stringify(f ? [{ title: { rendered: f.t }, content: { rendered: "<p>" + f.c + "</p>" } }] : []));
   }
-  if (u.pathname === "/br/movies/releasedates.php") return send(200, u.searchParams.get("month") === "12" ? CAL : "<html></html>", "text/html");
+  if (u.pathname === "/br/movies/releasedates.php") {
+    // Windows-1252, as Blu-ray.com serves it: ’ is byte 0x92
+    const body = u.searchParams.get("month") === "12" ? CAL.replace("Nashville', kw", "Nashville', kw") + mv(9, { id: 9, title: "Demon\u2019s Apartment", kw: "Demons", studio: "x", year: 1985, date: "December 08, 2026" }) : "<html></html>";
+    const buf = Buffer.from([...body].map((ch) => (ch === "\u2019" ? 0x92 : ch.charCodeAt(0) & 0xff)));
+    res.writeHead(200, { "content-type": "text/html; charset=ISO-8859-1" }); return res.end(buf);
+  }
   send(404, "");
 });
 await new Promise((r) => server.listen(0, r));
@@ -67,7 +72,9 @@ const lb = j.vod.find((x) => x.t === "La Bola Negra"), ba = j.vod.find((x) => x.
 check(r.code === 0 && lb && lb.type === "SVOD" && lb.on === "Netflix" && lb.date === "2026-12-02", `subscription streaming with its service (${JSON.stringify(lb)})`);
 check(ba && ba.type === "PVOD" && ba.th === "2026-10-03", "digital rental/purchase, with the theatrical date");
 check(hm && hm.type === "" && hm.y === 2025, "a film whose page has no date keeps the monthly page's date, type unknown");
-check(j.disc.length === 2 && j.src.wts.ok && j.src.bluray.ok, `discs (${j.disc.length}) and sources recorded`);
+check(j.disc.length === 3 && j.src.wts.ok && j.src.bluray.ok, `discs (${j.disc.length}) and sources recorded`);
+check(j.disc.some((x) => x.t === "Demon\u2019s Apartment"), "a Windows-1252 page is decoded (Demon’s, not Demon�s)");
+check(lb && lb.t === "La Bola Negra" && lb.y === 2026, "the year in a page title goes to the year field");
 r = await run(["--if-stale"], "2026-12-05T18:00:00Z");
 check(/skipped/.test(r.out), "--if-stale skips a file 6 hours old");
 wtsDown = true;

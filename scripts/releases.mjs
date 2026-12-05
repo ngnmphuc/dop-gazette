@@ -21,7 +21,8 @@ const BR = process.env.RELEASES_BLURAY || "https://www.blu-ray.com";
 const DAY = 86400000, STALE_H = 12, DETAIL_MAX = 60, DETAIL_AGE = 5 * DAY;
 const rd = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return d; } };
 const prev = rd(OUT, null);
-if (argv.includes("--if-stale") && prev && NOW - Date.parse(prev.updatedAt || 0) < STALE_H * 3600000) {
+const V = 2; // bumped when the output changes: an older file is rebuilt at once
+if (argv.includes("--if-stale") && prev && prev.v === V && NOW - Date.parse(prev.updatedAt || 0) < STALE_H * 3600000) {
   console.log("Releases: fresh (" + prev.updatedAt + "), skipped");
   process.exit(0);
 }
@@ -30,7 +31,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function get(url, json) {
   const r = await fetch(url, { headers: { "User-Agent": UA, Accept: json ? "application/json" : "text/html" }, signal: AbortSignal.timeout(25000) });
   if (!r.ok) throw new Error("HTTP " + r.status + " " + url);
-  return json ? r.json() : r.text();
+  if (json) return r.json();
+  // Blu-ray.com serves Windows-1252 ("Demon’s" came out as "Demon�s" read as UTF-8)
+  const cs = (/charset=([\w-]+)/i.exec(r.headers.get("content-type") || "") || [])[1] || "utf-8";
+  const buf = await r.arrayBuffer();
+  try { return new TextDecoder(/^utf-?8$/i.test(cs) ? "utf-8" : cs, { fatal: /^utf-?8$/i.test(cs) }).decode(buf); } catch { return new TextDecoder("windows-1252").decode(buf); }
 }
 // The current month and the next two, in Vietnam time
 const vn = new Date(NOW + 7 * 3600000);
@@ -66,6 +71,9 @@ try {
   const seen = new Set();
   vod = listed.filter((x) => inWindow(x.date)).map((x) => {
     const c = cache.wts[x.slug] || {}, ty = titleFromSlug(x.slug);
+    // page titles carry the year: "Wildwood (2026)"
+    const pt = /^(.*?)\s*\((\d{4})\)\s*$/.exec(c.t || "");
+    if (pt) { c.t = pt[1]; ty.year = ty.year || +pt[2]; }
     const type = c.svod === x.date ? "SVOD" : c.pvod === x.date ? "PVOD" : "";
     return { date: x.date, t: c.t || x.title || ty.title, y: ty.year, type, on: type === "SVOD" ? c.on : "", th: c.th || "", u: WTS + "/" + x.slug + "/", img: x.img };
   }).filter((x) => { const k = x.date + "|" + x.u; if (seen.has(k)) return false; seen.add(k); return true; })
@@ -89,7 +97,7 @@ try {
 
 if (!vod && !disc) { console.error("Releases: both sources failed: " + errs.join("; ")); process.exit(1); }
 const out = {
-  v: 1, updatedAt: new Date(NOW).toISOString(), today,
+  v: V, updatedAt: new Date(NOW).toISOString(), today,
   src: { wts: { ok: !!vod, n: (vod || prev?.vod || []).length }, bluray: { ok: !!disc, n: (disc || prev?.disc || []).length } },
   vod: vod || prev?.vod || [], disc: disc || prev?.disc || [],
 };
