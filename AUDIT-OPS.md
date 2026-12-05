@@ -74,7 +74,7 @@ Jina Reader (circuit breakers in gather and reader), Google News rate limits (en
   no duplicate id or URL; id-map complete with no orphans; search lists 797 (33 republisher copies excluded on purpose).
 - Thumbnails: 266 stories without a picture, 247 of them from 29–30 Nov (before the retry chain); this week 49 of 358.
 - Incremental index = full rebuild (`tests/test-indexes.mjs`).
-- Backup: dispatched run after the fix — see §8. Restore test: full, month, day, story, config, dry run, all on temporary copies.
+- Backup: first successful run 47517724576 → Release `data-backup-2026-12-05` (`data-2026-12-05.tar.gz`, 919 kB, data `680c50c`, main `edaf064`, 7 days, 831 stories). That asset was downloaded and restored into a temporary directory: 831 stories over 7 days back, config restored, indexes rebuilt (831 stories, 2 months), `test-data` 0 errors. Production data untouched.
 
 ## 5. Pipeline reliability (history available: 4 Dec 16:25 – 5 Dec 11:06 UTC)
 
@@ -105,7 +105,7 @@ Commits (main): `e386cca` backup/restore + xss test · `591fe0a` code fingerprin
 
 Tests: before 340 passing checks (13 suites); after 421 (15 suites: + `test-backup.sh`, `xss.cjs`; `test-gather.mjs` now asserts). Smoke 242 → 250, pipeline 11 → 13.
 
-Deployment verification: see the deploy run of `2c9e84e` (summary below, filled after it ran).
+Deployment verification (deploy run 47516975277, commit `2c9e84e`, success): data tests, check-js (incl. workflow YAML scan), gather mock (15 assertions), pipeline 13/13, backup/restore, smoke (CLS 0.001 / 0.019 / 0.006 / 0.018 at 390/768/1024/1280 px; Checks and anomaly scenarios), xss all passed; GitHub Pages served the new `version.txt` on try 3; `tests/live.cjs` on https://ngnmphuc.github.io/dop-gazette/ passed (data files 200, last gather 0.5 h old, Watchlist 258 names, Search "Skyfall" 2 results over all 2 months / 798 stories, every route without an error, no JavaScript errors, no failed requests, no sideways scroll on a phone). The docs commit `edaf064` followed.
 
 ## 9. Remaining issues
 
