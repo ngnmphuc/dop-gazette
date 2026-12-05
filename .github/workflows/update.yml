@@ -91,6 +91,8 @@ jobs:
         run: node tests/test-cluster.mjs
       - name: Award watch (camera-prize nominees of festivals and awards under way join the watchlist)
         run: node tests/test-award-watch.mjs
+      - name: Release calendar test
+        run: node tests/test-releases.mjs
       - name: Gatherer against a local mock server (filters, dedup, rejected counts, thumbnail breaker; stop on failure)
         run: node scripts/test-gather.mjs
       - name: Pipeline test (gather-run failure paths on a local copy; stop on failure)

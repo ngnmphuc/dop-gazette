@@ -4,6 +4,6 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 git fetch -q origin data
-rm -rf data/feed data/film data/festivals.json data/festivals-cache.json
+rm -rf data/feed data/film data/festivals.json data/festivals-cache.json data/releases.json data/releases-cache.json
 git archive FETCH_HEAD | tar -x
 echo "Data from $(git log -1 --format='%h %cd' FETCH_HEAD)."

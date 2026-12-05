@@ -592,20 +592,6 @@
    "url": "https://www.asiapacificscreenawards.com/feed",
    "type": "film",
    "lang": "en"
-  },
-  {
-   "id": "tuoitre-vanhoa",
-   "name": "Tuổi Trẻ (Văn hóa)",
-   "url": "https://tuoitre.vn/rss/van-hoa.rss",
-   "type": "film",
-   "lang": "vi"
-  },
-  {
-   "id": "thanhnien-giaitri",
-   "name": "Thanh Niên (Giải trí)",
-   "url": "https://thanhnien.vn/rss/giai-tri.rss",
-   "type": "film",
-   "lang": "vi"
   }
  ],
  "siteSearches": [

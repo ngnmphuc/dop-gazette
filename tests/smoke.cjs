@@ -123,6 +123,30 @@ server.listen(0, async () => {
       await p.keyboard.press("Escape");
       overrides.delete("/data/feed/latest.json"); await go("home", 300); await p.reload(); await p.waitForTimeout(800);
     }
+    // Releases page (6 Dec 2026): streaming and disc dates by day from data/releases.json, tabs and filters, a film of
+    // the festival line-ups marked
+    {
+      const fest = JSON.parse(fs.readFileSync(path.join(ROOT, "data/festivals.json"), "utf8"));
+      const ff = (fest.festivals || []).flatMap((e) => (e.films || []).map((f) => f.t)).find(Boolean) || "Fixture Festival Film";
+      const d0 = new Date(Date.now() + 7 * 3600000), day = (k) => new Date(d0.getTime() + k * 86400000).toISOString().slice(0, 10);
+      const rel = { v: 1, updatedAt: new Date().toISOString(), today: day(0), src: { wts: { ok: true, n: 3 }, bluray: { ok: true, n: 2 } },
+        vod: [{ date: day(1), t: ff, y: 2026, type: "SVOD", on: "Netflix", th: "", u: "https://whentostream.com/x-2026/", img: "" }, { date: day(3), t: "Smoke Digital Film", y: 2026, type: "PVOD", on: "", th: day(-30), u: "https://whentostream.com/y-2026/", img: "" }, { date: day(-2), t: "Smoke Past Film", y: 2026, type: "SVOD", on: "Max", th: "", u: "https://whentostream.com/z-2026/", img: "" }],
+        disc: [{ date: day(2), t: "Smoke Classic", y: 1975, fmt: ["4K", "Blu-ray"], ed: ["DigiPack"], studio: "Criterion", u: "https://www.blu-ray.com/movies/Smoke-Blu-ray/1/" }, { date: day(4), t: "Smoke New Film", y: 2026, fmt: ["Blu-ray"], ed: [], studio: "A24", u: "https://www.blu-ray.com/movies/Smoke2-Blu-ray/2/" }] };
+      overrides.set("/data/releases.json", JSON.stringify(rel));
+      await go("releases", 300); await p.reload(); await p.waitForTimeout(2200);
+      const r1 = await p.evaluate(() => ({ nav: !!document.querySelector('#navIn a[href="#releases"][aria-current="page"]'), rows: [...document.querySelectorAll("#relBox > .rl-list .rl-t")].map((x) => x.textContent), heads: [...document.querySelectorAll("#relBox .dayh")].map((x) => x.textContent), past: (document.querySelector("#relBox .rl-past summary") || {}).textContent || "", svod: [...document.querySelectorAll("#relBox .rl-k")].map((x) => x.textContent).join("|"), fest: document.querySelectorAll("#relBox a.rl-f").length }));
+      check(r1.nav && r1.rows.length === 2 && /^Tomorrow · /.test(r1.heads[0]) && /last 7 days \(1\)/.test(r1.past) && /Streaming · Netflix/.test(r1.svod) && /Digital \(rent\/buy\)/.test(r1.svod), `Releases: upcoming streaming dates by day, past week folded (${r1.rows.join(" | ")}; ${r1.heads.join(" | ")})`);
+      check(r1.fest >= 1, `Releases: a film of the festival line-ups links its festival ("${ff}")`);
+      await p.click('[data-reltab="disc"]'); await p.waitForTimeout(300);
+      const r2 = await p.evaluate(() => ({ rows: [...document.querySelectorAll("#relBox > .rl-list .rl-t")].map((x) => x.textContent), k4: document.querySelectorAll("#relBox .rl-k.k4").length }));
+      check(r2.rows.length === 2 && r2.k4 === 1, `Releases: Blu-ray & 4K tab (${r2.rows.join(" | ")})`);
+      await p.click('[data-relf="catalog"]'); await p.waitForTimeout(300);
+      check(await p.evaluate(() => [...document.querySelectorAll("#relBox > .rl-list .rl-t")].map((x) => x.textContent).join() === "Smoke Classic 1975"), "Releases: the restorations filter keeps older films");
+      overrides.set("/data/releases.json", "{bad");
+      await p.reload(); await p.waitForTimeout(4500);
+      check(await p.evaluate(() => /could not be loaded/.test(document.getElementById("relBox").textContent) && !!document.getElementById("relRetry")), "Releases: a broken file says so, with Retry");
+      overrides.delete("/data/releases.json"); await go("home", 300); await p.reload(); await p.waitForTimeout(800);
+    }
     // Keyboard: Tab reaches the main navigation with a visible focus ring; "/" opens Search
     await go("home", 1000);
     await p.evaluate(() => document.activeElement && document.activeElement.blur());
@@ -232,7 +256,7 @@ server.listen(0, async () => {
     // Navigation: Home, Festivals & Awards, Watchlist, Videos, Podcasts; Home's sub tabs in their order
     await go("home", 900);
     const navs = await p.evaluate(() => ({ nav: [...document.querySelectorAll("#navIn a")].map((a) => a.textContent).join("|"), pills: [...document.querySelectorAll("#homePills a")].map((a) => a.firstChild.textContent).join("|") }));
-    check(navs.nav === "Home|Trending Films|Festivals & Awards|Watchlist|Videos|Podcasts", `main navigation: ${navs.nav}`);
+    check(navs.nav === "Home|Trending Films|Festivals & Awards|Releases|Watchlist|Videos|Podcasts", `main navigation: ${navs.nav}`);
     check(navs.pills === "Cinematography|Film News|Interviews|BTS|Masterclass|Analysis|Film Projects|Tech|Crafts", `Home sub tabs: ${navs.pills}`);
     // Home front: the cinematography stream only (the film press has its own tab), nothing from other pages
     const hm = await p.evaluate(() => ({ n: document.querySelectorAll("#homeList .it").length, film: !!document.querySelector("#hero .fzp, #subs .fzp, #homeList .fzp, #hCraftList .fzp"), other: !!document.querySelector("#v-home #festHome, #v-home #wlHome, #v-home #sections, #v-home #rankList") }));
@@ -606,7 +630,7 @@ server.listen(0, async () => {
         check(await vp.evaluate(() => !document.querySelector("#trendH button, #trendH .tip") && !/stories the most outlets/i.test(document.getElementById("trendH").textContent)), `[${width}] "Trending now" has no (i) explanation`);
         check(await vp.evaluate(() => [...document.querySelectorAll("#v-home .trn a")].every((a) => getComputedStyle(a).color !== "rgb(0, 0, 238)")), `[${width}] "Also covered by" links are styled`);
         check(await vp.evaluate(() => [...document.querySelectorAll("#v-home .gen")].every((g) => getComputedStyle(g).position === "absolute")), `[${width}] drawn thumbnails are styled`);
-        for (const r of ["home", "films", "festivals", "watchlist", "videos", "podcasts", "search", "archive", "saved", "sources"]) {
+        for (const r of ["home", "films", "festivals", "releases", "watchlist", "videos", "podcasts", "search", "archive", "saved", "sources"]) {
           await vgo(r, r === "films" || r === "festivals" ? 2200 : 1100);
           const bad = await vp.evaluate(() => (document.querySelector("main") || document.body).innerText.match(/.{0,24}\b(undefined|NaN)\b.{0,12}/));
           check(!bad, `[${width}] #${r} prints no undefined/NaN${bad ? " (" + bad[0] + ")" : ""}`);

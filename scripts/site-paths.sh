@@ -3,7 +3,7 @@
 # tell whether the live site already serves the current data AND the current code, and republish when an earlier
 # publish failed or a deploy from main never ran (a pending push run can be replaced in the "gazette" queue by a
 # newer gather run: the code then reaches the site with that run instead of waiting for the next data change).
-SITE_PATHS=(data/feed/index.json data/feed/days data/feed/latest.json data/feed/search data/feed/id-map data/feed/dop-stats.json data/feed/offfront.json data/feed/topics.json data/film data/festivals.json data/live.json)
+SITE_PATHS=(data/feed/index.json data/feed/days data/feed/latest.json data/feed/search data/feed/id-map data/feed/dop-stats.json data/feed/offfront.json data/feed/topics.json data/film data/festivals.json data/live.json data/releases.json)
 CODE_PATHS=(index.html sw.js manifest.webmanifest robots.txt sitemap.xml css js vendor icons data/watchlist.json data/event-times.json scripts/publish.sh scripts/build-rss.mjs scripts/build-static.mjs scripts/site-paths.sh)
 # (paths that do not exist yet, like data/live.json before the first ceremony window, are skipped)
 site_hash() { local p have=(); for p in "${SITE_PATHS[@]}"; do [ -e "$p" ] && have+=("$p"); done; find "${have[@]}" -type f -name '*.json' | LC_ALL=C sort | xargs -r sha1sum | sha1sum | cut -c1-40; }

@@ -1,0 +1,80 @@
+// Release calendar test (CI): node tests/test-releases.mjs
+// scripts/releases.mjs against a local server that answers like When To Stream (monthly pages, film pages) and
+// Blu-ray.com (release calendar): dates and types read right, editions of one film merged, TV seasons and concerts
+// left out, a failed source keeps the previous list, --if-stale skips a fresh file.
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import http from "node:http";
+import { execFile } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { parseWtsMonth, parseBluray, groupDiscs, titleFromSlug } from "../scripts/lib/releases.mjs";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const fails = [];
+const check = (ok, msg) => { console.log((ok ? "  ok   " : "  FAIL ") + msg); if (!ok) fails.push(msg); };
+const fig = (slug, title) => `<figure class="wp-block-image"><a href="https://whentostream.com/${slug}/"><img loading="lazy" width="640" height="960" data-image-title="${title}" src="https://i0.wp.com/whentostream.com/wp-content/uploads/2026/12/${slug}.jpg?w=640&amp;ssl=1" alt="" /></a></figure>`;
+const MONTH = `<div><a href="https://whentostream.com/streaming-january-2027/">January 2027 &gt;</a></div>
+<h2 class="wp-block-heading">December 2, 2026</h2><div>${fig("la-bola-negra-2026", "La Bola Negra 2")}${fig("by-any-means-2026", "By Any Means 10")}</div><hr/>
+<h2 class="wp-block-heading">December 9, 2026</h2><div>${fig("hamnet-2025", "Hamnet")}</div>`;
+const FILM = {
+  "la-bola-negra-2026": { t: "La Bola Negra", c: "Director : Javier Calvo Cast : x PVOD Release Date : N/A SVOD Release Date : December 2, 2026 (Netflix)" },
+  "by-any-means-2026": { t: "By Any Means", c: "Theater Date : October 3, 2026 PVOD Release Date : December 2, 2026 SVOD Release Date : N/A" },
+};
+const mv = (i, o) => `movies[${i}] = {id: ${o.id}, casing: '${o.casing || ""}', artworkurl: '', title_sort: '', title: '${o.title}', edition: '${o.edition || ""}', extended: '', title_keywords: '${o.kw}', studio: '${o.studio}', year: '${o.year}', yearend: '${o.year}', releasedate: '${o.date}', popularity: ${i}, width: 156, height: 198};`;
+const CAL = "<script>function init() { " + [
+  { id: 1, title: "Nashville 4K", kw: "Nashville-4K", studio: "Criterion", year: 1975, date: "December 08, 2026", casing: "DigiPack" },
+  { id: 2, title: "Nashville", kw: "Nashville", studio: "Criterion", year: 1975, date: "December 08, 2026" },
+  { id: 3, title: "The Bear: Season 4", kw: "The-Bear-Season-4", studio: "Disney", year: 2026, date: "December 08, 2026" },
+  { id: 4, title: "Taylor Swift: The Eras Tour", kw: "Eras", studio: "x", year: 2026, date: "December 15, 2026" },
+  { id: 5, title: "Pan\\'s Labyrinth 4K", kw: "Pans-Labyrinth-4K", studio: "Cineverse", year: 2006, date: "December 01, 2026", casing: "SteelBook", edition: "20th Anniversary" },
+].map((o, i) => mv(i, o)).join(" ") + " }</script>";
+
+// Parsers
+const L = parseWtsMonth(MONTH);
+check(L.length === 3 && L[0].date === "2026-12-02" && L[0].slug === "la-bola-negra-2026" && L[0].title === "La Bola Negra" && L[2].date === "2026-12-09" && /^https:\/\/i0\.wp\.com\//.test(L[0].img), `monthly page: dates, film links and titles (${L.map((x) => x.date + " " + x.slug).join(", ")})`);
+check(titleFromSlug("la-bola-negra-2026").title === "La Bola Negra" && titleFromSlug("la-bola-negra-2026").year === 2026, "a title from a page slug");
+const B = parseBluray(CAL);
+check(B.length === 5 && B[4].title === "Pan's Labyrinth 4K" && B[0].date === "2026-12-08", `Blu-ray calendar objects read (${B.length})`);
+const G = groupDiscs(B);
+check(G.length === 2 && G.some((g) => g.t === "Nashville" && g.fmt.join() === "4K,Blu-ray" && g.ed.includes("DigiPack")), `editions of one film merge; seasons and concerts left out (${G.map((g) => g.t + " [" + g.fmt + "]").join("; ")})`);
+
+// The script against a local server
+let wtsDown = false;
+const server = http.createServer((req, res) => {
+  const u = new URL(req.url, "http://x");
+  const send = (code, body, type = "application/json") => { res.writeHead(code, { "content-type": type }); res.end(body); };
+  if (u.pathname === "/wts/wp-json/wp/v2/pages") {
+    if (wtsDown) return send(503, "{}");
+    const slug = u.searchParams.get("slug");
+    if (/^streaming-/.test(slug)) return send(200, JSON.stringify(slug === "streaming-december-2026" ? [{ content: { rendered: MONTH } }] : []));
+    const f = FILM[slug];
+    return send(200, JSON.stringify(f ? [{ title: { rendered: f.t }, content: { rendered: "<p>" + f.c + "</p>" } }] : []));
+  }
+  if (u.pathname === "/br/movies/releasedates.php") return send(200, u.searchParams.get("month") === "12" ? CAL : "<html></html>", "text/html");
+  send(404, "");
+});
+await new Promise((r) => server.listen(0, r));
+const base = "http://127.0.0.1:" + server.address().port;
+const W = fs.mkdtempSync(path.join(os.tmpdir(), "releases-"));
+fs.mkdirSync(path.join(W, "data"));
+const run = (args = [], now = "2026-12-05T12:00:00Z") => new Promise((resolve) => execFile(process.execPath, [path.join(ROOT, "scripts/releases.mjs"), "--root", W, "--now", now, ...args], { env: { ...process.env, RELEASES_WTS: base + "/wts", RELEASES_BLURAY: base + "/br" } }, (err, out, er) => resolve({ code: err ? err.code || 1 : 0, out: out + er })));
+const read = () => JSON.parse(fs.readFileSync(path.join(W, "data/releases.json"), "utf8"));
+
+let r = await run();
+let j = read();
+const lb = j.vod.find((x) => x.t === "La Bola Negra"), ba = j.vod.find((x) => x.t === "By Any Means"), hm = j.vod.find((x) => /^Hamnet/.test(x.t));
+check(r.code === 0 && lb && lb.type === "SVOD" && lb.on === "Netflix" && lb.date === "2026-12-02", `subscription streaming with its service (${JSON.stringify(lb)})`);
+check(ba && ba.type === "PVOD" && ba.th === "2026-10-03", "digital rental/purchase, with the theatrical date");
+check(hm && hm.type === "" && hm.y === 2025, "a film whose page has no date keeps the monthly page's date, type unknown");
+check(j.disc.length === 2 && j.src.wts.ok && j.src.bluray.ok, `discs (${j.disc.length}) and sources recorded`);
+r = await run(["--if-stale"], "2026-12-05T18:00:00Z");
+check(/skipped/.test(r.out), "--if-stale skips a file 6 hours old");
+wtsDown = true;
+r = await run([], "2026-12-06T12:00:00Z");
+j = read();
+check(r.code === 0 && j.vod.length === 3 && !j.src.wts.ok && j.src.bluray.ok, "When To Stream down: the previous streaming list is kept, discs updated");
+fs.rmSync(W, { recursive: true, force: true });
+server.close();
+console.log(fails.length ? `Releases test: ${fails.length} failures` : "Releases test: all passed");
+process.exit(fails.length ? 1 : 0);

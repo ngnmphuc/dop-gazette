@@ -19,6 +19,8 @@ node scripts/build-rss.mjs "$SITE"
 # Share pages (s/<id>, dop/<slug>, film/<slug>), sitemap.xml, and the newest stories as plain links in index.html
 node scripts/build-static.mjs "$SITE"
 # Live award results: an empty file until the first ceremony window (the page always asks for it)
+[ -f "$SITE/data/releases.json" ] || echo '{"v":1,"updatedAt":null,"vod":[],"disc":[]}' > "$SITE/data/releases.json"
+rm -f "$SITE/data/releases-cache.json"
 [ -f "$SITE/data/live.json" ] || echo '{"v":1,"updatedAt":null,"live":false,"events":[]}' > "$SITE/data/live.json"
 # Film press archive index: an empty one until the first gather run writes data/film/days (the page always asks for it)
 [ -f "$SITE/data/film/index.json" ] || { mkdir -p "$SITE/data/film"; echo '{"v":1,"updatedAt":null,"keepDays":365,"total":0,"days":[]}' > "$SITE/data/film/index.json"; }

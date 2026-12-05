@@ -153,3 +153,9 @@ Film press (`data/film`) dùng luật `filmNews` như trước đợt nâng cấ
 - `scripts/lib/classify.mjs` `screenStored(x, trust)`: `screen()` trên tiêu đề gốc; nếu chỉ thiếu tín hiệu ("no cinematography signal") và có `te`, chấm lại trên bản dịch. Lý do loại khác (chính trị, social prompt, another craft…) giữ nguyên.
 - `scripts/gather.mjs` `translateItems`: `badTranslation` (không có chữ, hoặc "en" cho tiêu đề không Latin / không đổi chữ) → `trn` +1, thử lại lượt sau; lần thứ 3 thì `tr` = ngôn ngữ gốc, không dịch nữa. `trn` được vá vào file ngày.
 - `scripts/lib/cluster.mjs`: tiêu đề CJK liên kết khi mỗi bên ≥6 cặp ký tự và Jaccard cặp ký tự ≥0,6.
+
+## Releases (`scripts/releases.mjs`, 6/12/2026)
+
+- Công đoạn "releases" trong `gather-run.sh` (sau festivals, không chạy ở lượt live): `node scripts/releases.mjs --if-stale` (12 giờ), timeout 120 s, lỗi thì khôi phục `data/releases.json` + `data/releases-cache.json` cũ.
+- `scripts/lib/releases.mjs`: `parseWtsMonth` (tiêu đề ngày `<h2>` + ảnh link tới trang phim), `parseBluray` (object `movies[i] = {…}`), `groupDiscs`, `titleFromSlug`. Test: `tests/test-releases.mjs` (server giả, cả hai nguồn, nguồn lỗi giữ danh sách cũ, `--if-stale`).
+- `publish.sh` ghi `releases.json` rỗng khi chưa có, không đưa `releases-cache.json` lên site.
