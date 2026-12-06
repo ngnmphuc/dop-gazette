@@ -1,0 +1,53 @@
+{
+ "v": 1,
+ "updatedAt": "2026-12-06T16:01:05.446Z",
+ "live": true,
+ "events": [
+  {
+   "id": "bifa",
+   "name": "British Independent Film Awards",
+   "year": 2026,
+   "start": "2026-12-06",
+   "end": "2026-12-06",
+   "official": "https://www.bifa.film/",
+   "state": "live",
+   "trusted": false,
+   "winners": {
+    "Best British Independent Film": {
+     "t": "I See Buildings Fall like Lightning",
+     "who": "Clio Barnard, Enda Walsh, Tracy O'Riordan",
+     "by": "official",
+     "src": "bifa.film",
+     "at": "2026-12-05T12:05:42.938Z"
+    }
+   },
+   "sources": [
+    {
+     "u": "https://www.bifa.film/",
+     "kind": "official",
+     "ok": true
+    },
+    {
+     "u": "https://www.bifa.film/awards/2026/winners-nominations/",
+     "kind": "official",
+     "ok": true
+    },
+    {
+     "u": "https://www.bifa.film/news/bifa-2026-craft-award-winners-announced/",
+     "kind": "official",
+     "ok": true
+    },
+    {
+     "u": "https://awardswatch.com/i-see-buildings-fall-like-lightning-savage-house-top-2026-british-independent-film-awards-bifa-craft-winners/",
+     "kind": "press",
+     "ok": true
+    },
+    {
+     "u": "https://deadline.com/2021/11/bifa-craft-winners-global-briefs-1234876824/",
+     "kind": "press",
+     "ok": true
+    }
+   ]
+  }
+ ]
+}

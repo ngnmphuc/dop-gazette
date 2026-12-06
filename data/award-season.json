@@ -1,0 +1,93 @@
+{
+  "v": 1,
+  "note": "Optional dated announcements (nominations, shortlists, longlists, winners) that the press calendars publish; add a date only from a published source. Alerts work without it for every body of config/festivals.json, every year (scripts/lib/alerts.mjs): these dates only make the gatherer search for an announcement on its day and add ceremony days festivals.json does not know yet.",
+  "src": "https://www.cined.com/awards-season-2026-27-for-cinematographers-every-key-date-from-bifa-to-the-oscars/",
+  "events": [
+    {
+      "id": "bifa",
+      "name": "BIFA",
+      "phase": "winners",
+      "date": "2026-11-24",
+      "what": "craft category winners"
+    },
+    {
+      "id": "bifa",
+      "name": "BIFA",
+      "phase": "winners",
+      "date": "2026-12-06"
+    },
+    {
+      "id": "golden-globes",
+      "name": "Golden Globes",
+      "phase": "nominations",
+      "date": "2026-12-07",
+      "time": "2026-12-07T13:00:00Z"
+    },
+    {
+      "id": "oscars",
+      "name": "Oscars",
+      "phase": "shortlist",
+      "date": "2026-12-15"
+    },
+    {
+      "id": "bafta",
+      "name": "BAFTA",
+      "phase": "longlist",
+      "date": "2027-01-07"
+    },
+    {
+      "id": "asc",
+      "name": "ASC Awards",
+      "phase": "nominations",
+      "date": "2027-01-09"
+    },
+    {
+      "id": "golden-globes",
+      "name": "Golden Globes",
+      "phase": "winners",
+      "date": "2027-01-10"
+    },
+    {
+      "id": "efa",
+      "name": "European Film Awards",
+      "phase": "winners",
+      "date": "2027-01-16"
+    },
+    {
+      "id": "bafta",
+      "name": "BAFTA",
+      "phase": "nominations",
+      "date": "2027-01-19"
+    },
+    {
+      "id": "oscars",
+      "name": "Oscars",
+      "phase": "nominations",
+      "date": "2027-01-21"
+    },
+    {
+      "id": "bsc",
+      "name": "BSC Awards",
+      "phase": "winners",
+      "date": "2027-02-06"
+    },
+    {
+      "id": "bafta",
+      "name": "BAFTA",
+      "phase": "winners",
+      "date": "2027-02-21"
+    },
+    {
+      "id": "asc",
+      "name": "ASC Awards",
+      "phase": "winners",
+      "date": "2027-03-07"
+    },
+    {
+      "id": "oscars",
+      "name": "Oscars",
+      "phase": "winners",
+      "date": "2027-03-14"
+    }
+  ]
+}
