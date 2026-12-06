@@ -121,9 +121,10 @@ function filmFacts(wp,t,year,tv){
   var first=fi.rel?{d:fi.rel,c:((fi.rels||[]).filter(function(r){return r.d===fi.rel})[0]||{}).c||""}:(fi.rels||[]).slice().sort(function(a,b){return a.d<b.d?-1:1})[0];
   if(first&&first.d!==fi.th)rl.push("<span><em>First release</em> "+rd(first.d)+(first.c?" · "+esc(first.c):"")+"</span>");
   if(fi.th)rl.push("<span><em>Theatrical (US)</em> "+rd(fi.th)+"</span>");
-  if(fi.pvod)rl.push("<span><em>VOD</em> "+rd(fi.pvod)+"</span>");
-  if(fi.svod)rl.push("<span><em>Streaming</em> "+rd(fi.svod)+(fi.on?" · "+esc(fi.on):"")+"</span>");
   if(!rl.length)rl.push("<span><em>First release</em> "+TBA+"</span>");
+  // VOD and Streaming always listed: TBA until a date is known (6 Dec 2026)
+  rl.push("<span><em>VOD</em> "+(fi.pvod?rd(fi.pvod):TBA)+"</span>");
+  rl.push("<span><em>Streaming</em> "+(fi.svod?rd(fi.svod)+(fi.on?" · "+esc(fi.on):""):TBA)+"</span>");
   // Release dates by country (Wikidata), the earliest first
   var rels=rl.length?'<div class="fx rel">'+rl.join("")+(fi.wts?'<a class="fx-src" href="https://whentostream.com/'+esc(fi.wts)+'" target="_blank" rel="noopener noreferrer">When To Stream ›</a>':"")+"</div>":"";
   // What the Wikipedia article names, sorted into camera, lenses and negative (film stock, gauge or format)
