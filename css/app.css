@@ -79,6 +79,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .u-l{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;min-width:0;flex:1 1 auto}
 .u-l b{color:var(--ink);font-weight:600}
 @media (max-width:699px){.util .wrap{flex-wrap:nowrap;align-items:center}.u-r{flex:none}}
+/* One line at every width: the buttons on the right never push the row onto two lines while the page fills (layout shift) */
+@media (min-width:700px){.util .wrap{flex-wrap:nowrap}.u-r{flex:none}.u-l{flex-wrap:nowrap;overflow:hidden;white-space:nowrap}}
 .thm{background:none;border:1px solid var(--line);border-radius:999px;color:var(--mute);font:600 12px/1 var(--f-body);padding:5px 10px;cursor:pointer}
 .thm::before{content:"\263E\00a0";color:var(--ink)}
 .thm[aria-pressed="false"]::before{content:"\2600\00a0"}

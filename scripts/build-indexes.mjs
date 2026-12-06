@@ -14,7 +14,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { researchTags, relevanceOf, sourceIndex, tierOf, confidenceOf, REVIEW_BELOW } from "./lib/taxonomy.mjs";
 import { loadOverrides, overrideOf, applyOverride } from "./lib/overrides.mjs";
-import { screenStored, syndicated } from "./lib/classify.mjs";
+import { screenStored, syndicated, filmGate } from "./lib/classify.mjs";
 
 // INDEX_ROOT: another copy of the repository (tests)
 const ROOT = process.env.INDEX_ROOT ? path.resolve(process.env.INDEX_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -176,13 +176,20 @@ export async function buildIndexes({ full = false } = {}) {
       const g = screenStored(x);
       if (!g.ok) off[x.id] = g.why;
     }
-    // film: republisher copies in the film press stream (hidden from the Film press tab); film-press videos and
-    // episodes also need the cinematography gate for Videos and Podcasts
+    // film: film press stories hidden from the Film press tab, Film News, Trending and the alerts: republisher copies
+    // and what the film press gate (classify.mjs filmGate, 6 Dec 2026) keeps out (sport, music, politics, gossip,
+    // TV-only news, click lists, database pages, promotions), over the latest list and the day files of 30 days.
+    // Film-press videos and episodes also need the cinematography gate for Videos and Podcasts.
     const film = {};
-    for (const x of await read(path.join(ROOT, "data", "film", "latest.json"))) {
-      if (!x || typeof x.id !== "string") continue;
+    const filmDays = [];
+    try { for (const f of await fs.readdir(path.join(ROOT, "data", "film", "days"))) if (/^\d{4}-\d{2}-\d{2}\.json$/.test(f) && Date.parse(f.slice(0, 10) + "T00:00:00Z") >= since) filmDays.push(...(await read(path.join(ROOT, "data", "film", "days", f)))); } catch {}
+    const seenFilm = new Set();
+    for (const x of [...(await read(path.join(ROOT, "data", "film", "latest.json"))), ...filmDays]) {
+      if (!x || typeof x.id !== "string" || seenFilm.has(x.id)) continue;
+      seenFilm.add(x.id);
       if (syndicated(x.d, x.s)) { film[x.id] = off[x.id] = "republisher"; continue; }
-      // The Film press tab keeps the film stream as gathered (no film-mode re-screening since 5 Dec, 16:40)
+      const fg = filmGate(x);
+      if (!fg.ok) film[x.id] = fg.why;
       if (x.m !== "v" && x.m !== "a") continue;
       const g = screenStored(x, "film");
       if (!g.ok) off[x.id] = g.why;

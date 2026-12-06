@@ -55,6 +55,8 @@ const stories = [
   st("b1", "BAFTA nominations announced", RECENT_H + 5, { fz: 1 }),
 ];
 const out = buildAlerts({ bodies, stories, now, offFilm: new Set(["r1"]) });
+const sd = buildAlerts({ bodies, stories: [st("s1", "“The Invite,” “Josephine” and More Sundance Institute–Supported Projects Nominated for 2027 Film Independent Spirit Awards", 3)], now });
+check(sd.length === 1 && sd[0].id === "spirit", `an awards body before a festival named in the same headline (${sd.map((a) => a.key)})`);
 const gg = out.find((a) => a.id === "golden-globes");
 check(out.length === 1 && gg && gg.phase === "nominations" && gg.label === "Golden Globes · Nominations", `one alert under way (${out.map((a) => a.key).join(", ")})`);
 check(gg && gg.stories.map((s) => s.id).join() === "a2,a3,a1", `stories: cinematography in the headline first, then the newest; last year's, republished copies left out (${gg && gg.stories.map((s) => s.id)})`);

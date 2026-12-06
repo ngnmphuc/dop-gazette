@@ -14,11 +14,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { norm, hash, clip, canonUrl, cleanUrl, hostOf, titleKey, readJSON, writeLines, writePretty, vnDay, isoOrNull, urlDate, pool, rotate, sleep } from "./lib/util.mjs";
 import { parseFeed, looksLikeFeed, bingTarget, googleTarget, stripSourceSuffix, fmtDuration, httpsImage, metaImage, bodyImage, feedLinks, htmlLang } from "./lib/feed.mjs";
-import { KIND_V, hasStrong, hasFilm, kindOf, isPromo, isCinePodcast, nameMatcher, langOf, hintLocale, localeFor, hasSociety, junkTitle, junkUrl, FILM_DOMAINS, techTags, techStrong, isDeal, craftWords, isCineShow, RULES, FR, ruleAdjust, screen, NAME_CONTEXT } from "./lib/classify.mjs";
+import { KIND_V, hasStrong, hasFilm, kindOf, isPromo, isCinePodcast, nameMatcher, langOf, hintLocale, localeFor, hasSociety, junkTitle, junkUrl, FILM_DOMAINS, techTags, techStrong, isDeal, craftWords, isCineShow, RULES, FR, ruleAdjust, screen, NAME_CONTEXT, filmGate } from "./lib/classify.mjs";
 import { loadOverrides, overrideOf, applyOverride } from "./lib/overrides.mjs";
 import { clusterStories } from "./lib/cluster.mjs";
 import { sourceIndex, tierOf } from "./lib/taxonomy.mjs";
-import { bodiesOf, alertQueries } from "./lib/alerts.mjs";
+import { bodiesOf, alertQueries, aliasOf } from "./lib/alerts.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const P = (...a) => path.join(ROOT, ...a);
@@ -49,6 +49,7 @@ const state = await readJSON(P("data", "feed", "state.json"), {});
 // Awards alerts: the festivals and awards bodies followed, their closing days, dated announcements (scripts/lib/alerts.mjs)
 const AW_SEASON = await readJSON(P("data", "award-season.json"), {});
 const AW_BODIES = bodiesOf(await readJSON(P("config", "festivals.json"), {}), await readJSON(P("data", "festivals.json"), {}), AW_SEASON);
+const AW_LABEL = new Map(AW_BODIES.map((b) => ["Awards: " + b.short, b]));
 state.cur ||= {};
 state.feeds ||= {};
 state.eng ||= {};
@@ -755,6 +756,11 @@ function filmNews(r, pt) {
   if (!site && r.via !== "rss" && r.via !== "yt" && r.via !== "pod") return false;
   if (String(r.feed || "").startsWith("auto-") || /photograph/i.test(r.src || "")) return false; // stills photography shows
   if (pt && NOW_MS - pt > FILM_DAYS * DAY) return false;
+  // Awards searches: the headline names the festival or awards body searched ("Rotterdam" alone brings football)
+  if (/^Awards: /.test(String(r.feed || ""))) { const b = AW_LABEL.get(r.feed), a = b && aliasOf(b); if (!a || !a.test(r.title)) return false; }
+  // The film press gate (classify.mjs filmGate): cinema news only, no sport, music, politics, gossip, TV-only
+  // news, click lists, database pages or promotions
+  if (!filmGate({ t: r.title, d: r.dom, m: r.via === "pod" || r.via === "itunes" ? "a" : "" }).ok) return false;
   return site || hasFilm(r.title + " " + (r.desc || ""));
 }
 const rawBy = {};

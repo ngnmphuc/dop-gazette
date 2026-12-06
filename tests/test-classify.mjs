@@ -1,6 +1,6 @@
 // The cinematography gate (scripts/lib/classify.mjs screen(), syndicated(), kindOf()) on real headlines that
 // leaked or were wrongly kept in December 2026. Run in CI: node tests/test-classify.mjs
-import { screen, screenStored, syndicated, kindOf } from "../scripts/lib/classify.mjs";
+import { screen, screenStored, syndicated, kindOf, filmGate } from "../scripts/lib/classify.mjs";
 
 let fail = 0, n = 0;
 const check = (ok, what) => { n++; console.log((ok ? "  ok   " : "  FAIL ") + what); if (!ok) fail++; };
@@ -101,6 +101,41 @@ for (const [t, want, m, d] of [
   ["Lily Collins to Star in Biopic as Crew Shoots ‘Golightly’ in Paris", "News"],
   ["Jörgen Persson, Cinematographer on ‘Pelle the Conqueror,’ ‘A Swedish Love Story’ and ‘The House of the Spirits,’ Dies at 90", "News"],
 ]) check(K(t, d || "", m || "text") === want, `kind: "${t.slice(0, 60)}" → ${want} (got ${K(t, d || "", m || "text")})`);
+
+// Film press gate (6 Dec 2026): film and series news kept; sport, music, politics, private life, gossip, reality/talk shows, click
+// lists, database pages and promotions out. [headline, domain, kept?]
+for (const [t, d, want] of [
+  ["Steven Spielberg to Direct 'Heart in Winter' From Paul Thomas Anderson", "hollywoodreporter.com", true],
+  ["Wes Anderson Casts Josh Finan In Next Movie", "deadline.com", true],
+  ["Emma D’Arcy Joins Zendaya in Alex Garland’s Untitled Sci-Fi Film at A24 (EXCLUSIVE)", "variety.com", true],
+  ["‘Violent Night 2’ Scares Up $950K Previews; ‘Hunger Games’ To Win Weekend With $20M+ – Box Office", "deadline.com", true],
+  ["‘The Odyssey’ Earns Record Breaking 19 Nominations To Lead Critic Choice Awards", "deadline.com", true],
+  ["Michael Caine Dies: Sandra Bullock, Mike Myers, Muppets Pay Tribute", "variety.com", true],
+  ["‘Alias Rukmini’ movie review: Nithiin, Aafiya Sayed shine in a brave relationship drama", "thehindu.com", true],
+  ["‘Star Wars: Starfighter’ Trailer: Ryan Gosling Is a Hotshot Pilot Racing Around the Galaxy", "au.variety.com", true],
+  ["Brandon Engel, Oliver Aaro to Lead Daniel Talbott's 'Crickets'", "variety.com", true],
+  ["'Sunrise on the Reaping' Executive Music Producer on Sound, Artists", "variety.com", true],
+  ["Angelos Frantzis starts shooting Xasteria, a biopic of Greek singer Nikos Xylouris", "cineuropa.org", true],
+  ["REPORT: Co-Production Fund @ the TFL Meeting Event 2026", "cineuropa.org", true],
+  ["Sparta Rotterdam 0-3 down to NEC inside half an hour as Meijer slams defending", "dongqiudi.com", false],
+  ["Grammy-Winning Songwriter Amy Allen Talks Olivia Dean, Rodrigo", "variety.com", false],
+  ["Billie Holiday Gets Trump Pardon for 1940s Drug Case", "variety.com", false],
+  ["Kim Kardashian asks Kendall Jenner if she dated Lewis Hamilton", "ew.com", false],
+  ["Amanda Seyfried makes NSFW remark about Billy Evans’ penis to Seth Rogen", "ew.com", false],
+  ["Connor Wood sends Tom Holland a message after recreating his ‘Umbrella’ routine on DWTS", "ew.com", false],
+  ["‘Lord of the Rings: The Rings of Power’ Renewed for Season 4 at Amazon Prime Video", "variety.com", true],
+  ["Elisabeth Moss to Lead ‘The Break-In’ Limited Series at Peacock", "hollywoodreporter.com", true],
+  ["‘Survivor 51’ recap: The best episode of the season", "ew.com", false],
+  ["5 Best Movies Like Home Alone", "slashfilm.com", false],
+  ["Pedro Pascal Movies and TV Ranked by Tomatometer", "editorial.rottentomatoes.com", false],
+  ["The Smile Clinic - Cast (Korean Drama, 2026, Smile Clinic)", "hancinema.net", false],
+  ["Maddie Kulicka", "cineuropa.org", false],
+  ["Just Look Up (2027)", "the-numbers.com", false],
+  ["What Does TIFF Mean to You? | TIFF 365", "youtube.com", false],
+  ["YouTube TV Base Plan Price Is Going Up by $7 per Month", "variety.com", false],
+  ["Robert Pattinson Almost Quit Acting to Become a Furniture Designer", "variety.com", false],
+  ["Joshua Jackson talks about his love of fatherhood: ‘It just keeps building’", "ew.com", false],
+]) { const g = filmGate({ t, d }); check(g.ok === want, `film press: "${t.slice(0, 60)}" ${want ? "kept" : "out"}${g.why ? " (" + g.why + ")" : ""}`); }
 
 console.log(fail ? `Classify: ${fail} of ${n} failures` : `Classify: all ${n} passed`);
 process.exit(fail ? 1 : 0);

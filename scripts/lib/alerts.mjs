@@ -92,6 +92,8 @@ const CINE = /cinematograph|\bDoP\b|director of photography|\bASC\b|\bBSC\b|\bGo
  *  so the next year's announcement is a new alert. */
 export function buildAlerts({ bodies, stories, now, offFilm }) {
   const groups = new Map();
+  // Awards bodies before festivals: "Sundance-supported projects nominated for the Spirit Awards" is the Spirit Awards'
+  bodies = bodies.slice().sort((a, c) => (a.festival ? 1 : 0) - (c.festival ? 1 : 0));
   for (const x of stories) {
     if (!x || !x.id || (x.fz && offFilm && offFilm.has(x.id))) continue;
     const t = ftOf(x);
@@ -130,7 +132,9 @@ export function alertQueries(bodies, season, now) {
   const dated = new Set(((season && season.events) || []).filter((e) => near(e.date, 1, 2)).map((e) => e.id));
   const out = [];
   for (const b of bodies) {
-    if (dated.has(b.id) || b.days.some((d) => near(d, 75, 3))) out.push({ id: b.id, label: "Awards: " + b.short, q: '"' + b.short.replace(/\s+Awards?$/i, "") + '" (nominations OR nominees OR winners' + (b.festival ? ' OR "line-up"' : "") + ")", first: dated.has(b.id) });
+    // Festivals named after their city are searched by their full name ("Rotterdam" alone brings football)
+    const term = CITY.has(b.id) ? b.name : b.short.replace(/\s+Awards?$/i, "");
+    if (dated.has(b.id) || b.days.some((d) => near(d, 75, 3))) out.push({ id: b.id, label: "Awards: " + b.short, q: '"' + term + '" (nominations OR nominees OR winners' + (b.festival ? ' OR "line-up"' : "") + ")", first: dated.has(b.id) });
   }
   return out.sort((a, c) => (c.first ? 1 : 0) - (a.first ? 1 : 0));
 }

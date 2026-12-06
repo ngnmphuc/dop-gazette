@@ -159,7 +159,9 @@ function feedAll(){
 function findFeed(id){var all=feedAll();for(var i=0;i<all.length;i++)if(all[i].id===id)return all[i];var f=D.film||[];for(var j=0;j<f.length;j++)if(f[j].id===id)return f[j];return null}
 // General film news (data/film/latest.json): film outlets' stories that are not about cinematography. Kept apart:
 // shown only in the Film news blocks and page, never in the cinematography lists, Tech, Reels "All" or the ticker.
-function filmAll(){return(D.film||[]).filter(function(x){return!x.hid&&!isSynd(x)})}
+// The film press as listed: republished copies and what the film press gate keeps out (offfront.json film: sport,
+// music, politics, gossip, TV-only news, click lists, database pages, promotions) are left out everywhere
+function filmAll(){return(D.film||[]).filter(function(x){return!x.hid&&!isSynd(x)&&!(D.offFilm&&D.offFilm.has(x.id))})}
 function applyFilm(v){var old=(D.film||[]).filter(function(x){return x._day}),L=(Array.isArray(v)?v:[]).map(function(x){x=nk(x);x.fz=1;return x});D.filmOldest=L.reduce(function(m,x){return!m||(x.at&&x.at<m)?x.at:m},"");var have=new Set(L.map(function(x){return x.id}));D.film=L.concat(old.filter(function(x){return!have.has(x.id)})).sort(byFt)}
 function wlFind(name){var k=norm(name).trim(),s=slug(name);return wlNames().filter(function(w){return slug(w.name)===s||norm(w.name)===k||(w.hints||[]).some(function(h){return norm(String(h).replace(/^[a-z]{2}(-[A-Za-z]{2})?:/,""))===k})})[0]||null}
 function festFilms(){var out=[];festList().forEach(function(e){(e.films||[]).forEach(function(f){out.push({e:e,f:f})})});return out}

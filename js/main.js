@@ -270,7 +270,7 @@ function alOn(){try{return localStorage.getItem(AL_ON)==="1"&&window.Notificatio
 function alSeen(){try{return JSON.parse(localStorage.getItem(AL_SEEN)||"[]")}catch(e){return[]}}
 function alStore(seen){seen=seen.slice(-200);try{localStorage.setItem(AL_SEEN,JSON.stringify(seen))}catch(e){}
   if(window.caches)caches.open("dg-alerts").then(function(c){return Promise.all([c.put("seen",new Response(JSON.stringify(seen))),c.put("on",new Response(alOn()?"1":"0"))])}).catch(function(){})}
-function alShow(){var b=$("alertBtn");if(!b)return;if(!window.Notification){b.hidden=true;return}b.hidden=false;var on=alOn();b.textContent="Award alerts: "+(on?"on":"off");b.setAttribute("aria-pressed",String(on));b.title=on?"You get a notification when nominations or winners are announced. Tap to turn off.":"Get a notification when nominations, line-ups or winners are announced"}
+function alShow(){var b=$("alertBtn");if(!b)return;if(!window.Notification){b.hidden=true;return}b.hidden=false;var on=alOn();b.textContent="Alerts: "+(on?"on":"off");b.setAttribute("aria-pressed",String(on));b.setAttribute("aria-label","Award alerts: "+(on?"on":"off"));b.title=on?"You get a notification when nominations or winners are announced. Tap to turn off.":"Get a notification when nominations, line-ups or winners are announced"}
 function alNotify(v){
   if(!alOn())return;
   var seen=alSeen(),now=Date.now(),fresh=((v&&v.alerts)||[]).filter(function(a){return seen.indexOf(a.key)<0&&now-Date.parse(a.last)<24*36e5&&a.stories&&a.stories.length});
