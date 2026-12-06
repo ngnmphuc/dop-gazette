@@ -167,7 +167,7 @@ server.listen(0, async () => {
       overrides.set("/data/award-alerts.json", JSON.stringify(mk("golden-globes-nominations-smoke1", "Golden Globes · Nominations")));
       await go("home", 300); await p.reload(); await p.waitForTimeout(2200);
       const a1 = await p.evaluate(() => ({ k: (document.querySelector("#hero .awk") || {}).textContent || "", id: (document.querySelector("#hero h2 a") || {}).getAttribute?.("href") || "", btn: !document.getElementById("alertBtn").hidden }));
-      check(a1.k === "Golden Globes · Nominations" && a1.id.indexOf(L[0].id) > -1, `Awards alert leads Trending now with its label ("${a1.k}", ${a1.id})`);
+      check(!a1.k, `Awards alerts no longer pinned atop Trending now ("${a1.k}")`);
       check(a1.btn, "Award alerts button shows where the browser can notify");
       await p.click("#alertBtn"); await p.waitForTimeout(400);
       check(await p.evaluate(() => document.getElementById("alertBtn").getAttribute("aria-pressed") === "true" && window.__notes.length === 0), "Award alerts on: what is already announced does not notify");

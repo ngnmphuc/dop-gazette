@@ -315,7 +315,8 @@ function renderHome(){
   // Awards alerts first (data/award-alerts.json: nominations, line-ups, winners announced in the last three days),
   // at most three, each with the other outlets reporting it; then what is trending
   var byId=new Map(F.map(function(x){return[x.id,x]})),picks=[],inPick=new Set();
-  ((D.alerts&&D.alerts.alerts)||[]).forEach(function(a){
+  // Award alerts no longer jump the queue (6 Dec 2026): Trending ranks by heat only; alerts keep the notifications
+  [].forEach(function(a){
     if(picks.length>=3)return;
     var xs=(a.stories||[]).map(function(s){return byId.get(s.id)}).filter(function(x){return x&&!inPick.has(x.id)});
     if(!xs.length)return;
@@ -369,8 +370,9 @@ function renderHome(){
     if(ui.ws==="craft")L=L.slice().sort(function(a,b){return dkey(b)-dkey(a)||(isCraftKind(b)?1:0)-(isCraftKind(a)?1:0)||ft(b)-ft(a)});
   }
   if(ui.unread)L=L.filter(function(x){return!isRead(x.id)});
-  wf.hidden=false;
-  wf.innerHTML=(cine?'<div class="chips" role="group" aria-label="Latest news: filter">'+Object.keys(WF_DEF).map(function(k){return'<button type="button" class="chip" data-wf="'+k+'" aria-pressed="'+(ui.wf===k)+'">'+WF_DEF[k][0]+"</button>"}).join("")+"</div>":"<span></span>")+'<div class="wf-r">'+(cine?'<div class="seg" role="group" aria-label="Latest news: order"><button type="button" data-ws="new" aria-pressed="'+(ui.ws==="new")+'">Newest</button><button type="button" data-ws="craft" aria-pressed="'+(ui.ws==="craft")+'">Craft first</button></div>':"")+'<button type="button" class="chip" data-unread="1" aria-pressed="'+!!ui.unread+'">Unread only</button></div>';
+  // The filter row was removed from Home (6 Dec 2026): too much above the news
+  wf.hidden=true;ui.wf="all";ui.ws="new";ui.unread=false;
+  if(0)wf.innerHTML=(cine?'<div class="chips" role="group" aria-label="Latest news: filter">'+Object.keys(WF_DEF).map(function(k){return'<button type="button" class="chip" data-wf="'+k+'" aria-pressed="'+(ui.wf===k)+'">'+WF_DEF[k][0]+"</button>"}).join("")+"</div>":"<span></span>")+'<div class="wf-r">'+(cine?'<div class="seg" role="group" aria-label="Latest news: order"><button type="button" data-ws="new" aria-pressed="'+(ui.ws==="new")+'">Newest</button><button type="button" data-ws="craft" aria-pressed="'+(ui.ws==="craft")+'">Craft first</button></div>':"")+'<button type="button" class="chip" data-unread="1" aria-pressed="'+!!ui.unread+'">Unread only</button></div>';
   L=groupSeries(L);ui.homeN=L.length;
   $("homeList").innerHTML=L.length?byDay(L.slice(0,ui.lim),true):'<p class="empty">'+(ui.unread?"You have opened every story here.":ui.wire==="cine"&&ui.wf!=="all"?"No stories of this kind in the latest news.":"No stories here yet.")+"</p>";
   var older=olderKeysFor(ui.r);
