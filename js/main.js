@@ -261,6 +261,40 @@ if("serviceWorker" in navigator&&((location.protocol==="https:"&&location.hostna
 }
 $("errRetry").addEventListener("click",function(){var b=$("errRetry");b.disabled=true;b.textContent="Retrying…";loadAll().then(function(){b.disabled=false;b.textContent="Retry"})});
 if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",function(e){var m=e.data||{};if(m.type==="data-updated"&&loaded&&D.fidx&&m.at&&m.at!==D.fidx.updatedAt)offerUpdate(null)});
+// Award alerts: a browser notification when nominations, a line-up or the winners of a festival or awards body are
+// announced (data/award-alerts.json). The page notifies while it is open (checked every five minutes, also in a
+// background tab); an installed app on Chrome/Edge also checks in the background (periodic sync in sw.js). The
+// announcements already notified are kept in the "dg-alerts" cache, shared with the service worker.
+var AL_ON="dopGazette.awardAlerts",AL_SEEN="dopGazette.awardAlertsSeen";
+function alOn(){try{return localStorage.getItem(AL_ON)==="1"&&window.Notification&&Notification.permission==="granted"}catch(e){return false}}
+function alSeen(){try{return JSON.parse(localStorage.getItem(AL_SEEN)||"[]")}catch(e){return[]}}
+function alStore(seen){seen=seen.slice(-200);try{localStorage.setItem(AL_SEEN,JSON.stringify(seen))}catch(e){}
+  if(window.caches)caches.open("dg-alerts").then(function(c){return Promise.all([c.put("seen",new Response(JSON.stringify(seen))),c.put("on",new Response(alOn()?"1":"0"))])}).catch(function(){})}
+function alShow(){var b=$("alertBtn");if(!b)return;if(!window.Notification){b.hidden=true;return}b.hidden=false;var on=alOn();b.textContent="Award alerts: "+(on?"on":"off");b.setAttribute("aria-pressed",String(on));b.title=on?"You get a notification when nominations or winners are announced. Tap to turn off.":"Get a notification when nominations, line-ups or winners are announced"}
+function alNotify(v){
+  if(!alOn())return;
+  var seen=alSeen(),now=Date.now(),fresh=((v&&v.alerts)||[]).filter(function(a){return seen.indexOf(a.key)<0&&now-Date.parse(a.last)<24*36e5&&a.stories&&a.stories.length});
+  if(!fresh.length)return;
+  fresh.forEach(function(a){
+    var s=a.stories[0],o={body:s.t+(s.s?" · "+s.s:""),tag:a.key,icon:"icons/icon-192.png",data:{url:"#read-"+s.id}};
+    var shown=navigator.serviceWorker&&navigator.serviceWorker.controller?navigator.serviceWorker.ready.then(function(r){return r.showNotification(a.label,o)}):Promise.reject();
+    shown.catch(function(){try{var n=new Notification(a.label,o);n.onclick=function(){window.focus();location.hash=o.data.url;n.close()}}catch(e){}});
+    seen.push(a.key);
+  });
+  alStore(seen);
+}
+G.onAlerts=alNotify;
+function alSync(on){if(!navigator.serviceWorker)return;navigator.serviceWorker.ready.then(function(r){if(!r.periodicSync)return;return on?r.periodicSync.register("dg-awards",{minInterval:36e5}):r.periodicSync.unregister("dg-awards")}).catch(function(){})}
+if($("alertBtn")){alShow();$("alertBtn").addEventListener("click",function(){
+  if(alOn()){try{localStorage.removeItem(AL_ON)}catch(e){}alStore(alSeen());alSync(false);alShow();toast("Award alerts off.");return}
+  Notification.requestPermission().then(function(p){
+    if(p!=="granted"){toast("Notifications are blocked for this site in the browser's settings.");alShow();return}
+    try{localStorage.setItem(AL_ON,"1")}catch(e){}
+    // What is already announced counts as seen: the next announcement notifies
+    var seen=alSeen();((D.alerts&&D.alerts.alerts)||[]).forEach(function(a){if(seen.indexOf(a.key)<0)seen.push(a.key)});alStore(seen);
+    alSync(true);alShow();toast("Award alerts on: nominations, line-ups and winners, as they are announced.");
+  });
+})}
 setInterval(poll,POLL_MS);
 document.addEventListener("visibilitychange",function(){if(!document.hidden&&Date.now()-lastPoll>120000)poll()});
 window.addEventListener("online",function(){if(Date.now()-lastPoll>30000)poll()});

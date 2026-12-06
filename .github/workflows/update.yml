@@ -93,6 +93,8 @@ jobs:
         run: node tests/test-award-watch.mjs
       - name: Release calendar test
         run: node tests/test-releases.mjs
+      - name: Awards alerts test
+        run: node tests/test-alerts.mjs
       - name: Gatherer against a local mock server (filters, dedup, rejected counts, thumbnail breaker; stop on failure)
         run: node scripts/test-gather.mjs
       - name: Pipeline test (gather-run failure paths on a local copy; stop on failure)

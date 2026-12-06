@@ -10,7 +10,7 @@
 //   good copy is served with an x-dg-cache: 1 header (the page then shows "Offline copy"). A newer feed index is
 //   announced to open tabs (they offer "New stories available — Refresh").
 // - Google fonts: cached after the first load.
-const SHELL = "dg-shell-v41";
+const SHELL = "dg-shell-v42";
 const DATA = "dg-data-v4";
 const FONTS = "dg-fonts-v1";
 const SHELL_FILES = ["./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/favicon-32.png", "./vendor/purify-3.1.6.min.js", "./vendor/readability-0.5.0.js"];
@@ -32,7 +32,7 @@ self.addEventListener("install", (e) => {
 });
 
 self.addEventListener("activate", (e) => {
-  const keep = new Set([SHELL, DATA, FONTS]);
+  const keep = new Set([SHELL, DATA, FONTS, "dg-alerts"]);
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => !keep.has(k)).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
@@ -150,4 +150,38 @@ self.addEventListener("fetch", (e) => {
       )
     );
   }
+});
+
+// Award alerts in the background (installed app on Chrome/Edge: periodic sync, at most about hourly as the browser
+// allows): read data/award-alerts.json and notify announcements not notified yet. The page keeps the list of those
+// already notified and whether alerts are on in the "dg-alerts" cache (main.js).
+async function awardCheck() {
+  const c = await caches.open("dg-alerts");
+  const on = await c.match("on").then((r) => (r ? r.text() : "0"));
+  if (on !== "1" || self.Notification?.permission !== "granted") return;
+  const seen = await c.match("seen").then((r) => (r ? r.json() : [])).catch(() => []);
+  const res = await fetch("./data/award-alerts.json?t=" + Date.now(), { cache: "no-store" });
+  if (!res.ok) return;
+  const v = await res.json();
+  const now = Date.now();
+  const fresh = (v.alerts || []).filter((a) => !seen.includes(a.key) && now - Date.parse(a.last) < 24 * 36e5 && a.stories && a.stories.length);
+  for (const a of fresh) {
+    const s = a.stories[0];
+    await self.registration.showNotification(a.label, { body: s.t + (s.s ? " · " + s.s : ""), tag: a.key, icon: "icons/icon-192.png", data: { url: "#read-" + s.id } });
+    seen.push(a.key);
+  }
+  if (fresh.length) await c.put("seen", new Response(JSON.stringify(seen.slice(-200))));
+}
+self.addEventListener("periodicsync", (e) => {
+  if (e.tag === "dg-awards") e.waitUntil(awardCheck().catch(() => {}));
+});
+// A tap on a notification opens the story (in an open tab of the site when there is one)
+self.addEventListener("notificationclick", (e) => {
+  e.notification.close();
+  const url = new URL("./" + ((e.notification.data && e.notification.data.url) || ""), self.registration.scope).toString();
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((cs) => {
+    const c = cs.find((x) => x.url.startsWith(self.registration.scope));
+    if (c) return c.navigate(url).then((w) => (w || c).focus()).catch(() => c.focus());
+    return self.clients.openWindow(url);
+  }));
 });

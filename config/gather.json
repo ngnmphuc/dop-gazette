@@ -30,6 +30,7 @@
   "techPerRun": 2,
   "filmLatest": 1000,
   "projectsPerRun": 3,
+  "alertsPerRun": 3,
   "filmPerRun": 250
  },
  "blockDomains": [

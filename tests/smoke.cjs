@@ -158,6 +158,28 @@ server.listen(0, async () => {
       check(await p.evaluate(() => /could not be loaded/.test(document.getElementById("relBox").textContent) && !!document.getElementById("relRetry")), "Releases: a broken file says so, with Retry");
       overrides.delete("/data/releases.json"); await go("home", 300); await p.reload(); await p.waitForTimeout(800);
     }
+    // Awards alerts (6 Dec 2026): an announcement of data/award-alerts.json leads Trending now with its label; with
+    // award alerts on, a new announcement notifies once (Notification stubbed: the test browser shows none)
+    {
+      const L = JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/latest.json"), "utf8")).filter((x) => x.i && !x.old).slice(0, 2);
+      const mk = (key, label) => ({ v: 1, updatedAt: new Date().toISOString() + key, alerts: [{ key, id: "golden-globes", name: "Golden Globes", phase: "nominations", label, first: new Date(Date.now() - 36e5).toISOString(), last: new Date().toISOString(), stories: L.map((x) => ({ id: x.id, t: x.t, s: x.s || "", fz: 0 })) }] });
+      await p.addInitScript(() => { window.__notes = []; class N { constructor(t, o) { window.__notes.push(t + " | " + ((o && o.data && o.data.url) || "")); } close() {} } N.permission = "granted"; N.requestPermission = () => Promise.resolve("granted"); window.Notification = N; });
+      overrides.set("/data/award-alerts.json", JSON.stringify(mk("golden-globes-nominations-smoke1", "Golden Globes · Nominations")));
+      await go("home", 300); await p.reload(); await p.waitForTimeout(2200);
+      const a1 = await p.evaluate(() => ({ k: (document.querySelector("#hero .awk") || {}).textContent || "", id: (document.querySelector("#hero h2 a") || {}).getAttribute?.("href") || "", btn: !document.getElementById("alertBtn").hidden }));
+      check(a1.k === "Golden Globes · Nominations" && a1.id.indexOf(L[0].id) > -1, `Awards alert leads Trending now with its label ("${a1.k}", ${a1.id})`);
+      check(a1.btn, "Award alerts button shows where the browser can notify");
+      await p.click("#alertBtn"); await p.waitForTimeout(400);
+      check(await p.evaluate(() => document.getElementById("alertBtn").getAttribute("aria-pressed") === "true" && window.__notes.length === 0), "Award alerts on: what is already announced does not notify");
+      overrides.set("/data/award-alerts.json", JSON.stringify(mk("bafta-winners-smoke2", "BAFTA · Winners")));
+      await p.reload(); await p.waitForTimeout(2200);
+      let n1 = await p.evaluate(() => window.__notes.slice());
+      await p.reload(); await p.waitForTimeout(2000);
+      const n2 = await p.evaluate(() => window.__notes.slice());
+      check(n1.length === 1 && /^BAFTA · Winners \| #read-/.test(n1[0]) && n2.length === 0, `a new announcement notifies once (${n1.join(" ; ")} / then ${n2.length})`);
+      await p.click("#alertBtn"); await p.waitForTimeout(300);
+      overrides.delete("/data/award-alerts.json"); await p.reload(); await p.waitForTimeout(800);
+    }
     // Keyboard: Tab reaches the main navigation with a visible focus ring; "/" opens Search
     await go("home", 1000);
     await p.evaluate(() => document.activeElement && document.activeElement.blur());

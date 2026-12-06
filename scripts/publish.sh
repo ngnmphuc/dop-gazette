@@ -18,6 +18,8 @@ rm -f "$SITE/data/feed/index-cache.json"
 node scripts/build-rss.mjs "$SITE"
 # Share pages (s/<id>, dop/<slug>, film/<slug>), sitemap.xml, and the newest stories as plain links in index.html
 node scripts/build-static.mjs "$SITE"
+# Awards season alerts: nominations and winners announced in the last days, with the stories reporting them
+node scripts/build-alerts.mjs "$SITE"
 # Live award results: an empty file until the first ceremony window (the page always asks for it)
 [ -f "$SITE/data/releases.json" ] || echo '{"v":1,"updatedAt":null,"vod":[],"disc":[]}' > "$SITE/data/releases.json"
 rm -f "$SITE/data/releases-cache.json"

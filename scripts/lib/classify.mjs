@@ -516,7 +516,7 @@ export function trustOf(x) {
   const f = String(x.f || "");
   if (TIER.has(f)) return TIER.get(f);
   if (/^Tech: /.test(f)) return "tech";
-  if (/^Projects: /.test(f)) return "film";
+  if (/^(Projects|Awards): /.test(f)) return "film";
   if (/^pod-/.test(f)) return isCinePodcast(x.s || "") ? "craft" : "film";
   return "";
 }

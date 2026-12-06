@@ -13,7 +13,7 @@ DATA_REF="$1"; MAIN_REF="$2"; OUT="$3"
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
 git archive --format=tar "$DATA_REF" > "$W/data.tar"
 mkdir -p "$W/main"
-git archive --format=tar "$MAIN_REF" config data/watchlist.json data/sources.json data/event-times.json 2>/dev/null | tar -x -C "$W/main" \
+git archive --format=tar "$MAIN_REF" config data/watchlist.json data/sources.json data/event-times.json data/award-season.json 2>/dev/null | tar -x -C "$W/main" \
   || git archive --format=tar "$MAIN_REF" config data/watchlist.json | tar -x -C "$W/main"
 tar -rf "$W/data.tar" -C "$W" main
 gzip -9 -c "$W/data.tar" > "$OUT"

@@ -241,6 +241,8 @@ function trending(F){
     return{lead:L[0],rest:L.slice(1),n:srcs.size,score:score};
   }).filter(function(c){return c.n>=2}).sort(function(a,b){return b.score-a.score});
 }
+// The label of an awards alert above its headline ("Golden Globes · Nominations")
+function awKick(html,c){return c.alert?html.replace(/<(h[23])>/,'<p class="awk">'+esc(c.alert.label)+"</p><$1>"):html}
 // "Also covered by (N)": the other outlets of a cluster; the first three named, all of them behind a toggle
 function trendNote(c){
   var seen=new Set([c.lead.s||c.lead.d]),R=c.rest.filter(function(x){var k=x.s||x.d;if(seen.has(k))return false;seen.add(k);return true});
@@ -300,14 +302,24 @@ function renderHome(){
   // streaming lists); casting, directors, scores and the rest of film news may trend
   var Tf=F.filter(function(x){return x.fz&&!(D.offFilm&&D.offFilm.has(x.id))&&!TREND_OFF.test(tt(x))&&!isLowQ(x)});
   var T=trending(Q.concat(Tf)),used=new Set();
+  // Awards alerts first (data/award-alerts.json: nominations, line-ups, winners announced in the last three days),
+  // at most three, each with the other outlets reporting it; then what is trending
+  var byId=new Map(F.map(function(x){return[x.id,x]})),picks=[],inPick=new Set();
+  ((D.alerts&&D.alerts.alerts)||[]).forEach(function(a){
+    if(picks.length>=3)return;
+    var xs=(a.stories||[]).map(function(s){return byId.get(s.id)}).filter(function(x){return x&&!inPick.has(x.id)});
+    if(!xs.length)return;
+    xs.forEach(function(x){inPick.add(x.id)});
+    picks.push({lead:xs[0],rest:xs.slice(1),n:new Set(xs.map(function(x){return x.s||x.d})).size,alert:a});
+  });
+  T.forEach(function(c){if(picks.length<5&&!inPick.has(c.lead.id)){var r=c.rest.filter(function(x){return!inPick.has(x.id)});picks.push({lead:c.lead,rest:r,n:c.n});inPick.add(c.lead.id);r.forEach(function(x){inPick.add(x.id)})}});
   // 1–2: fewer than 5 stories covered by several outlets: the best-ranked single stories of the last days fill the rest
-  var picks=T.slice(0,5);
   if(picks.length<5)topPicks(Q.filter(function(x){return x.m!=="a"})).forEach(function(x){if(picks.length<5&&!picks.some(function(c){return c.lead.id===x.id||c.rest.some(function(y){return y.id===x.id})}))picks.push({lead:x,rest:[],n:1})});
   picks.forEach(function(c){used.add(c.lead.id);c.rest.forEach(function(x){used.add(x.id)})});
   var lead=picks[0];
   $("trendH").hidden=false;
-  $("hero").innerHTML=heroHTML(lead.lead).replace(/<\/div><\/article>$/,trendNote(lead)+"</div></article>");
-  $("subs").innerHTML=picks.slice(1).map(function(c){return subHTML(c.lead).replace(/<\/div><\/article>$/,trendNote(c)+"</div></article>")}).join("");
+  $("hero").innerHTML=awKick(heroHTML(lead.lead),lead).replace(/<\/div><\/article>$/,trendNote(lead)+"</div></article>");
+  $("subs").innerHTML=picks.slice(1).map(function(c){return awKick(subHTML(c.lead),c).replace(/<\/div><\/article>$/,trendNote(c)+"</div></article>")}).join("");
   // This week in cinematography: five craft stories of the last 7 days (interviews, BTS, masterclasses, analysis, or
   // naming a cinematographer), newest first (ranked by relevance the same five stayed all week), none already on the page
   var now7=Date.now()-7*864e5;

@@ -18,6 +18,7 @@ import { KIND_V, hasStrong, hasFilm, kindOf, isPromo, isCinePodcast, nameMatcher
 import { loadOverrides, overrideOf, applyOverride } from "./lib/overrides.mjs";
 import { clusterStories } from "./lib/cluster.mjs";
 import { sourceIndex, tierOf } from "./lib/taxonomy.mjs";
+import { bodiesOf, alertQueries } from "./lib/alerts.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const P = (...a) => path.join(ROOT, ...a);
@@ -45,6 +46,9 @@ const SOURCES = (await readJSON(P("data", "sources.json"), { items: [] })).items
 await fs.mkdir(DAYS_DIR, { recursive: true });
 
 const state = await readJSON(P("data", "feed", "state.json"), {});
+// Awards alerts: the festivals and awards bodies followed, their closing days, dated announcements (scripts/lib/alerts.mjs)
+const AW_SEASON = await readJSON(P("data", "award-season.json"), {});
+const AW_BODIES = bodiesOf(await readJSON(P("config", "festivals.json"), {}), await readJSON(P("data", "festivals.json"), {}), AW_SEASON);
 state.cur ||= {};
 state.feeds ||= {};
 state.eng ||= {};
@@ -351,6 +355,16 @@ function searchTasks() {
   for (const q of pq.pick) {
     const label = "Projects: " + q.replace(/\s*\(site:.*$/, "");
     tasks.push(T(label, () => gnews(q + " when:14d", { label, trust: "film", maxAge: 30 })));
+  }
+  // Awards alerts (scripts/lib/alerts.mjs): festivals and awards bodies whose ceremony or closing day is near (or a
+  // dated announcement of data/award-season.json is today) are searched for nominations, line-ups and winners, so the
+  // announcement reaches the top of Home within a run or two. Results go to the film press stream.
+  {
+    const AQ = alertQueries(AW_BODIES, AW_SEASON, NOW_MS);
+    const firstQ = AQ.filter((q) => q.first), restQ = AQ.filter((q) => !q.first);
+    const aq = rotate(restQ, state.cur.alerts || 0, Math.max(0, (L.alertsPerRun ?? 3) - firstQ.length));
+    state.cur.alerts = aq.next;
+    for (const q of [...firstQ, ...aq.pick]) tasks.push(T(q.label, () => gnews(q.q + " when:2d", { label: q.label, trust: "film", maxAge: 4 })));
   }
   // Outlets whose own site blocks GitHub's servers (theasc.com answers 520) or has no RSS: read them through Google News
   const sites = rotate(CFG.siteSearches || [], state.cur.sites || 0, L.sitesPerRun ?? 4);
@@ -737,7 +751,7 @@ const NO_FILM = new Set([...CFG.feeds, ...CFG.youtube, ...CFG.podcasts].filter((
 function filmNews(r, pt) {
   if (r.trust !== "film" && r.trust !== "craft") return false;
   if (NO_FILM.has(r.feed)) return false;
-  const site = r.via === "gnews" && /^(Site|Projects): /.test(String(r.feed || ""));
+  const site = r.via === "gnews" && /^(Site|Projects|Awards): /.test(String(r.feed || ""));
   if (!site && r.via !== "rss" && r.via !== "yt" && r.via !== "pod") return false;
   if (String(r.feed || "").startsWith("auto-") || /photograph/i.test(r.src || "")) return false; // stills photography shows
   if (pt && NOW_MS - pt > FILM_DAYS * DAY) return false;
