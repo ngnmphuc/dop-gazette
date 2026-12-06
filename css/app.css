@@ -901,3 +901,6 @@ a.lab:hover{border-color:var(--brand);color:var(--brand)}
 .rl-f{color:var(--brand);font-weight:600;text-decoration:underline}
 .rl-past{margin-top:14px;font-size:14px}
 .rl-past>summary{cursor:pointer;color:var(--mute);font-weight:600}
+.rl-dop{color:var(--mute)}
+.rl-dop .rl-w{color:var(--brand);font-weight:600;text-decoration:underline}
+.rl-k.th{border-color:var(--ink)}

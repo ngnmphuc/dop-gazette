@@ -6,9 +6,9 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { decodeEntities } from "./lib/util.mjs";
+import { decodeEntities, norm } from "./lib/util.mjs";
 import { parseWts } from "./lib/whentostream.mjs";
-import { wtsMonthSlug, parseWtsMonth, titleFromSlug, parseBluray, groupDiscs } from "./lib/releases.mjs";
+import { wtsMonthSlug, wtsTheaterSlug, parseWtsMonth, titleFromSlug, parseBluray, groupDiscs } from "./lib/releases.mjs";
 
 const argv = process.argv.slice(2);
 const opt = (k) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : undefined; };
@@ -21,7 +21,7 @@ const BR = process.env.RELEASES_BLURAY || "https://www.blu-ray.com";
 const DAY = 86400000, STALE_H = 12, DETAIL_MAX = 60, DETAIL_AGE = 5 * DAY;
 const rd = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return d; } };
 const prev = rd(OUT, null);
-const V = 2; // bumped when the output changes: an older file is rebuilt at once
+const V = 4; // bumped when the output changes: an older file is rebuilt at once
 if (argv.includes("--if-stale") && prev && prev.v === V && NOW - Date.parse(prev.updatedAt || 0) < STALE_H * 3600000) {
   console.log("Releases: fresh (" + prev.updatedAt + "), skipped");
   process.exit(0);
@@ -45,18 +45,24 @@ const inWindow = (d) => d >= from && d <= until;
 const errs = [];
 
 // ---------- When To Stream ----------
-let vod = null;
+let vod = null, thr = null;
 try {
-  const listed = [];
+  // "Streaming – <Month> <Year>" and "In Theaters – <Month> <Year>" (US theatrical, same layout)
+  const listed = [], inTh = [];
   for (const [y, m] of months) {
     const j = await get(WTS + "/wp-json/wp/v2/pages?" + new URLSearchParams({ slug: wtsMonthSlug(y, m), _fields: "content" }), true);
     if (Array.isArray(j) && j[0]) listed.push(...parseWtsMonth(j[0].content?.rendered || ""));
     await sleep(400);
+    try {
+      const k = await get(WTS + "/wp-json/wp/v2/pages?" + new URLSearchParams({ slug: wtsTheaterSlug(y, m), _fields: "content" }), true);
+      if (Array.isArray(k) && k[0]) inTh.push(...parseWtsMonth(k[0].content?.rendered || ""));
+    } catch (e) { errs.push("wts theaters " + y + "-" + m + ": " + e.message); }
+    await sleep(400);
   }
-  if (!listed.length) throw new Error("no film on the monthly pages");
+  if (!listed.length && !inTh.length) throw new Error("no film on the monthly pages");
   // Each film's page: title, director, digital (PVOD) and subscription (SVOD) dates. Read once, again after 5 days
   let n = 0;
-  for (const x of listed.filter((x) => inWindow(x.date))) {
+  for (const x of listed.concat(inTh).filter((x) => inWindow(x.date))) {
     const c = cache.wts[x.slug];
     if (c && NOW - Date.parse(c.at) < DETAIL_AGE) continue;
     if (n++ >= DETAIL_MAX) break;
@@ -69,17 +75,24 @@ try {
     await sleep(300);
   }
   const seen = new Set();
-  vod = listed.filter((x) => inWindow(x.date)).map((x) => {
+  const base = (x) => {
     const c = cache.wts[x.slug] || {}, ty = titleFromSlug(x.slug);
     // page titles carry the year: "Wildwood (2026)"
     const pt = /^(.*?)\s*\((\d{4})\)\s*$/.exec(c.t || "");
     if (pt) { c.t = pt[1]; ty.year = ty.year || +pt[2]; }
+    return { c, ty };
+  };
+  thr = inTh.filter((x) => inWindow(x.date)).map((x) => { const { c, ty } = base(x); return { date: x.date, t: c.t || x.title || ty.title, y: ty.year, u: WTS + "/" + x.slug + "/", img: x.img }; })
+    .filter((x) => { const k = "t|" + x.date + "|" + x.u; if (seen.has(k)) return false; seen.add(k); return true; })
+    .sort((a, b) => a.date.localeCompare(b.date) || a.t.localeCompare(b.t));
+  vod = listed.filter((x) => inWindow(x.date)).map((x) => {
+    const { c, ty } = base(x);
     const type = c.svod === x.date ? "SVOD" : c.pvod === x.date ? "PVOD" : "";
     return { date: x.date, t: c.t || x.title || ty.title, y: ty.year, type, on: type === "SVOD" ? c.on : "", th: c.th || "", u: WTS + "/" + x.slug + "/", img: x.img };
   }).filter((x) => { const k = x.date + "|" + x.u; if (seen.has(k)) return false; seen.add(k); return true; })
     .sort((a, b) => a.date.localeCompare(b.date) || a.t.localeCompare(b.t));
   // forget film pages no longer listed
-  const keep = new Set(listed.map((x) => x.slug));
+  const keep = new Set(listed.concat(inTh).map((x) => x.slug));
   for (const k of Object.keys(cache.wts)) if (!keep.has(k)) delete cache.wts[k];
 } catch (e) { errs.push("whentostream: " + e.message); }
 
@@ -96,11 +109,51 @@ try {
 } catch (e) { errs.push("blu-ray.com: " + e.message); }
 
 if (!vod && !disc) { console.error("Releases: both sources failed: " + errs.join("; ")); process.exit(1); }
+// ---------- Cinematographers (Wikidata P344, director of photography), for the Watchlist DoPs tab ----------
+// One SPARQL query per 40 titles (6 at most per run); a title found is asked again after 30 days, one not found after
+// 14. A film matches by its English label and, when the release has a year, a publication year within one year.
+const WD = process.env.RELEASES_WIKIDATA || "https://query.wikidata.org/sparql";
+cache.dop = cache.dop || {};
+const dkey = (x) => norm(x.t) + "|" + (x.y || "");
+let dopErr = 0;
+{
+  const items = [...(thr || prev?.thr || []), ...(vod || prev?.vod || []), ...(disc || prev?.disc || [])];
+  const want = [], seenK = new Set();
+  for (const x of items) {
+    const k = dkey(x), c = cache.dop[k];
+    if (seenK.has(k) || !x.t) continue;
+    seenK.add(k);
+    if (c && NOW - Date.parse(c.at) < (c.d.length ? 30 : 14) * DAY) continue;
+    want.push(x);
+  }
+  const lit = (t) => '"' + String(t).replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"@en';
+  for (let i = 0; i < want.length && i < 240; i += 40) {
+    const batch = want.slice(i, i + 40);
+    const q = "SELECT ?l ?y ?dopLabel WHERE { VALUES ?l { " + [...new Set(batch.map((x) => lit(x.t)))].join(" ") + " } ?f rdfs:label ?l ; wdt:P344 ?dop . OPTIONAL { ?f wdt:P577 ?d . BIND(YEAR(?d) AS ?y) } SERVICE wikibase:label { bd:serviceParam wikibase:language \"en\". } }";
+    try {
+      const j = await fetch(WD + "?" + new URLSearchParams({ query: q, format: "json" }), { headers: { "User-Agent": UA, Accept: "application/sparql-results+json" }, signal: AbortSignal.timeout(40000) }).then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+      const rows = (j.results?.bindings || []).map((b) => ({ l: b.l?.value || "", y: b.y ? +b.y.value : 0, dop: b.dopLabel?.value || "" })).filter((r) => r.dop && !/^Q\d+$/.test(r.dop));
+      for (const x of batch) {
+        let m = rows.filter((r) => r.l === x.t);
+        if (x.y) m = m.filter((r) => !r.y || Math.abs(r.y - x.y) <= 1);
+        else if (new Set(m.map((r) => r.y)).size > 1) m = []; // several films of that name and no year: none
+        cache.dop[dkey(x)] = { at: new Date(NOW).toISOString(), d: [...new Set(m.map((r) => r.dop))].slice(0, 4) };
+      }
+    } catch (e) { dopErr++; errs.push("wikidata: " + e.message); }
+    await sleep(1000);
+  }
+  // forget titles no longer listed
+  for (const k of Object.keys(cache.dop)) if (!seenK.has(k)) delete cache.dop[k];
+}
+const withDop = (L) => L && L.map((x) => { const c = cache.dop[dkey(x)]; return c && c.d.length ? { ...x, dop: c.d } : x; });
+vod = withDop(vod); disc = withDop(disc); thr = withDop(thr);
+const keepDop = (L) => L && L.map((x) => { const c = cache.dop[dkey(x)]; return c && c.d.length && !x.dop ? { ...x, dop: c.d } : x; });
+
 const out = {
   v: V, updatedAt: new Date(NOW).toISOString(), today,
   src: { wts: { ok: !!vod, n: (vod || prev?.vod || []).length }, bluray: { ok: !!disc, n: (disc || prev?.disc || []).length } },
-  vod: vod || prev?.vod || [], disc: disc || prev?.disc || [],
+  thr: thr || keepDop(prev?.thr) || [], vod: vod || keepDop(prev?.vod) || [], disc: disc || keepDop(prev?.disc) || [],
 };
 fs.writeFileSync(OUT, JSON.stringify(out));
 fs.writeFileSync(CACHE, JSON.stringify(cache));
-console.log(`Releases: ${out.vod.length} streaming${vod ? "" : " (kept)"}, ${out.disc.length} discs${disc ? "" : " (kept)"}${errs.length ? "; " + errs.length + " errors: " + errs.slice(0, 3).join("; ") : ""}`);
+console.log(`Releases: ${out.thr.length} theatrical, ${out.vod.length} streaming${vod ? "" : " (kept)"}, ${out.disc.length} discs${disc ? "" : " (kept)"}${errs.length ? "; " + errs.length + " errors: " + errs.slice(0, 3).join("; ") : ""}`);

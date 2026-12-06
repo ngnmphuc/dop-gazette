@@ -128,18 +128,27 @@ server.listen(0, async () => {
     {
       const fest = JSON.parse(fs.readFileSync(path.join(ROOT, "data/festivals.json"), "utf8"));
       const ff = (fest.festivals || []).flatMap((e) => (e.films || []).map((f) => f.t)).find(Boolean) || "Fixture Festival Film";
+      const wlName = JSON.parse(fs.readFileSync(path.join(ROOT, "data/watchlist.json"), "utf8")).names[0].name;
       const d0 = new Date(Date.now() + 7 * 3600000), day = (k) => new Date(d0.getTime() + k * 86400000).toISOString().slice(0, 10);
-      const rel = { v: 1, updatedAt: new Date().toISOString(), today: day(0), src: { wts: { ok: true, n: 3 }, bluray: { ok: true, n: 2 } },
+      const rel = { v: 4, updatedAt: new Date().toISOString(), today: day(0), src: { wts: { ok: true, n: 3 }, bluray: { ok: true, n: 2 } },
+        thr: [{ date: day(5), t: "Smoke Theatrical", y: 2026, u: "https://whentostream.com/t-2026/", img: "" }],
         vod: [{ date: day(1), t: ff, y: 2026, type: "SVOD", on: "Netflix", th: "", u: "https://whentostream.com/x-2026/", img: "" }, { date: day(3), t: "Smoke Digital Film", y: 2026, type: "PVOD", on: "", th: day(-30), u: "https://whentostream.com/y-2026/", img: "" }, { date: day(-2), t: "Smoke Past Film", y: 2026, type: "SVOD", on: "Max", th: "", u: "https://whentostream.com/z-2026/", img: "" }],
-        disc: [{ date: day(2), t: "Smoke Classic", y: 1975, fmt: ["4K", "Blu-ray"], ed: ["DigiPack"], studio: "Criterion", u: "https://www.blu-ray.com/movies/Smoke-Blu-ray/1/" }, { date: day(4), t: "Smoke New Film", y: 2026, fmt: ["Blu-ray"], ed: [], studio: "A24", u: "https://www.blu-ray.com/movies/Smoke2-Blu-ray/2/" }] };
+        disc: [{ date: day(2), t: "Smoke Classic", y: 1975, fmt: ["4K", "Blu-ray"], ed: ["DigiPack"], studio: "Criterion", u: "https://www.blu-ray.com/movies/Smoke-Blu-ray/1/", dop: [wlName, "Not Tracked Person"] }, { date: day(4), t: "Smoke New Film", y: 2026, fmt: ["Blu-ray"], ed: [], studio: "A24", u: "https://www.blu-ray.com/movies/Smoke2-Blu-ray/2/" }] };
       overrides.set("/data/releases.json", JSON.stringify(rel));
       await go("releases", 300); await p.reload(); await p.waitForTimeout(2200);
+      check(await p.evaluate(() => document.querySelector('[data-reltab="thr"]')?.getAttribute("aria-pressed") === "true" && /In theaters/.test(document.querySelector("#relBox .rl-k.th")?.textContent || "")), "Releases: opens on In theaters");
+      await p.click('[data-reltab="vod"]'); await p.waitForTimeout(300);
       const r1 = await p.evaluate(() => ({ nav: !!document.querySelector('#navIn a[href="#releases"][aria-current="page"]'), rows: [...document.querySelectorAll("#relBox > .rl-list .rl-t")].map((x) => x.textContent), heads: [...document.querySelectorAll("#relBox .dayh")].map((x) => x.textContent), past: (document.querySelector("#relBox .rl-past summary") || {}).textContent || "", svod: [...document.querySelectorAll("#relBox .rl-k")].map((x) => x.textContent).join("|"), fest: document.querySelectorAll("#relBox a.rl-f").length }));
       check(r1.nav && r1.rows.length === 2 && /^Tomorrow · /.test(r1.heads[0]) && /last 7 days \(1\)/.test(r1.past) && /Streaming · Netflix/.test(r1.svod) && /Digital \(rent\/buy\)/.test(r1.svod), `Releases: upcoming streaming dates by day, past week folded (${r1.rows.join(" | ")}; ${r1.heads.join(" | ")})`);
       check(r1.fest >= 1, `Releases: a film of the festival line-ups links its festival ("${ff}")`);
       await p.click('[data-reltab="disc"]'); await p.waitForTimeout(300);
       const r2 = await p.evaluate(() => ({ rows: [...document.querySelectorAll("#relBox > .rl-list .rl-t")].map((x) => x.textContent), k4: document.querySelectorAll("#relBox .rl-k.k4").length }));
       check(r2.rows.length === 2 && r2.k4 === 1, `Releases: Blu-ray & 4K tab (${r2.rows.join(" | ")})`);
+      await p.click('[data-reltab="dop"]'); await p.waitForTimeout(300);
+      // (a festival film can join through the line-ups' cinematographer too: every row needs a Watchlist link)
+      const r3 = await p.evaluate(() => ({ rows: [...document.querySelectorAll("#relBox > .rl-list .rl-t")].map((x) => x.textContent), all: [...document.querySelectorAll("#relBox > .rl-list .rl-row")].every((r) => r.querySelector("a.rl-w")), link: (document.querySelector("#relBox a.rl-w") || {}).getAttribute?.("href") || "" }));
+      check(r3.rows.some((t) => /^Smoke Classic/.test(t)) && !r3.rows.some((t) => /Smoke New Film|Smoke Digital/.test(t)) && r3.all && /^#dop-/.test(r3.link), `Releases: Watchlist DoPs tab lists films shot by a tracked cinematographer (${r3.rows.join(" | ")}, ${r3.link})`);
+      await p.click('[data-reltab="disc"]'); await p.waitForTimeout(300);
       await p.click('[data-relf="catalog"]'); await p.waitForTimeout(300);
       check(await p.evaluate(() => [...document.querySelectorAll("#relBox > .rl-list .rl-t")].map((x) => x.textContent).join() === "Smoke Classic 1975"), "Releases: the restorations filter keeps older films");
       overrides.set("/data/releases.json", "{bad");

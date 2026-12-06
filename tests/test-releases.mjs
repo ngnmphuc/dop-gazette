@@ -19,6 +19,7 @@ const MONTH = `<div><a href="https://whentostream.com/streaming-january-2027/">J
 <h2 class="wp-block-heading">December 9, 2026</h2><div>${fig("hamnet-2025", "Hamnet")}</div>`;
 const FILM = {
   "la-bola-negra-2026": { t: "La Bola Negra (2026)", c: "Director : Javier Calvo Cast : x PVOD Release Date : N/A SVOD Release Date : December 2, 2026 (Netflix)" },
+  "avengers-doomsday-2026": { t: "Avengers: Doomsday (2026)", c: "Theater Date : December 18, 2026 PVOD Release Date : N/A" },
   "by-any-means-2026": { t: "By Any Means", c: "Theater Date : October 3, 2026 PVOD Release Date : December 2, 2026 SVOD Release Date : N/A" },
 };
 const mv = (i, o) => `movies[${i}] = {id: ${o.id}, casing: '${o.casing || ""}', artworkurl: '', title_sort: '', title: '${o.title}', edition: '${o.edition || ""}', extended: '', title_keywords: '${o.kw}', studio: '${o.studio}', year: '${o.year}', yearend: '${o.year}', releasedate: '${o.date}', popularity: ${i}, width: 156, height: 198};`;
@@ -48,6 +49,7 @@ const server = http.createServer((req, res) => {
     if (wtsDown) return send(503, "{}");
     const slug = u.searchParams.get("slug");
     if (/^streaming-/.test(slug)) return send(200, JSON.stringify(slug === "streaming-december-2026" ? [{ content: { rendered: MONTH } }] : []));
+    if (/^in-theaters-/.test(slug)) return send(200, JSON.stringify(slug === "in-theaters-december-2026" ? [{ content: { rendered: '<h2 class="wp-block-heading">December 18, 2026</h2><div>' + fig("avengers-doomsday-2026", "Avengers Doomsday 3") + "</div>" } }] : []));
     const f = FILM[slug];
     return send(200, JSON.stringify(f ? [{ title: { rendered: f.t }, content: { rendered: "<p>" + f.c + "</p>" } }] : []));
   }
@@ -57,13 +59,24 @@ const server = http.createServer((req, res) => {
     const buf = Buffer.from([...body].map((ch) => (ch === "\u2019" ? 0x92 : ch.charCodeAt(0) & 0xff)));
     res.writeHead(200, { "content-type": "text/html; charset=ISO-8859-1" }); return res.end(buf);
   }
+  if (u.pathname === "/wd") {
+    hits.wd = (hits.wd || 0) + 1;
+    const q = u.searchParams.get("query") || "";
+    const b = (l, y, dop) => ({ l: { value: l }, y: { value: String(y) }, dopLabel: { value: dop } });
+    const rows = [];
+    if (q.includes('"La Bola Negra"@en')) rows.push(b("La Bola Negra", 2026, "Gris Jordana"));
+    if (q.includes('"Nashville"@en')) rows.push(b("Nashville", 1975, "Paul Lohmann"), b("Nashville", 2012, "Someone Else"));
+    if (q.includes('"By Any Means"@en')) rows.push(b("By Any Means", 1999, "Old Film DoP"), { l: { value: "By Any Means" }, dopLabel: { value: "Q12345" } });
+    return send(200, JSON.stringify({ results: { bindings: rows } }), "application/sparql-results+json");
+  }
   send(404, "");
 });
+const hits = {};
 await new Promise((r) => server.listen(0, r));
 const base = "http://127.0.0.1:" + server.address().port;
 const W = fs.mkdtempSync(path.join(os.tmpdir(), "releases-"));
 fs.mkdirSync(path.join(W, "data"));
-const run = (args = [], now = "2026-12-05T12:00:00Z") => new Promise((resolve) => execFile(process.execPath, [path.join(ROOT, "scripts/releases.mjs"), "--root", W, "--now", now, ...args], { env: { ...process.env, RELEASES_WTS: base + "/wts", RELEASES_BLURAY: base + "/br" } }, (err, out, er) => resolve({ code: err ? err.code || 1 : 0, out: out + er })));
+const run = (args = [], now = "2026-12-05T12:00:00Z") => new Promise((resolve) => execFile(process.execPath, [path.join(ROOT, "scripts/releases.mjs"), "--root", W, "--now", now, ...args], { env: { ...process.env, RELEASES_WTS: base + "/wts", RELEASES_BLURAY: base + "/br", RELEASES_WIKIDATA: base + "/wd" } }, (err, out, er) => resolve({ code: err ? err.code || 1 : 0, out: out + er })));
 const read = () => JSON.parse(fs.readFileSync(path.join(W, "data/releases.json"), "utf8"));
 
 let r = await run();
@@ -75,6 +88,14 @@ check(hm && hm.type === "" && hm.y === 2025, "a film whose page has no date keep
 check(j.disc.length === 3 && j.src.wts.ok && j.src.bluray.ok, `discs (${j.disc.length}) and sources recorded`);
 check(j.disc.some((x) => x.t === "Demon\u2019s Apartment"), "a Windows-1252 page is decoded (Demon’s, not Demon�s)");
 check(lb && lb.t === "La Bola Negra" && lb.y === 2026, "the year in a page title goes to the year field");
+const av = (j.thr || []).find((x) => x.t === "Avengers: Doomsday");
+check(j.thr && j.thr.length === 1 && av && av.date === "2026-12-18" && av.y === 2026, `theatrical releases from the "In Theaters" monthly pages (${JSON.stringify(av)})`);
+const nv = j.disc.find((x) => x.t === "Nashville");
+check(lb.dop && lb.dop.join() === "Gris Jordana" && nv && nv.dop && nv.dop.join() === "Paul Lohmann", `cinematographers from Wikidata, matched by title and year (${lb.dop} / ${nv && nv.dop})`);
+check(ba && !ba.dop, "a film of the same name from another year, or an unnamed entity, gives no cinematographer");
+const wd1 = hits.wd;
+r = await run([], "2026-12-05T13:00:00Z");
+check(hits.wd === wd1 && read().vod.find((x) => x.t === "La Bola Negra").dop, "cinematographers are cached (no new Wikidata query an hour later)");
 r = await run(["--if-stale"], "2026-12-05T18:00:00Z");
 check(/skipped/.test(r.out), "--if-stale skips a file 6 hours old");
 wtsDown = true;

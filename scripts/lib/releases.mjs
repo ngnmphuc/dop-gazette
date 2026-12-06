@@ -6,6 +6,7 @@ import { decodeEntities, norm } from "./util.mjs";
 
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 export const wtsMonthSlug = (y, m) => "streaming-" + MONTHS[m - 1] + "-" + y; // m: 1–12
+export const wtsTheaterSlug = (y, m) => "in-theaters-" + MONTHS[m - 1] + "-" + y;
 
 const iso = (s) => {
   const t = Date.parse(String(s).replace(/,/g, "") + " 12:00 UTC");
