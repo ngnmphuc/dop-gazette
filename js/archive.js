@@ -24,7 +24,7 @@ function renderArchive(){
     var open=ui.shut.has(gk)?false:(ui.open.has(gk)||i<1||(!!ui.aq&&!!D.fdays[k]));
     var items=D.fdays[k];
     var rows=items?items.filter(function(x){return!ui.aq||fhay(x).indexOf(ui.aq)>-1}).sort(byFt):null;
-    html+='<details class="grp" data-k="'+esc(gk)+'" data-day="'+esc(k)+'"'+(open?" open":"")+"><summary><h3>"+esc(vnDayLabel(k))+'</h3><span class="n">'+(rows&&ui.aq?rows.length+"/":"")+plural(d[1],"story","stories")+'<i class="tg" aria-hidden="true"></i></span></summary><div class="rows">'+(rows?(rows.length?rows.map(function(x){return rowHTML(x,true,true)}).join(""):'<p class="empty">No story matches.</p>'):'<p class="empty">Loading…</p>')+"</div></details>";
+    html+='<details class="grp" data-k="'+esc(gk)+'" data-day="'+esc(k)+'"'+(open?" open":"")+"><summary><h3>"+esc(vnDayLabel(k))+'</h3><span class="n">'+(rows&&ui.aq?rows.length+"/":"")+plural(d[1],"story","stories")+'<i class="tg" aria-hidden="true"></i></span></summary><div class="rows">'+(rows?(rows.length?rows.map(function(x){return rowHTML(x,true,true,4)}).join(""):'<p class="empty">No story matches.</p>'):'<p class="empty">Loading…</p>')+"</div></details>";
     if(open&&!items&&!dayPromises[k])loadDay(k).then(function(){if(ui.r.v==="archive")renderArchive()});
   });
   el.innerHTML=html;

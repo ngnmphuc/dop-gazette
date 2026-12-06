@@ -31,7 +31,7 @@ function renderWatchPanel(){
   else feedAll().forEach(function(x){(x.n||[]).forEach(function(n){var k=slug(n),t=ft(x);cnt[k]=(cnt[k]||0)+1;if(t>(lastStory[k]||0))lastStory[k]=t})});
   $("wlScope").textContent=st?"":D.dst===false?"Archive-wide counts unavailable: showing recent stories only.":"";$("wlScope").setAttribute("data-scope",st?"archive":D.dst===false?"recent":"loading");
   var wf=ws.filter(function(w){return!ui.waw||awActive(w).length}).filter(function(w){return!ui.wq||norm(w.name+" "+(w.hints||[]).join(" ")).indexOf(ui.wq)>-1}).slice().sort(function(a,b){return(b.fav?1:0)-(a.fav?1:0)||(awActive(b).length?1:0)-(awActive(a).length?1:0)||a.name.localeCompare(b.name,"en")});
-  $("watchCount").textContent=LS.wl==="err"&&!D.wl?"—":ws.length;
+  $("watchCount").textContent=LS.wl==="err"&&!D.wl?"—":ws.length;$("watchCount").removeAttribute("aria-busy");
   // The table starts hidden in the static page: shown once it has rows (or an error to show)
   $("watchCount").closest("details").hidden=!ws.length&&!(LS.wl==="err"&&!D.wl);
   // the last column holds the owner's Remove link only: readers do not get an empty column

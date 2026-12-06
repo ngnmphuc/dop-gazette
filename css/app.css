@@ -401,7 +401,9 @@ body.has-player .toast{bottom:calc(126px + env(safe-area-inset-bottom,0px))}
 .grp{border-top:2px solid var(--head)}
 .grp>summary{list-style:none;display:flex;align-items:baseline;justify-content:space-between;gap:12px;padding:12px 0;cursor:pointer}
 .grp>summary::-webkit-details-marker,.run>summary::-webkit-details-marker{display:none}
-.grp>summary h3{margin:0;font:700 17px/1.3 var(--f-body);color:var(--head)}
+.grp>summary h2,.grp>summary h3{margin:0;font:700 17px/1.3 var(--f-body);color:var(--head)}
+.u-ref{margin-left:6px;padding:1px 8px;border:1px solid var(--line);border-radius:999px;background:none;color:var(--ink);font:inherit;cursor:pointer}
+.meta .fmt{font-weight:700;font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink)}
 .grp>summary .n{font:500 12px/1 var(--f-mono);color:var(--mute);white-space:nowrap}
 .tg::before{content:"+";display:inline-block;width:1ch;margin-left:6px;color:var(--head)}
 details[open]>summary .tg::before{content:"−"}
@@ -908,3 +910,36 @@ a.lab:hover{border-color:var(--brand);color:var(--brand)}
 .rl-dop{color:var(--mute)}
 .rl-dop .rl-w{color:var(--brand);font-weight:600;text-decoration:underline}
 .rl-k.th{border-color:var(--ink)}
+/* Home grid (6 Dec 2026): one column in reading order below 1024 px; from 1024 px a main column (Craft & technique,
+   Latest news) and a sticky rail (This week, DoP spotlight, Watch & listen) */
+.home-grid{display:flex;flex-direction:column}
+.home-main,.home-rail{display:contents}
+#hWeek{order:1}#hCraft{order:2}.home-main>.wire-h{order:3}#homeList{order:4}#homeMore{order:5}#hSpot{order:6}#hWatch{order:7}
+@media (max-width:1023px){.hw-v{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;padding-bottom:6px;overscroll-behavior-x:contain}.hw-v>.hw{flex:0 0 min(78%,300px);scroll-snap-align:start;min-width:0}}
+@media (min-width:1024px){
+.home-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(300px,1fr);gap:0 36px;align-items:start}
+.home-main,.home-rail{display:block;min-width:0}
+.home-rail{position:sticky;top:64px;max-height:calc(100vh - 80px);overflow-y:auto;overscroll-behavior:contain;padding-right:6px;scrollbar-width:thin}
+.home-rail .week{grid-template-columns:minmax(0,1fr)}
+.home-rail .hwatch{grid-template-columns:minmax(0,1fr)}
+}
+.wf-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin:10px 0 2px}
+.wf-row .chips{display:flex;flex-wrap:wrap;gap:6px}
+/* Sources filter; Watchlist and Sources tables as stacked cards under 768 px (each cell labelled from its column) */
+.src-f{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:8px 0 10px}
+.src-f input{flex:1 1 200px;min-width:0;max-width:340px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);font:inherit}
+.src-f .chips{display:flex;flex-wrap:wrap;gap:6px}
+@media (min-width:768px){table.stk thead th{position:sticky;top:46px;z-index:2;background:var(--bg)}}
+@media (max-width:767px){
+table.stk thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+table.stk,table.stk tbody,table.stk tr,table.stk td{display:block;width:auto}
+table.stk tr{border:1px solid var(--line);border-radius:8px;padding:8px 12px;margin:0 0 10px}
+table.stk td{border:0;padding:4px 0;text-align:left;white-space:normal;overflow-wrap:anywhere}
+table.stk td[data-l]::before{content:attr(data-l);display:block;font:600 10.5px/1.4 var(--f-body);letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}
+table.stk td:first-child::before{display:none}
+table.stk td:empty{display:none}
+}
+.wf-r{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+/* Stories already opened in this browser: the headline in the muted colour */
+.it.seen h2 a,.it.seen h3 a,.it.seen h4 a{color:var(--mute)}
+

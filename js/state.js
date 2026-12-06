@@ -74,6 +74,10 @@ function dmy(d){return fDayY.format(d)}
 function sameDay(a,b){return a.getFullYear()===b.getFullYear()&&a.getMonth()===b.getMonth()&&a.getDate()===b.getDate()}
 function when(t){var d=new Date(t);return sameDay(d,new Date())?hm(d):dm(d)+" "+hm(d)}
 function ago(t){var m=Math.round((Date.now()-t)/60000);if(m<1)return"just now";if(m<60)return m+" min ago";var h=Math.round(m/60);if(h<24)return h+" h ago";var d=Math.round(h/24);return d+(d===1?" day ago":" days ago")}
+// "6 Dec 2026, 00:50 (your time) · 5 Dec 17:50 UTC" for the title of a <time>
+var fFull=new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
+var fUtc=new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit",timeZone:"UTC"});
+function utcStamp(t){var d=new Date(t);return fFull.format(d)+" (your time) · "+fUtc.format(d)+" UTC"}
 function timeShort(t){return Date.now()-t<864e5?ago(t):dm(new Date(t))}
 function dayKey(t){var d=new Date(t);return d.getFullYear()+"-"+p2(d.getMonth()+1)+"-"+p2(d.getDate())}
 function dayLabel(t){var d=new Date(t),y=new Date();y.setDate(y.getDate()-1);var s=fWd.format(d)+", "+fLong.format(d);return sameDay(d,new Date())?"Today · "+s:sameDay(d,y)?"Yesterday · "+s:s}
@@ -93,7 +97,26 @@ function nk(x){if(x&&KMAP[x.k])x.k=KMAP[x.k];if(x&&x.k==="BTS"&&CASTING.test(x.t
 var OFF_TOPIC=/\b(trump|white house|congress|senate|republicans?|democrats?|election|national forest|taylor swift|women in entertainment|thr news podcast|red carpet|composers?|soundtrack|film score|original score|the score of|score of|original song|what to watch|new to streaming|streaming this (week|month)|best (movies|films|shows|horror movies)( new)? (to stream|on netflix|streaming)|free (horror )?movies streaming)\b|\b(to star|cast as|cast in|joins? (the )?cast)\b/i;
 var CINE_WORD=/cinematograph|\bd\.?o\.?p\b|\bdp\b|director of photography|camera|lens(es|ing)?\b|lighting|gaffer|shot on|imax|35 ?mm|65 ?mm|70 ?mm|anamorphic|colou?r grad/i;
 function offTopic(x){if(D.off&&D.off.has(x.id))return true;var t=(x.te||x.t||"")+" "+(x.xe||x.x||"").slice(0,160);return OFF_TOPIC.test(x.te||x.t||"")&&!(x.n&&x.n.length)&&!(x.tg&&x.tg.length)&&!CINE_WORD.test(t)}
-function tt(x){return x.te||x.t}
+// Display titles (6 Dec 2026): format tags in brackets ("[Video]", "[Vid]", "[Audio Interview]") leave the headline
+// for a badge (fmtTag), and a headline set in capitals ("EPISODE 153: THE KNIFE with …", "PAUL CAMERON ASC") is
+// written in title case, keeping acronyms and brand names (ASC, ARRI, RED, URSA, LUMIX, IMAX, 35MM, FX3…). A single
+// word in capitals stays (a stylized title or brand).
+var FMT_TAG=/\s*\[(?:vid|video|video interview|watch|podcast|audio|audio interview|listen)\]\s*/ig;
+var KEEP_CAPS=/^(?:ASC|BSC|CSC|AFC|SASC|IMAGO|NSC|ACS|AMC|AIC|NZCS|HKSC|ICG|RED|ARRI|IMAX|LF|HDR|SDR|LUTS?|DOP|DP|VFX|AI|URSA|ALEXA|LUMIX|KOMODO|RAPTOR|BURANO|VENICE|PYXIS|GFX|SHX\d*|ETERNA|FUJIFILM|DJI|MUBI|BBC|HBO|USA|UK|US|EU|NYFF|TIFF|SXSW|BAFTA|BIFA|AFI|BFI|ISO|DV|\d+K|\d+MM|DCI|ACES|RAW|BRAW|CEO|LED|DMX|RGBW?|HMI|CRI|TLCI|FX\d|ZR|II|III|IV|VI|NYC|LA|NBC|CBS|ABC|AMC|CNN|IATSE|DGA|WGA|SAG|AFTRA|PGA|NFTS|AFTRS|USC|UCLA|NYU|TV|OTT|PSA|MV)$/;
+var titleMemo=new Map();
+function capWord(w){return w.split("-").map(function(p){return p.length<2||KEEP_CAPS.test(p.replace(/[’']S$/,""))?p:p.charAt(0)+p.slice(1).toLowerCase()}).join("-")}
+function cleanTitle(s){
+  s=String(s||"");
+  if(titleMemo.has(s))return titleMemo.get(s);
+  var o=s.replace(FMT_TAG," ").replace(/\s{2,}/g," ").trim()||s;
+  var caps=(o.match(/\b[A-Z][A-Z’'&-]{2,}\b/g)||[]).filter(function(w){return!KEEP_CAPS.test(w.replace(/[’']S$/,""))&&w.split("-").some(function(p){return p.length>2&&!KEEP_CAPS.test(p)})});
+  if(caps.length>=2)o=o.replace(/\b[A-Z][A-Z’'&-]{2,}\b/g,function(w){return KEEP_CAPS.test(w.replace(/[’']S$/,""))?w:capWord(w)});
+  if(titleMemo.size>4000)titleMemo.clear();
+  titleMemo.set(s,o);
+  return o;
+}
+function fmtTag(x){var m=/\[(vid|video|video interview|watch|podcast|audio|audio interview|listen)\]/i.exec(x.te||x.t||"");return m?(/vid|watch/i.test(m[1])?"Video":"Audio"):""}
+function tt(x){return cleanTitle(x.te||x.t)}
 // A snippet as shown. Video and podcast descriptions often turn into lists of links ("Everything F&R Online ::
 // https://… Support F&R Directly :: https://…"): the snippet stops before its first link, at the end of a sentence
 // (or is left out when nothing readable comes before it). The show's name repeated at its start goes too
@@ -130,6 +153,13 @@ function mergeFollowed(list){
 }
 
 /* ---------- saved stories (this device) ---------- */
+// Read stories (6 Dec 2026): the ids of the stories opened in this browser, newest last, at most 1,000; read
+// stories are dimmed in the lists and "Unread only" hides them; they travel with the backup (readIds)
+var READ_KEY="dopGazette.read.v1",readIds=null;
+function readList(){if(!readIds){try{var v=JSON.parse(localStorage.getItem(READ_KEY)||"[]");readIds=Array.isArray(v)?v.filter(function(x){return typeof x==="string"}):[]}catch(e){readIds=[]}readIds.set=new Set(readIds)}return readIds}
+function isRead(id){return readList().set.has(id)}
+function markRead(id){if(!id||typeof id!=="string"||id.length>40)return;var r=readList();if(r.set.has(id))return;r.push(id);r.set.add(id);while(r.length>1000)r.set.delete(r.shift());try{localStorage.setItem(READ_KEY,JSON.stringify(r.slice()))}catch(e){}}
+function mergeRead(ids){var n=0;(Array.isArray(ids)?ids:[]).forEach(function(id){if(typeof id==="string"&&id.length<=40&&!isRead(id)){markRead(id);n++}});return n}
 function loadSaved(){try{var v=JSON.parse(localStorage.getItem(SAVE_KEY)||"[]");return Array.isArray(v)?v:[]}catch(e){return[]}}
 function storeSaved(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(saved.slice(0,500)))}catch(e){}}
 function isSaved(kind,id){return saved.some(function(s){return s.kind===kind&&s.id===id})}
@@ -378,8 +408,9 @@ function bkCheck(d){
   if(!Array.isArray(d.saved))return"The backup has no list of saved stories.";
   if(d.followedDops!==undefined&&!Array.isArray(d.followedDops))return"The followed cinematographers in the backup are malformed.";
   if(d.savedMeta!==undefined&&(typeof d.savedMeta!=="object"||Array.isArray(d.savedMeta)||d.savedMeta===null))return"The notes and tags in the backup are malformed.";
+  if(d.readIds!==undefined&&!Array.isArray(d.readIds))return"The read stories in the backup are malformed.";
   if(d.podcastProgress!==undefined&&(typeof d.podcastProgress!=="object"||Array.isArray(d.podcastProgress)||d.podcastProgress===null))return"The podcast positions in the backup are malformed.";
   return"";
 }
 
-export { loadAlerts, loadFilmDay, filmDayLoading, CASTING, OFF_TOPIC, offTopic, SYND, isSynd, ensureFest, META_KEY, metaAll, metaClean, metaPut, FOLLOW_KEY, BK_EXPORTED_KEY, BK_REMIND_KEY, followed, isFollowed, mergeFollowed, loadLive, LS, STALE, LOAD_NAME, loadErrHTML, retryLoad, loadFilm, $, ALL, PAGE, POLL_MS, REPO, CATS, PILLS, isPill, pillLabel, catHref, catCrumb, TECH_TAGS, TECH_LABEL, KIND_LABEL, KMAP, LANG, VIA, VIEWS, SAVE_KEY, ADMIN_KEY, HOME_SVG, SEARCH_SVG, PLAY_SVG, D, ui, conn, loaded, seenF, fresh, saved, dayPromises, toastTimer, lastPoll, polling, reduce, G, esc, safeUrl, norm, slug, ts, p2, hm, fWd, fDay, fDayY, fLong, fMon, dm, dmy, sameDay, when, ago, timeShort, dayKey, dayLabel, vnDayLabel, host, ft, byFt, nk, tt, tx, fhay, catLabel, catKind, inCat, kindTxt, catOfItem, plural, loadSaved, storeSaved, isSaved, toggleSave, saveBtn, feedAll, findFeed, filmAll, applyFilm, wlFind, festFilms, toast, markFresh, getJSON, settle, applyFeed, scopeReq, logReq, ensureScopeData, ensureLogData, loadFest, homeBlocks, showLoadError, hideLoadError, loadAll, pendingIdx, offerUpdate, applyUpdate, poll, applyAdmin, BK_VERSION, bkMsg, bkCheck };
+export { READ_KEY, readList, isRead, markRead, mergeRead, cleanTitle, fmtTag, utcStamp, loadAlerts, loadFilmDay, filmDayLoading, CASTING, OFF_TOPIC, offTopic, SYND, isSynd, ensureFest, META_KEY, metaAll, metaClean, metaPut, FOLLOW_KEY, BK_EXPORTED_KEY, BK_REMIND_KEY, followed, isFollowed, mergeFollowed, loadLive, LS, STALE, LOAD_NAME, loadErrHTML, retryLoad, loadFilm, $, ALL, PAGE, POLL_MS, REPO, CATS, PILLS, isPill, pillLabel, catHref, catCrumb, TECH_TAGS, TECH_LABEL, KIND_LABEL, KMAP, LANG, VIA, VIEWS, SAVE_KEY, ADMIN_KEY, HOME_SVG, SEARCH_SVG, PLAY_SVG, D, ui, conn, loaded, seenF, fresh, saved, dayPromises, toastTimer, lastPoll, polling, reduce, G, esc, safeUrl, norm, slug, ts, p2, hm, fWd, fDay, fDayY, fLong, fMon, dm, dmy, sameDay, when, ago, timeShort, dayKey, dayLabel, vnDayLabel, host, ft, byFt, nk, tt, tx, fhay, catLabel, catKind, inCat, kindTxt, catOfItem, plural, loadSaved, storeSaved, isSaved, toggleSave, saveBtn, feedAll, findFeed, filmAll, applyFilm, wlFind, festFilms, toast, markFresh, getJSON, settle, applyFeed, scopeReq, logReq, ensureScopeData, ensureLogData, loadFest, homeBlocks, showLoadError, hideLoadError, loadAll, pendingIdx, offerUpdate, applyUpdate, poll, applyAdmin, BK_VERSION, bkMsg, bkCheck };

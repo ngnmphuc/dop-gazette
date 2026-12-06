@@ -50,7 +50,7 @@ function renderTicker(){
   if(!L.length){$("tk").innerHTML='<span class="mute">'+(conn==="off"?"No connection":"Loading stories…")+"</span>";return}
   if(G.tkIdx>=L.length)G.tkIdx=0;
   var x=L[G.tkIdx],t=ft(x);
-  $("tk").innerHTML='<a href="'+readHref(x)+'"><time>'+esc(t?timeShort(t):"")+"</time>"+esc(tt(x))+"</a>";
+  $("tk").innerHTML='<a href="'+readHref(x)+'"><time'+(t?' datetime="'+new Date(t).toISOString()+'"':"")+">"+esc(t?timeShort(t):"")+"</time>"+esc(tt(x))+"</a>";
 }
 function renderChrome(){
   var now=new Date();
@@ -69,6 +69,8 @@ function renderChrome(){
   var late=fu&&Date.now()-fu>4*36e5;
   if(late&&conn!=="off"&&!D.stale){lamp.className="tally off";st.textContent="Updates delayed"}
   run.classList.toggle("late",!!late);
+  // Behind, offline or served from the saved copy: a Refresh that fetches the newest files past every cache
+  $("uRefresh").hidden=!(late||conn==="off"||D.stale);
   run.textContent=fu?(late?"Last updated ":"Updated ")+ago(fu)+" ("+when(fu)+")":(loaded&&conn!=="off"?"Not updated yet":"");
   $("uCount").textContent=D.fidx&&D.fidx.total?D.fidx.total.toLocaleString("en-GB")+" stories gathered":"";
 }

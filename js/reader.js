@@ -1,6 +1,6 @@
 // reader.js: Story pages read inside the site: WordPress API / Jina Reader raced with timeouts, sanitised (allow-list + DOMPurify), IndexedDB cache, fallback card.
 // ES module, loaded by index.html without a build step.
-import { loadFilmDay, $, D, G, TECH_LABEL, LANG, PLAY_SVG, catCrumb, catHref, catOfItem, dmy, esc, feedAll, findFeed, getJSON, host, loaded, metaAll, metaPut, nk, safeUrl, saveBtn, saved, slug, toast, toggleSave, ts, tt, tx, ui, offTopic } from "./state.js";
+import { loadFilmDay, $, D, G, TECH_LABEL, LANG, PLAY_SVG, catCrumb, catHref, catOfItem, dmy, esc, feedAll, findFeed, getJSON, host, loaded, metaAll, metaPut, nk, safeUrl, saveBtn, saved, slug, toast, toggleSave, ts, tt, tx, ui, offTopic, markRead } from "./state.js";
 import { everyAll, justIn, latestLi, loadDay, metaHTML, origHTML, rowHTML, filmKeys } from "./feed.js";
 import { PAUSE_SVG, fmtT, pl, posGet } from "./media.js";
 
@@ -63,7 +63,7 @@ function renderRead(id){
   }
   document.title=tt(x)+" · The DoP Gazette";
   if(G.rdFor===id&&box.querySelector(".rd")){$("readSide").innerHTML=justIn(id);return}// keep the player and the text
-  G.rdFor=id;rdItem=x;G.rdShowOrig=false;
+  G.rdFor=id;rdItem=x;G.rdShowOrig=false;markRead(id);
   var u=safeUrl(x.u),c=catOfItem(x),media=mediaHTML(x),foreign=langOfItem(x)!=="en";
   // Related stories (up to four): the same cinematographer, then the same film, then the same gear; else the same outlet
   var fk=filmKeys(x),pool=feedAll().filter(function(y){return y.id!==x.id&&!offTopic(y)}),rel,relTitle;

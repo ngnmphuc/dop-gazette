@@ -1,6 +1,6 @@
 // main.js: Entry point: event listeners and controls, install prompt, then the first route and data load.
 // ES module, loaded by index.html without a build step.
-import { META_KEY, metaAll, metaClean, metaPut, BK_EXPORTED_KEY, BK_REMIND_KEY, followed, mergeFollowed, $, ADMIN_KEY, BK_VERSION, D, G, PAGE, POLL_MS, applyAdmin, bkCheck, bkMsg, dayKey, dayPromises, esc, isSaved, lastPoll, loadAll, loaded, norm, offerUpdate, plural, poll, reduce, safeUrl, saved, slug, storeSaved, toast, toggleSave, ts, ui, wlFind } from "./state.js";
+import { META_KEY, metaAll, metaClean, metaPut, BK_EXPORTED_KEY, BK_REMIND_KEY, followed, mergeFollowed, $, ADMIN_KEY, BK_VERSION, D, G, PAGE, POLL_MS, applyAdmin, bkCheck, bkMsg, dayKey, dayPromises, esc, isSaved, lastPoll, loadAll, loaded, norm, offerUpdate, plural, poll, reduce, safeUrl, saved, slug, storeSaved, toast, toggleSave, ts, ui, wlFind, mergeRead, readList, dmy } from "./state.js";
 import { refresh, renderChrome, renderNav, renderTicker, renderView, route, viewOf } from "./router.js";
 import { loadDay, olderDayKeys, renderList, renderHome, olderKeysFor, loadOlderFor } from "./feed.js";
 import { issueUrl, renderWatchPanel } from "./watchlist.js";
@@ -10,7 +10,7 @@ import { renderAwardsNews, renderFestivals } from "./festivals.js";
 import { relClick } from "./releases.js";
 import { loadText, rdApply, rdItem, rdMem, rdShowTr, rdSet, rdProgress, rdStep } from "./reader.js";
 import { POS_KEY, RATES, epById, fmtT, pl, plClose, plErr, plRestore, plSavePos, plSkip, plSync, plTimes, playEp, posAll, posPut, renderPods, renderReels, rl, rlClose, rlGo, rlPlay, rlSetMode, rlShowMore, rlStage } from "./media.js";
-import { renderSaved } from "./sources.js";
+import { renderSaved, renderScope } from "./sources.js";
 
 document.addEventListener("click",function(e){if(e.target&&e.target.id==="awMore"){G.awAll=true;renderAwardsNews()}});
 RESEARCH.forEach(function(r){RESEARCH_LABEL[r[0]]=r[1]});RELEVANCE.forEach(function(r){RELEVANCE_LABEL[r[0]]=r[1]});
@@ -59,7 +59,7 @@ document.addEventListener("keydown",function(e){
   $("plBack").addEventListener("click",function(){plSkip(-15)});
   $("plFwd").addEventListener("click",function(){plSkip(30)});
   $("plClose").addEventListener("click",plClose);
-  $("plRate").addEventListener("click",function(){pl.rate=RATES[(RATES.indexOf(pl.rate)+1)%RATES.length];a.playbackRate=pl.rate;$("plRate").textContent=pl.rate+"×";$("plRate").setAttribute("aria-label","Playback speed: "+pl.rate+"×")});
+  $("plRate").addEventListener("click",function(){pl.rate=RATES[(RATES.indexOf(pl.rate)+1)%RATES.length];a.playbackRate=pl.rate;$("plRate").textContent=pl.rate+"×";$("plRate").setAttribute("aria-label","Change playback speed: "+pl.rate+"×")});
   var r=$("plRange");
   r.addEventListener("input",function(){pl.drag=true;var d=a.duration||0;if(d)$("plCur").textContent=fmtT(r.value/1000*d)});
   r.addEventListener("change",function(){pl.drag=false;var d=a.duration||0;if(d){a.currentTime=r.value/1000*d;plTimes()}});
@@ -171,6 +171,7 @@ document.addEventListener("keydown",function(e){
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("button[data-dtab]");if(!b)return;ui.dtab=b.getAttribute("data-dtab");ui.lim=PAGE;renderView()});
 // (i) beside "Trending now": a tap opens or closes the explanation (hover and focus show it too)
 // Home: latest wire filter (All / Cinematography / Film news)
+$("wireFilt").addEventListener("click",function(e){var b=e.target.closest("button[data-wf],button[data-ws],button[data-unread]");if(!b)return;if(b.hasAttribute("data-unread"))ui.unread=!ui.unread;else if(b.hasAttribute("data-wf"))ui.wf=b.getAttribute("data-wf");else ui.ws=b.getAttribute("data-ws");ui.lim=PAGE;renderHome()});
 $("wireTabs").addEventListener("click",function(e){var b=e.target.closest("button[data-wire]");if(!b)return;ui.wire=b.getAttribute("data-wire");ui.lim=PAGE;renderHome()});
 // Home: more stories, then older days from the archive
 $("homeMore").addEventListener("click",function(){
@@ -295,6 +296,13 @@ if($("alertBtn")){alShow();$("alertBtn").addEventListener("click",function(){
     alSync(true);alShow();toast("Award alerts on: nominations, line-ups and winners, as they are announced.");
   });
 })}
+if($("uRefresh"))$("uRefresh").addEventListener("click",function(){$("uRefresh").disabled=true;Promise.resolve(poll()).finally(function(){$("uRefresh").disabled=false})});
+// Sources: filter as you type, status chips
+if($("srcQ")){var srcT;$("srcQ").addEventListener("input",function(){clearTimeout(srcT);srcT=setTimeout(function(){ui.sq=$("srcQ").value;if(ui.r.v==="scope")renderScope()},150)});
+  $("srcSt").addEventListener("click",function(e){var b=e.target.closest("[data-sst]");if(!b)return;ui.sst=b.getAttribute("data-sst");if(ui.r.v==="scope")renderScope()})}
+// Tables that become stacked cards on a phone: each cell carries its column name (data-l) for the card label
+function stackLabels(t){var hs=[].map.call(t.querySelectorAll("thead th"),function(th){return th.textContent.trim()});[].forEach.call(t.querySelectorAll("tbody tr"),function(tr){[].forEach.call(tr.children,function(td,i){if(hs[i]&&!td.hasAttribute("data-l"))td.setAttribute("data-l",hs[i])})})}
+[].forEach.call(document.querySelectorAll("table.stk"),function(t){stackLabels(t);if(window.MutationObserver)new MutationObserver(function(){stackLabels(t)}).observe(t.tBodies[0]||t,{childList:true})});
 setInterval(poll,POLL_MS);
 document.addEventListener("visibilitychange",function(){if(!document.hidden&&Date.now()-lastPoll>120000)poll()});
 window.addEventListener("online",function(){if(Date.now()-lastPoll>30000)poll()});
@@ -318,12 +326,14 @@ document.addEventListener("click",function(e){if(e.target.closest&&e.target.clos
 document.addEventListener("click",function(e){
   if(e.target.closest&&e.target.closest("#wAw")){ui.waw=!ui.waw;ui.lim=PAGE;renderList(ui.r)}
 });
-// A reminder to export a backup once 10 or more saved stories and followed names live only in this browser
+// A reminder to export a backup when more than 5 stories were saved since the last backup (or since the reminder was
+// last dismissed): saved stories live only in this browser
 function remindBackup(){
-  var n=saved.length,done=false;
-  try{done=!!localStorage.getItem(BK_EXPORTED_KEY)||!!localStorage.getItem(BK_REMIND_KEY)}catch(e){done=true}
+  var last=0,dis=0;
+  try{last=ts(localStorage.getItem(BK_EXPORTED_KEY)||"");dis=ts(localStorage.getItem(BK_REMIND_KEY)||"")}catch(e){last=Date.now()}
+  var since=Math.max(last,dis),n=saved.filter(function(s){return ts(s.savedAt)>since}).length;
   var bar=$("bkRemind");
-  if(n<10||done){if(bar)bar.remove();return}
+  if(n<=5){if(bar)bar.remove();return}
   if(!bar){
     bar=document.createElement("div");bar.className="wrap";bar.id="bkRemind";
     bar.innerHTML='<div class="remind" role="status"><span id="bkRemindTxt"></span><span class="remind-act"><button type="button" class="btn" id="bkRemindGo">Export backup</button><button type="button" class="linkbtn" id="bkRemindX">Dismiss</button></span></div>';
@@ -331,11 +341,11 @@ function remindBackup(){
     $("bkRemindGo").addEventListener("click",function(){$("bkExport").click()});
     $("bkRemindX").addEventListener("click",function(){try{localStorage.setItem(BK_REMIND_KEY,new Date().toISOString())}catch(err){}bar.remove()});
   }
-  $("bkRemindTxt").textContent=n+" saved stories are kept only in this browser. Export a backup to keep them.";
+  $("bkRemindTxt").textContent=last?n+" stories saved since your last backup ("+dmy(new Date(last))+"). Export a new one to keep them.":n+" saved stories are kept only in this browser. Export a backup to keep them.";
 }
 document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest(".save,[data-save]"))setTimeout(remindBackup,0)});
 $("bkExport").addEventListener("click",function(){
-  var data={app:"The DoP Gazette",version:BK_VERSION,exportedAt:new Date().toISOString(),saved:saved,savedMeta:metaAll(),followedDops:followed.slice(),podcastProgress:posAll()};
+  var data={app:"The DoP Gazette",version:BK_VERSION,exportedAt:new Date().toISOString(),saved:saved,savedMeta:metaAll(),followedDops:followed.slice(),podcastProgress:posAll(),readIds:readList().slice()};
   var blob=new Blob([JSON.stringify(data,null,1)],{type:"application/json"}),a=document.createElement("a");
   a.href=URL.createObjectURL(blob);a.download="dop-gazette-backup-"+dayKey(Date.now())+".json";document.body.appendChild(a);a.click();
   setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000);
@@ -359,9 +369,9 @@ $("bkFile").addEventListener("change",function(e){
     });
     saved.sort(function(a,b){return ts(b.savedAt)-ts(a.savedAt)});storeSaved();
     var pos=posAll(),pAdded=0;
-    Object.keys(d.podcastProgress||{}).forEach(function(id){var v=d.podcastProgress[id];if(!v||typeof v.t!=="number"||id.length>40)return;if(!pos[id]||(v.at||0)>(pos[id].at||0)){pos[id]={t:Math.max(0,Math.round(v.t)),d:Math.max(0,Math.round(+v.d||0)),done:v.done?1:0,at:+v.at||Date.now()};pAdded++}});
+    Object.keys(d.podcastProgress||{}).forEach(function(id){var v=d.podcastProgress[id];if(!v||typeof v.t!=="number"||id.length>40)return;if(!pos[id]||(v.at||0)>(pos[id].at||0)){pos[id]={t:Math.max(0,Math.round(v.t)),d:Math.max(0,Math.round(+v.d||0)),r:+v.r>0&&+v.r<=3?+v.r:1,done:v.done?1:0,at:+v.at||Date.now()};pAdded++}});
     try{localStorage.setItem(POS_KEY,JSON.stringify(pos))}catch(err){}
-    var fAdded=mergeFollowed(d.followedDops),mAdded=0,ma=metaAll();
+    var fAdded=mergeFollowed(d.followedDops),mAdded=0,ma=metaAll();mergeRead(d.readIds);
     // Notes and tags: added where this device has none for that item (nothing here is overwritten)
     Object.keys(d.savedMeta||{}).forEach(function(k){if(!/^[fa]:[\w-]{1,40}$/.test(k)||ma[k])return;var c=metaClean(d.savedMeta[k]);if(c){ma[k]=c;mAdded++}});
     if(mAdded)try{localStorage.setItem(META_KEY,JSON.stringify(ma))}catch(err){}

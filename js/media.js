@@ -156,7 +156,7 @@ function posAll(){try{var v=JSON.parse(localStorage.getItem(POS_KEY)||"{}");retu
 function posGet(id){return posAll()[id]||null}
 function posPut(id,t,d,done){
   try{
-    var a=posAll();a[id]={t:Math.round(t||0),d:Math.round(d||0),done:done?1:0,at:Date.now()};
+    var a=posAll();a[id]={t:Math.round(t||0),d:Math.round(d||0),r:pl.rate||1,done:done?1:0,at:Date.now()};
     var ks=Object.keys(a);if(ks.length>400)ks.sort(function(x,y){return a[x].at-a[y].at}).slice(0,ks.length-400).forEach(function(k){delete a[k]});
     localStorage.setItem(POS_KEY,JSON.stringify(a));
   }catch(e){}
@@ -190,7 +190,7 @@ function playEp(x,auto){
 }
 function plErr(e){if(e&&(e.name==="NotAllowedError"||e.name==="AbortError"))return;var s=$("plSrc");if(s&&s.getAttribute("href"))s.hidden=false;toast("This episode could not be played here. "+(s&&s.getAttribute("href")?"Use “Listen on the source” in the player.":"Open the story to listen on the source."))}
 function plSavePos(){var a=$("plAudio");if(pl.x&&a.getAttribute("src")&&a.currentTime>0)posPut(pl.x.id,a.currentTime,a.duration||0,a.duration&&a.currentTime>a.duration-30)}
-function plTimes(){var a=$("plAudio"),d=a.duration||0,t=a.currentTime||0;$("plCur").textContent=fmtT(t);$("plDur").textContent=d?fmtT(d):(pl.x&&pl.x.du)||"0:00";if(!pl.drag)$("plRange").value=d?Math.round(t/d*1000):0}
+function plTimes(){var a=$("plAudio"),d=a.duration||0,t=a.currentTime||0;$("plCur").textContent=fmtT(t);$("plDur").textContent=d?fmtT(d):(pl.x&&pl.x.du)||"0:00";$("plRange").setAttribute("aria-valuetext",fmtT(t)+(d?" of "+fmtT(d):""));if(!pl.drag)$("plRange").value=d?Math.round(t/d*1000):0}
 function plSync(){
   var a=$("plAudio"),id=pl.x&&pl.x.id,on=!!id&&!a.paused;
   var b=$("plPlay");b.innerHTML=on?PAUSE_SVG:PLAY_SVG;b.setAttribute("aria-label",on?"Pause":"Play");b.classList.toggle("paused",!on);

@@ -1,6 +1,6 @@
 // feed.js: Story cards and rows, the home page, Latest and its filters, Tech, Film News lists.
 // ES module, loaded by index.html without a build step.
-import { loadFilmDay, filmDayLoading, $, norm, LS, loadErrHTML, ALL, CATS, D, G, LANG, PLAY_SVG, TECH_LABEL, TECH_TAGS, catHref, catLabel, catOfItem, conn, dayKey, dayLabel, dayPromises, dm, dmy, ensureScopeData, esc, feedAll, fhay, filmAll, fresh, ft, getJSON, hm, host, inCat, isPill, kindTxt, loaded, nk, pillLabel, plural, safeUrl, saveBtn, slug, timeShort, ts, tt, tx, ui, when, offTopic } from "./state.js";
+import { loadFilmDay, filmDayLoading, $, norm, LS, loadErrHTML, ALL, CATS, D, G, LANG, PLAY_SVG, TECH_LABEL, TECH_TAGS, catHref, catLabel, catOfItem, conn, dayKey, dayLabel, dayPromises, dm, dmy, ensureScopeData, esc, feedAll, fhay, filmAll, fresh, ft, getJSON, hm, host, inCat, isPill, kindTxt, loaded, nk, pillLabel, plural, safeUrl, saveBtn, slug, timeShort, ts, tt, tx, ui, when, offTopic, fmtTag, utcStamp, isRead } from "./state.js";
 import { catsPresent, filmCatLabel, pillsHTML } from "./router.js";
 import { awLine, awardSlugs, dopStatLine, findName, hintTxt, issueUrl, renderWatchPanel, wlNames } from "./watchlist.js";
 import { dayOf, dopFestHTML, fRange, festCard, festList, prizeRows, tierHTML, upList, upWhen, gmt7Date, gmt7Time } from "./festivals.js";
@@ -8,7 +8,7 @@ import { epHTML, isShort, isVid, thumbOf } from "./media.js";
 
 
 /* ---------- story blocks ---------- */
-function arrive(id){return fresh.has(id)?" arrive":""}
+function arrive(id){return(fresh.has(id)?" arrive":"")+(isRead(id)?" seen":"")}
 // A story without a picture gets a drawn one: the first letter of its headline on a colour taken from the outlet
 // (the same outlet, the same colour), with the outlet's name
 function genPic(x){
@@ -59,12 +59,13 @@ function metaHTML(x,opt){
   opt=opt||{};
   var t=ft(x);
   var names=(x.n||[]).slice(0,3).map(function(n){return'<a class="nm" href="#dop-'+slug(n)+'">'+esc(n)+"</a>"}).join(", ");
-  return'<div class="meta"><a class="k" href="'+(x.fz?"#home-news":catHref(catOfItem(x)))+'">'+(x.fz?'<span class="fzp">Film press · </span>':"")+esc(kindTxt(x))+"</a>"+srcA(x)+(t?'<time datetime="'+new Date(t).toISOString()+'" title="'+esc((ts(x.p)?"Published ":"Collected ")+dmy(new Date(t))+" "+hm(new Date(t))+(x.pd==="url"?" (date from the article's URL)":ts(x.p)?"":" (publication date unknown)"))+'">'+esc(timeShort(t))+"</time>":"")+(x.du&&x.m==="a"&&!opt.pic?"<span>"+esc(x.du)+"</span>":"")+(x.te?'<span title="'+esc("Original: "+x.t)+'">Translated from '+esc(LANG[x.tr]||LANG[x.l]||x.tr||x.l)+"</span>":x.l&&x.l!=="en"?"<span>"+esc(LANG[x.l]||x.l)+"</span>":"")+(x.old?"<span>Older story</span>":"")+(!ts(x.p)&&x.nd?'<span title="The source gave no publication date; the time shown is when it was collected">Date unknown</span>':"")+(names?"<span>"+names+"</span>":"")+xfmtHTML(x)+(opt.noSave?"":saveBtn("f",x.id))+"</div>";
+  return'<div class="meta"><a class="k" href="'+(x.fz?"#home-news":catHref(catOfItem(x)))+'">'+(x.fz?'<span class="fzp">Film press · </span>':"")+esc(kindTxt(x))+"</a>"+srcA(x)+(fmtTag(x)&&x.m!=="v"&&x.m!=="a"?'<span class="fmt">'+fmtTag(x)+"</span>":"")+(t?'<time datetime="'+new Date(t).toISOString()+'" title="'+esc((ts(x.p)?"Published ":"Collected ")+utcStamp(t)+(x.pd==="url"?" (date from the article's URL)":ts(x.p)?"":" (publication date unknown)"))+'">'+esc(timeShort(t))+"</time>":"")+(x.du&&x.m==="a"&&!opt.pic?"<span>"+esc(x.du)+"</span>":"")+(x.te?'<span title="'+esc("Original: "+x.t)+'">Translated from '+esc(LANG[x.tr]||LANG[x.l]||x.tr||x.l)+"</span>":x.l&&x.l!=="en"?"<span>"+esc(LANG[x.l]||x.l)+"</span>":"")+(x.old?"<span>Older story</span>":"")+(!ts(x.p)&&x.nd?'<span title="The source gave no publication date; the time shown is when it was collected">Date unknown</span>':"")+(names?"<span>"+names+"</span>":"")+xfmtHTML(x)+(opt.noSave?"":saveBtn("f",x.id))+"</div>";
 }
 function heroHTML(x){var p=pic(x,true);return'<article class="it hero'+(p?"":" noimg")+arrive(x.id)+'">'+p+"<div><h2>"+titleA(x)+"</h2>"+origHTML(x)+(tx(x)?'<p class="x">'+esc(tx(x))+"</p>":"")+metaHTML(x,{pic:!!p})+"</div></article>"}
 function subHTML(x){var p=pic(x);return'<article class="it sub'+(p?"":" noimg")+arrive(x.id)+'">'+p+"<div><h3>"+titleA(x)+"</h3>"+metaHTML(x,{pic:!!p,noSave:true})+"</div></article>"}
 function leadHTML(x){var p=pic(x);return'<article class="it lead'+(p?"":" noimg")+arrive(x.id)+'">'+p+"<h3>"+titleA(x)+"</h3>"+origHTML(x)+(tx(x)?'<p class="x">'+esc(tx(x))+"</p>":"")+metaHTML(x,{pic:!!p})+"</article>"}
-function rowHTML(x,wide,noSnip){var p=pic(x);return'<article class="it row'+(wide?" wide":"")+(p?"":" noimg")+arrive(x.id)+'">'+p+"<div><h3>"+titleA(x)+"</h3>"+origHTML(x)+(tx(x)&&!noSnip?'<p class="x">'+esc(tx(x))+"</p>":"")+metaHTML(x,{pic:!!p})+serHTML(x)+"</div></article>"}
+// lv: the heading level of the headline (4 under a date heading, 3 elsewhere)
+function rowHTML(x,wide,noSnip,lv){var p=pic(x),h="h"+(lv||3);return'<article class="it row'+(wide?" wide":"")+(p?"":" noimg")+arrive(x.id)+'">'+p+"<div><"+h+">"+titleA(x)+"</"+h+">"+origHTML(x)+(tx(x)&&!noSnip?'<p class="x">'+esc(tx(x))+"</p>":"")+metaHTML(x,{pic:!!p})+serHTML(x)+"</div></article>"}
 /* ---------- video series ----------
    A channel posting a numbered series ("… | Road to Pro 1.6", "ToruńCAMERIMAGE 2026 | Day 7") fills a list with one
    series: from 3 videos of the same channel and series name, a list shows the newest one with the others folded
@@ -96,13 +97,22 @@ function groupSeries(list){
   return out;
 }
 // A filter that lets one video of each series through (blocks of a few picks: This week, Craft, Watch & listen)
+// Product and firmware news (gear label, or a launch/update/price headline): at most one in each top block, so craft
+// and interviews lead Trending now, This week and Craft & technique
+var GEAR_NEWS=/\b(firmware|announc\w*|launch\w*|released?|pre-?orders?|price[sd]?|v\d+(?:\.\d+)+|update[sd]?|now shipping|available now)\b/i;
+function isGearNews(x){return!!((x.tg&&x.tg.indexOf("gear")>-1)||(isTech(x)&&GEAR_NEWS.test(tt(x))))}
+function gearCap(max){var n=0;return function(x){if(!isGearNews(x))return true;if(n>=max)return false;n++;return true}}
+// Latest news quick filters (cinematography): [label, test]
+function isCraftKind(x){return["Interview","BTS","Masterclass","Analysis"].indexOf(x.k)>-1}
+var FEST_WORDS=/\b(festivals?|camerimage|cannes|venice|berlinale|sundance|tiff|telluride|awards?|nominat\w*|nominees|oscars?|baftas?|golden (?:globes?|frog|lion|bear)|winners?)\b/i;
+var WF_DEF={all:["All",function(){return true}],craft:["Craft & Interviews",function(x){return isCraftKind(x)}],gear:["Gear & Tech",function(x){return!isCraftKind(x)&&(isTech(x)||isGearNews(x))}],fest:["Festivals",function(x){return x.k==="Awards"||FEST_WORDS.test(tt(x))}],media:["Video & Audio",function(x){return x.m==="v"||x.m==="a"}]};
 function serOnce(){var seen=new Set();return function(x){var s=seriesOf(x);if(!s)return true;if(seen.has(s.key))return false;seen.add(s.key);return true}}
 function serHTML(x){
   var S=x._ser;if(!S||!S.items.length)return"";
   return'<details class="ser"><summary><span class="ser-k">Series</span> <b>'+esc(S.label)+"</b> · "+esc(plural(S.items.length,"more video","more videos"))+'</summary><ol>'+S.items.map(function(y){var t=ft(y);return'<li><a href="'+readHref(y)+'">'+esc(tt(y))+'</a> <span class="na">'+esc(t?dm(new Date(t)):"")+"</span></li>"}).join("")+"</ol></details>";
 }
 function cardHTML(x){var p=pic(x);return'<article class="it card'+(p?"":" noimg")+arrive(x.id)+'">'+p+"<h3>"+titleA(x)+"</h3>"+metaHTML(x,{pic:!!p,noSave:true})+"</article>"}
-function latestLi(x){var t=ft(x);return"<li><time>"+esc(t?timeShort(t):"")+'</time><div><a href="'+readHref(x)+'">'+esc(tt(x))+'</a><span class="src">'+esc((x.s||x.d||"")+" · "+kindTxt(x))+"</span></div></li>"}
+function latestLi(x){var t=ft(x);return"<li><time"+(t?' datetime="'+new Date(t).toISOString()+'" title="'+esc(utcStamp(t))+'"':"")+">"+esc(t?timeShort(t):"")+'</time><div><a href="'+readHref(x)+'">'+esc(tt(x))+'</a><span class="src">'+esc((x.s||x.d||"")+" · "+kindTxt(x))+"</span></div></li>"}
 // Beside a story: the newest stories of its own stream. A cinematography story gets the cinematography front (no
 // film press, no off-topic story, no podcast episode); a film press story gets the Film press tab
 function justIn(skip){
@@ -112,7 +122,7 @@ function justIn(skip){
 }
 function byDay(list,wide,at,extra,deco){
   var html="",last="";
-  list.forEach(function(x,i){if(extra&&i===at){html+=extra;last=""}var t=ft(x),k=t?dayKey(t):"0";if(k!==last){html+='<h3 class="dayh">'+esc(t?dayLabel(t):"Date unknown")+"</h3>";last=k}var r=rowHTML(x,wide);html+=deco?deco(x,r):r});
+  list.forEach(function(x,i){if(extra&&i===at){html+=extra;last=""}var t=ft(x),k=t?dayKey(t):"0";if(k!==last){html+='<h3 class="dayh">'+esc(t?dayLabel(t):"Date unknown")+"</h3>";last=k}var r=rowHTML(x,wide,false,4);html+=deco?deco(x,r):r});
   if(extra&&list.length<=at)html+=extra;
   return html;
 }
@@ -260,7 +270,7 @@ function craftPick(F,used){
   var now=Date.now();
   return F.filter(function(x){return!used.has(x.id)&&!x.fz&&x.m!=="a"&&!x.old&&now-ft(x)<7*864e5&&((x.tg&&x.tg.length)||["Interview","BTS","Masterclass","Analysis"].indexOf(x.k)>-1)&&!/\b(sale|deals?|discount|\d+% off|giveaway)\b/i.test(tt(x))})
     // Newest day first, then a story with a picture, then the most relevant: the block follows the week
-    .sort(function(a,b){return dkey(b)-dkey(a)||(safeUrl(b.i)?1:0)-(safeUrl(a.i)?1:0)||(b.sc||0)-(a.sc||0)||ft(b)-ft(a)}).filter(serOnce()).slice(0,4);
+    .sort(function(a,b){return dkey(b)-dkey(a)||(safeUrl(b.i)?1:0)-(safeUrl(a.i)?1:0)||(b.sc||0)-(a.sc||0)||ft(b)-ft(a)}).filter(serOnce()).filter(gearCap(1)).slice(0,4);
 }
 function spotPick(F,used){
   var now=Date.now(),c={};
@@ -284,7 +294,7 @@ function renderHome(){
   var F=homeAll();
   $("homePills").innerHTML=F.length?pillsHTML(""):"";
   var more=$("homeMore");
-  var hide=function(){["hWeek","hCraft","hSpot","hWatch","wireTabs"].forEach(function(id){$(id).hidden=true})};
+  var hide=function(){["hWeek","hCraft","hSpot","hWatch","wireTabs","wireFilt"].forEach(function(id){$(id).hidden=true})};
   if(!F.length){
     // While the first file loads: grey placeholders in the shape of the page (skeleton), not an empty page
     $("hero").innerHTML=loaded?'<p class="empty">'+(conn==="off"?"Could not load stories. Check your connection and reopen the page.":"No stories yet. The first gather run will bring them here.")+"</p>":'<div class="hskel" role="status" aria-label="Loading stories"><span class="sk-pic"></span><span class="sk-t"><span class="sk-l k"></span><span class="sk-l h"></span><span class="sk-l h"></span><span class="sk-l h s"></span><span class="sk-l"></span><span class="sk-l"></span><span class="sk-l"></span><span class="sk-l s"></span></span></div>';
@@ -312,7 +322,8 @@ function renderHome(){
     xs.forEach(function(x){inPick.add(x.id)});
     picks.push({lead:xs[0],rest:xs.slice(1),n:new Set(xs.map(function(x){return x.s||x.d})).size,alert:a});
   });
-  T.forEach(function(c){if(picks.length<5&&!inPick.has(c.lead.id)){var r=c.rest.filter(function(x){return!inPick.has(x.id)});picks.push({lead:c.lead,rest:r,n:c.n});inPick.add(c.lead.id);r.forEach(function(x){inPick.add(x.id)})}});
+  var tGear=gearCap(1);
+  T.forEach(function(c){if(picks.length<5&&!inPick.has(c.lead.id)&&tGear(c.lead)){var r=c.rest.filter(function(x){return!inPick.has(x.id)});picks.push({lead:c.lead,rest:r,n:c.n});inPick.add(c.lead.id);r.forEach(function(x){inPick.add(x.id)})}});
   // 1–2: fewer than 5 stories covered by several outlets: the best-ranked single stories of the last days fill the rest
   if(picks.length<5)topPicks(Q.filter(function(x){return x.m!=="a"})).forEach(function(x){if(picks.length<5&&!picks.some(function(c){return c.lead.id===x.id||c.rest.some(function(y){return y.id===x.id})}))picks.push({lead:x,rest:[],n:1})});
   picks.forEach(function(c){used.add(c.lead.id);c.rest.forEach(function(x){used.add(x.id)})});
@@ -323,7 +334,7 @@ function renderHome(){
   // This week in cinematography: five craft stories of the last 7 days (interviews, BTS, masterclasses, analysis, or
   // naming a cinematographer), newest first (ranked by relevance the same five stayed all week), none already on the page
   var now7=Date.now()-7*864e5;
-  var Wk=Q.filter(function(x){return!used.has(x.id)&&x.m!=="a"&&!x.old&&ft(x)>now7&&(["Interview","BTS","Masterclass","Analysis"].indexOf(x.k)>-1||(x.n&&x.n.length))}).sort(function(a,b){return ft(b)-ft(a)}).filter(serOnce()).slice(0,5);
+  var Wk=Q.filter(function(x){return!used.has(x.id)&&x.m!=="a"&&!x.old&&ft(x)>now7&&(["Interview","BTS","Masterclass","Analysis"].indexOf(x.k)>-1||(x.n&&x.n.length))}).sort(function(a,b){return ft(b)-ft(a)}).filter(serOnce()).filter(gearCap(1)).slice(0,5);
   Wk.forEach(function(x){used.add(x.id)});
   $("hWeek").hidden=Wk.length<3;
   $("hWeekList").innerHTML=Wk.map(function(x){return'<li data-ft="'+ft(x)+'"><a href="'+readHref(x)+'">'+esc(tt(x))+'</a><span class="wk-m">'+esc(x.s||x.d||"")+(x.n&&x.n.length?" · "+esc(x.n[0]):"")+"</span></li>"}).join("");
@@ -349,8 +360,19 @@ function renderHome(){
   $("wireTabs").hidden=false;
   $("wireTabs").innerHTML=WIRE.map(function(w){return'<button type="button" data-wire="'+w[0]+'" aria-pressed="'+(ui.wire===w[0])+'">'+w[1]+"</button>"}).join("");
   $("latestH").hidden=false;
+  // Cinematography: quick filters and order (6 Dec 2026). Craft first keeps the days and puts interviews, BTS,
+  // masterclasses and analysis first within each day
+  var wf=$("wireFilt"),cine=ui.wire==="cine";
+  if(cine){
+    if(!WF_DEF[ui.wf])ui.wf="all";if(ui.ws!=="craft")ui.ws="new";
+    L=L.filter(WF_DEF[ui.wf][1]);
+    if(ui.ws==="craft")L=L.slice().sort(function(a,b){return dkey(b)-dkey(a)||(isCraftKind(b)?1:0)-(isCraftKind(a)?1:0)||ft(b)-ft(a)});
+  }
+  if(ui.unread)L=L.filter(function(x){return!isRead(x.id)});
+  wf.hidden=false;
+  wf.innerHTML=(cine?'<div class="chips" role="group" aria-label="Latest news: filter">'+Object.keys(WF_DEF).map(function(k){return'<button type="button" class="chip" data-wf="'+k+'" aria-pressed="'+(ui.wf===k)+'">'+WF_DEF[k][0]+"</button>"}).join("")+"</div>":"<span></span>")+'<div class="wf-r">'+(cine?'<div class="seg" role="group" aria-label="Latest news: order"><button type="button" data-ws="new" aria-pressed="'+(ui.ws==="new")+'">Newest</button><button type="button" data-ws="craft" aria-pressed="'+(ui.ws==="craft")+'">Craft first</button></div>':"")+'<button type="button" class="chip" data-unread="1" aria-pressed="'+!!ui.unread+'">Unread only</button></div>';
   L=groupSeries(L);ui.homeN=L.length;
-  $("homeList").innerHTML=L.length?byDay(L.slice(0,ui.lim),true):'<p class="empty">No stories here yet.</p>';
+  $("homeList").innerHTML=L.length?byDay(L.slice(0,ui.lim),true):'<p class="empty">'+(ui.unread?"You have opened every story here.":ui.wire==="cine"&&ui.wf!=="all"?"No stories of this kind in the latest news.":"No stories here yet.")+"</p>";
   var older=olderKeysFor(ui.r);
   if(L.length>ui.lim){more.hidden=false;more.disabled=false;more.textContent="Show more"}
   else if(older.length){more.hidden=false;more.disabled=olderLoading(ui.r,older[0]);more.textContent=more.disabled?"Loading…":"Load stories from "+dm(new Date(older[0]+"T12:00:00"))}

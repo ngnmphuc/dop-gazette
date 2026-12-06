@@ -44,8 +44,8 @@
 <noscript><p style="padding:16px;font:15px/1.5 sans-serif">The DoP Gazette needs JavaScript to show its stories. It gathers cinematography news (interviews, behind-the-scenes, masterclasses, podcasts, festivals and awards) from publications, podcasts and YouTube channels around the world, with a searchable archive. Source code and data: <a href="https://github.com/ngnmphuc/dop-gazette">github.com/ngnmphuc/dop-gazette</a>.</p></noscript>
 <div class="stripe" aria-hidden="true"></div>
 <div class="util"><div class="wrap">
-  <div class="u-l"><b id="uDate"></b><span id="uRun" aria-live="polite"><span class="skel" aria-hidden="true"></span></span><span class="sig" id="uSig" hidden><i class="tally" id="lamp" aria-hidden="true"></i><span id="uState"></span></span><span class="u-hide" id="uCount"></span></div>
-  <div class="u-r"><button id="alertBtn" class="thm" type="button" aria-pressed="false" aria-label="Award alerts: off" hidden>Alerts: off</button><button id="themeBtn" class="thm" type="button" aria-pressed="true" title="Switch between dark and light">Dark</button><button id="install" class="btn" type="button" hidden>Install app</button></div>
+  <div class="u-l"><b id="uDate"></b><span id="uRun" aria-live="polite"><span class="skel" aria-hidden="true"></span></span><span class="sig" id="uSig" hidden><i class="tally" id="lamp" aria-hidden="true"></i><span id="uState"></span><button type="button" class="u-ref" id="uRefresh" hidden>Refresh</button></span><span class="u-hide" id="uCount"></span></div>
+  <div class="u-r" role="toolbar" aria-label="Site controls"><button id="alertBtn" class="thm" type="button" aria-pressed="false" aria-label="Award alerts: off" hidden>Alerts: off</button><button id="themeBtn" class="thm" type="button" aria-pressed="true" title="Switch between dark and light">Dark</button><button id="install" class="btn" type="button" hidden>Install app</button></div>
 </div></div>
 <header class="wrap brandrow">
   <a class="logo" href="#home" aria-label="The DoP Gazette, home"><b>DoP</b><span>Gazette</span></a>
@@ -61,19 +61,29 @@
     <nav class="pills" id="homePills" aria-label="Home sections"></nav>
     <h2 class="box-h hsec" id="trendH" hidden><span>Trending now</span></h2>
     <div class="top home-top"><div><div id="hero"></div><div class="subs" id="subs"></div></div></div>
-    <section class="hblk" id="hWeek" hidden aria-labelledby="hWeekH"><h2 class="box-h hsec" id="hWeekH"><span>This week in cinematography</span></h2><ol class="week" id="hWeekList"></ol></section>
-    <section class="hblk" id="hCraft" hidden aria-labelledby="hCraftH"><h2 class="box-h hsec" id="hCraftH"><span>Craft &amp; technique</span><a href="#home-cinematography">Cinematography ›</a></h2><div class="cards" id="hCraftList"></div></section>
-    <div class="wire-h"><h2 class="box-h hsec" id="latestH" hidden><span>Latest news</span></h2><div class="seg" id="wireTabs" role="group" aria-label="Latest news: show" hidden></div></div>
-    <div id="homeList"></div>
-    <button type="button" class="more-btn" id="homeMore" hidden>Show more</button>
-    <section class="hblk" id="hSpot" hidden aria-labelledby="hSpotH"><h2 class="box-h hsec" id="hSpotH"><span>DoP spotlight</span><a href="#watchlist">Watchlist ›</a></h2><div class="spot" id="hSpotBody"></div></section>
-    <section class="hblk" id="hWatch" hidden aria-labelledby="hWatchH"><h2 class="box-h hsec" id="hWatchH"><span>Watch &amp; listen</span><a href="#videos">Videos ›</a></h2><div class="hwatch" id="hWatchBody"></div></section>
+    <!-- Desktop (≥1024 px): main column (Craft & technique, Latest news) and a sticky rail (This week, DoP spotlight,
+         Watch & listen). Narrower: one column in the order of the blocks (CSS order) -->
+    <div class="home-grid">
+    <div class="home-main">
+      <section class="hblk" id="hCraft" hidden aria-labelledby="hCraftH"><h2 class="box-h hsec" id="hCraftH"><span>Craft &amp; technique</span><a href="#home-cinematography">Cinematography ›</a></h2><div class="cards" id="hCraftList"></div></section>
+      <div class="wire-h"><h2 class="box-h hsec" id="latestH" hidden><span>Latest news</span></h2><div class="seg" id="wireTabs" role="group" aria-label="Latest news: show" hidden></div></div>
+      <div class="wf-row" id="wireFilt" hidden></div>
+      <div id="homeList"></div>
+      <button type="button" class="more-btn" id="homeMore" hidden>Show more</button>
+    </div>
+    <aside class="home-rail" aria-label="This week, spotlight, watch and listen">
+      <section class="hblk" id="hWeek" hidden aria-labelledby="hWeekH"><h2 class="box-h hsec" id="hWeekH"><span>This week in cinematography</span></h2><ol class="week" id="hWeekList"></ol></section>
+      <section class="hblk" id="hSpot" hidden aria-labelledby="hSpotH"><h2 class="box-h hsec" id="hSpotH"><span>DoP spotlight</span><a href="#watchlist">Watchlist ›</a></h2><div class="spot" id="hSpotBody"></div></section>
+      <section class="hblk" id="hWatch" hidden aria-labelledby="hWatchH"><h2 class="box-h hsec" id="hWatchH"><span>Watch &amp; listen</span><a href="#videos">Videos ›</a></h2><div class="hwatch" id="hWatchBody"></div></section>
+    </aside>
+    </div>
   </section>
 
   <section class="view" id="v-list" hidden inert>
     <nav class="pills" id="latestPills" aria-label="Home sections" hidden></nav>
     <div class="pagehead"><h2 data-h1 id="listTitle"></h2><span id="listSub"></span></div>
     <div id="listInfo" hidden></div>
+    <h2 class="vh">Stories</h2>
     <div class="wpanel" id="watchPanel" hidden>
       <template class="admin-tpl"><div class="admin-el"><h2>Add a cinematographer</h2>
       <form class="addf" id="addForm" autocomplete="off">
@@ -84,9 +94,9 @@
       <p class="msg" id="addMsg" role="status" hidden></p>
       <p class="note">Opens a pre-filled GitHub issue; click <b>Create</b>. Prefix <b>ko:</b>, <b>ja:</b>, <b>vi:</b>… for news in that language.</p></div></template>
       <p class="note"><span id="wlScope"></span></p>
-      <details class="grp" data-k="names" hidden><summary><h3>All tracked cinematographers</h3><span class="n"><span id="watchCount">0</span><i class="tg" aria-hidden="true"></i></span></summary>
+      <details class="grp" data-k="names" hidden><summary><h2>All tracked cinematographers</h2><span class="n"><span id="watchCount" aria-busy="true"></span><i class="tg" aria-hidden="true"></i></span></summary>
         <input id="wq" class="search wide" type="search" placeholder="Find a name…" aria-label="Find a name in the watchlist" autocomplete="off">
-        <div class="tbl"><table><thead><tr><th>Name</th><th>Other spellings</th><th>Last checked</th><th>Latest story</th><th class="n">Stories</th><th></th></tr></thead><tbody id="watchBody"></tbody></table></div>
+        <div class="tbl"><table class="stk"><thead><tr><th>Name</th><th>Other spellings</th><th>Last checked</th><th>Latest story</th><th class="n">Stories</th><th><span class="vh">Actions</span></th></tr></thead><tbody id="watchBody"></tbody></table></div>
       </details>
     </div>
     <div id="listFest"></div>
@@ -102,11 +112,13 @@
 
   <section class="view" id="v-films" hidden inert>
     <div class="pagehead"><h2 data-h1>Trending Films</h2><span id="filmsSub"></span></div>
+    <h2 class="vh">Films</h2>
     <div id="filmsBox" style="max-width:900px"></div>
   </section>
 
   <section class="view" id="v-releases" hidden inert>
     <div class="pagehead"><h2 data-h1>Releases</h2><span id="relSub"></span></div>
+    <h2 class="vh">Release dates</h2>
     <div id="relBox" style="max-width:900px"></div>
   </section>
 
@@ -121,6 +133,7 @@
 
   <section class="view" id="v-reels" hidden inert>
     <div class="pagehead"><h2 data-h1>Videos</h2><span id="rlSub"></span><div class="vmode" role="group" aria-label="Layout"><button type="button" id="rlGrid" aria-pressed="true">Grid</button> <button type="button" id="rlTheater" aria-pressed="false">Theater</button></div></div>
+    <h2 class="vh">Videos list</h2>
     <div class="pills" id="rlChips" role="group" aria-label="Filter videos"></div>
     <div class="vstage" id="rlStage" hidden></div>
     <div class="vgrid" id="rlFeed"></div>
@@ -130,6 +143,7 @@
     <div class="pagehead"><h2 data-h1>Podcasts</h2><span id="podSub"></span></div>
     <div id="podResume"></div>
     <div class="tools"><div class="chips" id="podChips" aria-label="Filter by show"></div><input id="pq" class="search" type="search" placeholder="Find an episode…" aria-label="Find an episode" autocomplete="off"></div>
+    <h2 class="vh">Episodes</h2>
     <div id="podList"></div>
     <button id="podMore" class="more-btn" type="button" hidden>Show more</button>
   </section>
@@ -178,14 +192,15 @@
   <section class="view" id="v-scope" hidden inert>
     <div class="pagehead"><h2 data-h1 id="scopeH1">Sources</h2><span id="scopeSum"></span></div>
     <nav class="seg sx-tabs" aria-label="Sources"><a href="#sources" id="scTabS" aria-current="page">Sources</a><a href="#sources-health" id="scTabH">Pipeline health</a></nav>
-    <div id="healthBox" hidden></div>
+    <div id="healthBox" hidden><h2 class="vh">Pipeline status</h2><div id="healthIn"></div></div>
     <div id="scopeMain">
     <p class="sub2" id="engSum" hidden></p>
     <p class="sub2 rss-list" id="rssList">RSS feeds: <a href="rss.xml" type="application/rss+xml">All stories</a> · <a href="rss-interviews.xml" type="application/rss+xml">Interviews &amp; masterclasses</a> · <a href="rss-podcasts.xml" type="application/rss+xml">Podcasts</a> · <a href="rss-gear.xml" type="application/rss+xml">Gear &amp; tech</a></p>
-    <details class="grp" data-k="feeds" open hidden><summary><h3>Sources read directly</h3><span class="n"><span id="gsCount">0</span><i class="tg" aria-hidden="true"></i></span></summary>
-      <div class="tbl"><table><thead><tr><th>Source</th><th>Type</th><th>Tier</th><th>Region / Language</th><th>Status</th><th>Last worked</th><th class="n">Stories</th><th>Notes / Limitations</th></tr></thead><tbody id="gsBody"></tbody></table></div>
+    <details class="grp" data-k="feeds" open hidden><summary><h2>Sources read directly</h2><span class="n"><span id="gsCount" aria-busy="true"></span><i class="tg" aria-hidden="true"></i></span></summary>
+      <div class="src-f"><input id="srcQ" type="search" placeholder="Filter sources" aria-label="Filter sources by name, type or region" autocomplete="off"><div class="chips" role="group" aria-label="Status" id="srcSt"><button type="button" class="chip" data-sst="all" aria-pressed="true">All</button><button type="button" class="chip" data-sst="healthy" aria-pressed="false">Healthy</button><button type="button" class="chip" data-sst="warning" aria-pressed="false">Warning</button><button type="button" class="chip" data-sst="failing" aria-pressed="false">Failing</button></div><span class="sm mute" id="srcN" aria-live="polite"></span></div>
+      <div class="tbl"><table class="stk"><thead><tr><th>Source</th><th>Type</th><th>Tier</th><th>Region / Language</th><th>Status</th><th>Last worked</th><th class="n">Stories</th><th>Notes / Limitations</th></tr></thead><tbody id="gsBody"></tbody></table></div>
     </details>
-    <template class="admin-tpl"><details class="grp admin-el" data-k="domains"><summary><h3>New domains spotted</h3><span class="n"><span id="domCount">0</span><i class="tg" aria-hidden="true"></i></span></summary>
+    <template class="admin-tpl"><details class="grp admin-el" data-k="domains"><summary><h2>New domains spotted</h2><span class="n"><span id="domCount" aria-busy="true"></span><i class="tg" aria-hidden="true"></i></span></summary>
       <div class="tbl"><table><thead><tr><th>Domain</th><th>Language</th><th>First seen</th><th class="n">Stories</th><th>RSS</th><th>Example</th></tr></thead><tbody id="domBody"></tbody></table></div>
     </details></template>
     </div>
@@ -199,9 +214,9 @@
 </div></footer>
 <div class="player" id="player" hidden>
   <div class="pl-meta"><a id="plTitle" href="#podcasts"></a><span id="plShow"></span><a class="pl-src" id="plSrc" href="#" target="_blank" rel="noopener noreferrer" hidden>Listen on the source ↗</a></div>
-  <div class="pl-ctl"><button type="button" id="plBack" aria-label="Back 15 seconds">−15</button><button type="button" class="pl-play paused" id="plPlay" aria-label="Play"></button><button type="button" id="plFwd" aria-label="Forward 30 seconds">+30</button></div>
-  <div class="pl-seek"><span id="plCur">0:00</span><input id="plRange" type="range" min="0" max="1000" step="1" value="0" aria-label="Position in the episode"><span id="plDur">0:00</span><button type="button" class="pl-rate" id="plRate" aria-label="Playback speed: 1×">1×</button></div>
-  <button type="button" class="pl-x" id="plClose" aria-label="Close the player">✕</button>
+  <div class="pl-ctl"><button type="button" id="plBack" aria-label="Rewind 15 seconds">−15</button><button type="button" class="pl-play paused" id="plPlay" aria-label="Play"></button><button type="button" id="plFwd" aria-label="Forward 30 seconds">+30</button></div>
+  <div class="pl-seek"><span id="plCur">0:00</span><input id="plRange" type="range" min="0" max="1000" step="1" value="0" aria-label="Seek timeline" aria-valuetext="0:00"><span id="plDur">0:00</span><button type="button" class="pl-rate" id="plRate" aria-label="Change playback speed: 1×">1×</button></div>
+  <button type="button" class="pl-x" id="plClose" aria-label="Close audio player">✕</button>
   <audio id="plAudio" preload="metadata"></audio>
 </div>
 <button class="toast" id="toast" type="button" hidden></button>

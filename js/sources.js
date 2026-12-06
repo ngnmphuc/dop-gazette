@@ -111,7 +111,7 @@ function buildLine(){
 }
 function renderHealth(){
   ensureScopeData();ensureLogData();
-  var box=$("healthBox"),st=D.fstate,runs=Array.isArray(D.fruns)?D.fruns.slice().sort(function(a,b){return ts(b.at)-ts(a.at)}):null;
+  var box=$("healthIn"),st=D.fstate,runs=Array.isArray(D.fruns)?D.fruns.slice().sort(function(a,b){return ts(b.at)-ts(a.at)}):null;
   if(st===false&&LS.log==="err"){box.innerHTML=loadErrHTML("scope");return}
   if(!st||!runs){box.innerHTML='<p class="empty">Loading pipeline status…</p>';return}
   var last=runs[0],age=last?(Date.now()-ts(last.at))/36e5:1e9,day=runs.filter(function(r){return Date.now()-ts(r.at)<864e5});
@@ -147,7 +147,7 @@ function renderScope(){
   (cfg.auto||[]).filter(function(f){return!f.blocked}).forEach(function(f){rows.push({tier:3,name:f.name,kind:"RSS found automatically"+(f.from?" · "+(FROM[f.from]||f.from):""),h:feeds[f.id],url:f.home||f.url,c:f,lim:"Approved feed found on the outlet’s home page; only stories with cinematography terms are kept. "})});
   (cfg.youtube||[]).forEach(function(c){var h=feeds[c.id];rows.push({tier:c.core?1:c.filter==="tech"?4:2,name:(h&&h.name)||c.name||"@"+c.handle,kind:"YouTube · "+scope(c.core,c.filter==="all"?"craft":c.filter==="tech"?"tech":"film"),h:h,c:c,lim:c.core?"":"Judged on the video title only (descriptions list crew credits under every clip). ",url:c.handle?"https://www.youtube.com/@"+c.handle:"https://www.youtube.com/channel/"+c.channelId})});
   var okN=rows.filter(function(r){return r.h&&r.h.ok}).length;
-  $("gsCount").textContent=rows.length?okN+"/"+rows.length:"…";
+  $("gsCount").textContent=rows.length?okN+"/"+rows.length:"…";if(rows.length)$("gsCount").removeAttribute("aria-busy");
   $("gsCount").closest("details").hidden=!rows.length&&D.fstate!==false;// hidden in the static page until it has rows
   var q=cfg.queries||{};
   function engTxt(e){return e?(e.fails?"failing ("+e.lastErr+")":"working"):"not run yet"}
@@ -156,12 +156,19 @@ function renderScope(){
   var seenLang={};feedAll().forEach(function(x){var k=String(x.s||"").toLowerCase();if(!k||!x.l)return;(seenLang[k]||(seenLang[k]={}))[x.l]=1});
   function regionLang(r){var c=r.c||{},reg=c.region||regionOf(r.url),langs=[];if(c.lang)langs.push(c.lang);Object.keys(seenLang[String(r.name||"").toLowerCase()]||{}).forEach(function(l){if(langs.indexOf(l)<0)langs.push(l)});return[reg,langs.map(function(l){return LANG[l]||l}).join(", ")].filter(Boolean).join(" · ")||"—"}
   function limits(r){var t=(r.lim||"")+(r.c&&r.c.note&&!/^Instagram/.test(r.c.note)?r.c.note+". ":""),e=r.h&&r.h.lastErr?String(r.h.lastErr):"";if(e&&r.h&&!r.h.ok)t+="Last attempt failed: "+e.slice(0,80)+(/\b(403|451|520|521|429)\b/.test(e)?" (the site refuses GitHub’s servers)":"")+". ";return t.trim()||"—"}
+  // Filter (6 Dec 2026): name, type or region text and status (Healthy: working; Warning: not run yet or failing
+  // fewer than 4 times; Failing: resting after 4 failures)
+  var all=rows.length,sq=norm(ui.sq||""),sst=ui.sst||"all";
+  function stOf(h){return h&&h.ok?"healthy":h&&h.lastTry&&(h.fails||0)>=4?"failing":"warning"}
+  rows=rows.filter(function(r){return(sst==="all"||stOf(r.h)===sst)&&(!sq||norm(r.name+" "+r.kind+" "+regionLang(r)).indexOf(sq)>-1)});
+  $("srcN").textContent=all?(rows.length===all?all+" sources":rows.length+" of "+all):"";
+  [].forEach.call(document.querySelectorAll("#srcSt [data-sst]"),function(b){b.setAttribute("aria-pressed",String(b.getAttribute("data-sst")===sst))});
   $("gsBody").innerHTML=rows.length?rows.map(function(r){var u=safeUrl(r.url);return"<tr><td>"+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(r.name)+"</a>":esc(r.name))+"</td><td>"+esc(r.kind)+'</td><td class="sm">'+esc(TIER_LABEL[r.tier]||"")+'</td><td class="sm">'+esc(regionLang(r))+"</td><td>"+healthBadge(r.h)+"</td>"+checked(r.h&&r.h.lastOk)+'<td class="n">'+(r.h&&r.h.n?r.h.n:"")+'</td><td class="sm lim">'+esc(limits(r))+"</td></tr>"}).join(""):'<tr><td colspan="6">'+(D.fstate===false?"Could not load source status.":"Loading…")+"</td></tr>";
   var tried=st.auto&&st.auto.tried?st.auto.tried:{};
   // New RSS feeds wait for the owner's approval (config/gather.json approvedFeeds) before they are read
   function readingHost(d){return(cfg.auto||[]).some(function(f){return host(f.home||f.url)===d})}
   var dom=D.fdom&&D.fdom.items?Object.keys(D.fdom.items).map(function(k){var v=D.fdom.items[k];return{d:k,s:v.s,n:v.n||0,first:v.first,l:v.l||[],t:v.t,u:v.u}}).sort(function(a,b){return b.n-a.n||ts(b.first)-ts(a.first)}):[];
-  if($("domBody")){$("domCount").textContent=dom.length;
+  if($("domBody")){$("domCount").textContent=dom.length;$("domCount").removeAttribute("aria-busy");
   $("domBody").innerHTML=dom.length?dom.slice(0,80).map(function(x){var u=safeUrl(x.u),tr=tried[x.d];return"<tr><td><b>"+esc(x.d)+"</b>"+(x.s&&x.s!==x.d?'<div class="sm">'+esc(x.s)+"</div>":"")+"</td><td>"+esc(x.l.map(function(l){return LANG[l]||l}).join(", "))+"</td>"+checked(x.first)+'<td class="n">'+x.n+"</td><td>"+(tr?(tr.pending&&!readingHost(x.d)?badge("Pending approval","rest"):tr.ok?badge("Reading","good"):badge("None","")):'<span class="sm">'+(x.n>=2?"Queued":"—")+"</span>")+"</td><td>"+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(x.t||"View")+"</a>":esc(x.t||""))+"</td></tr>"}).join(""):'<tr><td colspan="6">None yet.</td></tr>';}
   var ws=wlNames(),nc=st.nameChecked||{};
   var recent=ws.filter(function(w){return nc[w.id]&&Date.now()-ts(nc[w.id])<864e5}).length;

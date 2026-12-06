@@ -105,9 +105,9 @@ server.listen(0, async () => {
       const fy = [1, 2, 3, 4].map((n) => ({ ...fx[0], id: "fseramat0" + n, t: "🔴 Live: Smoke AMA", u: "https://www.youtube.com/watch?v=smokeAMA00" + n, s: "Smoke Live", f: "yt-smoke-live", p: new Date(t0 - (30 + n) * 6e5).toISOString(), at: new Date(t0 - (30 + n) * 6e5).toISOString() }));
       overrides.set("/data/feed/latest.json", JSON.stringify(fx.concat(fy, lat)));
       await go("home", 300); await p.reload(); await p.waitForTimeout(1800);
-      const ama = await p.evaluate(() => [...document.querySelectorAll("#homeList article h3 a")].filter((a) => /Smoke AMA/.test(a.textContent)).length);
+      const ama = await p.evaluate(() => [...document.querySelectorAll("#homeList article :is(h3,h4) a")].filter((a) => /Smoke AMA/.test(a.textContent)).length);
       check(ama <= 1, `Home: the same show posted four times under one title is one row (${ama}; one may sit in Watch & listen)`);
-      const hs = await p.evaluate(() => { const rows = [...document.querySelectorAll("#homeList article h3 a")].filter((a) => /Smoke Series/.test(a.textContent)); const all = new Set([...document.querySelectorAll("#v-home a[href^='#read-fsertest'], #v-home a[href^='#videos-fsertest']")].map((a) => a.getAttribute("href").replace(/^#(read|videos)-/, ""))); const ser = document.querySelector("#homeList .ser"); return { rows: rows.length, all: all.size, sum: ser ? ser.querySelector("summary").textContent : "", li: ser ? ser.querySelectorAll("li a").length : 0 }; });
+      const hs = await p.evaluate(() => { const rows = [...document.querySelectorAll("#homeList article :is(h3,h4) a")].filter((a) => /Smoke Series/.test(a.textContent)); const all = new Set([...document.querySelectorAll("#v-home a[href^='#read-fsertest'], #v-home a[href^='#videos-fsertest']")].map((a) => a.getAttribute("href").replace(/^#(read|videos)-/, ""))); const ser = document.querySelector("#homeList .ser"); return { rows: rows.length, all: all.size, sum: ser ? ser.querySelector("summary").textContent : "", li: ser ? ser.querySelectorAll("li a").length : 0 }; });
       check(hs.rows === 1 && hs.all === 4 && /Smoke Series/.test(hs.sum) && hs.li >= 2, `Home: a 4-part video series is one row with the other episodes under it (${hs.rows} row, "${hs.sum}", ${hs.li} listed, ${hs.all}/4 reachable)`);
       await go("videos", 1500);
       const vs = await p.evaluate(() => ({ tiles: [...document.querySelectorAll("#rlFeed .vcard h3")].filter((h) => /Smoke Series/.test(h.textContent)).length, btn: (document.querySelector("#rlFeed .vser") || {}).textContent || "" }));
@@ -323,7 +323,7 @@ server.listen(0, async () => {
       const leak = [];
       for (const sec of ["cinematography", "interviews", "bts", "masterclass", "analysis"]) {
         await go("home-" + sec, 900);
-        const ids = await p.evaluate(() => [...document.querySelectorAll("#listBody article h3 a[href^='#read-']")].map((a) => a.getAttribute("href").slice(6)));
+        const ids = await p.evaluate(() => [...document.querySelectorAll("#listBody article :is(h3,h4) a[href^='#read-']")].map((a) => a.getAttribute("href").slice(6)));
         ids.filter((id) => offIds.has(id)).forEach((id) => leak.push(sec + ":" + id));
       }
       check(leak.length === 0, `cinematography sections hold no off-front story (${leak.join(", ") || "none"})`);
@@ -631,7 +631,7 @@ server.listen(0, async () => {
         check(await rp.evaluate(() => { const m = JSON.parse(localStorage.getItem("dopGazette.savedMeta.v1") || "{}"); return Object.values(m).some((v) => v.col === "Rocky research"); }), "Saved: the collection is stored with the notes (part of the backup)");
       }
       // Save quote to notes, then the Jina breaker: three failed reads pause Jina for the session
-      const ids = await rp.evaluate(() => [...document.querySelectorAll("#homeList .it h3 a[href^='#read-']")].slice(0, 4).map((a) => a.getAttribute("href")));
+      const ids = await rp.evaluate(() => [...document.querySelectorAll("#homeList .it :is(h3,h4) a[href^='#read-']")].slice(0, 4).map((a) => a.getAttribute("href")));
       for (let i = 0; i < ids.length; i++) {
         await rp.goto(base + ids[i]); await rp.waitForSelector("#rdBody .rd-text, #rdBody .rd-card", { timeout: 20000 }).catch(() => {});
         if (i === 0) {
