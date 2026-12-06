@@ -237,7 +237,7 @@ function trending(F){
     var L=G[k].sort(function(a,b){return(b.cr?1:0)-(a.cr?1:0)||(safeUrl(b.i)?1:0)-(safeUrl(a.i)?1:0)||(a.m==="v"?1:0)-(b.m==="v"?1:0)||(b.sc||0)-(a.sc||0)||ft(b)-ft(a)});
     var srcs=new Set(L.map(function(x){return x.s||x.d}));
     var age=(now-Math.max.apply(null,L.map(ft)))/36e5;
-    var score=srcs.size*4+(L[0].sc||0)+(L.some(function(x){return x.n&&x.n.length})?2:0)+(age<6?3:age<24?1:0)+(safeUrl(L[0].i)?1:0)+(L[0].fz?0:1);
+    var score=srcs.size*4+(L[0].sc||0)+(L.some(function(x){return x.n&&x.n.length})?2:0)+(age<6?3:age<24?1:0)+(safeUrl(L[0].i)?1:0)+(L.some(function(x){return!x.fz})?2:0);
     return{lead:L[0],rest:L.slice(1),n:srcs.size,score:score};
   }).filter(function(c){return c.n>=2}).sort(function(a,b){return b.score-a.score});
 }
@@ -251,11 +251,14 @@ function trendNote(c){
 // Home, six blocks, no story twice: 1 Lead and 2 Trending (stories the most outlets covered in 48 hours), 3 Craft &
 // Technique, 4 Latest wire (All / Cinematography / Film news, newest first by day), 5 DoP spotlight (the
 // cinematographer named in the most stories this week, from the archive only), 6 Watch & Listen and Festivals.
+var TREND_OFF=/\b(trump|white house|congress|senate|republicans?|democrats?|election|red carpet|what to watch|new to streaming|streaming this (week|month)|best (movies|films|shows|horror movies)( new)? (to stream|on netflix|streaming)|free (horror )?movies streaming|box office|taylor swift|women in entertainment|composers?|soundtrack|film score|original song)\b/i;
 var WIRE=[["cine","Cinematography"],["film","Film press"]];
+function dkey(x){return Math.floor((ft(x)+7*36e5)/864e5)}
 function craftPick(F,used){
   var now=Date.now();
   return F.filter(function(x){return!used.has(x.id)&&!x.fz&&x.m!=="a"&&!x.old&&now-ft(x)<7*864e5&&((x.tg&&x.tg.length)||["Interview","BTS","Masterclass","Analysis"].indexOf(x.k)>-1)&&!/\b(sale|deals?|discount|\d+% off|giveaway)\b/i.test(tt(x))})
-    .sort(function(a,b){return(safeUrl(b.i)?1:0)-(safeUrl(a.i)?1:0)||(b.sc||0)-(a.sc||0)||ft(b)-ft(a)}).filter(serOnce()).slice(0,4);
+    // Newest day first, then a story with a picture, then the most relevant: the block follows the week
+    .sort(function(a,b){return dkey(b)-dkey(a)||(safeUrl(b.i)?1:0)-(safeUrl(a.i)?1:0)||(b.sc||0)-(a.sc||0)||ft(b)-ft(a)}).filter(serOnce()).slice(0,4);
 }
 function spotPick(F,used){
   var now=Date.now(),c={};
@@ -292,7 +295,11 @@ function renderHome(){
   }
   // The front (Trending, Craft, Latest) is the cinematography stream only; the film press has its own tab
   var Fc=F.filter(function(x){return!x.fz&&!offTopic(x)});
-  var Q=Fc.filter(function(x){return!isLowQ(x)}),T=trending(Q),used=new Set();
+  var Q=Fc.filter(function(x){return!isLowQ(x)});
+  // Trending now: both streams. Film press stories join (minus republished copies, politics, red carpets and
+  // streaming lists); casting, directors, scores and the rest of film news may trend
+  var Tf=F.filter(function(x){return x.fz&&!(D.offFilm&&D.offFilm.has(x.id))&&!TREND_OFF.test(tt(x))&&!isLowQ(x)});
+  var T=trending(Q.concat(Tf)),used=new Set();
   // 1–2: fewer than 5 stories covered by several outlets: the best-ranked single stories of the last days fill the rest
   var picks=T.slice(0,5);
   if(picks.length<5)topPicks(Q.filter(function(x){return x.m!=="a"})).forEach(function(x){if(picks.length<5&&!picks.some(function(c){return c.lead.id===x.id||c.rest.some(function(y){return y.id===x.id})}))picks.push({lead:x,rest:[],n:1})});
@@ -302,12 +309,12 @@ function renderHome(){
   $("hero").innerHTML=heroHTML(lead.lead).replace(/<\/div><\/article>$/,trendNote(lead)+"</div></article>");
   $("subs").innerHTML=picks.slice(1).map(function(c){return subHTML(c.lead).replace(/<\/div><\/article>$/,trendNote(c)+"</div></article>")}).join("");
   // This week in cinematography: five craft stories of the last 7 days (interviews, BTS, masterclasses, analysis, or
-  // naming a cinematographer), the most relevant first, none already on the page
+  // naming a cinematographer), newest first (ranked by relevance the same five stayed all week), none already on the page
   var now7=Date.now()-7*864e5;
-  var Wk=Q.filter(function(x){return!used.has(x.id)&&x.m!=="a"&&!x.old&&ft(x)>now7&&(["Interview","BTS","Masterclass","Analysis"].indexOf(x.k)>-1||(x.n&&x.n.length))}).sort(function(a,b){return(b.sc||0)-(a.sc||0)||ft(b)-ft(a)}).filter(serOnce()).slice(0,5);
+  var Wk=Q.filter(function(x){return!used.has(x.id)&&x.m!=="a"&&!x.old&&ft(x)>now7&&(["Interview","BTS","Masterclass","Analysis"].indexOf(x.k)>-1||(x.n&&x.n.length))}).sort(function(a,b){return ft(b)-ft(a)}).filter(serOnce()).slice(0,5);
   Wk.forEach(function(x){used.add(x.id)});
   $("hWeek").hidden=Wk.length<3;
-  $("hWeekList").innerHTML=Wk.map(function(x){return'<li><a href="'+readHref(x)+'">'+esc(tt(x))+'</a><span class="wk-m">'+esc(x.s||x.d||"")+(x.n&&x.n.length?" · "+esc(x.n[0]):"")+"</span></li>"}).join("");
+  $("hWeekList").innerHTML=Wk.map(function(x){return'<li data-ft="'+ft(x)+'"><a href="'+readHref(x)+'">'+esc(tt(x))+'</a><span class="wk-m">'+esc(x.s||x.d||"")+(x.n&&x.n.length?" · "+esc(x.n[0]):"")+"</span></li>"}).join("");
   // 3: craft and technique
   var C=craftPick(Q,used);C.forEach(function(x){used.add(x.id)});
   $("hCraft").hidden=!C.length;

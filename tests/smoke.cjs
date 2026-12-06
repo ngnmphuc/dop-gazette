@@ -270,10 +270,14 @@ server.listen(0, async () => {
     check(navs.nav === "Home|Trending Films|Festivals & Awards|Releases|Watchlist|Videos|Podcasts", `main navigation: ${navs.nav}`);
     check(navs.pills === "Cinematography|Film News|Interviews|BTS|Masterclass|Analysis|Film Projects|Tech|Crafts", `Home sub tabs: ${navs.pills}`);
     // Home front: the cinematography stream only (the film press has its own tab), nothing from other pages
-    const hm = await p.evaluate(() => ({ n: document.querySelectorAll("#homeList .it").length, film: !!document.querySelector("#hero .fzp, #subs .fzp, #homeList .fzp, #hCraftList .fzp"), other: !!document.querySelector("#v-home #festHome, #v-home #wlHome, #v-home #sections, #v-home #rankList") }));
+    const hm = await p.evaluate(() => ({ n: document.querySelectorAll("#homeList .it").length, film: !!document.querySelector("#homeList .fzp, #hCraftList .fzp, #hWeekList .fzp"), other: !!document.querySelector("#v-home #festHome, #v-home #wlHome, #v-home #sections, #v-home #rankList") }));
     check(hm.n > 10 && !hm.film && !hm.other, `Home front lists cinematography stories only (${hm.n} stories, film press ${hm.film})`);
+    // This week and Craft & technique follow the week: newest first (a relevance order kept the same stories for days)
+    { const wk = await p.evaluate(() => { const a = [...document.querySelectorAll("#hWeekList li")].map((l) => +l.dataset.ft || 0); const c = [...document.querySelectorAll("#hCraftList time")].map((t) => Math.floor((Date.parse(t.getAttribute("datetime") || "") + 7 * 36e5) / 864e5) || 0); return { a, c }; });
+      check(wk.a.every((v, i) => !i || v <= wk.a[i - 1]) && wk.c.every((v, i) => !i || v <= wk.c[i - 1]), `Home: This week and Craft & technique are newest first (${wk.a.length} / ${wk.c.length})`); }
     // No off-topic story on the front: ticker, Trending, Latest
-    const junk = await p.evaluate(() => { const RE = /\b(trump|taylor swift|women in entertainment|new to streaming|what to watch|composers?|soundtrack)\b|\bto star as\b/i; return [...document.querySelectorAll("#tk a, #hero h2, #subs h3, #homeList > .it h3")].map((h) => h.textContent.trim()).filter((t) => RE.test(t)); });
+    // (Trending now takes the film press too, 6 Dec 2026: casting news may trend there, music and politics may not)
+    const junk = await p.evaluate(() => { const RE = /\b(trump|taylor swift|women in entertainment|new to streaming|what to watch|composers?|soundtrack)\b/i, CAST = /\bto star as\b/i; return [...document.querySelectorAll("#tk a, #hero h2, #subs h3, #homeList > .it h3")].filter((h) => RE.test(h.textContent) || (CAST.test(h.textContent) && !h.closest("#hero, #subs"))).map((h) => h.textContent.trim()); });
     check(!junk.length, `Home front and ticker: no politics, celebrity, streaming-list or film-music story${junk.length ? " (" + junk.slice(0, 3).join(" | ") + ")" : ""}`);
     // No per-outlet cap: every story of the day is listed (no "+N more from …"), newest first; the data agrees
     {
