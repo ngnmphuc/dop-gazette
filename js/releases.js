@@ -28,9 +28,11 @@ function wlIndex(){
   var m={};((D.wl&&D.wl.names)||[]).forEach(function(w){var s=slug(w.name);[w.name].concat(w.hints||[]).forEach(function(h){var k=norm(String(h).replace(/^[a-z]{2}(-[A-Za-z]{2})?:/,""));if(k&&!m[k])m[k]={n:w.name,s:s}})});return m;
 }
 function wlDops(x,wi){return dopsOf(x).map(function(n){return wi[norm(n)]}).filter(Boolean)}
+// Only in the Watchlist DoPs tab (wi given): the tracked cinematographers of the film, nothing else
 function dopHTML(x,wi){
-  var ds=dopsOf(x);if(!ds.length)return"";
-  return'<span class="rl-dop">DoP '+ds.map(function(n){var w=wi[norm(n)];return w?'<a class="rl-w" href="#dop-'+esc(w.s)+'">'+esc(w.n)+"</a>":esc(n)}).join(", ")+"</span>";
+  if(!wi)return"";
+  var seen={},ws=wlDops(x,wi).filter(function(w){if(seen[w.s])return false;seen[w.s]=1;return true});
+  return ws.length?'<span class="rl-dop">DoP '+ws.map(function(w){return'<a class="rl-w" href="#dop-'+esc(w.s)+'">'+esc(w.n)+"</a>"}).join(", ")+"</span>":"";
 }
 var TYPE={SVOD:"Streaming",PVOD:"Digital (rent/buy)"};
 var dayKey=function(d){return new Date(d+"T12:00:00Z")};
@@ -42,15 +44,15 @@ function dayHead(d,today){
 function vodRow(x,fi,wi){
   var e=fi[norm(x.t)],u=safeUrl(x.u);
   var label=x.type==="SVOD"?"Streaming"+(x.on?" · "+x.on:""):TYPE[x.type]||"Streaming";
-  return'<li class="rl-row"><div class="rl-t">'+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(x.t)+"</a>":esc(x.t))+(x.y?' <span class="rl-y">'+esc(String(x.y))+"</span>":"")+'</div><div class="rl-m"><span class="rl-k'+(x.type==="PVOD"?" pv":"")+'">'+esc(label)+"</span>"+(x.th?'<span class="na">In theaters '+esc(dm(dayKey(x.th)))+"</span>":"")+dopHTML(x,wi||{})+(e?'<a class="rl-f" href="#festival-'+esc(e.id)+'">'+esc(e.short||e.name)+"</a>":"")+"</div></li>";
+  return'<li class="rl-row"><div class="rl-t">'+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(x.t)+"</a>":esc(x.t))+(x.y?' <span class="rl-y">'+esc(String(x.y))+"</span>":"")+'</div><div class="rl-m"><span class="rl-k'+(x.type==="PVOD"?" pv":"")+'">'+esc(label)+"</span>"+(x.th?'<span class="na">In theaters '+esc(dm(dayKey(x.th)))+"</span>":"")+dopHTML(x,wi)+(e?'<a class="rl-f" href="#festival-'+esc(e.id)+'">'+esc(e.short||e.name)+"</a>":"")+"</div></li>";
 }
 function thrRow(x,fi,wi){
   var e=fi[norm(x.t)],u=safeUrl(x.u);
-  return'<li class="rl-row"><div class="rl-t">'+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(x.t)+"</a>":esc(x.t))+(x.y?' <span class="rl-y">'+esc(String(x.y))+"</span>":"")+'</div><div class="rl-m"><span class="rl-k th">In theaters</span>'+dopHTML(x,wi||{})+(e?'<a class="rl-f" href="#festival-'+esc(e.id)+'">'+esc(e.short||e.name)+"</a>":"")+"</div></li>";
+  return'<li class="rl-row"><div class="rl-t">'+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(x.t)+"</a>":esc(x.t))+(x.y?' <span class="rl-y">'+esc(String(x.y))+"</span>":"")+'</div><div class="rl-m"><span class="rl-k th">In theaters</span>'+dopHTML(x,wi)+(e?'<a class="rl-f" href="#festival-'+esc(e.id)+'">'+esc(e.short||e.name)+"</a>":"")+"</div></li>";
 }
 function discRow(x,fi,wi){
   var e=fi[norm(x.t)],u=safeUrl(x.u);
-  return'<li class="rl-row"><div class="rl-t">'+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(x.t)+"</a>":esc(x.t))+(x.y?' <span class="rl-y">'+esc(String(x.y))+"</span>":"")+'</div><div class="rl-m">'+x.fmt.map(function(f){return'<span class="rl-k'+(f==="4K"?" k4":"")+'">'+esc(f)+"</span>"}).join("")+(x.studio?'<span class="na">'+esc(x.studio)+"</span>":"")+(x.ed&&x.ed.length?'<span class="na">'+esc(x.ed.join(" · "))+"</span>":"")+dopHTML(x,wi||{})+(e?'<a class="rl-f" href="#festival-'+esc(e.id)+'">'+esc(e.short||e.name)+"</a>":"")+"</div></li>";
+  return'<li class="rl-row"><div class="rl-t">'+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(x.t)+"</a>":esc(x.t))+(x.y?' <span class="rl-y">'+esc(String(x.y))+"</span>":"")+'</div><div class="rl-m">'+x.fmt.map(function(f){return'<span class="rl-k'+(f==="4K"?" k4":"")+'">'+esc(f)+"</span>"}).join("")+(x.studio?'<span class="na">'+esc(x.studio)+"</span>":"")+(x.ed&&x.ed.length?'<span class="na">'+esc(x.ed.join(" · "))+"</span>":"")+dopHTML(x,wi)+(e?'<a class="rl-f" href="#festival-'+esc(e.id)+'">'+esc(e.short||e.name)+"</a>":"")+"</div></li>";
 }
 function renderReleases(){
   var box=$("relBox");
@@ -77,7 +79,7 @@ function renderReleases(){
   };
   var L=all.filter(keep),up=L.filter(function(x){return x.date>=today}),past=L.filter(function(x){return x.date<today});
   var counts=function(k){return all.filter(function(x){var s=f;f=k;var r=keep(x);f=s;return r}).length};
-  var row=function(x){var k=tab==="dop"?x._k:tab;return k==="thr"?thrRow(x,fi,wi):k==="vod"?vodRow(x,fi,wi):discRow(x,fi,wi)};
+  var row=function(x){var k=tab==="dop"?x._k:tab,w=tab==="dop"?wi:null;return k==="thr"?thrRow(x,fi,w):k==="vod"?vodRow(x,fi,w):discRow(x,fi,w)};
   var by={};up.forEach(function(x){(by[x.date]=by[x.date]||[]).push(x)});
   var lim=G.relLim||60,shown=0,html="";
   Object.keys(by).sort().forEach(function(k){

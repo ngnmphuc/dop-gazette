@@ -144,7 +144,9 @@ server.listen(0, async () => {
       await p.click('[data-reltab="disc"]'); await p.waitForTimeout(300);
       const r2 = await p.evaluate(() => ({ rows: [...document.querySelectorAll("#relBox > .rl-list .rl-t")].map((x) => x.textContent), k4: document.querySelectorAll("#relBox .rl-k.k4").length }));
       check(r2.rows.length === 2 && r2.k4 === 1, `Releases: Blu-ray & 4K tab (${r2.rows.join(" | ")})`);
+      check(await p.evaluate(() => !document.querySelector("#relBox .rl-dop")), "Releases: other tabs name no cinematographer");
       await p.click('[data-reltab="dop"]'); await p.waitForTimeout(300);
+      check(await p.evaluate(() => [...document.querySelectorAll("#relBox .rl-dop")].every((d) => !/Not Tracked Person/.test(d.textContent))), "Releases: the Watchlist DoPs tab names only tracked cinematographers");
       // (a festival film can join through the line-ups' cinematographer too: every row needs a Watchlist link)
       const r3 = await p.evaluate(() => ({ rows: [...document.querySelectorAll("#relBox > .rl-list .rl-t")].map((x) => x.textContent), all: [...document.querySelectorAll("#relBox > .rl-list .rl-row")].every((r) => r.querySelector("a.rl-w")), link: (document.querySelector("#relBox a.rl-w") || {}).getAttribute?.("href") || "" }));
       check(r3.rows.some((t) => /^Smoke Classic/.test(t)) && !r3.rows.some((t) => /Smoke New Film|Smoke Digital/.test(t)) && r3.all && /^#dop-/.test(r3.link), `Releases: Watchlist DoPs tab lists films shot by a tracked cinematographer (${r3.rows.join(" | ")}, ${r3.link})`);
