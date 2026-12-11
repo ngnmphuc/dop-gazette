@@ -1,8 +1,10 @@
 # DoP profiles (Watchlist → a cinematographer → Filmography / Awards won / Nominations): weekly plain-text profiles
 # from the IMDb non-commercial datasets (streamed, never stored), Wikidata, English Wikipedia and, with a key, TMDB
 # (scripts/fetch-dop-profiles.mjs). A rotating batch of cinematographers per run (input "limit", default 50); the
-# others keep their profile (plus any new IMDb credit). The fetch job runs on its own; only the save job joins the
-# "gazette" queue, so the long dataset download never holds up the gather runs. The save puts data/dop-profiles.json
+# others keep their profile (plus any new IMDb credit). The jobs stay out of the "gazette" queue: GitHub keeps one
+# pending job per concurrency group and cancels the older one, so a save job waiting there was cancelled by the next
+# scheduled gather run (11 Dec 2026). The save job instead waits until no gather or books run is in progress, then
+# writes within seconds (a lease on the branch; a gather run that read the branch before keeps its own lease check). The save puts data/dop-profiles.json
 # and data/dop-profiles-state.json into the newest commit of the "data" branch, then a publish-only gather run serves it.
 name: Update DoP profiles
 
@@ -70,14 +72,26 @@ jobs:
     needs: fetch
     if: ${{ !inputs.dry_run }}
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    concurrency:
-      group: gazette
-      cancel-in-progress: false
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v5
       - uses: actions/download-artifact@v4
         with: { name: dop-profiles, path: data }
+      - name: Wait until no gather or books run is in progress
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 80); do
+            n=0
+            for wf in update.yml update-books.yml; do
+              for s in in_progress queued; do
+                c=$(gh api "repos/${{ github.repository }}/actions/workflows/$wf/runs?status=$s&per_page=20" --jq '.total_count' 2>/dev/null || echo 1); n=$((n + c))
+              done
+            done
+            [ "$n" -eq 0 ] && { echo "no gather or books run in progress"; exit 0; }
+            echo "waiting: $n gather/books run(s) in progress or queued ($i)"; sleep 30
+          done
+          echo "::warning::gather runs kept going for 40 minutes; saving with the lease anyway"
       - name: Save to the data branch
         run: bash scripts/save-data-files.sh dop-profiles data/dop-profiles.json data/dop-profiles-state.json
       - name: Publish (publish-only gather run)

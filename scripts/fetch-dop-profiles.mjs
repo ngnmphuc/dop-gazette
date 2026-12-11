@@ -240,6 +240,11 @@ fs.writeFileSync(STATE + ".tmp", JSON.stringify(state)); fs.renameSync(STATE + "
 const raw = fs.statSync(OUT).size, gz = zlib.gzipSync(fs.readFileSync(OUT)).length;
 log(`Wrote ${path.relative(ROOT, OUT)}: ${out.meta.totalProfiles} profiles, ${completed}/${roster.length} checked at least once, ${(raw / 1024).toFixed(1)} KB (${(gz / 1024).toFixed(1)} KB gzipped)${shrunk ? `, ${shrunk} kept earlier entries (much smaller result)` : ""}`);
 for (const [k, v] of Object.entries(SOURCES)) log(`  ${k}: ${v}`);
-for (const n of (process.env.DOPP_REPORT || "roger-deakins,vittorio-storaro,christopher-doyle").split(",")) {
-  const p = profiles[n]; if (p) log(`  ${p.n}: ${p.f.length} films · ${p.w.length} wins · ${p.m.length} nominations · sources ${JSON.stringify(p.s)}`);
+// A few profiles in the log, to check by eye (counts, sources, the newest entries)
+for (const n of (process.env.DOPP_REPORT || "roger-deakins,vittorio-storaro,christopher-doyle,hong-kyung-pyo,ari-wegner").split(",")) {
+  const p = profiles[n]; if (!p) continue;
+  log(`  ${p.n}: ${p.f.length} films · ${p.w.length} wins · ${p.m.length} nominations · sources ${JSON.stringify(p.s)}`);
+  log(`     films: ${p.f.slice(0, 4).map((x) => x[0] + " (" + (x[1] || "—") + ")").join("; ")}`);
+  if (p.w.length) log(`     wins: ${p.w.slice(0, 3).map((x) => x.filter((v) => v != null).join(" · ")).join("; ")}`);
+  if (p.m.length) log(`     nominations: ${p.m.slice(0, 3).map((x) => x.filter((v) => v != null).join(" · ")).join("; ")}`);
 }
