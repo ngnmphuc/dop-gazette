@@ -34,7 +34,7 @@ var SAVE_KEY="dopGazette.saved.v1",ADMIN_KEY="dopGazette.admin";
 var HOME_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5 12 4.5l8.5 7"/><path d="M6 10v9.5h12V10"/></svg>';
 var SEARCH_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>';
 var PLAY_SVG='<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1v8l7-4z"/></svg>';
-var D={build:null,filmIdx:null,filmDays:{},fidx:null,flatest:[],fdays:{},off:null,offFilm:null,topics:null,wl:null,fest:null,fstate:null,fdom:null,fruns:null,film:null};
+var D={build:null,filmIdx:null,filmDays:{},fidx:null,flatest:[],fdays:{},off:null,offFilm:null,dup:null,dupMap:null,dupGroups:null,topics:null,wl:null,fest:null,fstate:null,fdom:null,fruns:null,film:null};
 var ui={r:{v:"home"},stg:"",wire:"cine",trend:"all",dtab:"all",q:"",lq:"",lang:ALL,aq:"",wq:"",lim:PAGE,tg:"all",pf:ALL,pq:"",plim:PAGE,open:new Set(),shut:new Set()};
 var conn="connecting",loaded=false,seenF=null,fresh=new Set(),saved=loadSaved(),dayPromises={};
 var toastTimer=0,lastPoll=0,polling=false;
@@ -191,7 +191,7 @@ function findFeed(id){var all=feedAll();for(var i=0;i<all.length;i++)if(all[i].i
 // page/blocks and may appear on a DoP page when relevant; Videos/Podcasts include only Film News media that also pass the cinematography gate.
 // The film press as listed: republished copies and what the Film News gate excludes (offfront.json film: game-industry
 // coverage, sport, music, politics, gossip, unscripted TV, celebrity galleries, click lists and promotions) stay out everywhere
-function filmAll(){return(D.film||[]).filter(function(x){return!x.hid&&!isSynd(x)&&!(D.offFilm&&D.offFilm.has(x.id))})}
+function filmAll(){return(D.film||[]).filter(function(x){return!x.hid&&!isSynd(x)&&!(D.offFilm&&D.offFilm.has(x.id))&&!(D.dup&&D.dup.has(x.id))})}
 function applyFilm(v){var old=(D.film||[]).filter(function(x){return x._day}),L=(Array.isArray(v)?v:[]).map(function(x){x=nk(x);x.fz=1;return x});D.filmOldest=L.reduce(function(m,x){return!m||(x.at&&x.at<m)?x.at:m},"");var have=new Set(L.map(function(x){return x.id}));D.film=L.concat(old.filter(function(x){return!have.has(x.id)})).sort(byFt)}
 function wlFind(name){var k=norm(name).trim(),s=slug(name);return wlNames().filter(function(w){return slug(w.name)===s||norm(w.name)===k||(w.hints||[]).some(function(h){return norm(String(h).replace(/^[a-z]{2}(-[A-Za-z]{2})?:/,""))===k})})[0]||null}
 function festFilms(){var out=[];festList().forEach(function(e){(e.films||[]).forEach(function(f){out.push({e:e,f:f})})});return out}
@@ -327,7 +327,7 @@ function loadAll(){
   loadAlerts();
   // Archive-wide list of stories the cinematography gate keeps out of Home, Latest, all sections, Videos, Podcasts and DoP views (scripts/build-indexes.mjs)
   getJSON("feed/topics.json").then(function(v){if(v&&v.tg){D.topics=v;if(loaded)refresh()}}).catch(function(){});
-  getJSON("feed/offfront.json").then(function(v){if(v&&v.ids&&typeof v.ids==="object"){D.off=new Set(Object.keys(v.ids));D.offFilm=new Set(Object.keys(v.film||{}));if(loaded)refresh()}}).catch(function(){});
+  getJSON("feed/offfront.json").then(function(v){if(v&&v.ids&&typeof v.ids==="object"){D.off=new Set(Object.keys(v.ids));D.offFilm=new Set(Object.keys(v.film||{}));D.dupMap=v.duplicates||{};D.dup=new Set(Object.keys(D.dupMap));D.dupGroups=v.duplicateGroups||{};if(loaded)refresh()}}).catch(function(){});
   loadFilm().then(function(){if(loaded)refresh()});
   return settle([getJSON("feed/index.json"),getJSON("feed/latest.json"),getJSON("watchlist.json")]).then(function(r){
     clearTimeout(timer);
