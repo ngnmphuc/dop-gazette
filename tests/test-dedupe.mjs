@@ -62,6 +62,13 @@ const s = (id, title, domain, extra = {}) => ({ id, t: title, s: domain, d: doma
   check(indexed.length === 2 && indexed.some((x) => x.e.id === "rep") && indexed.some((x) => x.e.id === "other"),
     "Search removes indexed copies while keeping their canonical result");
 
+  const mapBased = dedupeStories([
+    s("rep-map", "JIMMY PRICE - Producer", "youtube.com"),
+    s("copy-map", "JIMMY PRICE - Producer", "teamdeakins.libsyn.com"),
+  ], { "copy-map": "rep-map" }, { "rep-map": ["copy-map"] });
+  check(mapBased.length === 1 && mapBased[0].id === "rep-map",
+    "duplicate map suppresses exact short-title copies across Team Deakins platforms");
+
 }
 console.log(fail ? `Dedup UI: ${fail} of ${total} failures` : `Dedup UI: all ${total} passed`);
 process.exit(fail ? 1 : 0);
