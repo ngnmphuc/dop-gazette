@@ -778,9 +778,9 @@ for (const r of raws) {
   const ids = extractCanonicalEntities({ title:r.title, leadText:r.contentSignals?.leadText||r.desc||"", contentSignals:r.contentSignals||{}, url:r.url });
   r.canonicalDoP = ids[0] || "";
   const entityText = [r.title,r.contentSignals?.leadText,r.contentSignals?.normalizedSlug].filter(Boolean).join(" ");
-  r.canonicalDirector = /\\bAng Lee\\b|李安/u.test(entityText) ? "ang-lee" : /\\bHou Hsiao-hsien\\b|侯孝賢|侯孝贤/u.test(entityText) ? "hou-hsiao-hsien" : "";
+  r.canonicalDirector = /\bAng Lee\b|李安/u.test(entityText) ? "ang-lee" : /\bHou Hsiao-hsien\b|侯孝賢|侯孝贤/u.test(entityText) ? "hou-hsiao-hsien" : "";
   const quoted = String(r.title||"").match(/[“\"']([^”\"']{2,80})[”\"']/);
-  r.canonicalFilm = quoted ? quoted[1].toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu," ").trim() : "";
+  r.canonicalFilm = quoted ? quoted[1].toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim() : "";
 }
 await selectiveLeadFetch(raws, { skipFetchDomains: CFG.contentAware?.skipFetchDomains || [] });
 for (const r of raws) {
