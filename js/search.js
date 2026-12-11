@@ -2,6 +2,7 @@
 // ES module, loaded by index.html without a build step.
 import { $, G, CATS, D, KIND_LABEL, LANG, TECH_LABEL, TECH_TAGS, dayKey, dmy, esc, feedAll, festFilms, fhay, filmAll, findFeed, ft, getJSON, norm, plural, ts, ui } from "./state.js";
 import { rowHTML } from "./feed.js";
+import { dedupeSearchRows, dedupeStories } from "./dedupe.js";
 import { dedupeStories, dedupeSearchRows } from "./dedupe.js";
 import { wlNames } from "./watchlist.js";
 import { dopLinks, fShort, genreHTML, posterHTML } from "./festivals.js";
@@ -157,9 +158,9 @@ function renderSearch(){
   if(!R.length&&terms.length>=3){need=terms.length-1;close=true;collect()}
   var by=f.sort==="p"?function(a,b){return sxDate(b.e,"p")-sxDate(a.e,"p")}:f.sort==="d"?function(a,b){return sxDate(b.e,"d")-sxDate(a.e,"d")}:function(a,b){return b.s-a.s||sxDate(b.e,"p")-sxDate(a.e,"p")};
   R.sort(by);
-  R=dedupeSearchRows(R);
+  R=dedupeSearchRows(R,D.dupMap,D.dupGroups);
   var FF=terms.length?festFilms().filter(function(h){var x=h.f,hh=tok([x.t,x.o,(x.dir||[]).join(" "),(x.dop||[]).join(" "),(x.g||[]).join(" "),h.e.name].join(" "));return terms.every(function(t){return hh.indexOf(t)>-1})}).slice(0,40):[];
-  var FN=terms.length?dedupeStories(filmAll().filter(function(x){var hh=tok(fhay(x));return terms.every(function(t){return hh.indexOf(t)>-1})})):[];
+  var FN=terms.length?dedupeStories(filmAll().filter(function(x){var hh=tok(fhay(x));return terms.every(function(t){return hh.indexOf(t)>-1})}),D.dupMap,D.dupGroups):[];
   var partial=SX&&(SX.failed.length||SX.rest.length||SX.noIndex);
   $("searchCount").textContent=plural(R.length,"story","stories")+(partial?" so far":"")+(FF.length?", "+plural(FF.length,"festival film","festival films"):"")+(FN.length?", "+plural(FN.length,"film news story","film news stories"):"");
   var closeNote=close&&R.length?'<p class="sm">No story has every word; these have all but one.</p>':"";
