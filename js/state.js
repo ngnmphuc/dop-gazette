@@ -187,8 +187,8 @@ function feedAll(){
   return Array.from(map.values()).filter(function(x){return!x.hid&&!isSynd(x)}).sort(byFt);
 }
 function findFeed(id){var all=feedAll();for(var i=0;i<all.length;i++)if(all[i].id===id)return all[i];var f=D.film||[];for(var j=0;j<f.length;j++)if(f[j].id===id)return f[j];return null}
-// General film news (data/film/latest.json): film outlets' stories that are not about cinematography. Kept apart:
-// shown only in the Film news blocks and page, never in the cinematography lists, Tech, Reels "All" or the ticker.
+// General film news (data/film/latest.json): film-outlet stories that pass the Film News gate. They stay on the Film News
+// page/blocks and may appear on a DoP page when relevant; Videos/Podcasts include only Film News media that also pass the cinematography gate.
 // The film press as listed: republished copies and what the Film News gate excludes (offfront.json film: game-industry
 // coverage, sport, music, politics, gossip, unscripted TV, celebrity galleries, click lists and promotions) stay out everywhere
 function filmAll(){return(D.film||[]).filter(function(x){return!x.hid&&!isSynd(x)&&!(D.offFilm&&D.offFilm.has(x.id))})}
