@@ -572,7 +572,6 @@ const POLITICS = /\b(trump|biden|maga|republicans?|democrats?|congress|senate|wh
 const SOFT_GOSSIP = /\b(slams|claps back|fires back|blasts|reacts to|trolls?|viral|heartfelt tribute|pens tribute|pays tribute|rare public appearance|fights back tears|tears up|almost quit|reveals (?:if|whether)|told a lot of people|didn't believe in deodorant|hosting spot|furniture designer)\b/i;
 const FG_OBIT = /\b(dies|died|dead at|passes away|passed away|obituary|r\.?i\.?p\.?)\b/i;
 const SCREEN_ROLE = /\b(actor|actress|director|filmmaker|cinematographer|producer|screenwriter|star|editor|composer|animator|critic|film|movie|hollywood|television|tv|series)\b/i;
-const GAMES = /\(gaming news roundup\)|\b(video games?|esports|playstation|xbox|nintendo|game awards|gaming|game studio|game trailer)\b/i;
 const PROMO = /\| TIFF 365\b|\bTHR News Podcast\b|\bwomen in entertainment\b|\bwhat does .{2,30} mean to you\b|^\S+(?: \S+)? podcast$/i;
 function dbPage(t, dom) {
   if (/(^|\.)hancinema\.net$/i.test(dom) && (/ - (?:Photo Gallery|Cast \(|Updates|🔄|🔢|Box Office|Videos? \()|\((?:Korean|Chinese|Japanese) (?:Drama|Movie),/i.test(t))) return true;
