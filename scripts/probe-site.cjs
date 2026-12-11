@@ -9,7 +9,8 @@
 // Network errors, HTTP 429 and 5xx are retried (3 tries, backing off); nothing else is. Exit 1 on any failure.
 // Added 11 Dec 2026: the old "Probe" / "probe-live" workflows were one-off source probes (deleted 30 Nov), so
 // nothing watched the live site.
-const { chromium } = require("playwright");
+// Playwright is loaded only for a real probe (the --self-test runs before it is installed in CI)
+const { chromium } = process.argv[2] === "--self-test" ? {} : require("playwright");
 const fs = require("fs");
 
 const args = process.argv.slice(2);

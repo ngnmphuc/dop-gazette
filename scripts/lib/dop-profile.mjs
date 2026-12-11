@@ -57,7 +57,7 @@ export function imdbFilms(tconsts, parentOf, basics) {
   for (const t of tconsts) {
     const id = parentOf.get(t) || t, b = basics.get(id);
     if (!b || !IMDB_TYPES.has(b.type) || out.has(id)) continue;
-    out.set(id, { t: b.title, y: b.year, tt: id, src: "i" });
+    out.set(id, { t: b.title, y: b.year, tt: id, ty: b.type, src: "i" });
   }
   return [...out.values()];
 }
@@ -342,10 +342,18 @@ export function mergeFilms(list) {
     const k = titleKey(f.t);
     let g = f.tt ? groups.find((x) => x.tt.has(f.tt)) : null;
     if (!g) g = groups.find((x) => x.keys.has(k) && (f.y == null || x.y == null || Math.abs(x.y - f.y) <= 1) && !(f.tt && x.tt.size && !x.tt.has(f.tt)));
-    if (!g) { g = { t: f.t, y: f.y, keys: new Set(), tt: new Set(), src: new Set() }; groups.push(g); }
-    g.keys.add(k); if (f.tt) g.tt.add(f.tt); g.src.add(f.src);
+    if (!g) { g = { t: f.t, y: f.y, keys: new Set(), tt: new Set(), src: new Set(), ty: null }; groups.push(g); }
+    g.keys.add(k); if (f.tt) g.tt.add(f.tt); g.src.add(f.src); if (!g.ty && f.ty) g.ty = f.ty;
     if (g.y == null && f.y != null) g.y = f.y;
   }
+  // Two titles with the same name and year (a film and a series called "The Trip", 2010): the IMDb type tells them
+  // apart; with no type to tell, they are one entry
+  const LABEL = { tvSeries: " (TV series)", tvMiniSeries: " (miniseries)", tvMovie: " (TV film)", short: " (short)" };
+  const dupKey = (g) => titleKey(g.t) + "|" + g.y;
+  const n = new Map(); for (const g of groups) n.set(dupKey(g), (n.get(dupKey(g)) || 0) + 1);
+  for (const g of groups) if (n.get(dupKey(g)) > 1 && LABEL[g.ty]) g.t += LABEL[g.ty];
+  const seen = new Set();
+  for (let i = 0; i < groups.length; i++) { const k = dupKey(groups[i]); if (seen.has(k)) { groups.splice(i--, 1); continue; } seen.add(k); }
   groups.sort((a, b) => (b.y ?? -1) - (a.y ?? -1) || a.t.localeCompare(b.t));
   const counts = {}; for (const g of groups) for (const s of g.src) counts[s] = (counts[s] || 0) + 1;
   return { films: groups.map((g) => [g.t, g.y ?? null]), counts };

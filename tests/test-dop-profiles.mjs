@@ -31,6 +31,10 @@ const m1 = P.mergeAwards([{ a: "Academy Awards – Best Cinematography", f: "Fil
 ok(m1.w.length === 1 && m1.m.length === 0, "a win is never also a nomination, wins de-duplicated");
 const f1 = P.mergeFilms([{ t: "The Film", y: 2001, tt: "tt1", src: "i" }, { t: "Film", y: 2002, src: "p" }, { t: "The Film", y: 2010, tt: "tt2", src: "i" }]);
 ok(f1.films.length === 2 && f1.films[0][1] === 2010, "union by IMDb id, title ± 1 year; a remake with another IMDb id stays separate; newest first");
+const f2 = P.mergeFilms([{ t: "The Trip", y: 2010, tt: "tt1", ty: "movie", src: "i" }, { t: "The Trip", y: 2010, tt: "tt2", ty: "tvSeries", src: "i" }, { t: "The Trip", y: 2010, src: "p" }]).films.map((x) => x[0]).sort().join("|");
+ok(f2 === "The Trip|The Trip (TV series)", "a film and a series of the same name and year are told apart by the IMDb type (ben-smithard, 11 Dec 2026): " + f2);
+const f3 = P.mergeFilms([{ t: "Twin", y: 2001, tt: "tt5", ty: "movie", src: "i" }, { t: "Twin", y: 2001, tt: "tt6", ty: "movie", src: "i" }]).films;
+ok(f3.length === 1, "two same-name same-year titles with nothing to tell them apart are one entry");
 
 // ---------- a full run against stand-ins ----------
 const gz = (lines) => zlib.gzipSync(lines.join("\n") + "\n");
@@ -179,6 +183,9 @@ try {
   ok(d2.f.length >= d.f.length && d2.w.length >= d.w.length && out2.profiles["indie-shooter"] && /error/.test(out2.meta.sources.imdb), "failed sources keep the previous data (union)");
   ok(JSON.parse(fs.readFileSync(path.join(tmp, "dop-profiles-state.json"), "utf8")).dops["roger-deakins"].status === "partial", "status partial when a source failed");
 
+  // Real titles the first live run (11 Dec 2026) flagged wrongly: "nan" inside a romanised title, a 2115 release
+  fs.writeFileSync(path.join(tmp, "ok.json"), JSON.stringify({ meta: { generatedAt: "2026-12-13T05:00:00Z", totalProfiles: 1, completedCount: 1 }, profiles: { x: { n: "X", f: [["100 Years", 2115], ["Ie ni san'nan nijo ari", 2012]], w: [], m: [] } } }));
+  ok(spawnSync(process.execPath, [path.join(ROOT, "scripts", "validate-dop-profiles.mjs"), path.join(tmp, "ok.json")], { encoding: "utf8" }).status === 0, "validator accepts a romanised title with 'nan' and a far-future release year");
   // The validator refuses broken files
   const badFile = path.join(tmp, "bad.json");
   const cases = [
@@ -187,6 +194,7 @@ try {
     { profiles: { x: { n: "X", f: [["A", "2001"]], w: [], m: [] } } },
     { profiles: { x: { n: "X", f: [], w: [["Academy Awards", "A", 2001]], m: [["Academy Awards", "A", 2001]] } } },
     { profiles: { x: { n: "X", f: [["A", null], ["B", 2001]], w: [], m: [] } } },
+    { profiles: { x: { n: "X", f: [["NaN", 2001]], w: [], m: [] } } },
   ];
   for (const c of cases) {
     fs.writeFileSync(badFile, JSON.stringify({ meta: { generatedAt: "2026-12-13T05:00:00Z", totalProfiles: 1, completedCount: 1 }, ...c }));

@@ -10,9 +10,10 @@ const errs = [];
 const bad = (m) => { if (errs.length < 40) errs.push(m); };
 let j;
 try { j = JSON.parse(fs.readFileSync(file, "utf8")); } catch (e) { console.error(`${file}: not JSON (${e.message})`); process.exit(1); }
-const LEAK = /^(null|undefined|nan|\[object object\])$|\bundefined\b|\bNaN\b/i;
+// Case-sensitive: "Ie ni san'nan nijo ari" is a real title (Yuharu Atsuta), "NaN" and "undefined" are code leaks
+const LEAK = /^(null|undefined|NaN|\[object Object\])$|\bundefined\b|\bNaN\b/;
 const str = (s, where) => { if (typeof s !== "string" || !s.trim()) bad(`${where}: empty or not text`); else if (LEAK.test(s)) bad(`${where}: "${s}"`); };
-const yr = (y, where) => { if (y !== null && !(Number.isInteger(y) && y >= 1880 && y <= new Date().getUTCFullYear() + 10)) bad(`${where}: year ${JSON.stringify(y)}`); };
+const yr = (y, where) => { if (y !== null && !(Number.isInteger(y) && y >= 1880 && y <= new Date().getUTCFullYear() + 100)) bad(`${where}: year ${JSON.stringify(y)}`); };
 if (!j || typeof j !== "object" || !j.meta || !j.profiles || typeof j.profiles !== "object") { console.error(`${file}: {meta, profiles} expected`); process.exit(1); }
 const m = j.meta;
 if (!m.generatedAt || isNaN(Date.parse(m.generatedAt))) bad("meta.generatedAt");
