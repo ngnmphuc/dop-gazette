@@ -143,7 +143,7 @@ for (const [t, d, want] of [
   ["Joshua Jackson talks about his love of fatherhood: ‘It just keeps building’", "ew.com", false],
 ]) { const g = filmGate({ t, d }); check(g.ok === want, `film press: "${t.slice(0, 60)}" ${want ? "kept" : "out"}${g.why ? " (" + g.why + ")" : ""}`); }
 
-// Film News filter v2: platform and publisher names never grant automatic acceptance.
+// Film News filter v3: platform and publisher names never grant automatic acceptance.
 for (const [t, d] of [
   ["Chelsea Handler & Chloe Kim Get Candid About Mental Health, Success & More | Game Recognize Game", "youtube.com"],
   ["Jordan Firstman’s Celebrity Crushes & A Very Surprising Pick For Who’d Play Him In His Biopic", "youtube.com"],
