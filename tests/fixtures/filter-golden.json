@@ -409,7 +409,7 @@
           "s": "Film Stage",
           "d": "thefilmstage.com",
           "v": "rss",
-          "m": "t",
+          "m": "v",
           "p": "2026-12-10T10:00:00Z",
           "at": "2026-12-10T10:00:00Z",
           "u": "https://thefilmstage.com/story/p02b"
@@ -793,7 +793,7 @@
         },
         {
           "id": "p15b",
-          "t": "'The Quiet Light' cinematographer wins at the 2026 ASC Awards",
+          "t": "'The Quiet Light' cinematographer wins Best Cinematography at the 2026 ASC Awards",
           "s": "Variety",
           "d": "variety.com",
           "v": "rss",
