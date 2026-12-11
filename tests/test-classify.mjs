@@ -52,6 +52,10 @@ check(kindOf("Lily Collins to Star as Audrey Hepburn in Gia Coppola’s ‘Golig
   r({ t: "李屏賓帶女兒逛街", te: "Lee Ping-bing goes shopping with his daughter", n: ["Ping Bin Lee"], f: "Name: Ping Bin Lee (zh)" }, "a tracked name without film context, even translated");
   r({ t: "Un titre sans rapport", te: "An unrelated headline about the weather" }, "a translation without a signal");
   r({ t: "Trump firma una orden ejecutiva", te: "Trump signs an executive order on cinematography" }, "a political headline is not saved by its translation");
+
+  r({ t: "新しいゲーム業界のニュース", te: "BAFTA Game Awards 2027 longlist announced", f: "yt-teamdeakins" }, "a translated gaming headline is rejected even from a core channel");
+  r({ t: "Parowozy na wystawie", te: "A railway photo exhibition of steam locomotives", f: "yt-teamdeakins" }, "translated still-photography coverage is rejected from a core channel");
+
 }
 
 // Must pass
