@@ -99,7 +99,8 @@ export function filmNewsV4(input = {}) {
   const {host,path} = hostAndPath(url);
   const desc = String(input.description || input.desc || input.x || "").replace(/<[^>]*>/g," ").replace(/\s+/g," ").slice(0,200);
   const full = headline + " " + desc;
-  const hard = HARD.find(([,re]) => re.test(headline));
+  const awardCategoryHeadline = /\b(?:best male actor|best female actor|best actor|best actress|best cinematography|best lighting)\b/i.test(headline) && /\b(?:award|awards|selected|won|winner)\b/i.test(headline);
+  const hard = HARD.find(([name,re]) => !(name === "click-listicle" && awardCategoryHeadline) && re.test(headline));
   if (hard) return { ok:false, hardReject:true, why:hard[0], lane:"reject", matchedRules:[hard[0]], matchedField:"headline", shieldApplied:false, craftSignal:false };
   if (/\/(?:deals|coupons)(?:\/|$)/i.test(path)) return { ok:false, hardReject:true, why:"url-commercial-path", lane:"reject", matchedRules:["url-commercial-path"], matchedField:"url.path", shieldApplied:false, craftSignal:false };
   const aliases = matchWatchlistAliases(headline);

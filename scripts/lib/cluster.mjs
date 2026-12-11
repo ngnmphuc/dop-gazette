@@ -88,10 +88,11 @@ function overlap(a, b) {
 }
 function sameStory(a, b) {
   const sharedFilm = a.q.some((q) => b.q.includes(q));
+  const quotedTitles = new Set([...a.q, ...b.q]);
   const quoteWords = new Set([...a.q, ...b.q].flatMap((q) => q.split(" ")));
   const awardName = /(grimae|golden globes?|golden horse|blue dragon|baeksang|academy awards?|oscars?|asc awards?|bsc awards?|bafta|emmy|bifa|spirit awards?|gotham|critics'? choice|camerimage|deutscher kamer|prix cst|cesar|goya|david di donatello)/i;
   const sharedPeople = [...a.personIds].some((id) => b.personIds.has(id)) ||
-    [...a.ents].some((e) => b.ents.has(e) && !ENTITY_STOP.has(e) && !quoteWords.has(e) && !awardName.test(e));
+    [...a.ents].some((e) => b.ents.has(e) && !ENTITY_STOP.has(e) && !quoteWords.has(e) && !quotedTitles.has(e) && !awardName.test(e));
   if (a.awardBodies.size || b.awardBodies.size) {
     if (!a.awardBodies.size || !b.awardBodies.size) return false;
     if (![...a.awardBodies].some((id) => b.awardBodies.has(id))) return false;
