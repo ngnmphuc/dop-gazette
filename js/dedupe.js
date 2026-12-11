@@ -43,7 +43,7 @@ export function dedupeSearchRows(rows) {
   return rows.filter((row) => {
     const x = row && row.e;
     if (!x) return true;
-    let key = x.cl && x.clv === 2 ? "cluster:" + x.cl : "";
+    let key = x.dup ? "duplicate:" + x.dup : x.cl && x.clv === 2 ? "cluster:" + x.cl : "";
     if (!key) {
       const title = normTitle(x);
       if (title.length >= 28 && title.split(" ").length >= 5) key = "title:" + title;
