@@ -230,7 +230,9 @@ function renderFestivals(){
   // Live now: festivals under way and ceremonies whose results are being announced (data/live.json); they leave the
   // line-ups while live and come back there, by date, once ended
   var isLive=function(e){var ev=liveFor(e);return e._st==="now"||!!(ev&&ev.state==="live")};
-  var NOW=L.filter(isLive);L=L.filter(function(e){return!isLive(e)});
+  // Line-ups: only editions that have taken place, most recent first (upcoming ones are listed in Upcoming, with a
+  // "Line-up" link once announced; ones under way are in Live now)
+  var NOW=L.filter(isLive);L=L.filter(function(e){return!isLive(e)&&e._st==="past"});
   $("festNowBox").hidden=!NOW.length;$("festNow").innerHTML=NOW.map(festCard).join("");
   $("festGrid").innerHTML=L.length?L.map(festCard).join(""):'<p class="empty">'+(D.fest===false?loadErrHTML("fest","span"):loaded?"No festival line-ups yet. They appear after the next gather run.":"Loading…")+"</p>";
   $("festNext").innerHTML="";

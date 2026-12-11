@@ -392,7 +392,7 @@ server.listen(0, async () => {
       const ed = cards.map((id) => fj.festivals.find((e) => e.id === id)).filter(Boolean);
       let ordered = true;
       for (let i = 1; i < ed.length; i++) { const a = ed[i - 1], b = ed[i], sa = st(a), sb = st(b); if (sa > sb || (sa === sb && (sa < 2 ? Date.parse(a.start) > Date.parse(b.start) : Date.parse(a.end || a.start) < Date.parse(b.end || b.start)))) { ordered = false; break; } }
-      check(ordered, `line-ups ordered: on now and upcoming by date, then past, most recent first (${ed.length})`);
+      check(ordered && ed.length > 0 && ed.every((e) => st(e) === 2), `line-ups: only editions that have taken place, most recent first (${ed.length}; not ended: ${ed.filter((e) => st(e) !== 2).map((e) => e.id).join(", ") || "none"})`);
       const up = await p.evaluate(() => [...document.querySelectorAll("#festUp .uplist li:not(.up-mo)")].length);
       check(up > 0 && up <= 8, `Upcoming shows the nearest ${up} (Show all for the rest)`);
     }

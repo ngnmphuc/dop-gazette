@@ -315,7 +315,7 @@ function renderHome(){
   // Film News items are judged by the Film News gate, not the cinematography exclusion map.
   var Tf=F.filter(function(x){return x.fz&&!(D.offFilm&&D.offFilm.has(x.id))&&!TREND_OFF.test(tt(x))&&!isLowQ(x)});
   if(["all","cine","film"].indexOf(ui.trend)<0)ui.trend="all";
-  var trendFilters=[["all","All news"],["cine","Cinematography"],["film","Film News"]];
+  var trendFilters=[["all","All"],["cine","Cinematography"],["film","Film News"]];
   $("trendFilters").innerHTML=trendFilters.map(function(x){return'<button type="button" data-trend="'+x[0]+'" aria-pressed="'+(ui.trend===x[0])+'">'+x[1]+"</button>"}).join("");
   $("trendH").textContent=ui.trend==="cine"?"Trending in Cinematography":ui.trend==="film"?"Trending in Film News":"Trending in Film News & Cinematography";
   // Use original cross-stream members for the hot-news pool: Home hides duplicate copies,

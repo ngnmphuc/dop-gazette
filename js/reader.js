@@ -50,7 +50,9 @@ function rdSet(k,v){var p=rdPref();if(k==="fs")p.fs=Math.max(-2,Math.min(3,p.fs+
 function rdTools(){return'<div class="rd-tools" role="toolbar" aria-label="Reading options"><button type="button" data-rfs="-1" aria-label="Smaller text">A−</button><button type="button" data-rfs="1" aria-label="Larger text">A+</button><span class="seg" role="group" aria-label="Page colour"><button type="button" data-rth="light">Light</button><button type="button" data-rth="sepia">Sepia</button><button type="button" data-rth="dark">Dark</button></span><span class="rd-keys mute" aria-hidden="true">J / K next · S save · Esc back</span></div>'}
 function rdProgress(){var bar=$("rdProg");if(!bar)return;if(ui.r.v!=="read"){bar.hidden=true;return}var a=document.querySelector("#readBox .rd");if(!a){bar.hidden=true;return}var r=a.getBoundingClientRect(),h=r.height-window.innerHeight,p=h>0?Math.min(1,Math.max(0,-r.top/h)):1;bar.hidden=false;bar.style.transform="scaleX("+p.toFixed(3)+")"}
 // J / K: the next or previous story (newest first, both streams); S: save; Esc: back to where the reader came from
-function rdStep(d){var x=rdItem;if(!x)return;var L=everyAll(),i=L.findIndex(function(y){return y.id===x.id});if(i<0)return;var y=L[i+d];if(y)location.hash="read-"+y.id}
+// J / K: the next / previous story of the lists. A duplicate copy (hidden from the lists since PR #18, still opened by
+// its link or from Related coverage) steps from the place of the story that represents it.
+function rdStep(d){var x=rdItem;if(!x)return;var L=everyAll(),at=function(id){return L.findIndex(function(y){return y.id===id})},i=at(x.id);if(i<0&&D.dupMap&&D.dupMap[x.id])i=at(D.dupMap[x.id]);if(i<0)return;var y=L[i+d];if(y)location.hash="read-"+y.id}
 function renderRead(id){
   var box=$("readBox"),x=findFeed(id);
   if(!x){var sv=saved.filter(function(s){return s.kind==="f"&&s.id===id})[0];if(sv)x=nk({id:sv.id,t:sv.t,te:sv.te,tr:sv.tr,u:sv.u,s:sv.s,d:sv.d,k:sv.k,m:sv.m,p:sv.p,at:sv.at,n:sv.n,gn:sv.gn,i:sv.i,l:sv.l,x:sv.x,xe:sv.xe,au:sv.au,du:sv.du})}
