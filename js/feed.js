@@ -341,12 +341,12 @@ function renderHome(){
   // 1–2: fewer than 5 stories covered by several outlets: the best-ranked single stories of the last days fill the rest
   if(picks.length<5)topPicks(trendPool.filter(function(x){return x.m!=="a"})).forEach(function(x){if(picks.length<5&&!picks.some(function(c){return c.lead.id===x.id||c.rest.some(function(y){return y.id===x.id})}))picks.push({lead:x,rest:[],n:1})});
   picks.forEach(function(c){used.add(c.lead.id);c.rest.forEach(function(x){used.add(x.id)})});
-  $("trendHead").hidden=!picks.length;
+  $("trendHead").hidden=!F.length;
   if(picks.length){
     var lead=picks[0];
     $("hero").innerHTML=awKick(heroHTML(lead.lead),lead).replace(/<\/div><\/article>$/,trendNote(lead)+"</div></article>");
     $("subs").innerHTML=picks.slice(1).map(function(c){return awKick(subHTML(c.lead),c).replace(/<\/div><\/article>$/,trendNote(c)+"</div></article>")}).join("");
-  }else{$("hero").innerHTML="";$("subs").innerHTML="";}
+  }else{$("hero").innerHTML=trendPool.length?'<p class="empty">No hot stories in this stream yet.</p>':'<p class="empty">No stories in this stream yet.</p>';$("subs").innerHTML="";}
   // This week in cinematography: five craft stories of the last 7 days (interviews, BTS, masterclasses, analysis, or
   // naming a cinematographer), newest first (ranked by relevance the same five stayed all week), none already on the page
   var now7=Date.now()-7*864e5;
