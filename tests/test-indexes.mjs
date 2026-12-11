@@ -16,24 +16,65 @@ fs.copyFileSync(path.join(REPO, "data/watchlist.json"), path.join(tmp, "data/wat
 // A small archive of its own (two months), so the test never depends on the gathered data
 const story = (id, day, extra = {}) => ({ id, t: "Story " + id, u: "https://example.com/" + id, s: "Example", d: "example.com", p: day + "T10:00:00Z", at: day + "T11:00:00Z", k: "News", m: "t", l: "en", ...extra });
 const write = (day, list) => fs.writeFileSync(path.join(tmp, "data/feed/days", day + ".json"), JSON.stringify(list));
-write("2026-10-30", [story("f0000000001", "2026-10-30", { n: ["Roger Deakins"], t: "Roger Deakins on lighting a night exterior" }), story("f0000000002", "2026-10-30")]);
-write("2026-10-31", [story("f0000000003", "2026-10-31", { n: ["Ari Wegner"] }), story("f0000000001", "2026-10-31", { n: ["Roger Deakins"] })]);
-write("2026-11-01", [story("f0000000004", "2026-11-01", { n: ["Roger Deakins", "Ari Wegner"], tg: ["lens"] })]);
+write("2026-10-30", [story("f0000000001", "2026-10-30", { n: ["Roger Deakins"], t: "Roger Deakins on lighting a night exterior" }), story("f0000000002", "2026-10-30"), story("f0000000006", "2026-10-30", { t: "BAFTA Game Awards 2027 longlist: full list of categories", f: "yt-teamdeakins", v: "yt", s: "Team Deakins", d: "youtube.com" }), story("f0000000009", "2026-10-30", { t: "Archive interview about camera movement", s: "Variety", d: "variety.com", cl: "archive-copy-group", clv: 2 }), story("f0000000010", "2026-10-30", { t: "Archive interview about camera movement", s: "Deadline", d: "deadline.com", cl: "archive-copy-group", clv: 2 })]);
+write("2026-10-31", [story("f0000000003", "2026-10-31", { n: ["Ari Wegner"], t: "Ari Wegner on cinematography and lighting" }), story("f0000000001", "2026-10-31", { n: ["Roger Deakins"] })]);
+
+const duplicateAt = new Date(Date.now() - 45 * 60_000).toISOString();
+const duplicateA = story("f0000000007", "2026-11-01", { t: "Roger Deakins on lighting a night exterior for Team Deakins", n: ["Duplicate DoP"], f: "yt-teamdeakins", v: "yt", s: "Team Deakins", d: "youtube.com", p: duplicateAt, at: duplicateAt });
+const duplicateB = story("f0000000008", "2026-11-01", { t: "Roger Deakins on lighting a night exterior for Team Deakins", n: ["Duplicate DoP"], f: "yt-teamdeakins", v: "yt", s: "Team Deakins", d: "teamdeakins.libsyn.com", p: duplicateAt, at: duplicateAt });
+write("2026-11-01", [story("f0000000004", "2026-11-01", { n: ["Roger Deakins", "Ari Wegner"], tg: ["lens"] }), duplicateA, duplicateB]);
+fs.mkdirSync(path.join(tmp, "data/feed"), { recursive: true });
+fs.writeFileSync(path.join(tmp, "data/feed/latest.json"), JSON.stringify([duplicateA, duplicateB]));
+
 run("--full"); const A = snap();
 run(); const B = snap();
 check(same(A, B) === "", "nothing changed: incremental = full " + same(A, B));
+
+const dupIndex = JSON.parse(A["data/feed/search/2026-11.json"]);
+const dupA = dupIndex.find((e) => e.id === "f0000000007");
+const dupB = dupIndex.find((e) => e.id === "f0000000008");
+check(dupA?.dup && dupA.dup === dupB?.dup && [dupA.id, dupB.id].includes(dupA.dup), "Search index assigns the same canonical duplicate key to both publisher copies");
+const duplicateMap = JSON.parse(A["data/feed/offfront.json"]).duplicates || {};
+check((duplicateMap.f0000000007 === "f0000000008") || (duplicateMap.f0000000008 === "f0000000007"), "offfront duplicate map records the representative and hidden copy");
+
+
+const octSearch = JSON.parse(A["data/feed/search/2026-10.json"]);
+check(octSearch.find((e) => e.id === "f0000000006")?.off === "gaming or esports", "older archive: gaming story from a core YouTube source is screened");
+const feedOff = JSON.parse(A["data/feed/offfront.json"]);
+check(feedOff.ids.f0000000006 === "gaming or esports", "older archive: offfront map hides the same gaming story from loaded sections");
+const oldDupRows = octSearch.filter((e) => e.id === "f0000000009" || e.id === "f0000000010");
+check(oldDupRows.length === 2 && oldDupRows.every((e) => e.cl === "archive-copy-group" && e.clv === 2), "Search index carries verified duplicate labels from older archive days");
+
 check(/0 rebuilt/.test(run()), "nothing changed: no month rebuilt");
-write("2026-11-02", [story("f0000000005", "2026-11-02", { n: ["Roger Deakins"], p: "2026-11-02T12:00:00Z" }), story("f0000000003", "2026-11-02", { n: ["Ari Wegner"] })]);
+write("2026-11-02", [story("f0000000005", "2026-11-02", { n: ["Roger Deakins"], t: "Roger Deakins on lighting a new scene", p: "2026-11-02T12:00:00Z" }), story("f0000000003", "2026-11-02", { n: ["Ari Wegner"], t: "Ari Wegner on cinematography and lighting" })]);
 const out = run(); const C = snap(); run("--full"); const D = snap();
 check(/1 rebuilt/.test(out), "a new day rebuilds only its month (" + out.trim() + ")");
 check(same(C, D) === "", "after a new day: incremental = full " + same(C, D));
 const ds = JSON.parse(D["data/feed/dop-stats.json"]);
-check(ds.dops["roger-deakins"].totalStories === 3 && ds.dops["roger-deakins"].latestStoryId === "f0000000005" && ds.dops["ari-wegner"].totalStories === 2, "DoP statistics count each story once across months");
+check(ds.dops["roger-deakins"].totalStories === 3 && ds.dops["roger-deakins"].latestStoryId === "f0000000005" && ds.dops["ari-wegner"].totalStories === 2, "DoP statistics count each story once across months (" + JSON.stringify({roger:ds.dops["roger-deakins"],ari:ds.dops["ari-wegner"]}) + ")");
+check(ds.dops["duplicate-dop"]?.totalStories === 1, "DoP statistics count a syndicated duplicate cluster only once");
 const im = JSON.parse(D["data/feed/id-map/0.json"]);
 check(im.f0000000001 === "2026-10-30" && im.f0000000003 === "2026-10-31", "a story keeps the first day it was filed under");
 fs.writeFileSync(path.join(tmp, "config/overrides.json"), JSON.stringify({ items: [{ id: "f0000000004", hidden: true }] }));
 run(); const E = snap(); run("--full"); const F = snap();
 check(same(E, F) === "" && !E["data/feed/search/2026-11.json"].includes("f0000000004"), "a changed override rebuilds every month and hides the story");
+
+/* The Film News gate must screen older archive days too, not only the last 30 days. */
+fs.mkdirSync(path.join(tmp, "data/film/days"), { recursive: true });
+const filmNoise = story("f0000000101", "2026-10-01", { t: "Ella Langley Announces Her First Arena Headlining Tour for 2027", s: "Variety", d: "variety.com" });
+const filmGood = story("f0000000102", "2026-10-01", { t: "Steven Spielberg to Direct 'Heart in Winter' From Paul Thomas Anderson", s: "Variety", d: "variety.com" });
+const filmGame = story("f0000000103", "2026-10-01", { t: "DC’s 'Injustice 3' Game Revealed for 2027 With New Fighters", s: "Variety", d: "variety.com" });
+const filmAdaptation = story("f0000000104", "2026-10-01", { t: "Amazon’s 'Secret Level' Video Game Anthology Sets Season 2 Episodes and More Adaptations", s: "Variety", d: "variety.com" });
+fs.writeFileSync(path.join(tmp, "data/film/days/2026-10-01.json"), JSON.stringify([filmNoise, filmGood, filmGame, filmAdaptation]));
+fs.writeFileSync(path.join(tmp, "data/film/latest.json"), JSON.stringify([filmNoise, filmGood]));
+run("--full");
+const oldFilmOff = JSON.parse(fs.readFileSync(path.join(tmp, "data/feed/offfront.json"), "utf8")).film;
+check(oldFilmOff.f0000000101 === "music", "Film News gate re-screens noise older than 30 days");
+check(!oldFilmOff.f0000000102, "Film News gate retains relevant stories in older archive days");
+
+check(oldFilmOff.f0000000103 === "games or consumer", "Film News archive excludes direct video-game news");
+check(!oldFilmOff.f0000000104, "Film News archive keeps a genuine scripted-screen game adaptation");
+
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(fail ? `Index test: ${fail} failures` : "Index test: all passed");
 process.exit(fail ? 1 : 0);

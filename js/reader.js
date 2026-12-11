@@ -72,7 +72,12 @@ function renderRead(id){
   if(!rel.length&&(x.tg||[]).length){rel=pool.filter(function(y){return(y.tg||[]).some(function(t){return t!=="gear"&&x.tg.indexOf(t)>-1})}).slice(0,4);relTitle="Related stories"}
   if(!rel.length){rel=pool.filter(function(y){return y.s&&y.s===x.s}).slice(0,4);relTitle="More from "+(x.s||"this source")}
   // Related coverage: the other stories of the same cluster (cl, written by the gatherer over the last 72 hours)
-  var cov=x.cl?everyAll().filter(function(y){return y.cl===x.cl&&y.id!==x.id}):[];
+  // All duplicate copies remain available via findFeed()/the archive even though list views suppress them.
+  var repId=(D.dupMap&&D.dupMap[x.id])||x.id;
+  var covIds=D.dupGroups&&D.dupGroups[repId]||[];
+  var cov=covIds.map(findFeed).filter(function(y){return y&&y.id!==x.id});
+  if(repId!==x.id){var rep=findFeed(repId);if(rep&&rep.id!==x.id)cov.unshift(rep);}
+  if(!cov.length&&x.cl&&x.clv===2)cov=feedAll().concat(D.film||[]).filter(function(y){return y.cl===x.cl&&y.clv===2&&y.id!==x.id});
   var pubT=ts(x.p),colT=ts(x.at),dates=(pubT?"Published "+dmy(new Date(pubT))+(x.pd==="url"?" (from the URL)":""):"Publication date not given by the source")+(colT&&(!pubT||Math.abs(colT-pubT)>36e5*36)?" · collected "+dmy(new Date(colT)):"");
   box.innerHTML='<article class="art rd"><nav class="crumb" aria-label="Breadcrumb"><a href="#home">Home</a> › <a href="'+(x.fz?"#home-news":catHref(c))+'">'+esc(x.fz?"News":catCrumb(c))+"</a></nav><h1>"+esc(tt(x))+"</h1>"+origHTML(x)+metaHTML(x)+'<p class="rd-dates">'+esc(dates)+(x.te?" · headline machine-translated":"")+(x.fromIndex?" · from the archive index":"")+"</p>"+rdTools()+media+(media&&tx(x)?'<p class="rd-desc">'+esc(tx(x))+"</p>":"")+'<div class="rd-body" id="rdBody"></div><div class="actions">'+(u?'<a class="cta" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+(x.m==="v"?"Watch":x.m==="a"?"Listen":"Read")+" on "+esc(x.s||host(u))+" ↗</a>":"")+saveBtn("f",x.id,true)+(u&&foreign&&!x.gn?'<a class="rd-gt" href="https://translate.google.com/translate?sl=auto&amp;tl=en&amp;u='+encodeURIComponent(u)+'" target="_blank" rel="noopener noreferrer">Open in Google Translate ↗</a>':"")+'</div><p class="rd-note">© '+esc(x.s||"the publisher")+"</p>"+(cov.length?'<section class="rel" id="rdCov"><h2 class="box-h"><span>Related coverage ('+cov.length+")</span></h2><ol class=\"latest\">"+cov.slice(0,8).map(latestLi).join("")+"</ol></section>":"")+(rel.length?'<section class="rel"><h2 class="box-h"><span>'+esc(relTitle)+"</span></h2>"+rel.map(function(y){return rowHTML(y,false,true)}).join("")+"</section>":"")+"</article>";
   $("readSide").innerHTML=justIn(id);

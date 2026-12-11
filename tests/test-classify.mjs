@@ -27,6 +27,12 @@ reject("Druski Releases Debut Album, a Soundtrack to His Netflix Series ‘Colle
 reject("Celluloid Junkie Announces Strategic Partnership With Dine-In Cinema Summit", "film");
 reject("Black Friday deal alert: 40% off a mirrorless vlogging kit", "tech");
 reject("‘Toy Story 5’ Director Andrew Stanton on Returning to the Franchise", "film");
+reject("DC’s ‘Injustice 3’ Game Revealed for 2027 With New Fighters Like Static Shock, Constantine and Beast Boy", "core");
+reject("The 2027 BAFTA Game Awards longlist will be revealed on Tuesday", "craft");
+reject("Lady Gaga Joins ‘The Witcher 4’ as Game Sets 2028 Release", "tech");
+reject("Amazon’s ‘Secret Level’ Video Game Anthology Sets Season 2 Episodes and More Adaptations", "core");
+reject("Parowozy z Zamościa i Zwierzyńca dojechały na wystawę do Warszawy. Dziś szczególny dzień! Autor zdjęć Zenon Koryszko obchodzi 70. rocznicę rozpoczęcia pracy na kolei", "film");
+
 check(syndicated("msn.com", "Hollywood Reporter on MSN"), "republisher blocked: Jörgen Persson Dead… (Hollywood Reporter on MSN)");
 check(syndicated("wisevoter.com", "Wisevoter"), "press-release site blocked: Wisevoter");
 check(syndicated("www.prnewswire.com", "PR Newswire") && syndicated("example.com", "Variety via Flipboard"), "PR wire and Flipboard copies blocked");
@@ -46,6 +52,10 @@ check(kindOf("Lily Collins to Star as Audrey Hepburn in Gia Coppola’s ‘Golig
   r({ t: "李屏賓帶女兒逛街", te: "Lee Ping-bing goes shopping with his daughter", n: ["Ping Bin Lee"], f: "Name: Ping Bin Lee (zh)" }, "a tracked name without film context, even translated");
   r({ t: "Un titre sans rapport", te: "An unrelated headline about the weather" }, "a translation without a signal");
   r({ t: "Trump firma una orden ejecutiva", te: "Trump signs an executive order on cinematography" }, "a political headline is not saved by its translation");
+
+  r({ t: "新しいゲーム業界のニュース", te: "BAFTA Game Awards 2027 longlist announced", f: "yt-teamdeakins" }, "a translated gaming headline is rejected even from a core channel");
+  r({ t: "Parowozy na wystawie", te: "A railway photo exhibition of steam locomotives", f: "yt-teamdeakins" }, "translated still-photography coverage is rejected from a core channel");
+
 }
 
 // Must pass
@@ -137,5 +147,42 @@ for (const [t, d, want] of [
   ["Joshua Jackson talks about his love of fatherhood: ‘It just keeps building’", "ew.com", false],
 ]) { const g = filmGate({ t, d }); check(g.ok === want, `film press: "${t.slice(0, 60)}" ${want ? "kept" : "out"}${g.why ? " (" + g.why + ")" : ""}`); }
 
+// Film News filter v3: platform and publisher names never grant automatic acceptance.
+for (const [t, d] of [
+  ["Chelsea Handler & Chloe Kim Get Candid About Mental Health, Success & More | Game Recognize Game", "youtube.com"],
+  ["Jordan Firstman’s Celebrity Crushes & A Very Surprising Pick For Who’d Play Him In His Biopic", "youtube.com"],
+  ["The 2027 BAFTA Games Awards longlist will be revealed on Tuesday", "youtube.com"],
+  ["Ella Langley Announces Her First Arena Headlining Tour for 2027", "variety.com"],
+  ["EJAE on Her Magical Year and Her New Single", "variety.com"],
+  ["Taskmaster Tour Sets Madison Square Garden Date", "deadline.com"],
+  ["The New York Times Debuts Concert Series Filmed in Its Newsroom", "hollywoodreporter.com"],
+  ["Fashion Police Returning To E! With Tan France As Host", "deadline.com"],
+  ["‘Survivor 51’ recap: The best episode of the season", "ew.com"],
+  ["‘Culinary Class Wars’ Season 3 Swaps Solo Chefs for Restaurant Teams", "variety.com"],
+  ["‘Angry Birds’ Sets New Games, Platform Expansions Ahead of Third Film Debut (Gaming News Roundup)", "variety.com"],
+  ["DC’s ‘Injustice 3’ Game Revealed for 2027 With New Fighters", "variety.com"],
+  ["BAFTA Game Awards 2027 Longlist: Full List of Categories and Choices", "deadline.com"],
+  ["Lady Gaga Reveals ‘The Witcher IV’ Role In Surprise Game Awards Appearance", "deadline.com"],
+  ["Lady Gaga Joins ‘The Witcher 4’ as Game Sets 2028 Release", "variety.com"],
+
+  ["Chris Hemsworth Dodges 'Avengers' Red Carpet Gatecrasher", "deadline.com"],
+  ["‘Violent Night 2’ Premiere Red Carpet Photos: Kristen Bell, David Harbour & More", "deadline.com"],
+]) { const g = filmGate({ t, d }); check(!g.ok, `Film News v2 rejects irrelevant: "${t.slice(0, 64)}" (${g.why})`); }
+for (const [t, d] of [
+  ["Angelos Frantzis starts shooting Xasteria, a biopic of Greek singer Nikos Xylouris", "cineuropa.org"],
+  ["Inside the Score of 'Behemoth!' with Tony Gilroy, Henry Jackman, & Brandon Roberts", "youtube.com"],
+  ["‘South of Midnight’ Video Game TV Series Adaptation Set From Higher Ground", "variety.com"],
+  ["Amazon’s ‘Secret Level’ Video Game Anthology Sets Season 2 Episodes: ‘Slay the Spire,’ ‘Halo,’ ‘Warcraft,’ ‘Pong’ and More Adaptations", "variety.com"],
+  ["‘Fallout’ Season 3 Teaser Debuts at Game Awards, Series to Return in Summer 2027", "variety.com"],
+
+  ["‘The Rings of Power’ Renewed for Season 4 at Amazon Prime Video", "variety.com"],
+  ["Steven Spielberg to Direct 'Heart in Winter' From Paul Thomas Anderson", "hollywoodreporter.com"],
+  ["‘The Odyssey’ Earns Record Breaking 19 Nominations To Lead Critics Choice Awards", "deadline.com"],
+  ["‘Sunrise on the Reaping’ Executive Music Producer on Sound and Artists", "variety.com"],
+  ["REPORT: Co-Production Fund @ the TFL Meeting Event 2026", "cineuropa.org"],
+]) { const g = filmGate({ t, d }); check(g.ok, `Film News v2 keeps relevant: "${t.slice(0, 64)}" (${g.why})`); }
+// Description may disambiguate an interview, but never overrides a hard exclusion or rescues a generic headline alone.
+check(filmGate({ t: "Interview with Director Jane Doe", x: "A feature film production with cinematography and camera crew details.", d: "youtube.com" }).ok, "description supports a clearly identified film interview");
+check(!filmGate({ t: "Chelsea Handler shares personal life update", x: "A film, movie and cinema podcast description.", d: "youtube.com" }).ok, "description cannot override an unrelated headline");
 console.log(fail ? `Classify: ${fail} of ${n} failures` : `Classify: all ${n} passed`);
 process.exit(fail ? 1 : 0);

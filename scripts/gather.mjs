@@ -758,9 +758,9 @@ function filmNews(r, pt) {
   if (pt && NOW_MS - pt > FILM_DAYS * DAY) return false;
   // Awards searches: the headline names the festival or awards body searched ("Rotterdam" alone brings football)
   if (/^Awards: /.test(String(r.feed || ""))) { const b = AW_LABEL.get(r.feed), a = b && aliasOf(b); if (!a || !a.test(r.title)) return false; }
-  // The film press gate (classify.mjs filmGate): cinema news only, no sport, music, politics, gossip, TV-only
+  // The film press gate (classify.mjs filmGate): cinema news only, no sport, music, politics, gossip, unscripted / talk / game-show
   // news, click lists, database pages or promotions
-  if (!filmGate({ t: r.title, d: r.dom, m: r.via === "pod" || r.via === "itunes" ? "a" : "" }).ok) return false;
+  if (!filmGate({ t: r.title, te: r.te || "", x: r.desc || "", d: r.dom, m: r.via === "pod" || r.via === "itunes" ? "a" : "" }).ok) return false;
   return site || hasFilm(r.title + " " + (r.desc || ""));
 }
 const rawBy = {};
@@ -1243,6 +1243,7 @@ async function writeFilmDays() {
     const old = await readJSON(f, []);
     const fresh = new Map(list.map((x) => [x.id, x]));
     const merged = [...list, ...old.filter((x) => !fresh.has(x.id))].sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0) || Date.parse(b.p || 0) - Date.parse(a.p || 0));
+    applyClusterMeta(merged);
     await writeLines(f, merged);
   }
   const keep = L.filmKeepDays ?? 365;
@@ -1259,6 +1260,19 @@ async function writeFilmDays() {
 const both = [...latest, ...filmLatest];
 for (const x of both) if (syndicated(x.d, x.s)) { delete x.cl; delete x.cr; }
 const nClusters = clusterStories(both.filter((x) => !syndicated(x.d, x.s)), NOW_MS, 72, (x) => tierOf(x, SRC_IX.get(String(x.s || "").toLowerCase()) || null));
+const clusterMeta = new Map(both.filter((x) => x.cl && x.clv === 2).map((x) => [x.id, { cl: x.cl, clv: 2, cr: x.cr || undefined }]));
+function applyClusterMeta(list) {
+  let changed = false;
+  for (const x of list) {
+    const before = x.cl + "|" + x.clv + "|" + x.cr;
+    delete x.cl; delete x.clv; delete x.cr;
+    const meta = clusterMeta.get(x.id);
+    if (meta) { x.cl = meta.cl; x.clv = 2; if (meta.cr) x.cr = 1; }
+    if (before !== (x.cl + "|" + x.clv + "|" + x.cr)) changed = true;
+  }
+  return changed;
+}
+applyClusterMeta(dayItems);
 console.log("Story clusters: " + nClusters);
 
 const index = await readJSON(path.join(FEED_DIR, "index.json"), { days: [] });
@@ -1351,6 +1365,15 @@ for (const it of filmItems.slice(0, 8)) console.log(`  ~ [${it.k}] ${it.t} — $
 
 if (!DRY) {
   if (dayItems.length) await writeLines(dayFile, dayItems);
+  // Persist the same duplicate-cluster version to recent archive days, not just latest.json, so older loaded pages
+  // also collapse duplicate coverage consistently. Stories outside the rolling cluster window lose stale labels.
+  {
+    const cut = vnDay(new Date(NOW_MS - 72 * 36e5));
+    for (const name of (await fs.readdir(DAYS_DIR)).filter((n) => /^\d{4}-\d{2}-\d{2}\.json$/.test(n) && n.slice(0, 10) >= cut && n.slice(0, 10) !== today)) {
+      const file = path.join(DAYS_DIR, name), arr = await readJSON(file, null);
+      if (Array.isArray(arr) && applyClusterMeta(arr)) await writeLines(file, arr);
+    }
+  }
   // Images, translations, audio files, publisher links and removals for stories of earlier days
   const byId = new Map([...items, ...oldLatest].map((x) => [x.id, x]));
   const otherDays = new Set([...patch.keys()].map((id) => byId.get(id)).filter(Boolean).map((x) => vnDay(x.at)).filter((d) => d !== today));

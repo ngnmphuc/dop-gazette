@@ -441,6 +441,23 @@ const ROLE_SUBJECT = /\b(?:[Pp]roducers?|[Ee]xecutive [Pp]roducer|[Ee]ditors?|[C
 export const CORE_TERM = /cinematograph|director of photography|\bgaffer|anamorphic|\b(16|35|65|70) ?mm\b|\bimax\b|\barri\b|\balexa\b|panavision|\bkodak\b/i;
 const CINE_SIGNAL = /cinematograph|director of photography|\bd\.?o\.?p\.?\b|\bdp\b|\bgaffer|anamorphic|\b(8|16|35|65|70) ?mm\b|\bimax\b|\barri\b|\balexa\b|panavision|\bkodak\b|\bred (komodo|raptor|v-raptor|dsmc)|\bvenice 2?\b|\bcamera (operator|work|test|movement|department)\b|\b(shot|lensed|filmed) (on|with|in)\b|\blens(es|ing)?\b|\blighting\b|\bcolou?r (grade|grading|science)\b|\bvisual (language|style|look)\b|\bframing\b|\bcinema camera|\bfilm stock|\bnegative\b|steadicam|\bfocus pull|\bdolly\b|\bcrane shot|x-ocn|arriraw|\bbraw\b|prores raw|redcode|\b(asc|bsc|afc|csc|acs|aic|nsc|ssc)\b/i;
 export const NAME_CONTEXT = /cinematograph|\bd\.?o\.?p\.?\b|\bdp\b|director of photography|\b(asc|bsc|afc|csc|acs|aic|nsc|ssc)\b|shot by|lensed|camera|lighting|\b(16|35|65|70) ?mm\b|\bfilms?\b|cinema|movie|documentary|\b(look|shot|shoot|shooting|visuals?)\b|\b(on|talks|interview|discusses|honou?red|honou?rs|tribute|award|dies|dead|obituary|career|retrospective)\b|攝影|摄影|撮影|촬영|التصوير|fotograf|photograph|電影|电影|映画|영화|\bphim\b|pel[ií]cula|\bfilme?s?\b|cin[ée]ma|\bkino\b|фильм|кино|فيلم|سينما|hollywood|\boscars?\b|festival/i;
+
+const FG_LIST = /^\d+\s+(?:best|worst|greatest|underrated|overrated|most|movies|films|shows|things|reasons|times|actors|actresses|characters|scenes)\b|\b(?:movies|films|shows) like\b|\branked\b|\branking (?:every|all)\b|\bby tomatometer\b|\bwhere to (?:stream|watch)\b|\bhow to watch\b|\bending explained\b|\bpost-credits?\b|\beaster eggs?\b|\bfan theor\w*|\bmade (?:him|her|them) a star\b|\byou (?:didn't|never) knew\b|\bquiz\b|\bhoroscope\b|\bbest new \w+ (?:movies|films|shows)\b|\bnew (?:on|to) (?:netflix|streaming|max|prime video|hulu|disney\+)\b|\bstreaming this (?:week|weekend|month)\b|\bwhat to watch\b|\bgift guide\b|\bmemes?\b|\bhere'?s what we know\b|\bmust list\b/i;
+const GAME_NEWS = /\b(video games?|gaming|esports|playstation|xbox|nintendo|roblox|fortnite|minecraft|gameplay|game developers?|game studios?|game publishers?|gamers?|game of the year|best game|game awards?|bafta games?|gaming news|game industry|game longlist)\b/i;
+const GAME_ACTION = /\bgame (?:sets?|reveal(?:s|ed)?|announc(?:e|es|ed|ing)|launch(?:es|ed|ing)?|releas(?:e|es|ed|ing)|release date|developer|studio)\b/i;
+const GAME_AWARDS = /\b(?:bafta )?game awards?\b/i;
+const GAME_ADAPTATION = /\b(adaptations?|adapted|based on|inspired by)\b/i;
+const SCREEN_PROJECT = /\b(film|movie|series|television|tv|season \d+|episodes?|showrunner|scripted series|streaming series)\b/i;
+function gameNews(text, allowScreenAdaptations = false) {
+  const t = String(text || "");
+  if (!GAME_NEWS.test(t) && !GAME_ACTION.test(t)) return false;
+  if (allowScreenAdaptations && ((GAME_ADAPTATION.test(t) && SCREEN_PROJECT.test(t)) || (GAME_AWARDS.test(t) && SCREEN_PROJECT.test(t)))) return false;
+  return true;
+}
+// Photo-only stories may share translated credit phrases with cinematography (e.g. "autor zdjęć").
+const NONFILM_PHOTO = /\b(photographer|photography|photo exhibition|photographic exhibition|photography exhibition|photobook|street photography|railway exhibition|locomotives?)\b|autor(?:ka)?\s+zdjęć/iu;
+const PHOTO_CONTEXT = /\b(exhibition|gallery|museum|railway|locomotive|street|wildlife|photo album)\b|wystaw|kolei|parowoz/i;
+
 const HARD = [
   ["politics", /\b(trump|white house|senate|congress|election|national forest|executive order|tariffs?|governor)\b/i],
   ["mainstream entertainment", /\bto star (as|in)\b|\bcast in\b|\bjoins? (the )?cast\b|\bsitcom\b|hannah montana|taylor swift|women in entertainment|red carpet|\bnew to streaming\b|\bwhat to watch\b|\bwhere to (stream|watch)\b|ending explained|weekend box office|box office gross|\bacting debut\b|\bto headline\b/i],
@@ -461,6 +478,12 @@ export function screen(story) {
   const title = String(story.title || ""), lede = String(story.desc || "").slice(0, 320), trust = story.trust || "";
   const names = story.names || [];
   const core = CORE_TERM.test(title);
+  // Explicit game-industry stories must not bypass the gate just because they came from a trusted outlet/channel.
+  // A game-to-film/TV adaptation may belong in Film News, but it only enters the cinematography stream with a
+  // genuine craft signal in the headline or lede.
+  if (gameNews(title) && !CINE_SIGNAL.test(title + " " + lede)) return { ok: false, why: "gaming or esports" };
+  // Ambiguous Polish photo-credit wording needs film/camera context when the headline is clearly about a photo exhibit.
+  if (NONFILM_PHOTO.test(title) && PHOTO_CONTEXT.test(title + " " + lede) && !CINE_SIGNAL.test(title + " " + lede)) return { ok: false, why: "still photography, not film" };
   for (const [why, re] of HARD) {
     if (!re.test(title) || core) continue;
     if (trust === "core" && !ALWAYS.has(why)) continue;
@@ -483,12 +506,17 @@ export function screen(story) {
   if (gear) return { ok: true, why: "cine gear" };
   return { ok: false, why: "no cinematography signal" };
 }
-// A stored story, as build-indexes re-screens the archive. When the original headline has no cinematography signal
-// and the gatherer has its English translation (te, xe), the translation is judged too: a story in Vietnamese,
-// Chinese or French then counts the same words as an English one. Rejections for any other reason (politics, a
-// social prompt, another craft…) stand as they are.
+// A stored story, as build-indexes re-screens the archive. Original and translated headlines both receive the
+// global game / still-photo exclusions before trusted-source handling; the translation is also judged as a
+// cinematography signal when the original headline has no signal.
 export function screenStored(x, trust) {
   const base = { trust: trust ?? trustOf(x), names: x.n || [], tags: x.tg || [] };
+  // The gather-time gate runs before translation. On archive/index rebuilds, apply the same global exclusions to
+  // the translated headline too, including stories from trusted core/craft sources.
+  const titles = [x.t || "", x.te || ""].filter(Boolean).join(" ");
+  const lede = [x.x || "", x.xe || ""].filter(Boolean).join(" ").slice(0, 320);
+  if (gameNews(titles) && !CINE_SIGNAL.test(titles + " " + lede)) return { ok: false, why: "gaming or esports" };
+  if (NONFILM_PHOTO.test(titles) && PHOTO_CONTEXT.test(titles + " " + lede) && !CINE_SIGNAL.test(titles + " " + lede)) return { ok: false, why: "still photography, not film" };
   const g = screen({ title: x.t || "", desc: x.x || "", ...base });
   if (g.ok || g.why !== "no cinematography signal" || !x.te || x.te === x.t) return g;
   const e = screen({ title: x.te, desc: x.xe || "", ...base });
@@ -525,14 +553,15 @@ export function trustOf(x) {
 // The film press stream (data/film, the Film press tab and Film News) is about cinema: films, filmmakers, festivals,
 // awards, production, distribution, criticism. Left out: sport, music-industry and political news, celebrity private
 // life and gossip, reality, talk and game shows, click lists and streaming guides, database
-// pages (cast lists, photo galleries, people and company profiles), promotions. Cinema outlets (CINE_OUTLET) keep
-// everything else; general entertainment outlets and search results also need a film signal in the headline.
-const CINE_OUTLET = /(^|\.)(cineuropa\.org|screenanarchy\.com|sensesofcinema\.com|fangoria\.com|screendaily\.com|indiewire\.com|awardswatch\.com|nofilmschool\.com|asianmoviepulse\.com|boxofficepro\.com|the-numbers\.com|reverseshot\.org|lwlies\.com|thefilmstage\.com|theplaylist\.net|sundance\.org|tiff\.net|criterion\.com|highonfilms\.com|hancinema\.net|eiga\.com|filmcomment\.com|bfi\.org\.uk|cahiersducinema\.com|phantasmag\.com|afa-academy\.com|asiapacificscreenacademy\.com|filmmakermagazine\.com|cinemaescapist\.com|cine21\.com|filmbiz\.asia|filmcompanion\.in|mubi\.com|filmlinc\.org|theasc\.com|britishcinematographer\.co\.uk|camerimage\.pl|cinematographyworld\.com|ascmag\.com|frame\.io|postperspective\.com|befores-afters\.com|fxguide\.com|asoundeffect\.com|artofthecut\.|youtube\.com)$/i;
-const FILM_SIG = /\b(films?|movies?|cinema\w*|features?|directors?|direct(?:s|ing|ed)?|directorial|filmmak\w*|screenplay|screenwrit\w*|scripts?|festivals?|premieres?|box office|trailers?|teasers?|sequels?|prequels?|remakes?|reboots?|franchise|biopic|documentar\w*|docs?|animated|animation|A24|Neon|Mubi|Searchlight|Focus Features|Pixar|Marvel|Lucasfilm|DC Studios|Warner Bros\.?|Universal|Paramount|Sony Pictures|Lionsgate|Blumhouse|studios?|oscars?|academy awards?|BAFTAs?|golden globes?|cannes|venice|berlinale|sundance|TIFF|telluride|critics choice|spirit awards|gotham|awards? season|actors on actors|cast(?:s|ing)?|joins|to star|stars? in|to play|helm\w*|shoot(?:s|ing)?|shot|filming|production|acquires|acquired|acquisition|rights|distribut\w*|theatrical|theaters?|cinematograph\w*|editors?|editing|score|composers?|production design\w*|VFX|visual effects|costume|release date|reviews?|critics?|james bond|007|star wars|imax|auteur|arthouse|horror|thriller|comedy|drama|runtime|tax credits?|film commission|ventana sur|marché du film|EFM|AFM|filmart|film bazaar|co-production|sales agents?|AFI)\b/i;
-const FILM_STRONG = /\b(films?|movies?|documentar\w*|festivals?|filmmak\w*|directors?|directorial|screenplay|box office|oscars?|academy awards?|cinema\w*|theatrical|biopic|starts shooting|begins (?:filming|shooting)|principal photography|BAFTAs?|golden globes?|critics?'? choice|spirit awards|gotham awards|AFI awards?|cannes|venice|berlinale|sundance|TIFF|telluride|camerimage|awards? season)\b/i;
+// pages (cast lists, photo galleries, people and company profiles), promotions. No outlet is allowed to
+// auto-accept ordinary stories; CINE_OUTLET is consulted only for screen-industry obituaries.
+// Source domains are metadata only; no outlet or hosting platform can auto-accept an unrelated headline.
+const CINE_OUTLET = /(^|\.)(variety\.com|deadline\.com|hollywoodreporter\.com|ew\.com|thewrap\.com|slashfilm\.com|goldderby\.com|rottentomatoes\.com|cineuropa\.org|screenanarchy\.com|sensesofcinema\.com|fangoria\.com|screendaily\.com|indiewire\.com|awardswatch\.com|nofilmschool\.com|asianmoviepulse\.com|boxofficepro\.com|the-numbers\.com|reverseshot\.org|lwlies\.com|thefilmstage\.com|theplaylist\.net|sundance\.org|tiff\.net|criterion\.com|highonfilms\.com|hancinema\.net|eiga\.com|filmcomment\.com|bfi\.org\.uk|cahiersducinema\.com|phantasmag\.com|afa-academy\.com|asiapacificscreenacademy\.com|filmmakermagazine\.com|cinemaescapist\.com|cine21\.com|filmbiz\.asia|filmcompanion\.in|mubi\.com|filmlinc\.org|theasc\.com|britishcinematographer\.co\.uk|camerimage\.pl|cinematographyworld\.com|ascmag\.com|frame\.io|postperspective\.com|befores-afters\.com|fxguide\.com|asoundeffect\.com|artofthecut\.)$/i;
+// Explicit screen-work and film-industry signals. Generic words such as director, production, cast, score,
+// studio, episode or "series" are deliberately not sufficient by themselves.
+const FILM_STRONG = /\b(films?|movies?|cinema\w*|feature films?|A24|Neon|Mubi|Searchlight|Focus Features|Pixar|Marvel|Lucasfilm|DC Studios|Warner Bros\.?|Universal|Paramount|Sony Pictures|Lionsgate|Blumhouse|documentar\w*|filmmak\w*|screenplays?|screenwriters?|box office|theatrical release|principal photography|film festivals?|film markets?|film financing|film funds?|co-?production|film commissions?|film distribution|film acquisitions?|film rights|film studios?|cinematograph\w*|camerawork|movie trailers?|film trailers?|biopics?|animated films?|animation films?|oscars?|academy awards?|emmy awards?|BAFTAs?|golden globes?|critics?'? choice|spirit awards|gotham awards|cannes|venice|berlinale|sundance|TIFF|telluride|camerimage|awards? season|star wars|james bond|007|imax|arthouse cinema|film criticism|film preservation|film restoration)\b/i;
+const FILM_SIG = /\b(film|movie|cinema|screen|screening|screenplay|filmmaker|filmmaking|documentary|biopic|feature|theatrical|box office|film festival|co-?production|film market|film fund|film commission|film financing|film distribution|film acquisition|film rights|movie trailer|film trailer|cinematography|cinematographer|visual effects|production design|soundtrack|original score|film score|movie score|film music|limited series|scripted series|drama series|docuseries|documentary series|television series|tv series|series adaptation|season \d+ (?:trailer|teaser|premiere|release date|first look)|(?:trailer|teaser|premiere|release date|first look) (?:for )?season \d+|showrunner|pilot episode|spin-?off)\b/i;
 const QUOTED_RE = /(?<![\p{L}\p{N}])[‘'“"]([^‘’'“”"]{2,60})[’'”"](?![\p{L}\p{N}])/gu;
-// A quoted title ('Dune 3', ‘The Revolution According to Kamo’), not quoted speech (‘very apologetic’): it starts
-// with a capital or a digit and every word of four letters or more does too
 function quotedTitle(t) {
   for (const m of String(t).matchAll(QUOTED_RE)) {
     const q = m[1].trim(), ws = q.split(/\s+/).filter((w) => w.replace(/[^\p{L}\p{N}]/gu, "").length >= 4);
@@ -542,48 +571,49 @@ function quotedTitle(t) {
 }
 const SPORT = /\b(eredivisie|premier league|la liga|bundesliga|serie a|ligue 1|champions league|europa league|world cup|fifa|uefa|nba|nfl|mlb|nhl|wwe|aew|ufc|striker|midfielder|goalkeeper|relegation|transfer window|match report|kick-?off|grand prix|formula (?:1|one)|tennis|golf|olympics?|super bowl|playoffs?)\b/i;
 const SPORT_DOM = /(^|\.)(dongqiudi\.com|livescore\.com|espn\.[a-z.]+|goal\.com|skysports\.com|bleacherreport\.com|transfermarkt\.[a-z.]+)$/i;
-const PERSONAL = /\b(dating|boyfriend|girlfriend|divorc\w*|break-?up|engaged|engagement ring|wedding|pregnan\w*|baby bump|nsfw|topless|nude|penis|sex life|net worth|plastic surgery|weight loss|red carpet looks?|met gala|rehab|arrested|charged with|sexual assault|allegations?|feud|kiss cam|kardashians?|jenner|tiktok|instagram|hospitali[sz]ed|diagnos\w*|surgery|ribs|spotted|feuds?|crush|underwear|glam look|single for|fatherhood|motherhood|paparazzi|cause of death|birthday post|morning ritual|exes|ex-wife|ex-husband|teen son|teen daughter|late (?:dad|mom|father|mother)|tripping|off the sauce|wardrobe malfunction|sex scene|to have sex|public eye|protecting their peace)\b/i;
-// Reality, talk, game and variety shows (scripted series are welcome: 6 Dec 2026)
-const TV_SHOW = /\b(snl|saturday night live|dwts|dancing with the stars|the bachelor(?:ette)?|love island|love is blind|90 day fianc[eé]|real housewives|top gear|survivor|big brother|american idol|the voice|talk show|late[- ]night|the view|tonight show|jimmy (?:fallon|kimmel)|reality (?:tv|show|star|series)|soap opera|game show|jeopardy|wheel of fortune|daytime|macy'?s (?:thanksgiving )?parade|baking show|good morning america|the challenge|selling sunset|drag race|shark tank|radio host|news anchor|broadway)\b/i;
-// Scripted television: series, seasons, episodes count as screen news like films
-const TV_SERIES = /\b(series|season \d+|seasons|episodes?|renewed|cancell?ed|showrunners?|limited series|miniseries|k-?drama|korean drama|chinese drama|j-?drama|drama series|spinoff|spin-off|pilot episode|emmys?)\b/i;
-const FG_LIST = /^\d+\s+(?:best|worst|greatest|underrated|overrated|most|movies|films|shows|things|reasons|times|actors|actresses|characters|scenes)\b|\b(?:movies|films|shows) like\b|\branked\b|\branking (?:every|all)\b|\bby tomatometer\b|\bwhere to (?:stream|watch)\b|\bhow to watch\b|\bending explained\b|\bpost-credits?\b|\beaster eggs?\b|\bfan theor\w*|\bmade (?:him|her|them) a star\b|\byou (?:didn't|never) knew\b|\bquiz\b|\bhoroscope\b|\bbest new \w+ (?:movies|films|shows)\b|\bnew (?:on|to) (?:netflix|streaming|max|prime video|hulu|disney\+)\b|\bstreaming this (?:week|weekend|month)\b|\bwhat to watch\b|\bgift guide\b|\bmemes?\b|\bhere'?s what we know\b|\bmust list\b/i;
-const MUSIC = /\b(grammys?|albums?|songwriters?|rappers?|singers?|pop stars?|tour dates|concerts?|setlist|billboard (?:hot|200|chart)|charts?|chart-topping|spotify|hitmakers|record label|vinyl|mixtape|k-?pop|music video|beach boys|beatles|rolling stones|songs?|singing|hip-hop|music|tame impala|blackpink|katseye|distrokid|radio|on tour)\b/i;
+const PERSONAL = /\b(dating|boyfriend|girlfriend|divorc\w*|break-?up|engaged|engagement ring|wedding|pregnan\w*|baby bump|nsfw|topless|nude|penis|sex life|net worth|plastic surgery|weight loss|red carpet(?: photos?| looks?| appearance)?|press tour (?:photos?|looks?|fashion)|met gala|rehab|arrested|charged with|sexual assault|allegations?|feud|kiss cam|kardashians?|jenner|tiktok|instagram|hospitali[sz]ed|diagnos\w*|surgery|ribs|spotted|feuds?|crush(?:es)?|underwear|glam look|single for|fatherhood|motherhood|paparazzi|cause of death|birthday post|morning ritual|exes|ex-wife|ex-husband|teen son|teen daughter|late (?:dad|mom|father|mother)|tripping|off the sauce|wardrobe malfunction|to have sex|public eye|protecting their peace|fashion police|celebrity (?:style|looks?|news)|premiere gallery|photo gallery)\b/i;
+const TV_SHOW = /\b(snl|saturday night live|dwts|dancing with the stars|the bachelor(?:ette)?|love island|love is blind|90 day fianc[eé]|real housewives|top gear|survivor|big brother|american idol|the voice|talk show|late[- ]night|the view|tonight show|jimmy (?:fallon|kimmel)|reality (?:tv|show|star|series|competition)|unscripted|soap opera|game show|jeopardy|wheel of fortune|daytime|macy'?s (?:thanksgiving )?parade|baking show|good morning america|the challenge|selling sunset|drag race|shark tank|radio host|news anchor|broadway|taskmaster|later daters|culinary class wars|fashion police|contestants?|elimination round|dating show|talent competition|cooking competition|variety show|reunion special|reality competition)\b/i;
+const MUSIC = /\b(grammys?|albums?|songwriters?|rappers?|singers?|pop stars?|tour dates|concerts?|setlist|billboard (?:hot|200|chart)|charts?|chart-topping|spotify|hitmakers|record label|vinyl|mixtape|k-?pop|music video|beach boys|beatles|rolling stones|songs?|singing|hip-hop|music|tame impala|blackpink|katseye|distrokid|radio|on tour|arena tour|headlining tour)\b/i;
 const POLITICS = /\b(trump|biden|maga|republicans?|democrats?|congress|senate|white house|elections?|gop|pardon\w*|cancel culture|antisemitism|gaza|israel|ukraine|immigration|ice raids?|airport renaming)\b/i;
 const SOFT_GOSSIP = /\b(slams|claps back|fires back|blasts|reacts to|trolls?|viral|heartfelt tribute|pens tribute|pays tribute|rare public appearance|fights back tears|tears up|almost quit|reveals (?:if|whether)|told a lot of people|didn't believe in deodorant|hosting spot|furniture designer)\b/i;
 const FG_OBIT = /\b(dies|died|dead at|passes away|passed away|obituary|r\.?i\.?p\.?)\b/i;
-const SCREEN_ROLE = /\b(actor|actress|director|filmmaker|cinematographer|producer|screenwriter|star|editor|composer|animator|critic|film|movie|hollywood)\b/i;
-const GAMES = /\(gaming news roundup\)|\bvideo games?\b|\besports\b|\bplaystation\b|\bxbox\b|\bnintendo\b|\bprice (?:is going up|increase|hike)\b|\bsubscription price\b/i;
+const SCREEN_ROLE = /\b(actor|actress|director|filmmaker|cinematographer|producer|screenwriter|star|editor|composer|animator|critic|film|movie|hollywood|television|tv|series)\b/i;
 const PROMO = /\| TIFF 365\b|\bTHR News Podcast\b|\bwomen in entertainment\b|\bwhat does .{2,30} mean to you\b|^\S+(?: \S+)? podcast$/i;
-// Database pages of film sites: cast lists, galleries, updates, box-office tables, people and company profiles
 function dbPage(t, dom) {
   if (/(^|\.)hancinema\.net$/i.test(dom) && (/ - (?:Photo Gallery|Cast \(|Updates|🔄|🔢|Box Office|Videos? \()|\((?:Korean|Chinese|Japanese) (?:Drama|Movie),/i.test(t))) return true;
   if (/(^|\.)the-numbers\.com$/i.test(dom) && /^.{1,80} \(\d{4}\)$/.test(t)) return true;
-  // A bare name ("Maddie Kulicka", "Big Wave Films [PL]", "Yoo Ji-hoon") on a profile-heavy site
+  if (/\b(photo gallery|cast list|full cast|people directory|company profile|filmography)\b/i.test(t)) return true;
   if (/(^|\.)(cineuropa\.org|hancinema\.net)$/i.test(dom) && !/[:'‘’"“”?!•|–—]/.test(t) && /^(?:[\p{Lu}][\p{L}.'-]*\s?){1,4}(?:\[[A-Z]{2}\])?(?:\s?\([^)]{1,30}\))?$/u.test(t.trim()) && !/\d/.test(t)) return true;
   return false;
 }
-export const FILM_GATE_V = 1;
-/** Film press gate: {ok, why}. Judged on the headline (and its English translation), the outlet and the domain. */
+export const FILM_GATE_V = 3;
+/** Film press gate: {ok, why}. Outlet reputation is never a substitute for relevance. */
 export function filmGate(x) {
-  const t = String(x.te || x.title || x.t || "").replace(/\s+/g, " ").trim();
+  const title = String(x.te || x.title || x.t || "").replace(/\s+/g, " ").trim();
+  const original = String(x.t || x.title || "").replace(/\s+/g, " ").trim();
+  const t = [title, original].filter(Boolean).join(" ");
+  const desc = String(x.xe || x.x || x.desc || "").replace(/\s+/g, " ").trim();
   const dom = String(x.dom || x.d || "").toLowerCase().replace(/^www\./, "");
-  if (!t) return { ok: false, why: "no headline" };
-  const strong = FILM_STRONG.test(t) || TV_SERIES.test(t), sig = strong || FILM_SIG.test(t) || quotedTitle(t);
-  if (SPORT_DOM.test(dom) || SPORT.test(t)) return { ok: false, why: "sport" };
-  if (PERSONAL.test(t)) return { ok: false, why: "private life" };
-  if (TV_SHOW.test(t)) return { ok: false, why: "TV show" };
-  if (FG_LIST.test(t)) return { ok: false, why: "click list" };
-  if (dbPage(t, dom)) return { ok: false, why: "database page" };
-  if (PROMO.test(t)) return { ok: false, why: "promotion" };
-  if (GAMES.test(t) && !strong) return { ok: false, why: "games or consumer" };
-  if (MUSIC.test(t) && !(strong || /\b(score|soundtrack|original song)\b/i.test(t) || (quotedTitle(t) && /\b(composer|music (?:producer|supervisor)|sound)\b/i.test(t)))) return { ok: false, why: "music" };
-  if (POLITICS.test(t) && !strong) return { ok: false, why: "politics" };
-  if (SOFT_GOSSIP.test(t) && !strong) return { ok: false, why: "gossip" };
-  // Obituaries (not of musicians) and episodes of the film podcasts followed count as film news
-  const obit = FG_OBIT.test(t) && !MUSIC.test(t);
-  if (!CINE_OUTLET.test(dom) && !sig && !obit && x.m !== "a") return { ok: false, why: "no film signal" };
-  // Entertainment Weekly runs mostly celebrity stories: its film and series stories name the screen world outright
-  if (/(^|\.)ew\.com$/.test(dom) && !strong && !FILM_SIG.test(t) && !obit) return { ok: false, why: "no film signal" };
+  if (!title) return { ok: false, why: "no headline" };
+  const strong = FILM_STRONG.test(t);
+  const musicContext = /\b(score|soundtrack|original song|original score|film music|movie music|composer|music (?:producer|supervisor))\b/i.test(title);
+  const descSupport = !!desc && FILM_STRONG.test(desc) && /\b(interview|conversation|talks?|discusses|breaks down|director|filmmaker|cinematographer|producer|screenwriter|cast|crew)\b/i.test(title);
+  const signal = strong || FILM_SIG.test(t) || descSupport || (quotedTitle(t) && (musicContext || /\b(to lead|to star|stars? in|cast|casts|direct|directs|directed|shooting|filming|premiere|release|renewed|cancell?ed|nominations?|awards?|trailer|teaser|first look|first reactions?|review|reviews|poster|executive music producer|music producer)\b/i.test(t)));
+  const screenGameException = gameNews(title) && !gameNews(title, true);
+  if (SPORT_DOM.test(dom) || (SPORT.test(title) && !strong)) return { ok: false, why: "sport" };
+  if (PERSONAL.test(title)) return { ok: false, why: "private life or celebrity coverage" };
+  if (TV_SHOW.test(title) && !strong) return { ok: false, why: "unscripted or variety TV" };
+  if (/\b(red carpet|premiere photos?|fashion police|celebrity style)\b/i.test(title)) return { ok: false, why: "celebrity gallery or fashion" };
+  if (FG_LIST.test(title)) return { ok: false, why: "click list" };
+  if (dbPage(title, dom)) return { ok: false, why: "database or gallery page" };
+  if (PROMO.test(title)) return { ok: false, why: "promotion" };
+  // Game-industry news is out of Film News; real adaptations and scripted-screen stories announced at game awards stay.
+  if (gameNews(title, true)) return { ok: false, why: "games or consumer" };
+  const musicRelease = /\b(album|single|tour|concert|songwriter|rapper|singer|record label|arena tour|headlining tour)\b/i.test(title);
+  if (MUSIC.test(title) && !(strong || (musicContext && !musicRelease))) return { ok: false, why: "music" };
+  if (POLITICS.test(title) && !strong) return { ok: false, why: "politics" };
+  if (SOFT_GOSSIP.test(title) && !strong && !/\b(film|movie|series|cinema|documentary)\b/i.test(title)) return { ok: false, why: "gossip" };
+  const obit = FG_OBIT.test(title) && !MUSIC.test(title) && (SCREEN_ROLE.test(title) || CINE_OUTLET.test(dom));
+  if (!signal && !obit && !screenGameException) return { ok: false, why: "no clear film or scripted-TV signal" };
   return { ok: true, why: "" };
 }

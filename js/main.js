@@ -173,6 +173,7 @@ document.addEventListener("click",function(e){var b=e.target.closest&&e.target.c
 // Home: latest wire filter (All / Cinematography / Film news)
 $("wireFilt").addEventListener("click",function(e){var b=e.target.closest("button[data-wf],button[data-ws],button[data-unread]");if(!b)return;if(b.hasAttribute("data-unread"))ui.unread=!ui.unread;else if(b.hasAttribute("data-wf"))ui.wf=b.getAttribute("data-wf");else ui.ws=b.getAttribute("data-ws");ui.lim=PAGE;renderHome()});
 $("wireTabs").addEventListener("click",function(e){var b=e.target.closest("button[data-wire]");if(!b)return;ui.wire=b.getAttribute("data-wire");ui.lim=PAGE;renderHome()});
+$("trendFilters").addEventListener("click",function(e){var b=e.target.closest("button[data-trend]");if(!b)return;var v=b.getAttribute("data-trend");if(ui.trend===v)return;ui.trend=v;ui.lim=PAGE;renderHome()});
 // Home: more stories, then older days from the archive
 $("homeMore").addEventListener("click",function(){
   // the entries on screen (one wire, video series folded: ui.homeN from renderHome); more of them first, then older days

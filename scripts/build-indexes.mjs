@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 import { researchTags, relevanceOf, sourceIndex, tierOf, confidenceOf, REVIEW_BELOW } from "./lib/taxonomy.mjs";
 import { loadOverrides, overrideOf, applyOverride } from "./lib/overrides.mjs";
 import { screenStored, syndicated, filmGate } from "./lib/classify.mjs";
+import { clusterStories } from "./lib/cluster.mjs";
 
 // INDEX_ROOT: another copy of the repository (tests)
 const ROOT = process.env.INDEX_ROOT ? path.resolve(process.env.INDEX_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -33,7 +34,7 @@ export const shardOf = (id) => (/^f[0-9a-f]{10}$/i.test(id) ? id[1].toLowerCase(
 
 // Incremental by default: a month is rebuilt only when one of its day files changed (content hash), or when the
 // rules behind the index changed (this script, the taxonomy, the classifier, config/gather.json, the overrides);
-// otherwise its search file is reused with the cached id list and DoP events (data/feed/index-cache.json).
+// otherwise its search file is reused with the cached id list and DoP events (data/feed/index-cache.json). Config/filter-rules.json is part of the rule key.
 // --full rebuilds every month. Both give identical files (tests/test-indexes.mjs).
 const sha = (t) => crypto.createHash("sha1").update(t).digest("hex");
 export async function buildIndexes({ full = false } = {}) {
@@ -51,7 +52,25 @@ export async function buildIndexes({ full = false } = {}) {
   const SYND_SRC = cfg.syndication?.sourcePattern ? new RegExp(cfg.syndication.sourcePattern) : null;
   const synd = (x) => { const d = String(x.d || "").toLowerCase().replace(/^www\./, ""); return SYND_DOMS.some((b) => d === b || d.endsWith("." + b)) || !!(SYND_SRC && SYND_SRC.test(String(x.s || "").trim())); };
   const here = path.dirname(fileURLToPath(import.meta.url));
-  const ruleKey = sha([cfgText, await fs.readFile(path.join(ROOT, "config", "overrides.json"), "utf8").catch(() => ""), ...(await Promise.all(["build-indexes.mjs", "lib/taxonomy.mjs", "lib/classify.mjs", "lib/overrides.mjs"].map((f) => fs.readFile(path.join(here, f), "utf8").catch(() => ""))))].join("\u0000"));
+  const readArray = async (file) => { try { const v = JSON.parse(await fs.readFile(file, "utf8")); return Array.isArray(v) ? v : []; } catch { return []; } };
+  // Rebuild strict duplicate groups from the recent cross-stream feed, independently of old cl labels in stored data.
+  const recentById = new Map();
+  for (const x of await readArray(path.join(FEED, "latest.json"))) if (x && typeof x.id === "string" && !recentById.has(x.id)) recentById.set(x.id, { ...x, _stream: "cinematography" });
+  for (const x of await readArray(path.join(ROOT, "data", "film", "latest.json"))) if (x && typeof x.id === "string" && !recentById.has(x.id)) recentById.set(x.id, { ...x, _stream: "film" });
+  const recentStories = [...recentById.values()].filter((x) => !x.hid && !synd(x) && (x._stream === "film" ? filmGate(x).ok : screenStored(x).ok));
+  clusterStories(recentStories, Date.now(), 72, (x) => tierOf(x, SRC.get(String(x.s || "").toLowerCase()) || null));
+  const duplicateOf = {}, duplicateGroups = {};
+  const byCluster = new Map();
+  for (const x of recentStories) if (x.cl) { if (!byCluster.has(x.cl)) byCluster.set(x.cl, []); byCluster.get(x.cl).push(x); }
+  for (const group of byCluster.values()) {
+    const rep = group.find((x) => x.cr) || group[0];
+    const members = group.map((x) => x.id).filter((id) => id !== rep.id);
+    if (!members.length) continue;
+    duplicateGroups[rep.id] = members;
+    for (const id of members) duplicateOf[id] = rep.id;
+  }
+  const filterText = await fs.readFile(path.join(ROOT, "config", "filter-rules.json"), "utf8").catch(() => "{}");
+  const ruleKey = sha([cfgText, filterText, await fs.readFile(path.join(ROOT, "config", "overrides.json"), "utf8").catch(() => ""), ...(await Promise.all(["build-indexes.mjs", "lib/taxonomy.mjs", "lib/classify.mjs", "lib/cluster.mjs", "lib/util.mjs", "lib/overrides.mjs"].map((f) => fs.readFile(path.join(here, f), "utf8").catch(() => ""))))].join("\u0000"));
   const CACHE = path.join(FEED, "index-cache.json");
   let cache = full ? null : JSON.parse(await fs.readFile(CACHE, "utf8").catch(() => "null"));
   if (!cache || cache.v !== 1 || cache.key !== ruleKey) cache = { v: 1, key: ruleKey, months: {} };
@@ -85,9 +104,14 @@ export async function buildIndexes({ full = false } = {}) {
         const rule = overrideOf(OVR, x);
         if (rule) applyOverride(x, rule);
         if (x.hid || synd(x)) continue; // hidden by an override (or a republisher copy): still found by id, not listed in Search or the DoP statistics
-        if (Array.isArray(x.n) && !seenEv.has(x.id)) { seenEv.add(x.id); ev.push([x.id, when(x), x.te || x.t || "", [...new Set(x.n)]]); }
+        const g = screenStored(x);
+        // DoP counts and pages must not be inflated by a story that the current cinematography gate hides.
+        if (g.ok && !duplicateOf[x.id] && Array.isArray(x.n) && !seenEv.has(x.id)) { seenEv.add(x.id); ev.push([x.id, when(x), x.te || x.t || "", [...new Set(x.n)]]); }
         if (m.has(x.id)) continue;
         const e = { id: x.id, t: x.t || "", d: day, s: x.s || x.d || "", k: x.k || "News" };
+        if (x.cl && x.clv === 2) { e.cl = x.cl; e.clv = 2; }
+        const duplicateKey = duplicateOf[x.id] || (duplicateGroups[x.id] ? x.id : "");
+        if (duplicateKey) e.dup = duplicateKey;
         if (x.te && x.te !== x.t) e.te = x.te;
         if (Array.isArray(x.n) && x.n.length) e.n = x.n;
         const ex = String(x.xe || x.x || "").replace(/\s+/g, " ").trim();
@@ -105,8 +129,7 @@ export async function buildIndexes({ full = false } = {}) {
         if (e.cf < REVIEW_BELOW) e.rv = 1; // low confidence: flagged for review on the site
         if (x.old) e.old = 1;
         // Re-screened with the current cinematography gate: a story gathered under older rules that now fails is
-        // flagged (kept in the archive and found by id, left out of the front, Videos, Podcasts and default Search)
-        const g = screenStored(x);
+        // flagged (kept in the archive and id map, excluded from the front, all sections, DoP lists and default Search)
         if (!g.ok) e.off = g.why;
         m.set(x.id, e);
       }
@@ -163,12 +186,12 @@ export async function buildIndexes({ full = false } = {}) {
   const out = {};
   for (const k of Object.keys(dops).sort()) { const { _t, ...d } = dops[k]; out[k] = d; }
   if (await writeIfChanged(path.join(FEED, "dop-stats.json"), { v: 1, days: days.length, first, last, dops: out })) changed++;
-  // data/feed/offfront.json: stories of the last 30 days that the current gate keeps off the front (ticker, Trending,
-  // Latest, the static snapshot, Videos, Podcasts): cinematography-stream stories gathered under older rules, and
-  // film-press videos and podcast episodes without a cinematography signal. The day files and id-map are untouched.
+  // data/feed/offfront.json: every retained cinematography story the current gate keeps off the front and its sections,
+  // plus Film News videos / podcasts without a cinematography signal. This covers loaded historical days too; the
+  // source day files and id-map remain untouched.
   {
-    const since = Date.now() - 30 * 864e5, off = {};
-    for (const m of Object.values(months)) for (const e of m.values()) if (e.off && Date.parse(e.d + "T00:00:00Z") >= since) off[e.id] = e.off;
+    const off = {};
+    for (const m of Object.values(months)) for (const e of m.values()) if (e.off) off[e.id] = e.off;
     const read = async (f) => { try { const v = JSON.parse(await fs.readFile(f, "utf8")); return Array.isArray(v) ? v : []; } catch { return []; } };
     for (const x of await read(path.join(FEED, "latest.json"))) {
       if (!x || typeof x.id !== "string" || off[x.id]) continue;
@@ -177,12 +200,12 @@ export async function buildIndexes({ full = false } = {}) {
       if (!g.ok) off[x.id] = g.why;
     }
     // film: film press stories hidden from the Film press tab, Film News, Trending and the alerts: republisher copies
-    // and what the film press gate (classify.mjs filmGate, 6 Dec 2026) keeps out (sport, music, politics, gossip,
-    // TV-only news, click lists, database pages, promotions), over the latest list and the day files of 30 days.
+    // and what the film press gate (classify.mjs filmGate v3) keeps out (sport, music, politics, gossip,
+    // unscripted / talk / game-show coverage, click lists, database pages, promotions), over the latest list and every retained Film News archive day (up to filmKeepDays, currently 365).
     // Film-press videos and episodes also need the cinematography gate for Videos and Podcasts.
     const film = {};
     const filmDays = [];
-    try { for (const f of await fs.readdir(path.join(ROOT, "data", "film", "days"))) if (/^\d{4}-\d{2}-\d{2}\.json$/.test(f) && Date.parse(f.slice(0, 10) + "T00:00:00Z") >= since) filmDays.push(...(await read(path.join(ROOT, "data", "film", "days", f)))); } catch {}
+    try { for (const f of await fs.readdir(path.join(ROOT, "data", "film", "days"))) if (/^\d{4}-\d{2}-\d{2}\.json$/.test(f)) filmDays.push(...(await read(path.join(ROOT, "data", "film", "days", f)))); } catch {}
     const seenFilm = new Set();
     for (const x of [...(await read(path.join(ROOT, "data", "film", "latest.json"))), ...filmDays]) {
       if (!x || typeof x.id !== "string" || seenFilm.has(x.id)) continue;
@@ -194,11 +217,11 @@ export async function buildIndexes({ full = false } = {}) {
       const g = screenStored(x, "film");
       if (!g.ok) off[x.id] = g.why;
     }
-    if (await writeIfChanged(path.join(FEED, "offfront.json"), { v: 1, ids: off, film })) changed++;
+    if (await writeIfChanged(path.join(FEED, "offfront.json"), { v: 2, ids: off, film, duplicates: duplicateOf, duplicateGroups })) changed++;
     // data/feed/topics.json: archive-wide story counts per gear tag and craft topic (Home's craft pillars, hubs)
     const tg = {}, rt = {};
     let total = 0;
-    for (const m of Object.values(months)) for (const e of m.values()) { if (e.off) continue; total++; for (const k of e.tg || []) tg[k] = (tg[k] || 0) + 1; for (const k of e.rt || []) rt[k] = (rt[k] || 0) + 1; }
+    for (const m of Object.values(months)) for (const e of m.values()) { if (e.off || (e.dup && e.dup !== e.id)) continue; total++; for (const k of e.tg || []) tg[k] = (tg[k] || 0) + 1; for (const k of e.rt || []) rt[k] = (rt[k] || 0) + 1; }
     if (await writeIfChanged(path.join(FEED, "topics.json"), { v: 1, total, tg, rt })) changed++;
   }
   await writeIfChanged(CACHE, newCache);

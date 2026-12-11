@@ -325,8 +325,17 @@ server.listen(0, async () => {
       check(Object.values(cnt).some((n) => n > 2) || sh.rows.length < 10, `Latest news: an outlet with several stories shows all of them (${Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 2).map((e) => e.join(" ")).join(", ")})`, "warning");
     }
     // On top: what is trending (stories several outlets cover), then the latest news, newest first
-    const tr = await p.evaluate(() => { const ts = [...document.querySelectorAll("#homeList > .it time")].map((t) => Date.parse(t.getAttribute("datetime") || "") || 0).filter(Boolean); return { top: !document.getElementById("trendH").hidden && !!document.querySelector("#hero .it"), latest: !document.getElementById("latestH").hidden, ordered: ts.every((v, i) => !i || v <= ts[i - 1] + 6e4) }; });
+    const tr = await p.evaluate(() => { const ts = [...document.querySelectorAll("#homeList > .it time")].map((t) => Date.parse(t.getAttribute("datetime") || "") || 0).filter(Boolean); return { top: !document.getElementById("trendHead").hidden && !!document.querySelector("#hero .it"), latest: !document.getElementById("latestH").hidden, ordered: ts.every((v, i) => !i || v <= ts[i - 1] + 6e4) }; });
     check(tr.top && tr.latest, "Home: Trending now on top, Latest news below");
+
+    await p.click('#trendFilters button[data-trend="film"]'); await p.waitForTimeout(120);
+    const filmTrend = await p.evaluate(() => { const bs=[...document.querySelectorAll("#trendFilters button")]; const cards=[...document.querySelectorAll("#hero .it, #subs .it")]; return { active:bs.find(b=>b.getAttribute("aria-pressed")==="true")?.getAttribute("data-trend"), cards:cards.length, onlyFilm:cards.length>0&&cards.every(c=>!!c.querySelector(".fzp")) }; });
+    check(filmTrend.active==="film" && filmTrend.onlyFilm, "Trending: Film News filter shows only Film News cards");
+    await p.click('#trendFilters button[data-trend="cine"]'); await p.waitForTimeout(120);
+    const cineTrend = await p.evaluate(() => { const bs=[...document.querySelectorAll("#trendFilters button")]; const cards=[...document.querySelectorAll("#hero .it, #subs .it")]; return { active:bs.find(b=>b.getAttribute("aria-pressed")==="true")?.getAttribute("data-trend"), cards:cards.length, onlyCine:cards.length>0&&cards.every(c=>!c.querySelector(".fzp")) }; });
+    check(cineTrend.active==="cine" && cineTrend.onlyCine, "Trending: Cinematography filter shows only cinematography cards");
+    await p.click('#trendFilters button[data-trend="all"]'); await p.waitForTimeout(120);
+
     check(tr.ordered, "Home: latest news newest first by effective time (publication capped at collection)");
     // Low quality (short social prompts, machine-translated local search results) and republisher copies never lead
     const lq = await p.evaluate(() => { const PROMPT = /^(?=[^"“‘]*$)(?=(?:\S+\s+){0,9}\S+\?$)(?=.*\byou(?:r|'re)?\b).*/i; const top = [...document.querySelectorAll("#hero h2, #subs h3, #hCraftList h3")].concat([...document.querySelectorAll("#homeList .it h3")].slice(0, 10)); return { prompt: top.filter((h) => PROMPT.test(h.textContent.trim())).map((h) => h.textContent.trim()), msn: [...document.querySelectorAll("#v-home .src, #v-home .trn a")].filter((a) => / on MSN$|^MSN$|^Yahoo/.test(a.textContent.replace(/\s*↗$/, "").trim())).length }; });
@@ -694,7 +703,7 @@ server.listen(0, async () => {
         const vgo = async (h, w = 1200) => { await vp.goto(base + "#" + h); await vp.waitForTimeout(w); };
         await vgo("home", 1500);
         check(await vp.evaluate(() => { const r = [...document.styleSheets].find((x) => /app\.css/.test(x.href || "")); if (!r) return false; const top = [...r.cssRules].filter((x) => x.selectorText).map((x) => x.selectorText); return [/^\.tfilms\b/, /^\.gen\b/, /\.uplist\b/].every((re) => top.some((t) => re.test(t))); }), `[${width}] late stylesheet rules (.tfilms, .gen, .uplist) are top-level`);
-        check(await vp.evaluate(() => !document.querySelector("#trendH button, #trendH .tip") && !/stories the most outlets/i.test(document.getElementById("trendH").textContent)), `[${width}] "Trending now" has no (i) explanation`);
+        check(await vp.evaluate(() => { const bs=[...document.querySelectorAll("#trendFilters button")]; return bs.map((b)=>b.textContent.trim()).join("|")==="All|Cinematography|Film News" && bs[0].getAttribute("aria-pressed")==="true"; }), `[${width}] Trending now has All / Cinematography / Film News filters`);
         check(await vp.evaluate(() => [...document.querySelectorAll("#v-home .trn a")].every((a) => getComputedStyle(a).color !== "rgb(0, 0, 238)")), `[${width}] "Also covered by" links are styled`);
         check(await vp.evaluate(() => [...document.querySelectorAll("#v-home .gen")].every((g) => getComputedStyle(g).position === "absolute")), `[${width}] drawn thumbnails are styled`);
         for (const r of ["home", "films", "festivals", "releases", "watchlist", "videos", "podcasts", "search", "archive", "saved", "sources"]) {

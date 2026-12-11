@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { clusterStories } from "../scripts/lib/cluster.mjs";
+import { titleKey } from "../scripts/lib/util.mjs";
 const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 let fail = 0;
 const check = (ok, what) => { console.log((ok ? "  ok   " : "  FAIL ") + what); if (!ok) fail++; };
@@ -28,6 +29,77 @@ check(!L[3].cl, "an unrelated story is not clustered");
 const M = [st("f000000000e", "Jörgen Persson Dead: 'Pelle the Conqueror' Cinematographer Was 90", "Screen Daily", "screendaily.com"), { ...thr }];
 clusterStories(M, now);
 check(M[0].cl && M[0].cl === M[1].cl, "‘Persson Dead: …’ and ‘Persson, Cinematographer on … Dies at 90’ are one cluster");
+
+ // A short but distinctive title can still be a duplicate across a podcast RSS and its YouTube upload.
+const shortA = st("f000000000f", "JIMMY PRICE - Producer", "Team Deakins", "youtube.com");
+const shortB = st("f000000000g", "JIMMY PRICE - Producer", "Team Deakins", "teamdeakins.libsyn.com");
+check(!!titleKey("JIMMY PRICE - Producer"), "short but specific headlines receive a deduplication key");
+clusterStories([shortA, shortB], now);
+check(shortA.cl && shortA.cl === shortB.cl, "same-source podcast/video copies with an identical short title are one cluster");
+
+// A shared film title is not a duplicate story when the editorial subject/event is different.
+const dune = [
+  st("f000000000h", "‘Dune: Part Three’ Cinematographer Linus Sandgren on Shooting With Different Formats, From Film to Imax", "The Hollywood Reporter", "hollywoodreporter.com"),
+  st("f000000000i", "‘Dune: Part Three’ Review: An Enthralling, Emotionally Cool Spectacle", "Variety", "variety.com"),
+  st("f000000000j", "‘Dune: Part Three’ Oscar Hopes Decline Beyond the Crafts — What About Denis Villeneuve and Zendaya?", "IndieWire", "indiewire.com"),
+];
+clusterStories(dune, now);
+check(dune.every((x) => !x.cl), "a cinematography interview, a review and an awards analysis about the same film stay separate");
+
+{
+  const awards = [
+    st("f0000000d41", "The Odyssey Leads 2027 Golden Globe Nominations With Nine Nods", "Variety", "variety.com"),
+    st("f0000000d42", "Christopher Nolan’s ‘The Odyssey’ Tops Golden Globes Nomination List With 9", "Deadline", "deadline.com"),
+  ];
+  clusterStories(awards, now);
+  check(awards[0].cl && awards[0].cl === awards[1].cl, "reworded headlines for the same Golden Globes nomination announcement cluster");
+}
+{
+  const differentAwards = [
+    st("f0000000d51", "The Odyssey Leads 2027 Golden Globe Nominations With Nine Nods", "Variety", "variety.com"),
+    st("f0000000d52", "The Odyssey Tops Critics Choice Nominations With Nine", "Deadline", "deadline.com"),
+  ];
+  clusterStories(differentAwards, now);
+  check(differentAwards.every((x) => !x.cl), "nominations for different award bodies remain separate events");
+}
+
+
+
+check(M[0].clv === 2 && M[1].clv === 2, "duplicate clusters are explicitly versioned");
+{
+  const nominations = [
+    st("f0000000d01", "The Odyssey Leads 2027 Golden Globe Nominations With Nine Nods", "Variety", "variety.com"),
+    st("f0000000d02", "Christopher Nolan’s ‘The Odyssey’ Tops Golden Globes Nomination List With 9", "Deadline", "deadline.com"),
+  ];
+  clusterStories(nominations, now);
+  check(nominations[0].cl && nominations[0].cl === nominations[1].cl, "reworded headlines about the same nominations announcement are one duplicate cluster");
+}
+{
+  const separate = [
+    st("f0000000d11", "Anne Hathaway on Making ‘The Odyssey’: “I’ve Never Been So Vulnerable Before”", "The Hollywood Reporter", "hollywoodreporter.com"),
+    st("f0000000d12", "The Odyssey Leads 2027 Golden Globe Nominations With Nine Nods", "Variety", "variety.com"),
+    st("f0000000d13", "‘Dune: Part Three’ Review: A Majestic Spectacle Over Story", "Variety", "variety.com"),
+    st("f0000000d14", "‘Dune: Part Three’ Cinematographer Linus Sandgren on Shooting With Different Formats", "The Hollywood Reporter", "hollywoodreporter.com"),
+    st("f0000000d15", "‘Dune: Part Three’ Review: Denis Villeneuve Concludes One of Hollywood’s Great Trilogies", "Deadline", "deadline.com"),
+  ];
+  clusterStories(separate, now);
+  check(separate.every((x) => !x.cl), "same film title does not merge an interview, an awards story and different reviews");
+}
+{
+  const sameTitle = [
+    st("f0000000d21", "Ari Wegner to Shoot New Jane Campion Film", "Variety", "variety.com"),
+    st("f0000000d22", "Ari Wegner to Shoot New Jane Campion Film", "Screen Daily", "screendaily.com"),
+  ];
+  clusterStories(sameTitle, now);
+  check(sameTitle[0].cl && sameTitle[0].cl === sameTitle[1].cl && sameTitle.filter((x) => x.cr === 1).length === 1,
+    "near-identical syndicated headlines from two original outlets have one representative");
+}
+{
+  const stale = [st("f0000000d31", "A different unrelated headline", "One", "one.example", { cl: "old-cluster", cr: 1, clv: 1 })];
+  clusterStories(stale, now);
+  check(!stale[0].cl && !stale[0].clv && !stale[0].cr, "legacy broad cluster labels are cleared when not verified by the new rules");
+}
+
 // Low quality on Home (js/feed.js isLowQ): the same rule is checked in the smoke test; here the headline penalty
 const fr = JSON.parse(fs.readFileSync(path.join(REPO, "config/filter-rules.json"), "utf8"));
 const prompt = fr.penalties.map((p) => new RegExp(p.pattern, "i")).filter((re) => re.test("What's your north star film?"));
