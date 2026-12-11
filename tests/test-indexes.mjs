@@ -16,7 +16,7 @@ fs.copyFileSync(path.join(REPO, "data/watchlist.json"), path.join(tmp, "data/wat
 // A small archive of its own (two months), so the test never depends on the gathered data
 const story = (id, day, extra = {}) => ({ id, t: "Story " + id, u: "https://example.com/" + id, s: "Example", d: "example.com", p: day + "T10:00:00Z", at: day + "T11:00:00Z", k: "News", m: "t", l: "en", ...extra });
 const write = (day, list) => fs.writeFileSync(path.join(tmp, "data/feed/days", day + ".json"), JSON.stringify(list));
-write("2026-10-30", [story("f0000000001", "2026-10-30", { n: ["Roger Deakins"], t: "Roger Deakins on lighting a night exterior" }), story("f0000000002", "2026-10-30"), story("f0000000006", "2026-10-30", { t: "BAFTA Game Awards 2027 longlist: full list of categories", f: "yt-teamdeakins", v: "yt", s: "Team Deakins", d: "youtube.com" })]);
+write("2026-10-30", [story("f0000000001", "2026-10-30", { n: ["Roger Deakins"], t: "Roger Deakins on lighting a night exterior" }), story("f0000000002", "2026-10-30"), story("f0000000006", "2026-10-30", { t: "BAFTA Game Awards 2027 longlist: full list of categories", f: "yt-teamdeakins", v: "yt", s: "Team Deakins", d: "youtube.com" }), story("f0000000009", "2026-10-30", { t: "Archive interview about camera movement", s: "Variety", d: "variety.com", cl: "archive-copy-group", clv: 2 }), story("f0000000010", "2026-10-30", { t: "Archive interview about camera movement", s: "Deadline", d: "deadline.com", cl: "archive-copy-group", clv: 2 })]);
 write("2026-10-31", [story("f0000000003", "2026-10-31", { n: ["Ari Wegner"], t: "Ari Wegner on cinematography and lighting" }), story("f0000000001", "2026-10-31", { n: ["Roger Deakins"] })]);
 
 const duplicateAt = new Date(Date.now() - 45 * 60_000).toISOString();
@@ -42,6 +42,8 @@ const octSearch = JSON.parse(A["data/feed/search/2026-10.json"]);
 check(octSearch.find((e) => e.id === "f0000000006")?.off === "gaming or esports", "older archive: gaming story from a core YouTube source is screened");
 const feedOff = JSON.parse(A["data/feed/offfront.json"]);
 check(feedOff.ids.f0000000006 === "gaming or esports", "older archive: offfront map hides the same gaming story from loaded sections");
+const oldDupRows = octSearch.filter((e) => e.id === "f0000000009" || e.id === "f0000000010");
+check(oldDupRows.length === 2 && oldDupRows.every((e) => e.cl === "archive-copy-group" && e.clv === 2), "Search index carries verified duplicate labels from older archive days");
 
 check(/0 rebuilt/.test(run()), "nothing changed: no month rebuilt");
 write("2026-11-02", [story("f0000000005", "2026-11-02", { n: ["Roger Deakins"], t: "Roger Deakins on lighting a new scene", p: "2026-11-02T12:00:00Z" }), story("f0000000003", "2026-11-02", { n: ["Ari Wegner"], t: "Ari Wegner on cinematography and lighting" })]);
