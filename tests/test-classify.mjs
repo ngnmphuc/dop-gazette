@@ -163,5 +163,8 @@ for (const [t, d] of [
   ["‘Sunrise on the Reaping’ Executive Music Producer on Sound and Artists", "variety.com"],
   ["REPORT: Co-Production Fund @ the TFL Meeting Event 2026", "cineuropa.org"],
 ]) { const g = filmGate({ t, d }); check(g.ok, `Film News v2 keeps relevant: "${t.slice(0, 64)}" (${g.why})`); }
+// Description may disambiguate an interview, but never overrides a hard exclusion or rescues a generic headline alone.
+check(filmGate({ t: "Interview with Director Jane Doe", x: "A feature film production with cinematography and camera crew details.", d: "youtube.com" }).ok, "description supports a clearly identified film interview");
+check(!filmGate({ t: "Chelsea Handler shares personal life update", x: "A film, movie and cinema podcast description.", d: "youtube.com" }).ok, "description cannot override an unrelated headline");
 console.log(fail ? `Classify: ${fail} of ${n} failures` : `Classify: all ${n} passed`);
 process.exit(fail ? 1 : 0);
