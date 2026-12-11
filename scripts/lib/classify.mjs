@@ -525,8 +525,8 @@ export function trustOf(x) {
 // The film press stream (data/film, the Film press tab and Film News) is about cinema: films, filmmakers, festivals,
 // awards, production, distribution, criticism. Left out: sport, music-industry and political news, celebrity private
 // life and gossip, reality, talk and game shows, click lists and streaming guides, database
-// pages (cast lists, photo galleries, people and company profiles), promotions. Cinema outlets (CINE_OUTLET) keep
-// everything else; general entertainment outlets and search results also need a film signal in the headline.
+// pages (cast lists, photo galleries, people and company profiles), promotions. No outlet is allowed to
+// auto-accept ordinary stories; CINE_OUTLET is consulted only for screen-industry obituaries.
 // Source domains are metadata only; no outlet or hosting platform can auto-accept an unrelated headline.
 const CINE_OUTLET = /(^|\.)(variety\.com|deadline\.com|hollywoodreporter\.com|ew\.com|thewrap\.com|slashfilm\.com|goldderby\.com|rottentomatoes\.com|cineuropa\.org|screenanarchy\.com|sensesofcinema\.com|fangoria\.com|screendaily\.com|indiewire\.com|awardswatch\.com|nofilmschool\.com|asianmoviepulse\.com|boxofficepro\.com|the-numbers\.com|reverseshot\.org|lwlies\.com|thefilmstage\.com|theplaylist\.net|sundance\.org|tiff\.net|criterion\.com|highonfilms\.com|hancinema\.net|eiga\.com|filmcomment\.com|bfi\.org\.uk|cahiersducinema\.com|phantasmag\.com|afa-academy\.com|asiapacificscreenacademy\.com|filmmakermagazine\.com|cinemaescapist\.com|cine21\.com|filmbiz\.asia|filmcompanion\.in|mubi\.com|filmlinc\.org|theasc\.com|britishcinematographer\.co\.uk|camerimage\.pl|cinematographyworld\.com|ascmag\.com|frame\.io|postperspective\.com|befores-afters\.com|fxguide\.com|asoundeffect\.com|artofthecut\.)$/i;
 // Explicit screen-work and film-industry signals. Generic words such as director, production, cast, score,
