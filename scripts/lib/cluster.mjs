@@ -24,13 +24,31 @@ const EVENT_PATTERNS = [
 function eventOf(t) {
   return EVENT_PATTERNS.filter(([, re]) => re.test(t)).map(([k]) => k);
 }
+const AWARD_BODIES = [
+  ["golden-globes", /\bgolden globes?\b/i],
+  ["academy", /\b(academy awards?|oscars?)\b/i],
+  ["critics-choice", /\bcritics'? choice\b/i],
+  ["bafta", /\bbaftas?\b/i],
+  ["emmy", /\bemmys?\b/i],
+  ["spirit", /\bspirit awards?\b/i],
+  ["gotham", /\bgotham awards?\b/i],
+  ["camerimage", /\bcamerimage\b/i],
+  ["asc", /\basc awards?\b/i],
+  ["bsc", /\bbsc awards?\b/i],
+  ["afc", /\bafc awards?\b/i],
+];
+const ENTITY_STOP = new Set("the new best golden globe globes academy award awards oscar oscars bafta emmy emmys spirit gotham camerimage critics choice nomination nominations nominated nominees longlist shortlist nod nods list leads lead top tops with nine director directors cinematographer cinematographers filmmaker filmmakers film films movie movies series season review reviews interview interviews trailer trailers first official exclusive dead dies died".split(" "));
+
 function signature(x) {
   const title = String(x.te || x.t || "");
   const t = norm(title);
   const q = [...new Set([...title.matchAll(QUOTE)].map((m) => titleKey(m[1])).filter((v) => v.length >= 4))];
   const ev = new Set(eventOf(t));
-  const words = [...new Set(t.split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2 && !STOP.has(w) && !/^\d+$/.test(w)))];
+  const awardBodies = new Set(AWARD_BODIES.filter(([, re]) => re.test(title)).map(([k]) => k));
+  const lemma = (w) => w.endsWith("ies") && w.length > 5 ? w.slice(0, -3) + "y" : w.endsWith("s") && w.length > 4 && !w.endsWith("ss") ? w.slice(0, -1) : w;
+  const words = [...new Set(t.split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2 && !STOP.has(w) && !/^\d+$/.test(w)).map(lemma))];
   const ents = new Set((x.n || []).map((n) => titleKey(n)).filter(Boolean));
+  for (const w of title.split(/[^\p{L}\p{N}]+/u)) if (/^\p{Lu}/u.test(w) && !ENTITY_STOP.has(norm(w)) && w.length > 2) ents.add(titleKey(w));
   // Proper-name runs: enough to link a person plus an event, but broad title words alone are not treated as entities.
   for (const m of title.matchAll(/(?:^|[^\p{L}])(\p{Lu}[\p{Ll}'’.-]+(?:\s+\p{Lu}[\p{Ll}'’.-]+){1,2})/gu)) {
     const e = titleKey(m[1]);
@@ -40,7 +58,7 @@ function signature(x) {
   for (const run of (title.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]{2,}/gu) || [])) {
     for (let i = 0; i + 1 < run.length; i++) cj.add(run.slice(i, i + 2));
   }
-  return { key: titleKey(title), q, words, ev, ents, cj };
+  return { key: titleKey(title), q, words, ev, ents, awardBodies, cj };
 }
 function overlap(a, b) {
   const shared = a.filter((x) => b.includes(x));
@@ -54,8 +72,14 @@ function sameStory(a, b) {
   const sharedQuote = a.q.some((q) => b.q.includes(q));
   const sharedEntity = [...a.ents].some((e) => b.ents.has(e));
   const sharedEvent = [...a.ev].some((e) => b.ev.has(e));
+  const sharedAwardsBody = [...a.awardBodies].some((e) => b.awardBodies.has(e));
+  const coverage = Math.min(a.words.length, b.words.length) ? shared.length / Math.min(a.words.length, b.words.length) : 0;
   const incompatibleEvents = a.ev.size && b.ev.size && !sharedEvent;
   if (incompatibleEvents) return false;
+  // Obituaries may use different verbs ("dead" / "dies") but must share several specific title words.
+  if (a.ev.has("death") && b.ev.has("death")) return shared.length >= 4 && coverage >= 0.55;
+  // Different festivals’ nominations for the same film are distinct events; require the same award body.
+  if (a.ev.has("nomination") && b.ev.has("nomination")) return sharedAwardsBody && sharedEntity && shared.length >= 3;
 
   // Reviews and interviews are usually independent editorial work, even when they discuss the same film/person.
   // Only collapse them when their headlines are virtually the same.
