@@ -189,8 +189,8 @@ function feedAll(){
 function findFeed(id){var all=feedAll();for(var i=0;i<all.length;i++)if(all[i].id===id)return all[i];var f=D.film||[];for(var j=0;j<f.length;j++)if(f[j].id===id)return f[j];return null}
 // General film news (data/film/latest.json): film outlets' stories that are not about cinematography. Kept apart:
 // shown only in the Film news blocks and page, never in the cinematography lists, Tech, Reels "All" or the ticker.
-// The film press as listed: republished copies and what the film press gate keeps out (offfront.json film: sport,
-// music, politics, gossip, TV-only news, click lists, database pages, promotions) are left out everywhere
+// The film press as listed: republished copies and what the Film News gate excludes (offfront.json film: game-industry
+// coverage, sport, music, politics, gossip, unscripted TV, celebrity galleries, click lists and promotions) stay out everywhere
 function filmAll(){return(D.film||[]).filter(function(x){return!x.hid&&!isSynd(x)&&!(D.offFilm&&D.offFilm.has(x.id))})}
 function applyFilm(v){var old=(D.film||[]).filter(function(x){return x._day}),L=(Array.isArray(v)?v:[]).map(function(x){x=nk(x);x.fz=1;return x});D.filmOldest=L.reduce(function(m,x){return!m||(x.at&&x.at<m)?x.at:m},"");var have=new Set(L.map(function(x){return x.id}));D.film=L.concat(old.filter(function(x){return!have.has(x.id)})).sort(byFt)}
 function wlFind(name){var k=norm(name).trim(),s=slug(name);return wlNames().filter(function(w){return slug(w.name)===s||norm(w.name)===k||(w.hints||[]).some(function(h){return norm(String(h).replace(/^[a-z]{2}(-[A-Za-z]{2})?:/,""))===k})})[0]||null}
@@ -325,7 +325,7 @@ function loadAll(){
   else setTimeout(ensureFest,2500);
   loadLive();
   loadAlerts();
-  // Stories the current cinematography gate keeps off the front, Videos and Podcasts (scripts/build-indexes.mjs)
+  // Archive-wide list of stories the cinematography gate keeps out of Home, Latest, all sections, Videos, Podcasts and DoP views (scripts/build-indexes.mjs)
   getJSON("feed/topics.json").then(function(v){if(v&&v.tg){D.topics=v;if(loaded)refresh()}}).catch(function(){});
   getJSON("feed/offfront.json").then(function(v){if(v&&v.ids&&typeof v.ids==="object"){D.off=new Set(Object.keys(v.ids));D.offFilm=new Set(Object.keys(v.film||{}));if(loaded)refresh()}}).catch(function(){});
   loadFilm().then(function(){if(loaded)refresh()});
