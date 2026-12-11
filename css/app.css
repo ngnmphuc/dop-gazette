@@ -38,9 +38,6 @@
 html:not(.admin) .admin-el{display:none!important}
 .adminbar{position:fixed;left:max(10px,env(safe-area-inset-left,0px));bottom:calc(12px + var(--player-offset) + env(safe-area-inset-bottom,0px));z-index:46;padding:6px 10px;border-radius:999px;background:var(--head);color:var(--bg);font:600 12px/1 var(--f-body);opacity:.85}
 .adminbar button{border:0;background:none;color:inherit;font:inherit;text-decoration:underline;cursor:pointer;padding:0}
-.bk{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0 0 14px}
-.bk label{cursor:pointer}
-.bk input:focus-visible+span,.bk label:focus-within{outline:2px solid var(--link)}
 .sfilters{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:flex-end;margin:4px 0 8px}
 .sfilters label{display:grid;gap:3px;font:600 11px/1.2 var(--f-body);letter-spacing:.05em;text-transform:uppercase;color:var(--mute)}
 .sfilters select{min-width:0;max-width:220px;padding:7px 8px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);font:400 13.5px/1.2 var(--f-body);text-transform:none;letter-spacing:0}
@@ -88,12 +85,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .u-l .sig[hidden]{display:none}}
 /* One line at every width: the buttons on the right never push the row onto two lines while the page fills (layout shift) */
 @media (min-width:700px){.util .wrap{flex-wrap:nowrap}.u-r{flex:none}.u-l{flex-wrap:nowrap;overflow:hidden;white-space:nowrap}}
-.thm{background:none;border:1px solid var(--line);border-radius:999px;color:var(--mute);font:600 12px/1 var(--f-body);padding:5px 10px;cursor:pointer}
-.thm::before{content:"\263E\00a0";color:var(--ink)}
-.thm[aria-pressed="false"]::before{content:"\2600\00a0"}
-#alertBtn::before{content:none}#alertBtn{margin-right:6px}#alertBtn[aria-pressed="true"]{color:var(--brand);border-color:var(--brand)}
 .awk{margin:0 0 4px;font:700 11px/1.2 var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--brand)}
-.thm:hover{color:var(--ink);border-color:var(--mute)}
 .skel{display:inline-block;width:150px;height:10px;border-radius:5px;vertical-align:middle;background:linear-gradient(90deg,var(--line),var(--bg),var(--line));background-size:200% 100%;animation:skel 1.2s linear infinite}
 @keyframes skel{to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){.skel{animation:none}}
@@ -166,8 +158,6 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .meta .src{color:var(--ink);font-weight:600}
 .meta a.nm{font-weight:600;color:var(--link);text-decoration:none}
 .meta a.tr{color:var(--mute)}
-.sv{border:0;background:none;padding:0;font:600 12.5px/1 var(--f-body);color:var(--mute);cursor:pointer}
-.sv:hover,.sv[aria-pressed="true"]{color:var(--brand)}
 @keyframes arrive{from{background:color-mix(in srgb,var(--tally) 12%,transparent)}to{background:transparent}}
 .arrive{animation:arrive 4s ease-out}
 
@@ -634,9 +624,6 @@ td.lim{min-width:200px;max-width:340px;line-height:1.45}
 
 /* Follow / Following (this device) */
 .folbar{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 6px}
-/* Backup reminder */
-.remind{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;margin:12px 0 0;padding:10px 14px;border:1px solid var(--line);border-radius:4px;background:var(--bg);font-size:14px}
-.remind-act{display:inline-flex;align-items:center;gap:12px}
 .foot .fl-cred{font-size:12.5px}
 .top.home-top{grid-template-columns:minmax(0,1fr)}
 #homeList{margin-top:4px}
@@ -654,7 +641,7 @@ td.lim{min-width:200px;max-width:340px;line-height:1.45}
 
 /* Home sections and trending; film project stages */
 .hsec{margin-top:16px}
-.trend-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;min-width:0}.trend-head .hsec{margin:0}.trend-filters{margin-left:auto;max-width:100%;overflow-x:auto;scrollbar-width:none;flex:0 1 auto;min-width:0}.trend-filters::-webkit-scrollbar{display:none}.trend-filters button{padding:5px 9px;font-size:11.5px;white-space:nowrap}
+.trend-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:16px;min-width:0}.trend-head .hsec{margin:0}
 .trn{margin:6px 0 0;font-size:12.5px;color:var(--mute)}
 .trn b{color:var(--brand);font-weight:700}
 .trn a{color:inherit}
@@ -768,15 +755,6 @@ a.lab:hover{border-color:var(--brand);color:var(--brand)}
 #svq{margin-top:12px}
 #svTags{margin-top:8px}
 #svTags:empty{display:none}
-.sv-meta{grid-column:1/-1;padding-top:6px;font-size:13.5px}
-.sv-tags{display:inline-flex;flex-wrap:wrap;gap:6px;margin-right:8px}
-.sv-tags .lab{cursor:pointer;background:none}
-.sv-note{margin:6px 0;padding-left:10px;border-left:2px solid var(--brand);white-space:pre-wrap;color:var(--head)}
-.sv-ed>summary{cursor:pointer;color:var(--mute);font:600 12.5px/1.6 var(--f-body)}
-.sv-ed form{display:grid;gap:8px;max-width:560px;padding:8px 0}
-.sv-ed label{display:grid;gap:4px;font-size:12.5px;color:var(--mute)}
-.sv-ed textarea,.sv-ed input{width:100%;padding:8px;border:var(--bd);background:var(--bg);color:var(--fg,var(--head));font:14px/1.4 var(--f-body)}
-.sv-ed .ghost{justify-self:start}
 /* Reader: tools, themes, progress */
 .rd-tools{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:10px 0 4px}
 .rd-tools>button{padding:5px 9px;border:var(--bd);background:var(--bg);color:var(--head);font:600 12.5px/1 var(--f-body);cursor:pointer}
@@ -855,10 +833,7 @@ a.lab:hover{border-color:var(--brand);color:var(--brand)}
 .up-d .up-t.na{font-weight:400;color:var(--mute)}
 .up-d .up-ts{font-size:11.5px;color:var(--mute)}
 /* Saved: collections */
-.sv-k{align-self:center;margin-right:4px;font:600 12px/1 var(--f-body);color:var(--mute)}
-.sv-meta .lab.col{background:var(--bg2);border-color:var(--head);color:var(--head)}
 /* Reader: "Save quote to notes" beside a selection */
-.rd-quote{position:absolute;z-index:45;min-height:32px;padding:6px 12px;border:0;border-radius:999px;background:var(--head);color:var(--bg);font:600 12.5px/1 var(--f-body);box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer}
 /* This week in cinematography: a numbered list of five */
 .week{list-style:none;counter-reset:wk;margin:8px 0 0;padding:0;display:grid;gap:0}
 .week li{counter-increment:wk;display:grid;grid-template-columns:34px minmax(0,1fr);column-gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
@@ -913,8 +888,8 @@ a.lab:hover{border-color:var(--brand);color:var(--brand)}
 .rl-k.pv{border-style:dashed}
 .rl-k.k4{border-color:var(--brand);color:var(--brand)}
 .rl-f{color:var(--brand);font-weight:600;text-decoration:underline}
-.rl-past{margin-top:14px;font-size:14px}
-.rl-past>summary{cursor:pointer;color:var(--mute);font-weight:600}
+.rl-past{margin-top:18px;padding-top:6px;border-top:1px solid var(--line)}
+.rl-past .dayh .n{font-weight:400;color:var(--mute)}
 .rl-dop{color:var(--mute)}
 .rl-dop .rl-w{color:var(--brand);font-weight:600;text-decoration:underline}
 .rl-k.th{border-color:var(--ink)}
@@ -951,12 +926,60 @@ table.stk td:empty{display:none}
 /* Stories already opened in this browser: the headline in the muted colour */
 .it.seen h2 a,.it.seen h3 a,.it.seen h4 a{color:var(--mute)}
 
-/* Releases → Books (11 Dec 2026): small cover beside the title */
-.rl-row.bk{display:flex;gap:12px;align-items:flex-start}
-.bk-c{flex:none;width:46px;height:68px;object-fit:cover;border:1px solid var(--line);border-radius:2px;background:var(--bg2)}
-.bk-b{min-width:0;flex:1}
-.bk-s{display:block;font:400 13.5px/1.35 var(--f-body);color:var(--mute);margin-top:2px}
 
 /* Trending heading and its filters (PR #18): under 700 px the filters take their own row under the heading, so the
    heading never pushes them out of the screen; the buttons are in the static HTML so nothing moves when data arrives */
-@media (max-width:699px){.trend-head{flex-wrap:wrap;row-gap:8px}.trend-head .hsec{flex:1 1 100%}.trend-filters{margin-left:0}}
+@media (max-width:699px){.trend-head{flex-wrap:wrap;row-gap:8px}.trend-head .hsec{flex:1 1 100%}}
+/* Books (#books, 11 Dec 2026): shelf switcher, filters, responsive grid of cards with a fixed 2:3 cover frame and a
+   typographic jacket when there is no cover or it fails to load */
+#bkBox{max-width:1180px}
+.bk-sh{flex-wrap:wrap;max-width:100%;margin:4px 0 10px}
+.bk-sh .n{font-weight:400;opacity:.75}
+.bk-tp{margin:0 0 8px}
+.bk-f{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 6px}
+.bk-f select{max-width:100%;min-width:0;padding:6px 8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font:inherit;font-size:13px}
+.bk-f .search{flex:1 1 220px;min-width:0}
+.bk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:18px 22px;margin:8px 0 14px}
+.bk{display:flex;gap:14px;align-items:flex-start;min-width:0;padding:0 0 14px;border-bottom:1px solid var(--line)}
+.bk-cv{flex:none;width:96px;aspect-ratio:2/3;max-width:100%;position:relative;overflow:hidden;background:var(--bg2);border:1px solid var(--line)}
+.bk-cv img{width:100%;height:100%;object-fit:cover;display:block}
+.bk-jk{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:8px 7px;background:var(--bg2);color:var(--head);border-left:4px solid var(--brand);overflow:hidden}
+.bk-jk b{font:700 12px/1.2 var(--f-head);overflow:hidden;display:-webkit-box;-webkit-line-clamp:6;-webkit-box-orient:vertical}
+.bk-jk span{font:500 10px/1.25 var(--f-body);color:var(--ink)}
+.bk-jk i{font:italic 9.5px/1.2 var(--f-body);color:var(--mute)}
+.bk-bd{min-width:0;flex:1}
+.bk-t{margin:0;font:700 16px/1.25 var(--f-head);color:var(--head);overflow-wrap:anywhere}
+.bk-st{margin:2px 0 0;font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.bk-au{margin:4px 0 0;font-size:13.5px;color:var(--ink)}
+.bk-m{margin:2px 0 0;font-size:12.5px;color:var(--mute)}
+.bk-tags{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 0}
+.bk-b{display:inline-block;padding:2px 7px;border-radius:3px;font:700 11px/1.4 var(--f-body);border:1px solid var(--line);color:var(--ink)}
+.bk-b.pre{border-color:var(--brand);color:var(--brand)}
+.bk-b.new{border-color:var(--ok);color:var(--ok)}
+.bk-b.canon{border-color:var(--gold);color:var(--gold-ink)}
+.bk-why{margin:6px 0 0;font-size:13px;font-style:italic;color:var(--ink)}
+.bk-ds{margin:6px 0 0;font-size:13px;line-height:1.45;color:var(--ink);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.bk-bd:has(.bk-d[open]) .bk-ds{display:none}
+.bk-d summary{cursor:pointer;font-size:12.5px;color:var(--link);margin-top:2px}
+.bk-d p{margin:4px 0 0;font-size:13px;line-height:1.45}
+.bk-pr{margin:6px 0 0;font-size:12.5px}
+.bk-pr span{color:var(--mute)}
+.bk-pr ul{list-style:none;margin:2px 0 0;padding:0}
+.bk-pr a{color:var(--link)}
+.bk-l{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin:8px 0 0;font-size:12.5px}
+.bk-l a{color:var(--link);text-decoration:none}
+.bk-l a:hover{text-decoration:underline}
+.bk.sk .skel{display:block;width:80%;margin:8px 0}
+/* DoP badges on book cards (matchedDops): filter the shelf to that cinematographer */
+.bk-dops{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 0}
+.bk-dop{min-height:26px;padding:3px 9px;border:1px solid var(--line);border-radius:999px;background:var(--bg2);color:var(--head);font:600 11.5px/1.3 var(--f-body);cursor:pointer;max-width:100%;overflow-wrap:anywhere;text-align:left}
+.bk-dop:hover{border-color:var(--brand)}
+.bk-dop[aria-pressed="true"]{background:var(--brand-fill,var(--brand));border-color:var(--brand-fill,var(--brand));color:#fff}
+.bk-act{margin:0 0 6px}.bk-act:empty{display:none}
+.bk-f select{flex:0 1 auto}
+.dop-bk{margin:8px 0 0;font-size:13.5px;line-height:1.5}
+.dop-bk a{color:var(--link)}
+#sxBooks:empty{display:none}#sxBooks .dop-bk{margin:0 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:4px}
+.bk-n{margin-left:6px;font-size:12px;font-weight:600;color:var(--link);text-decoration:none;white-space:nowrap}
+.bk-n:hover{text-decoration:underline}
+@media (max-width:480px){.bk-cv{width:84px}}

@@ -1,4 +1,4 @@
-// state.js: Constants, shared state (D, ui, G), helpers, saved stories and storage, toast, data loading (fetch, polling, IndexedDB-free JSON).
+// state.js: Constants, shared state (D, ui, G), helpers, read stories, toast, data loading (fetch, polling, IndexedDB-free JSON).
 // ES module, loaded by index.html without a build step.
 import { refresh, renderChrome, renderView } from "./router.js";
 import { wlNames } from "./watchlist.js";
@@ -22,8 +22,8 @@ var KIND_LABEL={Interview:"Interview",Podcast:"Podcast",Video:"Video",BTS:"Behin
 var KMAP={"Phỏng vấn":"Interview","Dự án phim":"Project","Giải thưởng":"Awards","Phân tích":"Analysis","Tin":"News"};
 var LANG={en:"English",vi:"Vietnamese",fr:"French",es:"Spanish",pt:"Portuguese",it:"Italian",de:"German",ko:"Korean",ja:"Japanese",zh:"Chinese",pl:"Polish",ru:"Russian",tr:"Turkish",th:"Thai",id:"Indonesian",ar:"Arabic",nl:"Dutch",sv:"Swedish",cs:"Czech",hi:"Hindi"};
 var VIA={bing:"Bing News",gnews:"Google News",rss:"RSS",pod:"Podcast",yt:"YouTube",itunes:"Apple Podcasts"};
-var VIEWS=["home","list","films","festivals","festival","releases","read","reels","pods","search","archive","saved","scope"];
-var SAVE_KEY="dopGazette.saved.v1",ADMIN_KEY="dopGazette.admin";
+var VIEWS=["home","list","films","festivals","festival","releases","books","read","reels","pods","search","archive","scope"];
+var ADMIN_KEY="dopGazette.admin";
 // NOT a security mechanism: owner mode only shows or hides tools in this browser. Anyone can turn it on; what it
 // links to (GitHub issues) is checked on GitHub's side (watchlist.yml acts only on issues opened by the repo owner).
 // Owner mode: ?admin=1 turns it on (remembered in this browser), ?admin=0 or the Exit button turns it off. The
@@ -35,8 +35,8 @@ var HOME_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5 12 
 var SEARCH_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>';
 var PLAY_SVG='<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1v8l7-4z"/></svg>';
 var D={build:null,filmIdx:null,filmDays:{},fidx:null,flatest:[],fdays:{},off:null,offFilm:null,dup:null,dupMap:null,dupGroups:null,topics:null,wl:null,fest:null,fstate:null,fdom:null,fruns:null,film:null};
-var ui={r:{v:"home"},stg:"",wire:"cine",trend:"all",dtab:"all",q:"",lq:"",lang:ALL,aq:"",wq:"",lim:PAGE,tg:"all",pf:ALL,pq:"",plim:PAGE,open:new Set(),shut:new Set()};
-var conn="connecting",loaded=false,seenF=null,fresh=new Set(),saved=loadSaved(),dayPromises={};
+var ui={r:{v:"home"},stg:"",wire:"cine",dtab:"all",q:"",lq:"",lang:ALL,aq:"",wq:"",lim:PAGE,tg:"all",pf:ALL,pq:"",plim:PAGE,open:new Set(),shut:new Set()};
+var conn="connecting",loaded=false,seenF=null,fresh=new Set(),dayPromises={};
 var toastTimer=0,lastPoll=0,polling=false;
 var reduce=!!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);
 // State that more than one module reassigns lives on G (a module cannot reassign another module's variables)
@@ -138,40 +138,14 @@ function kindTxt(x){var k=KIND_LABEL[x.k||"News"]||x.k;if(x.m==="v"&&x.k!=="Vide
 function catOfItem(x){for(var i=0;i<CATS.length;i++)if(CATS[i][2]===(x.k||"News"))return CATS[i][0];return"industry"}
 function plural(n,one,many){return n+" "+(n===1?one:(many||one+"s"))}
 
-/* ---------- followed cinematographers (this device) ---------- */
-// [{id: slug, name, at}] in localStorage; part of the Export/Import backup as followedDops
-var FOLLOW_KEY="dopGazette.follow.v1",BK_EXPORTED_KEY="dopGazette.exportedAt",BK_REMIND_KEY="dopGazette.backupReminder";
-var FID=/^[a-z0-9][a-z0-9-]{0,79}$/;
-function loadFollowed(){try{var v=JSON.parse(localStorage.getItem(FOLLOW_KEY)||"[]");return Array.isArray(v)?v.filter(function(f){return f&&FID.test(f.id||"")}):[]}catch(e){return[]}}
-var followed=loadFollowed();
-function storeFollowed(){try{localStorage.setItem(FOLLOW_KEY,JSON.stringify(followed.slice(0,500)))}catch(e){}}
-function isFollowed(id){return followed.some(function(f){return f.id===id})}
-// Merges followed names from a backup (strings or {id, name, at}); returns how many were added
-function mergeFollowed(list){
-  var n=0;(Array.isArray(list)?list:[]).forEach(function(f){var o=typeof f==="string"?{id:f}:f;if(!o||!FID.test(o.id||"")||isFollowed(o.id))return;followed.push({id:o.id,name:typeof o.name==="string"?o.name.slice(0,80):o.id,at:typeof o.at==="string"?o.at:new Date().toISOString()});n++});
-  if(n)storeFollowed();return n;
-}
 
-/* ---------- saved stories (this device) ---------- */
+/* ---------- read stories (this device) ---------- */
 // Read stories (6 Dec 2026): the ids of the stories opened in this browser, newest last, at most 1,000; read
-// stories are dimmed in the lists and "Unread only" hides them; they travel with the backup (readIds)
+// stories are dimmed in the lists and "Unread only" hides them (Saved and the backup file were removed on 11 Dec 2026)
 var READ_KEY="dopGazette.read.v1",readIds=null;
 function readList(){if(!readIds){try{var v=JSON.parse(localStorage.getItem(READ_KEY)||"[]");readIds=Array.isArray(v)?v.filter(function(x){return typeof x==="string"}):[]}catch(e){readIds=[]}readIds.set=new Set(readIds)}return readIds}
 function isRead(id){return readList().set.has(id)}
 function markRead(id){if(!id||typeof id!=="string"||id.length>40)return;var r=readList();if(r.set.has(id))return;r.push(id);r.set.add(id);while(r.length>1000)r.set.delete(r.shift());try{localStorage.setItem(READ_KEY,JSON.stringify(r.slice()))}catch(e){}}
-function mergeRead(ids){var n=0;(Array.isArray(ids)?ids:[]).forEach(function(id){if(typeof id==="string"&&id.length<=40&&!isRead(id)){markRead(id);n++}});return n}
-function loadSaved(){try{var v=JSON.parse(localStorage.getItem(SAVE_KEY)||"[]");return Array.isArray(v)?v:[]}catch(e){return[]}}
-function storeSaved(){try{localStorage.setItem(SAVE_KEY,JSON.stringify(saved.slice(0,500)))}catch(e){}}
-function isSaved(kind,id){return saved.some(function(s){return s.kind===kind&&s.id===id})}
-function toggleSave(kind,id){
-  var i=saved.findIndex(function(s){return s.kind===kind&&s.id===id});
-  if(i>-1){saved.splice(i,1);storeSaved();return false}
-  var snap=null;
-  if(kind!=="a"){var x=findFeed(id);if(x)snap={kind:"f",id:id,t:x.t,te:x.te,tr:x.tr,u:x.u,s:x.s||x.d,d:x.d,k:x.k,m:x.m,p:x.p,at:x.at,n:x.n,gn:x.gn,i:x.i,l:x.l,x:x.x,xe:x.xe,au:x.au,du:x.du}}
-  if(!snap)return false;
-  snap.savedAt=new Date().toISOString();saved.unshift(snap);storeSaved();return true;
-}
-function saveBtn(kind,id,big){var on=isSaved(kind,id);return'<button type="button" class="'+(big?"ghost":"sv")+'" data-save="'+kind+":"+esc(id)+'" aria-pressed="'+on+'" aria-label="Save this story for later">'+(on?"★ Saved":"☆ Save")+"</button>"}
 
 /* ---------- story data ---------- */
 // Republisher copies (MSN, Yahoo, AOL, Flipboard, NewsBreak) gathered before they were blocked: never shown.
@@ -223,7 +197,7 @@ function getJSON(p){
   });
 }
 // A clear message in place of the missing content, with a Retry that reloads only that file
-var LOAD_NAME={core:"The news",wl:"The watchlist",film:"The film press",fest:"Festival line-ups",scope:"Source status",log:"The gather log",dst:"Archive-wide counts"};
+var LOAD_NAME={core:"The news",wl:"The watchlist",film:"Film News",fest:"Festival line-ups",scope:"Source status",log:"The gather log",dst:"Archive-wide counts"};
 function loadErrHTML(key,tag){return"<"+(tag||"p")+' class="empty lerr" role="alert"><b>'+esc(LOAD_NAME[key]||"This data")+" could not be loaded.</b> "+'<button type="button" class="linkbtn" data-retry="'+esc(key)+'">Retry</button></'+(tag||"p")+">"}
 function retryLoad(key){
   if(key==="core"){loadAll();return}
@@ -271,19 +245,6 @@ function loadLive(){
     if(changed&&ui.r&&(ui.r.v==="festivals"||ui.r.v==="festival"))refresh();
   }).catch(function(){if(!D.live)D.live={events:[]}});
 }
-// Awards alerts (data/award-alerts.json, scripts/build-alerts.mjs): nominations, line-ups and winners announced in the
-// last three days with their stories. Read with the news and every five minutes after (Home puts them on top of
-// Trending now; main.js notifies readers who turned award alerts on). onAlerts: set by main.js
-var alertTimer=null;
-function loadAlerts(){
-  return getJSON("award-alerts.json").then(function(v){
-    if(!v||!Array.isArray(v.alerts))throw new Error("bad");
-    var changed=!D.alerts||D.alerts.updatedAt!==v.updatedAt;
-    D.alerts=v;
-    if(!alertTimer)alertTimer=setInterval(loadAlerts,5*60000);
-    if(changed){if(loaded&&ui.r&&ui.r.v==="home")refresh();if(G.onAlerts)G.onAlerts(v)}
-  }).catch(function(){if(!D.alerts)D.alerts={alerts:[]}});
-}
 function loadFest(){getJSON("event-times.json").then(function(v){D.times=v&&v.items||{};if(D.fest)refresh()}).catch(function(){D.times={}});return getJSON("festivals.json").then(function(v){if(!v||!Array.isArray(v.festivals))throw new Error("bad");D.fest=v;LS.fest="ok"}).catch(function(){if(!D.fest)D.fest=false;LS.fest="err"})}
 // festivals.json (about 1.3 MB) loads only when a page needs it (Festivals, Trending Films, a festival, Search,
 // a DoP page); otherwise a few seconds after the first stories are on screen (Home's festivals strip)
@@ -324,7 +285,6 @@ function loadAll(){
   if(/^#?(festivals|films|trending-films|festival-|awards|search|topic-|dop-)/.test(location.hash||""))ensureFest();
   else setTimeout(ensureFest,2500);
   loadLive();
-  loadAlerts();
   // Archive-wide list of stories the cinematography gate keeps out of Home, Latest, all sections, Videos, Podcasts and DoP views (scripts/build-indexes.mjs)
   getJSON("feed/topics.json").then(function(v){if(v&&v.tg){D.topics=v;if(loaded)refresh()}}).catch(function(){});
   getJSON("feed/offfront.json").then(function(v){if(v&&v.ids&&typeof v.ids==="object"){D.off=new Set(Object.keys(v.ids));D.offFilm=new Set(Object.keys(v.film||{}));D.dupMap=v.duplicates||{};D.dup=new Set(Object.keys(D.dupMap));D.dupGroups=v.duplicateGroups||{};if(loaded)refresh()}}).catch(function(){});
@@ -392,25 +352,5 @@ function poll(){
 // Owner-only elements ship with hidden in the HTML (no flash for public readers) and are shown here only in owner mode
 // Owner-only parts live in <template class="admin-tpl"> and enter the page only in admin mode (not a security measure)
 function applyAdmin(){document.documentElement.classList.toggle("admin",G.admin);document.querySelectorAll("template.admin-tpl").forEach(function(t){var n=t.nextElementSibling,on=n&&n.classList.contains("admin-el");if(G.admin&&!on)t.after(t.content.cloneNode(true));else if(!G.admin&&on)n.remove()})}
-// Backup: saved stories, followed cinematographers (followedDops, optional: older backups have none) and podcast positions in one versioned JSON file; import checks the file, then merges
-// (no duplicates, nothing deleted; the more recent podcast position wins)
-var BK_VERSION=1;
-// Notes and tags on saved items ("f:<id>" → {note, tags}), kept beside the saved list; backups carry them as the
-// optional savedMeta field (older backups have none and still import)
-var META_KEY="dopGazette.savedMeta.v1";
-function metaAll(){try{var v=JSON.parse(localStorage.getItem(META_KEY)||"{}");return v&&typeof v==="object"&&!Array.isArray(v)?v:{}}catch(e){return{}}}
-function metaClean(v){if(!v||typeof v!=="object")return null;var note=typeof v.note==="string"?v.note.slice(0,2000):"",tags=Array.isArray(v.tags)?v.tags.filter(function(t){return typeof t==="string"}).map(function(t){return t.trim().slice(0,40)}).filter(Boolean).slice(0,12):[];var col=typeof v.col==="string"?v.col.replace(/\s+/g," ").trim().slice(0,60):"";if(!note&&!tags.length&&!col)return null;var o={note:note,tags:tags};if(col)o.col=col;return o}
-function metaPut(key,v){var a=metaAll(),c=metaClean(v);if(c)a[key]=c;else delete a[key];try{localStorage.setItem(META_KEY,JSON.stringify(a))}catch(e){}}
-function bkMsg(t,bad){var m=$("bkMsg");m.hidden=false;m.className="msg "+(bad?"bad":"ok");m.textContent=t}
-function bkCheck(d){
-  if(!d||typeof d!=="object"||Array.isArray(d))return"This is not a DoP Gazette backup file.";
-  if(d.version!==BK_VERSION)return"Unsupported backup version ("+esc(String(d.version))+").";
-  if(!Array.isArray(d.saved))return"The backup has no list of saved stories.";
-  if(d.followedDops!==undefined&&!Array.isArray(d.followedDops))return"The followed cinematographers in the backup are malformed.";
-  if(d.savedMeta!==undefined&&(typeof d.savedMeta!=="object"||Array.isArray(d.savedMeta)||d.savedMeta===null))return"The notes and tags in the backup are malformed.";
-  if(d.readIds!==undefined&&!Array.isArray(d.readIds))return"The read stories in the backup are malformed.";
-  if(d.podcastProgress!==undefined&&(typeof d.podcastProgress!=="object"||Array.isArray(d.podcastProgress)||d.podcastProgress===null))return"The podcast positions in the backup are malformed.";
-  return"";
-}
 
-export { READ_KEY, readList, isRead, markRead, mergeRead, cleanTitle, fmtTag, utcStamp, loadAlerts, loadFilmDay, filmDayLoading, CASTING, OFF_TOPIC, offTopic, SYND, isSynd, ensureFest, META_KEY, metaAll, metaClean, metaPut, FOLLOW_KEY, BK_EXPORTED_KEY, BK_REMIND_KEY, followed, isFollowed, mergeFollowed, loadLive, LS, STALE, LOAD_NAME, loadErrHTML, retryLoad, loadFilm, $, ALL, PAGE, POLL_MS, REPO, CATS, PILLS, isPill, pillLabel, catHref, catCrumb, TECH_TAGS, TECH_LABEL, KIND_LABEL, KMAP, LANG, VIA, VIEWS, SAVE_KEY, ADMIN_KEY, HOME_SVG, SEARCH_SVG, PLAY_SVG, D, ui, conn, loaded, seenF, fresh, saved, dayPromises, toastTimer, lastPoll, polling, reduce, G, esc, safeUrl, norm, slug, ts, p2, hm, fWd, fDay, fDayY, fLong, fMon, dm, dmy, sameDay, when, ago, timeShort, dayKey, dayLabel, vnDayLabel, host, ft, byFt, nk, tt, tx, fhay, catLabel, catKind, inCat, kindTxt, catOfItem, plural, loadSaved, storeSaved, isSaved, toggleSave, saveBtn, feedAll, findFeed, filmAll, applyFilm, wlFind, festFilms, toast, markFresh, getJSON, settle, applyFeed, scopeReq, logReq, ensureScopeData, ensureLogData, loadFest, homeBlocks, showLoadError, hideLoadError, loadAll, pendingIdx, offerUpdate, applyUpdate, poll, applyAdmin, BK_VERSION, bkMsg, bkCheck };
+export { READ_KEY, readList, isRead, markRead, cleanTitle, fmtTag, utcStamp, loadFilmDay, filmDayLoading, CASTING, OFF_TOPIC, offTopic, SYND, isSynd, ensureFest, loadLive, LS, STALE, LOAD_NAME, loadErrHTML, retryLoad, loadFilm, $, ALL, PAGE, POLL_MS, REPO, CATS, PILLS, isPill, pillLabel, catHref, catCrumb, TECH_TAGS, TECH_LABEL, KIND_LABEL, KMAP, LANG, VIA, VIEWS, ADMIN_KEY, HOME_SVG, SEARCH_SVG, PLAY_SVG, D, ui, conn, loaded, seenF, fresh, dayPromises, toastTimer, lastPoll, polling, reduce, G, esc, safeUrl, norm, slug, ts, p2, hm, fWd, fDay, fDayY, fLong, fMon, dm, dmy, sameDay, when, ago, timeShort, dayKey, dayLabel, vnDayLabel, host, ft, byFt, nk, tt, tx, fhay, catLabel, catKind, inCat, kindTxt, catOfItem, plural, feedAll, findFeed, filmAll, applyFilm, wlFind, festFilms, toast, markFresh, getJSON, settle, applyFeed, scopeReq, logReq, ensureScopeData, ensureLogData, loadFest, homeBlocks, showLoadError, hideLoadError, loadAll, pendingIdx, offerUpdate, applyUpdate, poll, applyAdmin };

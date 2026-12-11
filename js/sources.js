@@ -1,38 +1,10 @@
-// sources.js: Sources & Methodology, Gather log, Saved (export/import backup).
+// sources.js: Sources & Methodology, Gather log, Pipeline health.
 // ES module, loaded by index.html without a build step.
-import { $, G, metaAll, norm, LS, loadErrHTML, D, LANG, VIA, ensureLogData, ensureScopeData, esc, feedAll, findFeed, host, nk, plural, safeUrl, saveBtn, saved, ts, ui, when } from "./state.js";
+import { $, G, norm, LS, loadErrHTML, D, LANG, VIA, ensureLogData, ensureScopeData, esc, feedAll, findFeed, host, nk, plural, safeUrl, ts, ui, when } from "./state.js";
 import { rowHTML } from "./feed.js";
 import { wlNames } from "./watchlist.js";
 import { TIER_LABEL } from "./search.js";
-
-function renderSaved(){
-  var el=$("savedList"),ma=metaAll();
-  $("savedInfo").textContent=saved.length?plural(saved.length,"item","items"):"";
-  $("svq").hidden=$("svMd").hidden=!saved.length;
-  if(!saved.length){$("svTags").innerHTML="";$("svCols").innerHTML="";el.innerHTML='<p class="empty">Nothing saved yet. Tap “☆ Save” on a story to read it later.</p>';return}
-  var tc={};saved.forEach(function(s){((ma[s.kind+":"+s.id]||{}).tags||[]).forEach(function(t){tc[t]=(tc[t]||0)+1})});
-  var tags=Object.keys(tc).sort(function(a,b){return tc[b]-tc[a]||a.localeCompare(b)});
-  if(ui.svtag&&!tc[ui.svtag])ui.svtag="";
-  $("svTags").innerHTML=tags.length?tags.map(function(t){return'<button type="button" class="chip" data-svtag="'+esc(t)+'" aria-pressed="'+(ui.svtag===t)+'">'+esc(t)+'<span class="n">'+tc[t]+"</span></button>"}).join(""):"";
-  // Collections (one project per saved story, in the note's metadata): a filter row above the tags
-  var cc={};saved.forEach(function(s){var c=(ma[s.kind+":"+s.id]||{}).col;if(c)cc[c]=(cc[c]||0)+1});
-  var cols=Object.keys(cc).sort(function(a,b){return a.localeCompare(b)});
-  if(ui.svcol&&!cc[ui.svcol])ui.svcol="";
-  $("svCols").innerHTML=cols.length?'<span class="sv-k">Collections</span>'+cols.map(function(c){return'<button type="button" class="chip" data-svcol="'+esc(c)+'" aria-pressed="'+(ui.svcol===c)+'">'+esc(c)+'<span class="n">'+cc[c]+"</span></button>"}).join(""):"";
-  var q=norm((ui.svq||"").trim());
-  var L=saved.filter(function(s){var m=ma[s.kind+":"+s.id]||{};if(ui.svtag&&(m.tags||[]).indexOf(ui.svtag)<0)return false;if(ui.svcol&&m.col!==ui.svcol)return false;return!q||norm([s.t,s.te,s.s,(s.n||[]).join(" "),m.note,(m.tags||[]).join(" ")].join(" ")).indexOf(q)>-1});
-  if(!L.length){el.innerHTML='<p class="empty">No saved item matches.</p>';return}
-  el.innerHTML=L.map(function(s){
-    var key=s.kind+":"+s.id,m=ma[key]||{},row;
-    // Saved Editor's Picks (section removed): title only, with the button to remove it
-    if(s.kind==="a"){row='<article class="it row wide noimg"><div><h3>'+esc(s.t||"Removed story")+'</h3><div class="meta">'+saveBtn("a",s.id)+"</div></div></article>"}
-    else{var x=findFeed(s.id)||nk({id:s.id,t:s.t,te:s.te,tr:s.tr,u:s.u,s:s.s,k:s.k,m:s.m,p:s.p,at:s.at,n:s.n,gn:s.gn,i:s.i,l:s.l});row=rowHTML(x,true)}
-    var has=m.note||(m.tags||[]).length;
-    var meta='<div class="sv-meta">'+((m.tags||[]).length?'<span class="sv-tags">'+m.tags.map(function(t){return'<button type="button" class="lab" data-svtag="'+esc(t)+'">'+esc(t)+"</button>"}).join("")+"</span>":"")+(m.note?'<p class="sv-note">'+esc(m.note)+"</p>":"")+'<details class="sv-ed"><summary>'+(has||m.col?"Edit note, tags and collection":"Add a note, tags or a collection")+'</summary><form><label>Note<textarea rows="3" maxlength="2000">'+esc(m.note||"")+'</textarea></label><label>Tags <span class="mute">(comma separated)</span><input type="text" maxlength="300" value="'+esc((m.tags||[]).join(", "))+'"></label><label>Collection <span class="mute">(a project name)</span><input type="text" class="sv-col" maxlength="60" list="svColList" value="'+esc(m.col||"")+'"></label><button type="button" class="ghost" data-svmeta="'+esc(key)+'">Save note</button></form></details></div>';
-    if(m.col)meta=meta.replace('<div class="sv-meta">','<div class="sv-meta"><button type="button" class="lab col" data-svcol="'+esc(m.col)+'">'+esc(m.col)+"</button>");
-    return row.replace(/<\/article>$/,meta+"</article>");
-  }).join("")+'<datalist id="svColList">'+cols.map(function(c){return'<option value="'+esc(c)+'">'}).join("")+"</datalist>";
-}
+import { BKS, loadBooks, bookDate } from "./books.js";
 
 /* ---------- sources, log ---------- */
 function checked(v){var t=ts(v);return t?'<td class="tm">'+esc(when(t))+"</td>":'<td class="na">Not yet</td>'}
@@ -77,7 +49,7 @@ function healthChecks(runs,st){
   var today=new Date().toISOString().slice(0,10),full=days.filter(function(d,k){return k>0&&d[0]<today}).map(function(d){return d[1]}).slice(-7).sort(function(a,b){return a-b});
   var usual=full.length>=3?full[Math.floor(full.length/2)]:0,n24=day.reduce(function(n,r){return n+(r.added||0)},0);
   if(covered&&usual>=10&&n24<usual*0.3)add("warn","New stories",n24+" cinematography stories in 24 h; a usual day brings about "+usual+".");
-  else if(covered)add("ok","New stories",n24+" cinematography stories and "+day.reduce(function(n,r){return n+(r.film||0)},0)+" film press stories in 24 h"+(usual?" (usual day: about "+usual+" cinematography stories)":"")+".");
+  else if(covered)add("ok","New stories",n24+" cinematography stories and "+day.reduce(function(n,r){return n+(r.film||0)},0)+" Film News stories in 24 h"+(usual?" (usual day: about "+usual+" cinematography stories)":"")+".");
   // 4. Duplicates: share of gathered items already in the archive, last 6 runs against the 24 h before them
   var rj=runs.filter(function(r){return r.rej&&r.raw}),dup=function(L){var s=0,t=0;L.forEach(function(r){s+=r.rej.seen||0;t+=r.raw});return t?s/t:null};
   var dNow=dup(rj.slice(0,6)),dBefore=dup(rj.slice(6,54));
@@ -128,6 +100,15 @@ function renderHealth(){
     // Owner mode: the full gather log (one row per run) under the summary
     (G.admin?'<details class="grp" data-k="log"><summary><h3>Gather log</h3><span class="n">'+Math.min(96,runs.length)+'<i class="tg" aria-hidden="true"></i></span></summary><div id="gLog" class="runs"></div></details>':"");
   if(G.admin)renderLog();
+  booksHealth();
+}
+// Book catalogue sources (weekly Update Books workflow, data/books.json meta.sources): one compact group
+function booksHealth(){
+  var box=$("healthIn");if(!box||box.querySelector("#bkHealth"))return;
+  if(!BKS.data){if(!BKS.err&&!BKS.loading)loadBooks(function(){if(ui.r.v==="scope")booksHealth()});return}
+  var m=BKS.data.meta||{},S=Array.isArray(m.sources)?m.sources:[],bad=S.filter(function(s){return s.status!=="ok"}).length;
+  var cls={ok:"good",degraded:"rest",error:"bad"};
+  box.insertAdjacentHTML("beforeend",'<details class="grp" id="bkHealth"><summary><h3>Book catalog sources</h3><span class="n">'+(S.length?(bad?bad+" to look at":"all working"):"not run yet")+'<i class="tg" aria-hidden="true"></i></span></summary>'+(S.length?'<p class="sm">Updated weekly'+(m.generatedAt?", last on "+esc(when(m.generatedAt)):"")+" · "+esc(plural(m.totalBooks||0,"book","books"))+(m.rosterSize?" · "+esc(m.dopsScanned+" of "+m.rosterSize+" cinematographers searched as authors this run"):"")+'</p><div class="tbl"><table class="stk"><thead><tr><th>Source</th><th>Status</th><th>Books</th><th>Note</th></tr></thead><tbody>'+S.map(function(s){return"<tr><td>"+esc(s.name)+"</td><td>"+badge(s.status==="ok"?"OK":s.status==="degraded"?"Degraded":"Error",cls[s.status]||"")+'</td><td class="num">'+esc(String(s.count))+"</td><td>"+esc(s.note||"")+"</td></tr>"}).join("")+"</tbody></table></div>":"")+"</details>");
 }
 function renderScope(){
   ensureScopeData();
@@ -138,7 +119,7 @@ function renderScope(){
   var st=D.fstate||{},feeds=st.feeds||{},cfg=st.config||{},rows=[],eng=st.eng||{};
   var FROM={"Danh sách gốc":"source list","Tự bắt gặp":"seen in search results","Source list":"source list","Seen in search results":"seen in search results"};
   // How strictly each source is filtered (cinematography only): every story, stories about the image, gear, or cinematography stories only
-  function scope(core,mode){return core?"cinematography · every story":mode==="craft"?"cinematography · stories about the image":mode==="tech"?"gear & technique":mode==="local"?"Vietnamese press · cinematography stories only":"film press · cinematography stories only"}
+  function scope(core,mode){return core?"cinematography · every story":mode==="craft"?"cinematography · stories about the image":mode==="tech"?"gear & technique":mode==="local"?"Vietnamese press · cinematography stories only":"Film News · cinematography stories only"}
   // Tiers as on the page: 1 cinematography-only and cinematography-craft sources, 2 specialist podcasts and talk
   // channels, 3 film press, automatic feeds and site searches of general outlets, 4 gear and makers
   (cfg.podcasts||[]).forEach(function(p){var h=feeds[p.id];rows.push({tier:p.core?1:2,name:(h&&h.name)||p.name,kind:"Podcast · "+(p.core?scope(true):p.discovered?"found automatically":scope(false,"craft")),h:h,url:h&&h.page,c:p,lim:p.discovered?"Found automatically on Apple Podcasts; episodes need a cinematography term. ":""})});
@@ -187,4 +168,4 @@ function renderLog(){
   }).join("");
 }
 
-export { renderHealth, errType, renderSaved, checked, badge, healthBadge, renderScope, renderLog };
+export { renderHealth, errType, checked, badge, healthBadge, renderScope, renderLog };

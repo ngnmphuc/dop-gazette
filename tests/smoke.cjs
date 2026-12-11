@@ -70,7 +70,7 @@ server.listen(0, async () => {
     await p.click("#adminExit"); await p.waitForTimeout(300);
     check(await p.evaluate(() => !document.querySelector(".admin-el, #addForm, #adminExit")), "Exit removes the owner tools");
     await go("home", 900);
-    for (const r of ["films", "home-cinematography", "home-crafts", "home-reviews", "home-boxoffice", "home-tech", "videos", "latest", "watchlist", "tech", "festivals", "reels", "podcasts", "film", "search", "archive", "saved", "sources", "log", "archive-picks", "story-old", "latest-bts", "latest-projects", "dop-roger-deakins"]) {
+    for (const r of ["films", "home-cinematography", "home-crafts", "home-reviews", "home-boxoffice", "home-tech", "videos", "latest", "watchlist", "tech", "festivals", "reels", "podcasts", "film", "search", "archive", "sources", "log", "archive-picks", "story-old", "latest-bts", "latest-projects", "dop-roger-deakins"]) {
       await go(r);
       const hs = await h1();
       const all = await p.evaluate(() => document.querySelectorAll("h1").length);
@@ -132,14 +132,14 @@ server.listen(0, async () => {
       const d0 = new Date(Date.now() + 7 * 3600000), day = (k) => new Date(d0.getTime() + k * 86400000).toISOString().slice(0, 10);
       const rel = { v: 4, updatedAt: new Date().toISOString(), today: day(0), src: { wts: { ok: true, n: 3 }, bluray: { ok: true, n: 2 } },
         thr: [{ date: day(5), t: "Smoke Theatrical", y: 2026, u: "https://whentostream.com/t-2026/", img: "" }],
-        vod: [{ date: day(1), t: ff, y: 2026, type: "SVOD", on: "Netflix", th: "", u: "https://whentostream.com/x-2026/", img: "" }, { date: day(3), t: "Smoke Digital Film", y: 2026, type: "PVOD", on: "", th: day(-30), u: "https://whentostream.com/y-2026/", img: "" }, { date: day(-2), t: "Smoke Past Film", y: 2026, type: "SVOD", on: "Max", th: "", u: "https://whentostream.com/z-2026/", img: "" }],
+        vod: [{ date: day(1), t: ff, y: 2026, type: "SVOD", on: "Netflix", th: "", u: "https://whentostream.com/x-2026/", img: "" }, { date: day(3), t: "Smoke Digital Film", y: 2026, type: "PVOD", on: "", th: day(-30), u: "https://whentostream.com/y-2026/", img: "" }, { date: day(0).endsWith("-01") ? day(-1) : day(0).slice(0, 8) + "01", t: "Smoke Past Film", y: 2026, type: "SVOD", on: "Max", th: "", u: "https://whentostream.com/z-2026/", img: "" }, { date: day(-40), t: "Smoke Last Month Film", y: 2026, type: "SVOD", on: "Max", th: "", u: "https://whentostream.com/w-2026/", img: "" }],
         disc: [{ date: day(2), t: "Smoke Classic", y: 1975, fmt: ["4K", "Blu-ray"], ed: ["DigiPack"], studio: "Criterion", u: "https://www.blu-ray.com/movies/Smoke-Blu-ray/1/", dop: [wlName, "Not Tracked Person"] }, { date: day(4), t: "Smoke New Film", y: 2026, fmt: ["Blu-ray"], ed: [], studio: "A24", u: "https://www.blu-ray.com/movies/Smoke2-Blu-ray/2/" }] };
       overrides.set("/data/releases.json", JSON.stringify(rel));
       await go("releases", 300); await p.reload(); await p.waitForTimeout(2200);
       check(await p.evaluate(() => document.querySelector('[data-reltab="thr"]')?.getAttribute("aria-pressed") === "true" && /In theaters/.test(document.querySelector("#relBox .rl-k.th")?.textContent || "")), "Releases: opens on In theaters");
       await p.click('[data-reltab="vod"]'); await p.waitForTimeout(300);
-      const r1 = await p.evaluate(() => ({ nav: !!document.querySelector('#navIn a[href="#releases"][aria-current="page"]'), rows: [...document.querySelectorAll("#relBox > .rl-list .rl-t")].map((x) => x.textContent), heads: [...document.querySelectorAll("#relBox .dayh")].map((x) => x.textContent), past: (document.querySelector("#relBox .rl-past summary") || {}).textContent || "", svod: [...document.querySelectorAll("#relBox .rl-k")].map((x) => x.textContent).join("|"), fest: document.querySelectorAll("#relBox a.rl-f").length }));
-      check(r1.nav && r1.rows.length === 2 && /^Tomorrow · /.test(r1.heads[0]) && /last 7 days \(1\)/.test(r1.past) && /Streaming · Netflix/.test(r1.svod) && /Digital \(rent\/buy\)/.test(r1.svod), `Releases: upcoming streaming dates by day, past week folded (${r1.rows.join(" | ")}; ${r1.heads.join(" | ")})`);
+      const r1 = await p.evaluate(() => ({ nav: !!document.querySelector('#navIn a[href="#releases"][aria-current="page"]'), rows: [...document.querySelectorAll("#relBox > .rl-list .rl-t")].map((x) => x.textContent), heads: [...document.querySelectorAll("#relBox .dayh")].map((x) => x.textContent), past: (document.querySelector("#relBox .rl-past h3") || {}).textContent || "", pastRows: [...document.querySelectorAll("#relBox .rl-past .rl-t")].map((x) => x.textContent).join("|"), svod: [...document.querySelectorAll("#relBox .rl-k")].map((x) => x.textContent).join("|"), fest: document.querySelectorAll("#relBox a.rl-f").length }));
+      check(r1.nav && r1.rows.length === 2 && /^Tomorrow · /.test(r1.heads[0]) && (/^Released on VOD since 1 \w+ 1$/.test(r1.past.replace(/\s+/g, " ").trim()) && /Smoke Past Film/.test(r1.pastRows) && !/Last Month/.test(r1.pastRows) || new Date(Date.now() + 7 * 3600000).getUTCDate() === 1) && /Streaming · Netflix/.test(r1.svod) && /Digital \(rent\/buy\)/.test(r1.svod), `Releases: upcoming streaming dates by day, released on VOD this month listed below, not last month's (${r1.rows.join(" | ")}; ${r1.heads.join(" | ")}; ${r1.past})`);
       check(r1.fest >= 1, `Releases: a film of the festival line-ups links its festival ("${ff}")`);
       await p.click('[data-reltab="disc"]'); await p.waitForTimeout(300);
       const r2 = await p.evaluate(() => ({ rows: [...document.querySelectorAll("#relBox > .rl-list .rl-t")].map((x) => x.textContent), k4: document.querySelectorAll("#relBox .rl-k.k4").length }));
@@ -153,48 +153,93 @@ server.listen(0, async () => {
       await p.click('[data-reltab="disc"]'); await p.waitForTimeout(300);
       await p.click('[data-relf="catalog"]'); await p.waitForTimeout(300);
       check(await p.evaluate(() => [...document.querySelectorAll("#relBox > .rl-list .rl-t")].map((x) => x.textContent).join() === "Smoke Classic 1975"), "Releases: the restorations filter keeps older films");
-      // Books tab (11 Dec 2026): upcoming film / cinematography books by month, filters, recent ones folded
-      const ym = (k) => { const x = new Date(Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() + k, 15)); return x.toISOString().slice(0, 7); };
-      const nextY = String(d0.getUTCFullYear() + 1);
-      overrides.set("/data/books.json", JSON.stringify({ v: 1, updatedAt: new Date().toISOString(), today: day(0), src: { google: { ok: true }, openlibrary: { ok: false } },
-        books: [{ date: day(-10), prec: "day", t: "Smoke Recent Book", au: ["R. Author"], pub: "Focal Press", topic: "film", u: "https://books.google.com/r" },
-          { date: day(20), prec: "day", t: "Smoke Light Book", sub: "Lighting for the Camera", au: ["L. Author"], pub: "Routledge", isbn: "9780000000001", topic: "cine", u: "https://books.google.com/l", img: "https://books.google.com/i.jpg" },
-          { date: ym(2), prec: "month", t: "Smoke Cinema Book", au: ["C. Author"], topic: "film", u: "https://openlibrary.org/works/OL1W" },
-          { date: nextY, prec: "year", t: "Smoke Someday Book", au: ["S. Author"], topic: "film", u: "" }] }));
-      await p.click('[data-reltab="books"]'); await p.waitForTimeout(1500);
-      const b1 = await p.evaluate(() => ({ rows: [...document.querySelectorAll("#relBox > .rl-list .rl-t")].map((x) => x.textContent), heads: [...document.querySelectorAll("#relBox .dayh")].map((x) => x.textContent), past: (document.querySelector("#relBox .rl-past summary") || {}).textContent || "", cine: document.querySelectorAll("#relBox > .rl-list .rl-k.k4").length, fail: /Open Library: last update failed/.test(document.getElementById("relBox").textContent), n: (document.querySelector('[data-reltab="books"] .n') || {}).textContent }));
-      check(b1.rows.length === 3 && /^Smoke Light Book/.test(b1.rows[0]) && /date not announced/.test(b1.heads[b1.heads.length - 1]) && /last 60 days \(1\)/.test(b1.past) && b1.cine === 1 && b1.fail && b1.n === "3", `Releases → Books: upcoming by month, year-only last, recent folded, failed source named (${b1.rows.join(" | ")}; ${b1.heads.join(" | ")})`);
-      await p.click('[data-relf="cine"]'); await p.waitForTimeout(300);
-      check(await p.evaluate(() => [...document.querySelectorAll("#relBox > .rl-list .rl-t")].map((x) => x.textContent).join("|").startsWith("Smoke Light Book") && document.querySelectorAll("#relBox > .rl-list .rl-row").length === 1), "Releases → Books: Cinematography filter");
-      overrides.set("/data/books.json", "{bad"); await p.reload(); await p.waitForTimeout(1500); await p.click('[data-reltab="books"]'); await p.waitForTimeout(4500);
-      check(await p.evaluate(() => /book list could not be loaded/.test(document.getElementById("relBox").textContent) && !!document.getElementById("bkRetry")), "Releases → Books: a broken file says so, with Retry");
-      overrides.delete("/data/books.json"); await p.click('[data-reltab="thr"]').catch(() => {}); await p.waitForTimeout(300);
       overrides.set("/data/releases.json", "{bad");
       await p.reload(); await p.waitForTimeout(4500);
       check(await p.evaluate(() => /could not be loaded/.test(document.getElementById("relBox").textContent) && !!document.getElementById("relRetry")), "Releases: a broken file says so, with Retry");
       overrides.delete("/data/releases.json"); await go("home", 300); await p.reload(); await p.waitForTimeout(800);
     }
-    // Awards alerts (6 Dec 2026): an announcement of data/award-alerts.json leads Trending now with its label; with
-    // award alerts on, a new announcement notifies once (Notification stubbed: the test browser shows none)
+    // Books (#books, 11 Dec 2026): top-level tab, two shelves (Published / Coming Soon) with counts, Coming Soon by
+    // month (nearest first), two topics, DoP badges that filter the shelf (#books-dop-<slug>), the DoP menu, publisher
+    // and search filters, 2:3 covers with a typographic jacket for a missing or broken cover; the Watchlist, a DoP page
+    // and Search link to a cinematographer's books; the Releases page without its old Books sub-tab, a broken file
+    // with Retry, no overflow at 375 and 1440 px
     {
-      const L = JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/latest.json"), "utf8")).filter((x) => x.i && !x.old).slice(0, 2);
-      const mk = (key, label) => ({ v: 1, updatedAt: new Date().toISOString() + key, alerts: [{ key, id: "golden-globes", name: "Golden Globes", phase: "nominations", label, first: new Date(Date.now() - 36e5).toISOString(), last: new Date().toISOString(), stories: L.map((x) => ({ id: x.id, t: x.t, s: x.s || "", fz: 0 })) }] });
-      await p.addInitScript(() => { window.__notes = []; class N { constructor(t, o) { window.__notes.push(t + " | " + ((o && o.data && o.data.url) || "")); } close() {} } N.permission = "granted"; N.requestPermission = () => Promise.resolve("granted"); window.Notification = N; });
-      overrides.set("/data/award-alerts.json", JSON.stringify(mk("golden-globes-nominations-smoke1", "Golden Globes · Nominations")));
-      await go("home", 300); await p.reload(); await p.waitForTimeout(2200);
-      const a1 = await p.evaluate(() => ({ k: (document.querySelector("#hero .awk") || {}).textContent || "", id: (document.querySelector("#hero h2 a") || {}).getAttribute?.("href") || "", btn: !document.getElementById("alertBtn").hidden }));
-      check(!a1.k, `Awards alerts no longer pinned atop Trending now ("${a1.k}")`);
-      check(a1.btn, "Award alerts button shows where the browser can notify");
-      await p.click("#alertBtn"); await p.waitForTimeout(400);
-      check(await p.evaluate(() => document.getElementById("alertBtn").getAttribute("aria-pressed") === "true" && window.__notes.length === 0), "Award alerts on: what is already announced does not notify");
-      overrides.set("/data/award-alerts.json", JSON.stringify(mk("bafta-winners-smoke2", "BAFTA · Winners")));
-      await p.reload(); await p.waitForTimeout(2200);
-      let n1 = await p.evaluate(() => window.__notes.slice());
-      await p.reload(); await p.waitForTimeout(2000);
-      const n2 = await p.evaluate(() => window.__notes.slice());
-      check(n1.length === 1 && /^BAFTA · Winners \| #read-/.test(n1[0]) && n2.length === 0, `a new announcement notifies once (${n1.join(" ; ")} / then ${n2.length})`);
-      await p.click("#alertBtn"); await p.waitForTimeout(300);
-      overrides.delete("/data/award-alerts.json"); await p.reload(); await p.waitForTimeout(800);
+      const d0 = new Date(Date.now() + 7 * 3600000), ymd = (k) => new Date(d0.getTime() + k * 86400000).toISOString().slice(0, 10);
+      const ym = (k) => { const x = new Date(Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() + k, 15)); return x.toISOString().slice(0, 7); };
+      const bk = (o) => ({ isbn13: null, subtitle: null, authors: ["A. Author"], publisher: "Focal Press", publishDate: null, shelf: "published", isNew: false, isCanon: false, preorder: false, topics: ["cinematography"], matchedDops: [], description: null, whyItMatters: null, pageCount: null, coverUrl: null, links: [{ label: "Publisher", url: "https://www.routledge.com/x" }], pressLinks: [], sources: ["routledge"], ...o });
+      const books = [bk({ id: "b-later", title: "Smoke Later Book", publishDate: ym(3), shelf: "upcoming", coverUrl: "https://example.invalid/broken-cover.jpg" }),
+        bk({ id: "b-sooner", title: "Smoke Sooner Book", publishDate: ymd(10), shelf: "upcoming", preorder: true, authors: ["Roger A. Deakins"], matchedDops: ["Roger Deakins"], publisher: "Damiani", description: "A long description. ".repeat(20), pressLinks: [{ title: "Review of Smoke Sooner Book", source: "American Cinematographer", url: "https://theasc.com/r", publishedAt: ymd(-2) }] }),
+        bk({ id: "b-tba", title: "Smoke Undated Preorder", shelf: "upcoming", preorder: true, publisher: "MACK", sources: ["mack"], topics: ["filmmaking"] }),
+        bk({ id: "b-new", title: "Smoke New Release", publishDate: ymd(-40), isNew: true, topics: ["filmmaking"], publisher: "Michael Wiese Productions" }),
+        bk({ id: "9780000000001", isbn13: "9780000000001", title: "Smoke Canon Classic", publishDate: "2021-10", isCanon: true, whyItMatters: "A smoke-test canon note.", matchedDops: ["Roger Deakins"], publisher: null })];
+      overrides.set("/data/books.json", JSON.stringify({ meta: { generatedAt: new Date().toISOString(), totalBooks: 5, upcomingCount: 3, publishedCount: 2, newReleasesCount: 1, canonCount: 1, dopBooksCount: 2, rosterSize: 400, dopsScanned: 120, sources: [{ id: "routledge", name: "Routledge / Focal Press", status: "ok", count: 3, note: "" }, { id: "bloomsbury", name: "Bloomsbury / BFI Publishing", status: "error", count: 0, note: "blocked (HTTP 403, bot protection)" }] }, books }));
+      await go("releases", 300); await p.reload(); await p.waitForTimeout(1500);
+      check(await p.evaluate(() => !document.querySelector('[data-reltab="books"]') && document.querySelectorAll("#relBox .rl-tabs .pill").length === 4), "Releases: four tabs, the old Books sub-tab is gone");
+      check(await p.evaluate(() => !!document.querySelector('#navIn a[href="#books"]')), "Books is in the main navigation");
+      await go("books", 1800);
+      const b1 = await p.evaluate(() => ({ h1: (document.querySelector("#v-books h1") || {}).textContent, cards: document.querySelectorAll("#bkList .bk").length, counts: [...document.querySelectorAll("#bkBox .bk-sh [data-bksh]")].map((b) => b.textContent.replace(/\s+/g, " ").trim()), topics: [...document.querySelectorAll("#bkBox [data-bktp]")].map((b) => b.textContent.trim()), jackets: document.querySelectorAll("#bkList .bk-jk").length, why: /smoke-test canon note/.test(document.getElementById("bkList").textContent), dop: [...document.querySelectorAll("#bkList .bk-dop")].map((b) => b.textContent), save: !!document.querySelector("[data-save]") }));
+      check(b1.h1 === "Books" && b1.cards === 2 && b1.counts.join("|") === "Published 2|Coming Soon 3" && b1.topics.join("|") === "All topics|Cinematography|Filmmaking" && b1.jackets >= 2 && b1.why && b1.dop.join() === "DoP: Roger Deakins" && !b1.save, `#books: two shelves with real counts, two topics, DoP badge, jackets, no Save button (${JSON.stringify(b1)})`);
+      await p.click('#bkBox .bk-sh [data-bksh="upcoming"]'); await p.waitForTimeout(300);
+      await p.waitForTimeout(1500);
+      check(await p.evaluate(() => [...document.querySelectorAll("#bkList img")].every((i) => i.complete && i.naturalWidth > 0)), "#books: a broken cover is replaced by the typographic jacket (no broken images)");
+      const b2 = await p.evaluate(() => ({ heads: [...document.querySelectorAll("#bkList .dayh")].map((h) => h.textContent), titles: [...document.querySelectorAll("#bkList .bk-t")].map((h) => h.textContent), tags: [...document.querySelectorAll("#bkList h3 + .bk-grid .bk-t")].map((h) => h.tagName), pre: document.querySelectorAll("#bkList .bk-b.pre").length }));
+      check(b2.titles.join("|") === "Smoke Sooner Book|Smoke Later Book|Smoke Undated Preorder" && b2.heads[b2.heads.length - 1] === "Date not announced" && b2.tags.every((t) => t === "H4") && b2.pre === 3, `#books Coming Soon: by month, nearest first, undated last, h3 months / h4 titles (${b2.heads.join(" | ")}; ${b2.titles.join(" | ")})`);
+      await p.click('#bkBox [data-bktp="filmmaking"]'); await p.waitForTimeout(300);
+      check(await p.evaluate(() => [...document.querySelectorAll("#bkList .bk-t")].map((h) => h.textContent).join("|") === "Smoke Undated Preorder"), "#books: topic filter (Filmmaking)");
+      await p.click('#bkBox [data-bktp=""]'); await p.selectOption("#bkPub", "MACK"); await p.waitForTimeout(300);
+      check(await p.evaluate(() => [...document.querySelectorAll("#bkList .bk-t")].map((h) => h.textContent).join("|") === "Smoke Undated Preorder"), "#books: publisher menu");
+      await p.selectOption("#bkPub", ""); await p.click('#bkBox .bk-sh [data-bksh="published"]'); await p.fill("#bkQ", "9780000000001"); await p.waitForTimeout(400);
+      check(await p.evaluate(() => [...document.querySelectorAll("#bkList .bk-t")].map((h) => h.textContent).join("|") === "Smoke Canon Classic"), "#books: search by ISBN-13");
+      await p.fill("#bkQ", "deakins"); await p.waitForTimeout(400);
+      check(await p.evaluate(() => [...document.querySelectorAll("#bkList .bk-t")].map((h) => h.textContent).join("|") === "Smoke Canon Classic"), "#books: search finds a cinematographer (matchedDops)");
+      await p.fill("#bkQ", ""); await p.waitForTimeout(300);
+      // A DoP badge filters the shelf (with an active filter pill to reset) and the address follows
+      await p.click('#bkList .bk-dop[data-bkdop="roger-deakins"]'); await p.waitForTimeout(300);
+      const b3 = await p.evaluate(() => ({ h: location.hash, titles: [...document.querySelectorAll("#bkList .bk-t")].map((h) => h.textContent), act: (document.querySelector("#bkAct .chip-x") || {}).textContent || "", counts: [...document.querySelectorAll("#bkBox .bk-sh [data-bksh]")].map((b) => b.textContent.replace(/\s+/g, " ").trim()), sel: document.getElementById("bkDop").value }));
+      check(b3.h === "#books-dop-roger-deakins" && b3.titles.join("|") === "Smoke Canon Classic" && /DoP: Roger Deakins/.test(b3.act) && b3.counts.join("|") === "Published 1|Coming Soon 1" && b3.sel === "roger-deakins", `#books: a DoP badge filters the shelf, with a reset pill (${JSON.stringify(b3)})`);
+      await p.click("#bkAct .chip-x"); await p.waitForTimeout(300);
+      check(await p.evaluate(() => location.hash === "#books" && document.querySelectorAll("#bkList .bk").length === 2 && !document.querySelector("#bkAct .chip-x")), "#books: the reset pill clears the DoP filter");
+      await p.selectOption("#bkDop", "roger-deakins"); await p.waitForTimeout(300);
+      check(await p.evaluate(() => [...document.querySelectorAll("#bkList .bk-t")].map((h) => h.textContent).join("|") === "Smoke Canon Classic" && /\(2\)/.test(document.querySelector('#bkDop option[value="roger-deakins"]').textContent)), "#books: Cinematographer (DoP) menu with counts");
+      await p.selectOption("#bkDop", ""); await p.waitForTimeout(200);
+      // Cross-links: the Watchlist, a DoP page and Search
+      await go("watchlist", 3200);
+      const wb = await p.evaluate(() => { const a = document.querySelector('#watchBody a.bk-n[href="#books-dop-roger-deakins"]'); return a ? a.textContent : ""; });
+      check(wb === "2 books", `Watchlist: a cinematographer's book count links to the Books shelf (${wb || "none"})`);
+      await p.evaluate(() => document.querySelector('#watchBody a.bk-n[href="#books-dop-roger-deakins"]').click()); await p.waitForTimeout(800);
+      check(await p.evaluate(() => location.hash === "#books-dop-roger-deakins" && !document.getElementById("v-books").hidden && [...document.querySelectorAll("#bkList .bk-t")].every((h) => /Smoke (Canon Classic|Sooner Book)/.test(h.textContent)) && document.querySelectorAll("#bkList .bk").length >= 1), "Watchlist → Books opens the shelf filtered to that cinematographer");
+      await go("dop-roger-deakins", 1500);
+      check(await p.evaluate(() => { const d = document.querySelector("#v-list .dop-bk"); return !!d && /Books by or about Roger Deakins \(2\)/.test(d.textContent) && !!d.querySelector('a[href="#books-dop-roger-deakins"]'); }), "DoP page: Books by or about this DoP, linking to the filtered shelf");
+      await go("search", 600); await p.fill("#sq", "Roger Deakins"); await p.waitForTimeout(1200);
+      check(await p.evaluate(() => !!document.querySelector('#sxBooks a[href="#books-dop-roger-deakins"]')), "Search: a cinematographer's name shows their books first");
+      await p.fill("#sq", ""); await p.waitForTimeout(300);
+      await go("sources-health", 1500);
+      check(await p.evaluate(() => /Book catalog sources/.test((document.getElementById("bkHealth") || {}).textContent || "") && /blocked \(HTTP 403/.test(document.getElementById("bkHealth").textContent) && /120 of 400 cinematographers/.test(document.getElementById("bkHealth").textContent)), "Pipeline health: Book catalog sources with each source's status and the author sweep");
+      for (const [w, h] of [[375, 812], [1440, 900]]) {
+        const bc = await b.newContext({ serviceWorkers: "block", viewport: { width: w, height: h }, isMobile: w < 700 });
+        await bc.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
+        await bc.route(/\/data\/books\.json/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: overrides.get("/data/books.json") }));
+        const bp = await bc.newPage(); const errs = []; bp.on("pageerror", (e) => errs.push(e.message)); bp.on("console", (m) => { if (m.type() === "error" && !/ERR_|Failed to load resource|net::/.test(m.text())) errs.push(m.text()); });
+        for (const route of ["#books", "#books-dop-roger-deakins"]) {
+          await bp.goto(base + route); await bp.waitForTimeout(2500);
+          const o = await bp.evaluate(() => { const vw = document.documentElement.clientWidth; const wide = [...document.querySelectorAll("#v-books *")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > vw + 1 || r.left < -1) && !e.closest(".chips,.seg"); }).slice(0, 3).map((e) => e.className || e.tagName); return { sw: document.documentElement.scrollWidth, vw, wide, cards: document.querySelectorAll("#bkList .bk").length, broken: [...document.querySelectorAll("#bkList img")].filter((i) => i.complete && !i.naturalWidth).length }; });
+          check(o.cards >= 1 && o.sw <= o.vw + 1 && !o.wide.length && !o.broken && !errs.length, `${w}px ${route}: no horizontal overflow, no broken covers, no console errors (${o.sw}/${o.vw}, ${o.cards} cards${o.wide.length ? "; " + o.wide.join(", ") : ""}${errs.length ? "; " + errs[0] : ""})`);
+        }
+        await bc.close();
+      }
+      overrides.set("/data/books.json", "{bad"); await p.goto(base + "#books"); await p.reload(); await p.waitForTimeout(4500);
+      check(await p.evaluate(() => /book list could not be loaded/.test(document.getElementById("bkBox").textContent) && !!document.getElementById("bkRetry")), "#books: a broken file says so, with Retry");
+      overrides.delete("/data/books.json"); await go("home", 300); await p.reload(); await p.waitForTimeout(800);
+    }
+    // Saved and award alerts were removed (11 Dec 2026): no Saved link, no Save buttons, no Alerts button; #saved
+    // opens Home
+    {
+      await go("home", 1200);
+      const sv = await p.evaluate(() => ({ nav: !!document.querySelector('#navUtil a[href="#saved"]'), save: !!document.querySelector("[data-save]"), alert: !!document.getElementById("alertBtn"), view: !!document.getElementById("v-saved"), trend: !!document.getElementById("trendFilters"), th: (document.getElementById("trendH") || {}).textContent || "" }));
+      check(!sv.nav && !sv.save && !sv.alert && !sv.view, `Saved and award alerts are gone (${JSON.stringify(sv)})`);
+      check(!sv.trend && sv.th === "Trending now", `Trending now: one merged list, no category buttons (${sv.th})`);
+      await go("saved", 800);
+      check(await p.evaluate(() => !document.getElementById("v-home").hidden), "#saved opens Home");
     }
     // Keyboard: Tab reaches the main navigation with a visible focus ring; "/" opens Search
     await go("home", 1000);
@@ -218,19 +263,15 @@ server.listen(0, async () => {
     check(await p.evaluate(() => document.getElementById("sq").value === "lighting" && document.getElementById("sfK").value === "Interview" && /Interview/.test(document.getElementById("sxActive").textContent)), "a #search?… link restores the query and filters");
     await p.goto(base + "#topic-tg-light"); await p.waitForTimeout(1500);
     check(await p.evaluate(() => /^#search\b/.test(location.hash) && document.getElementById("sxHub").hidden && !document.getElementById("sfRt") && !document.getElementById("sfRl")), "old gear/craft hub links open Search; no topic or relevance filters");
-    // Theme: dark by default whatever the system says; the button switches to light and the choice survives a reload
+    // Dark only (11 Dec 2026): no theme button; a light system and an old "light" choice in storage stay dark
     {
       const tc = await b.newContext({ serviceWorkers: "block", viewport: { width: 1280, height: 900 }, colorScheme: "light" });
       await tc.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
+      await tc.addInitScript(() => { try { localStorage.setItem("dopGazette.theme", "light"); } catch (e) {} });
       const tp = await tc.newPage(); watch(tp);
       await tp.goto(base); await tp.waitForTimeout(700);
-      const t0 = await tp.evaluate(() => ({ th: document.documentElement.dataset.theme, bg: getComputedStyle(document.body).backgroundColor, btn: document.getElementById("themeBtn").getAttribute("aria-pressed") }));
-      check(t0.th === "dark" && t0.bg === "rgb(18, 19, 20)" && t0.btn === "true", `dark by default on a light system (${t0.th}, ${t0.bg})`);
-      await tp.click("#themeBtn"); await tp.reload(); await tp.waitForTimeout(500);
-      const t1 = await tp.evaluate(() => ({ th: document.documentElement.dataset.theme, bg: getComputedStyle(document.body).backgroundColor }));
-      check(t1.th === "light" && t1.bg === "rgb(255, 255, 255)", `Light chosen with the button stays after a reload (${t1.th})`);
-      await tp.click("#themeBtn"); await tp.waitForTimeout(200);
-      check(await tp.evaluate(() => document.documentElement.dataset.theme === "dark" && localStorage.getItem("dopGazette.theme") === null), "the button switches back to dark");
+      const t0 = await tp.evaluate(() => ({ th: document.documentElement.dataset.theme, bg: getComputedStyle(document.body).backgroundColor, btn: !!document.getElementById("themeBtn") }));
+      check(t0.th === "dark" && t0.bg === "rgb(18, 19, 20)" && !t0.btn, `dark only: no theme button, dark on a light system and with an old light choice (${t0.th}, ${t0.bg})`);
       await tc.close();
     }
     // Award season (scripts/award-watch.mjs): nominees of a camera prize under way carry their prize in the watchlist,
@@ -305,7 +346,7 @@ server.listen(0, async () => {
     // Navigation: Home, Festivals & Awards, Watchlist, Videos, Podcasts; Home's sub tabs in their order
     await go("home", 900);
     const navs = await p.evaluate(() => ({ nav: [...document.querySelectorAll("#navIn a")].map((a) => a.textContent).join("|"), pills: [...document.querySelectorAll("#homePills a")].map((a) => a.firstChild.textContent).join("|") }));
-    check(navs.nav === "Home|Trending Films|Festivals & Awards|Releases|Watchlist|Videos|Podcasts", `main navigation: ${navs.nav}`);
+    check(navs.nav === "Home|Trending Films|Festivals & Awards|Releases|Books|Watchlist|Videos|Podcasts", `main navigation: ${navs.nav}`);
     check(navs.pills === "Cinematography|Film News|Interviews|BTS|Masterclass|Analysis|Film Projects|Tech|Crafts", `Home sub tabs: ${navs.pills}`);
     // Home front: the cinematography stream only (the film press has its own tab), nothing from other pages
     const hm = await p.evaluate(() => ({ n: document.querySelectorAll("#homeList .it").length, film: !!document.querySelector("#homeList .fzp, #hCraftList .fzp, #hWeekList .fzp"), other: !!document.querySelector("#v-home #festHome, #v-home #wlHome, #v-home #sections, #v-home #rankList") }));
@@ -328,13 +369,9 @@ server.listen(0, async () => {
     const tr = await p.evaluate(() => { const ts = [...document.querySelectorAll("#homeList > .it time")].map((t) => Date.parse(t.getAttribute("datetime") || "") || 0).filter(Boolean); return { top: !document.getElementById("trendHead").hidden && !!document.querySelector("#hero .it"), latest: !document.getElementById("latestH").hidden, ordered: ts.every((v, i) => !i || v <= ts[i - 1] + 6e4) }; });
     check(tr.top && tr.latest, "Home: Trending now on top, Latest news below");
 
-    await p.click('#trendFilters button[data-trend="film"]'); await p.waitForTimeout(120);
-    const filmTrend = await p.evaluate(() => { const bs=[...document.querySelectorAll("#trendFilters button")]; const cards=[...document.querySelectorAll("#hero .it, #subs .it")]; return { active:bs.find(b=>b.getAttribute("aria-pressed")==="true")?.getAttribute("data-trend"), cards:cards.length, onlyFilm:cards.length>0&&cards.every(c=>!!c.querySelector(".fzp")) }; });
-    check(filmTrend.active==="film" && filmTrend.onlyFilm, "Trending: Film News filter shows only Film News cards");
-    await p.click('#trendFilters button[data-trend="cine"]'); await p.waitForTimeout(120);
-    const cineTrend = await p.evaluate(() => { const bs=[...document.querySelectorAll("#trendFilters button")]; const cards=[...document.querySelectorAll("#hero .it, #subs .it")]; return { active:bs.find(b=>b.getAttribute("aria-pressed")==="true")?.getAttribute("data-trend"), cards:cards.length, onlyCine:cards.length>0&&cards.every(c=>!c.querySelector(".fzp")) }; });
-    check(cineTrend.active==="cine" && cineTrend.onlyCine, "Trending: Cinematography filter shows only cinematography cards");
-    await p.click('#trendFilters button[data-trend="all"]'); await p.waitForTimeout(120);
+    // One merged Trending list (11 Dec 2026): no category buttons; cinematography and Film News cards side by side
+    const trM = await p.evaluate(() => ({ btn: !!document.querySelector("#trendFilters,[data-trend]"), h: document.getElementById("trendH").textContent, cards: document.querySelectorAll("#hero .it, #subs .it").length }));
+    check(!trM.btn && trM.h === "Trending now" && trM.cards > 0, `Trending now: one merged list (${trM.h}, ${trM.cards} cards)`);
 
     check(tr.ordered, "Home: latest news newest first by effective time (publication capped at collection)");
     // Low quality (short social prompts, machine-translated local search results) and republisher copies never lead
@@ -355,13 +392,23 @@ server.listen(0, async () => {
       await go("home", 600);
     }
     // Six blocks and no story twice on Home
-    const hb = await p.evaluate(() => { const ids = [...document.querySelectorAll("#v-home a[href^='#read-'], #v-home a[href^='#videos-']")].filter((a) => !a.closest(".trn") && !a.closest(".sp-st") && (a.closest("h2,h3") || a.closest(".latest") || a.classList.contains("vthumb"))).map((a) => [a.closest("article, li"), a.getAttribute("href").replace(/^#(read|videos)-/, "")]).filter((v, i, A) => A.findIndex((w) => w[0] === v[0] && w[1] === v[1]) === i).map((v) => v[1]); const dup = ids.filter((x, i) => ids.indexOf(x) !== i); return { dup: [...new Set(dup)], rule: !document.getElementById("leadRule"), wire: [...document.querySelectorAll("#wireTabs button")].map((b) => b.textContent).join("|"), blocks: ["hCraft", "hSpot", "hWatch"].filter((id) => !document.getElementById(id).hidden) }; });
-    check(hb.dup.length === 0, `Home: no story shown twice${hb.dup.length ? " (" + hb.dup.join(", ") + ")" : ""}`);
-    check(hb.rule && hb.wire === "Cinematography|Film press", `Home: no (i) rule, latest wire tabs (${hb.wire})`);
+    const hb = await p.evaluate(() => { const ids = [...document.querySelectorAll("#v-home a[href^='#read-'], #v-home a[href^='#videos-']")].filter((a) => !a.closest("#homeList") && !a.closest(".trn") && !a.closest(".sp-st") && (a.closest("h2,h3") || a.closest(".latest") || a.classList.contains("vthumb"))).map((a) => [a.closest("article, li"), a.getAttribute("href").replace(/^#(read|videos)-/, "")]).filter((v, i, A) => A.findIndex((w) => w[0] === v[0] && w[1] === v[1]) === i).map((v) => v[1]); const dup = ids.filter((x, i) => ids.indexOf(x) !== i); return { dup: [...new Set(dup)], rule: !document.getElementById("leadRule"), wire: [...document.querySelectorAll("#wireTabs button")].map((b) => b.textContent).join("|"), blocks: ["hCraft", "hSpot", "hWatch"].filter((id) => !document.getElementById(id).hidden) }; });
+    check(hb.dup.length === 0, `Home: no story shown twice in the blocks above Latest news${hb.dup.length ? " (" + hb.dup.join(", ") + ")" : ""}`);
+    // Latest news is the complete list (11 Dec 2026): a story of This week / Craft & technique is listed there too
+    {
+      const pick = await p.evaluate(() => { const a = document.querySelector("#hWeekList a[href^='#read-'], #hCraftList a[href^='#read-']"); return a ? a.getAttribute("href") : ""; });
+      if (pick) {
+        let found = false;
+        for (let i = 0; i < 8 && !found; i++) { found = await p.evaluate((h) => !!document.querySelector('#homeList a[href="' + h + '"]'), pick); if (!found) { const more = await p.$("#homeMore:not([hidden])"); if (!more) break; await more.click(); await p.waitForTimeout(500); } }
+        check(found, `Latest news also lists a story shown in This week / Craft & technique (${pick})`);
+        await go("home", 600);
+      } else check(true, "Latest news completeness: no This week / Craft story in this data", "warning");
+    }
+    check(hb.rule && hb.wire === "Cinematography|Film News", `Home: no (i) rule, latest wire tabs (${hb.wire})`);
     check(hb.blocks.length >= 2, `Home blocks shown: ${hb.blocks.join(", ")}`, "warning");
     await p.click('#wireTabs button[data-wire="film"]'); await p.waitForTimeout(200);
-    check(await p.evaluate(() => { const its = [...document.querySelectorAll("#homeList .it")]; return its.length > 0 && its.every((i) => i.querySelector(".fzp")); }), "Latest wire: Film press shows film press only");
-    check(await p.evaluate(() => !document.querySelector("#homeList details.more-src")), "Film press: no per-outlet cap");
+    check(await p.evaluate(() => { const its = [...document.querySelectorAll("#homeList .it")]; return its.length > 0 && its.every((i) => i.querySelector(".fzp")); }), "Latest wire: Film News shows Film News only");
+    check(await p.evaluate(() => !document.querySelector("#homeList details.more-src")), "Film News: no per-outlet cap");
     await p.click('#wireTabs button[data-wire="cine"]'); await p.waitForTimeout(200);
     for (const c of ["interviews", "cinematography", "tech"]) {
       await go("home-" + c);
@@ -583,8 +630,8 @@ server.listen(0, async () => {
       await go("home", 600);
       check(await p.evaluate(() => !!document.querySelector('head link[rel="alternate"][type="application/rss+xml"][href="feed.xml"]') && !document.querySelector("footer nav, #footLinks")), "RSS linked in the head; the footer has no link list");
     }
-    // No Follow anywhere since 6 Dec 2026 (no button, no "My followed DoPs" filter); names followed before stay in
-    // the backup (followedDops), the backup and the backup reminder
+    // No Follow anywhere since 6 Dec 2026 (no button, no "My followed DoPs" filter); the backup file went with Saved
+    // (11 Dec 2026)
     {
       const fc = await b.newContext({ serviceWorkers: "block", viewport: { width: 1280, height: 900 }, acceptDownloads: true });
       await fc.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
@@ -600,42 +647,6 @@ server.listen(0, async () => {
       check(await f.evaluate(() => !document.querySelector("button.follow")), "a cinematographer's page has no Follow button");
       await f.goto(base + "#home"); await f.waitForTimeout(1200);
       check(await f.evaluate(() => !document.querySelector("button.follow")), "Home (DoP spotlight) has no Follow button");
-      // Export → clear → import: saved stories (and names followed before) come back
-      await f.evaluate(() => localStorage.setItem("dopGazette.saved.v1", JSON.stringify([{ kind: "f", id: "fsmoke00001", t: "Smoke story", savedAt: new Date().toISOString() }])));
-      await f.goto(base + "#saved"); await f.reload(); await f.waitForTimeout(800);
-      // A note and tags on the saved story, then the saved-list search and tag filter
-      await f.click(".sv-ed summary"); await f.fill(".sv-ed textarea", "Smoke note about anamorphic"); await f.fill(".sv-ed input", "lenses, smoke"); await f.click(".sv-ed [data-svmeta]"); await f.waitForTimeout(300);
-      const sv = await f.evaluate(() => ({ note: (document.querySelector(".sv-note") || {}).textContent || "", tags: document.querySelectorAll("#svTags [data-svtag]").length }));
-      check(sv.note.includes("anamorphic") && sv.tags === 2, "Saved: note and tags kept on the item");
-      await f.fill("#svq", "anamorphic"); await f.waitForTimeout(200);
-      check(await f.evaluate(() => document.querySelectorAll("#savedList .it").length === 1), "Saved search finds notes");
-      await f.fill("#svq", "zzzz-nothing"); await f.waitForTimeout(200);
-      check(await f.evaluate(() => /No saved item matches/.test(document.getElementById("savedList").textContent)), "Saved search: no match message");
-      await f.fill("#svq", ""); await f.waitForTimeout(200);
-      const [md] = await Promise.all([f.waitForEvent("download"), f.click("#svMd")]);
-      const mdTxt = fs.readFileSync(await md.path(), "utf8");
-      check(/^# The DoP Gazette: saved stories/.test(mdTxt) && /Smoke story/.test(mdTxt) && /Note: Smoke note/.test(mdTxt) && /Tags: lenses, smoke/.test(mdTxt), "Export as Markdown lists stories, tags and notes");
-      const [dl] = await Promise.all([f.waitForEvent("download"), f.click("#bkExport")]);
-      const bk = JSON.parse(fs.readFileSync(await dl.path(), "utf8"));
-      check(bk.version === 1 && Array.isArray(bk.followedDops) && bk.followedDops.some((x) => x.id === fid) && bk.saved.length === 1 && bk.savedMeta && bk.savedMeta["f:fsmoke00001"], "export includes saved stories, notes and followedDops");
-      await f.evaluate(() => { localStorage.removeItem("dopGazette.saved.v1"); localStorage.removeItem("dopGazette.follow.v1"); localStorage.removeItem("dopGazette.savedMeta.v1"); });
-      await f.reload(); await f.waitForTimeout(800);
-      const tmpBk = path.join(require("os").tmpdir(), "dg-bk-" + process.pid + ".json");
-      fs.writeFileSync(tmpBk, JSON.stringify(bk));
-      await f.setInputFiles("#bkFile", tmpBk); await f.waitForTimeout(600);
-      const back = await f.evaluate(() => ({ s: JSON.parse(localStorage.getItem("dopGazette.saved.v1") || "[]").length, fo: localStorage.getItem("dopGazette.follow.v1") || "", msg: document.getElementById("bkMsg").textContent }));
-      check(back.s === 1 && back.fo.includes(fid) && /Smoke note/.test(await f.evaluate(() => localStorage.getItem("dopGazette.savedMeta.v1") || "")), `import restores saved stories, notes and followed names (${back.msg})`);
-      // An older backup (no followedDops) still imports
-      fs.writeFileSync(tmpBk, JSON.stringify({ app: "The DoP Gazette", version: 1, exportedAt: "2026-11-30T00:00:00Z", saved: [{ kind: "f", id: "fsmoke00002", t: "Older", savedAt: "2026-11-30T00:00:00Z" }], podcastProgress: {} }));
-      await f.setInputFiles("#bkFile", tmpBk); await f.waitForTimeout(600);
-      check(await f.evaluate(() => /^Imported 1 story/.test(document.getElementById("bkMsg").textContent) && JSON.parse(localStorage.getItem("dopGazette.saved.v1")).length === 2), "a backup without followedDops still imports");
-      fs.unlinkSync(tmpBk);
-      // Reminder: 10 or more saved stories, never exported → a bar; Dismiss hides it for good
-      await f.evaluate(() => { localStorage.removeItem("dopGazette.exportedAt"); localStorage.removeItem("dopGazette.backupReminder"); localStorage.setItem("dopGazette.saved.v1", JSON.stringify(Array.from({ length: 10 }, (_, i) => ({ kind: "f", id: "fsmoke100" + String(i).padStart(2, "0"), t: "S" + i, savedAt: new Date().toISOString() })))); });
-      await f.goto(base + "#home"); await f.reload(); await f.waitForTimeout(900);
-      check(await f.evaluate(() => { const r = document.getElementById("bkRemind"); return !!r && /10 saved stories/.test(r.textContent); }), "backup reminder at 10 saved stories");
-      await f.click("#bkRemindX"); await f.reload(); await f.waitForTimeout(900);
-      check(!(await f.$("#bkRemind")), "dismissed reminder stays hidden");
       await fc.close();
     }
     // The page without JavaScript (what crawlers and link previews read): no owner tools, no error sentence, no
@@ -647,8 +658,8 @@ server.listen(0, async () => {
     check(!st.err, "no-JS page: no error sentence in the static page");
     check(st.emptyImg === 0, `no-JS page: no <img> without a source (${st.emptyImg})`);
     check(st.credits, "no-JS page: footer credits and repository link");
-    // Research tools (5 Dec 2026): weekly digest and craft pillars on Home, Saved collections (kept in the backup),
-    // "Save quote to notes" in the reader, and the reader's circuit breaker for Jina Reader (third-party calls fail here)
+    // Research tools (5 Dec 2026): weekly digest and craft pillars on Home, and the reader's circuit breaker for Jina
+    // Reader (third-party calls fail here)
     {
       const rc = await b.newContext({ serviceWorkers: "block", viewport: { width: 1280, height: 900 } });
       await rc.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
@@ -658,30 +669,10 @@ server.listen(0, async () => {
       check(!hw.shown || (hw.week >= 3 && hw.week <= 5), `Home: "This week in cinematography" lists 3–5 stories (${hw.week})`, "warning");
       check(await rp.evaluate(() => { const lead = (document.querySelector("#hero h2 a") || {}).href; return ![...document.querySelectorAll("#hWeekList a")].some((a) => a.href === lead); }), "weekly digest does not repeat the lead story");
       check(hw.pil.length === 0, "Home: no automatic gear-label pillars");
-      // Collections
-      const sid = await rp.evaluate(() => { const a = document.querySelector("#homeList .it [data-save]"); if (a) a.click(); return a ? a.getAttribute("data-save") : ""; });
-      await rp.goto(base + "#saved"); await rp.waitForTimeout(700);
-      const hasRow = await rp.evaluate(() => !!document.querySelector("#savedList .sv-ed"));
-      check(hasRow, "Saved: a saved story has the note / tags / collection form");
-      if (hasRow) {
-        await rp.evaluate(() => { const d = document.querySelector("#savedList .sv-ed"); d.open = true; d.querySelector(".sv-col").value = "Rocky research"; d.querySelector("[data-svmeta]").click(); });
-        await rp.waitForTimeout(300);
-        check(await rp.evaluate(() => !!document.querySelector('#svCols [data-svcol="Rocky research"]') && !!document.querySelector('#savedList .lab.col')), "Saved: collection chip and label appear");
-        check(await rp.evaluate(() => { const m = JSON.parse(localStorage.getItem("dopGazette.savedMeta.v1") || "{}"); return Object.values(m).some((v) => v.col === "Rocky research"); }), "Saved: the collection is stored with the notes (part of the backup)");
-      }
-      // Save quote to notes, then the Jina breaker: three failed reads pause Jina for the session
+      // The Jina breaker: three failed reads pause Jina for the session (Save quote to notes went with Saved)
       const ids = await rp.evaluate(() => [...document.querySelectorAll("#homeList .it :is(h3,h4) a[href^='#read-']")].slice(0, 4).map((a) => a.getAttribute("href")));
       for (let i = 0; i < ids.length; i++) {
         await rp.goto(base + ids[i]); await rp.waitForSelector("#rdBody .rd-text, #rdBody .rd-card", { timeout: 20000 }).catch(() => {});
-        if (i === 0) {
-          const ok = await rp.evaluate(() => { const el = document.querySelector("#rdBody .rd-card-why, #rdBody p"); if (!el) return false; const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); return String(s).trim().length >= 20; });
-          if (ok) {
-            await rp.waitForTimeout(200);
-            const vis = await rp.evaluate(() => { const b = document.getElementById("rdQuote"); return !!b && !b.hidden; });
-            check(vis, "Reader: selecting text shows \"Save quote to notes\"");
-            if (vis) { await rp.click("#rdQuote"); await rp.waitForTimeout(200); check(await rp.evaluate(() => Object.values(JSON.parse(localStorage.getItem("dopGazette.savedMeta.v1") || "{}")).some((v) => /“/.test(v.note || ""))), "Reader: the quote is in the story's notes"); }
-          }
-        }
       }
       if (ids.length >= 3) check(await rp.evaluate(() => { try { const s = JSON.parse(sessionStorage.getItem("dgJinaCB") || "{}"); return !!s.until && s.until > Date.now(); } catch (e) { return false; } }), "Reader: after three failed Jina reads the breaker pauses it");
       await rc.close();
@@ -703,10 +694,10 @@ server.listen(0, async () => {
         const vgo = async (h, w = 1200) => { await vp.goto(base + "#" + h); await vp.waitForTimeout(w); };
         await vgo("home", 1500);
         check(await vp.evaluate(() => { const r = [...document.styleSheets].find((x) => /app\.css/.test(x.href || "")); if (!r) return false; const top = [...r.cssRules].filter((x) => x.selectorText).map((x) => x.selectorText); return [/^\.tfilms\b/, /^\.gen\b/, /\.uplist\b/].every((re) => top.some((t) => re.test(t))); }), `[${width}] late stylesheet rules (.tfilms, .gen, .uplist) are top-level`);
-        check(await vp.evaluate(() => { const bs=[...document.querySelectorAll("#trendFilters button")]; return bs.map((b)=>b.textContent.trim()).join("|")==="All|Cinematography|Film News" && bs[0].getAttribute("aria-pressed")==="true"; }), `[${width}] Trending now has All / Cinematography / Film News filters`);
+        check(await vp.evaluate(() => !document.querySelector("#trendFilters") && document.getElementById("trendH").textContent === "Trending now"), `[${width}] Trending now is one merged list`);
         check(await vp.evaluate(() => [...document.querySelectorAll("#v-home .trn a")].every((a) => getComputedStyle(a).color !== "rgb(0, 0, 238)")), `[${width}] "Also covered by" links are styled`);
         check(await vp.evaluate(() => [...document.querySelectorAll("#v-home .gen")].every((g) => getComputedStyle(g).position === "absolute")), `[${width}] drawn thumbnails are styled`);
-        for (const r of ["home", "films", "festivals", "releases", "watchlist", "videos", "podcasts", "search", "archive", "saved", "sources"]) {
+        for (const r of ["home", "films", "festivals", "releases", "watchlist", "videos", "podcasts", "search", "archive", "books", "sources"]) {
           await vgo(r, r === "films" || r === "festivals" ? 2200 : 1100);
           const bad = await vp.evaluate(() => (document.querySelector("main") || document.body).innerText.match(/.{0,24}\b(undefined|NaN)\b.{0,12}/));
           check(!bad, `[${width}] #${r} prints no undefined/NaN${bad ? " (" + bad[0] + ")" : ""}`);
@@ -808,7 +799,7 @@ server.listen(0, async () => {
     const mc = await b.newContext({ serviceWorkers: "block", viewport: { width: 390, height: 844 }, isMobile: true });
     await mc.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
     const m = await mc.newPage(); watch(m);
-    for (const r of ["home", "latest", "watchlist", "tech", "festivals", "films", "videos", "podcasts", "film", "search", "topic-tg-light", "archive", "saved", "sources", "sources-health"]) {
+    for (const r of ["home", "latest", "watchlist", "tech", "festivals", "films", "videos", "podcasts", "film", "search", "topic-tg-light", "archive", "books", "sources", "sources-health"]) {
       await m.goto(base + "#" + r); await m.waitForTimeout(900);
       const o = await overflow(m);
       check(o.w <= 392 && !o.wide.length, `phone #${r}: no horizontal overflow (${o.w}px${o.wide.length ? "; " + o.wide.join(", ") : ""})`);
@@ -817,7 +808,7 @@ server.listen(0, async () => {
       const xc = await b.newContext({ serviceWorkers: "block", viewport: { width: W, height: 900 }, isMobile: W < 700 });
       await xc.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
       const xp = await xc.newPage(); watch(xp);
-      for (const r of ["home", "videos", "search", "festivals", "films", "sources-health", "saved"]) {
+      for (const r of ["home", "videos", "search", "festivals", "films", "sources-health", "books"]) {
         await xp.goto(base + "#" + r); await xp.waitForTimeout(800);
         const o = await overflow(xp);
         check(o.w <= W + 2 && !o.wide.length, `${W}px #${r}: no horizontal overflow (${o.w}px${o.wide.length ? "; " + o.wide.join(", ") : ""})`);
@@ -848,10 +839,10 @@ server.listen(0, async () => {
         const w = document.querySelector(".util .wrap"), h = () => Math.round(w.getBoundingClientRect().height), r = { base: h() };
         document.getElementById("uRun").textContent = "Last updated 11 hours ago (23:59)"; r.longRun = h();
         document.getElementById("uState").textContent = "Updates delayed"; document.getElementById("uRefresh").hidden = false; r.late = h();
-        document.getElementById("alertBtn").hidden = false; r.alert = h();
+        r.alert = h();
         return r;
       });
-      check(hs.longRun === hs.base && hs.late === hs.base && hs.alert === hs.base, `${W}px top row keeps its height with the longest texts (base ${hs.base}, long ${hs.longRun}, late ${hs.late}, alert ${hs.alert})`);
+      check(hs.longRun === hs.base && hs.late === hs.base && hs.alert === hs.base, `${W}px top row keeps its height with the longest texts (base ${hs.base}, long ${hs.longRun}, late ${hs.late}, final ${hs.alert})`);
       await hc.close();
     }
     // Back from a story returns to the same place in the list (mobile Chrome / Safari do not do it for hash pages):

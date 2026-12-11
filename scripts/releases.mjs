@@ -40,7 +40,7 @@ async function get(url, json) {
 // The current month and the next two, in Vietnam time
 const vn = new Date(NOW + 7 * 3600000);
 const months = [0, 1, 2].map((k) => { const d = new Date(Date.UTC(vn.getUTCFullYear(), vn.getUTCMonth() + k, 1)); return [d.getUTCFullYear(), d.getUTCMonth() + 1]; });
-const today = vn.toISOString().slice(0, 10), from = new Date(NOW - 7 * DAY).toISOString().slice(0, 10), until = new Date(NOW + 100 * DAY).toISOString().slice(0, 10);
+const today = vn.toISOString().slice(0, 10), from = today.slice(0, 8) + "01", until = new Date(NOW + 100 * DAY).toISOString().slice(0, 10);
 const inWindow = (d) => d >= from && d <= until;
 const errs = [];
 

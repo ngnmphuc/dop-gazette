@@ -1,38 +1,373 @@
 {
   "note": "Essential Canon of the Books tab (#books). Title, authors, topics and a one-line note only: ISBN-13, cover, page count and description are looked up by scripts/fetch-books.mjs (Google Books, Open Library) and never typed by hand. An entry the lookups cannot confirm is shown without them.",
   "books": [
-    {"title": "Cinematography: Theory and Practice", "authors": ["Blain Brown"], "topics": ["cinematography-lighting"], "whyItMatters": "A standard course text on image making, lighting, lenses and set procedure.", "canon": true},
-    {"title": "Painting with Light", "authors": ["John Alton"], "topics": ["cinematography-lighting"], "whyItMatters": "A 1949 lighting guide written by a working Hollywood cinematographer.", "canon": true},
-    {"title": "Masters of Light: Conversations with Contemporary Cinematographers", "authors": ["Dennis Schaefer", "Larry Salvato"], "topics": ["interviews-monographs", "cinematography-lighting"], "whyItMatters": "Long interviews with leading cinematographers of the 1970s about how they work.", "canon": true},
-    {"title": "Set Lighting Technician's Handbook", "authors": ["Harry C. Box"], "topics": ["cinematography-lighting", "lenses-tech"], "whyItMatters": "The reference for lighting units, electrics and set practice.", "canon": true},
-    {"title": "The Five C's of Cinematography", "authors": ["Joseph V. Mascelli"], "topics": ["directing-craft", "cinematography-lighting"], "whyItMatters": "Camera angles, continuity, cutting, close-ups and composition.", "canon": true},
-    {"title": "American Cinematographer Manual", "authors": ["American Society of Cinematographers"], "topics": ["lenses-tech"], "whyItMatters": "The ASC's on-set technical reference for cameras, lenses and formats.", "canon": true},
-    {"title": "The Cine Lens Manual", "authors": ["Jay Holben", "Christopher Probst"], "topics": ["lenses-tech"], "whyItMatters": "Cinema lenses explained: optics, history and practice.", "canon": true},
-    {"title": "Reflections: Twenty-One Cinematographers at Work", "authors": ["Benjamin Bergery"], "topics": ["interviews-monographs", "cinematography-lighting"], "whyItMatters": "Cinematographers take apart specific lighting set-ups of their own films.", "canon": true},
-    {"title": "New Cinematographers", "authors": ["Alexander Ballinger"], "topics": ["interviews-monographs"], "whyItMatters": "Case studies of how contemporary cinematographers shot key films.", "canon": true},
-    {"title": "Voice & Vision", "authors": ["Mick Hurbis-Cherrier"], "topics": ["directing-craft"], "whyItMatters": "A full course in narrative film production, from script to finish.", "canon": true},
-    {"title": "Making Movies", "authors": ["Sidney Lumet"], "topics": ["directing-craft"], "whyItMatters": "A director's account of every stage of making a film.", "canon": true},
-    {"title": "Sculpting in Time", "authors": ["Andrei Tarkovsky"], "topics": ["directing-craft"], "whyItMatters": "Tarkovsky on cinema as an art and on his own films.", "canon": true},
-    {"title": "Hitchcock", "authors": ["François Truffaut"], "topics": ["interviews-monographs", "film-history-photobooks"], "whyItMatters": "The Hitchcock/Truffaut interviews, film by film.", "canon": true},
-    {"title": "In the Blink of an Eye", "authors": ["Walter Murch"], "topics": ["directing-craft"], "whyItMatters": "Walter Murch on cutting and why it works.", "canon": true},
-    {"title": "Film Directing Shot by Shot", "authors": ["Steven D. Katz"], "topics": ["directing-craft"], "whyItMatters": "Visualising a script: staging, coverage and storyboards.", "canon": true},
-    {"title": "Motion Picture and Video Lighting", "authors": ["Blain Brown"], "topics": ["cinematography-lighting"], "whyItMatters": "Lighting technique and units for film and video crews.", "canon": true},
-    {"title": "Lighting for Cinematography", "authors": ["David Landau"], "topics": ["cinematography-lighting"], "whyItMatters": "A practical lighting course built around set-ups.", "canon": true},
-    {"title": "The Visual Story", "authors": ["Bruce Block"], "topics": ["directing-craft"], "whyItMatters": "How space, line, tone, colour and movement structure a film's images.", "canon": true},
-    {"title": "Master Shots", "authors": ["Christopher Kenworthy"], "topics": ["directing-craft"], "whyItMatters": "Camera moves and staging patterns, shot by shot.", "canon": true},
-    {"title": "Film Lighting", "authors": ["Kris Malkiewicz"], "topics": ["cinematography-lighting", "interviews-monographs"], "whyItMatters": "Hollywood cinematographers and gaffers talk lighting.", "canon": true},
-    {"title": "Cinematography", "authors": ["Kris Malkiewicz", "M. David Mullen"], "topics": ["cinematography-lighting", "lenses-tech"], "whyItMatters": "A long-running guide to the camera, exposure and lighting.", "canon": true},
-    {"title": "Conversations with Cinematographers", "authors": ["David A. Ellis"], "topics": ["interviews-monographs"], "whyItMatters": "Interviews with cinematographers about their careers and films.", "canon": true},
-    {"title": "The Filmmaker's Eye", "authors": ["Gustavo Mercado"], "topics": ["directing-craft"], "whyItMatters": "Shot composition explained through films and frames.", "canon": true},
-    {"title": "Grammar of the Shot", "authors": ["Roy Thompson", "Christopher J. Bowen"], "topics": ["directing-craft"], "whyItMatters": "The basic shot types and how they are framed and combined.", "canon": true},
-    {"title": "Cinematic Storytelling", "authors": ["Jennifer Van Sijll"], "topics": ["directing-craft"], "whyItMatters": "Film techniques that tell story without dialogue.", "canon": true},
-    {"title": "Notes on the Cinematograph", "authors": ["Robert Bresson"], "topics": ["directing-craft"], "whyItMatters": "Bresson's aphorisms on making films.", "canon": true},
-    {"title": "On Directing Film", "authors": ["David Mamet"], "topics": ["directing-craft"], "whyItMatters": "Mamet's lectures on building a film from shots.", "canon": true},
-    {"title": "Color Correction Handbook", "authors": ["Alexis Van Hurkman"], "topics": ["lenses-tech"], "whyItMatters": "Colour grading technique for film and video.", "canon": true},
-    {"title": "Digital Cinematography", "authors": ["David Stump"], "topics": ["lenses-tech", "cinematography-lighting"], "whyItMatters": "Digital cameras, sensors and workflows for cinematographers.", "canon": true},
-    {"title": "The Camera Assistant's Manual", "authors": ["David E. Elkins"], "topics": ["lenses-tech"], "whyItMatters": "The camera department's procedures and equipment.", "canon": true},
-    {"title": "Film Art: An Introduction", "authors": ["David Bordwell", "Kristin Thompson"], "topics": ["film-history-photobooks"], "whyItMatters": "The standard introduction to film form, style and history.", "canon": true},
-    {"title": "Writing with Light", "authors": ["Vittorio Storaro"], "topics": ["cinematography-lighting", "interviews-monographs"], "whyItMatters": "Vittorio Storaro on light, colour and his films.", "canon": true},
-    {"title": "Every Frame a Rembrandt", "authors": ["Andrew Laszlo"], "topics": ["cinematography-lighting"], "whyItMatters": "A cinematographer on the art and practice of his craft.", "canon": true}
+    {
+      "title": "Cinematography: Theory and Practice",
+      "authors": [
+        "Blain Brown"
+      ],
+      "topics": [
+        "cinematography"
+      ],
+      "whyItMatters": "A standard course text on image making, lighting, lenses and set procedure.",
+      "canon": true
+    },
+    {
+      "title": "Painting with Light",
+      "authors": [
+        "John Alton"
+      ],
+      "topics": [
+        "cinematography"
+      ],
+      "whyItMatters": "A 1949 lighting guide written by a working Hollywood cinematographer.",
+      "canon": true
+    },
+    {
+      "title": "Masters of Light: Conversations with Contemporary Cinematographers",
+      "authors": [
+        "Dennis Schaefer",
+        "Larry Salvato"
+      ],
+      "topics": [
+        "cinematography"
+      ],
+      "whyItMatters": "Long interviews with leading cinematographers of the 1970s about how they work.",
+      "canon": true
+    },
+    {
+      "title": "Set Lighting Technician's Handbook",
+      "authors": [
+        "Harry C. Box"
+      ],
+      "topics": [
+        "cinematography"
+      ],
+      "whyItMatters": "The reference for lighting units, electrics and set practice.",
+      "canon": true
+    },
+    {
+      "title": "The Five C's of Cinematography",
+      "authors": [
+        "Joseph V. Mascelli"
+      ],
+      "topics": [
+        "cinematography"
+      ],
+      "whyItMatters": "Camera angles, continuity, cutting, close-ups and composition.",
+      "canon": true
+    },
+    {
+      "title": "American Cinematographer Manual",
+      "authors": [
+        "American Society of Cinematographers"
+      ],
+      "topics": [
+        "cinematography"
+      ],
+      "whyItMatters": "The ASC's on-set technical reference for cameras, lenses and formats.",
+      "canon": true
+    },
+    {
+      "title": "The Cine Lens Manual",
+      "authors": [
+        "Jay Holben",
+        "Christopher Probst"
+      ],
+      "topics": [
+        "cinematography"
+      ],
+      "whyItMatters": "Cinema lenses explained: optics, history and practice.",
+      "canon": true
+    },
+    {
+      "title": "Reflections: Twenty-One Cinematographers at Work",
+      "authors": [
+        "Benjamin Bergery"
+      ],
+      "topics": [
+        "cinematography"
+      ],
+      "whyItMatters": "Cinematographers take apart specific lighting set-ups of their own films.",
+      "canon": true
+    },
+    {
+      "title": "New Cinematographers",
+      "authors": [
+        "Alexander Ballinger"
+      ],
+      "topics": [
+        "filmmaking"
+      ],
+      "whyItMatters": "Case studies of how contemporary cinematographers shot key films.",
+      "canon": true
+    },
+    {
+      "title": "Voice & Vision",
+      "authors": [
+        "Mick Hurbis-Cherrier"
+      ],
+      "topics": [
+        "filmmaking"
+      ],
+      "whyItMatters": "A full course in narrative film production, from script to finish.",
+      "canon": true
+    },
+    {
+      "title": "Making Movies",
+      "authors": [
+        "Sidney Lumet"
+      ],
+      "topics": [
+        "filmmaking"
+      ],
+      "whyItMatters": "A director's account of every stage of making a film.",
+      "canon": true
+    },
+    {
+      "title": "Sculpting in Time",
+      "authors": [
+        "Andrei Tarkovsky"
+      ],
+      "topics": [
+        "filmmaking"
+      ],
+      "whyItMatters": "Tarkovsky on cinema as an art and on his own films.",
+      "canon": true
+    },
+    {
+      "title": "Hitchcock",
+      "authors": [
+        "François Truffaut"
+      ],
+      "topics": [
+        "filmmaking"
+      ],
+      "whyItMatters": "The Hitchcock/Truffaut interviews, film by film.",
+      "canon": true
+    },
+    {
+      "title": "In the Blink of an Eye",
+      "authors": [
+        "Walter Murch"
+      ],
+      "topics": [
+        "filmmaking"
+      ],
+      "whyItMatters": "Walter Murch on cutting and why it works.",
+      "canon": true
+    },
+    {
+      "title": "Film Directing Shot by Shot",
+      "authors": [
+        "Steven D. Katz"
+      ],
+      "topics": [
+        "filmmaking"
+      ],
+      "whyItMatters": "Visualising a script: staging, coverage and storyboards.",
+      "canon": true
+    },
+    {
+      "title": "Motion Picture and Video Lighting",
+      "authors": [
+        "Blain Brown"
+      ],
+      "topics": [
+        "cinematography"
+      ],
+      "whyItMatters": "Lighting technique and units for film and video crews.",
+      "canon": true
+    },
+    {
+      "title": "Lighting for Cinematography",
+      "authors": [
+        "David Landau"
+      ],
+      "topics": [
+        "cinematography"
+      ],
+      "whyItMatters": "A practical lighting course built around set-ups.",
+      "canon": true
+    },
+    {
+      "title": "The Visual Story",
+      "authors": [
+        "Bruce Block"
+      ],
+      "topics": [
+        "filmmaking"
+      ],
+      "whyItMatters": "How space, line, tone, colour and movement structure a film's images.",
+      "canon": true
+    },
+    {
+      "title": "Master Shots",
+      "authors": [
+        "Christopher Kenworthy"
+      ],
+      "topics": [
+        "filmmaking"
+      ],
+      "whyItMatters": "Camera moves and staging patterns, shot by shot.",
+      "canon": true
+    },
+    {
+      "title": "Film Lighting",
+      "authors": [
+        "Kris Malkiewicz"
+      ],
+      "topics": [
+        "cinematography"
+      ],
+      "whyItMatters": "Hollywood cinematographers and gaffers talk lighting.",
+      "canon": true
+    },
+    {
+      "title": "Cinematography",
+      "authors": [
+        "Kris Malkiewicz",
+        "M. David Mullen"
+      ],
+      "topics": [
+        "cinematography"
+      ],
+      "whyItMatters": "A long-running guide to the camera, exposure and lighting.",
+      "canon": true
+    },
+    {
+      "title": "Conversations with Cinematographers",
+      "authors": [
+        "David A. Ellis"
+      ],
+      "topics": [
+        "filmmaking"
+      ],
+      "whyItMatters": "Interviews with cinematographers about their careers and films.",
+      "canon": true
+    },
+    {
+      "title": "The Filmmaker's Eye",
+      "authors": [
+        "Gustavo Mercado"
+      ],
+      "topics": [
+        "filmmaking"
+      ],
+      "whyItMatters": "Shot composition explained through films and frames.",
+      "canon": true
+    },
+    {
+      "title": "Grammar of the Shot",
+      "authors": [
+        "Roy Thompson",
+        "Christopher J. Bowen"
+      ],
+      "topics": [
+        "filmmaking"
+      ],
+      "whyItMatters": "The basic shot types and how they are framed and combined.",
+      "canon": true
+    },
+    {
+      "title": "Cinematic Storytelling",
+      "authors": [
+        "Jennifer Van Sijll"
+      ],
+      "topics": [
+        "filmmaking"
+      ],
+      "whyItMatters": "Film techniques that tell story without dialogue.",
+      "canon": true
+    },
+    {
+      "title": "Notes on the Cinematograph",
+      "authors": [
+        "Robert Bresson"
+      ],
+      "topics": [
+        "filmmaking"
+      ],
+      "whyItMatters": "Bresson's aphorisms on making films.",
+      "canon": true
+    },
+    {
+      "title": "On Directing Film",
+      "authors": [
+        "David Mamet"
+      ],
+      "topics": [
+        "filmmaking"
+      ],
+      "whyItMatters": "Mamet's lectures on building a film from shots.",
+      "canon": true
+    },
+    {
+      "title": "Color Correction Handbook",
+      "authors": [
+        "Alexis Van Hurkman"
+      ],
+      "topics": [
+        "cinematography"
+      ],
+      "whyItMatters": "Colour grading technique for film and video.",
+      "canon": true
+    },
+    {
+      "title": "Digital Cinematography",
+      "authors": [
+        "David Stump"
+      ],
+      "topics": [
+        "cinematography"
+      ],
+      "whyItMatters": "Digital cameras, sensors and workflows for cinematographers.",
+      "canon": true
+    },
+    {
+      "title": "The Camera Assistant's Manual",
+      "authors": [
+        "David E. Elkins"
+      ],
+      "topics": [
+        "cinematography"
+      ],
+      "whyItMatters": "The camera department's procedures and equipment.",
+      "canon": true
+    },
+    {
+      "title": "Film Art: An Introduction",
+      "authors": [
+        "David Bordwell",
+        "Kristin Thompson"
+      ],
+      "topics": [
+        "filmmaking"
+      ],
+      "whyItMatters": "The standard introduction to film form, style and history.",
+      "canon": true
+    },
+    {
+      "title": "Writing with Light",
+      "authors": [
+        "Vittorio Storaro"
+      ],
+      "topics": [
+        "cinematography"
+      ],
+      "whyItMatters": "Vittorio Storaro on light, colour and his films.",
+      "canon": true
+    },
+    {
+      "title": "Every Frame a Rembrandt",
+      "authors": [
+        "Andrew Laszlo"
+      ],
+      "topics": [
+        "cinematography"
+      ],
+      "whyItMatters": "A cinematographer on the art and practice of his craft.",
+      "canon": true
+    }
   ]
 }

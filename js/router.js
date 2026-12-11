@@ -1,15 +1,16 @@
 // router.js: Page frame (navigation, header) and hash routing: which view shows, inert/hidden on the others, one visible <h1>.
 // ES module, loaded by index.html without a build step.
-import { $, ensureFest, ALL, CATS, D, G, PAGE, PILLS, SEARCH_SVG, VIEWS, ago, catLabel, conn, ensureScopeData, esc, fLong, fWd, feedAll, findFeed, ft, inCat, isPill, loaded, pillLabel, plural, saved, timeShort, ts, tt, ui, when, offTopic, byFt, isSynd } from "./state.js";
+import { $, ensureFest, ALL, CATS, D, G, PAGE, PILLS, SEARCH_SVG, VIEWS, ago, catLabel, conn, ensureScopeData, esc, fLong, fWd, feedAll, findFeed, ft, inCat, isPill, loaded, pillLabel, plural, timeShort, ts, tt, ui, when, offTopic, byFt, isSynd } from "./state.js";
 import { everyAll, readHref, renderHome, renderList, subList } from "./feed.js";
 import { findName } from "./watchlist.js";
 import { renderArchive } from "./archive.js";
 import { loadSearchIndex, renderSearch } from "./search.js";
 import { festList, renderFestival, renderFestivals, renderFilms } from "./festivals.js";
 import { renderReleases } from "./releases.js";
+import { renderBooks } from "./books.js";
 import { renderRead } from "./reader.js";
 import { renderPods, renderReels, rl, rlLeave } from "./media.js";
-import { renderSaved, renderScope } from "./sources.js";
+import { renderScope } from "./sources.js";
 
 
 /* ---------- frame ---------- */
@@ -17,8 +18,7 @@ function catsPresent(){var F=feedAll();return CATS.filter(function(c){return F.s
 // Navigation. Primary row: five pages (Home holds the sub tabs: News, Interviews, BTS, Masterclass, Analysis,
 // Film Projects, Tech); Search and Saved pinned at the right. The Archive opens from Search ("Browse by date");
 // Sources has no link (#sources).
-var NAV=[["home","Home"],["films","Trending Films"],["festivals","Festivals & Awards"],["releases","Releases"],["watchlist","Watchlist"],["videos","Videos"],["podcasts","Podcasts"]];
-var SAVED_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>';
+var NAV=[["home","Home"],["films","Trending Films"],["festivals","Festivals & Awards"],["releases","Releases"],["books","Books"],["watchlist","Watchlist"],["videos","Videos"],["podcasts","Podcasts"]];
 function filmCatLabel(c){return c==="industry"?"Film Industry":catLabel(c)}
 function navKey(){
   var v=ui.r.v;
@@ -27,15 +27,16 @@ function navKey(){
   if(v==="festivals"||v==="festival")return"festivals";
   if(v==="films")return"films";
   if(v==="releases")return"releases";
+  if(v==="books")return"books";
   if(v==="pods")return"podcasts";
-  return{reels:"videos",search:"search",saved:"saved",archive:"archive",scope:"sources"}[v]||"";
+  return{reels:"videos",search:"search",archive:"archive",scope:"sources"}[v]||"";
 }
 function renderNav(){
-  var key=navKey(),sig=key+"#"+saved.length;
+  var key=navKey(),sig=key;
   if(sig===G.navSig)return;
   G.navSig=sig;
   $("navIn").innerHTML=NAV.map(function(n){return'<a href="#'+n[0]+'"'+(key===n[0]?' aria-current="page"':"")+">"+esc(n[1])+"</a>"}).join("");
-  $("navUtil").innerHTML='<a href="#search"'+(key==="search"?' aria-current="page"':"")+' aria-label="Search">'+SEARCH_SVG+'<span class="lbl">Search</span></a><a href="#saved"'+(key==="saved"?' aria-current="page"':"")+' aria-label="'+esc("Saved"+(saved.length?", "+plural(saved.length,"story","stories"):""))+'">'+SAVED_SVG+'<span class="lbl">Saved</span>'+(saved.length?'<span class="cnt">'+(saved.length>99?"99+":saved.length)+"</span>":"")+"</a>";
+  $("navUtil").innerHTML='<a href="#search"'+(key==="search"?' aria-current="page"':"")+' aria-label="Search">'+SEARCH_SVG+'<span class="lbl">Search</span></a>';
 }
 // Home's sub tabs: a link per tab; the one on links back to Home
 var HIDDEN_PILLS=["reviews","boxoffice"];
@@ -112,12 +113,13 @@ function parseHash(){
   if((m=/^latest-(.+)$/.exec(h))){var lp=m[1];return lp==="tech"?{v:"tech",canon:"home-tech"}:isPill(lp)?{v:"latest",p:lp,canon:"home-"+lp}:{v:"home",canon:"home"}}
   if(CATS.some(function(c){return c[0]===h})||/^(photography|art|photo)/.test(h))return{v:"home",canon:"home"};
   if((m=/^dop-(.+)$/.exec(h)))return{v:"dop",p:m[1]};
+  if((m=/^books-dop-(.+)$/.exec(h)))return{v:"books",p:m[1]};
   if((m=/^festival-(.+)$/.exec(h)))return{v:"festival",p:m[1]};
   // The gather log lives in Sources › Pipeline health (old #log / #gather-log links open it there)
   if(h==="sources-health"||h==="health"||h==="pipeline"||h==="log"||h==="gather-log"||h==="nhat-ky")return{v:"scope",p:"health",canon:h==="sources-health"?"":"sources-health"};
   // Editor's Picks were removed: old links open the Archive
   if(h==="picks"||h==="archive-picks")return{v:"archive",canon:"archive"};
-  var simple={releases:"releases",films:"films","trending-films":"films",podcasts:"pods",watchlist:"watch",festivals:"festivals",archive:"archive",saved:"saved",sources:"scope",methodology:"scope",search:"search"};
+  var simple={releases:"releases",books:"books",films:"films","trending-films":"films",podcasts:"pods",watchlist:"watch",festivals:"festivals",archive:"archive",saved:"home",sources:"scope",methodology:"scope",search:"search"};
   return simple[h]?{v:simple[h]}:{v:"home"};
 }
 function viewOf(v){return v==="latest"||v==="tech"||v==="watch"||v==="dop"?"list":v}
@@ -138,15 +140,15 @@ function renderView(){
   else if(v==="festivals")renderFestivals();
   else if(v==="films")renderFilms();
   else if(v==="releases")renderReleases();
+  else if(v==="books")renderBooks();
   else if(v==="festival")renderFestival(r.p);
   else if(v==="read")renderRead(r.p);
   else if(v==="reels")renderReels(r.p);
   else if(v==="pods")renderPods();
   else if(v==="search")renderSearch();
   else if(v==="archive")renderArchive();
-  else if(v==="saved")renderSaved();
   else if(v==="scope")renderScope();
-  var t={home:"",films:"Trending Films",releases:"Releases",latest:"All stories",tech:"Tech",reels:"Videos",pods:"Podcasts",festivals:"Festivals & Awards",search:"Search",archive:"Archive",saved:"Saved",scope:"Sources & Methodology",watch:"Watchlist"}[r.v];
+  var t={home:"",films:"Trending Films",releases:"Releases",books:"Books",latest:"All stories",tech:"Tech",reels:"Videos",pods:"Podcasts",festivals:"Festivals & Awards",search:"Search",archive:"Archive",scope:"Sources & Methodology",watch:"Watchlist"}[r.v];
   if(r.v==="latest"&&r.p)t=pillLabel(r.p);else if(r.v==="dop")t=findName(r.p);else if(r.v==="festival"){var e=festList().filter(function(x){return x.id===r.p})[0];t=e?e.edition:"Festivals & Awards"}else if(r.v==="read"){var fx=findFeed(r.p);t=fx?tt(fx):"Story"}
   document.title=t?t+" · The DoP Gazette":"The DoP Gazette";
 }
@@ -189,4 +191,4 @@ function route(first){
   }
 }
 
-export { catsPresent, NAV, SAVED_SVG, filmCatLabel, navKey, renderNav, pillsHTML, renderTicker, renderChrome, CAT_LEGACY, parseHash, viewOf, renderView, refresh, route };
+export { catsPresent, NAV, filmCatLabel, navKey, renderNav, pillsHTML, renderTicker, renderChrome, CAT_LEGACY, parseHash, viewOf, renderView, refresh, route };

@@ -19,7 +19,6 @@
 <meta name="theme-color" content="#121314">
 <meta name="color-scheme" content="dark light">
 <!-- Dark by default; a reader who chose Light (button in the top bar) keeps it: set before the first paint -->
-<script>try{if(localStorage.getItem("dopGazette.theme")==="light")document.documentElement.setAttribute("data-theme","light")}catch(e){}</script>
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="DoP Gazette">
@@ -45,7 +44,7 @@
 <div class="stripe" aria-hidden="true"></div>
 <div class="util"><div class="wrap">
   <div class="u-l"><b id="uDate"></b><span id="uRun" aria-live="polite"><span class="skel" aria-hidden="true"></span></span><span class="sig" id="uSig" hidden><i class="tally" id="lamp" aria-hidden="true"></i><span id="uState"></span><button type="button" class="u-ref" id="uRefresh" hidden>Refresh</button></span><span class="u-hide" id="uCount"></span></div>
-  <div class="u-r" role="toolbar" aria-label="Site controls"><button id="alertBtn" class="thm" type="button" aria-pressed="false" aria-label="Award alerts: off" hidden>Alerts: off</button><button id="themeBtn" class="thm" type="button" aria-pressed="true" title="Switch between dark and light">Dark</button><button id="install" class="btn" type="button" hidden>Install app</button></div>
+  <div class="u-r" role="toolbar" aria-label="Site controls"><button id="install" class="btn" type="button" hidden>Install app</button></div>
 </div></div>
 <header class="wrap brandrow">
   <a class="logo" href="#home" aria-label="The DoP Gazette, home"><b>DoP</b><span>Gazette</span></a>
@@ -59,7 +58,7 @@
   <section class="view" id="v-home" aria-labelledby="homeH1">
     <h1 class="vh" id="homeH1" data-h1>The DoP Gazette: cinematography and film news</h1>
     <nav class="pills" id="homePills" aria-label="Home sections"></nav>
-    <div class="trend-head" id="trendHead" hidden><h2 class="box-h hsec" id="trendH">Trending in Film News &amp; Cinematography</h2><div class="seg trend-filters" id="trendFilters" role="group" aria-label="Trending now: category"><button type="button" data-trend="all" aria-pressed="true">All</button><button type="button" data-trend="cine" aria-pressed="false">Cinematography</button><button type="button" data-trend="film" aria-pressed="false">Film News</button></div></div>
+    <div class="trend-head" id="trendHead" hidden><h2 class="box-h hsec" id="trendH">Trending now</h2></div>
     <div class="top home-top"><div><div id="hero"></div><div class="subs" id="subs"></div></div></div>
     <!-- Desktop (≥1024 px): main column (Craft & technique, Latest news) and a sticky rail (This week, DoP spotlight,
          Watch & listen). Narrower: one column in the order of the blocks (CSS order) -->
@@ -122,6 +121,12 @@
     <div id="relBox" style="max-width:900px"></div>
   </section>
 
+  <section class="view" id="v-books" hidden inert>
+    <div class="pagehead"><h2 data-h1>Books</h2><span id="bkSub"></span></div>
+    <h2 class="vh">Cinematography and film books</h2>
+    <div id="bkBox"></div>
+  </section>
+
   <section class="view" id="v-festivals" hidden inert>
     <div class="pagehead"><h2 data-h1>Festivals &amp; Awards</h2><span id="festSub"></span></div>
     <div class="chips" id="festTier" aria-label="Feature film or television"></div>
@@ -166,6 +171,7 @@
     </div></details>
     <div class="sx-active" id="sxActive"></div>
     <p class="sub2 sx-cov" id="searchNote" role="status"></p>
+    <div id="sxBooks"></div>
     <div id="searchBody"></div>
   </section>
 
@@ -177,16 +183,6 @@
     </div>
     <div id="archiveNav"></div>
     <div id="archiveList"></div>
-  </section>
-
-  <section class="view" id="v-saved" hidden inert>
-    <div class="pagehead"><h2 data-h1>Saved</h2><span id="savedInfo"></span></div>
-    <p class="sub2">Saved on this device.</p>
-    <div class="bk"><button type="button" class="ghost" id="bkExport">Export backup</button><label class="ghost" for="bkFile">Import backup</label><input type="file" id="bkFile" accept="application/json,.json" class="vh"><button type="button" class="ghost" id="svMd">Export as Markdown</button><span class="msg" id="bkMsg" role="status" hidden></span></div>
-    <input id="svq" class="search" type="search" placeholder="Search saved stories, notes and tags…" aria-label="Search saved stories" autocomplete="off">
-    <div class="chips" id="svCols" role="group" aria-label="Filter by collection"></div>
-    <div class="chips" id="svTags" role="group" aria-label="Filter by tag"></div>
-    <div id="savedList"></div>
   </section>
 
   <section class="view" id="v-scope" hidden inert>

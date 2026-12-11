@@ -1,6 +1,6 @@
 // Accessibility test of a built site (CI deploy job; locally after npm i --no-save axe-core@4.10.2):
 //   node tests/a11y.cjs <site dir>
-// Runs axe-core (WCAG 2 A and AA rules) on the main pages in the dark theme (the default) and the light one, on a
+// Runs axe-core (WCAG 2 A and AA rules) on the main pages in the dark theme (the only one since 11 Dec 2026), on a
 // phone and a desktop. Fails on any "serious" or "critical" violation (contrast, invalid ARIA values, names of
 // controls…); "moderate" and "minor" ones are printed only.
 const http = require("http"), fs = require("fs"), path = require("path");
@@ -14,16 +14,15 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { "content-type": TYPES[path.extname(p)] || "application/octet-stream" });
   fs.createReadStream(p).pipe(res);
 });
-const ROUTES = ["home", "home-news", "films", "festivals", "releases", "watchlist", "videos", "podcasts", "search?q=light", "sources-health", "saved"];
+const ROUTES = ["home", "home-news", "films", "festivals", "releases", "books", "watchlist", "videos", "podcasts", "search?q=light", "sources-health", "books-dop-roger-deakins"];
 const fails = [];
 (async () => {
   await new Promise((r) => server.listen(0, r));
   const base = "http://127.0.0.1:" + server.address().port + "/";
   const b = await chromium.launch();
-  for (const theme of ["dark", "light"]) for (const W of [390, 1280]) {
+  for (const theme of ["dark"]) for (const W of [390, 1280]) {
     const ctx = await b.newContext({ viewport: { width: W, height: 900 }, isMobile: W < 700, serviceWorkers: "block" });
     await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
-    if (theme === "light") await ctx.addInitScript(() => { try { localStorage.setItem("dopGazette.theme", "light"); } catch {} });
     const p = await ctx.newPage();
     await p.goto(base); await p.waitForTimeout(1800);
     for (const r of ROUTES) {

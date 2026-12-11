@@ -64,7 +64,7 @@ jobs:
   deploy:
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25 # the full test gate (smoke, a11y, pipeline, books…) plus the live check passed 15 min on 11 Dec 2026
     steps:
       - uses: actions/checkout@v5
         with:
@@ -94,6 +94,8 @@ jobs:
         run: node tests/test-award-watch.mjs
       - name: Release calendar test
         run: node tests/test-releases.mjs
+      - name: Books test (catalogue pipeline against a mock of every source, validation)
+        run: node tests/test-books.mjs
       - name: Awards alerts test
         run: node tests/test-alerts.mjs
       - name: Data audit test (index drift, dangling search entries, duplicates are detected)

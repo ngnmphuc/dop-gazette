@@ -5,6 +5,7 @@ import { rowHTML } from "./feed.js";
 import { dedupeSearchRows, dedupeStories } from "./dedupe.js";
 import { wlNames } from "./watchlist.js";
 import { dopLinks, fShort, genreHTML, posterHTML } from "./festivals.js";
+import { booksForQuery } from "./books.js";
 
 
 /* ---------- search, archive, saved ---------- */
@@ -142,6 +143,8 @@ function renderSearch(){
   if(hub){var hc={};pool.forEach(function(e){(e.rt||[]).forEach(function(k){hc["rt:"+k]=(hc["rt:"+k]||0)+1});(e.tg||[]).forEach(function(k){hc["tg:"+k]=(hc["tg:"+k]||0)+1})});
     $("sxHub").innerHTML='<p class="hub-k">Gear &amp; craft hub · every story in the archive labelled <b>'+esc(topicLabel(hub))+'</b> (labels are automatic: check the source)</p>'+[["Craft topics",RESEARCH.map(function(r){return"rt:"+r[0]})],["Gear",TECH_TAGS.filter(function(t){return t[0]!=="dop"}).map(function(t){return"tg:"+t[0]})]].map(function(g){var ks=g[1].filter(function(k){return hc[k]});return ks.length?'<nav class="hub-tags" aria-label="'+g[0]+'"><span class="hub-g">'+g[0]+"</span>"+ks.map(function(k){var a=k.split(":");return'<a class="lab'+(k===hub?" on":"")+'" href="#topic-'+a[0]+"-"+a[1]+'"'+(k===hub?' aria-current="page"':"")+">"+esc(topicLabel(k))+' <span class="n">'+hc[k]+"</span></a>"}).join("")+"</nav>":""}).join("")}
   sxSync();
+  // A cinematographer's name: their books first (data/books.json loads when a name is typed; drawn again then)
+  $("sxBooks").innerHTML=terms.length?booksForQuery(ui.qRaw,function(){if(ui.r&&ui.r.v==="search")renderSearch()}):"";
   if(!active){$("searchCount").textContent="";$("searchBody").innerHTML='<p class="empty">Type a cinematographer, director, film, technique or source, or pick a filter to browse the archive by type, topic, language or source. Use "quotes" for an exact phrase.</p>';return}
   var since=f.when?Date.now()-{"7":7,"30":30,"365":365}[f.when]*864e5:0;
   var R=[],need=terms.length,close=false,offN=0;

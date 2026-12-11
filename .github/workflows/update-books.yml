@@ -40,6 +40,7 @@ jobs:
         run: |
           git fetch -q origin data
           git archive FETCH_HEAD data/feed/days data/film/days data/books.json 2>/dev/null | tar -x || git archive FETCH_HEAD data/feed/days | tar -x
+          git archive FETCH_HEAD data/books-state.json 2>/dev/null | tar -x || echo "no author cursor yet (data/books-state.json)"
           ls data/books.json 2>/dev/null && node -e 'const m=require("./data/books.json").meta;console.log("previous:",m?m.generatedAt+" · "+m.totalBooks+" books":"older format")' || echo "no previous catalogue"
       - name: Skip the second Monday run when this week's catalogue exists
         id: fresh
@@ -51,8 +52,10 @@ jobs:
           GOOGLE_BOOKS_KEY: ${{ secrets.GOOGLE_BOOKS_KEY }}
           DEBUG: ${{ inputs.debug && '--debug' || '' }}
         run: |
-          node scripts/fetch-books.mjs $DEBUG | tee books.log
+          # A catalogue the guard refused keeps the previous file, but the run goes red (tee would hide the exit code)
+          set +e; node scripts/fetch-books.mjs $DEBUG | tee books.log; rc=${PIPESTATUS[0]}; set -e
           { echo "### Books"; echo '```'; cat books.log | grep -v '^   ·' | tail -40; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $rc
       - name: Validate
         if: steps.fresh.outputs.skip != '1'
         run: node scripts/validate-books.mjs data/books.json
