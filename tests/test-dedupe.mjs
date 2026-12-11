@@ -43,6 +43,15 @@ const s = (id, title, domain, extra = {}) => ({ id, t: title, s: domain, d: doma
   const R = dedupeSearchRows(L);
   check(R.length === 2 && R.some((x) => x.e.id === "a") && R.some((x) => x.e.id === "c"),
     "Search keeps one result per verified duplicate cluster");
+
+  const indexed = dedupeSearchRows([
+    { e: s("rep", "The same exact story headline", "variety.com", { dup: "rep" }) },
+    { e: s("copy", "The same exact story headline", "deadline.com", { dup: "rep" }) },
+    { e: s("other", "A separate story headline", "indiewire.com") },
+  ]);
+  check(indexed.length === 2 && indexed.some((x) => x.e.id === "rep") && indexed.some((x) => x.e.id === "other"),
+    "Search removes indexed copies while keeping their canonical result");
+
 }
 console.log(fail ? `Dedup UI: ${fail} of ${total} failures` : `Dedup UI: all ${total} passed`);
 process.exit(fail ? 1 : 0);
