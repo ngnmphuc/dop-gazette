@@ -67,40 +67,21 @@ for (const item of [...(CFG.feeds || []), ...(CFG.siteSearches || []), ...(CFG.p
   try { if (raw) coreDomains.add(new URL(raw).hostname.replace(/^(www|m|amp)\./,"").toLowerCase()); } catch {}
   if (item.domain) coreDomains.add(String(item.domain).toLowerCase().replace(/^www\./,""));
 }
-const PURE_CINE_DOMAINS = /(^|\.)(theasc\.com|ascmag\.com|britishcinematographer\.co\.uk|camerimage\.pl|teamdeakins\.com|filmanddigitaltimes\.com)$/i;
-const GUILDS = /\b(?:ASC|BSC|CSC|AFC|ACS|ISC|KSC|JSC|BVK|AIC|AEC|DFF|SASC|IMAGO)\b/;
-const CRAFT = /\b(?:cinematograph\w*|director of photography|\bDoP\b|\bDP\b|lighting|lenses?|anamorphic|35mm|65mm|color grading|colour grading|camera movement|virtual production|unreal engine|LED volume|gaffer|key grip|film stock|shooting on film|camera department|cinematographers?)\b/i;
-const HARD = [
-  ["crypto-promo", /\b(?:crypto(?:currency)?|bitcoin|ethereum|token presale|nft drop)\b.{0,55}\b(?:sponsor(?:ed)?|promo(?:tion)?|giveaway|sign up|bonus|deal)\b/i],
-  ["betting-promo", /\b(?:sportsbook|betting|casino|odds boost|stake now|bet now)\b/i],
-  ["coupon-deal", /\b(?:coupon code|promo code|discount code|flash sale|save \d+%|\d+% off|clearance deal|gift guide|shopping deals?)\b/i],
-  ["pure-dating-gossip", /\b(?:dating|relationship status|breakup|cheating|scandal|affair)\b/i],
-  ["click-listicle", /^(?:\s*\d+\s+)?(?:best|worst|top|most|least)\b|\b\d+ (?:best|worst|reasons|things) to\b/i],
-  ["explicit-product-ad", /\b(?:sponsored|advertorial|paid partnership|buy now|shop now|limited time offer)\b/i],
-];
-const CONTEXT = [
-  ["sport", /\b(?:match recap|match report|league table|standings|scores?|fixtures?|transfer window|playoffs?|championship game|race results?)\b/i],
-  ["music", /\b(?:new single|new album|tour dates?|concert review|record label|music chart|grammy nominations?)\b/i],
-  ["gaming", /\b(?:video game review|gameplay|game walkthrough|gaming news|esports|console release|game patch|game update)\b/i],
-  ["politics", /\b(?:election campaign|parliamentary vote|political party|government policy|presidential campaign)\b/i],
-  ["reality-variety", /\b(?:reality tv|reality show|variety show|talk show|game show|unscripted series|dating show)\b/i],
-];
-const NEGATIVE_PATH = /\/(?:gaming|games|sports|music|lifestyle|shopping|deals|coupons|reality-tv|celebrity|gossip|horoscope)(?:\/|$)/i;
-const POSITIVE_PATH = /\/(?:cinematography|craft|artisans|camera|lighting|lenses|below-the-line)(?:\/|$)/i;
+const RULES_V4 = read("config/filter-v4.json", {});
+const compileRule = (pattern, flags = "i") => new RegExp(pattern, flags);
+const PURE_CINE_DOMAINS = compileRule(RULES_V4.pureCinematographySourceDomains || "(?!)", "i");
+const GUILDS = compileRule(RULES_V4.guildAcronyms || "(?!)", "i");
+const CRAFT = compileRule(RULES_V4.craftTerms || "(?!)", "i");
+const HARD = (RULES_V4.hardExclusions || []).map((rule) => [rule.id, compileRule(rule.pattern, "i")]);
+const CONTEXT = (RULES_V4.contextSensitiveExclusions || []).map((rule) => [rule.id, compileRule(rule.pattern, "i")]);
+const NEGATIVE_PATH = compileRule(RULES_V4.negativeUrlPath || "(?!)", "i");
+const POSITIVE_PATH = compileRule(RULES_V4.positiveUrlPath || "(?!)", "i");
 function hostAndPath(url) { try { const u = new URL(url); return { host:u.hostname.toLowerCase().replace(/^www\./,""), path:u.pathname.toLowerCase() }; } catch { return {host:"",path:""}; } }
 function isPureSource(host, tier) {
   return tier === "core" || coreDomains.has(host) || PURE_CINE_DOMAINS.test(host);
 }
-const CRAFT_SIGNAL_PATTERNS = [
-  /\bcinematograph\w*|director of photography|\bDoP\b|\bDP\b/i,
-  /\blight(?:ing|ed)?\b|gaffer|key grip|electrics/i,
-  /\blens(?:es|ing)?\b|anamorphic|focal length|optics/i,
-  /\bcamera movement|blocking|composition|framing|camera department/i,
-  /\b35mm|16mm|65mm|70mm|film stock|shooting on film/i,
-  /\bcolor grading|colour grading|exposure|dynamic range|contrast ratio/i,
-  /\bvirtual production|LED volume|motion control|steadicam|dolly/i
-];
-const CINEMA_CONTEXT = /\b(cinematograph\w*|director of photography|\bDoP\b|\bDP\b|Ang Lee|Hou Hsiao-hsien|Golden Horse|film festival|film|cinema|movie|camera|\bASC\b|\bBSC\b)\b|攝影師|攝影指導|電影|电影|李安/u;
+const CRAFT_SIGNAL_PATTERNS = (RULES_V4.craftSignalPatterns || []).map((pattern) => compileRule(pattern, "i"));
+const CINEMA_CONTEXT = compileRule(RULES_V4.cinemaContext || "(?!)", "iu");
 export function extractCanonicalEntities(input = {}) {
   const title = String(input.title || input.t || "");
   const lead = String(input.leadText || input.contentSignals?.leadText || input.description || input.desc || "");
