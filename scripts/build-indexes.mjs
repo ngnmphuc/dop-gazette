@@ -220,7 +220,7 @@ export async function buildIndexes({ full = false } = {}) {
     // data/feed/topics.json: archive-wide story counts per gear tag and craft topic (Home's craft pillars, hubs)
     const tg = {}, rt = {};
     let total = 0;
-    for (const m of Object.values(months)) for (const e of m.values()) { if (e.off || e.dup) continue; total++; for (const k of e.tg || []) tg[k] = (tg[k] || 0) + 1; for (const k of e.rt || []) rt[k] = (rt[k] || 0) + 1; }
+    for (const m of Object.values(months)) for (const e of m.values()) { if (e.off || (e.dup && e.dup !== e.id)) continue; total++; for (const k of e.tg || []) tg[k] = (tg[k] || 0) + 1; for (const k of e.rt || []) rt[k] = (rt[k] || 0) + 1; }
     if (await writeIfChanged(path.join(FEED, "topics.json"), { v: 1, total, tg, rt })) changed++;
   }
   await writeIfChanged(CACHE, newCache);
