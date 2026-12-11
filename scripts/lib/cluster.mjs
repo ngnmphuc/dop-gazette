@@ -140,9 +140,12 @@ function sameStory(a, b) {
   const sharedFilm = a.q.some((q) => b.q.includes(q) || b.ents.has(q)) || b.q.some((q) => a.ents.has(q)) || sharedQuotedFilm;
   const quotedTitles = new Set([...a.q, ...b.q]);
   const quoteWords = new Set([...a.q, ...b.q].flatMap((q) => q.split(" ")));
-  const awardName = /(grimae|golden globes?|golden horse|blue dragon|baeksang|academy awards?|oscars?|asc awards?|bsc awards?|bafta|emmy|bifa|spirit awards?|gotham|critics'? choice|camerimage|deutscher kamer|prix cst|cesar|goya|david di donatello)/i;
+  const isAwardEntity = (value) => {
+    const name = normalizeEntityName(value);
+    return AWARD_BODIES.some(([, aliases]) => aliases.some((alias) => alias && (name.includes(alias) || alias.includes(name))));
+  };
   const sharedPeople = [...a.personIds].some((id) => b.personIds.has(id)) ||
-    [...a.ents].some((e) => b.ents.has(e) && !ENTITY_STOP.has(e) && !quoteWords.has(e) && !quotedTitles.has(e) && ![...quotedTitles].some((q) => q.includes(e) || e.includes(q)) && !awardName.test(e));
+    [...a.ents].some((e) => b.ents.has(e) && !ENTITY_STOP.has(e) && !quoteWords.has(e) && !quotedTitles.has(e) && ![...quotedTitles].some((q) => q.includes(e) || e.includes(q)) && !isAwardEntity(e));
   if (a.awardBodies.size || b.awardBodies.size) {
     if (!a.awardBodies.size && !b.awardBodies.size) return false;
     if (a.awardBodies.size && b.awardBodies.size && ![...a.awardBodies].some((id) => b.awardBodies.has(id))) return false;
@@ -161,8 +164,8 @@ function sameStory(a, b) {
   const { shared, jaccard } = overlap(a.words, b.words);
   const sharedQuote = a.q.some((q) => b.q.includes(q));
   const sharedEntity = [...a.ents].some((e) => b.ents.has(e));
-  const sharedPerson = [...a.ents].some((e) => b.ents.has(e) &&
-    !/(grimae|golden globes?|academy awards?|oscars?|critics'? choice|baftas?|emmys?|spirit awards?|gotham awards?|camerimage|asc awards?|bsc awards?|afc awards?|cinematographers?|camera directors?|jury|judges?)/i.test(e));
+  const sharedPerson = [...a.ents].some((e) => b.ents.has(e) && !isAwardEntity(e) &&
+    !/(cinematographers?|camera directors?|jury|judges?)/i.test(e));
   const sharedEvent = [...a.ev].some((e) => b.ev.has(e));
   const sharedAwardsBody = [...a.awardBodies].some((e) => b.awardBodies.has(e));
   const coverage = Math.min(a.words.length, b.words.length) ? shared.length / Math.min(a.words.length, b.words.length) : 0;
