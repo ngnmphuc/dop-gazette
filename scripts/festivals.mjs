@@ -119,7 +119,9 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     const ed = {
       id: f.id, name: f.name, short: f.short, country: f.country, focus: f.focus || undefined, tier: f.tier || undefined, kind: f.kind || undefined, media: f.media || undefined, indie: f.indie || undefined,
       edition: e.title, year: y, url: wpUrl(e.title), qid: e.qid,
-      start: dates?.start || "", end: dates?.end || "", site: "",
+      // No dates in the infobox (BIFA 2026): the checked dates of config/festivals.json ("dates", with "datesSrc").
+      // Without them an ended edition had no date and sank to the end of the line-ups (11 Dec 2026).
+      start: dates?.start || (f.dates && f.dates[y] ? f.dates[y][0] : ""), end: dates?.end || (f.dates && f.dates[y] ? f.dates[y][1] : ""), site: "",
       prize: f.prize, sections: [], films: [], cine: [], winners: [],
     };
 

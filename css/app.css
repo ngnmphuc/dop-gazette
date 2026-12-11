@@ -950,3 +950,8 @@ table.stk td:empty{display:none}
 /* Stories already opened in this browser: the headline in the muted colour */
 .it.seen h2 a,.it.seen h3 a,.it.seen h4 a{color:var(--mute)}
 
+/* Releases → Books (11 Dec 2026): small cover beside the title */
+.rl-row.bk{display:flex;gap:12px;align-items:flex-start}
+.bk-c{flex:none;width:46px;height:68px;object-fit:cover;border:1px solid var(--line);border-radius:2px;background:var(--bg2)}
+.bk-b{min-width:0;flex:1}
+.bk-s{display:block;font:400 13.5px/1.35 var(--f-body);color:var(--mute);margin-top:2px}

@@ -153,6 +153,22 @@ server.listen(0, async () => {
       await p.click('[data-reltab="disc"]'); await p.waitForTimeout(300);
       await p.click('[data-relf="catalog"]'); await p.waitForTimeout(300);
       check(await p.evaluate(() => [...document.querySelectorAll("#relBox > .rl-list .rl-t")].map((x) => x.textContent).join() === "Smoke Classic 1975"), "Releases: the restorations filter keeps older films");
+      // Books tab (11 Dec 2026): upcoming film / cinematography books by month, filters, recent ones folded
+      const ym = (k) => { const x = new Date(Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() + k, 15)); return x.toISOString().slice(0, 7); };
+      const nextY = String(d0.getUTCFullYear() + 1);
+      overrides.set("/data/books.json", JSON.stringify({ v: 1, updatedAt: new Date().toISOString(), today: day(0), src: { google: { ok: true }, openlibrary: { ok: false } },
+        books: [{ date: day(-10), prec: "day", t: "Smoke Recent Book", au: ["R. Author"], pub: "Focal Press", topic: "film", u: "https://books.google.com/r" },
+          { date: day(20), prec: "day", t: "Smoke Light Book", sub: "Lighting for the Camera", au: ["L. Author"], pub: "Routledge", isbn: "9780000000001", topic: "cine", u: "https://books.google.com/l", img: "https://books.google.com/i.jpg" },
+          { date: ym(2), prec: "month", t: "Smoke Cinema Book", au: ["C. Author"], topic: "film", u: "https://openlibrary.org/works/OL1W" },
+          { date: nextY, prec: "year", t: "Smoke Someday Book", au: ["S. Author"], topic: "film", u: "" }] }));
+      await p.click('[data-reltab="books"]'); await p.waitForTimeout(1500);
+      const b1 = await p.evaluate(() => ({ rows: [...document.querySelectorAll("#relBox > .rl-list .rl-t")].map((x) => x.textContent), heads: [...document.querySelectorAll("#relBox .dayh")].map((x) => x.textContent), past: (document.querySelector("#relBox .rl-past summary") || {}).textContent || "", cine: document.querySelectorAll("#relBox > .rl-list .rl-k.k4").length, fail: /Open Library: last update failed/.test(document.getElementById("relBox").textContent), n: (document.querySelector('[data-reltab="books"] .n') || {}).textContent }));
+      check(b1.rows.length === 3 && /^Smoke Light Book/.test(b1.rows[0]) && /date not announced/.test(b1.heads[b1.heads.length - 1]) && /last 60 days \(1\)/.test(b1.past) && b1.cine === 1 && b1.fail && b1.n === "3", `Releases → Books: upcoming by month, year-only last, recent folded, failed source named (${b1.rows.join(" | ")}; ${b1.heads.join(" | ")})`);
+      await p.click('[data-relf="cine"]'); await p.waitForTimeout(300);
+      check(await p.evaluate(() => [...document.querySelectorAll("#relBox > .rl-list .rl-t")].map((x) => x.textContent).join("|").startsWith("Smoke Light Book") && document.querySelectorAll("#relBox > .rl-list .rl-row").length === 1), "Releases → Books: Cinematography filter");
+      overrides.set("/data/books.json", "{bad"); await p.reload(); await p.waitForTimeout(1500); await p.click('[data-reltab="books"]'); await p.waitForTimeout(4500);
+      check(await p.evaluate(() => /book list could not be loaded/.test(document.getElementById("relBox").textContent) && !!document.getElementById("bkRetry")), "Releases → Books: a broken file says so, with Retry");
+      overrides.delete("/data/books.json"); await p.click('[data-reltab="thr"]').catch(() => {}); await p.waitForTimeout(300);
       overrides.set("/data/releases.json", "{bad");
       await p.reload(); await p.waitForTimeout(4500);
       check(await p.evaluate(() => /could not be loaded/.test(document.getElementById("relBox").textContent) && !!document.getElementById("relRetry")), "Releases: a broken file says so, with Retry");
@@ -444,6 +460,17 @@ server.listen(0, async () => {
     // Watchlist: archive-wide counts loaded from dop-stats.json
     await go("watchlist", 1500);
     check(await p.evaluate(() => document.getElementById("wlScope").getAttribute("data-scope") === "archive"), "watchlist uses archive-wide DoP stats");
+    // Line-ups (11 Dec 2026, BIFA 2026 had no dates and sank to the end): every card has a date, ended ones newest first
+    {
+      const lp = await ctx.newPage(); watch(lp);
+      await lp.goto(base + "#festivals"); await lp.waitForTimeout(1500);
+      const r = await lp.evaluate(() => { const C = [...document.querySelectorAll("#festGrid .fcard")].map((c) => ({ n: c.querySelector("h3").textContent, d: c.querySelector(".ed").textContent.split(" · ")[0].trim(), ended: /ended/i.test(c.querySelector(".fc-st").textContent) })); return C; });
+      const und = r.filter((c) => !c.d).map((c) => c.n);
+      const endT = r.filter((c) => c.ended).map((c) => Date.parse(c.d.replace(/^\d+[–-]/, "").replace(/^.* – /, "").replace("Sept", "Sep")));
+      const bad = endT.findIndex((t, i) => i && t > endT[i - 1] + 864e5);
+      check(r.length > 5 && !und.length && bad < 0, `line-ups: every card dated, ended ones newest first (${r.length} cards${und.length ? "; undated: " + und.join(", ") : ""}${bad >= 0 ? "; out of order at " + r.filter((c) => c.ended)[bad].n : ""})`);
+      await lp.close();
+    }
     // Live award results: a live event shows the LIVE banner, and its announced winner is marked on the festival page
     {
       const F = JSON.parse(fs.readFileSync(path.join(ROOT, "data/festivals.json"), "utf8"));
@@ -455,6 +482,9 @@ server.listen(0, async () => {
       const lp = await ctx.newPage(); watch(lp);
       await lp.goto(base + "#festivals"); await lp.waitForTimeout(1500);
       check(await lp.evaluate(() => /LIVE/.test((document.querySelector("#festLive .livebar.on") || {}).textContent || "")), "live event: LIVE banner on Festivals & Awards");
+      // 11 Dec 2026: a live event sits in the "Live now" row, not twice
+      const ln = await lp.evaluate((nm) => { const box = document.getElementById("festNowBox"); const now = [...document.querySelectorAll("#festNow .fcard h3")].map((h) => h.textContent); const grid = [...document.querySelectorAll("#festGrid .fcard h3")].map((h) => h.textContent); return { shown: box && !box.hidden, inNow: now.includes(nm), inGrid: grid.includes(nm) }; }, e.name);
+      if (e.media !== "TV") check(ln.shown && ln.inNow && !ln.inGrid, `live event: ${e.name} in the Live now row only (${JSON.stringify(ln)})`);
       await lp.goto(base + "#festival-" + e.id); await lp.waitForTimeout(1500);
       const tags = await lp.evaluate(() => [...document.querySelectorAll("#festBox .wtag")].filter((t) => /live/.test(t.textContent)).map((t) => t.closest("li").querySelector("h3").textContent));
       check(tags.length === 1 && tags[0].includes(nom.t), `live event: "${nom.t}" marked Winner · live in ${c.a} (${tags.join(" | ") || "none"})`);

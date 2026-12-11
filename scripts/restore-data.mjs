@@ -110,7 +110,7 @@ try {
         summary.added += add.length;
       }
     }
-    for (const rel of ["data/feed/index.json", "data/feed/latest.json", "data/festivals.json", "data/festivals-cache.json", "data/feed/state.json", "data/feed/seen.txt", "data/feed/domains.json", "data/feed/runs.json", "data/live.json", "data/releases.json", "data/releases-cache.json"]) copyIfMissing(rel);
+    for (const rel of ["data/feed/index.json", "data/feed/latest.json", "data/festivals.json", "data/festivals-cache.json", "data/feed/state.json", "data/feed/seen.txt", "data/feed/domains.json", "data/feed/runs.json", "data/live.json", "data/releases.json", "data/releases-cache.json", "data/books.json"]) copyIfMissing(rel);
   } else throw new Error("say what to restore: --full, --month, --day, --story or --config");
   console.log(`Restore (${summary.mode})${DRY ? " — dry run" : ""}: ${summary.added} stories added back over ${summary.days} day files; ${summary.files.length} files written${summary.skipped.length ? "; kept as they are: " + summary.skipped.join(", ") : ""}`);
   if (summary.files.length && !DRY && summary.mode !== "config") console.log("Next: node scripts/build-indexes.mjs --full && node scripts/test-data.mjs");

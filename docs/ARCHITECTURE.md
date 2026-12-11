@@ -171,3 +171,11 @@ Film press (`data/film`) dùng luật `filmNews` như trước đợt nâng cấ
 - **Lỗi riêng:** 10/12 22:32 UTC push nhánh `data` bị GitHub từ chối (`commit_refs_rules`) → thêm thử lại.
 - **Probe:** "Probe" và "probe-live" trong danh sách Actions là workflow dò nguồn ASC tạm thời, file đã xoá từ 30/11; trước 11/12 không có gì giám sát site thật. Thêm "Site probe".
 - **Keepalive cancelled:** đúng thiết kế (`cancel-in-progress: true`, bản mới thay bản đang chạy). Phần lớn lượt Gather là `workflow_dispatch` do keepalive kích hoạt vì GitHub bỏ lượt lịch.
+
+## Books (`scripts/books.mjs`, 11/12/2026)
+
+Tab Books của trang Releases: sách điện ảnh và quay phim sắp phát hành. Nguồn: Google Books API (`/books/v1/volumes`, `orderBy=newest`, 10 truy vấn theo chủ đề/tên sách) và Open Library (`/search.json`, `sort=new`, 3 truy vấn, cách nhau 1,5 s, User-Agent ghi repo). Lọc ở `scripts/lib/books.mjs`: ngày có độ chính xác ngày/tháng/năm (`prec`), không đoán ngày; năm không kèm tháng chỉ tính "sắp tới" khi sau năm nay; truy vấn chủ đề quay phim gán `topic: "cine"`, còn lại cần từ phim/cinema trong tên; bỏ sổ tay, planner, truyện, sách thiếu tác giả; gộp theo ISBN hoặc tên + tác giả đầu. Công đoạn "books" trong `gather-run.sh` (24 giờ/lần, không bắt buộc). Kiểm tra lần đầu trên Actions: xem dòng `Books:` trong log lượt gom tin.
+
+## Line-ups và Live now (11/12/2026)
+
+Kỳ không có ngày (BIFA 2026: infobox Wikipedia trống) từng rơi xuống cuối Line-ups. Giờ `festivals.mjs` lấy `dates[năm]` trong cấu hình khi Wikipedia không có ngày, và trang lấy `upcoming[].from` khi dữ liệu cũ còn thiếu. Hàng Live now ở trên Line-ups gồm kỳ đang diễn ra và lễ đang có kết quả live; smoke kiểm tra mọi thẻ Line-ups có ngày và các kỳ đã xong xếp mới nhất trước.

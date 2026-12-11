@@ -19,7 +19,10 @@ function notCam(e){
 function festList(){
   var L=D.fest&&Array.isArray(D.fest.festivals)?D.fest.festivals.slice():[];
   var rank={now:0,upcoming:1,past:2};
-  L.forEach(function(e){e._st=fStatus(e);notCam(e)});
+  // An edition whose page gave no dates (BIFA 2026) takes the dates the next edition's estimate was based on
+  // ("from" of upcoming), so an ended ceremony stays in the line-ups by date instead of sinking to the end
+  var up=D.fest&&Array.isArray(D.fest.upcoming)?D.fest.upcoming:[];
+  L.forEach(function(e){if(!e.start){var u=up.filter(function(x){return x.id===e.id&&x.from&&+x.from.year===+e.year&&x.from.start})[0];if(u){e.start=u.from.start;e.end=u.from.end||u.from.start}}e._st=fStatus(e);notCam(e)});
   // On now and upcoming: nearest date first (by start); then the ones that have ended, most recent first
   return L.sort(function(a,b){var r=rank[a._st]-rank[b._st];if(r)return r;if(a._st!=="past")return ts(a.start)-ts(b.start)||ts(a.end||a.start)-ts(b.end||b.start);return ts(b.end||b.start)-ts(a.end||a.start)});
 }
@@ -224,6 +227,11 @@ function renderFestivals(){
   renderFestUp();
   renderAwardsNews();
   L=L.filter(tierOK);
+  // Live now: festivals under way and ceremonies whose results are being announced (data/live.json); they leave the
+  // line-ups while live and come back there, by date, once ended
+  var isLive=function(e){var ev=liveFor(e);return e._st==="now"||!!(ev&&ev.state==="live")};
+  var NOW=L.filter(isLive);L=L.filter(function(e){return!isLive(e)});
+  $("festNowBox").hidden=!NOW.length;$("festNow").innerHTML=NOW.map(festCard).join("");
   $("festGrid").innerHTML=L.length?L.map(festCard).join(""):'<p class="empty">'+(D.fest===false?loadErrHTML("fest","span"):loaded?"No festival line-ups yet. They appear after the next gather run.":"Loading…")+"</p>";
   $("festNext").innerHTML="";
   $("prizeAll").innerHTML=prizeGroups()||'<li class="mute">No camera prizes in this section.</li>';

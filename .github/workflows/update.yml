@@ -94,6 +94,8 @@ jobs:
         run: node tests/test-award-watch.mjs
       - name: Release calendar test
         run: node tests/test-releases.mjs
+      - name: Books test (upcoming film and cinematography books)
+        run: node tests/test-books.mjs
       - name: Awards alerts test
         run: node tests/test-alerts.mjs
       - name: Data audit test (index drift, dangling search entries, duplicates are detected)
