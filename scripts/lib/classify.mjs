@@ -596,8 +596,8 @@ export function filmGate(x) {
   const desc = String(x.xe || x.x || x.desc || "").replace(/\s+/g, " ").trim();
   const dom = String(x.dom || x.d || "").toLowerCase().replace(/^www\./, "");
   if (!title) return { ok: false, why: "no headline", lane: "reject", filterTrace: { lane: "reject", action: "reject", matchedRules: ["no-headline"], matchedField: "headline", shieldApplied: false, clusterKey: "" } };
-  const v4 = filmNewsV4({ title, original, description: desc, url: x.u || x.url, sourceTier: x.trust || x.tier });
-  const reject = (why, matchedField = "headline") => ({ ok: false, why, lane: "reject", filterTrace: { lane: "reject", action: "reject", matchedRules: [why], matchedField, shieldApplied: v4.shieldApplied, clusterKey: "" } });
+  const v4 = filmNewsV4({ title, original, description: desc, leadText: x.contentSignals?.leadText || x.leadText || desc, contentSignals: x.contentSignals || {}, bodyText: x.contentSignals?.bodyText || "", url: x.u || x.url, sourceTier: x.trust || x.tier });
+  const reject = (why, matchedField = "headline") => ({ ok: false, why, lane: "reject", filterTrace: { lane: "reject", action: "reject", matchedRules: [why], matchedField, shieldApplied: v4.shieldApplied, clusterKey: "", grayZone: false } });
   if (v4.hardReject) return reject(v4.why, v4.matchedField);
   const strong = FILM_STRONG.test(t) || v4.craftSignal;
   const musicContext = /\b(score|soundtrack|original song|original score|film music|movie music|composer|music (?:producer|supervisor))\b/i.test(t);
