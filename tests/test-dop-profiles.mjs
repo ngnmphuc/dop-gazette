@@ -33,6 +33,10 @@ const f1 = P.mergeFilms([{ t: "The Film", y: 2001, tt: "tt1", src: "i" }, { t: "
 ok(f1.films.length === 2 && f1.films[0][1] === 2010, "union by IMDb id, title ± 1 year; a remake with another IMDb id stays separate; newest first");
 const f2 = P.mergeFilms([{ t: "The Trip", y: 2010, tt: "tt1", ty: "movie", src: "i" }, { t: "The Trip", y: 2010, tt: "tt2", ty: "tvSeries", src: "i" }, { t: "The Trip", y: 2010, src: "p" }]).films.map((x) => x[0]).sort().join("|");
 ok(f2 === "The Trip|The Trip (TV series)", "a film and a series of the same name and year are told apart by the IMDb type (ben-smithard, 11 Dec 2026): " + f2);
+const f4 = P.mergeFilms([{ t: "Gei wo 1 tian", y: 2021, tt: "tt9", ty: "movie", src: "i" }, { t: "Just 1 Day", y: 2021, tt: "tt9", src: "d" }, { t: "Just 1 Day", y: 2021, src: "p" }]).films;
+ok(f4.length === 1 && f4[0][0] === "Just 1 Day", "the English title (Wikidata, Wikipedia) is shown over IMDb's original-language primary title: " + JSON.stringify(f4));
+const a4 = P.mergeAwards([{ a: "ASC Awards – Lifetime Achievement Award", f: "Lifetime Achievement Award", y: 2001, won: true, src: "p" }]).w;
+ok(a4[0][1] === null, "an honour named in the work column is not a film (Storaro, 11 Dec 2026)");
 const f3 = P.mergeFilms([{ t: "Twin", y: 2001, tt: "tt5", ty: "movie", src: "i" }, { t: "Twin", y: 2001, tt: "tt6", ty: "movie", src: "i" }]).films;
 ok(f3.length === 1, "two same-name same-year titles with nothing to tell them apart are one entry");
 

@@ -110,9 +110,11 @@ const srv = http.createServer((q, s) => {
     const q = decodeURIComponent(new URL(u, "http://x").searchParams.get("query") || "");
     if (/wdt:P106/.test(q)) return json({ results: { bindings: /"Vittorio Storaro"/.test(q) ? [{ name: { value: "Vittorio Storaro" }, p: { value: "http://www.wikidata.org/entity/Q53009" }, imdb: { value: "nm0005886" } }] : [] } });
     if (/wdt:P50/.test(q)) return json({ results: { bindings: [
-      { dop: { value: "http://www.wikidata.org/entity/Q53009" }, work: { value: "http://www.wikidata.org/entity/Q900001" }, workLabel: { value: "Writing with Light: Vol. 1 The Light" }, rel: { value: "author" }, date: { value: "+2002-01-01T00:00:00Z" }, prec: { value: "9" } },
-      { dop: { value: "http://www.wikidata.org/entity/Q53009" }, work: { value: "http://www.wikidata.org/entity/Q900002" }, workLabel: { value: "Writing with Light: Vol. 2 Colors" }, rel: { value: "author" }, date: { value: "+2003-06-01T00:00:00Z" }, prec: { value: "10" } },
-      { dop: { value: "http://www.wikidata.org/entity/Q53009" }, work: { value: "http://www.wikidata.org/entity/Q900003" }, workLabel: { value: "Q900003" }, rel: { value: "subject" } }] } });
+      { dop: { value: "http://www.wikidata.org/entity/Q53009" }, work: { value: "http://www.wikidata.org/entity/Q900001" }, workLabel: { value: "Writing with Light: Vol. 1 The Light" }, rel: { value: "author" }, type: { value: "http://www.wikidata.org/entity/Q571" }, date: { value: "+2002-01-01T00:00:00Z" }, prec: { value: "9" } },
+      { dop: { value: "http://www.wikidata.org/entity/Q53009" }, work: { value: "http://www.wikidata.org/entity/Q900002" }, workLabel: { value: "Writing with Light: Vol. 2 Colors" }, rel: { value: "author" }, type: { value: "http://www.wikidata.org/entity/Q47461344" }, date: { value: "+2003-06-01T00:00:00Z" }, prec: { value: "10" } },
+      { dop: { value: "http://www.wikidata.org/entity/Q53009" }, work: { value: "http://www.wikidata.org/entity/Q900003" }, workLabel: { value: "Q900003" }, rel: { value: "subject" }, type: { value: "http://www.wikidata.org/entity/Q571" } },
+      // a film about him (P921) is not a book: left out by type (the query no longer filters types itself)
+      { dop: { value: "http://www.wikidata.org/entity/Q53009" }, work: { value: "http://www.wikidata.org/entity/Q900004" }, workLabel: { value: "Storaro: A Documentary" }, rel: { value: "subject" }, type: { value: "http://www.wikidata.org/entity/Q11424" } }] } });
     return json({ results: { bindings: [] } });
   }
   // Wikipedia: the page tied to Q53009, a Bibliography section (an announced volume, an exhibition catalogue)
@@ -186,7 +188,7 @@ ok(by("Light and Shadow: Photographs").coverUrl === null && by("Seaside Pictures
   const v1 = by("Writing with Light: Vol. 1 The Light"), v2 = by("Writing with Light: Vol. 2 Colors"), v5 = by("Writing with Light: Vol. 5 – The Visionaries"), cr = by("La Civiltà Romana");
   ok(v1 && v1.publishDate === "2002" && v1.sortDate === "2002-00-00" && v1.shelf === "backlist" && v1.contributorRole === "author" && v1.matchedDops[0] === "Vittorio Storaro" && v2 && v2.publishDate === "2003-06", "Wikidata: works as author, dates only to their precision (2002, 2003-06), volumes apart");
   ok(v5 && v5.shelf === "announced" && v5.publishDate === null && v5.sortDate === "9999-99-99", "Wikipedia bibliography: a forthcoming volume with no date or ISBN is announced (Coming Soon)");
-  ok(cr && cr.catalog && cr.publisher === "Electa" && cr.publishDate === "2013" && !by("A talk at the festival") && !j.books.some((b) => b.title === "Q900003"), "Wikipedia bibliography: an exhibition catalogue with its publisher and year; items without an italic title and unlabelled Wikidata works left out");
+  ok(cr && cr.catalog && cr.publisher === "Electa" && cr.publishDate === "2013" && !by("A talk at the festival") && !j.books.some((b) => b.title === "Q900003") && !j.books.some((b) => /Storaro: A Documentary/.test(b.title)), "Wikipedia bibliography: an exhibition catalogue with its publisher and year; items without an italic title, unlabelled Wikidata works and works that are not books (a film) left out");
   ok(src("wikidata-biblio").status === "ok" && j.meta.wikidataResolved === 1 && j.meta.announcedCount === 1, "meta: names identified on Wikidata, announced count");
 }
 const st = JSON.parse(fs.readFileSync(path.join(root, "data/books-state.json"), "utf8"));

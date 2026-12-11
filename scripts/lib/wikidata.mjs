@@ -29,12 +29,17 @@ export function resolveRows(json) {
 }
 
 // Books by (P50 author, P98 editor) or about (P921 main subject) the people; written works, books, editions,
-// exhibition catalogues
+// exhibition catalogues. The works of the people are found first (a sub-query) and their types checked here in
+// worksRows: a VALUES list of types in the main pattern let the query service start from every book on Wikidata, and
+// every query timed out (Update Books, 11 Dec 2026: 9 of 9 failed, 18 minutes lost)
+export const BOOK_TYPES = new Set(["Q571", "Q47461344", "Q7725634", "Q3331189", "Q1279564", "Q26805001", "Q8063"]);
 export function worksQuery(qids) {
-  return `SELECT ?dop ?work ?workLabel ?rel ?date ?prec ?isbn13 ?publisherLabel WHERE {
-  VALUES ?dop { ${qids.map((q) => "wd:" + q).join(" ")} }
-  { ?work wdt:P50 ?dop . BIND("author" AS ?rel) } UNION { ?work wdt:P98 ?dop . BIND("editor" AS ?rel) } UNION { ?work wdt:P921 ?dop . BIND("subject" AS ?rel) }
-  ?work wdt:P31 ?type . VALUES ?type { wd:Q571 wd:Q47461344 wd:Q7725634 wd:Q3331189 wd:Q1279564 wd:Q26805001 wd:Q8063 }
+  return `SELECT ?dop ?work ?workLabel ?rel ?type ?date ?prec ?isbn13 ?publisherLabel WHERE {
+  { SELECT ?dop ?work ?rel WHERE {
+    VALUES ?dop { ${qids.map((q) => "wd:" + q).join(" ")} }
+    { ?work wdt:P50 ?dop . BIND("author" AS ?rel) } UNION { ?work wdt:P98 ?dop . BIND("editor" AS ?rel) } UNION { ?work wdt:P921 ?dop . BIND("subject" AS ?rel) }
+  } LIMIT 3000 }
+  ?work wdt:P31 ?type .
   OPTIONAL { ?work p:P577/psv:P577 [ wikibase:timeValue ?date ; wikibase:timePrecision ?prec ] }
   OPTIONAL { ?work wdt:P212 ?isbn13 }
   OPTIONAL { ?work wdt:P123 ?publisher }
@@ -46,8 +51,9 @@ export function worksRows(json) {
   const seen = new Map();
   for (const b of (json && json.results && json.results.bindings) || []) {
     const q = b.dop && b.dop.value.split("/").pop(), work = b.work && b.work.value.split("/").pop();
-    const title = b.workLabel && b.workLabel.value;
+    const title = b.workLabel && b.workLabel.value, type = b.type && b.type.value.split("/").pop();
     if (!q || !work || !title || /^Q\d+$/.test(title)) continue; // no label in any of the languages
+    if (!BOOK_TYPES.has(type)) continue; // films, articles, paintings… about the person
     const k = q + "|" + work;
     const row = seen.get(k) || { q, work, title, rel: b.rel.value, date: null, isbn13: null, publisher: null };
     // the date only to its stated precision (9 year, 10 month, 11 day): "2002-01-01" with year precision is "2002"

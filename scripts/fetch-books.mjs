@@ -328,16 +328,19 @@ async function olAuthorSweep(roster, state) {
 // (BIBLIO_BATCH names, oldest first; state.bib). Finds are kept per name (state.found) like the sweeps'.
 const BIBLIO_BATCH = +(process.env.BOOKS_BIBLIO_BATCH || 60);
 const WIKI = "https://en.wikipedia.org/w/api.php";
-async function sparql(q) { await sleep(1200); return get(`${base("wikidata", SPARQL)}?format=json&query=${encodeURIComponent(q)}`, { json: true, timeout: 60000 }); }
+async function sparql(q) { await sleep(1200); return get(`${base("wikidata", SPARQL)}?format=json&query=${encodeURIComponent(q)}`, { json: true, timeout: 45000 }); }
+// Time budget of the bibliography layer: what is not done in time waits for the next run (state.bib)
+const BIBLIO_MS = +(process.env.BOOKS_BIBLIO_MS || 9 * 60000);
 async function wiki(params) { await sleep(400); return get(`${base("wikipedia", WIKI)}?${new URLSearchParams({ format: "json", formatversion: "2", ...params })}`, { json: true, timeout: 20000 }); }
 async function biblioLayer(roster, state) {
-  const out = []; state.qid = state.qid || {}; state.bib = state.bib || {};
+  const out = [], t0 = Date.now(), late = () => Date.now() - t0 > BIBLIO_MS; state.qid = state.qid || {}; state.bib = state.bib || {};
   const F = (state.found = state.found || {});
   for (const k of ["wd", "wp", "olc", "ia"]) F[k] = F[k] || {};
   // 1. Wikidata items of the roster names (cached; a name with two cinematographer items is skipped as ambiguous)
   let wdFail = 0, resolved = 0;
   const todo = roster.filter((d) => { const c = state.qid[d.id]; return !c || NOW - Date.parse(c.at || 0) > (c.q ? 180 : 30) * 864e5; });
   for (let i = 0; i < todo.length; i += 40) {
+    if (late() || wdFail >= 3) break;
     const part = todo.slice(i, i + 40);
     try {
       const rows = resolveRows(await sparql(resolveQuery(part.map((d) => d.name))));
@@ -350,8 +353,9 @@ async function biblioLayer(roster, state) {
   let wdBooks = 0;
   const byQ = new Map(withQ.map((d) => [state.qid[d.id].q, d]));
   const wdOk = new Set();
-  for (let i = 0; i < withQ.length; i += 40) {
-    const part = withQ.slice(i, i + 40);
+  for (let i = 0; i < withQ.length; i += 20) {
+    if (late() || wdFail >= 3) break; // three failed queries: the service is struggling, the rest waits
+    const part = withQ.slice(i, i + 20);
     try {
       const rows = worksRows(await sparql(worksQuery(part.map((d) => state.qid[d.id].q))));
       for (const d of part) { F.wd[d.id] = []; wdOk.add(d.id); }
@@ -369,7 +373,7 @@ async function biblioLayer(roster, state) {
   const batch = roster.filter((d) => NOW - seen(d) > DUE_MS).sort((a, b) => (b.watch - a.watch) || seen(a) - seen(b)).slice(0, BIBLIO_BATCH);
   let wpN = 0, olN = 0, iaN = 0, fails = 0; const done = new Set();
   for (const d of batch) {
-    if (fails >= 8) break;
+    if (fails >= 8 || late()) break;
     const q = state.qid[d.id] && state.qid[d.id].q;
     try {
       // Wikipedia: the page whose Wikidata item is the cinematographer's (no item: no page, no namesake risk)

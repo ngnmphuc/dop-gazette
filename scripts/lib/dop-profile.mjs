@@ -342,10 +342,14 @@ export function mergeFilms(list) {
     const k = titleKey(f.t);
     let g = f.tt ? groups.find((x) => x.tt.has(f.tt)) : null;
     if (!g) g = groups.find((x) => x.keys.has(k) && (f.y == null || x.y == null || Math.abs(x.y - f.y) <= 1) && !(f.tt && x.tt.size && !x.tt.has(f.tt)));
-    if (!g) { g = { t: f.t, y: f.y, keys: new Set(), tt: new Set(), src: new Set(), ty: null }; groups.push(g); }
+    if (!g) { g = { t: f.t, y: f.y, keys: new Set(), tt: new Set(), src: new Set(), ty: null, names: {} }; groups.push(g); }
     g.keys.add(k); if (f.tt) g.tt.add(f.tt); g.src.add(f.src); if (!g.ty && f.ty) g.ty = f.ty;
+    if (!g.names[f.src]) g.names[f.src] = f.t;
     if (g.y == null && f.y != null) g.y = f.y;
   }
+  // The title shown: the English one where a source gives it (Wikidata's English label, then the Wikipedia article),
+  // else IMDb's primary title, which is often the original-language title ("Gei wo 1 tian" for "Just 1 Day")
+  for (const g of groups) g.t = g.names.d || g.names.p || g.names.i || g.names.t || g.t;
   // Two titles with the same name and year (a film and a series called "The Trip", 2010): the IMDb type tells them
   // apart; with no type to tell, they are one entry
   const LABEL = { tvSeries: " (TV series)", tvMiniSeries: " (miniseries)", tvMovie: " (TV film)", short: " (short)" };
@@ -363,6 +367,9 @@ export function mergeAwards(list) {
   const fk = (f) => (f ? titleKey(f) : "");
   const same = (x, y) => sameAward(x.a, y.a) && (fk(x.f) === fk(y.f) || !x.f || !y.f) && (x.y == null || y.y == null || Math.abs(x.y - y.y) <= 1);
   const wins = [], noms = [];
+  // A "work" that is the honour itself ("Lifetime Achievement Award" in the work column) is no film
+  const honour = (r) => r.f && (/\b(award|prize|honou?r|lifetime|career achievement|tribute|medal|fellowship)\b/i.test(r.f) || r.a.toLowerCase().includes(r.f.toLowerCase()));
+  list = list.map((r) => (r && honour(r) ? { ...r, f: null } : r));
   const sorted = list.filter((r) => r && r.a).slice().sort((a, b) => RANK[a.src] - RANK[b.src]);
   for (const r of sorted.filter((x) => x.won)) {
     const h = wins.find((x) => same(x, r));
