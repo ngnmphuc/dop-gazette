@@ -85,7 +85,16 @@ function signature(x) {
   const canonicalDirector = x.canonicalDirector || (/\bAng Lee\b|李安/u.test(allEntityText)?"ang-lee":/\bHou Hsiao-hsien\b|侯孝賢|侯孝贤/u.test(allEntityText)?"hou-hsiao-hsien":"");
   const canonicalFilm = x.canonicalFilm || [...q][0] || "";
   const talkCue = /\b(interview|in conversation|talks?|panel|masterclass|screening|festival|Q\s*&\s*A)\b|訪談|對談|座談|대담|인터뷰/iu.test(raw+" "+leadText);
-  const city = /\b(London|Cannes|Venice|Berlin|Toronto|Taipei|Hong Kong|Los Angeles|New York)\b|倫敦|戛納|威尼斯|柏林|多倫多|타이베이/iu.exec(raw+" "+leadText)?.[0]?.toLowerCase() || "";
+  const cityText = raw+" "+leadText;
+  const city = /London|倫敦/i.test(cityText) ? "london" :
+    /Cannes|戛納|坎城/i.test(cityText) ? "cannes" :
+    /Venice|威尼斯/i.test(cityText) ? "venice" :
+    /Berlin|柏林/i.test(cityText) ? "berlin" :
+    /Toronto|多倫多/i.test(cityText) ? "toronto" :
+    /Taipei|台北|타이베이/i.test(cityText) ? "taipei" :
+    /Hong Kong|香港/i.test(cityText) ? "hong-kong" :
+    /Los Angeles/i.test(cityText) ? "los-angeles" :
+    /New York/i.test(cityText) ? "new-york" : "";
   return { key, q, words, ev, ents, personIds, awardBodies, awardSubtype: subtype, awardYear, cj, gear, media: x.m || "", url: normalizeCanonicalUrl(x.u || "") || x.u || "", source: x.s || "", title: x.t || "",
     leadText, shingles, leadQuotes, citedOutlets, outboundUrls, canonicalDoP, canonicalDirector, canonicalFilm, talkCue, city };
 }
@@ -249,7 +258,7 @@ export function clusterStories(list, nowMs = Date.now(), hours = 72, rank = () =
       const referenced = (candidateSig, otherSig) => !!candidateSig.url && otherSig.outboundUrls.includes(candidateSig.url);
       const sourceReferenced = (candidateSig, otherSig) => otherSig.citedOutlets.includes(outletKey(candidateSig.source));
       const priority = (candidateSig, otherSig) => (referenced(candidateSig, otherSig) ? -3 : 0) + (sourceReferenced(candidateSig, otherSig) ? -2 : 0);
-      const republisher = (x) => /(?:yahoo\\.com|wtye\\.com|udn\\.com|msn\\.com|flipboard\\.com|newsbreak\\.com)/i.test(x.u||"");
+      const republisher = (x) => /(?:yahoo\.com|wtye\.com|udn\.com|msn\.com|flipboard\.com|newsbreak\.com)/i.test(x.u||"");
       return priority(sa,sb)-priority(sb,sa) ||
       Number(republisher(a))-Number(republisher(b)) ||
       rank(a) - rank(b) ||
