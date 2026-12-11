@@ -51,7 +51,8 @@ export async function buildIndexes({ full = false } = {}) {
   const SYND_SRC = cfg.syndication?.sourcePattern ? new RegExp(cfg.syndication.sourcePattern) : null;
   const synd = (x) => { const d = String(x.d || "").toLowerCase().replace(/^www\./, ""); return SYND_DOMS.some((b) => d === b || d.endsWith("." + b)) || !!(SYND_SRC && SYND_SRC.test(String(x.s || "").trim())); };
   const here = path.dirname(fileURLToPath(import.meta.url));
-  const ruleKey = sha([cfgText, await fs.readFile(path.join(ROOT, "config", "overrides.json"), "utf8").catch(() => ""), ...(await Promise.all(["build-indexes.mjs", "lib/taxonomy.mjs", "lib/classify.mjs", "lib/overrides.mjs"].map((f) => fs.readFile(path.join(here, f), "utf8").catch(() => ""))))].join("\u0000"));
+  const filterText = await fs.readFile(path.join(ROOT, "config", "filter-rules.json"), "utf8").catch(() => "{}");
+  const ruleKey = sha([cfgText, filterText, await fs.readFile(path.join(ROOT, "config", "overrides.json"), "utf8").catch(() => ""), ...(await Promise.all(["build-indexes.mjs", "lib/taxonomy.mjs", "lib/classify.mjs", "lib/overrides.mjs"].map((f) => fs.readFile(path.join(here, f), "utf8").catch(() => ""))))].join("\u0000"));
   const CACHE = path.join(FEED, "index-cache.json");
   let cache = full ? null : JSON.parse(await fs.readFile(CACHE, "utf8").catch(() => "null"));
   if (!cache || cache.v !== 1 || cache.key !== ruleKey) cache = { v: 1, key: ruleKey, months: {} };
