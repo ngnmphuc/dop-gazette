@@ -2,6 +2,7 @@
 // tests/test-books.mjs. Nothing here touches the network. Every field comes from a source response; a missing field
 // stays null (no invented ISBN, date, description or cover).
 import { norm } from "./util.mjs";
+import { nameKey } from "./dop-names.mjs";
 
 // Two topics (11 Dec 2026): Cinematography / Filmmaking. Shelves (12 Dec 2026): the page shows two sections,
 // Coming Soon (upcoming: a release date after today or a confirmed pre-order; announced: a planned work with no date
@@ -380,6 +381,15 @@ export function cleanAuthors(list) {
   }
   return out.slice(0, 6);
 }
+// The cinematographer's part when no source stated it (store listings, author sweeps): author or co-author when a
+// matched name is among the authors, subject when the title names them; otherwise unknown (null)
+function roleOf(b, dops) {
+  if (!dops.length) return null;
+  const keys = new Set(dops.map(nameKey)), au = (b.authors || []).map(nameKey);
+  if (au.some((k) => keys.has(k))) return au.length > 1 ? "co-author" : "author";
+  const t = " " + nameKey(b.title + " " + (b.subtitle || "")) + " ";
+  return [...keys].some((k) => t.includes(" " + k + " ")) ? "subject" : null;
+}
 export function finalize(b, today) {
   const id = b.isbn13 || slugify(b.title + "-" + ((b.authors || [])[0] || b.publisher || ""));
   const text = [b.title, b.subtitle, (b.categories || []).join(" "), (b.description || "").slice(0, 300)].join(" ");
@@ -387,7 +397,7 @@ export function finalize(b, today) {
   const out = {
     id, isbn13: b.isbn13 || null, title: b.title, subtitle: b.subtitle || null, authors: cleanAuthors(b.authors), publisher: b.publisher || null,
     publishDate: b.publishDate || null, publishYear: null, sortDate: null, shelf: null, isNew: false, isCanon: !!b.isCanon, preorder: !!b.preorder,
-    contributorRole: ROLES.includes(b.contributorRole) ? b.contributorRole : null, catalog: !!b.catalog,
+    contributorRole: ROLES.includes(b.contributorRole) ? b.contributorRole : roleOf(b, matchedDops), catalog: !!b.catalog,
     topics: topicsOf(text, b.hint || [], matchedDops), matchedDops, description: b.description || null, whyItMatters: b.whyItMatters || null,
     pageCount: b.pageCount || null, coverUrl: https(b.coverUrl), links: (b.links || []).filter((l) => https(l.url)).map((l) => ({ label: l.label, url: https(l.url) })),
     pressLinks: b.pressLinks || [], sources: b.sources || [], enrichedAt: b.enrichedAt || null,

@@ -52,6 +52,8 @@ ok(U.pressFor({ title: "Reflections", authors: ["Benjamin Bergery"] }, [{ t: "Re
 
 // ---------- validation ----------
 const fin = (o) => U.finalize({ links: [], sources: ["x"], ...o }, T);
+// The cinematographer's part when no source stated it (Update Books 11 Dec 2026: every store / sweep book had none)
+ok(fin({ title: "Byways", authors: ["Roger A. Deakins"], matchedDops: ["Roger Deakins"] }).contributorRole === "author" && fin({ title: "Vittorio Storaro on Bernardo Bertolucci Movies", authors: [], matchedDops: ["Vittorio Storaro"] }).contributorRole === "subject" && fin({ title: "Conversations", authors: ["A. Writer", "Vittorio Storaro"], matchedDops: ["Vittorio Storaro"] }).contributorRole === "co-author" && fin({ title: "Light", authors: ["A. Writer"], matchedDops: ["Vittorio Storaro"] }).contributorRole === null && fin({ title: "Light", authors: ["Vittorio Storaro"], matchedDops: ["Vittorio Storaro"], contributorRole: "editor" }).contributorRole === "editor", "contributorRole from the authors / title when no source stated it; a stated role wins");
 const good = (books) => ({ meta: { generatedAt: T, today: T, totalBooks: books.length, upcomingCount: books.filter((b) => b.shelf === "upcoming").length, announcedCount: books.filter((b) => b.shelf === "announced").length, publishedCount: books.filter((b) => U.PUBLISHED.has(b.shelf)).length, newReleasesCount: books.filter((b) => b.isNew).length, canonCount: books.filter((b) => b.isCanon).length, dopBooksCount: books.filter((b) => b.matchedDops.length).length, sources: [] }, books });
 const B1 = [fin({ title: "A", isbn13: "9780520089495" }), fin({ title: "B", isCanon: true })];
 ok(validateBooks(good(B1)).ok, "validation: a well-formed file passes");
