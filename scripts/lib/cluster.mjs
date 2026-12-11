@@ -119,12 +119,14 @@ function overlap(a, b) {
 }
 function outletKey(value) { return normalizeEntityName(String(value||"").replace(/^https?:\/\//,"").replace(/^www\./,"").split("/")[0].replace(/\.com$|\.org$|\.net$|\.tw$/,"")); }
 function contentMatch(a,b) {
+  // Preserve V4's cross-award safety guard before any content-level merge path.
+  if (a.awardBodies.size && b.awardBodies.size && ![...a.awardBodies].some(id=>b.awardBodies.has(id))) return "";
   if (a.url && b.outboundUrls.includes(a.url)) return "outbound_link_citation";
   if (b.url && a.outboundUrls.includes(b.url)) return "outbound_link_citation";
   const sameDop = !!a.canonicalDoP && a.canonicalDoP === b.canonicalDoP;
   const sameDirector = !!a.canonicalDirector && a.canonicalDirector === b.canonicalDirector;
   const sameFilm = !!a.canonicalFilm && a.canonicalFilm === b.canonicalFilm;
-  if (a.shingles.size && b.shingles.size && (sameDop || sameFilm)) {
+  if (a.shingles.size && b.shingles.size) {
     const c=[...a.shingles].filter(x=>b.shingles.has(x)).length;
     const jac=c/(a.shingles.size+b.shingles.size-c);
     if(jac>=0.55) return "lead_shingle_syndication";
