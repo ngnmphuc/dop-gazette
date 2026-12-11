@@ -1,0 +1,40 @@
+name: Filter V4 regression checks
+
+on:
+  pull_request:
+    branches: [fix/filter-system-upgrade-v3]
+    paths:
+      - ".github/workflows/filter-v4-tests.yml"
+      - "config/**"
+      - "scripts/**"
+      - "js/**"
+      - "tests/**"
+
+permissions:
+  contents: read
+
+jobs:
+  filter-v4-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: JavaScript syntax and module checks
+        run: node tests/check-js.mjs
+      - name: Shared cinematography and Film News classifier
+        run: node tests/test-classify.mjs
+      - name: Golden filter and event-dedup benchmark
+        run: node tests/test-filter-golden.mjs
+      - name: Incremental and archive-wide indexes
+        run: node tests/test-indexes.mjs
+      - name: Overrides and filter rules
+        run: node tests/test-overrides.mjs
+      - name: Gatherer filter and dedup regression tests
+        run: node scripts/test-gather.mjs
+      - name: Duplicate-story clustering and republisher rules
+        run: node tests/test-cluster.mjs
+      - name: Visible duplicate suppression across Home, sections and Search
+        run: node tests/test-visible-dedup.mjs
