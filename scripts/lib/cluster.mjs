@@ -208,6 +208,7 @@ export function clusterStories(list, nowMs = Date.now(), hours = 72, rank = () =
   if (pool.length < 2) return 0;
   const S = pool.map(signature);
   const nb = pool.map(() => []);
+  const edgeReasons = new Map();
   for (let i = 0; i < pool.length; i++) for (let j = i + 1; j < pool.length; j++) {
     const a = S[i], b = S[j];
     const sameSource = (pool[i].s || pool[i].d) === (pool[j].s || pool[j].d);
@@ -224,6 +225,7 @@ export function clusterStories(list, nowMs = Date.now(), hours = 72, rank = () =
     if (sameSource && a.key !== b.key && overlap(a.words, b.words).jaccard < 0.88) continue;
     nb[i].push(j);
     nb[j].push(i);
+    edgeReasons.set([Math.min(i,j),Math.max(i,j)].join(":"), contentReason || "event-signature");
   }
   const taken = new Set();
   let n = 0;
@@ -252,6 +254,7 @@ export function clusterStories(list, nowMs = Date.now(), hours = 72, rank = () =
       when(b) - when(a);
     })[0];
     const cid = "c" + rep.id;
+    const clusterReason = mem.slice(1).map(j=>edgeReasons.get([Math.min(mem[0],j),Math.max(mem[0],j)].join(":"))).find(Boolean) || "event-signature";
     rep.relatedCoverage = mem.filter((j) => pool[j] !== rep).map((j) => ({
       url: pool[j].u || "", title: pool[j].t || "", source: pool[j].s || "",
       format: pool[j].m === "v" ? "video" : pool[j].m === "a" ? "audio" : "article",
@@ -259,7 +262,7 @@ export function clusterStories(list, nowMs = Date.now(), hours = 72, rank = () =
     })).filter((x) => x.url);
     for (const j of mem) {
       pool[j].cl = cid; pool[j].clv = 2;
-      pool[j].filterTrace = { ...(pool[j].filterTrace || {}), lane: pool[j].lane || pool[j].filterTrace?.lane || "main_craft", action: pool[j] === rep ? "cluster-representative" : "merged", clusterKey: cid, clusterReason: contentReason || "event-signature" };
+      pool[j].filterTrace = { ...(pool[j].filterTrace || {}), lane: pool[j].lane || pool[j].filterTrace?.lane || "main_craft", action: pool[j] === rep ? "cluster-representative" : "merged", clusterKey: cid, clusterReason };
     }
     rep.cr = 1;
     n++;
