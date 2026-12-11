@@ -505,10 +505,9 @@ export function screen(story) {
   if (gear) return { ok: true, why: "cine gear" };
   return { ok: false, why: "no cinematography signal" };
 }
-// A stored story, as build-indexes re-screens the archive. When the original headline has no cinematography signal
-// and the gatherer has its English translation (te, xe), the translation is judged too: a story in Vietnamese,
-// Chinese or French then counts the same words as an English one. Rejections for any other reason (politics, a
-// social prompt, another craft…) stand as they are.
+// A stored story, as build-indexes re-screens the archive. Original and translated headlines both receive the
+// global game / still-photo exclusions before trusted-source handling; the translation is also judged as a
+// cinematography signal when the original headline has no signal.
 export function screenStored(x, trust) {
   const base = { trust: trust ?? trustOf(x), names: x.n || [], tags: x.tg || [] };
   // The gather-time gate runs before translation. On archive/index rebuilds, apply the same global exclusions to
