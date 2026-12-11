@@ -46,6 +46,24 @@ const dune = [
 clusterStories(dune, now);
 check(dune.every((x) => !x.cl), "a cinematography interview, a review and an awards analysis about the same film stay separate");
 
+{
+  const awards = [
+    st("f0000000d41", "The Odyssey Leads 2027 Golden Globe Nominations With Nine Nods", "Variety", "variety.com"),
+    st("f0000000d42", "Christopher Nolan’s ‘The Odyssey’ Tops Golden Globes Nomination List With 9", "Deadline", "deadline.com"),
+  ];
+  clusterStories(awards, now);
+  check(awards[0].cl && awards[0].cl === awards[1].cl, "reworded headlines for the same Golden Globes nomination announcement cluster");
+}
+{
+  const differentAwards = [
+    st("f0000000d51", "The Odyssey Leads 2027 Golden Globe Nominations With Nine Nods", "Variety", "variety.com"),
+    st("f0000000d52", "The Odyssey Tops Critics Choice Nominations With Nine", "Deadline", "deadline.com"),
+  ];
+  clusterStories(differentAwards, now);
+  check(differentAwards.every((x) => !x.cl), "nominations for different award bodies remain separate events");
+}
+
+
 
 check(M[0].clv === 2 && M[1].clv === 2, "duplicate clusters are explicitly versioned");
 {
