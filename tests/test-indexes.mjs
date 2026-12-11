@@ -17,7 +17,7 @@ fs.copyFileSync(path.join(REPO, "data/watchlist.json"), path.join(tmp, "data/wat
 const story = (id, day, extra = {}) => ({ id, t: "Story " + id, u: "https://example.com/" + id, s: "Example", d: "example.com", p: day + "T10:00:00Z", at: day + "T11:00:00Z", k: "News", m: "t", l: "en", ...extra });
 const write = (day, list) => fs.writeFileSync(path.join(tmp, "data/feed/days", day + ".json"), JSON.stringify(list));
 write("2026-10-30", [story("f0000000001", "2026-10-30", { n: ["Roger Deakins"], t: "Roger Deakins on lighting a night exterior" }), story("f0000000002", "2026-10-30"), story("f0000000006", "2026-10-30", { t: "BAFTA Game Awards 2027 longlist: full list of categories", f: "yt-teamdeakins", v: "yt", s: "Team Deakins", d: "youtube.com" })]);
-write("2026-10-31", [story("f0000000003", "2026-10-31", { n: ["Ari Wegner"] }), story("f0000000001", "2026-10-31", { n: ["Roger Deakins"] })]);
+write("2026-10-31", [story("f0000000003", "2026-10-31", { n: ["Ari Wegner"], t: "Ari Wegner on cinematography and lighting" }), story("f0000000001", "2026-10-31", { n: ["Roger Deakins"] })]);
 write("2026-11-01", [story("f0000000004", "2026-11-01", { n: ["Roger Deakins", "Ari Wegner"], tg: ["lens"] })]);
 run("--full"); const A = snap();
 run(); const B = snap();
@@ -27,7 +27,7 @@ const octSearch = JSON.parse(A["data/feed/search/2026-10.json"]);
 check(octSearch.find((e) => e.id === "f0000000006")?.off === "gaming or esports", "older archive: gaming story from a core YouTube source is screened");
 
 check(/0 rebuilt/.test(run()), "nothing changed: no month rebuilt");
-write("2026-11-02", [story("f0000000005", "2026-11-02", { n: ["Roger Deakins"], p: "2026-11-02T12:00:00Z" }), story("f0000000003", "2026-11-02", { n: ["Ari Wegner"] })]);
+write("2026-11-02", [story("f0000000005", "2026-11-02", { n: ["Roger Deakins"], t: "Roger Deakins on lighting a new scene", p: "2026-11-02T12:00:00Z" }), story("f0000000003", "2026-11-02", { n: ["Ari Wegner"], t: "Ari Wegner on cinematography and lighting" })]);
 const out = run(); const C = snap(); run("--full"); const D = snap();
 check(/1 rebuilt/.test(out), "a new day rebuilds only its month (" + out.trim() + ")");
 check(same(C, D) === "", "after a new day: incremental = full " + same(C, D));
