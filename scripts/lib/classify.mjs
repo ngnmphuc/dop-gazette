@@ -461,9 +461,9 @@ const PHOTO_CONTEXT = /\b(exhibition|gallery|museum|railway|locomotive|street|wi
 
 // Rules unique to the cinematography lane. Shared hard/context exclusions live in config/filter-v4.json.
 const SCREEN_EXTRA_HARD = [
-  ["mainstream entertainment", /\\bto star (as|in)\\b|\\bcast in\\b|\\bjoins? (the )?cast\\b|\\bsitcom\\b|hannah montana|taylor swift|women in entertainment|red carpet|\\bnew to streaming\\b|\\bwhat to watch\\b|\\bwhere to (stream|watch)\\b|ending explained|weekend box office|box office gross|\\bacting debut\\b|\\bto headline\\b/i],
-  ["another craft", /\\bscore explained\\b|\\boriginal score\\b|\\bfilm score\\b|\\bscore of\\b|\\bcomposers?\\b|\\bsoundtrack\\b|\\boriginal song\\b|\\bon tour\\b|\\bcostume design|\\bmakeup (&|and) hair\\b|\\bcasting director\\b/i],
-  ["corporate PR", /\\bnames\\b.{0,60}\\bpreferred\\b.{0,40}\\bprovider\\b|\\bannounces? (a )?strategic partnership\\b|\\bappointed (as )?(president|ceo|cfo|coo|vp|vice president)\\b|\\b(president|ceo|cfo|vp)\\b.{0,30}\\bappointed\\b/i],
+  ["mainstream entertainment", /\bto star (as|in)\b|\bcast in\b|\bjoins? (the )?cast\b|\bsitcom\b|hannah montana|taylor swift|women in entertainment|red carpet|\bnew to streaming\b|\bwhat to watch\b|\bwhere to (stream|watch)\b|ending explained|weekend box office|box office gross|\bacting debut\b|\bto headline\b/i],
+  ["another craft", /\bscore explained\b|\boriginal score\b|\bfilm score\b|\bscore of\b|\bcomposers?\b|\bsoundtrack\b|\boriginal song\b|\bon tour\b|\bcostume design|\bmakeup (&|and) hair\b|\bcasting director\b/i],
+  ["corporate PR", /\bnames\b.{0,60}\bpreferred\b.{0,40}\bprovider\b|\bannounces? (a )?strategic partnership\b|\bappointed (as )?(president|ceo|cfo|coo|vp|vice president)\b|\b(president|ceo|cfo|vp)\b.{0,30}\bappointed\b/i],
 ];
 function socialPrompt(title, names) {
   const t = String(title || "").trim();
