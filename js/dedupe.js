@@ -27,15 +27,6 @@ export function dedupeStories(list) {
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push({ x, i });
   });
-  const chosen = new Set();
-  for (const group of groups.values()) {
-    if (group.length < 2) continue;
-    const sources = new Set(group.map(({ x }) => sourceKey(x)));
-    if (sources.size < 2) continue;
-    const best = group.slice().sort((a, b) => quality(b.x) - quality(a.x) ||
-      (Date.parse(b.x.at || b.x.p || 0) || 0) - (Date.parse(a.x.at || a.x.p || 0) || 0))[0];
-    chosen.add(best.i);
-  }
   const hidden = new Set();
   for (const group of groups.values()) {
     if (group.length < 2) continue;
