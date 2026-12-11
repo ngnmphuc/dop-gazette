@@ -142,7 +142,7 @@ function uniq(L){var seen=new Set();return L.filter(function(x){if(!x||seen.has(
 // Both streams together (Videos, Podcasts); Home: the same without podcast episodes
 function everyAll(){return uniq(feedAll().concat(filmAll()).filter(function(x){return !(D.off&&D.off.has(x.id))})).sort(byTime)}
 // Home keeps the full Film News stream; the cinematography exclusion map is applied to its own blocks and sections.
-function homeAll(){return uniq(feedAll().concat(filmAll())).filter(function(x){return x.m!=="a"&&!isShortV(x)}).sort(byTime)}
+function homeAll(){return dedupeStories(uniq(feedAll().concat(filmAll())).filter(function(x){return x.m!=="a"&&!isShortV(x)}).sort(byTime))}
 function isShortV(x){return!!x.sh||/youtube\.com\/shorts\//.test(x.u||"")}
 // Videos count as an interview or a behind-the-scenes piece only when the title says so: channels label their
 // tutorials, gear tips and promotions with the same types
