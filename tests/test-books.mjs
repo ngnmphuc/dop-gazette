@@ -65,10 +65,11 @@ ok(!validateBooks(good(B1), { canon: 5 }).ok && !validateBooks(good(B1), { prevT
 const products = { products: [shop("Painting with Light"), shop("AC Manual + Reflections + Cap"), shop("Shooting the Future", { tags: ["Coming soon"] }), shop("Moonlight Screenplay Book", { body_html: "<p>Book 003 in the Screenplay Book Collection.</p>" }), ...Array.from({ length: 12 }, (_, i) => shop("Lighting Handbook Volume " + (i + 1)))] };
 // Damiani: the whole catalogue (art, fashion, photography); only cinema / roster books pass
 const dam = { products: [
-  shop("Impressions", { handle: "impressions", vendor: "Damiani Books", tags: "byways, deakins, impressions", variants: [{ sku: "6208866" }], body_html: "<p><em>Impressions</em> is the second photo monograph by award-winning cinematographer Sir Roger A Deakins, following <em>Byways</em>.</p>", images: [{ src: "https://cdn.shopify.com/s/files/Roger_Deakins_Impressions.jpg" }] }),
   shop("Impressions | Collector's Edition", { handle: "impressions-collectors-edition", vendor: "Damiani Books", body_html: "<p>Includes the book Impressions and a print signed by Roger A Deakins.</p>" }),
+  shop("Impressions", { handle: "impressions", vendor: "Damiani Books", tags: "byways, deakins, impressions", variants: [{ sku: "6208866" }], body_html: "<p><em>Impressions</em> is the second photo monograph by award-winning cinematographer Sir Roger A Deakins, following <em>Byways</em>.</p>", images: [{ src: "https://cdn.shopify.com/s/files/Roger_Deakins_Impressions.jpg" }] }),
   shop("Runway Portraits", { handle: "runway", vendor: "Damiani Books", body_html: "<p>Fashion photographs from the Milan shows.</p>" }),
-  shop("Behind the Frame", { handle: "behind-the-frame", vendor: "Damiani Books", body_html: "<p>Film stills and photographs taken on set by a celebrated stills photographer.</p>" }),
+  shop("Behind the Frame", { handle: "behind-the-frame", vendor: "Damiani Books", body_html: "<p>Film stills and photographs taken on the set of twelve features by a celebrated stills photographer.</p>" }),
+  shop("Summer Streets", { handle: "summer-streets", vendor: "Damiani Books", body_html: "<p>A street photographer, also a filmmaker, walks the city; a love letter to cinema and summer.</p>" }),
 ] };
 const damPage = (isbn, season) => `<ul class="details-list"> <li>ISBN: ${isbn} </li> <li> Lingua: Inglese </li> <li> Pagine: 160 </li> <li> Stagione: ${season} </li> </ul>`;
 const gv = (title, authors, publisher, date, isbn, extra = {}) => ({ volumeInfo: { title, authors, publisher, publishedDate: date, industryIdentifiers: isbn ? [{ type: "ISBN_13", identifier: isbn }] : [], canonicalVolumeLink: "https://books.google.com/" + U.slugify(title), ...extra } });
@@ -81,6 +82,7 @@ const srv = http.createServer((q, s) => {
   if (blockAll && !u.startsWith("/books/v1") && !u.startsWith("/api/books") && !u.startsWith("/search.json")) { s.writeHead(503); return s.end(); }
   if (/\/collections\/[^/]+\/products\.json/.test(u)) return json(/books-videos/.test(u) ? products : { products: [] });
   if (u.startsWith("/products.json")) return json(/page=1\b/.test(u) ? dam : { products: [] });
+  if (u.startsWith("/products/impressions-collectors-edition")) return html(damPage("9788862088787", "Primavera 2027"));
   if (u.startsWith("/products/impressions")) return html(damPage("9788862088664", "Primavera 2027"));
   if (u.startsWith("/products/behind-the-frame")) return html(damPage("9788862080002", "Autunno 2025"));
   if (u.startsWith("/uk/academic")) { s.writeHead(403); return s.end("blocked"); }
@@ -126,7 +128,7 @@ ok(src("bloomsbury").status === "error" && /403/.test(src("bloomsbury").note) &&
 ok(j.meta.canonCount === 33 && j.meta.totalBooks === j.books.length, "all 33 canon books kept, counts match");
 const imp = by("Impressions");
 ok(imp && imp.isbn13 === "9788862088664" && imp.shelf === "upcoming" && imp.publishDate === "2027-03" && imp.pageCount === 160 && JSON.stringify(imp.matchedDops) === '["Roger Deakins"]' && imp.topics[0] === "cinematography" && imp.authors[0] === "Roger Deakins" && /^https:/.test(imp.coverUrl) && j.books.filter((b) => /^Impressions/.test(b.title)).length === 1, "Damiani: Impressions (Deakins) — ISBN, Spring 2027, pages from the product page, DoP matched, collector's edition merged");
-ok(!by("Runway Portraits") && by("Behind the Frame") && by("Behind the Frame").shelf === "published" && src("damiani").status === "ok", "Damiani gate: a fashion book left out; a film-stills book kept");
+ok(!by("Runway Portraits") && !by("Summer Streets") && by("Behind the Frame") && by("Behind the Frame").shelf === "published" && src("damiani").status === "ok", "Damiani gate: a fashion book and a passing mention of cinema left out; a film-stills book kept");
 ok(!by("Moonlight Screenplay Book") && /screenplay editions left out/.test(r.out), "screenplay editions left out of the catalogue");
 const byw = by("Byways"), cin = by("The Cinematography of Roger Deakins");
 ok(byw && byw.matchedDops[0] === "Roger Deakins" && byw.authors[0] === "Roger A. Deakins" && cin && cin.matchedDops[0] === "Roger Deakins" && !by("Roger Deakins Coloring Book") && !by("Roger Deakins Fan Quiz"), "author sweep: a book by a distinctive name kept (any publisher); a monograph about the DoP kept; spam left out");

@@ -59,7 +59,10 @@ const SHOPIFY = [
 ];
 // Damiani publishes art, fashion and photography books: a product enters only when it names a cinematographer of the
 // roster (title, tags, description) or speaks of cinema; its product page then gives ISBN, pages and season
-const CINEMA_SIGNAL = /cinematographer|director of photography|filmmaker|film stills|\bon set\b|\bcinema\b|\bfilm director\b/i;
+// Without a roster name: a cinema word in the title or tags, or an explicit film-set phrase in the description (a
+// passing "filmmaker" or "cinema" in the description of a fashion or travel book is not enough: 11 Dec 2026 run)
+const CINEMA_HEAD = /\bcinema\b|\bcinematograph|\bfilm stills\b|\bmovie\b|\bfilms?\b|\bhollywood\b|\bon set\b/i;
+const CINEMA_BODY = /\bcinematographer\b|director of photography|\bfilm stills\b|\bstills photographer\b|\bon (the )?set of\b|behind the scenes of (the )?film/i;
 const DAMIANI = { id: "damiani", name: "Damiani Books (cinema & DoP gate)", base: "https://www.damianibooks.com", label: "Damiani", publisher: "Damiani" };
 async function damiani(roster) {
   const s = DAMIANI, out = []; let n = 0, fail = 0;
@@ -70,9 +73,10 @@ async function damiani(roster) {
       for (const p of P) {
         const b = fromShopify(p, { source: s.id, label: s.label, base: s.base, publisher: s.publisher, noBundles: false });
         if (!b) continue;
-        const text = [p.title, b.tags.join(" "), stripTags(p.body_html || "")].join(" ");
+        const body = stripTags(p.body_html || ""), text = [p.title, b.tags.join(" "), body].join(" ");
         const dops = dopsInText(roster, text);
-        if (!dops.length && !CINEMA_SIGNAL.test(text)) continue;
+        if (!dops.length && !CINEMA_HEAD.test([p.title, b.tags.join(" ")].join(" ")) && !CINEMA_BODY.test(body)) continue;
+        b.edition = /\|\s*(collector|copia firmata|signed|limited|edizione)/i.test(p.title);
         b.matchedDops = dops.map((d) => d.name);
         // The cinematographer is the author when the title names them or the text says the book is by them
         b.authors = dops.filter((d) => d.re.test(textWords(p.title)) || byDop(d, text)).map((d) => d.name);
@@ -81,6 +85,10 @@ async function damiani(roster) {
       if (P.length < 250) break;
       await sleep(1500);
     }
+    // A collector's / signed edition of a book also listed on its own is the same book: the main listing is kept (its
+    // ISBN is the book's)
+    const mains = new Set(out.filter((b) => !b.edition).map((b) => titleKey(b.title)));
+    for (let i = out.length - 1; i >= 0; i--) if (out[i].edition && mains.has(titleKey(out[i].title))) out.splice(i, 1);
     // The product page: ISBN, pages, season (only for the few books that passed the gate)
     for (const b of out) {
       await sleep(900);
