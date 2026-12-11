@@ -49,6 +49,11 @@ gFail = true; r = await run(); j = read();
 ok(r.code === 0 && j.src.google.ok === false && j.books.some((b) => b.t === "The Moving Image"), "Google failing: its earlier books kept, marked failed");
 oFail = true; const before = fs.readFileSync(path.join(root, "data/books.json"), "utf8"); r = await run();
 ok(r.code === 1 && fs.readFileSync(path.join(root, "data/books.json"), "utf8") === before, "both failing: exit 1, file untouched");
+// No key and no mock for Google: Google skipped (ok null, not a failure), Open Library still used
+gFail = false; oFail = false;
+const noKey = await new Promise((res) => { import("node:child_process").then(({ execFile }) => { const env = { ...process.env, BOOKS_OL: base }; delete env.BOOKS_GOOGLE; delete env.GOOGLE_BOOKS_KEY; execFile(process.execPath, [path.resolve("scripts/books.mjs"), "--root", root, "--now", "2026-12-12T05:00:00Z"], { env, timeout: 60000 }, (e, out) => res({ code: e ? e.code : 0, out })); }); });
+j = read();
+ok(noKey.code === 0 && j.src.google.ok === null && /no API key/.test(noKey.out) && j.books.some((b) => b.src === "openlibrary") && !j.books.some((b) => b.src === "google"), "no Google key: Google skipped (not a failure), Open Library kept");
 srv.close();
 console.log(failed ? `Books test: ${failed} failures` : "Books test: all passed");
 process.exit(failed ? 1 : 0);

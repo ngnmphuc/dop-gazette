@@ -50,6 +50,7 @@ jobs:
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MODE: ${{ inputs.mode || 'full' }} # through env, never pasted into the script
+          GOOGLE_BOOKS_KEY: ${{ secrets.GOOGLE_BOOKS_KEY }} # optional: Books tab (scripts/books.mjs); empty skips Google
         run: |
           node --version
           case "$MODE" in full|live|publish) ;; *) echo "::error::unknown mode $MODE"; exit 1;; esac

@@ -35,14 +35,19 @@ const vn = new Date(NOW + 7 * 3600000);
 const today = vn.toISOString().slice(0, 10);
 const from = new Date(NOW - 60 * DAY).toISOString().slice(0, 10), until = new Date(NOW + 365 * DAY).toISOString().slice(0, 10);
 
+// Google gives no quota at all without a key (11 Dec 2026, from GitHub's servers: "Queries per day" limit 0), so the
+// key comes from the repository secret GOOGLE_BOOKS_KEY (a free Google Cloud API key with the Books API enabled);
+// without it Google is skipped (src.google.ok = null), not counted as a failure. The key is never logged.
+const KEY = process.env.GOOGLE_BOOKS_KEY || "";
 async function google() {
   const out = []; let ok = 0, fail = 0;
+  if (!KEY && !process.env.BOOKS_GOOGLE) { console.log("  Google Books: no API key (secret GOOGLE_BOOKS_KEY), skipped"); return { ok: null, q: 0, fail: 0, books: [] }; }
   for (const [q, origin] of GOOGLE_QUERIES) {
     try {
-      const j = await getJSON(`${GB}/books/v1/volumes?q=${encodeURIComponent(q)}&orderBy=newest&printType=books&maxResults=40`);
+      const j = await getJSON(`${GB}/books/v1/volumes?q=${encodeURIComponent(q)}&orderBy=newest&printType=books&maxResults=40${KEY ? "&key=" + encodeURIComponent(KEY) : ""}`);
       for (const it of j.items || []) { const b = fromGoogle(it, origin, today, from, until); if (b) out.push(b); }
       ok++;
-    } catch (e) { fail++; console.log(`  Google Books "${q}": ${e.message}`); }
+    } catch (e) { fail++; console.log(`  Google Books "${q}": ${e.message}`); if (/HTTP (400|403|429)/.test(e.message) && fail >= 2 && !ok) break; }
     await sleep(700);
   }
   return { ok: ok > 0, q: ok, fail, books: out };
@@ -50,7 +55,9 @@ async function google() {
 async function openLibrary() {
   const out = []; let ok = 0, fail = 0;
   const fields = "key,title,subtitle,author_name,publish_date,publisher,isbn,subject,cover_i";
-  for (const [q, origin] of OL_QUERIES) {
+  const y = +today.slice(0, 4);
+  for (const [q0, origin] of OL_QUERIES) {
+    const q = q0.replace("{Y0}", String(y - 1)).replace("{Y1}", String(y));
     try {
       const j = await getJSON(`${OL}/search.json?q=${encodeURIComponent(q)}&sort=new&limit=50&fields=${fields}`);
       for (const d of j.docs || []) { const b = fromOpenLibrary(d, origin, today, from, until); if (b) out.push(b); }
@@ -63,8 +70,8 @@ async function openLibrary() {
 
 const [g, o] = [await google(), await openLibrary()];
 const keepOld = (src) => ((prev && prev.books) || []).filter((b) => b.src === src);
-if (!g.ok && !o.ok) { console.log("Books: both sources failed, previous file kept"); process.exit(1); }
-const books = mergeBooks([...(g.ok ? g.books : keepOld("google")), ...(o.ok ? o.books : keepOld("openlibrary"))]);
+if (g.ok === false && !o.ok || g.ok === null && !o.ok) { console.log("Books: both sources failed, previous file kept"); process.exit(1); }
+const books = mergeBooks([...(g.ok ? g.books : g.ok === null ? [] : keepOld("google")), ...(o.ok ? o.books : keepOld("openlibrary"))]);
 const at = new Date(NOW).toISOString().replace(/\.\d+Z$/, "Z");
 const out = {
   v: V, updatedAt: at, today, from, until,
@@ -75,4 +82,4 @@ fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT + ".tmp", JSON.stringify(out));
 fs.renameSync(OUT + ".tmp", OUT);
 const up = books.filter((b) => b.date > today.slice(0, b.date.length) || (b.prec !== "day" && b.date >= today.slice(0, b.date.length)));
-console.log(`Books: ${books.length} (${up.length} upcoming, ${books.filter((b) => b.topic === "cine").length} cinematography); Google ${g.ok ? g.books.length : "failed"}, Open Library ${o.ok ? o.books.length : "failed"}`);
+console.log(`Books: ${books.length} (${up.length} upcoming, ${books.filter((b) => b.topic === "cine").length} cinematography); Google ${g.ok ? g.books.length : g.ok === null ? "skipped (no key)" : "failed"}, Open Library ${o.ok ? o.books.length : "failed"}`);

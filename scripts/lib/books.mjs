@@ -18,10 +18,11 @@ export const GOOGLE_QUERIES = [
   ["intitle:cinema", "film"],
   ["intitle:film director", "film"],
 ];
+// first_publish_year from last year on: "sort=new" alone brought 2023 anime guides first (11 Dec 2026)
 export const OL_QUERIES = [
-  ["subject:cinematography", "cine"],
-  ['subject:"motion pictures production and direction"', "film"],
-  ['subject:"motion pictures history"', "film"],
+  ["subject:cinematography first_publish_year:[{Y0} TO *]", "cine"],
+  ['subject:"motion pictures production and direction" first_publish_year:[{Y0} TO *]', "film"],
+  ['subject:"motion pictures" first_publish_year:[{Y1} TO *]', "film"],
 ];
 
 const CINE = /cinematograph|director of photography|\bDoPs?\b|\bcamera\b|lighting|\blens(es)?\b|colou?r grad|visual storytelling|the shot\b|framing|camerawork|steadicam/i;
