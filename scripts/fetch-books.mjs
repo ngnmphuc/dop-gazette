@@ -260,7 +260,7 @@ async function olAuthorSweep(roster, state) {
   const out = []; state.ol = state.ol || {};
   // Version 2 of the Open Library rules (film / photography signal for every book): names checked under the first
   // rules are searched again, since what they found was not kept
-  if (state.olV !== 2) { state.ol = {}; state.olV = 2; }
+  if (state.olV !== 3) { state.ol = {}; state.olV = 3; } // 3: translations left out when an English work exists
   const checked = new Set(), F = ((state.found = state.found || {}).ol = state.found.ol || {});
   const olAccept = (d, b) => !!b.title && !lowContent(b) && !isScreenplay(b) && FILM_SIGNAL.test([b.title, b.subtitle, (b.categories || []).join(" ")].join(" "));
   const seen = (d) => Date.parse(state.ol[d.id] || 0) || 0;
@@ -270,15 +270,19 @@ async function olAuthorSweep(roster, state) {
     if (fail >= 5) break;
     await sleep(1000);
     let j;
-    try { j = await get(`${base("open-library", "https://openlibrary.org")}/search.json?author=${encodeURIComponent('"' + d.name + '"')}&sort=new&limit=25&fields=key,title,subtitle,author_name,first_publish_year,publisher,subject,cover_i,number_of_pages_median`, { json: true, timeout: 25000 }); }
+    try { j = await get(`${base("open-library", "https://openlibrary.org")}/search.json?author=${encodeURIComponent('"' + d.name + '"')}&sort=new&limit=25&fields=key,title,subtitle,author_name,first_publish_year,publisher,subject,cover_i,number_of_pages_median,language`, { json: true, timeout: 25000 }); }
     catch (e) { fail++; dbg("ol sweep", d.name, e.message); continue; }
-    scanned++; state.ol[d.id] = new Date(NOW).toISOString(); checked.add(d.id); F[d.id] = [];
+    scanned++; state.ol[d.id] = new Date(NOW).toISOString(); checked.add(d.id); F[d.id] = []; const mine = [];
     for (const w of j.docs || []) {
       if (!(w.author_name || []).some((a) => dopOfAuthor([d], a))) continue;
       const b = { title: w.title, subtitle: w.subtitle || null, authors: w.author_name.slice(0, 6), publisher: (w.publisher || []).find(reputable) || null, publishDate: w.first_publish_year ? String(w.first_publish_year) : null, preorder: false, isbn13: null, description: null, pageCount: w.number_of_pages_median || null, coverUrl: w.cover_i ? `https://covers.openlibrary.org/b/id/${w.cover_i}-L.jpg` : null, categories: (w.subject || []).slice(0, 12), links: [{ label: "Open Library", url: `https://openlibrary.org${w.key}` }], sources: ["open-library"], hint: [] };
       if (!olAccept(d, b)) { dbg("ol sweep", d.name, "left out:", b.title); continue; }
-      b.matchedDops = [d.name]; out.push(b); F[d.id].push(keepFound(b)); found++;
+      b.matchedDops = [d.name]; b.lang = w.language || []; mine.push(b);
     }
+    // Translations are separate works on Open Library ("A Man with a Camera", "Días de una cámara", "Un homme à la
+    // caméra"…): when the name has an English work, works in other languages only are left out
+    const en = mine.some((b) => b.lang.includes("eng"));
+    for (const b of mine) { if (en && b.lang.length && !b.lang.includes("eng")) { dbg("ol sweep", d.name, "translation left out:", b.title); continue; } delete b.lang; out.push(b); F[d.id].push(keepFound(b)); found++; }
   }
   const kept = carryFound(state, "ol", roster, checked, olAccept);
   out.push(...kept);
