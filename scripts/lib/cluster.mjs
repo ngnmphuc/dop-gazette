@@ -57,7 +57,7 @@ function signature(x) {
   const personIds = new Set((x.n || []).map((n) => canonicalEntityId(n)).filter(Boolean));
   const rawText = titles.join(" ");
   const subtype = /\b(?:best )?(?:cinematography|director of photography|camera work)\b|\blighting award\b/i.test(rawText) ? "cinematography" :
-    /\b(?:best actor|best actress|male actor|female actor|actor award|actress award)\b/i.test(rawText) ? "actor" :
+    /\b(?:best actor|best actress|male actor|female actor|actor award|actress award|actor|actress)\b|연기자|배우/iu.test(rawText) ? "actor" :
     ev.has("award-selection") ? "selection" : ev.has("nomination") ? "nomination" : ev.has("win") ? "win" : "";
   const yearMatch = rawText.match(/\b(20\d{2})\b/);
   const awardYear = yearMatch ? yearMatch[1] : "";
@@ -87,15 +87,15 @@ function overlap(a, b) {
   return { shared, jaccard: union.size ? shared.length / union.size : 0 };
 }
 function sameStory(a, b) {
-  const sharedFilm = a.q.some((q) => b.q.includes(q));
+  const sharedFilm = a.q.some((q) => b.q.includes(q) || b.ents.has(q)) || b.q.some((q) => a.ents.has(q));
   const quotedTitles = new Set([...a.q, ...b.q]);
   const quoteWords = new Set([...a.q, ...b.q].flatMap((q) => q.split(" ")));
   const awardName = /(grimae|golden globes?|golden horse|blue dragon|baeksang|academy awards?|oscars?|asc awards?|bsc awards?|bafta|emmy|bifa|spirit awards?|gotham|critics'? choice|camerimage|deutscher kamer|prix cst|cesar|goya|david di donatello)/i;
   const sharedPeople = [...a.personIds].some((id) => b.personIds.has(id)) ||
     [...a.ents].some((e) => b.ents.has(e) && !ENTITY_STOP.has(e) && !quoteWords.has(e) && !quotedTitles.has(e) && ![...quotedTitles].some((q) => q.includes(e) || e.includes(q)) && !awardName.test(e));
   if (a.awardBodies.size || b.awardBodies.size) {
-    if (!a.awardBodies.size || !b.awardBodies.size) return false;
-    if (![...a.awardBodies].some((id) => b.awardBodies.has(id))) return false;
+    if (!a.awardBodies.size && !b.awardBodies.size) return false;
+    if (a.awardBodies.size && b.awardBodies.size && ![...a.awardBodies].some((id) => b.awardBodies.has(id))) return false;
     if (a.awardYear && b.awardYear && a.awardYear !== b.awardYear) return false;
     if (!a.awardSubtype || a.awardSubtype !== b.awardSubtype) return false;
     if (!sharedPeople && !sharedFilm) return false;
