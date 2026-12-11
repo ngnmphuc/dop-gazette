@@ -78,7 +78,7 @@ OLD_STORIES=$(node -e 'try{console.log(require("./data/feed/index.json").total||
 # Cinematographers nominated for or winning a camera prize at a festival or awards under way join the watchlist
 # (scripts/award-watch.mjs) and are searched first by this run's gather. The change is committed to main on top of
 # its newest commit (never forced; refused when main moved: the next run tries again) and published with this run.
-if [ "${RUN_MODE:-full}" != "live" ]; then
+if [ "${RUN_MODE:-full}" = "full" ]; then
   set +e
   git fetch -q origin main 2>/dev/null && BASE=$(git rev-parse FETCH_HEAD) || BASE=""
   if [ -n "$BASE" ] && git cat-file -e "$BASE:data/watchlist.json" 2>/dev/null; then git show "$BASE:data/watchlist.json" > data/watchlist.json; fi
@@ -100,10 +100,15 @@ fi
 
 # ---------- 2. gather, festivals, live results, indexes ----------
 # RUN_MODE=live (every 5 minutes during a ceremony): only the live award results, then save and publish
+# RUN_MODE=publish: no gathering at all; the data branch is taken as it is, checked, and published (retry of a publish
+# that failed after the data was saved, without waiting for or repeating a gather)
 RUN_MODE="${RUN_MODE:-full}"
 if [ "$RUN_MODE" = "live" ]; then
   stage "gather" skipped "live results only"
   stage "festivals" skipped "live results only"
+elif [ "$RUN_MODE" = "publish" ]; then
+  stage "gather" skipped "publish only (no gathering)"
+  stage "festivals" skipped "publish only"
 else
 set +e
 timeout 300 bash -c "${GATHER_CMD:-node scripts/gather.mjs}" 2>&1 | tee "$TMP/gather.log"
@@ -145,6 +150,9 @@ fi
 fi
 
 # Live award results (optional: on failure the previous data/live.json is kept)
+if [ "$RUN_MODE" = "publish" ]; then
+  stage "live results" skipped "publish only"
+else
 cp data/live.json "$TMP/live.prev.json" 2>/dev/null || true
 set +e
 timeout 150 bash -c "${LIVE_CMD:-node scripts/live.mjs}"
@@ -155,9 +163,23 @@ else
   cp "$TMP/live.prev.json" data/live.json 2>/dev/null || rm -f data/live.json
   stage "live results" partial "live.mjs exited with $L_RC: previous results kept"
 fi
+fi
 
 node scripts/build-indexes.mjs || fail "indexes" "scripts/build-indexes.mjs failed: nothing saved"
 stage "indexes" ok
+# Archive, feed index, search index and id-map must describe the same snapshot before it is committed (one commit
+# holds all of them, so a mismatch here would be published as it is). One automatic repair: rebuild every index from
+# the archive; if the audit still fails nothing is saved and the message names the layer and the file.
+if ! node scripts/audit-data.mjs --root data --out "$TMP/audit-report.json" >"$TMP/audit.txt" 2>&1; then
+  cat "$TMP/audit.txt"
+  echo "::warning::data audit failed; rebuilding the indexes once from the archive (--full)"
+  node scripts/audit-data.mjs --root data --repair-feed-index >/dev/null 2>&1 || true   # feed/index.json from feed/days
+  node scripts/build-indexes.mjs --full || fail "data audit" "index rebuild failed: nothing saved"
+  node scripts/audit-data.mjs --root data --out "$TMP/audit-report.json" >"$TMP/audit.txt" 2>&1 || { cat "$TMP/audit.txt"; fail "data audit" "$(grep -m1 ERROR "$TMP/audit.txt" | cut -c1-200): nothing saved"; }
+  stage "data audit" partial "indexes were out of step with the archive; rebuilt and consistent"
+else
+  stage "data audit" ok "$(head -1 "$TMP/audit.txt" | sed 's/^Data audit: //')"
+fi
 
 # ---------- 3. safety checks ----------
 # Only the data paths that exist (live.json appears with the first ceremony window)
@@ -180,7 +202,7 @@ stage "data tests" ok "$NEW_DAYS days, $NEW_STORIES stories (was $OLD_DAYS days)
 
 # The stages so far (gather → data tests) go into this run's runs.json entry, so Pipeline health shows them. The
 # publish that follows is recorded on gh-pages itself (build.json, scripts/publish.sh), which the page also reads.
-if [ "$RUN_MODE" != "live" ] && [ -f data/feed/runs.json ]; then
+if [ "$RUN_MODE" = "full" ] && [ -f data/feed/runs.json ]; then
   node -e '
     const fs=require("fs"),f="data/feed/runs.json",[tsv]=process.argv.slice(1);
     const r=JSON.parse(fs.readFileSync(f,"utf8"));
@@ -202,7 +224,19 @@ if [ -n "$OLD" ] && [ "$TREE" = "$(git rev-parse "$OLD^{tree}")" ]; then
 else
   NEW=$(git commit-tree "$TREE" -m "Data $(date -u +'%Y-%m-%d %H:%M') UTC")
   # The lease: refused if "data" moved since it was fetched (or, for a first save, if it appeared meanwhile)
-  git push -q --force-with-lease="refs/heads/data:$OLD" origin "$NEW:refs/heads/data" || fail "save data branch" "push refused or failed: the data branch was not changed"
+  # A refusal because "data" moved (the lease) is final. A server-side error (seen 10 Dec 2026: "remote rejected ...
+  # commit_refs_rules") is retried, after checking the branch did not move or already take this commit.
+  SAVED=0
+  for i in 1 2 3; do
+    if git push -q --force-with-lease="refs/heads/data:$OLD" origin "$NEW:refs/heads/data"; then SAVED=1; break; fi
+    if git fetch -q origin data 2>/dev/null; then
+      NOW=$(git rev-parse FETCH_HEAD)
+      if [ "$NOW" = "$NEW" ]; then SAVED=1; break; fi
+      [ "$NOW" = "$OLD" ] || { echo "::warning::the data branch moved during this run: not overwriting it"; break; }
+    fi
+    echo "::warning::push of the data branch failed (try $i of 3)"; sleep $((i * 10))
+  done
+  [ $SAVED -eq 1 ] || fail "save data branch" "push refused or failed after 3 tries: the data branch was not changed"
   stage "save data branch" ok "${NEW:0:7}"
 fi
 
@@ -228,7 +262,15 @@ else
   fi
   # live-results runs (every 5 minutes during a ceremony) use the quick smoke test: core pages, festivals, JS errors
   if [ "$RUN_MODE" = "live" ]; then export SMOKE_QUICK=1; fi
-  bash -c "${SMOKE_CMD:-node tests/smoke.cjs $TMP/gazette-site}" || fail "publish" "smoke test failed: data saved, site not published (the next run retries)"
+  set +e
+  bash -c "${SMOKE_CMD:-node tests/smoke.cjs $TMP/gazette-site}" 2>&1 | tee "$TMP/smoke.log"
+  S_RC=${PIPESTATUS[0]}
+  set -e
+  if [ $S_RC -ne 0 ]; then
+    # the failing assertions go into the error itself (expected vs actual), so the annotation says why
+    WHY=$( (grep -E '^ +FAIL ' "$TMP/smoke.log" || true) | head -3 | sed -E 's/^ +FAIL //' | cut -c1-160 | paste -sd';' - | cut -c1-420)
+    fail "publish" "smoke test failed (${WHY:-exit $S_RC, see the log above}): data saved, site not published (the next run retries)"
+  fi
   bash scripts/publish.sh || fail "publish" "push to gh-pages failed"
   why="data ${HASH:0:8}"; [ "${LIVE%% *}" = "${HASH%% *}" ] && why="code ${HASH##*code:} (data unchanged)"
   stage "publish" ok "${LIVE:+replaced ${LIVE:0:8}, }$why"

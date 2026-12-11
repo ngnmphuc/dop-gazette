@@ -798,6 +798,23 @@ server.listen(0, async () => {
       check(cls < 0.1, `${W}px Home: layout shift while loading ${cls.toFixed(3)} (under 0.1)`);
       await lc.close();
     }
+    // Regression (11 Dec 2026): the CLS check above depends on the live data, and the top utility row wrapped from two to
+    // three lines on phones depending on the freshness text ("Updated 3 min ago (13:35)" + "Live") → 36 red gather runs.
+    // Here the worst-case texts are forced in and the row must keep exactly the height it has while loading.
+    if (!QUICK) for (const W of [320, 360, 390, 430]) {
+      const hc = await b.newContext({ serviceWorkers: "block", viewport: { width: W, height: 844 }, isMobile: true });
+      await hc.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
+      const hp = await hc.newPage(); await hp.goto(base); await hp.waitForTimeout(1500);
+      const hs = await hp.evaluate(() => {
+        const w = document.querySelector(".util .wrap"), h = () => Math.round(w.getBoundingClientRect().height), r = { base: h() };
+        document.getElementById("uRun").textContent = "Last updated 11 hours ago (23:59)"; r.longRun = h();
+        document.getElementById("uState").textContent = "Updates delayed"; document.getElementById("uRefresh").hidden = false; r.late = h();
+        document.getElementById("alertBtn").hidden = false; r.alert = h();
+        return r;
+      });
+      check(hs.longRun === hs.base && hs.late === hs.base && hs.alert === hs.base, `${W}px top row keeps its height with the longest texts (base ${hs.base}, long ${hs.longRun}, late ${hs.late}, alert ${hs.alert})`);
+      await hc.close();
+    }
     // Back from a story returns to the same place in the list (mobile Chrome / Safari do not do it for hash pages):
     // the story that was at the top of the screen is there again
     await m.goto(base + "#home-cinematography"); await m.waitForTimeout(1000);

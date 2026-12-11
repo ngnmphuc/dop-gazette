@@ -127,6 +127,35 @@ OLDDEL="node -e 'const fs=require(\"fs\");for(const f of fs.readdirSync(\"data/f
 rc=$(run M3 GATHER_CMD="$OLDDEL")
 [ "$rc" = 0 ] && [ "$(ref data)" != "$D1" ] && ! git -C "$W/remote.git" ls-tree --name-only data data/film/days/ | grep -q "$(date -u -d '-400 days' +%Y-%m-%d)" && ok "a film press day past the retention is deleted and saved" || bad "retention delete (exit $rc, archive check $(stage_of 'archive check'))"
 
+# O. incident review, 11 Dec 2026 (36 red runs: "smoke test failed" said nothing about which check)
+stale_pages() { git -C "$W/ghp" fetch -q origin gh-pages && git -C "$W/ghp" reset -q --hard FETCH_HEAD && echo "$1" > "$W/ghp/site-data.txt" && git -C "$W/ghp" add -A && git -C "$W/ghp" -c user.name=t -c user.email=t@t commit -qm stale && git -C "$W/ghp" push -qf origin HEAD:gh-pages; }
+# O1. the failing assertion of the smoke test is in the error itself
+stale_pages 2222
+rc=$(run O1 SMOKE_CMD="echo '  FAIL 390px Home: layout shift while loading 0.135 (under 0.1)'; exit 1")
+[ "$rc" != 0 ] && [ "$(stage_of publish)" = failed ] && grep -q "::error::publish: smoke test failed (390px Home: layout shift while loading 0.135" "$W/O1.log" && ok "a failed smoke test names the failing check in the error" || bad "smoke failure message (exit $rc): $(grep '::error::' "$W/O1.log" | head -1)"
+# O2. mode=publish: no gathering, the data already saved is published (retry of a failed publish)
+stale_pages 3333
+D2=$(ref data); P3=$(ref gh-pages)
+rc=$(run O2 RUN_MODE=publish GATHER_CMD="false" FEST_CMD="false" RELEASES_CMD="false" LIVE_CMD="false")
+[ "$rc" = 0 ] && [ "$(stage_of gather)" = skipped ] && [ "$(stage_of 'live results')" = skipped ] && [ "$(stage_of publish)" = ok ] && [ "$(ref data)" = "$D2" ] && [ "$(ref gh-pages)" != "$P3" ] && ok "mode=publish publishes the saved data without gathering (data branch untouched)" || bad "publish-only run (exit $rc, gather $(stage_of gather), publish $(stage_of publish))"
+# O3. indexes out of step with the archive are rebuilt before saving (one repair), never saved as they were
+# (the 9 Dec case: feed/index.json written without the newest archive day)
+DRIFT="$G_NEW && node -e 'const fs=require(\"fs\"),f=\"data/feed/index.json\",i=JSON.parse(fs.readFileSync(f,\"utf8\"));const d=i.days.shift();i.total-=d[1];fs.writeFileSync(f,JSON.stringify(i))'"
+rc=$(run O3 GATHER_CMD="$DRIFT")
+[ "$rc" = 0 ] && [ "$(stage_of 'data audit')" = partial ] && grep -q "rebuilt and consistent" "$W/summary.md" && ok "index drift is repaired before the data is saved" || bad "index drift (exit $rc, data audit $(stage_of 'data audit'))"
+# O4. the server refuses the push of the data branch once (seen 10 Dec: "commit_refs_rules"): retried, then saved
+cat > "$W/remote.git/hooks/pre-receive" <<'HOOK'
+#!/bin/bash
+while read old new ref; do
+  if [ "$ref" = refs/heads/data ] && [ ! -f "$(dirname "$0")/../rejected-once" ]; then touch "$(dirname "$0")/../rejected-once"; echo "fatal error in commit_refs_rules (simulated)" >&2; exit 1; fi
+done
+HOOK
+chmod +x "$W/remote.git/hooks/pre-receive"
+D3=$(ref data)
+rc=$(run O4 GATHER_CMD="$G_NEW")
+rm -f "$W/remote.git/hooks/pre-receive"
+[ "$rc" = 0 ] && grep -q "try 1 of 3" "$W/O4.log" && [ "$(stage_of 'save data branch')" = ok ] && [ "$(ref data)" != "$D3" ] && ok "a refused push is retried and the data is saved" || bad "push retry (exit $rc, save $(stage_of 'save data branch'))"
+
 # N. main moved on to newer code after this run checked out: the run saves its data but does not publish its older
 # code over the site (the deploy of the new commit, or the next run, publishes)
 git clone -q -b main "$W/remote.git" "$W/newer" && echo "<!-- newer -->" >> "$W/newer/index.html" && git -C "$W/newer" -c user.name=t -c user.email=t@t commit -qam newer && git -C "$W/newer" push -q origin main

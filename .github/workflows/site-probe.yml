@@ -1,0 +1,59 @@
+# Site probe: opens the live site in Chromium and checks what a reader gets (scripts/probe-site.cjs): files answer,
+# feed index / archive / search index agree, data not older than 6 hours, home rendered by the scripts, #read-<id>
+# deep links (with refresh and back/forward), search, RSS, the service worker on the deployed version, no JS errors,
+# no failed requests. The report (probe-report.json) is kept as an artifact; two failed probes in a row open the issue
+# "[Alert] Site probe failure", which closes after two green probes in a row.
+# Replaces nothing: the old "Probe" / "probe-live" entries in the Actions list were one-off source probes whose files
+# were deleted on 30 Nov 2026.
+name: Site probe
+
+on:
+  schedule:
+    - cron: "47 */2 * * *" # every two hours (GitHub may start it late or skip it; the gather alerts stay the first line)
+  workflow_dispatch:
+    inputs:
+      read:
+        description: "story id to open as a deep link (in addition to the newest story)"
+        default: f39ad047dcc
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: site-probe
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Browser
+        run: npm i --no-save --no-audit --no-fund playwright@1.48.2 >/dev/null && npx playwright install --with-deps chromium >/dev/null
+      - name: Probe the live site
+        env:
+          READ_ID: ${{ inputs.read || 'f39ad047dcc' }} # through env, never pasted into the script
+        run: |
+          case "$READ_ID" in f[0-9a-f]*) ;; *) echo "::error::read must be a story id"; exit 1;; esac
+          node scripts/probe-site.cjs https://ngnmphuc.github.io/dop-gazette/ --out probe-report.json --read "$READ_ID" | tee probe.txt
+          rc=${PIPESTATUS[0]}
+          { echo "### Site probe"; echo '```'; tail -60 probe.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if [ $rc -ne 0 ]; then echo "::error::site probe: $(grep -m3 'FAIL' probe.txt | sed 's/^ *FAIL //' | paste -sd';' - | cut -c1-400)"; fi
+          exit $rc
+      - name: Keep the report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: probe-report
+          path: probe-report.json
+          retention-days: 14
+      - name: Alert issue (opens after two failed probes in a row, closes after two green ones)
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB_STATUS: ${{ job.status }}
+          ALERT_TITLE: "[Alert] Site probe failure"
+          ALERT_WORKFLOW: site-probe.yml
+        run: bash scripts/alert.sh

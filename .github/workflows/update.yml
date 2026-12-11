@@ -18,10 +18,10 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "full = gather everything; live = only live award results (used every 5 minutes during a ceremony)"
+        description: "full = gather everything; live = only live award results (used every 5 minutes during a ceremony); publish = no gathering, only retry the publish of the data already saved"
         default: full
         type: choice
-        options: [full, live]
+        options: [full, live, publish]
   push:
     branches: [main]
 
@@ -52,7 +52,7 @@ jobs:
           MODE: ${{ inputs.mode || 'full' }} # through env, never pasted into the script
         run: |
           node --version
-          case "$MODE" in full|live) ;; *) echo "::error::unknown mode $MODE"; exit 1;; esac
+          case "$MODE" in full|live|publish) ;; *) echo "::error::unknown mode $MODE"; exit 1;; esac
           RUN_MODE="$MODE" bash scripts/gather-run.sh
       - name: Alert issue (opens after two failures in a row, closes on success)
         if: always()
@@ -77,6 +77,7 @@ jobs:
           # to the taxonomy or index format reaches the site at once; the archive days themselves are not touched.
           node scripts/build-indexes.mjs
           node scripts/test-data.mjs
+          node scripts/audit-data.mjs --root data   # archive, feed index, search index and id-map agree
       - name: JavaScript checks (syntax, module imports/exports, service worker list; stop on failure)
         run: node tests/check-js.mjs
       - name: Live results matcher test (stop on failure)
@@ -95,6 +96,8 @@ jobs:
         run: node tests/test-releases.mjs
       - name: Awards alerts test
         run: node tests/test-alerts.mjs
+      - name: Data audit test (index drift, dangling search entries, duplicates are detected)
+        run: node tests/test-audit.mjs
       - name: Gatherer against a local mock server (filters, dedup, rejected counts, thumbnail breaker; stop on failure)
         run: node scripts/test-gather.mjs
       - name: Pipeline test (gather-run failure paths on a local copy; stop on failure)

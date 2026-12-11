@@ -40,8 +40,9 @@ Mỗi lượt ghi bảng **ok / partial / failed / skipped** kèm thời lượn
 | Gom tin (`gather.mjs`) | Có | Script lỗi → **failed**, không lưu. ≥ 50 % request lỗi → **partial** |
 | Festivals | Không | Lỗi → **partial**, giữ nguyên `festivals.json` cũ |
 | Chỉ mục, kiểm tra JSON, Archive không giảm, `test-data.mjs` | Có | **failed**, không lưu |
-| Lưu nhánh `data` | Có | Push bị từ chối (nhánh vừa đổi) → **failed** |
-| Publish | Có khi cần | So dấu vân tay (`site-data.txt` trên `gh-pages` = `<băm dữ liệu> code:<băm code>`, `scripts/site-paths.sh`) với bản hiện tại: khác (dữ liệu mới, publish trước lỗi, hoặc code trên `main` chưa lên site) thì check JS + smoke test rồi publish; lỗi → **failed** (dữ liệu đã lưu, lượt sau thử lại) |
+| Data audit (`scripts/audit-data.mjs`, 11/12/2026) | Có | Ngay sau chỉ mục: Archive (`days/`), `feed/index.json` (số tin từng ngày, `total`), `search/` (không thiếu, không tham chiếu tin không còn), `id-map`, `latest.json` phải khớp nhau. Lệch → tự sửa một lần (`--repair-feed-index` tính lại `days`/`total` của `feed/index.json` từ `days/`, ghi file tạm rồi đổi tên; `build-indexes.mjs --full`) → **partial**; vẫn lệch → **failed**, không lưu, lỗi ghi lớp + file + mong đợi/thực tế |
+| Lưu nhánh `data` | Có | Lease bị từ chối vì nhánh vừa đổi → **failed** ngay. Lỗi phía máy chủ (10/12: `remote rejected … commit_refs_rules`) → thử lại tối đa 3 lần (10/20 s), mỗi lần kiểm nhánh chưa đổi |
+| Publish | Có khi cần | So dấu vân tay (`site-data.txt` trên `gh-pages` = `<băm dữ liệu> code:<băm code>`, `scripts/site-paths.sh`) với bản hiện tại: khác (dữ liệu mới, publish trước lỗi, hoặc code trên `main` chưa lên site) thì check JS + smoke test rồi publish; lỗi → **failed** (dữ liệu đã lưu, lượt sau thử lại), annotation ghi tối đa 3 kiểm tra smoke bị đỏ (từ 11/12/2026). Thử lại riêng publish, không gom: Actions → Gather → Run workflow → `mode: publish` |
 
 Job báo đỏ khi có công đoạn **failed**; **partial** vẫn xanh nhưng có cảnh báo. Lưu ý GitHub thường chạy lịch trễ hoặc bỏ lượt khi tải cao, và trong cùng hàng đợi `gazette` chỉ giữ một lượt chờ: lượt chờ cũ bị thay bằng lượt mới (lượt đang chạy không bao giờ bị huỷ).
 
@@ -131,7 +132,9 @@ Lấy dữ liệu nhánh `data` → dựng lại chỉ mục (`scripts/build-ind
 
 | Hiện tượng | Xem ở đâu / làm gì |
 |---|---|
-| Issue "[Alert] Pipeline failure" | ≥2 lượt liền lỗi; mở link lượt chạy trong issue, đọc bảng công đoạn trong Summary. Issue tự đóng khi lượt sau xanh |
+| Issue "[Alert] Pipeline failure" | ≥2 lượt liền lỗi; mở link lượt chạy trong issue, đọc bảng công đoạn trong Summary. Issue chỉ tự đóng sau 2 lượt xanh liền (từ 11/12/2026; trước đó một lượt xanh lẻ đã đóng issue, nên đợt lỗi 06–11/12 bị chia thành 15 issue) |
+| Issue "[Alert] Site probe failure" | Workflow "Site probe" (`site-probe.yml`, 2 giờ/lần, `scripts/probe-site.cjs`) đỏ 2 lần liền; Summary và artifact `probe-report.json` ghi lớp lỗi: HTTP, DATA, STALE (dữ liệu > 6 giờ), JS, ROUTE (`#read-<id>`, refresh, back/forward), RENDER, SW |
+| Kiểm tra nhất quán dữ liệu | `node scripts/audit-data.mjs --out audit-report.json` (chỉ đọc; `--root` thư mục chứa `feed/`) |
 | Không có tin mới | Tab Actions → "Gather news and update site": lượt cuối có lỗi đỏ? Lỗi "Data tests failed" → đọc dòng `::error::` |
 | Deploy đỏ ở smoke test | Log bước "Browser smoke test": dòng `FAIL` cho biết trang/chức năng hỏng |
 | "GitHub Pages still serves another version" | Settings → Pages: Deploy from a branch → `gh-pages` → `/ (root)`; hoặc Pages đang chậm, chạy lại job |
@@ -159,3 +162,12 @@ Film press (`data/film`) dùng luật `filmNews` như trước đợt nâng cấ
 - Công đoạn "releases" trong `gather-run.sh` (sau festivals, không chạy ở lượt live): `node scripts/releases.mjs --if-stale` (12 giờ), timeout 120 s, lỗi thì khôi phục `data/releases.json` + `data/releases-cache.json` cũ.
 - `scripts/lib/releases.mjs`: `parseWtsMonth` (tiêu đề ngày `<h2>` + ảnh link tới trang phim), `parseBluray` (object `movies[i] = {…}`), `groupDiscs`, `titleFromSlug`. Test: `tests/test-releases.mjs` (server giả, cả hai nguồn, nguồn lỗi giữ danh sách cũ, `--if-stale`).
 - `publish.sh` ghi `releases.json` rỗng khi chưa có, không đưa `releases-cache.json` lên site.
+
+## Sự cố 06–11/12/2026 (điều tra 11/12)
+
+- **Triệu chứng:** 142 lượt Gather đỏ từ 06/12 14:00 UTC tới 11/12 06:29 UTC ("publish: smoke test failed: data saved, site not published"), site đứng yên tới 11,5 giờ (07/12 22:32 → 08/12 10:02 UTC). Dữ liệu vẫn được lưu đều trên nhánh `data`.
+- **Nguyên nhân (log từng lượt):** 141/142 lượt đỏ ở cùng một kiểm tra `390px Home: layout shift while loading` (0,102–0,187 > 0,1); 1 lượt (#983) ở kiểm tra Jina breaker. Hàng tiện ích đầu trang ở điện thoại chỉ giữ chỗ 59 px (2 dòng); khi dữ liệu về, "Updated N min ago (hh:mm)" + "Live" cạnh nút Alerts xuống dòng thứ 3 (76–134 px), đẩy cả header. Độ dài chữ đổi theo độ cũ dữ liệu lúc smoke chạy nên lỗi lúc có lúc không. Sửa: dưới 700 px `.u-l` là lưới 2 hàng cố định (ngày / trạng thái), chữ dài cắt bằng "…"; smoke thêm kiểm tra tất định ép chuỗi dài nhất ở 320/360/390/430 px.
+- **Archive và Feed index "lệch":** không tái hiện được trên dữ liệu đã lưu. `test-data.mjs` chặn lưu khi một ngày có file mà thiếu trong `feed/index.json`, và `index.json`, `days/`, `search/` nằm trong cùng một commit; nhánh `data` và `gh-pages` chỉ giữ 1 commit nên không dựng lại được ảnh chụp cũ. Các số trong báo cáo (900, 944, 985) nhiều khả năng là đọc từng file ở các thời điểm khác nhau (suy luận). Thêm audit chặn lưu như bảng trên.
+- **Lỗi riêng:** 10/12 22:32 UTC push nhánh `data` bị GitHub từ chối (`commit_refs_rules`) → thêm thử lại.
+- **Probe:** "Probe" và "probe-live" trong danh sách Actions là workflow dò nguồn ASC tạm thời, file đã xoá từ 30/11; trước 11/12 không có gì giám sát site thật. Thêm "Site probe".
+- **Keepalive cancelled:** đúng thiết kế (`cancel-in-progress: true`, bản mới thay bản đang chạy). Phần lớn lượt Gather là `workflow_dispatch` do keepalive kích hoạt vì GitHub bỏ lượt lịch.

@@ -78,7 +78,14 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .util .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;min-height:38px;padding-block:5px}
 .u-l{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;min-width:0;flex:1 1 auto}
 .u-l b{color:var(--ink);font-weight:600}
-@media (max-width:699px){.util .wrap{flex-wrap:nowrap;align-items:center}.u-r{flex:none}}
+@media (max-width:699px){.util .wrap{flex-wrap:nowrap;align-items:center}.u-r{flex:none}
+/* Phone: the left block is always exactly two rows (date / freshness + status), never wrapping to a third (layout shift
+   found 11 Dec 2026: "Updated 3 min ago (13:35)" + "Live" wrapped to 3 lines once the data arrived). Long text is cut with an ellipsis. */
+.u-l{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-items:center;overflow:hidden}
+.u-l>b{grid-column:1/-1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.u-l #uRun{grid-column:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.u-l .sig{grid-column:2;white-space:nowrap}
+.u-l .sig[hidden]{display:none}}
 /* One line at every width: the buttons on the right never push the row onto two lines while the page fills (layout shift) */
 @media (min-width:700px){.util .wrap{flex-wrap:nowrap}.u-r{flex:none}.u-l{flex-wrap:nowrap;overflow:hidden;white-space:nowrap}}
 .thm{background:none;border:1px solid var(--line);border-radius:999px;color:var(--mute);font:600 12px/1 var(--f-body);padding:5px 10px;cursor:pointer}

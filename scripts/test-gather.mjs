@@ -131,12 +131,15 @@ const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "gather-test-"));
 for (const p of ["scripts", "config", "data"]) await fs.cp(path.join(ROOT, p), path.join(tmp, p), { recursive: true });
 await fs.rm(path.join(tmp, "data", "feed"), { recursive: true, force: true });
 
+const AWARD_PER_RUN = 12;
 // The refusing site as a core feed of the test copy
 {
   const gp = path.join(tmp, "config", "gather.json");
   const g = JSON.parse(await fs.readFile(gp, "utf8"));
   g.feeds.push({ id: "blocked-test", name: "Blocked Test", url: "https://blocked.example/feed/", core: true });
-  g.limits = { ...(g.limits || {}), translatePerRun: 500, translateBackfill: 500 }; // every headline is translated on its first run
+  // awardPerRun 12: the real watchlist has 34 award-season names (11 Dec 2026); at 6 a run the 5 test runs (30 names)
+  // never reached the nominee added at the end, so the test failed on the size of the live data, not on the code
+  g.limits = { ...(g.limits || {}), translatePerRun: 500, translateBackfill: 500, awardPerRun: AWARD_PER_RUN }; // every headline is translated on its first run
   await fs.writeFile(gp, JSON.stringify(g));
 }
 // Film press archive: a day file older than the retention (365 days) is deleted, a recent one is kept and merged
@@ -235,7 +238,7 @@ check(latest.filter((x) => x.i).length > 0, "thumbnails are found on pages that 
   check(!!ja && /^EN /.test(ja.te || "") && !ja.trn, `other headlines are translated on their first run (${ja ? ja.te : "no story"})`);
 }
 const awr = runsJ.filter((r) => r.award);
-check(awr.length === runsJ.length && awr.every((r) => r.award.searched.length === Math.min(6, r.award.active)), `every run searches award-season names first (${awr.map((r) => r.award.searched.length + "/" + r.award.active).join(", ")})`);
+check(awr.length === runsJ.length && awr.every((r) => r.award.searched.length === Math.min(AWARD_PER_RUN, r.award.active)), `every run searches award-season names first (${awr.map((r) => r.award.searched.length + "/" + r.award.active).join(", ")})`);
 check(awr.some((r) => r.award.searched.includes("Award Test Dop")), "the rotation reaches a newly added nominee");
 check(!runsJ.some((r) => r.award && r.award.searched.includes("Past Award Dop")), "a nominee whose season has ended is not searched first");
 console.log(fails.length ? `Gather test: ${fails.length} failures` : "Gather test: all passed");
