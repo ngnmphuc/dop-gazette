@@ -48,6 +48,23 @@ const need = async (rel, cls = "HTTP", json = false) => {
   return r;
 };
 
+// A browser CORS line about another site ("Access to fetch at '<other site>' from origin '<this site>' has been
+// blocked by CORS policy…"): known from the start of the line, since a long URL can push "blocked by CORS" far out
+// (11 Dec 2026: a 200-character cut left only the URL, and the probe counted the reader's fallback as an error)
+function foreignCors(t, host) {
+  const m = String(t).match(/^Access to (?:fetch|XMLHttpRequest) at '([^']+)' from origin '[^']*'/);
+  if (!m) return false;
+  try { return new URL(m[1]).host !== host; } catch { return false; }
+}
+if (process.argv[2] === "--self-test") {
+  const a = require("assert"), h = "ngnmphuc.github.io";
+  const cut = ("Access to fetch at 'https://www.redsharknews.com/wp-json/wp/v2/posts?slug=why-adobe-started-over-on-color-in-premiere&_fields=title,content,date,link' from origin 'https://ngnmphuc.github.io' has been blocked by CORS policy").slice(0, 200);
+  a.ok(foreignCors(cut, h), "a CORS line about another site, cut at 200 characters");
+  a.ok(!foreignCors("Access to fetch at 'https://ngnmphuc.github.io/dop-gazette/data/x.json' from origin 'https://evil.example' has been blocked", h), "a CORS line about the site itself counts");
+  a.ok(!foreignCors("TypeError: x is undefined", h), "other errors count");
+  console.log("Probe self-test: passed"); process.exit(0);
+}
+
 (async () => {
   console.log(`Probe ${BASE} at ${new Date().toISOString()}`);
   // ---- 1–2. HTTP: page and the versioned assets it references ----
@@ -104,7 +121,7 @@ const need = async (rel, cls = "HTTP", json = false) => {
   const jsErr = [], conErr = [], netFail = [];
   const host = new URL(BASE).host;
   page.on("pageerror", (e) => jsErr.push(String(e.message || e).slice(0, 200)));
-  page.on("console", (m) => { if (m.type() === "error") conErr.push(m.text().slice(0, 200)); });
+  page.on("console", (m) => { if (m.type() === "error") conErr.push(m.text().slice(0, 600)); });
   page.on("requestfailed", (r) => { if (new URL(r.url()).host === host) netFail.push(`${r.url()} ${r.failure() && r.failure().errorText}`); });
   page.on("response", (r) => { if (new URL(r.url()).host === host && r.status() >= 400) netFail.push(`${r.url()} HTTP ${r.status()}`); });
 
@@ -195,7 +212,7 @@ const need = async (rel, cls = "HTTP", json = false) => {
   !jsErr.length ? pass("JS", "no uncaught exceptions") : fail("JS", "no uncaught exceptions", 0, jsErr.slice(0, 3).join(" | "));
   // The reader asks the publisher's own WordPress API first and falls back to Jina Reader when the browser blocks it
   // (CORS): those console lines are the browser's, about other sites, and the story still opens (checked above).
-  const foreign = (t) => /blocked by CORS policy/i.test(t) && !(t.match(/Access to fetch at '([^']+)'/) || [, ""])[1].includes(host);
+  const foreign = (t) => foreignCors(t, host);
   info.foreignConsole = conErr.filter(foreign).length;
   const conReal = conErr.filter((t) => !foreign(t) && !/Failed to load resource|net::ERR_|favicon/i.test(t));
   !conReal.length ? pass("JS", "no console errors") : fail("JS", "no console errors", 0, conReal.slice(0, 3).join(" | "));

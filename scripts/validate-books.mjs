@@ -6,7 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { TOPICS, SHELVES, isbn13 } from "./lib/book-utils.mjs";
+import { TOPICS, SHELVES, PUBLISHED, ROLES, isbn13, isFuture } from "./lib/book-utils.mjs";
 
 export function validateBooks(d, { canon = 0, prevTotal = 0, prevNonCanon = 0, force = false } = {}) {
   const errors = [];
@@ -25,7 +25,13 @@ export function validateBooks(d, { canon = 0, prevTotal = 0, prevNonCanon = 0, f
     if (!SHELVES.includes(b.shelf)) err(`${at}: shelf ${b.shelf}`);
     if (!Array.isArray(b.topics) || !b.topics.length || b.topics.some((t) => !TOPICS.includes(t))) err(`${at}: topics ${JSON.stringify(b.topics)}`);
     if (!Array.isArray(b.matchedDops) || b.matchedDops.some((n) => typeof n !== "string" || !n)) err(`${at}: matchedDops`);
-    if (typeof b.isNew !== "boolean" || (b.isNew && b.shelf !== "published")) err(`${at}: isNew`);
+    if (typeof b.isNew !== "boolean" || (b.isNew && !PUBLISHED.has(b.shelf))) err(`${at}: isNew`);
+    if (b.contributorRole != null && !ROLES.includes(b.contributorRole)) err(`${at}: contributorRole ${b.contributorRole}`);
+    if (!/^\d{4}-\d{2}-\d{2}$|^9999-99-99$/.test(b.sortDate || "")) err(`${at}: sortDate ${b.sortDate}`);
+    if ((b.publishYear ?? null) !== (b.publishDate ? +b.publishDate.slice(0, 4) : null)) err(`${at}: publishYear`);
+    // Published never holds a book dated after today; Coming Soon never holds one dated today or before
+    if (d.meta && d.meta.today && b.publishDate && PUBLISHED.has(b.shelf) && isFuture(b.publishDate, d.meta.today)) err(`${at}: a future date on a Published shelf`);
+    if (d.meta && d.meta.today && b.publishDate && !PUBLISHED.has(b.shelf) && !isFuture(b.publishDate, d.meta.today)) err(`${at}: a past date on Coming Soon`);
     if (!Array.isArray(b.authors) || !Array.isArray(b.links) || !Array.isArray(b.pressLinks) || !Array.isArray(b.sources)) err(`${at}: a list field is missing`);
     for (const u of [b.coverUrl, ...(b.links || []).map((l) => l && l.url), ...(b.pressLinks || []).map((l) => l && l.url)]) if (u != null && !/^https:\/\/[^\s"'<>]+$/.test(u)) err(`${at}: URL not https: ${String(u).slice(0, 80)}`);
     if (b.pageCount != null && !(Number.isInteger(b.pageCount) && b.pageCount > 0)) err(`${at}: pageCount ${b.pageCount}`);
@@ -33,7 +39,8 @@ export function validateBooks(d, { canon = 0, prevTotal = 0, prevNonCanon = 0, f
   const m = d.meta;
   if (m.totalBooks !== d.books.length) err(`meta.totalBooks ${m.totalBooks} ≠ ${d.books.length}`);
   if (m.upcomingCount !== d.books.filter((b) => b.shelf === "upcoming").length) err("meta.upcomingCount does not match");
-  if (m.publishedCount !== d.books.filter((b) => b.shelf === "published").length) err("meta.publishedCount does not match");
+  if (m.publishedCount !== d.books.filter((b) => PUBLISHED.has(b.shelf)).length) err("meta.publishedCount does not match");
+  if ((m.announcedCount || 0) !== d.books.filter((b) => b.shelf === "announced").length) err("meta.announcedCount does not match");
   if (m.newReleasesCount !== d.books.filter((b) => b.isNew).length) err("meta.newReleasesCount does not match");
   if (m.dopBooksCount !== d.books.filter((b) => b.matchedDops && b.matchedDops.length).length) err("meta.dopBooksCount does not match");
   if (m.canonCount !== d.books.filter((b) => b.isCanon).length) err("meta.canonCount does not match");

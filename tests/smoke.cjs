@@ -158,8 +158,10 @@ server.listen(0, async () => {
       check(await p.evaluate(() => /could not be loaded/.test(document.getElementById("relBox").textContent) && !!document.getElementById("relRetry")), "Releases: a broken file says so, with Retry");
       overrides.delete("/data/releases.json"); await go("home", 300); await p.reload(); await p.waitForTimeout(800);
     }
-    // Books (#books, 11 Dec 2026): top-level tab, two shelves (Published / Coming Soon) with counts, Coming Soon by
-    // month (nearest first), two topics, DoP badges that filter the shelf (#books-dop-<slug>), the DoP menu, publisher
+    // Books (#books, 11 Dec 2026; bibliography 12 Dec): top-level tab, two sections (Published / Coming Soon) with
+    // counts, year headers (Published newest first, Coming Soon nearest first, then "Announced · date TBA"), exact
+    // dates, role / backlist badges, WorldCat and AbeBooks for a backlist book without links, a DoP bibliography (both
+    // sections, Newest/Oldest first), two topics, DoP badges that filter the shelf (#books-dop-<slug>), the DoP menu, publisher
     // and search filters, 2:3 covers with a typographic jacket for a missing or broken cover; the Watchlist, a DoP page
     // and Search link to a cinematographer's books; the Releases page without its old Books sub-tab, a broken file
     // with Retry, no overflow at 375 and 1440 px
@@ -169,21 +171,25 @@ server.listen(0, async () => {
       const bk = (o) => ({ isbn13: null, subtitle: null, authors: ["A. Author"], publisher: "Focal Press", publishDate: null, shelf: "published", isNew: false, isCanon: false, preorder: false, topics: ["cinematography"], matchedDops: [], description: null, whyItMatters: null, pageCount: null, coverUrl: null, links: [{ label: "Publisher", url: "https://www.routledge.com/x" }], pressLinks: [], sources: ["routledge"], ...o });
       const books = [bk({ id: "b-later", title: "Smoke Later Book", publishDate: ym(3), shelf: "upcoming", coverUrl: "https://example.invalid/broken-cover.jpg" }),
         bk({ id: "b-sooner", title: "Smoke Sooner Book", publishDate: ymd(10), shelf: "upcoming", preorder: true, authors: ["Roger A. Deakins"], matchedDops: ["Roger Deakins"], publisher: "Damiani", description: "A long description. ".repeat(20), pressLinks: [{ title: "Review of Smoke Sooner Book", source: "American Cinematographer", url: "https://theasc.com/r", publishedAt: ymd(-2) }] }),
-        bk({ id: "b-tba", title: "Smoke Undated Preorder", shelf: "upcoming", preorder: true, publisher: "MACK", sources: ["mack"], topics: ["filmmaking"] }),
-        bk({ id: "b-new", title: "Smoke New Release", publishDate: ymd(-40), isNew: true, topics: ["filmmaking"], publisher: "Michael Wiese Productions" }),
-        bk({ id: "9780000000001", isbn13: "9780000000001", title: "Smoke Canon Classic", publishDate: "2021-10", isCanon: true, whyItMatters: "A smoke-test canon note.", matchedDops: ["Roger Deakins"], publisher: null })];
-      overrides.set("/data/books.json", JSON.stringify({ meta: { generatedAt: new Date().toISOString(), totalBooks: 5, upcomingCount: 3, publishedCount: 2, newReleasesCount: 1, canonCount: 1, dopBooksCount: 2, rosterSize: 400, dopsScanned: 120, sources: [{ id: "routledge", name: "Routledge / Focal Press", status: "ok", count: 3, note: "" }, { id: "bloomsbury", name: "Bloomsbury / BFI Publishing", status: "error", count: 0, note: "blocked (HTTP 403, bot protection)" }] }, books }));
+        bk({ id: "b-tba", title: "Smoke Undated Preorder", shelf: "announced", preorder: false, publisher: "MACK", sources: ["mack"], topics: ["filmmaking"] }),
+        bk({ id: "b-back", title: "Smoke Backlist Monograph", publishDate: "1998-05-12", shelf: "backlist", contributorRole: "editor", catalog: true, links: [], authors: ["E. Ditor"], publisher: "Electa" }),
+        bk({ id: "b-new", title: "Smoke New Release", publishDate: ymd(-40), shelf: "new_release", isNew: true, topics: ["filmmaking"], publisher: "Michael Wiese Productions" }),
+        bk({ id: "9780000000001", isbn13: "9780000000001", title: "Smoke Canon Classic", publishDate: "2021-10", shelf: "canon", isCanon: true, whyItMatters: "A smoke-test canon note.", matchedDops: ["Roger Deakins"], publisher: null })];
+      overrides.set("/data/books.json", JSON.stringify({ meta: { generatedAt: new Date().toISOString(), totalBooks: 6, upcomingCount: 2, announcedCount: 1, publishedCount: 3, newReleasesCount: 1, canonCount: 1, dopBooksCount: 2, rosterSize: 400, dopsScanned: 120, sources: [{ id: "routledge", name: "Routledge / Focal Press", status: "ok", count: 3, note: "" }, { id: "bloomsbury", name: "Bloomsbury / BFI Publishing", status: "error", count: 0, note: "blocked (HTTP 403, bot protection)" }] }, books }));
       await go("releases", 300); await p.reload(); await p.waitForTimeout(1500);
       check(await p.evaluate(() => !document.querySelector('[data-reltab="books"]') && document.querySelectorAll("#relBox .rl-tabs .pill").length === 4), "Releases: four tabs, the old Books sub-tab is gone");
       check(await p.evaluate(() => !!document.querySelector('#navIn a[href="#books"]')), "Books is in the main navigation");
       await go("books", 1800);
-      const b1 = await p.evaluate(() => ({ h1: (document.querySelector("#v-books h1") || {}).textContent, cards: document.querySelectorAll("#bkList .bk").length, counts: [...document.querySelectorAll("#bkBox .bk-sh [data-bksh]")].map((b) => b.textContent.replace(/\s+/g, " ").trim()), topics: [...document.querySelectorAll("#bkBox [data-bktp]")].map((b) => b.textContent.trim()), jackets: document.querySelectorAll("#bkList .bk-jk").length, why: /smoke-test canon note/.test(document.getElementById("bkList").textContent), dop: [...document.querySelectorAll("#bkList .bk-dop")].map((b) => b.textContent), save: !!document.querySelector("[data-save]") }));
-      check(b1.h1 === "Books" && b1.cards === 2 && b1.counts.join("|") === "Published 2|Coming Soon 3" && b1.topics.join("|") === "All topics|Cinematography|Filmmaking" && b1.jackets >= 2 && b1.why && b1.dop.join() === "DoP: Roger Deakins" && !b1.save, `#books: two shelves with real counts, two topics, DoP badge, jackets, no Save button (${JSON.stringify(b1)})`);
+      const b1 = await p.evaluate(() => ({ h1: (document.querySelector("#v-books h1") || {}).textContent, cards: document.querySelectorAll("#bkList .bk").length, counts: [...document.querySelectorAll("#bkBox .bk-sh [data-bksh]")].map((b) => b.textContent.replace(/\s+/g, " ").trim()), topics: [...document.querySelectorAll("#bkBox [data-bktp]")].map((b) => b.textContent.trim()), jackets: document.querySelectorAll("#bkList .bk-jk").length, why: /smoke-test canon note/.test(document.getElementById("bkList").textContent), dop: [...document.querySelectorAll("#bkList .bk-dop")].map((b) => b.textContent), save: !!document.querySelector("[data-save]"), heads: [...document.querySelectorAll("#bkList h3.dayh")].map((h) => h.textContent), date: (document.querySelector("#bkList time[datetime='1998-05-12']") || {}).textContent, back: [...document.querySelectorAll("#bkList .bk-b")].map((b) => b.textContent).filter((t) => /Backlist|Edited by|Exhibition/.test(t)), wc: !!document.querySelector('#bkList a[href^="https://search.worldcat.org/search?q="]') && !!document.querySelector('#bkList a[href*="abebooks.com/servlet/SearchResults?tn=Smoke%20Backlist"]') }));
+      const yrs = b1.heads.map((h) => parseInt(h, 10));
+      check(b1.heads.length >= 3 && yrs.every((y, i) => !i || y < yrs[i - 1]) && b1.heads.some((h) => /^1998 1$/.test(h)) && b1.date === "12 May 1998" && b1.back.join("|") === "Backlist|Edited by a cinematographer|Exhibition catalogue" && b1.wc, `#books Published: year headers newest first, exact date, backlist/role/catalogue badges, WorldCat + AbeBooks (${JSON.stringify({ h: b1.heads, d: b1.date, b: b1.back, wc: b1.wc })})`);
+      check(b1.h1 === "Books" && b1.cards === 3 && b1.counts.join("|") === "Published 3|Coming Soon 3" && b1.topics.join("|") === "All topics|Cinematography|Filmmaking" && b1.jackets >= 2 && b1.why && b1.dop.join() === "DoP: Roger Deakins" && !b1.save, `#books: two shelves with real counts, two topics, DoP badge, jackets, no Save button (${JSON.stringify(b1)})`);
       await p.click('#bkBox .bk-sh [data-bksh="upcoming"]'); await p.waitForTimeout(300);
       await p.waitForTimeout(1500);
       check(await p.evaluate(() => [...document.querySelectorAll("#bkList img")].every((i) => i.complete && i.naturalWidth > 0)), "#books: a broken cover is replaced by the typographic jacket (no broken images)");
       const b2 = await p.evaluate(() => ({ heads: [...document.querySelectorAll("#bkList .dayh")].map((h) => h.textContent), titles: [...document.querySelectorAll("#bkList .bk-t")].map((h) => h.textContent), tags: [...document.querySelectorAll("#bkList h3 + .bk-grid .bk-t")].map((h) => h.tagName), pre: document.querySelectorAll("#bkList .bk-b.pre").length }));
-      check(b2.titles.join("|") === "Smoke Sooner Book|Smoke Later Book|Smoke Undated Preorder" && b2.heads[b2.heads.length - 1] === "Date not announced" && b2.tags.every((t) => t === "H4") && b2.pre === 3, `#books Coming Soon: by month, nearest first, undated last, h3 months / h4 titles (${b2.heads.join(" | ")}; ${b2.titles.join(" | ")})`);
+      const uy = b2.heads.slice(0, -1).map((h) => parseInt(h, 10));
+      check(b2.titles.join("|") === "Smoke Sooner Book|Smoke Later Book|Smoke Undated Preorder" && /^Announced · date TBA 1$/.test(b2.heads[b2.heads.length - 1]) && uy.length >= 1 && uy.every((y, i) => !i || y > uy[i - 1]) && b2.tags.every((t) => t === "H4") && b2.pre === 3, `#books Coming Soon: by year, nearest first, then Announced · date TBA, h3 years / h4 titles (${b2.heads.join(" | ")}; ${b2.titles.join(" | ")})`);
       await p.click('#bkBox [data-bktp="filmmaking"]'); await p.waitForTimeout(300);
       check(await p.evaluate(() => [...document.querySelectorAll("#bkList .bk-t")].map((h) => h.textContent).join("|") === "Smoke Undated Preorder"), "#books: topic filter (Filmmaking)");
       await p.click('#bkBox [data-bktp=""]'); await p.selectOption("#bkPub", "MACK"); await p.waitForTimeout(300);
@@ -196,11 +202,16 @@ server.listen(0, async () => {
       // A DoP badge filters the shelf (with an active filter pill to reset) and the address follows
       await p.click('#bkList .bk-dop[data-bkdop="roger-deakins"]'); await p.waitForTimeout(300);
       const b3 = await p.evaluate(() => ({ h: location.hash, titles: [...document.querySelectorAll("#bkList .bk-t")].map((h) => h.textContent), act: (document.querySelector("#bkAct .chip-x") || {}).textContent || "", counts: [...document.querySelectorAll("#bkBox .bk-sh [data-bksh]")].map((b) => b.textContent.replace(/\s+/g, " ").trim()), sel: document.getElementById("bkDop").value }));
-      check(b3.h === "#books-dop-roger-deakins" && b3.titles.join("|") === "Smoke Canon Classic" && /DoP: Roger Deakins/.test(b3.act) && b3.counts.join("|") === "Published 1|Coming Soon 1" && b3.sel === "roger-deakins", `#books: a DoP badge filters the shelf, with a reset pill (${JSON.stringify(b3)})`);
+      const bib = await p.evaluate(() => ({ txt: (document.querySelector("#bkList .bk-bib") || {}).textContent || "", secs: [...document.querySelectorAll("#bkList h3.bk-sec")].map((h) => h.textContent), segHidden: document.querySelector("#bkBox .bk-sh").hidden }));
+      check(/Roger Deakins · bibliography: 2 books \(1 published, 1 coming\)/.test(bib.txt) && bib.secs.join("|") === "Coming Soon|Published" && bib.segHidden, `#books DoP bibliography: header with count, both sections (${JSON.stringify(bib)})`);
+      await p.click('#bkList [data-bkord="old"]'); await p.waitForTimeout(200);
+      check(await p.evaluate(() => document.querySelector('#bkList [data-bkord="old"]').getAttribute("aria-pressed") === "true"), "#books DoP bibliography: Oldest first toggle");
+      await p.click('#bkList [data-bkord="new"]'); await p.waitForTimeout(200);
+      check(b3.h === "#books-dop-roger-deakins" && b3.titles.join("|") === "Smoke Sooner Book|Smoke Canon Classic" && /DoP: Roger Deakins/.test(b3.act) && b3.counts.join("|") === "Published 1|Coming Soon 1" && b3.sel === "roger-deakins", `#books: a DoP badge filters the shelf, with a reset pill (${JSON.stringify(b3)})`);
       await p.click("#bkAct .chip-x"); await p.waitForTimeout(300);
-      check(await p.evaluate(() => location.hash === "#books" && document.querySelectorAll("#bkList .bk").length === 2 && !document.querySelector("#bkAct .chip-x")), "#books: the reset pill clears the DoP filter");
+      check(await p.evaluate(() => location.hash === "#books" && document.querySelectorAll("#bkList .bk").length === 3 && !document.querySelector("#bkAct .chip-x")), "#books: the reset pill clears the DoP filter");
       await p.selectOption("#bkDop", "roger-deakins"); await p.waitForTimeout(300);
-      check(await p.evaluate(() => [...document.querySelectorAll("#bkList .bk-t")].map((h) => h.textContent).join("|") === "Smoke Canon Classic" && /\(2\)/.test(document.querySelector('#bkDop option[value="roger-deakins"]').textContent)), "#books: Cinematographer (DoP) menu with counts");
+      check(await p.evaluate(() => [...document.querySelectorAll("#bkList .bk-t")].map((h) => h.textContent).join("|") === "Smoke Sooner Book|Smoke Canon Classic" && /\(2\)/.test(document.querySelector('#bkDop option[value="roger-deakins"]').textContent)), "#books: Cinematographer (DoP) menu with counts");
       await p.selectOption("#bkDop", ""); await p.waitForTimeout(200);
       // Cross-links: the Watchlist, a DoP page and Search
       await go("watchlist", 3200);
@@ -213,18 +224,59 @@ server.listen(0, async () => {
       await go("search", 600); await p.fill("#sq", "Roger Deakins"); await p.waitForTimeout(1200);
       check(await p.evaluate(() => !!document.querySelector('#sxBooks a[href="#books-dop-roger-deakins"]')), "Search: a cinematographer's name shows their books first");
       await p.fill("#sq", ""); await p.waitForTimeout(300);
+      // DoP profiles (12 Dec 2026): a Watchlist row opens a modal panel (data/dop-profiles.json loads only then):
+      // header counts, three tabs, 20 films + Show all, arrow keys, Esc closes with focus back; pending text without a profile
+      {
+        const films = Array.from({ length: 25 }, (_, i) => ["Smoke Film " + (i + 1), 2025 - i]);
+        overrides.set("/data/dop-profiles.json", JSON.stringify({ v: 1, meta: { generatedAt: new Date().toISOString(), totalProfiles: 1, completedCount: 1 }, profiles: { "roger-deakins": { n: "Roger Deakins", f: films, w: [["Academy Awards – Best Cinematography", "Smoke Film 3", 2023]], m: [["BAFTA Awards – Best Cinematography", "Smoke Film 5", 2021], ["ASC Awards – Feature Film", null, 2020]], s: { i: 25 }, c: "2026-12-13" } } }));
+        let reqs = 0; const cnt = (r) => { if (/dop-profiles\.json/.test(r.url())) reqs++; }; p.on("request", cnt);
+        await p.goto(base + "#home"); await p.reload(); await p.waitForTimeout(1800);
+        check(reqs === 0, "Home does not load data/dop-profiles.json");
+        await go("watchlist", 2500);
+        check(reqs === 0, "the Watchlist table does not load data/dop-profiles.json before a profile opens");
+        await p.evaluate(() => { document.getElementById("watchCount").closest("details").open = true; });
+        await p.focus('#watchBody button[data-prof="roger-deakins"]'); await p.keyboard.press("Enter"); await p.waitForTimeout(900);
+        const pr = await p.evaluate(() => { const d = document.getElementById("dopProf"); return { open: d.open, modal: d.matches(":modal"), title: document.getElementById("dpT").textContent, sum: (d.querySelector(".dp-sum") || {}).textContent, tabs: [...d.querySelectorAll("[role=tab]")].map((t) => t.textContent.replace(/\s+/g, " ").trim() + ":" + t.getAttribute("aria-selected")), items: d.querySelectorAll("#dpPanel li").length, more: (document.getElementById("dpAll") || {}).textContent, links: d.querySelectorAll("#dpPanel a").length, imgs: d.querySelectorAll("img").length }; });
+        check(pr.open && pr.modal && pr.title === "Roger Deakins" && pr.sum === "25 films · 1 win · 2 nominations" && pr.tabs.join("|") === "Filmography 25:true|Awards won 1:false|Nominations 2:false" && pr.items === 20 && pr.more === "Show all 25 films" && !pr.links && !pr.imgs, `Watchlist profile: modal, counts, three tabs, 20 films then Show all, no links or images (${JSON.stringify(pr)})`);
+        check(reqs === 1, `data/dop-profiles.json loads once, when the first profile opens (${reqs})`);
+        await p.click("#dpAll"); await p.waitForTimeout(200);
+        check(await p.evaluate(() => document.querySelectorAll("#dpPanel li").length === 25), "Show all 25 films");
+        await p.focus("#dpt-f"); await p.keyboard.press("ArrowRight"); await p.waitForTimeout(200);
+        check(await p.evaluate(() => document.activeElement.id === "dpt-w" && /Academy Awards – Best Cinematography · Smoke Film 3/.test(document.getElementById("dpPanel").textContent) && /2023/.test(document.getElementById("dpPanel").textContent)), "Awards won tab (arrow key): award, film and year");
+        await p.keyboard.press("ArrowRight"); await p.waitForTimeout(200);
+        check(await p.evaluate(() => document.querySelectorAll("#dpPanel li").length === 2 && /ASC Awards – Feature Film/.test(document.getElementById("dpPanel").textContent)), "Nominations tab");
+        await p.keyboard.press("Escape"); await p.waitForTimeout(300);
+        check(await p.evaluate(() => !document.getElementById("dopProf").open && !!document.activeElement && document.activeElement.getAttribute("data-prof") === "roger-deakins"), "Esc closes the profile; focus goes back to the row's button");
+        const other = await p.evaluate(() => { const b = [...document.querySelectorAll("#watchBody button[data-prof]")].find((x) => x.getAttribute("data-prof") !== "roger-deakins"); if (!b) return ""; b.click(); return b.getAttribute("data-prof"); });
+        await p.waitForTimeout(400);
+        check(!other || await p.evaluate(() => /Filmography and awards data pending next weekly update\./.test(document.getElementById("dpBody").textContent)), "a cinematographer without a profile: the pending text");
+        await p.click("#dpClose"); await p.waitForTimeout(200);
+        await p.evaluate(() => document.querySelector('#watchBody tr[data-prof="roger-deakins"] td.sm').click()); await p.waitForTimeout(300);
+        check(await p.evaluate(() => document.getElementById("dopProf").open && document.getElementById("dpT").textContent === "Roger Deakins"), "a click on the Watchlist row opens the profile");
+        await p.keyboard.press("Escape"); await p.waitForTimeout(200);
+        await go("dop-roger-deakins", 1200);
+        await p.click('#v-list button[data-prof="roger-deakins"]'); await p.waitForTimeout(400);
+        check(await p.evaluate(() => document.getElementById("dopProf").open && /25 films/.test(document.getElementById("dpBody").textContent)), "DoP page: Filmography & awards opens the same panel");
+        await p.keyboard.press("Escape"); await p.waitForTimeout(200);
+        p.off("request", cnt);
+      }
       await go("sources-health", 1500);
       check(await p.evaluate(() => /Book catalog sources/.test((document.getElementById("bkHealth") || {}).textContent || "") && /blocked \(HTTP 403/.test(document.getElementById("bkHealth").textContent) && /120 of 400 cinematographers/.test(document.getElementById("bkHealth").textContent)), "Pipeline health: Book catalog sources with each source's status and the author sweep");
       for (const [w, h] of [[375, 812], [1440, 900]]) {
         const bc = await b.newContext({ serviceWorkers: "block", viewport: { width: w, height: h }, isMobile: w < 700 });
         await bc.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
         await bc.route(/\/data\/books\.json/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: overrides.get("/data/books.json") }));
+        await bc.route(/\/data\/dop-profiles\.json/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: overrides.get("/data/dop-profiles.json") }));
         const bp = await bc.newPage(); const errs = []; bp.on("pageerror", (e) => errs.push(e.message)); bp.on("console", (m) => { if (m.type() === "error" && !/ERR_|Failed to load resource|net::/.test(m.text())) errs.push(m.text()); });
         for (const route of ["#books", "#books-dop-roger-deakins"]) {
           await bp.goto(base + route); await bp.waitForTimeout(2500);
           const o = await bp.evaluate(() => { const vw = document.documentElement.clientWidth; const wide = [...document.querySelectorAll("#v-books *")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > vw + 1 || r.left < -1) && !e.closest(".chips,.seg"); }).slice(0, 3).map((e) => e.className || e.tagName); return { sw: document.documentElement.scrollWidth, vw, wide, cards: document.querySelectorAll("#bkList .bk").length, broken: [...document.querySelectorAll("#bkList img")].filter((i) => i.complete && !i.naturalWidth).length }; });
           check(o.cards >= 1 && o.sw <= o.vw + 1 && !o.wide.length && !o.broken && !errs.length, `${w}px ${route}: no horizontal overflow, no broken covers, no console errors (${o.sw}/${o.vw}, ${o.cards} cards${o.wide.length ? "; " + o.wide.join(", ") : ""}${errs.length ? "; " + errs[0] : ""})`);
         }
+        await bp.goto(base + "#watchlist"); await bp.waitForTimeout(2500);
+        await bp.evaluate(() => { document.getElementById("watchCount").closest("details").open = true; document.querySelector('#watchBody button[data-prof="roger-deakins"]').click(); }); await bp.waitForTimeout(900);
+        const dq = await bp.evaluate(() => { const r = document.getElementById("dopProf").getBoundingClientRect(), vw = document.documentElement.clientWidth; return { l: Math.round(r.left), r: Math.round(r.right), vw, sw: document.documentElement.scrollWidth, items: document.querySelectorAll("#dpPanel li").length, wide: [...document.querySelectorAll("#dopProf *")].filter((e) => e.getBoundingClientRect().right > vw + 1).length }; });
+        check(dq.items === 20 && dq.l >= 0 && dq.r <= dq.vw && dq.sw <= dq.vw + 1 && !dq.wide && !errs.length, `${w}px Watchlist profile panel fits the screen (${JSON.stringify(dq)}${errs.length ? "; " + errs[0] : ""})`);
         await bc.close();
       }
       overrides.set("/data/books.json", "{bad"); await p.goto(base + "#books"); await p.reload(); await p.waitForTimeout(4500);

@@ -40,7 +40,7 @@ function renderWatchPanel(){
   $("watchCount").closest("details").hidden=!ws.length&&!(LS.wl==="err"&&!D.wl);
   // the last column holds the owner's Remove link only: readers do not get an empty column
   var lastTh=$("watchBody").closest("table").querySelector("thead th:last-child");if(lastTh)lastTh.hidden=!G.admin;
-  $("watchBody").innerHTML=wf.length?wf.map(function(w){var k=slug(w.name);var nb=dopBookCount(k);return'<tr><td><a href="#dop-'+k+'">'+esc(w.name)+"</a>"+(nb?' <a class="bk-n" href="#books-dop-'+k+'" aria-label="'+esc(nb+(nb>1?" books":" book")+" by or about "+w.name)+'">'+nb+(nb>1?" books":" book")+"</a>":"")+(w.fav?' <span class="fav" title="Featured">★</span>':"")+(w.added&&Date.now()-ts(w.added)<14*864e5?' <span class="ok-tag">New</span>':"")+awLine(w)+'</td><td class="sm">'+esc(hintTxt(w))+"</td>"+(ts(nc[w.id])?'<td class="tm">'+esc(when(ts(nc[w.id])))+"</td>":'<td class="na">Not checked yet</td>')+(lastStory[k]?'<td class="tm">'+esc(dm(new Date(lastStory[k])))+"</td>":'<td class="na">'+(ts(nc[w.id])?"No recent news":"—")+"</td>")+'<td class="n">'+(cnt[k]||"")+"</td>"+(G.admin?'<td><a class="rm" href="'+esc(issueUrl("remove",w.name))+'" target="_blank" rel="noopener noreferrer" title="Opens a pre-filled GitHub issue">Remove</a></td>':"")+"</tr>"}).join(""):'<tr><td colspan="'+(G.admin?6:5)+'">'+(ws.length?"No name matches.":LS.wl==="err"&&!D.wl?loadErrHTML("wl","span"):(D.wl===null?"Loading…":"The watchlist is empty."))+"</td></tr>";
+  $("watchBody").innerHTML=wf.length?wf.map(function(w){var k=slug(w.name);var nb=dopBookCount(k);return'<tr data-prof="'+k+'"><td><a href="#dop-'+k+'">'+esc(w.name)+"</a>"+' <button type="button" class="wl-pf" data-prof="'+k+'" aria-haspopup="dialog" aria-label="Filmography and awards of '+esc(w.name)+'">Profile</button>'+(nb?' <a class="bk-n" href="#books-dop-'+k+'" aria-label="'+esc(nb+(nb>1?" books":" book")+" by or about "+w.name)+'">'+nb+(nb>1?" books":" book")+"</a>":"")+(w.fav?' <span class="fav" title="Featured">★</span>':"")+(w.added&&Date.now()-ts(w.added)<14*864e5?' <span class="ok-tag">New</span>':"")+awLine(w)+'</td><td class="sm">'+esc(hintTxt(w))+"</td>"+(ts(nc[w.id])?'<td class="tm">'+esc(when(ts(nc[w.id])))+"</td>":'<td class="na">Not checked yet</td>')+(lastStory[k]?'<td class="tm">'+esc(dm(new Date(lastStory[k])))+"</td>":'<td class="na">'+(ts(nc[w.id])?"No recent news":"—")+"</td>")+'<td class="n">'+(cnt[k]||"")+"</td>"+(G.admin?'<td><a class="rm" href="'+esc(issueUrl("remove",w.name))+'" target="_blank" rel="noopener noreferrer" title="Opens a pre-filled GitHub issue">Remove</a></td>':"")+"</tr>"}).join(""):'<tr><td colspan="'+(G.admin?6:5)+'">'+(ws.length?"No name matches.":LS.wl==="err"&&!D.wl?loadErrHTML("wl","span"):(D.wl===null?"Loading…":"The watchlist is empty."))+"</td></tr>";
 }
 
 /* ---------- data ---------- */
@@ -57,4 +57,67 @@ function loadDopStats(){
   getJSON("feed/dop-stats.json").then(function(d){if(!d||typeof d.dops!=="object")throw new Error("bad dop-stats");D.dst=d},function(){D.dst=false}).catch(function(){D.dst=false}).then(function(){if(ui.r&&ui.r.v==="home")renderHome();else if(ui.r&&(ui.r.v==="watch"||ui.r.v==="dop"))renderList(ui.r)});
 }
 
-export { awActive, awardSlugs, awLine, wlNames, hintTxt, findName, issueUrl, renderWatchPanel, dopStatLine, loadDopStats };
+/* ---------- DoP profile panel (12 Dec 2026) ----------
+   Filmography, awards won and nominations of a Watchlist cinematographer as plain text (data/dop-profiles.json,
+   weekly: scripts/fetch-dop-profiles.mjs). The file loads only when a profile is first opened; the panel is a modal
+   <dialog> (Esc and the close button close it, focus goes back to the row's button). */
+var PROF={data:null,err:false,loading:false,wait:[]},pf={k:"",name:"",tab:"f",all:false,opener:null};
+function loadProfiles(done){
+  if(done)PROF.wait.push(done);
+  if(PROF.data||PROF.loading){if(PROF.data)pflush();return}
+  PROF.loading=true;PROF.err=false;
+  getJSON("dop-profiles.json").then(function(v){if(!v||typeof v.profiles!=="object"||!v.meta)throw new Error("bad");PROF.data=v}).catch(function(){PROF.err=true}).then(function(){PROF.loading=false;pflush()});
+}
+function pflush(){var w=PROF.wait;PROF.wait=[];w.forEach(function(f){try{f()}catch(e){}})}
+var PF_TABS=[["f","Filmography"],["w","Awards won"],["m","Nominations"]];
+function pfRows(p,t){
+  var L=p[t]||[],lim=t==="f"&&!pf.all?20:L.length;
+  if(!L.length)return'<p class="na">'+(t==="f"?"No film listed yet.":t==="w"?"No award win listed.":"No nomination listed.")+"</p>";
+  var li=L.slice(0,lim).map(function(r){return t==="f"?'<li><span class="y">'+(r[1]||"—")+"</span> <span>"+esc(r[0])+"</span></li>":'<li><span class="y">'+(r[2]||"—")+"</span> <span>"+esc(r[0])+(r[1]?' <span class="mute">· '+esc(r[1])+"</span>":"")+"</span></li>"}).join("");
+  return'<ul class="dp-l">'+li+"</ul>"+(L.length>lim?'<button type="button" class="more" id="dpAll">Show all '+L.length+" films</button>":"");
+}
+function pfRender(){
+  var box=$("dpBody");if(!box)return;
+  var pend='<p class="dp-pend">Filmography and awards data pending next weekly update.</p>';
+  if(!PROF.data){box.innerHTML=PROF.err?pend+'<p><button type="button" class="linkbtn" id="dpRetry">Retry</button></p>':'<p class="dp-pend" aria-busy="true">Loading filmography and awards…</p>';return}
+  var p=PROF.data.profiles[pf.k];
+  if(!p||!(p.f.length||p.w.length||p.m.length)){box.innerHTML=pend;return}
+  var n=function(x,a,b){return x+" "+(x===1?a:b)};
+  var cur=PF_TABS.filter(function(t){return t[0]===pf.tab})[0]||PF_TABS[0];
+  box.innerHTML='<p class="dp-sum">'+esc(n(p.f.length,"film","films")+" · "+n(p.w.length,"win","wins")+" · "+n(p.m.length,"nomination","nominations"))+"</p>"
+    +'<div class="dp-tabs" role="tablist" aria-label="Profile sections">'+PF_TABS.map(function(t){var on=t[0]===cur[0];return'<button type="button" role="tab" id="dpt-'+t[0]+'" aria-controls="dpPanel" aria-selected="'+on+'" tabindex="'+(on?0:-1)+'" data-pft="'+t[0]+'">'+t[1]+' <span class="n">'+p[t[0]].length+"</span></button>"}).join("")+"</div>"
+    +'<div id="dpPanel" role="tabpanel" aria-labelledby="dpt-'+cur[0]+'" tabindex="0">'+pfRows(p,cur[0])+"</div>"
+    +'<p class="dp-src">Information courtesy of IMDb (imdb.com). Used with permission. Also from Wikidata and Wikipedia'+(PROF.data.meta.generatedAt?" · updated "+esc(when(ts(PROF.data.meta.generatedAt))):"")+"</p>";
+}
+function openProfile(k,name,opener){
+  var d=$("dopProf");if(!d)return;
+  pf={k:k,name:name||findName(k)||k,tab:"f",all:false,opener:opener||document.activeElement};
+  $("dpT").textContent=pf.name;
+  pfRender();
+  if(!d.open){if(d.showModal)d.showModal();else d.setAttribute("open","")}
+  if(!PROF.data)loadProfiles(function(){if(pf.k===k)pfRender()});
+  var x=$("dpClose");if(x)x.focus();
+}
+function closeProfile(){var d=$("dopProf");if(d&&d.open){if(d.close)d.close();else d.removeAttribute("open")}}
+function profClick(e){
+  var t=e.target;if(!t||!t.closest)return;
+  var d=$("dopProf");
+  if(d&&t===d){closeProfile();return} // a click on the backdrop
+  if(t.closest("#dpClose")){closeProfile();return}
+  if(t.closest("#dpRetry")){PROF.err=false;pfRender();loadProfiles(function(){pfRender()});return}
+  if(t.closest("#dpAll")){pf.all=true;pfRender();var f=document.querySelector("#dpPanel li:nth-child(21)");if(f)f.setAttribute("tabindex","-1"),f.focus();return}
+  var tb=t.closest("[data-pft]");if(tb){pf.tab=tb.getAttribute("data-pft");pfRender();var nb=$("dpt-"+pf.tab);if(nb)nb.focus();return}
+  // A Watchlist row (anywhere but its links) or a Profile button
+  var b=t.closest("button[data-prof]")||(!t.closest("a,button,input,select,summary")&&t.closest("#watchBody tr[data-prof]"));
+  if(b){var k=b.getAttribute("data-prof"),w=wlNames().filter(function(x){return slug(x.name)===k})[0];openProfile(k,w?w.name:"",b.tagName==="BUTTON"?b:b.querySelector("button[data-prof]"))}
+}
+function profKey(e){
+  // Arrow keys move between the tabs
+  var tb=e.target&&e.target.closest&&e.target.closest("[data-pft]");if(!tb||(e.key!=="ArrowRight"&&e.key!=="ArrowLeft"&&e.key!=="Home"&&e.key!=="End"))return;
+  var i=PF_TABS.findIndex(function(t){return t[0]===pf.tab}),L=PF_TABS.length;
+  i=e.key==="Home"?0:e.key==="End"?L-1:(i+(e.key==="ArrowRight"?1:-1)+L)%L;
+  e.preventDefault();pf.tab=PF_TABS[i][0];pfRender();$("dpt-"+pf.tab).focus();
+}
+function profClosed(){var o=pf.opener;pf.opener=null;if(o&&o.isConnected&&o.focus)o.focus()}
+
+export { PROF, loadProfiles, openProfile, closeProfile, profClick, profKey, profClosed, awActive, awardSlugs, awLine, wlNames, hintTxt, findName, issueUrl, renderWatchPanel, dopStatLine, loadDopStats };

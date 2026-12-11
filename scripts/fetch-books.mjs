@@ -14,8 +14,10 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { fromShopify, fromProductPage, productLinks, rssItems, fromGoogle, sameBook, dedupe, mergeInto, pressFor, finalize, whitelisted, PUBLISHER_WHITELIST, isbn13, parseDate, titleKey, surname, https, slugify, damianiDetails, stripTags, isScreenplay, lowContent, reputable, VISUAL_SIGNAL, FILM_SIGNAL } from "./lib/book-utils.mjs";
+import { fromShopify, fromProductPage, productLinks, rssItems, fromGoogle, sameBook, dedupe, mergeInto, pressFor, finalize, whitelisted, PUBLISHER_WHITELIST, isbn13, parseDate, titleKey, surname, https, slugify, damianiDetails, stripTags, isScreenplay, lowContent, reputable, VISUAL_SIGNAL, FILM_SIGNAL, PUBLISHED } from "./lib/book-utils.mjs";
 import { buildRoster, dopOfAuthor, dopsInText, textWords, byDop } from "./lib/dop-names.mjs";
+import { biblioSections, parseBiblioHtml, bookRadar, fromArchive } from "./lib/biblio.mjs";
+import { SPARQL, resolveQuery, resolveRows, worksQuery, worksRows } from "./lib/wikidata.mjs";
 import { validateBooks } from "./validate-books.mjs";
 
 const argv = process.argv.slice(2);
@@ -195,7 +197,7 @@ async function googleDiscovery() {
 const ABOUT = /conversations? with|cinematography of|the films of|master of light|visual style|cinematographer|interviews?|photographs|the art of|the work of|the camera|a life|in (his|her|their) own words|monograph|light/i;
 // What a sweep found for a name is kept in the state (state.found[source][slug], the fields a book needs) and comes
 // back in the runs that do not search that name again; the accept rules run again on it each time
-const keepFound = (b) => ({ title: b.title, subtitle: b.subtitle || null, authors: b.authors || [], publisher: b.publisher || null, publishDate: b.publishDate || null, preorder: !!b.preorder, isbn13: b.isbn13 || null, description: b.description ? String(b.description).slice(0, 700) : null, pageCount: b.pageCount || null, coverUrl: b.coverUrl || null, categories: (b.categories || []).slice(0, 12), links: b.links || [], sources: b.sources || [], matchedDops: b.matchedDops || [], about: !!b.about });
+const keepFound = (b) => ({ title: b.title, subtitle: b.subtitle || null, authors: b.authors || [], publisher: b.publisher || null, publishDate: b.publishDate || null, preorder: !!b.preorder, isbn13: b.isbn13 || null, description: b.description ? String(b.description).slice(0, 700) : null, pageCount: b.pageCount || null, coverUrl: b.coverUrl || null, categories: (b.categories || []).slice(0, 12), links: b.links || [], sources: b.sources || [], matchedDops: b.matchedDops || [], about: !!b.about, contributorRole: b.contributorRole || null, forthcoming: !!b.forthcoming, catalog: !!b.catalog });
 function carryFound(state, src, roster, checked, accept) {
   const out = [], F = ((state.found = state.found || {})[src] = state.found[src] || {});
   for (const d of roster) if (!checked.has(d.id)) for (const b of F[d.id] || []) if (accept(d, b)) out.push({ ...b, hint: [] });
@@ -207,6 +209,17 @@ const SWEEP_MAX = +(opt("--sweep") || process.env.BOOKS_SWEEP_MAX || 260), BATCH
 // a distinctive name needs a visual / cinema / photography / memoir signal somewhere in the record; a name other
 // authors share needs a film or photography signal (a reputable publisher alone is not enough)
 function aboutAccept(d, b) { return !!dopsInText([d], [b.title, b.subtitle].join(" ")).length && ABOUT.test([b.title, b.subtitle, (b.categories || []).join(" ")].join(" ")) && !lowContent(b) && !isScreenplay(b); }
+// What a cinematographer is to a book found by the surname or full-name vectors: an author (listed), an editor /
+// photographer / catalogue contributor (the description says so with the full name), the subject (full name in the
+// title or subtitle with a monograph word), or nothing
+function contributorOf(d, b) {
+  if ((b.authors || []).some((a) => dopOfAuthor([d], a))) return (b.authors || []).length > 1 ? "co-author" : "author";
+  const desc = String(b.description || ""), tw = textWords(desc);
+  if (d.re.test(tw) && /\bedited by\b|\beditor\b/i.test(desc)) return "editor";
+  if (d.re.test(tw) && /\bphotograph(?:s|y|ed) by\b/i.test(desc)) return "photographer";
+  if (aboutAccept(d, b)) return "subject";
+  return null;
+}
 function sweepAccept(dop, b) {
   if (!b || !b.title || lowContent(b) || isScreenplay(b)) return false;
   const text = [b.title, b.subtitle, (b.categories || []).join(" "), (b.description || "").slice(0, 500)].join(" ");
@@ -222,18 +235,31 @@ async function authorSweep(roster, state) {
   const batch = [...master.slice(start), ...master.slice(0, start)].slice(0, BATCH);
   let req = 0, scanned = 0, found = 0, failedAt = null; const checked = new Set(), F = ((state.found = state.found || {}).gb = state.found.gb || {});
   for (const d of [...due, ...batch]) {
-    const need = d.common ? 1 : 2;
+    const need = d.common ? 1 : 4;
     if (req + need > SWEEP_MAX || gFail >= 3) { failedAt = failedAt || (gFail >= 3 ? "quota" : "budget"); break; }
     const before = gFail;
     const byL = await google(`inauthor:"${d.name}"`, 20); req++;
     let aboutL = [];
-    if (!d.common && byL) { aboutL = (await google(`intitle:"${d.name}"`, 10)) || []; req++; }
+    let vecB = [], vecC = [];
+    if (!d.common && byL) {
+      aboutL = (await google(`intitle:"${d.name}"`, 10)) || []; req++;
+      // Vector B: the surname in a title, with cinema / photography context ("Storaro-Covili", "Storaro on
+      // Bertolucci's Films"); Vector C: the full name anywhere (editor, photographer, exhibition catalogue)
+      const sur = d.name.split(/\s+/).pop();
+      vecB = (await google(`intitle:"${sur}" (cinema OR film OR cinematography OR photography)`, 20)) || []; req++;
+      vecC = (await google(`"${d.name}"`, 20)) || []; req++;
+    }
     if (!byL || gFail > before) { dbg("sweep", d.name, "failed"); continue; }
     scanned++; checked.add(d.id); F[d.id] = [];
     for (const b of byL) {
       if (!(b.authors || []).some((a) => dopOfAuthor([d], a))) continue; // a namesake spelled differently, or an editor
       if (!sweepAccept(d, b)) { dbg("sweep", d.name, "left out:", b.title, "|", b.publisher); continue; }
       b.matchedDops = [d.name]; b.sources = ["google-books"]; out.push(b); F[d.id].push(keepFound(b)); found++;
+    }
+    for (const b of [...vecB, ...vecC]) {
+      const role = contributorOf(d, b);
+      if (!role || lowContent(b) || isScreenplay(b)) continue;
+      b.matchedDops = [d.name]; b.sources = ["google-books"]; b.contributorRole = role; out.push(b); F[d.id].push(keepFound(b)); found++;
     }
     for (const b of aboutL) {
       if (!aboutAccept(d, b)) continue;
@@ -291,6 +317,111 @@ async function olAuthorSweep(roster, state) {
   out.push(...kept);
   status("open-library-dops", "Open Library (cinematographer authors)", fail && !scanned ? "error" : fail ? "degraded" : "ok", found, `${scanned} of ${roster.length} cinematographers searched this run (${due.length} due; ${kept.length} books kept from earlier runs)${fail ? `, ${fail} failed` : ""}`);
   return { out, scanned };
+}
+
+// ---------- Layer 3: bibliographies (12 Dec 2026) ----------
+// A cinematographer's whole bibliography, not only what stores sell: Wikidata (works whose author P50, editor P98 or
+// main subject P921 is the person; the person found by name AND occupation cinematographer), the English Wikipedia
+// page's Bibliography / Publications / Books / Monographs section (the page must belong to that Wikidata item),
+// Open Library's general search for the full name (author, co-author, or a person the book is about) and the
+// Internet Archive's texts by that creator. Wikidata runs for every resolved name; the others for a rotating batch
+// (BIBLIO_BATCH names, oldest first; state.bib). Finds are kept per name (state.found) like the sweeps'.
+const BIBLIO_BATCH = +(process.env.BOOKS_BIBLIO_BATCH || 60);
+const WIKI = "https://en.wikipedia.org/w/api.php";
+async function sparql(q) { await sleep(1200); return get(`${base("wikidata", SPARQL)}?format=json&query=${encodeURIComponent(q)}`, { json: true, timeout: 60000 }); }
+async function wiki(params) { await sleep(400); return get(`${base("wikipedia", WIKI)}?${new URLSearchParams({ format: "json", formatversion: "2", ...params })}`, { json: true, timeout: 20000 }); }
+async function biblioLayer(roster, state) {
+  const out = []; state.qid = state.qid || {}; state.bib = state.bib || {};
+  const F = (state.found = state.found || {});
+  for (const k of ["wd", "wp", "olc", "ia"]) F[k] = F[k] || {};
+  // 1. Wikidata items of the roster names (cached; a name with two cinematographer items is skipped as ambiguous)
+  let wdFail = 0, resolved = 0;
+  const todo = roster.filter((d) => { const c = state.qid[d.id]; return !c || NOW - Date.parse(c.at || 0) > (c.q ? 180 : 30) * 864e5; });
+  for (let i = 0; i < todo.length; i += 40) {
+    const part = todo.slice(i, i + 40);
+    try {
+      const rows = resolveRows(await sparql(resolveQuery(part.map((d) => d.name))));
+      for (const d of part) { const L = rows[d.name] || []; state.qid[d.id] = { q: L.length === 1 ? L[0].q : null, imdb: L.length === 1 ? L[0].imdb : null, at: new Date(NOW).toISOString(), n: L.length }; }
+    } catch (e) { wdFail++; dbg("wikidata resolve", e.message); }
+  }
+  const withQ = roster.filter((d) => state.qid[d.id] && state.qid[d.id].q);
+  resolved = withQ.length;
+  // 2. Wikidata works of every resolved name
+  let wdBooks = 0;
+  const byQ = new Map(withQ.map((d) => [state.qid[d.id].q, d]));
+  const wdOk = new Set();
+  for (let i = 0; i < withQ.length; i += 40) {
+    const part = withQ.slice(i, i + 40);
+    try {
+      const rows = worksRows(await sparql(worksQuery(part.map((d) => state.qid[d.id].q))));
+      for (const d of part) { F.wd[d.id] = []; wdOk.add(d.id); }
+      for (const r of rows) {
+        const d = byQ.get(r.q); if (!d) continue;
+        const b = { title: r.title, subtitle: null, authors: r.rel === "subject" ? [] : [d.name], publisher: r.publisher, publishDate: r.date, preorder: false, isbn13: isbn13(r.isbn13), description: null, pageCount: null, coverUrl: null, categories: [], links: [{ label: "Wikidata", url: `https://www.wikidata.org/wiki/${r.work}` }], sources: ["wikidata"], matchedDops: [d.name], contributorRole: r.rel };
+        if (lowContent(b) || isScreenplay(b)) continue;
+        F.wd[d.id].push(keepFound(b)); wdBooks++;
+      }
+    } catch (e) { wdFail++; dbg("wikidata works", e.message); }
+  }
+  status("wikidata-biblio", "Wikidata (bibliographies)", wdFail && !resolved ? "error" : wdFail ? "degraded" : "ok", wdBooks, `${resolved} of ${roster.length} cinematographers identified (occupation cinematographer); works as author, editor or subject${wdFail ? `, ${wdFail} queries failed` : ""}`);
+  // 3. The rotating batch: Wikipedia bibliography section, Open Library full-name search, Internet Archive creator
+  const seen = (d) => Date.parse(state.bib[d.id] || 0) || 0;
+  const batch = roster.filter((d) => NOW - seen(d) > DUE_MS).sort((a, b) => (b.watch - a.watch) || seen(a) - seen(b)).slice(0, BIBLIO_BATCH);
+  let wpN = 0, olN = 0, iaN = 0, fails = 0; const done = new Set();
+  for (const d of batch) {
+    if (fails >= 8) break;
+    const q = state.qid[d.id] && state.qid[d.id].q;
+    try {
+      // Wikipedia: the page whose Wikidata item is the cinematographer's (no item: no page, no namesake risk)
+      F.wp[d.id] = [];
+      if (q) {
+        const pg = await wiki({ action: "query", titles: d.name, redirects: "1", prop: "pageprops", ppprop: "wikibase_item" });
+        const page = ((pg.query || {}).pages || [])[0];
+        if (page && page.pageprops && page.pageprops.wikibase_item === q) {
+          const secs = await wiki({ action: "parse", page: page.title, prop: "sections" });
+          for (const idx of biblioSections((secs.parse || {}).sections)) {
+            const sec = await wiki({ action: "parse", page: page.title, section: String(idx), prop: "text" });
+            for (const e of parseBiblioHtml((sec.parse || {}).text || "", d.name)) {
+              const b = { ...e, description: null, pageCount: null, coverUrl: null, categories: [], links: [{ label: "Wikipedia", url: `https://en.wikipedia.org/wiki/${encodeURIComponent(page.title.replace(/ /g, "_"))}` }], sources: ["wikipedia"], matchedDops: [d.name] };
+              if (lowContent(b) || isScreenplay(b)) continue;
+              F.wp[d.id].push({ ...keepFound(b), forthcoming: !!e.forthcoming, catalog: !!e.catalog, contributorRole: e.contributorRole }); wpN++;
+            }
+          }
+        }
+      }
+      // Open Library: the full name anywhere (author, co-author, or a person the book is about)
+      await sleep(1000);
+      const ol = await get(`${base("open-library", "https://openlibrary.org")}/search.json?q=${encodeURIComponent('"' + d.name + '"')}&limit=40&fields=key,title,subtitle,author_name,person,first_publish_year,publisher,subject,cover_i,number_of_pages_median,language`, { json: true, timeout: 25000 });
+      F.olc[d.id] = [];
+      for (const w of ol.docs || []) {
+        const isAuthor = (w.author_name || []).some((a) => dopOfAuthor([d], a));
+        const isSubject = (w.person || []).some((p) => dopOfAuthor([d], p.replace(/\s*\(.*?\)\s*$/, "")));
+        if (!isAuthor && !isSubject) continue;
+        const b = { title: w.title, subtitle: w.subtitle || null, authors: (w.author_name || []).slice(0, 6), publisher: (w.publisher || []).find(reputable) || null, publishDate: w.first_publish_year ? String(w.first_publish_year) : null, preorder: false, isbn13: null, description: null, pageCount: w.number_of_pages_median || null, coverUrl: w.cover_i ? `https://covers.openlibrary.org/b/id/${w.cover_i}-L.jpg` : null, categories: (w.subject || []).slice(0, 12), links: [{ label: "Open Library", url: `https://openlibrary.org${w.key}` }], sources: ["open-library"], matchedDops: [d.name], contributorRole: isAuthor ? ((w.author_name || []).length > 1 ? "co-author" : "author") : "subject" };
+        if (lowContent(b) || isScreenplay(b) || /\bpresents\b/i.test(b.title)) continue;
+        // a name other authors share needs a film / photography signal even here
+        if (d.common && !FILM_SIGNAL.test([b.title, b.subtitle, b.categories.join(" ")].join(" "))) continue;
+        F.olc[d.id].push(keepFound(b)); olN++;
+      }
+      // Internet Archive: texts whose creator is the cinematographer
+      await sleep(800);
+      const ia = await get(`${base("internet-archive", "https://archive.org")}/advancedsearch.php?q=${encodeURIComponent(`creator:("${d.name}") AND mediatype:texts`)}&fl[]=identifier&fl[]=title&fl[]=creator&fl[]=date&fl[]=publisher&fl[]=subject&rows=50&output=json`, { json: true, timeout: 25000 });
+      F.ia[d.id] = [];
+      for (const doc of (ia.response || {}).docs || []) {
+        const b = fromArchive(doc); if (!b || !(b.authors || []).some((a) => dopOfAuthor([d], a))) continue;
+        if (lowContent(b) || isScreenplay(b) || !FILM_SIGNAL.test([b.title, b.categories.join(" ")].join(" "))) continue;
+        b.matchedDops = [d.name]; b.contributorRole = "author"; F.ia[d.id].push(keepFound(b)); iaN++;
+      }
+      state.bib[d.id] = new Date(NOW).toISOString(); done.add(d.id);
+    } catch (e) { fails++; dbg("biblio", d.name, e.message); }
+  }
+  // Every name's kept finds (this run's and earlier runs'), the accept rules again
+  const keepOk = (d, b) => !!b.title && !lowContent(b) && !isScreenplay(b);
+  for (const k of ["wd", "wp", "olc", "ia"]) for (const d of roster) for (const b of F[k][d.id] || []) if (keepOk(d, b)) out.push({ ...b, hint: [] });
+  status("wikipedia-biblio", "Wikipedia (bibliography sections)", fails && !done.size ? "error" : fails ? "degraded" : "ok", wpN, `${done.size} of ${roster.length} cinematographers this run (page tied to their Wikidata item)`);
+  status("open-library-names", "Open Library (full-name search: co-authored, edited, about)", fails && !done.size ? "error" : "ok", olN, `${done.size} names searched this run`);
+  status("internet-archive", "Internet Archive (texts by creator)", fails && !done.size ? "error" : "ok", iaN, `${done.size} names searched this run`);
+  return { out, scanned: done.size, resolved };
 }
 
 // ---------- Layer 2: Open Library ----------
@@ -361,6 +492,13 @@ const sweep = await authorSweep(roster, state);
 raw.push(...sweep.out);
 const olSweep = await olAuthorSweep(roster, state);
 raw.push(...olSweep.out);
+const biblio = await biblioLayer(roster, state);
+raw.push(...biblio.out);
+// Curated supplement (config/books-biblio-supplements.json): rare catalogues or announced volumes no source indexes
+// yet; each entry needs the page that states it (source) and only what that page says
+const supp = (rd(path.join(ROOT, "config/books-biblio-supplements.json"), { books: [] }).books || []).filter((m) => m && m.title && https(m.source));
+for (const m of supp) raw.push({ title: m.title, subtitle: m.subtitle || null, authors: m.authors || [], publisher: m.publisher || null, publishDate: parseDate(m.publishDate) || null, preorder: false, forthcoming: !!m.announced, isbn13: isbn13(m.isbn13) || null, description: m.description || null, coverUrl: null, catalog: !!m.catalog, contributorRole: m.contributorRole || null, links: [{ label: m.label || "Source", url: https(m.source) }], sources: ["supplement"], hint: [], matchedDops: m.dop ? [m.dop] : [] });
+if (supp.length) log(`  bibliography supplement: ${supp.length} titles`);
 // Manual safety net (config/books-upcoming.json): forthcoming titles announced before any catalogue lists them; each
 // with the page that announced it. A title the catalogues already have adds nothing (merged by ISBN or title).
 const manual = (rd(path.join(ROOT, "config/books-upcoming.json"), { books: [] }).books || []).filter((m) => m && m.title && https(m.url));
@@ -430,6 +568,10 @@ for (const dir of ["data/feed/days", "data/film/days"]) {
   let files = []; try { files = fs.readdirSync(path.join(ROOT, dir)).filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)); } catch {}
   for (const f of files) for (const x of rd(path.join(ROOT, dir, f), [])) if (x && x.t && x.u) stories.push({ t: x.te || x.t, x: x.xe || x.x || "", s: x.s, u: x.u, p: x.p || x.at });
 }
+// News radar: stories naming a cinematographer of the roster with a book announcement (for the owner to look at;
+// nothing becomes a book from a headline alone)
+const radar = bookRadar(stories.filter((x) => Date.parse(x.p || 0) > NOW - 60 * 864e5), roster).slice(0, 40);
+if (radar.length) log(`  news radar: ${radar.length} stories name a cinematographer with a book`);
 // Screenplay editions (the full script of one film) are not part of the catalogue
 const scripts = raw.filter(isScreenplay);
 raw = raw.filter((b) => !isScreenplay(b));
@@ -461,15 +603,16 @@ if (missing.length) log("  Essential Canon missing: " + missing.map((c) => c.tit
 const coverStats = await checkCovers(books);
 log(`  covers: ${coverStats.checked} checked, ${coverStats.dropped} dropped (${coverStats.why.join(", ") || "none"})`);
 // Coming soon: nearest date first; Published: newest first
-books.sort((a, b) => (a.shelf === b.shelf ? 0 : a.shelf === "upcoming" ? -1 : 1)
-  || (a.shelf === "upcoming" ? String(a.publishDate || "9999").localeCompare(String(b.publishDate || "9999")) : String(b.publishDate || "0000").localeCompare(String(a.publishDate || "0000")))
+const soon = (b) => !PUBLISHED.has(b.shelf);
+books.sort((a, b) => (soon(a) === soon(b) ? 0 : soon(a) ? -1 : 1)
+  || (soon(a) ? a.sortDate.localeCompare(b.sortDate) : (b.sortDate === "9999-99-99" ? "" : b.sortDate).localeCompare(a.sortDate === "9999-99-99" ? "" : a.sortDate))
   || a.title.localeCompare(b.title));
 
 const out = {
   meta: {
     generatedAt: new Date(NOW).toISOString().replace(/\.\d+Z$/, "Z"), today,
-    totalBooks: books.length, upcomingCount: books.filter((b) => b.shelf === "upcoming").length,
-    publishedCount: books.filter((b) => b.shelf === "published").length, cacheV: CACHE_V, olScanned: olSweep.scanned,
+    totalBooks: books.length, upcomingCount: books.filter((b) => b.shelf === "upcoming").length, announcedCount: books.filter((b) => b.shelf === "announced").length,
+    publishedCount: books.filter((b) => PUBLISHED.has(b.shelf)).length, wikidataResolved: biblio.resolved, biblioScanned: biblio.scanned, radar, cacheV: CACHE_V, olScanned: olSweep.scanned,
     newReleasesCount: books.filter((b) => b.isNew).length, canonCount: books.filter((b) => b.isCanon).length,
     dopBooksCount: books.filter((b) => b.matchedDops.length).length, rosterSize: roster.length, dopsScanned: sweep.scanned,
     pressCount: books.reduce((n, b) => n + b.pressLinks.length, 0), sources: SOURCES,
@@ -478,12 +621,12 @@ const out = {
 };
 const v = validateBooks(out, { canon: canonCfg.length, prevTotal: prev && prev.meta ? prev.meta.totalBooks : 0, prevNonCanon: prev && prev.meta && Array.isArray(prev.books) ? prev.books.filter((b) => !b.isCanon).length : 0, force: FORCE });
 if (DEBUG) for (const b of books.filter((x) => x.shelf === "upcoming" || x.isNew || x.matchedDops.length).slice(0, 80)) dbg("book", b.shelf, b.publishDate, "|", b.title, "|", b.authors.join(", "), "|", b.publisher, "|", b.sources.join("+"), b.coverUrl ? "cover" : "no cover", b.matchedDops.length ? "| DoP: " + b.matchedDops.join(", ") : "");
-log(`Books: ${out.meta.totalBooks} (${out.meta.upcomingCount} coming soon, ${out.meta.publishedCount} published of which ${out.meta.newReleasesCount} in the last 12 months, ${out.meta.canonCount} canon, ${out.meta.dopBooksCount} by or about a cinematographer, ${out.meta.pressCount} press links)`);
+log(`Books: ${out.meta.totalBooks} (${out.meta.upcomingCount} coming soon, ${out.meta.announcedCount} announced, ${out.meta.publishedCount} published of which ${out.meta.newReleasesCount} in the last 12 months, ${out.meta.canonCount} canon, ${out.meta.dopBooksCount} by or about a cinematographer, ${out.meta.pressCount} press links)`);
 if (!v.ok) { log("Not written: " + v.errors.join("; ")); process.exit(1); }
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT + ".tmp", JSON.stringify(out));
 fs.renameSync(OUT + ".tmp", OUT);
 // The author cursor is saved only with a catalogue that was written
-fs.writeFileSync(STATE_F + ".tmp", JSON.stringify({ v: 1, updatedAt: new Date(NOW).toISOString(), cursor: state.cursor || 0, dops: state.dops, ol: state.ol || {}, olV: state.olV || 0, found: state.found || {} }));
+fs.writeFileSync(STATE_F + ".tmp", JSON.stringify({ ...state, v: 1, updatedAt: new Date(NOW).toISOString() }));
 fs.renameSync(STATE_F + ".tmp", STATE_F);
 log("Written " + path.relative(ROOT, OUT));

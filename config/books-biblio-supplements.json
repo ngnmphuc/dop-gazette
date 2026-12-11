@@ -1,0 +1,4 @@
+{
+  "note": "Optional curated supplement for cinematographers' bibliographies (scripts/fetch-books.mjs): rare museum or exhibition catalogues and announced volumes no source indexes yet. Each entry needs the page that states it (source) and only facts that page gives: {title, subtitle, authors, dop (roster name), publisher, publishDate (YYYY, YYYY-MM or YYYY-MM-DD), isbn13, announced (true for a planned work with no date), catalog, contributorRole (author | co-author | editor | photographer | subject), source, label}. Empty until an entry has a source.",
+  "books": []
+}

@@ -13,7 +13,7 @@ rm -rf "$SITE" && mkdir -p "$SITE"
 cp -r index.html manifest.webmanifest sw.js icons css js data vendor robots.txt sitemap.xml "$SITE/"
 touch "$SITE/.nojekyll"
 # Build cache of the indexes and gatherer bookkeeping are not served
-rm -f "$SITE/data/feed/index-cache.json"
+rm -f "$SITE/data/feed/index-cache.json" "$SITE/data/books-state.json" "$SITE/data/dop-profiles-state.json"
 # RSS feeds (feed.xml and the topic feeds rss-*.xml next to the page)
 node scripts/build-rss.mjs "$SITE"
 # Share pages (s/<id>, dop/<slug>, film/<slug>), sitemap.xml, and the newest stories as plain links in index.html
@@ -24,6 +24,8 @@ node scripts/build-meta.mjs "$SITE"
 [ -f "$SITE/data/releases.json" ] || echo '{"v":1,"updatedAt":null,"vod":[],"disc":[]}' > "$SITE/data/releases.json"
 rm -f "$SITE/data/releases-cache.json"
 [ -f "$SITE/data/books.json" ] || echo '{"meta":{"generatedAt":null,"totalBooks":0,"upcomingCount":0,"newReleasesCount":0,"canonCount":0,"sources":[]},"books":[]}' > "$SITE/data/books.json"
+# DoP profiles (Watchlist panel): an empty file until the first weekly run (the panel then says "pending")
+[ -f "$SITE/data/dop-profiles.json" ] || echo '{"v":1,"meta":{"generatedAt":null,"totalProfiles":0,"completedCount":0},"profiles":{}}' > "$SITE/data/dop-profiles.json"
 [ -f "$SITE/data/live.json" ] || echo '{"v":1,"updatedAt":null,"live":false,"events":[]}' > "$SITE/data/live.json"
 # Film press archive index: an empty one until the first gather run writes data/film/days (the page always asks for it)
 [ -f "$SITE/data/film/index.json" ] || { mkdir -p "$SITE/data/film"; echo '{"v":1,"updatedAt":null,"keepDays":365,"total":0,"days":[]}' > "$SITE/data/film/index.json"; }

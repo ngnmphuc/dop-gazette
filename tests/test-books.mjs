@@ -19,8 +19,12 @@ const T = "2026-12-11";
 ok(U.isbn13("978-3-7544-0157-6") === "9783754401576" && U.isbn13("9783754401577") === null && U.isbn13("0240812093") !== null, "ISBN-13: hyphens removed, check digit verified, ISBN-10 converted");
 ok(U.parseDate("12 March 2027") === "2027-03-12" && U.parseDate("March 2027") === "2027-03" && U.parseDate("2027") === "2027" && U.parseDate("2026-08-31T00:00:00Z") === "2026-08-31" && U.parseDate("soon") === null, "dates: day, month, year precision; junk → null");
 ok(U.dateFromText("Hardback. Publication date: 5 May 2027. 240 pages") === "2027-05-05" && U.dateFromText("A great book") === null, "a publication date stated in a description is read; none is invented");
-ok(U.shelfOf({ publishDate: "2027-02" }, T) === "upcoming" && U.shelfOf({ publishDate: "2026-12" }, T) === "published" && U.shelfOf({ publishDate: "2024-01-01" }, T) === "published" && U.isNewRelease({ publishDate: "2026-06-01" }, T) && !U.isNewRelease({ publishDate: "2025" }, T) && U.isNewRelease({ publishDate: "2026" }, T), "two shelves: upcoming / published (a month counts as upcoming only after this month); New = last 12 months");
-ok(U.shelfOf({ preorder: true, publishDate: "2015-05-15" }, T) === "published" && U.shelfOf({ preorder: true, publishDate: null }, T) === "upcoming", "pre-order without a date is upcoming; a stale pre-order flag is not");
+ok(U.shelfOf({ publishDate: "2027-02" }, T) === "upcoming" && U.shelfOf({ publishDate: "2026-12" }, T) === "new_release" && U.shelfOf({ publishDate: "2024-01-01" }, T) === "backlist" && U.shelfOf({ publishDate: "2024", isCanon: true }, T) === "canon" && U.shelfOf({ publishDate: "2027-03", isCanon: true }, T) === "upcoming" && U.isNewRelease({ publishDate: "2026-06-01" }, T) && !U.isNewRelease({ publishDate: "2025" }, T), "shelves: upcoming (after today, a canon book too) / new_release (12 months) / canon / backlist");
+ok(U.shelfOf({ preorder: true, publishDate: "2015-05-15" }, T) === "backlist" && U.shelfOf({ preorder: true, publishDate: null }, T) === "upcoming" && U.shelfOf({ forthcoming: true, publishDate: null }, T) === "announced" && U.shelfOf({ forthcoming: true, publishDate: null, isbn13: "9780000000002" }, T) === "upcoming", "a pre-order without a date is upcoming; a forthcoming work without date or ISBN is announced; a stale pre-order flag is not");
+{ const f = U.finalize({ title: "X", links: [], sources: ["x"], publishDate: "2003-06" }, T), g = U.finalize({ title: "Y", links: [], sources: ["x"], publishDate: null, forthcoming: true }, T);
+  ok(f.sortDate === "2003-06-00" && f.publishYear === 2003 && g.sortDate === "9999-99-99" && g.publishYear === null && g.shelf === "announced", "sortDate (YYYY-MM-DD, 00 for an unknown month or day, undated last) and publishYear"); }
+{ const D = U.dedupe(["Writing with Light: Vol. 1 The Light", "Writing with Light: Vol. 2 Colors", "Writing with Light, Volume II: Colors", "Writing with Light"].map((t) => ({ title: t, authors: ["Vittorio Storaro"], sources: ["x"], links: [] })));
+  ok(D.length === 3, "volumes kept apart: Vol. 1, Vol. 2 (= Volume II) and the omnibus (" + D.map((b) => b.title).join(" | ") + ")"); }
 ok(U.seasonDate("Spring 2027") === "2027-03" && U.seasonDate("Summer 2027") === "2027-06" && U.seasonDate("Fall/Autumn 2027") === "2027-09" && U.seasonDate("Winter 2027") === "2027-01" && U.seasonDate("Primavera 2027") === "2027-03" && U.dateFromText("Publication: Spring 2027. 160 pages") === "2027-03", "publisher seasons → months (spring 03, summer 06, fall 09, winter 01; Italian too)");
 ok(JSON.stringify(U.topicsOf("The Cine Lens Manual")) === '["cinematography"]' && JSON.stringify(U.topicsOf("Film Directing Shot by Shot")) === '["filmmaking"]' && JSON.stringify(U.topicsOf("Impressions", [], ["Roger Deakins"])) === '["cinematography"]', "two topics: cinematography (and every book by or about a cinematographer) / filmmaking");
 ok(U.isScreenplay({ title: "Moonlight Screenplay Book" }) && U.isScreenplay({ title: "The Odyssey (Screenplay)" }) && U.isScreenplay({ title: "Betrayal (Playscript)" }) && U.isScreenplay({ title: "Untitled", description: "The screenplay of Martin McDonagh's new film." }) && !U.isScreenplay({ title: "Psychology for Screenwriters: Building Conflict in Your Script" }) && !U.isScreenplay({ title: "The Hollywood Standard: The Complete and Authoritative Guide to Script Format and Style" }) && !U.isScreenplay({ title: "Do the Right Thing: Five Screenplays that Embrace Diversity" }), "screenplay editions out; books about screenwriting kept");
@@ -48,11 +52,11 @@ ok(U.pressFor({ title: "Reflections", authors: ["Benjamin Bergery"] }, [{ t: "Re
 
 // ---------- validation ----------
 const fin = (o) => U.finalize({ links: [], sources: ["x"], ...o }, T);
-const good = (books) => ({ meta: { generatedAt: T, totalBooks: books.length, upcomingCount: books.filter((b) => b.shelf === "upcoming").length, publishedCount: books.filter((b) => b.shelf === "published").length, newReleasesCount: books.filter((b) => b.isNew).length, canonCount: books.filter((b) => b.isCanon).length, dopBooksCount: books.filter((b) => b.matchedDops.length).length, sources: [] }, books });
+const good = (books) => ({ meta: { generatedAt: T, today: T, totalBooks: books.length, upcomingCount: books.filter((b) => b.shelf === "upcoming").length, announcedCount: books.filter((b) => b.shelf === "announced").length, publishedCount: books.filter((b) => U.PUBLISHED.has(b.shelf)).length, newReleasesCount: books.filter((b) => b.isNew).length, canonCount: books.filter((b) => b.isCanon).length, dopBooksCount: books.filter((b) => b.matchedDops.length).length, sources: [] }, books });
 const B1 = [fin({ title: "A", isbn13: "9780520089495" }), fin({ title: "B", isCanon: true })];
 ok(validateBooks(good(B1)).ok, "validation: a well-formed file passes");
 ok(!validateBooks(good([B1[0], { ...B1[0] }])).ok, "validation: duplicate ids/ISBNs refused");
-ok(!validateBooks(good([{ ...B1[0], shelf: "canon" }])).ok && !validateBooks(good([{ ...B1[0], topics: ["lenses-tech"] }])).ok && !validateBooks(good([{ ...B1[0], matchedDops: [""] }])).ok, "validation: old shelves and topics, empty DoP names refused");
+ok(!validateBooks(good([{ ...B1[0], shelf: "catalog" }])).ok && !validateBooks(good([{ ...B1[0], topics: ["lenses-tech"] }])).ok && !validateBooks(good([{ ...B1[0], matchedDops: [""] }])).ok, "validation: old shelves and topics, empty DoP names refused");
 ok(!validateBooks(good([{ ...B1[0], coverUrl: "http://x/y.jpg" }])).ok && !validateBooks(good([{ ...B1[0], title: "undefined" }])).ok, "validation: http URLs and 'undefined' refused");
 ok(!validateBooks(good(B1), { canon: 5 }).ok && !validateBooks(good(B1), { prevTotal: 10 }).ok && !validateBooks(good(B1), { prevNonCanon: 20 }).ok && validateBooks(good(B1), { prevTotal: 10, force: true }).ok, "validation: missing canon entries or a collapse to under half refused (unless forced)");
 { // regression 11/12/2026 (evening): store editions and spelling variants listed twice
@@ -100,6 +104,26 @@ const srv = http.createServer((q, s) => {
     if (q === 'inauthor:"Ben Davis"') return json({ items: [gv("Ledger Basics for Small Business", ["Ben Davis"], "Self Published", "2026-03", "9781234567897"), gv("Frames: A Life in Photographs", ["Ben Davis"], "Unknown Press", "2026-09", "9780000000002"), gv("Biology Revision Guide", ["Ben Davis"], "HarperCollins", "2026-02", "9780007000005")] });
     return json(/isbn:9780571397099/.test(decodeURIComponent(u)) ? { items: [{ volumeInfo: { title: "Suddenly Something Clicked", subtitle: "The Languages of Film Editing", authors: ["Walter Murch"], publisher: "Faber & Faber", publishedDate: "2027-01-14", pageCount: 320, industryIdentifiers: [{ type: "ISBN_13", identifier: "9780571397099" }], canonicalVolumeLink: "https://books.google.com/x" } }] } : { items: [] });
   }
+  // Wikidata: Vittorio Storaro resolved (occupation cinematographer); his works as author (year precision) and a
+  // book about him
+  if (u.startsWith("/sparql")) {
+    const q = decodeURIComponent(new URL(u, "http://x").searchParams.get("query") || "");
+    if (/wdt:P106/.test(q)) return json({ results: { bindings: /"Vittorio Storaro"/.test(q) ? [{ name: { value: "Vittorio Storaro" }, p: { value: "http://www.wikidata.org/entity/Q53009" }, imdb: { value: "nm0005886" } }] : [] } });
+    if (/wdt:P50/.test(q)) return json({ results: { bindings: [
+      { dop: { value: "http://www.wikidata.org/entity/Q53009" }, work: { value: "http://www.wikidata.org/entity/Q900001" }, workLabel: { value: "Writing with Light: Vol. 1 The Light" }, rel: { value: "author" }, date: { value: "+2002-01-01T00:00:00Z" }, prec: { value: "9" } },
+      { dop: { value: "http://www.wikidata.org/entity/Q53009" }, work: { value: "http://www.wikidata.org/entity/Q900002" }, workLabel: { value: "Writing with Light: Vol. 2 Colors" }, rel: { value: "author" }, date: { value: "+2003-06-01T00:00:00Z" }, prec: { value: "10" } },
+      { dop: { value: "http://www.wikidata.org/entity/Q53009" }, work: { value: "http://www.wikidata.org/entity/Q900003" }, workLabel: { value: "Q900003" }, rel: { value: "subject" } }] } });
+    return json({ results: { bindings: [] } });
+  }
+  // Wikipedia: the page tied to Q53009, a Bibliography section (an announced volume, an exhibition catalogue)
+  if (u.startsWith("/w/api.php")) {
+    const sp = new URL(u, "http://x").searchParams;
+    if (sp.get("action") === "query") return json({ query: { pages: [{ title: sp.get("titles"), pageprops: sp.get("titles") === "Vittorio Storaro" ? { wikibase_item: "Q53009" } : { wikibase_item: "Q1" } }] } });
+    if (sp.get("prop") === "sections") return json({ parse: { sections: [{ line: "Filmography", index: "4" }, { line: "Bibliography", index: "9" }] } });
+    if (sp.get("section") === "9") return json({ parse: { text: '<ul><li><i>Writing with Light: Vol. 5 – The Visionaries</i> (forthcoming)</li><li><i>La Civiltà Romana</i>, exhibition catalogue, Electa, 2013<sup>[3]</sup></li><li>A talk at the festival</li></ul>' } });
+    return json({});
+  }
+  if (u.startsWith("/advancedsearch.php")) return json({ response: { docs: [] } });
   if (u.startsWith("/api/books")) return json({});
   if (u.startsWith("/search.json")) {
     const sp = new URL(u, "http://x").searchParams;
@@ -121,14 +145,14 @@ const srv = http.createServer((q, s) => {
 });
 await new Promise((r) => srv.listen(0, r));
 const base = `http://127.0.0.1:${srv.address().port}`;
-const env = { ...process.env, GOOGLE_BOOKS_KEY: "test-key", BOOKS_SWEEP_MAX: "6", BOOKS_OL_MAX: "4" };
-for (const id of ["ASC_STORE", "MACK", "A24_SHOP", "DAMIANI", "ROUTLEDGE", "BLOOMSBURY", "FABER", "MWP", "TASCHEN", "GOOGLE_BOOKS", "OPEN_LIBRARY"]) env["BOOKS_BASE_" + id] = base;
+const env = { ...process.env, GOOGLE_BOOKS_KEY: "test-key", BOOKS_SWEEP_MAX: "6", BOOKS_OL_MAX: "4", BOOKS_BIBLIO_BATCH: "3" };
+for (const id of ["WIKIDATA", "WIKIPEDIA", "INTERNET_ARCHIVE", "ASC_STORE", "MACK", "A24_SHOP", "DAMIANI", "ROUTLEDGE", "BLOOMSBURY", "FABER", "MWP", "TASCHEN", "GOOGLE_BOOKS", "OPEN_LIBRARY"]) env["BOOKS_BASE_" + id] = base;
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "books-"));
 fs.mkdirSync(path.join(root, "config"), { recursive: true });
 fs.copyFileSync(path.resolve("config/books-canon.json"), path.join(root, "config/books-canon.json"));
 fs.copyFileSync(path.resolve("config/dop-authors.json"), path.join(root, "config/dop-authors.json"));
 fs.mkdirSync(path.join(root, "data"), { recursive: true });
-fs.writeFileSync(path.join(root, "data/watchlist.json"), JSON.stringify({ names: [{ name: "Roger Deakins", id: "roger-deakins", hints: [] }, { name: "Ben Davis", id: "ben-davis", hints: [] }] }));
+fs.writeFileSync(path.join(root, "data/watchlist.json"), JSON.stringify({ names: [{ name: "Roger Deakins", id: "roger-deakins", hints: [] }, { name: "Ben Davis", id: "ben-davis", hints: [] }, { name: "Vittorio Storaro", id: "vittorio-storaro", hints: [] }] }));
 fs.mkdirSync(path.join(root, "data/feed/days"), { recursive: true });
 fs.writeFileSync(path.join(root, "data/feed/days/2026-12-01.json"), JSON.stringify([{ id: "f1", t: "Walter Murch's new book Suddenly Something Clicked explores editing", u: "https://theasc.com/murch", s: "American Cinematographer", p: "2026-12-01T10:00:00Z" }]));
 const run = (...a) => new Promise((res) => execFile(process.execPath, [path.resolve("scripts/fetch-books.mjs"), "--root", root, "--now", "2026-12-11T05:00:00Z", ...a], { env, timeout: 120000 }, (e, out) => res({ code: e ? e.code : 0, out })));
@@ -149,7 +173,7 @@ ok(!by("Grammar of the Shot  Fifth Edition") && by("Grammar of the Shot") && by(
 ok(!j.books.some((b) => b.coverUrl && /\/a\.jpg$/.test(b.coverUrl)), "covers: one store image file on several titles is dropped");
 const imp = by("Impressions");
 ok(imp && imp.isbn13 === "9788862088664" && imp.shelf === "upcoming" && imp.publishDate === "2027-03" && imp.pageCount === 160 && JSON.stringify(imp.matchedDops) === '["Roger Deakins"]' && imp.topics[0] === "cinematography" && imp.authors[0] === "Roger Deakins" && /^https:/.test(imp.coverUrl) && j.books.filter((b) => /^Impressions/.test(b.title)).length === 1, "Damiani: Impressions (Deakins) — ISBN, Spring 2027, pages from the product page, DoP matched, collector's edition merged");
-ok(!by("Runway Portraits") && !by("Summer Streets") && by("Behind the Frame") && by("Behind the Frame").shelf === "published" && src("damiani").status === "ok", "Damiani gate: a fashion book and a passing mention of cinema left out; a film-stills book kept");
+ok(!by("Runway Portraits") && !by("Summer Streets") && by("Behind the Frame") && U.PUBLISHED.has(by("Behind the Frame").shelf) && src("damiani").status === "ok", "Damiani gate: a fashion book and a passing mention of cinema left out; a film-stills book kept");
 ok(!by("Moonlight Screenplay Book") && /screenplay editions left out/.test(r.out), "screenplay editions left out of the catalogue");
 const byw = by("Byways"), cin = by("The Cinematography of Roger Deakins");
 ok(byw && byw.matchedDops[0] === "Roger Deakins" && byw.authors[0] === "Roger A. Deakins" && cin && cin.matchedDops[0] === "Roger Deakins" && !by("Roger Deakins Coloring Book") && !by("Roger Deakins Fan Quiz") && !by("Analysis of the Cognitive Interview"), "author sweep: a distinctive name's book with a visual signal kept (any publisher); a namesake's unrelated book, spam out; a monograph about the DoP kept");
@@ -158,6 +182,13 @@ ok(gq.includes('inauthor:"Roger Deakins"') && gq.every((q) => !/subject:/.test(q
 ok(j.meta.dopBooksCount >= 4 && j.meta.rosterSize > 150 && j.meta.dopsScanned >= 2 && j.books.filter((b) => b.matchedDops.length).length === j.meta.dopBooksCount, "meta: DoP books, roster size, names scanned");
 ok(!j.books.some((b) => /presents a Roger Deakins picture/.test(b.title)) && by("Camera Notes") && !by("Fotografías: un homme à la caméra") && !by("Fishing Tales") && !by("Higher Biology Grade Booster") && by("Light and Shadow: Photographs") && by("Seaside Pictures") && !by("Deakins Coloring Book") && by("Light and Shadow: Photographs").matchedDops[0] === "Roger Deakins" && by("Light and Shadow: Photographs").isbn13 === null && src("open-library-dops").status === "ok", "Open Library author sweep: a translation is left out when an English work exists; a book needs a film or photography signal (a reputable publisher alone is not enough); spam out; no ISBN taken from a work");
 ok(by("Light and Shadow: Photographs").coverUrl === null && by("Seaside Pictures").coverUrl === null && /cover/.test(r.out), "covers: one image (same bytes) on two different books is dropped from both");
+{ // Bibliographies: Wikidata works, the Wikipedia section (page tied to the Wikidata item), volumes kept apart
+  const v1 = by("Writing with Light: Vol. 1 The Light"), v2 = by("Writing with Light: Vol. 2 Colors"), v5 = by("Writing with Light: Vol. 5 – The Visionaries"), cr = by("La Civiltà Romana");
+  ok(v1 && v1.publishDate === "2002" && v1.sortDate === "2002-00-00" && v1.shelf === "backlist" && v1.contributorRole === "author" && v1.matchedDops[0] === "Vittorio Storaro" && v2 && v2.publishDate === "2003-06", "Wikidata: works as author, dates only to their precision (2002, 2003-06), volumes apart");
+  ok(v5 && v5.shelf === "announced" && v5.publishDate === null && v5.sortDate === "9999-99-99", "Wikipedia bibliography: a forthcoming volume with no date or ISBN is announced (Coming Soon)");
+  ok(cr && cr.catalog && cr.publisher === "Electa" && cr.publishDate === "2013" && !by("A talk at the festival") && !j.books.some((b) => b.title === "Q900003"), "Wikipedia bibliography: an exhibition catalogue with its publisher and year; items without an italic title and unlabelled Wikidata works left out");
+  ok(src("wikidata-biblio").status === "ok" && j.meta.wikidataResolved === 1 && j.meta.announcedCount === 1, "meta: names identified on Wikidata, announced count");
+}
 const st = JSON.parse(fs.readFileSync(path.join(root, "data/books-state.json"), "utf8"));
 ok(st.ol && st.ol["roger-deakins"] && st.dops["roger-deakins"] && st.dops["ben-davis"] && st.dops["roger-deakins"].lastCheckedAt === "2026-12-11T05:00:00.000Z", "books-state.json: lastCheckedAt per cinematographer");
 gq.length = 0;

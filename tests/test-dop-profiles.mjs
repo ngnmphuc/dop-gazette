@@ -1,0 +1,199 @@
+#!/usr/bin/env node
+// DoP profiles (scripts/fetch-dop-profiles.mjs, scripts/lib/dop-profile.mjs, scripts/validate-dop-profiles.mjs):
+// pure helpers, then a full run against local stand-ins for the IMDb datasets, Wikidata, Wikipedia and TMDB
+// (episodes rolled up, union by IMDb id and title ± 1 year, a win never also a nomination, footnotes stripped,
+// rowspan years, no raw dataset file on disk, a failed source keeps the previous profile), and the validator.
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import http from "node:http";
+import zlib from "node:zlib";
+import { execFileSync, spawnSync, spawn } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import * as P from "../scripts/lib/dop-profile.mjs";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+let n = 0;
+const ok = (c, m) => { assert.ok(c, m); n++; };
+
+// ---------- helpers ----------
+ok(P.awardFromLabel("Academy Award for Best Cinematography") === "Academy Awards – Best Cinematography", "Wikidata label → Academy Awards");
+ok(P.normAward("[[British Academy Film Awards|BAFTA]]", "Best Cinematography") === "BAFTA Awards – Best Cinematography", "BAFTA normalised");
+ok(P.normAward("Oscars", "") === "Academy Awards", "Oscar → Academy Awards");
+ok(P.normAward("[[American Society of Cinematographers]]", "Outstanding Achievement in Cinematography in Theatrical Releases").startsWith("ASC Awards – "), "ASC normalised");
+ok(P.tidy("Dune[a]") === "Dune" && P.tidy("Skyfall †") === "Skyfall", "footnote marks stripped");
+const want = new Set(["nm1"]);
+ok(JSON.stringify(P.principalsHit("tt9\t3\tnm1\tcinematographer\t\\N\t\\N", want)) === '["tt9","nm1"]', "principals: cinematographer credit");
+ok(P.principalsHit("tt9\t3\tnm1\tdirector\t\\N\t\\N", want) === null && P.principalsHit("tt9\t3\tnm2\tcinematographer\t\\N\t\\N", want) === null, "principals: other categories and people left out");
+ok(P.basicsHit("tt5\tmovie\tX\tX\t1\t1999\t\\N\t90\tAdult", new Set(["tt5"])) === null, "basics: adult titles left out");
+const m1 = P.mergeAwards([{ a: "Academy Awards – Best Cinematography", f: "Film A", y: 2018, won: true, src: "p" }, { a: "Academy Awards – Best Cinematography", f: "Film A", y: 2017, won: false, src: "d" }, { a: "Academy Awards – Best Cinematography", f: "Film A", y: 2018, won: true, src: "d" }]);
+ok(m1.w.length === 1 && m1.m.length === 0, "a win is never also a nomination, wins de-duplicated");
+const f1 = P.mergeFilms([{ t: "The Film", y: 2001, tt: "tt1", src: "i" }, { t: "Film", y: 2002, src: "p" }, { t: "The Film", y: 2010, tt: "tt2", src: "i" }]);
+ok(f1.films.length === 2 && f1.films[0][1] === 2010, "union by IMDb id, title ± 1 year; a remake with another IMDb id stays separate; newest first");
+
+// ---------- a full run against stand-ins ----------
+const gz = (lines) => zlib.gzipSync(lines.join("\n") + "\n");
+const FILES = {
+  "/name.basics.tsv.gz": gz(["nconst\tprimaryName\tbirthYear\tdeathYear\tprimaryProfession\tknownForTitles", "nm0000003\tIndie Shooter\t\\N\t\\N\tcinematographer,camera_department\ttt0000020", "nm0000004\tCommon Name\t\\N\t\\N\tcinematographer\t\\N", "nm0000005\tCommon Name\t\\N\t\\N\tcinematographer,director\t\\N"]),
+  "/title.principals.tsv.gz": gz(["tconst\tordering\tnconst\tcategory\tjob\tcharacters", "tt0000010\t3\tnm0000001\tcinematographer\t\\N\t\\N", "tt0000011\t3\tnm0000001\tcinematographer\t\\N\t\\N", "tt0000012\t3\tnm0000001\tcinematographer\t\\N\t\\N", "tt0000013\t3\tnm0000001\tcinematographer\t\\N\t\\N", "tt0000014\t3\tnm0000001\tdirector\t\\N\t\\N", "tt0000020\t4\tnm0000003\tcinematographer\t\\N\t\\N", "tt0000030\t4\tnm0000002\tcinematographer\t\\N\t\\N"]),
+  "/title.episode.tsv.gz": gz(["tconst\tparentTconst\tseasonNumber\tepisodeNumber", "tt0000012\tt0000040\t1\t1", "tt0000013\tt0000040\t1\t2"]),
+  "/title.basics.tsv.gz": gz(["tconst\ttitleType\tprimaryTitle\toriginalTitle\tisAdult\tstartYear\tendYear\truntimeMinutes\tgenres", "tt0000010\tmovie\tBlade Runner 2049\tBlade Runner 2049\t0\t2017\t\\N\t164\tSci-Fi", "tt0000011\tvideo\tA Making-of\tA Making-of\t0\t2017\t\\N\t20\tDocumentary", "tt0000040\ttvSeries\tThe Long Show\tThe Long Show\t0\t2005\t2007\t60\tDrama", "tt0000020\tshort\tIndie Short\tIndie Short\t0\t2019\t\\N\t12\tDrama", "tt0000030\tmovie\tIl Conformista\tIl Conformista\t0\t1970\t\\N\t113\tDrama"]),
+};
+const B = (v) => ({ value: v });
+const Q = (q) => B("http://www.wikidata.org/entity/" + q);
+let failWikidataWorks = false, imdbHits = 0;
+function sparql(q) {
+  if (/rdfs:label \?name/.test(q)) {
+    const rows = [];
+    if (/"Roger Deakins"@en/.test(q)) rows.push({ name: B("Roger Deakins"), p: Q("Q1"), imdb: B("nm0000001") });
+    if (/"Vittorio Storaro"@en/.test(q)) rows.push({ name: B("Vittorio Storaro"), p: Q("Q2"), imdb: B("nm0000002") });
+    return { results: { bindings: rows } };
+  }
+  if (/schema:about/.test(q)) return { results: { bindings: [{ p: Q("Q1"), article: B("https://en.wikipedia.org/wiki/Roger_Deakins"), tmdb: B("151") }, { p: Q("Q2"), article: B("https://en.wikipedia.org/wiki/Vittorio_Storaro") }] } };
+  if (/wdt:P344/.test(q)) {
+    if (failWikidataWorks) return null;
+    return { results: { bindings: [
+      { dop: Q("Q1"), film: Q("Q10"), filmLabel: B("Blade Runner 2049"), date: B("2017-10-06T00:00:00Z"), type: Q("Q11424"), imdb: B("tt0000010") },
+      { dop: Q("Q1"), film: Q("Q11"), filmLabel: B("Fargo"), date: B("1996-03-08T00:00:00Z"), type: Q("Q11424") },
+      { dop: Q("Q1"), film: Q("Q12"), filmLabel: B("A Song Video"), type: Q("Q193977") },
+      { dop: Q("Q1"), film: Q("Q13"), filmLabel: B("Pilot"), type: Q("Q21191270"), series: Q("Q40"), seriesLabel: B("The Long Show"), sdate: B("2005-01-01T00:00:00Z"), simdb: B("tt0000040") },
+      { dop: Q("Q2"), film: Q("Q20"), filmLabel: B("The Conformist"), date: B("1970-01-01T00:00:00Z"), type: Q("Q11424") },
+      { dop: Q("Q2"), film: Q("Q21"), filmLabel: B("Apocalypse Now"), date: B("1979-05-10T00:00:00Z"), type: Q("Q11424") }] } };
+  }
+  if (/p:P166/.test(q)) {
+    if (failWikidataWorks) return null;
+    return { results: { bindings: [
+      { dop: Q("Q1"), kind: B("w"), award: Q("Q100"), awardLabel: B("Academy Award for Best Cinematography"), workLabel: B("Blade Runner 2049"), date: B("2018-03-04T00:00:00Z") },
+      { dop: Q("Q1"), kind: B("m"), award: Q("Q100"), awardLabel: B("Academy Award for Best Cinematography"), workLabel: B("Blade Runner 2049"), date: B("2018-01-23T00:00:00Z") },
+      { dop: Q("Q1"), kind: B("w"), award: Q("Q101"), awardLabel: B("Commander of the Order of the British Empire") },
+      { dop: Q("Q2"), kind: B("w"), award: Q("Q100"), awardLabel: B("Academy Award for Best Cinematography"), workLabel: B("Apocalypse Now"), date: B("1980-04-14T00:00:00Z") }] } };
+  }
+  return { results: { bindings: [] } };
+}
+const DEAKINS_WT = `'''Roger Deakins''' is a cinematographer.
+== Filmography ==
+=== Film ===
+{| class="wikitable"
+! Year !! Title !! Director
+|-
+| rowspan="2" | 1996 || ''[[Fargo (1996 film)|Fargo]]'' || Joel Coen
+|-
+| ''[[Courage Under Fire]]''<ref>x</ref> || Edward Zwick
+|-
+| 2017 || ''[[Blade Runner 2049]]''[a] || Denis Villeneuve
+|}
+=== As director ===
+* ''Something Else'' (2001)
+== Awards and nominations ==
+{| class="wikitable"
+! Year !! Award !! Category !! Nominated work !! Result
+|-
+| 1997 || [[Academy Awards]] || [[Academy Award for Best Cinematography|Best Cinematography]] || ''[[Fargo (1996 film)|Fargo]]'' || {{nom}}
+|-
+| 2018 || [[British Academy Film Awards|BAFTA]] || Best Cinematography || ''Blade Runner 2049'' || {{won}}
+|-
+| 2026 || [[Camerimage]] || Golden Frog || ''Future Film'' || {{pending}}
+|}
+== References ==`;
+const LIST_WT = `== Academy Awards ==
+{| class="wikitable"
+! Year !! Category !! Nominated work !! Result
+|-
+| 2018 || Best Cinematography || ''Blade Runner 2049'' || {{won}}
+|-
+| 2020 || Best Cinematography || ''[[1917 (2019 film)|1917]]'' || {{won}}
+|}
+== References ==`;
+function wikiApi(u) {
+  const t = u.searchParams.get("titles") || "";
+  if (!u.searchParams.get("prop")) {
+    const pages = t.split("|").map((x) => /Roger Deakins$/.test(x) ? { title: x } : { title: x, missing: true });
+    return { query: { pages } };
+  }
+  if (t === "Roger Deakins") return { query: { pages: [{ title: t, pageprops: { wikibase_item: "Q1" }, revisions: [{ slots: { main: { content: DEAKINS_WT } } }] }] } };
+  if (t === "List of awards and nominations received by Roger Deakins") return { query: { pages: [{ title: t, revisions: [{ slots: { main: { content: LIST_WT } } }] }] } };
+  // Storaro's article belongs to another item (a namesake): never read as his
+  if (t === "Vittorio Storaro") return { query: { pages: [{ title: t, pageprops: { wikibase_item: "Q999" }, revisions: [{ slots: { main: { content: "== Filmography ==\n* ''Wrong Film'' (1990)" } } }] }] } };
+  return { query: { pages: [{ title: t, missing: true }] } };
+}
+const server = http.createServer((req, res) => {
+  const u = new URL(req.url, "http://x");
+  const send = (code, body, type = "application/json") => { res.writeHead(code, { "Content-Type": type }); res.end(typeof body === "string" || Buffer.isBuffer(body) ? body : JSON.stringify(body)); };
+  if (!/^TheDoPGazette\/1\.0 \(https:\/\/ngnmphuc\.github\.io\/dop-gazette\/\)$/.test(req.headers["user-agent"] || "")) return send(403, { error: "UA" });
+  if (u.pathname.startsWith("/imdb/")) { const f = FILES[u.pathname.slice(5)]; imdbHits++; return f ? send(200, f, "application/gzip") : send(404, ""); }
+  if (u.pathname === "/wd/sparql") { const r = sparql(u.searchParams.get("query")); return r ? send(200, r) : send(500, { error: "down" }); }
+  if (u.pathname === "/wp/w/api.php") return send(200, wikiApi(u));
+  if (u.pathname === "/tmdb/3/person/151/combined_credits") {
+    if (req.headers.authorization !== "Bearer test-token") return send(401, {});
+    return send(200, { crew: [{ job: "Director of Photography", media_type: "movie", title: "Sicario", release_date: "2015-05-19" }, { job: "Director", media_type: "movie", title: "Not Mine", release_date: "2010-01-01" }, { job: "Cinematography", media_type: "tv", name: "The Long Show", first_air_date: "2005-02-01" }] });
+  }
+  send(404, {});
+});
+await new Promise((r) => server.listen(0, "127.0.0.1", r));
+const base = `http://127.0.0.1:${server.address().port}`;
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "dopp-"));
+const wl = { names: [{ id: "roger-deakins", name: "Roger Deakins" }, { id: "vittorio-storaro", name: "Vittorio Storaro" }, { id: "indie-shooter", name: "Indie Shooter" }, { id: "common-name", name: "Common Name" }] };
+const wlFile = path.join(tmp, "watchlist.json");
+const env = { ...process.env, DOPP_DIR: tmp, DOPP_BASE_IMDB: base + "/imdb", DOPP_BASE_WIKIDATA: base + "/wd", DOPP_BASE_WIKIPEDIA: base + "/wp", DOPP_BASE_TMDB: base + "/tmdb", TMDB_TOKEN: "test-token", TMDB_API_KEY: "", DOPP_SPARQL_GAP: "0", DOPP_WIKI_GAP: "0", DOPP_TMDB_GAP: "0", DOPP_NOW: "2026-12-13T05:00:00Z", DOP_PROFILES_LIMIT: "10", DOPP_WATCHLIST: wlFile };
+// Asynchronous: the stand-in servers live in this process
+const run = (extra = {}) => new Promise((resolve) => {
+  const c = spawn(process.execPath, [path.join(ROOT, "scripts", "fetch-dop-profiles.mjs")], { env: { ...env, ...extra } });
+  let stdout = "", stderr = ""; c.stdout.on("data", (b) => (stdout += b)); c.stderr.on("data", (b) => (stderr += b));
+  const t = setTimeout(() => c.kill(), 60000); c.on("close", (status) => { clearTimeout(t); resolve({ status, stdout, stderr }); });
+});
+try {
+  fs.writeFileSync(wlFile, JSON.stringify(wl));
+  const r = await run();
+  ok(r.status === 0, "fetch-dop-profiles runs: " + r.stderr + r.stdout.slice(-600));
+  const out = JSON.parse(fs.readFileSync(path.join(tmp, "dop-profiles.json"), "utf8"));
+  const d = out.profiles["roger-deakins"], s = out.profiles["vittorio-storaro"], ind = out.profiles["indie-shooter"];
+  const titles = d.f.map((x) => x.join(" "));
+  ok(JSON.stringify(d.f[0]) === '["Sicario",2015]' || JSON.stringify(d.f[0]) === '["Blade Runner 2049",2017]', "newest first: " + titles.join(" | "));
+  ok(titles.includes("Blade Runner 2049 2017") && titles.filter((t) => /Blade Runner/.test(t)).length === 1, "one Blade Runner 2049 from IMDb, Wikidata and Wikipedia");
+  ok(titles.includes("The Long Show 2005") && titles.filter((t) => /Long Show/.test(t)).length === 1, "episodes rolled up to their series (IMDb, Wikidata P179, TMDB tv)");
+  ok(!titles.some((t) => /Making-of|A Song Video|Something Else|Not Mine/.test(t)), "video, music video, other roles and other TMDB jobs left out");
+  ok(titles.includes("Fargo 1996") && titles.includes("Courage Under Fire 1996"), "Wikipedia table with a rowspan year: " + titles.join(" | "));
+  ok(titles.includes("Sicario 2015"), "TMDB credits with a token");
+  ok(d.f.every(([t]) => !/\[a\]|†|<ref/.test(t)), "footnotes stripped");
+  const wins = d.w.map((x) => x.join(" · ")), noms = d.m.map((x) => x.join(" · "));
+  ok(wins.filter((x) => /^Academy Awards – Best Cinematography · Blade Runner 2049/.test(x)).length === 1 && wins.some((x) => /^Academy Awards – Best Cinematography · 1917 · 2020$/.test(x)) && wins.some((x) => /^BAFTA Awards – Best Cinematography · Blade Runner 2049 · 2018$/.test(x)), "wins from Wikidata, the article and the awards list page, de-duplicated: " + wins.join(" | "));
+  ok(!noms.some((x) => /Blade Runner/.test(x)) && noms.some((x) => /^Academy Awards – Best Cinematography · Fargo · 1997$/.test(x)), "the Blade Runner nomination is folded into the win; Fargo stays a nomination: " + noms.join(" | "));
+  ok(![...wins, ...noms].some((x) => /Order of the British Empire|Camerimage/.test(x)), "state honours and pending results left out");
+  ok(s && !s.f.some(([t]) => t === "Wrong Film") && s.f.some(([t]) => t === "Il Conformista" || t === "The Conformist") && s.w.some((x) => /Apocalypse Now/.test(x[1] || "")), "an article of another Wikidata item is not read; IMDb + Wikidata give the profile");
+  ok(ind && ind.f.length === 1 && ind.f[0][0] === "Indie Short", "IMDb id from name.basics when Wikidata has none");
+  ok(!out.profiles["common-name"], "a name shared by two IMDb cinematographers is not guessed");
+  ok(out.meta.totalProfiles === 3 && out.meta.completedCount === 4 && typeof out.meta.generatedAt === "string", "meta counts");
+  ok(!fs.readdirSync(tmp).some((f) => /\.tsv(\.gz)?$/.test(f)) && !execFileSync("git", ["-C", ROOT, "status", "--porcelain", "--untracked-files=all"], { encoding: "utf8" }).split("\n").some((l) => /\.tsv(\.gz)?$/.test(l)), "no raw dataset file on disk or in the working tree");
+  const v = spawnSync(process.execPath, [path.join(ROOT, "scripts", "validate-dop-profiles.mjs"), path.join(tmp, "dop-profiles.json")], { encoding: "utf8" });
+  ok(v.status === 0, "validator accepts the output: " + v.stderr);
+  const st = JSON.parse(fs.readFileSync(path.join(tmp, "dop-profiles-state.json"), "utf8"));
+  ok(st.dops["roger-deakins"].imdbId === "nm0000001" && st.dops["roger-deakins"].wikidataId === "Q1" && st.dops["roger-deakins"].tmdbId === "151" && st.dops["roger-deakins"].status === "ok", "state keeps the ids and the status");
+
+  // A second run with Wikidata works failing and IMDb down: the earlier profile is kept, nothing erased
+  FILES["/title.principals.tsv.gz"] = undefined; failWikidataWorks = true;
+  const r2 = await run({ DOPP_NOW: "2026-12-20T05:00:00Z" });
+  ok(r2.status === 0, "second run: " + r2.stderr);
+  const out2 = JSON.parse(fs.readFileSync(path.join(tmp, "dop-profiles.json"), "utf8"));
+  const d2 = out2.profiles["roger-deakins"];
+  ok(d2.f.length >= d.f.length && d2.w.length >= d.w.length && out2.profiles["indie-shooter"] && /error/.test(out2.meta.sources.imdb), "failed sources keep the previous data (union)");
+  ok(JSON.parse(fs.readFileSync(path.join(tmp, "dop-profiles-state.json"), "utf8")).dops["roger-deakins"].status === "partial", "status partial when a source failed");
+
+  // The validator refuses broken files
+  const badFile = path.join(tmp, "bad.json");
+  const cases = [
+    { profiles: { x: { n: "X", f: [["A", 2001], ["A", 2001]], w: [], m: [] } } },
+    { profiles: { x: { n: "X", f: [["undefined", 2001]], w: [], m: [] } } },
+    { profiles: { x: { n: "X", f: [["A", "2001"]], w: [], m: [] } } },
+    { profiles: { x: { n: "X", f: [], w: [["Academy Awards", "A", 2001]], m: [["Academy Awards", "A", 2001]] } } },
+    { profiles: { x: { n: "X", f: [["A", null], ["B", 2001]], w: [], m: [] } } },
+  ];
+  for (const c of cases) {
+    fs.writeFileSync(badFile, JSON.stringify({ meta: { generatedAt: "2026-12-13T05:00:00Z", totalProfiles: 1, completedCount: 1 }, ...c }));
+    ok(spawnSync(process.execPath, [path.join(ROOT, "scripts", "validate-dop-profiles.mjs"), badFile], { encoding: "utf8" }).status === 1, "validator refuses " + JSON.stringify(c.profiles.x).slice(0, 80));
+  }
+} finally {
+  server.close();
+  fs.rmSync(tmp, { recursive: true, force: true });
+}
+console.log(`DoP profiles test: ${n} passed`);

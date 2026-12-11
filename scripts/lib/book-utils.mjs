@@ -3,9 +3,13 @@
 // stays null (no invented ISBN, date, description or cover).
 import { norm } from "./util.mjs";
 
-// Two topics and two shelves (11 Dec 2026): Cinematography / Filmmaking; Coming soon / Published
+// Two topics (11 Dec 2026): Cinematography / Filmmaking. Shelves (12 Dec 2026): the page shows two sections,
+// Coming Soon (upcoming: a release date after today or a confirmed pre-order; announced: a planned work with no date
+// and no ISBN yet) and Published (new_release: the last 12 months; canon: the Essential Canon; backlist: older).
 export const TOPICS = ["cinematography", "filmmaking"];
-export const SHELVES = ["upcoming", "published"];
+export const SHELVES = ["upcoming", "announced", "new_release", "canon", "backlist"];
+export const PUBLISHED = new Set(["new_release", "canon", "backlist"]);
+export const ROLES = ["author", "co-author", "editor", "photographer", "subject"];
 
 // Google Books discovery is limited to these publishers (anti-spam whitelist) …
 export const PUBLISHER_WHITELIST = ["Focal Press", "Routledge", "CRC Press", "Taylor & Francis", "Bloomsbury", "BFI", "Faber", "Michael Wiese", "Taschen", "MACK", "University of California Press", "Columbia University Press", "Edinburgh University Press", "American Society of Cinematographers"];
@@ -106,7 +110,13 @@ export function topicsOf(text, hint = [], dops = []) {
 // A pre-order flag counts only without a date: publishers leave "PreOrder" on offers of other regions or editions of
 // books already out (Taschen, 11 Dec 2026).
 export function shelfOf(b, today) {
-  return isFuture(b.publishDate, today) || (b.preorder && !b.publishDate) ? "upcoming" : "published";
+  if (b.publishDate && isFuture(b.publishDate, today)) return "upcoming";
+  // a store pre-order is a scheduled release; a work a bibliography calls forthcoming, with no date and no ISBN, is
+  // only announced
+  if (!b.publishDate && b.preorder) return "upcoming";
+  if (!b.publishDate && b.forthcoming) return b.isbn13 ? "upcoming" : "announced";
+  if (b.isCanon) return "canon";
+  return withinMonths(b.publishDate, today, 12) ? "new_release" : "backlist";
 }
 // Published in the last 12 months ("New" badge on the Published shelf)
 export const isNewRelease = (b, today) => withinMonths(b.publishDate, today, 12);
@@ -280,6 +290,10 @@ export function mergeInto(a, b) {
   a.preorder = !!(a.preorder || b.preorder);
   if (coverRank(b.coverUrl) > coverRank(a.coverUrl)) a.coverUrl = b.coverUrl;
   a.isCanon = !!(a.isCanon || b.isCanon); a.isCanonSeed = !!(a.isCanonSeed || b.isCanonSeed);
+  // contributor role: the closest one any source states (author before editor, co-author, photographer, subject)
+  const RANK = { author: 0, editor: 1, "co-author": 2, photographer: 3, subject: 4 };
+  if (b.contributorRole && (a.contributorRole == null || RANK[b.contributorRole] < RANK[a.contributorRole])) a.contributorRole = b.contributorRole;
+  a.catalog = !!(a.catalog || b.catalog); a.forthcoming = !!(a.forthcoming || b.forthcoming);
   if (!a.whyItMatters && b.whyItMatters) a.whyItMatters = b.whyItMatters;
   a.hint = [...new Set([...(a.hint || []), ...(b.hint || [])])];
   a.sources = [...new Set([...(a.sources || []), ...(b.sources || [])])];
@@ -287,14 +301,20 @@ export function mergeInto(a, b) {
   for (const l of b.links || []) if (l.url && !seen.has(l.url)) { a.links.push(l); seen.add(l.url); }
   return a;
 }
+// The volume number of a title as a number string ("Vol. 2" = "Volume II" = "2"; none: "")
+const ROMAN_N = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9, x: 10 };
+export function volKey(t) { const m = /\bvol(?:ume)?\.?\s*(\d{1,2}|[ivx]{1,4})\b/i.exec(String(t || "")); if (!m) return ""; const v = m[1].toLowerCase(); return String(/^\d+$/.test(v) ? +v : ROMAN_N[v] || v); }
 export function dedupe(list) {
   const byIsbn = new Map(), byTitle = new Map(), out = [], seen = [];
   // one key a word-prefix of the other (at least 3 words and 10 letters): an edition or a longer store title
   const pre = (a, c) => !!a && !!c && (a === c || ((c.startsWith(a + " ") || a.startsWith(c + " ")) && Math.min(a.length, c.length) >= 10 && Math.min(a.split(" ").length, c.split(" ").length) >= 3));
-  const near = (e, b) => { const k = titleKey(b.title), f = fullKey(b.title); return pre(e.tk, k) || pre(e.fk, f) || pre(e.tk, f) || pre(e.fk, k); };
+  // a different volume number is a different book ("Writing with Light, Vol. 1" ≠ "Vol. 2"); so is a numbered omnibus
+  const vol = volKey;
+  const near = (e, b) => { if (vol(e.b.title) !== vol(b.title)) return false; const k = titleKey(b.title), f = fullKey(b.title); return pre(e.tk, k) || pre(e.fk, f) || pre(e.tk, f) || pre(e.fk, k); };
   for (const b0 of list) {
     const b = { links: [], sources: [], ...b0 };
-    const tk = titleKey(b.title) + "|" + surname((b.authors || [])[0] || "");
+    const vk = volKey(b.title);
+    const tk = titleKey(b.title) + (vk ? "#v" + vk : "") + "|" + surname((b.authors || [])[0] || "");
     // same ISBN; same title + author; or a store listing without author whose title is the same book's (an edition
     // or a longer store title: "Grammar of the Shot Fifth Edition", "Save the Cat! The Last Book…")
     const noAu = !(b.authors || []).length;
@@ -311,7 +331,7 @@ export function dedupe(list) {
     if (have) {
       // the book's own title (canon, publisher, an author's listing) wins over a store listing's ("… Fifth Edition")
       if (!(have.authors || []).length && (b.authors || []).length && b.title) { have.title = b.title; if (b.subtitle) have.subtitle = b.subtitle; }
-      mergeInto(have, b); if (have.isbn13) byIsbn.set(have.isbn13, have); byTitle.set(titleKey(have.title) + "|" + surname((have.authors || [])[0] || ""), have);
+      mergeInto(have, b); if (have.isbn13) byIsbn.set(have.isbn13, have); byTitle.set(titleKey(have.title) + (volKey(have.title) ? "#v" + volKey(have.title) : "") + "|" + surname((have.authors || [])[0] || ""), have);
       const e = seen.find((x) => x.b === have); if (e) e.noAu = !(have.authors || []).length;
       continue;
     }
@@ -366,12 +386,15 @@ export function finalize(b, today) {
   const matchedDops = [...new Set(b.matchedDops || [])];
   const out = {
     id, isbn13: b.isbn13 || null, title: b.title, subtitle: b.subtitle || null, authors: cleanAuthors(b.authors), publisher: b.publisher || null,
-    publishDate: b.publishDate || null, shelf: null, isNew: false, isCanon: !!b.isCanon, preorder: !!b.preorder,
+    publishDate: b.publishDate || null, publishYear: null, sortDate: null, shelf: null, isNew: false, isCanon: !!b.isCanon, preorder: !!b.preorder,
+    contributorRole: ROLES.includes(b.contributorRole) ? b.contributorRole : null, catalog: !!b.catalog,
     topics: topicsOf(text, b.hint || [], matchedDops), matchedDops, description: b.description || null, whyItMatters: b.whyItMatters || null,
     pageCount: b.pageCount || null, coverUrl: https(b.coverUrl), links: (b.links || []).filter((l) => https(l.url)).map((l) => ({ label: l.label, url: https(l.url) })),
     pressLinks: b.pressLinks || [], sources: b.sources || [], enrichedAt: b.enrichedAt || null,
   };
-  out.shelf = shelfOf(out, today);
-  out.isNew = out.shelf === "published" && isNewRelease(out, today);
+  out.shelf = shelfOf({ ...out, forthcoming: !!b.forthcoming }, today);
+  out.isNew = PUBLISHED.has(out.shelf) && isNewRelease(out, today);
+  out.publishYear = out.publishDate ? +out.publishDate.slice(0, 4) : null;
+  out.sortDate = !out.publishDate ? "9999-99-99" : (out.publishDate + "-00-00").slice(0, 10).replace(/^(\d{4})-(\d{2})-?$/, "$1-$2-00");
   return out;
 }

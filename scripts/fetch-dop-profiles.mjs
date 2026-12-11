@@ -1,0 +1,245 @@
+#!/usr/bin/env node
+// DoP profiles (12 Dec 2026): plain-text filmography, awards won and nominations of every Watchlist cinematographer,
+// for the profile panel of the Watchlist (data/dop-profiles.json, loaded only when a profile opens). Weekly
+// (.github/workflows/update-dop-profiles.yml); a rotating batch of cinematographers per run (DOP_PROFILES_LIMIT,
+// default 50, the least recently checked first), the rest kept as they are.
+//
+// Sources, in order of trust for titles:
+//   1. IMDb non-commercial datasets (datasets.imdbws.com, personal and non-commercial use, credited on the site):
+//      title.principals (category cinematographer), title.episode (episodes rolled up to their series) and
+//      title.basics (movie, tvMovie, tvMiniSeries, tvSeries, short). Streamed through gunzip line by line: no raw
+//      dataset file is ever written to disk. The IMDb id (nm…) comes from Wikidata P345, else from name.basics (one
+//      person of that exact name listing cinematographer as a profession).
+//   2. Wikidata: works with the person as director of photography (P344); awards received (P166) and nominations
+//      (P1411) with the work (P1686) and the date (P585).
+//   3. English Wikipedia: the article (the one Wikidata links to the person) — filmography tables and lists, awards
+//      tables — and "List of awards and nominations received by …" when it exists.
+//   4. TMDB combined credits, only when TMDB_API_KEY (v3 key) or TMDB_TOKEN (v4 read token) is set: crew jobs
+//      Director of Photography / Cinematography / Cinematographer. The TMDB person id comes from Wikidata P4985.
+// Nothing is invented: a film, year, win or nomination enters only as a source states it. A source that fails for
+// a cinematographer this run keeps that cinematographer's previous data (union), never an emptier profile.
+//
+// Writes data/dop-profiles.json {v, meta:{generatedAt, totalProfiles, completedCount, sources}, profiles:{slug:{n,
+// f:[[title, year|null]], w:[[award – category, film|null, year|null]], m:[…], s:{i,d,p,t}, c}}} and
+// data/dop-profiles-state.json (ids and last check per cinematographer). Test hooks: DOPP_BASE_IMDB,
+// DOPP_BASE_WIKIDATA, DOPP_BASE_WIKIPEDIA, DOPP_BASE_TMDB, DOPP_NOW, DOPP_DIR, DOPP_WATCHLIST.
+import fs from "node:fs";
+import path from "node:path";
+import zlib from "node:zlib";
+import readline from "node:readline";
+import { Readable } from "node:stream";
+import { fileURLToPath } from "node:url";
+import { resolveQuery, resolveRows, SPARQL } from "./lib/wikidata.mjs";
+import { UA, principalsHit, episodeHit, basicsHit, nameHit, personKey, imdbFilms, infoQuery, infoRows, filmsQuery, filmsRows, awardsQuery, awardsRows, wikiFilmography, wikiAwards, awardsListTitle, tmdbFilms, mergeFilms, mergeAwards, unionProfile } from "./lib/dop-profile.mjs";
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const DIR = process.env.DOPP_DIR || path.join(ROOT, "data");
+const OUT = path.join(DIR, "dop-profiles.json"), STATE = path.join(DIR, "dop-profiles-state.json");
+const NOW = process.env.DOPP_NOW ? Date.parse(process.env.DOPP_NOW) : Date.now();
+const LIMIT = Math.max(1, +process.env.DOP_PROFILES_LIMIT || 50);
+const IMDB = process.env.DOPP_BASE_IMDB || "https://datasets.imdbws.com";
+const WD = process.env.DOPP_BASE_WIKIDATA ? process.env.DOPP_BASE_WIKIDATA + "/sparql" : SPARQL;
+const WP = (process.env.DOPP_BASE_WIKIPEDIA || "https://en.wikipedia.org") + "/w/api.php";
+const TMDB = process.env.DOPP_BASE_TMDB || "https://api.themoviedb.org";
+const TMDB_KEY = process.env.TMDB_API_KEY || "", TMDB_TOKEN = process.env.TMDB_TOKEN || "";
+const DAY = 864e5;
+const log = (...a) => console.log(...a);
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const slug = (s) => String(s).normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const readJSON = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return d; } };
+
+async function get(url, { json = true, timeout = 30000, headers = {} } = {}) {
+  let last;
+  for (let i = 0; i < 2; i++) {
+    try {
+      const r = await fetch(url, { headers: { "User-Agent": UA, Accept: json ? "application/json" : "*/*", ...headers }, signal: AbortSignal.timeout(timeout) });
+      if (r.status === 429 || r.status >= 500) { last = new Error("HTTP " + r.status); if (i === 0) { const ra = +r.headers.get("retry-after"); await sleep(ra > 0 && ra <= 30 ? ra * 1000 : 5000); continue; } throw last; }
+      if (!r.ok) { const e = new Error("HTTP " + r.status); e.status = r.status; throw e; }
+      return json ? await r.json() : await r.text();
+    } catch (e) { last = e; if (e.status && e.status < 500) throw e; if (i === 0) await sleep(2000); }
+  }
+  throw last;
+}
+const sparql = async (q) => { await sleep(+process.env.DOPP_SPARQL_GAP || 1200); return get(`${WD}?format=json&query=${encodeURIComponent(q)}`, { timeout: 60000 }); };
+const wiki = async (params) => { await sleep(+process.env.DOPP_WIKI_GAP || 300); return get(`${WP}?${new URLSearchParams({ format: "json", formatversion: "2", ...params })}`); };
+
+// A dataset file streamed line by line through gunzip (never written to disk); fn(line) for each data line
+async function stream(name, fn) {
+  const r = await fetch(`${IMDB}/${name}`, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(25 * 60000) });
+  if (!r.ok || !r.body) throw new Error(`${name}: HTTP ${r.status}`);
+  const rl = readline.createInterface({ input: Readable.fromWeb(r.body).pipe(zlib.createGunzip()), crlfDelay: Infinity });
+  let n = 0, first = true;
+  for await (const line of rl) { if (first) { first = false; continue; } n++; fn(line); }
+  return n;
+}
+
+// ---------- roster, state ----------
+const wl = readJSON(process.env.DOPP_WATCHLIST || path.join(ROOT, "data", "watchlist.json"), { names: [] });
+const roster = (wl.names || []).filter((x) => x && x.name).map((x) => ({ id: x.id || slug(x.name), name: x.name }));
+const prev = readJSON(OUT, null);
+const prevProfiles = (prev && prev.profiles) || {};
+const state = readJSON(STATE, { v: 1, dops: {} });
+state.dops = state.dops || {};
+const S = (d) => (state.dops[d.id] = state.dops[d.id] || { name: d.name, imdbId: null, wikidataId: null, tmdbId: null, wpTitle: null, lastCheckedAt: null, status: null });
+const SOURCES = {};
+const due = (t, days) => !t || NOW - Date.parse(t) > days * DAY;
+log(`DoP profiles: ${roster.length} cinematographers on the Watchlist, batch ${LIMIT}`);
+
+// ---------- 1. Wikidata items (180 days when found, 30 when not; a name matching several items is skipped) ----------
+try {
+  const todo = roster.filter((d) => { const s = S(d); return s.wikidataId ? due(s.qidAt, 180) : due(s.qidAt, 30); });
+  for (let i = 0; i < todo.length; i += 40) {
+    const part = todo.slice(i, i + 40), res = resolveRows(await sparql(resolveQuery(part.map((d) => d.name))));
+    for (const d of part) {
+      const s = S(d), L = res[d.name] || [];
+      s.qidAt = new Date(NOW).toISOString();
+      if (L.length === 1) { s.wikidataId = L[0].q; if (L[0].imdb) s.imdbId = L[0].imdb; }
+      else if (!L.length) s.wikidataId = s.wikidataId || null;
+    }
+  }
+  SOURCES.wikidataIds = `ok (${roster.filter((d) => S(d).wikidataId).length} matched)`;
+} catch (e) { SOURCES.wikidataIds = "error: " + e.message; log("  Wikidata ids: " + e.message); }
+
+// ---------- 2. the batch: never checked first, then the oldest check ----------
+const batch = roster.slice().sort((a, b) => (S(a).lastCheckedAt || "").localeCompare(S(b).lastCheckedAt || "") || a.name.localeCompare(b.name)).slice(0, LIMIT);
+const inBatch = new Set(batch.map((d) => d.id));
+const failed = {}; // id → set of sources that failed for this cinematographer this run
+const fail = (id, src) => (failed[id] = failed[id] || new Set()).add(src);
+
+// Article, IMDb and TMDB ids of the batch
+const bq = batch.map((d) => S(d).wikidataId).filter(Boolean);
+try {
+  for (let i = 0; i < bq.length; i += 40) {
+    const info = infoRows(await sparql(infoQuery(bq.slice(i, i + 40))));
+    for (const d of batch) { const s = S(d), o = info[s.wikidataId]; if (!o) continue; s.wpTitle = o.wp; if (o.imdb) s.imdbId = o.imdb; if (o.tmdb) s.tmdbId = o.tmdb; }
+  }
+} catch (e) { log("  Wikidata links: " + e.message); for (const d of batch) fail(d.id, "p"); }
+
+// ---------- 3. IMDb datasets ----------
+const imdbOf = {}; // id → film rows
+let imdbOk = false;
+try {
+  // IMDb ids for names Wikidata did not give: one person of that exact name with the profession (checked monthly)
+  const miss = roster.filter((d) => !S(d).imdbId && due(S(d).nameAt, 30));
+  if (miss.length) {
+    const keys = new Map(miss.map((d) => [personKey(d.name), d])), hits = new Map();
+    const n = await stream("name.basics.tsv.gz", (line) => { const h = nameHit(line, keys); if (h) hits.set(h.key, (hits.get(h.key) || []).concat(h.nconst)); });
+    for (const [k, d] of keys) { const L = hits.get(k) || []; const s = S(d); s.nameAt = new Date(NOW).toISOString(); if (L.length === 1) s.imdbId = L[0]; }
+    log(`  name.basics: ${n} people read, ${miss.filter((d) => S(d).imdbId).length} of ${miss.length} names matched`);
+  }
+  const byN = new Map(roster.filter((d) => S(d).imdbId).map((d) => [S(d).imdbId, d.id]));
+  const credits = new Map(); // id → tconsts
+  const pn = await stream("title.principals.tsv.gz", (line) => { const h = principalsHit(line, byN); if (h) { const id = byN.get(h[1]); (credits.get(id) || credits.set(id, new Set()).get(id)).add(h[0]); } });
+  const all = new Set(); for (const L of credits.values()) for (const t of L) all.add(t);
+  const parentOf = new Map();
+  await stream("title.episode.tsv.gz", (line) => { const h = episodeHit(line, all); if (h) parentOf.set(h[0], h[1]); });
+  const want = new Set([...all].map((t) => parentOf.get(t) || t)), basics = new Map();
+  await stream("title.basics.tsv.gz", (line) => { const h = basicsHit(line, want); if (h) basics.set(h.tconst, h); });
+  for (const [id, L] of credits) imdbOf[id] = imdbFilms(L, parentOf, basics);
+  imdbOk = true;
+  SOURCES.imdb = `ok (${pn} credits read, ${byN.size} cinematographers with an IMDb id, ${credits.size} with credits)`;
+  log("  IMDb: " + SOURCES.imdb);
+} catch (e) { SOURCES.imdb = "error: " + e.message; log("  IMDb datasets: " + e.message); }
+
+// ---------- 4. Wikidata works and awards of the batch ----------
+const wdFilms = {}, wdAwards = {};
+let wdOk = true;
+try {
+  for (let i = 0; i < bq.length; i += 20) {
+    const part = bq.slice(i, i + 20);
+    Object.assign(wdFilms, filmsRows(await sparql(filmsQuery(part))));
+    Object.assign(wdAwards, awardsRows(await sparql(awardsQuery(part))));
+  }
+  SOURCES.wikidata = `ok (${bq.length} cinematographers)`;
+} catch (e) { wdOk = false; SOURCES.wikidata = "error: " + e.message; log("  Wikidata works/awards: " + e.message); }
+
+// ---------- 5. Wikipedia ----------
+const wpFilms = {}, wpAwards = {};
+let wpRead = 0, wpErr = 0;
+// Which "List of awards and nominations received by …" pages exist (50 titles per request)
+const listExists = new Set();
+try {
+  const names = batch.filter((d) => S(d).wpTitle).map((d) => awardsListTitle(S(d).wpTitle.replace(/\s*\(.*\)$/, "")));
+  for (let i = 0; i < names.length; i += 50) {
+    const r = await wiki({ action: "query", titles: names.slice(i, i + 50).join("|"), redirects: "1" });
+    for (const p of (r.query && r.query.pages) || []) if (!p.missing && p.title) listExists.add(p.title);
+    for (const rd of (r.query && r.query.redirects) || []) if (listExists.has(rd.to)) listExists.add(rd.from);
+  }
+} catch (e) { log("  Wikipedia list pages: " + e.message); }
+const wikitext = async (title) => {
+  const r = await wiki({ action: "query", prop: "revisions|pageprops", rvprop: "content", rvslots: "main", titles: title, redirects: "1" });
+  const p = ((r.query && r.query.pages) || [])[0];
+  if (!p || p.missing) return null;
+  return { text: p.revisions && p.revisions[0] && p.revisions[0].slots && p.revisions[0].slots.main.content || "", item: p.pageprops && p.pageprops.wikibase_item };
+};
+for (const d of batch) {
+  const s = S(d);
+  if (!s.wpTitle) continue;
+  try {
+    const page = await wikitext(s.wpTitle);
+    if (!page || (s.wikidataId && page.item && page.item !== s.wikidataId)) continue; // the article must be this person's
+    wpRead++;
+    wpFilms[d.id] = wikiFilmography(page.text);
+    wpAwards[d.id] = wikiAwards(page.text, d.name, false);
+    const lt = awardsListTitle(s.wpTitle.replace(/\s*\(.*\)$/, ""));
+    if (listExists.has(lt)) { const lp = await wikitext(lt); if (lp) wpAwards[d.id] = wpAwards[d.id].concat(wikiAwards(lp.text, d.name, true)); }
+  } catch (e) { wpErr++; fail(d.id, "p"); }
+}
+SOURCES.wikipedia = `${wpErr ? "degraded" : "ok"} (${wpRead} articles read${wpErr ? ", " + wpErr + " failed" : ""})`;
+
+// ---------- 6. TMDB (only with a key) ----------
+const tmFilms = {};
+if (TMDB_KEY || TMDB_TOKEN) {
+  let n = 0, err = 0;
+  for (const d of batch) {
+    const id = S(d).tmdbId; if (!id) continue;
+    try {
+      await sleep(+process.env.DOPP_TMDB_GAP || 260);
+      tmFilms[d.id] = tmdbFilms(await get(`${TMDB}/3/person/${id}/combined_credits?language=en-US${TMDB_KEY ? "&api_key=" + encodeURIComponent(TMDB_KEY) : ""}`, { headers: TMDB_TOKEN ? { Authorization: "Bearer " + TMDB_TOKEN } : {} }));
+      n++;
+    } catch (e) { err++; fail(d.id, "t"); }
+  }
+  SOURCES.tmdb = `${err ? "degraded" : "ok"} (${n} cinematographers${err ? ", " + err + " failed" : ""})`;
+} else SOURCES.tmdb = "not configured (no TMDB_API_KEY / TMDB_TOKEN secret)";
+
+// ---------- 7. profiles ----------
+const today = new Date(NOW).toISOString().slice(0, 10);
+const profiles = {};
+let shrunk = 0;
+for (const d of roster) {
+  const s = S(d), old = prevProfiles[d.id];
+  if (!inBatch.has(d.id)) {
+    // Outside the batch: the previous profile, with any new IMDb credit added (never removed)
+    if (imdbOk && imdbOf[d.id] && imdbOf[d.id].length) {
+      const base = old || { n: d.name, f: [], w: [], m: [], s: {}, c: null };
+      const u = unionProfile(base, { ...base, f: mergeFilms(imdbOf[d.id]).films });
+      profiles[d.id] = { ...u, n: d.name, s: { ...(base.s || {}), i: imdbOf[d.id].length } };
+    } else if (old) profiles[d.id] = old;
+    continue;
+  }
+  const fm = mergeFilms([...(imdbOf[d.id] || []), ...(wdFilms[s.wikidataId] || []), ...(wpFilms[d.id] || []), ...(tmFilms[d.id] || [])]);
+  const aw = mergeAwards([...(wdAwards[s.wikidataId] || []), ...(wpAwards[d.id] || [])]);
+  let p = { n: d.name, f: fm.films, w: aw.w, m: aw.m, s: fm.counts, c: today };
+  const bad = (s.imdbId && !imdbOk) || (s.wikidataId && !wdOk) || (failed[d.id] && failed[d.id].size);
+  // Never an emptier profile: a failed source, or far fewer films or awards than before, keeps the earlier entries
+  if (old && (bad || p.f.length < old.f.length * 0.5 || p.w.length + p.m.length < (old.w.length + old.m.length) * 0.5)) {
+    if (!bad) shrunk++;
+    p = unionProfile(old, p);
+  }
+  s.lastCheckedAt = new Date(NOW).toISOString();
+  s.status = !s.wikidataId && !s.imdbId ? "not-found" : bad ? "partial" : "ok";
+  if (p.f.length || p.w.length || p.m.length) profiles[d.id] = p;
+}
+// Cinematographers taken off the Watchlist drop out of the file (their state stays for a return)
+const completed = roster.filter((d) => S(d).lastCheckedAt).length;
+const out = { v: 1, meta: { generatedAt: new Date(NOW).toISOString(), totalProfiles: Object.keys(profiles).length, completedCount: completed, rosterSize: roster.length, batch: batch.length, sources: SOURCES }, profiles };
+fs.mkdirSync(DIR, { recursive: true });
+fs.writeFileSync(OUT + ".tmp", JSON.stringify(out)); fs.renameSync(OUT + ".tmp", OUT);
+state.v = 1; state.updatedAt = out.meta.generatedAt;
+fs.writeFileSync(STATE + ".tmp", JSON.stringify(state)); fs.renameSync(STATE + ".tmp", STATE);
+const raw = fs.statSync(OUT).size, gz = zlib.gzipSync(fs.readFileSync(OUT)).length;
+log(`Wrote ${path.relative(ROOT, OUT)}: ${out.meta.totalProfiles} profiles, ${completed}/${roster.length} checked at least once, ${(raw / 1024).toFixed(1)} KB (${(gz / 1024).toFixed(1)} KB gzipped)${shrunk ? `, ${shrunk} kept earlier entries (much smaller result)` : ""}`);
+for (const [k, v] of Object.entries(SOURCES)) log(`  ${k}: ${v}`);
+for (const n of (process.env.DOPP_REPORT || "roger-deakins,vittorio-storaro,christopher-doyle").split(",")) {
+  const p = profiles[n]; if (p) log(`  ${p.n}: ${p.f.length} films · ${p.w.length} wins · ${p.m.length} nominations · sources ${JSON.stringify(p.s)}`);
+}

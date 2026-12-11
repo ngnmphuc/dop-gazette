@@ -14,7 +14,9 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { "content-type": TYPES[path.extname(p)] || "application/octet-stream" });
   fs.createReadStream(p).pipe(res);
 });
-const ROUTES = ["home", "home-news", "films", "festivals", "releases", "books", "watchlist", "videos", "podcasts", "search?q=light", "sources-health", "books-dop-roger-deakins"];
+const ROUTES = ["home", "home-news", "films", "festivals", "releases", "books", "watchlist", "videos", "podcasts", "search?q=light", "sources-health", "books-dop-roger-deakins", "watchlist+profile"];
+// The DoP profile panel (a modal dialog), with a sample profile for the first Watchlist name
+const PROFILE = (k, n) => JSON.stringify({ v: 1, meta: { generatedAt: new Date().toISOString(), totalProfiles: 1, completedCount: 1 }, profiles: { [k]: { n, f: Array.from({ length: 24 }, (_, i) => ["Film " + i, 2024 - i]), w: [["Academy Awards – Best Cinematography", "Film 2", 2022]], m: [["BAFTA Awards – Best Cinematography", null, 2020]], s: {}, c: "2026-12-13" } } });
 const fails = [];
 (async () => {
   await new Promise((r) => server.listen(0, r));
@@ -23,11 +25,19 @@ const fails = [];
   for (const theme of ["dark"]) for (const W of [390, 1280]) {
     const ctx = await b.newContext({ viewport: { width: W, height: 900 }, isMobile: W < 700, serviceWorkers: "block" });
     await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, (r) => r.abort());
+    let first = null;
+    await ctx.route(/\/data\/dop-profiles\.json/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: PROFILE(first ? first.k : "x", first ? first.n : "X") }));
     const p = await ctx.newPage();
     await p.goto(base); await p.waitForTimeout(1800);
     for (const r of ROUTES) {
-      await p.evaluate((h) => { location.hash = h; }, r);
+      await p.evaluate((h) => { location.hash = h.split("+")[0]; }, r);
       await p.waitForTimeout(r === "films" || r === "festivals" || r.startsWith("search") ? 2600 : 1300);
+      if (r === "watchlist+profile") {
+        first = await p.evaluate(() => { const b = document.querySelector("#watchBody button[data-prof]"); if (!b) return null; const n = b.closest("tr").querySelector("a").textContent; return { k: b.getAttribute("data-prof"), n }; });
+        await p.evaluate(() => { const b = document.querySelector("#watchBody button[data-prof]"); b.closest("details").open = true; b.click(); });
+        await p.waitForTimeout(900);
+        if (!(await p.evaluate(() => document.getElementById("dopProf").open && document.querySelectorAll("#dpPanel li").length > 0))) { fails.push("profile"); console.log("  FAIL the profile panel did not open with its list"); }
+      }
       if (!(await p.evaluate(() => !!window.axe))) await p.addScriptTag({ content: AXE });
       const v = await p.evaluate(async () => (await axe.run(document, { runOnly: ["wcag2a", "wcag2aa"], resultTypes: ["violations"] })).violations.map((x) => ({ id: x.id, impact: x.impact, n: x.nodes.length, at: x.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ") })));
       const bad = v.filter((x) => x.impact === "serious" || x.impact === "critical");

@@ -98,6 +98,10 @@ jobs:
         run: node tests/test-releases.mjs
       - name: Books test (catalogue pipeline against a mock of every source, validation)
         run: node tests/test-books.mjs
+      - name: Site probe self-test (CORS lines about other sites are not site errors)
+        run: node scripts/probe-site.cjs --self-test
+      - name: DoP profiles test (IMDb datasets, Wikidata, Wikipedia, TMDB stand-ins; merge guard; validator)
+        run: node tests/test-dop-profiles.mjs
       - name: Awards alerts test
         run: node tests/test-alerts.mjs
       - name: Data audit test (index drift, dangling search entries, duplicates are detected)
