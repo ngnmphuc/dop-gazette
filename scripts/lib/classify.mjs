@@ -581,7 +581,7 @@ function dbPage(t, dom) {
   if (/(^|\.)(cineuropa\.org|hancinema\.net)$/i.test(dom) && !/[:'‘’"“”?!•|–—]/.test(t) && /^(?:[\p{Lu}][\p{L}.'-]*\s?){1,4}(?:\[[A-Z]{2}\])?(?:\s?\([^)]{1,30}\))?$/u.test(t.trim()) && !/\d/.test(t)) return true;
   return false;
 }
-export const FILM_GATE_V = 2;
+export const FILM_GATE_V = 3;
 /** Film press gate: {ok, why}. Outlet reputation is never a substitute for relevance. */
 export function filmGate(x) {
   const title = String(x.te || x.title || x.t || "").replace(/\s+/g, " ").trim();
