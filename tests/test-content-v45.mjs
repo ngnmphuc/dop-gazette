@@ -45,6 +45,21 @@ assert.equal(blocked[0].leadFetchStatus,"fallback");
 const timed=[{url:"https://example.org/timeout",grayZone:true,contentSignals:{leadText:"short"}}];
 await selectiveLeadFetch(timed,{fetchImpl:async()=>{const e=new Error("timeout");e.name="AbortError";throw e}});
 assert.equal(timed[0].leadFetchStatus,"skipped");
+const rateLimited=[{url:"https://example.org/429",grayZone:true,contentSignals:{leadText:"short"}}];
+await selectiveLeadFetch(rateLimited,{fetchImpl:async()=>({ok:false,status:429})});
+assert.equal(rateLimited[0].leadFetchStatus,"fallback","429 falls back silently to RSS metadata");
+let skippedFetchCalls=0;
+const paywall=[{url:"https://www.nytimes.com/article",grayZone:true,contentSignals:{leadText:"short"}}];
+await selectiveLeadFetch(paywall,{skipFetchDomains:["nytimes.com"],fetchImpl:async()=>{skippedFetchCalls++;throw new Error("must not fetch")}});
+assert.equal(skippedFetchCalls,0,"paywall/WAF domains are not fetched");
+assert.equal(paywall[0].leadFetchStatus,"skipped");
+const notGray=[{url:"https://example.org/not-gray",contentSignals:{leadText:"short"}}];
+await selectiveLeadFetch(notGray,{fetchImpl:async()=>{skippedFetchCalls++;return {ok:true,text:async()=>"body"}}});
+assert.equal(skippedFetchCalls,0,"non-gray items without a nearby canonical entity are not fetched");
+
+const cjk = extractContentSignals("<p>「我們用光線建立角色的情緒視角，並讓攝影機保持貼近演員。」這段話來自中央社專訪。</p>","https://cna.com.tw/story");
+assert.equal(cjk.quotes.length,1,"CJK quote extraction uses the 14-character threshold");
+assert.ok(cjk.citedOutlets.includes("中央社"),"Chinese outlet citation is recognized");
 
 const now=Date.parse("2026-12-14T12:00:00Z");
 const date="2026-12-13T12:00:00Z";
@@ -69,6 +84,11 @@ const talkA=story("g","CNA","https://cna.com.tw/a","Mark Lee Ping-bing at London
 const talkB=story("h","UDN","https://udn.com/b","London conversation with Mark Lee Ping-bing",{leadText:"At the London film festival talk, the cinematographer discussed his visual approach."},{canonicalDoP:"ping-bin-lee"});
 assert.ok(clustered([talkA,talkB]),"CNA/UDN London talk coverage clusters");
 assert.equal(talkA.cr,1,"CNA original outranks UDN derivative");
+
+const cjkLead="李屏賓在倫敦電影節座談分享攝影方法與光線設計，並談到攝影機運動、鏡頭選擇與電影敘事。";
+const cjkA=story("g2","CNA","https://cna.com.tw/zh-a","李屏賓談電影攝影",{leadText:cjkLead},{canonicalDoP:"ping-bin-lee"});
+const cjkB=story("h2","UDN","https://udn.com/zh-b","李屏賓分享攝影方法",{leadText:cjkLead},{canonicalDoP:"ping-bin-lee"});
+assert.ok(clustered([cjkA,cjkB]),"four-character CJK lead shingles merge derivative coverage");
 
 const collabA=story("i","Variety","https://variety.com/a","Mark Lee Ping-bing to shoot Ang Lee biopic",{leadText:"Production will begin in 2027."},{canonicalDoP:"ping-bin-lee",canonicalDirector:"ang-lee"});
 const collabB=story("j","World of Reel","https://worldofreel.com/b","The next Ang Lee film is a biopic",{leadText:"The next film will begin shooting in 2027."},{canonicalDoP:"ping-bin-lee",canonicalDirector:"ang-lee"});
