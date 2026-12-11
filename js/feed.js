@@ -280,7 +280,7 @@ function renderHome(){
     // While the first file loads: grey placeholders in the shape of the page (skeleton), not an empty page
     $("hero").innerHTML=loaded?'<p class="empty">'+(conn==="off"?"Could not load stories. Check your connection and reopen the page.":"No stories yet. The first gather run will bring them here.")+"</p>":'<div class="hskel" role="status" aria-label="Loading stories"><span class="sk-pic"></span><span class="sk-t"><span class="sk-l k"></span><span class="sk-l h"></span><span class="sk-l h"></span><span class="sk-l h s"></span><span class="sk-l"></span><span class="sk-l"></span><span class="sk-l"></span><span class="sk-l s"></span></span></div>';
     // The static snapshot of the newest stories (written at build time) stays until the data is here
-    if(loaded)$("subs").innerHTML="";if(loaded)$("homeList").innerHTML="";$("trendH").hidden=!!loaded;$("latestH").hidden=!!$("homeList").querySelector(".snap")?false:true;more.hidden=true;hide();
+    if(loaded)$("subs").innerHTML="";if(loaded)$("homeList").innerHTML="";$("trendHead").hidden=!!loaded;$("latestH").hidden=!!$("homeList").querySelector(".snap")?false:true;more.hidden=true;hide();
     // ...and the four stories under the lead keep their place with grey cards, so the snapshot below starts under
     // the fold and does not jump when the page fills (layout shift)
     if(!loaded)$("subs").innerHTML=new Array(5).join('<div class="it sub sk-sub" aria-hidden="true"><span class="sk-pic"></span><span class="sk-l"></span><span class="sk-l"></span><span class="sk-l s"></span></div>');
@@ -312,7 +312,7 @@ function renderHome(){
   // 1–2: fewer than 5 stories covered by several outlets: the best-ranked single stories of the last days fill the rest
   if(picks.length<5)topPicks(trendPool.filter(function(x){return x.m!=="a"})).forEach(function(x){if(picks.length<5&&!picks.some(function(c){return c.lead.id===x.id||c.rest.some(function(y){return y.id===x.id})}))picks.push({lead:x,rest:[],n:1})});
   picks.forEach(function(c){used.add(c.lead.id);c.rest.forEach(function(x){used.add(x.id)})});
-  $("trendH").hidden=!picks.length;
+  $("trendHead").hidden=!picks.length;
   if(picks.length){
     var lead=picks[0];
     $("hero").innerHTML=awKick(heroHTML(lead.lead),lead).replace(/<\/div><\/article>$/,trendNote(lead)+"</div></article>");
