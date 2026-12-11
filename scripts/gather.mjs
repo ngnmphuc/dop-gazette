@@ -886,6 +886,11 @@ for (const r of raws) {
   if (r.dur) item.du = r.dur;
   if (media === "audio" && /^https?:\/\//i.test(r.audio || "")) item.au = r.audio;
   if (r.note) item.no = r.note;
+  if (r.contentSignals) item.contentSignals = r.contentSignals;
+  if (r.canonicalDoP) item.canonicalDoP = r.canonicalDoP;
+  if (r.canonicalDirector) item.canonicalDirector = r.canonicalDirector;
+  if (r.canonicalFilm) item.canonicalFilm = r.canonicalFilm;
+  if (r.leadFetchStatus) item.leadFetchStatus = r.leadFetchStatus;
   if (short) item.sh = 1; // vertical YouTube Short (Reels)
   if (pt && NOW_MS - pt > 60 * DAY) item.old = 1;
   if (pubFrom) item.pd = pubFrom;
