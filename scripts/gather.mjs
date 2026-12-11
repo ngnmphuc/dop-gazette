@@ -760,7 +760,7 @@ function filmNews(r, pt) {
   if (/^Awards: /.test(String(r.feed || ""))) { const b = AW_LABEL.get(r.feed), a = b && aliasOf(b); if (!a || !a.test(r.title)) return false; }
   // The film press gate (classify.mjs filmGate): cinema news only, no sport, music, politics, gossip, TV-only
   // news, click lists, database pages or promotions
-  if (!filmGate({ t: r.title, d: r.dom, m: r.via === "pod" || r.via === "itunes" ? "a" : "" }).ok) return false;
+  if (!filmGate({ t: r.title, te: r.te || "", x: r.desc || "", d: r.dom, m: r.via === "pod" || r.via === "itunes" ? "a" : "" }).ok) return false;
   return site || hasFilm(r.title + " " + (r.desc || ""));
 }
 const rawBy = {};
