@@ -67,21 +67,21 @@ for (const item of [...(CFG.feeds || []), ...(CFG.siteSearches || []), ...(CFG.p
   try { if (raw) coreDomains.add(new URL(raw).hostname.replace(/^(www|m|amp)\./,"").toLowerCase()); } catch {}
   if (item.domain) coreDomains.add(String(item.domain).toLowerCase().replace(/^www\./,""));
 }
-const RULES_V4 = read("config/filter-v4.json", {});
+export const FILTER_RULES_V4 = read("config/filter-v4.json", {});
 const compileRule = (pattern, flags = "i") => new RegExp(pattern, flags);
-const PURE_CINE_DOMAINS = compileRule(RULES_V4.pureCinematographySourceDomains || "(?!)", "i");
-const GUILDS = compileRule(RULES_V4.guildAcronyms || "(?!)", "i");
-const CRAFT = compileRule(RULES_V4.craftTerms || "(?!)", "i");
-const HARD = (RULES_V4.hardExclusions || []).map((rule) => [rule.id, compileRule(rule.pattern, "i")]);
-const CONTEXT = (RULES_V4.contextSensitiveExclusions || []).map((rule) => [rule.id, compileRule(rule.pattern, "i")]);
-const NEGATIVE_PATH = compileRule(RULES_V4.negativeUrlPath || "(?!)", "i");
-const POSITIVE_PATH = compileRule(RULES_V4.positiveUrlPath || "(?!)", "i");
+const PURE_CINE_DOMAINS = compileRule(FILTER_RULES_V4.pureCinematographySourceDomains || "(?!)", "i");
+const GUILDS = compileRule(FILTER_RULES_V4.guildAcronyms || "(?!)", "i");
+const CRAFT = compileRule(FILTER_RULES_V4.craftTerms || "(?!)", "i");
+const HARD = (FILTER_RULES_V4.hardExclusions || []).map((rule) => [rule.id, compileRule(rule.pattern, "i")]);
+const CONTEXT = (FILTER_RULES_V4.contextSensitiveExclusions || []).map((rule) => [rule.id, compileRule(rule.pattern, "i")]);
+const NEGATIVE_PATH = compileRule(FILTER_RULES_V4.negativeUrlPath || "(?!)", "i");
+const POSITIVE_PATH = compileRule(FILTER_RULES_V4.positiveUrlPath || "(?!)", "i");
 function hostAndPath(url) { try { const u = new URL(url); return { host:u.hostname.toLowerCase().replace(/^www\./,""), path:u.pathname.toLowerCase() }; } catch { return {host:"",path:""}; } }
 function isPureSource(host, tier) {
   return tier === "core" || coreDomains.has(host) || PURE_CINE_DOMAINS.test(host);
 }
-const CRAFT_SIGNAL_PATTERNS = (RULES_V4.craftSignalPatterns || []).map((pattern) => compileRule(pattern, "i"));
-const CINEMA_CONTEXT = compileRule(RULES_V4.cinemaContext || "(?!)", "iu");
+const CRAFT_SIGNAL_PATTERNS = (FILTER_RULES_V4.craftSignalPatterns || []).map((pattern) => compileRule(pattern, "i"));
+const CINEMA_CONTEXT = compileRule(FILTER_RULES_V4.cinemaContext || "(?!)", "iu");
 export function extractCanonicalEntities(input = {}) {
   const title = String(input.title || input.t || "");
   const lead = String(input.leadText || input.contentSignals?.leadText || input.description || input.desc || "");
