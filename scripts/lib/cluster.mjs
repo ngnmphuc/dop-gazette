@@ -6,8 +6,6 @@ import { normalizeCanonicalUrl } from "./content-signals.mjs";
 const STOP = new Set("the and for with from that this into over about after before their they them have has had will what when where which while your more most than then just onto upon also film films movie movies series season episode new news first last year years says said review watch video interview trailer official exclusive update report reports here there best only how why who its it's his her him she he are was were been being out off all any can not but you our one two three at by as to of on in an the a is it its be were had".split(" "));
 for (const w of "cinematographer cinematographers cinematography director directors camera cameras behind scenes interview shoots shooting shot shots lens lenses lighting visual visuals look looks".split(" ")) STOP.add(w);
 
-const norm = (s) => normalizeEntityName(s);
-const titleKey = (s) => normalizeEntityName(s);
 const QUOTE = /[‘'\"“]([^’'\"”]{3,80})[’'”]/g;
 const EVENT_PATTERNS = [
   ["death", /\b(dead|dies|died|death|passes away|passed away|obituary|obit|rip|mourns?)\b/],
@@ -36,8 +34,8 @@ function signature(x) {
   const titles = [x.t, x.te].filter((v, i, a) => v && a.indexOf(v) === i).map(String);
   const raw = titles.join(" ");
   const t = norm(raw);
-  const key = titleKey(String(x.te || x.t || ""));
-  const q = [...new Set(titles.flatMap((title) => [...title.matchAll(QUOTE)].map((m) => titleKey(m[1]))).filter((v) => v.length >= 4))];
+  const key = normalizeEntityName(String(x.te || x.t || ""));
+  const q = [...new Set(titles.flatMap((title) => [...title.matchAll(QUOTE)].map((m) => normalizeEntityName(m[1]))).filter((v) => v.length >= 4))];
   const ev = new Set(eventOf(t));
   const awardText = normalizeEntityName(raw);
   const awardBodies = new Set(AWARD_BODIES.filter(([, aliases]) => aliases.some((alias) => alias && awardText.includes(alias))).map(([id]) => id));
@@ -45,7 +43,7 @@ function signature(x) {
   const words = [...new Set(t.split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2 && !STOP.has(w) && !/^\d+$/.test(w)).map(lemma))];
   const ents = new Set((x.n || []).map((n) => canonicalEntityId(n) || canonicalEntityName(n)).filter(Boolean));
   for (const title of titles) {
-    for (const w of title.split(/[^\p{L}\p{N}]+/u)) if (/^\p{Lu}/u.test(w) && !ENTITY_STOP.has(norm(w)) && w.length > 2) ents.add(titleKey(w));
+    for (const w of title.split(/[^\p{L}\p{N}]+/u)) if (/^\p{Lu}/u.test(w) && !ENTITY_STOP.has(normalizeEntityName(w)) && w.length > 2) ents.add(normalizeEntityName(w));
     // Proper-name runs: enough to link a person plus an event, but broad title words alone are not treated as entities.
     for (const m of title.matchAll(/(?:^|[^\p{L}])(\p{Lu}[\p{Ll}'’.-]+(?:\s+\p{Lu}[\p{Ll}'’.-]+){1,2})/gu)) {
       const e = canonicalEntityId(m[1]) || canonicalEntityName(m[1]);
@@ -95,7 +93,7 @@ function signature(x) {
     /Hong Kong|香港/i.test(cityText) ? "hong-kong" :
     /Los Angeles/i.test(cityText) ? "los-angeles" :
     /New York/i.test(cityText) ? "new-york" : "";
-  return { key, q, words, ev, ents, personIds, awardBodies, awardSubtype: subtype, awardYear, cj, gear, media: x.m || "", url: normalizeCanonicalUrl(x.u || "") || x.u || "", source: x.s || "", title: x.t || "",
+  return { q, words, ev, ents, personIds, awardBodies, awardSubtype: subtype, awardYear, cj, gear, media: x.m || "", url: normalizeCanonicalUrl(x.u || "") || x.u || "", source: x.s || "", title: x.t || "",
     leadText, shingles, leadQuotes, citedOutlets, outboundUrls, canonicalDoP, canonicalDirector, canonicalFilm, talkCue, city };
 }
 const GEAR_ACTION = /\b(firmware|firmware update|software update|support(?:s|ed)?|release[sd]?|launch(?:es|ed)?|announc(?:e|es|ed|ement)|adds? support)\b/i;
@@ -168,7 +166,6 @@ function sameStory(a, b) {
   const crossFormatInterview = a.ev.has("interview") && b.ev.has("interview") && a.media !== b.media;
   if (crossFormatInterview) return sharedPeople && sharedFilm;
 
-  if (a.key && a.key === b.key) return true;
   if (!a.words.length || !b.words.length) return false;
   const { shared, jaccard } = overlap(a.words, b.words);
   const sharedQuote = a.q.some((q) => b.q.includes(q));
@@ -235,7 +232,7 @@ export function clusterStories(list, nowMs = Date.now(), hours = 72, rank = () =
     if (!withinWindow(pool[i], pool[j], windowMs)) continue;
     // Same publisher/platform can still publish the same item twice (e.g. a podcast RSS and its YouTube upload).
     // Only allow those pairs when the headlines are exact or almost exact.
-    if (sameSource && !contentReason && a.key !== b.key && overlap(a.words, b.words).jaccard < 0.88) continue;
+    if (sameSource && !contentReason && normalizeEntityName(a.title) !== normalizeEntityName(b.title) && overlap(a.words, b.words).jaccard < 0.88) continue;
     nb[i].push(j);
     nb[j].push(i);
     edgeReasons.set([Math.min(i,j),Math.max(i,j)].join(":"), contentReason || "event-signature");
