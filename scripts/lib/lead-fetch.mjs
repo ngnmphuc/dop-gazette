@@ -27,7 +27,7 @@ export async function selectiveLeadFetch(items,{fetchImpl=globalThis.fetch,skipF
   }
   const queue=[...eligible].slice(0,Math.max(0,Math.min(MAX_FETCHES,maxFetches)));
   let cursor=0;
-  const worker=async()=>{while(cursor<queue.length){const i=queue[cursor++],x=items[i],url=x.url||x.u,key=normalizeCanonicalUrl(url)||String(url);
+  const worker=async()=>{while(cursor<queue.length){const i=queue[cursor++],x=items[i],cs=x.contentSignals||{},url=x.url||x.u,key=normalizeCanonicalUrl(url)||String(url);
     if(cache.has(key)){x.contentSignals={...(x.contentSignals||{}),...cache.get(key)};x.leadFetchStatus="ok";continue}
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),Math.min(TIMEOUT_MS,timeoutMs));
     try{const r=await fetchImpl(url,{signal:controller.signal,headers:{accept:"text/html"}});if(!r.ok)throw new Error("http_"+r.status);const html=await r.text();const lead=parseLead(html);const fetched=extractContentSignals(html,url);const merged={
