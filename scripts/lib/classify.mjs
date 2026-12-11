@@ -528,7 +528,7 @@ export function trustOf(x) {
 // pages (cast lists, photo galleries, people and company profiles), promotions. Cinema outlets (CINE_OUTLET) keep
 // everything else; general entertainment outlets and search results also need a film signal in the headline.
 // Source domains are metadata only; no outlet or hosting platform can auto-accept an unrelated headline.
-const CINE_OUTLET = /(^|\.)(cineuropa\.org|screenanarchy\.com|sensesofcinema\.com|fangoria\.com|screendaily\.com|indiewire\.com|awardswatch\.com|nofilmschool\.com|asianmoviepulse\.com|boxofficepro\.com|the-numbers\.com|reverseshot\.org|lwlies\.org|thefilmstage\.com|theplaylist\.net|sundance\.org|tiff\.net|criterion\.com|highonfilms\.com|hancinema\.net|eiga\.com|filmcomment\.com|bfi\.org\.uk|cahiersducinema\.com|phantasmag\.com|afa-academy\.com|asiapacificscreenacademy\.com|filmmakermagazine\.com|cinemaescapist\.com|cine21\.com|filmbiz\.asia|filmcompanion\.in|mubi\.com|filmlinc\.org|theasc\.com|britishcinematographer\.co\.uk|camerimage\.pl|cinematographyworld\.com|ascmag\.com|frame\.io|postperspective\.com|befores-afters\.com|fxguide\.com|asoundeffect\.com|artofthecut\.)$/i;
+const CINE_OUTLET = /(^|\.)(cineuropa\.org|screenanarchy\.com|sensesofcinema\.com|fangoria\.com|screendaily\.com|indiewire\.com|awardswatch\.com|nofilmschool\.com|asianmoviepulse\.com|boxofficepro\.com|the-numbers\.com|reverseshot\.org|lwlies\.com|thefilmstage\.com|theplaylist\.net|sundance\.org|tiff\.net|criterion\.com|highonfilms\.com|hancinema\.net|eiga\.com|filmcomment\.com|bfi\.org\.uk|cahiersducinema\.com|phantasmag\.com|afa-academy\.com|asiapacificscreenacademy\.com|filmmakermagazine\.com|cinemaescapist\.com|cine21\.com|filmbiz\.asia|filmcompanion\.in|mubi\.com|filmlinc\.org|theasc\.com|britishcinematographer\.co\.uk|camerimage\.pl|cinematographyworld\.com|ascmag\.com|frame\.io|postperspective\.com|befores-afters\.com|fxguide\.com|asoundeffect\.com|artofthecut\.)$/i;
 // Explicit screen-work and film-industry signals. Generic words such as director, production, cast, score,
 // studio, episode or "series" are deliberately not sufficient by themselves.
 const FILM_STRONG = /\b(films?|movies?|cinema\w*|feature films?|documentar\w*|filmmak\w*|screenplays?|screenwriters?|box office|theatrical release|principal photography|film festivals?|film markets?|film financing|film funds?|co-?production|film commissions?|film distribution|film acquisitions?|film rights|film studios?|cinematograph\w*|camerawork|movie trailers?|film trailers?|biopics?|animated films?|animation films?|oscars?|academy awards?|BAFTAs?|golden globes?|critics?'? choice|spirit awards|gotham awards|cannes|venice|berlinale|sundance|TIFF|telluride|camerimage|awards? season|star wars|james bond|007|imax|arthouse cinema|film criticism|film preservation|film restoration)\b/i;
@@ -565,10 +565,12 @@ export function filmGate(x) {
   const title = String(x.te || x.title || x.t || "").replace(/\s+/g, " ").trim();
   const original = String(x.t || x.title || "").replace(/\s+/g, " ").trim();
   const t = [title, original].filter(Boolean).join(" ");
-  const dom = String(x.dom || x.d || "").toLowerCase().replace(/^www\./, "");
+  const desc = String(x.xe || x.x || x.desc || "").replace(/\\s+/g, " ").trim();
+  const dom = String(x.dom || x.d || "").toLowerCase().replace(/^www\\./, "");
   if (!title) return { ok: false, why: "no headline" };
   const strong = FILM_STRONG.test(t);
-  const signal = strong || FILM_SIG.test(t) || (quotedTitle(t) && /\b(to lead|to star|stars? in|cast|casts|direct|directs|directed|shooting|filming|premiere|release|renewed|cancell?ed|nominations?|awards?|executive music producer|music producer)\b/i.test(t));
+  const descSupport = !!desc && FILM_STRONG.test(desc) && /\\b(interview|conversation|talks?|discusses|breaks down|director|filmmaker|cinematographer|producer|screenwriter|cast|crew)\\b/i.test(title);
+  const signal = strong || FILM_SIG.test(t) || descSupport || (quotedTitle(t) && /\\b(to lead|to star|stars? in|cast|casts|direct|directs|directed|shooting|filming|premiere|release|renewed|cancell?ed|nominations?|awards?|executive music producer|music producer)\\b/i.test(t));
   if (SPORT_DOM.test(dom) || (SPORT.test(title) && !strong)) return { ok: false, why: "sport" };
   if (PERSONAL.test(title)) return { ok: false, why: "private life or celebrity coverage" };
   if (TV_SHOW.test(title) && !strong) return { ok: false, why: "unscripted or variety TV" };
