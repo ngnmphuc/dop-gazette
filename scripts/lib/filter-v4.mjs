@@ -120,17 +120,17 @@ export function filmNewsV4(input = {}) {
   const signals = input.contentSignals || {};
   const leadText = String(input.leadText || signals.leadText || input.description || input.desc || "").slice(0,1200);
   const bodyText = String(signals.bodyText || input.bodyText || "").slice(0,4000);
-  const desc = leadText.replace(/<[^>]*>/g," ").replace(/\\s+/g," ").trim();
+  const desc = leadText.replace(/<[^>]*>/g," ").replace(/\s+/g," ").trim();
   const all = headline + " " + desc;
-  const awardCategoryHeadline = /\\b(?:best male actor|best female actor|best actor|best actress|best cinematography|best lighting)\\b/i.test(headline) && /\\b(?:award|awards|selected|won|winner)\\b/i.test(headline);
+  const awardCategoryHeadline = /\b(?:best male actor|best female actor|best actor|best actress|best cinematography|best lighting)\b/i.test(headline) && /\b(?:award|awards|selected|won|winner)\b/i.test(headline);
   const hard = HARD.find(([name,re]) => !(name === "click-listicle" && awardCategoryHeadline) && re.test(headline));
   if (hard) return { ok:false, hardReject:true, why:hard[0], lane:"reject", matchedRules:[hard[0]], matchedField:"headline", shieldApplied:false, craftSignal:false };
-  if (/\\/(?:deals|coupons)(?:\\/|$)/i.test(path)) return { ok:false, hardReject:true, why:"url-commercial-path", lane:"reject", matchedRules:["url-commercial-path"], matchedField:"url.path", shieldApplied:false, craftSignal:false };
+  if (/\/(?:deals|coupons)(?:\/|$)/i.test(path)) return { ok:false, hardReject:true, why:"url-commercial-path", lane:"reject", matchedRules:["url-commercial-path"], matchedField:"url.path", shieldApplied:false, craftSignal:false };
   const aliases = extractCanonicalEntities({title,leadText,contentSignals:signals,url});
   const guild = GUILDS.test(headline+" "+desc);
-  const actorOnlyAward = /\\b(?:best actor|best actress|actor award|actress award|male actor|female actor)\\b/i.test(headline) &&
-    /\\b(?:selected|chosen|voted|picked|won|winner|award)\\b|촬영감독.{0,35}(선정|뽑|투표)/iu.test(headline) &&
-    !/\\b(?:cinematography|lighting|camera movement|camera department|director of photography|cinematographer on|shot by|lensed by|35mm|65mm|anamorphic)\\b/i.test(headline);
+  const actorOnlyAward = /\b(?:best actor|best actress|actor award|actress award|male actor|female actor)\b/i.test(headline) &&
+    /\b(?:selected|chosen|voted|picked|won|winner|award)\b|촬영감독.{0,35}(선정|뽑|투표)/iu.test(headline) &&
+    !/\b(?:cinematography|lighting|camera movement|camera department|director of photography|cinematographer on|shot by|lensed by|35mm|65mm|anamorphic)\b/i.test(headline);
   const craftHeadline = (CRAFT.test(headline) || aliases.length > 0 || guild) && !actorOnlyAward;
   const craftLede = !craftHeadline && !actorOnlyAward && CRAFT.test(desc);
   const bodySignals = CRAFT_SIGNAL_PATTERNS.filter(re=>re.test(bodyText)).length;
