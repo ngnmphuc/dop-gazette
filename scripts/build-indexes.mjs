@@ -57,7 +57,7 @@ export async function buildIndexes({ full = false } = {}) {
   const recentById = new Map();
   for (const x of await readArray(path.join(FEED, "latest.json"))) if (x && typeof x.id === "string" && !recentById.has(x.id)) recentById.set(x.id, { ...x, _stream: "cinematography" });
   for (const x of await readArray(path.join(ROOT, "data", "film", "latest.json"))) if (x && typeof x.id === "string" && !recentById.has(x.id)) recentById.set(x.id, { ...x, _stream: "film" });
-  const recentStories = [...recentById.values()].filter((x) => !x.hid && !synd(x));
+  const recentStories = [...recentById.values()].filter((x) => !x.hid && !synd(x) && (x._stream === "film" ? filmGate(x).ok : screenStored(x).ok));
   clusterStories(recentStories, Date.now(), 72, (x) => tierOf(x, SRC.get(String(x.s || "").toLowerCase()) || null) + (x._stream === "film" ? 0.5 : 0));
   const duplicateOf = {}, duplicateGroups = {};
   const byCluster = new Map();
