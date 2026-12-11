@@ -12,7 +12,7 @@ function quality(x) {
   return (x && x.cr ? 1000 : 0) + (Number(x && x.sc) || 0) + (x && x.n && x.n.length ? 2 : 0) +
     (x && x.i ? 1 : 0) + (x && x.m === "v" ? 0 : 1);
 }
-export function duplicateOwners(duplicates, groups) {
+function duplicateOwners(duplicates, groups) {
   const owners = Object.create(null);
   Object.entries(duplicates || {}).forEach(([id, rep]) => { owners[id] = rep; owners[rep] = rep; });
   Object.entries(groups || {}).forEach(([rep, members]) => {
@@ -21,7 +21,7 @@ export function duplicateOwners(duplicates, groups) {
   });
   return owners;
 }
-export function duplicateKey(x, owners) {
+function duplicateKey(x, owners) {
   if (!x) return "";
   const rep = owners && owners[x.id] || x.dup;
   if (rep) return "cluster:" + rep;
@@ -51,11 +51,11 @@ function collapse(list, owners) {
   }
   return list.filter((x, i) => !hidden.has(i));
 }
-export function dedupeStories(list, duplicates, groups) {
+function dedupeStories(list, duplicates, groups) {
   if (!Array.isArray(list) || list.length < 2) return list || [];
   return collapse(list, duplicateOwners(duplicates, groups));
 }
-export function dedupeSearchRows(rows, duplicates, groups) {
+function dedupeSearchRows(rows, duplicates, groups) {
   if (!Array.isArray(rows) || rows.length < 2) return rows || [];
   const owners = duplicateOwners(duplicates, groups);
   // The monthly search index stores only the duplicate -> representative edge. Reconstruct the reverse
@@ -66,3 +66,5 @@ export function dedupeSearchRows(rows, duplicates, groups) {
   });
   return collapse(rows, owners);
 }
+
+export { duplicateOwners, duplicateKey, dedupeStories, dedupeSearchRows };
