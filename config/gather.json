@@ -1,1395 +1,1410 @@
 {
- "note": "Automatic gathering settings (no Claude). Feeds and source lists are configured here. The shared cinematography gate applies global exclusions even to trusted core/craft sources, including game-industry news and still-photography-only stories; core and craft sources otherwise remain trusted. Tech sources need cinema-specific gear or techniques. Film sources, general searches and keyword-filtered YouTube channels need an explicit cinematography signal, a tracked DoP in context or cinema gear. Film News uses a separate screen-industry gate: film and scripted-TV stories stay, while video-game industry news, sport, music, politics, celebrity gossip, unscripted TV, galleries, lists and promotions are excluded. Real screen adaptations of games may stay in Film News, but do not automatically enter the cinematography feed.",
- "limits": {
-  "maxNewPerRun": 300,
-  "enPerRun": 3,
-  "nativePerRun": 3,
-  "namesPerRun": 10,
-  "awardPerRun": 6,
-  "filmKeepDays": 365,
-  "feedsPerRun": 40,
-  "podsPerRun": 8,
-  "ytPerRun": 18,
-  "itunesPerRun": 2,
-  "resolvePerRun": 8,
-  "timeoutMs": 15000,
-  "concurrency": 5,
-  "snippet": 240,
-  "latest": 400,
-  "searchMaxAgeDays": 45,
-  "ogPerRun": 30,
-  "ogBackfill": 25,
-  "ogReaderPerRun": 8,
-  "discoverPerRun": 4,
-  "autoFeedsMax": 80,
-  "translatePerRun": 40,
-  "translateBackfill": 40,
-  "sitesPerRun": 6,
-  "resolveGooglePerRun": 30,
-  "resolveGoogleBackfill": 25,
-  "techPerRun": 2,
-  "filmLatest": 1000,
-  "projectsPerRun": 3,
-  "alertsPerRun": 3,
-  "filmPerRun": 250
- },
- "blockDomains": [
-  "vnexpress.net",
-  "dantri.com.vn"
- ],
- "syndication": {
-  "note": "Republishers and press-release wires (Bing/Google News often list their copies): never gathered, and hidden on the site and in the indexes. The same list is in js/state.js (SYND); tests/test-overrides.mjs checks they match.",
-  "domains": [
-   "msn.com",
-   "yahoo.com",
-   "aol.com",
-   "flipboard.com",
-   "newsbreak.com",
-   "wisevoter.com",
-   "prnewswire.com",
-   "globenewswire.com",
-   "businesswire.com",
-   "accesswire.com",
-   "einpresswire.com",
-   "marketwatch.com",
-   "benzinga.com",
-   "digg.com",
-   "imdb.com"
+  "note": "Automatic gathering settings (no Claude). Feeds and source lists are configured here. The shared cinematography gate applies global exclusions even to trusted core/craft sources, including game-industry news and still-photography-only stories; core and craft sources otherwise remain trusted. Tech sources need cinema-specific gear or techniques. Film sources, general searches and keyword-filtered YouTube channels need an explicit cinematography signal, a tracked DoP in context or cinema gear. Film News uses a separate screen-industry gate: film and scripted-TV stories stay, while video-game industry news, sport, music, politics, celebrity gossip, unscripted TV, galleries, lists and promotions are excluded. Real screen adaptations of games may stay in Film News, but do not automatically enter the cinematography feed.",
+  "limits": {
+    "maxNewPerRun": 300,
+    "enPerRun": 3,
+    "nativePerRun": 3,
+    "namesPerRun": 10,
+    "awardPerRun": 6,
+    "filmKeepDays": 365,
+    "feedsPerRun": 40,
+    "podsPerRun": 8,
+    "ytPerRun": 18,
+    "itunesPerRun": 2,
+    "resolvePerRun": 8,
+    "timeoutMs": 15000,
+    "concurrency": 5,
+    "snippet": 240,
+    "latest": 400,
+    "searchMaxAgeDays": 45,
+    "ogPerRun": 30,
+    "ogBackfill": 25,
+    "ogReaderPerRun": 8,
+    "discoverPerRun": 4,
+    "autoFeedsMax": 80,
+    "translatePerRun": 40,
+    "translateBackfill": 40,
+    "sitesPerRun": 6,
+    "resolveGooglePerRun": 30,
+    "resolveGoogleBackfill": 25,
+    "techPerRun": 2,
+    "filmLatest": 1000,
+    "projectsPerRun": 3,
+    "alertsPerRun": 3,
+    "filmPerRun": 250
+  },
+  "blockDomains": [
+    "vnexpress.net",
+    "dantri.com.vn"
   ],
-  "sourcePattern": "( on MSN| via Yahoo| via AOL| via Flipboard)$|^(MSN|Yahoo|Yahoo [A-Z][a-z]+|AOL|Flipboard|NewsBreak|Wisevoter|PR Newswire|GlobeNewswire|Business Wire|ACCESSWIRE|EIN Presswire|MarketWatch|Benzinga)$"
- },
- "general": [
-  "cinematographer interview",
-  "director of photography interview",
-  "cinematography podcast",
-  "cinematographer masterclass",
-  "cinematographer behind the scenes",
-  "cinematographer on shooting",
-  "cinematographer lighting approach",
-  "shot on film cinematographer",
-  "\"ASC\" cinematographer",
-  "\"BSC\" cinematographer",
-  "Camerimage cinematographer",
-  "American Cinematographer magazine",
-  "cinematographer to shoot new film",
-  "cinematographer joins film",
-  "Emmy cinematography",
-  "Oscar cinematography nominee",
-  "IMAX cinematographer",
-  "cinematographer camera lenses",
-  "cinematographer documentary interview",
-  "cinematographer series interview"
- ],
- "native": [
-  {
-   "q": "\"đạo diễn hình ảnh\"",
-   "lang": "vi"
+  "syndication": {
+    "note": "Republishers and press-release wires (Bing/Google News often list their copies): never gathered, and hidden on the site and in the indexes. The same list is in js/state.js (SYND); tests/test-overrides.mjs checks they match.",
+    "domains": [
+      "msn.com",
+      "yahoo.com",
+      "aol.com",
+      "flipboard.com",
+      "newsbreak.com",
+      "wisevoter.com",
+      "prnewswire.com",
+      "globenewswire.com",
+      "businesswire.com",
+      "accesswire.com",
+      "einpresswire.com",
+      "marketwatch.com",
+      "benzinga.com",
+      "digg.com",
+      "imdb.com"
+    ],
+    "sourcePattern": "( on MSN| via Yahoo| via AOL| via Flipboard)$|^(MSN|Yahoo|Yahoo [A-Z][a-z]+|AOL|Flipboard|NewsBreak|Wisevoter|PR Newswire|GlobeNewswire|Business Wire|ACCESSWIRE|EIN Presswire|MarketWatch|Benzinga)$"
   },
-  {
-   "q": "\"đạo diễn hình ảnh\" phim",
-   "lang": "vi"
-  },
-  {
-   "q": "\"directeur de la photographie\"",
-   "lang": "fr"
-  },
-  {
-   "q": "\"chef opérateur\" cinéma",
-   "lang": "fr"
-  },
-  {
-   "q": "\"director de fotografía\" entrevista",
-   "lang": "es"
-  },
-  {
-   "q": "\"directora de fotografía\"",
-   "lang": "es"
-  },
-  {
-   "q": "\"diretor de fotografia\" filme",
-   "lang": "pt"
-  },
-  {
-   "q": "\"direttore della fotografia\"",
-   "lang": "it"
-  },
-  {
-   "q": "Kameramann Film Interview",
-   "lang": "de"
-  },
-  {
-   "q": "\"operator filmowy\" OR \"autor zdjęć\"",
-   "lang": "pl"
-  },
-  {
-   "q": "оператор-постановщик фильма",
-   "lang": "ru"
-  },
-  {
-   "q": "촬영감독 인터뷰",
-   "lang": "ko"
-  },
-  {
-   "q": "촬영감독 영화",
-   "lang": "ko"
-  },
-  {
-   "q": "撮影監督 インタビュー",
-   "lang": "ja"
-  },
-  {
-   "q": "攝影指導 電影",
-   "lang": "zh-TW"
-  },
-  {
-   "q": "摄影指导 电影 专访",
-   "lang": "zh-CN"
-  },
-  {
-   "q": "\"görüntü yönetmeni\" film",
-   "lang": "tr"
-  },
-  {
-   "q": "ผู้กำกับภาพ ภาพยนตร์",
-   "lang": "th"
-  },
-  {
-   "q": "sinematografer film",
-   "lang": "id"
-  },
-  {
-   "q": "\"مدير التصوير\" فيلم",
-   "lang": "ar"
-  },
-  {
-   "q": "cinematographer interview",
-   "lang": "en-IN"
-  },
-  {
-   "q": "cinematographer interview",
-   "lang": "en-GB"
+  "general": [
+    "cinematographer interview",
+    "director of photography interview",
+    "cinematography podcast",
+    "cinematographer masterclass",
+    "cinematographer behind the scenes",
+    "cinematographer on shooting",
+    "cinematographer lighting approach",
+    "shot on film cinematographer",
+    "\"ASC\" cinematographer",
+    "\"BSC\" cinematographer",
+    "Camerimage cinematographer",
+    "American Cinematographer magazine",
+    "cinematographer to shoot new film",
+    "cinematographer joins film",
+    "Emmy cinematography",
+    "Oscar cinematography nominee",
+    "IMAX cinematographer",
+    "cinematographer camera lenses",
+    "cinematographer documentary interview",
+    "cinematographer series interview"
+  ],
+  "native": [
+    {
+      "q": "\"đạo diễn hình ảnh\"",
+      "lang": "vi"
+    },
+    {
+      "q": "\"đạo diễn hình ảnh\" phim",
+      "lang": "vi"
+    },
+    {
+      "q": "\"directeur de la photographie\"",
+      "lang": "fr"
+    },
+    {
+      "q": "\"chef opérateur\" cinéma",
+      "lang": "fr"
+    },
+    {
+      "q": "\"director de fotografía\" entrevista",
+      "lang": "es"
+    },
+    {
+      "q": "\"directora de fotografía\"",
+      "lang": "es"
+    },
+    {
+      "q": "\"diretor de fotografia\" filme",
+      "lang": "pt"
+    },
+    {
+      "q": "\"direttore della fotografia\"",
+      "lang": "it"
+    },
+    {
+      "q": "Kameramann Film Interview",
+      "lang": "de"
+    },
+    {
+      "q": "\"operator filmowy\" OR \"autor zdjęć\"",
+      "lang": "pl"
+    },
+    {
+      "q": "оператор-постановщик фильма",
+      "lang": "ru"
+    },
+    {
+      "q": "촬영감독 인터뷰",
+      "lang": "ko"
+    },
+    {
+      "q": "촬영감독 영화",
+      "lang": "ko"
+    },
+    {
+      "q": "撮影監督 インタビュー",
+      "lang": "ja"
+    },
+    {
+      "q": "攝影指導 電影",
+      "lang": "zh-TW"
+    },
+    {
+      "q": "摄影指导 电影 专访",
+      "lang": "zh-CN"
+    },
+    {
+      "q": "\"görüntü yönetmeni\" film",
+      "lang": "tr"
+    },
+    {
+      "q": "ผู้กำกับภาพ ภาพยนตร์",
+      "lang": "th"
+    },
+    {
+      "q": "sinematografer film",
+      "lang": "id"
+    },
+    {
+      "q": "\"مدير التصوير\" فيلم",
+      "lang": "ar"
+    },
+    {
+      "q": "cinematographer interview",
+      "lang": "en-IN"
+    },
+    {
+      "q": "cinematographer interview",
+      "lang": "en-GB"
+    }
+  ],
+  "feeds": [
+    {
+      "id": "british-cinematographer",
+      "name": "British Cinematographer",
+      "url": "https://britishcinematographer.co.uk/feed/",
+      "type": "craft",
+      "lang": "en"
+    },
+    {
+      "id": "cinematography-world",
+      "name": "Cinematography World",
+      "url": "https://www.cinematography.world/feed/",
+      "type": "craft",
+      "lang": "en"
+    },
+    {
+      "id": "normal-exposure",
+      "name": "Normal Exposure (Richard Crudo, ASC)",
+      "url": "https://normalexposure.com/feed/",
+      "type": "craft",
+      "lang": "en",
+      "core": true
+    },
+    {
+      "id": "filmmaker-iq",
+      "name": "Filmmaker IQ",
+      "url": "https://filmmakeriq.com/feed/",
+      "type": "craft",
+      "lang": "en"
+    },
+    {
+      "id": "cinematography-com-news",
+      "name": "Cinematography.com: Cinematography News",
+      "url": "https://cinematography.com/index.php?/forum/42-cinematography-news.xml/",
+      "type": "craft",
+      "lang": "en",
+      "core": true
+    },
+    {
+      "id": "cinematography-com-films",
+      "name": "Cinematography.com: Cinematographers and Their Films",
+      "url": "https://cinematography.com/index.php?/forum/3-cinematographers-and-their-films.xml/",
+      "type": "craft",
+      "lang": "en",
+      "core": true
+    },
+    {
+      "id": "cinematography-com-lighting",
+      "name": "Cinematography.com: Lighting, Gaffing & Gear",
+      "url": "https://cinematography.com/index.php?/forum/4-lighting-gaffing-gear.xml/",
+      "type": "craft",
+      "lang": "en",
+      "core": true
+    },
+    {
+      "id": "cinematography-com-onscreen",
+      "name": "Cinematography.com: On Screen, Reviews & Observations",
+      "url": "https://cinematography.com/index.php?/forum/11-on-screen-reviews-observations.xml/",
+      "type": "craft",
+      "lang": "en",
+      "core": true
+    },
+    {
+      "id": "the-credits",
+      "name": "The Credits (MPA)",
+      "url": "https://www.motionpictures.org/feed/",
+      "type": "film",
+      "lang": "en"
+    },
+    {
+      "id": "filmmaker-magazine",
+      "name": "Filmmaker Magazine",
+      "url": "https://filmmakermagazine.com/feed/",
+      "type": "film",
+      "lang": "en"
+    },
+    {
+      "id": "no-film-school",
+      "name": "No Film School",
+      "url": "https://nofilmschool.com/feeds/feed.rss",
+      "alt": [
+        "https://nofilmschool.com/rss.xml"
+      ],
+      "type": "film",
+      "lang": "en"
+    },
+    {
+      "id": "noam-kroll",
+      "name": "Noam Kroll",
+      "url": "https://noamkroll.com/feed/",
+      "type": "film",
+      "lang": "en"
+    },
+    {
+      "id": "studiobinder",
+      "name": "StudioBinder",
+      "url": "https://www.studiobinder.com/feed/",
+      "type": "film",
+      "lang": "en"
+    },
+    {
+      "id": "high-on-films",
+      "name": "High On Films",
+      "url": "https://www.highonfilms.com/feed/",
+      "type": "film",
+      "lang": "en"
+    },
+    {
+      "id": "below-the-line",
+      "name": "Below the Line",
+      "url": "https://www.btlnews.com/feed/",
+      "type": "film",
+      "lang": "en"
+    },
+    {
+      "id": "indiewire",
+      "name": "IndieWire",
+      "url": "https://www.indiewire.com/feed/",
+      "type": "film",
+      "lang": "en"
+    },
+    {
+      "id": "variety-artisans",
+      "name": "Variety Artisans",
+      "url": "https://variety.com/v/artisans/feed/",
+      "alt": [
+        "https://variety.com/feed/"
+      ],
+      "type": "film",
+      "lang": "en"
+    },
+    {
+      "id": "deadline",
+      "name": "Deadline",
+      "url": "https://deadline.com/feed/",
+      "type": "film",
+      "lang": "en"
+    },
+    {
+      "id": "hollywood-reporter",
+      "name": "The Hollywood Reporter",
+      "url": "https://www.hollywoodreporter.com/feed/",
+      "type": "film",
+      "lang": "en"
+    },
+    {
+      "id": "the-film-stage",
+      "name": "The Film Stage",
+      "url": "https://thefilmstage.com/feed/",
+      "type": "film",
+      "lang": "en"
+    },
+    {
+      "id": "moviemaker",
+      "name": "MovieMaker",
+      "url": "https://www.moviemaker.com/feed/",
+      "type": "film",
+      "lang": "en"
+    },
+    {
+      "id": "cined",
+      "name": "CineD",
+      "url": "https://www.cined.com/feed/",
+      "type": "tech",
+      "lang": "en"
+    },
+    {
+      "id": "fdtimes",
+      "name": "Film and Digital Times",
+      "url": "https://www.fdtimes.com/feed/",
+      "type": "tech",
+      "core": true,
+      "lang": "en"
+    },
+    {
+      "id": "newsshooter",
+      "name": "Newsshooter",
+      "url": "https://www.newsshooter.com/feed/",
+      "type": "tech",
+      "lang": "en"
+    },
+    {
+      "id": "ymcinema",
+      "name": "Y.M.Cinema Magazine",
+      "url": "https://ymcinema.com/feed/",
+      "type": "tech",
+      "lang": "en"
+    },
+    {
+      "id": "provideo-coalition",
+      "name": "ProVideo Coalition",
+      "url": "https://www.provideocoalition.com/feed/",
+      "type": "film",
+      "lang": "en"
+    },
+    {
+      "id": "red-shark-news",
+      "name": "Red Shark News",
+      "url": "https://www.redsharknews.com/rss.xml",
+      "type": "tech",
+      "lang": "en"
+    },
+    {
+      "id": "lensrentals",
+      "name": "Lensrentals Blog",
+      "url": "https://www.lensrentals.com/blog/feed.xml",
+      "type": "tech",
+      "lang": "en"
+    },
+    {
+      "id": "postperspective",
+      "name": "postPerspective",
+      "url": "https://postperspective.com/feed/",
+      "type": "film",
+      "lang": "en"
+    },
+    {
+      "id": "csc",
+      "name": "Canadian Society of Cinematographers",
+      "url": "https://csc.ca/feed/",
+      "type": "craft",
+      "core": true
+    },
+    {
+      "id": "filmmakers-academy",
+      "name": "Filmmakers Academy",
+      "url": "https://www.filmmakersacademy.com/feed/",
+      "type": "craft"
+    },
+    {
+      "id": "mubi-notebook",
+      "name": "MUBI Notebook",
+      "url": "https://mubi.com/notebook/posts.atom",
+      "type": "film"
+    },
+    {
+      "id": "rogerebert",
+      "name": "RogerEbert.com",
+      "url": "https://www.rogerebert.com/feed",
+      "type": "film"
+    },
+    {
+      "id": "asc-vimeo",
+      "name": "American Cinematographer (Vimeo)",
+      "url": "https://vimeo.com/user50567664/videos/rss",
+      "type": "craft",
+      "media": "video",
+      "core": true
+    },
+    {
+      "id": "variety",
+      "name": "Variety",
+      "url": "https://variety.com/feed/",
+      "type": "film",
+      "lang": "en"
+    },
+    {
+      "id": "the-ankler",
+      "name": "The Ankler",
+      "url": "https://theankler.com/feed/",
+      "type": "film",
+      "lang": "en"
+    },
+    {
+      "id": "bfi-sight-and-sound",
+      "name": "Sight and Sound (BFI)",
+      "url": "https://www.bfi.org.uk/rss-feed",
+      "type": "film",
+      "lang": "en"
+    },
+    {
+      "id": "film-comment",
+      "name": "Film Comment",
+      "url": "https://www.filmcomment.com/feed/",
+      "type": "film",
+      "lang": "en"
+    },
+    {
+      "id": "rotten-tomatoes",
+      "name": "Rotten Tomatoes (editorial)",
+      "url": "https://editorial.rottentomatoes.com/feed/",
+      "type": "film",
+      "lang": "en"
+    },
+    {
+      "id": "icg-magazine",
+      "name": "ICG Magazine (Local 600)",
+      "url": "https://www.icgmagazine.com/web/feed/",
+      "type": "craft",
+      "lang": "en"
+    },
+    {
+      "id": "frameio-insider",
+      "name": "Frame.io Insider",
+      "url": "https://blog.frame.io/feed/",
+      "type": "film",
+      "lang": "en"
+    },
+    {
+      "id": "production-designers-collective",
+      "name": "Production Designers Collective",
+      "url": "https://www.productiondesignerscollective.org/feed/",
+      "type": "film",
+      "lang": "en"
+    },
+    {
+      "id": "a-sound-effect",
+      "name": "A Sound Effect",
+      "url": "https://www.asoundeffect.com/feed/",
+      "type": "film",
+      "lang": "en"
+    },
+    {
+      "id": "befores-afters",
+      "name": "befores & afters",
+      "url": "https://beforesandafters.com/feed/",
+      "type": "film",
+      "lang": "en"
+    },
+    {
+      "id": "fxguide",
+      "name": "fxguide",
+      "url": "https://www.fxguide.com/feed/",
+      "type": "film",
+      "lang": "en"
+    },
+    {
+      "id": "awardswatch",
+      "name": "AwardsWatch",
+      "url": "https://awardswatch.com/feed/",
+      "type": "film",
+      "lang": "en"
+    },
+    {
+      "id": "fangoria",
+      "name": "Fangoria",
+      "url": "https://www.fangoria.com/feed/",
+      "type": "film",
+      "lang": "en"
+    },
+    {
+      "id": "slashfilm",
+      "name": "/Film (SlashFilm)",
+      "url": "https://www.slashfilm.com/feed/",
+      "type": "film",
+      "lang": "en"
+    },
+    {
+      "id": "texas-observer",
+      "name": "Texas Observer (film)",
+      "url": "https://www.texasobserver.org/feed/",
+      "type": "film",
+      "lang": "en"
+    },
+    {
+      "id": "variety-asia",
+      "name": "Variety Asia",
+      "url": "https://variety.com/c/global/asia/feed/",
+      "type": "film",
+      "lang": "en"
+    },
+    {
+      "id": "thr-asia",
+      "name": "The Hollywood Reporter Asia",
+      "url": "https://www.hollywoodreporter.com/t/asia/feed/",
+      "type": "film",
+      "lang": "en"
+    },
+    {
+      "id": "variety-global",
+      "name": "Variety Global",
+      "url": "https://variety.com/c/global/feed/",
+      "type": "film",
+      "lang": "en"
+    },
+    {
+      "id": "screenanarchy",
+      "name": "ScreenAnarchy",
+      "url": "http://feeds.screenanarchy.com/sa-everything",
+      "type": "film",
+      "lang": "en"
+    },
+    {
+      "id": "cinema-escapist",
+      "name": "Cinema Escapist",
+      "url": "https://www.cinemaescapist.com/feed/",
+      "type": "film",
+      "lang": "en"
+    },
+    {
+      "id": "the-hindu-movies",
+      "name": "The Hindu (Movies)",
+      "url": "https://www.thehindu.com/entertainment/movies/feeder/default.rss",
+      "type": "film",
+      "lang": "en"
+    },
+    {
+      "id": "rappler-movies",
+      "name": "Rappler (Movies)",
+      "url": "https://www.rappler.com/entertainment/movies/feed/",
+      "type": "film",
+      "lang": "en"
+    },
+    {
+      "id": "eiga-com",
+      "name": "Eiga.com",
+      "url": "https://feeds.eiga.com/eiga_news.xml",
+      "type": "film",
+      "lang": "ja"
+    },
+    {
+      "id": "asian-film-awards",
+      "name": "Asian Film Awards Academy",
+      "url": "https://www.afa-academy.com/feed/",
+      "type": "film",
+      "lang": "en"
+    },
+    {
+      "id": "apsa",
+      "name": "Asia Pacific Screen Awards",
+      "url": "https://www.asiapacificscreenawards.com/feed",
+      "type": "film",
+      "lang": "en"
+    }
+  ],
+  "siteSearches": [
+    {
+      "name": "American Cinematographer (theasc.com)",
+      "site": "theasc.com",
+      "days": 30,
+      "type": "craft",
+      "core": true
+    },
+    {
+      "name": "Asian Movie Pulse",
+      "site": "asianmoviepulse.com",
+      "days": 30,
+      "type": "film"
+    },
+    {
+      "name": "Screen Daily",
+      "site": "screendaily.com",
+      "days": 30,
+      "type": "film"
+    },
+    {
+      "name": "Little White Lies",
+      "site": "lwlies.com",
+      "days": 30,
+      "type": "film"
+    },
+    {
+      "name": "Definition Magazine",
+      "site": "definitionmagazine.com",
+      "days": 30,
+      "type": "film"
+    },
+    {
+      "name": "Camerimage",
+      "site": "camerimage.pl",
+      "days": 30,
+      "type": "craft"
+    },
+    {
+      "name": "AFC (France)",
+      "site": "afcinema.com",
+      "days": 30,
+      "type": "craft",
+      "core": true
+    },
+    {
+      "name": "Cineuropa",
+      "site": "cineuropa.org",
+      "days": 30,
+      "type": "film"
+    },
+    {
+      "name": "Senses of Cinema",
+      "site": "sensesofcinema.com",
+      "days": 30,
+      "type": "film"
+    },
+    {
+      "name": "The Criterion Collection – Current",
+      "site": "criterion.com",
+      "days": 30,
+      "type": "film"
+    },
+    {
+      "name": "Cahiers du Cinéma",
+      "site": "cahiersducinema.com",
+      "days": 30,
+      "type": "film",
+      "lang": "fr"
+    },
+    {
+      "name": "Reverse Shot",
+      "site": "reverseshot.org",
+      "days": 30,
+      "type": "film"
+    },
+    {
+      "name": "Boxoffice Pro",
+      "site": "boxofficepro.com",
+      "days": 30,
+      "type": "film"
+    },
+    {
+      "name": "The Numbers",
+      "site": "the-numbers.com",
+      "days": 30,
+      "type": "film"
+    },
+    {
+      "name": "Box Office Vietnam",
+      "site": "boxofficevietnam.com",
+      "days": 30,
+      "type": "film",
+      "lang": "vi"
+    },
+    {
+      "name": "CinemaEditor (ACE)",
+      "site": "cinemaeditormagazine.com",
+      "days": 30,
+      "type": "film"
+    },
+    {
+      "name": "Perspective (ADG)",
+      "site": "adg.org",
+      "days": 30,
+      "type": "film"
+    },
+    {
+      "name": "Set Decor (SDSA)",
+      "site": "setdecor.com",
+      "days": 30,
+      "type": "film"
+    },
+    {
+      "name": "Art Departmental",
+      "site": "artdepartmental.com",
+      "days": 30,
+      "type": "film"
+    },
+    {
+      "name": "Interiors Journal",
+      "site": "interiorsjournal.com",
+      "days": 30,
+      "type": "film"
+    },
+    {
+      "name": "Phantasmag",
+      "site": "phantasmag.com",
+      "days": 30,
+      "type": "film"
+    },
+    {
+      "name": "Entertainment Weekly",
+      "site": "ew.com",
+      "days": 14,
+      "type": "film"
+    },
+    {
+      "name": "HanCinema",
+      "site": "hancinema.net",
+      "days": 30,
+      "type": "film"
+    },
+    {
+      "name": "Film Companion",
+      "site": "filmcompanion.in",
+      "days": 30,
+      "type": "film"
+    },
+    {
+      "name": "Cine21",
+      "site": "cine21.com",
+      "days": 30,
+      "type": "film",
+      "lang": "ko"
+    },
+    {
+      "name": "Film Business Asia",
+      "site": "filmbusinessasia.com",
+      "days": 30,
+      "type": "film"
+    }
+  ],
+  "techQueries": [
+    "cinema camera announced",
+    "cine lens announced",
+    "anamorphic lens",
+    "ARRI ALEXA",
+    "Sony VENICE",
+    "RED V-RAPTOR",
+    "Blackmagic URSA Cine",
+    "Kodak motion picture film",
+    "virtual production LED volume",
+    "Aputure OR Nanlux OR Creamsource OR \"ARRI Orbiter\" lighting"
+  ],
+  "podcasts": [
+    {
+      "id": "team-deakins",
+      "name": "Team Deakins",
+      "find": "Team Deakins",
+      "match": "deakins",
+      "priority": true,
+      "firstTake": 30,
+      "core": true
+    },
+    {
+      "id": "cinematography-podcast",
+      "name": "The Cinematography Podcast",
+      "find": "The Cinematography Podcast",
+      "match": "cinematography podcast",
+      "firstTake": 8,
+      "core": true
+    },
+    {
+      "id": "wandering-dp",
+      "name": "The Wandering DP Podcast",
+      "find": "Wandering DP",
+      "match": "wandering dp",
+      "firstTake": 5,
+      "core": true
+    },
+    {
+      "id": "frame-and-reference",
+      "name": "Frame & Reference Podcast",
+      "feedUrl": "https://anchor.fm/s/47fcdbe4/podcast/rss",
+      "firstTake": 5,
+      "core": true
+    },
+    {
+      "id": "go-creative-show",
+      "name": "Go Creative Show",
+      "feedUrl": "https://rss.libsyn.com/shows/37796/destinations/102983.xml",
+      "firstTake": 5
+    },
+    {
+      "id": "the-kodakery",
+      "name": "The Kodakery",
+      "feedUrl": "https://feeds.soundcloud.com/users/soundcloud:users:190739215/sounds.rss",
+      "firstTake": 5,
+      "core": true
+    },
+    {
+      "id": "the-rough-cut",
+      "name": "The Rough Cut (Matt Feury)",
+      "feedUrl": "https://rss.libsyn.com/shows/126811/destinations/759218.xml",
+      "firstTake": 3,
+      "type": "film"
+    },
+    {
+      "id": "art-of-the-cut-podcast",
+      "name": "Art of the Cut (Steve Hullfish)",
+      "feedUrl": "https://anchor.fm/s/897a6e9c/podcast/rss",
+      "firstTake": 3,
+      "type": "film"
+    },
+    {
+      "id": "the-offset-podcast",
+      "name": "The Offset Podcast",
+      "feedUrl": "https://feeds.transistor.fm/the-offset-podcast",
+      "firstTake": 3,
+      "type": "film"
+    },
+    {
+      "id": "tonebenders",
+      "name": "Tonebenders",
+      "feedUrl": "https://feeds.soundcloud.com/users/soundcloud:users:100156494/sounds.rss",
+      "firstTake": 3,
+      "type": "film"
+    },
+    {
+      "id": "twenty-thousand-hertz",
+      "name": "Twenty Thousand Hertz",
+      "feedUrl": "https://feed.20k.org",
+      "firstTake": 3,
+      "type": "film"
+    },
+    {
+      "id": "dolby-creator-talks",
+      "name": "Dolby Creator Talks",
+      "feedUrl": "https://feeds.captivate.fm/lgrryfwwqsudbpgecmgsdy/",
+      "firstTake": 3,
+      "type": "film"
+    },
+    {
+      "id": "fxguide-vfx-show",
+      "name": "fxguide: The VFX Show",
+      "feedUrl": "https://www.fxguide.com/category/vfxshow/feed/",
+      "firstTake": 3,
+      "type": "film"
+    },
+    {
+      "id": "befores-afters-podcast",
+      "name": "befores & afters podcast",
+      "feedUrl": "https://rss.libsyn.com/shows/428781/destinations/3572073.xml",
+      "firstTake": 3,
+      "type": "film"
+    },
+    {
+      "id": "decorating-the-set",
+      "name": "Decorating the Set",
+      "feedUrl": "https://podclubhouse.com/category/decorating-the-set/feed/",
+      "firstTake": 3,
+      "type": "film"
+    },
+    {
+      "id": "dga-directors-cut",
+      "name": "The Director's Cut (DGA)",
+      "feedUrl": "https://feed.podbean.com/thedirectorscutadgapodcast/feed.xml",
+      "firstTake": 3,
+      "type": "film"
+    },
+    {
+      "id": "filmmaker-toolkit",
+      "name": "IndieWire's Filmmaker Toolkit",
+      "feedUrl": "https://feeds.megaphone.fm/PMC3965722282",
+      "firstTake": 3,
+      "type": "film"
+    },
+    {
+      "id": "scriptnotes",
+      "name": "Scriptnotes",
+      "feedUrl": "https://rss.libsyn.com/shows/44610/destinations/143783.xml",
+      "firstTake": 3,
+      "type": "film"
+    },
+    {
+      "id": "film-comment-podcast",
+      "name": "The Film Comment Podcast",
+      "feedUrl": "https://feeds.transistor.fm/the-film-comment-podcast",
+      "firstTake": 3,
+      "type": "film"
+    },
+    {
+      "id": "mubi-podcast",
+      "name": "MUBI Podcast",
+      "feedUrl": "https://rss.buzzsprout.com/1788738.rss",
+      "firstTake": 3,
+      "type": "film"
+    }
+  ],
+  "podcastDiscovery": [
+    "cinematography",
+    "cinematographer",
+    "director of photography",
+    "cinematography podcast",
+    "camera department"
+  ],
+  "itunesTerms": [
+    "cinematographer",
+    "cinematography",
+    "director of photography",
+    "cinematographer interview"
+  ],
+  "youtube": [
+    {
+      "id": "yt-teamdeakins",
+      "filter": "all",
+      "channelId": "UCgZLGAW5xK5uuuPHOiFX0AA",
+      "name": "Team Deakins",
+      "core": true
+    },
+    {
+      "id": "yt-in-depth-cine",
+      "handle": "InDepthCine",
+      "filter": "all",
+      "note": "Secondary analysis",
+      "channelId": "UCUodELQsFwF8dq0X-bK9FQQ",
+      "core": true
+    },
+    {
+      "id": "yt-wandering-dp",
+      "handle": "WanderingDP",
+      "filter": "all",
+      "channelId": "UCp11sn-DcMSHl8KE1cqwn6w",
+      "core": true
+    },
+    {
+      "id": "yt-cinematography-database",
+      "handle": "CinematographyDatabase",
+      "filter": "all",
+      "channelId": "UCnw2-4hXY26-W2w9Ja9GBvw",
+      "core": true
+    },
+    {
+      "id": "yt-arri",
+      "handle": "ARRIChannel",
+      "filter": "all",
+      "channelId": "UCtdsiPRhmJoOrhvnFOyVxeQ"
+    },
+    {
+      "id": "yt-panavision",
+      "handle": "Panavision",
+      "filter": "all",
+      "channelId": "UCjjsTTWiWbeZGbbxqI0ExVw"
+    },
+    {
+      "id": "yt-kodak-film",
+      "filter": "tech",
+      "channelId": "UCbxEq4HrFy8F9CyrUiXPAMw",
+      "name": "Kodak Motion Picture Film"
+    },
+    {
+      "id": "yt-red",
+      "handle": "REDDigitalCinema",
+      "filter": "tech",
+      "channelId": "UCbgqb0ODUGP0APcPGVxh-fg"
+    },
+    {
+      "id": "yt-no-film-school",
+      "handle": "nofilmschool",
+      "filter": "kw",
+      "channelId": "UCM2FoYtC-2PQzMr_gDfQnHg"
+    },
+    {
+      "id": "yt-studiobinder",
+      "handle": "StudioBinder",
+      "filter": "kw",
+      "note": "Secondary analysis",
+      "channelId": "UCUFoQUaVRt3MVFxqwPUMLCQ"
+    },
+    {
+      "id": "yt-bafta",
+      "handle": "BAFTA",
+      "filter": "kw",
+      "channelId": "UCtggghgcffr7-OSjiRXRM3Q"
+    },
+    {
+      "id": "yt-oscars",
+      "handle": "Oscars",
+      "filter": "kw",
+      "channelId": "UCb-vZWBeWA5Q2818JmmJiqQ"
+    },
+    {
+      "id": "yt-indiewire",
+      "handle": "IndieWire",
+      "filter": "kw",
+      "channelId": "UCtHwCi9Em8nWcpyF4z3aTNw"
+    },
+    {
+      "id": "yt-variety",
+      "handle": "Variety",
+      "filter": "kw",
+      "channelId": "UCgRQHK8Ttr1j9xCEpCAlgbQ"
+    },
+    {
+      "id": "yt-criterion",
+      "handle": "CriterionCollection",
+      "filter": "kw",
+      "channelId": "UCAP57cF-FSjJKzzXg7ntPlQ"
+    },
+    {
+      "id": "yt-camerimage-festival",
+      "filter": "all",
+      "channelId": "UCxsw14nfYCL_R5UyFfxM0vw",
+      "name": "Camerimage Festival"
+    },
+    {
+      "id": "yt-cooke-optics",
+      "filter": "all",
+      "channelId": "UC-Ya9gBlwOhRwtloTn1hvbA",
+      "name": "Cooke Optics",
+      "core": true
+    },
+    {
+      "id": "yt-asc",
+      "handle": "AmericanCinematographer",
+      "channelId": "UCFjhAJXEcQBAcQIRhGUyCAA",
+      "filter": "all",
+      "core": true
+    },
+    {
+      "id": "yt-british-cinematographer",
+      "handle": "britishcinematographer",
+      "filter": "all",
+      "channelId": "UC2dFrVTC9HlB_8LkpE6ylVQ"
+    },
+    {
+      "id": "yt-frame-reference-podcast",
+      "name": "Frame & Reference Podcast",
+      "channelId": "UCc6dGx5Q0XE3sCsYUMEDHNw",
+      "filter": "all",
+      "core": true
+    },
+    {
+      "id": "yt-british-society-of-cinematographers",
+      "name": "British Society of Cinematographers",
+      "channelId": "UChASipfZY4MVjkBPP_rb9sg",
+      "filter": "all",
+      "core": true
+    },
+    {
+      "id": "yt-cinematographers-on-cinematography",
+      "name": "Cinematographers on cinematography",
+      "channelId": "UC9fMI3sZlWPGfJGcKTBtokg",
+      "filter": "all",
+      "core": true
+    },
+    {
+      "id": "yt-filmmakers-academy",
+      "name": "Filmmakers Academy",
+      "channelId": "UCjHg96xQd03z-xXgMBRwYzw",
+      "filter": "all"
+    },
+    {
+      "id": "yt-gaffer-gear",
+      "name": "Gaffer & Gear",
+      "channelId": "UCOgN351K45vTrozaadFPXlA",
+      "filter": "all",
+      "core": true
+    },
+    {
+      "id": "yt-meet-the-gaffer",
+      "name": "Meet The Gaffer",
+      "channelId": "UCt7_XcAZ6vyc0j55qWDrjZQ",
+      "filter": "all",
+      "core": true
+    },
+    {
+      "id": "yt-crafttruck",
+      "name": "crafttruck",
+      "channelId": "UCsr8UlbVxExyVA6DUDl3iqw",
+      "filter": "all",
+      "core": true
+    },
+    {
+      "id": "yt-grip-tips",
+      "name": "Grip Tips",
+      "channelId": "UC6xliqRXcbqk6vU_GxaITQQ",
+      "filter": "all",
+      "core": true
+    },
+    {
+      "id": "yt-cullen-kelly",
+      "name": "Cullen Kelly",
+      "channelId": "UCHZD22Eei2KX8wpJUzk0Bxg",
+      "filter": "all",
+      "core": true
+    },
+    {
+      "id": "yt-the-film-look",
+      "name": "The Film Look",
+      "channelId": "UCG8T8xZYuuiSxa5mOHz2Q2g",
+      "filter": "all",
+      "core": true
+    },
+    {
+      "id": "yt-media-division",
+      "name": "Media Division",
+      "channelId": "UCPf67c3vUrFlNOERwjHyR2w",
+      "filter": "all"
+    },
+    {
+      "id": "yt-filmmaker-iq",
+      "name": "Filmmaker IQ",
+      "channelId": "UCSFAYalJ2Q7Tm_WmLgetmeg",
+      "filter": "all"
+    },
+    {
+      "id": "yt-dp-30-the-oral-history-of-hollywood",
+      "name": "DP/30: The Oral History Of Hollywood",
+      "channelId": "UCJa04c1KoMuti02B5Ji38kQ",
+      "filter": "kw"
+    },
+    {
+      "id": "yt-go-creative-show",
+      "name": "Go Creative Show",
+      "channelId": "UCkT176vXYpP58e2BVNOPfrg",
+      "filter": "kw"
+    },
+    {
+      "id": "yt-wolfcrow",
+      "name": "wolfcrow",
+      "channelId": "UC7gBcKzHKc0oOR5-XiWdlFQ",
+      "filter": "tech"
+    },
+    {
+      "id": "yt-hollywood-camera-work",
+      "name": "Hollywood Camera Work",
+      "channelId": "UCN8bm47tM6_ztCTu1WlRvlw",
+      "filter": "kw"
+    },
+    {
+      "id": "yt-aputure",
+      "name": "Aputure",
+      "channelId": "UCc0D1yh3TGE8dJSLm9VmEdg",
+      "filter": "all"
+    },
+    {
+      "id": "yt-cined",
+      "name": "CineD",
+      "channelId": "UCNz7Bd4cOw7f19Sz6nQjZNQ",
+      "filter": "tech"
+    },
+    {
+      "id": "yt-tom-antos",
+      "name": "Tom Antos",
+      "channelId": "UC7Q3kTW31Zey79mrYaB6Pug",
+      "filter": "tech"
+    },
+    {
+      "id": "yt-colour-training",
+      "name": "Colour Training Channel",
+      "channelId": "UCTeqYOk-oCft9xEAyKr9dPA",
+      "filter": "all",
+      "core": true
+    },
+    {
+      "id": "yt-lens-addiction",
+      "name": "Lens Addiction",
+      "channelId": "UCl2aDfUI_jDw8DNR9BVxGkw",
+      "filter": "all",
+      "core": true
+    },
+    {
+      "id": "yt-lux-lighting",
+      "name": "Lux Lighting",
+      "channelId": "UCnB9nIMch7Yly8Kebwm7u9w",
+      "filter": "all",
+      "core": true
+    },
+    {
+      "id": "yt-epic-light-media",
+      "name": "Epic Light Media",
+      "channelId": "UCeO18n9AxKQS0BQfL6AamQw",
+      "filter": "all",
+      "core": true
+    },
+    {
+      "id": "yt-potato-jet",
+      "name": "Potato Jet",
+      "channelId": "UCNJe8uQhM2G4jJFRWiM89Wg",
+      "filter": "tech"
+    },
+    {
+      "id": "yt-full-time-filmmaker",
+      "name": "Full Time Filmmaker",
+      "channelId": "UCw9zJ3qnebPPGsutiEAvu5Q",
+      "filter": "tech"
+    },
+    {
+      "id": "yt-lee-filters",
+      "name": "LEE Filters",
+      "channelId": "UCnpkaQjKtWwrmUO0tTi6nkA",
+      "filter": "tech"
+    },
+    {
+      "id": "yt-matthews-studio-equipment",
+      "name": "Matthews Studio Equipment",
+      "channelId": "UChaTdLML44GpUrE31m5A9qQ",
+      "filter": "tech"
+    },
+    {
+      "id": "yt-sharegrid",
+      "name": "ShareGrid",
+      "channelId": "UCgV58jUJM2H7NprdO5118tQ",
+      "filter": "tech"
+    },
+    {
+      "id": "yt-directors-guild-of-america",
+      "name": "Directors Guild of America",
+      "channelId": "UCtN09-o2yfJyo0QcaHzVvNg",
+      "filter": "kw"
+    },
+    {
+      "id": "yt-bafta-guru",
+      "name": "BAFTA Guru",
+      "channelId": "UC-IxEJXZh_SrU8SHz41-dZQ",
+      "filter": "kw"
+    },
+    {
+      "id": "yt-nerdwriter1",
+      "name": "Nerdwriter1",
+      "channelId": "UCJkMlOu7faDgqh4PfzbpLdg",
+      "filter": "kw"
+    },
+    {
+      "id": "yt-thomas-flight",
+      "name": "Thomas Flight",
+      "channelId": "UCUyvQV2JsICeLZP4c_h40kA",
+      "filter": "kw"
+    },
+    {
+      "id": "yt-film-riot",
+      "name": "Film Riot",
+      "channelId": "UC6P24bhhCmMPOcujA9PKPTA",
+      "filter": "tech"
+    },
+    {
+      "id": "yt-thr",
+      "name": "The Hollywood Reporter",
+      "channelId": "UCZ8Sxmkweh65HetaZfR8YuA",
+      "filter": "kw"
+    },
+    {
+      "id": "yt-deadline",
+      "name": "Deadline Hollywood",
+      "channelId": "UC0fTbhgouDMneMzSluKaXAA",
+      "filter": "kw"
+    },
+    {
+      "id": "yt-vanity-fair",
+      "name": "Vanity Fair",
+      "channelId": "UCIsbLox_y9dCIMLd8tdC6qg",
+      "filter": "kw"
+    },
+    {
+      "id": "yt-directors-cut",
+      "name": "The Director's Cut (DGA podcast)",
+      "channelId": "UCjQTkqdSMJxBBXnjKGqwcHg",
+      "filter": "kw"
+    },
+    {
+      "id": "yt-film-roundtable",
+      "name": "Film Roundtable",
+      "channelId": "UCG_rD-lN-l7Bzxklqg8I9rQ",
+      "filter": "kw"
+    },
+    {
+      "id": "yt-dvdfilmbonus",
+      "name": "DVDFilmBonus",
+      "channelId": "UCFT_CAnc_fXBlxWBT4minsw",
+      "filter": "kw"
+    },
+    {
+      "id": "yt-filmisnow",
+      "name": "FilmIsNow Epic Movie Zone",
+      "channelId": "UCmQynT5NWU3Vsa9t0OGUhcA",
+      "filter": "kw",
+      "film": false
+    },
+    {
+      "id": "yt-behind-the-curtain",
+      "name": "Behind the Curtain",
+      "channelId": "UC3osNjJeuDdvyALIEP-nh0g",
+      "filter": "kw"
+    },
+    {
+      "id": "yt-fame-focus",
+      "name": "Fame Focus",
+      "channelId": "UCfzuJecdM0uhX7HfICewt3Q",
+      "filter": "kw"
+    },
+    {
+      "id": "yt-shotdeck",
+      "name": "ShotDeck",
+      "channelId": "UC4Cg2HGoEwe2rYhYXjU-0qw",
+      "filter": "all",
+      "core": true
+    },
+    {
+      "id": "yt-learnfrommasters",
+      "name": "LearnFromMasters",
+      "channelId": "UCWjLl5TDZqMZimHbHXk0Wpg",
+      "filter": "kw"
+    },
+    {
+      "id": "yt-american-cinematheque",
+      "name": "American Cinematheque",
+      "channelId": "UCRvWis6L5YoyEkYcNk0wG8A",
+      "filter": "kw"
+    },
+    {
+      "id": "yt-tiff",
+      "name": "TIFF",
+      "channelId": "UCmUpllWyvJ2eNCbZcNBJb4Q",
+      "filter": "kw"
+    },
+    {
+      "id": "yt-film-independent",
+      "name": "Film Independent",
+      "channelId": "UCZWlScCmjiezyIRAybUgXYQ",
+      "filter": "kw"
+    },
+    {
+      "id": "yt-soc",
+      "name": "Society of Camera Operators",
+      "channelId": "UCd5A3bv3WrHwAZOWJSKv8Mg",
+      "filter": "all",
+      "core": true
+    }
+  ],
+  "approvedFeeds": [],
+  "autoBlock": [
+    "msn.com",
+    "yahoo.com",
+    "news.google.com",
+    "newsbreak.com",
+    "flipboard.com",
+    "ground.news",
+    "dnyuz.com",
+    "digg.com",
+    "headtopics.com",
+    "newsnow.co.uk",
+    "inkl.com",
+    "smartnews.com",
+    "^.*\\.blogspot\\.com$",
+    "^news-?\\d+\\.",
+    "^(m|amp)\\.",
+    "aceshowbiz.com",
+    "latestly.com",
+    "sportschosun.com",
+    "techtimes.com",
+    "pttl.gr",
+    "fstoppers.com"
+  ],
+  "projectQueries": [
+    "\"begins filming\" (site:deadline.com OR site:variety.com OR site:hollywoodreporter.com OR site:screendaily.com OR site:indiewire.com OR site:thewrap.com OR site:cineuropa.org OR site:theplaylist.net)",
+    "\"starts shooting\" (site:deadline.com OR site:variety.com OR site:hollywoodreporter.com OR site:screendaily.com OR site:indiewire.com OR site:thewrap.com OR site:cineuropa.org OR site:theplaylist.net)",
+    "\"begins production\" (site:deadline.com OR site:variety.com OR site:hollywoodreporter.com OR site:screendaily.com OR site:indiewire.com OR site:thewrap.com OR site:cineuropa.org OR site:theplaylist.net)",
+    "\"wraps production\" OR \"wraps filming\" (site:deadline.com OR site:variety.com OR site:hollywoodreporter.com OR site:screendaily.com OR site:indiewire.com OR site:thewrap.com OR site:cineuropa.org OR site:theplaylist.net)",
+    "\"post-production\" director (site:deadline.com OR site:variety.com OR site:hollywoodreporter.com OR site:screendaily.com OR site:indiewire.com OR site:thewrap.com OR site:cineuropa.org OR site:theplaylist.net)",
+    "\"to direct\" (site:deadline.com OR site:variety.com OR site:hollywoodreporter.com OR site:screendaily.com OR site:indiewire.com OR site:thewrap.com OR site:cineuropa.org OR site:theplaylist.net)",
+    "\"next film\" director (site:deadline.com OR site:variety.com OR site:hollywoodreporter.com OR site:screendaily.com OR site:indiewire.com OR site:thewrap.com OR site:cineuropa.org OR site:theplaylist.net)",
+    "\"principal photography\" (site:deadline.com OR site:variety.com OR site:hollywoodreporter.com OR site:screendaily.com OR site:indiewire.com OR site:thewrap.com OR site:cineuropa.org OR site:theplaylist.net)",
+    "cinematographer OR DP \"to shoot\" (site:deadline.com OR site:variety.com OR site:hollywoodreporter.com OR site:screendaily.com OR site:indiewire.com OR site:thewrap.com OR site:cineuropa.org OR site:theplaylist.net)",
+    "\"pre-production\" film (site:deadline.com OR site:variety.com OR site:hollywoodreporter.com OR site:screendaily.com OR site:indiewire.com OR site:thewrap.com OR site:cineuropa.org OR site:theplaylist.net)"
+  ],
+  "contentAware": {
+    "skipFetchDomains": [
+      "nytimes.com",
+      "wsj.com",
+      "ft.com",
+      "theathletic.com",
+      "bloomberg.com",
+      "variety.com",
+      "hollywoodreporter.com",
+      "indiewire.com"
+    ],
+    "maxFetchesPerRun": 25,
+    "concurrency": 4,
+    "timeoutMs": 4000
   }
- ],
- "feeds": [
-  {
-   "id": "british-cinematographer",
-   "name": "British Cinematographer",
-   "url": "https://britishcinematographer.co.uk/feed/",
-   "type": "craft",
-   "lang": "en"
-  },
-  {
-   "id": "cinematography-world",
-   "name": "Cinematography World",
-   "url": "https://www.cinematography.world/feed/",
-   "type": "craft",
-   "lang": "en"
-  },
-  {
-   "id": "normal-exposure",
-   "name": "Normal Exposure (Richard Crudo, ASC)",
-   "url": "https://normalexposure.com/feed/",
-   "type": "craft",
-   "lang": "en",
-   "core": true
-  },
-  {
-   "id": "filmmaker-iq",
-   "name": "Filmmaker IQ",
-   "url": "https://filmmakeriq.com/feed/",
-   "type": "craft",
-   "lang": "en"
-  },
-  {
-   "id": "cinematography-com-news",
-   "name": "Cinematography.com: Cinematography News",
-   "url": "https://cinematography.com/index.php?/forum/42-cinematography-news.xml/",
-   "type": "craft",
-   "lang": "en",
-   "core": true
-  },
-  {
-   "id": "cinematography-com-films",
-   "name": "Cinematography.com: Cinematographers and Their Films",
-   "url": "https://cinematography.com/index.php?/forum/3-cinematographers-and-their-films.xml/",
-   "type": "craft",
-   "lang": "en",
-   "core": true
-  },
-  {
-   "id": "cinematography-com-lighting",
-   "name": "Cinematography.com: Lighting, Gaffing & Gear",
-   "url": "https://cinematography.com/index.php?/forum/4-lighting-gaffing-gear.xml/",
-   "type": "craft",
-   "lang": "en",
-   "core": true
-  },
-  {
-   "id": "cinematography-com-onscreen",
-   "name": "Cinematography.com: On Screen, Reviews & Observations",
-   "url": "https://cinematography.com/index.php?/forum/11-on-screen-reviews-observations.xml/",
-   "type": "craft",
-   "lang": "en",
-   "core": true
-  },
-  {
-   "id": "the-credits",
-   "name": "The Credits (MPA)",
-   "url": "https://www.motionpictures.org/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "filmmaker-magazine",
-   "name": "Filmmaker Magazine",
-   "url": "https://filmmakermagazine.com/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "no-film-school",
-   "name": "No Film School",
-   "url": "https://nofilmschool.com/feeds/feed.rss",
-   "alt": [
-    "https://nofilmschool.com/rss.xml"
-   ],
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "noam-kroll",
-   "name": "Noam Kroll",
-   "url": "https://noamkroll.com/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "studiobinder",
-   "name": "StudioBinder",
-   "url": "https://www.studiobinder.com/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "high-on-films",
-   "name": "High On Films",
-   "url": "https://www.highonfilms.com/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "below-the-line",
-   "name": "Below the Line",
-   "url": "https://www.btlnews.com/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "indiewire",
-   "name": "IndieWire",
-   "url": "https://www.indiewire.com/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "variety-artisans",
-   "name": "Variety Artisans",
-   "url": "https://variety.com/v/artisans/feed/",
-   "alt": [
-    "https://variety.com/feed/"
-   ],
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "deadline",
-   "name": "Deadline",
-   "url": "https://deadline.com/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "hollywood-reporter",
-   "name": "The Hollywood Reporter",
-   "url": "https://www.hollywoodreporter.com/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "the-film-stage",
-   "name": "The Film Stage",
-   "url": "https://thefilmstage.com/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "moviemaker",
-   "name": "MovieMaker",
-   "url": "https://www.moviemaker.com/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "cined",
-   "name": "CineD",
-   "url": "https://www.cined.com/feed/",
-   "type": "tech",
-   "lang": "en"
-  },
-  {
-   "id": "fdtimes",
-   "name": "Film and Digital Times",
-   "url": "https://www.fdtimes.com/feed/",
-   "type": "tech",
-   "core": true,
-   "lang": "en"
-  },
-  {
-   "id": "newsshooter",
-   "name": "Newsshooter",
-   "url": "https://www.newsshooter.com/feed/",
-   "type": "tech",
-   "lang": "en"
-  },
-  {
-   "id": "ymcinema",
-   "name": "Y.M.Cinema Magazine",
-   "url": "https://ymcinema.com/feed/",
-   "type": "tech",
-   "lang": "en"
-  },
-  {
-   "id": "provideo-coalition",
-   "name": "ProVideo Coalition",
-   "url": "https://www.provideocoalition.com/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "red-shark-news",
-   "name": "Red Shark News",
-   "url": "https://www.redsharknews.com/rss.xml",
-   "type": "tech",
-   "lang": "en"
-  },
-  {
-   "id": "lensrentals",
-   "name": "Lensrentals Blog",
-   "url": "https://www.lensrentals.com/blog/feed.xml",
-   "type": "tech",
-   "lang": "en"
-  },
-  {
-   "id": "postperspective",
-   "name": "postPerspective",
-   "url": "https://postperspective.com/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "csc",
-   "name": "Canadian Society of Cinematographers",
-   "url": "https://csc.ca/feed/",
-   "type": "craft",
-   "core": true
-  },
-  {
-   "id": "filmmakers-academy",
-   "name": "Filmmakers Academy",
-   "url": "https://www.filmmakersacademy.com/feed/",
-   "type": "craft"
-  },
-  {
-   "id": "mubi-notebook",
-   "name": "MUBI Notebook",
-   "url": "https://mubi.com/notebook/posts.atom",
-   "type": "film"
-  },
-  {
-   "id": "rogerebert",
-   "name": "RogerEbert.com",
-   "url": "https://www.rogerebert.com/feed",
-   "type": "film"
-  },
-  {
-   "id": "asc-vimeo",
-   "name": "American Cinematographer (Vimeo)",
-   "url": "https://vimeo.com/user50567664/videos/rss",
-   "type": "craft",
-   "media": "video",
-   "core": true
-  },
-  {
-   "id": "variety",
-   "name": "Variety",
-   "url": "https://variety.com/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "the-ankler",
-   "name": "The Ankler",
-   "url": "https://theankler.com/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "bfi-sight-and-sound",
-   "name": "Sight and Sound (BFI)",
-   "url": "https://www.bfi.org.uk/rss-feed",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "film-comment",
-   "name": "Film Comment",
-   "url": "https://www.filmcomment.com/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "rotten-tomatoes",
-   "name": "Rotten Tomatoes (editorial)",
-   "url": "https://editorial.rottentomatoes.com/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "icg-magazine",
-   "name": "ICG Magazine (Local 600)",
-   "url": "https://www.icgmagazine.com/web/feed/",
-   "type": "craft",
-   "lang": "en"
-  },
-  {
-   "id": "frameio-insider",
-   "name": "Frame.io Insider",
-   "url": "https://blog.frame.io/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "production-designers-collective",
-   "name": "Production Designers Collective",
-   "url": "https://www.productiondesignerscollective.org/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "a-sound-effect",
-   "name": "A Sound Effect",
-   "url": "https://www.asoundeffect.com/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "befores-afters",
-   "name": "befores & afters",
-   "url": "https://beforesandafters.com/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "fxguide",
-   "name": "fxguide",
-   "url": "https://www.fxguide.com/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "awardswatch",
-   "name": "AwardsWatch",
-   "url": "https://awardswatch.com/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "fangoria",
-   "name": "Fangoria",
-   "url": "https://www.fangoria.com/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "slashfilm",
-   "name": "/Film (SlashFilm)",
-   "url": "https://www.slashfilm.com/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "texas-observer",
-   "name": "Texas Observer (film)",
-   "url": "https://www.texasobserver.org/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "variety-asia",
-   "name": "Variety Asia",
-   "url": "https://variety.com/c/global/asia/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "thr-asia",
-   "name": "The Hollywood Reporter Asia",
-   "url": "https://www.hollywoodreporter.com/t/asia/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "variety-global",
-   "name": "Variety Global",
-   "url": "https://variety.com/c/global/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "screenanarchy",
-   "name": "ScreenAnarchy",
-   "url": "http://feeds.screenanarchy.com/sa-everything",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "cinema-escapist",
-   "name": "Cinema Escapist",
-   "url": "https://www.cinemaescapist.com/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "the-hindu-movies",
-   "name": "The Hindu (Movies)",
-   "url": "https://www.thehindu.com/entertainment/movies/feeder/default.rss",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "rappler-movies",
-   "name": "Rappler (Movies)",
-   "url": "https://www.rappler.com/entertainment/movies/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "eiga-com",
-   "name": "Eiga.com",
-   "url": "https://feeds.eiga.com/eiga_news.xml",
-   "type": "film",
-   "lang": "ja"
-  },
-  {
-   "id": "asian-film-awards",
-   "name": "Asian Film Awards Academy",
-   "url": "https://www.afa-academy.com/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "apsa",
-   "name": "Asia Pacific Screen Awards",
-   "url": "https://www.asiapacificscreenawards.com/feed",
-   "type": "film",
-   "lang": "en"
-  }
- ],
- "siteSearches": [
-  {
-   "name": "American Cinematographer (theasc.com)",
-   "site": "theasc.com",
-   "days": 30,
-   "type": "craft",
-   "core": true
-  },
-  {
-   "name": "Asian Movie Pulse",
-   "site": "asianmoviepulse.com",
-   "days": 30,
-   "type": "film"
-  },
-  {
-   "name": "Screen Daily",
-   "site": "screendaily.com",
-   "days": 30,
-   "type": "film"
-  },
-  {
-   "name": "Little White Lies",
-   "site": "lwlies.com",
-   "days": 30,
-   "type": "film"
-  },
-  {
-   "name": "Definition Magazine",
-   "site": "definitionmagazine.com",
-   "days": 30,
-   "type": "film"
-  },
-  {
-   "name": "Camerimage",
-   "site": "camerimage.pl",
-   "days": 30,
-   "type": "craft"
-  },
-  {
-   "name": "AFC (France)",
-   "site": "afcinema.com",
-   "days": 30,
-   "type": "craft",
-   "core": true
-  },
-  {
-   "name": "Cineuropa",
-   "site": "cineuropa.org",
-   "days": 30,
-   "type": "film"
-  },
-  {
-   "name": "Senses of Cinema",
-   "site": "sensesofcinema.com",
-   "days": 30,
-   "type": "film"
-  },
-  {
-   "name": "The Criterion Collection – Current",
-   "site": "criterion.com",
-   "days": 30,
-   "type": "film"
-  },
-  {
-   "name": "Cahiers du Cinéma",
-   "site": "cahiersducinema.com",
-   "days": 30,
-   "type": "film",
-   "lang": "fr"
-  },
-  {
-   "name": "Reverse Shot",
-   "site": "reverseshot.org",
-   "days": 30,
-   "type": "film"
-  },
-  {
-   "name": "Boxoffice Pro",
-   "site": "boxofficepro.com",
-   "days": 30,
-   "type": "film"
-  },
-  {
-   "name": "The Numbers",
-   "site": "the-numbers.com",
-   "days": 30,
-   "type": "film"
-  },
-  {
-   "name": "Box Office Vietnam",
-   "site": "boxofficevietnam.com",
-   "days": 30,
-   "type": "film",
-   "lang": "vi"
-  },
-  {
-   "name": "CinemaEditor (ACE)",
-   "site": "cinemaeditormagazine.com",
-   "days": 30,
-   "type": "film"
-  },
-  {
-   "name": "Perspective (ADG)",
-   "site": "adg.org",
-   "days": 30,
-   "type": "film"
-  },
-  {
-   "name": "Set Decor (SDSA)",
-   "site": "setdecor.com",
-   "days": 30,
-   "type": "film"
-  },
-  {
-   "name": "Art Departmental",
-   "site": "artdepartmental.com",
-   "days": 30,
-   "type": "film"
-  },
-  {
-   "name": "Interiors Journal",
-   "site": "interiorsjournal.com",
-   "days": 30,
-   "type": "film"
-  },
-  {
-   "name": "Phantasmag",
-   "site": "phantasmag.com",
-   "days": 30,
-   "type": "film"
-  },
-  {
-   "name": "Entertainment Weekly",
-   "site": "ew.com",
-   "days": 14,
-   "type": "film"
-  },
-  {
-   "name": "HanCinema",
-   "site": "hancinema.net",
-   "days": 30,
-   "type": "film"
-  },
-  {
-   "name": "Film Companion",
-   "site": "filmcompanion.in",
-   "days": 30,
-   "type": "film"
-  },
-  {
-   "name": "Cine21",
-   "site": "cine21.com",
-   "days": 30,
-   "type": "film",
-   "lang": "ko"
-  },
-  {
-   "name": "Film Business Asia",
-   "site": "filmbusinessasia.com",
-   "days": 30,
-   "type": "film"
-  }
- ],
- "techQueries": [
-  "cinema camera announced",
-  "cine lens announced",
-  "anamorphic lens",
-  "ARRI ALEXA",
-  "Sony VENICE",
-  "RED V-RAPTOR",
-  "Blackmagic URSA Cine",
-  "Kodak motion picture film",
-  "virtual production LED volume",
-  "Aputure OR Nanlux OR Creamsource OR \"ARRI Orbiter\" lighting"
- ],
- "podcasts": [
-  {
-   "id": "team-deakins",
-   "name": "Team Deakins",
-   "find": "Team Deakins",
-   "match": "deakins",
-   "priority": true,
-   "firstTake": 30,
-   "core": true
-  },
-  {
-   "id": "cinematography-podcast",
-   "name": "The Cinematography Podcast",
-   "find": "The Cinematography Podcast",
-   "match": "cinematography podcast",
-   "firstTake": 8,
-   "core": true
-  },
-  {
-   "id": "wandering-dp",
-   "name": "The Wandering DP Podcast",
-   "find": "Wandering DP",
-   "match": "wandering dp",
-   "firstTake": 5,
-   "core": true
-  },
-  {
-   "id": "frame-and-reference",
-   "name": "Frame & Reference Podcast",
-   "feedUrl": "https://anchor.fm/s/47fcdbe4/podcast/rss",
-   "firstTake": 5,
-   "core": true
-  },
-  {
-   "id": "go-creative-show",
-   "name": "Go Creative Show",
-   "feedUrl": "https://rss.libsyn.com/shows/37796/destinations/102983.xml",
-   "firstTake": 5
-  },
-  {
-   "id": "the-kodakery",
-   "name": "The Kodakery",
-   "feedUrl": "https://feeds.soundcloud.com/users/soundcloud:users:190739215/sounds.rss",
-   "firstTake": 5,
-   "core": true
-  },
-  {
-   "id": "the-rough-cut",
-   "name": "The Rough Cut (Matt Feury)",
-   "feedUrl": "https://rss.libsyn.com/shows/126811/destinations/759218.xml",
-   "firstTake": 3,
-   "type": "film"
-  },
-  {
-   "id": "art-of-the-cut-podcast",
-   "name": "Art of the Cut (Steve Hullfish)",
-   "feedUrl": "https://anchor.fm/s/897a6e9c/podcast/rss",
-   "firstTake": 3,
-   "type": "film"
-  },
-  {
-   "id": "the-offset-podcast",
-   "name": "The Offset Podcast",
-   "feedUrl": "https://feeds.transistor.fm/the-offset-podcast",
-   "firstTake": 3,
-   "type": "film"
-  },
-  {
-   "id": "tonebenders",
-   "name": "Tonebenders",
-   "feedUrl": "https://feeds.soundcloud.com/users/soundcloud:users:100156494/sounds.rss",
-   "firstTake": 3,
-   "type": "film"
-  },
-  {
-   "id": "twenty-thousand-hertz",
-   "name": "Twenty Thousand Hertz",
-   "feedUrl": "https://feed.20k.org",
-   "firstTake": 3,
-   "type": "film"
-  },
-  {
-   "id": "dolby-creator-talks",
-   "name": "Dolby Creator Talks",
-   "feedUrl": "https://feeds.captivate.fm/lgrryfwwqsudbpgecmgsdy/",
-   "firstTake": 3,
-   "type": "film"
-  },
-  {
-   "id": "fxguide-vfx-show",
-   "name": "fxguide: The VFX Show",
-   "feedUrl": "https://www.fxguide.com/category/vfxshow/feed/",
-   "firstTake": 3,
-   "type": "film"
-  },
-  {
-   "id": "befores-afters-podcast",
-   "name": "befores & afters podcast",
-   "feedUrl": "https://rss.libsyn.com/shows/428781/destinations/3572073.xml",
-   "firstTake": 3,
-   "type": "film"
-  },
-  {
-   "id": "decorating-the-set",
-   "name": "Decorating the Set",
-   "feedUrl": "https://podclubhouse.com/category/decorating-the-set/feed/",
-   "firstTake": 3,
-   "type": "film"
-  },
-  {
-   "id": "dga-directors-cut",
-   "name": "The Director's Cut (DGA)",
-   "feedUrl": "https://feed.podbean.com/thedirectorscutadgapodcast/feed.xml",
-   "firstTake": 3,
-   "type": "film"
-  },
-  {
-   "id": "filmmaker-toolkit",
-   "name": "IndieWire's Filmmaker Toolkit",
-   "feedUrl": "https://feeds.megaphone.fm/PMC3965722282",
-   "firstTake": 3,
-   "type": "film"
-  },
-  {
-   "id": "scriptnotes",
-   "name": "Scriptnotes",
-   "feedUrl": "https://rss.libsyn.com/shows/44610/destinations/143783.xml",
-   "firstTake": 3,
-   "type": "film"
-  },
-  {
-   "id": "film-comment-podcast",
-   "name": "The Film Comment Podcast",
-   "feedUrl": "https://feeds.transistor.fm/the-film-comment-podcast",
-   "firstTake": 3,
-   "type": "film"
-  },
-  {
-   "id": "mubi-podcast",
-   "name": "MUBI Podcast",
-   "feedUrl": "https://rss.buzzsprout.com/1788738.rss",
-   "firstTake": 3,
-   "type": "film"
-  }
- ],
- "podcastDiscovery": [
-  "cinematography",
-  "cinematographer",
-  "director of photography",
-  "cinematography podcast",
-  "camera department"
- ],
- "itunesTerms": [
-  "cinematographer",
-  "cinematography",
-  "director of photography",
-  "cinematographer interview"
- ],
- "youtube": [
-  {
-   "id": "yt-teamdeakins",
-   "filter": "all",
-   "channelId": "UCgZLGAW5xK5uuuPHOiFX0AA",
-   "name": "Team Deakins",
-   "core": true
-  },
-  {
-   "id": "yt-in-depth-cine",
-   "handle": "InDepthCine",
-   "filter": "all",
-   "note": "Secondary analysis",
-   "channelId": "UCUodELQsFwF8dq0X-bK9FQQ",
-   "core": true
-  },
-  {
-   "id": "yt-wandering-dp",
-   "handle": "WanderingDP",
-   "filter": "all",
-   "channelId": "UCp11sn-DcMSHl8KE1cqwn6w",
-   "core": true
-  },
-  {
-   "id": "yt-cinematography-database",
-   "handle": "CinematographyDatabase",
-   "filter": "all",
-   "channelId": "UCnw2-4hXY26-W2w9Ja9GBvw",
-   "core": true
-  },
-  {
-   "id": "yt-arri",
-   "handle": "ARRIChannel",
-   "filter": "all",
-   "channelId": "UCtdsiPRhmJoOrhvnFOyVxeQ"
-  },
-  {
-   "id": "yt-panavision",
-   "handle": "Panavision",
-   "filter": "all",
-   "channelId": "UCjjsTTWiWbeZGbbxqI0ExVw"
-  },
-  {
-   "id": "yt-kodak-film",
-   "filter": "tech",
-   "channelId": "UCbxEq4HrFy8F9CyrUiXPAMw",
-   "name": "Kodak Motion Picture Film"
-  },
-  {
-   "id": "yt-red",
-   "handle": "REDDigitalCinema",
-   "filter": "tech",
-   "channelId": "UCbgqb0ODUGP0APcPGVxh-fg"
-  },
-  {
-   "id": "yt-no-film-school",
-   "handle": "nofilmschool",
-   "filter": "kw",
-   "channelId": "UCM2FoYtC-2PQzMr_gDfQnHg"
-  },
-  {
-   "id": "yt-studiobinder",
-   "handle": "StudioBinder",
-   "filter": "kw",
-   "note": "Secondary analysis",
-   "channelId": "UCUFoQUaVRt3MVFxqwPUMLCQ"
-  },
-  {
-   "id": "yt-bafta",
-   "handle": "BAFTA",
-   "filter": "kw",
-   "channelId": "UCtggghgcffr7-OSjiRXRM3Q"
-  },
-  {
-   "id": "yt-oscars",
-   "handle": "Oscars",
-   "filter": "kw",
-   "channelId": "UCb-vZWBeWA5Q2818JmmJiqQ"
-  },
-  {
-   "id": "yt-indiewire",
-   "handle": "IndieWire",
-   "filter": "kw",
-   "channelId": "UCtHwCi9Em8nWcpyF4z3aTNw"
-  },
-  {
-   "id": "yt-variety",
-   "handle": "Variety",
-   "filter": "kw",
-   "channelId": "UCgRQHK8Ttr1j9xCEpCAlgbQ"
-  },
-  {
-   "id": "yt-criterion",
-   "handle": "CriterionCollection",
-   "filter": "kw",
-   "channelId": "UCAP57cF-FSjJKzzXg7ntPlQ"
-  },
-  {
-   "id": "yt-camerimage-festival",
-   "filter": "all",
-   "channelId": "UCxsw14nfYCL_R5UyFfxM0vw",
-   "name": "Camerimage Festival"
-  },
-  {
-   "id": "yt-cooke-optics",
-   "filter": "all",
-   "channelId": "UC-Ya9gBlwOhRwtloTn1hvbA",
-   "name": "Cooke Optics",
-   "core": true
-  },
-  {
-   "id": "yt-asc",
-   "handle": "AmericanCinematographer",
-   "channelId": "UCFjhAJXEcQBAcQIRhGUyCAA",
-   "filter": "all",
-   "core": true
-  },
-  {
-   "id": "yt-british-cinematographer",
-   "handle": "britishcinematographer",
-   "filter": "all",
-   "channelId": "UC2dFrVTC9HlB_8LkpE6ylVQ"
-  },
-  {
-   "id": "yt-frame-reference-podcast",
-   "name": "Frame & Reference Podcast",
-   "channelId": "UCc6dGx5Q0XE3sCsYUMEDHNw",
-   "filter": "all",
-   "core": true
-  },
-  {
-   "id": "yt-british-society-of-cinematographers",
-   "name": "British Society of Cinematographers",
-   "channelId": "UChASipfZY4MVjkBPP_rb9sg",
-   "filter": "all",
-   "core": true
-  },
-  {
-   "id": "yt-cinematographers-on-cinematography",
-   "name": "Cinematographers on cinematography",
-   "channelId": "UC9fMI3sZlWPGfJGcKTBtokg",
-   "filter": "all",
-   "core": true
-  },
-  {
-   "id": "yt-filmmakers-academy",
-   "name": "Filmmakers Academy",
-   "channelId": "UCjHg96xQd03z-xXgMBRwYzw",
-   "filter": "all"
-  },
-  {
-   "id": "yt-gaffer-gear",
-   "name": "Gaffer & Gear",
-   "channelId": "UCOgN351K45vTrozaadFPXlA",
-   "filter": "all",
-   "core": true
-  },
-  {
-   "id": "yt-meet-the-gaffer",
-   "name": "Meet The Gaffer",
-   "channelId": "UCt7_XcAZ6vyc0j55qWDrjZQ",
-   "filter": "all",
-   "core": true
-  },
-  {
-   "id": "yt-crafttruck",
-   "name": "crafttruck",
-   "channelId": "UCsr8UlbVxExyVA6DUDl3iqw",
-   "filter": "all",
-   "core": true
-  },
-  {
-   "id": "yt-grip-tips",
-   "name": "Grip Tips",
-   "channelId": "UC6xliqRXcbqk6vU_GxaITQQ",
-   "filter": "all",
-   "core": true
-  },
-  {
-   "id": "yt-cullen-kelly",
-   "name": "Cullen Kelly",
-   "channelId": "UCHZD22Eei2KX8wpJUzk0Bxg",
-   "filter": "all",
-   "core": true
-  },
-  {
-   "id": "yt-the-film-look",
-   "name": "The Film Look",
-   "channelId": "UCG8T8xZYuuiSxa5mOHz2Q2g",
-   "filter": "all",
-   "core": true
-  },
-  {
-   "id": "yt-media-division",
-   "name": "Media Division",
-   "channelId": "UCPf67c3vUrFlNOERwjHyR2w",
-   "filter": "all"
-  },
-  {
-   "id": "yt-filmmaker-iq",
-   "name": "Filmmaker IQ",
-   "channelId": "UCSFAYalJ2Q7Tm_WmLgetmeg",
-   "filter": "all"
-  },
-  {
-   "id": "yt-dp-30-the-oral-history-of-hollywood",
-   "name": "DP/30: The Oral History Of Hollywood",
-   "channelId": "UCJa04c1KoMuti02B5Ji38kQ",
-   "filter": "kw"
-  },
-  {
-   "id": "yt-go-creative-show",
-   "name": "Go Creative Show",
-   "channelId": "UCkT176vXYpP58e2BVNOPfrg",
-   "filter": "kw"
-  },
-  {
-   "id": "yt-wolfcrow",
-   "name": "wolfcrow",
-   "channelId": "UC7gBcKzHKc0oOR5-XiWdlFQ",
-   "filter": "tech"
-  },
-  {
-   "id": "yt-hollywood-camera-work",
-   "name": "Hollywood Camera Work",
-   "channelId": "UCN8bm47tM6_ztCTu1WlRvlw",
-   "filter": "kw"
-  },
-  {
-   "id": "yt-aputure",
-   "name": "Aputure",
-   "channelId": "UCc0D1yh3TGE8dJSLm9VmEdg",
-   "filter": "all"
-  },
-  {
-   "id": "yt-cined",
-   "name": "CineD",
-   "channelId": "UCNz7Bd4cOw7f19Sz6nQjZNQ",
-   "filter": "tech"
-  },
-  {
-   "id": "yt-tom-antos",
-   "name": "Tom Antos",
-   "channelId": "UC7Q3kTW31Zey79mrYaB6Pug",
-   "filter": "tech"
-  },
-  {
-   "id": "yt-colour-training",
-   "name": "Colour Training Channel",
-   "channelId": "UCTeqYOk-oCft9xEAyKr9dPA",
-   "filter": "all",
-   "core": true
-  },
-  {
-   "id": "yt-lens-addiction",
-   "name": "Lens Addiction",
-   "channelId": "UCl2aDfUI_jDw8DNR9BVxGkw",
-   "filter": "all",
-   "core": true
-  },
-  {
-   "id": "yt-lux-lighting",
-   "name": "Lux Lighting",
-   "channelId": "UCnB9nIMch7Yly8Kebwm7u9w",
-   "filter": "all",
-   "core": true
-  },
-  {
-   "id": "yt-epic-light-media",
-   "name": "Epic Light Media",
-   "channelId": "UCeO18n9AxKQS0BQfL6AamQw",
-   "filter": "all",
-   "core": true
-  },
-  {
-   "id": "yt-potato-jet",
-   "name": "Potato Jet",
-   "channelId": "UCNJe8uQhM2G4jJFRWiM89Wg",
-   "filter": "tech"
-  },
-  {
-   "id": "yt-full-time-filmmaker",
-   "name": "Full Time Filmmaker",
-   "channelId": "UCw9zJ3qnebPPGsutiEAvu5Q",
-   "filter": "tech"
-  },
-  {
-   "id": "yt-lee-filters",
-   "name": "LEE Filters",
-   "channelId": "UCnpkaQjKtWwrmUO0tTi6nkA",
-   "filter": "tech"
-  },
-  {
-   "id": "yt-matthews-studio-equipment",
-   "name": "Matthews Studio Equipment",
-   "channelId": "UChaTdLML44GpUrE31m5A9qQ",
-   "filter": "tech"
-  },
-  {
-   "id": "yt-sharegrid",
-   "name": "ShareGrid",
-   "channelId": "UCgV58jUJM2H7NprdO5118tQ",
-   "filter": "tech"
-  },
-  {
-   "id": "yt-directors-guild-of-america",
-   "name": "Directors Guild of America",
-   "channelId": "UCtN09-o2yfJyo0QcaHzVvNg",
-   "filter": "kw"
-  },
-  {
-   "id": "yt-bafta-guru",
-   "name": "BAFTA Guru",
-   "channelId": "UC-IxEJXZh_SrU8SHz41-dZQ",
-   "filter": "kw"
-  },
-  {
-   "id": "yt-nerdwriter1",
-   "name": "Nerdwriter1",
-   "channelId": "UCJkMlOu7faDgqh4PfzbpLdg",
-   "filter": "kw"
-  },
-  {
-   "id": "yt-thomas-flight",
-   "name": "Thomas Flight",
-   "channelId": "UCUyvQV2JsICeLZP4c_h40kA",
-   "filter": "kw"
-  },
-  {
-   "id": "yt-film-riot",
-   "name": "Film Riot",
-   "channelId": "UC6P24bhhCmMPOcujA9PKPTA",
-   "filter": "tech"
-  },
-  {
-   "id": "yt-thr",
-   "name": "The Hollywood Reporter",
-   "channelId": "UCZ8Sxmkweh65HetaZfR8YuA",
-   "filter": "kw"
-  },
-  {
-   "id": "yt-deadline",
-   "name": "Deadline Hollywood",
-   "channelId": "UC0fTbhgouDMneMzSluKaXAA",
-   "filter": "kw"
-  },
-  {
-   "id": "yt-vanity-fair",
-   "name": "Vanity Fair",
-   "channelId": "UCIsbLox_y9dCIMLd8tdC6qg",
-   "filter": "kw"
-  },
-  {
-   "id": "yt-directors-cut",
-   "name": "The Director's Cut (DGA podcast)",
-   "channelId": "UCjQTkqdSMJxBBXnjKGqwcHg",
-   "filter": "kw"
-  },
-  {
-   "id": "yt-film-roundtable",
-   "name": "Film Roundtable",
-   "channelId": "UCG_rD-lN-l7Bzxklqg8I9rQ",
-   "filter": "kw"
-  },
-  {
-   "id": "yt-dvdfilmbonus",
-   "name": "DVDFilmBonus",
-   "channelId": "UCFT_CAnc_fXBlxWBT4minsw",
-   "filter": "kw"
-  },
-  {
-   "id": "yt-filmisnow",
-   "name": "FilmIsNow Epic Movie Zone",
-   "channelId": "UCmQynT5NWU3Vsa9t0OGUhcA",
-   "filter": "kw",
-   "film": false
-  },
-  {
-   "id": "yt-behind-the-curtain",
-   "name": "Behind the Curtain",
-   "channelId": "UC3osNjJeuDdvyALIEP-nh0g",
-   "filter": "kw"
-  },
-  {
-   "id": "yt-fame-focus",
-   "name": "Fame Focus",
-   "channelId": "UCfzuJecdM0uhX7HfICewt3Q",
-   "filter": "kw"
-  },
-  {
-   "id": "yt-shotdeck",
-   "name": "ShotDeck",
-   "channelId": "UC4Cg2HGoEwe2rYhYXjU-0qw",
-   "filter": "all",
-   "core": true
-  },
-  {
-   "id": "yt-learnfrommasters",
-   "name": "LearnFromMasters",
-   "channelId": "UCWjLl5TDZqMZimHbHXk0Wpg",
-   "filter": "kw"
-  },
-  {
-   "id": "yt-american-cinematheque",
-   "name": "American Cinematheque",
-   "channelId": "UCRvWis6L5YoyEkYcNk0wG8A",
-   "filter": "kw"
-  },
-  {
-   "id": "yt-tiff",
-   "name": "TIFF",
-   "channelId": "UCmUpllWyvJ2eNCbZcNBJb4Q",
-   "filter": "kw"
-  },
-  {
-   "id": "yt-film-independent",
-   "name": "Film Independent",
-   "channelId": "UCZWlScCmjiezyIRAybUgXYQ",
-   "filter": "kw"
-  },
-  {
-   "id": "yt-soc",
-   "name": "Society of Camera Operators",
-   "channelId": "UCd5A3bv3WrHwAZOWJSKv8Mg",
-   "filter": "all",
-   "core": true
-  }
- ],
- "approvedFeeds": [],
- "autoBlock": [
-  "msn.com",
-  "yahoo.com",
-  "news.google.com",
-  "newsbreak.com",
-  "flipboard.com",
-  "ground.news",
-  "dnyuz.com",
-  "digg.com",
-  "headtopics.com",
-  "newsnow.co.uk",
-  "inkl.com",
-  "smartnews.com",
-  "^.*\\.blogspot\\.com$",
-  "^news-?\\d+\\.",
-  "^(m|amp)\\.",
-  "aceshowbiz.com",
-  "latestly.com",
-  "sportschosun.com",
-  "techtimes.com",
-  "pttl.gr",
-  "fstoppers.com"
- ],
- "projectQueries": [
-  "\"begins filming\" (site:deadline.com OR site:variety.com OR site:hollywoodreporter.com OR site:screendaily.com OR site:indiewire.com OR site:thewrap.com OR site:cineuropa.org OR site:theplaylist.net)",
-  "\"starts shooting\" (site:deadline.com OR site:variety.com OR site:hollywoodreporter.com OR site:screendaily.com OR site:indiewire.com OR site:thewrap.com OR site:cineuropa.org OR site:theplaylist.net)",
-  "\"begins production\" (site:deadline.com OR site:variety.com OR site:hollywoodreporter.com OR site:screendaily.com OR site:indiewire.com OR site:thewrap.com OR site:cineuropa.org OR site:theplaylist.net)",
-  "\"wraps production\" OR \"wraps filming\" (site:deadline.com OR site:variety.com OR site:hollywoodreporter.com OR site:screendaily.com OR site:indiewire.com OR site:thewrap.com OR site:cineuropa.org OR site:theplaylist.net)",
-  "\"post-production\" director (site:deadline.com OR site:variety.com OR site:hollywoodreporter.com OR site:screendaily.com OR site:indiewire.com OR site:thewrap.com OR site:cineuropa.org OR site:theplaylist.net)",
-  "\"to direct\" (site:deadline.com OR site:variety.com OR site:hollywoodreporter.com OR site:screendaily.com OR site:indiewire.com OR site:thewrap.com OR site:cineuropa.org OR site:theplaylist.net)",
-  "\"next film\" director (site:deadline.com OR site:variety.com OR site:hollywoodreporter.com OR site:screendaily.com OR site:indiewire.com OR site:thewrap.com OR site:cineuropa.org OR site:theplaylist.net)",
-  "\"principal photography\" (site:deadline.com OR site:variety.com OR site:hollywoodreporter.com OR site:screendaily.com OR site:indiewire.com OR site:thewrap.com OR site:cineuropa.org OR site:theplaylist.net)",
-  "cinematographer OR DP \"to shoot\" (site:deadline.com OR site:variety.com OR site:hollywoodreporter.com OR site:screendaily.com OR site:indiewire.com OR site:thewrap.com OR site:cineuropa.org OR site:theplaylist.net)",
-  "\"pre-production\" film (site:deadline.com OR site:variety.com OR site:hollywoodreporter.com OR site:screendaily.com OR site:indiewire.com OR site:thewrap.com OR site:cineuropa.org OR site:theplaylist.net)"
- ]
 }
