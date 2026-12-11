@@ -51,7 +51,7 @@ const out = run(); const C = snap(); run("--full"); const D = snap();
 check(/1 rebuilt/.test(out), "a new day rebuilds only its month (" + out.trim() + ")");
 check(same(C, D) === "", "after a new day: incremental = full " + same(C, D));
 const ds = JSON.parse(D["data/feed/dop-stats.json"]);
-check(ds.dops["roger-deakins"].totalStories === 3 && ds.dops["roger-deakins"].latestStoryId === "f0000000005" && ds.dops["ari-wegner"].totalStories === 2, "DoP statistics count each story once across months");
+check(ds.dops["roger-deakins"].totalStories === 3 && ds.dops["roger-deakins"].latestStoryId === "f0000000005" && ds.dops["ari-wegner"].totalStories === 2, "DoP statistics count each story once across months (" + JSON.stringify({roger:ds.dops["roger-deakins"],ari:ds.dops["ari-wegner"]}) + ")");
 check(ds.dops["duplicate-dop"]?.totalStories === 1, "DoP statistics count a syndicated duplicate cluster only once");
 const im = JSON.parse(D["data/feed/id-map/0.json"]);
 check(im.f0000000001 === "2026-10-30" && im.f0000000003 === "2026-10-31", "a story keeps the first day it was filed under");
