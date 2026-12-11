@@ -1,6 +1,6 @@
 // Lọc và phân loại tin: có liên quan đến cinematography không, thuộc dạng nào, nhắc tới ai trong watchlist.
 import { norm, fold } from "./util.mjs";
-import { filmNewsV4 } from "./filter-v4.mjs";
+import { filmNewsV4, FILTER_RULES_V4 } from "./filter-v4.mjs";
 import fsSync from "node:fs";
 import pathMod from "node:path";
 import { fileURLToPath } from "node:url";
@@ -323,17 +323,7 @@ export const RULES = Math.max(4, FR.version); // 4: judged on the title and the 
 // Cinematography outlets (ASC, BSC, British Cinematographer, In Depth Cine, Team Deakins…) also post festival,
 // school and business news. Their stories stay when they are about the image: any of these words is enough there.
 // Other sources need a cinematography term (hasStrong), a watchlist DoP or cine-specific gear (techStrong).
-const CRAFT_RAW = [
-  "cinematograph", "cinematography", "camera", "cameras", "camerawork", "lens", "lenses", "lensing", "lighting", "light", "lights",
-  "shot", "shots", "shoot", "shooting", "filmed", "filming", "framing", "color grading", "colour grading", "color grade", "colour grade",
-  "grade", "grading", "colorist", "colourist", "color science", "colour science", "focus puller", "gaffer", "gaffers", "grip",
-  "grips", "anamorphic", "steadicam", "dolly", "crane", "drone", "aerial", "film stock", "35mm", "16mm", "65mm", "70mm", "imax", "kodak",
-  "arri", "on set", "behind the scenes", "bts", "making of", "dp", "dps", "dop", "dops", "dit", "oner", "long take", "tungsten", "xenon",
-  "hmi", "led panel", "led panels", "led light", "led lights", "led wall", "led volume", "fresnel", "practicals", "diffusion", "softbox", "lamp", "lamps",
-  "look of", "the look", "visual language", "visual style", "visual storytelling",
-  // French, Polish, Spanish
-  "tournage", "pellicule", "etalonnage", "cadrage", "zdjecia", "kamera", "camara", "iluminacion",
-];
+const CRAFT_RAW = FILTER_RULES_V4.outletCraftTerms || [];
 const CRAFT_RE = new RegExp("(^|[^a-z0-9])(" + CRAFT_RAW.map((p) => fold(p).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")([^a-z0-9]|$)");
 /** True when a story from a cinematography outlet talks about the image (camera, light, lenses, framing, color…). */
 // Figures of speech that use the same words ("shed light on", "in light of", "through the lens of")
@@ -460,11 +450,7 @@ const NONFILM_PHOTO = /\b(photographer|photography|photo exhibition|photographic
 const PHOTO_CONTEXT = /\b(exhibition|gallery|museum|railway|locomotive|street|wildlife|photo album)\b|wystaw|kolei|parowoz/i;
 
 // Rules unique to the cinematography lane. Shared hard/context exclusions live in config/filter-v4.json.
-const SCREEN_EXTRA_HARD = [
-  ["mainstream entertainment", /\bto star (as|in)\b|\bcast in\b|\bjoins? (the )?cast\b|\bsitcom\b|hannah montana|taylor swift|women in entertainment|red carpet|\bnew to streaming\b|\bwhat to watch\b|\bwhere to (stream|watch)\b|ending explained|weekend box office|box office gross|\bacting debut\b|\bto headline\b/i],
-  ["another craft", /\bscore explained\b|\boriginal score\b|\bfilm score\b|\bscore of\b|\bcomposers?\b|\bsoundtrack\b|\boriginal song\b|\bon tour\b|\bcostume design|\bmakeup (&|and) hair\b|\bcasting director\b/i],
-  ["corporate PR", /\bnames\b.{0,60}\bpreferred\b.{0,40}\bprovider\b|\bannounces? (a )?strategic partnership\b|\bappointed (as )?(president|ceo|cfo|coo|vp|vice president)\b|\b(president|ceo|cfo|vp)\b.{0,30}\bappointed\b/i],
-];
+const SCREEN_EXTRA_HARD = (FILTER_RULES_V4.screenExtraHardExclusions || []).map(({id,pattern}) => [id,new RegExp(pattern,"i")]);
 function socialPrompt(title, names) {
   const t = String(title || "").trim();
   if (t.length > 55 || !/\?\s*$/.test(t)) return false;
