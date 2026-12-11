@@ -27,7 +27,7 @@ const EVENT_PATTERNS = [
 function eventOf(t) {
   return EVENT_PATTERNS.filter(([, re]) => re.test(t)).map(([k]) => k);
 }
-const AWARD_BODIES = awardRegistry().map((award) => [award.id, new RegExp(award.aliases.map((alias) => alias.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "iu")]);
+const AWARD_BODIES = awardRegistry().map((award) => [award.id, new RegExp(award.aliases.map((alias) => alias.replace(/[.*+?^${}()|[\]\]/g, "\$&")).join("|"), "iu")]);
 const ENTITY_STOP = new Set("the new best golden globe globes academy award awards oscar oscars bafta emmy emmys spirit gotham camerimage critics choice nomination nominations nominated nominees longlist shortlist nod nods list leads lead top tops with nine director directors cinematographer cinematographers filmmaker filmmakers film films movie movies series season review reviews interview interviews trailer trailers first official exclusive dead dies died".split(" "));
 for (const w of "actor actors actress actresses male female cinematography lighting camera award awards winner winners selected chosen voted".split(" ")) ENTITY_STOP.add(w);
 
@@ -65,11 +65,11 @@ function signature(x) {
   const gear = gearSignature(rawText);
   const cs = x.contentSignals || {};
   const leadText = String(cs.leadText || "").slice(0,600);
-  const leadWords = normalizeEntityName(leadText).split(/[^\\p{L}\\p{N}]+/u).filter(Boolean);
-  const shingleSize = /[\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}]/u.test(leadText) ? 4 : 5;
+  const leadWords = normalizeEntityName(leadText).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+  const shingleSize = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(leadText) ? 4 : 5;
   const shingles = new Set();
   if (shingleSize === 4) {
-    const compact = leadText.replace(/\\s+/g,"");
+    const compact = leadText.replace(/\s+/g,"");
     for(let i=0;i+shingleSize<=compact.length;i++) shingles.add(compact.slice(i,i+shingleSize));
   } else {
     for(let i=0;i+shingleSize<=leadWords.length;i++) shingles.add(leadWords.slice(i,i+shingleSize).join(" "));
@@ -81,10 +81,10 @@ function signature(x) {
   const allEntityText = [raw,leadText,slug].join(" ");
   const extractedIds = extractCanonicalEntities({title:raw,leadText,contentSignals:cs,url:x.u||""});
   const canonicalDoP = x.canonicalDoP || extractedIds[0] || [...personIds][0] || "";
-  const canonicalDirector = x.canonicalDirector || (/\\bAng Lee\\b|李安/u.test(allEntityText)?"ang-lee":/\\bHou Hsiao-hsien\\b|侯孝賢|侯孝贤/u.test(allEntityText)?"hou-hsiao-hsien":"");
+  const canonicalDirector = x.canonicalDirector || (/\bAng Lee\b|李安/u.test(allEntityText)?"ang-lee":/\bHou Hsiao-hsien\b|侯孝賢|侯孝贤/u.test(allEntityText)?"hou-hsiao-hsien":"");
   const canonicalFilm = x.canonicalFilm || [...q][0] || "";
-  const talkCue = /\\b(interview|in conversation|talks?|panel|masterclass|screening|festival|Q\\s*&\\s*A)\\b|訪談|對談|座談|대담|인터뷰/iu.test(raw+" "+leadText);
-  const city = /\\b(London|Cannes|Venice|Berlin|Toronto|Taipei|Hong Kong|Los Angeles|New York)\\b|倫敦|戛納|威尼斯|柏林|多倫多|타이베이/iu.exec(raw+" "+leadText)?.[0]?.toLowerCase() || "";
+  const talkCue = /\b(interview|in conversation|talks?|panel|masterclass|screening|festival|Q\s*&\s*A)\b|訪談|對談|座談|대담|인터뷰/iu.test(raw+" "+leadText);
+  const city = /\b(London|Cannes|Venice|Berlin|Toronto|Taipei|Hong Kong|Los Angeles|New York)\b|倫敦|戛納|威尼斯|柏林|多倫多|타이베이/iu.exec(raw+" "+leadText)?.[0]?.toLowerCase() || "";
   return { key, q, words, ev, ents, personIds, awardBodies, awardSubtype: subtype, awardYear, cj, gear, media: x.m || "", url: normalizeCanonicalUrl(x.u || "") || x.u || "", source: x.s || "", title: x.t || "",
     leadText, shingles, leadQuotes, citedOutlets, outboundUrls, canonicalDoP, canonicalDirector, canonicalFilm, talkCue, city };
 }
@@ -109,7 +109,7 @@ function overlap(a, b) {
   const union = new Set([...a, ...b]);
   return { shared, jaccard: union.size ? shared.length / union.size : 0 };
 }
-function outletKey(value) { return normalizeEntityName(String(value||"").replace(/^https?:\\/\\//,"").replace(/^www\\./,"").split("/")[0].replace(/\\.com$|\\.org$|\\.net$|\\.tw$/,"")); }
+function outletKey(value) { return normalizeEntityName(String(value||"").replace(/^https?:\/\//,"").replace(/^www\./,"").split("/")[0].replace(/\.com$|\.org$|\.net$|\.tw$/,"")); }
 function contentMatch(a,b) {
   if (a.url && b.outboundUrls.includes(a.url)) return "outbound_link_citation";
   if (b.url && a.outboundUrls.includes(b.url)) return "outbound_link_citation";
@@ -127,8 +127,8 @@ function contentMatch(a,b) {
     if(qa>=0.70 || cited) return "quote_or_citation_cluster";
     if(a.talkCue && b.talkCue && a.city && a.city===b.city) return "talk_location_cluster";
   }
-  const projectSignal = /\\b(shoot|shooting|2027|biopic|next film|production)\\b/i.test(a.title+" "+a.leadText) &&
-    /\\b(shoot|shooting|2027|biopic|next film|production)\\b/i.test(b.title+" "+b.leadText);
+  const projectSignal = /\b(shoot|shooting|2027|biopic|next film|production)\b/i.test(a.title+" "+a.leadText) &&
+    /\b(shoot|shooting|2027|biopic|next film|production)\b/i.test(b.title+" "+b.leadText);
   if(sameDop && sameDirector && projectSignal) return "project_collab_cluster";
   return "";
 }
@@ -245,7 +245,7 @@ export function clusterStories(list, nowMs = Date.now(), hours = 72, rank = () =
       const referenced = (candidate, other) => !!candidate.url && other.outboundUrls.includes(candidate.url);
       const sourceReferenced = (candidate, other) => other.citedOutlets.includes(outletKey(candidate.source));
       const priority = (candidate, other, sig) => (referenced(sig, other) ? -3 : 0) + (sourceReferenced(sig, other) ? -2 : 0);
-      const republisher = (x) => /(?:yahoo\\.com|wtye\\.com|udn\\.com|msn\\.com|flipboard\\.com|newsbreak\\.com)/i.test(x.u||"");
+      const republisher = (x) => /(?:yahoo\.com|wtye\.com|udn\.com|msn\.com|flipboard\.com|newsbreak\.com)/i.test(x.u||"");
       return priority(a,b,sa)-priority(b,a,sb) ||
       Number(republisher(a))-Number(republisher(b)) ||
       rank(a) - rank(b) ||
