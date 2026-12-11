@@ -602,7 +602,7 @@ export function filmGate(x) {
   if (dbPage(title, dom)) return { ok: false, why: "database or gallery page" };
   if (PROMO.test(title)) return { ok: false, why: "promotion" };
   // Game-industry news is out of Film News; real adaptations and scripted-screen stories announced at game awards stay.
-  if (gameNews(title, true) || /\\(gaming news roundup\\)/i.test(title)) return { ok: false, why: "games or consumer" };
+  if (gameNews(title, true)) return { ok: false, why: "games or consumer" };
   const musicRelease = /\b(album|single|tour|concert|songwriter|rapper|singer|record label|arena tour|headlining tour)\b/i.test(title);
   if (MUSIC.test(title) && !(strong || (musicContext && !musicRelease))) return { ok: false, why: "music" };
   if (POLITICS.test(title) && !strong) return { ok: false, why: "politics" };
