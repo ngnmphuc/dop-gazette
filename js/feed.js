@@ -130,7 +130,7 @@ function byDay(list,wide,at,extra,deco){
 // Film news block for a section: the newest general film stories of the same type (cat), or of every type
 var FILM_NOTE="Directors, new films and the wider industry, from the film press. Not filtered for cinematography.";
 function filmPanel(cat,n,ep){
-  var L=dedupeStories(filmAll().filter(function(x){return!cat||inCat(x,cat)})).slice(0,n||6);
+  var L=dedupeStories(filmAll().filter(function(x){return!cat||inCat(x,cat)}),D.dupMap,D.dupGroups).slice(0,n||6);
   if(!L.length)return"";
   var href="#home-news";
   return'<section class="fnews" aria-label="News"><div class="blk-h"><h2><a href="'+href+'">News'+(cat?" · "+esc(filmCatLabel(cat)):"")+'</a></h2><a class="all" href="'+href+'">More ›</a></div><p class="blk-note">'+FILM_NOTE+"</p>"+L.map(function(x){return ep?epHTML(x):rowHTML(x,false,true)}).join("")+"</section>";
@@ -271,12 +271,12 @@ var WIRE=[["cine","Cinematography"],["film","Film press"]];
 function dkey(x){return Math.floor((ft(x)+7*36e5)/864e5)}
 function craftPick(F,used){
   var now=Date.now();
-  return dedupeStories(F.filter(function(x){return!used.has(x.id)&&!x.fz&&x.m!=="a"&&!x.old&&now-ft(x)<7*864e5&&((x.tg&&x.tg.length)||["Interview","BTS","Masterclass","Analysis"].indexOf(x.k)>-1)&&!/\b(sale|deals?|discount|\d+% off|giveaway)\b/i.test(tt(x))}))
+  return dedupeStories(F.filter(function(x){return!used.has(x.id)&&!x.fz&&x.m!=="a"&&!x.old&&now-ft(x)<7*864e5&&((x.tg&&x.tg.length)||["Interview","BTS","Masterclass","Analysis"].indexOf(x.k)>-1)&&!/\b(sale|deals?|discount|\d+% off|giveaway)\b/i.test(tt(x))}),D.dupMap,D.dupGroups)
     // Newest day first, then a story with a picture, then the most relevant: the block follows the week
     .sort(function(a,b){return dkey(b)-dkey(a)||(safeUrl(b.i)?1:0)-(safeUrl(a.i)?1:0)||(b.sc||0)-(a.sc||0)||ft(b)-ft(a)}).filter(serOnce()).filter(gearCap(1)).slice(0,4);
 }
 function spotPick(F,used){
-  F=dedupeStories(F);
+  F=dedupeStories(F,D.dupMap,D.dupGroups);
   var now=Date.now(),c={};
   F.forEach(function(x){if(now-ft(x)<7*864e5&&onCine(x))(x.n||[]).forEach(function(n){(c[n]||(c[n]=[])).push(x)})});
   var best=Object.keys(c).sort(function(a,b){return c[b].length-c[a].length||ft(c[b][0])-ft(c[a][0])})[0];
@@ -315,9 +315,15 @@ function renderHome(){
   // Film News items are judged by the Film News gate, not the cinematography exclusion map.
   var Tf=F.filter(function(x){return x.fz&&!(D.offFilm&&D.offFilm.has(x.id))&&!TREND_OFF.test(tt(x))&&!isLowQ(x)});
   if(["all","cine","film"].indexOf(ui.trend)<0)ui.trend="all";
-  var trendFilters=[["all","All"],["cine","Cinematography"],["film","Film News"]];
+  var trendFilters=[["all","All news"],["cine","Cinematography"],["film","Film News"]];
   $("trendFilters").innerHTML=trendFilters.map(function(x){return'<button type="button" data-trend="'+x[0]+'" aria-pressed="'+(ui.trend===x[0])+'">'+x[1]+"</button>"}).join("");
-  var trendPool=ui.trend==="cine"?Q:ui.trend==="film"?Tf:Q.concat(Tf);
+  $("trendH").textContent=ui.trend==="cine"?"Trending in Cinematography":ui.trend==="film"?"Trending in Film News":"Trending in Film News & Cinematography";
+  // Use original cross-stream members for the hot-news pool: Home hides duplicate copies,
+  // but a Cinematography copy remains discoverable when Film News owns its canonical representative.
+  var rawTrend=uniq(feedAll().concat(D.film||[]));
+  var trendCine=rawTrend.filter(function(x){return!x.fz&&!(D.off&&D.off.has(x.id))&&!offTopic(x)&&!isLowQ(x)});
+  var trendFilm=rawTrend.filter(function(x){return!!x.fz&&!(D.offFilm&&D.offFilm.has(x.id))&&!TREND_OFF.test(tt(x))&&!isLowQ(x)});
+  var trendPool=ui.trend==="cine"?trendCine:ui.trend==="film"?trendFilm:trendCine.concat(trendFilm);
   var T=trending(trendPool),used=new Set();
   // Awards alerts first (data/award-alerts.json: nominations, line-ups, winners announced in the last three days),
   // at most three, each with the other outlets reporting it; then what is trending
@@ -344,7 +350,7 @@ function renderHome(){
   // This week in cinematography: five craft stories of the last 7 days (interviews, BTS, masterclasses, analysis, or
   // naming a cinematographer), newest first (ranked by relevance the same five stayed all week), none already on the page
   var now7=Date.now()-7*864e5;
-  var Wk=Q.filter(function(x){return!used.has(x.id)&&x.m!=="a"&&!x.old&&ft(x)>now7&&(["Interview","BTS","Masterclass","Analysis"].indexOf(x.k)>-1||(x.n&&x.n.length))}).sort(function(a,b){return ft(b)-ft(a)}).filter(serOnce()).filter(gearCap(1)).slice(0,5);
+  var Wk=dedupeStories(Q.filter(function(x){return!used.has(x.id)&&x.m!=="a"&&!x.old&&ft(x)>now7&&(["Interview","BTS","Masterclass","Analysis"].indexOf(x.k)>-1||(x.n&&x.n.length))}),D.dupMap,D.dupGroups).sort(function(a,b){return ft(b)-ft(a)}).filter(serOnce()).filter(gearCap(1)).slice(0,5);
   Wk.forEach(function(x){used.add(x.id)});
   $("hWeek").hidden=Wk.length<3;
   $("hWeekList").innerHTML=Wk.map(function(x){return'<li data-ft="'+ft(x)+'"><a href="'+readHref(x)+'">'+esc(tt(x))+'</a><span class="wk-m">'+esc(x.s||x.d||"")+(x.n&&x.n.length?" · "+esc(x.n[0]):"")+"</span></li>"}).join("");
@@ -382,7 +388,7 @@ function renderHome(){
   // The filter row was removed from Home (6 Dec 2026): too much above the news
   wf.hidden=true;ui.wf="all";ui.ws="new";ui.unread=false;
   if(0)wf.innerHTML=(cine?'<div class="chips" role="group" aria-label="Latest news: filter">'+Object.keys(WF_DEF).map(function(k){return'<button type="button" class="chip" data-wf="'+k+'" aria-pressed="'+(ui.wf===k)+'">'+WF_DEF[k][0]+"</button>"}).join("")+"</div>":"<span></span>")+'<div class="wf-r">'+(cine?'<div class="seg" role="group" aria-label="Latest news: order"><button type="button" data-ws="new" aria-pressed="'+(ui.ws==="new")+'">Newest</button><button type="button" data-ws="craft" aria-pressed="'+(ui.ws==="craft")+'">Craft first</button></div>':"")+'<button type="button" class="chip" data-unread="1" aria-pressed="'+!!ui.unread+'">Unread only</button></div>';
-  L=dedupeStories(L);L=groupSeries(L);ui.homeN=L.length;
+  L=dedupeStories(L,D.dupMap,D.dupGroups);L=groupSeries(L);ui.homeN=L.length;
   $("homeList").innerHTML=L.length?byDay(L.slice(0,ui.lim),true):'<p class="empty">'+(ui.unread?"You have opened every story here.":ui.wire==="cine"&&ui.wf!=="all"?"No stories of this kind in the latest news.":"No stories here yet.")+"</p>";
   var older=olderKeysFor(ui.r);
   if(L.length>ui.lim){more.hidden=false;more.disabled=false;more.textContent="Show more"}
