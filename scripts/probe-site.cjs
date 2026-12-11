@@ -129,13 +129,15 @@ const need = async (rel, cls = "HTTP", json = false) => {
   if (PIN) { const d = await idMapHas(PIN); if (d) targets.push([PIN, d]); else pass("ROUTE", `#read-${PIN} not archived (id-map has no entry): skipped`); }
   if (latest && latest.json && latest.json[0]) targets.push([latest.json[0].id, "latest"]);
   for (const [id, where] of targets) {
-    let title = "";
-    if (where === "latest") title = latest.json[0].t;
-    else { const day = await get(`data/feed/days/${where}.json`, { json: true }); const s = day.json && day.json.find((x) => x.id === id); title = s ? s.t : ""; }
+    // the reader shows the English translation (te) of a foreign-language title: either one is the right story
+    let title = "", alt = "";
+    if (where === "latest") { title = latest.json[0].t; alt = latest.json[0].te || ""; }
+    else { const day = await get(`data/feed/days/${where}.json`, { json: true }); const s = day.json && day.json.find((x) => x.id === id); title = s ? s.t : ""; alt = (s && s.te) || ""; }
     await page.goto(BASE + "#read-" + id, { waitUntil: "load" });
     const got = await page.waitForFunction(() => { const h = document.querySelector("#readBox h1"); return h && h.textContent.trim().length > 3 ? h.textContent.trim() : null; }, null, { timeout: 25000 }).then((h) => h.jsonValue()).catch(() => "");
     const norm = (s) => String(s).toLowerCase().replace(/[^a-z0-9À-￿]+/g, " ").trim();
-    const same = got && title && (norm(got).includes(norm(title).slice(0, 25)) || norm(title).includes(norm(got).slice(0, 25)));
+    const like = (t) => t && (norm(got).includes(norm(t).slice(0, 25)) || norm(t).includes(norm(got).slice(0, 25)));
+    const same = got && (like(title) || like(alt));
     const hash = await page.evaluate(() => location.hash);
     hash === "#read-" + id ? pass("ROUTE", `#read-${id} keeps its hash`) : fail("ROUTE", `#read-${id} keeps its hash`, "#read-" + id, hash);
     same ? pass("ROUTE", `#read-${id} opens the right story`, got.slice(0, 70)) : fail("ROUTE", `#read-${id} opens the right story`, title.slice(0, 70) || "(title)", got.slice(0, 70) || "(nothing rendered)");
