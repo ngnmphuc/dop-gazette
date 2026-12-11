@@ -12,7 +12,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { fromShopify, fromProductPage, productLinks, rssItems, fromGoogle, sameBook, dedupe, mergeInto, pressFor, finalize, whitelisted, PUBLISHER_WHITELIST, isbn13, parseDate, titleKey, surname, https } from "./lib/book-utils.mjs";
+import { fromShopify, fromProductPage, productLinks, rssItems, fromGoogle, sameBook, dedupe, mergeInto, pressFor, finalize, whitelisted, PUBLISHER_WHITELIST, isbn13, parseDate, titleKey, surname, https, slugify } from "./lib/book-utils.mjs";
 import { validateBooks } from "./validate-books.mjs";
 
 const argv = process.argv.slice(2);
@@ -167,7 +167,7 @@ let raw = [];
 for (const s of SHOPIFY) raw.push(...(await shopify(s)));
 for (const s of PUBLISHERS) raw.push(...(await publisher(s)));
 raw.push(...(await googleDiscovery()));
-for (const c of canonCfg) raw.push({ title: c.title, subtitle: null, authors: c.authors || [], publisher: null, publishDate: null, isbn13: null, isCanon: true, whyItMatters: c.whyItMatters || null, description: null, coverUrl: null, links: [], sources: ["canon"], hint: c.topics || [] });
+for (const c of canonCfg) raw.push({ title: c.title, subtitle: null, authors: c.authors || [], publisher: null, publishDate: null, isbn13: null, isCanon: true, isCanonSeed: true, whyItMatters: c.whyItMatters || null, description: null, coverUrl: null, links: [], sources: ["canon"], hint: c.topics || [] });
 
 // Reuse what an earlier run verified (ISBN, cover, pages, description) for books still listed: saves the quota
 const cacheKey = (b) => b.isbn13 || titleKey(b.title || "") + "|" + surname((b.authors || [])[0] || "");
@@ -232,7 +232,16 @@ for (const dir of ["data/feed/days", "data/film/days"]) {
 }
 let books = dedupe(raw).map((b) => { b.pressLinks = pressFor(b, stories); return finalize(b, today); });
 // Two books with the same id (two editions merged under one title): keep the first
-const seen = new Set(); books = books.filter((b) => (seen.has(b.id) ? false : seen.add(b.id)));
+// (an Essential Canon book is never dropped this way: it takes a title-based id instead)
+const seen = new Set();
+books = books.filter((b) => {
+  if (!seen.has(b.id)) return seen.add(b.id);
+  if (!b.isCanon) return false;
+  b.id = slugify(b.title + " " + (b.authors[0] || "")); b.isbn13 = null;
+  return !seen.has(b.id) && seen.add(b.id);
+});
+const missing = canonCfg.filter((c) => !books.some((b) => b.isCanon && titleKey(b.title) === titleKey(c.title)));
+if (missing.length) log("  Essential Canon missing: " + missing.map((c) => c.title).join("; "));
 const order = { upcoming: 0, new_release: 1, canon: 2, catalog: 3 };
 books.sort((a, b) => order[a.shelf] - order[b.shelf] || String(a.publishDate || "9999").localeCompare(String(b.publishDate || "9999")) || a.title.localeCompare(b.title));
 

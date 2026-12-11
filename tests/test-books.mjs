@@ -43,6 +43,11 @@ ok(validateBooks(good(B1)).ok, "validation: a well-formed file passes");
 ok(!validateBooks(good([B1[0], { ...B1[0] }])).ok, "validation: duplicate ids/ISBNs refused");
 ok(!validateBooks(good([{ ...B1[0], coverUrl: "http://x/y.jpg" }])).ok && !validateBooks(good([{ ...B1[0], title: "undefined" }])).ok, "validation: http URLs and 'undefined' refused");
 ok(!validateBooks(good(B1), { canon: 5 }).ok && !validateBooks(good(B1), { prevTotal: 10 }).ok && !validateBooks(good(B1), { prevNonCanon: 20 }).ok && validateBooks(good(B1), { prevTotal: 10, force: true }).ok, "validation: missing canon entries or a collapse to under half refused (unless forced)");
+{ // regression 11/12/2026: two canon entries a lookup gave one ISBN were merged → 32 of 33, catalogue refused
+  const s = (title, a) => ({ title, authors: [a], isbn13: "9780240812090", isCanon: true, isCanonSeed: true, sources: ["canon"], links: [] });
+  const D = U.dedupe([s("Film Lighting", "Kris Malkiewicz"), s("Cinematography", "Kris Malkiewicz"), { title: "Film Lighting", authors: [], isbn13: null, sources: ["mack"], links: [] }]);
+  ok(D.length === 2 && D.filter((b) => b.isbn13).length === 1 && D[0].sources.includes("mack"), "dedupe: two Essential Canon entries never merge; a shared ISBN stays with the first; a store listing still merges");
+}
 
 // ---------- fetch-books.mjs against a mock ----------
 const products = { products: [shop("Painting with Light"), shop("AC Manual + Reflections + Cap"), shop("Shooting the Future", { tags: ["Coming soon"] }), ...Array.from({ length: 12 }, (_, i) => shop("Lighting Handbook Volume " + (i + 1)))] };

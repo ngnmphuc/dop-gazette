@@ -220,7 +220,7 @@ export function mergeInto(a, b) {
   a.publishDate = morePrecise(a.publishDate || null, b.publishDate || null);
   a.preorder = !!(a.preorder || b.preorder);
   if (coverRank(b.coverUrl) > coverRank(a.coverUrl)) a.coverUrl = b.coverUrl;
-  a.isCanon = !!(a.isCanon || b.isCanon);
+  a.isCanon = !!(a.isCanon || b.isCanon); a.isCanonSeed = !!(a.isCanonSeed || b.isCanonSeed);
   if (!a.whyItMatters && b.whyItMatters) a.whyItMatters = b.whyItMatters;
   a.hint = [...new Set([...(a.hint || []), ...(b.hint || [])])];
   a.sources = [...new Set([...(a.sources || []), ...(b.sources || [])])];
@@ -235,6 +235,9 @@ export function dedupe(list) {
     const tk = titleKey(b.title) + "|" + surname((b.authors || [])[0] || "");
     // same ISBN; same title + author; or the same title where one side has no author (a store listing)
     const have = (b.isbn13 && byIsbn.get(b.isbn13)) || byTitle.get(tk) || ((b.authors || []).length ? byTitle.get(titleKey(b.title) + "|") : [...byTitle.entries()].find(([k]) => k.startsWith(titleKey(b.title) + "|"))?.[1]);
+    // Two Essential Canon entries are two different books by definition (config/books-canon.json): never merge
+    // them; an ISBN a lookup gave both stays with the first
+    if (have && have.isCanonSeed && b.isCanonSeed) { const c = { ...b }; if (c.isbn13 && byIsbn.get(c.isbn13)) { c.isbn13 = null; c.coverUrl = null; } out.push(c); if (c.isbn13) byIsbn.set(c.isbn13, c); byTitle.set(tk, c); continue; }
     if (have) { mergeInto(have, b); if (have.isbn13) byIsbn.set(have.isbn13, have); byTitle.set(titleKey(have.title) + "|" + surname((have.authors || [])[0] || ""), have); continue; }
     out.push(b); if (b.isbn13) byIsbn.set(b.isbn13, b); byTitle.set(tk, b);
   }
