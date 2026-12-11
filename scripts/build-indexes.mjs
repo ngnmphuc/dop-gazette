@@ -178,7 +178,7 @@ export async function buildIndexes({ full = false } = {}) {
       if (!g.ok) off[x.id] = g.why;
     }
     // film: film press stories hidden from the Film press tab, Film News, Trending and the alerts: republisher copies
-    // and what the film press gate (classify.mjs filmGate v2) keeps out (sport, music, politics, gossip,
+    // and what the film press gate (classify.mjs filmGate v3) keeps out (sport, music, politics, gossip,
     // unscripted / talk / game-show coverage, click lists, database pages, promotions), over the latest list and every retained Film News archive day (up to filmKeepDays, currently 365).
     // Film-press videos and episodes also need the cinematography gate for Videos and Podcasts.
     const film = {};
