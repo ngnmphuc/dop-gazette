@@ -33,7 +33,7 @@ function signature(x) {
   // Keep both source-language and English titles. Translation is enrichment, never a replacement for source text.
   const titles = [x.t, x.te].filter((v, i, a) => v && a.indexOf(v) === i).map(String);
   const raw = titles.join(" ");
-  const t = norm(raw);
+  const t = normalizeEntityName(raw);
   const key = normalizeEntityName(String(x.te || x.t || ""));
   const q = [...new Set(titles.flatMap((title) => [...title.matchAll(QUOTE)].map((m) => normalizeEntityName(m[1]))).filter((v) => v.length >= 4))];
   const ev = new Set(eventOf(t));
