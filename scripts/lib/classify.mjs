@@ -596,7 +596,7 @@ export function filmGate(x) {
   const dom = String(x.dom || x.d || "").toLowerCase().replace(/^www\./, "");
   if (!title) return { ok: false, why: "no headline", lane: "reject", filterTrace: { lane: "reject", action: "reject", matchedRules: ["no-headline"], matchedField: "headline", shieldApplied: false, clusterKey: "" } };
   const v4 = filmNewsV4({ title, original, description: desc, leadText: x.contentSignals?.leadText || x.leadText || desc, contentSignals: x.contentSignals || {}, bodyText: x.contentSignals?.bodyText || "", url: x.u || x.url, sourceTier: x.trust || x.tier });
-  const reject = (why, matchedField = "headline") => ({ ok: false, why, lane: "reject", filterTrace: { lane: "reject", action: "reject", matchedRules: [why], matchedField, shieldApplied: v4.shieldApplied, clusterKey: "", grayZone: false } });
+  const reject = (why, matchedField = "headline") => ({ ok: false, why, lane: "reject", filterTrace: { lane: "reject", action: "reject", matchedRules: [why], matchedField, shieldApplied: v4.shieldApplied, clusterKey: "", grayZone: why === "no clear film or scripted-TV signal" } });
   if (v4.hardReject) return reject(v4.why, v4.matchedField);
   const strong = FILM_STRONG.test(t) || v4.craftSignal;
   const musicContext = /\b(score|soundtrack|original song|original score|film music|movie music|composer|music (?:producer|supervisor))\b/i.test(t);
@@ -618,5 +618,5 @@ export function filmGate(x) {
   if (!v4.shieldApplied && SOFT_GOSSIP.test(t) && !strong && !/\b(film|movie|series|cinema|documentary)\b/i.test(t)) return reject("gossip");
   const obit = FG_OBIT.test(t) && !MUSIC.test(t) && (SCREEN_ROLE.test(t) || CINE_OUTLET.test(dom));
   if (!signal && !obit && !screenGameException) return reject("no clear film or scripted-TV signal");
-  return { ok: true, why: "", lane: v4.lane, filterTrace: { lane: v4.lane, action: "accept", matchedRules: v4.matchedRules, matchedField: v4.matchedField, shieldApplied: v4.shieldApplied, clusterKey: "" } };
+  return { ok: true, why: "", lane: v4.lane, filterTrace: { lane: v4.lane, action: "accept", matchedRules: v4.matchedRules, matchedField: v4.matchedField, shieldApplied: v4.shieldApplied, clusterKey: "", grayZone: !v4.craftSignal } };
 }
