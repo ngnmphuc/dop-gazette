@@ -33,7 +33,7 @@ export const shardOf = (id) => (/^f[0-9a-f]{10}$/i.test(id) ? id[1].toLowerCase(
 
 // Incremental by default: a month is rebuilt only when one of its day files changed (content hash), or when the
 // rules behind the index changed (this script, the taxonomy, the classifier, config/gather.json, the overrides);
-// otherwise its search file is reused with the cached id list and DoP events (data/feed/index-cache.json).
+// otherwise its search file is reused with the cached id list and DoP events (data/feed/index-cache.json). Config/filter-rules.json is part of the rule key.
 // --full rebuilds every month. Both give identical files (tests/test-indexes.mjs).
 const sha = (t) => crypto.createHash("sha1").update(t).digest("hex");
 export async function buildIndexes({ full = false } = {}) {
@@ -108,7 +108,7 @@ export async function buildIndexes({ full = false } = {}) {
         if (e.cf < REVIEW_BELOW) e.rv = 1; // low confidence: flagged for review on the site
         if (x.old) e.old = 1;
         // Re-screened with the current cinematography gate: a story gathered under older rules that now fails is
-        // flagged (kept in the archive and found by id, left out of the front, Videos, Podcasts and default Search)
+        // flagged (kept in the archive and id map, excluded from the front, all sections, DoP lists and default Search)
         if (!g.ok) e.off = g.why;
         m.set(x.id, e);
       }
@@ -165,12 +165,12 @@ export async function buildIndexes({ full = false } = {}) {
   const out = {};
   for (const k of Object.keys(dops).sort()) { const { _t, ...d } = dops[k]; out[k] = d; }
   if (await writeIfChanged(path.join(FEED, "dop-stats.json"), { v: 1, days: days.length, first, last, dops: out })) changed++;
-  // data/feed/offfront.json: stories of the last 30 days that the current gate keeps off the front (ticker, Trending,
-  // Latest, the static snapshot, Videos, Podcasts): cinematography-stream stories gathered under older rules, and
-  // film-press videos and podcast episodes without a cinematography signal. The day files and id-map are untouched.
+  // data/feed/offfront.json: every retained cinematography story the current gate keeps off the front and its sections,
+  // plus Film News videos / podcasts without a cinematography signal. This covers loaded historical days too; the
+  // source day files and id-map remain untouched.
   {
-    const since = Date.now() - 30 * 864e5, off = {};
-    for (const m of Object.values(months)) for (const e of m.values()) if (e.off && Date.parse(e.d + "T00:00:00Z") >= since) off[e.id] = e.off;
+    const off = {};
+    for (const m of Object.values(months)) for (const e of m.values()) if (e.off) off[e.id] = e.off;
     const read = async (f) => { try { const v = JSON.parse(await fs.readFile(f, "utf8")); return Array.isArray(v) ? v : []; } catch { return []; } };
     for (const x of await read(path.join(FEED, "latest.json"))) {
       if (!x || typeof x.id !== "string" || off[x.id]) continue;
