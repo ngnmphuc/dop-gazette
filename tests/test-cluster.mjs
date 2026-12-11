@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { clusterStories } from "../scripts/lib/cluster.mjs";
+import { titleKey } from "../scripts/lib/util.mjs";
 const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 let fail = 0;
 const check = (ok, what) => { console.log((ok ? "  ok   " : "  FAIL ") + what); if (!ok) fail++; };
@@ -28,6 +29,23 @@ check(!L[3].cl, "an unrelated story is not clustered");
 const M = [st("f000000000e", "Jörgen Persson Dead: 'Pelle the Conqueror' Cinematographer Was 90", "Screen Daily", "screendaily.com"), { ...thr }];
 clusterStories(M, now);
 check(M[0].cl && M[0].cl === M[1].cl, "‘Persson Dead: …’ and ‘Persson, Cinematographer on … Dies at 90’ are one cluster");
+
+ // A short but distinctive title can still be a duplicate across a podcast RSS and its YouTube upload.
+const shortA = st("f000000000f", "JIMMY PRICE - Producer", "Team Deakins", "youtube.com");
+const shortB = st("f000000000g", "JIMMY PRICE - Producer", "Team Deakins", "teamdeakins.libsyn.com");
+check(!!titleKey("JIMMY PRICE - Producer"), "short but specific headlines receive a deduplication key");
+clusterStories([shortA, shortB], now);
+check(shortA.cl && shortA.cl === shortB.cl, "same-source podcast/video copies with an identical short title are one cluster");
+
+// A shared film title is not a duplicate story when the editorial subject/event is different.
+const dune = [
+  st("f000000000h", "‘Dune: Part Three’ Cinematographer Linus Sandgren on Shooting With Different Formats, From Film to Imax", "The Hollywood Reporter", "hollywoodreporter.com"),
+  st("f000000000i", "‘Dune: Part Three’ Review: An Enthralling, Emotionally Cool Spectacle", "Variety", "variety.com"),
+  st("f000000000j", "‘Dune: Part Three’ Oscar Hopes Decline Beyond the Crafts — What About Denis Villeneuve and Zendaya?", "IndieWire", "indiewire.com"),
+];
+clusterStories(dune, now);
+check(dune.every((x) => !x.cl), "a cinematography interview, a review and an awards analysis about the same film stay separate");
+
 
 check(M[0].clv === 2 && M[1].clv === 2, "duplicate clusters are explicitly versioned");
 {
