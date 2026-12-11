@@ -1,4 +1,5 @@
-import { normalizeEntityName, canonicalEntityId, canonicalEntityName, awardRegistry } from "./filter-v4.mjs";
+import { normalizeEntityName, canonicalEntityId, canonicalEntityName, awardRegistry, extractCanonicalEntities } from "./filter-v4.mjs";
+import { normalizeCanonicalUrl } from "./content-signals.mjs";
 // Duplicate-story clusters: collapse near-identical reports of the same event from multiple outlets.
 // A shared film title, cinematographer or awards season is not enough on its own: reviews, interviews,
 // development news and production updates about the same work remain separate stories.
@@ -62,8 +63,30 @@ function signature(x) {
   const yearMatch = rawText.match(/\b(20\d{2})\b/);
   const awardYear = yearMatch ? yearMatch[1] : "";
   const gear = gearSignature(rawText);
-  const filmTitles = new Set(q.filter((v) => v.length >= 4));
-  return { key, q, words, ev, ents, personIds, awardBodies, awardSubtype: subtype, awardYear, cj, gear, media: x.m || "", url: x.u || "", source: x.s || "", title: x.t || "" };
+  const cs = x.contentSignals || {};
+  const leadText = String(cs.leadText || "").slice(0,600);
+  const leadWords = normalizeEntityName(leadText).split(/[^\\p{L}\\p{N}]+/u).filter(Boolean);
+  const shingleSize = /[\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Hangul}]/u.test(leadText) ? 4 : 5;
+  const shingles = new Set();
+  if (shingleSize === 4) {
+    const compact = leadText.replace(/\\s+/g,"");
+    for(let i=0;i+shingleSize<=compact.length;i++) shingles.add(compact.slice(i,i+shingleSize));
+  } else {
+    for(let i=0;i+shingleSize<=leadWords.length;i++) shingles.add(leadWords.slice(i,i+shingleSize).join(" "));
+  }
+  const leadQuotes = [...new Set([...(cs.quotes||[]),...q].map(v=>normalizeEntityName(v)).filter(v=>v.length>=8))];
+  const citedOutlets = [...new Set((cs.citedOutlets||[]).map(v=>normalizeEntityName(v)))];
+  const outboundUrls = [...new Set((cs.outboundUrls||[]).map(normalizeCanonicalUrl).filter(Boolean))];
+  const slug = String(cs.normalizedSlug || "");
+  const allEntityText = [raw,leadText,slug].join(" ");
+  const extractedIds = extractCanonicalEntities({title:raw,leadText,contentSignals:cs,url:x.u||""});
+  const canonicalDoP = x.canonicalDoP || extractedIds[0] || [...personIds][0] || "";
+  const canonicalDirector = x.canonicalDirector || (/\\bAng Lee\\b|李安/u.test(allEntityText)?"ang-lee":/\\bHou Hsiao-hsien\\b|侯孝賢|侯孝贤/u.test(allEntityText)?"hou-hsiao-hsien":"");
+  const canonicalFilm = x.canonicalFilm || [...q][0] || "";
+  const talkCue = /\\b(interview|in conversation|talks?|panel|masterclass|screening|festival|Q\\s*&\\s*A)\\b|訪談|對談|座談|대담|인터뷰/iu.test(raw+" "+leadText);
+  const city = /\\b(London|Cannes|Venice|Berlin|Toronto|Taipei|Hong Kong|Los Angeles|New York)\\b|倫敦|戛納|威尼斯|柏林|多倫多|타이베이/iu.exec(raw+" "+leadText)?.[0]?.toLowerCase() || "";
+  return { key, q, words, ev, ents, personIds, awardBodies, awardSubtype: subtype, awardYear, cj, gear, media: x.m || "", url: normalizeCanonicalUrl(x.u || "") || x.u || "", source: x.s || "", title: x.t || "",
+    leadText, shingles, leadQuotes, citedOutlets, outboundUrls, canonicalDoP, canonicalDirector, canonicalFilm, talkCue, city };
 }
 const GEAR_ACTION = /\b(firmware|firmware update|software update|support(?:s|ed)?|release[sd]?|launch(?:es|ed)?|announc(?:e|es|ed|ement)|adds? support)\b/i;
 const GEAR_BRANDS = ["RED","Nikon","ARRI","Sony","Canon","Blackmagic","DJI","Aputure","SmallHD","Atomos","Teradek","Cooke","Zeiss","Panavision","Tilta","Fujifilm"];
@@ -85,6 +108,29 @@ function overlap(a, b) {
   const shared = a.filter((x) => b.includes(x));
   const union = new Set([...a, ...b]);
   return { shared, jaccard: union.size ? shared.length / union.size : 0 };
+}
+function outletKey(value) { return normalizeEntityName(String(value||"").replace(/^https?:\\/\\//,"").replace(/^www\\./,"").split("/")[0].replace(/\\.com$|\\.org$|\\.net$|\\.tw$/,"")); }
+function contentMatch(a,b) {
+  if (a.url && b.outboundUrls.includes(a.url)) return "outbound_link_citation";
+  if (b.url && a.outboundUrls.includes(b.url)) return "outbound_link_citation";
+  const sameDop = !!a.canonicalDoP && a.canonicalDoP === b.canonicalDoP;
+  const sameDirector = !!a.canonicalDirector && a.canonicalDirector === b.canonicalDirector;
+  const sameFilm = !!a.canonicalFilm && a.canonicalFilm === b.canonicalFilm;
+  if (a.shingles.size && b.shingles.size && (sameDop || sameFilm)) {
+    const c=[...a.shingles].filter(x=>b.shingles.has(x)).length;
+    const jac=c/(a.shingles.size+b.shingles.size-c);
+    if(jac>=0.55) return "lead_shingle_syndication";
+  }
+  if (sameDop) {
+    const qa=overlap(a.leadQuotes,b.leadQuotes).jaccard;
+    const cited = a.citedOutlets.includes(outletKey(b.source)) || b.citedOutlets.includes(outletKey(a.source));
+    if(qa>=0.70 || cited) return "quote_or_citation_cluster";
+    if(a.talkCue && b.talkCue && a.city && a.city===b.city) return "talk_location_cluster";
+  }
+  const projectSignal = /\\b(shoot|shooting|2027|biopic|next film|production)\\b/i.test(a.title+" "+a.leadText) &&
+    /\\b(shoot|shooting|2027|biopic|next film|production)\\b/i.test(b.title+" "+b.leadText);
+  if(sameDop && sameDirector && projectSignal) return "project_collab_cluster";
+  return "";
 }
 function sameStory(a, b) {
   const quotedTitleTokens = (q) => q.split(" ").filter((w) => w.length > 3);
@@ -165,12 +211,13 @@ export function clusterStories(list, nowMs = Date.now(), hours = 72, rank = () =
   for (let i = 0; i < pool.length; i++) for (let j = i + 1; j < pool.length; j++) {
     const a = S[i], b = S[j];
     const sameSource = (pool[i].s || pool[i].d) === (pool[j].s || pool[j].d);
-    const match = sameStory(a, b);
+    const contentReason = contentMatch(a,b);
+    const match = contentReason || sameStory(a, b);
     if (!match) continue;
     const awardPair = a.awardBodies.size || b.awardBodies.size;
     const gearPair = !!(a.gear || b.gear);
     const interviewPair = a.ev.has("interview") && b.ev.has("interview") && a.media !== b.media;
-    const windowMs = awardPair ? 14 * 864e5 : gearPair ? 72 * 36e5 : interviewPair ? 7 * 864e5 : hours * 36e5;
+    const windowMs = awardPair ? 14 * 864e5 : gearPair ? 72 * 36e5 : interviewPair ? 7 * 864e5 : contentReason ? 72 * 36e5 : hours * 36e5;
     if (!withinWindow(pool[i], pool[j], windowMs)) continue;
     // Same publisher/platform can still publish the same item twice (e.g. a podcast RSS and its YouTube upload).
     // Only allow those pairs when the headlines are exact or almost exact.
@@ -191,14 +238,19 @@ export function clusterStories(list, nowMs = Date.now(), hours = 72, rank = () =
     mem.forEach((j) => taken.add(j));
     const direct = (x) => (x.v === "bing" || x.v === "gnews" ? 1 : 0);
     const links = new Map(mem.map((j) => [pool[j], nb[j].length]));
-    const rep = mem.map((j) => pool[j]).sort((a, b) =>
+    const rep = mem.map((j) => pool[j]).sort((a, b) => {
+      const sa=S[pool.indexOf(a)], sb=S[pool.indexOf(b)];
+      const referenced = (candidate, other) => !!candidate.url && other.outboundUrls.includes(candidate.url);
+      const sourceReferenced = (candidate, other) => other.citedOutlets.includes(outletKey(candidate.source));
+      const priority = (candidate, other, sig) => (referenced(sig, other) ? -3 : 0) + (sourceReferenced(sig, other) ? -2 : 0);
+      return priority(a,b,sa)-priority(b,a,sb) ||
       rank(a) - rank(b) ||
       direct(a) - direct(b) ||
       links.get(b) - links.get(a) ||
       (b.i ? 1 : 0) - (a.i ? 1 : 0) ||
       (b.sc || 0) - (a.sc || 0) ||
-      when(b) - when(a)
-    )[0];
+      when(b) - when(a);
+    })[0];
     const cid = "c" + rep.id;
     rep.relatedCoverage = mem.filter((j) => pool[j] !== rep).map((j) => ({
       url: pool[j].u || "", title: pool[j].t || "", source: pool[j].s || "",
@@ -207,7 +259,7 @@ export function clusterStories(list, nowMs = Date.now(), hours = 72, rank = () =
     })).filter((x) => x.url);
     for (const j of mem) {
       pool[j].cl = cid; pool[j].clv = 2;
-      pool[j].filterTrace = { ...(pool[j].filterTrace || {}), lane: pool[j].lane || pool[j].filterTrace?.lane || "main_craft", action: pool[j] === rep ? "cluster-representative" : "merged", clusterKey: cid };
+      pool[j].filterTrace = { ...(pool[j].filterTrace || {}), lane: pool[j].lane || pool[j].filterTrace?.lane || "main_craft", action: pool[j] === rep ? "cluster-representative" : "merged", clusterKey: cid, clusterReason: contentReason || "event-signature" };
     }
     rep.cr = 1;
     n++;
