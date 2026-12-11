@@ -594,6 +594,7 @@ export function filmGate(x) {
   const musicContext = /\b(score|soundtrack|original song|original score|film music|movie music|composer|music supervisor)\b/i.test(title);
   const descSupport = !!desc && FILM_STRONG.test(desc) && /\b(interview|conversation|talks?|discusses|breaks down|director|filmmaker|cinematographer|producer|screenwriter|cast|crew)\b/i.test(title);
   const signal = strong || FILM_SIG.test(t) || descSupport || (quotedTitle(t) && (musicContext || /\b(to lead|to star|stars? in|cast|casts|direct|directs|directed|shooting|filming|premiere|release|renewed|cancell?ed|nominations?|awards?|trailer|teaser|first look|first reactions?|review|reviews|poster|executive music producer|music producer)\b/i.test(t)));
+  const screenGameException = gameNews(title) && !gameNews(title, true);
   if (SPORT_DOM.test(dom) || (SPORT.test(title) && !strong)) return { ok: false, why: "sport" };
   if (PERSONAL.test(title)) return { ok: false, why: "private life or celebrity coverage" };
   if (TV_SHOW.test(title) && !strong) return { ok: false, why: "unscripted or variety TV" };
@@ -608,6 +609,6 @@ export function filmGate(x) {
   if (POLITICS.test(title) && !strong) return { ok: false, why: "politics" };
   if (SOFT_GOSSIP.test(title) && !strong && !/\b(film|movie|series|cinema|documentary)\b/i.test(title)) return { ok: false, why: "gossip" };
   const obit = FG_OBIT.test(title) && !MUSIC.test(title) && (SCREEN_ROLE.test(title) || CINE_OUTLET.test(dom));
-  if (!signal && !obit) return { ok: false, why: "no clear film or scripted-TV signal" };
+  if (!signal && !obit && !screenGameException) return { ok: false, why: "no clear film or scripted-TV signal" };
   return { ok: true, why: "" };
 }
