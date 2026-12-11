@@ -654,6 +654,7 @@ td.lim{min-width:200px;max-width:340px;line-height:1.45}
 
 /* Home sections and trending; film project stages */
 .hsec{margin-top:16px}
+.trend-filters{margin-left:auto;max-width:100%;overflow-x:auto;scrollbar-width:none}.trend-filters::-webkit-scrollbar{display:none}.trend-filters button{padding:5px 9px;font-size:11.5px;white-space:nowrap}
 .trn{margin:6px 0 0;font-size:12.5px;color:var(--mute)}
 .trn b{color:var(--brand);font-weight:700}
 .trn a{color:inherit}
