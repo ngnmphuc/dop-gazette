@@ -10,7 +10,8 @@ const QUOTE = /[‘'\"“]([^’'\"”]{3,80})[’'”]/g;
 const EVENT_PATTERNS = [
   ["death", /\b(dead|dies|died|death|passes away|passed away|obituary|obit|rip|mourns?)\b/],
   ["nomination", /\b(nomination|nominations|nominated|nominee|nominees|longlist|shortlist|nods?)\b/],
-  ["win", /\b(wins?|won|winner|winners|awarded|takes home)\b/],
+  ["award-selection", /\b(selected|chosen|voted|picked|named)\b.{0,45}\b(by|as)\b.{0,35}\b(cinematographers?|camera directors?|critics?|jury|judges?)\b|\b(cinematographers?|camera directors?)\b.{0,45}\b(select(?:ed)?|cho(?:se|sen)|pick(?:ed)?|vot(?:ed|e))\b|촬영감독.{0,35}(선정|뽑|투표)|촬영감독들이.{0,35}(선정|뽑)/iu],
+  ["win", /\b(wins?|won|winner|winners|awarded|takes home)\b|수상|受賞|获奖|得獎/iu],
   ["trailer", /\b(trailer|teaser|first look|first-look|unveils? trailer|debuts? trailer|releases? trailer)\b/],
   ["lineup", /\b(line-?up|programme|program|festival selection|selected for|official selection)\b/],
   ["casting", /\b(cast|casting|joins? the cast|boards? the|stars? as|to star as|tapped to play)\b/],
@@ -36,29 +37,35 @@ const AWARD_BODIES = [
   ["asc", /\basc awards?\b/i],
   ["bsc", /\bbsc awards?\b/i],
   ["afc", /\bafc awards?\b/i],
+  ["grimae", /\bgrimae awards?\b|그리메상/iu],
 ];
 const ENTITY_STOP = new Set("the new best golden globe globes academy award awards oscar oscars bafta emmy emmys spirit gotham camerimage critics choice nomination nominations nominated nominees longlist shortlist nod nods list leads lead top tops with nine director directors cinematographer cinematographers filmmaker filmmakers film films movie movies series season review reviews interview interviews trailer trailers first official exclusive dead dies died".split(" "));
 
 function signature(x) {
-  const title = String(x.te || x.t || "");
-  const t = norm(title);
-  const q = [...new Set([...title.matchAll(QUOTE)].map((m) => titleKey(m[1])).filter((v) => v.length >= 4))];
+  // Keep both source-language and English titles. Translation is enrichment, never a replacement for source text.
+  const titles = [x.t, x.te].filter((v, i, a) => v && a.indexOf(v) === i).map(String);
+  const raw = titles.join(" ");
+  const t = norm(raw);
+  const key = titleKey(String(x.te || x.t || ""));
+  const q = [...new Set(titles.flatMap((title) => [...title.matchAll(QUOTE)].map((m) => titleKey(m[1]))).filter((v) => v.length >= 4))];
   const ev = new Set(eventOf(t));
-  const awardBodies = new Set(AWARD_BODIES.filter(([, re]) => re.test(title)).map(([k]) => k));
+  const awardBodies = new Set(AWARD_BODIES.filter(([, re]) => re.test(raw)).map(([k]) => k));
   const lemma = (w) => w.endsWith("ies") && w.length > 5 ? w.slice(0, -3) + "y" : w.endsWith("s") && w.length > 4 && !w.endsWith("ss") ? w.slice(0, -1) : w;
   const words = [...new Set(t.split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2 && !STOP.has(w) && !/^\d+$/.test(w)).map(lemma))];
   const ents = new Set((x.n || []).map((n) => titleKey(n)).filter(Boolean));
-  for (const w of title.split(/[^\p{L}\p{N}]+/u)) if (/^\p{Lu}/u.test(w) && !ENTITY_STOP.has(norm(w)) && w.length > 2) ents.add(titleKey(w));
-  // Proper-name runs: enough to link a person plus an event, but broad title words alone are not treated as entities.
-  for (const m of title.matchAll(/(?:^|[^\p{L}])(\p{Lu}[\p{Ll}'’.-]+(?:\s+\p{Lu}[\p{Ll}'’.-]+){1,2})/gu)) {
-    const e = titleKey(m[1]);
-    if (e && !/^(new |best |golden globes?$|academy awards?$)/i.test(e)) ents.add(e);
+  for (const title of titles) {
+    for (const w of title.split(/[^\p{L}\p{N}]+/u)) if (/^\p{Lu}/u.test(w) && !ENTITY_STOP.has(norm(w)) && w.length > 2) ents.add(titleKey(w));
+    // Proper-name runs: enough to link a person plus an event, but broad title words alone are not treated as entities.
+    for (const m of title.matchAll(/(?:^|[^\p{L}])(\p{Lu}[\p{Ll}'’.-]+(?:\s+\p{Lu}[\p{Ll}'’.-]+){1,2})/gu)) {
+      const e = titleKey(m[1]);
+      if (e && !/^(new |best |golden globes?$|academy awards?$)/i.test(e)) ents.add(e);
+    }
   }
   const cj = new Set();
-  for (const run of (title.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]{2,}/gu) || [])) {
+  for (const title of titles) for (const run of (title.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]{2,}/gu) || [])) {
     for (let i = 0; i + 1 < run.length; i++) cj.add(run.slice(i, i + 2));
   }
-  return { key: titleKey(title), q, words, ev, ents, awardBodies, cj };
+  return { key, q, words, ev, ents, awardBodies, cj };
 }
 function overlap(a, b) {
   const shared = a.filter((x) => b.includes(x));
@@ -76,10 +83,15 @@ function sameStory(a, b) {
   const coverage = Math.min(a.words.length, b.words.length) ? shared.length / Math.min(a.words.length, b.words.length) : 0;
   const incompatibleEvents = a.ev.size && b.ev.size && !sharedEvent;
   if (incompatibleEvents) return false;
+  // If both headlines name an award body, never merge coverage of different ceremonies.
+  if (a.awardBodies.size && b.awardBodies.size && !sharedAwardsBody) return false;
   // Obituaries may use different verbs ("dead" / "dies") but must share several specific title words.
   if (a.ev.has("death") && b.ev.has("death")) return shared.length >= 4 && coverage >= 0.55;
   // Different festivals’ nominations for the same film are distinct events; require the same award body.
   if (a.ev.has("nomination") && b.ev.has("nomination")) return sharedAwardsBody && sharedEntity && shared.length >= 3;
+  // Cross-language award-selection reports: same named person + the same selection event.
+  // A named but different award body was rejected above; a single headline may omit the award's name.
+  if (a.ev.has("award-selection") && b.ev.has("award-selection")) return sharedEntity && shared.length >= 3;
 
   // Reviews and interviews are usually independent editorial work, even when they discuss the same film/person.
   // Only collapse them when their headlines are virtually the same.

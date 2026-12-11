@@ -122,5 +122,37 @@ check(!!site && site.domains.join() === cfg.syndication.domains.join() && site.s
   check(C[0].cl && C[0].cl === C[1].cl, "two outlets' copies of one Chinese story are one cluster");
   check(!C[2].cl && !C[3].cl, "Chinese stories about the same cinematographer at other events are not clustered");
 }
+
+// Cross-language award coverage (11 Dec 2026): preserve both Korean source headlines and English translations.
+// The two reports concern the same Chae Jong-hyeop selection at the 2026 Grimae Awards.
+{
+  const a = st("f4fac3ce833", "[HD포토] 채종협, ‘촬영감독들이 선정한 최우수 남자연기자상’ (2026 그리메상)", "Topstar News", "topstarnews.net", {
+    te: "[HD Photo] Chae Jong-hyeop, ‘Best Male Actor Award Selected by Cinematographers’ (2026 Grimae Awards)",
+    p: "2026-12-11T08:18:46Z", at: "2026-12-11T08:18:46Z"
+  });
+  const b = st("f4b82fcff43", "[포토]채종협, 촬영감독이 뽑은 연기자", "Maeil Business", "mk.co.kr", {
+    te: "[Photo] Chae Jong-hyeop, actor selected by cinematographer",
+    p: "2026-12-11T08:17:35Z", at: "2026-12-11T08:17:35Z"
+  });
+  clusterStories([a, b], Date.parse("2026-12-11T08:20:00Z"));
+  check(a.cl && a.cl === b.cl, "Korean source headlines + different English translations for the same cinematographer-selected award are clustered");
+}
+{
+  const differentAwards = [
+    st("f4fac3ce834", "Chae Jong-hyeop selected by cinematographers for 2026 Grimae Awards", "Topstar News", "topstarnews.net"),
+    st("f4fac3ce835", "Chae Jong-hyeop selected by cinematographers for 2026 Golden Globe Awards", "Variety", "variety.com"),
+  ];
+  clusterStories(differentAwards, now);
+  check(differentAwards.every((x) => !x.cl), "the same person selected for different award bodies is not deduplicated");
+}
+{
+  const differentPeople = [
+    st("f4fac3ce836", "Chae Jong-hyeop selected by cinematographers for 2026 Grimae Awards", "Topstar News", "topstarnews.net"),
+    st("f4fac3ce837", "Park Seo-joon selected by cinematographers for 2026 Grimae Awards", "Maeil Business", "mk.co.kr"),
+  ];
+  clusterStories(differentPeople, now);
+  check(differentPeople.every((x) => !x.cl), "different actors at the same award event are not deduplicated");
+}
+
 console.log(fail ? `Cluster test: ${fail} failures` : "Cluster test: all passed");
 process.exit(fail ? 1 : 0);

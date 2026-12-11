@@ -184,5 +184,18 @@ for (const [t, d] of [
 // Description may disambiguate an interview, but never overrides a hard exclusion or rescues a generic headline alone.
 check(filmGate({ t: "Interview with Director Jane Doe", x: "A feature film production with cinematography and camera crew details.", d: "youtube.com" }).ok, "description supports a clearly identified film interview");
 check(!filmGate({ t: "Chelsea Handler shares personal life update", x: "A film, movie and cinema podcast description.", d: "youtube.com" }).ok, "description cannot override an unrelated headline");
+
+// Original-language and translation fields are both authoritative for Film News exclusions.
+for (const x of [
+  { t: "신작 게임 공개", te: "A new video game is revealed for 2027", d: "variety.com" },
+  { t: "새 게임 산업 소식", te: "BAFTA Game Awards 2027 longlist announced", d: "deadline.com" },
+  { t: "연예인 사생활 소식", te: "Celebrity dating and relationship update", d: "ew.com" },
+]) {
+  const g = filmGate(x);
+  check(!g.ok, "Film News rejects noise identified by either original or translated headline: " + x.te);
+}
+check(filmGate({ t: "비디오 게임 원작 드라마 제작", te: "Scripted TV series adaptation based on a video game announced", d: "variety.com" }).ok,
+  "original-language game mention does not block a genuine scripted-screen adaptation");
+
 console.log(fail ? `Classify: ${fail} of ${n} failures` : `Classify: all ${n} passed`);
 process.exit(fail ? 1 : 0);

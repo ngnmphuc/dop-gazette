@@ -596,24 +596,24 @@ export function filmGate(x) {
   const dom = String(x.dom || x.d || "").toLowerCase().replace(/^www\./, "");
   if (!title) return { ok: false, why: "no headline" };
   const strong = FILM_STRONG.test(t);
-  const musicContext = /\b(score|soundtrack|original song|original score|film music|movie music|composer|music (?:producer|supervisor))\b/i.test(title);
-  const descSupport = !!desc && FILM_STRONG.test(desc) && /\b(interview|conversation|talks?|discusses|breaks down|director|filmmaker|cinematographer|producer|screenwriter|cast|crew)\b/i.test(title);
+  const musicContext = /\b(score|soundtrack|original song|original score|film music|movie music|composer|music (?:producer|supervisor))\b/i.test(t);
+  const descSupport = !!desc && FILM_STRONG.test(desc) && /\b(interview|conversation|talks?|discusses|breaks down|director|filmmaker|cinematographer|producer|screenwriter|cast|crew)\b/i.test(t);
   const signal = strong || FILM_SIG.test(t) || descSupport || (quotedTitle(t) && (musicContext || /\b(to lead|to star|stars? in|cast|casts|direct|directs|directed|shooting|filming|premiere|release|renewed|cancell?ed|nominations?|awards?|trailer|teaser|first look|first reactions?|review|reviews|poster|executive music producer|music producer)\b/i.test(t)));
-  const screenGameException = gameNews(title) && !gameNews(title, true);
-  if (SPORT_DOM.test(dom) || (SPORT.test(title) && !strong)) return { ok: false, why: "sport" };
-  if (PERSONAL.test(title)) return { ok: false, why: "private life or celebrity coverage" };
-  if (TV_SHOW.test(title) && !strong) return { ok: false, why: "unscripted or variety TV" };
-  if (/\b(red carpet|premiere photos?|fashion police|celebrity style)\b/i.test(title)) return { ok: false, why: "celebrity gallery or fashion" };
-  if (FG_LIST.test(title)) return { ok: false, why: "click list" };
-  if (dbPage(title, dom)) return { ok: false, why: "database or gallery page" };
-  if (PROMO.test(title)) return { ok: false, why: "promotion" };
-  // Game-industry news is out of Film News; real adaptations and scripted-screen stories announced at game awards stay.
-  if (gameNews(title, true)) return { ok: false, why: "games or consumer" };
-  const musicRelease = /\b(album|single|tour|concert|songwriter|rapper|singer|record label|arena tour|headlining tour)\b/i.test(title);
-  if (MUSIC.test(title) && !(strong || (musicContext && !musicRelease))) return { ok: false, why: "music" };
-  if (POLITICS.test(title) && !strong) return { ok: false, why: "politics" };
-  if (SOFT_GOSSIP.test(title) && !strong && !/\b(film|movie|series|cinema|documentary)\b/i.test(title)) return { ok: false, why: "gossip" };
-  const obit = FG_OBIT.test(title) && !MUSIC.test(title) && (SCREEN_ROLE.test(title) || CINE_OUTLET.test(dom));
+  const screenGameException = gameNews(t) && !gameNews(t, true);
+  if (SPORT_DOM.test(dom) || (SPORT.test(t) && !strong)) return { ok: false, why: "sport" };
+  if (PERSONAL.test(t)) return { ok: false, why: "private life or celebrity coverage" };
+  if (TV_SHOW.test(t) && !strong) return { ok: false, why: "unscripted or variety TV" };
+  if (/\b(red carpet|premiere photos?|fashion police|celebrity style)\b/i.test(t)) return { ok: false, why: "celebrity gallery or fashion" };
+  if (FG_LIST.test(t)) return { ok: false, why: "click list" };
+  if (dbPage(title, dom) || (original && dbPage(original, dom))) return { ok: false, why: "database or gallery page" };
+  if (PROMO.test(t)) return { ok: false, why: "promotion" };
+  // Game-industry news is out of Film News; real adaptations and scripted-screen stories announced at game events stay.
+  if (gameNews(t, true)) return { ok: false, why: "games or consumer" };
+  const musicRelease = /\b(album|single|tour|concert|songwriter|rapper|singer|record label|arena tour|headlining tour)\b/i.test(t);
+  if (MUSIC.test(t) && !(strong || (musicContext && !musicRelease))) return { ok: false, why: "music" };
+  if (POLITICS.test(t) && !strong) return { ok: false, why: "politics" };
+  if (SOFT_GOSSIP.test(t) && !strong && !/\b(film|movie|series|cinema|documentary)\b/i.test(t)) return { ok: false, why: "gossip" };
+  const obit = FG_OBIT.test(t) && !MUSIC.test(t) && (SCREEN_ROLE.test(t) || CINE_OUTLET.test(dom));
   if (!signal && !obit && !screenGameException) return { ok: false, why: "no clear film or scripted-TV signal" };
   return { ok: true, why: "" };
 }
