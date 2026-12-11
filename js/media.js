@@ -42,7 +42,7 @@ function rlSrc(x){var t=ft(x);return(x.s||x.d||"")+(t?" · "+timeShort(t):"")}
 // version of a podcast episode on Podcasts lives there only
 function rlAll(){
   var podT=new Set(everyAll().filter(function(x){return isPod(x)&&!isVid(x)}).map(epKey));
-  return dedupeStories(everyAll().filter(function(x){return isVid(x)&&!offTopic(x)&&!podT.has(epKey(x))}));
+  return dedupeStories(everyAll().filter(function(x){return isVid(x)&&!offTopic(x)&&!podT.has(epKey(x))}),D.dupMap,D.dupGroups);
 }
 // The grid: one tile per video series (groupSeries: its newest video, "N videos" lists them all); rl.ser = one series
 function rlBuild(all){
@@ -223,7 +223,7 @@ function epHTML(x){
   return'<article class="ep'+(done?" done":"")+'">'+(img?'<img class="ep-art" src="'+esc(img)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'<span class="ep-art" aria-hidden="true"></span>')+'<div class="ep-main"><div class="ep-show">'+esc(x.s||"Podcast")+(t?" · "+esc(timeShort(t)):"")+(x.du?" · "+esc(x.du):"")+(done?" · Played":pct?" · "+pct+"% heard":"")+'</div><h3><a href="'+readHref(x)+'">'+esc(tt(x))+"</a></h3>"+(tx(x)?'<p class="x">'+esc(tx(x))+"</p>":"")+(pct?'<div class="ep-bar" aria-hidden="true"><i style="width:'+pct+'%"></i></div>':"")+"</div>"+act+"</article>";
 }
 function renderPods(){
-  var all=dedupeStories(everyAll().filter(function(x){return isPod(x)&&!offTopic(x)})),cnt={};
+  var all=dedupeStories(everyAll().filter(function(x){return isPod(x)&&!offTopic(x)}),D.dupMap,D.dupGroups),cnt={};
   all.forEach(function(x){var k=x.s||"Podcast";cnt[k]=(cnt[k]||0)+1});
   var shows=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]||a.localeCompare(b,"en")}).slice(0,24);
   if(ui.pf!==ALL&&!cnt[ui.pf])ui.pf=ALL;
