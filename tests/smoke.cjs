@@ -664,7 +664,7 @@ server.listen(0, async () => {
         const vgo = async (h, w = 1200) => { await vp.goto(base + "#" + h); await vp.waitForTimeout(w); };
         await vgo("home", 1500);
         check(await vp.evaluate(() => { const r = [...document.styleSheets].find((x) => /app\.css/.test(x.href || "")); if (!r) return false; const top = [...r.cssRules].filter((x) => x.selectorText).map((x) => x.selectorText); return [/^\.tfilms\b/, /^\.gen\b/, /\.uplist\b/].every((re) => top.some((t) => re.test(t))); }), `[${width}] late stylesheet rules (.tfilms, .gen, .uplist) are top-level`);
-        check(await vp.evaluate(() => !document.querySelector("#trendH button, #trendH .tip") && !/stories the most outlets/i.test(document.getElementById("trendH").textContent)), `[${width}] "Trending now" has no (i) explanation`);
+        check(await vp.evaluate(() => { const bs=[...document.querySelectorAll("#trendFilters button")]; return bs.map((b)=>b.textContent.trim()).join("|")==="All|Cinematography|Film News" && bs[0].getAttribute("aria-pressed")==="true"; }), `[${width}] Trending now has All / Cinematography / Film News filters`);
         check(await vp.evaluate(() => [...document.querySelectorAll("#v-home .trn a")].every((a) => getComputedStyle(a).color !== "rgb(0, 0, 238)")), `[${width}] "Also covered by" links are styled`);
         check(await vp.evaluate(() => [...document.querySelectorAll("#v-home .gen")].every((g) => getComputedStyle(g).position === "absolute")), `[${width}] drawn thumbnails are styled`);
         for (const r of ["home", "films", "festivals", "releases", "watchlist", "videos", "podcasts", "search", "archive", "saved", "sources"]) {
