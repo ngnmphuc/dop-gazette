@@ -91,42 +91,64 @@ function hostAndPath(url) { try { const u = new URL(url); return { host:u.hostna
 function isPureSource(host, tier) {
   return tier === "core" || coreDomains.has(host) || PURE_CINE_DOMAINS.test(host);
 }
+const CRAFT_SIGNAL_PATTERNS = [
+  /\\bcinematograph\\w*|director of photography|\\bDoP\\b|\\bDP\\b/i,
+  /\\blight(?:ing|ed)?\\b|gaffer|key grip|electrics/i,
+  /\\blens(?:es|ing)?\\b|anamorphic|focal length|optics/i,
+  /\\bcamera movement|blocking|composition|framing|camera department/i,
+  /\\b35mm|16mm|65mm|70mm|film stock|shooting on film/i,
+  /\\bcolor grading|colour grading|exposure|dynamic range|contrast ratio/i,
+  /\\bvirtual production|LED volume|motion control|steadicam|dolly/i
+];
+const CINEMA_CONTEXT = /\\b(cinematograph\\w*|director of photography|\\bDoP\\b|\\bDP\\b|Ang Lee|Hou Hsiao-hsien|Golden Horse|film festival|film|cinema|movie|camera|\\bASC\\b|\\bBSC\\b)\\b|攝影師|攝影指導|電影|电影|李安/u;
+export function extractCanonicalEntities(input = {}) {
+  const title = String(input.title || input.t || "");
+  const lead = String(input.leadText || input.contentSignals?.leadText || input.description || input.desc || "");
+  const slug = String(input.normalizedSlug || input.contentSignals?.normalizedSlug || (()=>{try{return new URL(input.url||input.u).pathname.split("/").filter(Boolean).join(" ").replace(/[-_]+/g," ")}catch{return ""}})());
+  const all = [title,lead,slug].join(" ");
+  const ids = new Set(matchWatchlistAliases(all));
+  const shortMark = /\\bmark lee\\b/i.test(all);
+  if (shortMark && CINEMA_CONTEXT.test(title+" "+lead)) ids.add("ping-bin-lee");
+  return [...ids];
+}
 export function filmNewsV4(input = {}) {
   const title = String(input.title || input.te || input.t || "");
   const original = String(input.original || input.t || "");
   const headline = [title, original].filter(Boolean).join(" ");
   const url = String(input.url || input.u || "");
   const {host,path} = hostAndPath(url);
-  const desc = String(input.description || input.desc || input.x || "").replace(/<[^>]*>/g," ").replace(/\s+/g," ").slice(0,200);
-  const full = headline + " " + desc;
-  const awardCategoryHeadline = /\b(?:best male actor|best female actor|best actor|best actress|best cinematography|best lighting)\b/i.test(headline) && /\b(?:award|awards|selected|won|winner)\b/i.test(headline);
-  const hard = HARD.find(([name,re]) => !(name === "click-listicle" && awardCategoryHeadline) && re.test(headline));
+  const signals = input.contentSignals || {};
+  const leadText = String(input.leadText || signals.leadText || input.description || input.desc || "").slice(0,1200);
+  const bodyText = String(signals.bodyText || input.bodyText || "").slice(0,4000);
+  const desc = leadText.replace(/<[^>]*>/g," ").replace(/\\s+/g," ").trim();
+  const all = headline + " " + desc;
+  const hard = HARD.find(([name,re]) => re.test(headline));
   if (hard) return { ok:false, hardReject:true, why:hard[0], lane:"reject", matchedRules:[hard[0]], matchedField:"headline", shieldApplied:false, craftSignal:false };
-  if (/\/(?:deals|coupons)(?:\/|$)/i.test(path)) return { ok:false, hardReject:true, why:"url-commercial-path", lane:"reject", matchedRules:["url-commercial-path"], matchedField:"url.path", shieldApplied:false, craftSignal:false };
-  const aliases = matchWatchlistAliases(headline);
-  const ledeAliases = matchWatchlistAliases(desc);
-  const guild = GUILDS.test(headline);
-  const actorOnlyAward = /\b(?:best actor|best actress|actor award|actress award|male actor|female actor)\b/i.test(headline) &&
-    /\b(?:selected|chosen|voted|picked|won|winner|award)\b|촬영감독.{0,35}(선정|뽑|투표)/iu.test(headline) &&
-    !/\b(?:cinematography|lighting|camera movement|camera department|director of photography|cinematographer on|shot by|lensed by|35mm|65mm|anamorphic)\b/i.test(headline);
-  const judgeOnly = actorOnlyAward && /\b(?:selected|chosen|voted|picked)\s+by\s+cinematographers?\b/i.test(headline);
-  const craftHeadline = (CRAFT.test(headline) && !(judgeOnly && !/\b(?:cinematography|lighting|camera movement|camera department|director of photography|cinematographer on|shot by|lensed by|35mm|65mm|anamorphic)\b/i.test(headline))) || aliases.length > 0 || guild;
-  const craftLede = !craftHeadline && !actorOnlyAward && (title.length < 65 || !/\b(?:film|movie|series|cinema|documentary|tv)\b/i.test(title)) && (CRAFT.test(desc) || ledeAliases.length > 0 || GUILDS.test(desc));
+  if (/\\/(?:deals|coupons)(?:\\/|$)/i.test(path)) return { ok:false, hardReject:true, why:"url-commercial-path", lane:"reject", matchedRules:["url-commercial-path"], matchedField:"url.path", shieldApplied:false, craftSignal:false };
+  const aliases = extractCanonicalEntities({title,leadText,contentSignals:signals,url});
+  const guild = GUILDS.test(headline+" "+desc);
+  const actorOnlyAward = /\\b(?:best actor|best actress|actor award|actress award|male actor|female actor)\\b/i.test(headline) &&
+    /\\b(?:selected|chosen|voted|picked|won|winner|award)\\b|촬영감독.{0,35}(선정|뽑|투표)/iu.test(headline) &&
+    !/\\b(?:cinematography|lighting|camera movement|camera department|director of photography|cinematographer on|shot by|lensed by|35mm|65mm|anamorphic)\\b/i.test(headline);
+  const craftHeadline = (CRAFT.test(headline) || aliases.length > 0 || guild) && !actorOnlyAward;
+  const craftLede = !craftHeadline && !actorOnlyAward && CRAFT.test(desc);
+  const bodySignals = CRAFT_SIGNAL_PATTERNS.filter(re=>re.test(bodyText)).length;
+  const bodyRescue = !craftHeadline && !craftLede && bodySignals >= 3;
   const sourceShield = isPureSource(host, input.sourceTier || input.trust);
-  const shieldApplied = sourceShield || craftHeadline || craftLede;
-  const contextHits = CONTEXT.filter(([,re]) => re.test(headline)).map(([name])=>name);
   const pathNegative = NEGATIVE_PATH.test(path);
   const pathPositive = POSITIVE_PATH.test(path);
+  const contextHits = CONTEXT.filter(([,re]) => re.test(headline+" "+desc)).map(([name])=>name);
+  const shieldApplied = sourceShield || craftHeadline || craftLede || bodyRescue;
   if ((pathNegative || contextHits.length) && !shieldApplied) {
     const rule = pathNegative ? "url-context-path" : contextHits[0];
     return { ok:false, hardReject:false, why:rule, lane:"reject", matchedRules:[...contextHits,...(pathNegative?["url-context-path"]:[])], matchedField:pathNegative?"url.path":"headline", shieldApplied:false, craftSignal:false };
   }
-  const craftSignal = !actorOnlyAward && (craftHeadline || craftLede || pathPositive || sourceShield);
+  const craftSignal = !actorOnlyAward && (craftHeadline || craftLede || bodyRescue || pathPositive || sourceShield);
   return {
     ok:true, hardReject:false, why:"", lane:actorOnlyAward ? "film_press" : (craftSignal ? "main_craft" : "film_press"),
-    matchedRules:[...(actorOnlyAward?["actor-only-award-selection"]:[]),...(craftHeadline?["craft-headline"]:[]),...(craftLede?["craft-lede"]:[]),...(guild?["cinematography-guild"]:[]),...(pathPositive?["url-craft-path"]:[]),...contextHits],
-    matchedField:craftHeadline?"headline":craftLede?"description.lede":pathPositive?"url.path":"headline",
-    shieldApplied, craftSignal,
+    matchedRules:[...(actorOnlyAward?["actor-only-award-selection"]:[]),...(craftHeadline?["craft-headline"]:[]),...(craftLede?["craft-lede"]:[]),...(bodyRescue?["body-multi-signal-rescue"]:[]),...(guild?["cinematography-guild"]:[]),...(pathPositive?["url-craft-path"]:[]),...contextHits],
+    matchedField:craftHeadline?"headline":craftLede?"contentSignals.leadText":bodyRescue?"contentSignals.bodyText":pathPositive?"url.path":"headline",
+    shieldApplied, craftSignal, canonicalDoP:aliases.find(id=>id==="ping-bin-lee") || "",
   };
 }
 export function awardRegistry() { return AWARDS.awards || []; }
