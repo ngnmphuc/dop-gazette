@@ -34,6 +34,17 @@ check(im.f0000000001 === "2026-10-30" && im.f0000000003 === "2026-10-31", "a sto
 fs.writeFileSync(path.join(tmp, "config/overrides.json"), JSON.stringify({ items: [{ id: "f0000000004", hidden: true }] }));
 run(); const E = snap(); run("--full"); const F = snap();
 check(same(E, F) === "" && !E["data/feed/search/2026-11.json"].includes("f0000000004"), "a changed override rebuilds every month and hides the story");
+
+/* The Film News gate must screen older archive days too, not only the last 30 days. */
+fs.mkdirSync(path.join(tmp, "data/film/days"), { recursive: true });
+const filmNoise = story("f0000000101", "2026-10-01", { t: "Ella Langley Announces Her First Arena Headlining Tour for 2027", s: "Variety", d: "variety.com" });
+const filmGood = story("f0000000102", "2026-10-01", { t: "Steven Spielberg to Direct 'Heart in Winter' From Paul Thomas Anderson", s: "Variety", d: "variety.com" });
+fs.writeFileSync(path.join(tmp, "data/film/days/2026-10-01.json"), JSON.stringify([filmNoise, filmGood]));
+fs.writeFileSync(path.join(tmp, "data/film/latest.json"), JSON.stringify([filmNoise, filmGood]));
+run("--full");
+const oldFilmOff = JSON.parse(fs.readFileSync(path.join(tmp, "data/feed/offfront.json"), "utf8")).film;
+check(oldFilmOff.f0000000101 === "music", "Film News gate re-screens noise older than 30 days");
+check(!oldFilmOff.f0000000102, "Film News gate retains relevant stories in older archive days");
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(fail ? `Index test: ${fail} failures` : "Index test: all passed");
 process.exit(fail ? 1 : 0);
