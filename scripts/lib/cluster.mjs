@@ -21,7 +21,7 @@ const EVENTS = [
 const QUOTE = /[‘'"“]([^’'"”]{3,70})[’'"”]/g;
 function signature(x) {
   const title = String(x.te || x.t || "").trim(), t = norm(title);
-  const words = new Set(t.split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 3 && !STOP.has(w) && !/^\d+$/.test(w)));
+  const words = new Set(t.split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 3 && !STOP.has(w) && !/^\d+$/.test(w)).map((w) => w.length > 4 && w.endsWith("s") && !w.endsWith("ss") ? w.slice(0, -1) : w));
   const events = new Set(EVENTS.filter(([, re]) => re.test(title)).map(([k]) => k));
   const quotes = new Set();
   for (const m of title.matchAll(QUOTE)) {
