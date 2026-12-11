@@ -1,0 +1,74 @@
+# Books tab (#books): weekly book catalogue (scripts/fetch-books.mjs), kept apart from the gather workflow so a slow
+# or blocked publisher never delays the news. Saves data/books.json into the "data" branch (scripts/save-books.sh,
+# the same place the gather runs keep the archive), then starts a publish-only run of the gather workflow so the site
+# serves it at once. Shares the "gazette" queue with the gather runs (one writer of the data branch at a time).
+name: Update Books
+
+on:
+  schedule:
+    - cron: "30 4 * * 1"  # Mondays 04:30 UTC
+    - cron: "30 16 * * 1" # Mondays 16:30 UTC: a second chance if GitHub dropped the morning run (skipped when fresh)
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Fetch and validate only: print the source report, save nothing"
+        type: boolean
+        default: false
+      debug:
+        description: "Print per-source details (links found, items left out)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: write # start the publish-only run of the gather workflow
+  issues: write  # alert issue after two failed runs in a row
+
+concurrency:
+  group: gazette
+  cancel-in-progress: false
+
+jobs:
+  books:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: Archive and previous catalogue from the data branch
+        run: |
+          git fetch -q origin data
+          git archive FETCH_HEAD data/feed/days data/film/days data/books.json 2>/dev/null | tar -x || git archive FETCH_HEAD data/feed/days | tar -x
+          ls data/books.json 2>/dev/null && node -e 'const m=require("./data/books.json").meta;console.log("previous:",m?m.generatedAt+" · "+m.totalBooks+" books":"older format")' || echo "no previous catalogue"
+      - name: Skip the second Monday run when this week's catalogue exists
+        id: fresh
+        if: github.event_name == 'schedule' && github.event.schedule == '30 16 * * 1'
+        run: node -e 'try{const m=require("./data/books.json").meta;if(m&&Date.now()-Date.parse(m.generatedAt)<20*3600e3){console.log("fresh");require("fs").appendFileSync(process.env.GITHUB_OUTPUT,"skip=1\n")}}catch{}'
+      - name: Fetch books
+        if: steps.fresh.outputs.skip != '1'
+        env:
+          GOOGLE_BOOKS_KEY: ${{ secrets.GOOGLE_BOOKS_KEY }}
+          DEBUG: ${{ inputs.debug && '--debug' || '' }}
+        run: |
+          node scripts/fetch-books.mjs $DEBUG | tee books.log
+          { echo "### Books"; echo '```'; cat books.log | grep -v '^   ·' | tail -40; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - name: Validate
+        if: steps.fresh.outputs.skip != '1'
+        run: node scripts/validate-books.mjs data/books.json
+      - name: Save to the data branch
+        if: steps.fresh.outputs.skip != '1' && !inputs.dry_run
+        run: bash scripts/save-books.sh
+      - name: Publish (publish-only gather run)
+        if: steps.fresh.outputs.skip != '1' && !inputs.dry_run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/update.yml/dispatches" -f ref=main -f "inputs[mode]=publish" && echo "publish run started"
+      - name: Alert issue (opens after two failures in a row, closes after two green runs)
+        if: always() && !inputs.dry_run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB_STATUS: ${{ job.status }}
+          ALERT_TITLE: "[Alert] Books update failure"
+          ALERT_WORKFLOW: update-books.yml
+        run: bash scripts/alert.sh
