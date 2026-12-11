@@ -87,7 +87,10 @@ function overlap(a, b) {
   return { shared, jaccard: union.size ? shared.length / union.size : 0 };
 }
 function sameStory(a, b) {
-  const sharedFilm = a.q.some((q) => b.q.includes(q) || b.ents.has(q)) || b.q.some((q) => a.ents.has(q));
+  const quotedTitleTokens = (q) => q.split(" ").filter((w) => w.length > 3);
+  const sharedQuotedFilm = a.q.some((q) => quotedTitleTokens(q).some((w) => b.words.includes(w) || [...b.ents].some((e) => e.split(" ").includes(w)))) ||
+    b.q.some((q) => quotedTitleTokens(q).some((w) => a.words.includes(w) || [...a.ents].some((e) => e.split(" ").includes(w))));
+  const sharedFilm = a.q.some((q) => b.q.includes(q) || b.ents.has(q)) || b.q.some((q) => a.ents.has(q)) || sharedQuotedFilm;
   const quotedTitles = new Set([...a.q, ...b.q]);
   const quoteWords = new Set([...a.q, ...b.q].flatMap((q) => q.split(" ")));
   const awardName = /(grimae|golden globes?|golden horse|blue dragon|baeksang|academy awards?|oscars?|asc awards?|bsc awards?|bafta|emmy|bifa|spirit awards?|gotham|critics'? choice|camerimage|deutscher kamer|prix cst|cesar|goya|david di donatello)/i;
