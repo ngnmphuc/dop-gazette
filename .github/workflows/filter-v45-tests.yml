@@ -17,7 +17,7 @@ permissions:
 jobs:
   filter-v45-regressions:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -39,5 +39,11 @@ jobs:
         run: node tests/test-indexes.mjs && node tests/test-overrides.mjs
       - name: Gatherer integration regression
         run: node scripts/test-gather.mjs
-      - name: Existing smoke and domain unit tests
+      - name: Existing domain unit tests
         run: node tests/test-live.mjs && node tests/test-alerts.mjs && node tests/test-award-watch.mjs && node tests/test-audit.mjs && node tests/test-releases.mjs
+      - name: Install browser smoke-test dependencies
+        run: |
+          npm install --no-save --no-package-lock playwright axe-core@4.10.2
+          npx playwright install --with-deps chromium
+      - name: Existing browser smoke, accessibility and XSS suites
+        run: node tests/smoke.cjs . && node tests/a11y.cjs . && node tests/xss.cjs .
