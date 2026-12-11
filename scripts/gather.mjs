@@ -758,7 +758,7 @@ function filmNews(r, pt) {
   if (pt && NOW_MS - pt > FILM_DAYS * DAY) return false;
   // Awards searches: the headline names the festival or awards body searched ("Rotterdam" alone brings football)
   if (/^Awards: /.test(String(r.feed || ""))) { const b = AW_LABEL.get(r.feed), a = b && aliasOf(b); if (!a || !a.test(r.title)) return false; }
-  // The film press gate (classify.mjs filmGate): cinema news only, no sport, music, politics, gossip, TV-only
+  // The film press gate (classify.mjs filmGate): cinema news only, no sport, music, politics, gossip, unscripted / talk / game-show
   // news, click lists, database pages or promotions
   if (!filmGate({ t: r.title, te: r.te || "", x: r.desc || "", d: r.dom, m: r.via === "pod" || r.via === "itunes" ? "a" : "" }).ok) return false;
   return site || hasFilm(r.title + " " + (r.desc || ""));
