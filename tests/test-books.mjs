@@ -109,7 +109,10 @@ const srv = http.createServer((q, s) => {
   if (u.startsWith("/sparql")) {
     const q = decodeURIComponent(new URL(u, "http://x").searchParams.get("query") || "");
     if (/wdt:P106/.test(q)) return json({ results: { bindings: /"Vittorio Storaro"/.test(q) ? [{ name: { value: "Vittorio Storaro" }, p: { value: "http://www.wikidata.org/entity/Q53009" }, imdb: { value: "nm0005886" } }] : [] } });
-    if (/wdt:P50/.test(q)) return json({ results: { bindings: [
+    // one relation per query (P50 author, P98 editor, P921 subject): the author query carries the rows here; a query
+    // that UNIONs the relations (timed out on Wikidata, 11 Dec 2026) is answered with an error
+    if (/UNION/.test(q)) { s.writeHead(500); return s.end("timeout"); }
+    if (/wdt:P50 /.test(q)) return json({ results: { bindings: [
       { dop: { value: "http://www.wikidata.org/entity/Q53009" }, work: { value: "http://www.wikidata.org/entity/Q900001" }, workLabel: { value: "Writing with Light: Vol. 1 The Light" }, rel: { value: "author" }, type: { value: "http://www.wikidata.org/entity/Q571" }, date: { value: "+2002-01-01T00:00:00Z" }, prec: { value: "9" } },
       { dop: { value: "http://www.wikidata.org/entity/Q53009" }, work: { value: "http://www.wikidata.org/entity/Q900002" }, workLabel: { value: "Writing with Light: Vol. 2 Colors" }, rel: { value: "author" }, type: { value: "http://www.wikidata.org/entity/Q47461344" }, date: { value: "+2003-06-01T00:00:00Z" }, prec: { value: "10" } },
       { dop: { value: "http://www.wikidata.org/entity/Q53009" }, work: { value: "http://www.wikidata.org/entity/Q900003" }, workLabel: { value: "Q900003" }, rel: { value: "subject" }, type: { value: "http://www.wikidata.org/entity/Q571" } },

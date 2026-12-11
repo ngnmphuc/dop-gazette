@@ -17,7 +17,7 @@ import { fileURLToPath } from "node:url";
 import { fromShopify, fromProductPage, productLinks, rssItems, fromGoogle, sameBook, dedupe, mergeInto, pressFor, finalize, whitelisted, PUBLISHER_WHITELIST, isbn13, parseDate, titleKey, surname, https, slugify, damianiDetails, stripTags, isScreenplay, lowContent, reputable, VISUAL_SIGNAL, FILM_SIGNAL, PUBLISHED } from "./lib/book-utils.mjs";
 import { buildRoster, dopOfAuthor, dopsInText, textWords, byDop } from "./lib/dop-names.mjs";
 import { biblioSections, parseBiblioHtml, bookRadar, fromArchive } from "./lib/biblio.mjs";
-import { SPARQL, resolveQuery, resolveRows, worksQuery, worksRows } from "./lib/wikidata.mjs";
+import { SPARQL, resolveQuery, resolveRows, worksQuery, worksRows, WORK_RELS } from "./lib/wikidata.mjs";
 import { validateBooks } from "./validate-books.mjs";
 
 const argv = process.argv.slice(2);
@@ -353,11 +353,13 @@ async function biblioLayer(roster, state) {
   let wdBooks = 0;
   const byQ = new Map(withQ.map((d) => [state.qid[d.id].q, d]));
   const wdOk = new Set();
+  let wdErr = "";
   for (let i = 0; i < withQ.length; i += 20) {
     if (late() || wdFail >= 3) break; // three failed queries: the service is struggling, the rest waits
     const part = withQ.slice(i, i + 20);
     try {
-      const rows = worksRows(await sparql(worksQuery(part.map((d) => state.qid[d.id].q))));
+      const rows = [];
+      for (const rel of Object.keys(WORK_RELS)) rows.push(...worksRows(await sparql(worksQuery(part.map((d) => state.qid[d.id].q), rel)), rel));
       for (const d of part) { F.wd[d.id] = []; wdOk.add(d.id); }
       for (const r of rows) {
         const d = byQ.get(r.q); if (!d) continue;
@@ -365,9 +367,9 @@ async function biblioLayer(roster, state) {
         if (lowContent(b) || isScreenplay(b)) continue;
         F.wd[d.id].push(keepFound(b)); wdBooks++;
       }
-    } catch (e) { wdFail++; dbg("wikidata works", e.message); }
+    } catch (e) { wdFail++; wdErr = wdErr || e.message; dbg("wikidata works", e.message); }
   }
-  status("wikidata-biblio", "Wikidata (bibliographies)", wdFail && !resolved ? "error" : wdFail ? "degraded" : "ok", wdBooks, `${resolved} of ${roster.length} cinematographers identified (occupation cinematographer); works as author, editor or subject${wdFail ? `, ${wdFail} queries failed` : ""}`);
+  status("wikidata-biblio", "Wikidata (bibliographies)", wdFail && !resolved ? "error" : wdFail ? "degraded" : "ok", wdBooks, `${resolved} of ${roster.length} cinematographers identified (occupation cinematographer); works as author, editor or subject${wdFail ? `, ${wdFail} queries failed (${wdErr || "resolve"})` : ""}`);
   // 3. The rotating batch: Wikipedia bibliography section, Open Library full-name search, Internet Archive creator
   const seen = (d) => Date.parse(state.bib[d.id] || 0) || 0;
   const batch = roster.filter((d) => NOW - seen(d) > DUE_MS).sort((a, b) => (b.watch - a.watch) || seen(a) - seen(b)).slice(0, BIBLIO_BATCH);
