@@ -137,5 +137,31 @@ for (const [t, d, want] of [
   ["Joshua Jackson talks about his love of fatherhood: ‘It just keeps building’", "ew.com", false],
 ]) { const g = filmGate({ t, d }); check(g.ok === want, `film press: "${t.slice(0, 60)}" ${want ? "kept" : "out"}${g.why ? " (" + g.why + ")" : ""}`); }
 
+// Film News filter v2: platform and publisher names never grant automatic acceptance.
+for (const [t, d] of [
+  ["Chelsea Handler & Chloe Kim Get Candid About Mental Health, Success & More | Game Recognize Game", "youtube.com"],
+  ["Jordan Firstman’s Celebrity Crushes & A Very Surprising Pick For Who’d Play Him In His Biopic", "youtube.com"],
+  ["The 2027 BAFTA Games Awards longlist will be revealed on Tuesday", "youtube.com"],
+  ["Ella Langley Announces Her First Arena Headlining Tour for 2027", "variety.com"],
+  ["EJAE on Her Magical Year and Her New Single", "variety.com"],
+  ["Taskmaster Tour Sets Madison Square Garden Date", "deadline.com"],
+  ["The New York Times Debuts Concert Series Filmed in Its Newsroom", "hollywoodreporter.com"],
+  ["Fashion Police Returning To E! With Tan France As Host", "deadline.com"],
+  ["‘Survivor 51’ recap: The best episode of the season", "ew.com"],
+  ["‘Culinary Class Wars’ Season 3 Swaps Solo Chefs for Restaurant Teams", "variety.com"],
+  ["‘Angry Birds’ Sets New Games, Platform Expansions Ahead of Third Film Debut (Gaming News Roundup)", "variety.com"],
+  ["Chris Hemsworth Dodges 'Avengers' Red Carpet Gatecrasher", "deadline.com"],
+  ["‘Violent Night 2’ Premiere Red Carpet Photos: Kristen Bell, David Harbour & More", "deadline.com"],
+]) { const g = filmGate({ t, d }); check(!g.ok, `Film News v2 rejects irrelevant: "${t.slice(0, 64)}" (${g.why})`); }
+for (const [t, d] of [
+  ["Angelos Frantzis starts shooting Xasteria, a biopic of Greek singer Nikos Xylouris", "cineuropa.org"],
+  ["Inside the Score of 'Behemoth!' with Tony Gilroy, Henry Jackman, & Brandon Roberts", "youtube.com"],
+  ["‘South of Midnight’ Video Game TV Series Adaptation Set From Higher Ground", "variety.com"],
+  ["‘The Rings of Power’ Renewed for Season 4 at Amazon Prime Video", "variety.com"],
+  ["Steven Spielberg to Direct 'Heart in Winter' From Paul Thomas Anderson", "hollywoodreporter.com"],
+  ["‘The Odyssey’ Earns Record Breaking 19 Nominations To Lead Critics Choice Awards", "deadline.com"],
+  ["‘Sunrise on the Reaping’ Executive Music Producer on Sound and Artists", "variety.com"],
+  ["REPORT: Co-Production Fund @ the TFL Meeting Event 2026", "cineuropa.org"],
+]) { const g = filmGate({ t, d }); check(g.ok, `Film News v2 keeps relevant: "${t.slice(0, 64)}" (${g.why})`); }
 console.log(fail ? `Classify: ${fail} of ${n} failures` : `Classify: all ${n} passed`);
 process.exit(fail ? 1 : 0);
