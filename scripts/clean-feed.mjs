@@ -42,8 +42,6 @@ const blocked = (x) => {
 const SOURCES = (await readJSON(path.join(ROOT, "data", "sources.json"), { items: [] })).items || [];
 const hostOf = (u) => { try { return new URL(u).hostname.replace(/^(www|m|amp|mobile)\./, ""); } catch { return ""; } };
 const known = new Set([...SOURCES.map((s) => (s.domain || hostOf(s.url) || "").replace(/^www\./, "")), ...CFG.feeds.map((f) => hostOf(f.url))].filter(Boolean));
-const FILM = [...known, ...FILM_DOMAINS];
-const filmDomain = (d) => !!d && FILM.some((x) => d === x || d.endsWith("." + x));
 let dropped = 0, changed = 0;
 // A story that fails the cinematography check but comes from a configured film or cinematography outlet moves to
 // general film news (data/film), as the gatherer does with new stories (filmNews in gather.mjs).
