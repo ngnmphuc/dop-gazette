@@ -52,7 +52,7 @@ function signature(x) {
   // Proper-name runs: enough to link a person plus an event, but broad title words alone are not treated as entities.
   for (const m of title.matchAll(/(?:^|[^\p{L}])(\p{Lu}[\p{Ll}'’.-]+(?:\s+\p{Lu}[\p{Ll}'’.-]+){1,2})/gu)) {
     const e = titleKey(m[1]);
-    if (e && !/^(the |new |best |golden globes?$|academy awards?$)/i.test(e)) ents.add(e);
+    if (e && !/^(new |best |golden globes?$|academy awards?$)/i.test(e)) ents.add(e);
   }
   const cj = new Set();
   for (const run of (title.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]{2,}/gu) || [])) {
