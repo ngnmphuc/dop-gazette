@@ -109,7 +109,8 @@ const need = async (rel, cls = "HTTP", json = false) => {
   page.on("response", (r) => { if (new URL(r.url()).host === host && r.status() >= 400) netFail.push(`${r.url()} HTTP ${r.status()}`); });
 
   await page.goto(BASE, { waitUntil: "load", timeout: 45000 }).catch((e) => fail("HTTP", "open the home page", "load", e.message, BASE));
-  await page.waitForSelector("#homeList article", { timeout: 20000 }).catch(() => {});
+  // index.html already holds 15 static stories: wait for the scripts to replace them (more than 15), up to 20 s
+  await page.waitForFunction(() => document.querySelectorAll("#homeList article").length > 15, null, { timeout: 20000 }).catch(() => {});
   const hs = await page.evaluate(() => ({ n: document.querySelectorAll("#homeList article").length, h1: document.querySelectorAll("h1").length, nav: document.querySelectorAll("#navIn a").length, err: (document.getElementById("errWrap") || {}).hidden === false ? document.getElementById("errWrap").innerText.slice(0, 160) : "" }));
   // the static snapshot in index.html already holds 15 stories: more than 15 means the scripts rendered the list
   hs.n > 15 ? pass("RENDER", "home rendered by the scripts (more than the 15 static stories)", `${hs.n} stories`) : fail("RENDER", "home rendered by the scripts (more than the 15 static stories)", "> 15 stories", hs.n, BASE);
@@ -177,7 +178,11 @@ const need = async (rel, cls = "HTTP", json = false) => {
   }
   // JS errors, console errors, failed requests to the site over the whole visit
   !jsErr.length ? pass("JS", "no uncaught exceptions") : fail("JS", "no uncaught exceptions", 0, jsErr.slice(0, 3).join(" | "));
-  const conReal = conErr.filter((t) => !/Failed to load resource|net::ERR_|favicon/i.test(t));
+  // The reader asks the publisher's own WordPress API first and falls back to Jina Reader when the browser blocks it
+  // (CORS): those console lines are the browser's, about other sites, and the story still opens (checked above).
+  const foreign = (t) => /blocked by CORS policy/i.test(t) && !(t.match(/Access to fetch at '([^']+)'/) || [, ""])[1].includes(host);
+  info.foreignConsole = conErr.filter(foreign).length;
+  const conReal = conErr.filter((t) => !foreign(t) && !/Failed to load resource|net::ERR_|favicon/i.test(t));
   !conReal.length ? pass("JS", "no console errors") : fail("JS", "no console errors", 0, conReal.slice(0, 3).join(" | "));
   const netReal = [...new Set(netFail)].filter((u) => !/ERR_ABORTED/.test(u));
   !netReal.length ? pass("HTTP", "no failed requests to the site") : fail("HTTP", "no failed requests to the site", 0, netReal.slice(0, 4).join(" | "));
