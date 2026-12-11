@@ -25,6 +25,8 @@ check(same(A, B) === "", "nothing changed: incremental = full " + same(A, B));
 
 const octSearch = JSON.parse(A["data/feed/search/2026-10.json"]);
 check(octSearch.find((e) => e.id === "f0000000006")?.off === "gaming or esports", "older archive: gaming story from a core YouTube source is screened");
+const feedOff = JSON.parse(A["data/feed/offfront.json"]);
+check(feedOff.ids.f0000000006 === "gaming or esports", "older archive: offfront map hides the same gaming story from loaded sections");
 
 check(/0 rebuilt/.test(run()), "nothing changed: no month rebuilt");
 write("2026-11-02", [story("f0000000005", "2026-11-02", { n: ["Roger Deakins"], t: "Roger Deakins on lighting a new scene", p: "2026-11-02T12:00:00Z" }), story("f0000000003", "2026-11-02", { n: ["Ari Wegner"], t: "Ari Wegner on cinematography and lighting" })]);
