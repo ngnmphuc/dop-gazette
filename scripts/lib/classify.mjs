@@ -569,8 +569,9 @@ export function filmGate(x) {
   const dom = String(x.dom || x.d || "").toLowerCase().replace(/^www\./, "");
   if (!title) return { ok: false, why: "no headline" };
   const strong = FILM_STRONG.test(t);
+  const musicContext = /\b(score|soundtrack|original song|original score|film music|movie music|composer|music supervisor)\b/i.test(title);
   const descSupport = !!desc && FILM_STRONG.test(desc) && /\b(interview|conversation|talks?|discusses|breaks down|director|filmmaker|cinematographer|producer|screenwriter|cast|crew)\b/i.test(title);
-  const signal = strong || FILM_SIG.test(t) || descSupport || (quotedTitle(t) && /\b(to lead|to star|stars? in|cast|casts|direct|directs|directed|shooting|filming|premiere|release|renewed|cancell?ed|nominations?|awards?|executive music producer|music producer)\b/i.test(t));
+  const signal = strong || FILM_SIG.test(t) || descSupport || (quotedTitle(t) && (musicContext || /\b(to lead|to star|stars? in|cast|casts|direct|directs|directed|shooting|filming|premiere|release|renewed|cancell?ed|nominations?|awards?|executive music producer|music producer)\b/i.test(t)));
   if (SPORT_DOM.test(dom) || (SPORT.test(title) && !strong)) return { ok: false, why: "sport" };
   if (PERSONAL.test(title)) return { ok: false, why: "private life or celebrity coverage" };
   if (TV_SHOW.test(title) && !strong) return { ok: false, why: "unscripted or variety TV" };
@@ -579,8 +580,8 @@ export function filmGate(x) {
   if (dbPage(title, dom)) return { ok: false, why: "database or gallery page" };
   if (PROMO.test(title)) return { ok: false, why: "promotion" };
   if (/\(gaming news roundup\)/i.test(title) || (GAMES.test(title) && !/\b(adaptation|adapted|based on|film|movie|series adaptation)\b/i.test(title))) return { ok: false, why: "games or consumer" };
-  const musicContext = /\b(score|soundtrack|original song|original score|film music|movie music|composer|music supervisor)\b/i.test(title);
-  if (MUSIC.test(title) && !(strong || musicContext)) return { ok: false, why: "music" };
+  const musicRelease = /\b(album|single|tour|concert|songwriter|rapper|singer|record label|arena tour|headlining tour)\b/i.test(title);
+  if (MUSIC.test(title) && !(strong || (musicContext && !musicRelease))) return { ok: false, why: "music" };
   if (POLITICS.test(title) && !strong) return { ok: false, why: "politics" };
   if (SOFT_GOSSIP.test(title) && !strong && !/\b(film|movie|series|cinema|documentary)\b/i.test(title)) return { ok: false, why: "gossip" };
   const obit = FG_OBIT.test(title) && !MUSIC.test(title) && (SCREEN_ROLE.test(title) || CINE_OUTLET.test(dom));
