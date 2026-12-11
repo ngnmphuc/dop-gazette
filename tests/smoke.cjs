@@ -309,7 +309,7 @@ server.listen(0, async () => {
       check(Object.values(cnt).some((n) => n > 2) || sh.rows.length < 10, `Latest news: an outlet with several stories shows all of them (${Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 2).map((e) => e.join(" ")).join(", ")})`, "warning");
     }
     // On top: what is trending (stories several outlets cover), then the latest news, newest first
-    const tr = await p.evaluate(() => { const ts = [...document.querySelectorAll("#homeList > .it time")].map((t) => Date.parse(t.getAttribute("datetime") || "") || 0).filter(Boolean); return { top: !document.getElementById("trendH").hidden && !!document.querySelector("#hero .it"), latest: !document.getElementById("latestH").hidden, ordered: ts.every((v, i) => !i || v <= ts[i - 1] + 6e4) }; });
+    const tr = await p.evaluate(() => { const ts = [...document.querySelectorAll("#homeList > .it time")].map((t) => Date.parse(t.getAttribute("datetime") || "") || 0).filter(Boolean); return { top: !document.getElementById("trendHead").hidden && !!document.querySelector("#hero .it"), latest: !document.getElementById("latestH").hidden, ordered: ts.every((v, i) => !i || v <= ts[i - 1] + 6e4) }; });
     check(tr.top && tr.latest, "Home: Trending now on top, Latest news below");
     check(tr.ordered, "Home: latest news newest first by effective time (publication capped at collection)");
     // Low quality (short social prompts, machine-translated local search results) and republisher copies never lead
