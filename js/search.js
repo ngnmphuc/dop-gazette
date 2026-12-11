@@ -3,7 +3,6 @@
 import { $, G, CATS, D, KIND_LABEL, LANG, TECH_LABEL, TECH_TAGS, dayKey, dmy, esc, feedAll, festFilms, fhay, filmAll, findFeed, ft, getJSON, norm, plural, ts, ui } from "./state.js";
 import { rowHTML } from "./feed.js";
 import { dedupeSearchRows, dedupeStories } from "./dedupe.js";
-import { dedupeStories, dedupeSearchRows } from "./dedupe.js";
 import { wlNames } from "./watchlist.js";
 import { dopLinks, fShort, genreHTML, posterHTML } from "./festivals.js";
 
