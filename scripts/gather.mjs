@@ -782,7 +782,12 @@ for (const r of raws) {
   const quoted = String(r.title||"").match(/[“\"']([^”\"']{2,80})[”\"']/);
   r.canonicalFilm = quoted ? quoted[1].toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim() : "";
 }
-await selectiveLeadFetch(raws, { skipFetchDomains: CFG.contentAware?.skipFetchDomains || [], maxFetches: CFG.contentAware?.maxFetchesPerRun || 25, concurrency: CFG.contentAware?.concurrency || 4, timeoutMs: CFG.contentAware?.timeoutMs || 4000 });
+// The gather integration harness uses a local HTTP fixture server. Never let selective article enrichment
+// escape that isolated harness; the dedicated lead-fetch suite exercises successful, 403, 429 and timeout paths.
+const leadFetchImpl = process.env.GATHER_REWRITE
+  ? async () => ({ ok:false, status:403 })
+  : globalThis.fetch;
+await selectiveLeadFetch(raws, { fetchImpl:leadFetchImpl, skipFetchDomains: CFG.contentAware?.skipFetchDomains || [], maxFetches: CFG.contentAware?.maxFetchesPerRun || 25, concurrency: CFG.contentAware?.concurrency || 4, timeoutMs: CFG.contentAware?.timeoutMs || 4000 });
 for (const r of raws) {
   if (!r.title || !/^https?:\/\//i.test(r.url || "") || isPromo(r.title) || junkTitle(r.title, r.src)) { rej.junk++; continue; }
   if (SOCIAL.test(r.dom || "") || /^(facebook|instagram|tiktok|x|threads)$/i.test(r.src || "")) { rej.junk++; continue; }
