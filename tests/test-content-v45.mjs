@@ -75,6 +75,9 @@ const wireA=story("c","Variety","https://variety.com/2026/film/news/wire","Mark 
 const wireB=story("d","Yahoo","https://yahoo.com/entertainment/wire","Mark Lee Ping-bing discusses Ang Lee biopic",{leadText:lead},{canonicalDoP:"ping-bin-lee",canonicalDirector:"ang-lee"});
 assert.ok(clustered([wireA,wireB]),"wire shingling merges same-entity syndicated copy");
 assert.equal(wireA.cr,1,"primary publisher outranks Yahoo reprint");
+const wireNoEntityA=story("c2","Variety","https://variety.com/2026/film/news/wire-copy","A syndicated report",{leadText:lead});
+const wireNoEntityB=story("d2","Yahoo","https://yahoo.com/wire-copy","A copied report",{leadText:lead});
+assert.ok(clustered([wireNoEntityA,wireNoEntityB]),"high-confidence lead shingle match does not require a known entity");
 
 const quoteA=story("e","IndieWire","https://indiewire.com/a","Mark Lee Ping-bing on the film",{leadText:"“We shaped the light around the emotional point of view and kept the camera close to the actors.”"},{canonicalDoP:"ping-bin-lee"});
 const quoteB=story("f","Toy-People","https://toy-people.com/b","A conversation with Mark Lee",{leadText:"“We shaped the light around the emotional point of view and kept the camera close to the actors.”"},{canonicalDoP:"ping-bin-lee"});
@@ -97,5 +100,9 @@ assert.ok(clustered([collabA,collabB]),"content-free project collaboration fallb
 const londonTalk=story("k","CNA","https://cna.com.tw/london","Mark Lee Ping-bing at London talk",{leadText:"London festival talk and public conversation."},{canonicalDoP:"ping-bin-lee"});
 const laterInterview=story("l","Variety","https://variety.com/interview","Mark Lee Ping-bing interview on Ang Lee",{leadText:"A separate one-to-one interview about the next film."},{canonicalDoP:"ping-bin-lee"});
 assert.equal(clustered([londonTalk,laterInterview]),false,"London talk and separate Variety interview do not merge without shared event evidence");
+
+const ascAward=story("m","ASC","https://theasc.com/awards","ASC Awards 2026 Best Cinematography",{leadText:lead},{canonicalDoP:"ping-bin-lee"});
+const bscAward=story("n","BSC","https://bscine.com/awards","BSC Awards 2026 Best Cinematography",{leadText:lead},{canonicalDoP:"ping-bin-lee"});
+assert.equal(clustered([ascAward,bscAward]),false,"content shingling never bypasses V4's different-award-body guard");
 
 console.log("V4.5 content-aware tests: all passed");
