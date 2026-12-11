@@ -168,6 +168,7 @@ function sameStory(a, b) {
   const crossFormatInterview = a.ev.has("interview") && b.ev.has("interview") && a.media !== b.media;
   if (crossFormatInterview) return sharedPeople && sharedFilm;
 
+  if (a.title && normalizeEntityName(a.title) === normalizeEntityName(b.title)) return true;
   if (!a.words.length || !b.words.length) return false;
   const { shared, jaccard } = overlap(a.words, b.words);
   const sharedQuote = a.q.some((q) => b.q.includes(q));
