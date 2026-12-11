@@ -109,6 +109,7 @@ export async function buildIndexes({ full = false } = {}) {
         if (g.ok && !duplicateOf[x.id] && Array.isArray(x.n) && !seenEv.has(x.id)) { seenEv.add(x.id); ev.push([x.id, when(x), x.te || x.t || "", [...new Set(x.n)]]); }
         if (m.has(x.id)) continue;
         const e = { id: x.id, t: x.t || "", d: day, s: x.s || x.d || "", k: x.k || "News" };
+        if (x.cl && x.clv === 2) { e.cl = x.cl; e.clv = 2; }
         const duplicateKey = duplicateOf[x.id] || (duplicateGroups[x.id] ? x.id : "");
         if (duplicateKey) e.dup = duplicateKey;
         if (x.te && x.te !== x.t) e.te = x.te;
