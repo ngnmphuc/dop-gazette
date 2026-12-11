@@ -511,6 +511,12 @@ export function screen(story) {
 // social prompt, another craft…) stand as they are.
 export function screenStored(x, trust) {
   const base = { trust: trust ?? trustOf(x), names: x.n || [], tags: x.tg || [] };
+  // The gather-time gate runs before translation. On archive/index rebuilds, apply the same global exclusions to
+  // the translated headline too, including stories from trusted core/craft sources.
+  const titles = [x.t || "", x.te || ""].filter(Boolean).join(" ");
+  const lede = [x.x || "", x.xe || ""].filter(Boolean).join(" ").slice(0, 320);
+  if (gameNews(titles) && !CINE_SIGNAL.test(titles + " " + lede)) return { ok: false, why: "gaming or esports" };
+  if (NONFILM_PHOTO.test(titles) && PHOTO_CONTEXT.test(titles + " " + lede) && !CINE_SIGNAL.test(titles + " " + lede)) return { ok: false, why: "still photography, not film" };
   const g = screen({ title: x.t || "", desc: x.x || "", ...base });
   if (g.ok || g.why !== "no cinematography signal" || !x.te || x.te === x.t) return g;
   const e = screen({ title: x.te, desc: x.xe || "", ...base });
