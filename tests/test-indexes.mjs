@@ -20,8 +20,8 @@ write("2026-10-30", [story("f0000000001", "2026-10-30", { n: ["Roger Deakins"], 
 write("2026-10-31", [story("f0000000003", "2026-10-31", { n: ["Ari Wegner"], t: "Ari Wegner on cinematography and lighting" }), story("f0000000001", "2026-10-31", { n: ["Roger Deakins"] })]);
 
 const duplicateAt = new Date(Date.now() - 45 * 60_000).toISOString();
-const duplicateA = story("f0000000007", "2026-11-01", { t: "Roger Deakins on lighting a night exterior for Team Deakins", n: ["Roger Deakins"], f: "yt-teamdeakins", v: "yt", s: "Team Deakins", d: "youtube.com", p: duplicateAt, at: duplicateAt });
-const duplicateB = story("f0000000008", "2026-11-01", { t: "Roger Deakins on lighting a night exterior for Team Deakins", n: ["Roger Deakins"], f: "yt-teamdeakins", v: "yt", s: "Team Deakins", d: "teamdeakins.libsyn.com", p: duplicateAt, at: duplicateAt });
+const duplicateA = story("f0000000007", "2026-11-01", { t: "Roger Deakins on lighting a night exterior for Team Deakins", n: ["Duplicate DoP"], f: "yt-teamdeakins", v: "yt", s: "Team Deakins", d: "youtube.com", p: duplicateAt, at: duplicateAt });
+const duplicateB = story("f0000000008", "2026-11-01", { t: "Roger Deakins on lighting a night exterior for Team Deakins", n: ["Duplicate DoP"], f: "yt-teamdeakins", v: "yt", s: "Team Deakins", d: "teamdeakins.libsyn.com", p: duplicateAt, at: duplicateAt });
 write("2026-11-01", [story("f0000000004", "2026-11-01", { n: ["Roger Deakins", "Ari Wegner"], tg: ["lens"] }), duplicateA, duplicateB]);
 fs.mkdirSync(path.join(tmp, "data/feed"), { recursive: true });
 fs.writeFileSync(path.join(tmp, "data/feed/latest.json"), JSON.stringify([duplicateA, duplicateB]));
@@ -52,6 +52,7 @@ check(/1 rebuilt/.test(out), "a new day rebuilds only its month (" + out.trim() 
 check(same(C, D) === "", "after a new day: incremental = full " + same(C, D));
 const ds = JSON.parse(D["data/feed/dop-stats.json"]);
 check(ds.dops["roger-deakins"].totalStories === 3 && ds.dops["roger-deakins"].latestStoryId === "f0000000005" && ds.dops["ari-wegner"].totalStories === 2, "DoP statistics count each story once across months");
+check(ds.dops["duplicate-dop"]?.totalStories === 1, "DoP statistics count a syndicated duplicate cluster only once");
 const im = JSON.parse(D["data/feed/id-map/0.json"]);
 check(im.f0000000001 === "2026-10-30" && im.f0000000003 === "2026-10-31", "a story keeps the first day it was filed under");
 fs.writeFileSync(path.join(tmp, "config/overrides.json"), JSON.stringify({ items: [{ id: "f0000000004", hidden: true }] }));
