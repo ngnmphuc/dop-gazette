@@ -1399,9 +1399,8 @@
       "ft.com",
       "theathletic.com",
       "bloomberg.com",
-      "variety.com",
-      "hollywoodreporter.com",
-      "indiewire.com"
+      "washingtonpost.com",
+      "economist.com"
     ],
     "maxFetchesPerRun": 25,
     "concurrency": 4,
