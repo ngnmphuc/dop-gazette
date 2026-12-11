@@ -7,7 +7,7 @@ export const TOPICS = ["cinematography-lighting", "lenses-tech", "directing-craf
 export const SHELVES = ["upcoming", "new_release", "canon", "catalog"];
 
 // Google Books discovery is limited to these publishers (anti-spam whitelist) …
-export const PUBLISHER_WHITELIST = ["Focal Press", "Routledge", "Bloomsbury", "BFI", "Faber", "Michael Wiese", "Taschen", "MACK", "University of California Press", "Columbia University Press", "Edinburgh University Press", "American Society of Cinematographers"];
+export const PUBLISHER_WHITELIST = ["Focal Press", "Routledge", "CRC Press", "Bloomsbury", "BFI", "Faber", "Michael Wiese", "Taschen", "MACK", "University of California Press", "Columbia University Press", "Edinburgh University Press", "American Society of Cinematographers"];
 export function whitelisted(publisher) {
   const p = norm(publisher || "");
   return !!p && PUBLISHER_WHITELIST.some((w) => p.includes(norm(w)));
@@ -104,6 +104,9 @@ export function fromShopify(p, opts) {
   if (NOT_BOOK.test(p.product_type || "") || NOT_BOOK.test(p.title)) return null;
   if (opts.noMagazines && (MAGAZINE.test(p.title) || /magazine/i.test(p.product_type || ""))) return null;
   if (opts.requireBookish && !BOOKISH.test(head + " " + body.slice(0, 600))) return null;
+  // Store bundles and subscriptions ("Khondji + Reflections + Fix It In Prep", "AC Manual + Reflections + Cap",
+  // "Print 1 Year plus Student Handbook", "Deakins Bundle")
+  if (opts.noBundles && (/\s\+\s|\bbundle\b|\(pack\)|\bpack\b|\b\d+ years?\b|subscription/i.test(p.title))) return null;
   const sku = (p.variants || []).map((v) => isbn13(v && v.sku)).find(Boolean) || null;
   const preorder = PREORDER.test(head) || PREORDER.test(body.slice(0, 800));
   const img = (p.images || [])[0];

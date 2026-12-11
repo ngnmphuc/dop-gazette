@@ -22,7 +22,8 @@ const NOW = opt("--now") ? Date.parse(opt("--now")) : Date.now();
 const OUT = path.resolve(ROOT, opt("--out") || "data/books.json");
 const DEBUG = argv.includes("--debug"), FORCE = argv.includes("--force");
 const today = new Date(NOW + 7 * 3600e3).toISOString().slice(0, 10); // Vietnam date, like the rest of the site
-const UA = "DoPGazette/1.0 (+https://github.com/ngnmphuc/dop-gazette; weekly book catalogue)";
+// The usual bot form (like feed-check.mjs): it names this site and links to it; no browser is imitated
+const UA = "Mozilla/5.0 (compatible; DoPGazetteBooks/1.0; +https://github.com/ngnmphuc/dop-gazette)";
 const KEY = process.env.GOOGLE_BOOKS_KEY || process.env.GOOGLE_BOOKS_API_KEY || "";
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const log = (...a) => console.log(...a);
@@ -49,7 +50,7 @@ function status(id, name, s, count, note) { SOURCES.push({ id, name, status: s, 
 
 // ---------- Layer 1A: Shopify ----------
 const SHOPIFY = [
-  { id: "asc-store", name: "The ASC Store", base: "https://store.ascmag.com", coll: "books-videos", label: "ASC Store", publisher: null, opts: { noMagazines: true, requireBookish: true }, topics: [] },
+  { id: "asc-store", name: "The ASC Store", base: "https://store.ascmag.com", coll: "books-videos", label: "ASC Store", publisher: null, opts: { noMagazines: true, noBundles: true }, topics: [] },
   { id: "mack", name: "MACK Books (Cinema)", base: "https://mackbooks.co.uk", coll: "cinema", label: "MACK", publisher: "MACK", opts: {}, topics: ["film-history-photobooks"] },
   { id: "a24-shop", name: "A24 Shop (Books)", base: "https://shop.a24films.com", coll: "books", label: "A24 Shop", publisher: "A24", opts: {}, topics: ["film-history-photobooks"] },
 ];
@@ -125,6 +126,7 @@ async function googleDiscovery() {
   const out = [];
   for (const p of PUBLISHER_WHITELIST) for (const subj of ["cinematography", "filmmaking"]) {
     const L = await google(`subject:${subj} inpublisher:"${p}"`, 20);
+    dbg("google discovery", subj, p, L ? L.length + " results" : "failed", L && L[0] ? `first: ${L[0].title} (${L[0].publisher}, ${L[0].publishDate})` : "");
     if (!L) continue;
     for (const b of L) {
       if (!whitelisted(b.publisher) || !(b.authors || []).length) continue;
@@ -243,6 +245,7 @@ const out = {
   books,
 };
 const v = validateBooks(out, { canon: canonCfg.length, prevTotal: prev && prev.meta ? prev.meta.totalBooks : 0, force: FORCE });
+if (DEBUG) for (const b of books.filter((x) => x.shelf === "upcoming" || x.shelf === "new_release").slice(0, 45)) dbg("book", b.shelf, b.publishDate, "|", b.title, "|", b.authors.join(", "), "|", b.publisher, "|", b.sources.join("+"), b.coverUrl ? "cover" : "no cover");
 log(`Books: ${out.meta.totalBooks} (${out.meta.upcomingCount} coming soon, ${out.meta.newReleasesCount} new releases, ${out.meta.canonCount} canon, ${out.meta.pressCount} press links)`);
 if (!v.ok) { log("Not written: " + v.errors.join("; ")); process.exit(1); }
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
