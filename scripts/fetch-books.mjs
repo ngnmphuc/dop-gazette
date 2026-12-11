@@ -262,7 +262,10 @@ async function olAuthorSweep(roster, state) {
   // rules are searched again, since what they found was not kept
   if (state.olV !== 3) { state.ol = {}; state.olV = 3; } // 3: translations left out when an English work exists
   const checked = new Set(), F = ((state.found = state.found || {}).ol = state.found.ol || {});
-  const olAccept = (d, b) => !!b.title && !lowContent(b) && !isScreenplay(b) && FILM_SIGNAL.test([b.title, b.subtitle, (b.categories || []).join(" ")].join(" "));
+  // Open Library also catalogues films and videos ("N'CYP presents a Santosh Sivan picture Malli", subjects "Feature
+  // films"): those are not books
+  const FILM_RECORD = /^(feature films|television films|fiction films|video recordings|documentary films|short films)$/i;
+  const olAccept = (d, b) => !!b.title && !lowContent(b) && !isScreenplay(b) && !/\bpresents\b/i.test(b.title) && !(b.categories || []).some((c) => FILM_RECORD.test(c)) && FILM_SIGNAL.test([b.title, b.subtitle, (b.categories || []).join(" ")].join(" "));
   const seen = (d) => Date.parse(state.ol[d.id] || 0) || 0;
   const due = roster.filter((d) => NOW - seen(d) > DUE_MS).sort((a, b) => (b.watch - a.watch) || seen(a) - seen(b)).slice(0, OL_MAX);
   let scanned = 0, fail = 0, found = 0;

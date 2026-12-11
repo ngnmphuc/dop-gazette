@@ -298,7 +298,13 @@ export function dedupe(list) {
     // same ISBN; same title + author; or a store listing without author whose title is the same book's (an edition
     // or a longer store title: "Grammar of the Shot Fifth Edition", "Save the Cat! The Last Book…")
     const noAu = !(b.authors || []).length;
-    const have = (b.isbn13 && byIsbn.get(b.isbn13)) || byTitle.get(tk) || seen.find((e) => (noAu || e.noAu) && near(e, b))?.b;
+    // … or the same author with a title that starts the other's ("The Five C's of Cinematography" and "The Five C's of
+    // Cinematography Motion Picture Filming Techniques"), or the same full title as a canon book ("American
+    // Cinematographer Manual 10TH Edition", edited by Michael Goi)
+    const sur = surname((b.authors || [])[0] || "");
+    const have = (b.isbn13 && byIsbn.get(b.isbn13)) || byTitle.get(tk) || seen.find((e) => (noAu || e.noAu) && near(e, b))?.b
+      || seen.find((e) => !noAu && !e.noAu && sur && (e.b.authors || []).some((a) => surname(a) === sur) && near(e, b))?.b
+      || seen.find((e) => (e.b.isCanonSeed || b.isCanonSeed) && !(e.b.isCanonSeed && b.isCanonSeed) && e.fk.split(" ").length >= 3 && e.fk === fullKey(b.title))?.b;
     // Two Essential Canon entries are two different books by definition (config/books-canon.json): never merge
     // them; an ISBN a lookup gave both stays with the first
     if (have && have.isCanonSeed && b.isCanonSeed) { const c = { ...b }; if (c.isbn13 && byIsbn.get(c.isbn13)) { c.isbn13 = null; c.coverUrl = null; } out.push(c); if (c.isbn13) byIsbn.set(c.isbn13, c); byTitle.set(tk, c); seen.push({ b: c, tk: titleKey(c.title), fk: fullKey(c.title), noAu: !(c.authors || []).length }); continue; }
