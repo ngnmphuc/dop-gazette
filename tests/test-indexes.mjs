@@ -75,6 +75,21 @@ check(!oldFilmOff.f0000000102, "Film News gate retains relevant stories in older
 check(oldFilmOff.f0000000103 === "games or consumer", "Film News archive excludes direct video-game news");
 check(!oldFilmOff.f0000000104, "Film News archive keeps a genuine scripted-screen game adaptation");
 
+// 11 Dec 2026: duplicate groups are a function of the data, not of the wall clock. Two copies gathered long ago (far
+// outside 72 hours of now, inside 72 hours of the newest story in the data) still group, and a second build is identical.
+{
+  const oldAt = "2026-11-20T08:00:00Z"; // newest in this test data (film latest: 1 Oct), and over 72 hours before now
+  const c1 = story("f0000000201", "2026-11-20", { t: "Roger Deakins on lighting a night exterior for Team Deakins", n: ["Clock DoP"], f: "yt-teamdeakins", v: "yt", s: "Team Deakins", d: "youtube.com", p: oldAt, at: oldAt });
+  const c2 = story("f0000000202", "2026-11-20", { t: "Roger Deakins on lighting a night exterior for Team Deakins", n: ["Clock DoP"], f: "yt-teamdeakins", v: "yt", s: "Team Deakins", d: "teamdeakins.libsyn.com", p: oldAt, at: oldAt });
+  write("2026-11-20", [c1, c2]);
+  fs.writeFileSync(path.join(tmp, "data/feed/latest.json"), JSON.stringify([c1, c2]));
+  run("--full"); const G1 = snap(); run("--full"); const G2 = snap();
+  const o = JSON.parse(fs.readFileSync(path.join(tmp, "data/feed/offfront.json"), "utf8"));
+  const grouped = !!(o.duplicates && (o.duplicates.f0000000201 || o.duplicates.f0000000202));
+  if (!grouped) console.log("    offfront duplicates:", JSON.stringify(o.duplicates), "off:", JSON.stringify(Object.keys(o.ids).filter((k) => k > "f00000002")));
+  check(grouped, "duplicate copies gathered months ago still group (window ends at the newest story in the data, not now)");
+  check(!same(G1, G2), "two builds of the same data are identical " + same(G1, G2));
+}
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(fail ? `Index test: ${fail} failures` : "Index test: all passed");
 process.exit(fail ? 1 : 0);

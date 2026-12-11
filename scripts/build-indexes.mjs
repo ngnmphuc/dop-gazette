@@ -58,7 +58,11 @@ export async function buildIndexes({ full = false } = {}) {
   for (const x of await readArray(path.join(FEED, "latest.json"))) if (x && typeof x.id === "string" && !recentById.has(x.id)) recentById.set(x.id, { ...x, _stream: "cinematography" });
   for (const x of await readArray(path.join(ROOT, "data", "film", "latest.json"))) if (x && typeof x.id === "string" && !recentById.has(x.id)) recentById.set(x.id, { ...x, _stream: "film" });
   const recentStories = [...recentById.values()].filter((x) => !x.hid && !synd(x) && (x._stream === "film" ? filmGate(x).ok : screenStored(x).ok));
-  clusterStories(recentStories, Date.now(), 72, (x) => tierOf(x, SRC.get(String(x.s || "").toLowerCase()) || null));
+  // The 72-hour window ends at the newest collection time in the data, not at the wall clock: with Date.now() the
+  // groups changed whenever a story crossed the 72-hour mark between two runs, so a run without news rewrote the data
+  // branch and the pipeline test failed at random (11 Dec 2026). The indexes stay a function of the data alone.
+  const dataNow = recentStories.reduce((m, x) => Math.max(m, Date.parse(x.at || "") || 0), 0) || Date.now();
+  clusterStories(recentStories, dataNow, 72, (x) => tierOf(x, SRC.get(String(x.s || "").toLowerCase()) || null));
   const duplicateOf = {}, duplicateGroups = {};
   const byCluster = new Map();
   for (const x of recentStories) if (x.cl) { if (!byCluster.has(x.cl)) byCluster.set(x.cl, []); byCluster.get(x.cl).push(x); }
