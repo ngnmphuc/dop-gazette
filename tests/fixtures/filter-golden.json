@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Golden regression benchmark for Film News Craft Shield and event-level clustering. Positive/negative filter cases plus event pair/cluster cases.",
+  "description": "Golden regression benchmark for Film News Craft Shield and event-level clustering. Positive/negative filter cases plus event pair/cluster cases. V4.5 content-aware derivative, wire and event-location regression cases.",
   "cases": [
     {
       "id": "filter-1",
@@ -901,6 +901,154 @@
         "d": "ew.com",
         "u": "https://ew.com/celebrity/news/example"
       }
+    },
+    {
+      "id": "v45-mark-lee-four-outlet-derivative-cluster",
+      "kind": "pair",
+      "expect": "cluster",
+      "stories": [
+        {
+          "id": "v45m1",
+          "s": "Variety",
+          "u": "https://variety.com/2026/film/news/mark-lee-ping-bing",
+          "t": "Mark Lee Ping-bing and Ang Lee plan a new biopic",
+          "p": "2026-12-13T12:00:00Z",
+          "at": "2026-12-13T12:00:00Z",
+          "m": "t",
+          "contentSignals": {
+            "leadText": "Mark Lee Ping-bing discusses the next film with Ang Lee. The cinematographer explains the production design and visual approach using carefully planned lighting and camera movement."
+          },
+          "canonicalDoP": "ping-bin-lee",
+          "canonicalDirector": "ang-lee"
+        },
+        {
+          "id": "v45m2",
+          "s": "World of Reel",
+          "u": "https://worldofreel.com/mark-lee-ping-bing-ang-lee",
+          "t": "A report about the same project",
+          "p": "2026-12-13T12:00:00Z",
+          "at": "2026-12-13T12:00:00Z",
+          "m": "t",
+          "contentSignals": {
+            "leadText": "Mark Lee Ping-bing discusses the next film with Ang Lee. The cinematographer explains the production design and visual approach using carefully planned lighting and camera movement."
+          },
+          "canonicalDoP": "ping-bin-lee",
+          "canonicalDirector": "ang-lee"
+        },
+        {
+          "id": "v45m3",
+          "s": "Toy-People",
+          "u": "https://toy-people.com/mark-lee-ping-bing",
+          "t": "The cinematographer on Ang Lee's next film",
+          "p": "2026-12-13T12:00:00Z",
+          "at": "2026-12-13T12:00:00Z",
+          "m": "t",
+          "contentSignals": {
+            "leadText": "Mark Lee Ping-bing discusses the next film with Ang Lee. The cinematographer explains the production design and visual approach using carefully planned lighting and camera movement."
+          },
+          "canonicalDoP": "ping-bin-lee",
+          "canonicalDirector": "ang-lee"
+        },
+        {
+          "id": "v45m4",
+          "s": "Polish Film Site",
+          "u": "https://film.example.pl/mark-lee-ping-bing",
+          "t": "Ping Bin Lee przy nowym filmie Anga Lee",
+          "p": "2026-12-13T12:00:00Z",
+          "at": "2026-12-13T12:00:00Z",
+          "m": "t",
+          "contentSignals": {
+            "leadText": "Mark Lee Ping-bing discusses the next film with Ang Lee. The cinematographer explains the production design and visual approach using carefully planned lighting and camera movement."
+          },
+          "canonicalDoP": "ping-bin-lee",
+          "canonicalDirector": "ang-lee"
+        }
+      ]
+    },
+    {
+      "id": "v45-cna-en-zh-udn-london-talk-cluster",
+      "kind": "pair",
+      "expect": "cluster",
+      "stories": [
+        {
+          "id": "v45c1",
+          "s": "CNA",
+          "u": "https://cna.com.tw/news/film-en",
+          "t": "Mark Lee Ping-bing at London film talk",
+          "p": "2026-12-13T12:00:00Z",
+          "at": "2026-12-13T12:00:00Z",
+          "m": "t",
+          "contentSignals": {
+            "leadText": "At a London film festival talk, the cinematographer discussed his visual approach."
+          },
+          "canonicalDoP": "ping-bin-lee"
+        },
+        {
+          "id": "v45c2",
+          "s": "CNA",
+          "u": "https://cna.com.tw/news/film-zh",
+          "t": "李屏賓倫敦電影座談：談電影攝影",
+          "p": "2026-12-13T12:00:00Z",
+          "at": "2026-12-13T12:00:00Z",
+          "m": "t",
+          "contentSignals": {
+            "leadText": "倫敦電影節座談中，攝影師分享視覺語言與拍攝方式。",
+            "quotes": [
+              "我們用光線建立角色的情緒視角，並讓攝影機保持貼近演員。"
+            ],
+            "citedOutlets": [
+              "CNA"
+            ]
+          },
+          "canonicalDoP": "ping-bin-lee"
+        },
+        {
+          "id": "v45c3",
+          "s": "UDN",
+          "u": "https://udn.com/news/story/film",
+          "t": "London conversation with Mark Lee Ping-bing",
+          "p": "2026-12-13T12:00:00Z",
+          "at": "2026-12-13T12:00:00Z",
+          "m": "t",
+          "contentSignals": {
+            "leadText": "At the London film festival talk, the cinematographer discussed his visual approach."
+          },
+          "canonicalDoP": "ping-bin-lee"
+        }
+      ]
+    },
+    {
+      "id": "v45-london-talk-vs-variety-interview-negative",
+      "kind": "pair",
+      "expect": "not-merge",
+      "stories": [
+        {
+          "id": "v45n1",
+          "s": "CNA",
+          "u": "https://cna.com.tw/london-talk",
+          "t": "Mark Lee Ping-bing at London talk",
+          "p": "2026-12-13T12:00:00Z",
+          "at": "2026-12-13T12:00:00Z",
+          "m": "t",
+          "contentSignals": {
+            "leadText": "London festival talk and public conversation."
+          },
+          "canonicalDoP": "ping-bin-lee"
+        },
+        {
+          "id": "v45n2",
+          "s": "Variety",
+          "u": "https://variety.com/interview",
+          "t": "Mark Lee Ping-bing interview on Ang Lee",
+          "p": "2026-12-13T12:00:00Z",
+          "at": "2026-12-13T12:00:00Z",
+          "m": "t",
+          "contentSignals": {
+            "leadText": "A separate one-to-one interview about the next film."
+          },
+          "canonicalDoP": "ping-bin-lee"
+        }
+      ]
     }
   ]
 }
