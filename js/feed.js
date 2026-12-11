@@ -118,7 +118,7 @@ function latestLi(x){var t=ft(x);return"<li><time"+(t?' datetime="'+new Date(t).
 // film press, no off-topic story, no podcast episode); a film press story gets the Film press tab
 function justIn(skip){
   var x=everyAll().filter(function(y){return y.id===skip})[0],film=!!(x&&x.fz);
-  var L=dedupeStories(everyAll().filter(function(y){return y.id!==skip&&y.m!=="a"&&(film?!!y.fz&&!(D.offFilm&&D.offFilm.has(y.id)):!y.fz&&!offTopic(y))})).slice(0,10);
+  var L=dedupeStories(everyAll().filter(function(y){return y.id!==skip&&y.m!=="a"&&(film?!!y.fz&&!(D.offFilm&&D.offFilm.has(y.id)):!y.fz&&!offTopic(y))}),D.dupMap,D.dupGroups).slice(0,10);
   return'<div><h2 class="box-h"><span>Just in</span><a href="'+(film?"#home-news":"#home")+'">All ›</a></h2><ol class="latest">'+L.map(latestLi).join("")+"</ol></div>";
 }
 function byDay(list,wide,at,extra,deco){
@@ -202,7 +202,7 @@ function isLowQ(x){
   return!!x.te&&(x.v==="bing"||x.v==="gnews")&&/^Search \(/.test(x.f||"");
 }
 function topPicks(F){
-  F=dedupeStories(F);
+  F=dedupeStories(F,D.dupMap,D.dupGroups);
   var now=Date.now();
   var favs=new Set(wlNames().filter(function(w){return w.fav}).map(function(w){return w.name}));
   function score(x){return(x.sc||0)+(x.n&&x.n.length?3:0)+((x.n||[]).some(function(n){return favs.has(n)})?3:0)+(["Interview","BTS","Masterclass","Podcast","Video","Analysis"].indexOf(x.k)>-1?2:0)+(safeUrl(x.i)?3:0)+(now-ft(x)<864e5?2:0)-(x.m==="a"?1:0)-(x.old?6:0)}
@@ -284,7 +284,7 @@ function spotPick(F,used){
   return{name:best,all:c[best],rest:c[best].filter(function(x){return!used.has(x.id)}).slice(0,3)};
 }
 function watchPick(used){
-  var A=dedupeStories(everyAll()),v=[],a=[],one=serOnce();
+  var A=dedupeStories(everyAll(),D.dupMap,D.dupGroups),v=[],a=[],one=serOnce();
   A.forEach(function(x){if(used.has(x.id)||offTopic(x))return;if(v.length<4&&isVid(x)&&!isShort(x)){if(one(x))v.push(x)}else if(a.length<3&&(x.m==="a"||x.k==="Podcast"))a.push(x)});
   return{v:v,a:a};
 }
@@ -440,7 +440,7 @@ function listSource(r){
 }
 function chipsHTML(list,cur,attr,counts){return[ALL].concat(list).map(function(s){return'<button type="button" class="chip" '+attr+'="'+esc(s)+'" aria-pressed="'+(s===cur)+'">'+esc(s===ALL?ALL:(LANG[s]||s))+'<span class="n">'+(s===ALL?counts._all:(counts[s]||0))+"</span></button>"}).join("")}
 function renderList(r){
-  var base=dedupeStories(listSource(r)),title="",sub="",info="";
+  var base=dedupeStories(listSource(r),D.dupMap,D.dupGroups),title="",sub="",info="";
   $("watchPanel").hidden=r.v!=="watch";
   $("techChips").hidden=r.v!=="tech";
   $("filmChips").hidden=true;
