@@ -20,8 +20,8 @@ write("2026-10-30", [story("f0000000001", "2026-10-30", { n: ["Roger Deakins"], 
 write("2026-10-31", [story("f0000000003", "2026-10-31", { n: ["Ari Wegner"], t: "Ari Wegner on cinematography and lighting" }), story("f0000000001", "2026-10-31", { n: ["Roger Deakins"] })]);
 
 const duplicateAt = new Date(Date.now() - 45 * 60_000).toISOString();
-const duplicateA = story("f0000000007", "2026-11-01", { t: "The Odyssey leads 2027 Golden Globe nominations with nine", s: "Variety", d: "variety.com", p: duplicateAt, at: duplicateAt });
-const duplicateB = story("f0000000008", "2026-11-01", { t: "The Odyssey leads 2027 Golden Globe nominations with nine", s: "Deadline", d: "deadline.com", p: duplicateAt, at: duplicateAt });
+const duplicateA = story("f0000000007", "2026-11-01", { t: "Roger Deakins on lighting a night exterior for Team Deakins", n: ["Roger Deakins"], f: "yt-teamdeakins", v: "yt", s: "Team Deakins", d: "youtube.com", p: duplicateAt, at: duplicateAt });
+const duplicateB = story("f0000000008", "2026-11-01", { t: "Roger Deakins on lighting a night exterior for Team Deakins", n: ["Roger Deakins"], f: "yt-teamdeakins", v: "yt", s: "Team Deakins", d: "teamdeakins.libsyn.com", p: duplicateAt, at: duplicateAt });
 write("2026-11-01", [story("f0000000004", "2026-11-01", { n: ["Roger Deakins", "Ari Wegner"], tg: ["lens"] }), duplicateA, duplicateB]);
 fs.mkdirSync(path.join(tmp, "data/feed"), { recursive: true });
 fs.writeFileSync(path.join(tmp, "data/feed/latest.json"), JSON.stringify([duplicateA, duplicateB]));
