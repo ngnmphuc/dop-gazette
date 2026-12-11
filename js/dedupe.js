@@ -33,20 +33,22 @@ function duplicateKey(x, owners) {
 }
 function collapse(list, owners) {
   const groups = new Map();
+  const storyOf = (x) => x && x.e && typeof x.e === "object" ? x.e : x;
   list.forEach((x, i) => {
     if (!x) return;
-    const key = duplicateKey(x, owners);
+    const story = storyOf(x);
+    const key = duplicateKey(story, owners);
     if (!key) return;
     if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push({ x, i });
+    groups.get(key).push({ x, story, i });
   });
   const hidden = new Set();
   for (const [key, group] of groups) {
-    if (group.length < 2 || new Set(group.map(({ x }) => sourceKey(x))).size < 2) continue;
+    if (group.length < 2 || new Set(group.map(({ story }) => sourceKey(story))).size < 2) continue;
     const repId = key.indexOf("cluster:") === 0 ? key.slice(8) : "";
-    const best = group.find(({ x }) => repId && x.id === repId) ||
-      group.slice().sort((a, b) => quality(b.x) - quality(a.x) ||
-        (Date.parse(b.x.at || b.x.p || 0) || 0) - (Date.parse(a.x.at || a.x.p || 0) || 0))[0];
+    const best = group.find(({ story }) => repId && story.id === repId) ||
+      group.slice().sort((a, b) => quality(b.story) - quality(a.story) ||
+        (Date.parse(b.story.at || b.story.p || 0) || 0) - (Date.parse(a.story.at || a.story.p || 0) || 0))[0];
     for (const item of group) if (item.i !== best.i) hidden.add(item.i);
   }
   return list.filter((x, i) => !hidden.has(i));
