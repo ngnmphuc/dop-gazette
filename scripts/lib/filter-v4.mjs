@@ -92,22 +92,22 @@ function isPureSource(host, tier) {
   return tier === "core" || coreDomains.has(host) || PURE_CINE_DOMAINS.test(host);
 }
 const CRAFT_SIGNAL_PATTERNS = [
-  /\\bcinematograph\\w*|director of photography|\\bDoP\\b|\\bDP\\b/i,
-  /\\blight(?:ing|ed)?\\b|gaffer|key grip|electrics/i,
-  /\\blens(?:es|ing)?\\b|anamorphic|focal length|optics/i,
-  /\\bcamera movement|blocking|composition|framing|camera department/i,
-  /\\b35mm|16mm|65mm|70mm|film stock|shooting on film/i,
-  /\\bcolor grading|colour grading|exposure|dynamic range|contrast ratio/i,
-  /\\bvirtual production|LED volume|motion control|steadicam|dolly/i
+  /\bcinematograph\w*|director of photography|\bDoP\b|\bDP\b/i,
+  /\blight(?:ing|ed)?\b|gaffer|key grip|electrics/i,
+  /\blens(?:es|ing)?\b|anamorphic|focal length|optics/i,
+  /\bcamera movement|blocking|composition|framing|camera department/i,
+  /\b35mm|16mm|65mm|70mm|film stock|shooting on film/i,
+  /\bcolor grading|colour grading|exposure|dynamic range|contrast ratio/i,
+  /\bvirtual production|LED volume|motion control|steadicam|dolly/i
 ];
-const CINEMA_CONTEXT = /\\b(cinematograph\\w*|director of photography|\\bDoP\\b|\\bDP\\b|Ang Lee|Hou Hsiao-hsien|Golden Horse|film festival|film|cinema|movie|camera|\\bASC\\b|\\bBSC\\b)\\b|攝影師|攝影指導|電影|电影|李安/u;
+const CINEMA_CONTEXT = /\b(cinematograph\w*|director of photography|\bDoP\b|\bDP\b|Ang Lee|Hou Hsiao-hsien|Golden Horse|film festival|film|cinema|movie|camera|\bASC\b|\bBSC\b)\b|攝影師|攝影指導|電影|电影|李安/u;
 export function extractCanonicalEntities(input = {}) {
   const title = String(input.title || input.t || "");
   const lead = String(input.leadText || input.contentSignals?.leadText || input.description || input.desc || "");
   const slug = String(input.normalizedSlug || input.contentSignals?.normalizedSlug || (()=>{try{return new URL(input.url||input.u).pathname.split("/").filter(Boolean).join(" ").replace(/[-_]+/g," ")}catch{return ""}})());
   const all = [title,lead,slug].join(" ");
   const ids = new Set(matchWatchlistAliases(all));
-  const shortMark = /\\bmark lee\\b/i.test(all);
+  const shortMark = /\bmark lee\b/i.test(all);
   if (shortMark && CINEMA_CONTEXT.test(title+" "+lead)) ids.add("ping-bin-lee");
   return [...ids];
 }
