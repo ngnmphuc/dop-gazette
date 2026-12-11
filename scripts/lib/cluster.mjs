@@ -27,7 +27,7 @@ const EVENT_PATTERNS = [
 function eventOf(t) {
   return EVENT_PATTERNS.filter(([, re]) => re.test(t)).map(([k]) => k);
 }
-const AWARD_BODIES = awardRegistry().map((award) => [award.id, new RegExp(award.aliases.map((alias) => alias.replace(/[.*+?^${}()|[\\]\\]/g, "\\const AWARD_BODIES = awardRegistry().map((award) => [award.id, new RegExp(award.aliases.map((alias) => alias.replace(/[.*+?^${}()|[\]\]/g, "\$&")).join("|"), "iu")]);")).join("|"), "iu")]);
+const AWARD_BODIES = awardRegistry().map((award) => [award.id, award.aliases.map(normalizeEntityName)]);
 const ENTITY_STOP = new Set("the new best golden globe globes academy award awards oscar oscars bafta emmy emmys spirit gotham camerimage critics choice nomination nominations nominated nominees longlist shortlist nod nods list leads lead top tops with nine director directors cinematographer cinematographers filmmaker filmmakers film films movie movies series season review reviews interview interviews trailer trailers first official exclusive dead dies died".split(" "));
 for (const w of "actor actors actress actresses male female cinematography lighting camera award awards winner winners selected chosen voted".split(" ")) ENTITY_STOP.add(w);
 
@@ -39,7 +39,8 @@ function signature(x) {
   const key = titleKey(String(x.te || x.t || ""));
   const q = [...new Set(titles.flatMap((title) => [...title.matchAll(QUOTE)].map((m) => titleKey(m[1]))).filter((v) => v.length >= 4))];
   const ev = new Set(eventOf(t));
-  const awardBodies = new Set(AWARD_BODIES.filter(([, re]) => re.test(raw)).map(([k]) => k));
+  const awardText = normalizeEntityName(raw);
+  const awardBodies = new Set(AWARD_BODIES.filter(([, aliases]) => aliases.some((alias) => alias && awardText.includes(alias))).map(([id]) => id));
   const lemma = (w) => w.endsWith("ies") && w.length > 5 ? w.slice(0, -3) + "y" : w.endsWith("s") && w.length > 4 && !w.endsWith("ss") ? w.slice(0, -1) : w;
   const words = [...new Set(t.split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2 && !STOP.has(w) && !/^\d+$/.test(w)).map(lemma))];
   const ents = new Set((x.n || []).map((n) => canonicalEntityId(n) || canonicalEntityName(n)).filter(Boolean));
