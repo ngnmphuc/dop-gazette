@@ -17,6 +17,8 @@ import { parseFeed, looksLikeFeed, bingTarget, googleTarget, stripSourceSuffix, 
 import { KIND_V, hasStrong, hasFilm, kindOf, isPromo, isCinePodcast, nameMatcher, langOf, hintLocale, localeFor, hasSociety, junkTitle, junkUrl, FILM_DOMAINS, techTags, techStrong, isDeal, craftWords, isCineShow, RULES, FR, ruleAdjust, screen, NAME_CONTEXT, filmGate } from "./lib/classify.mjs";
 import { loadOverrides, overrideOf, applyOverride } from "./lib/overrides.mjs";
 import { clusterStories } from "./lib/cluster.mjs";
+import { selectiveLeadFetch } from "./lib/lead-fetch.mjs";
+import { extractCanonicalEntities } from "./lib/filter-v4.mjs";
 import { sourceIndex, tierOf } from "./lib/taxonomy.mjs";
 import { bodiesOf, alertQueries, aliasOf } from "./lib/alerts.mjs";
 
@@ -293,7 +295,7 @@ async function bing(q, ctx) {
     engineResult("bing", true);
     for (const it of f.items) {
       const target = bingTarget(it.link);
-      push({ url: target, direct: true, title: it.title, desc: it.desc, pub: it.pub, src: it.source, dom: hostOf(target), lang: ctx.lang || langOf(it.title, "en"), via: "bing", feed: ctx.label, qname: ctx.qname, maxAge: L.searchMaxAgeDays, img: it.img });
+      push({ url: target, direct: true, title: it.title, desc: it.desc, contentSignals: it.contentSignals, pub: it.pub, src: it.source, dom: hostOf(target), lang: ctx.lang || langOf(it.title, "en"), via: "bing", feed: ctx.label, qname: ctx.qname, maxAge: L.searchMaxAgeDays, img: it.img });
     }
     return f.items.length;
   } catch (e) {
@@ -450,7 +452,7 @@ function rssTasks() {
             const pt = it.pub ? Date.parse(it.pub) : 0;
             if (pt && pt > newest) newest = pt;
             if (pt && water && pt < water) return;
-            push({ url: it.link, direct: true, title: it.title, desc: it.desc, pub: it.pub, src: f.name, dom: hostOf(it.link) || hostOf(u), lang: f.lang || langOf(it.title, "en"), via: "rss", feed: f.id, trust: f.core ? "core" : f.type, maxAge, img: it.img, media: f.media });
+            push({ url: it.link, direct: true, title: it.title, desc: it.desc, contentSignals: it.contentSignals, pub: it.pub, src: f.name, dom: hostOf(it.link) || hostOf(u), lang: f.lang || langOf(it.title, "en"), via: "rss", feed: f.id, trust: f.core ? "core" : f.type, maxAge, img: it.img, media: f.media });
             n++;
           });
           if (newest) h.newest = new Date(newest).toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -532,7 +534,7 @@ function podcastTasks() {
           if (!first && pt && water && pt <= water) continue;
           const link = linkOf(it);
           if (!link) continue;
-          push({ url: link, direct: true, title: it.title, desc: it.desc, pub: it.pub, src: feed.title || p.name, dom: hostOf(link), lang: langOf(it.title + " " + it.desc, "en"), media: "audio", via: "pod", feed: p.id, trust: p.core ? "core" : p.type || (!p.discovered || isCineShow(p.name) ? "craft" : "film"), priority: !!p.priority, dur: fmtDuration(it.duration), maxAge: first ? 100000 : 120, img: it.img || feed.image, audio: it.enclosure });
+          push({ url: link, direct: true, title: it.title, desc: it.desc, contentSignals: it.contentSignals, pub: it.pub, src: feed.title || p.name, dom: hostOf(link), lang: langOf(it.title + " " + it.desc, "en"), media: "audio", via: "pod", feed: p.id, trust: p.core ? "core" : p.type || (!p.discovered || isCineShow(p.name) ? "craft" : "film"), priority: !!p.priority, dur: fmtDuration(it.duration), maxAge: first ? 100000 : 120, img: it.img || feed.image, audio: it.enclosure });
           n++;
         }
         if (newest) h.newest = new Date(newest).toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -633,7 +635,7 @@ function youtubeTasks() {
         const pt = it.pub ? Date.parse(it.pub) : 0;
         if (pt > newest) newest = pt;
         if (!first && pt && water && pt <= water) continue;
-        push({ url: it.link, direct: true, title: it.title, desc: it.desc, pub: it.pub, src: feed.title || label, dom: "youtube.com", lang: langOf(it.title, "en"), media: "video", via: "yt", feed: c.id, trust, maxAge: first ? 60 : 30, note: c.note, img: ytThumb(it.link) || it.img });
+        push({ url: it.link, direct: true, title: it.title, desc: it.desc, contentSignals: it.contentSignals, pub: it.pub, src: feed.title || label, dom: "youtube.com", lang: langOf(it.title, "en"), media: "video", via: "yt", feed: c.id, trust, maxAge: first ? 60 : 30, note: c.note, img: ytThumb(it.link) || it.img });
         n++;
       }
       if (newest) h.newest = new Date(newest).toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -761,7 +763,7 @@ function filmNews(r, pt) {
   if (/^Awards: /.test(String(r.feed || ""))) { const b = AW_LABEL.get(r.feed), a = b && aliasOf(b); if (!a || !a.test(r.title)) return false; }
   // The film press gate (classify.mjs filmGate): cinema news only, no sport, music, politics, gossip, unscripted / talk / game-show
   // news, click lists, database pages or promotions
-  const gate = filmGate({ t: r.title, te: r.te || "", x: r.desc || "", d: r.dom, u: r.url, trust: r.trust, m: r.via === "pod" || r.via === "itunes" ? "a" : "" });
+  const gate = filmGate({ t: r.title, te: r.te || "", x: r.desc || "", contentSignals: r.contentSignals || {}, d: r.dom, u: r.url, trust: r.trust, m: r.via === "pod" || r.via === "itunes" ? "a" : "" });
   r.filterTrace = gate.filterTrace || { lane: gate.lane || "film_press", action: gate.ok ? "accept" : "reject", matchedRules: gate.why ? [gate.why] : [], matchedField: "headline", shieldApplied: false, clusterKey: "" };
   r.lane = gate.lane || "film_press";
   if (!gate.ok) return false;
@@ -769,6 +771,18 @@ function filmNews(r, pt) {
 }
 const rawBy = {};
 for (const r of raws) rawBy[r.via] = (rawBy[r.via] || 0) + 1;
+// Pre-classify only to identify selective-fetch candidates; final classification still runs through filmGate below.
+for (const r of raws) {
+  const pre = filmGate({ t:r.title, te:r.te||"", x:r.desc||"", contentSignals:r.contentSignals||{}, d:r.dom, u:r.url, trust:r.trust });
+  r.grayZone = !pre.ok && !pre.filterTrace?.matchedRules?.some((x)=>/sport|music|gaming|politics|gossip|promotion|click|url-context-path/.test(x));
+  const ids = extractCanonicalEntities({ title:r.title, leadText:r.contentSignals?.leadText||r.desc||"", contentSignals:r.contentSignals||{}, url:r.url });
+  r.canonicalDoP = ids[0] || "";
+  const entityText = [r.title,r.contentSignals?.leadText,r.contentSignals?.normalizedSlug].filter(Boolean).join(" ");
+  r.canonicalDirector = /\\bAng Lee\\b|李安/u.test(entityText) ? "ang-lee" : /\\bHou Hsiao-hsien\\b|侯孝賢|侯孝贤/u.test(entityText) ? "hou-hsiao-hsien" : "";
+  const quoted = String(r.title||"").match(/[“\"']([^”\"']{2,80})[”\"']/);
+  r.canonicalFilm = quoted ? quoted[1].toLowerCase().replace(/[^\\p{L}\\p{N}]+/gu," ").trim() : "";
+}
+await selectiveLeadFetch(raws, { skipFetchDomains: CFG.contentAware?.skipFetchDomains || [] });
 for (const r of raws) {
   if (!r.title || !/^https?:\/\//i.test(r.url || "") || isPromo(r.title) || junkTitle(r.title, r.src)) { rej.junk++; continue; }
   if (SOCIAL.test(r.dom || "") || /^(facebook|instagram|tiktok|x|threads)$/i.test(r.src || "")) { rej.junk++; continue; }
@@ -794,8 +808,8 @@ for (const r of raws) {
   let names = matchNames(text);
   // Watchlist names count outside cinematography outlets only next to film or camera context (common names)
   if (names.length && r.trust !== "core" && r.trust !== "craft" && !NAME_CONTEXT.test(text)) names = [];
-  const strong = hasStrong(text) || ((r.via === "yt" || r.trust === "craft" || r.trust === "tech") && hasSociety(r.title)); // "Marcel Beneš AČK / …"
-  const pressGate = filmGate({ t: r.title, te: r.te || "", x: r.desc || "", d: r.dom, u: r.url, trust: r.trust });
+  const strong = hasStrong(text) || !!pressGate.filterTrace?.shieldApplied || ((r.via === "yt" || r.trust === "craft" || r.trust === "tech") && hasSociety(r.title)); // "Marcel Beneš AČK / …"
+  const pressGate = filmGate({ t: r.title, te: r.te || "", x: r.desc || "", contentSignals: r.contentSignals || {}, d: r.dom, u: r.url, trust: r.trust });
   if (pressGate.filterTrace) { r.filterTrace = pressGate.filterTrace; r.lane = pressGate.lane || pressGate.filterTrace.lane; }
   let ok;
   // Cinematography only. Cinematography outlets: their craft vocabulary is enough (they also post school, festival
