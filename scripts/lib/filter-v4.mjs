@@ -107,7 +107,7 @@ export function filmNewsV4(input = {}) {
   const hard = HARD.find(([name,re]) => !(name === "click-listicle" && awardCategoryHeadline) && re.test(headline));
   if (hard) return { ok:false, hardReject:true, why:hard[0], lane:"reject", matchedRules:[hard[0]], matchedField:"headline", shieldApplied:false, craftSignal:false };
   if (/\/(?:deals|coupons)(?:\/|$)/i.test(path)) return { ok:false, hardReject:true, why:"url-commercial-path", lane:"reject", matchedRules:["url-commercial-path"], matchedField:"url.path", shieldApplied:false, craftSignal:false };
-  const aliases = extractCanonicalEntities({title,leadText,contentSignals:signals,url});
+  const aliases = extractCanonicalEntities({title:headline,leadText,contentSignals:signals,url});
   const guild = GUILDS.test(headline+" "+desc);
   const actorOnlyAward = /\b(?:best actor|best actress|actor award|actress award|male actor|female actor)\b/i.test(headline) &&
     /\b(?:selected|chosen|voted|picked|won|winner|award)\b|촬영감독.{0,35}(선정|뽑|투표)/iu.test(headline) &&
