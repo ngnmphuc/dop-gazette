@@ -34,7 +34,6 @@ function signature(x) {
   const titles = [x.t, x.te].filter((v, i, a) => v && a.indexOf(v) === i).map(String);
   const raw = titles.join(" ");
   const t = normalizeEntityName(raw);
-  const key = normalizeEntityName(String(x.te || x.t || ""));
   const q = [...new Set(titles.flatMap((title) => [...title.matchAll(QUOTE)].map((m) => normalizeEntityName(m[1]))).filter((v) => v.length >= 4))];
   const ev = new Set(eventOf(t));
   const awardText = normalizeEntityName(raw);
