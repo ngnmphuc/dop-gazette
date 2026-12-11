@@ -122,7 +122,8 @@ export function filmNewsV4(input = {}) {
   const bodyText = String(signals.bodyText || input.bodyText || "").slice(0,4000);
   const desc = leadText.replace(/<[^>]*>/g," ").replace(/\\s+/g," ").trim();
   const all = headline + " " + desc;
-  const hard = HARD.find(([name,re]) => re.test(headline));
+  const awardCategoryHeadline = /\\b(?:best male actor|best female actor|best actor|best actress|best cinematography|best lighting)\\b/i.test(headline) && /\\b(?:award|awards|selected|won|winner)\\b/i.test(headline);
+  const hard = HARD.find(([name,re]) => !(name === "click-listicle" && awardCategoryHeadline) && re.test(headline));
   if (hard) return { ok:false, hardReject:true, why:hard[0], lane:"reject", matchedRules:[hard[0]], matchedField:"headline", shieldApplied:false, craftSignal:false };
   if (/\\/(?:deals|coupons)(?:\\/|$)/i.test(path)) return { ok:false, hardReject:true, why:"url-commercial-path", lane:"reject", matchedRules:["url-commercial-path"], matchedField:"url.path", shieldApplied:false, craftSignal:false };
   const aliases = extractCanonicalEntities({title,leadText,contentSignals:signals,url});
