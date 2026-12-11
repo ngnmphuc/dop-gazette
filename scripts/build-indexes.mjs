@@ -86,7 +86,9 @@ export async function buildIndexes({ full = false } = {}) {
         const rule = overrideOf(OVR, x);
         if (rule) applyOverride(x, rule);
         if (x.hid || synd(x)) continue; // hidden by an override (or a republisher copy): still found by id, not listed in Search or the DoP statistics
-        if (Array.isArray(x.n) && !seenEv.has(x.id)) { seenEv.add(x.id); ev.push([x.id, when(x), x.te || x.t || "", [...new Set(x.n)]]); }
+        const g = screenStored(x);
+        // DoP counts and pages must not be inflated by a story that the current cinematography gate hides.
+        if (g.ok && Array.isArray(x.n) && !seenEv.has(x.id)) { seenEv.add(x.id); ev.push([x.id, when(x), x.te || x.t || "", [...new Set(x.n)]]); }
         if (m.has(x.id)) continue;
         const e = { id: x.id, t: x.t || "", d: day, s: x.s || x.d || "", k: x.k || "News" };
         if (x.te && x.te !== x.t) e.te = x.te;
@@ -107,7 +109,6 @@ export async function buildIndexes({ full = false } = {}) {
         if (x.old) e.old = 1;
         // Re-screened with the current cinematography gate: a story gathered under older rules that now fails is
         // flagged (kept in the archive and found by id, left out of the front, Videos, Podcasts and default Search)
-        const g = screenStored(x);
         if (!g.ok) e.off = g.why;
         m.set(x.id, e);
       }
