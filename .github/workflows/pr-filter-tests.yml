@@ -32,3 +32,5 @@ jobs:
         run: node tests/test-overrides.mjs
       - name: Gatherer filter and dedup regression tests
         run: node scripts/test-gather.mjs
+      - name: Duplicate-story clustering and republisher rules
+        run: node tests/test-cluster.mjs
