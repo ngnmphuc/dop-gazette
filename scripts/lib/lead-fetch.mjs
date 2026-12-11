@@ -1,5 +1,5 @@
 // Bounded selective lead fetch: gray-zone/near-duplicate candidates only.
-import { cleanContentText } from "./content-signals.mjs";
+import { cleanContentText, normalizeCanonicalUrl } from "./content-signals.mjs";
 const cache = new Map();
 const MAX_FETCHES = 25, CONCURRENCY = 4, TIMEOUT_MS = 4000, WINDOW_MS = 72*60*60*1000;
 function host(url){try{return new URL(url).hostname.toLowerCase().replace(/^www\\./,"")}catch{return ""}}
@@ -25,7 +25,7 @@ export async function selectiveLeadFetch(items,{fetchImpl=globalThis.fetch,skipF
   }
   const queue=[...eligible].slice(0,Math.max(0,Math.min(MAX_FETCHES,maxFetches)));
   let cursor=0;
-  const worker=async()=>{while(cursor<queue.length){const i=queue[cursor++],x=items[i],url=x.url||x.u,key=String(url);
+  const worker=async()=>{while(cursor<queue.length){const i=queue[cursor++],x=items[i],url=x.url||x.u,key=normalizeCanonicalUrl(url)||String(url);
     if(cache.has(key)){x.contentSignals={...(x.contentSignals||{}),leadText:cache.get(key)};x.leadFetchStatus="ok";continue}
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),Math.min(TIMEOUT_MS,timeoutMs));
     try{const r=await fetchImpl(url,{signal:controller.signal,headers:{accept:"text/html"}});if(!r.ok)throw new Error("http_"+r.status);const lead=parseLead(await r.text());if(lead.length){cache.set(key,lead);x.contentSignals={...(x.contentSignals||{}),leadText:lead};x.leadFetchStatus="ok"}else x.leadFetchStatus="fallback"}
