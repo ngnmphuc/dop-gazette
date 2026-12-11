@@ -17,7 +17,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-DATA_PATHS=(data/feed data/film data/festivals.json data/festivals-cache.json data/live.json data/live-eval.json data/releases.json data/releases-cache.json data/books.json)
+DATA_PATHS=(data/feed data/film data/festivals.json data/festivals-cache.json data/live.json data/live-eval.json data/releases.json data/releases-cache.json data/books.json)  # books.json: written by update-books.yml (weekly), carried over here
 # What a reader sees (SITE_PATHS, CODE_PATHS) and its fingerprint (site_fp): scripts/site-paths.sh
 source scripts/site-paths.sh
 TMP="${RUNNER_TEMP:-/tmp}"
@@ -146,18 +146,6 @@ else
   cp "$TMP/releases.prev.json" data/releases.json 2>/dev/null || rm -f data/releases.json
   cp "$TMP/releases-cache.prev.json" data/releases-cache.json 2>/dev/null || rm -f data/releases-cache.json
   stage "releases" partial "releases.mjs exited with $R_RC: previous calendar kept"
-fi
-
-# Upcoming film and cinematography books (Releases → Books; optional, every 24 hours: on failure the previous file is kept)
-cp data/books.json "$TMP/books.prev.json" 2>/dev/null || true
-set +e
-timeout 90 bash -c "${BOOKS_CMD:-node scripts/books.mjs --if-stale}"
-B_RC=$?
-set -e
-if [ $B_RC -eq 0 ]; then stage "books" ok
-else
-  cp "$TMP/books.prev.json" data/books.json 2>/dev/null || rm -f data/books.json
-  stage "books" partial "books.mjs exited with $B_RC: previous list kept"
 fi
 fi
 

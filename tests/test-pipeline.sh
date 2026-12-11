@@ -28,7 +28,7 @@ run() { # run <name> [env…] : runs gather-run.sh, prints exit code and the sum
   local name=$1; shift
   rm -rf "$W/tmp"; mkdir -p "$W/tmp"; : > "$W/summary.md"
   (cd "$W/run" && env KEEP_LOG=1 RUNNER_TEMP="$W/tmp" GITHUB_STEP_SUMMARY="$W/summary.md" PUBLISH_REMOTE="$W/remote.git" \
-     GATHER_CMD="$G_OK" FEST_CMD="true" RELEASES_CMD="true" BOOKS_CMD="true" LIVE_CMD="true" SMOKE_CMD="true" AWARD_CMD="echo '{\"changed\":false,\"message\":\"no change\",\"active\":0}'" "$@" bash scripts/gather-run.sh > "$W/$name.log" 2>&1)
+     GATHER_CMD="$G_OK" FEST_CMD="true" RELEASES_CMD="true" LIVE_CMD="true" SMOKE_CMD="true" AWARD_CMD="echo '{\"changed\":false,\"message\":\"no change\",\"active\":0}'" "$@" bash scripts/gather-run.sh > "$W/$name.log" 2>&1)
   echo $?
 }
 stage_of() { grep -E "^\| $1 \|" "$W/summary.md" | awk -F'|' '{gsub(/ /,"",$3);print $3}' | head -1; }
