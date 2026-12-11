@@ -459,14 +459,12 @@ function gameNews(text, allowScreenAdaptations = false) {
 const NONFILM_PHOTO = /\b(photographer|photography|photo exhibition|photographic exhibition|photography exhibition|photobook|street photography|railway exhibition|locomotives?)\b|autor(?:ka)?\s+zdjęć/iu;
 const PHOTO_CONTEXT = /\b(exhibition|gallery|museum|railway|locomotive|street|wildlife|photo album)\b|wystaw|kolei|parowoz/i;
 
-const HARD = [
-  ["politics", /\b(trump|white house|senate|congress|election|national forest|executive order|tariffs?|governor)\b/i],
-  ["mainstream entertainment", /\bto star (as|in)\b|\bcast in\b|\bjoins? (the )?cast\b|\bsitcom\b|hannah montana|taylor swift|women in entertainment|red carpet|\bnew to streaming\b|\bwhat to watch\b|\bwhere to (stream|watch)\b|ending explained|weekend box office|box office gross|\bacting debut\b|\bto headline\b/i],
-  ["another craft", /\bscore explained\b|\boriginal score\b|\bfilm score\b|\bscore of\b|\bcomposers?\b|\bsoundtrack\b|\boriginal song\b|\bon tour\b|\bcostume design|\bmakeup (&|and) hair\b|\bcasting director\b/i],
-  ["corporate PR", /\bnames\b.{0,60}\bpreferred\b.{0,40}\bprovider\b|\bannounces? (a )?strategic partnership\b|\bappointed (as )?(president|ceo|cfo|coo|vp|vice president)\b|\b(president|ceo|cfo|vp)\b.{0,30}\bappointed\b/i],
-  ["promotion", /\bfree\b.{0,50}\bevent\b|\bregister now\b|\bsign up free\b|\bblack friday\b|\bcyber monday\b|\bdiscount\b|\bdeal alert\b|\bgiveaway\b/i],
+// Rules unique to the cinematography lane. Shared hard/context exclusions live in config/filter-v4.json.
+const SCREEN_EXTRA_HARD = [
+  ["mainstream entertainment", /\\bto star (as|in)\\b|\\bcast in\\b|\\bjoins? (the )?cast\\b|\\bsitcom\\b|hannah montana|taylor swift|women in entertainment|red carpet|\\bnew to streaming\\b|\\bwhat to watch\\b|\\bwhere to (stream|watch)\\b|ending explained|weekend box office|box office gross|\\bacting debut\\b|\\bto headline\\b/i],
+  ["another craft", /\\bscore explained\\b|\\boriginal score\\b|\\bfilm score\\b|\\bscore of\\b|\\bcomposers?\\b|\\bsoundtrack\\b|\\boriginal song\\b|\\bon tour\\b|\\bcostume design|\\bmakeup (&|and) hair\\b|\\bcasting director\\b/i],
+  ["corporate PR", /\\bnames\\b.{0,60}\\bpreferred\\b.{0,40}\\bprovider\\b|\\bannounces? (a )?strategic partnership\\b|\\bappointed (as )?(president|ceo|cfo|coo|vp|vice president)\\b|\\b(president|ceo|cfo|vp)\\b.{0,30}\\bappointed\\b/i],
 ];
-const ALWAYS = new Set(["promotion"]); // checked even for cinematography outlets (with the core-term exception)
 function socialPrompt(title, names) {
   const t = String(title || "").trim();
   if (t.length > 55 || !/\?\s*$/.test(t)) return false;
@@ -479,16 +477,17 @@ export function screen(story) {
   const title = String(story.title || ""), lede = String(story.desc || "").slice(0, 320), trust = story.trust || "";
   const names = story.names || [];
   const core = CORE_TERM.test(title);
+  const unified = filmNewsV4({ title, original:title, description:lede, leadText:story.contentSignals?.leadText || lede, contentSignals:story.contentSignals || {}, url:story.url || story.u || "", sourceTier:trust });
   // Explicit game-industry stories must not bypass the gate just because they came from a trusted outlet/channel.
   // A game-to-film/TV adaptation may belong in Film News, but it only enters the cinematography stream with a
   // genuine craft signal in the headline or lede.
   if (gameNews(title) && !CINE_SIGNAL.test(title + " " + lede)) return { ok: false, why: "gaming or esports" };
   // Ambiguous Polish photo-credit wording needs film/camera context when the headline is clearly about a photo exhibit.
   if (NONFILM_PHOTO.test(title) && PHOTO_CONTEXT.test(title + " " + lede) && !CINE_SIGNAL.test(title + " " + lede)) return { ok: false, why: "still photography, not film" };
-  for (const [why, re] of HARD) {
-    if (!re.test(title) || core) continue;
-    if (trust === "core" && !ALWAYS.has(why)) continue;
-    return { ok: false, why };
+  if (unified.hardReject || !unified.ok) return { ok:false, why:unified.why || "shared exclusion" };
+  for (const [why, re] of SCREEN_EXTRA_HARD) {
+    if (!re.test(title) || core || trust === "core") continue;
+    return { ok:false, why };
   }
   if (socialPrompt(title, names)) return { ok: false, why: "social prompt" };
   if (trust === "core") return { ok: true, why: "cinematography outlet" };
