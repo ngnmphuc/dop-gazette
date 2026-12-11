@@ -163,18 +163,18 @@ var GEARISH=/\b(cameras?|lens(?:es)?|firmware|monitors?|gimbals?|sensors?|plug-?
 function isCraft(x){if(isTech(x)||GEARISH.test(tt(x)))return false;return(CRAFT_DOM.test(domOf(x))&&CRAFT_WORDS.test(tt(x)+" "+x.t+" "+(tx(x)||"").slice(0,200)))||(!!x.fz&&/\b(film editor|editing|edited by|colou?rist|colou?r grad\w*|sound design\w*|sound mix\w*|re-recording|foley|composer|film score|vfx|visual effects|production design\w*|set decorat\w*|costume design\w*|hair and make-?up|make-?up artist)\b/i.test(tt(x)+" "+x.t))}
 // Stories of one Home sub tab: Cinematography = the cinematography stream; the craft types and Tech as before;
 // Crafts, Reviews and Box Office across both streams
+function onCine(x){return !(D.off && D.off.has(x.id))}
 function subList(p){
-  // Stories the archive re-screen moved off the cinematography front (offfront.json: another craft, no signal…)
-  // stay out of its sections too; they remain in Search and on cinematographers' pages
-  var on=function(x){return!(D.off&&D.off.has(x.id))};
+  // Apply the archive's current relevance decisions consistently to every cinematography section.
+  var on=onCine;
   if(p==="cinematography")return homeAll().filter(function(x){return!x.fz&&on(x)});
   // Film News: the film press stream (data/film), minus republished copies
   if(p==="news")return homeAll().filter(function(x){return x.fz&&!(D.offFilm&&D.offFilm.has(x.id))});
-  if(p==="tech")return feedAll().filter(isTech);
-  if(p==="projects")return projectsAll();
-  if(p==="crafts")return homeAll().filter(isCraft);
-  if(p==="reviews")return homeAll().filter(isReview);
-  if(p==="boxoffice")return homeAll().filter(isBox);
+  if(p==="tech")return feedAll().filter(function(x){return on(x)&&isTech(x)});
+  if(p==="projects")return projectsAll().filter(on);
+  if(p==="crafts")return homeAll().filter(function(x){return on(x)&&isCraft(x)});
+  if(p==="reviews")return homeAll().filter(function(x){return on(x)&&isReview(x)});
+  if(p==="boxoffice")return homeAll().filter(function(x){return on(x)&&isBox(x)});
   // Interviews with people about their work: gear interviews (firmware, kits) stay in Tech, award announcements out
   if(p==="interviews")return feedAll().filter(function(x){return on(x)&&inCat(x,p)&&!isShortV(x)&&vidOK(x,VID_INT)&&!/\b(firmware|gear kit|essential gear|honorees?|nominations?|line-?up)\b/i.test(tt(x))&&!(x.tg||[]).includes("gear")});
   if(p==="bts")return feedAll().filter(function(x){return on(x)&&inCat(x,p)&&!isShortV(x)&&vidOK(x,VID_BTS)});
@@ -274,7 +274,7 @@ function craftPick(F,used){
 }
 function spotPick(F,used){
   var now=Date.now(),c={};
-  F.forEach(function(x){if(now-ft(x)<7*864e5)(x.n||[]).forEach(function(n){(c[n]||(c[n]=[])).push(x)})});
+  F.forEach(function(x){if(now-ft(x)<7*864e5&&onCine(x))(x.n||[]).forEach(function(n){(c[n]||(c[n]=[])).push(x)})});
   var best=Object.keys(c).sort(function(a,b){return c[b].length-c[a].length||ft(c[b][0])-ft(c[a][0])})[0];
   if(!best||c[best].length<2)return null;
   return{name:best,all:c[best],rest:c[best].filter(function(x){return!used.has(x.id)}).slice(0,3)};
@@ -422,11 +422,11 @@ function stageTag(x){var s=STAGES.filter(function(z){return z[0]===x._stg})[0];r
 var SUB_NOTE={projects:"announced, in pre-production, shooting or in post · notable directors and cinematographers",cinematography:"cinematography stories only",news:"the film press, newest first",crafts:"editing, sound, VFX and production design",reviews:"reviews and criticism",boxoffice:"box office and the market"};
 function listSource(r){
   var F=feedAll();
-  if(r.v==="latest"&&!r.p)return homeAll();
+  if(r.v==="latest"&&!r.p)return homeAll().filter(onCine);
   if(r.v==="latest"&&r.p)return subList(r.p);
-  if(r.v==="tech")return F.filter(isTech);
-  if(r.v==="watch"){var as=ui.waw?awardSlugs():null;return F.filter(function(x){return x.n&&x.n.length&&(!as||x.n.some(function(n){return as.indexOf(slug(n))>-1}))})}
-  if(r.v==="dop")return everyAll().filter(function(x){return(x.n||[]).some(function(n){return slug(n)===r.p})});
+  if(r.v==="tech")return F.filter(function(x){return onCine(x)&&isTech(x)});
+  if(r.v==="watch"){var as=ui.waw?awardSlugs():null;return F.filter(function(x){return onCine(x)&&x.n&&x.n.length&&(!as||x.n.some(function(n){return as.indexOf(slug(n))>-1}))})}
+  if(r.v==="dop")return everyAll().filter(function(x){return onCine(x)&&(x.n||[]).some(function(n){return slug(n)===r.p})});
   return F;
 }
 function chipsHTML(list,cur,attr,counts){return[ALL].concat(list).map(function(s){return'<button type="button" class="chip" '+attr+'="'+esc(s)+'" aria-pressed="'+(s===cur)+'">'+esc(s===ALL?ALL:(LANG[s]||s))+'<span class="n">'+(s===ALL?counts._all:(counts[s]||0))+"</span></button>"}).join("")}
