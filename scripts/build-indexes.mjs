@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 import { researchTags, relevanceOf, sourceIndex, tierOf, confidenceOf, REVIEW_BELOW } from "./lib/taxonomy.mjs";
 import { loadOverrides, overrideOf, applyOverride } from "./lib/overrides.mjs";
 import { screenStored, syndicated, filmGate } from "./lib/classify.mjs";
+import { clusterStories } from "./lib/cluster.mjs";
 
 // INDEX_ROOT: another copy of the repository (tests)
 const ROOT = process.env.INDEX_ROOT ? path.resolve(process.env.INDEX_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -51,8 +52,25 @@ export async function buildIndexes({ full = false } = {}) {
   const SYND_SRC = cfg.syndication?.sourcePattern ? new RegExp(cfg.syndication.sourcePattern) : null;
   const synd = (x) => { const d = String(x.d || "").toLowerCase().replace(/^www\./, ""); return SYND_DOMS.some((b) => d === b || d.endsWith("." + b)) || !!(SYND_SRC && SYND_SRC.test(String(x.s || "").trim())); };
   const here = path.dirname(fileURLToPath(import.meta.url));
+  const readArray = async (file) => { try { const v = JSON.parse(await fs.readFile(file, "utf8")); return Array.isArray(v) ? v : []; } catch { return []; } };
+  // Rebuild strict duplicate groups from the recent cross-stream feed, independently of old cl labels in stored data.
+  const recentById = new Map();
+  for (const x of await readArray(path.join(FEED, "latest.json"))) if (x && typeof x.id === "string" && !recentById.has(x.id)) recentById.set(x.id, { ...x, _stream: "cinematography" });
+  for (const x of await readArray(path.join(ROOT, "data", "film", "latest.json"))) if (x && typeof x.id === "string" && !recentById.has(x.id)) recentById.set(x.id, { ...x, _stream: "film" });
+  const recentStories = [...recentById.values()].filter((x) => !x.hid && !synd(x));
+  clusterStories(recentStories, Date.now(), 72, (x) => tierOf(x, SRC.get(String(x.s || "").toLowerCase()) || null) + (x._stream === "film" ? 0.5 : 0));
+  const duplicateOf = {}, duplicateGroups = {};
+  const byCluster = new Map();
+  for (const x of recentStories) if (x.cl) { if (!byCluster.has(x.cl)) byCluster.set(x.cl, []); byCluster.get(x.cl).push(x); }
+  for (const group of byCluster.values()) {
+    const rep = group.find((x) => x.cr) || group[0];
+    const members = group.map((x) => x.id).filter((id) => id !== rep.id);
+    if (!members.length) continue;
+    duplicateGroups[rep.id] = members;
+    for (const id of members) duplicateOf[id] = rep.id;
+  }
   const filterText = await fs.readFile(path.join(ROOT, "config", "filter-rules.json"), "utf8").catch(() => "{}");
-  const ruleKey = sha([cfgText, filterText, await fs.readFile(path.join(ROOT, "config", "overrides.json"), "utf8").catch(() => ""), ...(await Promise.all(["build-indexes.mjs", "lib/taxonomy.mjs", "lib/classify.mjs", "lib/overrides.mjs"].map((f) => fs.readFile(path.join(here, f), "utf8").catch(() => ""))))].join("\u0000"));
+  const ruleKey = sha([cfgText, filterText, await fs.readFile(path.join(ROOT, "config", "overrides.json"), "utf8").catch(() => ""), ...(await Promise.all(["build-indexes.mjs", "lib/taxonomy.mjs", "lib/classify.mjs", "lib/cluster.mjs", "lib/util.mjs", "lib/overrides.mjs"].map((f) => fs.readFile(path.join(here, f), "utf8").catch(() => ""))))].join("\u0000"));
   const CACHE = path.join(FEED, "index-cache.json");
   let cache = full ? null : JSON.parse(await fs.readFile(CACHE, "utf8").catch(() => "null"));
   if (!cache || cache.v !== 1 || cache.key !== ruleKey) cache = { v: 1, key: ruleKey, months: {} };
@@ -88,9 +106,10 @@ export async function buildIndexes({ full = false } = {}) {
         if (x.hid || synd(x)) continue; // hidden by an override (or a republisher copy): still found by id, not listed in Search or the DoP statistics
         const g = screenStored(x);
         // DoP counts and pages must not be inflated by a story that the current cinematography gate hides.
-        if (g.ok && Array.isArray(x.n) && !seenEv.has(x.id)) { seenEv.add(x.id); ev.push([x.id, when(x), x.te || x.t || "", [...new Set(x.n)]]); }
+        if (g.ok && !duplicateOf[x.id] && Array.isArray(x.n) && !seenEv.has(x.id)) { seenEv.add(x.id); ev.push([x.id, when(x), x.te || x.t || "", [...new Set(x.n)]]); }
         if (m.has(x.id)) continue;
         const e = { id: x.id, t: x.t || "", d: day, s: x.s || x.d || "", k: x.k || "News" };
+        if (duplicateOf[x.id]) e.dup = duplicateOf[x.id];
         if (x.te && x.te !== x.t) e.te = x.te;
         if (Array.isArray(x.n) && x.n.length) e.n = x.n;
         const ex = String(x.xe || x.x || "").replace(/\s+/g, " ").trim();
@@ -196,11 +215,11 @@ export async function buildIndexes({ full = false } = {}) {
       const g = screenStored(x, "film");
       if (!g.ok) off[x.id] = g.why;
     }
-    if (await writeIfChanged(path.join(FEED, "offfront.json"), { v: 1, ids: off, film })) changed++;
+    if (await writeIfChanged(path.join(FEED, "offfront.json"), { v: 2, ids: off, film, duplicates: duplicateOf, duplicateGroups })) changed++;
     // data/feed/topics.json: archive-wide story counts per gear tag and craft topic (Home's craft pillars, hubs)
     const tg = {}, rt = {};
     let total = 0;
-    for (const m of Object.values(months)) for (const e of m.values()) { if (e.off) continue; total++; for (const k of e.tg || []) tg[k] = (tg[k] || 0) + 1; for (const k of e.rt || []) rt[k] = (rt[k] || 0) + 1; }
+    for (const m of Object.values(months)) for (const e of m.values()) { if (e.off || e.dup) continue; total++; for (const k of e.tg || []) tg[k] = (tg[k] || 0) + 1; for (const k of e.rt || []) rt[k] = (rt[k] || 0) + 1; }
     if (await writeIfChanged(path.join(FEED, "topics.json"), { v: 1, total, tg, rt })) changed++;
   }
   await writeIfChanged(CACHE, newCache);
