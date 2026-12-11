@@ -243,11 +243,11 @@ export function clusterStories(list, nowMs = Date.now(), hours = 72, rank = () =
     const links = new Map(mem.map((j) => [pool[j], nb[j].length]));
     const rep = mem.map((j) => pool[j]).sort((a, b) => {
       const sa=S[pool.indexOf(a)], sb=S[pool.indexOf(b)];
-      const referenced = (candidate, other) => !!candidate.url && other.outboundUrls.includes(candidate.url);
-      const sourceReferenced = (candidate, other) => other.citedOutlets.includes(outletKey(candidate.source));
-      const priority = (candidate, other, sig) => (referenced(sig, other) ? -3 : 0) + (sourceReferenced(sig, other) ? -2 : 0);
-      const republisher = (x) => /(?:yahoo\.com|wtye\.com|udn\.com|msn\.com|flipboard\.com|newsbreak\.com)/i.test(x.u||"");
-      return priority(a,b,sa)-priority(b,a,sb) ||
+      const referenced = (candidateSig, otherSig) => !!candidateSig.url && otherSig.outboundUrls.includes(candidateSig.url);
+      const sourceReferenced = (candidateSig, otherSig) => otherSig.citedOutlets.includes(outletKey(candidateSig.source));
+      const priority = (candidateSig, otherSig) => (referenced(candidateSig, otherSig) ? -3 : 0) + (sourceReferenced(candidateSig, otherSig) ? -2 : 0);
+      const republisher = (x) => /(?:yahoo\\.com|wtye\\.com|udn\\.com|msn\\.com|flipboard\\.com|newsbreak\\.com)/i.test(x.u||"");
+      return priority(sa,sb)-priority(sb,sa) ||
       Number(republisher(a))-Number(republisher(b)) ||
       rank(a) - rank(b) ||
       direct(a) - direct(b) ||
