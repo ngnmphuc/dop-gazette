@@ -17,11 +17,13 @@ export async function selectiveLeadFetch(items,{fetchImpl=globalThis.fetch,skipF
   const now = Date.now();
   for(let i=0;i<items.length;i++){
     const x=items[i], cs=x.contentSignals||{};
-    if((cs.leadText||x.desc||"").length>=180 || !x.url && !x.u || skip(x.url||x.u,skipFetchDomains)) continue;
+    if((cs.leadText||x.desc||"").length>=180 || !x.url && !x.u) continue;
     const gray=!!x.grayZone || !!x.filterTrace?.grayZone || !!x.filterTrace?.action?.includes("gray");
     const ids=[x.canonicalDoP,x.canonicalDirector,x.canonicalFilm].filter(Boolean);
     const duplicate=ids.length && items.some((y,j)=>j!==i && Math.abs((Date.parse(x.pub||x.p||"")||now)-(Date.parse(y.pub||y.p||"")||now))<=WINDOW_MS && ids.some(id=>[y.canonicalDoP,y.canonicalDirector,y.canonicalFilm].includes(id)));
-    if(gray||duplicate) eligible.add(i);
+    if(!(gray||duplicate)) continue;
+    if(skip(x.url||x.u,skipFetchDomains)){x.leadFetchStatus="skipped";continue}
+    eligible.add(i);
   }
   const queue=[...eligible].slice(0,Math.max(0,Math.min(MAX_FETCHES,maxFetches)));
   let cursor=0;
