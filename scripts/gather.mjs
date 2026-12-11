@@ -16,9 +16,9 @@ import { norm, hash, clip, canonUrl, cleanUrl, hostOf, titleKey, readJSON, write
 import { parseFeed, looksLikeFeed, bingTarget, googleTarget, stripSourceSuffix, fmtDuration, httpsImage, metaImage, bodyImage, feedLinks, htmlLang } from "./lib/feed.mjs";
 import { KIND_V, hasStrong, hasFilm, kindOf, isPromo, isCinePodcast, nameMatcher, langOf, hintLocale, localeFor, hasSociety, junkTitle, junkUrl, FILM_DOMAINS, techTags, techStrong, isDeal, craftWords, isCineShow, RULES, FR, ruleAdjust, screen, NAME_CONTEXT, filmGate } from "./lib/classify.mjs";
 import { loadOverrides, overrideOf, applyOverride } from "./lib/overrides.mjs";
-import { clusterStories } from "./lib/cluster.mjs";
+import { clusterStories, compactSignals } from "./lib/cluster.mjs";
 import { selectiveLeadFetch } from "./lib/lead-fetch.mjs";
-import { extractCanonicalEntities } from "./lib/filter-v4.mjs";
+import { extractCanonicalEntities, DIRECTOR_ALIASES } from "./lib/filter-v4.mjs";
 import { sourceIndex, tierOf } from "./lib/taxonomy.mjs";
 import { bodiesOf, alertQueries, aliasOf } from "./lib/alerts.mjs";
 
@@ -775,12 +775,17 @@ for (const r of raws) rawBy[r.via] = (rawBy[r.via] || 0) + 1;
 for (const r of raws) {
   const pre = filmGate({ t:r.title, te:r.te||"", x:r.desc||"", contentSignals:r.contentSignals||{}, d:r.dom, u:r.url, trust:r.trust });
   r.grayZone = !pre.filterTrace?.shieldApplied && !pre.filterTrace?.matchedRules?.some((x)=>/sport|music|gaming|politics|gossip|promotion|click|url-context-path/.test(x));
+  setEntities(r);
+  const quoted = String(r.title||"").match(/[“\"']([^”\"']{2,80})[”\"']/);
+  r.canonicalFilm = quoted ? quoted[1].toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim() : "";
+}
+// Canonical cinematographer and director of a story: title, lead and URL slug (config/filter-v4.json aliases); run
+// again for the stories whose lead was fetched
+function setEntities(r) {
   const ids = extractCanonicalEntities({ title:r.title, leadText:r.contentSignals?.leadText||r.desc||"", contentSignals:r.contentSignals||{}, url:r.url });
   r.canonicalDoP = ids[0] || "";
   const entityText = [r.title,r.contentSignals?.leadText,r.contentSignals?.normalizedSlug].filter(Boolean).join(" ");
-  r.canonicalDirector = /\bAng Lee\b|李安/u.test(entityText) ? "ang-lee" : /\bHou Hsiao-hsien\b|侯孝賢|侯孝贤/u.test(entityText) ? "hou-hsiao-hsien" : "";
-  const quoted = String(r.title||"").match(/[“\"']([^”\"']{2,80})[”\"']/);
-  r.canonicalFilm = quoted ? quoted[1].toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim() : "";
+  r.canonicalDirector = (DIRECTOR_ALIASES.find((d) => d.re.test(entityText)) || {}).id || "";
 }
 // The gather integration harness uses a local HTTP fixture server. Never let selective article enrichment
 // escape that isolated harness; the dedicated lead-fetch suite exercises successful, 403, 429 and timeout paths.
@@ -788,6 +793,7 @@ const leadFetchImpl = process.env.GATHER_REWRITE
   ? async () => ({ ok:false, status:403 })
   : globalThis.fetch;
 await selectiveLeadFetch(raws, { fetchImpl:leadFetchImpl, skipFetchDomains: CFG.contentAware?.skipFetchDomains || [], maxFetches: CFG.contentAware?.maxFetchesPerRun || 25, concurrency: CFG.contentAware?.concurrency || 4, timeoutMs: CFG.contentAware?.timeoutMs || 4000 });
+for (const r of raws) if (r.leadFetchStatus === "ok") setEntities(r);
 for (const r of raws) {
   if (!r.title || !/^https?:\/\//i.test(r.url || "") || isPromo(r.title) || junkTitle(r.title, r.src)) { rej.junk++; continue; }
   if (SOCIAL.test(r.dom || "") || /^(facebook|instagram|tiktok|x|threads)$/i.test(r.src || "")) { rej.junk++; continue; }
@@ -891,7 +897,7 @@ for (const r of raws) {
   if (r.dur) item.du = r.dur;
   if (media === "audio" && /^https?:\/\//i.test(r.audio || "")) item.au = r.audio;
   if (r.note) item.no = r.note;
-  if (r.contentSignals) item.contentSignals = r.contentSignals;
+  if (r.contentSignals) item.contentSignals = compactSignals(r.contentSignals); // no article text kept (cluster.mjs)
   if (r.canonicalDoP) item.canonicalDoP = r.canonicalDoP;
   if (r.canonicalDirector) item.canonicalDirector = r.canonicalDirector;
   if (r.canonicalFilm) item.canonicalFilm = r.canonicalFilm;

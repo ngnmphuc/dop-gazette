@@ -26,8 +26,12 @@ jobs:
         run: node tests/check-js.mjs
       - name: Shared cinematography and Film News classifier
         run: node tests/test-classify.mjs
-      - name: Golden filter and event-dedup benchmark
+      - name: Repository module graph (syntax and relative imports of every .js / .mjs)
+        run: node tests/check-module-graph.mjs
+      - name: Golden filter and event-dedup benchmark (PR #18, PR #20, V4, V4.5 cases)
         run: node tests/test-filter-golden.mjs
+      - name: V4.5 content-aware filtering and derivative clustering (mocked lead fetch)
+        run: node tests/test-content-v45.mjs
       - name: Incremental and archive-wide indexes
         run: node tests/test-indexes.mjs
       - name: Overrides and filter rules

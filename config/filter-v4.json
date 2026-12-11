@@ -169,5 +169,60 @@
       "id": "corporate PR",
       "pattern": "\\bnames\\b.{0,60}\\bpreferred\\b.{0,40}\\bprovider\\b|\\bannounces? (a )?strategic partnership\\b|\\bappointed (as )?(president|ceo|cfo|coo|vp|vice president)\\b|\\b(president|ceo|cfo|vp)\\b.{0,30}\\bappointed\\b"
     }
+  ],
+  "shortAliases": [
+    {
+      "alias": "mark lee",
+      "id": "ping-bin-lee",
+      "note": "Only with cinema context (cinemaContext): K-pop \"Mark Lee\" stories never match"
+    }
+  ],
+  "directorAliases": [
+    {
+      "id": "ang-lee",
+      "pattern": "\\bAng Lee\\b|李安"
+    },
+    {
+      "id": "hou-hsiao-hsien",
+      "pattern": "\\bHou Hsiao-hsien\\b|侯孝賢|侯孝贤"
+    }
+  ],
+  "talkCities": [
+    {
+      "id": "london",
+      "pattern": "London|倫敦"
+    },
+    {
+      "id": "cannes",
+      "pattern": "Cannes|戛納|坎城"
+    },
+    {
+      "id": "venice",
+      "pattern": "Venice|威尼斯"
+    },
+    {
+      "id": "berlin",
+      "pattern": "Berlin|柏林"
+    },
+    {
+      "id": "toronto",
+      "pattern": "Toronto|多倫多"
+    },
+    {
+      "id": "taipei",
+      "pattern": "Taipei|台北|타이베이"
+    },
+    {
+      "id": "hong-kong",
+      "pattern": "Hong Kong|香港"
+    },
+    {
+      "id": "los-angeles",
+      "pattern": "Los Angeles"
+    },
+    {
+      "id": "new-york",
+      "pattern": "New York"
+    }
   ]
 }

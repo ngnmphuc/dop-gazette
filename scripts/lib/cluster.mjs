@@ -1,4 +1,4 @@
-import { normalizeEntityName, canonicalEntityId, canonicalEntityName, awardRegistry, extractCanonicalEntities } from "./filter-v4.mjs";
+import { normalizeEntityName, canonicalEntityId, canonicalEntityName, awardRegistry, extractCanonicalEntities, DIRECTOR_ALIASES, TALK_CITIES } from "./filter-v4.mjs";
 import { normalizeCanonicalUrl } from "./content-signals.mjs";
 // Duplicate-story clusters: collapse near-identical reports of the same event from multiple outlets.
 // A shared film title, cinematographer or awards season is not enough on its own: reviews, interviews,
@@ -63,15 +63,8 @@ function signature(x) {
   const gear = gearSignature(rawText);
   const cs = x.contentSignals || {};
   const leadText = String(cs.leadText || "").slice(0,600);
-  const leadWords = normalizeEntityName(leadText).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-  const shingleSize = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(leadText) ? 4 : 5;
-  const shingles = new Set();
-  if (shingleSize === 4) {
-    const compact = leadText.replace(/\s+/g,"");
-    for(let i=0;i+shingleSize<=compact.length;i++) shingles.add(compact.slice(i,i+shingleSize));
-  } else {
-    for(let i=0;i+shingleSize<=leadWords.length;i++) shingles.add(leadWords.slice(i,i+shingleSize).join(" "));
-  }
+  // Stored stories keep hashed shingles of their first 600 lead characters (compactSignals), not the text itself
+  const shingles = new Set(Array.isArray(cs.shingleHashes) ? cs.shingleHashes : shingleHashes(leadText));
   const leadQuotes = [...new Set([...(cs.quotes||[]),...q].map(v=>normalizeEntityName(v)).filter(v=>v.length>=8))];
   const citedOutlets = [...new Set((cs.citedOutlets||[]).map(v=>normalizeEntityName(v)))];
   const outboundUrls = [...new Set((cs.outboundUrls||[]).map(normalizeCanonicalUrl).filter(Boolean))];
@@ -79,19 +72,11 @@ function signature(x) {
   const allEntityText = [raw,leadText,slug].join(" ");
   const extractedIds = extractCanonicalEntities({title:raw,leadText,contentSignals:cs,url:x.u||""});
   const canonicalDoP = x.canonicalDoP || extractedIds[0] || [...personIds][0] || "";
-  const canonicalDirector = x.canonicalDirector || (/\bAng Lee\b|李安/u.test(allEntityText)?"ang-lee":/\bHou Hsiao-hsien\b|侯孝賢|侯孝贤/u.test(allEntityText)?"hou-hsiao-hsien":"");
+  const canonicalDirector = x.canonicalDirector || (DIRECTOR_ALIASES.find((d) => d.re.test(allEntityText)) || {}).id || "";
   const canonicalFilm = x.canonicalFilm || [...q][0] || "";
   const talkCue = /\b(interview|in conversation|talks?|panel|masterclass|screening|festival|Q\s*&\s*A)\b|訪談|對談|座談|대담|인터뷰/iu.test(raw+" "+leadText);
   const cityText = raw+" "+leadText;
-  const city = /London|倫敦/i.test(cityText) ? "london" :
-    /Cannes|戛納|坎城/i.test(cityText) ? "cannes" :
-    /Venice|威尼斯/i.test(cityText) ? "venice" :
-    /Berlin|柏林/i.test(cityText) ? "berlin" :
-    /Toronto|多倫多/i.test(cityText) ? "toronto" :
-    /Taipei|台北|타이베이/i.test(cityText) ? "taipei" :
-    /Hong Kong|香港/i.test(cityText) ? "hong-kong" :
-    /Los Angeles/i.test(cityText) ? "los-angeles" :
-    /New York/i.test(cityText) ? "new-york" : "";
+  const city = (TALK_CITIES.find((c) => c.re.test(cityText)) || {}).id || "";
   return { q, words, ev, ents, personIds, awardBodies, awardSubtype: subtype, awardYear, cj, gear, media: x.m || "", url: normalizeCanonicalUrl(x.u || "") || x.u || "", source: x.s || "", title: x.t || "",
     leadText, shingles, leadQuotes, citedOutlets, outboundUrls, canonicalDoP, canonicalDirector, canonicalFilm, talkCue, city };
 }
@@ -106,6 +91,29 @@ function gearSignature(text) {
   if (!model) return "";
   const action = /firmware|software update|support/i.test(text) ? "update-support" : "product-release";
   return normalizeEntityName(brand + " " + model + " " + action);
+}
+// 5-word shingles (4-character shingles for Chinese / Japanese / Korean) of a lead, hashed (FNV-1a, base 36)
+function fnv(str) { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h.toString(36); }
+export function shingleHashes(text) {
+  const t = String(text || "").slice(0, 600), out = new Set();
+  if (/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(t)) {
+    const c = t.replace(/\s+/g, ""); for (let i = 0; i + 4 <= c.length; i++) out.add(fnv(c.slice(i, i + 4)));
+  } else {
+    const w = normalizeEntityName(t).split(/[^\p{L}\p{N}]+/u).filter(Boolean); for (let i = 0; i + 5 <= w.length; i++) out.add(fnv(w.slice(i, i + 5).join(" ")));
+  }
+  return [...out];
+}
+// What a stored story keeps of its content signals (11 Dec 2026): the public data branch and the site's JSON must not
+// carry article text, so the lead is cut to a snippet (280 characters, like the RSS snippet), the body is dropped,
+// and the lead's shingles are kept as hashes for the 72-hour clustering of later runs
+export function compactSignals(cs) {
+  if (!cs || typeof cs !== "object") return undefined;
+  const lead = String(cs.leadText || "");
+  return {
+    leadText: lead.slice(0, 280), shingleHashes: Array.isArray(cs.shingleHashes) ? cs.shingleHashes.slice(0, 160) : shingleHashes(lead).slice(0, 160),
+    quotes: (cs.quotes || []).slice(0, 3).map((q) => String(q).slice(0, 200)), citedOutlets: (cs.citedOutlets || []).slice(0, 6),
+    outboundUrls: (cs.outboundUrls || []).slice(0, 6), normalizedSlug: String(cs.normalizedSlug || "").slice(0, 160),
+  };
 }
 function withinWindow(a, b, ms) {
   const ta = Date.parse(a.p || a.at || "") || 0, tb = Date.parse(b.p || b.at || "") || 0;
@@ -252,21 +260,22 @@ export function clusterStories(list, nowMs = Date.now(), hours = 72, rank = () =
     mem.forEach((j) => taken.add(j));
     const direct = (x) => (x.v === "bing" || x.v === "gnews" ? 1 : 0);
     const links = new Map(mem.map((j) => [pool[j], nb[j].length]));
-    const rep = mem.map((j) => pool[j]).sort((a, b) => {
-      const sa=S[pool.indexOf(a)], sb=S[pool.indexOf(b)];
-      const referenced = (candidateSig, otherSig) => !!candidateSig.url && otherSig.outboundUrls.includes(candidateSig.url);
-      const sourceReferenced = (candidateSig, otherSig) => otherSig.citedOutlets.includes(outletKey(candidateSig.source));
-      const priority = (candidateSig, otherSig) => (referenced(candidateSig, otherSig) ? -3 : 0) + (sourceReferenced(candidateSig, otherSig) ? -2 : 0);
-      const republisher = (x) => /(?:yahoo\.com|wtye\.com|udn\.com|msn\.com|flipboard\.com|newsbreak\.com)/i.test(x.u||"");
-      return priority(sa,sb)-priority(sb,sa) ||
-      Number(republisher(a))-Number(republisher(b)) ||
+    // The lead is the original report: the member the others link to (outbound links) or cite by name ("told
+    // Variety"), not a republisher, then the better source tier, a direct link, the earliest story (11 Dec 2026: the
+    // newest member used to win ties, so a Polish rewrite led the Variety cluster), then the best-connected one
+    const M = mem.map((j) => pool[j]), SIG = new Map(mem.map((j) => [pool[j], S[j]]));
+    const credit = (x) => { const sx = SIG.get(x); let c = 0; for (const o of M) if (o !== x) { const so = SIG.get(o); if (sx.url && so.outboundUrls.includes(sx.url)) c += 3; if (so.citedOutlets.includes(outletKey(sx.source))) c += 2; } return c; };
+    const republisher = (x) => /(?:yahoo\.com|wtye\.com|udn\.com|msn\.com|flipboard\.com|newsbreak\.com)/i.test(x.u || "");
+    const cred = new Map(M.map((x) => [x, credit(x)]));
+    const rep = M.slice().sort((a, b) =>
+      cred.get(b) - cred.get(a) ||
+      Number(republisher(a)) - Number(republisher(b)) ||
       rank(a) - rank(b) ||
       direct(a) - direct(b) ||
+      when(a) - when(b) ||
       links.get(b) - links.get(a) ||
       (b.i ? 1 : 0) - (a.i ? 1 : 0) ||
-      (b.sc || 0) - (a.sc || 0) ||
-      when(b) - when(a);
-    })[0];
+      (b.sc || 0) - (a.sc || 0))[0];
     const cid = "c" + rep.id;
     const clusterReason = mem.slice(1).map(j=>edgeReasons.get([Math.min(mem[0],j),Math.max(mem[0],j)].join(":"))).find(Boolean) || "event-signature";
     rep.relatedCoverage = mem.filter((j) => pool[j] !== rep).map((j) => ({

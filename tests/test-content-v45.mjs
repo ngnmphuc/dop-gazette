@@ -106,3 +106,34 @@ const bscAward=story("n","BSC","https://bscine.com/awards","BSC Awards 2026 Best
 assert.equal(clustered([ascAward,bscAward]),false,"content shingling never bypasses V4's different-award-body guard");
 
 console.log("V4.5 content-aware tests: all passed");
+
+// ---- 11 Dec 2026 (merge into main): stories built from raw HTML the way gather does (signals compacted for storage,
+// entities extracted, nothing precomputed), the spec's exact Mark Lee Ping-bing clusters and lead election
+{
+  const { compactSignals } = await import("../scripts/lib/cluster.mjs");
+  const at = (h) => new Date(Date.parse("2026-12-09T00:00:00Z") + h * 36e5).toISOString();
+  const raw = (id, s, u, t, html, p, m = "t") => ({ id, s, u, t, p, at: p, m, contentSignals: compactSignals(extractContentSignals(html, u)) });
+  const V = "https://variety.com/2026/film/news/ang-lee-mark-lee-ping-bing-biopic-1236000000/";
+  const A = [
+    raw("va", "Variety", V, "Ang Lee Taps Longtime Cinematographer Mark Lee Ping-bing for Biopic Shooting in Summer 2027", "<p>Ang Lee has tapped his longtime collaborator, cinematographer Mark Lee Ping-bing, for his next film, a biopic that is set to shoot in summer 2027, Variety has learned.</p>", at(39)),
+    raw("wr", "World of Reel", "https://www.worldofreel.com/blog/2026/12/ang-lee-mark-lee-ping-bing-biopic-summer-2027", "Ang Lee's next film will shoot in summer 2027", `<p>Ang Lee's next project is coming together, <a href="${V}">per Variety</a>.</p>`, at(43)),
+    raw("tp", "Toy-People", "https://www.toy-people.com/?p=99999", "李安新片確定2027年夏天開拍 攝影指導李屏賓再度合作", "<p>導演李安的新片將於2027年夏天開拍，攝影指導李屏賓將再度與李安合作，這部傳記電影備受期待。</p>", at(50)),
+    raw("pr", "Polskie Radio", "https://www.polskieradio.pl/8/aktualnosci/ang-lee-nowy-film-lato-2027", "Ang Lee nakręci nowy film latem 2027", "<p>Ang Lee przygotowuje film biograficzny. Zdjęcia, za które odpowiada operator Mark Lee Ping-bing, ruszą latem 2027 roku.</p>", at(57)),
+  ];
+  for (const x of A) assert.ok(!("bodyText" in x.contentSignals) && x.contentSignals.leadText.length <= 280 && Array.isArray(x.contentSignals.shingleHashes), "stored signals keep no article body, a 280-character lead and hashed shingles");
+  clusterStories(A, Date.parse(at(60)), 72);
+  assert.ok(A.every((x) => x.cl && x.cl === A[0].cl), "Cluster A: Variety, World of Reel (DoP only in the URL slug, outbound link), Toy-People, Polskie Radio (no link) merge");
+  assert.equal(A.find((x) => x.cr).id, "va", "Cluster A: Variety (the original report) leads, not the latest rewrite");
+  const B = [
+    raw("ce", "CNA English", "https://www.youtube.com/watch?v=cnaLeeLondon", "Taiwanese cinematographer Mark Lee Ping-bing talks craft in London", "<p>Cinematographer Mark Lee Ping-bing spoke at a London film talk about light and memory.</p>", at(2), "v"),
+    raw("cz", "中央社 CNA", "https://www.cna.com.tw/news/video/202612090001.aspx", "李屏賓倫敦對談 談光影與記憶", "<p>攝影師李屏賓在倫敦的電影對談中分享光影與記憶的創作經驗。</p>", at(4), "v"),
+    raw("ud", "UDN", "https://udn.com/news/story/7934/1234567", "李屏賓倫敦對談 談光影與記憶", "<p>攝影師李屏賓在倫敦的電影對談中分享光影與記憶的創作經驗，中央社報導。</p>", at(7)),
+  ];
+  clusterStories(B, Date.parse(at(12)), 72);
+  assert.ok(B.every((x) => x.cl && x.cl === B[0].cl), "Cluster B: CNA English video, CNA Chinese video and the UDN reprint of the London talk merge");
+  assert.notEqual(B.find((x) => x.cr).id, "ud", "Cluster B: the UDN reprint does not lead");
+  const N = [B[0], A[0]].map((x) => ({ ...x, cl: undefined, cr: undefined }));
+  clusterStories(N, Date.parse(at(60)), 72);
+  assert.ok(!N[0].cl || N[0].cl !== N[1].cl, "the London talk (9 Dec) and the Variety Ang Lee story (10 Dec) stay separate events");
+}
+console.log("V4.5 merge additions: all passed");

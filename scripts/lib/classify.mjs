@@ -593,7 +593,7 @@ export function filmGate(x) {
   if (!v4.shieldApplied && PERSONAL.test(t)) return reject("private life or celebrity coverage");
   if (!v4.shieldApplied && TV_SHOW.test(t) && !strong) return reject("unscripted or variety TV");
   if (/\b(red carpet|premiere photos?|fashion police|celebrity style)\b/i.test(t)) return reject("celebrity gallery or fashion");
-  if (FG_LIST.test(t) && !(/\\b(?:best male actor|best female actor|best actor|best actress|best cinematography|best lighting)\\b/i.test(t) && /\\b(?:award|awards|selected|won|winner)\\b/i.test(t))) return reject("click list");
+  if (FG_LIST.test(t) && !(/\b(?:best male actor|best female actor|best actor|best actress|best cinematography|best lighting)\b/i.test(t) && /\b(?:award|awards|selected|won|winner)\b/i.test(t))) return reject("click list");
   if (dbPage(title, dom) || (original && dbPage(original, dom))) return reject("database or gallery page");
   if (PROMO.test(t)) return reject("promotion");
   // Game-industry news is out of Film News; real adaptations and scripted-screen stories announced at game events stay.

@@ -82,14 +82,18 @@ function isPureSource(host, tier) {
 }
 const CRAFT_SIGNAL_PATTERNS = (FILTER_RULES_V4.craftSignalPatterns || []).map((pattern) => compileRule(pattern, "i"));
 const CINEMA_CONTEXT = compileRule(FILTER_RULES_V4.cinemaContext || "(?!)", "iu");
+const SHORT_ALIASES = (FILTER_RULES_V4.shortAliases || []).map((a) => ({ id: a.id, re: new RegExp("\\b" + a.alias.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "\\b", "i") }));
+// Directors and talk cities used by the 72-hour clustering (config/filter-v4.json)
+export const DIRECTOR_ALIASES = (FILTER_RULES_V4.directorAliases || []).map((d) => ({ id: d.id, re: compileRule(d.pattern, "iu") }));
+export const TALK_CITIES = (FILTER_RULES_V4.talkCities || []).map((d) => ({ id: d.id, re: compileRule(d.pattern, "iu") }));
 export function extractCanonicalEntities(input = {}) {
   const title = String(input.title || input.t || "");
   const lead = String(input.leadText || input.contentSignals?.leadText || input.description || input.desc || "");
   const slug = String(input.normalizedSlug || input.contentSignals?.normalizedSlug || (()=>{try{return new URL(input.url||input.u).pathname.split("/").filter(Boolean).join(" ").replace(/[-_]+/g," ")}catch{return ""}})());
   const all = [title,lead,slug].join(" ");
   const ids = new Set(matchWatchlistAliases(all));
-  const shortMark = /\bmark lee\b/i.test(all);
-  if (shortMark && CINEMA_CONTEXT.test(title+" "+lead)) ids.add("ping-bin-lee");
+  // Short aliases (config shortAliases, "Mark Lee" → Mark Lee Ping-bing) count only with cinema context in the title or lead
+  for (const sa of SHORT_ALIASES) if (sa.re.test(all) && CINEMA_CONTEXT.test(title + " " + lead)) ids.add(sa.id);
   return [...ids];
 }
 export function filmNewsV4(input = {}) {

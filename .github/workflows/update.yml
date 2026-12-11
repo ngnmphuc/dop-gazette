@@ -90,6 +90,8 @@ jobs:
         run: node tests/test-indexes.mjs
       - name: Clusters, republishers and low-quality rules
         run: node tests/test-cluster.mjs
+      - name: Module graph, golden filter benchmark, V4.5 content-aware and dedupe tests (stop on failure)
+        run: node tests/check-module-graph.mjs && node tests/test-filter-golden.mjs && node tests/test-content-v45.mjs && node tests/test-dedupe.mjs
       - name: Award watch (camera-prize nominees of festivals and awards under way join the watchlist)
         run: node tests/test-award-watch.mjs
       - name: Release calendar test
