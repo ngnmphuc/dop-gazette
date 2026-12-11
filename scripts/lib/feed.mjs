@@ -1,3 +1,4 @@
+import { extractContentSignals } from "./content-signals.mjs";
 // Đọc RSS 2.0 và Atom bằng biểu thức chính quy (đủ cho RSS báo, podcast, YouTube, Google News, Bing News).
 import { decodeEntities, stripHtml, isoOrNull } from "./util.mjs";
 
@@ -102,9 +103,10 @@ export function parseFeed(xml) {
     const guid = decodeEntities(inner(b, "guid") || inner(b, "id"));
     if (!/^https?:/i.test(link) && /^https?:/i.test(guid)) link = guid;
     const pub = isoOrNull(inner(b, "pubDate") || inner(b, "published") || inner(b, "dc:date") || inner(b, "updated"));
-    const desc = stripHtml(
-      inner(b, "media:description") || inner(b, "description") || inner(b, "summary") || inner(b, "itunes:summary") || inner(b, "content:encoded") || inner(b, "content")
-    );
+    // Capture raw RSS/Atom HTML before stripping it; no additional network request.
+    const rawContent = decodeEntities(unwrap(inner(b, "content:encoded") || inner(b, "description") || inner(b, "summary") || inner(b, "content") || inner(b, "media:description") || inner(b, "itunes:summary")));
+    const contentSignals = extractContentSignals(rawContent, link);
+    const desc = stripHtml(inner(b, "media:description") || inner(b, "description") || inner(b, "summary") || inner(b, "itunes:summary") || inner(b, "content:encoded") || inner(b, "content"));
     const source = stripHtml(inner(b, "source") || inner(b, "News:Source") || inner(b, "news:source"));
     const sourceUrl = attr(b, "source", "url");
     const duration = stripHtml(inner(b, "itunes:duration"));
@@ -113,7 +115,7 @@ export function parseFeed(xml) {
     const author = stripHtml(inner(b, "author") ? inner(inner(b, "author"), "name") || inner(b, "author") : inner(b, "dc:creator"));
     if (!title && !link) continue;
     const img = itemImage(b);
-    items.push({ title, link, guid, pub, desc, source, sourceUrl, duration, enclosure, videoId, author, img });
+    items.push({ title, link, guid, pub, desc, rawContent, contentSignals, source, sourceUrl, duration, enclosure, videoId, author, img });
   }
   return { title: feedTitle, image: feedImage, items };
 }
