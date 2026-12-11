@@ -17,7 +17,7 @@ export function dedupeStories(list) {
   const groups = new Map();
   list.forEach((x, i) => {
     if (!x) return;
-    let key = x.cl && x.clv === 2 ? "cluster:" + x.cl : "";
+    let key = x.cl && x.clv === 2 ? "cluster:" + x.cl : x.dup ? "duplicate:" + x.dup : "";
     // Until the next gather run writes duplicate-cluster v2, still catch exact repeated headlines from different sources.
     if (!key) {
       const title = normTitle(x);
