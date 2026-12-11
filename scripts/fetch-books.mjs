@@ -61,7 +61,9 @@ const SHOPIFY = [
 // roster (title, tags, description) or speaks of cinema; its product page then gives ISBN, pages and season
 // Without a roster name: a cinema word in the title or tags, or an explicit film-set phrase in the description (a
 // passing "filmmaker" or "cinema" in the description of a fashion or travel book is not enough: 11 Dec 2026 run)
-const CINEMA_HEAD = /\bcinema\b|\bcinematograph|\bfilm stills\b|\bmovie\b|\bfilms?\b|\bhollywood\b|\bon set\b/i;
+// ("film" alone counts in a title, not in tags: Damiani tags analogue photography "film")
+const CINEMA_TITLE = /\bcinema\b|\bcinematograph|\bfilm stills\b|\bmovies?\b|\bfilms?\b|\bhollywood\b|\bon set\b/i;
+const CINEMA_TAG = /\bcinema\b|\bcinematograph|\bfilm stills\b|\bmovies?\b|\bhollywood\b|\bfilmmak/i;
 const CINEMA_BODY = /\bcinematographer\b|director of photography|\bfilm stills\b|\bstills photographer\b|\bon (the )?set of\b|behind the scenes of (the )?film/i;
 const DAMIANI = { id: "damiani", name: "Damiani Books (cinema & DoP gate)", base: "https://www.damianibooks.com", label: "Damiani", publisher: "Damiani" };
 async function damiani(roster) {
@@ -75,7 +77,9 @@ async function damiani(roster) {
         if (!b) continue;
         const body = stripTags(p.body_html || ""), text = [p.title, b.tags.join(" "), body].join(" ");
         const dops = dopsInText(roster, text);
-        if (!dops.length && !CINEMA_HEAD.test([p.title, b.tags.join(" ")].join(" ")) && !CINEMA_BODY.test(body)) continue;
+        const why = dops.length ? "DoP " + dops.map((d) => d.name).join(", ") : CINEMA_TITLE.test(p.title) ? "title" : CINEMA_TAG.test(b.tags.join(" ")) ? "tags " + b.tags.join("/") : CINEMA_BODY.test(body) ? "description: " + CINEMA_BODY.exec(body)[0] : "";
+        if (!why) continue;
+        dbg(s.id, "gate:", p.title, "←", why);
         b.edition = /\|\s*(collector|copia firmata|signed|limited|edizione)/i.test(p.title);
         b.matchedDops = dops.map((d) => d.name);
         // The cinematographer is the author when the title names them or the text says the book is by them
