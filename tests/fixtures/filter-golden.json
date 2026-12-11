@@ -1049,6 +1049,43 @@
           "canonicalDoP": "ping-bin-lee"
         }
       ]
+    },
+    {
+      "id": "v45-kpop-mark-lee-short-alias-reject",
+      "kind": "filter",
+      "expect": "reject",
+      "input": {
+        "t": "NCT's Mark Lee releases new music video ahead of album",
+        "d": "music.example",
+        "x": "The K-pop performer discusses his upcoming single."
+      }
+    },
+    {
+      "id": "v45-general-review-single-late-cinematography-mention-reject",
+      "kind": "filter",
+      "expect": "reject",
+      "input": {
+        "t": "Review: A moving drama about a family",
+        "d": "review.example",
+        "x": "The performances are excellent.",
+        "contentSignals": {
+          "leadText": "The performances are excellent and the story moves quickly.",
+          "bodyText": "A beautiful cinematography moment appears once near the end."
+        }
+      }
+    },
+    {
+      "id": "v45-mark-lee-full-alias-context-rescue",
+      "kind": "filter",
+      "expect": "pass",
+      "input": {
+        "t": "A quiet language of light",
+        "d": "worldofreel.com",
+        "x": "",
+        "contentSignals": {
+          "leadText": "Cinematographer Mark Lee Ping-bing describes how he shaped the lighting, lensing and camera movement for the film."
+        }
+      }
     }
   ]
 }
