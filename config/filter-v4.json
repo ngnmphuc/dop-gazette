@@ -28,6 +28,10 @@
     {
       "id": "explicit-product-ad",
       "pattern": "\\\\b(?:sponsored|advertorial|paid partnership|buy now|shop now|limited time offer)\\\\b"
+    },
+    {
+      "id": "promotion",
+      "pattern": "\\\\bfree\\\\b.{0,50}\\\\bevent\\\\b|\\\\bregister now\\\\b|\\\\bsign up free\\\\b|\\\\bblack friday\\\\b|\\\\bcyber monday\\\\b|\\\\bdiscount\\\\b|\\\\bdeal alert\\\\b|\\\\bgiveaway\\\\b"
     }
   ],
   "contextSensitiveExclusions": [
@@ -45,7 +49,7 @@
     },
     {
       "id": "politics",
-      "pattern": "\\\\b(?:election campaign|parliamentary vote|political party|government policy|presidential campaign)\\\\b"
+      "pattern": "\\\\b(?:election campaign|parliamentary vote|political party|government policy|presidential campaign|trump|white house|senate|congress|election|national forest|executive order|tariffs?|governor)\\\\b"
     },
     {
       "id": "reality-variety",
