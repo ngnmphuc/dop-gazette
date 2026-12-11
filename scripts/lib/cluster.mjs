@@ -78,6 +78,8 @@ function sameStory(a, b) {
   const { shared, jaccard } = overlap(a.words, b.words);
   const sharedQuote = a.q.some((q) => b.q.includes(q));
   const sharedEntity = [...a.ents].some((e) => b.ents.has(e));
+  const sharedPerson = [...a.ents].some((e) => b.ents.has(e) &&
+    !/(grimae|golden globes?|academy awards?|oscars?|critics'? choice|baftas?|emmys?|spirit awards?|gotham awards?|camerimage|asc awards?|bsc awards?|afc awards?|cinematographers?|camera directors?|jury|judges?)/i.test(e));
   const sharedEvent = [...a.ev].some((e) => b.ev.has(e));
   const sharedAwardsBody = [...a.awardBodies].some((e) => b.awardBodies.has(e));
   const coverage = Math.min(a.words.length, b.words.length) ? shared.length / Math.min(a.words.length, b.words.length) : 0;
@@ -91,7 +93,7 @@ function sameStory(a, b) {
   if (a.ev.has("nomination") && b.ev.has("nomination")) return sharedAwardsBody && sharedEntity && shared.length >= 3;
   // Cross-language award-selection reports: same named person + the same selection event.
   // A named but different award body was rejected above; a single headline may omit the award's name.
-  if (a.ev.has("award-selection") && b.ev.has("award-selection")) return sharedEntity && shared.length >= 3;
+  if (a.ev.has("award-selection") && b.ev.has("award-selection")) return sharedPerson && shared.length >= 3;
 
   // Reviews and interviews are usually independent editorial work, even when they discuss the same film/person.
   // Only collapse them when their headlines are virtually the same.
