@@ -27,7 +27,7 @@ const EVENT_PATTERNS = [
 function eventOf(t) {
   return EVENT_PATTERNS.filter(([, re]) => re.test(t)).map(([k]) => k);
 }
-const AWARD_BODIES = awardRegistry().map((award) => [award.id, new RegExp(award.aliases.map((alias) => alias.replace(/[.*+?^${}()|[\]\]/g, "\$&")).join("|"), "iu")]);
+const AWARD_BODIES = awardRegistry().map((award) => [award.id, new RegExp(award.aliases.map((alias) => alias.replace(/[.*+?^${}()|[\\]\\]/g, "\\const AWARD_BODIES = awardRegistry().map((award) => [award.id, new RegExp(award.aliases.map((alias) => alias.replace(/[.*+?^${}()|[\]\]/g, "\$&")).join("|"), "iu")]);")).join("|"), "iu")]);
 const ENTITY_STOP = new Set("the new best golden globe globes academy award awards oscar oscars bafta emmy emmys spirit gotham camerimage critics choice nomination nominations nominated nominees longlist shortlist nod nods list leads lead top tops with nine director directors cinematographer cinematographers filmmaker filmmakers film films movie movies series season review reviews interview interviews trailer trailers first official exclusive dead dies died".split(" "));
 for (const w of "actor actors actress actresses male female cinematography lighting camera award awards winner winners selected chosen voted".split(" ")) ENTITY_STOP.add(w);
 
