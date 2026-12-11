@@ -65,6 +65,8 @@ export function dateFromText(text) {
 export function isFuture(d, today) { if (!d) return false; return d.length === 10 ? d > today : d.length === 7 ? d > today.slice(0, 7) : d > today.slice(0, 4); }
 export function withinMonths(d, today, months) {
   if (!d || isFuture(d, today)) return false;
+  // A year alone counts only for this year ("2025" may be January 2025, nearly two years ago)
+  if (d.length === 4) return d === today.slice(0, 4);
   const t = Date.parse(today + "T00:00:00Z"), lim = t - months * 30.44 * 864e5;
   const x = Date.parse(d.length === 10 ? d + "T00:00:00Z" : d.length === 7 ? d + "-28T00:00:00Z" : d + "-12-31T00:00:00Z");
   return x >= lim;
