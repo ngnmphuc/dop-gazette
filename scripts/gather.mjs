@@ -808,8 +808,8 @@ for (const r of raws) {
   let names = matchNames(text);
   // Watchlist names count outside cinematography outlets only next to film or camera context (common names)
   if (names.length && r.trust !== "core" && r.trust !== "craft" && !NAME_CONTEXT.test(text)) names = [];
-  const strong = hasStrong(text) || !!pressGate.filterTrace?.shieldApplied || ((r.via === "yt" || r.trust === "craft" || r.trust === "tech") && hasSociety(r.title)); // "Marcel Beneš AČK / …"
   const pressGate = filmGate({ t: r.title, te: r.te || "", x: r.desc || "", contentSignals: r.contentSignals || {}, d: r.dom, u: r.url, trust: r.trust });
+  const strong = hasStrong(text) || !!pressGate.filterTrace?.shieldApplied || ((r.via === "yt" || r.trust === "craft" || r.trust === "tech") && hasSociety(r.title)); // craft shield is derived by the unified gate
   if (pressGate.filterTrace) { r.filterTrace = pressGate.filterTrace; r.lane = pressGate.lane || pressGate.filterTrace.lane; }
   let ok;
   // Cinematography only. Cinematography outlets: their craft vocabulary is enough (they also post school, festival
