@@ -216,7 +216,7 @@ function topPicks(F){
 // Trending groups are built only from the gatherer's verified duplicate clusters (clv=2).
 // Other single-source hot stories are supplied by topPicks() as a fallback, from the same selected stream.
 function trending(F){
-  var now=Date.now(),selected=new Set(F.map(function(x){return x.id})),raw=new Map();
+  var now=Date.now(),raw=new Map();
   // The visible feed removes duplicate copies. Rehydrate cluster members here so Trending can rank the shared story
   // and retain the links to other publishers without listing every copy twice.
   feedAll().forEach(function(x){raw.set(x.id,x)});
@@ -228,7 +228,7 @@ function trending(F){
     if(L.length<2)return;
     // Select the representative in the active stream while keeping all duplicate sources in Related coverage.
     var leadPool=ui.trend==="cine"?L.filter(function(x){return!x.fz}):ui.trend==="film"?L.filter(function(x){return!!x.fz}):L;
-    if(!leadPool.length||!selected.has((leadPool.find(function(x){return x.id===repId})||leadPool[0]).id))return;
+    if(!leadPool.length)return;
     var sources=new Set(L.map(function(x){return x.s||x.d}));
     if(sources.size<2)return;
     var lead=leadPool.slice().sort(function(a,b){
