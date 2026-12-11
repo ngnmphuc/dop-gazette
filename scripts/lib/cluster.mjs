@@ -79,7 +79,7 @@ function sameStory(a, b) {
 
 // rank(x): lower is better (source tier); used to pick the original/most authoritative story for a cluster.
 export function clusterStories(list, nowMs = Date.now(), hours = 72, rank = () => 3) {
-  for (const x of list) { delete x.cl; delete x.cr; }
+  for (const x of list) { delete x.cl; delete x.cr; delete x.clv; }
   const when = (x) => {
     const p = Date.parse(x.p || ""), a = Date.parse(x.at || "");
     return Number.isFinite(p) && Number.isFinite(a) ? Math.min(p, a) : Number.isFinite(p) ? p : Number.isFinite(a) ? a : 0;
@@ -103,7 +103,11 @@ export function clusterStories(list, nowMs = Date.now(), hours = 72, rank = () =
   let n = 0;
   for (const i of pool.map((_, i) => i).sort((a, b) => nb[b].length - nb[a].length)) {
     if (taken.has(i) || !nb[i].length) continue;
-    const mem = [i, ...nb[i].filter((j) => !taken.has(j))];
+    // Complete-link grouping: every member must match every other member, preventing a broad headline
+    // from bridging two separate events merely because it matches both individually.
+    const mem = [i];
+    const candidates = nb[i].filter((j) => !taken.has(j)).sort((a, b) => nb[b].length - nb[a].length);
+    for (const j of candidates) if (mem.every((k) => nb[k].includes(j))) mem.push(j);
     if (mem.length < 2) continue;
     mem.forEach((j) => taken.add(j));
     const direct = (x) => (x.v === "bing" || x.v === "gnews" ? 1 : 0);
@@ -117,7 +121,7 @@ export function clusterStories(list, nowMs = Date.now(), hours = 72, rank = () =
       when(b) - when(a)
     )[0];
     const cid = "c" + rep.id;
-    for (const j of mem) pool[j].cl = cid;
+    for (const j of mem) { pool[j].cl = cid; pool[j].clv = 2; }
     rep.cr = 1;
     n++;
   }
