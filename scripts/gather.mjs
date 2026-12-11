@@ -1369,7 +1369,7 @@ if (!DRY) {
   // also collapse duplicate coverage consistently. Stories outside the rolling cluster window lose stale labels.
   {
     const cut = vnDay(new Date(NOW_MS - 72 * 36e5));
-    for (const name of (await fs.readdir(DAYS_DIR)).filter((n) => /^\\d{4}-\\d{2}-\\d{2}\\.json$/.test(n) && n.slice(0, 10) >= cut && n.slice(0, 10) !== today)) {
+    for (const name of (await fs.readdir(DAYS_DIR)).filter((n) => /^\d{4}-\d{2}-\d{2}\.json$/.test(n) && n.slice(0, 10) >= cut && n.slice(0, 10) !== today)) {
       const file = path.join(DAYS_DIR, name), arr = await readJSON(file, null);
       if (Array.isArray(arr) && applyClusterMeta(arr)) await writeLines(file, arr);
     }
