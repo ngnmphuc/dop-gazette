@@ -14,7 +14,7 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { "content-type": TYPES[path.extname(p)] || "application/octet-stream" });
   fs.createReadStream(p).pipe(res);
 });
-const ROUTES = ["home", "home-news", "films", "festivals", "releases", "books", "watchlist", "videos", "podcasts", "search?q=light", "sources-health", "saved"];
+const ROUTES = ["home", "home-news", "films", "festivals", "releases", "books", "watchlist", "videos", "podcasts", "search?q=light", "sources-health", "books-dop-roger-deakins"];
 const fails = [];
 (async () => {
   await new Promise((r) => server.listen(0, r));

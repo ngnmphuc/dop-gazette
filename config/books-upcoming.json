@@ -1,0 +1,4 @@
+{
+  "note": "Optional safety net for the Books tab (scripts/fetch-books.mjs): forthcoming titles announced on a personal site or forum before any catalogue or Google Books lists them. Each entry needs the page that announced it (url) and only facts that page states: {title, authors, publisher, publishDate (YYYY, YYYY-MM or YYYY-MM-DD), isbn13, url, label}. A title the catalogues already have adds nothing (merged by ISBN or title). Leave empty when the automatic sources cover everything.",
+  "books": []
+}

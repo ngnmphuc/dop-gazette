@@ -1,7 +1,7 @@
 // Checks data/books.json before it is written or committed (scripts/fetch-books.mjs, update-books.yml):
 //   node scripts/validate-books.mjs [file]       (default data/books.json; exit 1 with the reasons)
 // Valid JSON with meta + books; unique ids and ISBN-13s; valid ISBN-13 check digits; dates YYYY[-MM[-DD]];
-// shelves and topics from the known lists; https URLs only; no "undefined" / "NaN" strings; counts in meta match;
+// shelves (upcoming / published) and topics (cinematography / filmmaking) from the known lists; matchedDops a list of names; https URLs only; no "undefined" / "NaN" strings; counts in meta match;
 // every Essential Canon entry present; and, unless forced, not under half the previous file's books.
 import fs from "node:fs";
 import path from "node:path";
@@ -24,6 +24,8 @@ export function validateBooks(d, { canon = 0, prevTotal = 0, prevNonCanon = 0, f
     if (b.publishDate != null && !/^\d{4}(-\d{2}(-\d{2})?)?$/.test(b.publishDate)) err(`${at}: date ${b.publishDate}`);
     if (!SHELVES.includes(b.shelf)) err(`${at}: shelf ${b.shelf}`);
     if (!Array.isArray(b.topics) || !b.topics.length || b.topics.some((t) => !TOPICS.includes(t))) err(`${at}: topics ${JSON.stringify(b.topics)}`);
+    if (!Array.isArray(b.matchedDops) || b.matchedDops.some((n) => typeof n !== "string" || !n)) err(`${at}: matchedDops`);
+    if (typeof b.isNew !== "boolean" || (b.isNew && b.shelf !== "published")) err(`${at}: isNew`);
     if (!Array.isArray(b.authors) || !Array.isArray(b.links) || !Array.isArray(b.pressLinks) || !Array.isArray(b.sources)) err(`${at}: a list field is missing`);
     for (const u of [b.coverUrl, ...(b.links || []).map((l) => l && l.url), ...(b.pressLinks || []).map((l) => l && l.url)]) if (u != null && !/^https:\/\/[^\s"'<>]+$/.test(u)) err(`${at}: URL not https: ${String(u).slice(0, 80)}`);
     if (b.pageCount != null && !(Number.isInteger(b.pageCount) && b.pageCount > 0)) err(`${at}: pageCount ${b.pageCount}`);
@@ -31,7 +33,9 @@ export function validateBooks(d, { canon = 0, prevTotal = 0, prevNonCanon = 0, f
   const m = d.meta;
   if (m.totalBooks !== d.books.length) err(`meta.totalBooks ${m.totalBooks} ≠ ${d.books.length}`);
   if (m.upcomingCount !== d.books.filter((b) => b.shelf === "upcoming").length) err("meta.upcomingCount does not match");
-  if (m.newReleasesCount !== d.books.filter((b) => b.shelf === "new_release").length) err("meta.newReleasesCount does not match");
+  if (m.publishedCount !== d.books.filter((b) => b.shelf === "published").length) err("meta.publishedCount does not match");
+  if (m.newReleasesCount !== d.books.filter((b) => b.isNew).length) err("meta.newReleasesCount does not match");
+  if (m.dopBooksCount !== d.books.filter((b) => b.matchedDops && b.matchedDops.length).length) err("meta.dopBooksCount does not match");
   if (m.canonCount !== d.books.filter((b) => b.isCanon).length) err("meta.canonCount does not match");
   if (!Array.isArray(m.sources)) err("meta.sources missing");
   if (canon && m.canonCount < canon) err(`only ${m.canonCount} of the ${canon} Essential Canon books`);

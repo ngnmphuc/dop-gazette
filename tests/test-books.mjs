@@ -1,6 +1,7 @@
 // Books tab pipeline (11 Dec 2026): helpers of scripts/lib/book-utils.mjs, and scripts/fetch-books.mjs against a mock
-// server standing in for every source (Shopify stores, publisher pages, Google Books, Open Library), including a
-// blocked publisher, a run where everything fails (the previous file is kept) and validation.
+// server standing in for every source (Shopify stores, Damiani, publisher pages, Google Books, Open Library), including
+// a blocked publisher, the cinematographer author sweep (namesakes, spam, the cursor), a run where everything fails
+// (the previous file is kept) and validation.
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -8,6 +9,7 @@ import http from "node:http";
 import { execFile } from "node:child_process";
 import * as U from "../scripts/lib/book-utils.mjs";
 import { validateBooks } from "../scripts/validate-books.mjs";
+import * as N from "../scripts/lib/dop-names.mjs";
 
 let failed = 0;
 const ok = (c, m) => { console.log((c ? "  ok   " : "  FAIL ") + m); if (!c) failed++; };
@@ -17,9 +19,18 @@ const T = "2026-12-11";
 ok(U.isbn13("978-3-7544-0157-6") === "9783754401576" && U.isbn13("9783754401577") === null && U.isbn13("0240812093") !== null, "ISBN-13: hyphens removed, check digit verified, ISBN-10 converted");
 ok(U.parseDate("12 March 2027") === "2027-03-12" && U.parseDate("March 2027") === "2027-03" && U.parseDate("2027") === "2027" && U.parseDate("2026-08-31T00:00:00Z") === "2026-08-31" && U.parseDate("soon") === null, "dates: day, month, year precision; junk → null");
 ok(U.dateFromText("Hardback. Publication date: 5 May 2027. 240 pages") === "2027-05-05" && U.dateFromText("A great book") === null, "a publication date stated in a description is read; none is invented");
-ok(U.shelfOf({ publishDate: "2027-02" }, T) === "upcoming" && U.shelfOf({ publishDate: "2026-12" }, T) === "new_release" && U.shelfOf({ publishDate: "2026-06-01" }, T) === "new_release" && U.shelfOf({ publishDate: "2024-01-01" }, T) === "catalog" && U.shelfOf({ publishDate: "2026" }, T) === "new_release" && U.shelfOf({ publishDate: "2025" }, T) === "catalog", "shelves by date (a month counts as upcoming only when after this month)");
-ok(U.shelfOf({ preorder: true, publishDate: "2015-05-15" }, T) === "catalog" && U.shelfOf({ preorder: true, publishDate: null }, T) === "upcoming" && U.shelfOf({ isCanon: true, publishDate: "2026" }, T) === "canon", "pre-order without a date is upcoming; a stale pre-order flag is not; canon stays canon");
-ok(JSON.stringify(U.topicsOf("The Cine Lens Manual")) === '["lenses-tech"]' && U.topicsOf("Masters of Light: Conversations with Contemporary Cinematographers").includes("interviews-monographs") && U.topicsOf("Film Directing Shot by Shot").includes("directing-craft"), "topics by deterministic keyword rules");
+ok(U.shelfOf({ publishDate: "2027-02" }, T) === "upcoming" && U.shelfOf({ publishDate: "2026-12" }, T) === "published" && U.shelfOf({ publishDate: "2024-01-01" }, T) === "published" && U.isNewRelease({ publishDate: "2026-06-01" }, T) && !U.isNewRelease({ publishDate: "2025" }, T) && U.isNewRelease({ publishDate: "2026" }, T), "two shelves: upcoming / published (a month counts as upcoming only after this month); New = last 12 months");
+ok(U.shelfOf({ preorder: true, publishDate: "2015-05-15" }, T) === "published" && U.shelfOf({ preorder: true, publishDate: null }, T) === "upcoming", "pre-order without a date is upcoming; a stale pre-order flag is not");
+ok(U.seasonDate("Spring 2027") === "2027-03" && U.seasonDate("Summer 2027") === "2027-06" && U.seasonDate("Fall/Autumn 2027") === "2027-09" && U.seasonDate("Winter 2027") === "2027-01" && U.seasonDate("Primavera 2027") === "2027-03" && U.dateFromText("Publication: Spring 2027. 160 pages") === "2027-03", "publisher seasons → months (spring 03, summer 06, fall 09, winter 01; Italian too)");
+ok(JSON.stringify(U.topicsOf("The Cine Lens Manual")) === '["cinematography"]' && JSON.stringify(U.topicsOf("Film Directing Shot by Shot")) === '["filmmaking"]' && JSON.stringify(U.topicsOf("Impressions", [], ["Roger Deakins"])) === '["cinematography"]', "two topics: cinematography (and every book by or about a cinematographer) / filmmaking");
+ok(U.isScreenplay({ title: "Moonlight Screenplay Book" }) && U.isScreenplay({ title: "The Odyssey (Screenplay)" }) && U.isScreenplay({ title: "Betrayal (Playscript)" }) && U.isScreenplay({ title: "Untitled", description: "The screenplay of Martin McDonagh's new film." }) && !U.isScreenplay({ title: "Psychology for Screenwriters: Building Conflict in Your Script" }) && !U.isScreenplay({ title: "The Hollywood Standard: The Complete and Authoritative Guide to Script Format and Style" }) && !U.isScreenplay({ title: "Do the Right Thing: Five Screenplays that Embrace Diversity" }), "screenplay editions out; books about screenwriting kept");
+ok(U.lowContent({ title: "Roger Deakins Coloring Book" }) && U.lowContent({ title: "Notebook", subtitle: "Blank Lined Journal 6x9" }) && !U.lowContent({ title: "A Cinematographer's Notebook" }) && U.lowContent({ title: "Summary of Byways" }), "low-content records (colouring, blank journals, summaries) refused; a real notebook title kept");
+{ // roster: Watchlist + master, normalisation, matching
+  const R = N.buildRoster({ names: [{ name: "Roger Deakins" }, { name: "Ben Davis" }, { name: "Edward Lachman", hints: ["Ed Lachman", "ja:x"] }] }, { commonSurnames: ["davis"], dops: [{ name: "Roger Deakins", aka: ["Roger A. Deakins"] }, { name: "John Alton" }] });
+  const d = R.find((x) => x.name === "Roger Deakins");
+  ok(R.length === 4 && d.watch && N.dopOfAuthor(R, "Sir Roger A. Deakins, ASC, BSC") === d && N.dopOfAuthor(R, "Roger A Deakins") === d && N.dopOfAuthor(R, "Roger Moore") === null && N.dopOfAuthor(R, "Ed Lachman").name === "Edward Lachman", "names: honorifics, society letters and middle initials ignored; Watchlist aka used; no partial match");
+  ok(R.find((x) => x.name === "Ben Davis").common && !d.common && N.dopsInText(R, "the second photo monograph by Sir Roger A Deakins").length === 1 && !N.dopsInText(R, "Deakins and Davis").length && N.byDop(d, "Impressions is the second photo monograph by award-winning cinematographer Sir Roger A Deakins"), "common names flagged; a full name found in text; 'by … name' read");
+}
 ok(JSON.stringify(U.cleanAuthors(["Jeffrey A. Okun, VES", "Jeffrey A. Okun", "Roger Deakins ASC"])) === '["Jeffrey A. Okun","Roger Deakins"]', "authors once each, without post-nominal letters");
 const shop = (title, extra = {}) => ({ title, handle: U.slugify(title), body_html: "<p>About the book.</p>", tags: [], product_type: "", variants: [{ sku: "", available: true }], images: [{ src: "//cdn.shopify.com/a.jpg" }], ...extra });
 const so = { source: "asc-store", label: "ASC Store", base: "https://store.ascmag.com", noMagazines: true, noBundles: true };
@@ -37,10 +48,11 @@ ok(U.pressFor({ title: "Reflections", authors: ["Benjamin Bergery"] }, [{ t: "Re
 
 // ---------- validation ----------
 const fin = (o) => U.finalize({ links: [], sources: ["x"], ...o }, T);
-const good = (books) => ({ meta: { generatedAt: T, totalBooks: books.length, upcomingCount: books.filter((b) => b.shelf === "upcoming").length, newReleasesCount: books.filter((b) => b.shelf === "new_release").length, canonCount: books.filter((b) => b.isCanon).length, sources: [] }, books });
+const good = (books) => ({ meta: { generatedAt: T, totalBooks: books.length, upcomingCount: books.filter((b) => b.shelf === "upcoming").length, publishedCount: books.filter((b) => b.shelf === "published").length, newReleasesCount: books.filter((b) => b.isNew).length, canonCount: books.filter((b) => b.isCanon).length, dopBooksCount: books.filter((b) => b.matchedDops.length).length, sources: [] }, books });
 const B1 = [fin({ title: "A", isbn13: "9780520089495" }), fin({ title: "B", isCanon: true })];
 ok(validateBooks(good(B1)).ok, "validation: a well-formed file passes");
 ok(!validateBooks(good([B1[0], { ...B1[0] }])).ok, "validation: duplicate ids/ISBNs refused");
+ok(!validateBooks(good([{ ...B1[0], shelf: "canon" }])).ok && !validateBooks(good([{ ...B1[0], topics: ["lenses-tech"] }])).ok && !validateBooks(good([{ ...B1[0], matchedDops: [""] }])).ok, "validation: old shelves and topics, empty DoP names refused");
 ok(!validateBooks(good([{ ...B1[0], coverUrl: "http://x/y.jpg" }])).ok && !validateBooks(good([{ ...B1[0], title: "undefined" }])).ok, "validation: http URLs and 'undefined' refused");
 ok(!validateBooks(good(B1), { canon: 5 }).ok && !validateBooks(good(B1), { prevTotal: 10 }).ok && !validateBooks(good(B1), { prevNonCanon: 20 }).ok && validateBooks(good(B1), { prevTotal: 10, force: true }).ok, "validation: missing canon entries or a collapse to under half refused (unless forced)");
 { // regression 11/12/2026: two canon entries a lookup gave one ISBN were merged → 32 of 33, catalogue refused
@@ -50,7 +62,17 @@ ok(!validateBooks(good(B1), { canon: 5 }).ok && !validateBooks(good(B1), { prevT
 }
 
 // ---------- fetch-books.mjs against a mock ----------
-const products = { products: [shop("Painting with Light"), shop("AC Manual + Reflections + Cap"), shop("Shooting the Future", { tags: ["Coming soon"] }), ...Array.from({ length: 12 }, (_, i) => shop("Lighting Handbook Volume " + (i + 1)))] };
+const products = { products: [shop("Painting with Light"), shop("AC Manual + Reflections + Cap"), shop("Shooting the Future", { tags: ["Coming soon"] }), shop("Moonlight Screenplay Book", { body_html: "<p>Book 003 in the Screenplay Book Collection.</p>" }), ...Array.from({ length: 12 }, (_, i) => shop("Lighting Handbook Volume " + (i + 1)))] };
+// Damiani: the whole catalogue (art, fashion, photography); only cinema / roster books pass
+const dam = { products: [
+  shop("Impressions", { handle: "impressions", vendor: "Damiani Books", tags: "byways, deakins, impressions", variants: [{ sku: "6208866" }], body_html: "<p><em>Impressions</em> is the second photo monograph by award-winning cinematographer Sir Roger A Deakins, following <em>Byways</em>.</p>", images: [{ src: "https://cdn.shopify.com/s/files/Roger_Deakins_Impressions.jpg" }] }),
+  shop("Impressions | Collector's Edition", { handle: "impressions-collectors-edition", vendor: "Damiani Books", body_html: "<p>Includes the book Impressions and a print signed by Roger A Deakins.</p>" }),
+  shop("Runway Portraits", { handle: "runway", vendor: "Damiani Books", body_html: "<p>Fashion photographs from the Milan shows.</p>" }),
+  shop("Behind the Frame", { handle: "behind-the-frame", vendor: "Damiani Books", body_html: "<p>Film stills and photographs taken on set by a celebrated stills photographer.</p>" }),
+] };
+const damPage = (isbn, season) => `<ul class="details-list"> <li>ISBN: ${isbn} </li> <li> Lingua: Inglese </li> <li> Pagine: 160 </li> <li> Stagione: ${season} </li> </ul>`;
+const gv = (title, authors, publisher, date, isbn, extra = {}) => ({ volumeInfo: { title, authors, publisher, publishedDate: date, industryIdentifiers: isbn ? [{ type: "ISBN_13", identifier: isbn }] : [], canonicalVolumeLink: "https://books.google.com/" + U.slugify(title), ...extra } });
+const gq = [];
 const fab = `<a href="https://www.faber.co.uk/product/9780571397099-suddenly/">x</a><a href="https://www.faber.co.uk/product/9780571400836-poems/">y</a>`;
 const fabPage = (film) => `<body class="product_cat-${film ? "film" : "poetry"}">${ld}</body>`;
 let blockAll = false;
@@ -58,22 +80,34 @@ const srv = http.createServer((q, s) => {
   const u = q.url, json = (o) => { s.writeHead(200, { "content-type": "application/json" }); s.end(JSON.stringify(o)); }, html = (h) => { s.writeHead(200, { "content-type": "text/html" }); s.end(h); };
   if (blockAll && !u.startsWith("/books/v1") && !u.startsWith("/api/books") && !u.startsWith("/search.json")) { s.writeHead(503); return s.end(); }
   if (/\/collections\/[^/]+\/products\.json/.test(u)) return json(/books-videos/.test(u) ? products : { products: [] });
+  if (u.startsWith("/products.json")) return json(/page=1\b/.test(u) ? dam : { products: [] });
+  if (u.startsWith("/products/impressions")) return html(damPage("9788862088664", "Primavera 2027"));
+  if (u.startsWith("/products/behind-the-frame")) return html(damPage("9788862080002", "Autunno 2025"));
   if (u.startsWith("/uk/academic")) { s.writeHead(403); return s.end("blocked"); }
   if (u.startsWith("/product-category/non-fiction/film")) return html(fab);
   if (u.startsWith("/product/9780571397099")) return html(fabPage(true));
   if (u.startsWith("/product/9780571400836")) return html(fabPage(false));
-  if (u.startsWith("/books/v1/volumes")) return json(/isbn:9780571397099/.test(decodeURIComponent(u)) ? { items: [{ volumeInfo: { title: "Suddenly Something Clicked", subtitle: "The Languages of Film Editing", authors: ["Walter Murch"], publisher: "Faber & Faber", publishedDate: "2027-01-14", pageCount: 320, industryIdentifiers: [{ type: "ISBN_13", identifier: "9780571397099" }], canonicalVolumeLink: "https://books.google.com/x" } }] } : { items: [] });
+  if (u.startsWith("/books/v1/volumes")) {
+    const q = new URL(u, "http://x").searchParams.get("q") || ""; gq.push(q);
+    if (q === 'inauthor:"Roger Deakins"') return json({ items: [gv("Byways", ["Roger A. Deakins"], "Damiani", "2021-10-12", "9788862087896"), gv("Roger Deakins Coloring Book", ["Roger Deakins"], "Independently published", "2026-05-01", null)] });
+    if (q === 'intitle:"Roger Deakins"') return json({ items: [gv("The Cinematography of Roger Deakins", ["A. Scholar"], "Routledge", "2027-02", "9781032000015"), gv("Roger Deakins Fan Quiz", ["Someone"], "Self", "2026", null)] });
+    if (q === 'inauthor:"Ben Davis"') return json({ items: [gv("Ledger Basics for Small Business", ["Ben Davis"], "Self Published", "2026-03", "9781234567897"), gv("Frames: A Life in Pictures", ["Ben Davis"], "Unknown Press", "2026-09", "9780000000002")] });
+    return json(/isbn:9780571397099/.test(decodeURIComponent(u)) ? { items: [{ volumeInfo: { title: "Suddenly Something Clicked", subtitle: "The Languages of Film Editing", authors: ["Walter Murch"], publisher: "Faber & Faber", publishedDate: "2027-01-14", pageCount: 320, industryIdentifiers: [{ type: "ISBN_13", identifier: "9780571397099" }], canonicalVolumeLink: "https://books.google.com/x" } }] } : { items: [] });
+  }
   if (u.startsWith("/api/books")) return json({});
   if (u.startsWith("/search.json")) return json({ docs: [] });
   s.writeHead(404); s.end();
 });
 await new Promise((r) => srv.listen(0, r));
 const base = `http://127.0.0.1:${srv.address().port}`;
-const env = { ...process.env, GOOGLE_BOOKS_KEY: "test-key" };
-for (const id of ["ASC_STORE", "MACK", "A24_SHOP", "ROUTLEDGE", "BLOOMSBURY", "FABER", "MWP", "TASCHEN", "GOOGLE_BOOKS", "OPEN_LIBRARY"]) env["BOOKS_BASE_" + id] = base;
+const env = { ...process.env, GOOGLE_BOOKS_KEY: "test-key", BOOKS_SWEEP_MAX: "6" };
+for (const id of ["ASC_STORE", "MACK", "A24_SHOP", "DAMIANI", "ROUTLEDGE", "BLOOMSBURY", "FABER", "MWP", "TASCHEN", "GOOGLE_BOOKS", "OPEN_LIBRARY"]) env["BOOKS_BASE_" + id] = base;
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "books-"));
 fs.mkdirSync(path.join(root, "config"), { recursive: true });
 fs.copyFileSync(path.resolve("config/books-canon.json"), path.join(root, "config/books-canon.json"));
+fs.copyFileSync(path.resolve("config/dop-authors.json"), path.join(root, "config/dop-authors.json"));
+fs.mkdirSync(path.join(root, "data"), { recursive: true });
+fs.writeFileSync(path.join(root, "data/watchlist.json"), JSON.stringify({ names: [{ name: "Roger Deakins", id: "roger-deakins", hints: [] }, { name: "Ben Davis", id: "ben-davis", hints: [] }] }));
 fs.mkdirSync(path.join(root, "data/feed/days"), { recursive: true });
 fs.writeFileSync(path.join(root, "data/feed/days/2026-12-01.json"), JSON.stringify([{ id: "f1", t: "Walter Murch's new book Suddenly Something Clicked explores editing", u: "https://theasc.com/murch", s: "American Cinematographer", p: "2026-12-01T10:00:00Z" }]));
 const run = (...a) => new Promise((res) => execFile(process.execPath, [path.resolve("scripts/fetch-books.mjs"), "--root", root, "--now", "2026-12-11T05:00:00Z", ...a], { env, timeout: 120000 }, (e, out) => res({ code: e ? e.code : 0, out })));
@@ -90,6 +124,21 @@ ok(sm && sm.shelf === "upcoming" && sm.publishDate === "2027-01-14" && sm.pageCo
 ok(sm && sm.pressLinks.length === 1 && sm.pressLinks[0].url === "https://theasc.com/murch", "in the press: matched from the news archive");
 ok(src("bloomsbury").status === "error" && /403/.test(src("bloomsbury").note) && src("faber").status === "ok", "a blocked publisher is logged as error and the others go on");
 ok(j.meta.canonCount === 33 && j.meta.totalBooks === j.books.length, "all 33 canon books kept, counts match");
+const imp = by("Impressions");
+ok(imp && imp.isbn13 === "9788862088664" && imp.shelf === "upcoming" && imp.publishDate === "2027-03" && imp.pageCount === 160 && JSON.stringify(imp.matchedDops) === '["Roger Deakins"]' && imp.topics[0] === "cinematography" && imp.authors[0] === "Roger Deakins" && /^https:/.test(imp.coverUrl) && j.books.filter((b) => /^Impressions/.test(b.title)).length === 1, "Damiani: Impressions (Deakins) — ISBN, Spring 2027, pages from the product page, DoP matched, collector's edition merged");
+ok(!by("Runway Portraits") && by("Behind the Frame") && by("Behind the Frame").shelf === "published" && src("damiani").status === "ok", "Damiani gate: a fashion book left out; a film-stills book kept");
+ok(!by("Moonlight Screenplay Book") && /screenplay editions left out/.test(r.out), "screenplay editions left out of the catalogue");
+const byw = by("Byways"), cin = by("The Cinematography of Roger Deakins");
+ok(byw && byw.matchedDops[0] === "Roger Deakins" && byw.authors[0] === "Roger A. Deakins" && cin && cin.matchedDops[0] === "Roger Deakins" && !by("Roger Deakins Coloring Book") && !by("Roger Deakins Fan Quiz"), "author sweep: a book by a distinctive name kept (any publisher); a monograph about the DoP kept; spam left out");
+ok(!by("Ledger Basics for Small Business") && by("Frames: A Life in Pictures") && by("Frames: A Life in Pictures").matchedDops[0] === "Ben Davis", "namesake guard: a common name needs a reputable publisher or a visual / memoir signal");
+ok(gq.includes('inauthor:"Roger Deakins"') && gq.every((q) => !/subject:/.test(q)) && !gq.includes('intitle:"Ben Davis"'), "sweep queries: inauthor without subject; no intitle query for a common name");
+ok(j.meta.dopBooksCount >= 4 && j.meta.rosterSize > 150 && j.meta.dopsScanned >= 2 && j.books.filter((b) => b.matchedDops.length).length === j.meta.dopBooksCount, "meta: DoP books, roster size, names scanned");
+const st = JSON.parse(fs.readFileSync(path.join(root, "data/books-state.json"), "utf8"));
+ok(st.dops["roger-deakins"] && st.dops["ben-davis"] && st.dops["roger-deakins"].lastCheckedAt === "2026-12-11T05:00:00.000Z", "books-state.json: lastCheckedAt per cinematographer");
+gq.length = 0;
+await run();
+ok(!gq.includes('inauthor:"Roger Deakins"') && !gq.includes('inauthor:"Ben Davis"') && gq.some((q) => /^inauthor:/.test(q)), "next run: Watchlist names checked within 14 days are skipped; the roster batch moves on");
+j = read();
 blockAll = true;
 const before = fs.readFileSync(path.join(root, "data/books.json"), "utf8");
 r = await run();

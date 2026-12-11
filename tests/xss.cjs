@@ -4,7 +4,7 @@
 // the watchlist and the source status are served with hostile values: <script>/<img onerror> in titles, snippets,
 // source names and DoP names, javascript:/data: URLs as links, images and audio, quotes that try to break out of an
 // attribute. The page must never run them (window.__xss stays unset, no dialog opens) and must never render a
-// javascript:/data: link, image or audio source. Every main route is visited, then the reader, Search and Saved.
+// javascript:/data: link, image or audio source. Every main route is visited, then the reader, Books (with cross-links) and Search.
 const http = require("http"), fs = require("fs"), path = require("path");
 const { chromium } = require("playwright");
 const ROOT = path.resolve(process.argv[2] || ".");
@@ -29,6 +29,10 @@ const wl = JSON.parse(fs.readFileSync(path.join(ROOT, "data/watchlist.json"), "u
 const overrides = new Map([
   ["/data/feed/latest.json", JSON.stringify(EVIL.concat(latest.items || latest))],
   ["/data/film/latest.json", JSON.stringify([hostile("fe0000000b1", "News", "t")].concat(film))],
+  // Books: hostile title, authors, DoP names (badges, Watchlist and Search cross-links), description and links
+  ["/data/books.json", JSON.stringify({ meta: { generatedAt: now, totalBooks: 2, upcomingCount: 1, publishedCount: 1, newReleasesCount: 0, canonCount: 0, dopBooksCount: 2, sources: [{ id: "x", name: P("bsrc"), status: "ok", count: 1, note: P("bnote") }] }, books: [
+    { id: "bk-evil-1", isbn13: null, title: P("bt"), subtitle: P("bst"), authors: [P("ba")], publisher: P("bp"), publishDate: "2099-03", shelf: "upcoming", isNew: false, isCanon: false, preorder: true, topics: ["cinematography"], matchedDops: ["Evil " + P("wl"), "Roger Deakins"], description: P("bd"), whyItMatters: null, pageCount: null, coverUrl: "javascript:alert(1)", links: [{ label: P("bl"), url: "javascript:alert(1)" }], pressLinks: [{ title: P("bpr"), source: P("bps"), url: "javascript:alert(1)" }], sources: ["x"] },
+    { id: "bk-evil-2", isbn13: null, title: "Plain", subtitle: null, authors: [], publisher: null, publishDate: "2020", shelf: "published", isNew: false, isCanon: true, preorder: false, topics: ["filmmaking"], matchedDops: ["Roger Deakins"], description: null, whyItMatters: P("bw"), pageCount: null, coverUrl: "https://covers.openlibrary.org/b/id/1-L.jpg\" onerror=\"window.__xss=1", links: [], pressLinks: [], sources: ["x"] }] })],
 ]);
 // Watchlist: one hostile name (the list keeps its shape: array or {dops|names: [...]})
 (function () {
@@ -79,7 +83,7 @@ const check = (ok, msg) => { if (!ok) fails.push(msg); console.log((ok ? "  ok  
   await page.waitForTimeout(2500);
   check(await page.evaluate(() => /Cinematographer interview/.test(document.body.textContent)), "hostile stories are listed (the test reached them)");
   await scan("#home");
-  for (const r of ["home-news", "home-interviews", "home-cinematography", "videos", "podcasts", "watchlist", "films", "festivals", "sources", "sources-health", "archive", "saved"]) {
+  for (const r of ["home-news", "home-interviews", "home-cinematography", "videos", "podcasts", "watchlist", "films", "festivals", "sources", "sources-health", "archive"]) {
     await page.evaluate((h) => { location.hash = h; }, r);
     await page.waitForTimeout(r === "films" || r === "festivals" ? 2500 : 1200);
     await scan("#" + r);
@@ -89,13 +93,13 @@ const check = (ok, msg) => { if (!ok) fails.push(msg); console.log((ok ? "  ok  
     await page.waitForTimeout(1500);
     await scan("#read-" + e.id);
   }
-  // Saved: save a hostile story, then open Saved
-  await page.evaluate((h) => { location.hash = h; }, "home-interviews");
-  await page.waitForTimeout(1000);
-  await page.evaluate(() => { const b = document.querySelector('[data-save="fe0000000a1"],[data-sv="fe0000000a1"]'); if (b) b.click(); });
-  await page.evaluate((h) => { location.hash = h; }, "saved");
-  await page.waitForTimeout(1000);
-  await scan("#saved (after saving)");
+  // Books with hostile data: both shelves, a DoP shelf, the Watchlist counts, a DoP page and Search cross-links
+  for (const r of ["books", "books-dop-roger-deakins", "watchlist", "dop-roger-deakins", "search?q=Roger%20Deakins"]) {
+    await page.evaluate((h) => { location.hash = h; }, r);
+    await page.waitForTimeout(2600);
+    if (r === "books") await page.evaluate(() => { const b = document.querySelector('[data-bksh="upcoming"]'); if (b) b.click(); });
+    await scan("#" + r);
+  }
   // Search for the hostile story
   await page.evaluate((h) => { location.hash = h; }, "search?q=interview");
   await page.waitForTimeout(2500);

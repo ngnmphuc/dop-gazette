@@ -1,11 +1,12 @@
 // feed.js: Story cards and rows, the home page, Latest and its filters, Tech, Film News lists.
 // ES module, loaded by index.html without a build step.
-import { loadFilmDay, filmDayLoading, $, norm, LS, loadErrHTML, ALL, CATS, D, G, LANG, PLAY_SVG, TECH_LABEL, TECH_TAGS, catHref, catLabel, catOfItem, conn, dayKey, dayLabel, dayPromises, dm, dmy, ensureScopeData, esc, feedAll, fhay, filmAll, fresh, ft, getJSON, hm, host, inCat, isPill, kindTxt, loaded, nk, pillLabel, plural, safeUrl, saveBtn, slug, timeShort, ts, tt, tx, ui, when, offTopic, fmtTag, utcStamp, isRead } from "./state.js";
+import { loadFilmDay, filmDayLoading, $, norm, LS, loadErrHTML, ALL, CATS, D, G, LANG, PLAY_SVG, TECH_LABEL, TECH_TAGS, catHref, catLabel, catOfItem, conn, dayKey, dayLabel, dayPromises, dm, dmy, ensureScopeData, esc, feedAll, fhay, filmAll, fresh, ft, getJSON, hm, host, inCat, isPill, kindTxt, loaded, nk, pillLabel, plural, safeUrl, slug, timeShort, ts, tt, tx, ui, when, offTopic, fmtTag, utcStamp, isRead } from "./state.js";
 import { catsPresent, filmCatLabel, pillsHTML } from "./router.js";
 import { dedupeStories } from "./dedupe.js";
 import { awLine, awardSlugs, dopStatLine, findName, hintTxt, issueUrl, renderWatchPanel, wlNames } from "./watchlist.js";
 import { dayOf, dopFestHTML, fRange, festCard, festList, prizeRows, tierHTML, upList, upWhen, gmt7Date, gmt7Time } from "./festivals.js";
 import { epHTML, isShort, isVid, thumbOf } from "./media.js";
+import { dopBooksHTML } from "./books.js";
 
 
 /* ---------- story blocks ---------- */
@@ -60,7 +61,7 @@ function metaHTML(x,opt){
   opt=opt||{};
   var t=ft(x);
   var names=(x.n||[]).slice(0,3).map(function(n){return'<a class="nm" href="#dop-'+slug(n)+'">'+esc(n)+"</a>"}).join(", ");
-  return'<div class="meta"><a class="k" href="'+(x.fz?"#home-news":catHref(catOfItem(x)))+'">'+(x.fz?'<span class="fzp">Film press · </span>':"")+esc(kindTxt(x))+"</a>"+srcA(x)+(fmtTag(x)&&x.m!=="v"&&x.m!=="a"?'<span class="fmt">'+fmtTag(x)+"</span>":"")+(t?'<time datetime="'+new Date(t).toISOString()+'" title="'+esc((ts(x.p)?"Published ":"Collected ")+utcStamp(t)+(x.pd==="url"?" (date from the article's URL)":ts(x.p)?"":" (publication date unknown)"))+'">'+esc(timeShort(t))+"</time>":"")+(x.du&&x.m==="a"&&!opt.pic?"<span>"+esc(x.du)+"</span>":"")+(x.te?'<span title="'+esc("Original: "+x.t)+'">Translated from '+esc(LANG[x.tr]||LANG[x.l]||x.tr||x.l)+"</span>":x.l&&x.l!=="en"?"<span>"+esc(LANG[x.l]||x.l)+"</span>":"")+(x.old?"<span>Older story</span>":"")+(!ts(x.p)&&x.nd?'<span title="The source gave no publication date; the time shown is when it was collected">Date unknown</span>':"")+(names?"<span>"+names+"</span>":"")+xfmtHTML(x)+(opt.noSave?"":saveBtn("f",x.id))+"</div>";
+  return'<div class="meta"><a class="k" href="'+(x.fz?"#home-news":catHref(catOfItem(x)))+'">'+(x.fz?'<span class="fzp">Film News · </span>':"")+esc(kindTxt(x))+"</a>"+srcA(x)+(fmtTag(x)&&x.m!=="v"&&x.m!=="a"?'<span class="fmt">'+fmtTag(x)+"</span>":"")+(t?'<time datetime="'+new Date(t).toISOString()+'" title="'+esc((ts(x.p)?"Published ":"Collected ")+utcStamp(t)+(x.pd==="url"?" (date from the article's URL)":ts(x.p)?"":" (publication date unknown)"))+'">'+esc(timeShort(t))+"</time>":"")+(x.du&&x.m==="a"&&!opt.pic?"<span>"+esc(x.du)+"</span>":"")+(x.te?'<span title="'+esc("Original: "+x.t)+'">Translated from '+esc(LANG[x.tr]||LANG[x.l]||x.tr||x.l)+"</span>":x.l&&x.l!=="en"?"<span>"+esc(LANG[x.l]||x.l)+"</span>":"")+(x.old?"<span>Older story</span>":"")+(!ts(x.p)&&x.nd?'<span title="The source gave no publication date; the time shown is when it was collected">Date unknown</span>':"")+(names?"<span>"+names+"</span>":"")+xfmtHTML(x)+"</div>";
 }
 function heroHTML(x){var p=pic(x,true);return'<article class="it hero'+(p?"":" noimg")+arrive(x.id)+'">'+p+"<div><h2>"+titleA(x)+"</h2>"+origHTML(x)+(tx(x)?'<p class="x">'+esc(tx(x))+"</p>":"")+metaHTML(x,{pic:!!p})+"</div></article>"}
 function subHTML(x){var p=pic(x);return'<article class="it sub'+(p?"":" noimg")+arrive(x.id)+'">'+p+"<div><h3>"+titleA(x)+"</h3>"+metaHTML(x,{pic:!!p,noSave:true})+"</div></article>"}
@@ -128,7 +129,7 @@ function byDay(list,wide,at,extra,deco){
   return html;
 }
 // Film news block for a section: the newest general film stories of the same type (cat), or of every type
-var FILM_NOTE="Directors, new films and the wider industry, from the film press. Not filtered for cinematography.";
+var FILM_NOTE="Directors, new films and the wider industry, from Film News. Not filtered for cinematography.";
 function filmPanel(cat,n,ep){
   var L=dedupeStories(filmAll().filter(function(x){return!cat||inCat(x,cat)}),D.dupMap,D.dupGroups).slice(0,n||6);
   if(!L.length)return"";
@@ -227,7 +228,7 @@ function trending(F){
     var ids=[repId].concat(D.dupGroups[repId]||[]),L=ids.map(function(id){return raw.get(id)}).filter(recent);
     if(L.length<2)return;
     // Select the representative in the active stream while keeping all duplicate sources in Related coverage.
-    var leadPool=ui.trend==="cine"?L.filter(function(x){return!x.fz}):ui.trend==="film"?L.filter(function(x){return!!x.fz}):L;
+    var leadPool=L;
     if(!leadPool.length)return;
     var sources=new Set(L.map(function(x){return x.s||x.d}));
     if(sources.size<2)return;
@@ -267,7 +268,7 @@ function trendNote(c){
 // Technique, 4 Latest wire (All / Cinematography / Film news, newest first by day), 5 DoP spotlight (the
 // cinematographer named in the most stories this week, from the archive only), 6 Watch & Listen and Festivals.
 var TREND_OFF=/\b(trump|white house|congress|senate|republicans?|democrats?|election|red carpet|what to watch|new to streaming|streaming this (week|month)|best (movies|films|shows|horror movies)( new)? (to stream|on netflix|streaming)|free (horror )?movies streaming|box office|taylor swift|women in entertainment|composers?|soundtrack|film score|original song)\b/i;
-var WIRE=[["cine","Cinematography"],["film","Film press"]];
+var WIRE=[["cine","Cinematography"],["film","Film News"]];
 function dkey(x){return Math.floor((ft(x)+7*36e5)/864e5)}
 function craftPick(F,used){
   var now=Date.now();
@@ -314,16 +315,13 @@ function renderHome(){
   var Q=Fc.filter(function(x){return!isLowQ(x)});
   // Film News items are judged by the Film News gate, not the cinematography exclusion map.
   var Tf=F.filter(function(x){return x.fz&&!(D.offFilm&&D.offFilm.has(x.id))&&!TREND_OFF.test(tt(x))&&!isLowQ(x)});
-  if(["all","cine","film"].indexOf(ui.trend)<0)ui.trend="all";
-  var trendFilters=[["all","All"],["cine","Cinematography"],["film","Film News"]];
-  $("trendFilters").innerHTML=trendFilters.map(function(x){return'<button type="button" data-trend="'+x[0]+'" aria-pressed="'+(ui.trend===x[0])+'">'+x[1]+"</button>"}).join("");
-  $("trendH").textContent=ui.trend==="cine"?"Trending in Cinematography":ui.trend==="film"?"Trending in Film News":"Trending in Film News & Cinematography";
   // Use original cross-stream members for the hot-news pool: Home hides duplicate copies,
   // but a Cinematography copy remains discoverable when Film News owns its canonical representative.
   var rawTrend=uniq(feedAll().concat(D.film||[]));
   var trendCine=rawTrend.filter(function(x){return!x.fz&&!(D.off&&D.off.has(x.id))&&!offTopic(x)&&!isLowQ(x)});
   var trendFilm=rawTrend.filter(function(x){return!!x.fz&&!(D.offFilm&&D.offFilm.has(x.id))&&!TREND_OFF.test(tt(x))&&!isLowQ(x)});
-  var trendPool=ui.trend==="cine"?trendCine:ui.trend==="film"?trendFilm:trendCine.concat(trendFilm);
+  // One merged list (11 Dec 2026): cinematography and Film News together, no category filter
+  var trendPool=trendCine.concat(trendFilm);
   var T=trending(trendPool),used=new Set();
   // Awards alerts first (data/award-alerts.json: nominations, line-ups, winners announced in the last three days),
   // at most three, each with the other outlets reporting it; then what is trending
@@ -434,7 +432,7 @@ function projectsAll(){return homeAll().filter(function(x){var s=projStage(x);if
 function stageTag(x){var s=STAGES.filter(function(z){return z[0]===x._stg})[0];return s?'<span class="stg s-'+s[0]+'">'+esc(s[1])+"</span>":""}
 
 /* ---------- lists ---------- */
-var SUB_NOTE={projects:"announced, in pre-production, shooting or in post · notable directors and cinematographers",cinematography:"cinematography stories only",news:"the film press, newest first",crafts:"editing, sound, VFX and production design",reviews:"reviews and criticism",boxoffice:"box office and the market"};
+var SUB_NOTE={projects:"announced, in pre-production, shooting or in post · notable directors and cinematographers",cinematography:"cinematography stories only",news:"Film News, newest first",crafts:"editing, sound, VFX and production design",reviews:"reviews and criticism",boxoffice:"box office and the market"};
 function listSource(r){
   var F=feedAll();
   if(r.v==="latest"&&!r.p)return homeAll().filter(onCine);
@@ -461,7 +459,7 @@ function renderList(r){
     info='<div class="chips" aria-label="Production stage">'+[["","All",base.length]].concat(STAGES.filter(function(z){return sc[z[0]]}).map(function(z){return[z[0],z[1],sc[z[0]]]})).map(function(z){return'<button type="button" class="chip" data-stg="'+z[0]+'" aria-pressed="'+((ui.stg||"")===z[0])+'">'+esc(z[1])+'<span class="n">'+z[2]+"</span></button>"}).join("")+"</div>";
     if(ui.stg)base=base.filter(function(x){return x._stg===ui.stg});
   }
-  if(r.v==="latest"){title=r.p?{masterclasses:"Masterclasses",bts:"Behind the Scenes"}[r.p]||pillLabel(r.p):"All stories";sub=r.p?SUB_NOTE[r.p]||"":"cinematography and the film press, newest first"}
+  if(r.v==="latest"){title=r.p?{masterclasses:"Masterclasses",bts:"Behind the Scenes"}[r.p]||pillLabel(r.p):"All stories";sub=r.p?SUB_NOTE[r.p]||"":"cinematography and Film News, newest first"}
   else if(r.v==="tech"){
     title="Tech";sub="cameras, lenses, lighting, color, film stock, movement and new gear";
     var tc={};base.forEach(function(x){TECH_TAGS.forEach(function(t){if(techMatch(x,t[0]))tc[t[0]]=(tc[t[0]]||0)+1})});
@@ -486,6 +484,8 @@ function renderList(r){
     if(w){var nc=D.fstate&&D.fstate.nameChecked?D.fstate.nameChecked[w.id]:"";var ig=/^Instagram @([A-Za-z0-9._]+)$/.exec(w.note||"");info='<div class="infobox"><div><b>Tracked cinematographer</b>'+(w.fav?' · <span class="fav">★ Favourite</span>':"")+(ig?' · <a href="https://www.instagram.com/'+esc(ig[1])+'/" target="_blank" rel="noopener noreferrer">Instagram @'+esc(ig[1])+" ↗</a>":"")+(w.hints&&w.hints.length?' · <span class="mute">Other spellings: '+esc(hintTxt(w))+"</span>":"")+(w.note&&!ig?' · <span class="mute">'+esc(w.note)+"</span>":"")+"</div>"+(nc?"<div>Last searched in the news: "+esc(when(ts(nc)))+"</div>":"<div>Not searched yet: the next gather run will look for this name first.</div>")+dopStatLine(r.p)+(G.admin?'<div style="margin-top:6px"><a class="wbtn quiet" href="'+esc(issueUrl("remove",w.name))+'" target="_blank" rel="noopener noreferrer">Remove from watchlist</a></div>':"")+"</div>"}
     else if(name){info=G.admin?'<div class="infobox"><div><b>Not tracked yet.</b> Add the name to have the gatherer search the news for it every few hours.</div><div style="margin-top:6px"><a class="wbtn" href="'+esc(issueUrl("add",name))+'" target="_blank" rel="noopener noreferrer">+ Add to watchlist</a> <span class="sm">Opens a pre-filled GitHub issue; click Create.</span></div></div>':'<div class="infobox"><div>Stories that mention this cinematographer. The name is not on the tracked list, so only stories found for other reasons appear here.</div></div>'}
     if(name&&w)info+=awLine(w);
+    // Books by or about this cinematographer (data/books.json, loaded now if it was not: the page draws again then)
+    info+=dopBooksHTML(r.p,name,function(){if(ui.r&&ui.r.v==="dop"&&ui.r.p===r.p)renderList(ui.r)});
     $("listFest").innerHTML=dopFestHTML(r.p);
     // Tabs by medium, the archive count (dop-stats.json) and the labels of the stories (links to the hubs)
     var DT=[["all","All"],["text","Articles"],["video","Videos"],["audio","Podcasts"]],dm_=function(x,t){return t==="all"||(t==="video"?x.m==="v":t==="audio"?(x.m==="a"||x.k==="Podcast"):x.m!=="v"&&x.m!=="a"&&x.k!=="Podcast")};

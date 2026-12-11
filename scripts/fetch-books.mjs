@@ -1,10 +1,12 @@
 // Books tab (#books): weekly catalogue of cinematography, filmmaking and cinema books (.github/workflows/update-books.yml).
 //   node scripts/fetch-books.mjs [--root dir] [--now ISO] [--out file] [--debug] [--force]
-// Layers: 1A Shopify collection JSON (ASC Store, MACK, A24 Shop); 1B publisher catalogues (Routledge / Focal Press,
+// Layers: 1A Shopify collection JSON (ASC Store, MACK, A24 Shop; Damiani's whole catalogue behind a cinema / DoP gate); 1B publisher catalogues (Routledge / Focal Press,
 // Bloomsbury, Faber, Michael Wiese, Taschen: product links, then each product page's JSON-LD Book); 2 Google Books
 // (key from GOOGLE_BOOKS_KEY or GOOGLE_BOOKS_API_KEY; discovery limited to whitelisted publishers, enrichment by
 // ISBN or strict title + author) and Open Library (ISBN batch lookup, canon search); 3 Essential Canon
-// (config/books-canon.json); 4 In the press (the news archive), de-duplication, shelves and topics.
+// (config/books-canon.json); 2b Google Books author sweep over the cinematographer roster (Watchlist +
+// config/dop-authors.json; cursor data/books-state.json); 2c config/books-upcoming.json (manual safety net);
+// 4 In the press (the news archive), de-duplication, screenplay editions out, shelves, topics, matchedDops.
 // Every source is isolated: timeouts, a retry for network errors / 5xx / 429, polite delays, and a status line in
 // meta.sources. Output: data/books.json, written only when scripts/validate-books.mjs accepts it (all canon entries
 // present, not under half the previous count unless --force); otherwise the previous file is kept and exit is 1.
@@ -12,7 +14,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { fromShopify, fromProductPage, productLinks, rssItems, fromGoogle, sameBook, dedupe, mergeInto, pressFor, finalize, whitelisted, PUBLISHER_WHITELIST, isbn13, parseDate, titleKey, surname, https, slugify } from "./lib/book-utils.mjs";
+import { fromShopify, fromProductPage, productLinks, rssItems, fromGoogle, sameBook, dedupe, mergeInto, pressFor, finalize, whitelisted, PUBLISHER_WHITELIST, isbn13, parseDate, titleKey, surname, https, slugify, damianiDetails, stripTags, isScreenplay, lowContent, reputable, VISUAL_SIGNAL } from "./lib/book-utils.mjs";
+import { buildRoster, dopOfAuthor, dopsInText, textWords, byDop } from "./lib/dop-names.mjs";
 import { validateBooks } from "./validate-books.mjs";
 
 const argv = process.argv.slice(2);
@@ -51,9 +54,43 @@ function status(id, name, s, count, note) { SOURCES.push({ id, name, status: s, 
 // ---------- Layer 1A: Shopify ----------
 const SHOPIFY = [
   { id: "asc-store", name: "The ASC Store", base: "https://store.ascmag.com", coll: "books-videos", label: "ASC Store", publisher: null, opts: { noMagazines: true, noBundles: true }, topics: [] },
-  { id: "mack", name: "MACK Books (Cinema)", base: "https://mackbooks.co.uk", coll: "cinema", label: "MACK", publisher: "MACK", opts: {}, topics: ["film-history-photobooks"] },
-  { id: "a24-shop", name: "A24 Shop (Books)", base: "https://shop.a24films.com", coll: "books", label: "A24 Shop", publisher: "A24", opts: {}, topics: ["film-history-photobooks"] },
+  { id: "mack", name: "MACK Books (Cinema)", base: "https://mackbooks.co.uk", coll: "cinema", label: "MACK", publisher: "MACK", opts: {}, topics: [] },
+  { id: "a24-shop", name: "A24 Shop (Books)", base: "https://shop.a24films.com", coll: "books", label: "A24 Shop", publisher: "A24", opts: {}, topics: [] },
 ];
+// Damiani publishes art, fashion and photography books: a product enters only when it names a cinematographer of the
+// roster (title, tags, description) or speaks of cinema; its product page then gives ISBN, pages and season
+const CINEMA_SIGNAL = /cinematographer|director of photography|filmmaker|film stills|\bon set\b|\bcinema\b|\bfilm director\b/i;
+const DAMIANI = { id: "damiani", name: "Damiani Books (cinema & DoP gate)", base: "https://www.damianibooks.com", label: "Damiani", publisher: "Damiani" };
+async function damiani(roster) {
+  const s = DAMIANI, out = []; let n = 0, fail = 0;
+  try {
+    for (let page = 1; page <= 12; page++) {
+      const j = await get(base(s.id, `${s.base}/products.json?limit=250&page=${page}`), { json: true });
+      const P = (j && j.products) || []; n += P.length;
+      for (const p of P) {
+        const b = fromShopify(p, { source: s.id, label: s.label, base: s.base, publisher: s.publisher, noBundles: false });
+        if (!b) continue;
+        const text = [p.title, b.tags.join(" "), stripTags(p.body_html || "")].join(" ");
+        const dops = dopsInText(roster, text);
+        if (!dops.length && !CINEMA_SIGNAL.test(text)) continue;
+        b.matchedDops = dops.map((d) => d.name);
+        // The cinematographer is the author when the title names them or the text says the book is by them
+        b.authors = dops.filter((d) => d.re.test(textWords(p.title)) || byDop(d, text)).map((d) => d.name);
+        out.push(b);
+      }
+      if (P.length < 250) break;
+      await sleep(1500);
+    }
+    // The product page: ISBN, pages, season (only for the few books that passed the gate)
+    for (const b of out) {
+      await sleep(900);
+      try { const d = damianiDetails(await get(base(s.id, b.links[0].url))); for (const f of ["isbn13", "pageCount", "publishDate"]) if (d[f] != null && b[f] == null) b[f] = d[f]; dbg(s.id, b.title, JSON.stringify(d), b.matchedDops.join(", ")); }
+      catch (e) { fail++; dbg(s.id, b.links[0].url, e.message); }
+    }
+    status(s.id, s.name, fail && !out.length ? "error" : fail ? "degraded" : "ok", out.length, `${n} products read, ${out.length} name a cinematographer or cinema${fail ? `, ${fail} product pages failed` : ""}`);
+  } catch (e) { status(s.id, s.name, "error", 0, e.status === 403 ? "blocked (HTTP 403, bot protection)" : e.message); }
+  return out;
+}
 async function shopify(s) {
   const out = []; let page = 1, n = 0;
   try {
@@ -72,11 +109,11 @@ async function shopify(s) {
 
 // ---------- Layer 1B: publisher catalogues ----------
 const PUBLISHERS = [
-  { id: "routledge", name: "Routledge / Focal Press", url: "https://www.routledge.com/arts/filmmaking-and-postproduction/cinematography", re: /routledge\.com\/[^/]+\/[^/]+\/p\/book\/97[89]\d{10}$/, publisher: "Routledge", topics: ["cinematography-lighting"], max: 40, pages: false },
+  { id: "routledge", name: "Routledge / Focal Press", url: "https://www.routledge.com/arts/filmmaking-and-postproduction/cinematography", re: /routledge\.com\/[^/]+\/[^/]+\/p\/book\/97[89]\d{10}$/, publisher: "Routledge", topics: ["cinematography"], max: 40, pages: false },
   { id: "bloomsbury", name: "Bloomsbury / BFI Publishing", url: "https://www.bloomsbury.com/uk/academic/film-media/", re: /bloomsbury\.com\/uk\/[^/]+-97[89]\d{10}\/?$/, publisher: "Bloomsbury", topics: [], max: 30, pages: true },
   { id: "faber", name: "Faber & Faber (Film)", url: "https://www.faber.co.uk/product-category/non-fiction/film/", re: /faber\.co\.uk\/product\/97[89]\d{10}-[^/]+\/?$/, publisher: "Faber & Faber", topics: [], max: 30, pages: true, mustHave: /product_cat-film\b|product-category\/non-fiction\/film\/["'][^>]*rel=["']tag/ },
-  { id: "mwp", name: "Michael Wiese Productions", url: "https://mwp.com/shop/", feed: "https://mwp.com/shop/feed/", re: /mwp\.com\/product\/[^/]+\/?$/, publisher: "Michael Wiese Productions", topics: ["directing-craft"], max: 30, pages: true },
-  { id: "taschen", name: "Taschen (Film)", url: "https://www.taschen.com/en/books/film/", re: /taschen\.com\/en\/books\/film\/\d+\/[^/]+\/?$/, publisher: "Taschen", topics: ["film-history-photobooks"], max: 30, pages: true },
+  { id: "mwp", name: "Michael Wiese Productions", url: "https://mwp.com/shop/", feed: "https://mwp.com/shop/feed/", re: /mwp\.com\/product\/[^/]+\/?$/, publisher: "Michael Wiese Productions", topics: [], max: 30, pages: true },
+  { id: "taschen", name: "Taschen (Film)", url: "https://www.taschen.com/en/books/film/", re: /taschen\.com\/en\/books\/film\/\d+\/[^/]+\/?$/, publisher: "Taschen", topics: [], max: 30, pages: true },
 ];
 async function publisher(s) {
   const out = [];
@@ -139,6 +176,53 @@ async function googleDiscovery() {
   return out;
 }
 
+// ---------- Layer 2b: Google Books author sweep (cinematographer roster) ----------
+// Per run: Watchlist names not checked for 14 days (oldest first), then a rotating batch of the master roster; one
+// inauthor: query each (publisher and category free), plus an intitle: query for names other authors do not share
+// (monographs and interview books about a cinematographer). data/books-state.json keeps lastCheckedAt per name; a
+// name whose query failed (quota) is not marked and comes back first next time.
+const ABOUT = /conversations? with|cinematography of|the films of|master of light|visual style|cinematographer|interviews?|photographs|the art of|the work of|the camera|a life|in (his|her|their) own words|monograph|light/i;
+const SWEEP_MAX = +(opt("--sweep") || process.env.BOOKS_SWEEP_MAX || 260), BATCH = 50, DUE_MS = 14 * 864e5;
+function sweepAccept(dop, b) {
+  if (!b || !b.title || lowContent(b) || isScreenplay(b)) return false;
+  if (!dop.common) return true;
+  return reputable(b.publisher) || VISUAL_SIGNAL.test([b.title, b.subtitle, (b.categories || []).join(" "), (b.description || "").slice(0, 400)].join(" "));
+}
+async function authorSweep(roster, state) {
+  const out = [];
+  if (!KEY) { status("google-books-dops", "Google Books (cinematographer authors)", "error", 0, "no API key (secret GOOGLE_BOOKS_KEY)"); return { out, scanned: 0 }; }
+  const seen = (d) => Date.parse((state.dops[d.id] || {}).lastCheckedAt || 0) || 0;
+  const due = roster.filter((d) => d.watch && NOW - seen(d) > DUE_MS).sort((a, b) => seen(a) - seen(b));
+  const master = roster.filter((d) => !d.watch);
+  const start = (state.cursor || 0) % Math.max(1, master.length);
+  const batch = [...master.slice(start), ...master.slice(0, start)].slice(0, BATCH);
+  let req = 0, scanned = 0, found = 0, failedAt = null;
+  for (const d of [...due, ...batch]) {
+    const need = d.common ? 1 : 2;
+    if (req + need > SWEEP_MAX || gFail >= 3) { failedAt = failedAt || (gFail >= 3 ? "quota" : "budget"); break; }
+    const before = gFail;
+    const byL = await google(`inauthor:"${d.name}"`, 20); req++;
+    let aboutL = [];
+    if (!d.common && byL) { aboutL = (await google(`intitle:"${d.name}"`, 10)) || []; req++; }
+    if (!byL || gFail > before) { dbg("sweep", d.name, "failed"); continue; }
+    scanned++;
+    for (const b of byL) {
+      if (!(b.authors || []).some((a) => dopOfAuthor([d], a))) continue; // a namesake spelled differently, or an editor
+      if (!sweepAccept(d, b)) { dbg("sweep", d.name, "left out:", b.title, "|", b.publisher); continue; }
+      b.matchedDops = [d.name]; b.sources = ["google-books"]; out.push(b); found++;
+    }
+    for (const b of aboutL) {
+      if (!dopsInText([d], [b.title, b.subtitle].join(" ")).length || !ABOUT.test([b.title, b.subtitle, (b.categories || []).join(" ")].join(" ")) || lowContent(b) || isScreenplay(b)) continue;
+      b.matchedDops = [d.name]; b.sources = ["google-books"]; out.push(b); found++;
+    }
+    state.dops[d.id] = { lastCheckedAt: new Date(NOW).toISOString(), found: byL.length + aboutL.length };
+    if (!d.watch) state.cursor = (master.indexOf(d) + 1) % Math.max(1, master.length);
+  }
+  status("google-books-dops", "Google Books (cinematographer authors)", gFail && !scanned ? "error" : failedAt === "quota" ? "degraded" : "ok", found,
+    `${scanned} of ${roster.length} cinematographers checked this run (${due.length} Watchlist names due, ${batch.length} of the roster's batch), ${req} requests${failedAt === "quota" ? `, stopped: ${gLast}` : failedAt === "budget" ? ", the rest next run (request budget)" : ""}`);
+  return { out, scanned };
+}
+
 // ---------- Layer 2: Open Library ----------
 async function openLibraryIsbn(isbns) {
   const res = {}; let fail = 0;
@@ -162,11 +246,23 @@ log(`Books ${new Date(NOW).toISOString()} (today ${today}, Google Books ${KEY ? 
 const prev = rd(OUT, null);
 const prevBooks = new Map(((prev && Array.isArray(prev.books) && prev.meta) ? prev.books : []).map((b) => [b.id, b]));
 const canonCfg = rd(path.join(ROOT, "config/books-canon.json"), { books: [] }).books || [];
+const roster = buildRoster(rd(path.join(ROOT, "data/watchlist.json"), { names: [] }), rd(path.join(ROOT, "config/dop-authors.json"), { dops: [] }));
+const STATE_F = path.join(path.dirname(OUT), "books-state.json");
+const state = rd(STATE_F, null) || { v: 1, cursor: 0, dops: {} }; state.dops = state.dops || {};
+log(`  roster: ${roster.length} cinematographers (${roster.filter((d) => d.watch).length} from the Watchlist, ${roster.filter((d) => d.common).length} with a name other authors share)`);
 
 let raw = [];
 for (const s of SHOPIFY) raw.push(...(await shopify(s)));
+raw.push(...(await damiani(roster)));
 for (const s of PUBLISHERS) raw.push(...(await publisher(s)));
 raw.push(...(await googleDiscovery()));
+const sweep = await authorSweep(roster, state);
+raw.push(...sweep.out);
+// Manual safety net (config/books-upcoming.json): forthcoming titles announced before any catalogue lists them; each
+// with the page that announced it. A title the catalogues already have adds nothing (merged by ISBN or title).
+const manual = (rd(path.join(ROOT, "config/books-upcoming.json"), { books: [] }).books || []).filter((m) => m && m.title && https(m.url));
+for (const m of manual) raw.push({ title: m.title, subtitle: m.subtitle || null, authors: m.authors || [], publisher: m.publisher || null, publishDate: parseDate(m.publishDate) || null, preorder: true, isbn13: isbn13(m.isbn13) || null, description: m.description || null, coverUrl: null, links: [{ label: m.label || "Announcement", url: https(m.url) }], sources: ["manual"], hint: [], matchedDops: [] });
+if (manual.length) log(`  manual list: ${manual.length} titles`);
 for (const c of canonCfg) raw.push({ title: c.title, subtitle: null, authors: c.authors || [], publisher: null, publishDate: null, isbn13: null, isCanon: true, isCanonSeed: true, whyItMatters: c.whyItMatters || null, description: null, coverUrl: null, links: [], sources: ["canon"], hint: c.topics || [] });
 
 // Reuse what an earlier run verified (ISBN, cover, pages, description) for books still listed: saves the quota
@@ -230,7 +326,19 @@ for (const dir of ["data/feed/days", "data/film/days"]) {
   let files = []; try { files = fs.readdirSync(path.join(ROOT, dir)).filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)); } catch {}
   for (const f of files) for (const x of rd(path.join(ROOT, dir, f), [])) if (x && x.t && x.u) stories.push({ t: x.te || x.t, x: x.xe || x.x || "", s: x.s, u: x.u, p: x.p || x.at });
 }
-let books = dedupe(raw).map((b) => { b.pressLinks = pressFor(b, stories); return finalize(b, today); });
+// Screenplay editions (the full script of one film) are not part of the catalogue
+const scripts = raw.filter(isScreenplay);
+raw = raw.filter((b) => !isScreenplay(b));
+if (scripts.length) log(`  ${scripts.length} screenplay editions left out`);
+let books = dedupe(raw).map((b) => {
+  b.pressLinks = pressFor(b, stories);
+  // matchedDops: the source's own match, every author who is on the roster, and a cinematographer named in the title
+  const m = new Set(b.matchedDops || []);
+  for (const a of b.authors || []) { const d = dopOfAuthor(roster, a); if (d) m.add(d.name); }
+  for (const d of dopsInText(roster, [b.title, b.subtitle].join(" "))) m.add(d.name);
+  b.matchedDops = [...m];
+  return finalize(b, today);
+});
 // Two books with the same id (two editions merged under one title): keep the first
 // (an Essential Canon book is never dropped this way: it takes a title-based id instead)
 const seen = new Set();
@@ -242,23 +350,30 @@ books = books.filter((b) => {
 });
 const missing = canonCfg.filter((c) => !books.some((b) => b.isCanon && titleKey(b.title) === titleKey(c.title)));
 if (missing.length) log("  Essential Canon missing: " + missing.map((c) => c.title).join("; "));
-const order = { upcoming: 0, new_release: 1, canon: 2, catalog: 3 };
-books.sort((a, b) => order[a.shelf] - order[b.shelf] || String(a.publishDate || "9999").localeCompare(String(b.publishDate || "9999")) || a.title.localeCompare(b.title));
+// Coming soon: nearest date first; Published: newest first
+books.sort((a, b) => (a.shelf === b.shelf ? 0 : a.shelf === "upcoming" ? -1 : 1)
+  || (a.shelf === "upcoming" ? String(a.publishDate || "9999").localeCompare(String(b.publishDate || "9999")) : String(b.publishDate || "0000").localeCompare(String(a.publishDate || "0000")))
+  || a.title.localeCompare(b.title));
 
 const out = {
   meta: {
     generatedAt: new Date(NOW).toISOString().replace(/\.\d+Z$/, "Z"), today,
     totalBooks: books.length, upcomingCount: books.filter((b) => b.shelf === "upcoming").length,
-    newReleasesCount: books.filter((b) => b.shelf === "new_release").length, canonCount: books.filter((b) => b.isCanon).length,
+    publishedCount: books.filter((b) => b.shelf === "published").length,
+    newReleasesCount: books.filter((b) => b.isNew).length, canonCount: books.filter((b) => b.isCanon).length,
+    dopBooksCount: books.filter((b) => b.matchedDops.length).length, rosterSize: roster.length, dopsScanned: sweep.scanned,
     pressCount: books.reduce((n, b) => n + b.pressLinks.length, 0), sources: SOURCES,
   },
   books,
 };
 const v = validateBooks(out, { canon: canonCfg.length, prevTotal: prev && prev.meta ? prev.meta.totalBooks : 0, prevNonCanon: prev && prev.meta && Array.isArray(prev.books) ? prev.books.filter((b) => !b.isCanon).length : 0, force: FORCE });
-if (DEBUG) for (const b of books.filter((x) => x.shelf === "upcoming" || x.shelf === "new_release").slice(0, 45)) dbg("book", b.shelf, b.publishDate, "|", b.title, "|", b.authors.join(", "), "|", b.publisher, "|", b.sources.join("+"), b.coverUrl ? "cover" : "no cover");
-log(`Books: ${out.meta.totalBooks} (${out.meta.upcomingCount} coming soon, ${out.meta.newReleasesCount} new releases, ${out.meta.canonCount} canon, ${out.meta.pressCount} press links)`);
+if (DEBUG) for (const b of books.filter((x) => x.shelf === "upcoming" || x.isNew || x.matchedDops.length).slice(0, 80)) dbg("book", b.shelf, b.publishDate, "|", b.title, "|", b.authors.join(", "), "|", b.publisher, "|", b.sources.join("+"), b.coverUrl ? "cover" : "no cover", b.matchedDops.length ? "| DoP: " + b.matchedDops.join(", ") : "");
+log(`Books: ${out.meta.totalBooks} (${out.meta.upcomingCount} coming soon, ${out.meta.publishedCount} published of which ${out.meta.newReleasesCount} in the last 12 months, ${out.meta.canonCount} canon, ${out.meta.dopBooksCount} by or about a cinematographer, ${out.meta.pressCount} press links)`);
 if (!v.ok) { log("Not written: " + v.errors.join("; ")); process.exit(1); }
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT + ".tmp", JSON.stringify(out));
 fs.renameSync(OUT + ".tmp", OUT);
+// The author cursor is saved only with a catalogue that was written
+fs.writeFileSync(STATE_F + ".tmp", JSON.stringify({ v: 1, updatedAt: new Date(NOW).toISOString(), cursor: state.cursor || 0, dops: state.dops }));
+fs.renameSync(STATE_F + ".tmp", STATE_F);
 log("Written " + path.relative(ROOT, OUT));

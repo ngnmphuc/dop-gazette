@@ -7,5 +7,6 @@
 /data/releases.json
 /data/releases-cache.json
 /data/books.json
+/data/books-state.json
 /data/live-eval.json
 node_modules/

@@ -3,11 +3,16 @@
 // stays null (no invented ISBN, date, description or cover).
 import { norm } from "./util.mjs";
 
-export const TOPICS = ["cinematography-lighting", "lenses-tech", "directing-craft", "interviews-monographs", "film-history-photobooks"];
-export const SHELVES = ["upcoming", "new_release", "canon", "catalog"];
+// Two topics and two shelves (11 Dec 2026): Cinematography / Filmmaking; Coming soon / Published
+export const TOPICS = ["cinematography", "filmmaking"];
+export const SHELVES = ["upcoming", "published"];
 
 // Google Books discovery is limited to these publishers (anti-spam whitelist) …
 export const PUBLISHER_WHITELIST = ["Focal Press", "Routledge", "CRC Press", "Taylor & Francis", "Bloomsbury", "BFI", "Faber", "Michael Wiese", "Taschen", "MACK", "University of California Press", "Columbia University Press", "Edinburgh University Press", "American Society of Cinematographers"];
+// … and a book by a cinematographer with a name other authors share needs one of these (trade, academic, art and
+// photobook presses) or a photography / cinema / memoir signal (namesake guard of the author sweep)
+export const REPUTABLE = [...PUBLISHER_WHITELIST, "Damiani", "Aperture", "Steidl", "Phaidon", "Thames", "Grand Central", "Octopus", "Prestel", "Rizzoli", "Abrams", "Chronicle", "Hatje Cantz", "Kehrer", "Kerber", "Gost", "Dewi Lewis", "Schirmer", "Lars Müller", "Thames & Hudson", "Penguin", "Random House", "Knopf", "Doubleday", "HarperCollins", "Harper", "Simon & Schuster", "Hachette", "Little, Brown", "Macmillan", "St. Martin", "Farrar", "W. W. Norton", "Norton", "Scribner", "Viking", "Bantam", "Ballantine", "Crown", "Hyperion", "Pantheon", "Vintage", "Anchor", "Picador", "Granta", "Verso", "Yale University Press", "Princeton University Press", "Oxford University Press", "Cambridge University Press", "University Press", "MIT Press", "Wesleyan", "Rutgers", "Indiana University Press", "Wayne State", "McFarland", "Applause", "Limelight", "Titan", "Insight Editions", "Weldon Owen", "Running Press", "Silman-James", "Lone Eagle", "Pallas Athene", "Schirmer/Mosel", "Fondazione", "Contrasto", "Silvana", "Electa", "Skira", "Mondadori", "Feltrinelli", "Gallimard", "Cahiers du cinéma", "Actes Sud", "Flammarion", "Seuil", "Taschen"];
+export function reputable(publisher) { const p = norm(publisher || ""); return !!p && REPUTABLE.some((w) => p.includes(norm(w))); }
 export function whitelisted(publisher) {
   const p = norm(publisher || "");
   return !!p && PUBLISHER_WHITELIST.some((w) => p.includes(norm(w)));
@@ -54,12 +59,23 @@ export function parseDate(s) {
   m = /^([A-Za-z]{3,9})\.?,?\s+(\d{4})$/.exec(s); if (m && mon(m[1])) return `${m[2]}-${p2(mon(m[1]))}`;
   return null;
 }
+// Publisher seasons ("Spring 2027", Damiani's Italian "Stagione: Primavera 2027") → a month: spring 03, summer 06,
+// fall / autumn 09, winter 01
+const SEASON = { spring: "03", primavera: "03", summer: "06", estate: "06", fall: "09", autumn: "09", autunno: "09", winter: "01", inverno: "01" };
+export function seasonDate(s) {
+  const m = /\b(spring|summer|fall|autumn|winter|primavera|estate|autunno|inverno)\b[\s/–-]*(?:(?:fall|autumn|autunno)\s+)?(\d{4})\b/i.exec(String(s || ""));
+  if (!m) return null; const y = +m[2]; if (y < 1990 || y > 2100) return null;
+  return `${m[2]}-${SEASON[m[1].toLowerCase()]}`;
+}
 const PREC = (d) => (!d ? 0 : d.length === 10 ? 3 : d.length === 7 ? 2 : 1);
 export const morePrecise = (a, b) => (PREC(b) > PREC(a) ? b : a);
 // A date stated in a product description ("Publication date: 12 March 2027", "Available from May 2027")
 export function dateFromText(text) {
   const m = /(?:publication date|publishing date|published|release date|released|available from|available on|ships (?:from|in|on)|out on|on sale)\s*[:\-–]?\s*((?:\d{1,2}(?:st|nd|rd|th)?\s+[A-Za-z]{3,9}\.?,?\s+\d{4})|(?:[A-Za-z]{3,9}\.?\s+\d{1,2}(?:st|nd|rd|th)?,?\s+\d{4})|(?:[A-Za-z]{3,9}\.?\s+\d{4}))/i.exec(String(text || ""));
-  return m ? parseDate(m[1]) : null;
+  if (m) return parseDate(m[1]);
+  // "Publication: Spring 2027", "Available Fall/Autumn 2027", "Season: Spring 2027"
+  const s = /(?:publication|published|publishing|release|season|stagione|available|coming|out)[^.\n]{0,24}?((?:spring|summer|fall|autumn|winter|primavera|estate|autunno|inverno)\b[\s/–-]*(?:(?:fall|autumn)\s+)?\d{4})/i.exec(String(text || ""));
+  return s ? seasonDate(s[1]) : null;
 }
 // Is the date after today? (a month counts when it is after this month; a year when after this year)
 export function isFuture(d, today) { if (!d) return false; return d.length === 10 ? d > today : d.length === 7 ? d > today.slice(0, 7) : d > today.slice(0, 4); }
@@ -73,29 +89,48 @@ export function withinMonths(d, today, months) {
 }
 
 // ---------- classification ----------
-const T_RULES = [
-  ["cinematography-lighting", /cinematograph|director of photography|\bdops?\b|lighting|\blight\b|painting with light|writing with light|exposure|camerawork|visual style|colou?r (in|for) film|the image/i],
-  ["lenses-tech", /\blens(es)?\b|optics|camera assistant|\bcameras?\b.*(manual|guide|handbook)|manual|handbook|technical|digital cinematography|colou?r (correction|grading)|workflow|virtual production|sensor|science of/i],
-  ["directing-craft", /direct(ing|or'?s?)\b|shot by shot|master shots|filmmak|film-?making|screenwrit|screenplay|storytelling|\bediting\b|blink of an eye|grammar of|visual story|production|cinematic language|the craft|film school|scripts?\b/i],
-  ["interviews-monographs", /conversations?|interviews?|talks? with|masters of|at work|in (his|her|their) own words|reflections|monograph|memoir|on (filmmaking|film)|truffaut|archives?\b/i],
-  ["film-history-photobooks", /history|photograph|photo ?book|stills|the art of|the making of|complete|definitive|the cinema of|hollywood|classic|centur(y|ies)|film art|archive/i],
-];
-export function topicsOf(text, hint = []) {
-  const s = String(text || ""), out = new Set(hint.filter((t) => TOPICS.includes(t)));
-  for (const [t, re] of T_RULES) if (re.test(s)) out.add(t);
-  return TOPICS.filter((t) => out.has(t));
+// Cinematography: the image, light, cameras and lenses, and every book by or about a cinematographer (matchedDops);
+// everything else is Filmmaking (directing, writing, editing, producing, film history and criticism)
+const CINE_RE = /cinematograph|director of photography|\bdops?\b|lighting|\blight\b|exposure|\bcameras?\b|camerawork|\blens(es)?\b|optics|\bgrip\b|gaffer|colou?r (correction|grading|science)|digital imaging|visual style|the image|\bstills?\b|photograph|photo ?book|framing|composition/i;
+export function topicsOf(text, hint = [], dops = []) {
+  if (dops.length || hint.includes("cinematography") || CINE_RE.test(String(text || ""))) return ["cinematography"];
+  return ["filmmaking"];
 }
 // A pre-order flag counts only without a date: publishers leave "PreOrder" on offers of other regions or editions of
-// books already out (Taschen, 11 Dec 2026). A canon book stays on the canon shelf even with a recent edition.
+// books already out (Taschen, 11 Dec 2026).
 export function shelfOf(b, today) {
-  if (isFuture(b.publishDate, today) || (b.preorder && !b.publishDate)) return "upcoming";
-  if (b.isCanon) return "canon";
-  if (withinMonths(b.publishDate, today, 12)) return "new_release";
-  return "catalog";
+  return isFuture(b.publishDate, today) || (b.preorder && !b.publishDate) ? "upcoming" : "published";
 }
+// Published in the last 12 months ("New" badge on the Published shelf)
+export const isNewRelease = (b, today) => withinMonths(b.publishDate, today, 12);
+
+// Screenplay editions (the full script of one film: A24's "Screenplay Book" series, Faber's "(Screenplay)", playscripts)
+// are left out; books about screenwriting stay ("Psychology for Screenwriters", "The Hollywood Standard")
+const SCRIPT_TITLE = /screenplay book\b|\((?:the )?(?:screenplay|shooting script|playscript|script)\)|\bplayscript\b|\bshooting script\b|:\s*the (?:complete |original )?(?:screenplay|script)\b|\bthe screenplay$|\bscreenplays? (?:&|and) (?:notes|essays)\b/i;
+const SCRIPT_BODY = /screenplay book collection|^the (?:screenplay|shooting script) (?:of|for)\b|^the complete screenplay\b|^the original screenplay\b/i;
+const WRITING_CRAFT = /screenwrit|how to write|writing (?:the|your|a|for)|guide|handbook|format|structure|craft|lessons?|workshop|story(?:telling)?\b|psychology|embrace|five screenplays|the art of/i;
+export function isScreenplay(b) {
+  const head = [b.title, b.subtitle].filter(Boolean).join(": ");
+  if (WRITING_CRAFT.test(head)) return false;
+  return SCRIPT_TITLE.test(head) || SCRIPT_BODY.test(String(b.description || "").trim());
+}
+// Low-content and spam records of a name search (Google Books author sweep)
+const LOW_CONTENT = /colou?ring book|activity book|sketch ?book|composition book|study guide|exam (?:prep|guide|practice)|test prep|practice (?:tests?|questions)|\bsummary (?:of|and analysis)\b|^summary\b|quick ?read|cliff'?s ?notes|sparknotes|\bword ?search\b|puzzle book|\bgift (?:book|idea)s?\b/i;
+// A notebook, journal, planner or diary is spam only when it is blank (lined, ruled, dot grid…): "A Cinematographer's
+// Notebook" stays
+const BLANK = /\b(?:notebook|journal|planner|diary|log ?book)\b/i, BLANK_SIGNAL = /blank|lined|ruled|dot ?grid|graph paper|\d+\s*(?:x|×)\s*\d+|\bwide ruled\b|undated|120 pages|110 pages|100 pages/i;
+export function lowContent(b) {
+  const head = [b.title, b.subtitle].filter(Boolean).join(" ");
+  if (LOW_CONTENT.test(head)) return true;
+  if (BLANK.test(head) && BLANK_SIGNAL.test(head + " " + String(b.description || "").slice(0, 300))) return true;
+  if (b.pageCount && b.pageCount < 24) return true;
+  return false;
+}
+// A cinema, photography, visual or memoir signal (the namesake guard for names other authors share)
+export const VISUAL_SIGNAL = /cinema|cinematograph|film|movie|camera|photograph|photo|pictures?\b|images?\b|light|visual|memoir|autobiograph|my life|a life\b|director|hollywood|screen|still|documentar|performing arts|art\b/i;
 
 // ---------- Shopify ----------
-const NOT_BOOK = /\b(dvd|blu-?ray|4k uhd|vhs|digital (download|video)|download|streaming|video|t-?shirt|tee|shirt|hoodie|sweat(shirt)?|hat|cap|beanie|socks?|pin|enamel|mug|tote|bag|poster|print|lithograph|sticker|patch|vinyl|\blp\b|soundtrack|cassette|candle|gift ?card|subscription|keychain|magnet|toy|figure|blanket|towel|puzzle|jacket|apparel|bundle)\b/i;
+const NOT_BOOK = /\b(dvd|blu-?ray|4k uhd|vhs|digital (download|video)|download|streaming|video|t-?shirt|tee|shirt|hoodie|sweat(shirt)?|hat|cap|beanie|socks?|pin|enamel|mug|tote|bag|poster|print|lithograph|sticker|patch|vinyl|\blp\b|soundtrack|cassette|candle|calendar|gift ?card|subscription|keychain|magnet|toy|figure|blanket|towel|puzzle|jacket|apparel|bundle)\b/i;
 const MAGAZINE = /\bmagazine\b|back issue|\bissues?\b\s*(#|no\.?|\d)|single issue|subscription/i;
 const BOOKISH = /\b(book|hardcover|hardback|paperback|softcover|manual|handbook|pages|isbn|screenplay|zine|monograph|edition|volume|guide)\b/i;
 export const PREORDER = /pre-?order|preorder|coming soon|forthcoming|not yet published|publishes (in|on)|available (from|on) \w+ \d|ships (in|from|on)/i;
@@ -115,13 +150,15 @@ export function fromShopify(p, opts) {
   const preorder = PREORDER.test(head) || PREORDER.test(body.slice(0, 800));
   const img = (p.images || [])[0];
   return {
-    title: decode(p.title).replace(/\s+[–—-]\s+(hardbound|hardcover|paperback|softcover)\b.*$/i, "").trim(),
+    // " | Collector's Edition", " | Copia firmata" (signed): the same book, merged with it by title
+    title: decode(p.title).replace(/\s+[–—-]\s+(hardbound|hardcover|paperback|softcover)\b.*$/i, "").replace(/\s*\|\s*(collector'?s edition|copia firmata|signed( copy| edition)?|limited edition|edizione (limitata|firmata))\s*$/i, "").trim(),
     subtitle: null, authors: [], publisher: opts.publisher || null,
     publishDate: dateFromText(body), preorder,
     isbn13: sku, description: clip(body, 700) || null, pageCount: null,
     coverUrl: img ? https(img.src) : null,
     links: [{ label: opts.label, url: `${opts.base}/products/${p.handle}` }],
     sources: [opts.source], hint: opts.topics || [],
+    handle: p.handle, tags, vendor: p.vendor || null,
   };
 }
 
@@ -167,6 +204,18 @@ export function fromProductPage(html, url, opts) {
     coverUrl: https(img ? new URL(img, url).href : meta(html, "og:image")) || null,
     links: [{ label: "Publisher", url }],
     sources: [opts.source], hint: opts.topics || [],
+  };
+}
+// Damiani product page: the details list ("ISBN: 9788862088664", "Pagine: 160", "Stagione: Primavera 2027", or the
+// English labels) → {isbn13, pageCount, publishDate}
+export function damianiDetails(html) {
+  const li = [...String(html || "").matchAll(/<li[^>]*>([\s\S]{1,200}?)<\/li>/gi)].map((m) => stripTags(m[1]));
+  const get = (re) => { for (const t of li) { const m = re.exec(t); if (m) return m[1].trim(); } return null; };
+  const pages = +get(/^(?:pagine|pages)\s*:\s*(\d{1,4})\b/i) || null;
+  return {
+    isbn13: isbn13(get(/^isbn\s*:\s*([0-9Xx-]{10,17})/i)),
+    pageCount: pages > 0 ? pages : null,
+    publishDate: seasonDate(get(/^(?:stagione|season)\s*:\s*(.+)$/i)) || parseDate(get(/^(?:data di pubblicazione|publication date)\s*:\s*(.+)$/i)),
   };
 }
 // Product links of a catalogue page, absolute, de-duplicated, in page order
@@ -277,14 +326,15 @@ export function cleanAuthors(list) {
 export function finalize(b, today) {
   const id = b.isbn13 || slugify(b.title + "-" + ((b.authors || [])[0] || b.publisher || ""));
   const text = [b.title, b.subtitle, (b.categories || []).join(" "), (b.description || "").slice(0, 300)].join(" ");
+  const matchedDops = [...new Set(b.matchedDops || [])];
   const out = {
     id, isbn13: b.isbn13 || null, title: b.title, subtitle: b.subtitle || null, authors: cleanAuthors(b.authors), publisher: b.publisher || null,
-    publishDate: b.publishDate || null, shelf: null, isCanon: !!b.isCanon, preorder: !!b.preorder,
-    topics: topicsOf(text, b.hint || []), description: b.description || null, whyItMatters: b.whyItMatters || null,
+    publishDate: b.publishDate || null, shelf: null, isNew: false, isCanon: !!b.isCanon, preorder: !!b.preorder,
+    topics: topicsOf(text, b.hint || [], matchedDops), matchedDops, description: b.description || null, whyItMatters: b.whyItMatters || null,
     pageCount: b.pageCount || null, coverUrl: https(b.coverUrl), links: (b.links || []).filter((l) => https(l.url)).map((l) => ({ label: l.label, url: https(l.url) })),
     pressLinks: b.pressLinks || [], sources: b.sources || [], enrichedAt: b.enrichedAt || null,
   };
-  if (!out.topics.length) out.topics = ["film-history-photobooks"];
   out.shelf = shelfOf(out, today);
+  out.isNew = out.shelf === "published" && isNewRelease(out, today);
   return out;
 }

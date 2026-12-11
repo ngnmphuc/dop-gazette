@@ -40,6 +40,7 @@ jobs:
         run: |
           git fetch -q origin data
           git archive FETCH_HEAD data/feed/days data/film/days data/books.json 2>/dev/null | tar -x || git archive FETCH_HEAD data/feed/days | tar -x
+          git archive FETCH_HEAD data/books-state.json 2>/dev/null | tar -x || echo "no author cursor yet (data/books-state.json)"
           ls data/books.json 2>/dev/null && node -e 'const m=require("./data/books.json").meta;console.log("previous:",m?m.generatedAt+" · "+m.totalBooks+" books":"older format")' || echo "no previous catalogue"
       - name: Skip the second Monday run when this week's catalogue exists
         id: fresh

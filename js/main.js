@@ -1,6 +1,6 @@
 // main.js: Entry point: event listeners and controls, install prompt, then the first route and data load.
 // ES module, loaded by index.html without a build step.
-import { META_KEY, metaAll, metaClean, metaPut, BK_EXPORTED_KEY, BK_REMIND_KEY, followed, mergeFollowed, $, ADMIN_KEY, BK_VERSION, D, G, PAGE, POLL_MS, applyAdmin, bkCheck, bkMsg, dayKey, dayPromises, esc, isSaved, lastPoll, loadAll, loaded, norm, offerUpdate, plural, poll, reduce, safeUrl, saved, slug, storeSaved, toast, toggleSave, ts, ui, wlFind, mergeRead, readList, dmy } from "./state.js";
+import { $, ADMIN_KEY, D, G, PAGE, POLL_MS, applyAdmin, dayKey, dayPromises, esc, lastPoll, loadAll, loaded, norm, offerUpdate, plural, poll, reduce, safeUrl, slug, toast, ts, ui, wlFind, readList, dmy } from "./state.js";
 import { refresh, renderChrome, renderNav, renderTicker, renderView, route, viewOf } from "./router.js";
 import { loadDay, olderDayKeys, renderList, renderHome, olderKeysFor, loadOlderFor } from "./feed.js";
 import { issueUrl, renderWatchPanel } from "./watchlist.js";
@@ -11,7 +11,7 @@ import { relClick } from "./releases.js";
 import { booksClick, booksInput } from "./books.js";
 import { loadText, rdApply, rdItem, rdMem, rdShowTr, rdSet, rdProgress, rdStep } from "./reader.js";
 import { POS_KEY, RATES, epById, fmtT, pl, plClose, plErr, plRestore, plSavePos, plSkip, plSync, plTimes, playEp, posAll, posPut, renderPods, renderReels, rl, rlClose, rlGo, rlPlay, rlSetMode, rlShowMore, rlStage } from "./media.js";
-import { renderSaved, renderScope } from "./sources.js";
+import { renderScope } from "./sources.js";
 
 document.addEventListener("click",function(e){if(e.target&&e.target.id==="awMore"){G.awAll=true;renderAwardsNews()}});
 RESEARCH.forEach(function(r){RESEARCH_LABEL[r[0]]=r[1]});RELEVANCE.forEach(function(r){RELEVANCE_LABEL[r[0]]=r[1]});
@@ -139,23 +139,6 @@ document.addEventListener("submit",function(e){
   msg.innerHTML=(win?"A GitHub issue for "+esc(name)+" opened in a new tab. Click <b>Create</b> there; the name shows up in this list within a few minutes.":'Your browser blocked the new tab: <a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">open the GitHub issue</a>, then click Create.');
   $("addName").value="";$("addHints").value="";
 });
-// Saved: search, tag filter, notes and tags, Markdown export
-$("svq").addEventListener("input",function(e){ui.svq=e.target.value;renderSaved()});
-$("v-saved").addEventListener("click",function(e){
-  var b=e.target.closest("button");if(!b)return;
-  var t=b.getAttribute("data-svtag");if(t!=null){ui.svtag=ui.svtag===t?"":t;renderSaved();return}
-  var c=b.getAttribute("data-svcol");if(c!=null){ui.svcol=ui.svcol===c?"":c;renderSaved();return}
-  var k=b.getAttribute("data-svmeta");if(k){var f=b.closest("form"),ci=f.querySelector(".sv-col");metaPut(k,{note:f.querySelector("textarea").value,tags:f.querySelector("input").value.split(","),col:ci?ci.value:""});renderSaved();return}
-  if(b.id==="svMd")exportMarkdown();
-});
-$("v-saved").addEventListener("submit",function(e){e.preventDefault()});
-function exportMarkdown(){
-  var ma=metaAll(),L=["# The DoP Gazette: saved stories","","Exported "+new Date().toISOString().slice(0,10)+" · "+plural(saved.length,"item","items"),""];
-  saved.forEach(function(s){var m=ma[s.kind+":"+s.id]||{},u=safeUrl(s.u),t=(s.te||s.t||"").replace(/[\[\]]/g,"");L.push("- "+(u?"["+t+"]("+u+")":t)+(s.s?" · "+s.s:"")+(s.p?" · "+String(s.p).slice(0,10):""));if(m.col)L.push("  - Collection: "+m.col);if(m.tags&&m.tags.length)L.push("  - Tags: "+m.tags.join(", "));if(m.note)L.push("  - Note: "+m.note.replace(/\s*\n\s*/g," "))});
-  var blob=new Blob([L.join("\n")+"\n"],{type:"text/markdown"}),a=document.createElement("a");
-  a.href=URL.createObjectURL(blob);a.download="dop-gazette-saved-"+dayKey(Date.now())+".md";document.body.appendChild(a);a.click();
-  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000);
-}
 // Reader: text size, page colour, progress bar, J / K / S / Esc
 $("v-read").addEventListener("click",function(e){var b=e.target.closest("button[data-rfs],button[data-rth]");if(!b)return;if(b.hasAttribute("data-rfs"))rdSet("fs",+b.getAttribute("data-rfs"));else rdSet("th",b.getAttribute("data-rth"))});
 window.addEventListener("scroll",function(){if(ui.r.v==="read")rdProgress()},{passive:true});
@@ -165,7 +148,6 @@ document.addEventListener("keydown",function(e){
   var tg=e.target&&e.target.tagName;if(tg==="INPUT"||tg==="TEXTAREA"||tg==="SELECT"||(e.target&&e.target.isContentEditable))return;
   if(e.key==="j"){e.preventDefault();rdStep(1)}
   else if(e.key==="k"){e.preventDefault();rdStep(-1)}
-  else if(e.key==="s"){var sb=document.querySelector("#readBox .actions [data-save]");if(sb){e.preventDefault();sb.click()}}
   else if(e.key==="Escape"){e.preventDefault();if(history.length>1)history.back();else location.hash=G.prevHash||"home"}
 });
 // DoP page: All / Articles / Videos / Podcasts
@@ -174,7 +156,6 @@ document.addEventListener("click",function(e){var b=e.target.closest&&e.target.c
 // Home: latest wire filter (All / Cinematography / Film news)
 $("wireFilt").addEventListener("click",function(e){var b=e.target.closest("button[data-wf],button[data-ws],button[data-unread]");if(!b)return;if(b.hasAttribute("data-unread"))ui.unread=!ui.unread;else if(b.hasAttribute("data-wf"))ui.wf=b.getAttribute("data-wf");else ui.ws=b.getAttribute("data-ws");ui.lim=PAGE;renderHome()});
 $("wireTabs").addEventListener("click",function(e){var b=e.target.closest("button[data-wire]");if(!b)return;ui.wire=b.getAttribute("data-wire");ui.lim=PAGE;renderHome()});
-$("trendFilters").addEventListener("click",function(e){var b=e.target.closest("button[data-trend]");if(!b)return;var v=b.getAttribute("data-trend");if(ui.trend===v)return;ui.trend=v;ui.lim=PAGE;renderHome()});
 // Home: more stories, then older days from the archive
 $("homeMore").addEventListener("click",function(){
   // the entries on screen (one wire, video series folded: ui.homeN from renderHome); more of them first, then older days
@@ -201,12 +182,6 @@ document.addEventListener("click",function(e){
     else{G.rdShowOrig=!G.rdShowOrig;var r=rdMem[x.id];if(r&&r.hen)rdShowTr(x,r)}
     return;
   }
-  var b=e.target.closest("button[data-save]");if(!b)return;
-  var v=b.getAttribute("data-save"),i=v.indexOf(":"),kind=v.slice(0,i),id=v.slice(i+1);
-  var on=toggleSave(kind,id);
-  document.querySelectorAll('button[data-save="'+CSS.escape(v)+'"]').forEach(function(x){x.setAttribute("aria-pressed",String(on));x.textContent=x.classList.contains("rl-sv")?(on?"★":"☆"):(on?"★ Saved":"☆ Save")});
-  if(ui.r.v==="saved")renderSaved();
-  renderNav();// the count on Saved
 });
 document.addEventListener("toggle",function(e){
   var d=e.target;if(!d||d.tagName!=="DETAILS")return;
@@ -264,40 +239,6 @@ if("serviceWorker" in navigator&&((location.protocol==="https:"&&location.hostna
 }
 $("errRetry").addEventListener("click",function(){var b=$("errRetry");b.disabled=true;b.textContent="Retrying…";loadAll().then(function(){b.disabled=false;b.textContent="Retry"})});
 if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",function(e){var m=e.data||{};if(m.type==="data-updated"&&loaded&&D.fidx&&m.at&&m.at!==D.fidx.updatedAt)offerUpdate(null)});
-// Award alerts: a browser notification when nominations, a line-up or the winners of a festival or awards body are
-// announced (data/award-alerts.json). The page notifies while it is open (checked every five minutes, also in a
-// background tab); an installed app on Chrome/Edge also checks in the background (periodic sync in sw.js). The
-// announcements already notified are kept in the "dg-alerts" cache, shared with the service worker.
-var AL_ON="dopGazette.awardAlerts",AL_SEEN="dopGazette.awardAlertsSeen";
-function alOn(){try{return localStorage.getItem(AL_ON)==="1"&&window.Notification&&Notification.permission==="granted"}catch(e){return false}}
-function alSeen(){try{return JSON.parse(localStorage.getItem(AL_SEEN)||"[]")}catch(e){return[]}}
-function alStore(seen){seen=seen.slice(-200);try{localStorage.setItem(AL_SEEN,JSON.stringify(seen))}catch(e){}
-  if(window.caches)caches.open("dg-alerts").then(function(c){return Promise.all([c.put("seen",new Response(JSON.stringify(seen))),c.put("on",new Response(alOn()?"1":"0"))])}).catch(function(){})}
-function alShow(){var b=$("alertBtn");if(!b)return;if(!window.Notification){b.hidden=true;return}b.hidden=false;var on=alOn();b.textContent="Alerts: "+(on?"on":"off");b.setAttribute("aria-pressed",String(on));b.setAttribute("aria-label","Award alerts: "+(on?"on":"off"));b.title=on?"You get a notification when nominations or winners are announced. Tap to turn off.":"Get a notification when nominations, line-ups or winners are announced"}
-function alNotify(v){
-  if(!alOn())return;
-  var seen=alSeen(),now=Date.now(),fresh=((v&&v.alerts)||[]).filter(function(a){return seen.indexOf(a.key)<0&&now-Date.parse(a.last)<24*36e5&&a.stories&&a.stories.length});
-  if(!fresh.length)return;
-  fresh.forEach(function(a){
-    var s=a.stories[0],o={body:s.t+(s.s?" · "+s.s:""),tag:a.key,icon:"icons/icon-192.png",data:{url:"#read-"+s.id}};
-    var shown=navigator.serviceWorker&&navigator.serviceWorker.controller?navigator.serviceWorker.ready.then(function(r){return r.showNotification(a.label,o)}):Promise.reject();
-    shown.catch(function(){try{var n=new Notification(a.label,o);n.onclick=function(){window.focus();location.hash=o.data.url;n.close()}}catch(e){}});
-    seen.push(a.key);
-  });
-  alStore(seen);
-}
-G.onAlerts=alNotify;
-function alSync(on){if(!navigator.serviceWorker)return;navigator.serviceWorker.ready.then(function(r){if(!r.periodicSync)return;return on?r.periodicSync.register("dg-awards",{minInterval:36e5}):r.periodicSync.unregister("dg-awards")}).catch(function(){})}
-if($("alertBtn")){alShow();$("alertBtn").addEventListener("click",function(){
-  if(alOn()){try{localStorage.removeItem(AL_ON)}catch(e){}alStore(alSeen());alSync(false);alShow();toast("Award alerts off.");return}
-  Notification.requestPermission().then(function(p){
-    if(p!=="granted"){toast("Notifications are blocked for this site in the browser's settings.");alShow();return}
-    try{localStorage.setItem(AL_ON,"1")}catch(e){}
-    // What is already announced counts as seen: the next announcement notifies
-    var seen=alSeen();((D.alerts&&D.alerts.alerts)||[]).forEach(function(a){if(seen.indexOf(a.key)<0)seen.push(a.key)});alStore(seen);
-    alSync(true);alShow();toast("Award alerts on: nominations, line-ups and winners, as they are announced.");
-  });
-})}
 if($("uRefresh"))$("uRefresh").addEventListener("click",function(){$("uRefresh").disabled=true;Promise.resolve(poll()).finally(function(){$("uRefresh").disabled=false})});
 // Sources: filter as you type, status chips
 if($("srcQ")){var srcT;$("srcQ").addEventListener("input",function(){clearTimeout(srcT);srcT=setTimeout(function(){ui.sq=$("srcQ").value;if(ui.r.v==="scope")renderScope()},150)});
@@ -330,63 +271,9 @@ document.addEventListener("click",function(e){if(e.target.closest&&e.target.clos
 document.addEventListener("click",function(e){
   if(e.target.closest&&e.target.closest("#wAw")){ui.waw=!ui.waw;ui.lim=PAGE;renderList(ui.r)}
 });
-// A reminder to export a backup when more than 5 stories were saved since the last backup (or since the reminder was
-// last dismissed): saved stories live only in this browser
-function remindBackup(){
-  var last=0,dis=0;
-  try{last=ts(localStorage.getItem(BK_EXPORTED_KEY)||"");dis=ts(localStorage.getItem(BK_REMIND_KEY)||"")}catch(e){last=Date.now()}
-  var since=Math.max(last,dis),n=saved.filter(function(s){return ts(s.savedAt)>since}).length;
-  var bar=$("bkRemind");
-  if(n<=5){if(bar)bar.remove();return}
-  if(!bar){
-    bar=document.createElement("div");bar.className="wrap";bar.id="bkRemind";
-    bar.innerHTML='<div class="remind" role="status"><span id="bkRemindTxt"></span><span class="remind-act"><button type="button" class="btn" id="bkRemindGo">Export backup</button><button type="button" class="linkbtn" id="bkRemindX">Dismiss</button></span></div>';
-    $("errWrap").after(bar);
-    $("bkRemindGo").addEventListener("click",function(){$("bkExport").click()});
-    $("bkRemindX").addEventListener("click",function(){try{localStorage.setItem(BK_REMIND_KEY,new Date().toISOString())}catch(err){}bar.remove()});
-  }
-  $("bkRemindTxt").textContent=last?n+" stories saved since your last backup ("+dmy(new Date(last))+"). Export a new one to keep them.":n+" saved stories are kept only in this browser. Export a backup to keep them.";
-}
-document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest(".save,[data-save]"))setTimeout(remindBackup,0)});
-$("bkExport").addEventListener("click",function(){
-  var data={app:"The DoP Gazette",version:BK_VERSION,exportedAt:new Date().toISOString(),saved:saved,savedMeta:metaAll(),followedDops:followed.slice(),podcastProgress:posAll(),readIds:readList().slice()};
-  var blob=new Blob([JSON.stringify(data,null,1)],{type:"application/json"}),a=document.createElement("a");
-  a.href=URL.createObjectURL(blob);a.download="dop-gazette-backup-"+dayKey(Date.now())+".json";document.body.appendChild(a);a.click();
-  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},1000);
-  try{localStorage.setItem(BK_EXPORTED_KEY,data.exportedAt)}catch(e){}
-  remindBackup();
-  bkMsg("Backup saved: "+plural(saved.length,"story","stories")+", "+plural(followed.length,"followed cinematographer","followed cinematographers")+", "+plural(Object.keys(data.podcastProgress).length,"podcast position","podcast positions")+".");
-});
-$("bkFile").addEventListener("change",function(e){
-  var f=e.target.files&&e.target.files[0];e.target.value="";if(!f)return;
-  if(f.size>5e6){bkMsg("This file is too large to be a backup.",true);return}
-  f.text().then(function(txt){
-    var d;try{d=JSON.parse(txt)}catch(err){bkMsg("The file is not valid JSON, nothing was imported.",true);return}
-    var why=bkCheck(d);if(why){bkMsg(why+" Nothing was imported.",true);return}
-    var added=0,skipped=0;
-    d.saved.forEach(function(x){
-      if(!x||(x.kind!=="f"&&x.kind!=="a")||typeof x.id!=="string"||!x.id||x.id.length>40){skipped++;return}
-      if(isSaved(x.kind,x.id))return;
-      var clean={};Object.keys(x).forEach(function(k){var v=x[k];if(v==null||typeof v==="string"||typeof v==="number"||(Array.isArray(v)&&v.every(function(y){return typeof y==="string"})))clean[k]=v});
-      if(clean.u&&!safeUrl(clean.u))delete clean.u;if(clean.i&&!safeUrl(clean.i))delete clean.i;if(clean.au&&!safeUrl(clean.au))delete clean.au;
-      saved.push(clean);added++;
-    });
-    saved.sort(function(a,b){return ts(b.savedAt)-ts(a.savedAt)});storeSaved();
-    var pos=posAll(),pAdded=0;
-    Object.keys(d.podcastProgress||{}).forEach(function(id){var v=d.podcastProgress[id];if(!v||typeof v.t!=="number"||id.length>40)return;if(!pos[id]||(v.at||0)>(pos[id].at||0)){pos[id]={t:Math.max(0,Math.round(v.t)),d:Math.max(0,Math.round(+v.d||0)),r:+v.r>0&&+v.r<=3?+v.r:1,done:v.done?1:0,at:+v.at||Date.now()};pAdded++}});
-    try{localStorage.setItem(POS_KEY,JSON.stringify(pos))}catch(err){}
-    var fAdded=mergeFollowed(d.followedDops),mAdded=0,ma=metaAll();mergeRead(d.readIds);
-    // Notes and tags: added where this device has none for that item (nothing here is overwritten)
-    Object.keys(d.savedMeta||{}).forEach(function(k){if(!/^[fa]:[\w-]{1,40}$/.test(k)||ma[k])return;var c=metaClean(d.savedMeta[k]);if(c){ma[k]=c;mAdded++}});
-    if(mAdded)try{localStorage.setItem(META_KEY,JSON.stringify(ma))}catch(err){}
-    bkMsg("Imported "+plural(added,"story","stories")+", "+plural(fAdded,"followed cinematographer","followed cinematographers")+" and "+plural(pAdded,"podcast position","podcast positions")+(mAdded?", "+plural(mAdded,"note","notes"):"")+(skipped?" ("+skipped+" invalid entries skipped)":"")+".");
-    renderSaved();G.navSig="";renderNav();if(ui.r.v==="watch"||ui.r.v==="dop")renderList(ui.r);
-  },function(){bkMsg("The file could not be read.",true)});
-});
 plRestore();
 route(true);
 document.documentElement.classList.remove("js-boot");
 loadAll();
-remindBackup();
 
 export { onChip, onSearch, tkEl };
