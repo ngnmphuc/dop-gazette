@@ -25,7 +25,7 @@ function duplicateKey(x, owners) {
   if (!x) return "";
   const rep = owners && owners[x.id] || x.dup;
   if (rep) return "cluster:" + rep;
-  if (x.cl && x.clv === 2) return "cluster:" + x.cl;
+  if (x.cl && x.clv === 2) return "cluster:" + String(x.cl).replace(/^c/, "");
   // Before the next gather/index run, catch exact repeated headlines from independent publishers.
   const title = normTitle(x);
   if (title.length >= 28 && title.split(" ").length >= 5) return "title:" + title;
