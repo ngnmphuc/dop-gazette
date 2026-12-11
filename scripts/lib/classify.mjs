@@ -441,6 +441,22 @@ const ROLE_SUBJECT = /\b(?:[Pp]roducers?|[Ee]xecutive [Pp]roducer|[Ee]ditors?|[C
 export const CORE_TERM = /cinematograph|director of photography|\bgaffer|anamorphic|\b(16|35|65|70) ?mm\b|\bimax\b|\barri\b|\balexa\b|panavision|\bkodak\b/i;
 const CINE_SIGNAL = /cinematograph|director of photography|\bd\.?o\.?p\.?\b|\bdp\b|\bgaffer|anamorphic|\b(8|16|35|65|70) ?mm\b|\bimax\b|\barri\b|\balexa\b|panavision|\bkodak\b|\bred (komodo|raptor|v-raptor|dsmc)|\bvenice 2?\b|\bcamera (operator|work|test|movement|department)\b|\b(shot|lensed|filmed) (on|with|in)\b|\blens(es|ing)?\b|\blighting\b|\bcolou?r (grade|grading|science)\b|\bvisual (language|style|look)\b|\bframing\b|\bcinema camera|\bfilm stock|\bnegative\b|steadicam|\bfocus pull|\bdolly\b|\bcrane shot|x-ocn|arriraw|\bbraw\b|prores raw|redcode|\b(asc|bsc|afc|csc|acs|aic|nsc|ssc)\b/i;
 export const NAME_CONTEXT = /cinematograph|\bd\.?o\.?p\.?\b|\bdp\b|director of photography|\b(asc|bsc|afc|csc|acs|aic|nsc|ssc)\b|shot by|lensed|camera|lighting|\b(16|35|65|70) ?mm\b|\bfilms?\b|cinema|movie|documentary|\b(look|shot|shoot|shooting|visuals?)\b|\b(on|talks|interview|discusses|honou?red|honou?rs|tribute|award|dies|dead|obituary|career|retrospective)\b|攝影|摄影|撮影|촬영|التصوير|fotograf|photograph|電影|电影|映画|영화|\bphim\b|pel[ií]cula|\bfilme?s?\b|cin[ée]ma|\bkino\b|фильм|кино|فيلم|سينما|hollywood|\boscars?\b|festival/i;
+
+const GAME_NEWS = /\\b(video games?|gaming|esports|playstation|xbox|nintendo|roblox|fortnite|minecraft|gameplay|game developers?|game studios?|game publishers?|gamers?|game of the year|best game|game awards?|bafta games?|gaming news|game industry|game longlist)\\b/i;
+const GAME_ACTION = /\\bgame (?:sets?|reveals?|announces?|launch(?:es|ed)?|releases?|release date|developer|studio)\\b/i;
+const GAME_AWARDS = /\\b(?:bafta )?game awards?\\b/i;
+const GAME_ADAPTATION = /\\b(adaptations?|adapted|based on|inspired by)\\b/i;
+const SCREEN_PROJECT = /\\b(film|movie|series|television|tv|season \\d+|episodes?|showrunner|scripted series|streaming series)\\b/i;
+function gameNews(text, allowScreenAdaptations = false) {
+  const t = String(text || "");
+  if (!GAME_NEWS.test(t) && !GAME_ACTION.test(t)) return false;
+  if (allowScreenAdaptations && ((GAME_ADAPTATION.test(t) && SCREEN_PROJECT.test(t)) || (GAME_AWARDS.test(t) && SCREEN_PROJECT.test(t)))) return false;
+  return true;
+}
+// Photo/railway and other still-photography stories can use the same translated phrase as a cinematographer credit.
+const NONFILM_PHOTO = /\\b(photographer|photography|photo exhibition|photographic exhibition|photography exhibition|photobook|street photography|railway exhibition|locomotives?)\\b|\\bautor(?:ka)? zdjęć\\b/iu;
+const PHOTO_CONTEXT = /\\b(exhibition|gallery|museum|railway|locomotive|street|wildlife|photo album)\\b/i;
+
 const HARD = [
   ["politics", /\b(trump|white house|senate|congress|election|national forest|executive order|tariffs?|governor)\b/i],
   ["mainstream entertainment", /\bto star (as|in)\b|\bcast in\b|\bjoins? (the )?cast\b|\bsitcom\b|hannah montana|taylor swift|women in entertainment|red carpet|\bnew to streaming\b|\bwhat to watch\b|\bwhere to (stream|watch)\b|ending explained|weekend box office|box office gross|\bacting debut\b|\bto headline\b/i],
@@ -461,6 +477,12 @@ export function screen(story) {
   const title = String(story.title || ""), lede = String(story.desc || "").slice(0, 320), trust = story.trust || "";
   const names = story.names || [];
   const core = CORE_TERM.test(title);
+  // Explicit game-industry stories must not bypass the gate just because they came from a trusted outlet/channel.
+  // A game-to-film/TV adaptation may belong in Film News, but it only enters the cinematography stream with a
+  // genuine craft signal in the headline or lede.
+  if (gameNews(title) && !CINE_SIGNAL.test(title + " " + lede)) return { ok: false, why: "gaming or esports" };
+  // Ambiguous Polish photo-credit wording needs film/camera context when the headline is clearly about a photo exhibit.
+  if (NONFILM_PHOTO.test(title) && PHOTO_CONTEXT.test(title + " " + lede) && !CINE_SIGNAL.test(title + " " + lede)) return { ok: false, why: "still photography, not film" };
   for (const [why, re] of HARD) {
     if (!re.test(title) || core) continue;
     if (trust === "core" && !ALWAYS.has(why)) continue;
@@ -579,7 +601,8 @@ export function filmGate(x) {
   if (FG_LIST.test(title)) return { ok: false, why: "click list" };
   if (dbPage(title, dom)) return { ok: false, why: "database or gallery page" };
   if (PROMO.test(title)) return { ok: false, why: "promotion" };
-  if (/\(gaming news roundup\)/i.test(title) || (GAMES.test(title) && !/\b(adaptation|adapted|based on|film|movie|series adaptation)\b/i.test(title))) return { ok: false, why: "games or consumer" };
+  // Game-industry news is out of Film News; real adaptations and scripted-screen stories announced at game awards stay.
+  if (gameNews(title, true) || /\\(gaming news roundup\\)/i.test(title)) return { ok: false, why: "games or consumer" };
   const musicRelease = /\b(album|single|tour|concert|songwriter|rapper|singer|record label|arena tour|headlining tour)\b/i.test(title);
   if (MUSIC.test(title) && !(strong || (musicContext && !musicRelease))) return { ok: false, why: "music" };
   if (POLITICS.test(title) && !strong) return { ok: false, why: "politics" };
