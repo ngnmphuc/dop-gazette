@@ -18,10 +18,25 @@ const story = (id, day, extra = {}) => ({ id, t: "Story " + id, u: "https://exam
 const write = (day, list) => fs.writeFileSync(path.join(tmp, "data/feed/days", day + ".json"), JSON.stringify(list));
 write("2026-10-30", [story("f0000000001", "2026-10-30", { n: ["Roger Deakins"], t: "Roger Deakins on lighting a night exterior" }), story("f0000000002", "2026-10-30"), story("f0000000006", "2026-10-30", { t: "BAFTA Game Awards 2027 longlist: full list of categories", f: "yt-teamdeakins", v: "yt", s: "Team Deakins", d: "youtube.com" })]);
 write("2026-10-31", [story("f0000000003", "2026-10-31", { n: ["Ari Wegner"], t: "Ari Wegner on cinematography and lighting" }), story("f0000000001", "2026-10-31", { n: ["Roger Deakins"] })]);
-write("2026-11-01", [story("f0000000004", "2026-11-01", { n: ["Roger Deakins", "Ari Wegner"], tg: ["lens"] })]);
+
+const duplicateAt = new Date(Date.now() - 45 * 60_000).toISOString();
+const duplicateA = story("f0000000007", "2026-11-01", { t: "The Odyssey leads 2027 Golden Globe nominations with nine", s: "Variety", d: "variety.com", p: duplicateAt, at: duplicateAt });
+const duplicateB = story("f0000000008", "2026-11-01", { t: "The Odyssey leads 2027 Golden Globe nominations with nine", s: "Deadline", d: "deadline.com", p: duplicateAt, at: duplicateAt });
+write("2026-11-01", [story("f0000000004", "2026-11-01", { n: ["Roger Deakins", "Ari Wegner"], tg: ["lens"] }), duplicateA, duplicateB]);
+fs.mkdirSync(path.join(tmp, "data/feed"), { recursive: true });
+fs.writeFileSync(path.join(tmp, "data/feed/latest.json"), JSON.stringify([duplicateA, duplicateB]));
+
 run("--full"); const A = snap();
 run(); const B = snap();
 check(same(A, B) === "", "nothing changed: incremental = full " + same(A, B));
+
+const dupIndex = JSON.parse(A["data/feed/search/2026-11.json"]);
+const dupA = dupIndex.find((e) => e.id === "f0000000007");
+const dupB = dupIndex.find((e) => e.id === "f0000000008");
+check(dupA?.dup && dupA.dup === dupB?.dup && [dupA.id, dupB.id].includes(dupA.dup), "Search index assigns the same canonical duplicate key to both publisher copies");
+const duplicateMap = JSON.parse(A["data/feed/offfront.json"]).duplicates || {};
+check((duplicateMap.f0000000007 === "f0000000008") || (duplicateMap.f0000000008 === "f0000000007"), "offfront duplicate map records the representative and hidden copy");
+
 
 const octSearch = JSON.parse(A["data/feed/search/2026-10.json"]);
 check(octSearch.find((e) => e.id === "f0000000006")?.off === "gaming or esports", "older archive: gaming story from a core YouTube source is screened");
