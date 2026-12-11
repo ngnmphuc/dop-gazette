@@ -95,9 +95,9 @@ const srv = http.createServer((q, s) => {
   if (u.startsWith("/product/9780571400836")) return html(fabPage(false));
   if (u.startsWith("/books/v1/volumes")) {
     const q = new URL(u, "http://x").searchParams.get("q") || ""; gq.push(q);
-    if (q === 'inauthor:"Roger Deakins"') return json({ items: [gv("Byways", ["Roger A. Deakins"], "Damiani", "2021-10-12", "9788862087896"), gv("Roger Deakins Coloring Book", ["Roger Deakins"], "Independently published", "2026-05-01", null)] });
+    if (q === 'inauthor:"Roger Deakins"') return json({ items: [gv("Byways", ["Roger A. Deakins"], "Damiani", "2021-10-12", "9788862087896", { categories: ["Photography"] }), gv("Analysis of the Cognitive Interview", ["Roger B. Deakins"], "Oxford University Press", "2015", "9780199957750"), gv("Roger Deakins Coloring Book", ["Roger Deakins"], "Independently published", "2026-05-01", null)] });
     if (q === 'intitle:"Roger Deakins"') return json({ items: [gv("The Cinematography of Roger Deakins", ["A. Scholar"], "Routledge", "2027-02", "9781032000015"), gv("Roger Deakins Fan Quiz", ["Someone"], "Self", "2026", null)] });
-    if (q === 'inauthor:"Ben Davis"') return json({ items: [gv("Ledger Basics for Small Business", ["Ben Davis"], "Self Published", "2026-03", "9781234567897"), gv("Frames: A Life in Pictures", ["Ben Davis"], "Unknown Press", "2026-09", "9780000000002")] });
+    if (q === 'inauthor:"Ben Davis"') return json({ items: [gv("Ledger Basics for Small Business", ["Ben Davis"], "Self Published", "2026-03", "9781234567897"), gv("Frames: A Life in Photographs", ["Ben Davis"], "Unknown Press", "2026-09", "9780000000002"), gv("Biology Revision Guide", ["Ben Davis"], "HarperCollins", "2026-02", "9780007000005")] });
     return json(/isbn:9780571397099/.test(decodeURIComponent(u)) ? { items: [{ volumeInfo: { title: "Suddenly Something Clicked", subtitle: "The Languages of Film Editing", authors: ["Walter Murch"], publisher: "Faber & Faber", publishedDate: "2027-01-14", pageCount: 320, industryIdentifiers: [{ type: "ISBN_13", identifier: "9780571397099" }], canonicalVolumeLink: "https://books.google.com/x" } }] } : { items: [] });
   }
   if (u.startsWith("/api/books")) return json({});
@@ -107,7 +107,8 @@ const srv = http.createServer((q, s) => {
       { key: "/works/OL1W", title: "Byways", author_name: ["Roger A. Deakins"], first_publish_year: 2021, publisher: ["Damiani"], cover_i: 11 },
       { key: "/works/OL2W", title: "Fishing Tales", author_name: ["Roger Deakins"], first_publish_year: 2019, publisher: ["Tiny Self Press"], subject: ["Fishing"] },
       { key: "/works/OL3W", title: "Light and Shadow: Photographs", author_name: ["Roger Deakins"], first_publish_year: 2018, publisher: ["Tiny Self Press"], subject: ["Photography"], cover_i: 12 },
-      { key: "/works/OL4W", title: "Seaside Pictures", author_name: ["Roger Deakins"], first_publish_year: 2017, publisher: ["Steidl"], cover_i: 13 },
+      { key: "/works/OL4W", title: "Seaside Pictures", author_name: ["Roger Deakins"], first_publish_year: 2017, publisher: ["Steidl"], subject: ["Photography, Artistic"], cover_i: 13 },
+      { key: "/works/OL6W", title: "Higher Biology Grade Booster", author_name: ["Roger Deakins"], first_publish_year: 2022, publisher: ["HarperCollins Publishers"] },
       { key: "/works/OL5W", title: "Deakins Coloring Book", author_name: ["Roger Deakins"], first_publish_year: 2020, publisher: ["Steidl"] }] });
     return json({ docs: [] });
   }
@@ -148,11 +149,11 @@ ok(imp && imp.isbn13 === "9788862088664" && imp.shelf === "upcoming" && imp.publ
 ok(!by("Runway Portraits") && !by("Summer Streets") && by("Behind the Frame") && by("Behind the Frame").shelf === "published" && src("damiani").status === "ok", "Damiani gate: a fashion book and a passing mention of cinema left out; a film-stills book kept");
 ok(!by("Moonlight Screenplay Book") && /screenplay editions left out/.test(r.out), "screenplay editions left out of the catalogue");
 const byw = by("Byways"), cin = by("The Cinematography of Roger Deakins");
-ok(byw && byw.matchedDops[0] === "Roger Deakins" && byw.authors[0] === "Roger A. Deakins" && cin && cin.matchedDops[0] === "Roger Deakins" && !by("Roger Deakins Coloring Book") && !by("Roger Deakins Fan Quiz"), "author sweep: a book by a distinctive name kept (any publisher); a monograph about the DoP kept; spam left out");
-ok(!by("Ledger Basics for Small Business") && by("Frames: A Life in Pictures") && by("Frames: A Life in Pictures").matchedDops[0] === "Ben Davis", "namesake guard: a common name needs a reputable publisher or a visual / memoir signal");
+ok(byw && byw.matchedDops[0] === "Roger Deakins" && byw.authors[0] === "Roger A. Deakins" && cin && cin.matchedDops[0] === "Roger Deakins" && !by("Roger Deakins Coloring Book") && !by("Roger Deakins Fan Quiz") && !by("Analysis of the Cognitive Interview"), "author sweep: a distinctive name's book with a visual signal kept (any publisher); a namesake's unrelated book, spam out; a monograph about the DoP kept");
+ok(!by("Ledger Basics for Small Business") && !by("Biology Revision Guide") && by("Frames: A Life in Photographs") && by("Frames: A Life in Photographs").matchedDops[0] === "Ben Davis", "namesake guard: a common name needs a film or photography signal (a reputable publisher alone is not enough)");
 ok(gq.includes('inauthor:"Roger Deakins"') && gq.every((q) => !/subject:/.test(q)) && !gq.includes('intitle:"Ben Davis"'), "sweep queries: inauthor without subject; no intitle query for a common name");
 ok(j.meta.dopBooksCount >= 4 && j.meta.rosterSize > 150 && j.meta.dopsScanned >= 2 && j.books.filter((b) => b.matchedDops.length).length === j.meta.dopBooksCount, "meta: DoP books, roster size, names scanned");
-ok(!by("Fishing Tales") && by("Light and Shadow: Photographs") && by("Seaside Pictures") && !by("Deakins Coloring Book") && by("Light and Shadow: Photographs").matchedDops[0] === "Roger Deakins" && by("Light and Shadow: Photographs").isbn13 === null && src("open-library-dops").status === "ok", "Open Library author sweep: a book needs a visual signal or a reputable publisher; spam out; no ISBN taken from a work");
+ok(!by("Fishing Tales") && !by("Higher Biology Grade Booster") && by("Light and Shadow: Photographs") && by("Seaside Pictures") && !by("Deakins Coloring Book") && by("Light and Shadow: Photographs").matchedDops[0] === "Roger Deakins" && by("Light and Shadow: Photographs").isbn13 === null && src("open-library-dops").status === "ok", "Open Library author sweep: a book needs a film or photography signal (a reputable publisher alone is not enough); spam out; no ISBN taken from a work");
 ok(by("Light and Shadow: Photographs").coverUrl === null && by("Seaside Pictures").coverUrl === null && /cover/.test(r.out), "covers: one image (same bytes) on two different books is dropped from both");
 const st = JSON.parse(fs.readFileSync(path.join(root, "data/books-state.json"), "utf8"));
 ok(st.ol && st.ol["roger-deakins"] && st.dops["roger-deakins"] && st.dops["ben-davis"] && st.dops["roger-deakins"].lastCheckedAt === "2026-12-11T05:00:00.000Z", "books-state.json: lastCheckedAt per cinematographer");
@@ -160,6 +161,7 @@ gq.length = 0;
 await run();
 ok(!gq.includes('inauthor:"Roger Deakins"') && !gq.includes('inauthor:"Ben Davis"') && gq.some((q) => /^inauthor:/.test(q)), "next run: Watchlist names checked within 14 days are skipped; the roster batch moves on");
 j = read();
+ok(by("Byways") && by("Byways").matchedDops.includes("Roger Deakins") && by("Frames: A Life in Photographs") && by("Light and Shadow: Photographs") && by("The Cinematography of Roger Deakins"), "next run: what the sweeps found for names not searched again is kept (state.found)");
 blockAll = true;
 const before = fs.readFileSync(path.join(root, "data/books.json"), "utf8");
 r = await run();

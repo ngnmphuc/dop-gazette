@@ -14,7 +14,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { fromShopify, fromProductPage, productLinks, rssItems, fromGoogle, sameBook, dedupe, mergeInto, pressFor, finalize, whitelisted, PUBLISHER_WHITELIST, isbn13, parseDate, titleKey, surname, https, slugify, damianiDetails, stripTags, isScreenplay, lowContent, reputable, VISUAL_SIGNAL } from "./lib/book-utils.mjs";
+import { fromShopify, fromProductPage, productLinks, rssItems, fromGoogle, sameBook, dedupe, mergeInto, pressFor, finalize, whitelisted, PUBLISHER_WHITELIST, isbn13, parseDate, titleKey, surname, https, slugify, damianiDetails, stripTags, isScreenplay, lowContent, reputable, VISUAL_SIGNAL, FILM_SIGNAL } from "./lib/book-utils.mjs";
 import { buildRoster, dopOfAuthor, dopsInText, textWords, byDop } from "./lib/dop-names.mjs";
 import { validateBooks } from "./validate-books.mjs";
 
@@ -193,11 +193,24 @@ async function googleDiscovery() {
 // (monographs and interview books about a cinematographer). data/books-state.json keeps lastCheckedAt per name; a
 // name whose query failed (quota) is not marked and comes back first next time.
 const ABOUT = /conversations? with|cinematography of|the films of|master of light|visual style|cinematographer|interviews?|photographs|the art of|the work of|the camera|a life|in (his|her|their) own words|monograph|light/i;
+// What a sweep found for a name is kept in the state (state.found[source][slug], the fields a book needs) and comes
+// back in the runs that do not search that name again; the accept rules run again on it each time
+const keepFound = (b) => ({ title: b.title, subtitle: b.subtitle || null, authors: b.authors || [], publisher: b.publisher || null, publishDate: b.publishDate || null, preorder: !!b.preorder, isbn13: b.isbn13 || null, description: b.description ? String(b.description).slice(0, 700) : null, pageCount: b.pageCount || null, coverUrl: b.coverUrl || null, categories: (b.categories || []).slice(0, 12), links: b.links || [], sources: b.sources || [], matchedDops: b.matchedDops || [], about: !!b.about });
+function carryFound(state, src, roster, checked, accept) {
+  const out = [], F = ((state.found = state.found || {})[src] = state.found[src] || {});
+  for (const d of roster) if (!checked.has(d.id)) for (const b of F[d.id] || []) if (accept(d, b)) out.push({ ...b, hint: [] });
+  for (const k of Object.keys(F)) if (!roster.some((d) => d.id === k)) delete F[k];
+  return out;
+}
 const SWEEP_MAX = +(opt("--sweep") || process.env.BOOKS_SWEEP_MAX || 260), BATCH = 50, DUE_MS = 14 * 864e5;
+// Namesake guard (11 Dec 2026, after the first Open Library sweep let in namesakes' biology guides and philosophy):
+// a distinctive name needs a visual / cinema / photography / memoir signal somewhere in the record; a name other
+// authors share needs a film or photography signal (a reputable publisher alone is not enough)
+function aboutAccept(d, b) { return !!dopsInText([d], [b.title, b.subtitle].join(" ")).length && ABOUT.test([b.title, b.subtitle, (b.categories || []).join(" ")].join(" ")) && !lowContent(b) && !isScreenplay(b); }
 function sweepAccept(dop, b) {
   if (!b || !b.title || lowContent(b) || isScreenplay(b)) return false;
-  if (!dop.common) return true;
-  return reputable(b.publisher) || VISUAL_SIGNAL.test([b.title, b.subtitle, (b.categories || []).join(" "), (b.description || "").slice(0, 400)].join(" "));
+  const text = [b.title, b.subtitle, (b.categories || []).join(" "), (b.description || "").slice(0, 500)].join(" ");
+  return dop.common ? FILM_SIGNAL.test(text) : VISUAL_SIGNAL.test(text) || FILM_SIGNAL.test(text);
 }
 async function authorSweep(roster, state) {
   const out = [];
@@ -207,7 +220,7 @@ async function authorSweep(roster, state) {
   const master = roster.filter((d) => !d.watch);
   const start = (state.cursor || 0) % Math.max(1, master.length);
   const batch = [...master.slice(start), ...master.slice(0, start)].slice(0, BATCH);
-  let req = 0, scanned = 0, found = 0, failedAt = null;
+  let req = 0, scanned = 0, found = 0, failedAt = null; const checked = new Set(), F = ((state.found = state.found || {}).gb = state.found.gb || {});
   for (const d of [...due, ...batch]) {
     const need = d.common ? 1 : 2;
     if (req + need > SWEEP_MAX || gFail >= 3) { failedAt = failedAt || (gFail >= 3 ? "quota" : "budget"); break; }
@@ -216,32 +229,40 @@ async function authorSweep(roster, state) {
     let aboutL = [];
     if (!d.common && byL) { aboutL = (await google(`intitle:"${d.name}"`, 10)) || []; req++; }
     if (!byL || gFail > before) { dbg("sweep", d.name, "failed"); continue; }
-    scanned++;
+    scanned++; checked.add(d.id); F[d.id] = [];
     for (const b of byL) {
       if (!(b.authors || []).some((a) => dopOfAuthor([d], a))) continue; // a namesake spelled differently, or an editor
       if (!sweepAccept(d, b)) { dbg("sweep", d.name, "left out:", b.title, "|", b.publisher); continue; }
-      b.matchedDops = [d.name]; b.sources = ["google-books"]; out.push(b); found++;
+      b.matchedDops = [d.name]; b.sources = ["google-books"]; out.push(b); F[d.id].push(keepFound(b)); found++;
     }
     for (const b of aboutL) {
-      if (!dopsInText([d], [b.title, b.subtitle].join(" ")).length || !ABOUT.test([b.title, b.subtitle, (b.categories || []).join(" ")].join(" ")) || lowContent(b) || isScreenplay(b)) continue;
-      b.matchedDops = [d.name]; b.sources = ["google-books"]; out.push(b); found++;
+      if (!aboutAccept(d, b)) continue;
+      b.matchedDops = [d.name]; b.sources = ["google-books"]; b.about = true; out.push(b); F[d.id].push(keepFound(b)); found++;
     }
     state.dops[d.id] = { lastCheckedAt: new Date(NOW).toISOString(), found: byL.length + aboutL.length };
     if (!d.watch) state.cursor = (master.indexOf(d) + 1) % Math.max(1, master.length);
   }
+  const kept = carryFound(state, "gb", roster, checked, (d, b) => (b.about ? aboutAccept(d, b) : sweepAccept(d, b)));
+  out.push(...kept);
   status("google-books-dops", "Google Books (cinematographer authors)", gFail && !scanned ? "error" : failedAt === "quota" ? "degraded" : "ok", found,
-    `${scanned} of ${roster.length} cinematographers checked this run (${due.length} Watchlist names due, ${batch.length} of the roster's batch), ${req} requests${failedAt === "quota" ? `, stopped: ${gLast}` : failedAt === "budget" ? ", the rest next run (request budget)" : ""}`);
+    `${scanned} of ${roster.length} cinematographers checked this run (${due.length} Watchlist names due, ${batch.length} of the roster's batch; ${kept.length} books kept from earlier runs), ${req} requests${failedAt === "quota" ? `, stopped: ${gLast}` : failedAt === "budget" ? ", the rest next run (request budget)" : ""}`);
   return { out, scanned };
 }
 
 // ---------- Layer 2c: Open Library author sweep (no quota) ----------
 // Every cinematographer of the roster, oldest check first, at most OL_MAX requests a run (about 1 a second), each
-// name again after 14 days (state.ol). Open Library matches author names loosely, so every book also needs a
-// cinema / photography / visual / memoir signal in its title or subjects, or a reputable publisher; no ISBN is
-// taken from a work (its editions' ISBNs differ), only the title, the first year, the work's cover and its page.
+// name again after 14 days (state.ol). Open Library matches author names loosely and has no descriptions, so every
+// book needs a film or photography signal in its title or subjects (FILM_SIGNAL; the first run, which also took a
+// reputable publisher, let in namesakes' textbooks); no ISBN is taken from a work (its editions' ISBNs differ),
+// only the title, the first year, the work's cover and its page.
 const OL_MAX = +(process.env.BOOKS_OL_MAX || 220);
 async function olAuthorSweep(roster, state) {
   const out = []; state.ol = state.ol || {};
+  // Version 2 of the Open Library rules (film / photography signal for every book): names checked under the first
+  // rules are searched again, since what they found was not kept
+  if (state.olV !== 2) { state.ol = {}; state.olV = 2; }
+  const checked = new Set(), F = ((state.found = state.found || {}).ol = state.found.ol || {});
+  const olAccept = (d, b) => !!b.title && !lowContent(b) && !isScreenplay(b) && FILM_SIGNAL.test([b.title, b.subtitle, (b.categories || []).join(" ")].join(" "));
   const seen = (d) => Date.parse(state.ol[d.id] || 0) || 0;
   const due = roster.filter((d) => NOW - seen(d) > DUE_MS).sort((a, b) => (b.watch - a.watch) || seen(a) - seen(b)).slice(0, OL_MAX);
   let scanned = 0, fail = 0, found = 0;
@@ -251,16 +272,17 @@ async function olAuthorSweep(roster, state) {
     let j;
     try { j = await get(`${base("open-library", "https://openlibrary.org")}/search.json?author=${encodeURIComponent('"' + d.name + '"')}&sort=new&limit=25&fields=key,title,subtitle,author_name,first_publish_year,publisher,subject,cover_i,number_of_pages_median`, { json: true, timeout: 25000 }); }
     catch (e) { fail++; dbg("ol sweep", d.name, e.message); continue; }
-    scanned++; state.ol[d.id] = new Date(NOW).toISOString();
+    scanned++; state.ol[d.id] = new Date(NOW).toISOString(); checked.add(d.id); F[d.id] = [];
     for (const w of j.docs || []) {
       if (!(w.author_name || []).some((a) => dopOfAuthor([d], a))) continue;
       const b = { title: w.title, subtitle: w.subtitle || null, authors: w.author_name.slice(0, 6), publisher: (w.publisher || []).find(reputable) || null, publishDate: w.first_publish_year ? String(w.first_publish_year) : null, preorder: false, isbn13: null, description: null, pageCount: w.number_of_pages_median || null, coverUrl: w.cover_i ? `https://covers.openlibrary.org/b/id/${w.cover_i}-L.jpg` : null, categories: (w.subject || []).slice(0, 12), links: [{ label: "Open Library", url: `https://openlibrary.org${w.key}` }], sources: ["open-library"], hint: [] };
-      if (!b.title || lowContent(b) || isScreenplay(b)) continue;
-      if (!b.publisher && !VISUAL_SIGNAL.test([b.title, b.subtitle, b.categories.join(" ")].join(" "))) { dbg("ol sweep", d.name, "left out:", b.title); continue; }
-      b.matchedDops = [d.name]; out.push(b); found++;
+      if (!olAccept(d, b)) { dbg("ol sweep", d.name, "left out:", b.title); continue; }
+      b.matchedDops = [d.name]; out.push(b); F[d.id].push(keepFound(b)); found++;
     }
   }
-  status("open-library-dops", "Open Library (cinematographer authors)", fail && !scanned ? "error" : fail ? "degraded" : "ok", found, `${scanned} of ${roster.length} cinematographers searched this run (${due.length} due)${fail ? `, ${fail} failed` : ""}`);
+  const kept = carryFound(state, "ol", roster, checked, olAccept);
+  out.push(...kept);
+  status("open-library-dops", "Open Library (cinematographer authors)", fail && !scanned ? "error" : fail ? "degraded" : "ok", found, `${scanned} of ${roster.length} cinematographers searched this run (${due.length} due; ${kept.length} books kept from earlier runs)${fail ? `, ${fail} failed` : ""}`);
   return { out, scanned };
 }
 
@@ -455,6 +477,6 @@ fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT + ".tmp", JSON.stringify(out));
 fs.renameSync(OUT + ".tmp", OUT);
 // The author cursor is saved only with a catalogue that was written
-fs.writeFileSync(STATE_F + ".tmp", JSON.stringify({ v: 1, updatedAt: new Date(NOW).toISOString(), cursor: state.cursor || 0, dops: state.dops, ol: state.ol || {} }));
+fs.writeFileSync(STATE_F + ".tmp", JSON.stringify({ v: 1, updatedAt: new Date(NOW).toISOString(), cursor: state.cursor || 0, dops: state.dops, ol: state.ol || {}, olV: state.olV || 0, found: state.found || {} }));
 fs.renameSync(STATE_F + ".tmp", STATE_F);
 log("Written " + path.relative(ROOT, OUT));

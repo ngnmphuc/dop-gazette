@@ -133,6 +133,9 @@ export function lowContent(b) {
   if (b.pageCount && b.pageCount < 24) return true;
   return false;
 }
+// A film or photography signal (stricter): what a book by a name other authors share must show (11 Dec 2026: a
+// reputable publisher alone let in biology revision guides, political philosophy and art criticism by namesakes)
+export const FILM_SIGNAL = /cinema|cinemat|kinemat|\bfilms?\b|filmmak|movies?\b|motion pictures?|camera|kamera|c[aá]mara|cam[eé]ra|kyamera|\blens(es)?\b|photograph|photo ?book|fotograf|hollywood|director of photography|cameraman|kameramann|screen ?play|documentar|\bstills?\b/i;
 // A cinema, photography, visual or memoir signal (the namesake guard for names other authors share)
 export const VISUAL_SIGNAL = /cinema|cinematograph|film|movie|camera|photograph|photo|pictures?\b|images?\b|light|visual|memoir|autobiograph|my life|a life\b|director|hollywood|screen|still|documentar|performing arts|art\b/i;
 
