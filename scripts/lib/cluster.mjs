@@ -1,82 +1,119 @@
-// Story clusters: stories of the last 72 hours from different outlets about the same thing. Two stories are linked
-// when their headlines share a quoted title (headlines quoting at most two titles) or three uncommon words; a
-// cluster is a seed story and its direct links (no chaining, so one broad story cannot merge unrelated ones).
-// Members of a cluster of 2+ stories get cl = "c" + the representative's id; the site lists them as "Related coverage".
-// Event words are matched as one meaning (dead/dies/obituary, wins/named/awarded, shoots/lensed/DP); two stories
-// naming the same person (or film) and the same event or quoted title are linked too, as are headlines with a
-// word overlap (Jaccard) of 0.5 or more. The best-tier story of a cluster carries cr: 1 (its representative).
-const STOP = new Set("the and for with from that this into over about after before their they them have has had will what when where which while your more most than then just into onto upon also film films movie movies series season episode new news first last year years says said review watch video interview trailer official exclusive update report reports here there best only how why who its it's his her him she he are was were been being out off all any can not but you our one two three".split(" "));
-// Craft words every cinematography headline shares: never enough to link two stories
-for (const w of "cinematographer cinematographers cinematography director directors camera cameras behind scenes interview shoots shooting shot shots lens lenses lighting visual visuals look looks".split(" ")) STOP.add(w);
-const norm = (s) => String(s || "").replace(/[đĐ]/g, "d").normalize("NFD").replace(/[̀-ͯ]/g, "").normalize("NFC").toLowerCase();
-// Event words with the same meaning count as one ("Dead" = "Dies at 90" = "obituary")
+// Near-duplicate stories: recent headlines from different original outlets that report the same item.
+// A cluster is deliberately conservative: same film/person is not enough. Headlines must be very similar, or
+// share a specific subject AND the same event (e.g. the same nominations announcement).
+// Members receive cl/clv=2; the best original carries cr=1. The client shows one representative and keeps the
+// other source links available as related coverage. Old/ambiguous clusters are cleared on every run.
+const STOP = new Set(("the and for with from that this into over about after before their they them have has had will what when where which while your more most than then just onto upon also first last year years says said review reviews watch video interview interviews trailer trailers official exclusive update report reports here there best only how why who its it's his her him she he are was were been being out off all any can not but you our one two three film films movie movies cinema cinematic cinematography cinematographer cinematographers director directors dp dop camera cameras series season episode episodes new news star stars actor actors actress actresses producer producers filmmaker filmmakers screenwriter screenwriters hollywood television tv project projects production feature features story stories scene scenes cast crew award awards awardswatch pictures picture image images photos photo premier premiere worldwide international related latest breaking today revealed reveals announced announces launch launches release released available talk talks talking spoke speaks said says shares explains explanation looks behind making made based nominated nomination nominations nominees nominator win wins won winner winners winning nominations").split(/\s+/));
+
+const norm = (s) => String(s || "").replace(/[đĐ]/g, "d").normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC").toLowerCase().replace(/[’‘]/g, "'");
 const EVENTS = [
-  ["~died", /^(dead|dies|died|death|passes|passed|obituary|obit|rip|mourns?)$/],
-  ["~won", /^(wins?|won|named|awarded|winners?|honou?red|honou?rs|takes)$/],
-  ["~shoot", /^(shoots|shot|lensed|lenses|lensing|cinematography|dp|dop|cinematographer)$/],
+  ["~death", /\b(dead|dies|died|death|passes|passed|obituary|obit|rip|mourns?)\b/i],
+  ["~nominations", /\b(nominations?|nominees?|nominated|longlist|shortlist|nods?)\b/i],
+  ["~win", /\b(wins?|won|winner|winners|winning|awarded|takes? home)\b/i],
+  ["~trailer", /\b(trailers?|teasers?|first[- ]look|first reactions?)\b/i],
+  ["~lineup", /\b(line[- ]?up|programme|program|selection|selected|official selection)\b/i],
+  ["~interview", /\b(interview|conversation|talks?|speaks?|discusses?|breaks? down| Q\s*&\s*A )\b/i],
+  ["~review", /\b(reviews?|critiques?|verdict)\b/i],
+  ["~shooting", /\b(shooting|filming|principal photography|cameras? roll|wraps? production)\b/i],
+  ["~deal", /\b(deal|pact|signs?|inks?|first[- ]look deal)\b/i],
+  ["~release", /\b(release date|released|premiere|opens? in theaters?|arrives? on|coming to theaters?)\b/i],
 ];
-const QUOTE = /[‘'"“]([^’'"”]{3,60})[’'"”]/g;
-const cleanQ = (q) => norm(q).replace(/[\s,.;:!?…-]+$/, "").trim();
-function sig(x) {
-  const title = x.te || x.t || "", t = norm(title), q = [], ev = new Set(), words = [];
-  for (const m of title.matchAll(QUOTE)) { const v = cleanQ(m[1]); if (v.length >= 3) q.push("q:" + v); }
-  for (const w of t.split(/[^\p{L}\p{N}]+/u)) {
-    if (!w) continue;
-    const e = EVENTS.find(([, re]) => re.test(w));
-    if (e) { ev.add(e[0]); continue; }
-    if (w.length > 3 && !STOP.has(w) && !/^\d+$/.test(w)) words.push(w);
+const QUOTE = /[‘'"“]([^’'"”]{3,70})[’'"”]/g;
+function signature(x) {
+  const title = String(x.te || x.t || "").trim(), t = norm(title);
+  const words = new Set(t.split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 3 && !STOP.has(w) && !/^\d+$/.test(w)));
+  const events = new Set(EVENTS.filter(([, re]) => re.test(title)).map(([k]) => k));
+  const quotes = new Set();
+  for (const m of title.matchAll(QUOTE)) {
+    const q = norm(m[1]).replace(/[\s,.;:!?…-]+$/u, "").trim();
+    if (q.length >= 4) quotes.add(q);
   }
-  // Names: the cinematographers the gatherer matched, and capitalised runs of 2–3 words in the headline
-  const ents = new Set((x.n || []).map((n) => norm(n)));
-  for (const m of title.matchAll(/(?:^|[^\p{L}])(\p{Lu}[\p{Ll}'’-]+(?:\s+\p{Lu}[\p{Ll}'’-]+){1,2})/gu)) ents.add(norm(m[1]));
-  // Chinese, Japanese and Korean headlines have no spaces between words: their characters in pairs (bigrams), to
-  // link near-identical headlines of two outlets (the same wire story)
-  const cj = new Set();
-  for (const run of (x.t || "").match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]{2,}/gu) || []) for (let i = 0; i + 1 < run.length; i++) cj.add(run.slice(i, i + 2));
-  return { q: [...new Set(q)], w: [...new Set(words)], ev, ents, cj };
+  // Tracked cinematographers and clearly capitalised names/titles provide context, never a match by themselves.
+  const entities = new Set((x.n || []).map(norm).filter(Boolean));
+  for (const m of title.matchAll(/(?:^|[^\p{L}])(\p{Lu}[\p{Ll}'’-]+(?:\s+\p{Lu}[\p{Ll}'’-]+){1,2})/gu)) entities.add(norm(m[1]));
+  // CJK headlines have no spaces: compare character bigrams, but only at a high similarity threshold.
+  const cjk = new Set();
+  for (const run of (String(x.t || "").match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]{2,}/gu) || [])) {
+    for (let i = 0; i + 1 < run.length; i++) cjk.add(run.slice(i, i + 2));
+  }
+  return { words, events, quotes, entities, cjk };
 }
-// rank(x): lower is better (source tier); used to pick the story that represents the cluster
+function sourceKey(x) {
+  const d = String(x.d || "").toLowerCase().replace(/^www\./, "").replace(/\/+$/, "");
+  return d || norm(x.s || "");
+}
+function pairScore(a, b) {
+  if (sourceKey(a.x) && sourceKey(a.x) === sourceKey(b.x)) return 0;
+  const A = a.sig.words, B = b.sig.words;
+  const shared = [...A].filter((w) => B.has(w));
+  const union = new Set([...A, ...B]).size;
+  const jac = union ? shared.length / union : 0;
+  const coverage = Math.min(A.size, B.size) ? shared.length / Math.min(A.size, B.size) : 0;
+  const sharedEntity = [...a.sig.entities].some((e) => b.sig.entities.has(e));
+  const sharedQuote = [...a.sig.quotes].some((q) => b.sig.quotes.has(q));
+  const sharedEvent = [...a.sig.events].some((e) => b.sig.events.has(e));
+  // Exact/near-exact copy, independent of the event vocabulary.
+  const nearTitle = shared.length >= 4 && (jac >= 0.66 || coverage >= 0.86);
+  // Reworded coverage of the same event. A shared film/person alone is intentionally insufficient.
+  let sameEvent = false;
+  if (sharedEvent && sharedEntity) {
+    if (a.sig.events.has("~death") && b.sig.events.has("~death")) sameEvent = shared.length >= 2 && coverage >= 0.55;
+    else if (a.sig.events.has("~nominations") && b.sig.events.has("~nominations")) sameEvent = shared.length >= 3 && (jac >= 0.42 || coverage >= 0.68);
+    else sameEvent = shared.length >= 4 && (jac >= 0.52 || coverage >= 0.76);
+  }
+  // A quoted title is a useful clue only when the rest of the headline also describes the same event.
+  const quoteEvent = sharedQuote && sharedEvent && shared.length >= 3 && (jac >= 0.45 || coverage >= 0.7);
+  let cjk = 0;
+  if (a.sig.cjk.size >= 7 && b.sig.cjk.size >= 7) {
+    let n = 0;
+    for (const g of a.sig.cjk) if (b.sig.cjk.has(g)) n++;
+    const u = a.sig.cjk.size + b.sig.cjk.size - n;
+    cjk = u ? n / u : 0;
+  }
+  if (nearTitle || sameEvent || quoteEvent || cjk >= 0.76) return Math.max(jac, coverage, cjk);
+  return 0;
+}
+// rank(x): lower is better (source tier); used to pick the representative of a duplicate cluster.
 export function clusterStories(list, nowMs = Date.now(), hours = 72, rank = () => 3) {
-  for (const x of list) { delete x.cl; delete x.cr; }
-  const when = (x) => { const p = Date.parse(x.p || ""), a = Date.parse(x.at || ""); return Number.isFinite(p) && Number.isFinite(a) ? Math.min(p, a) : Number.isFinite(p) ? p : a || 0; };
+  for (const x of list) { delete x.cl; delete x.cr; delete x.clv; }
+  const when = (x) => {
+    const p = Date.parse(x.p || ""), a = Date.parse(x.at || "");
+    return Number.isFinite(p) && Number.isFinite(a) ? Math.min(p, a) : Number.isFinite(p) ? p : a || 0;
+  };
   const pool = list.filter((x) => !x.old && !x.hid && !x.synd && nowMs - when(x) < hours * 36e5);
   if (pool.length < 2) return 0;
-  const S = pool.map(sig), df = {};
-  for (const g of S) for (const w of new Set([...g.w, ...g.q])) df[w] = (df[w] || 0) + 1;
-  const cap = Math.max(3, Math.round(pool.length * 0.06));
-  const nb = pool.map(() => []);
+  const nodes = pool.map((x) => ({ x, sig: signature(x) }));
+  const links = pool.map(() => new Map());
   for (let i = 0; i < pool.length; i++) for (let j = i + 1; j < pool.length; j++) {
-    if ((pool[i].s || pool[i].d) === (pool[j].s || pool[j].d)) continue;
-    const a = S[i], b = S[j];
-    const sq = a.q.length <= 2 && b.q.length <= 2 && a.q.some((q) => b.q.includes(q));
-    const sw = a.w.filter((w) => df[w] <= cap && b.w.includes(w));
-    const shE = [...a.ents].filter((e) => b.ents.has(e)), se = shE.length > 0;
-    const sev = [...a.ev].some((e) => e !== "~shoot" && b.ev.has(e)); // died / won: shoot words are in every headline
-    const eWords = new Set(shE.join(" ").split(" "));
-    const swx = sw.filter((w) => !eWords.has(w)); // uncommon words besides the shared name
-    const qAny = a.q.some((q) => b.q.includes(q));
-    const uni = new Set([...a.w, ...b.w]).size, jac = uni ? a.w.filter((w) => b.w.includes(w)).length / uni : 0;
-    // CJK headlines: at least 6 character pairs each and 60 % of them shared (one outlet's copy of another's story)
-    let cjk = false;
-    if (a.cj.size >= 6 && b.cj.size >= 6) { let c = 0; for (const g of a.cj) if (b.cj.has(g)) c++; cjk = c / (a.cj.size + b.cj.size - c) >= 0.6; }
-    if (sq || sw.length >= 3 || (se && (qAny || sev || swx.length >= 1)) || (jac >= 0.5 && sw.length >= 2) || cjk) { nb[i].push(j); nb[j].push(i); }
+    const score = pairScore(nodes[i], nodes[j]);
+    if (score > 0) { links[i].set(j, score); links[j].set(i, score); }
   }
+  // Complete-link grouping prevents one broad headline from joining several unrelated stories.
+  const order = pool.map((_, i) => i).sort((a, b) => links[b].size - links[a].size || rank(pool[a]) - rank(pool[b]) || when(pool[b]) - when(pool[a]));
   const taken = new Set();
-  let n = 0;
-  for (const i of pool.map((_, i) => i).sort((a, b) => nb[b].length - nb[a].length)) {
-    if (taken.has(i) || !nb[i].length) continue;
-    const mem = [i, ...nb[i].filter((j) => !taken.has(j))];
-    if (mem.length < 2) continue;
-    mem.forEach((j) => taken.add(j));
-    // Representative: the best source tier, then a story read from the outlet itself (not a search result), then a
-    // the story linked to most others, then a picture, then the higher score
+  let count = 0;
+  for (const seed of order) {
+    if (taken.has(seed) || !links[seed].size) continue;
+    const members = [seed];
+    const candidates = [...links[seed].keys()].filter((j) => !taken.has(j)).sort((a, b) => links[seed].get(b) - links[seed].get(a));
+    for (const j of candidates) {
+      if (members.every((i) => links[i].has(j))) members.push(j);
+    }
+    if (members.length < 2) continue;
+    members.forEach((i) => taken.add(i));
     const direct = (x) => (x.v === "bing" || x.v === "gnews" ? 1 : 0);
-    const links = new Map(mem.map((j) => [pool[j], nb[j].length]));
-    const rep = mem.map((j) => pool[j]).sort((a, b) => rank(a) - rank(b) || direct(a) - direct(b) || links.get(b) - links.get(a) || (b.i ? 1 : 0) - (a.i ? 1 : 0) || (b.sc || 0) - (a.sc || 0))[0];
+    const rep = members.map((i) => pool[i]).sort((a, b) =>
+      rank(a) - rank(b) ||
+      direct(a) - direct(b) ||
+      (b.cr ? 1 : 0) - (a.cr ? 1 : 0) ||
+      (b.i ? 1 : 0) - (a.i ? 1 : 0) ||
+      (b.sc || 0) - (a.sc || 0) ||
+      when(b) - when(a)
+    )[0];
     const cid = "c" + rep.id;
-    for (const j of mem) pool[j].cl = cid;
+    for (const i of members) { pool[i].cl = cid; pool[i].clv = 2; }
     rep.cr = 1;
-    n++;
+    count++;
   }
-  return n;
+  return count;
 }
