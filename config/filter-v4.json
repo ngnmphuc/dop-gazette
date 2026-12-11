@@ -1,71 +1,71 @@
 {
   "version": 4,
   "description": "Single source of truth for Film News filtering, craft shielding and URL taxonomy.",
-  "pureCinematographySourceDomains": "(^|\\\\.)(theasc\\\\.com|ascmag\\\\.com|britishcinematographer\\\\.co\\\\.uk|camerimage\\\\.pl|teamdeakins\\\\.com|filmanddigitaltimes\\\\.com)$",
-  "guildAcronyms": "\\\\b(?:ASC|BSC|CSC|AFC|ACS|ISC|KSC|JSC|BVK|AIC|AEC|DFF|SASC|IMAGO)\\\\b",
-  "craftTerms": "\\\\b(?:cinematograph\\\\w*|director of photography|\\\\bDoP\\\\b|\\\\bDP\\\\b|lighting|lenses?|anamorphic|35mm|65mm|color grading|colour grading|camera movement|virtual production|unreal engine|LED volume|gaffer|key grip|film stock|shooting on film|camera department|cinematographers?)\\\\b",
+  "pureCinematographySourceDomains": "(^|\\.)(theasc\\.com|ascmag\\.com|britishcinematographer\\.co\\.uk|camerimage\\.pl|teamdeakins\\.com|filmanddigitaltimes\\.com)$",
+  "guildAcronyms": "\\b(?:ASC|BSC|CSC|AFC|ACS|ISC|KSC|JSC|BVK|AIC|AEC|DFF|SASC|IMAGO)\\b",
+  "craftTerms": "\\b(?:cinematograph\\w*|director of photography|\\bDoP\\b|\\bDP\\b|lighting|lenses?|anamorphic|35mm|65mm|color grading|colour grading|camera movement|virtual production|unreal engine|LED volume|gaffer|key grip|film stock|shooting on film|camera department|cinematographers?)\\b",
   "hardExclusions": [
     {
       "id": "crypto-promo",
-      "pattern": "\\\\b(?:crypto(?:currency)?|bitcoin|ethereum|token presale|nft drop)\\\\b.{0,55}\\\\b(?:sponsor(?:ed)?|promo(?:tion)?|giveaway|sign up|bonus|deal)\\\\b"
+      "pattern": "\\b(?:crypto(?:currency)?|bitcoin|ethereum|token presale|nft drop)\\b.{0,55}\\b(?:sponsor(?:ed)?|promo(?:tion)?|giveaway|sign up|bonus|deal)\\b"
     },
     {
       "id": "betting-promo",
-      "pattern": "\\\\b(?:sportsbook|betting|casino|odds boost|stake now|bet now)\\\\b"
+      "pattern": "\\b(?:sportsbook|betting|casino|odds boost|stake now|bet now)\\b"
     },
     {
       "id": "coupon-deal",
-      "pattern": "\\\\b(?:coupon code|promo code|discount code|flash sale|save \\\\d+%|\\\\d+% off|clearance deal|gift guide|shopping deals?)\\\\b"
+      "pattern": "\\b(?:coupon code|promo code|discount code|flash sale|save \\d+%|\\d+% off|clearance deal|gift guide|shopping deals?)\\b"
     },
     {
       "id": "pure-dating-gossip",
-      "pattern": "\\\\b(?:dating|relationship status|breakup|cheating|scandal|affair)\\\\b"
+      "pattern": "\\b(?:dating|relationship status|breakup|cheating|scandal|affair)\\b"
     },
     {
       "id": "click-listicle",
-      "pattern": "^(?:\\\\s*\\\\d+\\\\s+)?(?:best|worst|top|most|least)\\\\b|\\\\b\\\\d+ (?:best|worst|reasons|things) to\\\\b"
+      "pattern": "^(?:\\s*\\d+\\s+)?(?:best|worst|top|most|least)\\b|\\b\\d+ (?:best|worst|reasons|things) to\\b"
     },
     {
       "id": "explicit-product-ad",
-      "pattern": "\\\\b(?:sponsored|advertorial|paid partnership|buy now|shop now|limited time offer)\\\\b"
+      "pattern": "\\b(?:sponsored|advertorial|paid partnership|buy now|shop now|limited time offer)\\b"
     },
     {
       "id": "promotion",
-      "pattern": "\\\\bfree\\\\b.{0,50}\\\\bevent\\\\b|\\\\bregister now\\\\b|\\\\bsign up free\\\\b|\\\\bblack friday\\\\b|\\\\bcyber monday\\\\b|\\\\bdiscount\\\\b|\\\\bdeal alert\\\\b|\\\\bgiveaway\\\\b"
+      "pattern": "\\bfree\\b.{0,50}\\bevent\\b|\\bregister now\\b|\\bsign up free\\b|\\bblack friday\\b|\\bcyber monday\\b|\\bdiscount\\b|\\bdeal alert\\b|\\bgiveaway\\b"
     }
   ],
   "contextSensitiveExclusions": [
     {
       "id": "sport",
-      "pattern": "\\\\b(?:match recap|match report|league table|standings|scores?|fixtures?|transfer window|playoffs?|championship game|race results?)\\\\b"
+      "pattern": "\\b(?:match recap|match report|league table|standings|scores?|fixtures?|transfer window|playoffs?|championship game|race results?)\\b"
     },
     {
       "id": "music",
-      "pattern": "\\\\b(?:new single|new album|tour dates?|concert review|record label|music chart|grammy nominations?)\\\\b"
+      "pattern": "\\b(?:new single|new album|tour dates?|concert review|record label|music chart|grammy nominations?)\\b"
     },
     {
       "id": "gaming",
-      "pattern": "\\\\b(?:video game review|gameplay|game walkthrough|gaming news|esports|console release|game patch|game update)\\\\b"
+      "pattern": "\\b(?:video game review|gameplay|game walkthrough|gaming news|esports|console release|game patch|game update)\\b"
     },
     {
       "id": "politics",
-      "pattern": "\\\\b(?:election campaign|parliamentary vote|political party|government policy|presidential campaign|trump|white house|senate|congress|election|national forest|executive order|tariffs?|governor)\\\\b"
+      "pattern": "\\b(?:election campaign|parliamentary vote|political party|government policy|presidential campaign|trump|white house|senate|congress|election|national forest|executive order|tariffs?|governor)\\b"
     },
     {
       "id": "reality-variety",
-      "pattern": "\\\\b(?:reality tv|reality show|variety show|talk show|game show|unscripted series|dating show)\\\\b"
+      "pattern": "\\b(?:reality tv|reality show|variety show|talk show|game show|unscripted series|dating show)\\b"
     }
   ],
-  "negativeUrlPath": "\\\\/(?:gaming|games|sports|music|lifestyle|shopping|deals|coupons|reality-tv|celebrity|gossip|horoscope)(?:\\\\/|$)",
-  "positiveUrlPath": "\\\\/(?:cinematography|craft|artisans|camera|lighting|lenses|below-the-line)(?:\\\\/|$)",
+  "negativeUrlPath": "\\/(?:gaming|games|sports|music|lifestyle|shopping|deals|coupons|reality-tv|celebrity|gossip|horoscope)(?:\\/|$)",
+  "positiveUrlPath": "\\/(?:cinematography|craft|artisans|camera|lighting|lenses|below-the-line)(?:\\/|$)",
   "craftSignalPatterns": [
-    "\\\\bcinematograph\\\\w*|director of photography|\\\\bDoP\\\\b|\\\\bDP\\\\b",
-    "\\\\blight(?:ing|ed)?\\\\b|gaffer|key grip|electrics",
-    "\\\\blens(?:es|ing)?\\\\b|anamorphic|focal length|optics",
-    "\\\\bcamera movement|blocking|composition|framing|camera department",
-    "\\\\b35mm|16mm|65mm|70mm|film stock|shooting on film",
-    "\\\\bcolor grading|colour grading|exposure|dynamic range|contrast ratio",
-    "\\\\bvirtual production|LED volume|motion control|steadicam|dolly"
+    "\\bcinematograph\\w*|director of photography|\\bDoP\\b|\\bDP\\b",
+    "\\blight(?:ing|ed)?\\b|gaffer|key grip|electrics",
+    "\\blens(?:es|ing)?\\b|anamorphic|focal length|optics",
+    "\\bcamera movement|blocking|composition|framing|camera department",
+    "\\b35mm|16mm|65mm|70mm|film stock|shooting on film",
+    "\\bcolor grading|colour grading|exposure|dynamic range|contrast ratio",
+    "\\bvirtual production|LED volume|motion control|steadicam|dolly"
   ],
-  "cinemaContext": "\\\\b(cinematograph\\\\w*|director of photography|\\\\bDoP\\\\b|\\\\bDP\\\\b|Ang Lee|Hou Hsiao-hsien|Golden Horse|film festival|film|cinema|movie|camera|\\\\bASC\\\\b|\\\\bBSC\\\\b)\\\\b|攝影師|攝影指導|電影|电影|李安"
+  "cinemaContext": "\\b(cinematograph\\w*|director of photography|\\bDoP\\b|\\bDP\\b|Ang Lee|Hou Hsiao-hsien|Golden Horse|film festival|film|cinema|movie|camera|\\bASC\\b|\\bBSC\\b)\\b|攝影師|攝影指導|電影|电影|李安"
 }
