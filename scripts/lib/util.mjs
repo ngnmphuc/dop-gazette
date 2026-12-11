@@ -115,10 +115,11 @@ export function hostOf(u) {
   }
 }
 
-/** Khoá tiêu đề để bắt bài trùng đăng lại ở nhiều nơi. */
+/** Khoá tiêu đề để bắt bài trùng đăng lại ở nhiều nơi, kể cả tiêu đề ngắn nhưng có nội dung rõ (ví dụ tên khách mời). */
 export function titleKey(t) {
   const k = norm(t).replace(/[^\p{L}\p{N} ]+/gu, " ").replace(/\s+/g, " ").trim();
-  return k.length >= 24 ? k.slice(0, 90) : "";
+  const words = k.split(" ").filter((w) => w.length >= 3);
+  return k.length >= 16 && words.length >= 2 ? k.slice(0, 120) : "";
 }
 
 export async function readJSON(file, fallback) {
