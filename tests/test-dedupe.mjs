@@ -36,11 +36,21 @@ const s = (id, title, domain, extra = {}) => ({ id, t: title, s: domain, d: doma
 }
 {
   const L = [
+    s("rep", "A reworded report on the same awards announcement", "variety.com"),
+    s("copy", "Awards announcement: the same event from another publisher", "deadline.com"),
+    s("other", "A separate camera interview unrelated to the awards", "indiewire.com"),
+  ];
+  const R = dedupeStories(L, { copy: "rep" }, { rep: ["copy"] });
+  check(R.length === 2 && R.some((x) => x.id === "rep") && R.some((x) => x.id === "other"),
+    "the archive duplicate map collapses paraphrased headlines across sources");
+}
+{
+  const L = [
     { e: s("a", "The Odyssey nominations", "variety.com", { cl: "c-a", clv: 2 }) },
     { e: s("b", "The Odyssey nominations", "deadline.com", { cl: "c-a", clv: 2 }) },
     { e: s("c", "A separate camera interview", "indiewire.com") },
   ];
-  const R = dedupeSearchRows(L);
+  const R = dedupeSearchRows(L, { b: "a" }, { a: ["b"] });
   check(R.length === 2 && R.some((x) => x.e.id === "a") && R.some((x) => x.e.id === "c"),
     "Search keeps one result per verified duplicate cluster");
 
