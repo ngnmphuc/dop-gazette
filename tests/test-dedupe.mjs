@@ -5,9 +5,9 @@ const check = (ok, msg) => { total++; console.log((ok ? "  ok   " : "  FAIL ") +
 const s = (id, title, domain, extra = {}) => ({ id, t: title, s: domain, d: domain, at: "2026-12-04T08:00:00Z", ...extra });
 {
   const L = [
-    s("a", "The Odyssey leads Golden Globe nominations with nine", "variety.com", { cl: "c-a", clv: 2 }),
-    s("b", "The Odyssey leads Golden Globe nominations with nine nods", "deadline.com", { cl: "c-a", clv: 2, cr: 1 }),
-    s("c", "The Odyssey leads Golden Globe nominations with nine nominations", "hollywoodreporter.com", { cl: "c-a", clv: 2 }),
+    s("a", "The Odyssey leads Golden Globe nominations with nine", "variety.com", { cl: "c-b", clv: 2 }),
+    s("b", "The Odyssey leads Golden Globe nominations with nine nods", "deadline.com", { cl: "c-b", clv: 2, cr: 1 }),
+    s("c", "The Odyssey leads Golden Globe nominations with nine nominations", "hollywoodreporter.com", { cl: "c-b", clv: 2 }),
   ];
   const R = dedupeStories(L);
   check(R.length === 1 && R[0].id === "b", "one best representative remains from a verified multi-source cluster");
