@@ -123,7 +123,7 @@ check(!!site && site.domains.join() === cfg.syndication.domains.join() && site.s
   check(!C[2].cl && !C[3].cl, "Chinese stories about the same cinematographer at other events are not clustered");
 }
 
-// Cross-language award coverage (11 Dec 2026): preserve both Korean source headlines and English translations.
+// Cross-language award coverage (11 Dec 2026): preserve Korean source titles and translations; identity must match before broad similarity.
 // The two reports concern the same Chae Jong-hyeop selection at the 2026 Grimae Awards.
 {
   const a = st("f4fac3ce833", "[HD포토] 채종협, ‘촬영감독들이 선정한 최우수 남자연기자상’ (2026 그리메상)", "Topstar News", "topstarnews.net", {
