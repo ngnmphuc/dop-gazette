@@ -245,7 +245,9 @@ export function clusterStories(list, nowMs = Date.now(), hours = 72, rank = () =
       const referenced = (candidate, other) => !!candidate.url && other.outboundUrls.includes(candidate.url);
       const sourceReferenced = (candidate, other) => other.citedOutlets.includes(outletKey(candidate.source));
       const priority = (candidate, other, sig) => (referenced(sig, other) ? -3 : 0) + (sourceReferenced(sig, other) ? -2 : 0);
+      const republisher = (x) => /(?:yahoo\\.com|wtye\\.com|udn\\.com|msn\\.com|flipboard\\.com|newsbreak\\.com)/i.test(x.u||"");
       return priority(a,b,sa)-priority(b,a,sb) ||
+      Number(republisher(a))-Number(republisher(b)) ||
       rank(a) - rank(b) ||
       direct(a) - direct(b) ||
       links.get(b) - links.get(a) ||
