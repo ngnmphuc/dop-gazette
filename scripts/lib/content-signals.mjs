@@ -54,7 +54,7 @@ export function extractContentSignals(rawHtml, articleUrl = "", fallbackText = "
   const leadParas = meaningfulParagraphs(html).slice(0,3);
   const leadText = leadParas.join("\n").slice(0,1200);
   const bodyText = cleanContentText(html).slice(0,4000);
-  const leadHtml = [...html.matchAll(/<p\\b[^>]*>[\\s\\S]*?<\\/p>/gi)].slice(0,3).map(m=>m[0]).join(" ");
+  const leadHtml = [...html.matchAll(/<p\b[^>]*>[\s\S]*?<\/p>/gi)].slice(0,3).map(m=>m[0]).join(" ");
   const first = (leadHtml || html).slice(0,1200);
   const outboundUrls = [];
   for (const m of first.matchAll(/<a\b[^>]*\bhref\s*=\s*["']([^"']+)["'][^>]*>/gi)) {
