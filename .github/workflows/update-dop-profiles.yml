@@ -85,7 +85,8 @@ jobs:
             n=0
             for wf in update.yml update-books.yml; do
               for s in in_progress queued; do
-                c=$(gh api "repos/${{ github.repository }}/actions/workflows/$wf/runs?status=$s&per_page=20" --jq '.total_count' 2>/dev/null || echo 1); n=$((n + c))
+                # runs started by a push only deploy the site and never write the data branch: not waited for
+                c=$(gh api "repos/${{ github.repository }}/actions/workflows/$wf/runs?status=$s&per_page=50" --jq '[.workflow_runs[] | select(.event != "push")] | length' 2>/dev/null || echo 1); n=$((n + c))
               done
             done
             [ "$n" -eq 0 ] && { echo "no gather or books run in progress"; exit 0; }
