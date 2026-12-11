@@ -311,7 +311,17 @@ export function dedupe(list) {
     }
     out.push(b); if (b.isbn13) byIsbn.set(b.isbn13, b); byTitle.set(tk, b); seen.push({ b, tk: titleKey(b.title), fk: fullKey(b.title), noAu });
   }
-  return out;
+  // A book with authors also takes every other store listing of it (two store editions: "Cinematography: Third
+  // Edition" and "Cinematography Theory and Practice … (4TH Edition)" both belong to Blain Brown's book)
+  const gone = new Set();
+  for (const e of seen) {
+    if (e.noAu || gone.has(e.b)) continue;
+    for (const o of seen) {
+      if (o === e || !o.noAu || gone.has(o.b) || !near(e, o.b) || (o.b.isbn13 && e.b.isbn13 && o.b.isbn13 !== e.b.isbn13)) continue;
+      mergeInto(e.b, o.b); gone.add(o.b);
+    }
+  }
+  return out.filter((b) => !gone.has(b));
 }
 
 // ---------- In the press ----------
