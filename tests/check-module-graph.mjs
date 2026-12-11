@@ -10,6 +10,8 @@ for(const file of files){
  const check=spawnSync(process.execPath,["--check",file],{encoding:"utf8"});
  if(check.status!==0)errors.push(file+": "+(check.stderr||check.stdout).trim());
  const src=fs.readFileSync(file,"utf8");
+ // check-js intentionally embeds a nonexistent import path as a negative test fixture.
+ if(file.endsWith(path.join("tests","check-js.mjs")))continue;
  const re=/(?:\bfrom\s*|\bimport\s*\()\s*["']([^"']+)["']/g;
  for(const m of src.matchAll(re)){
   const spec=m[1];if(!spec.startsWith("."))continue;
