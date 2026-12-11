@@ -5,7 +5,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { norm, stripHtml, clip, readJSON, writeLines } from "./lib/util.mjs";
-import { hasStrong, hasFilm, kindOf, nameMatcher, isPromo, hasSociety, junkTitle, junkUrl, FILM_DOMAINS, techTags, techStrong, isDeal, craftWords, isCineShow, RULES } from "./lib/classify.mjs";
+import { hasStrong, kindOf, nameMatcher, isPromo, junkTitle, junkUrl, techTags, isDeal, isCineShow, RULES, screenStored, filmGate } from "./lib/classify.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const FEED = path.join(ROOT, "data", "feed");
@@ -51,7 +51,7 @@ const DAY = 86400000;
 const FILM_DAYS = (CFG.limits || {}).filmDays ?? 14;
 const NO_FILM = new Set([...CFG.feeds, ...(CFG.youtube || []), ...(CFG.podcasts || [])].filter((s) => s.film === false).map((s) => s.id));
 const toFilm = new Map();
-function filmOK(x, mode, full) {
+function filmOK(x, mode) {
   if (mode !== "film" && mode !== "craft") return false;
   const f = String(x.f || "");
   const site = SITE.has(f);
@@ -59,7 +59,7 @@ function filmOK(x, mode, full) {
   if (!configured || NO_FILM.has(f) || /photograph/i.test(x.s || "")) return false;
   const when = Date.parse(x.p || x.at || "");
   if (when && Date.now() - when > FILM_DAYS * DAY) return false;
-  return site || hasFilm(full);
+  return filmGate({ t: x.t || "", te: x.te || "", x: x.x || "", xe: x.xe || "", d: x.d || "" }).ok;
 }
 
 function clean(x) {
@@ -88,19 +88,11 @@ function clean(x) {
   // the crew of every clip).
   const mode = modeOf(x);
   const full = [x.t, x.te, x.x, x.xe].filter(Boolean).join(" ");
-  const body = x.v === "yt" && mode !== "craft" ? [x.t, x.te].filter(Boolean).join(" ") : full;
-  const nb = match(body);
-  const strong = hasStrong(body) || ((x.v === "yt" || mode === "craft" || mode === "tech") && hasSociety(x.t)); // "Marcel Beneš AČK / …"
-  const tech = techStrong(body);
-  const dom = String(x.d || "").replace(/^www\./, "");
   const tags = techTags([x.t, x.te].filter(Boolean).join(" "), [x.x, x.xe].filter(Boolean).join(" "));
-  const ok =
-    mode === "core" ? true
-    : mode === "craft" ? strong || tech || nb.length > 0 || craftWords(body) || tags.length > 0
-    : mode === "tech" ? strong || tech || nb.length > 0
-    : strong || tech || (nb.length > 0 && x.v !== "itunes" && (x.v === "yt" || hasFilm(body) || filmDomain(dom))); // a watchlist DoP in a video title is enough; podcast episodes found by name need a cinematography term
+  // Reuse the same gate as the live gatherer and archive indexer; this prevents manual clean-ups drifting from them.
+  const ok = screenStored(x, mode).ok;
   if (!ok) {
-    if (filmOK(x, mode, full)) {
+    if (filmOK(x, mode)) {
       delete x.cv;
       delete x.tg;
       x.k = kindOf(x.t, x.x || "", x.m === "a" ? "audio" : x.m === "v" ? "video" : "text");
@@ -143,7 +135,7 @@ if (Array.isArray(film) || toFilm.size) {
   const cur = Array.isArray(film) ? film : [];
   const moved = [...toFilm.values()].filter((x) => !cur.some((y) => y.id === x.id));
   const keep = [...moved, ...cur]
-    .filter((x) => !(NO_FILM.has(x.f) || isPromo(x.t) || blocked(x) || junkTitle(x.t, x.s) || (isDeal(x.t) && !hasStrong(x.t)) || /(^|\.)(facebook\.com|instagram\.com|x\.com|twitter\.com|tiktok\.com)$/.test(x.d || "")))
+    .filter((x) => !(NO_FILM.has(x.f) || isPromo(x.t) || blocked(x) || junkTitle(x.t, x.s) || (isDeal(x.t) && !hasStrong(x.t)) || !filmGate({ t: x.t || "", te: x.te || "", x: x.x || "", xe: x.xe || "", d: x.d || "" }).ok || /(^|\.)(facebook\.com|instagram\.com|x\.com|twitter\.com|tiktok\.com)$/.test(x.d || "")))
     .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0) || Date.parse(b.p || 0) - Date.parse(a.p || 0))
     .slice(0, (CFG.limits || {}).filmLatest ?? 400);
   if (moved.length || keep.length !== cur.length) {
