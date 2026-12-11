@@ -565,12 +565,12 @@ export function filmGate(x) {
   const title = String(x.te || x.title || x.t || "").replace(/\s+/g, " ").trim();
   const original = String(x.t || x.title || "").replace(/\s+/g, " ").trim();
   const t = [title, original].filter(Boolean).join(" ");
-  const desc = String(x.xe || x.x || x.desc || "").replace(/\\s+/g, " ").trim();
-  const dom = String(x.dom || x.d || "").toLowerCase().replace(/^www\\./, "");
+  const desc = String(x.xe || x.x || x.desc || "").replace(/\s+/g, " ").trim();
+  const dom = String(x.dom || x.d || "").toLowerCase().replace(/^www\./, "");
   if (!title) return { ok: false, why: "no headline" };
   const strong = FILM_STRONG.test(t);
-  const descSupport = !!desc && FILM_STRONG.test(desc) && /\\b(interview|conversation|talks?|discusses|breaks down|director|filmmaker|cinematographer|producer|screenwriter|cast|crew)\\b/i.test(title);
-  const signal = strong || FILM_SIG.test(t) || descSupport || (quotedTitle(t) && /\\b(to lead|to star|stars? in|cast|casts|direct|directs|directed|shooting|filming|premiere|release|renewed|cancell?ed|nominations?|awards?|executive music producer|music producer)\\b/i.test(t));
+  const descSupport = !!desc && FILM_STRONG.test(desc) && /\b(interview|conversation|talks?|discusses|breaks down|director|filmmaker|cinematographer|producer|screenwriter|cast|crew)\b/i.test(title);
+  const signal = strong || FILM_SIG.test(t) || descSupport || (quotedTitle(t) && /\b(to lead|to star|stars? in|cast|casts|direct|directs|directed|shooting|filming|premiere|release|renewed|cancell?ed|nominations?|awards?|executive music producer|music producer)\b/i.test(t));
   if (SPORT_DOM.test(dom) || (SPORT.test(title) && !strong)) return { ok: false, why: "sport" };
   if (PERSONAL.test(title)) return { ok: false, why: "private life or celebrity coverage" };
   if (TV_SHOW.test(title) && !strong) return { ok: false, why: "unscripted or variety TV" };
