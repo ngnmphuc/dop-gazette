@@ -1,0 +1,43 @@
+name: Filter V4.5 content-aware regression checks
+
+on:
+  pull_request:
+    branches: [feat/filter-engine-v4]
+    paths:
+      - ".github/workflows/filter-v45-tests.yml"
+      - "config/**"
+      - "data/watchlist.json"
+      - "scripts/**"
+      - "js/**"
+      - "tests/**"
+
+permissions:
+  contents: read
+
+jobs:
+  filter-v45-regressions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Repository-wide syntax and relative import graph
+        run: node tests/check-module-graph.mjs
+      - name: Existing page and module checks
+        run: node tests/check-js.mjs
+      - name: PR #18/#20 classifier regressions
+        run: node tests/test-classify.mjs
+      - name: PR #18/#20 clustering and duplicate regressions
+        run: node tests/test-cluster.mjs && node tests/test-dedupe.mjs
+      - name: V4 golden benchmark and legacy assertions
+        run: node tests/test-filter-golden.mjs
+      - name: V4.5 content signals, selective fetch and derivative clustering
+        run: node tests/test-content-v45.mjs
+      - name: Archive indexes and overrides
+        run: node tests/test-indexes.mjs && node tests/test-overrides.mjs
+      - name: Gatherer integration regression
+        run: node scripts/test-gather.mjs
+      - name: Existing smoke and domain unit tests
+        run: node tests/test-live.mjs && node tests/test-alerts.mjs && node tests/test-award-watch.mjs && node tests/test-audit.mjs && node tests/test-releases.mjs
