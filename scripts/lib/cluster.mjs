@@ -222,7 +222,7 @@ export function clusterStories(list, nowMs = Date.now(), hours = 72, rank = () =
     if (!withinWindow(pool[i], pool[j], windowMs)) continue;
     // Same publisher/platform can still publish the same item twice (e.g. a podcast RSS and its YouTube upload).
     // Only allow those pairs when the headlines are exact or almost exact.
-    if (sameSource && a.key !== b.key && overlap(a.words, b.words).jaccard < 0.88) continue;
+    if (sameSource && !contentReason && a.key !== b.key && overlap(a.words, b.words).jaccard < 0.88) continue;
     nb[i].push(j);
     nb[j].push(i);
     edgeReasons.set([Math.min(i,j),Math.max(i,j)].join(":"), contentReason || "event-signature");
