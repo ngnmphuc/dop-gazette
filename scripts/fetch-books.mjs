@@ -124,8 +124,9 @@ const FILMISH = /cinematograph|film|cinema|movie|director|screen|camera|lighting
 async function googleDiscovery() {
   if (!KEY) { status("google-books", "Google Books (discovery)", "error", 0, "no API key (secret GOOGLE_BOOKS_KEY)"); return []; }
   const out = [];
+  // Keyword + publisher: Google's subject labels ("Performing Arts / Film / …") rarely match subject:cinematography
   for (const p of PUBLISHER_WHITELIST) for (const subj of ["cinematography", "filmmaking"]) {
-    const L = await google(`subject:${subj} inpublisher:"${p}"`, 20);
+    const L = await google(`${subj} inpublisher:"${p}"`, 20);
     dbg("google discovery", subj, p, L ? L.length + " results" : "failed", L && L[0] ? `first: ${L[0].title} (${L[0].publisher}, ${L[0].publishDate})` : "");
     if (!L) continue;
     for (const b of L) {
@@ -244,7 +245,7 @@ const out = {
   },
   books,
 };
-const v = validateBooks(out, { canon: canonCfg.length, prevTotal: prev && prev.meta ? prev.meta.totalBooks : 0, force: FORCE });
+const v = validateBooks(out, { canon: canonCfg.length, prevTotal: prev && prev.meta ? prev.meta.totalBooks : 0, prevNonCanon: prev && prev.meta && Array.isArray(prev.books) ? prev.books.filter((b) => !b.isCanon).length : 0, force: FORCE });
 if (DEBUG) for (const b of books.filter((x) => x.shelf === "upcoming" || x.shelf === "new_release").slice(0, 45)) dbg("book", b.shelf, b.publishDate, "|", b.title, "|", b.authors.join(", "), "|", b.publisher, "|", b.sources.join("+"), b.coverUrl ? "cover" : "no cover");
 log(`Books: ${out.meta.totalBooks} (${out.meta.upcomingCount} coming soon, ${out.meta.newReleasesCount} new releases, ${out.meta.canonCount} canon, ${out.meta.pressCount} press links)`);
 if (!v.ok) { log("Not written: " + v.errors.join("; ")); process.exit(1); }

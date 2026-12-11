@@ -153,6 +153,19 @@ const need = async (rel, cls = "HTTP", json = false) => {
     const fwd = await page.evaluate(() => ({ h: location.hash, t: !!document.querySelector("#readBox h1") }));
     back === "#home" && fwd.h.startsWith("#read-") && fwd.t ? pass("ROUTE", "back and forward between home and a story") : fail("ROUTE", "back and forward between home and a story", "#home then the story again", `${back} / ${fwd.h} (story shown: ${fwd.t})`);
   }
+  // Books (#books): the weekly catalogue renders (cards from data/books.json, no broken cover images)
+  const bj = await get("data/books.json", { json: true });
+  if (bj.json && bj.json.meta && Array.isArray(bj.json.books)) {
+    const age = (Date.now() - Date.parse(bj.json.meta.generatedAt)) / 864e5;
+    info.books = { total: bj.json.books.length, upcoming: bj.json.meta.upcomingCount, generatedAt: bj.json.meta.generatedAt };
+    age <= 9 ? pass("STALE", "book catalogue updated within 9 days", `${age.toFixed(1)} days`) : fail("STALE", "book catalogue updated within 9 days", "≤ 9 days", `${age.toFixed(1)} days`);
+    await page.goto(BASE + "#books", { waitUntil: "load" });
+    const nb = await page.waitForFunction(() => { const n = document.querySelectorAll("#bkList .bk").length; return n > 0 ? n : null; }, null, { timeout: 20000 }).then((h) => h.jsonValue()).catch(() => 0);
+    nb > 0 ? pass("RENDER", "#books lists books", `${nb} cards`) : fail("RENDER", "#books lists books", "≥ 1 card", 0, BASE + "#books");
+    await page.waitForTimeout(2500);
+    const broken = await page.evaluate(() => [...document.querySelectorAll("#bkList img")].filter((i) => i.complete && !i.naturalWidth).length);
+    !broken ? pass("RENDER", "#books: no broken cover images") : fail("RENDER", "#books: no broken cover images", 0, broken);
+  } else fail("DATA", "data/books.json is {meta, books}", "the weekly catalogue", bj.err || bj.status || bj.bad || "older format", bj.url);
   // Search: by a source name and by a word of the newest title
   if (latest && latest.json && latest.json[0]) {
     const src = latest.json[0].s, word = (latest.json.map((x) => x.t).join(" ").match(/\b[A-Z][a-z]{5,}\b/) || ["camera"])[0];

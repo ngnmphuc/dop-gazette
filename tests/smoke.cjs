@@ -153,26 +153,61 @@ server.listen(0, async () => {
       await p.click('[data-reltab="disc"]'); await p.waitForTimeout(300);
       await p.click('[data-relf="catalog"]'); await p.waitForTimeout(300);
       check(await p.evaluate(() => [...document.querySelectorAll("#relBox > .rl-list .rl-t")].map((x) => x.textContent).join() === "Smoke Classic 1975"), "Releases: the restorations filter keeps older films");
-      // Books tab (11 Dec 2026): upcoming film / cinematography books by month, filters, recent ones folded
-      const ym = (k) => { const x = new Date(Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() + k, 15)); return x.toISOString().slice(0, 7); };
-      const nextY = String(d0.getUTCFullYear() + 1);
-      overrides.set("/data/books.json", JSON.stringify({ v: 1, updatedAt: new Date().toISOString(), today: day(0), src: { google: { ok: true }, openlibrary: { ok: false } },
-        books: [{ date: day(-10), prec: "day", t: "Smoke Recent Book", au: ["R. Author"], pub: "Focal Press", topic: "film", u: "https://books.google.com/r" },
-          { date: day(20), prec: "day", t: "Smoke Light Book", sub: "Lighting for the Camera", au: ["L. Author"], pub: "Routledge", isbn: "9780000000001", topic: "cine", u: "https://books.google.com/l", img: "https://books.google.com/i.jpg" },
-          { date: ym(2), prec: "month", t: "Smoke Cinema Book", au: ["C. Author"], topic: "film", u: "https://openlibrary.org/works/OL1W" },
-          { date: nextY, prec: "year", t: "Smoke Someday Book", au: ["S. Author"], topic: "film", u: "" }] }));
-      await p.click('[data-reltab="books"]'); await p.waitForTimeout(1500);
-      const b1 = await p.evaluate(() => ({ rows: [...document.querySelectorAll("#relBox > .rl-list .rl-t")].map((x) => x.textContent), heads: [...document.querySelectorAll("#relBox .dayh")].map((x) => x.textContent), past: (document.querySelector("#relBox .rl-past summary") || {}).textContent || "", cine: document.querySelectorAll("#relBox > .rl-list .rl-k.k4").length, fail: /Open Library: last update failed/.test(document.getElementById("relBox").textContent), n: (document.querySelector('[data-reltab="books"] .n') || {}).textContent }));
-      check(b1.rows.length === 3 && /^Smoke Light Book/.test(b1.rows[0]) && /date not announced/.test(b1.heads[b1.heads.length - 1]) && /last 60 days \(1\)/.test(b1.past) && b1.cine === 1 && b1.fail && b1.n === "3", `Releases → Books: upcoming by month, year-only last, recent folded, failed source named (${b1.rows.join(" | ")}; ${b1.heads.join(" | ")})`);
-      await p.click('[data-relf="cine"]'); await p.waitForTimeout(300);
-      check(await p.evaluate(() => [...document.querySelectorAll("#relBox > .rl-list .rl-t")].map((x) => x.textContent).join("|").startsWith("Smoke Light Book") && document.querySelectorAll("#relBox > .rl-list .rl-row").length === 1), "Releases → Books: Cinematography filter");
-      overrides.set("/data/books.json", "{bad"); await p.reload(); await p.waitForTimeout(1500); await p.click('[data-reltab="books"]'); await p.waitForTimeout(4500);
-      check(await p.evaluate(() => /book list could not be loaded/.test(document.getElementById("relBox").textContent) && !!document.getElementById("bkRetry")), "Releases → Books: a broken file says so, with Retry");
-      overrides.delete("/data/books.json"); await p.click('[data-reltab="thr"]').catch(() => {}); await p.waitForTimeout(300);
       overrides.set("/data/releases.json", "{bad");
       await p.reload(); await p.waitForTimeout(4500);
       check(await p.evaluate(() => /could not be loaded/.test(document.getElementById("relBox").textContent) && !!document.getElementById("relRetry")), "Releases: a broken file says so, with Retry");
       overrides.delete("/data/releases.json"); await go("home", 300); await p.reload(); await p.waitForTimeout(800);
+    }
+    // Books (#books, 11 Dec 2026): top-level tab, shelves with counts, Coming Soon by month (nearest first), topic,
+    // publisher and search filters, 2:3 covers with a typographic jacket for a missing or broken cover, Save, the
+    // Releases page without its old Books sub-tab, a broken file with Retry, no overflow at 375 and 1440 px
+    {
+      const d0 = new Date(Date.now() + 7 * 3600000), ymd = (k) => new Date(d0.getTime() + k * 86400000).toISOString().slice(0, 10);
+      const ym = (k) => { const x = new Date(Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() + k, 15)); return x.toISOString().slice(0, 7); };
+      const bk = (o) => ({ isbn13: null, subtitle: null, authors: ["A. Author"], publisher: "Focal Press", publishDate: null, shelf: "catalog", isCanon: false, preorder: false, topics: ["cinematography-lighting"], description: null, whyItMatters: null, pageCount: null, coverUrl: null, links: [{ label: "Publisher", url: "https://www.routledge.com/x" }], pressLinks: [], sources: ["routledge"], ...o });
+      const books = [bk({ id: "b-later", title: "Smoke Later Book", publishDate: ym(3), shelf: "upcoming", topics: ["lenses-tech"], coverUrl: "https://example.invalid/broken-cover.jpg" }),
+        bk({ id: "b-sooner", title: "Smoke Sooner Book", publishDate: ymd(10), shelf: "upcoming", preorder: true, description: "A long description. ".repeat(20), pressLinks: [{ title: "Review of Smoke Sooner Book", source: "American Cinematographer", url: "https://theasc.com/r", publishedAt: ymd(-2) }] }),
+        bk({ id: "b-tba", title: "Smoke Undated Preorder", shelf: "upcoming", preorder: true, publisher: "MACK", sources: ["mack"] }),
+        bk({ id: "b-new", title: "Smoke New Release", publishDate: ymd(-40), shelf: "new_release", topics: ["directing-craft"], publisher: "Michael Wiese Productions" }),
+        bk({ id: "9780000000001", isbn13: "9780000000001", title: "Smoke Canon Classic", shelf: "canon", isCanon: true, whyItMatters: "A smoke-test canon note.", topics: ["cinematography-lighting"], publisher: null })];
+      overrides.set("/data/books.json", JSON.stringify({ meta: { generatedAt: new Date().toISOString(), totalBooks: 5, upcomingCount: 3, newReleasesCount: 1, canonCount: 1, sources: [{ id: "routledge", name: "Routledge / Focal Press", status: "ok", count: 3, note: "" }, { id: "bloomsbury", name: "Bloomsbury / BFI Publishing", status: "error", count: 0, note: "blocked (HTTP 403, bot protection)" }] }, books }));
+      await go("releases", 300); await p.reload(); await p.waitForTimeout(1500);
+      check(await p.evaluate(() => !document.querySelector('[data-reltab="books"]') && document.querySelectorAll("#relBox .rl-tabs .pill").length === 4), "Releases: four tabs, the old Books sub-tab is gone");
+      check(await p.evaluate(() => !!document.querySelector('#navIn a[href="#books"]')), "Books is in the main navigation");
+      await go("books", 1800);
+      const b1 = await p.evaluate(() => ({ h1: (document.querySelector("#v-books h1") || {}).textContent, cards: document.querySelectorAll("#bkList .bk").length, counts: [...document.querySelectorAll("#bkBox [data-bksh]")].map((b) => b.textContent.replace(/\s+/g, " ").trim()), jackets: document.querySelectorAll("#bkList .bk-jk").length, why: /smoke-test canon note/.test(document.getElementById("bkList").textContent), zero: /\b0 books coming soon/.test(document.getElementById("bkSub").textContent) }));
+      check(b1.h1 === "Books" && b1.cards === 5 && b1.counts.join("|") === "All 5|Coming Soon 3|New Releases 1|Essential Canon 1" && b1.jackets >= 3 && b1.why && !b1.zero, `#books: 5 cards, shelves with real counts, jackets for missing covers (${JSON.stringify(b1)})`);
+      await p.waitForTimeout(1500);
+      check(await p.evaluate(() => [...document.querySelectorAll("#bkList img")].every((i) => i.complete && i.naturalWidth > 0)), "#books: a broken cover is replaced by the typographic jacket (no broken images)");
+      await p.click('#bkBox [data-bksh="upcoming"]'); await p.waitForTimeout(300);
+      const b2 = await p.evaluate(() => ({ heads: [...document.querySelectorAll("#bkList .dayh")].map((h) => h.textContent), titles: [...document.querySelectorAll("#bkList .bk-t")].map((h) => h.textContent), tags: [...document.querySelectorAll("#bkList h3 + .bk-grid .bk-t")].map((h) => h.tagName), pre: document.querySelectorAll("#bkList .bk-b.pre").length }));
+      check(b2.titles.join("|") === "Smoke Sooner Book|Smoke Later Book|Smoke Undated Preorder" && b2.heads[b2.heads.length - 1] === "Date not announced" && b2.tags.every((t) => t === "H4") && b2.pre === 3, `#books Coming Soon: by month, nearest first, undated last, h3 months / h4 titles (${b2.heads.join(" | ")}; ${b2.titles.join(" | ")})`);
+      await p.click('#bkBox [data-bksh="all"]'); await p.click('#bkBox [data-bktp="directing-craft"]'); await p.waitForTimeout(300);
+      check(await p.evaluate(() => [...document.querySelectorAll("#bkList .bk-t")].map((h) => h.textContent).join("|") === "Smoke New Release"), "#books: topic filter");
+      await p.click('#bkBox [data-bktp=""]'); await p.selectOption("#bkPub", "MACK"); await p.waitForTimeout(300);
+      check(await p.evaluate(() => [...document.querySelectorAll("#bkList .bk-t")].map((h) => h.textContent).join("|") === "Smoke Undated Preorder"), "#books: publisher menu");
+      await p.selectOption("#bkPub", ""); await p.fill("#bkQ", "9780000000001"); await p.waitForTimeout(400);
+      check(await p.evaluate(() => [...document.querySelectorAll("#bkList .bk-t")].map((h) => h.textContent).join("|") === "Smoke Canon Classic"), "#books: search by ISBN-13");
+      await p.fill("#bkQ", ""); await p.waitForTimeout(300);
+      await p.click('#bkList button[data-save="b:b-new"]'); await p.waitForTimeout(200);
+      await go("saved", 800);
+      check(await p.evaluate(() => /Smoke New Release/.test(document.getElementById("v-saved").textContent) && !!document.querySelector('#v-saved button[data-save="b:b-new"]')), "#books: a saved book is listed in Saved");
+      await p.click('#v-saved button[data-save="b:b-new"]'); await p.waitForTimeout(200);
+      await go("sources-health", 1500);
+      check(await p.evaluate(() => /Book catalog sources/.test((document.getElementById("bkHealth") || {}).textContent || "") && /blocked \(HTTP 403/.test(document.getElementById("bkHealth").textContent)), "Pipeline health: Book catalog sources with each source's status");
+      for (const [w, h] of [[375, 812], [1440, 900]]) {
+        const bc = await b.newContext({ serviceWorkers: "block", viewport: { width: w, height: h }, isMobile: w < 700 });
+        await bc.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
+        await bc.route(/\/data\/books\.json/, (r) => r.fulfill({ status: 200, contentType: "application/json", body: overrides.get("/data/books.json") }));
+        const bp = await bc.newPage(); const errs = []; bp.on("pageerror", (e) => errs.push(e.message));
+        await bp.goto(base + "#books"); await bp.waitForTimeout(2500);
+        const o = await bp.evaluate(() => { const vw = document.documentElement.clientWidth; const wide = [...document.querySelectorAll("#v-books *")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.right > vw + 1 || r.left < -1) && !e.closest(".chips,.seg"); }).slice(0, 3).map((e) => e.className || e.tagName); return { sw: document.documentElement.scrollWidth, vw, wide, cards: document.querySelectorAll("#bkList .bk").length }; });
+        check(o.cards === 5 && o.sw <= o.vw + 1 && !o.wide.length && !errs.length, `${w}px #books: no horizontal overflow, no JS errors (${o.sw}/${o.vw}${o.wide.length ? "; " + o.wide.join(", ") : ""}${errs.length ? "; " + errs[0] : ""})`);
+        await bc.close();
+      }
+      overrides.set("/data/books.json", "{bad"); await p.goto(base + "#books"); await p.reload(); await p.waitForTimeout(4500);
+      check(await p.evaluate(() => /book list could not be loaded/.test(document.getElementById("bkBox").textContent) && !!document.getElementById("bkRetry")), "#books: a broken file says so, with Retry");
+      overrides.delete("/data/books.json"); await go("home", 300); await p.reload(); await p.waitForTimeout(800);
     }
     // Awards alerts (6 Dec 2026): an announcement of data/award-alerts.json leads Trending now with its label; with
     // award alerts on, a new announcement notifies once (Notification stubbed: the test browser shows none)
@@ -305,7 +340,7 @@ server.listen(0, async () => {
     // Navigation: Home, Festivals & Awards, Watchlist, Videos, Podcasts; Home's sub tabs in their order
     await go("home", 900);
     const navs = await p.evaluate(() => ({ nav: [...document.querySelectorAll("#navIn a")].map((a) => a.textContent).join("|"), pills: [...document.querySelectorAll("#homePills a")].map((a) => a.firstChild.textContent).join("|") }));
-    check(navs.nav === "Home|Trending Films|Festivals & Awards|Releases|Watchlist|Videos|Podcasts", `main navigation: ${navs.nav}`);
+    check(navs.nav === "Home|Trending Films|Festivals & Awards|Releases|Books|Watchlist|Videos|Podcasts", `main navigation: ${navs.nav}`);
     check(navs.pills === "Cinematography|Film News|Interviews|BTS|Masterclass|Analysis|Film Projects|Tech|Crafts", `Home sub tabs: ${navs.pills}`);
     // Home front: the cinematography stream only (the film press has its own tab), nothing from other pages
     const hm = await p.evaluate(() => ({ n: document.querySelectorAll("#homeList .it").length, film: !!document.querySelector("#homeList .fzp, #hCraftList .fzp, #hWeekList .fzp"), other: !!document.querySelector("#v-home #festHome, #v-home #wlHome, #v-home #sections, #v-home #rankList") }));

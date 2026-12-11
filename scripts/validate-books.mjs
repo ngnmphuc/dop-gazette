@@ -8,7 +8,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { TOPICS, SHELVES, isbn13 } from "./lib/book-utils.mjs";
 
-export function validateBooks(d, { canon = 0, prevTotal = 0, force = false } = {}) {
+export function validateBooks(d, { canon = 0, prevTotal = 0, prevNonCanon = 0, force = false } = {}) {
   const errors = [];
   const err = (m) => { if (errors.length < 25) errors.push(m); };
   if (!d || typeof d !== "object" || !d.meta || !Array.isArray(d.books)) return { ok: false, errors: ["not {meta, books[]}"] };
@@ -36,6 +36,9 @@ export function validateBooks(d, { canon = 0, prevTotal = 0, force = false } = {
   if (!Array.isArray(m.sources)) err("meta.sources missing");
   if (canon && m.canonCount < canon) err(`only ${m.canonCount} of the ${canon} Essential Canon books`);
   if (!force && prevTotal && d.books.length < prevTotal / 2) err(`${d.books.length} books, under half of the previous ${prevTotal} (a source broke? --force to accept)`);
+  // The canon is always there, so the sources' own books are compared too (every source down → canon only)
+  const nonCanon = d.books.filter((b) => !b.isCanon).length;
+  if (!force && prevNonCanon >= 10 && nonCanon < prevNonCanon / 2) err(`${nonCanon} books besides the canon, under half of the previous ${prevNonCanon} (sources down? --force to accept)`);
   return { ok: !errors.length, errors };
 }
 

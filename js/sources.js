@@ -4,6 +4,7 @@ import { $, G, metaAll, norm, LS, loadErrHTML, D, LANG, VIA, ensureLogData, ensu
 import { rowHTML } from "./feed.js";
 import { wlNames } from "./watchlist.js";
 import { TIER_LABEL } from "./search.js";
+import { BKS, loadBooks, bookDate } from "./books.js";
 
 function renderSaved(){
   var el=$("savedList"),ma=metaAll();
@@ -25,7 +26,8 @@ function renderSaved(){
   el.innerHTML=L.map(function(s){
     var key=s.kind+":"+s.id,m=ma[key]||{},row;
     // Saved Editor's Picks (section removed): title only, with the button to remove it
-    if(s.kind==="a"){row='<article class="it row wide noimg"><div><h3>'+esc(s.t||"Removed story")+'</h3><div class="meta">'+saveBtn("a",s.id)+"</div></div></article>"}
+    if(s.kind==="b"){var u=safeUrl(s.u);row='<article class="it row wide noimg"><div><h3>'+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(s.t)+"</a>":esc(s.t))+'</h3><div class="meta"><span class="lab">Book</span>'+esc([(s.au||[]).join(", "),s.s,s.p?bookDate(s.p):""].filter(Boolean).join(" · "))+" "+saveBtn("b",s.id)+'</div></div></article>'}
+    else if(s.kind==="a"){row='<article class="it row wide noimg"><div><h3>'+esc(s.t||"Removed story")+'</h3><div class="meta">'+saveBtn("a",s.id)+"</div></div></article>"}
     else{var x=findFeed(s.id)||nk({id:s.id,t:s.t,te:s.te,tr:s.tr,u:s.u,s:s.s,k:s.k,m:s.m,p:s.p,at:s.at,n:s.n,gn:s.gn,i:s.i,l:s.l});row=rowHTML(x,true)}
     var has=m.note||(m.tags||[]).length;
     var meta='<div class="sv-meta">'+((m.tags||[]).length?'<span class="sv-tags">'+m.tags.map(function(t){return'<button type="button" class="lab" data-svtag="'+esc(t)+'">'+esc(t)+"</button>"}).join("")+"</span>":"")+(m.note?'<p class="sv-note">'+esc(m.note)+"</p>":"")+'<details class="sv-ed"><summary>'+(has||m.col?"Edit note, tags and collection":"Add a note, tags or a collection")+'</summary><form><label>Note<textarea rows="3" maxlength="2000">'+esc(m.note||"")+'</textarea></label><label>Tags <span class="mute">(comma separated)</span><input type="text" maxlength="300" value="'+esc((m.tags||[]).join(", "))+'"></label><label>Collection <span class="mute">(a project name)</span><input type="text" class="sv-col" maxlength="60" list="svColList" value="'+esc(m.col||"")+'"></label><button type="button" class="ghost" data-svmeta="'+esc(key)+'">Save note</button></form></details></div>';
@@ -128,6 +130,15 @@ function renderHealth(){
     // Owner mode: the full gather log (one row per run) under the summary
     (G.admin?'<details class="grp" data-k="log"><summary><h3>Gather log</h3><span class="n">'+Math.min(96,runs.length)+'<i class="tg" aria-hidden="true"></i></span></summary><div id="gLog" class="runs"></div></details>':"");
   if(G.admin)renderLog();
+  booksHealth();
+}
+// Book catalogue sources (weekly Update Books workflow, data/books.json meta.sources): one compact group
+function booksHealth(){
+  var box=$("healthIn");if(!box||box.querySelector("#bkHealth"))return;
+  if(!BKS.data){if(!BKS.err&&!BKS.loading)loadBooks(function(){if(ui.r.v==="scope")booksHealth()});return}
+  var m=BKS.data.meta||{},S=Array.isArray(m.sources)?m.sources:[],bad=S.filter(function(s){return s.status!=="ok"}).length;
+  var cls={ok:"good",degraded:"rest",error:"bad"};
+  box.insertAdjacentHTML("beforeend",'<details class="grp" id="bkHealth"><summary><h3>Book catalog sources</h3><span class="n">'+(S.length?(bad?bad+" to look at":"all working"):"not run yet")+'<i class="tg" aria-hidden="true"></i></span></summary>'+(S.length?'<p class="sm">Updated weekly'+(m.generatedAt?", last on "+esc(when(m.generatedAt)):"")+" · "+esc(plural(m.totalBooks||0,"book","books"))+'</p><div class="tbl"><table class="stk"><thead><tr><th>Source</th><th>Status</th><th>Books</th><th>Note</th></tr></thead><tbody>'+S.map(function(s){return"<tr><td>"+esc(s.name)+"</td><td>"+badge(s.status==="ok"?"OK":s.status==="degraded"?"Degraded":"Error",cls[s.status]||"")+'</td><td class="num">'+esc(String(s.count))+"</td><td>"+esc(s.note||"")+"</td></tr>"}).join("")+"</tbody></table></div>":"")+"</details>");
 }
 function renderScope(){
   ensureScopeData();

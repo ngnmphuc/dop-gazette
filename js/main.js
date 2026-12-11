@@ -8,6 +8,7 @@ import { renderArchive } from "./archive.js";
 import { RELEVANCE, RELEVANCE_LABEL, RESEARCH, RESEARCH_LABEL, SPAGE, histAdd, histClear, loadOlderSearch, loadSearchIndex, renderSearch, retrySearch, sugFor } from "./search.js";
 import { renderAwardsNews, renderFestivals } from "./festivals.js";
 import { relClick } from "./releases.js";
+import { booksClick, booksInput } from "./books.js";
 import { loadText, rdApply, rdItem, rdMem, rdShowTr, rdSet, rdProgress, rdStep } from "./reader.js";
 import { POS_KEY, RATES, epById, fmtT, pl, plClose, plErr, plRestore, plSavePos, plSkip, plSync, plTimes, playEp, posAll, posPut, renderPods, renderReels, rl, rlClose, rlGo, rlPlay, rlSetMode, rlShowMore, rlStage } from "./media.js";
 import { renderSaved, renderScope } from "./sources.js";
@@ -321,6 +322,8 @@ document.addEventListener("click",function(e){if(!e.target.closest||!e.target.cl
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("button[data-stg]");if(b){ui.stg=b.getAttribute("data-stg");ui.lim=PAGE;renderList(ui.r)}});
 // Releases page: tabs, filters, Show more, Retry
 document.addEventListener("click",function(e){if(ui.r.v==="releases")relClick(e)});
+document.addEventListener("click",function(e){if(ui.r.v==="books")booksClick(e)});
+document.addEventListener("input",function(e){if(ui.r.v==="books")booksInput(e)});
 // Upcoming festivals: the first 8, then all
 document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("#festUpMore")){G.upAll=true;renderFestivals()}});
 // Award season chip on the Watchlist (Follow was removed on 6 Dec 2026; names followed before stay in the backup)

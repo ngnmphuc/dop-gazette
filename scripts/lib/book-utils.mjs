@@ -7,7 +7,7 @@ export const TOPICS = ["cinematography-lighting", "lenses-tech", "directing-craf
 export const SHELVES = ["upcoming", "new_release", "canon", "catalog"];
 
 // Google Books discovery is limited to these publishers (anti-spam whitelist) …
-export const PUBLISHER_WHITELIST = ["Focal Press", "Routledge", "CRC Press", "Bloomsbury", "BFI", "Faber", "Michael Wiese", "Taschen", "MACK", "University of California Press", "Columbia University Press", "Edinburgh University Press", "American Society of Cinematographers"];
+export const PUBLISHER_WHITELIST = ["Focal Press", "Routledge", "CRC Press", "Taylor & Francis", "Bloomsbury", "BFI", "Faber", "Michael Wiese", "Taschen", "MACK", "University of California Press", "Columbia University Press", "Edinburgh University Press", "American Society of Cinematographers"];
 export function whitelisted(publisher) {
   const p = norm(publisher || "");
   return !!p && PUBLISHER_WHITELIST.some((w) => p.includes(norm(w)));
@@ -83,10 +83,12 @@ export function topicsOf(text, hint = []) {
   for (const [t, re] of T_RULES) if (re.test(s)) out.add(t);
   return TOPICS.filter((t) => out.has(t));
 }
+// A pre-order flag counts only without a date: publishers leave "PreOrder" on offers of other regions or editions of
+// books already out (Taschen, 11 Dec 2026). A canon book stays on the canon shelf even with a recent edition.
 export function shelfOf(b, today) {
-  if (b.preorder || isFuture(b.publishDate, today)) return "upcoming";
-  if (withinMonths(b.publishDate, today, 12)) return "new_release";
+  if (isFuture(b.publishDate, today) || (b.preorder && !b.publishDate)) return "upcoming";
   if (b.isCanon) return "canon";
+  if (withinMonths(b.publishDate, today, 12)) return "new_release";
   return "catalog";
 }
 
@@ -229,8 +231,9 @@ export function dedupe(list) {
   for (const b0 of list) {
     const b = { links: [], sources: [], ...b0 };
     const tk = titleKey(b.title) + "|" + surname((b.authors || [])[0] || "");
-    const have = (b.isbn13 && byIsbn.get(b.isbn13)) || byTitle.get(tk) || (!(b.authors || []).length && [...byTitle.entries()].find(([k]) => k.startsWith(titleKey(b.title) + "|"))?.[1]);
-    if (have) { mergeInto(have, b); if (have.isbn13) byIsbn.set(have.isbn13, have); continue; }
+    // same ISBN; same title + author; or the same title where one side has no author (a store listing)
+    const have = (b.isbn13 && byIsbn.get(b.isbn13)) || byTitle.get(tk) || ((b.authors || []).length ? byTitle.get(titleKey(b.title) + "|") : [...byTitle.entries()].find(([k]) => k.startsWith(titleKey(b.title) + "|"))?.[1]);
+    if (have) { mergeInto(have, b); if (have.isbn13) byIsbn.set(have.isbn13, have); byTitle.set(titleKey(have.title) + "|" + surname((have.authors || [])[0] || ""), have); continue; }
     out.push(b); if (b.isbn13) byIsbn.set(b.isbn13, b); byTitle.set(tk, b);
   }
   return out;
@@ -256,11 +259,21 @@ export function pressFor(book, stories) {
 }
 
 // ---------- output ----------
+// Author names: once each, without post-nominal letters ("Jeffrey A. Okun, VES" → "Jeffrey A. Okun")
+export function cleanAuthors(list) {
+  const seen = new Set(), out = [];
+  for (const a0 of list || []) {
+    const a = String(a0 || "").replace(/,?\s+\b(ASC|BSC|CSC|ACS|VES|ACE|AFC|AIC|NZCS|ISC|SASC|MBE|OBE|CBE|PhD)\b\.?/g, "").replace(/\s+/g, " ").trim();
+    if (!a || /^(ASC|BSC|CSC|ACS|VES|ACE|AFC|AIC)$/i.test(a)) continue;
+    const k = norm(a); if (seen.has(k)) continue; seen.add(k); out.push(a);
+  }
+  return out.slice(0, 6);
+}
 export function finalize(b, today) {
   const id = b.isbn13 || slugify(b.title + "-" + ((b.authors || [])[0] || b.publisher || ""));
   const text = [b.title, b.subtitle, (b.categories || []).join(" "), (b.description || "").slice(0, 300)].join(" ");
   const out = {
-    id, isbn13: b.isbn13 || null, title: b.title, subtitle: b.subtitle || null, authors: b.authors || [], publisher: b.publisher || null,
+    id, isbn13: b.isbn13 || null, title: b.title, subtitle: b.subtitle || null, authors: cleanAuthors(b.authors), publisher: b.publisher || null,
     publishDate: b.publishDate || null, shelf: null, isCanon: !!b.isCanon, preorder: !!b.preorder,
     topics: topicsOf(text, b.hint || []), description: b.description || null, whyItMatters: b.whyItMatters || null,
     pageCount: b.pageCount || null, coverUrl: https(b.coverUrl), links: (b.links || []).filter((l) => https(l.url)).map((l) => ({ label: l.label, url: https(l.url) })),
