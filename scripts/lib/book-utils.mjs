@@ -29,7 +29,14 @@ export function clip(s, n = 600) { s = String(s || "").replace(/\s+/g, " ").trim
 export const https = (u) => { if (!u) return null; let s = String(u).trim(); if (s.startsWith("//")) s = "https:" + s; s = s.replace(/^http:\/\//, "https://"); return /^https:\/\/[^\s"'<>]+$/.test(s) ? s : null; };
 export function slugify(s) { return norm(s).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80); }
 export const surname = (name) => { const parts = norm(String(name || "").replace(/\(.*?\)/g, "")).split(/\s+/).filter((w) => w && !/^(asc|bsc|jr|sr|ii|iii|phd)$/.test(w)); return parts.length ? parts[parts.length - 1] : ""; };
-export const titleKey = (t) => norm(String(t || "").replace(/^(the|a|an)\s+/i, "").replace(/[:(–—-].*$/, "")).trim();
+// Title key: no leading article, nothing after ":", "(", a dash or " | ", no edition words ("5TH Ed.", "Fifth
+// Edition", "2nd Edition", "25th Anniversary Edition"), "&" = "and", punctuation as spaces ("Save the Cat!" = "Save
+// the Cat")
+const EDITION = /,?\s*\b(?:\d+(?:st|nd|rd|th)|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|new|revised|updated|expanded|anniversary|\d+(?:st|nd|rd|th) anniversary)\s+(?:ed\.?|edition)\b.*$/i;
+// The whole title in the same form (subtitle kept): "Film Directing: Shot by Shot - 25th Anniversary Edition" →
+// "film directing shot by shot"
+export const fullKey = (t) => norm(String(t || "").replace(/^(the|a|an)\s+/i, "").replace(/\s+[|]\s.*$/, "").replace(EDITION, "").replace(/&/g, " and ")).replace(/[^a-z0-9]+/g, " ").trim();
+export const titleKey = (t) => norm(String(t || "").replace(/^(the|a|an)\s+/i, "").replace(/\s+[|–—]\s.*$|\s+-\s.*$/, "").replace(/[:(].*$/, "").replace(EDITION, "").replace(/&/g, " and ")).replace(/[^a-z0-9]+/g, " ").trim();
 
 // ---------- ISBN ----------
 export function isbn13(s) {
@@ -278,17 +285,28 @@ export function mergeInto(a, b) {
   return a;
 }
 export function dedupe(list) {
-  const byIsbn = new Map(), byTitle = new Map(), out = [];
+  const byIsbn = new Map(), byTitle = new Map(), out = [], seen = [];
+  // one key a word-prefix of the other (at least 3 words and 10 letters): an edition or a longer store title
+  const pre = (a, c) => !!a && !!c && (a === c || ((c.startsWith(a + " ") || a.startsWith(c + " ")) && Math.min(a.length, c.length) >= 10 && Math.min(a.split(" ").length, c.split(" ").length) >= 3));
+  const near = (e, b) => { const k = titleKey(b.title), f = fullKey(b.title); return pre(e.tk, k) || pre(e.fk, f) || pre(e.tk, f) || pre(e.fk, k); };
   for (const b0 of list) {
     const b = { links: [], sources: [], ...b0 };
     const tk = titleKey(b.title) + "|" + surname((b.authors || [])[0] || "");
-    // same ISBN; same title + author; or the same title where one side has no author (a store listing)
-    const have = (b.isbn13 && byIsbn.get(b.isbn13)) || byTitle.get(tk) || ((b.authors || []).length ? byTitle.get(titleKey(b.title) + "|") : [...byTitle.entries()].find(([k]) => k.startsWith(titleKey(b.title) + "|"))?.[1]);
+    // same ISBN; same title + author; or a store listing without author whose title is the same book's (an edition
+    // or a longer store title: "Grammar of the Shot Fifth Edition", "Save the Cat! The Last Book…")
+    const noAu = !(b.authors || []).length;
+    const have = (b.isbn13 && byIsbn.get(b.isbn13)) || byTitle.get(tk) || seen.find((e) => (noAu || e.noAu) && near(e, b))?.b;
     // Two Essential Canon entries are two different books by definition (config/books-canon.json): never merge
     // them; an ISBN a lookup gave both stays with the first
-    if (have && have.isCanonSeed && b.isCanonSeed) { const c = { ...b }; if (c.isbn13 && byIsbn.get(c.isbn13)) { c.isbn13 = null; c.coverUrl = null; } out.push(c); if (c.isbn13) byIsbn.set(c.isbn13, c); byTitle.set(tk, c); continue; }
-    if (have) { mergeInto(have, b); if (have.isbn13) byIsbn.set(have.isbn13, have); byTitle.set(titleKey(have.title) + "|" + surname((have.authors || [])[0] || ""), have); continue; }
-    out.push(b); if (b.isbn13) byIsbn.set(b.isbn13, b); byTitle.set(tk, b);
+    if (have && have.isCanonSeed && b.isCanonSeed) { const c = { ...b }; if (c.isbn13 && byIsbn.get(c.isbn13)) { c.isbn13 = null; c.coverUrl = null; } out.push(c); if (c.isbn13) byIsbn.set(c.isbn13, c); byTitle.set(tk, c); seen.push({ b: c, tk: titleKey(c.title), fk: fullKey(c.title), noAu: !(c.authors || []).length }); continue; }
+    if (have) {
+      // the book's own title (canon, publisher, an author's listing) wins over a store listing's ("… Fifth Edition")
+      if (!(have.authors || []).length && (b.authors || []).length && b.title) { have.title = b.title; if (b.subtitle) have.subtitle = b.subtitle; }
+      mergeInto(have, b); if (have.isbn13) byIsbn.set(have.isbn13, have); byTitle.set(titleKey(have.title) + "|" + surname((have.authors || [])[0] || ""), have);
+      const e = seen.find((x) => x.b === have); if (e) e.noAu = !(have.authors || []).length;
+      continue;
+    }
+    out.push(b); if (b.isbn13) byIsbn.set(b.isbn13, b); byTitle.set(tk, b); seen.push({ b, tk: titleKey(b.title), fk: fullKey(b.title), noAu });
   }
   return out;
 }

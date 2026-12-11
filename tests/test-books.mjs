@@ -55,6 +55,10 @@ ok(!validateBooks(good([B1[0], { ...B1[0] }])).ok, "validation: duplicate ids/IS
 ok(!validateBooks(good([{ ...B1[0], shelf: "canon" }])).ok && !validateBooks(good([{ ...B1[0], topics: ["lenses-tech"] }])).ok && !validateBooks(good([{ ...B1[0], matchedDops: [""] }])).ok, "validation: old shelves and topics, empty DoP names refused");
 ok(!validateBooks(good([{ ...B1[0], coverUrl: "http://x/y.jpg" }])).ok && !validateBooks(good([{ ...B1[0], title: "undefined" }])).ok, "validation: http URLs and 'undefined' refused");
 ok(!validateBooks(good(B1), { canon: 5 }).ok && !validateBooks(good(B1), { prevTotal: 10 }).ok && !validateBooks(good(B1), { prevNonCanon: 20 }).ok && validateBooks(good(B1), { prevTotal: 10, force: true }).ok, "validation: missing canon entries or a collapse to under half refused (unless forced)");
+{ // regression 11/12/2026 (evening): store editions and spelling variants listed twice
+  const D = U.dedupe([{ title: "Film Directing Shot By Shot", authors: ["Steven D. Katz"], sources: ["canon"], links: [] }, { title: "Film Directing: Shot by Shot - 25th Anniversary Edition: Visualizing from Concept to Screen", authors: [], sources: ["mwp"], links: [] }, { title: "Save the Cat: The Last Book On Screenwriting", authors: [], sources: ["mwp"], links: [] }, { title: "Save the Cat! The Last Book On Screenwriting That You'll Ever Need", authors: [], sources: ["asc"], links: [] }, { title: "In the Blink of an Eye", authors: ["Walter Murch"], sources: ["canon"], links: [] }, { title: "In the Blink of an Eye, 2nd Edition", authors: [], sources: ["asc"], links: [] }, { title: "Voice and Vision", authors: ["Mick Hurbis-Cherrier"], sources: ["routledge"], links: [] }, { title: "Voice & Vision", authors: ["Mick Hurbis-Cherrier"], sources: ["canon"], links: [] }, { title: "Cinematography", authors: ["Kris Malkiewicz"], sources: ["canon"], links: [] }, { title: "Cinematography Theory and Practice for Cinematographers", authors: [], sources: ["asc"], links: [] }, { title: "100 Movies of the 1930s", authors: ["Jürgen Müller"], sources: ["t"], links: [] }, { title: "100 Movies of the 1950s", authors: ["Jürgen Müller"], sources: ["t"], links: [] }]);
+  ok(D.length === 8, "dedupe: editions (\"2nd Edition\", \"25th Anniversary Edition\"), \"&\" / \"and\", \"!\" / \":\" merged; a one-word title and a series kept apart (" + D.map((b) => b.title).join(" | ") + ")");
+}
 { // regression 11/12/2026: two canon entries a lookup gave one ISBN were merged → 32 of 33, catalogue refused
   const s = (title, a) => ({ title, authors: [a], isbn13: "9780240812090", isCanon: true, isCanonSeed: true, sources: ["canon"], links: [] });
   const D = U.dedupe([s("Film Lighting", "Kris Malkiewicz"), s("Cinematography", "Kris Malkiewicz"), { title: "Film Lighting", authors: [], isbn13: null, sources: ["mack"], links: [] }]);
@@ -62,7 +66,7 @@ ok(!validateBooks(good(B1), { canon: 5 }).ok && !validateBooks(good(B1), { prevT
 }
 
 // ---------- fetch-books.mjs against a mock ----------
-const products = { products: [shop("Painting with Light"), shop("AC Manual + Reflections + Cap"), shop("Shooting the Future", { tags: ["Coming soon"] }), shop("Moonlight Screenplay Book", { body_html: "<p>Book 003 in the Screenplay Book Collection.</p>" }), ...Array.from({ length: 12 }, (_, i) => shop("Lighting Handbook Volume " + (i + 1)))] };
+const products = { products: [shop("Grammar of the Shot  Fifth Edition", { images: [{ src: "https://cdn.shopify.com/grammar.jpg" }] }), shop("Painting with Light"), shop("AC Manual + Reflections + Cap"), shop("Shooting the Future", { tags: ["Coming soon"] }), shop("Moonlight Screenplay Book", { body_html: "<p>Book 003 in the Screenplay Book Collection.</p>" }), ...Array.from({ length: 12 }, (_, i) => shop("Lighting Handbook Volume " + (i + 1)))] };
 // Damiani: the whole catalogue (art, fashion, photography); only cinema / roster books pass
 const dam = { products: [
   shop("Impressions | Collector's Edition", { handle: "impressions-collectors-edition", vendor: "Damiani Books", body_html: "<p>Includes the book Impressions and a print signed by Roger A Deakins.</p>" }),
@@ -97,12 +101,23 @@ const srv = http.createServer((q, s) => {
     return json(/isbn:9780571397099/.test(decodeURIComponent(u)) ? { items: [{ volumeInfo: { title: "Suddenly Something Clicked", subtitle: "The Languages of Film Editing", authors: ["Walter Murch"], publisher: "Faber & Faber", publishedDate: "2027-01-14", pageCount: 320, industryIdentifiers: [{ type: "ISBN_13", identifier: "9780571397099" }], canonicalVolumeLink: "https://books.google.com/x" } }] } : { items: [] });
   }
   if (u.startsWith("/api/books")) return json({});
-  if (u.startsWith("/search.json")) return json({ docs: [] });
+  if (u.startsWith("/search.json")) {
+    const sp = new URL(u, "http://x").searchParams;
+    if (sp.get("author") === '"Roger Deakins"') return json({ docs: [
+      { key: "/works/OL1W", title: "Byways", author_name: ["Roger A. Deakins"], first_publish_year: 2021, publisher: ["Damiani"], cover_i: 11 },
+      { key: "/works/OL2W", title: "Fishing Tales", author_name: ["Roger Deakins"], first_publish_year: 2019, publisher: ["Tiny Self Press"], subject: ["Fishing"] },
+      { key: "/works/OL3W", title: "Light and Shadow: Photographs", author_name: ["Roger Deakins"], first_publish_year: 2018, publisher: ["Tiny Self Press"], subject: ["Photography"], cover_i: 12 },
+      { key: "/works/OL4W", title: "Seaside Pictures", author_name: ["Roger Deakins"], first_publish_year: 2017, publisher: ["Steidl"], cover_i: 13 },
+      { key: "/works/OL5W", title: "Deakins Coloring Book", author_name: ["Roger Deakins"], first_publish_year: 2020, publisher: ["Steidl"] }] });
+    return json({ docs: [] });
+  }
+  // Open Library covers: 11 a real image, 12 and 13 the same bytes (a placeholder), anything else missing
+  if (u.startsWith("/b/id/")) { const id = (/\/b\/id\/(\d+)/.exec(u) || [])[1]; if (id === "11") { s.writeHead(200, { "content-type": "image/jpeg" }); return s.end(Buffer.alloc(9000, 7)); } if (id === "12" || id === "13") { s.writeHead(200, { "content-type": "image/jpeg" }); return s.end(Buffer.alloc(6000, 3)); } s.writeHead(404); return s.end(); }
   s.writeHead(404); s.end();
 });
 await new Promise((r) => srv.listen(0, r));
 const base = `http://127.0.0.1:${srv.address().port}`;
-const env = { ...process.env, GOOGLE_BOOKS_KEY: "test-key", BOOKS_SWEEP_MAX: "6" };
+const env = { ...process.env, GOOGLE_BOOKS_KEY: "test-key", BOOKS_SWEEP_MAX: "6", BOOKS_OL_MAX: "4" };
 for (const id of ["ASC_STORE", "MACK", "A24_SHOP", "DAMIANI", "ROUTLEDGE", "BLOOMSBURY", "FABER", "MWP", "TASCHEN", "GOOGLE_BOOKS", "OPEN_LIBRARY"]) env["BOOKS_BASE_" + id] = base;
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "books-"));
 fs.mkdirSync(path.join(root, "config"), { recursive: true });
@@ -126,6 +141,8 @@ ok(sm && sm.shelf === "upcoming" && sm.publishDate === "2027-01-14" && sm.pageCo
 ok(sm && sm.pressLinks.length === 1 && sm.pressLinks[0].url === "https://theasc.com/murch", "in the press: matched from the news archive");
 ok(src("bloomsbury").status === "error" && /403/.test(src("bloomsbury").note) && src("faber").status === "ok", "a blocked publisher is logged as error and the others go on");
 ok(j.meta.canonCount === 33 && j.meta.totalBooks === j.books.length, "all 33 canon books kept, counts match");
+ok(!by("Grammar of the Shot  Fifth Edition") && by("Grammar of the Shot") && by("Grammar of the Shot").coverUrl === "https://cdn.shopify.com/grammar.jpg" && by("Grammar of the Shot").isCanon, "a store edition (\"… Fifth Edition\") merges with the canon book and gives it the store's cover");
+ok(!j.books.some((b) => b.coverUrl && /\/a\.jpg$/.test(b.coverUrl)), "covers: one store image file on several titles is dropped");
 const imp = by("Impressions");
 ok(imp && imp.isbn13 === "9788862088664" && imp.shelf === "upcoming" && imp.publishDate === "2027-03" && imp.pageCount === 160 && JSON.stringify(imp.matchedDops) === '["Roger Deakins"]' && imp.topics[0] === "cinematography" && imp.authors[0] === "Roger Deakins" && /^https:/.test(imp.coverUrl) && j.books.filter((b) => /^Impressions/.test(b.title)).length === 1, "Damiani: Impressions (Deakins) — ISBN, Spring 2027, pages from the product page, DoP matched, collector's edition merged");
 ok(!by("Runway Portraits") && !by("Summer Streets") && by("Behind the Frame") && by("Behind the Frame").shelf === "published" && src("damiani").status === "ok", "Damiani gate: a fashion book and a passing mention of cinema left out; a film-stills book kept");
@@ -135,8 +152,10 @@ ok(byw && byw.matchedDops[0] === "Roger Deakins" && byw.authors[0] === "Roger A.
 ok(!by("Ledger Basics for Small Business") && by("Frames: A Life in Pictures") && by("Frames: A Life in Pictures").matchedDops[0] === "Ben Davis", "namesake guard: a common name needs a reputable publisher or a visual / memoir signal");
 ok(gq.includes('inauthor:"Roger Deakins"') && gq.every((q) => !/subject:/.test(q)) && !gq.includes('intitle:"Ben Davis"'), "sweep queries: inauthor without subject; no intitle query for a common name");
 ok(j.meta.dopBooksCount >= 4 && j.meta.rosterSize > 150 && j.meta.dopsScanned >= 2 && j.books.filter((b) => b.matchedDops.length).length === j.meta.dopBooksCount, "meta: DoP books, roster size, names scanned");
+ok(!by("Fishing Tales") && by("Light and Shadow: Photographs") && by("Seaside Pictures") && !by("Deakins Coloring Book") && by("Light and Shadow: Photographs").matchedDops[0] === "Roger Deakins" && by("Light and Shadow: Photographs").isbn13 === null && src("open-library-dops").status === "ok", "Open Library author sweep: a book needs a visual signal or a reputable publisher; spam out; no ISBN taken from a work");
+ok(by("Light and Shadow: Photographs").coverUrl === null && by("Seaside Pictures").coverUrl === null && /cover/.test(r.out), "covers: one image (same bytes) on two different books is dropped from both");
 const st = JSON.parse(fs.readFileSync(path.join(root, "data/books-state.json"), "utf8"));
-ok(st.dops["roger-deakins"] && st.dops["ben-davis"] && st.dops["roger-deakins"].lastCheckedAt === "2026-12-11T05:00:00.000Z", "books-state.json: lastCheckedAt per cinematographer");
+ok(st.ol && st.ol["roger-deakins"] && st.dops["roger-deakins"] && st.dops["ben-davis"] && st.dops["roger-deakins"].lastCheckedAt === "2026-12-11T05:00:00.000Z", "books-state.json: lastCheckedAt per cinematographer");
 gq.length = 0;
 await run();
 ok(!gq.includes('inauthor:"Roger Deakins"') && !gq.includes('inauthor:"Ben Davis"') && gq.some((q) => /^inauthor:/.test(q)), "next run: Watchlist names checked within 14 days are skipped; the roster batch moves on");

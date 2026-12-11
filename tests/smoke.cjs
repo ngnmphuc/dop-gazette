@@ -132,14 +132,14 @@ server.listen(0, async () => {
       const d0 = new Date(Date.now() + 7 * 3600000), day = (k) => new Date(d0.getTime() + k * 86400000).toISOString().slice(0, 10);
       const rel = { v: 4, updatedAt: new Date().toISOString(), today: day(0), src: { wts: { ok: true, n: 3 }, bluray: { ok: true, n: 2 } },
         thr: [{ date: day(5), t: "Smoke Theatrical", y: 2026, u: "https://whentostream.com/t-2026/", img: "" }],
-        vod: [{ date: day(1), t: ff, y: 2026, type: "SVOD", on: "Netflix", th: "", u: "https://whentostream.com/x-2026/", img: "" }, { date: day(3), t: "Smoke Digital Film", y: 2026, type: "PVOD", on: "", th: day(-30), u: "https://whentostream.com/y-2026/", img: "" }, { date: day(-2), t: "Smoke Past Film", y: 2026, type: "SVOD", on: "Max", th: "", u: "https://whentostream.com/z-2026/", img: "" }],
+        vod: [{ date: day(1), t: ff, y: 2026, type: "SVOD", on: "Netflix", th: "", u: "https://whentostream.com/x-2026/", img: "" }, { date: day(3), t: "Smoke Digital Film", y: 2026, type: "PVOD", on: "", th: day(-30), u: "https://whentostream.com/y-2026/", img: "" }, { date: day(0).endsWith("-01") ? day(-1) : day(0).slice(0, 8) + "01", t: "Smoke Past Film", y: 2026, type: "SVOD", on: "Max", th: "", u: "https://whentostream.com/z-2026/", img: "" }, { date: day(-40), t: "Smoke Last Month Film", y: 2026, type: "SVOD", on: "Max", th: "", u: "https://whentostream.com/w-2026/", img: "" }],
         disc: [{ date: day(2), t: "Smoke Classic", y: 1975, fmt: ["4K", "Blu-ray"], ed: ["DigiPack"], studio: "Criterion", u: "https://www.blu-ray.com/movies/Smoke-Blu-ray/1/", dop: [wlName, "Not Tracked Person"] }, { date: day(4), t: "Smoke New Film", y: 2026, fmt: ["Blu-ray"], ed: [], studio: "A24", u: "https://www.blu-ray.com/movies/Smoke2-Blu-ray/2/" }] };
       overrides.set("/data/releases.json", JSON.stringify(rel));
       await go("releases", 300); await p.reload(); await p.waitForTimeout(2200);
       check(await p.evaluate(() => document.querySelector('[data-reltab="thr"]')?.getAttribute("aria-pressed") === "true" && /In theaters/.test(document.querySelector("#relBox .rl-k.th")?.textContent || "")), "Releases: opens on In theaters");
       await p.click('[data-reltab="vod"]'); await p.waitForTimeout(300);
-      const r1 = await p.evaluate(() => ({ nav: !!document.querySelector('#navIn a[href="#releases"][aria-current="page"]'), rows: [...document.querySelectorAll("#relBox > .rl-list .rl-t")].map((x) => x.textContent), heads: [...document.querySelectorAll("#relBox .dayh")].map((x) => x.textContent), past: (document.querySelector("#relBox .rl-past summary") || {}).textContent || "", svod: [...document.querySelectorAll("#relBox .rl-k")].map((x) => x.textContent).join("|"), fest: document.querySelectorAll("#relBox a.rl-f").length }));
-      check(r1.nav && r1.rows.length === 2 && /^Tomorrow · /.test(r1.heads[0]) && /last 7 days \(1\)/.test(r1.past) && /Streaming · Netflix/.test(r1.svod) && /Digital \(rent\/buy\)/.test(r1.svod), `Releases: upcoming streaming dates by day, past week folded (${r1.rows.join(" | ")}; ${r1.heads.join(" | ")})`);
+      const r1 = await p.evaluate(() => ({ nav: !!document.querySelector('#navIn a[href="#releases"][aria-current="page"]'), rows: [...document.querySelectorAll("#relBox > .rl-list .rl-t")].map((x) => x.textContent), heads: [...document.querySelectorAll("#relBox .dayh")].map((x) => x.textContent), past: (document.querySelector("#relBox .rl-past h3") || {}).textContent || "", pastRows: [...document.querySelectorAll("#relBox .rl-past .rl-t")].map((x) => x.textContent).join("|"), svod: [...document.querySelectorAll("#relBox .rl-k")].map((x) => x.textContent).join("|"), fest: document.querySelectorAll("#relBox a.rl-f").length }));
+      check(r1.nav && r1.rows.length === 2 && /^Tomorrow · /.test(r1.heads[0]) && (/^Released on VOD since 1 \w+ 1$/.test(r1.past.replace(/\s+/g, " ").trim()) && /Smoke Past Film/.test(r1.pastRows) && !/Last Month/.test(r1.pastRows) || new Date(Date.now() + 7 * 3600000).getUTCDate() === 1) && /Streaming · Netflix/.test(r1.svod) && /Digital \(rent\/buy\)/.test(r1.svod), `Releases: upcoming streaming dates by day, released on VOD this month listed below, not last month's (${r1.rows.join(" | ")}; ${r1.heads.join(" | ")}; ${r1.past})`);
       check(r1.fest >= 1, `Releases: a film of the festival line-ups links its festival ("${ff}")`);
       await p.click('[data-reltab="disc"]'); await p.waitForTimeout(300);
       const r2 = await p.evaluate(() => ({ rows: [...document.querySelectorAll("#relBox > .rl-list .rl-t")].map((x) => x.textContent), k4: document.querySelectorAll("#relBox .rl-k.k4").length }));
@@ -263,19 +263,15 @@ server.listen(0, async () => {
     check(await p.evaluate(() => document.getElementById("sq").value === "lighting" && document.getElementById("sfK").value === "Interview" && /Interview/.test(document.getElementById("sxActive").textContent)), "a #search?… link restores the query and filters");
     await p.goto(base + "#topic-tg-light"); await p.waitForTimeout(1500);
     check(await p.evaluate(() => /^#search\b/.test(location.hash) && document.getElementById("sxHub").hidden && !document.getElementById("sfRt") && !document.getElementById("sfRl")), "old gear/craft hub links open Search; no topic or relevance filters");
-    // Theme: dark by default whatever the system says; the button switches to light and the choice survives a reload
+    // Dark only (11 Dec 2026): no theme button; a light system and an old "light" choice in storage stay dark
     {
       const tc = await b.newContext({ serviceWorkers: "block", viewport: { width: 1280, height: 900 }, colorScheme: "light" });
       await tc.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
+      await tc.addInitScript(() => { try { localStorage.setItem("dopGazette.theme", "light"); } catch (e) {} });
       const tp = await tc.newPage(); watch(tp);
       await tp.goto(base); await tp.waitForTimeout(700);
-      const t0 = await tp.evaluate(() => ({ th: document.documentElement.dataset.theme, bg: getComputedStyle(document.body).backgroundColor, btn: document.getElementById("themeBtn").getAttribute("aria-pressed") }));
-      check(t0.th === "dark" && t0.bg === "rgb(18, 19, 20)" && t0.btn === "true", `dark by default on a light system (${t0.th}, ${t0.bg})`);
-      await tp.click("#themeBtn"); await tp.reload(); await tp.waitForTimeout(500);
-      const t1 = await tp.evaluate(() => ({ th: document.documentElement.dataset.theme, bg: getComputedStyle(document.body).backgroundColor }));
-      check(t1.th === "light" && t1.bg === "rgb(255, 255, 255)", `Light chosen with the button stays after a reload (${t1.th})`);
-      await tp.click("#themeBtn"); await tp.waitForTimeout(200);
-      check(await tp.evaluate(() => document.documentElement.dataset.theme === "dark" && localStorage.getItem("dopGazette.theme") === null), "the button switches back to dark");
+      const t0 = await tp.evaluate(() => ({ th: document.documentElement.dataset.theme, bg: getComputedStyle(document.body).backgroundColor, btn: !!document.getElementById("themeBtn") }));
+      check(t0.th === "dark" && t0.bg === "rgb(18, 19, 20)" && !t0.btn, `dark only: no theme button, dark on a light system and with an old light choice (${t0.th}, ${t0.bg})`);
       await tc.close();
     }
     // Award season (scripts/award-watch.mjs): nominees of a camera prize under way carry their prize in the watchlist,
@@ -396,8 +392,18 @@ server.listen(0, async () => {
       await go("home", 600);
     }
     // Six blocks and no story twice on Home
-    const hb = await p.evaluate(() => { const ids = [...document.querySelectorAll("#v-home a[href^='#read-'], #v-home a[href^='#videos-']")].filter((a) => !a.closest(".trn") && !a.closest(".sp-st") && (a.closest("h2,h3") || a.closest(".latest") || a.classList.contains("vthumb"))).map((a) => [a.closest("article, li"), a.getAttribute("href").replace(/^#(read|videos)-/, "")]).filter((v, i, A) => A.findIndex((w) => w[0] === v[0] && w[1] === v[1]) === i).map((v) => v[1]); const dup = ids.filter((x, i) => ids.indexOf(x) !== i); return { dup: [...new Set(dup)], rule: !document.getElementById("leadRule"), wire: [...document.querySelectorAll("#wireTabs button")].map((b) => b.textContent).join("|"), blocks: ["hCraft", "hSpot", "hWatch"].filter((id) => !document.getElementById(id).hidden) }; });
-    check(hb.dup.length === 0, `Home: no story shown twice${hb.dup.length ? " (" + hb.dup.join(", ") + ")" : ""}`);
+    const hb = await p.evaluate(() => { const ids = [...document.querySelectorAll("#v-home a[href^='#read-'], #v-home a[href^='#videos-']")].filter((a) => !a.closest("#homeList") && !a.closest(".trn") && !a.closest(".sp-st") && (a.closest("h2,h3") || a.closest(".latest") || a.classList.contains("vthumb"))).map((a) => [a.closest("article, li"), a.getAttribute("href").replace(/^#(read|videos)-/, "")]).filter((v, i, A) => A.findIndex((w) => w[0] === v[0] && w[1] === v[1]) === i).map((v) => v[1]); const dup = ids.filter((x, i) => ids.indexOf(x) !== i); return { dup: [...new Set(dup)], rule: !document.getElementById("leadRule"), wire: [...document.querySelectorAll("#wireTabs button")].map((b) => b.textContent).join("|"), blocks: ["hCraft", "hSpot", "hWatch"].filter((id) => !document.getElementById(id).hidden) }; });
+    check(hb.dup.length === 0, `Home: no story shown twice in the blocks above Latest news${hb.dup.length ? " (" + hb.dup.join(", ") + ")" : ""}`);
+    // Latest news is the complete list (11 Dec 2026): a story of This week / Craft & technique is listed there too
+    {
+      const pick = await p.evaluate(() => { const a = document.querySelector("#hWeekList a[href^='#read-'], #hCraftList a[href^='#read-']"); return a ? a.getAttribute("href") : ""; });
+      if (pick) {
+        let found = false;
+        for (let i = 0; i < 8 && !found; i++) { found = await p.evaluate((h) => !!document.querySelector('#homeList a[href="' + h + '"]'), pick); if (!found) { const more = await p.$("#homeMore:not([hidden])"); if (!more) break; await more.click(); await p.waitForTimeout(500); } }
+        check(found, `Latest news also lists a story shown in This week / Craft & technique (${pick})`);
+        await go("home", 600);
+      } else check(true, "Latest news completeness: no This week / Craft story in this data", "warning");
+    }
     check(hb.rule && hb.wire === "Cinematography|Film News", `Home: no (i) rule, latest wire tabs (${hb.wire})`);
     check(hb.blocks.length >= 2, `Home blocks shown: ${hb.blocks.join(", ")}`, "warning");
     await p.click('#wireTabs button[data-wire="film"]'); await p.waitForTimeout(200);

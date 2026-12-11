@@ -367,10 +367,12 @@ function renderHome(){
   var fs=festStrip();
   $("hWatchBody").innerHTML=(W.v.length?'<div class="hw-v">'+W.v.map(function(x){var th=thumbOf(x);return'<article class="hw"><a class="vthumb" href="#videos-'+esc(x.id)+'" aria-label="Watch: '+esc(tt(x))+'">'+(th?'<img src="'+esc(th)+'" alt="" loading="lazy" decoding="async" width="480" height="270" referrerpolicy="no-referrer">':"")+'<span class="vplay">'+PLAY_SVG+'</span></a><div class="vsrc">'+esc(x.s||x.d||"")+'</div><h3><a href="#videos-'+esc(x.id)+'">'+esc(tt(x))+"</a></h3></article>"}).join("")+"</div>":"")+'<div class="hw-side">'+(W.a.length?'<div class="hw-a"><h3 class="box-h"><span>Listen</span><a href="#podcasts">Podcasts ›</a></h3>'+W.a.map(epHTML).join("")+"</div>":"")+fs+"</div>";
   $("hWatch").hidden=!(W.v.length||W.a.length||fs);
-  // 4: the latest wire, everything else, newest first
+  // 4: the latest wire, every story, newest first
   if(ui.wire!=="film")ui.wire="cine";
   // Film press: the film stream in film mode (politics, gossip, reality TV, promotions left out: D.offFilm)
-  var L=ui.wire==="film"?F.filter(function(x){return!used.has(x.id)&&!!x.fz&&!(D.offFilm&&D.offFilm.has(x.id))}):Fc.filter(function(x){return!used.has(x.id)});
+  // Latest news is the complete list (11 Dec 2026): a story shown in Trending, This week, Craft, the spotlight or
+  // Watch & listen is listed here too
+  var L=ui.wire==="film"?F.filter(function(x){return!!x.fz&&!(D.offFilm&&D.offFilm.has(x.id))}):Fc.slice();
   $("wireTabs").hidden=false;
   $("wireTabs").innerHTML=WIRE.map(function(w){return'<button type="button" data-wire="'+w[0]+'" aria-pressed="'+(ui.wire===w[0])+'">'+w[1]+"</button>"}).join("");
   $("latestH").hidden=false;

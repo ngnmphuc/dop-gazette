@@ -5,6 +5,8 @@
 import { $, D, G, dm, esc, festFilms, getJSON, norm, safeUrl, slug, when } from "./state.js";
 
 var REL={data:null,err:false,loading:false};
+var MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
+var PAST_H={vod:"Released on VOD",thr:"Released in theaters",disc:"Released on Blu-ray & 4K",dop:"Released"};
 function loadReleases(done){
   if(REL.data||REL.loading)return;
   REL.loading=true;REL.err=false;
@@ -82,7 +84,9 @@ function renderReleases(){
     if(f==="new")return x.y>=yr-1;if(f==="catalog")return x.y&&x.y<yr-1;if(f==="4k")return x.fmt.indexOf("4K")>-1;
     return true;
   };
-  var L=all.filter(keep),up=L.filter(function(x){return x.date>=today}),past=L.filter(function(x){return x.date<today});
+    // Released this month (11 Dec 2026, was "the last 7 days"): from the 1st of this month to yesterday, newest first
+  var mStart=today.slice(0,8)+"01";
+  var L=all.filter(keep),up=L.filter(function(x){return x.date>=today}),past=L.filter(function(x){return x.date<today&&x.date>=mStart});
   var counts=function(k){return all.filter(function(x){var s=f;f=k;var r=keep(x);f=s;return r}).length};
   var row=function(x){var k=tab==="dop"?x._k:tab,w=tab==="dop"?wi:null;return k==="thr"?thrRow(x,fi,w):k==="vod"?vodRow(x,fi,w):discRow(x,fi,w)};
   var by={};up.forEach(function(x){(by[x.date]=by[x.date]||[]).push(x)});
@@ -99,7 +103,7 @@ function renderReleases(){
     +'<p class="rl-src">'+src+(d.updatedAt?" · updated "+esc(when(d.updatedAt)):"")+(stale?" · <b>last update failed, earlier list shown</b>":"")+"</p>"
     +(html||'<p class="empty">'+(tab==="dop"?"No upcoming release of a film shot by a Watchlist cinematographer.":"No upcoming release here"+(f!=="all"?" with this filter":"")+".")+"</p>")
     +(up.length>shown?'<button type="button" class="more" id="relMore">Show more ('+(up.length-shown)+")</button>":"")
-    +(past.length?'<details class="rl-past"><summary>Released in the last 7 days ('+past.length+")</summary><ul class=\"rl-list\">"+past.slice().reverse().map(function(x){return row(x).replace('<div class="rl-t">','<div class="rl-t"><span class="na">'+esc(dm(dayKey(x.date)))+"</span> ")}).join("")+"</ul></details>":"");
+    +(past.length?'<section class="rl-past" aria-labelledby="relPastH"><h3 class="dayh" id="relPastH">'+esc(PAST_H[tab]+" since 1 "+MONTHS[+today.slice(5,7)-1])+' <span class="n">'+past.length+'</span></h3><ul class="rl-list">'+past.slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0}).map(function(x){return row(x).replace('<div class="rl-t">','<div class="rl-t"><span class="na">'+esc(dm(dayKey(x.date)))+"</span> ")}).join("")+"</ul></section>":"");
   $("relSub").textContent=up.length+" upcoming";
 }
 function relClick(e){

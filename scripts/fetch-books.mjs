@@ -1,6 +1,6 @@
 // Books tab (#books): weekly catalogue of cinematography, filmmaking and cinema books (.github/workflows/update-books.yml).
 //   node scripts/fetch-books.mjs [--root dir] [--now ISO] [--out file] [--debug] [--force]
-// Layers: 1A Shopify collection JSON (ASC Store, MACK, A24 Shop; Damiani's whole catalogue behind a cinema / DoP gate); 1B publisher catalogues (Routledge / Focal Press,
+// Layers: 1A Shopify collection JSON (ASC Store, MACK; A24 Shop dropped on 11 Dec 2026: nearly all screenplay books; Damiani's whole catalogue behind a cinema / DoP gate); 1B publisher catalogues (Routledge / Focal Press,
 // Bloomsbury, Faber, Michael Wiese, Taschen: product links, then each product page's JSON-LD Book); 2 Google Books
 // (key from GOOGLE_BOOKS_KEY or GOOGLE_BOOKS_API_KEY; discovery limited to whitelisted publishers, enrichment by
 // ISBN or strict title + author) and Open Library (ISBN batch lookup, canon search); 3 Essential Canon
@@ -55,7 +55,6 @@ function status(id, name, s, count, note) { SOURCES.push({ id, name, status: s, 
 const SHOPIFY = [
   { id: "asc-store", name: "The ASC Store", base: "https://store.ascmag.com", coll: "books-videos", label: "ASC Store", publisher: null, opts: { noMagazines: true, noBundles: true }, topics: [] },
   { id: "mack", name: "MACK Books (Cinema)", base: "https://mackbooks.co.uk", coll: "cinema", label: "MACK", publisher: "MACK", opts: {}, topics: [] },
-  { id: "a24-shop", name: "A24 Shop (Books)", base: "https://shop.a24films.com", coll: "books", label: "A24 Shop", publisher: "A24", opts: {}, topics: [] },
 ];
 // Damiani publishes art, fashion and photography books: a product enters only when it names a cinematographer of the
 // roster (title, tags, description) or speaks of cinema; its product page then gives ISBN, pages and season
@@ -235,6 +234,36 @@ async function authorSweep(roster, state) {
   return { out, scanned };
 }
 
+// ---------- Layer 2c: Open Library author sweep (no quota) ----------
+// Every cinematographer of the roster, oldest check first, at most OL_MAX requests a run (about 1 a second), each
+// name again after 14 days (state.ol). Open Library matches author names loosely, so every book also needs a
+// cinema / photography / visual / memoir signal in its title or subjects, or a reputable publisher; no ISBN is
+// taken from a work (its editions' ISBNs differ), only the title, the first year, the work's cover and its page.
+const OL_MAX = +(process.env.BOOKS_OL_MAX || 220);
+async function olAuthorSweep(roster, state) {
+  const out = []; state.ol = state.ol || {};
+  const seen = (d) => Date.parse(state.ol[d.id] || 0) || 0;
+  const due = roster.filter((d) => NOW - seen(d) > DUE_MS).sort((a, b) => (b.watch - a.watch) || seen(a) - seen(b)).slice(0, OL_MAX);
+  let scanned = 0, fail = 0, found = 0;
+  for (const d of due) {
+    if (fail >= 5) break;
+    await sleep(1000);
+    let j;
+    try { j = await get(`${base("open-library", "https://openlibrary.org")}/search.json?author=${encodeURIComponent('"' + d.name + '"')}&sort=new&limit=25&fields=key,title,subtitle,author_name,first_publish_year,publisher,subject,cover_i,number_of_pages_median`, { json: true, timeout: 25000 }); }
+    catch (e) { fail++; dbg("ol sweep", d.name, e.message); continue; }
+    scanned++; state.ol[d.id] = new Date(NOW).toISOString();
+    for (const w of j.docs || []) {
+      if (!(w.author_name || []).some((a) => dopOfAuthor([d], a))) continue;
+      const b = { title: w.title, subtitle: w.subtitle || null, authors: w.author_name.slice(0, 6), publisher: (w.publisher || []).find(reputable) || null, publishDate: w.first_publish_year ? String(w.first_publish_year) : null, preorder: false, isbn13: null, description: null, pageCount: w.number_of_pages_median || null, coverUrl: w.cover_i ? `https://covers.openlibrary.org/b/id/${w.cover_i}-L.jpg` : null, categories: (w.subject || []).slice(0, 12), links: [{ label: "Open Library", url: `https://openlibrary.org${w.key}` }], sources: ["open-library"], hint: [] };
+      if (!b.title || lowContent(b) || isScreenplay(b)) continue;
+      if (!b.publisher && !VISUAL_SIGNAL.test([b.title, b.subtitle, b.categories.join(" ")].join(" "))) { dbg("ol sweep", d.name, "left out:", b.title); continue; }
+      b.matchedDops = [d.name]; out.push(b); found++;
+    }
+  }
+  status("open-library-dops", "Open Library (cinematographer authors)", fail && !scanned ? "error" : fail ? "degraded" : "ok", found, `${scanned} of ${roster.length} cinematographers searched this run (${due.length} due)${fail ? `, ${fail} failed` : ""}`);
+  return { out, scanned };
+}
+
 // ---------- Layer 2: Open Library ----------
 async function openLibraryIsbn(isbns) {
   const res = {}; let fail = 0;
@@ -253,10 +282,41 @@ async function openLibrarySearch(b) {
   return (j.docs || []).find((d) => sameBook(b, { title: d.title, authors: d.author_name || [] })) || null;
 }
 
+// ---------- covers ----------
+async function checkCovers(books) {
+  const crypto = await import("node:crypto");
+  const why = {}, drop = (b, r) => { b.coverUrl = null; why[r] = (why[r] || 0) + 1; };
+  const byHash = new Map(), byFile = new Map();
+  const toCheck = books.filter((b) => b.coverUrl && /books\.google|googleusercontent|covers\.openlibrary/.test(b.coverUrl));
+  let i = 0;
+  const worker = async () => {
+    while (i < toCheck.length) {
+      const b = toCheck[i++];
+      const u = /covers\.openlibrary/.test(b.coverUrl) ? b.coverUrl + (b.coverUrl.includes("?") ? "&" : "?") + "default=false" : b.coverUrl;
+      try {
+        const r = await fetch(base(/openlibrary/.test(u) ? "open-library" : "google-books", u), { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(20000) });
+        const buf = Buffer.from(await r.arrayBuffer());
+        if (!r.ok || !/^image\//.test(r.headers.get("content-type") || "")) { drop(b, "no image"); continue; }
+        if (buf.length < 2500) { drop(b, "too small"); continue; }
+        const h = crypto.createHash("sha1").update(buf).digest("hex");
+        (byHash.get(h) || byHash.set(h, []).get(h)).push(b);
+      } catch (e) { dbg("cover", b.title, e.message); } // a network error keeps the cover (the page falls back on error)
+    }
+  };
+  await Promise.all(Array.from({ length: 6 }, worker));
+  for (const L of byHash.values()) if (new Set(L.map((b) => titleKey(b.title))).size > 1) L.forEach((b) => drop(b, "same image as another book"));
+  for (const b of books) if (b.coverUrl && /cdn\.shopify\.com/.test(b.coverUrl)) { const f = b.coverUrl.split("?")[0].split("/").pop(); (byFile.get(f) || byFile.set(f, []).get(f)).push(b); }
+  for (const L of byFile.values()) if (new Set(L.map((b) => titleKey(b.title))).size > 1) L.forEach((b) => drop(b, "store image shared by two titles"));
+  return { checked: toCheck.length, dropped: Object.values(why).reduce((a, b) => a + b, 0), why: Object.entries(why).map(([k, v]) => `${v} ${k}`) };
+}
+
 // ---------- run ----------
 log(`Books ${new Date(NOW).toISOString()} (today ${today}, Google Books ${KEY ? "with key" : "without key"})`);
 const prev = rd(OUT, null);
-const prevBooks = new Map(((prev && Array.isArray(prev.books) && prev.meta) ? prev.books : []).map((b) => [b.id, b]));
+// Verified fields of an earlier run are reused only from a file of this cache version (2: no ISBN from an Open
+// Library work search, covers checked)
+const CACHE_V = 2;
+const prevBooks = new Map(((prev && Array.isArray(prev.books) && prev.meta && prev.meta.cacheV === CACHE_V) ? prev.books : []).map((b) => [b.id, b]));
 const canonCfg = rd(path.join(ROOT, "config/books-canon.json"), { books: [] }).books || [];
 const roster = buildRoster(rd(path.join(ROOT, "data/watchlist.json"), { names: [] }), rd(path.join(ROOT, "config/dop-authors.json"), { dops: [] }));
 const STATE_F = path.join(path.dirname(OUT), "books-state.json");
@@ -270,6 +330,8 @@ for (const s of PUBLISHERS) raw.push(...(await publisher(s)));
 raw.push(...(await googleDiscovery()));
 const sweep = await authorSweep(roster, state);
 raw.push(...sweep.out);
+const olSweep = await olAuthorSweep(roster, state);
+raw.push(...olSweep.out);
 // Manual safety net (config/books-upcoming.json): forthcoming titles announced before any catalogue lists them; each
 // with the page that announced it. A title the catalogues already have adds nothing (merged by ISBN or title).
 const manual = (rd(path.join(ROOT, "config/books-upcoming.json"), { books: [] }).books || []).filter((m) => m && m.title && https(m.url));
@@ -319,8 +381,9 @@ for (const b of raw.filter((x) => x.isCanon && !x.isbn13)) {
   try {
     const d = await openLibrarySearch(b); olSearch++;
     if (!d) continue;
-    const isbn = (d.isbn || []).map(isbn13).find(Boolean) || null;
-    mergeInto(b, { isbn13: isbn, pageCount: d.number_of_pages_median || null, coverUrl: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg` : null, links: [{ label: "Open Library", url: `https://openlibrary.org${d.key}` }], sources: ["open-library"] });
+    // A work search lists every edition's ISBN (translations, reprints): none of them is taken as the book's ISBN
+    // (11 Dec 2026: "Hitchcock" got a Spanish edition's); the work's cover and page count are
+    mergeInto(b, { isbn13: null, pageCount: d.number_of_pages_median || null, coverUrl: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg` : null, links: [{ label: "Open Library", url: `https://openlibrary.org${d.key}` }], sources: ["open-library"] });
     b.enrichedAt = new Date(NOW).toISOString();
   } catch (e) { olSearchFail++; dbg("open library search", b.title, e.message); }
 }
@@ -362,6 +425,12 @@ books = books.filter((b) => {
 });
 const missing = canonCfg.filter((c) => !books.some((b) => b.isCanon && titleKey(b.title) === titleKey(c.title)));
 if (missing.length) log("  Essential Canon missing: " + missing.map((c) => c.title).join("; "));
+// Covers (11 Dec 2026: wrong and repeated covers): a cover from Google Books or Open Library is downloaded and kept
+// only when it is an image of a real size; one image (same bytes) on two different books is a placeholder or a
+// mix-up and is dropped from both; the same store image file on two different titles too. A dropped cover shows
+// the typographic jacket.
+const coverStats = await checkCovers(books);
+log(`  covers: ${coverStats.checked} checked, ${coverStats.dropped} dropped (${coverStats.why.join(", ") || "none"})`);
 // Coming soon: nearest date first; Published: newest first
 books.sort((a, b) => (a.shelf === b.shelf ? 0 : a.shelf === "upcoming" ? -1 : 1)
   || (a.shelf === "upcoming" ? String(a.publishDate || "9999").localeCompare(String(b.publishDate || "9999")) : String(b.publishDate || "0000").localeCompare(String(a.publishDate || "0000")))
@@ -371,7 +440,7 @@ const out = {
   meta: {
     generatedAt: new Date(NOW).toISOString().replace(/\.\d+Z$/, "Z"), today,
     totalBooks: books.length, upcomingCount: books.filter((b) => b.shelf === "upcoming").length,
-    publishedCount: books.filter((b) => b.shelf === "published").length,
+    publishedCount: books.filter((b) => b.shelf === "published").length, cacheV: CACHE_V, olScanned: olSweep.scanned,
     newReleasesCount: books.filter((b) => b.isNew).length, canonCount: books.filter((b) => b.isCanon).length,
     dopBooksCount: books.filter((b) => b.matchedDops.length).length, rosterSize: roster.length, dopsScanned: sweep.scanned,
     pressCount: books.reduce((n, b) => n + b.pressLinks.length, 0), sources: SOURCES,
@@ -386,6 +455,6 @@ fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT + ".tmp", JSON.stringify(out));
 fs.renameSync(OUT + ".tmp", OUT);
 // The author cursor is saved only with a catalogue that was written
-fs.writeFileSync(STATE_F + ".tmp", JSON.stringify({ v: 1, updatedAt: new Date(NOW).toISOString(), cursor: state.cursor || 0, dops: state.dops }));
+fs.writeFileSync(STATE_F + ".tmp", JSON.stringify({ v: 1, updatedAt: new Date(NOW).toISOString(), cursor: state.cursor || 0, dops: state.dops, ol: state.ol || {} }));
 fs.renameSync(STATE_F + ".tmp", STATE_F);
 log("Written " + path.relative(ROOT, OUT));

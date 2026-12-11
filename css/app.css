@@ -85,11 +85,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .u-l .sig[hidden]{display:none}}
 /* One line at every width: the buttons on the right never push the row onto two lines while the page fills (layout shift) */
 @media (min-width:700px){.util .wrap{flex-wrap:nowrap}.u-r{flex:none}.u-l{flex-wrap:nowrap;overflow:hidden;white-space:nowrap}}
-.thm{background:none;border:1px solid var(--line);border-radius:999px;color:var(--mute);font:600 12px/1 var(--f-body);padding:5px 10px;cursor:pointer}
-.thm::before{content:"\263E\00a0";color:var(--ink)}
-.thm[aria-pressed="false"]::before{content:"\2600\00a0"}
 .awk{margin:0 0 4px;font:700 11px/1.2 var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--brand)}
-.thm:hover{color:var(--ink);border-color:var(--mute)}
 .skel{display:inline-block;width:150px;height:10px;border-radius:5px;vertical-align:middle;background:linear-gradient(90deg,var(--line),var(--bg),var(--line));background-size:200% 100%;animation:skel 1.2s linear infinite}
 @keyframes skel{to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){.skel{animation:none}}
@@ -892,8 +888,8 @@ a.lab:hover{border-color:var(--brand);color:var(--brand)}
 .rl-k.pv{border-style:dashed}
 .rl-k.k4{border-color:var(--brand);color:var(--brand)}
 .rl-f{color:var(--brand);font-weight:600;text-decoration:underline}
-.rl-past{margin-top:14px;font-size:14px}
-.rl-past>summary{cursor:pointer;color:var(--mute);font-weight:600}
+.rl-past{margin-top:18px;padding-top:6px;border-top:1px solid var(--line)}
+.rl-past .dayh .n{font-weight:400;color:var(--mute)}
 .rl-dop{color:var(--mute)}
 .rl-dop .rl-w{color:var(--brand);font-weight:600;text-decoration:underline}
 .rl-k.th{border-color:var(--ink)}
