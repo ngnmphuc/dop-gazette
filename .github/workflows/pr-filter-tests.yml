@@ -26,6 +26,8 @@ jobs:
         run: node tests/check-js.mjs
       - name: Shared cinematography and Film News classifier
         run: node tests/test-classify.mjs
+      - name: Golden filter and event-dedup benchmark
+        run: node tests/test-filter-golden.mjs
       - name: Incremental and archive-wide indexes
         run: node tests/test-indexes.mjs
       - name: Overrides and filter rules

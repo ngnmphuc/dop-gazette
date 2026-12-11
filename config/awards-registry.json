@@ -1,0 +1,288 @@
+{
+  "version": 1,
+  "awards": [
+    {
+      "id": "asc",
+      "name": "ASC Awards",
+      "aliases": [
+        "ASC Awards",
+        "American Society of Cinematographers Awards"
+      ],
+      "languages": [
+        "en"
+      ],
+      "craft": true
+    },
+    {
+      "id": "bsc",
+      "name": "BSC Awards",
+      "aliases": [
+        "BSC Awards",
+        "British Society of Cinematographers Awards"
+      ],
+      "languages": [
+        "en"
+      ],
+      "craft": true
+    },
+    {
+      "id": "camerimage",
+      "name": "Camerimage",
+      "aliases": [
+        "Camerimage",
+        "Golden Frog",
+        "Złota Żaba",
+        "Золотая лягушка"
+      ],
+      "languages": [
+        "en",
+        "pl"
+      ],
+      "craft": true
+    },
+    {
+      "id": "csc",
+      "name": "CSC Awards",
+      "aliases": [
+        "CSC Awards",
+        "Canadian Society of Cinematographers Awards"
+      ],
+      "languages": [
+        "en"
+      ],
+      "craft": true
+    },
+    {
+      "id": "afc-cst-cesar",
+      "name": "AFC / Prix CST / César",
+      "aliases": [
+        "AFC Awards",
+        "Prix CST",
+        "César",
+        "Cesar Awards"
+      ],
+      "languages": [
+        "en",
+        "fr"
+      ],
+      "craft": true
+    },
+    {
+      "id": "deutscher-kamerapreis",
+      "name": "Deutscher Kamerapreis / BVK",
+      "aliases": [
+        "Deutscher Kamerapreis",
+        "BVK"
+      ],
+      "languages": [
+        "de"
+      ],
+      "craft": true
+    },
+    {
+      "id": "aec-goya",
+      "name": "AEC / Goya",
+      "aliases": [
+        "AEC Awards",
+        "Premios Goya",
+        "Goya Awards"
+      ],
+      "languages": [
+        "es"
+      ],
+      "craft": true
+    },
+    {
+      "id": "aic-david",
+      "name": "AIC / David di Donatello",
+      "aliases": [
+        "AIC Awards",
+        "David di Donatello"
+      ],
+      "languages": [
+        "it"
+      ],
+      "craft": true
+    },
+    {
+      "id": "jsc",
+      "name": "JSC Awards",
+      "aliases": [
+        "JSC Awards",
+        "Japanese Society of Cinematographers"
+      ],
+      "languages": [
+        "ja",
+        "en"
+      ],
+      "craft": true
+    },
+    {
+      "id": "grimae",
+      "name": "Grimae Awards",
+      "aliases": [
+        "Grimae Awards",
+        "Grimae Award",
+        "그리메상",
+        "그리메 어워즈"
+      ],
+      "languages": [
+        "ko",
+        "en"
+      ],
+      "craft": true
+    },
+    {
+      "id": "ksc",
+      "name": "KSC Awards",
+      "aliases": [
+        "KSC Awards",
+        "Korean Society of Cinematographers"
+      ],
+      "languages": [
+        "ko",
+        "en"
+      ],
+      "craft": true
+    },
+    {
+      "id": "blue-dragon",
+      "name": "Blue Dragon Film Awards",
+      "aliases": [
+        "Blue Dragon",
+        "청룡영화상"
+      ],
+      "languages": [
+        "ko",
+        "en"
+      ],
+      "craft": true
+    },
+    {
+      "id": "baeksang",
+      "name": "Baeksang Arts Awards",
+      "aliases": [
+        "Baeksang",
+        "백상예술대상"
+      ],
+      "languages": [
+        "ko",
+        "en"
+      ],
+      "craft": false
+    },
+    {
+      "id": "golden-horse",
+      "name": "Golden Horse Awards",
+      "aliases": [
+        "Golden Horse",
+        "金馬獎",
+        "金马奖"
+      ],
+      "languages": [
+        "zh",
+        "en"
+      ],
+      "craft": true
+    },
+    {
+      "id": "oscars",
+      "name": "Academy Awards",
+      "aliases": [
+        "Oscars",
+        "Academy Awards",
+        "아카데미상"
+      ],
+      "languages": [
+        "en",
+        "ko"
+      ],
+      "craft": true
+    },
+    {
+      "id": "bafta",
+      "name": "BAFTA",
+      "aliases": [
+        "BAFTA Film Awards",
+        "BAFTA Television Awards"
+      ],
+      "languages": [
+        "en"
+      ],
+      "craft": true
+    },
+    {
+      "id": "emmy",
+      "name": "Emmy Awards",
+      "aliases": [
+        "Emmy Awards",
+        "Primetime Emmy"
+      ],
+      "languages": [
+        "en"
+      ],
+      "craft": true
+    },
+    {
+      "id": "bifa",
+      "name": "BIFA",
+      "aliases": [
+        "British Independent Film Awards",
+        "BIFA"
+      ],
+      "languages": [
+        "en"
+      ],
+      "craft": true
+    },
+    {
+      "id": "independent-spirit",
+      "name": "Independent Spirit Awards",
+      "aliases": [
+        "Independent Spirit Awards",
+        "Film Independent Spirit Awards"
+      ],
+      "languages": [
+        "en"
+      ],
+      "craft": true
+    },
+    {
+      "id": "golden-globes",
+      "name": "Golden Globes",
+      "aliases": [
+        "Golden Globes",
+        "Golden Globe Awards"
+      ],
+      "languages": [
+        "en"
+      ],
+      "craft": false
+    },
+    {
+      "id": "critics-choice",
+      "name": "Critics Choice Awards",
+      "aliases": [
+        "Critics Choice",
+        "Critics' Choice Awards",
+        "Critics Choice Awards"
+      ],
+      "languages": [
+        "en"
+      ],
+      "craft": false
+    },
+    {
+      "id": "gotham",
+      "name": "Gotham Awards",
+      "aliases": [
+        "Gotham Awards",
+        "Gotham Film Awards"
+      ],
+      "languages": [
+        "en"
+      ],
+      "craft": false
+    }
+  ]
+}

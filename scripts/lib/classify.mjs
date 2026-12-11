@@ -1,5 +1,6 @@
 // Lọc và phân loại tin: có liên quan đến cinematography không, thuộc dạng nào, nhắc tới ai trong watchlist.
 import { norm, fold } from "./util.mjs";
+import { filmNewsV4 } from "./filter-v4.mjs";
 import fsSync from "node:fs";
 import pathMod from "node:path";
 import { fileURLToPath } from "node:url";
@@ -586,7 +587,7 @@ function dbPage(t, dom) {
   if (/(^|\.)(cineuropa\.org|hancinema\.net)$/i.test(dom) && !/[:'‘’"“”?!•|–—]/.test(t) && /^(?:[\p{Lu}][\p{L}.'-]*\s?){1,4}(?:\[[A-Z]{2}\])?(?:\s?\([^)]{1,30}\))?$/u.test(t.trim()) && !/\d/.test(t)) return true;
   return false;
 }
-export const FILM_GATE_V = 3;
+export const FILM_GATE_V = 4;
 /** Film press gate: {ok, why}. Outlet reputation is never a substitute for relevance. */
 export function filmGate(x) {
   const title = String(x.te || x.title || x.t || "").replace(/\s+/g, " ").trim();
@@ -594,26 +595,29 @@ export function filmGate(x) {
   const t = [title, original].filter(Boolean).join(" ");
   const desc = String(x.xe || x.x || x.desc || "").replace(/\s+/g, " ").trim();
   const dom = String(x.dom || x.d || "").toLowerCase().replace(/^www\./, "");
-  if (!title) return { ok: false, why: "no headline" };
-  const strong = FILM_STRONG.test(t);
+  if (!title) return { ok: false, why: "no headline", lane: "reject", filterTrace: { lane: "reject", action: "reject", matchedRules: ["no-headline"], matchedField: "headline", shieldApplied: false, clusterKey: "" } };
+  const v4 = filmNewsV4({ title, original, description: desc, url: x.u || x.url, sourceTier: x.trust || x.tier });
+  const reject = (why, matchedField = "headline") => ({ ok: false, why, lane: "reject", filterTrace: { lane: "reject", action: "reject", matchedRules: [why], matchedField, shieldApplied: v4.shieldApplied, clusterKey: "" } });
+  if (v4.hardReject) return reject(v4.why, v4.matchedField);
+  const strong = FILM_STRONG.test(t) || v4.craftSignal;
   const musicContext = /\b(score|soundtrack|original song|original score|film music|movie music|composer|music (?:producer|supervisor))\b/i.test(t);
   const descSupport = !!desc && FILM_STRONG.test(desc) && /\b(interview|conversation|talks?|discusses|breaks down|director|filmmaker|cinematographer|producer|screenwriter|cast|crew)\b/i.test(t);
   const signal = strong || FILM_SIG.test(t) || descSupport || (quotedTitle(t) && (musicContext || /\b(to lead|to star|stars? in|cast|casts|direct|directs|directed|shooting|filming|premiere|release|renewed|cancell?ed|nominations?|awards?|trailer|teaser|first look|first reactions?|review|reviews|poster|executive music producer|music producer)\b/i.test(t)));
   const screenGameException = gameNews(t) && !gameNews(t, true);
-  if (SPORT_DOM.test(dom) || (SPORT.test(t) && !strong)) return { ok: false, why: "sport" };
-  if (PERSONAL.test(t)) return { ok: false, why: "private life or celebrity coverage" };
-  if (TV_SHOW.test(t) && !strong) return { ok: false, why: "unscripted or variety TV" };
-  if (/\b(red carpet|premiere photos?|fashion police|celebrity style)\b/i.test(t)) return { ok: false, why: "celebrity gallery or fashion" };
-  if (FG_LIST.test(t)) return { ok: false, why: "click list" };
-  if (dbPage(title, dom) || (original && dbPage(original, dom))) return { ok: false, why: "database or gallery page" };
-  if (PROMO.test(t)) return { ok: false, why: "promotion" };
+  if (!v4.shieldApplied && (SPORT_DOM.test(dom) || (SPORT.test(t) && !strong))) return reject("sport");
+  if (!v4.shieldApplied && PERSONAL.test(t)) return reject("private life or celebrity coverage");
+  if (!v4.shieldApplied && TV_SHOW.test(t) && !strong) return reject("unscripted or variety TV");
+  if (/\b(red carpet|premiere photos?|fashion police|celebrity style)\b/i.test(t)) return reject("celebrity gallery or fashion");
+  if (FG_LIST.test(t)) return reject("click list");
+  if (dbPage(title, dom) || (original && dbPage(original, dom))) return reject("database or gallery page");
+  if (PROMO.test(t)) return reject("promotion");
   // Game-industry news is out of Film News; real adaptations and scripted-screen stories announced at game events stay.
-  if (gameNews(t, true)) return { ok: false, why: "games or consumer" };
+  if (!v4.shieldApplied && gameNews(t, true)) return reject("games or consumer");
   const musicRelease = /\b(album|single|tour|concert|songwriter|rapper|singer|record label|arena tour|headlining tour)\b/i.test(t);
-  if (MUSIC.test(t) && !(strong || (musicContext && !musicRelease))) return { ok: false, why: "music" };
-  if (POLITICS.test(t) && !strong) return { ok: false, why: "politics" };
-  if (SOFT_GOSSIP.test(t) && !strong && !/\b(film|movie|series|cinema|documentary)\b/i.test(t)) return { ok: false, why: "gossip" };
+  if (!v4.shieldApplied && MUSIC.test(t) && !(strong || (musicContext && !musicRelease))) return reject("music");
+  if (!v4.shieldApplied && POLITICS.test(t) && !strong) return reject("politics");
+  if (!v4.shieldApplied && SOFT_GOSSIP.test(t) && !strong && !/\b(film|movie|series|cinema|documentary)\b/i.test(t)) return reject("gossip");
   const obit = FG_OBIT.test(t) && !MUSIC.test(t) && (SCREEN_ROLE.test(t) || CINE_OUTLET.test(dom));
-  if (!signal && !obit && !screenGameException) return { ok: false, why: "no clear film or scripted-TV signal" };
-  return { ok: true, why: "" };
+  if (!signal && !obit && !screenGameException) return reject("no clear film or scripted-TV signal");
+  return { ok: true, why: "", lane: v4.lane, filterTrace: { lane: v4.lane, action: "accept", matchedRules: v4.matchedRules, matchedField: v4.matchedField, shieldApplied: v4.shieldApplied, clusterKey: "" } };
 }

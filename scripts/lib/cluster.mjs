@@ -1,11 +1,12 @@
+import { normalizeEntityName, canonicalEntityId, canonicalEntityName, awardRegistry } from "./filter-v4.mjs";
 // Duplicate-story clusters: collapse near-identical reports of the same event from multiple outlets.
 // A shared film title, cinematographer or awards season is not enough on its own: reviews, interviews,
 // development news and production updates about the same work remain separate stories.
 const STOP = new Set("the and for with from that this into over about after before their they them have has had will what when where which while your more most than then just onto upon also film films movie movies series season episode new news first last year years says said review watch video interview trailer official exclusive update report reports here there best only how why who its it's his her him she he are was were been being out off all any can not but you our one two three at by as to of on in an the a is it its be were had".split(" "));
 for (const w of "cinematographer cinematographers cinematography director directors camera cameras behind scenes interview shoots shooting shot shots lens lenses lighting visual visuals look looks".split(" ")) STOP.add(w);
 
-const norm = (s) => String(s || "").normalize("NFKC").replace(/[đĐ]/g, "d").normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC").toLowerCase();
-const titleKey = (s) => norm(s).replace(/[^\p{L}\p{N}]+/gu, " ").replace(/\s+/g, " ").trim();
+const norm = (s) => normalizeEntityName(s);
+const titleKey = (s) => normalizeEntityName(s);
 const QUOTE = /[‘'\"“]([^’'\"”]{3,80})[’'”]/g;
 const EVENT_PATTERNS = [
   ["death", /\b(dead|dies|died|death|passes away|passed away|obituary|obit|rip|mourns?)\b/],
@@ -25,21 +26,9 @@ const EVENT_PATTERNS = [
 function eventOf(t) {
   return EVENT_PATTERNS.filter(([, re]) => re.test(t)).map(([k]) => k);
 }
-const AWARD_BODIES = [
-  ["golden-globes", /\bgolden globes?\b/i],
-  ["academy", /\b(academy awards?|oscars?)\b/i],
-  ["critics-choice", /\bcritics'? choice\b/i],
-  ["bafta", /\bbaftas?\b/i],
-  ["emmy", /\bemmys?\b/i],
-  ["spirit", /\bspirit awards?\b/i],
-  ["gotham", /\bgotham awards?\b/i],
-  ["camerimage", /\bcamerimage\b/i],
-  ["asc", /\basc awards?\b/i],
-  ["bsc", /\bbsc awards?\b/i],
-  ["afc", /\bafc awards?\b/i],
-  ["grimae", /\bgrimae awards?\b|그리메상/iu],
-];
+const AWARD_BODIES = awardRegistry().map((award) => [award.id, new RegExp(award.aliases.map((alias) => alias.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|"), "iu")]);
 const ENTITY_STOP = new Set("the new best golden globe globes academy award awards oscar oscars bafta emmy emmys spirit gotham camerimage critics choice nomination nominations nominated nominees longlist shortlist nod nods list leads lead top tops with nine director directors cinematographer cinematographers filmmaker filmmakers film films movie movies series season review reviews interview interviews trailer trailers first official exclusive dead dies died".split(" "));
+for (const w of "actor actors actress actresses male female cinematography lighting camera award awards winner winners selected chosen voted".split(" ")) ENTITY_STOP.add(w);
 
 function signature(x) {
   // Keep both source-language and English titles. Translation is enrichment, never a replacement for source text.
@@ -52,12 +41,12 @@ function signature(x) {
   const awardBodies = new Set(AWARD_BODIES.filter(([, re]) => re.test(raw)).map(([k]) => k));
   const lemma = (w) => w.endsWith("ies") && w.length > 5 ? w.slice(0, -3) + "y" : w.endsWith("s") && w.length > 4 && !w.endsWith("ss") ? w.slice(0, -1) : w;
   const words = [...new Set(t.split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 2 && !STOP.has(w) && !/^\d+$/.test(w)).map(lemma))];
-  const ents = new Set((x.n || []).map((n) => titleKey(n)).filter(Boolean));
+  const ents = new Set((x.n || []).map((n) => canonicalEntityId(n) || canonicalEntityName(n)).filter(Boolean));
   for (const title of titles) {
     for (const w of title.split(/[^\p{L}\p{N}]+/u)) if (/^\p{Lu}/u.test(w) && !ENTITY_STOP.has(norm(w)) && w.length > 2) ents.add(titleKey(w));
     // Proper-name runs: enough to link a person plus an event, but broad title words alone are not treated as entities.
     for (const m of title.matchAll(/(?:^|[^\p{L}])(\p{Lu}[\p{Ll}'’.-]+(?:\s+\p{Lu}[\p{Ll}'’.-]+){1,2})/gu)) {
-      const e = titleKey(m[1]);
+      const e = canonicalEntityId(m[1]) || canonicalEntityName(m[1]);
       if (e && !/^(new |best |golden globes?$|academy awards?$)/i.test(e)) ents.add(e);
     }
   }
@@ -65,7 +54,32 @@ function signature(x) {
   for (const title of titles) for (const run of (title.match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]{2,}/gu) || [])) {
     for (let i = 0; i + 1 < run.length; i++) cj.add(run.slice(i, i + 2));
   }
-  return { key, q, words, ev, ents, awardBodies, cj };
+  const personIds = new Set((x.n || []).map((n) => canonicalEntityId(n)).filter(Boolean));
+  const rawText = titles.join(" ");
+  const subtype = /\b(?:best )?(?:cinematography|director of photography|camera work)\b|\blighting award\b/i.test(rawText) ? "cinematography" :
+    /\b(?:best actor|best actress|male actor|female actor|actor award|actress award)\b/i.test(rawText) ? "actor" :
+    ev.has("award-selection") ? "selection" : ev.has("nomination") ? "nomination" : ev.has("win") ? "win" : "";
+  const yearMatch = rawText.match(/\b(20\d{2})\b/);
+  const awardYear = yearMatch ? yearMatch[1] : "";
+  const gear = gearSignature(rawText);
+  const filmTitles = new Set(q.filter((v) => v.length >= 4));
+  return { key, q, words, ev, ents, personIds, awardBodies, awardSubtype: subtype, awardYear, cj, gear, media: x.m || "", url: x.u || "", source: x.s || "", title: x.t || "" };
+}
+const GEAR_ACTION = /\b(firmware|firmware update|software update|support(?:s|ed)?|release[sd]?|launch(?:es|ed)?|announc(?:e|es|ed|ement)|adds? support)\b/i;
+const GEAR_BRANDS = ["RED","Nikon","ARRI","Sony","Canon","Blackmagic","DJI","Aputure","SmallHD","Atomos","Teradek","Cooke","Zeiss","Panavision","Tilta","Fujifilm"];
+function gearSignature(text) {
+  if (!GEAR_ACTION.test(text)) return "";
+  const brand = GEAR_BRANDS.find((b) => new RegExp("(^|[^\p{L}])"+b+"([^\p{L}]|$)","iu").test(text));
+  if (!brand) return "";
+  const rest = text.replace(new RegExp(brand,"i")," ");
+  const model = (rest.match(/\b(?:Control|ZR|V-Raptor|Komodo|Alexa(?: 35| 265| Mini)?|FX[369]|C[3579]00|Pyxis|Ursa|Ronin|App)\b/i) || [])[0] || "";
+  if (!model) return "";
+  const action = /firmware|software update|support/i.test(text) ? "update-support" : "product-release";
+  return normalizeEntityName(brand + " " + model + " " + action);
+}
+function withinWindow(a, b, ms) {
+  const ta = Date.parse(a.p || a.at || "") || 0, tb = Date.parse(b.p || b.at || "") || 0;
+  return ta && tb && Math.abs(ta - tb) <= ms;
 }
 function overlap(a, b) {
   const shared = a.filter((x) => b.includes(x));
@@ -73,6 +87,22 @@ function overlap(a, b) {
   return { shared, jaccard: union.size ? shared.length / union.size : 0 };
 }
 function sameStory(a, b) {
+  const sharedPeople = [...a.personIds].some((id) => b.personIds.has(id)) ||
+    [...a.ents].some((e) => b.ents.has(e) && !ENTITY_STOP.has(e));
+  const sharedFilm = a.q.some((q) => b.q.includes(q));
+  if (a.awardBodies.size || b.awardBodies.size) {
+    if (!a.awardBodies.size || !b.awardBodies.size) return false;
+    if (![...a.awardBodies].some((id) => b.awardBodies.has(id))) return false;
+    if (a.awardYear && b.awardYear && a.awardYear !== b.awardYear) return false;
+    if (!a.awardSubtype || a.awardSubtype !== b.awardSubtype) return false;
+    if (!sharedPeople && !sharedFilm) return false;
+    if (!a.ev.size || !b.ev.size || ![...a.ev].some((event) => b.ev.has(event))) return false;
+    return true;
+  }
+  if (a.gear || b.gear) return !!a.gear && a.gear === b.gear;
+  const crossFormatInterview = a.ev.has("interview") && b.ev.has("interview") && a.media !== b.media;
+  if (crossFormatInterview) return sharedPeople && sharedFilm;
+
   if (a.key && a.key === b.key) return true;
   if (!a.words.length || !b.words.length) return false;
   const { shared, jaccard } = overlap(a.words, b.words);
@@ -122,7 +152,7 @@ export function clusterStories(list, nowMs = Date.now(), hours = 72, rank = () =
     const p = Date.parse(x.p || ""), a = Date.parse(x.at || "");
     return Number.isFinite(p) && Number.isFinite(a) ? Math.min(p, a) : Number.isFinite(p) ? p : Number.isFinite(a) ? a : 0;
   };
-  const pool = list.filter((x) => !x.old && !x.hid && !x.synd && nowMs - when(x) >= 0 && nowMs - when(x) < hours * 36e5);
+  const pool = list.filter((x) => !x.old && !x.hid && !x.synd && nowMs - when(x) >= 0 && nowMs - when(x) < 14 * 864e5);
   if (pool.length < 2) return 0;
   const S = pool.map(signature);
   const nb = pool.map(() => []);
@@ -131,6 +161,11 @@ export function clusterStories(list, nowMs = Date.now(), hours = 72, rank = () =
     const sameSource = (pool[i].s || pool[i].d) === (pool[j].s || pool[j].d);
     const match = sameStory(a, b);
     if (!match) continue;
+    const awardPair = a.awardBodies.size || b.awardBodies.size;
+    const gearPair = !!(a.gear || b.gear);
+    const interviewPair = a.ev.has("interview") && b.ev.has("interview") && a.media !== b.media;
+    const windowMs = awardPair ? 14 * 864e5 : gearPair ? 72 * 36e5 : interviewPair ? 7 * 864e5 : hours * 36e5;
+    if (!withinWindow(pool[i], pool[j], windowMs)) continue;
     // Same publisher/platform can still publish the same item twice (e.g. a podcast RSS and its YouTube upload).
     // Only allow those pairs when the headlines are exact or almost exact.
     if (sameSource && a.key !== b.key && overlap(a.words, b.words).jaccard < 0.88) continue;
@@ -159,7 +194,15 @@ export function clusterStories(list, nowMs = Date.now(), hours = 72, rank = () =
       when(b) - when(a)
     )[0];
     const cid = "c" + rep.id;
-    for (const j of mem) { pool[j].cl = cid; pool[j].clv = 2; }
+    rep.relatedCoverage = mem.filter((j) => pool[j] !== rep).map((j) => ({
+      url: pool[j].u || "", title: pool[j].t || "", source: pool[j].s || "",
+      format: pool[j].m === "v" ? "video" : pool[j].m === "a" ? "audio" : "article",
+      media: pool[j].m || "t", audio: pool[j].au || ""
+    })).filter((x) => x.url);
+    for (const j of mem) {
+      pool[j].cl = cid; pool[j].clv = 2;
+      pool[j].filterTrace = { ...(pool[j].filterTrace || {}), lane: pool[j].lane || pool[j].filterTrace?.lane || "main_craft", action: pool[j] === rep ? "cluster-representative" : "merged", clusterKey: cid };
+    }
     rep.cr = 1;
     n++;
   }

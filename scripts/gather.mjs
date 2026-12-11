@@ -37,6 +37,7 @@ const awardRun = { active: 0, names: [] }; // award-season names searched this r
 // Raw items left out this run, by reason (runs.json "rej"; Pipeline health turns these into a duplicate rate and a
 // rejection breakdown). "seen" = already gathered (duplicates), "blocked" = blocked domain or republisher.
 const rej = { blocked: 0, junk: 0, seen: 0, old: 0, deal: 0, notCine: 0 };
+const filterTraceLog = [];
 
 const CFG = await readJSON(P("config", "gather.json"), null);
 if (!CFG) throw new Error("Cannot read config/gather.json");
@@ -760,8 +761,11 @@ function filmNews(r, pt) {
   if (/^Awards: /.test(String(r.feed || ""))) { const b = AW_LABEL.get(r.feed), a = b && aliasOf(b); if (!a || !a.test(r.title)) return false; }
   // The film press gate (classify.mjs filmGate): cinema news only, no sport, music, politics, gossip, unscripted / talk / game-show
   // news, click lists, database pages or promotions
-  if (!filmGate({ t: r.title, te: r.te || "", x: r.desc || "", d: r.dom, m: r.via === "pod" || r.via === "itunes" ? "a" : "" }).ok) return false;
-  return site || hasFilm(r.title + " " + (r.desc || ""));
+  const gate = filmGate({ t: r.title, te: r.te || "", x: r.desc || "", d: r.dom, u: r.url, trust: r.trust, m: r.via === "pod" || r.via === "itunes" ? "a" : "" });
+  r.filterTrace = gate.filterTrace || { lane: gate.lane || "film_press", action: gate.ok ? "accept" : "reject", matchedRules: gate.why ? [gate.why] : [], matchedField: "headline", shieldApplied: false, clusterKey: "" };
+  r.lane = gate.lane || "film_press";
+  if (!gate.ok) return false;
+  return site || hasFilm(r.title + " " + (r.desc || "")) || !!gate.filterTrace?.shieldApplied || gate.filterTrace?.matchedRules?.includes("actor-only-award-selection");
 }
 const rawBy = {};
 for (const r of raws) rawBy[r.via] = (rawBy[r.via] || 0) + 1;
@@ -791,6 +795,8 @@ for (const r of raws) {
   // Watchlist names count outside cinematography outlets only next to film or camera context (common names)
   if (names.length && r.trust !== "core" && r.trust !== "craft" && !NAME_CONTEXT.test(text)) names = [];
   const strong = hasStrong(text) || ((r.via === "yt" || r.trust === "craft" || r.trust === "tech") && hasSociety(r.title)); // "Marcel Beneš AČK / …"
+  const pressGate = filmGate({ t: r.title, te: r.te || "", x: r.desc || "", d: r.dom, u: r.url, trust: r.trust });
+  if (pressGate.filterTrace) { r.filterTrace = pressGate.filterTrace; r.lane = pressGate.lane || pressGate.filterTrace.lane; }
   let ok;
   // Cinematography only. Cinematography outlets: their craft vocabulary is enough (they also post school, festival
   // and business news). Gear outlets: cine equipment or a specialised technique. Everything else: a cinematography
@@ -807,7 +813,9 @@ for (const r of raws) {
   else if (r.qname) ok = names.includes(r.qname) && (strong || tech || (r.via !== "itunes" && (hasFilm(text) || filmDomain(r.dom || ""))));
   else ok = strong || tech || (names.length > 0 && r.via !== "itunes" && (hasFilm(text) || r.via === "yt")); // a watchlist DoP in a video title is enough
   // The cinematography gate (classify.mjs screen()): hard headline patterns, social prompts and source-tier strictness
-  if (ok) { const g = screen({ title: r.title, desc: r.desc || "", trust: r.trust || "", names }); if (!g.ok) ok = false; }
+  let screenWhy = "";
+  if (ok) { const g = screen({ title: r.title, desc: r.desc || "", trust: r.trust || "", names }); if (!g.ok) { ok = false; screenWhy = g.why || "cinematography-screen"; } }
+  if (ok && pressGate.filterTrace?.matchedRules?.includes("actor-only-award-selection")) ok = false;
   // Politics, casting, streaming lists, film music, celebrity features (filter-rules scope "cinematography"):
   // never in the cinematography stream unless the headline names a watchlist DoP or a cinematography term
   if (ok && adj.notCine && !names.length && !hasStrong(r.title)) ok = false;
@@ -815,7 +823,17 @@ for (const r of raws) {
   // Film press: the rule from before the 5 Dec upgrades (filmNews only: film/craft outlets, recent, with film context).
   // Republisher and PR-wire copies are still never gathered (duplicates of the original articles).
   const film = !ok && filmNews(r, pt);
-  if (!ok && !film) { rej.notCine++; continue; }
+  if (!ok && !film) {
+    rej.notCine++;
+    if (filterTraceLog.length < 50) filterTraceLog.push({
+      id: "f" + k1.slice(0, 10), title: clip(r.title, 120),
+      lane: "reject", action: "reject",
+      matchedRules: [...(pressGate.filterTrace?.matchedRules || []), ...(screenWhy ? [screenWhy] : [])],
+      matchedField: screenWhy ? "headline" : (pressGate.filterTrace?.matchedField || "headline"),
+      shieldApplied: !!pressGate.filterTrace?.shieldApplied, clusterKey: ""
+    });
+    continue;
+  }
   const media = r.media || (r.via === "yt" ? "video" : "text");
   const kind = kindOf(r.title, r.desc || "", media);
   let sc = 0;
@@ -844,6 +862,8 @@ for (const r of raws) {
     f: r.feed || "",
     sc,
     cv: RULES, // judged on the full text under this version of the cinematography rules
+    lane: film ? (r.lane || "film_press") : "main_craft",
+    filterTrace: r.filterTrace || { lane: "main_craft", action: "accept", matchedRules: names.length ? ["watchlist-dop"] : strong ? ["craft-signal"] : [], matchedField: "headline", shieldApplied: false, clusterKey: "" },
   };
   if (r.direct === false) item.gn = 1;
   if (r.img) item.i = r.img;
@@ -1260,14 +1280,14 @@ async function writeFilmDays() {
 const both = [...latest, ...filmLatest];
 for (const x of both) if (syndicated(x.d, x.s)) { delete x.cl; delete x.cr; }
 const nClusters = clusterStories(both.filter((x) => !syndicated(x.d, x.s)), NOW_MS, 72, (x) => tierOf(x, SRC_IX.get(String(x.s || "").toLowerCase()) || null));
-const clusterMeta = new Map(both.filter((x) => x.cl && x.clv === 2).map((x) => [x.id, { cl: x.cl, clv: 2, cr: x.cr || undefined }]));
+const clusterMeta = new Map(both.filter((x) => x.cl && x.clv === 2).map((x) => [x.id, { cl: x.cl, clv: 2, cr: x.cr || undefined, relatedCoverage: x.relatedCoverage || undefined, filterTrace: x.filterTrace || undefined }]));
 function applyClusterMeta(list) {
   let changed = false;
   for (const x of list) {
     const before = x.cl + "|" + x.clv + "|" + x.cr;
     delete x.cl; delete x.clv; delete x.cr;
     const meta = clusterMeta.get(x.id);
-    if (meta) { x.cl = meta.cl; x.clv = 2; if (meta.cr) x.cr = 1; }
+    if (meta) { x.cl = meta.cl; x.clv = 2; if (meta.cr) x.cr = 1; if (meta.relatedCoverage) x.relatedCoverage = meta.relatedCoverage; if (meta.filterTrace) x.filterTrace = meta.filterTrace; }
     if (before !== (x.cl + "|" + x.clv + "|" + x.cr)) changed = true;
   }
   return changed;
@@ -1316,6 +1336,7 @@ const run = {
   tr: trNew + trOld,
   gn: gnNew + gnOld,
   rej,
+  filterTrace: filterTraceLog,
   errs: stats.errs.slice(0, 10),
 };
 const runs = [run, ...(await readJSON(path.join(FEED_DIR, "runs.json"), []))].slice(0, 120);

@@ -1,0 +1,906 @@
+{
+  "version": 1,
+  "description": "Golden regression benchmark for Film News Craft Shield and event-level clustering. Positive/negative filter cases plus event pair/cluster cases.",
+  "cases": [
+    {
+      "id": "filter-1",
+      "kind": "filter",
+      "expect": "pass",
+      "input": {
+        "t": "I Play Rocky: Sean Porter Campbell, ASC on recreating the boxing film with practical lighting",
+        "d": "variety.com",
+        "u": "https://variety.com/film/news/example"
+      }
+    },
+    {
+      "id": "filter-2",
+      "kind": "filter",
+      "expect": "pass",
+      "input": {
+        "t": "F1 cinematographer Claudio Miranda on camera movement and racing sequences",
+        "d": "variety.com",
+        "u": "https://variety.com/film/news/example"
+      }
+    },
+    {
+      "id": "filter-3",
+      "kind": "filter",
+      "expect": "pass",
+      "input": {
+        "t": "Challengers cinematographer Sayombhu Mukdeeprom on lighting and lens choices",
+        "d": "variety.com",
+        "u": "https://variety.com/film/news/example"
+      }
+    },
+    {
+      "id": "filter-4",
+      "kind": "filter",
+      "expect": "pass",
+      "input": {
+        "t": "The Last of Us: how the cinematography team built the game adaptation's visual language",
+        "d": "variety.com",
+        "u": "https://variety.com/film/news/example"
+      }
+    },
+    {
+      "id": "filter-5",
+      "kind": "filter",
+      "expect": "pass",
+      "input": {
+        "t": "Unreal Engine virtual production: DP explains camera tracking and LED volume lighting",
+        "d": "variety.com",
+        "u": "https://variety.com/film/news/example"
+      }
+    },
+    {
+      "id": "filter-6",
+      "kind": "filter",
+      "expect": "pass",
+      "input": {
+        "t": "Music biopic shot on 35mm: cinematographer discusses anamorphic lenses and color grading",
+        "d": "variety.com",
+        "u": "https://variety.com/film/news/example"
+      }
+    },
+    {
+      "id": "filter-7",
+      "kind": "filter",
+      "expect": "pass",
+      "input": {
+        "t": "AFC cinematographer interview: lighting a period drama",
+        "d": "variety.com",
+        "u": "https://variety.com/film/news/example"
+      }
+    },
+    {
+      "id": "filter-8",
+      "kind": "filter",
+      "expect": "pass",
+      "input": {
+        "t": "Behind the scenes: camera movement and practical lighting on a boxing drama",
+        "d": "variety.com",
+        "u": "https://variety.com/film/news/example"
+      }
+    },
+    {
+      "id": "filter-9",
+      "kind": "filter",
+      "expect": "pass",
+      "input": {
+        "t": "How the DP used 65mm film and anamorphic lenses for a new feature",
+        "d": "variety.com",
+        "u": "https://variety.com/film/news/example"
+      }
+    },
+    {
+      "id": "filter-10",
+      "kind": "filter",
+      "expect": "pass",
+      "input": {
+        "t": "Cinematography guild selects its annual craft honorees",
+        "d": "variety.com",
+        "u": "https://variety.com/film/news/example"
+      }
+    },
+    {
+      "id": "filter-11",
+      "kind": "filter",
+      "expect": "pass",
+      "input": {
+        "t": "ASC members discuss camera movement in the latest feature film",
+        "d": "variety.com",
+        "u": "https://variety.com/film/news/example"
+      }
+    },
+    {
+      "id": "filter-12",
+      "kind": "filter",
+      "expect": "pass",
+      "input": {
+        "t": "A conversation with a filmmaker about a new movie",
+        "x": "A cinematographer explains the lighting plan, lenses and 35mm camera package used on set.",
+        "d": "variety.com",
+        "u": "https://variety.com/film/news/example"
+      }
+    },
+    {
+      "id": "filter-13",
+      "kind": "filter",
+      "expect": "pass",
+      "input": {
+        "t": "A short craft report",
+        "x": "The DoP describes anamorphic lenses, camera movement and lighting choices for the film.",
+        "d": "variety.com",
+        "u": "https://variety.com/film/news/example"
+      }
+    },
+    {
+      "id": "filter-14",
+      "kind": "filter",
+      "expect": "pass",
+      "input": {
+        "t": "Best Male Actor selected by cinematographers at the 2026 Grimae Awards",
+        "d": "variety.com",
+        "u": "https://variety.com/film/news/example"
+      }
+    },
+    {
+      "id": "filter-15",
+      "kind": "filter",
+      "expect": "pass",
+      "input": {
+        "t": "The film's cinematographer on the sports drama's visual style",
+        "x": null,
+        "d": "variety.com",
+        "u": "https://example.com/cinematography/interview"
+      }
+    },
+    {
+      "id": "filter-16",
+      "kind": "filter",
+      "expect": "reject",
+      "input": {
+        "t": "BAFTA Games Awards 2027: full video game awards longlist announced",
+        "d": "variety.com",
+        "u": "https://variety.com/film/news/example"
+      }
+    },
+    {
+      "id": "filter-17",
+      "kind": "filter",
+      "expect": "reject",
+      "input": {
+        "t": "New video game review: gameplay, graphics and console performance",
+        "d": "variety.com",
+        "u": "https://variety.com/film/news/example"
+      }
+    },
+    {
+      "id": "filter-18",
+      "kind": "filter",
+      "expect": "reject",
+      "input": {
+        "t": "Football match recap: final score and league standings",
+        "d": "variety.com",
+        "u": "https://variety.com/film/news/example"
+      }
+    },
+    {
+      "id": "filter-19",
+      "kind": "filter",
+      "expect": "reject",
+      "input": {
+        "t": "Celebrity dating scandal: actor confirms relationship breakup",
+        "d": "variety.com",
+        "u": "https://variety.com/film/news/example"
+      }
+    },
+    {
+      "id": "filter-20",
+      "kind": "filter",
+      "expect": "reject",
+      "input": {
+        "t": "Reality TV variety show announces its new celebrity contestants",
+        "d": "variety.com",
+        "u": "https://variety.com/film/news/example"
+      }
+    },
+    {
+      "id": "filter-21",
+      "kind": "filter",
+      "expect": "reject",
+      "input": {
+        "t": "Singer announces a new album and world tour dates",
+        "d": "variety.com",
+        "u": "https://variety.com/film/news/example"
+      }
+    },
+    {
+      "id": "filter-22",
+      "kind": "filter",
+      "expect": "reject",
+      "input": {
+        "t": "Political party launches its election campaign ahead of the vote",
+        "d": "variety.com",
+        "u": "https://variety.com/film/news/example"
+      }
+    },
+    {
+      "id": "filter-23",
+      "kind": "filter",
+      "expect": "reject",
+      "input": {
+        "t": "Save 40% with this coupon code and shopping deal",
+        "d": "variety.com",
+        "u": "https://variety.com/film/news/example"
+      }
+    },
+    {
+      "id": "filter-24",
+      "kind": "filter",
+      "expect": "reject",
+      "input": {
+        "t": "Crypto token presale sponsored promotion: sign up for bonus",
+        "d": "variety.com",
+        "u": "https://variety.com/film/news/example"
+      }
+    },
+    {
+      "id": "filter-25",
+      "kind": "filter",
+      "expect": "reject",
+      "input": {
+        "t": "Sportsbook betting promo: odds boost, bet now",
+        "d": "variety.com",
+        "u": "https://variety.com/film/news/example"
+      }
+    },
+    {
+      "id": "filter-26",
+      "kind": "filter",
+      "expect": "reject",
+      "input": {
+        "t": "10 best movies to stream this weekend",
+        "d": "variety.com",
+        "u": "https://variety.com/film/news/example"
+      }
+    },
+    {
+      "id": "filter-27",
+      "kind": "filter",
+      "expect": "reject",
+      "input": {
+        "t": "Camera rig and lens kit advertorial — shop now, limited time offer",
+        "d": "variety.com",
+        "u": "https://variety.com/film/news/example"
+      }
+    },
+    {
+      "id": "filter-28",
+      "kind": "filter",
+      "expect": "reject",
+      "input": {
+        "t": "A new game industry announcement",
+        "x": null,
+        "d": "variety.com",
+        "u": "https://example.com/gaming/new-game-announcement"
+      }
+    },
+    {
+      "id": "filter-29",
+      "kind": "filter",
+      "expect": "reject",
+      "input": {
+        "t": "Latest product comparison",
+        "x": null,
+        "d": "variety.com",
+        "u": "https://example.com/deals/camera-sale"
+      }
+    },
+    {
+      "id": "filter-30",
+      "kind": "filter",
+      "expect": "reject",
+      "input": {
+        "t": "K-pop singer reveals new single and concert tour",
+        "d": "variety.com",
+        "u": "https://variety.com/film/news/example"
+      }
+    },
+    {
+      "id": "filter-31",
+      "kind": "filter",
+      "expect": "reject",
+      "input": {
+        "t": "Reality show dating scandal: cast members break up",
+        "d": "variety.com",
+        "u": "https://variety.com/film/news/example"
+      }
+    },
+    {
+      "id": "filter-32",
+      "kind": "filter",
+      "expect": "reject",
+      "input": {
+        "t": "Celebrity lifestyle horoscope and gossip roundup",
+        "d": "variety.com",
+        "u": "https://variety.com/film/news/example"
+      }
+    },
+    {
+      "id": "filter-33",
+      "kind": "filter",
+      "expect": "reject",
+      "input": {
+        "t": "Premier League match report: results and fixtures",
+        "d": "variety.com",
+        "u": "https://variety.com/film/news/example"
+      }
+    },
+    {
+      "id": "filter-34",
+      "kind": "filter",
+      "expect": "reject",
+      "input": {
+        "t": "Video game gameplay review and walkthrough",
+        "d": "variety.com",
+        "u": "https://variety.com/film/news/example"
+      }
+    },
+    {
+      "id": "filter-35",
+      "kind": "filter",
+      "expect": "reject",
+      "input": {
+        "t": "New shopping deals and discount codes for camera accessories",
+        "d": "variety.com",
+        "u": "https://variety.com/film/news/example"
+      }
+    },
+    {
+      "id": "pair-01",
+      "expect": "merge",
+      "stories": [
+        {
+          "id": "p01a",
+          "t": "[HD Photo] Chae Jong-hyeop, Best Male Actor selected by cinematographers (2026 Grimae Awards)",
+          "s": "Topstar News",
+          "d": "topstarnews.net",
+          "v": "rss",
+          "m": "t",
+          "p": "2026-12-11T08:18:46Z",
+          "at": "2026-12-11T08:18:46Z",
+          "te": "Chae Jong-hyeop selected for Best Male Actor at the 2026 Grimae Awards",
+          "u": "https://topstarnews.net/story/p01a"
+        },
+        {
+          "id": "p01b",
+          "t": "Chae Jong-hyup actor selected by cinematographers for 2026 Grimae Awards",
+          "s": "Maeil Business",
+          "d": "mk.co.kr",
+          "v": "rss",
+          "m": "t",
+          "p": "2026-12-11T08:17:35Z",
+          "at": "2026-12-11T08:17:35Z",
+          "te": "Chae Jong-hyup selected for Best Male Actor at the 2026 Grimae Awards",
+          "u": "https://mk.co.kr/story/p01b"
+        }
+      ],
+      "kind": "pair"
+    },
+    {
+      "id": "pair-02",
+      "expect": "merge",
+      "stories": [
+        {
+          "id": "p02a",
+          "t": "Łukasz Żal discusses the cinematography of 'The Zone of Interest'",
+          "s": "ASC",
+          "d": "theasc.com",
+          "v": "rss",
+          "m": "t",
+          "p": "2026-12-10T08:00:00Z",
+          "at": "2026-12-10T08:00:00Z",
+          "u": "https://theasc.com/story/p02a"
+        },
+        {
+          "id": "p02b",
+          "t": "Lukasz Zal on 'The Zone of Interest': an interview about cinematography",
+          "s": "Film Stage",
+          "d": "thefilmstage.com",
+          "v": "rss",
+          "m": "t",
+          "p": "2026-12-10T10:00:00Z",
+          "at": "2026-12-10T10:00:00Z",
+          "u": "https://thefilmstage.com/story/p02b"
+        }
+      ],
+      "kind": "pair"
+    },
+    {
+      "id": "pair-03",
+      "expect": "merge",
+      "stories": [
+        {
+          "id": "p03a",
+          "t": "Chae Jong-hyeop selected by cinematographers for Best Male Actor at the 2026 Grimae Awards",
+          "s": "Topstar News",
+          "d": "topstarnews.net",
+          "v": "rss",
+          "m": "t",
+          "p": "2026-12-11T08:00:00Z",
+          "at": "2026-12-11T08:00:00Z",
+          "u": "https://topstarnews.net/story/p03a"
+        },
+        {
+          "id": "p03b",
+          "t": "Chae Jong-hyup named Best Male Actor at 2026 Grimae Awards by cinematographers",
+          "s": "Maeil Business",
+          "d": "mk.co.kr",
+          "v": "rss",
+          "m": "t",
+          "p": "2026-12-11T09:00:00Z",
+          "at": "2026-12-11T09:00:00Z",
+          "u": "https://mk.co.kr/story/p03b"
+        }
+      ],
+      "kind": "pair"
+    },
+    {
+      "id": "pair-04",
+      "expect": "not-merge",
+      "stories": [
+        {
+          "id": "p04a",
+          "t": "Chae Jong-hyeop selected for Best Male Actor at 2026 Grimae Awards",
+          "s": "Topstar News",
+          "d": "topstarnews.net",
+          "v": "rss",
+          "m": "t",
+          "p": "2026-12-11T08:00:00Z",
+          "at": "2026-12-11T08:00:00Z",
+          "u": "https://topstarnews.net/story/p04a"
+        },
+        {
+          "id": "p04b",
+          "t": "Park Seo-joon selected for Best Male Actor at 2026 Grimae Awards",
+          "s": "Maeil Business",
+          "d": "mk.co.kr",
+          "v": "rss",
+          "m": "t",
+          "p": "2026-12-11T09:00:00Z",
+          "at": "2026-12-11T09:00:00Z",
+          "u": "https://mk.co.kr/story/p04b"
+        }
+      ],
+      "kind": "pair"
+    },
+    {
+      "id": "pair-05",
+      "expect": "not-merge",
+      "stories": [
+        {
+          "id": "p05a",
+          "t": "Chae Jong-hyeop selected for Best Male Actor at 2026 Grimae Awards",
+          "s": "Topstar News",
+          "d": "topstarnews.net",
+          "v": "rss",
+          "m": "t",
+          "p": "2026-12-11T08:00:00Z",
+          "at": "2026-12-11T08:00:00Z",
+          "u": "https://topstarnews.net/story/p05a"
+        },
+        {
+          "id": "p05b",
+          "t": "Chae Jong-hyeop selected for Best Male Actor at 2026 Golden Horse Awards",
+          "s": "Maeil Business",
+          "d": "mk.co.kr",
+          "v": "rss",
+          "m": "t",
+          "p": "2026-12-11T09:00:00Z",
+          "at": "2026-12-11T09:00:00Z",
+          "u": "https://mk.co.kr/story/p05b"
+        }
+      ],
+      "kind": "pair"
+    },
+    {
+      "id": "pair-06",
+      "expect": "not-merge",
+      "stories": [
+        {
+          "id": "p06a",
+          "t": "Chae Jong-hyeop selected for Best Male Actor at 2025 Grimae Awards",
+          "s": "Topstar News",
+          "d": "topstarnews.net",
+          "v": "rss",
+          "m": "t",
+          "p": "2025-12-11T08:00:00Z",
+          "at": "2025-12-11T08:00:00Z",
+          "u": "https://topstarnews.net/story/p06a"
+        },
+        {
+          "id": "p06b",
+          "t": "Chae Jong-hyeop selected for Best Male Actor at 2026 Grimae Awards",
+          "s": "Maeil Business",
+          "d": "mk.co.kr",
+          "v": "rss",
+          "m": "t",
+          "p": "2026-12-11T08:00:00Z",
+          "at": "2026-12-11T08:00:00Z",
+          "u": "https://mk.co.kr/story/p06b"
+        }
+      ],
+      "kind": "pair"
+    },
+    {
+      "id": "pair-07",
+      "expect": "cluster",
+      "stories": [
+        {
+          "id": "p07a",
+          "t": "RED Control firmware update adds camera support",
+          "s": "CineD",
+          "d": "cined.com",
+          "v": "rss",
+          "m": "t",
+          "p": "2026-12-10T08:00:00Z",
+          "at": "2026-12-10T08:00:00Z",
+          "u": "https://cined.com/story/p07a"
+        },
+        {
+          "id": "p07b",
+          "t": "RED Control receives new firmware update for cinema cameras",
+          "s": "Newsshooter",
+          "d": "newsshooter.com",
+          "v": "rss",
+          "m": "t",
+          "p": "2026-12-10T13:00:00Z",
+          "at": "2026-12-10T13:00:00Z",
+          "u": "https://newsshooter.com/story/p07b"
+        },
+        {
+          "id": "p07c",
+          "t": "RED Control firmware update now available",
+          "s": "RED",
+          "d": "red.com",
+          "v": "rss",
+          "m": "t",
+          "p": "2026-12-11T07:00:00Z",
+          "at": "2026-12-11T07:00:00Z",
+          "u": "https://red.com/story/p07c"
+        }
+      ],
+      "kind": "pair"
+    },
+    {
+      "id": "pair-08",
+      "expect": "not-merge",
+      "stories": [
+        {
+          "id": "p08a",
+          "t": "RED Control firmware update adds camera support",
+          "s": "CineD",
+          "d": "cined.com",
+          "v": "rss",
+          "m": "t",
+          "p": "2026-12-01T08:00:00Z",
+          "at": "2026-12-01T08:00:00Z",
+          "u": "https://cined.com/story/p08a"
+        },
+        {
+          "id": "p08b",
+          "t": "RED Control receives new firmware update for cinema cameras",
+          "s": "Newsshooter",
+          "d": "newsshooter.com",
+          "v": "rss",
+          "m": "t",
+          "p": "2026-12-05T13:00:00Z",
+          "at": "2026-12-05T13:00:00Z",
+          "u": "https://newsshooter.com/story/p08b"
+        }
+      ],
+      "kind": "pair"
+    },
+    {
+      "id": "pair-09",
+      "expect": "cluster",
+      "stories": [
+        {
+          "id": "p09a",
+          "t": "Greig Fraser on 'Dune: Part Two': cinematography interview",
+          "s": "The ASC",
+          "d": "theasc.com",
+          "v": "rss",
+          "m": "t",
+          "p": "2026-12-08T08:00:00Z",
+          "at": "2026-12-08T08:00:00Z",
+          "u": "https://theasc.com/story/p09a"
+        },
+        {
+          "id": "p09b",
+          "t": "Greig Fraser discusses 'Dune: Part Two' cinematography — video interview",
+          "s": "American Cinematographer Vimeo",
+          "d": "vimeo.com",
+          "v": "rss",
+          "m": "v",
+          "p": "2026-12-12T08:00:00Z",
+          "at": "2026-12-12T08:00:00Z",
+          "u": "https://vimeo.com/story/p09b"
+        }
+      ],
+      "kind": "pair"
+    },
+    {
+      "id": "pair-10",
+      "expect": "not-merge",
+      "stories": [
+        {
+          "id": "p10a",
+          "t": "Greig Fraser on 'Dune: Part Two': cinematography interview",
+          "s": "The ASC",
+          "d": "theasc.com",
+          "v": "rss",
+          "m": "t",
+          "p": "2026-12-08T08:00:00Z",
+          "at": "2026-12-08T08:00:00Z",
+          "u": "https://theasc.com/story/p10a"
+        },
+        {
+          "id": "p10b",
+          "t": "Greig Fraser discusses 'The Batman': cinematography interview",
+          "s": "American Cinematographer Vimeo",
+          "d": "vimeo.com",
+          "v": "rss",
+          "m": "v",
+          "p": "2026-12-12T08:00:00Z",
+          "at": "2026-12-12T08:00:00Z",
+          "u": "https://vimeo.com/story/p10b"
+        }
+      ],
+      "kind": "pair"
+    },
+    {
+      "id": "pair-11",
+      "expect": "not-merge",
+      "stories": [
+        {
+          "id": "p11a",
+          "t": "Greig Fraser on 'Dune: Part Two': cinematography interview",
+          "s": "The ASC",
+          "d": "theasc.com",
+          "v": "rss",
+          "m": "t",
+          "p": "2026-12-08T08:00:00Z",
+          "at": "2026-12-08T08:00:00Z",
+          "u": "https://theasc.com/story/p11a"
+        },
+        {
+          "id": "p11b",
+          "t": "Roger Deakins discusses 'Dune: Part Two' cinematography — video interview",
+          "s": "American Cinematographer Vimeo",
+          "d": "vimeo.com",
+          "v": "rss",
+          "m": "v",
+          "p": "2026-12-12T08:00:00Z",
+          "at": "2026-12-12T08:00:00Z",
+          "u": "https://vimeo.com/story/p11b"
+        }
+      ],
+      "kind": "pair"
+    },
+    {
+      "id": "pair-12",
+      "expect": "merge",
+      "stories": [
+        {
+          "id": "p12a",
+          "t": "Ari Wegner to shoot new Jane Campion film",
+          "s": "Variety",
+          "d": "variety.com",
+          "v": "rss",
+          "m": "t",
+          "p": "2026-12-10T08:00:00Z",
+          "at": "2026-12-10T08:00:00Z",
+          "u": "https://variety.com/story/p12a"
+        },
+        {
+          "id": "p12b",
+          "t": "Ari Wegner to shoot new Jane Campion film",
+          "s": "Screen Daily",
+          "d": "screendaily.com",
+          "v": "rss",
+          "m": "t",
+          "p": "2026-12-10T09:00:00Z",
+          "at": "2026-12-10T09:00:00Z",
+          "u": "https://screendaily.com/story/p12b"
+        }
+      ],
+      "kind": "pair"
+    },
+    {
+      "id": "pair-13",
+      "expect": "not-merge",
+      "stories": [
+        {
+          "id": "p13a",
+          "t": "Chae Jong-hyeop selected for Best Male Actor at 2026 Grimae Awards",
+          "s": "Topstar News",
+          "d": "topstarnews.net",
+          "v": "rss",
+          "m": "t",
+          "p": "2026-12-11T08:00:00Z",
+          "at": "2026-12-11T08:00:00Z",
+          "u": "https://topstarnews.net/story/p13a"
+        },
+        {
+          "id": "p13b",
+          "t": "Chae Jong-hyeop selected for Best Cinematography at 2026 Grimae Awards",
+          "s": "Maeil Business",
+          "d": "mk.co.kr",
+          "v": "rss",
+          "m": "t",
+          "p": "2026-12-11T09:00:00Z",
+          "at": "2026-12-11T09:00:00Z",
+          "u": "https://mk.co.kr/story/p13b"
+        }
+      ],
+      "kind": "pair"
+    },
+    {
+      "id": "pair-14",
+      "expect": "not-merge",
+      "stories": [
+        {
+          "id": "p14a",
+          "t": "Chae Jong-hyeop selected for Best Male Actor at 2026 Grimae Awards",
+          "s": "Topstar News",
+          "d": "topstarnews.net",
+          "v": "rss",
+          "m": "t",
+          "p": "2026-12-11T08:00:00Z",
+          "at": "2026-12-11T08:00:00Z",
+          "u": "https://topstarnews.net/story/p14a"
+        },
+        {
+          "id": "p14b",
+          "t": "Park Seo-joon selected for Best Male Actor at 2026 Grimae Awards",
+          "s": "Maeil Business",
+          "d": "mk.co.kr",
+          "v": "rss",
+          "m": "t",
+          "p": "2026-12-11T09:00:00Z",
+          "at": "2026-12-11T09:00:00Z",
+          "u": "https://mk.co.kr/story/p14b"
+        }
+      ],
+      "kind": "pair"
+    },
+    {
+      "id": "pair-15",
+      "expect": "merge",
+      "stories": [
+        {
+          "id": "p15a",
+          "t": "'The Quiet Light' cinematographer wins Best Cinematography at the 2026 ASC Awards",
+          "s": "ASC",
+          "d": "theasc.com",
+          "v": "rss",
+          "m": "t",
+          "p": "2026-12-10T08:00:00Z",
+          "at": "2026-12-10T08:00:00Z",
+          "u": "https://theasc.com/story/p15a"
+        },
+        {
+          "id": "p15b",
+          "t": "'The Quiet Light' cinematographer wins at the 2026 ASC Awards",
+          "s": "Variety",
+          "d": "variety.com",
+          "v": "rss",
+          "m": "t",
+          "p": "2026-12-11T08:00:00Z",
+          "at": "2026-12-11T08:00:00Z",
+          "u": "https://variety.com/story/p15b"
+        }
+      ],
+      "kind": "pair"
+    },
+    {
+      "id": "pair-16",
+      "expect": "merge",
+      "stories": [
+        {
+          "id": "p16a",
+          "t": "Nikon ZR firmware update adds RAW recording support",
+          "s": "CineD",
+          "d": "cined.com",
+          "v": "rss",
+          "m": "t",
+          "p": "2026-12-10T08:00:00Z",
+          "at": "2026-12-10T08:00:00Z",
+          "u": "https://cined.com/story/p16a"
+        },
+        {
+          "id": "p16b",
+          "t": "Nikon ZR firmware update adds new autofocus features",
+          "s": "Newsshooter",
+          "d": "newsshooter.com",
+          "v": "rss",
+          "m": "t",
+          "p": "2026-12-10T09:00:00Z",
+          "at": "2026-12-10T09:00:00Z",
+          "u": "https://newsshooter.com/story/p16b"
+        }
+      ],
+      "kind": "pair"
+    },
+    {
+      "id": "pair-17",
+      "expect": "not-merge",
+      "stories": [
+        {
+          "id": "p17a",
+          "t": "Greig Fraser on 'Dune: Part Two': cinematography interview",
+          "s": "The ASC",
+          "d": "theasc.com",
+          "v": "rss",
+          "m": "t",
+          "p": "2026-12-01T08:00:00Z",
+          "at": "2026-12-01T08:00:00Z",
+          "u": "https://theasc.com/story/p17a"
+        },
+        {
+          "id": "p17b",
+          "t": "Greig Fraser discusses 'Dune: Part Two' cinematography — video interview",
+          "s": "American Cinematographer Vimeo",
+          "d": "vimeo.com",
+          "v": "rss",
+          "m": "v",
+          "p": "2026-12-10T08:00:00Z",
+          "at": "2026-12-10T08:00:00Z",
+          "u": "https://vimeo.com/story/p17b"
+        }
+      ],
+      "kind": "pair"
+    },
+    {
+      "id": "pair-18",
+      "expect": "merge",
+      "stories": [
+        {
+          "id": "p18a",
+          "t": "Chae Jong-hyeop selected by cinematographers for Best Male Actor at the 2026 Grimae Awards",
+          "s": "Topstar News",
+          "d": "topstarnews.net",
+          "v": "rss",
+          "m": "t",
+          "p": "2026-12-01T08:00:00Z",
+          "at": "2026-12-01T08:00:00Z",
+          "u": "https://topstarnews.net/story/p18a"
+        },
+        {
+          "id": "p18b",
+          "t": "Chae Jong-hyup selected by cinematographers for Best Male Actor at the 2026 Grimae Awards",
+          "s": "Maeil Business",
+          "d": "mk.co.kr",
+          "v": "rss",
+          "m": "t",
+          "p": "2026-12-14T08:00:00Z",
+          "at": "2026-12-14T08:00:00Z",
+          "u": "https://mk.co.kr/story/p18b"
+        }
+      ],
+      "kind": "pair"
+    },
+    {
+      "id": "filter-36",
+      "kind": "filter",
+      "expect": "reject",
+      "input": {
+        "t": "Celebrity dating scandal: actor posts a camera-lighting breakdown while addressing the affair",
+        "d": "ew.com",
+        "u": "https://ew.com/celebrity/news/example"
+      }
+    }
+  ]
+}
