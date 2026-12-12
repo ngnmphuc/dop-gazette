@@ -1,7 +1,7 @@
 // router.js: Page frame (navigation, header) and hash routing: which view shows, inert/hidden on the others, one visible <h1>.
 // ES module, loaded by index.html without a build step.
 import { $, ensureFest, ALL, CATS, D, G, PAGE, PILLS, SEARCH_SVG, VIEWS, ago, catLabel, conn, ensureScopeData, esc, fLong, fWd, feedAll, findFeed, ft, inCat, isPill, loaded, pillLabel, plural, timeShort, ts, tt, ui, when, offTopic, byFt, isSynd } from "./state.js";
-import { everyAll, readHref, renderHome, renderList, subList, latestCine } from "./feed.js";
+import { everyAll, readHref, renderHome, renderList, subList, latestCine, latestFilm } from "./feed.js";
 import { findName } from "./watchlist.js";
 import { renderArchive } from "./archive.js";
 import { loadSearchIndex, renderSearch } from "./search.js";
@@ -46,9 +46,9 @@ function pillsHTML(cur){
   return PILLS.filter(function(p){return HIDDEN_PILLS.indexOf(p[0])<0||cur===p[0]}).map(function(p){var on=cur===p[0],n=subList(p[0]).length;return'<a class="pill" href="#'+(on?"home":"home-"+p[0])+'"'+(on?' aria-current="true" title="Back to Home"':"")+">"+esc(p[1])+(n?'<span class="n">'+n+"</span>":"")+"</a>"}).join("");
 }
 function renderTicker(){
-  // Cinematography stream only (the film press is not in the ticker), off-topic stories left out
-  // The first stories of Latest news itself (latestCine): every story here is at the top of Latest news
-  var L=latestCine().slice(0,8);
+  // The newest stories of Latest news in both streams (12 Dec 2026): Cinematography (latestCine) and Film News
+  // (latestFilm), merged newest first; every story here is at the top of one of the two Latest news tabs
+  var L=latestCine().slice(0,8).concat(latestFilm().slice(0,8)).sort(function(a,b){return ft(b)-ft(a)}).slice(0,8);
   $("tk").setAttribute("data-ids",L.map(function(x){return x.id}).join(" "));
   if(!L.length){$("tk").innerHTML='<span class="mute">'+(conn==="off"?"No connection":"Loading stories…")+"</span>";return}
   if(G.tkIdx>=L.length)G.tkIdx=0;

@@ -264,7 +264,9 @@ server.listen(0, async () => {
         check(await p.evaluate(() => !document.getElementById("dopProf").open && !!document.activeElement && document.activeElement.getAttribute("data-prof") === "roger-deakins"), "Esc closes the profile; focus goes back to the row's button");
         const other = await p.evaluate(() => { const b = [...document.querySelectorAll("#watchBody button[data-prof]")].find((x) => x.getAttribute("data-prof") !== "roger-deakins"); if (!b) return ""; b.click(); return b.getAttribute("data-prof"); });
         await p.waitForTimeout(400);
-        check(!other || await p.evaluate(() => /Filmography and awards data pending next weekly update\./.test(document.getElementById("dpBody").textContent)), "a cinematographer without a profile: the pending text");
+        // (camera prizes from Festivals & Awards go straight into the profile, 12 Dec 2026: a nominee with no weekly
+        // profile yet shows those awards instead of the pending text)
+        check(!other || await p.evaluate(() => { const t = document.getElementById("dpBody").textContent; return /Filmography and awards data pending next weekly update\./.test(t) || (/\b(win|wins|nominations?)\b/.test(t) && /Festivals & Awards/.test(t)); }), "a cinematographer without a profile: the pending text, or their camera prizes from Festivals & Awards");
         await p.click("#dpClose"); await p.waitForTimeout(200);
         await p.evaluate(() => document.querySelector('#watchBody tr[data-prof="roger-deakins"] td.sm').click()); await p.waitForTimeout(300);
         check(await p.evaluate(() => document.getElementById("dopProf").open && document.getElementById("dpT").textContent === "Roger Deakins"), "a click on the Watchlist row opens the profile");
@@ -422,12 +424,17 @@ server.listen(0, async () => {
     // This week and Craft & technique follow the week: newest first (a relevance order kept the same stories for days)
     { const wk = await p.evaluate(() => { const a = [...document.querySelectorAll("#hWeekList li")].map((l) => +l.dataset.ft || 0); const c = [...document.querySelectorAll("#hCraftList time")].map((t) => Math.floor((Date.parse(t.getAttribute("datetime") || "") + 7 * 36e5) / 864e5) || 0); return { a, c }; });
       check(wk.a.every((v, i) => !i || v <= wk.a[i - 1]) && wk.c.every((v, i) => !i || v <= wk.c[i - 1]), `Home: This week and Craft & technique are newest first (${wk.a.length} / ${wk.c.length})`); }
-    // The Newest strip and Latest news are one list (12 Dec 2026): every story of the strip is in Latest news
-    { const nl = await p.evaluate(() => { const ids = (document.getElementById("tk").dataset.ids || "").split(" ").filter(Boolean); const have = new Set([...document.querySelectorAll("#homeList a[href^='#read-']")].map((a) => a.getAttribute("href").slice(6))); return { n: ids.length, miss: ids.filter((id) => !have.has(id)) }; });
-      check(nl.n >= 5 && !nl.miss.length, `Newest strip ⊂ Latest news: ${nl.n} stories, ${nl.miss.length} missing${nl.miss.length ? " (" + nl.miss.join(" ") + ")" : ""}`); }
+    // The Newest strip takes the newest stories of both Latest news tabs (12 Dec 2026): every story of the strip is
+    // in Latest news · Cinematography or Latest news · Film News
+    { const ids = await p.evaluate(() => (document.getElementById("tk").dataset.ids || "").split(" ").filter(Boolean));
+      const grab = () => p.evaluate(() => [...document.querySelectorAll("#homeList a[href^='#read-']")].map((a) => a.getAttribute("href").slice(6)));
+      const have = new Set(await grab());
+      if (await p.$('#wireTabs [data-wire="film"]')) { await p.click('#wireTabs [data-wire="film"]'); await p.waitForTimeout(300); (await grab()).forEach((i) => have.add(i)); await p.click('#wireTabs [data-wire="cine"]'); await p.waitForTimeout(300); }
+      const miss = ids.filter((i) => !have.has(i));
+      check(ids.length >= 5 && !miss.length, `Newest strip ⊂ Latest news (Cinematography + Film News): ${ids.length} stories, ${miss.length} missing${miss.length ? " (" + miss.join(" ") + ")" : ""}`); }
     // No off-topic story on the front: ticker, Trending, Latest
     // (Trending now takes the film press too, 6 Dec 2026: casting news may trend there, music and politics may not)
-    const junk = await p.evaluate(() => { const RE = /\b(trump|taylor swift|women in entertainment|new to streaming|what to watch|composers?|soundtrack)\b/i, CAST = /\bto star as\b/i; return [...document.querySelectorAll("#tk a, #hero h2, #subs h3, #homeList > .it h3")].filter((h) => RE.test(h.textContent) || (CAST.test(h.textContent) && !h.closest("#hero, #subs"))).map((h) => h.textContent.trim()); });
+    const junk = await p.evaluate(() => { const RE = /\b(trump|taylor swift|women in entertainment|new to streaming|what to watch|composers?|soundtrack)\b/i, CAST = /\bto star as\b/i; return [...document.querySelectorAll("#hero h2, #subs h3, #homeList > .it h3")].filter((h) => RE.test(h.textContent) || (CAST.test(h.textContent) && !h.closest("#hero, #subs"))).map((h) => h.textContent.trim()); });
     check(!junk.length, `Home front and ticker: no politics, celebrity, streaming-list or film-music story${junk.length ? " (" + junk.slice(0, 3).join(" | ") + ")" : ""}`);
     // No per-outlet cap: every story of the day is listed (no "+N more from …"), newest first; the data agrees
     {

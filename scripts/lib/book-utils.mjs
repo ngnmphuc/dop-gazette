@@ -402,6 +402,17 @@ function supersede(have, b) {
   have.hint = [...new Set([...(have.hint || []), ...(b.hint || [])])];
   have.sources = [...new Set([...(have.sources || []), ...(b.sources || [])])];
 }
+// The work's title in every form a listing gives it (12 Dec 2026: "Reflections" + "On Cinematography" and "Roger A.
+// Deakins: Reflections On Cinematography" + "Byways" were two cards): the title without a leading "<author>:", alone
+// and with its subtitle; two listings of the same author sharing one of these (3+ words) are one book
+export function workKeys(b) {
+  let t = String(b.title || "");
+  const m = t.match(/^([^:]{3,60}):\s*(.+)$/);
+  if (m && (b.authors || []).some((a) => surname(a) && norm(m[1]).includes(surname(a)))) t = m[2];
+  const out = new Set([fullKey(t)]);
+  if (b.subtitle) out.add(fullKey(t + " " + b.subtitle));
+  return [...out].filter((k) => k.split(" ").length >= 3);
+}
 export function dedupe(list) {
   const byIsbn = new Map(), byTitle = new Map(), out = [], seen = [];
   const allIsbns = (b) => [...new Set([b.isbn13, ...(b.isbns || [])].filter(Boolean))];
@@ -424,7 +435,8 @@ export function dedupe(list) {
     const surs = new Set((b.authors || []).map(surname).filter(Boolean)); // any author in common ("Grammar of the Shot": Thompson and Bowen; Bowen alone)
     const have = allIsbns(b).map((x) => byIsbn.get(x)).find(Boolean) || byTitle.get(tk) || seen.find((e) => (noAu || e.noAu) && near(e, b))?.b
       || seen.find((e) => !noAu && !e.noAu && surs.size && (e.b.authors || []).some((a) => surs.has(surname(a))) && near(e, b))?.b
-      || seen.find((e) => (e.b.isCanonSeed || b.isCanonSeed) && !(e.b.isCanonSeed && b.isCanonSeed) && e.fk.split(" ").length >= 3 && e.fk === fullKey(b.title))?.b;
+      || seen.find((e) => (e.b.isCanonSeed || b.isCanonSeed) && !(e.b.isCanonSeed && b.isCanonSeed) && e.fk.split(" ").length >= 3 && e.fk === fullKey(b.title))?.b
+      || (() => { const wk = workKeys(b); return wk.length && surs.size ? seen.find((e) => vol(e.b.title) === vol(b.title) && (e.b.authors || []).some((a) => surs.has(surname(a))) && workKeys(e.b).some((k) => wk.includes(k)))?.b : null; })();
     // Two Essential Canon entries are two different books by definition (config/books-canon.json): never merge
     // them; an ISBN a lookup gave both stays with the first
     if (have && have.isCanonSeed && b.isCanonSeed) { const c = { ...b }; if (c.isbn13 && byIsbn.get(c.isbn13)) { c.isbn13 = null; c.coverUrl = null; c.isbns = []; } out.push(c); index(c); byTitle.set(tk, c); seen.push({ b: c, tk: titleKey(c.title), fk: fullKey(c.title), noAu: !(c.authors || []).length }); continue; }
