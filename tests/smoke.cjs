@@ -1,15 +1,26 @@
 // Browser smoke test of a built site, run in CI before every deploy (and locally):
 //   node tests/smoke.cjs <site dir>
+// Serves the directory, opens the main routes on desktop and phone sizes and fails (exit 1) on any JavaScript error,
+// a route that does not render, more than one visible <h1>, horizontal scrolling on a phone, an empty Latest list,
+// a category filter or archive that does not work, Search that finds nothing for a word from a real headline,
+// an old story that cannot be opened, owner-only tools visible to the public, a console.error, an element wider than
+// a 390 px phone screen (outside its own scroll box), or a Search that hides a failed monthly index (one month is
+// made to answer HTTP 500: the page must say so and offer a working Retry).
+// Also: each data file (watchlist, latest stories, film news, festivals, source status) answering 500 must show an
+// error with a Retry that works, never an empty list; the service worker must serve the last good copy (marked
+// "Offline copy") when the data fails or comes back damaged, and go back to live data when the server answers.
+// Severity: "critical" checks fail the run (exit 1); "warning" checks (content that depends on what was gathered,
+// like upcoming festivals or reels) are printed but do not block a deploy.
 const http = require("http"), fs = require("fs"), path = require("path");
 const { chromium } = require("playwright");
 const ROOT = path.resolve(process.argv[2] || ".");
 const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".png": "image/png", ".webmanifest": "application/manifest+json", ".xml": "application/xml", ".txt": "text/plain" };
-const QUICK = !!process.env.SMOKE_QUICK;
-const overrides = new Map();
-const failing = new Set();
-const damaged = new Set();
+const QUICK = !!process.env.SMOKE_QUICK; // live-results runs during a ceremony: core checks only
+const overrides = new Map(); // path → JSON body served instead of the file
+const failing = new Set(); // paths answered with HTTP 500 (simulated outage)
+const damaged = new Set(); // paths answered with a cut-off body (connection lost mid-download)
 let allDataDown = false;
-let newVersion = "";
+let newVersion = ""; // simulated deploy (see the service-worker scenarios)
 const server = http.createServer((req, res) => {
   const u0 = req.url.split("?")[0];
   if (overrides.has(u0)) { res.writeHead(200, { "content-type": "application/json" }); return res.end(overrides.get(u0)); }
@@ -18,6 +29,7 @@ const server = http.createServer((req, res) => {
   const p = path.join(ROOT, decodeURIComponent(req.url.split("?")[0]).replace(/^\/+/, "") || "index.html");
   if (!p.startsWith(ROOT) || !fs.existsSync(p) || fs.statSync(p).isDirectory()) { res.writeHead(404); return res.end(); }
   res.writeHead(200, { "content-type": TYPES[path.extname(p)] || "application/octet-stream" });
+  // A new deploy: every ?v=<commit> in the page and the modules becomes ?v=<newVersion>
   if (newVersion && /\.(html|js)$/.test(p) && !/sw\.js$/.test(p)) return res.end(fs.readFileSync(p, "utf8").replace(/\?v=[\w-]+/g, "?v=" + newVersion));
   fs.createReadStream(p).pipe(res);
 });
@@ -31,13 +43,15 @@ server.listen(0, async () => {
   const b = await chromium.launch();
   try {
     const ctx = await b.newContext({ serviceWorkers: "block", viewport: { width: 1280, height: 900 } });
-    await ctx.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
+    await ctx.route(/^https?:\/\/(?!localhost)/, (r) => r.abort()); // no third-party calls in CI
     const p = await ctx.newPage(); const errs = [];
+    // Uncaught errors and console.error (network errors from the third-party calls blocked above are expected)
     const watch = (pg) => {
       pg.on("pageerror", (e) => errs.push(String(e)));
       pg.on("console", (m) => { if (m.type() !== "error") return; const u = (m.location() || {}).url || ""; if (/Failed to load resource/.test(m.text()) && (!/^http:\/\/localhost/.test(u) || /HTTP 500|status of 500/.test(m.text()) || failingNow)) return; errs.push("console.error: " + m.text()); });
     };
     let failingNow = false;
+    // Same-origin requests that fail (other than the ones this test breaks on purpose)
     const badReq = [];
     const watchReq = (pg) => pg.on("response", (r) => { const u = new URL(r.url()); if (u.hostname === "localhost" && r.status() >= 400 && !failingNow && !failing.has(u.pathname)) badReq.push(r.status() + " " + u.pathname); });
     watch(p); watchReq(p);
@@ -46,7 +60,9 @@ server.listen(0, async () => {
     await go("home", 1500);
     check(await p.evaluate(() => document.querySelectorAll("#v-home .it").length > 5), "home lists stories");
     check(await p.evaluate(() => !/Loading/.test(document.getElementById("uRun").textContent) && /updated/i.test(document.getElementById("uRun").textContent)), "header shows the last update");
+    // Owner-only parts are not in the public page at all (they live in <template> until admin mode)
     check(await p.evaluate(() => !document.querySelector(".admin-el, #addForm, #adminExit, #domBody, a[href='#log']")), "owner-only tools are absent from the public page");
+    // Admin mode adds them; Exit removes them again
     await p.goto(base + "?admin=1#watchlist"); await p.waitForTimeout(900);
     check(await p.evaluate(() => !!document.querySelector("#addForm") && !!document.querySelector("#adminExit")), "admin mode shows the owner tools");
     await go("sources-health", 1800);
@@ -60,11 +76,13 @@ server.listen(0, async () => {
       const all = await p.evaluate(() => document.querySelectorAll("h1").length);
       check(hs.length === 1 && all === 1, `#${r}: one visible h1 and one in the document (${hs.join(" | ") || "none"}; ${all} in all)`);
     }
+    // Every page shows its content (counts depend on what was gathered: warnings)
     for (const [r, sel, what] of [["home-tech", "#listBody .it", "Tech stories"], ["videos", "#rlFeed .vcard", "videos"], ["podcasts", "#podList .it, #podList li, #podList article", "podcast episodes"], ["home-cinematography", "#listBody .it", "Cinematography stories"], ["watchlist", "#watchBody tr", "watchlist names"]]) {
       await go(r, 1200);
       const n = await p.evaluate((sel) => document.querySelectorAll(sel).length, sel);
       check(n > 0, `#${r} shows ${what} (${n})`, r === "watchlist" ? "critical" : "warning");
     }
+    // Videos: 16:9 grid, no player until a click; a click opens Theater with one player; Esc goes back to the grid
     await go("videos", 1200);
     if (await p.evaluate(() => document.querySelectorAll("#rlFeed .vcard").length)) {
       const g = await p.evaluate(() => { const t = document.querySelector("#rlFeed .vthumb").getBoundingClientRect(); return { ar: t.width / t.height, frames: document.querySelectorAll("iframe").length, chips: [...document.querySelectorAll("#rlChips button")].map((b) => b.textContent.replace(/\s*\d+$/, "")).join("|"), mode: document.getElementById("rlGrid").getAttribute("aria-pressed") }; });
@@ -76,10 +94,14 @@ server.listen(0, async () => {
       await p.keyboard.press("Escape"); await p.waitForTimeout(300);
       check(await p.evaluate(() => document.getElementById("rlStage").hidden && !document.querySelector("iframe") && location.hash === "#videos"), "Esc closes Theater and removes the player");
     }
+    // Video series (5 Dec 2026): four numbered videos of one channel ("… | Smoke Series 3") fold into the newest one
+    // on Home's latest list and in the Videos grid; every episode stays reachable (the list under the row, the
+    // series view of the grid, a link to a folded episode)
     {
       const lat = JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/latest.json"), "utf8"));
       const t0 = Date.now();
       const fx = [1, 2, 3, 4].map((n) => ({ id: "fsertest00" + n, t: "Smoke check video " + n + " | Smoke Series " + n, u: "https://www.youtube.com/watch?v=smokeSer00" + n, s: "Smoke Channel", d: "youtube.com", p: new Date(t0 - n * 6e5).toISOString(), at: new Date(t0 - n * 6e5).toISOString(), k: "Video", m: "v", l: "en", v: "yt", f: "yt-smoke", sc: 0, cv: 4 }));
+      // ...and a show posted again under the same title ("🔴 Live: Pro Colorist AMA" every other week)
       const fy = [1, 2, 3, 4].map((n) => ({ ...fx[0], id: "fseramat0" + n, t: "🔴 Live: Smoke AMA", u: "https://www.youtube.com/watch?v=smokeAMA00" + n, s: "Smoke Live", f: "yt-smoke-live", p: new Date(t0 - (30 + n) * 6e5).toISOString(), at: new Date(t0 - (30 + n) * 6e5).toISOString() }));
       overrides.set("/data/feed/latest.json", JSON.stringify(fx.concat(fy, lat)));
       await go("home", 300); await p.reload(); await p.waitForTimeout(1800);
@@ -101,6 +123,8 @@ server.listen(0, async () => {
       await p.keyboard.press("Escape");
       overrides.delete("/data/feed/latest.json"); await go("home", 300); await p.reload(); await p.waitForTimeout(800);
     }
+    // Releases page (6 Dec 2026): streaming and disc dates by day from data/releases.json, tabs and filters, a film of
+    // the festival line-ups marked
     {
       const fest = JSON.parse(fs.readFileSync(path.join(ROOT, "data/festivals.json"), "utf8"));
       const ff = (fest.festivals || []).flatMap((e) => (e.films || []).map((f) => f.t)).find(Boolean) || "Fixture Festival Film";
@@ -123,6 +147,7 @@ server.listen(0, async () => {
       check(await p.evaluate(() => !document.querySelector("#relBox .rl-dop")), "Releases: other tabs name no cinematographer");
       await p.click('[data-reltab="dop"]'); await p.waitForTimeout(300);
       check(await p.evaluate(() => [...document.querySelectorAll("#relBox .rl-dop")].every((d) => !/Not Tracked Person/.test(d.textContent))), "Releases: the Watchlist DoPs tab names only tracked cinematographers");
+      // (a festival film can join through the line-ups' cinematographer too: every row needs a Watchlist link)
       const r3 = await p.evaluate(() => ({ rows: [...document.querySelectorAll("#relBox > .rl-list .rl-t")].map((x) => x.textContent), all: [...document.querySelectorAll("#relBox > .rl-list .rl-row")].every((r) => r.querySelector("a.rl-w")), link: (document.querySelector("#relBox a.rl-w") || {}).getAttribute?.("href") || "" }));
       check(r3.rows.some((t) => /^Smoke Classic/.test(t)) && !r3.rows.some((t) => /Smoke New Film|Smoke Digital/.test(t)) && r3.all && /^#dop-/.test(r3.link), `Releases: Watchlist DoPs tab lists films shot by a tracked cinematographer (${r3.rows.join(" | ")}, ${r3.link})`);
       await p.click('[data-reltab="disc"]'); await p.waitForTimeout(300);
@@ -133,13 +158,13 @@ server.listen(0, async () => {
       check(await p.evaluate(() => /could not be loaded/.test(document.getElementById("relBox").textContent) && !!document.getElementById("relRetry")), "Releases: a broken file says so, with Retry");
       overrides.delete("/data/releases.json"); await go("home", 300); await p.reload(); await p.waitForTimeout(800);
     }
-    // Torrent (#torrent): top-level tab, unread badge, Available Now, matched >=1080p magnet + torrent & subtitle links
+    // Torrent (#torrent): released films default, category dropdown & card tags kept, filter chip bar removed
     {
       const d0 = new Date(Date.now() + 7 * 3600000), day = (k) => new Date(d0.getTime() + k * 86400000).toISOString().slice(0, 10);
       const wlName = JSON.parse(fs.readFileSync(path.join(ROOT, "data/watchlist.json"), "utf8")).names[0].name;
       const wlSlug = wlName.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-      const hv = { v: 1, updatedAt: new Date().toISOString(), today: day(0), meta: { available: 2, torReady: 1, upcoming: 1 }, films: [
-        { k: "smoke gem|2026", t: "Smoke Gem", y: 2026, imdb: "tt0123456", dir: ["Smoke Director"], dop: [{ n: wlName, s: wlSlug }], vod: { date: day(-1), type: "SVOD", on: "Netflix" }, tor: { vod: [{ t: "Smoke.Gem.2026.2160p.WEB-DL.H265", q: "2160p", fmt: "WEB-DL", sz: 4500000000, se: 95, src: "Knaben", h: "0123456789abcdef0123456789abcdef01234567", at: day(-1) }], disc: [] }, cats: ["festival", "watchlist_dop"], badges: ["Cannes 2026 · Winner"], fest: [{ id: "cannes", n: "Cannes" }] },
+      const hv = { v: 1, updatedAt: new Date().toISOString(), today: day(0), meta: { available: 2, upcoming: 1 }, films: [
+        { k: "smoke gem|2026", t: "Smoke Gem", y: 2026, imdb: "tt0123456", dir: ["Smoke Director"], dop: [{ n: wlName, s: wlSlug }], vod: { date: day(-1), type: "SVOD", on: "Netflix" }, cats: ["festival", "watchlist_dop"], badges: ["Cannes 2026 · Winner"], fest: [{ id: "cannes", n: "Cannes" }] },
         { k: "smoke blockbuster|2026", t: "Smoke Blockbuster", y: 2026, dop: [], dir: [], vod: { date: day(-20), type: "PVOD", on: "" }, disc: { date: day(10), fmt: ["4K", "Blu-ray"], studio: "Warner Bros." }, cats: ["blockbuster"], badges: [], fest: [] },
         { k: "smoke soon|2026", t: "Smoke Soon", y: 2026, dop: [], dir: [], vod: { date: day(5), type: "SVOD", on: "Max" }, cats: ["awards"], badges: ["Oscars 2027 · Nominee"], fest: [{ id: "oscars", n: "Oscars" }] },
       ] };
@@ -150,32 +175,37 @@ server.listen(0, async () => {
       for (const [w, h] of [[1440, 900], [375, 812]]) {
         await p.setViewportSize({ width: w, height: h });
         await go("torrent", 2600);
-        const r = await p.evaluate(() => ({ h1: (document.querySelector("#v-homevideo h1, #v-homevideo [data-h1]") || {}).textContent, cards: [...document.querySelectorAll(".hv-card .hv-t")].map((x) => x.textContent), on: (document.querySelector('[data-hvf][aria-pressed="true"]') || {}).textContent || "", newTag: !!document.querySelector(".hv-card .hv-new"), dop: !!document.querySelector('.hv-card a[href^="#dop-"]'), mag: !!document.querySelector('.hv-card a[href^="magnet:"]'), subs: [...document.querySelectorAll(".hv-card")][0] ? [...document.querySelectorAll(".hv-card")][0].querySelectorAll('.hv-l a[href*="opensubtitles"], .hv-l a[href*="subdl"], .hv-l a[href*="subsource"]').length : 0, noWatch: !/WATCH \/ BUY/i.test(document.getElementById("hvBox").textContent), over: document.documentElement.scrollWidth - innerWidth }));
-        check(/Torrent/.test(r.h1 || "") && r.cards.length === 2 && /^Smoke Gem/.test(r.cards[0]) && /^Available Now/.test(r.on) && r.newTag && r.dop && r.mag && r.subs === 4 && r.noWatch && r.over <= 0, `Torrent ${w}px: Available Now, NEW tag, magnet link, 4 subtitle searches, no Watch/Buy, 0 overflow (${JSON.stringify(r)})`);
+        const r = await p.evaluate(() => ({ h1: (document.querySelector("#v-homevideo h1, #v-homevideo [data-h1]") || {}).textContent, cards: [...document.querySelectorAll(".hv-card .hv-t")].map((x) => x.textContent), noChipBar: !document.querySelector("[data-hvf]"), hasCat: !!document.getElementById("hvCat"), hasTags: !!document.querySelector(".hv-b"), newTag: !!document.querySelector(".hv-card .hv-new"), dop: !!document.querySelector('.hv-card a[href^="#dop-"]'), subs: [...document.querySelectorAll(".hv-card")][0] ? [...document.querySelectorAll(".hv-card")][0].querySelectorAll('.hv-l a[href*="opensubtitles"], .hv-l a[href*="subdl"], .hv-l a[href*="subsource"], .hv-l a[href*="subf2m"], .hv-l a[href*="yifysubtitles"], .hv-l a[href*="podnapisi"]').length : 0, noWatch: !/WATCH \/ BUY/i.test(document.getElementById("hvBox").textContent), over: document.documentElement.scrollWidth - innerWidth }));
+        check(/Torrent/.test(r.h1 || "") && r.cards.length === 2 && /^Smoke Gem/.test(r.cards[0]) && r.noChipBar && r.hasCat && r.hasTags && r.newTag && r.dop && r.subs === 8 && r.noWatch && r.over <= 0, `Torrent ${w}px: released default, no chip bar, category dropdown & tags kept, DoP link, 8 subtitle searches, 0 overflow (${JSON.stringify(r)})`);
         const lowC = await p.evaluate(() => {
           const rgb = (s) => (s.match(/[\d.]+/g) || []).map(Number);
           const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
           const bgOf = (e) => { for (; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length >= 3 && (c[3] === undefined || c[3] > 0.5)) return c; } return [18, 19, 20]; };
-          return [...document.querySelectorAll("#hvBox .hv-p, #hvBox .hv-b, #hvBox .hv-new, #hvBox .chip, #hvBox .hv-l a, #navIn .nbadge")].map((e) => { const a = lum(rgb(getComputedStyle(e).color)), b = lum(bgOf(e)); const q = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); return q < 4.5 ? e.textContent.trim().slice(0, 20) + " " + q.toFixed(2) : ""; }).filter(Boolean);
+          return [...document.querySelectorAll("#hvBox .hv-p, #hvBox .hv-b, #hvBox .hv-new, #hvBox .hv-l a, #navIn .nbadge")].map((e) => { const a = lum(rgb(getComputedStyle(e).color)), b = lum(bgOf(e)); const q = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); return q < 4.5 ? e.textContent.trim().slice(0, 20) + " " + q.toFixed(2) : ""; }).filter(Boolean);
         });
         check(!lowC.length, `Torrent ${w}px: pills, badges, links readable, contrast ≥ 4.5:1 (${lowC.join(", ")})`);
       }
       await p.waitForTimeout(500);
       check(await p.evaluate(() => !document.querySelector('#navIn a[href="#torrent"] .nbadge') && localStorage.getItem("dopGazette.torrentSeen") === new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10)), "Torrent: opening the tab clears the count (seen after 2 s)");
-      await p.click('[data-hvf="up"]'); await p.waitForTimeout(300);
-      check(await p.evaluate(() => [...document.querySelectorAll(".hv-card .hv-t")].map((x) => x.textContent.replace(/\s+\d{4}.*$/, "")).join("|")) === "Smoke Soon|Smoke Blockbuster", "Torrent: Upcoming lists the nearest date first");
-      await p.click('[data-hvf="all"]'); await p.waitForTimeout(200);
       await p.selectOption("#hvCat", "blockbuster"); await p.waitForTimeout(300);
-      check(await p.evaluate(() => [...document.querySelectorAll(".hv-card .hv-t")].map((x) => x.textContent).join("|").startsWith("Smoke Blockbuster") && document.querySelectorAll(".hv-card").length === 1), "Torrent: Blockbusters filter");
+      check(await p.evaluate(() => [...document.querySelectorAll(".hv-card .hv-t")].map((x) => x.textContent).join("|").startsWith("Smoke Blockbuster") && document.querySelectorAll(".hv-card").length === 1), "Torrent: Box Office filter in category dropdown");
       await p.selectOption("#hvCat", "f:cannes"); await p.waitForTimeout(300);
-      check(await p.evaluate(() => document.querySelectorAll(".hv-card").length === 1 && /Smoke Gem/.test(document.querySelector(".hv-card").textContent)), "Torrent: festival in category menu (Cannes)");
-      await p.selectOption("#hvCat", ""); await p.fill("#hvQ", "Smoke Gem"); await p.waitForTimeout(300);
-      check(await p.evaluate(() => document.querySelectorAll(".hv-card").length === 1 && document.activeElement && document.activeElement.id === "hvQ"), "Torrent: search keeps focus");
-      check(await p.evaluate(() => [...document.querySelectorAll("#hvBox a[href^='http']")].every((a) => /^https:\/\/(www\.)?(knaben\.org|btdig\.com|rutracker\.org|yts\.mx|1337x\.to|subdl\.com|opensubtitles\.org|subsource\.net)\//.test(a.href) && a.target === "_blank" && /noopener/.test(a.rel))), "Torrent: outside links go to torrent and subtitle searches only");
+      check(await p.evaluate(() => document.querySelectorAll(".hv-card").length === 1 && /Smoke Gem/.test(document.querySelector(".hv-card").textContent)), "Torrent: festival in category dropdown (Cannes)");
+      await p.selectOption("#hvCat", ""); await p.fill("#hvQ", "Smoke Soon"); await p.waitForTimeout(300);
+      check(await p.evaluate(() => document.querySelectorAll(".hv-card").length === 1 && document.activeElement && document.activeElement.id === "hvQ"), "Torrent: search finds upcoming releases too and keeps focus");
+      await p.fill("#hvQ", ""); await p.waitForTimeout(200);
+      check(await p.evaluate(() => [...document.querySelectorAll("#hvBox a[href^='http']")].every((a) => /^https:\/\/(www\.)?(knaben\.org|btdig\.com|rutracker\.org|torrentgalaxy\.to|yts\.mx|1337x\.to|ext\.to|bitsearch\.to|subdl\.com|subsource\.net|subf2m\.co|opensubtitles\.org|opensubtitles\.com|yifysubtitles\.ch|podnapisi\.net)\//.test(a.href) && a.target === "_blank" && /noopener/.test(a.rel))), "Torrent: outside links go to torrent and subtitle searches only");
       overrides.set("/data/home-video.json", "{bad"); await p.reload(); await p.waitForTimeout(4500);
       check(await p.evaluate(() => /could not be loaded/.test(document.getElementById("hvBox").textContent) && !!document.getElementById("hvRetry")), "Torrent: broken file shows Retry");
       overrides.delete("/data/home-video.json"); await p.setViewportSize({ width: 1280, height: 900 }); await go("home", 300); await p.reload(); await p.waitForTimeout(800);
     }
+    // Books (#books, 11 Dec 2026; bibliography 12 Dec): top-level tab, two sections (Published / Coming Soon) with
+    // counts, year headers (Published newest first, Coming Soon nearest first, then "Announced · date TBA"), exact
+    // dates, role / backlist badges, WorldCat and AbeBooks for a backlist book without links, a DoP bibliography (both
+    // sections, Newest/Oldest first), two topics, DoP badges that filter the shelf (#books-dop-<slug>), the DoP menu, publisher
+    // and search filters, 2:3 covers with a typographic jacket for a missing or broken cover; the Watchlist, a DoP page
+    // and Search link to a cinematographer's books; the Releases page without its old Books sub-tab, a broken file
+    // with Retry, no overflow at 375 and 1440 px
     {
       const d0 = new Date(Date.now() + 7 * 3600000), ymd = (k) => new Date(d0.getTime() + k * 86400000).toISOString().slice(0, 10);
       const ym = (k) => { const x = new Date(Date.UTC(d0.getUTCFullYear(), d0.getUTCMonth() + k, 15)); return x.toISOString().slice(0, 7); };
@@ -210,6 +240,8 @@ server.listen(0, async () => {
       await p.fill("#bkQ", "deakins"); await p.waitForTimeout(400);
       check(await p.evaluate(() => [...document.querySelectorAll("#bkList .bk-t")].map((h) => h.textContent).join("|") === "Smoke Canon Classic"), "#books: search finds a cinematographer (matchedDops)");
       await p.fill("#bkQ", ""); await p.waitForTimeout(300);
+      // A DoP badge filters the shelf (with an active filter pill to reset) and the address follows
+      // A Watchlist cinematographer's badge is a link to their profile (12 Dec 2026); the DoP menu filters the shelf
       check(await p.evaluate(() => { const a = document.querySelector('#bkList a.bk-dop[href="#dop-roger-deakins"]'); return !!a && !document.querySelector('#bkList button.bk-dop[data-bkdop="roger-deakins"]'); }), "#books: a Watchlist DoP's badge links to #dop-<slug>");
       await p.click('#bkList a.bk-dop[href="#dop-roger-deakins"]'); await p.waitForTimeout(900);
       check(await p.evaluate(() => location.hash === "#dop-roger-deakins" && !document.getElementById("v-list").hidden), "#books: clicking the DoP badge opens the Watchlist profile page");
@@ -225,6 +257,7 @@ server.listen(0, async () => {
       await p.selectOption("#bkDop", "roger-deakins"); await p.waitForTimeout(300);
       check(await p.evaluate(() => [...document.querySelectorAll("#bkList .bk-t")].map((h) => h.textContent).join("|") === "Smoke Sooner Book|Smoke Canon Classic" && /\(2\)/.test(document.querySelector('#bkDop option[value="roger-deakins"]').textContent)), "#books: Cinematographer (DoP) menu with counts");
       await p.selectOption("#bkDop", ""); await p.waitForTimeout(200);
+      // Cross-links: the Watchlist, a DoP page and Search
       await go("watchlist", 3200);
       const wb = await p.evaluate(() => { const a = document.querySelector('#watchBody a.bk-n[href="#books-dop-roger-deakins"]'); return a ? a.textContent : ""; });
       check(wb === "2 books", `Watchlist: a cinematographer's book count links to the Books shelf (${wb || "none"})`);
@@ -236,6 +269,8 @@ server.listen(0, async () => {
       await go("search", 600); await p.fill("#sq", "Roger Deakins"); await p.waitForTimeout(1200);
       check(await p.evaluate(() => !!document.querySelector('#sxBooks a[href="#books-dop-roger-deakins"]')), "Search: a cinematographer's name shows their books first");
       await p.fill("#sq", ""); await p.waitForTimeout(300);
+      // DoP profiles (12 Dec 2026): a Watchlist row opens a modal panel (data/dop-profiles.json loads only then):
+      // header counts, three tabs, 20 films + Show all, arrow keys, Esc closes with focus back; pending text without a profile
       {
         const films = Array.from({ length: 25 }, (_, i) => ["Smoke Film " + (i + 1), 2025 - i]);
         overrides.set("/data/dop-profiles.json", JSON.stringify({ v: 1, meta: { generatedAt: new Date().toISOString(), totalProfiles: 1, completedCount: 1 }, profiles: { "roger-deakins": { n: "Roger Deakins", f: films, w: [["Academy Awards – Best Cinematography", "Smoke Film 3", 2023]], m: [["BAFTA Awards – Best Cinematography", "Smoke Film 5", 2021], ["ASC Awards – Feature Film", null, 2020]], h: [["Camerimage – Lifetime Achievement Award", null, 2011]], s: { i: 25 }, c: "2026-12-13" } } }));
@@ -249,6 +284,8 @@ server.listen(0, async () => {
         const pr = await p.evaluate(() => { const d = document.getElementById("dopProf"); return { open: d.open, modal: d.matches(":modal"), title: document.getElementById("dpT").textContent, sum: (d.querySelector(".dp-sum") || {}).textContent, tabs: [...d.querySelectorAll("[role=tab]")].map((t) => t.textContent.replace(/\s+/g, " ").trim() + ":" + t.getAttribute("aria-selected")), items: d.querySelectorAll("#dpPanel li").length, more: (document.getElementById("dpAll") || {}).textContent, links: d.querySelectorAll("#dpPanel a").length, imgs: d.querySelectorAll("img").length }; });
         check(pr.open && pr.modal && pr.title === "Roger Deakins" && pr.sum === "25 films · 1 win · 2 nominations · 1 honorary" && pr.tabs.join("|") === "Filmography 25:true|Awards won 1:false|Nominations 2:false|Honorary 1:false" && pr.items === 20 && pr.more === "Show all (25)" && !pr.links && !pr.imgs, `Watchlist profile: modal, counts, three tabs, 20 films then Show all, no links or images (${JSON.stringify(pr)})`);
         check(reqs === 1, `data/dop-profiles.json loads once, when the first profile opens (${reqs})`);
+        // Contrast of the panel's buttons (12 Dec 2026: "Show all" and "Filmography & awards" kept the browser's grey
+        // button face, grey text on grey): text against the first non-transparent background up the tree, ≥ 4.5:1
         const lowC = await p.evaluate(() => {
           const rgb = (s) => (s.match(/[\d.]+/g) || []).map(Number);
           const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
@@ -266,6 +303,8 @@ server.listen(0, async () => {
         check(await p.evaluate(() => !document.getElementById("dopProf").open && !!document.activeElement && document.activeElement.getAttribute("data-prof") === "roger-deakins"), "Esc closes the profile; focus goes back to the row's button");
         const other = await p.evaluate(() => { const b = [...document.querySelectorAll("#watchBody button[data-prof]")].find((x) => x.getAttribute("data-prof") !== "roger-deakins"); if (!b) return ""; b.click(); return b.getAttribute("data-prof"); });
         await p.waitForTimeout(400);
+        // (camera prizes from Festivals & Awards go straight into the profile, 12 Dec 2026: a nominee with no weekly
+        // profile yet shows those awards instead of the pending text)
         check(!other || await p.evaluate(() => { const t = document.getElementById("dpBody").textContent; return /Filmography and awards data pending next weekly update\./.test(t) || (/\b(win|wins|nominations?)\b/.test(t) && /Festivals & Awards/.test(t)); }), "a cinematographer without a profile: the pending text, or their camera prizes from Festivals & Awards");
         await p.click("#dpClose"); await p.waitForTimeout(200);
         await p.evaluate(() => document.querySelector('#watchBody tr[data-prof="roger-deakins"] td.sm').click()); await p.waitForTimeout(300);
@@ -301,6 +340,8 @@ server.listen(0, async () => {
       check(await p.evaluate(() => /book list could not be loaded/.test(document.getElementById("bkBox").textContent) && !!document.getElementById("bkRetry")), "#books: a broken file says so, with Retry");
       overrides.delete("/data/books.json"); await go("home", 300); await p.reload(); await p.waitForTimeout(800);
     }
+    // Saved and award alerts were removed (11 Dec 2026): no Saved link, no Save buttons, no Alerts button; #saved
+    // opens Home
     {
       await go("home", 1200);
       const sv = await p.evaluate(() => ({ nav: !!document.querySelector('#navUtil a[href="#saved"]'), save: !!document.querySelector("[data-save]"), alert: !!document.getElementById("alertBtn"), view: !!document.getElementById("v-saved"), trend: !!document.getElementById("trendFilters"), th: (document.getElementById("trendH") || {}).textContent || "" }));
@@ -309,11 +350,13 @@ server.listen(0, async () => {
       await go("saved", 800);
       check(await p.evaluate(() => !document.getElementById("v-home").hidden), "#saved opens Home");
     }
+    // Keyboard: Tab reaches the main navigation with a visible focus ring; "/" opens Search
     await go("home", 1000);
     await p.evaluate(() => document.activeElement && document.activeElement.blur());
     let navFocus = null;
     for (let i = 0; i < 25 && !navFocus; i++) { await p.keyboard.press("Tab"); navFocus = await p.evaluate(() => { const a = document.activeElement; if (!a || !a.closest("#navIn")) return null; const cs = getComputedStyle(a); return { t: a.textContent.trim(), ring: (cs.outlineStyle !== "none" && parseFloat(cs.outlineWidth) > 0) || cs.boxShadow !== "none" }; }); }
     check(!!navFocus && navFocus.ring, `keyboard: Tab reaches the navigation with a focus ring (${navFocus ? navFocus.t : "not reached"})`);
+    // Search: suggestions, address keeps query and filters, highlighting, quick chips, Advanced filters drawer
     await go("search", 1200);
     await p.fill("#sq", ""); await p.type("#sq", "came", { delay: 20 }); await p.waitForTimeout(400);
     const sg = await p.evaluate(() => ({ n: document.querySelectorAll("#sqSug li").length, exp: document.getElementById("sq").getAttribute("aria-expanded") }));
@@ -323,11 +366,13 @@ server.listen(0, async () => {
     await p.fill("#sq", "cinematographer"); await p.waitForTimeout(800); await p.keyboard.press("Escape");
     const sx = await p.evaluate(() => ({ h: location.hash, marks: document.querySelectorAll("#searchBody mark").length, adv: !!document.querySelector("details#sfAdv select#sfK"), quick: document.querySelectorAll("#sxQuick .pill").length }));
     check(/q=cinematographer/.test(sx.h) && sx.marks > 0 && sx.adv && sx.quick >= 4, `Search: state in the address, ${sx.marks} highlights, quick chips, Advanced filters`);
+    // Result rows keep their labels (publication date…) in the text column, and no snippet shows a bare link
     check(await p.evaluate(() => !document.querySelector("#searchBody .it.row > .labs") && ![...document.querySelectorAll("#searchBody p.x")].some((x) => /https?:\/\//.test(x.textContent))), "Search: result labels sit in the text column, snippets have no bare links");
     await p.goto(base + "#search?q=lighting&k=Interview"); await p.waitForTimeout(1500);
     check(await p.evaluate(() => document.getElementById("sq").value === "lighting" && document.getElementById("sfK").value === "Interview" && /Interview/.test(document.getElementById("sxActive").textContent)), "a #search?… link restores the query and filters");
     await p.goto(base + "#topic-tg-light"); await p.waitForTimeout(1500);
     check(await p.evaluate(() => /^#search\b/.test(location.hash) && document.getElementById("sxHub").hidden && !document.getElementById("sfRt") && !document.getElementById("sfRl")), "old gear/craft hub links open Search; no topic or relevance filters");
+    // Dark only (11 Dec 2026): no theme button; a light system and an old "light" choice in storage stay dark
     {
       const tc = await b.newContext({ serviceWorkers: "block", viewport: { width: 1280, height: 900 }, colorScheme: "light" });
       await tc.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
@@ -338,6 +383,8 @@ server.listen(0, async () => {
       check(t0.th === "dark" && t0.bg === "rgb(18, 19, 20)" && !t0.btn, `dark only: no theme button, dark on a light system and with an old light choice (${t0.th}, ${t0.bg})`);
       await tc.close();
     }
+    // Award season (scripts/award-watch.mjs): nominees of a camera prize under way carry their prize in the watchlist,
+    // and the "Award season" chip keeps their stories and names only
     {
       const wlj = JSON.parse(fs.readFileSync(path.join(ROOT, "data/watchlist.json"), "utf8"));
       const now = Date.now(), act = wlj.names.filter((w) => (w.aw || []).some((r) => Date.parse(r.from) <= now && now <= Date.parse(r.to) + 864e5));
@@ -350,6 +397,8 @@ server.listen(0, async () => {
         await p.click("#wAw"); await p.waitForTimeout(300);
       } else check(true, "Watchlist › Award season: no camera prize under way in this data", "warning");
     }
+    // Film press archive: with latest.json holding only the newest day, Film News offers the older days
+    // (data/film/days) after the last "Show more", and loading one adds its stories
     if (fs.existsSync(path.join(ROOT, "data/film/index.json"))) {
       const fl = JSON.parse(fs.readFileSync(path.join(ROOT, "data/film/latest.json"), "utf8"));
       const vn = (t) => new Date(Date.parse(t) + 7 * 36e5).toISOString().slice(0, 10);
@@ -366,6 +415,7 @@ server.listen(0, async () => {
         }
         before = await p.evaluate(() => document.querySelectorAll("#listBody .it").length);
         const offered = /^Load stories from/.test(txt);
+        // The first day offered can be the oldest day of latest.json itself (often partly there): load until one adds
         let after = before;
         for (let i = 0; offered && i < 4 && after <= before; i++) {
           const t = await p.evaluate(() => { const b = document.getElementById("listMore"); return b && !b.hidden ? b.textContent : ""; });
@@ -378,11 +428,13 @@ server.listen(0, async () => {
         overrides.delete("/data/film/latest.json"); await p.reload(); await p.waitForTimeout(600);
       } else check(true, "Film press archive: one day only in this data, nothing older to load", "warning");
     }
+    // Pipeline health tab in Sources
     await go("sources-health", 1800);
     const hl = await p.evaluate(() => ({ box: !document.getElementById("healthBox").hidden, main: document.getElementById("scopeMain").hidden, badge: !!document.querySelector("#healthBox .badge"), h1: document.getElementById("scopeH1").textContent }));
     check(hl.box && hl.main && hl.badge && hl.h1 === "Pipeline health", "Sources › Pipeline health shows a status badge");
     const ck = await p.evaluate(() => ({ n: document.querySelectorAll(".hl-checks li").length, build: !!document.querySelector(".hl-build"), txt: [...document.querySelectorAll(".hl-checks li")].map((l) => l.textContent).join(" | ") }));
     check(ck.n >= 3 && ck.build && !/undefined|NaN/.test(ck.txt), `Pipeline health › Checks: ${ck.n} checks and the live build line`);
+    // Anomalies: a last run 6 hours old, a missing archive day and a failed stage are reported, not shown as clear
     {
       const runs = JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/runs.json"), "utf8"));
       const old = new Date(Date.now() - 6 * 36e5).toISOString().replace(/\.\d+Z$/, "Z");
@@ -400,38 +452,52 @@ server.listen(0, async () => {
       overrides.delete("/data/feed/runs.json"); overrides.delete("/data/feed/index.json");
       await p.reload(); await p.waitForTimeout(800);
     }
+    // Navigation: Home, Festivals & Awards, Watchlist, Videos, Podcasts; Home's sub tabs in their order
     await go("home", 900);
     const navs = await p.evaluate(() => ({ nav: [...document.querySelectorAll("#navIn a")].map((a) => a.textContent).join("|"), pills: [...document.querySelectorAll("#homePills a")].map((a) => a.firstChild.textContent).join("|") }));
     check(navs.nav === "Home|Trending Films|Festivals & Awards|Releases|Torrent|Books|Watchlist|Videos|Podcasts", `main navigation: ${navs.nav}`);
     check(navs.pills === "Cinematography|Film News|Interviews|BTS|Masterclass|Analysis|Film Projects|Tech|Crafts", `Home sub tabs: ${navs.pills}`);
+    // Home front: the cinematography stream only (the film press has its own tab), nothing from other pages
     const hm = await p.evaluate(() => ({ n: document.querySelectorAll("#homeList .it").length, film: !!document.querySelector("#homeList .fzp, #hCraftList .fzp, #hWeekList .fzp"), other: !!document.querySelector("#v-home #festHome, #v-home #wlHome, #v-home #sections, #v-home #rankList") }));
     check(hm.n > 10 && !hm.film && !hm.other, `Home front lists cinematography stories only (${hm.n} stories, film press ${hm.film})`);
+    // This week and Craft & technique follow the week: newest first (a relevance order kept the same stories for days)
     { const wk = await p.evaluate(() => { const a = [...document.querySelectorAll("#hWeekList li")].map((l) => +l.dataset.ft || 0); const c = [...document.querySelectorAll("#hCraftList time")].map((t) => Math.floor((Date.parse(t.getAttribute("datetime") || "") + 7 * 36e5) / 864e5) || 0); return { a, c }; });
       check(wk.a.every((v, i) => !i || v <= wk.a[i - 1]) && wk.c.every((v, i) => !i || v <= wk.c[i - 1]), `Home: This week and Craft & technique are newest first (${wk.a.length} / ${wk.c.length})`); }
+    // The Newest strip takes the newest stories of both Latest news tabs (12 Dec 2026): every story of the strip is
+    // in Latest news · Cinematography or Latest news · Film News
     { const ids = await p.evaluate(() => (document.getElementById("tk").dataset.ids || "").split(" ").filter(Boolean));
       const grab = () => p.evaluate(() => [...document.querySelectorAll("#homeList a[href^='#read-']")].map((a) => a.getAttribute("href").slice(6)));
       const have = new Set(await grab());
       if (await p.$('#wireTabs [data-wire="film"]')) { await p.click('#wireTabs [data-wire="film"]'); await p.waitForTimeout(300); (await grab()).forEach((i) => have.add(i)); await p.click('#wireTabs [data-wire="cine"]'); await p.waitForTimeout(300); }
       const miss = ids.filter((i) => !have.has(i));
       check(ids.length >= 5 && !miss.length, `Newest strip ⊂ Latest news (Cinematography + Film News): ${ids.length} stories, ${miss.length} missing${miss.length ? " (" + miss.join(" ") + ")" : ""}`); }
+    // No off-topic story on the front: ticker, Trending, Latest
+    // (Trending now takes the film press too, 6 Dec 2026: casting news may trend there, music and politics may not)
     const junk = await p.evaluate(() => { const RE = /\b(trump|taylor swift|women in entertainment|new to streaming|what to watch|composers?|soundtrack)\b/i, CAST = /\bto star as\b/i; return [...document.querySelectorAll("#hero h2, #subs h3, #homeList > .it h3")].filter((h) => RE.test(h.textContent) || (CAST.test(h.textContent) && !h.closest("#hero, #subs"))).map((h) => h.textContent.trim()); });
     check(!junk.length, `Home front and ticker: no politics, celebrity, streaming-list or film-music story${junk.length ? " (" + junk.slice(0, 3).join(" | ") + ")" : ""}`);
+    // No per-outlet cap: every story of the day is listed (no "+N more from …"), newest first; the data agrees
     {
       const sh = await p.evaluate(() => ({ more: document.querySelectorAll("#homeList details.more-src").length, rows: [...document.querySelectorAll("#homeList > .it")].map((a) => ((a.querySelector(".src") || {}).textContent || "").trim()) }));
       const cnt = {}; sh.rows.forEach((s) => { cnt[s] = (cnt[s] || 0) + 1; });
       check(sh.more === 0, "Latest news: no \"+N more from …\" groups; every story is listed");
       check(Object.values(cnt).some((n) => n > 2) || sh.rows.length < 10, `Latest news: an outlet with several stories shows all of them (${Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 2).map((e) => e.join(" ")).join(", ")})`, "warning");
     }
+    // On top: what is trending (stories several outlets cover), then the latest news, newest first
     const tr = await p.evaluate(() => { const ts = [...document.querySelectorAll("#homeList > .it time")].map((t) => Date.parse(t.getAttribute("datetime") || "") || 0).filter(Boolean); return { top: !document.getElementById("trendHead").hidden && !!document.querySelector("#hero .it"), latest: !document.getElementById("latestH").hidden, ordered: ts.every((v, i) => !i || v <= ts[i - 1] + 6e4) }; });
     check(tr.top && tr.latest, "Home: Trending now on top, Latest news below");
+
+    // One merged Trending list (11 Dec 2026): no category buttons; cinematography and Film News cards side by side
     const trM = await p.evaluate(() => ({ btn: !!document.querySelector("#trendFilters,[data-trend]"), h: document.getElementById("trendH").textContent, cards: document.querySelectorAll("#hero .it, #subs .it").length }));
     check(!trM.btn && trM.h === "Trending now" && trM.cards > 0, `Trending now: one merged list (${trM.h}, ${trM.cards} cards)`);
+
     check(tr.ordered, "Home: latest news newest first by effective time (publication capped at collection)");
+    // Low quality (short social prompts, machine-translated local search results) and republisher copies never lead
     const lq = await p.evaluate(() => { const PROMPT = /^(?=[^"“‘]*$)(?=(?:\S+\s+){0,9}\S+\?$)(?=.*\byou(?:r|'re)?\b).*/i; const top = [...document.querySelectorAll("#hero h2, #subs h3, #hCraftList h3")].concat([...document.querySelectorAll("#homeList .it h3")].slice(0, 10)); return { prompt: top.filter((h) => PROMPT.test(h.textContent.trim())).map((h) => h.textContent.trim()), msn: [...document.querySelectorAll("#v-home .src, #v-home .trn a")].filter((a) => / on MSN$|^MSN$|^Yahoo/.test(a.textContent.replace(/\s*↗$/, "").trim())).length }; });
     check(!lq.prompt.length, `Home: no social prompt in the Lead, Trending, Craft or top 10 latest${lq.prompt.length ? " (" + lq.prompt.join(" | ") + ")" : ""}`);
     check(lq.msn === 0, "Home: no republisher copy (MSN, Yahoo) anywhere");
     check(await p.evaluate(() => ![...document.querySelectorAll("#v-home p.x")].some((x) => /https?:\/\//.test(x.textContent))), "Home: no snippet shows a bare link");
     {
+      // Sections of the cinematography stream leave out what the archive re-screen moved off the front
       const offIds = new Set(Object.keys(JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/offfront.json"), "utf8")).ids || {}));
       const leak = [];
       for (const sec of ["cinematography", "interviews", "bts", "masterclass", "analysis"]) {
@@ -442,8 +508,10 @@ server.listen(0, async () => {
       check(leak.length === 0, `cinematography sections hold no off-front story (${leak.join(", ") || "none"})`);
       await go("home", 600);
     }
+    // Six blocks and no story twice on Home
     const hb = await p.evaluate(() => { const ids = [...document.querySelectorAll("#v-home a[href^='#read-'], #v-home a[href^='#videos-']")].filter((a) => !a.closest("#homeList") && !a.closest(".trn") && !a.closest(".sp-st") && (a.closest("h2,h3") || a.closest(".latest") || a.classList.contains("vthumb"))).map((a) => [a.closest("article, li"), a.getAttribute("href").replace(/^#(read|videos)-/, "")]).filter((v, i, A) => A.findIndex((w) => w[0] === v[0] && w[1] === v[1]) === i).map((v) => v[1]); const dup = ids.filter((x, i) => ids.indexOf(x) !== i); return { dup: [...new Set(dup)], rule: !document.getElementById("leadRule"), wire: [...document.querySelectorAll("#wireTabs button")].map((b) => b.textContent).join("|"), blocks: ["hCraft", "hSpot", "hWatch"].filter((id) => !document.getElementById(id).hidden) }; });
     check(hb.dup.length === 0, `Home: no story shown twice in the blocks above Latest news${hb.dup.length ? " (" + hb.dup.join(", ") + ")" : ""}`);
+    // Latest news is the complete list (11 Dec 2026): a story of This week / Craft & technique is listed there too
     {
       const pick = await p.evaluate(() => { const a = document.querySelector("#hWeekList a[href^='#read-'], #hCraftList a[href^='#read-']"); return a ? a.getAttribute("href") : ""; });
       if (pick) {
@@ -464,15 +532,19 @@ server.listen(0, async () => {
       const ok = await p.evaluate(() => !!document.querySelector('#latestPills a[aria-current="true"]') && document.querySelectorAll("#listBody .it").length > 0);
       check(ok, `sub tab #home-${c} works`);
     }
+    // Trending Films: ranked films with their details, no television
     await go("films", 1500);
     const tf = await p.evaluate(() => ({ n: document.querySelectorAll(".tfilms > li").length, h: document.querySelectorAll(".tfilms > li h3").length, rk: (document.querySelector(".tfilms .rk") || {}).textContent, buzz: document.querySelectorAll(".tfilms .buzz").length }));
     check(tf.n > 5 && tf.h === tf.n && tf.rk === "1" && tf.buzz === tf.n, `Trending Films ranks ${tf.n} films with their details`);
+    // Cinematography holds the cinematography stream only; old addresses lead to the new pages
     await go("home-cinematography");
     check(await p.evaluate(() => !document.querySelector("#listBody .fzp") && document.querySelectorAll("#listBody .it").length > 0), "Cinematography has no film-press stories");
     for (const [from, to] of [["log", "#sources-health"], ["gather-log", "#sources-health"], ["latest-industry", "#home"], ["film", "#home"], ["home-news", "#home-news"], ["tech", "#home-tech"], ["latest-bts", "#home-bts"], ["reels", "#videos"], ["latest", "#home"]]) {
       await go(from, 500);
       check((await p.evaluate(() => location.hash)).replace(/^#videos-.+/, "#videos") === to, `#${from} leads to ${to}`);
     }
+    // Festivals & Awards: Upcoming first, nearest date first; line-ups on now/upcoming by date, then past; no
+    // artistic-contribution or other non-camera prizes among the camera prizes
     await go("festivals", 1200);
     const fo = await p.evaluate(() => { const up = document.getElementById("festUp"), lu = document.getElementById("festGrid"); return { first: !!up && !!lu && (up.compareDocumentPosition(lu) & Node.DOCUMENT_POSITION_FOLLOWING) > 0, prizes: document.getElementById("prizeAll").textContent }; });
     check(fo.first, "Upcoming is above the line-ups");
@@ -490,10 +562,12 @@ server.listen(0, async () => {
     }
     await go("archive", 1200);
     check(await p.evaluate(() => /since/.test(document.getElementById("archiveInfo").textContent) && document.querySelectorAll("#archiveList details").length > 0), "archive lists days with counts");
+    // Search: a word from a real headline must be found, with an honest coverage line
     const word = await p.evaluate(() => { const t = (document.querySelector("#archiveList .it h3 a, #v-home .it h3 a") || {}).textContent || ""; return (t.match(/[A-Za-z]{6,}/) || [""])[0]; });
     await go("search", 1500); await p.fill("#sq", word); await p.waitForTimeout(1500);
     check(await p.evaluate(() => document.querySelectorAll("#searchBody .it").length > 0), `search finds “${word}”`);
     check(await p.evaluate(() => /Searched (all \d+ months?|\d+\/\d+ months)/.test(document.getElementById("searchNote").textContent)), "search shows its coverage");
+    // An old story (outside the 400 newest the page holds) is found under each of the 6 filters and the 3 sort orders
     {
       const latestIds = new Set(JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/latest.json"), "utf8")).map((x) => x.id));
       const ms = JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/search/index.json"), "utf8")).months.map((m) => m[0]).sort();
@@ -514,12 +588,18 @@ server.listen(0, async () => {
         check(!res.some((r) => / MISS| no-option/.test(r)), `old story ${old.id} (${old.d}) found with each filter and sort: ${res.join(", ")}`);
       }
     }
+    // An archive story opens from its id
     const id = await p.evaluate(() => { const a = document.querySelector('#searchBody a[href^="#read-"]'); return a ? a.getAttribute("href").slice(6) : ""; });
     await go("read-" + id, 1500);
     check(await p.evaluate(() => !!document.querySelector("#readBox h1") && !/not found/i.test(document.querySelector("#readBox h1").textContent)), "a story opens by id");
+    // The reader ends in text or the fallback card (third-party readers are blocked here), never a spinner
+    // Every kind of story ends in something to read or play: text or the fallback card, a video frame, a podcast
+    // card (.pod) or an Apple Podcasts frame. (On 2 Dec 2026 the first story was a podcast, its .pod card was not in
+    // this list, and the check blocked publishing for 17 hours.)
     const RD = "#rdBody .rd-text, #rdBody .rd-card, #readBox .embed iframe, #readBox .pod, #readBox audio";
     await p.waitForSelector(RD, { timeout: 20000 }).catch(() => {});
     check(await p.evaluate((sel) => !!document.querySelector(sel), RD), "the reader shows the text, a fallback card or the media player");
+    // A text story, opened on purpose, ends in its text or the fallback card with the original link
     const offF = (() => { try { const o = JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/offfront.json"), "utf8")); return new Set([...(Array.isArray(o.ids) ? o.ids : Object.keys(o.ids || {})), ...Object.keys(o.duplicates || {})]); } catch { return new Set(); } })();
     const tidAll = JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/latest.json"), "utf8")).filter((x) => (!x.m || x.m === "t") && !/youtube|youtu\.be|vimeo/.test(x.u));
     const tid = (tidAll.find((x) => !offF.has(x.id)) || tidAll[0])?.id;
@@ -533,9 +613,11 @@ server.listen(0, async () => {
         check(side.length > 0 && !side.some((id) => filmIds.has(id)), `"Just in" beside a cinematography story lists the cinematography stream only (${side.length} stories)`);
       }
       if (await p.evaluate(() => !!document.querySelector("#rdBody .rd-card"))) check(await p.evaluate(() => /Editorial brief/.test((document.querySelector("#rdBody .rd-brief") || {}).textContent || "")), "the fallback card carries an editorial brief");
+      // Reading tools: text size and page colour (kept in this browser), progress bar, J / K / Esc
       await p.click('#readBox [data-rfs="1"]'); await p.click('#readBox [data-rth="sepia"]'); await p.waitForTimeout(100);
       const rt = await p.evaluate(() => ({ sc: getComputedStyle(document.getElementById("v-read")).getPropertyValue("--rd-scale").trim(), sep: document.getElementById("v-read").classList.contains("rd-th-sepia"), prog: !document.getElementById("rdProg").hidden }));
       check(rt.sc === "1.1" && rt.sep && rt.prog, `reader tools: larger text (${rt.sc}), sepia, progress bar`);
+      // with no colour chosen, the pressed button is the site's theme (dark by default)
       await p.click('#readBox [data-rfs="-1"]'); await p.click('#readBox [data-rth="dark"]'); await p.waitForTimeout(100);
       check(await p.evaluate(() => { const v = document.getElementById("v-read"); return !v.className.includes("rd-th-") && document.querySelector('#readBox [data-rth="dark"]').getAttribute("aria-pressed") === "true" && !(localStorage.getItem("dopGazette.reader.v1") || "").includes('"th":"dark"'); }), "reader: choosing the site's own colour (Dark) goes back to following the site");
       await p.keyboard.press("j"); await p.waitForTimeout(600);
@@ -550,8 +632,10 @@ server.listen(0, async () => {
     await go("festivals", 1200);
     check(await p.evaluate(() => document.querySelectorAll("#festGrid .fcard").length > 0), "festivals list line-ups");
     check(await p.evaluate(() => document.querySelectorAll("#festUp li.up").length > 0), "festivals list upcoming dates", "warning");
+    // Watchlist: archive-wide counts loaded from dop-stats.json
     await go("watchlist", 1500);
     check(await p.evaluate(() => document.getElementById("wlScope").getAttribute("data-scope") === "archive"), "watchlist uses archive-wide DoP stats");
+    // Line-ups (11 Dec 2026, BIFA 2026 had no dates and sank to the end): every card has a date, ended ones newest first
     {
       const lp = await ctx.newPage(); watch(lp);
       await lp.goto(base + "#festivals"); await lp.waitForTimeout(1500);
@@ -562,6 +646,7 @@ server.listen(0, async () => {
       check(r.length > 5 && !und.length && bad < 0, `line-ups: every card dated, ended ones newest first (${r.length} cards${und.length ? "; undated: " + und.join(", ") : ""}${bad >= 0 ? "; out of order at " + r.filter((c) => c.ended)[bad].n : ""})`);
       await lp.close();
     }
+    // Live award results: a live event shows the LIVE banner, and its announced winner is marked on the festival page
     {
       const F = JSON.parse(fs.readFileSync(path.join(ROOT, "data/festivals.json"), "utf8"));
       const side = (x, c) => c.a !== x.prize && c.a !== (x.sections || [])[0] && (c.n || []).filter((n) => !n.w && n.t).length && c.n.length > 2;
@@ -572,16 +657,20 @@ server.listen(0, async () => {
       const lp = await ctx.newPage(); watch(lp);
       await lp.goto(base + "#festivals"); await lp.waitForTimeout(1500);
       check(await lp.evaluate(() => /LIVE/.test((document.querySelector("#festLive .livebar.on") || {}).textContent || "")), "live event: LIVE banner on Festivals & Awards");
+      // 11 Dec 2026: a live event sits in the "Live now" row, not twice
       const ln = await lp.evaluate((nm) => { const box = document.getElementById("festNowBox"); const now = [...document.querySelectorAll("#festNow .fcard h3")].map((h) => h.textContent); const grid = [...document.querySelectorAll("#festGrid .fcard h3")].map((h) => h.textContent); return { shown: box && !box.hidden, inNow: now.includes(nm), inGrid: grid.includes(nm) }; }, e.name);
       if (e.media !== "TV") check(ln.shown && ln.inNow && !ln.inGrid, `live event: ${e.name} in the Live now row only (${JSON.stringify(ln)})`);
       await lp.goto(base + "#festival-" + e.id); await lp.waitForTimeout(1500);
       const tags = await lp.evaluate(() => [...document.querySelectorAll("#festBox .wtag")].filter((t) => /live/.test(t.textContent)).map((t) => t.closest("li").querySelector("h3").textContent));
       check(tags.length === 1 && tags[0].includes(nom.t), `live event: "${nom.t}" marked Winner · live in ${c.a} (${tags.join(" | ") || "none"})`);
+      // Film facts (5 Dec 2026): every film card shows IMDb, RT, Camera and Lenses, with TBA where no source has them
+      // yet; a source label never sits on a TBA row
       const tb = await lp.evaluate(() => { const C = [...document.querySelectorAll("#festBox li.film .fb")].filter((f) => f.querySelector(".fx")); const has = (f, re) => [...f.querySelectorAll(".fx-r, .fx.kit")].some((r) => re.test(r.textContent)); return { n: C.length, all: C.every((f) => has(f, /^IMDb/) && has(f, /^RT/) && has(f, /^(Camera|Camera & lenses)\b/) && has(f, /^(Lenses|Camera & lenses)\b/)), tba: document.querySelectorAll("#festBox .tba").length, srcOnTba: [...document.querySelectorAll("#festBox .fx.kit")].filter((r) => r.querySelector(".tba") && r.querySelector(".fx-src")).length }; });
       check(tb.n > 0 && tb.all && tb.srcOnTba === 0, `festival film cards keep IMDb, RT, Camera and Lenses rows (${tb.n} cards, ${tb.tba} TBA, ${tb.srcOnTba} source on TBA)`);
       overrides.delete("/data/live.json"); await lp.close();
     }
-    if (!QUICK) {
+    if (!QUICK) { // outage, retry and service-worker scenarios: deploys and full gather runs (SMOKE_QUICK=1 skips them)
+    // Search with one monthly index failing (HTTP 500): partial coverage stated, Retry failed months works
     const months = JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/search/index.json"), "utf8")).months.map((m) => m[0]);
     const bad = "/data/feed/search/" + months[0] + ".json";
     failing.add(bad); failingNow = true;
@@ -594,10 +683,12 @@ server.listen(0, async () => {
     const note2 = await s5.evaluate(() => document.getElementById("searchNote").textContent);
     check(/Searched all/.test(note2) && !/failed/.test(note2), "Retry failed months loads it (" + note2.slice(0, 60) + ")");
     failingNow = false; await s5.close();
+    // Each data file failing on its own: an error with a Retry that works, never an empty list or a zero
     for (const [file, route, okSel] of [["/data/watchlist.json", "watchlist", "#watchBody tr td a"], ["/data/feed/latest.json", "home-cinematography", "#listBody .it"], ["/data/festivals.json", "festivals", "#festGrid .fcard"], ["/data/feed/state.json", "sources", "#gsBody tr td a"]]) {
       failing.add(file); failingNow = true;
       const fp = await ctx.newPage(); watch(fp);
       await fp.goto(base + "#" + route); await fp.waitForTimeout(1800);
+      // The visible message for this page: an in-place error, or the banner when the news itself failed
       const vis = () => [...document.querySelectorAll(".lerr [data-retry], #errRetry")].filter((b) => b.getClientRects().length && !b.closest("[hidden]"));
       const shown = await fp.evaluate((vs) => { const b = eval(vs)()[0]; return b ? b.closest(".lerr, .errbar").textContent.replace(/\s+/g, " ").trim() : ""; }, "(" + vis.toString() + ")");
       check(/could not be loaded/i.test(shown), `${file} failing: #${route} says so with Retry (${shown.slice(0, 60) || "nothing"})`);
@@ -607,13 +698,14 @@ server.listen(0, async () => {
       check(back > 0 && !(await fp.evaluate(() => [...document.querySelectorAll(".lerr")].some((e) => e.getClientRects().length))), `${file}: Retry loads it (${back})`);
       failingNow = false; await fp.close();
     }
+    // Service worker (registered on localhost with ?sw=1): last good copy when the data fails or is cut off
     const sc = await b.newContext({ viewport: { width: 1280, height: 900 } });
     await sc.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
     const sp = await sc.newPage(); watch(sp);
     const swBase = base + "?sw=1";
     await sp.goto(swBase + "#home-cinematography"); await sp.waitForTimeout(1500);
     await sp.evaluate(() => navigator.serviceWorker && navigator.serviceWorker.ready);
-    await sp.reload(); await sp.waitForTimeout(1800);
+    await sp.reload(); await sp.waitForTimeout(1800); // second load goes through the worker and fills its data cache
     const live = await sp.evaluate(() => document.getElementById("uState").textContent);
     failingNow = true; allDataDown = true;
     await sp.reload(); await sp.waitForTimeout(1800);
@@ -627,11 +719,13 @@ server.listen(0, async () => {
     await sp.reload(); await sp.waitForTimeout(1800);
     const back2 = await sp.evaluate(() => document.getElementById("uState").textContent);
     check(!/Offline copy/.test(back2), `server back: live data again (${back2})`);
+    // Only the archive index failing: the page keeps working from the saved copy, no page-wide error
     failing.add("/data/feed/index.json"); failingNow = true;
     await sp.reload(); await sp.waitForTimeout(2500);
     const idx = await sp.evaluate(() => ({ st: document.getElementById("uState").textContent, n: document.querySelectorAll("#listBody .it").length, banner: !document.getElementById("errWrap").hidden }));
     check(idx.n > 10 && !idx.banner, `index.json failing: stories still listed, no error banner (${idx.st}, ${idx.n} stories)`);
     failing.delete("/data/feed/index.json"); failingNow = false;
+    // A new deploy while the worker holds the old version: new page and modules load together, no 404, no false offline
     const before = await sp.evaluate(() => document.querySelector('script[type="module"]').getAttribute("src"));
     newVersion = "deploy2";
     const jsErr = [], js404 = [];
@@ -640,12 +734,14 @@ server.listen(0, async () => {
     await sp.reload(); await sp.waitForTimeout(2500);
     const after = await sp.evaluate(() => ({ src: document.querySelector('script[type="module"]').getAttribute("src"), st: document.getElementById("uState").textContent, n: document.querySelectorAll("#listBody .it").length, banner: !document.getElementById("errWrap").hidden }));
     check(/v=deploy2/.test(after.src) && !jsErr.length && !js404.length && after.n > 10 && !after.banner && !/Offline/.test(after.st), `new deploy under an old worker: ${before} → ${after.src}, ${after.n} stories, "${after.st}"${jsErr.length ? ", JS: " + jsErr[0] : ""}${js404.length ? ", " + js404[0] : ""}`);
+    // Offline right after the deploy: the cached copy of the same version runs
     allDataDown = true; failingNow = true;
     await sc.setOffline(true); await sp.reload().catch(() => {}); await sp.waitForTimeout(2500);
     const off2 = await sp.evaluate(() => ({ src: (document.querySelector('script[type="module"]') || {}).getAttribute?.("src"), n: document.querySelectorAll("#listBody .it").length }));
     check(/v=deploy2/.test(off2.src || "") && off2.n > 10 && !jsErr.length, `offline after the deploy: same-version modules from cache (${off2.src}, ${off2.n} stories)`);
     await sc.setOffline(false); allDataDown = false; failingNow = false; newVersion = "";
     await sc.close();
+    // RSS: feed.xml parses as XML, holds 50–100 stories, and the page advertises it
     {
       const xmlTxt = fs.existsSync(path.join(ROOT, "feed.xml")) ? fs.readFileSync(path.join(ROOT, "feed.xml"), "utf8") : "";
       const rx = await p.evaluate((t) => { const d = new DOMParser().parseFromString(t, "application/xml"); return { err: !!d.querySelector("parsererror") || !t, rss: d.documentElement.nodeName === "rss" && d.documentElement.getAttribute("version") === "2.0", n: d.querySelectorAll("channel > item").length, ok: [...d.querySelectorAll("item")].every((i) => i.querySelector("title")?.textContent && /^https?:/.test(i.querySelector("link")?.textContent || "") && i.querySelector("guid")) }; }, xmlTxt);
@@ -653,6 +749,8 @@ server.listen(0, async () => {
       await go("home", 600);
       check(await p.evaluate(() => !!document.querySelector('head link[rel="alternate"][type="application/rss+xml"][href="feed.xml"]') && !document.querySelector("footer nav, #footLinks")), "RSS linked in the head; the footer has no link list");
     }
+    // No Follow anywhere since 6 Dec 2026 (no button, no "My followed DoPs" filter); the backup file went with Saved
+    // (11 Dec 2026)
     {
       const fc = await b.newContext({ serviceWorkers: "block", viewport: { width: 1280, height: 900 }, acceptDownloads: true });
       await fc.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
@@ -670,13 +768,17 @@ server.listen(0, async () => {
       check(await f.evaluate(() => !document.querySelector("button.follow")), "Home (DoP spotlight) has no Follow button");
       await fc.close();
     }
+    // The page without JavaScript (what crawlers and link previews read): no owner tools, no error sentence, no
+    // image without a source, and the footer credits with the repository link
     const nj = await b.newContext({ javaScriptEnabled: false });
     const np = await nj.newPage(); await np.goto(base); await np.waitForTimeout(300);
-    const st = await np.evaluate(() => { return { adminText: /Admin mode|Add a cinematographer|Issues from other GitHub|Gather Log|New domains spotted/.test(document.body.textContent) || !!document.querySelector("#addForm, #adminExit, #domBody, #plArt"), err: /could not be loaded|Check your connection/i.test(document.body.textContent), emptyImg: [...document.images].filter((i) => !i.getAttribute("src")).length, credits: /original publishers/.test(document.querySelector("footer").textContent) && !!document.querySelector('footer a[href="https://github.com/ngnmphuc/dop-gazette"]') }; });
+    const st = await np.evaluate(() => { const t = document.body.innerText; return { adminText: /Admin mode|Add a cinematographer|Issues from other GitHub|Gather Log|New domains spotted/.test(document.body.textContent) || !!document.querySelector("#addForm, #adminExit, #domBody, #plArt"), err: /could not be loaded|Check your connection/i.test(document.body.textContent), emptyImg: [...document.images].filter((i) => !i.getAttribute("src")).length, credits: /original publishers/.test(document.querySelector("footer").textContent) && !!document.querySelector('footer a[href="https://github.com/ngnmphuc/dop-gazette"]') }; });
     check(!st.adminText, "no-JS page: no owner-only text or controls");
     check(!st.err, "no-JS page: no error sentence in the static page");
     check(st.emptyImg === 0, `no-JS page: no <img> without a source (${st.emptyImg})`);
     check(st.credits, "no-JS page: footer credits and repository link");
+    // Research tools (5 Dec 2026): weekly digest and craft pillars on Home, and the reader's circuit breaker for Jina
+    // Reader (third-party calls fail here)
     {
       const rc = await b.newContext({ serviceWorkers: "block", viewport: { width: 1280, height: 900 } });
       await rc.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
@@ -686,6 +788,7 @@ server.listen(0, async () => {
       check(!hw.shown || (hw.week >= 3 && hw.week <= 5), `Home: "This week in cinematography" lists 3–5 stories (${hw.week})`, "warning");
       check(await rp.evaluate(() => { const lead = (document.querySelector("#hero h2 a") || {}).href; return ![...document.querySelectorAll("#hWeekList a")].some((a) => a.href === lead); }), "weekly digest does not repeat the lead story");
       check(hw.pil.length === 0, "Home: no automatic gear-label pillars");
+      // The Jina breaker: three failed reads pause Jina for the session (Save quote to notes went with Saved)
       const ids = await rp.evaluate(() => [...document.querySelectorAll("#homeList .it :is(h3,h4) a[href^='#read-']")].slice(0, 4).map((a) => a.getAttribute("href")));
       for (let i = 0; i < ids.length; i++) {
         await rp.goto(base + ids[i]); await rp.waitForSelector("#rdBody .rd-text, #rdBody .rd-card", { timeout: 20000 }).catch(() => {});
@@ -693,6 +796,11 @@ server.listen(0, async () => {
       if (ids.length >= 3) check(await rp.evaluate(() => { try { const s = JSON.parse(sessionStorage.getItem("dgJinaCB") || "{}"); return !!s.until && s.until > Date.now(); } catch (e) { return false; } }), "Reader: after three failed Jina reads the breaker pauses it");
       await rc.close();
     }
+    // Visual integrity (5 Dec 2026: an unclosed @media block in app.css silently broke every rule after it).
+    // The stylesheet parses with balanced braces and its late rules are top-level; on a phone and on a desktop the
+    // lists have no bullets or numbers, links in cards are not the browser's default blue, the "Trending now" rule
+    // starts hidden and toggles, no page prints "undefined" or "NaN", podcast titles keep their width, and a dead
+    // YouTube thumbnail (the 120×90 grey placeholder) is replaced.
     {
       const css = fs.readFileSync(path.join(ROOT, "css/app.css"), "utf8").replace(/\/\*[^]*?\*\//g, "");
       let depth = 0, neg = false; for (const ch of css) { if (ch === "{") depth++; else if (ch === "}") { depth--; if (depth < 0) neg = true; } }
@@ -745,6 +853,7 @@ server.listen(0, async () => {
         await vc.close();
       }
     }
+    // Static HTML (before any script): one <h1> in the whole file, the snapshot newest first, nothing empty showing
     {
       const html = fs.readFileSync(path.join(ROOT, "index.html"), "utf8");
       const h1 = (html.match(/<h1[\s>]/g) || []).length;
@@ -766,6 +875,7 @@ server.listen(0, async () => {
       check(/<div class="player" id="player" hidden>/.test(vis) && !/id="leadTip"/.test(vis), "static: audio player starts hidden; no (i) rule under Trending now");
       const latestPart = (vis.match(/id="latestH"[^]*?<div class="snap">[^]*?<\/div>\s*<\/div>/) || [""])[0];
       check(!/<h2 class="dayh"/.test(vis) && /<h3 class="dayh"/.test(latestPart), "static: day headers under Latest news are <h3>");
+      // Cache busting: every module import carries the same ?v= as the page; the service worker's lists match the build
       const v = (/js\/main\.js\?v=([\w-]+)/.exec(html) || [])[1] || "";
       const jsDir = path.join(ROOT, "js"), mods = fs.readdirSync(jsDir).filter((f) => f.endsWith(".js"));
       const bad = mods.flatMap((f) => [...fs.readFileSync(path.join(jsDir, f), "utf8").matchAll(/(?:from |import\()"\.\/([a-z]+\.js)(\?v=[\w-]+)?"/g)].filter((m) => m[2] !== "?v=" + v).map((m) => f + "→" + m[1]));
@@ -775,6 +885,7 @@ server.listen(0, async () => {
       check(swMods.slice().sort().join() === mods.map((f) => f.replace(/\.js$/, "")).sort().join() && swFiles.every((f) => fs.existsSync(path.join(ROOT, f))), `service worker precache matches the build (${swMods.length} modules, ${swFiles.length} files)`);
       check(/<div class="player" id="player" hidden/.test(html) && !/Retry<\/button>/.test(vis) && !/>Loading the news/.test(vis), "static: player, Retry and loading lines hidden or absent");
     }
+    // Static snapshot: the newest stories as plain links, and the share pages they point to
     const snapN = await np.evaluate(() => document.querySelectorAll("#homeList .snap h3 a[href]").length);
     check(snapN >= 10 && snapN <= 15, `no-JS page: ${snapN} newest stories as plain links`);
     const snapHref = await np.evaluate(() => (document.querySelector("#homeList .snap a[href^='s/']") || {}).getAttribute?.("href") || "");
@@ -785,11 +896,14 @@ server.listen(0, async () => {
       check(stub.includes('url=../#read-' + id), "story share page redirects to #read-<id>");
     } else check(false, "snapshot links to a story share page");
     await nj.close();
+    // A share page opened in a browser lands on the story inside the site
     if (snapHref) { const sp2 = await ctx.newPage(); await sp2.goto(base.replace(/index\.html$/, "") + snapHref); const okRead = await sp2.waitForFunction(() => /#read-/.test(location.hash) && document.getElementById("v-read") && !document.getElementById("v-read").hidden, null, { timeout: 8000 }).then(() => true, () => false); check(okRead, "share page opens the story in the site (" + sp2.url().replace(/^.*\//, "") + ")"); await sp2.close(); }
     for (const dirn of ["dop", "film"]) { const fsn = fs.existsSync(path.join(ROOT, dirn)) ? fs.readdirSync(path.join(ROOT, dirn)) : []; check(fsn.length > 0, `${dirn}/ share pages (${fsn.length})`); if (fsn.length) { const h = fs.readFileSync(path.join(ROOT, dirn, fsn[0]), "utf8"); check(/rel="canonical"/.test(h) && /og:url/.test(h) && new RegExp('url=\\.\\./#' + (dirn === "dop" ? "dop-" : "festival-")).test(h) && (dirn === "dop" ? /"Person"/ : /"Movie"/).test(h), `${dirn}/ share page: canonical, og, JSON-LD, redirect`); } }
     { const sm = fs.readFileSync(path.join(ROOT, "sitemap.xml"), "utf8"); const n = (sm.match(/<loc>/g) || []).length; check(n > 100 && /\/s\/f[0-9a-f]+\.html/.test(sm) && /\/dop\//.test(sm) && /\/film\//.test(sm), `sitemap.xml lists the share pages (${n} URLs)`); }
     for (const f of ["rss.xml", "rss-interviews.xml", "rss-podcasts.xml", "rss-gear.xml"]) { const t = fs.existsSync(path.join(ROOT, f)) ? fs.readFileSync(path.join(ROOT, f), "utf8") : ""; const n = (t.match(/<item>/g) || []).length; check(/^<\?xml/.test(t) && /<rss version="2.0"/.test(t) && n > 0 && !/&(?!amp;|lt;|gt;|quot;|apos;|#)/.test(t), `${f} is RSS 2.0 (${n} items)`); }
-    }
+    } // end of the full-only checks
+    // Phone and tablet widths (360, 390, 768 px): no sideways scrolling, and no element sticking out of the screen
+    // outside its own scroll box
     const overflow = (pg) => pg.evaluate(() => {
       const vw = document.documentElement.clientWidth, out = [];
       const scrolls = (e) => { for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) { const o = getComputedStyle(a).overflowX; if (o === "auto" || o === "scroll" || o === "hidden" || o === "clip") return true; } return false; };
@@ -820,6 +934,8 @@ server.listen(0, async () => {
       }
       await xc.close();
     }
+    // Layout stability: Home must not jump while the stories arrive (cumulative layout shift under 0.1, "good" in Core
+    // Web Vitals). The data files answer 600 ms late so the loading state (skeleton, static snapshot) is on screen first.
     if (!QUICK) for (const W of [390, 768, 1024, 1280]) {
       const lc = await b.newContext({ serviceWorkers: "block", viewport: { width: W, height: 844 }, isMobile: W < 700 });
       await lc.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
@@ -831,6 +947,9 @@ server.listen(0, async () => {
       check(cls < 0.1, `${W}px Home: layout shift while loading ${cls.toFixed(3)} (under 0.1)`);
       await lc.close();
     }
+    // Regression (11 Dec 2026): the CLS check above depends on the live data, and the top utility row wrapped from two to
+    // three lines on phones depending on the freshness text ("Updated 3 min ago (13:35)" + "Live") → 36 red gather runs.
+    // Here the worst-case texts are forced in and the row must keep exactly the height it has while loading.
     if (!QUICK) for (const W of [320, 360, 390, 430]) {
       const hc = await b.newContext({ serviceWorkers: "block", viewport: { width: W, height: 844 }, isMobile: true });
       await hc.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
@@ -845,6 +964,8 @@ server.listen(0, async () => {
       check(hs.longRun === hs.base && hs.late === hs.base && hs.alert === hs.base, `${W}px top row keeps its height with the longest texts (base ${hs.base}, long ${hs.longRun}, late ${hs.late}, final ${hs.alert})`);
       await hc.close();
     }
+    // Back from a story returns to the same place in the list (mobile Chrome / Safari do not do it for hash pages):
+    // the story that was at the top of the screen is there again
     await m.goto(base + "#home-cinematography"); await m.waitForTimeout(1000);
     await m.evaluate(() => window.scrollTo(0, 1400)); await m.waitForTimeout(500);
     const topStory = () => m.evaluate(() => { const a = [...document.querySelectorAll('#listBody a[href^="#read-"]')].find((x) => x.getBoundingClientRect().height && x.getBoundingClientRect().top >= 0); return a ? a.getAttribute("href") + "@" + Math.round(a.getBoundingClientRect().top) : ""; });
