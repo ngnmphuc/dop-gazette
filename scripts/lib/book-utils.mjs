@@ -376,9 +376,13 @@ const yearOf = (b) => +(String(b.publishDate || "").slice(0, 4)) || 0;
 function newerEdition(a, b) {
   const ea = editionOf(a), eb = editionOf(b);
   if (ea && eb) return ea === eb ? null : (eb > ea ? b : a);
-  if (!(ea || eb)) return null;
   const ya = yearOf(a), yb = yearOf(b), ia = a.isbn13, ib = b.isbn13;
-  if (!ya || !yb || Math.abs(ya - yb) < 2 || !ia || !ib || ia === ib) return null;
+  if (!ya || !yb || !ia || !ib || ia === ib) return null;
+  const sa = new Set([ia, ...(a.isbns || [])]);
+  if ([ib, ...(b.isbns || [])].some((x) => sa.has(x))) return null;
+  // one states an edition: two years apart is another edition; neither does: three years apart with no ISBN in common
+  // ("Grammar of the Shot" 2012, 2017, 2023 in Crossref, no edition numbers) — a reprint keeps its ISBN
+  if (Math.abs(ya - yb) < (ea || eb ? 2 : 3)) return null;
   return yb > ya ? b : a;
 }
 // The fields of one edition: never carried from an older edition to a newer one (cover, ISBNs, date, pages, links)
@@ -441,11 +445,17 @@ export function dedupe(list) {
   }
   // A book with authors also takes every other store listing of it (two store editions: "Cinematography: Third
   // Edition" and "Cinematography Theory and Practice … (4TH Edition)" both belong to Blain Brown's book)
+  // … and, with the titles as they now stand, a listing of the same author (an enriched store listing "Cinematography
+  // Theory and Practice for Cinematographers and Directors (4TH Edition)" by Blain Brown)
   const gone = new Set();
+  for (const e of seen) { e.tk = titleKey(e.b.title); e.fk = fullKey(e.b.title); e.noAu = !(e.b.authors || []).length; }
+  const shares = (x, y) => { const S = new Set((x.authors || []).map(surname).filter(Boolean)); return (y.authors || []).some((a) => S.has(surname(a))); };
   for (const e of seen) {
     if (e.noAu || gone.has(e.b)) continue;
     for (const o of seen) {
-      if (o === e || !o.noAu || gone.has(o.b) || !near(e, o.b) || (o.b.isbn13 && e.b.isbn13 && o.b.isbn13 !== e.b.isbn13 && !(e.b.isbns || []).includes(o.b.isbn13)) || newerEdition(e.b, o.b)) continue;
+      if (o === e || gone.has(o.b) || !(o.noAu || shares(e.b, o.b)) || !near(e, o.b) || (o.b.isbn13 && e.b.isbn13 && o.b.isbn13 !== e.b.isbn13 && !(e.b.isbns || []).includes(o.b.isbn13)) || newerEdition(e.b, o.b)) continue;
+      if (o.b.isCanonSeed && e.b.isCanonSeed) continue;
+      if (o.b.isCanon && !e.b.isCanon) continue; // the canon record takes the other, not the reverse
       mergeInto(e.b, o.b); gone.add(o.b);
     }
   }

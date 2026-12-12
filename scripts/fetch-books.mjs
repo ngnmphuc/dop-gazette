@@ -250,7 +250,7 @@ async function crossrefLayer() {
 
 // ---------- enrichment helpers: Apple Books, Open Library covers ----------
 // Apple's iTunes Search API (no key): an eBook record of the same title and author gives a 600 px cover
-const APPLE_MAX = +(process.env.BOOKS_APPLE_MAX || 60);
+const APPLE_MAX = +(process.env.BOOKS_APPLE_MAX || 120);
 let aCalls = 0, aFail = 0, aHits = 0;
 const shortTitle = (t) => stripDiacritics(String(t || "").replace(/[:(].*$|\s+[–—-]\s.*$/, "")).trim();
 async function appleCover(b) {
@@ -669,10 +669,12 @@ for (const b of raw.filter((x) => x.isCanon && !x.isbn13)) {
   } catch (e) { olSearchFail++; dbg("open library search", b.title, e.message); }
 }
 // Covers still missing: Apple Books, then Open Library by ISBN (books with a title and an author or ISBN)
+// newest first (forthcoming and recent books before the backlist), within the request caps
 let coverWant = 0;
-for (const b of raw) {
-  if (b.coverUrl || !b.title) continue;
+const yr = (b) => String(b.publishDate || "0000");
+for (const b of raw.filter((x) => !x.coverUrl && x.title).sort((x, y) => yr(y).localeCompare(yr(x)))) {
   coverWant++;
+  if (b.coverUrl) continue;
   const a = await appleCover(b);
   if (a) { b.coverUrl = a; b.sources = [...new Set([...(b.sources || []), "apple-books"])]; continue; }
   const o = isbnsOf(b).length ? await olCoverByIsbn(isbnsOf(b)) : null;
