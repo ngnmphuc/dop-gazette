@@ -286,9 +286,11 @@ ok(r.code === 1 && /under half/.test(r.out) && fs.readFileSync(path.join(root, "
 { // one book, two listings: "Reflections" + "On Cinematography" and "Roger A. Deakins: Reflections On Cinematography" (12 Dec 2026)
   const D = U.dedupe([
     { title: "Reflections", subtitle: "On Cinematography", authors: ["Roger Deakins"], isbn13: "9781788406659", publishDate: "2025-11-13", sources: ["google-books"] },
-    { title: "Roger A. Deakins: Reflections On Cinematography", subtitle: "Byways", authors: ["Roger A. Deakins"], isbn13: "9788862087971", publishDate: "2021", sources: ["damiani"] },
+    { title: "Roger A. Deakins: Reflections On Cinematography", subtitle: "Byways", authors: ["Roger A. Deakins"], isbn13: "9788862087971", publishDate: "2021", sources: ["damiani", "asc-store"] },
     { title: "Byways", authors: ["Roger Deakins"], isbn13: "9788862087803", sources: ["damiani"] },
   ]);
+  const R = D.find((b) => /Reflections/.test(b.title));
+  ok(R && R.isbn13 === "9788862087971" && R.publishDate === "2021", "Reflections: the merged record keeps the better-sourced listing's ISBN and date (" + (R && R.isbn13 + " " + R.publishDate) + ")");
   ok(D.length === 2 && D.some((b) => /Byways/.test(b.title) && !/Reflections/.test(b.title)), "Reflections: the author-prefixed listing and the title + subtitle listing are one book; Byways stays apart (" + D.map((b) => b.title).join(" | ") + ")");
 }
 { // a Wikipedia bibliography: books stay, web citations go (12 Dec 2026: "encyclopedia.com" under Burnett Guffey)

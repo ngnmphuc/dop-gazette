@@ -436,7 +436,11 @@ export function dedupe(list) {
     const have = allIsbns(b).map((x) => byIsbn.get(x)).find(Boolean) || byTitle.get(tk) || seen.find((e) => (noAu || e.noAu) && near(e, b))?.b
       || seen.find((e) => !noAu && !e.noAu && surs.size && (e.b.authors || []).some((a) => surs.has(surname(a))) && near(e, b))?.b
       || seen.find((e) => (e.b.isCanonSeed || b.isCanonSeed) && !(e.b.isCanonSeed && b.isCanonSeed) && e.fk.split(" ").length >= 3 && e.fk === fullKey(b.title))?.b
-      || (() => { const wk = workKeys(b); return wk.length && surs.size ? seen.find((e) => vol(e.b.title) === vol(b.title) && (e.b.authors || []).some((a) => surs.has(surname(a))) && workKeys(e.b).some((k) => wk.includes(k)))?.b : null; })();
+      || null;
+    // the same work listed twice (author prefix, subtitle split): one record, the better-sourced listing's data first
+    if (!have && surs.size) { const wk = workKeys(b); const w = wk.length ? seen.find((e) => vol(e.b.title) === vol(b.title) && (e.b.authors || []).some((a) => surs.has(surname(a))) && workKeys(e.b).some((k) => wk.includes(k)))?.b : null;
+      if (w) { let keep; if ((b.sources || []).length > (w.sources || []).length) { const old = { ...w }; for (const k of Object.keys(w)) delete w[k]; Object.assign(w, b); keep = { isbn13: b.isbn13, publishDate: b.publishDate }; mergeInto(w, old); } else { keep = { isbn13: w.isbn13, publishDate: w.publishDate }; mergeInto(w, b); }
+        if (keep.isbn13) w.isbn13 = keep.isbn13; if (keep.publishDate) w.publishDate = keep.publishDate; index(w); continue; } }
     // Two Essential Canon entries are two different books by definition (config/books-canon.json): never merge
     // them; an ISBN a lookup gave both stays with the first
     if (have && have.isCanonSeed && b.isCanonSeed) { const c = { ...b }; if (c.isbn13 && byIsbn.get(c.isbn13)) { c.isbn13 = null; c.coverUrl = null; c.isbns = []; } out.push(c); index(c); byTitle.set(tk, c); seen.push({ b: c, tk: titleKey(c.title), fk: fullKey(c.title), noAu: !(c.authors || []).length }); continue; }
