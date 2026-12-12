@@ -439,8 +439,11 @@ export function dedupe(list) {
       || null;
     // the same work listed twice (author prefix, subtitle split): one record, the better-sourced listing's data first
     if (!have && surs.size) { const wk = workKeys(b); const w = wk.length ? seen.find((e) => vol(e.b.title) === vol(b.title) && (e.b.authors || []).some((a) => surs.has(surname(a))) && workKeys(e.b).some((k) => wk.includes(k)))?.b : null;
-      if (w) { let keep; if ((b.sources || []).length > (w.sources || []).length) { const old = { ...w }; for (const k of Object.keys(w)) delete w[k]; Object.assign(w, b); keep = { isbn13: b.isbn13, publishDate: b.publishDate }; mergeInto(w, old); } else { keep = { isbn13: w.isbn13, publishDate: w.publishDate }; mergeInto(w, b); }
-        if (keep.isbn13) w.isbn13 = keep.isbn13; if (keep.publishDate) w.publishDate = keep.publishDate; index(w); continue; } }
+      if (w) { // keep the better-sourced listing whole; the other one only adds its links and sources
+        const better = (b.sources || []).length > (w.sources || []).length ? b : w, other = better === b ? w : b;
+        const add = { links: [...(better.links || []), ...(other.links || []).filter((l) => !(better.links || []).some((x) => x.url === l.url))], sources: [...new Set([...(better.sources || []), ...(other.sources || [])])] };
+        if (better === b) { const ix = out.indexOf(w); out[ix] = b; const e = seen.find((x) => x.b === w); if (e) { e.b = b; e.tk = titleKey(b.title); e.fk = fullKey(b.title); } for (const [k, v] of byIsbn) if (v === w) byIsbn.set(k, b); for (const [k, v] of byTitle) if (v === w) byTitle.set(k, b); }
+        Object.assign(better, add); index(better); continue; } }
     // Two Essential Canon entries are two different books by definition (config/books-canon.json): never merge
     // them; an ISBN a lookup gave both stays with the first
     if (have && have.isCanonSeed && b.isCanonSeed) { const c = { ...b }; if (c.isbn13 && byIsbn.get(c.isbn13)) { c.isbn13 = null; c.coverUrl = null; c.isbns = []; } out.push(c); index(c); byTitle.set(tk, c); seen.push({ b: c, tk: titleKey(c.title), fk: fullKey(c.title), noAu: !(c.authors || []).length }); continue; }
