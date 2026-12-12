@@ -14,7 +14,26 @@
 export const FILM_NEWS_V = 1;
 
 export const KEEP_CODES = ["film_production", "filmmaker_news", "cinematographer_news", "industry_business", "festival_award", "film_culture", "film_criticism", "film_general"];
-export const DROP_CODES = ["irrelevant_personal", "irrelevant_gossip", "irrelevant_tv_entertainment", "irrelevant_music", "irrelevant_streaming_guide", "irrelevant_promotion", "irrelevant_prediction", "irrelevant_sport", "irrelevant_games", "irrelevant_politics", "irrelevant_database", "insufficient_film_context"];
+export const DROP_CODES = ["irrelevant_personal", "irrelevant_gossip", "irrelevant_tv_entertainment", "irrelevant_music", "irrelevant_streaming_guide", "irrelevant_promotion", "irrelevant_prediction", "irrelevant_sport", "irrelevant_games", "irrelevant_politics", "irrelevant_database", "insufficient_film_context", "tabloid_personal_life"];
+
+// ---------- celebrity personal life (12 Dec 2026) ----------
+// Weddings, pregnancies, babies, birthdays, dating and divorce of celebrities: dropped in both streams before any
+// positive signal, so "cinematographer" in "Actor ♥ Cinematographer couple born..'Premarital pregnancy' …" cannot keep
+// it. Strong signals always drop; a relationship noun alone ("her cinematographer husband", "♥", "couple") drops only
+// without craft context (a married director / DoP team on shooting their film stays).
+const TABLOID_STRONG = /\b(premarital pregnancy|(?:is|she's|reveals?|announces?|confirms?|expecting|pregnant) (?:her |their )?(?:pregnancy|pregnant)|pregnant with (?:her|their|baby|first|second|twins?)|baby bump|belated wedding|wedding (?:ceremony|photos?|pictures?|march|day|vows)|register(?:ed|ing)? (?:their )?marriage|marriage registration|first birthday(?: party)?|doljanchi|dol party|get(?:s|ting)? married|got married|ties the knot|tied the knot|(?:secretly|quietly) married|welcomes? (?:a |their |her |his |first )?(?:baby|son|daughter|child|twins)|gives? birth|gave birth|dating rumou?rs?|spotted dating|(?:confirms?|admits?) (?:they are |they're |she is |he is )?dating|files? for divorce|finali[sz]es? (?:their |her |his )?divorce|divorce rumou?rs?|engaged to|engagement (?:announced|ring)|honeymoon)\b|혼전임신|결혼식|혼인신고|돌잔치|열애|이혼|웨딩마치|득남|득녀|출산|婚禮|懷孕|怀孕|離婚|离婚|熱戀|热恋|結婚式|入籍|出産/i;
+const TABLOID_WEAK = /\b(?:cinematographer|dop|dp|director of photography|cameraman) (?:husband|wife|boyfriend|girlfriend|fianc[eé]e?|partner|spouse)\b|\b(?:husband|wife|boyfriend|girlfriend|fianc[eé]e?),? (?:a |an )?(?:cinematographer|director of photography)\b|(?:♥|❤|💕|💑|♡)|\bcouple born\b|\bcelebrity couple\b|부부/i;
+const TABLOID_CRAFT = /\b(shoot(?:ing|s)?|shot|lighting|lit\b|camera\w*|lens\w*|frames?|framing|cinematography (?:of|for|in)|on (?:making|filming|shooting)|interview|talks?|discuss\w*|conversation|behind the scenes|bts|masterclass|documentary|film(?:ing)? (?:in|on|of))\b/i;
+/** A celebrity's personal life: {code, why} or null (title and, where present, the original-language title) */
+export function tabloidPersonal(...titles) {
+  const t = titles.filter(Boolean).join(" | ");
+  if (!t) return null;
+  const s = TABLOID_STRONG.exec(t);
+  if (s) return { code: "tabloid_personal_life", why: "celebrity personal life: " + s[0] };
+  const w = TABLOID_WEAK.exec(t);
+  if (w && !TABLOID_CRAFT.test(t)) return { code: "tabloid_personal_life", why: "celebrity relationship: " + w[0] };
+  return null;
+}
 
 const re = (s, f = "i") => new RegExp(s, f);
 
@@ -117,6 +136,8 @@ export function filmNewsCheck(x) {
   const D = String(x.desc || "").replace(/<[^>]*>/g, " ").replace(/https?:\/\/\S+/g, " ").replace(/\s+/g, " ").trim().slice(0, 320);
   const dom = String(x.dom || "").toLowerCase().replace(/^www\./, "");
   const out = (ok, code, why, field = "headline") => ({ ok, code, why: why || code, field, uncertain: !ok && code === "insufficient_film_context" && !!x.outlet });
+  // celebrity personal life first: no positive signal keeps it
+  { const tb = tabloidPersonal(title, original); if (tb) return out(false, tb.code, tb.why); }
   if (!title) return out(false, "insufficient_film_context", "no headline");
 
   // 1. Hard exclusions: no positive signal lifts them; only the rule's own narrow exception

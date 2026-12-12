@@ -69,22 +69,26 @@ function loadProfiles(done){
   getJSON("dop-profiles.json").then(function(v){if(!v||typeof v.profiles!=="object"||!v.meta)throw new Error("bad");PROF.data=v}).catch(function(){PROF.err=true}).then(function(){PROF.loading=false;pflush()});
 }
 function pflush(){var w=PROF.wait;PROF.wait=[];w.forEach(function(f){try{f()}catch(e){}})}
-var PF_TABS=[["f","Filmography"],["w","Awards won"],["m","Nominations"]];
+// Honorary / lifetime awards (h) get their own tab when a profile has any (12 Dec 2026)
+var PF_ALL=[["f","Filmography"],["w","Awards won"],["m","Nominations"],["h","Honorary"]],PF_TABS=PF_ALL.slice(0,3);
+function pfTabs(p){return PF_ALL.filter(function(t){return t[0]!=="h"||(p&&p.h&&p.h.length)})}
 function pfRows(p,t){
-  var L=p[t]||[],lim=t==="f"&&!pf.all?20:L.length;
-  if(!L.length)return'<p class="na">'+(t==="f"?"No film listed yet.":t==="w"?"No award win listed.":"No nomination listed.")+"</p>";
+  // newest first (the file's order); the first 20 of any list, the rest behind "Show all (N)"
+  var L=p[t]||[],lim=!pf.all?20:L.length;
+  if(!L.length)return'<p class="na">'+(t==="f"?"No film listed yet.":t==="w"?"No award win listed.":t==="h"?"No honorary award listed.":"No nomination listed.")+"</p>";
   var li=L.slice(0,lim).map(function(r){return t==="f"?'<li><span class="y">'+(r[1]||"—")+"</span> <span>"+esc(r[0])+"</span></li>":'<li><span class="y">'+(r[2]||"—")+"</span> <span>"+esc(r[0])+(r[1]?' <span class="mute">· '+esc(r[1])+"</span>":"")+"</span></li>"}).join("");
-  return'<ul class="dp-l">'+li+"</ul>"+(L.length>lim?'<button type="button" class="more" id="dpAll">Show all '+L.length+" films</button>":"");
+  return'<ul class="dp-l">'+li+"</ul>"+(L.length>lim?'<button type="button" class="more" id="dpAll">Show all ('+L.length+")</button>":"");
 }
 function pfRender(){
   var box=$("dpBody");if(!box)return;
   var pend='<p class="dp-pend">Filmography and awards data pending next weekly update.</p>';
   if(!PROF.data){box.innerHTML=PROF.err?pend+'<p><button type="button" class="linkbtn" id="dpRetry">Retry</button></p>':'<p class="dp-pend" aria-busy="true">Loading filmography and awards…</p>';return}
   var p=PROF.data.profiles[pf.k];
-  if(!p||!(p.f.length||p.w.length||p.m.length)){box.innerHTML=pend;return}
+  if(!p||!(p.f.length||p.w.length||p.m.length||(p.h&&p.h.length))){box.innerHTML=pend;return}
   var n=function(x,a,b){return x+" "+(x===1?a:b)};
+  PF_TABS=pfTabs(p);
   var cur=PF_TABS.filter(function(t){return t[0]===pf.tab})[0]||PF_TABS[0];
-  box.innerHTML='<p class="dp-sum">'+esc(n(p.f.length,"film","films")+" · "+n(p.w.length,"win","wins")+" · "+n(p.m.length,"nomination","nominations"))+"</p>"
+  box.innerHTML='<p class="dp-sum">'+esc(n(p.f.length,"film","films")+" · "+n(p.w.length,"win","wins")+" · "+n(p.m.length,"nomination","nominations")+(p.h&&p.h.length?" · "+p.h.length+" honorary":""))+"</p>"
     +'<div class="dp-tabs" role="tablist" aria-label="Profile sections">'+PF_TABS.map(function(t){var on=t[0]===cur[0];return'<button type="button" role="tab" id="dpt-'+t[0]+'" aria-controls="dpPanel" aria-selected="'+on+'" tabindex="'+(on?0:-1)+'" data-pft="'+t[0]+'">'+t[1]+' <span class="n">'+p[t[0]].length+"</span></button>"}).join("")+"</div>"
     +'<div id="dpPanel" role="tabpanel" aria-labelledby="dpt-'+cur[0]+'" tabindex="0">'+pfRows(p,cur[0])+"</div>"
     +'<p class="dp-src">Information courtesy of IMDb (imdb.com). Used with permission. Also from Wikidata and Wikipedia'+(PROF.data.meta.generatedAt?" · updated "+esc(when(ts(PROF.data.meta.generatedAt))):"")+"</p>";
@@ -105,6 +109,7 @@ function profClick(e){
   if(d&&t===d){closeProfile();return} // a click on the backdrop
   if(t.closest("#dpClose")){closeProfile();return}
   if(t.closest("#dpRetry")){PROF.err=false;pfRender();loadProfiles(function(){pfRender()});return}
+  if(t.closest("[data-pft]"))pf.all=false;
   if(t.closest("#dpAll")){pf.all=true;pfRender();var f=document.querySelector("#dpPanel li:nth-child(21)");if(f)f.setAttribute("tabindex","-1"),f.focus();return}
   var tb=t.closest("[data-pft]");if(tb){pf.tab=tb.getAttribute("data-pft");pfRender();var nb=$("dpt-"+pf.tab);if(nb)nb.focus();return}
   // A Watchlist row (anywhere but its links) or a Profile button
@@ -116,7 +121,7 @@ function profKey(e){
   var tb=e.target&&e.target.closest&&e.target.closest("[data-pft]");if(!tb||(e.key!=="ArrowRight"&&e.key!=="ArrowLeft"&&e.key!=="Home"&&e.key!=="End"))return;
   var i=PF_TABS.findIndex(function(t){return t[0]===pf.tab}),L=PF_TABS.length;
   i=e.key==="Home"?0:e.key==="End"?L-1:(i+(e.key==="ArrowRight"?1:-1)+L)%L;
-  e.preventDefault();pf.tab=PF_TABS[i][0];pfRender();$("dpt-"+pf.tab).focus();
+  e.preventDefault();pf.tab=PF_TABS[i][0];pf.all=false;pfRender();$("dpt-"+pf.tab).focus();
 }
 function profClosed(){var o=pf.opener;pf.opener=null;if(o&&o.isConnected&&o.focus)o.focus()}
 

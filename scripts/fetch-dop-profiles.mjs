@@ -30,7 +30,7 @@ import readline from "node:readline";
 import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { resolveQuery, resolveRows, SPARQL } from "./lib/wikidata.mjs";
-import { UA, principalsHit, episodeHit, basicsHit, nameHit, personKey, imdbFilms, infoQuery, infoRows, filmsQuery, filmsRows, awardsQuery, awardsRows, wikiFilmography, wikiAwards, awardsListTitle, tmdbFilms, mergeFilms, mergeAwards, unionProfile } from "./lib/dop-profile.mjs";
+import { UA, principalsHit, episodeHit, basicsHit, nameHit, personKey, imdbFilms, infoQuery, infoRows, filmsQuery, filmsRows, awardsQuery, awardsReverseQuery, awardsRows, awardsSubpages, sitelinksQuery, sitelinksRows, NATIVE_WIKIS, wikiFilmography, wikiAwards, awardsListTitle, tmdbFilms, mergeFilms, mergeAwards, unionProfile } from "./lib/dop-profile.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DIR = process.env.DOPP_DIR || path.join(ROOT, "data");
@@ -61,7 +61,9 @@ async function get(url, { json = true, timeout = 30000, headers = {} } = {}) {
   throw last;
 }
 const sparql = async (q) => { await sleep(+process.env.DOPP_SPARQL_GAP || 1200); return get(`${WD}?format=json&query=${encodeURIComponent(q)}`, { timeout: 60000 }); };
-const wiki = async (params) => { await sleep(+process.env.DOPP_WIKI_GAP || 300); return get(`${WP}?${new URLSearchParams({ format: "json", formatversion: "2", ...params })}`); };
+const wiki = async (params, lang) => { await sleep(+process.env.DOPP_WIKI_GAP || 300); return get(`${lang ? wpLang(lang) : WP}?${new URLSearchParams({ format: "json", formatversion: "2", ...params })}`); };
+// A Wikipedia in another language (native-language fallback); test hook DOPP_BASE_WIKIPEDIA_NATIVE/<lang>/w/api.php
+const wpLang = (lang) => (process.env.DOPP_BASE_WIKIPEDIA_NATIVE ? `${process.env.DOPP_BASE_WIKIPEDIA_NATIVE}/${lang}` : `https://${lang}.wikipedia.org`) + "/w/api.php";
 
 // A dataset file streamed line by line through gunzip (never written to disk); fn(line) for each data line
 async function stream(name, fn) {
@@ -142,20 +144,26 @@ try {
 } catch (e) { SOURCES.imdb = "error: " + e.message; log("  IMDb datasets: " + e.message); }
 
 // ---------- 4. Wikidata works and awards of the batch ----------
-const wdFilms = {}, wdAwards = {};
+const wdFilms = {}, wdAwards = {}, sitelinks = {};
+let wdRev = 0;
 let wdOk = true;
 try {
   for (let i = 0; i < bq.length; i += 20) {
     const part = bq.slice(i, i + 20);
     Object.assign(wdFilms, filmsRows(await sparql(filmsQuery(part))));
     Object.assign(wdAwards, awardsRows(await sparql(awardsQuery(part))));
+    // awards stored on film and ceremony items, the cinematographer as winner / nominee qualifier
+    try { for (const [q, L] of Object.entries(awardsRows(await sparql(awardsReverseQuery(part))))) wdAwards[q] = (wdAwards[q] || []).concat(L); wdRev += part.length; }
+    catch (e) { log("  Wikidata reverse awards: " + e.message); }
+    try { Object.assign(sitelinks, sitelinksRows(await sparql(sitelinksQuery(part)))); } catch (e) { log("  Wikidata sitelinks: " + e.message); }
   }
-  SOURCES.wikidata = `ok (${bq.length} cinematographers)`;
+  SOURCES.wikidata = `ok (${bq.length} cinematographers; reverse statements on film / ceremony items for ${wdRev})`;
 } catch (e) { wdOk = false; SOURCES.wikidata = "error: " + e.message; log("  Wikidata works/awards: " + e.message); }
 
 // ---------- 5. Wikipedia ----------
 const wpFilms = {}, wpAwards = {};
-let wpRead = 0, wpErr = 0;
+let wpRead = 0, wpErr = 0, wpSub = 0, nativeN = 0;
+const nativeLangs = {};
 // Which "List of awards and nominations received by …" pages exist (50 titles per request)
 const listExists = new Set();
 try {
@@ -182,10 +190,27 @@ for (const d of batch) {
     wpFilms[d.id] = wikiFilmography(page.text);
     wpAwards[d.id] = wikiAwards(page.text, d.name, false);
     const lt = awardsListTitle(s.wpTitle.replace(/\s*\(.*\)$/, ""));
-    if (listExists.has(lt)) { const lp = await wikitext(lt); if (lp) wpAwards[d.id] = wpAwards[d.id].concat(wikiAwards(lp.text, d.name, true)); }
+    // the awards list page, and any sub-page the awards section points to ({{Main|…}}), at most three
+    const subs = [...new Set([...(listExists.has(lt) ? [lt] : []), ...awardsSubpages(page.text)])].slice(0, 3);
+    for (const t of subs) { const lp = await wikitext(t); if (lp) { wpAwards[d.id] = wpAwards[d.id].concat(wikiAwards(lp.text, d.name, true)); wpSub++; } }
   } catch (e) { wpErr++; fail(d.id, "p"); }
 }
-SOURCES.wikipedia = `${wpErr ? "degraded" : "ok"} (${wpRead} articles read${wpErr ? ", " + wpErr + " failed" : ""})`;
+// Native-language fallback: fewer than three awards from English Wikipedia and an article in another language
+// (Wikidata sitelinks: zh, ja, ko, fr, it, es, de, pl, sv, da, in that order)
+for (const d of batch) {
+  const s = S(d), links = sitelinks[s.wikidataId];
+  if (!links || (wpAwards[d.id] || []).length >= 3) continue;
+  const lang = NATIVE_WIKIS.find((l) => links[l]); if (!lang) continue;
+  try {
+    const r = await wiki({ action: "query", prop: "revisions|pageprops", rvprop: "content", rvslots: "main", titles: links[lang], redirects: "1" }, lang);
+    const p = ((r.query && r.query.pages) || [])[0];
+    if (!p || p.missing || (p.pageprops && p.pageprops.wikibase_item && p.pageprops.wikibase_item !== s.wikidataId)) continue;
+    const text = p.revisions && p.revisions[0] && p.revisions[0].slots && p.revisions[0].slots.main.content || "";
+    const L = wikiAwards(text, d.name, false);
+    if (L.length) { wpAwards[d.id] = (wpAwards[d.id] || []).concat(L); nativeN++; nativeLangs[lang] = (nativeLangs[lang] || 0) + 1; }
+  } catch (e) { log(`  ${lang} Wikipedia (${d.name}): ${e.message}`); }
+}
+SOURCES.wikipedia = `${wpErr ? "degraded" : "ok"} (${wpRead} articles read, ${wpSub} awards pages, native-language awards for ${nativeN}${nativeN ? " " + JSON.stringify(nativeLangs) : ""}${wpErr ? ", " + wpErr + " failed" : ""})`;
 
 // ---------- 6. TMDB (only with a key) ----------
 const tmFilms = {};
@@ -220,15 +245,16 @@ for (const d of roster) {
   const fm = mergeFilms([...(imdbOf[d.id] || []), ...(wdFilms[s.wikidataId] || []), ...(wpFilms[d.id] || []), ...(tmFilms[d.id] || [])]);
   const aw = mergeAwards([...(wdAwards[s.wikidataId] || []), ...(wpAwards[d.id] || [])]);
   let p = { n: d.name, f: fm.films, w: aw.w, m: aw.m, s: fm.counts, c: today };
+  if (aw.h.length) p.h = aw.h;
   const bad = (s.imdbId && !imdbOk) || (s.wikidataId && !wdOk) || (failed[d.id] && failed[d.id].size);
   // Never an emptier profile: a failed source, or far fewer films or awards than before, keeps the earlier entries
-  if (old && (bad || p.f.length < old.f.length * 0.5 || p.w.length + p.m.length < (old.w.length + old.m.length) * 0.5)) {
+  if (old && (bad || p.f.length < old.f.length * 0.5 || p.w.length + p.m.length + (p.h || []).length < (old.w.length + old.m.length + (old.h || []).length) * 0.5)) {
     if (!bad) shrunk++;
     p = unionProfile(old, p);
   }
   s.lastCheckedAt = new Date(NOW).toISOString();
   s.status = !s.wikidataId && !s.imdbId ? "not-found" : bad ? "partial" : "ok";
-  if (p.f.length || p.w.length || p.m.length) profiles[d.id] = p;
+  if (p.f.length || p.w.length || p.m.length || (p.h || []).length) profiles[d.id] = p;
 }
 // Cinematographers taken off the Watchlist drop out of the file (their state stays for a return)
 const completed = roster.filter((d) => S(d).lastCheckedAt).length;
@@ -241,9 +267,9 @@ const raw = fs.statSync(OUT).size, gz = zlib.gzipSync(fs.readFileSync(OUT)).leng
 log(`Wrote ${path.relative(ROOT, OUT)}: ${out.meta.totalProfiles} profiles, ${completed}/${roster.length} checked at least once, ${(raw / 1024).toFixed(1)} KB (${(gz / 1024).toFixed(1)} KB gzipped)${shrunk ? `, ${shrunk} kept earlier entries (much smaller result)` : ""}`);
 for (const [k, v] of Object.entries(SOURCES)) log(`  ${k}: ${v}`);
 // A few profiles in the log, to check by eye (counts, sources, the newest entries)
-for (const n of (process.env.DOPP_REPORT || "roger-deakins,vittorio-storaro,christopher-doyle,hong-kyung-pyo,ari-wegner").split(",")) {
+for (const n of (process.env.DOPP_REPORT || "roger-deakins,vittorio-storaro,ping-bin-lee,christopher-doyle,robbie-ryan,lukasz-zal").split(",")) {
   const p = profiles[n]; if (!p) continue;
-  log(`  ${p.n}: ${p.f.length} films · ${p.w.length} wins · ${p.m.length} nominations · sources ${JSON.stringify(p.s)}`);
+  log(`  ${p.n}: ${p.f.length} films · ${p.w.length} wins · ${p.m.length} nominations · ${(p.h || []).length} honorary · sources ${JSON.stringify(p.s)}`);
   log(`     films: ${p.f.slice(0, 4).map((x) => x[0] + " (" + (x[1] || "—") + ")").join("; ")}`);
   if (p.w.length) log(`     wins: ${p.w.slice(0, 3).map((x) => x.filter((v) => v != null).join(" · ")).join("; ")}`);
   if (p.m.length) log(`     nominations: ${p.m.slice(0, 3).map((x) => x.filter((v) => v != null).join(" · ")).join("; ")}`);

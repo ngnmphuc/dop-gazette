@@ -777,6 +777,12 @@ let books = dedupe(raw).map((b) => {
   const m = new Set(b.matchedDops || []);
   for (const a of b.authors || []) { const d = dopOfAuthor(roster, a); if (d) m.add(d.name); }
   for (const d of dopsInText(roster, [b.title, b.subtitle].join(" "))) m.add(d.name);
+  // … and a cinematographer the description credits with a part in the book (foreword, photographs, interviews,
+  // edited by…), not a passing mention (12 Dec 2026)
+  if (b.description) for (const d of dopsInText(roster, b.description)) {
+    const nm = d.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (new RegExp(`(foreword|introduction|afterword|preface|photograph(s|y|ed)?|stills|edited|interviews?|conversations?|in dialogue|text|essay|contributions?) (by|with|from) ${nm}|${nm}(?:'s)? (foreword|introduction|photographs|images|stills|work as (a |the )?cinematographer)`, "i").test(b.description)) m.add(d.name);
+  }
   b.matchedDops = [...m];
   return finalize(b, today);
 });

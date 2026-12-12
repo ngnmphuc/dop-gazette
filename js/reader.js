@@ -1,6 +1,6 @@
 // reader.js: Story pages read inside the site: WordPress API / Jina Reader raced with timeouts, sanitised (allow-list + DOMPurify), IndexedDB cache, fallback card.
 // ES module, loaded by index.html without a build step.
-import { loadFilmDay, $, D, G, TECH_LABEL, LANG, PLAY_SVG, catCrumb, catHref, catOfItem, dmy, esc, feedAll, findFeed, getJSON, host, loaded, nk, safeUrl, slug, toast, ts, tt, tx, ui, offTopic, markRead } from "./state.js";
+import { loadFilmDay, $, D, G, TECH_LABEL, LANG, PLAY_SVG, catCrumb, catHref, catOfItem, dmy, esc, feedAll, findFeed, getJSON, host, loaded, nk, safeUrl, slug, toast, ts, tt, tx, ui, offTopic, markRead, ft } from "./state.js";
 import { everyAll, justIn, latestLi, loadDay, metaHTML, origHTML, rowHTML, filmKeys } from "./feed.js";
 import { PAUSE_SVG, fmtT, pl, posGet } from "./media.js";
 
@@ -52,7 +52,10 @@ function rdProgress(){var bar=$("rdProg");if(!bar)return;if(ui.r.v!=="read"){bar
 // J / K: the next or previous story (newest first, both streams); S: save; Esc: back to where the reader came from
 // J / K: the next / previous story of the lists. A duplicate copy (hidden from the lists since PR #18, still opened by
 // its link or from Related coverage) steps from the place of the story that represents it.
-function rdStep(d){var x=rdItem;if(!x)return;var L=everyAll(),at=function(id){return L.findIndex(function(y){return y.id===id})},i=at(x.id);if(i<0&&D.dupMap&&D.dupMap[x.id])i=at(D.dupMap[x.id]);if(i<0)return;var y=L[i+d];if(y)location.hash="read-"+y.id}
+function rdStep(d){var x=rdItem;if(!x)return;var L=everyAll(),at=function(id){return L.findIndex(function(y){return y.id===id})},i=at(x.id);if(i<0&&D.dupMap&&D.dupMap[x.id])i=at(D.dupMap[x.id]);
+  // a story hidden from the lists (off-front or a copy) steps from its place in time
+  if(i<0){var tx=ft(x),j=L.findIndex(function(y){return ft(y)<tx});if(j<0)j=L.length;var y0=d>0?L[j]:L[j-1];if(y0)location.hash="read-"+y0.id;return}
+  var y=L[i+d];if(y)location.hash="read-"+y.id}
 function renderRead(id){
   var box=$("readBox"),x=findFeed(id);
   if(!x){

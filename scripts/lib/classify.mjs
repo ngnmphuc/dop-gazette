@@ -1,7 +1,7 @@
 // Lọc và phân loại tin: có liên quan đến cinematography không, thuộc dạng nào, nhắc tới ai trong watchlist.
 import { norm, fold } from "./util.mjs";
 import { filmNewsV4, FILTER_RULES_V4 } from "./filter-v4.mjs";
-import { filmNewsCheck, FILM_NEWS_V } from "./film-news.mjs";
+import { filmNewsCheck, FILM_NEWS_V, tabloidPersonal } from "./film-news.mjs";
 import fsSync from "node:fs";
 import pathMod from "node:path";
 import { fileURLToPath } from "node:url";
@@ -467,6 +467,8 @@ export function screen(story) {
   const title = String(story.title || ""), lede = String(story.desc || "").slice(0, 320), trust = story.trust || "";
   const names = story.names || [];
   const core = CORE_TERM.test(title);
+  // a celebrity's wedding, pregnancy, baby or dating news: out before any positive signal ("cinematographer husband")
+  { const tb = tabloidPersonal(title); if (tb) return { ok: false, why: tb.why, code: tb.code }; }
   const unified = filmNewsV4({ title, original:title, description:lede, leadText:story.contentSignals?.leadText || lede, contentSignals:story.contentSignals || {}, url:story.url || story.u || "", sourceTier:trust });
   // Explicit game-industry stories must not bypass the gate just because they came from a trusted outlet/channel.
   // A game-to-film/TV adaptation may belong in Film News, but it only enters the cinematography stream with a
@@ -509,6 +511,7 @@ export function screenStored(x, trust) {
   // The gather-time gate runs before translation. On archive/index rebuilds, apply the same global exclusions to
   // the translated headline too, including stories from trusted core/craft sources.
   const titles = [x.t || "", x.te || ""].filter(Boolean).join(" ");
+  { const tb = tabloidPersonal(x.te || "", x.t || ""); if (tb) return { ok: false, why: tb.why, code: tb.code }; }
   const lede = [x.x || "", x.xe || ""].filter(Boolean).join(" ").slice(0, 320);
   if (gameNews(titles) && !CINE_SIGNAL.test(titles + " " + lede)) return { ok: false, why: "gaming or esports" };
   if (NONFILM_PHOTO.test(titles) && PHOTO_CONTEXT.test(titles + " " + lede) && !CINE_SIGNAL.test(titles + " " + lede)) return { ok: false, why: "still photography, not film" };

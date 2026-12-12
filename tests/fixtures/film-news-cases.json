@@ -2340,6 +2340,62 @@
    "t": "Grammy Nominations: Cinematographer-Turned-Singer Lands Album Nod",
    "d": "billboard.com",
    "expect": "drop"
+  },
+  {
+   "group": "tabloid",
+   "t": "배우♥촬영감독 부부 탄생했다..'혼전임신' 안시하, 13일 뒤늦은 결혼식[전문]",
+   "te": "Actor ♥ Cinematographer couple born..'Premarital pregnancy' Ahn Si-ha, belated wedding on the 13th [Full text]",
+   "d": "sportschosun.com",
+   "expect": "drop"
+  },
+  {
+   "group": "tabloid",
+   "t": "뮤지컬 배우 안시하, 촬영감독 남편과 ‘혼인신고 1년’ 만에 웨딩마치…아들 돌잔치와 겹경사",
+   "te": "Musical actress Ahn Si-ha and her cinematographer husband get married ‘one year after registering their marriage’… Son's first birthday party and special celebration",
+   "d": "sportsseoul.com",
+   "expect": "drop"
+  },
+  {
+   "group": "tabloid",
+   "t": "Star Cinematographer Ties the Knot With K-Drama Actress in Private Seoul Ceremony",
+   "d": "soompi.com",
+   "expect": "drop"
+  },
+  {
+   "group": "tabloid",
+   "t": "Actress Reveals She Is Pregnant With First Child With Cinematographer Boyfriend",
+   "d": "allkpop.com",
+   "expect": "drop"
+  },
+  {
+   "group": "tabloid",
+   "t": "Oscar-Nominated Cinematographer and Pop Star Spark Dating Rumors After Venice",
+   "d": "pagesix.com",
+   "expect": "drop"
+  },
+  {
+   "group": "tabloid",
+   "t": "Actress Welcomes Baby Boy With Her Director of Photography Husband",
+   "d": "people.com",
+   "expect": "drop"
+  },
+  {
+   "group": "tabloid",
+   "t": "Celebrated DP Files for Divorce From Actress Wife After 10 Years",
+   "d": "tmz.com",
+   "expect": "drop"
+  },
+  {
+   "group": "tabloid",
+   "t": "Director Jane Doe and Her Cinematographer Husband on Shooting Their New Film ‘The Long Shore’",
+   "d": "indiewire.com",
+   "expect": "keep"
+  },
+  {
+   "group": "tabloid",
+   "t": "Married Filmmaking Duo on Lighting ‘The Long Shore’ With Natural Light and 35mm Film",
+   "d": "theasc.com",
+   "expect": "keep"
   }
  ]
 }

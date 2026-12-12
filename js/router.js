@@ -1,7 +1,7 @@
 // router.js: Page frame (navigation, header) and hash routing: which view shows, inert/hidden on the others, one visible <h1>.
 // ES module, loaded by index.html without a build step.
 import { $, ensureFest, ALL, CATS, D, G, PAGE, PILLS, SEARCH_SVG, VIEWS, ago, catLabel, conn, ensureScopeData, esc, fLong, fWd, feedAll, findFeed, ft, inCat, isPill, loaded, pillLabel, plural, timeShort, ts, tt, ui, when, offTopic, byFt, isSynd } from "./state.js";
-import { everyAll, readHref, renderHome, renderList, subList } from "./feed.js";
+import { everyAll, readHref, renderHome, renderList, subList, latestCine } from "./feed.js";
 import { findName } from "./watchlist.js";
 import { renderArchive } from "./archive.js";
 import { loadSearchIndex, renderSearch } from "./search.js";
@@ -47,7 +47,9 @@ function pillsHTML(cur){
 }
 function renderTicker(){
   // Cinematography stream only (the film press is not in the ticker), off-topic stories left out
-  var L=feedAll().filter(function(x){return x.m!=="a"&&!offTopic(x)&&!isSynd(x)}).sort(byFt).slice(0,8);
+  // The first stories of Latest news itself (latestCine): every story here is at the top of Latest news
+  var L=latestCine().slice(0,8);
+  $("tk").setAttribute("data-ids",L.map(function(x){return x.id}).join(" "));
   if(!L.length){$("tk").innerHTML='<span class="mute">'+(conn==="off"?"No connection":"Loading stories…")+"</span>";return}
   if(G.tkIdx>=L.length)G.tkIdx=0;
   var x=L[G.tkIdx],t=ft(x);

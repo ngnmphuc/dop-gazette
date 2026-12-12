@@ -7,7 +7,7 @@
    book is by or about (matchedDops) as buttons that filter the shelf; #books-dop-<slug> opens it filtered (links from
    the Watchlist, DoP pages and Search). Covers sit in a fixed 2:3 frame; a missing or broken cover becomes a
    typographic jacket. data/books.json loads only when a page needs it. */
-import { $, G, esc, safeUrl, norm, slug, getJSON, plural, when, ui } from "./state.js";
+import { $, G, esc, safeUrl, norm, slug, getJSON, plural, when, ui, wlFind } from "./state.js";
 
 var BKS={data:null,err:false,loading:false,wait:[]};
 var TOPIC=[["","All topics"],["cinematography","Cinematography"],["filmmaking","Filmmaking"]];
@@ -54,7 +54,8 @@ function card(b,hl){
   var role={editor:"Edited by "+(dop0||"a cinematographer"),"co-author":"Co-authored",photographer:"Photographs by "+(dop0||"a cinematographer")}[b.contributorRole]||"";
   badge+=(role?'<span class="bk-b">'+esc(role)+"</span>":"")+(b.catalog?'<span class="bk-b">Exhibition catalogue</span>':"");
   var topics=(b.topics||[]).map(function(t){var n=TOPIC.filter(function(x){return x[0]===t})[0];return n&&t?'<span class="lab">'+esc(n[1])+"</span>":""}).join("");
-  var dops=(b.matchedDops||[]).map(function(n){var on=st.dop===slug(n);return'<button type="button" class="bk-dop" data-bkdop="'+esc(slug(n))+'" aria-pressed="'+on+'" aria-label="Show the books of '+esc(n)+'">DoP: '+esc(n)+"</button>"}).join("");
+  // A cinematographer on the Watchlist opens their profile (#dop-<slug>); any other name filters this shelf (no dead links)
+  var dops=(b.matchedDops||[]).map(function(n){var w=wlFind(n);if(w)return'<a class="bk-dop" href="#dop-'+esc(slug(w.name))+'" aria-label="Open the Watchlist profile of '+esc(w.name)+'">DoP: '+esc(n)+"</a>";var on=st.dop===slug(n);return'<button type="button" class="bk-dop" data-bkdop="'+esc(slug(n))+'" aria-pressed="'+on+'" aria-label="Show the books of '+esc(n)+'">DoP: '+esc(n)+"</button>"}).join("");
   var links=(b.links||[]).map(function(l){var u=safeUrl(l.url);return u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(l.label)+" ↗</a>":""}).join("");
   // A backlist book with no shop or publisher page: library and second-hand searches (search links, not listings)
   if(!links&&b.shelf==="backlist"){var by=(b.authors||[])[0]||"",wq=b.isbn13||(b.title+(by?" "+by:""));
@@ -173,19 +174,39 @@ function booksInput(e){
 }
 // "Books by this DoP" for the Watchlist, a DoP page and Search: a short list linking to the filtered Books shelf.
 // Returns "" until data/books.json is loaded (then onLoad runs, so the caller can draw again).
+// A cinematographer's page (#dop-<slug>): one "Books" list (by, with or about them; no role sub-sections), newest
+// first after the coming ones, six shown and the rest behind "Show all (N)". books.json loads once and stays in memory.
 function dopBooksHTML(k,name,onLoad){
   var d=dopBooks(k);
   if(!d){if(!BKS.err)loadBooks(onLoad);return""}
   if(!d.books.length)return"";
+  var me=norm(name||d.name);
+  var L=d.books.slice().sort(function(a,b){var x=sec(a)==="upcoming"?0:1,y=sec(b)==="upcoming"?0:1;return x-y||(x?byDate(true)(a,b):byDate(false)(a,b))});
+  var li=L.map(function(b,i){
+    var u=safeUrl(b.coverUrl),link=(b.links||[]).map(function(l){return safeUrl(l.url)}).filter(Boolean)[0]||"";
+    var au=(b.authors||[]).filter(function(a){return norm(a)!==me}).length?(b.authors||[]).join(", "):"";
+    var when_=b.shelf==="announced"?"Announced":sec(b)==="upcoming"?"Coming Soon"+(b.publishDate?" · "+bookDate(b.publishDate):""):bookDate(b.publishDate);
+    var t=link?'<a href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">'+esc(b.title)+' <span aria-hidden="true">↗</span></a>':'<a href="#books-dop-'+esc(k)+'">'+esc(b.title)+"</a>";
+    return'<li'+(i>=6?" hidden":"")+'><div class="dbk-cv">'+(u?'<img src="'+esc(u)+'" alt="" width="48" height="72" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-jk="1"><template class="bk-jt"><span class="dbk-jk" aria-hidden="true">'+esc(b.title.slice(0,40))+"</span></template>":'<span class="dbk-jk" aria-hidden="true">'+esc(b.title.slice(0,40))+"</span>")+'</div><div class="dbk-bd"><p class="dbk-t">'+t+"</p>"+(au?'<p class="dbk-a">'+esc(au)+"</p>":"")+'<p class="dbk-m">'+esc([b.publisher,when_].filter(Boolean).join(" · "))+"</p></div></li>";
+  }).join("");
+  return'<section class="dop-books" aria-labelledby="dbkH-'+esc(k)+'"><h3 id="dbkH-'+esc(k)+'">Books <span class="n">'+L.length+'</span></h3><ul class="dbk">'+li+"</ul>"+(L.length>6?'<button type="button" class="more" data-dbkall="1">Show all ('+L.length+")</button>":"")+"</section>";
+}
+// Search: one line with a cinematographer's books, linking to the filtered shelf
+function dopBooksLine(k,name){
+  var d=dopBooks(k);if(!d||!d.books.length)return"";
   var L=d.books.slice().sort(function(a,b){var x=sec(a)==="upcoming"?0:1,y=sec(b)==="upcoming"?0:1;return x-y||(x?byDate(true)(a,b):byDate(false)(a,b))});
   return'<div class="dop-bk"><b>Books by or about '+esc(name||d.name)+"</b> ("+L.length+"): "+L.slice(0,4).map(function(b){return"<i>"+esc(b.title)+"</i>"+(sec(b)==="upcoming"?" (coming "+esc(bookDate(b.publishDate)||"soon")+")":b.publishDate?" ("+esc(b.publishDate.slice(0,4))+")":"")}).join(", ")+(L.length>4?", …":"")+' · <a href="#books-dop-'+esc(k)+'">See '+(L.length>1?"them":"it")+" in Books ›</a></div>";
 }
+// a broken cover in a page's Books list becomes the small typographic jacket
+document.addEventListener("error",function(e){var im=e.target;if(!im||!im.matches||!im.matches(".dop-books img[data-jk]"))return;var t=im.parentNode.querySelector("template.bk-jt");if(t){im.insertAdjacentHTML("afterend",t.innerHTML);t.remove()}im.remove()},true);
+// "Show all (N)" of a page's Books list: the hidden rest appears, focus on the first of them
+document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("[data-dbkall]");if(!b)return;var s=b.closest(".dop-books");if(!s)return;var h=s.querySelectorAll("li[hidden]");h.forEach(function(x){x.hidden=false});b.remove();if(h[0]){h[0].setAttribute("tabindex","-1");h[0].focus()}});
 // Search: a query that is a cinematographer's name (or contains it) with books → their "Books by" line
 function booksForQuery(q,onLoad){
   q=norm(String(q||"").replace(/"/g,"")).trim();if(q.length<4)return"";
   if(!BKS.data){if(!BKS.err)loadBooks(onLoad);return""}
   var hit=Object.keys(BKS.byDop).filter(function(k){var n=norm(BKS.byDop[k].name);return n===q||(q.indexOf(n)>-1)||(q.split(" ").length>=2&&n.indexOf(q)===0)})[0];
-  return hit?dopBooksHTML(hit,BKS.byDop[hit].name):"";
+  return hit?dopBooksLine(hit,BKS.byDop[hit].name):"";
 }
 // Number of books of a cinematographer (Watchlist table), or 0 while not loaded
 function dopBookCount(k){var d=dopBooks(k);return d?d.books.length:0}

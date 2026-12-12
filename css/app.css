@@ -1015,3 +1015,16 @@ table.stk td:empty{display:none}
 .dp-src{margin:12px 0 0;font-size:12px;color:var(--mute)}
 /* Watchlist names sit beside other text (Profile button, award line): underlined, not told apart by colour alone */
 #watchBody td[data-l="Name"]>a:first-child{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}
+/* A cinematographer's page: one Books list (12 Dec 2026) */
+.dop-books{margin:16px 0}
+.dop-books h3{font:700 var(--fs-md)/1.2 var(--f-head);color:var(--head);margin:0 0 10px}
+.dop-books h3 .n{color:var(--mute);font-weight:400;margin-left:4px}
+.dbk{list-style:none;margin:0;padding:0;display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr))}
+.dbk li{display:flex;gap:10px;min-width:0}
+.dbk-cv{flex:none;width:48px;height:72px;overflow:hidden;border-radius:2px;background:var(--bg2)}
+.dbk-cv img{display:block;width:48px;height:72px;object-fit:cover}
+.dbk-jk{display:flex;align-items:center;width:48px;height:72px;padding:4px 4px 4px 6px;border-left:3px solid var(--brand);font:700 9px/1.15 var(--f-head);color:var(--head);overflow:hidden;overflow-wrap:anywhere}
+.dbk-bd{min-width:0}
+.dbk-t{margin:0;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
+.dbk-t a{color:var(--head)}
+.dbk-a,.dbk-m{margin:3px 0 0;font-size:var(--fs-sm);color:var(--mute);overflow-wrap:anywhere}

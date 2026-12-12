@@ -206,5 +206,13 @@ keep("Sundance Festival unveils its 2027 lineup", "craft");
 keep("Berlinale festival names jury president", "craft");
 reject("Alec Baldwin Calls Tom Cruise's ‘Magnolia' Oscar Loss “One of the Biggest Robberies in Celluloid History”", "");
 keep("Why the director shot on celluloid for his new drama", "");
+// Celebrity personal life (12 Dec 2026): out of the cinematography stream even with "cinematographer" in the title
+reject("Actor ♥ Cinematographer couple born..'Premarital pregnancy' Ahn Si-ha, belated wedding on the 13th [Full text]", "");
+reject("Musical actress Ahn Si-ha and her cinematographer husband get married ‘one year after registering their marriage’… Son's first birthday party and special celebration", "");
+reject("Jang Na-ra, '6 years younger' ♥ Cinematographer husband revealed", "");
+reject("Star Cinematographer Ties the Knot With K-Drama Actress", "core");
+keep("Director Jane Doe and her cinematographer husband on shooting their new film", "");
+keep("Roger Deakins on lighting the wedding scene in ‘1917’", "");
+{ const r = screenStored({ t: "배우♥촬영감독 부부 탄생했다..'혼전임신' 안시하, 13일 뒤늦은 결혼식[전문]", te: "Actor ♥ Cinematographer couple born..'Premarital pregnancy' Ahn Si-ha, belated wedding on the 13th [Full text]", d: "sportschosun.com", f: "Search (ko): 촬영감독 영화" }); check(!r.ok && r.code === "tabloid_personal_life", `stored story: tabloid_personal_life on the original or the translation (${r.why})`); }
 console.log(fail ? `Classify: ${fail} of ${n} failures` : `Classify: all ${n} passed`);
 process.exit(fail ? 1 : 0);

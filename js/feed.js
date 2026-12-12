@@ -1,6 +1,6 @@
 // feed.js: Story cards and rows, the home page, Latest and its filters, Tech, Film News lists.
 // ES module, loaded by index.html without a build step.
-import { loadFilmDay, filmDayLoading, $, norm, LS, loadErrHTML, ALL, CATS, D, G, LANG, PLAY_SVG, TECH_LABEL, TECH_TAGS, catHref, catLabel, catOfItem, conn, dayKey, dayLabel, dayPromises, dm, dmy, ensureScopeData, esc, feedAll, fhay, filmAll, fresh, ft, getJSON, hm, host, inCat, isPill, kindTxt, loaded, nk, pillLabel, plural, safeUrl, slug, timeShort, ts, tt, tx, ui, when, offTopic, fmtTag, utcStamp, isRead } from "./state.js";
+import { findFeed, loadFilmDay, filmDayLoading, $, norm, LS, loadErrHTML, ALL, CATS, D, G, LANG, PLAY_SVG, TECH_LABEL, TECH_TAGS, catHref, catLabel, catOfItem, conn, dayKey, dayLabel, dayPromises, dm, dmy, ensureScopeData, esc, feedAll, fhay, filmAll, fresh, ft, getJSON, hm, host, inCat, isPill, kindTxt, loaded, nk, pillLabel, plural, safeUrl, slug, timeShort, ts, tt, tx, ui, when, offTopic, fmtTag, utcStamp, isRead } from "./state.js";
 import { catsPresent, filmCatLabel, pillsHTML } from "./router.js";
 import { dedupeStories, dedupeSameSource } from "./dedupe.js";
 import { awLine, awardSlugs, dopStatLine, findName, hintTxt, issueUrl, renderWatchPanel, wlNames } from "./watchlist.js";
@@ -67,7 +67,16 @@ function heroHTML(x){var p=pic(x,true);return'<article class="it hero'+(p?"":" n
 function subHTML(x){var p=pic(x);return'<article class="it sub'+(p?"":" noimg")+arrive(x.id)+'">'+p+"<div><h3>"+titleA(x)+"</h3>"+metaHTML(x,{pic:!!p,noSave:true})+"</div></article>"}
 function leadHTML(x){var p=pic(x);return'<article class="it lead'+(p?"":" noimg")+arrive(x.id)+'">'+p+"<h3>"+titleA(x)+"</h3>"+origHTML(x)+(tx(x)?'<p class="x">'+esc(tx(x))+"</p>":"")+metaHTML(x,{pic:!!p})+"</article>"}
 // lv: the heading level of the headline (4 under a date heading, 3 elsewhere)
-function rowHTML(x,wide,noSnip,lv){var p=pic(x),h="h"+(lv||3);return'<article class="it row'+(wide?" wide":"")+(p?"":" noimg")+arrive(x.id)+'">'+p+"<div><"+h+">"+titleA(x)+"</"+h+">"+origHTML(x)+(tx(x)&&!noSnip?'<p class="x">'+esc(tx(x))+"</p>":"")+metaHTML(x,{pic:!!p})+serHTML(x)+"</div></article>"}
+function rowHTML(x,wide,noSnip,lv){var p=pic(x),h="h"+(lv||3);return'<article class="it row'+(wide?" wide":"")+(p?"":" noimg")+arrive(x.id)+'">'+p+"<div><"+h+">"+titleA(x)+"</"+h+">"+origHTML(x)+(tx(x)&&!noSnip?'<p class="x">'+esc(tx(x))+"</p>":"")+metaHTML(x,{pic:!!p})+serHTML(x)+alsoHTML(x)+"</div></article>"}
+// The copies of a story marked as duplicates (offfront.json duplicateGroups: the same outlet twice, or another outlet's
+// re-blog): named under the story instead of a second card
+function alsoHTML(x){
+  var ids=D.dupGroups&&D.dupGroups[x.id];if(!ids||!ids.length)return"";
+  var seen=new Set([x.s||x.d]),R=[];
+  ids.forEach(function(id){var y=findFeed(id);if(!y)return;var k=y.s||y.d;if(!k||seen.has(k))return;seen.add(k);R.push(y)});
+  if(!R.length)return"";
+  return'<p class="trn"><b>Also covered by ('+R.length+')</b> '+R.slice(0,3).map(function(y){return'<a href="'+readHref(y)+'">'+esc(y.s||y.d||"")+"</a>"}).join(" · ")+(R.length>3?" · +"+(R.length-3)+" more":"")+"</p>";
+}
 /* ---------- video series ----------
    A channel posting a numbered series ("… | Road to Pro 1.6", "ToruńCAMERIMAGE 2026 | Day 7") fills a list with one
    series: from 3 videos of the same channel and series name, a list shows the newest one with the others folded
@@ -143,6 +152,10 @@ function uniq(L){var seen=new Set();return L.filter(function(x){if(!x||seen.has(
 // Both streams together (Videos, Podcasts); Home: the same without podcast episodes
 function everyAll(){return uniq(feedAll().concat(filmAll()).filter(function(x){return !(D.off&&D.off.has(x.id))&&!(D.dup&&D.dup.has(x.id))})).sort(byTime)}
 // Home keeps the full Film News stream; the cinematography exclusion map is applied to its own blocks and sections.
+// Latest news (cinematography) and the header's Newest strip share one list (12 Dec 2026): the strip used feedAll()
+// (off-front ids, duplicates and Shorts included) while Latest news used homeAll() without them, so a story in Newest
+// could be missing from Latest news. Both are this list now: the same stories, the same order, series grouped.
+function latestCine(){return groupSeries(dedupeStories(homeAll().filter(function(x){return!x.fz&&!offTopic(x)}),D.dupMap,D.dupGroups))}
 function homeAll(){return dedupeStories(uniq(feedAll().concat(filmAll())).filter(function(x){return !(D.off&&D.off.has(x.id))&&!(D.dup&&D.dup.has(x.id))&&x.m!=="a"&&!isShortV(x)}).sort(byTime),D.dupMap,D.dupGroups)}
 function isShortV(x){return!!x.sh||/youtube\.com\/shorts\//.test(x.u||"")}
 // Videos count as an interview or a behind-the-scenes piece only when the title says so: channels label their
@@ -372,7 +385,7 @@ function renderHome(){
   // Film press: the film stream in film mode (politics, gossip, reality TV, promotions left out: D.offFilm)
   // Latest news is the complete list (11 Dec 2026): a story shown in Trending, This week, Craft, the spotlight or
   // Watch & listen is listed here too
-  var L=ui.wire==="film"?F.filter(function(x){return!!x.fz&&!(D.offFilm&&D.offFilm.has(x.id))}):Fc.slice();
+  var L=ui.wire==="film"?F.filter(function(x){return!!x.fz&&!(D.offFilm&&D.offFilm.has(x.id))}):latestCine();
   $("wireTabs").hidden=false;
   $("wireTabs").innerHTML=WIRE.map(function(w){return'<button type="button" data-wire="'+w[0]+'" aria-pressed="'+(ui.wire===w[0])+'">'+w[1]+"</button>"}).join("");
   $("latestH").hidden=false;
@@ -388,7 +401,7 @@ function renderHome(){
   // The filter row was removed from Home (6 Dec 2026): too much above the news
   wf.hidden=true;ui.wf="all";ui.ws="new";ui.unread=false;
   if(0)wf.innerHTML=(cine?'<div class="chips" role="group" aria-label="Latest news: filter">'+Object.keys(WF_DEF).map(function(k){return'<button type="button" class="chip" data-wf="'+k+'" aria-pressed="'+(ui.wf===k)+'">'+WF_DEF[k][0]+"</button>"}).join("")+"</div>":"<span></span>")+'<div class="wf-r">'+(cine?'<div class="seg" role="group" aria-label="Latest news: order"><button type="button" data-ws="new" aria-pressed="'+(ui.ws==="new")+'">Newest</button><button type="button" data-ws="craft" aria-pressed="'+(ui.ws==="craft")+'">Craft first</button></div>':"")+'<button type="button" class="chip" data-unread="1" aria-pressed="'+!!ui.unread+'">Unread only</button></div>';
-  L=dedupeStories(L,D.dupMap,D.dupGroups);L=groupSeries(L);ui.homeN=L.length;
+  if(ui.wire==="film"){L=dedupeStories(L,D.dupMap,D.dupGroups);L=groupSeries(L)}ui.homeN=L.length;
   $("homeList").innerHTML=L.length?byDay(L.slice(0,ui.lim),true):'<p class="empty">'+(ui.unread?"You have opened every story here.":ui.wire==="cine"&&ui.wf!=="all"?"No stories of this kind in the latest news.":"No stories here yet.")+"</p>";
   var older=olderKeysFor(ui.r);
   if(L.length>ui.lim){more.hidden=false;more.disabled=false;more.textContent="Show more"}
@@ -550,4 +563,4 @@ function isTech(x){return!!(x.tg&&x.tg.length)}
 function techMatch(x,t){if(!isTech(x))return false;if(t==="all")return true;if(t==="dop")return!!(x.n&&x.n.length)||["Interview","BTS","Masterclass","Podcast","Analysis"].indexOf(x.k)>-1;return x.tg.indexOf(t)>-1}
 function techTagsTxt(x){return(x.tg||[]).map(function(t){return TECH_LABEL[t]}).filter(Boolean).join(" · ")}
 
-export { filmKeys, xfmtHTML, isLowQ, genPic, projStage, projectsAll, trending, STAGES, byTime, uniq, everyAll, homeAll, isReview, isBox, isCraft, subList, isNotable, newestNotable, arrive, pic, readHref, titleA, srcA, origHTML, metaHTML, heroHTML, subHTML, leadHTML, rowHTML, cardHTML, latestLi, justIn, byDay, FILM_NOTE, filmPanel, topPicks, renderHome, listSource, chipsHTML, renderList, olderDayKeys, vnDayOf, loadDay, isTech, techMatch, techTagsTxt, olderKeysFor, loadOlderFor, seriesOf, groupSeries };
+export { latestCine, filmKeys, xfmtHTML, isLowQ, genPic, projStage, projectsAll, trending, STAGES, byTime, uniq, everyAll, homeAll, isReview, isBox, isCraft, subList, isNotable, newestNotable, arrive, pic, readHref, titleA, srcA, origHTML, metaHTML, heroHTML, subHTML, leadHTML, rowHTML, cardHTML, latestLi, justIn, byDay, FILM_NOTE, filmPanel, topPicks, renderHome, listSource, chipsHTML, renderList, olderDayKeys, vnDayOf, loadDay, isTech, techMatch, techTagsTxt, olderKeysFor, loadOlderFor, seriesOf, groupSeries };

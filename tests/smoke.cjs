@@ -200,7 +200,12 @@ server.listen(0, async () => {
       check(await p.evaluate(() => [...document.querySelectorAll("#bkList .bk-t")].map((h) => h.textContent).join("|") === "Smoke Canon Classic"), "#books: search finds a cinematographer (matchedDops)");
       await p.fill("#bkQ", ""); await p.waitForTimeout(300);
       // A DoP badge filters the shelf (with an active filter pill to reset) and the address follows
-      await p.click('#bkList .bk-dop[data-bkdop="roger-deakins"]'); await p.waitForTimeout(300);
+      // A Watchlist cinematographer's badge is a link to their profile (12 Dec 2026); the DoP menu filters the shelf
+      check(await p.evaluate(() => { const a = document.querySelector('#bkList a.bk-dop[href="#dop-roger-deakins"]'); return !!a && !document.querySelector('#bkList button.bk-dop[data-bkdop="roger-deakins"]'); }), "#books: a Watchlist DoP's badge links to #dop-<slug>");
+      await p.click('#bkList a.bk-dop[href="#dop-roger-deakins"]'); await p.waitForTimeout(900);
+      check(await p.evaluate(() => location.hash === "#dop-roger-deakins" && !document.getElementById("v-list").hidden), "#books: clicking the DoP badge opens the Watchlist profile page");
+      await go("books", 1200);
+      await p.selectOption("#bkDop", "roger-deakins"); await p.waitForTimeout(400);
       const b3 = await p.evaluate(() => ({ h: location.hash, titles: [...document.querySelectorAll("#bkList .bk-t")].map((h) => h.textContent), act: (document.querySelector("#bkAct .chip-x") || {}).textContent || "", counts: [...document.querySelectorAll("#bkBox .bk-sh [data-bksh]")].map((b) => b.textContent.replace(/\s+/g, " ").trim()), sel: document.getElementById("bkDop").value }));
       const bib = await p.evaluate(() => ({ txt: (document.querySelector("#bkList .bk-bib") || {}).textContent || "", secs: [...document.querySelectorAll("#bkList h3.bk-sec")].map((h) => h.textContent), segHidden: document.querySelector("#bkBox .bk-sh").hidden }));
       check(/Roger Deakins · bibliography: 2 books \(1 published, 1 coming\)/.test(bib.txt) && bib.secs.join("|") === "Coming Soon|Published" && bib.segHidden, `#books DoP bibliography: header with count, both sections (${JSON.stringify(bib)})`);
@@ -220,7 +225,8 @@ server.listen(0, async () => {
       await p.evaluate(() => document.querySelector('#watchBody a.bk-n[href="#books-dop-roger-deakins"]').click()); await p.waitForTimeout(800);
       check(await p.evaluate(() => location.hash === "#books-dop-roger-deakins" && !document.getElementById("v-books").hidden && [...document.querySelectorAll("#bkList .bk-t")].every((h) => /Smoke (Canon Classic|Sooner Book)/.test(h.textContent)) && document.querySelectorAll("#bkList .bk").length >= 1), "Watchlist → Books opens the shelf filtered to that cinematographer");
       await go("dop-roger-deakins", 1500);
-      check(await p.evaluate(() => { const d = document.querySelector("#v-list .dop-bk"); return !!d && /Books by or about Roger Deakins \(2\)/.test(d.textContent) && !!d.querySelector('a[href="#books-dop-roger-deakins"]'); }), "DoP page: Books by or about this DoP, linking to the filtered shelf");
+      { const db = await p.evaluate(() => { const s = document.querySelector("#v-list .dop-books"); if (!s) return null; return { h: s.querySelector("h3").textContent.replace(/\s+/g, " ").trim(), items: [...s.querySelectorAll("li")].map((l) => l.textContent.replace(/\s+/g, " ").trim()), roles: s.querySelectorAll(".bk-b").length, sub: s.querySelectorAll("h4").length, broken: [...s.querySelectorAll("img")].filter((i) => i.complete && !i.naturalWidth).length, over: document.documentElement.scrollWidth - innerWidth }; });
+        check(db && db.h === "Books 2" && db.items.length === 2 && /Smoke Sooner Book/.test(db.items[0]) && /Coming Soon/.test(db.items[0]) && /Smoke Canon Classic/.test(db.items[1]) && !db.roles && !db.sub && !db.broken && db.over <= 0, `DoP page: one Books section (no role badges or sub-sections), coming first, 0 overflow (${JSON.stringify(db)})`); }
       await go("search", 600); await p.fill("#sq", "Roger Deakins"); await p.waitForTimeout(1200);
       check(await p.evaluate(() => !!document.querySelector('#sxBooks a[href="#books-dop-roger-deakins"]')), "Search: a cinematographer's name shows their books first");
       await p.fill("#sq", ""); await p.waitForTimeout(300);
@@ -228,7 +234,7 @@ server.listen(0, async () => {
       // header counts, three tabs, 20 films + Show all, arrow keys, Esc closes with focus back; pending text without a profile
       {
         const films = Array.from({ length: 25 }, (_, i) => ["Smoke Film " + (i + 1), 2025 - i]);
-        overrides.set("/data/dop-profiles.json", JSON.stringify({ v: 1, meta: { generatedAt: new Date().toISOString(), totalProfiles: 1, completedCount: 1 }, profiles: { "roger-deakins": { n: "Roger Deakins", f: films, w: [["Academy Awards – Best Cinematography", "Smoke Film 3", 2023]], m: [["BAFTA Awards – Best Cinematography", "Smoke Film 5", 2021], ["ASC Awards – Feature Film", null, 2020]], s: { i: 25 }, c: "2026-12-13" } } }));
+        overrides.set("/data/dop-profiles.json", JSON.stringify({ v: 1, meta: { generatedAt: new Date().toISOString(), totalProfiles: 1, completedCount: 1 }, profiles: { "roger-deakins": { n: "Roger Deakins", f: films, w: [["Academy Awards – Best Cinematography", "Smoke Film 3", 2023]], m: [["BAFTA Awards – Best Cinematography", "Smoke Film 5", 2021], ["ASC Awards – Feature Film", null, 2020]], h: [["Camerimage – Lifetime Achievement Award", null, 2011]], s: { i: 25 }, c: "2026-12-13" } } }));
         let reqs = 0; const cnt = (r) => { if (/dop-profiles\.json/.test(r.url())) reqs++; }; p.on("request", cnt);
         await p.goto(base + "#home"); await p.reload(); await p.waitForTimeout(1800);
         check(reqs === 0, "Home does not load data/dop-profiles.json");
@@ -237,7 +243,7 @@ server.listen(0, async () => {
         await p.evaluate(() => { document.getElementById("watchCount").closest("details").open = true; });
         await p.focus('#watchBody button[data-prof="roger-deakins"]'); await p.keyboard.press("Enter"); await p.waitForTimeout(900);
         const pr = await p.evaluate(() => { const d = document.getElementById("dopProf"); return { open: d.open, modal: d.matches(":modal"), title: document.getElementById("dpT").textContent, sum: (d.querySelector(".dp-sum") || {}).textContent, tabs: [...d.querySelectorAll("[role=tab]")].map((t) => t.textContent.replace(/\s+/g, " ").trim() + ":" + t.getAttribute("aria-selected")), items: d.querySelectorAll("#dpPanel li").length, more: (document.getElementById("dpAll") || {}).textContent, links: d.querySelectorAll("#dpPanel a").length, imgs: d.querySelectorAll("img").length }; });
-        check(pr.open && pr.modal && pr.title === "Roger Deakins" && pr.sum === "25 films · 1 win · 2 nominations" && pr.tabs.join("|") === "Filmography 25:true|Awards won 1:false|Nominations 2:false" && pr.items === 20 && pr.more === "Show all 25 films" && !pr.links && !pr.imgs, `Watchlist profile: modal, counts, three tabs, 20 films then Show all, no links or images (${JSON.stringify(pr)})`);
+        check(pr.open && pr.modal && pr.title === "Roger Deakins" && pr.sum === "25 films · 1 win · 2 nominations · 1 honorary" && pr.tabs.join("|") === "Filmography 25:true|Awards won 1:false|Nominations 2:false|Honorary 1:false" && pr.items === 20 && pr.more === "Show all (25)" && !pr.links && !pr.imgs, `Watchlist profile: modal, counts, three tabs, 20 films then Show all, no links or images (${JSON.stringify(pr)})`);
         check(reqs === 1, `data/dop-profiles.json loads once, when the first profile opens (${reqs})`);
         // Contrast of the panel's buttons (12 Dec 2026: "Show all" and "Filmography & awards" kept the browser's grey
         // button face, grey text on grey): text against the first non-transparent background up the tree, ≥ 4.5:1
@@ -416,6 +422,9 @@ server.listen(0, async () => {
     // This week and Craft & technique follow the week: newest first (a relevance order kept the same stories for days)
     { const wk = await p.evaluate(() => { const a = [...document.querySelectorAll("#hWeekList li")].map((l) => +l.dataset.ft || 0); const c = [...document.querySelectorAll("#hCraftList time")].map((t) => Math.floor((Date.parse(t.getAttribute("datetime") || "") + 7 * 36e5) / 864e5) || 0); return { a, c }; });
       check(wk.a.every((v, i) => !i || v <= wk.a[i - 1]) && wk.c.every((v, i) => !i || v <= wk.c[i - 1]), `Home: This week and Craft & technique are newest first (${wk.a.length} / ${wk.c.length})`); }
+    // The Newest strip and Latest news are one list (12 Dec 2026): every story of the strip is in Latest news
+    { const nl = await p.evaluate(() => { const ids = (document.getElementById("tk").dataset.ids || "").split(" ").filter(Boolean); const have = new Set([...document.querySelectorAll("#homeList a[href^='#read-']")].map((a) => a.getAttribute("href").slice(6))); return { n: ids.length, miss: ids.filter((id) => !have.has(id)) }; });
+      check(nl.n >= 5 && !nl.miss.length, `Newest strip ⊂ Latest news: ${nl.n} stories, ${nl.miss.length} missing${nl.miss.length ? " (" + nl.miss.join(" ") + ")" : ""}`); }
     // No off-topic story on the front: ticker, Trending, Latest
     // (Trending now takes the film press too, 6 Dec 2026: casting news may trend there, music and politics may not)
     const junk = await p.evaluate(() => { const RE = /\b(trump|taylor swift|women in entertainment|new to streaming|what to watch|composers?|soundtrack)\b/i, CAST = /\bto star as\b/i; return [...document.querySelectorAll("#tk a, #hero h2, #subs h3, #homeList > .it h3")].filter((h) => RE.test(h.textContent) || (CAST.test(h.textContent) && !h.closest("#hero, #subs"))).map((h) => h.textContent.trim()); });
@@ -545,7 +554,9 @@ server.listen(0, async () => {
     await p.waitForSelector(RD, { timeout: 20000 }).catch(() => {});
     check(await p.evaluate((sel) => !!document.querySelector(sel), RD), "the reader shows the text, a fallback card or the media player");
     // A text story, opened on purpose, ends in its text or the fallback card with the original link
-    const tid = JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/latest.json"), "utf8")).find((x) => (!x.m || x.m === "t") && !/youtube|youtu\.be|vimeo/.test(x.u))?.id;
+    const offF = (() => { try { const o = JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/offfront.json"), "utf8")); return new Set([...(Array.isArray(o.ids) ? o.ids : Object.keys(o.ids || {})), ...Object.keys(o.duplicates || {})]); } catch { return new Set(); } })();
+    const tidAll = JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/latest.json"), "utf8")).filter((x) => (!x.m || x.m === "t") && !/youtube|youtu\.be|vimeo/.test(x.u));
+    const tid = (tidAll.find((x) => !offF.has(x.id)) || tidAll[0])?.id;
     if (tid) {
       await go("read-" + tid, 1000);
       await p.waitForSelector("#rdBody .rd-text, #rdBody .rd-card", { timeout: 20000 }).catch(() => {});

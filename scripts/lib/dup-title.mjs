@@ -68,6 +68,8 @@ export function sameSourceDup(a, b, { hours = 72, alias = null } = {}) {
   if (!sa || sa !== sb) return false;
   const ta = whenOf(a), tb = whenOf(b);
   if (!ta || !tb || Math.abs(ta - tb) > hours * 36e5) return false;
+  // one article filed under two sections of the site (variety.com/…/asia/<slug>-1236971621/ and …/global/…)
+  if (urlSlug(a) && urlSlug(a) === urlSlug(b)) return true;
   const A = dupTitle(a), B = dupTitle(b);
   if (!A || !B) return false;
   if (A === B) return true;
@@ -102,4 +104,72 @@ export function sameSourceDup(a, b, { hours = 72, alias = null } = {}) {
 export function richer(a, b) {
   const q = (x) => (/news\.google\.com|bing\.com\/news/.test(String(x.u || "")) ? 0 : 100) + (x.i ? 10 : 0) + ((x.n || []).length ? 5 : 0) + (Number(x.sc) || 0) + (x.m === "v" || /\/video\//.test(String(x.u || "")) ? 0 : 1);
   return q(b) > q(a) || (q(b) === q(a) && whenOf(b) < whenOf(a)) ? b : a;
+}
+
+// The last segment of an article's address when it identifies the article: a long slug or one ending in an id
+export function urlSlug(x) {
+  try {
+    const u = new URL(String(x && x.u || ""));
+    if (/news\.google\.com|bing\.com/.test(u.hostname)) return "";
+    const seg = u.pathname.split("/").filter(Boolean).pop() || "";
+    const host = u.hostname.toLowerCase().replace(/^(www|m|amp)\./, "");
+    return (seg.length >= 30 && seg.split("-").length >= 5) || /\d{6,}/.test(seg) ? host + "/" + seg.toLowerCase().replace(/\.html?$/, "") : "";
+  } catch { return ""; }
+}
+
+// ---------- the same story from two outlets (12 Dec 2026) ----------
+// "Hou Hsiao-hsien Cinematographer Mark Lee Ping-bing on the Director’s Alzheimer’s, His Own ‘Goodbye South, Goodbye’
+// Regrade and a Possible 2027 Ang Lee Shoot" / "Hou Hsiao-hsien's DP on the Director's Alzheimer's, Next Ang Lee Film":
+// quotes and possessives unified, stop words out, synonyms canonical (dp / dop / director of photography →
+// cinematographer; shoot / movie / project → film); the shorter headline's words contained in the longer at ≥ 0.55,
+// within 72 hours, and the two share the cinematographer named (n) or at least two rare names (capitalised words).
+const SYN = [[/\bdirector of photography\b|\bdops?\b|\bdps?\b|\bcinematographers?\b/g, "cinematographer"], [/\b(shoots?|shooting|movies?|projects?|films?|features?)\b/g, "film"]];
+const STOP2 = new Set([...STOP, "his", "her", "their", "own", "about", "after", "as", "be", "are", "was", "new", "next", "possible", "says", "say", "s"]);
+const GENERIC = new Set(["the", "a", "an", "on", "in", "of", "and", "for", "with", "his", "her", "how", "why", "what", "best", "film", "films", "movie", "director", "directors", "cinematographer", "cinematography", "dp", "dop", "interview", "exclusive", "new", "first", "watch", "trailer", "review", "festival", "award", "awards", "oscar", "oscars"]);
+const TOK = new WeakMap(), RARE = new WeakMap();
+export function storyTokens(x) {
+  if (x && typeof x === "object" && TOK.has(x)) return TOK.get(x);
+  const r = storyTokens0(x); if (x && typeof x === "object") TOK.set(x, r); return r;
+}
+function storyTokens0(x) {
+  let t = fold(stripPublisher(x && (x.te || x.t) || "", x && x.s)).replace(/['’`]s\b/g, "").replace(/[“”"‘’'`]/g, " ");
+  for (const [re, v] of SYN) t = t.replace(re, v);
+  return new Set(t.replace(/[^\p{L}\p{N}]+/gu, " ").split(" ").filter((w) => w.length > 1 && !STOP2.has(w)));
+}
+// Rare names of a headline: capitalised words that are not generic, without quoted titles (a film's title is shared
+// by every interview about it) and without the cinematographer's own name (shared by every story about them)
+export function rareNames(x) {
+  if (x && typeof x === "object" && RARE.has(x)) return RARE.get(x);
+  const r = rareNames0(x); if (x && typeof x === "object") RARE.set(x, r); return r;
+}
+function rareNames0(x) {
+  const t = stripPublisher(x && (x.te || x.t) || "", x && x.s).replace(/['’]s\b/g, "").replace(/[‘“"][^’”"]{2,80}[’”"]/g, " ");
+  const dop = new Set((x && x.n || []).flatMap((n) => fold(n).split(/[^\p{L}]+/u)));
+  const out = new Set();
+  t.split(/[^\p{L}\p{N}-]+/u).forEach((w) => { if (/^\p{Lu}[\p{L}-]{2,}$/u.test(w) && !GENERIC.has(fold(w))) for (const p of fold(w).split("-")) if (p.length > 2 && !dop.has(p)) out.add(p); });
+  return out;
+}
+const INTERVIEW = /\b(on|talks?|discuss(?:es)?|interview|q ?& ?a|in conversation|breaks down|explains|reflects)\b|—/i;
+export function crossOutletDup(a, b, { hours = 72, alias = null } = {}) {
+  if (!a || !b || a.id === b.id) return false;
+  if (sourceKey(a) && sourceKey(a) === sourceKey(b)) return false; // the same outlet: sameSourceDup
+  const ta = whenOf(a), tb = whenOf(b);
+  if (!ta || !tb || Math.abs(ta - tb) > hours * 36e5) return false;
+  const A = storyTokens(a), B = storyTokens(b);
+  const [s, l] = A.size <= B.size ? [A, B] : [B, A];
+  if (s.size < 5) return false;
+  let c = 0; for (const w of s) if (l.has(w)) c++;
+  if (c / s.size < 0.55) return false;
+  // Interviews: two outlets often interview one cinematographer about one film ("'Wild Horse Nine' Cinematographer
+  // Ben Davis on …" in Deadline and AwardsWatch): separate pieces unless every word of the shorter headline (8 at
+  // least) is in the longer — a re-blog or a syndicated copy
+  const iv = (x) => INTERVIEW.test(x.te || x.t || "");
+  if (iv(a) && iv(b)) return c === s.size && s.size >= 8;
+  if (c / s.size < 0.8 || s.size < 6) return false;
+  // news: the same cinematographer named, or three rare names in common
+  const na = nameSet(a, alias), nb = nameSet(b, alias);
+  if ([...na].some((n) => nb.has(n))) return true;
+  const ra = rareNames(a), rb = rareNames(b);
+  let r = 0; for (const w of ra) if (rb.has(w)) r++;
+  return r >= 3;
 }

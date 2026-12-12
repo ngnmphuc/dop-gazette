@@ -16,7 +16,7 @@ import { researchTags, relevanceOf, sourceIndex, tierOf, confidenceOf, REVIEW_BE
 import { loadOverrides, overrideOf, applyOverride } from "./lib/overrides.mjs";
 import { screenStored, syndicated, filmGate } from "./lib/classify.mjs";
 import { clusterStories } from "./lib/cluster.mjs";
-import { sameSourceDup, sourceKey, richer } from "./lib/dup-title.mjs";
+import { sameSourceDup, crossOutletDup, sourceKey, richer } from "./lib/dup-title.mjs";
 
 // INDEX_ROOT: another copy of the repository (tests)
 const ROOT = process.env.INDEX_ROOT ? path.resolve(process.env.INDEX_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -111,6 +111,25 @@ export async function buildIndexes({ full = false } = {}) {
         void C;
       }
     }
+    // The same story from two outlets within 72 hours (crossOutletDup): the lead is the original reporting (the
+    // better source tier, then a direct link, then the earliest); the other joins its group ("Also covered by")
+    const tierRank = (x) => tierOf(x, SRC.get(String(x.s || "").toLowerCase()) || null);
+    const lead = (a, b) => { const ra = tierRank(a), rb = tierRank(b); if (ra !== rb) return ra < rb ? a : b; const ga = /news\.google\.com/.test(a.u || ""), gb = /news\.google\.com/.test(b.u || ""); if (ga !== gb) return ga ? b : a; return t(a) <= t(b) ? a : b; };
+    const S = [...all.values()].filter((x) => t(x)).sort((a, b) => t(a) - t(b));
+    let cross = 0;
+    for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length && t(S[j]) - t(S[i]) <= 72 * 36e5; j++) {
+      const x = S[i], y = S[j];
+      if (repOf.has(y.id) || (repOf.has(x.id) && repOf.get(x.id) === repOf.get(y.id))) continue;
+      const r = repOf.get(x.id) ? all.get(repOf.get(x.id)) : x;
+      if (!r || r.id === y.id || !crossOutletDup(r, y)) continue;
+      cross++;
+      const R = lead(r, y);
+      const list = [...(members.get(r.id) || [r]), y].filter((m) => m.id !== R.id);
+      members.delete(r.id); members.set(R.id, [R, ...list]);
+      for (const m of [R, ...list]) repOf.set(m.id, R.id);
+      repOf.delete(R.id);
+    }
+    pairs += cross;
     let marked = 0;
     for (const G of members.values()) {
       const ids = [...new Set(G.map((x) => x.id))];
@@ -123,7 +142,7 @@ export async function buildIndexes({ full = false } = {}) {
     }
     return { pairs, marked };
   })();
-  if (ssCount.marked) console.log(`same-source duplicates: ${ssCount.pairs} pairs, ${ssCount.marked} copies marked`);
+  if (ssCount.marked) console.log(`duplicates (one outlet, or across outlets): ${ssCount.pairs} pairs, ${ssCount.marked} copies marked`);
   const filterText = await fs.readFile(path.join(ROOT, "config", "filter-rules.json"), "utf8").catch(() => "{}");
   const ruleKey = sha([cfgText, filterText, await fs.readFile(path.join(ROOT, "config", "overrides.json"), "utf8").catch(() => ""), ...(await Promise.all(["build-indexes.mjs", "lib/taxonomy.mjs", "lib/classify.mjs", "lib/cluster.mjs", "lib/util.mjs", "lib/overrides.mjs", "lib/dup-title.mjs"].map((f) => fs.readFile(path.join(here, f), "utf8").catch(() => ""))))].join("\u0000"));
   const CACHE = path.join(FEED, "index-cache.json");

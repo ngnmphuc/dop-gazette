@@ -19,7 +19,7 @@ const m = j.meta;
 if (!m.generatedAt || isNaN(Date.parse(m.generatedAt))) bad("meta.generatedAt");
 if (m.totalProfiles !== Object.keys(j.profiles).length) bad(`meta.totalProfiles ${m.totalProfiles} ≠ ${Object.keys(j.profiles).length} profiles`);
 if (!Number.isInteger(m.completedCount) || m.completedCount < 0) bad("meta.completedCount");
-let films = 0, wins = 0, noms = 0;
+let films = 0, wins = 0, noms = 0, hons = 0;
 for (const [id, p] of Object.entries(j.profiles)) {
   if (!/^[a-z0-9-]+$/.test(id)) bad(`profile id "${id}"`);
   str(p.n, `${id}.n`);
@@ -35,17 +35,18 @@ for (const [id, p] of Object.entries(j.profiles)) {
   // Newest first, films without a year last
   for (let i = 1; i < p.f.length; i++) { const a = p.f[i - 1][1], b = p.f[i][1]; if (a === null && b !== null) { bad(`${id}: a film without a year before a dated one`); break; } if (a !== null && b !== null && b > a) { bad(`${id}: films not newest first`); break; } }
   const key = (t) => t[0].toLowerCase() + "|" + (t[1] ? titleKey(t[1]) : "") + "|" + t[2];
-  const seen = { w: new Set(), m: new Set() };
-  for (const k of ["w", "m"]) p[k].forEach((t, i) => {
+  const seen = { w: new Set(), m: new Set(), h: new Set() };
+  if (p.h !== undefined && !Array.isArray(p.h)) bad(`${id}.h is not a list`);
+  for (const k of ["w", "m", "h"]) (Array.isArray(p[k]) ? p[k] : []).forEach((t, i) => {
     if (!Array.isArray(t) || t.length !== 3) return bad(`${id}.${k}[${i}] is not [award, film, year]`);
     str(t[0], `${id}.${k}[${i}] award`);
     if (t[1] !== null) str(t[1], `${id}.${k}[${i}] film`);
     yr(t[2], `${id}.${k}[${i}]`);
-    if (seen[k].has(key(t))) bad(`${id}: ${k === "w" ? "win" : "nomination"} listed twice: ${t.join(" · ")}`); seen[k].add(key(t));
+    if (seen[k].has(key(t))) bad(`${id}: ${k === "w" ? "win" : k === "h" ? "honorary award" : "nomination"} listed twice: ${t.join(" · ")}`); seen[k].add(key(t));
   });
   for (const t of p.m) if (Array.isArray(t) && seen.w.has(key(t))) bad(`${id}: a win also listed as a nomination: ${t.join(" · ")}`);
-  films += p.f.length; wins += p.w.length; noms += p.m.length;
+  films += p.f.length; wins += p.w.length; noms += p.m.length; hons += (p.h || []).length;
 }
 if (errs.length) { console.error(`${file}: ${errs.length} problem(s)\n  ` + errs.join("\n  ")); process.exit(1); }
 const raw = fs.statSync(file).size;
-console.log(`${file}: OK · ${m.totalProfiles} profiles · ${films} films · ${wins} wins · ${noms} nominations · ${(raw / 1024).toFixed(1)} KB`);
+console.log(`${file}: OK · ${m.totalProfiles} profiles · ${films} films · ${wins} wins · ${noms} nominations · ${hons} honorary · ${(raw / 1024).toFixed(1)} KB`);

@@ -135,15 +135,52 @@ export function awardsQuery(qids) {
   SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul" . }
 }`;
 }
+/** Reverse statements (12 Dec 2026): awards recorded on a film or ceremony item with the cinematographer as a
+ *  qualifier — winner (P1346) or nominee (P2453) of an "award received" (P166) / "nominated for" (P1411) statement of
+ *  the work, and winner / nominee statements on an award or ceremony item; date from P585 or the ceremony (P805) */
+export function awardsReverseQuery(qids) {
+  return `SELECT ?dop ?kind ?award ?awardLabel ?workLabel ?date WHERE {
+  VALUES ?dop { ${qids.map((q) => "wd:" + q).join(" ")} }
+  {
+    { ?work p:P166 ?st . ?st ps:P166 ?award . ?st pq:P1346 ?dop . BIND("w" AS ?kind) }
+    UNION { ?work p:P1411 ?st . ?st ps:P1411 ?award . ?st pq:P2453 ?dop . BIND("m" AS ?kind) }
+    UNION { ?work p:P1411 ?st . ?st ps:P1411 ?award . ?st pq:P1346 ?dop . BIND("w" AS ?kind) }
+    OPTIONAL { ?st pq:P585 ?d1 } OPTIONAL { ?st pq:P805 ?cer . ?cer wdt:P585 ?d2 }
+    BIND(COALESCE(?d1, ?d2) AS ?date)
+  } UNION {
+    { ?award p:P1346 ?st . ?st ps:P1346 ?dop . BIND("w" AS ?kind) } UNION { ?award p:P2453 ?st . ?st ps:P2453 ?dop . BIND("m" AS ?kind) }
+    OPTIONAL { ?st pq:P1686 ?work } OPTIONAL { ?st pq:P585 ?d3 } OPTIONAL { ?award wdt:P585 ?d4 }
+    BIND(COALESCE(?d3, ?d4) AS ?date)
+  }
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul" . }
+}`;
+}
+/** Wikipedia articles of the cinematographers in other languages (sitelinks), for the native-language fallback */
+export const NATIVE_WIKIS = ["zh", "ja", "ko", "fr", "it", "es", "de", "pl", "sv", "da"];
+export function sitelinksQuery(qids) {
+  return `SELECT ?dop ?lang ?title WHERE {
+  VALUES ?dop { ${qids.map((q) => "wd:" + q).join(" ")} }
+  ?a schema:about ?dop ; schema:isPartOf ?w ; schema:name ?title . ?w wikibase:wikiGroup "wikipedia" .
+  BIND(REPLACE(STR(?w), "^https://([a-z-]+)\\\\.wikipedia\\\\.org/$", "$1") AS ?lang)
+  FILTER(?lang IN (${NATIVE_WIKIS.map((l) => '"' + l + '"').join(", ")}))
+}`;
+}
+export function sitelinksRows(json) {
+  const out = {};
+  for (const b of rows(json)) { const q = qid(b.dop), l = b.lang && b.lang.value, t = b.title && b.title.value; if (q && l && t) (out[q] = out[q] || {})[l] = t; }
+  return out;
+}
 // State honours, degrees and memberships are not film awards
 const NOT_AWARD = /\b(order of|knight|dame|commander|officer of|chevalier|legion of honou?r|honorary (doctor|degree|fellow)|doctor honoris|fellow(ship)? of the|member of|star on the|medal of (arts|merit) of|cross of merit|national order|state prize of the ussr|people's artist|honou?red artist|merited artist)\b/i;
-const FILM_AWARD = /award|prize|medal|lion|bear|palm|palme|frog|goya|c[eé]sar|bafta|oscar|emmy|camerimage|guild|society|critics|festival|film|cinema|golden|silver|bronze|globe|spirit|gotham|satellite|saturn|nika|lola|david di donatello|nastro|robert|bodil|guldbagge|amanda|jussi|horse|rooster|dragon|blue|grand bell|hundred flowers|asian|ariel|condor|kikito|india|filmfare|zee|iifa|national film/i;
+const FILM_AWARD = /award|prize|medal|lion|bear|palm|palme|frog|goya|c[eé]sar|bafta|oscar|emmy|camerimage|guild|society|critics|festival|film|cinema|golden|silver|bronze|globe|spirit|gotham|satellite|saturn|nika|lola|david di donatello|nastro|robert|bodil|guldbagge|amanda|jussi|horse|rooster|dragon|blue|grand bell|hundred flowers|asian|ariel|condor|kikito|india|filmfare|zee|iifa|national film|osella|vulcain|ang[ée]nieux|camera 300|manaki|imago|orły|orly|eagle|tribute|lifetime|honou?rary|nsfc|nyfcc|lafca|bsfc|cfca|tfca|cinematograph/i;
 export function awardsRows(json) {
   const out = {};
   for (const b of rows(json)) {
     const q = qid(b.dop), a = label(b.awardLabel); if (!q || !a) continue;
     if (NOT_AWARD.test(a) || !FILM_AWARD.test(a)) continue;
-    (out[q] = out[q] || []).push({ a: awardFromLabel(a), f: label(b.workLabel) || null, y: b.date ? year(b.date.value) : null, won: b.kind.value === "w", src: "d" });
+    const r = { a: awardFromLabel(a), f: label(b.workLabel) || null, y: b.date ? year(b.date.value) : null, won: b.kind.value === "w", src: "d" };
+    if (r.won && HONORARY.test(a)) r.hon = true;
+    (out[q] = out[q] || []).push(r);
   }
   return out;
 }
@@ -180,6 +217,33 @@ const ORGS = [
   [/^national society of film critics( awards?)?$/i, "National Society of Film Critics"],
   [/^new york film critics circle( awards?)?$/i, "New York Film Critics Circle"],
   [/^los angeles film critics association( awards?)?$/i, "Los Angeles Film Critics Association"],
+  [/^(boston society of film critics|bsfc)( awards?)?$/i, "Boston Society of Film Critics"],
+  [/^(chicago film critics association|cfca)( awards?)?$/i, "Chicago Film Critics Association"],
+  [/^(toronto film critics association|tfca)( awards?)?$/i, "Toronto Film Critics Association"],
+  [/^(afc( awards?)?|association fran[cç]aise des directeurs de la photographie)/i, "AFC"],
+  [/^imago( awards?)?$|^international federation of cinematographers/i, "IMAGO Awards"],
+  [/^(premi )?david di donatello( awards?)?$/i, "David di Donatello"],
+  [/^(german film awards?|deutscher filmpreis|lola)$/i, "German Film Awards"],
+  [/^(polish film awards?|eagles?|orły|orly)( awards?)?$/i, "Polish Film Awards"],
+  [/^(manaki brothers|camera 300)/i, "Manaki Brothers Film Festival"],
+  [/^sundance( film festival)?$/i, "Sundance Film Festival"],
+  [/^san sebasti[aá]n (international )?film festival$/i, "San Sebastián Film Festival"],
+  [/^locarno (international )?film festival$/i, "Locarno Film Festival"],
+  [/^(international film festival rotterdam|iffr|rotterdam (international )?film festival)$/i, "International Film Festival Rotterdam"],
+  [/^(british independent film awards?|bifa)$/i, "British Independent Film Awards"],
+  [/^blue dragon film awards?$/i, "Blue Dragon Film Awards"],
+  [/^(japan academy (film )?prizes?|japan academy awards?)$/i, "Japan Academy Film Prize"],
+  [/^(金馬獎|金马奖|台北金馬影展)|^golden horse film festival( and awards)?$/i, "Golden Horse Awards"],
+  [/^(香港電影金像獎|香港电影金像奖)/, "Hong Kong Film Awards"],
+  [/^(亞洲電影大獎|亚洲电影大奖)/, "Asian Film Awards"],
+  [/^(坎城|康城|戛納|戛纳)(國際)?(影展|電影節|电影节)|^festival de cannes$/i, "Cannes Film Festival"],
+  [/^柏林(國際)?(影展|電影節|电影节)/, "Berlin International Film Festival"],
+  [/^威尼斯(國際)?(影展|電影節|电影节)|^mostra/i, "Venice Film Festival"],
+  [/^日本アカデミー賞/, "Japan Academy Film Prize"],
+  [/^청룡영화상/, "Blue Dragon Film Awards"],
+  [/^대종상/, "Grand Bell Awards"],
+  [/^(premios? )?goya$/i, "Goya Awards"],
+  [/^(prix |les )?c[ée]sars?( du cinéma)?$/i, "César Awards"],
 ];
 export function normOrg(o) {
   const s = tidy(clean(o)).replace(/^\d+(st|nd|rd|th)\s+/i, "").replace(/\s+\d{4}$/, "").replace(/^\d{4}\s+/, "").trim();
@@ -189,8 +253,15 @@ export function normOrg(o) {
 /** "Academy Award for Best Cinematography" → "Academy Awards – Best Cinematography" */
 export function awardFromLabel(l) {
   const s = tidy(l), m = s.match(/^(.+?)\s+for\s+(.+)$/i);
-  return m ? normAward(m[1], m[2]) : normAward(s, "");
+  if (m) return normAward(m[1], m[2]);
+  // "Camerimage Lifetime Achievement Award", "Cannes Film Festival Technical Grand Prize": a known organisation's
+  // name first, the prize after it
+  const w = s.split(/\s+/);
+  for (let k = w.length - 1; k >= 1; k--) { const o = w.slice(0, k).join(" "); if (KNOWN_ORG.has(normOrgExact(o))) return normAward(o, w.slice(k).join(" ")); }
+  return normAward(s, "");
 }
+const KNOWN_ORG = new Set(ORGS.map(([, v]) => v));
+function normOrgExact(o) { const t = tidy(clean(o)).trim(); for (const [re, v] of ORGS) if (re.test(t) && (re.source.startsWith("^") || fold(t) === fold(v))) return v; return ""; }
 export function normAward(org, cat) {
   const o = normOrg(org), c = tidy(clean(cat)).replace(/^(award for|for)\s+/i, "");
   return c && fold(c) !== fold(o) ? o + " – " + c.charAt(0).toUpperCase() + c.slice(1) : o;
@@ -281,37 +352,115 @@ export function wikiFilmography(wt) {
   }
   return out;
 }
-const AWARDS = /award|honou?r|accolade|recognition|nomination|prize/i;
-/** Awards tables: [{a, f, y, won, src:"p"}]; a row whose result is neither won nor nominated is left out.
+// Awards sections, in English and in the native-language fallbacks (zh, ja, ko, fr, it, es, de, pl, sv, da)
+const AWARDS = /award|honou?r|accolade|recognition|nomination|prize|獎|奖|榮譽|荣誉|受賞|수상|賞|distinction|récompense|prix|premi|riconosciment|galardon|auszeichnung|preis|nagrod|wyróżnien|utmärkelse|pris\b|hædersbevisning/i;
+// Win / nomination / honorary, by template or word (the native-language words too)
+const WON_RE = /\{\{\s*(won|win|winner|yes|award)\b|^(won|winner|win|recipient|received|awarded|laureate|獲獎|获奖|得獎|得奖|獲得|获得|lauréate?|gagnante?|vincitore|vincitrice|vinto|ganadora?|wygrana|laureat(ka)?|受賞|수상|vinnare|vinder|gewonnen|preisträger(in)?)/i;
+const NOM_RE = /\{\{\s*(nom|nominated|nominee)\b|^(nominated|nominee|nom\.?|nomination|提名|入圍|入围|nommée?|candidatura|candidat[oa]|nominad[oa]|nominacja|nominowan[ya]|ノミネート|후보|nominerad|nomineret|nominiert)/i;
+const HON_RE = /\{\{\s*(honorary|honored|honoured)\b|^(honorary|honou?red|lifetime|tribute|special (award|prize|mention))\b/i;
+export const HONORARY = /\b(lifetime achievement|career achievement|honorary|honou?rary|tribute|special achievement|outstanding contribution|international achievement|legend award|life ?time award)\b|終身成就|终身成就|特別貢獻|特别贡献|功労賞|공로상/i;
+/** "w" (won), "m" (nominated), "h" (honorary / lifetime) or null, from a result cell or a bullet line */
+export function resultOf(raw) {
+  const r = String(raw ?? ""), t = clean(r);
+  if (HON_RE.test(r) || HON_RE.test(t)) return "h";
+  const w = WON_RE.test(r) || WON_RE.test(t), n = NOM_RE.test(r) || NOM_RE.test(t);
+  if (w === n) return null;
+  return w ? "w" : "m";
+}
+// A section title that says what its rows are ("Wins", "Nominations", "Awards received")
+const pathKind = (path) => { const p = path.join(" ").toLowerCase(); return /nominat|提名|ノミネート|후보/.test(p) ? "m" : /\b(wins|won|awards received|honou?rs received)\b|獲獎|获奖|受賞歴/.test(p) ? "w" : /honorary|lifetime|tribute/.test(p) ? "h" : null; };
+const SKIP_SEC = /^(references|see also|notes|external links|further reading|sources|bibliography|參考|参考|参考文献|注釋|脚注|出典|각주|références|liens externes|note|bibliografia|referencias|einzelnachweise|literatur|przypisy|referenser|kilder)$/i;
+// Titles of the awards sub-pages a section points to: {{Main|List of awards and nominations received by …}}
+export function awardsSubpages(wt) {
+  const out = new Set();
+  for (const sec of under(sections(wt), AWARDS)) for (const m of String(sec.body).matchAll(/\{\{\s*(?:main|further|see also|details)\s*\|([^}]+)\}\}/gi))
+    for (const t of m[1].split("|")) { const x = t.trim(); if (x && !/=/.test(x) && /award|accolade|honou?r|nomination/i.test(x)) out.add(x); }
+  return [...out];
+}
+const rec = (a, f, y, kind) => ({ a, f: f || null, y, won: kind !== "m", hon: kind === "h", src: "p" });
+const PRIZE_WORD = /award|prize|prix|premio|preis|nagroda|frog|bear|lion|osella|vulcain|golden|silver|bronze|camera|cinematograph|獎|奖|賞|상|festival|oscar|bafta|c[eé]sar|goya|emmy|spirit|critics|society|circle/i;
+const ITALIC = new RegExp("''(?!')(.+?)''(?!')");
+/** Awards: [{a, f, y, won, hon, src:"p"}] from three formats — tables (rowspan / colspan expanded; result column, or
+ *  the section's own kind), bulleted lists, and the awards / notes column of filmography tables.
  *  listPage: the whole page is the awards list ("List of awards and nominations received by …") */
 export function wikiAwards(wt, dopName, listPage) {
   const secs = sections(wt), out = [], me = personKey(dopName || "");
   const parts = listPage ? secs.map((s, i) => ({ path: secs.slice(0, i + 1).filter((x, k) => k === i || x.level < s.level).map((x) => x.title).filter(Boolean), body: s.body })) : under(secs, AWARDS);
   for (const sec of parts) {
-    if (/^(references|see also|notes|external links|further reading|sources|bibliography)$/i.test(sec.path[sec.path.length - 1] || "")) continue;
-    const ctxAward = [...sec.path].reverse().find((p) => !AWARDS.test(p) || /\b(academy|bafta|emmy|asc|bsc|camerimage|globe|spirit|critics|society|festival|c[eé]sar|goya)\b/i.test(p)) || "";
+    if (SKIP_SEC.test(sec.path[sec.path.length - 1] || "")) continue;
+    const ctxAward = [...sec.path].reverse().find((p) => !AWARDS.test(p) || /\b(academy|bafta|emmy|asc|bsc|camerimage|globe|spirit|critics|society|festival|c[eé]sar|goya)\b|金馬|金像|電影節|影展/i.test(p)) || "";
+    const secKind = pathKind(sec.path);
+    // Format A: tables
     for (const rws of tables(sec.body)) {
       const g = tableGrid(rws); if (!g) continue;
       const find = (re) => g.header.findIndex((h) => re.test(h));
-      const yi = find(/^(year|date)/), ai = find(/^(award|awards|organi[sz]ation|association|festival|ceremony|event|group|presenter)/);
-      const ci = find(/^categor/), wi = find(/^(nominated work|nominee|work|film|title|project|recipient|for)/), ri = find(/^(result|outcome|status|won\b)/);
-      if (ri < 0) continue; // win or nomination cannot be told apart
+      const yi = find(/^(year|date|年|年份|年度|연도|année|anno|año|jahr|rok|år)/);
+      const ai = find(/^(award|awards|organi[sz]ation|association|festival|ceremony|event|group|presenter|獎項|奖项|頒獎|颁奖|賞|상|prix|récompense|premio|preis|auszeichnung|nagroda|pris)/);
+      const ci = find(/^(categor|類別|类别|部門|부문|catégorie|kategori)/);
+      const wi = find(/^(nominated work|nominee|work|film|title|project|recipient|for\b|作品|提名作品|參賽作品|影片|작품|œuvre|oeuvre|opera|película|werk|dzieło|verk|værk)/);
+      const ri = find(/^(result|outcome|status|won\b|結果|结果|결과|résultat|risultato|resultado|ergebnis|wynik|resultat)/);
+      if (ri < 0 && !secKind) continue; // win or nomination cannot be told apart
       let last = ctxAward;
       g.grid.forEach((row) => {
-        const rc = row[ri]; if (!rc) return;
-        const raw = rc.text, rt = clean(raw);
-        const won = /\{\{\s*(won|win|winner|yes)\b/i.test(raw) || /^(won|winner|win)\b/i.test(rt);
-        const nom = /\{\{\s*(nom|nominated|nominee)\b/i.test(raw) || /^(nominated|nominee|nom\.?)\b/i.test(rt);
-        if (won === nom) return; // pending, honorary text, both or neither
+        let kind = secKind;
+        if (ri > -1) { const rc = row[ri]; if (!rc) return; kind = resultOf(rc.text); }
+        if (!kind) return; // pending, both or neither
         const org = ai > -1 && row[ai] ? clean(row[ai].text) : "";
         if (org) last = org;
         const awardOrg = org || ctxAward || last; if (!awardOrg) return;
         let f = wi > -1 && row[wi] ? tidy(clean(row[wi].text)) : "";
         if (f && personKey(f) === me) f = "";
         const y = yi > -1 && row[yi] ? year(clean(row[yi].text)) : ai > -1 && row[ai] ? year(clean(row[ai].text)) : null;
-        out.push({ a: normAward(awardOrg, ci > -1 && row[ci] && row[ci] !== row[ai] ? clean(row[ci].text) : ""), f: f || null, y, won, src: "p" });
+        const cat = ci > -1 && row[ci] && row[ci] !== row[ai] ? clean(row[ci].text) : "";
+        const a = normAward(awardOrg, cat);
+        out.push(rec(a, f, y, kind === "w" && HONORARY.test(a) ? "h" : kind));
       });
     }
+    // Format B: bulleted lists ("* 1994 – Golden Horse Award for Best Cinematography – ''Ashes of Time''", "Won",
+    // "(nominated)"); a line with no result word takes the section's kind, or counts as won under a plain
+    // "Awards" / "Honours" heading
+    let yctx = null;
+    for (const raw of String(sec.body).replace(/^[ \t]*\{\|[\s\S]*?^[ \t]*\|\}/gm, "").split("\n")) {
+      const yl = raw.match(/^\s*(?:;|=+)\s*((?:18|19|20)\d\d)\b/) || raw.match(/^\s*'{3}\s*((?:18|19|20)\d\d)\b/); if (yl) { yctx = +yl[1]; continue; }
+      const m = raw.match(/^\s*[*#]+\s*(.*)$/); if (!m) continue;
+      const line = m[1];
+      const plain = clean(line); if (!plain || plain.length > 260 || !PRIZE_WORD.test(plain)) continue;
+      let kind = /\bnominat|\bnominee\b|\(nom\.?\)|提名|入圍|入围|ノミネート|후보|nommé|candidat|nominad|nominacja|nominerad|nominiert/i.test(plain) ? "m"
+        : /\b(won|winner|wins|received|awarded|recipient)\b|獲獎|获奖|得獎|受賞|수상/i.test(plain) ? "w" : null;
+      if (!kind) kind = secKind || (sec.path.length && !/nominat/i.test(sec.path.join(" ")) ? "w" : null);
+      if (!kind) continue;
+      const it = line.replace(/'{3}(?!')/g, "").match(ITALIC);
+      let f = it ? tidy(clean(it[1])) : "";
+      if (f && personKey(f) === me) f = "";
+      const yy = year(plain) || yctx;
+      let a = plain.replace(/\([^)]*\)/g, " ").replace(/\b(18|19|20)\d\d\b/g, " ");
+      if (f) a = a.split(f).join(" ");
+      a = a.replace(/\b(won|winner|wins|received|awarded|recipient|nominated|nominee|for the film)\b\s*[:–—-]?/gi, " ").replace(/\s{2,}/g, " ").trim();
+      a = a.split(/\s+[–—-]\s+|:\s+|,\s+(?=for\b)/).map((x) => x.replace(/^[\s:;,–—-]+|[\s:;,–—-]+$/g, "").replace(/\s+for$/i, "").trim()).filter((x) => x.length >= 4 && PRIZE_WORD.test(x))[0] || "";
+      if (!a) continue;
+      const award = awardFromLabel(a);
+      out.push(rec(award, f, yy, kind === "w" && HONORARY.test(award) ? "h" : kind));
+    }
+  }
+  // Format C: the awards / notes column of filmography tables (only explicit "Won …" / "Nominated …" entries)
+  if (!listPage) for (const sec of under(secs, FILMO)) for (const rws of tables(sec.body)) {
+    const g = tableGrid(rws); if (!g) continue;
+    const find = (re) => g.header.findIndex((h) => re.test(h));
+    const ni = find(/^(awards?|notes?|accolades|recognition|remarks?|honou?rs)/); if (ni < 0) continue;
+    const yi = find(/^(year|released?|date)/), ti0 = find(/^(title|film|films|show|series|programme|program|production|project|work)/);
+    const ti = ti0 > -1 ? ti0 : g.header.findIndex((h, k) => k !== yi && k !== ni);
+    g.grid.forEach((row) => {
+      const cell = row[ni]; if (!cell || cell === row[ti]) return;
+      const f = row[ti] ? tidy(clean(row[ti].text)) : "", y = yi > -1 && row[yi] ? year(clean(row[yi].text)) : null;
+      for (const seg of String(cell.text).split(/<br\s*\/?>|\n|;|•/i)) {
+        const t = clean(seg); if (!t) continue;
+        const m1 = t.match(/^(won|winner|nominated|nominee)\s*[:–—-]?\s*(.+)$/i), m2 = !m1 && t.match(/^(.+?)\s*\((won|winner|nominated|nominee)\)$/i);
+        if (!m1 && !m2) continue;
+        const word = m1 ? m1[1] : m2[2], what = m1 ? m1[2] : m2[1];
+        if (!PRIZE_WORD.test(what)) continue;
+        out.push(rec(awardFromLabel(what), f || null, y, /nominat/i.test(word) ? "m" : "w"));
+      }
+    });
   }
   return out;
 }
@@ -362,31 +511,32 @@ export function mergeFilms(list) {
   const counts = {}; for (const g of groups) for (const s of g.src) counts[s] = (counts[s] || 0) + 1;
   return { films: groups.map((g) => [g.t, g.y ?? null]), counts };
 }
-/** Awards: one row per (award, film, year ±1); a win is never also a nomination. → {w, m} tuples, newest first */
+/** Awards: one row per (award, film, year ±1); a win is never also a nomination; honorary / lifetime awards apart.
+ *  Distinct awards of one film and year stay distinct (an Oscar and an ASC Award for the same film are two rows).
+ *  → {w, m, h} tuples, newest first */
 export function mergeAwards(list) {
   const fk = (f) => (f ? titleKey(f) : "");
   const same = (x, y) => sameAward(x.a, y.a) && (fk(x.f) === fk(y.f) || !x.f || !y.f) && (x.y == null || y.y == null || Math.abs(x.y - y.y) <= 1);
-  const wins = [], noms = [];
+  const wins = [], noms = [], hons = [];
   // A "work" that is the honour itself ("Lifetime Achievement Award" in the work column) is no film
   const honour = (r) => r.f && (/\b(award|prize|honou?r|lifetime|career achievement|tribute|medal|fellowship)\b/i.test(r.f) || r.a.toLowerCase().includes(r.f.toLowerCase()));
-  list = list.map((r) => (r && honour(r) ? { ...r, f: null } : r));
+  list = list.map((r) => (r && honour(r) ? { ...r, f: null } : r)).map((r) => (r && r.won && !r.hon && HONORARY.test(r.a) ? { ...r, hon: true } : r));
   const sorted = list.filter((r) => r && r.a).slice().sort((a, b) => RANK[a.src] - RANK[b.src]);
-  for (const r of sorted.filter((x) => x.won)) {
-    const h = wins.find((x) => same(x, r));
-    if (h) { if (!h.f && r.f) h.f = r.f; if (h.y == null && r.y != null) h.y = r.y; } else wins.push({ ...r });
-  }
-  for (const r of sorted.filter((x) => !x.won)) {
-    if (wins.some((x) => same(x, r))) continue;
-    const h = noms.find((x) => same(x, r));
-    if (h) { if (!h.f && r.f) h.f = r.f; if (h.y == null && r.y != null) h.y = r.y; } else noms.push({ ...r });
-  }
+  // the richer record stays: a film, a year, the longer award name of the same award
+  const into = (L, r) => { const h = L.find((x) => same(x, r)); if (h) { if (!h.f && r.f) h.f = r.f; if (h.y == null && r.y != null) h.y = r.y; if (r.a.length > h.a.length) h.a = r.a; } else L.push({ ...r }); };
+  for (const r of sorted.filter((x) => x.won && x.hon)) into(hons, r);
+  for (const r of sorted.filter((x) => x.won && !x.hon)) { if (hons.some((x) => same(x, r))) continue; into(wins, r); }
+  for (const r of sorted.filter((x) => !x.won)) { if (wins.some((x) => same(x, r)) || hons.some((x) => same(x, r))) continue; into(noms, r); }
   const tup = (L) => L.sort((a, b) => (b.y ?? -1) - (a.y ?? -1) || a.a.localeCompare(b.a)).map((r) => [r.a, r.f || null, r.y ?? null]);
-  return { w: tup(wins), m: tup(noms) };
+  return { w: tup(wins), m: tup(noms), h: tup(hons) };
 }
 /** Never lose earlier data on a failed lookup: union of the new profile with the previous one */
 export function unionProfile(prev, next) {
   if (!prev) return next;
   const films = mergeFilms([...next.f.map(([t, y]) => ({ t, y, src: "i" })), ...prev.f.map(([t, y]) => ({ t, y, src: "p" }))]).films;
-  const aw = mergeAwards([...next.w.map(([a, f, y]) => ({ a, f, y, won: true, src: "i" })), ...next.m.map(([a, f, y]) => ({ a, f, y, won: false, src: "i" })), ...prev.w.map(([a, f, y]) => ({ a, f, y, won: true, src: "p" })), ...prev.m.map(([a, f, y]) => ({ a, f, y, won: false, src: "p" }))]);
-  return { ...next, f: films, w: aw.w, m: aw.m };
+  const T = (L, won, hon, src) => (L || []).map(([a, f, y]) => ({ a, f, y, won, hon, src }));
+  const aw = mergeAwards([...T(next.w, true, false, "i"), ...T(next.m, false, false, "i"), ...T(next.h, true, true, "i"), ...T(prev.w, true, false, "p"), ...T(prev.m, false, false, "p"), ...T(prev.h, true, true, "p")]);
+  const out = { ...next, f: films, w: aw.w, m: aw.m };
+  if (aw.h.length) out.h = aw.h; else delete out.h;
+  return out;
 }
