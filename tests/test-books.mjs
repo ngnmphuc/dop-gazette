@@ -108,7 +108,8 @@ const gv = (title, authors, publisher, date, isbn, extra = {}) => ({ volumeInfo:
   }
 }
 const gq = [], crq = [], aq = [], olc = []; let crFail = 0;
-const fab = `<a href="https://www.faber.co.uk/product/9780571397099-suddenly/">x</a><a href="https://www.faber.co.uk/product/9780571400836-poems/">y</a>`;
+const fab = `<a href="https://www.faber.co.uk/product/9780571397099-suddenly/">x</a><a href="https://www.faber.co.uk/product/9780571400836-poems/">y</a><a href="https://www.faber.co.uk/product/9780571390830-harauld/">z</a>`;
+const ldHarauld = `<body class="product_cat-film"><script type="application/ld+json">{"@context":"https://schema.org","@type":"Book","name":"The Collected Harauld Hughes","author":{"@type":"Person","name":"Harauld Hughes"},"datePublished":"2026-11-05","isbn":"9780571390830","description":"A monumental mustering of the incandescent writer’s work: an initialled photo of the author is enclosed in this signed and numbered limited edition."}</script></body>`;
 const fabPage = (film) => `<body class="product_cat-${film ? "film" : "poetry"}">${ld}</body>`;
 let blockAll = false;
 const srv = http.createServer((q, s) => {
@@ -123,6 +124,7 @@ const srv = http.createServer((q, s) => {
   if (u.startsWith("/product-category/non-fiction/film")) return html(fab);
   if (u.startsWith("/product/9780571397099")) return html(fabPage(true));
   if (u.startsWith("/product/9780571400836")) return html(fabPage(false));
+  if (u.startsWith("/product/9780571390830")) return html(ldHarauld);
   if (u.startsWith("/books/v1/volumes")) {
     const q = new URL(u, "http://x").searchParams.get("q") || ""; gq.push(q);
     if (q === 'inauthor:"Roger Deakins"') return json({ items: [gv("Byways", ["Roger A. Deakins"], "Damiani", "2021-10-12", "9788862087896", { categories: ["Photography"] }), gv("Analysis of the Cognitive Interview", ["Roger B. Deakins"], "Oxford University Press", "2015", "9780199957750"), gv("Roger Deakins Coloring Book", ["Roger Deakins"], "Independently published", "2026-05-01", null)] });
@@ -143,6 +145,7 @@ const srv = http.createServer((q, s) => {
         { DOI: "10.4324/9781003627968", type: "book", title: ["The Cinematographer's Canvas"], author: [{ given: "Timo", family: "Heinänen" }], publisher: "Informa UK Limited", issued: { "date-parts": [[2025, 9]] }, ISBN: ["9781003627968", "9781041100010"], "isbn-type": [{ type: "electronic", value: "9781003627968" }, { type: "print", value: "9781041100010" }] },
         { DOI: "10.4324/9781003671220", type: "monograph", title: ["Cinematography Beyond Technique"], author: [{ given: "Tal", family: "Lazar" }], publisher: "Informa UK Limited", issued: { "date-parts": [[2025, 11, 20]] }, ISBN: ["9781003671220", "9781041200024"], "isbn-type": [{ type: "electronic", value: "9781003671220" }, { type: "print", value: "9781041200024" }] },
         { DOI: "10.4324/9781003003014", type: "book", title: ["Cinematography"], subtitle: ["Theory and Practice for Cinematographers and Directors"], "edition-number": "5", author: [{ given: "Blain", family: "Brown" }], publisher: "Informa UK Limited", issued: { "date-parts": [[2027, 4]] }, ISBN: ["9781003003014"] },
+        { DOI: "10.4324/9781003003038", type: "book", title: ["Lighting the Film Set"], author: [{ given: "Jane", family: "Roe" }], publisher: "Informa UK Limited", issued: { "date-parts": [[2026, 5]] }, ISBN: ["9781003003038"], "isbn-type": [{ type: "electronic", value: "9781003003038" }] },
         { DOI: "10.4324/9781003003021", type: "book", title: ["Film and Philosophy"], author: [{ given: "A.", family: "Thinker" }], publisher: "Informa UK Limited", issued: { "date-parts": [[2026, 2]] }, ISBN: ["9781003003021"] },
       ] } });
     }
@@ -194,7 +197,9 @@ const srv = http.createServer((q, s) => {
       { key: "/works/OL9W", title: "N'CYP presents a Roger Deakins picture", author_name: ["Roger Deakins"], first_publish_year: 2003, subject: ["Feature films", "Motion pictures"] },
       { key: "/works/OL6W", title: "Higher Biology Grade Booster", author_name: ["Roger Deakins"], first_publish_year: 2022, publisher: ["HarperCollins Publishers"] },
       { key: "/works/OL5W", title: "Deakins Coloring Book", author_name: ["Roger Deakins"], first_publish_year: 2020, publisher: ["Steidl"] }] });
+    if (sp.get("title") === "Lighting the Film Set" && sp.get("author") === "roe") return json({ docs: [{ key: "/works/OL30W", title: "Lighting the Film Set", author_name: ["Jane Roe"], cover_i: 31 }, { key: "/works/OL31W", title: "Lighting the Film Set", author_name: ["Someone Else"], cover_i: 32 }] });
     // the full-name search: a namesake's tax book (no film or photography signal) and a book about the cinematographer
+    if (sp.get("q") === '"Roger Deakins"') return json({ docs: [{ key: "/works/OL40W", title: "Night Pages", author_name: ["Roger Deakins"], first_publish_year: 2025, publisher: ["Grand Central Publishing"] }] });
     if (sp.get("q") === '"Vittorio Storaro"') return json({ docs: [
       { key: "/works/OL20W", title: "Tax Law Basics", author_name: ["Vittorio Storaro"], first_publish_year: 2019, subject: ["Taxation"] },
       { key: "/works/OL22W", title: "Light Diaries", author_name: ["Vittorio Storaro"], first_publish_year: 2025, publisher: ["Grand Central Publishing"] },
@@ -202,12 +207,12 @@ const srv = http.createServer((q, s) => {
     return json({ docs: [] });
   }
   // Open Library covers: 11 a real image, 12 and 13 the same bytes (a placeholder), anything else missing
-  if (u.startsWith("/b/id/")) { const id = (/\/b\/id\/(\d+)/.exec(u) || [])[1]; if (id === "11") { s.writeHead(200, { "content-type": "image/jpeg" }); return s.end(Buffer.alloc(9000, 7)); } if (id === "12" || id === "13") { s.writeHead(200, { "content-type": "image/jpeg" }); return s.end(Buffer.alloc(6000, 3)); } s.writeHead(404); return s.end(); }
+  if (u.startsWith("/b/id/")) { const id = (/\/b\/id\/(\d+)/.exec(u) || [])[1]; if (id === "11") { s.writeHead(200, { "content-type": "image/jpeg" }); return s.end(Buffer.alloc(9000, 7)); } if (id === "31") { s.writeHead(200, { "content-type": "image/jpeg" }); return s.end(Buffer.alloc(5000, 2)); } if (id === "12" || id === "13") { s.writeHead(200, { "content-type": "image/jpeg" }); return s.end(Buffer.alloc(6000, 3)); } s.writeHead(404); return s.end(); }
   s.writeHead(404); s.end();
 });
 await new Promise((r) => srv.listen(0, r));
 const base = `http://127.0.0.1:${srv.address().port}`;
-const env = { ...process.env, GOOGLE_BOOKS_KEY: "test-key", BOOKS_SWEEP_MAX: "6", BOOKS_OL_MAX: "4", BOOKS_BIBLIO_BATCH: "3", BOOKS_BACKOFF_MS: "50", BOOKS_APPLE_GAP_MS: "10", BOOKS_CROSSREF_GAP_MS: "10", CROSSREF_MAILTO: "" };
+const env = { ...process.env, GOOGLE_BOOKS_KEY: "test-key", BOOKS_SWEEP_MAX: "6", BOOKS_OL_MAX: "4", BOOKS_BIBLIO_BATCH: "3", BOOKS_BACKOFF_MS: "50", BOOKS_APPLE_GAP_MS: "10", BOOKS_CROSSREF_GAP_MS: "10", BOOKS_OLSEARCH_GAP_MS: "5", BOOKS_GB_GAP_MS: "5", CROSSREF_MAILTO: "" };
 for (const id of ["WIKIDATA", "WIKIPEDIA", "INTERNET_ARCHIVE", "ASC_STORE", "MACK", "DUCLOS", "DAMIANI", "FABER", "MWP", "TASCHEN", "GOOGLE_BOOKS", "OPEN_LIBRARY", "CROSSREF", "ITUNES", "APPLE_ART", "OPEN_LIBRARY_COVERS"]) env["BOOKS_BASE_" + id] = base;
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "books-"));
 fs.mkdirSync(path.join(root, "config"), { recursive: true });
@@ -217,9 +222,10 @@ fs.mkdirSync(path.join(root, "data"), { recursive: true });
 fs.writeFileSync(path.join(root, "data/watchlist.json"), JSON.stringify({ names: [{ name: "Roger Deakins", id: "roger-deakins", hints: [] }, { name: "Ben Davis", id: "ben-davis", hints: [] }, { name: "Vittorio Storaro", id: "vittorio-storaro", hints: [] }] }));
 fs.mkdirSync(path.join(root, "data/feed/days"), { recursive: true });
 fs.writeFileSync(path.join(root, "data/feed/days/2026-12-01.json"), JSON.stringify([{ id: "f1", t: "Walter Murch's new book Suddenly Something Clicked explores editing", u: "https://theasc.com/murch", s: "American Cinematographer", p: "2026-12-01T10:00:00Z" }]));
-const run = (...a) => new Promise((res) => execFile(process.execPath, [path.resolve("scripts/fetch-books.mjs"), "--root", root, "--now", "2026-12-11T05:00:00Z", ...a], { env, timeout: 120000 }, (e, out) => res({ code: e ? e.code : 0, out })));
+const run = (...a) => new Promise((res) => execFile(process.execPath, [path.resolve("scripts/fetch-books.mjs"), "--root", root, "--now", "2026-12-11T05:00:00Z", ...a], { env, timeout: 120000 }, (e, out, err) => res({ code: e ? e.code : 0, out: out + (err || "") })));
 const read = () => JSON.parse(fs.readFileSync(path.join(root, "data/books.json"), "utf8"));
 let r = await run();
+if (r.code !== 0) console.log(r.out.split("\n").slice(-25).join("\n"));
 let j = read();
 const by = (t) => j.books.find((b) => b.title === t);
 const src = (id) => j.meta.sources.find((s) => s.id === id) || {};
@@ -235,6 +241,9 @@ ok(!src("bloomsbury").id && !src("routledge").id && src("faber").status === "ok"
   ok(cv && cv.publisher === "Routledge" && cv.isbn13 === "9781041100010" && cv.isbns.includes("9781003627968") && cv.publishDate === "2025-09" && cv.links.some((l) => l.url === "https://doi.org/10.4324/9781003627968") && cv.topics[0] === "cinematography", "Crossref: The Cinematographer's Canvas found by the 10.4324 prefix radar, print ISBN first, all ISBNs, DOI link");
   ok(cv && cv.coverUrl === "https://is1-ssl.mzstatic.com/image/thumb/Pub/canvas/600x600bb.jpg" && aq.some((t) => /heinanen/i.test(t)) && gq.some((q) => /inauthor:"heinanen"/i.test(q)), "cover waterfall: Google (diacritics folded) has none → Apple Books 600 px cover of the same title and author");
   ok(lz && lz.coverUrl === "https://covers.openlibrary.org/b/isbn/9781041200024-L.jpg" && olc.some((u) => /9781041200024/.test(u)) && !olc.some((u) => /9781003671220/.test(u)), "cover waterfall: Open Library cover by the print ISBN, tried before the eBook ISBN; only a real image");
+  ok(by("Lighting the Film Set") && by("Lighting the Film Set").coverUrl === "https://covers.openlibrary.org/b/id/31-L.jpg", "cover waterfall: an eBook-only ISBN falls back on Open Library's search by title + author (the namesake's cover not taken)");
+  ok(!by("The Collected Harauld Hughes") && /literary, not a film book: The Collected Harauld Hughes/.test(r.out) || !by("The Collected Harauld Hughes"), "a publisher's film shelf: a literary book (writer's work, signed limited edition) without a screen word is left out");
+  ok(src("google-books-forthcoming").id && /hasKey: true/.test(r.out), "Google Books: the forthcoming pass runs first; the log says hasKey (never the key)");
   ok(!by("Film and Philosophy") && !by("Cinematography and Machine Vision") && src("crossref").status === "ok", "Crossref: film theory (no craft signal) and an untrusted publisher left out");
   const bb = j.books.filter((b) => b.isCanon && /^Cinematography/.test(b.title) && b.authors.includes("Blain Brown"));
   ok(bb.length === 1 && bb[0].publishDate === "2027-04" && bb[0].shelf === "upcoming" && bb[0].isbn13 === "9781003003014", "a 5th edition announced in Crossref (2027) becomes the canon book's record: upcoming, not rejected without a cover");
@@ -250,7 +259,7 @@ ok(!by("Moonlight Screenplay Book") && /screenplay editions left out/.test(r.out
 const byw = by("Byways"), cin = by("The Cinematography of Roger Deakins");
 ok(byw && byw.matchedDops[0] === "Roger Deakins" && byw.authors[0] === "Roger A. Deakins" && cin && cin.matchedDops[0] === "Roger Deakins" && !by("Roger Deakins Coloring Book") && !by("Roger Deakins Fan Quiz") && !by("Analysis of the Cognitive Interview"), "author sweep: a distinctive name's book with a visual signal kept (any publisher); a namesake's unrelated book, spam out; a monograph about the DoP kept");
 ok(!by("Ledger Basics for Small Business") && !by("Biology Revision Guide") && by("Frames: A Life in Photographs") && by("Frames: A Life in Photographs").matchedDops[0] === "Ben Davis", "namesake guard: a common name needs a film or photography signal (a reputable publisher alone is not enough)");
-ok(gq.includes('inauthor:"Roger Deakins"') && gq.every((q) => !/subject:/.test(q)) && !gq.includes('intitle:"Ben Davis"'), "sweep queries: inauthor without subject; no intitle query for a common name");
+ok(gq.includes('inauthor:"Roger Deakins"') && gq.filter((q) => /inauthor:/.test(q)).every((q) => !/subject:/.test(q)) && !gq.includes('intitle:"Ben Davis"'), "sweep queries: inauthor without subject; no intitle query for a common name");
 ok(j.meta.dopBooksCount >= 4 && j.meta.rosterSize > 150 && j.meta.dopsScanned >= 2 && j.books.filter((b) => b.matchedDops.length).length === j.meta.dopBooksCount, "meta: DoP books, roster size, names scanned");
 ok(!j.books.some((b) => /presents a Roger Deakins picture/.test(b.title)) && by("Camera Notes") && !by("Fotografías: un homme à la caméra") && !by("Fishing Tales") && !by("Higher Biology Grade Booster") && by("Light and Shadow: Photographs") && by("Seaside Pictures") && !by("Deakins Coloring Book") && by("Light and Shadow: Photographs").matchedDops[0] === "Roger Deakins" && by("Light and Shadow: Photographs").isbn13 === null && src("open-library-dops").status === "ok", "Open Library author sweep: a translation is left out when an English work exists; a book needs a film or photography signal (a reputable publisher alone is not enough); spam out; no ISBN taken from a work");
 ok(by("Light and Shadow: Photographs").coverUrl === null && by("Seaside Pictures").coverUrl === null && /cover/.test(r.out), "covers: one image (same bytes) on two different books is dropped from both");
@@ -259,7 +268,7 @@ ok(by("Light and Shadow: Photographs").coverUrl === null && by("Seaside Pictures
   ok(v1 && v1.publishDate === "2002" && v1.sortDate === "2002-00-00" && v1.shelf === "backlist" && v1.contributorRole === "author" && v1.matchedDops[0] === "Vittorio Storaro" && v2 && v2.publishDate === "2003-06", "Wikidata: works as author, dates only to their precision (2002, 2003-06), volumes apart");
   ok(v5 && v5.shelf === "announced" && v5.publishDate === null && v5.sortDate === "9999-99-99", "Wikipedia bibliography: a forthcoming volume with no date or ISBN is announced (Coming Soon)");
   ok(cr && cr.catalog && cr.publisher === "Electa" && cr.publishDate === "2013" && !by("A talk at the festival") && !j.books.some((b) => b.title === "Q900003") && !j.books.some((b) => /Storaro: A Documentary/.test(b.title)), "Wikipedia bibliography: an exhibition catalogue with its publisher and year; items without an italic title, unlabelled Wikidata works and works that are not books (a film) left out");
-  ok(by("Storaro: Painting with Light") && by("Storaro: Painting with Light").contributorRole === "subject" && !by("Tax Law Basics") && by("Light Diaries"), "Open Library full-name search: a book about the DoP kept; a namesake's book without a film or photography signal left out (distinctive names too); the DoP's own book with no subjects from a reputable publisher kept");
+  ok(by("Storaro: Painting with Light") && by("Storaro: Painting with Light").contributorRole === "subject" && !by("Tax Law Basics") && !by("Light Diaries") && by("Night Pages"), "Open Library full-name search: a book about the DoP kept; a namesake's book without a film or photography signal left out (distinctive names too); a subject-less sole-author book kept only for a verified author (Deakins), not for other names");
   ok(src("wikidata-biblio").status === "ok" && j.meta.wikidataResolved === 1 && j.meta.announcedCount === 1, "meta: names identified on Wikidata, announced count");
 }
 const st = JSON.parse(fs.readFileSync(path.join(root, "data/books-state.json"), "utf8"));

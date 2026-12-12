@@ -24,8 +24,11 @@ permissions:
   actions: write # start the publish-only run of the gather workflow
   issues: write  # alert issue after two failed runs in a row
 
+# Its own queue (12 Dec 2026): in the "gazette" queue a books run (10–15 minutes) held the gather runs back, and the
+# publish-only run it started replaced the gather run waiting there (GitHub keeps one pending run per group and
+# cancels the older): no gathering from 00:32 to 03:32 UTC while books were re-run. The save waits for gather runs.
 concurrency:
-  group: gazette
+  group: books
   cancel-in-progress: false
 
 jobs:
@@ -61,14 +64,19 @@ jobs:
       - name: Validate
         if: steps.fresh.outputs.skip != '1'
         run: node scripts/validate-books.mjs data/books.json
-      - name: Save to the data branch
-        if: steps.fresh.outputs.skip != '1' && !inputs.dry_run
-        run: bash scripts/save-books.sh
-      - name: Publish (publish-only gather run)
+      - name: Wait until no gather run is in progress
         if: steps.fresh.outputs.skip != '1' && !inputs.dry_run
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/update.yml/dispatches" -f ref=main -f "inputs[mode]=publish" && echo "publish run started"
+        run: bash scripts/wait-gather.sh "${{ github.repository }}" update.yml
+      - name: Save to the data branch
+        if: steps.fresh.outputs.skip != '1' && !inputs.dry_run
+        run: bash scripts/save-books.sh
+      - name: Publish (a full gather run, unless one is already queued)
+        if: steps.fresh.outputs.skip != '1' && !inputs.dry_run
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/start-gather.sh "${{ github.repository }}"
       - name: Alert issue (opens after two failures in a row, closes after two green runs)
         if: always() && !inputs.dry_run
         env:

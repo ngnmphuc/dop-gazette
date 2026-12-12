@@ -1372,6 +1372,8 @@ const run = {
 const runs = [run, ...(await readJSON(path.join(FEED_DIR, "runs.json"), []))].slice(0, 120);
 
 index.updatedAt = NOW_ISO;
+// heartbeat: every clean run, with or without new stories (the page dates "Updated …" from the later of the two)
+index.lastCheckedAt = NOW_ISO;
 index.days = days;
 index.total = days.reduce((s, d) => s + d[1], 0);
 index.last = { at: NOW_ISO, added: items.length, req: stats.req, fail: stats.fail };

@@ -56,7 +56,7 @@ function renderTicker(){
 function renderChrome(){
   var now=new Date();
   $("uDate").textContent=fWd.format(now)+", "+fLong.format(now);
-  var lamp=$("lamp"),st=$("uState"),fu=D.fidx?ts(D.fidx.updatedAt):0,run=$("uRun");
+  var lamp=$("lamp"),st=$("uState"),fu=D.fidx?Math.max(ts(D.fidx.updatedAt)||0,ts(D.fidx.lastCheckedAt)||0):0,run=$("uRun");
   // Until the first answer: a short loading bar; then the real time of the last gather
   if(!loaded&&conn==="connecting"){$("uSig").hidden=true;return}
   $("uSig").hidden=false;

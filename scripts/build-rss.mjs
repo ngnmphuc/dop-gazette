@@ -2,6 +2,7 @@
 //   node scripts/build-rss.mjs <siteDir>     (reads <siteDir>/data/feed/latest.json, writes <siteDir>/feed.xml)
 // Up to 100 stories, newest first as on the Latest page; titles in English where a translation exists. Links go
 // to the original article (a Google News redirect goes to the story's page on the site instead).
+import { stripPublisher } from "./lib/dup-title.mjs";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -32,7 +33,7 @@ const item = (x) => {
   const desc = x.xe || x.x || "";
   return [
     "<item>",
-    `<title>${esc(x.te || x.t)}</title>`,
+    `<title>${esc(stripPublisher(x.te || x.t, x.s))}</title>`,
     `<link>${esc(link)}</link>`,
     `<guid isPermaLink="false">dop-gazette-${esc(x.id)}</guid>`,
     date(x.p || x.at) && `<pubDate>${date(x.p || x.at)}</pubDate>`,

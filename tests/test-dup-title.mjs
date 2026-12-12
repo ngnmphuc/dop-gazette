@@ -1,0 +1,60 @@
+// Same-source duplicates and publisher affixes (node tests/test-dup-title.mjs)
+// The page's copy (js/dedupe.js) must answer like scripts/lib/dup-title.mjs; build-indexes marks the copies.
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { execFileSync } from "node:child_process";
+import * as S from "../scripts/lib/dup-title.mjs";
+const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
+const P = await import("data:text/javascript;base64," + Buffer.from(fs.readFileSync(path.join(REPO, "js/dedupe.js"), "utf8")).toString("base64"));
+let fail = 0, n = 0;
+const ok = (c, what) => { n++; if (!c) { fail++; console.log("  FAIL " + what); } else console.log("  ok   " + what); };
+
+// (a) CNA: an article and its video report about Mark Lee Ping-bing in London (f800a74f6c0 / f4a0e522f3b)
+const cnaA = { id: "f800a74f6c0", t: "李屏賓赴倫敦台灣電影季 談成功關鍵是願意冒險、追求真實就能動人 【專訪】", u: "https://www.cna.com.tw/news/acul/202612090039.aspx", s: "中央社 CNA", d: "cna.com.tw", p: "2026-12-09T03:32:00Z", at: "2026-12-09T04:16:41Z", k: "Interview", m: "t", l: "zh", n: ["Ping Bin Lee"], sc: 8, i: "https://imgcdn.cna.com.tw/x.jpg" };
+const cnaB = { id: "f4a0e522f3b", t: "李屏賓倫敦談電影 成功關鍵在冒險", u: "https://www.cna.com.tw/video/news/4357814", s: "中央社 CNA", d: "cna.com.tw", p: "2026-12-09T08:54:51Z", at: "2026-12-11T07:02:10Z", k: "News", m: "t", l: "zh", n: ["Ping Bin Lee"], sc: 6, i: "https://img.youtube.com/vi/x/maxresdefault.jpg" };
+// (b) Cinematography World: a colon-prefix edit, the second copy through Google News
+const cwA = { id: "fd4f3830072", t: "Natural history’s next evolution: Blue-chip cinematography blended with landmark VFX", u: "https://www.cinematography.world/natural-historys-next-evolution/", s: "Cinematography World", d: "cinematography.world", p: "2026-12-11T13:08:14Z", at: "2026-12-11T13:32:12Z" };
+const cwB = { id: "f9bcc1cdf83", t: "Blue-chip cinematography blended with landmark VFX", u: "https://news.google.com/rss/articles/CBMitwFB", s: "Cinematography World", d: "cinematography.world", p: "2026-12-11T13:09:02Z", at: "2026-12-11T21:02:10Z" };
+for (const [name, M] of [["scripts/lib/dup-title.mjs", S], ["js/dedupe.js", P]]) {
+  ok(M.sameSourceDup(cnaA, cnaB), `${name}: CNA article + video report (CJK, same DoP, same outlet, 72 h) are one story`);
+  ok(!M.sameSourceDup(cnaA, { ...cnaB, d: "udn.com", s: "UDN" }), `${name}: another outlet is not a same-source copy`);
+  ok(!M.sameSourceDup(cnaA, { ...cnaB, p: "2026-12-20T08:00:00Z", at: "2026-12-20T08:00:00Z" }), `${name}: more than 72 hours apart is not a copy`);
+  ok(M.sameSourceDup(cwA, cwB), `${name}: "X: Y" / "Y" from the same outlet are one story`);
+  // (c) publisher affixes
+  ok(M.stripPublisher("The American Society of Cinematographers | Barco Unveils SP2K-E mFusion", "The ASC") === "Barco Unveils SP2K-E mFusion", `${name}: "The American Society of Cinematographers | …" stripped`);
+  ok(M.stripPublisher("Alec Baldwin on the Oscars - World of Reel", "World of Reel") === "Alec Baldwin on the Oscars", `${name}: "… - World of Reel" stripped`);
+  ok(M.stripPublisher("Inside the lighting of Hamnet | British Cinematographer", "British Cinematographer") === "Inside the lighting of Hamnet", `${name}: "… | British Cinematographer" stripped`);
+  ok(M.stripPublisher("Spider-Man - Into the Verse", "Variety") === "Spider-Man - Into the Verse" && M.stripPublisher("Cut to crew | When light tells the story", "Deccan Herald") === "Cut to crew | When light tells the story", `${name}: other segments kept`);
+  ok(M.stripPublisher("Variety | Review", "Variety") === "Variety | Review", `${name}: never down to a single word`);
+  // different stories from one outlet stay apart (seen on the archive, 12 Dec 2026)
+  const v = (id, t, h = 0) => ({ id, t, s: "Deadline", d: "deadline.com", p: new Date(Date.parse("2026-12-10T10:00:00Z") + h * 36e5).toISOString() });
+  ok(!M.sameSourceDup(v("a", "Sarah Pidgeon Joins Meryl Streep Netflix Series ‘The Corrections’"), v("b", "Ebon Moss-Bachrach Joins Meryl Streep Netflix Series ‘The Corrections’", 3)), `${name}: two castings in one series are two stories`);
+  ok(!M.sameSourceDup(v("a", "2027 Golden Globe Nomination Predictions – Motion Picture"), v("b", "2027 Golden Globe Nomination Predictions – Television", 1)), `${name}: Motion Picture / Television predictions apart`);
+  ok(!M.sameSourceDup(v("a", "Best Films of 2026: Editors’ Poll"), v("b", "Best Films of 2026: Individual Ballots", 1)), `${name}: year-end lists apart`);
+  ok(!M.sameSourceDup(v("a", "The Cinematography Podcast Episode 12: Lighting the Night"), v("b", "The Cinematography Podcast Episode 13: Lighting the Night", 24)), `${name}: different episode numbers apart`);
+  ok(!M.sameSourceDup({ ...v("a", "Łukasz Żal PSC wins ToruńCAMERIMAGE Golden Frog for Fatherland"), s: "British Cinematographer", d: "britishcinematographer.co.uk" }, { ...v("b", "Łukasz Żal PSC / Fatherland", 2), s: "British Cinematographer", d: "britishcinematographer.co.uk" }), `${name}: an interview headline is not the award news`);
+  ok(M.sameSourceDup(v("a", "Viola Davis Exits As Lead Of Paramount+ Series 'Ascent' (Exclusive)"), v("b", "Viola Davis Exits Paramount+ Series ‘Ascent’", 5)), `${name}: an edited headline (every word of the shorter in the longer) is one story`);
+}
+ok(S.richer(cwA, cwB) === cwA && S.richer(cwB, cwA) === cwA, "the direct publisher link wins over the Google News copy");
+ok(S.richer(cnaA, cnaB) === cnaA, "the article (richer record) wins over the video report");
+ok(P.dedupeSameSource([cnaB, cnaA, cwA, cwB]).map((x) => x.id).join() === "f800a74f6c0,fd4f3830072", "page safety net: one story per copy group, richer record kept");
+
+// build-indexes marks the copies over the archive (both days, outside latest.json too)
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "dup-"));
+fs.mkdirSync(path.join(tmp, "data/feed/days"), { recursive: true });
+fs.cpSync(path.join(REPO, "config"), path.join(tmp, "config"), { recursive: true });
+fs.copyFileSync(path.join(REPO, "data/watchlist.json"), path.join(tmp, "data/watchlist.json"));
+const tag = (x) => ({ ...x, k: x.k || "News", m: "t", l: x.l || "en", cv: 5, f: "Name: Ping Bin Lee (zh)", v: "gnews", n: x.n || ["Ping Bin Lee"] });
+fs.writeFileSync(path.join(tmp, "data/feed/days/2026-12-09.json"), JSON.stringify([tag(cnaA)]));
+fs.writeFileSync(path.join(tmp, "data/feed/days/2026-12-11.json"), JSON.stringify([tag(cnaB), tag({ ...cwA, n: ["Ping Bin Lee"], t: cwA.t + " with Mark Lee Ping-bing cinematography" }), tag({ ...cwB, n: ["Ping Bin Lee"], t: cwB.t + " with Mark Lee Ping-bing cinematography" })]));
+fs.writeFileSync(path.join(tmp, "data/feed/latest.json"), "[]");
+execFileSync(process.execPath, [path.join(REPO, "scripts/build-indexes.mjs"), "--full"], { env: { ...process.env, INDEX_ROOT: tmp }, encoding: "utf8" });
+const off = JSON.parse(fs.readFileSync(path.join(tmp, "data/feed/offfront.json"), "utf8"));
+ok(off.duplicates.f4a0e522f3b === "f800a74f6c0" && off.duplicateGroups.f800a74f6c0.includes("f4a0e522f3b"), "build-indexes: the CNA video report is marked a copy of the article, over day files outside latest.json");
+ok(off.duplicates.f9bcc1cdf83 === "fd4f3830072", "build-indexes: the Google News copy is marked a copy of the direct link");
+const once = fs.readFileSync(path.join(tmp, "data/feed/offfront.json"), "utf8");
+execFileSync(process.execPath, [path.join(REPO, "scripts/build-indexes.mjs"), "--full"], { env: { ...process.env, INDEX_ROOT: tmp }, encoding: "utf8" });
+ok(fs.readFileSync(path.join(tmp, "data/feed/offfront.json"), "utf8") === once, "build-indexes: the scrub is idempotent (a second run writes the same file)");
+console.log(fail ? `Dup-title test: ${fail} of ${n} failed` : `Dup-title test: all ${n} passed`);
+process.exit(fail ? 1 : 0);

@@ -3,6 +3,7 @@
 import { refresh, renderChrome, renderView } from "./router.js";
 import { wlNames } from "./watchlist.js";
 import { festList } from "./festivals.js";
+import { stripPublisher } from "./dedupe.js";
 var $=function(id){return document.getElementById(id)};
 var ALL="All",PAGE=40,POLL_MS=5*60000;
 var REPO="https://github.com/ngnmphuc/dop-gazette";
@@ -116,7 +117,8 @@ function cleanTitle(s){
   return o;
 }
 function fmtTag(x){var m=/\[(vid|video|video interview|watch|podcast|audio|audio interview|listen)\]/i.exec(x.te||x.t||"");return m?(/vid|watch/i.test(m[1])?"Video":"Audio"):""}
-function tt(x){return cleanTitle(x.te||x.t)}
+// the publisher's own name around a headline goes ("The American Society of Cinematographers | …", "… - Variety")
+function tt(x){return cleanTitle(stripPublisher(x.te||x.t,x.s))}
 // A snippet as shown. Video and podcast descriptions often turn into lists of links ("Everything F&R Online ::
 // https://… Support F&R Directly :: https://…"): the snippet stops before its first link, at the end of a sentence
 // (or is left out when nothing readable comes before it). The show's name repeated at its start goes too
@@ -184,7 +186,10 @@ var LS={},STALE={};
 // good copy in the service worker's data cache is used (STALE[p] = true, shown as "Offline copy") — the worker does
 // the same when it controls the page, this covers the first visit and a worker that has not taken over yet.
 var DATA_CACHE="dg-data-v4";
-function fetchData(p){return fetch("data/"+p+"?t="+Math.floor(Date.now()/60000),{cache:"no-store"}).then(function(r){if(!r.ok){var e=new Error("HTTP "+r.status);e.status=r.status;throw e}STALE[p]=r.headers.get("x-dg-cache")==="1";return r.json()})}
+// Refresh (header button): every file asked for in the next seconds gets a unique query, so neither the CDN, the
+// browser nor the service worker can answer with an older copy
+var forceT=0;
+function fetchData(p){return fetch("data/"+p+"?t="+(forceT&&Date.now()-forceT<20000?"f"+forceT:Math.floor(Date.now()/60000)),{cache:"no-store"}).then(function(r){if(!r.ok){var e=new Error("HTTP "+r.status);e.status=r.status;throw e}STALE[p]=r.headers.get("x-dg-cache")==="1";return r.json()})}
 function cachedData(p){
   if(!window.caches)return Promise.reject(new Error("no cache"));
   var url=new URL("data/"+p,location.href).href;
@@ -338,6 +343,16 @@ function applyUpdate(){
     });
   }).catch(function(){toast("Could not load the new stories. Try again in a moment.")});
 }
+// The header's Refresh: fetches the feed index past every cache now (also while a poll is running or the tab is
+// hidden), and applies newer data at once instead of offering it
+function forceRefresh(){
+  forceT=Date.now();polling=false;lastPoll=Date.now();
+  return fetchData("feed/index.json").then(function(fi){
+    conn="live";D.stale=!!STALE["feed/index.json"];hideLoadError();
+    if(!D.fidx||fi.updatedAt!==D.fidx.updatedAt||fi.lastCheckedAt!==D.fidx.lastCheckedAt){pendingIdx=fi;return applyUpdate()}
+    renderChrome();
+  },function(){conn="off";renderChrome()});
+}
 function poll(){
   if(polling||document.hidden||!loaded)return;
   polling=true;lastPoll=Date.now();
@@ -353,4 +368,4 @@ function poll(){
 // Owner-only parts live in <template class="admin-tpl"> and enter the page only in admin mode (not a security measure)
 function applyAdmin(){document.documentElement.classList.toggle("admin",G.admin);document.querySelectorAll("template.admin-tpl").forEach(function(t){var n=t.nextElementSibling,on=n&&n.classList.contains("admin-el");if(G.admin&&!on)t.after(t.content.cloneNode(true));else if(!G.admin&&on)n.remove()})}
 
-export { READ_KEY, readList, isRead, markRead, cleanTitle, fmtTag, utcStamp, loadFilmDay, filmDayLoading, CASTING, OFF_TOPIC, offTopic, SYND, isSynd, ensureFest, loadLive, LS, STALE, LOAD_NAME, loadErrHTML, retryLoad, loadFilm, $, ALL, PAGE, POLL_MS, REPO, CATS, PILLS, isPill, pillLabel, catHref, catCrumb, TECH_TAGS, TECH_LABEL, KIND_LABEL, KMAP, LANG, VIA, VIEWS, ADMIN_KEY, HOME_SVG, SEARCH_SVG, PLAY_SVG, D, ui, conn, loaded, seenF, fresh, dayPromises, toastTimer, lastPoll, polling, reduce, G, esc, safeUrl, norm, slug, ts, p2, hm, fWd, fDay, fDayY, fLong, fMon, dm, dmy, sameDay, when, ago, timeShort, dayKey, dayLabel, vnDayLabel, host, ft, byFt, nk, tt, tx, fhay, catLabel, catKind, inCat, kindTxt, catOfItem, plural, feedAll, findFeed, filmAll, applyFilm, wlFind, festFilms, toast, markFresh, getJSON, settle, applyFeed, scopeReq, logReq, ensureScopeData, ensureLogData, loadFest, homeBlocks, showLoadError, hideLoadError, loadAll, pendingIdx, offerUpdate, applyUpdate, poll, applyAdmin };
+export { forceRefresh, READ_KEY, readList, isRead, markRead, cleanTitle, fmtTag, utcStamp, loadFilmDay, filmDayLoading, CASTING, OFF_TOPIC, offTopic, SYND, isSynd, ensureFest, loadLive, LS, STALE, LOAD_NAME, loadErrHTML, retryLoad, loadFilm, $, ALL, PAGE, POLL_MS, REPO, CATS, PILLS, isPill, pillLabel, catHref, catCrumb, TECH_TAGS, TECH_LABEL, KIND_LABEL, KMAP, LANG, VIA, VIEWS, ADMIN_KEY, HOME_SVG, SEARCH_SVG, PLAY_SVG, D, ui, conn, loaded, seenF, fresh, dayPromises, toastTimer, lastPoll, polling, reduce, G, esc, safeUrl, norm, slug, ts, p2, hm, fWd, fDay, fDayY, fLong, fMon, dm, dmy, sameDay, when, ago, timeShort, dayKey, dayLabel, vnDayLabel, host, ft, byFt, nk, tt, tx, fhay, catLabel, catKind, inCat, kindTxt, catOfItem, plural, feedAll, findFeed, filmAll, applyFilm, wlFind, festFilms, toast, markFresh, getJSON, settle, applyFeed, scopeReq, logReq, ensureScopeData, ensureLogData, loadFest, homeBlocks, showLoadError, hideLoadError, loadAll, pendingIdx, offerUpdate, applyUpdate, poll, applyAdmin };

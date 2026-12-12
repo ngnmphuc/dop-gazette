@@ -273,7 +273,7 @@ const TECH_DEF = {
     weak: ["grading", "luts", "film grain", "grain structure", "film look", "dailies", "color space", "colour space", "wide gamut", "rec.2020", "rec 2020", "rec.709", "rec 709", "look development", "on-set color"],
   },
   film: {
-    strong: ["film stock", "film stocks", "kodak vision3", "vision3", "vision 3", "500t", "250d", "200t", "kodak 5219", "kodak 5207", "kodak 5213", "kodak 5203", "eastman double-x", "double-x", "ektachrome", "fujifilm eterna", "shot on film", "shooting on film", "shot on 35mm", "shot on 16mm", "shot on 65mm", "super 16", "super16", "super 8", "super8", "celluloid", "film negative", "film lab", "fotokem", "cinelab", "photochemical", "bleach bypass", "push processing", "pushed two stops", "vistavision", "ultra panavision 70", "kodak motion picture", "kodak film"],
+    strong: ["film stock", "film stocks", "kodak vision3", "vision3", "vision 3", "500t", "250d", "200t", "kodak 5219", "kodak 5207", "kodak 5213", "kodak 5203", "eastman double-x", "double-x", "ektachrome", "fujifilm eterna", "shot on film", "shooting on film", "shot on 35mm", "shot on 16mm", "shot on 65mm", "super 16", "super16", "super 8", "super8", "shot on celluloid", "on celluloid", "celluloid film", "celluloid prints", "film negative", "film lab", "fotokem", "cinelab", "photochemical", "bleach bypass", "push processing", "pushed two stops", "vistavision", "ultra panavision 70", "kodak motion picture", "kodak film"],
     weak: ["kodak", "35mm", "16mm", "65mm", "70mm", "8mm", "film scan", "negative scan", "aspect ratio", "academy ratio", "2.39:1", "1.85:1", "1.33:1", "1.66:1", "black-and-white", "black and white", "monochrome", "4:3"],
   },
   grip: {
@@ -355,7 +355,7 @@ export const RESEARCH_TOPICS = [
     W("anamorphics?|spherical lens(?:es)?|cooke(?: s[478]i?| anamorphic| panchro)?|master primes?|signature primes?|supreme primes?|ultra primes?|atlas orion|panavision (?:c-series|e-series|g-series|primo)|primo 70|leitz (?:primes|elsie|summilux)|zeiss (?:supreme|ultra|master|super speed)s?|super speeds?|canon k-?35|kowa|lomo|hawk v-lite|diopters?|split diopter|focal lengths?|vintage glass|vintage lenses|rehoused lenses|zoom lens(?:es)?|prime lens(?:es)?|wide-angle lens|telephoto|macro lens|tilt-shift|lens choice|lens package|lensing|bokeh|focus pull(?:er|ing)?|1st ac|first ac"),
     W("lens(?:es)?|primes|zooms?|glass")],
   ["film-stock", "Film Stock",
-    W("film stocks?|kodak vision ?3|vision ?3|kodak (?:5219|5207|5213|5203|5222|500t|250d|200t|50d|ektachrome|double-x|tri-x)|5219|5207|5213|5203|500t|250d|ektachrome|double-x|fujifilm eterna|orwo|celluloid|photochemical|shot on (?:35|16|65|70) ?mm|shot on film|on 35 ?mm|on 16 ?mm|super ?16|super ?8|super ?35|35 ?mm film|16 ?mm film|65 ?mm film|70 ?mm (?:film|print)|film negative|negative stock|reversal (?:film|stock)|release prints?|answer print|film lab(?:oratory)?|fotokem|kodak"),
+    W("film stocks?|kodak vision ?3|vision ?3|kodak (?:5219|5207|5213|5203|5222|500t|250d|200t|50d|ektachrome|double-x|tri-x)|5219|5207|5213|5203|500t|250d|ektachrome|double-x|fujifilm eterna|orwo|(?:shot |shooting |filmed |on )celluloid|celluloid (?:film|stock|prints?|projection|negative)|photochemical|shot on (?:35|16|65|70) ?mm|shot on film|on 35 ?mm|on 16 ?mm|super ?16|super ?8|super ?35|35 ?mm film|16 ?mm film|65 ?mm film|70 ?mm (?:film|print)|film negative|negative stock|reversal (?:film|stock)|release prints?|answer print|film lab(?:oratory)?|fotokem|kodak"),
     W("35 ?mm|16 ?mm|70 ?mm|film grain|grain|print|negative")],
   ["digital-format", "Digital Format",
     W("arriraw|x-ocn|prores(?: raw| 4444| 422)?|redcode(?: raw)?|blackmagic raw|braw|cinema dng|log ?c ?[34]?|s-log ?3|slog3|s-gamut ?3?|open gate|full[- ]frame sensor|large[- ]format sensor|super 35 sensor|vistavision sensor|sensor size|dynamic range|dual (?:native|base) iso|native iso|bit depth|10-bit|12-bit|16-bit|4:4:4|4:2:2|hdr grade|dolby vision|codec|recording format|frame rates?|high frame rate|hfr|48 ?fps|120 ?fps|resolution of \\d+k"),
@@ -459,6 +459,9 @@ function socialPrompt(title, names) {
   if (/["“‘'][^"”’']{2,}["”’']/.test(t) && !/\b(what's|whats|what is|which|who)\b/i.test(t.split(/["“‘']/)[0] || "")) return false; // names a film
   return !CINE_SIGNAL.test(t);
 }
+// Film festivals by name (config/festivals.json: Camerimage, Berlinale, Sundance… have no "film" in the name)
+const FEST_NAMES = (() => { try { const c = JSON.parse(fsSync.readFileSync(pathMod.join(pathMod.dirname(fileURLToPath(import.meta.url)), "..", "..", "config", "festivals.json"), "utf8")); return [...(c.festivals || []), ...(c.ceremonies || [])].flatMap((f) => [f.name, f.short]).filter((n) => n && n.length >= 3).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")); } catch { return []; } })();
+const FILM_FEST = new RegExp("\\b(films?|cinema\\w*|cin[eé]\\w*|movies?|screen\\w*|documentar\\w*|shorts?|animat\\w*|directors?|premieres?|cinematograph\\w*|camera\\w*|\\w*camerimage|berlinale|tiff|sxsw|idfa|iffr|docfest|cph:dox|hot docs|raindance|annecy|sitges|karlovy vary" + (FEST_NAMES.length ? "|" + FEST_NAMES.join("|") : "") + ")\\b", "i");
 /** story: { title, desc, trust ("core" | "craft" | "tech" | "film" | "" for searches), names: [watchlist DoPs], tags: [gear tags] } */
 export function screen(story) {
   const title = String(story.title || ""), lede = String(story.desc || "").slice(0, 320), trust = story.trust || "";
@@ -478,6 +481,9 @@ export function screen(story) {
   }
   if (socialPrompt(title, names)) return { ok: false, why: "social prompt" };
   if (trust === "core") return { ok: true, why: "cinematography outlet" };
+  // A festival that is not a film festival (12 Dec 2026: "WOW – Women of the World announces further line-up for
+  // 2027 London festival" from a craft outlet): no film word, no film festival's name, no tracked cinematographer
+  if (/\bfestivals?\b/i.test(title) && !core && !names.length && !FILM_FEST.test(title + " " + lede)) return { ok: false, why: "non-film festival" };
   if (trust === "craft") return { ok: true, why: "craft outlet" };
   // Another craft as the subject ("'Club Kid' Producer Alex Coco on … Shooting on Film", "Editor X on …",
   // "Composer Y Talks …"): the film press story of that craft, even when it mentions shooting on film, unless the
@@ -497,7 +503,9 @@ export function screen(story) {
 // global game / still-photo exclusions before trusted-source handling; the translation is also judged as a
 // cinematography signal when the original headline has no signal.
 export function screenStored(x, trust) {
-  const base = { trust: trust ?? trustOf(x), names: x.n || [], tags: x.tg || [] };
+  // the stored film-stock tag is not trusted (screen recomputes tags from the text): an older rule took "celluloid" in
+  // "one of the biggest robberies in celluloid history" for film stock
+  const base = { trust: trust ?? trustOf(x), names: x.n || [], tags: (x.tg || []).filter((t) => t !== "film") };
   // The gather-time gate runs before translation. On archive/index rebuilds, apply the same global exclusions to
   // the translated headline too, including stories from trusted core/craft sources.
   const titles = [x.t || "", x.te || ""].filter(Boolean).join(" ");

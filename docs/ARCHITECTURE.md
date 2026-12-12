@@ -216,3 +216,16 @@ Gộp: phim theo tconst rồi tên chuẩn hoá (bỏ dấu, mạo từ đầu) 
 
 Kỳ không có ngày (BIFA 2026: infobox Wikipedia trống) từng rơi xuống cuối Line-ups. Giờ `festivals.mjs` lấy `dates[năm]` trong cấu hình khi Wikipedia không có ngày, và trang lấy `upcoming[].from` khi dữ liệu cũ còn thiếu. Hàng Live now ở trên Line-ups gồm kỳ đang diễn ra và lễ đang có kết quả live; smoke kiểm tra mọi thẻ Line-ups có ngày và các kỳ đã xong xếp mới nhất trước.
 
+
+
+## Sự cố 12/12/2026: không gom tin 00:32–03:32 UTC
+
+- **Triệu chứng:** site vẫn deploy (push, publish) nhưng "Updated" đứng ở 00:32 UTC (07:32 giờ VN). `feed/runs.json`: lượt gom 00:32 rồi 03:32, không có gì ở giữa.
+- **Nguyên nhân:** `update-books.yml` ở hàng đợi `gazette` (cùng lượt gom), mỗi lượt Books 10–15 phút, cuối lượt kích hoạt `update.yml` `mode=publish`. GitHub giữ tối đa một lượt chờ mỗi hàng đợi và huỷ lượt chờ cũ hơn: các lượt gom do keepalive/lịch tạo lúc 01:32, 02:02, 02:32, 03:02 bị lượt publish-only (không gom) thay chỗ ("cancelled"), trong lúc Books được chạy lại nhiều lần.
+- **Sửa:** Books hàng đợi riêng `books`; trước khi lưu chờ không còn lượt gom (`scripts/wait-gather.sh`, như DoP profiles); sau khi lưu, `scripts/start-gather.sh` kích hoạt lượt **full** (cũng publish) chỉ khi chưa có lượt gom đang chờ. DoP profiles cũng dùng `start-gather.sh`.
+- **Độ tươi:** `feed/index.json` `lastCheckedAt` (mỗi lượt sạch); header dùng max(`updatedAt`, `lastCheckedAt`). Refresh: `forceRefresh` bỏ qua CDN/trình duyệt/SW bằng query duy nhất + `no-store`, áp ngay.
+
+## Trùng tin cùng nguồn (12/12/2026)
+
+- `#dop-ping-bin-lee`: `f800a74f6c0` (bài phỏng vấn CNA, `/news/acul/202612090039.aspx`, 03:32 UTC 9/12, tìm theo ngôn ngữ zh-TW) và `f4a0e522f3b` (video CNA, `/video/news/4357814`, 08:54 UTC 9/12, gom 11/12 qua tìm theo tên DoP): hai URL khác nhau nên hai mã; tiêu đề khác chữ (cặp ký tự trùng 62 %, dưới ngưỡng 72 % của `cluster.mjs`), `cluster.mjs` chặn cặp cùng nguồn khi Jaccard < 0,88, và trang (`collapse`) bỏ qua nhóm chỉ có một nguồn. Cinematography World: bản Google News "Blue-chip cinematography…" của bài "Natural history’s next evolution: Blue-chip…".
+- `scripts/lib/dup-title.mjs` + quét toàn Archive trong `build-indexes.mjs` (mục CLAUDE.md). Trên dữ liệu 12/12: 60 cặp, 43 bản sao được đánh dấu (ngoài 112 bản trùng khác nguồn đã có). Ngưỡng 0,75 (containment) của đặc tả đánh dấu 125 bản, nhiều cặp sai ("Sarah Pidgeon Joins…" / "Ebon Moss-Bachrach Joins…", dự đoán Motion Picture / Television, Winners / Nominations) nên dùng containment 1,0 hoặc Jaccard 0,85.

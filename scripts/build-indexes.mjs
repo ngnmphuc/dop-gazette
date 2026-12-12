@@ -16,6 +16,7 @@ import { researchTags, relevanceOf, sourceIndex, tierOf, confidenceOf, REVIEW_BE
 import { loadOverrides, overrideOf, applyOverride } from "./lib/overrides.mjs";
 import { screenStored, syndicated, filmGate } from "./lib/classify.mjs";
 import { clusterStories } from "./lib/cluster.mjs";
+import { sameSourceDup, sourceKey, richer } from "./lib/dup-title.mjs";
 
 // INDEX_ROOT: another copy of the repository (tests)
 const ROOT = process.env.INDEX_ROOT ? path.resolve(process.env.INDEX_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -73,8 +74,58 @@ export async function buildIndexes({ full = false } = {}) {
     duplicateGroups[rep.id] = members;
     for (const id of members) duplicateOf[id] = rep.id;
   }
+  // Same-source duplicates over the whole archive, both streams (12 Dec 2026): an outlet that publishes one story
+  // twice within 72 hours (an article and its video report, a headline edited after publication, a Google News copy
+  // of a direct link). The copies stay in the day files and in Search's archive; they are marked as duplicates of the
+  // richer record (offfront.json), so the page shows one. A copy already in a cross-outlet group joins that group.
+  const ssCount = await (async () => {
+    const all = new Map();
+    for (const x of recentStories) all.set(x.id, x);
+    for (const dir of [path.join(FEED, "days"), path.join(ROOT, "data", "film", "days")]) {
+      let files = []; try { files = (await fs.readdir(dir)).filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)); } catch {}
+      const film = dir.includes(path.join("data", "film"));
+      // only stories the page shows (the same gates as above): a hidden database page has no copy to hide
+      for (const f of files) for (const x of await readArray(path.join(dir, f))) if (x && typeof x.id === "string" && !all.has(x.id) && !x.hid && !synd(x) && (film ? filmGate(x).ok : screenStored(x).ok)) all.set(x.id, x);
+    }
+    const bySrc = new Map();
+    for (const x of all.values()) { const k = sourceKey(x); if (!k) continue; if (!bySrc.has(k)) bySrc.set(k, []); bySrc.get(k).push(x); }
+    const t = (x) => Date.parse(x.p || x.at || "") || 0;
+    // star groups, not chains: a copy joins a group only when it matches the group's representative itself
+    // (with a union of pairs, "Best Films of 2026" tied an editors' poll, individual ballots and a podcast together)
+    const repOf = new Map(), members = new Map();
+    let pairs = 0;
+    for (const L of bySrc.values()) {
+      if (L.length < 2) continue;
+      L.sort((a, b) => t(a) - t(b));
+      for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length && t(L[j]) - t(L[i]) <= 72 * 36e5 + 864e5; j++) {
+        const x = L[i], y = L[j];
+        if (repOf.has(y.id)) continue;
+        const r = repOf.get(x.id) ? all.get(repOf.get(x.id)) : x;
+        if (!sameSourceDup(r, y)) continue;
+        pairs++;
+        const R = richer(r, y), C = R === r ? y : r;
+        const list = [...(members.get(r.id) || [r]), y].filter((m) => m.id !== R.id);
+        members.delete(r.id); members.set(R.id, [R, ...list]);
+        for (const m of [R, ...list]) repOf.set(m.id, R.id);
+        repOf.delete(R.id);
+        void C;
+      }
+    }
+    let marked = 0;
+    for (const G of members.values()) {
+      const ids = [...new Set(G.map((x) => x.id))];
+      if (ids.length < 2) continue;
+      // an existing cross-outlet group's representative wins; otherwise the richer record
+      const existing = ids.map((id) => duplicateOf[id] || (duplicateGroups[id] ? id : "")).find(Boolean);
+      const rep = existing || G.reduce((a, b) => richer(a, b)).id;
+      if (!duplicateGroups[rep]) duplicateGroups[rep] = [];
+      for (const id of ids) if (id !== rep && duplicateOf[id] !== rep) { duplicateOf[id] = rep; if (!duplicateGroups[rep].includes(id)) duplicateGroups[rep].push(id); marked++; }
+    }
+    return { pairs, marked };
+  })();
+  if (ssCount.marked) console.log(`same-source duplicates: ${ssCount.pairs} pairs, ${ssCount.marked} copies marked`);
   const filterText = await fs.readFile(path.join(ROOT, "config", "filter-rules.json"), "utf8").catch(() => "{}");
-  const ruleKey = sha([cfgText, filterText, await fs.readFile(path.join(ROOT, "config", "overrides.json"), "utf8").catch(() => ""), ...(await Promise.all(["build-indexes.mjs", "lib/taxonomy.mjs", "lib/classify.mjs", "lib/cluster.mjs", "lib/util.mjs", "lib/overrides.mjs"].map((f) => fs.readFile(path.join(here, f), "utf8").catch(() => ""))))].join("\u0000"));
+  const ruleKey = sha([cfgText, filterText, await fs.readFile(path.join(ROOT, "config", "overrides.json"), "utf8").catch(() => ""), ...(await Promise.all(["build-indexes.mjs", "lib/taxonomy.mjs", "lib/classify.mjs", "lib/cluster.mjs", "lib/util.mjs", "lib/overrides.mjs", "lib/dup-title.mjs"].map((f) => fs.readFile(path.join(here, f), "utf8").catch(() => ""))))].join("\u0000"));
   const CACHE = path.join(FEED, "index-cache.json");
   let cache = full ? null : JSON.parse(await fs.readFile(CACHE, "utf8").catch(() => "null"));
   if (!cache || cache.v !== 1 || cache.key !== ruleKey) cache = { v: 1, key: ruleKey, months: {} };

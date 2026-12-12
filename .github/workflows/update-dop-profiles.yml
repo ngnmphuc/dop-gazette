@@ -95,10 +95,10 @@ jobs:
           echo "::warning::gather runs kept going for 40 minutes; saving with the lease anyway"
       - name: Save to the data branch
         run: bash scripts/save-data-files.sh dop-profiles data/dop-profiles.json data/dop-profiles-state.json
-      - name: Publish (publish-only gather run)
+      - name: Publish (a full gather run, unless one is already queued)
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/update.yml/dispatches" -f ref=main -f "inputs[mode]=publish" && echo "publish run started"
+        run: bash scripts/start-gather.sh "${{ github.repository }}"
 
   alert:
     needs: [fetch, save]

@@ -46,7 +46,7 @@ async function get(url, { json = false, timeout = 20000, head = false, tries = 2
     const more = i < tries - 1;
     try {
       const r = await fetch(url, { method: head ? "HEAD" : "GET", headers: { "User-Agent": ua, Accept: json ? "application/json" : "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", "Accept-Language": "en-GB,en;q=0.9" }, redirect: "follow", signal: AbortSignal.timeout(timeout) });
-      if (r.status === 429 || r.status >= 500) { last = new Error("HTTP " + r.status); last.status = r.status; const ra = +r.headers.get("retry-after"); if (more) { await sleep(ra > 0 && ra <= 20 ? ra * 1000 : BACKOFF * 2 ** i); continue; } throw last; }
+      if (r.status === 429 || r.status >= 500) { last = new Error("HTTP " + r.status); last.status = r.status; const ra = +r.headers.get("retry-after"); if (more) { await sleep(ra > 0 && ra <= 20 ? ra * 1000 : BACKOFF * 2 ** i); continue; } try { const m = /"message":\s*"([^"]{0,200})/.exec(await r.text()); if (m) last.message += ": " + m[1]; } catch {} throw last; }
       if (!r.ok) { let why = ""; if (r.status === 400) { try { why = ": " + (await r.text()).replace(/\s+/g, " ").slice(0, 160); } catch {} } const e = new Error("HTTP " + r.status + why); e.status = r.status; throw e; }
       if (head) return true;
       return json ? await r.json() : await r.text();
@@ -134,6 +134,9 @@ const PUBLISHERS = [
   { id: "mwp", name: "Michael Wiese Productions", url: "https://mwp.com/shop/", feed: "https://mwp.com/shop/feed/", re: /mwp\.com\/product\/[^/]+\/?$/, publisher: "Michael Wiese Productions", topics: [], max: 30, pages: true },
   { id: "taschen", name: "Taschen (Film)", url: "https://www.taschen.com/en/books/film/", re: /taschen\.com\/en\/books\/film\/\d+\/[^/]+\/?$/, publisher: "Taschen", topics: [], max: 30, pages: true },
 ];
+const LITERARY = /\b(novels?|poems?|poetry|short stories|writer['’]s work|collected (poems|writings|works)|members edition|modern classic|signed and numbered)\b/i;
+const SCREEN_WORD = /\b(films?|cinema|cinematic|movies?|hollywood|directors?|filmmak\w*|screen\w*|television|tv|series|documentar\w*|editing|oscars?)\b/i;
+function literary(b) { const t = [b.title, b.subtitle, b.description].filter(Boolean).join(" "); return LITERARY.test(t) && !SCREEN_WORD.test(t); }
 async function publisher(s) {
   const out = [];
   try {
@@ -151,6 +154,9 @@ async function publisher(s) {
         const page = await get(base(s.id, u));
         if (s.mustHave && !s.mustHave.test(page)) { skipped++; dbg(s.id, "not in the film category:", u); continue; }
         const b = fromProductPage(page, u, { source: s.id, publisher: s.publisher, topics: s.topics });
+        // a publisher's film shelf also holds novels and poetry tied to a film or a film person (Faber, 12 Dec 2026:
+        // "The Collected Harauld Hughes", "Normal People (Members Edition)"): left out unless a screen word says otherwise
+        if (b && literary(b)) { skipped++; dbg(s.id, "literary, not a film book:", b.title); continue; }
         if (b) out.push(b);
       } catch (e) { fail++; dbg(s.id, u, e.message); if (fail >= 4 && fail > out.length) break; }
     }
@@ -161,10 +167,11 @@ async function publisher(s) {
 
 // ---------- Layer 2: Google Books ----------
 let gCalls = 0, gFail = 0, gLast = "";
+const GB_GAP = +(process.env.BOOKS_GB_GAP_MS || 350); // polite pacing between Google Books requests
 async function google(q, max = 20) {
   if (!KEY) return null;
   if (gFail >= 3) return null; // quota or key problem: stop asking for this run
-  await sleep(220); gCalls++;
+  await sleep(GB_GAP); gCalls++;
   try {
     const j = await get(`${base("google-books", "https://www.googleapis.com")}/books/v1/volumes?q=${encodeURIComponent(q)}&orderBy=newest&showPreorders=true&printType=books&maxResults=${max}&key=${encodeURIComponent(KEY)}`, { json: true, timeout: 15000, tries: 3 });
     return (j.items || []).map(fromGoogle).filter(Boolean);
@@ -172,11 +179,30 @@ async function google(q, max = 20) {
 }
 async function googleOne(q, max = 10) {
   if (!KEY || gFail >= 3) return null;
-  await sleep(220); gCalls++;
+  await sleep(GB_GAP); gCalls++;
   try { const j = await get(`${base("google-books", "https://www.googleapis.com")}/books/v1/volumes?q=${encodeURIComponent(q)}&printType=books&maxResults=${max}&key=${encodeURIComponent(KEY)}`, { json: true, timeout: 15000, tries: 3 }); return (j.items || []).map(fromGoogle).filter(Boolean); }
   catch (e) { gFail++; gLast = e.message; return null; }
 }
 const FILMISH = /cinematograph|film|cinema|movie|director|screen|camera|lighting|lens|hollywood|documentar/i;
+// First call on the day's quota (12 Dec 2026): forthcoming and new craft editions (pre-orders included), from the
+// trusted publishers, before discovery and the author sweeps spend it
+const GB_FORTHCOMING = ["intitle:cinematography", "intitle:cinematographer", "intitle:filmmaking", "subject:cinematography", "intitle:lighting film", "intitle:cinematography edition"];
+async function googleForthcoming() {
+  if (!KEY) return [];
+  const out = []; const before = gCalls;
+  for (const q of GB_FORTHCOMING) {
+    const L = await google(q, 40);
+    if (!L) continue;
+    for (const b of L) {
+      if (!(b.authors || []).length || !(trusted(b.publisher) || whitelisted(b.publisher)) || !craftBook(b) || lowContent(b) || isScreenplay(b)) continue;
+      // forthcoming, or out within the last twelve months
+      if (!b.publishDate || b.publishDate.slice(0, 7) < String(+today.slice(0, 4) - 1) + today.slice(4, 7)) continue;
+      b.sources = ["google-books"]; out.push(b);
+    }
+  }
+  status("google-books-forthcoming", "Google Books (forthcoming and new craft editions)", gFail && !out.length ? "error" : gFail ? "degraded" : "ok", out.length, `${gCalls - before} requests${gFail ? `, failed: ${gLast}` : ""}`);
+  return out;
+}
 async function googleDiscovery() {
   if (!KEY) { status("google-books", "Google Books (discovery)", "error", 0, "no API key (secret GOOGLE_BOOKS_KEY)"); return []; }
   const out = [];
@@ -250,7 +276,7 @@ async function crossrefLayer() {
 
 // ---------- enrichment helpers: Apple Books, Open Library covers ----------
 // Apple's iTunes Search API (no key): an eBook record of the same title and author gives a 600 px cover
-const APPLE_MAX = +(process.env.BOOKS_APPLE_MAX || 120);
+const APPLE_MAX = +(process.env.BOOKS_APPLE_MAX || 240);
 let aCalls = 0, aFail = 0, aHits = 0;
 const shortTitle = (t) => stripDiacritics(String(t || "").replace(/[:(].*$|\s+[–—-]\s.*$/, "")).trim();
 async function appleCover(b) {
@@ -281,6 +307,21 @@ async function olCoverByIsbn(isbns) {
     } catch (e) { dbg("ol cover", x, e.message); }
   }
   return null;
+}
+
+let olsCalls = 0, olsHits = 0, olsFail = 0;
+const OLS_MAX = +(process.env.BOOKS_OLSEARCH_MAX || 200);
+async function olCoverBySearch(b) {
+  const sur = surname((b.authors || [])[0] || "");
+  if (!b.title || !sur || olsCalls >= OLS_MAX || olsFail >= 5) return null;
+  await sleep(+(process.env.BOOKS_OLSEARCH_GAP_MS || 1000)); olsCalls++;
+  try {
+    const j = await get(`${base("open-library", "https://openlibrary.org")}/search.json?${new URLSearchParams({ title: shortTitle(b.title), author: stripDiacritics(sur), limit: "5", fields: "key,title,author_name,cover_i" })}`, { json: true, timeout: 20000 });
+    const d = (j.docs || []).find((x) => x.cover_i && sameBook(b, { title: x.title, authors: x.author_name || [] }));
+    if (!d) return null;
+    olsHits++;
+    return `https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg`;
+  } catch (e) { olsFail++; dbg("ol cover search", b.title, e.message); return null; }
 }
 
 // ---------- Layer 2b: Google Books author sweep (cinematographer roster) ----------
@@ -426,9 +467,13 @@ async function sparql(q) { await sleep(1200); return get(`${base("wikidata", SPA
 // Time budget of the bibliography layer: what is not done in time waits for the next run (state.bib)
 const BIBLIO_MS = +(process.env.BOOKS_BIBLIO_MS || 9 * 60000);
 async function wiki(params) { await sleep(400); return get(`${base("wikipedia", WIKI)}?${new URLSearchParams({ format: "json", formatversion: "2", ...params })}`, { json: true, timeout: 20000 }); }
+// Sole-author books without any subject are kept only for cinematographers whose own book of that kind was checked
+// (Roger Deakins, "Reflections", Grand Central 2025: https://openlibrary.org/works/OL44582298W). A wider rule ("any
+// distinctive name, reputable publisher") kept novels of namesakes (a Faber novelist Sean O'Reilly, 12 Dec 2026).
+const VERIFIED_SOLE_AUTHORS = new Set(["roger deakins"]);
 function olcOk(d, b) {
   if (FILM_SIGNAL.test([b.title, b.subtitle, (b.categories || []).join(" ")].join(" "))) return true;
-  return !d.common && !(b.categories || []).length && !!b.publisher && reputable(b.publisher) && (b.authors || []).length === 1 && !!dopOfAuthor([d], b.authors[0]);
+  return VERIFIED_SOLE_AUTHORS.has(norm(d.name)) && !(b.categories || []).length && !!b.publisher && reputable(b.publisher) && (b.authors || []).length === 1 && !!dopOfAuthor([d], b.authors[0]);
 }
 async function biblioLayer(roster, state) {
   const out = [], t0 = Date.now(), late = () => Date.now() - t0 > BIBLIO_MS; state.qid = state.qid || {}; state.bib = state.bib || {};
@@ -579,7 +624,7 @@ async function checkCovers(books) {
 }
 
 // ---------- run ----------
-log(`Books ${new Date(NOW).toISOString()} (today ${today}, Google Books ${KEY ? "with key" : "without key"})`);
+log(`Books ${new Date(NOW).toISOString()} (today ${today}; Google Books hasKey: ${!!KEY})`);
 const prev = rd(OUT, null);
 // Verified fields of an earlier run are reused only from a file of this cache version (2: no ISBN from an Open
 // Library work search, covers checked)
@@ -595,6 +640,7 @@ let raw = [];
 for (const s of SHOPIFY) raw.push(...(await shopify(s)));
 raw.push(...(await damiani(roster)));
 for (const s of PUBLISHERS) raw.push(...(await publisher(s)));
+raw.push(...(await googleForthcoming()));
 raw.push(...(await googleDiscovery()));
 raw.push(...(await crossrefLayer()));
 const sweep = await authorSweep(roster, state);
@@ -686,8 +732,12 @@ for (const b of raw.filter((x) => !x.coverUrl && x.title).sort((x, y) => yr(y).l
   const a = await appleCover(b);
   if (a) { b.coverUrl = a; b.sources = [...new Set([...(b.sources || []), "apple-books"])]; continue; }
   const o = isbnsOf(b).length ? await olCoverByIsbn(isbnsOf(b)) : null;
-  if (o) b.coverUrl = o;
+  if (o) { b.coverUrl = o; continue; }
+  // an eBook-only ISBN has no cover anywhere: Open Library's search by title and author (strict match, its cover_i)
+  const s2 = await olCoverBySearch(b);
+  if (s2) b.coverUrl = s2;
 }
+status("open-library-cover-search", "Open Library (covers by title + author)", olsFail && !olsHits ? "error" : "ok", olsHits, `${olsCalls} searches${olsFail ? `, ${olsFail} failed` : ""}`);
 status("apple-books", "Apple Books (covers)", aFail && !aHits ? "error" : aFail ? "degraded" : "ok", aHits, `${coverWant} books without a cover; ${aCalls} searches${aFail ? `, ${aFail} failed` : ""}`);
 status("open-library-covers", "Open Library (covers by ISBN)", "ok", olcHits, `${olcCalls} ISBNs tried`);
 status("open-library", "Open Library", ol.fail && !olHits ? "error" : ol.fail || olSearchFail ? "degraded" : "ok", olHits + olSearch, `${isbns.length} ISBNs looked up, ${olHits} found; ${olSearch} canon searches${olSearchFail ? `, ${olSearchFail} failed` : ""}`);
@@ -704,6 +754,15 @@ for (const dir of ["data/feed/days", "data/film/days"]) {
   let files = []; try { files = fs.readdirSync(path.join(ROOT, dir)).filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)); } catch {}
   for (const f of files) for (const x of rd(path.join(ROOT, dir, f), [])) if (x && x.t && x.u) stories.push({ t: x.te || x.t, x: x.xe || x.x || "", s: x.s, u: x.u, p: x.p || x.at });
 }
+// No day files here (a run outside the workflow, or the data branch could not be read): the live site's latest
+// stories of both streams instead
+let pressFrom = stories.length ? "archive" : "";
+if (!stories.length) {
+  for (const f of ["data/feed/latest.json", "data/film/latest.json"]) {
+    try { const L = await get(base("site", "https://ngnmphuc.github.io/dop-gazette/") + f, { json: true, timeout: 20000 }); for (const x of Array.isArray(L) ? L : []) if (x && x.t && x.u) stories.push({ t: x.te || x.t, x: x.xe || x.x || "", s: x.s, u: x.u, p: x.p || x.at }); pressFrom = "live site"; } catch (e) { dbg("press fallback", f, e.message); }
+  }
+}
+log(`  in the press: ${stories.length} stories read (${pressFrom || "none"})`);
 // News radar: stories naming a cinematographer of the roster with a book announcement (for the owner to look at;
 // nothing becomes a book from a headline alone)
 const radar = bookRadar(stories.filter((x) => Date.parse(x.p || 0) > NOW - 60 * 864e5), roster).slice(0, 40);
@@ -751,7 +810,7 @@ const out = {
     publishedCount: books.filter((b) => PUBLISHED.has(b.shelf)).length, wikidataResolved: biblio.resolved, biblioScanned: biblio.scanned, radar, cacheV: CACHE_V, olScanned: olSweep.scanned,
     newReleasesCount: books.filter((b) => b.isNew).length, canonCount: books.filter((b) => b.isCanon).length,
     dopBooksCount: books.filter((b) => b.matchedDops.length).length, rosterSize: roster.length, dopsScanned: sweep.scanned,
-    pressCount: books.reduce((n, b) => n + b.pressLinks.length, 0), sources: SOURCES,
+    pressCount: books.reduce((n, b) => n + b.pressLinks.length, 0), pressStories: stories.length, sources: SOURCES,
   },
   books,
 };

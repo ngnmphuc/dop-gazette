@@ -2,7 +2,7 @@
 // ES module, loaded by index.html without a build step.
 import { loadFilmDay, filmDayLoading, $, norm, LS, loadErrHTML, ALL, CATS, D, G, LANG, PLAY_SVG, TECH_LABEL, TECH_TAGS, catHref, catLabel, catOfItem, conn, dayKey, dayLabel, dayPromises, dm, dmy, ensureScopeData, esc, feedAll, fhay, filmAll, fresh, ft, getJSON, hm, host, inCat, isPill, kindTxt, loaded, nk, pillLabel, plural, safeUrl, slug, timeShort, ts, tt, tx, ui, when, offTopic, fmtTag, utcStamp, isRead } from "./state.js";
 import { catsPresent, filmCatLabel, pillsHTML } from "./router.js";
-import { dedupeStories } from "./dedupe.js";
+import { dedupeStories, dedupeSameSource } from "./dedupe.js";
 import { awLine, awardSlugs, dopStatLine, findName, hintTxt, issueUrl, renderWatchPanel, wlNames } from "./watchlist.js";
 import { dayOf, dopFestHTML, fRange, festCard, festList, prizeRows, tierHTML, upList, upWhen, gmt7Date, gmt7Time } from "./festivals.js";
 import { epHTML, isShort, isVid, thumbOf } from "./media.js";
@@ -447,6 +447,7 @@ function listSource(r){
 function chipsHTML(list,cur,attr,counts){return[ALL].concat(list).map(function(s){return'<button type="button" class="chip" '+attr+'="'+esc(s)+'" aria-pressed="'+(s===cur)+'">'+esc(s===ALL?ALL:(LANG[s]||s))+'<span class="n">'+(s===ALL?counts._all:(counts[s]||0))+"</span></button>"}).join("")}
 function renderList(r){
   var base=dedupeStories(listSource(r),D.dupMap,D.dupGroups),title="",sub="",info="";
+  if(r.v==="dop")base=dedupeSameSource(base); // last safety net: one outlet's copies the index has not marked yet
   $("watchPanel").hidden=r.v!=="watch";
   $("techChips").hidden=r.v!=="tech";
   $("filmChips").hidden=true;

@@ -1,5 +1,6 @@
 import { normalizeEntityName, canonicalEntityId, canonicalEntityName, awardRegistry, extractCanonicalEntities, DIRECTOR_ALIASES, TALK_CITIES } from "./filter-v4.mjs";
 import { normalizeCanonicalUrl } from "./content-signals.mjs";
+import { stripPublisher } from "./dup-title.mjs";
 // Duplicate-story clusters: collapse near-identical reports of the same event from multiple outlets.
 // A shared film title, cinematographer or awards season is not enough on its own: reviews, interviews,
 // development news and production updates about the same work remain separate stories.
@@ -31,7 +32,8 @@ for (const w of "actor actors actress actresses male female cinematography light
 
 function signature(x) {
   // Keep both source-language and English titles. Translation is enrichment, never a replacement for source text.
-  const titles = [x.t, x.te].filter((v, i, a) => v && a.indexOf(v) === i).map(String);
+  // without the publisher's name around it ("The American Society of Cinematographers | …", "… - Variety")
+  const titles = [x.t, x.te].filter((v, i, a) => v && a.indexOf(v) === i).map((v) => stripPublisher(String(v), x.s));
   const raw = titles.join(" ");
   const t = normalizeEntityName(raw);
   const q = [...new Set(titles.flatMap((title) => [...title.matchAll(QUOTE)].map((m) => normalizeEntityName(m[1]))).filter((v) => v.length >= 4))];

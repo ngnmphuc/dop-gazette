@@ -199,5 +199,12 @@ for (const x of [
 check(filmGate({ t: "비디오 게임 원작 드라마 제작", te: "Scripted TV series adaptation based on a video game announced", d: "variety.com" }).ok,
   "original-language game mention does not block a genuine scripted-screen adaptation");
 
+// Live site 11 Dec 2026 (cinematography stream): a non-film festival from a craft outlet; "celluloid" as an idiom
+reject("WOW – Women of the World announces further line-up for 2027 London festival", "craft", { desc: "WOW London 2027, the world’s biggest festival celebrating women, girls and non-binary people" });
+keep("TorunCAMERIMAGE 2026 Festival Shop", "craft");
+keep("Sundance Festival unveils its 2027 lineup", "craft");
+keep("Berlinale festival names jury president", "craft");
+reject("Alec Baldwin Calls Tom Cruise's ‘Magnolia' Oscar Loss “One of the Biggest Robberies in Celluloid History”", "");
+keep("Why the director shot on celluloid for his new drama", "");
 console.log(fail ? `Classify: ${fail} of ${n} failures` : `Classify: all ${n} passed`);
 process.exit(fail ? 1 : 0);

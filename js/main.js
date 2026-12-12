@@ -1,6 +1,6 @@
 // main.js: Entry point: event listeners and controls, install prompt, then the first route and data load.
 // ES module, loaded by index.html without a build step.
-import { $, ADMIN_KEY, D, G, PAGE, POLL_MS, applyAdmin, dayKey, dayPromises, esc, lastPoll, loadAll, loaded, norm, offerUpdate, plural, poll, reduce, safeUrl, slug, toast, ts, ui, wlFind, readList, dmy } from "./state.js";
+import { $, ADMIN_KEY, D, G, PAGE, POLL_MS, applyAdmin, dayKey, dayPromises, esc, lastPoll, loadAll, loaded, norm, offerUpdate, plural, poll, forceRefresh, reduce, safeUrl, slug, toast, ts, ui, wlFind, readList, dmy } from "./state.js";
 import { refresh, renderChrome, renderNav, renderTicker, renderView, route, viewOf } from "./router.js";
 import { loadDay, olderDayKeys, renderList, renderHome, olderKeysFor, loadOlderFor } from "./feed.js";
 import { issueUrl, renderWatchPanel, profClick, profKey, profClosed, closeProfile } from "./watchlist.js";
@@ -236,7 +236,7 @@ if("serviceWorker" in navigator&&((location.protocol==="https:"&&location.hostna
 }
 $("errRetry").addEventListener("click",function(){var b=$("errRetry");b.disabled=true;b.textContent="Retrying…";loadAll().then(function(){b.disabled=false;b.textContent="Retry"})});
 if("serviceWorker" in navigator)navigator.serviceWorker.addEventListener("message",function(e){var m=e.data||{};if(m.type==="data-updated"&&loaded&&D.fidx&&m.at&&m.at!==D.fidx.updatedAt)offerUpdate(null)});
-if($("uRefresh"))$("uRefresh").addEventListener("click",function(){$("uRefresh").disabled=true;Promise.resolve(poll()).finally(function(){$("uRefresh").disabled=false})});
+if($("uRefresh"))$("uRefresh").addEventListener("click",function(){$("uRefresh").disabled=true;Promise.resolve(forceRefresh()).finally(function(){$("uRefresh").disabled=false})});
 // Sources: filter as you type, status chips
 if($("srcQ")){var srcT;$("srcQ").addEventListener("input",function(){clearTimeout(srcT);srcT=setTimeout(function(){ui.sq=$("srcQ").value;if(ui.r.v==="scope")renderScope()},150)});
   $("srcSt").addEventListener("click",function(e){var b=e.target.closest("[data-sst]");if(!b)return;ui.sst=b.getAttribute("data-sst");if(ui.r.v==="scope")renderScope()})}
