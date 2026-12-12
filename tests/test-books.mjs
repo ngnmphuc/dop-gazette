@@ -302,6 +302,20 @@ ok(r.code === 1 && /under half/.test(r.out) && fs.readFileSync(path.join(root, "
   const bb = D.find((b) => /Brown/.test(b.authors));
   ok(bb && !bb.coverUrl && !(bb.links || []).some((l) => /third-edition|malkiewicz/.test(l.url)), "Blain Brown's Cinematography does not take Malkiewicz's store listings or cover (" + D.map((b) => b.title).join(" | ") + ")");
 }
+{ // editions of one book stay one card; the authors of a store listing come from its description (12 Dec 2026)
+  const D = U.dedupe([
+    { title: "Cinematography", authors: ["J. Kris Malkiewicz"], publishDate: "1992", sources: ["open-library"] },
+    { title: "Cinematography: Third Edition", authors: [], description: "By Kris Malkiewicz and M. David Mullen, ASC Since its initial publication in 1973, Cinematography has become the guidebook", sources: ["asc-store"] },
+    { title: "Cinematography, a guide for film makers and film teachers", authors: ["J. Kris Malkiewicz"], publishDate: "1973", sources: ["open-library"] },
+    { title: "Film Lighting", authors: ["J. Kris Malkiewicz"], sources: ["open-library"] },
+    { title: "Cinematography: Theory and Practice", authors: ["Blain Brown"], sources: ["canon"] },
+    { title: "The Filmmaker's Eye: The Language of the Lens", authors: ["Gustavo Mercado"], sources: ["crossref"] },
+    { title: "The Filmmaker's Eye: Learning (and Breaking) the Rules of Cinematic Composition", authors: ["Gustavo Mercado"], sources: ["crossref"] },
+  ]);
+  const mk = D.filter((b) => (b.authors || []).some((a) => /Malkiewicz/.test(a)));
+  ok(U.authorsFromDesc("By Kris Malkiewicz and M. David Mullen, ASC Since its").join("|") === "Kris Malkiewicz|M. David Mullen", "authors from a store description: Kris Malkiewicz and M. David Mullen");
+  ok(mk.length === 2 && mk.some((b) => /Film Lighting/.test(b.title)) && D.filter((b) => /Filmmaker's Eye/.test(b.title)).length === 2 && D.some((b) => /Brown/.test(b.authors)), "three editions of Malkiewicz's Cinematography are one card, Film Lighting stays apart, Mercado's two Filmmaker's Eye books stay two, Brown's stays (" + D.map((b) => b.title + " / " + (b.authors || []).join(", ")).join(" | ") + ")");
+}
 { // a Wikipedia bibliography: books stay, web citations go (12 Dec 2026: "encyclopedia.com" under Burnett Guffey)
   const html = '<ul><li><i>Painting with Light</i>. University of California Press, 1995. ISBN 978-0-520-08949-0</li><li>"Burnett Guffey". <i>encyclopedia.com</i>. Retrieved 3 March 2020.</li><li><i>www.imdb.com</i></li><li><i>Exile and Journeys</i>. Dewi Lewis Publishing, 2025.</li></ul>';
   const B = parseBiblioHtml(html, "Burnett Guffey").map((b) => b.title);

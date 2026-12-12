@@ -402,6 +402,21 @@ function supersede(have, b) {
   have.hint = [...new Set([...(have.hint || []), ...(b.hint || [])])];
   have.sources = [...new Set([...(have.sources || []), ...(b.sources || [])])];
 }
+// Authors a store listing gives only in its description ("By Kris Malkiewicz and M. David Mullen, ASC Since its…",
+// the ASC Store's "Cinematography: Third Edition", 12 Dec 2026): up to three names right after a leading "By"
+const AFD_SOC = "(?:,?\\s*(?:ASC|BSC|CSC|ACS|AFC|AIC|BVK|DFF|NSC|SBC|AMC|ISC|HKSC|IMAGO|ACO))*";
+const AFD_NAME = "(?:[A-Z]\\.\\s*|[A-Z][a-zà-ÿ'’-]+\\s+){1,3}[A-Z][a-zà-ÿ'’-]+";
+const AFD = new RegExp("^\\s*(?:[Ww]ritten\\s+|[Ee]dited\\s+)?[Bb]y\\s+(" + AFD_NAME + ")" + AFD_SOC + "(?:\\s*(?:,|and|&)\\s*(" + AFD_NAME + ")" + AFD_SOC + ")?(?:\\s*(?:,|and|&)\\s*(" + AFD_NAME + ")" + AFD_SOC + ")?(?=[\\s.,;:!]|$)");
+export function authorsFromDesc(d) { const m = String(d || "").replace(/<[^>]*>/g, " ").match(AFD); return m ? m.slice(1).filter(Boolean).map((x) => x.trim()) : []; }
+// The head of a title: before ":", "," or " - ", edition words gone ("Cinematography: Third Edition", "Cinematography,
+// a guide for film makers" → "cinematography"); two listings of the same author with the same head, one of them
+// with nothing after the head, are editions of one book
+export const headKey = (t) => fullKey(String(t || "").replace(EDITION, "").split(/\s*[:,(]\s*|\s+[-–—|]\s+/)[0]);
+// Two subtitles that are not one another's start ("The Filmmaker's Eye: The Language of the Lens" and "…: Learning
+// (and Breaking) the Rules of Cinematic Composition"): two books, even with the same author and head
+const subOf = (t) => { const x = String(t || "").replace(EDITION, ""); const m = x.match(/^[^:]+:\s*(.+)$/); return m ? fullKey(m[1]).replace(/^(?:vol|volume|book|part|no)\s+\w+\s*/, "") : ""; };
+export const subConflict = (a, b) => { const x = subOf(a), y = subOf(b); return !!x && !!y && x !== y && !x.startsWith(y + " ") && !y.startsWith(x + " "); };
+const headOnly = (t) => fullKey(String(t || "").replace(EDITION, "").replace(/\s*\((?:[^)]*\b(?:ed\.?|edition)\b[^)]*)\)\s*$/i, "")) === headKey(t);
 // The work's title in every form a listing gives it (12 Dec 2026: "Reflections" + "On Cinematography" and "Roger A.
 // Deakins: Reflections On Cinematography" + "Byways" were two cards): the title without a leading "<author>:", alone
 // and with its subtitle; two listings of the same author sharing one of these (3+ words) are one book
@@ -424,11 +439,12 @@ export function dedupe(list) {
   // A one-word short title ("Cinematography") is many books (Blain Brown's, Malkiewicz's): it merges only on the same full
   // title; and a listing that names another author ("… by Kris Malkiewicz") is not this author's book (12 Dec 2026)
   const otherAuthor = (x, y) => { const t = ((x.links || []).map((l) => l.url).join(" ") + " " + (x.description || "")).toLowerCase().replace(/[-_]/g, " "); const m = [...t.matchAll(/\bby ([a-z]+(?: [a-z]+){1,2})/g)].map((r) => surname(r[1])); return m.length && (y.authors || []).length && !m.some((sn) => (y.authors || []).some((a) => surname(a) === sn)); };
-  const near = (e, b) => { if (vol(e.b.title) !== vol(b.title)) return false; const k = titleKey(b.title), f = fullKey(b.title);
+  const near = (e, b) => { if (vol(e.b.title) !== vol(b.title) || subConflict(e.b.title, b.title)) return false; const k = titleKey(b.title), f = fullKey(b.title);
     if ((k.split(" ").length < 2 || e.tk.split(" ").length < 2) && !pre(e.fk, f)) return false;
     if (otherAuthor(b, e.b) || otherAuthor(e.b, b)) return false; return pre(e.tk, k) || pre(e.fk, f) || pre(e.tk, f) || pre(e.fk, k); };
   for (const b0 of list) {
     const b = { links: [], sources: [], ...b0 };
+    if (!(b.authors || []).length) { const fa = authorsFromDesc(b.description); if (fa.length) b.authors = fa; }
     const vk = volKey(b.title);
     const tk = titleKey(b.title) + (vk ? "#v" + vk : "") + "|" + surname((b.authors || [])[0] || "");
     // same ISBN; same title + author; or a store listing without author whose title is the same book's (an edition
@@ -438,9 +454,10 @@ export function dedupe(list) {
     // Cinematography Motion Picture Filming Techniques"), or the same full title as a canon book ("American
     // Cinematographer Manual 10TH Edition", edited by Michael Goi)
     const surs = new Set((b.authors || []).map(surname).filter(Boolean)); // any author in common ("Grammar of the Shot": Thompson and Bowen; Bowen alone)
-    const have = allIsbns(b).map((x) => byIsbn.get(x)).find(Boolean) || byTitle.get(tk) || seen.find((e) => (noAu || e.noAu) && near(e, b))?.b
+    const have = allIsbns(b).map((x) => byIsbn.get(x)).find(Boolean) || ((h) => h && !subConflict(h.title, b.title) ? h : null)(byTitle.get(tk)) || seen.find((e) => (noAu || e.noAu) && near(e, b))?.b
       || seen.find((e) => !noAu && !e.noAu && surs.size && (e.b.authors || []).some((a) => surs.has(surname(a))) && near(e, b))?.b
       || seen.find((e) => (e.b.isCanonSeed || b.isCanonSeed) && !(e.b.isCanonSeed && b.isCanonSeed) && e.fk.split(" ").length >= 3 && e.fk === fullKey(b.title))?.b
+      || (surs.size ? seen.find((e) => !e.noAu && vol(e.b.title) === vol(b.title) && (e.b.authors || []).some((a) => surs.has(surname(a))) && headKey(e.b.title) && headKey(e.b.title) === headKey(b.title) && (headOnly(e.b.title) || headOnly(b.title)))?.b : null)
       || null;
     // the same work listed twice (author prefix, subtitle split): one record, the better-sourced listing's data first
     if (!have && surs.size) { const wk = workKeys(b); const w = wk.length ? seen.find((e) => vol(e.b.title) === vol(b.title) && (e.b.authors || []).some((a) => surs.has(surname(a))) && workKeys(e.b).some((k) => wk.includes(k)))?.b : null;
