@@ -223,6 +223,7 @@ Kỳ không có ngày (BIFA 2026: infobox Wikipedia trống) từng rơi xuống
 - **Triệu chứng:** site vẫn deploy (push, publish) nhưng "Updated" đứng ở 00:32 UTC (07:32 giờ VN). `feed/runs.json`: lượt gom 00:32 rồi 03:32, không có gì ở giữa.
 - **Nguyên nhân:** `update-books.yml` ở hàng đợi `gazette` (cùng lượt gom), mỗi lượt Books 10–15 phút, cuối lượt kích hoạt `update.yml` `mode=publish`. GitHub giữ tối đa một lượt chờ mỗi hàng đợi và huỷ lượt chờ cũ hơn: các lượt gom do keepalive/lịch tạo lúc 01:32, 02:02, 02:32, 03:02 bị lượt publish-only (không gom) thay chỗ ("cancelled"), trong lúc Books được chạy lại nhiều lần.
 - **Sửa:** Books hàng đợi riêng `books`; trước khi lưu chờ không còn lượt gom (`scripts/wait-gather.sh`, như DoP profiles); sau khi lưu, `scripts/start-gather.sh` kích hoạt lượt **full** (cũng publish) chỉ khi chưa có lượt gom đang chờ. DoP profiles cũng dùng `start-gather.sh`.
+- **Deploy đè dữ liệu mới:** job deploy lấy nhánh `data` lúc bắt đầu (~20 phút test) rồi publish; một lượt gom publish giữa chừng bị đè bằng dữ liệu cũ hơn (04:48 → 04:54 UTC 12/12). Nay bước "Newest data before publishing" so SHA nhánh `data` lúc đầu (`$RUNNER_TEMP/data-sha`) với hiện tại, đổi thì dựng lại và kiểm lại trước khi publish.
 - **Độ tươi:** `feed/index.json` `lastCheckedAt` (mỗi lượt sạch); header dùng max(`updatedAt`, `lastCheckedAt`). Refresh: `forceRefresh` bỏ qua CDN/trình duyệt/SW bằng query duy nhất + `no-store`, áp ngay.
 
 ## Trùng tin cùng nguồn (12/12/2026)

@@ -73,6 +73,7 @@ jobs:
       - name: Rebuild indexes and run data tests (stop on failure)
         run: |
           git fetch -q origin data && git archive FETCH_HEAD | tar -x
+          git rev-parse FETCH_HEAD > "$RUNNER_TEMP/data-sha"   # compared again just before publishing
           # Rebuild the indexes (id-map, search, dop-stats) from the archive days with this commit's code, so a change
           # to the taxonomy or index format reaches the site at once; the archive days themselves are not touched.
           node scripts/build-indexes.mjs
@@ -128,6 +129,25 @@ jobs:
         run: node tests/xss.cjs "$RUNNER_TEMP/gazette-site"
       - name: Accessibility test (axe-core, WCAG A/AA, dark and light themes; stop on serious issues)
         run: node tests/a11y.cjs "$RUNNER_TEMP/gazette-site"
+      - name: Newest data before publishing (a gather run may have published newer data while the tests ran)
+        run: |
+          # 12 Dec 2026: the deploy built at 04:34 published at 04:54 over a gather run's 04:48 publish, so the site
+          # went back 3 stories until the next gather. The data branch is read again; when it moved, the indexes and
+          # the site are rebuilt from it and checked again (data tests, quick smoke test) before publishing.
+          start=$(cat "$RUNNER_TEMP/data-sha")
+          git fetch -q origin data
+          now=$(git rev-parse FETCH_HEAD)
+          if [ "$now" != "$start" ]; then
+            echo "data branch moved during the tests: rebuilding from ${now:0:7}"
+            git archive FETCH_HEAD | tar -x
+            node scripts/build-indexes.mjs
+            node scripts/test-data.mjs
+            node scripts/audit-data.mjs --root data
+            BUILD_ONLY=1 bash scripts/publish.sh
+            SMOKE_QUICK=1 node tests/smoke.cjs "$RUNNER_TEMP/gazette-site"
+          else
+            echo "data branch unchanged"
+          fi
       - name: Publish to the gh-pages branch
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
