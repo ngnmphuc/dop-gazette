@@ -426,6 +426,10 @@ async function sparql(q) { await sleep(1200); return get(`${base("wikidata", SPA
 // Time budget of the bibliography layer: what is not done in time waits for the next run (state.bib)
 const BIBLIO_MS = +(process.env.BOOKS_BIBLIO_MS || 9 * 60000);
 async function wiki(params) { await sleep(400); return get(`${base("wikipedia", WIKI)}?${new URLSearchParams({ format: "json", formatversion: "2", ...params })}`, { json: true, timeout: 20000 }); }
+function olcOk(d, b) {
+  if (FILM_SIGNAL.test([b.title, b.subtitle, (b.categories || []).join(" ")].join(" "))) return true;
+  return !d.common && !(b.categories || []).length && !!b.publisher && reputable(b.publisher) && (b.authors || []).length === 1 && !!dopOfAuthor([d], b.authors[0]);
+}
 async function biblioLayer(roster, state) {
   const out = [], t0 = Date.now(), late = () => Date.now() - t0 > BIBLIO_MS; state.qid = state.qid || {}; state.bib = state.bib || {};
   const F = (state.found = state.found || {});
@@ -502,7 +506,9 @@ async function biblioLayer(roster, state) {
         // a film / photography signal in the title or subjects, for every name (12 Dec 2026: an Open Library name search
         // matches namesakes of distinctive names too: insurance, biology and church histories by "James Whitaker",
         // "Billy Dickson", "Gavin Struthers"; 189 of 741 kept finds had a signal)
-        if (!FILM_SIGNAL.test([b.title, b.subtitle, b.categories.join(" ")].join(" "))) continue;
+        // One exception: the cinematographer's own book with no subjects at all from a reputable publisher, for a name
+        // nobody else shares ("Reflections", Roger Deakins, Grand Central Publishing 2025)
+        if (!olcOk(d, b)) continue;
         F.olc[d.id].push(keepFound(b)); olN++;
       }
       // Internet Archive: texts whose creator is the cinematographer
@@ -519,8 +525,7 @@ async function biblioLayer(roster, state) {
   }
   // Every name's kept finds (this run's and earlier runs'), the accept rules again
   const keepOk = (d, b) => !!b.title && !lowContent(b) && !isScreenplay(b);
-  const signal = (b) => FILM_SIGNAL.test([b.title, b.subtitle, (b.categories || []).join(" ")].join(" "));
-  for (const k of ["wd", "wp", "olc", "ia"]) for (const d of roster) for (const b of F[k][d.id] || []) if (keepOk(d, b) && (k !== "olc" || signal(b))) out.push({ ...b, hint: [] });
+  for (const k of ["wd", "wp", "olc", "ia"]) for (const d of roster) for (const b of F[k][d.id] || []) if (keepOk(d, b) && (k !== "olc" || olcOk(d, b))) out.push({ ...b, hint: [] });
   status("wikipedia-biblio", "Wikipedia (bibliography sections)", fails && !done.size ? "error" : fails ? "degraded" : "ok", wpN, `${done.size} of ${roster.length} cinematographers this run (page tied to their Wikidata item)`);
   status("open-library-names", "Open Library (full-name search: co-authored, edited, about)", fails && !done.size ? "error" : "ok", olN, `${done.size} names searched this run`);
   status("internet-archive", "Internet Archive (texts by creator)", fails && !done.size ? "error" : "ok", iaN, `${done.size} names searched this run`);

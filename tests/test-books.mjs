@@ -197,6 +197,7 @@ const srv = http.createServer((q, s) => {
     // the full-name search: a namesake's tax book (no film or photography signal) and a book about the cinematographer
     if (sp.get("q") === '"Vittorio Storaro"') return json({ docs: [
       { key: "/works/OL20W", title: "Tax Law Basics", author_name: ["Vittorio Storaro"], first_publish_year: 2019, subject: ["Taxation"] },
+      { key: "/works/OL22W", title: "Light Diaries", author_name: ["Vittorio Storaro"], first_publish_year: 2025, publisher: ["Grand Central Publishing"] },
       { key: "/works/OL21W", title: "Storaro: Painting with Light", author_name: ["A. Critic"], person: ["Vittorio Storaro (1940-)"], first_publish_year: 2011, subject: ["Cinematographers", "Biography"] }] });
     return json({ docs: [] });
   }
@@ -258,7 +259,7 @@ ok(by("Light and Shadow: Photographs").coverUrl === null && by("Seaside Pictures
   ok(v1 && v1.publishDate === "2002" && v1.sortDate === "2002-00-00" && v1.shelf === "backlist" && v1.contributorRole === "author" && v1.matchedDops[0] === "Vittorio Storaro" && v2 && v2.publishDate === "2003-06", "Wikidata: works as author, dates only to their precision (2002, 2003-06), volumes apart");
   ok(v5 && v5.shelf === "announced" && v5.publishDate === null && v5.sortDate === "9999-99-99", "Wikipedia bibliography: a forthcoming volume with no date or ISBN is announced (Coming Soon)");
   ok(cr && cr.catalog && cr.publisher === "Electa" && cr.publishDate === "2013" && !by("A talk at the festival") && !j.books.some((b) => b.title === "Q900003") && !j.books.some((b) => /Storaro: A Documentary/.test(b.title)), "Wikipedia bibliography: an exhibition catalogue with its publisher and year; items without an italic title, unlabelled Wikidata works and works that are not books (a film) left out");
-  ok(by("Storaro: Painting with Light") && by("Storaro: Painting with Light").contributorRole === "subject" && !by("Tax Law Basics"), "Open Library full-name search: a book about the DoP kept; a namesake's book without a film or photography signal left out (distinctive names too)");
+  ok(by("Storaro: Painting with Light") && by("Storaro: Painting with Light").contributorRole === "subject" && !by("Tax Law Basics") && by("Light Diaries"), "Open Library full-name search: a book about the DoP kept; a namesake's book without a film or photography signal left out (distinctive names too); the DoP's own book with no subjects from a reputable publisher kept");
   ok(src("wikidata-biblio").status === "ok" && j.meta.wikidataResolved === 1 && j.meta.announcedCount === 1, "meta: names identified on Wikidata, announced count");
 }
 const st = JSON.parse(fs.readFileSync(path.join(root, "data/books-state.json"), "utf8"));
