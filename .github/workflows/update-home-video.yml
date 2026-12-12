@@ -1,0 +1,100 @@
+# Home Video (#home-video): official US streaming / digital and Blu-ray / 4K dates of notable films, every 6 hours
+# (scripts/fetch-home-video.mjs). Built from the data branch's releases.json (the Releases calendar: no site is read
+# again), festivals.json and watchlist.json; TMDB watch providers only with a TMDB_API_KEY / TMDB_TOKEN secret. A
+# result that loses more than half of the films, or an unreadable calendar, keeps the previous file. The save waits
+# until no gather or books run is in progress, then writes with a lease on the data branch (like the DoP profiles).
+name: Update Home Video
+
+on:
+  schedule:
+    - cron: "41 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Build and test only: save nothing"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: write # start a gather run to publish
+  issues: write  # alert issue after two failed runs in a row
+
+concurrency:
+  group: home-video
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 20 }
+      - name: Inputs from the data branch
+        run: |
+          git fetch -q origin data
+          git archive FETCH_HEAD data/releases.json data/festivals.json data/home-video.json 2>/dev/null | tar -x || git archive FETCH_HEAD data/releases.json data/festivals.json | tar -x
+          ls -l data/releases.json data/festivals.json data/home-video.json 2>/dev/null || true
+      - name: Unit tests
+        run: node tests/test-home-video.mjs
+      - name: Build data/home-video.json
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+        run: |
+          set +e; node scripts/fetch-home-video.mjs | tee hv.log; rc=${PIPESTATUS[0]}; set -e
+          { echo "### Home video"; echo '```'; cat hv.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $rc
+      - uses: actions/upload-artifact@v4
+        with:
+          name: home-video
+          path: data/home-video.json
+          retention-days: 3
+
+  save:
+    needs: build
+    if: ${{ !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { name: home-video, path: data }
+      - name: Wait until no gather or books run is in progress
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 80); do
+            n=0
+            for wf in update.yml update-books.yml update-dop-profiles.yml; do
+              for s in in_progress queued; do
+                c=$(gh api "repos/${{ github.repository }}/actions/workflows/$wf/runs?status=$s&per_page=50" --jq '[.workflow_runs[] | select(.event != "push")] | length' 2>/dev/null || echo 1); n=$((n + c))
+              done
+            done
+            [ "$n" -eq 0 ] && { echo "no gather, books or profiles run in progress"; exit 0; }
+            echo "waiting: $n run(s) in progress or queued ($i)"; sleep 30
+          done
+          echo "::warning::other runs kept going for 40 minutes; saving with the lease anyway"
+      - name: Save to the data branch
+        id: save
+        run: set -o pipefail; bash scripts/save-data-files.sh home-video data/home-video.json | tee save.log
+      - name: Publish (a full gather run, unless one is already queued)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: grep -q "unchanged on the data branch" save.log && echo "nothing new to publish" || bash scripts/start-gather.sh "${{ github.repository }}"
+
+  alert:
+    needs: [build, save]
+    if: ${{ always() && !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Alert issue (opens after two failures in a row, closes after two green runs)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB_STATUS: ${{ (needs.build.result == 'success' && needs.save.result == 'success') && 'success' || 'failure' }}
+          ALERT_TITLE: "[Alert] Home Video update failure"
+          ALERT_WORKFLOW: update-home-video.yml
+        run: bash scripts/alert.sh

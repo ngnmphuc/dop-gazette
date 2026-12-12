@@ -14,7 +14,7 @@ const server = http.createServer((req, res) => {
   res.writeHead(200, { "content-type": TYPES[path.extname(p)] || "application/octet-stream" });
   fs.createReadStream(p).pipe(res);
 });
-const ROUTES = ["home", "home-news", "films", "festivals", "releases", "books", "watchlist", "videos", "podcasts", "search?q=light", "sources-health", "books-dop-roger-deakins", "watchlist+profile"];
+const ROUTES = ["home", "home-news", "films", "festivals", "releases", "home-video", "books", "watchlist", "videos", "podcasts", "search?q=light", "sources-health", "books-dop-roger-deakins", "watchlist+profile"];
 // The DoP profile panel (a modal dialog), with a sample profile for the first Watchlist name
 const PROFILE = (k, n) => JSON.stringify({ v: 1, meta: { generatedAt: new Date().toISOString(), totalProfiles: 1, completedCount: 1 }, profiles: { [k]: { n, f: Array.from({ length: 24 }, (_, i) => ["Film " + i, 2024 - i]), w: [["Academy Awards – Best Cinematography", "Film 2", 2022]], m: [["BAFTA Awards – Best Cinematography", null, 2020]], s: {}, c: "2026-12-13" } } });
 const fails = [];

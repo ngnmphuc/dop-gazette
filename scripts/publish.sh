@@ -23,6 +23,7 @@ node scripts/build-meta.mjs "$SITE"
 # Live award results: an empty file until the first ceremony window (the page always asks for it)
 [ -f "$SITE/data/releases.json" ] || echo '{"v":1,"updatedAt":null,"vod":[],"disc":[]}' > "$SITE/data/releases.json"
 rm -f "$SITE/data/releases-cache.json"
+[ -f "$SITE/data/home-video.json" ] || echo '{"v":1,"updatedAt":null,"films":[]}' > "$SITE/data/home-video.json"
 [ -f "$SITE/data/books.json" ] || echo '{"meta":{"generatedAt":null,"totalBooks":0,"upcomingCount":0,"newReleasesCount":0,"canonCount":0,"sources":[]},"books":[]}' > "$SITE/data/books.json"
 # DoP profiles (Watchlist panel): an empty file until the first weekly run (the panel then says "pending")
 [ -f "$SITE/data/dop-profiles.json" ] || echo '{"v":1,"meta":{"generatedAt":null,"totalProfiles":0,"completedCount":0},"profiles":{}}' > "$SITE/data/dop-profiles.json"

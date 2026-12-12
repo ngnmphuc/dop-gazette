@@ -97,6 +97,8 @@ jobs:
         run: node tests/test-award-watch.mjs
       - name: Release calendar test
         run: node tests/test-releases.mjs
+      - name: Home video test
+        run: node tests/test-home-video.mjs
       - name: Books test (catalogue pipeline against a mock of every source, validation)
         run: node tests/test-books.mjs
       - name: Site probe self-test (CORS lines about other sites are not site errors)

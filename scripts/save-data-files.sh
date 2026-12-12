@@ -24,7 +24,7 @@ for i in 1 2 3 4 5; do
   for a in "${ADD[@]}"; do GIT_INDEX_FILE="$TMPI" git update-index --add --cacheinfo "100644,$a"; done
   TREE=$(GIT_INDEX_FILE="$TMPI" git write-tree)
   if [ "$TREE" = "$(git rev-parse "$OLD^{tree}")" ]; then echo "$FILE unchanged on the data branch"; exit 0; fi
-  NEW=$(git commit-tree "$TREE" -m "$(git log -1 --format=%s "$OLD" | sed -E 's/ \((books|dop-profiles) [^)]*\)$//; s/ \((books|dop-profiles) [^)]*\)$//') ($TAG $(date -u +'%Y-%m-%d %H:%M'))")
+  NEW=$(git commit-tree "$TREE" -m "$(git log -1 --format=%s "$OLD" | sed -E 's/ \((books|dop-profiles|home-video) [^)]*\)$//; s/ \((books|dop-profiles|home-video) [^)]*\)$//; s/ \((books|dop-profiles|home-video) [^)]*\)$//') ($TAG $(date -u +'%Y-%m-%d %H:%M'))")
   if git push -q --force-with-lease="refs/heads/data:$OLD" "$REMOTE" "$NEW:refs/heads/data"; then echo "data branch ${OLD:0:7} → ${NEW:0:7} ($*)"; exit 0; fi
   echo "::warning::the data branch moved (a gather run saved): trying again on the newer commit ($i of 5)"; sleep $((i * 15))
 done

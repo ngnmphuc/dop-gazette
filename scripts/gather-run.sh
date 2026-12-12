@@ -17,7 +17,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-DATA_PATHS=(data/feed data/film data/festivals.json data/festivals-cache.json data/live.json data/live-eval.json data/releases.json data/releases-cache.json data/books.json data/books-state.json data/dop-profiles.json data/dop-profiles-state.json)  # books*, dop-profiles*: written by update-books.yml / update-dop-profiles.yml (weekly), carried over here
+DATA_PATHS=(data/feed data/film data/festivals.json data/festivals-cache.json data/live.json data/live-eval.json data/releases.json data/releases-cache.json data/books.json data/books-state.json data/dop-profiles.json data/dop-profiles-state.json data/home-video.json)  # books*, dop-profiles*: written by update-books.yml / update-dop-profiles.yml (weekly), carried over here
 # What a reader sees (SITE_PATHS, CODE_PATHS) and its fingerprint (site_fp): scripts/site-paths.sh
 source scripts/site-paths.sh
 TMP="${RUNNER_TEMP:-/tmp}"

@@ -158,6 +158,50 @@ server.listen(0, async () => {
       check(await p.evaluate(() => /could not be loaded/.test(document.getElementById("relBox").textContent) && !!document.getElementById("relRetry")), "Releases: a broken file says so, with Retry");
       overrides.delete("/data/releases.json"); await go("home", 300); await p.reload(); await p.waitForTimeout(800);
     }
+    // Home Video (#home-video, 12 Dec 2026): a top-level tab from data/home-video.json, a count on the tab for films
+    // that reached home since the last visit, Available Now by default, filters, category menu, search, legal links
+    {
+      const d0 = new Date(Date.now() + 7 * 3600000), day = (k) => new Date(d0.getTime() + k * 86400000).toISOString().slice(0, 10);
+      const wlName = JSON.parse(fs.readFileSync(path.join(ROOT, "data/watchlist.json"), "utf8")).names[0].name;
+      const wlSlug = wlName.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      const hv = { v: 1, updatedAt: new Date().toISOString(), today: day(0), meta: { available: 2, upcoming: 1 }, films: [
+        { k: "smoke gem|2026", t: "Smoke Gem", y: 2026, imdb: "tt0123456", dir: ["Smoke Director"], dop: [{ n: wlName, s: wlSlug }], vod: { date: day(-1), type: "SVOD", on: "Netflix", u: "https://whentostream.com/smoke-gem-2026/" }, cats: ["festival", "watchlist_dop"], badges: ["Cannes 2026 · Winner"], fest: [{ id: "cannes", n: "Cannes" }] },
+        { k: "smoke blockbuster|2026", t: "Smoke Blockbuster", y: 2026, dop: [], dir: [], vod: { date: day(-20), type: "PVOD", on: "" }, disc: { date: day(10), fmt: ["4K", "Blu-ray"], studio: "Warner Bros.", u: "https://www.blu-ray.com/movies/x/1/" }, cats: ["blockbuster"], badges: [], fest: [] },
+        { k: "smoke soon|2026", t: "Smoke Soon", y: 2026, dop: [], dir: [], vod: { date: day(5), type: "SVOD", on: "Max" }, cats: ["awards"], badges: ["Oscars 2027 · Nominee"], fest: [{ id: "oscars", n: "Oscars" }] },
+      ] };
+      overrides.set("/data/home-video.json", JSON.stringify(hv));
+      await p.evaluate((k) => { try { localStorage.setItem("dopGazette.homeVideoSeen", k); } catch (e) {} }, day(-5));
+      await go("home", 300); await p.reload(); await p.waitForTimeout(4500);
+      check(await p.evaluate(() => { const a = document.querySelector('#navIn a[href="#home-video"]'); const b = a && a.querySelector(".nbadge"); return !!a && /Home Video/.test(a.textContent) && b && b.textContent === "1"; }), "Home Video: a top-level tab with a count of films that reached home since the last visit (1)");
+      for (const [w, h] of [[1440, 900], [375, 812]]) {
+        await p.setViewportSize({ width: w, height: h });
+        await go("home-video", 2600);
+        const r = await p.evaluate(() => ({ h1: (document.querySelector("#v-homevideo h1, #v-homevideo [data-h1]") || {}).textContent, cards: [...document.querySelectorAll(".hv-card .hv-t")].map((x) => x.textContent), on: (document.querySelector('[data-hvf][aria-pressed="true"]') || {}).textContent || "", newTag: !!document.querySelector(".hv-card .hv-new"), dop: !!document.querySelector('.hv-card a[href^="#dop-"]'), subs: [...document.querySelectorAll(".hv-card")][0] ? [...document.querySelectorAll(".hv-card")][0].querySelectorAll('.hv-l a[href*="opensubtitles"], .hv-l a[href*="subdl"], .hv-l a[href*="subsource"]').length : 0, over: document.documentElement.scrollWidth - innerWidth, badge: !!document.querySelector('#navIn a[href="#home-video"] .nbadge') }));
+        check(/Home Video/.test(r.h1 || "") && r.cards.length === 2 && /^Smoke Gem/.test(r.cards[0]) && /^Available Now/.test(r.on) && r.newTag && r.dop && r.subs === 4 && r.over <= 0, `Home Video ${w}px: Available Now first (newest first), NEW tag, DoP link, 4 subtitle searches, no horizontal overflow (${JSON.stringify(r)})`);
+        const lowC = await p.evaluate(() => {
+          const rgb = (s) => (s.match(/[\d.]+/g) || []).map(Number);
+          const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+          const bgOf = (e) => { for (; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length >= 3 && (c[3] === undefined || c[3] > 0.5)) return c; } return [18, 19, 20]; };
+          return [...document.querySelectorAll("#hvBox .hv-p, #hvBox .hv-b, #hvBox .hv-new, #hvBox .chip, #hvBox .hv-l a, #navIn .nbadge")].map((e) => { const a = lum(rgb(getComputedStyle(e).color)), b = lum(bgOf(e)); const q = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); return q < 4.5 ? e.textContent.trim().slice(0, 20) + " " + q.toFixed(2) : ""; }).filter(Boolean);
+        });
+        check(!lowC.length, `Home Video ${w}px: pills, badges, links readable, contrast ≥ 4.5:1 (${lowC.join(", ")})`);
+      }
+      await p.waitForTimeout(500);
+      check(await p.evaluate(() => !document.querySelector('#navIn a[href="#home-video"] .nbadge') && localStorage.getItem("dopGazette.homeVideoSeen") === new Date(Date.now() + 7 * 3600000).toISOString().slice(0, 10)), "Home Video: opening the tab clears the count (seen after 2 s)");
+      await p.click('[data-hvf="up"]'); await p.waitForTimeout(300);
+      check(await p.evaluate(() => [...document.querySelectorAll(".hv-card .hv-t")].map((x) => x.textContent.replace(/\s+\d{4}.*$/, "")).join("|")) === "Smoke Soon|Smoke Blockbuster", "Home Video: Upcoming lists the nearest date first (a VOD date, then a disc date)");
+      await p.click('[data-hvf="all"]'); await p.waitForTimeout(200);
+      await p.selectOption("#hvCat", "blockbuster"); await p.waitForTimeout(300);
+      check(await p.evaluate(() => [...document.querySelectorAll(".hv-card .hv-t")].map((x) => x.textContent).join("|").startsWith("Smoke Blockbuster") && document.querySelectorAll(".hv-card").length === 1), "Home Video: the Blockbusters filter");
+      await p.selectOption("#hvCat", "f:cannes"); await p.waitForTimeout(300);
+      check(await p.evaluate(() => document.querySelectorAll(".hv-card").length === 1 && /Smoke Gem/.test(document.querySelector(".hv-card").textContent)), "Home Video: a festival in the category menu (Cannes)");
+      await p.selectOption("#hvCat", ""); await p.fill("#hvQ", "netflix"); await p.waitForTimeout(300);
+      check(await p.evaluate(() => document.querySelectorAll(".hv-card").length === 1 && document.activeElement && document.activeElement.id === "hvQ"), "Home Video: search (a streaming service), focus stays in the box");
+      check(await p.evaluate(() => [...document.querySelectorAll("#hvBox a[href^='http']")].every((a) => /^https:\/\/(www\.)?(whentostream\.com|blu-ray\.com|imdb\.com|letterboxd\.com|subdl\.com|opensubtitles\.org|subsource\.net|themoviedb\.org)\//.test(a.href) && a.target === "_blank" && /noopener/.test(a.rel))), "Home Video: outside links go to legal watch / buy pages and subtitle searches only, in a new tab");
+      overrides.set("/data/home-video.json", "{bad"); await p.reload(); await p.waitForTimeout(4500);
+      check(await p.evaluate(() => /could not be loaded/.test(document.getElementById("hvBox").textContent) && !!document.getElementById("hvRetry")), "Home Video: a broken file says so, with Retry");
+      overrides.delete("/data/home-video.json"); await p.setViewportSize({ width: 1280, height: 900 }); await go("home", 300); await p.reload(); await p.waitForTimeout(800);
+    }
     // Books (#books, 11 Dec 2026; bibliography 12 Dec): top-level tab, two sections (Published / Coming Soon) with
     // counts, year headers (Published newest first, Coming Soon nearest first, then "Announced · date TBA"), exact
     // dates, role / backlist badges, WorldCat and AbeBooks for a backlist book without links, a DoP bibliography (both
@@ -414,7 +458,7 @@ server.listen(0, async () => {
     // Navigation: Home, Festivals & Awards, Watchlist, Videos, Podcasts; Home's sub tabs in their order
     await go("home", 900);
     const navs = await p.evaluate(() => ({ nav: [...document.querySelectorAll("#navIn a")].map((a) => a.textContent).join("|"), pills: [...document.querySelectorAll("#homePills a")].map((a) => a.firstChild.textContent).join("|") }));
-    check(navs.nav === "Home|Trending Films|Festivals & Awards|Releases|Books|Watchlist|Videos|Podcasts", `main navigation: ${navs.nav}`);
+    check(navs.nav === "Home|Trending Films|Festivals & Awards|Releases|Home Video|Books|Watchlist|Videos|Podcasts", `main navigation: ${navs.nav}`);
     check(navs.pills === "Cinematography|Film News|Interviews|BTS|Masterclass|Analysis|Film Projects|Tech|Crafts", `Home sub tabs: ${navs.pills}`);
     // Home front: the cinematography stream only (the film press has its own tab), nothing from other pages
     const hm = await p.evaluate(() => ({ n: document.querySelectorAll("#homeList .it").length, film: !!document.querySelector("#homeList .fzp, #hCraftList .fzp, #hWeekList .fzp"), other: !!document.querySelector("#v-home #festHome, #v-home #wlHome, #v-home #sections, #v-home #rankList") }));

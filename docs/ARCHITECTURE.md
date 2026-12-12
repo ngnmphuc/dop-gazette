@@ -246,3 +246,9 @@ Kỳ không có ngày (BIFA 2026: infobox Wikipedia trống) từng rơi xuống
 - Sửa: `actorAward`, `professionOnly` + `VOTING_ROLE`/casting diễn viên (vùng xám ngoài nguồn craft/tech), `sectionTitle`, `junkUrl` theo cấu trúc đường dẫn (mã bài/slug dài là bài). Áp ở `gather.mjs` (lúc gom), `screen`/`screenStored` (luồng quay phim, chấm lại kho), `filmGate` (Film News). Không có danh sách tên/tiêu đề cứng.
 - Dọn dữ liệu: không sửa file ngày (`check-days.mjs` chặn ngày film press mất tin; không xoá dữ liệu lịch sử); `build-indexes.mjs` chấm lại → `offfront.json` (`ids`, `film`) và chỉ mục Search bỏ các tin này.
 
+## Home Video (`#home-video`, 12/12/2026)
+
+- Luồng: `update-home-video.yml` (6 giờ/lần) → `git archive` `releases.json`, `festivals.json`, `home-video.json` từ nhánh `data` → `tests/test-home-video.mjs` → `scripts/fetch-home-video.mjs` → artifact → job save chờ hết lượt gom/Books/DoP profiles → `save-data-files.sh home-video data/home-video.json` → `start-gather.sh` (lượt gom publish). `gather-run.sh` giữ `data/home-video.json` qua các lượt (`DATA_PATHS`), `site-paths.sh` đưa vào `SITE_PATHS`, `publish.sh` ghi file rỗng khi chưa có.
+- Schema `data/home-video.json`: `{v, updatedAt, today, src:{releases, festivals, tmdb}, meta:{total, available, vodReady, discReady, upcoming, byCat, fromReleases, fromFestivals, manual, kept, latestDrop}, films:[{k, t, y, imdb?, img?, dir[], dop:[{n, s}], vod?:{date, type, on, u}, disc?:{date, fmt[], ed[], studio, u}, th?, cats[], badges[], fest:[{id, n}], src, addedAt, kept?, prov?:{flat[], rent[], buy[], link}, provAt?}]}`; `s` = slug Watchlist (rỗng khi không theo dõi).
+- Cổng và giữ lại: `scripts/lib/home-video-status.mjs` (`buildFilms`, `pedigree`, `blockbuster`, `money`, `retain`, `sortFilms`, `metaOf`, `tmdbProviders`). Không có dữ liệu bản không chính thức; link ngoài chỉ là trang xem/mua hợp pháp và trang tìm phụ đề.
+

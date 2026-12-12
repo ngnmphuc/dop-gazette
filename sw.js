@@ -11,11 +11,11 @@
 //   announced to open tabs (they offer "New stories available — Refresh"). Files loaded only when a view needs
 //   them go the same way: data/books.json (Books), data/dop-profiles.json (a Watchlist profile, 12 Dec 2026).
 // - Google fonts: cached after the first load.
-const SHELL = "dg-shell-v45";
+const SHELL = "dg-shell-v46";
 const DATA = "dg-data-v4";
 const FONTS = "dg-fonts-v1";
 const SHELL_FILES = ["./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/favicon-32.png", "./vendor/purify-3.1.6.min.js", "./vendor/readability-0.5.0.js"];
-const MODULES = ["state", "router", "feed", "dedupe", "watchlist", "archive", "search", "festivals", "reader", "media", "sources", "releases", "books", "main"];
+const MODULES = ["state", "router", "feed", "dedupe", "watchlist", "archive", "search", "festivals", "reader", "media", "sources", "releases", "books", "homevideo", "homevideoconfig", "main"];
 
 // The page and the exact code it loads (css/app.css?v=…, js/*.js?v=…, read from the page itself)
 async function cacheVersion(c) {

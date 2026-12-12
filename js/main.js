@@ -8,6 +8,7 @@ import { renderArchive } from "./archive.js";
 import { RELEVANCE, RELEVANCE_LABEL, RESEARCH, RESEARCH_LABEL, SPAGE, histAdd, histClear, loadOlderSearch, loadSearchIndex, renderSearch, retrySearch, sugFor } from "./search.js";
 import { renderAwardsNews, renderFestivals } from "./festivals.js";
 import { relClick } from "./releases.js";
+import { hvClick, hvInput, hvInitBadge } from "./homevideo.js";
 import { booksClick, booksInput } from "./books.js";
 import { loadText, rdApply, rdItem, rdMem, rdShowTr, rdSet, rdProgress, rdStep } from "./reader.js";
 import { POS_KEY, RATES, epById, fmtT, pl, plClose, plErr, plRestore, plSavePos, plSkip, plSync, plTimes, playEp, posAll, posPut, renderPods, renderReels, rl, rlClose, rlGo, rlPlay, rlSetMode, rlShowMore, rlStage } from "./media.js";
@@ -260,6 +261,11 @@ document.addEventListener("click",function(e){if(!e.target.closest||!e.target.cl
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("button[data-stg]");if(b){ui.stg=b.getAttribute("data-stg");ui.lim=PAGE;renderList(ui.r)}});
 // Releases page: tabs, filters, Show more, Retry
 document.addEventListener("click",function(e){if(ui.r.v==="releases")relClick(e)});
+// Home Video: filters, Show all, Retry; category menu and search; the count on the tab
+document.addEventListener("click",function(e){if(ui.r.v==="homevideo")hvClick(e)});
+document.addEventListener("input",function(e){if(ui.r.v==="homevideo")hvInput(e)});
+G.hvOnChange=function(){G.navSig="";renderNav()};
+hvInitBadge(G.hvOnChange);
 document.addEventListener("click",function(e){if(ui.r.v==="books")booksClick(e)});
 // DoP profile panel (Watchlist rows, Profile buttons, the DoP page): clicks, arrow keys on its tabs, focus back on close
 document.addEventListener("click",profClick);
