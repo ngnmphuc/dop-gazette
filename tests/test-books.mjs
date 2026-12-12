@@ -10,6 +10,7 @@ import { execFile } from "node:child_process";
 import * as U from "../scripts/lib/book-utils.mjs";
 import { validateBooks } from "../scripts/validate-books.mjs";
 import * as N from "../scripts/lib/dop-names.mjs";
+import { parseBiblioHtml } from "../scripts/lib/biblio.mjs";
 
 let failed = 0;
 const ok = (c, m) => { console.log((c ? "  ok   " : "  FAIL ") + m); if (!c) failed++; };
@@ -282,6 +283,11 @@ blockAll = true;
 const before = fs.readFileSync(path.join(root, "data/books.json"), "utf8");
 r = await run();
 ok(r.code === 1 && /under half/.test(r.out) && fs.readFileSync(path.join(root, "data/books.json"), "utf8") === before, "every source down: the new list collapses, the previous file is kept (exit 1)");
+{ // a Wikipedia bibliography: books stay, web citations go (12 Dec 2026: "encyclopedia.com" under Burnett Guffey)
+  const html = '<ul><li><i>Painting with Light</i>. University of California Press, 1995. ISBN 978-0-520-08949-0</li><li>"Burnett Guffey". <i>encyclopedia.com</i>. Retrieved 3 March 2020.</li><li><i>www.imdb.com</i></li><li><i>Exile and Journeys</i>. Dewi Lewis Publishing, 2025.</li></ul>';
+  const B = parseBiblioHtml(html, "Burnett Guffey").map((b) => b.title);
+  ok(B.join("|") === "Painting with Light|Exile and Journeys", "bibliography: web citations (encyclopedia.com, Retrieved …) are no books: " + B.join(" | "));
+}
 srv.close();
 console.log(failed ? `Books test: ${failed} failures` : "Books test: all passed");
 process.exit(failed ? 1 : 0);

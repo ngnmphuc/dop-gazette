@@ -37,6 +37,8 @@ export function parseBiblioHtml(html, dopName) {
     let title = decode(stripTags(it[1])).replace(/\s+/g, " ").trim().replace(/[.,;:]$/, "");
     if (title.length < 2 || title.length > 200) continue;
     const text = decode(stripTags(li)).replace(/\s+/g, " ").trim();
+    // a web citation, not a book ("<i>encyclopedia.com</i>. Retrieved …" listed under Burnett Guffey, 12 Dec 2026)
+    if (/^(?:www\.)?[\w-]+(?:\.[\w-]+)*\.(?:com|org|net|edu|gov|info|co\.uk|de|fr|it)$/i.test(title) || /\b(?:retrieved|archived from|accessed)\b/i.test(text)) continue;
     const after = text.slice(text.indexOf(title) + title.length);
     const before = text.slice(0, Math.max(0, text.indexOf(title)));
     const years = [...text.matchAll(/\b(1[89]\d\d|20\d\d)\b/g)].map((y) => +y[1]);
