@@ -478,6 +478,17 @@ export function dedupe(list) {
       mergeInto(e.b, o.b); gone.add(o.b);
     }
   }
+  // A store listing titled with the author's name only ("Roger A. Deakins", the signed copies of his Damiani monograph
+  // Byways, 12 Dec 2026) is that author's book from the same publisher: its links join that book, the card goes
+  const pubK = (x) => norm(String(x || "")).replace(/\b(limited|ltd|editore|edizioni|publishing|publishers|press|books)\b/g, "").trim();
+  for (const b of out) {
+    if (gone.has(b) || !(b.authors || []).some((a) => fullKey(a) === fullKey(b.title))) continue;
+    const o = out.find((x) => x !== b && !gone.has(x) && pubK(x.publisher) && pubK(x.publisher) === pubK(b.publisher) && shares(x, b));
+    if (!o) continue;
+    o.links = [...(o.links || []), ...(b.links || []).filter((l) => !(o.links || []).some((y) => y.url === l.url))];
+    o.sources = [...new Set([...(o.sources || []), ...(b.sources || [])])];
+    gone.add(b);
+  }
   return out.filter((b) => !gone.has(b));
 }
 

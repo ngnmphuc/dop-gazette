@@ -293,6 +293,10 @@ ok(r.code === 1 && /under half/.test(r.out) && fs.readFileSync(path.join(root, "
   ok(R && R.isbn13 === "9788862087971" && R.publishDate === "2021", "Reflections: the merged record keeps the better-sourced listing's ISBN and date (" + (R && R.isbn13 + " " + R.publishDate) + ")");
   ok(D.length === 2 && D.some((b) => /Byways/.test(b.title) && !/Reflections/.test(b.title)), "Reflections: the author-prefixed listing and the title + subtitle listing are one book; Byways stays apart (" + D.map((b) => b.title).join(" | ") + ")");
 }
+{ // a listing titled with the author's name only is that author's book from the same publisher (12 Dec 2026)
+  const D = U.dedupe([{ title: "Byways", authors: ["Roger Deakins"], publisher: "Damiani", isbn13: "9788862087971", sources: ["damiani"] }, { title: "Roger A. Deakins", authors: ["Roger A. Deakins"], publisher: "Damiani", sources: ["asc-store"], links: [{ label: "ASC Store", url: "https://store.theasc.com/x" }] }, { title: "Drone Camera Handbook", authors: ["Michael Sanderson", "Roger Deakins"], sources: ["open-library"] }]);
+  ok(D.length === 2 && D[0].title === "Byways" && D[0].links.some((l) => /theasc/.test(l.url)), "author-name listing joins the author's book from the same publisher: " + D.map((b) => b.title).join(" | "));
+}
 { // a Wikipedia bibliography: books stay, web citations go (12 Dec 2026: "encyclopedia.com" under Burnett Guffey)
   const html = '<ul><li><i>Painting with Light</i>. University of California Press, 1995. ISBN 978-0-520-08949-0</li><li>"Burnett Guffey". <i>encyclopedia.com</i>. Retrieved 3 March 2020.</li><li><i>www.imdb.com</i></li><li><i>Exile and Journeys</i>. Dewi Lewis Publishing, 2025.</li></ul>';
   const B = parseBiblioHtml(html, "Burnett Guffey").map((b) => b.title);

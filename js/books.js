@@ -116,8 +116,8 @@ function renderList(){
   if(dop){
     // A cinematographer's bibliography: both sections, the published books in either order
     var U=filtered("upcoming"),P=filtered("published"),n=U.length+P.length;
-    html='<div class="bk-bib"><p><b>'+esc(dopName(st.dop))+"</b> · bibliography: "+esc(plural(n,"book","books"))+(U.length?" ("+P.length+" published, "+U.length+" coming)":"")+'</p><div class="seg" role="group" aria-label="Order of published books"><button type="button" data-bkord="new" aria-pressed="'+(st.ord==="new")+'">Newest first</button><button type="button" data-bkord="old" aria-pressed="'+(st.ord==="old")+'">Oldest first</button></div></div>'
-      +(U.length?'<h3 class="bk-sec">Coming Soon</h3>'+upcomingHTML(U,"h4"):"")+(P.length?'<h3 class="bk-sec">Published</h3>'+publishedHTML(P,"h4",st.ord!=="old",0):"");
+    html='<div class="bk-bib"><p><b>'+esc(dopName(st.dop))+"</b> · bibliography: "+esc(plural(n,"book","books"))+(U.length?" ("+P.length+" published, "+U.length+" coming)":"")+'</p></div>'
+      +(U.length?'<h3 class="bk-sec">Coming Soon</h3>'+upcomingHTML(U,"h4"):"")+(P.length?'<h3 class="bk-sec">Published</h3>'+publishedHTML(P,"h4",true,0):"");
     if(!n)html="";L=U.concat(P);
   }else html=L.length?(st.shelf==="upcoming"?upcomingHTML(L,"h3"):publishedHTML(L,"h3",true,st.lim)):"";
   var other=dop?0:filtered(st.shelf==="upcoming"?"published":"upcoming").length;
@@ -157,11 +157,10 @@ function setDop(k){
   renderList();
 }
 function booksClick(e){
-  var t=e.target.closest&&e.target.closest("[data-bksh],[data-bktp],[data-bkdop],[data-bkord],#bkMore,#bkRetry");if(!t)return;
+  var t=e.target.closest&&e.target.closest("[data-bksh],[data-bktp],[data-bkdop],#bkMore,#bkRetry");if(!t)return;
   if(t.id==="bkRetry"){BKS.err=false;renderBooks();return}
   if(t.id==="bkMore"){st.lim+=48;renderList();return}
   if(t.hasAttribute("data-bkdop")){var k=t.getAttribute("data-bkdop");setDop(k&&st.dop===k&&t.classList.contains("bk-dop")?"":k);if(k)window.scrollTo({top:Math.max(0,$("bkBox").getBoundingClientRect().top+scrollY-80)});return}
-  if(t.hasAttribute("data-bkord")){st.ord=t.getAttribute("data-bkord");renderList();return}
   if(t.hasAttribute("data-bksh")){st.shelf=t.getAttribute("data-bksh");st.lim=48}
   else st.topic=t.getAttribute("data-bktp");
   renderList();
