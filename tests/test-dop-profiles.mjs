@@ -49,6 +49,17 @@ ok(a4[0][1] === null, "an honour named in the work column is not a film, and a l
   const C = P.wikiAwards(filmo, "Robbie Ryan", false).map((r) => [r.a, r.f, r.y, r.won ? "w" : "m"].join(" · "));
   ok(C.length === 3 && C.includes("Academy Awards – Best Cinematography · The Favourite · 2018 · m") && C.includes("British Independent Film Awards – Best Cinematography · American Honey · 2016 · w") && !C.some((x) => /Marriage Story/.test(x)), "Format C: explicit Won / Nominated entries in a filmography notes column: " + C.join(" | "));
   const zh = "== 獲獎 ==\n{| class=\"wikitable\"\n! 年份 !! 獎項 !! 類別 !! 作品 !! 結果\n|-\n| 2001 || 金馬獎 || 最佳攝影 || 千禧曼波 || 獲獎\n|-\n| 2003 || 金馬獎 || 最佳攝影 || 不散 || 提名\n|}\n";
+  {
+    // An "Awards and nominations" list with no result words (Mark Lee Ping-bing's article): wins, not nominations;
+    // a shared second place is neither; the category after the colon stays with its organisation
+    const mixed = "== Awards and nominations ==\n* 2000, [[Golden Horse Awards]], ''[[In the Mood for Love]]'': Best Cinematography\n* 2001, [[Boston Society of Film Critics]], ''[[In the Mood for Love]]'': Best Cinematography (shared 2nd place)\n* 2014, [[César Awards]], ''[[Renoir (film)|Renoir]]'': Best Cinematography (nominated)\n* 2008, National Award for Arts (Taiwan): Lifetime Achievement\n";
+    const M = P.wikiAwards(mixed, "Mark Lee Ping-bing", false).map((r) => [r.a, r.f, r.y, r.hon ? "h" : r.won ? "w" : "m"].join(" · "));
+    ok(M.length === 3 && M.includes("Golden Horse Awards – Best Cinematography · In the Mood for Love · 2000 · w") && M.some((x) => /^César Awards – Best Cinematography · Renoir · 2014 · m$/.test(x)) && M.some((x) => /Lifetime Achievement.* · 2008 · h$/.test(x)), "'Awards and nominations' list without result words: wins, a nomination when it says so, no runner-up: " + M.join(" | "));
+    // Several prizes on one line, each with its own result
+    const many = "== Awards ==\n* ''[[In the Mood for Love]]'' (2000) – Grand Technical Prize at the Cannes Film Festival, New York Film Critics Circle Award for Best Cinematographer, Nominated- Chicago Film Critics Association Award for Best Cinematography\n";
+    const N = P.wikiAwards(many, "Christopher Doyle", false).map((r) => [r.a, r.f, r.y, r.won ? "w" : "m"].join(" · "));
+    ok(N.length === 3 && N.filter((x) => / · w$/.test(x)).length === 2 && N.some((x) => /^Chicago Film Critics.* · In the Mood for Love · 2000 · m$/.test(x)) && !N.some((x) => /,/.test(x.split(" · ")[0])), "one line with several prizes: one award each, the 'Nominated-' one a nomination: " + N.join(" | "));
+  }
   const Z = P.wikiAwards(zh, "Ping Bin Lee", false).map((r) => [r.a, r.f, r.y, r.won ? "w" : "m"].join(" · "));
   ok(Z.length === 2 && Z[0] === "Golden Horse Awards – 最佳攝影 · 千禧曼波 · 2001 · w" && Z[1] === "Golden Horse Awards – 最佳攝影 · 不散 · 2003 · m", "native-language table: Chinese headers, 獲獎 = won, 提名 = nominated, 金馬獎 = Golden Horse Awards: " + Z.join(" | "));
   ok(JSON.stringify(P.awardsSubpages("== Awards and nominations ==\n{{Main|List of awards and nominations received by Roger Deakins}}\nText.")) === '["List of awards and nominations received by Roger Deakins"]', "a {{Main|…}} hatnote in the awards section names the sub-page to read");
