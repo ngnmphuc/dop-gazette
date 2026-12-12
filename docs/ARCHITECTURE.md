@@ -239,3 +239,10 @@ Kỳ không có ngày (BIFA 2026: infobox Wikipedia trống) từng rơi xuống
 - **Books ↔ DoP:** `wlFind` trong `js/books.js`; `dopBooksHTML(k, name)` tải `books.json` khi cần (dùng lại bộ nhớ của trang Books).
 - **Giải thưởng DoP:** `wikiAwards` (dạng A bảng, B danh sách, C cột ghi chú filmography; chỉ nhận Won/Nominated rõ ràng), `awardsSubpages`, `sitelinksQuery`/`sitelinksRows`, `awardsReverseQuery`, `mergeAwards` → `{w, m, h}`; `validate-dop-profiles.mjs` kiểm `h` (không trùng). Máy chạy thử không vào được Wikipedia/Wikidata nên phần đọc được kiểm bằng fixture (`test-dop-profiles`, 50 ca) rồi chạy thật trên GitHub (`update-dop-profiles.yml`).
 
+## Giải diễn xuất, vùng xám, trang mục (12/12/2026)
+
+- Nguyên nhân A (fc98d583831, Chae Jong Hyeop Best Actor ở Grimae Awards): "sinematografer" là từ mạnh nên tin qua lúc gom; `actorOnlyAward` của V4 chỉ tiếng Anh; chấm lại kho đọc bản dịch có "Cinematographers"; mã `insufficient_film_context` chỉ nằm trong `filterTrace`.
+- Nguyên nhân B (fb93d297aaa, HanCinema "Korean Movies & Dramas"): link Google News chưa giải (`gnf` 2) nên `junkUrl` không chạy; `junkTitle` không có tên mục; Film News nhận "Movies" là `film_general`.
+- Sửa: `actorAward`, `professionOnly` + `VOTING_ROLE`/casting diễn viên (vùng xám ngoài nguồn craft/tech), `sectionTitle`, `junkUrl` theo cấu trúc đường dẫn (mã bài/slug dài là bài). Áp ở `gather.mjs` (lúc gom), `screen`/`screenStored` (luồng quay phim, chấm lại kho), `filmGate` (Film News). Không có danh sách tên/tiêu đề cứng.
+- Dọn dữ liệu: không sửa file ngày (`check-days.mjs` chặn ngày film press mất tin; không xoá dữ liệu lịch sử); `build-indexes.mjs` chấm lại → `offfront.json` (`ids`, `film`) và chỉ mục Search bỏ các tin này.
+

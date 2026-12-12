@@ -227,8 +227,23 @@ export function localeFor(lang) {
 }
 
 // Search results that are not stories: an empty headline ("- The ASC"), tag and section pages, shop pages.
+// Section, category and directory titles (12 Dec 2026: HanCinema's "Korean Movies & Dramas" page in Film News):
+// a whole headline made only of region / list words and medium words ("Korean Movies", "Movies & TV", "Latest
+// Dramas", "Movie News", "Film & Television", "Berita Film", "한국 영화"), after the publisher's name is cut off
+const SEC_LEAD = "(?:korean|japanese|chinese|asian|thai|indian|indonesian|filipino|vietnamese|hollywood|bollywood|k|latest|new|all|browse|top|upcoming|popular|trending|recent|featured|more|best|film|movie|drama|entertainment|tv)";
+const SEC_MEDIUM = "(?:movies?|films?|dramas?|tv|television|series|shows?|cinema|k-?dramas?|k-?movies?|entertainment|news|reviews?|trailers?|videos?|celebrities|actors?|actresses|stars)";
+const SECTION_TITLE = new RegExp("^(?:" + SEC_LEAD + "[\\s-]+){0,2}" + SEC_MEDIUM + "(?:\\s*(?:&|and|\\+|/|,)\\s*(?:" + SEC_LEAD + "[\\s-]+){0,1}" + SEC_MEDIUM + ")*(?:\\s+(?:news|reviews?|list|database|guide))?$", "i");
+const SECTION_OTHER = /^(?:filmography|categories|category|topics?|tags?|archives?|index|directory|database|sitemap|search( results)?|results|browse|all (?:posts|articles|stories)|page \d+)$|^(?:berita|info)\s+(?:film|hiburan|drama|selebriti|terbaru)(?:\s+(?:korea|terbaru|hari ini))?$|^(?:film|drama|serial)\s+(?:korea|terbaru|indonesia|asia|jepang)(?:\s+terbaru)?$|^(?:semua|daftar)\s+(?:film|drama)$|^(?:한국\s*)?(?:영화|드라마)(?:\s*(?:&|및|·)\s*(?:영화|드라마))?(?:\s*(?:뉴스|정보|목록))?$|^(?:연예|영화|드라마)\s*뉴스$|^(?:最新)?(?:电影|電影|映画|ドラマ)(?:\s*(?:新闻|新聞|ニュース))?$/i;
+export function sectionTitle(title, src) {
+  let t = String(title || "").replace(/\s+/g, " ").trim();
+  // "Korean Movies & Dramas - HanCinema", "HanCinema | Korean Movies"
+  if (src) { const sn = norm(src); t = t.split(/\s+[-–—|:·]\s+/).filter((p) => norm(p) !== sn).join(" - "); }
+  t = t.replace(/\s+[-–—|]\s+[^-–—|]{2,40}$/, (m) => (SECTION_TITLE.test(t.replace(m, "")) ? "" : m)).trim();
+  return t.length > 0 && t.length <= 60 && (SECTION_TITLE.test(t) || SECTION_OTHER.test(t));
+}
 export function junkTitle(title, src) {
   const t = String(title || "").trim();
+  if (sectionTitle(t, src)) return true;
   if (!t || /^[-–—|:·]/.test(t) || (src && norm(t) === norm(src))) return true;
   if (/^[\[(]?\s*(advertorial|sponsored|paid (content|post|partnership)|partner content|promoted)\s*[\]):|–—-]/i.test(t)) return true; // paid content
   if (/^((articles?|posts?|news|stories|videos?) )?(category|categories|tag|tags|topic|topics|author|archives?)\s*:/i.test(t)) return true; // "Articles Category: Disney", "News Tag: Argentina"
@@ -245,6 +260,18 @@ export function junkUrl(u) {
     return true;
   }
   const p = x.pathname;
+  // a path of section words only ("/korean-movies-dramas", "/movies/", "/browse/dramas", "/korean_movies.php"):
+  // a listing, not an article; search, tag, topic and pagination pages too
+  const segs = p.replace(/\.(php|html?|aspx?)$/i, "").split("/").filter(Boolean);
+  const SECW = /^(korean|japanese|chinese|asian|thai|indian|hollywood|k|latest|new|all|browse|top|upcoming|popular|trending|recent|movies?|films?|dramas?|tv|television|series|shows?|cinema|entertainment|news|reviews?|trailers?|videos?|celebrities|actors?|stars|archives?|categories|category|topics?|tags?|search|list|lists|index|filmography|en|ko|id|ja|zh|berita|hiburan|film|drama|terbaru)$/i;
+  // an article id in the query ("/?p=195315", "/news/?rid=4297598", "News.aspx?PK=…") is an article
+  const idQuery = /[?&](p|id|aid|rid|nid|pk|sid|article(_?id)?|story(_?id)?|post(_?id)?|no|idx)=[0-9a-f]{3,}/i.test(x.search) && !/[?&](s|q|query|search)=/i.test(x.search);
+  if (idQuery) return false;
+  // an article path carries an id or a long slug ("/topic/104983-lighting-a-church-hall…", "/2026/12/12/…")
+  const articlePath = segs.some((sg) => /\d{3,}/.test(sg) || sg.split(/[-_]+/).length >= 4);
+  if (segs.length && segs.length <= 3 && segs.every((sg) => sg.split(/[-_]+/).filter(Boolean).every((w) => SECW.test(w)))) return true;
+  if (!articlePath && (/(^|\/)(search|topics?|archives?|browse)(\/|$)/i.test(p) || /[?&](page|paged|q|query|tag|cat|category)=/.test(x.search))) return true;
+  if (/(^|\/)search(\/|$)/i.test(p) || /[?&](s|q|query|search)=/i.test(x.search)) return true;
   return p === "/" || p === "" || /\/(wp-admin|wp-login|tag|tags|category|categories|author|authors|page\/\d+)(\/|$)|\*|^\/-[^/]+-\/?$/i.test(p) || /[?&](s|debut_articles|redirect)=/.test(x.search);
 }
 
@@ -463,12 +490,35 @@ function socialPrompt(title, names) {
 const FEST_NAMES = (() => { try { const c = JSON.parse(fsSync.readFileSync(pathMod.join(pathMod.dirname(fileURLToPath(import.meta.url)), "..", "..", "config", "festivals.json"), "utf8")); return [...(c.festivals || []), ...(c.ceremonies || [])].flatMap((f) => [f.name, f.short]).filter((n) => n && n.length >= 3).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")); } catch { return []; } })();
 const FILM_FEST = new RegExp("\\b(films?|cinema\\w*|cin[eé]\\w*|movies?|screen\\w*|documentar\\w*|shorts?|animat\\w*|directors?|premieres?|cinematograph\\w*|camera\\w*|\\w*camerimage|berlinale|tiff|sxsw|idfa|iffr|docfest|cph:dox|hot docs|raindance|annecy|sitges|karlovy vary" + (FEST_NAMES.length ? "|" + FEST_NAMES.join("|") : "") + ")\\b", "i");
 /** story: { title, desc, trust ("core" | "craft" | "tech" | "film" | "" for searches), names: [watchlist DoPs], tags: [gear tags] } */
+// Acting awards (12 Dec 2026: "Directly Selected by Cinematographers, Chae Jong Hyeop Wins Best Actor at the 2026
+// Grimae Awards", from an Indonesian search): the subject is an actor's prize, even when cinematographers voted. A
+// cinematography, lighting or camera prize in the same headline keeps the story ("Best Cinematography at Grimae").
+const ACTING_AWARD = /\b(?:best|outstanding)\s+(?:lead(?:ing)?\s+|supporting\s+|new\s+|male\s+|female\s+|young\s+)?(?:actor|actress|performance by an? (?:actor|actress))\b|\b(?:actor|actress)\s+of\s+the\s+year\b|\bbest\s+(?:male|female)\s+(?:lead|performance|performer)\b|\b(?:aktor|aktris)\s+(?:utama\s+|pendukung\s+)?terbaik\b|\bpemeran\s+(?:utama\s+|pendukung\s+)?(?:pria|wanita)\s+terbaik\b|남우주연상|여우주연상|남우조연상|여우조연상|남자연기상|여자연기상|신인남우상|신인여우상|연기상|최우수\s*(?:남자|여자)?\s*(?:배우|연기)상?|(?:남자|여자)\s*배우상|最佳(?:男|女)(?:主角|配角|演员|演員)|(?:主演|助演)(?:男優|女優)賞/i;
+const ACTOR_PICK = /\b(?:actors?|actress(?:es)?)\s+(?:selected|chosen|picked|voted)\s+by\s+(?:the\s+)?(?:cinematographers?|dops?|directors? of photography)\b|\b(?:cinematographers?|dops?)\s+(?:select|choose|pick|vote for|name|honou?r)s?\s+(?:an?\s+|the\s+)?(?:actor|actress)\b|\b(?:aktor|aktris)\s+(?:yang\s+)?dipilih\b|촬영감독(?:들)?이\s*(?:뽑|선정|선택)한\s*(?:배우|연기)/i;
+const CINE_AWARD = /\b(?:best|outstanding)\s+(?:cinematography|cinematographer|lighting|camera(?:work)?|visual)\b|\bcinematography\s+(?:award|prize|winner)|sinematografi\s+terbaik|penata\s+kamera\s+terbaik|촬영상|조명상|\b(?:golden|silver|bronze)\s+frog\b|camera\s+prize/i;
+export function actorAward(...titles) {
+  const t = titles.filter(Boolean).join(" | ");
+  if (!t || CINE_AWARD.test(t)) return null;
+  return ACTING_AWARD.test(t) || ACTOR_PICK.test(t) ? { code: "actor_award", why: "acting award" } : null;
+}
+// The profession word as the only cinematography evidence ("selected by cinematographers", "DP X attached"): the
+// headline and lede with the profession taken out carry no craft term, gear or cinematography phrase
+const PROFESSION = /\b(?:cinematographers?|directors? of photography|d\.?o\.?p\.?s?|dps?)\b|sinematografer|penata kamera|촬영감독(?:들)?|撮影監督|摄影指导|攝影指導/gi;
+const VOTING_ROLE = /\b(?:selected|chosen|picked|voted|named)\s+(?:directly\s+)?by\s+(?:the\s+|korean\s+|fellow\s+)?(?:cinematographers|dops|directors of photography)\b|\bcinematographers'?\s*(?:pick|choice|vote|poll)\b|dipilih\s+(?:langsung\s+)?oleh\s+(?:para\s+)?sinematografer|pilihan\s+(?:para\s+)?sinematografer|촬영감독(?:들)?이\s*(?:뽑|선정|선택)/i;
+const ACTOR_WORD = /\b(?:actors?|actress(?:es)?|cast|stars?|starring|lead roles?|aktor|aktris|pemeran)\b|배우|演员|演員|俳優/i;
+export function professionOnly(title, lede = "") {
+  const s = (String(title) + " " + String(lede)).replace(PROFESSION, " ");
+  return !(CINE_SIGNAL.test(s) || hasStrong(s) || techStrong(s));
+}
 export function screen(story) {
   const title = String(story.title || ""), lede = String(story.desc || "").slice(0, 320), trust = story.trust || "";
   const names = story.names || [];
   const core = CORE_TERM.test(title);
   // a celebrity's wedding, pregnancy, baby or dating news: out before any positive signal ("cinematographer husband")
   { const tb = tabloidPersonal(title); if (tb) return { ok: false, why: tb.why, code: tb.code }; }
+  { const aa = actorAward(title, story.titleEn || ""); if (aa) return { ok: false, why: aa.why, code: aa.code }; }
+  // Not a story page: a section, category or directory title
+  if (sectionTitle(title)) return { ok: false, why: "not an article", code: "not_article" };
   const unified = filmNewsV4({ title, original:title, description:lede, leadText:story.contentSignals?.leadText || lede, contentSignals:story.contentSignals || {}, url:story.url || story.u || "", sourceTier:trust });
   // Explicit game-industry stories must not bypass the gate just because they came from a trusted outlet/channel.
   // A game-to-film/TV adaptation may belong in Film News, but it only enters the cinematography stream with a
@@ -483,6 +533,14 @@ export function screen(story) {
   }
   if (socialPrompt(title, names)) return { ok: false, why: "social prompt" };
   if (trust === "core") return { ok: true, why: "cinematography outlet" };
+  // Gray zone (12 Dec 2026): outside cinematography and craft outlets, the profession word as the only cinematography
+  // evidence does not make a cinematography story when it is a voting role ("selected by cinematographers") or sits
+  // beside an actor's casting; the search query that found the story, or the outlet, does not make it one either.
+  // (A cinematographer hired, interviewed or honoured is the subject and stays: "Cinematographer X joins Y's film".)
+  if (trust !== "craft" && trust !== "tech" && !names.some((n) => title.includes(n)) && professionOnly(title, lede)) {
+    if (VOTING_ROLE.test(title)) return { ok: false, why: "cinematographers as voters, profession only", code: "insufficient_film_context" };
+    if (/\b(to star|cast (as|in|for)|starring|lead roles?|in talks to star|offered the role|confirmed (for|to (star|appear|lead|join)) (an? |the |new |upcoming )*(drama|film|movie|series|role|project))\b/i.test(title) || (ACTOR_WORD.test(title) && (CASTING.test(norm(title)) || /\bjoins?\b/i.test(title)))) return { ok: false, why: "casting, profession only", code: "casting" };
+  }
   // A festival that is not a film festival (12 Dec 2026: "WOW – Women of the World announces further line-up for
   // 2027 London festival" from a craft outlet): no film word, no film festival's name, no tracked cinematographer
   if (/\bfestivals?\b/i.test(title) && !core && !names.length && !FILM_FEST.test(title + " " + lede)) return { ok: false, why: "non-film festival" };
@@ -512,10 +570,13 @@ export function screenStored(x, trust) {
   // the translated headline too, including stories from trusted core/craft sources.
   const titles = [x.t || "", x.te || ""].filter(Boolean).join(" ");
   { const tb = tabloidPersonal(x.te || "", x.t || ""); if (tb) return { ok: false, why: tb.why, code: tb.code }; }
+  { const aa = actorAward(x.t || "", x.te || ""); if (aa) return { ok: false, why: aa.why, code: aa.code }; }
+  if (sectionTitle(x.t || "", x.s) || (x.te && sectionTitle(x.te, x.s))) return { ok: false, why: "not an article", code: "not_article" };
+  if ((x.v === "gnews" || x.v === "bing") && x.u && !/news\.google\.com/.test(x.u) && junkUrl(x.u)) return { ok: false, why: "not an article (listing URL)", code: "not_article" };
   const lede = [x.x || "", x.xe || ""].filter(Boolean).join(" ").slice(0, 320);
   if (gameNews(titles) && !CINE_SIGNAL.test(titles + " " + lede)) return { ok: false, why: "gaming or esports" };
   if (NONFILM_PHOTO.test(titles) && PHOTO_CONTEXT.test(titles + " " + lede) && !CINE_SIGNAL.test(titles + " " + lede)) return { ok: false, why: "still photography, not film" };
-  const g = screen({ title: x.t || "", desc: x.x || "", ...base });
+  const g = screen({ title: x.t || "", desc: x.x || "", titleEn: x.te || "", dom: x.d || "", ...base });
   if (g.ok || g.why !== "no cinematography signal" || !x.te || x.te === x.t) return g;
   const e = screen({ title: x.te, desc: x.xe || "", ...base });
   return e.ok ? { ok: true, why: e.why + " (English translation)" } : g;
@@ -570,6 +631,9 @@ export function filmGate(x) {
   const dom = String(x.dom || x.d || "").toLowerCase().replace(/^www\./, "");
   const trace = (action, lane, rules, field, shield, extra = {}) => ({ lane, action, matchedRules: rules, matchedField: field, shieldApplied: !!shield, clusterKey: "", ...extra });
   if (!title) return { ok: false, why: "no headline", code: "insufficient_film_context", lane: "reject", filterTrace: trace("reject", "reject", ["no-headline"], "headline", false) };
+  // A section, category, search or tag page is no story (HanCinema "Korean Movies & Dramas", 12 Dec 2026)
+  { const u = String(x.u || x.url || ""), gn = /(^|\.)news\.google\.com$/.test((() => { try { return new URL(u).hostname; } catch { return ""; } })());
+    if (sectionTitle(original, x.s) || sectionTitle(title, x.s) || (u && !gn && /^https?:/i.test(u) && junkUrl(u))) return { ok: false, why: "not_article", code: "not_article", detail: "section, category or listing page", uncertain: false, lane: "reject", filterTrace: trace("reject", "reject", ["not_article"], sectionTitle(original, x.s) || sectionTitle(title, x.s) ? "headline" : "url.path", false) }; }
   const v4 = filmNewsV4({ title, original, description: desc, leadText: x.contentSignals?.leadText || x.leadText || desc, contentSignals: x.contentSignals || {}, bodyText: x.contentSignals?.bodyText || "", url: x.u || x.url, sourceTier: x.trust || x.tier });
   const reject = (code, why, field = "headline", uncertain = false) => ({ ok: false, why: code, code, detail: why, uncertain, lane: "reject", filterTrace: trace("reject", "reject", [code], field, v4.shieldApplied, { grayZone: code === "insufficient_film_context", reason: why, uncertain }) });
   if (v4.hardReject) return reject(/listicle/.test(v4.why) ? "irrelevant_streaming_guide" : /dating|gossip/.test(v4.why) ? "irrelevant_personal" : "irrelevant_promotion", v4.why, v4.matchedField);

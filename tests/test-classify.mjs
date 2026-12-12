@@ -1,6 +1,6 @@
 // The cinematography gate (scripts/lib/classify.mjs screen(), syndicated(), kindOf()) on real headlines that
 // leaked or were wrongly kept in December 2026. Run in CI: node tests/test-classify.mjs
-import { screen, screenStored, syndicated, kindOf, filmGate } from "../scripts/lib/classify.mjs";
+import { screen, screenStored, syndicated, kindOf, filmGate, junkTitle, junkUrl, sectionTitle } from "../scripts/lib/classify.mjs";
 
 let fail = 0, n = 0;
 const check = (ok, what) => { n++; console.log((ok ? "  ok   " : "  FAIL ") + what); if (!ok) fail++; };
@@ -214,5 +214,59 @@ reject("Star Cinematographer Ties the Knot With K-Drama Actress", "core");
 keep("Director Jane Doe and her cinematographer husband on shooting their new film", "");
 keep("Roger Deakins on lighting the wedding scene in ‘1917’", "");
 { const r = screenStored({ t: "배우♥촬영감독 부부 탄생했다..'혼전임신' 안시하, 13일 뒤늦은 결혼식[전문]", te: "Actor ♥ Cinematographer couple born..'Premarital pregnancy' Ahn Si-ha, belated wedding on the 13th [Full text]", d: "sportschosun.com", f: "Search (ko): 촬영감독 영화" }); check(!r.ok && r.code === "tabloid_personal_life", `stored story: tabloid_personal_life on the original or the translation (${r.why})`); }
+// Actor awards and gray-zone stories (12 Dec 2026: fc98d583831, "Search (id): sinematografer film")
+const CHAE_ID = "Dipilih Langsung oleh Para Sinematografer, Chae Jong Hyeop Raih Aktor Terbaik di Grimae Awards 2026!";
+const CHAE_EN = "Directly Selected by Cinematographers, Chae Jong Hyeop Wins Best Actor at the 2026 Grimae Awards!";
+for (const tr of ["", "film", "core"]) { reject(CHAE_ID, tr); reject(CHAE_EN, tr); }
+reject("[Photo] Chae Jong-hyeop, actor selected by cinematographer", "");
+reject("[HD Photo] Chae Jong-hyeop, ‘Best Male Actor Award Selected by Cinematographers’ (2026 Grimae Awards)", "");
+reject("Rising star wins Best Actor voted by cinematographers at year-end awards", "");
+reject("Kim Ji-won named Best Actress selected by cinematographers", "film");
+reject("Cinematographers select actor Park Bo-gum for Grimae acting prize", "");
+reject("촬영감독들이 뽑은 남우주연상, 배우 채종협", "");
+reject("Aktris Han So-hee Raih Aktris Terbaik Pilihan Para Sinematografer", "");
+reject("Actor Lee Min-ho joins cast of new thriller, DP Kim Woo-hyung attached", "film");
+reject("Actor Lee Min-ho joins cast of new thriller, DP Kim Woo-hyung attached", "");
+keep("Hong Kyung-pyo wins Best Cinematography at the 2026 Grimae Awards", "");
+keep("Grimae Awards: Best Cinematography goes to Kim Ji-yong for ‘Harbin’", "film");
+keep("Cinematographer Kim Ji-yong discusses lighting and camera work on ‘Harbin’", "film");
+keep("Cinematographer wins award for cinematography at Camerimage", "");
+keep("Cinematographer Lee Mo-gae on the visual language of ‘Exhuma’", "");
+keep("Cinematographer Hong Kyung-pyo on lighting the night scenes of ‘Parasite’", "film");
+{ // stored, translated, unenriched and enriched forms
+  const base = { id: "fc98d583831", t: CHAE_ID, te: CHAE_EN, u: "https://kpopchart.net/blog-detail/91616979505/dipilih-langsung-oleh-para-sinematografer-chae-jong-hyeop-raih-aktor-terbaik-di-grimae-awards-2026-0bd98593980/", s: "Kpop Chart", d: "kpopchart.net", v: "gnews", f: "Search (id): sinematografer film", l: "id" };
+  for (const [what, x] of [["title + translation", base], ["original only", { ...base, te: "" }], ["translation only", { ...base, t: CHAE_EN, te: "" }], ["with a lede", { ...base, x: "Aktor Chae Jong Hyeop meraih penghargaan Aktor Terbaik di Grimae Awards 2026 yang dipilih langsung oleh para sinematografer Korea.", xe: "Actor Chae Jong Hyeop won Best Actor at the 2026 Grimae Awards, chosen by Korean cinematographers." }], ["no description, no metadata", { t: CHAE_ID }]]) {
+    const r = screenStored(x); check(!r.ok, `stored Chae Jong Hyeop story (${what}) is out of the cinematography stream: ${r.why}`);
+  }
+  const good = screenStored({ t: "Grimae Awards 2026: Kim Ji-yong takes Best Cinematography for ‘Harbin’", u: "https://www.hancinema.net/grimae-awards-2026-kim-ji-yong-takes-best-cinematography-for-harbin-180001.html", s: "HanCinema", d: "hancinema.net", v: "gnews", f: "Site: HanCinema" });
+  check(good.ok, "stored Grimae Best Cinematography story stays: " + good.why);
+}
+// Section, category and listing pages (12 Dec 2026: fb93d297aaa, HanCinema "Korean Movies & Dramas" in Film News)
+for (const t of ["Korean Movies & Dramas", "Korean Movies", "Korean Dramas", "Movies & TV", "Film & Television", "Movie News", "Drama News", "Entertainment News", "Latest Movies", "Latest Dramas", "All Movies", "All Dramas", "Browse Movies", "Browse Dramas", "Filmography", "Categories", "Topics", "Archives", "Films / Reviews", "Korean Movies & Dramas - HanCinema", "Berita Film", "Drama Korea Terbaru", "한국 영화", "영화 뉴스"])
+  check(junkTitle(t, "HanCinema") && sectionTitle(t, "HanCinema"), "section title is junk: " + t);
+for (const t of ["Korean Movies Are Having a Moment at Cannes", "‘Korean Dramas’ Exhibition Opens in Seoul With Costume Archive", "Movie News: Roger Deakins Joins ‘The Batman Part II’", "Latest Movies Shot on 65mm Film", "The Filmography of Hong Kyung-pyo, Ranked by His Lighting", "Drama Korea ‘Moving’ Raih Penghargaan Sinematografi Terbaik"])
+  check(!sectionTitle(t, "HanCinema"), "story headline is not a section title: " + t);
+for (const u of ["https://www.hancinema.net/korean_movies.php", "https://www.hancinema.net/korean-movies-dramas", "https://www.hancinema.net/korean_dramas.php", "https://example.com/movies/", "https://www.hancinema.net/search.php?q=lighting", "https://example.com/tag/cinematography/", "https://example.com/category/news/page/3/", "https://www.hancinema.net/archives/", "https://example.com/browse/dramas", "https://example.com/?s=cinematographer", "https://www.hancinema.net/"])
+  check(junkUrl(u), "listing URL is junk: " + u);
+for (const u of ["https://www.hancinema.net/hancinema-news-cinematographer-hong-kyung-pyo-on-lighting-parasite-170512.html", "https://cinematography.com/topic/104983-lighting-a-church-hall-for-documentary/", "https://www.studiobinder.com/?p=195315", "https://www.iftn.ie/news/?act1=record&only=1&aid=73&rid=4297598&tpl=archnews&force=1", "https://variety.com/2026/film/news/roger-deakins-batman-1236001234/", "https://topics.smt.docomo.ne.jp/article/huffingtonpost/entertainment/huffingtonpost-6aea8a59e4b056519dff2cba?page=3"])
+  check(!junkUrl(u), "article URL is not junk: " + u);
+{ // Film News gate on HanCinema: listing pages out, ordinary entertainment news judged as before, craft stories in
+  const fg = (x) => filmGate({ s: "HanCinema", d: "hancinema.net", ...x });
+  check(!fg({ t: "Korean Movies & Dramas", u: "https://news.google.com/rss/articles/CBMikgFBVV95cUxN" }).ok, "Film News: HanCinema 'Korean Movies & Dramas' (Google News link, unresolved) is out");
+  check(!fg({ t: "Korean Movies & Dramas" }).ok, "Film News: 'Korean Movies & Dramas' with no URL, no description is out");
+  check(!fg({ t: "Korean Movies & Dramas", x: "Find the latest Korean movies and dramas on HanCinema, the Korean movie and drama database.", u: "https://www.hancinema.net/korean-movies-dramas" }).ok, "Film News: the enriched listing page is out");
+  check(!fg({ t: "Latest News", u: "https://www.hancinema.net/archives/2026/12/" }).ok, "Film News: HanCinema archive page is out");
+  check(!fg({ t: "Search results for lighting", u: "https://www.hancinema.net/search.php?q=lighting" }).ok, "Film News: HanCinema search page is out");
+  check(!fg({ t: "Tag: cinematography", u: "https://www.hancinema.net/tag/cinematography/" }).ok, "Film News: HanCinema tag page is out");
+  check(fg({ t: "Cinematographer Hong Kyung-pyo on lighting the night scenes of ‘Parasite’", u: "https://www.hancinema.net/hancinema-news-cinematographer-hong-kyung-pyo-170512.html" }).ok, "Film News: HanCinema cinematographer article stays");
+  check(fg({ t: "‘Harbin’ wins Best Cinematography at the 2026 Grimae Awards", u: "https://www.hancinema.net/hancinema-news-harbin-wins-best-cinematography-170513.html" }).ok, "Film News: HanCinema cinematography award article stays");
+  // cinematography stream: ordinary HanCinema casting / entertainment news is not cinematography
+  const cs = (t) => screenStored({ t, s: "HanCinema", d: "hancinema.net", v: "gnews", f: "Site: HanCinema", u: "https://www.hancinema.net/hancinema-news-x-170600.html" });
+  check(!cs("Kim Soo-hyun cast as lead in new tvN drama ‘Spring Night’").ok, "cinematography stream: HanCinema actor casting news is out");
+  check(!cs("Kim Soo-hyun, Park Eun-bin confirmed for new drama; cinematographer Lee Ji-hoon also joins").ok, "cinematography stream: HanCinema casting with a DP mention only is out");
+  check(cs("Cinematographer Hong Kyung-pyo on lighting the night scenes of ‘Parasite’").ok, "cinematography stream: HanCinema cinematographer article stays");
+  check(cs("Hong Kyung-pyo wins Best Cinematography at the 2026 Grimae Awards").ok, "cinematography stream: HanCinema cinematography award stays");
+  check(cs("How the camera and lighting crew of ‘Exhuma’ built its night look").ok, "cinematography stream: HanCinema lighting and camera work article stays");
+}
 console.log(fail ? `Classify: ${fail} of ${n} failures` : `Classify: all ${n} passed`);
 process.exit(fail ? 1 : 0);

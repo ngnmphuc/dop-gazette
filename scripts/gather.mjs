@@ -797,6 +797,8 @@ for (const r of raws) if (r.leadFetchStatus === "ok") setEntities(r);
 for (const r of raws) {
   if (!r.title || !/^https?:\/\//i.test(r.url || "") || isPromo(r.title) || junkTitle(r.title, r.src)) { rej.junk++; continue; }
   if (SOCIAL.test(r.dom || "") || /^(facebook|instagram|tiktok|x|threads)$/i.test(r.src || "")) { rej.junk++; continue; }
+  // a search result that links straight to a section, category, tag, search or pagination page (no article)
+  if ((r.via === "gnews" || r.via === "bing") && !/(^|\.)news\.google\.com$/.test(hostOf(r.url)) && junkUrl(r.url)) { rej.junk++; continue; }
   const cu = r.direct === false ? r.url : canonUrl(r.url);
   if (!cu) { rej.junk++; continue; }
   const k1 = hash(cu);
@@ -839,7 +841,7 @@ for (const r of raws) {
   else ok = strong || tech || (names.length > 0 && r.via !== "itunes" && (hasFilm(text) || r.via === "yt")); // a watchlist DoP in a video title is enough
   // The cinematography gate (classify.mjs screen()): hard headline patterns, social prompts and source-tier strictness
   let screenWhy = "";
-  if (ok) { const g = screen({ title: r.title, desc: r.desc || "", trust: r.trust || "", names }); if (!g.ok) { ok = false; screenWhy = g.why || "cinematography-screen"; } }
+  if (ok) { const g = screen({ title: r.title, desc: r.desc || "", trust: r.trust || "", names, dom: r.dom || "" }); if (!g.ok) { ok = false; screenWhy = g.why || "cinematography-screen"; } }
   if (ok && pressGate.filterTrace?.matchedRules?.includes("actor-only-award-selection")) ok = false;
   // Politics, casting, streaming lists, film music, celebrity features (filter-rules scope "cinematography"):
   // never in the cinematography stream unless the headline names a watchlist DoP or a cinematography term
