@@ -47,7 +47,7 @@ async function get(url, { json = false, timeout = 20000, head = false, tries = 2
     try {
       const r = await fetch(url, { method: head ? "HEAD" : "GET", headers: { "User-Agent": ua, Accept: json ? "application/json" : "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", "Accept-Language": "en-GB,en;q=0.9" }, redirect: "follow", signal: AbortSignal.timeout(timeout) });
       if (r.status === 429 || r.status >= 500) { last = new Error("HTTP " + r.status); last.status = r.status; const ra = +r.headers.get("retry-after"); if (more) { await sleep(ra > 0 && ra <= 20 ? ra * 1000 : BACKOFF * 2 ** i); continue; } throw last; }
-      if (!r.ok) { const e = new Error("HTTP " + r.status); e.status = r.status; throw e; }
+      if (!r.ok) { let why = ""; if (r.status === 400) { try { why = ": " + (await r.text()).replace(/\s+/g, " ").slice(0, 160); } catch {} } const e = new Error("HTTP " + r.status + why); e.status = r.status; throw e; }
       if (head) return true;
       return json ? await r.json() : await r.text();
     } catch (e) { last = e; if (e.status && e.status < 500 && e.status !== 429) throw e; if (e.status === 429 || e.status >= 500) { if (!more) throw e; continue; } if (more) await sleep(BACKOFF / 2); }
@@ -203,7 +203,6 @@ async function googleDiscovery() {
 // Polite pool: mailto from CROSSREF_MAILTO when it is set (never written in the repo); about one request a second.
 const CR = "https://api.crossref.org/works";
 const CR_TYPES = "type:book,type:monograph,type:edited-book";
-const CR_SELECT = "DOI,title,subtitle,author,editor,publisher,issued,published-print,published,ISBN,isbn-type,type,edition-number";
 const CR_MAILTO = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(process.env.CROSSREF_MAILTO || "") ? process.env.CROSSREF_MAILTO : "";
 const CR_UA = CR_MAILTO ? UA.replace(/\)$/, `; mailto:${CR_MAILTO})`) : UA;
 const CR_KEYWORDS = [
@@ -218,7 +217,7 @@ const CR_PREFIXES = ["10.4324", "10.5040"];
 const CR_MAX = +(process.env.BOOKS_CROSSREF_MAX || 40);
 async function crossrefLayer() {
   const out = [], seenDoi = new Set(); let calls = 0, fail = 0, last = "", items = 0, offTopic = 0, untrusted = 0;
-  const q = (params) => `${base("crossref", CR)}?${new URLSearchParams({ ...params, rows: "100", select: CR_SELECT, ...(CR_MAILTO ? { mailto: CR_MAILTO } : {}) })}`;
+  const q = (params) => `${base("crossref", CR)}?${new URLSearchParams({ ...params, rows: "100", ...(CR_MAILTO ? { mailto: CR_MAILTO } : {}) })}`;
   const queries = [
     ...CR_KEYWORDS.map((k) => ({ label: k, url: q({ "query.bibliographic": k, filter: CR_TYPES }) })),
     ...CR_PREFIXES.flatMap((p) => ["cinematography", "filmmaking"].map((k) => ({ label: `prefix ${p} ${k}`, url: q({ "query.bibliographic": k, filter: `prefix:${p},${CR_TYPES},from-pub-date:2024-01-01` }) }))),
