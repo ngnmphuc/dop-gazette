@@ -61,7 +61,7 @@ function torRows(f){
       var u=safeUrl(r.u||"");
       var meta=[pair[0],r.q+" "+r.fmt,fmtSize(r.sz),r.se?r.se+" seeds":"",r.src].filter(Boolean).join(" · ");
       rows.push('<div class="hv-tr" style="margin:6px 0;padding:6px 8px;border:1px solid var(--bd,#2c2e33);border-radius:6px;font-size:13px;line-height:1.45">'
-        +'<div style="font-weight:600;word-break:break-word">'+esc(r.t)+'</div>'
+        +'<div style="font-weight:600;overflow-wrap:anywhere;word-break:break-word">'+esc(r.t)+'</div>'
         +'<div class="mute" style="margin:2px 0 4px">'+esc(meta)+'</div>'
         +'<div class="hv-l" style="margin:0">'
         +(mag?'<a href="'+esc(mag)+'">Magnet ↗</a><button type="button" class="linkbtn" data-mag="'+esc(mag)+'">Copy magnet</button>':"")
