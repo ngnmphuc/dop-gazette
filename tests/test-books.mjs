@@ -297,6 +297,11 @@ ok(r.code === 1 && /under half/.test(r.out) && fs.readFileSync(path.join(root, "
   const D = U.dedupe([{ title: "Byways", authors: ["Roger Deakins"], publisher: "Damiani", isbn13: "9788862087971", sources: ["damiani"] }, { title: "Roger A. Deakins", authors: ["Roger A. Deakins"], publisher: "Damiani", sources: ["asc-store"], links: [{ label: "ASC Store", url: "https://store.theasc.com/x" }] }, { title: "Drone Camera Handbook", authors: ["Michael Sanderson", "Roger Deakins"], sources: ["open-library"] }]);
   ok(D.length === 2 && D[0].title === "Byways" && D[0].links.some((l) => /theasc/.test(l.url)), "author-name listing joins the author's book from the same publisher: " + D.map((b) => b.title).join(" | "));
 }
+{ // two different "Cinematography" books: Blain Brown's and the authorless store listing of Malkiewicz's (12 Dec 2026)
+  const D = U.dedupe([{ title: "Cinematography: Theory and Practice", authors: ["Blain Brown"], isbn13: "9781032953366", sources: ["canon"] }, { title: "Cinematography: Third Edition", authors: [], coverUrl: "https://cdn.shopify.com/x/11239-2T.jpg", links: [{ label: "ASC Store", url: "https://store.ascmag.com/products/cinematography-third-edition" }], sources: ["asc-store"] }, { title: "Cinematography", authors: [], links: [{ label: "Duclos Lenses", url: "https://www.ducloslenses.com/products/cinematography-by-kris-malkiewicz" }], sources: ["duclos"] }]);
+  const bb = D.find((b) => /Brown/.test(b.authors));
+  ok(bb && !bb.coverUrl && !(bb.links || []).some((l) => /third-edition|malkiewicz/.test(l.url)), "Blain Brown's Cinematography does not take Malkiewicz's store listings or cover (" + D.map((b) => b.title).join(" | ") + ")");
+}
 { // a Wikipedia bibliography: books stay, web citations go (12 Dec 2026: "encyclopedia.com" under Burnett Guffey)
   const html = '<ul><li><i>Painting with Light</i>. University of California Press, 1995. ISBN 978-0-520-08949-0</li><li>"Burnett Guffey". <i>encyclopedia.com</i>. Retrieved 3 March 2020.</li><li><i>www.imdb.com</i></li><li><i>Exile and Journeys</i>. Dewi Lewis Publishing, 2025.</li></ul>';
   const B = parseBiblioHtml(html, "Burnett Guffey").map((b) => b.title);
