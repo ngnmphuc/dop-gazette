@@ -30,7 +30,7 @@ import readline from "node:readline";
 import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { resolveQuery, resolveRows, SPARQL } from "./lib/wikidata.mjs";
-import { UA, principalsHit, episodeHit, basicsHit, nameHit, personKey, imdbFilms, infoQuery, infoRows, filmsQuery, filmsRows, awardsQuery, awardsReverseQuery, awardsRows, awardsSubpages, sitelinksQuery, sitelinksRows, NATIVE_WIKIS, wikiFilmography, wikiAwards, awardsListTitle, tmdbFilms, mergeFilms, mergeAwards, unionProfile } from "./lib/dop-profile.mjs";
+import { UA, principalsHit, episodeHit, basicsHit, nameHit, personKey, imdbFilms, infoQuery, infoRows, filmsQuery, filmsRows, awardsQuery, awardsReverseQuery, awardsRows, awardsSubpages, sitelinksQuery, sitelinksRows, NATIVE_WIKIS, wikiFilmography, wikiAwards, awardsListTitle, tmdbFilms, mergeFilms, mergeAwards, unionProfile, dropStrayWorks } from "./lib/dop-profile.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DIR = process.env.DOPP_DIR || path.join(ROOT, "data");
@@ -254,6 +254,7 @@ for (const d of roster) {
   }
   s.lastCheckedAt = new Date(NOW).toISOString();
   s.status = !s.wikidataId && !s.imdbId ? "not-found" : bad ? "partial" : "ok";
+  p = dropStrayWorks(p);
   if (p.f.length || p.w.length || p.m.length || (p.h || []).length) profiles[d.id] = p;
 }
 // Cinematographers taken off the Watchlist drop out of the file (their state stays for a return)

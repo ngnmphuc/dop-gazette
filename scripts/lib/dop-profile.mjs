@@ -147,9 +147,10 @@ export function awardsReverseQuery(qids) {
     UNION { ?work p:P1411 ?st . ?st ps:P1411 ?award . ?st pq:P1346 ?dop . BIND("w" AS ?kind) }
     OPTIONAL { ?st pq:P585 ?d1 } OPTIONAL { ?st pq:P805 ?cer . ?cer wdt:P585 ?d2 }
     BIND(COALESCE(?d1, ?d2) AS ?date)
+    FILTER EXISTS { ?work wdt:P57|wdt:P344|wdt:P577 [] }
   } UNION {
     { ?award p:P1346 ?st . ?st ps:P1346 ?dop . BIND("w" AS ?kind) } UNION { ?award p:P2453 ?st . ?st ps:P2453 ?dop . BIND("m" AS ?kind) }
-    OPTIONAL { ?st pq:P1686 ?work } OPTIONAL { ?st pq:P585 ?d3 } OPTIONAL { ?award wdt:P585 ?d4 }
+    OPTIONAL { ?st pq:P1686 ?work . FILTER EXISTS { ?work wdt:P57|wdt:P344|wdt:P577 [] } } OPTIONAL { ?st pq:P585 ?d3 } OPTIONAL { ?award wdt:P585 ?d4 }
     BIND(COALESCE(?d3, ?d4) AS ?date)
   }
   SERVICE wikibase:label { bd:serviceParam wikibase:language "en,mul" . }
@@ -530,6 +531,20 @@ export function mergeAwards(list) {
   const tup = (L) => L.sort((a, b) => (b.y ?? -1) - (a.y ?? -1) || a.a.localeCompare(b.a)).map((r) => [r.a, r.f || null, r.y ?? null]);
   return { w: tup(wins), m: tup(noms), h: tup(hons) };
 }
+/** One award in one year credited to two works, one in the filmography and one not (a character or other item
+ *  given as the work on Wikidata: "Lai Yiu-fai" beside "2046"): the work outside the filmography goes */
+export function dropStrayWorks(p) {
+  const films = new Set((p.f || []).map(([t]) => titleKey(t)));
+  const fix = (L) => {
+    if (!L) return L;
+    const key = (r) => r[0].toLowerCase() + "|" + r[2];
+    const inF = new Set(L.filter((r) => r[1] && films.has(titleKey(r[1]))).map(key));
+    return L.filter((r) => !(r[1] && !films.has(titleKey(r[1])) && inF.has(key(r))));
+  };
+  const out = { ...p, w: fix(p.w), m: fix(p.m) };
+  if (p.h) out.h = fix(p.h);
+  return out;
+}
 /** Never lose earlier data on a failed lookup: union of the new profile with the previous one */
 export function unionProfile(prev, next) {
   if (!prev) return next;
@@ -538,5 +553,5 @@ export function unionProfile(prev, next) {
   const aw = mergeAwards([...T(next.w, true, false, "i"), ...T(next.m, false, false, "i"), ...T(next.h, true, true, "i"), ...T(prev.w, true, false, "p"), ...T(prev.m, false, false, "p"), ...T(prev.h, true, true, "p")]);
   const out = { ...next, f: films, w: aw.w, m: aw.m };
   if (aw.h.length) out.h = aw.h; else delete out.h;
-  return out;
+  return dropStrayWorks(out);
 }

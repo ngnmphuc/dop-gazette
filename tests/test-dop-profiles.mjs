@@ -57,6 +57,11 @@ ok(a4[0][1] === null, "an honour named in the work column is not a film, and a l
   ok(M.w.length === 2 && M.h.length === 1 && M.m.length === 0, "an Oscar and an ASC Award for one film and year stay two rows; the same Oscar from two sources is one; the lifetime award is honorary: " + JSON.stringify(M));
   const rev = P.awardsRows({ results: { bindings: [{ dop: { value: "http://www.wikidata.org/entity/Q711121" }, kind: { value: "w" }, award: { value: "http://www.wikidata.org/entity/Q900" }, awardLabel: { value: "Golden Horse Award for Best Cinematography" }, workLabel: { value: "Flight of the Red Balloon" }, date: { value: "2008-11-22T00:00:00Z" } }] } });
   ok(rev.Q711121 && rev.Q711121[0].a === "Golden Horse Awards – Best Cinematography" && rev.Q711121[0].y === 2008 && /pq:P1346/.test(P.awardsReverseQuery(["Q711121"])) && /pq:P2453/.test(P.awardsReverseQuery(["Q711121"])), "reverse Wikidata statements (winner / nominee qualifiers on film and ceremony items) read like direct ones");
+  ok(/FILTER EXISTS \{ \?work wdt:P57\|wdt:P344\|wdt:P577/.test(P.awardsReverseQuery(["Q1"])), "reverse statements only take works (director, cinematographer or release date) as the film");
+  {
+    const d = P.dropStrayWorks({ n: "Christopher Doyle", f: [["2046", 2004], ["Happy Together", 1997]], w: [["Hong Kong Film Awards – Best Cinematography", "2046", 2005], ["Hong Kong Film Awards – Best Cinematography", "Lai Yiu-fai", 2005], ["Hong Kong Film Awards – Best Cinematography", "Happy Together", 1998], ["Golden Horse Awards – Best Cinematography", "Some Short", 2010]], m: [] });
+    ok(d.w.length === 3 && !d.w.some((r) => r[1] === "Lai Yiu-fai") && d.w.some((r) => r[1] === "Some Short"), "one award in one year with a work outside the filmography beside one inside: the stray work goes, a lone unlisted film stays");
+  }
 }
 const f3 = P.mergeFilms([{ t: "Twin", y: 2001, tt: "tt5", ty: "movie", src: "i" }, { t: "Twin", y: 2001, tt: "tt6", ty: "movie", src: "i" }]).films;
 ok(f3.length === 1, "two same-name same-year titles with nothing to tell them apart are one entry");
