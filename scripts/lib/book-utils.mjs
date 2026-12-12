@@ -46,15 +46,22 @@ export function editionOf(b) {
 // A craft book: cinematography / filmmaking practice, not film theory or cultural studies that only say "film".
 // Strong terms count alone; lighting, camera, lens, framing, editing, sound… need a screen word next to them.
 const CRAFT_STRONG = /\b(cinematograph\w*|director of photography|directors of photography|film ?lighting|lighting for (?:film|cinema|television|tv|the screen|motion pictures)|aspect ratios?|language of the lens|science of cinematography|grammar of the (?:shot|edit)|shot craft|art of directing|directing actors|film ?mak\w*|film production|film editing|virtual production|colou?r grading|visual effects|screenwrit\w*|camera movement)\b/i;
-const CRAFT_WEAK = /\b(lighting|lights?|camera\w*|lens\w*|framing|frames?|shots?|editing|edit|sound design|sound|directing|director|production|post-?production|vfx|documentary|festivals?|storytelling|moving images?|visual story\w*)\b/i;
+const CRAFT_WEAK = /\b(lighting|camera\w*|lens\w*|framing|shots?|editing|editors?|sound design|sound for|location sound|directing|director'?s|production|post-?production|vfx|compositing|colou?r|grading|visual story\w*|producing|producers?)\b/i;
+// Film studies rather than practice ("Women and Film", "… Through Film Theory", "Teaching AI in Film and Media
+// Studies"): left out unless the title says practice ("Cinematography: Theory and Practice")
+const STUDIES = /\b(theory|theories|studies|history|histories|cultural|culture|politics|gender|women|race|identity|philosophy|reader|anthology|criticism|ideology|nation(al)?|religion|muslims?|literature|rituals?|citizenship|market|reporting|journalism|teaching)\b/i;
+const PRACTICE = /cinematograph|\bpractice|\bpractical|handbook|\bguide|manual|techniques?|\bhow to\b|workflow/i;
 const SCREEN = /\b(film|films|cinema|cinematic|movie|movies|screen|television|tv|moving images?|video|motion pictures?|filmmakers?|documentary|hollywood)\b/i;
 export function craftBook(b) {
   const t = stripDiacritics([b.title, b.subtitle].filter(Boolean).join(" "));
+  if (STUDIES.test(t) && !PRACTICE.test(t)) return false;
   return CRAFT_STRONG.test(t) || (CRAFT_WEAK.test(t) && SCREEN.test(t));
 }
 /** A Crossref work (type book, monograph or edited-book) → a raw book; every ISBN kept, print ISBNs first */
 export function fromCrossref(it) {
-  if (!it || !(it.title || [])[0]) return null;
+  // a title with Latin letters (an id is made from it when there is no ISBN) and an author or editor
+  if (!it || !(it.title || [])[0] || !/[a-z]/i.test(it.title[0]) || !((it.author || []).length || (it.editor || []).length)) return null;
+  if (/\(subscription\)/i.test(it.title[0])) return null;
   const types = {}; for (const x of it["isbn-type"] || []) { const v = isbn13(x.value); if (v) types[v] = x.type; }
   const isbns = printFirst([...(it.ISBN || []), ...Object.keys(types)], types);
   const dp = ((it.issued || it["published-print"] || it.published || {})["date-parts"] || [])[0] || [];
@@ -483,7 +490,7 @@ function roleOf(b, dops) {
   return [...keys].some((k) => t.includes(" " + k + " ")) ? "subject" : null;
 }
 export function finalize(b, today) {
-  const id = b.isbn13 || slugify(b.title + "-" + ((b.authors || [])[0] || b.publisher || ""));
+  const id = b.isbn13 || slugify(b.title + "-" + ((b.authors || [])[0] || b.publisher || "")) || (b.doi ? "doi-" + slugify(b.doi) : "") || "book-" + [...String(b.title || "")].reduce((h, c) => (h * 31 + c.codePointAt(0)) >>> 0, 7).toString(36);
   const text = [b.title, b.subtitle, (b.categories || []).join(" "), (b.description || "").slice(0, 300)].join(" ");
   const matchedDops = [...new Set(b.matchedDops || [])];
   const out = {

@@ -214,13 +214,16 @@ const CR_KEYWORDS = [
   "screenwriting", "sound design film",
 ];
 const CR_PREFIXES = ["10.4324", "10.5040"];
-const CR_MAX = +(process.env.BOOKS_CROSSREF_MAX || 40);
+const CR_RADAR = ["cinematography", "cinematographer", "filmmaking", "film lighting", "camera", "film directing", "film editing"];
+const CR_MAX = +(process.env.BOOKS_CROSSREF_MAX || 50);
 async function crossrefLayer() {
   const out = [], seenDoi = new Set(); let calls = 0, fail = 0, last = "", items = 0, offTopic = 0, untrusted = 0;
   const q = (params) => `${base("crossref", CR)}?${new URLSearchParams({ ...params, rows: "100", ...(CR_MAILTO ? { mailto: CR_MAILTO } : {}) })}`;
   const queries = [
-    ...CR_KEYWORDS.map((k) => ({ label: k, url: q({ "query.bibliographic": k, filter: CR_TYPES }) })),
-    ...CR_PREFIXES.flatMap((p) => ["cinematography", "filmmaking"].map((k) => ({ label: `prefix ${p} ${k}`, url: q({ "query.bibliographic": k, filter: `prefix:${p},${CR_TYPES},from-pub-date:2024-01-01` }) }))),
+    // keywords: books since 2010 (older classics come from the canon and the bibliographies)
+    ...CR_KEYWORDS.map((k) => ({ label: k, url: q({ "query.bibliographic": k, filter: `${CR_TYPES},from-pub-date:2010-01-01` }) })),
+    // the radar: newest first, words a title uses ("cinematographer's", "lighting", "camera") as well as the subjects
+    ...CR_PREFIXES.flatMap((p) => CR_RADAR.map((k) => ({ label: `prefix ${p} ${k}`, url: q({ "query.bibliographic": k, filter: `prefix:${p},${CR_TYPES},from-pub-date:2024-01-01`, sort: "published", order: "desc" }) }))),
   ].slice(0, CR_MAX);
   for (const x of queries) {
     if (fail >= 4 && fail > calls / 2) break; // the API is down for this run
