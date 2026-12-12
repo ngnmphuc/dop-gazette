@@ -195,7 +195,7 @@ export function isScreenplay(b) {
   return SCRIPT_TITLE.test(head) || SCRIPT_BODY.test(String(b.description || "").trim());
 }
 // Low-content and spam records of a name search (Google Books author sweep)
-const LOW_CONTENT = /colou?ring book|activity book|sketch ?book|composition book|study guide|exam (?:prep|guide|practice)|test prep|practice (?:tests?|questions)|\bsummary (?:of|and analysis)\b|^summary\b|quick ?read|cliff'?s ?notes|sparknotes|\bword ?search\b|puzzle book|\bgift (?:book|idea)s?\b|\bworkbook\b|\btrivia\b|\bquiz(?:zes)?\b|\bnoveli[sz]ation\b|\bblank journal\b/i;
+const LOW_CONTENT = /colou?ring book|activity book|sketch ?book|composition book|study guide|exam (?:prep|guide|practice)|test prep|practice (?:tests?|questions)|\bsummary (?:of|and analysis)\b|^summary\b|quick ?read|cliff'?s ?notes|sparknotes|\bword ?search\b|puzzle book|\bgift (?:book|idea)s?\b|\bworkbook\b|\btrivia\b|\bquiz(?:zes)?\b|\bnoveli[sz]ation\b|\bblank journal\b|\bbundle\b|\bbox(?:ed)? set\b/i;
 // A notebook, journal, planner or diary is spam only when it is blank (lined, ruled, dot grid…): "A Cinematographer's
 // Notebook" stays
 const BLANK = /\b(?:notebook|journal|planner|diary|log ?book)\b/i, BLANK_SIGNAL = /blank|lined|ruled|dot ?grid|graph paper|\d+\s*(?:x|×)\s*\d+|\bwide ruled\b|undated|120 pages|110 pages|100 pages/i;
@@ -417,9 +417,9 @@ export function dedupe(list) {
     // … or the same author with a title that starts the other's ("The Five C's of Cinematography" and "The Five C's of
     // Cinematography Motion Picture Filming Techniques"), or the same full title as a canon book ("American
     // Cinematographer Manual 10TH Edition", edited by Michael Goi)
-    const sur = surname((b.authors || [])[0] || "");
+    const surs = new Set((b.authors || []).map(surname).filter(Boolean)); // any author in common ("Grammar of the Shot": Thompson and Bowen; Bowen alone)
     const have = allIsbns(b).map((x) => byIsbn.get(x)).find(Boolean) || byTitle.get(tk) || seen.find((e) => (noAu || e.noAu) && near(e, b))?.b
-      || seen.find((e) => !noAu && !e.noAu && sur && (e.b.authors || []).some((a) => surname(a) === sur) && near(e, b))?.b
+      || seen.find((e) => !noAu && !e.noAu && surs.size && (e.b.authors || []).some((a) => surs.has(surname(a))) && near(e, b))?.b
       || seen.find((e) => (e.b.isCanonSeed || b.isCanonSeed) && !(e.b.isCanonSeed && b.isCanonSeed) && e.fk.split(" ").length >= 3 && e.fk === fullKey(b.title))?.b;
     // Two Essential Canon entries are two different books by definition (config/books-canon.json): never merge
     // them; an ISBN a lookup gave both stays with the first
@@ -431,6 +431,8 @@ export function dedupe(list) {
       if (newerEdition(have, b)) { supersede(have, b); index(have); continue; }
       // the book's own title (canon, publisher, an author's listing) wins over a store listing's ("… Fifth Edition")
       if (!(have.authors || []).length && (b.authors || []).length && b.title) { have.title = b.title; if (b.subtitle) have.subtitle = b.subtitle; }
+      // the Essential Canon's title (config/books-canon.json) wins over a catalogue's ("Cinematography" → "Cinematography: Theory and Practice")
+      else if (b.isCanonSeed && !have.isCanonSeed && b.title) { have.title = b.title; have.subtitle = b.subtitle || null; }
       mergeInto(have, b); index(have); byTitle.set(titleKey(have.title) + (volKey(have.title) ? "#v" + volKey(have.title) : "") + "|" + surname((have.authors || [])[0] || ""), have);
       const e = seen.find((x) => x.b === have); if (e) e.noAu = !(have.authors || []).length;
       continue;
