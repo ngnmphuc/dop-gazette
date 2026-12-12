@@ -14,11 +14,12 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { fromShopify, fromProductPage, productLinks, rssItems, fromGoogle, sameBook, dedupe, mergeInto, pressFor, finalize, whitelisted, PUBLISHER_WHITELIST, isbn13, parseDate, titleKey, surname, https, slugify, damianiDetails, stripTags, isScreenplay, lowContent, reputable, VISUAL_SIGNAL, FILM_SIGNAL, PUBLISHED } from "./lib/book-utils.mjs";
+import { fromShopify, fromProductPage, productLinks, rssItems, fromGoogle, sameBook, dedupe, mergeInto, pressFor, finalize, whitelisted, PUBLISHER_WHITELIST, isbn13, parseDate, titleKey, surname, https, slugify, damianiDetails, stripTags, isScreenplay, lowContent, reputable, VISUAL_SIGNAL, FILM_SIGNAL, PUBLISHED, fromCrossref, craftBook, trusted, printFirst, stripDiacritics } from "./lib/book-utils.mjs";
 import { buildRoster, dopOfAuthor, dopsInText, textWords, byDop } from "./lib/dop-names.mjs";
 import { biblioSections, parseBiblioHtml, bookRadar, fromArchive } from "./lib/biblio.mjs";
 import { SPARQL, resolveQuery, resolveRows, worksQuery, worksRows, WORK_RELS } from "./lib/wikidata.mjs";
 import { validateBooks } from "./validate-books.mjs";
+import { norm } from "./lib/util.mjs";
 
 const argv = process.argv.slice(2);
 const opt = (k) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : undefined; };
@@ -36,17 +37,20 @@ const dbg = (...a) => { if (DEBUG) console.log("   ·", ...a); };
 const rd = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return d; } };
 const base = (id, url) => { const o = process.env["BOOKS_BASE_" + id.toUpperCase().replace(/-/g, "_")]; return o ? url.replace(/^https?:\/\/[^/]+/, o) : url; };
 
-// One request: timeout, one retry for network errors, 5xx and 429 (after Retry-After ≤ 20 s or 4 s)
-async function get(url, { json = false, timeout = 20000, head = false } = {}) {
+// One request: timeout; retries (default one) for network errors, 5xx and 429 with exponential backoff (Retry-After
+// when it is ≤ 20 s, else 4 s, 8 s, 16 s…; BOOKS_BACKOFF_MS scales it down in tests)
+const BACKOFF = +(process.env.BOOKS_BACKOFF_MS || 4000);
+async function get(url, { json = false, timeout = 20000, head = false, tries = 2, ua = UA } = {}) {
   let last;
-  for (let i = 0; i < 2; i++) {
+  for (let i = 0; i < tries; i++) {
+    const more = i < tries - 1;
     try {
-      const r = await fetch(url, { method: head ? "HEAD" : "GET", headers: { "User-Agent": UA, Accept: json ? "application/json" : "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", "Accept-Language": "en-GB,en;q=0.9" }, redirect: "follow", signal: AbortSignal.timeout(timeout) });
-      if (r.status === 429 || r.status >= 500) { last = new Error("HTTP " + r.status); const ra = +r.headers.get("retry-after"); if (i === 0) { await sleep(ra > 0 && ra <= 20 ? ra * 1000 : 4000); continue; } throw last; }
+      const r = await fetch(url, { method: head ? "HEAD" : "GET", headers: { "User-Agent": ua, Accept: json ? "application/json" : "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8", "Accept-Language": "en-GB,en;q=0.9" }, redirect: "follow", signal: AbortSignal.timeout(timeout) });
+      if (r.status === 429 || r.status >= 500) { last = new Error("HTTP " + r.status); last.status = r.status; const ra = +r.headers.get("retry-after"); if (more) { await sleep(ra > 0 && ra <= 20 ? ra * 1000 : BACKOFF * 2 ** i); continue; } throw last; }
       if (!r.ok) { const e = new Error("HTTP " + r.status); e.status = r.status; throw e; }
       if (head) return true;
       return json ? await r.json() : await r.text();
-    } catch (e) { last = e; if (e.status && e.status < 500) throw e; if (i === 0) await sleep(2000); }
+    } catch (e) { last = e; if (e.status && e.status < 500 && e.status !== 429) throw e; if (e.status === 429 || e.status >= 500) { if (!more) throw e; continue; } if (more) await sleep(BACKOFF / 2); }
   }
   throw last;
 }
@@ -57,6 +61,8 @@ function status(id, name, s, count, note) { SOURCES.push({ id, name, status: s, 
 const SHOPIFY = [
   { id: "asc-store", name: "The ASC Store", base: "https://store.ascmag.com", coll: "books-videos", label: "ASC Store", publisher: null, opts: { noMagazines: true, noBundles: true }, topics: [] },
   { id: "mack", name: "MACK Books (Cinema)", base: "https://mackbooks.co.uk", coll: "cinema", label: "MACK", publisher: "MACK", opts: {}, topics: [] },
+  // Duclos Lenses sells cinematography books beside lenses: its "books" collection, books only (requireBookish)
+  { id: "duclos", name: "Duclos Lenses (books)", base: "https://www.ducloslenses.com", coll: "books", label: "Duclos Lenses", publisher: null, opts: { noBundles: true, requireBookish: true }, topics: ["cinematography"], timeout: 15000 },
 ];
 // Damiani publishes art, fashion and photography books: a product enters only when it names a cinematographer of the
 // roster (title, tags, description) or speaks of cinema; its product page then gives ISBN, pages and season
@@ -108,7 +114,7 @@ async function shopify(s) {
   const out = []; let page = 1, n = 0;
   try {
     for (; page <= 6; page++) {
-      const j = await get(base(s.id, `${s.base}/collections/${s.coll}/products.json?limit=250&page=${page}`), { json: true });
+      const j = await get(base(s.id, `${s.base}/collections/${s.coll}/products.json?limit=250&page=${page}`), { json: true, timeout: s.timeout || 20000 });
       const P = (j && j.products) || [];
       n += P.length;
       for (const p of P) { const b = fromShopify(p, { ...s.opts, source: s.id, label: s.label, base: s.base, publisher: s.publisher, topics: s.topics }); if (b) out.push(b); else dbg(s.id, "not a book:", p.title); }
@@ -116,14 +122,14 @@ async function shopify(s) {
       await sleep(1500);
     }
     status(s.id, s.name, out.length ? "ok" : "degraded", out.length, `${n} products read, ${n - out.length} merchandise left out`);
-  } catch (e) { status(s.id, s.name, "error", 0, e.message); }
+  } catch (e) { status(s.id, s.name, "error", 0, e.status === 403 ? "blocked (HTTP 403, bot protection)" : e.message); }
   return out;
 }
 
 // ---------- Layer 1B: publisher catalogues ----------
+// Routledge / Focal Press and Bloomsbury pages sit behind bot protection (WAF): never scraped since 12 Dec 2026;
+// their books come from Crossref (Layer 2d) by DOI prefix and keyword
 const PUBLISHERS = [
-  { id: "routledge", name: "Routledge / Focal Press", url: "https://www.routledge.com/arts/filmmaking-and-postproduction/cinematography", re: /routledge\.com\/[^/]+\/[^/]+\/p\/book\/97[89]\d{10}$/, publisher: "Routledge", topics: ["cinematography"], max: 40, pages: false },
-  { id: "bloomsbury", name: "Bloomsbury / BFI Publishing", url: "https://www.bloomsbury.com/uk/academic/film-media/", re: /bloomsbury\.com\/uk\/[^/]+-97[89]\d{10}\/?$/, publisher: "Bloomsbury", topics: [], max: 30, pages: true },
   { id: "faber", name: "Faber & Faber (Film)", url: "https://www.faber.co.uk/product-category/non-fiction/film/", re: /faber\.co\.uk\/product\/97[89]\d{10}-[^/]+\/?$/, publisher: "Faber & Faber", topics: [], max: 30, pages: true, mustHave: /product_cat-film\b|product-category\/non-fiction\/film\/["'][^>]*rel=["']tag/ },
   { id: "mwp", name: "Michael Wiese Productions", url: "https://mwp.com/shop/", feed: "https://mwp.com/shop/feed/", re: /mwp\.com\/product\/[^/]+\/?$/, publisher: "Michael Wiese Productions", topics: [], max: 30, pages: true },
   { id: "taschen", name: "Taschen (Film)", url: "https://www.taschen.com/en/books/film/", re: /taschen\.com\/en\/books\/film\/\d+\/[^/]+\/?$/, publisher: "Taschen", topics: [], max: 30, pages: true },
@@ -160,14 +166,14 @@ async function google(q, max = 20) {
   if (gFail >= 3) return null; // quota or key problem: stop asking for this run
   await sleep(220); gCalls++;
   try {
-    const j = await get(`${base("google-books", "https://www.googleapis.com")}/books/v1/volumes?q=${encodeURIComponent(q)}&orderBy=newest&showPreorders=true&printType=books&maxResults=${max}&key=${encodeURIComponent(KEY)}`, { json: true, timeout: 15000 });
+    const j = await get(`${base("google-books", "https://www.googleapis.com")}/books/v1/volumes?q=${encodeURIComponent(q)}&orderBy=newest&showPreorders=true&printType=books&maxResults=${max}&key=${encodeURIComponent(KEY)}`, { json: true, timeout: 15000, tries: 3 });
     return (j.items || []).map(fromGoogle).filter(Boolean);
   } catch (e) { gFail++; gLast = e.message; return null; }
 }
 async function googleOne(q, max = 10) {
   if (!KEY || gFail >= 3) return null;
   await sleep(220); gCalls++;
-  try { const j = await get(`${base("google-books", "https://www.googleapis.com")}/books/v1/volumes?q=${encodeURIComponent(q)}&printType=books&maxResults=${max}&key=${encodeURIComponent(KEY)}`, { json: true, timeout: 15000 }); return (j.items || []).map(fromGoogle).filter(Boolean); }
+  try { const j = await get(`${base("google-books", "https://www.googleapis.com")}/books/v1/volumes?q=${encodeURIComponent(q)}&printType=books&maxResults=${max}&key=${encodeURIComponent(KEY)}`, { json: true, timeout: 15000, tries: 3 }); return (j.items || []).map(fromGoogle).filter(Boolean); }
   catch (e) { gFail++; gLast = e.message; return null; }
 }
 const FILMISH = /cinematograph|film|cinema|movie|director|screen|camera|lighting|lens|hollywood|documentar/i;
@@ -187,6 +193,90 @@ async function googleDiscovery() {
   }
   status("google-books", "Google Books (discovery)", gFail && !out.length ? "error" : gFail ? "degraded" : "ok", out.length, `${gCalls} requests${gFail ? `, ${gFail} failed (${gLast})` : ""}`);
   return out;
+}
+
+// ---------- Layer 2d: Crossref (12 Dec 2026) ----------
+// Routledge, Focal Press (DOI prefix 10.4324, publisher "Informa UK Limited") and Bloomsbury (10.5040) register every
+// monograph with Crossref, forthcoming ones included, long before Google Books lists them; their own sites sit behind
+// bot protection and are never scraped. Two passes: keywords (books, monographs, edited books of any publisher, kept
+// only from a trusted publisher with a craft title) and a publisher prefix radar (the two prefixes since 2024).
+// Polite pool: mailto from CROSSREF_MAILTO when it is set (never written in the repo); about one request a second.
+const CR = "https://api.crossref.org/works";
+const CR_TYPES = "type:book,type:monograph,type:edited-book";
+const CR_SELECT = "DOI,title,subtitle,author,editor,publisher,issued,published-print,published,ISBN,isbn-type,type,edition-number";
+const CR_MAILTO = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(process.env.CROSSREF_MAILTO || "") ? process.env.CROSSREF_MAILTO : "";
+const CR_UA = CR_MAILTO ? UA.replace(/\)$/, `; mailto:${CR_MAILTO})`) : UA;
+const CR_KEYWORDS = [
+  // cinematography
+  "cinematography", "cinematographer", "director of photography", "film lighting", "lighting for film and television", "camera movement film",
+  "lenses cinematography", "visual storytelling film", "color grading film", "colour grading", "aspect ratio cinema", "shot composition film",
+  // filmmaking
+  "filmmaking", "film directing", "film production", "film editing", "documentary filmmaking", "virtual production", "independent film production",
+  "screenwriting", "sound design film",
+];
+const CR_PREFIXES = ["10.4324", "10.5040"];
+const CR_MAX = +(process.env.BOOKS_CROSSREF_MAX || 40);
+async function crossrefLayer() {
+  const out = [], seenDoi = new Set(); let calls = 0, fail = 0, last = "", items = 0, offTopic = 0, untrusted = 0;
+  const q = (params) => `${base("crossref", CR)}?${new URLSearchParams({ ...params, rows: "100", select: CR_SELECT, ...(CR_MAILTO ? { mailto: CR_MAILTO } : {}) })}`;
+  const queries = [
+    ...CR_KEYWORDS.map((k) => ({ label: k, url: q({ "query.bibliographic": k, filter: CR_TYPES }) })),
+    ...CR_PREFIXES.flatMap((p) => ["cinematography", "filmmaking"].map((k) => ({ label: `prefix ${p} ${k}`, url: q({ "query.bibliographic": k, filter: `prefix:${p},${CR_TYPES},from-pub-date:2024-01-01` }) }))),
+  ].slice(0, CR_MAX);
+  for (const x of queries) {
+    if (fail >= 4 && fail > calls / 2) break; // the API is down for this run
+    await sleep(+(process.env.BOOKS_CROSSREF_GAP_MS || 1000)); calls++;
+    let j; try { j = await get(x.url, { json: true, timeout: 30000, tries: 4, ua: CR_UA }); } catch (e) { fail++; last = e.message; dbg("crossref", x.label, e.message); continue; }
+    const L = (j && j.message && j.message.items) || [];
+    items += L.length;
+    for (const it of L) {
+      if (!/^(book|monograph|edited-book)$/.test(it.type || "book")) continue;
+      const b = fromCrossref(it); if (!b || !b.doi || seenDoi.has(b.doi.toLowerCase())) continue;
+      if (!trusted(b.publisher)) { untrusted++; continue; }
+      if (!craftBook(b) || lowContent(b) || isScreenplay(b)) { offTopic++; dbg("crossref off topic:", b.title, "|", b.publisher); continue; }
+      seenDoi.add(b.doi.toLowerCase());
+      dbg("crossref", x.label, "→", b.title, "|", b.authors.join(", "), "|", b.publisher, b.publishDate, b.isbns.join(" "));
+      out.push(b);
+    }
+  }
+  status("crossref", "Crossref (Routledge, Focal Press, Bloomsbury… monographs)", fail && !out.length ? "error" : fail ? "degraded" : "ok", out.length,
+    `${calls} queries, ${items} records; kept trusted publishers with a craft title (${untrusted} other publishers, ${offTopic} off topic left out)${CR_MAILTO ? "" : "; no CROSSREF_MAILTO (public pool)"}${fail ? `, ${fail} failed (${last})` : ""}`);
+  return out;
+}
+
+// ---------- enrichment helpers: Apple Books, Open Library covers ----------
+// Apple's iTunes Search API (no key): an eBook record of the same title and author gives a 600 px cover
+const APPLE_MAX = +(process.env.BOOKS_APPLE_MAX || 60);
+let aCalls = 0, aFail = 0, aHits = 0;
+const shortTitle = (t) => stripDiacritics(String(t || "").replace(/[:(].*$|\s+[–—-]\s.*$/, "")).trim();
+async function appleCover(b) {
+  if (aCalls >= APPLE_MAX || aFail >= 4 || !b.title) return null;
+  const sur = surname((b.authors || [])[0] || "");
+  if (!sur) return null;
+  await sleep(+(process.env.BOOKS_APPLE_GAP_MS || 3000)); aCalls++;
+  try {
+    const j = await get(`${base("itunes", "https://itunes.apple.com")}/search?${new URLSearchParams({ term: `${shortTitle(b.title)} ${stripDiacritics(sur)}`, media: "ebook", entity: "ebook", limit: "5" })}`, { json: true, timeout: 15000, tries: 3 });
+    const hit = (j.results || []).find((r) => r.trackName && r.artworkUrl100 && sameBook(b, { title: r.trackName, authors: [r.artistName || ""] }));
+    if (!hit) return null;
+    aHits++;
+    return https(hit.artworkUrl100.replace(/\/\d+x\d+bb\./, "/600x600bb."));
+  } catch (e) { aFail++; dbg("apple", b.title, e.message); return null; }
+}
+// Open Library's cover by ISBN: real only when the server answers 200 with an image (default=false: no blank)
+let olcCalls = 0, olcHits = 0;
+const OLC_MAX = +(process.env.BOOKS_OLCOVER_MAX || 150);
+async function olCoverByIsbn(isbns) {
+  for (const x of printFirst(isbns).slice(0, 3)) {
+    if (olcCalls >= OLC_MAX) return null;
+    await sleep(300); olcCalls++;
+    const u = `https://covers.openlibrary.org/b/isbn/${x}-L.jpg`;
+    try {
+      const r = await fetch(base("open-library-covers", u) + "?default=false", { headers: { "User-Agent": UA }, redirect: "follow", signal: AbortSignal.timeout(15000) });
+      const buf = Buffer.from(await r.arrayBuffer());
+      if (r.ok && /^image\//.test(r.headers.get("content-type") || "") && buf.length >= 2500) { olcHits++; return u; }
+    } catch (e) { dbg("ol cover", x, e.message); }
+  }
+  return null;
 }
 
 // ---------- Layer 2b: Google Books author sweep (cinematographer roster) ----------
@@ -453,14 +543,14 @@ async function checkCovers(books) {
   const crypto = await import("node:crypto");
   const why = {}, drop = (b, r) => { b.coverUrl = null; why[r] = (why[r] || 0) + 1; };
   const byHash = new Map(), byFile = new Map();
-  const toCheck = books.filter((b) => b.coverUrl && /books\.google|googleusercontent|covers\.openlibrary/.test(b.coverUrl));
+  const toCheck = books.filter((b) => b.coverUrl && /books\.google|googleusercontent|covers\.openlibrary|mzstatic\.com/.test(b.coverUrl));
   let i = 0;
   const worker = async () => {
     while (i < toCheck.length) {
       const b = toCheck[i++];
       const u = /covers\.openlibrary/.test(b.coverUrl) ? b.coverUrl + (b.coverUrl.includes("?") ? "&" : "?") + "default=false" : b.coverUrl;
       try {
-        const r = await fetch(base(/openlibrary/.test(u) ? "open-library" : "google-books", u), { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(20000) });
+        const r = await fetch(base(/covers\.openlibrary/.test(u) ? "open-library-covers" : /mzstatic/.test(u) ? "apple-art" : "google-books", u), { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(20000) });
         const buf = Buffer.from(await r.arrayBuffer());
         if (!r.ok || !/^image\//.test(r.headers.get("content-type") || "")) { drop(b, "no image"); continue; }
         if (buf.length < 2500) { drop(b, "too small"); continue; }
@@ -494,6 +584,7 @@ for (const s of SHOPIFY) raw.push(...(await shopify(s)));
 raw.push(...(await damiani(roster)));
 for (const s of PUBLISHERS) raw.push(...(await publisher(s)));
 raw.push(...(await googleDiscovery()));
+raw.push(...(await crossrefLayer()));
 const sweep = await authorSweep(roster, state);
 raw.push(...sweep.out);
 const olSweep = await olAuthorSweep(roster, state);
@@ -525,25 +616,38 @@ for (const b of raw) {
   }
 }
 
-// Enrichment: ISBN first (Google, then Open Library batch), else strict title + author (Google, then Open Library)
+// Enrichment waterfall (12 Dec 2026): every ISBN of the book, print editions before eBooks (Taylor & Francis eBook
+// ISBNs 9781003… are rarely indexed); Google by ISBN, then strict title + author surname (diacritics folded: "Heinänen"
+// = "Heinanen"); Open Library ISBN batch; then, for a book still without a cover, Apple Books (same title and author)
+// and Open Library's cover by ISBN (only a real image). Nothing is taken from a record that is not the same book.
+const isbnsOf = (b) => printFirst([b.isbn13, ...(b.isbns || [])].filter(Boolean));
 let enriched = 0, olHits = 0;
 for (const b of raw) {
   if (b.cached && b.title && b.isbn13 && b.coverUrl) continue;
   let g = null;
-  if (b.isbn13) g = ((await googleOne(`isbn:${b.isbn13}`, 3)) || [])[0] || null;
-  else if (b.title && KEY) { const L = (await googleOne(`intitle:"${b.title.replace(/:.*$/, "")}"${b.authors && b.authors[0] ? ` inauthor:"${surname(b.authors[0])}"` : ""}`, 10)) || []; g = L.find((x) => sameBook(b, x) && x.isbn13) || null; }
+  for (const x of isbnsOf(b).slice(0, 3)) {
+    const L = (await googleOne(`isbn:${x}`, 3)) || [];
+    g = L.find((r) => !b.title || sameBook(b, r)) || null;
+    if (g) break;
+  }
+  if (!g && b.title && KEY) {
+    const sur = b.authors && b.authors[0] ? surname(b.authors[0]) : "";
+    const L = (await googleOne(`intitle:"${shortTitle(b.title)}"${sur ? ` inauthor:"${stripDiacritics(sur)}"` : ""}`, 10)) || [];
+    g = L.find((x) => sameBook(b, x) && x.isbn13) || null;
+  }
   if (g) { if (!b.title) b.title = g.title; mergeInto(b, { ...g, links: g.links, sources: ["google-books"] }); b.needsTitle = false; b.enrichedAt = new Date(NOW).toISOString(); enriched++; }
 }
-const isbns = [...new Set(raw.map((b) => b.isbn13).filter(Boolean))];
+const isbns = [...new Set(raw.flatMap(isbnsOf))];
 const ol = await openLibraryIsbn(isbns);
 for (const b of raw) {
-  const d = b.isbn13 && ol.res["ISBN:" + b.isbn13];
+  const k = isbnsOf(b).find((x) => ol.res["ISBN:" + x]);
+  const d = k && ol.res["ISBN:" + k];
   if (!d) continue;
   olHits++;
   if (!b.title && d.title) { b.title = d.title; b.needsTitle = false; }
   mergeInto(b, {
     subtitle: d.subtitle || null, authors: (d.authors || []).map((a) => a.name).filter(Boolean), publisher: (d.publishers || [])[0] && d.publishers[0].name || null,
-    publishDate: parseDate(d.publish_date), pageCount: d.number_of_pages || null, isbn13: b.isbn13, description: null,
+    publishDate: parseDate(d.publish_date), pageCount: d.number_of_pages || null, isbn13: b.isbn13 || k, description: null,
     coverUrl: d.cover && https(d.cover.large || d.cover.medium) || null, links: [{ label: "Open Library", url: https(d.url) }].filter((l) => l.url), sources: ["open-library"],
   });
   b.enrichedAt = b.enrichedAt || new Date(NOW).toISOString();
@@ -560,6 +664,18 @@ for (const b of raw.filter((x) => x.isCanon && !x.isbn13)) {
     b.enrichedAt = new Date(NOW).toISOString();
   } catch (e) { olSearchFail++; dbg("open library search", b.title, e.message); }
 }
+// Covers still missing: Apple Books, then Open Library by ISBN (books with a title and an author or ISBN)
+let coverWant = 0;
+for (const b of raw) {
+  if (b.coverUrl || !b.title) continue;
+  coverWant++;
+  const a = await appleCover(b);
+  if (a) { b.coverUrl = a; b.sources = [...new Set([...(b.sources || []), "apple-books"])]; continue; }
+  const o = isbnsOf(b).length ? await olCoverByIsbn(isbnsOf(b)) : null;
+  if (o) b.coverUrl = o;
+}
+status("apple-books", "Apple Books (covers)", aFail && !aHits ? "error" : aFail ? "degraded" : "ok", aHits, `${coverWant} books without a cover; ${aCalls} searches${aFail ? `, ${aFail} failed` : ""}`);
+status("open-library-covers", "Open Library (covers by ISBN)", "ok", olcHits, `${olcCalls} ISBNs tried`);
 status("open-library", "Open Library", ol.fail && !olHits ? "error" : ol.fail || olSearchFail ? "degraded" : "ok", olHits + olSearch, `${isbns.length} ISBNs looked up, ${olHits} found; ${olSearch} canon searches${olSearchFail ? `, ${olSearchFail} failed` : ""}`);
 if (KEY) status("google-books-enrich", "Google Books (enrichment)", gFail >= 3 ? "degraded" : "ok", enriched, `${gCalls} requests in all${gFail ? `, ${gFail} failed (${gLast})` : ""}`);
 
@@ -597,7 +713,7 @@ const seen = new Set();
 books = books.filter((b) => {
   if (!seen.has(b.id)) return seen.add(b.id);
   if (!b.isCanon) return false;
-  b.id = slugify(b.title + " " + (b.authors[0] || "")); b.isbn13 = null;
+  b.id = slugify(b.title + " " + (b.authors[0] || "")); b.isbn13 = null; b.isbns = [];
   return !seen.has(b.id) && seen.add(b.id);
 });
 const missing = canonCfg.filter((c) => !books.some((b) => b.isCanon && titleKey(b.title) === titleKey(c.title)));

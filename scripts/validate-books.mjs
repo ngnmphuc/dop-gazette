@@ -21,6 +21,8 @@ export function validateBooks(d, { canon = 0, prevTotal = 0, prevNonCanon = 0, f
     if (ids.has(b.id)) err(`${at}: duplicate id`); ids.add(b.id);
     if (!b.title || typeof b.title !== "string") err(`${at}: no title`);
     if (b.isbn13 != null) { if (isbn13(b.isbn13) !== b.isbn13) err(`${at}: invalid ISBN-13 ${b.isbn13}`); if (isbns.has(b.isbn13)) err(`${at}: duplicate ISBN ${b.isbn13}`); isbns.add(b.isbn13); }
+    // every ISBN of the edition (optional: files before 12 Dec 2026 have none); each valid, the main one among them
+    if (b.isbns != null) { if (!Array.isArray(b.isbns)) err(`${at}: isbns is not a list`); else { for (const x of b.isbns) if (isbn13(x) !== x) err(`${at}: invalid ISBN-13 ${x} in isbns`); if (b.isbn13 && !b.isbns.includes(b.isbn13)) err(`${at}: isbn13 missing from isbns`); } }
     if (b.publishDate != null && !/^\d{4}(-\d{2}(-\d{2})?)?$/.test(b.publishDate)) err(`${at}: date ${b.publishDate}`);
     if (!SHELVES.includes(b.shelf)) err(`${at}: shelf ${b.shelf}`);
     if (!Array.isArray(b.topics) || !b.topics.length || b.topics.some((t) => !TOPICS.includes(t))) err(`${at}: topics ${JSON.stringify(b.topics)}`);

@@ -50,6 +50,8 @@ jobs:
         if: steps.fresh.outputs.skip != '1'
         env:
           GOOGLE_BOOKS_KEY: ${{ secrets.GOOGLE_BOOKS_KEY }}
+          # Crossref polite pool (optional): a contact address kept out of the repo
+          CROSSREF_MAILTO: ${{ vars.CROSSREF_MAILTO || secrets.CROSSREF_MAILTO }}
           DEBUG: ${{ inputs.debug && '--debug' || '' }}
         run: |
           # A catalogue the guard refused keeps the previous file, but the run goes red (tee would hide the exit code)

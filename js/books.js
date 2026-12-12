@@ -71,7 +71,7 @@ function card(b,hl){
     +(press?'<div class="bk-pr"><span>Reviewed in</span><ul>'+press+"</ul></div>":"")
     +(links?'<div class="bk-l">'+links+"</div>":"")+"</div></article>";
 }
-function hay(b){return b._h||(b._h=norm([b.title,b.subtitle,(b.authors||[]).join(" "),(b.matchedDops||[]).join(" "),b.publisher,b.isbn13].join(" ")))}
+function hay(b){return b._h||(b._h=norm([b.title,b.subtitle,(b.authors||[]).join(" "),(b.matchedDops||[]).join(" "),b.publisher,b.isbn13,(b.isbns||[]).join(" ")].join(" ")))}
 function filtered(shelf){
   var L=BKS.data.books,q=norm(st.q.trim());shelf=shelf||st.shelf;
   return L.filter(function(b){

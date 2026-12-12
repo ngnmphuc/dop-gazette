@@ -13,10 +13,64 @@ export const PUBLISHED = new Set(["new_release", "canon", "backlist"]);
 export const ROLES = ["author", "co-author", "editor", "photographer", "subject"];
 
 // Google Books discovery is limited to these publishers (anti-spam whitelist) …
-export const PUBLISHER_WHITELIST = ["Focal Press", "Routledge", "CRC Press", "Taylor & Francis", "Bloomsbury", "BFI", "Faber", "Michael Wiese", "Taschen", "MACK", "University of California Press", "Columbia University Press", "Edinburgh University Press", "American Society of Cinematographers"];
+export const PUBLISHER_WHITELIST = ["Focal Press", "Routledge", "CRC Press", "Taylor & Francis", "Bloomsbury", "BFI", "Faber", "Michael Wiese", "Taschen", "MACK", "University of California Press", "Columbia University Press", "Edinburgh University Press", "American Society of Cinematographers", "Informa UK", "Adakin"];
 // … and a book by a cinematographer with a name other authors share needs one of these (trade, academic, art and
 // photobook presses) or a photography / cinema / memoir signal (namesake guard of the author sweep)
 export const REPUTABLE = [...PUBLISHER_WHITELIST, "Damiani", "Aperture", "Steidl", "Phaidon", "Thames", "Grand Central", "Octopus", "Prestel", "Rizzoli", "Abrams", "Chronicle", "Hatje Cantz", "Kehrer", "Kerber", "Gost", "Dewi Lewis", "Schirmer", "Lars Müller", "Thames & Hudson", "Penguin", "Random House", "Knopf", "Doubleday", "HarperCollins", "Harper", "Simon & Schuster", "Hachette", "Little, Brown", "Macmillan", "St. Martin", "Farrar", "W. W. Norton", "Norton", "Scribner", "Viking", "Bantam", "Ballantine", "Crown", "Hyperion", "Pantheon", "Vintage", "Anchor", "Picador", "Granta", "Verso", "Yale University Press", "Princeton University Press", "Oxford University Press", "Cambridge University Press", "University Press", "MIT Press", "Wesleyan", "Rutgers", "Indiana University Press", "Wayne State", "McFarland", "Applause", "Limelight", "Titan", "Insight Editions", "Weldon Owen", "Running Press", "Silman-James", "Lone Eagle", "Pallas Athene", "Schirmer/Mosel", "Fondazione", "Contrasto", "Silvana", "Electa", "Skira", "Mondadori", "Feltrinelli", "Gallimard", "Cahiers du cinéma", "Actes Sud", "Flammarion", "Seuil", "Taschen"];
+// Publisher names as registries write them (Crossref gives the parent company: "Informa UK Limited" for Routledge
+// and Focal Press books under DOI prefix 10.4324, Bloomsbury Academic under 10.5040)
+export function normPublisher(p, doi) {
+  const s = String(p || "").trim(), pre = String(doi || "").split("/")[0];
+  if (/^(informa uk( limited)?|taylor (&|and) francis( group)?( ltd)?|routledge|focal press)$/i.test(s)) return pre === "10.4324" || /routledge/i.test(s) ? "Routledge" : /focal/i.test(s) ? "Focal Press" : "Taylor & Francis";
+  if (pre === "10.5040" || /^bloomsbury/i.test(s)) return /bfi/i.test(s) ? "BFI / Bloomsbury" : "Bloomsbury";
+  return s || null;
+}
+// Publishers whose film books the catalogue trusts (a strong point for a book found by keyword)
+export const TRUSTED = ["Routledge", "Focal Press", "Taylor & Francis", "Informa UK", "Bloomsbury", "BFI", "Faber", "Adakin", "American Society of Cinematographers", "ASC Press", "American Cinematographer", "Grand Central", "Thames & Hudson", "Thames and Hudson", "MACK", "Damiani", "Aperture", "Taschen", "MIT Press", "Oxford University Press", "University of California Press", "Michael Wiese"];
+export function trusted(publisher) { const p = norm(publisher || ""); return !!p && TRUSTED.some((w) => p.includes(norm(w))); }
+export const stripDiacritics = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+// Print ISBNs before Taylor & Francis eBook ISBNs (9781003…): covers and records are indexed under the print editions
+export function printFirst(isbns, types = {}) {
+  const L = [...new Set((isbns || []).map(isbn13).filter(Boolean))];
+  const ebook = (x) => types[x] === "electronic" || /^9781003/.test(x);
+  return L.sort((a, b) => ebook(a) - ebook(b));
+}
+// Edition number of a title or subtitle ("5th Edition", "Fifth Edition", "2nd ed."; none: 0, a first edition: 1)
+const ORD = { first: 1, second: 2, third: 3, fourth: 4, fifth: 5, sixth: 6, seventh: 7, eighth: 8, ninth: 9, tenth: 10 };
+export function editionOf(b) {
+  if (/^\d{1,2}$/.test(String(b.edition || "").trim())) return +b.edition;
+  const t = [b.title, b.subtitle, b.edition].filter(Boolean).join(" ");
+  const m = /\b(\d{1,2})(?:st|nd|rd|th)\s+(?:ed\.?|edition)\b/i.exec(t) || /\b(first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth)\s+edition\b/i.exec(t);
+  return m ? (/^\d+$/.test(m[1]) ? +m[1] : ORD[m[1].toLowerCase()]) : 0;
+}
+// A craft book: cinematography / filmmaking practice, not film theory or cultural studies that only say "film".
+// Strong terms count alone; lighting, camera, lens, framing, editing, sound… need a screen word next to them.
+const CRAFT_STRONG = /\b(cinematograph\w*|director of photography|directors of photography|film ?lighting|lighting for (?:film|cinema|television|tv|the screen|motion pictures)|aspect ratios?|language of the lens|science of cinematography|grammar of the (?:shot|edit)|shot craft|art of directing|directing actors|film ?mak\w*|film production|film editing|virtual production|colou?r grading|visual effects|screenwrit\w*|camera movement)\b/i;
+const CRAFT_WEAK = /\b(lighting|lights?|camera\w*|lens\w*|framing|frames?|shots?|editing|edit|sound design|sound|directing|director|production|post-?production|vfx|documentary|festivals?|storytelling|moving images?|visual story\w*)\b/i;
+const SCREEN = /\b(film|films|cinema|cinematic|movie|movies|screen|television|tv|moving images?|video|motion pictures?|filmmakers?|documentary|hollywood)\b/i;
+export function craftBook(b) {
+  const t = stripDiacritics([b.title, b.subtitle].filter(Boolean).join(" "));
+  return CRAFT_STRONG.test(t) || (CRAFT_WEAK.test(t) && SCREEN.test(t));
+}
+/** A Crossref work (type book, monograph or edited-book) → a raw book; every ISBN kept, print ISBNs first */
+export function fromCrossref(it) {
+  if (!it || !(it.title || [])[0]) return null;
+  const types = {}; for (const x of it["isbn-type"] || []) { const v = isbn13(x.value); if (v) types[v] = x.type; }
+  const isbns = printFirst([...(it.ISBN || []), ...Object.keys(types)], types);
+  const dp = ((it.issued || it["published-print"] || it.published || {})["date-parts"] || [])[0] || [];
+  const date = dp[0] ? [dp[0], dp[1], dp[2]].filter((x) => x != null).map((x, i) => (i ? String(x).padStart(2, "0") : String(x))).join("-") : null;
+  const person = (a) => [a.given, a.family].filter(Boolean).join(" ").trim() || a.name || "";
+  const authors = (it.author || []).map(person).filter(Boolean), editors = (it.editor || []).map(person).filter(Boolean);
+  const doi = String(it.DOI || "");
+  return {
+    title: decode(it.title[0]).trim(), subtitle: (it.subtitle || [])[0] ? decode(it.subtitle[0]).trim() : null,
+    authors: (authors.length ? authors : editors).slice(0, 6), edited: !authors.length && editors.length > 0,
+    publisher: normPublisher(it.publisher, doi), publishDate: parseDate(date), preorder: false,
+    isbn13: isbns[0] || null, isbns, description: null, pageCount: null, coverUrl: null,
+    edition: it["edition-number"] ? String(it["edition-number"]) : null,
+    links: doi ? [{ label: "Publisher (DOI)", url: "https://doi.org/" + doi }] : [], sources: ["crossref"], hint: [], doi,
+  };
+}
 export function reputable(publisher) { const p = norm(publisher || ""); return !!p && REPUTABLE.some((w) => p.includes(norm(w))); }
 export function whitelisted(publisher) {
   const p = norm(publisher || "");
@@ -40,8 +94,9 @@ export const surname = (name) => { const parts = norm(String(name || "").replace
 const EDITION = /,?\s*\b(?:\d+(?:st|nd|rd|th)|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|new|revised|updated|expanded|anniversary|\d+(?:st|nd|rd|th) anniversary)\s+(?:ed\.?|edition)\b.*$/i;
 // The whole title in the same form (subtitle kept): "Film Directing: Shot by Shot - 25th Anniversary Edition" →
 // "film directing shot by shot"
-export const fullKey = (t) => norm(String(t || "").replace(/^(the|a|an)\s+/i, "").replace(/\s+[|]\s.*$/, "").replace(EDITION, "").replace(/&/g, " and ")).replace(/[^a-z0-9]+/g, " ").trim();
-export const titleKey = (t) => norm(String(t || "").replace(/^(the|a|an)\s+/i, "").replace(/\s+[|–—]\s.*$|\s+-\s.*$/, "").replace(/[:(].*$/, "").replace(EDITION, "").replace(/&/g, " and ")).replace(/[^a-z0-9]+/g, " ").trim();
+export const fullKey = (t) => norm(String(t || "").replace(/['’]s\b/gi, "s").replace(/^(the|a|an)\s+/i, "").replace(/\s+[|]\s.*$/, "").replace(EDITION, "").replace(/&/g, " and ")).replace(/[^a-z0-9]+/g, " ").trim();
+// Possessives as one word ("The Cinematographer's Canvas" = "cinematographers canvas"); norm() strips diacritics
+export const titleKey = (t) => norm(String(t || "").replace(/['’]s\b/gi, "s").replace(/^(the|a|an)\s+/i, "").replace(/\s+[|–—]\s.*$|\s+-\s.*$/, "").replace(/[:(].*$/, "").replace(EDITION, "").replace(/&/g, " and ")).replace(/[^a-z0-9]+/g, " ").trim();
 
 // ---------- ISBN ----------
 export function isbn13(s) {
@@ -133,7 +188,7 @@ export function isScreenplay(b) {
   return SCRIPT_TITLE.test(head) || SCRIPT_BODY.test(String(b.description || "").trim());
 }
 // Low-content and spam records of a name search (Google Books author sweep)
-const LOW_CONTENT = /colou?ring book|activity book|sketch ?book|composition book|study guide|exam (?:prep|guide|practice)|test prep|practice (?:tests?|questions)|\bsummary (?:of|and analysis)\b|^summary\b|quick ?read|cliff'?s ?notes|sparknotes|\bword ?search\b|puzzle book|\bgift (?:book|idea)s?\b/i;
+const LOW_CONTENT = /colou?ring book|activity book|sketch ?book|composition book|study guide|exam (?:prep|guide|practice)|test prep|practice (?:tests?|questions)|\bsummary (?:of|and analysis)\b|^summary\b|quick ?read|cliff'?s ?notes|sparknotes|\bword ?search\b|puzzle book|\bgift (?:book|idea)s?\b|\bworkbook\b|\btrivia\b|\bquiz(?:zes)?\b|\bnoveli[sz]ation\b|\bblank journal\b/i;
 // A notebook, journal, planner or diary is spam only when it is blank (lined, ruled, dot grid…): "A Cinematographer's
 // Notebook" stays
 const BLANK = /\b(?:notebook|journal|planner|diary|log ?book)\b/i, BLANK_SIGNAL = /blank|lined|ruled|dot ?grid|graph paper|\d+\s*(?:x|×)\s*\d+|\bwide ruled\b|undated|120 pages|110 pages|100 pages/i;
@@ -258,10 +313,11 @@ export function rssItems(xml) {
 export function fromGoogle(v) {
   const i = v && v.volumeInfo; if (!i || !i.title) return null;
   const ids = i.industryIdentifiers || [];
-  const isbn = ids.map((x) => (/ISBN_13|ISBN_10/.test(x.type) ? isbn13(x.identifier) : null)).find(Boolean) || null;
+  const all = ids.map((x) => (/ISBN_13|ISBN_10/.test(x.type) ? isbn13(x.identifier) : null)).filter(Boolean);
+  const isbn = all[0] || null;
   const img = i.imageLinks && (i.imageLinks.extraLarge || i.imageLinks.large || i.imageLinks.medium || i.imageLinks.thumbnail || i.imageLinks.smallThumbnail);
   return {
-    title: i.title, subtitle: i.subtitle || null, authors: (i.authors || []).slice(0, 6), publisher: i.publisher || null,
+    title: i.title, subtitle: i.subtitle || null, authors: (i.authors || []).slice(0, 6), publisher: i.publisher ? normPublisher(i.publisher) : null, isbns: printFirst(all),
     publishDate: parseDate(i.publishedDate), preorder: !!(v.saleInfo && /PREORDER/i.test(v.saleInfo.saleability || "")),
     isbn13: isbn, description: i.description ? clip(stripTags(i.description), 700) : null, pageCount: i.pageCount > 0 ? i.pageCount : null,
     coverUrl: img ? https(img.replace(/&edge=curl/, "")) : null, categories: i.categories || [],
@@ -285,6 +341,8 @@ const richer = (a, b) => (String(b || "").length > String(a || "").length ? b : 
 const coverRank = (u) => (!u ? 0 : /books\.google|googleusercontent/.test(u) ? 1 : /covers\.openlibrary/.test(u) ? 2 : 3);
 export function mergeInto(a, b) {
   for (const f of ["subtitle", "publisher", "isbn13", "pageCount"]) if (a[f] == null && b[f] != null) a[f] = b[f];
+  // every ISBN of the edition (eBook, paperback, hardback), print first
+  if ((b.isbns || []).length || b.isbn13 || (a.isbns || []).length) a.isbns = printFirst([...(a.isbns || []), a.isbn13, ...(b.isbns || []), b.isbn13].filter(Boolean));
   a.description = richer(a.description, b.description) || null;
   if (!(a.authors || []).length && (b.authors || []).length) a.authors = b.authors;
   a.publishDate = morePrecise(a.publishDate || null, b.publishDate || null);
@@ -305,8 +363,38 @@ export function mergeInto(a, b) {
 // The volume number of a title as a number string ("Vol. 2" = "Volume II" = "2"; none: "")
 const ROMAN_N = { i: 1, ii: 2, iii: 3, iv: 4, v: 5, vi: 6, vii: 7, viii: 8, ix: 9, x: 10 };
 export function volKey(t) { const m = /\bvol(?:ume)?\.?\s*(\d{1,2}|[ivx]{1,4})\b/i.exec(String(t || "")); if (!m) return ""; const v = m[1].toLowerCase(); return String(/^\d+$/.test(v) ? +v : ROMAN_N[v] || v); }
+// Two records of one work in different editions? (both state an edition and they differ; or one states it and the
+// years are two or more apart with different ISBNs). Returns the newer one, or null when they are the same edition.
+const yearOf = (b) => +(String(b.publishDate || "").slice(0, 4)) || 0;
+function newerEdition(a, b) {
+  const ea = editionOf(a), eb = editionOf(b);
+  if (ea && eb) return ea === eb ? null : (eb > ea ? b : a);
+  if (!(ea || eb)) return null;
+  const ya = yearOf(a), yb = yearOf(b), ia = a.isbn13, ib = b.isbn13;
+  if (!ya || !yb || Math.abs(ya - yb) < 2 || !ia || !ib || ia === ib) return null;
+  return yb > ya ? b : a;
+}
+// The fields of one edition: never carried from an older edition to a newer one (cover, ISBNs, date, pages, links)
+const EDITION_FIELDS = ["title", "subtitle", "edition", "isbn13", "isbns", "coverUrl", "publishDate", "pageCount", "publisher", "preorder", "description", "links", "doi"];
+const oldIsbns = new WeakMap();
+function supersede(have, b) {
+  const old = oldIsbns.get(have) || new Set(); oldIsbns.set(have, old);
+  if (newerEdition(have, b) === b) {
+    for (const x of [have.isbn13, ...(have.isbns || [])]) if (x) old.add(x);
+    const desc = have.description;
+    for (const f of EDITION_FIELDS) have[f] = b[f] != null ? (Array.isArray(b[f]) ? [...b[f]] : b[f]) : (f === "links" || f === "isbns" ? [] : null);
+    if (!have.description) have.description = desc || null; // the work's description, not edition data
+  } else for (const x of [b.isbn13, ...(b.isbns || [])]) if (x) old.add(x);
+  for (const f of ["isCanon", "isCanonSeed", "catalog"]) have[f] = !!(have[f] || b[f]);
+  if (!have.whyItMatters && b.whyItMatters) have.whyItMatters = b.whyItMatters;
+  if (!(have.authors || []).length && (b.authors || []).length) have.authors = b.authors;
+  have.hint = [...new Set([...(have.hint || []), ...(b.hint || [])])];
+  have.sources = [...new Set([...(have.sources || []), ...(b.sources || [])])];
+}
 export function dedupe(list) {
   const byIsbn = new Map(), byTitle = new Map(), out = [], seen = [];
+  const allIsbns = (b) => [...new Set([b.isbn13, ...(b.isbns || [])].filter(Boolean))];
+  const index = (b) => { for (const x of allIsbns(b)) if (!byIsbn.has(x)) byIsbn.set(x, b); };
   // one key a word-prefix of the other (at least 3 words and 10 letters): an edition or a longer store title
   const pre = (a, c) => !!a && !!c && (a === c || ((c.startsWith(a + " ") || a.startsWith(c + " ")) && Math.min(a.length, c.length) >= 10 && Math.min(a.split(" ").length, c.split(" ").length) >= 3));
   // a different volume number is a different book ("Writing with Light, Vol. 1" ≠ "Vol. 2"); so is a numbered omnibus
@@ -323,20 +411,24 @@ export function dedupe(list) {
     // Cinematography Motion Picture Filming Techniques"), or the same full title as a canon book ("American
     // Cinematographer Manual 10TH Edition", edited by Michael Goi)
     const sur = surname((b.authors || [])[0] || "");
-    const have = (b.isbn13 && byIsbn.get(b.isbn13)) || byTitle.get(tk) || seen.find((e) => (noAu || e.noAu) && near(e, b))?.b
+    const have = allIsbns(b).map((x) => byIsbn.get(x)).find(Boolean) || byTitle.get(tk) || seen.find((e) => (noAu || e.noAu) && near(e, b))?.b
       || seen.find((e) => !noAu && !e.noAu && sur && (e.b.authors || []).some((a) => surname(a) === sur) && near(e, b))?.b
       || seen.find((e) => (e.b.isCanonSeed || b.isCanonSeed) && !(e.b.isCanonSeed && b.isCanonSeed) && e.fk.split(" ").length >= 3 && e.fk === fullKey(b.title))?.b;
     // Two Essential Canon entries are two different books by definition (config/books-canon.json): never merge
     // them; an ISBN a lookup gave both stays with the first
-    if (have && have.isCanonSeed && b.isCanonSeed) { const c = { ...b }; if (c.isbn13 && byIsbn.get(c.isbn13)) { c.isbn13 = null; c.coverUrl = null; } out.push(c); if (c.isbn13) byIsbn.set(c.isbn13, c); byTitle.set(tk, c); seen.push({ b: c, tk: titleKey(c.title), fk: fullKey(c.title), noAu: !(c.authors || []).length }); continue; }
+    if (have && have.isCanonSeed && b.isCanonSeed) { const c = { ...b }; if (c.isbn13 && byIsbn.get(c.isbn13)) { c.isbn13 = null; c.coverUrl = null; c.isbns = []; } out.push(c); index(c); byTitle.set(tk, c); seen.push({ b: c, tk: titleKey(c.title), fk: fullKey(c.title), noAu: !(c.authors || []).length }); continue; }
     if (have) {
+      // an older or newer edition of the same work: one record, the newer edition's data only
+      const old = oldIsbns.get(have);
+      if (old && allIsbns(b).some((x) => old.has(x))) { supersede(have, { ...b, edition: "0", isbn13: null, isbns: [] }); for (const x of allIsbns(b)) old.add(x); continue; }
+      if (newerEdition(have, b)) { supersede(have, b); index(have); continue; }
       // the book's own title (canon, publisher, an author's listing) wins over a store listing's ("… Fifth Edition")
       if (!(have.authors || []).length && (b.authors || []).length && b.title) { have.title = b.title; if (b.subtitle) have.subtitle = b.subtitle; }
-      mergeInto(have, b); if (have.isbn13) byIsbn.set(have.isbn13, have); byTitle.set(titleKey(have.title) + (volKey(have.title) ? "#v" + volKey(have.title) : "") + "|" + surname((have.authors || [])[0] || ""), have);
+      mergeInto(have, b); index(have); byTitle.set(titleKey(have.title) + (volKey(have.title) ? "#v" + volKey(have.title) : "") + "|" + surname((have.authors || [])[0] || ""), have);
       const e = seen.find((x) => x.b === have); if (e) e.noAu = !(have.authors || []).length;
       continue;
     }
-    out.push(b); if (b.isbn13) byIsbn.set(b.isbn13, b); byTitle.set(tk, b); seen.push({ b, tk: titleKey(b.title), fk: fullKey(b.title), noAu });
+    out.push(b); index(b); byTitle.set(tk, b); seen.push({ b, tk: titleKey(b.title), fk: fullKey(b.title), noAu });
   }
   // A book with authors also takes every other store listing of it (two store editions: "Cinematography: Third
   // Edition" and "Cinematography Theory and Practice … (4TH Edition)" both belong to Blain Brown's book)
@@ -344,7 +436,7 @@ export function dedupe(list) {
   for (const e of seen) {
     if (e.noAu || gone.has(e.b)) continue;
     for (const o of seen) {
-      if (o === e || !o.noAu || gone.has(o.b) || !near(e, o.b) || (o.b.isbn13 && e.b.isbn13 && o.b.isbn13 !== e.b.isbn13)) continue;
+      if (o === e || !o.noAu || gone.has(o.b) || !near(e, o.b) || (o.b.isbn13 && e.b.isbn13 && o.b.isbn13 !== e.b.isbn13 && !(e.b.isbns || []).includes(o.b.isbn13)) || newerEdition(e.b, o.b)) continue;
       mergeInto(e.b, o.b); gone.add(o.b);
     }
   }
@@ -395,7 +487,7 @@ export function finalize(b, today) {
   const text = [b.title, b.subtitle, (b.categories || []).join(" "), (b.description || "").slice(0, 300)].join(" ");
   const matchedDops = [...new Set(b.matchedDops || [])];
   const out = {
-    id, isbn13: b.isbn13 || null, title: b.title, subtitle: b.subtitle || null, authors: cleanAuthors(b.authors), publisher: b.publisher || null,
+    id, isbn13: b.isbn13 || null, isbns: printFirst([b.isbn13, ...(b.isbns || [])].filter(Boolean)), title: b.title, subtitle: b.subtitle || null, authors: cleanAuthors(b.authors), publisher: b.publisher || null,
     publishDate: b.publishDate || null, publishYear: null, sortDate: null, shelf: null, isNew: false, isCanon: !!b.isCanon, preorder: !!b.preorder,
     contributorRole: ROLES.includes(b.contributorRole) ? b.contributorRole : roleOf(b, matchedDops), catalog: !!b.catalog,
     topics: topicsOf(text, b.hint || [], matchedDops), matchedDops, description: b.description || null, whyItMatters: b.whyItMatters || null,

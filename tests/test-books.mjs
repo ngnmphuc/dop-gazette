@@ -83,7 +83,26 @@ const dam = { products: [
 ] };
 const damPage = (isbn, season) => `<ul class="details-list"> <li>ISBN: ${isbn} </li> <li> Lingua: Inglese </li> <li> Pagine: 160 </li> <li> Stagione: ${season} </li> </ul>`;
 const gv = (title, authors, publisher, date, isbn, extra = {}) => ({ volumeInfo: { title, authors, publisher, publishedDate: date, industryIdentifiers: isbn ? [{ type: "ISBN_13", identifier: isbn }] : [], canonicalVolumeLink: "https://books.google.com/" + U.slugify(title), ...extra } });
-const gq = [];
+{ // Crossref layer helpers (12 Dec 2026)
+  const cr = (o) => ({ DOI: "10.4324/9781003627968", type: "book", title: ["The Cinematographer's Canvas"], subtitle: ["Painting with Light and Shadow"], author: [{ given: "Timo", family: "Heinänen" }], publisher: "Informa UK Limited", issued: { "date-parts": [[2025, 9, 30]] }, ISBN: ["9781003627968", "9781041100010"], "isbn-type": [{ type: "electronic", value: "9781003627968" }, { type: "print", value: "9781041100010" }], ...o });
+  const b = U.fromCrossref(cr());
+  ok(b.title === "The Cinematographer's Canvas" && b.authors[0] === "Timo Heinänen" && b.publisher === "Routledge" && b.publishDate === "2025-09-30" && b.isbn13 === "9781041100010" && JSON.stringify(b.isbns) === '["9781041100010","9781003627968"]' && b.links[0].url === "https://doi.org/10.4324/9781003627968", "Crossref: Informa UK under 10.4324 → Routledge; print ISBN first, eBook ISBN kept; DOI link; date to its precision");
+  ok(U.fromCrossref(cr({ issued: { "date-parts": [[2027]] }, author: undefined, editor: [{ given: "Ann", family: "Ed" }] })).publishDate === "2027" && U.fromCrossref(cr({ author: undefined, editor: [{ given: "Ann", family: "Ed" }] })).edited, "Crossref: year-only date stays a year; an edited book takes its editors");
+  ok(U.normPublisher("Informa UK Limited", "10.1201/x") === "Taylor & Francis" && U.normPublisher("Taylor & Francis Group") === "Taylor & Francis" && U.normPublisher("Bloomsbury Publishing Plc", "10.5040/x") === "Bloomsbury" && U.trusted("Routledge") && U.trusted("Adakin Press") && U.trusted("Thames & Hudson") && !U.trusted("Springer International Publishing"), "publisher aliases and trusted list");
+  ok(U.craftBook({ title: "Cinematography Beyond Technique" }) && U.craftBook({ title: "Lighting for the Screen" }) && U.craftBook({ title: "Voice & Vision", subtitle: "A Creative Approach to Narrative Filmmaking" }) && !U.craftBook({ title: "Film and Philosophy" }) && !U.craftBook({ title: "Lighting Design for the Theatre" }), "craft gate: strong craft terms alone, a weak term only with a screen word; film theory out");
+  ok(U.lowContent({ title: "Cinematography Workbook and Trivia Quiz" }) && U.lowContent({ title: "Dune: The Official Novelization" }), "junk: workbook, trivia, quiz, novelization");
+  ok(U.titleKey("The Cinematographer's Canvas") === U.titleKey("Cinematographers Canvas") && U.titleKey("Heinänen") === "heinanen" && U.stripDiacritics("Heinänen") === "Heinanen", "keys: possessive 's and diacritics folded");
+  ok(U.editionOf({ title: "Grammar of the Shot", subtitle: "Fifth Edition" }) === 5 && U.editionOf({ title: "Voice & Vision", edition: "4" }) === 4 && U.editionOf({ title: "Reflections" }) === 0, "edition numbers from titles and Crossref edition-number");
+  // two formats of one edition: one record with every ISBN; two editions: the newer only, nothing from the older
+  const fm = U.dedupe([{ title: "Cinematography Beyond Technique", authors: ["Tal Lazar"], isbn13: "9781003671220", isbns: ["9781003671220"], sources: ["crossref"], links: [] }, { title: "Cinematography Beyond Technique", authors: ["Tal Lazar"], isbn13: "9781041200024", coverUrl: "https://covers.openlibrary.org/b/isbn/9781041200024-L.jpg", sources: ["google-books"], links: [] }]);
+  ok(fm.length === 1 && fm[0].isbns.includes("9781003671220") && fm[0].isbns.includes("9781041200024") && fm[0].isbns[0] === "9781041200024", "dedupe: eBook and print of one edition merged, all ISBNs (print first)");
+  const ed = (n, y, isbn, cover) => ({ title: "Voice & Vision", subtitle: `${n} Edition`, authors: ["Mick Hurbis-Cherrier"], publishDate: y, isbn13: isbn, isbns: [isbn], coverUrl: cover, sources: ["s" + n], links: [{ label: "x", url: "https://x/" + n }] });
+  for (const L of [[ed("3rd", "2018", "9780367003012", "https://cdn.shopify.com/old.jpg"), ed("4th", "2024", "9780367003029", null)], [ed("4th", "2024", "9780367003029", null), ed("3rd", "2018", "9780367003012", "https://cdn.shopify.com/old.jpg")]]) {
+    const D = U.dedupe(L);
+    ok(D.length === 1 && D[0].isbn13 === "9780367003029" && D[0].coverUrl == null && D[0].publishDate === "2024" && !D[0].isbns.includes("9780367003012") && D[0].links.length === 1, "dedupe: the newer edition kept; the older edition's cover, ISBN and links never carried over (" + L[0].subtitle + " first)");
+  }
+}
+const gq = [], crq = [], aq = [], olc = []; let crFail = 0;
 const fab = `<a href="https://www.faber.co.uk/product/9780571397099-suddenly/">x</a><a href="https://www.faber.co.uk/product/9780571400836-poems/">y</a>`;
 const fabPage = (film) => `<body class="product_cat-${film ? "film" : "poetry"}">${ld}</body>`;
 let blockAll = false;
@@ -108,6 +127,32 @@ const srv = http.createServer((q, s) => {
   }
   // Wikidata: Vittorio Storaro resolved (occupation cinematographer); his works as author (year precision) and a
   // book about him
+  // Crossref: the publisher prefix radar finds two Routledge monographs (benchmark titles), a 5th edition, film theory
+  // (off topic) and a book from a publisher outside the trusted list
+  if (u.startsWith("/works")) {
+    const sp = new URL(u, "http://x").searchParams; crq.push(sp);
+    if (!/type:book,type:monograph,type:edited-book/.test(sp.get("filter") || "")) return json({ message: { items: [] } });
+    if (/prefix:10\.4324/.test(sp.get("filter")) && sp.get("query.bibliographic") === "cinematography") {
+      if (crFail++ === 0) { s.writeHead(429, { "retry-after": "0" }); return s.end(); } // backoff, then the answer
+      return json({ message: { items: [
+        { DOI: "10.4324/9781003627968", type: "book", title: ["The Cinematographer's Canvas"], author: [{ given: "Timo", family: "Heinänen" }], publisher: "Informa UK Limited", issued: { "date-parts": [[2025, 9]] }, ISBN: ["9781003627968", "9781041100010"], "isbn-type": [{ type: "electronic", value: "9781003627968" }, { type: "print", value: "9781041100010" }] },
+        { DOI: "10.4324/9781003671220", type: "monograph", title: ["Cinematography Beyond Technique"], author: [{ given: "Tal", family: "Lazar" }], publisher: "Informa UK Limited", issued: { "date-parts": [[2025, 11, 20]] }, ISBN: ["9781003671220", "9781041200024"], "isbn-type": [{ type: "electronic", value: "9781003671220" }, { type: "print", value: "9781041200024" }] },
+        { DOI: "10.4324/9781003003014", type: "book", title: ["Cinematography"], subtitle: ["Theory and Practice for Cinematographers and Directors"], "edition-number": "5", author: [{ given: "Blain", family: "Brown" }], publisher: "Informa UK Limited", issued: { "date-parts": [[2027, 4]] }, ISBN: ["9781003003014"] },
+        { DOI: "10.4324/9781003003021", type: "book", title: ["Film and Philosophy"], author: [{ given: "A.", family: "Thinker" }], publisher: "Informa UK Limited", issued: { "date-parts": [[2026, 2]] }, ISBN: ["9781003003021"] },
+      ] } });
+    }
+    if (sp.get("query.bibliographic") === "cinematography") return json({ message: { items: [{ DOI: "10.1007/x", type: "book", title: ["Cinematography and Machine Vision"], author: [{ given: "B", family: "C" }], publisher: "Springer International Publishing", issued: { "date-parts": [[2026]] } }] } });
+    return json({ message: { items: [] } });
+  }
+  // Apple Books: an eBook of "The Cinematographer's Canvas" by Heinänen (artwork 100 px → 600 px)
+  if (u.startsWith("/search?")) {
+    const sp = new URL(u, "http://x").searchParams; aq.push(sp.get("term"));
+    if (/Canvas/.test(sp.get("term"))) return json({ results: [{ trackName: "The Cinematographer's Canvas", artistName: "Timo Heinänen", artworkUrl100: "https://is1-ssl.mzstatic.com/image/thumb/Pub/canvas/100x100bb.jpg" }] });
+    return json({ results: [] });
+  }
+  if (u.startsWith("/image/thumb/Pub/canvas/600x600bb.jpg")) { s.writeHead(200, { "content-type": "image/jpeg" }); return s.end(Buffer.alloc(8000, 9)); }
+  // Open Library cover by ISBN: the print ISBN of Lazar's book has one (the eBook ISBN none)
+  if (u.startsWith("/b/isbn/")) { olc.push(u); if (/9781041200024-L\.jpg\?default=false/.test(u)) { s.writeHead(200, { "content-type": "image/jpeg" }); return s.end(Buffer.alloc(7000, 5)); } s.writeHead(404); return s.end(); }
   if (u.startsWith("/sparql")) {
     const q = decodeURIComponent(new URL(u, "http://x").searchParams.get("query") || "");
     if (/wdt:P106/.test(q)) return json({ results: { bindings: /"Vittorio Storaro"/.test(q) ? [{ name: { value: "Vittorio Storaro" }, p: { value: "http://www.wikidata.org/entity/Q53009" }, imdb: { value: "nm0005886" } }] : [] } });
@@ -152,8 +197,8 @@ const srv = http.createServer((q, s) => {
 });
 await new Promise((r) => srv.listen(0, r));
 const base = `http://127.0.0.1:${srv.address().port}`;
-const env = { ...process.env, GOOGLE_BOOKS_KEY: "test-key", BOOKS_SWEEP_MAX: "6", BOOKS_OL_MAX: "4", BOOKS_BIBLIO_BATCH: "3" };
-for (const id of ["WIKIDATA", "WIKIPEDIA", "INTERNET_ARCHIVE", "ASC_STORE", "MACK", "A24_SHOP", "DAMIANI", "ROUTLEDGE", "BLOOMSBURY", "FABER", "MWP", "TASCHEN", "GOOGLE_BOOKS", "OPEN_LIBRARY"]) env["BOOKS_BASE_" + id] = base;
+const env = { ...process.env, GOOGLE_BOOKS_KEY: "test-key", BOOKS_SWEEP_MAX: "6", BOOKS_OL_MAX: "4", BOOKS_BIBLIO_BATCH: "3", BOOKS_BACKOFF_MS: "50", BOOKS_APPLE_GAP_MS: "10", BOOKS_CROSSREF_GAP_MS: "10", CROSSREF_MAILTO: "" };
+for (const id of ["WIKIDATA", "WIKIPEDIA", "INTERNET_ARCHIVE", "ASC_STORE", "MACK", "DUCLOS", "DAMIANI", "FABER", "MWP", "TASCHEN", "GOOGLE_BOOKS", "OPEN_LIBRARY", "CROSSREF", "ITUNES", "APPLE_ART", "OPEN_LIBRARY_COVERS"]) env["BOOKS_BASE_" + id] = base;
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "books-"));
 fs.mkdirSync(path.join(root, "config"), { recursive: true });
 fs.copyFileSync(path.resolve("config/books-canon.json"), path.join(root, "config/books-canon.json"));
@@ -174,7 +219,17 @@ ok(by("Shooting the Future") && by("Shooting the Future").shelf === "upcoming" &
 const sm = by("Suddenly Something Clicked");
 ok(sm && sm.shelf === "upcoming" && sm.publishDate === "2027-01-14" && sm.pageCount === 320 && sm.subtitle && !j.books.some((b) => b.isbn13 === "9780571400836"), "publisher page + Google enrichment; a page outside the film category left out");
 ok(sm && sm.pressLinks.length === 1 && sm.pressLinks[0].url === "https://theasc.com/murch", "in the press: matched from the news archive");
-ok(src("bloomsbury").status === "error" && /403/.test(src("bloomsbury").note) && src("faber").status === "ok", "a blocked publisher is logged as error and the others go on");
+ok(!src("bloomsbury").id && !src("routledge").id && src("faber").status === "ok" && src("duclos").id, "Routledge and Bloomsbury pages (bot protection) are no longer scraped; Duclos Lenses is read");
+{ // Crossref discovery and the cover waterfall (benchmark: Heinänen, Lazar)
+  const cv = by("The Cinematographer's Canvas"), lz = by("Cinematography Beyond Technique");
+  ok(cv && cv.publisher === "Routledge" && cv.isbn13 === "9781041100010" && cv.isbns.includes("9781003627968") && cv.publishDate === "2025-09" && cv.links.some((l) => l.url === "https://doi.org/10.4324/9781003627968") && cv.topics[0] === "cinematography", "Crossref: The Cinematographer's Canvas found by the 10.4324 prefix radar, print ISBN first, all ISBNs, DOI link");
+  ok(cv && cv.coverUrl === "https://is1-ssl.mzstatic.com/image/thumb/Pub/canvas/600x600bb.jpg" && aq.some((t) => /heinanen/i.test(t)) && gq.some((q) => /inauthor:"heinanen"/i.test(q)), "cover waterfall: Google (diacritics folded) has none → Apple Books 600 px cover of the same title and author");
+  ok(lz && lz.coverUrl === "https://covers.openlibrary.org/b/isbn/9781041200024-L.jpg" && olc[0] && /9781041200024/.test(olc[0]), "cover waterfall: Open Library cover by the print ISBN, tried before the eBook ISBN; only a real image");
+  ok(!by("Film and Philosophy") && !by("Cinematography and Machine Vision") && src("crossref").status === "ok", "Crossref: film theory (no craft signal) and an untrusted publisher left out");
+  const bb = j.books.filter((b) => b.isCanon && /^Cinematography/.test(b.title) && b.authors.includes("Blain Brown"));
+  ok(bb.length === 1 && bb[0].publishDate === "2027-04" && bb[0].shelf === "upcoming" && bb[0].isbn13 === "9781003003014", "a 5th edition announced in Crossref (2027) becomes the canon book's record: upcoming, not rejected without a cover");
+  ok(crq.length && crq.every((p) => /type:book,type:monograph,type:edited-book/.test(p.get("filter")) && p.get("rows") === "100") && crq.some((p) => /prefix:10\.4324,.*from-pub-date:2024-01-01/.test(p.get("filter"))) && crq.some((p) => /prefix:10\.5040/.test(p.get("filter"))) && crFail >= 2, "Crossref queries: book types on every query, 100 rows, both prefixes since 2024, HTTP 429 retried");
+}
 ok(j.meta.canonCount === 33 && j.meta.totalBooks === j.books.length, "all 33 canon books kept, counts match");
 ok(!by("Grammar of the Shot  Fifth Edition") && by("Grammar of the Shot") && by("Grammar of the Shot").coverUrl === "https://cdn.shopify.com/grammar.jpg" && by("Grammar of the Shot").isCanon, "a store edition (\"… Fifth Edition\") merges with the canon book and gives it the store's cover");
 ok(!j.books.some((b) => b.coverUrl && /\/a\.jpg$/.test(b.coverUrl)), "covers: one store image file on several titles is dropped");
