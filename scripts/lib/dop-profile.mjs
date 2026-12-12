@@ -431,7 +431,8 @@ export function wikiAwards(wt, dopName, listPage) {
       if (/\b(runner[- ]up|2nd place|second place|3rd place|third place|honou?rable mention)\b/i.test(plain)) continue;
       const NOMW = /\bnominat|\bnominee\b|\(nom\.?\)|提名|入圍|入围|ノミネート|후보|nommé|candidat|nominad|nominacja|nominerad|nominiert/i, WONW = /\b(won|winner|wins|received|awarded|recipient)\b|獲獎|获奖|得獎|受賞|수상/i;
       // the kind a line takes when it names no result: the section's, or won under an "Awards" / "Honours" heading
-      const lineKind = secKind || (sec.path.length && (!/nominat/i.test(sec.path.join(" ")) || /(award|accolade|honou?r|win)s?\s+(and|&)\s+nominat/i.test(sec.path.join(" "))) ? "w" : null);
+      // ("Awards and nominations" mixes both: a line there with no result word is left out rather than guessed)
+      const lineKind = secKind || (sec.path.length && !/nominat/i.test(sec.path.join(" ")) ? "w" : null);
       const it = line.replace(/'{3}(?!')/g, "").match(ITALIC);
       let f = it ? tidy(clean(it[1])) : "";
       if (f && personKey(f) === me) f = "";

@@ -30,6 +30,9 @@ import readline from "node:readline";
 import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { resolveQuery, resolveRows, SPARQL } from "./lib/wikidata.mjs";
+// Version of the awards reading (12 Dec 2026: 2 = three Wikipedia formats, list sub-pages, native wikis, reverse
+// Wikidata statements); a profile read by an older version does not keep its earlier awards on a smaller result
+const AWARDS_V = 2;
 import { UA, principalsHit, episodeHit, basicsHit, nameHit, personKey, imdbFilms, infoQuery, infoRows, filmsQuery, filmsRows, awardsQuery, awardsReverseQuery, awardsRows, awardsSubpages, sitelinksQuery, sitelinksRows, NATIVE_WIKIS, wikiFilmography, wikiAwards, awardsListTitle, tmdbFilms, mergeFilms, mergeAwards, unionProfile, dropStrayWorks } from "./lib/dop-profile.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -250,8 +253,12 @@ for (const d of roster) {
   // Never an emptier profile: a failed source, or far fewer films or awards than before, keeps the earlier entries
   if (old && (bad || p.f.length < old.f.length * 0.5 || p.w.length + p.m.length + (p.h || []).length < (old.w.length + old.m.length + (old.h || []).length) * 0.5)) {
     if (!bad) shrunk++;
-    p = unionProfile(old, p);
+    const u = unionProfile(old, p);
+    // Awards read by an older parser are not carried over (they may be wrong, not just fewer): films only
+    if (s.awv !== AWARDS_V && !bad) { u.w = p.w; u.m = p.m; if (p.h) u.h = p.h; else delete u.h; }
+    p = u;
   }
+  s.awv = AWARDS_V;
   s.lastCheckedAt = new Date(NOW).toISOString();
   s.status = !s.wikidataId && !s.imdbId ? "not-found" : bad ? "partial" : "ok";
   p = dropStrayWorks(p);

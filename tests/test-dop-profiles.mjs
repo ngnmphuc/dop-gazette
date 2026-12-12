@@ -50,11 +50,13 @@ ok(a4[0][1] === null, "an honour named in the work column is not a film, and a l
   ok(C.length === 3 && C.includes("Academy Awards – Best Cinematography · The Favourite · 2018 · m") && C.includes("British Independent Film Awards – Best Cinematography · American Honey · 2016 · w") && !C.some((x) => /Marriage Story/.test(x)), "Format C: explicit Won / Nominated entries in a filmography notes column: " + C.join(" | "));
   const zh = "== 獲獎 ==\n{| class=\"wikitable\"\n! 年份 !! 獎項 !! 類別 !! 作品 !! 結果\n|-\n| 2001 || 金馬獎 || 最佳攝影 || 千禧曼波 || 獲獎\n|-\n| 2003 || 金馬獎 || 最佳攝影 || 不散 || 提名\n|}\n";
   {
-    // An "Awards and nominations" list with no result words (Mark Lee Ping-bing's article): wins, not nominations;
-    // a shared second place is neither; the category after the colon stays with its organisation
+    // An "Awards and nominations" list with no result words (Mark Lee Ping-bing's article): neither wins nor
+    // nominations can be told, so only lines that say so count; a shared second place is neither
     const mixed = "== Awards and nominations ==\n* 2000, [[Golden Horse Awards]], ''[[In the Mood for Love]]'': Best Cinematography\n* 2001, [[Boston Society of Film Critics]], ''[[In the Mood for Love]]'': Best Cinematography (shared 2nd place)\n* 2014, [[César Awards]], ''[[Renoir (film)|Renoir]]'': Best Cinematography (nominated)\n* 2008, National Award for Arts (Taiwan): Lifetime Achievement\n";
     const M = P.wikiAwards(mixed, "Mark Lee Ping-bing", false).map((r) => [r.a, r.f, r.y, r.hon ? "h" : r.won ? "w" : "m"].join(" · "));
-    ok(M.length === 3 && M.includes("Golden Horse Awards – Best Cinematography · In the Mood for Love · 2000 · w") && M.some((x) => /^César Awards – Best Cinematography · Renoir · 2014 · m$/.test(x)) && M.some((x) => /Lifetime Achievement.* · 2008 · h$/.test(x)), "'Awards and nominations' list without result words: wins, a nomination when it says so, no runner-up: " + M.join(" | "));
+    ok(M.length === 1 && M[0] === "César Awards – Best Cinematography · Renoir · 2014 · m", "'Awards and nominations' list: a line without a result word is left out (not guessed), a nomination that says so stays, no runner-up: " + M.join(" | "));
+    const plainAw = P.wikiAwards(mixed.replace("Awards and nominations", "Awards"), "Mark Lee Ping-bing", false).map((r) => [r.a, r.f, r.y, r.hon ? "h" : r.won ? "w" : "m"].join(" · "));
+    ok(plainAw.length === 3 && plainAw.includes("Golden Horse Awards – Best Cinematography · In the Mood for Love · 2000 · w") && plainAw.some((x) => /Lifetime Achievement.* · 2008 · h$/.test(x)), "the same list under a plain 'Awards' heading: wins (category after the colon kept), lifetime → honorary: " + plainAw.join(" | "));
     // Several prizes on one line, each with its own result
     const many = "== Awards ==\n* ''[[In the Mood for Love]]'' (2000) – Grand Technical Prize at the Cannes Film Festival, New York Film Critics Circle Award for Best Cinematographer, Nominated- Chicago Film Critics Association Award for Best Cinematography\n";
     const N = P.wikiAwards(many, "Christopher Doyle", false).map((r) => [r.a, r.f, r.y, r.won ? "w" : "m"].join(" · "));
