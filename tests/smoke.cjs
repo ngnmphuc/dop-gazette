@@ -239,6 +239,15 @@ server.listen(0, async () => {
         const pr = await p.evaluate(() => { const d = document.getElementById("dopProf"); return { open: d.open, modal: d.matches(":modal"), title: document.getElementById("dpT").textContent, sum: (d.querySelector(".dp-sum") || {}).textContent, tabs: [...d.querySelectorAll("[role=tab]")].map((t) => t.textContent.replace(/\s+/g, " ").trim() + ":" + t.getAttribute("aria-selected")), items: d.querySelectorAll("#dpPanel li").length, more: (document.getElementById("dpAll") || {}).textContent, links: d.querySelectorAll("#dpPanel a").length, imgs: d.querySelectorAll("img").length }; });
         check(pr.open && pr.modal && pr.title === "Roger Deakins" && pr.sum === "25 films · 1 win · 2 nominations" && pr.tabs.join("|") === "Filmography 25:true|Awards won 1:false|Nominations 2:false" && pr.items === 20 && pr.more === "Show all 25 films" && !pr.links && !pr.imgs, `Watchlist profile: modal, counts, three tabs, 20 films then Show all, no links or images (${JSON.stringify(pr)})`);
         check(reqs === 1, `data/dop-profiles.json loads once, when the first profile opens (${reqs})`);
+        // Contrast of the panel's buttons (12 Dec 2026: "Show all" and "Filmography & awards" kept the browser's grey
+        // button face, grey text on grey): text against the first non-transparent background up the tree, ≥ 4.5:1
+        const lowC = await p.evaluate(() => {
+          const rgb = (s) => (s.match(/[\d.]+/g) || []).map(Number);
+          const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
+          const bgOf = (e) => { for (; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length >= 3 && (c[3] === undefined || c[3] > 0.5)) return c; } return [18, 19, 20]; };
+          return [...document.querySelectorAll("#dopProf button, #dpPanel li")].map((e) => { const a = lum(rgb(getComputedStyle(e).color)), b = lum(bgOf(e)); const r = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); return r < 4.5 ? (e.id || e.textContent.trim().slice(0, 20)) + " " + r.toFixed(2) : ""; }).filter(Boolean);
+        });
+        check(!lowC.length, `profile panel: buttons and rows readable, contrast ≥ 4.5:1 (${lowC.join(", ")})`);
         await p.click("#dpAll"); await p.waitForTimeout(200);
         check(await p.evaluate(() => document.querySelectorAll("#dpPanel li").length === 25), "Show all 25 films");
         await p.focus("#dpt-f"); await p.keyboard.press("ArrowRight"); await p.waitForTimeout(200);
@@ -257,6 +266,7 @@ server.listen(0, async () => {
         await go("dop-roger-deakins", 1200);
         await p.click('#v-list button[data-prof="roger-deakins"]'); await p.waitForTimeout(400);
         check(await p.evaluate(() => document.getElementById("dopProf").open && /25 films/.test(document.getElementById("dpBody").textContent)), "DoP page: Filmography & awards opens the same panel");
+        check(await p.evaluate(() => { const b = document.querySelector('#v-list button[data-prof]'), s = getComputedStyle(b); return s.backgroundColor === "rgba(0, 0, 0, 0)" && s.color !== getComputedStyle(document.body).color.replace(/^$/, "x"); }), "DoP page: the Filmography & awards button has no grey browser face");
         await p.keyboard.press("Escape"); await p.waitForTimeout(200);
         p.off("request", cnt);
       }

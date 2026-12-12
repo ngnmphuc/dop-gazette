@@ -133,8 +133,9 @@ for (const [t, d, want] of [
   ["Kim Kardashian asks Kendall Jenner if she dated Lewis Hamilton", "ew.com", false],
   ["Amanda Seyfried makes NSFW remark about Billy Evans’ penis to Seth Rogen", "ew.com", false],
   ["Connor Wood sends Tom Holland a message after recreating his ‘Umbrella’ routine on DWTS", "ew.com", false],
-  ["‘Lord of the Rings: The Rings of Power’ Renewed for Season 4 at Amazon Prime Video", "variety.com", true],
-  ["Elisabeth Moss to Lead ‘The Break-In’ Limited Series at Peacock", "hollywoodreporter.com", true],
+  // Film News v5 (12 Dec 2026, editorial brief): TV renewals and TV casting are TV entertainment, not Film News
+  ["‘Lord of the Rings: The Rings of Power’ Renewed for Season 4 at Amazon Prime Video", "variety.com", false],
+  ["Elisabeth Moss to Lead ‘The Break-In’ Limited Series at Peacock", "hollywoodreporter.com", false],
   ["‘Survivor 51’ recap: The best episode of the season", "ew.com", false],
   ["5 Best Movies Like Home Alone", "slashfilm.com", false],
   ["Pedro Pascal Movies and TV Ranked by Tomatometer", "editorial.rottentomatoes.com", false],
@@ -167,15 +168,16 @@ for (const [t, d] of [
 
   ["Chris Hemsworth Dodges 'Avengers' Red Carpet Gatecrasher", "deadline.com"],
   ["‘Violent Night 2’ Premiere Red Carpet Photos: Kristen Bell, David Harbour & More", "deadline.com"],
+  // v5: a season order, a teaser shown at the Game Awards and a renewal are TV release news (scripted TV is kept for
+  // craft, production and industry stories)
+  ["Amazon’s ‘Secret Level’ Video Game Anthology Sets Season 2 Episodes: ‘Slay the Spire,’ ‘Halo,’ ‘Warcraft,’ ‘Pong’ and More Adaptations", "variety.com"],
+  ["‘Fallout’ Season 3 Teaser Debuts at Game Awards, Series to Return in Summer 2027", "variety.com"],
+  ["‘The Rings of Power’ Renewed for Season 4 at Amazon Prime Video", "variety.com"],
 ]) { const g = filmGate({ t, d }); check(!g.ok, `Film News v2 rejects irrelevant: "${t.slice(0, 64)}" (${g.why})`); }
 for (const [t, d] of [
   ["Angelos Frantzis starts shooting Xasteria, a biopic of Greek singer Nikos Xylouris", "cineuropa.org"],
   ["Inside the Score of 'Behemoth!' with Tony Gilroy, Henry Jackman, & Brandon Roberts", "youtube.com"],
   ["‘South of Midnight’ Video Game TV Series Adaptation Set From Higher Ground", "variety.com"],
-  ["Amazon’s ‘Secret Level’ Video Game Anthology Sets Season 2 Episodes: ‘Slay the Spire,’ ‘Halo,’ ‘Warcraft,’ ‘Pong’ and More Adaptations", "variety.com"],
-  ["‘Fallout’ Season 3 Teaser Debuts at Game Awards, Series to Return in Summer 2027", "variety.com"],
-
-  ["‘The Rings of Power’ Renewed for Season 4 at Amazon Prime Video", "variety.com"],
   ["Steven Spielberg to Direct 'Heart in Winter' From Paul Thomas Anderson", "hollywoodreporter.com"],
   ["‘The Odyssey’ Earns Record Breaking 19 Nominations To Lead Critics Choice Awards", "deadline.com"],
   ["‘Sunrise on the Reaping’ Executive Music Producer on Sound and Artists", "variety.com"],

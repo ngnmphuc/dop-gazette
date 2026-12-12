@@ -774,7 +774,7 @@ for (const r of raws) rawBy[r.via] = (rawBy[r.via] || 0) + 1;
 // Pre-classify only to identify selective-fetch candidates; final classification still runs through filmGate below.
 for (const r of raws) {
   const pre = filmGate({ t:r.title, te:r.te||"", x:r.desc||"", contentSignals:r.contentSignals||{}, d:r.dom, u:r.url, trust:r.trust });
-  r.grayZone = !pre.filterTrace?.shieldApplied && !pre.filterTrace?.matchedRules?.some((x)=>/sport|music|gaming|politics|gossip|promotion|click|url-context-path/.test(x));
+  r.grayZone = !pre.filterTrace?.shieldApplied && !pre.filterTrace?.matchedRules?.some((x)=>/^irrelevant_|sport|music|gaming|politics|gossip|promotion|click|url-context-path/.test(x));
   setEntities(r);
   const quoted = String(r.title||"").match(/[“\"']([^”\"']{2,80})[”\"']/);
   r.canonicalFilm = quoted ? quoted[1].toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim() : "";

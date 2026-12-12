@@ -64,16 +64,16 @@ fs.mkdirSync(path.join(tmp, "data/film/days"), { recursive: true });
 const filmNoise = story("f0000000101", "2026-10-01", { t: "Ella Langley Announces Her First Arena Headlining Tour for 2027", s: "Variety", d: "variety.com" });
 const filmGood = story("f0000000102", "2026-10-01", { t: "Steven Spielberg to Direct 'Heart in Winter' From Paul Thomas Anderson", s: "Variety", d: "variety.com" });
 const filmGame = story("f0000000103", "2026-10-01", { t: "DC’s 'Injustice 3' Game Revealed for 2027 With New Fighters", s: "Variety", d: "variety.com" });
-const filmAdaptation = story("f0000000104", "2026-10-01", { t: "Amazon’s 'Secret Level' Video Game Anthology Sets Season 2 Episodes and More Adaptations", s: "Variety", d: "variety.com" });
+const filmAdaptation = story("f0000000104", "2026-10-01", { t: "‘ToeJam & Earl’ Movie: Rudy Mancuso to Direct Video Game Adaptation From Amazon and Story Kitchen", s: "Variety", d: "variety.com" });
 fs.writeFileSync(path.join(tmp, "data/film/days/2026-10-01.json"), JSON.stringify([filmNoise, filmGood, filmGame, filmAdaptation]));
 fs.writeFileSync(path.join(tmp, "data/film/latest.json"), JSON.stringify([filmNoise, filmGood]));
 run("--full");
 const oldFilmOff = JSON.parse(fs.readFileSync(path.join(tmp, "data/feed/offfront.json"), "utf8")).film;
-check(oldFilmOff.f0000000101 === "music", "Film News gate re-screens noise older than 30 days");
+check(oldFilmOff.f0000000101 === "irrelevant_music", "Film News gate re-screens noise older than 30 days");
 check(!oldFilmOff.f0000000102, "Film News gate retains relevant stories in older archive days");
 
-check(oldFilmOff.f0000000103 === "games or consumer", "Film News archive excludes direct video-game news");
-check(!oldFilmOff.f0000000104, "Film News archive keeps a genuine scripted-screen game adaptation");
+check(oldFilmOff.f0000000103 === "irrelevant_games", "Film News archive excludes direct video-game news");
+check(!oldFilmOff.f0000000104, "Film News archive keeps a genuine screen adaptation of a game (reason codes: Film News v5)");
 
 // 11 Dec 2026: duplicate groups are a function of the data, not of the wall clock. Two copies gathered long ago (far
 // outside 72 hours of now, inside 72 hours of the newest story in the data) still group, and a second build is identical.

@@ -42,3 +42,5 @@ jobs:
         run: node tests/test-cluster.mjs
       - name: Visible duplicate suppression across Home, sections and Search
         run: node tests/test-dedupe.mjs
+      - name: Film News editorial gate (synthetic + hand-labelled real headlines)
+        run: node tests/test-film-news.mjs
