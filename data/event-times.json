@@ -1,0 +1,7 @@
+{
+ "note": "Start times of upcoming ceremonies, only when an official or broadcaster announcement gives one (edited by hand). Key: <festival id>-<year> as in festivals.json upcoming. at: the start in UTC; local: the time as announced; src: the announcement. The site shows the time in GMT+7 (Asia/Ho_Chi_Minh). Unlisted events show no time.",
+ "items": {
+  "golden-globes-2027": { "at": "2027-01-11T00:30:00Z", "local": "7:30 PM ET, Sunday 10 Jan 2027", "src": "https://www.paramountpressexpress.com/cbs-entertainment/shows/84th-annual-golden-globes/about/" },
+  "oscars-2027": { "at": "2027-03-14T23:00:00Z", "local": "7 PM ET / 4 PM PT, Sunday 14 Mar 2027 (US daylight time starts that morning)", "src": "https://press.oscars.org/news/academy-and-abc-announce-show-dates-99th-and-100th-oscarsr" }
+ }
+}
