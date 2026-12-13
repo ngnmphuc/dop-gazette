@@ -2,23 +2,21 @@
 var HOME_VIDEO_CONFIG={label:"Torrent",hash:"torrent",dataUrl:"home-video.json"};
 var TORRENT_LINKS=[
   {id:"knaben",label:"Knaben",url:"https://knaben.org/search/{q}/0/1/seeders"},
-  {id:"btdig",label:"BTDig",url:"https://btdig.com/search?q={q}"},
-  {id:"rutracker",label:"RuTracker",url:"https://rutracker.org/forum/tracker.php?nm={q}"},
-  {id:"tgx",label:"TorrentGalaxy",url:"https://torrentgalaxy.to/torrents.php?search={imdb}",fallback:"https://torrentgalaxy.to/torrents.php?search={q}"},
-  {id:"yts",label:"YTS",url:"https://yts.mx/browse-movies/{imdb}/all/all/0/latest/0/all",fallback:"https://yts.mx/browse-movies/{q}/all/all/0/latest/0/all"},
-  {id:"1337x",label:"1337x",url:"https://1337x.to/search/{q}/1/"},
   {id:"ext",label:"EXT.to",url:"https://ext.to/browse/?q={q}"},
-  {id:"bitsearch",label:"BitSearch",url:"https://bitsearch.to/search?q={q}"}
+  {id:"uindex",label:"UIndex",url:"https://uindex.org/search.php?search={q}&c=0"},
+  {id:"bt4g",label:"BT4G",url:"https://bt4gprx.com/search?q={q}&category=movie"},
+  {id:"bitsearch",label:"BitSearch",url:"https://bitsearch.eu/search?q={q}&sort=seeders"},
+  {id:"rutracker",label:"RuTracker",url:"https://rutracker.org/forum/tracker.php?nm={q}"},
+  {id:"1337x",label:"1337x",url:"https://1337x.to/search/{q}/1/"}
 ];
 var SUBTITLE_LINKS=[
   {id:"subdl",label:"SubDL",url:"https://subdl.com/search/{t}"},
-  {id:"subsource",label:"Subsource",url:"https://subsource.net/search/{t}"},
-  {id:"subf2m",label:"Subf2m",url:"https://subf2m.co/subtitles/searchbytitle?query={t}"},
-  {id:"os-en",label:"OpenSubtitles · EN",url:"https://www.opensubtitles.org/en/search/sublanguageid-eng/imdbid-{imdbNum}",fallback:"https://www.opensubtitles.org/en/search2/sublanguageid-eng/moviename-{q}"},
+  {id:"subsource",label:"SubSource",url:"https://subsource.net/search?q={imdb}",fallback:"https://subsource.net/search?q={q}"},
+  {id:"os-en",label:"OpenSubtitles · EN",url:"https://www.opensubtitles.com/en/en/search-all/q-{imdb}/hearing_impaired-include/machine_translated-/trusted_sources-",fallback:"https://www.opensubtitles.com/en/en/search-all/q-{q}/hearing_impaired-include/machine_translated-/trusted_sources-"},
   {id:"os-vi",label:"OpenSubtitles · VI",url:"https://www.opensubtitles.org/en/search/sublanguageid-vie/imdbid-{imdbNum}",fallback:"https://www.opensubtitles.org/en/search2/sublanguageid-vie/moviename-{q}"},
-  {id:"os-com",label:"OpenSubtitles.com",url:"https://www.opensubtitles.com/en/en/search-all/q-{imdb}/hearing_impaired-include/machine_translated-/trusted_sources-",fallback:"https://www.opensubtitles.com/en/en/search-all/q-{q}/hearing_impaired-include/machine_translated-/trusted_sources-"},
   {id:"yify-sub",label:"YIFY Subtitles",url:"https://yifysubtitles.ch/movie-imdb/{imdb}",fallback:"https://yifysubtitles.ch/search?q={q}"},
-  {id:"podnapisi",label:"Podnapisi",url:"https://www.podnapisi.net/subtitles/search/?keywords={q}"}
+  {id:"podnapisi",label:"Podnapisi",url:"https://www.podnapisi.net/subtitles/search/?keywords={q}"},
+  {id:"subcat",label:"SubtitleCat",url:"https://www.subtitlecat.com/index.php?search={q}"}
 ];
 /** A filled link {label, href} for one film, or null */
 function fillLink(tpl,film){
