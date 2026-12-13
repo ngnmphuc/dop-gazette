@@ -268,5 +268,32 @@ for (const u of ["https://www.hancinema.net/hancinema-news-cinematographer-hong-
   check(cs("Hong Kyung-pyo wins Best Cinematography at the 2026 Grimae Awards").ok, "cinematography stream: HanCinema cinematography award stays");
   check(cs("How the camera and lighting crew of ‘Exhuma’ built its night look").ok, "cinematography stream: HanCinema lighting and camera work article stays");
 }
+{ // 13 Dec 2026: sport, society acronyms, namesakes (real leaks of 12 Dec 2026)
+  const aw = (t, d) => screenStored({ t, s: "懂球帝", d, f: "Awards: BSC Awards", v: "gnews", u: "https://m.dongqiudi.com/en/live/4566674" });
+  check(!aw("Hertha BSC – Darmstadt 98 – live · stream · lineups | 2. Bundesliga | All Football", "m.dongqiudi.com").ok, "sport: Hertha BSC fixture page (dongqiudi) is out");
+  check(!aw("BSC Young Boys vs Thun Kick-off Time, TV Channel, Form, H2H & Injuries | Swiss Super League | All Football", "m.dongqiudi.com").ok, "sport: BSC Young Boys kick-off page is out");
+  check(!aw("Highlights BSC Young Boys vs Shakhtar: BSC Young Boys 2-0 Shakhtar, goals and key moments | All Football", "").ok, "sport: highlights page is out without the domain");
+  check(!aw("BSC Young Boys vs Grasshoppers – Live Stream, Kick-off & Score", "").ok, "sport: live stream fixture is out without the domain");
+  check(!aw("Hertha BSC held 1-1 by Darmstadt 98 as Thorsteinsson strike extends unbeaten run", "m.dongqiudi.com").ok, "sport: match report from a sports outlet is out");
+  check(!screenStored({ t: "The BSC’s bid for Barcelona to develop the chips for future supercomputers", s: "The New Barcelona Post", d: "thenewbarcelonapost.com", f: "Search: \"BSC\" cinematographer", v: "gnews" }).ok, "society acronym: Barcelona Supercomputing Center is not the BSC");
+  reject("Liverpool striker completes transfer to Bayern Munich", "film");
+  reject("Golden Globes winner joins Premier League club as owner", "film");
+  reject("FIFA World Cup qualifiers: Vietnam vs Indonesia live score", "");
+  reject("Đội tuyển bóng đá Việt Nam thắng Thái Lan", "");
+  reject("손흥민, 토트넘전 결승골… 축구 팬들 열광", "");
+  keep("‘Sunderland ’Til I Die’ cinematographer on filming the Premier League", "film");
+  keep("Netflix football docuseries: cinematographer on shooting the World Cup in 8K", "film");
+  keep("Viltrox AF 40mm F1.2 Pro lens review for cinema cameras", "tech");
+  keep("Roger Deakins, CBE, ASC, BSC on lighting ‘Empire of Light’", "film");
+  keep("BSC Awards 2027 nominees announced for Best Cinematography", "film");
+  keep("Lol Crawley BSC talks ‘The Brutalist’", "film");
+  keep("ACS NT AWARD WINNERS 2026 ANNOUNCED AT DECKCHAIR CINEMA GALA EVENT", "film");
+  // namesakes of tracked cinematographers in music and business
+  reject("Lizzie Rose Music Room presents Michael McDermott on Thursday", "", { names: ["Michael McDermott"] });
+  reject("Nutmeg Original Music Podcast #11: Sean O'Reilly", "", { names: ["Sean O'Reilly"], desc: "Sean O'Reilly is a singular presence on the CT music scene. He joins the podcast to talk about writing his song." });
+  reject("캠코, '나라On' 추진 공로 대통령 표창…정정훈 사장 \"국유재산 가치, 지역과 함께 나눌 것\"", "", { names: ["Chung-hoon Chung"] });
+  keep("Erik Messerschmidt on The Further Mis-Adventures of Cliff Booth", "", { names: ["Erik Messerschmidt"] });
+  keep("Josée Deshaies to receive 2027 Robby Müller Award", "", { names: ["Josée Deshaies"] });
+}
 console.log(fail ? `Classify: ${fail} of ${n} failures` : `Classify: all ${n} passed`);
 process.exit(fail ? 1 : 0);

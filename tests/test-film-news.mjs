@@ -60,5 +60,37 @@ check(!run({ t: "Chelsea Handler shares personal life update", x: "A film, movie
 check(filmNewsCheck({ title: "Sofia Coppola and Kirsten Dunst Reunite", desc: "The pair will make a new feature film, which begins production in Rome next year." }).ok, "the description supports a headline that names filmmakers");
 
 console.log("Groups:", Object.entries(groups).map(([g, [a, b]]) => `${g} ${a}/${a + b}`).join(", "));
+// 13 Dec 2026 audit: real leaks of 10–12 Dec 2026 (sport, stage, food, merchandise, software, fashion, talk shows,
+// gossip in quoted speech, gossip outlets, music lawsuits, magazine credit blocks) and the film stories next to them
+for (const [t, d] of [
+  ["Jeff Bezos & Facebook Co-Founder Eduardo Saverin Get Greenlight To Buy Into English Football Giants Liverpool", "deadline.com"],
+  ["BSC Young Boys vs Thun Kick-off Time, TV Channel, Form, H2H & Injuries | Swiss Super League | All Football", "m.dongqiudi.com"],
+  ["Cristiano Ronaldo scores twice as Al Nassr win Saudi Pro League clash", ""],
+  ["‘Galileo’ Broadway Review: Raúl Esparza-Led Rock Musical Falls Short of the Heavens", "variety.com"],
+  ["Tony-Winning Musical ‘Once’ Sets Brisbane Premiere at QPAC", "variety.com"],
+  ["Multi-Michelin-Starred Chef Ryan Ratino Makes West Coast Debut with Ôde by Jônt", "hollywoodreporter.com"],
+  ["The DUNE: PART THREE x IMAX Film Projector Popcorn Bucket is Now Available", "boxofficepro.com"],
+  ["INSYDIUM releases NeXus 2026.1 for Cinema 4D and Blender", "provideocoalition.com"],
+  ["The Luckiest Designer Label to Wear to the Golden Globes, According to Decades of Data", "parade.com"],
+  ["Photos Of Zendaya’s Method Dressing For ‘Dune: Part Three’", "deadline.com"],
+  ["Charles Barkley won’t go on ‘The View’ because cohosts are ‘bitter women’ with opinions", "ew.com"],
+  ["‘View’ star Sara Haines reveals sexual fantasy her husband won’t perform", "ew.com"],
+  ["‘Frasier’ Star Kelsey Grammer Says Americans Who Are Struggling Financially Should ‘Get a Second Job’ or ‘Move’", "variety.com"],
+  ["Did Robert Pattinson get a Golden Globe nom because he was cast as James Bond?", "celebitchy.com"],
+  ["Gotye Sues Doechii for $10 Million Over ‘Somebody That I Used to Know’ Sample in ‘Anxiety’", "variety.com"],
+  ["DistroKid Seeks Dismissal of Universal Music Copyright Lawsuit", "variety.com"],
+  ["DIRECTOR: JAMES WATKINS PRODUCTION COMPANY: DC STUDIOS AND 6TH & IDAHO PRODUCTIONS", "assets.adg.org"],
+  ["AMANDA SERINO ANDREW L. JONES & DOUG CHIANG", "assets.adg.org"],
+]) { const g = run({ t, d }); check(!g.ok, `audit 13 Dec: out "${t.slice(0, 60)}" (${g.why})`); }
+for (const [t, d] of [
+  ["Steph Curry Co-Directs Oscar Contender 'The Baddest Speechwriter of All'", "deadline.com"],
+  ["Dash Shaw’s ‘Unknownia’ Boarded by the Match Factory Ahead of Sundance Premiere", "variety.com"],
+  ["‘ToeJam & Earl’ Movie: Rudy Mancuso to Direct Video Game Adaptation From Amazon, Stephen Curry and Story Kitchen", "variety.com"],
+  ["David Harbour On Reuniting With Kristen Bell In ‘Violent Night 2’ After They Were “Broadway Kids Together”", "deadline.com"],
+  ["The first Spaceballs sequel trailer parodies Dune and Avatar : ‘We could win an award with this one’", "ew.com"],
+  ["The region heads to Sundance 2027 with Marta Popivoda’s new film. Here’s everything you need to know", "vogue.rs"],
+  ["Netflix Orders Football Docuseries From ‘Welcome to Wrexham’ Producers", "deadline.com"],
+  ["PARANORMAL ACTIVITY On Broadway Scared Me In A Way The Film Could Not", "fangoria.com"],
+]) { const g = run({ t, d }); check(g.ok, `audit 13 Dec: kept "${t.slice(0, 60)}" (${g.why})`); }
 console.log(`Film News test: ${pass + fail} checks, ${pass} passed, ${fail} failed · ${F.synthetic.length} synthetic + ${F.real.length} real headlines (${ok} right, ${misses.length} misses)`);
 process.exit(fail ? 1 : 0);

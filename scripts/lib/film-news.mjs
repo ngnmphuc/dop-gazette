@@ -11,7 +11,12 @@
 // production and industry stories, not for release dates, trailers, casting or ratings.
 // Reads the headline (and its English translation), with the stored description/lead as support only.
 
-export const FILM_NEWS_V = 1;
+import { SPORT_RE, SPORT_CJK, SCREEN_WORK, SPORT_DOM } from "./sport.mjs";
+
+// Celebrity gossip outlets: no Film News value whatever the headline names (13 Dec 2026: Celebitchy)
+const GOSSIP_DOM = /(^|\.)(celebitchy\.com|tmz\.com|pagesix\.com|perezhilton\.com|justjared\.com|hollywoodlife\.com|radaronline\.com|okmagazine\.com|intouchweekly\.com|lifeandstylemag\.com|starcasm\.net|thesun\.co\.uk|dailymail\.co\.uk|the-sun\.com|celebuzz\.com|socialitelife\.com|dlisted\.com|laineygossip\.com|crazydaysandnights\.net|blind ?gossip\.com)$/i;
+
+export const FILM_NEWS_V = 2; // 2 (13 Dec 2026): shared sport detector (sport.mjs), football and sports outlets
 
 export const KEEP_CODES = ["film_production", "filmmaker_news", "cinematographer_news", "industry_business", "festival_award", "film_culture", "film_criticism", "film_general"];
 export const DROP_CODES = ["irrelevant_personal", "irrelevant_gossip", "irrelevant_tv_entertainment", "irrelevant_music", "irrelevant_streaming_guide", "irrelevant_promotion", "irrelevant_prediction", "irrelevant_sport", "irrelevant_games", "irrelevant_politics", "irrelevant_database", "insufficient_film_context", "tabloid_personal_life"];
@@ -45,6 +50,8 @@ const GENRE = /\b(drama|thriller|comedy|horror|romcom|rom-com|sci-fi|science fic
 const TV_WORD = /\b(series|seasons?(?: \d+)?|episodes?|(?:tv|comedy|drama|series|half-hour|hour-long) pilot|pilot (?:episode|order|season)|to direct (?:the )?pilot|showrunners?|miniseries|limited series|sitcom|tv|television|telenovela|k-?drama|c-?drama|anime series|docuseries|streaming series|network|hbo(?! films)|bbc(?! film)|itv|cbs|nbc|abc|fox|starz|hulu|peacock|paramount\+|disney\+|apple tv\+?|bbc iplayer|max original|prime video series|netflix series|nbc100|daytime|soap)\b/i;
 // A film title in quotes (title case) or in capitals ("THE LAND OF NOD Teaser", as Fangoria and ScreenAnarchy write)
 const QUOTED_RE = /(?<![\p{L}\p{N}])[‘'“"]([^‘’'“”"]{2,70})[’'”"](?![\p{L}\p{N}])/gu;
+const SPEECH_CODES = new Set(["irrelevant_gossip", "irrelevant_personal"]);
+const SPEECH_BEFORE = /\b(?:says?|said|calls?|admits?|reveals?|tells?|insists?|warns?|claims?|jokes?|should|must|is|was|are|were|feels?|felt)\s*$|:\s*$/i;
 function quotedTitle(t) {
   for (const m of String(t).matchAll(QUOTED_RE)) {
     const q = m[1].trim(), ws = q.split(/\s+/).filter((w) => w.replace(/[^\p{L}\p{N}]/gu, "").length >= 4);
@@ -74,8 +81,8 @@ const EXCLUDE = [
   ["irrelevant_gossip", /^did (?:the )?[\p{Lu}‘'“].{5,120}\?$/u, null],
   // Product and software updates belong to the gear and tech coverage, not Film News
   ["irrelevant_promotion", /\b(?:releases? version \d|version \d+(?:\.\d+)+|firmware|app update|winter release|software update|new update brings|point of sale|monitor setup|upgrades|support updates|(?:film|instant|digital|disposable|point-and-shoot) cameras? (?:prices?|sales|deals?)|for (?:hobby|amateur) photographers|photography (?:gear|tips)|obsbot|dji|gopro|insta360|ptz|webcams?|gimbals?|tripods?|headphones|earbuds|laptops?|smartphones?|essential gear|gear guide|buyer['’]?s guide|gift guide)\b/i, null],
-  ["irrelevant_personal", /\b(dating|boyfriend|girlfriend|divorc\w*|break-?up|split(?:s)? from|engaged|engagement ring|honeymoon|pregnan\w*|baby bump|gives birth|welcomes? (?:a )?(?:baby|son|daughter)|nsfw|topless|nude|sex life|net worth|plastic surgery|weight loss|rehab|arrested|charged with|sexual assault|allegations?|lawsuit against (?:his|her)|restraining order|custody|feud|kardashians?|jenner|hospitali[sz]ed|diagnos\w*|surgery|cancer battle|health update|paparazzi|birthday post|morning ritual|exes|ex-wife|ex-husband|teen son|teen daughter|late (?:dad|mom|father|mother)|family photos?|steals the spotlight|luckiest guy|calls (?:himself|herself)|shack up|spotted|personal life|life update|crush(?:es)?|celebrity crushes)\b/i, null],
-  ["irrelevant_gossip", /\b(slams|claps back|fires back|blasts|reacts? to|responds? to (?:backlash|criticism|rumou?rs|trolls|haters)|trolls?|viral|sparks? (?:outrage|debate|backlash)|disgusted|blowhard|apologetic|apologi[sz]es? (?:for|to)|rumou?rs?|fan theor\w*|heartfelt tribute|pens tribute|rare public appearance|fights back tears|tears up|jokes? (?:about|her|his|their|that|she|he|they)\b|social networks|weighs in|won'?t attend|will not attend|to skip|skips? .{0,30}premiere|not 100% sure|possible .{0,40}appearance|says (?:americans|people|fans|everyone|the world) (?:must|should|need)|should ["“]?move|get a second job|(?:americans|people|fans|everyone) should|financially struggling|admits? (?:she|he|they) (?:was|were)|jealous|woke idiot|calls .{0,40}idiot|thinks .{0,40}worried|show secrets|nobu menu|first look at the ballroom|printable ballot|what to know about|everything we know|spoken openly about|about their faith|triggered police|attends? .{0,40}premiere|playing .{0,30}to relax|fans (?:baffled|react|slam|furious)|baffled|had everyone talking|hilarious|instagram|tiktok|social media post|selfie|thirst trap|stan twitter|hot take)\b/i, null],
+  ["irrelevant_personal", /\b(dating|boyfriend|girlfriend|divorc\w*|break-?up|split(?:s)? from|engaged|engagement ring|honeymoon|pregnan\w*|baby bump|gives birth|welcomes? (?:a )?(?:baby|son|daughter)|nsfw|topless|nude|sex life|net worth|plastic surgery|weight loss|rehab|arrested|charged with|sexual assault|allegations?|lawsuit against (?:his|her)|restraining order|custody|feud|kardashians?|jenner|hospitali[sz]ed|diagnos\w*|surgery|cancer battle|health update|paparazzi|birthday post|morning ritual|exes|ex-wife|ex-husband|teen son|teen daughter|late (?:dad|mom|father|mother)|family photos?|steals the spotlight|luckiest guy|calls (?:himself|herself)|shack up|spotted|personal life|life update|crush(?:es)?|celebrity crushes|sexual fantas\w*|sex(?:ual)? (?:life|fantasy|fantasies)|hormones|menopause|drank (?:him|her|them|me) under the table)\b/i, null],
+  ["irrelevant_gossip", /\b(slams|claps back|fires back|blasts|reacts? to|responds? to (?:backlash|criticism|rumou?rs|trolls|haters)|trolls?|viral|sparks? (?:outrage|debate|backlash)|disgusted|blowhard|apologetic|apologi[sz]es? (?:for|to)|rumou?rs?|fan theor\w*|heartfelt tribute|pens tribute|rare public appearance|fights back tears|tears up|jokes? (?:about|her|his|their|that|she|he|they)\b|social networks|weighs in|won'?t attend|will not attend|to skip|skips? .{0,30}premiere|not 100% sure|possible .{0,40}appearance|says (?:americans|people|fans|everyone|the world) (?:must|should|need)|should ["“]?move|get a second job|(?:americans|people|fans|everyone) should|financially struggling|admits? (?:she|he|they) (?:was|were|felt|had)|jealous|woke idiot|calls .{0,40}idiot|thinks .{0,40}worried|show secrets|nobu menu|first look at the ballroom|printable ballot|what to know about|everything we know|spoken openly about|about their faith|triggered police|attends? .{0,40}premiere|playing .{0,30}to relax|fans (?:baffled|react|slam|furious)|baffled|had everyone talking|hilarious|instagram|tiktok|social media post|selfie|thirst trap|stan twitter|hot take)\b/i, null],
   ["irrelevant_promotion", /\b(red carpet|premiere (?:photos?|gallery|looks?)|photo gallery|best dressed|worst dressed|dress(?:es)?|gowns?|outfits|wears|wore|borrows? (?:a )?dress|glam (?:look|squad)|(?<![-\w])fashion|inspired .{0,30}collection|livestream|live stream|beauty look|makeup look|hairstyle|manicure|jewel(?:ry|lery)|met gala|lady gaga ['‘’]?bad romance['‘’]? look|revives? iconic .{0,30} look|cast in .{0,20}photos?:|photos?: )\b/i, /\b(costume design\w*|costume designers?|production design\w*|first[- ]look|teaser|trailer|documentar\w*)\b/i],
   ["irrelevant_prediction", /\b(predictions?|predict\w*|odds|frontrunners?|front-runners?|who will win|will win|should win|could win|power rankings?|leaderboard|tracker|bellwether|snub predictions|buzzometer)\b/i, null],
   ["irrelevant_streaming_guide", /\b(to (?:stream|watch|binge) (?:this|tonight|now|right now|at home|this weekend)\b|(?:films|movies|shows|titles|series) to (?:watch|stream|catch|see)\b|movie nights?|(?:gift|party|date night) ideas|ideas for your|streaming for free|is (?:now )?streaming|now streaming|underrated|overrated|nobody talks about|you might have missed|hidden gems?|where to (?:stream|watch)|how to watch|streaming guide|what to watch|new (?:on|to) (?:netflix|prime|hulu|max|disney\+|apple tv|peacock|streaming)|leaving (?:netflix|prime|max|hulu)|coming to (?:netflix|prime|max|hulu|disney\+)|cast (?:&|and) characters|cast guide|who['’]?s who|true story(?:\b|:)|ending explained|explained:|(?:every|all) .{0,40} ranked|\branked\b|movies like|shows like|films like|(?:the )?\d+ (?:best|greatest|worst|scariest|funniest)(?!\s+(?:drama |comedy |supporting |lead )?(?:actor|actress|director|picture|film nominee))|^\d{1,3} (?:former|forgotten|famous|iconic|actors|actresses|stars|celebrities|child stars|teen idols|things|times|reasons|facts|secrets|times)\b|(?:best|worst|greatest|scariest|funniest|top) (?:[\w-]+ ){0,2}(?:movies|films|shows|series|episodes|performances)(?: of| to| on| ever| right now|$)|top \d+ (?:films|movies|shows)|great .{0,30} films\b|must-see|must-watch|watchlist|binge)\b/i, null],
@@ -85,7 +92,22 @@ const EXCLUDE = [
   // Cast reunions on TV specials; a film's reunion screening, a cinematheque event or a new film together stays
   ["irrelevant_tv_entertainment", /\b(cast reunit\w*|reunites? (?:on ?stage|onstage|at|with|for (?:first time|.{0,30}anniversary))|reunion\b)/i, /\b(films?|movies?|cinematheque|cin[eé]math[eè]que|double feature|screening|director|to reunite (?:for|on) (?!stage)|reunite for (?:a |the |new |his |her |their )?(?:film|movie|pic|drama|thriller|comedy|feature|project))\b/i],
   ["irrelevant_music", /\b(grammys?|albums?|new single|singles? chart|songwriters?(?! (?:and|&) composers?)|rappers?|singers?|pop stars?|popstars?|boy band|girl group|band(?:'s)? (?:tour|reunion|album)|tour dates|world tour|arena tour|headlining tour|on tour|concerts?(?! films?)|setlist|billboard (?:hot|200|chart)|music charts?|chart-topping|spotify|record labels?|records deal|music group|music publish\w*|music catalogs?|vinyl|mixtape|k-?pop|j-?pop|music video|music festival|eurovision|hip-hop|rap (?:beef|feud)|dj set)\b/i, FILM_MUSIC],
-  ["irrelevant_sport", /\b(eredivisie|premier league|la liga|bundesliga|serie a|ligue 1|champions league|europa league|world cup|fifa|uefa|nba|nfl|mlb|nhl|wwe|aew|ufc|striker|midfielder|goalkeeper|relegation|transfer window|match report|kick-?off|grand prix|formula (?:1|one)|tennis|golf|olympics?|super bowl|playoffs?|quarterback|touchdown)\b/i, /\b(documentar\w*|biopics?|films?|movies?)\b/i],
+  // Sport (13 Dec 2026, sport.mjs): leagues, clubs, matches, transfers, other sports; a screen work about sport stays
+  ["irrelevant_sport", SPORT_RE, SCREEN_WORK],
+  ["irrelevant_sport", SPORT_CJK, SCREEN_WORK],
+  // Stage, food and drink, merchandise, software releases (13 Dec 2026 audit: "‘Galileo’ Broadway Review: … Rock
+  // Musical", "Multi-Michelin-Starred Chef … Makes West Coast Debut", "Sandworm & IMAX Projector Popcorn Box is now on
+  // sale!", "INSYDIUM releases NeXus 2026.1 for Cinema 4D and Blender")
+  ["irrelevant_promotion", /\b(?:broadway|off-broadway|west end)\b.{0,50}\b(?:review|musical|play|revival|previews|opening night|tonys?|tony awards?)\b|\b(?:review|musical|play|revival)\b.{0,50}\b(?:broadway|off-broadway|west end)\b|\btony(?:-| award-)winning (?:musical|play|revival)\b|\b(?:stage (?:musical|play|production|version)|rock musical|musical review|theat(?:er|re) review|cast album)\b/i, /\b(films?|movies?|screen adaptation|filmed|cinema|feature|documentar\w*|national theatre live|movie musical|film musical)\b/i],
+  ["irrelevant_promotion", /\b(michelin|chefs?|restaurants?|menus?|cocktails?|recipes?|wineries|winemaker|dining|bakery|tasting menu)\b/i, /\b(films?|movies?|documentar\w*|cinema|director|festival|series)\b/i],
+  ["irrelevant_promotion", /\b(popcorn (?:box|bucket|tin)|now on sale|on sale now|merch(?:andise)?|collectibles?|funko|lego set|toy line|action figures?|limited-edition (?:sneakers|watch|bottle)|pre-?orders? (?:open|now))\b/i, /\b(blu-?ray|4k uhd|criterion|box set|restoration|soundtrack|vinyl score)\b/i],
+  ["irrelevant_promotion", /\bfor (?:cinema 4d|blender|after effects|premiere pro|davinci resolve|maya|houdini|nuke|unreal engine|final cut pro)\b|\b(?:releases?|launch(?:es)?|ships?) [\p{L}-]+ (?:v?\d+(?:\.\d+)+|20\d\d\.\d+)\b/iu, null],
+  // Celebrity fashion around ceremonies
+  ["irrelevant_promotion", /\b(designer labels?|method dressing|to wear to|fashion (?:moments?|recap)|beauty (?:secrets|routine)|skincare)\b/i, /\b(costume design\w*|costume designers?)\b/i],
+  // Talk shows by name and hosts' guests; a named unscripted show in quotes counts ("won’t go on ‘The View’")
+  ["irrelevant_tv_entertainment", /(?:^|[\s‘'“"])(?:the view|view|day drinking|watch what happens live|wwhl|hot ones)[’'”"]?\s+(?:star|stars|co-?hosts?|cohosts?|host|guests?|appearance|panel)|\bgo on [‘'“"]the view\b|\bcohosts?\b|\bco-hosts?\b/i, null, true],
+  // Music lawsuits over samples and songs
+  ["irrelevant_music", /\b(?:sues?|sued|lawsuit|copyright suit)\b.{0,80}\b(?:sample|song|track|lyrics)\b|\b(?:universal music|sony music|warner music|music copyright|music royalt\w*|distrokid|music publishers?)\b/i, /\b(films?|movies?|soundtrack|score)\b/i],
   // Game titles and game events by name, quotes included
   ["irrelevant_games", /\b(gta ?(?:6|vi)|grand theft auto|bafta games?|game awards|as (?:the )?game|game sets|game'?s release)\b/i, /\b(adaptations?|live-action|movie adaptation|film adaptation|series adaptation)\b/i, true],
   ["irrelevant_games", /\b(best game|bafta games?|games? (?:awards|longlist|finalists)|video games?|gaming|gameplay|game awards|games awards|bafta games|dlc|playstation|xbox|nintendo|switch 2|esports|gta ?(?:6|vi)|remake of (?:the )?original game|patch notes|console|game studio|game developer|playable|early access)\b/i, ADAPTATION],
@@ -94,6 +116,10 @@ const EXCLUDE = [
 // Database and gallery pages (cast lists, stills, posters, profiles), not news
 function dbPage(t, dom) {
   if (/(^|\.)hancinema\.net$/i.test(dom) && (/ - (?:Photo Gallery|Cast \(|Updates|🔄|🔢|Box Office|Videos? \(|Picture|Poster|Stills|Teaser(?: \d+)?|Trailer(?: \d+)?)\s*$|\((?:Korean|Chinese|Japanese) (?:Drama|Movie),|\((?:Drama|Movie), \d{4}|^\[Ratings\]|(?:Dramas?|Movies?) (?:Starting|Opening) Today|^\[New (?:Drama|Movie)\]|^[\p{Lu}][\p{L}.' -]+ \(([\p{L}.' -]+)\) - Picture/u.test(t))) return true;
+  // Credit blocks and name lists lifted from magazine PDFs (ADG Perspective: "DIRECTOR: JAMES WATKINS PRODUCTION
+  // COMPANY: …", "AMANDA SERINO ANDREW L. JONES & DOUG CHIANG")
+  if (/^(?:DIRECTOR|PRODUCTION (?:DESIGNER|COMPANY)|DISTRIBUTION COMPANY|SET DECORATOR|ART DIRECTOR)S?\s*:/.test(t)) return true;
+  if (!/\p{Ll}/u.test(t) && /^[\p{Lu}.' &-]+$/u.test(t.trim()) && /&/.test(t) && t.trim().split(/\s+/).length <= 10) return true;
   if (/(^|\.)the-numbers\.com$/i.test(dom) && /^.{1,80} \(\d{4}\)$/.test(t)) return true;
   if (/\b(photo gallery|cast list|full cast|people directory|company profile|filmography)\b/i.test(t)) return true;
   if (/(^|\.)(cineuropa\.org|hancinema\.net)$/i.test(dom) && !/[:'‘’"“”?!•|–—]/.test(t) && /^(?:[\p{Lu}][\p{L}.'-]*\s?){1,4}(?:\[[A-Z]{2}\])?(?:\s?\([^)]{1,30}\))?$/u.test(t.trim()) && !/\d/.test(t)) return true;
@@ -139,12 +165,17 @@ export function filmNewsCheck(x) {
   // celebrity personal life first: no positive signal keeps it
   { const tb = tabloidPersonal(title, original); if (tb) return out(false, tb.code, tb.why); }
   if (!title) return out(false, "insufficient_film_context", "no headline");
+  if (dom && SPORT_DOM.test(dom)) return out(false, "irrelevant_sport", "sports outlet");
+  if (dom && GOSSIP_DOM.test(dom)) return out(false, "irrelevant_gossip", "celebrity gossip outlet");
 
   // 1. Hard exclusions: no positive signal lifts them; only the rule's own narrow exception
   // Quoted titles are left out of the exclusion test: 'Kiss of the Spider Woman', 'The Wedding Banquet' are films
+  // Quoted speech is not a title (13 Dec 2026: "Kelsey Grammer Says Americans … Should ‘Get a Second Job’" hid its
+  // gossip words): a quote right after a speech verb or a colon stays in the exclusion test
   const Hx = H.replace(QUOTED_RE, " ").replace(/「[^」]*」|『[^』]*』|《[^》]*》/g, " ");
+  const Hs = H.replace(QUOTED_RE, (m, q, off, all) => (SPEECH_BEFORE.test(all.slice(Math.max(0, off - 24), off)) ? m : " ")).replace(/「[^」]*」|『[^』]*』|《[^》]*》/g, " ");
   for (const [code, rx, unless, full] of EXCLUDE) {
-    const m = (full ? H : Hx).match(rx);
+    const m = (full ? H : SPEECH_CODES.has(code) ? Hs : Hx).match(rx);
     if (m && !(unless && unless.test(H))) return out(false, code, code + ": " + m[0].toLowerCase());
   }
   if (dbPage(title, dom) || (original && dbPage(original, dom))) return out(false, "irrelevant_database", "database or gallery page");

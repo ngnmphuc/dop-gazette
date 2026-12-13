@@ -7,7 +7,7 @@
   "namesPerRun": 10,
   "awardPerRun": 6,
   "filmKeepDays": 365,
-  "feedsPerRun": 40,
+  "feedsPerRun": 46,
   "podsPerRun": 8,
   "ytPerRun": 18,
   "itunesPerRun": 2,
@@ -29,7 +29,7 @@
   "resolveGoogleBackfill": 25,
   "techPerRun": 2,
   "filmLatest": 1000,
-  "projectsPerRun": 3,
+  "projectsPerRun": 4,
   "alertsPerRun": 3,
   "filmPerRun": 250
  },
@@ -398,6 +398,48 @@
    "name": "Filmmakers Academy",
    "url": "https://www.filmmakersacademy.com/feed/",
    "type": "craft"
+  },
+  {
+   "id": "deadline-intl",
+   "name": "Deadline International",
+   "url": "https://deadline.com/v/film/international/feed/",
+   "type": "film",
+   "lang": "en"
+  },
+  {
+   "id": "cinema-today",
+   "name": "Cinema Today",
+   "url": "https://feeds.cinematoday.jp/rss",
+   "type": "film",
+   "lang": "ja"
+  },
+  {
+   "id": "scmp-culture",
+   "name": "South China Morning Post (Culture)",
+   "url": "https://www.scmp.com/rss/322296/feed/",
+   "type": "film",
+   "lang": "en"
+  },
+  {
+   "id": "windows-on-worlds",
+   "name": "Windows on Worlds",
+   "url": "https://windowsonworlds.com/feed/",
+   "type": "film",
+   "lang": "en"
+  },
+  {
+   "id": "eastern-kicks",
+   "name": "Eastern Kicks",
+   "url": "https://www.easternkicks.com/feed/",
+   "type": "film",
+   "lang": "en"
+  },
+  {
+   "id": "latam-cinema",
+   "name": "LatAm cinema",
+   "url": "https://www.latamcinema.com/feed/",
+   "type": "film",
+   "lang": "es"
   },
   {
    "id": "mubi-notebook",
@@ -1381,6 +1423,11 @@
   "fstoppers.com"
  ],
  "projectQueries": [
+  "(\"Korean film\" OR \"Japanese film\" OR \"Chinese film\" OR \"Hong Kong film\" OR \"Taiwanese film\") (site:variety.com OR site:screendaily.com OR site:hollywoodreporter.com OR site:deadline.com OR site:filmbiz.asia OR site:asianmoviepulse.com OR site:screenanarchy.com)",
+  "(\"Thai film\" OR \"Indonesian film\" OR \"Filipino film\" OR \"Vietnamese film\" OR \"Malaysian film\" OR \"Singaporean film\" OR \"Cambodian film\") (site:variety.com OR site:screendaily.com OR site:hollywoodreporter.com OR site:deadline.com OR site:filmbiz.asia OR site:asianmoviepulse.com OR site:screenanarchy.com)",
+  "(\"Indian film\" OR Bollywood OR \"Malayalam film\" OR \"Tamil film\" OR \"Telugu film\" OR \"Pakistani film\" OR \"Bangladeshi film\") (site:variety.com OR site:screendaily.com OR site:hollywoodreporter.com OR site:deadline.com OR site:filmcompanion.in OR site:thehindu.com)",
+  "(\"African film\" OR Nollywood OR \"Nigerian film\" OR \"South African film\" OR \"Latin American film\" OR \"Mexican film\" OR \"Brazilian film\" OR \"Argentine film\") (site:variety.com OR site:screendaily.com OR site:hollywoodreporter.com OR site:deadline.com OR site:cineuropa.org)",
+  "(\"Iranian film\" OR \"Turkish film\" OR \"Arab film\" OR \"Saudi film\" OR \"Egyptian film\" OR \"Central Asian film\") (site:variety.com OR site:screendaily.com OR site:hollywoodreporter.com OR site:deadline.com OR site:cineuropa.org)",
   "\"begins filming\" (site:deadline.com OR site:variety.com OR site:hollywoodreporter.com OR site:screendaily.com OR site:indiewire.com OR site:thewrap.com OR site:cineuropa.org OR site:theplaylist.net)",
   "\"starts shooting\" (site:deadline.com OR site:variety.com OR site:hollywoodreporter.com OR site:screendaily.com OR site:indiewire.com OR site:thewrap.com OR site:cineuropa.org OR site:theplaylist.net)",
   "\"begins production\" (site:deadline.com OR site:variety.com OR site:hollywoodreporter.com OR site:screendaily.com OR site:indiewire.com OR site:thewrap.com OR site:cineuropa.org OR site:theplaylist.net)",

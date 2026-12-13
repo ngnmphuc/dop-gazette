@@ -2,7 +2,8 @@
   "version": 4,
   "description": "Single source of truth for Film News filtering, craft shielding and URL taxonomy.",
   "pureCinematographySourceDomains": "(^|\\.)(theasc\\.com|ascmag\\.com|britishcinematographer\\.co\\.uk|camerimage\\.pl|teamdeakins\\.com|filmanddigitaltimes\\.com)$",
-  "guildAcronyms": "\\b(?:ASC|BSC|CSC|AFC|ACS|ISC|KSC|JSC|BVK|AIC|AEC|DFF|SASC|IMAGO)\\b",
+  "guildAcronyms": "\\p{Lu}[\\p{L}'’.-]+\\s+\\p{Lu}[\\p{L}'’.-]+(?:,?\\s+(?:CBE|OBE|MBE|BAFTA|ACE|VES))*,?\\s+(?:ASC|BSC|CSC|AFC|ACS|ISC|KSC|JSC|BVK|AIC|AEC|DFF|SASC|IMAGO)\\b|\\b(?:ASC|BSC|CSC|AFC|ACS|SASC|IMAGO)\\s+(?:Awards?|Nominations?|Nominees?|Winners?|Members?|members|Magazine|Clubhouse|Masterclass|Manual|President|Spotlight)\\b",
+  "guildAcronymsNote": "Case-sensitive (13 Dec 2026): a credit after a person's name or the society's own events; bare BSC is also Hertha BSC, BSC Young Boys, the Barcelona Supercomputing Center",
   "craftTerms": "\\b(?:cinematograph\\w*|director of photography|\\bDoP\\b|\\bDP\\b|lighting|lenses?|anamorphic|35mm|65mm|color grading|colour grading|camera movement|virtual production|unreal engine|LED volume|gaffer|key grip|film stock|shooting on film|camera department|cinematographers?)\\b",
   "hardExclusions": [
     {

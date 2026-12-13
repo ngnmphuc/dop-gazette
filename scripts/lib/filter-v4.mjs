@@ -70,7 +70,7 @@ for (const item of [...(CFG.feeds || []), ...(CFG.siteSearches || []), ...(CFG.p
 export const FILTER_RULES_V4 = read("config/filter-v4.json", {});
 const compileRule = (pattern, flags = "i") => new RegExp(pattern, flags);
 const PURE_CINE_DOMAINS = compileRule(FILTER_RULES_V4.pureCinematographySourceDomains || "(?!)", "i");
-const GUILDS = compileRule(FILTER_RULES_V4.guildAcronyms || "(?!)", "i");
+const GUILDS = compileRule(FILTER_RULES_V4.guildAcronyms || "(?!)", "u"); // case-sensitive: society credits only
 const CRAFT = compileRule(FILTER_RULES_V4.craftTerms || "(?!)", "i");
 const HARD = (FILTER_RULES_V4.hardExclusions || []).map((rule) => [rule.id, compileRule(rule.pattern, "i")]);
 const CONTEXT = (FILTER_RULES_V4.contextSensitiveExclusions || []).map((rule) => [rule.id, compileRule(rule.pattern, "i")]);

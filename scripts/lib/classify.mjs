@@ -2,6 +2,7 @@
 import { norm, fold } from "./util.mjs";
 import { filmNewsV4, FILTER_RULES_V4 } from "./filter-v4.mjs";
 import { filmNewsCheck, FILM_NEWS_V, tabloidPersonal } from "./film-news.mjs";
+import { sportNews, SPORT_DOM } from "./sport.mjs";
 import fsSync from "node:fs";
 import pathMod from "node:path";
 import { fileURLToPath } from "node:url";
@@ -73,7 +74,7 @@ const KINDS_RAW = [
 const KINDS = KINDS_RAW.map(([k, words]) => [k, words.map(fold)]);
 
 // Society letters after a name in a video title ("Michael Goi ASC", "Lol Crawley ASC, BSC"): a cinematographer
-export const hasSociety = (t) => /\b(ASC|BSC|AFC|CSC|ACS|AIC|AEC|NSC|ISC|HKSC|FSF|DFF|BVK|SBC|ADF|AMC|PSC|SASC|NZCS|AČK|IMAGO)\b/.test(String(t || ""));
+export const hasSociety = (t) => SOCIETY_CREDIT.test(String(t || ""));
 
 export const KIND_LIST = ["Podcast", "Video", ...KINDS_RAW.map((k) => k[0]), "News"];
 
@@ -248,6 +249,7 @@ export function junkTitle(title, src) {
   if (/^[\[(]?\s*(advertorial|sponsored|paid (content|post|partnership)|partner content|promoted)\s*[\]):|–—-]/i.test(t)) return true; // paid content
   if (/^((articles?|posts?|news|stories|videos?) )?(category|categories|tag|tags|topic|topics|author|archives?)\s*:/i.test(t)) return true; // "Articles Category: Disney", "News Tag: Argentina"
   // Author, section and edition pages that Google News lists as stories ("Contributions from …", "… Reviews and Articles")
+  if (/^the best of (?:european |world |asian |international )?(?:cinema|film|movies)$/i.test(t)) return true; // a section page ("the best of european cinema", Cineuropa)
   if (/^contributions? (from|by)\b|\b(reviews and articles|articles and reviews)$|^(features|reviews|interviews|opinion|columns|lists|culture)$|^screen (digital|print) edition\b|\bfilm industry news from\b/i.test(t)) return true;
   return /\sArchives(\s*[-–—|:]\s*[^-–—|:]{1,40})?$|^(home|homepage|news|blog|podcasts?|videos?|festivals?|on screen|events?)\s*([|–—-].*)?$|store locator|page not found|^404\b|privacy policy|terms of (use|service)/i.test(t);
 }
@@ -458,8 +460,18 @@ export function ruleAdjust(title, text) {
 // about the image as often as cinematographers do)
 const ROLE_SUBJECT = /\b(?:[Pp]roducers?|[Ee]xecutive [Pp]roducer|[Ee]ditors?|[Cc]omposers?|[Ss]creenwriters?|[Ww]riters?|[Aa]ctors?|[Aa]ctress(?:es)?|[Ss]tars?|[Ss]howrunners?|[Pp]roduction [Dd]esigners?|[Cc]ostume [Dd]esigners?|[Cc]asting [Dd]irectors?|[Ss]ound [Dd]esigners?|[Ss]ound [Mm]ixers?|[Ss]upervising [Ss]ound [Ee]ditors?|VFX [Ss]upervisors?|[Cc]horeographers?|[Mm]ake-?[Uu]p (?:[Aa]rtists?|[Dd]esigners?)|[Hh]air (?:and|&) [Mm]ake-?[Uu]p)\s+\p{Lu}\p{L}+(?:\s+\p{Lu}\p{L}+)+/u;
 export const CORE_TERM = /cinematograph|director of photography|\bgaffer|anamorphic|\b(16|35|65|70) ?mm\b|\bimax\b|\barri\b|\balexa\b|panavision|\bkodak\b/i;
-const CINE_SIGNAL = /cinematograph|director of photography|\bd\.?o\.?p\.?\b|\bdp\b|\bgaffer|anamorphic|\b(8|16|35|65|70) ?mm\b|\bimax\b|\barri\b|\balexa\b|panavision|\bkodak\b|\bred (komodo|raptor|v-raptor|dsmc)|\bvenice 2?\b|\bcamera (operator|work|test|movement|department)\b|\b(shot|lensed|filmed) (on|with|in)\b|\blens(es|ing)?\b|\blighting\b|\bcolou?r (grade|grading|science)\b|\bvisual (language|style|look)\b|\bframing\b|\bcinema camera|\bfilm stock|\bnegative\b|steadicam|\bfocus pull|\bdolly\b|\bcrane shot|x-ocn|arriraw|\bbraw\b|prores raw|redcode|\b(asc|bsc|afc|csc|acs|aic|nsc|ssc)\b/i;
-export const NAME_CONTEXT = /cinematograph|\bd\.?o\.?p\.?\b|\bdp\b|director of photography|\b(asc|bsc|afc|csc|acs|aic|nsc|ssc)\b|shot by|lensed|camera|lighting|\b(16|35|65|70) ?mm\b|\bfilms?\b|cinema|movie|documentary|\b(look|shot|shoot|shooting|visuals?)\b|\b(on|talks|interview|discusses|honou?red|honou?rs|tribute|award|dies|dead|obituary|career|retrospective)\b|攝影|摄影|撮影|촬영|التصوير|fotograf|photograph|電影|电影|映画|영화|\bphim\b|pel[ií]cula|\bfilme?s?\b|cin[ée]ma|\bkino\b|фильм|кино|فيلم|سينما|hollywood|\boscars?\b|festival/i;
+const CINE_SIGNAL_RE = /cinematograph|director of photography|\bd\.?o\.?p\.?\b|\bdp\b|\bgaffer|anamorphic|\b(8|16|35|65|70) ?mm\b|\bimax\b|\barri\b|\balexa\b|panavision|\bkodak\b|\bred (komodo|raptor|v-raptor|dsmc)|\bvenice 2?\b|\bcamera (operator|work|test|movement|department)\b|\b(shot|lensed|filmed) (on|with|in)\b|\blens(es|ing)?\b|\blighting\b|\bcolou?r (grade|grading|science)\b|\bvisual (language|style|look)\b|\bframing\b|\bcinema camera|\bfilm stock|\bnegative\b|steadicam|\bfocus pull|\bdolly\b|\bcrane shot|x-ocn|arriraw|\bbraw\b|prores raw|redcode/i;
+// Society letters count only as a credit after a person's name ("Roger Deakins, ASC, BSC", "Lol Crawley BSC") or
+// beside the society's own events ("BSC Awards"): bare "BSC" is also Hertha BSC, BSC Young Boys and the Barcelona
+// Supercomputing Center (13 Dec 2026)
+const SOC_WORDS = ["Awards?", "Nominations?", "Nominees?", "Winners?", "Members?", "Magazine", "Clubhouse", "Masterclass", "Manual", "Expo", "President", "Spotlight", "Lifetime", "Board", "Show"]
+  .map((w) => w + "|" + w.toLowerCase() + "|" + w.toUpperCase().replace("S?", "S?")).join("|");
+export const SOCIETY_CREDIT = new RegExp("\\p{Lu}[\\p{L}'’.-]+\\s+\\p{Lu}[\\p{L}'’.-]+(?:,?\\s+(?:CBE|OBE|MBE|BAFTA|ACE|VES))*,?\\s+(?:ASC|BSC|AFC|CSC|ACS|AIC|AEC|NSC|ISC|HKSC|FSF|DFF|BVK|SBC|ADF|AMC|PSC|SASC|NZCS|SSC|IMAGO)\\b|\\b(?:ASC|BSC|AFC|CSC|ACS|AIC|NSC|SASC|NZCS|IMAGO)\\s+(?:(?:NSW|VIC|QLD|WA|SA|NT|TAS|ACT)\\s+)?(?:" + SOC_WORDS + ")\\b", "u");
+const CINE_SIGNAL = { test: (s) => CINE_SIGNAL_RE.test(s) || SOCIETY_CREDIT.test(String(s || "")) };
+const NAME_CONTEXT_RE = /cinematograph|\bd\.?o\.?p\.?\b|\bdp\b|director of photography|shot by|lensed|camera|lighting|\b(16|35|65|70) ?mm\b|\bfilms?\b|cinema|movie|documentary|\b(look|shot|shoot|shooting|visuals?)\b|\b(on|talks|interview|discusses|honou?red|honou?rs|tribute|award|dies|dead|obituary|career|retrospective)\b|攝影|摄影|撮影|촬영|التصوير|fotograf|photograph|電影|电影|映画|영화|\bphim\b|pel[ií]cula|\bfilme?s?\b|cin[ée]ma|\bkino\b|фильм|кино|فيلم|سينما|hollywood|\boscars?\b|festival/i;
+export const NAME_CONTEXT = { test: (s) => NAME_CONTEXT_RE.test(s) || SOCIETY_CREDIT.test(String(s || "")) };
+const NAME_FILM = /cinematograph|\bd\.?o\.?p\.?\b|\bdp\b|director of photography|shot by|lensed|\bcamera|\blighting\b|\b(16|35|65|70) ?mm\b|\bfilms?\b|filmmak|cinema|\bmovies?\b|documentar|\b(shoot|shooting|shot (?:on|in|with))\b|攝影|摄影|撮影|촬영|التصوير|電影|电影|映画|영화|\bphim\b|pel[ií]cula|\bfilme?s?\b|cin[ée]ma|\bkino\b|фильм|кино|فيلم|سينما|hollywood|\boscars?\b|\bbafta\b|camerimage|retrospective/i;
+const NAME_OFF = /\b(music|musician|songs?|songwriter|singer|concerts?|albums?|band|gig|records|ceo|chairman|chief executive|bank|stocks?|shares|investors?|politic\w*|minister|mayor|council|police|court|church|pastor|football|soccer|basketball|baseball|real estate|state assets?)\b|사장|회장|대표이사|국유재산|대통령 표창|의원|장관|경찰|음악|가수|노래|音乐|音樂|歌手|演唱会|演唱會|新歌|社長|議員|ca sĩ|âm nhạc/i;
 
 const FG_LIST = /^\d+\s+(?:best|worst|greatest|underrated|overrated|most|movies|films|shows|things|reasons|times|actors|actresses|characters|scenes)\b|\b(?:movies|films|shows) like\b|\branked\b|\branking (?:every|all)\b|\bby tomatometer\b|\bwhere to (?:stream|watch)\b|\bhow to watch\b|\bending explained\b|\bpost-credits?\b|\beaster eggs?\b|\bfan theor\w*|\bmade (?:him|her|them) a star\b|\byou (?:didn't|never) knew\b|\bquiz\b|\bhoroscope\b|\bbest new \w+ (?:movies|films|shows)\b|\bnew (?:on|to) (?:netflix|streaming|max|prime video|hulu|disney\+)\b|\bstreaming this (?:week|weekend|month)\b|\bwhat to watch\b|\bgift guide\b|\bmemes?\b|\bhere'?s what we know\b|\bmust list\b/i;
 const GAME_NEWS = /\b(video games?|gaming|esports|playstation|xbox|nintendo|roblox|fortnite|minecraft|gameplay|game developers?|game studios?|game publishers?|gamers?|game of the year|best game|game awards?|bafta games?|gaming news|game industry|game longlist)\b/i;
@@ -517,6 +529,9 @@ export function screen(story) {
   // a celebrity's wedding, pregnancy, baby or dating news: out before any positive signal ("cinematographer husband")
   { const tb = tabloidPersonal(title); if (tb) return { ok: false, why: tb.why, code: tb.code }; }
   { const aa = actorAward(title, story.titleEn || ""); if (aa) return { ok: false, why: aa.why, code: aa.code }; }
+  // Sport (13 Dec 2026): a sports outlet, or a sport headline that is not about a film or series; before every
+  // positive signal (the "Awards: BSC Awards" search brought "BSC Young Boys vs Thun Kick-off Time…")
+  { const sp = sportNews(title, story.dom || "", lede) || (story.titleEn ? sportNews(story.titleEn, "", lede) : null); if (sp) return { ok: false, why: sp.why, code: sp.code }; }
   // Not a story page: a section, category or directory title
   if (sectionTitle(title)) return { ok: false, why: "not an article", code: "not_article" };
   const unified = filmNewsV4({ title, original:title, description:lede, leadText:story.contentSignals?.leadText || lede, contentSignals:story.contentSignals || {}, url:story.url || story.u || "", sourceTier:trust });
@@ -555,7 +570,13 @@ export function screen(story) {
   // Film press, mixed channels and podcasts, searches: an explicit signal in the headline or the opening
   // (hasStrong also knows the cinematographer's title in other languages: 촬영감독, 撮影監督, مدير التصوير…)
   if (CINE_SIGNAL.test(title) || CINE_SIGNAL.test(lede) || hasStrong(both)) return { ok: true, why: "cinematography signal" };
-  if (names.length && NAME_CONTEXT.test(title + " " + lede)) return { ok: true, why: "watchlist DoP" };
+  // A tracked name with nothing else (13 Dec 2026): namesakes in music, business and public life ("Lizzie Rose Music
+  // Room presents Michael McDermott on Thursday", a music podcast with Sean O'Reilly, KAMCO's CEO 정정훈) passed on
+  // generic words ("on", "talks"); a non-film cue and no film word keep them out
+  if (names.length && NAME_CONTEXT.test(title + " " + lede)) {
+    if (NAME_OFF.test(title + " " + lede) && !NAME_FILM.test(title + " " + lede)) return { ok: false, why: "namesake outside film", code: "insufficient_film_context" };
+    return { ok: true, why: "watchlist DoP" };
+  }
   if (gear) return { ok: true, why: "cine gear" };
   return { ok: false, why: "no cinematography signal" };
 }
@@ -615,10 +636,9 @@ export function trustOf(x) {
 // pages (cast lists, photo galleries, people and company profiles), promotions. The rules are in film-news.mjs.
 // Source domains are metadata only: CINE_OUTLET marks an undecided story from a specialist outlet as "uncertain";
 // no outlet or hosting platform keeps an unrelated headline.
-const CINE_OUTLET = /(^|\.)(variety\.com|deadline\.com|hollywoodreporter\.com|ew\.com|thewrap\.com|slashfilm\.com|goldderby\.com|rottentomatoes\.com|cineuropa\.org|screenanarchy\.com|sensesofcinema\.com|fangoria\.com|screendaily\.com|indiewire\.com|awardswatch\.com|nofilmschool\.com|asianmoviepulse\.com|boxofficepro\.com|the-numbers\.com|reverseshot\.org|lwlies\.com|thefilmstage\.com|theplaylist\.net|sundance\.org|tiff\.net|criterion\.com|highonfilms\.com|hancinema\.net|eiga\.com|filmcomment\.com|bfi\.org\.uk|cahiersducinema\.com|phantasmag\.com|afa-academy\.com|asiapacificscreenacademy\.com|filmmakermagazine\.com|cinemaescapist\.com|cine21\.com|filmbiz\.asia|filmcompanion\.in|mubi\.com|filmlinc\.org|theasc\.com|britishcinematographer\.co\.uk|camerimage\.pl|cinematographyworld\.com|ascmag\.com|frame\.io|postperspective\.com|befores-afters\.com|fxguide\.com|asoundeffect\.com|artofthecut\.)$/i;
-const SPORT_DOM = /(^|\.)(dongqiudi\.com|livescore\.com|espn\.[a-z.]+|goal\.com|skysports\.com|bleacherreport\.com|transfermarkt\.[a-z.]+)$/i;
+const CINE_OUTLET = /(^|\.)(variety\.com|deadline\.com|hollywoodreporter\.com|ew\.com|thewrap\.com|slashfilm\.com|goldderby\.com|rottentomatoes\.com|cineuropa\.org|screenanarchy\.com|sensesofcinema\.com|fangoria\.com|screendaily\.com|indiewire\.com|awardswatch\.com|nofilmschool\.com|asianmoviepulse\.com|boxofficepro\.com|the-numbers\.com|reverseshot\.org|lwlies\.com|thefilmstage\.com|theplaylist\.net|sundance\.org|tiff\.net|criterion\.com|highonfilms\.com|hancinema\.net|eiga\.com|filmcomment\.com|bfi\.org\.uk|cahiersducinema\.com|phantasmag\.com|afa-academy\.com|asiapacificscreenacademy\.com|filmmakermagazine\.com|cinemaescapist\.com|cinematoday\.jp|windowsonworlds\.com|easternkicks\.com|latamcinema\.com|cine21\.com|filmbiz\.asia|filmcompanion\.in|mubi\.com|filmlinc\.org|theasc\.com|britishcinematographer\.co\.uk|camerimage\.pl|cinematographyworld\.com|ascmag\.com|frame\.io|postperspective\.com|befores-afters\.com|fxguide\.com|asoundeffect\.com|artofthecut\.)$/i;
 const PROMO = /\| TIFF 365\b|\bTHR News Podcast\b|\bwomen in entertainment\b|\bwhat does .{2,30} mean to you\b|^\S+(?: \S+)? podcast$/i;
-export const FILM_GATE_V = 5;
+export const FILM_GATE_V = 6; // 6 (13 Dec 2026): sport detector shared with the cinematography gate
 /** Film press gate: {ok, why, code, uncertain, lane, filterTrace}. Outlet reputation is never a substitute for relevance.
  *  v5 (12 Dec 2026): the editorial decision is filmNewsCheck (film-news.mjs) with a reason code; hard exclusions
  *  can no longer be lifted by the V4 craft shield, a broad film word or a studio name (before, shieldApplied skipped
