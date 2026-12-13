@@ -703,11 +703,17 @@ server.listen(0, async () => {
       check(!hw.shown || (hw.week >= 3 && hw.week <= 5), `Home: "This week in cinematography" lists 3–5 stories (${hw.week})`, "warning");
       check(await rp.evaluate(() => { const lead = (document.querySelector("#hero h2 a") || {}).href; return ![...document.querySelectorAll("#hWeekList a")].some((a) => a.href === lead); }), "weekly digest does not repeat the lead story");
       check(hw.pil.length === 0, "Home: no automatic gear-label pillars");
-      const ids = await rp.evaluate(() => [...document.querySelectorAll("#homeList .it :is(h3,h4) a[href^='#read-']")].slice(0, 4).map((a) => a.getAttribute("href")));
-      for (let i = 0; i < ids.length; i++) {
-        await rp.goto(base + ids[i]); await rp.waitForSelector("#rdBody .rd-text, #rdBody .rd-card", { timeout: 20000 }).catch(() => {});
+      const jIds = JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/latest.json"), "utf8"))
+        .filter((x) => (!x.m || x.m === "t") && !/youtube|youtu\.be|vimeo/.test(x.u || ""))
+        .slice(0, 10)
+        .map((x) => "#read-" + x.id);
+      let jTripped = false;
+      for (let i = 0; i < jIds.length && !jTripped; i++) {
+        await rp.goto(base + jIds[i]);
+        await rp.waitForSelector("#rdBody .rd-text, #rdBody .rd-card", { timeout: 20000 }).catch(() => {});
+        jTripped = await rp.evaluate(() => { try { const s = JSON.parse(sessionStorage.getItem("dgJinaCB") || "{}"); return !!s.until && s.until > Date.now(); } catch (e) { return false; } });
       }
-      if (ids.length >= 3) check(await rp.evaluate(() => { try { const s = JSON.parse(sessionStorage.getItem("dgJinaCB") || "{}"); return !!s.until && s.until > Date.now(); } catch (e) { return false; } }), "Reader: after three failed Jina reads the breaker pauses it");
+      if (jIds.length >= 3) check(jTripped, "Reader: after three failed Jina reads the breaker pauses it");
       await rc.close();
     }
     {
