@@ -197,3 +197,37 @@ export function crossOutletDup(a, b, { hours = 72, alias = null } = {}) {
   let r = 0; for (const w of ra) if (rb.has(w)) r++;
   return r >= 3;
 }
+
+// One news event, judged by rare words (13 Dec 2026): headline Title Case hides proper names, so a word is "rare" when
+// few stories of the archive window use it (df ≤ 4: "pravin", "bhatt", "mediawan", "rowling"); two stories within 48
+// hours that share at least two rare words, covering half the rarer headline's rare words, report one event
+// ("Lionsgate & Mediawan In Talks Over Possible Merger" / "Lionsgate Studios and France's Mediawan Are in Merger Talks").
+// Same outlet or not; two interviews stay apart; the people/acronym vetoes of crossOutletDup apply.
+export function docFreq(stories) {
+  const df = new Map();
+  for (const x of stories) for (const w of storyTokens(x)) df.set(w, (df.get(w) || 0) + 1);
+  return df;
+}
+export function eventDup(a, b, df, { hours = 48, max = 4 } = {}) {
+  if (!a || !b || a.id === b.id || !df) return false;
+  const ta = whenOf(a), tb = whenOf(b);
+  if (!ta || !tb || Math.abs(ta - tb) > hours * 36e5) return false;
+  if (INTERVIEW.test(a.te || a.t || "") && INTERVIEW.test(b.te || b.t || "")) return false;
+  const rare = (x) => [...storyTokens(x)].filter((w) => w.length >= 4 && !/^\d+$/.test(w) && (df.get(w) || 0) <= max);
+  const ra = rare(a), rb = new Set(rare(b));
+  if (!ra.length || !rb.size) return false;
+  const shared = ra.filter((w) => rb.has(w));
+  if (shared.length < 2 || shared.length / Math.min(ra.length, rb.size) < 0.6) return false;
+  // two rare words are enough only with the same quoted title; otherwise three
+  if (shared.length < 3) { const qa = quotedTitles(a), qb = quotedTitles(b); if (!qa.some((x) => qb.includes(x))) return false; }
+  // a review, a trailer, an interview, an obituary are different pieces from the news about the same film
+  const KIND = [/\breview\b|\bcr[ií]tica\b/i, /\btrailer\b|\bteaser\b/i, /\bdies\b|\bdead at\b|\bobituary\b|умер/i, /\bbox office\b/i, /\bscreenplay\b/i];
+  for (const k of KIND) if (k.test(a.te || a.t || "") !== k.test(b.te || b.t || "")) return false;
+  const A = storyTokens(a), B = storyTokens(b);
+  const caps = (x, O) => (String(x.te || x.t || "").match(/\b\p{Lu}{3,}\b/gu) || []).some((w) => !O.has(fold(w)));
+  if (caps(a, B) || caps(b, A)) return false;
+  // numbers that differ (episode 3 vs 4, 10 wins vs 19 nominations) are different stories
+  const na = (String(a.te || a.t).match(/\b\d+\b/g) || []).filter((n) => n.length < 4), nb = (String(b.te || b.t).match(/\b\d+\b/g) || []).filter((n) => n.length < 4);
+  if (na.length && nb.length && !na.some((n) => nb.includes(n))) return false;
+  return true;
+}

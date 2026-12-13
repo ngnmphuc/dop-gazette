@@ -74,5 +74,17 @@ ok(fs.readFileSync(path.join(tmp, "data/feed/offfront.json"), "utf8") === once, 
   ok(m("‘Zero A.D.: The Birth of Christ’ Review: A Handsome but Dreary Nativity Story", "Variety", "variety.com"), m("‘Zero A.D.’ Lands No. 1 at Box Office for Angel", "TheWrap", "thewrap.com"), false, "trade: review and box office of one film stay apart");
   ok(m("‘SNL’ Cold Open Sees Aziz Ansari’s Kash Patel Make Fools of Themselves", "Variety", "variety.com"), m("‘SNL’ Host Robert De Niro Bashes Trump", "Deadline", "deadline.com"), false, "trade: two SNL stories stay apart");
 }
+{ // 13 Dec 2026: rare-word event duplicates (eventDup)
+  const T = "2026-12-13T10:00:00Z", m = (id, t, s) => ({ id, t, s, d: s.toLowerCase() + ".com", p: T, at: T });
+  const xs = [m("a", "Lionsgate & Mediawan In Talks Over Possible Merger – Report", "Deadline"), m("b", "Lionsgate Studios and France’s Mediawan Are in Merger Talks", "Variety"),
+    m("c", "Neon Acquires Julius Onah’s Jean-Michel Basquiat Biopic ‘Samo Lives’", "Variety"), m("d", "Neon Takes Global To Jean-Michel Basquiat Biopic ‘Samo Lives’", "Deadline"),
+    m("e", "‘Samo Lives’ Review: Basquiat Biopic Finds Its Voice", "IndieWire"), m("f", "Dune: Part Three Opens Big Worldwide", "Variety"), m("g", "Dune: Part Three Cinematographer On Shooting IMAX", "Deadline")];
+  for (let k = 0; k < 30; k++) xs.push(m("z" + k, "Dune Part Three story number " + k, "X" + k));
+  const DF = S.docFreq(xs), by = (id) => xs.find((x) => x.id === id);
+  const ok = (c, msg) => { if (!c) { console.log("FAIL", msg); process.exitCode = 1; } else console.log("ok  ", msg); };
+  ok(S.eventDup(by("c"), by("d"), DF), "event: Neon Basquiat acquisition in two outlets merges");
+  ok(!S.eventDup(by("c"), by("e"), DF), "event: a review is not the acquisition news");
+  ok(!S.eventDup(by("f"), by("g"), DF), "event: two Dune stories with only common words stay apart");
+}
 console.log(fail ? `Dup-title test: ${fail} of ${n} failed` : `Dup-title test: all ${n} passed`);
 process.exit(fail ? 1 : 0);

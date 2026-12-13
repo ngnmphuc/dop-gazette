@@ -273,3 +273,4 @@ Kỳ không có ngày (BIFA 2026: infobox Wikipedia trống) từng rơi xuống
 ### Cập nhật lần 2 (13/12/2026, tối muộn)
 
 - `section`: `"film"`/`"awards"` lấy toàn bộ (`filmGate` trả `trade_section`), `"tv"` (cả feed trộn) chỉ giữ phim truyền hình có kịch bản (`UNSCRIPTED_TV` chặn trước, `SCRIPTED_TV` cứu tin series bị cổng thường loại). Tin cũ lưu `sec: 1` của feed TV nhận diện qua `SEC_TV` (id feed).
+- `eventDup` + `docFreq` (13/12, tối muộn): gộp một sự kiện theo từ hiếm (df ≤ 4), dùng trong `build-indexes.mjs` cùng `crossOutletDup` (cả cùng báo), kiểm mọi thành viên nhóm.
