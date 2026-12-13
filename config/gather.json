@@ -7,7 +7,7 @@
   "namesPerRun": 10,
   "awardPerRun": 6,
   "filmKeepDays": 365,
-  "feedsPerRun": 46,
+  "feedsPerRun": 54,
   "podsPerRun": 8,
   "ytPerRun": 18,
   "itunesPerRun": 2,
@@ -285,7 +285,116 @@
    "lang": "en"
   },
   {
+   "id": "variety-film",
+   "name": "Variety (Film)",
+   "outlet": "Variety",
+   "url": "https://variety.com/v/film/feed/",
+   "type": "film",
+   "lang": "en",
+   "section": true
+  },
+  {
+   "id": "variety-tv",
+   "name": "Variety (TV)",
+   "outlet": "Variety",
+   "url": "https://variety.com/v/tv/feed/",
+   "type": "film",
+   "lang": "en",
+   "section": true
+  },
+  {
+   "id": "variety-awards",
+   "name": "Variety (Awards)",
+   "outlet": "Variety",
+   "url": "https://variety.com/e/contenders/feed/",
+   "type": "film",
+   "lang": "en",
+   "section": true
+  },
+  {
+   "id": "thr-movies",
+   "name": "The Hollywood Reporter (Movies)",
+   "outlet": "The Hollywood Reporter",
+   "url": "https://www.hollywoodreporter.com/c/movies/feed/",
+   "type": "film",
+   "lang": "en",
+   "section": true
+  },
+  {
+   "id": "thr-tv",
+   "name": "The Hollywood Reporter (TV)",
+   "outlet": "The Hollywood Reporter",
+   "url": "https://www.hollywoodreporter.com/c/tv/feed/",
+   "type": "film",
+   "lang": "en",
+   "section": true
+  },
+  {
+   "id": "deadline-film",
+   "name": "Deadline (Film)",
+   "outlet": "Deadline",
+   "url": "https://deadline.com/v/film/feed/",
+   "type": "film",
+   "lang": "en",
+   "section": true
+  },
+  {
+   "id": "deadline-tv",
+   "name": "Deadline (TV)",
+   "outlet": "Deadline",
+   "url": "https://deadline.com/v/tv/feed/",
+   "type": "film",
+   "lang": "en",
+   "section": true
+  },
+  {
+   "id": "deadline-awards",
+   "name": "Deadline (Awards)",
+   "outlet": "Deadline",
+   "url": "https://deadline.com/v/awards/feed/",
+   "type": "film",
+   "lang": "en",
+   "section": true
+  },
+  {
+   "id": "indiewire-awards",
+   "name": "IndieWire (Awards)",
+   "outlet": "IndieWire",
+   "url": "https://www.indiewire.com/c/awards/feed/",
+   "type": "film",
+   "lang": "en",
+   "section": true
+  },
+  {
+   "id": "thewrap-movies",
+   "name": "TheWrap (Movies)",
+   "outlet": "TheWrap",
+   "url": "https://www.thewrap.com/creative-content/movies/feed/",
+   "type": "film",
+   "lang": "en",
+   "section": true
+  },
+  {
+   "id": "thewrap-tv",
+   "name": "TheWrap (TV)",
+   "outlet": "TheWrap",
+   "url": "https://www.thewrap.com/media-platforms/tv/feed/",
+   "type": "film",
+   "lang": "en",
+   "section": true
+  },
+  {
+   "id": "thewrap-awards",
+   "name": "TheWrap (Awards)",
+   "outlet": "TheWrap",
+   "url": "https://www.thewrap.com/industry-news/awards/feed/",
+   "type": "film",
+   "lang": "en",
+   "section": true
+  },
+  {
    "id": "indiewire",
+   "section": true,
    "name": "IndieWire",
    "url": "https://www.indiewire.com/feed/",
    "type": "film",
@@ -293,25 +402,12 @@
   },
   {
    "id": "variety-artisans",
+   "section": true,
    "name": "Variety Artisans",
    "url": "https://variety.com/v/artisans/feed/",
    "alt": [
     "https://variety.com/feed/"
    ],
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "deadline",
-   "name": "Deadline",
-   "url": "https://deadline.com/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "hollywood-reporter",
-   "name": "The Hollywood Reporter",
-   "url": "https://www.hollywoodreporter.com/feed/",
    "type": "film",
    "lang": "en"
   },
@@ -401,6 +497,7 @@
   },
   {
    "id": "deadline-intl",
+   "section": true,
    "name": "Deadline International",
    "url": "https://deadline.com/v/film/international/feed/",
    "type": "film",
@@ -460,13 +557,6 @@
    "type": "craft",
    "media": "video",
    "core": true
-  },
-  {
-   "id": "variety",
-   "name": "Variety",
-   "url": "https://variety.com/feed/",
-   "type": "film",
-   "lang": "en"
   },
   {
    "id": "the-ankler",
@@ -568,6 +658,7 @@
   },
   {
    "id": "variety-asia",
+   "section": true,
    "name": "Variety Asia",
    "url": "https://variety.com/c/global/asia/feed/",
    "type": "film",
@@ -575,6 +666,7 @@
   },
   {
    "id": "thr-asia",
+   "section": true,
    "name": "The Hollywood Reporter Asia",
    "url": "https://www.hollywoodreporter.com/t/asia/feed/",
    "type": "film",
@@ -582,6 +674,7 @@
   },
   {
    "id": "variety-global",
+   "section": true,
    "name": "Variety Global",
    "url": "https://variety.com/c/global/feed/",
    "type": "film",

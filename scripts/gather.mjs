@@ -452,7 +452,7 @@ function rssTasks() {
             const pt = it.pub ? Date.parse(it.pub) : 0;
             if (pt && pt > newest) newest = pt;
             if (pt && water && pt < water) return;
-            push({ url: it.link, direct: true, title: it.title, desc: it.desc, contentSignals: it.contentSignals, pub: it.pub, src: f.name, dom: hostOf(it.link) || hostOf(u), lang: f.lang || langOf(it.title, "en"), via: "rss", feed: f.id, trust: f.core ? "core" : f.type, maxAge, img: it.img, media: f.media });
+            push({ url: it.link, direct: true, title: it.title, desc: it.desc, contentSignals: it.contentSignals, pub: it.pub, src: f.outlet || f.name, dom: hostOf(it.link) || hostOf(u), lang: f.lang || langOf(it.title, "en"), via: "rss", feed: f.id, trust: f.core ? "core" : f.type, sec: !!f.section, maxAge, img: it.img, media: f.media });
             n++;
           });
           if (newest) h.newest = new Date(newest).toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -760,6 +760,9 @@ function filmNews(r, pt) {
   if (String(r.feed || "").startsWith("auto-") || /photograph/i.test(r.src || "")) return false; // stills photography shows
   if (pt && NOW_MS - pt > FILM_DAYS * DAY) return false;
   // Awards searches: the headline names the festival or awards body searched ("Rotterdam" alone brings football)
+  // Film / TV / Awards section feeds of the trade press (13 Dec 2026, on request): everything goes to Film News
+  // unfiltered; only duplicates (build-indexes) and republishers are removed
+  if (r.sec) { r.lane = "film_press"; r.filterTrace = { lane: "film_press", action: "accept", matchedRules: ["trade-section"], matchedField: "source", shieldApplied: false, clusterKey: "" }; return true; }
   if (/^Awards: /.test(String(r.feed || ""))) { const b = AW_LABEL.get(r.feed), a = b && aliasOf(b); if (!a || !a.test(r.title)) return false; }
   // The film press gate (classify.mjs filmGate): cinema news only, no sport, music, politics, gossip, unscripted / talk / game-show
   // news, click lists, database pages or promotions
@@ -893,6 +896,7 @@ for (const r of raws) {
     filterTrace: r.filterTrace || { lane: "main_craft", action: "accept", matchedRules: names.length ? ["watchlist-dop"] : strong ? ["craft-signal"] : [], matchedField: "headline", shieldApplied: false, clusterKey: "" },
   };
   if (r.direct === false) item.gn = 1;
+  if (r.sec) item.sec = 1; // trade film/TV/awards section: Film News without the gate
   if (r.img) item.i = r.img;
   if (snip) item.x = snip;
   if (names.length) item.n = names;

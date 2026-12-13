@@ -651,6 +651,8 @@ export function filmGate(x) {
   const dom = String(x.dom || x.d || "").toLowerCase().replace(/^www\./, "");
   const trace = (action, lane, rules, field, shield, extra = {}) => ({ lane, action, matchedRules: rules, matchedField: field, shieldApplied: !!shield, clusterKey: "", ...extra });
   if (!title) return { ok: false, why: "no headline", code: "insufficient_film_context", lane: "reject", filterTrace: trace("reject", "reject", ["no-headline"], "headline", false) };
+  // Trade-press film / TV / awards section feeds (x.sec): kept unfiltered (13 Dec 2026, on request)
+  if (x.sec) return { ok: true, why: "trade section", code: "trade_section", lane: "film_press", filterTrace: trace("accept", "film_press", ["trade-section"], "source", false) };
   // A section, category, search or tag page is no story (HanCinema "Korean Movies & Dramas", 12 Dec 2026)
   { const u = String(x.u || x.url || ""), gn = /(^|\.)news\.google\.com$/.test((() => { try { return new URL(u).hostname; } catch { return ""; } })());
     if (sectionTitle(original, x.s) || sectionTitle(title, x.s) || (u && !gn && /^https?:/i.test(u) && junkUrl(u))) return { ok: false, why: "not_article", code: "not_article", detail: "section, category or listing page", uncertain: false, lane: "reject", filterTrace: trace("reject", "reject", ["not_article"], sectionTitle(original, x.s) || sectionTitle(title, x.s) ? "headline" : "url.path", false) }; }

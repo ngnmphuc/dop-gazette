@@ -295,5 +295,10 @@ for (const u of ["https://www.hancinema.net/hancinema-news-cinematographer-hong-
   keep("Erik Messerschmidt on The Further Mis-Adventures of Cliff Booth", "", { names: ["Erik Messerschmidt"] });
   keep("Josée Deshaies to receive 2027 Robby Müller Award", "", { names: ["Josée Deshaies"] });
 }
+{ // 13 Dec 2026: trade-press film/TV/awards section feeds pass Film News unfiltered
+  const g = filmGate({ t: "Mick Jagger Joins Robert De Niro on ‘SNL’ for Virgin Mary Sketch", d: "hollywoodreporter.com", f: "thr-tv", sec: 1 });
+  check(g.ok && g.code === "trade_section", "trade section: THR TV story passes Film News unfiltered");
+  check(!filmGate({ t: "Mick Jagger Joins Robert De Niro on ‘SNL’ for Virgin Mary Sketch", d: "hollywoodreporter.com", f: "hollywood-reporter" }).ok, "general feed: the same story is still gated");
+}
 console.log(fail ? `Classify: ${fail} of ${n} failures` : `Classify: all ${n} passed`);
 process.exit(fail ? 1 : 0);
