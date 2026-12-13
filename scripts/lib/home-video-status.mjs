@@ -1,12 +1,13 @@
 // Torrent tab (#torrent) film curation & release schedule helpers.
 // Selects notable films: festivals, awards, Watchlist DoPs, box-office winners (no minimum budget floor),
-// and films praised by critics, filmmakers, or audiences.
+// films praised by critics/filmmakers/audiences, and curated arthouse distributors.
 
 export const RETAIN_DAYS = 365;
 export const MIN_YEAR = 2024;
 export const GROSS_MIN = 40e6;
 export const SLEEPER_GROSS_MIN = 10e6;
 export const TENTPOLE_STUDIO = /\b(warner|wb\b|universal|disney|buena vista|20th century|marvel|pixar|lucasfilm|sony|columbia|paramount|lionsgate|lions gate|amazon mgm|mgm)\b/i;
+export const ARTHOUSE_DIST = /\b(a24|neon|mubi|searchlight|focus features|sony pictures classics|ifc films|janus films|sideshow|criterion channel|curzon|mk2|wild bunch|strand releasing|kino lorber|oscilloscope|bleecker street)\b/i;
 
 export const norm = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim();
 export const slug = (s) => norm(s).replace(/\s+/g, "-");
@@ -99,6 +100,12 @@ export function acclaimed({ info, extra = null, trend = null }) {
   return false;
 }
 
+/** Curated arthouse / prestige distributor or label for new releases (MIN_YEAR+) */
+export function arthouse({ info, studio, on, extra = null }) {
+  const hay = [studio, on, info && info.dist, info && info.studio, extra && extra.dist, extra && extra.studio].filter(Boolean).join(" | ");
+  return !!(hay && ARTHOUSE_DIST.test(hay));
+}
+
 export const fmtStatus = (rel, today) => (rel && rel.date ? (rel.date <= today ? "available" : "upcoming") : null);
 export function availDate(f, today) {
   return [f.vod, f.disc].filter((r) => r && r.date && r.date <= today).map((r) => r.date).sort()[0] || "";
@@ -129,7 +136,7 @@ export function buildFilms({ releases, fest, wl, trending = null, prev = null, t
   const addDops = (f, names) => { for (const d of dopsOf(names)) if (!f.dop.some((x) => norm(x.n) === norm(d.n))) f.dop.push(d); };
   const mergeExtra = (f, x) => {
     if (!x) return;
-    for (const key of ["bud", "gro", "rt", "mc", "metacritic", "imdbRating", "rating", "lb", "letterboxd", "tmdbScore", "tmdbVotes"]) {
+    for (const key of ["bud", "gro", "rt", "mc", "metacritic", "imdbRating", "rating", "lb", "letterboxd", "tmdbScore", "tmdbVotes", "dist", "studio"]) {
       if (x[key] != null && f._extra[key] == null) f._extra[key] = x[key];
     }
     if (x.imdb && !f.imdb) f.imdb = x.imdb;
@@ -183,6 +190,7 @@ export function buildFilms({ releases, fest, wl, trending = null, prev = null, t
     const cats = new Set(ped.cats);
     if (blockbuster({ info, studio: f.disc && f.disc.studio, y: f.y || year, today, extra: f._extra })) cats.add("blockbuster");
     if (acclaimed({ info, extra: f._extra, trend })) cats.add("acclaimed");
+    if (arthouse({ info, studio: f.disc && f.disc.studio, on: f.vod && f.vod.on, extra: f._extra })) cats.add("arthouse");
     if (f.dop.some((d) => d.s)) cats.add("watchlist_dop");
     if (!cats.size) continue;
 
