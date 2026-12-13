@@ -45,12 +45,13 @@ const wl = { names: [{ name: "Roger Deakins", hints: ["Roger A. Deakins"] }] };
 
 ok(HOME_VIDEO_CONFIG.label === "Torrent" && HOME_VIDEO_CONFIG.hash === "torrent", "config points to Torrent (#torrent)");
 
-// Mock TMDB + OMDb enrichment test
+// Mock TMDB + OMDb enrichment test (including original_title)
 {
   const fakeFetch = async (u) => {
     if (/\/search\/movie/.test(u)) return { results: [{ id: 999, title: "Enriched Arthouse Film", release_date: "2026-05-10" }] };
     if (/\/movie\/999/.test(u)) return {
-      id: 999, imdb_id: "tt7654321", budget: 8000000, revenue: 28000000, vote_average: 7.5, vote_count: 420,
+      id: 999, title: "Enriched Arthouse Film", original_title: "Le Film Enrichi", imdb_id: "tt7654321",
+      budget: 8000000, revenue: 28000000, vote_average: 7.5, vote_count: 420,
       poster_path: "/poster.jpg", production_companies: [{ name: "NEON" }, { name: "Film4" }],
       credits: { crew: [{ job: "Director", name: "Indie Auteur" }, { job: "Director of Photography", name: "Roger Deakins" }] },
     };
@@ -61,12 +62,12 @@ ok(HOME_VIDEO_CONFIG.label === "Torrent" && HOME_VIDEO_CONFIG.hash === "torrent"
     return null;
   };
   const { entry, tmdbOk, omdbOk } = await H.enrichFilm({ t: "Enriched Arthouse Film", y: 2026 }, null, fakeFetch, { tmdbKey: "k", omdbKey: "o", today });
-  ok(tmdbOk && omdbOk && entry.imdb === "tt7654321" && entry.rt === 94 && entry.mc === 82 && entry.companies.includes("NEON") && entry.dop[0] === "Roger Deakins", "TMDB + OMDb enrichment populates companies, ratings, credits, IMDb ID");
+  ok(tmdbOk && omdbOk && entry.imdb === "tt7654321" && entry.ot === "Le Film Enrichi" && entry.rt === 94 && entry.mc === 82 && entry.companies.includes("NEON") && entry.dop[0] === "Roger Deakins", "TMDB + OMDb enrichment populates original_title, companies, ratings, credits, IMDb ID");
 
   const films = H.buildFilms({ releases, fest, wl, cache: { "enriched arthouse film|2026": entry }, prev: null, today });
   const by = Object.fromEntries(films.map((f) => [f.t, f]));
   const ef = by["Enriched Arthouse Film"];
-  ok(ef && ef.cats.includes("arthouse") && ef.cats.includes("acclaimed") && ef.cats.includes("blockbuster") && ef.cats.includes("watchlist_dop") && ef.dop[0].s === "roger-deakins" && ef.imdb === "tt7654321", "enriched film qualifies for Arthouse, Acclaimed, Box Office & Watchlist DoP");
+  ok(ef && ef.ot === "Le Film Enrichi" && ef.cats.includes("arthouse") && ef.cats.includes("acclaimed") && ef.cats.includes("blockbuster") && ef.cats.includes("watchlist_dop") && ef.dop[0].s === "roger-deakins" && ef.imdb === "tt7654321", "enriched film qualifies for Arthouse, Acclaimed, Box Office & Watchlist DoP");
   ok(by["Festival Gem"] && by["Festival Gem"].cats.includes("festival") && by["Festival Gem"].cats.includes("awards"), "festival / award film qualified");
   ok(by["Big Studio Film"] && by["Big Studio Film"].cats.includes("blockbuster") && by["Big Studio Film"].disc.studio === "Warner Bros.", "wide studio release qualified");
   ok(by["Low Budget Sleeper Hit"] && by["Low Budget Sleeper Hit"].cats.includes("blockbuster"), "low-budget box-office winner qualified without budget floor");
@@ -78,7 +79,7 @@ ok(HOME_VIDEO_CONFIG.label === "Torrent" && HOME_VIDEO_CONFIG.hash === "torrent"
 
 ok(H.blockbuster({ info: { bud: "$5 million", gro: "$45 million" }, y: 2026, today }) && !H.blockbuster({ info: { gro: "$4 million" }, studio: "A24", y: 2026, today }), "box office thresholds work without minimum budget");
 ok(H.acclaimed({ info: { imdbRating: "7.6" } }) && H.acclaimed({ info: { mc: 74 } }) && !H.acclaimed({ extra: { imdbRating: 8.5, imdbVotes: 20 } }) && !H.acclaimed({ info: { rt: "52%", imdbRating: "6.1" } }), "critic & audience acclaim thresholds block low-vote noise");
-ok(H.arthouse({ studio: "A24" }) && H.arthouse({ on: "MUBI" }) && H.arthouse({ extra: { companies: ["Arte France Cinéma"] } }) && !H.arthouse({ studio: "Arrow" }), "arthouse distributor & production company matching");
+ok(H.arthouse({ studio: "A24" }) && H.arthouse({ on: "MUBI" }) && H.arthouse({ extra: { companies: ["Arte France Cinéma"] } }) && !H.arthouse({ extra: { companies: ["Film4", "Warner Bros. Pictures"] } }) && !H.arthouse({ studio: "Arrow" }), "arthouse distributor matching excludes major studio co-productions");
 
 // Offline script run check
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "hv-"));
@@ -93,13 +94,13 @@ try {
   ok(o.status === 0 && out.films.length === 7, "fetch-home-video writes data/home-video.json cleanly offline (7 films): " + o.stdout.trim());
 } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 
-// Link templates
+// Verified 2026 link templates (7 torrent + 7 subtitle)
 {
   const f = { t: "Festival Gem", y: 2026, imdb: "tt0123456" }, g = { t: "No Id Film", y: 2026 };
-  const T = TORRENT_LINKS.map((t) => fillLink(t, f)), Tg = TORRENT_LINKS.map((t) => fillLink(t, g)), S = SUBTITLE_LINKS.map((t) => fillLink(t, f));
-  ok(T.length === 8 && T.some((l) => /knaben\.org\/search\/Festival%20Gem%202026/.test(l.href)) && T.some((l) => /torrentgalaxy\.to\/torrents\.php\?search=tt0123456/.test(l.href)) && Tg.some((l) => /torrentgalaxy\.to\/torrents\.php\?search=No%20Id%20Film%202026/.test(l.href)), "8 torrent links use IMDb ID when present and Title+Year fallback otherwise");
-  ok(!T.some((l) => /whentostream|blu-ray\.com/.test(l.href)), "Watch/Buy links completely removed");
-  ok(S.length === 8 && S.some((l) => /sublanguageid-vie\/imdbid-123456$/.test(l.href)) && S.some((l) => /subf2m\.co/.test(l.href)) && S.some((l) => /yifysubtitles\.ch\/movie-imdb\/tt0123456/.test(l.href)), "8 subtitle search links preserved");
+  const T = TORRENT_LINKS.map((t) => fillLink(t, f)), S = SUBTITLE_LINKS.map((t) => fillLink(t, f)), Sg = SUBTITLE_LINKS.map((t) => fillLink(t, g));
+  ok(T.length === 7 && T.some((l) => /knaben\.org\/search\/Festival%20Gem%202026/.test(l.href)) && T.some((l) => /uindex\.org\/search\.php\?search=Festival%20Gem%202026/.test(l.href)) && T.some((l) => /bt4gprx\.com\/search\?q=Festival%20Gem%202026/.test(l.href)) && T.some((l) => /bitsearch\.eu\/search\?q=Festival%20Gem%202026/.test(l.href)), "7 verified torrent search links generated cleanly");
+  ok(!T.some((l) => /btdig|torrentgalaxy|yts\.mx|whentostream|blu-ray\.com/.test(l.href)), "dead torrent domains & Watch/Buy links removed");
+  ok(S.length === 7 && S.some((l) => /subsource\.net\/search\?q=tt0123456$/.test(l.href)) && Sg.some((l) => /subsource\.net\/search\?q=No%20Id%20Film%202026$/.test(l.href)) && S.some((l) => /sublanguageid-vie\/imdbid-123456$/.test(l.href)) && S.some((l) => /subtitlecat\.com\/index\.php\?search=/.test(l.href)), "7 verified subtitle search links generated cleanly");
 }
 console.log(failed ? `Torrent test: ${failed} of ${n} failed` : `Torrent test: all ${n} passed`);
 process.exit(failed ? 1 : 0);
