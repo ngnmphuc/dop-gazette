@@ -291,7 +291,7 @@
    "url": "https://variety.com/v/film/feed/",
    "type": "film",
    "lang": "en",
-   "section": true
+   "section": "film"
   },
   {
    "id": "variety-tv",
@@ -300,7 +300,7 @@
    "url": "https://variety.com/v/tv/feed/",
    "type": "film",
    "lang": "en",
-   "section": true
+   "section": "tv"
   },
   {
    "id": "variety-awards",
@@ -309,7 +309,7 @@
    "url": "https://variety.com/e/contenders/feed/",
    "type": "film",
    "lang": "en",
-   "section": true
+   "section": "awards"
   },
   {
    "id": "thr-movies",
@@ -318,7 +318,7 @@
    "url": "https://www.hollywoodreporter.com/c/movies/feed/",
    "type": "film",
    "lang": "en",
-   "section": true
+   "section": "film"
   },
   {
    "id": "thr-tv",
@@ -327,7 +327,7 @@
    "url": "https://www.hollywoodreporter.com/c/tv/feed/",
    "type": "film",
    "lang": "en",
-   "section": true
+   "section": "tv"
   },
   {
    "id": "deadline-film",
@@ -336,7 +336,7 @@
    "url": "https://deadline.com/v/film/feed/",
    "type": "film",
    "lang": "en",
-   "section": true
+   "section": "film"
   },
   {
    "id": "deadline-tv",
@@ -345,7 +345,7 @@
    "url": "https://deadline.com/v/tv/feed/",
    "type": "film",
    "lang": "en",
-   "section": true
+   "section": "tv"
   },
   {
    "id": "deadline-awards",
@@ -354,7 +354,7 @@
    "url": "https://deadline.com/v/awards/feed/",
    "type": "film",
    "lang": "en",
-   "section": true
+   "section": "awards"
   },
   {
    "id": "indiewire-awards",
@@ -363,7 +363,7 @@
    "url": "https://www.indiewire.com/c/awards/feed/",
    "type": "film",
    "lang": "en",
-   "section": true
+   "section": "awards"
   },
   {
    "id": "thewrap-movies",
@@ -372,7 +372,7 @@
    "url": "https://www.thewrap.com/creative-content/movies/feed/",
    "type": "film",
    "lang": "en",
-   "section": true
+   "section": "film"
   },
   {
    "id": "thewrap-tv",
@@ -381,7 +381,7 @@
    "url": "https://www.thewrap.com/media-platforms/tv/feed/",
    "type": "film",
    "lang": "en",
-   "section": true
+   "section": "tv"
   },
   {
    "id": "thewrap-awards",
@@ -390,11 +390,11 @@
    "url": "https://www.thewrap.com/industry-news/awards/feed/",
    "type": "film",
    "lang": "en",
-   "section": true
+   "section": "awards"
   },
   {
    "id": "indiewire",
-   "section": true,
+   "section": "tv",
    "name": "IndieWire",
    "url": "https://www.indiewire.com/feed/",
    "type": "film",
@@ -402,7 +402,7 @@
   },
   {
    "id": "variety-artisans",
-   "section": true,
+   "section": "film",
    "name": "Variety Artisans",
    "url": "https://variety.com/v/artisans/feed/",
    "alt": [
@@ -497,7 +497,7 @@
   },
   {
    "id": "deadline-intl",
-   "section": true,
+   "section": "film",
    "name": "Deadline International",
    "url": "https://deadline.com/v/film/international/feed/",
    "type": "film",
@@ -658,7 +658,7 @@
   },
   {
    "id": "variety-asia",
-   "section": true,
+   "section": "tv",
    "name": "Variety Asia",
    "url": "https://variety.com/c/global/asia/feed/",
    "type": "film",
@@ -666,7 +666,7 @@
   },
   {
    "id": "thr-asia",
-   "section": true,
+   "section": "tv",
    "name": "The Hollywood Reporter Asia",
    "url": "https://www.hollywoodreporter.com/t/asia/feed/",
    "type": "film",
@@ -674,7 +674,7 @@
   },
   {
    "id": "variety-global",
-   "section": true,
+   "section": "tv",
    "name": "Variety Global",
    "url": "https://variety.com/c/global/feed/",
    "type": "film",

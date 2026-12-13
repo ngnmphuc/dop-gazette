@@ -452,7 +452,7 @@ function rssTasks() {
             const pt = it.pub ? Date.parse(it.pub) : 0;
             if (pt && pt > newest) newest = pt;
             if (pt && water && pt < water) return;
-            push({ url: it.link, direct: true, title: it.title, desc: it.desc, contentSignals: it.contentSignals, pub: it.pub, src: f.outlet || f.name, dom: hostOf(it.link) || hostOf(u), lang: f.lang || langOf(it.title, "en"), via: "rss", feed: f.id, trust: f.core ? "core" : f.type, sec: !!f.section, maxAge, img: it.img, media: f.media });
+            push({ url: it.link, direct: true, title: it.title, desc: it.desc, contentSignals: it.contentSignals, pub: it.pub, src: f.outlet || f.name, dom: hostOf(it.link) || hostOf(u), lang: f.lang || langOf(it.title, "en"), via: "rss", feed: f.id, trust: f.core ? "core" : f.type, sec: f.section ? (f.section === "tv" ? "tv" : 1) : 0, maxAge, img: it.img, media: f.media });
             n++;
           });
           if (newest) h.newest = new Date(newest).toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -763,7 +763,7 @@ function filmNews(r, pt) {
   if (/^Awards: /.test(String(r.feed || ""))) { const b = AW_LABEL.get(r.feed), a = b && aliasOf(b); if (!a || !a.test(r.title)) return false; }
   // The film press gate (classify.mjs filmGate): cinema news only, no sport, music, politics, gossip, unscripted / talk / game-show
   // news, click lists, database pages or promotions
-  const gate = filmGate({ t: r.title, te: r.te || "", x: r.desc || "", contentSignals: r.contentSignals || {}, d: r.dom, u: r.url, trust: r.trust, sec: r.sec ? 1 : 0, m: r.via === "pod" || r.via === "itunes" ? "a" : "" });
+  const gate = filmGate({ t: r.title, te: r.te || "", x: r.desc || "", contentSignals: r.contentSignals || {}, d: r.dom, u: r.url, trust: r.trust, sec: r.sec || 0, f: r.feed, m: r.via === "pod" || r.via === "itunes" ? "a" : "" });
   r.filterTrace = gate.filterTrace || { lane: gate.lane || "film_press", action: gate.ok ? "accept" : "reject", matchedRules: gate.why ? [gate.why] : [], matchedField: "headline", shieldApplied: false, clusterKey: "", grayZone: false };
   r.lane = gate.lane || "film_press";
   if (!gate.ok) return false;
@@ -894,7 +894,7 @@ for (const r of raws) {
     filterTrace: r.filterTrace || { lane: "main_craft", action: "accept", matchedRules: names.length ? ["watchlist-dop"] : strong ? ["craft-signal"] : [], matchedField: "headline", shieldApplied: false, clusterKey: "" },
   };
   if (r.direct === false) item.gn = 1;
-  if (r.sec) item.sec = 1; // trade film/TV/awards section: Film News without the gate
+  if (r.sec) item.sec = r.sec; // trade film/TV/awards section: Film News without the gate
   if (r.img) item.i = r.img;
   if (snip) item.x = snip;
   if (names.length) item.n = names;

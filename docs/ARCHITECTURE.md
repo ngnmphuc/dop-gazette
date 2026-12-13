@@ -269,3 +269,7 @@ Kỳ không có ngày (BIFA 2026: infobox Wikipedia trống) từng rơi xuống
 
 - `filmGate({ sec })` chạy cổng thường (bản `sec: 0`); chỉ `insufficient_film_context`/`uncertain` được đổi thành giữ (`trade_section`), mọi loại trừ cứng giữ nguyên. `gather.mjs` truyền `sec` vào `filmGate` và không đòi `hasFilm` cho tin `sec`.
 - `crossOutletDup`: luật sự kiện 48 giờ (tên trong ngoặc chung + từ ngoài ngoặc trùng), phủ quyết theo người mở đầu khác nhau và chữ viết hoa toàn bộ chỉ một bên có; `build-indexes.mjs` kiểm thành viên nhóm (không nối chuỗi).
+
+### Cập nhật lần 2 (13/12/2026, tối muộn)
+
+- `section`: `"film"`/`"awards"` lấy toàn bộ (`filmGate` trả `trade_section`), `"tv"` (cả feed trộn) chỉ giữ phim truyền hình có kịch bản (`UNSCRIPTED_TV` chặn trước, `SCRIPTED_TV` cứu tin series bị cổng thường loại). Tin cũ lưu `sec: 1` của feed TV nhận diện qua `SEC_TV` (id feed).

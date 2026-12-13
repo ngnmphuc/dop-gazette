@@ -644,6 +644,10 @@ export const FILM_GATE_V = 6; // 6 (13 Dec 2026): sport detector shared with the
  *  can no longer be lifted by the V4 craft shield, a broad film word or a studio name (before, shieldApplied skipped
  *  the sport, private-life, unscripted-TV, music, politics and gossip checks, and the V4 context exclusions were
  *  computed but never applied to the film press). */
+// Section feeds: which are TV or mixed (filtered to scripted series) by feed id
+const SEC_TV = /(^|-)tv$|^indiewire$|-(asia|global)$/;
+const SCRIPTED_TV = /\b(series|season \d+|seasons?|episodes?|showrunners?|limited series|miniseries|drama series|comedy series|pilot|spinoff|spin-off|prequel series|anthology|renewed|renewal|cancel(?:led|ed|s)?|axed|nixed|premiere date|finale|writers'? room|EPs?|executive producers?)\b|[‘“"][^’”"]{2,60}[’”"]/i;
+const UNSCRIPTED_TV = /\b(snl|saturday night live|weekend update|cold open|monologue|late[- ]night|talk show|tonight show|the view|kimmel|fallon|colbert|seth meyers|reality|survivor|bachelor(?:ette)?|big brother|love island|real housewives|dancing with the stars|american idol|the voice|game show|jeopardy|wheel of fortune|news anchor|newscast|cnn|msnbc|fox news|nfl|nba|ufc|super bowl|broadcaster|ratings|nielsen|upfronts?|merger|carriage)\b/i;
 export function filmGate(x) {
   const title = String(x.te || x.title || x.t || "").replace(/\s+/g, " ").trim();
   const original = String(x.t || x.title || "").replace(/\s+/g, " ").trim();
@@ -651,12 +655,17 @@ export function filmGate(x) {
   const dom = String(x.dom || x.d || "").toLowerCase().replace(/^www\./, "");
   const trace = (action, lane, rules, field, shield, extra = {}) => ({ lane, action, matchedRules: rules, matchedField: field, shieldApplied: !!shield, clusterKey: "", ...extra });
   if (!title) return { ok: false, why: "no headline", code: "insufficient_film_context", lane: "reject", filterTrace: trace("reject", "reject", ["no-headline"], "headline", false) };
-  // Trade-press film / TV / awards section feeds (x.sec, 13 Dec 2026): the section is enough film context, so a story
-  // never needs a film word; the hard exclusions still apply (talk-show sketches, gossip, games, sport, streaming
-  // guides, politics, music, stage, promotions)
+  // Trade-press section feeds (x.sec, 13 Dec 2026, on request): Film and Awards sections are taken whole, unfiltered
+  // (only duplicates and republishers are removed elsewhere); TV sections and mixed regional/general feeds (IndieWire,
+  // Variety Asia/Global, THR Asia) keep scripted series only: the usual gate, plus series stories it finds too thin
   if (x.sec) {
+    const tv = x.sec === "tv" || SEC_TV.test(String(x.f || ""));
+    if (!tv) return { ok: true, why: "trade section", code: "trade_section", lane: "film_press", filterTrace: trace("accept", "film_press", ["trade-section"], "source", false) };
+    if (UNSCRIPTED_TV.test(title)) return { ok: false, why: "irrelevant_tv_entertainment", code: "irrelevant_tv_entertainment", detail: "unscripted TV, talk show, news or sport", lane: "reject", filterTrace: trace("reject", "reject", ["unscripted-tv"], "headline", false) };
     const g = filmGate({ ...x, sec: 0 });
-    if (g.ok || g.code === "insufficient_film_context" || g.uncertain) return g.ok ? g : { ok: true, why: "trade section", code: "trade_section", lane: "film_press", filterTrace: trace("accept", "film_press", ["trade-section"], "source", false) };
+    if (g.ok) return g;
+    // scripted-series business the usual gate counts as TV entertainment (renewals, cancellations, finales, EPs)
+    if (["insufficient_film_context", "irrelevant_tv_entertainment", "irrelevant_streaming_guide"].includes(g.code) && !/\b(where to (?:watch|stream)|how to watch|best (?:movies|shows|series)|to watch (?:on|this))\b/i.test(title) && SCRIPTED_TV.test(title)) return { ok: true, why: "scripted series", code: "trade_section_tv", lane: "film_press", filterTrace: trace("accept", "film_press", ["trade-section-tv"], "headline", false) };
     return g;
   }
   // A section, category, search or tag page is no story (HanCinema "Korean Movies & Dramas", 12 Dec 2026)

@@ -13,7 +13,7 @@ export const SPORT_DOM = /(^|\.)(dongqiudi\.com|allfootball\.app|allfootballapp\
 // Leagues, competitions, positions and match vocabulary (English and the languages the searches use)
 const SPORT_WORDS = [
   // football
-  "football clubs?", "football giants?", "football teams?", "football matches?", "football league", "soccer", "f[uú]tbol", "futebol", "calcio", "footballers?",
+  "football clubs?", "esporte clube", "futebol clube", "clube", "club de f[uú]tbol", "sporting club", "atl[eé]tico", "football giants?", "football teams?", "football matches?", "football league", "soccer", "f[uú]tbol", "futebol", "calcio", "footballers?",
   "premier league", "la liga", "laliga", "serie a", "bundesliga", "2\\. bundesliga", "ligue 1", "eredivisie", "primeira liga", "super lig",
   "swiss super league", "chinese super league", "saudi pro league", "indian super league", "a-league", "j1 league", "j\\.? ?league", "k league", "v\\.?league",
   "mls", "champions league", "europa league", "conference league", "copa (?:del rey|am[eé]rica|libertadores|sudamericana)", "fa cup", "carabao cup", "community shield",
@@ -36,6 +36,8 @@ const SPORT_RE = new RegExp("\\b(?:" + SPORT_WORDS + ")\\b", "i");
 const SPORT_CJK = /足球|篮球|籃球|排球|网球|網球|棒球|英超|西甲|意甲|德甲|法甲|中超|欧冠|歐冠|亚冠|亞冠|世界杯|世界盃|联赛|聯賽|球员|球員|转会|轉會|进球|進球|比分|赛程|賽程|直播吧|サッカー|野球|Jリーグ|ワールドカップ|プロ野球|축구|야구|농구|배구|K리그|프리미어리그|월드컵|챔피언스리그|bóng đá|thể thao|cầu thủ|đội tuyển|ngoại hạng anh|sepak bola|pertandingan|timnas|liga 1 indonesia/i;
 // "Team A vs Team B" with match words around it: a fixture page
 const FIXTURE = /\b\p{Lu}[\p{L}.'’-]*(?: \p{Lu}[\p{L}.'’-]*|\s\d{2,4})*\s+vs\.?\s+\p{Lu}[\p{L}.'’-]*(?: \p{Lu}[\p{L}.'’-]*)*\b.{0,80}\b(?:live|stream|score|kick-?off|lineups?|h2h|highlights|goals|preview|prediction|odds|injuries|tv channel|result)\b/iu;
+// "X vs Y" where one side is a club ("Ceilândia Esporte Clube vs San Salvador BSC", 13 Dec 2026)
+const CLUB_VS = /\bvs\.?\s.*\b(?:FC|SC|BSC|EC|CF|AC|AFC|CD|SV|FK|United|City|Rovers|Wanderers|Athletic)\b|\b(?:FC|SC|BSC|EC|CF|AC|AFC|CD|SV|FK|Clube|Club)\b.*\bvs\.?\s/u;
 // A screen work about sport, or cinematography: the story belongs to film
 const SCREEN_WORK = /\b(documentar\w*|docu-?series|docuseries|biopic|feature films?|films?|movies?|cinema\w*|cinematograph\w*|director of photography|dops?|screenplay|screenwriters?|filmmakers?|trailer|teaser|sequel|prequel|remake|adaptation|actors?|actress(?:es)?|starring|casting|premieres?|drama (?:film|series)|limited series|scripted series|miniseries|box office|camera operators?|camerawork|shot on|lensed|(?<!sporting |technical |football |athletic |club )directors?(?! of (?:football|rugby|cricket|sport))|(?:sports?|tennis|football|soccer|boxing|basketball|baseball|golf|racing|wrestling|hockey|surf(?:ing)?|skate(?:boarding)?) (?:drama|comedy|thriller|saga|series|show))\b|纪录片|紀錄片|电影|電影|映画|영화|다큐|phim tài liệu|\bphim\b|film dokumenter/i;
 const SCREEN_STRONG = /\b(documentar\w*|docu-?series|docuseries|biopic|feature film|cinematograph\w*|director of photography)\b/i;
@@ -43,7 +45,7 @@ const SCREEN_STRONG = /\b(documentar\w*|docu-?series|docuseries|biopic|feature f
 /** The sport rule hit in a headline (or headline + lede), or "" */
 export function sportHit(text) {
   const t = String(text || "");
-  const m = t.match(SPORT_RE) || t.match(SPORT_CJK) || t.match(FIXTURE);
+  const m = t.match(SPORT_RE) || t.match(SPORT_CJK) || t.match(FIXTURE) || t.match(CLUB_VS);
   return m ? m[0] : "";
 }
 /** A sport story: a sports outlet, or a sport headline that is not about a screen work */

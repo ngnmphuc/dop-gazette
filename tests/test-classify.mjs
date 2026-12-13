@@ -295,13 +295,17 @@ for (const u of ["https://www.hancinema.net/hancinema-news-cinematographer-hong-
   keep("Erik Messerschmidt on The Further Mis-Adventures of Cliff Booth", "", { names: ["Erik Messerschmidt"] });
   keep("Josée Deshaies to receive 2027 Robby Müller Award", "", { names: ["Josée Deshaies"] });
 }
-{ // 13 Dec 2026: trade-press film/TV/awards section feeds need no film word, but the hard exclusions stay
-  check(!filmGate({ t: "Mick Jagger Joins Robert De Niro on ‘SNL’ for Virgin Mary Sketch", d: "hollywoodreporter.com", f: "thr-tv", sec: 1 }).ok, "trade section: SNL sketch still out");
-  check(!filmGate({ t: "Where to Stream UFC 335: Oliveira vs. Lopes", d: "hollywoodreporter.com", f: "thr-tv", sec: 1 }).ok, "trade section: streaming guide for a fight still out");
-  check(!filmGate({ t: "The Game Awards 2026 Winners: ‘GTA 6’ Dominates With 10 Wins (Full List)", d: "variety.com", f: "variety-awards", sec: 1 }).ok, "trade section: game awards still out");
-  const g = filmGate({ t: "TPEC Membership Drive Opens to Unit Publicists", d: "variety.com", f: "variety-awards", sec: 1 });
-  check(g.ok, "trade section: story without a film word passes");
-  check(filmGate({ t: "‘Amelie’ Star Audrey Tautou Writing Animated Feature, Eyes Chinese Collaborators", d: "variety.com", f: "variety-film", sec: 1 }).ok, "trade section: film story passes");
+{ // 13 Dec 2026: Film/Awards sections unfiltered; TV and mixed sections keep scripted series only
+  check(filmGate({ t: "The 3 Best Movies to Watch on Hulu This Week", d: "thewrap.com", f: "thewrap-movies", sec: 1 }).ok, "film section: taken whole");
+  check(filmGate({ t: "TPEC Changes Name, Extends Membership Beyond TV Publicity", d: "variety.com", f: "variety-awards", sec: 1 }).ok, "awards section: taken whole");
+  check(!filmGate({ t: "‘SNL’ Pays Tribute To Stephen DeMaria, Show’s 50-Year Carpenter & Foreman", d: "deadline.com", f: "deadline-tv", sec: 1 }).ok, "TV section (stored as sec 1): SNL out");
+  check(!filmGate({ t: "BBC Boss “Desperate” For Clarity On Funding As He Rues Chaos Over UK Broadcaster’s Future", d: "deadline.com", f: "deadline-tv", sec: "tv" }).ok, "TV section: broadcaster business out");
+  check(!filmGate({ t: "Where to Stream UFC 335: Oliveira vs. Lopes", d: "hollywoodreporter.com", f: "thr-tv", sec: "tv" }).ok, "TV section: sport stream out");
+  check(!filmGate({ t: "Jamie Newton, Former ‘Survivor’ Player, Dies at 45", d: "hollywoodreporter.com", f: "thr-tv", sec: "tv" }).ok, "TV section: reality show out");
+  check(!filmGate({ t: "Lego’s Parent Company Acquires Theme Park Group Merlin Entertainments", d: "variety.com", f: "variety-global", sec: "tv" }).ok, "mixed section: non-screen business out");
+  check(filmGate({ t: "‘The Perfect Couple’ Season 2 Nixed at Netflix", d: "thewrap.com", f: "thewrap-tv", sec: "tv" }).ok, "TV section: scripted series cancellation kept");
+  check(filmGate({ t: "‘Cable Guy’ Pilot With Jake Johnson Not Moving Forward at Hulu", d: "variety.com", f: "variety-tv", sec: "tv" }).ok, "TV section: scripted pilot kept");
+  check(!screenStored({ t: "83488_Ceilândia Esporte Clube vs San Salvador BSC", s: "懂球帝", d: "m.dongqiudi.com", f: "Awards: BSC Awards", v: "gnews" }).ok, "sport: club fixture with BSC out of the cinematography lane");
 }
 console.log(fail ? `Classify: ${fail} of ${n} failures` : `Classify: all ${n} passed`);
 process.exit(fail ? 1 : 0);
