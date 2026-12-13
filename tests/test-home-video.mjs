@@ -18,6 +18,7 @@ const releases = {
     { date: "2026-12-20", t: "Watchlist Shot", y: 2026, type: "SVOD", on: "Max", dop: ["Roger Deakins"] },
     { date: "2026-12-04", t: "Low Budget Sleeper Hit", y: 2026, type: "PVOD", on: "", bud: "$6 million", gro: "$22 million" },
     { date: "2026-12-03", t: "Critics Choice Indie", y: 2026, type: "SVOD", on: "MUBI", rt: "91%" },
+    { date: "2026-12-09", t: "Enriched Arthouse Film", y: 2026, type: "PVOD", on: "" },
     { date: "2026-12-05", t: "Direct To Video Filler", y: 2026, type: "PVOD", on: "" },
     { date: "2026-12-06", t: "Old Classic", y: 1975, type: "SVOD", on: "Criterion Channel" },
   ],
@@ -44,31 +45,52 @@ const wl = { names: [{ name: "Roger Deakins", hints: ["Roger A. Deakins"] }] };
 
 ok(HOME_VIDEO_CONFIG.label === "Torrent" && HOME_VIDEO_CONFIG.hash === "torrent", "config points to Torrent (#torrent)");
 
-const films = H.buildFilms({ releases, fest, wl, prev: null, today });
-const by = Object.fromEntries(films.map((f) => [f.t, f]));
-ok(by["Festival Gem"] && by["Festival Gem"].cats.includes("festival") && by["Festival Gem"].cats.includes("awards") && by["Festival Gem"].imdb === "tt1234567", "festival / award film qualified");
-ok(by["Big Studio Film"] && by["Big Studio Film"].cats.includes("blockbuster") && by["Big Studio Film"].disc.studio === "Warner Bros.", "wide studio release qualified");
-ok(by["Low Budget Sleeper Hit"] && by["Low Budget Sleeper Hit"].cats.includes("blockbuster"), "low-budget box-office winner qualified without budget floor");
-ok(by["Critics Choice Indie"] && by["Critics Choice Indie"].cats.includes("acclaimed") && by["Critics Choice Indie"].cats.includes("arthouse"), "critically acclaimed & MUBI arthouse film qualified");
-ok(by["Arthouse Indie"] && by["Arthouse Indie"].cats.includes("arthouse"), "A24 new film qualified as arthouse");
-ok(by["Watchlist Shot"] && by["Watchlist Shot"].cats.includes("watchlist_dop") && by["Watchlist Shot"].dop[0].s === "roger-deakins", "Watchlist DoP linked to #dop-roger-deakins");
-ok(!by["Direct To Video Filler"] && !by["Boutique Disc"] && !by["Old Classic"], "unrated filler, non-arthouse boutique, and catalogue titles excluded");
-ok(by["Arthouse Supplement"] && by["Arthouse Supplement"].src === "festivals" && !by["Old Supplement"], "festival supplement added within 12 months");
+// Mock TMDB + OMDb enrichment test
+{
+  const fakeFetch = async (u) => {
+    if (/\/search\/movie/.test(u)) return { results: [{ id: 999, title: "Enriched Arthouse Film", release_date: "2026-05-10" }] };
+    if (/\/movie\/999/.test(u)) return {
+      id: 999, imdb_id: "tt7654321", budget: 8000000, revenue: 28000000, vote_average: 7.5, vote_count: 420,
+      poster_path: "/poster.jpg", production_companies: [{ name: "NEON" }, { name: "Film4" }],
+      credits: { crew: [{ job: "Director", name: "Indie Auteur" }, { job: "Director of Photography", name: "Roger Deakins" }] },
+    };
+    if (/omdbapi\.com/.test(u)) return {
+      Response: "True", imdbID: "tt7654321", Metascore: "82", imdbRating: "7.7", imdbVotes: "12,400",
+      Ratings: [{ Source: "Rotten Tomatoes", Value: "94%" }], BoxOffice: "$28,000,000",
+    };
+    return null;
+  };
+  const { entry, tmdbOk, omdbOk } = await H.enrichFilm({ t: "Enriched Arthouse Film", y: 2026 }, null, fakeFetch, { tmdbKey: "k", omdbKey: "o", today });
+  ok(tmdbOk && omdbOk && entry.imdb === "tt7654321" && entry.rt === 94 && entry.mc === 82 && entry.companies.includes("NEON") && entry.dop[0] === "Roger Deakins", "TMDB + OMDb enrichment populates companies, ratings, credits, IMDb ID");
+
+  const films = H.buildFilms({ releases, fest, wl, cache: { "enriched arthouse film|2026": entry }, prev: null, today });
+  const by = Object.fromEntries(films.map((f) => [f.t, f]));
+  const ef = by["Enriched Arthouse Film"];
+  ok(ef && ef.cats.includes("arthouse") && ef.cats.includes("acclaimed") && ef.cats.includes("blockbuster") && ef.cats.includes("watchlist_dop") && ef.dop[0].s === "roger-deakins" && ef.imdb === "tt7654321", "enriched film qualifies for Arthouse, Acclaimed, Box Office & Watchlist DoP");
+  ok(by["Festival Gem"] && by["Festival Gem"].cats.includes("festival") && by["Festival Gem"].cats.includes("awards"), "festival / award film qualified");
+  ok(by["Big Studio Film"] && by["Big Studio Film"].cats.includes("blockbuster") && by["Big Studio Film"].disc.studio === "Warner Bros.", "wide studio release qualified");
+  ok(by["Low Budget Sleeper Hit"] && by["Low Budget Sleeper Hit"].cats.includes("blockbuster"), "low-budget box-office winner qualified without budget floor");
+  ok(by["Critics Choice Indie"] && by["Critics Choice Indie"].cats.includes("acclaimed") && by["Critics Choice Indie"].cats.includes("arthouse"), "critically acclaimed & MUBI arthouse film qualified");
+  ok(by["Arthouse Indie"] && by["Arthouse Indie"].cats.includes("arthouse"), "A24 new film qualified as arthouse");
+  ok(!by["Direct To Video Filler"] && !by["Boutique Disc"] && !by["Old Classic"], "unrated filler, non-arthouse boutique, and catalogue titles excluded");
+  ok(by["Arthouse Supplement"] && by["Arthouse Supplement"].src === "festivals" && !by["Old Supplement"], "festival supplement added within 12 months");
+}
 
 ok(H.blockbuster({ info: { bud: "$5 million", gro: "$45 million" }, y: 2026, today }) && !H.blockbuster({ info: { gro: "$4 million" }, studio: "A24", y: 2026, today }), "box office thresholds work without minimum budget");
-ok(H.acclaimed({ info: { imdbRating: "7.6" } }) && H.acclaimed({ info: { mc: 74 } }) && !H.acclaimed({ info: { rt: "52%", imdbRating: "6.1" } }), "critic & audience acclaim thresholds");
-ok(H.arthouse({ studio: "A24" }) && H.arthouse({ on: "MUBI" }) && !H.arthouse({ studio: "Arrow" }), "arthouse distributor matching");
+ok(H.acclaimed({ info: { imdbRating: "7.6" } }) && H.acclaimed({ info: { mc: 74 } }) && !H.acclaimed({ extra: { imdbRating: 8.5, imdbVotes: 20 } }) && !H.acclaimed({ info: { rt: "52%", imdbRating: "6.1" } }), "critic & audience acclaim thresholds block low-vote noise");
+ok(H.arthouse({ studio: "A24" }) && H.arthouse({ on: "MUBI" }) && H.arthouse({ extra: { companies: ["Arte France Cinéma"] } }) && !H.arthouse({ studio: "Arrow" }), "arthouse distributor & production company matching");
 
+// Offline script run check
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "hv-"));
 try {
   fs.mkdirSync(path.join(tmp, "data"), { recursive: true });
   fs.writeFileSync(path.join(tmp, "data/releases.json"), JSON.stringify(releases));
   fs.writeFileSync(path.join(tmp, "data/festivals.json"), JSON.stringify(fest));
   fs.writeFileSync(path.join(tmp, "data/watchlist.json"), JSON.stringify(wl));
-  const run = () => spawnSync(process.execPath, [path.join(ROOT, "scripts/fetch-home-video.mjs")], { env: { ...process.env, HV_ROOT: tmp, HV_TODAY: today, TMDB_API_KEY: "", TMDB_TOKEN: "" }, encoding: "utf8" });
+  const run = () => spawnSync(process.execPath, [path.join(ROOT, "scripts/fetch-home-video.mjs")], { env: { ...process.env, HV_ROOT: tmp, HV_TODAY: today, TMDB_API_KEY: "", TMDB_TOKEN: "", OMDB_API_KEY: "" }, encoding: "utf8" });
   const o = run();
   const out = JSON.parse(fs.readFileSync(path.join(tmp, "data/home-video.json"), "utf8"));
-  ok(o.status === 0 && out.films.length === 7, "fetch-home-video writes data/home-video.json cleanly (7 films): " + o.stdout.trim());
+  ok(o.status === 0 && out.films.length === 7, "fetch-home-video writes data/home-video.json cleanly offline (7 films): " + o.stdout.trim());
 } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 
 // Link templates
