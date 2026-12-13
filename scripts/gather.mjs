@@ -51,7 +51,25 @@ await fs.mkdir(DAYS_DIR, { recursive: true });
 const state = await readJSON(P("data", "feed", "state.json"), {});
 // Awards alerts: the festivals and awards bodies followed, their closing days, dated announcements (scripts/lib/alerts.mjs)
 const AW_SEASON = await readJSON(P("data", "award-season.json"), {});
-const AW_BODIES = bodiesOf(await readJSON(P("config", "festivals.json"), {}), await readJSON(P("data", "festivals.json"), {}), AW_SEASON);
+const FEST_DATA = await readJSON(P("data", "festivals.json"), {});
+// Films of the current festival and awards season with a known cinematographer (film deep-dive searches): the more
+// line-ups and races a film is in, and the more recent, the earlier it comes
+const DEEP_FILMS = (() => {
+  const F = FEST_DATA || {}, info = F.filmInfo || {}, score = new Map();
+  for (const e of F.festivals || []) {
+    const end = Date.parse(e.end || e.start || "") || 0;
+    if (!end || NOW_MS - end > 200 * DAY || end - NOW_MS > 120 * DAY) continue;
+    for (const fm of e.films || []) {
+      const fi = info[fm.wp] || {};
+      if (!fm.t || !(fi.dop || []).length || /\b(series|season)\b/i.test(fm.t)) continue;
+      const k = fm.t, cur = score.get(k) || { t: fm.t, dop: fi.dop.slice(0, 2), n: 0, last: 0 };
+      cur.n += (e.tier === "awards" ? 2 : 1) + (fm.won || []).length; cur.last = Math.max(cur.last, end);
+      score.set(k, cur);
+    }
+  }
+  return [...score.values()].sort((a, b) => b.n - a.n || b.last - a.last).slice(0, 150);
+})();
+const AW_BODIES = bodiesOf(await readJSON(P("config", "festivals.json"), {}), FEST_DATA, AW_SEASON);
 const AW_LABEL = new Map(AW_BODIES.map((b) => ["Awards: " + b.short, b]));
 state.cur ||= {};
 state.feeds ||= {};
@@ -370,6 +388,18 @@ function searchTasks() {
     state.cur.alerts = aq.next;
     for (const q of [...firstQ, ...aq.pick]) tasks.push(T(q.label, () => gnews(q.q + " when:2d", { label: q.label, trust: "film", maxAge: 4 })));
   }
+  // Film deep dives (13 Dec 2026): the cinematography press about this season's films (festival line-ups and award
+  // races with a known cinematographer): "<title>" + cinematographer/cinematography/DP on Google News, a few films a
+  // run in turn. Results go through the cinematography screen like any search result.
+  {
+    const fq = rotate(DEEP_FILMS, state.cur.deep || 0, L.filmDeepPerRun ?? 6);
+    state.cur.deep = fq.next;
+    for (const film of fq.pick) {
+      const label = "Film: " + film.t;
+      const q = '"' + film.t + '" (cinematographer OR cinematography OR "director of photography" OR DP' + film.dop.map((d) => ' OR "' + d + '"').join("") + ")";
+      tasks.push(T(label, () => gnews(q + " when:30d", { label, maxAge: 30 })));
+    }
+  }
   // Outlets whose own site blocks GitHub's servers (theasc.com answers 520) or has no RSS: read them through Google News
   const sites = rotate(CFG.siteSearches || [], state.cur.sites || 0, L.sitesPerRun ?? 4);
   state.cur.sites = sites.next;
@@ -425,9 +455,13 @@ function searchTasks() {
 // ---------- RSS báo / hiệp hội ----------
 function rssTasks() {
   const live = [...CFG.feeds, ...state.auto.feeds.filter((f) => !autoBlocked(hostOf(f.home || f.url)))].filter((f) => !resting(health(f.id)));
-  const pick = rotate(live, state.cur.feeds || 0, L.feedsPerRun);
+  // Trade-press section feeds (Film / TV / Awards) publish all day and their RSS holds only 10–12 items: they are read
+  // every run, page 1 and page 2 (WordPress ?paged=2), instead of waiting their turn in the rotation (13 Dec 2026:
+  // Film News carried a fraction of what Variety, Deadline and THR post)
+  const every = live.filter((f) => f.section || f.every);
+  const pick = rotate(live.filter((f) => !every.includes(f)), state.cur.feeds || 0, L.feedsPerRun);
   state.cur.feeds = pick.next;
-  return pick.pick.map((f) => T(f.id, async () => {
+  return [...every, ...pick.pick].map((f) => T(f.id, async () => {
     const h = health(f.id, { name: f.name, kind: "rss", type: f.type, home: f.home || f.url });
     const urls = [h.url, f.url, ...(f.alt || [])].filter((u, i, a) => u && a.indexOf(u) === i);
     // Film news started on 30 Nov 2026: film and cinematography outlets are read in full once (fb) so the
@@ -455,6 +489,19 @@ function rssTasks() {
             push({ url: it.link, direct: true, title: it.title, desc: it.desc, contentSignals: it.contentSignals, pub: it.pub, src: f.outlet || f.name, dom: hostOf(it.link) || hostOf(u), lang: f.lang || langOf(it.title, "en"), via: "rss", feed: f.id, trust: f.core ? "core" : f.type, sec: f.section ? (f.section === "tv" ? "tv" : 1) : 0, maxAge, img: it.img, media: f.media });
             n++;
           });
+          // older pages of a busy section feed (items already gathered are dropped as seen)
+          for (let pg = 2; pg <= (f.pages || (f.section ? 2 : 1)); pg++) {
+            try {
+              const r2 = await get(u + (u.includes("?") ? "&" : "?") + "paged=" + pg, { accept: "application/rss+xml,application/atom+xml,text/xml;q=0.9,*/*;q=0.5" });
+              if (!looksLikeFeed(r2.body)) break;
+              for (const it of parseFeed(r2.body).items.slice(0, 60)) {
+                const pt = it.pub ? Date.parse(it.pub) : 0;
+                if (pt && water && pt < water) continue;
+                push({ url: it.link, direct: true, title: it.title, desc: it.desc, contentSignals: it.contentSignals, pub: it.pub, src: f.outlet || f.name, dom: hostOf(it.link) || hostOf(u), lang: f.lang || langOf(it.title, "en"), via: "rss", feed: f.id, trust: f.core ? "core" : f.type, sec: f.section ? (f.section === "tv" ? "tv" : 1) : 0, maxAge, img: it.img, media: f.media });
+                n++;
+              }
+            } catch { break; }
+          }
           if (newest) h.newest = new Date(newest).toISOString().replace(/\.\d{3}Z$/, "Z");
           h.first = true;
           if (fb) h.fb = 1;

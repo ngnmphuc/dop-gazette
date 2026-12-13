@@ -7,7 +7,7 @@
   "namesPerRun": 10,
   "awardPerRun": 6,
   "filmKeepDays": 365,
-  "feedsPerRun": 54,
+  "feedsPerRun": 44,
   "podsPerRun": 8,
   "ytPerRun": 18,
   "itunesPerRun": 2,
@@ -24,12 +24,13 @@
   "autoFeedsMax": 80,
   "translatePerRun": 40,
   "translateBackfill": 40,
-  "sitesPerRun": 6,
+  "sitesPerRun": 8,
   "resolveGooglePerRun": 30,
   "resolveGoogleBackfill": 25,
   "techPerRun": 2,
   "filmLatest": 1000,
   "projectsPerRun": 4,
+  "filmDeepPerRun": 6,
   "alertsPerRun": 3,
   "filmPerRun": 250
  },
@@ -539,6 +540,42 @@
    "lang": "es"
   },
   {
+   "id": "denofgeek-movies",
+   "name": "Den of Geek (Movies)",
+   "url": "https://www.denofgeek.com/movies/feed/",
+   "type": "film",
+   "lang": "en"
+  },
+  {
+   "id": "soc",
+   "name": "Society of Camera Operators",
+   "url": "https://soc.org/feed/",
+   "type": "craft",
+   "lang": "en"
+  },
+  {
+   "id": "filmmaker-cinematography",
+   "name": "Filmmaker Magazine (Cinematography)",
+   "url": "https://filmmakermagazine.com/category/cinematography/feed/",
+   "type": "craft",
+   "lang": "en",
+   "outlet": "Filmmaker Magazine"
+  },
+  {
+   "id": "viltrox-insights",
+   "name": "Viltrox (Lens Insights)",
+   "url": "https://viltrox.com/blogs/lens-insights.atom",
+   "type": "tech",
+   "lang": "en"
+  },
+  {
+   "id": "awn",
+   "name": "Animation World Network",
+   "url": "https://www.awn.com/rss.xml",
+   "type": "film",
+   "lang": "en"
+  },
+  {
    "id": "mubi-notebook",
    "name": "MUBI Notebook",
    "url": "https://mubi.com/notebook/posts.atom",
@@ -732,6 +769,18 @@
  ],
  "siteSearches": [
   {
+   "name": "ARRI Rental",
+   "site": "arrirental.com",
+   "days": 60,
+   "type": "craft"
+  },
+  {
+   "name": "Selena on Set",
+   "site": "selenaonset.com",
+   "days": 60,
+   "type": "craft"
+  },
+  {
    "name": "American Cinematographer (theasc.com)",
    "site": "theasc.com",
    "days": 30,
@@ -760,7 +809,7 @@
    "name": "Definition Magazine",
    "site": "definitionmagazine.com",
    "days": 30,
-   "type": "film"
+   "type": "craft"
   },
   {
    "name": "Camerimage",
