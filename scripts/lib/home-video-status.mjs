@@ -7,7 +7,9 @@ export const MIN_YEAR = 2024;
 export const GROSS_MIN = 40e6;
 export const SLEEPER_GROSS_MIN = 10e6;
 export const TENTPOLE_STUDIO = /\b(warner|wb\b|universal|disney|buena vista|20th century|marvel|pixar|lucasfilm|sony|columbia|paramount|lionsgate|lions gate|amazon mgm|mgm)\b/i;
-export const ARTHOUSE_DIST = /\b(a24|neon|mubi|searchlight|focus features|sony pictures classics|ifc films|janus films|sideshow|criterion channel|curzon|mk2|wild bunch|strand releasing|kino lorber|oscilloscope|bleecker street|film4|bbc film|arte france cinema|les films du losange|why not productions|ad vitam|the match factory|killer films|hanway films|memento films|charades|goodfellas)\b/i;
+export const ARTHOUSE_LABEL = /\b(a24|neon|mubi|searchlight|focus features|sony pictures classics|ifc films|janus films|sideshow|criterion channel|curzon|mk2|wild bunch|strand releasing|kino lorber|oscilloscope|bleecker street|les films du losange|why not productions|ad vitam|the match factory|killer films|hanway films|memento films|charades|goodfellas)\b/i;
+export const ARTHOUSE_CO = /\b(film4|bbc film|arte france cinema)\b/i;
+export const MAJOR_STUDIO = /\b(warner bros|universal pictures|walt disney pictures|marvel|pixar|lucasfilm|paramount pictures|columbia pictures|dc studios|illumination|dreamworks animation|20th century studios)\b/i;
 
 export const norm = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim();
 export const slug = (s) => norm(s).replace(/\s+/g, "-");
@@ -108,11 +110,13 @@ export function acclaimed({ info, extra = null, trend = null }) {
   return false;
 }
 
-/** Curated arthouse / prestige distributor or production company for new releases (MIN_YEAR+) */
+/** Curated arthouse / prestige distributor or indie co-financier (excluding major Hollywood tentpoles) */
 export function arthouse({ info, studio, on, extra = null }) {
   const cos = Array.isArray(extra && extra.companies) ? extra.companies.join(" | ") : "";
   const hay = norm([studio, on, info && info.dist, info && info.studio, extra && extra.dist, extra && extra.studio, cos].filter(Boolean).join(" | "));
-  return !!(hay && ARTHOUSE_DIST.test(hay));
+  if (!hay) return false;
+  if (ARTHOUSE_LABEL.test(hay)) return true;
+  return ARTHOUSE_CO.test(hay) && !MAJOR_STUDIO.test(hay);
 }
 
 export const fmtStatus = (rel, today) => (rel && rel.date ? (rel.date <= today ? "available" : "upcoming") : null);
@@ -141,6 +145,7 @@ export function collectCandidates({ releases, fest, wl, today }) {
       if (x[key] != null && f._extra[key] == null) f._extra[key] = x[key];
     }
     if (x.imdb && !f.imdb) f.imdb = x.imdb;
+    if (x.ot && !f.ot && norm(x.ot) !== norm(f.t)) f.ot = x.ot;
   };
 
   for (const x of (releases && releases.vod) || []) {
@@ -201,7 +206,7 @@ export function enrichDue(cand, entry, today, { hasTmdb = false, hasOmdb = false
   return false;
 }
 
-/** Fetch TMDB (revenue, budget, vote_average, production_companies, credits, poster, imdb_id) + OMDb (RT, Metacritic, IMDb, BoxOffice) */
+/** Fetch TMDB (revenue, budget, vote_average, production_companies, credits, original_title, poster, imdb_id) + OMDb (RT, Metacritic, IMDb, BoxOffice) */
 export async function enrichFilm(cand, prevEntry, fetchJSON, { tmdbKey = "", tmdbToken = "", omdbKey = "", today }) {
   const out = { ...(prevEntry || {}), at: today };
   let tmdbOk = false, omdbOk = false;
@@ -237,6 +242,7 @@ export async function enrichFilm(cand, prevEntry, fetchJSON, { tmdbKey = "", tmd
         out.tmdbAt = today;
         delete out.miss;
         if (det.imdb_id) out.imdb = det.imdb_id;
+        if (det.original_title && norm(det.original_title) !== norm(cand.t) && norm(det.original_title) !== norm(det.title || "")) out.ot = det.original_title;
         if (det.budget > 0) out.bud = det.budget;
         if (det.revenue > 0) out.gro = det.revenue;
         if (det.vote_average > 0) out.tmdbScore = Number(det.vote_average.toFixed(1));
@@ -312,6 +318,7 @@ export function buildFilms({ releases, fest, wl, trending = null, cache = null, 
     }
     if (x.imdb && !f.imdb) f.imdb = x.imdb;
     if (x.img && !f.img) f.img = x.img;
+    if (x.ot && !f.ot && norm(x.ot) !== norm(f.t)) f.ot = x.ot;
     if ((!f.dir || !f.dir.length) && Array.isArray(x.dir) && x.dir.length) f.dir = x.dir.slice();
     if (Array.isArray(x.dop) && x.dop.length) addDops(f, x.dop);
   };
@@ -323,6 +330,7 @@ export function buildFilms({ releases, fest, wl, trending = null, cache = null, 
     if (c && !c.miss) mergeExtra(f, c);
     if (p && p.sig) mergeExtra(f, p.sig);
     if (p && p.imdb && !f.imdb) f.imdb = p.imdb;
+    if (p && p.ot && !f.ot && norm(p.ot) !== norm(f.t)) f.ot = p.ot;
 
     const ped = f._ped, info = f._info;
     const trend = trendMap.get(f.k) || trendMap.get(norm(f.t)) || null;
@@ -351,6 +359,7 @@ export function retain(list, prev, today) {
       ...f,
       addedAt: (p && p.addedAt) || today,
       ...(p && p.imdb && !f.imdb ? { imdb: p.imdb } : {}),
+      ...(p && p.ot && !f.ot ? { ot: p.ot } : {}),
       ...(p && p.sig && !f.sig ? { sig: p.sig } : {}),
     };
   });
