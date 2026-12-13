@@ -264,3 +264,8 @@ Kỳ không có ngày (BIFA 2026: infobox Wikipedia trống) từng rơi xuống
 
 - Theo yêu cầu: tin từ feed theo mục của báo ngành (`"section": true`: Variety Film/TV/Awards Circuit/Artisans/Asia/Global, THR Movies/TV/Asia, Deadline Film/TV/Awards/International, IndieWire, IndieWire Awards, TheWrap Movies/TV/Awards) vào Film News không qua `filmGate`. `gather.mjs`: push RSS mang `sec`, `filmNews` trả true ngay (sau `NO_FILM`, hạn ngày), item lưu `sec: 1`; `classify.mjs` `filmGate`: `x.sec` → `{ok, code: "trade_section"}` (build-indexes chấm lại cũng giữ). Vẫn bỏ: bản đăng lại (`syndicated`), bản trùng cùng/khác nguồn (`offfront.json` `duplicates`, `js/dedupe.js`). Luồng quay phim không đổi (tin vẫn xét `screen()` trước; qua thì vào luồng quay phim).
 - Bỏ feed chung `variety`, `hollywood-reporter`, `deadline`; trường `outlet` giữ tên báo hiển thị ("Variety", không phải "Variety (Film)").
+
+### Cập nhật cùng ngày: lọc lại mục báo ngành, gộp trùng theo sự kiện
+
+- `filmGate({ sec })` chạy cổng thường (bản `sec: 0`); chỉ `insufficient_film_context`/`uncertain` được đổi thành giữ (`trade_section`), mọi loại trừ cứng giữ nguyên. `gather.mjs` truyền `sec` vào `filmGate` và không đòi `hasFilm` cho tin `sec`.
+- `crossOutletDup`: luật sự kiện 48 giờ (tên trong ngoặc chung + từ ngoài ngoặc trùng), phủ quyết theo người mở đầu khác nhau và chữ viết hoa toàn bộ chỉ một bên có; `build-indexes.mjs` kiểm thành viên nhóm (không nối chuỗi).

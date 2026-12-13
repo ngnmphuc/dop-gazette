@@ -760,16 +760,14 @@ function filmNews(r, pt) {
   if (String(r.feed || "").startsWith("auto-") || /photograph/i.test(r.src || "")) return false; // stills photography shows
   if (pt && NOW_MS - pt > FILM_DAYS * DAY) return false;
   // Awards searches: the headline names the festival or awards body searched ("Rotterdam" alone brings football)
-  // Film / TV / Awards section feeds of the trade press (13 Dec 2026, on request): everything goes to Film News
-  // unfiltered; only duplicates (build-indexes) and republishers are removed
-  if (r.sec) { r.lane = "film_press"; r.filterTrace = { lane: "film_press", action: "accept", matchedRules: ["trade-section"], matchedField: "source", shieldApplied: false, clusterKey: "" }; return true; }
   if (/^Awards: /.test(String(r.feed || ""))) { const b = AW_LABEL.get(r.feed), a = b && aliasOf(b); if (!a || !a.test(r.title)) return false; }
   // The film press gate (classify.mjs filmGate): cinema news only, no sport, music, politics, gossip, unscripted / talk / game-show
   // news, click lists, database pages or promotions
-  const gate = filmGate({ t: r.title, te: r.te || "", x: r.desc || "", contentSignals: r.contentSignals || {}, d: r.dom, u: r.url, trust: r.trust, m: r.via === "pod" || r.via === "itunes" ? "a" : "" });
+  const gate = filmGate({ t: r.title, te: r.te || "", x: r.desc || "", contentSignals: r.contentSignals || {}, d: r.dom, u: r.url, trust: r.trust, sec: r.sec ? 1 : 0, m: r.via === "pod" || r.via === "itunes" ? "a" : "" });
   r.filterTrace = gate.filterTrace || { lane: gate.lane || "film_press", action: gate.ok ? "accept" : "reject", matchedRules: gate.why ? [gate.why] : [], matchedField: "headline", shieldApplied: false, clusterKey: "", grayZone: false };
   r.lane = gate.lane || "film_press";
   if (!gate.ok) return false;
+  if (r.sec) return true; // trade film/TV/awards section: no film word needed (13 Dec 2026)
   return site || hasFilm(r.title + " " + (r.desc || "")) || !!gate.filterTrace?.shieldApplied || gate.filterTrace?.matchedRules?.includes("actor-only-award-selection");
 }
 const rawBy = {};

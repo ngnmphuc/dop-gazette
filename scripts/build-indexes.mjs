@@ -122,6 +122,9 @@ export async function buildIndexes({ full = false } = {}) {
       if (repOf.has(y.id) || (repOf.has(x.id) && repOf.get(x.id) === repOf.get(y.id))) continue;
       const r = repOf.get(x.id) ? all.get(repOf.get(x.id)) : x;
       if (!r || r.id === y.id || !crossOutletDup(r, y)) continue;
+      // every member must match the newcomer: no chains through a changing lead (12–13 Dec 2026: "Maggie Siff Among …" joined
+      // "'From' Wraps Filming …" through a third headline)
+      if ((members.get(r.id) || []).some((m) => m.id !== r.id && m.id !== y.id && sourceKey(m) !== sourceKey(y) && !crossOutletDup(m, y))) continue;
       cross++;
       const R = lead(r, y);
       const list = [...(members.get(r.id) || [r]), y].filter((m) => m.id !== R.id);

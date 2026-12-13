@@ -295,10 +295,13 @@ for (const u of ["https://www.hancinema.net/hancinema-news-cinematographer-hong-
   keep("Erik Messerschmidt on The Further Mis-Adventures of Cliff Booth", "", { names: ["Erik Messerschmidt"] });
   keep("Josée Deshaies to receive 2027 Robby Müller Award", "", { names: ["Josée Deshaies"] });
 }
-{ // 13 Dec 2026: trade-press film/TV/awards section feeds pass Film News unfiltered
-  const g = filmGate({ t: "Mick Jagger Joins Robert De Niro on ‘SNL’ for Virgin Mary Sketch", d: "hollywoodreporter.com", f: "thr-tv", sec: 1 });
-  check(g.ok && g.code === "trade_section", "trade section: THR TV story passes Film News unfiltered");
-  check(!filmGate({ t: "Mick Jagger Joins Robert De Niro on ‘SNL’ for Virgin Mary Sketch", d: "hollywoodreporter.com", f: "hollywood-reporter" }).ok, "general feed: the same story is still gated");
+{ // 13 Dec 2026: trade-press film/TV/awards section feeds need no film word, but the hard exclusions stay
+  check(!filmGate({ t: "Mick Jagger Joins Robert De Niro on ‘SNL’ for Virgin Mary Sketch", d: "hollywoodreporter.com", f: "thr-tv", sec: 1 }).ok, "trade section: SNL sketch still out");
+  check(!filmGate({ t: "Where to Stream UFC 335: Oliveira vs. Lopes", d: "hollywoodreporter.com", f: "thr-tv", sec: 1 }).ok, "trade section: streaming guide for a fight still out");
+  check(!filmGate({ t: "The Game Awards 2026 Winners: ‘GTA 6’ Dominates With 10 Wins (Full List)", d: "variety.com", f: "variety-awards", sec: 1 }).ok, "trade section: game awards still out");
+  const g = filmGate({ t: "TPEC Membership Drive Opens to Unit Publicists", d: "variety.com", f: "variety-awards", sec: 1 });
+  check(g.ok, "trade section: story without a film word passes");
+  check(filmGate({ t: "‘Amelie’ Star Audrey Tautou Writing Animated Feature, Eyes Chinese Collaborators", d: "variety.com", f: "variety-film", sec: 1 }).ok, "trade section: film story passes");
 }
 console.log(fail ? `Classify: ${fail} of ${n} failures` : `Classify: all ${n} passed`);
 process.exit(fail ? 1 : 0);

@@ -66,5 +66,13 @@ ok(off.duplicates.f4e9f9ff687 === "fc988843f5b" && off.duplicateGroups.fc988843f
 const once = fs.readFileSync(path.join(tmp, "data/feed/offfront.json"), "utf8");
 execFileSync(process.execPath, [path.join(REPO, "scripts/build-indexes.mjs"), "--full"], { env: { ...process.env, INDEX_ROOT: tmp }, encoding: "utf8" });
 ok(fs.readFileSync(path.join(tmp, "data/feed/offfront.json"), "utf8") === once, "build-indexes: the scrub is idempotent (a second run writes the same file)");
+{ // 13 Dec 2026: one news event from several trade outlets
+  const T = "2026-12-13T10:00:00Z", m = (t, s, d) => ({ id: t.slice(0, 12) + d, t, s, d, p: T, at: T });
+  const ok = (a, b, want, msg) => { const r = S.crossOutletDup(a, b); if (r !== want || P.crossOutletDup(a, b) !== want) { console.log("FAIL", msg); process.exitCode = 1; } else console.log("ok  ", msg); };
+  ok(m("Box Office: ‘Zero A.D.: The Birth of Christ’ Lands at No. 1 With $6.28 Million, Overtaking ‘The Hunger Games’", "Variety", "variety.com"), m("‘Zero A.D.’ Lands No. 1 at Box Office for Angel Ahead of ‘Dunesday’ Windfall", "TheWrap", "thewrap.com"), true, "trade: same box-office story merges");
+  ok(m("Mick Jagger Dons Drag in Shock ‘SNL’ Cameo as the Virgin Mary’s Mother", "Variety", "variety.com"), m("Mick Jagger Crashes Robert De Niro’s ‘SNL’ Nativity Sketch In Drag As Mary’s Bickering Mother", "Deadline", "deadline.com"), true, "trade: same sketch story merges");
+  ok(m("‘Zero A.D.: The Birth of Christ’ Review: A Handsome but Dreary Nativity Story", "Variety", "variety.com"), m("‘Zero A.D.’ Lands No. 1 at Box Office for Angel", "TheWrap", "thewrap.com"), false, "trade: review and box office of one film stay apart");
+  ok(m("‘SNL’ Cold Open Sees Aziz Ansari’s Kash Patel Make Fools of Themselves", "Variety", "variety.com"), m("‘SNL’ Host Robert De Niro Bashes Trump", "Deadline", "deadline.com"), false, "trade: two SNL stories stay apart");
+}
 console.log(fail ? `Dup-title test: ${fail} of ${n} failed` : `Dup-title test: all ${n} passed`);
 process.exit(fail ? 1 : 0);

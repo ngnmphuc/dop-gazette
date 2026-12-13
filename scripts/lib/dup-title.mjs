@@ -149,6 +149,7 @@ function rareNames0(x) {
   t.split(/[^\p{L}\p{N}-]+/u).forEach((w) => { if (/^\p{Lu}[\p{L}-]{2,}$/u.test(w) && !GENERIC.has(fold(w))) for (const p of fold(w).split("-")) if (p.length > 2 && !dop.has(p)) out.add(p); });
   return out;
 }
+const quotedTitles = (x) => (String(x && (x.te || x.t) || "").match(/[‘“"'][^’”"']{2,80}[’”"']/g) || []).map((q) => fold(q).replace(/[^\p{L}\p{N}]+/gu, " ").trim()).filter((q) => q.length >= 3 && !STOP2.has(q));
 const INTERVIEW = /\b(on|talks?|discuss(?:es)?|interview|q ?& ?a|in conversation|breaks down|explains|reflects)\b|—/i;
 export function crossOutletDup(a, b, { hours = 72, alias = null } = {}) {
   if (!a || !b || a.id === b.id) return false;
@@ -157,8 +158,31 @@ export function crossOutletDup(a, b, { hours = 72, alias = null } = {}) {
   if (!ta || !tb || Math.abs(ta - tb) > hours * 36e5) return false;
   const A = storyTokens(a), B = storyTokens(b);
   const [s, l] = A.size <= B.size ? [A, B] : [B, A];
-  if (s.size < 5) return false;
   let c = 0; for (const w of s) if (l.has(w)) c++;
+  // One news event from several trade outlets within 48 hours (13 Dec 2026: "Box Office: 'Zero A.D.' Lands at No. 1
+  // …" in Variety and "'Zero A.D.' Lands No. 1 at Box Office …" in TheWrap): the same quoted title (or two rare names)
+  // and most of the shorter headline's words; interviews keep the stricter rule below
+  if (s.size >= 4 && c / s.size >= 0.45 && Math.abs(ta - tb) <= 48 * 36e5 && !(INTERVIEW.test(a.te || a.t || "") && INTERVIEW.test(b.te || b.t || ""))) {
+    const qa = quotedTitles(a), qb = quotedTitles(b);
+    // words outside the quoted titles must agree too (a film's title is shared by its review, its box office and its
+    // awards: "'Dune 3' Is a 'Free Adaptation'" vs "Villeneuve Was 'Deeply Disappointed'…")
+    const qw = new Set([...qa, ...qb].flatMap((q) => q.split(" ")));
+    const sa = [...s].filter((w) => !qw.has(w)); let cq = 0; for (const w of sa) if (l.has(w)) cq++;
+    const restOk = sa.length >= 3 && cq >= 3 && cq / sa.length >= 0.5;
+    // two different people leading the headlines are two stories ("Sarah Pidgeon Joins …" / "Ebon Moss-Bachrach Joins …")
+    const lead = (x) => { const m = String(x.te || x.t || "").replace(/^[‘“"'][^’”"']{1,80}[’”"']\s*/, "").match(/^(\p{Lu}[\p{L}.'’-]+)\s+(\p{Lu}[\p{L}.'’-]+)/u); return m ? [fold(m[1]), fold(m[2])].map((w) => w.replace(/['’]s$/, "").replace(/[^\p{L}\p{N}-]/gu, "")) : null; };
+    const la = lead(a), lb = lead(b), inT = (w, T) => w.split("-").every((p) => T.has(p));
+    const otherLead = la && lb && !(inT(la[0], B) && inT(la[1], B)) && !(inT(lb[0], A) && inT(lb[1], A));
+    // a capitalised acronym or title in one headline only names something else ("2027 BRIT Awards …", "OBSESSION
+    // Producers Tap A BARRY Star …")
+    const caps = (x, O) => (String(x.te || x.t || "").match(/\b\p{Lu}{3,}\b/gu) || []).some((w) => !O.has(fold(w)));
+    const capsOff = caps(a, B) || caps(b, A);
+    if (!otherLead && !capsOff && restOk && qa.some((x) => qb.some((y) => x === y || x.startsWith(y + " ") || y.startsWith(x + " ")))) return true;
+    const ra = rareNames(a), rb = rareNames(b); let r = 0; for (const w of ra) if (rb.has(w)) r++;
+    void r; // headline Title Case makes every word a "rare name": no rare-name shortcut here ("Maggie Siff … Production Wraps" ≠ "'From' Wraps Production …")
+    if (otherLead) return false;
+  }
+  if (s.size < 5) return false;
   if (c / s.size < 0.55) return false;
   // Interviews: two outlets often interview one cinematographer about one film ("'Wild Horse Nine' Cinematographer
   // Ben Davis on …" in Deadline and AwardsWatch): separate pieces unless every word of the shorter headline (8 at
