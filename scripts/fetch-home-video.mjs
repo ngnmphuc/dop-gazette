@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Torrent tab (#torrent): enriches candidate films via TMDB + OMDb (cached in data/home-video-cache.json),
-// filters notable films (box office, acclaimed, arthouse, awards, festivals, Watchlist DoPs), and writes data/home-video.json.
+// Torrent tab (#torrent): enriches candidate films via TMDB + OMDb (cached in data/home-video-cache.json
+// and persisted inside data/home-video.json._cache), filters notable films, and writes data/home-video.json.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,8 +17,11 @@ const fest = read("data/festivals.json", { festivals: [], filmInfo: {} });
 const wl = read("data/watchlist.json", { names: [] });
 const trending = read("data/films.json", { films: [] });
 const prev = read("data/home-video.json", null);
-const cacheFile = read("data/home-video-cache.json", { v: 1, items: {} });
-const cache = (cacheFile && typeof cacheFile.items === "object" && cacheFile.items) ? cacheFile.items : {};
+const cacheFile = read("data/home-video-cache.json", null);
+const cache = {
+  ...((prev && typeof prev._cache === "object" && prev._cache) || {}),
+  ...((cacheFile && typeof cacheFile.items === "object" && cacheFile.items) || {}),
+};
 
 // Accept either standard 32-char TMDB API Key OR long JWT Read Access Token placed in TMDB_API_KEY / TMDB_TOKEN
 const rawKey = (process.env.TMDB_API_KEY || "").trim();
@@ -46,7 +49,7 @@ const fetchJSON = async (url, opts = {}) => {
 };
 
 // Enrich candidates BEFORE filtering so Box Office, Acclaimed & Arthouse have real TMDB/OMDb data
-const enrichMax = +(process.env.HV_ENRICH_MAX ?? 80);
+const enrichMax = +(process.env.HV_ENRICH_MAX ?? 250);
 const stats = { due: 0, used: 0, tmdbOk: 0, omdbOk: 0, tmdbOn: hasTmdb, omdbOn: hasOmdb };
 if ((hasTmdb || hasOmdb) && enrichMax > 0) {
   const { films: cands } = collectCandidates({ releases, fest, wl, today });
@@ -82,7 +85,7 @@ const meta = metaOf(films, today);
 if (prev && Array.isArray(prev.films) && prev.films.length >= 10 && films.length < prev.films.length / 2) {
   console.error(`torrent: ${films.length} films against ${prev.films.length} before: previous file kept`); process.exit(1);
 }
-const out = { v: 1, updatedAt: new Date().toISOString(), today, src: { releases: releases.updatedAt || null, festivals: fest.updatedAt || null, enrich: stats }, meta, films };
+const out = { v: 1, updatedAt: new Date().toISOString(), today, src: { releases: releases.updatedAt || null, festivals: fest.updatedAt || null, enrich: stats }, meta, films, ...(Object.keys(cache).length ? { _cache: cache } : {}) };
 fs.mkdirSync(P("data"), { recursive: true });
 fs.writeFileSync(P("data/home-video.json"), JSON.stringify(out));
 console.log(`Torrent: ${meta.total} films (${meta.available} available: ${meta.vodReady} VOD, ${meta.discReady} disc; ${meta.upcoming} upcoming) · categories ${JSON.stringify(meta.byCat)} · enrich ${stats.used}/${stats.due} [TMDB ${hasTmdb ? stats.tmdbOk : "off"}, OMDb ${hasOmdb ? stats.omdbOk : "off"}] · cache ${Object.keys(cache).length}`);
