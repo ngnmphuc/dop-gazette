@@ -475,9 +475,10 @@ const CINE_SIGNAL_RE = /cinematograph|director of photography|\bd\.?o\.?p\.?\b|\
 const SOC_WORDS = ["Awards?", "Nominations?", "Nominees?", "Winners?", "Members?", "Magazine", "Clubhouse", "Masterclass", "Manual", "Expo", "President", "Spotlight", "Lifetime", "Board", "Show"]
   .map((w) => w + "|" + w.toLowerCase() + "|" + w.toUpperCase().replace("S?", "S?")).join("|");
 export const SOCIETY_CREDIT = new RegExp("\\p{Lu}[\\p{L}'’.-]+\\s+\\p{Lu}[\\p{L}'’.-]+(?:,?\\s+(?:CBE|OBE|MBE|BAFTA|ACE|VES))*,?\\s+(?:ASC|BSC|AFC|CSC|ACS|AIC|AEC|NSC|ISC|HKSC|FSF|DFF|BVK|SBC|ADF|AMC|PSC|SASC|NZCS|SSC|IMAGO)\\b|\\b(?:ASC|BSC|AFC|CSC|ACS|AIC|NSC|SASC|NZCS|IMAGO)\\s+(?:(?:NSW|VIC|QLD|WA|SA|NT|TAS|ACT)\\s+)?(?:" + SOC_WORDS + ")\\b", "u");
-const CINE_SIGNAL = { test: (s) => CINE_SIGNAL_RE.test(s) || SOCIETY_CREDIT.test(String(s || "")) };
+const DP_ROLE_CREDIT = /\bDP\s+(?!World\b)\p{Lu}[\p{L}'’.-]+\s+\p{Lu}[\p{L}'’.-]+\b/u;
+const CINE_SIGNAL = { test: (s) => CINE_SIGNAL_RE.test(s) || DP_ROLE_CREDIT.test(String(s || "")) || SOCIETY_CREDIT.test(String(s || "")) };
 const NAME_CONTEXT_RE = /cinematograph|\bd\.?o\.?p\.?\b|director of photography|shot by|lensed|camera|lighting|\b(16|35|65|70) ?mm\b|\bfilms?\b|cinema|movie|documentary|\b(look|shot|shoot|shooting|visuals?)\b|\b(on|talks|interview|discusses|honou?red|honou?rs|tribute|award|dies|dead|obituary|career|retrospective)\b|攝影|摄影|撮影|촬영|التصوير|fotograf|photograph|電影|电影|映画|영화|\bphim\b|pel[ií]cula|\bfilme?s?\b|cin[ée]ma|\bkino\b|фильм|кино|فيلم|سينما|hollywood|\boscars?\b|festival/i;
-export const NAME_CONTEXT = { test: (s) => NAME_CONTEXT_RE.test(s) || SOCIETY_CREDIT.test(String(s || "")) };
+export const NAME_CONTEXT = { test: (s) => NAME_CONTEXT_RE.test(s) || DP_ROLE_CREDIT.test(String(s || "")) || SOCIETY_CREDIT.test(String(s || "")) };
 const NAME_FILM = /cinematograph|\bd\.?o\.?p\.?\b|director of photography|shot by|lensed|\bcamera|\blighting\b|\b(16|35|65|70) ?mm\b|\bfilms?\b|filmmak|cinema|\bmovies?\b|documentar|\b(shoot|shooting|shot (?:on|in|with))\b|攝影|摄影|撮影|촬영|التصوير|電影|电影|映画|영화|\bphim\b|pel[ií]cula|\bfilme?s?\b|cin[ée]ma|\bkino\b|фильм|кино|فيلم|سينما|hollywood|\boscars?\b|\bbafta\b|camerimage|retrospective/i;
 const NAME_OFF = /\b(music|musician|songs?|songwriter|singer|concerts?|albums?|band|gig|records|ceo|chairman|chief executive|bank|stocks?|shares|investors?|politic\w*|minister|mayor|council|police|court|church|pastor|football|soccer|basketball|baseball|real estate|state assets?)\b|사장|회장|대표이사|국유재산|대통령 표창|의원|장관|경찰|음악|가수|노래|音乐|音樂|歌手|演唱会|演唱會|新歌|社長|議員|ca sĩ|âm nhạc/i;
 
