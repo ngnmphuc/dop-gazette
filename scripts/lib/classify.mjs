@@ -655,18 +655,10 @@ export function filmGate(x) {
   const dom = String(x.dom || x.d || "").toLowerCase().replace(/^www\./, "");
   const trace = (action, lane, rules, field, shield, extra = {}) => ({ lane, action, matchedRules: rules, matchedField: field, shieldApplied: !!shield, clusterKey: "", ...extra });
   if (!title) return { ok: false, why: "no headline", code: "insufficient_film_context", lane: "reject", filterTrace: trace("reject", "reject", ["no-headline"], "headline", false) };
-  // Trade-press section feeds (x.sec, 13 Dec 2026, on request): Film and Awards sections are taken whole, unfiltered
-  // (only duplicates and republishers are removed elsewhere); TV sections and mixed regional/general feeds (IndieWire,
-  // Variety Asia/Global, THR Asia) keep scripted series only: the usual gate, plus series stories it finds too thin
-  if (x.sec) {
-    const tv = x.sec === "tv" || SEC_TV.test(String(x.f || ""));
-    if (!tv) return { ok: true, why: "trade section", code: "trade_section", lane: "film_press", filterTrace: trace("accept", "film_press", ["trade-section"], "source", false) };
-    if (UNSCRIPTED_TV.test(title)) return { ok: false, why: "irrelevant_tv_entertainment", code: "irrelevant_tv_entertainment", detail: "unscripted TV, talk show, news or sport", lane: "reject", filterTrace: trace("reject", "reject", ["unscripted-tv"], "headline", false) };
-    const g = filmGate({ ...x, sec: 0 });
-    if (g.ok) return g;
-    // scripted-series business the usual gate counts as TV entertainment (renewals, cancellations, finales, EPs)
-    if (["insufficient_film_context", "irrelevant_tv_entertainment", "irrelevant_streaming_guide"].includes(g.code) && !/\b(where to (?:watch|stream)|how to watch|best (?:movies|shows|series)|to watch (?:on|this))\b/i.test(title) && SCRIPTED_TV.test(title)) return { ok: true, why: "scripted series", code: "trade_section_tv", lane: "film_press", filterTrace: trace("accept", "film_press", ["trade-section-tv"], "headline", false) };
-    return g;
+  // Editorial scope (15 Dec 2026): reject TV-section feeds outright. Film/Awards section metadata
+  // is a discovery hint only, never an editorial bypass; every story must pass the same film-news gate.
+  if (x.sec && (x.sec === "tv" || SEC_TV.test(String(x.f || "")))) {
+    return { ok: false, why: "irrelevant_tv_entertainment", code: "irrelevant_tv_entertainment", detail: "TV section is outside the Gazette scope", lane: "reject", filterTrace: trace("reject", "reject", ["tv-section"], "source.section", false) };
   }
   // A section, category, search or tag page is no story (HanCinema "Korean Movies & Dramas", 12 Dec 2026)
   { const u = String(x.u || x.url || ""), gn = /(^|\.)news\.google\.com$/.test((() => { try { return new URL(u).hostname; } catch { return ""; } })());
