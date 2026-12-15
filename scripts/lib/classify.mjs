@@ -172,8 +172,8 @@ export function isPromo(title) {
 
 /** Podcast tự tìm thấy có đúng chủ đề quay phim không (theo tên). */
 export function isCinePodcast(name) {
+  const n = norm(name);
   return /\bcinematograph(y|er|ers|er's)\b|director of photography|directors of photography|camera department|deakins|\bdop\b/.test(n);
-  return /\bcinematograph(y|er|ers|er's)\b|director of photography|directors of photography|camera department|deakins|\bthe dp\b|\bdp podcast\b|\bdop\b/.test(n);
 }
 
 /** Bộ so khớp tên watchlist: tên chính + hints (bỏ tiền tố ngôn ngữ "ja:", "ko:"...). */
@@ -373,7 +373,7 @@ export function craftWords(text) {
 // Shows that mix in stills photography ("Photography & Cinematography") count as general film shows.
 export function isCineShow(name) {
   const n = norm(String(name || "")).replace(/directors? of photography/g, "dop");
-  return /\bcinematograph(y|er|ers)\b|camera department|\bthe dp\b|\bdp podcast\b|\bdops?\b|deakins/.test(n) && !/critique|cinematographe|cinematographie|photograph/.test(n);
+  return /\bcinematograph(y|er|ers)\b|camera department|\bdops?\b|deakins/.test(n) && !/critique|cinematographe|cinematographie|photograph/.test(n);
 }
 
 // ---------- 16 research topics (inferred, shown as "auto" on the site) ----------
