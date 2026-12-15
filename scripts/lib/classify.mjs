@@ -1,7 +1,7 @@
 // Lọc và phân loại tin: có liên quan đến cinematography không, thuộc dạng nào, nhắc tới ai trong watchlist.
 import { norm, fold } from "./util.mjs";
 import { filmNewsV4, FILTER_RULES_V4 } from "./filter-v4.mjs";
-import { filmNewsCheck, FILM_NEWS_V, tabloidPersonal } from "./film-news.mjs";
+import { filmNewsCheck, FILM_NEWS_V, tabloidPersonal, isTvStory } from "./film-news.mjs";
 import { sportNews, SPORT_DOM } from "./sport.mjs";
 import fsSync from "node:fs";
 import pathMod from "node:path";
@@ -240,7 +240,8 @@ export function sectionTitle(title, src) {
   // "Korean Movies & Dramas - HanCinema", "HanCinema | Korean Movies"
   if (src) { const sn = norm(src); t = t.split(/\s+[-–—|:·]\s+/).filter((p) => norm(p) !== sn).join(" - "); }
   t = t.replace(/\s+[-–—|]\s+[^-–—|]{2,40}$/, (m) => (SECTION_TITLE.test(t.replace(m, "")) ? "" : m)).trim();
-  return t.length > 0 && t.length <= 60 && (SECTION_TITLE.test(t) || SECTION_OTHER.test(t));
+  const genericSection = /^(?:(?:korean|japanese|chinese|asian|latest|new|all)\\s+)?(?:movies?|films?|dramas?|series|tv|television)(?:\\s*(?:&|and|\\+)\\s*(?:movies?|films?|dramas?|series|tv|television))?(?:\\s+(?:news|latest|archive|archives|list|database|guide))?$|^(?:film|movie|drama|entertainment)\\s+news$|^(?:latest|all|browse|upcoming|popular|trending)\\s+(?:movies?|films?|dramas?)$|^korean movies?\\s*(?:&|and)\\s*dramas?$|^korean (?:movies?|dramas?)$/i.test(t);
+  return t.length > 0 && t.length <= 60 && (SECTION_TITLE.test(t) || SECTION_OTHER.test(t) || genericSection);
 }
 export function junkTitle(title, src) {
   const t = String(title || "").trim();
@@ -343,6 +344,13 @@ export function techStrong(text) {
 // Shop deals, sales and gift guides (gear sites post many); not stories
 export function isDeal(title) {
   return /(^|[^a-z0-9])(black friday|cyber monday|cyber week|prime (big deal )?days?|boxing day|((holiday|christmas|anniversary|summer|spring|winter)( 20\d\d)? (deals?|sales?|savings|discounts?))|lowest price|deals? (on|of the)|save up to|discount(s|ed)?|coupons?|gift guide|price drop|flash sale|sale ends|giveaway)([^a-z0-9]|$)|save (usd )?\$|\$[\d,.]+ off|\d+% off/i.test(String(title || ""));
+}
+/** Camera/gear sale ads are not film or cinematography editorial stories. */
+export function isGearSale(text) {
+  const t = String(text || "");
+  const product = /\\b(?:camera|cameras|mirrorless|cinema camera|video camera|lens|lenses|monitor|recorder|gimbal|tripod|lighting kit|camera body)\\b/i.test(t);
+  const sale = /\\b(?:on sale|sale for|price(?:d)? at|retail(?:s|ing)? for|discount|deal|price drop|save \\$|\\d+% off)\\b|\\$\\s?\\d[\\d,.]*/i.test(t);
+  return product && sale;
 }
 
 // ---------- Cinematography only ----------
@@ -526,6 +534,12 @@ export function screen(story) {
   const title = String(story.title || ""), lede = String(story.desc || "").slice(0, 320), trust = story.trust || "";
   const names = story.names || [];
   const core = CORE_TERM.test(title);
+  // Gazette scope: Film / Cinema and Film Awards only. Dedicated TV feeds and any series/television headline
+  // are rejected before trusted-source or cinematography-craft exceptions can run.
+  if (story.sec === "tv" || SEC_TV.test(String(story.feed || "")) || isTvStory(title, story.titleEn || "")) {
+    return { ok: false, why: "television and series are outside the Gazette scope", code: "irrelevant_tv_entertainment" };
+  }
+  if (isGearSale(title + " " + lede)) return { ok: false, why: "camera or gear shopping promotion", code: "irrelevant_promotion" };
   // a celebrity's wedding, pregnancy, baby or dating news: out before any positive signal ("cinematographer husband")
   { const tb = tabloidPersonal(title); if (tb) return { ok: false, why: tb.why, code: tb.code }; }
   { const aa = actorAward(title, story.titleEn || ""); if (aa) return { ok: false, why: aa.why, code: aa.code }; }
@@ -597,9 +611,9 @@ export function screenStored(x, trust) {
   const lede = [x.x || "", x.xe || ""].filter(Boolean).join(" ").slice(0, 320);
   if (gameNews(titles) && !CINE_SIGNAL.test(titles + " " + lede)) return { ok: false, why: "gaming or esports" };
   if (NONFILM_PHOTO.test(titles) && PHOTO_CONTEXT.test(titles + " " + lede) && !CINE_SIGNAL.test(titles + " " + lede)) return { ok: false, why: "still photography, not film" };
-  const g = screen({ title: x.t || "", desc: x.x || "", titleEn: x.te || "", dom: x.d || "", ...base });
+  const g = screen({ title: x.t || "", desc: x.x || "", titleEn: x.te || "", dom: x.d || "", feed: x.f || "", sec: x.sec || "", url: x.u || "", ...base });
   if (g.ok || g.why !== "no cinematography signal" || !x.te || x.te === x.t) return g;
-  const e = screen({ title: x.te, desc: x.xe || "", ...base });
+  const e = screen({ title: x.te, desc: x.xe || "", feed: x.f || "", sec: x.sec || "", url: x.u || "", ...base });
   return e.ok ? { ok: true, why: e.why + " (English translation)" } : g;
 }
 // Republishers and press-release wires (config/gather.json "syndication")
@@ -645,7 +659,7 @@ export const FILM_GATE_V = 6; // 6 (13 Dec 2026): sport detector shared with the
  *  the sport, private-life, unscripted-TV, music, politics and gossip checks, and the V4 context exclusions were
  *  computed but never applied to the film press). */
 // Section feeds: which are TV or mixed (filtered to scripted series) by feed id
-const SEC_TV = /(^|-)tv$|^indiewire$|-(asia|global)$/;
+const SEC_TV = /(^|-)tv$/;
 const SCRIPTED_TV = /\b(series|season \d+|seasons?|episodes?|showrunners?|limited series|miniseries|drama series|comedy series|pilot|spinoff|spin-off|prequel series|anthology|renewed|renewal|cancel(?:led|ed|s)?|axed|nixed|premiere date|finale|writers'? room|EPs?|executive producers?)\b|[‘“"][^’”"]{2,60}[’”"]/i;
 const UNSCRIPTED_TV = /\b(snl|saturday night live|weekend update|cold open|monologue|late[- ]night|talk show|tonight show|the view|kimmel|fallon|colbert|seth meyers|reality|survivor|bachelor(?:ette)?|big brother|love island|real housewives|dancing with the stars|american idol|the voice|game show|jeopardy|wheel of fortune|news anchor|newscast|cnn|msnbc|fox news|nfl|nba|ufc|super bowl|broadcaster|ratings|nielsen|upfronts?|merger|carriage)\b/i;
 export function filmGate(x) {
@@ -657,12 +671,16 @@ export function filmGate(x) {
   if (!title) return { ok: false, why: "no headline", code: "insufficient_film_context", lane: "reject", filterTrace: trace("reject", "reject", ["no-headline"], "headline", false) };
   // Editorial scope (15 Dec 2026): reject TV-section feeds outright. Film/Awards section metadata
   // is a discovery hint only, never an editorial bypass; every story must pass the same film-news gate.
-  if (x.sec && (x.sec === "tv" || SEC_TV.test(String(x.f || "")))) {
+  if (x.sec === "tv" || SEC_TV.test(String(x.f || ""))) {
     return { ok: false, why: "irrelevant_tv_entertainment", code: "irrelevant_tv_entertainment", detail: "TV section is outside the Gazette scope", lane: "reject", filterTrace: trace("reject", "reject", ["tv-section"], "source.section", false) };
   }
+  if (isTvStory(title, original)) return { ok: false, why: "television and series are outside the Gazette scope", code: "irrelevant_tv_entertainment", detail: "TV/series story", lane: "reject", filterTrace: trace("reject", "reject", ["tv-story"], "headline", false) };
+  if (isGearSale(title + " " + original + " " + desc)) return { ok: false, why: "camera or gear shopping promotion", code: "irrelevant_promotion", detail: "gear sale", lane: "reject", filterTrace: trace("reject", "reject", ["gear-sale"], "headline", false) };
   // A section, category, search or tag page is no story (HanCinema "Korean Movies & Dramas", 12 Dec 2026)
   { const u = String(x.u || x.url || ""), gn = /(^|\.)news\.google\.com$/.test((() => { try { return new URL(u).hostname; } catch { return ""; } })());
     if (sectionTitle(original, x.s) || sectionTitle(title, x.s) || (u && !gn && /^https?:/i.test(u) && junkUrl(u))) return { ok: false, why: "not_article", code: "not_article", detail: "section, category or listing page", uncertain: false, lane: "reject", filterTrace: trace("reject", "reject", ["not_article"], sectionTitle(original, x.s) || sectionTitle(title, x.s) ? "headline" : "url.path", false) }; }
+  if (isTvStory(title, original)) return { ok: false, why: "television and series are outside the Gazette scope", code: "irrelevant_tv_entertainment", detail: "TV/series story", lane: "reject", filterTrace: trace("reject", "reject", ["tv-story"], "headline", false) };
+  if (isGearSale(title + " " + original + " " + desc)) return { ok: false, why: "camera or gear shopping promotion", code: "irrelevant_promotion", detail: "gear sale", lane: "reject", filterTrace: trace("reject", "reject", ["gear-sale"], "headline", false) };
   const v4 = filmNewsV4({ title, original, description: desc, leadText: x.contentSignals?.leadText || x.leadText || desc, contentSignals: x.contentSignals || {}, bodyText: x.contentSignals?.bodyText || "", url: x.u || x.url, sourceTier: x.trust || x.tier });
   const reject = (code, why, field = "headline", uncertain = false) => ({ ok: false, why: code, code, detail: why, uncertain, lane: "reject", filterTrace: trace("reject", "reject", [code], field, v4.shieldApplied, { grayZone: code === "insufficient_film_context", reason: why, uncertain }) });
   if (v4.hardReject) return reject(/listicle/.test(v4.why) ? "irrelevant_streaming_guide" : /dating|gossip/.test(v4.why) ? "irrelevant_personal" : "irrelevant_promotion", v4.why, v4.matchedField);
