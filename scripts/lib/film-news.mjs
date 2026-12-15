@@ -207,7 +207,7 @@ export function filmNewsCheck(x) {
   const festAward = has(FEST_AWARD, H);
   const ctx = filmWord || quoted || studio || has(GENRE, H);
   // Scripted TV without a film, festival or studio cue
-  const tvOnly = isTvStory(H);
+  const tvOnly = isTvStory(H, "", D);
 
   // 2. Obituaries: screen people are film culture; presenters, musicians and athletes are not Film News
   if (OBIT.test(H)) {
