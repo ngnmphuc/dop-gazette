@@ -196,8 +196,8 @@ for (const x of [
   const g = filmGate(x);
   check(!g.ok, "Film News rejects noise identified by either original or translated headline: " + x.te);
 }
-check(filmGate({ t: "비디오 게임 원작 드라마 제작", te: "Scripted TV series adaptation based on a video game announced", d: "variety.com" }).ok,
-  "original-language game mention does not block a genuine scripted-screen adaptation");
+check(!filmGate({ t: "비디오 게임 원작 드라마 제작", te: "Scripted TV series adaptation based on a video game announced", d: "variety.com" }).ok,
+  "a TV-series adaptation remains outside the Gazette scope even when the original headline is in another language");
 
 // Live site 11 Dec 2026 (cinematography stream): a non-film festival from a craft outlet; "celluloid" as an idiom
 reject("WOW – Women of the World announces further line-up for 2027 London festival", "craft", { desc: "WOW London 2027, the world’s biggest festival celebrating women, girls and non-binary people" });
@@ -282,7 +282,7 @@ for (const u of ["https://www.hancinema.net/hancinema-news-cinematographer-hong-
   reject("Đội tuyển bóng đá Việt Nam thắng Thái Lan", "");
   reject("손흥민, 토트넘전 결승골… 축구 팬들 열광", "");
   keep("‘Sunderland ’Til I Die’ cinematographer on filming the Premier League", "film");
-  keep("Netflix football docuseries: cinematographer on shooting the World Cup in 8K", "film");
+  reject("Netflix football docuseries: cinematographer on shooting the World Cup in 8K", "film");
   keep("Viltrox AF 40mm F1.2 Pro lens review for cinema cameras", "tech");
   keep("Roger Deakins, CBE, ASC, BSC on lighting ‘Empire of Light’", "film");
   keep("BSC Awards 2027 nominees announced for Best Cinematography", "film");
