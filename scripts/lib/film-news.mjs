@@ -49,16 +49,25 @@ const GENRE = /\b(drama|thriller|comedy|horror|romcom|rom-com|sci-fi|science fic
 const TV_WORD = /\b(?:tv|television|showrunners?|series review|series adaptation|sitcom|telenovela|docuseries|reality show|soap opera|broadcaster|ratings|nielsen|upfronts?|carriage|licen[cs]e fee|late[- ]night|talk show|pilot(?: episode| order| season)|miniseries|limited series|scripted series|streaming series|animated series|anime series|drama series|comedy series|network series|series order|series production|series finale|series premiere|series renewal|series renewed|series canceled|series cancelled|series greenlit|series cast|(?:first|second|third|fourth|fifth|\d+(?:st|nd|rd|th)?) season|season\s+\d+|episode(?:s)?\s+\d+|for the series|series of episodes|(?:hbo|max|itv|cbs|nbc|abc|fox|starz|hulu|peacock|paramount\+|disney\+|apple tv\+?|bbc iplayer|prime video|netflix)\s+(?:series|show|season|episode|original))\b|\b(?:bbc|itv) (?:chair|boss|director-general)\b/i;
 const TV_PLATFORM_CONTEXT = /\b(?:hbo|max|itv|cbs|nbc|abc|fox|starz|hulu|peacock|paramount\+|disney\+|apple tv\+?|bbc iplayer|prime video|netflix)\b[\s\S]{0,160}\b(?:series|show|season|episode|reboot|pilot|showrunner|docuseries)\b/i;
 export function isTvStory(title = "", translated = "", description = "") {
-  const headlines = [title, translated].filter(Boolean).join(" | ")
+  const cleanup = (value) => String(value || "")
     .replace(/\b(?:Australian )?Academy of Cinema and Television Arts\b/gi, " ");
-  const evidence = headlines + " | " + description;
-  // An explicitly theatrical franchise may be described as an animated "series" in a headline.
-  // A genuine TV cue elsewhere in the story still wins.
+  const headlines = [cleanup(title), cleanup(translated)].filter(Boolean).join(" | ");
+  const desc = cleanup(description);
   const franchiseLabel = /\b(?:animated series|film series)\b/i.test(headlines);
-  const theatricalFilm = /\b(?:the )?(?:film|movie|feature film)\b.{0,80}\b(?:hits? cinemas?|opens? in theaters?|theatrical release|film release)\b/i.test(description);
-  if (franchiseLabel && theatricalFilm && !/\b(?:tv|television|season|episode|showrunner|docuseries)\b/i.test(evidence)) return false;
+  const theatricalFilm = /\b(?:the )?(?:film|movie|feature film)\b.{0,80}\b(?:hits? cinemas?|opens? in theaters?|theatrical release|film release)\b/i.test(desc);
+  // A franchise article sometimes calls a feature film an animated "series".
+  // Keep it only when the article itself explicitly confirms a theatrical release.
+  const explicitTvDescription = /\b(?:tv|television)\s+(?:series|show|drama|production)\b|\b(?:series review|series adaptation|limited series|miniseries|docuseries|reality show)\b|\b(?:first|second|third|fourth|fifth|\d+(?:st|nd|rd|th)?)\s+season\b/i.test(desc);
+  if (franchiseLabel && theatricalFilm && !explicitTvDescription) return false;
   const platformPilot = /\bpilot\b.{0,70}\b(?:hbo|max|itv|cbs|nbc|abc|fox|starz|hulu|peacock|paramount\+|disney\+|apple tv\+?|bbc iplayer|prime video|netflix)\b/i.test(headlines);
-  return TV_WORD.test(headlines) || TV_WORD.test(description) || TV_PLATFORM_CONTEXT.test(evidence) || platformPilot;
+  // A TV platform must be tied to a TV-specific format in the headline or description.
+  // Do not reject a film article merely because the description says a crew works in both film and television,
+  // or calls a filmmaker the showrunner of an unrelated project.
+  return TV_WORD.test(headlines) ||
+    TV_PLATFORM_CONTEXT.test(headlines) ||
+    explicitTvDescription ||
+    TV_PLATFORM_CONTEXT.test(desc) ||
+    platformPilot;
 }
 // A film title in quotes (title case) or in capitals ("THE LAND OF NOD Teaser", as Fangoria and ScreenAnarchy write)
 const QUOTED_RE = /(?<![\p{L}\p{N}])[‘'“"]([^‘’'“”"]{2,70})[’'”"](?![\p{L}\p{N}])/gu;
