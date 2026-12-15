@@ -60,6 +60,7 @@
   "negativeUrlPath": "\\/(?:gaming|games|sports|music|lifestyle|shopping|deals|coupons|reality-tv|celebrity|gossip|horoscope)(?:\\/|$)",
   "positiveUrlPath": "\\/(?:cinematography|craft|artisans|camera|lighting|lenses|below-the-line)(?:\\/|$)",
   "craftSignalPatterns": [
+    "\\bDP\\s+(?!World\\b)[A-Z][A-Za-zÀ-ÖØ-öø-ÿ'’.-]+\\s+[A-Z][A-Za-zÀ-ÖØ-öø-ÿ'’.-]+\\b|\\b[A-Z][A-Za-zÀ-ÖØ-öø-ÿ'’.-]+(?:\\s+[A-Z][A-Za-zÀ-ÖØ-öø-ÿ'’.-]+){1,2}['’]s\\s+DP\\b",
     "\\bcinematograph\\w*|director of photography|\\bDoP\\b",
     "\\blight(?:ing|ed)?\\b|gaffer|key grip|electrics",
     "\\blens(?:es|ing)?\\b|anamorphic|focal length|optics",
