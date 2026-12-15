@@ -78,8 +78,7 @@
   "Oscar cinematography nominee",
   "IMAX cinematographer",
   "cinematographer camera lenses",
-  "cinematographer documentary interview",
-  "cinematographer series interview"
+  "cinematographer documentary interview"
  ],
  "native": [
   {
@@ -295,15 +294,6 @@
    "section": "film"
   },
   {
-   "id": "variety-tv",
-   "name": "Variety (TV)",
-   "outlet": "Variety",
-   "url": "https://variety.com/v/tv/feed/",
-   "type": "film",
-   "lang": "en",
-   "section": "tv"
-  },
-  {
    "id": "variety-awards",
    "name": "Variety (Awards)",
    "outlet": "Variety",
@@ -322,15 +312,6 @@
    "section": "film"
   },
   {
-   "id": "thr-tv",
-   "name": "The Hollywood Reporter (TV)",
-   "outlet": "The Hollywood Reporter",
-   "url": "https://www.hollywoodreporter.com/c/tv/feed/",
-   "type": "film",
-   "lang": "en",
-   "section": "tv"
-  },
-  {
    "id": "deadline-film",
    "name": "Deadline (Film)",
    "outlet": "Deadline",
@@ -338,15 +319,6 @@
    "type": "film",
    "lang": "en",
    "section": "film"
-  },
-  {
-   "id": "deadline-tv",
-   "name": "Deadline (TV)",
-   "outlet": "Deadline",
-   "url": "https://deadline.com/v/tv/feed/",
-   "type": "film",
-   "lang": "en",
-   "section": "tv"
   },
   {
    "id": "deadline-awards",
@@ -376,15 +348,6 @@
    "section": "film"
   },
   {
-   "id": "thewrap-tv",
-   "name": "TheWrap (TV)",
-   "outlet": "TheWrap",
-   "url": "https://www.thewrap.com/media-platforms/tv/feed/",
-   "type": "film",
-   "lang": "en",
-   "section": "tv"
-  },
-  {
    "id": "thewrap-awards",
    "name": "TheWrap (Awards)",
    "outlet": "TheWrap",
@@ -392,14 +355,6 @@
    "type": "film",
    "lang": "en",
    "section": "awards"
-  },
-  {
-   "id": "indiewire",
-   "section": "tv",
-   "name": "IndieWire",
-   "url": "https://www.indiewire.com/feed/",
-   "type": "film",
-   "lang": "en"
   },
   {
    "id": "variety-artisans",
@@ -690,30 +645,6 @@
    "id": "texas-observer",
    "name": "Texas Observer (film)",
    "url": "https://www.texasobserver.org/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "variety-asia",
-   "section": "tv",
-   "name": "Variety Asia",
-   "url": "https://variety.com/c/global/asia/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "thr-asia",
-   "section": "tv",
-   "name": "The Hollywood Reporter Asia",
-   "url": "https://www.hollywoodreporter.com/t/asia/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "variety-global",
-   "section": "tv",
-   "name": "Variety Global",
-   "url": "https://variety.com/c/global/feed/",
    "type": "film",
    "lang": "en"
   },
@@ -1582,7 +1513,15 @@
   "\"pre-production\" film (site:deadline.com OR site:variety.com OR site:hollywoodreporter.com OR site:screendaily.com OR site:indiewire.com OR site:thewrap.com OR site:cineuropa.org OR site:theplaylist.net)"
  ],
  "contentAware": {
-  "skipFetchDomains": ["nytimes.com","wsj.com","ft.com","theathletic.com","bloomberg.com","washingtonpost.com","economist.com"],
+  "skipFetchDomains": [
+   "nytimes.com",
+   "wsj.com",
+   "ft.com",
+   "theathletic.com",
+   "bloomberg.com",
+   "washingtonpost.com",
+   "economist.com"
+  ],
   "maxFetchesPerRun": 25,
   "concurrency": 4,
   "timeoutMs": 4000
