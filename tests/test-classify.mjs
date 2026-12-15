@@ -173,16 +173,18 @@ for (const [t, d] of [
   ["Amazon’s ‘Secret Level’ Video Game Anthology Sets Season 2 Episodes: ‘Slay the Spire,’ ‘Halo,’ ‘Warcraft,’ ‘Pong’ and More Adaptations", "variety.com"],
   ["‘Fallout’ Season 3 Teaser Debuts at Game Awards, Series to Return in Summer 2027", "variety.com"],
   ["‘The Rings of Power’ Renewed for Season 4 at Amazon Prime Video", "variety.com"],
-]) { const g = filmGate({ t, d }); check(!g.ok, `Film News v2 rejects irrelevant: "${t.slice(0, 64)}" (${g.why})`); }
+]) { const g = filmGate({ t, d }); check(!g.ok, `Film News v3 rejects irrelevant: "${t.slice(0, 64)}" (${g.why})`); }
 for (const [t, d] of [
   ["Angelos Frantzis starts shooting Xasteria, a biopic of Greek singer Nikos Xylouris", "cineuropa.org"],
   ["Inside the Score of 'Behemoth!' with Tony Gilroy, Henry Jackman, & Brandon Roberts", "youtube.com"],
-  ["‘South of Midnight’ Video Game TV Series Adaptation Set From Higher Ground", "variety.com"],
+
   ["Steven Spielberg to Direct 'Heart in Winter' From Paul Thomas Anderson", "hollywoodreporter.com"],
   ["‘The Odyssey’ Earns Record Breaking 19 Nominations To Lead Critics Choice Awards", "deadline.com"],
   ["‘Sunrise on the Reaping’ Executive Music Producer on Sound and Artists", "variety.com"],
   ["REPORT: Co-Production Fund @ the TFL Meeting Event 2026", "cineuropa.org"],
-]) { const g = filmGate({ t, d }); check(g.ok, `Film News v2 keeps relevant: "${t.slice(0, 64)}" (${g.why})`); }
+]) { const g = filmGate({ t, d }); check(g.ok, `Film News v3 keeps relevant: "${t.slice(0, 64)}" (${g.why})`); }
+check(!filmGate({ t: "‘South of Midnight’ Video Game TV Series Adaptation Set From Higher Ground", d: "variety.com" }).ok,
+  "a video-game adaptation announced as a TV series is excluded");
 // Description may disambiguate an interview, but never overrides a hard exclusion or rescues a generic headline alone.
 check(filmGate({ t: "Interview with Director Jane Doe", x: "A feature film production with cinematography and camera crew details.", d: "youtube.com" }).ok, "description supports a clearly identified film interview");
 check(!filmGate({ t: "Chelsea Handler shares personal life update", x: "A film, movie and cinema podcast description.", d: "youtube.com" }).ok, "description cannot override an unrelated headline");
