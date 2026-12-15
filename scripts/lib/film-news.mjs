@@ -7,8 +7,7 @@
 //   - editorial value: even when a film is mentioned, private life, gossip, fashion, promotions, predictions,
 //     streaming guides, unscripted TV, music and games stories stay out.
 // Order: hard exclusions first (no positive signal, outlet or craft shield can lift them; only the narrow exception
-// written next to a rule can), then obituaries, then the positive categories. Scripted TV is kept only for craft,
-// production and industry stories, not for release dates, trailers, casting or ratings.
+// written next to a rule can), then obituaries, then the positive categories. Television and series are outside the Gazette scope.
 // Reads the headline (and its English translation), with the stored description/lead as support only.
 
 import { SPORT_RE, SPORT_CJK, SCREEN_WORK, SPORT_DOM } from "./sport.mjs";
@@ -16,7 +15,7 @@ import { SPORT_RE, SPORT_CJK, SCREEN_WORK, SPORT_DOM } from "./sport.mjs";
 // Celebrity gossip outlets: no Film News value whatever the headline names (13 Dec 2026: Celebitchy)
 const GOSSIP_DOM = /(^|\.)(celebitchy\.com|tmz\.com|pagesix\.com|perezhilton\.com|justjared\.com|hollywoodlife\.com|radaronline\.com|okmagazine\.com|intouchweekly\.com|lifeandstylemag\.com|starcasm\.net|thesun\.co\.uk|dailymail\.co\.uk|the-sun\.com|celebuzz\.com|socialitelife\.com|dlisted\.com|laineygossip\.com|crazydaysandnights\.net|blind ?gossip\.com)$/i;
 
-export const FILM_NEWS_V = 2; // 2 (13 Dec 2026): shared sport detector (sport.mjs), football and sports outlets
+export const FILM_NEWS_V = 3; // 3 (15 Dec 2026): film and film awards only; all TV/series excluded
 
 export const KEEP_CODES = ["film_production", "filmmaker_news", "cinematographer_news", "industry_business", "festival_award", "film_culture", "film_criticism", "film_general"];
 export const DROP_CODES = ["irrelevant_personal", "irrelevant_gossip", "irrelevant_tv_entertainment", "irrelevant_music", "irrelevant_streaming_guide", "irrelevant_promotion", "irrelevant_prediction", "irrelevant_sport", "irrelevant_games", "irrelevant_politics", "irrelevant_database", "insufficient_film_context", "tabloid_personal_life"];
@@ -48,6 +47,7 @@ const FILM_WORD = /\b(films?|movies?|cinema\w*|motion pictures?|feature films?|(
 const STUDIO = /\b(A24|Neon(?! (?:sign|light))|Mubi|Searchlight|Focus Features|Blumhouse|Lionsgate|Warner Bros\.?(?! (?:TV|Television|Discovery Global))|Universal(?! (?:Music|Records|Parks|Orlando|Studios Hollywood|Basic Income))|Paramount(?!\+| Plus| Global)|Sony Pictures|TriStar|Columbia Pictures|Amazon MGM|MGM(?!\+)|Pixar|Lucasfilm|DreamWorks|Legendary|Annapurna|Magnolia|IFC Films|Janus|Kino Lorber|Sideshow|Utopia|Bleecker Street|Roadside Attractions|Oscilloscope|Film4|BBC Film|Pathé|Gaumont|StudioCanal|Wild Bunch|MK2|Toho|Shochiku|Toei|CJ ENM|Showbox|NEW|Lotte Entertainment|Fathom|Picturehouse)\b/;
 const GENRE = /\b(drama|thriller|comedy|horror|romcom|rom-com|sci-fi|science fiction|western|romance|satire|musical|animated|animation|action pic|heist|noir|coming-of-age|period piece|epic|indie|feature|sequel|prequel|remake|reboot|spinoff|spin-off|franchise)\b/i;
 const TV_WORD = /\b(series|seasons?(?: \d+)?|episodes?|(?:tv|comedy|drama|series|half-hour|hour-long) pilot|pilot (?:episode|order|season)|to direct (?:the )?pilot|showrunners?|miniseries|limited series|sitcom|tv|television|telenovela|k-?drama|c-?drama|anime series|docuseries|streaming series|network|hbo(?! films)|bbc(?! film)|itv|cbs|nbc|abc|fox|starz|hulu|peacock|paramount\+|disney\+|apple tv\+?|bbc iplayer|max original|prime video series|netflix series|nbc100|daytime|soap)\b/i;
+export function isTvStory(...titles) { return TV_WORD.test(titles.filter(Boolean).join(" | ")); }
 // A film title in quotes (title case) or in capitals ("THE LAND OF NOD Teaser", as Fangoria and ScreenAnarchy write)
 const QUOTED_RE = /(?<![\p{L}\p{N}])[‘'“"]([^‘’'“”"]{2,70})[’'”"](?![\p{L}\p{N}])/gu;
 const SPEECH_CODES = new Set(["irrelevant_gossip", "irrelevant_personal"]);
@@ -80,6 +80,7 @@ const EXCLUDE = [
   // A speculative question about a celebrity ("Did X get a nom because…?")
   ["irrelevant_gossip", /^did (?:the )?[\p{Lu}‘'“].{5,120}\?$/u, null],
   // Product and software updates belong to the gear and tech coverage, not Film News
+  ["irrelevant_promotion", /\b(?:mirrorless|cinema|digital|video|film|action) cameras?\b.{0,80}\b(?:on sale|sale for|price|priced at|discount|deal|save \$|\d+% off)\b|\b(?:camera|lens|monitor|recorder|gimbal|tripod|lighting kit)\b.{0,70}\b(?:on sale|sale for|price|priced at|discount|deal|save \$|\d+% off)\b/i, null],
   ["irrelevant_promotion", /\b(?:releases? version \d|version \d+(?:\.\d+)+|firmware|app update|winter release|software update|new update brings|point of sale|monitor setup|upgrades|support updates|(?:film|instant|digital|disposable|point-and-shoot) cameras? (?:prices?|sales|deals?)|for (?:hobby|amateur) photographers|photography (?:gear|tips)|obsbot|dji|gopro|insta360|ptz|webcams?|gimbals?|tripods?|headphones|earbuds|laptops?|smartphones?|essential gear|gear guide|buyer['’]?s guide|gift guide)\b/i, null],
   ["irrelevant_personal", /\b(dating|boyfriend|girlfriend|divorc\w*|break-?up|split(?:s)? from|engaged|engagement ring|honeymoon|pregnan\w*|baby bump|gives birth|welcomes? (?:a )?(?:baby|son|daughter)|nsfw|topless|nude|sex life|net worth|plastic surgery|weight loss|rehab|arrested|charged with|sexual assault|allegations?|lawsuit against (?:his|her)|restraining order|custody|feud|kardashians?|jenner|hospitali[sz]ed|diagnos\w*|surgery|cancer battle|health update|paparazzi|birthday post|morning ritual|exes|ex-wife|ex-husband|teen son|teen daughter|late (?:dad|mom|father|mother)|family photos?|steals the spotlight|luckiest guy|calls (?:himself|herself)|shack up|spotted|personal life|life update|crush(?:es)?|celebrity crushes|sexual fantas\w*|sex(?:ual)? (?:life|fantasy|fantasies)|hormones|menopause|drank (?:him|her|them|me) under the table)\b/i, null],
   ["irrelevant_gossip", /\b(slams|claps back|fires back|blasts|reacts? to|responds? to (?:backlash|criticism|rumou?rs|trolls|haters)|trolls?|viral|sparks? (?:outrage|debate|backlash)|disgusted|blowhard|apologetic|apologi[sz]es? (?:for|to)|rumou?rs?|fan theor\w*|heartfelt tribute|pens tribute|rare public appearance|fights back tears|tears up|jokes? (?:about|her|his|their|that|she|he|they)\b|social networks|weighs in|won'?t attend|will not attend|to skip|skips? .{0,30}premiere|not 100% sure|possible .{0,40}appearance|says (?:americans|people|fans|everyone|the world) (?:must|should|need)|should ["“]?move|get a second job|(?:americans|people|fans|everyone) should|financially struggling|admits? (?:she|he|they) (?:was|were|felt|had)|jealous|woke idiot|calls .{0,40}idiot|thinks .{0,40}worried|show secrets|nobu menu|first look at the ballroom|printable ballot|what to know about|everything we know|spoken openly about|about their faith|triggered police|attends? .{0,40}premiere|playing .{0,30}to relax|fans (?:baffled|react|slam|furious)|baffled|had everyone talking|hilarious|instagram|tiktok|social media post|selfie|thirst trap|stan twitter|hot take)\b/i, null],
@@ -185,7 +186,7 @@ export function filmNewsCheck(x) {
   const festAward = has(FEST_AWARD, H);
   const ctx = filmWord || quoted || studio || has(GENRE, H);
   // Scripted TV without a film, festival or studio cue
-  const tvOnly = has(TV_WORD, H) && !filmWord && !festAward && !studio;
+  const tvOnly = isTvStory(H);
 
   // 2. Obituaries: screen people are film culture; presenters, musicians and athletes are not Film News
   if (OBIT.test(H)) {
@@ -200,12 +201,8 @@ export function filmNewsCheck(x) {
   // Scripted TV development (an order, a development, an adaptation set up): production news
   const tvDev = /\b(series order|orders?|ordered|greenlit|green-?lights?|in development|in the works|to develop|developing|adaptation (?:set|in the works|in development)|series adaptation|lands? .{0,30}order|sets? up)\b/i;
   if (tvOnly) {
-    // Scripted TV: craft, production and industry stories only
-    if (has(CINE_CRAFT, H)) return out(true, "cinematographer_news", "series craft");
-    if (has(BUSINESS, H) && has(SCREEN_INDUSTRY, H) && !castingOnly && !has(/\b(premieres?|release date|returns?|renewed|cancell?ed|trailer|teaser)\b/i, H)) return out(true, "industry_business", "screen industry (TV)");
-    if (has(PROD_STRONG, H) || (has(tvDev, H) && !castingOnly)) return out(true, "film_production", "series production or development");
-    if (has(/\b(showrunners?|director|directors|directing|writer|screenwriter|creator|production designer|costume designer|editor|composer|vfx|visual effects)\b/i, H) && has(CRITICISM, H) && !castingOnly) return out(true, "filmmaker_news", "series craft interview");
-    return out(false, "irrelevant_tv_entertainment", castingOnly ? "TV casting" : "TV release, trailer, ratings or review");
+    // Editorial scope (15 Dec 2026): films and film awards only; all television and series coverage is excluded.
+    return out(false, "irrelevant_tv_entertainment", "television and series are outside the Gazette scope");
   }
   if (festAward || (has(AWARD_WORD, H) && (filmWord || has(BEST_CAT, H) || (quoted && has(/\b(nominations?|nominees?|wins?|won|winners?|prize|award)\b/i, H))))) return out(true, "festival_award", "festival or awards");
   const craftHits = new Set((H.match(new RegExp(CINE_CRAFT.source, "gi")) || []).map((w) => w.toLowerCase())).size + (/\b(virtual production|led volume|camera tracking)\b/i.test(H) ? 1 : 0);
