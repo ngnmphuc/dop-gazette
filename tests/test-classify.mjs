@@ -20,6 +20,11 @@ reject("Behind the Cover: Taylor Swift & THR's Women in Entertainment Issue | TH
 reject("Fields Studios Names Orbital Preferred Virtual Production Provider", "");
 reject("What's your north star film?", "craft");
 reject("What's your north star film?", "film");
+reject("Luke Donald and Shane Lowry set for DP World India Championship return", "film");
+reject("Why the DP is losing the public on impeachment", "film");
+reject("DP World weighs selling a stake in London Gateway to fund expansion: report", "film");
+reject("DP World port delays: hauliers wait up to 8 hours at UK ports", "film");
+
 reject("CVP Cine Broadcast – The Convergence: Free London Event on Cinema Cameras in Live Production", "tech");
 reject("Courteney Cox To Star In & Exec Produce Limited Series ‘Dorothea’ In The Works At Netflix", "film");
 reject("New Movies and Shows Streaming in December: What to Watch on Netflix, Prime Video, Disney+", "film");

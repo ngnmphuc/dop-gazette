@@ -396,7 +396,7 @@ function searchTasks() {
     state.cur.deep = fq.next;
     for (const film of fq.pick) {
       const label = "Film: " + film.t;
-      const q = '"' + film.t + '" (cinematographer OR cinematography OR "director of photography" OR DP' + film.dop.map((d) => ' OR "' + d + '"').join("") + ")";
+      const q = '"' + film.t + '" (cinematographer OR cinematography OR "director of photography"' + film.dop.map((d) => ' OR "' + d + '"').join("") + ")";
       tasks.push(T(label, () => gnews(q + " when:30d", { label, maxAge: 30 })));
     }
   }

@@ -28,7 +28,7 @@ export const FR = loadRules();
 // Từ khoá mạnh: thấy là gần như chắc chắn nói về quay phim / đạo diễn hình ảnh. Mọi danh sách đi qua fold() khi nạp.
 const STRONG_RAW = [
   "cinematograph", "director of photography", "directors of photography", "director-of-photography", "d.o.p", " dop ", " dop,", " dop:", "(dop)",
-  "camera operator", "director/dp", " dp on ", " dp of ", " the dp ", " dps ", "lensing", "lensed by", "shot by cinematographer",
+  "camera operator", "lensing", "lensed by", "shot by cinematographer",
   "american cinematographer", "british cinematographer", "camerimage", "team deakins",
   // Việt
   "dao dien hinh anh", "quay phim chinh", "nha quay phim", "quay phim xuat sac", "giai quay phim",
@@ -117,7 +117,7 @@ const PROD_CUE = /\b(film|movie|feature|series|season|documentary|director|shoot
 // Film and Digital Times, The Film Stage…). Needs a capitalised name of 2–4 words at the start.
 const NAME_ON = /^[\s'"‘“]*\p{Lu}[\p{L}'’.-]+(?: (?:\p{Lu}[\p{L}'’.-]+|de|da|van|von|der|del|le|la)){1,4}(?:,? (?:ASC|BSC|AFC|CSC|ACS|AIC|AEC|NSC|ISC|HKSC|FSF|DFF|BVK|SBC|ADF|AMC|PSC|SASC|NZCS|IMAGO))*,? (?:on|On|talks|Talks|discusses|Discusses|breaks down|Breaks Down) /u;
 // "'Paper Tiger' — Cinematographer Joaquín Baca-Asay" (American Cinematographer's video interviews)
-const FILM_DASH_DOP = /^\s*['‘"“].+['’"”]\s+[—–-]\s+(cinematographer|director of photography|dp)\b/i;
+const FILM_DASH_DOP = /^\s*['‘"“].+['’"”]\s+[—–-]\s+(cinematographer|director of photography|d\.?o\.?p\.?)\b/i;
 const NAME_SLASH = /^\p{Lu}[\p{L}'’.-]+(?: \p{Lu}[\p{L}'’.-]+){1,3}(?:,? [A-Z]{3,5})* \/ \S/u;
 // "Cinematographer Ben Davis Shoots 'Wild Horse Nine'", "Jeff Cronenweth Shoots ‘The Social Reckoning’" (The ASC's
 // and the trade papers' features on a shoot): behind the scenes (KIND_V 3)
@@ -151,11 +151,11 @@ export function kindOf(title, desc, media) {
   }
   if (NAME_ON.test(raw) || NAME_SLASH.test(raw) || FILM_DASH_DOP.test(raw)) return "Interview";
   // "Cinematographer X on ...", "DP X talks/breaks down ..." là dạng phỏng vấn.
-  if (/\b(cinematographer|cinematographers|dp|dop|director of photography)\b.{0,60}\b(on|talks|discusses|reveals|explains|breaks down|recalls|shares)\b/.test(t)) return "Interview";
+  if (/\b(cinematographer|cinematographers|dop|director of photography)\b.{0,60}\b(on|talks|discusses|reveals|explains|breaks down|recalls|shares)\b/.test(t)) return "Interview";
   // A cinematographer quoted in the headline ("…, directora de fotografía de 'X': "Había…"", "Le chef opérateur : « … »",
   // "X Cinematographer Says…"): an interview. Needs both the cinematographer and the quote or the speech verb, so a
   // news item that merely names a DoP stays News.
-  const dopWord = /\b(cinematographer|director of photography|dop|dp|directora? de fotografia|director de fotografia|diretora? de fotografia|direttore della fotografia|directeur de la photographie|chef operateur|kameramann|kamerafrau|operator obrazu|quay phim|dao dien hinh anh)\b/;
+  const dopWord = /\b(cinematographer|director of photography|dop|directora? de fotografia|director de fotografia|diretora? de fotografia|direttore della fotografia|directeur de la photographie|chef operateur|kameramann|kamerafrau|operator obrazu|quay phim|dao dien hinh anh)\b/;
   const quoted = /[:,]\s*["“«‘']\s*\S|^\s*["“«]/.test(String(title || "")) || /\b(says|said|tells|told|reveals|recalls|admits|promises|explains|dice|dijo|explica|cuenta|raconte|explique|erzahlt|racconta)\b/.test(t);
   if (dopWord.test(t) && quoted) return "Interview";
   // Mô tả hay nhắc giải thưởng, lịch chiếu một cách thoáng qua: chỉ dùng cho các dạng nội dung.
@@ -172,7 +172,7 @@ export function isPromo(title) {
 
 /** Podcast tự tìm thấy có đúng chủ đề quay phim không (theo tên). */
 export function isCinePodcast(name) {
-  const n = norm(name);
+  return /\bcinematograph(y|er|ers|er's)\b|director of photography|directors of photography|camera department|deakins|\bdop\b/.test(n);
   return /\bcinematograph(y|er|ers|er's)\b|director of photography|directors of photography|camera department|deakins|\bthe dp\b|\bdp podcast\b|\bdop\b/.test(n);
 }
 
@@ -382,7 +382,7 @@ export function isCineShow(name) {
 // cinematography (CINE_CTX). Matching is on whole words, case-insensitive, on the title + snippet (original and English).
 // Research topics are computed when the search index is built, not stored in data/feed, so changing them needs no
 // RULES bump and no clean-feed pass: the next index build relabels the whole archive.
-const CINE_CTX = /\b(cinematograph\w*|director of photography|DoPs?|DPs?|camera\w*|lens\w*|shot on|shooting|filmmak\w*|on set|gaffer|colou?rist|footage|frames? rate|image|visuals?|imax|steadicam|anamorphic)\b/i;
+const CINE_CTX = /\b(cinematograph\w*|director of photography|DoPs?|camera\w*|lens\w*|shot on|shooting|filmmak\w*|on set|gaffer|colou?rist|footage|frames? rate|image|visuals?|imax|steadicam|anamorphic)\b/i;
 const W = (s) => new RegExp("(?<![\\p{L}\\p{N}])(?:" + s + ")(?![\\p{L}\\p{N}])", "iu");
 export const RESEARCH_TOPICS = [
   ["camera", "Camera",
@@ -523,7 +523,7 @@ export function actorAward(...titles) {
 }
 // The profession word as the only cinematography evidence ("selected by cinematographers", "DP X attached"): the
 // headline and lede with the profession taken out carry no craft term, gear or cinematography phrase
-const PROFESSION = /\b(?:cinematographers?|directors? of photography|d\.?o\.?p\.?s?|dps?)\b|sinematografer|penata kamera|촬영감독(?:들)?|撮影監督|摄影指导|攝影指導/gi;
+const PROFESSION = /\b(?:cinematographers?|directors? of photography|d\.?o\.?p\.?s?)\b|sinematografer|penata kamera|촬영감독(?:들)?|撮影監督|摄影指导|攝影指導/gi;
 const VOTING_ROLE = /\b(?:selected|chosen|picked|voted|named)\s+(?:directly\s+)?by\s+(?:the\s+|korean\s+|fellow\s+)?(?:cinematographers|dops|directors of photography)\b|\bcinematographers'?\s*(?:pick|choice|vote|poll)\b|dipilih\s+(?:langsung\s+)?oleh\s+(?:para\s+)?sinematografer|pilihan\s+(?:para\s+)?sinematografer|촬영감독(?:들)?이\s*(?:뽑|선정|선택)/i;
 const ACTOR_WORD = /\b(?:actors?|actress(?:es)?|cast|stars?|starring|lead roles?|aktor|aktris|pemeran)\b|배우|演员|演員|俳優/i;
 export function professionOnly(title, lede = "") {
