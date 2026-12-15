@@ -300,7 +300,7 @@
     {
       "t": "'Pride and Prejudice' Showrunner on Courting Olivia Colman, Reinventing Austen and Jack Lowden's Influence on Darcy's Speech",
       "d": "thewrap.com",
-      "expect": "keep",
+      "expect": "drop",
       "src": "data/film 2026-12-06"
     },
     {
@@ -1442,7 +1442,7 @@
     {
       "t": "‘The Odyssey’ Earns Record Breaking 19 Nominations To Lead Critic Choice Awards; ‘East Of Eden’ And ‘The Diplomat’ Lead TV List",
       "d": "deadline.com",
-      "expect": "keep",
+      "expect": "drop",
       "src": "data/film 2026-12-04",
       "x": "Nominations for the 32nd Annual Critics Choice Awards saw a record breaking achievement for Christopher Nolan’s epic, The Odyssey which received 19 nominations, breaking Barbie’s score of 18 and domin"
     },
@@ -1536,7 +1536,7 @@
     {
       "t": "‘RRR,’ ‘Sam Bahadur’ and ‘Jana Nayagan’ on the Slate as India’s ZEE5 Strikes First European Pay-TV Platform Deal With Sky (EXCLUSIVE)",
       "d": "variety.com",
-      "expect": "keep",
+      "expect": "drop",
       "src": "data/film 2026-12-09",
       "x": "Indian streamer ZEE5 has gone live on Sky in the U.K., its first partnership with a pay-TV platform in Europe. From Wednesday, Sky customers can access a library of more than 125,000 hours of film, TV"
     },
