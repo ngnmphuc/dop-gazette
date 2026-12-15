@@ -889,7 +889,7 @@ for (const r of raws) {
   else ok = strong || tech || (names.length > 0 && r.via !== "itunes" && (hasFilm(text) || r.via === "yt")); // a watchlist DoP in a video title is enough
   // The cinematography gate (classify.mjs screen()): hard headline patterns, social prompts and source-tier strictness
   let screenWhy = "";
-  if (ok) { const g = screen({ title: r.title, desc: r.desc || "", trust: r.trust || "", names, dom: r.dom || "" }); if (!g.ok) { ok = false; screenWhy = g.why || "cinematography-screen"; } }
+  if (ok) { const g = screen({ title: r.title, desc: r.desc || "", titleEn: r.te || "", trust: r.trust || "", names, dom: r.dom || "", feed: r.feed || "", sec: r.sec || "", url: r.url || "" }); if (!g.ok) { ok = false; screenWhy = g.why || "cinematography-screen"; } }
   if (ok && pressGate.filterTrace?.matchedRules?.includes("actor-only-award-selection")) ok = false;
   // Politics, casting, streaming lists, film music, celebrity features (filter-rules scope "cinematography"):
   // never in the cinematography stream unless the headline names a watchlist DoP or a cinematography term
