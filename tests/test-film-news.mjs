@@ -89,8 +89,22 @@ for (const [t, d] of [
   ["David Harbour On Reuniting With Kristen Bell In ‘Violent Night 2’ After They Were “Broadway Kids Together”", "deadline.com"],
   ["The first Spaceballs sequel trailer parodies Dune and Avatar : ‘We could win an award with this one’", "ew.com"],
   ["The region heads to Sundance 2027 with Marta Popivoda’s new film. Here’s everything you need to know", "vogue.rs"],
-  ["Netflix Orders Football Docuseries From ‘Welcome to Wrexham’ Producers", "deadline.com"],
+
   ["PARANORMAL ACTIVITY On Broadway Scared Me In A Way The Film Could Not", "fangoria.com"],
 ]) { const g = run({ t, d }); check(g.ok, `audit 13 Dec: kept "${t.slice(0, 60)}" (${g.why})`); }
+for (const [t, d] of [
+  ["BBC Chair Says “We Should Talk To Public More About How We Spend Our Money” As Funding Debate Rages", "deadline.com"],
+  ["L.A. Lakers Face TV Crisis As Charter’s Spectrum SportsNet Halts $200M Annual Rights Payments", "deadline.com"],
+  ["Canon EOS R50 V Mirrorless Camera on sale for $469 USD", "newsshooter.com"],
+  ["Netflix Orders Football Docuseries From ‘Welcome to Wrexham’ Producers", "deadline.com"],
+]) {
+  const g = run({ t, d });
+  check(!g.ok, \`scope regression: out "\${t.slice(0, 62)}" (\${g.why})\`);
+}
+check(run({
+  t: "‘Sonic The Hedgehog 4’ Trailer: Jim Carrey, Ben Schwartz & Kristen Bell Return To Animated Series",
+  x: "Paramount has dropped the first trailer for Sonic the Hedgehog 4. The film hits cinemas on March 19, 2027."
+}).ok, "an animated film franchise is not mistaken for a TV series when its theatrical release is explicit");
+
 console.log(`Film News test: ${pass + fail} checks, ${pass} passed, ${fail} failed · ${F.synthetic.length} synthetic + ${F.real.length} real headlines (${ok} right, ${misses.length} misses)`);
 process.exit(fail ? 1 : 0);

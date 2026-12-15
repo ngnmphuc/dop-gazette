@@ -86,6 +86,34 @@ check(M[0].clv === 2 && M[1].clv === 2, "duplicate clusters are explicitly versi
   check(separate.every((x) => !x.cl), "same film title does not merge an interview, an awards story and different reviews");
 }
 {
+  // One Cineplay story served under five locale URLs: it must appear once, not once per translation.
+  const localized = [
+    st("fdune00001", "‘Dune: Part Three’ Brings Together a Hollywood Dream Team", "씨네플레이", "cineplay.co.kr", {
+      te: "‘Dune: Part Three’ Brings Together a Hollywood Dream Team, From Hans Zimmer to the ‘La La Land’ Cinematographer",
+      u: "https://www.cineplay.co.kr/en-us/articles/31329", p: "2026-12-15T04:08:00Z", at: "2026-12-15T04:28:06Z"
+    }),
+    st("fdune00002", "‘듄: 파트 3’, 한스 짐머부터 ‘라라랜드’ 촬영감독까지 할리우드 드림팀 총집결", "씨네플레이", "cineplay.co.kr", {
+      te: "‘Dune: Part 3’ brings together the Hollywood dream team, from Hans Zimmer to the cinematographer of ‘La La Land’",
+      u: "https://www.cineplay.co.kr/ko-kr/articles/31329", p: "2026-12-15T04:08:00Z", at: "2026-12-15T05:32:10Z"
+    }),
+    st("fdune00003", "『デューン 砂の惑星PART3』、ハンス・ジマーから『ラ・ラ・ランド』撮影監督まで", "씨네플레이", "cineplay.co.kr", {
+      te: "‘Dune Part 3’ brings together a Hollywood dream team from Hans Zimmer to the cinematographer of ‘La La Land’",
+      u: "https://www.cineplay.co.kr/ja-jp/articles/31329", p: "2026-12-15T04:08:00Z", at: "2026-12-15T06:02:12Z"
+    }),
+    st("fdune00004", "« Dune : troisième partie » : de Hans Zimmer au directeur de la photographie", "씨네플레이", "cineplay.co.kr", {
+      te: "“Dune: Part Three”: from Hans Zimmer to the director of photography of “La La Land”",
+      u: "https://www.cineplay.co.kr/fr-fr/articles/31329", p: "2026-12-15T04:08:00Z", at: "2026-12-15T07:32:10Z"
+    }),
+    st("fdune00005", "‘Dune: Part Three’ quy tụ đội ngũ trong mơ của Hollywood", "씨네플레이", "cineplay.co.kr", {
+      te: "‘Dune: Part Three’ brings together Hollywood's dream team, from Hans Zimmer to the director of photography of 'La La Land'",
+      u: "https://www.cineplay.co.kr/vi-vn/articles/31329", p: "2026-12-15T04:08:00Z", at: "2026-12-15T07:02:12Z"
+    })
+  ];
+  clusterStories(localized, Date.parse("2026-12-15T08:00:00Z"));
+  check(localized.every((x) => x.cl === localized[0].cl) && localized.filter((x) => x.cr === 1).length === 1,
+    "one multilingual article published at locale-specific URLs has a single cluster representative");
+}
+{
   const sameTitle = [
     st("f0000000d21", "Ari Wegner to Shoot New Jane Campion Film", "Variety", "variety.com"),
     st("f0000000d22", "Ari Wegner to Shoot New Jane Campion Film", "Screen Daily", "screendaily.com"),

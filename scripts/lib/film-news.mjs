@@ -47,9 +47,15 @@ const FILM_WORD = /\b(films?|movies?|cinema\w*|motion pictures?|feature films?|(
 const STUDIO = /\b(A24|Neon(?! (?:sign|light))|Mubi|Searchlight|Focus Features|Blumhouse|Lionsgate|Warner Bros\.?(?! (?:TV|Television|Discovery Global))|Universal(?! (?:Music|Records|Parks|Orlando|Studios Hollywood|Basic Income))|Paramount(?!\+| Plus| Global)|Sony Pictures|TriStar|Columbia Pictures|Amazon MGM|MGM(?!\+)|Pixar|Lucasfilm|DreamWorks|Legendary|Annapurna|Magnolia|IFC Films|Janus|Kino Lorber|Sideshow|Utopia|Bleecker Street|Roadside Attractions|Oscilloscope|Film4|BBC Film|Pathé|Gaumont|StudioCanal|Wild Bunch|MK2|Toho|Shochiku|Toei|CJ ENM|Showbox|NEW|Lotte Entertainment|Fathom|Picturehouse)\b/;
 const GENRE = /\b(drama|thriller|comedy|horror|romcom|rom-com|sci-fi|science fiction|western|romance|satire|musical|animated|animation|action pic|heist|noir|coming-of-age|period piece|epic|indie|feature|sequel|prequel|remake|reboot|spinoff|spin-off|franchise)\b/i;
 const TV_WORD = /\b(?:tv|television|showrunners?|sitcom|telenovela|docuseries|reality show|soap opera|broadcaster|ratings|nielsen|upfronts?|carriage|licen[cs]e fee|late[- ]night|talk show|pilot(?: episode| order| season)?|miniseries|limited series|scripted series|streaming series|animated series|anime series|drama series|comedy series|network series|series order|series production|series finale|series premiere|series renewal|series renewed|series canceled|series cancelled|series greenlit|series cast|season\s+\d+|episode(?:s)?\s+\d+|for the series|series of episodes|(?:hbo|max|itv|cbs|nbc|abc|fox|starz|hulu|peacock|paramount\+|disney\+|apple tv\+?|bbc iplayer|prime video|netflix)\s+(?:series|show|season|episode|original))\b|\b(?:bbc|itv) (?:chair|boss|director-general)\b/i;
-export function isTvStory(...titles) {
-  const text = titles.filter(Boolean).join(" | ").replace(/\\b(?:Australian )?Academy of Cinema and Television Arts\\b/gi, " ");
-  return TV_WORD.test(text);
+export function isTvStory(title = "", translated = "", description = "") {
+  const headlines = [title, translated].filter(Boolean).join(" | ")
+    .replace(/\b(?:Australian )?Academy of Cinema and Television Arts\b/gi, " ");
+  if (!TV_WORD.test(headlines)) return false;
+  // A film franchise can occasionally be called an "animated series". Keep it only when the lead
+  // explicitly confirms a theatrical feature release; this does not rescue actual TV seasons/episodes.
+  const franchiseLabel = /\b(?:animated series|film series)\b/i.test(headlines);
+  const theatricalFilm = /\b(?:the )?(?:film|movie|feature film)\b.{0,80}\b(?:hits? cinemas?|opens? in theaters?|theatrical release|film release)\b/i.test(description);
+  return !(franchiseLabel && theatricalFilm);
 }
 // A film title in quotes (title case) or in capitals ("THE LAND OF NOD Teaser", as Fangoria and ScreenAnarchy write)
 const QUOTED_RE = /(?<![\p{L}\p{N}])[‘'“"]([^‘’'“”"]{2,70})[’'”"](?![\p{L}\p{N}])/gu;

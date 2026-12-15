@@ -79,7 +79,7 @@ function signature(x) {
   const talkCue = /\b(interview|in conversation|talks?|panel|masterclass|screening|festival|Q\s*&\s*A)\b|訪談|對談|座談|대담|인터뷰/iu.test(raw+" "+leadText);
   const cityText = raw+" "+leadText;
   const city = (TALK_CITIES.find((c) => c.re.test(cityText)) || {}).id || "";
-  return { q, words, ev, ents, personIds, awardBodies, awardSubtype: subtype, awardYear, cj, gear, media: x.m || "", url: normalizeCanonicalUrl(x.u || "") || x.u || "", source: x.s || "", title: x.t || "",
+  return { q, words, ev, ents, personIds, awardBodies, awardSubtype: subtype, awardYear, cj, gear, media: x.m || "", url: canonicalStoryUrl(x.u || ""), source: x.s || "", title: x.t || "",
     leadText, shingles, leadQuotes, citedOutlets, outboundUrls, canonicalDoP, canonicalDirector, canonicalFilm, talkCue, city };
 }
 const GEAR_ACTION = /\b(firmware|firmware update|software update|support(?:s|ed)?|release[sd]?|launch(?:es|ed)?|announc(?:e|es|ed|ement)|adds? support)\b/i;
@@ -127,9 +127,21 @@ function overlap(a, b) {
   return { shared, jaccard: union.size ? shared.length / union.size : 0 };
 }
 function outletKey(value) { return normalizeEntityName(String(value||"").replace(/^https?:\/\//,"").replace(/^www\./,"").split("/")[0].replace(/\.com$|\.org$|\.net$|\.tw$/,"")); }
+function canonicalStoryUrl(raw) {
+  const normalized = normalizeCanonicalUrl(raw);
+  if (!normalized) return "";
+  try {
+    const u = new URL(normalized);
+    // Localised copies of the same publisher article: /en-us/articles/31329,
+    // /fr-fr/articles/31329, /ko-kr/articles/31329 all identify one story.
+    u.pathname = u.pathname.replace(/^\/[a-z]{2}(?:-[a-z]{2})?\/(?=(?:articles?|stories?|posts?|news)\/)/i, "/");
+    return u.toString().replace(/\/$/, "");
+  } catch { return normalized; }
+}
 function contentMatch(a,b) {
   // Preserve V4's cross-award safety guard before any content-level merge path.
   if (a.awardBodies.size && b.awardBodies.size && ![...a.awardBodies].some(id=>b.awardBodies.has(id))) return "";
+  if (a.url && b.url && a.url === b.url) return "same_canonical_url";
   if (a.url && b.outboundUrls.includes(a.url)) return "outbound_link_citation";
   if (b.url && a.outboundUrls.includes(b.url)) return "outbound_link_citation";
   const sameDop = !!a.canonicalDoP && a.canonicalDoP === b.canonicalDoP;

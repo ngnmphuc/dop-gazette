@@ -536,7 +536,7 @@ export function screen(story) {
   const core = CORE_TERM.test(title);
   // Gazette scope: Film / Cinema and Film Awards only. Dedicated TV feeds and any series/television headline
   // are rejected before trusted-source or cinematography-craft exceptions can run.
-  if (story.sec === "tv" || SEC_TV.test(String(story.feed || "")) || isTvStory(title, story.titleEn || "")) {
+  if (story.sec === "tv" || SEC_TV.test(String(story.feed || "")) || isTvStory(title, story.titleEn || "", lede)) {
     return { ok: false, why: "television and series are outside the Gazette scope", code: "irrelevant_tv_entertainment" };
   }
   if (isGearSale(title + " " + lede)) return { ok: false, why: "camera or gear shopping promotion", code: "irrelevant_promotion" };
@@ -674,7 +674,7 @@ export function filmGate(x) {
   if (x.sec === "tv" || SEC_TV.test(String(x.f || ""))) {
     return { ok: false, why: "irrelevant_tv_entertainment", code: "irrelevant_tv_entertainment", detail: "TV section is outside the Gazette scope", lane: "reject", filterTrace: trace("reject", "reject", ["tv-section"], "source.section", false) };
   }
-  if (isTvStory(title, original)) return { ok: false, why: "television and series are outside the Gazette scope", code: "irrelevant_tv_entertainment", detail: "TV/series story", lane: "reject", filterTrace: trace("reject", "reject", ["tv-story"], "headline", false) };
+  if (isTvStory(title, original, desc)) return { ok: false, why: "television and series are outside the Gazette scope", code: "irrelevant_tv_entertainment", detail: "TV/series story", lane: "reject", filterTrace: trace("reject", "reject", ["tv-story"], "headline", false) };
   if (isGearSale(title + " " + original + " " + desc)) return { ok: false, why: "camera or gear shopping promotion", code: "irrelevant_promotion", detail: "gear sale", lane: "reject", filterTrace: trace("reject", "reject", ["gear-sale"], "headline", false) };
   // A section, category, search or tag page is no story (HanCinema "Korean Movies & Dramas", 12 Dec 2026)
   { const u = String(x.u || x.url || ""), gn = /(^|\.)news\.google\.com$/.test((() => { try { return new URL(u).hostname; } catch { return ""; } })());

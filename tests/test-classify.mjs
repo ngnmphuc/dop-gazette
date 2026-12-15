@@ -295,16 +295,20 @@ for (const u of ["https://www.hancinema.net/hancinema-news-cinematographer-hong-
   keep("Erik Messerschmidt on The Further Mis-Adventures of Cliff Booth", "", { names: ["Erik Messerschmidt"] });
   keep("Josée Deshaies to receive 2027 Robby Müller Award", "", { names: ["Josée Deshaies"] });
 }
-{ // 13 Dec 2026: Film/Awards sections unfiltered; TV and mixed sections keep scripted series only
-  check(filmGate({ t: "The 3 Best Movies to Watch on Hulu This Week", d: "thewrap.com", f: "thewrap-movies", sec: 1 }).ok, "film section: taken whole");
-  check(filmGate({ t: "TPEC Changes Name, Extends Membership Beyond TV Publicity", d: "variety.com", f: "variety-awards", sec: 1 }).ok, "awards section: taken whole");
-  check(!filmGate({ t: "‘SNL’ Pays Tribute To Stephen DeMaria, Show’s 50-Year Carpenter & Foreman", d: "deadline.com", f: "deadline-tv", sec: 1 }).ok, "TV section (stored as sec 1): SNL out");
-  check(!filmGate({ t: "BBC Boss “Desperate” For Clarity On Funding As He Rues Chaos Over UK Broadcaster’s Future", d: "deadline.com", f: "deadline-tv", sec: "tv" }).ok, "TV section: broadcaster business out");
-  check(!filmGate({ t: "Where to Stream UFC 335: Oliveira vs. Lopes", d: "hollywoodreporter.com", f: "thr-tv", sec: "tv" }).ok, "TV section: sport stream out");
-  check(!filmGate({ t: "Jamie Newton, Former ‘Survivor’ Player, Dies at 45", d: "hollywoodreporter.com", f: "thr-tv", sec: "tv" }).ok, "TV section: reality show out");
-  check(!filmGate({ t: "Lego’s Parent Company Acquires Theme Park Group Merlin Entertainments", d: "variety.com", f: "variety-global", sec: "tv" }).ok, "mixed section: non-screen business out");
-  check(filmGate({ t: "‘The Perfect Couple’ Season 2 Nixed at Netflix", d: "thewrap.com", f: "thewrap-tv", sec: "tv" }).ok, "TV section: scripted series cancellation kept");
-  check(filmGate({ t: "‘Cable Guy’ Pilot With Jake Johnson Not Moving Forward at Hulu", d: "variety.com", f: "variety-tv", sec: "tv" }).ok, "TV section: scripted pilot kept");
+{ // 15 Dec 2026: Film/Awards section metadata is a discovery hint, never a filter bypass; TV is out
+  check(!filmGate({ t: "The 3 Best Movies to Watch on Hulu This Week", d: "thewrap.com", f: "thewrap-movies", sec: 1 }).ok, "film section cannot bypass the streaming-guide exclusion");
+  check(!filmGate({ t: "TPEC Changes Name, Extends Membership Beyond TV Publicity", d: "variety.com", f: "variety-awards", sec: 1 }).ok, "awards section cannot bypass the Film/Awards editorial gate");
+  check(filmGate({ t: "‘Dune: Part Three’ Cinematographer Linus Sandgren on Shooting With Different Formats", d: "hollywoodreporter.com", f: "thr-film", sec: 1 }).ok, "genuine film craft story remains in a Film section");
+  check(filmGate({ t: "Hong Kyung-pyo Wins Best Cinematography at the 2026 Grimae Awards", d: "hancinema.net", f: "hancinema-awards", sec: 1 }).ok, "genuine film cinematography award remains in an Awards section");
+  check(!filmGate({ t: "‘SNL’ Pays Tribute To Stephen DeMaria, Show’s 50-Year Carpenter & Foreman", d: "deadline.com", f: "deadline-tv", sec: 1 }).ok, "TV story is out even if section metadata is ambiguous");
+  check(!filmGate({ t: "BBC Chair Says “We Should Talk To Public More About How We Spend Our Money” As Funding Debate Rages", d: "deadline.com", f: "deadline-tv", sec: "tv" }).ok, "BBC funding and TV broadcaster business is out");
+  check(!filmGate({ t: "L.A. Lakers Face TV Crisis As Charter’s Spectrum SportsNet Halts $200M Annual Rights Payments", d: "deadline.com", f: "deadline-tv", sec: "tv" }).ok, "sports rights and TV crisis story is out");
+  check(!filmGate({ t: "Where to Stream UFC 335: Oliveira vs. Lopes", d: "hollywoodreporter.com", f: "thr-tv", sec: "tv" }).ok, "sports streaming story is out");
+  check(!filmGate({ t: "Jamie Newton, Former ‘Survivor’ Player, Dies at 45", d: "hollywoodreporter.com", f: "thr-tv", sec: "tv" }).ok, "reality TV story is out");
+  check(!filmGate({ t: "Lego’s Parent Company Acquires Theme Park Group Merlin Entertainments", d: "variety.com", f: "variety-global", sec: "tv" }).ok, "non-film business story is out");
+  check(!filmGate({ t: "‘The Perfect Couple’ Season 2 Nixed at Netflix", d: "thewrap.com", f: "thewrap-tv", sec: "tv" }).ok, "scripted TV cancellation is out");
+  check(!filmGate({ t: "‘Cable Guy’ Pilot With Jake Johnson Not Moving Forward at Hulu", d: "variety.com", f: "variety-tv", sec: "tv" }).ok, "TV pilot news is out");
+  check(!filmGate({ t: "Canon EOS R50 V Mirrorless Camera on sale for $469 USD", d: "newsshooter.com", f: "newsshooter", sec: 1 }).ok, "camera shopping promotion is out of Film News");
   check(!screenStored({ t: "83488_Ceilândia Esporte Clube vs San Salvador BSC", s: "懂球帝", d: "m.dongqiudi.com", f: "Awards: BSC Awards", v: "gnews" }).ok, "sport: club fixture with BSC out of the cinematography lane");
 }
 console.log(fail ? `Classify: ${fail} of ${n} failures` : `Classify: all ${n} passed`);
