@@ -240,7 +240,7 @@ export function sectionTitle(title, src) {
   // "Korean Movies & Dramas - HanCinema", "HanCinema | Korean Movies"
   if (src) { const sn = norm(src); t = t.split(/\s+[-–—|:·]\s+/).filter((p) => norm(p) !== sn).join(" - "); }
   t = t.replace(/\s+[-–—|]\s+[^-–—|]{2,40}$/, (m) => (SECTION_TITLE.test(t.replace(m, "")) ? "" : m)).trim();
-  const genericSection = /^(?:(?:korean|japanese|chinese|asian|latest|new|all)\\s+)?(?:movies?|films?|dramas?|series|tv|television)(?:\\s*(?:&|and|\\+)\\s*(?:movies?|films?|dramas?|series|tv|television))?(?:\\s+(?:news|latest|archive|archives|list|database|guide))?$|^(?:film|movie|drama|entertainment)\\s+news$|^(?:latest|all|browse|upcoming|popular|trending)\\s+(?:movies?|films?|dramas?)$|^korean movies?\\s*(?:&|and)\\s*dramas?$|^korean (?:movies?|dramas?)$/i.test(t);
+  const genericSection = /^(?:(?:korean|japanese|chinese|asian|latest|new|all)\s+)?(?:movies?|films?|dramas?|series|tv|television)(?:\s*(?:&|and|\+)\s*(?:movies?|films?|dramas?|series|tv|television))?(?:\s+(?:news|latest|archive|archives|list|database|guide))?$|^(?:film|movie|drama|entertainment)\s+news$|^(?:latest|all|browse|upcoming|popular|trending)\s+(?:movies?|films?|dramas?)$|^korean movies?\s*(?:&|and)\s*dramas?$|^korean (?:movies?|dramas?)$/i.test(t);
   return t.length > 0 && t.length <= 60 && (SECTION_TITLE.test(t) || SECTION_OTHER.test(t) || genericSection);
 }
 export function junkTitle(title, src) {
@@ -348,8 +348,8 @@ export function isDeal(title) {
 /** Camera/gear sale ads are not film or cinematography editorial stories. */
 export function isGearSale(text) {
   const t = String(text || "");
-  const product = /\\b(?:camera|cameras|mirrorless|cinema camera|video camera|lens|lenses|monitor|recorder|gimbal|tripod|lighting kit|camera body)\\b/i.test(t);
-  const sale = /\\b(?:on sale|sale for|price(?:d)? at|retail(?:s|ing)? for|discount|deal|price drop|save \\$|\\d+% off)\\b|\\$\\s?\\d[\\d,.]*/i.test(t);
+  const product = /\b(?:camera|cameras|mirrorless|cinema camera|video camera|lens|lenses|monitor|recorder|gimbal|tripod|lighting kit|camera body)\b/i.test(t);
+  const sale = /\b(?:on sale|sale for|price(?:d)? at|retail(?:s|ing)? for|discount|deal|price drop|save \$|\d+% off)\b|\$\s?\d[\d,.]*/i.test(t);
   return product && sale;
 }
 
@@ -679,8 +679,6 @@ export function filmGate(x) {
   // A section, category, search or tag page is no story (HanCinema "Korean Movies & Dramas", 12 Dec 2026)
   { const u = String(x.u || x.url || ""), gn = /(^|\.)news\.google\.com$/.test((() => { try { return new URL(u).hostname; } catch { return ""; } })());
     if (sectionTitle(original, x.s) || sectionTitle(title, x.s) || (u && !gn && /^https?:/i.test(u) && junkUrl(u))) return { ok: false, why: "not_article", code: "not_article", detail: "section, category or listing page", uncertain: false, lane: "reject", filterTrace: trace("reject", "reject", ["not_article"], sectionTitle(original, x.s) || sectionTitle(title, x.s) ? "headline" : "url.path", false) }; }
-  if (isTvStory(title, original)) return { ok: false, why: "television and series are outside the Gazette scope", code: "irrelevant_tv_entertainment", detail: "TV/series story", lane: "reject", filterTrace: trace("reject", "reject", ["tv-story"], "headline", false) };
-  if (isGearSale(title + " " + original + " " + desc)) return { ok: false, why: "camera or gear shopping promotion", code: "irrelevant_promotion", detail: "gear sale", lane: "reject", filterTrace: trace("reject", "reject", ["gear-sale"], "headline", false) };
   const v4 = filmNewsV4({ title, original, description: desc, leadText: x.contentSignals?.leadText || x.leadText || desc, contentSignals: x.contentSignals || {}, bodyText: x.contentSignals?.bodyText || "", url: x.u || x.url, sourceTier: x.trust || x.tier });
   const reject = (code, why, field = "headline", uncertain = false) => ({ ok: false, why: code, code, detail: why, uncertain, lane: "reject", filterTrace: trace("reject", "reject", [code], field, v4.shieldApplied, { grayZone: code === "insufficient_film_context", reason: why, uncertain }) });
   if (v4.hardReject) return reject(/listicle/.test(v4.why) ? "irrelevant_streaming_guide" : /dating|gossip/.test(v4.why) ? "irrelevant_personal" : "irrelevant_promotion", v4.why, v4.matchedField);
