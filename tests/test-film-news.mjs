@@ -99,7 +99,7 @@ for (const [t, d] of [
   ["Netflix Orders Football Docuseries From ‘Welcome to Wrexham’ Producers", "deadline.com"],
 ]) {
   const g = run({ t, d });
-  check(!g.ok, \`scope regression: out "\${t.slice(0, 62)}" (\${g.why})\`);
+  check(!g.ok, `scope regression: out "${t.slice(0, 62)}" (${g.why})`);
 }
 check(run({
   t: "‘Sonic The Hedgehog 4’ Trailer: Jim Carrey, Ben Schwartz & Kristen Bell Return To Animated Series",
