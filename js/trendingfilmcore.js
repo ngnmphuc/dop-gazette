@@ -5,7 +5,7 @@ function filmIdentityKey(f, normalize) {
 }
 function findSameFilm(films, candidate, normalize) {
   var pageKey = function (value) {
-    return normalize(String(value || "").replace(/_/g, " ").replace(/\\s+/g, " ").trim());
+    return normalize(String(value || "").replace(/_/g, " ").replace(/\s+/g, " ").trim());
   };
   var targetPage = pageKey(candidate && candidate.wp);
   var targetNames = [candidate && candidate.t, candidate && candidate.o]
