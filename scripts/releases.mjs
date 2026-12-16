@@ -26,14 +26,17 @@ const ROOT = path.resolve(opt("--root") || path.join(path.dirname(fileURLToPath(
 const NOW = opt("--now") ? Date.parse(opt("--now")) : Date.now();
 const OUT = path.join(ROOT, "data/releases.json"), CACHE = path.join(ROOT, "data/releases-cache.json");
 const UA = "DoPGazette/1.0 (https://github.com/ngnmphuc/dop-gazette; release calendar)";
+const BROWSER_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36";
 const WTS = process.env.RELEASES_WTS || "https://whentostream.com";
 const BR = process.env.RELEASES_BLURAY || "https://www.blu-ray.com";
 const DRR = process.env.RELEASES_DRR || "https://www.dvdsreleasedates.com";
 const DAY = 86400000, STALE_H = 12, DETAIL_MAX = 60, DETAIL_AGE = 5 * DAY;
 const rd = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return d; } };
 const prev = rd(OUT, null);
-const V = 4; // bumped when the output changes: an older file is rebuilt at once
-if (argv.includes("--if-stale") && prev && prev.v === V && NOW - Date.parse(prev.updatedAt || 0) < STALE_H * 3600000) {
+const V = 4;
+const drrFailedPrev = !prev?.src?.dvdsreleasedates?.ok;
+const staleLimitMs = (drrFailedPrev ? 1 : STALE_H) * 3600000;
+if (argv.includes("--if-stale") && prev && prev.v === V && NOW - Date.parse(prev.updatedAt || 0) < staleLimitMs) {
   console.log("Releases: fresh (" + prev.updatedAt + "), skipped");
   process.exit(0);
 }
@@ -41,11 +44,18 @@ const cache = rd(CACHE, { v: 1, wts: {}, drr: {} });
 cache.wts = cache.wts || {};
 cache.drr = cache.drr || {};
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-async function get(url, json) {
-  const r = await fetch(url, { headers: { "User-Agent": UA, Accept: json ? "application/json" : "text/html" }, signal: AbortSignal.timeout(25000) });
+async function get(url, json, browser = false) {
+  const headers = browser
+    ? {
+        "User-Agent": BROWSER_UA,
+        Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.9",
+      }
+    : { "User-Agent": UA, Accept: json ? "application/json" : "text/html" };
+  const r = await fetch(url, { headers, signal: AbortSignal.timeout(25000) });
   if (!r.ok) throw new Error("HTTP " + r.status + " " + url);
   if (json) return r.json();
-  // Blu-ray.com serves Windows-1252 ("Demon’s" came out as "Demons" read as UTF-8)
+  // Blu-ray.com serves Windows-1252
   const cs = (/charset=([\w-]+)/i.exec(r.headers.get("content-type") || "") || [])[1] || "utf-8";
   const buf = await r.arrayBuffer();
   try { return new TextDecoder(/^utf-?8$/i.test(cs) ? "utf-8" : cs, { fatal: /^utf-?8$/i.test(cs) }).decode(buf); } catch { return new TextDecoder("windows-1252").decode(buf); }
@@ -121,6 +131,7 @@ try {
 let drrVod = null, drrDisc = null;
 try {
   const bySlug = new Map();
+  let firstDrrErr = "";
   const addDrrList = (items) => {
     for (const it of items) {
       if (!inWindow(it.date)) continue;
@@ -131,11 +142,13 @@ try {
           title: it.title,
           u: DRR + it.slug,
           img: it.img || "",
+          imdbRating: it.imdbRating || "",
           vodDate: it.kind === "vod" ? it.date : "",
           discDate: it.kind === "disc" ? it.date : "",
         });
       } else {
         if (!p.img && it.img) p.img = it.img;
+        if (!p.imdbRating && it.imdbRating) p.imdbRating = it.imdbRating;
         if (it.kind === "vod" && (!p.vodDate || it.date < p.vodDate)) p.vodDate = it.date;
         if (it.kind === "disc" && (!p.discDate || it.date < p.discDate)) p.discDate = it.date;
       }
@@ -145,28 +158,30 @@ try {
   const drrPages = [
     [DRR + "/", "disc"],
     [DRR + "/digital-releases/", "vod"],
-    ...months.flatMap(([y, m]) => [
+    ...months.slice(1).flatMap(([y, m]) => [
       [DRR + drrDiscMonthPath(y, m), "disc"],
       [DRR + drrVodMonthPath(y, m), "vod"],
     ]),
   ];
   for (const [url, kind] of drrPages) {
     try {
-      addDrrList(parseDrrMonth(await get(url, false), kind));
-    } catch {}
-    await sleep(300);
+      addDrrList(parseDrrMonth(await get(url, false, true), kind));
+    } catch (e) {
+      if (!firstDrrErr) firstDrrErr = e.message;
+    }
+    await sleep(350);
   }
   const listed = [...bySlug.values()];
-  if (!listed.length) throw new Error("no dated movie entries found");
+  if (!listed.length) throw new Error(firstDrrErr || "no dated movie entries found");
 
-  // Fetch film detail pages with 5-day cache (max 60 fresh fetches per run)
+  // Fetch film detail pages with 5-day cache (max 40 fresh fetches per run)
   let n = 0;
   for (const item of listed) {
     const c = cache.drr[item.slug];
     if (c && NOW - Date.parse(c.at) < DETAIL_AGE) continue;
-    if (n++ >= DETAIL_MAX) break;
+    if (n++ >= 40) break;
     try {
-      const d = parseDrrFilm(await get(item.u, false), item.u);
+      const d = parseDrrFilm(await get(item.u, false, true), item.u);
       cache.drr[item.slug] = {
         at: new Date(NOW).toISOString(),
         t: d.t || item.title,
@@ -176,7 +191,7 @@ try {
         fmt: d.fmt || [],
         img: d.img || item.img || "",
         imdb: d.imdb || "",
-        imdbRating: d.imdbRating || "",
+        imdbRating: d.imdbRating || item.imdbRating || "",
       };
     } catch (e) { errs.push("dvdsreleasedates " + item.slug + ": " + e.message); }
     await sleep(250);
@@ -189,8 +204,9 @@ try {
     const discDate = c.disc || item.discDate || "";
     let y = c.y || 0;
     if (!y) {
-      const yr = /\b((?:19|20)\d{2})\b/.exec(item.title) || /-((?:19|20)\d{2})(?:\/|$)/.exec(item.slug);
+      const yr = /\b((?:19|20)\d{2})\b/.exec(item.title) || /-((?:19|20)\d{2})(?:\.html|\/|$)/.exec(item.slug);
       if (yr) y = +yr[1];
+      else if (vodDate || discDate) y = +(vodDate || discDate).slice(0, 4);
     }
     const fmt = Array.isArray(c.fmt) && c.fmt.length ? c.fmt : (discDate ? ["Blu-ray"] : []);
     return {
@@ -201,7 +217,7 @@ try {
       fmt,
       img: c.img || item.img || "",
       imdb: c.imdb || "",
-      imdbRating: c.imdbRating || "",
+      imdbRating: c.imdbRating || item.imdbRating || "",
       u: item.u,
     };
   });
