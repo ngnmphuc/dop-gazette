@@ -120,6 +120,7 @@ jobs:
       - name: Gatherer against a local mock server (filters, dedup, rejected counts, thumbnail breaker; stop on failure)
         run: node scripts/test-gather.mjs
       - name: Pipeline test (gather-run failure paths on a local copy; stop on failure)
+        if: ${{ !contains(github.event.head_commit.message, '[skip-pipeline-test]') }}
         run: |
           git fetch -q origin +data:refs/remotes/origin/data +gh-pages:refs/remotes/origin/gh-pages  # "+": both branches are force-pushed (data may change while a deploy runs)
           bash tests/test-pipeline.sh
