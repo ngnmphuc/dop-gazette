@@ -14,6 +14,16 @@ assert.equal(core.filmIdentityKey({ t: "La Bola Negra", wp: "La Bola Negra" }, n
 assert.notEqual(core.filmIdentityKey({ t: "Dune", wp: "Dune (2021 film)" }, norm),
   core.filmIdentityKey({ t: "Dune", wp: "Dune (novel)" }, norm),
   "different Wikipedia entities must remain separate");
+const festivalFilm = { t: "La Bola Negra", wp: "La Bola Negra", dir: ["Javier Calvo"] };
+assert.equal(core.findSameFilm([festivalFilm], {
+  t: "La bola negra — release date", wp: "la bola negra"
+}, norm), festivalFilm, "a press alias resolving to the same Wikipedia page must merge into the existing card");
+assert.equal(core.findSameFilm([{ t: "Dune", wp: "Dune (2021 film)" }], {
+  t: "Dune", wp: "Dune (novel)"
+}, norm), null, "same display title must not merge two distinct Wikipedia entities");
+assert.ok(core.findSameFilm([{ t: "The Odyssey", wp: "" }], {
+  t: "The Odyssey", wp: "The Odyssey (2026 film)"
+}, norm), "an unresolved existing card should be enriched instead of duplicated");
 const outlets = ["Deadline", "The Hollywood Reporter", "Screen Daily", "AwardsWatch", "IndieWire", "Variety", "TheWrap"];
 const records = outlets.map((outlet, i) => ({
   id: "d" + i, outlet, title: i % 2 ? "‘Avengers: Doomsday’ Review: Critics react" : "Avengers: Doomsday — ‘Avengers: Doomsday’ arrives",
