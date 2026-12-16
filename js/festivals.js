@@ -118,7 +118,10 @@ function filmInfoFor(f){
   ["img","qid","page","ir","iv","rt","rtid","bud","gro","ar","rel","th","pvod","svod","on","wts","yt"].forEach(function(k){if(!out[k]&&fallback&&fallback[k])out[k]=fallback[k]});
   return out;
 }
-function filmFacts(f){
+function filmFacts(f,t,year,tv){
+  // Festival cards still call this with the legacy (wp, title, year, tv) arguments;
+  // Trending Films passes the complete record so identity-based metadata fallback is available.
+  if(typeof f==="string")f={wp:f,t:t,year:year};
   var fi=filmInfoFor(f),n=[],L=[];
   n.push(fi.ir?'<span class="fx-r" title="IMDb user rating'+(fi.iv?", "+(+fi.iv).toLocaleString("en-GB")+" votes":"")+'"><b>IMDb</b> '+esc(String((+fi.ir).toFixed(1)))+"</span>":'<span class="fx-r"><b>IMDb</b> '+TBA+"</span>");
   n.push(fi.rt?'<span class="fx-r" title="Rotten Tomatoes Tomatometer (Wikidata)"><b>RT</b> '+esc(fi.rt)+"</span>":'<span class="fx-r"><b>RT</b> '+TBA+"</span>");
