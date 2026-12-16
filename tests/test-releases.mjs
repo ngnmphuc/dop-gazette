@@ -8,7 +8,7 @@ import path from "node:path";
 import http from "node:http";
 import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { parseWtsMonth, parseBluray, groupDiscs, titleFromSlug } from "../scripts/lib/releases.mjs";
+import { parseWtsMonth, parseBluray, groupDiscs, titleFromSlug, parseDrrMonth, parseDrrFilm } from "../scripts/lib/releases.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const fails = [];
@@ -32,6 +32,12 @@ const CAL = "<script>function init() { " + [
 ].map((o, i) => mv(i, o)).join(" ") + " }</script>";
 
 // Parsers
+
+const DRR_MONTH = '<h2>Tuesday December 15, 2026</h2><a href="/movies/1234/sample-film">Sample Film</a>';
+const DRR_FILM = '<h1>Sample Film (2026)</h1><h2>Sample Film DVD and Blu-ray release date was set for December 15, 2026 and available on Digital HD from Amazon Video on October 20, 2026.</h2><div>Digital HD DVD Blu-ray 4K UHD</div>';
+const drrList = parseDrrMonth(DRR_MONTH), drrDetail = parseDrrFilm(DRR_FILM, 'https://www.dvdsreleasedates.com/movies/1234/sample-film');
+check(drrList.length === 1 && drrList[0].date === '2026-12-15', 'DVDsReleaseDates monthly calendar parser');
+check(drrDetail.t === 'Sample Film' && drrDetail.y === 2026 && drrDetail.vod === '2026-10-20' && drrDetail.disc === '2026-12-15' && drrDetail.fmt.includes('4K'), 'DVDsReleaseDates detail parser');
 const L = parseWtsMonth(MONTH);
 check(L.length === 3 && L[0].date === "2026-12-02" && L[0].slug === "la-bola-negra-2026" && L[0].title === "La Bola Negra" && L[2].date === "2026-12-09" && /^https:\/\/i0\.wp\.com\//.test(L[0].img), `monthly page: dates, film links and titles (${L.map((x) => x.date + " " + x.slug).join(", ")})`);
 check(titleFromSlug("la-bola-negra-2026").title === "La Bola Negra" && titleFromSlug("la-bola-negra-2026").year === 2026, "a title from a page slug");

@@ -59,6 +59,37 @@ export function parseBluray(html) {
   return out;
 }
 
+
+/** Parse dated movie links from the DVDsReleaseDates calendar. */
+export function parseDrrMonth(html) {
+  const s = String(html || ""), out = [];
+  const heads = [...s.matchAll(/<(?:h[1-4]|strong|b)[^>]*>\s*(?:Tuesday|Monday|Wednesday|Thursday|Friday|Saturday|Sunday)\s+([A-Z][a-z]+\s+\d{1,2},?\s+\d{4})[^<]*<\/(?:h[1-4]|strong|b)>/gi)];
+  for (let i = 0; i < heads.length; i++) {
+    const date = iso(heads[i][1]); if (!date) continue;
+    const part = s.slice(heads[i].index + heads[i][0].length, heads[i + 1]?.index ?? s.length);
+    for (const a of part.matchAll(/<a\b[^>]*href=["'](https?:\/\/www\.dvdsreleasedates\.com)?(\/movies\/\d+\/[^"'#?]+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+      const title = decodeEntities(a[3].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")).trim();
+      if (title) out.push({ date, title, slug: a[2], u: "https://www.dvdsreleasedates.com" + a[2] });
+    }
+  }
+  return out;
+}
+/** Parse official Digital HD and disc dates from one DVDsReleaseDates film page. */
+export function parseDrrFilm(html, url = "") {
+  const raw = String(html || "");
+  const plain = decodeEntities(raw.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/\s+/g, " "));
+  const h = /(?:DVD and Blu-ray release date was set for|DVD release date was set for)\s+([A-Z][a-z]+\s+\d{1,2},?\s+\d{4})/i.exec(plain);
+  const digital = /available on Digital HD[^.]{0,180}?\bon\s+([A-Z][a-z]+\s+\d{1,2},?\s+\d{4})/i.exec(plain);
+  const title = /<h1[^>]*>([\s\S]*?)<\/h1>/i.exec(raw);
+  const heading = title ? decodeEntities(title[1].replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim() : "";
+  const tm = /^(.*?)\s*\((\d{4})\)/.exec(heading);
+  const formats = [];
+  if (/\bDVD\b/i.test(plain)) formats.push("DVD");
+  if (/\bBlu-ray\b/i.test(plain)) formats.push("Blu-ray");
+  if (/\b4K UHD\b/i.test(plain)) formats.push("4K");
+  return { t: tm ? tm[1].trim() : heading, y: tm ? +tm[2] : 0, vod: digital ? iso(digital[1]) : "", disc: h ? iso(h[1]) : "", fmt: [...new Set(formats)], u: url, source: "dvdsreleasedates" };
+}
+
 // Discs that are not films: TV seasons and series, anime volumes, concerts, wrestling, fitness…
 const NOT_FILM = /\b(season|seasons|series|vol\.?|volume|complete|collection|episodes?|concert|live at|live in|in concert|tour|wwe|aew|ufc|workout|yoga|anime|ova)\b|\b\d+-film\b|\bfilm collection\b/i;
 
