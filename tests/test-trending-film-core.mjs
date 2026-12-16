@@ -16,7 +16,7 @@ assert.notEqual(core.filmIdentityKey({ t: "Dune", wp: "Dune (2021 film)" }, norm
   "different Wikipedia entities must remain separate");
 const festivalFilm = { t: "La Bola Negra", wp: "La Bola Negra", dir: ["Javier Calvo"] };
 assert.equal(core.findSameFilm([festivalFilm], {
-  t: "La bola negra — release date", wp: "la bola negra"
+  t: "La bola negra — release date", wp: "la_bola_negra"
 }, norm), festivalFilm, "a press alias resolving to the same Wikipedia page must merge into the existing card");
 assert.equal(core.findSameFilm([{ t: "Dune", wp: "Dune (2021 film)" }], {
   t: "Dune", wp: "Dune (novel)"
