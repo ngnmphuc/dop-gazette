@@ -3,7 +3,7 @@
 import { $, host, ft, tx, LS, loadErrHTML, D, G, ago, byFt, dm, dmy, esc, feedAll, festFilms, filmAll, inCat, loaded, norm, plural, safeUrl, sameDay, slug, ts, tt, ui } from "./state.js";
 import { latestLi, rowHTML } from "./feed.js";
 import { wlNames } from "./watchlist.js";
-import { filmIdentityKey, quotedFilmCandidates, findSameFilm } from "./trendingfilmcore.js";
+import { filmIdentityKey, quotedFilmCandidates, findSameFilm, isFilmArticle, pressCandidateEligible } from "./trendingfilmcore.js";
 
 
 /* ---------- festivals ---------- */
@@ -345,7 +345,7 @@ function filmsIndex(){
     // Films only: television awards and television categories are left out
     if(ts(e.end||e.start)<since||e.media==="TV")return;
     function add(f,how){
-      if(!f||!f.t)return;
+      if(!f||!f.t||!isFilmArticle(f))return;
       var fi=f.wp&&D.fest.filmInfo&&D.fest.filmInfo[f.wp]||{};
       var identity={t:f.t,o:f.o,wp:f.wp||"",qid:f.qid||fi.qid||"",page:f.page||fi.page||""};
       var k=filmIdentityKey(identity,norm),x=by[k];
@@ -375,21 +375,22 @@ function trendingFilms(){
   // Only add a quoted multi-word title when at least three independent outlets name it in recent headlines.
   var pressCandidates=quotedFilmCandidates(recent.map(function(r){return{title:tt(r.x),id:r.x.id,outlet:r.x.s||r.x.d,story:r.x}}),norm,3);
   pressCandidates.forEach(function(c){
-    var pf=(D.fest.pressFilms||[]).filter(function(p){return norm(p.t)===norm(c.t)||norm(p.wp||"")===norm(c.t)})[0];
-    var candidateInfo=pf&&pf.wp&&D.fest.filmInfo&&D.fest.filmInfo[pf.wp]||{};
-    var candidate={t:c.t,wp:pf?pf.wp:"",qid:candidateInfo.qid||"",page:candidateInfo.page||"",o:"",dir:[],dop:[],g:[],img:"",c:"",ev:[],year:pf&&pf.year||0};
-    // Match by Wikidata entity first, then canonical Wikipedia page, then exact title when metadata is absent.
+    var pf=(D.fest.pressFilms||[]).filter(function(p){return norm(p.wp||"")===norm(c.t)})[0];
+    if(!pf||!pressCandidateEligible({t:c.t,wp:pf.wp,year:pf.year},new Date().getFullYear()))return;
+    var candidateInfo=pf.wp&&D.fest.filmInfo&&D.fest.filmInfo[pf.wp]||{};
+    var pressImage=(c.news||[]).map(function(x){return x&&x.i||""}).filter(function(u){return safeUrl(u)})[0]||"";
+    var candidate={t:c.t,wp:pf.wp,qid:candidateInfo.qid||"",page:candidateInfo.page||"",o:"",dir:(candidateInfo.dir||[]).slice(),dop:(candidateInfo.dop||[]).slice(),g:(candidateInfo.g||[]).slice(),img:candidateInfo.img||pressImage,c:"",ev:[],year:pf.year||0};
+    // Match by Wikidata entity, canonical Wikipedia page, or title only when one side has no resolved identity.
     var known=findSameFilm(F,candidate,norm);
     if(known){
       if(!known.wp&&candidate.wp)known.wp=candidate.wp;
       if(!known.qid&&candidate.qid)known.qid=candidate.qid;
       if(!known.page&&candidate.page)known.page=candidate.page;
       if(!known.year&&candidate.year)known.year=candidate.year;
-      var fi=candidate.wp&&D.fest.filmInfo&&D.fest.filmInfo[candidate.wp]||{};
-      if(!known.img&&fi.img)known.img=fi.img;
-      if(!known.dir.length&&fi.dir)known.dir=fi.dir;
-      if(!known.dop.length&&fi.dop)known.dop=fi.dop;
-      if(!known.g.length&&fi.g)known.g=fi.g;
+      if(!known.img&&candidate.img)known.img=candidate.img;
+      if(!known.dir.length&&candidate.dir.length)known.dir=candidate.dir;
+      if(!known.dop.length&&candidate.dop.length)known.dop=candidate.dop;
+      if(!known.g.length&&candidate.g.length)known.g=candidate.g;
     }else F.push(candidate);
   });
   F.forEach(function(f){
