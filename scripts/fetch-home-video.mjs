@@ -36,14 +36,14 @@ const omdbKey = process.env.OMDB_API_KEY || "";
 
 const fetchJSON = async (url, opts = {}) => {
   for (let i = 0; i < 2; i++) {
-    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 8000);
+    const ac = new AbortController(), t = setTimeout(() => ac.abort(), 9000);
     try {
       const r = await fetch(url, {
         ...opts,
         signal: ac.signal,
         headers: {
           accept: "application/json",
-          "user-agent": "Mozilla/5.0 (compatible; DoPGazetteTorrent/1.0; +https://github.com/ngnmphuc/dop-gazette)",
+          "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
           ...(tmdbToken && url.includes("themoviedb.org") ? { authorization: "Bearer " + tmdbToken } : {}),
           ...(opts.headers || {}),
         },
@@ -87,19 +87,21 @@ films = sortFilms(films, today);
 
 // 2. Automated clean-torrent & EN/VI subtitle verification (skip external network calls in offline HV_ROOT tests unless HV_VERIFY=1)
 const runVerify = process.env.HV_VERIFY === "1" || (!process.env.HV_ROOT && process.env.HV_SKIP_VERIFY !== "1");
-let verifyStats = { enabled: runVerify, checked: 0, withImdb: 0, torOk: 0, subOk: 0, verified: 0 };
+const forceVerify = process.env.HV_FORCE_VERIFY === "1";
+let verifyStats = { enabled: runVerify, checked: 0, withImdb: 0, torOk: 0, subOk: 0, subVi: 0, verified: 0, bySrc: {} };
 if (runVerify) {
-  const maxVerify = +(process.env.HV_VERIFY_MAX || 120);
+  const maxVerify = +(process.env.HV_VERIFY_MAX || 150);
   const osKey = process.env.OPENSUBTITLES_API_KEY || "";
   const subdlKey = process.env.SUBDL_API_KEY || "";
-  const dueVerify = films.filter((f) => isDueVerify(f, today)).slice(0, maxVerify);
+  const wyzieKey = process.env.WYZIE_API_KEY || "";
+  const dueVerify = films.filter((f) => isDueVerify(f, today, forceVerify)).slice(0, maxVerify);
 
   let idx = 0;
   const workers = Array.from({ length: Math.min(4, dueVerify.length) }, async () => {
     while (idx < dueVerify.length) {
       const f = dueVerify[idx++];
       verifyStats.checked++;
-      try { await verifyFilm(f, fetchJSON, { today, osKey, subdlKey }); } catch {}
+      try { await verifyFilm(f, fetchJSON, { today, osKey, subdlKey, wyzieKey }); } catch {}
       await new Promise((r) => setTimeout(r, 200));
     }
   });
@@ -109,8 +111,15 @@ if (runVerify) {
 for (const f of films) {
   if (typeof f.verified !== "boolean") f.verified = false;
   if (f.imdb) verifyStats.withImdb++;
-  if (f.tor && f.tor.ok) verifyStats.torOk++;
-  if (f.sub && (f.sub.en || f.sub.vi)) verifyStats.subOk++;
+  if (f.tor && f.tor.ok) {
+    verifyStats.torOk++;
+    for (const s of f.tor.src || []) verifyStats.bySrc[s] = (verifyStats.bySrc[s] || 0) + 1;
+  }
+  if (f.sub && (f.sub.en || f.sub.vi)) {
+    verifyStats.subOk++;
+    if (f.sub.vi) verifyStats.subVi++;
+    for (const s of f.sub.src || []) verifyStats.bySrc[s] = (verifyStats.bySrc[s] || 0) + 1;
+  }
 }
 verifyStats.verified = films.filter((f) => f.verified === true).length;
 
@@ -131,4 +140,4 @@ const out = {
 };
 fs.mkdirSync(P("data"), { recursive: true });
 fs.writeFileSync(P("data/home-video.json"), JSON.stringify(out));
-console.log(`Torrent: ${meta.total} films (${verifyStats.verified} verified with clean release + EN/VI sub; imdb=${verifyStats.withImdb}, torOk=${verifyStats.torOk}, subOk=${verifyStats.subOk}; ${meta.available} available; ${meta.upcoming} upcoming) · checked ${verifyStats.checked}`);
+console.log(`Torrent: ${meta.total} films (${verifyStats.verified} verified; imdb=${verifyStats.withImdb}, torOk=${verifyStats.torOk}, subOk=${verifyStats.subOk}, subVi=${verifyStats.subVi}, sources=${JSON.stringify(verifyStats.bySrc)}; ${meta.available} available; ${meta.upcoming} upcoming) · checked ${verifyStats.checked}`);
