@@ -127,7 +127,7 @@ try {
     await sleep(250);
   }
   drrVod = details.filter((x) => x.vod).map((x) => ({ date:x.vod,t:x.t,y:x.y,type:"PVOD",on:"",u:x.u,source:"dvdsreleasedates" }));
-  drrDisc = details.filter((x) => x.disc && x.fmt.some((f) => f !== "DVD")).map((x) => ({ t:x.t,y:x.y,date:x.disc,fmt:x.fmt.filter((f) => f !== "DVD"),ed:[],studio:"",u:x.u,source:"dvdsreleasedates" }));
+  drrDisc = details.filter((x) => x.disc && x.fmt.length).map((x) => ({ t:x.t,y:x.y,date:x.disc,fmt:x.fmt,ed:[],studio:"",u:x.u,source:"dvdsreleasedates" }));
   if (!drrVod.length && !drrDisc.length) throw new Error("no Digital HD or Blu-ray/4K dates parsed");
 } catch (e) { errs.push("dvdsreleasedates: " + e.message); }
 
