@@ -1,9 +1,9 @@
 // Torrent & Home Video (#torrent): official VOD (digital) and Blu-ray / 4K release dates of notable films,
-// TMDB + OMDb metadata enrichment, and automated clean-torrent (pre-VOD & post-VOD) + EN/VI subtitle verification.
+// TMDB + OMDb + Wikidata metadata/poster enrichment, and automated clean-torrent (leak & post-release) + EN/VI subtitle verification.
 
 export const RETAIN_DAYS = 365;
 export const PRE_RELEASE_DAYS = 30;
-export const VERIFY_REV = 2;
+export const VERIFY_REV = 3;
 export const MIN_YEAR = 2024;
 export const BUDGET_MIN = 40e6, GROSS_MIN = 20e6;
 export const MAJOR_STUDIO = /\b(warner|wb\b|universal|focus features|disney|buena vista|20th century|searchlight|marvel|pixar|lucasfilm|sony|columbia|tristar|paramount|lionsgate|lions gate|amazon mgm|mgm|apple|netflix|neon|a24)\b/i;
@@ -107,11 +107,36 @@ export function arthouse({ studio = "", on = "", extra = {} } = {}) {
 export const fmtStatus = (rel, today) => (rel && rel.date ? (rel.date <= today ? "available" : "upcoming") : null);
 /** The date a film first became available at home (the earliest reached VOD or disc date), or "" */
 export function availDate(f, today) {
-  return [f.vod, f.disc].filter((r) => r && r.date && r.date <= today).map((r) => r.date).sort()[0] || "";
+  return [f.vod && f.vod.date, f.disc && f.disc.date, f.pvod].filter((d) => d && d <= today).sort()[0] || "";
 }
 export function filmStatus(f, today) {
   const v = fmtStatus(f.vod, today), d = fmtStatus(f.disc, today);
-  return { vod: v, disc: d, state: v === "available" || d === "available" ? "available" : v || d ? "upcoming" : "undated" };
+  const p = f.pvod && f.pvod <= today ? "available" : null;
+  return { vod: v || p, disc: d, state: v === "available" || d === "available" || p === "available" ? "available" : v || d ? "upcoming" : "undated" };
+}
+
+/** A film counts as a Leak ONLY if a clean torrent exists strictly BEFORE both its earliest VOD date and its Blu-ray/disc date */
+export function isFilmLeak(film, today) {
+  if (!film || !film.tor || !film.tor.ok) return false;
+  const earliestVod = [film.vod && film.vod.date, film.pvod].filter(Boolean).sort()[0] || "";
+  const earliestDisc = (film.disc && film.disc.date) || "";
+  if (earliestVod && earliestVod <= today) return false;
+  if (earliestDisc && earliestDisc <= today) return false;
+  return Boolean(earliestVod && today < earliestVod);
+}
+
+/** Extract earliest Digital (type 4) and Physical (type 5) release dates from TMDB release_dates payload */
+function parseTmdbHomeDates(relResults) {
+  let vodDate = "", discDate = "";
+  for (const country of (relResults && relResults.results) || []) {
+    for (const rel of country.release_dates || []) {
+      const d = String(rel.release_date || "").slice(0, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) continue;
+      if (rel.type === 4 && (!vodDate || d < vodDate)) vodDate = d;
+      if (rel.type === 5 && (!discDate || d < discDate)) discDate = d;
+    }
+  }
+  return { vodDate, discDate };
 }
 
 /** TMDB + OMDb enrichment for a single candidate film */
@@ -134,7 +159,7 @@ export async function enrichFilm(film, prevEntry, fetchJSON, { tmdbKey = "", tmd
       id = hit && hit.id;
     }
     if (id) {
-      const det = await fetchJSON(q(`/movie/${id}?append_to_response=credits,external_ids`));
+      const det = await fetchJSON(q(`/movie/${id}?append_to_response=credits,external_ids,release_dates`));
       if (det && det.id) {
         tmdbOk = true;
         entry.tmdbId = det.id;
@@ -153,6 +178,9 @@ export async function enrichFilm(film, prevEntry, fetchJSON, { tmdbKey = "", tmd
         const dops = crew.filter((c) => c.job === "Director of Photography" || c.job === "Cinematography").map((c) => c.name).filter(Boolean);
         if (dirs.length) entry.dir = dirs;
         if (dops.length) entry.dop = dops;
+        const { vodDate, discDate } = parseTmdbHomeDates(det.release_dates);
+        if (vodDate) entry.vodDate = vodDate;
+        if (discDate) entry.discDate = discDate;
       }
     }
   }
@@ -182,6 +210,82 @@ export async function enrichFilm(film, prevEntry, fetchJSON, { tmdbKey = "", tmd
   }
 
   return { entry, tmdbOk, omdbOk };
+}
+
+/** Batch-fetch missing posters from Wikidata (P3383 / P18) and English Wikipedia infoboxes (pageimages) by IMDb ID */
+export async function fillWikidataPosters(films, fetchJSON) {
+  const need = films.filter((f) => !f.img && f.imdb && /^tt\d+$/.test(f.imdb));
+  if (!need.length) return 0;
+
+  let found = 0;
+  const byImdb = new Map();
+  for (const f of need) {
+    if (!byImdb.has(f.imdb)) byImdb.set(f.imdb, []);
+    byImdb.get(f.imdb).push(f);
+  }
+  const ids = [...byImdb.keys()];
+  const toCommonsUrl = (raw) => {
+    const u = String(raw || "").replace(/^http:\/\//i, "https://");
+    if (!u) return "";
+    return u.includes("?") ? u : u + "?width=342";
+  };
+
+  for (let i = 0; i < ids.length; i += 40) {
+    const batch = ids.slice(i, i + 40);
+    const values = batch.map((id) => `"${id}"`).join(" ");
+    const query = `SELECT ?imdb ?poster ?img ?enTitle WHERE { VALUES ?imdb { ${values} } ?item wdt:P345 ?imdb . OPTIONAL { ?item wdt:P3383 ?poster . } OPTIONAL { ?item wdt:P18 ?img . } OPTIONAL { ?art schema:about ?item ; schema:isPartOf <https://en.wikipedia.org/> ; schema:name ?enTitle . } }`;
+    const wd = await fetchJSON("https://query.wikidata.org/sparql?" + new URLSearchParams({ query, format: "json" }), {
+      headers: { accept: "application/sparql-results+json" },
+    });
+
+    const wpTitleToImdb = new Map();
+    for (const row of (wd && wd.results && wd.results.bindings) || []) {
+      const imdb = row.imdb && row.imdb.value;
+      if (!imdb || !byImdb.has(imdb)) continue;
+      const pic = (row.poster && row.poster.value) || (row.img && row.img.value) || "";
+      if (pic) {
+        const url = toCommonsUrl(pic);
+        for (const f of byImdb.get(imdb)) {
+          if (!f.img) { f.img = url; found++; }
+        }
+      } else if (row.enTitle && row.enTitle.value) {
+        wpTitleToImdb.set(row.enTitle.value, imdb);
+      }
+    }
+
+    // Fallback to English Wikipedia infobox poster (pageimages) for films whose poster isn't on Commons
+    const wpTitles = [...wpTitleToImdb.keys()].filter((t) => byImdb.get(wpTitleToImdb.get(t)).some((f) => !f.img));
+    if (wpTitles.length) {
+      const wp = await fetchJSON(
+        "https://en.wikipedia.org/w/api.php?" +
+          new URLSearchParams({
+            action: "query",
+            prop: "pageimages",
+            piprop: "thumbnail",
+            pithumbsize: "342",
+            redirects: "1",
+            format: "json",
+            titles: wpTitles.join("|"),
+          })
+      );
+      const q = (wp && wp.query) || {};
+      const normMap = new Map();
+      for (const n of q.normalized || []) normMap.set(n.to, n.from);
+      for (const r of q.redirects || []) normMap.set(r.to, normMap.get(r.from) || r.from);
+
+      for (const pg of Object.values(q.pages || {})) {
+        const src = pg && pg.thumbnail && pg.thumbnail.source;
+        if (!src) continue;
+        const origTitle = normMap.get(pg.title) || pg.title;
+        const imdb = wpTitleToImdb.get(origTitle) || wpTitleToImdb.get(pg.title);
+        if (!imdb || !byImdb.has(imdb)) continue;
+        for (const f of byImdb.get(imdb)) {
+          if (!f.img) { f.img = src; found++; }
+        }
+      }
+    }
+  }
+  return found;
 }
 
 /** Build the list of qualified films from the inputs (no network) */
@@ -244,7 +348,7 @@ export function buildFilms({ releases, fest, wl, pins = [], cache = {}, prev = n
   const out = [];
   for (const f of films.values()) {
     const ped = pedigree(f.t, f.y, fi);
-    const info = { ...f._raw, ...((ped.hits.find((h) => h.info && (h.info.im || h.info.img)) || {}).info || {}) };
+    const info = { ...f._raw, ...((ped.hits.find((h) => h.info && (h.info.im || h.info.img || h.info.pvod || h.info.svod)) || {}).info || {}) };
     const extra = (cache && cache[f.k]) || {};
 
     if (extra.imdb) f.imdb = extra.imdb;
@@ -252,6 +356,13 @@ export function buildFilms({ releases, fest, wl, pins = [], cache = {}, prev = n
 
     if (extra.ot) f.ot = extra.ot;
     if (!f.img && (extra.img || info.img)) f.img = extra.img || info.img;
+
+    // Track earliest known Digital/PVOD date so an already-released VOD film is never mislabelled as Leak
+    const knownEarlyVod = [info.pvod, info.svod, extra.vodDate].filter(Boolean).sort()[0] || "";
+    if (knownEarlyVod) {
+      if (!f.vod) f.vod = { date: knownEarlyVod, type: "PVOD", on: "", u: "" };
+      else if (knownEarlyVod < f.vod.date) f.pvod = knownEarlyVod;
+    }
 
     const baseDir = (ped.hits.find((h) => (h.info.dir || h.dir || []).length) || {}).info?.dir || (ped.hits[0] && ped.hits[0].dir) || [];
     f.dir = extra.dir && extra.dir.length ? extra.dir : baseDir;
@@ -295,7 +406,7 @@ export function buildFilms({ releases, fest, wl, pins = [], cache = {}, prev = n
   return retain(out, prev, today);
 }
 
-/** 12-month sticky retention: keeps addedAt, resolved imdb, metrics, and verified torrent/subtitle state */
+/** 12-month sticky retention: keeps addedAt, resolved imdb, poster, pvod, metrics, and verified torrent/subtitle state */
 export function retain(list, prev, today) {
   const prevBy = new Map(((prev && prev.films) || []).map((f) => [f.k, f]));
   const out = list.map((f) => {
@@ -304,6 +415,8 @@ export function retain(list, prev, today) {
       ...f,
       addedAt: (p && p.addedAt) || today,
       ...(p && p.imdb && !f.imdb ? { imdb: p.imdb } : {}),
+      ...(p && p.img && !f.img ? { img: p.img } : {}),
+      ...(p && p.pvod && !f.pvod ? { pvod: p.pvod } : {}),
       ...(p && p.sig && !f.sig ? { sig: p.sig } : {}),
       ...(p && p.tor && !f.tor ? { tor: p.tor } : {}),
       ...(p && p.sub && !f.sub ? { sub: p.sub } : {}),
@@ -567,17 +680,16 @@ export async function verifyFilm(film, fetchJSON, { today, osKey = "", subdlKey 
   const enOk = Boolean(subRes.en || prevSub.en);
   const viOk = Boolean(subRes.vi || prevSub.vi);
 
-  const earliestDate = [film.vod && film.vod.date, film.disc && film.disc.date].filter(Boolean).sort()[0] || "";
-  const preVod = Boolean(torOk && earliestDate && today < earliestDate && torRes.tier !== "bluray" && prevTor.tier !== "bluray");
-
   film.tor = {
     ok: torOk,
     best: torRes.best || prevTor.best || "",
     tier: torRes.tier || prevTor.tier || "",
     seeds: Math.max(torRes.seeds || 0, prevTor.seeds || 0),
     src: [...new Set([...(prevTor.src || []), ...(torRes.src || [])])],
-    preVod,
+    leak: false,
   };
+  film.tor.leak = isFilmLeak(film, today);
+
   film.sub = {
     en: enOk,
     vi: viOk,
