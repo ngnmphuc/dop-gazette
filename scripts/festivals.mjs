@@ -347,6 +347,33 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
       for (const [id, ent] of Object.entries(j.entities || {})) pressClaims[id] = ent.claims || {};
     } catch (err) { stats.errs.push("press film verification: " + (err.message || err)); }
   }
+  // Press-only films often have no festival entry to supply their credits or artwork. Enrich them from
+  // Wikidata's director (P57), cinematographer (P344), genre (P136) and image (P18) claims.
+  const relatedIds = new Set();
+  for (const claims of Object.values(pressClaims)) for (const prop of ["P57", "P344", "P136"]) {
+    for (const c of claims[prop] || []) {
+      const id = c.mainsnak?.datavalue?.value?.id;
+      if (id) relatedIds.add(id);
+    }
+  }
+  const relatedLabels = {};
+  const relatedList = [...relatedIds];
+  for (let i = 0; i < relatedList.length; i += 50) {
+    try {
+      const j = await getJSON("https://www.wikidata.org/w/api.php?" + new URLSearchParams({ action: "wbgetentities", format: "json", props: "labels", languages: "en", ids: relatedList.slice(i, i + 50).join("|") }));
+      for (const [id, ent] of Object.entries(j.entities || {})) relatedLabels[id] = ent.labels?.en?.value || "";
+    } catch (err) { stats.errs.push("press film labels: " + (err.message || err)); }
+  }
+  const pressDetails = {};
+  for (const qid of pressQids) {
+    const claims = pressClaims[qid] || {};
+    const names = (prop) => (claims[prop] || []).map((c) => relatedLabels[c.mainsnak?.datavalue?.value?.id] || "").filter(Boolean);
+    const imageClaim = (claims.P18 || []).map((c) => c.mainsnak?.datavalue?.value).find((v) => typeof v === "string");
+    pressDetails[qid] = {
+      dir: names("P57"), dop: names("P344"), g: names("P136"),
+      img: imageClaim ? "https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(imageClaim.replace(/ /g, "_")) : "",
+    };
+  }
   const FILM_TYPES = new Set(["Q11424", "Q202866", "Q93204", "Q229390", "Q24869", "Q220898"]);
   const pressFilms = pressPages.filter((x) => (pressClaims[x.qid]?.P31 || []).some((c) => FILM_TYPES.has(c.mainsnak?.datavalue?.value?.id)))
     .map((x) => ({ t: x.headline, wp: x.title, outlets: x.outlets }));
@@ -564,6 +591,12 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     const ci = cache.films[t];
     if (!ci?.page) continue;
     const v = filmInfo[t] || (filmInfo[t] = {});
+    const pressPage = pressPages.find((p) => p.title === t);
+    const pressMeta = pressPage && pressDetails[pressPage.qid] || {};
+    if (!v.dir?.length && pressMeta.dir?.length) v.dir = pressMeta.dir;
+    if (!v.dop?.length && pressMeta.dop?.length) v.dop = pressMeta.dop;
+    if (!v.g?.length && pressMeta.g?.length) v.g = pressMeta.g;
+    if (!v.img && pressMeta.img) v.img = pressMeta.img;
     if (ci.qid) v.qid = ci.qid;
     if (ci.page) v.page = ci.page;
     if (ci.im) v.im = ci.im;
