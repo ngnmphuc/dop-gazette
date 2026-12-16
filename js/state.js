@@ -96,7 +96,7 @@ function nk(x){if(x&&KMAP[x.k])x.k=KMAP[x.k];if(x&&x.k==="BTS"&&CASTING.test(x.t
 // lists, film music and celebrity features, unless the story names a cinematographer, carries a gear tag or uses a
 // camera word. Same patterns as the penalties in config/filter-rules.json (which keep them out of data/feed).
 var OFF_TOPIC=/\b(trump|white house|congress|senate|republicans?|democrats?|election|national forest|taylor swift|women in entertainment|thr news podcast|red carpet|composers?|soundtrack|film score|original score|the score of|score of|original song|what to watch|new to streaming|streaming this (week|month)|best (movies|films|shows|horror movies)( new)? (to stream|on netflix|streaming)|free (horror )?movies streaming)\b|\b(to star|cast as|cast in|joins? (the )?cast)\b/i;
-var CINE_WORD=/cinematograph|\bd\.?o\.?p\b|\bdp\b|director of photography|camera|lens(es|ing)?\b|lighting|gaffer|shot on|imax|35 ?mm|65 ?mm|70 ?mm|anamorphic|colou?r grad/i;
+var CINE_WORD=/cinematograph|\bd.?o.?p\b|director of photography|camera|lens(es|ing)?\b|lighting|gaffer|shot on|imax|35 ?mm|65 ?mm|70 ?mm|anamorphic|colou?r grad/i;
 function offTopic(x){if(D.off&&D.off.has(x.id))return true;var t=(x.te||x.t||"")+" "+(x.xe||x.x||"").slice(0,160);return OFF_TOPIC.test(x.te||x.t||"")&&!(x.n&&x.n.length)&&!(x.tg&&x.tg.length)&&!CINE_WORD.test(t)}
 // Display titles (6 Dec 2026): format tags in brackets ("[Video]", "[Vid]", "[Audio Interview]") leave the headline
 // for a badge (fmtTag), and a headline set in capitals ("EPISODE 153: THE KNIFE with …", "PAUL CAMERON ASC") is

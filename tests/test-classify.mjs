@@ -24,6 +24,17 @@ reject("Luke Donald and Shane Lowry set for DP World India Championship return",
 reject("Why the DP is losing the public on impeachment", "film");
 reject("DP World weighs selling a stake in London Gateway to fund expansion: report", "film");
 reject("DP World port delays: hauliers wait up to 8 hours at UK ports", "film");
+// Bare DP means Democratic Party in Korean political headlines, not Director of Photography.
+for (const t of [
+  "Public Opinion Worsens, but Han Is Appointed; DP Fears Losing Young Voters",
+  "DP Lawmakers Face Criticism Over Donation Appeals During Impeachment Push",
+  "DP Report Deems Han Jun-ho Fit for Interior Minister, Citing Communication and Ability to Reconcile Interests",
+  "DP Plans Task Force to Protect People’s Wallets - What’s Behind the Move?",
+  "DP-Led Committee Adopts Confirmation Report for Interior Minister Nominee Han Jun-ho as PPP Walks Out",
+  "DP pushes ahead with chief justice’s impeachment, Assembly vote could come this week",
+  "DP tells foreign correspondents that chief justice impeachment will protect separation of powers"
+]) reject(t, "film");
+keep("DP Jo Willems shoots The Hunger Games: Sunrise On The Reaping", "film");
 
 reject("CVP Cine Broadcast – The Convergence: Free London Event on Cinema Cameras in Live Production", "tech");
 reject("Courteney Cox To Star In & Exec Produce Limited Series ‘Dorothea’ In The Works At Netflix", "film");

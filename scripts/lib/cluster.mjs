@@ -233,7 +233,7 @@ function sameStory(a, b) {
 
 // rank(x): lower is better (source tier); used to pick the original/most authoritative story for a cluster.
 export function clusterStories(list, nowMs = Date.now(), hours = 72, rank = () => 3) {
-  for (const x of list) { delete x.cl; delete x.cr; delete x.clv; }
+  for (const x of list) { delete x.cl; delete x.cr; delete x.clv; delete x.relatedCoverage; }
   const when = (x) => {
     const p = Date.parse(x.p || ""), a = Date.parse(x.at || "");
     return Number.isFinite(p) && Number.isFinite(a) ? Math.min(p, a) : Number.isFinite(p) ? p : Number.isFinite(a) ? a : 0;

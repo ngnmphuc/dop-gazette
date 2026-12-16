@@ -123,9 +123,10 @@ check(M[0].clv === 2 && M[1].clv === 2, "duplicate clusters are explicitly versi
     "near-identical syndicated headlines from two original outlets have one representative");
 }
 {
-  const stale = [st("f0000000d31", "A different unrelated headline", "One", "one.example", { cl: "old-cluster", cr: 1, clv: 1 })];
+  const stale = [st("f0000000d31", "A different unrelated headline", "One", "one.example", { cl: "old-cluster", cr: 1, clv: 1, relatedCoverage: [{ url: "https://unrelated.example/story", title: "Unrelated", source: "Other" }] })];
   clusterStories(stale, now);
   check(!stale[0].cl && !stale[0].clv && !stale[0].cr, "legacy broad cluster labels are cleared when not verified by the new rules");
+  check(!stale[0].relatedCoverage, "stale related-coverage links are cleared before every cluster rebuild");
 }
 
 // Low quality on Home (js/feed.js isLowQ): the same rule is checked in the smoke test; here the headline penalty
