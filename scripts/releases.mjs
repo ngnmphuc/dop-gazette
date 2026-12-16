@@ -1,14 +1,24 @@
-// Release calendar for the Releases page (#releases): streaming dates (When To Stream's monthly "Streaming –
-// <Month> <Year>" pages, each film's page then telling digital rental/purchase from subscription streaming) and US
-// Blu-ray / 4K dates (Blu-ray.com's release calendar). Writes data/releases.json and data/releases-cache.json on the
-// data branch. Runs in every gather run with --if-stale (every 12 hours). On a failure the previous files are kept.
+// Release calendar for the Releases page (#releases) & Torrent tab (#torrent): streaming dates (When To Stream's
+// monthly "Streaming – <Month> <Year>" pages), US Blu-ray / 4K dates (Blu-ray.com's release calendar), and Digital HD
+// + disc dates (DVDsReleaseDates.com). Writes data/releases.json and data/releases-cache.json on the data branch.
 //   node scripts/releases.mjs [--if-stale] [--root dir] [--now ISO]
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { decodeEntities, norm } from "./lib/util.mjs";
 import { parseWts } from "./lib/whentostream.mjs";
-import { wtsMonthSlug, wtsTheaterSlug, parseWtsMonth, titleFromSlug, parseBluray, groupDiscs, parseDrrMonth, parseDrrFilm } from "./lib/releases.mjs";
+import {
+  wtsMonthSlug,
+  wtsTheaterSlug,
+  drrDiscMonthPath,
+  drrVodMonthPath,
+  parseWtsMonth,
+  titleFromSlug,
+  parseBluray,
+  groupDiscs,
+  parseDrrMonth,
+  parseDrrFilm,
+} from "./lib/releases.mjs";
 
 const argv = process.argv.slice(2);
 const opt = (k) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : undefined; };
@@ -27,13 +37,15 @@ if (argv.includes("--if-stale") && prev && prev.v === V && NOW - Date.parse(prev
   console.log("Releases: fresh (" + prev.updatedAt + "), skipped");
   process.exit(0);
 }
-const cache = rd(CACHE, { v: 1, wts: {} });
+const cache = rd(CACHE, { v: 1, wts: {}, drr: {} });
+cache.wts = cache.wts || {};
+cache.drr = cache.drr || {};
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function get(url, json) {
   const r = await fetch(url, { headers: { "User-Agent": UA, Accept: json ? "application/json" : "text/html" }, signal: AbortSignal.timeout(25000) });
   if (!r.ok) throw new Error("HTTP " + r.status + " " + url);
   if (json) return r.json();
-  // Blu-ray.com serves Windows-1252 ("Demon’s" came out as "Demon�s" read as UTF-8)
+  // Blu-ray.com serves Windows-1252 ("Demon’s" came out as "Demons" read as UTF-8)
   const cs = (/charset=([\w-]+)/i.exec(r.headers.get("content-type") || "") || [])[1] || "utf-8";
   const buf = await r.arrayBuffer();
   try { return new TextDecoder(/^utf-?8$/i.test(cs) ? "utf-8" : cs, { fatal: /^utf-?8$/i.test(cs) }).decode(buf); } catch { return new TextDecoder("windows-1252").decode(buf); }
@@ -48,7 +60,6 @@ const errs = [];
 // ---------- When To Stream ----------
 let vod = null, thr = null;
 try {
-  // "Streaming – <Month> <Year>" and "In Theaters – <Month> <Year>" (US theatrical, same layout)
   const listed = [], inTh = [];
   for (const [y, m] of months) {
     const j = await get(WTS + "/wp-json/wp/v2/pages?" + new URLSearchParams({ slug: wtsMonthSlug(y, m), _fields: "content" }), true);
@@ -61,7 +72,6 @@ try {
     await sleep(400);
   }
   if (!listed.length && !inTh.length) throw new Error("no film on the monthly pages");
-  // Each film's page: title, director, digital (PVOD) and subscription (SVOD) dates. Read once, again after 5 days
   let n = 0;
   for (const x of listed.concat(inTh).filter((x) => inWindow(x.date))) {
     const c = cache.wts[x.slug];
@@ -77,8 +87,7 @@ try {
   }
   const seen = new Set();
   const base = (x) => {
-    const c = cache.wts[x.slug] || {}, ty = titleFromSlug(x.slug);
-    // page titles carry the year: "Wildwood (2026)"
+    const c = { ...(cache.wts[x.slug] || {}) }, ty = titleFromSlug(x.slug);
     const pt = /^(.*?)\s*\((\d{4})\)\s*$/.exec(c.t || "");
     if (pt) { c.t = pt[1]; ty.year = ty.year || +pt[2]; }
     return { c, ty };
@@ -92,7 +101,6 @@ try {
     return { date: x.date, t: c.t || x.title || ty.title, y: ty.year, type, on: type === "SVOD" ? c.on : "", th: c.th || "", u: WTS + "/" + x.slug + "/", img: x.img };
   }).filter((x) => { const k = x.date + "|" + x.u; if (seen.has(k)) return false; seen.add(k); return true; })
     .sort((a, b) => a.date.localeCompare(b.date) || a.t.localeCompare(b.t));
-  // forget film pages no longer listed
   const keep = new Set(listed.concat(inTh).map((x) => x.slug));
   for (const k of Object.keys(cache.wts)) if (!keep.has(k)) delete cache.wts[k];
 } catch (e) { errs.push("whentostream: " + e.message); }
@@ -112,30 +120,129 @@ try {
 // ---------- DVDsReleaseDates.com (Digital HD + DVD / Blu-ray / 4K) ----------
 let drrVod = null, drrDisc = null;
 try {
-  const html = await get(DRR + "/", false);
-  const listed = parseDrrMonth(html);
+  const bySlug = new Map();
+  const addDrrList = (items) => {
+    for (const it of items) {
+      if (!inWindow(it.date)) continue;
+      const p = bySlug.get(it.slug);
+      if (!p) {
+        bySlug.set(it.slug, {
+          slug: it.slug,
+          title: it.title,
+          u: DRR + it.slug,
+          img: it.img || "",
+          vodDate: it.kind === "vod" ? it.date : "",
+          discDate: it.kind === "disc" ? it.date : "",
+        });
+      } else {
+        if (!p.img && it.img) p.img = it.img;
+        if (it.kind === "vod" && (!p.vodDate || it.date < p.vodDate)) p.vodDate = it.date;
+        if (it.kind === "disc" && (!p.discDate || it.date < p.discDate)) p.discDate = it.date;
+      }
+    }
+  };
+
+  const drrPages = [
+    [DRR + "/", "disc"],
+    [DRR + "/digital-releases/", "vod"],
+    ...months.flatMap(([y, m]) => [
+      [DRR + drrDiscMonthPath(y, m), "disc"],
+      [DRR + drrVodMonthPath(y, m), "vod"],
+    ]),
+  ];
+  for (const [url, kind] of drrPages) {
+    try {
+      addDrrList(parseDrrMonth(await get(url, false), kind));
+    } catch {}
+    await sleep(300);
+  }
+  const listed = [...bySlug.values()];
   if (!listed.length) throw new Error("no dated movie entries found");
-  const details = [];
-  for (const item of listed.filter((x) => inWindow(x.date)).slice(0, 100)) {
+
+  // Fetch film detail pages with 5-day cache (max 60 fresh fetches per run)
+  let n = 0;
+  for (const item of listed) {
+    const c = cache.drr[item.slug];
+    if (c && NOW - Date.parse(c.at) < DETAIL_AGE) continue;
+    if (n++ >= DETAIL_MAX) break;
     try {
       const d = parseDrrFilm(await get(item.u, false), item.u);
-      if (!d.t) d.t = item.title;
-      if (!d.disc) d.disc = item.date;
-      if (!d.y) { const yr = /\b(19|20)\d{2}\b/.exec(item.title); if (yr) d.y = +yr[0]; }
-      details.push(d);
+      cache.drr[item.slug] = {
+        at: new Date(NOW).toISOString(),
+        t: d.t || item.title,
+        y: d.y || 0,
+        vod: d.vod || "",
+        disc: d.disc || "",
+        fmt: d.fmt || [],
+        img: d.img || item.img || "",
+        imdb: d.imdb || "",
+        imdbRating: d.imdbRating || "",
+      };
     } catch (e) { errs.push("dvdsreleasedates " + item.slug + ": " + e.message); }
     await sleep(250);
   }
-  drrVod = details.filter((x) => x.vod).map((x) => ({ date:x.vod,t:x.t,y:x.y,type:"PVOD",on:"",u:x.u,source:"dvdsreleasedates" }));
-  drrDisc = details.filter((x) => x.disc && x.fmt.length).map((x) => ({ t:x.t,y:x.y,date:x.disc,fmt:x.fmt,ed:[],studio:"",u:x.u,source:"dvdsreleasedates" }));
+
+  const details = listed.map((item) => {
+    const c = cache.drr[item.slug] || {};
+    const t = c.t || item.title;
+    const vodDate = c.vod || item.vodDate || "";
+    const discDate = c.disc || item.discDate || "";
+    let y = c.y || 0;
+    if (!y) {
+      const yr = /\b((?:19|20)\d{2})\b/.exec(item.title) || /-((?:19|20)\d{2})(?:\/|$)/.exec(item.slug);
+      if (yr) y = +yr[1];
+    }
+    const fmt = Array.isArray(c.fmt) && c.fmt.length ? c.fmt : (discDate ? ["Blu-ray"] : []);
+    return {
+      t,
+      y,
+      vod: vodDate,
+      disc: discDate,
+      fmt,
+      img: c.img || item.img || "",
+      imdb: c.imdb || "",
+      imdbRating: c.imdbRating || "",
+      u: item.u,
+    };
+  });
+
+  drrVod = details
+    .filter((x) => x.vod && x.vod <= until)
+    .map((x) => ({
+      date: x.vod,
+      t: x.t,
+      y: x.y,
+      type: "PVOD",
+      on: "",
+      u: x.u,
+      ...(x.img ? { img: x.img } : {}),
+      ...(x.imdb ? { imdb: x.imdb } : {}),
+      ...(x.imdbRating ? { imdbRating: x.imdbRating } : {}),
+      source: "dvdsreleasedates",
+    }));
+  drrDisc = details
+    .filter((x) => x.disc && inWindow(x.disc) && x.fmt.length)
+    .map((x) => ({
+      t: x.t,
+      y: x.y,
+      date: x.disc,
+      fmt: x.fmt,
+      ed: [],
+      studio: "",
+      u: x.u,
+      ...(x.img ? { img: x.img } : {}),
+      ...(x.imdb ? { imdb: x.imdb } : {}),
+      ...(x.imdbRating ? { imdbRating: x.imdbRating } : {}),
+      source: "dvdsreleasedates",
+    }));
+  const keepDrr = new Set(listed.map((x) => x.slug));
+  for (const k of Object.keys(cache.drr)) if (!keepDrr.has(k)) delete cache.drr[k];
   if (!drrVod.length && !drrDisc.length) throw new Error("no Digital HD or Blu-ray/4K dates parsed");
 } catch (e) { errs.push("dvdsreleasedates: " + e.message); }
 
 if (!vod && !disc && !drrVod && !drrDisc) { console.error("Releases: all calendar sources failed: " + errs.join("; ")); process.exit(1); }
 
 // ---------- Cinematographers (Wikidata P344, director of photography), for the Watchlist DoPs tab ----------
-// One SPARQL query per 40 titles (6 at most per run); a title found is asked again after 30 days, one not found after
-// 14. A film matches by its English label and, when the release has a year, a publication year within one year.
 const WD = process.env.RELEASES_WIKIDATA || "https://query.wikidata.org/sparql";
 cache.dop = cache.dop || {};
 const dkey = (x) => norm(x.t) + "|" + (x.y || "");
@@ -160,20 +267,48 @@ let dopErr = 0;
       for (const x of batch) {
         let m = rows.filter((r) => r.l === x.t);
         if (x.y) m = m.filter((r) => !r.y || Math.abs(r.y - x.y) <= 1);
-        else if (new Set(m.map((r) => r.y)).size > 1) m = []; // several films of that name and no year: none
+        else if (new Set(m.map((r) => r.y)).size > 1) m = [];
         cache.dop[dkey(x)] = { at: new Date(NOW).toISOString(), d: [...new Set(m.map((r) => r.dop))].slice(0, 4) };
       }
     } catch (e) { dopErr++; errs.push("wikidata: " + e.message); }
     await sleep(1000);
   }
-  // forget titles no longer listed
   for (const k of Object.keys(cache.dop)) if (!seenK.has(k)) delete cache.dop[k];
 }
 const withDop = (L) => L && L.map((x) => { const c = cache.dop[dkey(x)]; return c && c.d.length ? { ...x, dop: c.d } : x; });
 vod = withDop(vod); disc = withDop(disc); thr = withDop(thr); drrVod = withDop(drrVod); drrDisc = withDop(drrDisc);
-const mergeRows = (a,b) => { const m=new Map(); for(const x of [...(a||[]),...(b||[])]) { const k=norm(x.t)+"|"+(x.y||"")+"|"+x.date, p=m.get(k); if(!p)m.set(k,{...x}); else { p.fmt=[...new Set([...(p.fmt||[]),...(x.fmt||[])])]; p.ed=[...new Set([...(p.ed||[]),...(x.ed||[])])]; if(!p.u&&x.u)p.u=x.u; if(!p.source)p.source=x.source; } } return [...m.values()].sort((x,y)=>x.date.localeCompare(y.date)||x.t.localeCompare(y.t)); };
-const finalVod = mergeRows(vod || prev?.vod, drrVod || prev?.drrVod);
-const finalDisc = mergeRows(disc || prev?.disc, drrDisc || prev?.drrDisc);
+
+const mergeRows = (a, b, isDisc = false) => {
+  const list = [];
+  for (const x of [...(a || []), ...(b || [])]) {
+    const nt = norm(x.t);
+    const p = list.find((o) => norm(o.t) === nt && o.date === x.date && (!o.y || !x.y || Math.abs(o.y - x.y) <= 1));
+    if (!p) {
+      list.push({ ...x });
+    } else {
+      if (!p.y && x.y) p.y = x.y;
+      if (isDisc) {
+        p.fmt = [...new Set([...(p.fmt || []), ...(x.fmt || [])])];
+        p.ed = [...new Set([...(p.ed || []), ...(x.ed || [])])];
+        if (!p.studio && x.studio) p.studio = x.studio;
+      } else {
+        if (!p.type && x.type) p.type = x.type;
+        if (!p.on && x.on) p.on = x.on;
+        if (!p.th && x.th) p.th = x.th;
+      }
+      if (!p.u && x.u) p.u = x.u;
+      if (!p.img && x.img) p.img = x.img;
+      if (!p.imdb && x.imdb) p.imdb = x.imdb;
+      if (!p.imdbRating && x.imdbRating) p.imdbRating = x.imdbRating;
+      if ((!p.dop || !p.dop.length) && x.dop && x.dop.length) p.dop = x.dop;
+      if (!p.source && x.source) p.source = x.source;
+    }
+  }
+  return list.sort((x, y) => x.date.localeCompare(y.date) || x.t.localeCompare(y.t));
+};
+
+const finalVod = mergeRows(vod || prev?.vod, drrVod || prev?.drrVod, false);
+const finalDisc = mergeRows(disc || prev?.disc, drrDisc || prev?.drrDisc, true);
 const keepDop = (L) => L && L.map((x) => { const c = cache.dop[dkey(x)]; return c && c.d.length && !x.dop ? { ...x, dop: c.d } : x; });
 
 const out = {
@@ -183,4 +318,4 @@ const out = {
 };
 fs.writeFileSync(OUT, JSON.stringify(out));
 fs.writeFileSync(CACHE, JSON.stringify(cache));
-console.log(`Releases: ${out.thr.length} theatrical, ${out.vod.length} streaming${vod ? "" : " (kept)"}, ${out.disc.length} discs${disc ? "" : " (kept)"}${errs.length ? "; " + errs.length + " errors: " + errs.slice(0, 3).join("; ") : ""}`);
+console.log(`Releases: ${out.thr.length} theatrical, ${out.vod.length} streaming${vod ? "" : " (kept)"}, ${out.disc.length} discs${disc ? "" : " (kept)"}, drr=${out.src.dvdsreleasedates.vod}v/${out.src.dvdsreleasedates.disc}d${errs.length ? "; " + errs.length + " errors: " + errs.slice(0, 3).join("; ") : ""}`);
