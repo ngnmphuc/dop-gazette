@@ -27,6 +27,20 @@ function findSameFilm(films, candidate, normalize) {
     return names.some(function (name) { return targetNames.indexOf(name) !== -1; });
   }) || null;
 }
+
+function isFilmArticle(f) {
+  var page = String(f && (f.page || f.wp) || "").replace(/_/g, " ").trim();
+  return !/(?:soundtrack|sound track|film score|original score|\b(?:album|novel|book|video game)\b|\b(?:tv|television) series\b)/i.test(page);
+}
+function pressCandidateEligible(candidate, currentYear) {
+  var title = String(candidate && candidate.t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  var page = String(candidate && candidate.wp || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  var year = Number(candidate && candidate.year) || 0;
+  // A press headline must resolve to the film's own page, not a character or a related older title.
+  if (!title || !page || title !== page) return false;
+  // Older catalogue titles are not current trends merely because a headline mentions them.
+  return !year || year >= Number(currentYear || new Date().getFullYear()) - 2;
+}
 function quotedFilmCandidates(records, normalize, minOutlets) {
   var by = {};
   var threshold = Number(minOutlets) || 3;
@@ -57,4 +71,4 @@ function quotedFilmCandidates(records, normalize, minOutlets) {
     return x;
   }).filter(function (x) { return x.outlets.length >= threshold; });
 }
-export { filmIdentityKey, quotedFilmCandidates, findSameFilm };
+export { filmIdentityKey, quotedFilmCandidates, findSameFilm, isFilmArticle, pressCandidateEligible };
