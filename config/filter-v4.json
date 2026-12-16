@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "description": "Single source of truth for Film News filtering, craft shielding and URL taxonomy. Bare DP is not a cinematography signal; use explicit DoP/DOP or full role wording.",
   "pureCinematographySourceDomains": "(^|\\.)(theasc\\.com|ascmag\\.com|britishcinematographer\\.co\\.uk|camerimage\\.pl|teamdeakins\\.com|filmanddigitaltimes\\.com)$",
   "guildAcronyms": "\\p{Lu}[\\p{L}'’.-]+\\s+\\p{Lu}[\\p{L}'’.-]+(?:,?\\s+(?:CBE|OBE|MBE|BAFTA|ACE|VES))*,?\\s+(?:ASC|BSC|CSC|AFC|ACS|ISC|KSC|JSC|BVK|AIC|AEC|DFF|SASC|IMAGO)\\b|\\b(?:ASC|BSC|CSC|AFC|ACS|SASC|IMAGO)\\s+(?:Awards?|Nominations?|Nominees?|Winners?|Members?|members|Magazine|Clubhouse|Masterclass|Manual|President|Spotlight)\\b",
@@ -60,7 +60,7 @@
   "negativeUrlPath": "\\/(?:gaming|games|sports|music|lifestyle|shopping|deals|coupons|reality-tv|celebrity|gossip|horoscope)(?:\\/|$)",
   "positiveUrlPath": "\\/(?:cinematography|craft|artisans|camera|lighting|lenses|below-the-line)(?:\\/|$)",
   "craftSignalPatterns": [
-    "\\bDP\\s+(?!World\\b)[A-Z][A-Za-zÀ-ÖØ-öø-ÿ'’.-]+\\s+[A-Z][A-Za-zÀ-ÖØ-öø-ÿ'’.-]+\\s+(?:shoots?|shot|lensed|on|talks?|discusses|describes|explains|reveals|creates|lights?|lighting|films?|filming|working|works?)\\b|\\b[A-Z][A-Za-zÀ-ÖØ-öø-ÿ'’.-]+(?:\\s+[A-Z][A-Za-zÀ-ÖØ-öø-ÿ'’.-]+){1,2}['’]s\\s+DP\\b",
+    "\\bDP\\s+(?!World\\b)[A-Z][A-Za-zÀ-ÖØ-öø-ÿ'’.-]+\\s+[A-Z][A-Za-zÀ-ÖØ-öø-ÿ'’.-]+\\s+(?:shoots?|shot|lensed|on|talks?|discusses|describes|explains|reveals|creates|lights?|lighting|films?|filming|working|works?)\\b|\\b[A-Z][A-Za-zÀ-ÖØ-öø-ÿ'’.-]+(?:\\s+[A-Z][A-Za-zÀ-ÖØ-öø-ÿ'’.-]+){1,2}['’]s\\s+DP\\b|\\b(?:film|cinema|movie|festival|fest|award|honou?r|prize)\\b.{0,80}\\bDP\\s+(?!World\\b)[A-Z][A-Za-zÀ-ÖØ-öø-ÿ'’.-]+\\s+[A-Z][A-Za-zÀ-ÖØ-öø-ÿ'’.-]+\\b",
     "\\bcinematograph\\w*|director of photography|\\bDoP\\b",
     "\\blight(?:ing|ed)?\\b|gaffer|key grip|electrics",
     "\\blens(?:es|ing)?\\b|anamorphic|focal length|optics",
