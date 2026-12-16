@@ -346,12 +346,14 @@ function filmsIndex(){
     if(ts(e.end||e.start)<since||e.media==="TV")return;
     function add(f,how){
       if(!f||!f.t)return;
-      var k=filmIdentityKey(f,norm),x=by[k];
-      // Some line-ups link the same film through a red link or a title alias. When one record lacks
-      // a resolved Wikipedia page, fall back to the exact title/original-title identity.
-      if(!x)Object.keys(by).some(function(id){var match=findSameFilm([by[id]],f,norm);if(match){x=match;return true}return false});
-      if(!x)x=by[k]={t:f.t,wp:f.wp||"",o:f.o||"",dir:[],dop:[],g:[],img:"",c:f.c||"",ev:[],year:+e.year};
-      else if(!x.wp&&f.wp)x.wp=f.wp;
+      var fi=f.wp&&D.fest.filmInfo&&D.fest.filmInfo[f.wp]||{};
+      var identity={t:f.t,o:f.o,wp:f.wp||"",qid:f.qid||fi.qid||"",page:f.page||fi.page||""};
+      var k=filmIdentityKey(identity,norm),x=by[k];
+      // The same film can have multiple Wikipedia titles across festival sources. Wikidata QID is the
+      // stable identity; exact title fallback is only for records without resolved entity metadata.
+      if(!x)Object.keys(by).some(function(id){var match=findSameFilm([by[id]],identity,norm);if(match){x=match;return true}return false});
+      if(!x)x=by[k]={t:f.t,wp:f.wp||"",qid:identity.qid,page:identity.page,o:f.o||"",dir:[],dop:[],g:[],img:"",c:f.c||"",ev:[],year:+e.year};
+      else {if(!x.wp&&f.wp)x.wp=f.wp;if(!x.qid&&identity.qid)x.qid=identity.qid;if(!x.page&&identity.page)x.page=identity.page;}
       ["dir","dop","g"].forEach(function(n){if(!x[n].length&&(f[n]||[]).length)x[n]=f[n]});
       if(!x.img&&f.img)x.img=f.img;
       var ev=x.ev.filter(function(v){return v.e===e})[0];
@@ -374,12 +376,14 @@ function trendingFilms(){
   var pressCandidates=quotedFilmCandidates(recent.map(function(r){return{title:tt(r.x),id:r.x.id,outlet:r.x.s||r.x.d,story:r.x}}),norm,3);
   pressCandidates.forEach(function(c){
     var pf=(D.fest.pressFilms||[]).filter(function(p){return norm(p.t)===norm(c.t)||norm(p.wp||"")===norm(c.t)})[0];
-    var candidate={t:c.t,wp:pf?pf.wp:"",o:"",dir:[],dop:[],g:[],img:"",c:"",ev:[],year:pf&&pf.year||0};
-    // Match the canonical Wikipedia page as well as the displayed title. A headline may use an alias,
-    // but it must not create a second Trending card for a film already in the festival circuit.
+    var candidateInfo=pf&&pf.wp&&D.fest.filmInfo&&D.fest.filmInfo[pf.wp]||{};
+    var candidate={t:c.t,wp:pf?pf.wp:"",qid:candidateInfo.qid||"",page:candidateInfo.page||"",o:"",dir:[],dop:[],g:[],img:"",c:"",ev:[],year:pf&&pf.year||0};
+    // Match by Wikidata entity first, then canonical Wikipedia page, then exact title when metadata is absent.
     var known=findSameFilm(F,candidate,norm);
     if(known){
       if(!known.wp&&candidate.wp)known.wp=candidate.wp;
+      if(!known.qid&&candidate.qid)known.qid=candidate.qid;
+      if(!known.page&&candidate.page)known.page=candidate.page;
       if(!known.year&&candidate.year)known.year=candidate.year;
       var fi=candidate.wp&&D.fest.filmInfo&&D.fest.filmInfo[candidate.wp]||{};
       if(!known.img&&fi.img)known.img=fi.img;
