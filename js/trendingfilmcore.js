@@ -20,8 +20,9 @@ function findSameFilm(films, candidate, normalize) {
     // exact canonical Wikipedia-page match to repair stale/inconsistent QIDs in source metadata.
     if (qid && targetQid && qid === targetQid) return true;
     if (page && targetPage && page === targetPage) return true;
-    // Conflicting resolved identities must never be merged by a shared display title.
-    if ((qid && targetQid) || (page && targetPage)) return false;
+    // If both records have resolved identities and neither stable identifier matched,
+    // a shared display title is not enough (e.g. a film and its soundtrack).
+    if ((qid || page) && (targetQid || targetPage)) return false;
     var names = [film && film.t, film && film.o]
       .map(function (value) { return normalize(value || ""); }).filter(Boolean);
     return names.some(function (name) { return targetNames.indexOf(name) !== -1; });
