@@ -57,16 +57,16 @@ ok(P.dedupeSameSource([cnaB, cnaA, cwA, cwB]).map((x) => x.id).join() === "f800a
 // build-indexes marks the copies over the archive (both days, outside latest.json too)
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "dup-"));
 fs.mkdirSync(path.join(tmp, "data/feed/days"), { recursive: true });
-fs.mkdirSync(path.join(tmp, "data/film/days"), { recursive: true });
 fs.cpSync(path.join(REPO, "config"), path.join(tmp, "config"), { recursive: true });
 fs.copyFileSync(path.join(REPO, "data/watchlist.json"), path.join(tmp, "data/watchlist.json"));
 const tag = (x) => ({ ...x, k: x.k || "News", m: "t", l: x.l || "en", cv: 5, f: "Name: Ping Bin Lee (zh)", v: "gnews", n: x.n || ["Ping Bin Lee"] });
 fs.writeFileSync(path.join(tmp, "data/feed/days/2026-12-09.json"), JSON.stringify([tag(cnaA)]));
 fs.writeFileSync(path.join(tmp, "data/feed/days/2026-12-11.json"), JSON.stringify([tag(cnaB), tag({ ...cwA, n: ["Ping Bin Lee"], t: cwA.t + " with Mark Lee Ping-bing cinematography" }), tag({ ...cwB, n: ["Ping Bin Lee"], t: cwB.t + " with Mark Lee Ping-bing cinematography" })]));
 fs.writeFileSync(path.join(tmp, "data/feed/days/2026-12-10.json"), JSON.stringify([tag(pA), tag({ ...pB, n: [] })]));
-// Dune is general Film News, not a cinematography-feed item: exercise the production film archive path.
-fs.writeFileSync(path.join(tmp, "data/film/days/2026-12-15.json"), JSON.stringify([tag(cineplayEn)]));
-fs.writeFileSync(path.join(tmp, "data/film/days/2026-12-16.json"), JSON.stringify([tag(cineplayVi), tag(cineplayFr)]));
+// Locale-translated versions all carry the same film/cinematographer context in the source lede.
+const cineplayContext = "A feature film article about cinematographer Linus Sandgren and the production of Dune: Part Three.";
+fs.writeFileSync(path.join(tmp, "data/feed/days/2026-12-15.json"), JSON.stringify([tag({ ...cineplayEn, x: cineplayContext })]));
+fs.writeFileSync(path.join(tmp, "data/feed/days/2026-12-16.json"), JSON.stringify([tag({ ...cineplayVi, x: cineplayContext }), tag({ ...cineplayFr, x: cineplayContext })]));
 fs.writeFileSync(path.join(tmp, "data/feed/latest.json"), "[]");
 execFileSync(process.execPath, [path.join(REPO, "scripts/build-indexes.mjs"), "--full"], { env: { ...process.env, INDEX_ROOT: tmp }, encoding: "utf8" });
 const off = JSON.parse(fs.readFileSync(path.join(tmp, "data/feed/offfront.json"), "utf8"));
