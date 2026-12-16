@@ -3,7 +3,7 @@
 import { $, host, ft, tx, LS, loadErrHTML, D, G, ago, byFt, dm, dmy, esc, feedAll, festFilms, filmAll, inCat, loaded, norm, plural, safeUrl, sameDay, slug, ts, tt, ui } from "./state.js";
 import { latestLi, rowHTML } from "./feed.js";
 import { wlNames } from "./watchlist.js";
-import { filmIdentityKey, quotedFilmCandidates, findSameFilm, isFilmArticle, pressCandidateEligible } from "./trendingfilmcore.js";
+import { filmIdentityKey, quotedFilmCandidates, findSameFilm, mergeFilmRecords, isFilmArticle, pressCandidateEligible } from "./trendingfilmcore.js";
 
 
 /* ---------- festivals ---------- */
@@ -110,8 +110,16 @@ function posterHTML(f){var u=safeUrl(f.img);return u?'<img class="pst" src="'+es
 // A detail the sources do not give yet: the field stays on the card, marked TBA (not confirmed), never left out
 // or guessed. Negative (film stock) is the exception: a digital film has none, so it shows only when named.
 var TBA='<span class="tba" title="Not confirmed yet">TBA</span>';
-function filmFacts(wp,t,year,tv){
-  var fi=(wp&&D.fest&&D.fest.filmInfo&&D.fest.filmInfo[wp])||{},n=[],L=[];
+function filmInfoFor(f){
+  var all=D.fest&&D.fest.filmInfo||{},wp=f&&f.wp||"",exact=all[wp]||{},qid=f&&f.qid||exact.qid||"",page=norm(f&&f.page||exact.page||wp||""),fallback=null;
+  Object.keys(all).some(function(k){var x=all[k]||{};if((qid&&x.qid===qid)||(page&&norm(x.page||k)===page)){fallback=x;return true}return false});
+  var out=Object.assign({},fallback||{},exact);
+  ["dir","dop","g","kit","kitW","kitP","rels"].forEach(function(k){if((!Array.isArray(out[k])||!out[k].length)&&fallback&&fallback[k])out[k]=fallback[k]});
+  ["img","qid","page","ir","iv","rt","rtid","bud","gro","ar","rel","th","pvod","svod","on","wts","yt"].forEach(function(k){if(!out[k]&&fallback&&fallback[k])out[k]=fallback[k]});
+  return out;
+}
+function filmFacts(f){
+  var fi=filmInfoFor(f),n=[],L=[];
   n.push(fi.ir?'<span class="fx-r" title="IMDb user rating'+(fi.iv?", "+(+fi.iv).toLocaleString("en-GB")+" votes":"")+'"><b>IMDb</b> '+esc(String((+fi.ir).toFixed(1)))+"</span>":'<span class="fx-r"><b>IMDb</b> '+TBA+"</span>");
   n.push(fi.rt?'<span class="fx-r" title="Rotten Tomatoes Tomatometer (Wikidata)"><b>RT</b> '+esc(fi.rt)+"</span>":'<span class="fx-r"><b>RT</b> '+TBA+"</span>");
   // Budget and box office: a cinema release's figures (not shown for television)
@@ -346,7 +354,7 @@ function filmsIndex(){
     if(ts(e.end||e.start)<since||e.media==="TV")return;
     function add(f,how){
       if(!f||!f.t||!isFilmArticle(f))return;
-      var fi=f.wp&&D.fest.filmInfo&&D.fest.filmInfo[f.wp]||{};
+      var fi=filmInfoFor(f);
       var identity={t:f.t,o:f.o,wp:f.wp||"",qid:f.qid||fi.qid||"",page:f.page||fi.page||""};
       var k=filmIdentityKey(identity,norm),x=by[k];
       // The same film can have multiple Wikipedia titles across festival sources. Wikidata QID is the
@@ -362,7 +370,7 @@ function filmsIndex(){
       ev.nom+=how.nom||0;
     }
     (e.films||[]).forEach(function(f){add(f,{won:f.won||[],nom:(f.nom||[]).length})});
-    (e.cats||[]).forEach(function(c){if(tvCat.test(c.a))return;(c.n||[]).forEach(function(n){if(!n.t)return;var fi=n.wp&&D.fest.filmInfo&&D.fest.filmInfo[n.wp]||{};add({t:n.t,wp:n.wp,dir:fi.dir,dop:fi.dop,g:fi.g,img:fi.img},{won:n.w?[c.a]:[],nom:1})})});
+    (e.cats||[]).forEach(function(c){if(tvCat.test(c.a))return;(c.n||[]).forEach(function(n){if(!n.t)return;var fi=filmInfoFor(n);add({t:n.t,wp:n.wp,dir:fi.dir,dop:fi.dop,g:fi.g,img:fi.img},{won:n.w?[c.a]:[],nom:1})})});
   });
   return Object.keys(by).map(function(k){var x=by[k],fi=x.wp&&D.fest.filmInfo&&D.fest.filmInfo[x.wp]||{};if(!x.dir.length&&fi.dir)x.dir=fi.dir;if(!x.dop.length&&fi.dop)x.dop=fi.dop;if(!x.g.length&&fi.g)x.g=fi.g;if(!x.img&&fi.img)x.img=fi.img;return x});
 }
@@ -377,7 +385,7 @@ function trendingFilms(){
   pressCandidates.forEach(function(c){
     var pf=(D.fest.pressFilms||[]).filter(function(p){return norm(p.wp||"")===norm(c.t)})[0];
     if(!pf||!pressCandidateEligible({t:c.t,wp:pf.wp,year:pf.year},new Date().getFullYear()))return;
-    var candidateInfo=pf.wp&&D.fest.filmInfo&&D.fest.filmInfo[pf.wp]||{};
+    var candidateInfo=filmInfoFor({wp:pf.wp});
     var pressImage=(c.news||[]).map(function(x){return x&&x.i||""}).filter(function(u){return safeUrl(u)})[0]||"";
     var candidate={t:c.t,wp:pf.wp,qid:candidateInfo.qid||"",page:candidateInfo.page||"",o:"",dir:(candidateInfo.dir||[]).slice(),dop:(candidateInfo.dop||[]).slice(),g:(candidateInfo.g||[]).slice(),img:candidateInfo.img||pressImage,c:"",ev:[],year:pf.year||0};
     // Match by Wikidata entity, canonical Wikipedia page, or title only when one side has no resolved identity.
@@ -409,7 +417,7 @@ function trendingFilms(){
     f.news=hits.sort(function(a,b){return ft(b)-ft(a)});
     var outlets=new Set(hits.map(function(x){return x.s||x.d})).size,fresh=hits.filter(function(x){return now-ft(x)<3*864e5}).length;
     var wins=f.ev.reduce(function(n,v){return n+v.won.length},0),noms=f.ev.reduce(function(n,v){return n+v.nom},0);
-    var fi=f.wp&&D.fest.filmInfo&&D.fest.filmInfo[f.wp]||{};
+    var fi=filmInfoFor(f);
     f.outlets=outlets;f.wins=wins;f.noms=noms;
     // Now first: the press of the last 14 days weighs most; the circuit counts in full for events on now, coming up
     // or ended in the last 90 days, at a fifth before that
@@ -417,6 +425,9 @@ function trendingFilms(){
     f.score=outlets*6+hits.length*1.5+fresh*3+circ+(fi.iv?Math.min(3,Math.log10(fi.iv)/2):0);
     f.hot=hits.length>0||f.ev.some(function(v){return v.e._st!=="past"||now-ts(v.e.end||v.e.start)<90*864e5});
   });
+  // Final safety net: source line-ups, press discovery and alternate Wikipedia title casing can
+  // all contribute records for one entity. Merge once more immediately before ranking/rendering.
+  F=mergeFilmRecords(F,norm);
   TF.list=F.filter(function(f){return f.hot}).sort(function(a,b){return b.score-a.score}).slice(0,40);
   TF.sig=sig;return TF.list;
 }
@@ -431,7 +442,7 @@ function renderFilms(){
     var circ=f.ev.slice().sort(function(a,b){return ts(b.e.end||b.e.start)-ts(a.e.end||a.e.start)}).slice(0,6).map(function(v){return'<a href="#festival-'+esc(v.e.id)+'">'+esc(fShort(v.e))+"</a>"+(v.won.length?' <b class="tw">★ '+esc(v.won.slice(0,2).join(", "))+(v.won.length>2?" +"+(v.won.length-2):"")+"</b>":v.nom?' <span class="na">'+esc(plural(v.nom,"nomination","nominations"))+"</span>":"")}).join(" · ");
     var buzz='<div class="buzz"><b>'+(f.news.length?esc(plural(f.news.length,"story","stories"))+" · "+esc(plural(f.outlets,"outlet","outlets")):"No press in 14 days")+"</b>"+(f.wins?" · "+esc(plural(f.wins,"win","wins")):"")+"</div>";
     var news=f.news.slice(0,3).map(function(x){return'<li><a href="#read-'+esc(x.id)+'">'+esc(tt(x))+'</a> <span class="na">'+esc(x.s||x.d||"")+"</span></li>"}).join("");
-    return'<li class="film"><span class="rk">'+(i+1)+"</span>"+posterHTML(f)+'<div class="fb"><h3>'+wp+(f.o&&f.o!==f.t?'<span class="orig">'+esc(f.o)+"</span>":"")+"</h3>"+genreHTML(f)+'<div class="cr">'+cr+"</div>"+filmFacts(f.wp,f.t,f.year)+buzz+(circ?'<div class="circ"><em>Circuit</em> '+circ+"</div>":"")+(news?'<ul class="tnews">'+news+"</ul>":"")+"</div></li>";
+    return'<li class="film"><span class="rk">'+(i+1)+"</span>"+posterHTML(f)+'<div class="fb"><h3>'+wp+(f.o&&f.o!==f.t?'<span class="orig">'+esc(f.o)+"</span>":"")+"</h3>"+genreHTML(f)+'<div class="cr">'+cr+"</div>"+filmFacts(f)+buzz+(circ?'<div class="circ"><em>Circuit</em> '+circ+"</div>":"")+(news?'<ul class="tnews">'+news+"</ul>":"")+"</div></li>";
   }).join("")+'</ol><p class="fsrc">Ranked by how many outlets named the film in the last 14 days, its festival selections, nominations and wins, and IMDb votes. IMDb ratings: information courtesy of IMDb (imdb.com), used with permission. Other details: Wikipedia, Wikidata and When To Stream.</p>':'<p class="empty">'+(loaded?"No films to rank yet.":"Loading…")+"</p>";
 }
 
