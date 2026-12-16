@@ -35,7 +35,9 @@ permissions:
 # with data a gather run has just replaced, the next gather run sees the fingerprint differ and republishes.
 concurrency:
   group: ${{ github.event_name == 'push' && 'gazette-deploy' || 'gazette' }}
-  cancel-in-progress: false
+  # A deploy only reads the data branch, so a newer code push safely supersedes an older queued/stalled deploy.
+  # Gather runs still serialize without cancellation because they write the data branch.
+  cancel-in-progress: ${{ github.event_name == 'push' }}
 
 jobs:
   gather:
