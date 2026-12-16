@@ -11,6 +11,16 @@ const norm = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g,
 assert.equal(core.filmIdentityKey({ t: "La Bola Negra", wp: "La Bola Negra" }, norm),
   core.filmIdentityKey({ t: "La bola negra", wp: "la bola negra" }, norm),
   "Wikipedia page IDs differing only by case must resolve to one film");
+assert.equal(core.filmIdentityKey({ t: "5 More Minutes", wp: "5 More Minutes", qid: "Q136484794" }, norm),
+  core.filmIdentityKey({ t: "5 More Minutes", wp: "Five More Minutes (film)", qid: "Q136484794" }, norm),
+  "different Wikipedia titles for the same Wikidata entity must resolve to one film");
+const fiveMore = { t: "5 More Minutes", wp: "5 More Minutes", qid: "Q136484794" };
+assert.equal(core.findSameFilm([fiveMore], {
+  t: "5 More Minutes", wp: "Five More Minutes (film)", qid: "Q136484794"
+}, norm), fiveMore, "same Wikidata entity must merge even when Wikipedia page titles differ");
+assert.equal(core.findSameFilm([{ t: "Dune", wp: "Dune (2021 film)", qid: "Q1" }], {
+  t: "Dune", wp: "Dune (novel)", qid: "Q2"
+}, norm), null, "different Wikidata entities with the same title must stay separate");
 assert.notEqual(core.filmIdentityKey({ t: "Dune", wp: "Dune (2021 film)" }, norm),
   core.filmIdentityKey({ t: "Dune", wp: "Dune (novel)" }, norm),
   "different Wikipedia entities must remain separate");
