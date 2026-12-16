@@ -16,10 +16,12 @@ function findSameFilm(films, candidate, normalize) {
   return (films || []).find(function (film) {
     var qid = String(film && film.qid || "").trim();
     var page = pageKey(film && (film.page || film.wp));
-    // Wikidata QIDs identify the underlying entity even when festivals link different Wikipedia titles.
-    if (qid && targetQid) return qid === targetQid;
-    // When both records resolve to Wikipedia pages, never merge distinct pages by display title alone.
-    if (page && targetPage) return page === targetPage;
+    // Either stable identifier can establish identity. Prefer a matching QID, but allow an
+    // exact canonical Wikipedia-page match to repair stale/inconsistent QIDs in source metadata.
+    if (qid && targetQid && qid === targetQid) return true;
+    if (page && targetPage && page === targetPage) return true;
+    // Conflicting resolved identities must never be merged by a shared display title.
+    if ((qid && targetQid) || (page && targetPage)) return false;
     var names = [film && film.t, film && film.o]
       .map(function (value) { return normalize(value || ""); }).filter(Boolean);
     return names.some(function (name) { return targetNames.indexOf(name) !== -1; });
