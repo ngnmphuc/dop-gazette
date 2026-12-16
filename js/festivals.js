@@ -438,7 +438,7 @@ function renderFilms(){
   var box=$("filmsBox");
   if(!D.fest){box.innerHTML='<p class="empty">'+(D.fest===false?loadErrHTML("fest","span"):"Loading…")+"</p>";return}
   var L=trendingFilms();
-  $("filmsSub").textContent=L.length?"Films gaining momentum through recent press coverage, festivals and awards.":"";
+  $("filmsSub").textContent=L.length?"Films drawing attention across the industry through news coverage, festival activity, awards and audience interest.":"";
   box.innerHTML=L.length?'<ol class="films tfilms">'+L.map(function(f,i){
     var wp=f.wp?'<a href="https://en.wikipedia.org/wiki/'+esc(encodeURIComponent(f.wp.replace(/ /g,"_")))+'" target="_blank" rel="noopener noreferrer">'+esc(f.t)+"</a>":esc(f.t);
     var cr=["<span><em>Director</em>"+((f.dir||[]).length?esc(f.dir.join(", ")):TBA)+"</span>",'<span><em>Cinematographer</em>'+((f.dop||[]).length?dopLinks(f.dop):TBA)+"</span>",f.c?"<span><em>Country</em>"+esc(f.c)+"</span>":""].join("");
@@ -446,7 +446,7 @@ function renderFilms(){
     var buzz='<div class="buzz"><b>'+(f.news.length?esc(plural(f.news.length,"story","stories"))+" · "+esc(plural(f.outlets,"outlet","outlets")):"No press in 14 days")+"</b>"+(f.wins?" · "+esc(plural(f.wins,"win","wins")):"")+"</div>";
     var news=f.news.slice(0,3).map(function(x){return'<li><a href="#read-'+esc(x.id)+'">'+esc(tt(x))+'</a> <span class="na">'+esc(x.s||x.d||"")+"</span></li>"}).join("");
     return'<li class="film"><span class="rk">'+(i+1)+"</span>"+posterHTML(f)+'<div class="fb"><h3>'+wp+(f.o&&f.o!==f.t?'<span class="orig">'+esc(f.o)+"</span>":"")+"</h3>"+genreHTML(f)+'<div class="cr">'+cr+"</div>"+filmFacts(f)+buzz+(circ?'<div class="circ"><em>Circuit</em> '+circ+"</div>":"")+(news?'<ul class="tnews">'+news+"</ul>":"")+"</div></li>";
-  }).join("")+'</ol><p class="fsrc">Ranked by how many outlets named the film in the last 14 days, its festival selections, nominations and wins, and IMDb votes. IMDb ratings: information courtesy of IMDb (imdb.com), used with permission. Other details: Wikipedia, Wikidata and When To Stream.</p>':'<p class="empty">'+(loaded?"No films to rank yet.":"Loading…")+"</p>";
+  }).join("")+'</ol><p class="fsrc">Ranked using recent press coverage, festival and awards activity, and IMDb vote counts. IMDb ratings: information courtesy of IMDb (imdb.com), used with permission. Film details: Wikipedia, Wikidata and When To Stream.</p>':'<p class="empty">'+(loaded?"No films to rank yet.":"Loading…")+"</p>";
 }
 
 export { gmt7Date, gmt7Time, trendingFilms, renderFilms, dayOf, fStatus, festList, fRange, fStatusHTML, fShort, TIERS, tierHTML, isCineFest, tierOK, cineIds, mediaTag, upList, dayStart, upWhen, gcalUrl, upRow, renderFestUp, posterHTML, genreHTML, dopLinks, TOP_PRIZE, prizeRank, topWinner, festCats, FROG, frogRank, cineCats, festCard, cineWho, prizeRows, renderFestivals, renderAwardsNews, FEST_EXTRA, festNews, renderFestival, dopFestHTML };
