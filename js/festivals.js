@@ -370,7 +370,7 @@ function trendingFilms(){
   var pressCandidates=quotedFilmCandidates(recent.map(function(r){return{title:tt(r.x),id:r.x.id,outlet:r.x.s||r.x.d,story:r.x}}),norm,3);
   pressCandidates.forEach(function(c){
     var known=F.some(function(f){return norm(f.t)===norm(c.t)||norm(f.o||"")===norm(c.t)});
-    if(!known)F.push({t:c.t,wp:"",o:"",dir:[],dop:[],g:[],img:"",c:"",ev:[],year:0});
+    if(!known){var pf=(D.fest.pressFilms||[]).filter(function(p){return norm(p.t)===norm(c.t)||norm(p.wp||"")===norm(c.t)})[0];F.push({t:c.t,wp:pf?pf.wp:"",o:"",dir:[],dop:[],g:[],img:"",c:"",ev:[],year:pf&&pf.year||0});}
   });
   F.forEach(function(f){
     // A story names the film when its title is quoted, or (titles of two words or more) written as the title,
