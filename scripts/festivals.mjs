@@ -544,13 +544,15 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   // Drop cache entries no edition uses any more
   for (const t of Object.keys(cache.films)) if (!titles.includes(t)) delete cache.films[t];
 
-  // Details of every film named in a category, once per article: { "<article>": { dop, dir, g, img } }
+  // Film details are keyed by article; qid and page are included for cross-festival entity deduplication.
   const filmInfo = {};
   for (const e of editions) for (const c of e.cats || []) for (const x of c.n) {
     const ci = x.wp ? cache.films[x.wp] : null;
     if (!ci) continue;
     if (!ci.page) { delete x.wp; continue; } // red link
     const v = {};
+    if (ci.qid) v.qid = ci.qid;
+    if (ci.page) v.page = ci.page;
     if (ci.dop?.length) v.dop = ci.dop;
     if (ci.dir?.length) v.dir = ci.dir;
     if (ci.g?.length) v.g = ci.g;
@@ -562,6 +564,8 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     const ci = cache.films[t];
     if (!ci?.page) continue;
     const v = filmInfo[t] || (filmInfo[t] = {});
+    if (ci.qid) v.qid = ci.qid;
+    if (ci.page) v.page = ci.page;
     if (ci.im) v.im = ci.im;
     if (ci.ir) { v.ir = ci.ir; v.iv = ci.iv; }
     if (ci.rt) v.rt = ci.rt;
