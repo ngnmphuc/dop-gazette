@@ -103,7 +103,7 @@ function renderFestUp(){
   $("festUp").innerHTML=D.fest?'<div class="fup-h"><h2 class="box-h"><span>Upcoming</span></h2></div>'+(html?'<ol class="uplist">'+html+"</ol>"+(all.length>cut?'<button type="button" class="more-btn" id="festUpMore">Show all upcoming ('+all.length+")</button>":""):'<p class="empty">Nothing coming up.</p>'):"";
 }
 // Poster (thumbnail of the film article's main image on Wikipedia) and genres of a festival film
-function posterHTML(f){var u=safeUrl(f.img);return u?'<img class="pst" src="'+esc(u)+'" alt="'+esc("Poster of "+f.t)+'" loading="lazy" decoding="async" referrerpolicy="no-referrer">':'<span class="pst none" aria-hidden="true">'+esc(String(f.t||"").split(/\s+/).filter(function(w){return/^[\p{L}\p{N}]/u.test(w)}).slice(0,2).map(function(w){return w.charAt(0).toUpperCase()}).join(""))+"</span>"}
+function posterHTML(f){var u=safeUrl(f.img);return u?'<img class="pst" src="'+esc(u)+'" alt="'+esc("Artwork for "+f.t)+'" loading="lazy" decoding="async" referrerpolicy="no-referrer">':'<span class="pst none" aria-hidden="true">'+esc(String(f.t||"").split(/\s+/).filter(function(w){return/^[\p{L}\p{N}]/u.test(w)}).slice(0,2).map(function(w){return w.charAt(0).toUpperCase()}).join(""))+"</span>"}
 // Ratings, money, camera and links of a festival film (data/festivals.json filmInfo, keyed by its Wikipedia article):
 // IMDb rating (IMDb's dataset), Rotten Tomatoes score (Wikidata), budget and box office (the article's infobox, else
 // Wikidata), cameras, lenses and film stocks the article names, trailer (Wikidata's YouTube id, else a search)
