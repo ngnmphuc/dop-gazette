@@ -42,6 +42,14 @@ assert.equal(core.findSameFilm([{ t: "Dune", wp: "Dune (2021 film)" }], {
 assert.ok(core.findSameFilm([{ t: "The Odyssey", wp: "" }], {
   t: "The Odyssey", wp: "The Odyssey (2026 film)"
 }, norm), "an unresolved existing card should be enriched instead of duplicated");
+const duplicateCards = core.mergeFilmRecords([
+  { t: "La Bola Negra", wp: "La Bola Negra", qid: "Q134548431", dir: ["Javier Calvo"], ev: [] },
+  { t: "La bola negra", wp: "la bola negra", qid: "Q134548431", dop: ["Gris Jordana"], img: "poster.jpg", ev: [] }
+], norm);
+assert.equal(duplicateCards.length, 1, "same QID and case-variant Wikipedia pages must render as one card");
+assert.deepEqual(duplicateCards[0].dir, ["Javier Calvo"], "deduplication keeps existing credits");
+assert.deepEqual(duplicateCards[0].dop, ["Gris Jordana"], "deduplication fills missing credits from the alias");
+assert.equal(duplicateCards[0].img, "poster.jpg", "deduplication keeps poster metadata from either record");
 assert.equal(core.isFilmArticle({ t: "Elsinore", wp: "Elsinore (soundtrack)" }), false,
   "soundtracks must not enter the film index as separate films");
 assert.equal(core.isFilmArticle({ t: "Elsinore", wp: "Elsinore (film)" }), true,
