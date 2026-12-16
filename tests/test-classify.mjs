@@ -32,9 +32,18 @@ for (const t of [
   "DP Plans Task Force to Protect People’s Wallets - What’s Behind the Move?",
   "DP-Led Committee Adopts Confirmation Report for Interior Minister Nominee Han Jun-ho as PPP Walks Out",
   "DP pushes ahead with chief justice’s impeachment, Assembly vote could come this week",
-  "DP tells foreign correspondents that chief justice impeachment will protect separation of powers"
+  "DP tells foreign correspondents that chief justice impeachment will protect separation of powers",
+  "Choi Min-hee Faults DP Ethics Panel for Hearing Appeal With Same Members",
+  "President Lee’s Approval Rating at 36.4%; DP at 34.6%, PPP at 43.0% Outside Margin of Error",
+  "Impeachment win leaves DP uneasy as support slides",
+  "Rebuilding Korea Party Urges DP Introducing Chief Justice Cho Impeachment Motion Tomorrow: Must Swiftly Vote in Plenary Session",
+  "PPP Calls Han Jun-ho’s Hyung-nim Texts Begging for Office as DP Gauges Public Sentiment",
+  "PPP Challenges Kang Kum-sil’s Security Views, Expertise at Hearing as DP Mounts Defense",
+  "DP Lawmaker’s Absurd Claim That Judicial Independence Is Not in Constitution"
 ]) reject(t, "film");
 keep("DP Jo Willems shoots The Hunger Games: Sunrise On The Reaping", "film");
+check(!filmGate({ t: "Dubai’s DP World Said to Weigh Stake Sale in London Terminal", d: "bloomberg.com" }).ok, "DP World is excluded even if a story has unrelated craft-like words in its description");
+check(!filmGate({ t: "PPP Calls Han Jun-ho’s Hyung-nim Texts Begging for Office as DP Gauges Public Sentiment", d: "news.sbs.co.kr", f: "sbs" }).ok, "Korean Democratic Party headlines are excluded from Film News too");
 
 reject("CVP Cine Broadcast – The Convergence: Free London Event on Cinema Cameras in Live Production", "tech");
 reject("Courteney Cox To Star In & Exec Produce Limited Series ‘Dorothea’ In The Works At Netflix", "film");

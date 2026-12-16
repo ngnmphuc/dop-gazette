@@ -48,6 +48,18 @@ function sourceKey(x) {
   return nameKey(x && x.s);
 }
 const whenOf = (x) => { const p = Date.parse(x.p || ""), a = Date.parse(x.at || ""); return Number.isFinite(p) && Number.isFinite(a) ? Math.min(p, a) : Number.isFinite(p) ? p : Number.isFinite(a) ? a : 0; };
+function canonicalLocalizedArticleUrl(x) {
+  try {
+    const u = new URL(String(x && x.u || ""));
+    const host = u.hostname.toLowerCase().replace(/^(www|m|amp)\./, "");
+    if (!host || /news\.google\.com|bing\.com/.test(host)) return "";
+    u.protocol = "https:"; u.hostname = host; u.hash = "";
+    for (const k of [...u.searchParams.keys()]) if (/^(utm_[a-z0-9_]+|fbclid|gclid|mc_[a-z]+|ref|ref_src|campaign|source)$/i.test(k)) u.searchParams.delete(k);
+    u.pathname = u.pathname.replace(/^\/[a-z]{2}(?:-[a-z]{2})?\/(?=(?:articles?|stories?|posts?|news)\/)/i, "/").replace(/\/+$/, "");
+    u.searchParams.sort();
+    return u.toString().replace(/\/$/, "");
+  } catch { return ""; }
+}
 const nameSet = (x, alias) => new Set((x.n || []).map((n) => (alias && alias(n)) || nameKey(n)));
 function sameSourceDup(a, b, { hours = 72, alias = null } = {}) {
   if (!a || !b || a.id === b.id) return false;
@@ -55,6 +67,8 @@ function sameSourceDup(a, b, { hours = 72, alias = null } = {}) {
   if (!sa || sa !== sb) return false;
   const ta = whenOf(a), tb = whenOf(b);
   if (!ta || !tb || Math.abs(ta - tb) > hours * 36e5) return false;
+  const ua = canonicalLocalizedArticleUrl(a), ub = canonicalLocalizedArticleUrl(b);
+  if (ua && ua === ub) return true;
   // one article filed under two sections of the site (variety.com/…/asia/<slug>-1236971621/ and …/global/…)
   if (urlSlug(a) && urlSlug(a) === urlSlug(b)) return true;
   const A = dupTitle(a), B = dupTitle(b);

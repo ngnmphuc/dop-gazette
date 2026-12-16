@@ -1,11 +1,19 @@
 {
-  "version": 7,
+  "version": 8,
   "description": "Single source of truth for Film News filtering, craft shielding and URL taxonomy. Bare DP is not a cinematography signal; use explicit DoP/DOP or full role wording.",
   "pureCinematographySourceDomains": "(^|\\.)(theasc\\.com|ascmag\\.com|britishcinematographer\\.co\\.uk|camerimage\\.pl|teamdeakins\\.com|filmanddigitaltimes\\.com)$",
   "guildAcronyms": "\\p{Lu}[\\p{L}'’.-]+\\s+\\p{Lu}[\\p{L}'’.-]+(?:,?\\s+(?:CBE|OBE|MBE|BAFTA|ACE|VES))*,?\\s+(?:ASC|BSC|CSC|AFC|ACS|ISC|KSC|JSC|BVK|AIC|AEC|DFF|SASC|IMAGO)\\b|\\b(?:ASC|BSC|CSC|AFC|ACS|SASC|IMAGO)\\s+(?:Awards?|Nominations?|Nominees?|Winners?|Members?|members|Magazine|Clubhouse|Masterclass|Manual|President|Spotlight)\\b",
   "guildAcronymsNote": "Case-sensitive (13 Dec 2026): a credit after a person's name or the society's own events; bare BSC is also Hertha BSC, BSC Young Boys, the Barcelona Supercomputing Center",
   "craftTerms": "\\b(?:cinematograph\\w*|director of photography|\\bDoP\\b|lighting|lenses?|anamorphic|35mm|65mm|color grading|colour grading|camera movement|virtual production|unreal engine|LED volume|gaffer|key grip|film stock|shooting on film|camera department|cinematographers?)\\b",
   "hardExclusions": [
+    {
+      "id": "korean-democratic-party-politics",
+      "pattern": "\\bDP\\b.{0,110}\\b(?:lawmakers?|lawmaker|legislators?|political leader|party leader|ethics panel|hearing|appeal|impeach\\w*|chief justice|judicial independence|assembly|parliament|MPs?|minister|president|election|electoral|candidate|voters?|approval rating|public opinion|public sentiment|politic\\w*|party|committee|nominee|nomination|plenary session|confirmation report|donation appeals?|walks out|gauges?|mounts defense|mounts defence|security views|task force|legislation|bill|opposition|ruling party|coalition|poll|vote|voting|campaign|caucus|head of|democrat\\w*)\\b|\\b(?:lawmakers?|lawmaker|legislators?|political leader|party leader|ethics panel|hearing|appeal|impeach\\w*|chief justice|judicial independence|assembly|parliament|MPs?|minister|president|election|electoral|candidate|voters?|approval rating|public opinion|public sentiment|politic\\w*|party|committee|nominee|nomination|plenary session|confirmation report|donation appeals?|walks out|gauges?|mounts defense|mounts defence|security views|task force|legislation|bill|opposition|ruling party|coalition|poll|vote|voting|campaign|caucus)\\b.{0,110}\\bDP\\b|\\bPPP\\b.{0,110}\\bDP\\b|\\bDP\\b.{0,110}\\bPPP\\b|(?:더불어민주당|민주당).{0,70}(?:국회|국회의원|의원|탄핵|지지율|정치|법안|선거|표결|장관|대통령|당대표|후보|청문회|정당|공천|야당|여당|본회의|총선)|(?:국회|국회의원|의원|탄핵|지지율|정치|법안|선거|표결|장관|대통령|당대표|후보|청문회|정당|공천|야당|여당|본회의|총선).{0,70}(?:더불어민주당|민주당)"
+    },
+    {
+      "id": "dp-world-entity",
+      "pattern": "\\bDP\\s+World\\b"
+    },
     {
       "id": "crypto-promo",
       "pattern": "\\b(?:crypto(?:currency)?|bitcoin|ethereum|token presale|nft drop)\\b.{0,55}\\b(?:sponsor(?:ed)?|promo(?:tion)?|giveaway|sign up|bonus|deal)\\b"

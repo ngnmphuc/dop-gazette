@@ -16,6 +16,10 @@ const cnaB = { id: "f4a0e522f3b", t: "李屏賓倫敦談電影 成功關鍵在�
 // (b) Cinematography World: a colon-prefix edit, the second copy through Google News
 const cwA = { id: "fd4f3830072", t: "Natural history’s next evolution: Blue-chip cinematography blended with landmark VFX", u: "https://www.cinematography.world/natural-historys-next-evolution/", s: "Cinematography World", d: "cinematography.world", p: "2026-12-11T13:08:14Z", at: "2026-12-11T13:32:12Z" };
 const cwB = { id: "f9bcc1cdf83", t: "Blue-chip cinematography blended with landmark VFX", u: "https://news.google.com/rss/articles/CBMitwFB", s: "Cinematography World", d: "cinematography.world", p: "2026-12-11T13:09:02Z", at: "2026-12-11T21:02:10Z" };
+// CinePlay publishes one Dune article through locale-specific routes.
+const cineplayEn = { id: "fc135792468", t: "‘Dune: Part Three’ Brings Together a Hollywood Dream Team", u: "https://www.cineplay.co.kr/en-us/articles/31329", s: "CinePlay", d: "cineplay.co.kr", p: "2026-12-15T04:08:00Z", at: "2026-12-15T04:28:06Z", n: [] };
+const cineplayVi = { id: "fa246813579", t: "‘Dune: Part Three’ quy tụ đội ngũ trong mơ của Hollywood", u: "https://www.cineplay.co.kr/vi-vn/articles/31329", s: "CinePlay", d: "cineplay.co.kr", p: "2026-12-15T04:08:00Z", at: "2026-12-15T04:30:06Z", n: [] };
+const cineplayFr = { ...cineplayEn, id: "fb135792468", t: "« Dune : troisième partie » : le rêve hollywoodien", u: "https://www.cineplay.co.kr/fr-fr/articles/31329" };
 // Cross-outlet: the same Mark Lee Ping-bing interview, a long headline and a re-blog (12 Dec 2026)
 const pA = { id: "fc988843f5b", t: "Hou Hsiao-hsien Cinematographer Mark Lee Ping-bing on the Director’s Alzheimer’s, His Own ‘Goodbye South, Goodbye’ Regrade and a Possible 2027 Ang Lee Shoot", u: "https://variety.com/2026/film/asia/hou-hsiao-hsien-dp-directors-alzheimers-next-ang-lee-film-1236971621/", s: "Variety Asia", d: "variety.com", p: "2026-12-10T19:43:34Z", n: ["Ping Bin Lee"] };
 const pB = { id: "f4e9f9ff687", t: "Hou Hsiao-hsien's DP on the Director's Alzheimer's, Next Ang Lee Film", u: "https://www.indiewire.com/news/hou-dp-alzheimers", s: "IndieWire", d: "indiewire.com", p: "2026-12-10T21:32:11Z" };
@@ -24,6 +28,8 @@ for (const [name, M] of [["scripts/lib/dup-title.mjs", S], ["js/dedupe.js", P]])
   ok(!M.sameSourceDup(cnaA, { ...cnaB, d: "udn.com", s: "UDN" }), `${name}: another outlet is not a same-source copy`);
   ok(!M.sameSourceDup(cnaA, { ...cnaB, p: "2026-12-20T08:00:00Z", at: "2026-12-20T08:00:00Z" }), `${name}: more than 72 hours apart is not a copy`);
   ok(M.sameSourceDup(cwA, cwB), `${name}: "X: Y" / "Y" from the same outlet are one story`);
+  ok(M.sameSourceDup(cineplayEn, cineplayVi) && M.sameSourceDup(cineplayEn, cineplayFr), `${name}: CinePlay EN/VI/FR routes for one Dune article collapse`);
+  ok(!M.sameSourceDup(cineplayEn, { ...cineplayVi, u: "https://www.cineplay.co.kr/vi-vn/articles/31330" }), `${name}: a different CinePlay article ID is not collapsed`);
   ok(M.crossOutletDup(pA, pB) && !M.crossOutletDup(pA, { ...pB, p: "2026-12-20T10:00:00Z" }), `${name}: cross-outlet copy within 72 hours only`);
   // (c) publisher affixes
   ok(M.stripPublisher("The American Society of Cinematographers | Barco Unveils SP2K-E mFusion", "The ASC") === "Barco Unveils SP2K-E mFusion", `${name}: "The American Society of Cinematographers | …" stripped`);
@@ -57,12 +63,16 @@ const tag = (x) => ({ ...x, k: x.k || "News", m: "t", l: x.l || "en", cv: 5, f: 
 fs.writeFileSync(path.join(tmp, "data/feed/days/2026-12-09.json"), JSON.stringify([tag(cnaA)]));
 fs.writeFileSync(path.join(tmp, "data/feed/days/2026-12-11.json"), JSON.stringify([tag(cnaB), tag({ ...cwA, n: ["Ping Bin Lee"], t: cwA.t + " with Mark Lee Ping-bing cinematography" }), tag({ ...cwB, n: ["Ping Bin Lee"], t: cwB.t + " with Mark Lee Ping-bing cinematography" })]));
 fs.writeFileSync(path.join(tmp, "data/feed/days/2026-12-10.json"), JSON.stringify([tag(pA), tag({ ...pB, n: [] })]));
+fs.writeFileSync(path.join(tmp, "data/feed/days/2026-12-15.json"), JSON.stringify([tag(cineplayEn)]));
+fs.writeFileSync(path.join(tmp, "data/feed/days/2026-12-16.json"), JSON.stringify([tag(cineplayVi), tag(cineplayFr)]));
 fs.writeFileSync(path.join(tmp, "data/feed/latest.json"), "[]");
 execFileSync(process.execPath, [path.join(REPO, "scripts/build-indexes.mjs"), "--full"], { env: { ...process.env, INDEX_ROOT: tmp }, encoding: "utf8" });
 const off = JSON.parse(fs.readFileSync(path.join(tmp, "data/feed/offfront.json"), "utf8"));
 ok(off.duplicates.f4a0e522f3b === "f800a74f6c0" && off.duplicateGroups.f800a74f6c0.includes("f4a0e522f3b"), "build-indexes: the CNA video report is marked a copy of the article, over day files outside latest.json");
 ok(off.duplicates.f9bcc1cdf83 === "fd4f3830072", "build-indexes: the Google News copy is marked a copy of the direct link");
 ok(off.duplicates.f4e9f9ff687 === "fc988843f5b" && off.duplicateGroups.fc988843f5b.includes("f4e9f9ff687"), "build-indexes: the re-blog joins the original interview's group (one lead, Also covered by)");
+const cineplayGroup = Object.entries(off.duplicateGroups).find(([rep, members]) => [cineplayEn.id, cineplayVi.id, cineplayFr.id].every(id => id === rep || members.includes(id)));
+ok(!!cineplayGroup, "build-indexes: all locale copies of one CinePlay Dune article join the same archive duplicate group");
 const once = fs.readFileSync(path.join(tmp, "data/feed/offfront.json"), "utf8");
 execFileSync(process.execPath, [path.join(REPO, "scripts/build-indexes.mjs"), "--full"], { env: { ...process.env, INDEX_ROOT: tmp }, encoding: "utf8" });
 ok(fs.readFileSync(path.join(tmp, "data/feed/offfront.json"), "utf8") === once, "build-indexes: the scrub is idempotent (a second run writes the same file)");

@@ -1,3 +1,4 @@
+import { normalizeCanonicalUrl } from "./content-signals.mjs";
 // Same-source duplicates and publisher affixes in headlines (12 Dec 2026).
 // A copy of stripPublisher / sameSourceDup runs in the page (js/dedupe.js, js/state.js); keep them in step
 // (tests/test-dup-title.mjs checks both give the same answers).
@@ -61,6 +62,15 @@ export function sourceKey(x) {
   return nameKey(x && x.s);
 }
 const whenOf = (x) => { const p = Date.parse(x.p || ""), a = Date.parse(x.at || ""); return Number.isFinite(p) && Number.isFinite(a) ? Math.min(p, a) : Number.isFinite(p) ? p : Number.isFinite(a) ? a : 0; };
+function canonicalLocalizedArticleUrl(x) {
+  const normalized = normalizeCanonicalUrl(x && x.u || "");
+  if (!normalized) return "";
+  try {
+    const u = new URL(normalized);
+    u.pathname = u.pathname.replace(/^\/[a-z]{2}(?:-[a-z]{2})?\/(?=(?:articles?|stories?|posts?|news)\/)/i, "/");
+    return u.toString().replace(/\/$/, "");
+  } catch { return normalized; }
+}
 const nameSet = (x, alias) => new Set((x.n || []).map((n) => (alias && alias(n)) || nameKey(n)));
 export function sameSourceDup(a, b, { hours = 72, alias = null } = {}) {
   if (!a || !b || a.id === b.id) return false;
@@ -68,6 +78,8 @@ export function sameSourceDup(a, b, { hours = 72, alias = null } = {}) {
   if (!sa || sa !== sb) return false;
   const ta = whenOf(a), tb = whenOf(b);
   if (!ta || !tb || Math.abs(ta - tb) > hours * 36e5) return false;
+  const ua = canonicalLocalizedArticleUrl(a), ub = canonicalLocalizedArticleUrl(b);
+  if (ua && ua === ub) return true;
   // one article filed under two sections of the site (variety.com/…/asia/<slug>-1236971621/ and …/global/…)
   if (urlSlug(a) && urlSlug(a) === urlSlug(b)) return true;
   const A = dupTitle(a), B = dupTitle(b);
