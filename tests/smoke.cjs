@@ -34,6 +34,9 @@ server.listen(0, async () => {
     await ctx.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
     const p = await ctx.newPage(); const errs = [];
     const watch = (pg) => {
+      // Bound navigation and locator waits so a stalled local page cannot occupy the deploy queue indefinitely.
+      pg.setDefaultNavigationTimeout(15000);
+      pg.setDefaultTimeout(10000);
       pg.on("pageerror", (e) => errs.push(String(e)));
       pg.on("console", (m) => { if (m.type() !== "error") return; const u = (m.location() || {}).url || ""; if (/Failed to load resource/.test(m.text()) && (!/^http:\/\/localhost/.test(u) || /HTTP 500|status of 500/.test(m.text()) || failingNow)) return; errs.push("console.error: " + m.text()); });
     };
@@ -705,12 +708,12 @@ server.listen(0, async () => {
       check(hw.pil.length === 0, "Home: no automatic gear-label pillars");
       const jIds = JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/latest.json"), "utf8"))
         .filter((x) => (!x.m || x.m === "t") && !/youtube|youtu\.be|vimeo/.test(x.u || ""))
-        .slice(0, 10)
+        .slice(0, 4) // the breaker is expected to trip after three failed reads; one extra allows a successful first read
         .map((x) => "#read-" + x.id);
       let jTripped = false;
       for (let i = 0; i < jIds.length && !jTripped; i++) {
         await rp.goto(base + jIds[i]);
-        await rp.waitForSelector("#rdBody .rd-text, #rdBody .rd-card", { timeout: 20000 }).catch(() => {});
+        await rp.waitForSelector("#rdBody .rd-text, #rdBody .rd-card", { timeout: 8000 }).catch(() => {});
         jTripped = await rp.evaluate(() => { try { const s = JSON.parse(sessionStorage.getItem("dgJinaCB") || "{}"); return !!s.until && s.until > Date.now(); } catch (e) { return false; } });
       }
       if (jIds.length >= 3) check(jTripped, "Reader: after three failed Jina reads the breaker pauses it");
