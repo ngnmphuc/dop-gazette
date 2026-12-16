@@ -438,7 +438,7 @@ function renderFilms(){
   var box=$("filmsBox");
   if(!D.fest){box.innerHTML='<p class="empty">'+(D.fest===false?loadErrHTML("fest","span"):"Loading…")+"</p>";return}
   var L=trendingFilms();
-  $("filmsSub").textContent=L.length?plural(L.length,"film","films")+" · press of the last 14 days and the festival and awards circuit":"";
+  $("filmsSub").textContent=L.length?"Films gaining momentum through recent press coverage, festivals and awards.":"";
   box.innerHTML=L.length?'<ol class="films tfilms">'+L.map(function(f,i){
     var wp=f.wp?'<a href="https://en.wikipedia.org/wiki/'+esc(encodeURIComponent(f.wp.replace(/ /g,"_")))+'" target="_blank" rel="noopener noreferrer">'+esc(f.t)+"</a>":esc(f.t);
     var cr=["<span><em>Director</em>"+((f.dir||[]).length?esc(f.dir.join(", ")):TBA)+"</span>",'<span><em>Cinematographer</em>'+((f.dop||[]).length?dopLinks(f.dop):TBA)+"</span>",f.c?"<span><em>Country</em>"+esc(f.c)+"</span>":""].join("");
