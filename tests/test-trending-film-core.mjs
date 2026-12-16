@@ -29,6 +29,9 @@ assert.equal(core.findSameFilm([{ t: "Dune", wp: "Dune (2021 film)", qid: "Q1" }
 assert.notEqual(core.filmIdentityKey({ t: "Dune", wp: "Dune (2021 film)" }, norm),
   core.filmIdentityKey({ t: "Dune", wp: "Dune (novel)" }, norm),
   "different Wikipedia entities must remain separate");
+assert.equal(core.findSameFilm([{ t: "Elsinore", qid: "Q-FILM" }], {
+  t: "Elsinore", wp: "Elsinore (soundtrack)"
+}, norm), null, "a resolved film and a resolved soundtrack must not merge by title");
 const festivalFilm = { t: "La Bola Negra", wp: "La Bola Negra", dir: ["Javier Calvo"] };
 assert.equal(core.findSameFilm([festivalFilm], {
   t: "La bola negra — release date", wp: "la_bola_negra"
