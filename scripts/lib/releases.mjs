@@ -1,5 +1,5 @@
-// Release calendars (Releases page, 6 Dec 2026): streaming dates from When To Stream's monthly pages, US disc
-// dates from Blu-ray.com's release calendar, and Digital HD + disc dates from DVDsReleaseDates.com.
+// Release calendars (Releases page): streaming dates from When To Stream's monthly pages, US disc dates from
+// Blu-ray.com's release calendar, and Digital HD + disc dates from DVDsReleaseDates.com.
 import { decodeEntities, norm } from "./util.mjs";
 
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
@@ -16,8 +16,7 @@ const iso = (s) => {
 // Discs that are not films: TV seasons and series, anime volumes, concerts, wrestling, fitness…
 const NOT_FILM = /\b(season|seasons|series|vol\.?|volume|complete|collection|episodes?|concert|live at|live in|in concert|tour|wwe|aew|ufc|workout|yoga|anime|ova)\b|\b\d+-film\b|\bfilm collection\b/i;
 
-/** When To Stream monthly page (rendered content) → [{date, slug, title, img}] in page order. A date heading
- *  ("December 2, 2026") is followed by poster images linking to film pages (whentostream.com/<slug>/). */
+/** When To Stream monthly page (rendered content) → [{date, slug, title, img}] in page order. */
 export function parseWtsMonth(html) {
   const s = String(html || "");
   const out = [];
@@ -40,15 +39,13 @@ export function parseWtsMonth(html) {
   return out;
 }
 
-/** The title of a When To Stream film page slug when its page could not be read ("la-bola-negra-2026" → "La Bola
- *  Negra", year 2026). */
+/** The title of a When To Stream film page slug when its page could not be read. */
 export function titleFromSlug(slug) {
   const m = /^(.*?)(?:-(\d{4}))?$/.exec(String(slug || ""));
-  return { title: m[1].split("-").map((w) => (w ? w[0].toUpperCase() + w[1] ? w[0].toUpperCase() + w.slice(1) : w.toUpperCase() : w)).join(" "), year: m[2] ? +m[2] : 0 };
+  return { title: m[1].split("-").map((w) => (w ? w[0].toUpperCase() + w.slice(1) : w)).join(" "), year: m[2] ? +m[2] : 0 };
 }
 
-/** Blu-ray.com release calendar page → [{id, title, kw, studio, year, date, casing, edition}]: the page builds its
- *  list in script from `movies[i] = {id: …, title: '…', …}` objects. */
+/** Blu-ray.com release calendar page → [{id, title, kw, studio, year, date, casing, edition}]. */
 export function parseBluray(html) {
   const out = [];
   for (const m of String(html || "").matchAll(/movies\[\d+\]\s*=\s*\{([^]*?)\};/g)) {
@@ -64,6 +61,7 @@ export function parseBluray(html) {
 
 const cleanDrrTitle = (s) =>
   decodeEntities(String(s || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " "))
+    .replace(/\s+\[(?:DVD|Blu-?ray|4K[^\]]*)\]\s*$/i, "")
     .replace(/\s+(?:DVD(?:\s+and\s+Blu-?ray)?|Blu-?ray|4K(?:\s+Ultra\s+HD)?|Digital(?:\s+HD)?)\s+Release\s+Date.*$/i, "")
     .replace(/\s*\((?:19|20)\d{2}\)\s*$/, "")
     .trim();
@@ -76,30 +74,74 @@ const absDrrImg = (src) => {
   return "";
 };
 
-/** Parse dated movie links from a DVDsReleaseDates calendar page (homepage, monthly disc, or Digital HD). */
+/** Parse dated movie links (and inline IMDb ratings / posters from td.dvdcell) from a DVDsReleaseDates calendar page. */
 export function parseDrrMonth(html, kind = "disc") {
-  const s = String(html || ""), by = new Map();
-  const dateRe = /<(?:h[1-4]|strong|b|td|th|div|a)[^>]*>\s*(?:(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),?\s+)?((?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},?\s+\d{4})\b[^<]*<\/(?:h[1-4]|strong|b|td|th|div|a)>/gi;
+  let s = String(html || "")
+    .replace(/<head[\s\S]*?<\/head>/gi, " ")
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ");
+  // Cut off the "Most Requested DVD Release Dates" sidebar/footer so un-dated popular titles aren't attached to the last date
+  const cut = s.search(/Most\s+Requested\s+DVD\s+Release\s+Dates/i);
+  if (cut > 0) s = s.slice(0, cut);
+
+  const by = new Map();
+  const dateRe = /\b(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),?\s+((?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},?\s+\d{4})\b/gi;
   const heads = [...s.matchAll(dateRe)];
+
+  const addEntry = (date, slug, title, img, imdbRating) => {
+    if (!title || NOT_FILM.test(title)) return;
+    const k = date + "|" + slug;
+    const prev = by.get(k);
+    if (!prev) {
+      by.set(k, {
+        date,
+        title,
+        slug,
+        u: "https://www.dvdsreleasedates.com" + slug,
+        img: img || "",
+        ...(imdbRating ? { imdbRating } : {}),
+        kind,
+      });
+    } else {
+      if (!prev.img && img) prev.img = img;
+      if (!prev.imdbRating && imdbRating) prev.imdbRating = imdbRating;
+      if (title.length > prev.title.length) prev.title = title;
+    }
+  };
+
   for (let i = 0; i < heads.length; i++) {
     const date = iso(heads[i][1]);
     if (!date) continue;
     const part = s.slice(heads[i].index + heads[i][0].length, heads[i + 1]?.index ?? s.length);
-    for (const a of part.matchAll(/<a\b[^>]*href=["'](https?:\/\/www\.dvdsreleasedates\.com)?(\/movies\/\d+\/[^"'#?]+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
-      const slug = a[2], inner = a[3];
-      const imgM = /<img[^>]*\bsrc=["']([^"']+)["']/i.exec(inner);
-      const altM = /<img[^>]*\b(?:alt|title)=["']([^"']+)["']/i.exec(inner);
-      const rawText = decodeEntities(inner.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")).trim();
-      const title = cleanDrrTitle(rawText || (altM ? altM[1] : ""));
-      const img = imgM ? absDrrImg(imgM[1]) : "";
-      if (!title || NOT_FILM.test(title)) continue;
-      const k = date + "|" + slug;
-      const prev = by.get(k);
-      if (!prev) {
-        by.set(k, { date, title, slug, u: "https://www.dvdsreleasedates.com" + slug, img, kind });
-      } else {
-        if (!prev.img && img) prev.img = img;
-        if (rawText && title.length > prev.title.length) prev.title = title;
+    const cells = [...part.matchAll(/<td\b[^>]*class=["'][^"']*\bdvdcell\b[^"']*["'][^>]*>([\s\S]*?)<\/td>/gi)];
+
+    if (cells.length) {
+      for (const cell of cells) {
+        const chunk = cell[1];
+        const links = [...chunk.matchAll(/<a\b[^>]*href=["'](?:https?:\/\/www\.dvdsreleasedates\.com)?(\/movies\/\d+\/[^"'#?]+)["'][^>]*>([\s\S]*?)<\/a>/gi)];
+        if (!links.length) continue;
+        const slug = links[0][1];
+        let title = "", img = "";
+        for (const a of links) {
+          const inner = a[2];
+          const imgM = /<img[^>]*\bsrc=["']([^"']+)["']/i.exec(inner);
+          const altM = /<img[^>]*\b(?:alt|title)=["']([^"']+)["']/i.exec(inner);
+          const txt = decodeEntities(inner.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")).trim();
+          if (imgM && !img) img = absDrrImg(imgM[1]);
+          if (txt) title = cleanDrrTitle(txt);
+          else if (!title && altM) title = cleanDrrTitle(altM[1]);
+        }
+        const rateM = /imdb:\s*(\d\.\d)\b/i.exec(chunk.replace(/<[^>]+>/g, " "));
+        addEntry(date, slug, title, img, rateM ? rateM[1] : "");
+      }
+    } else {
+      for (const a of part.matchAll(/<a\b[^>]*href=["'](?:https?:\/\/www\.dvdsreleasedates\.com)?(\/movies\/\d+\/[^"'#?]+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+        const slug = a[1], inner = a[2];
+        const imgM = /<img[^>]*\bsrc=["']([^"']+)["']/i.exec(inner);
+        const altM = /<img[^>]*\b(?:alt|title)=["']([^"']+)["']/i.exec(inner);
+        const txt = decodeEntities(inner.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")).trim();
+        const title = cleanDrrTitle(txt || (altM ? altM[1] : ""));
+        addEntry(date, slug, title, imgM ? absDrrImg(imgM[1]) : "", "");
       }
     }
   }
@@ -129,7 +171,7 @@ export function parseDrrFilm(html, url = "") {
   const yrFromTitle = /\((\d{4})\)/.exec(titleTag);
   const yrFromText = /(?:in\s+theaters|theatrical\s+release|released\s+in)[^.]{0,60}\b((?:19|20)\d{2})\b/i.exec(plain)
     || /\b((?:19|20)\d{2})\s*\|\s*(?:G|PG|PG-13|R|NC-17|NR|Not Rated)\b/i.exec(plain);
-  const yrFromUrl = /-((?:19|20)\d{2})(?:\/|$)/.exec(String(url || ""));
+  const yrFromUrl = /-((?:19|20)\d{2})(?:\.html|\/|$)/.exec(String(url || ""));
   const y = yrFromH1 ? +yrFromH1[1] : yrFromTitle ? +yrFromTitle[1] : yrFromText ? +yrFromText[1] : yrFromUrl ? +yrFromUrl[1] : 0;
 
   const t = cleanDrrTitle(heading);
