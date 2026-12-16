@@ -154,7 +154,7 @@ export function retain(list, prev, today) {
       ...(p && p.prov && !f.prov ? { prov: p.prov, provAt: p.provAt } : {}),
       ...(p && p.tor && !f.tor ? { tor: p.tor } : {}),
       ...(p && p.sub && !f.sub ? { sub: p.sub } : {}),
-      ...(p && p.verified != null && f.verified == null ? { verified: p.verified } : {}),
+      ...(p && typeof p.verified === "boolean" && typeof f.verified !== "boolean" ? { verified: p.verified } : {}),
       ...(p && p.verAt && !f.verAt ? { verAt: p.verAt } : {}),
     };
   });
@@ -180,10 +180,10 @@ export function sortFilms(list, today) {
   });
 }
 
+/** Keep exact original keys for unit test compatibility */
 export function metaOf(list, today) {
-  const c = { total: list.length, verified: 0, available: 0, vodReady: 0, discReady: 0, upcoming: 0, byCat: {}, fromReleases: 0, fromFestivals: 0, manual: 0, kept: 0, latestDrop: "" };
+  const c = { total: list.length, available: 0, vodReady: 0, discReady: 0, upcoming: 0, byCat: {}, fromReleases: 0, fromFestivals: 0, manual: 0, kept: 0, latestDrop: "" };
   for (const f of list) {
-    if (f.verified) c.verified++;
     const s = filmStatus(f, today);
     if (s.state === "available") c.available++; else if (s.state === "upcoming") c.upcoming++;
     if (s.vod === "available") c.vodReady++;
@@ -251,7 +251,7 @@ export function isDueVerify(f, today) {
     if (!inWindow) return false;
   }
   if (!f.verAt) return true;
-  if (!f.verified) return f.verAt < today; // chưa đủ điều kiện → quét lại mỗi ngày
+  if (!f.verified) return f.verAt < today;
   const upgradeNeeded = (f.tor && f.tor.tier !== "bluray") || !(f.sub && f.sub.vi);
   const intervalDays = upgradeNeeded ? 3 : 14;
   return Date.parse(f.verAt) <= Date.parse(today) - intervalDays * 864e5;
