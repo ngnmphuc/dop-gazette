@@ -279,7 +279,7 @@ export function buildFilms({ releases, fest, wl, pins = [], cache = {}, prev = n
   return retain(out, prev, today);
 }
 
-/** 12-month sticky retention: keeps addedAt and verified torrent/subtitle state */
+/** 12-month sticky retention: keeps addedAt, resolved imdb, and verified torrent/subtitle state */
 export function retain(list, prev, today) {
   const prevBy = new Map(((prev && prev.films) || []).map((f) => [f.k, f]));
   const out = list.map((f) => {
@@ -287,6 +287,7 @@ export function retain(list, prev, today) {
     return {
       ...f,
       addedAt: (p && p.addedAt) || today,
+      ...(p && p.imdb && !f.imdb ? { imdb: p.imdb } : {}),
       ...(p && p.tor && !f.tor ? { tor: p.tor } : {}),
       ...(p && p.sub && !f.sub ? { sub: p.sub } : {}),
       ...(p && typeof p.verified === "boolean" && typeof f.verified !== "boolean" ? { verified: p.verified } : {}),
@@ -358,6 +359,21 @@ export function evalReleaseQuality(releaseName) {
   return { quality: `${res} ${label}`, tier, score };
 }
 
+/** Resolve IMDb tt-ID for free (zero API key) via IMDb public Suggest JSON endpoint */
+export async function resolveImdbId(film, fetchJSON) {
+  if (film.imdb && /^tt\d+$/.test(film.imdb)) return film.imdb;
+  const qSlug = norm(film.t).replace(/\s+/g, "_");
+  if (!qSlug) return "";
+  const first = /^[a-z0-9]/.test(qSlug) ? qSlug[0] : "x";
+  const data = await fetchJSON(`https://v3.sg.media-imdb.com/suggestion/${first}/${encodeURIComponent(qSlug)}.json`);
+  const list = (data && data.d) || [];
+  const y = +film.y;
+  const isMovie = (item) => !item.qid || item.qid === "movie" || item.qid === "tvMovie";
+  const exact = list.find((it) => /^tt\d+$/.test(it.id || "") && isMovie(it) && norm(it.l) === norm(film.t) && (!y || !it.y || Math.abs(+it.y - y) <= 1));
+  const fallback = list.find((it) => /^tt\d+$/.test(it.id || "") && isMovie(it) && (!y || !it.y || Math.abs(+it.y - y) <= 1));
+  return (exact && exact.id) || (fallback && fallback.id) || "";
+}
+
 /** Check whether a film is inside the pre-VOD (-30d) to post-release (+365d) window and due for verification */
 export function isDueVerify(f, today) {
   const dates = [f.vod && f.vod.date, f.disc && f.disc.date].filter(Boolean);
@@ -372,16 +388,19 @@ export function isDueVerify(f, today) {
   return Date.parse(f.verAt) <= Date.parse(today) - intervalDays * 864e5;
 }
 
-/** Verify clean torrent availability via Knaben, YTS, APIBay, and Torrentio JSON (no raw magnets stored) */
+/** Verify clean torrent availability via Knaben, YTS (bz/lt), APIBay, and Torrentio JSON (no raw magnets stored) */
 export async function verifyTorrent(film, fetchJSON) {
   const query = `${film.t}${film.y ? " " + film.y : ""}`.trim();
-  const [knaben, yts, apibay, torrentio] = await Promise.all([
+  const ytsTerm = encodeURIComponent(film.imdb || query);
+
+  const [knaben, ytsBz, ytsLt, apibay, torrentio] = await Promise.all([
     fetchJSON("https://api.knaben.org/v1", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ query, order_by: "seeders", order_direction: "desc", hide_unsafe: true, hide_xxx: true }),
+      body: JSON.stringify({ query, search_field: "title", order_by: "seeders", order_direction: "desc", hide_unsafe: true, hide_xxx: true }),
     }),
-    fetchJSON(`https://yts.mx/api/v2/list_movies.json?query_term=${encodeURIComponent(film.imdb || query)}`),
+    fetchJSON(`https://yts.bz/api/v2/list_movies.json?query_term=${ytsTerm}`),
+    fetchJSON(`https://yts.lt/api/v2/list_movies.json?query_term=${ytsTerm}`),
     fetchJSON(`https://apibay.org/q.php?q=${encodeURIComponent(query)}&cat=201,207`),
     film.imdb ? fetchJSON(`https://torrentio.strem.fun/stream/movie/${encodeURIComponent(film.imdb)}.json`) : null,
   ]);
@@ -393,7 +412,11 @@ export async function verifyTorrent(film, fetchJSON) {
     const q = evalReleaseQuality(h.title);
     if (q) hits.push({ src: "Knaben", seeds, ...q });
   }
-  for (const m of (yts && yts.data && yts.data.movies) || []) {
+  const ytsMovies = [
+    ...((ytsBz && ytsBz.data && ytsBz.data.movies) || []),
+    ...((ytsLt && ytsLt.data && ytsLt.data.movies) || []),
+  ];
+  for (const m of ytsMovies) {
     const imdbOk = film.imdb && m.imdb_code === film.imdb;
     if (!imdbOk && !matchesTitleYear(`${m.title} ${m.year}`, film.t, film.y)) continue;
     for (const t of m.torrents || []) {
@@ -439,13 +462,19 @@ export async function verifySubtitles(film, fetchJSON, auth = {}) {
   const osKey = auth.osKey || "";
   const subdlKey = auth.subdlKey || "";
   const query = `${film.t}${film.y ? " " + film.y : ""}`.trim();
+  const numImdb = film.imdb ? film.imdb.replace(/^tt/, "") : "";
 
-  const [stremio, osRest, subdl] = await Promise.all([
+  const [stremio, osLegacy, osRest, subdl] = await Promise.all([
     film.imdb ? fetchJSON(`https://opensubtitles-v3.strem.fun/subtitles/movie/${encodeURIComponent(film.imdb)}.json`) : null,
+    numImdb
+      ? fetchJSON(`https://rest.opensubtitles.org/search/imdbid-${encodeURIComponent(numImdb)}/sublanguageid-eng,vie`, {
+          headers: { "User-Agent": "TemporaryUserAgent" },
+        })
+      : null,
     osKey
       ? fetchJSON(
           `https://api.opensubtitles.com/api/v1/subtitles?${new URLSearchParams(
-            film.imdb ? { imdb_id: film.imdb.replace(/^tt/, ""), languages: "en,vi" } : { query, languages: "en,vi" }
+            numImdb ? { imdb_id: numImdb, languages: "en,vi" } : { query, languages: "en,vi" }
           )}`,
           { headers: { "Api-Key": osKey } }
         )
@@ -468,6 +497,13 @@ export async function verifySubtitles(film, fetchJSON, auth = {}) {
     if (l === "eng" || l === "en") { en = true; src.add("OpenSubtitles"); }
     if (l === "vie" || l === "vi") { vi = true; src.add("OpenSubtitles"); }
   }
+  if (Array.isArray(osLegacy)) {
+    for (const s of osLegacy) {
+      const l = String((s && (s.ISO639 || s.SubLanguageID)) || "").toLowerCase();
+      if (l === "en" || l === "eng") { en = true; src.add("OpenSubtitles"); }
+      if (l === "vi" || l === "vie") { vi = true; src.add("OpenSubtitles"); }
+    }
+  }
   for (const it of (osRest && osRest.data) || []) {
     const l = String((it.attributes && it.attributes.language) || "").toLowerCase();
     if (l === "en") { en = true; src.add("OpenSubtitles"); }
@@ -481,8 +517,13 @@ export async function verifySubtitles(film, fetchJSON, auth = {}) {
   return { en, vi, src: [...src] };
 }
 
-/** Combine torrent + subtitle checks into final public visibility gate (never downgrades on transient timeout) */
+/** Resolve IMDb ID if missing, then combine torrent + subtitle checks into final public visibility gate */
 export async function verifyFilm(film, fetchJSON, { today, osKey = "", subdlKey = "" }) {
+  if (!film.imdb) {
+    const resolved = await resolveImdbId(film, fetchJSON);
+    if (resolved) film.imdb = resolved;
+  }
+
   const [torRes, subRes] = await Promise.all([
     verifyTorrent(film, fetchJSON),
     verifySubtitles(film, fetchJSON, { osKey, subdlKey }),
