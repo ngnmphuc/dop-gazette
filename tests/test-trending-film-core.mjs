@@ -1,0 +1,29 @@
+#!/usr/bin/env node
+// Trending Films identity and press-led discovery regression tests.
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import assert from "node:assert/strict";
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const source = fs.readFileSync(path.join(ROOT, "js/trending-film-core.js"), "utf8");
+const core = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
+const norm = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+assert.equal(core.filmIdentityKey({ t: "La Bola Negra", wp: "La Bola Negra" }, norm),
+  core.filmIdentityKey({ t: "La bola negra", wp: "la bola negra" }, norm),
+  "Wikipedia page IDs differing only by case must resolve to one film");
+assert.notEqual(core.filmIdentityKey({ t: "Dune", wp: "Dune (2021 film)" }, norm),
+  core.filmIdentityKey({ t: "Dune", wp: "Dune (novel)" }, norm),
+  "different Wikipedia entities must remain separate");
+const outlets = ["Deadline", "The Hollywood Reporter", "Screen Daily", "AwardsWatch", "IndieWire", "Variety", "TheWrap"];
+const records = outlets.map((outlet, i) => ({
+  id: "d" + i, outlet, title: i % 2 ? "‘Avengers: Doomsday’ Review: Critics react" : "Avengers: Doomsday — ‘Avengers: Doomsday’ arrives",
+  story: { id: "d" + i, t: "Avengers: Doomsday coverage" }
+}));
+const candidates = core.quotedFilmCandidates(records, norm, 3);
+assert.equal(candidates.length, 1, "one multi-outlet film title should produce one press candidate");
+assert.equal(candidates[0].t, "Avengers: Doomsday", "trailing punctuation and quote variants should normalize");
+assert.equal(candidates[0].outlets.length, 7, "candidate carries independent outlet count");
+assert.equal(candidates[0].news.length, 7, "candidate retains all source stories");
+assert.equal(core.quotedFilmCandidates(records.slice(0, 2), norm, 3).length, 0,
+  "one or two outlets are insufficient to create a new trending-film candidate");
+console.log("Trending film core: identity normalization and press-led discovery passed");

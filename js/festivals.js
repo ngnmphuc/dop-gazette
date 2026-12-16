@@ -3,6 +3,7 @@
 import { $, host, ft, tx, LS, loadErrHTML, D, G, ago, byFt, dm, dmy, esc, feedAll, festFilms, filmAll, inCat, loaded, norm, plural, safeUrl, sameDay, slug, ts, tt, ui } from "./state.js";
 import { latestLi, rowHTML } from "./feed.js";
 import { wlNames } from "./watchlist.js";
+import { filmIdentityKey, quotedFilmCandidates } from "./trending-film-core.js";
 
 
 /* ---------- festivals ---------- */
@@ -345,8 +346,7 @@ function filmsIndex(){
     if(ts(e.end||e.start)<since||e.media==="TV")return;
     function add(f,how){
       if(!f||!f.t)return;
-      var k=f.wp||("t:"+norm(f.t)),x=by[k];
-      if(!x&&!f.wp)for(var kk in by)if(norm(by[kk].t)===norm(f.t)){x=by[kk];break}
+      var k=filmIdentityKey(f,norm),x=by[k];
       if(!x)x=by[k]={t:f.t,wp:f.wp||"",o:f.o||"",dir:[],dop:[],g:[],img:"",c:f.c||"",ev:[],year:+e.year};
       ["dir","dop","g"].forEach(function(n){if(!x[n].length&&(f[n]||[]).length)x[n]=f[n]});
       if(!x.img&&f.img)x.img=f.img;
@@ -361,10 +361,17 @@ function filmsIndex(){
   return Object.keys(by).map(function(k){var x=by[k],fi=x.wp&&D.fest.filmInfo&&D.fest.filmInfo[x.wp]||{};if(!x.dir.length&&fi.dir)x.dir=fi.dir;if(!x.dop.length&&fi.dop)x.dop=fi.dop;if(!x.g.length&&fi.g)x.g=fi.g;if(!x.img&&fi.img)x.img=fi.img;return x});
 }
 function trendingFilms(){
-  var S=feedAll().concat(filmAll()),sig=(D.fest&&D.fest.updatedAt)+"|"+S.length+"|"+(S[0]&&S[0].id);
+  var A=feedAll(),B=filmAll(),S=A.concat(B),sig=(D.fest&&D.fest.updatedAt)+"|"+A.length+"|"+(A[0]&&A[0].id)+"|"+B.length+"|"+(B[0]&&B[0].id);
   if(TF.sig===sig)return TF.list;
   var Q=/[‘’“”"]/g,now=Date.now(),recent=S.filter(function(x){return now-ft(x)<14*864e5}).map(function(x){var raw=tt(x)+" | "+x.t+" | "+String(tx(x)||"").slice(0,240);return{x:x,raw:" "+raw.replace(Q,"'")+" ",h:" "+norm(raw).replace(Q,"'")+" "}});
   var F=filmsIndex();
+  // Press-led discovery: a film can trend before it appears on a festival/awards line-up.
+  // Only add a quoted multi-word title when at least three independent outlets name it in recent headlines.
+  var pressCandidates=quotedFilmCandidates(recent.map(function(r){return{title:tt(r.x),id:r.x.id,outlet:r.x.s||r.x.d,story:r.x}}),norm,3);
+  pressCandidates.forEach(function(c){
+    var known=F.some(function(f){return norm(f.t)===norm(c.t)||norm(f.o||"")===norm(c.t)});
+    if(!known)F.push({t:c.t,wp:"",o:"",dir:[],dop:[],g:[],img:"",c:"",ev:[],year:0});
+  });
   F.forEach(function(f){
     // A story names the film when its title is quoted, or (titles of two words or more) written as the title,
     // capitals included: "Together" or "The Studio" in running text do not count
