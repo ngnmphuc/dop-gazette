@@ -41,6 +41,28 @@ function titlesFor(f, year) {
 const key = (t) => norm(t).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 const iso = (d) => d.toISOString().replace(/\.\d{3}Z$/, "Z");
 const wpUrl = (t) => "https://en.wikipedia.org/wiki/" + encodeURIComponent(t.replace(/ /g, "_")).replace(/%2F/g, "/").replace(/%3A/g, ":");
+const pressFilmCandidates = (records, now) => {
+  const groups = new Map();
+  const quote = /[“”‘’"]/g;
+  for (const x of records) {
+    const date = Date.parse(x.p || x.at || "");
+    if (!Number.isFinite(date) || now.getTime() - date > 14 * DAY || date > now.getTime() + DAY) continue;
+    const headline = String(x.te || x.t || "").replace(quote, '"');
+    const outlet = String(x.s || x.d || "").toLowerCase().replace(/^www\./, "").trim();
+    if (!outlet) continue;
+    for (const m of headline.matchAll(/"([^"]{5,100})"/g)) {
+      const title = tidy(m[1]).replace(/[.!?,:;]+$/, "").trim();
+      if (title.split(/\s+/).length < 2 || title.length > 90) continue;
+      const k = key(title);
+      if (!k) continue;
+      const g = groups.get(k) || { title, outlets: new Set() };
+      g.outlets.add(outlet); groups.set(k, g);
+    }
+  }
+  return [...groups.values()].filter((x) => x.outlets.size >= 3)
+    .sort((a, b) => b.outlets.size - a.outlets.size).slice(0, 100);
+};
+
 
 export async function refreshFestivals({ now = new Date(), log = console.log, maxFilmLookups = 1500 } = {}) {
   const stats = { req: 0, errs: [] };
@@ -290,7 +312,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   // 4. Cinematographer (and director when the table lacks one) from each film's infobox, genre from the
   // article's first sentence, poster from the article's main image (the infobox poster), cached.
   // Films whose DoP is already in the line-up table (Camerimage) still get their article checked for a director.
-  const CACHE_V = 2; // 2: genre and poster added
+  const CACHE_V = 3; // 3: press-discovered films use the same poster and metadata enrichment
   // Every nominee in every category gets the same details as the best-film line-up: its article comes from the
   // category's own link, else from the line-up film of the same title
   for (const e of editions) for (const c of e.cats || []) for (const x of c.n) {
@@ -298,7 +320,35 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     const fm = e.films.find((f) => key(f.t) === key(x.t) || (f.o && key(f.o) === key(x.t)));
     if (fm?.wp) x.wp = fm.wp;
   }
-  const titles = [...new Set(editions.flatMap((e) => e.films.map((f) => f.wp).concat((e.cats || []).flatMap((c) => c.n.map((x) => x.wp)))).filter(Boolean))];
+  // Press-led Trending discovery: resolve multi-outlet film headlines to exact English Wikipedia pages,
+  // then verify the linked Wikidata item is a film before enriching it through the same cache as festival films.
+  const pressRecords = [];
+  for (const file of ["data/film/latest.json", "data/feed/latest.json"]) {
+    const rows = await readJSON(P(...file.split("/")), []);
+    if (Array.isArray(rows)) pressRecords.push(...rows);
+  }
+  const pressCandidates = pressFilmCandidates(pressRecords, now);
+  const pressPages = [];
+  for (const c of pressCandidates) {
+    try {
+      const j = await wp({ action: "query", redirects: "1", titles: c.title, prop: "pageprops", ppprop: "wikibase_item" });
+      const pages = j.query?.pages || [];
+      const p = pages.find((x) => !x.missing && x.pageprops?.wikibase_item && (key(x.title) === key(c.title) || key(x.title.replace(/\\s*\\(film\\)$/i, "")) === key(c.title)));
+      if (p) pressPages.push({ title: p.title, qid: p.pageprops.wikibase_item, headline: c.title, outlets: c.outlets.size });
+    } catch (err) { stats.errs.push("press film page " + c.title + ": " + (err.message || err)); }
+  }
+  const pressQids = [...new Set(pressPages.map((x) => x.qid))];
+  const pressClaims = {};
+  for (let i = 0; i < pressQids.length; i += 50) {
+    try {
+      const j = await getJSON("https://www.wikidata.org/w/api.php?" + new URLSearchParams({ action: "wbgetentities", format: "json", props: "claims", ids: pressQids.slice(i, i + 50).join("|") }));
+      for (const [id, ent] of Object.entries(j.entities || {})) pressClaims[id] = ent.claims || {};
+    } catch (err) { stats.errs.push("press film verification: " + (err.message || err)); }
+  }
+  const FILM_TYPES = new Set(["Q11424", "Q202866", "Q93204", "Q229390", "Q24869", "Q220898"]);
+  const pressFilms = pressPages.filter((x) => (pressClaims[x.qid]?.P31 || []).some((c) => FILM_TYPES.has(c.mainsnak?.datavalue?.value?.id)))
+    .map((x) => ({ t: x.headline, wp: x.title, outlets: x.outlets }));
+  const titles = [...new Set(editions.flatMap((e) => e.films.map((f) => f.wp).concat((e.cats || []).flatMap((c) => c.n.map((x) => x.wp)))).filter(Boolean).concat(pressFilms.map((x) => x.wp)))];
   const due = titles.filter((t) => {
     const c = cache.films[t];
     if (!c || c.v !== CACHE_V) return true;
@@ -653,7 +703,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   }
   upcoming.sort((a, b) => (a.start ? 0 : 1) - (b.start ? 0 : 1) || Date.parse(a.start || 0) - Date.parse(b.start || 0));
 
-  const out = { updatedAt: iso(now), source: "Wikipedia (line-ups, awards, film infoboxes, genres, posters) and Wikidata (dates, websites, genres); FIAPF's A-list and calendar; official announcements of festivals and awards", festivals: editions, filmInfo, upcoming, comingUp, missing, errs: stats.errs.slice(0, 20) };
+  const out = { updatedAt: iso(now), pressFilms, source: "Wikipedia (line-ups, awards, film infoboxes, genres, posters) and Wikidata (dates, websites, genres); FIAPF's A-list and calendar; official announcements of festivals and awards", festivals: editions, filmInfo, upcoming, comingUp, missing, errs: stats.errs.slice(0, 20) };
   // Checked against the previous file first: a broken parse keeps the last good line-ups (see lib/validate-festivals.mjs)
   const prevOut = await readJSON(P("data", "festivals.json"), null);
   const checked = validateFestivals(out, prevOut, { missingIds: missing.map((m) => m.split(" ")[0]) });
