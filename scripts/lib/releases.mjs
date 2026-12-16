@@ -1,17 +1,20 @@
-// Release calendars (Releases page, 6 Dec 2026): streaming dates from When To Stream's monthly pages and US disc
-// dates from Blu-ray.com's release calendar. Both are read as plain pages: whentostream.com's robots.txt closes
-// nothing but /wp-admin/, blu-ray.com's closes its search pages only (/search/, /movies/search.php), not
-// /movies/releasedates.php.
+// Release calendars (Releases page, 6 Dec 2026): streaming dates from When To Stream's monthly pages, US disc
+// dates from Blu-ray.com's release calendar, and Digital HD + disc dates from DVDsReleaseDates.com.
 import { decodeEntities, norm } from "./util.mjs";
 
 const MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
 export const wtsMonthSlug = (y, m) => "streaming-" + MONTHS[m - 1] + "-" + y; // m: 1–12
 export const wtsTheaterSlug = (y, m) => "in-theaters-" + MONTHS[m - 1] + "-" + y;
+export const drrDiscMonthPath = (y, m) => `/releases/${y}/${m}/new-dvd-releases-${MONTHS[m - 1]}-${y}`;
+export const drrVodMonthPath = (y, m) => `/digital-releases/${y}/${m}/digital-hd-releases-${MONTHS[m - 1]}-${y}`;
 
 const iso = (s) => {
   const t = Date.parse(String(s).replace(/,/g, "") + " 12:00 UTC");
   return Number.isFinite(t) ? new Date(t).toISOString().slice(0, 10) : "";
 };
+
+// Discs that are not films: TV seasons and series, anime volumes, concerts, wrestling, fitness…
+const NOT_FILM = /\b(season|seasons|series|vol\.?|volume|complete|collection|episodes?|concert|live at|live in|in concert|tour|wwe|aew|ufc|workout|yoga|anime|ova)\b|\b\d+-film\b|\bfilm collection\b/i;
 
 /** When To Stream monthly page (rendered content) → [{date, slug, title, img}] in page order. A date heading
  *  ("December 2, 2026") is followed by poster images linking to film pages (whentostream.com/<slug>/). */
@@ -41,7 +44,7 @@ export function parseWtsMonth(html) {
  *  Negra", year 2026). */
 export function titleFromSlug(slug) {
   const m = /^(.*?)(?:-(\d{4}))?$/.exec(String(slug || ""));
-  return { title: m[1].split("-").map((w) => (w ? w[0].toUpperCase() + w.slice(1) : w)).join(" "), year: m[2] ? +m[2] : 0 };
+  return { title: m[1].split("-").map((w) => (w ? w[0].toUpperCase() + w[1] ? w[0].toUpperCase() + w.slice(1) : w.toUpperCase() : w)).join(" "), year: m[2] ? +m[2] : 0 };
 }
 
 /** Blu-ray.com release calendar page → [{id, title, kw, studio, year, date, casing, edition}]: the page builds its
@@ -59,39 +62,99 @@ export function parseBluray(html) {
   return out;
 }
 
+const cleanDrrTitle = (s) =>
+  decodeEntities(String(s || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " "))
+    .replace(/\s+(?:DVD(?:\s+and\s+Blu-?ray)?|Blu-?ray|4K(?:\s+Ultra\s+HD)?|Digital(?:\s+HD)?)\s+Release\s+Date.*$/i, "")
+    .replace(/\s*\((?:19|20)\d{2}\)\s*$/, "")
+    .trim();
 
-/** Parse dated movie links from the DVDsReleaseDates calendar. */
-export function parseDrrMonth(html) {
-  const s = String(html || ""), out = [];
-  const heads = [...s.matchAll(/<(?:h[1-4]|strong|b)[^>]*>\s*(?:Tuesday|Monday|Wednesday|Thursday|Friday|Saturday|Sunday)\s+([A-Z][a-z]+\s+\d{1,2},?\s+\d{4})[^<]*<\/(?:h[1-4]|strong|b)>/gi)];
+const absDrrImg = (src) => {
+  const s = String(src || "").replace(/&amp;/g, "&").trim();
+  if (!s) return "";
+  if (/^https?:\/\//i.test(s)) return s;
+  if (s.startsWith("/")) return "https://www.dvdsreleasedates.com" + s;
+  return "";
+};
+
+/** Parse dated movie links from a DVDsReleaseDates calendar page (homepage, monthly disc, or Digital HD). */
+export function parseDrrMonth(html, kind = "disc") {
+  const s = String(html || ""), by = new Map();
+  const dateRe = /<(?:h[1-4]|strong|b|td|th|div|a)[^>]*>\s*(?:(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday),?\s+)?((?:January|February|March|April|May|June|July|August|September|October|November|December)\s+\d{1,2},?\s+\d{4})\b[^<]*<\/(?:h[1-4]|strong|b|td|th|div|a)>/gi;
+  const heads = [...s.matchAll(dateRe)];
   for (let i = 0; i < heads.length; i++) {
-    const date = iso(heads[i][1]); if (!date) continue;
+    const date = iso(heads[i][1]);
+    if (!date) continue;
     const part = s.slice(heads[i].index + heads[i][0].length, heads[i + 1]?.index ?? s.length);
     for (const a of part.matchAll(/<a\b[^>]*href=["'](https?:\/\/www\.dvdsreleasedates\.com)?(\/movies\/\d+\/[^"'#?]+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
-      const title = decodeEntities(a[3].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")).trim();
-      if (title) out.push({ date, title, slug: a[2], u: "https://www.dvdsreleasedates.com" + a[2] });
+      const slug = a[2], inner = a[3];
+      const imgM = /<img[^>]*\bsrc=["']([^"']+)["']/i.exec(inner);
+      const altM = /<img[^>]*\b(?:alt|title)=["']([^"']+)["']/i.exec(inner);
+      const rawText = decodeEntities(inner.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ")).trim();
+      const title = cleanDrrTitle(rawText || (altM ? altM[1] : ""));
+      const img = imgM ? absDrrImg(imgM[1]) : "";
+      if (!title || NOT_FILM.test(title)) continue;
+      const k = date + "|" + slug;
+      const prev = by.get(k);
+      if (!prev) {
+        by.set(k, { date, title, slug, u: "https://www.dvdsreleasedates.com" + slug, img, kind });
+      } else {
+        if (!prev.img && img) prev.img = img;
+        if (rawText && title.length > prev.title.length) prev.title = title;
+      }
     }
   }
-  return out;
-}
-/** Parse official Digital HD and disc dates from one DVDsReleaseDates film page. */
-export function parseDrrFilm(html, url = "") {
-  const raw = String(html || "");
-  const plain = decodeEntities(raw.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ").replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/\s+/g, " "));
-  const h = /(?:DVD and Blu-ray release date was set for|DVD release date was set for)\s+([A-Z][a-z]+\s+\d{1,2},?\s+\d{4})/i.exec(plain);
-  const digital = /available on Digital HD[^.]{0,180}?\bon\s+([A-Z][a-z]+\s+\d{1,2},?\s+\d{4})/i.exec(plain);
-  const title = /<h1[^>]*>([\s\S]*?)<\/h1>/i.exec(raw);
-  const heading = title ? decodeEntities(title[1].replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim() : "";
-  const tm = /^(.*?)\s*\((\d{4})\)/.exec(heading);
-  const formats = [];
-  if (/\bDVD\b/i.test(plain)) formats.push("DVD");
-  if (/\bBlu-ray\b/i.test(plain)) formats.push("Blu-ray");
-  if (/\b4K UHD\b/i.test(plain)) formats.push("4K");
-  return { t: tm ? tm[1].trim() : heading, y: tm ? +tm[2] : 0, vod: digital ? iso(digital[1]) : "", disc: h ? iso(h[1]) : "", fmt: [...new Set(formats)], u: url, source: "dvdsreleasedates" };
+  return [...by.values()];
 }
 
-// Discs that are not films: TV seasons and series, anime volumes, concerts, wrestling, fitness…
-const NOT_FILM = /\b(season|seasons|series|vol\.?|volume|complete|collection|episodes?|concert|live at|live in|in concert|tour|wwe|aew|ufc|workout|yoga|anime|ova)\b|\b\d+-film\b|\bfilm collection\b/i;
+/** Parse official Digital HD, disc dates, year, formats, poster, and IMDb info from one DVDsReleaseDates film page. */
+export function parseDrrFilm(html, url = "") {
+  const raw = String(html || "");
+  const bodyHtml = raw
+    .replace(/<script[\s\S]*?<\/script>/gi, " ")
+    .replace(/<style[\s\S]*?<\/style>/gi, " ")
+    .replace(/<header[\s\S]*?<\/header>/gi, " ")
+    .replace(/<nav[\s\S]*?<\/nav>/gi, " ")
+    .replace(/<footer[\s\S]*?<\/footer>/gi, " ");
+  const plain = decodeEntities(bodyHtml.replace(/<[^>]+>/g, " ").replace(/&nbsp;/gi, " ").replace(/\s+/g, " "));
+
+  const discM = /(?:DVD(?:\s+and\s+Blu-?ray)?|Blu-?ray(?:\s+and\s+DVD)?|4K(?:\s+Ultra\s+HD)?(?:\s+and\s+Blu-?ray)?)\s+release\s+date\s+(?:was|is)\s+(?:set|estimated|scheduled)\s+for\s+([A-Z][a-z]+\s+\d{1,2},?\s+\d{4})/i.exec(plain);
+  const vodM = /(?:available\s+on\s+Digital(?:\s+HD)?[^.]{0,180}?\bon|Digital(?:\s+HD)?\s+release\s+date\s+(?:was|is)\s+(?:set|estimated|scheduled)\s+for)\s+([A-Z][a-z]+\s+\d{1,2},?\s+\d{4})/i.exec(plain);
+
+  const h1M = /<h1[^>]*>([\s\S]*?)<\/h1>/i.exec(raw);
+  const heading = h1M ? decodeEntities(h1M[1].replace(/<[^>]+>/g, " ")).replace(/\s+/g, " ").trim() : "";
+  const titleTagM = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(raw);
+  const titleTag = titleTagM ? decodeEntities(titleTagM[1]).trim() : "";
+
+  const yrFromH1 = /\((\d{4})\)/.exec(heading);
+  const yrFromTitle = /\((\d{4})\)/.exec(titleTag);
+  const yrFromText = /(?:in\s+theaters|theatrical\s+release|released\s+in)[^.]{0,60}\b((?:19|20)\d{2})\b/i.exec(plain)
+    || /\b((?:19|20)\d{2})\s*\|\s*(?:G|PG|PG-13|R|NC-17|NR|Not Rated)\b/i.exec(plain);
+  const yrFromUrl = /-((?:19|20)\d{2})(?:\/|$)/.exec(String(url || ""));
+  const y = yrFromH1 ? +yrFromH1[1] : yrFromTitle ? +yrFromTitle[1] : yrFromText ? +yrFromText[1] : yrFromUrl ? +yrFromUrl[1] : 0;
+
+  const t = cleanDrrTitle(heading);
+  const formats = [];
+  if (/\b4K(?:\s*UHD|\s*Ultra\s*HD)?\b/i.test(plain)) formats.push("4K");
+  if (/\bBlu-?ray\b/i.test(plain)) formats.push("Blu-ray");
+  if (/\bDVD\b/i.test(plain)) formats.push("DVD");
+
+  const imdbM = /imdb\.com\/title\/(tt\d+)/i.exec(raw);
+  const ratingM = /IMDb[^0-9]{0,20}(\d\.\d)\b/i.exec(plain) || /\b(\d\.\d)\s*\/\s*10\b/.exec(plain);
+  const posterM = /<img[^>]*\bsrc=["']((?:https?:\/\/www\.dvdsreleasedates\.com)?\/posters\/[^"']+)["']/i.exec(raw);
+
+  return {
+    t,
+    y,
+    vod: vodM ? iso(vodM[1]) : "",
+    disc: discM ? iso(discM[1]) : "",
+    fmt: [...new Set(formats)],
+    ...(imdbM ? { imdb: imdbM[1] } : {}),
+    ...(ratingM ? { imdbRating: ratingM[1] } : {}),
+    ...(posterM ? { img: absDrrImg(posterM[1]) } : {}),
+    u: url,
+    source: "dvdsreleasedates",
+  };
+}
 
 /** One entry per film and date: "Nashville 4K" and "Nashville" on the same day → formats 4K + Blu-ray. */
 export function groupDiscs(list) {
