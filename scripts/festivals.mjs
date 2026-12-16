@@ -333,9 +333,10 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   for (const c of pressCandidates) {
     try {
       const j = await wp({ action: "query", redirects: "1", titles: c.title, prop: "pageprops", ppprop: "wikibase_item" });
-      const pages = j.query?.pages || [];
-      const p = pages.find((x) => !x.missing && x.pageprops?.wikibase_item && (key(x.title) === key(c.title) || key(x.title.replace(/\s*\(film\)$/i, "")) === key(c.title)));
-      if (p) pressPages.push({ title: p.title, qid: p.pageprops.wikibase_item, headline: c.title, outlets: c.outlets.size });
+      // Resolve MediaWiki normalisation and redirects through the same page map used by the festival pipeline.
+      // Comparing raw titles would silently drop legitimate aliases (e.g. a press name redirecting to a film page).
+      const p = pageMap(j)(c.title);
+      if (p && !p.missing && p.pageprops?.wikibase_item) pressPages.push({ title: p.title, qid: p.pageprops.wikibase_item, headline: c.title, outlets: c.outlets.size });
     } catch (err) { stats.errs.push("press film page " + c.title + ": " + (err.message || err)); }
   }
   const pressQids = [...new Set(pressPages.map((x) => x.qid))];
