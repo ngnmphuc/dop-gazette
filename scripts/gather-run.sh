@@ -255,7 +255,10 @@ elif [ -n "$NEWER" ]; then
   stage "publish" skipped "main has newer code ($NEWER) than this run: the deploy or the next run publishes (data saved)"
 else
   node tests/check-js.mjs || fail "publish" "JavaScript checks failed: data saved, site not published"
-  node tests/test-classify.mjs >/dev/null || fail "publish" "cinematography gate test failed: data saved, site not published"
+  if ! node tests/test-classify.mjs >"$TMP/classify.log" 2>&1; then
+    WHY=$(grep -E '^  FAIL ' "$TMP/classify.log" | head -5 | sed -E 's/^  FAIL //' | paste -sd';' - | cut -c1-420)
+    fail "publish" "cinematography gate test failed (${WHY:-see classify.log}): data saved, site not published"
+  fi
   BUILD_ONLY=1 bash scripts/publish.sh
   if ! node -e 'require("playwright")' 2>/dev/null; then
     npm i --no-save --no-audit --no-fund playwright@1.48.2 >/dev/null && npx playwright install --with-deps chromium >/dev/null || fail "publish" "could not install the browser for the smoke test"
