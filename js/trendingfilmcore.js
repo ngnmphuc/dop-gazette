@@ -29,6 +29,39 @@ function findSameFilm(films, candidate, normalize) {
   }) || null;
 }
 
+function mergeFilmRecords(films, normalize) {
+  var out = [];
+  (films || []).forEach(function (film) {
+    var existing = findSameFilm(out, film, normalize);
+    if (!existing) { out.push(film); return; }
+    ["dir", "dop", "g"].forEach(function (key) {
+      var values = existing[key] || (existing[key] = []);
+      (film[key] || []).forEach(function (value) { if (value && values.indexOf(value) < 0) values.push(value); });
+    });
+    ["img", "wp", "page", "qid", "o", "c", "year"].forEach(function (key) {
+      if (!existing[key] && film[key]) existing[key] = film[key];
+    });
+    existing.outlets = Math.max(existing.outlets || 0, film.outlets || 0);
+    existing.score = Math.max(existing.score || 0, film.score || 0);
+    existing.wins = Math.max(existing.wins || 0, film.wins || 0);
+    existing.noms = Math.max(existing.noms || 0, film.noms || 0);
+    existing.hot = !!(existing.hot || film.hot);
+    var news = existing.news || (existing.news = []);
+    (film.news || []).forEach(function (story) {
+      var id = story && (story.id || story.url || story.t);
+      if (!news.some(function (x) { return (x && (x.id || x.url || x.t)) === id; })) news.push(story);
+    });
+    var events = existing.ev || (existing.ev = []);
+    (film.ev || []).forEach(function (event) {
+      var found = events.filter(function (x) { return x.e === event.e; })[0];
+      if (!found) { events.push(event); return; }
+      (event.won || []).forEach(function (win) { if (found.won.indexOf(win) < 0) found.won.push(win); });
+      found.nom = Math.max(found.nom || 0, event.nom || 0);
+    });
+  });
+  return out;
+}
+
 function isFilmArticle(f) {
   var page = String(f && (f.page || f.wp) || "").replace(/_/g, " ").trim();
   return !/(?:soundtrack|sound track|film score|original score|\b(?:album|novel|book|video game)\b|\b(?:tv|television) series\b)/i.test(page);
@@ -72,4 +105,4 @@ function quotedFilmCandidates(records, normalize, minOutlets) {
     return x;
   }).filter(function (x) { return x.outlets.length >= threshold; });
 }
-export { filmIdentityKey, quotedFilmCandidates, findSameFilm, isFilmArticle, pressCandidateEligible };
+export { filmIdentityKey, quotedFilmCandidates, findSameFilm, mergeFilmRecords, isFilmArticle, pressCandidateEligible };
