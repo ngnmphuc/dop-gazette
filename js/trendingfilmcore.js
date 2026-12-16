@@ -2,12 +2,12 @@
 function filmIdentityKey(f, normalize) {
   var qid = String(f && f.qid || "").trim();
   if (qid) return "qid:" + qid;
-  var wp = String(f && (f.page || f.wp) || "").replace(/_/g, " ").replace(/\\s+/g, " ").trim();
+  var wp = String(f && (f.page || f.wp) || "").replace(/_/g, " ").replace(/\s+/g, " ").trim();
   return wp ? "wp:" + normalize(wp) : "t:" + normalize(f && f.t || "");
 }
 function findSameFilm(films, candidate, normalize) {
   var pageKey = function (value) {
-    return normalize(String(value || "").replace(/_/g, " ").replace(/\\s+/g, " ").trim());
+    return normalize(String(value || "").replace(/_/g, " ").replace(/\s+/g, " ").trim());
   };
   var targetQid = String(candidate && candidate.qid || "").trim();
   var targetPage = pageKey(candidate && (candidate.page || candidate.wp));
