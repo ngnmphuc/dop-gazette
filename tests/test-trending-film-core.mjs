@@ -18,6 +18,11 @@ const fiveMore = { t: "5 More Minutes", wp: "5 More Minutes", qid: "Q136484794" 
 assert.equal(core.findSameFilm([fiveMore], {
   t: "5 More Minutes", wp: "Five More Minutes (film)", qid: "Q136484794"
 }, norm), fiveMore, "same Wikidata entity must merge even when Wikipedia page titles differ");
+const staleQidFilm = { t: "La Bola Negra", wp: "La bola negra", qid: "Q-STALE" };
+assert.equal(core.findSameFilm([staleQidFilm], {
+  t: "La Bola Negra", wp: "La bola negra", qid: "Q-CURRENT"
+}, norm), staleQidFilm,
+"an exact canonical Wikipedia page must merge despite inconsistent Wikidata IDs");
 assert.equal(core.findSameFilm([{ t: "Dune", wp: "Dune (2021 film)", qid: "Q1" }], {
   t: "Dune", wp: "Dune (novel)", qid: "Q2"
 }, norm), null, "different Wikidata entities with the same title must stay separate");
