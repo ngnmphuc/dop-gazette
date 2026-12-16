@@ -1,19 +1,24 @@
 // Pure helpers for the Trending Films index; kept separate so identity and press discovery have regression tests.
 function filmIdentityKey(f, normalize) {
-  var wp = String(f && f.wp || "").trim();
+  var qid = String(f && f.qid || "").trim();
+  if (qid) return "qid:" + qid;
+  var wp = String(f && (f.page || f.wp) || "").replace(/_/g, " ").replace(/\\s+/g, " ").trim();
   return wp ? "wp:" + normalize(wp) : "t:" + normalize(f && f.t || "");
 }
 function findSameFilm(films, candidate, normalize) {
   var pageKey = function (value) {
-    return normalize(String(value || "").replace(/_/g, " ").replace(/\s+/g, " ").trim());
+    return normalize(String(value || "").replace(/_/g, " ").replace(/\\s+/g, " ").trim());
   };
-  var targetPage = pageKey(candidate && candidate.wp);
+  var targetQid = String(candidate && candidate.qid || "").trim();
+  var targetPage = pageKey(candidate && (candidate.page || candidate.wp));
   var targetNames = [candidate && candidate.t, candidate && candidate.o]
     .map(function (value) { return normalize(value || ""); }).filter(Boolean);
   return (films || []).find(function (film) {
-    var page = pageKey(film && film.wp);
-    // If both records resolve to Wikipedia pages, the page identity takes precedence over display titles.
-    // This keeps remakes with the same title separate while merging headline aliases of the same film.
+    var qid = String(film && film.qid || "").trim();
+    var page = pageKey(film && (film.page || film.wp));
+    // Wikidata QIDs identify the underlying entity even when festivals link different Wikipedia titles.
+    if (qid && targetQid) return qid === targetQid;
+    // When both records resolve to Wikipedia pages, never merge distinct pages by display title alone.
     if (page && targetPage) return page === targetPage;
     var names = [film && film.t, film && film.o]
       .map(function (value) { return normalize(value || ""); }).filter(Boolean);
