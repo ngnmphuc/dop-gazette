@@ -43,15 +43,16 @@ const iso = (d) => d.toISOString().replace(/\.\d{3}Z$/, "Z");
 const wpUrl = (t) => "https://en.wikipedia.org/wiki/" + encodeURIComponent(t.replace(/ /g, "_")).replace(/%2F/g, "/").replace(/%3A/g, ":");
 const pressFilmCandidates = (records, now) => {
   const groups = new Map();
-  const quote = /[“”‘’"]/g;
+  const quote = /[“”"]/g;
   for (const x of records) {
     const date = Date.parse(x.p || x.at || "");
     if (!Number.isFinite(date) || now.getTime() - date > 14 * DAY || date > now.getTime() + DAY) continue;
     const headline = String(x.te || x.t || "").replace(quote, '"');
     const outlet = String(x.s || x.d || "").toLowerCase().replace(/^www\./, "").trim();
     if (!outlet) continue;
-    for (const m of headline.matchAll(/"([^"]{5,100})"/g)) {
-      const title = tidy(m[1]).replace(/[.!?,:;]+$/, "").trim();
+    const re = /"([^"]{5,100})"|[‘']([^’']{5,100})[’']/g;
+    for (const m of headline.matchAll(re)) {
+      const title = tidy(m[1] || m[2]).replace(/[.!?,:;]+$/, "").trim();
       if (title.split(/\s+/).length < 2 || title.length > 90) continue;
       const k = key(title);
       if (!k) continue;
@@ -703,7 +704,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   }
   upcoming.sort((a, b) => (a.start ? 0 : 1) - (b.start ? 0 : 1) || Date.parse(a.start || 0) - Date.parse(b.start || 0));
 
-  const out = { updatedAt: iso(now), pressFilms, source: "Wikipedia (line-ups, awards, film infoboxes, genres, posters) and Wikidata (dates, websites, genres); FIAPF's A-list and calendar; official announcements of festivals and awards", festivals: editions, filmInfo, upcoming, comingUp, missing, errs: stats.errs.slice(0, 20) };
+  const out = { updatedAt: iso(now), pressFilms: pressFilms.map((p) => ({ ...p, year: cache.films[p.wp]?.rel ? +cache.films[p.wp].rel.slice(0, 4) : 0 })), source: "Wikipedia (line-ups, awards, film infoboxes, genres, posters) and Wikidata (dates, websites, genres); FIAPF's A-list and calendar; official announcements of festivals and awards", festivals: editions, filmInfo, upcoming, comingUp, missing, errs: stats.errs.slice(0, 20) };
   // Checked against the previous file first: a broken parse keeps the last good line-ups (see lib/validate-festivals.mjs)
   const prevOut = await readJSON(P("data", "festivals.json"), null);
   const checked = validateFestivals(out, prevOut, { missingIds: missing.map((m) => m.split(" ")[0]) });
