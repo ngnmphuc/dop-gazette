@@ -39,6 +39,16 @@ assert.equal(core.findSameFilm([{ t: "Dune", wp: "Dune (2021 film)" }], {
 assert.ok(core.findSameFilm([{ t: "The Odyssey", wp: "" }], {
   t: "The Odyssey", wp: "The Odyssey (2026 film)"
 }, norm), "an unresolved existing card should be enriched instead of duplicated");
+assert.equal(core.isFilmArticle({ t: "Elsinore", wp: "Elsinore (soundtrack)" }), false,
+  "soundtracks must not enter the film index as separate films");
+assert.equal(core.isFilmArticle({ t: "Elsinore", wp: "Elsinore (film)" }), true,
+  "the actual film article remains eligible");
+assert.equal(core.pressCandidateEligible({ t: "Avengers: Doomsday", wp: "Avengers: Doomsday", year: 2026 }, 2026), true,
+  "a current film resolved to its own article is eligible for press discovery");
+assert.equal(core.pressCandidateEligible({ t: "Cliff Booth", wp: "Once Upon a Time in Hollywood", year: 2019 }, 2026), false,
+  "a character headline must not resolve to an unrelated older film");
+assert.equal(core.pressCandidateEligible({ t: "Die Hard", wp: "Die Hard", year: 1988 }, 2026), false,
+  "an old catalogue film is not a current press trend");
 const outlets = ["Deadline", "The Hollywood Reporter", "Screen Daily", "AwardsWatch", "IndieWire", "Variety", "TheWrap"];
 const records = outlets.map((outlet, i) => ({
   id: "d" + i, outlet, title: i % 2 ? "‘Avengers: Doomsday’ Review: Critics react" : "Avengers: Doomsday — ‘Avengers: Doomsday’ arrives",
