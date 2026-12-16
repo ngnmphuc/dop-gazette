@@ -199,6 +199,7 @@ export function buildFilms({ releases, fest, wl, pins = [], cache = {}, prev = n
     if (!f.vod || x.date < f.vod.date) f.vod = { date: x.date, type: x.type || "", on: x.on || "", u: x.u || "" };
     if (x.th) f.th = x.th;
     if (x.img && !f.img) f.img = x.img;
+    if (x.imdb && !f.imdb) f.imdb = x.imdb;
     if (x.bud) f._raw.bud = x.bud;
     if (x.gro) f._raw.gro = x.gro;
     if (x.rt) f._raw.rt = x.rt;
@@ -212,10 +213,13 @@ export function buildFilms({ releases, fest, wl, pins = [], cache = {}, prev = n
     if (!x.t || !(x.y >= MIN_YEAR)) continue;
     const f = get(x.t, x.y);
     if (!f.disc || x.date < f.disc.date) f.disc = { date: x.date, fmt: x.fmt || [], ed: x.ed || [], studio: x.studio || "", u: x.u || "" };
+    if (x.img && !f.img) f.img = x.img;
+    if (x.imdb && !f.imdb) f.imdb = x.imdb;
     if (x.bud && !f._raw.bud) f._raw.bud = x.bud;
     if (x.gro && !f._raw.gro) f._raw.gro = x.gro;
     if (x.rt && !f._raw.rt) f._raw.rt = x.rt;
     if (x.mc && !f._raw.mc) f._raw.mc = x.mc;
+    if (x.imdbRating && !f._raw.imdbRating) f._raw.imdbRating = x.imdbRating;
     addDops(f, x.dop);
   }
   for (const x of (releases && releases.thr) || []) {
@@ -263,6 +267,17 @@ export function buildFilms({ releases, fest, wl, pins = [], cache = {}, prev = n
     if (f.dop.some((d) => d.s)) cats.add("watchlist_dop");
     if (pinKeys.has(f.k) || (f.imdb && pinKeys.has("imdb:" + f.imdb))) cats.add("pinned");
 
+    const sig = {};
+    const imdbR = parseFloat(String(extra.imdbRating ?? info.imdbRating ?? ""));
+    const rtV = parseInt(String(extra.rt ?? info.rt ?? ""), 10);
+    const mcV = parseInt(String(extra.mc ?? info.mc ?? ""), 10);
+    const groV = Math.max(money(info.gro), money(extra.gro), money(extra.revenue), money(extra.boxOffice));
+    if (!Number.isNaN(imdbR) && imdbR > 0) sig.imdbRating = imdbR;
+    if (!Number.isNaN(rtV) && rtV > 0) sig.rt = rtV;
+    if (!Number.isNaN(mcV) && mcV > 0) sig.mc = mcV;
+    if (groV >= 1e6) sig.gro = groV;
+    if (Object.keys(sig).length) f.sig = sig;
+
     delete f._raw;
     if (!cats.size) continue;
     f.cats = [...cats];
@@ -280,7 +295,7 @@ export function buildFilms({ releases, fest, wl, pins = [], cache = {}, prev = n
   return retain(out, prev, today);
 }
 
-/** 12-month sticky retention: keeps addedAt, resolved imdb, and verified torrent/subtitle state */
+/** 12-month sticky retention: keeps addedAt, resolved imdb, metrics, and verified torrent/subtitle state */
 export function retain(list, prev, today) {
   const prevBy = new Map(((prev && prev.films) || []).map((f) => [f.k, f]));
   const out = list.map((f) => {
@@ -289,6 +304,7 @@ export function retain(list, prev, today) {
       ...f,
       addedAt: (p && p.addedAt) || today,
       ...(p && p.imdb && !f.imdb ? { imdb: p.imdb } : {}),
+      ...(p && p.sig && !f.sig ? { sig: p.sig } : {}),
       ...(p && p.tor && !f.tor ? { tor: p.tor } : {}),
       ...(p && p.sub && !f.sub ? { sub: p.sub } : {}),
       ...(p && typeof p.verified === "boolean" && typeof f.verified !== "boolean" ? { verified: p.verified } : {}),
@@ -393,20 +409,21 @@ export function isDueVerify(f, today, force = false) {
   return Date.parse(f.verAt) <= Date.parse(today) - intervalDays * 864e5;
 }
 
-/** Verify clean torrent availability via Knaben, YTS (bz/lt), and APIBay JSON (no raw magnets stored) */
+/** Verify clean torrent availability via Knaben, YTS, APIBay, and Torrentio JSON (no raw magnets stored) */
 export async function verifyTorrent(film, fetchJSON) {
   const query = `${film.t}${film.y ? " " + film.y : ""}`.trim();
   const ytsTerm = encodeURIComponent(film.imdb || query);
 
-  const [knaben, ytsBz, ytsLt, apibay] = await Promise.all([
+  const [knaben, ytsMx, ytsBz, apibay, torrentio] = await Promise.all([
     fetchJSON("https://api.knaben.org/v1", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ query, search_field: "title", size: 30, order_by: "seeders", order_direction: "desc", hide_unsafe: true, hide_xxx: true }),
     }),
+    fetchJSON(`https://yts.mx/api/v2/list_movies.json?query_term=${ytsTerm}`),
     fetchJSON(`https://yts.bz/api/v2/list_movies.json?query_term=${ytsTerm}`),
-    fetchJSON(`https://yts.lt/api/v2/list_movies.json?query_term=${ytsTerm}`),
     fetchJSON(`https://apibay.org/q.php?q=${encodeURIComponent(query)}&cat=201,207`),
+    film.imdb ? fetchJSON(`https://torrentio.strem.fun/stream/movie/${encodeURIComponent(film.imdb)}.json`) : null,
   ]);
 
   const hits = [];
@@ -417,8 +434,8 @@ export async function verifyTorrent(film, fetchJSON) {
     if (q) hits.push({ src: "Knaben", seeds, ...q });
   }
   const ytsMovies = [
+    ...((ytsMx && ytsMx.data && ytsMx.data.movies) || []),
     ...((ytsBz && ytsBz.data && ytsBz.data.movies) || []),
-    ...((ytsLt && ytsLt.data && ytsLt.data.movies) || []),
   ];
   for (const m of ytsMovies) {
     const imdbOk = film.imdb && m.imdb_code === film.imdb;
@@ -441,6 +458,14 @@ export async function verifyTorrent(film, fetchJSON) {
       if (q) hits.push({ src: "APIBay", seeds, ...q });
     }
   }
+  for (const st of (torrentio && torrentio.streams) || []) {
+    const raw = String(st.title || "");
+    const sm = raw.match(/👤\s*(\d+)/);
+    const seeds = sm ? +sm[1] : 1;
+    if (seeds < 1) continue;
+    const q = evalReleaseQuality(raw.split("\n")[0]);
+    if (q) hits.push({ src: "Torrentio", seeds, ...q });
+  }
 
   if (!hits.length) return { ok: false, best: "", tier: "", seeds: 0, src: [] };
   hits.sort((a, b) => b.score - a.score || b.seeds - a.seeds);
@@ -461,8 +486,13 @@ export async function verifySubtitles(film, fetchJSON, auth = {}) {
   const query = `${film.t}${film.y ? " " + film.y : ""}`.trim();
   const numImdb = film.imdb ? film.imdb.replace(/^tt/, "") : "";
 
-  const [stremio, osRest, subdl, wyzie] = await Promise.all([
+  const [stremio, osLegacy, osRest, subdl, wyzie] = await Promise.all([
     film.imdb ? fetchJSON(`https://opensubtitles-v3.strem.io/subtitles/movie/${encodeURIComponent(film.imdb)}.json`) : null,
+    numImdb
+      ? fetchJSON(`https://rest.opensubtitles.org/search/imdbid-${encodeURIComponent(numImdb)}/sublanguageid-eng,vie`, {
+          headers: { "User-Agent": "TemporaryUserAgent" },
+        })
+      : null,
     osKey
       ? fetchJSON(
           `https://api.opensubtitles.com/api/v1/subtitles?${new URLSearchParams(
@@ -491,6 +521,13 @@ export async function verifySubtitles(film, fetchJSON, auth = {}) {
     const l = String(s.lang || "").toLowerCase();
     if (l === "eng" || l === "en") { en = true; src.add("OpenSubtitles"); }
     if (l === "vie" || l === "vi") { vi = true; src.add("OpenSubtitles"); }
+  }
+  if (Array.isArray(osLegacy)) {
+    for (const s of osLegacy) {
+      const l = String((s && (s.ISO639 || s.SubLanguageID)) || "").toLowerCase();
+      if (l === "en" || l === "eng") { en = true; src.add("OpenSubtitles"); }
+      if (l === "vi" || l === "vie") { vi = true; src.add("OpenSubtitles"); }
+    }
   }
   for (const it of (osRest && osRest.data) || []) {
     const l = String((it.attributes && it.attributes.language) || "").toLowerCase();
