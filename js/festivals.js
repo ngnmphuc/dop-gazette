@@ -347,7 +347,11 @@ function filmsIndex(){
     function add(f,how){
       if(!f||!f.t)return;
       var k=filmIdentityKey(f,norm),x=by[k];
+      // Some line-ups link the same film through a red link or a title alias. When one record lacks
+      // a resolved Wikipedia page, fall back to the exact title/original-title identity.
+      if(!x)Object.keys(by).some(function(id){var match=findSameFilm([by[id]],f,norm);if(match){x=match;return true}return false});
       if(!x)x=by[k]={t:f.t,wp:f.wp||"",o:f.o||"",dir:[],dop:[],g:[],img:"",c:f.c||"",ev:[],year:+e.year};
+      else if(!x.wp&&f.wp)x.wp=f.wp;
       ["dir","dop","g"].forEach(function(n){if(!x[n].length&&(f[n]||[]).length)x[n]=f[n]});
       if(!x.img&&f.img)x.img=f.img;
       var ev=x.ev.filter(function(v){return v.e===e})[0];
