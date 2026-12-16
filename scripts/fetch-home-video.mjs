@@ -1,17 +1,19 @@
 #!/usr/bin/env node
 // Torrent & Home Video (#torrent): builds data/home-video.json from data/releases.json, data/festivals.json,
-// data/watchlist.json, and config/home-video-watchlist.json, enriches with TMDB + OMDb, and verifies clean torrent
-// availability (pre-VOD & post-VOD/Blu-ray) plus EN/VI subtitles before public display.
+// data/watchlist.json, and config/home-video-watchlist.json, enriches with TMDB + OMDb + Wikidata posters,
+// and verifies clean torrent availability (Leak & post-release) plus EN/VI subtitles before public display.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   keyOf,
   enrichFilm,
+  fillWikidataPosters,
   buildFilms,
   sortFilms,
   metaOf,
   isDueVerify,
+  isFilmLeak,
   verifyFilm,
 } from "./lib/home-video-status.mjs";
 
@@ -43,7 +45,7 @@ const fetchJSON = async (url, opts = {}) => {
         signal: ac.signal,
         headers: {
           accept: "application/json",
-          "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Safari/537.36",
+          "user-agent": "Mozilla/5.0 (compatible; DoPGazetteTorrent/1.0; +https://github.com/ngnmphuc/dop-gazette)",
           ...(tmdbToken && url.includes("themoviedb.org") ? { authorization: "Bearer " + tmdbToken } : {}),
           ...(opts.headers || {}),
         },
@@ -60,15 +62,15 @@ const fetchJSON = async (url, opts = {}) => {
 const cache = { ...((prev && prev.cache) || {}) };
 let enrichStats = { enabled: !!(tmdbKey || tmdbToken || omdbKey), used: 0, ok: 0 };
 if (enrichStats.enabled) {
-  const maxEnrich = +(process.env.HV_TMDB_MAX || 40);
+  const maxEnrich = +(process.env.HV_TMDB_MAX || 60);
   const candidates = new Map();
   for (const x of [...(releases.vod || []), ...(releases.disc || [])]) {
     if (!x.t || !(x.y >= 2024)) continue;
     const k = keyOf(x.t, x.y);
-    if (!candidates.has(k)) candidates.set(k, { t: x.t, y: x.y });
+    if (!candidates.has(k)) candidates.set(k, { t: x.t, y: x.y, imdb: x.imdb || "" });
   }
   const due = [...candidates.entries()]
-    .filter(([k]) => !cache[k] || !cache[k].at || Date.parse(cache[k].at) < Date.parse(today) - 7 * 864e5)
+    .filter(([k]) => !cache[k] || !cache[k].at || Date.parse(cache[k].at) < Date.parse(today) - 7 * 864e5 || (!cache[k].img && !cache[k].vodDate))
     .slice(0, maxEnrich);
 
   for (const [k, c] of due) {
@@ -88,7 +90,7 @@ films = sortFilms(films, today);
 // 2. Automated clean-torrent & EN/VI subtitle verification (skip external network calls in offline HV_ROOT tests unless HV_VERIFY=1)
 const runVerify = process.env.HV_VERIFY === "1" || (!process.env.HV_ROOT && process.env.HV_SKIP_VERIFY !== "1");
 const forceVerify = process.env.HV_FORCE_VERIFY === "1";
-let verifyStats = { enabled: runVerify, checked: 0, withImdb: 0, torOk: 0, subOk: 0, subVi: 0, verified: 0, bySrc: {} };
+let verifyStats = { enabled: runVerify, checked: 0, withImdb: 0, withImg: 0, wdPosters: 0, torOk: 0, leak: 0, subOk: 0, subVi: 0, verified: 0, bySrc: {} };
 if (runVerify) {
   const maxVerify = +(process.env.HV_VERIFY_MAX || 150);
   const osKey = process.env.OPENSUBTITLES_API_KEY || "";
@@ -106,13 +108,41 @@ if (runVerify) {
     }
   });
   await Promise.all(workers);
+
+  // 3. Fill missing posters (and TMDB earliest Digital dates) for qualified films via TMDB first, then Wikidata + Wikipedia
+  if (tmdbKey || tmdbToken) {
+    const needTmdb = films.filter((f) => !f.img || (f.tor && f.tor.ok && !f.pvod && f.vod && f.vod.date > today)).slice(0, 40);
+    for (const f of needTmdb) {
+      try {
+        const res = await enrichFilm(f, cache[f.k] || null, fetchJSON, { tmdbKey, tmdbToken, omdbKey: "", today });
+        cache[f.k] = res.entry;
+        if (res.entry.img && !f.img) f.img = res.entry.img;
+        if (res.entry.imdb && !f.imdb) f.imdb = res.entry.imdb;
+        if (res.entry.vodDate) {
+          if (!f.vod) f.vod = { date: res.entry.vodDate, type: "PVOD", on: "", u: "" };
+          else if (res.entry.vodDate < f.vod.date) f.pvod = res.entry.vodDate;
+        }
+      } catch {}
+      await new Promise((r) => setTimeout(r, 150));
+    }
+  }
+  try {
+    verifyStats.wdPosters = await fillWikidataPosters(films, fetchJSON);
+  } catch {}
 }
 
+// Recompute leak status for every film against `today` so films that already hit VOD/Blu-ray never stay tagged as Leak
 for (const f of films) {
   if (typeof f.verified !== "boolean") f.verified = false;
+  if (f.tor) {
+    delete f.tor.preVod;
+    f.tor.leak = isFilmLeak(f, today);
+  }
   if (f.imdb) verifyStats.withImdb++;
+  if (f.img) verifyStats.withImg++;
   if (f.tor && f.tor.ok) {
     verifyStats.torOk++;
+    if (f.tor.leak) verifyStats.leak++;
     for (const s of f.tor.src || []) verifyStats.bySrc[s] = (verifyStats.bySrc[s] || 0) + 1;
   }
   if (f.sub && (f.sub.en || f.sub.vi)) {
@@ -140,4 +170,4 @@ const out = {
 };
 fs.mkdirSync(P("data"), { recursive: true });
 fs.writeFileSync(P("data/home-video.json"), JSON.stringify(out));
-console.log(`Torrent: ${meta.total} films (${verifyStats.verified} verified; imdb=${verifyStats.withImdb}, torOk=${verifyStats.torOk}, subOk=${verifyStats.subOk}, subVi=${verifyStats.subVi}, sources=${JSON.stringify(verifyStats.bySrc)}; ${meta.available} available; ${meta.upcoming} upcoming) · checked ${verifyStats.checked}`);
+console.log(`Torrent: ${meta.total} films (${verifyStats.verified} verified; imdb=${verifyStats.withImdb}, img=${verifyStats.withImg} (+${verifyStats.wdPosters} wd), torOk=${verifyStats.torOk}, leak=${verifyStats.leak}, subOk=${verifyStats.subOk}, subVi=${verifyStats.subVi}, sources=${JSON.stringify(verifyStats.bySrc)}; ${meta.available} available; ${meta.upcoming} upcoming) · checked ${verifyStats.checked}`);
