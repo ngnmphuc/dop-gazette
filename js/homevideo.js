@@ -1,7 +1,7 @@
 /* ---------- Torrent (#torrent) ----------
    Time-grouped 1-year list of notable films from data/home-video.json. Public visitors only see films verified
-   to have both a clean torrent release (pre-VOD or post-release) and English or Vietnamese subtitles; ?admin=1
-   adds a toggle to inspect pending candidates. */
+   to have both a clean torrent release (Leak before VOD & Blu-ray, or post-release) and English or Vietnamese
+   subtitles; ?admin=1 adds a toggle to inspect pending candidates. */
 import { $, G, dm, esc, getJSON, safeUrl, when } from "./state.js";
 import { HOME_VIDEO_CONFIG, TORRENT_LINKS, SUBTITLE_LINKS, fillLink } from "./homevideoconfig.js";
 
@@ -16,6 +16,14 @@ function isReady(f,d){
   if(d&&d.src&&d.src.verify&&d.src.verify.enabled)return false;
   return true;
 }
+function isLeak(f,today){
+  if(!f||!f.tor||!f.tor.ok)return false;
+  var vd=[f.vod&&f.vod.date,f.pvod].filter(Boolean).sort()[0]||"";
+  var dd=f.disc&&f.disc.date||"";
+  if(dd&&dd<=today)return false;
+  if(vd)return today<vd;
+  return false;
+}
 function loadHV(done){
   if(done)HV.wait.push(done);
   if(HV.data||HV.loading){if(HV.data)flush();return}
@@ -23,19 +31,20 @@ function loadHV(done){
   getJSON(HOME_VIDEO_CONFIG.dataUrl).then(function(v){if(!v||!Array.isArray(v.films))throw new Error("bad");HV.data=v},function(){HV.err=true}).then(function(){HV.loading=false;flush()});
 }
 function flush(){var w=HV.wait;HV.wait=[];w.forEach(function(f){try{f()}catch(e){}})}
-function availDate(f,today){return[f.vod,f.disc].filter(function(r){return r&&r.date&&r.date<=today}).map(function(r){return r.date}).sort()[0]||""}
+function availDate(f,today){return[f.vod&&f.vod.date,f.disc&&f.disc.date,f.pvod].filter(function(d){return d&&d<=today}).sort()[0]||""}
 function nextDate(f,today){return[f.vod,f.disc].filter(function(r){return r&&r.date&&r.date>today}).map(function(r){return r.date}).sort()[0]||""}
 function dropDate(f,today,d){
   var a=availDate(f,today);
   if(a)return a;
-  if(isReady(f,d)&&f.tor&&f.tor.preVod)return f.verAt||today;
+  if(isReady(f,d)&&isLeak(f,today))return f.verAt||today;
   return"";
 }
 function newCount(){return 0}
 function hvInitBadge(){G.hvNew=0}
 function fmtDate(d){if(!d)return"";var p=d.split("-");return dm(new Date(Date.UTC(+p[0],+p[1]-1,+p[2])))}
 function dayDiff(a,b){return Math.round((Date.parse(a+"T00:00:00Z")-Date.parse(b+"T00:00:00Z"))/86400000)}
-function groupTitle(d,today){
+function groupTitle(f,d,today){
+  if(isLeak(f,today))return"Leak";
   if(!d)return"Upcoming";
   if(dayDiff(today,d)<=6)return"This week";
   var p=d.split("-");
@@ -47,7 +56,7 @@ function pills(f,today,d){
   if(f.vod&&f.vod.date){var v=f.vod.date<=today;out.push('<span class="hv-p'+(v?" on":"")+'">VOD · '+(v?"Out "+esc(fmtDate(f.vod.date)):esc(fmtDate(f.vod.date)))+(f.vod.type?" · "+esc(TYPE[f.vod.type]||f.vod.type):"")+(f.vod.on?" · "+esc(f.vod.on):"")+"</span>")}
   if(f.disc&&f.disc.date){var dc=f.disc.date<=today;out.push('<span class="hv-p'+(dc?" on":"")+'">'+esc((f.disc.fmt&&f.disc.fmt.length?f.disc.fmt.join(" / "):"Blu-ray"))+" · "+(dc?"Out "+esc(fmtDate(f.disc.date)):esc(fmtDate(f.disc.date)))+(f.disc.studio?" · "+esc(f.disc.studio):"")+"</span>")}
   if(f.tor&&f.tor.ok){
-    if(f.tor.preVod)out.push('<span class="hv-p on">Pre-VOD</span>');
+    if(isLeak(f,today))out.push('<span class="hv-p on">Leak</span>');
     if(f.tor.best)out.push('<span class="hv-p on">'+esc(f.tor.best)+"</span>");
   }
   if(f.sub){
@@ -119,6 +128,8 @@ function renderHomeVideo(){
     return true;
   });
   L.sort(function(a,b){
+    var la=isLeak(a,today),lb=isLeak(b,today);
+    if(la!==lb)return la?-1:1;
     var da=dropDate(a,today,d),db=dropDate(b,today,d);
     if(da||db)return da&&db?(da<db?1:da>db?-1:a.t.localeCompare(b.t)):da?-1:1;
     var na=nextDate(a,today),nb=nextDate(b,today);
@@ -129,7 +140,7 @@ function renderHomeVideo(){
   var shown=L.slice(0,lim);
   var groups=[],gMap={};
   shown.forEach(function(x){
-    var g=showPending?"Pending":groupTitle(dropDate(x,today,d),today);
+    var g=showPending?"Pending":groupTitle(x,dropDate(x,today,d),today);
     if(!gMap[g]){gMap[g]={t:g,items:[]};groups.push(gMap[g])}
     gMap[g].items.push(x);
   });
