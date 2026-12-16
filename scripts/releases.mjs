@@ -109,8 +109,6 @@ try {
   disc = groupDiscs(all.filter((x) => inWindow(x.date)));
 } catch (e) { errs.push("blu-ray.com: " + e.message); }
 
-if (!vod && !disc && !drrVod && !drrDisc) { console.error("Releases: all calendar sources failed: " + errs.join("; ")); process.exit(1); }
-
 // ---------- DVDsReleaseDates.com (Digital HD + DVD / Blu-ray / 4K) ----------
 let drrVod = null, drrDisc = null;
 try {
@@ -132,6 +130,8 @@ try {
   drrDisc = details.filter((x) => x.disc && x.fmt.some((f) => f !== "DVD")).map((x) => ({ t:x.t,y:x.y,date:x.disc,fmt:x.fmt.filter((f) => f !== "DVD"),ed:[],studio:"",u:x.u,source:"dvdsreleasedates" }));
   if (!drrVod.length && !drrDisc.length) throw new Error("no Digital HD or Blu-ray/4K dates parsed");
 } catch (e) { errs.push("dvdsreleasedates: " + e.message); }
+
+if (!vod && !disc && !drrVod && !drrDisc) { console.error("Releases: all calendar sources failed: " + errs.join("; ")); process.exit(1); }
 
 // ---------- Cinematographers (Wikidata P344, director of photography), for the Watchlist DoPs tab ----------
 // One SPARQL query per 40 titles (6 at most per run); a title found is asked again after 30 days, one not found after
