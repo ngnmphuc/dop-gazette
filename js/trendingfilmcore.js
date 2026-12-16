@@ -3,6 +3,23 @@ function filmIdentityKey(f, normalize) {
   var wp = String(f && f.wp || "").trim();
   return wp ? "wp:" + normalize(wp) : "t:" + normalize(f && f.t || "");
 }
+function findSameFilm(films, candidate, normalize) {
+  var pageKey = function (value) {
+    return normalize(String(value || "").replace(/_/g, " ").replace(/\\s+/g, " ").trim());
+  };
+  var targetPage = pageKey(candidate && candidate.wp);
+  var targetNames = [candidate && candidate.t, candidate && candidate.o]
+    .map(function (value) { return normalize(value || ""); }).filter(Boolean);
+  return (films || []).find(function (film) {
+    var page = pageKey(film && film.wp);
+    // If both records resolve to Wikipedia pages, the page identity takes precedence over display titles.
+    // This keeps remakes with the same title separate while merging headline aliases of the same film.
+    if (page && targetPage) return page === targetPage;
+    var names = [film && film.t, film && film.o]
+      .map(function (value) { return normalize(value || ""); }).filter(Boolean);
+    return names.some(function (name) { return targetNames.indexOf(name) !== -1; });
+  }) || null;
+}
 function quotedFilmCandidates(records, normalize, minOutlets) {
   var by = {};
   var threshold = Number(minOutlets) || 3;
@@ -33,4 +50,4 @@ function quotedFilmCandidates(records, normalize, minOutlets) {
     return x;
   }).filter(function (x) { return x.outlets.length >= threshold; });
 }
-export { filmIdentityKey, quotedFilmCandidates };
+export { filmIdentityKey, quotedFilmCandidates, findSameFilm };
