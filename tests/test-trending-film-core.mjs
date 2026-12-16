@@ -5,7 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import assert from "node:assert/strict";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const source = fs.readFileSync(path.join(ROOT, "js/trending-film-core.js"), "utf8");
+const source = fs.readFileSync(path.join(ROOT, "js/trendingfilmcore.js"), "utf8");
 const core = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
 const norm = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 assert.equal(core.filmIdentityKey({ t: "La Bola Negra", wp: "La Bola Negra" }, norm),

@@ -3,7 +3,7 @@
 import { $, host, ft, tx, LS, loadErrHTML, D, G, ago, byFt, dm, dmy, esc, feedAll, festFilms, filmAll, inCat, loaded, norm, plural, safeUrl, sameDay, slug, ts, tt, ui } from "./state.js";
 import { latestLi, rowHTML } from "./feed.js";
 import { wlNames } from "./watchlist.js";
-import { filmIdentityKey, quotedFilmCandidates } from "./trending-film-core.js";
+import { filmIdentityKey, quotedFilmCandidates } from "./trendingfilmcore.js";
 
 
 /* ---------- festivals ---------- */
