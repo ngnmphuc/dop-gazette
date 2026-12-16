@@ -87,9 +87,9 @@ films = sortFilms(films, today);
 
 // 2. Automated clean-torrent & EN/VI subtitle verification (skip external network calls in offline HV_ROOT tests unless HV_VERIFY=1)
 const runVerify = process.env.HV_VERIFY === "1" || (!process.env.HV_ROOT && process.env.HV_SKIP_VERIFY !== "1");
-let verifyStats = { enabled: runVerify, checked: 0, verified: 0 };
+let verifyStats = { enabled: runVerify, checked: 0, withImdb: 0, torOk: 0, subOk: 0, verified: 0 };
 if (runVerify) {
-  const maxVerify = +(process.env.HV_VERIFY_MAX || 100);
+  const maxVerify = +(process.env.HV_VERIFY_MAX || 120);
   const osKey = process.env.OPENSUBTITLES_API_KEY || "";
   const subdlKey = process.env.SUBDL_API_KEY || "";
   const dueVerify = films.filter((f) => isDueVerify(f, today)).slice(0, maxVerify);
@@ -108,6 +108,9 @@ if (runVerify) {
 
 for (const f of films) {
   if (typeof f.verified !== "boolean") f.verified = false;
+  if (f.imdb) verifyStats.withImdb++;
+  if (f.tor && f.tor.ok) verifyStats.torOk++;
+  if (f.sub && (f.sub.en || f.sub.vi)) verifyStats.subOk++;
 }
 verifyStats.verified = films.filter((f) => f.verified === true).length;
 
@@ -128,4 +131,4 @@ const out = {
 };
 fs.mkdirSync(P("data"), { recursive: true });
 fs.writeFileSync(P("data/home-video.json"), JSON.stringify(out));
-console.log(`Torrent: ${meta.total} films (${verifyStats.verified} verified with clean release + EN/VI sub; ${meta.available} available; ${meta.upcoming} upcoming) · checked ${verifyStats.checked}`);
+console.log(`Torrent: ${meta.total} films (${verifyStats.verified} verified with clean release + EN/VI sub; imdb=${verifyStats.withImdb}, torOk=${verifyStats.torOk}, subOk=${verifyStats.subOk}; ${meta.available} available; ${meta.upcoming} upcoming) · checked ${verifyStats.checked}`);
