@@ -123,7 +123,7 @@ export function urlSlug(x) {
 // quotes and possessives unified, stop words out, synonyms canonical (dp / dop / director of photography →
 // cinematographer; shoot / movie / project → film); the shorter headline's words contained in the longer at ≥ 0.55,
 // within 72 hours, and the two share the cinematographer named (n) or at least two rare names (capitalised words).
-const SYN = [[/\bdirector of photography\b|\bdops?\b|\bcinematographers?\b/g, "cinematographer"], [/\b(shoots?|shooting|movies?|projects?|films?|features?)\b/g, "film"]];
+const SYN = [[/\bdirector of photography\b|\bdops?\b|\bdps?\b|\bcinematographers?\b/g, "cinematographer"], [/\b(shoots?|shooting|movies?|projects?|films?|features?)\b/g, "film"]];
 const STOP2 = new Set([...STOP, "his", "her", "their", "own", "about", "after", "as", "be", "are", "was", "new", "next", "possible", "says", "say", "s"]);
 const GENERIC = new Set(["the", "a", "an", "on", "in", "of", "and", "for", "with", "his", "her", "how", "why", "what", "best", "film", "films", "movie", "director", "directors", "cinematographer", "cinematography", "dp", "dop", "interview", "exclusive", "new", "first", "watch", "trailer", "review", "festival", "award", "awards", "oscar", "oscars"]);
 const TOK = new WeakMap(), RARE = new WeakMap();
