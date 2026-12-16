@@ -3,7 +3,7 @@
 import { $, host, ft, tx, LS, loadErrHTML, D, G, ago, byFt, dm, dmy, esc, feedAll, festFilms, filmAll, inCat, loaded, norm, plural, safeUrl, sameDay, slug, ts, tt, ui } from "./state.js";
 import { latestLi, rowHTML } from "./feed.js";
 import { wlNames } from "./watchlist.js";
-import { filmIdentityKey, quotedFilmCandidates } from "./trendingfilmcore.js";
+import { filmIdentityKey, quotedFilmCandidates, findSameFilm } from "./trendingfilmcore.js";
 
 
 /* ---------- festivals ---------- */
@@ -369,8 +369,20 @@ function trendingFilms(){
   // Only add a quoted multi-word title when at least three independent outlets name it in recent headlines.
   var pressCandidates=quotedFilmCandidates(recent.map(function(r){return{title:tt(r.x),id:r.x.id,outlet:r.x.s||r.x.d,story:r.x}}),norm,3);
   pressCandidates.forEach(function(c){
-    var known=F.some(function(f){return norm(f.t)===norm(c.t)||norm(f.o||"")===norm(c.t)});
-    if(!known){var pf=(D.fest.pressFilms||[]).filter(function(p){return norm(p.t)===norm(c.t)||norm(p.wp||"")===norm(c.t)})[0];F.push({t:c.t,wp:pf?pf.wp:"",o:"",dir:[],dop:[],g:[],img:"",c:"",ev:[],year:pf&&pf.year||0});}
+    var pf=(D.fest.pressFilms||[]).filter(function(p){return norm(p.t)===norm(c.t)||norm(p.wp||"")===norm(c.t)})[0];
+    var candidate={t:c.t,wp:pf?pf.wp:"",o:"",dir:[],dop:[],g:[],img:"",c:"",ev:[],year:pf&&pf.year||0};
+    // Match the canonical Wikipedia page as well as the displayed title. A headline may use an alias,
+    // but it must not create a second Trending card for a film already in the festival circuit.
+    var known=findSameFilm(F,candidate,norm);
+    if(known){
+      if(!known.wp&&candidate.wp)known.wp=candidate.wp;
+      if(!known.year&&candidate.year)known.year=candidate.year;
+      var fi=candidate.wp&&D.fest.filmInfo&&D.fest.filmInfo[candidate.wp]||{};
+      if(!known.img&&fi.img)known.img=fi.img;
+      if(!known.dir.length&&fi.dir)known.dir=fi.dir;
+      if(!known.dop.length&&fi.dop)known.dop=fi.dop;
+      if(!known.g.length&&fi.g)known.g=fi.g;
+    }else F.push(candidate);
   });
   F.forEach(function(f){
     // A story names the film when its title is quoted, or (titles of two words or more) written as the title,
