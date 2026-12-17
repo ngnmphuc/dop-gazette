@@ -60,7 +60,7 @@ function thrRow(x,fi,wi){
 }
 function discRow(x,fi,wi){
   var e=fi[norm(x.t)],u=safeUrl(x.u);
-  return'<li class="rl-row"><div class="rl-t">'+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(x.t)+"</a>":esc(x.t))+(x.y?' <span class="rl-y">'+esc(String(x.y))+"</span>":"")+'</div><div class="rl-m">'+x.fmt.map(function(f){return'<span class="rl-k'+(f==="4K"?" k4":"")+'">'+esc(f)+"</span>"}).join("")+(x.studio?'<span class="na">'+esc(x.studio)+"</span>":"")+(x.ed&&x.ed.length?'<span class="na">'+esc(x.ed.join(" · "))+"</span>":"")+dopHTML(x,wi)+(e?'<a class="rl-f" href="#festival-'+esc(e.id)+'">'+esc(e.short||e.name)+"</a>":"")+"</div></li>";
+  return'<li class="rl-row"><div class="rl-t">'+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(x.t)+"</a>":esc(x.t))+(x.y?' <span class="rl-y">'+esc(String(x.y))+"</span>":"")+'</div><div class="rl-m">'+x.fmt.map(function(f){return'<span class="rl-k'+(f==="4K"?" k4":"")+'">'+esc(f)+"</span>"}).join("")+(x.studio?'<span class="na">'+esc(x.studio)+"</span>":"")+(x.ed&&x.ed.length?'<span class="na">'+esc(x.ed.join(" · "))+"</span>":"")+sourceHTML(x)+dopHTML(x,wi)+(e?'<a class="rl-f" href="#festival-'+esc(e.id)+'">'+esc(e.short||e.name)+"</a>":"")+"</div></li>";
 }
 // Tabs of the Releases page; counts are upcoming items (blank while a file is loading)
 function tabBar(tab,n){
