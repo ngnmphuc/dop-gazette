@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Torrent & Home Video (#torrent): builds data/home-video.json from data/releases.json (VOD, discs, recent theatrical),
 // data/festivals.json, data/watchlist.json, and config/home-video-watchlist.json, enriches with TMDB + OMDb + Wikidata
-// posters, and verifies clean HD+ torrent availability (Leak & post-release) plus EN/VI subtitle badges.
+// posters, and verifies clean HD+ torrent availability across all 7 configured sites plus EN/VI subtitle badges.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -17,6 +17,8 @@ import {
   computeSvodExcl,
   isDueVerify,
   isFilmLeak,
+  isCfOrBlockHtml,
+  createSiteState,
   verifyFilm,
 } from "./lib/home-video-status.mjs";
 
@@ -40,6 +42,8 @@ const tmdbKey = process.env.TMDB_API_KEY || "";
 const tmdbToken = process.env.TMDB_TOKEN || "";
 const omdbKey = process.env.OMDB_API_KEY || "";
 
+const BROWSER_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36";
+
 const fetchJSON = async (url, opts = {}) => {
   for (let i = 0; i < 2; i++) {
     const ac = new AbortController(), t = setTimeout(() => ac.abort(), 9000);
@@ -60,6 +64,28 @@ const fetchJSON = async (url, opts = {}) => {
     } catch { if (i === 1) return null; } finally { clearTimeout(t); }
   }
   return null;
+};
+
+const fetchText = async (url) => {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 8000);
+  try {
+    const r = await fetch(url, {
+      redirect: "follow",
+      signal: ac.signal,
+      headers: {
+        accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "accept-language": "en-US,en;q=0.9",
+        "user-agent": BROWSER_UA,
+      },
+    });
+    const text = await r.text();
+    const blocked = r.status === 403 || r.status === 429 || r.status === 503 || isCfOrBlockHtml(text);
+    return { ok: r.ok && !blocked, status: r.status, text, blocked, err: !r.ok && !blocked };
+  } catch {
+    return { ok: false, status: 0, text: "", blocked: false, err: true };
+  } finally {
+    clearTimeout(t);
+  }
 };
 
 // 1. Optional TMDB + OMDb enrichment cache (includes recent theatrical releases & tracks firstRel to prevent false Leaks)
@@ -94,10 +120,11 @@ if (enrichStats.enabled) {
 let films = buildFilms({ releases, fest, wl, pins, cache, prev, today });
 films = sortFilms(films, today);
 
-// 2. Automated clean-torrent (visibility gate) & EN/VI subtitle verification across the entire catalog
+// 2. Automated clean-torrent verification across all 7 configured sites + EN/VI subtitles
 const runVerify = process.env.HV_VERIFY === "1" || (!process.env.HV_ROOT && process.env.HV_SKIP_VERIFY !== "1");
 const forceVerify = process.env.HV_FORCE_VERIFY === "1";
-let verifyStats = { enabled: runVerify, checked: 0, withImdb: 0, withImg: 0, wdPosters: 0, torOk: 0, leak: 0, subEn: 0, subVi: 0, subOk: 0, verified: 0, bySrc: {} };
+const siteState = createSiteState();
+let verifyStats = { enabled: runVerify, checked: 0, withImdb: 0, withImg: 0, wdPosters: 0, torOk: 0, leak: 0, subEn: 0, subVi: 0, subOk: 0, verified: 0, bySrc: {}, sites: {} };
 if (runVerify) {
   const maxVerify = +(process.env.HV_VERIFY_MAX || 300);
   const osKey = process.env.OPENSUBTITLES_API_KEY || "";
@@ -106,15 +133,19 @@ if (runVerify) {
   const dueVerify = films.filter((f) => isDueVerify(f, today, forceVerify)).slice(0, maxVerify);
 
   let idx = 0;
-  const workers = Array.from({ length: Math.min(6, dueVerify.length) }, async () => {
+  const workers = Array.from({ length: Math.min(3, dueVerify.length) }, async () => {
     while (idx < dueVerify.length) {
       const f = dueVerify[idx++];
       verifyStats.checked++;
-      try { await verifyFilm(f, fetchJSON, { today, osKey, subdlKey, wyzieKey }); } catch {}
-      await new Promise((r) => setTimeout(r, 150));
+      try { await verifyFilm(f, fetchJSON, { today, osKey, subdlKey, wyzieKey, fetchText, siteState }); } catch {}
+      await new Promise((r) => setTimeout(r, 350));
     }
   });
   await Promise.all(workers);
+
+  for (const [name, s] of Object.entries(siteState)) {
+    verifyStats.sites[name] = { ok: s.ok, hits: s.hits, blocked: s.blocked, err: s.err, ...(s.tripped ? { tripped: true } : {}) };
+  }
 
   // 3. Fill missing posters & cross-check TMDB earliest digital/commercial release dates (prevents false Leaks)
   if (tmdbKey || tmdbToken) {
@@ -184,4 +215,4 @@ const out = {
 };
 fs.mkdirSync(P("data"), { recursive: true });
 fs.writeFileSync(P("data/home-video.json"), JSON.stringify(out));
-console.log(`Torrent: ${meta.total} films (${verifyStats.verified} verified clean releases; imdb=${verifyStats.withImdb}, img=${verifyStats.withImg} (+${verifyStats.wdPosters} wd), leak=${verifyStats.leak}, subEn=${verifyStats.subEn}, subVi=${verifyStats.subVi}, sources=${JSON.stringify(verifyStats.bySrc)}; ${meta.available} available; ${meta.upcoming} upcoming) · checked ${verifyStats.checked}`);
+console.log(`Torrent: ${meta.total} films (${verifyStats.verified} verified clean releases; imdb=${verifyStats.withImdb}, img=${verifyStats.withImg} (+${verifyStats.wdPosters} wd), leak=${verifyStats.leak}, subEn=${verifyStats.subEn}, subVi=${verifyStats.subVi}, bySrc=${JSON.stringify(verifyStats.bySrc)}, sites=${JSON.stringify(verifyStats.sites)}; ${meta.available} available; ${meta.upcoming} upcoming) · checked ${verifyStats.checked}`);
