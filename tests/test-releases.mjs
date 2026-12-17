@@ -93,6 +93,13 @@ const server = http.createServer((req, res) => {
     const buf = Buffer.from([...body].map((ch) => (ch === "\u2019" ? 0x92 : ch.charCodeAt(0) & 0xff)));
     res.writeHead(200, { "content-type": "text/html; charset=ISO-8859-1" }); return res.end(buf);
   }
+  if (u.pathname === "/drr/digital-releases/") {
+    return send(200, '<h2>Tuesday December 22, 2026</h2><a href="/movies/9999/drr-placeholder-2026">DRR Placeholder</a>', "text/html");
+  }
+  if (u.pathname === "/drr/movies/9999/drr-placeholder-2026") {
+    return send(200, '<h1>DRR Placeholder (2026)</h1><p>Available on Digital HD from Amazon Video on December 22, 2026.</p>', "text/html");
+  }
+  if (u.pathname.startsWith("/drr/")) return send(200, "<html></html>", "text/html");
   if (u.pathname === "/wd") {
     hits.wd = (hits.wd || 0) + 1;
     const q = u.searchParams.get("query") || "";
@@ -139,7 +146,7 @@ check(/skipped/.test(r.out), "--if-stale skips a file 6 hours old");
 wtsDown = true;
 r = await run([], "2026-12-06T12:00:00Z");
 j = read();
-check(r.code === 0 && j.vod.length === 3 && !j.src.wts.ok && j.src.bluray.ok, "When To Stream down: the previous streaming list is kept, discs updated");
+check(r.code === 0 && j.vod.length === 4 && !j.src.wts.ok && j.src.bluray.ok && j.src.dvdsreleasedates.ok, "When To Stream down: the previous digital list is kept and the mocked DRR / disc sources remain available");
 fs.rmSync(W, { recursive: true, force: true });
 server.close();
 console.log(fails.length ? `Releases test: ${fails.length} failures` : "Releases test: all passed");
