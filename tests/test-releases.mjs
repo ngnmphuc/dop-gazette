@@ -115,6 +115,10 @@ check(r.code === 0 && lb && lb.type === "SVOD" && lb.on === "Netflix" && lb.date
 check(ba && ba.type === "PVOD" && ba.th === "2026-10-03", "digital rental/purchase, with the theatrical date");
 check(hm && hm.type === "" && hm.y === 2025, "a film whose page has no date keeps the monthly page's date, type unknown");
 check(j.disc.length === 3 && j.src.wts.ok && j.src.bluray.ok, `discs (${j.disc.length}) and sources recorded`);
+check(Array.isArray(j.firstHome)
+  && j.firstHome.some((x) => x.t === "La Bola Negra" && x.releaseKind === "digital")
+  && j.firstHome.some((x) => x.t === "Nashville" && x.releaseKind === "disc" && x.fmt.includes("4K")),
+"published firstHome calendar includes earliest digital and physical releases");
 check(j.disc.some((x) => x.t === "Demon\u2019s Apartment"), "a Windows-1252 page is decoded (Demon’s, not Demon�s)");
 check(lb && lb.t === "La Bola Negra" && lb.y === 2026, "the year in a page title goes to the year field");
 const av = (j.thr || []).find((x) => x.t === "Avengers: Doomsday");
