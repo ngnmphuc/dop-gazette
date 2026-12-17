@@ -313,7 +313,7 @@ export function buildFilms({ releases, fest, wl, pins = [], cache = {}, prev = n
     const f = get(x.t, x.y);
     if (x.pvod && (!f.pvod || x.pvod < f.pvod)) f.pvod = x.pvod;
     if (x.type === "PVOD" && x.date && (!f.pvod || x.date < f.pvod)) f.pvod = x.date;
-    if (!f.vod || x.date < f.vod.date) f.vod = { date: x.date, type: x.type || "", on: x.on || "", u: x.u || "" };
+    if (!f.vod || x.date < f.vod.date) f.vod = { date: x.date, type: x.type || "", on: x.on || "", u: x.u || "", source: x.source || (/dvdsreleasedates\.com/i.test(x.u || "") ? "dvdsreleasedates" : /whentostream\.com/i.test(x.u || "") ? "whentostream" : "") };
     if (x.th) f.th = x.th;
     if (x.img && !f.img) f.img = x.img;
     if (x.imdb && !f.imdb) f.imdb = x.imdb;
@@ -329,7 +329,7 @@ export function buildFilms({ releases, fest, wl, pins = [], cache = {}, prev = n
   for (const x of (releases && releases.disc) || []) {
     if (!x.t || !(x.y >= MIN_YEAR)) continue;
     const f = get(x.t, x.y);
-    if (!f.disc || x.date < f.disc.date) f.disc = { date: x.date, fmt: x.fmt || [], ed: x.ed || [], studio: x.studio || "", u: x.u || "" };
+    if (!f.disc || x.date < f.disc.date) f.disc = { date: x.date, fmt: x.fmt || [], ed: x.ed || [], studio: x.studio || "", u: x.u || "", source: x.source || (/dvdsreleasedates\.com/i.test(x.u || "") ? "dvdsreleasedates" : /blu-ray\.com/i.test(x.u || "") ? "bluray" : "") };
     if (x.img && !f.img) f.img = x.img;
     if (x.imdb && !f.imdb) f.imdb = x.imdb;
     if (x.bud && !f._raw.bud) f._raw.bud = x.bud;
