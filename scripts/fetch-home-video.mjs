@@ -1,17 +1,21 @@
 #!/usr/bin/env node
 // Torrent & Home Video (#torrent): builds data/home-video.json from data/releases.json (VOD, discs, recent theatrical),
 // data/festivals.json, data/watchlist.json, and config/home-video-watchlist.json, enriches with TMDB + OMDb + Wikidata
-// posters, and verifies clean HD+ torrent availability across all 7 configured sites plus EN/VI subtitle badges.
+// posters, enforces strict quality floors on Box Office & Arthouse films, and verifies clean HD+ torrent availability
+// across all 7 configured sites plus EN/VI subtitle badges.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   THEATER_LOOKBACK_DAYS,
   PRE_RELEASE_DAYS,
+  QUALIFY_REV,
+  EXEMPT_CATS,
   keyOf,
   enrichFilm,
   fillWikidataPosters,
   buildFilms,
+  recheckFilmQualification,
   sortFilms,
   metaOf,
   computeSvodExcl,
@@ -88,11 +92,11 @@ const fetchText = async (url) => {
   }
 };
 
-// 1. Optional TMDB + OMDb enrichment cache (includes recent theatrical releases & tracks firstRel to prevent false Leaks)
+// 1. Optional TMDB + OMDb enrichment cache (includes recent theatrical releases & tracks ratings + firstRel)
 const cache = { ...((prev && prev.cache) || {}) };
 let enrichStats = { enabled: !!(tmdbKey || tmdbToken || omdbKey), used: 0, ok: 0 };
 if (enrichStats.enabled) {
-  const maxEnrich = +(process.env.HV_TMDB_MAX || 60);
+  const maxEnrich = +(process.env.HV_TMDB_MAX || 80);
   const thMin = addDays(today, -THEATER_LOOKBACK_DAYS);
   const thMax = addDays(today, PRE_RELEASE_DAYS);
   const recentThr = (releases.thr || []).filter((x) => x && x.date && x.date >= thMin && x.date <= thMax);
@@ -124,7 +128,7 @@ films = sortFilms(films, today);
 const runVerify = process.env.HV_VERIFY === "1" || (!process.env.HV_ROOT && process.env.HV_SKIP_VERIFY !== "1");
 const forceVerify = process.env.HV_FORCE_VERIFY === "1";
 const siteState = createSiteState();
-let verifyStats = { enabled: runVerify, checked: 0, withImdb: 0, withImg: 0, wdPosters: 0, torOk: 0, leak: 0, subEn: 0, subVi: 0, subOk: 0, verified: 0, bySrc: {}, sites: {} };
+let verifyStats = { enabled: runVerify, checked: 0, withImdb: 0, withImg: 0, wdPosters: 0, pruned: 0, torOk: 0, leak: 0, subEn: 0, subVi: 0, subOk: 0, verified: 0, bySrc: {}, sites: {} };
 if (runVerify) {
   const maxVerify = +(process.env.HV_VERIFY_MAX || 300);
   const osKey = process.env.OPENSUBTITLES_API_KEY || "";
@@ -147,12 +151,30 @@ if (runVerify) {
     verifyStats.sites[name] = { ok: s.ok, hits: s.hits, blocked: s.blocked, err: s.err, ...(s.tripped ? { tripped: true } : {}) };
   }
 
-  // 3. Fill missing posters & cross-check TMDB earliest digital/commercial release dates (prevents false Leaks)
-  if (tmdbKey || tmdbToken) {
-    const needTmdb = films.filter((f) => !f.img || !f.firstRel || isFilmLeak(f, today) || (f.tor && f.tor.ok && !f.pvod && (!f.vod || f.vod.date > today))).slice(0, 60);
-    for (const f of needTmdb) {
+  // 3. Fill missing posters, ratings (OMDb + TMDB), and earliest digital/commercial release dates
+  if (tmdbKey || tmdbToken || omdbKey) {
+    const needsRating = (f) => {
+      const c = cache[f.k] || {};
+      const s = f.sig || {};
+      return !s.imdbRating && !s.rt && !s.mc && !(c.voteAvg && c.voteCount >= 50);
+    };
+    const enrichedToday = (f) => {
+      const c = cache[f.k];
+      if (!c || c.at !== today) return false;
+      if (f.imdb && !c.imdb) return false; // re-enrich once IMDb ID was newly resolved in step 2
+      return true;
+    };
+    const needEnrich = films
+      .filter((f) => {
+        if (enrichedToday(f)) return false;
+        const nonExemptNeedsRating = needsRating(f) && !(f.cats || []).some((c) => EXEMPT_CATS.has(c));
+        return !f.img || !f.firstRel || nonExemptNeedsRating || isFilmLeak(f, today) || (f.tor && f.tor.ok && !f.pvod && (!f.vod || f.vod.date > today));
+      })
+      .slice(0, 80);
+
+    for (const f of needEnrich) {
       try {
-        const res = await enrichFilm(f, cache[f.k] || null, fetchJSON, { tmdbKey, tmdbToken, omdbKey: "", today });
+        const res = await enrichFilm(f, cache[f.k] || null, fetchJSON, { tmdbKey, tmdbToken, omdbKey, today });
         cache[f.k] = res.entry;
         if (res.entry.img && !f.img) f.img = res.entry.img;
         if (res.entry.imdb && !f.imdb) f.imdb = res.entry.imdb;
@@ -165,6 +187,12 @@ if (runVerify) {
       await new Promise((r) => setTimeout(r, 150));
     }
   }
+
+  // Re-apply strict quality floor after late enrichment so low-rated Box Office / Arthouse films are pruned immediately
+  const beforePrune = films.length;
+  films = films.filter((f) => recheckFilmQualification(f, cache[f.k] || {}));
+  verifyStats.pruned = beforePrune - films.length;
+
   try {
     verifyStats.wdPosters = await fillWikidataPosters(films, fetchJSON);
   } catch {}
@@ -199,13 +227,15 @@ for (const f of films) {
 verifyStats.verified = films.filter((f) => f.verified === true).length;
 
 const meta = metaOf(films, today);
-if (prev && Array.isArray(prev.films) && prev.films.length >= 10 && films.length < prev.films.length / 2) {
+const sameQualRev = Boolean(prev && prev.qualRev === QUALIFY_REV);
+if (prev && Array.isArray(prev.films) && prev.films.length >= 10 && (films.length === 0 || (sameQualRev && films.length < prev.films.length / 2))) {
   console.error(`home video: ${films.length} films against ${prev.films.length} before: previous file kept`);
   process.exit(1);
 }
 
 const out = {
   v: 1,
+  qualRev: QUALIFY_REV,
   updatedAt: new Date().toISOString(),
   today,
   src: { releases: releases.updatedAt || null, festivals: fest.updatedAt || null, enrich: enrichStats, verify: verifyStats },
@@ -215,4 +245,4 @@ const out = {
 };
 fs.mkdirSync(P("data"), { recursive: true });
 fs.writeFileSync(P("data/home-video.json"), JSON.stringify(out));
-console.log(`Torrent: ${meta.total} films (${verifyStats.verified} verified clean releases; imdb=${verifyStats.withImdb}, img=${verifyStats.withImg} (+${verifyStats.wdPosters} wd), leak=${verifyStats.leak}, subEn=${verifyStats.subEn}, subVi=${verifyStats.subVi}, bySrc=${JSON.stringify(verifyStats.bySrc)}, sites=${JSON.stringify(verifyStats.sites)}; ${meta.available} available; ${meta.upcoming} upcoming) · checked ${verifyStats.checked}`);
+console.log(`Torrent: ${meta.total} films (${verifyStats.verified} verified clean releases; pruned=${verifyStats.pruned}, imdb=${verifyStats.withImdb}, img=${verifyStats.withImg} (+${verifyStats.wdPosters} wd), leak=${verifyStats.leak}, subEn=${verifyStats.subEn}, subVi=${verifyStats.subVi}, bySrc=${JSON.stringify(verifyStats.bySrc)}, sites=${JSON.stringify(verifyStats.sites)}; ${meta.available} available; ${meta.upcoming} upcoming) · checked ${verifyStats.checked}`);
