@@ -1,9 +1,9 @@
 // Torrent & Home Video (#torrent): official VOD (digital) and Blu-ray / 4K release dates of notable films,
-// TMDB + OMDb + Wikidata metadata/poster enrichment, and strict IMDb-ID-based (tt...) torrent & EN/VI subtitle verification.
+// TMDB + OMDb + Wikidata metadata/poster enrichment, and strict IMDb-ID-based (tt...) clean-release (no CAM/TS) + EN/VI subtitle verification.
 
 export const RETAIN_DAYS = 365;
 export const PRE_RELEASE_DAYS = 30;
-export const VERIFY_REV = 5;
+export const VERIFY_REV = 6;
 export const MIN_YEAR = 2024;
 export const BUDGET_MIN = 40e6, GROSS_MIN = 20e6;
 export const MAJOR_STUDIO = /\b(warner|wb\b|universal|focus features|disney|buena vista|20th century|searchlight|marvel|pixar|lucasfilm|sony|columbia|tristar|paramount|lionsgate|lions gate|amazon mgm|mgm|apple|netflix|neon|a24)\b/i;
@@ -11,18 +11,38 @@ export const TENTPOLE_STUDIO = /\b(warner|wb\b|universal|disney|buena vista|20th
 export const ARTHOUSE_COMPANY = /\b(a24|neon|mubi|ifc films|janus films|sideshow|bleecker street|magnolia|oscilloscope|strand releasing|kino lorber|cohen media|curzon|altitude|picturehouse|studiocanal|pathe|gaumont|mk2|losange|wild bunch|haut et court|pyramide|arte|film4|bbc film|bfi|hanway|protagonist|match factory|goodfellas|charades|celluloid dreams|coproduction office|el deseo|lucky red|rai cinema|beta cinema|komplizen|zentropa|nordisk|cj enm|showbox|lotte|gaga|bitters end)\b/i;
 export const ARTHOUSE_SERVICE = /\b(mubi|criterion channel|shudder|sundancenow|sundance now|ifc films unlimited|metrograph|ovid)\b/i;
 
-const REJECT_RELEASE =
-  /\b(cam|hdcam|ts|telesync|tc|hdts|dvdscr|screener|workprint|wp|sample|trailer|teaser|ost|soundtrack|s\d{1,2}e\d{1,2}|season\s*\d+|episode\s*\d+|\d{1,2}x\d{2}|(?:19|20)\d{2}[\s._-](?:0[1-9]|1[0-2])[\s._-](?:0[1-9]|[12]\d|3[01])|(?:0[1-9]|1[0-2])[\s._-](?:0[1-9]|[12]\d|3[01])[\s._-](?:19|20)\d{2})\b/i;
-const CLEAN_SOURCE = /\b(web-?dl|webrip|bluray|blu-ray|bdrip|brrip|remux|hdtv)\b/i;
+const REJECT_RELEASE = new RegExp(
+  [
+    // CAM / Telesync / Telecine / PreDVD / Screener / Workprint (including compound tags like CAMRip, HDCAMRip, HQ-CAM, HDTS, TSRip, HDTC)
+    "\\b(?:(?:hd|hq|new|pro|real|web|clean|hand)[-._ ]?)?(?:cam|ts|tc)(?:rip)?\\b",
+    "\\b(?:telesync|telesynch|tele-?sync|telecine|tele-?cine|predvd|pre-?dvd|predvdrip|pdvd|dvdscr|bdscr|webscr|scr|screener|workprint|wp|r5|r6|bootleg|theatre|theater|in[\\s._-]?theaters?)\\b",
+    // Bootleg audio, betting-ad CAM releases, hardcoded/SD/TV rips
+    "\\b(?:line[\\s._-]?audio|clean[\\s._-]?audio|hq[\\s._-]?audio|hq[\\s._-]?line|hq[\\s._-]?v[23]|new[\\s._-]?source|mic[\\s._-]?audio|mic[\\s._-]?dub|1xbet|melbet|mostbet|linebet|betwinner|bet365|slotlights|c1nem4|collecti?ve|korsub|hardcoded|hc|hdrip|hdtv|pdtv|tvrip|satrip|dvdrip|vcd|svcd|480p|360p)\\b",
+    // Trailers, samples, soundtracks, TV episodes / daily shows
+    "\\b(?:sample|trailer|teaser|ost|soundtrack|s\\d{1,2}e\\d{1,2}|season\\s*\\d+|episode\\s*\\d+|\\d{1,2}x\\d{2}|(?:19|20)\\d{2}[\\s._-](?:0[1-9]|1[0-2])[\\s._-](?:0[1-9]|[12]\\d|3[01])|(?:0[1-9]|1[0-2])[\\s._-](?:0[1-9]|[12]\\d|3[01])[\\s._-](?:19|20)\\d{2})\\b",
+  ].join("|"),
+  "i"
+);
+const CLEAN_SOURCE = /\b(web-?dl|web\.dl|webrip|web-?rip|bluray|blu-?ray|bdrip|brrip|remux)\b/i;
+const SCENE_WEB = /\b(?:amzn|nf|dsnp|atvp|hmax|max|pcok|pmtp|ma|it|hulu|stan|crav|mubi|criterion|bcore|vudu|fandango|itunes|apple|netflix)[\s._-]+web\b|\b(?:2160p|4k|1080p|720p)[\s._-]+web\b|\bweb[\s._-]+(?:h\.?264|x264|h\.?265|x265|hevc|av1|ddp|dd5|aac|10bit)\b/i;
 const RESOLUTION = /\b(2160p|4k|1080p|720p)\b/i;
-const BLURAY_SRC = /\b(bluray|blu-ray|bdrip|brrip|remux)\b/i;
+const BLURAY_SRC = /\b(bluray|blu-?ray|bdrip|brrip|remux)\b/i;
 const TPB_TV_CATS = new Set(["205", "208", "212"]);
+const MIN_CLEAN_BYTES = 300e6; // reject tiny fake/trailer/sample files (< 300 MB)
 
 export const norm = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim();
 export const slug = (s) => norm(s).replace(/\s+/g, "-");
 export const keyOf = (t, y) => norm(t) + "|" + (y || "");
 const day = (s) => Date.parse(String(s).slice(0, 10) + "T00:00:00Z");
 const addDays = (iso, n) => new Date(day(iso) + n * 864e5).toISOString().slice(0, 10);
+
+function stripFilmTitle(releaseName, title) {
+  const raw = String(releaseName || "");
+  if (!title) return raw;
+  const parts = norm(title).split(" ").filter(Boolean).map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  if (!parts.length) return raw;
+  return raw.replace(new RegExp("^\\s*" + parts.join("[\\s._:'’\\-]*") + "(?=[\\s._\\-(]|$)", "i"), "").trim() || raw;
+}
 
 /** "$40–50 million", "$1.2 billion", "$307,714", "US$85 million" → a number of dollars (the lower bound), or 0 */
 export function money(s) {
@@ -478,7 +498,7 @@ export function metaOf(list, today) {
   return c;
 }
 
-/* ---------- Strict IMDb-ID-Based Clean-Torrent & EN/VI Subtitle Verification ---------- */
+/* ---------- Strict IMDb-ID-Based Clean-Torrent (No CAM/TS) & EN/VI Subtitle Verification ---------- */
 
 /** Strict Title + Year match helper (kept exported for tests / safety) */
 export function matchesTitleYear(releaseName, title, year, altTitle = "") {
@@ -498,17 +518,22 @@ export function matchesTitleYear(releaseName, title, year, altTitle = "") {
   return false;
 }
 
-export function evalReleaseQuality(releaseName) {
-  if (!releaseName || REJECT_RELEASE.test(releaseName)) return null;
-  const hasSrc = CLEAN_SOURCE.test(releaseName);
-  const resM = releaseName.match(RESOLUTION);
-  if (!hasSrc && !resM) return null;
+/** Strictly accepts ONLY HD+ clean digital/disc sources (WEB-DL, WEBRip, BluRay, REMUX); rejects all CAM/TS/TC/SCR/PreDVD/bootlegs */
+export function evalReleaseQuality(releaseName, filmTitle = "") {
+  if (!releaseName) return null;
+  const tail = stripFilmTitle(releaseName, filmTitle);
+  if (REJECT_RELEASE.test(tail)) return null;
+  const hasSrc = CLEAN_SOURCE.test(tail) || SCENE_WEB.test(tail);
+  const resM = tail.match(RESOLUTION);
+  const isRemux = /\bremux\b/i.test(tail);
+  if (!hasSrc || (!resM && !isRemux)) return null;
+
   const rawRes = resM ? resM[1].toUpperCase() : "1080P";
   const res = rawRes === "4K" ? "2160p" : rawRes.toLowerCase();
   let tier = "vod", label = "WEB-DL", score = res === "2160p" ? 40 : res === "1080p" ? 30 : 20;
-  if (/\bremux\b/i.test(releaseName)) { tier = "bluray"; label = "REMUX"; score += 10; }
-  else if (BLURAY_SRC.test(releaseName)) { tier = "bluray"; label = "BluRay"; score += 7; }
-  else if (/\bwebrip\b/i.test(releaseName)) { label = "WEBRip"; score += 3; }
+  if (isRemux) { tier = "bluray"; label = "REMUX"; score += 10; }
+  else if (BLURAY_SRC.test(tail)) { tier = "bluray"; label = "BluRay"; score += 7; }
+  else if (/\bweb-?rip\b/i.test(tail)) { label = "WEBRip"; score += 3; }
   else { score += 5; }
   return { quality: `${res} ${label}`, tier, score };
 }
@@ -565,7 +590,7 @@ export function isDueVerify(f, today, force = false) {
   return Date.parse(f.verAt) <= Date.parse(today) - intervalDays * 864e5;
 }
 
-/** Verify clean torrent availability strictly by IMDb ID (tt...) via Torrentio, YTS, and APIBay — zero title-string collisions */
+/** Verify clean HD+ torrent availability strictly by IMDb ID (tt...) via Torrentio, YTS, and APIBay — zero CAM/TS/bootlegs */
 export async function verifyTorrent(film, fetchJSON) {
   const imdb = film && film.imdb && /^tt\d+$/.test(film.imdb) ? film.imdb : "";
   if (!imdb) return { ok: false, best: "", tier: "", seeds: 0, src: [] };
@@ -581,11 +606,19 @@ export async function verifyTorrent(film, fetchJSON) {
   const hits = [];
 
   for (const st of (torrentio && torrentio.streams) || []) {
+    const stName = String(st.name || "");
     const raw = String(st.title || "");
+    if (REJECT_RELEASE.test(stName)) continue;
+    const sizeM = raw.match(/💾\s*([\d.]+)\s*(KB|MB|GB)/i);
+    if (sizeM) {
+      const val = parseFloat(sizeM[1]), unit = sizeM[2].toUpperCase();
+      if (unit === "KB" || (unit === "MB" && val < 300)) continue;
+    }
     const sm = raw.match(/👤\s*(\d+)/);
     const seeds = sm ? +sm[1] : 1;
     if (seeds < 1) continue;
-    const q = evalReleaseQuality(raw.split("\n")[0]);
+    const relText = raw.split("\n").filter((ln) => !/^\s*👤/.test(ln)).join(" ");
+    const q = evalReleaseQuality(relText, film.t);
     if (q) hits.push({ src: "Torrentio", seeds, ...q });
   }
 
@@ -598,7 +631,9 @@ export async function verifyTorrent(film, fetchJSON) {
     for (const t of m.torrents || []) {
       const seeds = +t.seeds || 0;
       if (seeds < 1) continue;
-      const q = evalReleaseQuality(`${m.title} ${m.year} ${t.quality || ""} ${t.type || ""}`);
+      const rawType = String(t.type || "").toLowerCase();
+      const normType = rawType === "web" ? "WEB-DL" : rawType === "bluray" ? "BluRay" : rawType;
+      const q = evalReleaseQuality(`${m.title} ${m.year} ${t.quality || ""} ${normType}`, film.t);
       if (q) hits.push({ src: "YTS", seeds, ...q });
     }
   }
@@ -607,9 +642,11 @@ export async function verifyTorrent(film, fetchJSON) {
     for (const item of apibay) {
       if (!item || item.id === "0" || item.imdb !== imdb) continue;
       if (TPB_TV_CATS.has(String(item.category || ""))) continue;
+      const sizeBytes = +item.size || 0;
+      if (sizeBytes > 0 && sizeBytes < MIN_CLEAN_BYTES) continue;
       const seeds = +item.seeders || 0;
       if (seeds < 1) continue;
-      const q = evalReleaseQuality(item.name);
+      const q = evalReleaseQuality(item.name, film.t);
       if (q) hits.push({ src: "APIBay", seeds, ...q });
     }
   }
@@ -690,7 +727,7 @@ export async function verifySubtitles(film, fetchJSON, auth = {}) {
   return { en, vi, src: [...src] };
 }
 
-/** Resolve exact movie IMDb ID if missing, then verify torrent & EN/VI subtitles strictly by that IMDb ID */
+/** Resolve exact movie IMDb ID if missing, then verify clean HD+ torrent & EN/VI subtitles strictly by that IMDb ID */
 export async function verifyFilm(film, fetchJSON, { today, osKey = "", subdlKey = "", wyzieKey = "" }) {
   if (!film.imdb || !/^tt\d+$/.test(film.imdb)) {
     const resolved = await resolveImdbId(film, fetchJSON);
