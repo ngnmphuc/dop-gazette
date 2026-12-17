@@ -1,18 +1,20 @@
 // Torrent & Home Video (#torrent): official VOD (digital), Blu-ray / 4K, and recent theatrical releases of notable films,
-// TMDB + OMDb + Wikidata metadata/poster enrichment, and strict IMDb-ID-based (tt...) clean-release (no CAM/TS) + EN/VI subtitle verification.
+// TMDB + OMDb + Wikidata metadata/poster enrichment, clean-release (no CAM/TS) verification across the 7 configured torrent
+// sites (The Pirate Bay, Knaben, EXT.to, UIndex, BT4G, BitSearch, 1337x), and EN/VI subtitle verification by IMDb ID.
 
 export const RETAIN_DAYS = 365;
 export const PRE_RELEASE_DAYS = 30;
 export const THEATER_LOOKBACK_DAYS = 60;
 export const THEATER_LEAK_DAYS = 45;
 export const SVOD_EXCLUSIVE_WINDOW_DAYS = 30;
-export const VERIFY_REV = 6;
+export const VERIFY_REV = 8;
 export const MIN_YEAR = 2024;
 export const BUDGET_MIN = 40e6, GROSS_MIN = 20e6;
 export const MAJOR_STUDIO = /\b(warner|wb\b|universal|focus features|disney|buena vista|20th century|searchlight|marvel|pixar|lucasfilm|sony|columbia|tristar|paramount|lionsgate|lions gate|amazon mgm|mgm|apple|netflix|neon|a24)\b/i;
 export const TENTPOLE_STUDIO = /\b(warner|wb\b|universal|disney|buena vista|20th century|marvel|pixar|lucasfilm|sony|columbia|paramount|lionsgate|lions gate|amazon mgm|mgm)\b/i;
 export const ARTHOUSE_COMPANY = /\b(a24|neon|mubi|ifc films|janus films|sideshow|bleecker street|magnolia|oscilloscope|strand releasing|kino lorber|cohen media|curzon|altitude|picturehouse|studiocanal|pathe|gaumont|mk2|losange|wild bunch|haut et court|pyramide|arte|film4|bbc film|bfi|hanway|protagonist|match factory|goodfellas|charades|celluloid dreams|coproduction office|el deseo|lucky red|rai cinema|beta cinema|komplizen|zentropa|nordisk|cj enm|showbox|lotte|gaga|bitters end)\b/i;
 export const ARTHOUSE_SERVICE = /\b(mubi|criterion channel|shudder|sundancenow|sundance now|ifc films unlimited|metrograph|ovid)\b/i;
+export const TORRENT_SITES = ["The Pirate Bay", "Knaben", "EXT.to", "UIndex", "BT4G", "BitSearch", "1337x"];
 
 const REJECT_RELEASE = new RegExp(
   [
@@ -31,6 +33,8 @@ const SCENE_WEB = /\b(?:amzn|nf|dsnp|atvp|hmax|max|pcok|pmtp|ma|it|hulu|stan|cra
 const RESOLUTION = /\b(2160p|4k|1080p|720p)\b/i;
 const BLURAY_SRC = /\b(bluray|blu-?ray|bdrip|brrip|remux)\b/i;
 const TPB_TV_CATS = new Set(["205", "208", "212"]);
+const NON_MOVIE_CAT = /\b(tv\s*shows?|tv\s*series|television|episodes?|anime|xxx|porn|adult|erotic|music|flac|mp3|audiobooks?|ebooks?|books?|games?|software|apps?|pc\s*games?)\b/i;
+const MOVIE_CAT = /\b(movies?|films?|cinema|uhd|4k\s*movies?)\b/i;
 const MIN_CLEAN_BYTES = 300e6; // reject tiny fake/trailer/sample files (< 300 MB)
 
 export const norm = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/&/g, " and ").replace(/[^a-z0-9]+/g, " ").trim();
@@ -39,6 +43,94 @@ export const keyOf = (t, y) => norm(t) + "|" + (y || "");
 const day = (s) => Date.parse(String(s).slice(0, 10) + "T00:00:00Z");
 const addDays = (iso, n) => new Date(day(iso) + n * 864e5).toISOString().slice(0, 10);
 const dayDiff = (a, b) => Math.round((day(a) - day(b)) / 864e5);
+
+function decodeHtml(s) {
+  return String(s || "")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/gi, "&")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&#x([0-9a-f]+);/gi, (_, h) => {
+      const n = parseInt(h, 16);
+      return Number.isFinite(n) && n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : " ";
+    })
+    .replace(/&#(\d+);/g, (_, d) => {
+      const n = parseInt(d, 10);
+      return Number.isFinite(n) && n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : " ";
+    })
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+function extractTitleFromAnchor(attrs, inner) {
+  const tm = /\btitle\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(String(attrs || ""));
+  const attrTitle = tm ? decodeHtml(tm[1] ?? tm[2] ?? "") : "";
+  const text = decodeHtml(inner);
+  if (!text) return attrTitle;
+  if (attrTitle && (text.endsWith("...") || text.endsWith("…") || attrTitle.length > text.length)) return attrTitle;
+  return text;
+}
+
+function parseSizeBytes(str) {
+  const m = String(str || "").replace(/,/g, "").match(/\b(\d{1,5}(?:\.\d{1,2})?)\s*(GiB|MiB|KiB|GB|MB|KB)\b/i);
+  if (!m) return 0;
+  const val = parseFloat(m[1]);
+  const u = m[2].toUpperCase();
+  if (!Number.isFinite(val) || val <= 0) return 0;
+  if (u === "GIB") return val * 1024 * 1024 * 1024;
+  if (u === "GB") return val * 1e9;
+  if (u === "MIB") return val * 1024 * 1024;
+  if (u === "MB") return val * 1e6;
+  if (u === "KIB") return val * 1024;
+  return val * 1e3;
+}
+
+function toInt(s) {
+  const n = parseInt(String(s || "").replace(/,/g, "").trim(), 10);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function isNonMovieCategory(catText) {
+  const c = decodeHtml(catText);
+  if (!c) return false;
+  return NON_MOVIE_CAT.test(c) && !MOVIE_CAT.test(c);
+}
+
+export function isCfOrBlockHtml(html) {
+  const s = String(html || "").slice(0, 6000);
+  return /just a moment\.\.\.|cf-browser-verification|challenges\.cloudflare\.com|attention required!\s*\|\s*cloudflare|checking your browser before accessing|ddos-guard/i.test(s);
+}
+
+export function createSiteState() {
+  const stats = {};
+  for (const name of TORRENT_SITES) {
+    stats[name] = { ok: 0, empty: 0, blocked: 0, err: 0, hits: 0, streakBlock: 0, streakErr: 0, tripped: false };
+  }
+  return stats;
+}
+
+function recordSite(siteState, name, outcome, hitCount = 0) {
+  const s = siteState && siteState[name];
+  if (!s) return;
+  if (outcome === "ok") {
+    s.ok++;
+    s.streakBlock = 0;
+    s.streakErr = 0;
+    if (hitCount > 0) s.hits += hitCount;
+    else s.empty++;
+  } else if (outcome === "blocked") {
+    s.blocked++;
+    s.streakBlock++;
+    if (s.streakBlock >= 2) s.tripped = true;
+  } else if (outcome === "err") {
+    s.err++;
+    s.streakErr++;
+    if (s.streakErr >= 4) s.tripped = true;
+  }
+}
 
 function stripFilmTitle(releaseName, title) {
   const raw = String(releaseName || "");
@@ -171,7 +263,7 @@ export function filmStatus(f, today) {
 /** Strict Leak check:
  *  1) Clean HD+ torrent strictly before explicit PVOD date (even if the film played in theaters earlier); OR
  *  2) Clean HD+ torrent strictly before an SVOD date ONLY when positively verified as a fresh exclusive debut
- *     (never treats a missing theatrical date as exclusive); OR
+ *     (does not treat a missing theatrical date as exclusive); OR
  *  3) Clean HD+ torrent for an in-theaters film with no VOD/disc date yet (within 45d of opening & first commercial release). */
 export function isFilmLeak(film, today) {
   if (!film || !film.tor || !film.tor.ok) return false;
@@ -565,9 +657,11 @@ export function metaOf(list, today) {
   return c;
 }
 
-/* ---------- Strict IMDb-ID-Based Clean-Torrent (No CAM/TS) & EN/VI Subtitle Verification ---------- */
+/* ---------- Strict Clean-Torrent (7 configured sites, No CAM/TS) & EN/VI Subtitle Verification ---------- */
 
-/** Strict Title + Year match helper (kept exported for tests / safety) */
+const NEXT_TOKEN_NO_YEAR = /^(?:2160p|4k|1080p|720p|web|webdl|webrip|bluray|bdrip|brrip|remux)$/;
+
+/** Strict Title + Year match: release year MUST immediately follow the title (prevents e.g. "Jimmy Kimmel 2026" matching "Jimmy 2026"). */
 export function matchesTitleYear(releaseName, title, year, altTitle = "") {
   const nr = norm(releaseName);
   if (!nr) return false;
@@ -578,14 +672,17 @@ export function matchesTitleYear(releaseName, title, year, altTitle = "") {
 
   for (const nt of titles) {
     if (nr !== nt && !nr.startsWith(nt + " ")) continue;
-    if (!y) return true;
     const titleLen = nt.split(" ").length;
+    if (!y) {
+      if (!tokens[titleLen] || NEXT_TOKEN_NO_YEAR.test(tokens[titleLen])) return true;
+      continue;
+    }
     if (validYears.includes(tokens[titleLen])) return true;
   }
   return false;
 }
 
-/** Strictly accepts ONLY HD+ clean digital/disc sources (WEB-DL, WEBRip, BluRay, REMUX); rejects all CAM/TS/TC/SCR/PreDVD/bootlegs */
+/** Strictly accepts only HD+ clean digital/disc sources (WEB-DL, WEBRip, BluRay, REMUX); rejects CAM/TS/TC/SCR/PreDVD/bootlegs */
 export function evalReleaseQuality(releaseName, filmTitle = "") {
   if (!releaseName) return null;
   const tail = stripFilmTitle(releaseName, filmTitle);
@@ -603,6 +700,144 @@ export function evalReleaseQuality(releaseName, filmTitle = "") {
   else if (/\bweb-?rip\b/i.test(tail)) { label = "WEBRip"; score += 3; }
   else { score += 5; }
   return { quality: `${res} ${label}`, tier, score };
+}
+
+/* ---------- HTML parsers for the 5 web-search torrent sites ---------- */
+
+function pushHtmlHit(hits, src, title, seeds, sizeBytes, film) {
+  if (!title || seeds < 1) return;
+  if (sizeBytes > 0 && sizeBytes < MIN_CLEAN_BYTES) return;
+  if (!matchesTitleYear(title, film.t, film.y, film.ot)) return;
+  const q = evalReleaseQuality(title, film.t);
+  if (q) hits.push({ src, seeds, ...q });
+}
+
+export function parseExtTo(html, film) {
+  const hits = [];
+  const rows = String(html || "").split(/<tr\b/i).slice(1);
+  for (const rawRow of rows) {
+    const row = rawRow.slice(0, 8000);
+    const catM = /<(?:a|td|span)\b[^>]*class=["'][^"']*(?:cat|category)[^"']*["'][^>]*>([\s\S]*?)<\/(?:a|td|span)>/i.exec(row)
+      || /<a\b[^>]*href=["'][^"']*\/(?:category|browse)\/[^"']*["'][^>]*>([\s\S]*?)<\/a>/i.exec(row);
+    if (catM && isNonMovieCategory(catM[1])) continue;
+
+    const aM = /<a\b([^>]*href=["'](?:https?:\/\/ext\.to)?\/[^"'#?]*-\d+\/?["'][^>]*)>([\s\S]*?)<\/a>/i.exec(row)
+      || /<a\b([^>]*class=["'][^"']*(?:torrent-title|torrent-name|title)[^"']*["'][^>]*)>([\s\S]*?)<\/a>/i.exec(row);
+    if (!aM) continue;
+    const title = extractTitleFromAnchor(aM[1], aM[2]);
+    if (!title) continue;
+
+    const seedM = /title=["']Seeders["'][^>]*>[\s\S]{0,80}?([\d,]+)/i.exec(row)
+      || /<td\b[^>]*class=["'][^"']*seed[^"']*["'][^>]*>\s*(?:<[^>]+>\s*)*([\d,]+)/i.exec(row)
+      || /<span\b[^>]*class=["'][^"']*(?:text-success|seed)[^"']*["'][^>]*>\s*([\d,]+)/i.exec(row);
+    const seeds = seedM ? toInt(seedM[1]) : 0;
+    const sizeBytes = parseSizeBytes(row);
+    pushHtmlHit(hits, "EXT.to", title, seeds, sizeBytes, film);
+  }
+  return hits;
+}
+
+export function parseUindex(html, film) {
+  const hits = [];
+  const rows = String(html || "").split(/<tr\b/i).slice(1);
+  for (const rawRow of rows) {
+    const row = rawRow.slice(0, 8000);
+    const catM = /<a\b[^>]*href=["'][^"']*[?&]c=\d+[^"']*["'][^>]*>([\s\S]*?)<\/a>/i.exec(row);
+    if (catM && isNonMovieCategory(catM[1])) continue;
+
+    const aM = /<a\b([^>]*href=["'](?:https?:\/\/uindex\.org)?\/?details\.php\?id=\d+[^"']*["'][^>]*)>([\s\S]*?)<\/a>/i.exec(row);
+    if (!aM) continue;
+    const title = extractTitleFromAnchor(aM[1], aM[2]);
+    if (!title) continue;
+
+    let seeds = 0;
+    const seedM = /<td\b[^>]*class=["'][^"']*(?:seed|\bg\b)[^"']*["'][^>]*>\s*(?:<[^>]+>\s*)*([\d,]+)/i.exec(row)
+      || /<span\b[^>]*class=["'][^"']*(?:seed|\bg\b)[^"']*["'][^>]*>\s*([\d,]+)/i.exec(row);
+    if (seedM) {
+      seeds = toInt(seedM[1]);
+    } else {
+      const tds = [...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map((m) => decodeHtml(m[1]));
+      const numTds = tds.filter((t) => /^\d[\d,]*$/.test(t));
+      if (numTds.length >= 2) seeds = toInt(numTds[numTds.length - 2]);
+      else if (numTds.length === 1) seeds = toInt(numTds[0]);
+    }
+    const sizeBytes = parseSizeBytes(row);
+    pushHtmlHit(hits, "UIndex", title, seeds, sizeBytes, film);
+  }
+  return hits;
+}
+
+export function parseBt4g(html, film) {
+  const s = String(html || "");
+  const hits = [];
+  let blocks = s.split(/<div\b[^>]*class=["'][^"']*result-item[^"']*["'][^>]*>/i).slice(1);
+  if (!blocks.length) {
+    blocks = [...s.matchAll(/href=["'][^"']*\/magnet\/[a-z0-9]+/gi)].map((m) => s.slice(Math.max(0, m.index - 120), m.index + 2500));
+  }
+  for (const rawBlock of blocks) {
+    const block = rawBlock.slice(0, 4000);
+    const aM = /<a\b([^>]*href=["'][^"']*\/magnet\/[a-z0-9]+[^"']*["'][^>]*)>([\s\S]*?)<\/a>/i.exec(block);
+    if (!aM) continue;
+    const title = extractTitleFromAnchor(aM[1], aM[2]);
+    if (!title) continue;
+
+    const seedM = /\bid=["']seeders["'][^>]*>\s*([\d,]+)/i.exec(block)
+      || /\bseed(?:er)?s?[:\s]+(?:<[^>]+>\s*)*([\d,]+)/i.exec(block)
+      || /<b\b[^>]*class=["'][^"']*cpill[^"']*["'][^>]*>\s*([\d,]+)/i.exec(block);
+    const seeds = seedM ? toInt(seedM[1]) : 0;
+    const sizeM = /\b(?:file\s*)?size[:\s]+(?:<[^>]+>\s*)*([\d.,]+\s*(?:GiB|MiB|KiB|GB|MB|KB))/i.exec(block);
+    const sizeBytes = parseSizeBytes(sizeM ? sizeM[1] : block);
+    pushHtmlHit(hits, "BT4G", title, seeds, sizeBytes, film);
+  }
+  return hits;
+}
+
+export function parseBitsearch(html, film) {
+  const s = String(html || "");
+  const hits = [];
+  let blocks = s.split(/<li\b[^>]*class=["'][^"']*search-result[^"']*["'][^>]*>/i).slice(1);
+  if (!blocks.length) {
+    blocks = [...s.matchAll(/<a\b[^>]*href=["'](?:https?:\/\/bitsearch\.eu)?\/torrents\/[^"']+["']/gi)].map((m) => s.slice(m.index, m.index + 3000));
+  }
+  for (const rawBlock of blocks) {
+    const block = rawBlock.slice(0, 4000);
+    const catM = /<a\b[^>]*class=["'][^"']*category[^"']*["'][^>]*>([\s\S]*?)<\/a>/i.exec(block)
+      || /<span\b[^>]*class=["'][^"']*category[^"']*["'][^>]*>([\s\S]*?)<\/span>/i.exec(block);
+    if (catM && isNonMovieCategory(catM[1])) continue;
+
+    const aM = /<a\b([^>]*href=["'](?:https?:\/\/bitsearch\.eu)?\/torrents\/[^"']+["'][^>]*)>([\s\S]*?)<\/a>/i.exec(block);
+    if (!aM) continue;
+    const title = extractTitleFromAnchor(aM[1], aM[2]);
+    if (!title) continue;
+
+    const seedM = /alt=["']Seeders["'][^>]*>[\s\S]{0,120}?([\d,]+)/i.exec(block)
+      || /title=["']Seeders["'][^>]*>[\s\S]{0,120}?([\d,]+)/i.exec(block)
+      || /\bseed(?:er)?s?[:\s]+(?:<[^>]+>\s*)*([\d,]+)/i.exec(block)
+      || /<div\b[^>]*class=["'][^"']*stat[^"']*["'][^>]*>[\s\S]{0,120}?color\s*:\s*#?(?:0f0|16a34a|22c55e|4ade80)[\s\S]{0,80}?([\d,]+)/i.exec(block);
+    const seeds = seedM ? toInt(seedM[1]) : 0;
+    const sizeBytes = parseSizeBytes(block);
+    pushHtmlHit(hits, "BitSearch", title, seeds, sizeBytes, film);
+  }
+  return hits;
+}
+
+export function parse1337x(html, film) {
+  const hits = [];
+  const rows = String(html || "").split(/<tr\b/i).slice(1);
+  for (const rawRow of rows) {
+    const row = rawRow.slice(0, 8000);
+    const aM = /<a\b([^>]*href=["'](?:https?:\/\/1337x\.to)?\/torrent\/\d+\/[^"']+["'][^>]*)>([\s\S]*?)<\/a>/i.exec(row);
+    if (!aM) continue;
+    const title = extractTitleFromAnchor(aM[1], aM[2]);
+    if (!title) continue;
+
+    const seedM = /<td\b[^>]*class=["'][^"']*seeds[^"']*["'][^>]*>\s*([\d,]+)/i.exec(row);
+    const seeds = seedM ? toInt(seedM[1]) : 0;
+    const sizeM = /<td\b[^>]*class=["'][^"']*size[^"']*["'][^>]*>([\s\S]*?)<\/td>/i.exec(row);
+    const sizeBytes = parseSizeBytes(sizeM ? decodeHtml(sizeM[1]) : row);
+    pushHtmlHit(hits, "1337x", title, seeds, sizeBytes, film);
+  }
+  return hits;
 }
 
 /** Resolve exact movie IMDb tt-ID (zero API key) via IMDb Suggest JSON, with Wikidata P345 fallback */
@@ -652,56 +887,19 @@ export function isDueVerify(f, today, force = false) {
   return Date.parse(f.verAt) <= Date.parse(today) - intervalDays * 864e5;
 }
 
-/** Verify clean HD+ torrent availability strictly by IMDb ID (tt...) via Torrentio, YTS, and APIBay — zero CAM/TS/bootlegs */
-export async function verifyTorrent(film, fetchJSON) {
+/** Verify clean HD+ torrent availability across all 7 configured sites (JSON APIs + HTML search pages with circuit breakers) */
+export async function verifyTorrent(film, fetchJSON, { fetchText = null, siteState = null } = {}) {
   const imdb = film && film.imdb && /^tt\d+$/.test(film.imdb) ? film.imdb : "";
-  if (!imdb) return { ok: false, best: "", tier: "", seeds: 0, src: [] };
-
+  const query = `${film.t}${film.y ? " " + film.y : ""}`.trim();
   const encImdb = encodeURIComponent(imdb);
-  const [torrentio, ytsMx, ytsBz, apibay] = await Promise.all([
-    fetchJSON(`https://torrentio.strem.fun/stream/movie/${encImdb}.json`),
-    fetchJSON(`https://yts.mx/api/v2/list_movies.json?query_term=${encImdb}`),
-    fetchJSON(`https://yts.bz/api/v2/list_movies.json?query_term=${encImdb}`),
-    fetchJSON(`https://apibay.org/q.php?q=${encImdb}`),
-  ]);
+  const encQ = encodeURIComponent(query);
 
-  const hits = [];
-
-  for (const st of (torrentio && torrentio.streams) || []) {
-    const stName = String(st.name || "");
-    const raw = String(st.title || "");
-    if (REJECT_RELEASE.test(stName)) continue;
-    const sizeM = raw.match(/💾\s*([\d.]+)\s*(KB|MB|GB)/i);
-    if (sizeM) {
-      const val = parseFloat(sizeM[1]), unit = sizeM[2].toUpperCase();
-      if (unit === "KB" || (unit === "MB" && val < 300)) continue;
-    }
-    const sm = raw.match(/👤\s*(\d+)/);
-    const seeds = sm ? +sm[1] : 1;
-    if (seeds < 1) continue;
-    const relText = raw.split("\n").filter((ln) => !/^\s*👤/.test(ln)).join(" ");
-    const q = evalReleaseQuality(relText, film.t);
-    if (q) hits.push({ src: "Torrentio", seeds, ...q });
-  }
-
-  const ytsMovies = [
-    ...((ytsMx && ytsMx.data && ytsMx.data.movies) || []),
-    ...((ytsBz && ytsBz.data && ytsBz.data.movies) || []),
-  ];
-  for (const m of ytsMovies) {
-    if (m.imdb_code !== imdb) continue;
-    for (const t of m.torrents || []) {
-      const seeds = +t.seeds || 0;
-      if (seeds < 1) continue;
-      const rawType = String(t.type || "").toLowerCase();
-      const normType = rawType === "web" ? "WEB-DL" : rawType === "bluray" ? "BluRay" : rawType;
-      const q = evalReleaseQuality(`${m.title} ${m.year} ${t.quality || ""} ${normType}`, film.t);
-      if (q) hits.push({ src: "YTS", seeds, ...q });
-    }
-  }
-
-  if (Array.isArray(apibay)) {
-    for (const item of apibay) {
+  const runTpb = async () => {
+    if (!imdb || (siteState && siteState["The Pirate Bay"] && siteState["The Pirate Bay"].tripped)) return [];
+    const data = await fetchJSON(`https://apibay.org/q.php?q=${encImdb}`);
+    if (!Array.isArray(data)) { recordSite(siteState, "The Pirate Bay", "err"); return []; }
+    const found = [];
+    for (const item of data) {
       if (!item || item.id === "0" || item.imdb !== imdb) continue;
       if (TPB_TV_CATS.has(String(item.category || ""))) continue;
       const sizeBytes = +item.size || 0;
@@ -709,10 +907,65 @@ export async function verifyTorrent(film, fetchJSON) {
       const seeds = +item.seeders || 0;
       if (seeds < 1) continue;
       const q = evalReleaseQuality(item.name, film.t);
-      if (q) hits.push({ src: "APIBay", seeds, ...q });
+      if (q) found.push({ src: "The Pirate Bay", seeds, ...q });
     }
-  }
+    recordSite(siteState, "The Pirate Bay", "ok", found.length);
+    return found;
+  };
 
+  const runKnaben = async () => {
+    if (!query || (siteState && siteState["Knaben"] && siteState["Knaben"].tripped)) return [];
+    const data = await fetchJSON("https://api.knaben.org/v1", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ query, search_field: "title", size: 30, order_by: "seeders", order_direction: "desc", hide_unsafe: true, hide_xxx: true }),
+    });
+    if (!data || !Array.isArray(data.hits)) { recordSite(siteState, "Knaben", "err"); return []; }
+    const found = [];
+    for (const h of data.hits) {
+      const cats = Array.isArray(h && h.category) ? h.category.join(" ") : String((h && h.category) || "");
+      if (cats && isNonMovieCategory(cats)) continue;
+      const sizeBytes = +((h && h.bytes) || 0);
+      if (sizeBytes > 0 && sizeBytes < MIN_CLEAN_BYTES) continue;
+      const seeds = +(h && h.seeders) || 0;
+      if (seeds < 1 || !matchesTitleYear(h.title, film.t, film.y, film.ot)) continue;
+      const q = evalReleaseQuality(h.title, film.t);
+      if (q) found.push({ src: "Knaben", seeds, ...q });
+    }
+    recordSite(siteState, "Knaben", "ok", found.length);
+    return found;
+  };
+
+  const runHtml = async (siteName, url, parser) => {
+    if (!fetchText || !query || (siteState && siteState[siteName] && siteState[siteName].tripped)) return [];
+    let res = null;
+    try { res = await fetchText(url); } catch { res = { ok: false, status: 0, text: "", blocked: false, err: true }; }
+    if (typeof res === "string") res = { ok: true, status: 200, text: res, blocked: isCfOrBlockHtml(res), err: false };
+    if (!res || res.blocked || isCfOrBlockHtml(res.text)) {
+      recordSite(siteState, siteName, "blocked");
+      return [];
+    }
+    if (!res.ok || !res.text) {
+      recordSite(siteState, siteName, "err");
+      return [];
+    }
+    const found = parser(res.text, film);
+    recordSite(siteState, siteName, "ok", found.length);
+    return found;
+  };
+
+  const extUrl = imdb ? `https://ext.to/browse/?imdb_id=${encImdb}` : `https://ext.to/browse/?q=${encQ}`;
+  const groups = await Promise.all([
+    runTpb(),
+    runKnaben(),
+    runHtml("EXT.to", extUrl, parseExtTo),
+    runHtml("UIndex", `https://uindex.org/search.php?search=${encQ}&c=0`, parseUindex),
+    runHtml("BT4G", `https://bt4gprx.com/search?q=${encQ}&category=movie`, parseBt4g),
+    runHtml("BitSearch", `https://bitsearch.eu/search?q=${encQ}&sort=seeders`, parseBitsearch),
+    runHtml("1337x", `https://1337x.to/category-search/${encQ}/Movies/1/`, parse1337x),
+  ]);
+
+  const hits = groups.flat();
   if (!hits.length) return { ok: false, best: "", tier: "", seeds: 0, src: [] };
   hits.sort((a, b) => b.score - a.score || b.seeds - a.seeds);
   return {
@@ -789,15 +1042,15 @@ export async function verifySubtitles(film, fetchJSON, auth = {}) {
   return { en, vi, src: [...src] };
 }
 
-/** Resolve exact movie IMDb ID if missing, verify clean HD+ torrent (visibility gate) and EN/VI subtitle badges independently */
-export async function verifyFilm(film, fetchJSON, { today, osKey = "", subdlKey = "", wyzieKey = "" }) {
+/** Resolve exact movie IMDb ID if missing, verify clean HD+ torrent across the 7 sites (visibility gate) and EN/VI subtitle badges */
+export async function verifyFilm(film, fetchJSON, { today, osKey = "", subdlKey = "", wyzieKey = "", fetchText = null, siteState = null }) {
   if (!film.imdb || !/^tt\d+$/.test(film.imdb)) {
     const resolved = await resolveImdbId(film, fetchJSON);
     if (resolved) film.imdb = resolved;
   }
 
   const [torRes, subRes] = await Promise.all([
-    verifyTorrent(film, fetchJSON),
+    verifyTorrent(film, fetchJSON, { fetchText, siteState }),
     verifySubtitles(film, fetchJSON, { osKey, subdlKey, wyzieKey }),
   ]);
 
