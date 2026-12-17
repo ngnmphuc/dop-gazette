@@ -110,7 +110,7 @@ await new Promise((r) => server.listen(0, r));
 const base = "http://127.0.0.1:" + server.address().port;
 const W = fs.mkdtempSync(path.join(os.tmpdir(), "releases-"));
 fs.mkdirSync(path.join(W, "data"));
-const run = (args = [], now = "2026-12-05T12:00:00Z") => new Promise((resolve) => execFile(process.execPath, [path.join(ROOT, "scripts/releases.mjs"), "--root", W, "--now", now, ...args], { env: { ...process.env, RELEASES_WTS: base + "/wts", RELEASES_BLURAY: base + "/br", RELEASES_WIKIDATA: base + "/wd" } }, (err, out, er) => resolve({ code: err ? err.code || 1 : 0, out: out + er })));
+const run = (args = [], now = "2026-12-05T12:00:00Z") => new Promise((resolve) => execFile(process.execPath, [path.join(ROOT, "scripts/releases.mjs"), "--root", W, "--now", now, ...args], { env: { ...process.env, RELEASES_WTS: base + "/wts", RELEASES_BLURAY: base + "/br", RELEASES_DRR: base + "/drr", RELEASES_WIKIDATA: base + "/wd" } }, (err, out, er) => resolve({ code: err ? err.code || 1 : 0, out: out + er })));
 const read = () => JSON.parse(fs.readFileSync(path.join(W, "data/releases.json"), "utf8"));
 
 let r = await run();
