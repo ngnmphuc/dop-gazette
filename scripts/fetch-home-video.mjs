@@ -14,6 +14,7 @@ import {
   buildFilms,
   sortFilms,
   metaOf,
+  computeSvodExcl,
   isDueVerify,
   isFilmLeak,
   verifyFilm,
@@ -61,7 +62,7 @@ const fetchJSON = async (url, opts = {}) => {
   return null;
 };
 
-// 1. Optional TMDB + OMDb enrichment cache (includes recent theatrical releases so notable films qualify & get Digital dates)
+// 1. Optional TMDB + OMDb enrichment cache (includes recent theatrical releases & tracks firstRel to prevent false Leaks)
 const cache = { ...((prev && prev.cache) || {}) };
 let enrichStats = { enabled: !!(tmdbKey || tmdbToken || omdbKey), used: 0, ok: 0 };
 if (enrichStats.enabled) {
@@ -76,7 +77,7 @@ if (enrichStats.enabled) {
     if (!candidates.has(k)) candidates.set(k, { t: x.t, y: x.y, imdb: x.imdb || "" });
   }
   const due = [...candidates.entries()]
-    .filter(([k]) => !cache[k] || !cache[k].at || Date.parse(cache[k].at) < Date.parse(today) - 7 * 864e5 || (!cache[k].img && !cache[k].vodDate))
+    .filter(([k]) => !cache[k] || !cache[k].at || Date.parse(cache[k].at) < Date.parse(today) - 7 * 864e5 || (!cache[k].img && !cache[k].vodDate) || !cache[k].firstRel)
     .slice(0, maxEnrich);
 
   for (const [k, c] of due) {
@@ -115,15 +116,16 @@ if (runVerify) {
   });
   await Promise.all(workers);
 
-  // 3. Fill missing posters & cross-check TMDB earliest digital release dates (prevents false Leaks on SVOD/theatrical films)
+  // 3. Fill missing posters & cross-check TMDB earliest digital/commercial release dates (prevents false Leaks)
   if (tmdbKey || tmdbToken) {
-    const needTmdb = films.filter((f) => !f.img || isFilmLeak(f, today) || (f.tor && f.tor.ok && !f.pvod && (!f.vod || f.vod.date > today))).slice(0, 50);
+    const needTmdb = films.filter((f) => !f.img || !f.firstRel || isFilmLeak(f, today) || (f.tor && f.tor.ok && !f.pvod && (!f.vod || f.vod.date > today))).slice(0, 60);
     for (const f of needTmdb) {
       try {
         const res = await enrichFilm(f, cache[f.k] || null, fetchJSON, { tmdbKey, tmdbToken, omdbKey: "", today });
         cache[f.k] = res.entry;
         if (res.entry.img && !f.img) f.img = res.entry.img;
         if (res.entry.imdb && !f.imdb) f.imdb = res.entry.imdb;
+        if (res.entry.firstRel && (!f.firstRel || res.entry.firstRel < f.firstRel)) f.firstRel = res.entry.firstRel;
         if (res.entry.vodDate && (res.entry.vodDate <= today || !f.vod || f.vod.type !== "SVOD")) {
           if (!f.pvod || res.entry.vodDate < f.pvod) f.pvod = res.entry.vodDate;
           if (!f.vod) f.vod = { date: res.entry.vodDate, type: "PVOD", on: "", u: "" };
@@ -137,13 +139,14 @@ if (runVerify) {
   } catch {}
 }
 
-// Recompute visibility (clean torrent present) and strict Leak status for every film
+// Recompute visibility, svodExcl, and strict Leak status for every film (including kept entries)
 for (const f of films) {
   if (runVerify) {
     f.verified = Boolean(f.tor && f.tor.ok);
   } else if (typeof f.verified !== "boolean") {
     f.verified = false;
   }
+  f.svodExcl = computeSvodExcl(f, cache[f.k] || {});
   if (f.tor) {
     delete f.tor.preVod;
     f.tor.leak = isFilmLeak(f, today);
