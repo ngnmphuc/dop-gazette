@@ -201,15 +201,22 @@ export function parseDrrFilm(html, url = "") {
 /** Keep the earliest digital-date row per film; ties have no PVOD/SVOD preference. */
 export function pickEarliestDigitalRelease(list) {
   const out = [];
-  for (const x of list || []) {
-    if (!x || !x.t || !x.date) continue;
-    const prev = out.find((p) => norm(p.t) === norm(x.t) && (!p.y || !x.y || Math.abs(p.y - x.y) <= 1));
-    if (!prev) {
-      out.push({ ...x });
-      continue;
+  for (const source of list || []) {
+    if (!source || !source.t || !source.date) continue;
+    // A WTS page can list the SVOD date in its monthly calendar while exposing an earlier PVOD date separately.
+    // Treat that explicit pvod value as a real date candidate, not just metadata.
+    const rows = source.pvod && source.pvod !== source.date
+      ? [{ ...source, date: source.pvod, type: "PVOD", on: "" }, source]
+      : [source];
+    for (const x of rows) {
+      const prev = out.find((p) => norm(p.t) === norm(x.t) && (!p.y || !x.y || Math.abs(p.y - x.y) <= 1));
+      if (!prev) {
+        out.push({ ...x });
+        continue;
+      }
+      if (!prev.y && x.y) prev.y = x.y;
+      if (x.date < prev.date) Object.assign(prev, x, { y: prev.y || x.y || 0 });
     }
-    if (!prev.y && x.y) prev.y = x.y;
-    if (x.date < prev.date) Object.assign(prev, x, { y: prev.y || x.y || 0 });
   }
   return out.sort((a, b) => a.date.localeCompare(b.date) || a.t.localeCompare(b.t));
 }
