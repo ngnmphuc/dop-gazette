@@ -34,7 +34,7 @@ const DAY = 86400000, STALE_H = 12, DETAIL_MAX = 60, DETAIL_AGE = 5 * DAY;
 const rd = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return d; } };
 const prev = rd(OUT, null);
 const V = 4;
-const drrFailedPrev = !prev?.src?.dvdsreleasedates?.ok;
+const drrFailedPrev = prev?.src?.dvdsreleasedates?.ok === false;
 const staleLimitMs = (drrFailedPrev ? 1 : STALE_H) * 3600000;
 if (argv.includes("--if-stale") && prev && prev.v === V && NOW - Date.parse(prev.updatedAt || 0) < staleLimitMs) {
   console.log("Releases: fresh (" + prev.updatedAt + "), skipped");
@@ -108,7 +108,17 @@ try {
   vod = listed.filter((x) => inWindow(x.date)).map((x) => {
     const { c, ty } = base(x);
     const type = c.svod === x.date ? "SVOD" : c.pvod === x.date ? "PVOD" : "";
-    return { date: x.date, t: c.t || x.title || ty.title, y: ty.year, type, on: type === "SVOD" ? c.on : "", th: c.th || "", u: WTS + "/" + x.slug + "/", img: x.img };
+    return {
+      date: x.date,
+      t: c.t || x.title || ty.title,
+      y: ty.year,
+      type,
+      on: type === "SVOD" ? c.on : "",
+      th: c.th || "",
+      ...(c.pvod && c.pvod !== x.date ? { pvod: c.pvod } : {}),
+      u: WTS + "/" + x.slug + "/",
+      img: x.img,
+    };
   }).filter((x) => { const k = x.date + "|" + x.u; if (seen.has(k)) return false; seen.add(k); return true; })
     .sort((a, b) => a.date.localeCompare(b.date) || a.t.localeCompare(b.t));
   const keep = new Set(listed.concat(inTh).map((x) => x.slug));
@@ -311,6 +321,9 @@ const mergeRows = (a, b, isDisc = false) => {
         if (!p.type && x.type) p.type = x.type;
         if (!p.on && x.on) p.on = x.on;
         if (!p.th && x.th) p.th = x.th;
+        if (!p.pvod && x.pvod) p.pvod = x.pvod;
+        else if (p.pvod && x.pvod && x.pvod < p.pvod) p.pvod = x.pvod;
+        if (x.type === "PVOD" && (!p.pvod || x.date < p.pvod)) p.pvod = x.date;
       }
       if (!p.u && x.u) p.u = x.u;
       if (!p.img && x.img) p.img = x.img;
