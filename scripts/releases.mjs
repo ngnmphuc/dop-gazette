@@ -18,6 +18,7 @@ import {
   groupDiscs,
   parseDrrMonth,
   parseDrrFilm,
+  pickEarliestDigitalRelease,
   pickEarliestHomeRelease,
 } from "./lib/releases.mjs";
 
@@ -318,13 +319,13 @@ const mergeRows = (a, b, isDisc = false) => {
       if (!p.imdb && x.imdb) p.imdb = x.imdb;
       if (!p.imdbRating && x.imdbRating) p.imdbRating = x.imdbRating;
       if ((!p.dop || !p.dop.length) && x.dop && x.dop.length) p.dop = x.dop;
-      if (x.source && (!p.source || (x.type === "PVOD" && p.type !== "PVOD"))) { p.source = x.source; p.u = x.u || p.u; if (x.type === "PVOD") { p.type = "PVOD"; p.on = ""; } }
+      // Keep the first source URL when providers list the same date; the selected URL determines attribution.
     }
   }
   return list.sort((x, y) => x.date.localeCompare(y.date) || x.t.localeCompare(y.t));
 };
 
-const finalVod = pickEarliestVod(mergeRows(vod || prev?.vod, drrVod || prev?.drrVod, false));
+const finalVod = pickEarliestDigitalRelease(mergeRows(vod || prev?.vod, drrVod || prev?.drrVod, false));
 const finalDisc = mergeRows(disc || prev?.disc, drrDisc || prev?.drrDisc, true);
 const firstHome = pickEarliestHomeRelease(finalVod, finalDisc);
 const keepDop = (L) => L && L.map((x) => { const c = cache.dop[dkey(x)]; return c && c.d.length && !x.dop ? { ...x, dop: c.d } : x; });
