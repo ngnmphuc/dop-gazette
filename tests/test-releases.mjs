@@ -8,7 +8,7 @@ import path from "node:path";
 import http from "node:http";
 import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { parseWtsMonth, parseBluray, groupDiscs, titleFromSlug, parseDrrMonth, parseDrrFilm, pickEarliestHomeRelease } from "../scripts/lib/releases.mjs";
+import { parseWtsMonth, parseBluray, groupDiscs, titleFromSlug, parseDrrMonth, parseDrrFilm, pickEarliestDigitalRelease, pickEarliestHomeRelease } from "../scripts/lib/releases.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const fails = [];
@@ -56,6 +56,11 @@ check(earliest.length === 3
   && earliest.find((x) => x.t === "Disc First").releaseKind === "disc",
 "first home release chooses the earliest recorded digital or physical date without preferring PVOD");
 
+const tiedDigital = pickEarliestDigitalRelease([
+  { t: "Same Day", y: 2026, date: "2026-12-12", type: "SVOD" },
+  { t: "Same Day", y: 2026, date: "2026-12-12", type: "PVOD" },
+]);
+check(tiedDigital.length === 1 && tiedDigital[0].type === "SVOD", "equal dates do not receive an artificial PVOD preference");
 const L = parseWtsMonth(MONTH);
 check(L.length === 3 && L[0].date === "2026-12-02" && L[0].slug === "la-bola-negra-2026" && L[0].title === "La Bola Negra" && L[2].date === "2026-12-09" && /^https:\/\/i0\.wp\.com\//.test(L[0].img), `monthly page: dates, film links and titles (${L.map((x) => x.date + " " + x.slug).join(", ")})`);
 check(titleFromSlug("la-bola-negra-2026").title === "La Bola Negra" && titleFromSlug("la-bola-negra-2026").year === 2026, "a title from a page slug");
