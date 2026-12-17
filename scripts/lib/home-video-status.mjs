@@ -1,5 +1,5 @@
 // Torrent & Home Video (#torrent): official VOD (digital) and Blu-ray / 4K release dates of notable films,
-// TMDB + OMDb + Wikidata metadata/poster enrichment, and automated clean-torrent (leak & post-release) + EN/VI subtitle verification.
+// TMDB + OMDb + Wikidata metadata/poster enrichment, and automated clean-torrent (PVOD leak & post-release) + EN/VI subtitle verification.
 
 export const RETAIN_DAYS = 365;
 export const PRE_RELEASE_DAYS = 30;
@@ -103,26 +103,38 @@ export function arthouse({ studio = "", on = "", extra = {} } = {}) {
   return false;
 }
 
+/** Earliest explicit PVOD (digital purchase/rental) date — never returns an SVOD date */
+export function pvodDateOf(f) {
+  if (!f) return "";
+  const dates = [];
+  if (f.pvod) dates.push(f.pvod);
+  if (f.vod && f.vod.date && f.vod.type === "PVOD") dates.push(f.vod.date);
+  return dates.sort()[0] || "";
+}
+
 /** Status of one format on a day: "available" (date reached), "upcoming", or null (no date) */
 export const fmtStatus = (rel, today) => (rel && rel.date ? (rel.date <= today ? "available" : "upcoming") : null);
-/** The date a film first became available at home (the earliest reached VOD or disc date), or "" */
+/** The date a film first became available at home: prefers PVOD milestone when reached, else VOD/disc */
 export function availDate(f, today) {
-  return [f.vod && f.vod.date, f.disc && f.disc.date, f.pvod].filter((d) => d && d <= today).sort()[0] || "";
+  const pv = pvodDateOf(f);
+  if (pv && pv <= today) return pv;
+  return [f.vod && f.vod.date, f.disc && f.disc.date].filter((d) => d && d <= today).sort()[0] || "";
 }
 export function filmStatus(f, today) {
   const v = fmtStatus(f.vod, today), d = fmtStatus(f.disc, today);
-  const p = f.pvod && f.pvod <= today ? "available" : null;
-  return { vod: v || p, disc: d, state: v === "available" || d === "available" || p === "available" ? "available" : v || d ? "upcoming" : "undated" };
+  const pv = pvodDateOf(f);
+  const p = pv && pv <= today ? "available" : null;
+  return { vod: p || v, disc: d, state: v === "available" || d === "available" || p === "available" ? "available" : v || d ? "upcoming" : "undated" };
 }
 
-/** A film counts as a Leak ONLY if a clean torrent exists strictly BEFORE both its earliest VOD date and its Blu-ray/disc date */
+/** Strict Leak check: ONLY true when a clean torrent exists strictly BEFORE an explicit PVOD date (and before disc/VOD). Never uses SVOD! */
 export function isFilmLeak(film, today) {
   if (!film || !film.tor || !film.tor.ok) return false;
-  const earliestVod = [film.vod && film.vod.date, film.pvod].filter(Boolean).sort()[0] || "";
-  const earliestDisc = (film.disc && film.disc.date) || "";
-  if (earliestVod && earliestVod <= today) return false;
-  if (earliestDisc && earliestDisc <= today) return false;
-  return Boolean(earliestVod && today < earliestVod);
+  const pv = pvodDateOf(film);
+  if (!pv || pv <= today) return false;
+  if (film.vod && film.vod.date && film.vod.date <= today) return false;
+  if (film.disc && film.disc.date && film.disc.date <= today) return false;
+  return true;
 }
 
 /** Extract earliest Digital (type 4) and Physical (type 5) release dates from TMDB release_dates payload */
@@ -253,7 +265,6 @@ export async function fillWikidataPosters(films, fetchJSON) {
       }
     }
 
-    // Fallback to English Wikipedia infobox poster (pageimages) for films whose poster isn't on Commons
     const wpTitles = [...wpTitleToImdb.keys()].filter((t) => byImdb.get(wpTitleToImdb.get(t)).some((f) => !f.img));
     if (wpTitles.length) {
       const wp = await fetchJSON(
@@ -300,6 +311,8 @@ export function buildFilms({ releases, fest, wl, pins = [], cache = {}, prev = n
   for (const x of (releases && releases.vod) || []) {
     if (!x.t || !(x.y >= MIN_YEAR)) continue;
     const f = get(x.t, x.y);
+    if (x.pvod && (!f.pvod || x.pvod < f.pvod)) f.pvod = x.pvod;
+    if (x.type === "PVOD" && x.date && (!f.pvod || x.date < f.pvod)) f.pvod = x.date;
     if (!f.vod || x.date < f.vod.date) f.vod = { date: x.date, type: x.type || "", on: x.on || "", u: x.u || "" };
     if (x.th) f.th = x.th;
     if (x.img && !f.img) f.img = x.img;
@@ -339,6 +352,7 @@ export function buildFilms({ releases, fest, wl, pins = [], cache = {}, prev = n
     const svod = info.svod && (!info.pvod || info.svod <= info.pvod), vd = svod ? info.svod : info.pvod;
     if (!vd || addDays(vd, RETAIN_DAYS) < today) continue;
     const f = get(x.t, y); f.src = "festivals";
+    if (info.pvod) f.pvod = info.pvod;
     f.vod = { date: svod ? info.svod : info.pvod, type: svod ? "SVOD" : "PVOD", on: svod ? info.on || "" : "", u: info.wts ? "https://whentostream.com/" + String(info.wts).replace(/^\/+/, "") : "" };
     if (info.th) f.th = info.th;
   }
@@ -357,11 +371,11 @@ export function buildFilms({ releases, fest, wl, pins = [], cache = {}, prev = n
     if (extra.ot) f.ot = extra.ot;
     if (!f.img && (extra.img || info.img)) f.img = extra.img || info.img;
 
-    // Track earliest known Digital/PVOD date so an already-released VOD film is never mislabelled as Leak
-    const knownEarlyVod = [info.pvod, info.svod, extra.vodDate].filter(Boolean).sort()[0] || "";
-    if (knownEarlyVod) {
-      if (!f.vod) f.vod = { date: knownEarlyVod, type: "PVOD", on: "", u: "" };
-      else if (knownEarlyVod < f.vod.date) f.pvod = knownEarlyVod;
+    // Record real PVOD date from festivals or TMDB (only trust TMDB Digital date if already out <= today, or not SVOD)
+    if (info.pvod && (!f.pvod || info.pvod < f.pvod)) f.pvod = info.pvod;
+    if (extra.vodDate && (extra.vodDate <= today || !f.vod || f.vod.type !== "SVOD")) {
+      if (!f.pvod || extra.vodDate < f.pvod) f.pvod = extra.vodDate;
+      if (!f.vod) f.vod = { date: extra.vodDate, type: "PVOD", on: "", u: "" };
     }
 
     const baseDir = (ped.hits.find((h) => (h.info.dir || h.dir || []).length) || {}).info?.dir || (ped.hits[0] && ped.hits[0].dir) || [];
@@ -411,12 +425,13 @@ export function retain(list, prev, today) {
   const prevBy = new Map(((prev && prev.films) || []).map((f) => [f.k, f]));
   const out = list.map((f) => {
     const p = prevBy.get(f.k);
+    const earliestPvod = [f.pvod, p && p.pvod].filter(Boolean).sort()[0] || "";
     return {
       ...f,
       addedAt: (p && p.addedAt) || today,
+      ...(earliestPvod ? { pvod: earliestPvod } : {}),
       ...(p && p.imdb && !f.imdb ? { imdb: p.imdb } : {}),
       ...(p && p.img && !f.img ? { img: p.img } : {}),
-      ...(p && p.pvod && !f.pvod ? { pvod: p.pvod } : {}),
       ...(p && p.sig && !f.sig ? { sig: p.sig } : {}),
       ...(p && p.tor && !f.tor ? { tor: p.tor } : {}),
       ...(p && p.sub && !f.sub ? { sub: p.sub } : {}),
@@ -428,7 +443,7 @@ export function retain(list, prev, today) {
   const have = new Set(out.map((f) => f.k));
   for (const p of prevBy.values()) {
     if (have.has(p.k)) continue;
-    const last = [p.vod && p.vod.date, p.disc && p.disc.date, p.addedAt].filter(Boolean).sort().pop();
+    const last = [p.pvod, p.vod && p.vod.date, p.disc && p.disc.date, p.addedAt].filter(Boolean).sort().pop();
     if (p.cats && p.cats.includes("pinned")) { out.push({ ...p, kept: 1 }); continue; }
     if (last && addDays(last, RETAIN_DAYS) >= today) out.push({ ...p, kept: 1 });
   }
@@ -437,7 +452,7 @@ export function retain(list, prev, today) {
 
 /** Sort: available films by the date they arrived (newest first), then upcoming by nearest date, then undated */
 export function sortFilms(list, today) {
-  const nextDate = (f) => [f.vod, f.disc].filter((r) => r && r.date && r.date > today).map((r) => r.date).sort()[0] || "";
+  const nextDate = (f) => [f.pvod, f.vod && f.vod.date, f.disc && f.disc.date].filter((d) => d && d > today).sort()[0] || "";
   return list.slice().sort((a, b) => {
     const A = availDate(a, today), B = availDate(b, today);
     if (A || B) return A && B ? (A < B ? 1 : A > B ? -1 : 0) : A ? -1 : 1;
@@ -508,9 +523,9 @@ export async function resolveImdbId(film, fetchJSON) {
   return (exact && exact.id) || (fallback && fallback.id) || "";
 }
 
-/** Check whether a film is inside the pre-VOD (-30d) to post-release (+365d) window and due for verification */
+/** Check whether a film is inside the pre-PVOD (-30d) to post-release (+365d) window and due for verification */
 export function isDueVerify(f, today, force = false) {
-  const dates = [f.vod && f.vod.date, f.disc && f.disc.date].filter(Boolean);
+  const dates = [f.pvod, f.vod && f.vod.date, f.disc && f.disc.date].filter(Boolean);
   if (dates.length) {
     const inWindow = dates.some((d) => addDays(d, -PRE_RELEASE_DAYS) <= today && addDays(d, RETAIN_DAYS) >= today);
     if (!inWindow) return false;
