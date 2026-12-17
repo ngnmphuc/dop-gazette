@@ -1,6 +1,6 @@
 // Torrent & Home Video (#torrent): official VOD (digital), Blu-ray / 4K, and recent theatrical releases of notable films,
-// TMDB + OMDb + Wikidata metadata/poster enrichment, clean-release (no CAM/TS) verification across the 7 configured torrent
-// sites (The Pirate Bay, Knaben, EXT.to, UIndex, BT4G, BitSearch, 1337x), and EN/VI subtitle verification by IMDb ID.
+// TMDB + OMDb + Wikidata metadata/poster enrichment, quality-gated qualification (strict rating floor for Box Office & Arthouse),
+// clean-release (no CAM/TS) verification across the 7 configured torrent sites, and EN/VI subtitle verification by IMDb ID.
 
 export const RETAIN_DAYS = 365;
 export const PRE_RELEASE_DAYS = 30;
@@ -8,8 +8,14 @@ export const THEATER_LOOKBACK_DAYS = 60;
 export const THEATER_LEAK_DAYS = 45;
 export const SVOD_EXCLUSIVE_WINDOW_DAYS = 30;
 export const VERIFY_REV = 8;
+export const QUALIFY_REV = 2;
 export const MIN_YEAR = 2024;
 export const BUDGET_MIN = 40e6, GROSS_MIN = 20e6;
+export const QUALITY_FLOOR_IMDB = 6.2;
+export const QUALITY_FLOOR_RT = 65;
+export const QUALITY_FLOOR_MC = 60;
+export const QUALITY_FLOOR_TMDB = 6.3;
+export const EXEMPT_CATS = new Set(["watchlist_dop", "awards", "festival", "pinned"]);
 export const MAJOR_STUDIO = /\b(warner|wb\b|universal|focus features|disney|buena vista|20th century|searchlight|marvel|pixar|lucasfilm|sony|columbia|tristar|paramount|lionsgate|lions gate|amazon mgm|mgm|apple|netflix|neon|a24)\b/i;
 export const TENTPOLE_STUDIO = /\b(warner|wb\b|universal|disney|buena vista|20th century|marvel|pixar|lucasfilm|sony|columbia|paramount|lionsgate|lions gate|amazon mgm|mgm)\b/i;
 export const ARTHOUSE_COMPANY = /\b(a24|neon|mubi|ifc films|janus films|sideshow|bleecker street|magnolia|oscilloscope|strand releasing|kino lorber|cohen media|curzon|altitude|picturehouse|studiocanal|pathe|gaumont|mk2|losange|wild bunch|haut et court|pyramide|arte|film4|bbc film|bfi|hanway|protagonist|match factory|goodfellas|charades|celluloid dreams|coproduction office|el deseo|lucky red|rai cinema|beta cinema|komplizen|zentropa|nordisk|cj enm|showbox|lotte|gaga|bitters end)\b/i;
@@ -185,12 +191,37 @@ export function pedigree(t, y, fi) {
   return { cats: [...cats], badges, fest, hits: L };
 }
 
-/** Box office / blockbuster: gross ≥ $20M (without budget floor), budget ≥ $40M, or wide release from major studio */
-export function blockbuster({ info = {}, extra = {}, studio = "", y = 0, today = "" } = {}) {
+/** Strict quality floor for Box Office and Arthouse films: requires IMDb >= 6.2 OR RT >= 65% OR MC >= 60
+ *  (or TMDB >= 6.3 with >= 50 votes when IMDb/RT/MC are absent). Passes when no ratings are recorded yet. */
+export function passesQualityFloor({ info = {}, extra = {} } = {}) {
+  const rt = parseInt(String(extra.rt ?? info.rt ?? ""), 10);
+  const mc = parseInt(String(extra.mc ?? info.mc ?? ""), 10);
+  const imdb = parseFloat(String(extra.imdbRating ?? info.imdbRating ?? ""));
+  const votesRaw = extra.imdbVotes ?? info.imdbVotes;
+  const votes = votesRaw != null ? parseInt(String(votesRaw).replace(/,/g, ""), 10) : null;
+  const tmdbAvg = parseFloat(String(extra.voteAvg ?? info.voteAvg ?? ""));
+  const tmdbCnt = extra.voteCount ?? info.voteCount;
+
+  const hasRt = !Number.isNaN(rt) && rt > 0;
+  const hasMc = !Number.isNaN(mc) && mc > 0;
+  const hasImdb = !Number.isNaN(imdb) && imdb > 0 && (votes === null || Number.isNaN(votes) || votes >= 50);
+  const hasTmdb = !Number.isNaN(tmdbAvg) && tmdbAvg > 0 && tmdbCnt != null && tmdbCnt >= 50;
+
+  if (hasRt || hasMc || hasImdb) {
+    return (hasImdb && imdb >= QUALITY_FLOOR_IMDB)
+      || (hasRt && rt >= QUALITY_FLOOR_RT)
+      || (hasMc && mc >= QUALITY_FLOOR_MC);
+  }
+  if (hasTmdb) return tmdbAvg >= QUALITY_FLOOR_TMDB;
+  return true;
+}
+
+/** Box office / blockbuster: requires real gross >= $20M or budget >= $40M (no studio-name bypass) AND passes quality floor */
+export function blockbuster({ info = {}, extra = {} } = {}) {
+  if (!passesQualityFloor({ info, extra })) return false;
   const bud = Math.max(money(info.bud), money(extra.bud), money(extra.budget));
   const gro = Math.max(money(info.gro), money(extra.gro), money(extra.revenue), money(extra.boxOffice));
-  if (gro >= GROSS_MIN || bud >= BUDGET_MIN) return true;
-  return !!(studio && TENTPOLE_STUDIO.test(studio) && y >= +String(today).slice(0, 4) - 1);
+  return gro >= GROSS_MIN || bud >= BUDGET_MIN;
 }
 
 /** Critical & audience acclaim (with low-vote noise guard) */
@@ -210,8 +241,9 @@ export function acclaimed({ info = {}, extra = {} } = {}) {
   return false;
 }
 
-/** Arthouse distributor / streamer / production company matching (excludes major studio co-productions) */
-export function arthouse({ studio = "", on = "", extra = {} } = {}) {
+/** Arthouse distributor / streamer / production company matching (excludes major studio co-productions) AND passes quality floor */
+export function arthouse({ studio = "", on = "", info = {}, extra = {} } = {}) {
+  if (!passesQualityFloor({ info, extra })) return false;
   const companies = Array.isArray(extra.companies) ? extra.companies : [];
   if (studio && TENTPOLE_STUDIO.test(studio)) return false;
   if (companies.some((c) => TENTPOLE_STUDIO.test(c))) return false;
@@ -219,6 +251,43 @@ export function arthouse({ studio = "", on = "", extra = {} } = {}) {
   if (studio && ARTHOUSE_COMPANY.test(studio)) return true;
   if (companies.some((c) => ARTHOUSE_COMPANY.test(c))) return true;
   return false;
+}
+
+function buildSig(info = {}, extra = {}) {
+  const sig = {};
+  const imdbR = parseFloat(String(extra.imdbRating ?? info.imdbRating ?? ""));
+  const rtV = parseInt(String(extra.rt ?? info.rt ?? ""), 10);
+  const mcV = parseInt(String(extra.mc ?? info.mc ?? ""), 10);
+  const groV = Math.max(money(info.gro), money(extra.gro), money(extra.revenue), money(extra.boxOffice));
+  if (!Number.isNaN(imdbR) && imdbR > 0) sig.imdbRating = imdbR;
+  if (!Number.isNaN(rtV) && rtV > 0) sig.rt = rtV;
+  if (!Number.isNaN(mcV) && mcV > 0) sig.mc = mcV;
+  if (groV >= 1e6) sig.gro = groV;
+  return Object.keys(sig).length ? sig : null;
+}
+
+/** Re-check film qualification after late TMDB/OMDb enrichment; exempts Watchlist DoP, Awards, Festival, and Pinned films */
+export function recheckFilmQualification(f, extra = {}) {
+  const info = f.sig || {};
+  const sig = buildSig(info, extra);
+  if (sig) f.sig = sig;
+
+  const cats = new Set(f.cats || []);
+  if (acclaimed({ info: f.sig || {}, extra })) cats.add("acclaimed");
+
+  const floorOk = passesQualityFloor({ info: f.sig || {}, extra });
+  if (!floorOk) {
+    cats.delete("blockbuster");
+    cats.delete("arthouse");
+  } else {
+    const hasEvidence = Boolean(f.sig || (extra && extra.at) || (f.disc && f.disc.studio));
+    if (cats.has("blockbuster") && hasEvidence && !blockbuster({ info: f.sig || {}, extra })) {
+      cats.delete("blockbuster");
+    }
+  }
+  f.cats = [...cats];
+  f.qualRev = QUALIFY_REV;
+  return f.cats.length > 0;
 }
 
 /** Earliest explicit PVOD (digital purchase/rental) date — never returns an SVOD date */
@@ -528,6 +597,7 @@ export function buildFilms({ releases, fest, wl, pins = [], cache = {}, prev = n
   // 3. Enrich and qualify
   const pinKeys = new Set(pins.map((p) => (p.imdb ? "imdb:" + p.imdb : keyOf(p.title, p.year))));
   const out = [];
+  const rejected = new Set();
   for (const f of films.values()) {
     const ped = pedigree(f.t, f.y, fi);
     const info = { ...f._raw, ...((ped.hits.find((h) => h.info && (h.info.im || h.info.img || h.info.pvod || h.info.svod)) || {}).info || {}) };
@@ -557,26 +627,22 @@ export function buildFilms({ releases, fest, wl, pins = [], cache = {}, prev = n
     const cats = new Set(ped.cats);
     if (blockbuster({ info, extra, studio, y: f.y || year, today })) cats.add("blockbuster");
     if (acclaimed({ info, extra })) cats.add("acclaimed");
-    if (arthouse({ studio, on, extra })) cats.add("arthouse");
+    if (arthouse({ studio, on, info, extra })) cats.add("arthouse");
     if (f.dop.some((d) => d.s)) cats.add("watchlist_dop");
     if (pinKeys.has(f.k) || (f.imdb && pinKeys.has("imdb:" + f.imdb))) cats.add("pinned");
 
-    const sig = {};
-    const imdbR = parseFloat(String(extra.imdbRating ?? info.imdbRating ?? ""));
-    const rtV = parseInt(String(extra.rt ?? info.rt ?? ""), 10);
-    const mcV = parseInt(String(extra.mc ?? info.mc ?? ""), 10);
-    const groV = Math.max(money(info.gro), money(extra.gro), money(extra.revenue), money(extra.boxOffice));
-    if (!Number.isNaN(imdbR) && imdbR > 0) sig.imdbRating = imdbR;
-    if (!Number.isNaN(rtV) && rtV > 0) sig.rt = rtV;
-    if (!Number.isNaN(mcV) && mcV > 0) sig.mc = mcV;
-    if (groV >= 1e6) sig.gro = groV;
-    if (Object.keys(sig).length) f.sig = sig;
+    const sig = buildSig(info, extra);
+    if (sig) f.sig = sig;
 
     delete f._raw;
-    if (!cats.size) continue;
+    if (!cats.size) {
+      rejected.add(f.k);
+      continue;
+    }
     f.cats = [...cats];
     f.badges = ped.badges.slice(0, 6);
     f.fest = ped.fest;
+    f.qualRev = QUALIFY_REV;
     out.push(f);
   }
 
@@ -584,13 +650,13 @@ export function buildFilms({ releases, fest, wl, pins = [], cache = {}, prev = n
   for (const p of pins) {
     const k = keyOf(p.title, p.year);
     if (!p.title || out.some((f) => f.k === k || (p.imdb && f.imdb === p.imdb))) continue;
-    out.push({ k, t: p.title, y: p.year || null, imdb: p.imdb || "", dop: [], dir: [], cats: ["pinned"], badges: [], fest: [], src: "manual" });
+    out.push({ k, t: p.title, y: p.year || null, imdb: p.imdb || "", dop: [], dir: [], cats: ["pinned"], badges: [], fest: [], src: "manual", qualRev: QUALIFY_REV });
   }
-  return retain(out, prev, today);
+  return retain(out, prev, today, { rejected, cache, enforceQuality: true });
 }
 
-/** 12-month sticky retention: resets old verification cache cleanly when VERIFY_REV bumps */
-export function retain(list, prev, today) {
+/** 12-month sticky retention: resets old verification cache cleanly when VERIFY_REV bumps, and prunes legacy low-quality films */
+export function retain(list, prev, today, { rejected = null, cache = null, enforceQuality = false } = {}) {
   const prevBy = new Map(((prev && prev.films) || []).map((f) => [f.k, f]));
   const out = list.map((f) => {
     const p = prevBy.get(f.k);
@@ -614,18 +680,42 @@ export function retain(list, prev, today) {
     };
   });
   const have = new Set(out.map((f) => f.k));
+  const isCatalogPrev = Boolean(prev && prev.src);
   for (const p of prevBy.values()) {
     if (have.has(p.k)) continue;
-    if (p.cats && p.cats.includes("pinned")) { out.push({ ...p, kept: 1 }); continue; }
-    const homeLast = [p.pvod, p.vod && p.vod.date, p.disc && p.disc.date].filter(Boolean).sort().pop();
+    if (rejected && rejected.has(p.k)) continue;
+
+    let item = { ...p, kept: 1 };
+    if (enforceQuality) {
+      const extra = (cache && cache[p.k]) || {};
+      const cats = new Set(item.cats || []);
+      const isExempt = [...cats].some((c) => EXEMPT_CATS.has(c));
+      if (!isExempt) {
+        const floorOk = passesQualityFloor({ info: item.sig || {}, extra });
+        if (!floorOk) {
+          cats.delete("blockbuster");
+          cats.delete("arthouse");
+        }
+        const checkBoxOffice = isCatalogPrev || Boolean(item.sig || extra.at || (item.disc && item.disc.studio));
+        if (cats.has("blockbuster") && checkBoxOffice && !blockbuster({ info: item.sig || {}, extra })) {
+          cats.delete("blockbuster");
+        }
+        item.cats = [...cats];
+        if (!item.cats.length) continue;
+      }
+      item.qualRev = QUALIFY_REV;
+    }
+
+    if (item.cats && item.cats.includes("pinned")) { out.push(item); continue; }
+    const homeLast = [item.pvod, item.vod && item.vod.date, item.disc && item.disc.date].filter(Boolean).sort().pop();
     if (homeLast) {
-      if (addDays(homeLast, RETAIN_DAYS) >= today) out.push({ ...p, kept: 1 });
-    } else if (p.th && p.tor && p.tor.ok) {
-      if (addDays(p.th, RETAIN_DAYS) >= today) out.push({ ...p, kept: 1 });
-    } else if (p.th) {
-      if (addDays(p.th, THEATER_LOOKBACK_DAYS) >= today) out.push({ ...p, kept: 1 });
-    } else if (p.addedAt && addDays(p.addedAt, RETAIN_DAYS) >= today) {
-      out.push({ ...p, kept: 1 });
+      if (addDays(homeLast, RETAIN_DAYS) >= today) out.push(item);
+    } else if (item.th && item.tor && item.tor.ok) {
+      if (addDays(item.th, RETAIN_DAYS) >= today) out.push(item);
+    } else if (item.th) {
+      if (addDays(item.th, THEATER_LOOKBACK_DAYS) >= today) out.push(item);
+    } else if (item.addedAt && addDays(item.addedAt, RETAIN_DAYS) >= today) {
+      out.push(item);
     }
   }
   return out;
