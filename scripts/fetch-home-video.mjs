@@ -1,11 +1,13 @@
 #!/usr/bin/env node
-// Torrent & Home Video (#torrent): builds data/home-video.json from data/releases.json, data/festivals.json,
-// data/watchlist.json, and config/home-video-watchlist.json, enriches with TMDB + OMDb + Wikidata posters,
-// and verifies clean torrent availability (PVOD Leak & post-release) plus EN/VI subtitles before public display.
+// Torrent & Home Video (#torrent): builds data/home-video.json from data/releases.json (VOD, discs, recent theatrical),
+// data/festivals.json, data/watchlist.json, and config/home-video-watchlist.json, enriches with TMDB + OMDb + Wikidata
+// posters, and verifies clean HD+ torrent availability (Leak & post-release) plus EN/VI subtitle badges.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  THEATER_LOOKBACK_DAYS,
+  PRE_RELEASE_DAYS,
   keyOf,
   enrichFilm,
   fillWikidataPosters,
@@ -21,6 +23,7 @@ const ROOT = process.env.HV_ROOT || path.join(path.dirname(fileURLToPath(import.
 const P = (f) => path.join(ROOT, f);
 const read = (f, d) => { try { return JSON.parse(fs.readFileSync(P(f), "utf8")); } catch { return d; } };
 const today = process.env.HV_TODAY || new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10);
+const addDays = (iso, n) => new Date(Date.parse(iso + "T00:00:00Z") + n * 864e5).toISOString().slice(0, 10);
 
 const releases = read("data/releases.json", null);
 if (!releases || !Array.isArray(releases.vod) || !Array.isArray(releases.disc)) {
@@ -58,13 +61,16 @@ const fetchJSON = async (url, opts = {}) => {
   return null;
 };
 
-// 1. Optional TMDB + OMDb enrichment cache (refreshed every 7 days)
+// 1. Optional TMDB + OMDb enrichment cache (includes recent theatrical releases so notable films qualify & get Digital dates)
 const cache = { ...((prev && prev.cache) || {}) };
 let enrichStats = { enabled: !!(tmdbKey || tmdbToken || omdbKey), used: 0, ok: 0 };
 if (enrichStats.enabled) {
   const maxEnrich = +(process.env.HV_TMDB_MAX || 60);
+  const thMin = addDays(today, -THEATER_LOOKBACK_DAYS);
+  const thMax = addDays(today, PRE_RELEASE_DAYS);
+  const recentThr = (releases.thr || []).filter((x) => x && x.date && x.date >= thMin && x.date <= thMax);
   const candidates = new Map();
-  for (const x of [...(releases.vod || []), ...(releases.disc || [])]) {
+  for (const x of [...(releases.vod || []), ...(releases.disc || []), ...recentThr]) {
     if (!x.t || !(x.y >= 2024)) continue;
     const k = keyOf(x.t, x.y);
     if (!candidates.has(k)) candidates.set(k, { t: x.t, y: x.y, imdb: x.imdb || "" });
@@ -87,31 +93,31 @@ if (enrichStats.enabled) {
 let films = buildFilms({ releases, fest, wl, pins, cache, prev, today });
 films = sortFilms(films, today);
 
-// 2. Automated clean-torrent & EN/VI subtitle verification (skip external network calls in offline HV_ROOT tests unless HV_VERIFY=1)
+// 2. Automated clean-torrent (visibility gate) & EN/VI subtitle verification across the entire catalog
 const runVerify = process.env.HV_VERIFY === "1" || (!process.env.HV_ROOT && process.env.HV_SKIP_VERIFY !== "1");
 const forceVerify = process.env.HV_FORCE_VERIFY === "1";
-let verifyStats = { enabled: runVerify, checked: 0, withImdb: 0, withImg: 0, wdPosters: 0, torOk: 0, leak: 0, subOk: 0, subVi: 0, verified: 0, bySrc: {} };
+let verifyStats = { enabled: runVerify, checked: 0, withImdb: 0, withImg: 0, wdPosters: 0, torOk: 0, leak: 0, subEn: 0, subVi: 0, subOk: 0, verified: 0, bySrc: {} };
 if (runVerify) {
-  const maxVerify = +(process.env.HV_VERIFY_MAX || 150);
+  const maxVerify = +(process.env.HV_VERIFY_MAX || 300);
   const osKey = process.env.OPENSUBTITLES_API_KEY || "";
   const subdlKey = process.env.SUBDL_API_KEY || "";
   const wyzieKey = process.env.WYZIE_API_KEY || "";
   const dueVerify = films.filter((f) => isDueVerify(f, today, forceVerify)).slice(0, maxVerify);
 
   let idx = 0;
-  const workers = Array.from({ length: Math.min(4, dueVerify.length) }, async () => {
+  const workers = Array.from({ length: Math.min(6, dueVerify.length) }, async () => {
     while (idx < dueVerify.length) {
       const f = dueVerify[idx++];
       verifyStats.checked++;
       try { await verifyFilm(f, fetchJSON, { today, osKey, subdlKey, wyzieKey }); } catch {}
-      await new Promise((r) => setTimeout(r, 200));
+      await new Promise((r) => setTimeout(r, 150));
     }
   });
   await Promise.all(workers);
 
-  // 3. Fill missing posters & cross-check TMDB earliest digital release dates (prevents false Leaks)
+  // 3. Fill missing posters & cross-check TMDB earliest digital release dates (prevents false Leaks on SVOD/theatrical films)
   if (tmdbKey || tmdbToken) {
-    const needTmdb = films.filter((f) => !f.img || isFilmLeak(f, today) || (f.tor && f.tor.ok && !f.pvod && f.vod && f.vod.date > today)).slice(0, 50);
+    const needTmdb = films.filter((f) => !f.img || isFilmLeak(f, today) || (f.tor && f.tor.ok && !f.pvod && (!f.vod || f.vod.date > today))).slice(0, 50);
     for (const f of needTmdb) {
       try {
         const res = await enrichFilm(f, cache[f.k] || null, fetchJSON, { tmdbKey, tmdbToken, omdbKey: "", today });
@@ -131,9 +137,13 @@ if (runVerify) {
   } catch {}
 }
 
-// Recompute strict PVOD-based leak status for every film against `today`
+// Recompute visibility (clean torrent present) and strict Leak status for every film
 for (const f of films) {
-  if (typeof f.verified !== "boolean") f.verified = false;
+  if (runVerify) {
+    f.verified = Boolean(f.tor && f.tor.ok);
+  } else if (typeof f.verified !== "boolean") {
+    f.verified = false;
+  }
   if (f.tor) {
     delete f.tor.preVod;
     f.tor.leak = isFilmLeak(f, today);
@@ -147,6 +157,7 @@ for (const f of films) {
   }
   if (f.sub && (f.sub.en || f.sub.vi)) {
     verifyStats.subOk++;
+    if (f.sub.en) verifyStats.subEn++;
     if (f.sub.vi) verifyStats.subVi++;
     for (const s of f.sub.src || []) verifyStats.bySrc[s] = (verifyStats.bySrc[s] || 0) + 1;
   }
@@ -170,4 +181,4 @@ const out = {
 };
 fs.mkdirSync(P("data"), { recursive: true });
 fs.writeFileSync(P("data/home-video.json"), JSON.stringify(out));
-console.log(`Torrent: ${meta.total} films (${verifyStats.verified} verified; imdb=${verifyStats.withImdb}, img=${verifyStats.withImg} (+${verifyStats.wdPosters} wd), torOk=${verifyStats.torOk}, leak=${verifyStats.leak}, subOk=${verifyStats.subOk}, subVi=${verifyStats.subVi}, sources=${JSON.stringify(verifyStats.bySrc)}; ${meta.available} available; ${meta.upcoming} upcoming) · checked ${verifyStats.checked}`);
+console.log(`Torrent: ${meta.total} films (${verifyStats.verified} verified clean releases; imdb=${verifyStats.withImdb}, img=${verifyStats.withImg} (+${verifyStats.wdPosters} wd), leak=${verifyStats.leak}, subEn=${verifyStats.subEn}, subVi=${verifyStats.subVi}, sources=${JSON.stringify(verifyStats.bySrc)}; ${meta.available} available; ${meta.upcoming} upcoming) · checked ${verifyStats.checked}`);
