@@ -198,6 +198,15 @@ export function parseDrrFilm(html, url = "") {
   };
 }
 
+/** Stable matching key for release calendars that differ only by punctuation or an appended year. */
+export function homeTitleKey(title) {
+  return norm(title)
+    .replace(/\s*\(\s*(?:19|20)\d{2}\s*\)\s*$/, "")
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 /** Keep the earliest digital-date row per film; ties have no PVOD/SVOD preference. */
 export function pickEarliestDigitalRelease(list) {
   const out = [];
@@ -209,7 +218,7 @@ export function pickEarliestDigitalRelease(list) {
       ? [{ ...source, date: source.pvod, type: "PVOD", on: "" }, source]
       : [source];
     for (const x of rows) {
-      const prev = out.find((p) => norm(p.t) === norm(x.t) && (!p.y || !x.y || Math.abs(p.y - x.y) <= 1));
+      const prev = out.find((p) => homeTitleKey(p.t) === homeTitleKey(x.t) && (!p.y || !x.y || Math.abs(p.y - x.y) <= 1));
       if (!prev) {
         out.push({ ...x });
         continue;
@@ -231,7 +240,7 @@ export function pickEarliestHomeRelease(vodRows, discRows) {
   const out = [];
   for (const x of rows) {
     if (!x || !x.t || !x.date) continue;
-    const prev = out.find((p) => norm(p.t) === norm(x.t) && (!p.y || !x.y || Math.abs(p.y - x.y) <= 1));
+    const prev = out.find((p) => homeTitleKey(p.t) === homeTitleKey(x.t) && (!p.y || !x.y || Math.abs(p.y - x.y) <= 1));
     if (!prev) {
       out.push({ ...x });
       continue;

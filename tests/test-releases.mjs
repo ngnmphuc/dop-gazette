@@ -8,7 +8,7 @@ import path from "node:path";
 import http from "node:http";
 import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { parseWtsMonth, parseBluray, groupDiscs, titleFromSlug, parseDrrMonth, parseDrrFilm, pickEarliestDigitalRelease, pickEarliestHomeRelease } from "../scripts/lib/releases.mjs";
+import { parseWtsMonth, parseBluray, groupDiscs, titleFromSlug, parseDrrMonth, parseDrrFilm, homeTitleKey, pickEarliestDigitalRelease, pickEarliestHomeRelease } from "../scripts/lib/releases.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const fails = [];
@@ -66,6 +66,20 @@ const explicitPvod = pickEarliestDigitalRelease([
   { t: "PVOD Listed Early", y: 2026, date: "2026-12-20", type: "SVOD", pvod: "2026-12-10", u: "https://whentostream.com/pvod-listed-early/" },
 ]);
 check(explicitPvod.length === 1 && explicitPvod[0].date === "2026-12-10" && explicitPvod[0].type === "PVOD", "an explicit earlier PVOD date is compared against the monthly SVOD date");
+const variantDigital = pickEarliestDigitalRelease([
+  { t: "Coyote vs. Acme", y: 2026, date: "2026-09-29", type: "PVOD" },
+  { t: "Coyote vs. Acme ( 2026 )", y: 2026, date: "2026-10-06", type: "SVOD" },
+]);
+check(homeTitleKey("Coyote vs. Acme ( 2026 )") === homeTitleKey("Coyote vs Acme")
+  && variantDigital.length === 1 && variantDigital[0].date === "2026-09-29",
+"punctuation and an appended year do not split a film across digital sources");
+const variantHome = pickEarliestHomeRelease([
+  { t: "Batman: Knightfall Part 2: Knightquest", y: 2026, date: "2026-12-15", type: "PVOD" },
+], [
+  { t: "Batman Knightfall: Part 2: Knightquest", y: 2026, date: "2026-12-14", fmt: ["4K", "Blu-ray"], u: "https://www.blu-ray.com/movies/batman/1/" },
+]);
+check(variantHome.length === 1 && variantHome[0].releaseKind === "disc" && variantHome[0].date === "2026-12-14",
+"disc dates are compared with the same film when providers differ only in title punctuation");
 const L = parseWtsMonth(MONTH);
 check(L.length === 3 && L[0].date === "2026-12-02" && L[0].slug === "la-bola-negra-2026" && L[0].title === "La Bola Negra" && L[2].date === "2026-12-09" && /^https:\/\/i0\.wp\.com\//.test(L[0].img), `monthly page: dates, film links and titles (${L.map((x) => x.date + " " + x.slug).join(", ")})`);
 check(titleFromSlug("la-bola-negra-2026").title === "La Bola Negra" && titleFromSlug("la-bola-negra-2026").year === 2026, "a title from a page slug");
