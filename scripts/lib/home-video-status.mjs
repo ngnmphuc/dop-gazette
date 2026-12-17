@@ -1,5 +1,5 @@
 // Torrent & Home Video (#torrent): official VOD (digital), Blu-ray / 4K, and recent theatrical releases of notable films,
-// TMDB + OMDb + Wikidata metadata/poster enrichment, quality-gated qualification (strict rating floor for Box Office & Arthouse),
+// TMDB + OMDb + Wikidata metadata/poster enrichment, quality-gated qualification (calibrated rating floor for Box Office & Arthouse),
 // clean-release (no CAM/TS) verification across the 7 configured torrent sites, and EN/VI subtitle verification by IMDb ID.
 
 export const RETAIN_DAYS = 365;
@@ -8,13 +8,13 @@ export const THEATER_LOOKBACK_DAYS = 60;
 export const THEATER_LEAK_DAYS = 45;
 export const SVOD_EXCLUSIVE_WINDOW_DAYS = 30;
 export const VERIFY_REV = 8;
-export const QUALIFY_REV = 2;
+export const QUALIFY_REV = 4;
 export const MIN_YEAR = 2024;
 export const BUDGET_MIN = 40e6, GROSS_MIN = 20e6;
-export const QUALITY_FLOOR_IMDB = 6.2;
+export const QUALITY_FLOOR_IMDB = 6.5;
 export const QUALITY_FLOOR_RT = 65;
-export const QUALITY_FLOOR_MC = 60;
-export const QUALITY_FLOOR_TMDB = 6.3;
+export const QUALITY_FLOOR_MC = 61;
+export const QUALITY_FLOOR_TMDB = 6.5;
 export const EXEMPT_CATS = new Set(["watchlist_dop", "awards", "festival", "pinned"]);
 export const MAJOR_STUDIO = /\b(warner|wb\b|universal|focus features|disney|buena vista|20th century|searchlight|marvel|pixar|lucasfilm|sony|columbia|tristar|paramount|lionsgate|lions gate|amazon mgm|mgm|apple|netflix|neon|a24)\b/i;
 export const TENTPOLE_STUDIO = /\b(warner|wb\b|universal|disney|buena vista|20th century|marvel|pixar|lucasfilm|sony|columbia|paramount|lionsgate|lions gate|amazon mgm|mgm)\b/i;
@@ -63,7 +63,7 @@ function decodeHtml(s) {
       const n = parseInt(h, 16);
       return Number.isFinite(n) && n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : " ";
     })
-    .replace(/&#(\d+);/g, (_, d) => {
+    .replace(/&#(\d+);/gi, (_, d) => {
       const n = parseInt(d, 10);
       return Number.isFinite(n) && n > 0 && n <= 0x10ffff ? String.fromCodePoint(n) : " ";
     })
@@ -191,20 +191,20 @@ export function pedigree(t, y, fi) {
   return { cats: [...cats], badges, fest, hits: L };
 }
 
-/** Strict quality floor for Box Office and Arthouse films: requires IMDb >= 6.2 OR RT >= 65% OR MC >= 60
- *  (or TMDB >= 6.3 with >= 50 votes when IMDb/RT/MC are absent). Passes when no ratings are recorded yet. */
+/** Calibrated quality floor for Box Office and Arthouse films:
+ *  - Passes if IMDb >= 6.5 (ignores stale OMDb imdbVotes) OR RT >= 65% OR MC >= 61.
+ *  - Falls back to TMDB >= 6.5 (with >= 50 votes) when IMDb/RT/MC are all absent.
+ *  - Passes when no ratings are recorded yet. No hard RT veto so audience-loved films with high IMDb stay included. */
 export function passesQualityFloor({ info = {}, extra = {} } = {}) {
   const rt = parseInt(String(extra.rt ?? info.rt ?? ""), 10);
   const mc = parseInt(String(extra.mc ?? info.mc ?? ""), 10);
   const imdb = parseFloat(String(extra.imdbRating ?? info.imdbRating ?? ""));
-  const votesRaw = extra.imdbVotes ?? info.imdbVotes;
-  const votes = votesRaw != null ? parseInt(String(votesRaw).replace(/,/g, ""), 10) : null;
   const tmdbAvg = parseFloat(String(extra.voteAvg ?? info.voteAvg ?? ""));
   const tmdbCnt = extra.voteCount ?? info.voteCount;
 
   const hasRt = !Number.isNaN(rt) && rt > 0;
   const hasMc = !Number.isNaN(mc) && mc > 0;
-  const hasImdb = !Number.isNaN(imdb) && imdb > 0 && (votes === null || Number.isNaN(votes) || votes >= 50);
+  const hasImdb = !Number.isNaN(imdb) && imdb > 0;
   const hasTmdb = !Number.isNaN(tmdbAvg) && tmdbAvg > 0 && tmdbCnt != null && tmdbCnt >= 50;
 
   if (hasRt || hasMc || hasImdb) {
