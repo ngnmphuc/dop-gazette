@@ -7,10 +7,10 @@ var TORRENT_LINKS=[
   {id:"bt4g",label:"BT4G",url:"https://bt4gprx.com/search?q={q}&category=movie"},
   {id:"bitsearch",label:"BitSearch",url:"https://bitsearch.eu/search?q={q}&sort=seeders"},
   {id:"rutracker",label:"RuTracker",url:"https://rutracker.org/forum/tracker.php?nm={q}"},
-  {id:"1337x",label:"1337x",url:"https://1337x.to/search/{q}/1/"}
+  {id:"1337x",label:"1337x",url:"https://1337x.to/category-search/{q}/Movies/1/"}
 ];
 var SUBTITLE_LINKS=[
-  {id:"subdl",label:"SubDL",url:"https://subdl.com/search/{t}"},
+  {id:"subdl",label:"SubDL",url:"https://subdl.com/search/{imdb}",fallback:"https://subdl.com/search/{q}"},
   {id:"subsource",label:"SubSource",url:"https://subsource.net/search?q={imdb}",fallback:"https://subsource.net/search?q={q}"},
   {id:"os-en",label:"OpenSubtitles · EN",url:"https://www.opensubtitles.com/en/en/search-all/q-{imdb}/hearing_impaired-include/machine_translated-/trusted_sources-",fallback:"https://www.opensubtitles.com/en/en/search-all/q-{q}/hearing_impaired-include/machine_translated-/trusted_sources-"},
   {id:"os-vi",label:"OpenSubtitles · VI",url:"https://www.opensubtitles.org/en/search/sublanguageid-vie/imdbid-{imdbNum}",fallback:"https://www.opensubtitles.org/en/search2/sublanguageid-vie/moviename-{q}"},
