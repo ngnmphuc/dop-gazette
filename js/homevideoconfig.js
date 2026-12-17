@@ -2,11 +2,11 @@
 var HOME_VIDEO_CONFIG={label:"Torrent",hash:"torrent",dataUrl:"home-video.json"};
 var TORRENT_LINKS=[
   {id:"knaben",label:"Knaben",url:"https://knaben.org/search/{q}/0/1/seeders"},
-  {id:"ext",label:"EXT.to",url:"https://ext.to/browse/?q={imdb}",fallback:"https://ext.to/browse/?q={q}"},
+  {id:"ext",label:"EXT.to",url:"https://ext.to/browse/?imdb_id={imdb}",fallback:"https://ext.to/browse/?q={q}"},
   {id:"uindex",label:"UIndex",url:"https://uindex.org/search.php?search={q}&c=0"},
   {id:"bt4g",label:"BT4G",url:"https://bt4gprx.com/search?q={q}&category=movie"},
   {id:"bitsearch",label:"BitSearch",url:"https://bitsearch.eu/search?q={q}&sort=seeders"},
-  {id:"rutracker",label:"RuTracker",url:"https://rutracker.org/forum/tracker.php?nm={q}"},
+  {id:"tpb",label:"The Pirate Bay",url:"https://thepiratebay.org/search.php?q={imdb}",fallback:"https://thepiratebay.org/search.php?q={q}&cat=200"},
   {id:"1337x",label:"1337x",url:"https://1337x.to/category-search/{q}/Movies/1/"}
 ];
 var SUBTITLE_LINKS=[
