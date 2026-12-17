@@ -138,6 +138,21 @@ export function pvodDateOf(f) {
   return dates.sort()[0] || "";
 }
 
+/** Positively confirms an upcoming SVOD release is a fresh debut rather than a direct-to-VOD or older film arriving on SVOD later. */
+export function computeSvodExcl(f, extra = {}) {
+  if (!f || !f.vod || f.vod.type !== "SVOD" || !f.vod.date) return false;
+  if (pvodDateOf(f)) return false;
+  const discDates = [f.disc && f.disc.date, extra.discDate].filter(Boolean).sort();
+  if (discDates.length && dayDiff(f.vod.date, discDates[0]) > 7) return false;
+  if (extra.vodDate && dayDiff(f.vod.date, extra.vodDate) > 7) return false;
+  const firstRel = f.firstRel || extra.firstRel || "";
+  const ref = firstRel || f.th || "";
+  if (!ref) return false;
+  if (firstRel && dayDiff(f.vod.date, firstRel) > SVOD_EXCLUSIVE_WINDOW_DAYS) return false;
+  if (f.th && dayDiff(f.vod.date, f.th) > SVOD_EXCLUSIVE_WINDOW_DAYS) return false;
+  return dayDiff(f.vod.date, ref) <= SVOD_EXCLUSIVE_WINDOW_DAYS;
+}
+
 /** Status of one format on a day: "available" (date reached), "upcoming", or null (no date) */
 export const fmtStatus = (rel, today) => (rel && rel.date ? (rel.date <= today ? "available" : "upcoming") : null);
 /** The date a film first became available at home: prefers PVOD milestone when reached, else VOD/disc */
@@ -154,9 +169,10 @@ export function filmStatus(f, today) {
 }
 
 /** Strict Leak check:
- *  1) Clean HD+ torrent strictly before explicit PVOD date; OR
- *  2) Clean HD+ torrent strictly before an exclusive SVOD date (no prior PVOD and no wide theatrical run > 30d earlier); OR
- *  3) Clean HD+ torrent for an in-theaters film with no VOD/disc date yet (within 45d of theatrical opening or pre-theatrical). */
+ *  1) Clean HD+ torrent strictly before explicit PVOD date (even if the film played in theaters earlier); OR
+ *  2) Clean HD+ torrent strictly before an SVOD date ONLY when positively verified as a fresh exclusive debut
+ *     (never treats a missing theatrical date as exclusive); OR
+ *  3) Clean HD+ torrent for an in-theaters film with no VOD/disc date yet (within 45d of opening & first commercial release). */
 export function isFilmLeak(film, today) {
   if (!film || !film.tor || !film.tor.ok) return false;
   const pv = pvodDateOf(film);
@@ -165,27 +181,39 @@ export function isFilmLeak(film, today) {
   if (film.disc && film.disc.date && film.disc.date <= today) return false;
 
   if (pv && today < pv) return true;
+
   if (film.vod && film.vod.date && today < film.vod.date && film.vod.type === "SVOD") {
-    return !film.th || dayDiff(film.vod.date, film.th) <= SVOD_EXCLUSIVE_WINDOW_DAYS;
+    if (film.firstRel && dayDiff(film.vod.date, film.firstRel) > SVOD_EXCLUSIVE_WINDOW_DAYS) return false;
+    if (film.th && dayDiff(film.vod.date, film.th) > SVOD_EXCLUSIVE_WINDOW_DAYS) return false;
+    if (film.svodExcl === true) return true;
+    const ref = film.th || film.firstRel || "";
+    return Boolean(ref && dayDiff(film.vod.date, ref) <= SVOD_EXCLUSIVE_WINDOW_DAYS);
   }
+
   if (!film.vod && !film.disc && film.th) {
+    if (film.firstRel && dayDiff(today, film.firstRel) > THEATER_LEAK_DAYS) return false;
     return dayDiff(today, film.th) <= THEATER_LEAK_DAYS;
   }
+
   return false;
 }
 
-/** Extract earliest Digital (type 4) and Physical (type 5) release dates from TMDB release_dates payload */
-function parseTmdbHomeDates(relResults) {
-  let vodDate = "", discDate = "";
+/** Extract earliest Digital (type 4), Physical (type 5), and commercial (types 2–5) release dates from TMDB release_dates payload */
+function parseTmdbHomeDates(relResults, fallbackRel = "") {
+  let vodDate = "", discDate = "", firstRel = "";
   for (const country of (relResults && relResults.results) || []) {
     for (const rel of country.release_dates || []) {
       const d = String(rel.release_date || "").slice(0, 10);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(d)) continue;
       if (rel.type === 4 && (!vodDate || d < vodDate)) vodDate = d;
       if (rel.type === 5 && (!discDate || d < discDate)) discDate = d;
+      if (rel.type >= 2 && rel.type <= 5 && (!firstRel || d < firstRel)) firstRel = d;
     }
   }
-  return { vodDate, discDate };
+  if (!firstRel && /^\d{4}-\d{2}-\d{2}$/.test(String(fallbackRel || "").slice(0, 10))) {
+    firstRel = String(fallbackRel).slice(0, 10);
+  }
+  return { vodDate, discDate, firstRel };
 }
 
 /** TMDB + OMDb enrichment for a single candidate film */
@@ -227,9 +255,10 @@ export async function enrichFilm(film, prevEntry, fetchJSON, { tmdbKey = "", tmd
         const dops = crew.filter((c) => c.job === "Director of Photography" || c.job === "Cinematography").map((c) => c.name).filter(Boolean);
         if (dirs.length) entry.dir = dirs;
         if (dops.length) entry.dop = dops;
-        const { vodDate, discDate } = parseTmdbHomeDates(det.release_dates);
+        const { vodDate, discDate, firstRel } = parseTmdbHomeDates(det.release_dates, det.release_date || "");
         if (vodDate) entry.vodDate = vodDate;
         if (discDate) entry.discDate = discDate;
+        if (firstRel) entry.firstRel = firstRel;
       }
     }
   }
@@ -351,7 +380,7 @@ export function buildFilms({ releases, fest, wl, pins = [], cache = {}, prev = n
     if (x.pvod && (!f.pvod || x.pvod < f.pvod)) f.pvod = x.pvod;
     if (x.type === "PVOD" && x.date && (!f.pvod || x.date < f.pvod)) f.pvod = x.date;
     if (!f.vod || x.date < f.vod.date) f.vod = { date: x.date, type: x.type || "", on: x.on || "", u: x.u || "" };
-    if (x.th) f.th = x.th;
+    if (x.th && (!f.th || x.th < f.th)) f.th = x.th;
     if (x.img && !f.img) f.img = x.img;
     if (x.imdb && !f.imdb) f.imdb = x.imdb;
     if (x.bud) f._raw.bud = x.bud;
@@ -417,12 +446,14 @@ export function buildFilms({ releases, fest, wl, pins = [], cache = {}, prev = n
 
     if (extra.ot) f.ot = extra.ot;
     if (!f.img && (extra.img || info.img)) f.img = extra.img || info.img;
+    if (extra.firstRel && (!f.firstRel || extra.firstRel < f.firstRel)) f.firstRel = extra.firstRel;
 
     if (info.pvod && (!f.pvod || info.pvod < f.pvod)) f.pvod = info.pvod;
     if (extra.vodDate && (extra.vodDate <= today || !f.vod || f.vod.type !== "SVOD")) {
       if (!f.pvod || extra.vodDate < f.pvod) f.pvod = extra.vodDate;
       if (!f.vod) f.vod = { date: extra.vodDate, type: "PVOD", on: "", u: "" };
     }
+    f.svodExcl = computeSvodExcl(f, extra);
 
     const baseDir = (ped.hits.find((h) => (h.info.dir || h.dir || []).length) || {}).info?.dir || (ped.hits[0] && ped.hits[0].dir) || [];
     f.dir = extra.dir && extra.dir.length ? extra.dir : baseDir;
@@ -473,10 +504,12 @@ export function retain(list, prev, today) {
     const p = prevBy.get(f.k);
     const sameRev = Boolean(p && p.verRev === VERIFY_REV);
     const earliestPvod = [f.pvod, p && p.pvod].filter(Boolean).sort()[0] || "";
+    const earliestFirstRel = [f.firstRel, p && p.firstRel].filter(Boolean).sort()[0] || "";
     return {
       ...f,
       addedAt: (p && p.addedAt) || today,
       ...(earliestPvod ? { pvod: earliestPvod } : {}),
+      ...(earliestFirstRel ? { firstRel: earliestFirstRel } : {}),
       ...(p && p.th && !f.th ? { th: p.th } : {}),
       ...(sameRev && p && p.imdb && !f.imdb ? { imdb: p.imdb } : {}),
       ...(p && p.img && !f.img ? { img: p.img } : {}),
