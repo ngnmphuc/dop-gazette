@@ -21,6 +21,7 @@ const FILM = {
   "la-bola-negra-2026": { t: "La Bola Negra (2026)", c: "Director : Javier Calvo Cast : x PVOD Release Date : N/A SVOD Release Date : December 2, 2026 (Netflix)" },
   "avengers-doomsday-2026": { t: "Avengers: Doomsday (2026)", c: "Theater Date : December 18, 2026 PVOD Release Date : N/A" },
   "by-any-means-2026": { t: "By Any Means", c: "Theater Date : October 3, 2026 PVOD Release Date : December 2, 2026 SVOD Release Date : N/A" },
+  "hamnet-2025": { t: "Hamnet (2025)", c: "PVOD Release Date : December 4, 2026 SVOD Release Date : December 9, 2026 (Netflix)" },
 };
 const mv = (i, o) => `movies[${i}] = {id: ${o.id}, casing: '${o.casing || ""}', artworkurl: '', title_sort: '', title: '${o.title}', edition: '${o.edition || ""}', extended: '', title_keywords: '${o.kw}', studio: '${o.studio}', year: '${o.year}', yearend: '${o.year}', releasedate: '${o.date}', popularity: ${i}, width: 156, height: 198};`;
 const CAL = "<script>function init() { " + [
@@ -61,6 +62,10 @@ const tiedDigital = pickEarliestDigitalRelease([
   { t: "Same Day", y: 2026, date: "2026-12-12", type: "PVOD" },
 ]);
 check(tiedDigital.length === 1 && tiedDigital[0].type === "SVOD", "equal dates do not receive an artificial PVOD preference");
+const explicitPvod = pickEarliestDigitalRelease([
+  { t: "PVOD Listed Early", y: 2026, date: "2026-12-20", type: "SVOD", pvod: "2026-12-10", u: "https://whentostream.com/pvod-listed-early/" },
+]);
+check(explicitPvod.length === 1 && explicitPvod[0].date === "2026-12-10" && explicitPvod[0].type === "PVOD", "an explicit earlier PVOD date is compared against the monthly SVOD date");
 const L = parseWtsMonth(MONTH);
 check(L.length === 3 && L[0].date === "2026-12-02" && L[0].slug === "la-bola-negra-2026" && L[0].title === "La Bola Negra" && L[2].date === "2026-12-09" && /^https:\/\/i0\.wp\.com\//.test(L[0].img), `monthly page: dates, film links and titles (${L.map((x) => x.date + " " + x.slug).join(", ")})`);
 check(titleFromSlug("la-bola-negra-2026").title === "La Bola Negra" && titleFromSlug("la-bola-negra-2026").year === 2026, "a title from a page slug");
@@ -113,7 +118,7 @@ let j = read();
 const lb = j.vod.find((x) => x.t === "La Bola Negra"), ba = j.vod.find((x) => x.t === "By Any Means"), hm = j.vod.find((x) => /^Hamnet/.test(x.t));
 check(r.code === 0 && lb && lb.type === "SVOD" && lb.on === "Netflix" && lb.date === "2026-12-02", `subscription streaming with its service (${JSON.stringify(lb)})`);
 check(ba && ba.type === "PVOD" && ba.th === "2026-10-03", "digital rental/purchase, with the theatrical date");
-check(hm && hm.type === "" && hm.y === 2025, "a film whose page has no date keeps the monthly page's date, type unknown");
+check(hm && hm.type === "PVOD" && hm.date === "2026-12-04" && hm.y === 2025, "an explicit earlier PVOD date replaces the later monthly SVOD date");
 check(j.disc.length === 3 && j.src.wts.ok && j.src.bluray.ok, `discs (${j.disc.length}) and sources recorded`);
 check(Array.isArray(j.firstHome)
   && j.firstHome.some((x) => x.t === "La Bola Negra" && x.releaseKind === "digital")
