@@ -167,7 +167,7 @@ server.listen(0, async () => {
             ot: (c0 && (c0.querySelector(".hv-ot") || {}).textContent) || "",
             noNew: !document.querySelector(".hv-card .hv-new"),
             dop: !!document.querySelector('.hv-card a[href^="#dop-"]'),
-            torr: c0 ? c0.querySelectorAll('.hv-l a[href*="knaben"], .hv-l a[href*="ext.to"], .hv-l a[href*="uindex"], .hv-l a[href*="bt4gprx"], .hv-l a[href*="bitsearch.eu"], .hv-l a[href*="rutracker"], .hv-l a[href*="1337x"]').length : 0,
+            torr: c0 ? c0.querySelectorAll('.hv-l a[href*="knaben"], .hv-l a[href*="ext.to"], .hv-l a[href*="uindex"], .hv-l a[href*="bt4gprx"], .hv-l a[href*="bitsearch.eu"], .hv-l a[href*="thepiratebay"], .hv-l a[href*="1337x"]').length : 0,
             subs: c0 ? c0.querySelectorAll('.hv-l a[href*="opensubtitles"], .hv-l a[href*="subdl"], .hv-l a[href*="subsource"], .hv-l a[href*="yifysubtitles"], .hv-l a[href*="podnapisi"], .hv-l a[href*="subtitlecat"]').length : 0,
             noWatch: !/WATCH \/ BUY/i.test(document.getElementById("hvBox").textContent),
             over: document.documentElement.scrollWidth - innerWidth
@@ -191,7 +191,7 @@ server.listen(0, async () => {
       await p.fill("#hvQ", "Smoke Soon"); await p.waitForTimeout(300);
       check(await p.evaluate(() => document.querySelectorAll(".hv-card").length === 1 && /^Upcoming 1$/.test((document.querySelector("#hvBox h3.dayh") || {}).textContent.replace(/\s+/g, " ").trim()) && document.activeElement && document.activeElement.id === "hvQ"), "Torrent: search finds upcoming releases under Upcoming group and keeps focus");
       await p.fill("#hvQ", ""); await p.waitForTimeout(200);
-      check(await p.evaluate(() => [...document.querySelectorAll("#hvBox a[href^='http']")].every((a) => /^https:\/\/(www\.)?(knaben\.org|ext\.to|uindex\.org|bt4gprx\.com|bitsearch\.eu|rutracker\.org|1337x\.to|subdl\.com|subsource\.net|opensubtitles\.com|opensubtitles\.org|yifysubtitles\.ch|podnapisi\.net|subtitlecat\.com)\//.test(a.href) && a.target === "_blank" && /noopener/.test(a.rel))), "Torrent: outside links go to verified torrent and subtitle searches only");
+      check(await p.evaluate(() => [...document.querySelectorAll("#hvBox a[href^='http']")].every((a) => /^https:\/\/(www\.)?(knaben\.org|ext\.to|uindex\.org|bt4gprx\.com|bitsearch\.eu|thepiratebay\.org|1337x\.to|subdl\.com|subsource\.net|opensubtitles\.com|opensubtitles\.org|yifysubtitles\.ch|podnapisi\.net|subtitlecat\.com)\//.test(a.href) && a.target === "_blank" && /noopener/.test(a.rel))), "Torrent: outside links go to verified torrent and subtitle searches only");
       overrides.set("/data/home-video.json", "{bad"); await p.reload(); await p.waitForTimeout(4500);
       check(await p.evaluate(() => /could not be loaded/.test(document.getElementById("hvBox").textContent) && !!document.getElementById("hvRetry")), "Torrent: broken file shows Retry");
       overrides.delete("/data/home-video.json"); await p.setViewportSize({ width: 1280, height: 900 }); await go("home", 300); await p.reload(); await p.waitForTimeout(800);
