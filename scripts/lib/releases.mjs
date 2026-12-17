@@ -198,12 +198,15 @@ export function parseDrrFilm(html, url = "") {
   };
 }
 
-/** Keep one VOD row per film: whichever provider lists the earliest digital release date.
- * If dates tie, prefer PVOD over SVOD because it is the earlier home-video milestone. */
-export function pickEarliestVod(list) {
+/** Keep the first home-release milestone per film across digital and physical formats.
+ * Dates alone determine the winner; PVOD, SVOD, Digital HD, Blu-ray, 4K and DVD have no fixed priority. */
+export function pickEarliestHomeRelease(vodRows, discRows) {
+  const rows = [
+    ...(vodRows || []).map((x) => ({ ...x, releaseKind: "digital" })),
+    ...(discRows || []).map((x) => ({ ...x, releaseKind: "disc", type: "DISC" })),
+  ];
   const out = [];
-  const rank = (v) => v.type === "PVOD" ? 0 : v.type === "SVOD" ? 1 : 2;
-  for (const x of list || []) {
+  for (const x of rows) {
     if (!x || !x.t || !x.date) continue;
     const prev = out.find((p) => norm(p.t) === norm(x.t) && (!p.y || !x.y || Math.abs(p.y - x.y) <= 1));
     if (!prev) {
@@ -211,12 +214,7 @@ export function pickEarliestVod(list) {
       continue;
     }
     if (!prev.y && x.y) prev.y = x.y;
-    if (x.date < prev.date || (x.date === prev.date && rank(x) < rank(prev))) {
-      Object.assign(prev, x, { y: prev.y || x.y || 0 });
-    } else if (x.date === prev.date && x.source && !prev.source) {
-      prev.source = x.source;
-      prev.u = x.u || prev.u;
-    }
+    if (x.date < prev.date) Object.assign(prev, x, { y: prev.y || x.y || 0 });
   }
   return out.sort((a, b) => a.date.localeCompare(b.date) || a.t.localeCompare(b.t));
 }
