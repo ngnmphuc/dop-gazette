@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Torrent & Home Video (#torrent): builds data/home-video.json from data/releases.json, data/festivals.json,
 // data/watchlist.json, and config/home-video-watchlist.json, enriches with TMDB + OMDb + Wikidata posters,
-// and verifies clean torrent availability (Leak & post-release) plus EN/VI subtitles before public display.
+// and verifies clean torrent availability (PVOD Leak & post-release) plus EN/VI subtitles before public display.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -109,18 +109,18 @@ if (runVerify) {
   });
   await Promise.all(workers);
 
-  // 3. Fill missing posters (and TMDB earliest Digital dates) for qualified films via TMDB first, then Wikidata + Wikipedia
+  // 3. Fill missing posters & cross-check TMDB earliest digital release dates (prevents false Leaks)
   if (tmdbKey || tmdbToken) {
-    const needTmdb = films.filter((f) => !f.img || (f.tor && f.tor.ok && !f.pvod && f.vod && f.vod.date > today)).slice(0, 40);
+    const needTmdb = films.filter((f) => !f.img || isFilmLeak(f, today) || (f.tor && f.tor.ok && !f.pvod && f.vod && f.vod.date > today)).slice(0, 50);
     for (const f of needTmdb) {
       try {
         const res = await enrichFilm(f, cache[f.k] || null, fetchJSON, { tmdbKey, tmdbToken, omdbKey: "", today });
         cache[f.k] = res.entry;
         if (res.entry.img && !f.img) f.img = res.entry.img;
         if (res.entry.imdb && !f.imdb) f.imdb = res.entry.imdb;
-        if (res.entry.vodDate) {
+        if (res.entry.vodDate && (res.entry.vodDate <= today || !f.vod || f.vod.type !== "SVOD")) {
+          if (!f.pvod || res.entry.vodDate < f.pvod) f.pvod = res.entry.vodDate;
           if (!f.vod) f.vod = { date: res.entry.vodDate, type: "PVOD", on: "", u: "" };
-          else if (res.entry.vodDate < f.vod.date) f.pvod = res.entry.vodDate;
         }
       } catch {}
       await new Promise((r) => setTimeout(r, 150));
@@ -131,7 +131,7 @@ if (runVerify) {
   } catch {}
 }
 
-// Recompute leak status for every film against `today` so films that already hit VOD/Blu-ray never stay tagged as Leak
+// Recompute strict PVOD-based leak status for every film against `today`
 for (const f of films) {
   if (typeof f.verified !== "boolean") f.verified = false;
   if (f.tor) {
