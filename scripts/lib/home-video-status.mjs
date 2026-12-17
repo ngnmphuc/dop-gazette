@@ -1,8 +1,11 @@
-// Torrent & Home Video (#torrent): official VOD (digital) and Blu-ray / 4K release dates of notable films,
+// Torrent & Home Video (#torrent): official VOD (digital), Blu-ray / 4K, and recent theatrical releases of notable films,
 // TMDB + OMDb + Wikidata metadata/poster enrichment, and strict IMDb-ID-based (tt...) clean-release (no CAM/TS) + EN/VI subtitle verification.
 
 export const RETAIN_DAYS = 365;
 export const PRE_RELEASE_DAYS = 30;
+export const THEATER_LOOKBACK_DAYS = 60;
+export const THEATER_LEAK_DAYS = 45;
+export const SVOD_EXCLUSIVE_WINDOW_DAYS = 30;
 export const VERIFY_REV = 6;
 export const MIN_YEAR = 2024;
 export const BUDGET_MIN = 40e6, GROSS_MIN = 20e6;
@@ -35,6 +38,7 @@ export const slug = (s) => norm(s).replace(/\s+/g, "-");
 export const keyOf = (t, y) => norm(t) + "|" + (y || "");
 const day = (s) => Date.parse(String(s).slice(0, 10) + "T00:00:00Z");
 const addDays = (iso, n) => new Date(day(iso) + n * 864e5).toISOString().slice(0, 10);
+const dayDiff = (a, b) => Math.round((day(a) - day(b)) / 864e5);
 
 function stripFilmTitle(releaseName, title) {
   const raw = String(releaseName || "");
@@ -149,14 +153,25 @@ export function filmStatus(f, today) {
   return { vod: p || v, disc: d, state: v === "available" || d === "available" || p === "available" ? "available" : v || d ? "upcoming" : "undated" };
 }
 
-/** Strict Leak check: ONLY true when a clean torrent exists strictly BEFORE an explicit PVOD date (and before disc/VOD). Never uses SVOD! */
+/** Strict Leak check:
+ *  1) Clean HD+ torrent strictly before explicit PVOD date; OR
+ *  2) Clean HD+ torrent strictly before an exclusive SVOD date (no prior PVOD and no wide theatrical run > 30d earlier); OR
+ *  3) Clean HD+ torrent for an in-theaters film with no VOD/disc date yet (within 45d of theatrical opening or pre-theatrical). */
 export function isFilmLeak(film, today) {
   if (!film || !film.tor || !film.tor.ok) return false;
   const pv = pvodDateOf(film);
-  if (!pv || pv <= today) return false;
+  if (pv && pv <= today) return false;
   if (film.vod && film.vod.date && film.vod.date <= today) return false;
   if (film.disc && film.disc.date && film.disc.date <= today) return false;
-  return true;
+
+  if (pv && today < pv) return true;
+  if (film.vod && film.vod.date && today < film.vod.date && film.vod.type === "SVOD") {
+    return !film.th || dayDiff(film.vod.date, film.th) <= SVOD_EXCLUSIVE_WINDOW_DAYS;
+  }
+  if (!film.vod && !film.disc && film.th) {
+    return dayDiff(today, film.th) <= THEATER_LEAK_DAYS;
+  }
+  return false;
 }
 
 /** Extract earliest Digital (type 4) and Physical (type 5) release dates from TMDB release_dates payload */
@@ -329,7 +344,7 @@ export function buildFilms({ releases, fest, wl, pins = [], cache = {}, prev = n
   const dopsOf = (names) => (names || []).map((n) => ({ n, s: wi[norm(n)] ? slug(wi[norm(n)]) : "" }));
   const addDops = (f, names) => { for (const d of dopsOf(names)) if (!f.dop.some((x) => norm(x.n) === norm(d.n))) f.dop.push(d); };
 
-  // 1. #releases: streaming / digital and Blu-ray / 4K dates (films from MIN_YEAR; catalogue discs out)
+  // 1. #releases: streaming / digital, Blu-ray / 4K, and recent theatrical films (films from MIN_YEAR; catalogue discs out)
   for (const x of (releases && releases.vod) || []) {
     if (!x.t || !(x.y >= MIN_YEAR)) continue;
     const f = get(x.t, x.y);
@@ -361,9 +376,19 @@ export function buildFilms({ releases, fest, wl, pins = [], cache = {}, prev = n
     if (x.imdbRating && !f._raw.imdbRating) f._raw.imdbRating = x.imdbRating;
     addDops(f, x.dop);
   }
+  const thMin = addDays(today, -THEATER_LOOKBACK_DAYS);
+  const thMax = addDays(today, PRE_RELEASE_DAYS);
   for (const x of (releases && releases.thr) || []) {
-    const f = films.get(keyOf(x.t, x.y));
-    if (f) { if (!f.th) f.th = x.date; if (x.img && !f.img) f.img = x.img; addDops(f, x.dop); }
+    if (!x.t || !(x.y >= MIN_YEAR)) continue;
+    let f = films.get(keyOf(x.t, x.y)) || films.get(keyOf(x.t, x.y - 1)) || films.get(keyOf(x.t, x.y + 1));
+    if (!f) {
+      if (!x.date || x.date < thMin || x.date > thMax) continue;
+      f = get(x.t, x.y);
+    }
+    if (x.date && (!f.th || x.date < f.th)) f.th = x.date;
+    if (x.img && !f.img) f.img = x.img;
+    if (x.imdb && !f.imdb) f.imdb = x.imdb;
+    addDops(f, x.dop);
   }
 
   // 2. Festival supplement: line-up films with a streaming date not in the calendar
@@ -452,6 +477,7 @@ export function retain(list, prev, today) {
       ...f,
       addedAt: (p && p.addedAt) || today,
       ...(earliestPvod ? { pvod: earliestPvod } : {}),
+      ...(p && p.th && !f.th ? { th: p.th } : {}),
       ...(sameRev && p && p.imdb && !f.imdb ? { imdb: p.imdb } : {}),
       ...(p && p.img && !f.img ? { img: p.img } : {}),
       ...(p && p.sig && !f.sig ? { sig: p.sig } : {}),
@@ -465,9 +491,17 @@ export function retain(list, prev, today) {
   const have = new Set(out.map((f) => f.k));
   for (const p of prevBy.values()) {
     if (have.has(p.k)) continue;
-    const last = [p.pvod, p.vod && p.vod.date, p.disc && p.disc.date, p.addedAt].filter(Boolean).sort().pop();
     if (p.cats && p.cats.includes("pinned")) { out.push({ ...p, kept: 1 }); continue; }
-    if (last && addDays(last, RETAIN_DAYS) >= today) out.push({ ...p, kept: 1 });
+    const homeLast = [p.pvod, p.vod && p.vod.date, p.disc && p.disc.date].filter(Boolean).sort().pop();
+    if (homeLast) {
+      if (addDays(homeLast, RETAIN_DAYS) >= today) out.push({ ...p, kept: 1 });
+    } else if (p.th && p.tor && p.tor.ok) {
+      if (addDays(p.th, RETAIN_DAYS) >= today) out.push({ ...p, kept: 1 });
+    } else if (p.th) {
+      if (addDays(p.th, THEATER_LOOKBACK_DAYS) >= today) out.push({ ...p, kept: 1 });
+    } else if (p.addedAt && addDays(p.addedAt, RETAIN_DAYS) >= today) {
+      out.push({ ...p, kept: 1 });
+    }
   }
   return out;
 }
@@ -576,16 +610,11 @@ export async function resolveImdbId(film, fetchJSON) {
   return "";
 }
 
-/** Check whether a film is inside the pre-PVOD (-30d) to post-release (+365d) window and due for verification */
+/** Check EVERY film in the Torrent catalog: unverified films re-check daily; verified films re-check every 3d until BluRay + EN + VI, then 14d */
 export function isDueVerify(f, today, force = false) {
-  const dates = [f.pvod, f.vod && f.vod.date, f.disc && f.disc.date].filter(Boolean);
-  if (dates.length) {
-    const inWindow = dates.some((d) => addDays(d, -PRE_RELEASE_DAYS) <= today && addDays(d, RETAIN_DAYS) >= today);
-    if (!inWindow) return false;
-  }
   if (force || !f.verAt || f.verRev !== VERIFY_REV) return true;
-  if (!f.verified) return f.verAt < today;
-  const upgradeNeeded = (f.tor && f.tor.tier !== "bluray") || !(f.sub && f.sub.vi);
+  if (!f.tor || !f.tor.ok) return f.verAt < today;
+  const upgradeNeeded = f.tor.tier !== "bluray" || !(f.sub && f.sub.en && f.sub.vi);
   const intervalDays = upgradeNeeded ? 3 : 14;
   return Date.parse(f.verAt) <= Date.parse(today) - intervalDays * 864e5;
 }
@@ -727,7 +756,7 @@ export async function verifySubtitles(film, fetchJSON, auth = {}) {
   return { en, vi, src: [...src] };
 }
 
-/** Resolve exact movie IMDb ID if missing, then verify clean HD+ torrent & EN/VI subtitles strictly by that IMDb ID */
+/** Resolve exact movie IMDb ID if missing, verify clean HD+ torrent (visibility gate) and EN/VI subtitle badges independently */
 export async function verifyFilm(film, fetchJSON, { today, osKey = "", subdlKey = "", wyzieKey = "" }) {
   if (!film.imdb || !/^tt\d+$/.test(film.imdb)) {
     const resolved = await resolveImdbId(film, fetchJSON);
@@ -761,7 +790,7 @@ export async function verifyFilm(film, fetchJSON, { today, osKey = "", subdlKey 
     vi: viOk,
     src: [...new Set([...(prevSub.src || []), ...(subRes.src || [])])],
   };
-  film.verified = Boolean(torOk && (enOk || viOk));
+  film.verified = torOk;
   film.verAt = today;
   film.verRev = VERIFY_REV;
   return film;
