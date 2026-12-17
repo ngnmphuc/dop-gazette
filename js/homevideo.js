@@ -1,6 +1,6 @@
 /* ---------- Torrent (#torrent) ----------
    Time-grouped 1-year list of notable films from data/home-video.json. Public visitors only see films verified
-   to have a clean HD+ torrent release (Leak before PVOD / exclusive SVOD / early theatrical, or post-release);
+   to have a clean HD+ torrent release (Leak before PVOD / verified-exclusive SVOD / early theatrical, or post-release);
    EN/VI subtitle badges appear on the card only when confirmed, while the 7 subtitle search links stay available
    for manual lookup. ?admin=1 toggles unverified pending candidates. */
 import { $, G, dm, esc, getJSON, safeUrl, when } from "./state.js";
@@ -26,7 +26,7 @@ function pvodDate(f){
   return d.sort()[0]||"";
 }
 function dayDiff(a,b){return Math.round((Date.parse(a+"T00:00:00Z")-Date.parse(b+"T00:00:00Z"))/86400000)}
-// Strict Leak check: Pre-PVOD, exclusive SVOD (no prior PVOD & no wide theatrical run > 30d earlier), or early theatrical (<= 45d)
+// Strict Leak check: Pre-PVOD, positively confirmed exclusive SVOD (never assume !th means exclusive), or early theatrical (<= 45d)
 function isLeak(f,today){
   if(!f||!f.tor||!f.tor.ok)return false;
   var pv=pvodDate(f);
@@ -34,8 +34,17 @@ function isLeak(f,today){
   if(f.vod&&f.vod.date&&f.vod.date<=today)return false;
   if(f.disc&&f.disc.date&&f.disc.date<=today)return false;
   if(pv&&today<pv)return true;
-  if(f.vod&&f.vod.date&&today<f.vod.date&&f.vod.type==="SVOD")return!f.th||dayDiff(f.vod.date,f.th)<=30;
-  if(!f.vod&&!f.disc&&f.th)return dayDiff(today,f.th)<=45;
+  if(f.vod&&f.vod.date&&today<f.vod.date&&f.vod.type==="SVOD"){
+    if(f.firstRel&&dayDiff(f.vod.date,f.firstRel)>30)return false;
+    if(f.th&&dayDiff(f.vod.date,f.th)>30)return false;
+    if(f.svodExcl===true)return true;
+    var ref=f.th||f.firstRel||"";
+    return!!(ref&&dayDiff(f.vod.date,ref)<=30);
+  }
+  if(!f.vod&&!f.disc&&f.th){
+    if(f.firstRel&&dayDiff(today,f.firstRel)>45)return false;
+    return dayDiff(today,f.th)<=45;
+  }
   return false;
 }
 function loadHV(done){
