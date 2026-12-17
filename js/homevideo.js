@@ -1,7 +1,7 @@
 /* ---------- Torrent (#torrent) ----------
    Time-grouped 1-year list of notable films from data/home-video.json. Public visitors only see films verified
-   to have both a clean torrent release (Leak before VOD & Blu-ray, or post-release) and English or Vietnamese
-   subtitles; ?admin=1 adds a toggle to inspect pending candidates. */
+   to have both a clean torrent release (strict PVOD Leak before PVOD & Blu-ray, or post-release) and English or
+   Vietnamese subtitles; ?admin=1 adds a toggle to inspect pending candidates. */
 import { $, G, dm, esc, getJSON, safeUrl, when } from "./state.js";
 import { HOME_VIDEO_CONFIG, TORRENT_LINKS, SUBTITLE_LINKS, fillLink } from "./homevideoconfig.js";
 
@@ -16,13 +16,21 @@ function isReady(f,d){
   if(d&&d.src&&d.src.verify&&d.src.verify.enabled)return false;
   return true;
 }
+function pvodDate(f){
+  if(!f)return"";
+  var d=[];
+  if(f.pvod)d.push(f.pvod);
+  if(f.vod&&f.vod.date&&f.vod.type==="PVOD")d.push(f.vod.date);
+  return d.sort()[0]||"";
+}
+// Strict PVOD milestone: only Leak if clean torrent exists strictly before explicit PVOD date (never SVOD)
 function isLeak(f,today){
   if(!f||!f.tor||!f.tor.ok)return false;
-  var vd=[f.vod&&f.vod.date,f.pvod].filter(Boolean).sort()[0]||"";
-  var dd=f.disc&&f.disc.date||"";
-  if(dd&&dd<=today)return false;
-  if(vd)return today<vd;
-  return false;
+  var pv=pvodDate(f);
+  if(!pv||pv<=today)return false;
+  if(f.vod&&f.vod.date&&f.vod.date<=today)return false;
+  if(f.disc&&f.disc.date&&f.disc.date<=today)return false;
+  return true;
 }
 function loadHV(done){
   if(done)HV.wait.push(done);
@@ -31,8 +39,12 @@ function loadHV(done){
   getJSON(HOME_VIDEO_CONFIG.dataUrl).then(function(v){if(!v||!Array.isArray(v.films))throw new Error("bad");HV.data=v},function(){HV.err=true}).then(function(){HV.loading=false;flush()});
 }
 function flush(){var w=HV.wait;HV.wait=[];w.forEach(function(f){try{f()}catch(e){}})}
-function availDate(f,today){return[f.vod&&f.vod.date,f.disc&&f.disc.date,f.pvod].filter(function(d){return d&&d<=today}).sort()[0]||""}
-function nextDate(f,today){return[f.vod,f.disc].filter(function(r){return r&&r.date&&r.date>today}).map(function(r){return r.date}).sort()[0]||""}
+function availDate(f,today){
+  var pv=pvodDate(f);
+  if(pv&&pv<=today)return pv;
+  return[f.vod&&f.vod.date,f.disc&&f.disc.date].filter(function(d){return d&&d<=today}).sort()[0]||"";
+}
+function nextDate(f,today){return[f.pvod,f.vod&&f.vod.date,f.disc&&f.disc.date].filter(function(d){return d&&d>today}).sort()[0]||""}
 function dropDate(f,today,d){
   var a=availDate(f,today);
   if(a)return a;
@@ -54,6 +66,7 @@ var TYPE={SVOD:"Streaming",PVOD:"Digital"};
 function pills(f,today,d){
   var out=[];
   if(f.vod&&f.vod.date){var v=f.vod.date<=today;out.push('<span class="hv-p'+(v?" on":"")+'">VOD · '+(v?"Out "+esc(fmtDate(f.vod.date)):esc(fmtDate(f.vod.date)))+(f.vod.type?" · "+esc(TYPE[f.vod.type]||f.vod.type):"")+(f.vod.on?" · "+esc(f.vod.on):"")+"</span>")}
+  if(f.pvod&&(!f.vod||f.pvod!==f.vod.date)){var pv=f.pvod<=today;out.push('<span class="hv-p'+(pv?" on":"")+'">PVOD · '+(pv?"Out "+esc(fmtDate(f.pvod)):esc(fmtDate(f.pvod)))+"</span>")}
   if(f.disc&&f.disc.date){var dc=f.disc.date<=today;out.push('<span class="hv-p'+(dc?" on":"")+'">'+esc((f.disc.fmt&&f.disc.fmt.length?f.disc.fmt.join(" / "):"Blu-ray"))+" · "+(dc?"Out "+esc(fmtDate(f.disc.date)):esc(fmtDate(f.disc.date)))+(f.disc.studio?" · "+esc(f.disc.studio):"")+"</span>")}
   if(f.tor&&f.tor.ok){
     if(isLeak(f,today))out.push('<span class="hv-p on">Leak</span>');
@@ -148,7 +161,7 @@ function renderHomeVideo(){
     return'<h3 class="dayh">'+esc(g.t)+' <span class="n">'+g.items.length+'</span></h3><ul class="hv-list">'+g.items.map(function(x){return card(x,today,d)}).join("")+"</ul>";
   }).join("");
   box.innerHTML='<div class="hv-tools"><label class="vh" for="hvCat">Category</label><select id="hvCat">'+OPTS.map(function(o){return'<option value="'+esc(o[0])+'"'+(o[0]===cat?" selected":"")+">"+esc(o[1])+"</option>"}).join("")+'</select><label class="vh" for="hvQ">Search torrent</label><input id="hvQ" type="search" placeholder="Title, original title, director, DoP, festival…" value="'+esc(G.hvQ||"")+'" autocomplete="off">'+(admin?'<button type="button" class="linkbtn" id="hvPending">'+(showPending?"Show verified":"Pending ("+pendingN+")")+"</button>":"")+"</div>"
-    +'<p class="rl-src">Auto-verified clean release &amp; EN/VI subtitles around VOD / Blu-ray dates'+(d.updatedAt?" · updated "+esc(when(d.updatedAt)):"")+"</p>"
+    +'<p class="rl-src">Auto-verified clean release &amp; EN/VI subtitles around PVOD / Blu-ray dates'+(d.updatedAt?" · updated "+esc(when(d.updatedAt)):"")+"</p>"
     +(body||'<p class="empty">No verified release with EN/VI subtitles here'+(cat||q?" with these filters":"")+".</p>")
     +(L.length>lim?'<button type="button" class="more" id="hvAll">Show all ('+L.length+")</button>":"");
   var sub=$("hvSub");if(sub)sub.textContent="";
