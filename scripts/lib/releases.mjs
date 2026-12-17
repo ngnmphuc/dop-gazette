@@ -198,6 +198,24 @@ export function parseDrrFilm(html, url = "") {
   };
 }
 
+/** Keep one VOD row per film: whichever provider lists the earliest digital release date.
+ * If dates tie, prefer PVOD over SVOD because it is the earlier home-video milestone. */
+export function pickEarliestVod(list) {
+  const byFilm = new Map();
+  for (const x of list || []) {
+    if (!x || !x.t || !x.date) continue;
+    const key = norm(x.t) + "|" + (x.y || "");
+    const prev = byFilm.get(key);
+    const rank = (v) => v.type === "PVOD" ? 0 : v.type === "SVOD" ? 1 : 2;
+    if (!prev || x.date < prev.date || (x.date === prev.date && rank(x) < rank(prev))) {
+      byFilm.set(key, { ...x });
+    } else if (x.date === prev.date && x.source && !prev.source) {
+      prev.source = x.source;
+    }
+  }
+  return [...byFilm.values()].sort((a, b) => a.date.localeCompare(b.date) || a.t.localeCompare(b.t));
+}
+
 /** One entry per film and date: "Nashville 4K" and "Nashville" on the same day → formats 4K + Blu-ray. */
 export function groupDiscs(list) {
   const by = new Map();
