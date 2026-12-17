@@ -18,6 +18,7 @@ import {
   groupDiscs,
   parseDrrMonth,
   parseDrrFilm,
+  pickEarliestVod,
 } from "./lib/releases.mjs";
 
 const argv = process.argv.slice(2);
@@ -323,7 +324,7 @@ const mergeRows = (a, b, isDisc = false) => {
   return list.sort((x, y) => x.date.localeCompare(y.date) || x.t.localeCompare(y.t));
 };
 
-const finalVod = mergeRows(vod || prev?.vod, drrVod || prev?.drrVod, false);
+const finalVod = pickEarliestVod(mergeRows(vod || prev?.vod, drrVod || prev?.drrVod, false));
 const finalDisc = mergeRows(disc || prev?.disc, drrDisc || prev?.drrDisc, true);
 const keepDop = (L) => L && L.map((x) => { const c = cache.dop[dkey(x)]; return c && c.d.length && !x.dop ? { ...x, dop: c.d } : x; });
 
