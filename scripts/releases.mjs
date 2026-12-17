@@ -18,6 +18,8 @@ import {
   groupDiscs,
   parseDrrMonth,
   parseDrrFilm,
+  pickEarliestDigitalRelease,
+  pickEarliestHomeRelease,
 } from "./lib/releases.mjs";
 
 const argv = process.argv.slice(2);
@@ -108,15 +110,17 @@ try {
     .sort((a, b) => a.date.localeCompare(b.date) || a.t.localeCompare(b.t));
   vod = listed.filter((x) => inWindow(x.date)).map((x) => {
     const { c, ty } = base(x);
-    const type = c.svod === x.date ? "SVOD" : c.pvod === x.date ? "PVOD" : "";
+    const earlyPvod = c.svod === x.date && c.pvod && c.pvod < x.date;
+    const date = earlyPvod ? c.pvod : x.date;
+    const type = earlyPvod ? "PVOD" : c.svod === x.date ? "SVOD" : c.pvod === x.date ? "PVOD" : "";
     return {
-      date: x.date,
+      date,
       t: c.t || x.title || ty.title,
       y: ty.year,
       type,
       on: type === "SVOD" ? c.on : "",
       th: c.th || "",
-      ...(c.pvod && c.pvod !== x.date ? { pvod: c.pvod } : {}),
+      ...(c.pvod && c.pvod !== date ? { pvod: c.pvod } : {}),
       u: WTS + "/" + x.slug + "/",
       img: x.img,
     };
@@ -303,6 +307,7 @@ let dopErr = 0;
   for (const k of Object.keys(cache.dop)) if (!seenK.has(k)) delete cache.dop[k];
 }
 const withDop = (L) => L && L.map((x) => { const c = cache.dop[dkey(x)]; return c && c.d.length ? { ...x, dop: c.d } : x; });
+const keepDop = (L) => L && L.map((x) => { const c = cache.dop[dkey(x)]; return c && c.d.length && !x.dop ? { ...x, dop: c.d } : x; });
 vod = withDop(vod); disc = withDop(disc); thr = withDop(thr); drrVod = withDop(drrVod); drrDisc = withDop(drrDisc);
 
 const mergeRows = (a, b, isDisc = false) => {
@@ -337,15 +342,16 @@ const mergeRows = (a, b, isDisc = false) => {
   return list.sort((x, y) => x.date.localeCompare(y.date) || x.t.localeCompare(y.t));
 };
 
-const finalVod = mergeRows(vod || prev?.vod, drrVod || prev?.drrVod, false);
-const finalDisc = mergeRows(disc || prev?.disc, drrDisc || prev?.drrDisc, true);
-const keepDop = (L) => L && L.map((x) => { const c = cache.dop[dkey(x)]; return c && c.d.length && !x.dop ? { ...x, dop: c.d } : x; });
+const mergedVod = mergeRows(vod || prev?.vod, drrVod || prev?.drrVod, false);
+const finalVod = keepDop(pickEarliestDigitalRelease(mergedVod));
+const finalDisc = keepDop(mergeRows(disc || prev?.disc, drrDisc || prev?.drrDisc, true));
+const firstHome = keepDop(pickEarliestHomeRelease(finalVod || [], finalDisc || []));
 
 const out = {
   v: V, updatedAt: new Date(NOW).toISOString(), today,
   src: { wts: { ok: !!vod, n: (vod || prev?.vod || []).length }, bluray: { ok: !!disc, n: (disc || prev?.disc || []).length }, dvdsreleasedates: { ok: !!(drrVod || drrDisc), vod: (drrVod || prev?.drrVod || []).length, disc: (drrDisc || prev?.drrDisc || []).length } },
-  thr: thr || keepDop(prev?.thr) || [], vod: finalVod || [], disc: finalDisc || [], drrVod: drrVod || prev?.drrVod || [], drrDisc: drrDisc || prev?.drrDisc || [],
+  thr: thr || keepDop(prev?.thr) || [], vod: finalVod || [], disc: finalDisc || [], firstHome: firstHome || [], drrVod: drrVod || prev?.drrVod || [], drrDisc: drrDisc || prev?.drrDisc || [],
 };
 fs.writeFileSync(OUT, JSON.stringify(out));
 fs.writeFileSync(CACHE, JSON.stringify(cache));
-console.log(`Releases: ${out.thr.length} theatrical, ${out.vod.length} streaming${vod ? "" : " (kept)"}, ${out.disc.length} discs${disc ? "" : " (kept)"}, drr=${out.src.dvdsreleasedates.vod}v/${out.src.dvdsreleasedates.disc}d${errs.length ? "; " + errs.length + " errors: " + errs.slice(0, 3).join("; ") : ""}`);
+console.log(`Releases: ${out.thr.length} theatrical, ${out.vod.length} streaming${vod ? "" : " (kept)"}, ${out.disc.length} discs${disc ? "" : " (kept)"}, ${out.firstHome.length} first-home, drr=${out.src.dvdsreleasedates.vod}v/${out.src.dvdsreleasedates.disc}d${errs.length ? "; " + errs.length + " errors: " + errs.slice(0, 3).join("; ") : ""}`);
