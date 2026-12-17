@@ -240,7 +240,7 @@ export function pickEarliestHomeRelease(vodRows, discRows) {
   const out = [];
   for (const x of rows) {
     if (!x || !x.t || !x.date) continue;
-    const prev = out.find((p) => norm(p.t) === norm(x.t) && (!p.y || !x.y || Math.abs(p.y - x.y) <= 1));
+    const prev = out.find((p) => homeTitleKey(p.t) === homeTitleKey(x.t) && (!p.y || !x.y || Math.abs(p.y - x.y) <= 1));
     if (!prev) {
       out.push({ ...x });
       continue;
