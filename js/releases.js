@@ -36,6 +36,12 @@ function dopHTML(x,wi){
   var seen={},ws=wlDops(x,wi).filter(function(w){if(seen[w.s])return false;seen[w.s]=1;return true});
   return ws.length?'<span class="rl-dop">DoP '+ws.map(function(w){return'<a class="rl-w" href="#dop-'+esc(w.s)+'">'+esc(w.n)+"</a>"}).join(", ")+"</span>":"";
 }
+function sourceHTML(x){
+  var u=safeUrl(x.u),host="";
+  if(u){try{host=new URL(u).hostname.toLowerCase()}catch(e){}}
+  var name=x.source==="dvdsreleasedates"||host.indexOf("dvdsreleasedates.com")>-1?"DVDsReleaseDates":host.indexOf("whentostream.com")>-1?"When To Stream":host.indexOf("blu-ray.com")>-1?"Blu-ray.com":"";
+  return name&&u?'<a class="rl-source" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">Source: '+esc(name)+'</a>':"";
+}
 var TYPE={SVOD:"Streaming",PVOD:"Digital (rent/buy)"};
 var dayKey=function(d){return new Date(d+"T12:00:00Z")};
 function dayHead(d,today){
@@ -46,7 +52,7 @@ function dayHead(d,today){
 function vodRow(x,fi,wi){
   var e=fi[norm(x.t)],u=safeUrl(x.u);
   var label=x.type==="SVOD"?"Streaming"+(x.on?" · "+x.on:""):TYPE[x.type]||"Streaming";
-  return'<li class="rl-row"><div class="rl-t">'+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(x.t)+"</a>":esc(x.t))+(x.y?' <span class="rl-y">'+esc(String(x.y))+"</span>":"")+'</div><div class="rl-m"><span class="rl-k'+(x.type==="PVOD"?" pv":"")+'">'+esc(label)+"</span>"+(x.th?'<span class="na">In theaters '+esc(dm(dayKey(x.th)))+"</span>":"")+dopHTML(x,wi)+(e?'<a class="rl-f" href="#festival-'+esc(e.id)+'">'+esc(e.short||e.name)+"</a>":"")+"</div></li>";
+  return'<li class="rl-row"><div class="rl-t">'+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(x.t)+"</a>":esc(x.t))+(x.y?' <span class="rl-y">'+esc(String(x.y))+"</span>":"")+'</div><div class="rl-m"><span class="rl-k'+(x.type==="PVOD"?" pv":"")+'">'+esc(label)+"</span>"+(x.th?'<span class="na">In theaters '+esc(dm(dayKey(x.th)))+"</span>":"")+sourceHTML(x)+dopHTML(x,wi)+(e?'<a class="rl-f" href="#festival-'+esc(e.id)+'">'+esc(e.short||e.name)+"</a>":"")+"</div></li>";
 }
 function thrRow(x,fi,wi){
   var e=fi[norm(x.t)],u=safeUrl(x.u);
@@ -96,7 +102,7 @@ function renderReleases(){
     var rows=by[k].slice(0,Math.max(0,lim-shown));shown+=rows.length;
     html+='<h3 class="dayh">'+esc(dayHead(k,today))+'</h3><ul class="rl-list">'+rows.map(row).join("")+"</ul>";
   });
-  var src=tab==="thr"?'US theatrical dates from <a href="https://whentostream.com/" target="_blank" rel="noopener noreferrer">When To Stream</a>':tab==="dop"?'Films shot by cinematographers on the <a href="#watchlist">Watchlist</a> (cinematographers from Wikidata and the festival line-ups)':tab==="vod"?'US streaming dates from <a href="https://whentostream.com/" target="_blank" rel="noopener noreferrer">When To Stream</a>':'US disc dates from the <a href="https://www.blu-ray.com/movies/releasedates.php" target="_blank" rel="noopener noreferrer">Blu-ray.com release calendar</a>';
+  var src=tab==="thr"?'US theatrical dates from <a href="https://whentostream.com/" target="_blank" rel="noopener noreferrer">When To Stream</a>':tab==="dop"?'Films shot by cinematographers on the <a href="#watchlist">Watchlist</a> (cinematographers from Wikidata and the festival line-ups)':tab==="vod"?'Earliest listed US digital date per film from <a href="https://whentostream.com/" target="_blank" rel="noopener noreferrer">When To Stream</a> and <a href="https://www.dvdsreleasedates.com/" target="_blank" rel="noopener noreferrer">DVDsReleaseDates</a> (PVOD can precede subscription streaming)':'US disc dates from <a href="https://www.blu-ray.com/movies/releasedates.php" target="_blank" rel="noopener noreferrer">Blu-ray.com</a> and <a href="https://www.dvdsreleasedates.com/" target="_blank" rel="noopener noreferrer">DVDsReleaseDates</a>';
   var sk=tab==="vod"||tab==="thr"?"wts":tab==="disc"?"bluray":"",stale=sk&&d.src&&d.src[sk]&&d.src[sk].ok===false;
   box.innerHTML=tabBar(tab,{thr:thrL.filter(function(x){return x.date>=today}).length,vod:d.vod.filter(function(x){return x.date>=today}).length,disc:d.disc.filter(function(x){return x.date>=today}).length,dop:dopAll.filter(function(x){return x.date>=today}).length})
     +'<div class="chips rl-fil" role="group" aria-label="Filter">'+FIL.map(function(z){var n=counts(z[0]);return n||z[0]==="all"||z[0]===f?'<button type="button" class="chip" data-relf="'+z[0]+'" aria-pressed="'+(f===z[0])+'">'+esc(z[1])+'<span class="n">'+n+"</span></button>":""}).join("")+"</div>"
