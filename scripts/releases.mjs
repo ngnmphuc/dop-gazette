@@ -18,8 +18,6 @@ import {
   groupDiscs,
   parseDrrMonth,
   parseDrrFilm,
-  pickEarliestDigitalRelease,
-  pickEarliestHomeRelease,
 } from "./lib/releases.mjs";
 
 const argv = process.argv.slice(2);
@@ -32,10 +30,11 @@ const BROWSER_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, l
 const WTS = process.env.RELEASES_WTS || "https://whentostream.com";
 const BR = process.env.RELEASES_BLURAY || "https://www.blu-ray.com";
 const DRR = process.env.RELEASES_DRR || "https://www.dvdsreleasedates.com";
-const DAY = 86400000, STALE_H = 12, DETAIL_MAX = 60, DETAIL_AGE = 5 * DAY;
+const DAY = 86400000, STALE_H = 12, DETAIL_MAX = 120, DETAIL_AGE = 5 * DAY;
 const rd = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return d; } };
 const prev = rd(OUT, null);
-const V = 6;
+const V = 5;
+const WTS_REV = 2;
 const drrFailedPrev = prev?.src?.dvdsreleasedates?.ok === false;
 const staleLimitMs = (drrFailedPrev ? 1 : STALE_H) * 3600000;
 if (argv.includes("--if-stale") && prev && prev.v === V && NOW - Date.parse(prev.updatedAt || 0) < staleLimitMs) {
@@ -87,13 +86,13 @@ try {
   let n = 0;
   for (const x of listed.concat(inTh).filter((x) => inWindow(x.date))) {
     const c = cache.wts[x.slug];
-    if (c && NOW - Date.parse(c.at) < DETAIL_AGE) continue;
+    if (c && c.rev === WTS_REV && NOW - Date.parse(c.at) < DETAIL_AGE) continue;
     if (n++ >= DETAIL_MAX) break;
     try {
       const j = await get(WTS + "/wp-json/wp/v2/pages?" + new URLSearchParams({ slug: x.slug, _fields: "title,content" }), true);
       const pg = Array.isArray(j) ? j[0] : null;
       const d = pg ? parseWts(pg.content?.rendered || "") : {};
-      cache.wts[x.slug] = { at: new Date(NOW).toISOString(), t: pg ? decodeEntities(pg.title?.rendered || "").trim() : "", th: d.th || "", pvod: d.pvod || "", svod: d.svod || "", on: d.svodOn || "" };
+      cache.wts[x.slug] = { rev: WTS_REV, at: new Date(NOW).toISOString(), t: pg ? decodeEntities(pg.title?.rendered || "").trim() : "", th: d.th || "", pvod: d.pvod || "", svod: d.svod || "", on: d.svodOn || "" };
     } catch (e) { errs.push("wts " + x.slug + ": " + e.message); }
     await sleep(300);
   }
@@ -332,21 +331,20 @@ const mergeRows = (a, b, isDisc = false) => {
       if (!p.imdb && x.imdb) p.imdb = x.imdb;
       if (!p.imdbRating && x.imdbRating) p.imdbRating = x.imdbRating;
       if ((!p.dop || !p.dop.length) && x.dop && x.dop.length) p.dop = x.dop;
-      // Keep the URL from the selected calendar row as the authoritative source attribution.
+      if (!p.source && x.source) p.source = x.source;
     }
   }
   return list.sort((x, y) => x.date.localeCompare(y.date) || x.t.localeCompare(y.t));
 };
 
-const finalVod = pickEarliestDigitalRelease(mergeRows(vod || prev?.vod, drrVod || prev?.drrVod, false));
+const finalVod = mergeRows(vod || prev?.vod, drrVod || prev?.drrVod, false);
 const finalDisc = mergeRows(disc || prev?.disc, drrDisc || prev?.drrDisc, true);
-const firstHome = pickEarliestHomeRelease(finalVod, finalDisc);
 const keepDop = (L) => L && L.map((x) => { const c = cache.dop[dkey(x)]; return c && c.d.length && !x.dop ? { ...x, dop: c.d } : x; });
 
 const out = {
   v: V, updatedAt: new Date(NOW).toISOString(), today,
   src: { wts: { ok: !!vod, n: (vod || prev?.vod || []).length }, bluray: { ok: !!disc, n: (disc || prev?.disc || []).length }, dvdsreleasedates: { ok: !!(drrVod || drrDisc), vod: (drrVod || prev?.drrVod || []).length, disc: (drrDisc || prev?.drrDisc || []).length } },
-  thr: thr || keepDop(prev?.thr) || [], vod: finalVod || [], disc: finalDisc || [], firstHome, drrVod: drrVod || prev?.drrVod || [], drrDisc: drrDisc || prev?.drrDisc || [],
+  thr: thr || keepDop(prev?.thr) || [], vod: finalVod || [], disc: finalDisc || [], drrVod: drrVod || prev?.drrVod || [], drrDisc: drrDisc || prev?.drrDisc || [],
 };
 fs.writeFileSync(OUT, JSON.stringify(out));
 fs.writeFileSync(CACHE, JSON.stringify(cache));
