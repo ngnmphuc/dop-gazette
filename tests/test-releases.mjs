@@ -8,7 +8,7 @@ import path from "node:path";
 import http from "node:http";
 import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { parseWtsMonth, parseBluray, groupDiscs, titleFromSlug, parseDrrMonth, parseDrrFilm } from "../scripts/lib/releases.mjs";
+import { parseWtsMonth, parseBluray, groupDiscs, titleFromSlug, parseDrrMonth, parseDrrFilm, pickEarliestDigitalRelease, pickEarliestHomeRelease } from "../scripts/lib/releases.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const fails = [];
@@ -21,6 +21,7 @@ const FILM = {
   "la-bola-negra-2026": { t: "La Bola Negra (2026)", c: "Director : Javier Calvo Cast : x PVOD Release Date : N/A SVOD Release Date : December 2, 2026 (Netflix)" },
   "avengers-doomsday-2026": { t: "Avengers: Doomsday (2026)", c: "Theater Date : December 18, 2026 PVOD Release Date : N/A" },
   "by-any-means-2026": { t: "By Any Means", c: "Theater Date : October 3, 2026 PVOD Release Date : December 2, 2026 SVOD Release Date : N/A" },
+  "hamnet-2025": { t: "Hamnet (2025)", c: "PVOD Release Date : December 4, 2026 SVOD Release Date : December 9, 2026 (Netflix)" },
 };
 const mv = (i, o) => `movies[${i}] = {id: ${o.id}, casing: '${o.casing || ""}', artworkurl: '', title_sort: '', title: '${o.title}', edition: '${o.edition || ""}', extended: '', title_keywords: '${o.kw}', studio: '${o.studio}', year: '${o.year}', yearend: '${o.year}', releasedate: '${o.date}', popularity: ${i}, width: 156, height: 198};`;
 const CAL = "<script>function init() { " + [
@@ -38,6 +39,33 @@ const DRR_FILM = '<h1>Sample Film (2026)</h1><h2>Sample Film DVD and Blu-ray rel
 const drrList = parseDrrMonth(DRR_MONTH), drrDetail = parseDrrFilm(DRR_FILM, 'https://www.dvdsreleasedates.com/movies/1234/sample-film');
 check(drrList.length === 1 && drrList[0].date === '2026-12-15', 'DVDsReleaseDates monthly calendar parser');
 check(drrDetail.t === 'Sample Film' && drrDetail.y === 2026 && drrDetail.vod === '2026-10-20' && drrDetail.disc === '2026-12-15' && drrDetail.fmt.includes('4K'), 'DVDsReleaseDates detail parser');
+const earliest = pickEarliestHomeRelease([
+  { t: "Example Film", y: 2026, date: "2026-12-20", type: "SVOD", u: "https://whentostream.com/example/" },
+  { t: "Example Film", y: 2026, date: "2026-12-12", type: "PVOD", source: "dvdsreleasedates", u: "https://www.dvdsreleasedates.com/movies/1/example" },
+  { t: "Streaming First", y: 2026, date: "2026-12-08", type: "SVOD", u: "https://whentostream.com/streaming-first/" },
+  { t: "Streaming First", y: 2026, date: "2026-12-12", type: "PVOD", u: "https://www.dvdsreleasedates.com/movies/2/streaming-first" },
+], [
+  { t: "Example Film", y: 2026, date: "2026-12-10", fmt: ["4K", "Blu-ray"], source: "dvdsreleasedates", u: "https://www.dvdsreleasedates.com/movies/1/example" },
+  { t: "Streaming First", y: 2026, date: "2026-12-15", fmt: ["Blu-ray"], source: "bluray", u: "https://www.blu-ray.com/movies/streaming-first/2/" },
+  { t: "Disc First", y: 2026, date: "2026-12-14", fmt: ["Blu-ray"], source: "bluray", u: "https://www.blu-ray.com/movies/disc-first/3/" },
+]);
+check(earliest.length === 3
+  && earliest.find((x) => x.t === "Example Film").date === "2026-12-10"
+  && earliest.find((x) => x.t === "Example Film").releaseKind === "disc"
+  && earliest.find((x) => x.t === "Streaming First").date === "2026-12-08"
+  && earliest.find((x) => x.t === "Streaming First").type === "SVOD"
+  && earliest.find((x) => x.t === "Disc First").releaseKind === "disc",
+"first home release chooses the earliest recorded digital or physical date without preferring PVOD");
+
+const tiedDigital = pickEarliestDigitalRelease([
+  { t: "Same Day", y: 2026, date: "2026-12-12", type: "SVOD" },
+  { t: "Same Day", y: 2026, date: "2026-12-12", type: "PVOD" },
+]);
+check(tiedDigital.length === 1 && tiedDigital[0].type === "SVOD", "equal dates do not receive an artificial PVOD preference");
+const explicitPvod = pickEarliestDigitalRelease([
+  { t: "PVOD Listed Early", y: 2026, date: "2026-12-20", type: "SVOD", pvod: "2026-12-10", u: "https://whentostream.com/pvod-listed-early/" },
+]);
+check(explicitPvod.length === 1 && explicitPvod[0].date === "2026-12-10" && explicitPvod[0].type === "PVOD", "an explicit earlier PVOD date is compared against the monthly SVOD date");
 const L = parseWtsMonth(MONTH);
 check(L.length === 3 && L[0].date === "2026-12-02" && L[0].slug === "la-bola-negra-2026" && L[0].title === "La Bola Negra" && L[2].date === "2026-12-09" && /^https:\/\/i0\.wp\.com\//.test(L[0].img), `monthly page: dates, film links and titles (${L.map((x) => x.date + " " + x.slug).join(", ")})`);
 check(titleFromSlug("la-bola-negra-2026").title === "La Bola Negra" && titleFromSlug("la-bola-negra-2026").year === 2026, "a title from a page slug");
@@ -65,6 +93,13 @@ const server = http.createServer((req, res) => {
     const buf = Buffer.from([...body].map((ch) => (ch === "\u2019" ? 0x92 : ch.charCodeAt(0) & 0xff)));
     res.writeHead(200, { "content-type": "text/html; charset=ISO-8859-1" }); return res.end(buf);
   }
+  if (u.pathname === "/drr/digital-releases/") {
+    return send(200, '<h2>Tuesday December 22, 2026</h2><a href="/movies/9999/drr-placeholder-2026">DRR Placeholder</a>', "text/html");
+  }
+  if (u.pathname === "/drr/movies/9999/drr-placeholder-2026") {
+    return send(200, '<h1>DRR Placeholder (2026)</h1><p>Available on Digital HD from Amazon Video on December 22, 2026.</p>', "text/html");
+  }
+  if (u.pathname.startsWith("/drr/")) return send(200, "<html></html>", "text/html");
   if (u.pathname === "/wd") {
     hits.wd = (hits.wd || 0) + 1;
     const q = u.searchParams.get("query") || "";
@@ -82,7 +117,7 @@ await new Promise((r) => server.listen(0, r));
 const base = "http://127.0.0.1:" + server.address().port;
 const W = fs.mkdtempSync(path.join(os.tmpdir(), "releases-"));
 fs.mkdirSync(path.join(W, "data"));
-const run = (args = [], now = "2026-12-05T12:00:00Z") => new Promise((resolve) => execFile(process.execPath, [path.join(ROOT, "scripts/releases.mjs"), "--root", W, "--now", now, ...args], { env: { ...process.env, RELEASES_WTS: base + "/wts", RELEASES_BLURAY: base + "/br", RELEASES_WIKIDATA: base + "/wd" } }, (err, out, er) => resolve({ code: err ? err.code || 1 : 0, out: out + er })));
+const run = (args = [], now = "2026-12-05T12:00:00Z") => new Promise((resolve) => execFile(process.execPath, [path.join(ROOT, "scripts/releases.mjs"), "--root", W, "--now", now, ...args], { env: { ...process.env, RELEASES_WTS: base + "/wts", RELEASES_BLURAY: base + "/br", RELEASES_DRR: base + "/drr", RELEASES_WIKIDATA: base + "/wd" } }, (err, out, er) => resolve({ code: err ? err.code || 1 : 0, out: out + er })));
 const read = () => JSON.parse(fs.readFileSync(path.join(W, "data/releases.json"), "utf8"));
 
 let r = await run();
@@ -90,8 +125,12 @@ let j = read();
 const lb = j.vod.find((x) => x.t === "La Bola Negra"), ba = j.vod.find((x) => x.t === "By Any Means"), hm = j.vod.find((x) => /^Hamnet/.test(x.t));
 check(r.code === 0 && lb && lb.type === "SVOD" && lb.on === "Netflix" && lb.date === "2026-12-02", `subscription streaming with its service (${JSON.stringify(lb)})`);
 check(ba && ba.type === "PVOD" && ba.th === "2026-10-03", "digital rental/purchase, with the theatrical date");
-check(hm && hm.type === "" && hm.y === 2025, "a film whose page has no date keeps the monthly page's date, type unknown");
+check(hm && hm.type === "PVOD" && hm.date === "2026-12-04" && hm.y === 2025, "an explicit earlier PVOD date replaces the later monthly SVOD date");
 check(j.disc.length === 3 && j.src.wts.ok && j.src.bluray.ok, `discs (${j.disc.length}) and sources recorded`);
+check(Array.isArray(j.firstHome)
+  && j.firstHome.some((x) => x.t === "La Bola Negra" && x.releaseKind === "digital")
+  && j.firstHome.some((x) => x.t === "Nashville" && x.releaseKind === "disc" && x.fmt.includes("4K")),
+"published firstHome calendar includes earliest digital and physical releases");
 check(j.disc.some((x) => x.t === "Demon\u2019s Apartment"), "a Windows-1252 page is decoded (Demon’s, not Demon�s)");
 check(lb && lb.t === "La Bola Negra" && lb.y === 2026, "the year in a page title goes to the year field");
 const av = (j.thr || []).find((x) => x.t === "Avengers: Doomsday");
@@ -107,7 +146,7 @@ check(/skipped/.test(r.out), "--if-stale skips a file 6 hours old");
 wtsDown = true;
 r = await run([], "2026-12-06T12:00:00Z");
 j = read();
-check(r.code === 0 && j.vod.length === 3 && !j.src.wts.ok && j.src.bluray.ok, "When To Stream down: the previous streaming list is kept, discs updated");
+check(r.code === 0 && j.vod.length === 4 && !j.src.wts.ok && j.src.bluray.ok && j.src.dvdsreleasedates.ok, "When To Stream down: the previous digital list is kept and the mocked DRR / disc sources remain available");
 fs.rmSync(W, { recursive: true, force: true });
 server.close();
 console.log(fails.length ? `Releases test: ${fails.length} failures` : "Releases test: all passed");

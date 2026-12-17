@@ -28,6 +28,10 @@ jobs:
         run: node tests/test-classify.mjs
       - name: Repository module graph (syntax and relative imports of every .js / .mjs)
         run: node tests/check-module-graph.mjs
+      - name: Release calendar and earliest home-release dates
+        run: node tests/test-releases.mjs
+      - name: Torrent and subtitle verification data
+        run: node tests/test-home-video.mjs
       - name: Golden filter and event-dedup benchmark (PR #18, PR #20, V4, V4.5 cases)
         run: node tests/test-filter-golden.mjs
       - name: V4.5 content-aware filtering and derivative clustering (mocked lead fetch)

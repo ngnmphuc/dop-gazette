@@ -18,6 +18,8 @@ import {
   groupDiscs,
   parseDrrMonth,
   parseDrrFilm,
+  pickEarliestDigitalRelease,
+  pickEarliestHomeRelease,
 } from "./lib/releases.mjs";
 
 const argv = process.argv.slice(2);
@@ -33,7 +35,7 @@ const DRR = process.env.RELEASES_DRR || "https://www.dvdsreleasedates.com";
 const DAY = 86400000, STALE_H = 12, DETAIL_MAX = 60, DETAIL_AGE = 5 * DAY;
 const rd = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return d; } };
 const prev = rd(OUT, null);
-const V = 4;
+const V = 5;
 const drrFailedPrev = prev?.src?.dvdsreleasedates?.ok === false;
 const staleLimitMs = (drrFailedPrev ? 1 : STALE_H) * 3600000;
 if (argv.includes("--if-stale") && prev && prev.v === V && NOW - Date.parse(prev.updatedAt || 0) < staleLimitMs) {
@@ -330,20 +332,21 @@ const mergeRows = (a, b, isDisc = false) => {
       if (!p.imdb && x.imdb) p.imdb = x.imdb;
       if (!p.imdbRating && x.imdbRating) p.imdbRating = x.imdbRating;
       if ((!p.dop || !p.dop.length) && x.dop && x.dop.length) p.dop = x.dop;
-      if (!p.source && x.source) p.source = x.source;
+      // Keep the URL from the selected calendar row as the authoritative source attribution.
     }
   }
   return list.sort((x, y) => x.date.localeCompare(y.date) || x.t.localeCompare(y.t));
 };
 
-const finalVod = mergeRows(vod || prev?.vod, drrVod || prev?.drrVod, false);
+const finalVod = pickEarliestDigitalRelease(mergeRows(vod || prev?.vod, drrVod || prev?.drrVod, false));
 const finalDisc = mergeRows(disc || prev?.disc, drrDisc || prev?.drrDisc, true);
+const firstHome = pickEarliestHomeRelease(finalVod, finalDisc);
 const keepDop = (L) => L && L.map((x) => { const c = cache.dop[dkey(x)]; return c && c.d.length && !x.dop ? { ...x, dop: c.d } : x; });
 
 const out = {
   v: V, updatedAt: new Date(NOW).toISOString(), today,
   src: { wts: { ok: !!vod, n: (vod || prev?.vod || []).length }, bluray: { ok: !!disc, n: (disc || prev?.disc || []).length }, dvdsreleasedates: { ok: !!(drrVod || drrDisc), vod: (drrVod || prev?.drrVod || []).length, disc: (drrDisc || prev?.drrDisc || []).length } },
-  thr: thr || keepDop(prev?.thr) || [], vod: finalVod || [], disc: finalDisc || [], drrVod: drrVod || prev?.drrVod || [], drrDisc: drrDisc || prev?.drrDisc || [],
+  thr: thr || keepDop(prev?.thr) || [], vod: finalVod || [], disc: finalDisc || [], firstHome, drrVod: drrVod || prev?.drrVod || [], drrDisc: drrDisc || prev?.drrDisc || [],
 };
 fs.writeFileSync(OUT, JSON.stringify(out));
 fs.writeFileSync(CACHE, JSON.stringify(cache));
