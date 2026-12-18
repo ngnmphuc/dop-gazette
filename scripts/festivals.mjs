@@ -627,6 +627,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     if (ext.dir?.length && !x.dir?.length) x.dir = ext.dir;
     if (ext.dop?.length && !x.dop?.length) x.dop = ext.dop;
     if (ext.g?.length && !x.g?.length) x.g = ext.g;
+    for (const k of ["imdb", "ir", "iv", "rt", "mc"]) { const target = k === "imdb" ? "im" : k; if (!x[target] && ext[k]) x[target] = ext[k]; }
     if (ci && !ci.page) delete x.wp; // red link; retain independently verified metadata
     const v = {};
     if (ci?.qid) v.qid = ci.qid;
@@ -719,6 +720,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
       if (!fm.dir?.length && ext.dir?.length) fm.dir = ext.dir;
       if (!fm.dop?.length && ext.dop?.length) fm.dop = ext.dop;
       if (!fm.g?.length && ext.g?.length) fm.g = ext.g;
+      for (const k of ["imdb", "ir", "iv", "rt", "mc"]) { const target = k === "imdb" ? "im" : k; if (!fm[target] && ext[k]) fm[target] = ext[k]; }
       fm.dop = fm.dop?.length ? fm.dop : c?.dop || [];
       if (!fm.dir.length && c?.dir?.length) fm.dir = c.dir;
       if (c?.g?.length) fm.g = c.g; // genres
