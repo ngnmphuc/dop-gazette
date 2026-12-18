@@ -71,6 +71,11 @@ jobs:
 
   deploy:
     if: github.event_name == 'push'
+    # Serialize publishers even when a [gather] push and a normal code push use different workflow queues.
+    # A newer deploy may supersede an older one; gather itself is never cancelled by this job-level group.
+    concurrency:
+      group: gazette-deploy-job-v1
+      cancel-in-progress: true
     runs-on: ubuntu-latest
     timeout-minutes: 25 # the full test gate (smoke, a11y, pipeline, books…) plus the live check passed 15 min on 11 Dec 2026
     steps:
