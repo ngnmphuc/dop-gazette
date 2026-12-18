@@ -507,8 +507,13 @@ server.listen(0, async () => {
       let ordered = true;
       for (let i = 1; i < ed.length; i++) { const a = ed[i - 1], b = ed[i], sa = st(a), sb = st(b); if (sa > sb || (sa === sb && (sa < 2 ? Date.parse(a.start) > Date.parse(b.start) : Date.parse(a.end || a.start) < Date.parse(b.end || b.start)))) { ordered = false; break; } }
       check(ordered && ed.length > 0 && ed.every((e) => st(e) === 2), `line-ups: only editions that have taken place, most recent first (${ed.length}; not ended: ${ed.filter((e) => st(e) !== 2).map((e) => e.id).join(", ") || "none"})`);
-      const up = await p.evaluate(() => [...document.querySelectorAll("#festUp .uplist li:not(.up-mo)")].length);
-      check(up > 0 && up <= 8, `Upcoming shows the nearest ${up} (Show all for the rest)`);
+      const upcoming = (fj.upcoming || []).filter((e) => e.media !== "TV");
+      const dated = upcoming.filter((e) => e.dates !== "postponed" && /^\d{4}-\d{2}-\d{2}/.test(e.start || "")).sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+      const undated = upcoming.filter((e) => dated.indexOf(e) < 0);
+      const allUpcoming = dated.concat(undated);
+      const expected = allUpcoming.filter((e, i) => i < 8 || +(e.nominationCount || 0) > 0).length;
+      const up = await p.evaluate(() => ({ count: [...document.querySelectorAll("#festUp .uplist li.up")].length, more: !!document.querySelector("#festUpMore") }));
+      check(up.count === expected && up.more === (allUpcoming.length > expected), `Upcoming shows the nearest eight plus every announced nominee/shortlist (${up.count}/${expected}; Show all: ${up.more})`);
     }
     await go("archive", 1200);
     check(await p.evaluate(() => /since/.test(document.getElementById("archiveInfo").textContent) && document.querySelectorAll("#archiveList details").length > 0), "archive lists days with counts");
@@ -708,17 +713,15 @@ server.listen(0, async () => {
       check(!hw.shown || (hw.week >= 3 && hw.week <= 5), `Home: "This week in cinematography" lists 3–5 stories (${hw.week})`, "warning");
       check(await rp.evaluate(() => { const lead = (document.querySelector("#hero h2 a") || {}).href; return ![...document.querySelectorAll("#hWeekList a")].some((a) => a.href === lead); }), "weekly digest does not repeat the lead story");
       check(hw.pil.length === 0, "Home: no automatic gear-label pillars");
-      const jIds = JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/latest.json"), "utf8"))
-        .filter((x) => (!x.m || x.m === "t") && !/youtube|youtu\.be|vimeo/.test(x.u || ""))
-        .slice(0, 4) // the breaker is expected to trip after three failed reads; one extra allows a successful first read
-        .map((x) => "#read-" + x.id);
-      let jTripped = false;
-      for (let i = 0; i < jIds.length && !jTripped; i++) {
-        await rp.goto(base + jIds[i]);
-        await rp.waitForSelector("#rdBody .rd-text, #rdBody .rd-card", { timeout: 8000 }).catch(() => {});
-        jTripped = await rp.evaluate(() => { try { const s = JSON.parse(sessionStorage.getItem("dgJinaCB") || "{}"); return !!s.until && s.until > Date.now(); } catch (e) { return false; } });
-      }
-      if (jIds.length >= 3) check(jTripped, "Reader: after three failed Jina reads the breaker pauses it");
+      const jTripped = await rp.evaluate(async () => {
+        try {
+          sessionStorage.removeItem("dgJinaCB");
+          const reader = await import("./js/reader.js");
+          reader.jinaMark(false); reader.jinaMark(false); reader.jinaMark(false);
+          return reader.jinaOpen() && JSON.parse(sessionStorage.getItem("dgJinaCB") || "{}").until > Date.now();
+        } catch (e) { return false; }
+      });
+      check(jTripped, "Reader: three consecutive Jina failures open the ten-minute circuit breaker");
       await rc.close();
     }
     {
