@@ -1,4 +1,4 @@
-import { enrichAnnouncedNominees } from "../scripts/lib/festival-metadata.mjs";
+import { enrichAnnouncedNominees, enrichFilmRecords } from "../scripts/lib/festival-metadata.mjs";
 const failures=[];const check=(ok,s)=>{console.log((ok?"  ok   ":"  FAIL ")+s);if(!ok)failures.push(s)};
 const input=[{id:"oscars",year:2027,categories:[{name:"Cinematography",camera:true,nominees:[{film:"Fixture Film"}]},{name:"Editing",nominees:[{film:"Fixture Film"}]}]}];
 const calls=[];const fetchJSON=async(url,headers={})=>{calls.push({url,headers});if(url.includes("/search/movie"))return{results:[{id:42,title:"Fixture Film",release_date:"2026-01-01"}]};if(url.includes("/movie/42"))return{id:42,imdb_id:"tt1234567",poster_path:"/fixture.jpg",credits:{crew:[{job:"Director",name:"A Director"},{job:"Director of Photography",name:"A DoP"}]},genres:[{name:"Drama"}]};if(url.includes("omdbapi"))return{Response:"True",imdbID:"tt1234567",imdbRating:"7.8",imdbVotes:"1,234",Ratings:[{Source:"Rotten Tomatoes",Value:"91%"}]};throw Error(url)};
@@ -10,4 +10,15 @@ check(calls.some(x=>x.headers.Authorization==="Bearer token"),"TMDB bearer-token
 check(!calls.find(x=>x.url.includes("/search/movie")).url.includes("&year=2027"),"ceremony year is never misused as the film release year");
 const count=calls.length;await enrichAnnouncedNominees(input,fetchJSON,{tmdbToken:"token",omdbKey:"key",cache,today:new Date().toISOString()});check(calls.length===count,"successful metadata cached to avoid repeating API requests");
 const noKeys=await enrichAnnouncedNominees(input,fetchJSON,{});check(noKeys[0].categories[0].nominees[0].img===undefined,"no credentials leave announcements intact");
+// The shared film path covers scraped line-ups, not only manually configured announcements.
+const filmCache={};const filmCalls=[];
+const filmFetch=async(url)=>{filmCalls.push(url);if(url.includes("/search/movie"))return{results:[{id:77,title:"Unique Feature",original_title:"Unique Feature",release_date:"2025-05-01"}]};if(url.includes("/movie/77"))return{id:77,imdb_id:"tt7654321",poster_path:"/unique.jpg",credits:{crew:[{job:"Director",name:"Feature Director"}]},genres:[{name:"Thriller"}]};throw Error(url)};
+const films=await enrichFilmRecords([{key:"Unique Feature",title:"Unique Feature",meta:{dop:["Verified DoP"]}}],filmFetch,{tmdbKey:"key",cache:filmCache,today:new Date().toISOString()});
+check(films[0].meta.img==="https://image.tmdb.org/t/p/w500/unique.jpg"&&films[0].meta.dir[0]==="Feature Director"&&films[0].meta.g[0]==="Thriller","shared film enrichment adds poster, director and genre");
+check(films[0].meta.dop[0]==="Verified DoP"&&films[0].meta.imdb==="tt7654321","shared enrichment preserves verified existing credits and adds IMDb ID");
+const filmCallCount=filmCalls.length;await enrichFilmRecords([{key:"Unique Feature",title:"Unique Feature"}],filmFetch,{tmdbKey:"key",cache:filmCache,today:new Date().toISOString()});
+check(filmCalls.length===filmCallCount,"shared film metadata cache prevents duplicate lookups");
+const ambiguousFetch=async(url)=>url.includes("/search/movie")?{results:[{id:1,title:"Same Title",release_date:"1990-01-01"},{id:2,title:"Same Title",release_date:"2020-01-01"}]}:({});
+const ambiguous=await enrichFilmRecords([{key:"Same Title",title:"Same Title"}],ambiguousFetch,{tmdbKey:"key",cache:{},today:new Date().toISOString()});
+check(!ambiguous[0].meta.tmdbId&&!ambiguous[0].meta.img,"ambiguous same-title remakes are not guessed");
 process.exit(failures.length?1:0);
