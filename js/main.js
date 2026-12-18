@@ -1,6 +1,6 @@
 // main.js: Entry point: event listeners and controls, install prompt, then the first route and data load.
 // ES module, loaded by index.html without a build step.
-import { $, ADMIN_KEY, D, G, PAGE, POLL_MS, applyAdmin, dayKey, dayPromises, esc, lastPoll, loadAll, loaded, norm, offerUpdate, plural, poll, forceRefresh, reduce, safeUrl, slug, toast, ts, ui, wlFind, readList, dmy } from "./state.js";
+import { $, ADMIN_KEY, D, G, PAGE, POLL_MS, applyAdmin, dayKey, dayPromises, ensureFest, esc, lastPoll, loadAll, loaded, norm, offerUpdate, plural, poll, forceRefresh, reduce, safeUrl, slug, toast, ts, ui, wlFind, readList, dmy } from "./state.js";
 import { refresh, renderChrome, renderNav, renderTicker, renderView, route, viewOf } from "./router.js";
 import { loadDay, olderDayKeys, renderList, renderHome, olderKeysFor, loadOlderFor } from "./feed.js";
 import { issueUrl, renderWatchPanel, profClick, profKey, profClosed, closeProfile } from "./watchlist.js";
@@ -281,7 +281,17 @@ document.addEventListener("click",function(e){
 });
 plRestore();
 route(true);
-document.documentElement.classList.remove("js-boot");
-loadAll();
+// Keep the first paint behind the boot curtain until the data for the requested view is ready.
+// Home waits for the core feed; Trending Films / Festivals also wait for their shared festival dataset.
+var initialLoad=loadAll();
+if(/^#?(films|trending-films|festivals|festival-|awards)\b/.test(location.hash||"")){
+  initialLoad=Promise.all([initialLoad,ensureFest()]);
+}
+initialLoad.then(function(){
+  document.documentElement.classList.remove("js-boot");
+},function(){
+  // loadAll handles its own error state; never leave the page hidden on an unexpected rejection.
+  document.documentElement.classList.remove("js-boot");
+});
 
 export { onChip, onSearch, tkEl };
