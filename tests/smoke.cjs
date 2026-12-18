@@ -107,6 +107,26 @@ server.listen(0, async () => {
       overrides.delete("/data/feed/latest.json"); await go("home", 300); await p.reload(); await p.waitForTimeout(800);
     }
     {
+      const fixture = {
+        updatedAt: new Date().toISOString(), upcoming: [], announced: [], pressFilms: [],
+        festivals: [{ id: "smoke-metadata", name: "Smoke Metadata Festival", edition: "Smoke Metadata Festival 2026", year: 2026, tier: "awards", start: "2026-12-01", end: "2026-12-01", sections: ["Competition"], prize: "Competition", films: [], cats: [
+          { a: "Best Cinematography", cine: true, n: [{ t: "Smoke Metadata Film", wp: "Smoke Metadata Film (2026 film)", who: "Smoke DoP", dir: ["Smoke Director"], dop: ["Smoke DoP"], g: ["Drama"], img: "https://example.invalid/smoke.jpg" }, { t: "Smoke Announcement Film", who: "Smoke Announcement DoP", dir: ["Announcement Director"], dop: ["Smoke Announcement DoP"], g: ["Thriller"], imdb: "tt7654321", ir: 7.6, iv: 1234, rt: "92%", mc: 88 }] }
+        ] }],
+        filmInfo: { "Smoke Metadata Film (2026 film)": { page: "Smoke Metadata Film (2026 film)", qid: "Q123456", im: "tt1234567", ir: 8.1, iv: 9876, rt: "95%", bud: "$20 million", gro: "$45 million", ar: "2.39:1", rel: "2026-01-02", rels: [{ d: "2026-01-02", c: "Sundance" }], th: "2026-02-01", pvod: "2026-03-01", svod: "2026-04-01", on: "MUBI", kit: ["ARRI Alexa 35", "Cooke S4"], yt: "abc123" } }
+      };
+      overrides.set("/data/festivals.json", JSON.stringify(fixture));
+      await go("home", 200); await p.reload(); await p.waitForTimeout(1000);
+      await go("festival-smoke-metadata-2026", 900);
+      const meta = await p.evaluate(() => {
+        const card = [...document.querySelectorAll("#festBox .film")].find((x) => /Smoke Metadata Film/.test(x.textContent));
+        const manual = [...document.querySelectorAll("#festBox .film")].find((x) => /Smoke Announcement Film/.test(x.textContent));
+        return { card: card?.textContent.replace(/\s+/g, " ").trim() || "", manual: manual?.textContent.replace(/\s+/g, " ").trim() || "" };
+      });
+      check(/8\.1/.test(meta.card) && /95%/.test(meta.card) && /\$20 million/.test(meta.card) && /\$45 million/.test(meta.card) && /2\.39:1/.test(meta.card) && /2026/.test(meta.card) && /ARRI Alexa 35/.test(meta.card) && /Cooke S4/.test(meta.card), "Festival nominee card retains ratings, money, aspect ratio, release dates and camera/lens metadata");
+      check(/7\.6/.test(meta.manual) && /92%/.test(meta.manual) && /IMDb ›/.test(meta.manual), "Festival nominee card retains inline announcement metadata and normalizes IMDb ID");
+      overrides.delete("/data/festivals.json"); await go("home", 200); await p.reload(); await p.waitForTimeout(800);
+    }
+    {
       const fest = JSON.parse(fs.readFileSync(path.join(ROOT, "data/festivals.json"), "utf8"));
       const ff = (fest.festivals || []).flatMap((e) => (e.films || []).map((f) => f.t)).find(Boolean) || "Fixture Festival Film";
       const wlName = JSON.parse(fs.readFileSync(path.join(ROOT, "data/watchlist.json"), "utf8")).names[0].name;
