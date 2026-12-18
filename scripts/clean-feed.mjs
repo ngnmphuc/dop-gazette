@@ -70,6 +70,8 @@ function clean(x) {
   if (x.k === "Art") return null; // Photography & art was removed: cinematography only
   // Purge previously gathered The Numbers database/search pages even when their old classifier version is current. [manual refresh]
   if (/(^|\\.)the-numbers\\.com$/i.test(String(x.d || ""))) return null;
+  // Category/genre archives are not articles, regardless of source or classifier version.
+  if (x.u && /(^|\\/)genres?\\//i.test(new URL(x.u).pathname)) return null;
   if (isPromo(x.t) || blocked(x) || junkTitle(x.t, x.s)) return null;
   if (isDeal(x.t) && !hasStrong(x.t)) return null;
   // Search results whose publisher link turned out to be a tag, section or home page
