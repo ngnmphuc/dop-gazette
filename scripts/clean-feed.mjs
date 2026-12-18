@@ -137,7 +137,7 @@ if (Array.isArray(film) || toFilm.size) {
   const cur = Array.isArray(film) ? film : [];
   const moved = [...toFilm.values()].filter((x) => !cur.some((y) => y.id === x.id));
   const keep = [...moved, ...cur]
-    .filter((x) => !(NO_FILM.has(x.f) || isPromo(x.t) || blocked(x) || junkTitle(x.t, x.s) || (isDeal(x.t) && !hasStrong(x.t)) || !filmGate({ t: x.t || "", te: x.te || "", x: x.x || "", xe: x.xe || "", d: x.d || "", u: x.u || "" }).ok || /(^|\.)(facebook\.com|instagram\.com|x\.com|twitter\.com|tiktok\.com)$/.test(x.d || "")))
+    .filter((x) => !(NO_FILM.has(x.f) || isPromo(x.t) || blocked(x) || junkTitle(x.t, x.s) || (isDeal(x.t) && !hasStrong(x.t)) || (x.u && junkUrl(x.u)) || /^(?:the-numbers\.com|boxofficemojo\.com)$/i.test(String(x.d || "").replace(/^www\./, "")) || !filmGate({ t: x.t || "", te: x.te || "", x: x.x || "", xe: x.xe || "", d: x.d || "", u: x.u || "" }).ok || /(^|\.)(facebook\.com|instagram\.com|x\.com|twitter\.com|tiktok\.com)$/.test(x.d || "")))
     .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0) || Date.parse(b.p || 0) - Date.parse(a.p || 0))
     .slice(0, (CFG.limits || {}).filmLatest ?? 400);
   if (moved.length || keep.length !== cur.length) {
