@@ -98,6 +98,191 @@
           ]
         }
       ]
+    },
+    {
+      "id": "prix-afc",
+      "year": 2027,
+      "edition": "Prix AFC 2027",
+      "stage": "nominees",
+      "announcedAt": "2026-12-17",
+      "source": "https://prixafc.com/Nominations-for-the-Prix-AFC-2027.html",
+      "categories": [
+        {
+          "name": "Best Cinematography – Feature Film",
+          "camera": true,
+          "nominees": [
+            {
+              "film": "The Secret Agent",
+              "cinematographer": "Evgenia Alexandrova"
+            },
+            {
+              "film": "Nino",
+              "cinematographer": "Lucie Baudinaud"
+            },
+            {
+              "film": "The Great Arch",
+              "cinematographer": "David Chambille"
+            },
+            {
+              "film": "Sirāt",
+              "cinematographer": "Mauro Herce"
+            },
+            {
+              "film": "The Odyssey",
+              "cinematographer": "Hoyte van Hoytema"
+            },
+            {
+              "film": "The Electric Kiss",
+              "cinematographer": "Julien Poupard"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spirit",
+      "year": 2027,
+      "edition": "2027 Film Independent Spirit Awards",
+      "stage": "nominees",
+      "announcedAt": "2026-12-03",
+      "source": "https://www.filmindependent.org/press-releases/film-independent-announces-2027-spirit-awards-nominations/",
+      "creditsSource": "https://theasc.com/news/2027-film-independent-spirit-awards-cinematography-nominees/",
+      "categories": [
+        {
+          "name": "Best Cinematography",
+          "camera": true,
+          "nominees": [
+            {
+              "film": "Your Mother Your Mother Your Mother",
+              "cinematographer": "Katelin Arizmendi"
+            },
+            {
+              "film": "Backrooms",
+              "cinematographer": "Jeremy Cox"
+            },
+            {
+              "film": "The Rivals of Amziah King",
+              "cinematographer": "Miguel I. Littin-Menz"
+            },
+            {
+              "film": "Club Kid",
+              "cinematographer": "Adam Newport-Berra"
+            },
+            {
+              "film": "Teenage Sex and Death at Camp Miasma",
+              "cinematographer": "Eric K. Yue"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "efa",
+      "year": 2027,
+      "edition": "European Film Awards 2027",
+      "stage": "nominees",
+      "announcedAt": "2026-12-16",
+      "source": "https://britishcinematographer.co.uk/european-film-awards-2027-nominees-european-cinematographer/",
+      "categories": [
+        {
+          "name": "European Cinematographer",
+          "camera": true,
+          "nominees": [
+            {
+              "film": "La Bola Negra",
+              "cinematographer": "Gris Jordana"
+            },
+            {
+              "film": "Coward",
+              "cinematographer": "Frank van den Eeden"
+            },
+            {
+              "film": "Fatherland",
+              "cinematographer": "Łukasz Żal"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "astra",
+      "year": 2027,
+      "edition": "2027 Astra Film Awards",
+      "stage": "nominees",
+      "announcedAt": "2026-12-16",
+      "source": "https://theastras.com/2027-astra-film-awards-nominations-creative-arts/",
+      "categories": [
+        {
+          "name": "Best Cinematography",
+          "camera": true,
+          "nominees": [
+            {
+              "film": "Project Hail Mary",
+              "cinematographer": "Greig Fraser"
+            },
+            {
+              "film": "La Bola Negra",
+              "cinematographer": "Gris Jordana"
+            },
+            {
+              "film": "Digger",
+              "cinematographer": "Emmanuel Lubezki"
+            },
+            {
+              "film": "Dune: Part Three",
+              "cinematographer": "Linus Sandgren"
+            },
+            {
+              "film": "Wuthering Heights",
+              "cinematographer": "Linus Sandgren"
+            },
+            {
+              "film": "The Odyssey",
+              "cinematographer": "Hoyte van Hoytema"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cinema-eye",
+      "year": 2027,
+      "edition": "Cinema Eye Honors 2027",
+      "stage": "nominees",
+      "announcedAt": "2026-12-17",
+      "source": "https://cinemaeyehonors.com/news/cinema-eye-honors-reveals-first-awards-announcements-for-2027/",
+      "categories": [
+        {
+          "name": "Broadcast Cinematography",
+          "camera": true,
+          "nominees": [
+            {
+              "film": "Caught in the Crackdown",
+              "cinematographer": "Timothy Grucza, Jeremy Gould, Nick Kraus"
+            },
+            {
+              "film": "High Horse: The Black Cowboy",
+              "cinematographer": "Jerry Henry, Justin Janowitz"
+            },
+            {
+              "film": "The Man Will Burn",
+              "cinematographer": "Benji Lanpher, Consuelo Althouse, Natalie Sim"
+            },
+            {
+              "film": "Songs from the Hole",
+              "cinematographer": "Michelle Kwong, Contessa Gayles"
+            },
+            {
+              "film": "Tucci in Italy (Season Two)",
+              "cinematographer": "Matt Ball"
+            },
+            {
+              "film": "The Yogurt Shop Murders",
+              "cinematographer": "Justin Zweifach"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
