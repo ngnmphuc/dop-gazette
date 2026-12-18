@@ -69,6 +69,7 @@ function clean(x) {
   }
   if (x.k === "Art") return null; // Photography & art was removed: cinematography only
   // Apply URL-level editorial integrity to every stored record, even when its classifier version is current.
+  // [gather] Reprocess the complete stored archive with the strengthened page-type classifier.
   if (x.u && junkUrl(x.u)) return null;
   if (/^(?:the-numbers\.com|boxofficemojo\.com)$/i.test(String(x.d || "").replace(/^www\./, ""))) return null;
   if (isPromo(x.t) || blocked(x) || junkTitle(x.t, x.s)) return null;
