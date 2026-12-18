@@ -1,12 +1,13 @@
 import { enrichAnnouncedNominees } from "../scripts/lib/festival-metadata.mjs";
 const failures=[];const check=(ok,s)=>{console.log((ok?"  ok   ":"  FAIL ")+s);if(!ok)failures.push(s)};
 const input=[{id:"oscars",year:2027,categories:[{name:"Cinematography",camera:true,nominees:[{film:"Fixture Film"}]},{name:"Editing",nominees:[{film:"Fixture Film"}]}]}];
-const calls=[];const fetchJSON=async(url,headers={})=>{calls.push({url,headers});if(url.includes("/search/movie"))return{results:[{id:42,title:"Fixture Film",release_date:"2027-01-01"}]};if(url.includes("/movie/42"))return{id:42,imdb_id:"tt1234567",poster_path:"/fixture.jpg",credits:{crew:[{job:"Director",name:"A Director"},{job:"Director of Photography",name:"A DoP"}]},genres:[{name:"Drama"}]};if(url.includes("omdbapi"))return{Response:"True",imdbID:"tt1234567",imdbRating:"7.8",imdbVotes:"1,234",Ratings:[{Source:"Rotten Tomatoes",Value:"91%"}]};throw Error(url)};
-const cache={};const out=await enrichAnnouncedNominees(input,fetchJSON,{tmdbToken:"token",omdbKey:"key",cache,today:"2026-12-18T00:00:00Z"}),a=out[0].categories[0].nominees[0],b=out[0].categories[1].nominees[0];
+const calls=[];const fetchJSON=async(url,headers={})=>{calls.push({url,headers});if(url.includes("/search/movie"))return{results:[{id:42,title:"Fixture Film",release_date:"2026-01-01"}]};if(url.includes("/movie/42"))return{id:42,imdb_id:"tt1234567",poster_path:"/fixture.jpg",credits:{crew:[{job:"Director",name:"A Director"},{job:"Director of Photography",name:"A DoP"}]},genres:[{name:"Drama"}]};if(url.includes("omdbapi"))return{Response:"True",imdbID:"tt1234567",imdbRating:"7.8",imdbVotes:"1,234",Ratings:[{Source:"Rotten Tomatoes",Value:"91%"}]};throw Error(url)};
+const cache={};const out=await enrichAnnouncedNominees(input,fetchJSON,{tmdbToken:"token",omdbKey:"key",cache,today:new Date().toISOString()}),a=out[0].categories[0].nominees[0],b=out[0].categories[1].nominees[0];
 check(a.img==="https://image.tmdb.org/t/p/w342/fixture.jpg"&&b.img===a.img,"TMDB poster reused across categories");
 check(a.dir[0]==="A Director"&&a.dop[0]==="A DoP"&&a.g[0]==="Drama","TMDB credits and genres retained");
 check(a.ir===7.8&&a.iv===1234&&a.rt==="91%"&&a.imdb==="tt1234567","OMDb IMDb and Rotten Tomatoes metadata retained");
 check(calls.some(x=>x.headers.Authorization==="Bearer token"),"TMDB bearer-token auth supported");
-const count=calls.length;await enrichAnnouncedNominees(input,fetchJSON,{tmdbToken:"token",omdbKey:"key",cache,today:"2026-12-18T01:00:00Z"});check(calls.length===count,"successful metadata cached to avoid repeating API requests");
+check(!calls.find(x=>x.url.includes("/search/movie")).url.includes("&year=2027"),"ceremony year is never misused as the film release year");
+const count=calls.length;await enrichAnnouncedNominees(input,fetchJSON,{tmdbToken:"token",omdbKey:"key",cache,today:new Date().toISOString()});check(calls.length===count,"successful metadata cached to avoid repeating API requests");
 const noKeys=await enrichAnnouncedNominees(input,fetchJSON,{});check(noKeys[0].categories[0].nominees[0].img===undefined,"no credentials leave announcements intact");
 process.exit(failures.length?1:0);
