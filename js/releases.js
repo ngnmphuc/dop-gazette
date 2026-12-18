@@ -6,7 +6,7 @@ import { $, D, G, dm, esc, festFilms, getJSON, norm, safeUrl, slug, when } from 
 
 var REL={data:null,err:false,loading:false};
 var MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
-var PAST_H={vod:"First home release",thr:"Released in theaters",disc:"Released on Blu-ray & 4K",dop:"Released"};
+var PAST_H={vod:"VOD",thr:"Released in theaters",disc:"Released on Blu-ray & 4K",dop:"Released"};
 function loadReleases(done){
   if(REL.data||REL.loading)return;
   REL.loading=true;REL.err=false;
@@ -64,7 +64,7 @@ function discRow(x,fi,wi){
 }
 // Tabs of the Releases page; counts are upcoming items (blank while a file is loading)
 function tabBar(tab,n){
-  var T=[["thr","In theaters"],["vod","First home release"],["disc","Blu-ray &amp; 4K"],["dop","Watchlist DoPs"]];
+  var T=[["thr","In theaters"],["vod","VOD"],["disc","Blu-ray &amp; 4K"],["dop","Watchlist DoPs"]];
   return'<div class="chips rl-tabs" role="group" aria-label="Release type">'+T.map(function(t){return'<button type="button" class="pill" data-reltab="'+t[0]+'" aria-pressed="'+(tab===t[0])+'">'+t[1]+(n[t[0]]!=null?' <span class="n">'+n[t[0]]+"</span>":"")+"</button>"}).join("")+"</div>";
 }
 function renderReleases(){
@@ -94,7 +94,7 @@ function renderReleases(){
     // Released this month (11 Dec 2026, was "the last 7 days"): from the 1st of this month to yesterday, newest first
   var mStart=today.slice(0,8)+"01";
   var L=all.filter(keep),up=L.filter(function(x){return x.date>=today}),past=L.filter(function(x){return x.date<today&&x.date>=mStart});
-  var counts=function(k){return all.filter(function(x){var s=f;f=k;var r=keep(x);f=s;return r}).length};
+  var counts=function(k){var s=f;f=k;var r=all.filter(function(x){return keep(x)}).length;f=s;return r};
   var row=function(x){var k=tab==="dop"?x._k:tab==="vod"&&x.releaseKind==="disc"?"disc":tab,w=tab==="dop"?wi:null;return k==="thr"?thrRow(x,fi,w):k==="vod"?vodRow(x,fi,w):discRow(x,fi,w)};
   var by={};up.forEach(function(x){(by[x.date]=by[x.date]||[]).push(x)});
   var lim=G.relLim||60,shown=0,html="";
