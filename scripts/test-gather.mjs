@@ -161,7 +161,16 @@ const env = { ...process.env, GATHER_REWRITE: `http://127.0.0.1:${port}/` };
 function run() {
   return new Promise((resolve, reject) => {
     import("node:child_process").then(({ execFile }) => {
-      execFile(process.execPath, [path.join(tmp, "scripts", "gather.mjs")], { env, timeout: 60000 }, (err, stdout, stderr) => (err ? reject(new Error(stderr || err.message)) : resolve(stdout)));
+      execFile(process.execPath, [path.join(tmp, "scripts", "gather.mjs")], { env, timeout: 120000, maxBuffer: 8 * 1024 * 1024 }, (err, stdout, stderr) => {
+        if (err) {
+          const details = [
+            `Gather subprocess failed (${err.code || err.signal || err.message})`,
+            stderr && `STDERR:\\n${stderr}`,
+            stdout && `STDOUT:\\n${stdout}`,
+          ].filter(Boolean).join("\\n\\n");
+          reject(new Error(details));
+        } else resolve(stdout);
+      });
     });
   });
 }
