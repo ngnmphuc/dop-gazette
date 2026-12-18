@@ -850,7 +850,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   const currentPressFilms = pressFilms.map((p) => ({ ...p, year: cache.films[p.wp]?.rel ? +cache.films[p.wp].rel.slice(0, 4) : 0 }))
     // Do not publish a character/related-page redirect or a decades-old catalogue title as a current trend.
     .filter((p) => norm(p.t) === norm(p.wp) && (!p.year || p.year >= Y - 2));
-  const out = { updatedAt: iso(now), pressFilms: currentPressFilms, source: "Wikipedia (line-ups, awards, film infoboxes, genres, posters) and Wikidata (dates, websites, genres); FIAPF's A-list and calendar; official announcements of festivals and awards", festivals: editions, announced, filmInfo, upcoming, comingUp, missing, errs: stats.errs.slice(0, 20) };
+  const out = { updatedAt: iso(now), pressFilms: currentPressFilms, source: "Wikipedia (line-ups, awards, film infoboxes) + Wikidata (dates, credits, genres, ratings) + TMDB/OMDb (film posters, credits, genres, IMDb/RT ratings); FIAPF calendar and official announcements", festivals: editions, announced, filmInfo, upcoming, comingUp, missing, errs: stats.errs.slice(0, 20) };
   // Checked against the previous file first: a broken parse keeps the last good line-ups (see lib/validate-festivals.mjs)
   const prevOut = await readJSON(P("data", "festivals.json"), null);
   const checked = validateFestivals(out, prevOut, { missingIds: missing.map((m) => m.split(" ")[0]) });
