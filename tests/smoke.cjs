@@ -501,7 +501,7 @@ server.listen(0, async () => {
       const fj = JSON.parse(fs.readFileSync(path.join(ROOT, "data/festivals.json"), "utf8"));
       const st = (e) => { const t = Date.now(), s = Date.parse(e.start), en = Date.parse(e.end || e.start) + 864e5; return s && t < s ? 1 : s && t <= en ? 0 : 2; };
       const cards = await p.evaluate(() => [...document.querySelectorAll("#festGrid .fcard h3 a")].map((a) => a.getAttribute("href").slice(10)));
-      const ed = cards.map((id) => fj.festivals.find((e) => e.id === id)).filter(Boolean);
+      const ed = cards.map((slug) => fj.festivals.find((e) => slug === e.id + "-" + e.year || slug === e.id)).filter(Boolean);
       let ordered = true;
       for (let i = 1; i < ed.length; i++) { const a = ed[i - 1], b = ed[i], sa = st(a), sb = st(b); if (sa > sb || (sa === sb && (sa < 2 ? Date.parse(a.start) > Date.parse(b.start) : Date.parse(a.end || a.start) < Date.parse(b.end || b.start)))) { ordered = false; break; } }
       check(ordered && ed.length > 0 && ed.every((e) => st(e) === 2), `line-ups: only editions that have taken place, most recent first (${ed.length}; not ended: ${ed.filter((e) => st(e) !== 2).map((e) => e.id).join(", ") || "none"})`);
