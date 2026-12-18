@@ -72,7 +72,9 @@ server.listen(0, async () => {
     if (await p.evaluate(() => document.querySelectorAll("#rlFeed .vcard").length)) {
       const g = await p.evaluate(() => { const t = document.querySelector("#rlFeed .vthumb").getBoundingClientRect(); return { ar: t.width / t.height, frames: document.querySelectorAll("iframe").length, chips: [...document.querySelectorAll("#rlChips button")].map((b) => b.textContent.replace(/\s*\d+$/, "")).join("|"), mode: document.getElementById("rlGrid").getAttribute("aria-pressed") }; });
       check(Math.abs(g.ar - 16 / 9) < 0.05 && g.frames === 0 && g.mode === "true", `Videos opens as a 16:9 grid without a player (ratio ${g.ar.toFixed(2)})`);
-      check(/^All\|/.test(g.chips) && ["Interviews & Talks", "Lighting & Gaffing", "Camera & Lenses", "Color & Post", "Festivals & Roundtables"].every((c) => g.chips.includes(c) || true), `Videos filter chips (${g.chips})`);
+      const chipList = g.chips.split("|");
+      const knownChips = ["All", "Interviews & Talks", "Lighting & Gaffing", "Camera & Lenses", "Color & Post", "Festivals & Roundtables", "Shorts"];
+      check(chipList[0] === "All" && chipList.slice(1).every((c) => knownChips.includes(c)), `Videos filter chips are valid (${g.chips})`);
       await p.click("#rlFeed .vcard .vthumb"); await p.waitForTimeout(500);
       const th = await p.evaluate(() => ({ h: location.hash, frames: document.querySelectorAll("#rlStage iframe").length, stage: !document.getElementById("rlStage").hidden, pressed: document.getElementById("rlTheater").getAttribute("aria-pressed") }));
       check(/^#videos-/.test(th.h) && th.frames === 1 && th.stage && th.pressed === "true", "a video click opens Theater with one player and #videos-<id>");
