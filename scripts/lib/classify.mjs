@@ -260,22 +260,33 @@ export function junkUrl(u) {
   try { x = new URL(u); } catch { return true; }
   const p = x.pathname.replace(/\/{2,}/g, "/");
   const segs = p.replace(/\.(php|html?|aspx?)$/i, "").split("/").filter(Boolean);
-  // Explicit non-editorial page families, regardless of how descriptive the final slug looks.
+  const host = x.hostname.toLowerCase().replace(/^www\./, "");
+
+  // Real discussion topics use a numeric topic ID and a descriptive slug; they are editorial/community posts.
+  if (/^\/(?:topic|topics)\/\d{3,}(?:-|\/|$)/i.test(p) &&
+      /^(?:cinematography\.com|reduser\.net|creativecow\.net|arri\.com)$/i.test(host)) return false;
+
+  // Explicit non-editorial page families. Singular /topic/ is deliberately not included:
+  // many film-industry forums use it for individual discussion threads.
   if (/^\/(?:genres?|categories|tags?|topics?|search|browse|archives?|people|persons?|profiles?|filmographies|filmography|credits|cast|crew|actors?|actresses|directors|writers|names)(?:\/|$)/i.test(p)) return true;
   if (/(^|\/)(?:filmography|filmographies|full[-_]?credits|credits|profile|profiles|person|people|name|names)(?:\/|$)/i.test(p)) return true;
-  const host = x.hostname.toLowerCase().replace(/^www\./, "");
   if (/^(the-numbers\.com|boxofficemojo\.com|themoviedb\.org|letterboxd\.com)$/.test(host) &&
       !/^\/(?:news|articles?)\//i.test(p)) return true;
-  if (/[?&](?:s|q|query|search|tag|cat|category|genre|page|paged|offset|sort)=/i.test(x.search)) return true;
-  const SECW = /^(korean|japanese|chinese|asian|thai|indian|hollywood|latest|new|all|browse|top|upcoming|popular|trending|recent|movies?|films?|dramas?|tv|television|series|shows?|cinema|entertainment|news|reviews?|trailers?|videos?|celebrities|actors?|stars|archives?|categories|category|genres?|genre|topics?|tags?|search|list|lists|index|en|ko|id|ja|zh|berita|hiburan|film|drama|terbaru)$/i;
-  if (segs.length && segs.length <= 3 && segs.every((sg) => sg.split(/[-_]+/).filter(Boolean).every((w) => SECW.test(w)))) return true;
+
+  // A page=N parameter can be pagination on a genuine article (e.g. a multi-page feature).
+  // Only unambiguous search/filter/sort parameters are rejected here.
+  if (/[?&](?:s|q|query|search|tag|cat|category|genre|paged|offset|sort)=/i.test(x.search)) return true;
+
+  // An article ID in the query must be checked before short section paths such as /news/.
   const idQuery = /[?&](p|id|aid|rid|nid|pk|sid|article(_?id)?|story(_?id)?|post(_?id)?|no|idx)=[0-9a-f]{3,}/i.test(x.search);
   const articlePath = segs.some((sg) => /\d{3,}/.test(sg) || sg.split(/[-_]+/).length >= 4);
   if (idQuery || articlePath) return false;
+
+  const SECW = /^(korean|japanese|chinese|asian|thai|indian|hollywood|latest|new|all|browse|top|upcoming|popular|trending|recent|movies?|films?|dramas?|tv|television|series|shows?|cinema|entertainment|news|reviews?|trailers?|videos?|celebrities|actors?|stars|archives?|categories|category|genres?|genre|topics?|tags?|search|list|lists|index|en|ko|id|ja|zh|berita|hiburan|film|drama|terbaru)$/i;
+  if (segs.length && segs.length <= 3 && segs.every((sg) => sg.split(/[-_]+/).filter(Boolean).every((w) => SECW.test(w)))) return true;
   return p === "/" || p === "" || /\/(?:wp-admin|wp-login|tag|tags|category|categories|author|authors|page\/\d+)(?:\/|$)/i.test(p) ||
     /[?&](?:debut_articles|redirect)=/i.test(x.search);
-}
-// Film press: a watchlist name found in a story from these sites is enough, even without a film word
+}// Film press: a watchlist name found in a story from these sites is enough, even without a film word
 export const FILM_DOMAINS = ["variety.com", "deadline.com", "hollywoodreporter.com", "indiewire.com", "screendaily.com", "filmmakermagazine.com", "nofilmschool.com", "theasc.com", "britishcinematographer.co.uk", "ascmag.com", "imdb.com", "letterboxd.com", "thewrap.com", "collider.com", "slashfilm.com", "empireonline.com", "bfi.org.uk", "cinema.de", "cine21.com"];
 
 // ---------- Technical topics (Tech tab) ----------
