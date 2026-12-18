@@ -129,6 +129,33 @@ check(M[0].clv === 2 && M[1].clv === 2, "duplicate clusters are explicitly versi
   check(!stale[0].relatedCoverage, "stale related-coverage links are cleared before every cluster rebuild");
 }
 
+// When the same event is covered in English and then rewritten in another language,
+// keep the English original as the cluster representative unless provenance proves otherwise.
+{
+  const english = st("fenglish01", "Studio announces new cinematography project with Roger Deakins", "Variety", "variety.com", {
+    l: "en", p: "2026-12-16T08:00:00Z", at: "2026-12-16T08:02:00Z"
+  });
+  const localized = st("flocal001", "Studio anuncia nuevo proyecto de cinematografía con Roger Deakins", "CineNoticias", "cinenoticias.example", {
+    l: "es", te: "Studio announces new cinematography project with Roger Deakins",
+    p: "2026-12-16T07:55:00Z", at: "2026-12-16T08:05:00Z"
+  });
+  clusterStories([localized, english], Date.parse("2026-12-16T09:00:00Z"), 72, (x) => x.id === localized.id ? 0 : 3);
+  check(english.cr === 1 && localized.cl === english.cl,
+    "English original remains representative even when localized rewrite is earlier and has a better source tier");
+}
+{
+  const english = st("foriginal01", "A cinematography story first reported by Variety", "Variety", "variety.com", {
+    l: "en", p: "2026-12-16T08:00:00Z", at: "2026-12-16T08:02:00Z"
+  });
+  const localized = st("fcopy0001", "Una noticia de cinematografía publicada originalmente por Variety", "CineNoticias", "cinenoticias.example", {
+    l: "es", p: "2026-12-16T08:05:00Z", at: "2026-12-16T08:06:00Z",
+    contentSignals: { citedOutlets: ["Variety"] }
+  });
+  clusterStories([localized, english], Date.parse("2026-12-16T09:00:00Z"));
+  check(english.cr === 1 && localized.cl === english.cl,
+    "provenance/citation evidence outranks language preference and identifies the actual original");
+}
+
 // Low quality on Home (js/feed.js isLowQ): the same rule is checked in the smoke test; here the headline penalty
 const fr = JSON.parse(fs.readFileSync(path.join(REPO, "config/filter-rules.json"), "utf8"));
 const prompt = fr.penalties.map((p) => new RegExp(p.pattern, "i")).filter((re) => re.test("What's your north star film?"));
