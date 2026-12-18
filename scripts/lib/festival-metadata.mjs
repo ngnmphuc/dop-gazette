@@ -26,3 +26,76 @@ export async function enrichAnnouncedNominees(announcements=[],fetchJSON,{tmdbKe
  }
  return out;
 }
+
+
+// Shared enrichment for every film already discovered by the festival scraper, not only
+// manually announced nominees. Keys remain the source article titles; cache keys are stable
+// across editions. A short negative-cache TTL lets newly indexed films be discovered later.
+export async function enrichFilmRecords(records = [], fetchJSON, {
+  tmdbKey = "", tmdbToken = "", omdbKey = "", cache = {}, today = new Date().toISOString(),
+  maxLookups = 60,
+} = {}) {
+  if (typeof fetchJSON !== "function" || (!tmdbKey && !tmdbToken && !omdbKey)) return records;
+  const out = records.map((r) => ({ ...r, meta: { ...(r.meta || {}) } }));
+  let lookups = 0;
+  for (const item of out) {
+    const title = String(item.title || "").trim();
+    if (!title) continue;
+    const k = norm(item.key || title);
+    const old = cache[k] || {};
+    const meta = { ...(old.meta || {}) };
+    const complete = !!(meta.img && (meta.dir?.length || meta.dir) && (meta.g?.length || meta.g) && meta.imdb);
+    const age = Date.now() - Date.parse(old.at || 0);
+    if (old.at && age < (complete ? 30 : 0.25) * 864e5) {
+      item.meta = { ...item.meta, ...meta };
+      continue;
+    }
+    if (lookups >= maxLookups) { item.meta = { ...item.meta, ...meta }; continue; }
+    lookups++;
+    let imdb = meta.imdb || "";
+    try {
+      if (tmdbKey || tmdbToken) {
+        const base = "https://api.themoviedb.org/3";
+        const auth = tmdbKey ? "&api_key=" + encodeURIComponent(tmdbKey) : "";
+        const headers = tmdbToken ? { Authorization: "Bearer " + tmdbToken } : {};
+        const sr = await fetchJSON(base + "/search/movie?query=" + encodeURIComponent(title) + auth, headers);
+        const list = Array.isArray(sr?.results) ? sr.results : [];
+        const hit = list.find((x) => norm(x.title) === norm(title) || norm(x.original_title) === norm(title));
+        if (hit?.id) {
+          const d = await fetchJSON(base + "/movie/" + hit.id + "?append_to_response=credits,external_ids" + auth, headers);
+          if (d?.id) {
+            meta.tmdbId = d.id;
+            imdb = d.imdb_id || d.external_ids?.imdb_id || imdb;
+            if (!meta.img && d.poster_path) meta.img = "https://image.tmdb.org/t/p/w500" + d.poster_path;
+            const crew = d.credits?.crew || [];
+            const dirs = [...new Set(crew.filter((x) => x.job === "Director").map((x) => x.name).filter(Boolean))];
+            const dops = [...new Set(crew.filter((x) => /director of photography|cinematography/i.test(x.job || "")).map((x) => x.name).filter(Boolean))];
+            if (!meta.dir?.length && dirs.length) meta.dir = dirs;
+            if (!meta.dop?.length && dops.length) meta.dop = dops;
+            if (!meta.g?.length && d.genres?.length) meta.g = d.genres.map((x) => x.name).filter(Boolean);
+          }
+        }
+      }
+    } catch {}
+    try {
+      if (omdbKey) {
+        const q = imdb ? "i=" + encodeURIComponent(imdb) : "t=" + encodeURIComponent(title);
+        const om = await fetchJSON("https://www.omdbapi.com/?" + q + "&apikey=" + encodeURIComponent(omdbKey));
+        if (om?.Response === "True") {
+          imdb = om.imdbID || imdb;
+          if (!meta.img && om.Poster && om.Poster !== "N/A" && /^https?:\/\//i.test(om.Poster)) meta.img = om.Poster;
+          if (!meta.ir && om.imdbRating && om.imdbRating !== "N/A") meta.ir = Number(om.imdbRating);
+          if (!meta.iv && om.imdbVotes && om.imdbVotes !== "N/A") meta.iv = Number(String(om.imdbVotes).replace(/,/g, ""));
+          if (!meta.rt) meta.rt = (om.Ratings || []).find((x) => x.Source === "Rotten Tomatoes")?.Value || "";
+          if (!meta.mc && om.Metascore && om.Metascore !== "N/A") meta.mc = Number(om.Metascore);
+          if (!meta.dir?.length && om.Director && om.Director !== "N/A") meta.dir = om.Director.split(",").map((x) => x.trim()).filter(Boolean);
+          if (!meta.g?.length && om.Genre && om.Genre !== "N/A") meta.g = om.Genre.split(",").map((x) => x.trim()).filter(Boolean);
+        }
+      }
+    } catch {}
+    if (imdb) meta.imdb = imdb;
+    cache[k] = { at: today, meta };
+    item.meta = { ...item.meta, ...meta };
+  }
+  return out;
+}
