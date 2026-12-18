@@ -12,6 +12,11 @@ export function shapeErrors(d) {
   if (!d || typeof d !== "object") return ["not an object"];
   if (!Array.isArray(d.festivals)) errs.push("festivals is not a list");
   if (!Array.isArray(d.upcoming)) errs.push("upcoming is not a list");
+  if (d.announced !== undefined && !Array.isArray(d.announced)) errs.push("announced is not a list");
+  for (const e of d.announced || []) {
+    if (!e || typeof e.id !== "string" || !e.id || typeof e.year !== "number") { errs.push("an announced edition has no id or year"); continue; }
+    if (!Array.isArray(e.cine) || !Array.isArray(e.cats)) errs.push(e.id + ": announced edition needs cine and cats lists");
+  }
   for (const e of d.festivals || []) {
     if (!e || typeof e.id !== "string" || !e.id) { errs.push("an edition has no id"); continue; }
     if (typeof e.year !== "number") errs.push(e.id + ": year is not a number");
@@ -38,7 +43,7 @@ export function validateFestivals(next, prev, { missingIds = [] } = {}) {
   if (pF >= 30 && nF < pF * 0.6) return keep(`films fell from ${pF} to ${nF}`);
   function keep(why) {
     const w = "Festivals: " + why + " — previous file kept (Wikipedia layout change or fetch errors?)";
-    return { data: { ...prev, upcoming: next.upcoming.length ? next.upcoming : prev.upcoming, warnings: [w] }, warnings: [w], keptAll: true };
+    return { data: { ...prev, upcoming: next.upcoming.length ? next.upcoming : prev.upcoming, announced: Array.isArray(next.announced) ? next.announced : (prev.announced || []), warnings: [w] }, warnings: [w], keptAll: true };
   }
 
   // Per edition
@@ -60,5 +65,6 @@ export function validateFestivals(next, prev, { missingIds = [] } = {}) {
     }
   }
   const upcoming = next.upcoming.length || !prev.upcoming.length ? next.upcoming : (warnings.push("Festivals: upcoming list came back empty, kept the previous one"), prev.upcoming);
-  return { data: { ...next, festivals: out, upcoming, warnings: warnings.length ? warnings : undefined }, warnings, keptAll: false };
+  const announced = Array.isArray(next.announced) ? next.announced : (prev.announced || []);
+  return { data: { ...next, festivals: out, announced, upcoming, warnings: warnings.length ? warnings : undefined }, warnings, keptAll: false };
 }

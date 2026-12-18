@@ -11,6 +11,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readJSON, writePretty, norm, pool } from "./lib/util.mjs";
 import { validateFestivals } from "./lib/validate-festivals.mjs";
+import { buildAnnouncedEditions, mergeNominationData } from "./lib/festival-nominations.mjs";
 import { clean, filmsFromTable, filmsFromList, awardsFromBullets, awardsFromGrid, infoboxField, infoboxDates, leadGenres, infoboxMoney, gearMentions, gearText } from "./lib/wikitext.mjs";
 import { gunzipSync } from "node:zlib";
 import { wtsSlug, parseWts } from "./lib/whentostream.mjs";
@@ -89,10 +90,16 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   }
 
   const cfg = await readJSON(P("config", "festivals.json"), { festivals: [] });
+  const nominationConfig = await readJSON(P("config", "festival-nominations.json"), { announcements: [] });
   const cache = await readJSON(P("data", "festivals-cache.json"), { films: {} });
   cache.films ||= {};
   const Y = now.getUTCFullYear();
-  const years = [Y + 1, Y, Y - 1];
+  // Search every explicitly configured edition year, not just the next calendar year. A published list stays
+  // relevant to Upcoming and Camera Prize no matter how far away its ceremony is.
+  const configuredYears = (cfg.festivals || []).flatMap((f) => Object.keys(f.dates || {}).map(Number))
+    .concat((nominationConfig.announcements || []).map((a) => Number(a.year)));
+  const years = [...new Set([Y + 1, Y, Y - 1, ...configuredYears.filter((y) => Number.isInteger(y) && y >= Y - 1)])]
+    .sort((a, b) => b - a);
 
   // 1. Which edition pages exist (one batched query for every festival and year)
   const cands = cfg.festivals.flatMap((f) => years.flatMap((y) => titlesFor(f, y).map((title) => ({ f, y, title }))))
@@ -262,7 +269,10 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
           tried++;
           try {
             const ed = await readEdition(f, y, e);
-            if (ed.films.length >= 3) {
+            const hasNominations = (ed.cine || []).length > 0 || (ed.cats || []).some((c) => (c.n || []).length > 0);
+            // A published category list is a valid edition even when the page has no three-film main line-up
+            // (for example, a camera-prize shortlist). Keep it in the data used by Upcoming and Camera Prize.
+            if (ed.films.length >= 3 || hasNominations) {
               editions.push(ed);
               return;
             }
@@ -748,10 +758,30 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   }
   upcoming.sort((a, b) => (a.start ? 0 : 1) - (b.start ? 0 : 1) || Date.parse(a.start || 0) - Date.parse(b.start || 0));
 
+  // Verified announcements may arrive before Wikipedia has a usable edition page. Keep those entries separately
+  // so a shortlist is not mistaken for a full line-up; if the scraper already has a camera category for the same
+  // edition, its current nominee list takes precedence over the older manual announcement.
+  let announced = buildAnnouncedEditions(nominationConfig.announcements || [], cfg, now);
+  announced = announced.filter((a) => {
+    const scraped = editions.find((e) => e.id === a.id && Number(e.year) === Number(a.year));
+    if (!scraped) return true;
+    const scrapedCamera = (scraped.cats || []).some((c) => c.cine && (c.n || []).length) || (scraped.cine || []).length > 0;
+    if (scrapedCamera) return false;
+    scraped.cats = (scraped.cats || []).concat(a.cats || []);
+    scraped.cine = (scraped.cine || []).concat(a.cine || []);
+    Object.assign(scraped, {
+      nominationStage: a.nominationStage, nominationCount: a.nominationCount,
+      cameraNominationCount: a.cameraNominationCount, nominationAnnouncedAt: a.nominationAnnouncedAt,
+      nominationSource: a.nominationSource, creditsSource: a.creditsSource,
+    });
+    return false;
+  });
+  upcoming = mergeNominationData(upcoming, [...editions, ...announced]);
+
   const currentPressFilms = pressFilms.map((p) => ({ ...p, year: cache.films[p.wp]?.rel ? +cache.films[p.wp].rel.slice(0, 4) : 0 }))
     // Do not publish a character/related-page redirect or a decades-old catalogue title as a current trend.
     .filter((p) => norm(p.t) === norm(p.wp) && (!p.year || p.year >= Y - 2));
-  const out = { updatedAt: iso(now), pressFilms: currentPressFilms, source: "Wikipedia (line-ups, awards, film infoboxes, genres, posters) and Wikidata (dates, websites, genres); FIAPF's A-list and calendar; official announcements of festivals and awards", festivals: editions, filmInfo, upcoming, comingUp, missing, errs: stats.errs.slice(0, 20) };
+  const out = { updatedAt: iso(now), pressFilms: currentPressFilms, source: "Wikipedia (line-ups, awards, film infoboxes, genres, posters) and Wikidata (dates, websites, genres); FIAPF's A-list and calendar; official announcements of festivals and awards", festivals: editions, announced, filmInfo, upcoming, comingUp, missing, errs: stats.errs.slice(0, 20) };
   // Checked against the previous file first: a broken parse keeps the last good line-ups (see lib/validate-festivals.mjs)
   const prevOut = await readJSON(P("data", "festivals.json"), null);
   const checked = validateFestivals(out, prevOut, { missingIds: missing.map((m) => m.split(" ")[0]) });
@@ -776,7 +806,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   const withDop = editions.reduce((s, e) => s + e.films.filter((f) => f.dop.length).length, 0);
   const withG = editions.reduce((s, e) => s + e.films.filter((f) => f.g?.length).length, 0);
   const withImg = editions.reduce((s, e) => s + e.films.filter((f) => f.img).length, 0);
-  log(`Festivals: ${editions.length} editions, ${films} films, DoP known for ${withDop}, genre for ${withG}, poster for ${withImg}, ${comingUp.length} coming up, ${stats.req} requests, ${stale.length} infobox lookups`);
+  log(`Festivals: ${editions.length} editions, ${announced.length} verified pre-announcements, ${films} films, DoP known for ${withDop}, genre for ${withG}, poster for ${withImg}, ${comingUp.length} coming up, ${stats.req} requests, ${stale.length} infobox lookups`);
   if (missing.length) log("  Not shown: " + missing.join(", "));
   if (stats.errs.length) log("  Errors: " + stats.errs.join("; "));
   for (const e of editions) {

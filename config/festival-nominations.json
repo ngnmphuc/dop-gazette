@@ -1,0 +1,103 @@
+{
+  "version": 1,
+  "note": "Manually verified nomination announcements not yet reliably represented by the scraped edition page. Stage must distinguish a shortlist from final nominees. Source links are preserved on Upcoming and the event detail.",
+  "announcements": [
+    {
+      "id": "oscars",
+      "year": 2027,
+      "edition": "99th Academy Awards",
+      "stage": "shortlist",
+      "announcedAt": "2026-12-15",
+      "source": "https://press.oscars.org/news/99th-oscarsr-shortlists-12-award-categories-announced",
+      "creditsSource": "https://britishcinematographer.co.uk/2027-oscars-shortlist-for-cinematography/",
+      "categories": [
+        {
+          "name": "Best Cinematography",
+          "camera": true,
+          "nominees": [
+            {
+              "film": "All of a Sudden",
+              "cinematographer": "Alan Guichaoua"
+            },
+            {
+              "film": "The Bride!",
+              "cinematographer": "Lawrence Sher"
+            },
+            {
+              "film": "Digger",
+              "cinematographer": "Emmanuel Lubezki"
+            },
+            {
+              "film": "Disclosure Day",
+              "cinematographer": "Janusz Kamiński"
+            },
+            {
+              "film": "Dune: Part Three",
+              "cinematographer": "Linus Sandgren"
+            },
+            {
+              "film": "Fatherland",
+              "cinematographer": "Łukasz Żal"
+            },
+            {
+              "film": "Fjord",
+              "cinematographer": "Tudor Vladimir Panduru"
+            },
+            {
+              "film": "The Further Mis-Adventures of Cliff Booth",
+              "cinematographer": "Erik Messerschmidt"
+            },
+            {
+              "film": "La Bola Negra",
+              "cinematographer": "Gris Jordana"
+            },
+            {
+              "film": "The Odyssey",
+              "cinematographer": "Hoyte van Hoytema"
+            },
+            {
+              "film": "Paper Tiger",
+              "cinematographer": "Joaquín Baca-Asay"
+            },
+            {
+              "film": "Primetime",
+              "cinematographer": "David Bolen"
+            },
+            {
+              "film": "Project Hail Mary",
+              "cinematographer": "Greig Fraser"
+            },
+            {
+              "film": "Queen at Sea",
+              "cinematographer": "Adolpho Veloso"
+            },
+            {
+              "film": "Rose",
+              "cinematographer": "Gerald Kerkletz"
+            },
+            {
+              "film": "Werwulf",
+              "cinematographer": "Jarin Blaschke"
+            },
+            {
+              "film": "Wild Horse Nine",
+              "cinematographer": "Ben Davis"
+            },
+            {
+              "film": "Wildwood",
+              "cinematographer": "Caleb Deschanel"
+            },
+            {
+              "film": "You Can See Everything",
+              "cinematographer": "David Bolen"
+            },
+            {
+              "film": "Your Mother Your Mother Your Mother",
+              "cinematographer": "Katelin Arizmendi"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
