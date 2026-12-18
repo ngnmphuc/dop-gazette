@@ -63,6 +63,20 @@ check(syndicated("wisevoter.com", "Wisevoter"), "press-release site blocked: Wis
 check(syndicated("www.prnewswire.com", "PR Newswire") && syndicated("example.com", "Variety via Flipboard"), "PR wire and Flipboard copies blocked");
 check(kindOf("Lily Collins to Star as Audrey Hepburn in Gia Coppola’s ‘Golightly’", "the 'Breakfast at Tiffany's' making of adaptation", "text") !== "BTS", "casting news is never Behind the scenes");
 
+// URL-level page-type rejection is shared by all streams.
+for (const u of [
+  "https://www.lwlies.com/genre/biopic",
+  "https://example.com/category/reviews",
+  "https://example.com/tag/cinematography",
+  "https://example.com/name/jane-doe/filmography",
+  "https://example.com/people/jane-doe",
+  "https://www.the-numbers.com/movies/franchise/Marvel",
+]) check(junkUrl(u), `reject non-editorial URL: ${u}`);
+for (const u of [
+  "https://variety.com/2026/film/news/new-film-announcement-1234567890/",
+  "https://www.indiewire.com/news/festivals/slamdance-2027-lineup-films-female-lgbtq-directors-1235236209/",
+]) check(!junkUrl(u), `keep editorial article URL: ${u}`);
+
 // Stories in other languages (5 Dec 2026): film words of other languages are context for a tracked name, the
 // Vietnamese name of the prize is a signal, and the English translation (te) is read when the original headline has
 // no signal; other rejections stand
