@@ -709,7 +709,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   // weekdays), and marked expected. A ceremony with no known date at all shows its tba note.
   const DAYS364 = 364 * DAY;
   const dstr = (ms) => new Date(ms).toISOString().slice(0, 10);
-  const upcoming = [];
+  let upcoming = [];
   const tracked = cfg.festivals.filter((x) => x.tier === "A" || x.tier === "major" || x.tier === "awards")
     .concat((cfg.ceremonies || []).map((c) => ({ ...c, tier: c.tier || "awards", ceremony: (c.tier || "awards") === "awards" })));
   for (const f of tracked) {
