@@ -306,8 +306,8 @@ function renderFestival(id){
     var rows=(e.cats||[]).map(function(c){
       var kind=c.stage==="shortlist"?"Shortlist":c.stage==="longlist"?"Longlist":"Nominees";
       var items=(c.n||[]).map(function(n){
-        var cr=[n.dir&&n.dir.length?'<span><em>Director</em>'+esc(n.dir.join(", "))+'</span>':'',n.who?'<span><em>'+(c.cine?'Cinematographer':'Credit')+'</em>'+(c.cine?dopLinks([n.who]):esc(n.who))+'</span>':''];
-        return '<li class="film">'+posterHTML(n)+'<div class="fb"><h3>'+esc(n.t||"Title TBA")+'</h3><div class="cr">'+cr.join("")+'</div>'+(n.t?filmFacts(n,n.t,e.year,e.media==="TV"):"")+'</div></li>';
+        var cr=[n.dir&&n.dir.length?'<span><em>Director</em>'+esc(n.dir.join(", "))+'</span>':'',n.who&&n.t?'<span><em>'+(c.cine?'Cinematographer':'Credit')+'</em>'+(c.cine?dopLinks([n.who]):esc(n.who))+'</span>':''];
+        return '<li class="film">'+posterHTML(n)+'<div class="fb"><h3>'+esc(n.t||n.who||"Title TBA")+'</h3><div class="cr">'+cr.join("")+'</div>'+(n.t?filmFacts(n,n.t,e.year,e.media==="TV"):"")+'</div></li>';
       }).join("");
       return '<h2 class="fsec'+(c.cine?' cine':'')+'">'+esc(kind+" · "+c.a)+' <span>· '+esc(plural((c.n||[]).length,"entry","entries"))+'</span></h2><ul class="films">'+items+'</ul>';
     }).join("");

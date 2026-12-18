@@ -35,7 +35,7 @@ export function buildAnnouncedEditions(announcements = [], registry = {}, now = 
     const cine = cameraCategories.flatMap((c) => c.n.map((n) => ({
       a: c.a, who: n.who, film: n.t, winner: false, stage: c.stage,
     })));
-    const titleCount = uniq(categories.flatMap((c) => c.n.map((n) => n.t))).length;
+    const titleCount = uniq(categories.flatMap((c) => c.n.map((n) => n.t || n.who))).length;
     const cameraCount = uniq(cameraCategories.flatMap((c) => c.n.map((n) => n.t || n.who))).length;
     const date = start && Date.parse(start + "T00:00:00Z");
     const status = !date ? "upcoming" : date > now.getTime() ? "upcoming" : (end && Date.parse(end + "T23:59:59Z") >= now.getTime() ? "now" : "past");
@@ -55,7 +55,7 @@ export function buildAnnouncedEditions(announcements = [], registry = {}, now = 
 
 export function nominationSummary(entry) {
   const categories = entry.cats || [];
-  const titles = uniq(categories.flatMap((c) => (c.n || []).map((n) => n.t)));
+  const titles = uniq(categories.flatMap((c) => (c.n || []).map((n) => n.t || n.who)));
   const camera = categories.filter((c) => c.cine);
   const cameraTitles = uniq(camera.flatMap((c) => (c.n || []).map((n) => n.t || n.who)));
   if (!titles.length && !(entry.cine || []).length) return null;

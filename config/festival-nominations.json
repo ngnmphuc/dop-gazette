@@ -655,6 +655,108 @@
               "cinematographer": "Julien Poupard"
             }
           ]
+        },
+        {
+          "name": "Best Cinematography of a Documentary",
+          "camera": true,
+          "nominees": [
+            {
+              "film": "Les Chaillées de l’Enfer",
+              "cinematographer": "Léo Boudet"
+            },
+            {
+              "film": "The Shepherd and the Bear",
+              "cinematographer": "Clément Beauvois and Max Keegan"
+            },
+            {
+              "film": "Becoming Lucky Love",
+              "cinematographer": "Sylvestre Dedise"
+            },
+            {
+              "film": "Admis",
+              "cinematographer": "Charlie Nazmjou"
+            }
+          ]
+        },
+        {
+          "name": "Best Cinematography of a Series",
+          "camera": true,
+          "nominees": [
+            {
+              "film": "The Seduction",
+              "cinematographer": "Sébastien Buchmann"
+            },
+            {
+              "film": "The Pitt (S2)",
+              "cinematographer": "Johanna Coelho"
+            },
+            {
+              "film": "The Walking Dead: Daryl Dixon (S3)",
+              "cinematographer": "Tommaso Fiorilli"
+            },
+            {
+              "film": "Bookish",
+              "cinematographer": "Anton Mertens"
+            }
+          ]
+        },
+        {
+          "name": "Best French Cinematographer’s Debut (1st or 2nd Feature Film)",
+          "camera": true,
+          "nominees": [
+            {
+              "film": "Wild Foxes",
+              "cinematographer": "Arnaud Guez"
+            },
+            {
+              "film": "A Place for Her",
+              "cinematographer": "Fabien Faure"
+            },
+            {
+              "film": "Sans pitié",
+              "cinematographer": "Florian Solin"
+            }
+          ]
+        },
+        {
+          "name": "Best Cinematography of a Music Video",
+          "camera": true,
+          "nominees": [
+            {
+              "film": "What You Want (Angèle feat. Justice)",
+              "cinematographer": "Jeff Bierman"
+            },
+            {
+              "film": "Si le soleil existe (ASININE)",
+              "cinematographer": "Cyan Mariani"
+            },
+            {
+              "film": "L’EAU (Part.II) (Josman)",
+              "cinematographer": "Charlie Nazmjou"
+            },
+            {
+              "film": "GENER8ION – STORM II",
+              "cinematographer": "Lara Perrotte"
+            }
+          ]
+        },
+        {
+          "name": "Spotlight Award (Prix Mise en Lumière)",
+          "camera": true,
+          "nominees": [
+            {
+              "who": "Evgenia Alexandrova"
+            },
+            {
+              "who": "Lucie Baudinaud"
+            },
+            {
+              "who": "Johanna Coelho"
+            },
+            {
+              "who": "Lara Perrotte"
+            }
+          ]
         }
       ]
     },
