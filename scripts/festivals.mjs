@@ -389,11 +389,15 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   const pressFilms = pressPages.filter((x) => (pressClaims[x.qid]?.P31 || []).some((c) => FILM_TYPES.has(c.mainsnak?.datavalue?.value?.id)))
     .map((x) => ({ t: x.headline, wp: x.title, outlets: x.outlets }));
   const titles = [...new Set(editions.flatMap((e) => e.films.map((f) => f.wp).concat((e.cats || []).flatMap((c) => c.n.map((x) => x.wp)))).filter(Boolean).concat(pressFilms.map((x) => x.wp)))];
-  // Enrich all discovered festival/award films through TMDB → OMDb, including titles
-  // whose Wikipedia infobox is sparse. Keep the article cache authoritative and only fill gaps.
+  // Enrich every discovered film title (including entries without a Wikipedia article)
+  // through TMDB → OMDb. The short negative cache is retried after six hours.
   cache.externalFilms ||= {};
-  const externalRecords = await enrichFilmRecords(titles.map((t) => ({
-    key: t, title: cache.films[t]?.page || t, meta: cache.externalFilms[norm(t)]?.meta || {},
+  const externalTitles = [...new Map([
+    ...titles.map((t) => [norm(t), t]),
+    ...editions.flatMap((e) => (e.cats || []).flatMap((c) => (c.n || []).map((x) => x.t).filter(Boolean))).map((t) => [norm(t), t]),
+  ]).values()];
+  const externalRecords = await enrichFilmRecords(externalTitles.map((t) => ({
+    key: t, title: t, meta: cache.externalFilms[norm(t)]?.meta || {},
   })), async (url, headers = {}) => {
     stats.req++;
     const response = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/json", ...headers }, signal: AbortSignal.timeout(18000) });
@@ -403,8 +407,10 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     tmdbKey: process.env.TMDB_API_KEY || "", tmdbToken: process.env.TMDB_TOKEN || "",
     omdbKey: process.env.OMDB_API_KEY || "", cache: cache.externalFilms, today: iso(now), maxLookups: 60,
   });
-  for (let i = 0; i < titles.length; i++) {
-    const t = titles[i], meta = externalRecords[i]?.meta || {}, c = cache.films[t] || (cache.films[t] = {});
+  const externalMeta = new Map(externalRecords.map((r) => [norm(r.title), r.meta || {}]));
+  for (const t of titles) {
+    const meta = externalMeta.get(norm(cache.films[t]?.page || t)) || externalMeta.get(norm(t)) || {};
+    const c = cache.films[t] || (cache.films[t] = {});
     if (!c.img && meta.img) c.img = meta.img;
     if (!c.dir?.length && meta.dir?.length) c.dir = meta.dir;
     if (!c.dop?.length && meta.dop?.length) c.dop = meta.dop;
@@ -612,16 +618,26 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   const filmInfo = {};
   for (const e of editions) for (const c of e.cats || []) for (const x of c.n) {
     const ci = x.wp ? cache.films[x.wp] : null;
-    if (!ci) continue;
-    if (!ci.page) { delete x.wp; continue; } // red link
+    const ext = externalMeta.get(norm(x.t)) || {};
+    if (!ci && !Object.keys(ext).length) continue;
+    if (ext.img && !x.img) x.img = ext.img;
+    if (ext.dir?.length && !x.dir?.length) x.dir = ext.dir;
+    if (ext.dop?.length && !x.dop?.length) x.dop = ext.dop;
+    if (ext.g?.length && !x.g?.length) x.g = ext.g;
+    if (ci && !ci.page) delete x.wp; // red link; retain independently verified metadata
     const v = {};
-    if (ci.qid) v.qid = ci.qid;
-    if (ci.page) v.page = ci.page;
-    if (ci.dop?.length) v.dop = ci.dop;
-    if (ci.dir?.length) v.dir = ci.dir;
-    if (ci.g?.length) v.g = ci.g;
-    if (ci.img) v.img = ci.img;
-    filmInfo[x.wp] = v;
+    if (ci?.qid) v.qid = ci.qid;
+    if (ci?.page) v.page = ci.page;
+    if (ci?.dop?.length || ext.dop?.length) v.dop = ci?.dop?.length ? ci.dop : ext.dop;
+    if (ci?.dir?.length || ext.dir?.length) v.dir = ci?.dir?.length ? ci.dir : ext.dir;
+    if (ci?.g?.length || ext.g?.length) v.g = ci?.g?.length ? ci.g : ext.g;
+    if (ci?.img || ext.img) v.img = ci?.img || ext.img;
+    if (ci?.im || ext.imdb) v.im = ci?.im || ext.imdb;
+    if (ci?.ir || ext.ir) v.ir = ci?.ir || ext.ir;
+    if (ci?.iv || ext.iv) v.iv = ci?.iv || ext.iv;
+    if (ci?.rt || ext.rt) v.rt = ci?.rt || ext.rt;
+    if (ci?.mc || ext.mc) v.mc = ci?.mc || ext.mc;
+    if (Object.keys(v).length) filmInfo[x.wp || x.t] = v;
   }
   // Ratings, money, camera and trailer for every film with an article, line-ups and categories alike
   for (const t of titles) {
