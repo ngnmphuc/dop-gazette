@@ -150,7 +150,7 @@ function contentMatch(a,b) {
   if (titleVariants(a).some((t) => titleVariants(b).includes(t))) return "translated_title_match";
   // Explicit first-party attribution is stronger than language or source-tier preferences.
   // Require an attribution cue in the headline as well as a matching cited outlet.
-  const attributionCue = /\b(?:originally|originalmente|first reported|first published|original report|source)\\b/i;
+  const attributionCue = /\b(?:originally|originalmente|first reported|first published|original report|source)\b/i;
   const aCreditsB = a.citedOutlets.includes(outletKey(b.source)) && attributionCue.test(a.title);
   const bCreditsA = b.citedOutlets.includes(outletKey(a.source)) && attributionCue.test(b.title);
   if (aCreditsB || bCreditsA) return "explicit_original_attribution";
