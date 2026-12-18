@@ -15,7 +15,7 @@ import { SPORT_RE, SPORT_CJK, SCREEN_WORK, SPORT_DOM } from "./sport.mjs";
 // Celebrity gossip outlets: no Film News value whatever the headline names (13 Dec 2026: Celebitchy)
 const GOSSIP_DOM = /(^|\.)(celebitchy\.com|tmz\.com|pagesix\.com|perezhilton\.com|justjared\.com|hollywoodlife\.com|radaronline\.com|okmagazine\.com|intouchweekly\.com|lifeandstylemag\.com|starcasm\.net|thesun\.co\.uk|dailymail\.co\.uk|the-sun\.com|celebuzz\.com|socialitelife\.com|dlisted\.com|laineygossip\.com|crazydaysandnights\.net|blind ?gossip\.com)$/i;
 
-export const FILM_NEWS_V = 3; // 3 (15 Dec 2026): film and film awards only; all TV/series excluded
+export const FILM_NEWS_V = 4; // 4 (18 Dec 2026): The Numbers database/search pages are not editorial news
 
 export const KEEP_CODES = ["film_production", "filmmaker_news", "cinematographer_news", "industry_business", "festival_award", "film_culture", "film_criticism", "film_general"];
 export const DROP_CODES = ["irrelevant_personal", "irrelevant_gossip", "irrelevant_tv_entertainment", "irrelevant_music", "irrelevant_streaming_guide", "irrelevant_promotion", "irrelevant_prediction", "irrelevant_sport", "irrelevant_games", "irrelevant_politics", "irrelevant_database", "insufficient_film_context", "tabloid_personal_life"];
@@ -188,6 +188,9 @@ export function filmNewsCheck(x) {
   { const tb = tabloidPersonal(title, original); if (tb) return out(false, tb.code, tb.why); }
   if (!title) return out(false, "insufficient_film_context", "no headline");
   if (dom && SPORT_DOM.test(dom)) return out(false, "irrelevant_sport", "sports outlet");
+  // The Numbers is a film/box-office database, not an editorial news outlet. Its search results
+  // expose franchise index pages (e.g. “Ant-Man” Movies) as if they were news headlines.
+  if (/(^|\\.)the-numbers\\.com$/i.test(dom)) return out(false, "irrelevant_database", "The Numbers database page, not editorial news");
   if (dom && GOSSIP_DOM.test(dom)) return out(false, "irrelevant_gossip", "celebrity gossip outlet");
 
   // 1. Hard exclusions: no positive signal lifts them; only the rule's own narrow exception
