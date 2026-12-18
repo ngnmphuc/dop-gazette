@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import { readJSON, writePretty, norm, pool } from "./lib/util.mjs";
 import { validateFestivals } from "./lib/validate-festivals.mjs";
 import { buildAnnouncedEditions, mergeNominationData } from "./lib/festival-nominations.mjs";
+import { enrichAnnouncedNominees } from "./lib/festival-metadata.mjs";
 import { clean, filmsFromTable, filmsFromList, awardsFromBullets, awardsFromGrid, infoboxField, infoboxDates, leadGenres, infoboxMoney, gearMentions, gearText } from "./lib/wikitext.mjs";
 import { gunzipSync } from "node:zlib";
 import { wtsSlug, parseWts } from "./lib/whentostream.mjs";
@@ -762,7 +763,15 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   // Verified announcements may arrive before Wikipedia has a usable edition page. Keep those entries separately
   // so a shortlist is not mistaken for a full line-up; if the scraper already has a camera category for the same
   // edition, its current nominee list takes precedence over the older manual announcement.
-  let announced = buildAnnouncedEditions(nominationConfig.announcements || [], cfg, now);
+  // Optional TMDB/OMDb enrichment for all announced categories; cached for 30 days, never blocks a gather.
+  cache.nominees ||= {};
+  const nominationAnnouncements = await enrichAnnouncedNominees(nominationConfig.announcements || [], async (url, headers = {}) => {
+    stats.req++;
+    const response = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/json", ...headers }, signal: AbortSignal.timeout(18000) });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    return response.json();
+  }, { tmdbKey: process.env.TMDB_API_KEY || "", tmdbToken: process.env.TMDB_TOKEN || "", omdbKey: process.env.OMDB_API_KEY || "", cache: cache.nominees, today: iso(now) });
+  let announced = buildAnnouncedEditions(nominationAnnouncements, cfg, now);
   announced = announced.filter((a) => {
     const scraped = editions.find((e) => e.id === a.id && Number(e.year) === Number(a.year));
     if (!scraped) return true;

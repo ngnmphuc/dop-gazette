@@ -125,7 +125,7 @@ var TBA='<span class="tba" title="Not confirmed yet">TBA</span>';
 function filmInfoFor(f){
   var all=D.fest&&D.fest.filmInfo||{},wp=f&&f.wp||"",exact=all[wp]||{},qid=f&&f.qid||exact.qid||"",page=norm(f&&f.page||exact.page||wp||""),fallback=null;
   Object.keys(all).some(function(k){var x=all[k]||{};if((qid&&x.qid===qid)||(page&&norm(x.page||k)===page)){fallback=x;return true}return false});
-  var out=Object.assign({},fallback||{},exact);
+  var out=Object.assign({},fallback||{},exact,f||{});
   ["dir","dop","g","kit","kitW","kitP","rels"].forEach(function(k){if((!Array.isArray(out[k])||!out[k].length)&&fallback&&fallback[k])out[k]=fallback[k]});
   ["img","qid","page","ir","iv","rt","rtid","bud","gro","ar","rel","th","pvod","svod","on","wts","yt"].forEach(function(k){if(!out[k]&&fallback&&fallback[k])out[k]=fallback[k]});
   return out;
@@ -306,9 +306,10 @@ function renderFestival(id){
     var rows=(e.cats||[]).map(function(c){
       var kind=c.stage==="shortlist"?"Shortlist":c.stage==="longlist"?"Longlist":"Nominees";
       var items=(c.n||[]).map(function(n){
-        return '<li class="film"><div class="fb"><h3>'+esc(n.t||"Title TBA")+'</h3><div class="cr"><span><em>Cinematographer</em>'+((n.who||"").trim()?dopLinks([n.who]):TBA)+'</span></div></div></li>';
+        var cr=[n.dir&&n.dir.length?'<span><em>Director</em>'+esc(n.dir.join(", "))+'</span>':'',n.who?'<span><em>'+(c.cine?'Cinematographer':'Credit')+'</em>'+(c.cine?dopLinks([n.who]):esc(n.who))+'</span>':''];
+        return '<li class="film">'+posterHTML(n)+'<div class="fb"><h3>'+esc(n.t||"Title TBA")+'</h3><div class="cr">'+cr.join("")+'</div>'+(n.t?filmFacts(n,n.t,e.year,e.media==="TV"):"")+'</div></li>';
       }).join("");
-      return '<h2 class="fsec cine">'+esc(kind+" · "+c.a)+' <span>· '+esc(plural((c.n||[]).length,"entry","entries"))+'</span></h2><ul class="films">'+items+'</ul>';
+      return '<h2 class="fsec'+(c.cine?' cine':'')+'">'+esc(kind+" · "+c.a)+' <span>· '+esc(plural((c.n||[]).length,"entry","entries"))+'</span></h2><ul class="films">'+items+'</ul>';
     }).join("");
     var src=[e.nominationSource?'<a href="'+esc(e.nominationSource)+'" target="_blank" rel="noopener noreferrer">Announcement source ↗</a>':"",e.creditsSource?'<a href="'+esc(e.creditsSource)+'" target="_blank" rel="noopener noreferrer">Cinematography credits ↗</a>':"",e.site?'<a href="'+esc(e.site)+'" target="_blank" rel="noopener noreferrer">Official site ↗</a>':""].filter(Boolean).join(" · ");
     box.innerHTML='<div class="fhead"><nav class="crumb" aria-label="Breadcrumb"><a href="#home">Home</a> › <a href="#festivals">Festivals &amp; Awards</a></nav><h1>'+esc(e.edition||fShort(e))+'</h1><div class="meta"><span>'+esc(stage+" announced")+'</span><span>'+esc(fRange(e))+'</span>'+(e.country?'<span>'+esc(e.country)+'</span>':"")+'</div></div><div style="max-width:900px"><p class="na">'+esc(stage+" published "+(e.nominationAnnouncedAt||"")+". This is a pre-event announcement, not a result.")+'</p>'+rows+'<p class="fsrc">'+src+'</p></div>';

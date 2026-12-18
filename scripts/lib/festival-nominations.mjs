@@ -17,6 +17,12 @@ export function buildAnnouncedEditions(announcements = [], registry = {}, now = 
           t: clean(n.film || n.title),
           who: clean(n.cinematographer || n.who),
           wp: clean(n.wikipedia || n.wp) || undefined,
+          img: clean(n.img || n.poster) || undefined,
+          tmdbId: n.tmdbId || undefined, imdb: clean(n.imdb) || undefined,
+          dir: Array.isArray(n.dir) ? n.dir.filter(Boolean) : undefined,
+          dop: Array.isArray(n.dop) ? n.dop.filter(Boolean) : undefined,
+          g: Array.isArray(n.g) ? n.g.filter(Boolean) : undefined,
+          ir: n.ir || undefined, iv: n.iv || undefined, rt: n.rt || undefined, mc: n.mc || undefined,
         })).filter((n) => n.t || n.who);
         return { a: clean(c.name), cine: camera || undefined, stage, n: nominees };
       });

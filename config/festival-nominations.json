@@ -96,6 +96,526 @@
               "cinematographer": "Katelin Arizmendi"
             }
           ]
+        },
+        {
+          "name": "Animated Short Film",
+          "nominees": [
+            {
+              "film": "Apart"
+            },
+            {
+              "film": "Because Today Is Saturday"
+            },
+            {
+              "film": "Danse Macabre"
+            },
+            {
+              "film": "Daughters of the Late Colonel"
+            },
+            {
+              "film": "18 Months"
+            },
+            {
+              "film": "The End"
+            },
+            {
+              "film": "Gauze"
+            },
+            {
+              "film": "God Is Shy"
+            },
+            {
+              "film": "Living with a Visionary"
+            },
+            {
+              "film": "Paper Trail"
+            },
+            {
+              "film": "Pigeons"
+            },
+            {
+              "film": "Please"
+            },
+            {
+              "film": "Saba"
+            },
+            {
+              "film": "The Undying Pain of Existence"
+            },
+            {
+              "film": "When the Sea Was Calm"
+            }
+          ]
+        },
+        {
+          "name": "Casting",
+          "nominees": [
+            {
+              "film": "Being Heumann"
+            },
+            {
+              "film": "Clarissa"
+            },
+            {
+              "film": "Club Kid"
+            },
+            {
+              "film": "The Debut"
+            },
+            {
+              "film": "Elsinore"
+            },
+            {
+              "film": "Fjord"
+            },
+            {
+              "film": "I Play Rocky"
+            },
+            {
+              "film": "La Bola Negra"
+            },
+            {
+              "film": "The Odyssey"
+            },
+            {
+              "film": "Wild Horse Nine"
+            }
+          ]
+        },
+        {
+          "name": "Documentary Feature Film",
+          "nominees": [
+            {
+              "film": "American Doctor"
+            },
+            {
+              "film": "Ask E. Jean"
+            },
+            {
+              "film": "The Bend in the River"
+            },
+            {
+              "film": "Birds of War"
+            },
+            {
+              "film": "14th"
+            },
+            {
+              "film": "A Fox under a Pink Moon"
+            },
+            {
+              "film": "Musk"
+            },
+            {
+              "film": "NAZA"
+            },
+            {
+              "film": "Once upon a Time in Harlem"
+            },
+            {
+              "film": "One in a Million"
+            },
+            {
+              "film": "Rehearsals for a Revolution"
+            },
+            {
+              "film": "Remake"
+            },
+            {
+              "film": "Steal This Story, Please!"
+            },
+            {
+              "film": "To Hold a Mountain"
+            },
+            {
+              "film": "You Can See Everything"
+            }
+          ]
+        },
+        {
+          "name": "Documentary Short Film",
+          "nominees": [
+            {
+              "film": "Allies in Exile"
+            },
+            {
+              "film": "The Baddest Speechwriter of All"
+            },
+            {
+              "film": "The Boys and the Bees"
+            },
+            {
+              "film": "A Derailment"
+            },
+            {
+              "film": "Free Joan Little"
+            },
+            {
+              "film": "The Hotline"
+            },
+            {
+              "film": "Listen"
+            },
+            {
+              "film": "A Month in Minnesota"
+            },
+            {
+              "film": "One Last Order"
+            },
+            {
+              "film": "An Open Field"
+            },
+            {
+              "film": "Outposts: Nothing Here Is Yours"
+            },
+            {
+              "film": "Some Kind of Refuge"
+            },
+            {
+              "film": "They’re Here"
+            },
+            {
+              "film": "The Tuners"
+            },
+            {
+              "film": "Water Cooler"
+            }
+          ]
+        },
+        {
+          "name": "International Feature Film",
+          "nominees": [
+            {
+              "film": "Adult Supervision"
+            },
+            {
+              "film": "All of a Sudden"
+            },
+            {
+              "film": "Ben’Imana"
+            },
+            {
+              "film": "Coward"
+            },
+            {
+              "film": "The Dreamed Adventure"
+            },
+            {
+              "film": "Fatherland"
+            },
+            {
+              "film": "Filipiñana"
+            },
+            {
+              "film": "Fjord"
+            },
+            {
+              "film": "La Bola Negra"
+            },
+            {
+              "film": "Minotaur"
+            },
+            {
+              "film": "Once upon a Time in the Middle East"
+            },
+            {
+              "film": "Possible Love"
+            },
+            {
+              "film": "Rehearsals for a Revolution"
+            },
+            {
+              "film": "Rose"
+            },
+            {
+              "film": "Woman Unknown"
+            }
+          ]
+        },
+        {
+          "name": "Live Action Short Film",
+          "nominees": [
+            {
+              "film": "Agapito"
+            },
+            {
+              "film": "Agnès"
+            },
+            {
+              "film": "Callback"
+            },
+            {
+              "film": "Close Your Eyes Hind"
+            },
+            {
+              "film": "Coyotes"
+            },
+            {
+              "film": "The Dragon Letter"
+            },
+            {
+              "film": "A Family Woman"
+            },
+            {
+              "film": "Flesh Impact"
+            },
+            {
+              "film": "For the Opponents"
+            },
+            {
+              "film": "Getar Hero"
+            },
+            {
+              "film": "I Will Be Alright"
+            },
+            {
+              "film": "Jazz Infernal"
+            },
+            {
+              "film": "Kiloran Bay"
+            },
+            {
+              "film": "Trio"
+            },
+            {
+              "film": "We Were Here"
+            }
+          ]
+        },
+        {
+          "name": "Makeup and Hairstyling",
+          "nominees": [
+            {
+              "film": "The Bride!"
+            },
+            {
+              "film": "Digger"
+            },
+            {
+              "film": "Dune: Part Three"
+            },
+            {
+              "film": "Ebenezer"
+            },
+            {
+              "film": "Fatherland"
+            },
+            {
+              "film": "The Further Mis-Adventures of Cliff Booth"
+            },
+            {
+              "film": "Michael"
+            },
+            {
+              "film": "The Odyssey"
+            },
+            {
+              "film": "Werwulf"
+            },
+            {
+              "film": "Wicker"
+            }
+          ]
+        },
+        {
+          "name": "Music (Original Score)",
+          "nominees": [
+            {
+              "film": "Artificial"
+            },
+            {
+              "film": "Coyote vs. Acme"
+            },
+            {
+              "film": "The Debut"
+            },
+            {
+              "film": "Digger"
+            },
+            {
+              "film": "Disclosure Day"
+            },
+            {
+              "film": "Dune: Part Three"
+            },
+            {
+              "film": "The Eyes of Ghana"
+            },
+            {
+              "film": "The Invite"
+            },
+            {
+              "film": "La Bola Negra"
+            },
+            {
+              "film": "Obsession"
+            },
+            {
+              "film": "The Odyssey"
+            },
+            {
+              "film": "Project Hail Mary"
+            },
+            {
+              "film": "Tenzing"
+            },
+            {
+              "film": "Toy Story 5"
+            },
+            {
+              "film": "Wicker"
+            },
+            {
+              "film": "Wild Horse Nine"
+            },
+            {
+              "film": "Wildwood"
+            },
+            {
+              "film": "Wuthering Heights"
+            },
+            {
+              "film": "You Can See Everything"
+            },
+            {
+              "film": "Your Mother Your Mother Your Mother"
+            }
+          ]
+        },
+        {
+          "name": "Music (Original Song)",
+          "nominees": [
+            {
+              "film": "Artificial",
+              "who": "The Saddest Song"
+            },
+            {
+              "film": "Behemoth!",
+              "who": "Your God Is Sleeping"
+            },
+            {
+              "film": "By Any Means",
+              "who": "By Any Means"
+            },
+            {
+              "film": "The Debut",
+              "who": "This City May Have Chewed Me Up (But It Hasn’t Spit Me Out)"
+            },
+            {
+              "film": "The Devil Wears Prada 2",
+              "who": "Runway"
+            },
+            {
+              "film": "Gregg Allman: The Music of My Soul",
+              "who": "My Cross To Bear"
+            },
+            {
+              "film": "The Hunger Games: Sunrise on the Reaping",
+              "who": "Draw You Out"
+            },
+            {
+              "film": "La Bola Negra",
+              "who": "La Nieve"
+            },
+            {
+              "film": "Linda Perry: Let It Die Here",
+              "who": "What Lies With You"
+            },
+            {
+              "film": "Maserati: The Brothers",
+              "who": "One Right Here"
+            },
+            {
+              "film": "The Odyssey",
+              "who": "When I’m Home"
+            },
+            {
+              "film": "Toy Story 5",
+              "who": "I Knew It, I Knew You"
+            },
+            {
+              "film": "Wildwood",
+              "who": "The Better Part Of Bravery"
+            },
+            {
+              "film": "Wuthering Heights",
+              "who": "House"
+            },
+            {
+              "film": "Your Mother Your Mother Your Mother",
+              "who": "Now I’m Listening"
+            }
+          ]
+        },
+        {
+          "name": "Sound",
+          "nominees": [
+            {
+              "film": "Behemoth!"
+            },
+            {
+              "film": "Digger"
+            },
+            {
+              "film": "Disclosure Day"
+            },
+            {
+              "film": "Dune: Part Three"
+            },
+            {
+              "film": "The Further Mis-Adventures of Cliff Booth"
+            },
+            {
+              "film": "Michael"
+            },
+            {
+              "film": "The Odyssey"
+            },
+            {
+              "film": "Project Hail Mary"
+            },
+            {
+              "film": "Spider-Man: Brand New Day"
+            },
+            {
+              "film": "Tuner"
+            }
+          ]
+        },
+        {
+          "name": "Visual Effects",
+          "nominees": [
+            {
+              "film": "Digger"
+            },
+            {
+              "film": "Dune: Part Three"
+            },
+            {
+              "film": "Godzilla Minus Zero"
+            },
+            {
+              "film": "Heart of the Beast"
+            },
+            {
+              "film": "The Odyssey"
+            },
+            {
+              "film": "Project Hail Mary"
+            },
+            {
+              "film": "The Sheep Detectives"
+            },
+            {
+              "film": "Spider-Man: Brand New Day"
+            },
+            {
+              "film": "Star Wars: The Mandalorian and Grogu"
+            },
+            {
+              "film": "Wildwood"
+            }
+          ]
         }
       ]
     },

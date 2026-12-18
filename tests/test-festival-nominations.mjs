@@ -19,6 +19,8 @@ check(built.length === 1 && built[0].announcementOnly, "a verified announcement 
 check(built[0].year === 2032 && built[0].start === "2032-03-14" && built[0].status === "upcoming", "an event many months away remains upcoming");
 check(built[0].cine.length === 20 && built[0].cats[0].cine && built[0].cats[0].stage === "shortlist", "all 20 camera-shortlist entries feed the Camera Prize category");
 check(built[0].cine.every((x) => !x.winner), "shortlisted people are never marked as winners");
+const allBuilt = buildAnnouncedEditions([{ id: "oscars", year: 2032, stage: "shortlist", categories: [{ name: "Animated Short Film", nominees: [{ film: "Short A" }] }, { name: "Best Cinematography", camera: true, nominees: [{ film: "Camera A" }] }] }], registry, new Date("2031-12-18T00:00:00Z"));
+check(allBuilt[0].cats.length === 2 && allBuilt[0].cine.length === 1 && allBuilt[0].cats.filter((c) => c.cine).length === 1, "all announced categories are retained while Camera Prize receives only camera-tagged categories");
 const merged = mergeNominationData([{ id: "oscars", year: 2032, start: "2032-03-14", dates: "confirmed" }], built, new Date("2031-12-18T00:00:00Z"));
 check(merged.length === 1 && merged[0].nominationCount === 20 && merged[0].cameraNominationCount === 20, "nomination counts merge into the existing Upcoming event without duplicating it");
 check(merged[0].nominationStage === "shortlist" && merged[0].nominationSource === "https://example.org/academy-shortlist", "Upcoming retains the stage and its source");
