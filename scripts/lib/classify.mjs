@@ -266,7 +266,7 @@ export function junkUrl(u) {
   // a path of section words only ("/korean-movies-dramas", "/movies/", "/browse/dramas", "/korean_movies.php"):
   // a listing, not an article; search, tag, topic and pagination pages too
   const segs = p.replace(/\.(php|html?|aspx?)$/i, "").split("/").filter(Boolean);
-  const SECW = /^(korean|japanese|chinese|asian|thai|indian|hollywood|k|latest|new|all|browse|top|upcoming|popular|trending|recent|movies?|films?|dramas?|tv|television|series|shows?|cinema|entertainment|news|reviews?|trailers?|videos?|celebrities|actors?|stars|archives?|categories|category|topics?|tags?|search|list|lists|index|filmography|en|ko|id|ja|zh|berita|hiburan|film|drama|terbaru)$/i;
+  const SECW = /^(korean|japanese|chinese|asian|thai|indian|hollywood|k|latest|new|all|browse|top|upcoming|popular|trending|recent|movies?|films?|dramas?|tv|television|series|shows?|cinema|entertainment|news|reviews?|trailers?|videos?|celebrities|actors?|stars|archives?|categories|category|genres?|topics?|tags?|search|list|lists|index|filmography|en|ko|id|ja|zh|berita|hiburan|film|drama|terbaru)$/i;
   // an article id in the query ("/?p=195315", "/news/?rid=4297598", "News.aspx?PK=…") is an article
   const idQuery = /[?&](p|id|aid|rid|nid|pk|sid|article(_?id)?|story(_?id)?|post(_?id)?|no|idx)=[0-9a-f]{3,}/i.test(x.search) && !/[?&](s|q|query|search)=/i.test(x.search);
   if (idQuery) return false;
