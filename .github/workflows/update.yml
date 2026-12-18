@@ -70,7 +70,7 @@ jobs:
         run: bash scripts/alert.sh
 
   deploy:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && !contains(github.event.head_commit.message, '[gather]')
     # Serialize publishers even when a [gather] push and a normal code push use different workflow queues.
     # A newer deploy may supersede an older one; gather itself is never cancelled by this job-level group.
     concurrency:
