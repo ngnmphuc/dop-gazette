@@ -517,11 +517,13 @@ server.listen(0, async () => {
       {
         const fixture = { updatedAt: new Date().toISOString(), festivals: [], announced: [{ id: "smoke-award", name: "Smoke Awards", short: "Smoke", country: "Test", year: 2099, edition: "Smoke Awards 2099", start: "2099-03-01", end: "2099-03-01", status: "upcoming", dates: "confirmed", announcementOnly: true, nominationStage: "shortlist", nominationCount: 2, cameraNominationCount: 1, cats: [{ a: "Best Cinematography", cine: true, stage: "shortlist", n: [{ t: "Smoke Poster Film", who: "A. Camera", img: "https://image.tmdb.org/t/p/w342/smoke.jpg" }] }, { a: "Best Editing", stage: "shortlist", n: [{ t: "Smoke Edit Film", img: "https://image.tmdb.org/t/p/w342/edit.jpg" }] }] }], upcoming: [] };
         overrides.set("/data/festivals.json", JSON.stringify(fixture));
-        await p.goto(base + "#festival-smoke-award-2099"); await p.waitForTimeout(1200);
-        const sf = await p.evaluate(() => ({ cats: [...document.querySelectorAll("#festBox h2.fsec")].map(x => x.textContent), posters: [...document.querySelectorAll("#festBox img.pst")].map(x => x.getAttribute("src")), camera: document.querySelectorAll("#festBox h2.fsec.cine").length }));
-        check(sf.cats.length === 2 && sf.camera === 1 && sf.cats.some(x => /Best Editing/.test(x)), "Festival detail: all announced categories render; only cinematography is a Camera Prize category");
+        // Festivals data is loaded once and cached in the app state. Reload after installing the fixture;
+        // changing only the hash would keep the already-loaded production payload and make this test meaningless.
+        await p.goto(base + "#festival-smoke-award-2099"); await p.reload(); await p.waitForTimeout(1200);
+        const sf = await p.evaluate(() => ({ title: document.querySelector("#festBox h1")?.textContent || "", cats: [...document.querySelectorAll("#festBox h2.fsec")].map(x => x.textContent), posters: [...document.querySelectorAll("#festBox img.pst")].map(x => x.getAttribute("src")), camera: document.querySelectorAll("#festBox h2.fsec.cine").length }));
+        check(/Smoke Awards 2099/.test(sf.title) && sf.cats.length === 2 && sf.camera === 1 && sf.cats.some(x => /Best Editing/.test(x)), "Festival detail: all announced categories render; only cinematography is a Camera Prize category");
         check(sf.posters.length === 2 && sf.posters.every(x => /image.tmdb.org/.test(x)), "Festival detail: TMDB posters render for announced nominees");
-        overrides.delete("/data/festivals.json"); await p.goto(base + "#festivals"); await p.waitForTimeout(900);
+        overrides.delete("/data/festivals.json"); await p.goto(base + "#festivals"); await p.reload(); await p.waitForTimeout(900);
       }
     }
     await go("archive", 1200);
