@@ -128,6 +128,8 @@ function filmInfoFor(f){
   var out=Object.assign({},fallback||{},exact,f||{});
   ["dir","dop","g","kit","kitW","kitP","rels"].forEach(function(k){if((!Array.isArray(out[k])||!out[k].length)&&fallback&&fallback[k])out[k]=fallback[k]});
   ["img","qid","page","ir","iv","rt","rtid","bud","gro","ar","rel","th","pvod","svod","on","wts","yt"].forEach(function(k){if(!out[k]&&fallback&&fallback[k])out[k]=fallback[k]});
+  // Announcement records historically use "imdb"; the shared filmInfo schema uses "im".
+  if(!out.im&&out.imdb)out.im=out.imdb;
   return out;
 }
 function filmFacts(f,t,year,tv){
@@ -345,7 +347,7 @@ function renderFestival(id){
   function infoOf(x){
     var k=norm(x.t),fm=x.t?films.filter(function(f){return norm(f.t)===k||(f.o&&norm(f.o)===k)})[0]:null,fi=filmInfoFor(x);
     function pick(a,b){return a&&a.length?a:(b||[])}
-    return{t:x.t,wp:x.wp||(fm&&fm.wp)||"",o:fm&&fm.o,dop:pick(fm&&fm.dop,fi.dop),dir:pick(fm&&fm.dir,fi.dir),g:pick(fm&&fm.g,fi.g),img:(fm&&fm.img)||fi.img||"",c:fm&&fm.c};
+    return Object.assign({},fi,{t:x.t,wp:x.wp||(fm&&fm.wp)||"",o:fm&&fm.o,dop:pick(fm&&fm.dop,fi.dop),dir:pick(fm&&fm.dir,fi.dir),g:pick(fm&&fm.g,fi.g),img:(fm&&fm.img)||fi.img||"",c:fm&&fm.c});
   }
   function wpLink(f){return f.wp?'<a href="https://en.wikipedia.org/wiki/'+esc(encodeURIComponent(f.wp.replace(/ /g,"_")))+'" target="_blank" rel="noopener noreferrer">'+esc(f.t)+"</a>":esc(f.t)}
   function nomLi(c,x){
@@ -355,7 +357,7 @@ function renderFestival(id){
     var f=infoOf(x);
     var tv=e.media==="TV"||tvCatName(c.a);
     var cr=[who&&norm(who)!==norm(x.t)?"<span><em>"+(cine?"Cinematographer":"Nominee")+"</em>"+(cine?dopLinks(String(who).split(/\s*(?:,|&| and )\s*/).filter(Boolean)):esc(who))+"</span>":"","<span><em>Director</em>"+(f.dir.length?esc(f.dir.join(", ")):TBA)+"</span>",!cine||!who||norm(who)===norm(x.t)?'<span><em>Cinematographer</em>'+(f.dop.length?dopLinks(f.dop):TBA)+"</span>":"",f.c?"<span><em>Country</em>"+esc(f.c)+"</span>":""].join("");
-    return'<li class="film'+(x.w?" won":"")+'">'+posterHTML(f)+'<div class="fb"><h3>'+wpLink(f)+(f.o?'<span class="orig">'+esc(f.o)+"</span>":"")+(x.live?liveTag(x.live):x.w?'<span class="wtag">Winner</span>':"")+"</h3>"+genreHTML(f)+'<div class="cr">'+cr+"</div>"+filmFacts(f.wp,f.t,e.year,tv)+"</div></li>";
+    return'<li class="film'+(x.w?" won":"")+'">'+posterHTML(f)+'<div class="fb"><h3>'+wpLink(f)+(f.o?'<span class="orig">'+esc(f.o)+"</span>":"")+(x.live?liveTag(x.live):x.w?'<span class="wtag">Winner</span>':"")+"</h3>"+genreHTML(f)+'<div class="cr">'+cr+"</div>"+filmFacts(f,f.t,e.year,tv)+"</div></li>";
   }
   function catHTML(c){
     var isW=function(x){return x.w||!!liveWin(c.a,x.t)};
