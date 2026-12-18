@@ -57,7 +57,7 @@ function filmOK(x, mode) {
   if (!configured || NO_FILM.has(f) || /photograph/i.test(x.s || "")) return false;
   const when = Date.parse(x.p || x.at || "");
   if (when && Date.now() - when > FILM_DAYS * DAY) return false;
-  return filmGate({ t: x.t || "", te: x.te || "", x: x.x || "", xe: x.xe || "", d: x.d || "" }).ok;
+  return filmGate({ t: x.t || "", te: x.te || "", x: x.x || "", xe: x.xe || "", d: x.d || "", u: x.u || "" }).ok;
 }
 
 function clean(x) {
@@ -68,10 +68,9 @@ function clean(x) {
     else x.x = clip(t, 240);
   }
   if (x.k === "Art") return null; // Photography & art was removed: cinematography only
-  // Purge previously gathered The Numbers database/search pages even when their old classifier version is current. [manual refresh]
-  if (/(^|\\.)the-numbers\\.com$/i.test(String(x.d || ""))) return null;
-  // Category/genre archives are not articles, regardless of source or classifier version.
-  if (x.u && /(^|\\/)genres?\\//i.test(new URL(x.u).pathname)) return null;
+  // Apply URL-level editorial integrity to every stored record, even when its classifier version is current.
+  if (x.u && junkUrl(x.u)) return null;
+  if (/^(?:the-numbers\.com|boxofficemojo\.com)$/i.test(String(x.d || "").replace(/^www\./, ""))) return null;
   if (isPromo(x.t) || blocked(x) || junkTitle(x.t, x.s)) return null;
   if (isDeal(x.t) && !hasStrong(x.t)) return null;
   // Search results whose publisher link turned out to be a tag, section or home page
@@ -137,7 +136,7 @@ if (Array.isArray(film) || toFilm.size) {
   const cur = Array.isArray(film) ? film : [];
   const moved = [...toFilm.values()].filter((x) => !cur.some((y) => y.id === x.id));
   const keep = [...moved, ...cur]
-    .filter((x) => !(NO_FILM.has(x.f) || isPromo(x.t) || blocked(x) || junkTitle(x.t, x.s) || (isDeal(x.t) && !hasStrong(x.t)) || !filmGate({ t: x.t || "", te: x.te || "", x: x.x || "", xe: x.xe || "", d: x.d || "" }).ok || /(^|\.)(facebook\.com|instagram\.com|x\.com|twitter\.com|tiktok\.com)$/.test(x.d || "")))
+    .filter((x) => !(NO_FILM.has(x.f) || isPromo(x.t) || blocked(x) || junkTitle(x.t, x.s) || (isDeal(x.t) && !hasStrong(x.t)) || !filmGate({ t: x.t || "", te: x.te || "", x: x.x || "", xe: x.xe || "", d: x.d || "", u: x.u || "" }).ok || /(^|\.)(facebook\.com|instagram\.com|x\.com|twitter\.com|tiktok\.com)$/.test(x.d || "")))
     .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0) || Date.parse(b.p || 0) - Date.parse(a.p || 0))
     .slice(0, (CFG.limits || {}).filmLatest ?? 400);
   if (moved.length || keep.length !== cur.length) {
