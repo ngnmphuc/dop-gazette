@@ -281,8 +281,20 @@ export function clusterStories(list, nowMs = Date.now(), hours = 72, rank = () =
     const credit = (x) => { const sx = SIG.get(x); let c = 0; for (const o of M) if (o !== x) { const so = SIG.get(o); if (sx.url && so.outboundUrls.includes(sx.url)) c += 3; if (so.citedOutlets.includes(outletKey(sx.source))) c += 2; } return c; };
     const republisher = (x) => /(?:yahoo\.com|wtye\.com|udn\.com|msn\.com|flipboard\.com|newsbreak\.com)/i.test(x.u || "");
     const cred = new Map(M.map((x) => [x, credit(x)]));
+    // Prefer the original English-language report over a translated/local-language rewrite when
+    // no stronger provenance signal identifies the source. x.l is the source/feed language;
+    // x.tr is the detected language recorded by the translation pass.
+    const languagePenalty = (x) => {
+      const lang = String(x.l || x.tr || "").toLowerCase();
+      if (/^en(?:[-_]|$)/.test(lang)) return 0;
+      if (lang) return 1;
+      // Legacy records may not have l/tr. Do not guess Latin-script languages; only detect
+      // scripts that cannot be English, leaving unknown records neutral.
+      return /[\\u0400-\\u04FF\\u0600-\\u06FF\\u0E00-\\u0E7F\\u3040-\\u30FF\\u3400-\\u9FFF\\uAC00-\\uD7AF]/.test(String(x.t || "")) ? 1 : 0;
+    };
     const rep = M.slice().sort((a, b) =>
       cred.get(b) - cred.get(a) ||
+      languagePenalty(a) - languagePenalty(b) ||
       Number(republisher(a)) - Number(republisher(b)) ||
       rank(a) - rank(b) ||
       direct(a) - direct(b) ||
