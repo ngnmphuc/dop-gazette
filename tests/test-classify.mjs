@@ -63,6 +63,12 @@ check(syndicated("wisevoter.com", "Wisevoter"), "press-release site blocked: Wis
 check(syndicated("www.prnewswire.com", "PR Newswire") && syndicated("example.com", "Variety via Flipboard"), "PR wire and Flipboard copies blocked");
 check(kindOf("Lily Collins to Star as Audrey Hepburn in Gia Coppola’s ‘Golightly’", "the 'Breakfast at Tiffany's' making of adaptation", "text") !== "BTS", "casting news is never Behind the scenes");
 
+// Legitimate editorial/community URLs must not be mistaken for archive pages.
+for (const u of [
+  "https://cinematography.com/topic/104983-lighting-a-church-hall-for-documentary/",
+  "https://www.iftn.ie/news/?act1=record&only=1&aid=73&rid=4297598&tpl=archnews&force=1",
+  "https://topics.smt.docomo.ne.jp/article/huffingtonpost/entertainment/huffingtonpost-6aea8a59e4b056519dff2cba?page=3",
+]) check(!junkUrl(u), `keep valid editorial URL: ${u}`);
 // URL-level page-type rejection is shared by all streams.
 for (const u of [
   "https://www.lwlies.com/genre/biopic",
