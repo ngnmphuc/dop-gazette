@@ -1,66 +1,1357 @@
 {
- "note": "Festival line-ups come from the Wikipedia page of each edition. tier: A = on FIAPF's A-list (17 festivals, 2026 calendar), major = influential festival not on the A-list, awards = tier-1 awards ceremony (line-ups from Wikipedia, and tracked in the upcoming list with config dates only, since Wikipedia/Wikidata give the eligibility period). title: page name pattern, or a list of patterns ({year} = year, {ord} = edition number = year - ordBase). sections: regular expressions for the section holding the competition table, tried in order; jury lists with the same name are skipped because they have no table. multi: how many sections to take. grid: awards-ceremony pages laid out as category boxes (Golden Horse). qid: the festival's Wikidata item (official website); wp: its Wikipedia article (used to find the qid when none is given). awards: extra regular expression for award sections with unusual names. highlights: row colours that mark prizes (Camerimage frogs). focus: shown first as the cinematographers' festival. kind: a specialised festival (Animation, Short films). dates: known edition dates by year (YYYY-MM-DD start and end) with their source in datesSrc: FIAPF's calendar and official announcements; Wikipedia and Wikidata fill in the rest, and the next edition is estimated from the last one when its dates are not out yet (shown as expected). notes: a note on an edition by year, with its source (postponed, cancelled). Add a festival by adding a line. ceremonies: tier-1 film awards tracked in the upcoming list only (no line-ups): one-day dates with their source; site and wp (Wikipedia article) for links; kind Cinematography for the cinematographers' awards; tba [year, note, source] when no date is known yet. title {prev} = the year before (pages named after the films' year). cats: every category with its nominees comes from grid pages; allCine: every category is a cinematography award (ASC). media: TV for television festivals and awards. ceremonies may set tier (a festival tracked without line-ups, like Monte-Carlo).",
- "festivals": [
-  {"id": "camerimage", "name": "Camerimage", "short": "Camerimage", "country": "Poland", "qid": "Q1506776", "focus": true, "title": "{ord} International Film Festival of the Art of Cinematography Camerimage", "ordBase": 1992, "prize": "Golden Frog", "sections": ["^Main Competition$"], "highlights": {"daa520": "Golden Frog", "d3d3d3": "Silver Frog", "d2691e": "Bronze Frog"}, "tier": "major"},
-  {"id": "cannes", "name": "Cannes Film Festival", "short": "Cannes", "country": "France", "qid": "Q42369", "title": "{year} Cannes Film Festival", "prize": "Palme d'Or", "sections": ["^In Competition$", "^Main Competition$", "^Competition$"], "tier": "A", "dates": {"2026": ["2026-05-12", "2026-05-23"], "2027": ["2027-05-11", "2027-05-22"]}, "datesSrc": {"2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf", "2027": "https://www.screendaily.com/news/cannes-film-festival-confirms-2027-dates-for-80th-edition/5217448.article"}},
-  {"id": "venice", "name": "Venice International Film Festival", "short": "Venice", "country": "Italy", "qid": "Q49024", "title": "{ord} Venice International Film Festival", "ordBase": 1943, "prize": "Golden Lion", "sections": ["^In Competition", "^Main Competition", "^Venezia \\d+"], "tier": "A", "dates": {"2026": ["2026-09-02", "2026-09-12"]}, "datesSrc": {"2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"}},
-  {"id": "berlin", "name": "Berlin International Film Festival", "short": "Berlinale", "country": "Germany", "qid": "Q130871", "title": "{ord} Berlin International Film Festival", "ordBase": 1950, "prize": "Golden Bear", "sections": ["^Main Competition$", "^Competition$", "^In Competition$"], "tier": "A", "dates": {"2026": ["2026-02-12", "2026-02-22"], "2027": ["2027-02-10", "2027-02-21"]}, "datesSrc": {"2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf", "2027": "https://www.berlinale.de/en/2027/news-press-releases/278428.html"}},
-  {"id": "sundance", "name": "Sundance Film Festival", "short": "Sundance", "country": "United States", "qid": "Q189887", "title": "{year} Sundance Film Festival", "prize": "Grand Jury Prize", "sections": ["^U\\.S\\. Dramatic Competition$", "^World Cinema Dramatic Competition$"], "multi": 2, "tier": "major", "dates": {"2027": ["2027-01-21", "2027-01-31"]}, "datesSrc": {"2027": "https://www.sundance.org/blogs/2027-sundance-film-festival-to-take-place-january-21-31-in-boulder-colorado/"}, "indie": true},
-  {"id": "rotterdam", "name": "International Film Festival Rotterdam", "short": "Rotterdam", "country": "Netherlands", "qid": "Q1666554", "title": "{ord} International Film Festival Rotterdam", "ordBase": 1971, "prize": "Tiger Award", "sections": ["^Tiger Competition$"], "awards": "^Tiger Award", "tier": "major", "dates": {"2027": ["2027-01-28", "2027-02-07"]}, "datesSrc": {"2027": "https://www.screendaily.com/news/rotterdam-film-festival-unveils-first-world-premieres-for-2027-edition/5221886.article"}, "indie": true},
-  {"id": "karlovy-vary", "name": "Karlovy Vary International Film Festival", "short": "Karlovy Vary", "country": "Czech Republic", "qid": "Q332869", "title": "{ord} Karlovy Vary International Film Festival", "ordBase": 1966, "prize": "Crystal Globe", "sections": ["^Crystal Globe$", "^Crystal Globe Competition$", "^Main Competition$"], "tier": "A", "dates": {"2026": ["2026-07-03", "2026-07-11"]}, "datesSrc": {"2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"}},
-  {"id": "locarno", "name": "Locarno Film Festival", "short": "Locarno", "country": "Switzerland", "qid": "Q502053", "title": "{ord} Locarno Film Festival", "ordBase": 1947, "prize": "Golden Leopard", "sections": ["^Main Competition", "^International Competition", "^Concorso internazionale"], "tier": "A", "dates": {"2026": ["2026-08-05", "2026-08-15"]}, "datesSrc": {"2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"}, "indie": true},
-  {"id": "toronto", "name": "Toronto International Film Festival", "short": "TIFF", "country": "Canada", "qid": "Q390018", "title": "{year} Toronto International Film Festival", "prize": "Platform Prize", "sections": ["^Platform$", "^Platform Prize$"], "tier": "A", "dates": {"2026": ["2026-09-10", "2026-09-20"]}, "datesSrc": {"2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"}},
-  {"id": "san-sebastian", "name": "San Sebastián International Film Festival", "short": "San Sebastián", "country": "Spain", "qid": "Q622423", "title": "{ord} San Sebastián International Film Festival", "ordBase": 1952, "prize": "Golden Shell", "sections": ["^In competition$", "^Official Selection$", "^Competition$"], "tier": "A", "dates": {"2026": ["2026-09-18", "2026-09-26"]}, "datesSrc": {"2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"}},
-  {"id": "busan", "name": "Busan International Film Festival", "short": "Busan", "country": "South Korea", "qid": "Q482633", "title": "{ord} Busan International Film Festival", "ordBase": 1995, "prize": "Busan Award for Best Film", "sections": ["^Competition$", "^Busan Competition$", "^Competition section$", "^New Currents$"], "tier": "A", "dates": {"2026": ["2026-10-06", "2026-10-15"]}, "datesSrc": {"2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"}},
-  {"id": "tokyo", "name": "Tokyo International Film Festival", "short": "Tokyo", "country": "Japan", "qid": "Q1043431", "title": "{ord} Tokyo International Film Festival", "ordBase": 1987, "prize": "Tokyo Grand Prix", "sections": ["^Competition$", "^International Competition$", "^Main competition$", "^Official Competition$"], "tier": "A", "dates": {"2026": ["2026-10-26", "2026-11-04"]}, "datesSrc": {"2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"}},
-  {"id": "golden-horse", "name": "Golden Horse Awards", "short": "Golden Horse", "country": "Taiwan", "qid": "Q28054019", "title": "{ord} Golden Horse Awards", "ordBase": 1963, "prize": "Best Narrative Feature", "grid": {"films": "^Best (Narrative )?Feature( Film)?$", "cine": "^Best Cinematography$"}, "tier": "awards", "dates": {"2026": ["2026-11-22", "2026-11-22"]}, "datesSrc": {"2026": "https://www.goldenhorse.org.tw/awards/ceremony/info/?r=en"}},
-  {"id": "red-sea", "name": "Red Sea International Film Festival", "short": "Red Sea", "country": "Saudi Arabia", "title": "{year} Red Sea International Film Festival", "prize": "Golden Yusr", "sections": ["^In Competition$", "^Red Sea Competition", "^Official Competition"], "tier": "major", "notes": {"2026": ["Postponed: the sixth edition (planned for 3–12 Dec 2026) moves to late 2027, dates to be announced.", "https://www.thenationalnews.com/arts-culture/2026/09/21/red-sea-film-festival-cancels-2026-event/"]}, "wp": "Red Sea International Film Festival"},
-  {"id": "iffi", "name": "International Film Festival of India", "short": "IFFI Goa", "country": "India", "title": "{ord} International Film Festival of India", "ordBase": 1969, "prize": "Golden Peacock", "sections": ["^International Competition", "^Competition$", "^Main Competition"], "tier": "A", "dates": {"2026": ["2026-11-20", "2026-11-28"]}, "datesSrc": {"2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"}, "wp": "International Film Festival of India"},
-  {"id": "apsa", "name": "Asia Pacific Screen Awards", "short": "APSA", "country": "Australia", "title": "{ord} Asia Pacific Screen Awards", "ordBase": 2007, "prize": "Best Film", "grid": {"films": "^Best Film$", "cine": "^Best Cinematography$"}, "tier": "awards", "dates": {"2026": ["2026-10-30", "2026-10-30"]}, "datesSrc": {"2026": "https://www.asiapacificscreenawards.com/asia-pacific-screen-forum"}},
-  {"id": "asian-film-awards", "name": "Asian Film Awards", "short": "Asian Film Awards", "country": "Hong Kong", "title": "{ord} Asian Film Awards", "ordBase": 2007, "prize": "Best Film", "grid": {"films": "^Best Film$", "cine": "^Best Cinematography$"}, "tier": "awards", "dates": {"2026": ["2026-03-15", "2026-03-15"]}, "datesSrc": {"2026": "https://allafrica.com/stories/202603180499.html"}},
-  {"id": "blue-dragon", "name": "Blue Dragon Film Awards", "short": "Blue Dragon", "country": "South Korea", "title": "{ord} Blue Dragon Film Awards", "ordBase": 1979, "prize": "Best Film", "grid": {"films": "^Best Film$", "cine": "^Best Cinematography"}, "tier": "awards", "dates": {"2026": ["2026-11-25", "2026-11-25"]}, "datesSrc": {"2026": "https://www.soompi.com/article/1877253wpp/blue-dragon-film-awards-announces-date-for-2026-ceremony"}},
-  {"id": "shanghai", "name": "Shanghai International Film Festival", "short": "Shanghai", "country": "China", "tier": "A", "wp": "Shanghai International Film Festival", "title": ["{ord} Shanghai International Film Festival", "{year} Shanghai International Film Festival"], "ordBase": 1998, "prize": "Golden Goblet", "sections": ["^Main Competition$", "^In Competition$", "^Golden Goblet", "^Competition$"], "dates": {"2026": ["2026-06-12", "2026-06-21"]}, "datesSrc": {"2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"}},
-  {"id": "annecy", "name": "Annecy International Animation Film Festival", "short": "Annecy", "country": "France", "tier": "A", "kind": "Animation", "wp": "Annecy International Animation Film Festival", "title": ["{year} Annecy International Animation Film Festival"], "prize": "Cristal for a Feature Film", "sections": ["^Feature Films?$", "^Official Selection", "^Competition$"], "dates": {"2026": ["2026-06-21", "2026-06-27"]}, "datesSrc": {"2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"}},
-  {"id": "clermont-ferrand", "name": "Clermont-Ferrand International Short Film Festival", "short": "Clermont-Ferrand", "country": "France", "tier": "A", "kind": "Short films", "wp": "Clermont-Ferrand International Short Film Festival", "title": ["{ord} Clermont-Ferrand International Short Film Festival"], "ordBase": 1978, "prize": "Grand Prix", "sections": ["^International Competition$"], "dates": {"2026": ["2026-01-30", "2026-02-07"], "2027": ["2027-01-29", "2027-02-06"]}, "datesSrc": {"2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf", "2027": "https://www.lecourt-clermont.org/wp-content/uploads/2026/06/EN-Reglement-international-2027.pdf"}},
-  {"id": "warsaw", "name": "Warsaw International Film Festival", "short": "Warsaw", "country": "Poland", "tier": "A", "wp": "Warsaw International Film Festival", "title": ["{ord} Warsaw International Film Festival", "{ord} Warsaw Film Festival"], "ordBase": 1984, "prize": "Grand Prix", "sections": ["^International Competition$", "^Competition$", "^Main Competition$"], "dates": {"2026": ["2026-10-09", "2026-10-18"]}, "datesSrc": {"2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"}},
-  {"id": "mar-del-plata", "name": "Mar del Plata International Film Festival", "short": "Mar del Plata", "country": "Argentina", "tier": "A", "wp": "Mar del Plata International Film Festival", "title": ["{ord} Mar del Plata International Film Festival"], "ordBase": 1985, "prize": "Golden Astor", "sections": ["^International Competition$", "^Competition$"], "dates": {"2026": ["2026-11-05", "2026-11-15"]}, "datesSrc": {"2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"}},
-  {"id": "tallinn", "name": "Tallinn Black Nights Film Festival", "short": "Tallinn Black Nights", "country": "Estonia", "tier": "A", "wp": "Tallinn Black Nights Film Festival", "title": ["{year} Tallinn Black Nights Film Festival", "{ord} Tallinn Black Nights Film Festival"], "ordBase": 1996, "prize": "Grand Prix", "sections": ["^Official Selection", "^Competition$", "^Main Competition$"], "dates": {"2026": ["2026-11-06", "2026-11-22"]}, "datesSrc": {"2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"}},
-  {"id": "cairo", "name": "Cairo International Film Festival", "short": "Cairo", "country": "Egypt", "tier": "A", "wp": "Cairo International Film Festival", "title": ["{ord} Cairo International Film Festival"], "ordBase": 1979, "prize": "Golden Pyramid", "sections": ["^International Competition$", "^Official Competition$", "^Competition$"], "dates": {"2026": ["2026-11-11", "2026-11-20"]}, "datesSrc": {"2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"}},
-  {"id": "telluride", "name": "Telluride Film Festival", "short": "Telluride", "country": "United States", "tier": "major", "wp": "Telluride Film Festival", "title": ["{year} Telluride Film Festival"], "sections": ["^Main Program$", "^Lineup$"], "dates": {"2026": ["2026-09-04", "2026-09-07"]}, "datesSrc": {"2026": "https://italymeetshollywood.com/2026/08/telluride-film-festival-2026-september-4-7-2026-telluride-colorado/"}, "indie": true},
-  {"id": "sxsw", "name": "SXSW Film & TV Festival", "short": "SXSW", "country": "United States", "site": "https://www.sxsw.com/film", "title": ["{year} South by Southwest Film & TV Festival"], "prize": "Narrative Feature Competition", "sections": ["^Narrative Feature Competition$", "^Documentary Feature Competition$"], "multi": 2, "tier": "major", "indie": true, "dates": {"2027": ["2027-03-15", "2027-03-21"]}, "datesSrc": {"2027": "https://sxsw.com/wp-content/uploads/2026/04/SXSW-Announces-2027-Dates.pdf"}},
-  {"id": "tribeca", "name": "Tribeca Festival", "short": "Tribeca", "country": "United States", "site": "https://tribecafilm.com/festival", "title": ["{year} Tribeca Festival", "{year} Tribeca Film Festival"], "prize": "Founders Award for Best U.S. Narrative Feature", "sections": ["^U\\.S\\. Narrative Competition$", "^International Narrative Competition$"], "multi": 2, "tier": "major", "indie": true, "dates": {"2027": ["2027-06-03", "2027-06-12"]}, "datesSrc": {"2027": "https://tribecafilm.com/press-center/press-releases/tribeca-festival-announces-2027-dates-and-calls-for-submissions"}},
-  {"id": "nyff", "name": "New York Film Festival", "short": "NYFF", "country": "United States", "tier": "major", "wp": "New York Film Festival", "title": ["{ord} New York Film Festival"], "ordBase": 1962, "sections": ["^Main Slate$"], "dates": {"2026": ["2026-09-25", "2026-10-12"]}, "datesSrc": {"2026": "https://thefilmstage.com/64th-new-york-film-festival-announces-main-slate-lineup/"}},
-  {"id": "oscars", "name": "Academy Awards", "short": "Oscars", "country": "United States", "wp": "Academy Awards", "site": "https://www.oscars.org", "dates": {"2027": ["2027-03-14", "2027-03-14"]}, "datesSrc": {"2027": "https://press.oscars.org/news/academy-and-abc-announce-show-dates-99th-and-100th-oscarsr"}, "title": "{ord} Academy Awards", "ordBase": 1928, "prize": "Best Picture", "grid": {"films": "^Best Picture$"}, "tier": "awards"},
-  {"id": "golden-globes", "name": "Golden Globe Awards", "short": "Golden Globes", "country": "United States", "wp": "Golden Globe Awards", "site": "https://goldenglobes.com", "dates": {"2027": ["2027-01-10", "2027-01-10"]}, "datesSrc": {"2027": "https://awardswatch.com/2027-golden-globes-reveal-key-dates-adds-ai-rules-expands-podcast-pool/"}, "title": "{ord} Golden Globe Awards", "ordBase": 1943, "prize": "Best Motion Picture – Drama", "grid": {"films": "^Best Motion Picture – Drama$"}, "tier": "awards"},
-  {"id": "critics-choice", "name": "Critics Choice Awards", "short": "Critics Choice", "country": "United States", "wp": "Critics' Choice Movie Awards", "site": "https://www.criticschoice.com", "dates": {"2027": ["2027-01-03", "2027-01-03"]}, "datesSrc": {"2027": "https://awardsradar.com/2026/04/20/32nd-annual-critics-choice-awards-to-be-held-on-january-3rd-2027/"}, "title": "{ord} Critics' Choice Awards", "ordBase": 1995, "prize": "Best Picture", "grid": {"films": "^Best Picture$"}, "tier": "awards"},
-  {"id": "bafta", "name": "BAFTA Film Awards", "short": "BAFTA", "country": "United Kingdom", "wp": "British Academy Film Awards", "site": "https://www.bafta.org", "dates": {"2027": ["2027-02-21", "2027-02-21"]}, "datesSrc": {"2027": "https://www.bafta.org/media-centre/press-releases/2027-film-awards-opens-for-entries/"}, "title": "{ord} British Academy Film Awards", "ordBase": 1947, "prize": "Best Film", "grid": {"films": "^Best Film$"}, "tier": "awards"},
-  {"id": "efa", "name": "European Film Awards", "short": "European Film Awards", "country": "Greece (Athens)", "wp": "European Film Awards", "site": "https://www.europeanfilmawards.eu", "dates": {"2027": ["2027-01-16", "2027-01-16"]}, "datesSrc": {"2027": "https://www.europeanfilmacademy.org/press/european-film-awards-2027-athens/"}, "title": "{ord} European Film Awards", "ordBase": 1988, "prize": "European Film", "grid": {"films": "^European Film$"}, "tier": "awards"},
-  {"id": "cesar", "name": "César Awards", "short": "César", "country": "France", "wp": "César Awards", "site": "https://www.academie-cinema.org", "dates": {"2027": ["2027-02-25", "2027-02-25"]}, "datesSrc": {"2027": "https://stephanelarue.com/cesar-2027-lea-seydoux-presidera-la-52e-ceremonie-a-l-olympia/"}, "title": "{ord} César Awards", "ordBase": 1975, "prize": "Best Film", "grid": {"films": "^Best Film$"}, "tier": "awards"},
-  {"id": "goya", "name": "Goya Awards", "short": "Goya", "country": "Spain", "wp": "Goya Awards", "site": "https://www.premiosgoya.com", "dates": {"2027": ["2027-02-06", "2027-02-06"]}, "datesSrc": {"2027": "https://rtvc.es/pamplona-acogera-gala-premios-goya-30-septiemmbre-2026/"}, "title": "{ord} Goya Awards", "ordBase": 1986, "prize": "Best Film", "grid": {"films": "^Best Film$"}, "tier": "awards"},
-  {"id": "spirit", "name": "Film Independent Spirit Awards", "short": "Spirit Awards", "country": "United States", "wp": "Independent Spirit Awards", "site": "https://www.filmindependent.org/spirit-awards/", "dates": {"2027": ["2027-03-06", "2027-03-06"]}, "datesSrc": {"2027": "https://www.filmindependent.org/press-releases/film-independent-spirit-awards-announces-2027-and-2028-dates/"}, "title": "{ord} Independent Spirit Awards", "ordBase": 1985, "prize": "Best Feature", "grid": {"films": "^Best Feature$"}, "tier": "awards", "indie": true},
-  {"id": "gotham", "name": "Gotham Awards", "short": "Gotham Awards", "country": "United States", "wp": "Gotham Awards", "site": "https://thegotham.org/", "title": ["Gotham Independent Film Awards {year}"], "prize": "Best Feature", "grid": {"films": "^Best Feature$"}, "tier": "awards", "indie": true, "dates": {"2026": ["2026-11-30", "2026-11-30"]}, "datesSrc": {"2026": "https://awardswatch.com/gotham-film-institute-reveals-dates-for-2026-film-and-television-awards/"}},
-  {"id": "bifa", "name": "British Independent Film Awards", "short": "BIFA", "country": "United Kingdom", "wp": "British Independent Film Awards", "site": "https://www.bifa.film/", "title": ["British Independent Film Awards {year}"], "prize": "Best British Independent Film", "grid": {"films": "^Best British Independent Film$"}, "tier": "awards", "indie": true, "dates": {"2026": ["2026-12-06", "2026-12-06"]}, "datesSrc": {"2026": "https://bfi.org.uk/news/nominations-announced-british-independent-film-awards-2026"}},
-  {"id": "asc", "name": "ASC Awards", "short": "ASC Awards", "country": "United States", "kind": "Cinematography", "site": "https://theasc.com/asc-awards", "dates": {"2027": ["2027-03-07", "2027-03-07"]}, "datesSrc": {"2027": "https://theasc.com/asc-awards-dates-deadlines/"}, "title": "{prev} American Society of Cinematographers Awards", "prize": "Theatrical Feature Film", "grid": {"films": "^Theatrical Feature Film$"}, "allCine": true, "tier": "awards"},
-  {"id": "david", "name": "David di Donatello", "short": "David di Donatello", "country": "Italy", "wp": "David di Donatello", "title": "{ord} David di Donatello", "ordBase": 1955, "prize": "Best Film", "grid": {"films": "^Best Film$"}, "tier": "awards"},
-  {"id": "hkfa", "name": "Hong Kong Film Awards", "short": "Hong Kong Film Awards", "country": "Hong Kong", "wp": "Hong Kong Film Awards", "title": "{ord} Hong Kong Film Awards", "ordBase": 1982, "prize": "Best Film", "grid": {"films": "^Best Film$"}, "tier": "awards"},
-  {"id": "japan-academy", "name": "Japan Academy Film Prize", "short": "Japan Academy", "country": "Japan", "wp": "Japan Academy Film Prize", "title": "{ord} Japan Academy Film Prize", "ordBase": 1977, "prize": "Best Film", "grid": {"films": "^Best Film$"}, "tier": "awards"},
-  {"id": "golden-rooster", "name": "Golden Rooster Awards", "short": "Golden Rooster", "country": "China", "wp": "Golden Rooster Awards", "title": "{ord} Golden Rooster Awards", "ordBase": 1987, "prize": "Best Picture", "grid": {"films": "^Best Picture$"}, "tier": "awards"},
-  {"id": "aacta", "name": "AACTA Awards", "short": "AACTA", "country": "Australia", "wp": "AACTA Awards", "title": "{ord} AACTA Awards", "ordBase": 2011, "prize": "Best Film", "grid": {"films": "^Best Film$"}, "tier": "awards"},
-  {"id": "csa", "name": "Canadian Screen Awards", "short": "Canadian Screen Awards", "country": "Canada", "wp": "Canadian Screen Awards", "title": "{ord} Canadian Screen Awards", "ordBase": 2012, "prize": "Best Motion Picture", "grid": {"films": "^Best Motion Picture$"}, "tier": "awards"},
-  {"id": "ariel", "name": "Ariel Awards", "short": "Ariel", "country": "Mexico", "wp": "Ariel Award", "title": "{ord} Ariel Awards", "ordBase": 1958, "prize": "Best Picture", "grid": {"films": "^Best Picture$"}, "tier": "awards"},
-  {"id": "platino", "name": "Platino Awards", "short": "Platino", "country": "Ibero-America", "wp": "Platino Awards", "title": "{ord} Platino Awards", "ordBase": 2013, "prize": "Best Ibero-American Film", "grid": {"films": "^Best Ibero-American Film$"}, "tier": "awards"},
-  {"id": "satellite", "name": "Satellite Awards", "short": "Satellite", "country": "United States", "wp": "Satellite Awards", "title": "{ord} Satellite Awards", "ordBase": 1996, "prize": "Best Motion Picture – Drama", "grid": {"films": "^Best Motion Picture – Drama$"}, "tier": "awards", "dates": {"2027": ["2027-02-14", "2027-02-14"]}, "datesSrc": {"2027": "https://www.pressacademy.com/schedule/"}},
-  {"id": "emmys", "name": "Primetime Emmy Awards", "short": "Emmys", "country": "United States", "media": "TV", "wp": "Primetime Emmy Award", "title": "{ord} Primetime Emmy Awards", "ordBase": 1948, "prize": "Outstanding Drama Series", "grid": {"films": "^Outstanding Drama Series$"}, "tier": "awards"},
-  {"id": "creative-emmys", "name": "Primetime Creative Arts Emmy Awards", "short": "Creative Arts Emmys", "country": "United States", "media": "TV", "wp": "Primetime Creative Arts Emmy Awards", "title": "{ord} Primetime Creative Arts Emmy Awards", "ordBase": 1948, "prize": "Outstanding Cinematography for a Series (One Hour)", "grid": {"films": "^Outstanding Cinematography for a Series \\(One Hour\\)$"}, "tier": "awards"},
-  {"id": "bafta-tv", "name": "BAFTA Television Awards", "short": "BAFTA TV", "country": "United Kingdom", "media": "TV", "wp": "British Academy Television Awards", "title": "{year} British Academy Television Awards", "prize": "Best Drama Series", "grid": {"films": "^Best Drama Series$"}, "tier": "awards"},
-  {"id": "bafta-tv-craft", "name": "BAFTA Television Craft Awards", "short": "BAFTA TV Craft", "country": "United Kingdom", "media": "TV", "wp": "British Academy Television Craft Awards", "title": "{year} British Academy Television Craft Awards", "prize": "Best Photography and Lighting: Fiction", "grid": {"films": "^Best Photography and Lighting: Fiction$"}, "tier": "awards"},
-  {"id": "series-mania", "name": "Series Mania", "short": "Series Mania", "country": "France", "media": "TV", "wp": "Series Mania", "title": "{year} Series Mania", "prize": "Grand Prix", "sections": ["^International Competition$"], "tier": "major", "dates": {"2027": ["2027-03-19", "2027-03-26"]}, "datesSrc": {"2027": "https://www.jds.fr/lille/manifestations/series-mania-179735_A"}},
-  {"id": "canneseries", "name": "Canneseries", "short": "Canneseries", "country": "France", "media": "TV", "wp": "Canneseries", "title": "{year} Canneseries", "prize": "Best Series", "sections": ["^In competition$", "^Competition$"], "tier": "major"}
- ],
- "ceremonies": [
-  {"id": "bsc", "name": "BSC Awards", "short": "BSC Awards", "country": "United Kingdom", "kind": "Cinematography", "site": "https://bscine.com", "tba": [2027, "The 71st BSC Awards: submissions are open, the ceremony date is not announced yet (the 2026 ceremony was in early February in London).", "https://bscine.com/news?id=593"]},
-  {"id": "monte-carlo-tv", "name": "Monte-Carlo Television Festival", "short": "Monte-Carlo TV", "country": "Monaco", "media": "TV", "tier": "major", "wp": "Monte-Carlo Television Festival", "site": "https://www.tvfestival.com", "dates": {"2026": ["2026-06-12", "2026-06-16"]}, "datesSrc": {"2026": "https://www.tvfestival.com/docs/press/communiques/FTV26_CP_Dates_EN.pdf"}},
-  {"id": "acs", "name": "ACS National Awards for Cinematography", "short": "ACS Awards", "country": "Australia", "kind": "Cinematography", "site": "https://cinematographer.org.au/national-awards", "dates": {"2026": ["2026-05-02", "2026-05-02"]}, "datesSrc": {"2026": "https://cinematographer.org.au/national-awards"}},
-  {"id": "csc", "name": "CSC Awards", "short": "CSC Awards", "country": "Canada", "kind": "Cinematography", "site": "https://csc.ca/2026-awards/", "tba": [2027, "Canadian Society of Cinematographers: the date of the next CSC Awards gala in Toronto is not announced yet.", "https://csc.ca/2026-awards/"]}
- ]
+  "note": "Festival line-ups come from the Wikipedia page of each edition. tier: A = on FIAPF's A-list (17 festivals, 2026 calendar), major = influential festival not on the A-list, awards = tier-1 awards ceremony (line-ups from Wikipedia, and tracked in the upcoming list with config dates only, since Wikipedia/Wikidata give the eligibility period). title: page name pattern, or a list of patterns ({year} = year, {ord} = edition number = year - ordBase). sections: regular expressions for the section holding the competition table, tried in order; jury lists with the same name are skipped because they have no table. multi: how many sections to take. grid: awards-ceremony pages laid out as category boxes (Golden Horse). qid: the festival's Wikidata item (official website); wp: its Wikipedia article (used to find the qid when none is given). awards: extra regular expression for award sections with unusual names. highlights: row colours that mark prizes (Camerimage frogs). focus: shown first as the cinematographers' festival. kind: a specialised festival (Animation, Short films). dates: known edition dates by year (YYYY-MM-DD start and end) with their source in datesSrc: FIAPF's calendar and official announcements; Wikipedia and Wikidata fill in the rest, and the next edition is estimated from the last one when its dates are not out yet (shown as expected). notes: a note on an edition by year, with its source (postponed, cancelled). Add a festival by adding a line. ceremonies: tier-1 film awards tracked in the upcoming list only (no line-ups): one-day dates with their source; site and wp (Wikipedia article) for links; kind Cinematography for the cinematographers' awards; tba [year, note, source] when no date is known yet. title {prev} = the year before (pages named after the films' year). cats: every category with its nominees comes from grid pages; allCine: every category is a cinematography award (ASC). media: TV for television festivals and awards. ceremonies may set tier (a festival tracked without line-ups, like Monte-Carlo).",
+  "festivals": [
+    {
+      "id": "camerimage",
+      "name": "Camerimage",
+      "short": "Camerimage",
+      "country": "Poland",
+      "qid": "Q1506776",
+      "focus": true,
+      "title": "{ord} International Film Festival of the Art of Cinematography Camerimage",
+      "ordBase": 1992,
+      "prize": "Golden Frog",
+      "sections": [
+        "^Main Competition$"
+      ],
+      "highlights": {
+        "daa520": "Golden Frog",
+        "d3d3d3": "Silver Frog",
+        "d2691e": "Bronze Frog"
+      },
+      "tier": "major"
+    },
+    {
+      "id": "cannes",
+      "name": "Cannes Film Festival",
+      "short": "Cannes",
+      "country": "France",
+      "qid": "Q42369",
+      "title": "{year} Cannes Film Festival",
+      "prize": "Palme d'Or",
+      "sections": [
+        "^In Competition$",
+        "^Main Competition$",
+        "^Competition$"
+      ],
+      "tier": "A",
+      "dates": {
+        "2026": [
+          "2026-05-12",
+          "2026-05-23"
+        ],
+        "2027": [
+          "2027-05-11",
+          "2027-05-22"
+        ]
+      },
+      "datesSrc": {
+        "2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf",
+        "2027": "https://www.screendaily.com/news/cannes-film-festival-confirms-2027-dates-for-80th-edition/5217448.article"
+      }
+    },
+    {
+      "id": "venice",
+      "name": "Venice International Film Festival",
+      "short": "Venice",
+      "country": "Italy",
+      "qid": "Q49024",
+      "title": "{ord} Venice International Film Festival",
+      "ordBase": 1943,
+      "prize": "Golden Lion",
+      "sections": [
+        "^In Competition",
+        "^Main Competition",
+        "^Venezia \\d+"
+      ],
+      "tier": "A",
+      "dates": {
+        "2026": [
+          "2026-09-02",
+          "2026-09-12"
+        ]
+      },
+      "datesSrc": {
+        "2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"
+      }
+    },
+    {
+      "id": "berlin",
+      "name": "Berlin International Film Festival",
+      "short": "Berlinale",
+      "country": "Germany",
+      "qid": "Q130871",
+      "title": "{ord} Berlin International Film Festival",
+      "ordBase": 1950,
+      "prize": "Golden Bear",
+      "sections": [
+        "^Main Competition$",
+        "^Competition$",
+        "^In Competition$"
+      ],
+      "tier": "A",
+      "dates": {
+        "2026": [
+          "2026-02-12",
+          "2026-02-22"
+        ],
+        "2027": [
+          "2027-02-10",
+          "2027-02-21"
+        ]
+      },
+      "datesSrc": {
+        "2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf",
+        "2027": "https://www.berlinale.de/en/2027/news-press-releases/278428.html"
+      }
+    },
+    {
+      "id": "sundance",
+      "name": "Sundance Film Festival",
+      "short": "Sundance",
+      "country": "United States",
+      "qid": "Q189887",
+      "title": "{year} Sundance Film Festival",
+      "prize": "Grand Jury Prize",
+      "sections": [
+        "^U\\.S\\. Dramatic Competition$",
+        "^World Cinema Dramatic Competition$"
+      ],
+      "multi": 2,
+      "tier": "major",
+      "dates": {
+        "2027": [
+          "2027-01-21",
+          "2027-01-31"
+        ]
+      },
+      "datesSrc": {
+        "2027": "https://www.sundance.org/blogs/2027-sundance-film-festival-to-take-place-january-21-31-in-boulder-colorado/"
+      },
+      "indie": true
+    },
+    {
+      "id": "rotterdam",
+      "name": "International Film Festival Rotterdam",
+      "short": "Rotterdam",
+      "country": "Netherlands",
+      "qid": "Q1666554",
+      "title": "{ord} International Film Festival Rotterdam",
+      "ordBase": 1971,
+      "prize": "Tiger Award",
+      "sections": [
+        "^Tiger Competition$"
+      ],
+      "awards": "^Tiger Award",
+      "tier": "major",
+      "dates": {
+        "2027": [
+          "2027-01-28",
+          "2027-02-07"
+        ]
+      },
+      "datesSrc": {
+        "2027": "https://www.screendaily.com/news/rotterdam-film-festival-unveils-first-world-premieres-for-2027-edition/5221886.article"
+      },
+      "indie": true
+    },
+    {
+      "id": "karlovy-vary",
+      "name": "Karlovy Vary International Film Festival",
+      "short": "Karlovy Vary",
+      "country": "Czech Republic",
+      "qid": "Q332869",
+      "title": "{ord} Karlovy Vary International Film Festival",
+      "ordBase": 1966,
+      "prize": "Crystal Globe",
+      "sections": [
+        "^Crystal Globe$",
+        "^Crystal Globe Competition$",
+        "^Main Competition$"
+      ],
+      "tier": "A",
+      "dates": {
+        "2026": [
+          "2026-07-03",
+          "2026-07-11"
+        ]
+      },
+      "datesSrc": {
+        "2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"
+      }
+    },
+    {
+      "id": "locarno",
+      "name": "Locarno Film Festival",
+      "short": "Locarno",
+      "country": "Switzerland",
+      "qid": "Q502053",
+      "title": "{ord} Locarno Film Festival",
+      "ordBase": 1947,
+      "prize": "Golden Leopard",
+      "sections": [
+        "^Main Competition",
+        "^International Competition",
+        "^Concorso internazionale"
+      ],
+      "tier": "A",
+      "dates": {
+        "2026": [
+          "2026-08-05",
+          "2026-08-15"
+        ]
+      },
+      "datesSrc": {
+        "2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"
+      },
+      "indie": true
+    },
+    {
+      "id": "toronto",
+      "name": "Toronto International Film Festival",
+      "short": "TIFF",
+      "country": "Canada",
+      "qid": "Q390018",
+      "title": "{year} Toronto International Film Festival",
+      "prize": "Platform Prize",
+      "sections": [
+        "^Platform$",
+        "^Platform Prize$"
+      ],
+      "tier": "A",
+      "dates": {
+        "2026": [
+          "2026-09-10",
+          "2026-09-20"
+        ]
+      },
+      "datesSrc": {
+        "2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"
+      }
+    },
+    {
+      "id": "san-sebastian",
+      "name": "San Sebastián International Film Festival",
+      "short": "San Sebastián",
+      "country": "Spain",
+      "qid": "Q622423",
+      "title": "{ord} San Sebastián International Film Festival",
+      "ordBase": 1952,
+      "prize": "Golden Shell",
+      "sections": [
+        "^In competition$",
+        "^Official Selection$",
+        "^Competition$"
+      ],
+      "tier": "A",
+      "dates": {
+        "2026": [
+          "2026-09-18",
+          "2026-09-26"
+        ]
+      },
+      "datesSrc": {
+        "2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"
+      }
+    },
+    {
+      "id": "busan",
+      "name": "Busan International Film Festival",
+      "short": "Busan",
+      "country": "South Korea",
+      "qid": "Q482633",
+      "title": "{ord} Busan International Film Festival",
+      "ordBase": 1995,
+      "prize": "Busan Award for Best Film",
+      "sections": [
+        "^Competition$",
+        "^Busan Competition$",
+        "^Competition section$",
+        "^New Currents$"
+      ],
+      "tier": "A",
+      "dates": {
+        "2026": [
+          "2026-10-06",
+          "2026-10-15"
+        ]
+      },
+      "datesSrc": {
+        "2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"
+      }
+    },
+    {
+      "id": "tokyo",
+      "name": "Tokyo International Film Festival",
+      "short": "Tokyo",
+      "country": "Japan",
+      "qid": "Q1043431",
+      "title": "{ord} Tokyo International Film Festival",
+      "ordBase": 1987,
+      "prize": "Tokyo Grand Prix",
+      "sections": [
+        "^Competition$",
+        "^International Competition$",
+        "^Main competition$",
+        "^Official Competition$"
+      ],
+      "tier": "A",
+      "dates": {
+        "2026": [
+          "2026-10-26",
+          "2026-11-04"
+        ]
+      },
+      "datesSrc": {
+        "2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"
+      }
+    },
+    {
+      "id": "golden-horse",
+      "name": "Golden Horse Awards",
+      "short": "Golden Horse",
+      "country": "Taiwan",
+      "qid": "Q28054019",
+      "title": "{ord} Golden Horse Awards",
+      "ordBase": 1963,
+      "prize": "Best Narrative Feature",
+      "grid": {
+        "films": "^Best (Narrative )?Feature( Film)?$",
+        "cine": "^Best Cinematography$"
+      },
+      "tier": "awards",
+      "dates": {
+        "2026": [
+          "2026-11-22",
+          "2026-11-22"
+        ]
+      },
+      "datesSrc": {
+        "2026": "https://www.goldenhorse.org.tw/awards/ceremony/info/?r=en"
+      }
+    },
+    {
+      "id": "red-sea",
+      "name": "Red Sea International Film Festival",
+      "short": "Red Sea",
+      "country": "Saudi Arabia",
+      "title": "{year} Red Sea International Film Festival",
+      "prize": "Golden Yusr",
+      "sections": [
+        "^In Competition$",
+        "^Red Sea Competition",
+        "^Official Competition"
+      ],
+      "tier": "major",
+      "notes": {
+        "2026": [
+          "Postponed: the sixth edition (planned for 3–12 Dec 2026) moves to late 2027, dates to be announced.",
+          "https://www.thenationalnews.com/arts-culture/2026/09/21/red-sea-film-festival-cancels-2026-event/"
+        ]
+      },
+      "wp": "Red Sea International Film Festival"
+    },
+    {
+      "id": "iffi",
+      "name": "International Film Festival of India",
+      "short": "IFFI Goa",
+      "country": "India",
+      "title": "{ord} International Film Festival of India",
+      "ordBase": 1969,
+      "prize": "Golden Peacock",
+      "sections": [
+        "^International Competition",
+        "^Competition$",
+        "^Main Competition"
+      ],
+      "tier": "A",
+      "dates": {
+        "2026": [
+          "2026-11-20",
+          "2026-11-28"
+        ]
+      },
+      "datesSrc": {
+        "2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"
+      },
+      "wp": "International Film Festival of India"
+    },
+    {
+      "id": "apsa",
+      "name": "Asia Pacific Screen Awards",
+      "short": "APSA",
+      "country": "Australia",
+      "title": "{ord} Asia Pacific Screen Awards",
+      "ordBase": 2007,
+      "prize": "Best Film",
+      "grid": {
+        "films": "^Best Film$",
+        "cine": "^Best Cinematography$"
+      },
+      "tier": "awards",
+      "dates": {
+        "2026": [
+          "2026-10-30",
+          "2026-10-30"
+        ]
+      },
+      "datesSrc": {
+        "2026": "https://www.asiapacificscreenawards.com/asia-pacific-screen-forum"
+      }
+    },
+    {
+      "id": "asian-film-awards",
+      "name": "Asian Film Awards",
+      "short": "Asian Film Awards",
+      "country": "Hong Kong",
+      "title": "{ord} Asian Film Awards",
+      "ordBase": 2007,
+      "prize": "Best Film",
+      "grid": {
+        "films": "^Best Film$",
+        "cine": "^Best Cinematography$"
+      },
+      "tier": "awards",
+      "dates": {
+        "2026": [
+          "2026-03-15",
+          "2026-03-15"
+        ]
+      },
+      "datesSrc": {
+        "2026": "https://allafrica.com/stories/202603180499.html"
+      }
+    },
+    {
+      "id": "blue-dragon",
+      "name": "Blue Dragon Film Awards",
+      "short": "Blue Dragon",
+      "country": "South Korea",
+      "title": "{ord} Blue Dragon Film Awards",
+      "ordBase": 1979,
+      "prize": "Best Film",
+      "grid": {
+        "films": "^Best Film$",
+        "cine": "^Best Cinematography"
+      },
+      "tier": "awards",
+      "dates": {
+        "2026": [
+          "2026-11-25",
+          "2026-11-25"
+        ]
+      },
+      "datesSrc": {
+        "2026": "https://www.soompi.com/article/1877253wpp/blue-dragon-film-awards-announces-date-for-2026-ceremony"
+      }
+    },
+    {
+      "id": "shanghai",
+      "name": "Shanghai International Film Festival",
+      "short": "Shanghai",
+      "country": "China",
+      "tier": "A",
+      "wp": "Shanghai International Film Festival",
+      "title": [
+        "{ord} Shanghai International Film Festival",
+        "{year} Shanghai International Film Festival"
+      ],
+      "ordBase": 1998,
+      "prize": "Golden Goblet",
+      "sections": [
+        "^Main Competition$",
+        "^In Competition$",
+        "^Golden Goblet",
+        "^Competition$"
+      ],
+      "dates": {
+        "2026": [
+          "2026-06-12",
+          "2026-06-21"
+        ]
+      },
+      "datesSrc": {
+        "2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"
+      }
+    },
+    {
+      "id": "annecy",
+      "name": "Annecy International Animation Film Festival",
+      "short": "Annecy",
+      "country": "France",
+      "tier": "A",
+      "kind": "Animation",
+      "wp": "Annecy International Animation Film Festival",
+      "title": [
+        "{year} Annecy International Animation Film Festival"
+      ],
+      "prize": "Cristal for a Feature Film",
+      "sections": [
+        "^Feature Films?$",
+        "^Official Selection",
+        "^Competition$"
+      ],
+      "dates": {
+        "2026": [
+          "2026-06-21",
+          "2026-06-27"
+        ]
+      },
+      "datesSrc": {
+        "2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"
+      }
+    },
+    {
+      "id": "clermont-ferrand",
+      "name": "Clermont-Ferrand International Short Film Festival",
+      "short": "Clermont-Ferrand",
+      "country": "France",
+      "tier": "A",
+      "kind": "Short films",
+      "wp": "Clermont-Ferrand International Short Film Festival",
+      "title": [
+        "{ord} Clermont-Ferrand International Short Film Festival"
+      ],
+      "ordBase": 1978,
+      "prize": "Grand Prix",
+      "sections": [
+        "^International Competition$"
+      ],
+      "dates": {
+        "2026": [
+          "2026-01-30",
+          "2026-02-07"
+        ],
+        "2027": [
+          "2027-01-29",
+          "2027-02-06"
+        ]
+      },
+      "datesSrc": {
+        "2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf",
+        "2027": "https://www.lecourt-clermont.org/wp-content/uploads/2026/06/EN-Reglement-international-2027.pdf"
+      }
+    },
+    {
+      "id": "warsaw",
+      "name": "Warsaw International Film Festival",
+      "short": "Warsaw",
+      "country": "Poland",
+      "tier": "A",
+      "wp": "Warsaw International Film Festival",
+      "title": [
+        "{ord} Warsaw International Film Festival",
+        "{ord} Warsaw Film Festival"
+      ],
+      "ordBase": 1984,
+      "prize": "Grand Prix",
+      "sections": [
+        "^International Competition$",
+        "^Competition$",
+        "^Main Competition$"
+      ],
+      "dates": {
+        "2026": [
+          "2026-10-09",
+          "2026-10-18"
+        ]
+      },
+      "datesSrc": {
+        "2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"
+      }
+    },
+    {
+      "id": "mar-del-plata",
+      "name": "Mar del Plata International Film Festival",
+      "short": "Mar del Plata",
+      "country": "Argentina",
+      "tier": "A",
+      "wp": "Mar del Plata International Film Festival",
+      "title": [
+        "{ord} Mar del Plata International Film Festival"
+      ],
+      "ordBase": 1985,
+      "prize": "Golden Astor",
+      "sections": [
+        "^International Competition$",
+        "^Competition$"
+      ],
+      "dates": {
+        "2026": [
+          "2026-11-05",
+          "2026-11-15"
+        ]
+      },
+      "datesSrc": {
+        "2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"
+      }
+    },
+    {
+      "id": "tallinn",
+      "name": "Tallinn Black Nights Film Festival",
+      "short": "Tallinn Black Nights",
+      "country": "Estonia",
+      "tier": "A",
+      "wp": "Tallinn Black Nights Film Festival",
+      "title": [
+        "{year} Tallinn Black Nights Film Festival",
+        "{ord} Tallinn Black Nights Film Festival"
+      ],
+      "ordBase": 1996,
+      "prize": "Grand Prix",
+      "sections": [
+        "^Official Selection",
+        "^Competition$",
+        "^Main Competition$"
+      ],
+      "dates": {
+        "2026": [
+          "2026-11-06",
+          "2026-11-22"
+        ]
+      },
+      "datesSrc": {
+        "2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"
+      }
+    },
+    {
+      "id": "cairo",
+      "name": "Cairo International Film Festival",
+      "short": "Cairo",
+      "country": "Egypt",
+      "tier": "A",
+      "wp": "Cairo International Film Festival",
+      "title": [
+        "{ord} Cairo International Film Festival"
+      ],
+      "ordBase": 1979,
+      "prize": "Golden Pyramid",
+      "sections": [
+        "^International Competition$",
+        "^Official Competition$",
+        "^Competition$"
+      ],
+      "dates": {
+        "2026": [
+          "2026-11-11",
+          "2026-11-20"
+        ]
+      },
+      "datesSrc": {
+        "2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"
+      }
+    },
+    {
+      "id": "telluride",
+      "name": "Telluride Film Festival",
+      "short": "Telluride",
+      "country": "United States",
+      "tier": "major",
+      "wp": "Telluride Film Festival",
+      "title": [
+        "{year} Telluride Film Festival"
+      ],
+      "sections": [
+        "^Main Program$",
+        "^Lineup$"
+      ],
+      "dates": {
+        "2026": [
+          "2026-09-04",
+          "2026-09-07"
+        ]
+      },
+      "datesSrc": {
+        "2026": "https://italymeetshollywood.com/2026/08/telluride-film-festival-2026-september-4-7-2026-telluride-colorado/"
+      },
+      "indie": true
+    },
+    {
+      "id": "sxsw",
+      "name": "SXSW Film & TV Festival",
+      "short": "SXSW",
+      "country": "United States",
+      "site": "https://www.sxsw.com/film",
+      "title": [
+        "{year} South by Southwest Film & TV Festival"
+      ],
+      "prize": "Narrative Feature Competition",
+      "sections": [
+        "^Narrative Feature Competition$",
+        "^Documentary Feature Competition$"
+      ],
+      "multi": 2,
+      "tier": "major",
+      "indie": true,
+      "dates": {
+        "2027": [
+          "2027-03-15",
+          "2027-03-21"
+        ]
+      },
+      "datesSrc": {
+        "2027": "https://sxsw.com/wp-content/uploads/2026/04/SXSW-Announces-2027-Dates.pdf"
+      }
+    },
+    {
+      "id": "tribeca",
+      "name": "Tribeca Festival",
+      "short": "Tribeca",
+      "country": "United States",
+      "site": "https://tribecafilm.com/festival",
+      "title": [
+        "{year} Tribeca Festival",
+        "{year} Tribeca Film Festival"
+      ],
+      "prize": "Founders Award for Best U.S. Narrative Feature",
+      "sections": [
+        "^U\\.S\\. Narrative Competition$",
+        "^International Narrative Competition$"
+      ],
+      "multi": 2,
+      "tier": "major",
+      "indie": true,
+      "dates": {
+        "2027": [
+          "2027-06-03",
+          "2027-06-12"
+        ]
+      },
+      "datesSrc": {
+        "2027": "https://tribecafilm.com/press-center/press-releases/tribeca-festival-announces-2027-dates-and-calls-for-submissions"
+      }
+    },
+    {
+      "id": "nyff",
+      "name": "New York Film Festival",
+      "short": "NYFF",
+      "country": "United States",
+      "tier": "major",
+      "wp": "New York Film Festival",
+      "title": [
+        "{ord} New York Film Festival"
+      ],
+      "ordBase": 1962,
+      "sections": [
+        "^Main Slate$"
+      ],
+      "dates": {
+        "2026": [
+          "2026-09-25",
+          "2026-10-12"
+        ]
+      },
+      "datesSrc": {
+        "2026": "https://thefilmstage.com/64th-new-york-film-festival-announces-main-slate-lineup/"
+      }
+    },
+    {
+      "id": "oscars",
+      "name": "Academy Awards",
+      "short": "Oscars",
+      "country": "United States",
+      "wp": "Academy Awards",
+      "site": "https://www.oscars.org",
+      "dates": {
+        "2027": [
+          "2027-03-14",
+          "2027-03-14"
+        ]
+      },
+      "datesSrc": {
+        "2027": "https://press.oscars.org/news/academy-and-abc-announce-show-dates-99th-and-100th-oscarsr"
+      },
+      "title": "{ord} Academy Awards",
+      "ordBase": 1928,
+      "prize": "Best Picture",
+      "grid": {
+        "films": "^Best Picture$"
+      },
+      "tier": "awards"
+    },
+    {
+      "id": "golden-globes",
+      "name": "Golden Globe Awards",
+      "short": "Golden Globes",
+      "country": "United States",
+      "wp": "Golden Globe Awards",
+      "site": "https://goldenglobes.com",
+      "dates": {
+        "2027": [
+          "2027-01-10",
+          "2027-01-10"
+        ]
+      },
+      "datesSrc": {
+        "2027": "https://awardswatch.com/2027-golden-globes-reveal-key-dates-adds-ai-rules-expands-podcast-pool/"
+      },
+      "title": "{ord} Golden Globe Awards",
+      "ordBase": 1943,
+      "prize": "Best Motion Picture – Drama",
+      "grid": {
+        "films": "^Best Motion Picture – Drama$"
+      },
+      "tier": "awards"
+    },
+    {
+      "id": "critics-choice",
+      "name": "Critics Choice Awards",
+      "short": "Critics Choice",
+      "country": "United States",
+      "wp": "Critics' Choice Movie Awards",
+      "site": "https://www.criticschoice.com",
+      "dates": {
+        "2027": [
+          "2027-01-03",
+          "2027-01-03"
+        ]
+      },
+      "datesSrc": {
+        "2027": "https://awardsradar.com/2026/04/20/32nd-annual-critics-choice-awards-to-be-held-on-january-3rd-2027/"
+      },
+      "title": "{ord} Critics' Choice Awards",
+      "ordBase": 1995,
+      "prize": "Best Picture",
+      "grid": {
+        "films": "^Best Picture$"
+      },
+      "tier": "awards"
+    },
+    {
+      "id": "bafta",
+      "name": "BAFTA Film Awards",
+      "short": "BAFTA",
+      "country": "United Kingdom",
+      "wp": "British Academy Film Awards",
+      "site": "https://www.bafta.org",
+      "dates": {
+        "2027": [
+          "2027-02-21",
+          "2027-02-21"
+        ]
+      },
+      "datesSrc": {
+        "2027": "https://www.bafta.org/media-centre/press-releases/2027-film-awards-opens-for-entries/"
+      },
+      "title": "{ord} British Academy Film Awards",
+      "ordBase": 1947,
+      "prize": "Best Film",
+      "grid": {
+        "films": "^Best Film$"
+      },
+      "tier": "awards"
+    },
+    {
+      "id": "efa",
+      "name": "European Film Awards",
+      "short": "European Film Awards",
+      "country": "Greece (Athens)",
+      "wp": "European Film Awards",
+      "site": "https://www.europeanfilmawards.eu",
+      "dates": {
+        "2027": [
+          "2027-01-16",
+          "2027-01-16"
+        ]
+      },
+      "datesSrc": {
+        "2027": "https://www.europeanfilmacademy.org/press/european-film-awards-2027-athens/"
+      },
+      "title": "{ord} European Film Awards",
+      "ordBase": 1988,
+      "prize": "European Film",
+      "grid": {
+        "films": "^European Film$"
+      },
+      "tier": "awards"
+    },
+    {
+      "id": "cesar",
+      "name": "César Awards",
+      "short": "César",
+      "country": "France",
+      "wp": "César Awards",
+      "site": "https://www.academie-cinema.org",
+      "dates": {
+        "2027": [
+          "2027-02-25",
+          "2027-02-25"
+        ]
+      },
+      "datesSrc": {
+        "2027": "https://stephanelarue.com/cesar-2027-lea-seydoux-presidera-la-52e-ceremonie-a-l-olympia/"
+      },
+      "title": "{ord} César Awards",
+      "ordBase": 1975,
+      "prize": "Best Film",
+      "grid": {
+        "films": "^Best Film$"
+      },
+      "tier": "awards"
+    },
+    {
+      "id": "goya",
+      "name": "Goya Awards",
+      "short": "Goya",
+      "country": "Spain",
+      "wp": "Goya Awards",
+      "site": "https://www.premiosgoya.com",
+      "dates": {
+        "2027": [
+          "2027-02-06",
+          "2027-02-06"
+        ]
+      },
+      "datesSrc": {
+        "2027": "https://rtvc.es/pamplona-acogera-gala-premios-goya-30-septiemmbre-2026/"
+      },
+      "title": "{ord} Goya Awards",
+      "ordBase": 1986,
+      "prize": "Best Film",
+      "grid": {
+        "films": "^Best Film$"
+      },
+      "tier": "awards"
+    },
+    {
+      "id": "spirit",
+      "name": "Film Independent Spirit Awards",
+      "short": "Spirit Awards",
+      "country": "United States",
+      "wp": "Independent Spirit Awards",
+      "site": "https://www.filmindependent.org/spirit-awards/",
+      "dates": {
+        "2027": [
+          "2027-03-06",
+          "2027-03-06"
+        ]
+      },
+      "datesSrc": {
+        "2027": "https://www.filmindependent.org/press-releases/film-independent-spirit-awards-announces-2027-and-2028-dates/"
+      },
+      "title": "{ord} Independent Spirit Awards",
+      "ordBase": 1985,
+      "prize": "Best Feature",
+      "grid": {
+        "films": "^Best Feature$"
+      },
+      "tier": "awards",
+      "indie": true
+    },
+    {
+      "id": "gotham",
+      "name": "Gotham Awards",
+      "short": "Gotham Awards",
+      "country": "United States",
+      "wp": "Gotham Awards",
+      "site": "https://thegotham.org/",
+      "title": [
+        "Gotham Independent Film Awards {year}"
+      ],
+      "prize": "Best Feature",
+      "grid": {
+        "films": "^Best Feature$"
+      },
+      "tier": "awards",
+      "indie": true,
+      "dates": {
+        "2026": [
+          "2026-11-30",
+          "2026-11-30"
+        ]
+      },
+      "datesSrc": {
+        "2026": "https://awardswatch.com/gotham-film-institute-reveals-dates-for-2026-film-and-television-awards/"
+      }
+    },
+    {
+      "id": "bifa",
+      "name": "British Independent Film Awards",
+      "short": "BIFA",
+      "country": "United Kingdom",
+      "wp": "British Independent Film Awards",
+      "site": "https://www.bifa.film/",
+      "title": [
+        "British Independent Film Awards {year}"
+      ],
+      "prize": "Best British Independent Film",
+      "grid": {
+        "films": "^Best British Independent Film$"
+      },
+      "tier": "awards",
+      "indie": true,
+      "dates": {
+        "2026": [
+          "2026-12-06",
+          "2026-12-06"
+        ]
+      },
+      "datesSrc": {
+        "2026": "https://bfi.org.uk/news/nominations-announced-british-independent-film-awards-2026"
+      }
+    },
+    {
+      "id": "asc",
+      "name": "ASC Awards",
+      "short": "ASC Awards",
+      "country": "United States",
+      "kind": "Cinematography",
+      "site": "https://theasc.com/asc-awards",
+      "dates": {
+        "2027": [
+          "2027-03-07",
+          "2027-03-07"
+        ]
+      },
+      "datesSrc": {
+        "2027": "https://theasc.com/asc-awards-dates-deadlines/"
+      },
+      "title": "{prev} American Society of Cinematographers Awards",
+      "prize": "Theatrical Feature Film",
+      "grid": {
+        "films": "^Theatrical Feature Film$"
+      },
+      "allCine": true,
+      "tier": "awards"
+    },
+    {
+      "id": "david",
+      "name": "David di Donatello",
+      "short": "David di Donatello",
+      "country": "Italy",
+      "wp": "David di Donatello",
+      "title": "{ord} David di Donatello",
+      "ordBase": 1955,
+      "prize": "Best Film",
+      "grid": {
+        "films": "^Best Film$"
+      },
+      "tier": "awards"
+    },
+    {
+      "id": "hkfa",
+      "name": "Hong Kong Film Awards",
+      "short": "Hong Kong Film Awards",
+      "country": "Hong Kong",
+      "wp": "Hong Kong Film Awards",
+      "title": "{ord} Hong Kong Film Awards",
+      "ordBase": 1982,
+      "prize": "Best Film",
+      "grid": {
+        "films": "^Best Film$"
+      },
+      "tier": "awards"
+    },
+    {
+      "id": "japan-academy",
+      "name": "Japan Academy Film Prize",
+      "short": "Japan Academy",
+      "country": "Japan",
+      "wp": "Japan Academy Film Prize",
+      "title": "{ord} Japan Academy Film Prize",
+      "ordBase": 1977,
+      "prize": "Best Film",
+      "grid": {
+        "films": "^Best Film$"
+      },
+      "tier": "awards"
+    },
+    {
+      "id": "golden-rooster",
+      "name": "Golden Rooster Awards",
+      "short": "Golden Rooster",
+      "country": "China",
+      "wp": "Golden Rooster Awards",
+      "title": "{ord} Golden Rooster Awards",
+      "ordBase": 1987,
+      "prize": "Best Picture",
+      "grid": {
+        "films": "^Best Picture$"
+      },
+      "tier": "awards"
+    },
+    {
+      "id": "aacta",
+      "name": "AACTA Awards",
+      "short": "AACTA",
+      "country": "Australia",
+      "wp": "AACTA Awards",
+      "title": "{ord} AACTA Awards",
+      "ordBase": 2011,
+      "prize": "Best Film",
+      "grid": {
+        "films": "^Best Film$"
+      },
+      "tier": "awards"
+    },
+    {
+      "id": "csa",
+      "name": "Canadian Screen Awards",
+      "short": "Canadian Screen Awards",
+      "country": "Canada",
+      "wp": "Canadian Screen Awards",
+      "title": "{ord} Canadian Screen Awards",
+      "ordBase": 2012,
+      "prize": "Best Motion Picture",
+      "grid": {
+        "films": "^Best Motion Picture$"
+      },
+      "tier": "awards"
+    },
+    {
+      "id": "ariel",
+      "name": "Ariel Awards",
+      "short": "Ariel",
+      "country": "Mexico",
+      "wp": "Ariel Award",
+      "title": "{ord} Ariel Awards",
+      "ordBase": 1958,
+      "prize": "Best Picture",
+      "grid": {
+        "films": "^Best Picture$"
+      },
+      "tier": "awards"
+    },
+    {
+      "id": "platino",
+      "name": "Platino Awards",
+      "short": "Platino",
+      "country": "Ibero-America",
+      "wp": "Platino Awards",
+      "title": "{ord} Platino Awards",
+      "ordBase": 2013,
+      "prize": "Best Ibero-American Film",
+      "grid": {
+        "films": "^Best Ibero-American Film$"
+      },
+      "tier": "awards"
+    },
+    {
+      "id": "satellite",
+      "name": "Satellite Awards",
+      "short": "Satellite",
+      "country": "United States",
+      "wp": "Satellite Awards",
+      "title": "{ord} Satellite Awards",
+      "ordBase": 1996,
+      "prize": "Best Motion Picture – Drama",
+      "grid": {
+        "films": "^Best Motion Picture – Drama$"
+      },
+      "tier": "awards",
+      "dates": {
+        "2027": [
+          "2027-02-14",
+          "2027-02-14"
+        ]
+      },
+      "datesSrc": {
+        "2027": "https://www.pressacademy.com/schedule/"
+      }
+    },
+    {
+      "id": "emmys",
+      "name": "Primetime Emmy Awards",
+      "short": "Emmys",
+      "country": "United States",
+      "media": "TV",
+      "wp": "Primetime Emmy Award",
+      "title": "{ord} Primetime Emmy Awards",
+      "ordBase": 1948,
+      "prize": "Outstanding Drama Series",
+      "grid": {
+        "films": "^Outstanding Drama Series$"
+      },
+      "tier": "awards"
+    },
+    {
+      "id": "creative-emmys",
+      "name": "Primetime Creative Arts Emmy Awards",
+      "short": "Creative Arts Emmys",
+      "country": "United States",
+      "media": "TV",
+      "wp": "Primetime Creative Arts Emmy Awards",
+      "title": "{ord} Primetime Creative Arts Emmy Awards",
+      "ordBase": 1948,
+      "prize": "Outstanding Cinematography for a Series (One Hour)",
+      "grid": {
+        "films": "^Outstanding Cinematography for a Series \\(One Hour\\)$"
+      },
+      "tier": "awards"
+    },
+    {
+      "id": "bafta-tv",
+      "name": "BAFTA Television Awards",
+      "short": "BAFTA TV",
+      "country": "United Kingdom",
+      "media": "TV",
+      "wp": "British Academy Television Awards",
+      "title": "{year} British Academy Television Awards",
+      "prize": "Best Drama Series",
+      "grid": {
+        "films": "^Best Drama Series$"
+      },
+      "tier": "awards"
+    },
+    {
+      "id": "bafta-tv-craft",
+      "name": "BAFTA Television Craft Awards",
+      "short": "BAFTA TV Craft",
+      "country": "United Kingdom",
+      "media": "TV",
+      "wp": "British Academy Television Craft Awards",
+      "title": "{year} British Academy Television Craft Awards",
+      "prize": "Best Photography and Lighting: Fiction",
+      "grid": {
+        "films": "^Best Photography and Lighting: Fiction$"
+      },
+      "tier": "awards"
+    },
+    {
+      "id": "series-mania",
+      "name": "Series Mania",
+      "short": "Series Mania",
+      "country": "France",
+      "media": "TV",
+      "wp": "Series Mania",
+      "title": "{year} Series Mania",
+      "prize": "Grand Prix",
+      "sections": [
+        "^International Competition$"
+      ],
+      "tier": "major",
+      "dates": {
+        "2027": [
+          "2027-03-19",
+          "2027-03-26"
+        ]
+      },
+      "datesSrc": {
+        "2027": "https://www.jds.fr/lille/manifestations/series-mania-179735_A"
+      }
+    },
+    {
+      "id": "canneseries",
+      "name": "Canneseries",
+      "short": "Canneseries",
+      "country": "France",
+      "media": "TV",
+      "wp": "Canneseries",
+      "title": "{year} Canneseries",
+      "prize": "Best Series",
+      "sections": [
+        "^In competition$",
+        "^Competition$"
+      ],
+      "tier": "major"
+    }
+  ],
+  "ceremonies": [
+    {
+      "id": "bsc",
+      "name": "BSC Awards",
+      "short": "BSC Awards",
+      "country": "United Kingdom",
+      "kind": "Cinematography",
+      "site": "https://bscine.com",
+      "tba": [
+        2027,
+        "The 71st BSC Awards: submissions are open, the ceremony date is not announced yet (the 2026 ceremony was in early February in London).",
+        "https://bscine.com/news?id=593"
+      ]
+    },
+    {
+      "id": "monte-carlo-tv",
+      "name": "Monte-Carlo Television Festival",
+      "short": "Monte-Carlo TV",
+      "country": "Monaco",
+      "media": "TV",
+      "tier": "major",
+      "wp": "Monte-Carlo Television Festival",
+      "site": "https://www.tvfestival.com",
+      "dates": {
+        "2026": [
+          "2026-06-12",
+          "2026-06-16"
+        ]
+      },
+      "datesSrc": {
+        "2026": "https://www.tvfestival.com/docs/press/communiques/FTV26_CP_Dates_EN.pdf"
+      }
+    },
+    {
+      "id": "acs",
+      "name": "ACS National Awards for Cinematography",
+      "short": "ACS Awards",
+      "country": "Australia",
+      "kind": "Cinematography",
+      "site": "https://cinematographer.org.au/national-awards",
+      "dates": {
+        "2026": [
+          "2026-05-02",
+          "2026-05-02"
+        ]
+      },
+      "datesSrc": {
+        "2026": "https://cinematographer.org.au/national-awards"
+      }
+    },
+    {
+      "id": "csc",
+      "name": "CSC Awards",
+      "short": "CSC Awards",
+      "country": "Canada",
+      "kind": "Cinematography",
+      "site": "https://csc.ca/2026-awards/",
+      "tba": [
+        2027,
+        "Canadian Society of Cinematographers: the date of the next CSC Awards gala in Toronto is not announced yet.",
+        "https://csc.ca/2026-awards/"
+      ]
+    },
+    {
+      "id": "prix-afc",
+      "name": "Prix AFC",
+      "short": "Prix AFC",
+      "country": "France",
+      "kind": "Cinematography",
+      "site": "https://prixafc.com",
+      "dates": {
+        "2027": [
+          "2027-02-02",
+          "2027-02-02"
+        ]
+      },
+      "datesSrc": {
+        "2027": "https://prixafc.com/Nominations-for-the-Prix-AFC-2027.html"
+      }
+    },
+    {
+      "id": "astra",
+      "name": "Astra Film Awards",
+      "short": "Astra Awards",
+      "country": "United States",
+      "site": "https://theastras.com",
+      "tier": "awards",
+      "tba": [
+        2027,
+        "2027 Astra Film Awards: cinematography nominations announced; ceremony date not verified in the source used.",
+        "https://theastras.com/2027-astra-film-awards-nominations-creative-arts/"
+      ]
+    },
+    {
+      "id": "cinema-eye",
+      "name": "Cinema Eye Honors",
+      "short": "Cinema Eye",
+      "country": "United States",
+      "site": "https://cinemaeyehonors.com",
+      "tier": "awards",
+      "media": "TV",
+      "tba": [
+        2027,
+        "2027 Broadcast Cinematography nominations announced; ceremony date not added until confirmed.",
+        "https://cinemaeyehonors.com/news/cinema-eye-honors-reveals-first-awards-announcements-for-2027/"
+      ]
+    }
+  ]
 }
