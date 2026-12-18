@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { readJSON, writePretty, norm, pool } from "./lib/util.mjs";
 import { validateFestivals } from "./lib/validate-festivals.mjs";
 import { buildAnnouncedEditions, mergeNominationData, selectFestivalCategories } from "./lib/festival-nominations.mjs";
-import { enrichAnnouncedNominees } from "./lib/festival-metadata.mjs";
+import { enrichAnnouncedNominees, enrichFilmRecords } from "./lib/festival-metadata.mjs";
 import { clean, filmsFromTable, filmsFromList, awardsFromBullets, awardsFromGrid, infoboxField, infoboxDates, leadGenres, infoboxMoney, gearMentions, gearText } from "./lib/wikitext.mjs";
 import { gunzipSync } from "node:zlib";
 import { wtsSlug, parseWts } from "./lib/whentostream.mjs";
@@ -389,6 +389,32 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   const pressFilms = pressPages.filter((x) => (pressClaims[x.qid]?.P31 || []).some((c) => FILM_TYPES.has(c.mainsnak?.datavalue?.value?.id)))
     .map((x) => ({ t: x.headline, wp: x.title, outlets: x.outlets }));
   const titles = [...new Set(editions.flatMap((e) => e.films.map((f) => f.wp).concat((e.cats || []).flatMap((c) => c.n.map((x) => x.wp)))).filter(Boolean).concat(pressFilms.map((x) => x.wp)))];
+  // Enrich all discovered festival/award films through TMDB → OMDb, including titles
+  // whose Wikipedia infobox is sparse. Keep the article cache authoritative and only fill gaps.
+  cache.externalFilms ||= {};
+  const externalRecords = await enrichFilmRecords(titles.map((t) => ({
+    key: t, title: cache.films[t]?.page || t, meta: cache.externalFilms[norm(t)]?.meta || {},
+  })), async (url, headers = {}) => {
+    stats.req++;
+    const response = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/json", ...headers }, signal: AbortSignal.timeout(18000) });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    return response.json();
+  }, {
+    tmdbKey: process.env.TMDB_API_KEY || "", tmdbToken: process.env.TMDB_TOKEN || "",
+    omdbKey: process.env.OMDB_API_KEY || "", cache: cache.externalFilms, today: iso(now), maxLookups: 60,
+  });
+  for (let i = 0; i < titles.length; i++) {
+    const t = titles[i], meta = externalRecords[i]?.meta || {}, c = cache.films[t] || (cache.films[t] = {});
+    if (!c.img && meta.img) c.img = meta.img;
+    if (!c.dir?.length && meta.dir?.length) c.dir = meta.dir;
+    if (!c.dop?.length && meta.dop?.length) c.dop = meta.dop;
+    if (!c.g?.length && meta.g?.length) c.g = meta.g;
+    if (!c.im && meta.imdb) c.im = meta.imdb;
+    if (!c.ir && meta.ir) c.ir = meta.ir;
+    if (!c.iv && meta.iv) c.iv = meta.iv;
+    if (!c.rt && meta.rt) c.rt = meta.rt;
+    if (!c.mc && meta.mc) c.mc = meta.mc;
+  }
   const due = titles.filter((t) => {
     const c = cache.films[t];
     if (!c || c.v !== CACHE_V) return true;
