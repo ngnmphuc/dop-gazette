@@ -60,8 +60,11 @@ export async function enrichFilmRecords(records = [], fetchJSON, {
         const headers = tmdbToken ? { Authorization: "Bearer " + tmdbToken } : {};
         const sr = await fetchJSON(base + "/search/movie?query=" + encodeURIComponent(title) + auth, headers);
         const list = Array.isArray(sr?.results) ? sr.results : [];
-        const hit = list.find((x) => norm(x.title) === norm(title) || norm(x.original_title) === norm(title));
-        if (hit?.id) {
+        const exact = list.filter((x) => norm(x.title) === norm(title) || norm(x.original_title) === norm(title));
+        const hit = item.year
+          ? exact.sort((a, b) => Math.abs(Number((a.release_date || "").slice(0, 4)) - item.year) - Math.abs(Number((b.release_date || "").slice(0, 4)) - item.year))[0]
+          : exact.length === 1 ? exact[0] : null; // without a verified year, never guess between remakes
+        if (hit?.id && (!item.year || !hit.release_date || Math.abs(Number(hit.release_date.slice(0, 4)) - item.year) <= 1)) {
           const d = await fetchJSON(base + "/movie/" + hit.id + "?append_to_response=credits,external_ids" + auth, headers);
           if (d?.id) {
             meta.tmdbId = d.id;
