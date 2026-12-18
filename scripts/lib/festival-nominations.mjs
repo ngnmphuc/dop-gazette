@@ -95,3 +95,8 @@ export function mergeNominationData(upcoming = [], entries = [], now = new Date(
   }
   return out.sort((a, b) => (a.start ? 0 : 1) - (b.start ? 0 : 1) || String(a.start || "").localeCompare(String(b.start || "")));
 }
+
+/** Select award-grid categories. Explicit allCats overrides the legacy 30-category payload cap. */
+export function selectFestivalCategories(grid = [], { allCats = false, cineCat = () => false } = {}) {
+  return (grid || []).filter((g, i) => allCats || i < 30 || cineCat(g.a));
+}

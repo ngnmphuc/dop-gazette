@@ -328,7 +328,8 @@
       },
       "datesSrc": {
         "2026": "https://www.goldenhorse.org.tw/awards/ceremony/info/?r=en"
-      }
+      },
+      "allCats": true
     },
     {
       "id": "red-sea",
@@ -397,7 +398,8 @@
       },
       "datesSrc": {
         "2026": "https://www.asiapacificscreenawards.com/asia-pacific-screen-forum"
-      }
+      },
+      "allCats": true
     },
     {
       "id": "asian-film-awards",
@@ -420,7 +422,8 @@
       },
       "datesSrc": {
         "2026": "https://allafrica.com/stories/202603180499.html"
-      }
+      },
+      "allCats": true
     },
     {
       "id": "blue-dragon",
@@ -443,7 +446,8 @@
       },
       "datesSrc": {
         "2026": "https://www.soompi.com/article/1877253wpp/blue-dragon-film-awards-announces-date-for-2026-ceremony"
-      }
+      },
+      "allCats": true
     },
     {
       "id": "shanghai",
@@ -767,7 +771,8 @@
       "grid": {
         "films": "^Best Picture$"
       },
-      "tier": "awards"
+      "tier": "awards",
+      "allCats": true
     },
     {
       "id": "golden-globes",
@@ -791,7 +796,8 @@
       "grid": {
         "films": "^Best Motion Picture – Drama$"
       },
-      "tier": "awards"
+      "tier": "awards",
+      "allCats": true
     },
     {
       "id": "critics-choice",
@@ -815,7 +821,8 @@
       "grid": {
         "films": "^Best Picture$"
       },
-      "tier": "awards"
+      "tier": "awards",
+      "allCats": true
     },
     {
       "id": "bafta",
@@ -839,7 +846,8 @@
       "grid": {
         "films": "^Best Film$"
       },
-      "tier": "awards"
+      "tier": "awards",
+      "allCats": true
     },
     {
       "id": "efa",
@@ -863,7 +871,8 @@
       "grid": {
         "films": "^European Film$"
       },
-      "tier": "awards"
+      "tier": "awards",
+      "allCats": true
     },
     {
       "id": "cesar",
@@ -887,7 +896,8 @@
       "grid": {
         "films": "^Best Film$"
       },
-      "tier": "awards"
+      "tier": "awards",
+      "allCats": true
     },
     {
       "id": "goya",
@@ -911,7 +921,8 @@
       "grid": {
         "films": "^Best Film$"
       },
-      "tier": "awards"
+      "tier": "awards",
+      "allCats": true
     },
     {
       "id": "spirit",
@@ -936,7 +947,8 @@
         "films": "^Best Feature$"
       },
       "tier": "awards",
-      "indie": true
+      "indie": true,
+      "allCats": true
     },
     {
       "id": "gotham",
@@ -962,7 +974,8 @@
       },
       "datesSrc": {
         "2026": "https://awardswatch.com/gotham-film-institute-reveals-dates-for-2026-film-and-television-awards/"
-      }
+      },
+      "allCats": true
     },
     {
       "id": "bifa",
@@ -988,7 +1001,8 @@
       },
       "datesSrc": {
         "2026": "https://bfi.org.uk/news/nominations-announced-british-independent-film-awards-2026"
-      }
+      },
+      "allCats": true
     },
     {
       "id": "asc",
@@ -1012,7 +1026,8 @@
         "films": "^Theatrical Feature Film$"
       },
       "allCine": true,
-      "tier": "awards"
+      "tier": "awards",
+      "allCats": true
     },
     {
       "id": "david",
@@ -1026,7 +1041,8 @@
       "grid": {
         "films": "^Best Film$"
       },
-      "tier": "awards"
+      "tier": "awards",
+      "allCats": true
     },
     {
       "id": "hkfa",
@@ -1040,7 +1056,8 @@
       "grid": {
         "films": "^Best Film$"
       },
-      "tier": "awards"
+      "tier": "awards",
+      "allCats": true
     },
     {
       "id": "japan-academy",
@@ -1054,7 +1071,8 @@
       "grid": {
         "films": "^Best Film$"
       },
-      "tier": "awards"
+      "tier": "awards",
+      "allCats": true
     },
     {
       "id": "golden-rooster",
@@ -1068,7 +1086,8 @@
       "grid": {
         "films": "^Best Picture$"
       },
-      "tier": "awards"
+      "tier": "awards",
+      "allCats": true
     },
     {
       "id": "aacta",
@@ -1082,7 +1101,8 @@
       "grid": {
         "films": "^Best Film$"
       },
-      "tier": "awards"
+      "tier": "awards",
+      "allCats": true
     },
     {
       "id": "csa",
@@ -1096,7 +1116,8 @@
       "grid": {
         "films": "^Best Motion Picture$"
       },
-      "tier": "awards"
+      "tier": "awards",
+      "allCats": true
     },
     {
       "id": "ariel",
@@ -1110,7 +1131,8 @@
       "grid": {
         "films": "^Best Picture$"
       },
-      "tier": "awards"
+      "tier": "awards",
+      "allCats": true
     },
     {
       "id": "platino",
@@ -1124,7 +1146,8 @@
       "grid": {
         "films": "^Best Ibero-American Film$"
       },
-      "tier": "awards"
+      "tier": "awards",
+      "allCats": true
     },
     {
       "id": "satellite",
@@ -1147,7 +1170,8 @@
       },
       "datesSrc": {
         "2027": "https://www.pressacademy.com/schedule/"
-      }
+      },
+      "allCats": true
     },
     {
       "id": "emmys",
@@ -1162,7 +1186,8 @@
       "grid": {
         "films": "^Outstanding Drama Series$"
       },
-      "tier": "awards"
+      "tier": "awards",
+      "allCats": true
     },
     {
       "id": "creative-emmys",
@@ -1177,7 +1202,8 @@
       "grid": {
         "films": "^Outstanding Cinematography for a Series \\(One Hour\\)$"
       },
-      "tier": "awards"
+      "tier": "awards",
+      "allCats": true
     },
     {
       "id": "bafta-tv",
@@ -1191,7 +1217,8 @@
       "grid": {
         "films": "^Best Drama Series$"
       },
-      "tier": "awards"
+      "tier": "awards",
+      "allCats": true
     },
     {
       "id": "bafta-tv-craft",
@@ -1205,7 +1232,8 @@
       "grid": {
         "films": "^Best Photography and Lighting: Fiction$"
       },
-      "tier": "awards"
+      "tier": "awards",
+      "allCats": true
     },
     {
       "id": "series-mania",

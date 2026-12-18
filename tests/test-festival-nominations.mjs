@@ -1,5 +1,5 @@
 // Verified nomination announcements are independent from the event date and from the full festival line-up.
-import { buildAnnouncedEditions, mergeNominationData } from "../scripts/lib/festival-nominations.mjs";
+import { buildAnnouncedEditions, mergeNominationData, selectFestivalCategories } from "../scripts/lib/festival-nominations.mjs";
 
 const failures = [];
 const check = (ok, message) => { console.log((ok ? "  ok   " : "  FAIL ") + message); if (!ok) failures.push(message); };
@@ -28,5 +28,8 @@ const far = mergeNominationData([], built, new Date("2031-12-18T00:00:00Z"));
 check(far.length === 1 && far[0].year === 2032 && far[0].nominationCount === 20, "a future nomination list can create an Upcoming entry by itself");
 const old = mergeNominationData([], [{ id: "old", year: 2026, start: "2026-01-01", end: "2026-01-02", cats: [{ a: "Best Cinematography", cine: true, n: [{ t: "Old film", who: "Old DoP" }] }] }], new Date("2026-12-18T00:00:00Z"));
 check(old.length === 0, "a past-edition nomination does not reappear in Upcoming");
+const many = Array.from({ length: 42 }, (_, i) => ({ a: "Category " + i }));
+check(selectFestivalCategories(many).length === 30, "legacy grid payload cap remains 30 unless an event opts in");
+check(selectFestivalCategories(many, { allCats: true }).length === 42, "events marked allCats retain every announced category, including categories after the former cap");
 console.log(failures.length ? `Festival nomination tests: ${failures.length} failures` : "Festival nomination tests: all passed");
 process.exit(failures.length ? 1 : 0);

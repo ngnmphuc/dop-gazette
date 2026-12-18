@@ -11,7 +11,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readJSON, writePretty, norm, pool } from "./lib/util.mjs";
 import { validateFestivals } from "./lib/validate-festivals.mjs";
-import { buildAnnouncedEditions, mergeNominationData } from "./lib/festival-nominations.mjs";
+import { buildAnnouncedEditions, mergeNominationData, selectFestivalCategories } from "./lib/festival-nominations.mjs";
 import { enrichAnnouncedNominees } from "./lib/festival-metadata.mjs";
 import { clean, filmsFromTable, filmsFromList, awardsFromBullets, awardsFromGrid, infoboxField, infoboxDates, leadGenres, infoboxMoney, gearMentions, gearText } from "./lib/wikitext.mjs";
 import { gunzipSync } from "node:zlib";
@@ -166,7 +166,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
       const cut = (t, n) => (t.length > n ? t.slice(0, n - 1).replace(/[\s,;]+\S*$/, "") + "…" : t);
       // At most 30 categories, plus every cinematography one (the Canadian Screen Awards have 140)
       const cineCat = (a) => f.allCine || ((reC.test(a) || isCine(a)) && !NOT_CINE.test(a));
-      ed.cats = grid.filter((g, i) => i < 30 || cineCat(g.a)).map((g) => ({ a: g.a, cine: cineCat(g.a) || undefined, n: g.items.slice(0, 16).map((it) => ({ t: it.films[0] || "", wp: it.films[0] ? it.wp || undefined : undefined, who: cut(it.who, 140), w: it.winner ? 1 : undefined })) }));
+      ed.cats = selectFestivalCategories(grid, { allCats: f.allCats === true, cineCat }).map((g) => ({ a: g.a, cine: cineCat(g.a) || undefined, n: g.items.slice(0, 16).map((it) => ({ t: it.films[0] || "", wp: it.films[0] ? it.wp || undefined : undefined, who: cut(it.who, 140), w: it.winner ? 1 : undefined })) }));
       if (cat) {
         ed.sections.push(cat.a);
         for (const it of cat.items) {
@@ -775,10 +775,19 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   announced = announced.filter((a) => {
     const scraped = editions.find((e) => e.id === a.id && Number(e.year) === Number(a.year));
     if (!scraped) return true;
-    const scrapedCamera = (scraped.cats || []).some((c) => c.cine && (c.n || []).length) || (scraped.cine || []).length > 0;
-    if (scrapedCamera) return false;
-    scraped.cats = (scraped.cats || []).concat(a.cats || []);
-    scraped.cine = (scraped.cine || []).concat(a.cine || []);
+    // Merge per category, not per edition: a scraped Cinematography category must not suppress the other
+    // manually verified categories from the same announcement.
+    const cats = scraped.cats || [];
+    const catKeys = new Set(cats.map((c) => key(c.a)));
+    for (const c of a.cats || []) if (!catKeys.has(key(c.a))) { cats.push(c); catKeys.add(key(c.a)); }
+    scraped.cats = cats;
+    const cine = scraped.cine || [];
+    const cineKeys = new Set(cine.map((c) => key(c.a) + "|" + key(c.film) + "|" + key(c.who)));
+    for (const c of a.cine || []) {
+      const k = key(c.a) + "|" + key(c.film) + "|" + key(c.who);
+      if (!cineKeys.has(k)) { cine.push(c); cineKeys.add(k); }
+    }
+    scraped.cine = cine;
     Object.assign(scraped, {
       nominationStage: a.nominationStage, nominationCount: a.nominationCount,
       cameraNominationCount: a.cameraNominationCount, nominationAnnouncedAt: a.nominationAnnouncedAt,
