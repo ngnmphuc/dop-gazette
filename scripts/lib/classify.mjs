@@ -262,6 +262,7 @@ export function junkUrl(u) {
   const segs = p.replace(/\.(php|html?|aspx?)$/i, "").split("/").filter(Boolean);
   const host = x.hostname.toLowerCase().replace(/^www\./, "");
 
+  // [gather] Reprocess the feed after correcting article-vs-archive URL classification.
   // Real discussion topics use a numeric topic ID and a descriptive slug; they are editorial/community posts.
   if (/^\/(?:topic|topics)\/\d{3,}(?:-|\/|$)/i.test(p) &&
       /^(?:cinematography\.com|reduser\.net|creativecow\.net|arri\.com)$/i.test(host)) return false;
