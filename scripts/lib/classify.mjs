@@ -257,27 +257,24 @@ export function junkTitle(title, src) {
 // Links that are not stories (found once a Google News link is resolved)
 export function junkUrl(u) {
   let x;
-  try {
-    x = new URL(u);
-  } catch {
-    return true;
-  }
-  const p = x.pathname;
-  // a path of section words only ("/korean-movies-dramas", "/movies/", "/browse/dramas", "/korean_movies.php"):
-  // a listing, not an article; search, tag, topic and pagination pages too
+  try { x = new URL(u); } catch { return true; }
+  const p = x.pathname.replace(/\/{2,}/g, "/");
   const segs = p.replace(/\.(php|html?|aspx?)$/i, "").split("/").filter(Boolean);
-  const SECW = /^(korean|japanese|chinese|asian|thai|indian|hollywood|k|latest|new|all|browse|top|upcoming|popular|trending|recent|movies?|films?|dramas?|tv|television|series|shows?|cinema|entertainment|news|reviews?|trailers?|videos?|celebrities|actors?|stars|archives?|categories|category|genres?|topics?|tags?|search|list|lists|index|filmography|en|ko|id|ja|zh|berita|hiburan|film|drama|terbaru)$/i;
-  // an article id in the query ("/?p=195315", "/news/?rid=4297598", "News.aspx?PK=…") is an article
-  const idQuery = /[?&](p|id|aid|rid|nid|pk|sid|article(_?id)?|story(_?id)?|post(_?id)?|no|idx)=[0-9a-f]{3,}/i.test(x.search) && !/[?&](s|q|query|search)=/i.test(x.search);
-  if (idQuery) return false;
-  // an article path carries an id or a long slug ("/topic/104983-lighting-a-church-hall…", "/2026/12/12/…")
-  const articlePath = segs.some((sg) => /\d{3,}/.test(sg) || sg.split(/[-_]+/).length >= 4);
+  // Explicit non-editorial page families, regardless of how descriptive the final slug looks.
+  if (/^\/(?:genres?|categories|tags?|topics?|search|browse|archives?|people|persons?|profiles?|filmographies|filmography|credits|cast|crew|actors?|actresses|directors|writers|names)(?:\/|$)/i.test(p)) return true;
+  if (/(^|\/)(?:filmography|filmographies|full[-_]?credits|credits|profile|profiles|person|people|name|names)(?:\/|$)/i.test(p)) return true;
+  const host = x.hostname.toLowerCase().replace(/^www\./, "");
+  if (/^(the-numbers\.com|boxofficemojo\.com|themoviedb\.org|letterboxd\.com)$/.test(host) &&
+      !/^\/(?:news|articles?)\//i.test(p)) return true;
+  if (/[?&](?:s|q|query|search|tag|cat|category|genre|page|paged|offset|sort)=/i.test(x.search)) return true;
+  const SECW = /^(korean|japanese|chinese|asian|thai|indian|hollywood|latest|new|all|browse|top|upcoming|popular|trending|recent|movies?|films?|dramas?|tv|television|series|shows?|cinema|entertainment|news|reviews?|trailers?|videos?|celebrities|actors?|stars|archives?|categories|category|genres?|genre|topics?|tags?|search|list|lists|index|en|ko|id|ja|zh|berita|hiburan|film|drama|terbaru)$/i;
   if (segs.length && segs.length <= 3 && segs.every((sg) => sg.split(/[-_]+/).filter(Boolean).every((w) => SECW.test(w)))) return true;
-  if (!articlePath && (/(^|\/)(search|topics?|archives?|browse)(\/|$)/i.test(p) || /[?&](page|paged|q|query|tag|cat|category)=/.test(x.search))) return true;
-  if (/(^|\/)search(\/|$)/i.test(p) || /[?&](s|q|query|search)=/i.test(x.search)) return true;
-  return p === "/" || p === "" || /\/(wp-admin|wp-login|tag|tags|category|categories|author|authors|page\/\d+)(\/|$)|\*|^\/-[^/]+-\/?$/i.test(p) || /[?&](s|debut_articles|redirect)=/.test(x.search);
+  const idQuery = /[?&](p|id|aid|rid|nid|pk|sid|article(_?id)?|story(_?id)?|post(_?id)?|no|idx)=[0-9a-f]{3,}/i.test(x.search);
+  const articlePath = segs.some((sg) => /\d{3,}/.test(sg) || sg.split(/[-_]+/).length >= 4);
+  if (idQuery || articlePath) return false;
+  return p === "/" || p === "" || /\/(?:wp-admin|wp-login|tag|tags|category|categories|author|authors|page\/\d+)(?:\/|$)/i.test(p) ||
+    /[?&](?:debut_articles|redirect)=/i.test(x.search);
 }
-
 // Film press: a watchlist name found in a story from these sites is enough, even without a film word
 export const FILM_DOMAINS = ["variety.com", "deadline.com", "hollywoodreporter.com", "indiewire.com", "screendaily.com", "filmmakermagazine.com", "nofilmschool.com", "theasc.com", "britishcinematographer.co.uk", "ascmag.com", "imdb.com", "letterboxd.com", "thewrap.com", "collider.com", "slashfilm.com", "empireonline.com", "bfi.org.uk", "cinema.de", "cine21.com"];
 
