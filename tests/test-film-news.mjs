@@ -47,6 +47,11 @@ for (const [t, d] of [
   ["Mark Lee Ping-bing Fans React to Viral Photo", "britishcinematographer.co.uk"],
   ["Anamorphic Lens Maker’s Founder Arrested on Fraud Charges, Film Industry Shocked", "variety.com"],
 ]) { const g = run({ t, d }); check(!g.ok && /^irrelevant_/.test(g.code), `an exclusion is never lifted by a craft or film signal: ${t} (${g.code})`); }
+// The Numbers franchise/database index pages are never editorial Film News.
+for (const t of ["“Ant-Man” Movies", "“Beast (Marvel)” Movies", "“Winter Soldier” Movies", "“Mister Fantastic” Movies", "“Invisible Woman” Movies", "“Captain America” Movies"]) {
+  const g = filmGate({ t, d: "the-numbers.com" });
+  check(!g.ok && g.code === "irrelevant_database", `The Numbers database page is excluded: ${t} (${g.code})`);
+}
 // The filterTrace carries the reason; uncertain only for undecided stories from specialist outlets
 const u = filmGate({ t: "Thoughts on a Long Year", d: "variety.com" }), v = filmGate({ t: "Thoughts on a Long Year", d: "example.com" });
 check(!u.ok && u.code === "insufficient_film_context" && u.uncertain === true && u.filterTrace.uncertain === true, "an undecided story from a specialist outlet is marked uncertain");
