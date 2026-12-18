@@ -47,6 +47,11 @@ for (const [t, d] of [
   ["Mark Lee Ping-bing Fans React to Viral Photo", "britishcinematographer.co.uk"],
   ["Anamorphic Lens Maker’s Founder Arrested on Fraud Charges, Film Industry Shocked", "variety.com"],
 ]) { const g = run({ t, d }); check(!g.ok && /^irrelevant_/.test(g.code), `an exclusion is never lifted by a craft or film signal: ${t} (${g.code})`); }
+// Editorial category/genre archives must not pass as article pages.
+for (const u of ["https://www.lwlies.com/genre/biopic", "https://example.com/category/reviews", "https://example.com/tag/cinematography"]) {
+  const g = filmGate({ t: "biopic Reviews and Features", d: new URL(u).hostname, u });
+  check(!g.ok && g.code === "not_article", `category/archive URL is excluded: ${u} (${g.code})`);
+}
 // The Numbers franchise/database index pages are never editorial Film News.
 for (const t of ["“Ant-Man” Movies", "“Beast (Marvel)” Movies", "“Winter Soldier” Movies", "“Mister Fantastic” Movies", "“Invisible Woman” Movies", "“Captain America” Movies"]) {
   const g = filmGate({ t, d: "the-numbers.com" });
