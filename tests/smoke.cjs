@@ -31,7 +31,7 @@ server.listen(0, async () => {
   const b = await chromium.launch();
   try {
     const ctx = await b.newContext({ serviceWorkers: "block", viewport: { width: 1280, height: 900 } });
-    await ctx.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
+    await ctx.route(/^https?:\\/\\/(?!localhost)/, (r) => { const u = new URL(r.request().url()); return u.hostname === "image.tmdb.org" ? r.fulfill({ status: 200, contentType: "image/png", body: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/pXcAAAAASUVORK5CYII=", "base64") }) : r.abort(); });
     const p = await ctx.newPage(); const errs = [];
     const watch = (pg) => {
       // Bound navigation and locator waits so a stalled local page cannot occupy the deploy queue indefinitely.
