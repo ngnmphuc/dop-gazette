@@ -47,6 +47,16 @@ for (const [t, d] of [
   ["Mark Lee Ping-bing Fans React to Viral Photo", "britishcinematographer.co.uk"],
   ["Anamorphic Lens Maker’s Founder Arrested on Fraud Charges, Film Industry Shocked", "variety.com"],
 ]) { const g = run({ t, d }); check(!g.ok && /^irrelevant_/.test(g.code), `an exclusion is never lifted by a craft or film signal: ${t} (${g.code})`); }
+// URL-level exclusions apply even when the headline resembles a legitimate feature.
+for (const [t, u, d] of [
+  ["biopic Reviews and Features", "https://www.lwlies.com/genre/biopic", "lwlies.com"],
+  ["Best films", "https://example.com/category/reviews", "example.com"],
+  ["Person credits", "https://example.com/name/jane-doe/filmography", "example.com"],
+  ["A franchise", "https://www.the-numbers.com/movies/franchise/Marvel", "the-numbers.com"],
+]) {
+  const g = filmGate({ t, d, u });
+  check(!g.ok && g.code === "not_article", `non-editorial URL is excluded: ${u} (${g.code})`);
+}
 // Editorial category/genre archives must not pass as article pages.
 for (const u of ["https://www.lwlies.com/genre/biopic", "https://example.com/category/reviews", "https://example.com/tag/cinematography"]) {
   const g = filmGate({ t: "biopic Reviews and Features", d: new URL(u).hostname, u });
