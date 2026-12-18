@@ -79,7 +79,7 @@ function signature(x) {
   const talkCue = /\b(interview|in conversation|talks?|panel|masterclass|screening|festival|Q\s*&\s*A)\b|訪談|對談|座談|대담|인터뷰/iu.test(raw+" "+leadText);
   const cityText = raw+" "+leadText;
   const city = (TALK_CITIES.find((c) => c.re.test(cityText)) || {}).id || "";
-  return { q, words, ev, ents, personIds, awardBodies, awardSubtype: subtype, awardYear, cj, gear, media: x.m || "", url: canonicalStoryUrl(x.u || ""), source: x.s || "", title: x.t || "",
+  return { q, words, ev, ents, personIds, awardBodies, awardSubtype: subtype, awardYear, cj, gear, media: x.m || "", url: canonicalStoryUrl(x.u || ""), source: x.s || "", title: x.t || "", titleVariants: [x.t, x.te].filter(Boolean),
     leadText, shingles, leadQuotes, citedOutlets, outboundUrls, canonicalDoP, canonicalDirector, canonicalFilm, talkCue, city };
 }
 const GEAR_ACTION = /\b(firmware|firmware update|software update|support(?:s|ed)?|release[sd]?|launch(?:es|ed)?|announc(?:e|es|ed|ement)|adds? support)\b/i;
@@ -144,6 +144,16 @@ function contentMatch(a,b) {
   if (a.url && b.url && a.url === b.url) return "same_canonical_url";
   if (a.url && b.outboundUrls.includes(a.url)) return "outbound_link_citation";
   if (b.url && a.outboundUrls.includes(b.url)) return "outbound_link_citation";
+  // A localized feed may carry an English translation (te). Treat an exact translated-title
+  // match as the same story, while retaining the original source title for display.
+  const titleVariants = (s) => [s.title, ...(s.titleVariants || [])].map(normalizeEntityName).filter(Boolean);
+  if (titleVariants(a).some((t) => titleVariants(b).includes(t))) return "translated_title_match";
+  // Explicit first-party attribution is stronger than language or source-tier preferences.
+  // Require an attribution cue in the headline as well as a matching cited outlet.
+  const attributionCue = /\\b(?:originally|first reported|first published|original report|source)\\b/i;
+  const aCreditsB = a.citedOutlets.includes(outletKey(b.source)) && attributionCue.test(a.title);
+  const bCreditsA = b.citedOutlets.includes(outletKey(a.source)) && attributionCue.test(b.title);
+  if (aCreditsB || bCreditsA) return "explicit_original_attribution";
   const sameDop = !!a.canonicalDoP && a.canonicalDoP === b.canonicalDoP;
   const sameDirector = !!a.canonicalDirector && a.canonicalDirector === b.canonicalDirector;
   const sameFilm = !!a.canonicalFilm && a.canonicalFilm === b.canonicalFilm;
