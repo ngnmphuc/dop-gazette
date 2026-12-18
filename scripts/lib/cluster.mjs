@@ -281,7 +281,7 @@ export function clusterStories(list, nowMs = Date.now(), hours = 72, rank = () =
     const credit = (x) => { const sx = SIG.get(x); let c = 0; for (const o of M) if (o !== x) { const so = SIG.get(o); if (sx.url && so.outboundUrls.includes(sx.url)) c += 3; if (so.citedOutlets.includes(outletKey(sx.source))) c += 2; } return c; };
     const republisher = (x) => /(?:yahoo\.com|wtye\.com|udn\.com|msn\.com|flipboard\.com|newsbreak\.com)/i.test(x.u || "");
     const cred = new Map(M.map((x) => [x, credit(x)]));
-    // Prefer the original English-language report over a translated/local-language rewrite when
+    // [gather] Prefer the original English-language report over a translated/local-language rewrite when
     // no stronger provenance signal identifies the source. x.l is the source/feed language;
     // x.tr is the detected language recorded by the translation pass.
     const languagePenalty = (x) => {
