@@ -394,7 +394,10 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   cache.externalFilms ||= {};
   const externalTitles = [...new Map([
     ...titles.map((t) => [norm(t), t]),
-    ...editions.flatMap((e) => (e.cats || []).flatMap((c) => (c.n || []).map((x) => x.t).filter(Boolean))).map((t) => [norm(t), t]),
+    ...editions.flatMap((e) => [
+      ...(e.films || []).map((x) => x.t),
+      ...(e.cats || []).flatMap((c) => (c.n || []).map((x) => x.t)),
+    ].filter(Boolean)).map((t) => [norm(t), t]),
   ]).values()];
   const externalRecords = await enrichFilmRecords(externalTitles.map((t) => ({
     key: t, title: t, meta: cache.externalFilms[norm(t)]?.meta || {},
@@ -711,6 +714,11 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   for (const e of editions) {
     for (const fm of e.films) {
       const c = fm.wp ? cache.films[fm.wp] : null;
+      const ext = externalMeta.get(norm(fm.t)) || {};
+      if (!fm.img && ext.img) fm.img = ext.img;
+      if (!fm.dir?.length && ext.dir?.length) fm.dir = ext.dir;
+      if (!fm.dop?.length && ext.dop?.length) fm.dop = ext.dop;
+      if (!fm.g?.length && ext.g?.length) fm.g = ext.g;
       fm.dop = fm.dop?.length ? fm.dop : c?.dop || [];
       if (!fm.dir.length && c?.dir?.length) fm.dir = c.dir;
       if (c?.g?.length) fm.g = c.g; // genres
