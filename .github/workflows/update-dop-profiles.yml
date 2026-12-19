@@ -9,6 +9,13 @@
 name: Update DoP profiles
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "scripts/fetch-dop-profiles.mjs"
+      - "scripts/lib/dop-profile.mjs"
+      - "tests/test-dop-profiles.mjs"
+      - ".github/workflows/update-dop-profiles.yml"
   schedule:
     - cron: "0 5 * * *" # Daily 05:00 UTC
   workflow_dispatch:
