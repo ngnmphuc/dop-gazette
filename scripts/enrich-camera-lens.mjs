@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// [gather] Backfill IMDb Technical Specifications → Camera entries.
-// IMDb's public technical-spec page is community-contributed; preserve the source URL and never infer missing gear.
-// No proxy, CAPTCHA bypass, authenticated scraping, or bulk high-rate crawling.
+// [gather] Backfill camera and lens data from Cinemateca film technical records.
+// Cinemateca's Cameras field mirrors IMDb's community-contributed technical entry.
+// Keep camera bodies and lenses separate, retain source URLs, and never infer missing gear.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -11,7 +11,12 @@ const DATA = path.join(ROOT, "data");
 const DAY = 86400000;
 const norm = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
 const read = (p, fallback) => { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch { return fallback; } };
-const clean = (s) => String(s || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'").replace(/&#x([\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/\s+/g, " ").trim();
+const clean = (s) => String(s || "").replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, " ").replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, " ").replace(/<[^>]*>/g, " ").replace(/&nbsp;|&#160;/gi, " ").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'").replace(/&#x([\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/\s+/g, " ").trim();
+
+function slugify(title) {
+  return String(title || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
 
 function sectionHtml(html, key) {
   const marker = new RegExp(`data-testid=["']sub-section-${key}["']`, "i").exec(html);
@@ -23,42 +28,61 @@ function sectionHtml(html, key) {
   return html.slice(start, endMatch ? endMatch.index : Math.min(html.length, marker.index + 60000));
 }
 
+function cinematecaCameraSection(html) {
+  // Cinemateca exposes a dedicated Technical → Cameras block, followed by VFX Houses/Process/etc.
+  const technical = /\bTechnical\b/i.exec(html);
+  if (!technical) return "";
+  const tail = html.slice(technical.index + technical[0].length);
+  const camera = /\bCameras\b/i.exec(tail);
+  if (!camera) return "";
+  const after = tail.slice(camera.index + camera[0].length);
+  const end = /\b(?:VFX Houses|Process|Negative|Aspect Ratio|Sound|Color|Print|Laboratory|Filming Locations)\b/i.exec(after);
+  const value = clean(after.slice(0, end ? end.index : Math.min(after.length, 12000)));
+  return value.replace(/^[:\s-]+/, "").trim();
+}
+
+function splitCinematecaPairings(value) {
+  // Cinemateca flattens IMDb's repeated camera/lens pairings into one comma-separated line.
+  // Split only at recognisable camera-body starts; lens manufacturers/series remain in the
+  // preceding pairing and are subsequently parsed by splitCameraLens().
+  const start = /,\s*(?=(?:ARRI\s+Alexa\b|Arri\s+Alexa\b|ARRICAM\b|Arricam\b|Arriflex\b|Aaton\b|IMAX\s+(?:MSM|Keighley|MK|GT|SR)\b|Panavision\s+Panaflex\b|Panavision\s+Millennium\b|Moviecam\b|RED\s+(?:Raptor|V\-?Raptor|Dragon|Epic|Komodo|One)\b|Sony\s+(?:VENICE|F\d|CineAlta)\b|Canon\s+(?:C\d{2}|EOS|Cinema)\b|Blackmagic\s+(?:URSA|Production)\b|Bolex\s+[A-Z0-9])/i;
+  return String(value || "").split(start).map((s) => s.trim()).filter(Boolean);
+}
+
 export function parseCameraEntries(html) {
   if (typeof html !== "string" || !html) return [];
   const section = sectionHtml(html, "camera");
-  if (!section) return [];
-  const values = [];
-  const patterns = [
-    /class=["'][^"']*ipc-metadata-list-item__list-content-item[^"']*["'][^>]*>([\s\S]*?)<\/(?:a|span|div)>/gi,
-    /data-testid=["']item[^"']*["'][^>]*>([\s\S]*?)<\/(?:a|span|div)>/gi,
-  ];
-  for (const re of patterns) {
-    let m;
-    while ((m = re.exec(section))) {
-      const value = clean(m[1]);
-      if (value && value.length < 300 && !values.includes(value)) values.push(value);
+  if (section) {
+    const values = [];
+    const patterns = [
+      /class=["'][^"']*ipc-metadata-list-item__list-content-item[^"']*["'][^>]*>([\s\S]*?)<\/(?:a|span|div)>/gi,
+      /data-testid=["']item[^"']*["'][^>]*>([\s\S]*?)<\/(?:a|span|div)>/gi,
+    ];
+    for (const re of patterns) {
+      let m;
+      while ((m = re.exec(section))) {
+        const value = clean(m[1]);
+        if (value && value.length < 300 && !values.includes(value)) values.push(value);
+      }
+      if (values.length) break;
     }
-    if (values.length) break;
-  }
-  // Some IMDb page variants render the list without the content-item class.
-  if (!values.length) {
-    const list = section.match(/<ul[^>]*>([\s\S]*?)<\/ul>/i)?.[1] || "";
-    for (const m of list.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi)) {
-      const value = clean(m[1]);
-      if (value && value.length < 300 && !values.includes(value)) values.push(value);
+    if (!values.length) {
+      const list = section.match(/<ul[^>]*>([\s\S]*?)<\/ul>/i)?.[1] || "";
+      for (const m of list.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi)) {
+        const value = clean(m[1]);
+        if (value && value.length < 300 && !values.includes(value)) values.push(value);
+      }
     }
+    return values.filter((v) => !/^(camera|lens)$/i.test(v));
   }
-  return values.filter((v) => !/^(camera|lens)$/i.test(v));
+  const flattened = cinematecaCameraSection(html);
+  return splitCinematecaPairings(flattened);
 }
 
 export function stripSceneQualifiers(value) {
-  // IMDb appends scope notes such as "(some scenes)" or "(Arrakis scenes)".
-  // They describe where equipment was used, not the camera or lens model.
-  // Keep other parentheticals because they may be genuine model/format details.
   return String(value || "")
     .replace(/\s*\(([^()]*)\)/g, (note, detail) => /\bscenes?\b/i.test(detail) ? "" : note)
-    .replace(/\s+/g, " ")
-    .trim();
+    .replace(/\s+/g, " ").trim();
 }
 
 export function splitCameraLens(entries = []) {
@@ -68,10 +92,6 @@ export function splitCameraLens(entries = []) {
     if (cleaned && !list.some((item) => item.toLowerCase() === cleaned.toLowerCase())) list.push(cleaned);
   };
   for (const entry of entries) {
-    // IMDb combines each camera/lens pairing in the Camera field:
-    // camera body, lens list · next camera body, next lens list.
-    // The middle dot is the pairing boundary; commas inside a pairing
-    // separate the camera body from one or more lens names.
     const groups = String(entry || "").split(/\s*[·•]\s*/).map((x) => x.trim()).filter(Boolean);
     for (const group of groups) {
       const withoutSceneNotes = stripSceneQualifiers(group);
@@ -81,14 +101,11 @@ export function splitCameraLens(entries = []) {
       if (body) add(camera, body);
       if (!lensText) continue;
       const normalizedLensText = lensText.replace(/\s+Lens(?:es)?\.?$/i, "").trim();
-      const lensNames = normalizedLensText
-        .split(/\s*,\s*|\s+and\s+/i)
-        .map((x) => x.trim())
-        .filter(Boolean);
+      const lensNames = normalizedLensText.replace(/,\s*and\s+/gi, ", ").split(/\s*,\s*|\s+and\s+/i).map((x) => x.trim()).filter(Boolean);
       let lensBrand = "";
       for (const name of lensNames) {
-        if (/^(Panavision|Zeiss|Cooke|Angenieux|Angénieux|Canon|Fujinon|Hasselblad)\b/i.test(name)) {
-          lensBrand = name.match(/^(Panavision|Zeiss|Cooke|Angenieux|Angénieux|Canon|Fujinon|Hasselblad)\b/i)?.[0] || "";
+        if (/^(Panavision|Zeiss|Cooke|Angenieux|Angénieux|Canon|Fujinon|Hasselblad|Kowa|Atlas|IronGlass|Jupiter|Helios|Mir|Optica|Leitz|Schneider|Technovision)\b/i.test(name)) {
+          lensBrand = name.match(/^(Panavision|Zeiss|Cooke|Angenieux|Angénieux|Canon|Fujinon|Hasselblad|Kowa|Atlas|IronGlass|Jupiter|Helios|Mir|Optica|Leitz|Schneider|Technovision)\b/i)?.[0] || "";
           add(lens, name);
         } else {
           add(lens, (lensBrand ? lensBrand + " " : "") + name);
@@ -97,6 +114,17 @@ export function splitCameraLens(entries = []) {
     }
   }
   return { camera, lens };
+}
+
+function pageIdentityMatches(html, film) {
+  const text = clean(html);
+  const heading = text.match(/(?:^|\s)([^.!?]{2,180}?\s+\d{4})(?:\s|$)/);
+  if (!heading) return true; // Some page layouts omit a machine-readable heading; source URL is still retained.
+  const title = heading[1].replace(/\s+\d{4}$/, "").trim();
+  const year = Number(heading[1].match(/(\d{4})$/)?.[1] || 0);
+  const sameTitle = norm(title) === norm(film.t || film.title);
+  const sameYear = !film.y || !year || year === Number(film.y);
+  return sameTitle && sameYear;
 }
 
 async function main() {
@@ -109,7 +137,7 @@ async function main() {
   const lastRun = Date.parse(state.lastRunAt || "");
   const blockedUntil = Date.parse(state.blockedUntil || "");
   if (Number.isFinite(blockedUntil) && now < blockedUntil) {
-    console.log("Camera/Lens backfill paused until " + state.blockedUntil + " after an IMDb rate-limit response.");
+    console.log("Camera/Lens backfill paused until " + state.blockedUntil + " after a Cinemateca access error.");
     return;
   }
   if (Number.isFinite(lastRun) && now - lastRun < interval) {
@@ -118,49 +146,52 @@ async function main() {
   }
   const limit = Math.max(1, Math.min(150, Number(process.env.CAMERA_LENS_LIMIT || 80)));
   const candidates = (meta.films || []).filter((f) => /^tt\d+$/.test(String(f.im || f.imdb || "")))
-    .filter((f) => { const old=state.items[String(f.im||f.imdb)]; if(!old)return true; const days=old.status==="found"?180:old.status==="no-data"?7:old.status==="rate-limited"?1:3; return now-Date.parse(old.checkedAt||0)>days*DAY; })
+    .filter((f) => {
+      const old = state.items[String(f.im || f.imdb)];
+      if (!old) return true;
+      const days = old.status === "found" ? 180 : old.status === "no-data" ? 7 : 3;
+      return now - Date.parse(old.checkedAt || 0) > days * DAY;
+    })
     .sort((a, b) => {
-      const score = (f) => ((f.dop || []).length ? 4 : 0) + (f.y && f.y >= 2020 ? 2 : 0) + (f.im || f.imdb ? 1 : 0);
+      const score = (f) => ((f.dop || []).length ? 4 : 0) + (f.y && f.y >= 2020 ? 2 : 0) + 1;
       return score(b) - score(a) || Number(b.y || 0) - Number(a.y || 0);
     }).slice(0, limit);
   let found = 0, empty = 0, failed = 0;
   for (const film of candidates) {
     const imdb = String(film.im || film.imdb);
-    const url = "https://www.imdb.com/title/" + imdb + "/technical/";
-    const record = { imdb, title: film.t, year: film.y || null, url, checkedAt: new Date().toISOString(), status: "unavailable", cameraEntries: [], camera: [], lens: [] };
+    const url = "https://cinemateca.co/movie/" + slugify(film.t || film.title);
+    const record = { imdb, title: film.t || film.title, year: film.y || null, url, checkedAt: new Date().toISOString(), status: "unavailable", cameraEntries: [], camera: [], lens: [], source: "Cinemateca (IMDb-sourced technical data)" };
     try {
       const response = await fetch(url, {
         headers: { "User-Agent": "Mozilla/5.0 (compatible; DoPGazette/1.0; +https://github.com/ngnmphuc/dop-gazette)", "Accept": "text/html,application/xhtml+xml", "Accept-Language": "en-US,en;q=0.8" },
-        signal: AbortSignal.timeout(12000),
+        signal: AbortSignal.timeout(15000),
       });
       if (response.status === 403 || response.status === 429) {
         record.status = "rate-limited";
         state.items[imdb] = record;
-        state.blockedUntil = new Date(now + (response.status === 403 ? 7 : 1) * DAY).toISOString();
+        state.blockedUntil = new Date(now + (response.status === 403 ? 3 : 1) * DAY).toISOString();
         failed++;
-        console.log("IMDb technical page unavailable (" + response.status + "); pausing to respect rate limits.");
+        console.log("Cinemateca technical page unavailable (" + response.status + "); pausing to respect source limits.");
         break;
       }
       if (!response.ok) throw new Error("HTTP " + response.status);
       const html = await response.text();
-      if (!/technical specifications|technical specs|data-testid=["']sub-section-/i.test(html)) {
-        throw new Error("IMDb technical page markup missing; not recording a false no-data result");
-      }
+      if (!pageIdentityMatches(html, film)) throw new Error("Cinemateca slug resolved to a different film; refusing mismatched gear");
+      if (!/\bTechnical\b/i.test(html)) throw new Error("Cinemateca technical section missing; not recording false no-data");
       const entries = parseCameraEntries(html);
       const parts = splitCameraLens(entries);
       record.cameraEntries = entries;
       record.camera = parts.camera;
       record.lens = parts.lens;
       record.status = entries.length ? "found" : "no-data";
-      record.source = "IMDb Technical Specifications (community-contributed)";
       if (entries.length) found++; else empty++;
     } catch (error) {
       record.status = "unavailable";
-      record.error = String(error?.message || error).slice(0, 160);
+      record.error = String(error?.message || error).slice(0, 180);
       failed++;
     }
     state.items[imdb] = record;
-    await new Promise((resolve) => setTimeout(resolve, 900));
+    await new Promise((resolve) => setTimeout(resolve, 1100));
   }
   if (found || empty) delete state.blockedUntil;
   state.lastRunAt = new Date().toISOString();
@@ -168,7 +199,7 @@ async function main() {
   state.stats = { checked: Object.keys(state.items).length, found: Object.values(state.items).filter((x) => x.status === "found").length, noData: Object.values(state.items).filter((x) => x.status === "no-data").length, unavailable: Object.values(state.items).filter((x) => ["unavailable", "rate-limited"].includes(x.status)).length };
   fs.mkdirSync(DATA, { recursive: true });
   fs.writeFileSync(file, JSON.stringify(state));
-  console.log("Camera/Lens IMDb backfill: " + candidates.length + " checked this run; " + found + " found, " + empty + " no data, " + failed + " unavailable; " + state.stats.checked + " cached total.");
+  console.log("Camera/Lens Cinemateca backfill: " + candidates.length + " checked this run; " + found + " found, " + empty + " no data, " + failed + " unavailable; " + state.stats.checked + " cached total.");
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) await main();
