@@ -1,4 +1,4 @@
-// Regression coverage for IMDb's combined Camera field and scene-scope notes.
+// Regression coverage for Cinemateca's IMDb-sourced Camera field and scene-scope notes.
 import assert from "node:assert/strict";
 import { parseCameraEntries, splitCameraLens, stripSceneQualifiers } from "../scripts/enrich-camera-lens.mjs";
 
@@ -21,7 +21,7 @@ assert.deepEqual(splitCameraLens(["Arriflex 16SR, Cooke 20-100mm Zoom Lens"]), {
   camera: ["Arriflex 16SR"], lens: ["Cooke 20-100mm Zoom"],
 }, "singular Lens suffix is removed as well as plural Lenses");
 
-assert.deepEqual(parseCameraEntries("<section data-testid='sub-section-camera'><ul><li>IMAX Keighley, Panavision IMAX Lenses</li></ul></section>"), ["IMAX Keighley, Panavision IMAX Lenses"], "IMDb section marker accepts single quotes too");
+assert.deepEqual(parseCameraEntries("<section data-testid='sub-section-camera'><ul><li>IMAX Keighley, Panavision IMAX Lenses</li></ul></section>"), ["IMAX Keighley, Panavision IMAX Lenses"], "source section marker accepts single quotes too");
 
 const example = [
   "Aaton Penelope, Kowa Cine Prominar Lenses (some scenes) · Aaton Xtera, Kowa Cine Ultra T 16 Lenses (some scenes)",
@@ -57,4 +57,5 @@ assert.deepEqual(splitCameraLens(["IMAX MSM 9802 (some scenes)"]), {
 }, "a camera-only entry does not invent a lens");
 assert.deepEqual(splitCameraLens([""]), { camera: [], lens: [] });
 assert.deepEqual(parseCameraEntries("<html><body>No camera data</body></html>"), []);
-console.log("Camera/Lens parser: IMDb camera/lens pairings, scene-note removal, model details and empty pages passed");
+console.log("Camera/Lens parser: source camera/lens pairings, scene-note removal, model details and empty pages passed");
+

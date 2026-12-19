@@ -150,14 +150,14 @@ fi
 fi
 # Rebuild the shared metadata index once after all source datasets have been refreshed.
 node scripts/build-film-metadata.mjs || fail "film metadata index" "could not build shared film metadata";
-# IMDb Technical Specifications backfill is rate-limited and source-tracked; a source outage must not block news publishing.
+# Cinemateca camera/lens backfill is rate-limited and source-tracked; a source outage must not block news publishing.
 set +e
 timeout 240 node scripts/enrich-camera-lens.mjs
 CAM_RC=$?
 set -e
 if [ $CAM_RC -eq 0 ]; then
   node scripts/build-film-metadata.mjs || fail "film metadata index" "could not merge camera/lens records";
-  stage "camera and lens backfill" ok "IMDb technical specifications checked in a capped daily batch"
+  stage "camera and lens backfill" ok "Cinemateca technical records checked in a capped daily batch"
 else
   stage "camera and lens backfill" partial "enrichment exited with $CAM_RC; previous camera/lens data retained"
 fi
