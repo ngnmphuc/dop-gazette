@@ -80,7 +80,7 @@ export function splitCameraLens(entries = []) {
       const lensText = comma >= 0 ? withoutSceneNotes.slice(comma + 1).trim() : "";
       if (body) add(camera, body);
       if (!lensText) continue;
-      const normalizedLensText = lensText.replace(/\s+Lenses?\.?$/i, "").trim();
+      const normalizedLensText = lensText.replace(/\s+Lens(?:es)?\.?$/i, "").trim();
       const lensNames = normalizedLensText
         .split(/\s*,\s*|\s+and\s+/i)
         .map((x) => x.trim())
