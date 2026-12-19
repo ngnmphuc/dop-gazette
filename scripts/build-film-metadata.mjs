@@ -1,0 +1,34 @@
+#!/usr/bin/env node
+// Build one canonical film metadata index shared by Trending Films, Festivals & Awards,
+// Releases and Home Video. This consolidates data already gathered by the existing pipelines;
+// it does not perform duplicate API lookups.
+import fs from "node:fs";
+const read=(p,d)=>{try{return JSON.parse(fs.readFileSync(p,"utf8"))}catch{return d}};
+const fest=read("data/festivals.json",{filmInfo:{},festivals:[],announced:[]});
+const releases=read("data/releases.json",{});
+const home=read("data/home-video.json",{films:[],cache:{}});
+const records=[],byImdb=new Map(),byQid=new Map(),byPage=new Map(),byTitleYear=new Map();
+const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+const put=(map,key,value)=>{if(key&&!map.has(key))map.set(key,value)};
+function add(raw={}){
+ const r={...raw},title=String(r.t||r.title||r.film||"").trim(),year=Number(r.y||r.year||r.filmYear||0)||0;
+ const imdb=String(r.im||r.imdb||"").trim(),qid=String(r.qid||"").trim(),page=String(r.page||r.wp||"").replace(/_/g," ").trim();
+ const titleYear=norm(title)+"|"+year;
+ let x=(imdb&&byImdb.get(imdb))||(qid&&byQid.get(qid))||(page&&byPage.get(norm(page)))||(title&&year&&byTitleYear.get(titleYear));
+ if(!x){x={t:title,y:year||null,dir:[],dop:[],g:[],kit:[],kitW:[],rels:[]};records.push(x)}
+ const arrays=["dir","dop","g","kit","kitW","rels"];
+ for(const k of arrays){const vals=Array.isArray(r[k])?r[k]:[];if(!Array.isArray(x[k]))x[k]=[];for(const v of vals){const id=typeof v==="object"?JSON.stringify(v):norm(v);if(v&&!x[k].some(z=>(typeof z==="object"?JSON.stringify(z):norm(z))===id))x[k].push(v)}}
+ for(const[k,v]of Object.entries(r)){if(arrays.includes(k)||v==null||v===""||(Array.isArray(v)&&!v.length))continue;if(x[k]==null||x[k]===""||(Array.isArray(x[k])&&!x[k].length))x[k]=v}
+ if(title&&!x.t)x.t=title;if(year&&!x.y)x.y=year;if(imdb)x.im=imdb;if(qid)x.qid=qid;if(page)x.page=page;
+ put(byImdb,imdb,x);put(byQid,qid,x);put(byPage,norm(page),x);put(byTitleYear,titleYear,x);
+ return x;
+}
+for(const[k,v]of Object.entries(fest.filmInfo||{}))add({...v,t:v.title||k,wp:v.page||k});
+for(const e of fest.festivals||[]){for(const f of e.films||[])add({...f,y:f.year||e.year});for(const c of e.cats||[])for(const n of c.n||[])add({...n,y:n.year||e.year})}
+for(const a of fest.announced||[])for(const c of a.categories||[])for(const n of c.nominees||[])add({...n,t:n.film||n.title,y:n.year||a.filmYear});
+for(const x of [...(releases.thr||[]),...(releases.vod||[]),...(releases.disc||[])])add(x);
+for(const f of home.films||[])add({...f,im:f.imdb,ir:f.sig?.imdbRating,iv:f.sig?.imdbVotes,rt:f.sig?.rt,mc:f.sig?.mc,gro:f.sig?.gro});
+for(const[k,v]of Object.entries(home.cache||{})){const m=/^(.*)\|(\d{4})$/.exec(k);if(m)add({...v,t:m[1],y:+m[2],im:v.imdb,ir:v.imdbRating,iv:v.imdbVotes,gro:v.boxOffice})}
+const out={v:1,updatedAt:new Date().toISOString(),sources:{festivals:fest.updatedAt||null,releases:releases.updatedAt||null,homeVideo:home.updatedAt||null},total:records.length,films:records};
+fs.mkdirSync("data",{recursive:true});fs.writeFileSync("data/film-metadata.json",JSON.stringify(out));
+console.log("Shared film metadata: "+records.length+" unique records");
