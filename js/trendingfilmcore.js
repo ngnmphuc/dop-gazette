@@ -113,7 +113,7 @@ function assessBoxOffice(budget, gross) {
   var grossText = String(gross == null ? "" : gross);
   var scopes = grossText.match(/\([^)]*\)/g) || [];
   // Do not compare a territory-only gross (e.g. Spain or Taiwan) with a production budget.
-  if (/\b(?:domestic gross|north america|us box office|uk box office)\b/i.test(grossText) ||
+  if (/\b(?:domestic|north america|us box office|uk box office)\b/i.test(grossText) ||
       scopes.some(function (scope) { return !/worldwide|global|usd|eur|gbp|cad|aud|nzd|hkd|twd|cny|jpy|krw|inr|brl|chf|pln|rub/i.test(scope); })) return null;
   var b = parseMoney(budget), g = parseMoney(gross);
   if (!b || !g || b.currency !== g.currency) return null;
