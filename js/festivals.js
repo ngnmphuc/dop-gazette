@@ -122,11 +122,23 @@ function posterHTML(f){var u=safeUrl(f.img);return u?'<img class="pst" src="'+es
 // A detail the sources do not give yet: the field stays on the card, marked TBA (not confirmed), never left out
 // or guessed. Negative (film stock) is the exception: a digital film has none, so it shows only when named.
 var TBA='<span class="tba" title="Not confirmed yet">TBA</span>';
+var FILM_INFO_INDEX={source:null,qid:Object.create(null),page:Object.create(null),title:Object.create(null)};
+function filmInfoIndex(all){
+  if(FILM_INFO_INDEX.source===all)return FILM_INFO_INDEX;
+  var ix={source:all,qid:Object.create(null),page:Object.create(null),title:Object.create(null)};
+  Object.keys(all).forEach(function(k){
+    var x=all[k]||{},q=String(x.qid||""),p=norm(String(x.page||k).replace(/_/g," "));
+    if(q&&!ix.qid[q])ix.qid[q]=x;
+    if(p&&!ix.page[p])ix.page[p]=x;
+    [k,x.title].filter(Boolean).forEach(function(t){var z=norm(t);if(!z)return;if(!ix.title[z])ix.title[z]=x;else if(ix.title[z]!==x)ix.title[z]=false});
+  });
+  FILM_INFO_INDEX=ix;return ix;
+}
 function filmInfoFor(f){
-  var all=D.fest&&D.fest.filmInfo||{},wp=f&&f.wp||"",exact=all[wp]||{},qid=f&&f.qid||exact.qid||"",page=norm(f&&f.page||exact.page||wp||""),fallback=null,title=norm(f&&f.t||""),matches=[];
-  Object.keys(all).forEach(function(k){var x=all[k]||{};if((qid&&x.qid===qid)||(page&&norm(x.page||k)===page)){fallback=x;return}if(title&&(norm(k)===title||norm(x.title||"")===title))matches.push(x)});
+  var all=D.fest&&D.fest.filmInfo||{},ix=filmInfoIndex(all),wp=f&&f.wp||"",exact=all[wp]||{},qid=f&&f.qid||exact.qid||"",page=norm(String(f&&f.page||exact.page||wp||"").replace(/_/g," ")),title=norm(f&&f.t||"");
+  var fallback=(qid&&ix.qid[qid])||(page&&ix.page[page])||null;
   // Title-only fallback is allowed only when it resolves to one record; same-title films stay separate.
-  if(!fallback&&matches.length===1)fallback=matches[0];
+  if(!fallback&&title&&ix.title[title])fallback=ix.title[title];
   var out=Object.assign({},fallback||{},exact,f||{});
   ["dir","dop","g","kit","kitW","kitP","rels"].forEach(function(k){if((!Array.isArray(out[k])||!out[k].length)&&fallback&&fallback[k])out[k]=fallback[k]});
   ["img","qid","page","ir","iv","rt","rtid","bud","gro","ar","rel","th","pvod","svod","on","wts","yt"].forEach(function(k){if(!out[k]&&fallback&&fallback[k])out[k]=fallback[k]});
