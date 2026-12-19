@@ -1,6 +1,6 @@
 // Regression coverage for Cinemateca's IMDb-sourced Camera field and scene-scope notes.
 import assert from "node:assert/strict";
-import { parseCameraEntries, splitCameraLens, stripSceneQualifiers } from "../scripts/enrich-camera-lens.mjs";
+import { parseCameraEntries, parseCinematecaTechnicalFields, splitCameraLens, stripSceneQualifiers } from "../scripts/enrich-camera-lens.mjs";
 
 const html = `<section data-testid="sub-section-camera">
 <ul>
@@ -57,5 +57,18 @@ assert.deepEqual(splitCameraLens(["IMAX MSM 9802 (some scenes)"]), {
 }, "a camera-only entry does not invent a lens");
 assert.deepEqual(splitCameraLens([""]), { camera: [], lens: [] });
 assert.deepEqual(parseCameraEntries("<html><body>No camera data</body></html>"), []);
-console.log("Camera/Lens parser: source camera/lens pairings, scene-note removal, model details and empty pages passed");
+const technicalHtml = `<main><h2>Technical</h2>
+<h3>Cameras</h3><p>Bell &amp; Howell 2709</p>
+<h3>Process</h3><p>Spherical</p>
+<h3>Negative</h3><p>16 mm, 35 mm, Digital</p>
+<h3>Aspect Ratio</h3><p>1.66 : 1 (negative ratio)</p>
+<h3>Aspect Ratio</h3><p>1.85 : 1 (intended ratio)</p>
+<h3>Sound</h3><p>Dolby Stereo</p>
+<h3>Filming Locations</h3><p>Los Angeles</p></main>`;
+assert.deepEqual(parseCinematecaTechnicalFields(technicalHtml), {
+  negative: ["16 mm", "35 mm", "Digital"],
+  aspectRatio: ["1.66 : 1 (negative ratio)", "1.85 : 1 (intended ratio)"],
+}, "Cinemateca repeated aspect-ratio entries and negative formats are captured without crossing into later fields");
+
+console.log("Film technical parser: Cinemateca camera/lens pairings, negative formats, multiple aspect ratios and scene-note removal passed");
 

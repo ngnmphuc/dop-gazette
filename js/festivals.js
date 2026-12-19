@@ -140,7 +140,7 @@ function filmInfoFor(f){
   // Title-only fallback is allowed only when it resolves to one record; same-title films stay separate.
   if(!fallback&&title&&ix.title[title])fallback=ix.title[title];
   var out=Object.assign({},shared,fallback||{},exact,f||{});
-  ["dir","dop","g","kit","kitW","kitP","camera","lens","rels"].forEach(function(k){if((!Array.isArray(out[k])||!out[k].length)&&fallback&&fallback[k])out[k]=fallback[k];if((!Array.isArray(out[k])||!out[k].length)&&shared&&shared[k])out[k]=shared[k]});
+  ["dir","dop","g","kit","kitW","kitP","camera","lens","negative","aspectRatio","rels"].forEach(function(k){if((!Array.isArray(out[k])||!out[k].length)&&fallback&&fallback[k])out[k]=fallback[k];if((!Array.isArray(out[k])||!out[k].length)&&shared&&shared[k])out[k]=shared[k]});
   ["img","qid","page","ir","iv","rt","rtid","bud","gro","ar","rel","th","pvod","svod","on","wts","yt","im"].forEach(function(k){if(!out[k]&&fallback&&fallback[k])out[k]=fallback[k];if(!out[k]&&shared&&shared[k])out[k]=shared[k]});
   // Announcement records historically use "imdb"; the shared filmInfo schema uses "im".
   if(!out.im&&out.imdb)out.im=out.imdb;
@@ -156,7 +156,8 @@ function filmFacts(f,t,year,tv){
   // Budget and box office: a cinema release's figures (not shown for television)
   if(!tv){n.push("<span><em>Budget</em> "+(fi.bud?esc(fi.bud):TBA)+"</span>");n.push("<span><em>Box office</em> "+(fi.gro?esc(fi.gro):TBA)+"</span>")}
   // Aspect ratio (Wikidata); releases: first release (Wikidata), US theatrical, PVOD and SVOD (When To Stream)
-  n.push("<span><em>Aspect ratio</em> "+(fi.ar?esc(fi.ar):TBA)+"</span>");
+  var aspectRatios=Array.isArray(fi.aspectRatio)?fi.aspectRatio.filter(Boolean):(fi.ar?[fi.ar]:[]);
+  n.push("<span><em>Aspect ratio</em> "+(aspectRatios.length?esc(aspectRatios.join(" · ")):TBA)+"</span>");
   var rd=function(d){var t=Date.parse(d+"T12:00:00");return isNaN(t)?esc(d):esc(dmy(new Date(t)))};
   var rl=[];
   // First release (Wikidata, with where it happened when known: a festival or a country); without it, the earliest
@@ -177,10 +178,11 @@ function filmFacts(f,t,year,tv){
   // shared "Camera & lenses" row instead of being guessed into one of them
   var CAM=/camera|alexa|arri(?:flex|cam)?\b|amira|\bred\b|sony|venice|burano|blackmagic|ursa|canon c\d|eos|imax|panaflex|millennium|dxl|iphone|system 65/i;
   var kc=[],kl=[],kn=[],kb=[];(fi.kit||[]).concat(fi.kitW||[]).forEach(function(k){var isL=LENS.test(k)&&!/^anamorphic$/i.test(k),isC=CAM.test(k);var L=NEG.test(k)?kn:isL&&!isC?kl:isC&&!isL?kc:kb;if(L===kc)k=k.replace(/\s+(?:film\s+)?cameras?$/i,"");var n=k.toLowerCase().replace(/[\s-]/g,"");if(!L.some(function(y){return y.toLowerCase().replace(/[\s-]/g,"")===n}))L.push(k)});
+  (fi.negative||[]).forEach(function(k){if(k&&!kn.some(function(v){return norm(v)===norm(k)}))kn.push(k)});
   (fi.camera||[]).forEach(function(k){if(k&&!kc.some(function(v){return v.toLowerCase()===String(k).toLowerCase()}))kc.push(k)});
   (fi.lens||[]).forEach(function(k){if(k&&!kl.some(function(v){return v.toLowerCase()===String(k).toLowerCase()}))kl.push(k)});
   // Camera and Lenses always show (TBA until a source names them; a shared "Camera & lenses" mention covers both)
-  var ksrc=[(fi.kit||[]).length?"Wikipedia":"",(fi.kitW||[]).length?"Wikidata":"",((fi.camera||[]).length||(fi.lens||[]).length)?"IMDb":""].filter(Boolean).filter(function(v,i,a){return a.indexOf(v)===i}).join(", ");
+  var ksrc=[(fi.kit||[]).length?"Wikipedia":"",(fi.kitW||[]).length?"Wikidata":"",((fi.camera||[]).length||(fi.lens||[]).length||(fi.negative||[]).length||(fi.aspectRatio||[]).length)?"Cinemateca":""].filter(Boolean).filter(function(v,i,a){return a.indexOf(v)===i}).join(", ");
   var KR=[["Camera",kc,!kb.length],["Lenses",kl,!kb.length],["Camera &amp; lenses",kb,false],["Negative",kn,false]].filter(function(z){return z[1].length||z[2]});
   // the source goes on the last row that names something (never on a TBA row)
   var lastReal=-1;KR.forEach(function(z,i){if(z[1].length)lastReal=i});
