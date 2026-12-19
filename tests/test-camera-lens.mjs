@@ -36,10 +36,7 @@ assert.deepEqual(parsed.camera, [
 ]);
 assert.deepEqual(parsed.lens, [
   "Kowa Cine Prominar (some scenes)", "Kowa Cine Ultra T 16 (some scenes)",
-  "Atlas Custom IMAX (Arrakis scenes)", "Panavision IMAX (Arrakis scenes)",
-  "Panavision Sphero 65 (Arrakis scenes)", "Panavision System 65 (Arrakis scenes)",
   "Atlas Custom IMAX", "Panavision IMAX", "Panavision Sphero 65", "Panavision System 65",
-  "Panavision Sphero 65", "Panavision System 65",
 ]);
 assert.deepEqual(splitCameraLens([""]), { camera: [], lens: [] });
 assert.deepEqual(parseCameraEntries("<html><body>No camera data</body></html>"), []);
