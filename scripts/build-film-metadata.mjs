@@ -9,7 +9,6 @@ const fest=read("data/festivals.json",{filmInfo:{},festivals:[],announced:[]});
 const releases=read("data/releases.json",{});
 const home=read("data/home-video.json",{films:[],cache:{}});
 const cameraLens=read("data/camera-lens.json",{items:{}});
-const curatedCameraLens=read("data/camera-lens-curated.json",{items:{}});
 const records=[],byImdb=new Map(),byQid=new Map(),byPage=new Map(),byTitleYear=new Map();
 const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 const put=(map,key,value)=>{if(key&&!map.has(key))map.set(key,value)};
@@ -33,16 +32,9 @@ for(const a of fest.announced||[])for(const c of a.categories||[])for(const n of
 for(const x of [...(releases.thr||[]),...(releases.vod||[]),...(releases.disc||[])])add(x);
 for(const f of home.films||[])add({...f,dop:(f.dop||[]).map(x=>typeof x==="string"?x:x&&x.n).filter(Boolean),im:f.imdb,ir:f.sig?.imdbRating,iv:f.sig?.imdbVotes,rt:f.sig?.rt,mc:f.sig?.mc,gro:f.sig?.gro});
 for(const[k,v]of Object.entries(home.cache||{})){const m=/^(.*)\|(\d{4})$/.exec(k);if(m)add({...v,t:m[1],y:+m[2],im:v.imdb,ir:v.imdbRating,iv:v.imdbVotes,gro:v.boxOffice})}
-// Attach source-tracked technical specifications by IMDb identity only; never match by title alone.
-const cameraLensItems={...(cameraLens.items||{})};
-for(const [imdb,curated] of Object.entries(curatedCameraLens.items||{})){
- const previous=cameraLensItems[imdb]||{};
- const merge=(a,b)=>[...new Map([...(a||[]),...(b||[])].filter(Boolean).map(v=>[norm(v),v])).values()];
- cameraLensItems[imdb]={...previous,...curated,
-  camera:merge(previous.camera,curated.camera),lens:merge(previous.lens,curated.lens),
-  sources:[...new Map([...(previous.sources||[]),...(curated.sources||[])].filter(x=>x?.url).map(x=>[x.url,x])).values()],
-  source:curated.source||previous.source};
-}
+// IMDb Technical Specifications are the sole source for camera/lens data.
+// Attach by IMDb identity only; never match by title alone or merge manually researched gear.
+const cameraLensItems=cameraLens.items||{};
 for(const [imdb,entry] of Object.entries(cameraLensItems)){
  const x=byImdb.get(imdb);if(!x||entry?.status!=="found")continue;
  for(const k of ["camera","lens"]){const vals=Array.isArray(entry[k])?entry[k]:[];if(!Array.isArray(x[k]))x[k]=[];for(const v of vals)if(v&&!x[k].some(z=>norm(z)===norm(v)))x[k].push(v)}
