@@ -9,7 +9,7 @@ var REL={data:null,err:false,loading:false};
 var MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
 var PAST_H={vod:"VOD",thr:"Released in theaters",disc:"Released on Blu-ray & 4K",dop:"Released"};
 function loadReleases(done){
-  loadFilmMeta();
+  loadFilmMeta().then(function(){if(REL.data&&done)done()});
   if(REL.data||REL.loading)return;
   REL.loading=true;REL.err=false;
   getJSON("releases.json").then(function(v){if(!v||!Array.isArray(v.vod)||!Array.isArray(v.disc))throw new Error("bad");REL.data=v},function(){REL.err=true}).then(function(){REL.loading=false;done()});
