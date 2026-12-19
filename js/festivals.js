@@ -476,6 +476,14 @@ function trendingFilms(){
   // Final safety net: source line-ups, press discovery and alternate Wikipedia title casing can
   // all contribute records for one entity. Merge once more immediately before ranking/rendering.
   F=mergeFilmRecords(F,norm);
+  // Recount after the final identity merge so awards from separate source records/events are additive.
+  F.forEach(function(f){
+    var awards=aggregateAwardTotals(f.ev||[]);
+    f.noms=awards.nominations;f.wins=awards.wins;
+    var pressGate=(f.news||[]).length>0,circuitGate=(f.ev||[]).length>0;
+    // A gross figure alone is not proof of box-office success; do not infer this gate from missing thresholds.
+    f.hot=(pressGate&&circuitGate)||f.noms>=3||f.wins>=2;
+  });
   TF.list=F.filter(function(f){return f.hot}).sort(function(a,b){return b.score-a.score}).slice(0,40);
   TF.sig=sig;return TF.list;
 }
