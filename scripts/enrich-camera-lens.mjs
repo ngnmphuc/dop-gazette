@@ -53,14 +53,30 @@ export function parseCameraEntries(html) {
 
 export function splitCameraLens(entries = []) {
   const camera = [], lens = [];
+  const add = (list, value) => {
+    const cleanValue = String(value || "").replace(/\\s+/g, " ").trim();
+    if (cleanValue && !list.includes(cleanValue)) list.push(cleanValue);
+  };
   for (const entry of entries) {
-    const value = String(entry || "").trim();
-    if (!value) continue;
-    const comma = value.indexOf(",");
-    const c = (comma >= 0 ? value.slice(0, comma) : value).trim();
-    const l = comma >= 0 ? value.slice(comma + 1).trim() : "";
-    if (c && !camera.includes(c)) camera.push(c);
-    if (l && !lens.includes(l)) lens.push(l);
+    // IMDb often puts several camera/lens pairings into one field, separated by middle dots.
+    // Each pairing starts with a camera body, followed by one or more lenses.
+    const groups = String(entry || "").split(/\\s*[·•]\\s*/).map((x) => x.trim()).filter(Boolean);
+    for (const group of groups) {
+      const scope = [...group.matchAll(/\\(([^()]*)\\)/g)].map((m) => m[1].trim()).filter(Boolean);
+      const suffix = scope.length ? " (" + scope.join("; ") + ")" : "";
+      const withoutScope = group.replace(/\\s*\\([^()]*\\)/g, "").trim();
+      const comma = withoutScope.indexOf(",");
+      const body = (comma >= 0 ? withoutScope.slice(0, comma) : withoutScope).trim();
+      const lensText = comma >= 0 ? withoutScope.slice(comma + 1).trim() : "";
+      if (body) add(camera, body + suffix);
+      if (!lensText) continue;
+      const normalizedLensText = lensText.replace(/\\s+Lenses?\\.?$/i, "").trim();
+      const lensNames = normalizedLensText
+        .split(/\\s*,\\s*|\\s+and\\s+/i)
+        .map((x) => x.trim())
+        .filter(Boolean);
+      for (const name of lensNames) add(lens, name + suffix);
+    }
   }
   return { camera, lens };
 }
