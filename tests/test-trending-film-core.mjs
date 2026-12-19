@@ -65,6 +65,57 @@ const dedupedAwards = core.aggregateAwardTotals([
 ]);
 assert.equal(dedupedAwards.nominations, 1, "the same event/category nomination is counted once across duplicate sources");
 assert.equal(dedupedAwards.wins, 1, "the same event/category win is counted once across duplicate sources");
+const realTrendingEvents = core.aggregateAwardTotals([
+  { e: { id: "oscar", year: 2027 }, nomKeys: ["best picture", "cinematography"], winKeys: ["best picture"] },
+  { e: { id: "bafta", year: 2027 }, nomKeys: ["best picture"], winKeys: [] }
+]);
+assert.equal(realTrendingEvents.nominations, 3, "real Trending event records count three category nominations across two ceremonies");
+assert.equal(realTrendingEvents.wins, 1, "real Trending event records count wins by category");
+const mergedAwardFilm = core.mergeFilmRecords([
+  { t: "The Odyssey", wp: "The Odyssey (2026 film)", ev: [
+    { e: { id: "oscar", year: 2027 }, won: ["Best Picture"], nom: 2,
+      nomKeys: ["best picture", "cinematography"], winKeys: ["best picture"] }
+  ] },
+  { t: "The Odyssey", wp: "The Odyssey (2026 film)", ev: [
+    { e: { id: "oscar", year: 2027 }, won: ["Best Picture"], nom: 1,
+      nomKeys: ["best picture"], winKeys: ["best picture"] },
+    { e: { id: "bafta", year: 2027 }, won: [], nom: 1,
+      nomKeys: ["best picture"], winKeys: [] }
+  ] }
+], norm);
+assert.equal(mergedAwardFilm.length, 1, "award records from multiple sources merge onto one film");
+const mergedAwardTotals = core.aggregateAwardTotals(mergedAwardFilm[0].ev);
+assert.equal(mergedAwardTotals.nominations, 3, "duplicate event/category nominations are deduplicated after film merging");
+assert.equal(mergedAwardTotals.wins, 1, "duplicate event/category wins are deduplicated after film merging");
+const threeNoms = core.aggregateAwardTotals([
+  { e: { id: "oscar", year: 2027 }, nomKeys: ["best picture", "cinematography"], winKeys: [] },
+  { e: { id: "bafta", year: 2027 }, nomKeys: ["best picture"], winKeys: [] }
+]);
+assert.ok(threeNoms.nominations >= 3, "two Oscar nominations plus one BAFTA nomination meet the multi-nomination threshold");
+const multiEvent = core.aggregateAwardTotals([
+  { e: { id: "cannes", year: 2026 }, nomKeys: ["competition"], winKeys: [] },
+  { e: { id: "venice", year: 2026 }, nomKeys: ["competition"], winKeys: [] }
+]);
+assert.equal(new Set(["cannes", "venice"]).size, 2);
+assert.equal(multiEvent.nominations, 2, "nominations at two separate events remain distinct");
+assert.equal(core.assessBoxOffice("$100 million", "$300 million").status, "hit",
+  "three times budget is classified as a hit");
+assert.equal(core.assessBoxOffice("$100 million", "$450 million").status, "big_hit",
+  "four and a half times budget is classified as a big hit");
+assert.equal(core.assessBoxOffice("$10 million", "$100 million").status, "breakout_hit",
+  "ten times budget is classified as a breakout hit");
+assert.equal(core.assessBoxOffice("$100 million", "$200 million").status, "below_break_even",
+  "two times budget remains below the rough theatrical break-even estimate");
+assert.equal(core.assessBoxOffice("$100 million", "€300 million"), null,
+  "different currencies are not compared without a currency conversion");
+assert.equal(core.assessBoxOffice("₩8 billion", "$1.8 million"), null,
+  "a won budget and dollar gross are not compared");
+assert.equal(core.assessBoxOffice("NT$40 million", "NT$100 million").status, "hit",
+  "matching New Taiwan dollar figures can be compared");
+assert.equal(core.assessBoxOffice("$13–15 million", "$53 million"), null,
+  "a budget range is not reduced to its lower endpoint");
+assert.equal(core.assessBoxOffice("TBA", "$300 million"), null,
+  "missing budget or gross data does not produce a guessed assessment");
 assert.equal(core.isFilmArticle({ t: "Elsinore", wp: "Elsinore (soundtrack)" }), false,
   "soundtracks must not enter the film index as separate films");
 assert.equal(core.isFilmArticle({ t: "Elsinore", wp: "Elsinore (film)" }), true,

@@ -509,8 +509,9 @@ server.listen(0, async () => {
       check(ok, `sub tab #home-${c} works`);
     }
     await go("films", 1500);
-    const tf = await p.evaluate(() => ({ n: document.querySelectorAll(".tfilms > li").length, h: document.querySelectorAll(".tfilms > li h3").length, rk: (document.querySelector(".tfilms .rk") || {}).textContent, buzz: document.querySelectorAll(".tfilms .buzz").length }));
+    const tf = await p.evaluate(() => ({ n: document.querySelectorAll(".tfilms > li").length, h: document.querySelectorAll(".tfilms > li h3").length, rk: (document.querySelector(".tfilms .rk") || {}).textContent, buzz: document.querySelectorAll(".tfilms .buzz").length, bo: [...document.querySelectorAll(".tfilms .box-office")].every(x => /(?:Underperforming|Below estimated break-even|Near break-even|Hit|Big hit|Major hit|Breakout hit)/.test(x.textContent) && x.textContent.includes("× budget") && /not profit/.test(x.textContent)) }));
     check(tf.n > 5 && tf.h === tf.n && tf.rk === "1" && tf.buzz === tf.n, `Trending Films ranks ${tf.n} films with their details`);
+    check(tf.bo, "Trending Films: box-office assessments show a sourced budget multiple, not a profit claim");
     await go("home-cinematography");
     check(await p.evaluate(() => !document.querySelector("#listBody .fzp") && document.querySelectorAll("#listBody .it").length > 0), "Cinematography has no film-press stories");
     for (const [from, to] of [["log", "#sources-health"], ["gather-log", "#sources-health"], ["latest-industry", "#home"], ["film", "#home"], ["home-news", "#home-news"], ["tech", "#home-tech"], ["latest-bts", "#home-bts"], ["reels", "#videos"], ["latest", "#home"]]) {
