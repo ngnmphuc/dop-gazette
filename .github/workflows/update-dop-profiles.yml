@@ -51,6 +51,8 @@ jobs:
           git fetch -q origin data
           git archive FETCH_HEAD data/dop-profiles.json data/dop-profiles-state.json 2>/dev/null | tar -x || echo "no previous profiles"
           ls -l data/dop-profiles*.json 2>/dev/null || true
+      - name: DoP profile unit tests
+        run: node tests/test-dop-profiles.mjs
       - name: Fetch profiles
         env:
           DOP_PROFILES_LIMIT: ${{ inputs.limit || 50 }}
