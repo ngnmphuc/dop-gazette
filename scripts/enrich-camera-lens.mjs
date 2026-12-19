@@ -171,7 +171,7 @@ async function main() {
   const lastRun = Date.parse(state.lastRunAt || "");
   const blockedUntil = Date.parse(state.blockedUntil || "");
   const force = /^(1|true|yes)$/i.test(String(process.env.CAMERA_LENS_FORCE || ""));
-  const priorityIds = ["tt31378509", "tt22084616", "tt11995650", "tt33764258", "tt2395427"];
+  const priorityIds = ["tt21357150", "tt31378509", "tt22084616", "tt11995650", "tt33764258"];
   const priority = new Map(priorityIds.map((id, index) => [id, index]));
   if (Number.isFinite(blockedUntil) && now < blockedUntil) {
     console.log("Cinemateca technical-data backfill paused until " + state.blockedUntil + " after a Cinemateca access error.");
