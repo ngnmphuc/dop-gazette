@@ -19,7 +19,7 @@ function add(raw={}){
  let x=(imdb&&byImdb.get(imdb))||(qid&&byQid.get(qid))||(page&&byPage.get(norm(page)))||null;
  if(!x&&title&&year){const candidate=byTitleYear.get(titleYear);if(candidate&&(!imdb||!candidate.im||candidate.im===imdb)&&(!qid||!candidate.qid||candidate.qid===qid))x=candidate}
  if(!x){x={t:title,y:year||null,dir:[],dop:[],g:[],kit:[],kitW:[],rels:[]};records.push(x)}
- const arrays=["dir","dop","g","kit","kitW","rels","camera","lens"];
+ const arrays=["dir","dop","g","kit","kitW","rels","camera","lens","negative","aspectRatio"];
  for(const k of arrays){const vals=Array.isArray(r[k])?r[k]:[];if(!Array.isArray(x[k]))x[k]=[];for(const v of vals){const id=typeof v==="object"?JSON.stringify(v):norm(v);if(v&&!x[k].some(z=>(typeof z==="object"?JSON.stringify(z):norm(z))===id))x[k].push(v)}}
  for(const[k,v]of Object.entries(r)){if(arrays.includes(k)||v==null||v===""||(Array.isArray(v)&&!v.length))continue;if(x[k]==null||x[k]===""||(Array.isArray(x[k])&&!x[k].length))x[k]=v}
  if(title&&!x.t)x.t=title;if(year&&!x.y)x.y=year;if(imdb)x.im=imdb;if(qid)x.qid=qid;if(page)x.page=page;
@@ -32,12 +32,12 @@ for(const a of fest.announced||[])for(const c of a.categories||[])for(const n of
 for(const x of [...(releases.thr||[]),...(releases.vod||[]),...(releases.disc||[])])add(x);
 for(const f of home.films||[])add({...f,dop:(f.dop||[]).map(x=>typeof x==="string"?x:x&&x.n).filter(Boolean),im:f.imdb,ir:f.sig?.imdbRating,iv:f.sig?.imdbVotes,rt:f.sig?.rt,mc:f.sig?.mc,gro:f.sig?.gro});
 for(const[k,v]of Object.entries(home.cache||{})){const m=/^(.*)\|(\d{4})$/.exec(k);if(m)add({...v,t:m[1],y:+m[2],im:v.imdb,ir:v.imdbRating,iv:v.imdbVotes,gro:v.boxOffice})}
-// IMDb Technical Specifications are the sole source for camera/lens data.
-// Attach by IMDb identity only; never match by title alone or merge manually researched gear.
+// Cinemateca Technical records are the source for camera, lens, negative and aspect-ratio data.
+ // Attach by IMDb identity only; never match by title alone or merge manually researched gear.
 const cameraLensItems=cameraLens.items||{};
 for(const [imdb,entry] of Object.entries(cameraLensItems)){
  const x=byImdb.get(imdb);if(!x||entry?.status!=="found")continue;
- for(const k of ["camera","lens"]){const vals=Array.isArray(entry[k])?entry[k]:[];if(!Array.isArray(x[k]))x[k]=[];for(const v of vals)if(v&&!x[k].some(z=>norm(z)===norm(v)))x[k].push(v)}
+ for(const k of ["camera","lens","negative","aspectRatio"]){const vals=Array.isArray(entry[k])?entry[k]:[];if(!Array.isArray(x[k]))x[k]=[];for(const v of vals)if(v&&!x[k].some(z=>norm(z)===norm(v)))x[k].push(v)}
  x.kitSource=entry.source||(entry.sources||[]).map(v=>v.name).filter(Boolean).join("; ")||"Cinemateca (IMDb-sourced technical data)";
  x.kitSources=Array.isArray(entry.sources)?entry.sources:[];
  x.kitUrls=Array.isArray(entry.urls)?entry.urls:(entry.sources||[]).map(v=>v.url).filter(Boolean);
