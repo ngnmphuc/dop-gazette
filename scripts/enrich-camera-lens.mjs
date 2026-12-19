@@ -56,15 +56,15 @@ export function stripSceneQualifiers(value) {
   // They describe where equipment was used, not the camera or lens model.
   // Keep other parentheticals because they may be genuine model/format details.
   return String(value || "")
-    .replace(/\\s*\\(([^()]*)\\)/g, (note, detail) => /\\bscenes?\\b/i.test(detail) ? "" : note)
-    .replace(/\\s+/g, " ")
+    .replace(/\s*\(([^()]*)\)/g, (note, detail) => /\bscenes?\b/i.test(detail) ? "" : note)
+    .replace(/\s+/g, " ")
     .trim();
 }
 
 export function splitCameraLens(entries = []) {
   const camera = [], lens = [];
   const add = (list, value) => {
-    const cleaned = stripSceneQualifiers(value).replace(/\\s+/g, " ").trim();
+    const cleaned = stripSceneQualifiers(value).replace(/\s+/g, " ").trim();
     if (cleaned && !list.some((item) => item.toLowerCase() === cleaned.toLowerCase())) list.push(cleaned);
   };
   for (const entry of entries) {
@@ -72,7 +72,7 @@ export function splitCameraLens(entries = []) {
     // camera body, lens list · next camera body, next lens list.
     // The middle dot is the pairing boundary; commas inside a pairing
     // separate the camera body from one or more lens names.
-    const groups = String(entry || "").split(/\\s*[·•]\\s*/).map((x) => x.trim()).filter(Boolean);
+    const groups = String(entry || "").split(/\s*[·•]\s*/).map((x) => x.trim()).filter(Boolean);
     for (const group of groups) {
       const withoutSceneNotes = stripSceneQualifiers(group);
       const comma = withoutSceneNotes.indexOf(",");
@@ -80,15 +80,15 @@ export function splitCameraLens(entries = []) {
       const lensText = comma >= 0 ? withoutSceneNotes.slice(comma + 1).trim() : "";
       if (body) add(camera, body);
       if (!lensText) continue;
-      const normalizedLensText = lensText.replace(/\\s+Lenses?\\.?$/i, "").trim();
+      const normalizedLensText = lensText.replace(/\s+Lenses?\.?$/i, "").trim();
       const lensNames = normalizedLensText
-        .split(/\\s*,\\s*|\\s+and\\s+/i)
+        .split(/\s*,\s*|\s+and\s+/i)
         .map((x) => x.trim())
         .filter(Boolean);
       let lensBrand = "";
       for (const name of lensNames) {
-        if (/^(Panavision|Zeiss|Cooke|Angenieux|Angénieux|Canon|Fujinon|Hasselblad)\\b/i.test(name)) {
-          lensBrand = name.match(/^(Panavision|Zeiss|Cooke|Angenieux|Angénieux|Canon|Fujinon|Hasselblad)\\b/i)?.[0] || "";
+        if (/^(Panavision|Zeiss|Cooke|Angenieux|Angénieux|Canon|Fujinon|Hasselblad)\b/i.test(name)) {
+          lensBrand = name.match(/^(Panavision|Zeiss|Cooke|Angenieux|Angénieux|Canon|Fujinon|Hasselblad)\b/i)?.[0] || "";
           add(lens, name);
         } else {
           add(lens, (lensBrand ? lensBrand + " " : "") + name);
