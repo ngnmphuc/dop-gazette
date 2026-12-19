@@ -62,6 +62,19 @@ function mergeFilmRecords(films, normalize) {
   return out;
 }
 
+function aggregateAwardTotals(events) {
+  var nominations = new Set(), wins = new Set();
+  (events || []).forEach(function (event) {
+    var eventId = String(event && event.id || "");
+    (event && event.nomKeys || []).forEach(function (category) {
+      nominations.add(eventId + "|" + String(category));
+    });
+    (event && event.winKeys || []).forEach(function (category) {
+      wins.add(eventId + "|" + String(category));
+    });
+  });
+  return { nominations: nominations.size, wins: wins.size };
+}
 function isFilmArticle(f) {
   var page = String(f && (f.page || f.wp) || "").replace(/_/g, " ").trim();
   return !/(?:soundtrack|sound track|film score|original score|\b(?:album|novel|book|video game)\b|\b(?:tv|television) series\b)/i.test(page);
@@ -105,4 +118,4 @@ function quotedFilmCandidates(records, normalize, minOutlets) {
     return x;
   }).filter(function (x) { return x.outlets.length >= threshold; });
 }
-export { filmIdentityKey, quotedFilmCandidates, findSameFilm, mergeFilmRecords, isFilmArticle, pressCandidateEligible };
+export { filmIdentityKey, quotedFilmCandidates, findSameFilm, mergeFilmRecords, aggregateAwardTotals, isFilmArticle, pressCandidateEligible };
