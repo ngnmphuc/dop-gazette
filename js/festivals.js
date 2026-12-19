@@ -487,6 +487,12 @@ function trendingFilms(){
     var pressGate=(f.news||[]).length>0,circuitGate=(f.ev||[]).length>0;
     var eventCount=(f.ev||[]).filter(function(v){return(v.nomKeys||[]).length||(v.winKeys||[]).length}).length;
     var fi=filmInfoFor(f);f.boxOffice=assessBoxOffice(fi.bud,fi.gro);
+    var hits=f.news||[],outlets=new Set(hits.map(function(x){return x.s||x.d}).filter(Boolean)).size;
+    var fresh=hits.filter(function(x){return now-ft(x)<3*864e5}).length;
+    var circ=(f.ev||[]).reduce(function(n,v){var age=now-ts(v.e.end||v.e.start),w=v.e._st!=="past"||age<90*864e5?1:.2;return n+w*(2+(v.won||[]).length*3+Math.min(v.nom||0,5))},0);
+    f.outlets=outlets;
+    var boxPoints=f.boxOffice?({hit:6,big_hit:9,major_hit:12,breakout_hit:15}[f.boxOffice.status]||0):0;
+    f.score=outlets*6+hits.length*1.5+fresh*3+circ+boxPoints+(fi.iv?Math.min(3,Math.log10(fi.iv)/2):0);
     // Box-office performance adds ranking weight and can support a current press trend; it never proves profit.
     f.hot=(pressGate&&circuitGate)||(pressGate&&f.boxOffice&&f.boxOffice.ratio>=3)||f.noms>=3||f.wins>=2||(eventCount>=2&&f.noms+f.wins>=2);
   });
