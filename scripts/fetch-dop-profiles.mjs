@@ -198,20 +198,24 @@ for (const d of batch) {
     for (const t of subs) { const lp = await wikitext(t); if (lp) { wpAwards[d.id] = wpAwards[d.id].concat(wikiAwards(lp.text, d.name, true)); wpSub++; } }
   } catch (e) { wpErr++; fail(d.id, "p"); }
 }
-// Native-language fallback: fewer than three awards from English Wikipedia and an article in another language
-// (Wikidata sitelinks: zh, ja, ko, fr, it, es, de, pl, sv, da, in that order)
+// Native-language award coverage: always inspect available sitelinks, even when English Wikipedia
+// already lists three or more awards. A profile may have a complete English page but omit regional awards.
+// Read up to three distinct language editions per person (configurable), with identity checks before parsing.
+const nativeLimit = Math.max(1, Math.min(10, +(process.env.DOPP_NATIVE_WIKI_LIMIT || 3)));
 for (const d of batch) {
   const s = S(d), links = sitelinks[s.wikidataId];
-  if (!links || (wpAwards[d.id] || []).length >= 3) continue;
-  const lang = NATIVE_WIKIS.find((l) => links[l]); if (!lang) continue;
-  try {
-    const r = await wiki({ action: "query", prop: "revisions|pageprops", rvprop: "content", rvslots: "main", titles: links[lang], redirects: "1" }, lang);
-    const p = ((r.query && r.query.pages) || [])[0];
-    if (!p || p.missing || (p.pageprops && p.pageprops.wikibase_item && p.pageprops.wikibase_item !== s.wikidataId)) continue;
-    const text = p.revisions && p.revisions[0] && p.revisions[0].slots && p.revisions[0].slots.main.content || "";
-    const L = wikiAwards(text, d.name, false);
-    if (L.length) { wpAwards[d.id] = (wpAwards[d.id] || []).concat(L); nativeN++; nativeLangs[lang] = (nativeLangs[lang] || 0) + 1; }
-  } catch (e) { log(`  ${lang} Wikipedia (${d.name}): ${e.message}`); }
+  if (!links) continue;
+  const langs = NATIVE_WIKIS.filter((l) => links[l]).slice(0, nativeLimit);
+  for (const lang of langs) {
+    try {
+      const r = await wiki({ action: "query", prop: "revisions|pageprops", rvprop: "content", rvslots: "main", titles: links[lang], redirects: "1" }, lang);
+      const p = ((r.query && r.query.pages) || [])[0];
+      if (!p || p.missing || (p.pageprops && p.pageprops.wikibase_item && p.pageprops.wikibase_item !== s.wikidataId)) continue;
+      const text = p.revisions && p.revisions[0] && p.revisions[0].slots && p.revisions[0].slots.main.content || "";
+      const L = wikiAwards(text, d.name, false);
+      if (L.length) { wpAwards[d.id] = (wpAwards[d.id] || []).concat(L); nativeN++; nativeLangs[lang] = (nativeLangs[lang] || 0) + 1; }
+    } catch (e) { log(`  ${lang} Wikipedia (${d.name}): ${e.message}`); }
+  }
 }
 SOURCES.wikipedia = `${wpErr ? "degraded" : "ok"} (${wpRead} articles read, ${wpSub} awards pages, native-language awards for ${nativeN}${nativeN ? " " + JSON.stringify(nativeLangs) : ""}${wpErr ? ", " + wpErr + " failed" : ""})`;
 
