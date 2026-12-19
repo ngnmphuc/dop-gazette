@@ -58,3 +58,6 @@ assert.deepEqual(splitCameraLens(["IMAX MSM 9802 (some scenes)"]), {
 assert.deepEqual(splitCameraLens([""]), { camera: [], lens: [] });
 assert.deepEqual(parseCameraEntries("<html><body>No camera data</body></html>"), []);
 console.log("Camera/Lens parser: IMDb camera/lens pairings, scene-note removal, model details and empty pages passed");
+
+// Temporary PR-only live probe: this branch is not intended for production merge.
+await import("../scripts/prototype-cinemateca-audit.mjs");
