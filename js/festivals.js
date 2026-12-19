@@ -3,7 +3,7 @@
 import { $, host, ft, tx, LS, loadErrHTML, D, G, ago, byFt, dm, dmy, esc, feedAll, festFilms, filmAll, inCat, loaded, norm, plural, safeUrl, sameDay, slug, ts, tt, ui, filmMetadataFor } from "./state.js";
 import { latestLi, rowHTML } from "./feed.js";
 import { wlNames } from "./watchlist.js";
-import { filmIdentityKey, quotedFilmCandidates, findSameFilm, mergeFilmRecords, isFilmArticle, pressCandidateEligible } from "./trendingfilmcore.js";
+import { filmIdentityKey, quotedFilmCandidates, findSameFilm, mergeFilmRecords, aggregateAwardTotals, isFilmArticle, pressCandidateEligible } from "./trendingfilmcore.js";
 
 
 /* ---------- festivals ---------- */
@@ -417,8 +417,8 @@ function filmsIndex(){
       if(how.won)how.won.forEach(function(w){if(ev.won.indexOf(w)<0)ev.won.push(w)});
       ev.nom+=how.nom||0;
     }
-    (e.films||[]).forEach(function(f){add(f,{won:f.won||[],nom:(f.nom||[]).length})});
-    (e.cats||[]).forEach(function(c){if(tvCat.test(c.a))return;(c.n||[]).forEach(function(n){if(!n.t)return;var fi=filmInfoFor(n);add({t:n.t,wp:n.wp,dir:fi.dir,dop:fi.dop,g:fi.g,img:fi.img},{won:n.w?[c.a]:[],nom:1})})});
+    (e.films||[]).forEach(function(f){add(f,{won:f.won||[],nom:(f.nom||[]).length,nomKeys:(f.nom||[]).map(function(n){return norm(n)})})});
+    (e.cats||[]).forEach(function(c){if(tvCat.test(c.a))return;(c.n||[]).forEach(function(n){if(!n.t)return;var fi=filmInfoFor(n);add({t:n.t,wp:n.wp,dir:fi.dir,dop:fi.dop,g:fi.g,img:fi.img},{won:n.w?[c.a]:[],nom:1,nomKeys:[norm(c.a)]})})});
   });
   return Object.keys(by).map(function(k){var x=by[k],fi=filmInfoFor(x);if(!x.dir.length&&fi.dir)x.dir=fi.dir;if(!x.dop.length&&fi.dop)x.dop=fi.dop;if(!x.g.length&&fi.g)x.g=fi.g;if(!x.img&&fi.img)x.img=fi.img;return x});
 }
@@ -464,14 +464,14 @@ function trendingFilms(){
     });
     f.news=hits.sort(function(a,b){return ft(b)-ft(a)});
     var outlets=new Set(hits.map(function(x){return x.s||x.d})).size,fresh=hits.filter(function(x){return now-ft(x)<3*864e5}).length;
-    var wins=f.ev.reduce(function(n,v){return n+v.won.length},0),noms=f.ev.reduce(function(n,v){return n+v.nom},0);
+    var awards=aggregateAwardTotals(f.ev),wins=awards.wins,noms=awards.nominations;
     var fi=filmInfoFor(f);
     f.outlets=outlets;f.wins=wins;f.noms=noms;
     // Now first: the press of the last 14 days weighs most; the circuit counts in full for events on now, coming up
     // or ended in the last 90 days, at a fifth before that
     var circ=f.ev.reduce(function(n,v){var age=now-ts(v.e.end||v.e.start),w=v.e._st!=="past"||age<90*864e5?1:.2;return n+w*(2+v.won.length*3+Math.min(v.nom,5))},0);
     f.score=outlets*6+hits.length*1.5+fresh*3+circ+(fi.iv?Math.min(3,Math.log10(fi.iv)/2):0);
-    f.hot=hits.length>0||f.ev.some(function(v){return v.e._st!=="past"||now-ts(v.e.end||v.e.start)<90*864e5});
+    f.hot=(hits.length>0&&(f.ev.length>0||f.boxOfficeHot))||noms>=3||wins>=2;
   });
   // Final safety net: source line-ups, press discovery and alternate Wikipedia title casing can
   // all contribute records for one entity. Merge once more immediately before ranking/rendering.
