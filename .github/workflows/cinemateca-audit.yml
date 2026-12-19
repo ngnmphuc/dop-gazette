@@ -1,0 +1,21 @@
+name: Cinemateca technical source audit
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: prototype/cinemateca-technical-audit
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - name: Probe film technical pages (read-only)
+        run: node scripts/prototype-cinemateca-audit.mjs
