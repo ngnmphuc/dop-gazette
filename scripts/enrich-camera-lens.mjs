@@ -53,7 +53,7 @@ export function parseTechnicalField(html, field) {
   if (typeof html !== "string" || !html) return [];
   const text = cinematecaTechnicalText(html);
   if (!text) return [];
-  const labels = /(?<!\\()\\b(?:VFX Houses|Aspect Ratio|Film Stock|Shot Length|Filming Locations|Laboratory|Negative|Process|Cameras|Sound|Audio|Color|Print)\\b/gi;
+  const labels = /(?<!\()\b(?:VFX Houses|Aspect Ratio|Film Stock|Shot Length|Filming Locations|Laboratory|Negative|Process|Cameras|Sound|Audio|Color|Print)\b/gi;
   const target = String(field || "").toLowerCase();
   const matches = [...text.matchAll(labels)];
   const values = [];
