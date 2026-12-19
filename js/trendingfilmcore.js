@@ -85,13 +85,16 @@ function aggregateAwardTotals(events) {
 function parseMoney(value) {
   var s = String(value == null ? "" : value).trim();
   if (!s || /^(?:tba|n\/a|unknown)$/i.test(s)) return null;
-  var currency = /\b(?:US\$|USD)\b|\$/.test(s) ? "USD" :
-    /\b(?:C\$|CAD)\b/.test(s) ? "CAD" :
-    /\b(?:A\$|AUD)\b/.test(s) ? "AUD" :
-    /\b(?:£|GBP)\b/.test(s) ? "GBP" :
-    /\b(?:€|EUR)\b/.test(s) ? "EUR" :
-    /\b(?:¥|￥|JPY)\b/.test(s) ? "JPY" :
-    /\b(?:₹|INR)\b/.test(s) ? "INR" : "";
+  var currency = /HK\$|HKD/i.test(s) ? "HKD" :
+    /C\$|CAD/i.test(s) ? "CAD" :
+    /A\$|AUD/i.test(s) ? "AUD" :
+    /NZ\$|NZD/i.test(s) ? "NZD" :
+    /US\$|USD/i.test(s) ? "USD" :
+    /£|GBP/i.test(s) ? "GBP" :
+    /€|EUR/i.test(s) ? "EUR" :
+    /₹|INR/i.test(s) ? "INR" :
+    /\$/.test(s) ? "USD" :
+    /¥|￥|JPY/i.test(s) ? "JPY" : "";
   var m = s.replace(/,/g, "").match(/(?:^|[^\d])([\d]+(?:\.\d+)?)(?:\s*)(billion|bn|million|mn|thousand|\bB\b|\bM\b|\bK\b)?/i);
   if (!m) return null;
   var n = Number(m[1]), unit = String(m[2] || "").toLowerCase();
