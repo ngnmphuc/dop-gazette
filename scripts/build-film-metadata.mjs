@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Build one canonical film metadata index shared by Trending Films, Festivals & Awards,
+// [gather] Build one canonical film metadata index shared by Trending Films, Festivals & Awards,
 // Releases and Home Video. This consolidates data already gathered by the existing pipelines;
 // it does not perform duplicate API lookups.
 import fs from "node:fs";
