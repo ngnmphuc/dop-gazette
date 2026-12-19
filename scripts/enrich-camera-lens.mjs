@@ -14,7 +14,7 @@ const read = (p, fallback) => { try { return JSON.parse(fs.readFileSync(p, "utf8
 const clean = (s) => String(s || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'").replace(/&#x([\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/\s+/g, " ").trim();
 
 function sectionHtml(html, key) {
-  const marker = new RegExp('data-testid="sub-section-' + key + '"', "i").exec(html);
+  const marker = new RegExp(`data-testid=["']sub-section-${key}["']`, "i").exec(html);
   if (!marker) return "";
   const start = Math.max(0, html.lastIndexOf("<", marker.index));
   const next = /data-testid=["']sub-section-[^"']+["']/ig;
@@ -118,7 +118,7 @@ async function main() {
   }
   const limit = Math.max(1, Math.min(150, Number(process.env.CAMERA_LENS_LIMIT || 80)));
   const candidates = (meta.films || []).filter((f) => /^tt\d+$/.test(String(f.im || f.imdb || "")))
-    .filter((f) => { const old=state.items[String(f.im||f.imdb)]; if(!old)return true; const days=old.status==="found"?180:old.status==="no-data"?30:old.status==="rate-limited"?1:3; return now-Date.parse(old.checkedAt||0)>days*DAY; })
+    .filter((f) => { const old=state.items[String(f.im||f.imdb)]; if(!old)return true; const days=old.status==="found"?180:old.status==="no-data"?7:old.status==="rate-limited"?1:3; return now-Date.parse(old.checkedAt||0)>days*DAY; })
     .sort((a, b) => {
       const score = (f) => ((f.dop || []).length ? 4 : 0) + (f.y && f.y >= 2020 ? 2 : 0) + (f.im || f.imdb ? 1 : 0);
       return score(b) - score(a) || Number(b.y || 0) - Number(a.y || 0);
@@ -143,6 +143,9 @@ async function main() {
       }
       if (!response.ok) throw new Error("HTTP " + response.status);
       const html = await response.text();
+      if (!/technical specifications|technical specs|data-testid=["']sub-section-/i.test(html)) {
+        throw new Error("IMDb technical page markup missing; not recording a false no-data result");
+      }
       const entries = parseCameraEntries(html);
       const parts = splitCameraLens(entries);
       record.cameraEntries = entries;
