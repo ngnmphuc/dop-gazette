@@ -36,6 +36,7 @@ jobs:
         run: |
           git fetch -q origin data
           git archive FETCH_HEAD data/releases.json data/festivals.json | tar -x
+          if git cat-file -e "FETCH_HEAD:data/film-metadata.json" 2>/dev/null; then git archive FETCH_HEAD data/film-metadata.json | tar -x; fi
           for f in data/home-video.json data/home-video-cache.json; do
             if git cat-file -e "FETCH_HEAD:$f" 2>/dev/null; then
               git archive FETCH_HEAD "$f" | tar -x
@@ -51,12 +52,15 @@ jobs:
           OMDB_API_KEY: ${{ secrets.OMDB_API_KEY }}
         run: |
           set +e; node scripts/fetch-home-video.mjs | tee hv.log; rc=${PIPESTATUS[0]}; set -e
+          [ "$rc" -eq 0 ] && node scripts/build-film-metadata.mjs
           { echo "### Home video"; echo '```'; cat hv.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit $rc
       - uses: actions/upload-artifact@v4
         with:
           name: home-video
           path: data/home-video*.json
+          # Shared film metadata is built from the updated Home Video data and saved atomically with it.
+          if-no-files-found: warn
           retention-days: 3
 
   save:
@@ -86,7 +90,7 @@ jobs:
       - name: Save to the data branch
         id: save
         run: |
-          FILES="data/home-video.json"
+          FILES="data/home-video.json data/film-metadata.json"
           [ -f data/home-video-cache.json ] && FILES="$FILES data/home-video-cache.json"
           set -o pipefail; bash scripts/save-data-files.sh home-video $FILES | tee save.log
       - name: Publish (a full gather run, unless one is already queued)
