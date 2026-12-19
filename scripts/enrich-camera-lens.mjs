@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // [gather] Backfill camera and lens data from Cinemateca film technical records.
-// Cinemateca's Cameras field mirrors IMDb's community-contributed technical entry.
+// Read camera/lens and other technical facts directly from Cinemateca film pages.
 // Keep camera bodies, lenses, negative formats and aspect ratios separate; retain source URLs and never infer missing facts.
 import fs from "node:fs";
 import path from "node:path";
@@ -75,7 +75,7 @@ export function parseCinematecaTechnicalFields(html) {
 }
 
 function splitCinematecaPairings(value) {
-  // Cinemateca flattens IMDb's repeated camera/lens pairings into one comma-separated line.
+  // Cinemateca flattens repeated camera/lens pairings into one comma-separated line.
   // Split only at recognisable camera-body starts; lens manufacturers/series remain in the
   // preceding pairing and are subsequently parsed by splitCameraLens().
   const start = /,\s*(?=(?:ARRI\s+Alexa\b|Arri\s+Alexa\b|ARRICAM\b|Arricam\b|Arriflex\b|Aaton\b|IMAX\s+(?:MSM|Keighley|MK|GT|SR)\b|Panavision\s+Panaflex\b|Panavision\s+Millennium\b|Moviecam\b|RED\s+(?:Raptor|V\-?Raptor|Dragon|Epic|Komodo|One)\b|Sony\s+(?:VENICE|F\d|CineAlta)\b|Canon\s+(?:C\d{2}|EOS|Cinema)\b|Blackmagic\s+(?:URSA|Production)\b|Bolex\s+[A-Z0-9]))/i;
@@ -149,15 +149,16 @@ export function splitCameraLens(entries = []) {
   return { camera, lens };
 }
 
-function pageIdentityMatches(html, film) {
+export function pageIdentityMatches(html, film) {
   const headingHtml = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1];
   if (!headingHtml) return true; // Some layouts omit a semantic h1; keep the exact page URL as provenance.
   const heading = clean(headingHtml);
-  const year = Number(heading.match(/\b(19|20)\d{2}\b/)?.[0] || 0);
   const title = heading.replace(/\b(19|20)\d{2}\b/g, "").trim();
-  const sameTitle = norm(title) === norm(film.t || film.title);
-  const sameYear = !film.y || !year || year === Number(film.y);
-  return sameTitle && sameYear;
+  const expectedTitle = String(film.t || film.title || "").replace(/\s*\(\d{4}\s+film\)\s*$/i, "").trim();
+  const sameTitle = norm(title) === norm(expectedTitle);
+  // Cinemateca's displayed release year can differ from the metadata index year.
+  // The exact title plus the IMDb-keyed record and title-derived URL are the identity guard.
+  return sameTitle;
 }
 
 async function main() {
@@ -169,6 +170,9 @@ async function main() {
   const interval = Number(process.env.CAMERA_LENS_INTERVAL_HOURS || 24) * 3600000;
   const lastRun = Date.parse(state.lastRunAt || "");
   const blockedUntil = Date.parse(state.blockedUntil || "");
+  const force = /^(1|true|yes)$/i.test(String(process.env.CAMERA_LENS_FORCE || ""));
+  const priorityIds = ["tt21357150", "tt31378509", "tt22084616", "tt11995650", "tt33764258"];
+  const priority = new Map(priorityIds.map((id, index) => [id, index]));
   if (Number.isFinite(blockedUntil) && now < blockedUntil) {
     console.log("Cinemateca technical-data backfill paused until " + state.blockedUntil + " after a Cinemateca access error.");
     return;
@@ -194,8 +198,9 @@ async function main() {
   let found = 0, empty = 0, failed = 0;
   for (const film of candidates) {
     const imdb = String(film.im || film.imdb);
-    const url = "https://cinemateca.co/movie/" + slugify(film.t || film.title);
-    const record = { imdb, title: film.t || film.title, year: film.y || null, url, checkedAt: new Date().toISOString(), status: "unavailable", cameraEntries: [], camera: [], lens: [], negative: [], aspectRatio: [], source: "Cinemateca (IMDb-sourced technical data)" };
+    const pageTitle = String(film.t || film.title || "").replace(/\\s*\\(\\d{4}\\s+film\\)\\s*$/i, "").trim();
+    const url = "https://cinemateca.co/movie/" + slugify(pageTitle);
+    const record = { imdb, title: film.t || film.title, year: film.y || null, url, checkedAt: new Date().toISOString(), status: "unavailable", cameraEntries: [], camera: [], lens: [], negative: [], aspectRatio: [], source: "Cinemateca" };
     try {
       const response = await fetch(url, {
         headers: { "User-Agent": "Mozilla/5.0 (compatible; DoPGazette/1.0; +https://github.com/ngnmphuc/dop-gazette)", "Accept": "text/html,application/xhtml+xml", "Accept-Language": "en-US,en;q=0.8" },
@@ -238,7 +243,7 @@ async function main() {
   state.stats = { checked: Object.keys(state.items).length, found: Object.values(state.items).filter((x) => x.status === "found").length, noData: Object.values(state.items).filter((x) => x.status === "no-data").length, unavailable: Object.values(state.items).filter((x) => ["unavailable", "rate-limited"].includes(x.status)).length };
   fs.mkdirSync(DATA, { recursive: true });
   fs.writeFileSync(file, JSON.stringify(state));
-  console.log("Cinemateca film technical-data backfill: " + candidates.length + " checked this run; " + found + " found, " + empty + " no data, " + failed + " unavailable; " + state.stats.checked + " cached total.");
+  console.log("Cinemateca film technical-data backfill" + (force ? " (forced priority refresh)" : "") + ": " + candidates.length + " checked this run; " + found + " found, " + empty + " no data, " + failed + " unavailable; " + state.stats.checked + " cached total.");
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) await main();

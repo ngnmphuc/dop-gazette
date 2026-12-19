@@ -38,7 +38,7 @@ const cameraLensItems=cameraLens.items||{};
 for(const [imdb,entry] of Object.entries(cameraLensItems)){
  const x=byImdb.get(imdb);if(!x||entry?.status!=="found")continue;
  for(const k of ["camera","lens","negative","aspectRatio"]){const vals=Array.isArray(entry[k])?entry[k]:[];if(!Array.isArray(x[k]))x[k]=[];for(const v of vals)if(v&&!x[k].some(z=>norm(z)===norm(v)))x[k].push(v)}
- x.kitSource=entry.source||(entry.sources||[]).map(v=>v.name).filter(Boolean).join("; ")||"Cinemateca (IMDb-sourced technical data)";
+ x.kitSource=entry.source||(entry.sources||[]).map(v=>v.name).filter(Boolean).join("; ")||"Cinemateca technical specifications";
  x.kitSources=Array.isArray(entry.sources)?entry.sources:[];
  x.kitUrls=Array.isArray(entry.urls)?entry.urls:(entry.sources||[]).map(v=>v.url).filter(Boolean);
  if(!x.kitUrls.length&&entry.url)x.kitUrls=[entry.url];

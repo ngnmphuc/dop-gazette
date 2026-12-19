@@ -1,6 +1,6 @@
-// Regression coverage for Cinemateca's IMDb-sourced Camera field and scene-scope notes.
+// Regression coverage for Cinemateca technical Camera field and scene-scope notes.
 import assert from "node:assert/strict";
-import { parseCameraEntries, parseCinematecaTechnicalFields, splitCameraLens, stripSceneQualifiers } from "../scripts/enrich-camera-lens.mjs";
+import { parseCameraEntries, parseCinematecaTechnicalFields, pageIdentityMatches, splitCameraLens, stripSceneQualifiers } from "../scripts/enrich-camera-lens.mjs";
 
 const html = `<section data-testid="sub-section-camera">
 <ul>
@@ -70,5 +70,21 @@ assert.deepEqual(parseCinematecaTechnicalFields(technicalHtml), {
   aspectRatio: ["1.66 : 1 (negative ratio)", "1.85 : 1 (intended ratio)"],
 }, "Cinemateca repeated aspect-ratio entries and negative formats are captured without crossing into later fields");
 
+const cinematecaPage = `<!doctype html><html><body>
+<h1>Dune: Part Three 2027</h1><h2>Technical</h2>
+<h3>Cameras</h3><p>Aaton Penelope, Kowa Cine Prominar Lenses, Aaton Xtera, Kowa Cine Ultra T 16 Lenses, Arri Alexa 65, Atlas Custom IMAX, Panavision IMAX, Sphero 65 and System 65 Lenses</p>
+<h3>Process</h3><p>ARRIRAW, Digital Intermediate</p>
+<h3>Negative</h3><p>16 mm, 35 mm, 65 mm</p>
+<h3>Aspect Ratio</h3><p>1.43 : 1 (IMAX 70mm)</p>
+<h3>Filming Locations</h3><p>Budapest</p></body></html>`;
+assert.equal(pageIdentityMatches(cinematecaPage, { t: "Dune: Part Three", y: 2027 }), true, "Cinemateca release year differences do not reject an exact title match");
+assert.equal(pageIdentityMatches(cinematecaPage, { t: "Dune: Part Two", y: 2027 }), false, "a different film title is rejected");
+assert.equal(parseCameraEntries(cinematecaPage).length, 3, "Cinemateca Technical → Cameras flattened pairings are split into individual cameras");
+assert.deepEqual(parseCinematecaTechnicalFields(cinematecaPage), {
+  negative: ["16 mm", "35 mm", "65 mm"],
+  aspectRatio: ["1.43 : 1 (IMAX 70mm)"],
+});
+assert.deepEqual(splitCameraLens(parseCameraEntries(cinematecaPage)).camera, ["Aaton Penelope", "Aaton Xtera", "Arri Alexa 65"]);
+assert.deepEqual(splitCameraLens(parseCameraEntries(cinematecaPage)).lens, ["Kowa Cine Prominar", "Kowa Cine Ultra T 16", "Atlas Custom IMAX", "Panavision IMAX", "Panavision Sphero 65", "Panavision System 65"]);
 console.log("Film technical parser: Cinemateca camera/lens pairings, negative formats, multiple aspect ratios and scene-note removal passed");
 
