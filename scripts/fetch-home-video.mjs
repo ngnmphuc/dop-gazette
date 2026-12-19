@@ -213,6 +213,8 @@ if (!process.env.HV_ROOT && process.env.HV_SKIP_METADATA_LOOKUP !== "1") {
   } catch {}
 }
 // Keep verified credits in the enrichment cache so a later run does not depend on a second lookup.
+verifyStats.withImg = films.filter((f) => Boolean(f.img)).length;
+verifyStats.withImdb = films.filter((f) => Boolean(f.imdb)).length;
 for (const f of films) {
   const cached = cache[f.k] || {};
   if ((f.dir || []).length) cached.dir = f.dir.slice();
