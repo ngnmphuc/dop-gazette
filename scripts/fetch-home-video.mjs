@@ -13,6 +13,8 @@ import {
   EXEMPT_CATS,
   keyOf,
   enrichFilm,
+  applySharedMetadata,
+  fillWikidataCredits,
   fillWikidataPosters,
   buildFilms,
   recheckFilmQualification,
@@ -122,6 +124,8 @@ if (enrichStats.enabled) {
 }
 
 let films = buildFilms({ releases, fest, wl, pins, cache, prev, today });
+const sharedMeta = read("data/film-metadata.json", { films: [] });
+const sharedStats = applySharedMetadata(films, sharedMeta, wl);
 films = sortFilms(films, today);
 
 // 2. Automated clean-torrent verification across all 7 configured sites + EN/VI subtitles
@@ -193,9 +197,28 @@ if (runVerify) {
   films = films.filter((f) => recheckFilmQualification(f, cache[f.k] || {}));
   verifyStats.pruned = beforePrune - films.length;
 
+}
+
+// Fill credits and posters from public Wikidata/Wikipedia even when optional TMDB/OMDb keys are not configured.
+const metadataLookup = { ...sharedStats, wikidataDirectors: 0, wikidataDoPs: 0, wikidataPosters: 0 };
+if (!process.env.HV_ROOT && process.env.HV_SKIP_METADATA_LOOKUP !== "1") {
   try {
-    verifyStats.wdPosters = await fillWikidataPosters(films, fetchJSON);
+    const credits = await fillWikidataCredits(films, fetchJSON, wl);
+    metadataLookup.wikidataDirectors = credits.directors;
+    metadataLookup.wikidataDoPs = credits.cinematographers;
   } catch {}
+  try {
+    metadataLookup.wikidataPosters = await fillWikidataPosters(films, fetchJSON);
+    verifyStats.wdPosters = metadataLookup.wikidataPosters;
+  } catch {}
+}
+// Keep verified credits in the enrichment cache so a later run does not depend on a second lookup.
+for (const f of films) {
+  const cached = cache[f.k] || {};
+  if ((f.dir || []).length) cached.dir = f.dir.slice();
+  if ((f.dop || []).length) cached.dop = f.dop.map((d) => typeof d === "string" ? d : d.n).filter(Boolean);
+  if (f.img) cached.img = f.img;
+  if (Object.keys(cached).length) cache[f.k] = cached;
 }
 
 // Recompute visibility, svodExcl, and strict Leak status for every film (including kept entries)
@@ -238,7 +261,7 @@ const out = {
   qualRev: QUALIFY_REV,
   updatedAt: new Date().toISOString(),
   today,
-  src: { releases: releases.updatedAt || null, festivals: fest.updatedAt || null, enrich: enrichStats, verify: verifyStats },
+  src: { releases: releases.updatedAt || null, festivals: fest.updatedAt || null, enrich: enrichStats, metadata: metadataLookup, verify: verifyStats },
   cache,
   meta,
   films,
