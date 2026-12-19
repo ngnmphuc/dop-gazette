@@ -71,6 +71,22 @@ const realTrendingEvents = core.aggregateAwardTotals([
 ]);
 assert.equal(realTrendingEvents.nominations, 3, "real Trending event records count three category nominations across two ceremonies");
 assert.equal(realTrendingEvents.wins, 1, "real Trending event records count wins by category");
+const mergedAwardFilm = core.mergeFilmRecords([
+  { t: "The Odyssey", wp: "The Odyssey (2026 film)", ev: [
+    { e: { id: "oscar", year: 2027 }, won: ["Best Picture"], nom: 2,
+      nomKeys: ["best picture", "cinematography"], winKeys: ["best picture"] }
+  ] },
+  { t: "The Odyssey", wp: "The Odyssey (2026 film)", ev: [
+    { e: { id: "oscar", year: 2027 }, won: ["Best Picture"], nom: 1,
+      nomKeys: ["best picture"], winKeys: ["best picture"] },
+    { e: { id: "bafta", year: 2027 }, won: [], nom: 1,
+      nomKeys: ["best picture"], winKeys: [] }
+  ] }
+], norm);
+assert.equal(mergedAwardFilm.length, 1, "award records from multiple sources merge onto one film");
+const mergedAwardTotals = core.aggregateAwardTotals(mergedAwardFilm[0].ev);
+assert.equal(mergedAwardTotals.nominations, 3, "duplicate event/category nominations are deduplicated after film merging");
+assert.equal(mergedAwardTotals.wins, 1, "duplicate event/category wins are deduplicated after film merging");
 const threeNoms = core.aggregateAwardTotals([
   { e: { id: "oscar", year: 2027 }, nomKeys: ["best picture", "cinematography"], winKeys: [] },
   { e: { id: "bafta", year: 2027 }, nomKeys: ["best picture"], winKeys: [] }
