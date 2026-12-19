@@ -42,6 +42,7 @@ function mergeFilmRecords(films, normalize) {
       if (!existing[key] && film[key]) existing[key] = film[key];
     });
     existing.outlets = Math.max(existing.outlets || 0, film.outlets || 0);
+    existing.pressOutlets = Math.max(existing.pressOutlets || 0, film.pressOutlets || 0);
     existing.score = Math.max(existing.score || 0, film.score || 0);
     existing.wins = Math.max(existing.wins || 0, film.wins || 0);
     existing.noms = Math.max(existing.noms || 0, film.noms || 0);
