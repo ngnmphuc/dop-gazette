@@ -1,4 +1,5 @@
 // Regression coverage for the [gather] camera/lens metadata pipeline.
+// Keep the parser test in the gather pre-publish gate.
 import assert from "node:assert/strict";
 import { parseCameraEntries, splitCameraLens } from "../scripts/enrich-camera-lens.mjs";
 
