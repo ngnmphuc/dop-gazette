@@ -428,6 +428,16 @@ function trendingFilms(){
   if(TF.sig===sig)return TF.list;
   var Q=/[‘’“”"]/g,now=Date.now(),recent=S.filter(function(x){return now-ft(x)<14*864e5}).map(function(x){var raw=tt(x)+" | "+x.t+" | "+String(tx(x)||"").slice(0,240);return{x:x,raw:" "+raw.replace(Q,"'")+" ",h:" "+norm(raw).replace(Q,"'")+" "}});
   var F=filmsIndex();
+  // The gatherer has already verified these press-only films against Wikipedia/Wikidata
+  // and counted independent outlets across the last 14 days. Keep them even when the
+  // latest feed no longer carries every original headline.
+  (D.fest.pressFilms||[]).forEach(function(p){
+    if(!p||!p.wp||Number(p.outlets)<3||!pressCandidateEligible({t:p.t||p.wp,wp:p.wp,year:p.year},new Date().getFullYear()))return;
+    var fi=filmInfoFor({wp:p.wp}),candidate={t:p.t||p.wp,wp:p.wp,qid:fi.qid||"",page:fi.page||"",o:"",dir:(fi.dir||[]).slice(),dop:(fi.dop||[]).slice(),g:(fi.g||[]).slice(),img:fi.img||"",c:"",ev:[],year:p.year||0,pressOutlets:Number(p.outlets)||0};
+    var known=findSameFilm(F,candidate,norm);
+    if(known){known.pressOutlets=Math.max(known.pressOutlets||0,candidate.pressOutlets);if(!known.img&&candidate.img)known.img=candidate.img;if(!known.dir.length&&candidate.dir.length)known.dir=candidate.dir;if(!known.dop.length&&candidate.dop.length)known.dop=candidate.dop;if(!known.g.length&&candidate.g.length)known.g=candidate.g;}
+    else F.push(candidate);
+  });
   // Press-led discovery: a film can trend before it appears on a festival/awards line-up.
   // Only add a quoted multi-word title when at least three independent outlets name it in recent headlines.
   var pressCandidates=quotedFilmCandidates(recent.map(function(r){return{title:tt(r.x),id:r.x.id,outlet:r.x.s||r.x.d,story:r.x}}),norm,3);
@@ -464,7 +474,7 @@ function trendingFilms(){
       if(ok)hits.push(r.x);
     });
     f.news=hits.sort(function(a,b){return ft(b)-ft(a)});
-    var outlets=new Set(hits.map(function(x){return x.s||x.d})).size,fresh=hits.filter(function(x){return now-ft(x)<3*864e5}).length;
+    var outlets=Math.max(new Set(hits.map(function(x){return x.s||x.d}).filter(Boolean)).size,f.pressOutlets||0),fresh=hits.filter(function(x){return now-ft(x)<3*864e5}).length;
     var awards=aggregateAwardTotals(f.ev),wins=awards.wins,noms=awards.nominations;
     var fi=filmInfoFor(f),boxOffice=assessBoxOffice(fi.bud,fi.gro);
     f.boxOffice=boxOffice;
@@ -475,7 +485,7 @@ function trendingFilms(){
     var boxPoints=boxOffice?({hit:6,big_hit:9,major_hit:12,breakout_hit:15}[boxOffice.status]||0):0;
     f.score=outlets*6+hits.length*1.5+fresh*3+circ+boxPoints+(fi.iv?Math.min(3,Math.log10(fi.iv)/2):0);
     var eventCount=f.ev.filter(function(v){return(v.nomKeys||[]).length||(v.winKeys||[]).length}).length;
-    f.hot=(hits.length>0&&(f.ev.length>0||!!(boxOffice&&boxOffice.ratio>=3)||pressTrendEligible(hits.length,outlets)))||noms>=3||wins>=2||(eventCount>=2&&noms+wins>=2);
+    f.hot=(hits.length>0&&(f.ev.length>0||!!(boxOffice&&boxOffice.ratio>=3)||pressTrendEligible(Math.max(hits.length,f.pressOutlets||0),outlets)))||noms>=3||wins>=2||(eventCount>=2&&noms+wins>=2);
   });
   // Final safety net: source line-ups, press discovery and alternate Wikipedia title casing can
   // all contribute records for one entity. Merge once more immediately before ranking/rendering.
@@ -484,10 +494,10 @@ function trendingFilms(){
   F.forEach(function(f){
     var awards=aggregateAwardTotals(f.ev||[]);
     f.noms=awards.nominations;f.wins=awards.wins;
-    var pressGate=(f.news||[]).length>0,circuitGate=(f.ev||[]).length>0;
+    var pressGate=(f.news||[]).length>0||(f.pressOutlets||0)>=3,circuitGate=(f.ev||[]).length>0;
     var eventCount=(f.ev||[]).filter(function(v){return(v.nomKeys||[]).length||(v.winKeys||[]).length}).length;
     var fi=filmInfoFor(f);f.boxOffice=assessBoxOffice(fi.bud,fi.gro);
-    var hits=f.news||[],outlets=new Set(hits.map(function(x){return x.s||x.d}).filter(Boolean)).size;
+    var hits=f.news||[],outlets=Math.max(new Set(hits.map(function(x){return x.s||x.d}).filter(Boolean)).size,f.pressOutlets||0);
     var fresh=hits.filter(function(x){return now-ft(x)<3*864e5}).length;
     var circ=(f.ev||[]).reduce(function(n,v){var age=now-ts(v.e.end||v.e.start),w=v.e._st!=="past"||age<90*864e5?1:.2;return n+w*(2+(v.won||[]).length*3+Math.min(v.nom||0,5))},0);
     f.outlets=outlets;
@@ -508,7 +518,7 @@ function renderFilms(){
     var wp=f.wp?'<a href="https://en.wikipedia.org/wiki/'+esc(encodeURIComponent(f.wp.replace(/ /g,"_")))+'" target="_blank" rel="noopener noreferrer">'+esc(f.t)+"</a>":esc(f.t);
     var cr=["<span><em>Director</em>"+((f.dir||[]).length?esc(f.dir.join(", ")):TBA)+"</span>",'<span><em>Cinematographer</em>'+((f.dop||[]).length?dopLinks(f.dop):TBA)+"</span>",f.c?"<span><em>Country</em>"+esc(f.c)+"</span>":""].join("");
     var circ=f.ev.slice().sort(function(a,b){return ts(b.e.end||b.e.start)-ts(a.e.end||a.e.start)}).slice(0,6).map(function(v){return'<a href="'+esc(festivalHref(v.e))+'">'+esc(fShort(v.e))+"</a>"+(v.won.length?' <b class="tw">★ '+esc(v.won.slice(0,2).join(", "))+(v.won.length>2?" +"+(v.won.length-2):"")+"</b>":v.nom?' <span class="na">'+esc(plural(v.nom,"nomination","nominations"))+"</span>":"")}).join(" · ");
-    var buzz='<div class="buzz"><b>'+(f.news.length?esc(plural(f.news.length,"story","stories"))+" · "+esc(plural(f.outlets,"outlet","outlets")):"No press in 14 days")+"</b>"+(f.wins?" · "+esc(plural(f.wins,"win","wins")):"")+"</div>";
+    var buzz='<div class="buzz"><b>'+(f.news.length?esc(plural(f.news.length,"story","stories"))+" · "+esc(plural(f.outlets,"outlet","outlets")):(f.pressOutlets>=3?esc(plural(f.outlets,"outlet","outlets"))+" · verified in last 14 days":"No press in 14 days"))+"</b>"+(f.wins?" · "+esc(plural(f.wins,"win","wins")):"")+"</div>";
     var news=f.news.slice(0,3).map(function(x){return'<li><a href="#read-'+esc(x.id)+'">'+esc(tt(x))+'</a> <span class="na">'+esc(x.s||x.d||"")+"</span></li>"}).join("");
     var bo=f.boxOffice?'<div class="fx box-office"><span><em>Box office performance</em> <b>'+esc(f.boxOffice.label)+'</b> · '+esc(f.boxOffice.ratio.toFixed(1))+'× budget <small>(reported gross / production budget; indicative, not profit)</small></span></div>':"";
     return'<li class="film"><span class="rk">'+(i+1)+"</span>"+posterHTML(f)+'<div class="fb"><h3>'+wp+(f.o&&f.o!==f.t?'<span class="orig">'+esc(f.o)+"</span>":"")+"</h3>"+genreHTML(f)+'<div class="cr">'+cr+"</div>"+filmFacts(f)+bo+buzz+(circ?'<div class="circ"><em>Circuit</em> '+circ+"</div>":"")+(news?'<ul class="tnews">'+news+"</ul>":"")+"</div></li>";
