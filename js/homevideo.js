@@ -49,7 +49,7 @@ function isLeak(f,today){
   return false;
 }
 function loadHV(done){
-  loadFilmMeta();
+  loadFilmMeta().then(function(){if(HV.data&&HV.data.films)renderHomeVideo()});
   if(done)HV.wait.push(done);
   if(HV.data||HV.loading){if(HV.data)flush();return}
   HV.loading=true;HV.err=false;
