@@ -526,6 +526,93 @@ export async function fillWikidataPosters(films, fetchJSON) {
   return found;
 }
 
+/** Merge the canonical shared film metadata into Home Video records using IMDb ID first, then exact title + year. */
+export function applySharedMetadata(films, metadata, wl = { names: [] }) {
+  const rows = (metadata && Array.isArray(metadata.films) ? metadata.films : []);
+  const byImdb = new Map(), byTitleYear = new Map(), wi = watchIndex(wl);
+  for (const x of rows) {
+    const imdb = String(x.im || x.imdb || "");
+    const title = norm(x.t || x.title || "");
+    const year = Number(x.y || x.year || 0);
+    if (imdb && !byImdb.has(imdb)) byImdb.set(imdb, x);
+    if (title && year && !byTitleYear.has(title + "|" + year)) byTitleYear.set(title + "|" + year, x);
+  }
+  const stats = { matched: 0, posters: 0, directors: 0, cinematographers: 0 };
+  for (const f of films || []) {
+    const meta = (f.imdb && byImdb.get(String(f.imdb))) || byTitleYear.get(norm(f.t) + "|" + Number(f.y || 0));
+    if (!meta) continue;
+    stats.matched++;
+    if (!f.img && /^https?:\/\//i.test(String(meta.img || ""))) {
+      f.img = String(meta.img).replace(/^http:\/\//i, "https://");
+      stats.posters++;
+    }
+    const dirs = Array.isArray(meta.dir) ? meta.dir : [];
+    const haveDirs = new Set((f.dir || []).map(norm));
+    for (const name of dirs) if (name && !haveDirs.has(norm(name))) {
+      f.dir = f.dir || []; f.dir.push(String(name)); haveDirs.add(norm(name)); stats.directors++;
+    }
+    const dops = Array.isArray(meta.dop) ? meta.dop : [];
+    const haveDops = new Set((f.dop || []).map((d) => norm(typeof d === "string" ? d : d && d.n)));
+    for (const raw of dops) {
+      const name = typeof raw === "string" ? raw : raw && raw.n;
+      if (!name || haveDops.has(norm(name))) continue;
+      const display = String(name), tracked = wi[norm(display)];
+      f.dop = f.dop || [];
+      f.dop.push({ n: display, s: tracked ? slug(tracked) : "" });
+      haveDops.add(norm(display)); stats.cinematographers++;
+    }
+  }
+  return stats;
+}
+
+/** Fill missing director and director-of-photography credits from Wikidata, matched by IMDb ID. */
+export async function fillWikidataCredits(films, fetchJSON, wl = { names: [] }) {
+  const need = (films || []).filter((f) => f.imdb && /^tt\\d+$/.test(f.imdb) && (!(f.dir || []).length || !(f.dop || []).length));
+  if (!need.length) return { directors: 0, cinematographers: 0 };
+  const byImdb = new Map(), wi = watchIndex(wl);
+  for (const f of need) {
+    if (!byImdb.has(f.imdb)) byImdb.set(f.imdb, []);
+    byImdb.get(f.imdb).push(f);
+  }
+  const ids = [...byImdb.keys()];
+  const stats = { directors: 0, cinematographers: 0 };
+  for (let i = 0; i < ids.length; i += 35) {
+    const values = ids.slice(i, i + 35).map((id) => '"' + id + '"').join(" ");
+    const query = `SELECT ?imdb ?directorLabel ?dopLabel WHERE {
+      VALUES ?imdb { ${values} }
+      ?item wdt:P345 ?imdb .
+      OPTIONAL { ?item wdt:P57 ?director . }
+      OPTIONAL { ?item wdt:P344 ?dop . }
+      SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
+    }`;
+    const wd = await fetchJSON("https://query.wikidata.org/sparql?" + new URLSearchParams({ query, format: "json" }), {
+      headers: { accept: "application/sparql-results+json" },
+    });
+    const dirs = new Map(), dops = new Map();
+    for (const row of (wd && wd.results && wd.results.bindings) || []) {
+      const imdb = row.imdb && row.imdb.value;
+      if (!imdb || !byImdb.has(imdb)) continue;
+      const dir = row.directorLabel && row.directorLabel.value;
+      const dop = row.dopLabel && row.dopLabel.value;
+      if (dir) { if (!dirs.has(imdb)) dirs.set(imdb, new Set()); dirs.get(imdb).add(dir); }
+      if (dop) { if (!dops.has(imdb)) dops.set(imdb, new Set()); dops.get(imdb).add(dop); }
+    }
+    for (const imdb of byImdb.keys()) for (const f of byImdb.get(imdb)) {
+      const haveDir = new Set((f.dir || []).map(norm));
+      for (const name of dirs.get(imdb) || []) if (!haveDir.has(norm(name))) {
+        f.dir = f.dir || []; f.dir.push(name); haveDir.add(norm(name)); stats.directors++;
+      }
+      const haveDop = new Set((f.dop || []).map((d) => norm(typeof d === "string" ? d : d && d.n)));
+      for (const name of dops.get(imdb) || []) if (!haveDop.has(norm(name))) {
+        const tracked = wi[norm(name)];
+        f.dop = f.dop || []; f.dop.push({ n: name, s: tracked ? slug(tracked) : "" });
+        haveDop.add(norm(name)); stats.cinematographers++;
+      }
+    }
+  }
+  return stats;
+}
+
 /** Build the list of qualified films from the inputs (no network) */
 export function buildFilms({ releases, fest, wl, pins = [], cache = {}, prev = null, today }) {
   const fi = festIndex(fest), wi = watchIndex(wl), year = +today.slice(0, 4);
