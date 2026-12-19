@@ -3,7 +3,7 @@
 import { $, host, ft, tx, LS, loadErrHTML, D, G, ago, byFt, dm, dmy, esc, feedAll, festFilms, filmAll, inCat, loaded, norm, plural, safeUrl, sameDay, slug, ts, tt, ui, filmMetadataFor } from "./state.js";
 import { latestLi, rowHTML } from "./feed.js";
 import { wlNames } from "./watchlist.js";
-import { filmIdentityKey, quotedFilmCandidates, findSameFilm, mergeFilmRecords, aggregateAwardTotals, assessBoxOffice, isFilmArticle, pressCandidateEligible } from "./trendingfilmcore.js";
+import { filmIdentityKey, quotedFilmCandidates, findSameFilm, mergeFilmRecords, aggregateAwardTotals, assessBoxOffice, isFilmArticle, pressCandidateEligible, pressTrendEligible } from "./trendingfilmcore.js";
 
 
 /* ---------- festivals ---------- */
@@ -475,7 +475,7 @@ function trendingFilms(){
     var boxPoints=boxOffice?({hit:6,big_hit:9,major_hit:12,breakout_hit:15}[boxOffice.status]||0):0;
     f.score=outlets*6+hits.length*1.5+fresh*3+circ+boxPoints+(fi.iv?Math.min(3,Math.log10(fi.iv)/2):0);
     var eventCount=f.ev.filter(function(v){return(v.nomKeys||[]).length||(v.winKeys||[]).length}).length;
-    f.hot=(hits.length>0&&(f.ev.length>0||!!(boxOffice&&boxOffice.ratio>=3)||outlets>=3))||noms>=3||wins>=2||(eventCount>=2&&noms+wins>=2);
+    f.hot=(hits.length>0&&(f.ev.length>0||!!(boxOffice&&boxOffice.ratio>=3)||pressTrendEligible(hits.length,outlets)))||noms>=3||wins>=2||(eventCount>=2&&noms+wins>=2);
   });
   // Final safety net: source line-ups, press discovery and alternate Wikipedia title casing can
   // all contribute records for one entity. Merge once more immediately before ranking/rendering.
@@ -494,7 +494,7 @@ function trendingFilms(){
     var boxPoints=f.boxOffice?({hit:6,big_hit:9,major_hit:12,breakout_hit:15}[f.boxOffice.status]||0):0;
     f.score=outlets*6+hits.length*1.5+fresh*3+circ+boxPoints+(fi.iv?Math.min(3,Math.log10(fi.iv)/2):0);
     // Box-office performance adds ranking weight and can support a current press trend; it never proves profit.
-    f.hot=(pressGate&&(circuitGate||!!(f.boxOffice&&f.boxOffice.ratio>=3)||outlets>=3&&fresh>0))||f.noms>=3||f.wins>=2||(eventCount>=2&&f.noms+f.wins>=2);
+    f.hot=(pressGate&&(circuitGate||!!(f.boxOffice&&f.boxOffice.ratio>=3)||pressTrendEligible(hits.length,outlets)))||f.noms>=3||f.wins>=2||(eventCount>=2&&f.noms+f.wins>=2);
   });
   TF.list=F.filter(function(f){return f.hot}).sort(function(a,b){return b.score-a.score}).slice(0,40);
   TF.sig=sig;return TF.list;
