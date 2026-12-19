@@ -148,7 +148,7 @@ async function main() {
   const candidates = (meta.films || []).filter((f) => /^tt\d+$/.test(String(f.im || f.imdb || "")))
     .filter((f) => {
       const old = state.items[String(f.im || f.imdb)];
-      if (!old) return true;
+      if (!old || !String(old.source || "").startsWith("Cinemateca")) return true;
       const days = old.status === "found" ? 180 : old.status === "no-data" ? 7 : 3;
       return now - Date.parse(old.checkedAt || 0) > days * DAY;
     })
