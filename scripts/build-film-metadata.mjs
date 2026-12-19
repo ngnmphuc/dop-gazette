@@ -6,7 +6,7 @@ import fs from "node:fs";
 const read=(p,d)=>{try{return JSON.parse(fs.readFileSync(p,"utf8"))}catch{return d}};
 const fest=read("data/festivals.json",{filmInfo:{},festivals:[],announced:[]});
 const releases=read("data/releases.json",{});
-const home=read("data/home-video.json",{films:[],cache:{}});
+const home=read("data/home-video.json",{films:[],cache:{}});\nconst cameraLens=read("data/camera-lens.json",{items:{}});
 const records=[],byImdb=new Map(),byQid=new Map(),byPage=new Map(),byTitleYear=new Map();
 const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 const put=(map,key,value)=>{if(key&&!map.has(key))map.set(key,value)};
@@ -17,7 +17,7 @@ function add(raw={}){
  let x=(imdb&&byImdb.get(imdb))||(qid&&byQid.get(qid))||(page&&byPage.get(norm(page)))||null;
  if(!x&&title&&year){const candidate=byTitleYear.get(titleYear);if(candidate&&(!imdb||!candidate.im||candidate.im===imdb)&&(!qid||!candidate.qid||candidate.qid===qid))x=candidate}
  if(!x){x={t:title,y:year||null,dir:[],dop:[],g:[],kit:[],kitW:[],rels:[]};records.push(x)}
- const arrays=["dir","dop","g","kit","kitW","rels"];
+ const arrays=["dir","dop","g","kit","kitW","rels","camera","lens"];
  for(const k of arrays){const vals=Array.isArray(r[k])?r[k]:[];if(!Array.isArray(x[k]))x[k]=[];for(const v of vals){const id=typeof v==="object"?JSON.stringify(v):norm(v);if(v&&!x[k].some(z=>(typeof z==="object"?JSON.stringify(z):norm(z))===id))x[k].push(v)}}
  for(const[k,v]of Object.entries(r)){if(arrays.includes(k)||v==null||v===""||(Array.isArray(v)&&!v.length))continue;if(x[k]==null||x[k]===""||(Array.isArray(x[k])&&!x[k].length))x[k]=v}
  if(title&&!x.t)x.t=title;if(year&&!x.y)x.y=year;if(imdb)x.im=imdb;if(qid)x.qid=qid;if(page)x.page=page;
@@ -30,6 +30,6 @@ for(const a of fest.announced||[])for(const c of a.categories||[])for(const n of
 for(const x of [...(releases.thr||[]),...(releases.vod||[]),...(releases.disc||[])])add(x);
 for(const f of home.films||[])add({...f,dop:(f.dop||[]).map(x=>typeof x==="string"?x:x&&x.n).filter(Boolean),im:f.imdb,ir:f.sig?.imdbRating,iv:f.sig?.imdbVotes,rt:f.sig?.rt,mc:f.sig?.mc,gro:f.sig?.gro});
 for(const[k,v]of Object.entries(home.cache||{})){const m=/^(.*)\|(\d{4})$/.exec(k);if(m)add({...v,t:m[1],y:+m[2],im:v.imdb,ir:v.imdbRating,iv:v.imdbVotes,gro:v.boxOffice})}
-const out={v:1,updatedAt:new Date().toISOString(),sources:{festivals:fest.updatedAt||null,releases:releases.updatedAt||null,homeVideo:home.updatedAt||null},total:records.length,films:records};
+// Attach source-tracked technical specifications by IMDb identity only; never match by title alone.\nfor(const [imdb,entry] of Object.entries(cameraLens.items||{})){\n const x=byImdb.get(imdb);if(!x||entry?.status!=="found")continue;\n for(const k of ["camera","lens"]){const vals=Array.isArray(entry[k])?entry[k]:[];if(!Array.isArray(x[k]))x[k]=[];for(const v of vals)if(v&&!x[k].some(z=>norm(z)===norm(v)))x[k].push(v)}\n if(!Array.isArray(x.kit))x.kit=[];for(const v of entry.cameraEntries||[])if(v&&!x.kit.some(z=>norm(z)===norm(v)))x.kit.push(v);\n x.kitSource="IMDb Technical Specifications (community-contributed)";x.kitUrl=entry.url;x.kitCheckedAt=entry.checkedAt;\n}\nconst out={v:1,updatedAt:new Date().toISOString(),sources:{festivals:fest.updatedAt||null,releases:releases.updatedAt||null,homeVideo:home.updatedAt||null},total:records.length,films:records};
 fs.mkdirSync("data",{recursive:true});fs.writeFileSync("data/film-metadata.json",JSON.stringify(out));
 console.log("Shared film metadata: "+records.length+" unique records");
