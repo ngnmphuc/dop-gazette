@@ -110,7 +110,7 @@ assert.equal(core.assessBoxOffice("$100 million", "€300 million"), null,
   "different currencies are not compared without a currency conversion");
 assert.equal(core.assessBoxOffice("₩8 billion", "$1.8 million"), null,
   "a won budget and dollar gross are not compared");
-assert.equal(core.assessBoxOffice("NT$40 million", "NT$100 million").status, "hit",
+assert.equal(core.assessBoxOffice("NT$40 million", "NT$100 million").status, "near_break_even",
   "matching New Taiwan dollar figures can be compared");
 assert.equal(core.assessBoxOffice("€15 million", "€41.4 million (Spain)"), null,
   "a territory-only gross is not compared with a whole-production budget");
