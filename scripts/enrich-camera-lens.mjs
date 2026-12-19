@@ -182,6 +182,8 @@ async function main() {
     .filter((f) => {
       const old = state.items[String(f.im || f.imdb)];
       if (!old || !String(old.source || "").startsWith("Cinemateca")) return true;
+      // Revisit camera/lens records written by the first Cinemateca pass before these two fields existed.
+      if (!Array.isArray(old.negative) || !Array.isArray(old.aspectRatio)) return true;
       const days = old.status === "found" ? 180 : old.status === "no-data" ? 7 : 3;
       return now - Date.parse(old.checkedAt || 0) > days * DAY;
     })
