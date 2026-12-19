@@ -171,6 +171,10 @@ server.listen(0, async () => {
         { k: "smoke soon|2026", t: "Smoke Soon", y: 2026, dop: [], dir: [], vod: { date: day(5), type: "SVOD", on: "Max" }, cats: ["awards"], badges: ["Oscars 2027 · Nominee"], fest: [{ id: "oscars", n: "Oscars" }] },
       ] };
       overrides.set("/data/home-video.json", JSON.stringify(hv));
+      overrides.set("/data/film-metadata.json", JSON.stringify({ v: 1, films: [
+        { t: "Smoke Blockbuster", y: 2026, img: "https://image.tmdb.org/t/p/w342/smoke-poster.jpg", dir: ["Metadata Director"], dop: ["Metadata DoP"] }
+      ] }));
+      await p.route("https://image.tmdb.org/t/p/w342/smoke-poster.jpg", (route) => route.fulfill({ status: 200, contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="144"><rect width="96" height="144" fill="#333"/></svg>' }));
       await go("home", 300); await p.reload(); await p.waitForTimeout(3500);
       check(await p.evaluate(() => { const a = document.querySelector('#navIn a[href="#torrent"]'); return !!a && /Torrent/.test(a.textContent) && !a.querySelector(".nbadge"); }), "Torrent: top-level tab with no red unread badge");
       for (const [w, h] of [[1440, 900], [375, 812]]) {
@@ -191,13 +195,15 @@ server.listen(0, async () => {
             ot: (c0 && (c0.querySelector(".hv-ot") || {}).textContent) || "",
             noNew: !document.querySelector(".hv-card .hv-new"),
             dop: !!document.querySelector('.hv-card a[href^="#dop-"]'),
+            metaCredits: (() => { const c = [...document.querySelectorAll(".hv-card")].find(x => /Smoke Blockbuster/.test(x.querySelector(".hv-t")?.textContent || "")); return c ? [...c.querySelectorAll(".hv-cr")].map(x => x.textContent).join(" | ") : ""; })(),
+            metaPoster: (() => { const c = [...document.querySelectorAll(".hv-card")].find(x => /Smoke Blockbuster/.test(x.querySelector(".hv-t")?.textContent || "")); return c?.querySelector("img.hv-cv")?.getAttribute("src") || ""; })(),
             torr: c0 ? c0.querySelectorAll('.hv-l a[href*="knaben"], .hv-l a[href*="ext.to"], .hv-l a[href*="uindex"], .hv-l a[href*="bt4gprx"], .hv-l a[href*="bitsearch.eu"], .hv-l a[href*="thepiratebay"], .hv-l a[href*="1337x"]').length : 0,
             subs: c0 ? c0.querySelectorAll('.hv-l a[href*="opensubtitles"], .hv-l a[href*="subdl"], .hv-l a[href*="subsource"], .hv-l a[href*="yifysubtitles"], .hv-l a[href*="podnapisi"], .hv-l a[href*="subtitlecat"]').length : 0,
             noWatch: !/WATCH \/ BUY/i.test(document.getElementById("hvBox").textContent),
             over: document.documentElement.scrollWidth - innerWidth
           };
         });
-        check(/Torrent/.test(r.h1 || "") && r.sub === "" && r.cards.length === 2 && r.heads.length === 2 && /^This week 1$/.test(r.heads[0]) && /^Smoke Gem/.test(r.cards[0]) && r.noChipBar && r.opts === "|blockbuster|acclaimed|arthouse|awards|festival|watchlist_dop" && r.festLink && r.vodOn && /IMDb 7\.9 · RT 92% · MC 81/.test(r.sig) && r.ot === "La Gemme" && r.noNew && r.dop && r.torr === 7 && r.subs === 7 && r.noWatch && r.over <= 0, `Torrent ${w}px: time-grouped 1yr list, platform/metrics/ot/fest link, 7+7 links, 0 overflow (${JSON.stringify(r)})`);
+        check(/Torrent/.test(r.h1 || "") && r.sub === "" && r.cards.length === 2 && r.heads.length === 2 && /^This week 1$/.test(r.heads[0]) && /^Smoke Gem/.test(r.cards[0]) && r.noChipBar && r.opts === "|blockbuster|acclaimed|arthouse|awards|festival|watchlist_dop" && r.festLink && r.vodOn && /IMDb 7\.9 · RT 92% · MC 81/.test(r.sig) && r.ot === "La Gemme" && r.noNew && r.dop && /Director: Metadata Director/.test(r.metaCredits) && /DoP: Metadata DoP/.test(r.metaCredits) && /smoke-poster\.jpg/.test(r.metaPoster) && r.torr === 7 && r.subs === 7 && r.noWatch && r.over <= 0, `Torrent ${w}px: time-grouped 1yr list, shared metadata credits/poster, platform/metrics/ot/fest link, 7+7 links, 0 overflow (${JSON.stringify(r)})`);
         const lowC = await p.evaluate(() => {
           const rgb = (s) => (s.match(/[\d.]+/g) || []).map(Number);
           const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
@@ -218,7 +224,9 @@ server.listen(0, async () => {
       check(await p.evaluate(() => [...document.querySelectorAll("#hvBox a[href^='http']")].every((a) => /^https:\/\/(www\.)?(knaben\.org|ext\.to|uindex\.org|bt4gprx\.com|bitsearch\.eu|thepiratebay\.org|1337x\.to|subdl\.com|subsource\.net|opensubtitles\.com|opensubtitles\.org|yifysubtitles\.ch|podnapisi\.net|subtitlecat\.com)\//.test(a.href) && a.target === "_blank" && /noopener/.test(a.rel))), "Torrent: outside links go to verified torrent and subtitle searches only");
       overrides.set("/data/home-video.json", "{bad"); await p.reload(); await p.waitForTimeout(4500);
       check(await p.evaluate(() => /could not be loaded/.test(document.getElementById("hvBox").textContent) && !!document.getElementById("hvRetry")), "Torrent: broken file shows Retry");
-      overrides.delete("/data/home-video.json"); await p.setViewportSize({ width: 1280, height: 900 }); await go("home", 300); await p.reload(); await p.waitForTimeout(800);
+      overrides.delete("/data/home-video.json"); overrides.delete("/data/film-metadata.json");
+      await p.unroute("https://image.tmdb.org/t/p/w342/smoke-poster.jpg");
+      await p.setViewportSize({ width: 1280, height: 900 }); await go("home", 300); await p.reload(); await p.waitForTimeout(800);
     }
     {
       const d0 = new Date(Date.now() + 7 * 3600000), ymd = (k) => new Date(d0.getTime() + k * 86400000).toISOString().slice(0, 10);
