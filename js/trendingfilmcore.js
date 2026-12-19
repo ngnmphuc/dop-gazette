@@ -142,6 +142,10 @@ function pressCandidateEligible(candidate, currentYear) {
   // Older catalogue titles are not current trends merely because a headline mentions them.
   return !year || year >= Number(currentYear || new Date().getFullYear()) - 2;
 }
+function pressTrendEligible(storyCount, outletCount) {
+  // Recent press eligibility is already bounded to 14 days by the caller.
+  return Number(storyCount) > 0 && Number(outletCount) >= 3;
+}
 function quotedFilmCandidates(records, normalize, minOutlets) {
   var by = {};
   var threshold = Number(minOutlets) || 3;
@@ -172,4 +176,4 @@ function quotedFilmCandidates(records, normalize, minOutlets) {
     return x;
   }).filter(function (x) { return x.outlets.length >= threshold; });
 }
-export { filmIdentityKey, quotedFilmCandidates, findSameFilm, mergeFilmRecords, aggregateAwardTotals, parseMoney, assessBoxOffice, isFilmArticle, pressCandidateEligible };
+export { filmIdentityKey, quotedFilmCandidates, findSameFilm, mergeFilmRecords, aggregateAwardTotals, parseMoney, assessBoxOffice, isFilmArticle, pressCandidateEligible, pressTrendEligible };
