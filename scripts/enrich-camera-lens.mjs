@@ -57,6 +57,12 @@ export function splitCameraLens(entries = []) {
     const cleanValue = String(value || "").replace(/\\s+/g, " ").trim();
     if (cleanValue && !list.includes(cleanValue)) list.push(cleanValue);
   };
+  const addLens = (value) => {
+    const base = value.replace(/\\s*\\([^()]*\\)$/, "").trim().toLowerCase();
+    const existing = lens.findIndex((item) => item.replace(/\\s*\\([^()]*\\)$/, "").trim().toLowerCase() === base);
+    if (existing < 0) lens.push(value);
+    else if (/\\s*\\([^()]*\\)$/.test(lens[existing]) && !/\\s*\\([^()]*\\)$/.test(value)) lens[existing] = value;
+  };
   for (const entry of entries) {
     // IMDb often puts several camera/lens pairings into one field, separated by middle dots.
     // Each pairing starts with a camera body, followed by one or more lenses.
@@ -79,9 +85,9 @@ export function splitCameraLens(entries = []) {
       for (const name of lensNames) {
         if (/^(Panavision|Zeiss|Cooke|Angenieux|Angénieux|Canon|Fujinon|Hasselblad)\\b/i.test(name)) {
           lensBrand = name.match(/^(Panavision|Zeiss|Cooke|Angenieux|Angénieux|Canon|Fujinon|Hasselblad)\\b/i)?.[0] || "";
-          add(lens, name + suffix);
+          addLens(name + suffix);
         } else {
-          add(lens, (lensBrand ? lensBrand + " " : "") + name + suffix);
+          addLens((lensBrand ? lensBrand + " " : "") + name + suffix);
         }
       }
     }
