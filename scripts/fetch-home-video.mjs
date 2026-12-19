@@ -109,7 +109,7 @@ if (enrichStats.enabled) {
     if (!candidates.has(k)) candidates.set(k, { t: x.t, y: x.y, imdb: x.imdb || "" });
   }
   const due = [...candidates.entries()]
-    .filter(([k]) => !cache[k] || !cache[k].at || Date.parse(cache[k].at) < Date.parse(today) - 7 * 864e5 || (!cache[k].img && !cache[k].vodDate) || !cache[k].firstRel)
+    .filter(([k]) => !cache[k] || !cache[k].at || Date.parse(cache[k].at) < Date.parse(today) - 7 * 864e5 || (!cache[k].img && !cache[k].vodDate) || !cache[k].firstRel || !cache[k].dir?.length || !cache[k].dop?.length)
     .slice(0, maxEnrich);
 
   for (const [k, c] of due) {
@@ -172,7 +172,7 @@ if (runVerify) {
       .filter((f) => {
         if (enrichedToday(f)) return false;
         const nonExemptNeedsRating = needsRating(f) && !(f.cats || []).some((c) => EXEMPT_CATS.has(c));
-        return !f.img || !f.firstRel || nonExemptNeedsRating || isFilmLeak(f, today) || (f.tor && f.tor.ok && !f.pvod && (!f.vod || f.vod.date > today));
+        return !f.img || !f.firstRel || !(f.dir || []).length || !(f.dop || []).length || nonExemptNeedsRating || isFilmLeak(f, today) || (f.tor && f.tor.ok && !f.pvod && (!f.vod || f.vod.date > today));
       })
       .slice(0, 80);
 
