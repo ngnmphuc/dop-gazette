@@ -50,6 +50,21 @@ assert.equal(duplicateCards.length, 1, "same QID and case-variant Wikipedia page
 assert.deepEqual(duplicateCards[0].dir, ["Javier Calvo"], "deduplication keeps existing credits");
 assert.deepEqual(duplicateCards[0].dop, ["Gris Jordana"], "deduplication fills missing credits from the alias");
 assert.equal(duplicateCards[0].img, "poster.jpg", "deduplication keeps poster metadata from either record");
+const multiEventAwards = core.aggregateAwardTotals([
+  { id: "oscar-2027", nomKeys: ["best picture", "cinematography"], winKeys: ["best picture"] },
+  { id: "bafta-2027", nomKeys: ["best picture"], winKeys: ["best picture"] },
+  { id: "golden-globes-2027", nomKeys: ["best director"] }
+]);
+assert.equal(multiEventAwards.nominations, 4, "nominations aggregate across categories and separate ceremonies");
+assert.equal(multiEventAwards.wins, 2, "wins aggregate across separate ceremonies");
+assert.ok(multiEventAwards.nominations >= 3 || multiEventAwards.wins >= 2,
+  "multi-event awards alone qualify a film for Trending");
+const dedupedAwards = core.aggregateAwardTotals([
+  { id: "oscar-2027", nomKeys: ["best picture", "best picture"], winKeys: ["best picture", "best picture"] },
+  { id: "oscar-2027", nomKeys: ["best picture"], winKeys: ["best picture"] }
+]);
+assert.equal(dedupedAwards.nominations, 1, "the same event/category nomination is counted once across duplicate sources");
+assert.equal(dedupedAwards.wins, 1, "the same event/category win is counted once across duplicate sources");
 assert.equal(core.isFilmArticle({ t: "Elsinore", wp: "Elsinore (soundtrack)" }), false,
   "soundtracks must not enter the film index as separate films");
 assert.equal(core.isFilmArticle({ t: "Elsinore", wp: "Elsinore (film)" }), true,
