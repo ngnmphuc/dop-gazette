@@ -389,18 +389,35 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   const pressFilms = pressPages.filter((x) => (pressClaims[x.qid]?.P31 || []).some((c) => FILM_TYPES.has(c.mainsnak?.datavalue?.value?.id)))
     .map((x) => ({ t: x.headline, wp: x.title, outlets: x.outlets }));
   const titles = [...new Set(editions.flatMap((e) => e.films.map((f) => f.wp).concat((e.cats || []).flatMap((c) => c.n.map((x) => x.wp)))).filter(Boolean).concat(pressFilms.map((x) => x.wp)))];
-  // Enrich every discovered film title (including entries without a Wikipedia article)
-  // through TMDB → OMDb. The short negative cache is retried after six hours.
+  // Enrich all films shown in line-ups and award categories. Identity keys include a
+  // real release year when available; ceremony year is never treated as film year.
   cache.externalFilms ||= {};
-  const externalTitles = [...new Map([
-    ...titles.map((t) => [norm(t), t]),
-    ...editions.flatMap((e) => [
-      ...(e.films || []).map((x) => x.t),
-      ...(e.cats || []).flatMap((c) => (c.n || []).map((x) => x.t)),
-    ].filter(Boolean)).map((t) => [norm(t), t]),
-  ]).values()];
-  const externalRecords = await enrichFilmRecords(externalTitles.map((t) => ({
-    key: t, title: t, meta: cache.externalFilms[norm(t)]?.meta || {},
+  const externalInputs = new Map();
+  const addExternal = (title, wpTitle = "", source = {}) => {
+    title = String(title || "").trim();
+    if (!title) return;
+    const article = wpTitle ? cache.films[wpTitle] || {} : {};
+    const yearFromTitle = /\b(?:19|20)\d{2}\b/.exec(String(wpTitle || ""));
+    const year = Number(source.filmYear || source.releaseYear || source.year ||
+      String(article.rel || "").slice(0, 4) || (yearFromTitle && yearFromTitle[0])) || 0;
+    const id = norm(title) + "|" + year;
+    const meta = {};
+    const copy = (target, value) => {
+      if (value != null && value !== "" && !(Array.isArray(value) && !value.length)) meta[target] = value;
+    };
+    for (const k of ["img","dir","dop","g","ir","iv","rt","mc"]) copy(k, source[k] ?? article[k]);
+    copy("imdb", source.im || source.imdb || article.im);
+    const old = externalInputs.get(id) || { key: title, title, year, meta: {} };
+    old.meta = { ...meta, ...old.meta };
+    externalInputs.set(id, old);
+  };
+  for (const t of titles) addExternal(t, t, cache.films[t] || {});
+  for (const e of editions) {
+    for (const fm of e.films || []) addExternal(fm.t, fm.wp, fm);
+    for (const c of e.cats || []) for (const n of c.n || []) addExternal(n.t, n.wp, n);
+  }
+  const externalRecords = await enrichFilmRecords([...externalInputs.values()].map((r) => ({
+    ...r, meta: { ...r.meta, ...(cache.externalFilms[norm(r.title) + "|" + r.year]?.meta || {}) },
   })), async (url, headers = {}) => {
     stats.req++;
     const response = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/json", ...headers }, signal: AbortSignal.timeout(18000) });
@@ -410,9 +427,19 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     tmdbKey: process.env.TMDB_API_KEY || "", tmdbToken: process.env.TMDB_TOKEN || "",
     omdbKey: process.env.OMDB_API_KEY || "", cache: cache.externalFilms, today: iso(now), maxLookups: 60,
   });
-  const externalMeta = new Map(externalRecords.map((r) => [norm(r.title), r.meta || {}]));
+  const externalMeta = new Map(externalRecords.map((r) => [norm(r.title) + "|" + (Number(r.year) || 0), r.meta || {}]));
+  const externalFor = (title, wpTitle = "", source = {}) => {
+    const article = wpTitle ? cache.films[wpTitle] || {} : {};
+    const yearFromTitle = /\b(?:19|20)\d{2}\b/.exec(String(wpTitle || ""));
+    const year = Number(source.filmYear || source.releaseYear || source.year ||
+      String(article.rel || "").slice(0, 4) || (yearFromTitle && yearFromTitle[0])) || 0;
+    const exact = externalMeta.get(norm(title) + "|" + year);
+    if (exact) return exact;
+    const candidates = [...externalMeta].filter(([k]) => k.startsWith(norm(title) + "|"));
+    return candidates.length === 1 ? candidates[0][1] : {};
+  };
   for (const t of titles) {
-    const meta = externalMeta.get(norm(cache.films[t]?.page || t)) || externalMeta.get(norm(t)) || {};
+    const meta = externalFor(cache.films[t]?.page || t, t, cache.films[t] || {});
     const c = cache.films[t] || (cache.films[t] = {});
     if (!c.img && meta.img) c.img = meta.img;
     if (!c.dir?.length && meta.dir?.length) c.dir = meta.dir;
@@ -621,7 +648,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   const filmInfo = {};
   for (const e of editions) for (const c of e.cats || []) for (const x of c.n) {
     const ci = x.wp ? cache.films[x.wp] : null;
-    const ext = externalMeta.get(norm(x.t)) || {};
+    const ext = externalFor(x.t, x.wp, x);
     if (!ci && !Object.keys(ext).length) continue;
     if (ext.img && !x.img) x.img = ext.img;
     if (ext.dir?.length && !x.dir?.length) x.dir = ext.dir;
@@ -715,7 +742,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   for (const e of editions) {
     for (const fm of e.films) {
       const c = fm.wp ? cache.films[fm.wp] : null;
-      const ext = externalMeta.get(norm(fm.t)) || {};
+      const ext = externalFor(fm.t, fm.wp, fm);
       if (!fm.img && ext.img) fm.img = ext.img;
       if (!fm.dir?.length && ext.dir?.length) fm.dir = ext.dir;
       if (!fm.dop?.length && ext.dop?.length) fm.dop = ext.dop;
