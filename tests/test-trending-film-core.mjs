@@ -7,6 +7,9 @@ import assert from "node:assert/strict";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const source = fs.readFileSync(path.join(ROOT, "js/trendingfilmcore.js"), "utf8");
 const core = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
+assert.equal(core.pressTrendEligible(8, 10), true, "a current film with 10 independent press outlets qualifies even if the stories are spread across the 14-day window");
+assert.equal(core.pressTrendEligible(2, 2), false, "fewer than three independent outlets do not qualify as a press-led trend");
+assert.equal(core.pressTrendEligible(0, 10), false, "an outlet count without matched current stories is not enough");
 const norm = (s) => String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 assert.equal(core.filmIdentityKey({ t: "La Bola Negra", wp: "La Bola Negra" }, norm),
   core.filmIdentityKey({ t: "La bola negra", wp: "la bola negra" }, norm),
