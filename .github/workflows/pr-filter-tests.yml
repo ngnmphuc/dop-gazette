@@ -54,3 +54,46 @@ jobs:
         run: node tests/test-film-news.mjs
       - name: Same-source duplicates and publisher affixes
         run: node tests/test-dup-title.mjs
+
+      - name: Recheck IMDb Technical Specifications with TMDB credentials (diagnostic only)
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+        run: |
+          node --input-type=module <<'NODE'
+          const key = process.env.TMDB_API_KEY || "";
+          const token = process.env.TMDB_TOKEN || "";
+          console.log("TMDB credential configured:", Boolean(key || token));
+          if (key || token) {
+            const u = new URL("https://api.themoviedb.org/3/movie/550/external_ids");
+            if (key && !token) u.searchParams.set("api_key", key);
+            const r = await fetch(u, { headers: token ? { Authorization: "Bearer " + token } : {}, signal: AbortSignal.timeout(15000) });
+            console.log("TMDB API status:", r.status);
+            if (r.ok) {
+              const j = await r.json();
+              console.log("TMDB external IMDb ID present:", Boolean(j.imdb_id));
+              if (j.imdb_id) {
+                const ir = await fetch("https://www.imdb.com/title/" + j.imdb_id + "/technical/", {
+                  headers: { "User-Agent": "Mozilla/5.0 (compatible; DoPGazette/1.0; +https://github.com/ngnmphuc/dop-gazette)", "Accept": "text/html,application/xhtml+xml", "Accept-Language": "en-US,en;q=0.8" },
+                  signal: AbortSignal.timeout(15000)
+                });
+                const html = await ir.text();
+                console.log("IMDb technical status:", ir.status);
+                console.log("IMDb response bytes:", Buffer.byteLength(html));
+                console.log("IMDb technical markers present:", /technical specifications|technical specs|data-testid=["']sub-section-camera["']/i.test(html));
+                console.log("IMDb AWS WAF markers present:", /awsWafCookieDomainList|gokuProps|captcha|challenge/i.test(html));
+              }
+            }
+          } else {
+            console.log("TMDB check skipped: no TMDB_API_KEY or TMDB_TOKEN repository secret is configured.");
+          }
+          const od = await fetch("https://www.imdb.com/title/tt33764258/technical/", {
+            headers: { "User-Agent": "Mozilla/5.0 (compatible; DoPGazette/1.0; +https://github.com/ngnmphuc/dop-gazette)", "Accept": "text/html,application/xhtml+xml", "Accept-Language": "en-US,en;q=0.8" },
+            signal: AbortSignal.timeout(15000)
+          });
+          const body = await od.text();
+          console.log("The Odyssey IMDb status:", od.status);
+          console.log("The Odyssey response bytes:", Buffer.byteLength(body));
+          console.log("The Odyssey technical markers present:", /technical specifications|technical specs|data-testid=["']sub-section-camera["']/i.test(body));
+          console.log("The Odyssey AWS WAF markers present:", /awsWafCookieDomainList|gokuProps|captcha|challenge/i.test(body));
+          NODE
