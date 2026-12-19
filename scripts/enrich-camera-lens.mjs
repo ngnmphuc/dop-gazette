@@ -79,7 +79,7 @@ async function main() {
   }
   const limit = Math.max(1, Math.min(150, Number(process.env.CAMERA_LENS_LIMIT || 80)));
   const candidates = (meta.films || []).filter((f) => /^tt\d+$/.test(String(f.im || f.imdb || "")))
-    .filter((f) => !state.items[String(f.im || f.imdb)] || now - Date.parse(state.items[String(f.im || f.imdb)].checkedAt || 0) > (state.items[String(f.im || f.imdb)].status === "found" ? 180 : 30) * DAY)
+    .filter((f) => { const old=state.items[String(f.im||f.imdb)]; if(!old)return true; const days=old.status==="found"?180:old.status==="no-data"?30:old.status==="rate-limited"?1:3; return now-Date.parse(old.checkedAt||0)>days*DAY; })
     .sort((a, b) => {
       const score = (f) => ((f.dop || []).length ? 4 : 0) + (f.y && f.y >= 2020 ? 2 : 0) + (f.im || f.imdb ? 1 : 0);
       return score(b) - score(a) || Number(b.y || 0) - Number(a.y || 0);
@@ -119,7 +119,7 @@ async function main() {
     state.items[imdb] = record;
     await new Promise((resolve) => setTimeout(resolve, 900));
   }
-  state.lastRunAt = new Date().toISOString();
+  if (found || empty) delete state.blockedUntil;\n  state.lastRunAt = new Date().toISOString();
   state.updatedAt = state.lastRunAt;
   state.stats = { checked: Object.keys(state.items).length, found: Object.values(state.items).filter((x) => x.status === "found").length, noData: Object.values(state.items).filter((x) => x.status === "no-data").length, unavailable: Object.values(state.items).filter((x) => ["unavailable", "rate-limited"].includes(x.status)).length };
   fs.mkdirSync(DATA, { recursive: true });
