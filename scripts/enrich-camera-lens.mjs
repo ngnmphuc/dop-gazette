@@ -42,10 +42,10 @@ function cinematecaCameraSection(html) {
 }
 
 function cinematecaTechnicalText(html) {
-  const technical = /\\bTechnical\\b/i.exec(html);
+  const technical = /\bTechnical\b/i.exec(html);
   if (!technical) return "";
   const tail = html.slice(technical.index + technical[0].length);
-  const end = /\\bFilming Locations\\b/i.exec(tail);
+  const end = /\bFilming Locations\b/i.exec(tail);
   return clean(tail.slice(0, end ? end.index : Math.min(tail.length, 30000)));
 }
 
@@ -53,7 +53,7 @@ export function parseTechnicalField(html, field) {
   if (typeof html !== "string" || !html) return [];
   const text = cinematecaTechnicalText(html);
   if (!text) return [];
-  const labels = /\\b(?:VFX Houses|Aspect Ratio|Film Stock|Shot Length|Filming Locations|Laboratory|Negative|Process|Cameras|Sound|Audio|Color|Print)\\b/gi;
+  const labels = /\b(?:VFX Houses|Aspect Ratio|Film Stock|Shot Length|Filming Locations|Laboratory|Negative|Process|Cameras|Sound|Audio|Color|Print)\b/gi;
   const target = String(field || "").toLowerCase();
   const matches = [...text.matchAll(labels)];
   const values = [];
@@ -62,14 +62,14 @@ export function parseTechnicalField(html, field) {
     if (label.toLowerCase() !== target) continue;
     const start = matches[i].index + label.length;
     const end = matches[i + 1]?.index ?? text.length;
-    const value = text.slice(start, end).replace(/^[:\\s–-]+/, "").replace(/[\\s,;]+$/, "").trim();
+    const value = text.slice(start, end).replace(/^[:\s–-]+/, "").replace(/[\s,;]+$/, "").trim();
     if (value && !values.some((v) => v.toLowerCase() === value.toLowerCase())) values.push(value);
   }
   return values;
 }
 
 export function parseCinematecaTechnicalFields(html) {
-  const negative = parseTechnicalField(html, "Negative").flatMap((v) => v.split(/\\s*,\\s*/)).map((v) => v.trim()).filter(Boolean);
+  const negative = parseTechnicalField(html, "Negative").flatMap((v) => v.split(/\s*,\s*/)).map((v) => v.trim()).filter(Boolean);
   const aspectRatio = parseTechnicalField(html, "Aspect Ratio");
   return { negative, aspectRatio };
 }
