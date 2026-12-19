@@ -149,7 +149,7 @@ export function splitCameraLens(entries = []) {
   return { camera, lens };
 }
 
-function pageIdentityMatches(html, film) {
+export function pageIdentityMatches(html, film) {
   const headingHtml = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1];
   if (!headingHtml) return true; // Some layouts omit a semantic h1; keep the exact page URL as provenance.
   const heading = clean(headingHtml);
