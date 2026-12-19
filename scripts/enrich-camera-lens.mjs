@@ -75,7 +75,15 @@ export function splitCameraLens(entries = []) {
         .split(/\\s*,\\s*|\\s+and\\s+/i)
         .map((x) => x.trim())
         .filter(Boolean);
-      for (const name of lensNames) add(lens, name + suffix);
+      let lensBrand = "";
+      for (const name of lensNames) {
+        if (/^(Panavision|Zeiss|Cooke|Angenieux|Angénieux|Canon|Fujinon|Hasselblad)\\b/i.test(name)) {
+          lensBrand = name.match(/^(Panavision|Zeiss|Cooke|Angenieux|Angénieux|Canon|Fujinon|Hasselblad)\\b/i)?.[0] || "";
+          add(lens, name + suffix);
+        } else {
+          add(lens, (lensBrand ? lensBrand + " " : "") + name + suffix);
+        }
+      }
     }
   }
   return { camera, lens };
