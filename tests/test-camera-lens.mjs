@@ -17,6 +17,9 @@ assert.deepEqual(splitCameraLens(entries), {
   camera: ["Arriflex 235", "Panavision Panaflex Millennium XL2"],
   lens: ["Panavision Primo"],
 });
+assert.deepEqual(splitCameraLens(["Arriflex 16SR, Cooke 20-100mm Zoom Lens"]), {
+  camera: ["Arriflex 16SR"], lens: ["Cooke 20-100mm Zoom"],
+}, "singular Lens suffix is removed as well as plural Lenses");
 
 const example = [
   "Aaton Penelope, Kowa Cine Prominar Lenses (some scenes) · Aaton Xtera, Kowa Cine Ultra T 16 Lenses (some scenes)",
