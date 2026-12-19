@@ -235,8 +235,6 @@ for (const f of films) {
     delete f.tor.preVod;
     f.tor.leak = isFilmLeak(f, today);
   }
-  if (f.imdb) verifyStats.withImdb++;
-  if (f.img) verifyStats.withImg++;
   if (f.tor && f.tor.ok) {
     verifyStats.torOk++;
     if (f.tor.leak) verifyStats.leak++;
