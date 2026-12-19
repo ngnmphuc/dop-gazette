@@ -71,7 +71,8 @@ function mergeFilmRecords(films, normalize) {
 function aggregateAwardTotals(events) {
   var nominations = new Set(), wins = new Set();
   (events || []).forEach(function (event) {
-    var eventId = String(event && event.id || "");
+    var edition = event && event.e || null;
+    var eventId = String(event && (event.id || (edition && (edition.id + "|" + (edition.year || "")))) || "");
     (event && event.nomKeys || []).forEach(function (category) {
       nominations.add(eventId + "|" + String(category));
     });
@@ -80,6 +81,38 @@ function aggregateAwardTotals(events) {
     });
   });
   return { nominations: nominations.size, wins: wins.size };
+}
+function parseMoney(value) {
+  var s = String(value == null ? "" : value).trim();
+  if (!s || /^(?:tba|n\/a|unknown)$/i.test(s)) return null;
+  var currency = /\b(?:US\$|USD)\b|\$/.test(s) ? "USD" :
+    /\b(?:C\$|CAD)\b/.test(s) ? "CAD" :
+    /\b(?:A\$|AUD)\b/.test(s) ? "AUD" :
+    /\b(?:£|GBP)\b/.test(s) ? "GBP" :
+    /\b(?:€|EUR)\b/.test(s) ? "EUR" :
+    /\b(?:¥|￥|JPY)\b/.test(s) ? "JPY" :
+    /\b(?:₹|INR)\b/.test(s) ? "INR" : "";
+  var m = s.replace(/,/g, "").match(/(?:^|[^\d])([\d]+(?:\.\d+)?)(?:\s*)(billion|bn|million|mn|thousand|\bB\b|\bM\b|\bK\b)?/i);
+  if (!m) return null;
+  var n = Number(m[1]), unit = String(m[2] || "").toLowerCase();
+  if (!Number.isFinite(n) || n <= 0) return null;
+  var multiplier = /^(?:billion|bn|b)$/.test(unit) ? 1e9 : /^(?:million|mn|m)$/.test(unit) ? 1e6 : /^(?:thousand|k)$/.test(unit) ? 1e3 : 1;
+  return { amount: n * multiplier, currency: currency };
+}
+function assessBoxOffice(budget, gross) {
+  var b = parseMoney(budget), g = parseMoney(gross);
+  if (!b || !g || (b.currency && g.currency && b.currency !== g.currency)) return null;
+  var ratio = g.amount / b.amount;
+  if (!Number.isFinite(ratio) || ratio <= 0) return null;
+  var status, label;
+  if (ratio < 1.5) { status = "underperforming"; label = "Underperforming"; }
+  else if (ratio < 2.5) { status = "below_break_even"; label = "Below estimated break-even"; }
+  else if (ratio < 3) { status = "near_break_even"; label = "Near break-even"; }
+  else if (ratio < 4) { status = "hit"; label = "Hit"; }
+  else if (ratio < 5) { status = "big_hit"; label = "Big hit"; }
+  else if (ratio < 10) { status = "major_hit"; label = "Major hit"; }
+  else { status = "breakout_hit"; label = "Breakout hit"; }
+  return { ratio: ratio, status: status, label: label, currency: b.currency || g.currency || "" };
 }
 function isFilmArticle(f) {
   var page = String(f && (f.page || f.wp) || "").replace(/_/g, " ").trim();
@@ -124,4 +157,4 @@ function quotedFilmCandidates(records, normalize, minOutlets) {
     return x;
   }).filter(function (x) { return x.outlets.length >= threshold; });
 }
-export { filmIdentityKey, quotedFilmCandidates, findSameFilm, mergeFilmRecords, aggregateAwardTotals, isFilmArticle, pressCandidateEligible };
+export { filmIdentityKey, quotedFilmCandidates, findSameFilm, mergeFilmRecords, aggregateAwardTotals, parseMoney, assessBoxOffice, isFilmArticle, pressCandidateEligible };
