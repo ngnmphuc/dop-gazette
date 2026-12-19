@@ -150,7 +150,7 @@ fi
 fi
 # Rebuild the shared metadata index once after all source datasets have been refreshed.
 node scripts/build-film-metadata.mjs || fail "film metadata index" "could not build shared film metadata";
-# Cinemateca camera/lens backfill is rate-limited and source-tracked; a source outage must not block news publishing.
+# Cinemateca camera/lens backfill is rate-limited and source-tracked; [gather] pushes force-refresh the five priority film records, while a source outage never blocks news publishing.
 set +e
 timeout 240 node scripts/enrich-camera-lens.mjs
 CAM_RC=$?
