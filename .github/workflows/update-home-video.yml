@@ -58,9 +58,10 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: home-video
-          path: data/home-video*.json
-          # Shared film metadata is built from the updated Home Video data and saved atomically with it.
-          if-no-files-found: warn
+          path: |
+            data/home-video*.json
+            data/film-metadata.json
+          if-no-files-found: error
           retention-days: 3
 
   save:
