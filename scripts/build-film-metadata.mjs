@@ -46,7 +46,7 @@ for(const [imdb,curated] of Object.entries(curatedCameraLens.items||{})){
 for(const [imdb,entry] of Object.entries(cameraLensItems)){
  const x=byImdb.get(imdb);if(!x||entry?.status!=="found")continue;
  for(const k of ["camera","lens"]){const vals=Array.isArray(entry[k])?entry[k]:[];if(!Array.isArray(x[k]))x[k]=[];for(const v of vals)if(v&&!x[k].some(z=>norm(z)===norm(v)))x[k].push(v)}
- x.kitSource=entry.source||"IMDb Technical Specifications (community-contributed)";
+ x.kitSource=entry.source||(entry.sources||[]).map(v=>v.name).filter(Boolean).join("; ")||"IMDb Technical Specifications (community-contributed)";
  x.kitSources=Array.isArray(entry.sources)?entry.sources:[];
  x.kitUrls=Array.isArray(entry.urls)?entry.urls:(entry.url?[entry.url]:[]);
  x.kitUrl=entry.url||x.kitUrls[0]||null;x.kitCheckedAt=entry.checkedAt;
