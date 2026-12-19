@@ -250,6 +250,19 @@ function loadLive(){
     if(changed&&ui.r&&(ui.r.v==="festivals"||ui.r.v==="festival"))refresh();
   }).catch(function(){if(!D.live)D.live={events:[]}});
 }
+var FILM_META_INDEX={source:null,imdb:Object.create(null),qid:Object.create(null),page:Object.create(null),titleYear:Object.create(null),title:Object.create(null)};
+function filmMetadataFor(f){
+  var data=D.filmMeta&&D.filmMeta.films||[],ix=FILM_META_INDEX;
+  if(ix.source!==data){ix={source:data,imdb:Object.create(null),qid:Object.create(null),page:Object.create(null),titleYear:Object.create(null),title:Object.create(null)};
+    data.forEach(function(x){var im=String(x.im||x.imdb||""),q=String(x.qid||""),p=norm(String(x.page||x.wp||"").replace(/_/g," ")),t=norm(x.t||x.title||""),y=Number(x.y||x.year||0),ty=t+"|"+y;
+      if(im&&!ix.imdb[im])ix.imdb[im]=x;if(q&&!ix.qid[q])ix.qid[q]=x;if(p&&!ix.page[p])ix.page[p]=x;
+      if(t&&y&&!ix.titleYear[ty])ix.titleYear[ty]=x;
+      if(t){if(!ix.title[t])ix.title[t]=x;else if(ix.title[t]!==x)ix.title[t]=false;}
+    });FILM_META_INDEX=ix;
+  }
+  var im=String(f&&(f.im||f.imdb)||""),q=String(f&&f.qid||""),p=norm(String(f&&(f.page||f.wp)||"").replace(/_/g," ")),t=norm(f&&(f.t||f.title)||""),y=Number(f&&(f.year||f.y)||0);
+  return (im&&ix.imdb[im])||(q&&ix.qid[q])||(p&&ix.page[p])||(t&&y&&ix.titleYear[t+"|"+y])||(t&&ix.title[t]&&ix.title[t]!==false?ix.title[t]:null)||null;
+}
 function loadFilmMeta(){if(D.filmMeta)return Promise.resolve(D.filmMeta);return getJSON("film-metadata.json").then(function(v){if(!v||!Array.isArray(v.films))throw new Error("bad");D.filmMeta=v;if(loaded)refresh();return v}).catch(function(){return null})}
 function loadFest(){loadFilmMeta();getJSON("event-times.json").then(function(v){D.times=v&&v.items||{};if(D.fest)refresh()}).catch(function(){D.times={}});return getJSON("festivals.json").then(function(v){if(!v||!Array.isArray(v.festivals))throw new Error("bad");D.fest=v;LS.fest="ok"}).catch(function(){if(!D.fest)D.fest=false;LS.fest="err"})}
 // festivals.json (about 1.3 MB) loads only when a page needs it (Festivals, Trending Films, a festival, Search,
@@ -369,4 +382,4 @@ function poll(){
 // Owner-only parts live in <template class="admin-tpl"> and enter the page only in admin mode (not a security measure)
 function applyAdmin(){document.documentElement.classList.toggle("admin",G.admin);document.querySelectorAll("template.admin-tpl").forEach(function(t){var n=t.nextElementSibling,on=n&&n.classList.contains("admin-el");if(G.admin&&!on)t.after(t.content.cloneNode(true));else if(!G.admin&&on)n.remove()})}
 
-export { forceRefresh, READ_KEY, readList, isRead, markRead, cleanTitle, fmtTag, utcStamp, loadFilmDay, filmDayLoading, CASTING, OFF_TOPIC, offTopic, SYND, isSynd, ensureFest, loadLive, LS, STALE, LOAD_NAME, loadErrHTML, retryLoad, loadFilm, $, ALL, PAGE, POLL_MS, REPO, CATS, PILLS, isPill, pillLabel, catHref, catCrumb, TECH_TAGS, TECH_LABEL, KIND_LABEL, KMAP, LANG, VIA, VIEWS, ADMIN_KEY, HOME_SVG, SEARCH_SVG, PLAY_SVG, D, ui, conn, loaded, seenF, fresh, dayPromises, toastTimer, lastPoll, polling, reduce, G, esc, safeUrl, norm, slug, ts, p2, hm, fWd, fDay, fDayY, fLong, fMon, dm, dmy, sameDay, when, ago, timeShort, dayKey, dayLabel, vnDayLabel, host, ft, byFt, nk, tt, tx, fhay, catLabel, catKind, inCat, kindTxt, catOfItem, plural, feedAll, findFeed, filmAll, applyFilm, wlFind, festFilms, toast, markFresh, getJSON, settle, applyFeed, scopeReq, logReq, ensureScopeData, ensureLogData, loadFest, loadFilmMeta, homeBlocks, showLoadError, hideLoadError, loadAll, pendingIdx, offerUpdate, applyUpdate, poll, applyAdmin };
+export { forceRefresh, READ_KEY, readList, isRead, markRead, cleanTitle, fmtTag, utcStamp, loadFilmDay, filmDayLoading, CASTING, OFF_TOPIC, offTopic, SYND, isSynd, ensureFest, loadLive, LS, STALE, LOAD_NAME, loadErrHTML, retryLoad, loadFilm, $, ALL, PAGE, POLL_MS, REPO, CATS, PILLS, isPill, pillLabel, catHref, catCrumb, TECH_TAGS, TECH_LABEL, KIND_LABEL, KMAP, LANG, VIA, VIEWS, ADMIN_KEY, HOME_SVG, SEARCH_SVG, PLAY_SVG, D, ui, conn, loaded, seenF, fresh, dayPromises, toastTimer, lastPoll, polling, reduce, G, esc, safeUrl, norm, slug, ts, p2, hm, fWd, fDay, fDayY, fLong, fMon, dm, dmy, sameDay, when, ago, timeShort, dayKey, dayLabel, vnDayLabel, host, ft, byFt, nk, tt, tx, fhay, catLabel, catKind, inCat, kindTxt, catOfItem, plural, feedAll, findFeed, filmAll, applyFilm, wlFind, festFilms, toast, markFresh, getJSON, settle, applyFeed, scopeReq, logReq, ensureScopeData, ensureLogData, loadFest, loadFilmMeta, filmMetadataFor, homeBlocks, showLoadError, hideLoadError, loadAll, pendingIdx, offerUpdate, applyUpdate, poll, applyAdmin };
