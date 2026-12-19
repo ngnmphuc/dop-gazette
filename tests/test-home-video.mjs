@@ -44,6 +44,32 @@ const fest = {
 const wl = { names: [{ name: "Roger Deakins", hints: ["Roger A. Deakins"] }] };
 
 ok(HOME_VIDEO_CONFIG.label === "Torrent" && HOME_VIDEO_CONFIG.hash === "torrent", "config points to Torrent (#torrent)");
+{
+  const records = [
+    { k: "metadata match|2026", t: "Metadata Match", y: 2026, imdb: "tt1000001", dir: [], dop: [], cats: ["festival"] },
+    { k: "year match|2026", t: "Year Match", y: 2026, imdb: "tt1000002", dir: ["Existing Director"], dop: [], cats: ["festival"] },
+  ];
+  const metadata = { films: [
+    { t: "Metadata Match (film)", y: 2027, im: "tt1000001", img: "https://image.tmdb.org/t/p/w342/metadata.jpg", dir: ["Shared Director"], dop: ["Shared DoP"] },
+    { t: "Year Match", y: 2026, img: "https://upload.wikimedia.org/year-match.jpg", dir: ["Other Director"], dop: ["Year DoP"] },
+  ] };
+  const stats = H.applySharedMetadata(records, metadata, wl);
+  ok(stats.matched === 2 && records[0].img.endsWith("/metadata.jpg") && records[0].dir.includes("Shared Director") && records[0].dop.some((x) => x.n === "Shared DoP"), "shared metadata matches by IMDb ID first and restores poster, director and DoP");
+  ok(records[1].dir.includes("Existing Director") && records[1].dir.includes("Other Director") && records[1].dop.some((x) => x.n === "Year DoP"), "shared metadata merges credits by exact title and year without replacing existing names");
+}
+{
+  const f = { t: "Wikidata Credits", y: 2026, imdb: "tt1000003", dir: [], dop: [] };
+  const fakeFetch = async (url) => {
+    if (!url.includes("query.wikidata.org/sparql")) return null;
+    return { results: { bindings: [
+      { imdb: { value: "tt1000003" }, directorLabel: { value: "Verified Director" }, dopLabel: { value: "Verified DoP" } },
+      { imdb: { value: "tt1000003" }, directorLabel: { value: "Co-director" }, dopLabel: { value: "Second DoP" } },
+    ] } };
+  };
+  const stats = await H.fillWikidataCredits([f], fakeFetch, wl);
+  ok(stats.directors === 2 && stats.cinematographers === 2 && f.dir.includes("Verified Director") && f.dop.some((x) => x.n === "Verified DoP"), "Wikidata credits fill all IMDb-matched directors and cinematographers");
+}
+
 
 // Mock TMDB + OMDb enrichment test (including original_title)
 {
