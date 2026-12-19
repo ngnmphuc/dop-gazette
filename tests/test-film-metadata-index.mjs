@@ -1,0 +1,36 @@
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import assert from "node:assert/strict";
+const root=fs.mkdtempSync(path.join(os.tmpdir(),"dg-film-meta-"));
+const put=(name,value)=>fs.writeFileSync(path.join(root,"data",name),JSON.stringify(value));
+fs.mkdirSync(path.join(root,"data"),{recursive:true});
+put("festivals.json",{updatedAt:"2026-12-19",filmInfo:{
+ "Fatherland (2026 film)":{page:"Fatherland (2026 film)",qid:"Q2026",im:"tt37304295",img:"official-poster.jpg",dir:["Paweł Pawlikowski"],dop:["Łukasz Żal"],g:["Drama"],ir:7.4}
+},festivals:[{year:2026,films:[{t:"Fatherland",wp:"Fatherland (2026 film)",dop:["Łukasz Żal"]}]}]});
+put("releases.json",{updatedAt:"2026-12-19",vod:[{t:"Fatherland",y:2026,imdb:"tt37304295",pvod:"2026-12-25"}],disc:[],thr:[]});
+put("home-video.json",{updatedAt:"2026-12-19",films:[{t:"Fatherland",y:2026,imdb:"tt37304295",sig:{imdbRating:7.4,rt:93}}],cache:{}});
+const script=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"../scripts/build-film-metadata.mjs");
+const run=spawnSync(process.execPath,[script],{cwd:root,encoding:"utf8"});
+assert.equal(run.status,0,run.stderr||run.stdout);
+const out=JSON.parse(fs.readFileSync(path.join(root,"data/film-metadata.json"),"utf8"));
+assert.equal(out.total,1,"festival, release and home-video entries for the same IMDb film merge once");
+const film=out.films[0];
+assert.equal(film.im,"tt37304295");
+assert.equal(film.img,"official-poster.jpg");
+assert.deepEqual(film.dop,["Łukasz Żal"]);
+assert.equal(film.pvod,"2026-12-25");
+assert.equal(film.ir,7.4);
+assert.equal(film.rt,93);
+put("festivals.json",{filmInfo:{"Fatherland (1994 film)":{page:"Fatherland (1994 film)",im:"tt0109779",dir:["Christopher Menaul"]}}});
+put("releases.json",{});
+put("home-video.json",{});
+const again=spawnSync(process.execPath,[script],{cwd:root,encoding:"utf8"});
+assert.equal(again.status,0,again.stderr||again.stdout);
+const separate=JSON.parse(fs.readFileSync(path.join(root,"data/film-metadata.json"),"utf8"));
+assert.equal(separate.total,1);
+assert.equal(separate.films[0].im,"tt0109779","same-title different-year films remain distinct by IMDb identity");
+fs.rmSync(root,{recursive:true,force:true});
+console.log("Shared film metadata index: source merging and identity separation passed");
