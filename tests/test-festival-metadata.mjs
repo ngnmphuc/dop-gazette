@@ -10,6 +10,11 @@ check(calls.some(x=>x.headers.Authorization==="Bearer token"),"TMDB bearer-token
 check(!calls.find(x=>x.url.includes("/search/movie")).url.includes("&year=2027"),"ceremony year is never misused as the film release year");
 const count=calls.length;await enrichAnnouncedNominees(input,fetchJSON,{tmdbToken:"token",omdbKey:"key",cache,today:new Date().toISOString()});check(calls.length===count,"successful metadata cached to avoid repeating API requests");
 const noKeys=await enrichAnnouncedNominees(input,fetchJSON,{});check(noKeys[0].categories[0].nominees[0].img===undefined,"no credentials leave announcements intact");
+const fatherCalls=[];
+const fatherFetch=async(url)=>{fatherCalls.push(url);if(url.includes("/find/tt37304295"))return{movie_results:[{id:1437696,title:"Fatherland",release_date:"2026-05-14"}]};if(url.includes("/movie/1437696"))return{id:1437696,imdb_id:"tt37304295",poster_path:"/fatherland-2026.jpg",credits:{crew:[{job:"Director",name:"Paweł Pawlikowski"},{job:"Director of Photography",name:"Łukasz Żal"}]},genres:[{name:"Drama"}]};throw Error(url)};
+const father=await enrichAnnouncedNominees([{edition:"99th Academy Awards",categories:[{name:"Best Cinematography",nominees:[{film:"Fatherland",year:2026,imdb:"tt37304295"}]}]}],fatherFetch,{tmdbKey:"key",cache:{},today:new Date().toISOString()});
+const fatherNom=father[0].categories[0].nominees[0];
+check(fatherCalls.some(x=>x.includes("/find/tt37304295"))&&fatherNom.imdb==="tt37304295"&&fatherNom.img==="https://image.tmdb.org/t/p/w342/fatherland-2026.jpg","Fatherland 2026 resolves by its exact IMDb ID, never the 1994 same-title film");
 // The shared film path covers scraped line-ups, not only manually configured announcements.
 const filmCache={};const filmCalls=[];
 const filmFetch=async(url)=>{filmCalls.push(url);if(url.includes("/search/movie"))return{results:[{id:77,title:"Unique Feature",original_title:"Unique Feature",release_date:"2025-05-01"}]};if(url.includes("/movie/77"))return{id:77,imdb_id:"tt7654321",poster_path:"/unique.jpg",credits:{crew:[{job:"Director",name:"Feature Director"}]},genres:[{name:"Thriller"}]};throw Error(url)};
