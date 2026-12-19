@@ -45,7 +45,7 @@ function splitCinematecaPairings(value) {
   // Cinemateca flattens IMDb's repeated camera/lens pairings into one comma-separated line.
   // Split only at recognisable camera-body starts; lens manufacturers/series remain in the
   // preceding pairing and are subsequently parsed by splitCameraLens().
-  const start = /,\s*(?=(?:ARRI\s+Alexa\b|Arri\s+Alexa\b|ARRICAM\b|Arricam\b|Arriflex\b|Aaton\b|IMAX\s+(?:MSM|Keighley|MK|GT|SR)\b|Panavision\s+Panaflex\b|Panavision\s+Millennium\b|Moviecam\b|RED\s+(?:Raptor|V\-?Raptor|Dragon|Epic|Komodo|One)\b|Sony\s+(?:VENICE|F\d|CineAlta)\b|Canon\s+(?:C\d{2}|EOS|Cinema)\b|Blackmagic\s+(?:URSA|Production)\b|Bolex\s+[A-Z0-9])/i;
+  const start = /,\s*(?=(?:ARRI\s+Alexa\b|Arri\s+Alexa\b|ARRICAM\b|Arricam\b|Arriflex\b|Aaton\b|IMAX\s+(?:MSM|Keighley|MK|GT|SR)\b|Panavision\s+Panaflex\b|Panavision\s+Millennium\b|Moviecam\b|RED\s+(?:Raptor|V\-?Raptor|Dragon|Epic|Komodo|One)\b|Sony\s+(?:VENICE|F\d|CineAlta)\b|Canon\s+(?:C\d{2}|EOS|Cinema)\b|Blackmagic\s+(?:URSA|Production)\b|Bolex\s+[A-Z0-9]))/i;
   return String(value || "").split(start).map((s) => s.trim()).filter(Boolean);
 }
 
