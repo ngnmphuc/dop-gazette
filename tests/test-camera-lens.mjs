@@ -1,3 +1,4 @@
+// Regression coverage for the [gather] camera/lens metadata pipeline.
 import assert from "node:assert/strict";
 import { parseCameraEntries, splitCameraLens } from "../scripts/enrich-camera-lens.mjs";
 
