@@ -567,7 +567,7 @@ export function applySharedMetadata(films, metadata, wl = { names: [] }) {
 
 /** Fill missing director and director-of-photography credits from Wikidata, matched by IMDb ID. */
 export async function fillWikidataCredits(films, fetchJSON, wl = { names: [] }) {
-  const need = (films || []).filter((f) => f.imdb && /^tt\\d+$/.test(f.imdb) && (!(f.dir || []).length || !(f.dop || []).length));
+  const need = (films || []).filter((f) => f.imdb && /^tt\d+$/.test(f.imdb) && (!(f.dir || []).length || !(f.dop || []).length));
   if (!need.length) return { directors: 0, cinematographers: 0 };
   const byImdb = new Map(), wi = watchIndex(wl);
   for (const f of need) {
