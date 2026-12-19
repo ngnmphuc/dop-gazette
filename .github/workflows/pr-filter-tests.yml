@@ -28,6 +28,8 @@ jobs:
         run: node tests/test-classify.mjs
       - name: IMDb camera/lens parser and shared film metadata
         run: node tests/test-camera-lens.mjs && node tests/test-film-metadata-index.mjs
+      - name: DoP profiles pipeline (IMDb datasets, Wikidata, Wikipedia, TMDB stand-ins)
+        run: node tests/test-dop-profiles.mjs
       - name: Repository module graph (syntax and relative imports of every .js / .mjs)
         run: node tests/check-module-graph.mjs
       - name: Release calendar and earliest home-release dates
