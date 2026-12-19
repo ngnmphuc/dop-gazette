@@ -561,6 +561,10 @@ export function applySharedMetadata(films, metadata, wl = { names: [] }) {
       f.dop.push({ n: display, s: tracked ? slug(tracked) : "" });
       haveDops.add(norm(display)); stats.cinematographers++;
     }
+    if ((f.dop || []).some((d) => d && d.s)) {
+      f.cats = f.cats || [];
+      if (!f.cats.includes("watchlist_dop")) f.cats.push("watchlist_dop");
+    }
   }
   return stats;
 }
@@ -607,6 +611,10 @@ export async function fillWikidataCredits(films, fetchJSON, wl = { names: [] }) 
         const tracked = wi[norm(name)];
         f.dop = f.dop || []; f.dop.push({ n: name, s: tracked ? slug(tracked) : "" });
         haveDop.add(norm(name)); stats.cinematographers++;
+      }
+      if ((f.dop || []).some((d) => d && d.s)) {
+        f.cats = f.cats || [];
+        if (!f.cats.includes("watchlist_dop")) f.cats.push("watchlist_dop");
       }
     }
   }
