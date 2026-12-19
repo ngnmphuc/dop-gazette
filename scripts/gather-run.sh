@@ -17,7 +17,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-DATA_PATHS=(data/feed data/film data/festivals.json data/festivals-cache.json data/live.json data/live-eval.json data/releases.json data/releases-cache.json data/film-metadata.json data/books.json data/books-state.json data/dop-profiles.json data/dop-profiles-state.json data/home-video.json)  # books*, dop-profiles*: written by update-books.yml / update-dop-profiles.yml (weekly), carried over here
+DATA_PATHS=(data/feed data/film data/festivals.json data/festivals-cache.json data/live.json data/live-eval.json data/releases.json data/releases-cache.json data/film-metadata.json data/camera-lens.json data/books.json data/books-state.json data/dop-profiles.json data/dop-profiles-state.json data/home-video.json)  # books*, dop-profiles*: written by update-books.yml / update-dop-profiles.yml (weekly), carried over here
 # What a reader sees (SITE_PATHS, CODE_PATHS) and its fingerprint (site_fp): scripts/site-paths.sh
 source scripts/site-paths.sh
 TMP="${RUNNER_TEMP:-/tmp}"
@@ -150,8 +150,20 @@ fi
 fi
 # Rebuild the shared metadata index once after all source datasets have been refreshed.
 node scripts/build-film-metadata.mjs || fail "film metadata index" "could not build shared film metadata";
+# IMDb Technical Specifications backfill is rate-limited and source-tracked; a source outage must not block news publishing.
+set +e
+timeout 240 node scripts/enrich-camera-lens.mjs
+CAM_RC=$?
+set -e
+if [ $CAM_RC -eq 0 ]; then
+  node scripts/build-film-metadata.mjs || fail "film metadata index" "could not merge camera/lens records";
+  stage "camera and lens backfill" ok "IMDb technical specifications checked in a capped daily batch"
+else
+  stage "camera and lens backfill" partial "enrichment exited with $CAM_RC; previous camera/lens data retained"
+fi
 node tests/test-film-metadata-index.mjs || fail "film metadata index test" "shared metadata merge test failed";
-stage "film metadata index" ok "one shared record set for all film sections"
+node tests/test-camera-lens.mjs || fail "camera/lens test" "camera/lens parsing or source merge failed";
+stage "film metadata index" ok "shared film metadata and source-tracked camera/lens records"
 
 # Live award results (optional: on failure the previous data/live.json is kept)
 if [ "$RUN_MODE" = "publish" ]; then
