@@ -108,6 +108,12 @@ assert.equal(core.assessBoxOffice("$100 million", "$200 million").status, "below
   "two times budget remains below the rough theatrical break-even estimate");
 assert.equal(core.assessBoxOffice("$100 million", "€300 million"), null,
   "different currencies are not compared without a currency conversion");
+assert.equal(core.assessBoxOffice("₩8 billion", "$1.8 million"), null,
+  "a won budget and dollar gross are not compared");
+assert.equal(core.assessBoxOffice("NT$40 million", "NT$100 million").status, "hit",
+  "matching New Taiwan dollar figures can be compared");
+assert.equal(core.assessBoxOffice("$13–15 million", "$53 million"), null,
+  "a budget range is not reduced to its lower endpoint");
 assert.equal(core.assessBoxOffice("TBA", "$300 million"), null,
   "missing budget or gross data does not produce a guessed assessment");
 assert.equal(core.isFilmArticle({ t: "Elsinore", wp: "Elsinore (soundtrack)" }), false,
