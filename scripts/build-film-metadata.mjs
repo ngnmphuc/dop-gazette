@@ -3,6 +3,7 @@
 // Releases and Home Video. This consolidates data already gathered by the existing pipelines;
 // it does not perform duplicate API lookups. [gather]
 import fs from "node:fs";
+import { stripSceneQualifiers } from "./enrich-camera-lens.mjs";
 const read=(p,d)=>{try{return JSON.parse(fs.readFileSync(p,"utf8"))}catch{return d}};
 const fest=read("data/festivals.json",{filmInfo:{},festivals:[],announced:[]});
 const releases=read("data/releases.json",{});
@@ -36,6 +37,15 @@ for(const [imdb,entry] of Object.entries(cameraLens.items||{})){
  const x=byImdb.get(imdb);if(!x||entry?.status!=="found")continue;
  for(const k of ["camera","lens"]){const vals=Array.isArray(entry[k])?entry[k]:[];if(!Array.isArray(x[k]))x[k]=[];for(const v of vals)if(v&&!x[k].some(z=>norm(z)===norm(v)))x[k].push(v)}
  x.kitSource="IMDb Technical Specifications (community-contributed)";x.kitUrl=entry.url;x.kitCheckedAt=entry.checkedAt;
+}
+// Remove IMDb scope notes from the canonical film facts, including already-cached records.
+for(const film of records){
+ for(const k of ["camera","lens"]){
+  const seen=new Set();
+  film[k]=(Array.isArray(film[k])?film[k]:[]).map(stripSceneQualifiers).filter(v=>{
+   const key=norm(v);if(!key||seen.has(key))return false;seen.add(key);return true;
+  });
+ }
 }
 const out={v:1,updatedAt:new Date().toISOString(),sources:{festivals:fest.updatedAt||null,releases:releases.updatedAt||null,homeVideo:home.updatedAt||null},total:records.length,films:records};
 fs.mkdirSync("data",{recursive:true});fs.writeFileSync("data/film-metadata.json",JSON.stringify(out));
