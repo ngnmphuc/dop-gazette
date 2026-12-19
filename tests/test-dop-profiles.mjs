@@ -14,9 +14,9 @@ import { fileURLToPath } from "node:url";
 import * as P from "../scripts/lib/dop-profile.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-ok(P.NATIVE_WIKIS.includes("zh") && P.NATIVE_WIKIS.includes("ja") && P.NATIVE_WIKIS.includes("ko") && P.NATIVE_WIKIS.includes("pt") && P.NATIVE_WIKIS.includes("ru") && P.NATIVE_WIKIS.includes("th") && P.NATIVE_WIKIS.length >= 20, "native-language award sources cover major Asian, European and other Wikipedia editions");
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };
+ok(P.NATIVE_WIKIS.includes("zh") && P.NATIVE_WIKIS.includes("ja") && P.NATIVE_WIKIS.includes("ko") && P.NATIVE_WIKIS.includes("pt") && P.NATIVE_WIKIS.includes("ru") && P.NATIVE_WIKIS.includes("th") && P.NATIVE_WIKIS.length >= 20, "native-language award sources cover major Asian, European and other Wikipedia editions");
 
 // ---------- helpers ----------
 ok(P.awardFromLabel("Academy Award for Best Cinematography") === "Academy Awards – Best Cinematography", "Wikidata label → Academy Awards");
