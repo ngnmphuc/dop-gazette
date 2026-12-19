@@ -14,7 +14,7 @@ const read = (p, fallback) => { try { return JSON.parse(fs.readFileSync(p, "utf8
 const clean = (s) => String(s || "").replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'").replace(/&#x([\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/\s+/g, " ").trim();
 
 function sectionHtml(html, key) {
-  const marker = new RegExp('data-testid=["\\']sub-section-' + key + '["\\']', "i").exec(html);
+  const marker = new RegExp(`data-testid=["']sub-section-${key}["']`, "i").exec(html);
   if (!marker) return "";
   const start = Math.max(0, html.lastIndexOf("<", marker.index));
   const next = /data-testid=["']sub-section-[^"']+["']/ig;
