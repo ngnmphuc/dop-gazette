@@ -1,6 +1,6 @@
 // Regression coverage for Cinemateca technical Camera field and scene-scope notes.
 import assert from "node:assert/strict";
-import { parseCameraEntries, parseCinematecaTechnicalFields, splitCameraLens, stripSceneQualifiers } from "../scripts/enrich-camera-lens.mjs";
+import { parseCameraEntries, parseCinematecaTechnicalFields, pageIdentityMatches, splitCameraLens, stripSceneQualifiers } from "../scripts/enrich-camera-lens.mjs";
 
 const html = `<section data-testid="sub-section-camera">
 <ul>
@@ -77,6 +77,8 @@ const cinematecaPage = `<!doctype html><html><body>
 <h3>Negative</h3><p>16 mm, 35 mm, 65 mm</p>
 <h3>Aspect Ratio</h3><p>1.43 : 1 (IMAX 70mm)</p>
 <h3>Filming Locations</h3><p>Budapest</p></body></html>`;
+assert.equal(pageIdentityMatches(cinematecaPage, { t: "Dune: Part Three", y: 2027 }), true, "Cinemateca release year differences do not reject an exact title match");
+assert.equal(pageIdentityMatches(cinematecaPage, { t: "Dune: Part Two", y: 2027 }), false, "a different film title is rejected");
 assert.equal(parseCameraEntries(cinematecaPage).length, 3, "Cinemateca Technical → Cameras flattened pairings are split into individual cameras");
 assert.deepEqual(parseCinematecaTechnicalFields(cinematecaPage), {
   negative: ["16 mm", "35 mm", "65 mm"],
