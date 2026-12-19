@@ -41,50 +41,61 @@ export async function enrichFilmRecords(records = [], fetchJSON, {
   for (const item of out) {
     const title = String(item.title || "").trim();
     if (!title) continue;
-    const k = norm(item.key || title);
-    const old = cache[k] || {};
-    const meta = { ...(old.meta || {}) };
-    const complete = !!(meta.img && (meta.dir?.length || meta.dir) && (meta.g?.length || meta.g) && meta.imdb);
+    const year = Number(item.year) || 0;
+    const legacyKey = norm(item.key || title);
+    const k = legacyKey + "|" + year;
+    const old = cache[k] || (!year ? cache[legacyKey] : null) || {};
+    // Existing, independently sourced fields win over external fallbacks; never erase them.
+    const meta = { ...(old.meta || {}), ...(item.meta || {}) };
+    const complete = !!(meta.img && (meta.dir?.length || meta.dir) && (meta.g?.length || meta.g) && (meta.imdb || meta.im));
     const age = Date.now() - Date.parse(old.at || 0);
     if (old.at && age < (complete ? 30 : 0.25) * 864e5) {
-      item.meta = { ...item.meta, ...meta };
+      item.meta = { ...meta };
       continue;
     }
-    if (lookups >= maxLookups) { item.meta = { ...item.meta, ...meta }; continue; }
+    if (lookups >= maxLookups) { item.meta = { ...meta }; continue; }
     lookups++;
-    let imdb = meta.imdb || "";
+    let imdb = meta.imdb || meta.im || "";
+    let tmdbId = meta.tmdbId || 0;
+    const base = "https://api.themoviedb.org/3";
+    const auth = tmdbKey ? "&api_key=" + encodeURIComponent(tmdbKey) : "";
+    const headers = tmdbToken ? { Authorization: "Bearer " + tmdbToken } : {};
     try {
-      if (tmdbKey || tmdbToken) {
-        const base = "https://api.themoviedb.org/3";
-        const auth = tmdbKey ? "&api_key=" + encodeURIComponent(tmdbKey) : "";
-        const headers = tmdbToken ? { Authorization: "Bearer " + tmdbToken } : {};
-        const sr = await fetchJSON(base + "/search/movie?query=" + encodeURIComponent(title) + auth, headers);
+      if ((tmdbKey || tmdbToken) && imdb) {
+        const found = await fetchJSON(base + "/find/" + encodeURIComponent(imdb) + "?external_source=imdb_id" + auth, headers);
+        const hit = found?.movie_results?.find((x) => !year || !x.release_date || Math.abs(Number(x.release_date.slice(0, 4)) - year) <= 1);
+        if (hit?.id) tmdbId = hit.id;
+      }
+      if ((tmdbKey || tmdbToken) && !tmdbId) {
+        const sr = await fetchJSON(base + "/search/movie?query=" + encodeURIComponent(title) + (year ? "&year=" + year : "") + auth, headers);
         const list = Array.isArray(sr?.results) ? sr.results : [];
         const exact = list.filter((x) => norm(x.title) === norm(title) || norm(x.original_title) === norm(title));
-        const hit = item.year
-          ? exact.sort((a, b) => Math.abs(Number((a.release_date || "").slice(0, 4)) - item.year) - Math.abs(Number((b.release_date || "").slice(0, 4)) - item.year))[0]
-          : exact.length === 1 ? exact[0] : null; // without a verified year, never guess between remakes
-        if (hit?.id && (!item.year || !hit.release_date || Math.abs(Number(hit.release_date.slice(0, 4)) - item.year) <= 1)) {
-          const d = await fetchJSON(base + "/movie/" + hit.id + "?append_to_response=credits,external_ids" + auth, headers);
-          if (d?.id) {
-            meta.tmdbId = d.id;
-            imdb = d.imdb_id || d.external_ids?.imdb_id || imdb;
-            if (!meta.img && d.poster_path) meta.img = "https://image.tmdb.org/t/p/w500" + d.poster_path;
-            const crew = d.credits?.crew || [];
-            const dirs = [...new Set(crew.filter((x) => x.job === "Director").map((x) => x.name).filter(Boolean))];
-            const dops = [...new Set(crew.filter((x) => /director of photography|cinematography/i.test(x.job || "")).map((x) => x.name).filter(Boolean))];
-            if (!meta.dir?.length && dirs.length) meta.dir = dirs;
-            if (!meta.dop?.length && dops.length) meta.dop = dops;
-            if (!meta.g?.length && d.genres?.length) meta.g = d.genres.map((x) => x.name).filter(Boolean);
-          }
+        const hit = year
+          ? exact.filter((x) => !x.release_date || Math.abs(Number(x.release_date.slice(0, 4)) - year) <= 1)
+              .sort((a, b) => Math.abs(Number((a.release_date || "").slice(0, 4)) - year) - Math.abs(Number((b.release_date || "").slice(0, 4)) - year))[0]
+          : exact.length === 1 ? exact[0] : null;
+        if (hit?.id) tmdbId = hit.id;
+      }
+      if ((tmdbKey || tmdbToken) && tmdbId) {
+        const d = await fetchJSON(base + "/movie/" + tmdbId + "?append_to_response=credits,external_ids" + auth, headers);
+        if (d?.id) {
+          meta.tmdbId = d.id;
+          imdb = d.imdb_id || d.external_ids?.imdb_id || imdb;
+          if (!meta.img && d.poster_path) meta.img = "https://image.tmdb.org/t/p/w500" + d.poster_path;
+          const crew = d.credits?.crew || [];
+          const dirs = [...new Set(crew.filter((x) => x.job === "Director").map((x) => x.name).filter(Boolean))];
+          const dops = [...new Set(crew.filter((x) => /director of photography|cinematography/i.test(x.job || "")).map((x) => x.name).filter(Boolean))];
+          if (!meta.dir?.length && dirs.length) meta.dir = dirs;
+          if (!meta.dop?.length && dops.length) meta.dop = dops;
+          if (!meta.g?.length && d.genres?.length) meta.g = d.genres.map((x) => x.name).filter(Boolean);
         }
       }
     } catch {}
     try {
       if (omdbKey) {
-        const q = imdb ? "i=" + encodeURIComponent(imdb) : "t=" + encodeURIComponent(title);
+        const q = imdb ? "i=" + encodeURIComponent(imdb) : "t=" + encodeURIComponent(title) + (year ? "&y=" + year : "");
         const om = await fetchJSON("https://www.omdbapi.com/?" + q + "&apikey=" + encodeURIComponent(omdbKey));
-        if (om?.Response === "True") {
+        if (om?.Response === "True" && (!year || !om.Year || Math.abs(Number(String(om.Year).slice(0, 4)) - year) <= 1)) {
           imdb = om.imdbID || imdb;
           if (!meta.img && om.Poster && om.Poster !== "N/A" && /^https?:\/\//i.test(om.Poster)) meta.img = om.Poster;
           if (!meta.ir && om.imdbRating && om.imdbRating !== "N/A") meta.ir = Number(om.imdbRating);
@@ -98,7 +109,7 @@ export async function enrichFilmRecords(records = [], fetchJSON, {
     } catch {}
     if (imdb) meta.imdb = imdb;
     cache[k] = { at: today, meta };
-    item.meta = { ...item.meta, ...meta };
+    item.meta = { ...meta };
   }
   return out;
 }
