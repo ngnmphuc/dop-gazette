@@ -53,10 +53,16 @@ function mergeFilmRecords(films, normalize) {
     });
     var events = existing.ev || (existing.ev = []);
     (film.ev || []).forEach(function (event) {
-      var found = events.filter(function (x) { return x.e === event.e; })[0];
+      var eventKey = function (x) { return String(x && x.e && x.e.id || "") + "|" + String(x && x.e && x.e.year || ""); };
+      var found = events.filter(function (x) { return eventKey(x) === eventKey(event); })[0];
       if (!found) { events.push(event); return; }
+      found.won = found.won || [];
       (event.won || []).forEach(function (win) { if (found.won.indexOf(win) < 0) found.won.push(win); });
-      found.nom = Math.max(found.nom || 0, event.nom || 0);
+      found.nomKeys = found.nomKeys || [];
+      (event.nomKeys || []).forEach(function (key) { if (found.nomKeys.indexOf(key) < 0) found.nomKeys.push(key); });
+      found.winKeys = found.winKeys || [];
+      (event.winKeys || []).forEach(function (key) { if (found.winKeys.indexOf(key) < 0) found.winKeys.push(key); });
+      found.nom = found.nomKeys.length || Math.max(found.nom || 0, event.nom || 0);
     });
   });
   return out;
