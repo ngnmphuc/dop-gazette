@@ -68,7 +68,7 @@ jobs:
             const u = new URL("https://api.themoviedb.org/3/movie/550/external_ids");
             if (key && !token) u.searchParams.set("api_key", key);
             const r = await fetch(u, { headers: token ? { Authorization: "Bearer " + token } : {}, signal: AbortSignal.timeout(15000) });
-            console.log("TMDB API status:", r.status);
+            console.log("TMDB API status:", r.status);\n          if (!r.ok) { const e = await r.json().catch(() => ({})); console.log("TMDB error code:", e.status_code ?? "unknown"); console.log("TMDB error message:", String(e.status_message || "unavailable").slice(0, 180)); }
             if (r.ok) {
               const j = await r.json();
               console.log("TMDB external IMDb ID present:", Boolean(j.imdb_id));
