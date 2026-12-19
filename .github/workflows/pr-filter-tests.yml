@@ -26,6 +26,37 @@ jobs:
         run: node tests/check-js.mjs
       - name: Shared cinematography and Film News classifier
         run: node tests/test-classify.mjs
+      - name: Live IMDb technical-page diagnostic (one request; no data is saved)
+        run: |
+          node --input-type=module <<'NODE'
+          const url = "https://www.imdb.com/title/tt33764258/technical/";
+          const response = await fetch(url, {
+            headers: {
+              "User-Agent": "Mozilla/5.0 (compatible; DoPGazette/1.0; +https://github.com/ngnmphuc/dop-gazette)",
+              "Accept": "text/html,application/xhtml+xml",
+              "Accept-Language": "en-US,en;q=0.8"
+            },
+            signal: AbortSignal.timeout(20000)
+          });
+          const html = await response.text();
+          console.log("IMDb probe:", JSON.stringify({
+            requestedUrl: url,
+            finalUrl: response.url,
+            status: response.status,
+            contentType: response.headers.get("content-type"),
+            bytes: Buffer.byteLength(html),
+            title: html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)?.[1]?.replace(/<[^>]+>/g, " ").trim().slice(0, 180) || null,
+            cameraSection: /data-testid=["']sub-section-camera["']/i.test(html),
+            anySubSection: /data-testid=["']sub-section-/i.test(html),
+            technicalText: /technical specifications|technical specs/i.test(html),
+            robotChallenge: /robot check|captcha|verify you are human|automated requests/i.test(html),
+            cameraContext: (() => {
+              const i = html.search(/sub-section-camera|technical specifications|robot check|captcha/i);
+              return i < 0 ? html.slice(0, 500) : html.slice(Math.max(0, i - 180), i + 900);
+            })()
+          }, null, 2));
+          if (!response.ok) process.exitCode = 1;
+          NODE
       - name: IMDb camera/lens parser and shared film metadata
         run: node tests/test-camera-lens.mjs && node tests/test-film-metadata-index.mjs
       - name: DoP profiles pipeline (IMDb datasets, Wikidata, Wikipedia, TMDB stand-ins)
