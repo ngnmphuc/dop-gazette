@@ -134,14 +134,27 @@ function filmInfoIndex(all){
   });
   FILM_INFO_INDEX=ix;return ix;
 }
+var SHARED_FILM_INDEX={source:null,imdb:Object.create(null),qid:Object.create(null),page:Object.create(null),titleYear:Object.create(null),title:Object.create(null)};
+function sharedFilmInfo(f){
+  var data=D.filmMeta&&D.filmMeta.films||[],ix=SHARED_FILM_INDEX;
+  if(ix.source!==data){ix={source:data,imdb:Object.create(null),qid:Object.create(null),page:Object.create(null),titleYear:Object.create(null),title:Object.create(null)};
+    data.forEach(function(x){var im=String(x.im||x.imdb||""),q=String(x.qid||""),p=norm(String(x.page||x.wp||"").replace(/_/g," ")),t=norm(x.t||x.title||""),y=Number(x.y||x.year||0),ty=t+"|"+y;
+      if(im&&!ix.imdb[im])ix.imdb[im]=x;if(q&&!ix.qid[q])ix.qid[q]=x;if(p&&!ix.page[p])ix.page[p]=x;
+      if(t&&y&&!ix.titleYear[ty])ix.titleYear[ty]=x;
+      if(t){if(!ix.title[t])ix.title[t]=x;else if(ix.title[t]!==x)ix.title[t]=false;}
+    });SHARED_FILM_INDEX=ix;
+  }
+  var im=String(f&& (f.im||f.imdb)||""),q=String(f&&f.qid||""),p=norm(String(f&&(f.page||f.wp)||"").replace(/_/g," ")),t=norm(f&&f.t||""),y=Number(f&&(f.year||f.y)||0);
+  return (im&&ix.imdb[im])||(q&&ix.qid[q])||(p&&ix.page[p])||(t&&y&&ix.titleYear[t+"|"+y])||(t&&ix.title[t]&&ix.title[t]!==false?ix.title[t]:null)||null;
+}
 function filmInfoFor(f){
-  var all=D.fest&&D.fest.filmInfo||{},ix=filmInfoIndex(all),wp=f&&f.wp||"",exact=all[wp]||{},qid=f&&f.qid||exact.qid||"",page=norm(String(f&&f.page||exact.page||wp||"").replace(/_/g," ")),title=norm(f&&f.t||"");
+  var all=D.fest&&D.fest.filmInfo||{},ix=filmInfoIndex(all),shared=sharedFilmInfo(f)||{},wp=f&&f.wp||"",exact=all[wp]||{},qid=f&&f.qid||exact.qid||"",page=norm(String(f&&f.page||exact.page||wp||"").replace(/_/g," ")),title=norm(f&&f.t||"");
   var fallback=(qid&&ix.qid[qid])||(page&&ix.page[page])||null;
   // Title-only fallback is allowed only when it resolves to one record; same-title films stay separate.
   if(!fallback&&title&&ix.title[title])fallback=ix.title[title];
-  var out=Object.assign({},fallback||{},exact,f||{});
-  ["dir","dop","g","kit","kitW","kitP","rels"].forEach(function(k){if((!Array.isArray(out[k])||!out[k].length)&&fallback&&fallback[k])out[k]=fallback[k]});
-  ["img","qid","page","ir","iv","rt","rtid","bud","gro","ar","rel","th","pvod","svod","on","wts","yt"].forEach(function(k){if(!out[k]&&fallback&&fallback[k])out[k]=fallback[k]});
+  var out=Object.assign({},shared,fallback||{},exact,f||{});
+  ["dir","dop","g","kit","kitW","kitP","rels"].forEach(function(k){if((!Array.isArray(out[k])||!out[k].length)&&fallback&&fallback[k])out[k]=fallback[k];if((!Array.isArray(out[k])||!out[k].length)&&shared&&shared[k])out[k]=shared[k]});
+  ["img","qid","page","ir","iv","rt","rtid","bud","gro","ar","rel","th","pvod","svod","on","wts","yt","im"].forEach(function(k){if(!out[k]&&fallback&&fallback[k])out[k]=fallback[k];if(!out[k]&&shared&&shared[k])out[k]=shared[k]});
   // Announcement records historically use "imdb"; the shared filmInfo schema uses "im".
   if(!out.im&&out.imdb)out.im=out.imdb;
   return out;
