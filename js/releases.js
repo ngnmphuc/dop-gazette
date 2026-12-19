@@ -2,8 +2,7 @@
    US streaming dates (When To Stream: subscription streaming with its service, or digital rental/purchase) and US
    Blu-ray / 4K dates (Blu-ray.com's release calendar), from data/releases.json (scripts/releases.mjs, every 12
    hours). Films of the festival line-ups and awards are marked and can be listed alone. */
-import { $, D, G, dm, esc, festFilms, getJSON, loadFilmMeta, norm, safeUrl, slug, when } from "./state.js";
-import { filmInfoFor } from "./festivals.js";
+import { $, D, G, dm, esc, festFilms, getJSON, loadFilmMeta, filmMetadataFor, norm, safeUrl, slug, when } from "./state.js";
 
 var REL={data:null,err:false,loading:false};
 var MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
@@ -35,7 +34,7 @@ function wlDops(x,wi){return dopsOf(x).map(function(n){return wi[norm(n)]}).filt
 // Only in the Watchlist DoPs tab (wi given): the tracked cinematographers of the film, nothing else
 function dopHTML(x,wi){
   if(!wi)return"";
-  var meta=filmInfoFor(x),source=Object.assign({},x,{dop:(x.dop||[]).concat(meta.dop||[])}),seen={},ws=wlDops(source,wi).filter(function(w){if(seen[w.s])return false;seen[w.s]=1;return true});
+  var meta=filmMetadataFor(x)||{},source=Object.assign({},x,{dop:(x.dop||[]).concat(meta.dop||[])}),seen={},ws=wlDops(source,wi).filter(function(w){if(seen[w.s])return false;seen[w.s]=1;return true});
   return ws.length?'<span class="rl-dop">DoP '+ws.map(function(w){return'<a class="rl-w" href="#dop-'+esc(w.s)+'">'+esc(w.n)+"</a>"}).join(", ")+"</span>":"";
 }
 function sourceHTML(x){
