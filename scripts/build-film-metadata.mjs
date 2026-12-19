@@ -34,7 +34,16 @@ for(const x of [...(releases.thr||[]),...(releases.vod||[]),...(releases.disc||[
 for(const f of home.films||[])add({...f,dop:(f.dop||[]).map(x=>typeof x==="string"?x:x&&x.n).filter(Boolean),im:f.imdb,ir:f.sig?.imdbRating,iv:f.sig?.imdbVotes,rt:f.sig?.rt,mc:f.sig?.mc,gro:f.sig?.gro});
 for(const[k,v]of Object.entries(home.cache||{})){const m=/^(.*)\|(\d{4})$/.exec(k);if(m)add({...v,t:m[1],y:+m[2],im:v.imdb,ir:v.imdbRating,iv:v.imdbVotes,gro:v.boxOffice})}
 // Attach source-tracked technical specifications by IMDb identity only; never match by title alone.
-for(const [imdb,entry] of Object.entries({...cameraLens.items,...(curatedCameraLens.items||{})})){
+const cameraLensItems={...(cameraLens.items||{})};
+for(const [imdb,curated] of Object.entries(curatedCameraLens.items||{})){
+ const previous=cameraLensItems[imdb]||{};
+ const merge=(a,b)=>[...new Map([...(a||[]),...(b||[])].filter(Boolean).map(v=>[norm(v),v])).values()];
+ cameraLensItems[imdb]={...previous,...curated,
+  camera:merge(previous.camera,curated.camera),lens:merge(previous.lens,curated.lens),
+  sources:[...new Map([...(previous.sources||[]),...(curated.sources||[])].filter(x=>x?.url).map(x=>[x.url,x])).values()],
+  source:curated.source||previous.source};
+}
+for(const [imdb,entry] of Object.entries(cameraLensItems)){
  const x=byImdb.get(imdb);if(!x||entry?.status!=="found")continue;
  for(const k of ["camera","lens"]){const vals=Array.isArray(entry[k])?entry[k]:[];if(!Array.isArray(x[k]))x[k]=[];for(const v of vals)if(v&&!x[k].some(z=>norm(z)===norm(v)))x[k].push(v)}
  x.kitSource=entry.source||"IMDb Technical Specifications (community-contributed)";
