@@ -65,23 +65,31 @@ jobs:
           const token = process.env.TMDB_TOKEN || "";
           console.log("TMDB credential configured:", Boolean(key || token));
           if (key || token) {
-            const u = new URL("https://api.themoviedb.org/3/movie/550/external_ids");
-            if (key && !token) u.searchParams.set("api_key", key);
-            const r = await fetch(u, { headers: token ? { Authorization: "Bearer " + token } : {}, signal: AbortSignal.timeout(15000) });
-            console.log("TMDB API status:", r.status);\n          if (!r.ok) { const e = await r.json().catch(() => ({})); console.log("TMDB error code:", e.status_code ?? "unknown"); console.log("TMDB error message:", String(e.status_message || "unavailable").slice(0, 180)); }
-            if (r.ok) {
-              const j = await r.json();
-              console.log("TMDB external IMDb ID present:", Boolean(j.imdb_id));
-              if (j.imdb_id) {
-                const ir = await fetch("https://www.imdb.com/title/" + j.imdb_id + "/technical/", {
-                  headers: { "User-Agent": "Mozilla/5.0 (compatible; DoPGazette/1.0; +https://github.com/ngnmphuc/dop-gazette)", "Accept": "text/html,application/xhtml+xml", "Accept-Language": "en-US,en;q=0.8" },
-                  signal: AbortSignal.timeout(15000)
-                });
-                const html = await ir.text();
-                console.log("IMDb technical status:", ir.status);
-                console.log("IMDb response bytes:", Buffer.byteLength(html));
-                console.log("IMDb technical markers present:", /technical specifications|technical specs|data-testid=["']sub-section-camera["']/i.test(html));
-                console.log("IMDb AWS WAF markers present:", /awsWafCookieDomainList|gokuProps|captcha|challenge/i.test(html));
+            const variants = [];
+            if (key) variants.push({ label: "TMDB_API_KEY as v3 query parameter", url: (() => { const u = new URL("https://api.themoviedb.org/3/movie/550/external_ids"); u.searchParams.set("api_key", key); return u; })(), headers: {} });
+            if (token) variants.push({ label: "TMDB_TOKEN as Bearer", url: new URL("https://api.themoviedb.org/3/movie/550/external_ids"), headers: { Authorization: "Bearer " + token } });
+            if (key && !token) variants.push({ label: "TMDB_API_KEY as Bearer (credential-type check only)", url: new URL("https://api.themoviedb.org/3/movie/550/external_ids"), headers: { Authorization: "Bearer " + key } });
+            for (const v of variants) {
+              const r = await fetch(v.url, { headers: v.headers, signal: AbortSignal.timeout(15000) });
+              console.log(v.label + " status:", r.status);
+              if (r.ok) {
+                const j = await r.json();
+                console.log("TMDB external IMDb ID present:", Boolean(j.imdb_id));
+                if (j.imdb_id) {
+                  const ir = await fetch("https://www.imdb.com/title/" + j.imdb_id + "/technical/", {
+                    headers: { "User-Agent": "Mozilla/5.0 (compatible; DoPGazette/1.0; +https://github.com/ngnmphuc/dop-gazette)", "Accept": "text/html,application/xhtml+xml", "Accept-Language": "en-US,en;q=0.8" },
+                    signal: AbortSignal.timeout(15000)
+                  });
+                  const html = await ir.text();
+                  console.log("IMDb technical status:", ir.status);
+                  console.log("IMDb response bytes:", Buffer.byteLength(html));
+                  console.log("IMDb technical markers present:", /technical specifications|technical specs|data-testid=["']sub-section-camera["']/i.test(html));
+                  console.log("IMDb AWS WAF markers present:", /awsWafCookieDomainList|gokuProps|captcha|challenge/i.test(html));
+                }
+              } else {
+                const e = await r.json().catch(() => ({}));
+                console.log("TMDB error code:", e.status_code ?? "unknown");
+                console.log("TMDB error message:", String(e.status_message || "unavailable").slice(0, 180));
               }
             }
           } else {
