@@ -3,7 +3,8 @@
    to have a clean HD+ torrent release (Leak before PVOD / verified-exclusive SVOD / early theatrical, or post-release);
    EN/VI subtitle badges appear on the card only when confirmed, while the 7 subtitle search links stay available
    for manual lookup. ?admin=1 toggles unverified pending candidates. */
-import { $, G, dm, esc, getJSON, safeUrl, when } from "./state.js";
+import { $, G, dm, esc, getJSON, loadFilmMeta, safeUrl, when } from "./state.js";
+import { filmInfoFor } from "./festivals.js";
 import { HOME_VIDEO_CONFIG, TORRENT_LINKS, SUBTITLE_LINKS, fillLink } from "./homevideoconfig.js";
 
 var HV={data:null,err:false,loading:false,wait:[]};
@@ -48,6 +49,7 @@ function isLeak(f,today){
   return false;
 }
 function loadHV(done){
+  loadFilmMeta();
   if(done)HV.wait.push(done);
   if(HV.data||HV.loading){if(HV.data)flush();return}
   HV.loading=true;HV.err=false;
@@ -121,6 +123,7 @@ function badgeHtml(f){
 }
 function links(L,f){return L.map(function(t){var l=fillLink(t,f);return l?'<a href="'+esc(l.href)+'" target="_blank" rel="noopener noreferrer">'+esc(l.label)+" ↗</a>":""}).join("")}
 function card(f,today,d){
+  var shared=filmInfoFor({t:f.t,y:f.y,im:f.imdb}),f=Object.assign({},f,{img:f.img||shared.img||"",dir:(f.dir&&f.dir.length?f.dir:shared.dir)||[],dop:(f.dop&&f.dop.length?f.dop:(shared.dop||[]).map(function(n){return{n:n,s:""}})),sig:Object.assign({},f.sig||{},{imdbRating:(f.sig&&f.sig.imdbRating)||shared.ir,rt:(f.sig&&f.sig.rt)||Number(String(shared.rt||"").replace(/[^0-9.]/g,"")),mc:(f.sig&&f.sig.mc)||shared.mc,gro:(f.sig&&f.sig.gro)||Number(String(shared.gro||"").replace(/[^0-9.]/g,""))})});
   var img=safeUrl(f.img||""),sig=fmtSig(f.sig);
   return'<li class="hv-card" data-k="'+esc(f.k)+'">'
     +(img?'<img class="hv-cv" src="'+esc(img)+'" alt="" loading="lazy" decoding="async" width="96" height="144" referrerpolicy="no-referrer" data-jk="1">':'<div class="hv-cv hv-jk" aria-hidden="true">'+esc(f.t)+"</div>")
