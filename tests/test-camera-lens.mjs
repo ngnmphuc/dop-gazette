@@ -1,4 +1,4 @@
-// Regression coverage for Cinemateca's IMDb-sourced Camera field and scene-scope notes.
+// Regression coverage for Cinemateca technical Camera field and scene-scope notes.
 import assert from "node:assert/strict";
 import { parseCameraEntries, parseCinematecaTechnicalFields, splitCameraLens, stripSceneQualifiers } from "../scripts/enrich-camera-lens.mjs";
 
