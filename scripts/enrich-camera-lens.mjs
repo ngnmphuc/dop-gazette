@@ -51,30 +51,34 @@ export function parseCameraEntries(html) {
   return values.filter((v) => !/^(camera|lens)$/i.test(v));
 }
 
+export function stripSceneQualifiers(value) {
+  // IMDb appends scope notes such as "(some scenes)" or "(Arrakis scenes)".
+  // They describe where equipment was used, not the camera or lens model.
+  // Keep other parentheticals because they may be genuine model/format details.
+  return String(value || "")
+    .replace(/\\s*\\(([^()]*)\\)/g, (note, detail) => /\\bscenes?\\b/i.test(detail) ? "" : note)
+    .replace(/\\s+/g, " ")
+    .trim();
+}
+
 export function splitCameraLens(entries = []) {
   const camera = [], lens = [];
   const add = (list, value) => {
-    const cleanValue = String(value || "").replace(/\\s+/g, " ").trim();
-    if (cleanValue && !list.includes(cleanValue)) list.push(cleanValue);
-  };
-  const addLens = (value) => {
-    const base = value.replace(/\\s*\\([^()]*\\)$/, "").trim().toLowerCase();
-    const existing = lens.findIndex((item) => item.replace(/\\s*\\([^()]*\\)$/, "").trim().toLowerCase() === base);
-    if (existing < 0) lens.push(value);
-    else if (/\\s*\\([^()]*\\)$/.test(lens[existing]) && !/\\s*\\([^()]*\\)$/.test(value)) lens[existing] = value;
+    const cleaned = stripSceneQualifiers(value).replace(/\\s+/g, " ").trim();
+    if (cleaned && !list.some((item) => item.toLowerCase() === cleaned.toLowerCase())) list.push(cleaned);
   };
   for (const entry of entries) {
-    // IMDb often puts several camera/lens pairings into one field, separated by middle dots.
-    // Each pairing starts with a camera body, followed by one or more lenses.
+    // IMDb combines each camera/lens pairing in the Camera field:
+    // camera body, lens list · next camera body, next lens list.
+    // The middle dot is the pairing boundary; commas inside a pairing
+    // separate the camera body from one or more lens names.
     const groups = String(entry || "").split(/\\s*[·•]\\s*/).map((x) => x.trim()).filter(Boolean);
     for (const group of groups) {
-      const scope = [...group.matchAll(/\\(([^()]*)\\)/g)].map((m) => m[1].trim()).filter(Boolean);
-      const suffix = scope.length ? " (" + scope.join("; ") + ")" : "";
-      const withoutScope = group.replace(/\\s*\\([^()]*\\)/g, "").trim();
-      const comma = withoutScope.indexOf(",");
-      const body = (comma >= 0 ? withoutScope.slice(0, comma) : withoutScope).trim();
-      const lensText = comma >= 0 ? withoutScope.slice(comma + 1).trim() : "";
-      if (body) add(camera, body + suffix);
+      const withoutSceneNotes = stripSceneQualifiers(group);
+      const comma = withoutSceneNotes.indexOf(",");
+      const body = (comma >= 0 ? withoutSceneNotes.slice(0, comma) : withoutSceneNotes).trim();
+      const lensText = comma >= 0 ? withoutSceneNotes.slice(comma + 1).trim() : "";
+      if (body) add(camera, body);
       if (!lensText) continue;
       const normalizedLensText = lensText.replace(/\\s+Lenses?\\.?$/i, "").trim();
       const lensNames = normalizedLensText
@@ -85,9 +89,9 @@ export function splitCameraLens(entries = []) {
       for (const name of lensNames) {
         if (/^(Panavision|Zeiss|Cooke|Angenieux|Angénieux|Canon|Fujinon|Hasselblad)\\b/i.test(name)) {
           lensBrand = name.match(/^(Panavision|Zeiss|Cooke|Angenieux|Angénieux|Canon|Fujinon|Hasselblad)\\b/i)?.[0] || "";
-          addLens(name + suffix);
+          add(lens, name);
         } else {
-          addLens((lensBrand ? lensBrand + " " : "") + name + suffix);
+          add(lens, (lensBrand ? lensBrand + " " : "") + name);
         }
       }
     }
