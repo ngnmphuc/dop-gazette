@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // [gather] Build one canonical film metadata index shared by Trending Films, Festivals & Awards,
 // Releases and Home Video. This consolidates data already gathered by the existing pipelines;
-// it does not perform duplicate API lookups.
+// it does not perform duplicate API lookups. [gather]
 import fs from "node:fs";
 const read=(p,d)=>{try{return JSON.parse(fs.readFileSync(p,"utf8"))}catch{return d}};
 const fest=read("data/festivals.json",{filmInfo:{},festivals:[],announced:[]});
