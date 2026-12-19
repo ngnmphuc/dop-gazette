@@ -84,12 +84,19 @@ function aggregateAwardTotals(events) {
 }
 function parseMoney(value) {
   var s = String(value == null ? "" : value).trim();
-  if (!s || /^(?:tba|n\/a|unknown)$/i.test(s)) return null;
-  var currency = /HK\$|HKD/i.test(s) ? "HKD" :
+  if (!s || /^(?:tba|n\/a|unknown)$/i.test(s) || /\d\s*(?:–|—|-|to)\s*\d/i.test(s)) return null;
+  var currency = /NT\$|TWD/i.test(s) ? "TWD" :
+    /HK\$|HKD/i.test(s) ? "HKD" :
     /C\$|CAD/i.test(s) ? "CAD" :
     /A\$|AUD/i.test(s) ? "AUD" :
     /NZ\$|NZD/i.test(s) ? "NZD" :
     /US\$|USD/i.test(s) ? "USD" :
+    /CN¥|RMB|CNY/i.test(s) ? "CNY" :
+    /₩|KRW/i.test(s) ? "KRW" :
+    /R\$|BRL/i.test(s) ? "BRL" :
+    /CHF/i.test(s) ? "CHF" :
+    /zł|PLN/i.test(s) ? "PLN" :
+    /₽|RUB/i.test(s) ? "RUB" :
     /£|GBP/i.test(s) ? "GBP" :
     /€|EUR/i.test(s) ? "EUR" :
     /₹|INR/i.test(s) ? "INR" :
@@ -104,7 +111,7 @@ function parseMoney(value) {
 }
 function assessBoxOffice(budget, gross) {
   var b = parseMoney(budget), g = parseMoney(gross);
-  if (!b || !g || (b.currency && g.currency && b.currency !== g.currency)) return null;
+  if (!b || !g || b.currency !== g.currency) return null;
   var ratio = g.amount / b.amount;
   if (!Number.isFinite(ratio) || ratio <= 0) return null;
   var status, label;
