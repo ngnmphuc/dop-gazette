@@ -389,7 +389,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   const pressFilms = pressPages.filter((x) => (pressClaims[x.qid]?.P31 || []).some((c) => FILM_TYPES.has(c.mainsnak?.datavalue?.value?.id)))
     .map((x) => ({ t: x.headline, wp: x.title, outlets: x.outlets }));
   const titles = [...new Set(editions.flatMap((e) => e.films.map((f) => f.wp).concat((e.cats || []).flatMap((c) => c.n.map((x) => x.wp)))).filter(Boolean).concat(pressFilms.map((x) => x.wp)))];
-  // Enrich all films shown in line-ups and award categories. Identity keys include a
+  // [gather] Enrich all films shown in line-ups and award categories. Identity keys include a
   // real release year when available; ceremony year is never treated as film year.
   cache.externalFilms ||= {};
   const externalInputs = new Map();
