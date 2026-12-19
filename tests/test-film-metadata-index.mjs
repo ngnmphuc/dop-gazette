@@ -12,7 +12,7 @@ put("festivals.json",{updatedAt:"2026-12-19",filmInfo:{
 },festivals:[{year:2026,films:[{t:"Fatherland",wp:"Fatherland (2026 film)",dop:["Łukasz Żal"]}]}]});
 put("releases.json",{updatedAt:"2026-12-19",vod:[{t:"Fatherland",y:2026,imdb:"tt37304295",pvod:"2026-12-25"}],disc:[],thr:[]});
 put("home-video.json",{updatedAt:"2026-12-19",films:[{t:"Fatherland",y:2026,imdb:"tt37304295",sig:{imdbRating:7.4,rt:93}}],cache:{}});
-put("camera-lens.json",{items:{"tt37304295":{status:"found",url:"https://www.imdb.com/title/tt37304295/technical/",checkedAt:"2026-12-19",cameraEntries:["ARRICAM LT, Zeiss Master Prime"],camera:["ARRICAM LT (some scenes)"],lens:["Zeiss Master Prime (some scenes)","Cooke S4/i (T1.3)"],negative:["35 mm","Digital"],aspectRatio:["1.66 : 1 (negative ratio)","1.85 : 1 (intended ratio)"]}}});
+put("camera-lens.json",{items:{"tt37304295":{status:"found",url:"https://cinemateca.co/movie/fatherland-2026",checkedAt:"2026-12-19",cameraEntries:["ARRICAM LT, Zeiss Master Prime"],camera:["ARRICAM LT (some scenes)"],lens:["Zeiss Master Prime (some scenes)","Cooke S4/i (T1.3)"],negative:["35 mm","Digital"],aspectRatio:["1.66 : 1 (negative ratio)","1.85 : 1 (intended ratio)"]}}});
 const script=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"../scripts/build-film-metadata.mjs");
 const run=spawnSync(process.execPath,[script],{cwd:root,encoding:"utf8"});
 assert.equal(run.status,0,run.stderr||run.stdout);
@@ -25,7 +25,7 @@ assert.deepEqual(film.dop,["Łukasz Żal"]);
 assert.equal(film.pvod,"2026-12-25");
 assert.equal(film.ir,7.4);
 assert.equal(film.rt,93);
-assert.deepEqual(film.camera,["ARRICAM LT"],"camera values come only from the IMDb Camera field");
+assert.deepEqual(film.camera,["ARRICAM LT"],"camera values come from Cinemateca's Cameras field");
 assert.deepEqual(film.lens,["Zeiss Master Prime","Cooke S4/i (T1.3)"],"lens values come from Cinemateca camera/lens pairings");
 assert.deepEqual(film.negative,["35 mm","Digital"],"negative formats are merged from Cinemateca");
 assert.deepEqual(film.aspectRatio,["1.66 : 1 (negative ratio)","1.85 : 1 (intended ratio)"],"all Cinemateca aspect-ratio entries are preserved");
