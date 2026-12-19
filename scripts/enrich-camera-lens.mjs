@@ -125,7 +125,7 @@ async function main() {
     state.items[imdb] = record;
     await new Promise((resolve) => setTimeout(resolve, 900));
   }
-  if (found || empty) delete state.blockedUntil;\n  if (found || empty) delete state.blockedUntil;
+  if (found || empty) delete state.blockedUntil;
   state.lastRunAt = new Date().toISOString();
   state.updatedAt = state.lastRunAt;
   state.stats = { checked: Object.keys(state.items).length, found: Object.values(state.items).filter((x) => x.status === "found").length, noData: Object.values(state.items).filter((x) => x.status === "no-data").length, unavailable: Object.values(state.items).filter((x) => ["unavailable", "rate-limited"].includes(x.status)).length };
