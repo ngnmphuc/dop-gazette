@@ -45,7 +45,7 @@ jobs:
             status: response.status,
             contentType: response.headers.get("content-type"),
             bytes: Buffer.byteLength(html),
-            title: html.match(/<title[^>]*>([\\s\\S]*?)<\\/title>/i)?.[1]?.replace(/<[^>]+>/g, " ").trim().slice(0, 180) || null,
+            title: (() => { const a = html.indexOf("<title"); const b = html.indexOf("</title>", a); return a < 0 || b < 0 ? null : html.slice(a, b + 8).replace(/<[^>]+>/g, " ").trim().slice(0, 180); })(),
             cameraSection: /data-testid=["']sub-section-camera["']/i.test(html),
             anySubSection: /data-testid=["']sub-section-/i.test(html),
             technicalText: /technical specifications|technical specs/i.test(html),
