@@ -30,7 +30,7 @@ assert.deepEqual(film.lens,["Zeiss Master Prime","Cooke S4/i (T1.3)"],"lens valu
 assert.deepEqual(film.negative,["35 mm","Digital"],"negative formats are merged from Cinemateca");
 assert.deepEqual(film.aspectRatio,["1.66 : 1 (negative ratio)","1.85 : 1 (intended ratio)"],"all Cinemateca aspect-ratio entries are preserved");
 assert.equal(film.kitUrl,"https://cinemateca.co/movie/fatherland-2026");
-assert.equal(film.kitSource,"Cinemateca (IMDb-sourced technical data)");
+assert.equal(film.kitSource,"Cinemateca technical specifications");
 assert.deepEqual(film.kitSources,[]);
 put("festivals.json",{filmInfo:{"Fatherland (1994 film)":{page:"Fatherland (1994 film)",im:"tt0109779",dir:["Christopher Menaul"]}}});
 put("releases.json",{});
