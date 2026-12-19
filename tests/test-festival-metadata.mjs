@@ -18,6 +18,15 @@ check(films[0].meta.img==="https://image.tmdb.org/t/p/w500/unique.jpg"&&films[0]
 check(films[0].meta.dop[0]==="Verified DoP"&&films[0].meta.imdb==="tt7654321","shared enrichment preserves verified existing credits and adds IMDb ID");
 const filmCallCount=filmCalls.length;await enrichFilmRecords([{key:"Unique Feature",title:"Unique Feature"}],filmFetch,{tmdbKey:"key",cache:filmCache,today:new Date().toISOString()});
 check(filmCalls.length===filmCallCount,"shared film metadata cache prevents duplicate lookups");
+const identityCalls=[];
+const identityFetch=async(url)=>{identityCalls.push(url);if(url.includes("/find/tt1111111"))return{movie_results:[{id:91,title:"Identity Film",release_date:"2024-05-01"}]};if(url.includes("/movie/91"))return{id:91,imdb_id:"tt1111111",poster_path:"/identity.jpg",credits:{crew:[{job:"Director",name:"Identity Director"}]},genres:[{name:"Drama"}]};if(url.includes("omdbapi"))return{Response:"True",imdbID:"tt1111111",imdbRating:"8.2",imdbVotes:"2,345",Ratings:[{Source:"Rotten Tomatoes",Value:"96%"}]};throw Error(url)};
+const identity=await enrichFilmRecords([{key:"Identity Film",title:"Identity Film",year:2024,meta:{imdb:"tt1111111"}}],identityFetch,{tmdbKey:"key",omdbKey:"key",cache:{},today:new Date().toISOString()});
+check(identityCalls.some(x=>x.includes("/find/tt1111111"))&&identity[0].meta.tmdbId===91,"known IMDb ID resolves the exact TMDB film before title search");
+check(identity[0].meta.ir===8.2&&identity[0].meta.rt==="96%","IMDb and RT values are added by exact IMDb identity");
+check(identity[0].meta.img==="https://image.tmdb.org/t/p/w500/identity.jpg","poster is enriched for the matched release year");
+const yearCalls=[];const yearFetch=async(url)=>{yearCalls.push(url);if(url.includes("/search/movie"))return{results:[{id:1,title:"Year Film",release_date:"1990-01-01"},{id:2,title:"Year Film",release_date:"2024-01-01"}]};if(url.includes("/movie/2"))return{id:2,poster_path:"/year.jpg"};throw Error(url)};
+const yearFilm=await enrichFilmRecords([{key:"Year Film",title:"Year Film",year:2024}],yearFetch,{tmdbKey:"key",cache:{},today:new Date().toISOString()});
+check(yearCalls[0].includes("&year=2024")&&yearFilm[0].meta.tmdbId===2,"release year disambiguates films with the same title");
 const ambiguousFetch=async(url)=>url.includes("/search/movie")?{results:[{id:1,title:"Same Title",release_date:"1990-01-01"},{id:2,title:"Same Title",release_date:"2020-01-01"}]}:({});
 const ambiguous=await enrichFilmRecords([{key:"Same Title",title:"Same Title"}],ambiguousFetch,{tmdbKey:"key",cache:{},today:new Date().toISOString()});
 check(!ambiguous[0].meta.tmdbId&&!ambiguous[0].meta.img,"ambiguous same-title remakes are not guessed");
