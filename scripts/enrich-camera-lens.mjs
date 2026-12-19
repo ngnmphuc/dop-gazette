@@ -73,6 +73,11 @@ async function main() {
   const now = Date.now();
   const interval = Number(process.env.CAMERA_LENS_INTERVAL_HOURS || 24) * 3600000;
   const lastRun = Date.parse(state.lastRunAt || "");
+  const blockedUntil = Date.parse(state.blockedUntil || "");
+  if (Number.isFinite(blockedUntil) && now < blockedUntil) {
+    console.log("Camera/Lens backfill paused until " + state.blockedUntil + " after an IMDb rate-limit response.");
+    return;
+  }
   if (Number.isFinite(lastRun) && now - lastRun < interval) {
     console.log("Camera/Lens backfill skipped: daily interval has not elapsed.");
     return;
@@ -97,8 +102,9 @@ async function main() {
       if (response.status === 403 || response.status === 429) {
         record.status = "rate-limited";
         state.items[imdb] = record;
+        state.blockedUntil = new Date(now + (response.status === 403 ? 7 : 1) * DAY).toISOString();
         failed++;
-        console.log("IMDb technical page unavailable (" + response.status + "); stopping to respect rate limits.");
+        console.log("IMDb technical page unavailable (" + response.status + "); pausing to respect rate limits.");
         break;
       }
       if (!response.ok) throw new Error("HTTP " + response.status);
@@ -119,7 +125,8 @@ async function main() {
     state.items[imdb] = record;
     await new Promise((resolve) => setTimeout(resolve, 900));
   }
-  if (found || empty) delete state.blockedUntil;\n  state.lastRunAt = new Date().toISOString();
+  if (found || empty) delete state.blockedUntil;\n  if (found || empty) delete state.blockedUntil;
+  state.lastRunAt = new Date().toISOString();
   state.updatedAt = state.lastRunAt;
   state.stats = { checked: Object.keys(state.items).length, found: Object.values(state.items).filter((x) => x.status === "found").length, noData: Object.values(state.items).filter((x) => x.status === "no-data").length, unavailable: Object.values(state.items).filter((x) => ["unavailable", "rate-limited"].includes(x.status)).length };
   fs.mkdirSync(DATA, { recursive: true });
