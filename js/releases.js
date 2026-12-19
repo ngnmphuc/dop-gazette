@@ -2,12 +2,14 @@
    US streaming dates (When To Stream: subscription streaming with its service, or digital rental/purchase) and US
    Blu-ray / 4K dates (Blu-ray.com's release calendar), from data/releases.json (scripts/releases.mjs, every 12
    hours). Films of the festival line-ups and awards are marked and can be listed alone. */
-import { $, D, G, dm, esc, festFilms, getJSON, norm, safeUrl, slug, when } from "./state.js";
+import { $, D, G, dm, esc, festFilms, getJSON, loadFilmMeta, norm, safeUrl, slug, when } from "./state.js";
+import { filmInfoFor } from "./festivals.js";
 
 var REL={data:null,err:false,loading:false};
 var MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
 var PAST_H={vod:"VOD",thr:"Released in theaters",disc:"Released on Blu-ray & 4K",dop:"Released"};
 function loadReleases(done){
+  loadFilmMeta();
   if(REL.data||REL.loading)return;
   REL.loading=true;REL.err=false;
   getJSON("releases.json").then(function(v){if(!v||!Array.isArray(v.vod)||!Array.isArray(v.disc))throw new Error("bad");REL.data=v},function(){REL.err=true}).then(function(){REL.loading=false;done()});
@@ -33,7 +35,7 @@ function wlDops(x,wi){return dopsOf(x).map(function(n){return wi[norm(n)]}).filt
 // Only in the Watchlist DoPs tab (wi given): the tracked cinematographers of the film, nothing else
 function dopHTML(x,wi){
   if(!wi)return"";
-  var seen={},ws=wlDops(x,wi).filter(function(w){if(seen[w.s])return false;seen[w.s]=1;return true});
+  var meta=filmInfoFor(x),source=Object.assign({},x,{dop:(x.dop||[]).concat(meta.dop||[])}),seen={},ws=wlDops(source,wi).filter(function(w){if(seen[w.s])return false;seen[w.s]=1;return true});
   return ws.length?'<span class="rl-dop">DoP '+ws.map(function(w){return'<a class="rl-w" href="#dop-'+esc(w.s)+'">'+esc(w.n)+"</a>"}).join(", ")+"</span>":"";
 }
 function sourceHTML(x){
