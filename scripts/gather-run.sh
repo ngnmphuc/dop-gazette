@@ -150,6 +150,7 @@ fi
 fi
 # Rebuild the shared metadata index once after all source datasets have been refreshed.
 node scripts/build-film-metadata.mjs || fail "film metadata index" "could not build shared film metadata";
+node tests/test-film-metadata-index.mjs || fail "film metadata index test" "shared metadata merge test failed";
 stage "film metadata index" ok "one shared record set for all film sections"
 
 # Live award results (optional: on failure the previous data/live.json is kept)
