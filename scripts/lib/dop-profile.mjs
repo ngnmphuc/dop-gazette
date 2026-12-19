@@ -157,7 +157,7 @@ export function awardsReverseQuery(qids) {
 }`;
 }
 /** Wikipedia articles of the cinematographers in other languages (sitelinks), for the native-language fallback */
-export const NATIVE_WIKIS = ["zh", "ja", "ko", "fr", "it", "es", "de", "pl", "sv", "da"];
+export const NATIVE_WIKIS = ["zh", "ja", "ko", "fr", "it", "es", "de", "pt", "ru", "pl", "nl", "sv", "da", "fi", "no", "cs", "hu", "ro", "tr", "uk", "th", "hi", "ar"];
 export function sitelinksQuery(qids) {
   return `SELECT ?dop ?lang ?title WHERE {
   VALUES ?dop { ${qids.map((q) => "wd:" + q).join(" ")} }
