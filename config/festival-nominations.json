@@ -37,7 +37,9 @@
             },
             {
               "film": "Fatherland",
-              "cinematographer": "Łukasz Żal"
+              "cinematographer": "Łukasz Żal",
+              "year": 2026,
+              "imdb": "tt37304295"
             },
             {
               "film": "Fjord",
@@ -301,7 +303,9 @@
               "film": "The Dreamed Adventure"
             },
             {
-              "film": "Fatherland"
+              "film": "Fatherland",
+              "year": 2026,
+              "imdb": "tt37304295"
             },
             {
               "film": "Filipiñana"
@@ -398,7 +402,9 @@
               "film": "Ebenezer"
             },
             {
-              "film": "Fatherland"
+              "film": "Fatherland",
+              "year": 2026,
+              "imdb": "tt37304295"
             },
             {
               "film": "The Further Mis-Adventures of Cliff Booth"
