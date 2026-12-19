@@ -117,11 +117,11 @@ export function splitCameraLens(entries = []) {
 }
 
 function pageIdentityMatches(html, film) {
-  const headingHtml = html.match(/<h1\\b[^>]*>([\\s\\S]*?)<\\/h1>/i)?.[1];
+  const headingHtml = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1];
   if (!headingHtml) return true; // Some layouts omit a semantic h1; keep the exact page URL as provenance.
   const heading = clean(headingHtml);
-  const year = Number(heading.match(/\\b(19|20)\\d{2}\\b/)?.[0] || 0);
-  const title = heading.replace(/\\b(19|20)\\d{2}\\b/g, "").trim();
+  const year = Number(heading.match(/\b(19|20)\d{2}\b/)?.[0] || 0);
+  const title = heading.replace(/\b(19|20)\d{2}\b/g, "").trim();
   const sameTitle = norm(title) === norm(film.t || film.title);
   const sameYear = !film.y || !year || year === Number(film.y);
   return sameTitle && sameYear;
