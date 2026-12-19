@@ -28,7 +28,7 @@ assert.equal(film.rt,93);
 assert.deepEqual(film.camera,["ARRICAM LT"],"camera values come only from the IMDb Camera field");
 assert.deepEqual(film.lens,["Zeiss Master Prime","Cooke S4/i (T1.3)"],"lens values come only from IMDb camera/lens pairings");
 assert.equal(film.kitUrl,"https://www.imdb.com/title/tt37304295/technical/");
-assert.equal(film.kitSource,"IMDb Technical Specifications (community-contributed)");
+assert.equal(film.kitSource,"Cinemateca (IMDb-sourced technical data)");
 assert.deepEqual(film.kitSources,[]);
 put("festivals.json",{filmInfo:{"Fatherland (1994 film)":{page:"Fatherland (1994 film)",im:"tt0109779",dir:["Christopher Menaul"]}}});
 put("releases.json",{});
