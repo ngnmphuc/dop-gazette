@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // [gather] Backfill camera and lens data from Cinemateca film technical records.
-// Cinemateca's Cameras field mirrors IMDb's community-contributed technical entry.
+// Read camera/lens and other technical facts directly from Cinemateca film pages.
 // Keep camera bodies, lenses, negative formats and aspect ratios separate; retain source URLs and never infer missing facts.
 import fs from "node:fs";
 import path from "node:path";
@@ -75,7 +75,7 @@ export function parseCinematecaTechnicalFields(html) {
 }
 
 function splitCinematecaPairings(value) {
-  // Cinemateca flattens IMDb's repeated camera/lens pairings into one comma-separated line.
+  // Cinemateca flattens repeated camera/lens pairings into one comma-separated line.
   // Split only at recognisable camera-body starts; lens manufacturers/series remain in the
   // preceding pairing and are subsequently parsed by splitCameraLens().
   const start = /,\s*(?=(?:ARRI\s+Alexa\b|Arri\s+Alexa\b|ARRICAM\b|Arricam\b|Arriflex\b|Aaton\b|IMAX\s+(?:MSM|Keighley|MK|GT|SR)\b|Panavision\s+Panaflex\b|Panavision\s+Millennium\b|Moviecam\b|RED\s+(?:Raptor|V\-?Raptor|Dragon|Epic|Komodo|One)\b|Sony\s+(?:VENICE|F\d|CineAlta)\b|Canon\s+(?:C\d{2}|EOS|Cinema)\b|Blackmagic\s+(?:URSA|Production)\b|Bolex\s+[A-Z0-9]))/i;
@@ -157,8 +157,9 @@ function pageIdentityMatches(html, film) {
   const title = heading.replace(/\b(19|20)\d{2}\b/g, "").trim();
   const expectedTitle = String(film.t || film.title || "").replace(/\\s*\\(\\d{4}\\s+film\\)\\s*$/i, "").trim();
   const sameTitle = norm(title) === norm(expectedTitle);
-  const sameYear = !film.y || !year || year === Number(film.y);
-  return sameTitle && sameYear;
+  // Cinemateca's displayed release year can differ from the metadata index year.
+  // The exact title plus the IMDb-keyed record and title-derived URL are the identity guard.
+  return sameTitle;
 }
 
 async function main() {
