@@ -123,8 +123,10 @@ function posterHTML(f){var u=safeUrl(f.img);return u?'<img class="pst" src="'+es
 // or guessed. Negative (film stock) is the exception: a digital film has none, so it shows only when named.
 var TBA='<span class="tba" title="Not confirmed yet">TBA</span>';
 function filmInfoFor(f){
-  var all=D.fest&&D.fest.filmInfo||{},wp=f&&f.wp||"",exact=all[wp]||{},qid=f&&f.qid||exact.qid||"",page=norm(f&&f.page||exact.page||wp||""),fallback=null;
-  Object.keys(all).some(function(k){var x=all[k]||{};if((qid&&x.qid===qid)||(page&&norm(x.page||k)===page)){fallback=x;return true}return false});
+  var all=D.fest&&D.fest.filmInfo||{},wp=f&&f.wp||"",exact=all[wp]||{},qid=f&&f.qid||exact.qid||"",page=norm(f&&f.page||exact.page||wp||""),fallback=null,title=norm(f&&f.t||""),matches=[];
+  Object.keys(all).forEach(function(k){var x=all[k]||{};if((qid&&x.qid===qid)||(page&&norm(x.page||k)===page)){fallback=x;return}if(title&&(norm(k)===title||norm(x.title||"")===title))matches.push(x)});
+  // Title-only fallback is allowed only when it resolves to one record; same-title films stay separate.
+  if(!fallback&&matches.length===1)fallback=matches[0];
   var out=Object.assign({},fallback||{},exact,f||{});
   ["dir","dop","g","kit","kitW","kitP","rels"].forEach(function(k){if((!Array.isArray(out[k])||!out[k].length)&&fallback&&fallback[k])out[k]=fallback[k]});
   ["img","qid","page","ir","iv","rt","rtid","bud","gro","ar","rel","th","pvod","svod","on","wts","yt"].forEach(function(k){if(!out[k]&&fallback&&fallback[k])out[k]=fallback[k]});
@@ -352,7 +354,7 @@ function renderFestival(id){
   function wpLink(f){return f.wp?'<a href="https://en.wikipedia.org/wiki/'+esc(encodeURIComponent(f.wp.replace(/ /g,"_")))+'" target="_blank" rel="noopener noreferrer">'+esc(f.t)+"</a>":esc(f.t)}
   function nomLi(c,x){
     var cine=!!c.cine,who=cine?cineWho(x):x.who,lw=!x.w&&liveWin(c.a,x.t);
-    if(lw)x={t:x.t,wp:x.wp,who:x.who,w:1,live:lw};
+    if(lw)x=Object.assign({},x,{w:1,live:lw});
     if(!x.t)return'<li class="film'+(x.w?" won":"")+'"><span class="pst none" aria-hidden="true"></span><div class="fb"><h3>'+esc(x.who||"")+(x.w?'<span class="wtag">Winner</span>':"")+"</h3></div></li>";
     var f=infoOf(x);
     var tv=e.media==="TV"||tvCatName(c.a);
