@@ -41,6 +41,7 @@ assert.deepEqual(film.camera,["ARRICAM LT"],"camera values come from Cinemateca'
 assert.deepEqual(film.lens,["Zeiss Master Prime","Cooke S4/i (T1.3)"],"lens values come from Cinemateca camera/lens pairings");
 assert.deepEqual(film.negative,["35 mm","Digital"],"negative formats are merged from Cinemateca");
 assert.deepEqual(film.aspectRatio,["1.66 : 1 (negative ratio)","1.85 : 1 (intended ratio)"],"all Cinemateca aspect-ratio entries are preserved");
+assert.equal(film.kitUrl,"https://cinemateca.co/movie/fatherland-2026","Cinemateca URL identity normalizes the Wikipedia film-year suffix");
 assert.equal(film.kitUrl,"https://cinemateca.co/movie/fatherland-2026");
 assert.equal(film.kitSource,"Cinemateca technical specifications");
 assert.deepEqual(film.kitSources,[]);

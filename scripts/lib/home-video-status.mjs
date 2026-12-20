@@ -561,9 +561,14 @@ export function applySharedMetadata(films, metadata, wl = { names: [] }) {
   for (const f of films || []) {
     const idMatch = f.imdb ? byImdb.get(String(f.imdb)) : null;
     const titleMatch = byTitleYear.get(norm(f.t) + "|" + Number(f.y || 0));
-    const meta = idMatch || (titleMatch && titleMatch !== false &&
-      (!f.imdb || !String(titleMatch.im || titleMatch.imdb || "") || String(titleMatch.im || titleMatch.imdb) === String(f.imdb))
-      ? titleMatch : null);
+    // A verified IMDb identity always wins, even when title + year is ambiguous.
+    // Without an IMDb match, use title + year only when it resolves to exactly one record.
+    let meta = idMatch || null;
+    if (!meta && titleMatch && titleMatch !== false) {
+      const candidateImdb = String(titleMatch.im || titleMatch.imdb || "");
+      const filmImdb = String(f.imdb || "");
+      if (!filmImdb || !candidateImdb || candidateImdb === filmImdb) meta = titleMatch;
+    }
     if (!meta || meta === false) continue;
     stats.matched++;
     if (!f.img && /^https?:\/\//i.test(String(meta.img || ""))) {

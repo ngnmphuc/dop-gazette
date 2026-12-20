@@ -40,7 +40,8 @@ for(const [imdb,entry] of Object.entries(cameraLensItems)){
  const x=byImdb.get(imdb);if(!x||entry?.status!=="found")continue;
  // Defense in depth: only import ANY Cinemateca field when the cached record
  // proves exact title + release year + year-specific source URL for this film.
- const expectedTitle=norm(x.t),entryTitle=norm(entry.title);
+ const filmTitle=String(x.t||"").replace(/\s*\(\d{4}\s+film\)\s*$/i,"").trim();
+ const expectedTitle=norm(filmTitle),entryTitle=norm(entry.title);
  const expectedYear=Number(x.y||0),entryYear=Number(entry.year||0);
  if(!expectedTitle||!expectedYear||entryTitle!==expectedTitle||entryYear!==expectedYear||entry.url!==cinematecaMovieUrl({t:x.t,y:x.y}))continue;
  for(const k of ["camera","lens","negative","aspectRatio"]){const vals=Array.isArray(entry[k])?entry[k]:[];if(!Array.isArray(x[k]))x[k]=[];for(const v of vals)if(v&&!x[k].some(z=>norm(z)===norm(v)))x[k].push(v)}
