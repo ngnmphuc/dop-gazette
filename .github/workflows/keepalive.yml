@@ -5,8 +5,8 @@
 #   - while an award ceremony is live (data/live.json on the data branch says "live": true), every 5 minutes a
 #     "live" run that only reads the results and publishes them (the :00 and :30 slots stay full runs).
 # Runs it starts with GITHUB_TOKEN do not trigger workflows themselves, so this job loops instead of chaining; it is
-# (re)started by scheduled or push runs of the gather workflow and by its own schedule, and a newer copy replaces
-# the running one. Uses only GITHUB_TOKEN (actions: write).
+# (re)started by completed gather runs and by its own schedule. One active watcher is allowed to finish its retry
+# check and scheduling loop; a newer pending watcher may replace an older pending watcher. Uses GITHUB_TOKEN.
 name: Keep the gather schedule
 
 on:
@@ -23,7 +23,7 @@ permissions:
 
 concurrency:
   group: keepalive
-  cancel-in-progress: true # one watcher is enough; the newest replaces the running one
+  cancel-in-progress: false # never interrupt the active watcher before its retry/recovery check completes
 
 jobs:
   watch:
