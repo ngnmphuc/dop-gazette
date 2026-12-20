@@ -29,7 +29,8 @@ function sectionHtml(html, key) {
 }
 
 function cinematecaCameraSection(html) {
-  // Cinemateca exposes a dedicated Technical → Cameras block, followed by VFX Houses/Process/etc.
+  // Some Cinemateca responses render Technical subsections as divs rather than semantic headings.
+  // Keep raw HTML so linked gear labels can be extracted before markup is stripped.
   const technical = /\bTechnical\b/i.exec(html);
   if (!technical) return "";
   const tail = html.slice(technical.index + technical[0].length);
@@ -37,8 +38,7 @@ function cinematecaCameraSection(html) {
   if (!camera) return "";
   const after = tail.slice(camera.index + camera[0].length);
   const end = /\b(?:VFX Houses|Process|Negative|Aspect Ratio|Sound|Color|Print|Laboratory|Filming Locations)\b/i.exec(after);
-  const value = clean(after.slice(0, end ? end.index : Math.min(after.length, 12000)));
-  return value.replace(/^[:\s-]+/, "").trim();
+  return after.slice(0, end ? end.index : Math.min(after.length, 30000)).replace(/^[:\s-]+/, "").trim();
 }
 
 function cinematecaTechnicalText(html) {
@@ -133,9 +133,20 @@ export function parseCameraEntries(html) {
     const valid = values.filter((v) => !/^(camera|lens)$/i.test(v) && !/^(?:<div|font-size:|var\(--)/i.test(v));
     if (valid.length) return valid;
   }
-  const flattened = cinematecaCameraSection(html);
-  if (/<[^>]+>|font-size:|var\(--/i.test(flattened)) return [];
-  return splitCinematecaPairings(flattened);
+  const rawSection = cinematecaCameraSection(html);
+  if (rawSection) {
+    // Last-resort path for layouts without semantic h-tags or data-testid wrappers.
+    const linked = [];
+    for (const match of rawSection.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi)) {
+      const value = clean(match[1]);
+      if (value && value.length < 500 && !linked.includes(value)) linked.push(value);
+    }
+    if (linked.length) return linked;
+    const flattened = clean(rawSection);
+    if (/<[^>]+>|font-size:|var\(--/i.test(flattened)) return [];
+    return splitCinematecaPairings(flattened);
+  }
+  return [];
 }
 export function stripSceneQualifiers(value) {
   return String(value || "")
