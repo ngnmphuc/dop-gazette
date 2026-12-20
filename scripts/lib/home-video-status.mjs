@@ -450,7 +450,8 @@ export async function enrichFilm(film, prevEntry, fetchJSON, { tmdbKey = "", tmd
     const om = await fetchJSON(url);
     const omYear = Number(String(om && om.Year || "").slice(0, 4));
     const identityOK = om && om.Response === "True" &&
-      (imdb ? om.imdbID === imdb : norm(om.Title) === norm(title) && !!omYear && Math.abs(omYear - year) <= 1);
+      (imdb ? om.imdbID === imdb && (!year || !omYear || Math.abs(omYear - year) <= 1)
+        : norm(om.Title) === norm(title) && !!omYear && Math.abs(omYear - year) <= 1);
     if (identityOK) {
       omdbOk = true;
       if (om.imdbID && !entry.imdb) entry.imdb = om.imdbID;
