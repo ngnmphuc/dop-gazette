@@ -36,8 +36,9 @@ jobs:
         run: |
           set -euo pipefail
           cutoff=$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)
-          runs=$(gh api "repos/$REPO/actions/workflows/update.yml/runs?per_page=100")
-          active=$(printf '%s' "$runs" | jq '[.workflow_runs[]
+          # Paginate the entire seven-day window; the first 100 runs may hide older cancellations.
+          runs=$(gh api --paginate "repos/$REPO/actions/workflows/update.yml/runs?per_page=100&created=%3E%3D$cutoff" | jq -s '[.[].workflow_runs[]]')
+          active=$(printf '%s' "$runs" | jq '[.[] 
             | select(.name == "Gather news and update site")
             | select(.event != "push" or ((.head_commit.message // "") | contains("[gather]")))
             | select(.status != "completed")] | length')
@@ -45,11 +46,10 @@ jobs:
             echo "$active gather run(s) are already queued or running; leave the single-writer queue alone"
             exit 0
           fi
-          candidate=$(printf '%s' "$runs" | jq -c --arg cutoff "$cutoff" '
-            [.workflow_runs[]
+          candidate=$(printf '%s' "$runs" | jq -c '
+            [.[] 
               | select(.name == "Gather news and update site")
               | select(.status == "completed" and .conclusion == "cancelled" and .run_attempt < 4)
-              | select(.created_at >= $cutoff)
               | select(.event != "push" or ((.head_commit.message // "") | contains("[gather]")))]
             | sort_by(.created_at) | .[0] // empty')
           if [ -n "$candidate" ] && [ "$candidate" != "null" ]; then
