@@ -151,15 +151,26 @@ fi
 # Rebuild the shared metadata index once after all source datasets have been refreshed.
 node scripts/build-film-metadata.mjs || fail "film metadata index" "could not build shared film metadata";
 # Cinemateca camera/lens backfill is rate-limited and source-tracked; [gather] pushes force-refresh the five priority film records, while a source outage never blocks news publishing.
-set +e
-timeout 240 node scripts/enrich-camera-lens.mjs
-CAM_RC=$?
-set -e
-if [ $CAM_RC -eq 0 ]; then
-  node scripts/build-film-metadata.mjs || fail "film metadata index" "could not merge camera/lens records";
-  stage "camera and lens backfill" ok "Cinemateca technical records checked in a capped daily batch"
+# Pipeline tests may override this network-backed step so local failure-path scenarios do not query Cinemateca.
+if [ -n "\${CAMERA_LENS_CMD:-}" ]; then
+  set +e
+  timeout 240 bash -c "$CAMERA_LENS_CMD"
+  CAM_RC=$?
+  set -e
+  if [ $CAM_RC -eq 0 ]; then stage "camera and lens backfill" skipped "command override (test harness)"
+  else stage "camera and lens backfill" partial "override exited with $CAM_RC; previous camera/lens data retained"
+  fi
 else
-  stage "camera and lens backfill" partial "enrichment exited with $CAM_RC; previous camera/lens data retained"
+  set +e
+  timeout 240 node scripts/enrich-camera-lens.mjs
+  CAM_RC=$?
+  set -e
+  if [ $CAM_RC -eq 0 ]; then
+    node scripts/build-film-metadata.mjs || fail "film metadata index" "could not merge camera/lens records";
+    stage "camera and lens backfill" ok "Cinemateca technical records checked in a capped daily batch"
+  else
+    stage "camera and lens backfill" partial "enrichment exited with $CAM_RC; previous camera/lens data retained"
+  fi
 fi
 node tests/test-film-metadata-index.mjs || fail "film metadata index test" "shared metadata merge test failed";
 node tests/test-camera-lens.mjs || fail "camera/lens test" "camera/lens parsing or source merge failed";
