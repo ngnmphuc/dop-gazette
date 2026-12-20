@@ -1,11 +1,38 @@
 // Regression coverage for Cinemateca technical Camera field and scene-scope notes.
 import assert from "node:assert/strict";
-import { parseCameraEntries, parseCinematecaTechnicalFields, isFilmNegativeFormat, isUsableGearValue, pageIdentityMatches, cinematecaMovieUrl, shouldSkipDailyInterval, cinematographyPriorityIds, splitCameraLens, stripSceneQualifiers } from "../scripts/enrich-camera-lens.mjs";
+import { parseCameraEntries, parseCinematecaTechnicalFields, isFilmNegativeFormat, isUsableGearValue, pageIdentityMatches, cinematecaMovieUrl, shouldSkipDailyInterval, preserveCachedRecordOnFailure, cinematographyPriorityIds, splitCameraLens, stripSceneQualifiers } from "../scripts/enrich-camera-lens.mjs";
 
 assert.equal(isUsableGearValue("ARRI Alexa 65"), true);
 assert.equal(isUsableGearValue("Panavision Primo Lenses"), true);
 assert.equal(isUsableGearValue('{"aspectRatios":[{"name":"2.39 : 1"}]}'), false, "malformed JSON fragments are rejected as gear names");
 assert.equal(isUsableGearValue('\"soundMixes\":[]'), false, "escaped technical JSON keys are not retained as camera/lens values");
+
+// Failed refreshes (404/403/429/timeouts/parser errors) must never erase previously valid data.
+const cachedTechnical = {
+  url: "https://cinemateca.co/movie/example-2024",
+  status: "found",
+  cameraEntries: ["ARRI Alexa 35, Cooke S4 Lenses"],
+  camera: ["ARRI Alexa 35"],
+  lens: ["Cooke S4"],
+  negative: ["35 mm"],
+  aspectRatio: ["2.39:1"],
+};
+for (const failure of ["HTTP 404", "HTTP 403", "HTTP 429", "timeout", "invalid page"]) {
+  const failedRecord = {
+    url: cachedTechnical.url, status: "unavailable", cameraEntries: [], camera: [], lens: [],
+    negative: [], aspectRatio: [], error: failure,
+  };
+  preserveCachedRecordOnFailure(failedRecord, cachedTechnical, cachedTechnical.url);
+  assert.equal(failedRecord.status, "found", failure + " preserves the previously found status");
+  assert.deepEqual(failedRecord.camera, cachedTechnical.camera, failure + " preserves camera");
+  assert.deepEqual(failedRecord.lens, cachedTechnical.lens, failure + " preserves lens");
+  assert.deepEqual(failedRecord.negative, cachedTechnical.negative, failure + " preserves negative");
+  assert.deepEqual(failedRecord.aspectRatio, cachedTechnical.aspectRatio, failure + " preserves aspect ratio");
+}
+const changedFilm = { url: "https://cinemateca.co/movie/example-1994", status: "unavailable", camera: [], lens: [], negative: [], aspectRatio: [] };
+preserveCachedRecordOnFailure(changedFilm, cachedTechnical, changedFilm.url);
+assert.deepEqual(changedFilm.camera, [], "cached gear is not carried across a changed title/year URL");
+assert.equal(changedFilm.status, "unavailable", "a different film identity is not falsely marked found");
 
 const recentRun = Date.now() - 60_000;
 assert.equal(shouldSkipDailyInterval(recentRun, Date.now(), 24 * 3600000, false), true,
