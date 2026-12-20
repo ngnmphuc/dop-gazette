@@ -213,7 +213,7 @@ function festCats(e){
   if(e._cats)return e._cats;
   var src=Array.isArray(e.cats)?e.cats:(e.winners||[]).map(function(w){return{a:w.a,n:[{t:(w.films||[])[0]||"",who:w.who||"",w:1}]}});
   var by={},L=[];// one block per category, even when a prize went to two films
-  src.forEach(function(c){var k=norm(c.a),d=by[k];if(!d){d=by[k]={a:c.a,cine:c.cine,stage:c.stage,n:[]};L.push(d)}else if(!d.stage&&c.stage)d.stage=c.stage;c.n.forEach(function(x){if(!d.n.some(function(y){return y.t===x.t&&y.who===x.who}))d.n.push(x)})});
+  src.forEach(function(c){var k=norm(c.a),d=by[k];if(!d){d=by[k]={a:c.a,cine:c.cine,stage:c.stage,scope:c.scope,n:[]};L.push(d)}else{if(!d.stage&&c.stage)d.stage=c.stage;if(!d.scope&&c.scope)d.scope=c.scope;}c.n.forEach(function(x){if(!d.n.some(function(y){return y.t===x.t&&y.who===x.who}))d.n.push(x)})});
   e._cats=L;return L;
 }
 var FROG={golden:0,silver:1,bronze:2};
