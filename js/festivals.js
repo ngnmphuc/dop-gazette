@@ -183,7 +183,7 @@ function filmFacts(f,t,year,tv){
   });
   var isFilmNegative=function(k){var v=String(k||"").trim();return !/\b(?:codex|axsm|cfexpress|redcode|raw|arriraw|prores|braw|digital|ssd|memory card)\b/i.test(v)&&/\b(?:super\s*)?(?:8|16|35|65|70)\s*mm\b|\b15\s*\/\s*70\s*mm\b|\b(?:vistavision|techniscope|ultra panavision 70|super panavision 70|imax film|kodak (?:vision\d|5219|5207|5203|5213|5222|tri-x|double-x|ektachrome)|fuji(?:film)? (?:eterna|velvia|pro\d+))\b/i.test(v)};
   (fi.negative||[]).forEach(function(k){if(k&&isFilmNegative(k)&&!kn.some(function(v){return norm(v)===norm(k)}))kn.push(k)});
-  var KR=[["Camera",kc,false],["Negative",kn,false]].filter(function(z){return z[1].length||z[2]});
+  var KR=[["Camera",kc,true],["Negative",kn,false]].filter(function(z){return z[1].length||z[2]});
   var lastReal=-1;KR.forEach(function(z,i){if(z[1].length)lastReal=i});
   var ksrc=fi.kitUrl?'<a class="fx-src" href="'+esc(fi.kitUrl)+'" target="_blank" rel="noopener noreferrer">'+esc(fi.kitSource||"Technical specifications")+' ↗</a>':(fi.kitSource?'<span class="fx-src">('+esc(fi.kitSource)+')</span>':"");
   var krows=KR.map(function(z,i){return'<div class="fx kit"><em>'+z[0]+"</em> "+(z[1].length?esc(z[1].join(" · ")):TBA)+(i===lastReal&&ksrc?' '+ksrc:"")+"</div>"}).join("");
