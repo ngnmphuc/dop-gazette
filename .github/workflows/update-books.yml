@@ -61,6 +61,9 @@ jobs:
         id: fresh
         if: github.event_name == 'schedule' && github.event.schedule == '30 16 * * 1'
         run: node -e 'try{const m=require("./data/books.json").meta;if(m&&Date.now()-Date.parse(m.generatedAt)<20*3600e3){console.log("fresh");require("fs").appendFileSync(process.env.GITHUB_OUTPUT,"skip=1\n")}}catch{}'
+      - name: Books regression tests
+        if: steps.fresh.outputs.skip != '1'
+        run: node tests/test-books.mjs
       - name: Fetch books
         if: steps.fresh.outputs.skip != '1'
         env:
