@@ -58,6 +58,19 @@ ok(HOME_VIDEO_CONFIG.label === "Torrent" && HOME_VIDEO_CONFIG.hash === "torrent"
   ok(records[1].dir.includes("Existing Director") && records[1].dir.includes("Other Director") && records[1].dop.some((x) => x.n === "Year DoP"), "shared metadata merges credits by exact title and year without replacing existing names");
 }
 {
+  const current = { k: "fatherland|2026", t: "Fatherland", y: 2026, cats: ["festival"], dop: [] };
+  const legacyPrev = { films: [{ ...current, img: "wrong-1994.jpg", imdb: "tt0109779", sig: { imdbRating: 6.1 } }], cache: {} };
+  const legacyRetained = H.retain([{ ...current }], legacyPrev, today);
+  const verifiedPrev = {
+    films: [{ ...current, img: "fatherland-2026.jpg", imdb: "tt37304295" }],
+    cache: { "fatherland|2026": { identity: { title: "Fatherland", year: 2026, imdb: "tt37304295" }, img: "fatherland-2026.jpg" } },
+  };
+  const verifiedRetained = H.retain([{ ...current }], verifiedPrev, today);
+  ok(!legacyRetained[0].img && !legacyRetained[0].imdb && !legacyRetained[0].sig, "legacy Home Video metadata without identity is not carried into the next run");
+  ok(verifiedRetained[0].img === "fatherland-2026.jpg" && verifiedRetained[0].imdb === "tt37304295", "Home Video retains metadata only when its stored title/year/IMDb identity matches");
+}
+
+{
   const records = [
     { t: "Twin Film", y: 2026, im: "tt2000001", img: "first.jpg" },
     { t: "Twin Film", y: 2026, im: "tt2000002", img: "second.jpg" },
