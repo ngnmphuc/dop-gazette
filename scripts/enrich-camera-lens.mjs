@@ -227,15 +227,15 @@ export function cinematographyPriorityIds(festivalData, films = []) {
     const id = String(film.im || film.imdb || "");
     const title = film.t || film.title || film.film;
     const resolved = id || byTitle.get(norm(title));
-    if (resolved && /^tt\\d+$/.test(resolved)) ids.add(resolved);
+    if (resolved && /^tt\d+$/.test(resolved)) ids.add(resolved);
   };
   const walk = (value, cineContext = false) => {
     if (Array.isArray(value)) { for (const item of value) walk(item, cineContext); return; }
     if (!value || typeof value !== "object") return;
     const category = String(value.a || value.category || value.name || value.prize || "");
-    const context = cineContext || /cinematograph|camera\\s*prize/i.test(category);
+    const context = cineContext || /cinematograph|camera\s*prize/i.test(category);
     if (context && (value.t || value.title || value.film || value.im || value.imdb)) addFilm(value);
-    if (Array.isArray(value.nom) && value.nom.some((n) => /cinematograph|camera\\s*prize/i.test(String(n)))) addFilm(value);
+    if (Array.isArray(value.nom) && value.nom.some((n) => /cinematograph|camera\s*prize/i.test(String(n)))) addFilm(value);
     for (const [key, child] of Object.entries(value)) {
       const childContext = context || /^(?:cine|cinematography|cameraPrize|camera_prize)$/i.test(key);
       walk(child, childContext);
