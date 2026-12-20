@@ -95,7 +95,14 @@ export function stripTags(html) { return decode(String(html || "").replace(/<(sc
 export function clip(s, n = 600) { s = String(s || "").replace(/\s+/g, " ").trim(); if (s.length <= n) return s; const cut = s.slice(0, n); const i = cut.lastIndexOf(". "); return (i > n * 0.5 ? cut.slice(0, i + 1) : cut.replace(/\s+\S*$/, "") + "…"); }
 export const https = (u) => { if (!u) return null; let s = String(u).trim(); if (s.startsWith("//")) s = "https:" + s; s = s.replace(/^http:\/\//, "https://"); return /^https:\/\/[^\s"'<>]+$/.test(s) ? s : null; };
 export function slugify(s) { return norm(s).replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 80); }
-export const surname = (name) => { const parts = norm(String(name || "").replace(/\(.*?\)/g, "")).split(/\s+/).filter((w) => w && !/^(asc|bsc|jr|sr|ii|iii|phd)$/.test(w)); return parts.length ? parts[parts.length - 1] : ""; };
+export const surname = (name) => {
+  const raw = String(name || "").replace(/\(.*?\)/g, "").trim();
+  // Bibliographic databases mix "Surname, Given" with "Given Surname, ASC/SOC".
+  // Read the surname from the left side of a comma-form name and ignore common industry credentials.
+  const left = raw.includes(",") ? raw.split(",")[0] : raw;
+  const parts = norm(left).split(/\s+/).filter((w) => w && !/^(asc|acs|afc|bsc|csc|dgc|isc|sasc|soc|jr|sr|ii|iii|iv|phd|mfa)$/.test(w));
+  return parts.length ? parts[parts.length - 1] : "";
+};
 // Title key: no leading article, nothing after ":", "(", a dash or " | ", no edition words ("5TH Ed.", "Fifth
 // Edition", "2nd Edition", "25th Anniversary Edition"), "&" = "and", punctuation as spaces ("Save the Cat!" = "Save
 // the Cat")
