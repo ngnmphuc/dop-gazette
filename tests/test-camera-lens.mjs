@@ -4,6 +4,12 @@ import { parseCameraEntries, parseCinematecaTechnicalFields, isFilmNegativeForma
 
 assert.equal(isUsableGearValue("ARRI Alexa 65"), true);
 assert.equal(isUsableGearValue("Panavision Primo Lenses"), true);
+assert.equal(isUsableGearValue("initial-scale=1"), false, "responsive viewport attributes are never gear");
+assert.equal(isUsableGearValue("width=device-width, initial-scale=1"), false, "page metadata is never gear");
+assert.equal(isUsableGearValue("font-size: var(--body-size)"), false, "CSS fragments are never gear");
+assert.equal(isUsableGearValue("Sennheiser Lenses"), false, "audio equipment is not camera or lens gear");
+assert.equal(isUsableGearValue("ARRI Alexa 35"), true);
+assert.equal(isUsableGearValue("Cooke S4"), true);
 assert.equal(isUsableGearValue('{"aspectRatios":[{"name":"2.39 : 1"}]}'), false, "malformed JSON fragments are rejected as gear names");
 assert.equal(isUsableGearValue('\"soundMixes\":[]'), false, "escaped technical JSON keys are not retained as camera/lens values");
 
