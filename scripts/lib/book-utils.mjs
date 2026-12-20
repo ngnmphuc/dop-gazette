@@ -488,10 +488,17 @@ export function dedupe(list) {
       if (newerEdition(have, b)) { supersede(have, b); index(have); continue; }
       // the book's own title (canon, publisher, an author's listing) wins over a store listing's ("… Fifth Edition")
       if (!(have.authors || []).length && (b.authors || []).length && b.title) { have.title = b.title; if (b.subtitle) have.subtitle = b.subtitle; }
-      // the Essential Canon's title (config/books-canon.json) wins over a catalogue's ("Cinematography" → "Cinematography: Theory and Practice")
+      // The Essential Canon's title (config/books-canon.json) wins over a catalogue's ("Cinematography" → "Cinematography: Theory and Practice")
       else if (b.isCanonSeed && !have.isCanonSeed && b.title) { have.title = b.title; have.subtitle = b.subtitle || null; }
+      // An incomplete title-only listing may describe one subtitle book, but must not absorb every distinct
+      // subtitle variant (e.g. the two separate Filmmaker's Eye books). Upgrade it to the first exact author/title.
+      else if (headOnly(have.title) && !headOnly(b.title) && b.title &&
+        (have.authors || []).some((a) => (b.authors || []).some((x) => norm(a) === norm(x)))) {
+        have.title = b.title; have.subtitle = b.subtitle || null;
+      }
       mergeInto(have, b); index(have); byTitle.set(titleKey(have.title) + (volKey(have.title) ? "#v" + volKey(have.title) : "") + "|" + surname((have.authors || [])[0] || ""), have);
-      const e = seen.find((x) => x.b === have); if (e) e.noAu = !(have.authors || []).length;
+      const e = seen.find((x) => x.b === have);
+      if (e) { e.noAu = !(have.authors || []).length; e.tk = titleKey(have.title); e.fk = fullKey(have.title); }
       continue;
     }
     out.push(b); index(b); byTitle.set(tk, b); seen.push({ b, tk: titleKey(b.title), fk: fullKey(b.title), noAu });

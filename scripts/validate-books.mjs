@@ -49,9 +49,9 @@ export function validateBooks(d, { canon = 0, prevTotal = 0, prevNonCanon = 0, f
   if (!Array.isArray(m.sources)) err("meta.sources missing");
   if (canon && m.canonCount < canon) err(`only ${m.canonCount} of the ${canon} Essential Canon books`);
   if (!force && prevTotal && d.books.length < prevTotal / 2) err(`${d.books.length} books, under half of the previous ${prevTotal} (a source broke? --force to accept)`);
-  // The canon is always there, so the sources' own books are compared too (every source down → canon only)
-  const nonCanon = d.books.filter((b) => !b.isCanon).length;
-  if (!force && prevNonCanon >= 10 && nonCanon < prevNonCanon / 2) err(`${nonCanon} books besides the canon, under half of the previous ${prevNonCanon} (sources down? --force to accept)`);
+  // Curated local Calibre seeds survive a source outage, but must not disguise a collapse in external catalogue data.
+  const sourceBooks = d.books.filter((b) => !b.isCanon && (b.sources || []).some((s) => s !== "personal-library")).length;
+  if (!force && prevNonCanon >= 10 && sourceBooks < prevNonCanon / 2) err(`${sourceBooks} source-backed books, under half of the previous ${prevNonCanon} (sources down? --force to accept)`);
   return { ok: !errors.length, errors };
 }
 

@@ -576,7 +576,9 @@ async function biblioLayer(roster, state) {
   // Every name's kept finds (this run's and earlier runs'), the accept rules again
   const keepOk = (d, b) => !!b.title && !lowContent(b) && !isScreenplay(b) && (filmRelevant(b) || aboutAccept(d, b) || (!!b.catalog && (b.sources || []).includes("wikipedia")));
   for (const k of ["wd", "wp", "olc", "ia"]) for (const d of roster) {
-    const valid = (F[k][d.id] || []).filter((b) => keepOk(d, b) && (k !== "olc" || olcOk(d, b)));
+    const valid = (F[k][d.id] || []).filter((b) => k === "olc"
+      ? !!b.title && !lowContent(b) && !isScreenplay(b) && olcOk(d, b)
+      : keepOk(d, b));
     F[k][d.id] = valid; // remove stale unrelated books held by an earlier bibliography pass
     for (const b of valid) out.push({ ...b, hint: [] });
   }
@@ -863,7 +865,11 @@ const out = {
   },
   books,
 };
-const v = validateBooks(out, { canon: canonCfg.length, prevTotal: prev && prev.meta ? prev.meta.totalBooks : 0, prevNonCanon: prev && prev.meta && Array.isArray(prev.books) ? prev.books.filter((b) => !b.isCanon).length : 0, force: FORCE });
+// Personal Calibre seeds are curated local records, not evidence that external catalogues are healthy.
+const prevSourceBooks = prev && Array.isArray(prev.books)
+  ? prev.books.filter((b) => !b.isCanon && (b.sources || []).some((s) => s !== "personal-library")).length
+  : 0;
+const v = validateBooks(out, { canon: canonCfg.length, prevTotal: prev && prev.meta ? prev.meta.totalBooks : 0, prevNonCanon: prevSourceBooks, force: FORCE });
 if (DEBUG) for (const b of books.filter((x) => x.shelf === "upcoming" || x.isNew || x.matchedDops.length).slice(0, 80)) dbg("book", b.shelf, b.publishDate, "|", b.title, "|", b.authors.join(", "), "|", b.publisher, "|", b.sources.join("+"), b.coverUrl ? "cover" : "no cover", b.matchedDops.length ? "| DoP: " + b.matchedDops.join(", ") : "");
 log(`Books: ${out.meta.totalBooks} (${out.meta.upcomingCount} coming soon, ${out.meta.announcedCount} announced, ${out.meta.publishedCount} published of which ${out.meta.newReleasesCount} in the last 12 months, ${out.meta.canonCount} canon, ${out.meta.dopBooksCount} by or about a cinematographer, ${out.meta.pressCount} press links)`);
 if (!v.ok) { log("Not written: " + v.errors.join("; ")); process.exit(1); }

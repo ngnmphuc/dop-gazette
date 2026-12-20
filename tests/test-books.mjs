@@ -329,6 +329,12 @@ ok(r.code === 1 && /under half/.test(r.out) && fs.readFileSync(path.join(root, "
   const mk = D.filter((b) => (b.authors || []).some((a) => /Malkiewicz/.test(a)));
   ok(U.authorsFromDesc("By Kris Malkiewicz and M. David Mullen, ASC Since its").join("|") === "Kris Malkiewicz|M. David Mullen", "authors from a store description: Kris Malkiewicz and M. David Mullen");
   ok(mk.length === 2 && mk.some((b) => /Film Lighting/.test(b.title)) && D.filter((b) => /Filmmaker's Eye/.test(b.title)).length === 2 && D.some((b) => /Brown/.test(b.authors)), "three editions of Malkiewicz's Cinematography are one card, Film Lighting stays apart, Mercado's two Filmmaker's Eye books stay two, Brown's stays (" + D.map((b) => b.title + " / " + (b.authors || []).join(", ")).join(" | ") + ")");
+  const eye = U.dedupe([
+    { title: "The Filmmaker's Eye", authors: ["Gustavo Mercado"], sources: ["google-books"] },
+    { title: "The Filmmaker's Eye: Learning (and Breaking) the Rules of Cinematic Composition", authors: ["Gustavo Mercado"], sources: ["personal-library"], personalLibrary: true },
+    { title: "The Filmmaker's Eye: The Language of the Lens", authors: ["Gustavo Mercado"], sources: ["personal-library"], personalLibrary: true },
+  ]);
+  ok(eye.length === 2 && eye.some((b) => /Learning \(and Breaking\)/.test(b.title)) && eye.some((b) => /Language of the Lens/.test(b.title)), "an incomplete title-only listing cannot swallow two distinct personal-library subtitle books (" + eye.map((b) => b.title).join(" | ") + ")");
 }
 { // a Wikipedia bibliography: books stay, web citations go (12 Dec 2026: "encyclopedia.com" under Burnett Guffey)
   const html = '<ul><li><i>Painting with Light</i>. University of California Press, 1995. ISBN 978-0-520-08949-0</li><li>"Burnett Guffey". <i>encyclopedia.com</i>. Retrieved 3 March 2020.</li><li><i>www.imdb.com</i></li><li><i>Exile and Journeys</i>. Dewi Lewis Publishing, 2025.</li></ul>';
