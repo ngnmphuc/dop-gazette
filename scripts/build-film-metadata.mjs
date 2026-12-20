@@ -16,8 +16,8 @@ function add(raw={}){
  const r={...raw},title=String(r.t||r.title||r.film||"").trim(),year=Number(r.y||r.year||r.filmYear||0)||0;
  const imdb=String(r.im||r.imdb||"").trim(),qid=String(r.qid||"").trim(),page=String(r.page||r.wp||"").replace(/_/g," ").trim();
  const titleYear=norm(title)+"|"+year;
+ // Merge only on stable identities. Title + year is a discovery hint, not proof that two records are the same film.
  let x=(imdb&&byImdb.get(imdb))||(qid&&byQid.get(qid))||(page&&byPage.get(norm(page)))||null;
- if(!x&&title&&year){const candidate=byTitleYear.get(titleYear);if(candidate&&candidate!==false&&(!imdb||!candidate.im||candidate.im===imdb)&&(!qid||!candidate.qid||candidate.qid===qid))x=candidate}
  if(!x){x={t:title,y:year||null,dir:[],dop:[],g:[],kit:[],kitW:[],rels:[]};records.push(x)}
  const arrays=["dir","dop","g","kit","kitW","rels","camera","lens","negative","aspectRatio"];
  for(const k of arrays){const vals=Array.isArray(r[k])?r[k]:[];if(!Array.isArray(x[k]))x[k]=[];for(const v of vals){const id=typeof v==="object"?JSON.stringify(v):norm(v);if(v&&!x[k].some(z=>(typeof z==="object"?JSON.stringify(z):norm(z))===id))x[k].push(v)}}
