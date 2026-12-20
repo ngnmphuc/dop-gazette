@@ -29,6 +29,7 @@
       "qid": "Q42369",
       "title": "{year} Cannes Film Festival",
       "prize": "Palme d'Or",
+      "awardScope": "competition",
       "sections": [
         "^In Competition$",
         "^Main Competition$",
