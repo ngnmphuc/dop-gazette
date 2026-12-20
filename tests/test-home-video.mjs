@@ -72,13 +72,13 @@ ok(HOME_VIDEO_CONFIG.label === "Torrent" && HOME_VIDEO_CONFIG.hash === "torrent"
 
 {
   const records = [
-    { t: "Twin Film", y: 2026, im: "tt2000001", img: "first.jpg" },
-    { t: "Twin Film", y: 2026, im: "tt2000002", img: "second.jpg" },
+    { t: "Twin Film", y: 2026, im: "tt2000001", img: "https://example.com/first.jpg" },
+    { t: "Twin Film", y: 2026, im: "tt2000002", img: "https://example.com/second.jpg" },
   ];
   const noId = { t: "Twin Film", y: 2026, dir: [], dop: [] };
   const exactId = { t: "Twin Film", y: 2026, imdb: "tt2000002", dir: [], dop: [] };
   H.applySharedMetadata([noId, exactId], { films: records }, wl);
-  ok(!noId.img && exactId.img === "second.jpg", "same-title same-year shared metadata is skipped when ambiguous, but an exact IMDb match is used");
+  ok(!noId.img && exactId.img === "https://example.com/second.jpg", "same-title same-year shared metadata is skipped when ambiguous, but an exact IMDb match is used");
 }
 
 {
