@@ -8,8 +8,9 @@ const root=fs.mkdtempSync(path.join(os.tmpdir(),"dg-film-meta-"));
 const put=(name,value)=>fs.writeFileSync(path.join(root,"data",name),JSON.stringify(value));
 fs.mkdirSync(path.join(root,"data"),{recursive:true});
 put("festivals.json",{updatedAt:"2026-12-19",filmInfo:{
- "Fatherland (2026 film)":{page:"Fatherland (2026 film)",qid:"Q2026",im:"tt37304295",img:"official-poster.jpg",dir:["Paweł Pawlikowski"],dop:["Łukasz Żal"],g:["Drama"],ir:7.4}
-},festivals:[{year:2026,films:[{t:"Fatherland",wp:"Fatherland (2026 film)",dop:["Łukasz Żal"]}]}]});
+ "Fatherland (2026 film)":{page:"Fatherland (2026 film)",qid:"Q2026",im:"tt37304295",img:"official-poster.jpg",dir:["Paweł Pawlikowski"],dop:["Łukasz Żal"],g:["Drama"],ir:7.4},
+ "Fatherland (1994 film)":{page:"Fatherland (1994 film)",qid:"Q1994",im:"tt0109779",y:1994,img:"fatherland-1994.jpg",dir:["Christopher Menaul"]}
+},festivals:[{year:2027,films:[{t:"Fatherland",wp:"Fatherland (2026 film)",dop:["Łukasz Żal"]}]},{year:1994,films:[{t:"Fatherland",wp:"Fatherland (1994 film)"}]}]});
 put("releases.json",{updatedAt:"2026-12-19",vod:[{t:"Fatherland",y:2026,imdb:"tt37304295",pvod:"2026-12-25"}],disc:[],thr:[]});
 put("home-video.json",{updatedAt:"2026-12-19",films:[{t:"Fatherland",y:2026,imdb:"tt37304295",sig:{imdbRating:7.4,rt:93}}],cache:{}});
 put("camera-lens.json",{items:{"tt37304295":{status:"found",url:"https://cinemateca.co/movie/fatherland-2026",checkedAt:"2026-12-19",cameraEntries:["ARRICAM LT, Zeiss Master Prime"],camera:["ARRICAM LT (some scenes)"],lens:["Zeiss Master Prime (some scenes)","Cooke S4/i (T1.3)"],negative:["35 mm","Digital"],aspectRatio:["1.66 : 1 (negative ratio)","1.85 : 1 (intended ratio)"]}}});
@@ -17,8 +18,14 @@ const script=path.resolve(path.dirname(fileURLToPath(import.meta.url)),"../scrip
 const run=spawnSync(process.execPath,[script],{cwd:root,encoding:"utf8"});
 assert.equal(run.status,0,run.stderr||run.stdout);
 const out=JSON.parse(fs.readFileSync(path.join(root,"data/film-metadata.json"),"utf8"));
-assert.equal(out.total,1,"festival, release and home-video entries for the same IMDb film merge once");
-const film=out.films[0];
+assert.equal(out.total,2,"the 1994 and 2026 Fatherland films remain separate while sources for 2026 merge once");
+const film=out.films.find(x=>x.im==="tt37304295");
+const oldFilm=out.films.find(x=>x.im==="tt0109779");
+assert.ok(film&&oldFilm,"both Fatherland releases retain distinct IMDb identities");
+assert.equal(oldFilm.y,1994);
+assert.equal(oldFilm.img,"fatherland-1994.jpg");
+assert.deepEqual(oldFilm.dir,["Christopher Menaul"]);
+assert.equal(film.y,2026,"the 2027 festival ceremony year must not overwrite the film's 2026 release year");
 assert.equal(film.im,"tt37304295");
 assert.equal(film.img,"official-poster.jpg");
 assert.deepEqual(film.dop,["Łukasz Żal"]);
@@ -32,7 +39,7 @@ assert.deepEqual(film.aspectRatio,["1.66 : 1 (negative ratio)","1.85 : 1 (intend
 assert.equal(film.kitUrl,"https://cinemateca.co/movie/fatherland-2026");
 assert.equal(film.kitSource,"Cinemateca technical specifications");
 assert.deepEqual(film.kitSources,[]);
-put("festivals.json",{filmInfo:{"Fatherland (1994 film)":{page:"Fatherland (1994 film)",im:"tt0109779",dir:["Christopher Menaul"]}}});
+put("festivals.json",{filmInfo:{"Fatherland (1994 film)":{page:"Fatherland (1994 film)",im:"tt0109779",y:1994,dir:["Christopher Menaul"]}}});
 put("releases.json",{});
 put("home-video.json",{});
 put("camera-lens.json",{items:{}});
