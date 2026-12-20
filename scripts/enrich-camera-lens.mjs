@@ -289,7 +289,6 @@ async function main() {
       if (!pageIdentityMatches(html, film)) throw new Error("Cinemateca slug resolved to a different film; refusing mismatched gear");
       if (!/\bTechnical\b/i.test(html)) throw new Error("Cinemateca technical section missing; not recording false no-data");
       const entries = parseCameraEntries(html);
-      const parts = splitCameraLens(entries);
       const technical = parseCinematecaTechnicalFields(html);
       // A refresh must never erase previously captured gear when the source returns a partial section.
       const previous = state.items[imdb] || {};
@@ -303,11 +302,16 @@ async function main() {
         return out;
       };
       record.cameraEntries = mergeKnown(entries, previous.cameraEntries, true);
-      record.camera = mergeKnown(parts.camera, previous.camera, true);
-      record.lens = mergeKnown(parts.lens, previous.lens, true);
+      // Keep Cinemateca's Camera field exactly as published: its entries intentionally include
+      // camera bodies and lens names together. Do not guess a split that can mislabel equipment.
+      record.camera = mergeKnown(
+        [...(previous.camera || []), ...(previous.lens || []), ...record.cameraEntries],
+        [], true
+      );
+      record.lens = [];
       record.negative = mergeKnown(technical.negative, previous.negative);
       record.aspectRatio = mergeKnown(technical.aspectRatio, previous.aspectRatio);
-      const hasData = record.camera.length || record.lens.length || record.negative.length || record.aspectRatio.length;
+      const hasData = record.camera.length || record.negative.length || record.aspectRatio.length;
       record.status = hasData ? "found" : "no-data";
       if (hasData) found++; else empty++;
     } catch (error) {
