@@ -41,8 +41,8 @@ check(mergedAwardCats[0].stage === "nominees" && mergedAwardCats[0].scope === "c
 const winnerOnlyCats = mergeFestivalAwardCategories([], [{ a: "Best Director", films: ["Only Winner"], who: "Director" }], { scope: "competition" });
 check(winnerOnlyCats[0].stage === "winner-only" && winnerOnlyCats[0].scope === "competition" && winnerOnlyCats[0].n.length === 1, "winner-only data is not misrepresented as a one-person nominee list");
 
-const longRows = Array.from({ length: 20 }, (_, i) => "|-\\n| ''[[Nominee Film " + (i + 1) + "]]'' || [[Director " + (i + 1) + "]]").join("\\n");
-const longTable = "=== Best Cinematography ===\\n{|\\n|-\\n! Film !! Director\\n" + longRows + "\\n|}";
+const longRows = Array.from({ length: 20 }, (_, i) => "|-\n| ''[[Nominee Film " + (i + 1) + "]]'' || [[Director " + (i + 1) + "]]").join("\n");
+const longTable = "=== Best Cinematography ===\n{|\n|-\n! Film !! Director\n" + longRows + "\n|}";
 const parsedLongTable = awardsFromGrid(longTable);
 check(parsedLongTable.length === 1 && parsedLongTable[0].items.length === 20, "category parsing keeps every nominee when a category contains more than 16 entries");
 
