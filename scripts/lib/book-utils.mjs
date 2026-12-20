@@ -220,14 +220,10 @@ const PHOTO_VISUAL_EXCEPTIONS = /\b(the art of photography|the photographer'?s v
 export function filmRelevant(b) {
   const head = stripDiacritics([b && b.title, b && b.subtitle, ...((b && b.categories) || [])].filter(Boolean).join(" "));
   const desc = stripDiacritics(String((b && b.description) || "").slice(0, 700));
-  const photoSubject = /\b(photograph\w*|photographer|photobook|photo ?book|fotograf\w*)\b/i.test(head);
-  const filmSubject = /\b(cinema|cinematograph\w*|filmmak\w*|films?|movies?|motion pictures?)\b/i.test(head);
-  if (photoSubject && !filmSubject && !VISUAL_FORM_SIGNAL.test(head) && !VISUAL_FORM_SIGNAL.test(desc) && !PHOTO_VISUAL_EXCEPTIONS.test(head)) return false;
   if (STUDIES.test(head) && !PRACTICE.test(head) && !FILM_STUDIES.test(head)) return false;
-  if (FILM_SIGNAL.test(head) || FILM_STUDIES.test(head) || FILM_BOOK_TITLES.test(head)) return true;
-  if (VISUAL_FORM_SIGNAL.test(head)) return true;
-  if (photoSubject && !filmSubject && !VISUAL_FORM_SIGNAL.test(desc) && !PHOTO_VISUAL_EXCEPTIONS.test(head)) return false;
-  return FILM_DESCRIPTION.test(desc) || VISUAL_FORM_SIGNAL.test(desc) || PHOTO_VISUAL_EXCEPTIONS.test(head);
+  // Discovery is intentionally film-first: visual-art or photography vocabulary alone is not a relevance signal.
+  // A book must identify itself as cinema/film/camera craft, or its description must explicitly establish that link.
+  return FILM_SIGNAL.test(head) || FILM_STUDIES.test(head) || FILM_BOOK_TITLES.test(head) || FILM_DESCRIPTION.test(desc);
 }
 
 // Final catalogue safety gate: a name match to a cinematographer is not enough to make an unrelated book relevant.
