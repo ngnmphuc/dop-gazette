@@ -1,6 +1,12 @@
 // Regression coverage for Cinemateca technical Camera field and scene-scope notes.
 import assert from "node:assert/strict";
-import { parseCameraEntries, parseCinematecaTechnicalFields, pageIdentityMatches, splitCameraLens, stripSceneQualifiers } from "../scripts/enrich-camera-lens.mjs";
+import { parseCameraEntries, parseCinematecaTechnicalFields, pageIdentityMatches, shouldSkipDailyInterval, splitCameraLens, stripSceneQualifiers } from "../scripts/enrich-camera-lens.mjs";
+
+const recentRun = Date.now() - 60_000;
+assert.equal(shouldSkipDailyInterval(recentRun, Date.now(), 24 * 3600000, false), true,
+  "normal scheduled runs respect the 24-hour refresh interval");
+assert.equal(shouldSkipDailyInterval(recentRun, Date.now(), 24 * 3600000, true), false,
+  "forced manual refresh bypasses the 24-hour interval");
 
 const html = `<section data-testid="sub-section-camera">
 <ul>
