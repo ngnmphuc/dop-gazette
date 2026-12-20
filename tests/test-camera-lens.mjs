@@ -1,6 +1,6 @@
 // Regression coverage for Cinemateca technical Camera field and scene-scope notes.
 import assert from "node:assert/strict";
-import { parseCameraEntries, parseCinematecaTechnicalFields, isFilmNegativeFormat, isUsableGearValue, pageIdentityMatches, shouldSkipDailyInterval, cinematographyPriorityIds, splitCameraLens, stripSceneQualifiers } from "../scripts/enrich-camera-lens.mjs";
+import { parseCameraEntries, parseCinematecaTechnicalFields, isFilmNegativeFormat, isUsableGearValue, pageIdentityMatches, cinematecaMovieUrl, shouldSkipDailyInterval, cinematographyPriorityIds, splitCameraLens, stripSceneQualifiers } from "../scripts/enrich-camera-lens.mjs";
 
 assert.equal(isUsableGearValue("ARRI Alexa 65"), true);
 assert.equal(isUsableGearValue("Panavision Primo Lenses"), true);
@@ -170,3 +170,13 @@ const festivalPriority = cinematographyPriorityIds({
 }, []);
 assert.deepEqual([...festivalPriority].sort(), ["tt1234567", "tt2345678", "tt4567890"],
   "festival camera-prize winners and cinematography nominees are prioritized, while unrelated categories are excluded");
+
+const fatherland2026 = { t: "Fatherland", y: 2026, im: "tt37304295" };
+assert.equal(cinematecaMovieUrl(fatherland2026), "https://cinemateca.co/movie/fatherland-2026",
+  "same-title films use year-specific Cinemateca slugs");
+assert.equal(pageIdentityMatches("<h1>Fatherland 1994</h1>", fatherland2026), false,
+  "Fatherland (1994) technical data cannot be attached to the 2026 film");
+assert.equal(pageIdentityMatches("<h1>Fatherland 2026</h1>", fatherland2026), true,
+  "the exact title and release year are required for technical metadata");
+assert.equal(pageIdentityMatches("<h1>Fatherland</h1>", fatherland2026), false,
+  "a yearless same-title page is ambiguous and rejected");
