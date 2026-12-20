@@ -915,7 +915,8 @@ a.lab:hover{border-color:var(--brand);color:var(--brand)}
 .src-f{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:8px 0 10px}
 .src-f input{flex:1 1 200px;min-width:0;max-width:340px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);font:inherit}
 .src-f .chips{display:flex;flex-wrap:wrap;gap:6px}
-@media (min-width:768px){table.stk thead th{position:sticky;top:46px;z-index:2;background:var(--bg)}}
+/* Keep desktop table headers in normal flow: the horizontal .tbl overflow wrapper can make sticky headers overlap the first data row in some browsers. */
+@media (min-width:768px){table.stk thead th{position:static;top:auto;z-index:auto;background:var(--bg)}}
 @media (max-width:767px){
 table.stk thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 table.stk,table.stk tbody,table.stk tr,table.stk td{display:block;width:auto;min-width:0}
