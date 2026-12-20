@@ -143,11 +143,25 @@ export function parseCameraEntries(html) {
     }
     if (linked.length) return linked;
     const flattened = clean(rawSection);
-    if (/<[^>]+>|font-size:|var\(--/i.test(flattened)) return [];
-    return splitCinematecaPairings(flattened);
+    if (!/<[^>]+>|font-size:|var\(--/i.test(flattened)) {
+      const parsed = splitCinematecaPairings(flattened);
+      if (parsed.length) return parsed;
+    }
   }
+  // Cinemateca can render "Cameras" as a non-semantic div. Parse the plain-text
+  // Technical → Cameras field, bounded by the next technical label, as a fallback.
+  const flattenedField = parseTechnicalField(html, "Cameras");
+  if (flattenedField.length) return flattenedField.flatMap(splitCinematecaPairings);
   return [];
 }
+export function isUsableGearValue(value) {
+  const text = String(value || "").trim();
+  return !!text && text.length <= 500 && !/[{}"\\]/.test(text) &&
+    !/<\/?[a-z][^>]*>|font-size:|var\(--/i.test(text) &&
+    !/\b(?:aspectRatios|soundMixes|colorations|technicalSpecifications|productionCompanies)\b/i.test(text) &&
+    !/^(?:cameras?|lenses?)$/i.test(text);
+}
+
 export function stripSceneQualifiers(value) {
   return String(value || "")
     .replace(/\s*\(([^()]*)\)/g, (note, detail) => /\bscenes?\b/i.test(detail) ? "" : note)
@@ -206,6 +220,12 @@ async function main() {
   const file = path.join(DATA, "camera-lens.json");
   const state = read(file, { v: 1, updatedAt: null, lastRunAt: null, items: {} });
   state.items ||= {};
+  // Purge malformed JSON fragments left by earlier IMDb technical-page parsing before rebuilding metadata.
+  for (const entry of Object.values(state.items)) {
+    for (const key of ["cameraEntries", "camera", "lens"]) {
+      entry[key] = (Array.isArray(entry[key]) ? entry[key] : []).filter(isUsableGearValue);
+    }
+  }
   const now = Date.now();
   const interval = Number(process.env.CAMERA_LENS_INTERVAL_HOURS || 24) * 3600000;
   const lastRun = Date.parse(state.lastRunAt || "");
@@ -271,11 +291,22 @@ async function main() {
       const entries = parseCameraEntries(html);
       const parts = splitCameraLens(entries);
       const technical = parseCinematecaTechnicalFields(html);
-      record.cameraEntries = entries;
-      record.camera = parts.camera;
-      record.lens = parts.lens;
-      record.negative = technical.negative;
-      record.aspectRatio = technical.aspectRatio;
+      // A refresh must never erase previously captured gear when the source returns a partial section.
+      const previous = state.items[imdb] || {};
+      const mergeKnown = (fresh, old, gear = false) => {
+        const out = [];
+        for (const value of [...(Array.isArray(old) ? old : []), ...(Array.isArray(fresh) ? fresh : [])]) {
+          const text = String(value || "").trim();
+          const key = text.toLowerCase();
+          if (text && (!gear || isUsableGearValue(text)) && !out.some((item) => String(item).trim().toLowerCase() === key)) out.push(text);
+        }
+        return out;
+      };
+      record.cameraEntries = mergeKnown(entries, previous.cameraEntries, true);
+      record.camera = mergeKnown(parts.camera, previous.camera, true);
+      record.lens = mergeKnown(parts.lens, previous.lens, true);
+      record.negative = mergeKnown(technical.negative, previous.negative);
+      record.aspectRatio = mergeKnown(technical.aspectRatio, previous.aspectRatio);
       const hasData = record.camera.length || record.lens.length || record.negative.length || record.aspectRatio.length;
       record.status = hasData ? "found" : "no-data";
       if (hasData) found++; else empty++;
