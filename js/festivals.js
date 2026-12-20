@@ -135,8 +135,17 @@ function filmInfoIndex(all){
   FILM_INFO_INDEX=ix;return ix;
 }
 function filmInfoFor(f){
-  var all=D.fest&&D.fest.filmInfo||{},ix=filmInfoIndex(all),shared=filmMetadataFor(f)||{},wp=f&&f.wp||"",exact=all[wp]||{},qid=f&&f.qid||exact.qid||"",page=norm(String(f&&f.page||exact.page||wp||"").replace(/_/g," ")),title=norm(f&&f.t||"");
+  var all=D.fest&&D.fest.filmInfo||{},ix=filmInfoIndex(all),wp=f&&f.wp||"",candidate=wp?all[wp]||{}:{};
+  var filmYear=Number(f&&(f.year||f.y)||0),pageTitle=String(candidate.page||wp||"");
+  var pageYear=Number((/\\b(?:19|20)\\d{2}\\b/.exec(pageTitle)||[])[0])||0;
+  var sourceIm=String(f&&(f.im||f.imdb)||""),sourceQ=String(f&&f.qid||"");
+  var exactMismatch=(sourceIm&&candidate.im&&sourceIm!==candidate.im)||(sourceQ&&candidate.qid&&sourceQ!==candidate.qid)||(filmYear&&pageYear&&Math.abs(filmYear-pageYear)>1);
+  var exact=exactMismatch?{}:candidate,shared=filmMetadataFor(f)||{},qid=sourceQ||exact.qid||"",page=norm(String(f&&f.page||exact.page||wp||"").replace(/_/g," ")),title=norm(f&&f.t||"");
   var fallback=(qid&&ix.qid[qid])||(page&&ix.page[page])||null;
+  if(fallback){
+    var fallbackYear=Number((/\\b(?:19|20)\\d{2}\\b/.exec(String(fallback.page||""))||[])[0])||0;
+    if((sourceIm&&fallback.im&&sourceIm!==fallback.im)||(sourceQ&&fallback.qid&&sourceQ!==fallback.qid)||(filmYear&&fallbackYear&&Math.abs(filmYear-fallbackYear)>1))fallback=null;
+  }
   // A title is not a film identity. Use only the exact IMDb/Wikidata/page match above.
   // Ambiguous or unlinked titles deliberately keep their own source metadata without borrowing another film's facts.
   var out=Object.assign({},shared,fallback||{},exact,f||{});
