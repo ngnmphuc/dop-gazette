@@ -152,17 +152,18 @@ ok(
 
 // Same-title films must never be guessed from a single TMDb search result.
 {
-  const calls = [];
-  const oneOldResult = async (url) => {
-    calls.push(url);
+  const noYearCalls = [], wrongYearCalls = [];
+  const noYearFetch = async (url) => { noYearCalls.push(url); return { results: [{ id: 1994, title: "Fatherland", release_date: "1994-01-01" }] }; };
+  const wrongYearFetch = async (url) => {
+    wrongYearCalls.push(url);
     if (url.includes("/search/movie")) return { results: [{ id: 1994, title: "Fatherland", release_date: "1994-01-01" }] };
     if (url.includes("/movie/1994")) return { id: 1994, title: "Fatherland", original_title: "Fatherland", release_date: "1994-01-01", poster_path: "/old.jpg" };
     return null;
   };
-  const noYear = await H.enrichFilm({ t: "Fatherland" }, null, oneOldResult, { tmdbKey: "k", today });
-  const wrongYear = await H.enrichFilm({ t: "Fatherland", y: 2026 }, null, oneOldResult, { tmdbKey: "k", today });
-  ok(!calls.length && !noYear.tmdbOk && !noYear.entry.img, "no-year title-only Home Video enrichment is skipped");
-  ok(!wrongYear.tmdbOk && !wrongYear.entry.img, "Fatherland 1994 is rejected when enriching Fatherland 2026");
+  const noYear = await H.enrichFilm({ t: "Fatherland" }, null, noYearFetch, { tmdbKey: "k", today });
+  const wrongYear = await H.enrichFilm({ t: "Fatherland", y: 2026 }, null, wrongYearFetch, { tmdbKey: "k", today });
+  ok(!noYearCalls.length && !noYear.tmdbOk && !noYear.entry.img, "no-year title-only Home Video enrichment is skipped");
+  ok(wrongYearCalls.some(url => url.includes("/search/movie")) && !wrongYear.tmdbOk && !wrongYear.entry.img, "Fatherland 1994 is rejected when enriching Fatherland 2026");
 }
 {
   const calls = [];
