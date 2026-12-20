@@ -69,6 +69,66 @@ export function nominationSummary(entry) {
   };
 }
 
+const categoryKey = (value) => clean(value).normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const entryKey = (value) => clean(value).normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+/**
+ * Combine real category nominee tables with the separately parsed winners.
+ * A winner-only source is not represented as a one-person nominee list.
+ */
+export function mergeFestivalAwardCategories(parsed = [], winners = [], { scope = "", cineCat = () => false } = {}) {
+  const out = [];
+  const byCategory = new Map();
+  const get = (name) => {
+    const a = clean(name);
+    const key = categoryKey(a);
+    if (!key) return null;
+    if (!byCategory.has(key)) {
+      const category = { a, cine: cineCat(a) || undefined, stage: "winner-only", n: [] };
+      if (scope) category.scope = scope;
+      byCategory.set(key, category);
+      out.push(category);
+    }
+    return byCategory.get(key);
+  };
+
+  for (const group of parsed || []) {
+    const category = get(group?.a);
+    if (!category) continue;
+    category.stage = "nominees";
+    category.cine = group.cine === true || cineCat(category.a) ? true : category.cine;
+    for (const item of group.items || []) {
+      const t = clean((item.films || [])[0] || item.film || item.t);
+      const who = clean(item.who);
+      if (!t && !who) continue;
+      const key = entryKey(t) + "|" + entryKey(who);
+      const existing = category.n.find((x) => entryKey(x.t) + "|" + entryKey(x.who) === key);
+      if (existing) {
+        if (item.winner) existing.w = 1;
+        if (!existing.wp && item.wp) existing.wp = item.wp;
+      } else {
+        category.n.push({ t, who, wp: item.wp || undefined, w: item.winner ? 1 : undefined });
+      }
+    }
+  }
+
+  for (const winner of winners || []) {
+    const category = get(winner?.a);
+    if (!category) continue;
+    const titles = (winner.films || []).map(clean).filter(Boolean);
+    for (const t of (titles.length ? titles : [""])) {
+      const who = clean(winner.who);
+      const existing = category.n.find((x) =>
+        (t && entryKey(x.t) === entryKey(t)) || (!t && who && entryKey(x.who) === entryKey(who))
+      );
+      if (existing) existing.w = 1;
+      else category.n.push({ t, who, w: 1 });
+    }
+  }
+
+  return out.filter((category) => category.n.length).map((category) => ({ ...category, cine: category.cine || undefined }));
+}
+
 export function mergeNominationData(upcoming = [], entries = [], now = new Date()) {
   const out = (upcoming || []).map((x) => ({ ...x }));
   for (const entry of entries || []) {
