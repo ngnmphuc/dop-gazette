@@ -39,7 +39,7 @@ for(const [imdb,entry] of Object.entries(cameraLensItems)){
  const x=byImdb.get(imdb);if(!x||entry?.status!=="found")continue;
  const cameraValues=Array.isArray(entry.cameraEntries)&&entry.cameraEntries.length?entry.cameraEntries:[...(entry.camera||[]),...(entry.lens||[])];
  if(!Array.isArray(x.camera))x.camera=[];
- for(const v of [...(entry.camera||[]),...(entry.lens||[]),...cameraValues])if(v&&!x.camera.some(z=>norm(z)===norm(v)))x.camera.push(v);
+ for(const v of cameraValues)if(v&&!x.camera.some(z=>norm(z)===norm(v)))x.camera.push(v);
  for(const k of ["negative","aspectRatio"]){const vals=Array.isArray(entry[k])?entry[k]:[];if(!Array.isArray(x[k]))x[k]=[];for(const v of vals)if(v&&!x[k].some(z=>norm(z)===norm(v)))x[k].push(v)}
  x.kitSource=entry.source||(entry.sources||[]).map(v=>v.name).filter(Boolean).join("; ")||"Cinemateca technical specifications";
  x.kitSources=Array.isArray(entry.sources)?entry.sources:[];
