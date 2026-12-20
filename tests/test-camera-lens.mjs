@@ -1,6 +1,11 @@
 // Regression coverage for Cinemateca technical Camera field and scene-scope notes.
 import assert from "node:assert/strict";
-import { parseCameraEntries, parseCinematecaTechnicalFields, isFilmNegativeFormat, pageIdentityMatches, shouldSkipDailyInterval, splitCameraLens, stripSceneQualifiers } from "../scripts/enrich-camera-lens.mjs";
+import { parseCameraEntries, parseCinematecaTechnicalFields, isFilmNegativeFormat, isUsableGearValue, pageIdentityMatches, shouldSkipDailyInterval, splitCameraLens, stripSceneQualifiers } from "../scripts/enrich-camera-lens.mjs";
+
+assert.equal(isUsableGearValue("ARRI Alexa 65"), true);
+assert.equal(isUsableGearValue("Panavision Primo Lenses"), true);
+assert.equal(isUsableGearValue("\\\\":[]}"), false, "malformed escaped JSON fragments are rejected as gear names");
+assert.equal(isUsableGearValue("\\\"aspectRatios\\\":[{\\\"name\\\":\\\"2.39 : 1\\\"}]"), false, "technical JSON keys are not retained as camera/lens values");
 
 const recentRun = Date.now() - 60_000;
 assert.equal(shouldSkipDailyInterval(recentRun, Date.now(), 24 * 3600000, false), true,
