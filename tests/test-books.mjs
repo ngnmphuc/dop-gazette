@@ -118,7 +118,7 @@ const fabPage = (film) => `<body class="product_cat-${film ? "film" : "poetry"}"
 let blockAll = false;
 const srv = http.createServer((q, s) => {
   const u = q.url, json = (o) => { s.writeHead(200, { "content-type": "application/json" }); s.end(JSON.stringify(o)); }, html = (h) => { s.writeHead(200, { "content-type": "text/html" }); s.end(h); };
-  if (blockAll && !u.startsWith("/books/v1") && !u.startsWith("/api/books") && !u.startsWith("/search.json")) { s.writeHead(503); return s.end(); }
+  if (blockAll) { s.writeHead(503); return s.end(); }
   if (/\/collections\/[^/]+\/products\.json/.test(u)) return json(/books-videos/.test(u) ? products : { products: [] });
   if (u.startsWith("/products.json")) return json(/page=1\b/.test(u) ? dam : { products: [] });
   if (u.startsWith("/products/impressions-collectors-edition")) return html(damPage("9788862088787", "Primavera 2027"));
@@ -221,7 +221,7 @@ const srv = http.createServer((q, s) => {
 });
 await new Promise((r) => srv.listen(0, r));
 const base = `http://127.0.0.1:${srv.address().port}`;
-const env = { ...process.env, GOOGLE_BOOKS_KEY: "test-key", BOOKS_SWEEP_MAX: "20", BOOKS_OL_MAX: "4", BOOKS_BIBLIO_BATCH: "3", BOOKS_PERSONAL_ENRICH_MAX: "2", BOOKS_BACKOFF_MS: "50", BOOKS_APPLE_GAP_MS: "10", BOOKS_CROSSREF_GAP_MS: "10", BOOKS_OLSEARCH_GAP_MS: "5", BOOKS_GB_GAP_MS: "5", CROSSREF_MAILTO: "" };
+const env = { ...process.env, GOOGLE_BOOKS_KEY: "test-key", BOOKS_SWEEP_MAX: "20", BOOKS_OL_MAX: "4", BOOKS_BIBLIO_BATCH: "4", BOOKS_PERSONAL_ENRICH_MAX: "2", BOOKS_BACKOFF_MS: "50", BOOKS_APPLE_GAP_MS: "10", BOOKS_CROSSREF_GAP_MS: "10", BOOKS_OLSEARCH_GAP_MS: "5", BOOKS_GB_GAP_MS: "5", CROSSREF_MAILTO: "" };
 for (const id of ["WIKIDATA", "WIKIPEDIA", "INTERNET_ARCHIVE", "ASC_STORE", "MACK", "DUCLOS", "DAMIANI", "FABER", "MWP", "TASCHEN", "GOOGLE_BOOKS", "OPEN_LIBRARY", "CROSSREF", "ITUNES", "APPLE_ART", "OPEN_LIBRARY_COVERS"]) env["BOOKS_BASE_" + id] = base;
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "books-"));
 fs.mkdirSync(path.join(root, "config"), { recursive: true });
@@ -241,7 +241,7 @@ const by = (t) => j.books.find((b) => b.title === t);
 const src = (id) => j.meta.sources.find((s) => s.id === id) || {};
 ok(r.code === 0 && validateBooks(j).ok, "fetch-books: writes a valid data/books.json");
 ok(by("Painting with Light") && by("Painting with Light").isCanon && by("Painting with Light").links.some((l) => l.label === "ASC Store") && !j.books.some((b) => /\+ Cap/.test(b.title)), "ASC Store book merged with the canon entry; bundle left out");
-ok(by("Shooting the Future") && by("Shooting the Future").shelf === "upcoming" && by("Shooting the Future").publishDate === null, "Shopify 'Coming soon' → upcoming, no date invented");
+ok(by("Shooting the Future") && by("Shooting the Future").shelf === "upcoming" && by("Shooting the Future").publishDate === null, "Shopify specialist-store 'Coming soon' → upcoming, no date invented");
 const sm = by("Suddenly Something Clicked");
 ok(sm && sm.shelf === "upcoming" && sm.publishDate === "2027-01-14" && sm.pageCount === 320 && sm.subtitle && !j.books.some((b) => b.isbn13 === "9780571400836"), "publisher page + Google enrichment; a page outside the film category left out");
 ok(sm && sm.pressLinks.length === 1 && sm.pressLinks[0].url === "https://theasc.com/murch", "in the press: matched from the news archive");
