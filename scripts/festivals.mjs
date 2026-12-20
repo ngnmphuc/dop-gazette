@@ -11,7 +11,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readJSON, writePretty, norm, pool } from "./lib/util.mjs";
 import { validateFestivals } from "./lib/validate-festivals.mjs";
-import { buildAnnouncedEditions, mergeNominationData, selectFestivalCategories } from "./lib/festival-nominations.mjs";
+import { buildAnnouncedEditions, mergeFestivalAwardCategories, mergeNominationData, selectFestivalCategories } from "./lib/festival-nominations.mjs";
 import { enrichAnnouncedNominees, enrichFilmRecords } from "./lib/festival-metadata.mjs";
 import { clean, filmsFromTable, filmsFromList, awardsFromBullets, awardsFromGrid, infoboxField, infoboxDates, leadGenres, infoboxMoney, gearMentions, gearText } from "./lib/wikitext.mjs";
 import { gunzipSync } from "node:zlib";
@@ -127,6 +127,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
 
   // 2. Each festival: the newest edition that already has a competition line-up
   async function readEdition(f, y, e) {
+    const awardScopeFor = (name) => (f.awardScopeCategories || []).find((rule) => new RegExp(rule.pattern, "i").test(name))?.scope || "";
     const j = await wp({ action: "parse", page: e.title, prop: "wikitext", redirects: "1" });
     const wt = j.parse.wikitext;
     // Headings are read from the wikitext itself: the API's section offsets do not line up with
@@ -166,7 +167,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
       const cut = (t, n) => (t.length > n ? t.slice(0, n - 1).replace(/[\s,;]+\S*$/, "") + "…" : t);
       // At most 30 categories, plus every cinematography one (the Canadian Screen Awards have 140)
       const cineCat = (a) => f.allCine || ((reC.test(a) || isCine(a)) && !NOT_CINE.test(a));
-      ed.cats = selectFestivalCategories(grid, { allCats: f.allCats === true, cineCat }).map((g) => ({ a: g.a, cine: cineCat(g.a) || undefined, n: g.items.slice(0, 16).map((it) => ({ t: it.films[0] || "", wp: it.films[0] ? it.wp || undefined : undefined, who: cut(it.who, 140), w: it.winner ? 1 : undefined })) }));
+      ed.cats = selectFestivalCategories(grid, { allCats: true, cineCat }).map((g) => ({ a: g.a, cine: cineCat(g.a) || undefined, stage: "nominees", scope: awardScopeFor(g.a) || undefined, n: g.items.map((it) => ({ t: it.films[0] || "", wp: it.films[0] ? it.wp || undefined : undefined, who: cut(it.who, 140), w: it.winner ? 1 : undefined })) }));
       if (cat) {
         ed.sections.push(cat.a);
         for (const it of cat.items) {
@@ -180,7 +181,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
           for (const it of g.items) ed.cine.push({ a: g.a, who: it.who, film: it.films[0] || "", winner: it.winner, soc: f.allCine || undefined });
         }
         const w = g.items.find((x) => x.winner);
-        if (w && ed.winners.length < 14) ed.winners.push({ a: g.a, films: w.films, who: w.who });
+        if (w) ed.winners.push({ a: g.a, films: w.films, who: w.who });
         // Nominations in other categories for the line-up films (e.g. Best Director)
         if (g === cat) continue;
         for (const it of g.items) {
@@ -234,16 +235,20 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
           hit = true;
           if (!fm.won.includes(a.a)) fm.won.push(a.a);
         }
-        if (hit && ed.winners.length < 14) ed.winners.push(a);
+        if (hit) ed.winners.push(a);
         if (isCine(a.a)) ed.cine.push({ a: a.a, who: a.who, film: a.films[0] || "", winner: true });
       }
     }
-    // Prize categories for the line-up page: each prize with the competition film(s) it went to
-    ed.cats = [];
-    for (const w of ed.winners) {
-      let c = ed.cats.find((x) => x.a === w.a);
-      if (!c) ed.cats.push((c = { a: w.a, cine: isCine(w.a) || undefined, n: [] }));
-      for (const t of w.films.length ? w.films : [""]) c.n.push({ t, who: String(w.who || "").slice(0, 160), w: 1 });
+    // Read nomination tables in each awards section as well as the separate winner bullets.
+    // This covers non-grid festivals whose edition pages publish category nominee tables.
+    const parsedAwardCategories = awardSecs.flatMap(([, i]) => awardsFromGrid(textOf(i, true)));
+    ed.cats = mergeFestivalAwardCategories(parsedAwardCategories, ed.winners, { scopeFor: awardScopeFor, cineCat: isCine });
+    // Camera Prize keeps every cinematography nominee, with the winner flagged separately.
+    const cineSeen = new Set((ed.cine || []).map((c) => key(c.a) + "|" + key(c.film) + "|" + key(c.who)));
+    for (const c of ed.cats) if (c.cine) for (const n of c.n) {
+      const item = { a: c.a, who: n.who || "", film: n.t || "", winner: !!n.w, stage: c.stage };
+      const sig = key(item.a) + "|" + key(item.film) + "|" + key(item.who);
+      if (!cineSeen.has(sig)) { ed.cine.push(item); cineSeen.add(sig); }
     }
     // Prizes marked only by the row colour (Camerimage frogs), or a winner highlight with no awards list yet
     for (const fm of ed.films) {

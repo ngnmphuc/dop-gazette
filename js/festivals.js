@@ -383,8 +383,10 @@ function renderFestival(id){
   }
   function catHTML(c){
     var isW=function(x){return x.w||!!liveWin(c.a,x.t)};
-    var anyW=c.n.some(isW);
-    return'<h2 class="fsec'+(c.cine?" cine":"")+'">'+esc(c.a)+" <span>· "+esc(plural(c.n.length,"nominee","nominees"))+'</span></h2><ul class="films">'+c.n.slice().sort(function(a,b){return(isW(b)?1:0)-(isW(a)?1:0)}).map(function(x){return nomLi(c,x)}).join("")+"</ul>"+(anyW||e._st==="past"?"":'<p class="pend">Winner not announced yet.</p>');
+    var anyW=c.n.some(isW),winnerOnly=c.stage==="winner-only";
+    var count=winnerOnly?"Winner":c.stage==="shortlist"?plural(c.n.length,"shortlisted title","shortlisted titles"):c.stage==="longlist"?plural(c.n.length,"longlisted title","longlisted titles"):plural(c.n.length,"nominee","nominees");
+    var note=c.scope==="competition"?'<p class="pend">The jury selects this prize from the films in Competition; Cannes does not publish individual nominees for this award. The eligible films are listed in the Competition section above.</p>':winnerOnly?'<p class="pend">Only the winner is available in the collected source; a category nominee list was not captured.</p>':(anyW||e._st==="past"?"":'<p class="pend">Winner not announced yet.</p>');
+    return'<h2 class="fsec'+(c.cine?" cine":"") +'">'+esc(c.a)+" <span>· "+esc(count)+'</span></h2><ul class="films">'+c.n.slice().sort(function(a,b){return(isW(b)?1:0)-(isW(a)?1:0)}).map(function(x){return nomLi(c,x)}).join("")+"</ul>"+note;
   }
   var mainKey=norm(main),CC=cineCats(e).filter(function(c){return norm(c.a)!==mainKey}),others=festCats(e).filter(function(c){return!c.cine&&norm(c.a)!==mainKey&&!(e.prize&&norm(c.a)===norm(e.prize))});
   body+=CC.concat(others).map(catHTML).join("");
