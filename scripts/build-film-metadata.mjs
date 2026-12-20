@@ -61,5 +61,12 @@ for(const film of records){
  }
 }
 const out={v:1,updatedAt:new Date().toISOString(),sources:{festivals:fest.updatedAt||null,releases:releases.updatedAt||null,homeVideo:home.updatedAt||null},total:records.length,films:records};
+// Keep the index timestamp stable when its actual content and source versions are unchanged.
+// Otherwise every gather would create a needless data commit and force an unnecessary site publish.
+const previous=read("data/film-metadata.json",null);
+if(previous){
+ const comparable=x=>JSON.stringify({...x,updatedAt:null});
+ if(comparable(previous)===comparable(out))out.updatedAt=previous.updatedAt||out.updatedAt;
+}
 fs.mkdirSync("data",{recursive:true});fs.writeFileSync("data/film-metadata.json",JSON.stringify(out));
 console.log("Shared film metadata: "+records.length+" unique records");
