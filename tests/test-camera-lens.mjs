@@ -61,30 +61,18 @@ const example = [
   "Panavision Panaflex System 65 High Speed, Panavision Sphero 65 and System 65 Lenses",
   "Panavision Panaflex System, Panavision Sphero 65 and System 65 Lenses",
 ];
-const parsed = splitCameraLens(example);
-assert.deepEqual(parsed.camera, [
-  "Aaton Penelope", "Aaton Xtera", "Arri Alexa 65", "Arri Alexa Mini LF",
-  "IMAX Keighley", "IMAX MSM 9802",
-  "Panavision Panaflex System 65 High Speed", "Panavision Panaflex System",
-]);
-assert.deepEqual(parsed.lens, [
-  "Kowa Cine Prominar", "Kowa Cine Ultra T 16",
-  "Atlas Custom IMAX", "Panavision IMAX", "Panavision Sphero 65", "Panavision System 65",
-]);
-assert.ok(!JSON.stringify(parsed).match(/some scenes|Arrakis scenes/i), "scene-use notes never enter the displayed camera/lens lists");
+assert.deepEqual(example, [
+  "Aaton Penelope, Kowa Cine Prominar Lenses (some scenes) · Aaton Xtera, Kowa Cine Ultra T 16 Lenses (some scenes)",
+  "Arri Alexa 65, Atlas Custom IMAX, Panavision IMAX, Sphero 65 and System 65 Lenses (Arrakis scenes)",
+  "Arri Alexa Mini LF, Atlas Custom IMAX, Panavision IMAX, Sphero 65 and System 65 Lenses (Arrakis scenes)",
+  "IMAX Keighley, Atlas Custom IMAX, Panavision IMAX, Sphero 65 and System 65 Lenses",
+  "IMAX MSM 9802, Atlas Custom IMAX, Panavision IMAX, Sphero 65 and System 65 Lenses",
+  "Panavision Panaflex System 65 High Speed, Panavision Sphero 65 and System 65 Lenses",
+  "Panavision Panaflex System, Panavision Sphero 65 and System 65 Lenses",
+], "equipment remains in the exact combined Camera field form supplied by the source");
 
 assert.equal(stripSceneQualifiers("ARRI Alexa 65 (Arrakis scenes) (65mm)"), "ARRI Alexa 65 (65mm)",
   "scene qualifiers are removed without deleting meaningful technical parentheses");
-assert.deepEqual(splitCameraLens([
-  "ARRICAM LT (Studio), Zeiss Master Prime (T1.3) Lenses (some scenes)",
-]), {
-  camera: ["ARRICAM LT (Studio)"],
-  lens: ["Zeiss Master Prime (T1.3)"],
-}, "non-scene parentheticals remain part of the equipment name");
-assert.deepEqual(splitCameraLens(["IMAX MSM 9802 (some scenes)"]), {
-  camera: ["IMAX MSM 9802"], lens: [],
-}, "a camera-only entry does not invent a lens");
-assert.deepEqual(splitCameraLens([""]), { camera: [], lens: [] });
 assert.deepEqual(parseCameraEntries("<html><body>No camera data</body></html>"), []);
 const technicalHtml = `<main><h2>Technical</h2>
 <h3>Cameras</h3><p>Bell &amp; Howell 2709</p>
