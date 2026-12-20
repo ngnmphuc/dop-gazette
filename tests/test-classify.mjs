@@ -339,7 +339,8 @@ for (const u of ["https://www.hancinema.net/hancinema-news-cinematographer-hong-
   reject("Lizzie Rose Music Room presents Michael McDermott on Thursday", "", { names: ["Michael McDermott"] });
   reject("Nutmeg Original Music Podcast #11: Sean O'Reilly", "", { names: ["Sean O'Reilly"], desc: "Sean O'Reilly is a singular presence on the CT music scene. He joins the podcast to talk about writing his song." });
   reject("캠코, '나라On' 추진 공로 대통령 표창…정정훈 사장 \"국유재산 가치, 지역과 함께 나눌 것\"", "", { names: ["Chung-hoon Chung"] });
-  keep("Erik Messerschmidt on The Further Mis-Adventures of Cliff Booth", "", { names: ["Erik Messerschmidt"] });
+  reject("SCIA Head Kim Ji-yong Holds First Nationwide Meeting on Responsible Investigation System", "", { names: ["Kim Ji-yong"], desc: "Kim Ji-yong, chief of the Serious Crimes Investigation Agency, chaired a meeting of regional office chiefs to discuss an accountability-based investigation system." });
+    keep("Erik Messerschmidt on The Further Mis-Adventures of Cliff Booth", "", { names: ["Erik Messerschmidt"] });
   keep("Josée Deshaies to receive 2027 Robby Müller Award", "", { names: ["Josée Deshaies"] });
 }
 { // 15 Dec 2026: Film/Awards section metadata is a discovery hint, never a filter bypass; TV is out
