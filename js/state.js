@@ -256,7 +256,7 @@ function filmMetadataFor(f){
   if(ix.source!==data){ix={source:data,imdb:Object.create(null),qid:Object.create(null),page:Object.create(null),titleYear:Object.create(null),title:Object.create(null)};
     data.forEach(function(x){var im=String(x.im||x.imdb||""),q=String(x.qid||""),p=norm(String(x.page||x.wp||"").replace(/_/g," ")),t=norm(x.t||x.title||""),y=Number(x.y||x.year||0),ty=t+"|"+y;
       if(im&&!ix.imdb[im])ix.imdb[im]=x;if(q&&!ix.qid[q])ix.qid[q]=x;if(p&&!ix.page[p])ix.page[p]=x;
-      if(t&&y&&!ix.titleYear[ty])ix.titleYear[ty]=x;
+      if(t&&y){if(!Object.prototype.hasOwnProperty.call(ix.titleYear,ty))ix.titleYear[ty]=x;else if(ix.titleYear[ty]!==x)ix.titleYear[ty]=false;}
       if(t){if(!ix.title[t])ix.title[t]=x;else if(ix.title[t]!==x)ix.title[t]=false;}
     });FILM_META_INDEX=ix;
   }
