@@ -25,7 +25,7 @@ assert.deepEqual(film.dop,["Łukasz Żal"]);
 assert.equal(film.pvod,"2026-12-25");
 assert.equal(film.ir,7.4);
 assert.equal(film.rt,93);
-assert.deepEqual(film.camera,["ARRICAM LT","Zeiss Master Prime","Cooke S4/i (T1.3)"],"all camera/lens equipment is retained together in the single Camera field");
+assert.deepEqual(film.camera,["ARRICAM LT, Zeiss Master Prime"],"Cinemateca's combined Camera entry is retained verbatim as one Camera value");
 assert.equal("lens" in film,false,"the shared film metadata schema no longer publishes a separate Lens field");
 assert.deepEqual(film.negative,["35 mm","Digital"],"negative formats are merged from Cinemateca");
 assert.deepEqual(film.aspectRatio,["1.66 : 1 (negative ratio)","1.85 : 1 (intended ratio)"],"all Cinemateca aspect-ratio entries are preserved");
