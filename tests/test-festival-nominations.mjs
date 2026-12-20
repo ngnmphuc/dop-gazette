@@ -1,5 +1,6 @@
 // Verified nomination announcements are independent from the event date and from the full festival line-up.
-import { buildAnnouncedEditions, mergeNominationData, selectFestivalCategories } from "../scripts/lib/festival-nominations.mjs";
+import { buildAnnouncedEditions, mergeFestivalAwardCategories, mergeNominationData, selectFestivalCategories } from "../scripts/lib/festival-nominations.mjs";
+import { awardsFromGrid } from "../scripts/lib/wikitext.mjs";
 
 const failures = [];
 const check = (ok, message) => { console.log((ok ? "  ok   " : "  FAIL ") + message); if (!ok) failures.push(message); };
@@ -30,8 +31,18 @@ const far = mergeNominationData([], built, new Date("2031-12-18T00:00:00Z"));
 check(far.length === 1 && far[0].year === 2032 && far[0].nominationCount === 20, "a future nomination list can create an Upcoming entry by itself");
 const old = mergeNominationData([], [{ id: "old", year: 2026, start: "2026-01-01", end: "2026-01-02", cats: [{ a: "Best Cinematography", cine: true, n: [{ t: "Old film", who: "Old DoP" }] }] }], new Date("2026-12-18T00:00:00Z"));
 check(old.length === 0, "a past-edition nomination does not reappear in Upcoming");
+const awardTable = "== Awards ==\\n=== Best Director ===\\n{| class=\\"wikitable\\"\\n|-\\n! Film !! Director\\n|-\\n| ''[[Film Alpha]]'' || [[Director Alpha]]\\n|-\\n| style=\\"background:#eedd82\\" | ''[[Film Beta]]'' || [[Director Beta]]\\n|-\\n| ''[[Film Gamma]]'' || [[Director Gamma]]\\n|}";
+const parsedAwardTable = awardsFromGrid(awardTable);
+check(parsedAwardTable.length === 1 && parsedAwardTable[0].items.length === 3, "non-grid festival award tables retain every category nominee");
+check(parsedAwardTable[0].items.some((x) => x.films[0] === "Film Beta" && x.winner), "the highlighted category entry remains marked as the winner");
+const mergedAwardCats = mergeFestivalAwardCategories(parsedAwardTable, [{ a: "Best Director", films: ["Film Beta"], who: "Director Beta" }], { scope: "competition", cineCat: (a) => /cinematography/i.test(a) });
+check(mergedAwardCats.length === 1 && mergedAwardCats[0].n.length === 3 && mergedAwardCats[0].n.find((x) => x.t === "Film Beta")?.w === 1, "parsed nominees and separately listed winner merge without dropping the other films");
+check(mergedAwardCats[0].stage === "nominees" && mergedAwardCats[0].scope === "competition", "a category with a verified nominee table is marked as nominees and keeps its candidate scope");
+const winnerOnlyCats = mergeFestivalAwardCategories([], [{ a: "Best Director", films: ["Only Winner"], who: "Director" }], { scope: "competition" });
+check(winnerOnlyCats[0].stage === "winner-only" && winnerOnlyCats[0].scope === "competition" && winnerOnlyCats[0].n.length === 1, "winner-only data is not misrepresented as a one-person nominee list");
+
 const many = Array.from({ length: 42 }, (_, i) => ({ a: "Category " + i }));
 check(selectFestivalCategories(many).length === 30, "legacy grid payload cap remains 30 unless an event opts in");
-check(selectFestivalCategories(many, { allCats: true }).length === 42, "events marked allCats retain every announced category, including categories after the former cap");
+check(selectFestivalCategories(many, { allCats: true }).length === 42, "all announced categories remain available beyond the former category cap");
 console.log(failures.length ? `Festival nomination tests: ${failures.length} failures` : "Festival nomination tests: all passed");
 process.exit(failures.length ? 1 : 0);
