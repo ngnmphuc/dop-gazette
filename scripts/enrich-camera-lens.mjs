@@ -325,7 +325,10 @@ async function main() {
       const parts = splitCameraLens(entries);
       const technical = parseCinematecaTechnicalFields(html);
       // A refresh must never erase previously captured gear when the source returns a partial section.
-      const previous = state.items[imdb] || {};
+      // Never carry technical fields across a URL/film-identity change. This also
+      // purges stale data previously scraped from a same-title film (e.g. 1994).
+      const cached = state.items[imdb] || {};
+      const previous = cached.url === url && pageIdentityMatches(html, film) ? cached : {};
       const mergeKnown = (fresh, old, gear = false) => {
         const out = [];
         for (const value of [...(Array.isArray(old) ? old : []), ...(Array.isArray(fresh) ? fresh : [])]) {
