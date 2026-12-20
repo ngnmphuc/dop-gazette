@@ -554,6 +554,22 @@ server.listen(0, async () => {
         const sf = await p.evaluate(() => ({ title: document.querySelector("#festBox h1")?.textContent || "", cats: [...document.querySelectorAll("#festBox h2.fsec")].map(x => x.textContent), posters: [...document.querySelectorAll("#festBox img.pst")].map(x => x.getAttribute("src")), camera: document.querySelectorAll("#festBox h2.fsec.cine").length }));
         check(/Smoke Awards 2099/.test(sf.title) && sf.cats.length === 2 && sf.camera === 1 && sf.cats.some(x => /Best Editing/.test(x)), "Festival detail: all announced categories render; only cinematography is a Camera Prize category");
         check(sf.posters.length === 2 && sf.posters.every(x => /image.tmdb.org/.test(x)), "Festival detail: TMDB posters render for announced nominees");
+
+        const scopeFixture = { updatedAt: new Date().toISOString(), upcoming: [], announced: [], pressFilms: [], filmInfo: {}, festivals: [{
+          id: "smoke-cannes", name: "Smoke Cannes", short: "Smoke Cannes", country: "France", tier: "A", year: 2099,
+          edition: "Smoke Cannes 2099", start: "2099-05-01", end: "2099-05-10", status: "upcoming",
+          sections: ["In Competition"], prize: "Palme d'Or",
+          films: ["Competition Film Alpha", "Competition Film Beta", "Competition Film Gamma"].map(t => ({ t, dir: [], dop: [], g: [], won: [], nom: [] })),
+          cats: [{ a: "Best Director", stage: "winner-only", scope: "competition", n: [{ t: "Competition Film Alpha", who: "Director Alpha", w: 1 }] }]
+        }] };
+        overrides.set("/data/festivals.json", JSON.stringify(scopeFixture));
+        await p.goto(base + "#festival-smoke-cannes-2099"); await p.reload(); await p.waitForTimeout(900);
+        const scope = await p.evaluate(() => ({
+          heading: [...document.querySelectorAll("#festBox h2.fsec")].find(x => /Best Director/.test(x.textContent))?.textContent || "",
+          note: [...document.querySelectorAll("#festBox .pend")].map(x => x.textContent).join(" ")
+        }));
+        check(/Best Director/.test(scope.heading) && /Winner/.test(scope.heading) && !/1 nominee/.test(scope.heading), "Cannes-style winner-only award is not mislabeled as one nominee");
+        check(/does not publish individual nominees/.test(scope.note) && /Competition section above/.test(scope.note), "Cannes detail explains the Competition pool without inventing category nominees");
         overrides.delete("/data/festivals.json"); await p.goto(base + "#festivals"); await p.reload(); await p.waitForTimeout(900);
       }
     }
