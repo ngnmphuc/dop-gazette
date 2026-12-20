@@ -161,6 +161,10 @@ export function pageIdentityMatches(html, film) {
   return sameTitle;
 }
 
+export function shouldSkipDailyInterval(lastRun, now, interval, force) {
+  return !force && Number.isFinite(lastRun) && now - lastRun < interval;
+}
+
 async function main() {
   const meta = read(path.join(DATA, "film-metadata.json"), { films: [] });
   const file = path.join(DATA, "camera-lens.json");
@@ -177,7 +181,7 @@ async function main() {
     console.log("Cinemateca technical-data backfill paused until " + state.blockedUntil + " after a Cinemateca access error.");
     return;
   }
-  if (Number.isFinite(lastRun) && now - lastRun < interval) {
+  if (shouldSkipDailyInterval(lastRun, now, interval, force)) {
     console.log("Cinemateca technical-data backfill skipped: daily interval has not elapsed.");
     return;
   }
