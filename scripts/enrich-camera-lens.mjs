@@ -224,7 +224,11 @@ async function main() {
   const limit = Math.max(1, Math.min(150, Number(process.env.CAMERA_LENS_LIMIT || 80)));
   const candidates = (meta.films || []).filter((f) => /^tt\d+$/.test(String(f.im || f.imdb || "")))
     .filter((f) => {
-      const old = state.items[String(f.im || f.imdb)];
+      const id = String(f.im || f.imdb || "");
+      // An explicit forced refresh must actually re-fetch all five priority films,
+      // even when an earlier partial record was incorrectly marked "found".
+      if (force && priority.has(id)) return true;
+      const old = state.items[id];
       if (!old || !String(old.source || "").startsWith("Cinemateca")) return true;
       // Revisit camera/lens records written by the first Cinemateca pass before these two fields existed.
       if (!Array.isArray(old.negative) || !Array.isArray(old.aspectRatio)) return true;
