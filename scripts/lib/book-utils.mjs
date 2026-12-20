@@ -488,8 +488,11 @@ export function dedupe(list) {
       if (newerEdition(have, b)) { supersede(have, b); index(have); continue; }
       // the book's own title (canon, publisher, an author's listing) wins over a store listing's ("… Fifth Edition")
       if (!(have.authors || []).length && (b.authors || []).length && b.title) { have.title = b.title; if (b.subtitle) have.subtitle = b.subtitle; }
-      // The Essential Canon's title (config/books-canon.json) wins over a catalogue's ("Cinematography" → "Cinematography: Theory and Practice")
-      else if (b.isCanonSeed && !have.isCanonSeed && b.title) { have.title = b.title; have.subtitle = b.subtitle || null; }
+      // The Essential Canon's title wins over a generic catalogue title. A full, curated Calibre title is
+      // more precise than the Canon's shortened display name, so retain it while merging the Canon status.
+      else if (b.isCanonSeed && !have.isCanonSeed && b.title) {
+        if (!(have.personalLibrary && !headOnly(have.title))) { have.title = b.title; have.subtitle = b.subtitle || null; }
+      }
       // An incomplete title-only listing may describe one subtitle book, but must not absorb every distinct
       // subtitle variant (e.g. the two separate Filmmaker's Eye books). Upgrade it to the first exact author/title.
       else if (headOnly(have.title) && !headOnly(b.title) && b.title &&

@@ -271,8 +271,10 @@ ok(byw && byw.matchedDops[0] === "Roger Deakins" && byw.authors[0] === "Roger A.
 ok(!by("Ledger Basics for Small Business") && !by("Biology Revision Guide") && by("Frames: A Life in Photographs") && by("Frames: A Life in Photographs").matchedDops[0] === "Ben Davis", "namesake guard: a common name needs a film or photography signal (a reputable publisher alone is not enough)");
 ok(!by("CPCU Ethics Exam Success in Plain English") && !by("Cybersecurity in Plain English") && !by("Medicare in Plain English"), "DoP name matches cannot admit unrelated ethics, insurance or cybersecurity books");
 const personal = j.books.filter((b) => (b.sources || []).includes("personal-library"));
-ok(personal.length >= 100 && personal.every((b) => (b.topics || []).length === 1 && ["cinematography", "filmmaking"].includes(b.topics[0])) && by("Every Frame a Rembrandt: Art and Practice of Cinematography") && by("What Is Cinema?") && by("Framed Ink, Volume 1"), "Calibre books imported and deduplicated into the two existing Books topics");
-ok(by("The Filmmaker's Eye: Learning (and Breaking) the Rules of Cinematic Composition") && by("The Filmmaker's Eye: The Language of the Lens") && by("Setting Up Your Shots: Great Camera Moves Every Filmmaker Should Know"), "the personal lens-language and shot-design books are all seeded separately");
+const personalMissing = ["Every Frame a Rembrandt: Art and Practice of Cinematography", "What Is Cinema?", "Framed Ink, Volume 1"].filter((t) => !by(t));
+ok(personal.length >= 100 && personal.every((b) => (b.topics || []).length === 1 && ["cinematography", "filmmaking"].includes(b.topics[0])) && !personalMissing.length, "Calibre books imported and deduplicated into the two existing Books topics (personal=" + personal.length + ", missing=" + personalMissing.join(" | ") + ")");
+const lensMissing = ["The Filmmaker's Eye: Learning (and Breaking) the Rules of Cinematic Composition", "The Filmmaker's Eye: The Language of the Lens", "Setting Up Your Shots: Great Camera Moves Every Filmmaker Should Know"].filter((t) => !by(t));
+ok(!lensMissing.length, "the personal lens-language and shot-design books are all seeded separately (missing=" + lensMissing.join(" | ") + ")");
 ok(by("Byways") && by("Byways").matchedDops.includes("Roger Deakins") && personal.some((b) => b.title === "Byways"), "personal library cinematographer titles retain their DoP association");
 ok(gq.includes('inauthor:"Roger Deakins"') && gq.filter((q) => /inauthor:/.test(q)).every((q) => !/subject:/.test(q)) && !gq.includes('intitle:"Ben Davis"'), "sweep queries: inauthor without subject; no intitle query for a common name");
 ok(j.meta.dopBooksCount >= 4 && j.meta.rosterSize > 150 && j.meta.dopsScanned >= 2 && j.books.filter((b) => b.matchedDops.length).length === j.meta.dopBooksCount, "meta: DoP books, roster size, names scanned");
@@ -335,6 +337,11 @@ ok(r.code === 1 && /under half/.test(r.out) && fs.readFileSync(path.join(root, "
     { title: "The Filmmaker's Eye: The Language of the Lens", authors: ["Gustavo Mercado"], sources: ["personal-library"], personalLibrary: true },
   ]);
   ok(eye.length === 2 && eye.some((b) => /Learning \(and Breaking\)/.test(b.title)) && eye.some((b) => /Language of the Lens/.test(b.title)), "an incomplete title-only listing cannot swallow two distinct personal-library subtitle books (" + eye.map((b) => b.title).join(" | ") + ")");
+  const canonPersonal = U.dedupe([
+    { title: "Every Frame a Rembrandt: Art and Practice of Cinematography", authors: ["Andrew Laszlo", "Andrew Quicke"], sources: ["personal-library"], personalLibrary: true },
+    { title: "Every Frame a Rembrandt", authors: ["Andrew Laszlo"], sources: ["canon"], isCanon: true, isCanonSeed: true },
+  ]);
+  ok(canonPersonal.length === 1 && canonPersonal[0].isCanon && canonPersonal[0].title === "Every Frame a Rembrandt: Art and Practice of Cinematography", "a Canon merge keeps the full curated Calibre title (" + canonPersonal.map((b) => b.title).join(" | ") + ")");
 }
 { // a Wikipedia bibliography: books stay, web citations go (12 Dec 2026: "encyclopedia.com" under Burnett Guffey)
   const html = '<ul><li><i>Painting with Light</i>. University of California Press, 1995. ISBN 978-0-520-08949-0</li><li>"Burnett Guffey". <i>encyclopedia.com</i>. Retrieved 3 March 2020.</li><li><i>www.imdb.com</i></li><li><i>Exile and Journeys</i>. Dewi Lewis Publishing, 2025.</li></ul>';
