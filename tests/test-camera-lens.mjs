@@ -1,6 +1,6 @@
 // Regression coverage for Cinemateca technical Camera field and scene-scope notes.
 import assert from "node:assert/strict";
-import { parseCameraEntries, parseCinematecaTechnicalFields, pageIdentityMatches, shouldSkipDailyInterval, splitCameraLens, stripSceneQualifiers } from "../scripts/enrich-camera-lens.mjs";
+import { parseCameraEntries, parseCinematecaTechnicalFields, isFilmNegativeFormat, pageIdentityMatches, shouldSkipDailyInterval, splitCameraLens, stripSceneQualifiers } from "../scripts/enrich-camera-lens.mjs";
 
 const recentRun = Date.now() - 60_000;
 assert.equal(shouldSkipDailyInterval(recentRun, Date.now(), 24 * 3600000, false), true,
@@ -92,5 +92,30 @@ assert.deepEqual(parseCinematecaTechnicalFields(cinematecaPage), {
 });
 assert.deepEqual(splitCameraLens(parseCameraEntries(cinematecaPage)).camera, ["Aaton Penelope", "Aaton Xtera", "Arri Alexa 65"]);
 assert.deepEqual(splitCameraLens(parseCameraEntries(cinematecaPage)).lens, ["Kowa Cine Prominar", "Kowa Cine Ultra T 16", "Atlas Custom IMAX", "Panavision IMAX", "Panavision Sphero 65", "Panavision System 65"]);
+
+assert.equal(isFilmNegativeFormat("65 mm"), true);
+assert.equal(isFilmNegativeFormat("Kodak Vision3 500T"), true);
+for (const digital of ["Codex", "AXSM", "CFexpress Type A", "Redcode RAW"]) {
+  assert.equal(isFilmNegativeFormat(digital), false, digital + " is a digital recording format, not film negative");
+}
+assert.deepEqual(parseCinematecaTechnicalFields(`<h2>Technical</h2><h3>Negative</h3><p>16 mm, 35 mm, 65 mm, Codex, AXSM, CFexpress Type A, Redcode RAW</p><h3>Aspect Ratio</h3><p>2.00 : 1</p>`), {
+  negative: ["16 mm", "35 mm", "65 mm"], aspectRatio: ["2.00 : 1"],
+}, "Negative retains only actual film stocks/gauges and excludes digital recording media/codecs");
+
+const linkedCameraPage = `<h2>Technical</h2><h3>Cameras</h3>
+<a href="/gear/1">Aaton Penelope, Kowa Cine Prominar Lenses</a>
+<a href="/gear/2">Aaton Xtera, Kowa Cine Ultra T 16 Lenses</a>
+<a href="/gear/3">Arri Alexa 65, Atlas Custom IMAX, Panavision IMAX, Sphero 65 and System 65 Lenses</a>
+<h3>Process</h3><a>ARRIRAW</a><h3>Negative</h3><p>65 mm, Codex</p>`;
+assert.deepEqual(parseCameraEntries(linkedCameraPage), [
+  "Aaton Penelope, Kowa Cine Prominar Lenses",
+  "Aaton Xtera, Kowa Cine Ultra T 16 Lenses",
+  "Arri Alexa 65, Atlas Custom IMAX, Panavision IMAX, Sphero 65 and System 65 Lenses",
+], "Cinemateca gear links are extracted from the real Technical → Cameras subsection, not its layout markup");
+assert.deepEqual(splitCameraLens(parseCameraEntries(linkedCameraPage)), {
+  camera: ["Aaton Penelope", "Aaton Xtera", "Arri Alexa 65"],
+  lens: ["Kowa Cine Prominar", "Kowa Cine Ultra T 16", "Atlas Custom IMAX", "Panavision IMAX", "Panavision Sphero 65", "Panavision System 65"],
+});
+
 console.log("Film technical parser: Cinemateca camera/lens pairings, negative formats, multiple aspect ratios and scene-note removal passed");
 
