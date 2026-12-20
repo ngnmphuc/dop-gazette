@@ -178,7 +178,10 @@ function filmFacts(f,t,year,tv){
   // shared "Camera & lenses" row instead of being guessed into one of them
   var CAM=/camera|alexa|arri(?:flex|cam)?\b|amira|\bred\b|sony|venice|burano|blackmagic|ursa|canon c\d|eos|imax|panaflex|millennium|dxl|iphone|system 65/i;
   var kc=[],kl=[],kn=[],kb=[];(fi.kit||[]).concat(fi.kitW||[]).forEach(function(k){var isL=LENS.test(k)&&!/^anamorphic$/i.test(k),isC=CAM.test(k);var L=NEG.test(k)?kn:isL&&!isC?kl:isC&&!isL?kc:kb;if(L===kc)k=k.replace(/\s+(?:film\s+)?cameras?$/i,"");var n=k.toLowerCase().replace(/[\s-]/g,"");if(!L.some(function(y){return y.toLowerCase().replace(/[\s-]/g,"")===n}))L.push(k)});
-  (fi.negative||[]).forEach(function(k){if(k&&!kn.some(function(v){return norm(v)===norm(k)}))kn.push(k)});
+  // Negative is reserved for photographic film stocks/gauges. Digital recording media and codecs
+  // (Codex, AXSM, CFexpress, REDCODE RAW, etc.) must never appear in this row.
+  var isFilmNegative=function(k){var v=String(k||"").trim();return !/\\b(?:codex|axsm|cfexpress|redcode|raw|arriraw|prores|braw|digital|ssd|memory card)\\b/i.test(v)&&/\\b(?:super\\s*)?(?:8|16|35|65|70)\\s*mm\\b|\\b15\\s*\\/\\s*70\\s*mm\\b|\\b(?:vistavision|techniscope|ultra panavision 70|super panavision 70|imax film|kodak (?:vision\\d|5219|5207|5203|5213|5222|tri-x|double-x|ektachrome)|fuji(?:film)? (?:eterna|velvia|pro\\d+))\\b/i.test(v)};
+  (fi.negative||[]).forEach(function(k){if(k&&isFilmNegative(k)&&!kn.some(function(v){return norm(v)===norm(k)}))kn.push(k)});
   (fi.camera||[]).forEach(function(k){if(k&&!kc.some(function(v){return v.toLowerCase()===String(k).toLowerCase()}))kc.push(k)});
   (fi.lens||[]).forEach(function(k){if(k&&!kl.some(function(v){return v.toLowerCase()===String(k).toLowerCase()}))kl.push(k)});
   // Camera and Lenses always show (TBA until a source names them; a shared "Camera & lenses" mention covers both)
