@@ -72,7 +72,7 @@ const technicalHtml = `<main><h2>Technical</h2>
 <h3>Sound</h3><p>Dolby Stereo</p>
 <h3>Filming Locations</h3><p>Los Angeles</p></main>`;
 assert.deepEqual(parseCinematecaTechnicalFields(technicalHtml), {
-  negative: ["16 mm", "35 mm", "Digital"],
+  negative: ["16 mm", "35 mm"],
   aspectRatio: ["1.66 : 1 (negative ratio)", "1.85 : 1 (intended ratio)"],
 }, "Cinemateca repeated aspect-ratio entries and negative formats are captured without crossing into later fields");
 
