@@ -250,7 +250,6 @@ export function relevantBook(b) {
   return filmRelevant(b)
     || verifiedDopBibliography
     || specialistStore
-    || sources.includes("personal-library")
     || !!(b && b.isCanon)
     || (!!(b && b.catalog) && sources.includes("wikipedia"))
     || (!!(b && b.contributorRole === "subject") && Array.isArray(b.matchedDops) && b.matchedDops.length > 0)
@@ -484,9 +483,13 @@ export function dedupe(list) {
   // A one-word short title ("Cinematography") is many books (Blain Brown's, Malkiewicz's): it merges only on the same full
   // title; and a listing that names another author ("… by Kris Malkiewicz") is not this author's book (12 Dec 2026)
   const otherAuthor = (x, y) => { const t = ((x.links || []).map((l) => l.url).join(" ") + " " + (x.description || "")).toLowerCase().replace(/[-_]/g, " "); const m = [...t.matchAll(/\bby ([a-z]+(?: [a-z]+){1,2})/g)].map((r) => surname(r[1])); return m.length && (y.authors || []).length && !m.some((sn) => (y.authors || []).some((a) => surname(a) === sn)); };
-  const near = (e, b) => { if (vol(e.b.title) !== vol(b.title) || subConflict(e.b.title, b.title)) return false; const k = titleKey(b.title), f = fullKey(b.title);
+  const near = (e, b) => { if (vol(e.b.title) !== vol(b.title) || subConflict(e.b.title, b.title)) return false; const k = titleKey(b.title), f = fullKey(b.title), ek = titleKey(e.b.title), ef = fullKey(e.b.title);
+    if (otherAuthor(b, e.b) || otherAuthor(e.b, b)) return false;
+    // Exact title matches are safe when at least one listing has no author (usually a shop record).
+    // This also handles one-word monographs such as "Byways" without merging unrelated authored books.
+    if (k && (k === ek || f === ef)) return true;
     if ((k.split(" ").length < 2 || e.tk.split(" ").length < 2) && !pre(e.fk, f)) return false;
-    if (otherAuthor(b, e.b) || otherAuthor(e.b, b)) return false; return pre(e.tk, k) || pre(e.fk, f) || pre(e.tk, f) || pre(e.fk, k); };
+    return pre(e.tk, k) || pre(e.fk, f) || pre(e.tk, f) || pre(e.fk, k); };
   for (const b0 of list) {
     const b = { links: [], sources: [], ...b0 };
     if (!(b.authors || []).length) { const fa = authorsFromDesc(b.description); if (fa.length) b.authors = fa; }
