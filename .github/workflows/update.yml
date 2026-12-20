@@ -51,6 +51,8 @@ jobs:
       - uses: actions/checkout@v5
         with:
           fetch-depth: 5
+      - name: Camera and lens cache-preservation regression test
+        run: node tests/test-camera-lens.mjs
       - name: Festival nomination and metadata regression tests
         run: node tests/test-festival-nominations.mjs && node tests/test-festival-metadata.mjs && node tests/test-film-metadata-index.mjs
       - name: Gather once, save the data branch, publish if something changed
