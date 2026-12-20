@@ -155,11 +155,15 @@ export function parseCameraEntries(html) {
   return [];
 }
 export function isUsableGearValue(value) {
-  const text = String(value || "").trim();
-  return !!text && text.length <= 500 && !/[{}"\\]/.test(text) &&
-    !/<\/?[a-z][^>]*>|font-size:|var\(--/i.test(text) &&
-    !/\b(?:aspectRatios|soundMixes|colorations|technicalSpecifications|productionCompanies)\b/i.test(text) &&
-    !/^(?:cameras?|lenses?)$/i.test(text);
+  const text = String(value || "").replace(/\\s+/g, " ").trim();
+  if (!text || text.length > 180 || /[{}"\\\\]/.test(text)) return false;
+  // Reject HTML/CSS, responsive-image attributes, JSON fragments and page chrome.
+  if (/<\\/?[a-z][^>]*>|font-size:|var\\(--|initial-scale|viewport|maximum-scale|minimum-scale|user-scalable|srcset|\\b(?:aspectRatios|soundMixes|colorations|technicalSpecifications|productionCompanies)\\b/i.test(text)) return false;
+  if (/^(?:cameras?|lenses?|technical|process|negative|aspect ratio)$/i.test(text)) return false;
+  // Cinemateca sometimes returns unrelated linked UI labels in the Cameras subsection.
+  // Keep only recognisable camera bodies or cinema lens makers/series.
+  const knownGear = /\\b(?:arri|arriflex|arricam|aaton|imax|panavision|moviecam|red(?: digital cinema)?|sony|canon|blackmagic|bolex|beaumont|bell\\s*&\\s*howell|mitchell|eyemo|clairmont|fujinon|cooke|zeiss|angenieux|angénieux|hasselblad|kowa|atlas|ironglass|jupiter|helios|mir|optica|leitz|schneider|technovision|master prime|ultra prime|super speed|speed panchro|super baltar|petzval|sphero|vista\\s*vision)\\b/i;
+  return knownGear.test(text);
 }
 
 export function stripSceneQualifiers(value) {
@@ -314,8 +318,8 @@ async function main() {
       if (old.url !== cinematecaMovieUrl(f)) return true;
       // Revisit camera/lens records written by the first Cinemateca pass before these two fields existed.
       if (!Array.isArray(old.negative) || !Array.isArray(old.aspectRatio)) return true;
-      const invalidMarkup = (values) => (Array.isArray(values) ? values : []).some((v) => /<\/?[a-z][^>]*>|font-size:|var\(--/i.test(String(v)));
-      if (invalidMarkup(old.camera) || invalidMarkup(old.lens) || invalidMarkup(old.cameraEntries)) return true;
+      const invalidGear = (values) => (Array.isArray(values) ? values : []).some((v) => !isUsableGearValue(v));
+      if (invalidGear(old.camera) || invalidGear(old.lens) || invalidGear(old.cameraEntries)) return true;
       if ((old.negative || []).some((v) => !isFilmNegativeFormat(v))) return true;
       if (!(old.lens || []).length && (old.cameraEntries || []).some((v) => String(v).includes(","))) return true;
       const days = old.status === "found" ? 180 : old.status === "no-data" ? 7 : 3;
