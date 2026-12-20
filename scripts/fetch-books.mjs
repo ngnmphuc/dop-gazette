@@ -235,13 +235,7 @@ const CR_KEYWORDS = [
   "cinematography", "cinematographer", "director of photography", "film lighting", "lighting for film and television", "camera movement film",
   "lenses cinematography", "visual storytelling film", "color grading film", "colour grading", "aspect ratio cinema", "shot composition film",
   "photographic lighting", "film composition", "cinematic composition", "production design film", "art direction film", "film aesthetics",
-  // Adjacent visual disciplines are valid discovery territory only when the work teaches a transferable image-making
-  // principle (lighting, composition, perspective, colour, pictorial form, perception or spatial design). The final
-  // filmRelevant gate rejects general art history, artist biographies and unrelated photography/design books.
-  "visual composition", "pictorial composition", "composition and design", "perspective drawing", "perspective in art",
-  "colour theory", "color theory", "light and shadow", "lighting design", "stage lighting", "theatre lighting",
-  "scenic design lighting", "visual perception", "pictorial representation", "painting with light", "form space vision",
-  "photography composition", "film history", "film theory", "film criticism", "world cinema", "film noir",
+  "film history", "film theory", "film criticism", "world cinema", "film noir",
   // filmmaking
   "filmmaking", "film directing", "film production", "film editing", "documentary filmmaking", "virtual production", "independent film production",
   "screenwriting", "sound design film",
