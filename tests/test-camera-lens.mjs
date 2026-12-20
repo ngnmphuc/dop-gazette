@@ -112,6 +112,16 @@ assert.deepEqual(parseCinematecaTechnicalFields(`<h2>Technical</h2><h3>Negative<
   negative: ["16 mm", "35 mm", "65 mm"], aspectRatio: ["2.00 : 1"],
 }, "Negative retains only actual film stocks/gauges and excludes digital recording media/codecs");
 
+const unsemanticLinkedCameraPage = \`<div class="section-title">Technical</div>
+<div class="sub-title">Cameras</div>
+<div><a href="/gear/1">Aaton Penelope, Kowa Cine Prominar Lenses</a></div>
+<div><a href="/gear/2">Aaton Xtera, Kowa Cine Ultra T 16 Lenses</a></div>
+<div class="sub-title">Process</div><a>ARRIRAW</a>\`;
+assert.deepEqual(parseCameraEntries(unsemanticLinkedCameraPage), [
+  "Aaton Penelope, Kowa Cine Prominar Lenses",
+  "Aaton Xtera, Kowa Cine Ultra T 16 Lenses",
+], "Cinemateca layouts without semantic headings or data-testid wrappers still expose linked camera/lens pairings");
+
 const linkedCameraPage = `<h2>Technical</h2><h3>Cameras</h3>
 <a href="/gear/1">Aaton Penelope, Kowa Cine Prominar Lenses</a>
 <a href="/gear/2">Aaton Xtera, Kowa Cine Ultra T 16 Lenses</a>
