@@ -137,8 +137,8 @@ function filmInfoIndex(all){
 function filmInfoFor(f){
   var all=D.fest&&D.fest.filmInfo||{},ix=filmInfoIndex(all),shared=filmMetadataFor(f)||{},wp=f&&f.wp||"",exact=all[wp]||{},qid=f&&f.qid||exact.qid||"",page=norm(String(f&&f.page||exact.page||wp||"").replace(/_/g," ")),title=norm(f&&f.t||"");
   var fallback=(qid&&ix.qid[qid])||(page&&ix.page[page])||null;
-  // Title-only fallback is allowed only when it resolves to one record; same-title films stay separate.
-  if(!fallback&&title&&ix.title[title])fallback=ix.title[title];
+  // A title is not a film identity. Use only the exact IMDb/Wikidata/page match above.
+  // Ambiguous or unlinked titles deliberately keep their own source metadata without borrowing another film's facts.
   var out=Object.assign({},shared,fallback||{},exact,f||{});
   ["dir","dop","g","kit","kitW","kitP","camera","lens","negative","aspectRatio","rels"].forEach(function(k){if((!Array.isArray(out[k])||!out[k].length)&&fallback&&fallback[k])out[k]=fallback[k];if((!Array.isArray(out[k])||!out[k].length)&&shared&&shared[k])out[k]=shared[k]});
   ["img","qid","page","ir","iv","rt","rtid","bud","gro","ar","rel","th","pvod","svod","on","wts","yt","im"].forEach(function(k){if(!out[k]&&fallback&&fallback[k])out[k]=fallback[k];if(!out[k]&&shared&&shared[k])out[k]=shared[k]});
