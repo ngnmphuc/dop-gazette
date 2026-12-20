@@ -30,7 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 340
     steps:
-      - name: Retry the oldest cancelled gather run (bounded to three attempts)
+      - name: Retry the oldest cancelled gather run (up to three retries)
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
@@ -39,7 +39,7 @@ jobs:
           # pending run, workflow_run fires for the cancellation. Replay one oldest request at a time so
           # retries do not flood the same concurrency group and replace one another.
           cutoff=$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)
-          candidate=$(gh api "repos/$REPO/actions/workflows/update.yml/runs?per_page=100&status=completed" \\
+          candidate=$(gh api "repos/$REPO/actions/workflows/update.yml/runs?per_page=100&status=completed" \
             --jq '[.workflow_runs[]
               | select(.name == "Gather news and update site")
               | select(.conclusion == "cancelled" and .run_attempt < 4)
@@ -49,7 +49,7 @@ jobs:
           if [ -n "$candidate" ] && [ "$candidate" != "null" ]; then
             id=$(printf '%s' "$candidate" | jq -r '.id')
             attempt=$(printf '%s' "$candidate" | jq -r '.run_attempt')
-            echo "Retrying oldest cancelled gather run $id (attempt $attempt; max attempt 4)"
+            echo "Retrying oldest cancelled gather run $id (attempt $attempt; max attempt 4 (three retries))"
             gh api -X POST "repos/$REPO/actions/runs/$id/rerun"
           else
             echo "No eligible cancelled gather run to retry"
