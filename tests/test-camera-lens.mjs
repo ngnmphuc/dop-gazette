@@ -1,6 +1,6 @@
 // Regression coverage for Cinemateca technical Camera field and scene-scope notes.
 import assert from "node:assert/strict";
-import { parseCameraEntries, parseCinematecaTechnicalFields, isFilmNegativeFormat, isUsableGearValue, pageIdentityMatches, cinematecaMovieUrl, shouldSkipDailyInterval, preserveCachedRecordOnFailure, cinematographyPriorityIds, splitCameraLens, stripSceneQualifiers } from "../scripts/enrich-camera-lens.mjs";
+import { parseCameraEntries, parseCinematecaTechnicalFields, isFilmNegativeFormat, isUsableGearValue, pageIdentityMatches, cinematecaMovieUrl, cinematecaMovieUrlCandidates, resolveCinematecaFilmPage, shouldSkipDailyInterval, preserveCachedRecordOnFailure, cinematographyPriorityIds, splitCameraLens, stripSceneQualifiers } from "../scripts/enrich-camera-lens.mjs";
 
 assert.equal(isUsableGearValue("ARRI Alexa 65"), true);
 assert.equal(isUsableGearValue("Panavision Primo Lenses"), true);
@@ -207,6 +207,30 @@ assert.deepEqual([...festivalPriority].sort(), ["tt1234567", "tt2345678", "tt456
 const fatherland2026 = { t: "Fatherland", y: 2026, im: "tt37304295" };
 assert.equal(cinematecaMovieUrl(fatherland2026), "https://cinemateca.co/movie/fatherland-2026",
   "same-title films use year-specific Cinemateca slugs");
+assert.deepEqual(cinematecaMovieUrlCandidates(fatherland2026), [
+  "https://cinemateca.co/movie/fatherland-2026",
+  "https://cinemateca.co/movie/fatherland",
+], "year-qualified URL is tried first, then the legacy title-only route");
+
+const mockHtml = "<html><h1>Fatherland 2026</h1><h2>Technical</h2></html>";
+const mockFetchCalls = [];
+const resolvedLegacy = await resolveCinematecaFilmPage(fatherland2026, async (url) => {
+  mockFetchCalls.push(url);
+  return url.endsWith("fatherland-2026")
+    ? new Response("not found", { status: 404 })
+    : new Response(mockHtml, { status: 200 });
+});
+assert.equal(mockFetchCalls.length, 2, "legacy route is checked only after the year-qualified route returns 404");
+assert.equal(resolvedLegacy.url, "https://cinemateca.co/movie/fatherland", "legacy route is recorded as the resolved source URL");
+assert.equal(resolvedLegacy.html, mockHtml, "resolved page HTML is returned for parsing");
+
+const wrongYearCalls = [];
+await assert.rejects(() => resolveCinematecaFilmPage(fatherland2026, async (url) => {
+  wrongYearCalls.push(url);
+  return new Response("<html><h1>Fatherland 1994</h1></html>", { status: 200 });
+}), /No exact Cinemateca title\/year page found/, "a legacy route resolving to the 1994 film is rejected");
+assert.equal(wrongYearCalls.length, 2, "both routes are checked but neither same-title wrong-year page is accepted");
+
 assert.equal(pageIdentityMatches("<h1>Fatherland 1994</h1>", fatherland2026), false,
   "Fatherland (1994) technical data cannot be attached to the 2026 film");
 assert.equal(pageIdentityMatches("<h1>Fatherland 2026</h1>", fatherland2026), true,
