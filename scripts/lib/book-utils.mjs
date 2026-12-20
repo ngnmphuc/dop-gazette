@@ -224,6 +224,18 @@ export function filmRelevant(b) {
   return FILM_DESCRIPTION.test(stripDiacritics(String((b && b.description) || "").slice(0, 700)));
 }
 
+// Final catalogue safety gate: a name match to a cinematographer is not enough to make an unrelated book relevant.
+// Personal-library and Essential Canon entries are curated; Wikipedia exhibition catalogues and explicitly-about-DoP
+// records are retained under their separate, narrower rules.
+export function relevantBook(b) {
+  const sources = Array.isArray(b && b.sources) ? b.sources : [];
+  return filmRelevant(b)
+    || sources.includes("personal-library")
+    || !!(b && b.isCanon)
+    || (!!(b && b.catalog) && sources.includes("wikipedia"))
+    || (!!(b && b.contributorRole === "subject") && Array.isArray(b.matchedDops) && b.matchedDops.length > 0);
+}
+
 // ---------- Shopify ----------
 const NOT_BOOK = /\b(dvd|blu-?ray|4k uhd|vhs|digital (download|video)|download|streaming|video|t-?shirt|tee|shirt|hoodie|sweat(shirt)?|hat|cap|beanie|socks?|pin|enamel|mug|tote|bag|poster|print|lithograph|sticker|patch|vinyl|\blp\b|soundtrack|cassette|candle|calendar|gift ?card|subscription|keychain|magnet|toy|figure|blanket|towel|puzzle|jacket|apparel|bundle)\b/i;
 const MAGAZINE = /\bmagazine\b|back issue|\bissues?\b\s*(#|no\.?|\d)|single issue|subscription/i;
