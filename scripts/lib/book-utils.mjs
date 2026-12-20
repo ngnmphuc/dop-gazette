@@ -227,7 +227,7 @@ export function filmRelevant(b) {
   if (FILM_SIGNAL.test(head) || FILM_STUDIES.test(head) || FILM_BOOK_TITLES.test(head)) return true;
   if (VISUAL_FORM_SIGNAL.test(head)) return true;
   if (photoSubject && !filmSubject && !VISUAL_FORM_SIGNAL.test(desc) && !PHOTO_VISUAL_EXCEPTIONS.test(head)) return false;
-  return FILM_DESCRIPTION.test(desc) || VISUAL_FORM_SIGNAL.test(desc);
+  return FILM_DESCRIPTION.test(desc) || VISUAL_FORM_SIGNAL.test(desc) || PHOTO_VISUAL_EXCEPTIONS.test(head);
 }
 
 // Final catalogue safety gate: a name match to a cinematographer is not enough to make an unrelated book relevant.
