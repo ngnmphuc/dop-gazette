@@ -62,7 +62,7 @@ ok(HOME_VIDEO_CONFIG.label === "Torrent" && HOME_VIDEO_CONFIG.hash === "torrent"
   const legacyPrev = { films: [{ ...current, img: "wrong-1994.jpg", imdb: "tt0109779", sig: { imdbRating: 6.1 } }], cache: {} };
   const legacyRetained = H.retain([{ ...current }], legacyPrev, today);
   const verifiedPrev = {
-    films: [{ ...current, img: "fatherland-2026.jpg", imdb: "tt37304295" }],
+    films: [{ ...current, img: "fatherland-2026.jpg", imdb: "tt37304295", verRev: H.VERIFY_REV }],
     cache: { "fatherland|2026": { identity: { title: "Fatherland", year: 2026, imdb: "tt37304295" }, img: "fatherland-2026.jpg" } },
   };
   const verifiedRetained = H.retain([{ ...current }], verifiedPrev, today);
