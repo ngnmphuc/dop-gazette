@@ -152,7 +152,7 @@ fi
 node scripts/build-film-metadata.mjs || fail "film metadata index" "could not build shared film metadata";
 # Cinemateca camera/lens backfill is rate-limited and source-tracked; [gather] pushes force-refresh the five priority film records, while a source outage never blocks news publishing.
 # Pipeline tests may override this network-backed step so local failure-path scenarios do not query Cinemateca.
-if [ -n "\${CAMERA_LENS_CMD:-}" ]; then
+if [ -n "${CAMERA_LENS_CMD:-}" ]; then
   set +e
   timeout 240 bash -c "$CAMERA_LENS_CMD"
   CAM_RC=$?
