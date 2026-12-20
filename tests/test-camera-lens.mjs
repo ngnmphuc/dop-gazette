@@ -1,6 +1,6 @@
 // Regression coverage for Cinemateca technical Camera field and scene-scope notes.
 import assert from "node:assert/strict";
-import { parseCameraEntries, parseCinematecaTechnicalFields, isFilmNegativeFormat, isUsableGearValue, pageIdentityMatches, shouldSkipDailyInterval, splitCameraLens, stripSceneQualifiers } from "../scripts/enrich-camera-lens.mjs";
+import { parseCameraEntries, parseCinematecaTechnicalFields, isFilmNegativeFormat, isUsableGearValue, pageIdentityMatches, shouldSkipDailyInterval, stripSceneQualifiers } from "../scripts/enrich-camera-lens.mjs";
 
 assert.equal(isUsableGearValue("ARRI Alexa 65"), true);
 assert.equal(isUsableGearValue("Panavision Primo Lenses"), true);
@@ -24,13 +24,6 @@ assert.deepEqual(entries, [
   "Arriflex 235, Panavision Primo Lenses",
   "Panavision Panaflex Millennium XL2, Panavision Primo Lenses",
 ]);
-assert.deepEqual(splitCameraLens(entries), {
-  camera: ["Arriflex 235", "Panavision Panaflex Millennium XL2"],
-  lens: ["Panavision Primo"],
-});
-assert.deepEqual(splitCameraLens(["Arriflex 16SR, Cooke 20-100mm Zoom Lens"]), {
-  camera: ["Arriflex 16SR"], lens: ["Cooke 20-100mm Zoom"],
-}, "singular Lens suffix is removed as well as plural Lenses");
 
 assert.deepEqual(parseCameraEntries("<section data-testid='sub-section-camera'><ul><li>IMAX Keighley, Panavision IMAX Lenses</li></ul></section>"), ["IMAX Keighley, Panavision IMAX Lenses"], "source section marker accepts single quotes too");
 
@@ -120,8 +113,6 @@ assert.deepEqual(parseCinematecaTechnicalFields(cinematecaPage), {
   negative: ["16 mm", "35 mm", "65 mm"],
   aspectRatio: ["1.43 : 1 (IMAX 70mm)"],
 });
-assert.deepEqual(splitCameraLens(parseCameraEntries(cinematecaPage)).camera, ["Aaton Penelope", "Aaton Xtera", "Arri Alexa 65"]);
-assert.deepEqual(splitCameraLens(parseCameraEntries(cinematecaPage)).lens, ["Kowa Cine Prominar", "Kowa Cine Ultra T 16", "Atlas Custom IMAX", "Panavision IMAX", "Panavision Sphero 65", "Panavision System 65"]);
 
 assert.equal(isFilmNegativeFormat("65 mm"), true);
 assert.equal(isFilmNegativeFormat("Kodak Vision3 500T"), true);
@@ -152,10 +143,6 @@ assert.deepEqual(parseCameraEntries(linkedCameraPage), [
   "Aaton Xtera, Kowa Cine Ultra T 16 Lenses",
   "Arri Alexa 65, Atlas Custom IMAX, Panavision IMAX, Sphero 65 and System 65 Lenses",
 ], "Cinemateca gear links are extracted from the real Technical → Cameras subsection, not its layout markup");
-assert.deepEqual(splitCameraLens(parseCameraEntries(linkedCameraPage)), {
-  camera: ["Aaton Penelope", "Aaton Xtera", "Arri Alexa 65"],
-  lens: ["Kowa Cine Prominar", "Kowa Cine Ultra T 16", "Atlas Custom IMAX", "Panavision IMAX", "Panavision Sphero 65", "Panavision System 65"],
-});
 
-console.log("Film technical parser: Cinemateca camera/lens pairings, negative formats, multiple aspect ratios and scene-note removal passed");
+console.log("Film technical parser: source-faithful Camera entries, negative formats and multiple aspect ratios passed");
 
