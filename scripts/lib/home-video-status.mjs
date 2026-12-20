@@ -379,75 +379,90 @@ function parseTmdbHomeDates(relResults, fallbackRel = "") {
 
 /** TMDB + OMDb enrichment for a single candidate film */
 export async function enrichFilm(film, prevEntry, fetchJSON, { tmdbKey = "", tmdbToken = "", omdbKey = "", today = "" } = {}) {
-  const entry = { ...(prevEntry || {}), at: today };
+  const title = String(film.t || "").trim();
+  const year = Number(film.y) || 0;
+  const imdbInput = String(film.imdb || "").trim();
+  const oldIdentity = prevEntry && prevEntry.identity;
+  const sameIdentity = !!oldIdentity && norm(oldIdentity.title) === norm(title) &&
+    Number(oldIdentity.year || 0) === year && (!imdbInput || oldIdentity.imdb === imdbInput);
+  // Legacy cache entries without an identity may belong to a different remake with the same title.
+  const entry = sameIdentity ? { ...prevEntry, at: today } : { at: today };
   let tmdbOk = false, omdbOk = false;
+  let imdb = imdbInput || String(entry.imdb || "");
+  let id = sameIdentity ? Number(entry.tmdbId) || null : null;
 
   if (tmdbKey || tmdbToken) {
     const q = (p) => "https://api.themoviedb.org/3" + p + (tmdbKey ? (p.includes("?") ? "&" : "?") + "api_key=" + encodeURIComponent(tmdbKey) : "");
-    let id = entry.tmdbId || null;
-    let imdb = film.imdb || entry.imdb || "";
-
     if (!id && imdb) {
       const found = await fetchJSON(q(`/find/${encodeURIComponent(imdb)}?external_source=imdb_id`));
-      id = found && found.movie_results && found.movie_results[0] && found.movie_results[0].id;
+      const hit = ((found && found.movie_results) || []).find((m) => m.id &&
+        (!year || !m.release_date || Math.abs(Number(String(m.release_date).slice(0, 4)) - year) <= 1));
+      id = hit && hit.id || null;
     }
-    if (!id && film.t) {
-      const sr = await fetchJSON(q(`/search/movie?query=${encodeURIComponent(film.t)}${film.y ? "&year=" + film.y : ""}`));
-      const hit = ((sr && sr.results) || []).find((m) => norm(m.title) === norm(film.t) && (!film.y || Math.abs(+(String(m.release_date || "").slice(0, 4) || film.y) - film.y) <= 1)) || (sr && sr.results && sr.results[0]);
-      id = hit && hit.id;
+    // No IMDb ID: title search is permitted only with a known film release year and one unique exact match.
+    if (!id && !imdb && year) {
+      const sr = await fetchJSON(q(`/search/movie?query=${encodeURIComponent(title)}&year=${year}`));
+      const exact = ((sr && sr.results) || []).filter((m) =>
+        (norm(m.title) === norm(title) || norm(m.original_title) === norm(title)) &&
+        m.release_date && Math.abs(Number(String(m.release_date).slice(0, 4)) - year) <= 1
+      );
+      if (exact.length === 1) id = exact[0].id || null;
     }
     if (id) {
       const det = await fetchJSON(q(`/movie/${id}?append_to_response=credits,external_ids,release_dates`));
-      if (det && det.id) {
-        tmdbOk = true;
-        entry.tmdbId = det.id;
-        entry.imdb = det.imdb_id || (det.external_ids && det.external_ids.imdb_id) || imdb || "";
-        if (det.original_title) entry.ot = det.original_title;
-        if (det.budget) entry.bud = det.budget;
-        if (det.revenue) entry.gro = det.revenue;
-        if (det.vote_average != null) entry.voteAvg = det.vote_average;
-        if (det.vote_count != null) entry.voteCount = det.vote_count;
-        if (det.poster_path) entry.img = "https://image.tmdb.org/t/p/w342" + det.poster_path;
-        if (Array.isArray(det.production_companies)) {
-          entry.companies = det.production_companies.map((c) => c.name).filter(Boolean);
+      if (det && det.id === id) {
+        const detailImdb = String(det.imdb_id || (det.external_ids && det.external_ids.imdb_id) || "");
+        const detailYear = Number(String(det.release_date || "").slice(0, 4));
+        const titleMatch = norm(det.title) === norm(title) || norm(det.original_title) === norm(title);
+        const imdbMatch = imdb ? detailImdb === imdb : true;
+        const yearMatch = !year || !detailYear || Math.abs(detailYear - year) <= 1;
+        const searchMatch = imdb || (year && detailYear && Math.abs(detailYear - year) <= 1);
+        if (titleMatch && imdbMatch && yearMatch && searchMatch) {
+          tmdbOk = true;
+          entry.tmdbId = det.id;
+          entry.imdb = detailImdb || imdb || "";
+          imdb = entry.imdb;
+          if (det.original_title) entry.ot = det.original_title;
+          if (det.budget) entry.bud = det.budget;
+          if (det.revenue) entry.gro = det.revenue;
+          if (det.vote_average != null) entry.voteAvg = det.vote_average;
+          if (det.vote_count != null) entry.voteCount = det.vote_count;
+          if (det.poster_path) entry.img = "https://image.tmdb.org/t/p/w342" + det.poster_path;
+          if (Array.isArray(det.production_companies)) entry.companies = det.production_companies.map((c) => c.name).filter(Boolean);
+          const crew = (det.credits && det.credits.crew) || [];
+          const dirs = crew.filter((c) => c.job === "Director").map((c) => c.name).filter(Boolean);
+          const dops = crew.filter((c) => c.job === "Director of Photography" || c.job === "Cinematography").map((c) => c.name).filter(Boolean);
+          if (dirs.length) entry.dir = dirs;
+          if (dops.length) entry.dop = dops;
+          const { vodDate, discDate, firstRel } = parseTmdbHomeDates(det.release_dates, det.release_date || "");
+          if (vodDate) entry.vodDate = vodDate;
+          if (discDate) entry.discDate = discDate;
+          if (firstRel) entry.firstRel = firstRel;
         }
-        const crew = (det.credits && det.credits.crew) || [];
-        const dirs = crew.filter((c) => c.job === "Director").map((c) => c.name).filter(Boolean);
-        const dops = crew.filter((c) => c.job === "Director of Photography" || c.job === "Cinematography").map((c) => c.name).filter(Boolean);
-        if (dirs.length) entry.dir = dirs;
-        if (dops.length) entry.dop = dops;
-        const { vodDate, discDate, firstRel } = parseTmdbHomeDates(det.release_dates, det.release_date || "");
-        if (vodDate) entry.vodDate = vodDate;
-        if (discDate) entry.discDate = discDate;
-        if (firstRel) entry.firstRel = firstRel;
       }
     }
   }
 
-  if (omdbKey) {
-    const imdbId = entry.imdb || film.imdb || "";
-    const url = imdbId
-      ? `https://www.omdbapi.com/?i=${encodeURIComponent(imdbId)}&apikey=${encodeURIComponent(omdbKey)}`
-      : `https://www.omdbapi.com/?t=${encodeURIComponent(film.t)}${film.y ? "&y=" + film.y : ""}&apikey=${encodeURIComponent(omdbKey)}`;
+  if (omdbKey && (imdb || year)) {
+    const url = imdb
+      ? `https://www.omdbapi.com/?i=${encodeURIComponent(imdb)}&apikey=${encodeURIComponent(omdbKey)}`
+      : `https://www.omdbapi.com/?t=${encodeURIComponent(title)}&y=${year}&apikey=${encodeURIComponent(omdbKey)}`;
     const om = await fetchJSON(url);
-    if (om && om.Response === "True") {
+    const omYear = Number(String(om && om.Year || "").slice(0, 4));
+    const identityOK = om && om.Response === "True" &&
+      (imdb ? om.imdbID === imdb : norm(om.Title) === norm(title) && !!omYear && Math.abs(omYear - year) <= 1);
+    if (identityOK) {
       omdbOk = true;
       if (om.imdbID && !entry.imdb) entry.imdb = om.imdbID;
       const rtObj = (om.Ratings || []).find((r) => r.Source === "Rotten Tomatoes");
-      if (rtObj && rtObj.Value) {
-        const rv = parseInt(rtObj.Value, 10);
-        if (!Number.isNaN(rv)) entry.rt = rv;
-      }
-      if (om.Metascore && om.Metascore !== "N/A") {
-        const mv = parseInt(om.Metascore, 10);
-        if (!Number.isNaN(mv)) entry.mc = mv;
-      }
+      if (rtObj && rtObj.Value) { const rv = parseInt(rtObj.Value, 10); if (!Number.isNaN(rv)) entry.rt = rv; }
+      if (om.Metascore && om.Metascore !== "N/A") { const mv = parseInt(om.Metascore, 10); if (!Number.isNaN(mv)) entry.mc = mv; }
       if (om.imdbRating && om.imdbRating !== "N/A") entry.imdbRating = parseFloat(om.imdbRating);
       if (om.imdbVotes && om.imdbVotes !== "N/A") entry.imdbVotes = parseInt(String(om.imdbVotes).replace(/,/g, ""), 10);
       if (om.BoxOffice && om.BoxOffice !== "N/A") entry.boxOffice = om.BoxOffice;
     }
   }
-
+  entry.identity = { title, year, imdb: entry.imdb || imdbInput || "", tmdbId: entry.tmdbId || null };
   return { entry, tmdbOk, omdbOk };
 }
 
