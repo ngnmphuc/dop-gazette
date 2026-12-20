@@ -289,6 +289,9 @@ async function main() {
       if (force && (priority.has(id) || festivalPriorityIds.has(id))) return true;
       const old = state.items[id];
       if (!old || !String(old.source || "").startsWith("Cinemateca")) return true;
+      // Refresh legacy title-only slugs so a same-title film from another year
+      // cannot remain attached to this IMDb record.
+      if (old.url !== cinematecaMovieUrl(f)) return true;
       // Revisit camera/lens records written by the first Cinemateca pass before these two fields existed.
       if (!Array.isArray(old.negative) || !Array.isArray(old.aspectRatio)) return true;
       const invalidMarkup = (values) => (Array.isArray(values) ? values : []).some((v) => /<\/?[a-z][^>]*>|font-size:|var\(--/i.test(String(v)));
