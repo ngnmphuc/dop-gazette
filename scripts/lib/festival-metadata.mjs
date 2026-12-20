@@ -90,26 +90,30 @@ export async function enrichFilmRecords(records = [], fetchJSON, {
     if (!title) continue;
     const year = Number(item.year) || 0;
     const legacyKey = norm(item.key || title);
-    const k = legacyKey + "|" + year;
-    const imdbInput = String(meta.imdb || meta.im || "");
-    // Never reuse a legacy title-only cache entry: it may belong to a different film with the same name.
-    const cacheKey = imdbInput ? "imdb|" + imdbInput : (year ? legacyKey + "|" + year : "");
-    const old = cacheKey ? cache[cacheKey] || (year && !imdbInput ? cache[legacyKey + "|" + year] : null) || {} : {};
+    const meta = { ...(item.meta || {}) };
+    const imdbInput = String(meta.imdb || meta.im || "").trim();
+    const tmdbInput = Number(meta.tmdbId) || 0;
+    // A title without a release year or an external ID is not enough to identify a film.
+    if (!imdbInput && !tmdbInput && !year) continue;
+    const cacheKey = imdbInput ? "imdb|" + imdbInput : tmdbInput ? "tmdb|" + tmdbInput : legacyKey + "|" + year;
+    const old = cache[cacheKey] || {};
     const sameIdentity = !!old.identity && norm(old.identity.title) === norm(title) &&
-      Number(old.identity.year || 0) === year && (!imdbInput || old.identity.imdb === imdbInput);
-    const meta = { ...(sameIdentity ? old.meta || {} : {}), ...(item.meta || {}) };
+      Number(old.identity.year || 0) === year &&
+      (!imdbInput || old.identity.imdb === imdbInput) &&
+      (!tmdbInput || Number(old.identity.tmdbId) === tmdbInput);
+    const cachedMeta = sameIdentity ? (old.meta || {}) : {};
+    // Independently sourced facts on the input always take precedence over cache/API fallbacks.
+    Object.assign(meta, Object.fromEntries(Object.entries(cachedMeta).filter(([k]) => meta[k] == null || meta[k] === "" || (Array.isArray(meta[k]) && !meta[k].length))));
     const complete = !!(meta.img && (meta.dir?.length || meta.dir) && (meta.g?.length || meta.g) && (meta.imdb || meta.im));
     const age = Date.now() - Date.parse(old.at || 0);
     if (sameIdentity && old.at && age < (complete ? 30 : 0.25) * 864e5) {
-      item.meta = { ...meta };
+      item.meta = meta;
       continue;
     }
-    // No release year and no external ID: do not guess from a title-only TMDb/OMDb search.
-    if (!imdbInput && !year) { item.meta = { ...meta }; continue; }
-    if (lookups >= maxLookups) { item.meta = { ...meta }; continue; }
+    if (lookups >= maxLookups) { item.meta = meta; continue; }
     lookups++;
     let imdb = imdbInput;
-    let tmdbId = meta.tmdbId || 0;
+    let tmdbId = tmdbInput;
     const base = "https://api.themoviedb.org/3";
     const auth = tmdbKey ? "&api_key=" + encodeURIComponent(tmdbKey) : "";
     const headers = tmdbToken ? { Authorization: "Bearer " + tmdbToken } : {};
@@ -119,7 +123,8 @@ export async function enrichFilmRecords(records = [], fetchJSON, {
         const hit = (found?.movie_results || []).find((x) => x.id && (!year || (x.release_date && Math.abs(Number(x.release_date.slice(0, 4)) - year) <= 1)));
         if (hit?.id) tmdbId = hit.id;
       }
-      if ((tmdbKey || tmdbToken) && !tmdbId && year) {
+      // Only search by title when there is no stronger ID, and only with an actual film release year.
+      if ((tmdbKey || tmdbToken) && !tmdbId && !imdbInput && year) {
         const sr = await fetchJSON(base + "/search/movie?query=" + encodeURIComponent(title) + "&year=" + year + auth, headers);
         const list = Array.isArray(sr?.results) ? sr.results : [];
         const exact = list.filter((x) => (norm(x.title) === norm(title) || norm(x.original_title) === norm(title)) &&
@@ -130,7 +135,8 @@ export async function enrichFilmRecords(records = [], fetchJSON, {
         const d = await fetchJSON(base + "/movie/" + tmdbId + "?append_to_response=credits,external_ids" + auth, headers);
         const detailYear = Number(String(d?.release_date || "").slice(0, 4));
         const detailImdb = String(d?.imdb_id || d?.external_ids?.imdb_id || "");
-        const identityOK = d?.id === tmdbId && (imdb ? detailImdb === imdb : !!year && !!detailYear && Math.abs(detailYear - year) <= 1) &&
+        const identityOK = d?.id === tmdbId &&
+          (imdbInput ? detailImdb === imdbInput : tmdbInput ? true : !!year && !!detailYear && Math.abs(detailYear - year) <= 1) &&
           (norm(d.title) === norm(title) || norm(d.original_title) === norm(title));
         if (identityOK) {
           meta.tmdbId = d.id;
@@ -146,12 +152,13 @@ export async function enrichFilmRecords(records = [], fetchJSON, {
       }
     } catch {}
     try {
-      if (omdbKey && (imdb || year)) {
+      // OMDb is queried by IMDb ID after a verified TMDb match, or by exact title + actual year.
+      if (omdbKey && (imdb || (!imdbInput && year))) {
         const q = imdb ? "i=" + encodeURIComponent(imdb) : "t=" + encodeURIComponent(title) + "&y=" + year;
         const om = await fetchJSON("https://www.omdbapi.com/?" + q + "&apikey=" + encodeURIComponent(omdbKey));
         const omYear = Number(String(om?.Year || "").slice(0, 4));
-        const identityOK = om?.Response === "True" && norm(om.Title) === norm(title) &&
-          (imdb ? om.imdbID === imdb : !!year && !!omYear && Math.abs(omYear - year) <= 1);
+        const identityOK = om?.Response === "True" &&
+          (imdb ? om.imdbID === imdb : norm(om.Title) === norm(title) && !!omYear && Math.abs(omYear - year) <= 1);
         if (identityOK) {
           imdb = om.imdbID || imdb;
           if (!meta.img && om.Poster && om.Poster !== "N/A" && /^https?:\/\//i.test(om.Poster)) meta.img = om.Poster;
@@ -165,67 +172,8 @@ export async function enrichFilmRecords(records = [], fetchJSON, {
       }
     } catch {}
     if (imdb) meta.imdb = imdb;
-    if (cacheKey) cache[cacheKey] = { at: today, identity: { title, year, imdb: imdb || imdbInput }, meta };
-    item.meta = { ...meta };
-      continue;
-    }
-    if (lookups >= maxLookups) { item.meta = { ...meta }; continue; }
-    lookups++;
-    let imdb = meta.imdb || meta.im || "";
-    let tmdbId = meta.tmdbId || 0;
-    const base = "https://api.themoviedb.org/3";
-    const auth = tmdbKey ? "&api_key=" + encodeURIComponent(tmdbKey) : "";
-    const headers = tmdbToken ? { Authorization: "Bearer " + tmdbToken } : {};
-    try {
-      if ((tmdbKey || tmdbToken) && imdb) {
-        const found = await fetchJSON(base + "/find/" + encodeURIComponent(imdb) + "?external_source=imdb_id" + auth, headers);
-        const hit = found?.movie_results?.find((x) => !year || !x.release_date || Math.abs(Number(x.release_date.slice(0, 4)) - year) <= 1);
-        if (hit?.id) tmdbId = hit.id;
-      }
-      if ((tmdbKey || tmdbToken) && !tmdbId) {
-        const sr = await fetchJSON(base + "/search/movie?query=" + encodeURIComponent(title) + (year ? "&year=" + year : "") + auth, headers);
-        const list = Array.isArray(sr?.results) ? sr.results : [];
-        const exact = list.filter((x) => norm(x.title) === norm(title) || norm(x.original_title) === norm(title));
-        const hit = year
-          ? exact.filter((x) => !x.release_date || Math.abs(Number(x.release_date.slice(0, 4)) - year) <= 1)
-              .sort((a, b) => Math.abs(Number((a.release_date || "").slice(0, 4)) - year) - Math.abs(Number((b.release_date || "").slice(0, 4)) - year))[0]
-          : exact.length === 1 ? exact[0] : null;
-        if (hit?.id) tmdbId = hit.id;
-      }
-      if ((tmdbKey || tmdbToken) && tmdbId) {
-        const d = await fetchJSON(base + "/movie/" + tmdbId + "?append_to_response=credits,external_ids" + auth, headers);
-        if (d?.id) {
-          meta.tmdbId = d.id;
-          imdb = d.imdb_id || d.external_ids?.imdb_id || imdb;
-          if (!meta.img && d.poster_path) meta.img = "https://image.tmdb.org/t/p/w500" + d.poster_path;
-          const crew = d.credits?.crew || [];
-          const dirs = [...new Set(crew.filter((x) => x.job === "Director").map((x) => x.name).filter(Boolean))];
-          const dops = [...new Set(crew.filter((x) => /director of photography|cinematography/i.test(x.job || "")).map((x) => x.name).filter(Boolean))];
-          if (!meta.dir?.length && dirs.length) meta.dir = dirs;
-          if (!meta.dop?.length && dops.length) meta.dop = dops;
-          if (!meta.g?.length && d.genres?.length) meta.g = d.genres.map((x) => x.name).filter(Boolean);
-        }
-      }
-    } catch {}
-    try {
-      if (omdbKey) {
-        const q = imdb ? "i=" + encodeURIComponent(imdb) : "t=" + encodeURIComponent(title) + (year ? "&y=" + year : "");
-        const om = await fetchJSON("https://www.omdbapi.com/?" + q + "&apikey=" + encodeURIComponent(omdbKey));
-        if (om?.Response === "True" && (!year || !om.Year || Math.abs(Number(String(om.Year).slice(0, 4)) - year) <= 1)) {
-          imdb = om.imdbID || imdb;
-          if (!meta.img && om.Poster && om.Poster !== "N/A" && /^https?:\/\//i.test(om.Poster)) meta.img = om.Poster;
-          if (!meta.ir && om.imdbRating && om.imdbRating !== "N/A") meta.ir = Number(om.imdbRating);
-          if (!meta.iv && om.imdbVotes && om.imdbVotes !== "N/A") meta.iv = Number(String(om.imdbVotes).replace(/,/g, ""));
-          if (!meta.rt) meta.rt = (om.Ratings || []).find((x) => x.Source === "Rotten Tomatoes")?.Value || "";
-          if (!meta.mc && om.Metascore && om.Metascore !== "N/A") meta.mc = Number(om.Metascore);
-          if (!meta.dir?.length && om.Director && om.Director !== "N/A") meta.dir = om.Director.split(",").map((x) => x.trim()).filter(Boolean);
-          if (!meta.g?.length && om.Genre && om.Genre !== "N/A") meta.g = om.Genre.split(",").map((x) => x.trim()).filter(Boolean);
-        }
-      }
-    } catch {}
-    if (imdb) meta.imdb = imdb;
-    cache[k] = { at: today, meta };
-    item.meta = { ...meta };
+    cache[cacheKey] = { at: today, identity: { title, year, imdb: imdb || imdbInput, tmdbId: tmdbId || tmdbInput }, meta };
+    item.meta = meta;
   }
   return out;
 }
