@@ -216,10 +216,11 @@ export const VISUAL_SIGNAL = /cinema|cinematograph|film|movie|camera|photograph|
 // summaries". Film theory/history remain eligible when the title explicitly identifies a cinema subject.
 const FILM_STUDIES = /\b(film studies|film history|history of (?:world )?cinema|world cinema|film theory|film criticism|film style|film noir|film aesthetics?|surrealism and cinema|signs and meaning in the cinema|film culture|cinema culture)\b/i;
 const FILM_DESCRIPTION = /\b(cinematograph\w*|director of photography|film (?:lighting|production|editing|camera|set|history|style)|motion pictures?|moving images?|photograph(?:s|y|ic)?|camera equipment|lenses?)\b/i;
+const FILM_BOOK_TITLES = /\b(writing with light|painting with light|master of light)\b/i;
 export function filmRelevant(b) {
   const head = stripDiacritics([b && b.title, b && b.subtitle, ...((b && b.categories) || [])].filter(Boolean).join(" "));
   if (STUDIES.test(head) && !PRACTICE.test(head) && !FILM_STUDIES.test(head)) return false;
-  if (FILM_SIGNAL.test(head) || FILM_STUDIES.test(head)) return true;
+  if (FILM_SIGNAL.test(head) || FILM_STUDIES.test(head) || FILM_BOOK_TITLES.test(head)) return true;
   return FILM_DESCRIPTION.test(stripDiacritics(String((b && b.description) || "").slice(0, 700)));
 }
 

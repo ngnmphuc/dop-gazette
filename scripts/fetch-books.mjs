@@ -537,7 +537,7 @@ async function biblioLayer(roster, state) {
             const sec = await wiki({ action: "parse", page: page.title, section: String(idx), prop: "text" });
             for (const e of parseBiblioHtml((sec.parse || {}).text || "", d.name)) {
               const b = { ...e, description: null, pageCount: null, coverUrl: null, categories: [], links: [{ label: "Wikipedia", url: `https://en.wikipedia.org/wiki/${encodeURIComponent(page.title.replace(/ /g, "_"))}` }], sources: ["wikipedia"], matchedDops: [d.name] };
-              if (lowContent(b) || isScreenplay(b) || (!filmRelevant(b) && !aboutAccept(d, b))) continue;
+              if (lowContent(b) || isScreenplay(b) || (!filmRelevant(b) && !aboutAccept(d, b) && !e.catalog)) continue;
                F.wp[d.id].push({ ...keepFound(b), forthcoming: !!e.forthcoming, catalog: !!e.catalog, contributorRole: e.contributorRole }); wpN++;
             }
           }
@@ -574,7 +574,7 @@ async function biblioLayer(roster, state) {
     } catch (e) { fails++; dbg("biblio", d.name, e.message); }
   }
   // Every name's kept finds (this run's and earlier runs'), the accept rules again
-  const keepOk = (d, b) => !!b.title && !lowContent(b) && !isScreenplay(b) && (filmRelevant(b) || aboutAccept(d, b));
+  const keepOk = (d, b) => !!b.title && !lowContent(b) && !isScreenplay(b) && (filmRelevant(b) || aboutAccept(d, b) || (!!b.catalog && (b.sources || []).includes("wikipedia")));
   for (const k of ["wd", "wp", "olc", "ia"]) for (const d of roster) {
     const valid = (F[k][d.id] || []).filter((b) => keepOk(d, b) && (k !== "olc" || olcOk(d, b)));
     F[k][d.id] = valid; // remove stale unrelated books held by an earlier bibliography pass
@@ -815,7 +815,7 @@ if (scripts.length) log(`  ${scripts.length} screenplay editions left out`);
 let books = dedupe(raw).map((b) => {
   b.pressLinks = pressFor(b, stories);
   // matchedDops: the source's own match, every author who is on the roster, and a cinematographer named in the title
-  const allowDoPAssociation = filmRelevant(b) || (b.sources || []).includes("personal-library");
+  const allowDoPAssociation = filmRelevant(b) || (b.sources || []).includes("personal-library") || (!!b.catalog && (b.sources || []).includes("wikipedia"));
   const m = new Set(allowDoPAssociation ? (b.matchedDops || []) : []);
   if (allowDoPAssociation) {
     for (const a of b.authors || []) { const d = dopOfAuthor(roster, a); if (d) m.add(d.name); }
