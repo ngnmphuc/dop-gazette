@@ -59,5 +59,9 @@ const collisions=JSON.parse(fs.readFileSync(path.join(root,"data/film-metadata.j
 assert.equal(collisions.total,3,"same-title same-year records without a stable shared identity are not merged");
 assert.equal(collisions.films.filter(x=>x.t==="Twin Film"&&x.y===2026).length,3);
 assert.deepEqual(new Set(collisions.films.map(x=>x.im||"")).size,3,"distinct IMDb IDs and an unidentified source remain separate");
+const stateSource=fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)),"../js/state.js"),"utf8");
+assert.match(stateSource,/Object\.prototype\.hasOwnProperty\.call\(ix\.titleYear,ty\)/,"client metadata lookup tracks duplicate title-year keys");
+assert.match(stateSource,/ix\.titleYear\[ty\]=false/,"client metadata lookup refuses ambiguous title-year matches");
+assert.doesNotMatch(stateSource,/return match\|\|\(t&&ix\.title\[t\]/,"client metadata lookup never falls back to title alone");
 fs.rmSync(root,{recursive:true,force:true});
 console.log("Shared film metadata index: source merging, camera/lens enrichment and identity separation passed");
