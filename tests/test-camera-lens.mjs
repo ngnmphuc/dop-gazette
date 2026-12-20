@@ -39,6 +39,21 @@ assert.deepEqual(parseCameraEntries(`<section data-testid="sub-section-camera">
   "Arri Alexa 65, Atlas Custom IMAX, Panavision IMAX, Sphero 65 and System 65 Lenses",
 ], "current Cinemateca linked gear cards inside the camera subsection are extracted without list items or semantic headings");
 
+const nonSemanticTechnicalPage = `<main>
+  <div class="section-title">Technical</div>
+  <div class="sub-title">Cameras</div>
+  <p>Aaton Penelope, Kowa Cine Prominar Lenses, Aaton Xtera, Kowa Cine Ultra T 16 Lenses, Arri Alexa 65, Atlas Custom IMAX, Panavision IMAX, Sphero 65 and System 65 Lenses, Arri Alexa Mini LF, Atlas Custom IMAX, Panavision IMAX, Sphero 65 and System 65 Lenses</p>
+  <div class="sub-title">Process</div><p>ARRIRAW</p>
+  <div class="sub-title">Negative</div><p>16 mm, 35 mm, 65 mm</p>
+  <div class="sub-title">Filming Locations</div><p>Budapest</p>
+</main>`;
+assert.deepEqual(parseCameraEntries(nonSemanticTechnicalPage), [
+  "Aaton Penelope, Kowa Cine Prominar Lenses",
+  "Aaton Xtera, Kowa Cine Ultra T 16 Lenses",
+  "Arri Alexa 65, Atlas Custom IMAX, Panavision IMAX, Sphero 65 and System 65 Lenses",
+  "Arri Alexa Mini LF, Atlas Custom IMAX, Panavision IMAX, Sphero 65 and System 65 Lenses",
+], "non-semantic Cameras labels are parsed from the bounded Technical text field");
+
 const example = [
   "Aaton Penelope, Kowa Cine Prominar Lenses (some scenes) · Aaton Xtera, Kowa Cine Ultra T 16 Lenses (some scenes)",
   "Arri Alexa 65, Atlas Custom IMAX, Panavision IMAX, Sphero 65 and System 65 Lenses (Arrakis scenes)",
