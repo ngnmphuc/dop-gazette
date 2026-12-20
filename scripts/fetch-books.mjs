@@ -183,7 +183,6 @@ async function googleOne(q, max = 10) {
   try { const j = await get(`${base("google-books", "https://www.googleapis.com")}/books/v1/volumes?q=${encodeURIComponent(q)}&printType=books&maxResults=${max}&key=${encodeURIComponent(KEY)}`, { json: true, timeout: 15000, tries: 3 }); return (j.items || []).map(fromGoogle).filter(Boolean); }
   catch (e) { gFail++; gLast = e.message; return null; }
 }
-const FILMISH = /cinematograph|film|cinema|movie|director|screen|camera|lighting|lens|hollywood|documentar/i;
 // First call on the day's quota (12 Dec 2026): forthcoming and new craft editions (pre-orders included), from the
 // trusted publishers, before discovery and the author sweeps spend it
 const GB_FORTHCOMING = ["intitle:cinematography", "intitle:cinematographer", "intitle:filmmaking", "subject:cinematography", "intitle:lighting film", "intitle:cinematography edition", "intitle:film history", "intitle:film theory", "intitle:production design film", "intitle:photographic lighting"];
@@ -213,7 +212,7 @@ async function googleDiscovery() {
     if (!L) continue;
     for (const b of L) {
       if (!whitelisted(b.publisher) || !(b.authors || []).length) continue;
-      if (!FILMISH.test([b.title, b.subtitle, (b.categories || []).join(" ")].join(" "))) continue;
+      if (!filmRelevant(b) || lowContent(b) || isScreenplay(b)) continue;
       b.sources = ["google-books"]; out.push(b);
     }
   }
@@ -337,7 +336,11 @@ const ABOUT = /conversations? with|cinematography of|the films of|master of ligh
 const keepFound = (b) => ({ title: b.title, subtitle: b.subtitle || null, authors: b.authors || [], publisher: b.publisher || null, publishDate: b.publishDate || null, preorder: !!b.preorder, isbn13: b.isbn13 || null, description: b.description ? String(b.description).slice(0, 700) : null, pageCount: b.pageCount || null, coverUrl: b.coverUrl || null, categories: (b.categories || []).slice(0, 12), links: b.links || [], sources: b.sources || [], matchedDops: b.matchedDops || [], about: !!b.about, contributorRole: b.contributorRole || null, forthcoming: !!b.forthcoming, catalog: !!b.catalog });
 function carryFound(state, src, roster, checked, accept) {
   const out = [], F = ((state.found = state.found || {})[src] = state.found[src] || {});
-  for (const d of roster) if (!checked.has(d.id)) for (const b of F[d.id] || []) if (accept(d, b)) out.push({ ...b, hint: [] });
+  for (const d of roster) if (!checked.has(d.id)) {
+    const valid = (F[d.id] || []).filter((b) => accept(d, b));
+    F[d.id] = valid; // purge stale false positives from earlier versions, not merely hide them
+    for (const b of valid) out.push({ ...b, hint: [] });
+  }
   for (const k of Object.keys(F)) if (!roster.some((d) => d.id === k)) delete F[k];
   return out;
 }
@@ -572,7 +575,11 @@ async function biblioLayer(roster, state) {
   }
   // Every name's kept finds (this run's and earlier runs'), the accept rules again
   const keepOk = (d, b) => !!b.title && !lowContent(b) && !isScreenplay(b) && (filmRelevant(b) || aboutAccept(d, b));
-  for (const k of ["wd", "wp", "olc", "ia"]) for (const d of roster) for (const b of F[k][d.id] || []) if (keepOk(d, b) && (k !== "olc" || olcOk(d, b))) out.push({ ...b, hint: [] });
+  for (const k of ["wd", "wp", "olc", "ia"]) for (const d of roster) {
+    const valid = (F[k][d.id] || []).filter((b) => keepOk(d, b) && (k !== "olc" || olcOk(d, b)));
+    F[k][d.id] = valid; // remove stale unrelated books held by an earlier bibliography pass
+    for (const b of valid) out.push({ ...b, hint: [] });
+  }
   status("wikipedia-biblio", "Wikipedia (bibliography sections)", fails && !done.size ? "error" : fails ? "degraded" : "ok", wpN, `${done.size} of ${roster.length} cinematographers this run (page tied to their Wikidata item)`);
   status("open-library-names", "Open Library (full-name search: co-authored, edited, about)", fails && !done.size ? "error" : "ok", olN, `${done.size} names searched this run`);
   status("internet-archive", "Internet Archive (texts by creator)", fails && !done.size ? "error" : "ok", iaN, `${done.size} names searched this run`);
