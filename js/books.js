@@ -52,7 +52,7 @@ function card(b,hl){
   var date=bookDate(b.publishDate),dop0=(b.matchedDops||[])[0]||"";
   var badge=b.shelf==="announced"?'<span class="bk-b pre">Announced · date TBA</span>':b.shelf==="upcoming"?'<span class="bk-b pre">'+(b.preorder?"Pre-order":"Coming soon")+"</span>":b.isNew?'<span class="bk-b new">New</span>':b.shelf==="backlist"?'<span class="bk-b">Backlist</span>':"";
   var role={editor:"Edited by "+(dop0||"a cinematographer"),"co-author":"Co-authored",photographer:"Photographs by "+(dop0||"a cinematographer")}[b.contributorRole]||"";
-  badge+=(role?'<span class="bk-b">'+esc(role)+"</span>":"")+(b.catalog?'<span class="bk-b">Exhibition catalogue</span>':"");
+  badge+=(role?'<span class="bk-b">'+esc(role)+"</span>":"")+(b.catalog?'<span class="bk-b">Exhibition catalogue</span>':"")+(b.personalLibrary||(b.sources||[]).indexOf("personal-library")>=0?'<span class="bk-b">Personal library</span>':"");
   var topics=(b.topics||[]).map(function(t){var n=TOPIC.filter(function(x){return x[0]===t})[0];return n&&t?'<span class="lab">'+esc(n[1])+"</span>":""}).join("");
   // A cinematographer on the Watchlist opens their profile (#dop-<slug>); any other name filters this shelf (no dead links)
   var dops=(b.matchedDops||[]).map(function(n){var w=wlFind(n);if(w)return'<a class="bk-dop" href="#dop-'+esc(slug(w.name))+'" aria-label="Open the Watchlist profile of '+esc(w.name)+'">DoP: '+esc(n)+"</a>";var on=st.dop===slug(n);return'<button type="button" class="bk-dop" data-bkdop="'+esc(slug(n))+'" aria-pressed="'+on+'" aria-label="Show the books of '+esc(n)+'">DoP: '+esc(n)+"</button>"}).join("");
@@ -129,7 +129,7 @@ function renderList(){
   if($("bkDop"))$("bkDop").value=st.dop;
   $("bkAct").innerHTML=st.dop?'<button type="button" class="chip-x" data-bkdop="" aria-label="Remove filter: DoP '+esc(dopName(st.dop))+'">DoP: '+esc(dopName(st.dop))+" ✕</button>":"";
   var m=BKS.data.meta;
-  $("bkSrc").innerHTML=esc(plural(L.length,"book","books"))+" · from publishers' catalogues, the ASC Store, Damiani, Wikipedia and Wikidata bibliographies, Google Books, Open Library and the Internet Archive; dates are the publishers' and may move"+(m.generatedAt?" · updated "+esc(when(m.generatedAt)):"");
+  $("bkSrc").innerHTML=esc(plural(L.length,"book","books"))+" · from publishers' catalogues, the ASC Store, Damiani, Wikipedia and Wikidata bibliographies, Google Books, Open Library the Internet Archive and your personal library; dates are the publishers' and may move"+(m.generatedAt?" · updated "+esc(when(m.generatedAt)):"");
 }
 function renderBooks(){
   var box=$("bkBox");

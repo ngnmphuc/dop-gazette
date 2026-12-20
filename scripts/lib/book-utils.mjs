@@ -45,8 +45,8 @@ export function editionOf(b) {
 }
 // A craft book: cinematography / filmmaking practice, not film theory or cultural studies that only say "film".
 // Strong terms count alone; lighting, camera, lens, framing, editing, sound… need a screen word next to them.
-const CRAFT_STRONG = /\b(cinematograph\w*|director of photography|directors of photography|film ?lighting|lighting for (?:film|cinema|television|tv|the screen|motion pictures)|aspect ratios?|language of the lens|science of cinematography|grammar of the (?:shot|edit)|shot craft|art of directing|directing actors|film ?mak\w*|film production|film editing|virtual production|colou?r grading|visual effects|screenwrit\w*|camera movement)\b/i;
-const CRAFT_WEAK = /\b(lighting|camera\w*|lens\w*|framing|shots?|editing|editors?|sound design|sound for|location sound|directing|director'?s|production|post-?production|vfx|compositing|colou?r|grading|visual story\w*|producing|producers?)\b/i;
+const CRAFT_STRONG = /\b(cinematograph\w*|director of photography|directors of photography|film ?lighting|lighting for (?:film|cinema|television|tv|the screen|motion pictures|digital video)|photographic lighting|aspect ratios?|language of the lens|science of cinematography|grammar of the (?:shot|edit)|shot craft|art of directing|directing actors|film ?mak\w*|film production|film editing|virtual production|colou?r grading|visual effects|screenwrit\w*|camera movement|film composition|cinematic composition|production design for film|art direction for film)\b/i;
+const CRAFT_WEAK = /\b(lighting|camera\w*|lens\w*|framing|shots?|editing|editors?|sound design|sound for|location sound|directing|director'?s|production|post-?production|vfx|compositing|colou?r|grading|visual story\w*|producing|producers?|composition|art direction|production design|storyboard\w*)\b/i;
 // Film studies rather than practice ("Women and Film", "… Through Film Theory", "Teaching AI in Film and Media
 // Studies"): left out unless the title says practice ("Cinematography: Theory and Practice")
 const STUDIES = /\b(theory|theories|studies|history|histories|cultural|culture|politics|gender|women|race|identity|philosophy|reader|anthology|criticism|ideology|nation(al)?|religion|muslims?|literature|rituals?|citizenship|market|reporting|journalism|teaching)\b/i;
@@ -54,8 +54,9 @@ const PRACTICE = /cinematograph|\bpractice|\bpractical|handbook|\bguide|manual|t
 const SCREEN = /\b(film|films|cinema|cinematic|movie|movies|screen|television|tv|moving images?|video|motion pictures?|filmmakers?|documentary|hollywood)\b/i;
 export function craftBook(b) {
   const t = stripDiacritics([b.title, b.subtitle].filter(Boolean).join(" "));
-  if (STUDIES.test(t) && !PRACTICE.test(t)) return false;
-  return CRAFT_STRONG.test(t) || (CRAFT_WEAK.test(t) && SCREEN.test(t));
+  const practical = CRAFT_STRONG.test(t) || (CRAFT_WEAK.test(t) && SCREEN.test(t));
+  if (STUDIES.test(t) && !PRACTICE.test(t) && !practical) return false;
+  return practical;
 }
 /** A Crossref work (type book, monograph or edited-book) → a raw book; every ISBN kept, print ISBNs first */
 export function fromCrossref(it) {
@@ -211,6 +212,16 @@ export function lowContent(b) {
 export const FILM_SIGNAL = /cinema|cinemat|kinemat|\bfilms?\b|filmmak|movies?\b|motion pictures?|camera|kamera|c[aá]mara|cam[eé]ra|kyamera|\blens(es)?\b|photograph|photo ?book|fotograf|hollywood|director of photography|cameraman|kameramann|screen ?play|documentar|\bstills?\b/i;
 // A cinema, photography, visual or memoir signal (the namesake guard for names other authors share)
 export const VISUAL_SIGNAL = /cinema|cinematograph|film|movie|camera|photograph|photo|pictures?\b|images?\b|light|visual|memoir|autobiograph|my life|a life\b|director|hollywood|screen|still|documentar|performing arts|art\b/i;
+// A book is not relevant just because its author's name matches a cinematographer or its description says "visual
+// summaries". Film theory/history remain eligible when the title explicitly identifies a cinema subject.
+const FILM_STUDIES = /\b(film studies|film history|history of (?:world )?cinema|world cinema|film theory|film criticism|film style|film noir|film aesthetics?|surrealism and cinema|signs and meaning in the cinema|film culture|cinema culture)\b/i;
+const FILM_DESCRIPTION = /\b(cinematograph\w*|director of photography|film (?:lighting|production|editing|camera|set|history|style)|motion pictures?|moving images?|photograph(?:s|y|ic)?|camera equipment|lenses?)\b/i;
+export function filmRelevant(b) {
+  const head = stripDiacritics([b && b.title, b && b.subtitle, ...((b && b.categories) || [])].filter(Boolean).join(" "));
+  if (STUDIES.test(head) && !PRACTICE.test(head) && !FILM_STUDIES.test(head)) return false;
+  if (FILM_SIGNAL.test(head) || FILM_STUDIES.test(head)) return true;
+  return FILM_DESCRIPTION.test(stripDiacritics(String((b && b.description) || "").slice(0, 700)));
+}
 
 // ---------- Shopify ----------
 const NOT_BOOK = /\b(dvd|blu-?ray|4k uhd|vhs|digital (download|video)|download|streaming|video|t-?shirt|tee|shirt|hoodie|sweat(shirt)?|hat|cap|beanie|socks?|pin|enamel|mug|tote|bag|poster|print|lithograph|sticker|patch|vinyl|\blp\b|soundtrack|cassette|candle|calendar|gift ?card|subscription|keychain|magnet|toy|figure|blanket|towel|puzzle|jacket|apparel|bundle)\b/i;
@@ -359,7 +370,7 @@ export function mergeInto(a, b) {
   // contributor role: the closest one any source states (author before editor, co-author, photographer, subject)
   const RANK = { author: 0, editor: 1, "co-author": 2, photographer: 3, subject: 4 };
   if (b.contributorRole && (a.contributorRole == null || RANK[b.contributorRole] < RANK[a.contributorRole])) a.contributorRole = b.contributorRole;
-  a.catalog = !!(a.catalog || b.catalog); a.forthcoming = !!(a.forthcoming || b.forthcoming);
+  a.catalog = !!(a.catalog || b.catalog); a.forthcoming = !!(a.forthcoming || b.forthcoming); a.personalLibrary = !!(a.personalLibrary || b.personalLibrary);
   if (!a.whyItMatters && b.whyItMatters) a.whyItMatters = b.whyItMatters;
   a.hint = [...new Set([...(a.hint || []), ...(b.hint || [])])];
   a.sources = [...new Set([...(a.sources || []), ...(b.sources || [])])];

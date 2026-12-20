@@ -8,6 +8,15 @@ on:
   schedule:
     - cron: "30 4 * * 1"  # Mondays 04:30 UTC
     - cron: "30 16 * * 1" # Mondays 16:30 UTC: a second chance if GitHub dropped the morning run (skipped when fresh)
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/update-books.yml"
+      - "config/books-personal-library.json"
+      - "scripts/fetch-books.mjs"
+      - "scripts/lib/book-utils.mjs"
+      - "tests/test-books.mjs"
+      - "js/books.js"
   workflow_dispatch:
     inputs:
       dry_run:

@@ -1,0 +1,1011 @@
+{
+  "version": 1,
+  "source": "Calibre_file_list.txt",
+  "note": "Curated non-Vietnamese film, filmmaking, cinematography, cinematographer-photography, film-production and directly relevant visual-language titles. Only title/author/topic are seeded; external edition data is accepted only on title-and-author match.",
+  "books": [
+    {
+      "title": "New Cinematographers",
+      "authors": [
+        "Alexander Ballinger"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "American Cinematographer Manual",
+      "authors": [],
+      "topic": "cinematography",
+      "publisher": "American Society of Cinematographers"
+    },
+    {
+      "title": "Reflections: Twenty-One Cinematographers at Work",
+      "authors": [
+        "Benjamin Bergery"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Motion Picture and Video Lighting",
+      "authors": [
+        "Blain Brown"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "The Basics of Filmmaking",
+      "authors": [
+        "Blain Brown"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "The Filmmaker's Guide to Digital Imaging: For Cinematographers, Digital Imaging Technicians, and Camera Assistants",
+      "authors": [
+        "Blain Brown"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Visual Storytelling for Filmmakers",
+      "authors": [
+        "Blain Brown"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Understanding Cinematography",
+      "authors": [
+        "Brian Hall"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Every Frame a Rembrandt: Art and Practice of Cinematography",
+      "authors": [
+        "Andrew Laszlo",
+        "Andrew Quicke"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "The Art of Photography: A Personal Approach to Artistic Expression",
+      "authors": [
+        "Bruce Barnbaum"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Light Science and Magic: An Introduction to Photographic Lighting",
+      "authors": [
+        "Fil Hunter",
+        "Steven Biver",
+        "Paul Fuqua"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "The Minimalist Photographer",
+      "authors": [
+        "Antony Zacharias"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Learning to See Creatively",
+      "authors": [
+        "Bryan Peterson"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Capturing Light: The Heart of Photography",
+      "authors": [
+        "Michael Freeman"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "The Photographer's Vision",
+      "authors": [
+        "Michael Freeman"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "The Photographer's Eye: A Graphic Guide to Composition and Design",
+      "authors": [
+        "Michael Freeman"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "The Photobook: A History, Volume 1",
+      "authors": [
+        "Martin Parr"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "The Nature of Photographs",
+      "authors": [
+        "Stephen Shore"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Light for Visual Artists",
+      "authors": [
+        "Richard Yot"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Interaction of Color",
+      "authors": [
+        "Josef Albers"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Picture This: How Pictures Work",
+      "authors": [
+        "Molly Bang"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "The Power of the Center",
+      "authors": [
+        "Rudolf Arnheim"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Art and Visual Perception",
+      "authors": [
+        "Rudolf Arnheim"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "The Visual Story",
+      "authors": [
+        "Bruce Block"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "The Aesthetics of Shadow: Lighting and Japanese Cinema",
+      "authors": [
+        "Daisuke Miyao"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Hollywood Lighting from the Silent Era to Film Noir",
+      "authors": [
+        "Patrick Keating"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Picture Composition for Film and Television",
+      "authors": [
+        "Peter Ward"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "How to Use Color in Film",
+      "authors": [
+        "StudioBinder"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Set Lighting Technician's Handbook",
+      "authors": [
+        "Harry Box"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Lighting for Cinematography",
+      "authors": [
+        "David Landau"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Digital Cinematography: Fundamentals, Tools, Techniques, and Workflows",
+      "authors": [
+        "David Stump"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "The Camera Assistant's Manual",
+      "authors": [
+        "David E. Elkins"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Masters of Light: Conversations with Contemporary Cinematographers",
+      "authors": [
+        "Dennis Schaefer",
+        "Larry Salvato"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Painting with Light",
+      "authors": [
+        "John Alton"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "The Five C's of Cinematography",
+      "authors": [
+        "Joseph V. Mascelli"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Film Lighting",
+      "authors": [
+        "Kris Malkiewicz"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Cinematography: Third Edition",
+      "authors": [
+        "Kris Malkiewicz",
+        "M. David Mullen"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "FilmCraft: Cinematography",
+      "authors": [
+        "Mike Goodridge"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Practical Cinematography",
+      "authors": [
+        "Paul Wheeler"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Cinematography and Lighting for Directors",
+      "authors": [
+        "Tim Palmer"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Writing with Light: Volume 1 — The Light",
+      "authors": [
+        "Vittorio Storaro"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "The Art of the Cinematographer",
+      "authors": [
+        "Leonard Maltin"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "The Cinematographer's Voice",
+      "authors": [
+        "Lindsay Coleman",
+        "Roberto Schaefer"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Conversations with Contemporary Cinematographers: The Eye Behind the Lens",
+      "authors": [
+        "Jacqueline B. Frost"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Behind the Lens: Dispatches from the Cinematographic Trenches",
+      "authors": [
+        "Jay Holben"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Conversations with Darius Khondji",
+      "authors": [
+        "Jordan Mintzer"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Conversations with Jack Cardiff",
+      "authors": [
+        "Justin Bowyer"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "A Man with a Camera",
+      "authors": [
+        "Nestor Almendros"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "James Wong Howe, Cinematographer",
+      "authors": [
+        "Todd Rainsberger"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Byways",
+      "authors": [
+        "Roger Deakins"
+      ],
+      "topic": "cinematography",
+      "matchedDops": [
+        "Roger Deakins"
+      ]
+    },
+    {
+      "title": "Reflections: On Cinematography",
+      "authors": [
+        "Roger Deakins"
+      ],
+      "topic": "cinematography",
+      "matchedDops": [
+        "Roger Deakins"
+      ]
+    },
+    {
+      "title": "The Grip Book: The Studio Grip's Essential Guide",
+      "authors": [
+        "Michael G. Uva"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Culto a la luz",
+      "authors": [
+        "Sven Nykvist"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Lighting for Digital Video and Television",
+      "authors": [
+        "John Jackman"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Film and Video Lighting Terms and Concepts",
+      "authors": [
+        "Richard Ferncase"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "The Lighting Supervisor's Toolkit",
+      "authors": [
+        "Jason E. Weber"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Composition",
+      "authors": [
+        "Arthur Wesley Dow"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Color and Light: A Guide for the Realist Painter",
+      "authors": [
+        "James Gurney"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Cinematography for Directors: A Guide for Creative Collaboration",
+      "authors": [
+        "Jacqueline B. Frost"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Art-Horror: The Films of Ari Aster",
+      "authors": [
+        "Adrian Gmelch"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Something Like an Autobiography",
+      "authors": [
+        "Akira Kurosawa"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "On Film-making: An Introduction to the Craft of the Director",
+      "authors": [
+        "Alexander Mackendrick"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "What Is Cinema?",
+      "authors": [
+        "André Bazin"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "What Is Cinema? Vol. 2",
+      "authors": [
+        "André Bazin",
+        "Hugh Gray"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "A Companion to Film Noir",
+      "authors": [
+        "Andrew Spicer",
+        "Helen Hanson"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Sculpting in Time",
+      "authors": [
+        "Andrei Tarkovsky"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "On Michael Haneke",
+      "authors": [
+        "Brian Price",
+        "John David Rhodes"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "A Hidden History of Film Style",
+      "authors": [
+        "Christopher Beach"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Colors of Film",
+      "authors": [
+        "Charles Bramesco"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Grammar of the Shot",
+      "authors": [
+        "Christopher J. Bowen"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Grammar of the Edit",
+      "authors": [
+        "Christopher J. Bowen",
+        "Roy Thompson"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Master Shots Vol. 1",
+      "authors": [
+        "Christopher Kenworthy"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Master Shots Vol. 2",
+      "authors": [
+        "Christopher Kenworthy"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Master Shots Vol. 3",
+      "authors": [
+        "Christopher Kenworthy"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Shoot Like Scorsese",
+      "authors": [
+        "Christopher Kenworthy"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Shoot Like Spielberg",
+      "authors": [
+        "Christopher Kenworthy"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Shoot Like Tarantino",
+      "authors": [
+        "Christopher Kenworthy"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "The Virtual Life of Film",
+      "authors": [
+        "D. N. Rodowick"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Grammar of the Film Language",
+      "authors": [
+        "Daniel Arijon"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "In Conversation with Cinematographers",
+      "authors": [
+        "David A. Ellis"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Film Art: An Introduction",
+      "authors": [
+        "David Bordwell",
+        "Kristin Thompson"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Film History: An Introduction",
+      "authors": [
+        "David Bordwell",
+        "Kristin Thompson"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "The Movie Book",
+      "authors": [
+        "Dorling Kindersley"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "The Oxford History of World Cinema",
+      "authors": [
+        "Geoffrey Nowell-Smith"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Pretty Pictures: Production Design and the History of Film",
+      "authors": [
+        "C. S. Tashiro"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "The Filmmaker's Guide to Visual Effects",
+      "authors": [
+        "Eran Dinur"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Hitchcock",
+      "authors": [
+        "François Truffaut"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Designing for Screen",
+      "authors": [
+        "Georgina Shorter"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Directing the Camera: How Professional Directors Use a Moving Camera to Energize Their Films",
+      "authors": [
+        "Gil Bettman"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Cinema 1: The Movement-Image",
+      "authors": [
+        "Gilles Deleuze"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Cinema 2: The Time-Image",
+      "authors": [
+        "Gilles Deleuze"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Art History for Filmmakers",
+      "authors": [
+        "Gillian McIver"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Sight, Sound, Motion: Applied Media Aesthetics",
+      "authors": [
+        "Herbert Zettl"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "The Magic Lantern: An Autobiography",
+      "authors": [
+        "Ingmar Bergman"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Shooting Movies Without Shooting Yourself in the Foot",
+      "authors": [
+        "Jack Anderson"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Technique of Film Editing",
+      "authors": [
+        "Karel Reisz",
+        "Gavin Millar"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "The Technique of Film and Video Editing",
+      "authors": [
+        "Ken Dancyger"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Writing the Short Film",
+      "authors": [
+        "Ken Dancyger",
+        "Patricia Cooper"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Film Theory and Criticism",
+      "authors": [
+        "Leo Braudy",
+        "Marshall Cohen"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Understanding Movies",
+      "authors": [
+        "Louis Giannetti"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "My Last Breath",
+      "authors": [
+        "Luis Buñuel"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Surrealism and Cinema",
+      "authors": [
+        "Michael Richardson"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "The Art Direction Handbook for Film & Television",
+      "authors": [
+        "Michael Rizzo"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Art Direction and Production Design",
+      "authors": [
+        "Lucy Fischer"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Framed Ink, Volume 1",
+      "authors": [
+        "Marcos Mateu-Mestre"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Framed Ink, Volume 2",
+      "authors": [
+        "Marcos Mateu-Mestre"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Framed Perspective, Volume 1: Technical Drawing for Shadows and Light",
+      "authors": [
+        "Marcos Mateu-Mestre"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Framed Perspective, Volume 2: Technical Drawing for Shadows and Light",
+      "authors": [
+        "Marcos Mateu-Mestre"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Film: A Critical Introduction",
+      "authors": [
+        "Maria T. Pramaggiore",
+        "Tom Wallis"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "The Complete Guide to Film and Video",
+      "authors": [
+        "Lorene M. Wales"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "ReFocus: The Films of Pedro Costa",
+      "authors": [
+        "Nuno Barradas Jorge"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Transcendental Style in Film: Ozu, Bresson, Dreyer",
+      "authors": [
+        "Paul Schrader"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Michael Haneke",
+      "authors": [
+        "Peter Brunette"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Signs and Meaning in the Cinema",
+      "authors": [
+        "Peter Wollen"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Conversations with Scorsese",
+      "authors": [
+        "Richard Schickel"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Notes on the Cinematograph",
+      "authors": [
+        "Robert Bresson"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Making Movies",
+      "authors": [
+        "Sidney Lumet"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Film Directing: Cinematic Motion",
+      "authors": [
+        "Steven D. Katz"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Film Directing Shot by Shot: Visualizing from Concept to Screen",
+      "authors": [
+        "Steven D. Katz"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "1001 Movies You Must See Before You Die",
+      "authors": [
+        "Steven Jay Schneider"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "The Filmmaker's Handbook: A Comprehensive Guide for the Digital Age",
+      "authors": [
+        "Steven Ascher",
+        "Edward Pincus"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Film Theory",
+      "authors": [
+        "Thomas Elsaesser",
+        "Malte Hagener"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Robert Bresson: A Passion for Film",
+      "authors": [
+        "Tony Pipolo"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Cinematic Storytelling: The 100 Most Powerful Film Conventions Every Filmmaker Must Know",
+      "authors": [
+        "Jennifer Van Sijll"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "The Filmmaker's Guide to Production Design",
+      "authors": [
+        "Vincent LoBrutto"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "In the Blink of an Eye",
+      "authors": [
+        "Walter Murch"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Save the Cat! Goes to the Movies",
+      "authors": [
+        "Blake Snyder"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Save the Cat! The Last Book on Screenwriting You'll Ever Need",
+      "authors": [
+        "Blake Snyder"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Save the Cat! Strikes Back",
+      "authors": [
+        "Blake Snyder"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Screenplay: The Foundations of Screenwriting",
+      "authors": [
+        "Syd Field"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "The Screenwriter's Problem Solver",
+      "authors": [
+        "Syd Field"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "The Screenwriter's Workbook",
+      "authors": [
+        "Syd Field"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "A Short Guide to Writing about Film",
+      "authors": [
+        "Timothy Corrigan"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "The Director's Six Senses: An Innovative Approach to Developing Your Filmmaking Skills",
+      "authors": [
+        "Simone Bartesaghi"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Michael Haneke Interview Collection",
+      "authors": [
+        "Sayantan Sayan"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Cinema As Therapy: Grief and Transformation in Film",
+      "authors": [
+        "John Izod",
+        "Joanna Dovalis"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "The New Biographical Dictionary of Film",
+      "authors": [
+        "David Thomson"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Writing Screenplays That Sell",
+      "authors": [
+        "Michael Hauge"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Making a Good Script Great",
+      "authors": [
+        "Linda Seger"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "The Writer's Journey: Mythic Structure for Writers",
+      "authors": [
+        "Christopher Vogler"
+      ],
+      "topic": "filmmaking"
+    }
+  ]
+}

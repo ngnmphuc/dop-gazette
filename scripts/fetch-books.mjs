@@ -14,7 +14,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { fromShopify, fromProductPage, productLinks, rssItems, fromGoogle, sameBook, dedupe, mergeInto, pressFor, finalize, whitelisted, PUBLISHER_WHITELIST, isbn13, parseDate, titleKey, surname, https, slugify, damianiDetails, stripTags, isScreenplay, lowContent, reputable, VISUAL_SIGNAL, FILM_SIGNAL, PUBLISHED, fromCrossref, craftBook, trusted, printFirst, stripDiacritics } from "./lib/book-utils.mjs";
+import { fromShopify, fromProductPage, productLinks, rssItems, fromGoogle, sameBook, dedupe, mergeInto, pressFor, finalize, whitelisted, PUBLISHER_WHITELIST, isbn13, parseDate, titleKey, surname, https, slugify, damianiDetails, stripTags, isScreenplay, lowContent, reputable, filmRelevant, PUBLISHED, fromCrossref, trusted, printFirst, stripDiacritics } from "./lib/book-utils.mjs";
 import { buildRoster, dopOfAuthor, dopsInText, textWords, byDop } from "./lib/dop-names.mjs";
 import { biblioSections, parseBiblioHtml, bookRadar, fromArchive } from "./lib/biblio.mjs";
 import { SPARQL, resolveQuery, resolveRows, worksQuery, worksRows, WORK_RELS } from "./lib/wikidata.mjs";
@@ -186,7 +186,7 @@ async function googleOne(q, max = 10) {
 const FILMISH = /cinematograph|film|cinema|movie|director|screen|camera|lighting|lens|hollywood|documentar/i;
 // First call on the day's quota (12 Dec 2026): forthcoming and new craft editions (pre-orders included), from the
 // trusted publishers, before discovery and the author sweeps spend it
-const GB_FORTHCOMING = ["intitle:cinematography", "intitle:cinematographer", "intitle:filmmaking", "subject:cinematography", "intitle:lighting film", "intitle:cinematography edition"];
+const GB_FORTHCOMING = ["intitle:cinematography", "intitle:cinematographer", "intitle:filmmaking", "subject:cinematography", "intitle:lighting film", "intitle:cinematography edition", "intitle:film history", "intitle:film theory", "intitle:production design film", "intitle:photographic lighting"];
 async function googleForthcoming() {
   if (!KEY) return [];
   const out = []; const before = gCalls;
@@ -194,7 +194,7 @@ async function googleForthcoming() {
     const L = await google(q, 40);
     if (!L) continue;
     for (const b of L) {
-      if (!(b.authors || []).length || !(trusted(b.publisher) || whitelisted(b.publisher)) || !craftBook(b) || lowContent(b) || isScreenplay(b)) continue;
+      if (!(b.authors || []).length || !(trusted(b.publisher) || whitelisted(b.publisher)) || !filmRelevant(b) || lowContent(b) || isScreenplay(b)) continue;
       // forthcoming, or out within the last twelve months
       if (!b.publishDate || b.publishDate.slice(0, 7) < String(+today.slice(0, 4) - 1) + today.slice(4, 7)) continue;
       b.sources = ["google-books"]; out.push(b);
@@ -235,6 +235,8 @@ const CR_KEYWORDS = [
   // cinematography
   "cinematography", "cinematographer", "director of photography", "film lighting", "lighting for film and television", "camera movement film",
   "lenses cinematography", "visual storytelling film", "color grading film", "colour grading", "aspect ratio cinema", "shot composition film",
+  "photographic lighting", "film composition", "cinematic composition", "production design film", "art direction film", "film aesthetics",
+  "film history", "film theory", "film criticism", "world cinema", "film noir",
   // filmmaking
   "filmmaking", "film directing", "film production", "film editing", "documentary filmmaking", "virtual production", "independent film production",
   "screenwriting", "sound design film",
@@ -263,7 +265,7 @@ async function crossrefLayer() {
       if (!/^(book|monograph|edited-book)$/.test(it.type || "book")) continue;
       const b = fromCrossref(it); if (!b || !b.doi || seenDoi.has(b.doi.toLowerCase())) continue;
       if (!trusted(b.publisher)) { untrusted++; continue; }
-      if (!craftBook(b) || lowContent(b) || isScreenplay(b)) { offTopic++; dbg("crossref off topic:", b.title, "|", b.publisher); continue; }
+      if (!filmRelevant(b) || lowContent(b) || isScreenplay(b)) { offTopic++; dbg("crossref off topic:", b.title, "|", b.publisher); continue; }
       seenDoi.add(b.doi.toLowerCase());
       dbg("crossref", x.label, "→", b.title, "|", b.authors.join(", "), "|", b.publisher, b.publishDate, b.isbns.join(" "));
       out.push(b);
@@ -348,17 +350,17 @@ function aboutAccept(d, b) { return !!dopsInText([d], [b.title, b.subtitle].join
 // photographer / catalogue contributor (the description says so with the full name), the subject (full name in the
 // title or subtitle with a monograph word), or nothing
 function contributorOf(d, b) {
-  if ((b.authors || []).some((a) => dopOfAuthor([d], a))) return (b.authors || []).length > 1 ? "co-author" : "author";
+  if (!b || !b.title || lowContent(b) || isScreenplay(b)) return null;
+  const relevant = filmRelevant(b);
+  if ((b.authors || []).some((a) => dopOfAuthor([d], a))) return relevant ? ((b.authors || []).length > 1 ? "co-author" : "author") : null;
   const desc = String(b.description || ""), tw = textWords(desc);
-  if (d.re.test(tw) && /\bedited by\b|\beditor\b/i.test(desc)) return "editor";
-  if (d.re.test(tw) && /\bphotograph(?:s|y|ed) by\b/i.test(desc)) return "photographer";
+  if (relevant && d.re.test(tw) && /\bedited by\b|\beditor\b/i.test(desc)) return "editor";
+  if (relevant && d.re.test(tw) && /\bphotograph(?:s|y|ed) by\b/i.test(desc)) return "photographer";
   if (aboutAccept(d, b)) return "subject";
   return null;
 }
 function sweepAccept(dop, b) {
-  if (!b || !b.title || lowContent(b) || isScreenplay(b)) return false;
-  const text = [b.title, b.subtitle, (b.categories || []).join(" "), (b.description || "").slice(0, 500)].join(" ");
-  return dop.common ? FILM_SIGNAL.test(text) : VISUAL_SIGNAL.test(text) || FILM_SIGNAL.test(text);
+  return !!b && !!b.title && !lowContent(b) && !isScreenplay(b) && filmRelevant(b);
 }
 async function authorSweep(roster, state) {
   const out = [];
@@ -426,7 +428,7 @@ async function olAuthorSweep(roster, state) {
   // Open Library also catalogues films and videos ("N'CYP presents a Santosh Sivan picture Malli", subjects "Feature
   // films"): those are not books
   const FILM_RECORD = /^(feature films|television films|fiction films|video recordings|documentary films|short films)$/i;
-  const olAccept = (d, b) => !!b.title && !lowContent(b) && !isScreenplay(b) && !/\bpresents\b/i.test(b.title) && !(b.categories || []).some((c) => FILM_RECORD.test(c)) && FILM_SIGNAL.test([b.title, b.subtitle, (b.categories || []).join(" ")].join(" "));
+  const olAccept = (d, b) => !!b.title && !lowContent(b) && !isScreenplay(b) && !/\bpresents\b/i.test(b.title) && !(b.categories || []).some((c) => FILM_RECORD.test(c)) && filmRelevant(b);
   const seen = (d) => Date.parse(state.ol[d.id] || 0) || 0;
   const due = roster.filter((d) => NOW - seen(d) > DUE_MS).sort((a, b) => (b.watch - a.watch) || seen(a) - seen(b)).slice(0, OL_MAX);
   let scanned = 0, fail = 0, found = 0;
@@ -472,7 +474,7 @@ async function wiki(params) { await sleep(400); return get(`${base("wikipedia", 
 // distinctive name, reputable publisher") kept novels of namesakes (a Faber novelist Sean O'Reilly, 12 Dec 2026).
 const VERIFIED_SOLE_AUTHORS = new Set(["roger deakins"]);
 function olcOk(d, b) {
-  if (FILM_SIGNAL.test([b.title, b.subtitle, (b.categories || []).join(" ")].join(" "))) return true;
+  if (filmRelevant(b)) return true;
   return VERIFIED_SOLE_AUTHORS.has(norm(d.name)) && !(b.categories || []).length && !!b.publisher && reputable(b.publisher) && (b.authors || []).length === 1 && !!dopOfAuthor([d], b.authors[0]);
 }
 async function biblioLayer(roster, state) {
@@ -507,8 +509,8 @@ async function biblioLayer(roster, state) {
       for (const r of rows) {
         const d = byQ.get(r.q); if (!d) continue;
         const b = { title: r.title, subtitle: null, authors: r.rel === "subject" ? [] : [d.name], publisher: r.publisher, publishDate: r.date, preorder: false, isbn13: isbn13(r.isbn13), description: null, pageCount: null, coverUrl: null, categories: [], links: [{ label: "Wikidata", url: `https://www.wikidata.org/wiki/${r.work}` }], sources: ["wikidata"], matchedDops: [d.name], contributorRole: r.rel };
-        if (lowContent(b) || isScreenplay(b)) continue;
-        F.wd[d.id].push(keepFound(b)); wdBooks++;
+        if (lowContent(b) || isScreenplay(b) || (!filmRelevant(b) && !aboutAccept(d, b))) continue;
+         F.wd[d.id].push(keepFound(b)); wdBooks++;
       }
     } catch (e) { wdFail++; wdErr = wdErr || e.message; dbg("wikidata works", e.message); }
   }
@@ -532,8 +534,8 @@ async function biblioLayer(roster, state) {
             const sec = await wiki({ action: "parse", page: page.title, section: String(idx), prop: "text" });
             for (const e of parseBiblioHtml((sec.parse || {}).text || "", d.name)) {
               const b = { ...e, description: null, pageCount: null, coverUrl: null, categories: [], links: [{ label: "Wikipedia", url: `https://en.wikipedia.org/wiki/${encodeURIComponent(page.title.replace(/ /g, "_"))}` }], sources: ["wikipedia"], matchedDops: [d.name] };
-              if (lowContent(b) || isScreenplay(b)) continue;
-              F.wp[d.id].push({ ...keepFound(b), forthcoming: !!e.forthcoming, catalog: !!e.catalog, contributorRole: e.contributorRole }); wpN++;
+              if (lowContent(b) || isScreenplay(b) || (!filmRelevant(b) && !aboutAccept(d, b))) continue;
+               F.wp[d.id].push({ ...keepFound(b), forthcoming: !!e.forthcoming, catalog: !!e.catalog, contributorRole: e.contributorRole }); wpN++;
             }
           }
         }
@@ -562,14 +564,14 @@ async function biblioLayer(roster, state) {
       F.ia[d.id] = [];
       for (const doc of (ia.response || {}).docs || []) {
         const b = fromArchive(doc); if (!b || !(b.authors || []).some((a) => dopOfAuthor([d], a))) continue;
-        if (lowContent(b) || isScreenplay(b) || !FILM_SIGNAL.test([b.title, b.categories.join(" ")].join(" "))) continue;
+        if (lowContent(b) || isScreenplay(b) || !filmRelevant(b)) continue;
         b.matchedDops = [d.name]; b.contributorRole = "author"; F.ia[d.id].push(keepFound(b)); iaN++;
       }
       state.bib[d.id] = new Date(NOW).toISOString(); done.add(d.id);
     } catch (e) { fails++; dbg("biblio", d.name, e.message); }
   }
   // Every name's kept finds (this run's and earlier runs'), the accept rules again
-  const keepOk = (d, b) => !!b.title && !lowContent(b) && !isScreenplay(b);
+  const keepOk = (d, b) => !!b.title && !lowContent(b) && !isScreenplay(b) && (filmRelevant(b) || aboutAccept(d, b));
   for (const k of ["wd", "wp", "olc", "ia"]) for (const d of roster) for (const b of F[k][d.id] || []) if (keepOk(d, b) && (k !== "olc" || olcOk(d, b))) out.push({ ...b, hint: [] });
   status("wikipedia-biblio", "Wikipedia (bibliography sections)", fails && !done.size ? "error" : fails ? "degraded" : "ok", wpN, `${done.size} of ${roster.length} cinematographers this run (page tied to their Wikidata item)`);
   status("open-library-names", "Open Library (full-name search: co-authored, edited, about)", fails && !done.size ? "error" : "ok", olN, `${done.size} names searched this run`);
@@ -589,10 +591,10 @@ async function openLibraryIsbn(isbns) {
   return { res, fail };
 }
 async function openLibrarySearch(b) {
-  const q = `title=${encodeURIComponent(b.title)}${b.authors && b.authors[0] ? "&author=" + encodeURIComponent(b.authors[0]) : ""}&limit=5&fields=key,title,author_name,isbn,cover_i,first_publish_year,number_of_pages_median`;
+  const q = `title=${encodeURIComponent(b.title)}${b.authors && b.authors[0] ? "&author=" + encodeURIComponent(b.authors[0]) : ""}&limit=5&fields=key,title,author_name,isbn,cover_i,first_publish_year,number_of_pages_median,language`;
   await sleep(1200);
   const j = await get(`${base("open-library", "https://openlibrary.org")}/search.json?${q}`, { json: true });
-  return (j.docs || []).find((d) => sameBook(b, { title: d.title, authors: d.author_name || [] })) || null;
+  return (j.docs || []).find((d) => sameBook(b, { title: d.title, authors: d.author_name || [] }) && !(d.language || []).includes("vie")) || null;
 }
 
 // ---------- covers ----------
@@ -634,6 +636,7 @@ const canonCfg = rd(path.join(ROOT, "config/books-canon.json"), { books: [] }).b
 const roster = buildRoster(rd(path.join(ROOT, "data/watchlist.json"), { names: [] }), rd(path.join(ROOT, "config/dop-authors.json"), { dops: [] }));
 const STATE_F = path.join(path.dirname(OUT), "books-state.json");
 const state = rd(STATE_F, null) || { v: 1, cursor: 0, dops: {} }; state.dops = state.dops || {};
+state.personalCursor = Number.isFinite(+state.personalCursor) ? Math.max(0, Math.floor(+state.personalCursor)) : 0;
 log(`  roster: ${roster.length} cinematographers (${roster.filter((d) => d.watch).length} from the Watchlist, ${roster.filter((d) => d.common).length} with a name other authors share)`);
 
 let raw = [];
@@ -649,6 +652,30 @@ const olSweep = await olAuthorSweep(roster, state);
 raw.push(...olSweep.out);
 const biblio = await biblioLayer(roster, state);
 raw.push(...biblio.out);
+// Curated personal-library seed (Calibre). New books appear immediately; metadata/cover lookups rotate through a
+// bounded batch and only accept exact title + author editions so similarly named works cannot contaminate records.
+const personalCfg = rd(path.join(ROOT, "config/books-personal-library.json"), { books: [] }).books || [];
+const personalRaw = [];
+for (const m of personalCfg) {
+  if (!m || !m.title || !Array.isArray(m.authors) || !["cinematography", "filmmaking"].includes(m.topic)) continue;
+  const b = {
+    title: String(m.title).trim(), subtitle: m.subtitle || null, authors: m.authors,
+    publisher: m.publisher || null, publishDate: null, preorder: false, isbn13: null,
+    description: null, pageCount: null, coverUrl: null, links: [], sources: ["personal-library"],
+    matchedDops: Array.isArray(m.matchedDops) ? m.matchedDops : [],
+    hint: m.topic === "cinematography" ? ["cinematography"] : [], personalLibrary: true,
+  };
+  raw.push(b); personalRaw.push(b);
+}
+const personalLimit = Math.max(0, Math.min(personalRaw.length, +(process.env.BOOKS_PERSONAL_ENRICH_MAX || 48)));
+const personalStart = personalRaw.length ? state.personalCursor % personalRaw.length : 0;
+const personalBatch = personalRaw.length
+  ? Array.from({ length: Math.min(personalLimit, personalRaw.length) }, (_, i) => personalRaw[(personalStart + i) % personalRaw.length])
+  : [];
+const personalBatchSet = new Set(personalBatch);
+state.personalCursor = personalRaw.length ? (personalStart + personalBatch.length) % personalRaw.length : 0;
+status("personal-library", "Personal Calibre library", "ok", personalRaw.length,
+  `${personalBatch.length} new titles queued for metadata and cover enrichment this run; remaining titles rotate through subsequent updates`);
 // Curated supplement (config/books-biblio-supplements.json): rare catalogues or announced volumes no source indexes
 // yet; each entry needs the page that states it (source) and only what that page says
 const supp = (rd(path.join(ROOT, "config/books-biblio-supplements.json"), { books: [] }).books || []).filter((m) => m && m.title && https(m.source));
@@ -681,6 +708,7 @@ for (const b of raw) {
 const isbnsOf = (b) => printFirst([b.isbn13, ...(b.isbns || [])].filter(Boolean));
 let enriched = 0, olHits = 0;
 for (const b of raw) {
+  if ((b.sources || []).includes("personal-library") && (!personalBatchSet.has(b) || (b.cached && b.enrichedAt))) continue;
   if (b.cached && b.title && b.isbn13 && b.coverUrl) continue;
   let g = null;
   for (const x of isbnsOf(b).slice(0, 3)) {
@@ -712,7 +740,11 @@ for (const b of raw) {
 }
 // Canon books still without an ISBN: Open Library search (strict title + author match)
 let olSearch = 0, olSearchFail = 0;
-for (const b of raw.filter((x) => x.isCanon && !x.isbn13)) {
+const olSearchQueue = [
+  ...raw.filter((x) => x.isCanon && !x.isbn13),
+  ...personalBatch.filter((x) => !x.isbn13 && !x.coverUrl && !x.cached),
+];
+for (const b of olSearchQueue) {
   try {
     const d = await openLibrarySearch(b); olSearch++;
     if (!d) continue;
@@ -726,7 +758,9 @@ for (const b of raw.filter((x) => x.isCanon && !x.isbn13)) {
 // newest first (forthcoming and recent books before the backlist), within the request caps
 let coverWant = 0;
 const yr = (b) => String(b.publishDate || "0000");
-for (const b of raw.filter((x) => !x.coverUrl && x.title).sort((x, y) => yr(y).localeCompare(yr(x)))) {
+for (const b of raw.filter((x) => !x.coverUrl && x.title &&
+  (!(x.sources || []).includes("personal-library") || (personalBatchSet.has(x) && !x.cached)))
+  .sort((x, y) => yr(y).localeCompare(yr(x)))) {
   coverWant++;
   if (b.coverUrl) continue;
   const a = await appleCover(b);
@@ -774,12 +808,14 @@ if (scripts.length) log(`  ${scripts.length} screenplay editions left out`);
 let books = dedupe(raw).map((b) => {
   b.pressLinks = pressFor(b, stories);
   // matchedDops: the source's own match, every author who is on the roster, and a cinematographer named in the title
-  const m = new Set(b.matchedDops || []);
-  for (const a of b.authors || []) { const d = dopOfAuthor(roster, a); if (d) m.add(d.name); }
-  for (const d of dopsInText(roster, [b.title, b.subtitle].join(" "))) m.add(d.name);
-  // … and a cinematographer the description credits with a part in the book (foreword, photographs, interviews,
-  // edited by…), not a passing mention (12 Dec 2026)
-  if (b.description) for (const d of dopsInText(roster, b.description)) {
+  const allowDoPAssociation = filmRelevant(b) || (b.sources || []).includes("personal-library");
+  const m = new Set(allowDoPAssociation ? (b.matchedDops || []) : []);
+  if (allowDoPAssociation) {
+    for (const a of b.authors || []) { const d = dopOfAuthor(roster, a); if (d) m.add(d.name); }
+    for (const d of dopsInText(roster, [b.title, b.subtitle].join(" "))) m.add(d.name);
+  }
+  // A description may credit a cinematographer with a specific contribution, not merely mention their name.
+  if (allowDoPAssociation && b.description) for (const d of dopsInText(roster, b.description)) {
     const nm = d.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     if (new RegExp(`(foreword|introduction|afterword|preface|photograph(s|y|ed)?|stills|edited|interviews?|conversations?|in dialogue|text|essay|contributions?) (by|with|from) ${nm}|${nm}(?:'s)? (foreword|introduction|photographs|images|stills|work as (a |the )?cinematographer)`, "i").test(b.description)) m.add(d.name);
   }
