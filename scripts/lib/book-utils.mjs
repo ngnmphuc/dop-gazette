@@ -483,7 +483,12 @@ export function dedupe(list) {
     // Cinematography Motion Picture Filming Techniques"), or the same full title as a canon book ("American
     // Cinematographer Manual 10TH Edition", edited by Michael Goi)
     const surs = new Set((b.authors || []).map(surname).filter(Boolean)); // any author in common ("Grammar of the Shot": Thompson and Bowen; Bowen alone)
-    const have = allIsbns(b).map((x) => byIsbn.get(x)).find(Boolean) || ((h) => h && !subConflict(h.title, b.title) ? h : null)(byTitle.get(tk)) || seen.find((e) => (noAu || e.noAu) && near(e, b))?.b
+    // A specialist-store listing often appends "Fifth Edition" to a canon title but has no author.
+    // Match the canon's normalized full title first, before the looser prefix/author heuristics.
+    const have = allIsbns(b).map((x) => byIsbn.get(x)).find(Boolean)
+      || (b.isCanonSeed ? seen.find((e) => !e.b.isCanonSeed && titleKey(e.b.title) === titleKey(b.title))?.b : null)
+      || ((h) => h && !subConflict(h.title, b.title) ? h : null)(byTitle.get(tk))
+      || seen.find((e) => (noAu || e.noAu) && near(e, b))?.b
       || seen.find((e) => !noAu && !e.noAu && surs.size && (e.b.authors || []).some((a) => surs.has(surname(a))) && near(e, b))?.b
       || seen.find((e) => (e.b.isCanonSeed || b.isCanonSeed) && !(e.b.isCanonSeed && b.isCanonSeed) && e.fk.split(" ").length >= 3 && e.fk === fullKey(b.title))?.b
       || (surs.size ? seen.find((e) => !e.noAu && vol(e.b.title) === vol(b.title) && (e.b.authors || []).some((a) => surs.has(surname(a))) && headKey(e.b.title) && headKey(e.b.title) === headKey(b.title) && (headOnly(e.b.title) || headOnly(b.title)))?.b : null)
