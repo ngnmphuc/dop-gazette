@@ -3,7 +3,7 @@
 // Releases and Home Video. This consolidates data already gathered by the existing pipelines;
 // it does not perform duplicate API lookups. [gather]
 import fs from "node:fs";
-import { stripSceneQualifiers } from "./enrich-camera-lens.mjs";
+import { stripSceneQualifiers, cinematecaMovieUrl } from "./enrich-camera-lens.mjs";
 const read=(p,d)=>{try{return JSON.parse(fs.readFileSync(p,"utf8"))}catch{return d}};
 const fest=read("data/festivals.json",{filmInfo:{},festivals:[],announced:[]});
 const releases=read("data/releases.json",{});
@@ -38,6 +38,11 @@ for(const[k,v]of Object.entries(home.cache||{})){const m=/^(.*)\|(\d{4})$/.exec(
 const cameraLensItems=cameraLens.items||{};
 for(const [imdb,entry] of Object.entries(cameraLensItems)){
  const x=byImdb.get(imdb);if(!x||entry?.status!=="found")continue;
+ // Defense in depth: only import ANY Cinemateca field when the cached record
+ // proves exact title + release year + year-specific source URL for this film.
+ const expectedTitle=norm(x.t),entryTitle=norm(entry.title);
+ const expectedYear=Number(x.y||0),entryYear=Number(entry.year||0);
+ if(!expectedTitle||!expectedYear||entryTitle!==expectedTitle||entryYear!==expectedYear||entry.url!==cinematecaMovieUrl({t:x.t,y:x.y}))continue;
  for(const k of ["camera","lens","negative","aspectRatio"]){const vals=Array.isArray(entry[k])?entry[k]:[];if(!Array.isArray(x[k]))x[k]=[];for(const v of vals)if(v&&!x[k].some(z=>norm(z)===norm(v)))x[k].push(v)}
  x.kitSource=entry.source||(entry.sources||[]).map(v=>v.name).filter(Boolean).join("; ")||"Cinemateca technical specifications";
  x.kitSources=Array.isArray(entry.sources)?entry.sources:[];
