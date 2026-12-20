@@ -68,8 +68,14 @@ export function parseTechnicalField(html, field) {
   return values;
 }
 
+export function isFilmNegativeFormat(value) {
+  const v = String(value || "").trim();
+  if (!v || /\b(?:codex|axsm|cfexpress|redcode|raw|arriraw|prores|braw|digital|ssd|memory card)\b/i.test(v)) return false;
+  return /\b(?:super\s*)?(?:8|16|35|65|70)\s*mm\b|\b15\s*\/\s*70\s*mm\b|\b(?:vistavision|techniscope|ultra panavision 70|super panavision 70|imax film|kodak (?:vision\d|5219|5207|5203|5213|5222|tri-x|double-x|ektachrome)|fuji(?:film)? (?:eterna|velvia|pro\d+))\b/i.test(v);
+}
+
 export function parseCinematecaTechnicalFields(html) {
-  const negative = parseTechnicalField(html, "Negative").flatMap((v) => v.split(/\s*,\s*/)).map((v) => v.trim()).filter(Boolean);
+  const negative = parseTechnicalField(html, "Negative").flatMap((v) => v.split(/\s*,\s*/)).map((v) => v.trim()).filter(isFilmNegativeFormat);
   const aspectRatio = parseTechnicalField(html, "Aspect Ratio");
   return { negative, aspectRatio };
 }
@@ -82,36 +88,45 @@ function splitCinematecaPairings(value) {
   return String(value || "").split(start).map((s) => s.trim()).filter(Boolean);
 }
 
+function technicalCameraAnchors(html) {
+  // Locate the page's actual Technical heading, then its Cameras subsection.
+  // Cinemateca renders each camera/lens pairing as a linked gear item.
+  const headings = [...html.matchAll(/<h[1-6]\b[^>]*>\s*Technical\s*<\/h[1-6]>/gi)];
+  const technicalAt = headings.length ? headings[headings.length - 1].index : -1;
+  if (technicalAt < 0) return [];
+  const tail = html.slice(technicalAt);
+  const cameraHeading = /<h[1-6]\b[^>]*>\s*Cameras\s*<\/h[1-6]>/i.exec(tail);
+  if (!cameraHeading) return [];
+  const after = tail.slice(cameraHeading.index + cameraHeading[0].length);
+  const nextHeading = /<h[1-6]\b[^>]*>\s*(?:Process|Negative|Aspect Ratio|Sound|Color|Print|Laboratory|Filming Locations)\s*<\/h[1-6]>/i.exec(after);
+  const section = after.slice(0, nextHeading ? nextHeading.index : Math.min(after.length, 30000));
+  const values = [];
+  for (const match of section.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi)) {
+    const value = clean(match[1]);
+    if (value && value.length < 500 && !values.includes(value)) values.push(value);
+  }
+  return values;
+}
+
 export function parseCameraEntries(html) {
   if (typeof html !== "string" || !html) return [];
+  const linked = technicalCameraAnchors(html);
+  if (linked.length) return linked;
   const section = sectionHtml(html, "camera");
   if (section) {
     const values = [];
-    const patterns = [
-      /class=["'][^"']*ipc-metadata-list-item__list-content-item[^"']*["'][^>]*>([\s\S]*?)<\/(?:a|span|div)>/gi,
-      /data-testid=["']item[^"']*["'][^>]*>([\s\S]*?)<\/(?:a|span|div)>/gi,
-    ];
-    for (const re of patterns) {
-      let m;
-      while ((m = re.exec(section))) {
-        const value = clean(m[1]);
-        if (value && value.length < 300 && !values.includes(value)) values.push(value);
-      }
-      if (values.length) break;
+    const list = section.match(/<ul[^>]*>([\s\S]*?)<\/ul>/i)?.[1] || section;
+    for (const m of list.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi)) {
+      const value = clean(m[1]);
+      if (value && value.length < 500 && !/<[^>]+>/.test(value) && !values.includes(value)) values.push(value);
     }
-    if (!values.length) {
-      const list = section.match(/<ul[^>]*>([\s\S]*?)<\/ul>/i)?.[1] || "";
-      for (const m of list.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi)) {
-        const value = clean(m[1]);
-        if (value && value.length < 300 && !values.includes(value)) values.push(value);
-      }
-    }
-    return values.filter((v) => !/^(camera|lens)$/i.test(v));
+    const valid = values.filter((v) => !/^(camera|lens)$/i.test(v) && !/^(?:<div|font-size:|var\(--)/i.test(v));
+    if (valid.length) return valid;
   }
   const flattened = cinematecaCameraSection(html);
+  if (/<[^>]+>|font-size:|var\(--/i.test(flattened)) return [];
   return splitCinematecaPairings(flattened);
 }
-
 export function stripSceneQualifiers(value) {
   return String(value || "")
     .replace(/\s*\(([^()]*)\)/g, (note, detail) => /\bscenes?\b/i.test(detail) ? "" : note)
@@ -192,6 +207,10 @@ async function main() {
       if (!old || !String(old.source || "").startsWith("Cinemateca")) return true;
       // Revisit camera/lens records written by the first Cinemateca pass before these two fields existed.
       if (!Array.isArray(old.negative) || !Array.isArray(old.aspectRatio)) return true;
+      const invalidMarkup = (values) => (Array.isArray(values) ? values : []).some((v) => /<\/?[a-z][^>]*>|font-size:|var\(--/i.test(String(v)));
+      if (invalidMarkup(old.camera) || invalidMarkup(old.lens) || invalidMarkup(old.cameraEntries)) return true;
+      if ((old.negative || []).some((v) => !isFilmNegativeFormat(v))) return true;
+      if (!(old.lens || []).length && (old.cameraEntries || []).some((v) => String(v).includes(","))) return true;
       const days = old.status === "found" ? 180 : old.status === "no-data" ? 7 : 3;
       return now - Date.parse(old.checkedAt || 0) > days * DAY;
     })
@@ -230,7 +249,7 @@ async function main() {
       record.lens = parts.lens;
       record.negative = technical.negative;
       record.aspectRatio = technical.aspectRatio;
-      const hasData = entries.length || record.negative.length || record.aspectRatio.length;
+      const hasData = record.camera.length || record.lens.length || record.negative.length || record.aspectRatio.length;
       record.status = hasData ? "found" : "no-data";
       if (hasData) found++; else empty++;
     } catch (error) {
