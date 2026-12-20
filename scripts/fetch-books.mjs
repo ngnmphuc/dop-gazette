@@ -14,7 +14,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { fromShopify, fromProductPage, productLinks, rssItems, fromGoogle, sameBook, dedupe, mergeInto, pressFor, finalize, whitelisted, PUBLISHER_WHITELIST, isbn13, parseDate, titleKey, surname, https, slugify, damianiDetails, stripTags, isScreenplay, lowContent, reputable, filmRelevant, PUBLISHED, fromCrossref, trusted, printFirst, stripDiacritics, relevantBook } from "./lib/book-utils.mjs";
+import { fromShopify, fromProductPage, productLinks, rssItems, fromGoogle, sameBook, dedupe, mergeInto, pressFor, finalize, whitelisted, PUBLISHER_WHITELIST, isbn13, parseDate, titleKey, surname, https, slugify, damianiDetails, stripTags, isScreenplay, lowContent, reputable, filmRelevant, authorWorkRelevant, PUBLISHED, fromCrossref, trusted, printFirst, stripDiacritics, relevantBook } from "./lib/book-utils.mjs";
 import { buildRoster, dopOfAuthor, dopsInText, textWords, byDop } from "./lib/dop-names.mjs";
 import { biblioSections, parseBiblioHtml, bookRadar, fromArchive } from "./lib/biblio.mjs";
 import { SPARQL, resolveQuery, resolveRows, worksQuery, worksRows, WORK_RELS } from "./lib/wikidata.mjs";
@@ -363,7 +363,8 @@ function contributorOf(d, b) {
   return null;
 }
 function sweepAccept(dop, b) {
-  return !!b && !!b.title && !lowContent(b) && !isScreenplay(b) && filmRelevant(b);
+  // Called only after the returned author has been matched to this exact cinematographer identity.
+  return !!b && !!b.title && !lowContent(b) && !isScreenplay(b) && authorWorkRelevant(b);
 }
 async function authorSweep(roster, state) {
   const out = [];
@@ -431,7 +432,7 @@ async function olAuthorSweep(roster, state) {
   // Open Library also catalogues films and videos ("N'CYP presents a Santosh Sivan picture Malli", subjects "Feature
   // films"): those are not books
   const FILM_RECORD = /^(feature films|television films|fiction films|video recordings|documentary films|short films)$/i;
-  const olAccept = (d, b) => !!b.title && !lowContent(b) && !isScreenplay(b) && !/\bpresents\b/i.test(b.title) && !(b.categories || []).some((c) => FILM_RECORD.test(c)) && filmRelevant(b);
+  const olAccept = (d, b) => !!b.title && !lowContent(b) && !isScreenplay(b) && !/\bpresents\b/i.test(b.title) && !(b.categories || []).some((c) => FILM_RECORD.test(c)) && authorWorkRelevant(b);
   const seen = (d) => Date.parse(state.ol[d.id] || 0) || 0;
   const due = roster.filter((d) => NOW - seen(d) > DUE_MS).sort((a, b) => (b.watch - a.watch) || seen(a) - seen(b)).slice(0, OL_MAX);
   let scanned = 0, fail = 0, found = 0;

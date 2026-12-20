@@ -213,8 +213,10 @@ export const FILM_SIGNAL = /cinema|cinemat|kinemat|\bfilms?\b|filmmak|movies?\b|
 // A visual/cinema signal used only as a namesake guard; generic photography is not a pass by itself.
 export const VISUAL_SIGNAL = /cinema|cinematograph|film|movie|light|lighting|shadow|composition|perspective|colour|color|visual|pictorial|framing|image making|image-making|memoir|autobiograph|director|hollywood|screen|documentar|performing arts/i;
 const FILM_STUDIES = /\b(film studies|film history|history of (?:world )?cinema|world cinema|film theory|film criticism|film style|film noir|film aesthetics?|surrealism and cinema|signs and meaning in the cinema|film culture|cinema culture)\b/i;
-const FILM_DESCRIPTION = /\b(cinematograph\w*|director of photography|film (?:lighting|production|editing|camera|set|history|style)|motion pictures?|moving images?|camera equipment|lenses?)\b/i;
-const FILM_BOOK_TITLES = /\b(writing with light|painting with light|master of light)\b/i;
+const FILM_DESCRIPTION = /\b(cinematograph\w*|director of photography|film (?:lighting|production|editing|camera|set|history|style|stills?)|motion pictures?|moving images?|camera equipment|lenses?)\b/i;
+const FILM_BOOK_TITLES = /\b(writing with light|painting with light|master of light|photographic lighting)\b/i;
+// Photo books are admitted only in a verified cinematographer-author / DoP bibliography path, never by general discovery.
+const AUTHOR_PHOTO_SIGNAL = /\b(photo(?:graph(?:y|s|ic)?|book|books)?|stills?|camera|cinematograph\w*|director of photography)\b/i;
 const VISUAL_FORM_SIGNAL = /\b(composition|perspective|colour|color|lighting|light|shadows?|tone|contrast|visual perception|visual language|visual form|image[- ]making|pictorial|framing|form and space|space and form|rendering|seeing|optics|spatial design|balance|shape|texture|visual weight)\b/i;
 const PHOTO_VISUAL_EXCEPTIONS = /\b(the art of photography|the photographer'?s vision|the nature of photographs|the photobook|the minimalist photographer)\b/i;
 export function filmRelevant(b) {
@@ -224,6 +226,12 @@ export function filmRelevant(b) {
   // Discovery is intentionally film-first: visual-art or photography vocabulary alone is not a relevance signal.
   // A book must identify itself as cinema/film/camera craft, or its description must explicitly establish that link.
   return FILM_SIGNAL.test(head) || FILM_STUDIES.test(head) || FILM_BOOK_TITLES.test(head) || FILM_DESCRIPTION.test(desc);
+}
+// Used only after an exact cinematographer-author / bibliography identity match. This preserves a DoP's own
+// photobooks (e.g. Byways) without allowing generic photography titles into normal catalogue discovery.
+export function authorWorkRelevant(b) {
+  const head = stripDiacritics([b && b.title, b && b.subtitle, ...((b && b.categories) || [])].filter(Boolean).join(" "));
+  return filmRelevant(b) || AUTHOR_PHOTO_SIGNAL.test(head);
 }
 
 // Final catalogue safety gate: a name match to a cinematographer is not enough to make an unrelated book relevant.
@@ -245,7 +253,8 @@ export function relevantBook(b) {
     || sources.includes("personal-library")
     || !!(b && b.isCanon)
     || (!!(b && b.catalog) && sources.includes("wikipedia"))
-    || (!!(b && b.contributorRole === "subject") && Array.isArray(b.matchedDops) && b.matchedDops.length > 0);
+    || (!!(b && b.contributorRole === "subject") && Array.isArray(b.matchedDops) && b.matchedDops.length > 0)
+    || (!!(b && Array.isArray(b.matchedDops) && b.matchedDops.length > 0) && authorWorkRelevant(b));
 }
 
 // ---------- Shopify ----------
