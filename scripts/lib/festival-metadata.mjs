@@ -30,7 +30,7 @@ export async function enrichAnnouncedNominees(announcements=[],fetchJSON,{tmdbKe
      const found=await fetchJSON(base+"/find/"+encodeURIComponent(imdb)+"?external_source=imdb_id"+auth,headers);
      hit=(found?.movie_results||[]).find(x=>x.id&&(!item.year||(x.release_date&&Math.abs(Number(x.release_date.slice(0,4))-item.year)<=1)))||null;
     }
-    if((tmdbKey||tmdbToken)&&!hit&&item.year){
+    if((tmdbKey||tmdbToken)&&!hit&&!item.imdb&&item.year){
      const sr=await fetchJSON(base+"/search/movie?query="+encodeURIComponent(item.title)+"&year="+item.year+auth,headers),list=Array.isArray(sr?.results)?sr.results:[];
      const exact=list.filter(x=>(norm(x.title)===norm(item.title)||norm(x.original_title)===norm(item.title))&&x.release_date&&Math.abs(Number(x.release_date.slice(0,4))-item.year)<=1);
      if(exact.length===1)hit=exact[0];
