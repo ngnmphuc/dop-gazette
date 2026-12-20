@@ -76,7 +76,7 @@ const entryKey = (value) => clean(value).normalize("NFKC").toLowerCase().replace
  * Combine real category nominee tables with the separately parsed winners.
  * A winner-only source is not represented as a one-person nominee list.
  */
-export function mergeFestivalAwardCategories(parsed = [], winners = [], { scope = "", cineCat = () => false } = {}) {
+export function mergeFestivalAwardCategories(parsed = [], winners = [], { scope = "", scopeFor = () => scope, cineCat = () => false } = {}) {
   const out = [];
   const byCategory = new Map();
   const get = (name) => {
@@ -85,7 +85,8 @@ export function mergeFestivalAwardCategories(parsed = [], winners = [], { scope 
     if (!key) return null;
     if (!byCategory.has(key)) {
       const category = { a, cine: cineCat(a) || undefined, stage: "winner-only", n: [] };
-      if (scope) category.scope = scope;
+      const categoryScope = scopeFor(a) || scope;
+      if (categoryScope) category.scope = categoryScope;
       byCategory.set(key, category);
       out.push(category);
     }
