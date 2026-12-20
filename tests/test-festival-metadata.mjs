@@ -2,7 +2,7 @@ import { enrichAnnouncedNominees, enrichFilmRecords } from "../scripts/lib/festi
 const failures=[];const check=(ok,s)=>{console.log((ok?"  ok   ":"  FAIL ")+s);if(!ok)failures.push(s)};
 const input=[{id:"oscars",year:2027,filmYear:2026,categories:[{name:"Cinematography",camera:true,nominees:[{film:"Fixture Film",year:2026}]},{name:"Editing",nominees:[{film:"Fixture Film",year:2026}]}]}];
 const calls=[];const fetchJSON=async(url,headers={})=>{calls.push({url,headers});if(url.includes("/search/movie"))return{results:[{id:42,title:"Fixture Film",release_date:"2026-01-01"}]};if(url.includes("/movie/42"))return{id:42,title:"Fixture Film",original_title:"Fixture Film",release_date:"2026-01-01",imdb_id:"tt1234567",poster_path:"/fixture.jpg",credits:{crew:[{job:"Director",name:"A Director"},{job:"Director of Photography",name:"A DoP"}]},genres:[{name:"Drama"}]};if(url.includes("omdbapi"))return{Response:"True",imdbID:"tt1234567",imdbRating:"7.8",imdbVotes:"1,234",Ratings:[{Source:"Rotten Tomatoes",Value:"91%"}]};throw Error(url)};
-const cache={};const out=await enrichAnnouncedNominees(input,fetchJSON,{tmdbToken:"token",omdbKey:"key",cache,today:new Date().toISOString()}),a=out[0].categories[0].nominees[0],b=out[0].categories[1].nominees[0];console.log("fixture metadata debug",JSON.stringify({calls,a,b,cache}));
+const cache={};const out=await enrichAnnouncedNominees(input,fetchJSON,{tmdbToken:"token",omdbKey:"key",cache,today:new Date().toISOString()}),a=out[0].categories[0].nominees[0],b=out[0].categories[1].nominees[0];
 check(a.img==="https://image.tmdb.org/t/p/w342/fixture.jpg"&&b.img===a.img,"TMDB poster reused across categories");
 check(a.dir?.[0]==="A Director"&&a.dop?.[0]==="A DoP"&&a.g?.[0]==="Drama","TMDB credits and genres retained");
 check(a.ir===7.8&&a.iv===1234&&a.rt==="91%"&&a.imdb==="tt1234567","OMDb IMDb and Rotten Tomatoes metadata retained");
@@ -42,4 +42,8 @@ check(oneNoYearCalls.length===0&&!oneNoYear[0].meta.tmdbId,"a unique title-only 
 const wrongYearCalls=[];
 const wrongYear=await enrichFilmRecords([{key:"Fatherland",title:"Fatherland",year:2026}],async(url)=>{wrongYearCalls.push(url);if(url.includes("/search/movie"))return{results:[{id:1994,title:"Fatherland",release_date:"1994-01-01"}]};return{};},{tmdbKey:"key",cache:{},today:new Date().toISOString()});
 check(wrongYearCalls[0].includes("&year=2026")&&!wrongYear[0].meta.tmdbId&&!wrongYear[0].meta.img,"Fatherland 1994 is rejected when resolving Fatherland 2026");
+
+const wrongIdCalls=[];
+const wrongId=await enrichAnnouncedNominees([{filmYear:1994,categories:[{name:"Best Film",nominees:[{film:"Fatherland",year:1994,imdb:"tt37304295"}]}]}],async(url)=>{wrongIdCalls.push(url);if(url.includes("/find/tt37304295"))return{movie_results:[{id:1437696,title:"Fatherland",release_date:"2026-05-14"}]};if(url.includes("/search/movie"))return{results:[{id:1994,title:"Fatherland",release_date:"1994-01-01"}]};return{};},{tmdbKey:"key",cache:{},today:new Date().toISOString()});
+check(!wrongIdCalls.some(x=>x.includes("/search/movie"))&&!wrongId[0].categories[0].nominees[0].img,"a supplied IMDb ID that conflicts with the stated year is rejected, not replaced by a same-title search result");
 process.exit(failures.length?1:0);
