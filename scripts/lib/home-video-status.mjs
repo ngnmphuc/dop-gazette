@@ -775,9 +775,17 @@ export function buildFilms({ releases, fest, wl, pins = [], cache = {}, prev = n
 /** 12-month sticky retention: resets old verification cache cleanly when VERIFY_REV bumps, and prunes legacy low-quality films */
 export function retain(list, prev, today, { rejected = null, cache = null, enforceQuality = false } = {}) {
   const prevBy = new Map(((prev && prev.films) || []).map((f) => [f.k, f]));
+  const prevCache = (prev && prev.cache) || {};
+  const hasVerifiedIdentity = (film) => {
+    const entry = prevCache[film.k] || {}, identity = entry.identity;
+    return !!identity && norm(identity.title) === norm(film.t) &&
+      Number(identity.year || 0) === Number(film.y || 0) &&
+      (!film.imdb || identity.imdb === film.imdb);
+  };
   const out = list.map((f) => {
     const p = prevBy.get(f.k);
     const sameRev = Boolean(p && p.verRev === VERIFY_REV);
+    const identityOK = Boolean(p && hasVerifiedIdentity(p));
     const earliestPvod = [f.pvod, p && p.pvod].filter(Boolean).sort()[0] || "";
     const earliestFirstRel = [f.firstRel, p && p.firstRel].filter(Boolean).sort()[0] || "";
     return {
@@ -786,9 +794,9 @@ export function retain(list, prev, today, { rejected = null, cache = null, enfor
       ...(earliestPvod ? { pvod: earliestPvod } : {}),
       ...(earliestFirstRel ? { firstRel: earliestFirstRel } : {}),
       ...(p && p.th && !f.th ? { th: p.th } : {}),
-      ...(sameRev && p && p.imdb && !f.imdb ? { imdb: p.imdb } : {}),
-      ...(p && p.img && !f.img ? { img: p.img } : {}),
-      ...(p && p.sig && !f.sig ? { sig: p.sig } : {}),
+      ...(identityOK && sameRev && p && p.imdb && !f.imdb ? { imdb: p.imdb } : {}),
+      ...(identityOK && p && p.img && !f.img ? { img: p.img } : {}),
+      ...(identityOK && p && p.sig && !f.sig ? { sig: p.sig } : {}),
       ...(sameRev && p && p.tor && !f.tor ? { tor: p.tor } : {}),
       ...(sameRev && p && p.sub && !f.sub ? { sub: p.sub } : {}),
       ...(sameRev && p && typeof p.verified === "boolean" && typeof f.verified !== "boolean" ? { verified: p.verified } : {}),
@@ -803,6 +811,10 @@ export function retain(list, prev, today, { rejected = null, cache = null, enfor
     if (rejected && rejected.has(p.k)) continue;
 
     let item = { ...p, kept: 1 };
+    if (!hasVerifiedIdentity(p)) {
+      // Keep the release/torrent record, but do not retain unverified poster, ratings or credits.
+      for (const key of ["img","imdb","sig","dir","dop","ot","bud","gro","rt","mc","imdbRating","imdbVotes","voteAvg","voteCount"]) delete item[key];
+    }
     if (enforceQuality) {
       const extra = (cache && cache[p.k]) || {};
       const cats = new Set(item.cats || []);
