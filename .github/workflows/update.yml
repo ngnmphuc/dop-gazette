@@ -9,7 +9,7 @@
 # - Gather runs run the data tests before saving (a failure stops the run: nothing saved or published), and the
 #   JavaScript checks and the smoke test before publishing (a failure keeps the saved data but does not publish).
 # - Only one gather writes the data branch at a time. GitHub can replace an older pending run when a newer one queues;
-#   keepalive.yml detects cancelled gather runs and replays the oldest one (up to three retries).
+#   retry-cancelled-gathers.yml replays cancelled gather runs oldest-first (up to three retries), one writer at a time.
 name: Gather news and update site
 
 on:
