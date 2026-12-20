@@ -29,7 +29,6 @@
       "qid": "Q42369",
       "title": "{year} Cannes Film Festival",
       "prize": "Palme d'Or",
-      "awardScope": "competition",
       "sections": [
         "^In Competition$",
         "^Main Competition$",
@@ -49,7 +48,13 @@
       "datesSrc": {
         "2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf",
         "2027": "https://www.screendaily.com/news/cannes-film-festival-confirms-2027-dates-for-80th-edition/5217448.article"
-      }
+      },
+      "awardScopeCategories": [
+        {
+          "pattern": "^Best Director$",
+          "scope": "competition"
+        }
+      ]
     },
     {
       "id": "venice",
