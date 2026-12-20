@@ -58,6 +58,17 @@ ok(HOME_VIDEO_CONFIG.label === "Torrent" && HOME_VIDEO_CONFIG.hash === "torrent"
   ok(records[1].dir.includes("Existing Director") && records[1].dir.includes("Other Director") && records[1].dop.some((x) => x.n === "Year DoP"), "shared metadata merges credits by exact title and year without replacing existing names");
 }
 {
+  const records = [
+    { t: "Twin Film", y: 2026, im: "tt2000001", img: "first.jpg" },
+    { t: "Twin Film", y: 2026, im: "tt2000002", img: "second.jpg" },
+  ];
+  const noId = { t: "Twin Film", y: 2026, dir: [], dop: [] };
+  const exactId = { t: "Twin Film", y: 2026, imdb: "tt2000002", dir: [], dop: [] };
+  H.applySharedMetadata([noId, exactId], { films: records }, wl);
+  ok(!noId.img && exactId.img === "second.jpg", "same-title same-year shared metadata is skipped when ambiguous, but an exact IMDb match is used");
+}
+
+{
   const f = { t: "Wikidata Credits", y: 2026, imdb: "tt1000003", dir: [], dop: [] };
   const fakeFetch = async (url) => {
     if (!url.includes("query.wikidata.org/sparql")) return null;
@@ -76,7 +87,7 @@ ok(HOME_VIDEO_CONFIG.label === "Torrent" && HOME_VIDEO_CONFIG.hash === "torrent"
   const fakeFetch = async (u) => {
     if (/\/search\/movie/.test(u)) return { results: [{ id: 999, title: "Enriched Arthouse Film", release_date: "2026-05-10" }] };
     if (/\/movie\/999/.test(u)) return {
-      id: 999, title: "Enriched Arthouse Film", original_title: "Le Film Enrichi", imdb_id: "tt7654321",
+      id: 999, title: "Enriched Arthouse Film", original_title: "Le Film Enrichi", release_date: "2026-05-10", imdb_id: "tt7654321",
       budget: 8000000, revenue: 28000000, vote_average: 7.5, vote_count: 420,
       poster_path: "/poster.jpg", production_companies: [{ name: "NEON" }, { name: "Film4" }],
       credits: { crew: [{ job: "Director", name: "Indie Auteur" }, { job: "Director of Photography", name: "Roger Deakins" }] },
@@ -124,6 +135,30 @@ ok(
   const flop = { t: "Low Rated Flop", cats: ["blockbuster", "arthouse"], sig: { gro: 25e6, rt: 45, imdbRating: 5.5 } };
   const festDivisive = { t: "Divisive Festival Film", cats: ["festival", "arthouse"], sig: { rt: 45, imdbRating: 5.5 } };
   ok(!H.recheckFilmQualification(flop) && H.recheckFilmQualification(festDivisive) && festDivisive.cats.join(",") === "festival", "quality floor prunes low-rated Box Office/Arthouse while exempting Festival/Awards/Watchlist DoP");
+}
+
+// Same-title films must never be guessed from a single TMDb search result.
+{
+  const calls = [];
+  const oneOldResult = async (url) => {
+    calls.push(url);
+    if (url.includes("/search/movie")) return { results: [{ id: 1994, title: "Fatherland", release_date: "1994-01-01" }] };
+    if (url.includes("/movie/1994")) return { id: 1994, title: "Fatherland", original_title: "Fatherland", release_date: "1994-01-01", poster_path: "/old.jpg" };
+    return null;
+  };
+  const noYear = await H.enrichFilm({ t: "Fatherland" }, null, oneOldResult, { tmdbKey: "k", today });
+  const wrongYear = await H.enrichFilm({ t: "Fatherland", y: 2026 }, null, oneOldResult, { tmdbKey: "k", today });
+  ok(!calls.length && !noYear.tmdbOk && !noYear.entry.img, "no-year title-only Home Video enrichment is skipped");
+  ok(!wrongYear.tmdbOk && !wrongYear.entry.img, "Fatherland 1994 is rejected when enriching Fatherland 2026");
+}
+{
+  const calls = [];
+  const wrongId = await H.enrichFilm({ t: "Fatherland", y: 1994, imdb: "tt37304295" }, null, async (url) => {
+    calls.push(url);
+    if (url.includes("/find/tt37304295")) return { movie_results: [{ id: 2026, title: "Fatherland", release_date: "2026-05-14" }] };
+    return null;
+  }, { tmdbKey: "k", today });
+  ok(!calls.some((url) => url.includes("/search/movie")) && !wrongId.tmdbOk && !wrongId.entry.img, "a mismatched IMDb/year pair is not replaced by a title search");
 }
 
 // Offline script run check
