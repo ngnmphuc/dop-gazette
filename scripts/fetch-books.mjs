@@ -824,7 +824,9 @@ if (scripts.length) log(`  ${scripts.length} screenplay editions left out`);
 let books = dedupe(raw).map((b) => {
   b.pressLinks = pressFor(b, stories);
   // matchedDops: the source's own match, every author who is on the roster, and a cinematographer named in the title
-  const allowDoPAssociation = filmRelevant(b) || (b.sources || []).includes("personal-library") || (!!b.catalog && (b.sources || []).includes("wikipedia"));
+  // A Calibre author-name collision is not proof that the work is by a cinematographer.
+  // Only film-relevant records and verified DoP bibliography/catalogue records receive roster associations.
+  const allowDoPAssociation = filmRelevant(b) || (b.sources || []).includes("verified-dop-bibliography") || (!!b.catalog && (b.sources || []).includes("wikipedia"));
   const m = new Set(allowDoPAssociation ? (b.matchedDops || []) : []);
   if (allowDoPAssociation) {
     for (const a of b.authors || []) { const d = dopOfAuthor(roster, a); if (d) m.add(d.name); }
