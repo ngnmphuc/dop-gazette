@@ -137,15 +137,21 @@ export function parseCameraEntries(html) {
   if (rawSection) {
     // Last-resort path for layouts without semantic h-tags or data-testid wrappers.
     const linked = [];
-    for (const match of rawSection.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi)) {
+    for (const match of rawSection.matchAll(/<a\\b[^>]*>([\\s\\S]*?)<\\/a>/gi)) {
       const value = clean(match[1]);
       if (value && value.length < 500 && !linked.includes(value)) linked.push(value);
     }
     if (linked.length) return linked;
     const flattened = clean(rawSection);
-    if (/<[^>]+>|font-size:|var\(--/i.test(flattened)) return [];
-    return splitCinematecaPairings(flattened);
+    if (!/<[^>]+>|font-size:|var\\(--/i.test(flattened)) {
+      const parsed = splitCinematecaPairings(flattened);
+      if (parsed.length) return parsed;
+    }
   }
+  // Cinemateca can render "Cameras" as a non-semantic div. Parse the plain-text
+  // Technical → Cameras field, bounded by the next technical label, as a fallback.
+  const flattenedField = parseTechnicalField(html, "Cameras");
+  if (flattenedField.length) return flattenedField.flatMap(splitCinematecaPairings);
   return [];
 }
 export function stripSceneQualifiers(value) {
@@ -271,11 +277,21 @@ async function main() {
       const entries = parseCameraEntries(html);
       const parts = splitCameraLens(entries);
       const technical = parseCinematecaTechnicalFields(html);
-      record.cameraEntries = entries;
-      record.camera = parts.camera;
-      record.lens = parts.lens;
-      record.negative = technical.negative;
-      record.aspectRatio = technical.aspectRatio;
+      // A refresh must never erase previously captured gear when the source returns a partial section.
+      const previous = state.items[imdb] || {};
+      const mergeKnown = (fresh, old) => {
+        const out = [];
+        for (const value of [...(Array.isArray(old) ? old : []), ...(Array.isArray(fresh) ? fresh : [])]) {
+          const key = String(value || "").trim().toLowerCase();
+          if (key && !out.some((item) => String(item).trim().toLowerCase() === key)) out.push(String(value).trim());
+        }
+        return out;
+      };
+      record.cameraEntries = mergeKnown(entries, previous.cameraEntries);
+      record.camera = mergeKnown(parts.camera, previous.camera);
+      record.lens = mergeKnown(parts.lens, previous.lens);
+      record.negative = mergeKnown(technical.negative, previous.negative);
+      record.aspectRatio = mergeKnown(technical.aspectRatio, previous.aspectRatio);
       const hasData = record.camera.length || record.lens.length || record.negative.length || record.aspectRatio.length;
       record.status = hasData ? "found" : "no-data";
       if (hasData) found++; else empty++;
