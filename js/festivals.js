@@ -173,15 +173,15 @@ function filmFacts(f,t,year,tv){
   var rels=rl.length?'<div class="fx rel">'+rl.join("")+(fi.wts?'<a class="fx-src" href="https://whentostream.com/'+esc(fi.wts)+'" target="_blank" rel="noopener noreferrer">When To Stream ›</a>':"")+"</div>":"";
   // Equipment is shown in one Camera row, matching the source's own Camera field.
   // Do not infer which comma-separated items are bodies versus lenses.
-  var NEG=/kodak|fuji|ektachrome|double-x|tri-x|\\bmm\\b|\\d ?mm (?:film|stock|negative|format|celluloid)|^(?:super )?\\d+ ?mm$|vistavision|ultra panavision 70|techniscope|imax (?:65|70)/i;
+  var NEG=/kodak|fuji|ektachrome|double-x|tri-x|\bmm\b|\d ?mm (?:film|stock|negative|format|celluloid)|^(?:super )?\d+ ?mm$|vistavision|ultra panavision 70|techniscope|imax (?:65|70)/i;
   var kc=[],kn=[];
   var gear=[].concat(fi.kit||[],fi.kitW||[],fi.camera||[],fi.lens||[]);
   gear.forEach(function(k){
-    if(!k||/<\\/?[a-z][^>]*>|font-size:|var\\(--/i.test(String(k)))return;
+    if(!k||/<\/?[a-z][^>]*>|font-size:|var\(--/i.test(String(k)))return;
     var target=NEG.test(String(k))?kn:kc;
     if(!target.some(function(v){return norm(v)===norm(k)}))target.push(k);
   });
-  var isFilmNegative=function(k){var v=String(k||"").trim();return !/\\b(?:codex|axsm|cfexpress|redcode|raw|arriraw|prores|braw|digital|ssd|memory card)\\b/i.test(v)&&/\\b(?:super\\s*)?(?:8|16|35|65|70)\\s*mm\\b|\\b15\\s*\\/\\s*70\\s*mm\\b|\\b(?:vistavision|techniscope|ultra panavision 70|super panavision 70|imax film|kodak (?:vision\\d|5219|5207|5203|5213|5222|tri-x|double-x|ektachrome)|fuji(?:film)? (?:eterna|velvia|pro\\d+))\\b/i.test(v)};
+  var isFilmNegative=function(k){var v=String(k||"").trim();return !/\b(?:codex|axsm|cfexpress|redcode|raw|arriraw|prores|braw|digital|ssd|memory card)\b/i.test(v)&&/\b(?:super\s*)?(?:8|16|35|65|70)\s*mm\b|\b15\s*\/\s*70\s*mm\b|\b(?:vistavision|techniscope|ultra panavision 70|super panavision 70|imax film|kodak (?:vision\d|5219|5207|5203|5213|5222|tri-x|double-x|ektachrome)|fuji(?:film)? (?:eterna|velvia|pro\d+))\b/i.test(v)};
   (fi.negative||[]).forEach(function(k){if(k&&isFilmNegative(k)&&!kn.some(function(v){return norm(v)===norm(k)}))kn.push(k)});
   var KR=[["Camera",kc,false],["Negative",kn,false]].filter(function(z){return z[1].length||z[2]});
   var lastReal=-1;KR.forEach(function(z,i){if(z[1].length)lastReal=i});
