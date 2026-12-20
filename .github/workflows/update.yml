@@ -8,8 +8,8 @@
 #   (tests/smoke.cjs) pass. Any failure stops the job before gh-pages is touched.
 # - Gather runs run the data tests before saving (a failure stops the run: nothing saved or published), and the
 #   JavaScript checks and the smoke test before publishing (a failure keeps the saved data but does not publish).
-# - Only one gather writes the data branch at a time. GitHub can replace an older pending run when a newer one queues;
-#   retry-cancelled-gathers.yml replays cancelled gather runs oldest-first (up to three retries), one writer at a time.
+# - Only one gather writes the data branch at a time. Cancelled or failed runs are not automatically replayed;
+#   inspect the failure and start a new run manually only when appropriate.
 name: Gather news and update site
 
 on:
@@ -37,8 +37,8 @@ permissions:
 concurrency:
   group: ${{ github.event_name == 'push' && !contains(github.event.head_commit.message, '[gather]') && 'gazette-deploy-v2' || 'gazette-data-writer' }}
   # A deploy only reads the data branch, so a newer code push safely supersedes an older queued/stalled deploy.
-  # An active gather is not cancelled; GitHub may replace one pending gather with a newer one. keepalive.yml replays
-  # cancelled gather runs oldest-first, while the data-branch lease remains the final overwrite guard.
+  # An active gather is not cancelled; GitHub may replace one pending gather with a newer one.
+  # Cancelled/failed runs are intentionally never re-run automatically.
   cancel-in-progress: ${{ github.event_name == 'push' && !contains(github.event.head_commit.message, '[gather]') }}
 
 jobs:
