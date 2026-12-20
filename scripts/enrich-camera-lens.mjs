@@ -137,13 +137,13 @@ export function parseCameraEntries(html) {
   if (rawSection) {
     // Last-resort path for layouts without semantic h-tags or data-testid wrappers.
     const linked = [];
-    for (const match of rawSection.matchAll(/<a\\b[^>]*>([\\s\\S]*?)<\\/a>/gi)) {
+    for (const match of rawSection.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi)) {
       const value = clean(match[1]);
       if (value && value.length < 500 && !linked.includes(value)) linked.push(value);
     }
     if (linked.length) return linked;
     const flattened = clean(rawSection);
-    if (!/<[^>]+>|font-size:|var\\(--/i.test(flattened)) {
+    if (!/<[^>]+>|font-size:|var\(--/i.test(flattened)) {
       const parsed = splitCinematecaPairings(flattened);
       if (parsed.length) return parsed;
     }
