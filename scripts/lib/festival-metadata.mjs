@@ -53,7 +53,7 @@ export async function enrichAnnouncedNominees(announcements=[],fetchJSON,{tmdbKe
      const q=imdb?"i="+encodeURIComponent(imdb):"t="+encodeURIComponent(item.title)+"&y="+item.year;
      const om=await fetchJSON("https://www.omdbapi.com/?"+q+"&apikey="+encodeURIComponent(omdbKey));
      const omYear=Number(String(om?.Year||"").slice(0,4));
-     const omIdentity=om?.Response==="True"&&norm(om.Title)===norm(item.title)&&(imdb?om.imdbID===imdb:!!item.year&&!!omYear&&Math.abs(omYear-item.year)<=1);
+     const omIdentity=om?.Response==="True"&&(imdb?om.imdbID===imdb&&(!item.year||!omYear||Math.abs(omYear-item.year)<=1):norm(om.Title)===norm(item.title)&&!!item.year&&!!omYear&&Math.abs(omYear-item.year)<=1);
      if(omIdentity){
       imdb=om.imdbID||imdb;
       if(!meta.img&&om.Poster&&om.Poster!=="N/A"&&/^https?:\/\//i.test(om.Poster))meta.img=om.Poster;
@@ -158,7 +158,8 @@ export async function enrichFilmRecords(records = [], fetchJSON, {
         const om = await fetchJSON("https://www.omdbapi.com/?" + q + "&apikey=" + encodeURIComponent(omdbKey));
         const omYear = Number(String(om?.Year || "").slice(0, 4));
         const identityOK = om?.Response === "True" &&
-          (imdb ? om.imdbID === imdb : norm(om.Title) === norm(title) && !!omYear && Math.abs(omYear - year) <= 1);
+          (imdb ? om.imdbID === imdb && (!year || !omYear || Math.abs(omYear - year) <= 1)
+            : norm(om.Title) === norm(title) && !!omYear && Math.abs(omYear - year) <= 1);
         if (identityOK) {
           imdb = om.imdbID || imdb;
           if (!meta.img && om.Poster && om.Poster !== "N/A" && /^https?:\/\//i.test(om.Poster)) meta.img = om.Poster;
