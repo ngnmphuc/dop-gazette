@@ -17,7 +17,7 @@ function add(raw={}){
  const imdb=String(r.im||r.imdb||"").trim(),qid=String(r.qid||"").trim(),page=String(r.page||r.wp||"").replace(/_/g," ").trim();
  const titleYear=norm(title)+"|"+year;
  let x=(imdb&&byImdb.get(imdb))||(qid&&byQid.get(qid))||(page&&byPage.get(norm(page)))||null;
- if(!x&&title&&year){const candidate=byTitleYear.get(titleYear);if(candidate&&(!imdb||!candidate.im||candidate.im===imdb)&&(!qid||!candidate.qid||candidate.qid===qid))x=candidate}
+ if(!x&&title&&year){const candidate=byTitleYear.get(titleYear);if(candidate&&candidate!==false&&(!imdb||!candidate.im||candidate.im===imdb)&&(!qid||!candidate.qid||candidate.qid===qid))x=candidate}
  if(!x){x={t:title,y:year||null,dir:[],dop:[],g:[],kit:[],kitW:[],rels:[]};records.push(x)}
  const arrays=["dir","dop","g","kit","kitW","rels","camera","lens","negative","aspectRatio"];
  for(const k of arrays){const vals=Array.isArray(r[k])?r[k]:[];if(!Array.isArray(x[k]))x[k]=[];for(const v of vals){const id=typeof v==="object"?JSON.stringify(v):norm(v);if(v&&!x[k].some(z=>(typeof z==="object"?JSON.stringify(z):norm(z))===id))x[k].push(v)}}
@@ -27,7 +27,8 @@ function add(raw={}){
  return x;
 }
 for(const[k,v]of Object.entries(fest.filmInfo||{}))add({...v,t:v.title||k,wp:v.page||k});
-for(const e of fest.festivals||[]){for(const f of e.films||[])add({...f,y:f.year||e.year});for(const c of e.cats||[])for(const n of c.n||[])add({...n,y:n.year||e.year})}
+// Festival ceremony years are not film release years. Only use an explicit film-level year.
+for(const e of fest.festivals||[]){for(const f of e.films||[])add(f);for(const c of e.cats||[])for(const n of c.n||[])add(n)}
 for(const a of fest.announced||[])for(const c of a.categories||[])for(const n of c.nominees||[])add({...n,t:n.film||n.title,y:n.year||a.filmYear});
 for(const x of [...(releases.thr||[]),...(releases.vod||[]),...(releases.disc||[])])add(x);
 for(const f of home.films||[])add({...f,dop:(f.dop||[]).map(x=>typeof x==="string"?x:x&&x.n).filter(Boolean),im:f.imdb,ir:f.sig?.imdbRating,iv:f.sig?.imdbVotes,rt:f.sig?.rt,mc:f.sig?.mc,gro:f.sig?.gro});
