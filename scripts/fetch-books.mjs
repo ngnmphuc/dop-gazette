@@ -14,7 +14,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { fromShopify, fromProductPage, productLinks, rssItems, fromGoogle, sameBook, dedupe, mergeInto, pressFor, finalize, whitelisted, PUBLISHER_WHITELIST, isbn13, parseDate, titleKey, surname, https, slugify, damianiDetails, stripTags, isScreenplay, lowContent, reputable, filmRelevant, PUBLISHED, fromCrossref, trusted, printFirst, stripDiacritics } from "./lib/book-utils.mjs";
+import { fromShopify, fromProductPage, productLinks, rssItems, fromGoogle, sameBook, dedupe, mergeInto, pressFor, finalize, whitelisted, PUBLISHER_WHITELIST, isbn13, parseDate, titleKey, surname, https, slugify, damianiDetails, stripTags, isScreenplay, lowContent, reputable, filmRelevant, PUBLISHED, fromCrossref, trusted, printFirst, stripDiacritics, relevantBook } from "./lib/book-utils.mjs";
 import { buildRoster, dopOfAuthor, dopsInText, textWords, byDop } from "./lib/dop-names.mjs";
 import { biblioSections, parseBiblioHtml, bookRadar, fromArchive } from "./lib/biblio.mjs";
 import { SPARQL, resolveQuery, resolveRows, worksQuery, worksRows, WORK_RELS } from "./lib/wikidata.mjs";
@@ -790,6 +790,9 @@ if (KEY) status("google-books-enrich", "Google Books (enrichment)", gFail >= 3 ?
 const dropped = raw.filter((b) => !b.title).length;
 raw = raw.filter((b) => b.title);
 if (dropped) log(`  ${dropped} catalogue links without a confirmed title left out`);
+const offTopic = raw.filter((b) => !relevantBook(b)).length;
+raw = raw.filter(relevantBook);
+if (offTopic) log(`  ${offTopic} off-topic / namesake false positives left out by final catalogue gate`);
 
 // Layer 4: in the press (the news archive: cinematography and film press day files)
 const stories = [];
