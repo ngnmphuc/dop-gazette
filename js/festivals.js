@@ -189,7 +189,8 @@ function filmFacts(f,t,year,tv){
   var KR=[["Camera",kc,!kb.length],["Lenses",kl,!kb.length],["Camera &amp; lenses",kb,false],["Negative",kn,false]].filter(function(z){return z[1].length||z[2]});
   // the source goes on the last row that names something (never on a TBA row)
   var lastReal=-1;KR.forEach(function(z,i){if(z[1].length)lastReal=i});
-  var krows=KR.map(function(z,i){return'<div class="fx kit"><em>'+z[0]+"</em> "+(z[1].length?esc(z[1].join(" · ")):TBA)+(i===lastReal&&ksrc?' <span class="fx-src">('+ksrc+")</span>":"")+"</div>"}).join("");
+  var ksrc=fi.kitUrl?'<a class="fx-src" href="'+esc(fi.kitUrl)+'" target="_blank" rel="noopener noreferrer">'+esc(fi.kitSource||"Technical specifications")+' ↗</a>':(fi.kitSource?'<span class="fx-src">('+esc(fi.kitSource)+')</span>':"");
+  var krows=KR.map(function(z,i){return'<div class="fx kit"><em>'+z[0]+"</em> "+(z[1].length?esc(z[1].join(" · ")):TBA)+(i===lastReal&&ksrc?' '+ksrc:"")+"</div>"}).join("");
   var kit=krows+rels;
   var q=encodeURIComponent((t||"")+" "+(year||"")+" official trailer");
   L.push(fi.yt?'<a href="https://www.youtube.com/watch?v='+esc(fi.yt)+'" target="_blank" rel="noopener noreferrer">Trailer ›</a>':'<a href="https://www.youtube.com/results?search_query='+q+'" target="_blank" rel="noopener noreferrer" title="Search YouTube">Find trailer ›</a>');
@@ -353,7 +354,7 @@ function renderFestival(id){
     var cr=["<span><em>Director</em>"+((f.dir||[]).length?esc(f.dir.join(", ")):TBA)+"</span>",'<span><em>Cinematographer</em>'+((f.dop||[]).length?dopLinks(f.dop):TBA)+"</span>",f.c?"<span><em>Country</em>"+esc(f.c)+"</span>":"",f.info?'<span class="na">'+esc(f.info)+"</span>":"",f.note?'<span class="na">'+esc(f.note.charAt(0).toUpperCase()+f.note.slice(1))+"</span>":""].join("");
     var aw=won.map(function(w){return"<b>★ "+esc(w)+"</b>"}).join("")+(noms.length?"<span>Nominated: "+esc(noms.join(", "))+"</span>":"");
     var top=topF===f;
-    return'<li class="film'+(top?" won":"")+'">'+posterHTML(f)+'<div class="fb"><h3>'+title+(f.o?'<span class="orig">'+esc(f.o)+"</span>":"")+(top?'<span class="wtag">Winner</span>':"")+"</h3>"+genreHTML(f)+'<div class="cr">'+cr+"</div>"+filmFacts(f.wp,f.t,e.year,e.media==="TV")+(aw?'<div class="aw">'+aw+"</div>":"")+"</div></li>";
+    return'<li class="film'+(top?" won":"")+'">'+posterHTML(f)+'<div class="fb"><h3>'+title+(f.o?'<span class="orig">'+esc(f.o)+"</span>":"")+(top?'<span class="wtag">Winner</span>':"")+"</h3>"+genreHTML(f)+'<div class="cr">'+cr+"</div>"+filmFacts(f,f.t,e.year,e.media==="TV")+(aw?'<div class="aw">'+aw+"</div>":"")+"</div></li>";
   }
   // 1. Best film: every nominee / competition film, the winner in red
   var aw=e.tier==="awards",main=secs[0]||e.prize||"Competition",winTxt=aw?" nominated":e.prize?" competing for the "+e.prize:" in the line-up";
