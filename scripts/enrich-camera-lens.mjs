@@ -155,14 +155,14 @@ export function parseCameraEntries(html) {
   return [];
 }
 export function isUsableGearValue(value) {
-  const text = String(value || "").replace(/\\s+/g, " ").trim();
-  if (!text || text.length > 180 || /[{}"\\\\]/.test(text)) return false;
+  const text = String(value || "").replace(/\s+/g, " ").trim();
+  if (!text || text.length > 180 || /[{}"\\]/.test(text)) return false;
   // Reject HTML/CSS, responsive-image attributes, JSON fragments and page chrome.
-  if (/<\\/?[a-z][^>]*>|font-size:|var\\(--|initial-scale|viewport|maximum-scale|minimum-scale|user-scalable|srcset|\\b(?:aspectRatios|soundMixes|colorations|technicalSpecifications|productionCompanies)\\b/i.test(text)) return false;
+  if (/<\/?[a-z][^>]*>|font-size:|var\(--|initial-scale|viewport|maximum-scale|minimum-scale|user-scalable|srcset|\b(?:aspectRatios|soundMixes|colorations|technicalSpecifications|productionCompanies)\b/i.test(text)) return false;
   if (/^(?:cameras?|lenses?|technical|process|negative|aspect ratio)$/i.test(text)) return false;
   // Cinemateca sometimes returns unrelated linked UI labels in the Cameras subsection.
   // Keep only recognisable camera bodies or cinema lens makers/series.
-  const knownGear = /\\b(?:arri|arriflex|arricam|aaton|imax|panavision|moviecam|red(?: digital cinema)?|sony|canon|blackmagic|bolex|beaumont|bell\\s*&\\s*howell|mitchell|eyemo|clairmont|fujinon|cooke|zeiss|angenieux|angénieux|hasselblad|kowa|atlas|ironglass|jupiter|helios|mir|optica|leitz|schneider|technovision|master prime|ultra prime|super speed|speed panchro|super baltar|petzval|sphero|vista\\s*vision)\\b/i;
+  const knownGear = /\b(?:arri|arriflex|arricam|aaton|imax|panavision|moviecam|red(?: digital cinema)?|sony|canon|blackmagic|bolex|beaumont|bell\s*&\s*howell|mitchell|eyemo|clairmont|fujinon|cooke|zeiss|angenieux|angénieux|hasselblad|kowa|atlas|ironglass|jupiter|helios|mir|optica|leitz|schneider|technovision|master prime|ultra prime|super speed|speed panchro|super baltar|petzval|sphero|vista\s*vision)\b/i;
   return knownGear.test(text);
 }
 
