@@ -218,6 +218,26 @@ export function pageIdentityMatches(html, film) {
   if (expectedYear && headingYear !== expectedYear) return false;
   return true;
 }
+export function preserveCachedRecordOnFailure(record, cached, url = record.url) {
+  // A failed refresh is not evidence that previously captured technical data disappeared.
+  // Carry cached values only when the source URL still identifies the same title/year record.
+  if (!cached || cached.url !== url || record.url !== url) return record;
+  for (const key of ["cameraEntries", "camera", "lens", "negative", "aspectRatio"]) {
+    const oldValues = Array.isArray(cached[key]) ? cached[key] : [];
+    const newValues = Array.isArray(record[key]) ? record[key] : [];
+    const merged = [];
+    for (const value of [...oldValues, ...newValues]) {
+      const text = String(value || "").trim();
+      if (text && !merged.some((item) => String(item).toLowerCase() === text.toLowerCase())) merged.push(text);
+    }
+    record[key] = merged;
+  }
+  const hasCachedData = ["camera", "lens", "negative", "aspectRatio"].some((key) => record[key].length);
+  if (hasCachedData) record.status = "found";
+  record.previousDataPreserved = hasCachedData;
+  return record;
+}
+
 export function shouldSkipDailyInterval(lastRun, now, interval, force) {
   return !force && Number.isFinite(lastRun) && now - lastRun < interval;
 }
@@ -320,6 +340,7 @@ async function main() {
       });
       if (response.status === 403 || response.status === 429) {
         record.status = "rate-limited";
+        preserveCachedRecordOnFailure(record, state.items[imdb], url);
         state.items[imdb] = record;
         state.blockedUntil = new Date(now + (response.status === 403 ? 3 : 1) * DAY).toISOString();
         failed++;
@@ -358,6 +379,7 @@ async function main() {
     } catch (error) {
       record.status = "unavailable";
       record.error = String(error?.message || error).slice(0, 180);
+      preserveCachedRecordOnFailure(record, state.items[imdb], url);
       failed++;
     }
     state.items[imdb] = record;
