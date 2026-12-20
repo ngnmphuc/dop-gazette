@@ -42,10 +42,11 @@ function cinematecaCameraSection(html) {
 }
 
 function cinematecaTechnicalText(html) {
-  const technical = /\bTechnical\b/i.exec(html);
+  const headings = [...html.matchAll(/<h[1-6]\b[^>]*>\s*Technical\s*<\/h[1-6]>/gi)];
+  const technical = headings.length ? headings[headings.length - 1] : /\bTechnical\b/i.exec(html);
   if (!technical) return "";
   const tail = html.slice(technical.index + technical[0].length);
-  const end = /\bFilming Locations\b/i.exec(tail);
+  const end = /<h[1-6]\b[^>]*>\s*Filming Locations\s*<\/h[1-6]>/i.exec(tail) || /\bFilming Locations\b/i.exec(tail);
   return clean(tail.slice(0, end ? end.index : Math.min(tail.length, 30000)));
 }
 
@@ -223,7 +224,7 @@ async function main() {
   let found = 0, empty = 0, failed = 0;
   for (const film of candidates) {
     const imdb = String(film.im || film.imdb);
-    const pageTitle = String(film.t || film.title || "").replace(/\\s*\\(\\d{4}\\s+film\\)\\s*$/i, "").trim();
+    const pageTitle = String(film.t || film.title || "").replace(/\s*\(\d{4}\s+film\)\s*$/i, "").trim();
     const url = "https://cinemateca.co/movie/" + slugify(pageTitle);
     const record = { imdb, title: film.t || film.title, year: film.y || null, url, checkedAt: new Date().toISOString(), status: "unavailable", cameraEntries: [], camera: [], lens: [], negative: [], aspectRatio: [], source: "Cinemateca" };
     try {
