@@ -4,8 +4,8 @@ import { parseCameraEntries, parseCinematecaTechnicalFields, isFilmNegativeForma
 
 assert.equal(isUsableGearValue("ARRI Alexa 65"), true);
 assert.equal(isUsableGearValue("Panavision Primo Lenses"), true);
-assert.equal(isUsableGearValue("\\\\":[]}"), false, "malformed escaped JSON fragments are rejected as gear names");
-assert.equal(isUsableGearValue("\\\"aspectRatios\\\":[{\\\"name\\\":\\\"2.39 : 1\\\"}]"), false, "technical JSON keys are not retained as camera/lens values");
+assert.equal(isUsableGearValue('{"aspectRatios":[{"name":"2.39 : 1"}]}'), false, "malformed JSON fragments are rejected as gear names");
+assert.equal(isUsableGearValue('\"soundMixes\":[]'), false, "escaped technical JSON keys are not retained as camera/lens values");
 
 const recentRun = Date.now() - 60_000;
 assert.equal(shouldSkipDailyInterval(recentRun, Date.now(), 24 * 3600000, false), true,
