@@ -3,7 +3,6 @@
 // Releases and Home Video. This consolidates data already gathered by the existing pipelines;
 // it does not perform duplicate API lookups. [gather]
 import fs from "node:fs";
-import { stripSceneQualifiers } from "./enrich-camera-lens.mjs";
 const read=(p,d)=>{try{return JSON.parse(fs.readFileSync(p,"utf8"))}catch{return d}};
 const fest=read("data/festivals.json",{filmInfo:{},festivals:[],announced:[]});
 const releases=read("data/releases.json",{});
@@ -19,9 +18,10 @@ function add(raw={}){
  let x=(imdb&&byImdb.get(imdb))||(qid&&byQid.get(qid))||(page&&byPage.get(norm(page)))||null;
  if(!x&&title&&year){const candidate=byTitleYear.get(titleYear);if(candidate&&(!imdb||!candidate.im||candidate.im===imdb)&&(!qid||!candidate.qid||candidate.qid===qid))x=candidate}
  if(!x){x={t:title,y:year||null,dir:[],dop:[],g:[],kit:[],kitW:[],rels:[]};records.push(x)}
- const arrays=["dir","dop","g","kit","kitW","rels","camera","lens","negative","aspectRatio"];
- for(const k of arrays){const vals=Array.isArray(r[k])?r[k]:[];if(!Array.isArray(x[k]))x[k]=[];for(const v of vals){const id=typeof v==="object"?JSON.stringify(v):norm(v);if(v&&!x[k].some(z=>(typeof z==="object"?JSON.stringify(z):norm(z))===id))x[k].push(v)}}
- for(const[k,v]of Object.entries(r)){if(arrays.includes(k)||v==null||v===""||(Array.isArray(v)&&!v.length))continue;if(x[k]==null||x[k]===""||(Array.isArray(x[k])&&!x[k].length))x[k]=v}
+ const arrays=["dir","dop","g","kit","kitW","rels","camera","negative","aspectRatio"];
+ const cameraValues=Array.isArray(r.cameraEntries)&&r.cameraEntries.length?r.cameraEntries:[...(Array.isArray(r.camera)?r.camera:[]),...(Array.isArray(r.lens)?r.lens:[])];
+ for(const k of arrays){const vals=k==="camera"?cameraValues:(Array.isArray(r[k])?r[k]:[]);if(!Array.isArray(x[k]))x[k]=[];for(const v of vals){const id=typeof v==="object"?JSON.stringify(v):norm(v);if(v&&!x[k].some(z=>(typeof z==="object"?JSON.stringify(z):norm(z))===id))x[k].push(v)}}
+ for(const[k,v]of Object.entries(r)){if(arrays.includes(k)||k==="lens"||k==="cameraEntries"||v==null||v===""||(Array.isArray(v)&&!v.length))continue;if(x[k]==null||x[k]===""||(Array.isArray(x[k])&&!x[k].length))x[k]=v}
  if(title&&!x.t)x.t=title;if(year&&!x.y)x.y=year;if(imdb)x.im=imdb;if(qid)x.qid=qid;if(page)x.page=page;
  put(byImdb,imdb,x);put(byQid,qid,x);put(byPage,norm(page),x);if(title&&year){if(!byTitleYear.has(titleYear))byTitleYear.set(titleYear,x);else if(byTitleYear.get(titleYear)!==x)byTitleYear.set(titleYear,false)}
  return x;
@@ -37,21 +37,23 @@ for(const[k,v]of Object.entries(home.cache||{})){const m=/^(.*)\|(\d{4})$/.exec(
 const cameraLensItems=cameraLens.items||{};
 for(const [imdb,entry] of Object.entries(cameraLensItems)){
  const x=byImdb.get(imdb);if(!x||entry?.status!=="found")continue;
- for(const k of ["camera","lens","negative","aspectRatio"]){const vals=Array.isArray(entry[k])?entry[k]:[];if(!Array.isArray(x[k]))x[k]=[];for(const v of vals)if(v&&!x[k].some(z=>norm(z)===norm(v)))x[k].push(v)}
+ const cameraValues=Array.isArray(entry.cameraEntries)&&entry.cameraEntries.length?entry.cameraEntries:[...(entry.camera||[]),...(entry.lens||[])];
+ if(!Array.isArray(x.camera))x.camera=[];
+ for(const v of [...(entry.camera||[]),...(entry.lens||[]),...cameraValues])if(v&&!x.camera.some(z=>norm(z)===norm(v)))x.camera.push(v);
+ for(const k of ["negative","aspectRatio"]){const vals=Array.isArray(entry[k])?entry[k]:[];if(!Array.isArray(x[k]))x[k]=[];for(const v of vals)if(v&&!x[k].some(z=>norm(z)===norm(v)))x[k].push(v)}
  x.kitSource=entry.source||(entry.sources||[]).map(v=>v.name).filter(Boolean).join("; ")||"Cinemateca technical specifications";
  x.kitSources=Array.isArray(entry.sources)?entry.sources:[];
  x.kitUrls=Array.isArray(entry.urls)?entry.urls:(entry.sources||[]).map(v=>v.url).filter(Boolean);
  if(!x.kitUrls.length&&entry.url)x.kitUrls=[entry.url];
  x.kitUrl=x.kitUrls[0]||entry.url||null;x.kitCheckedAt=entry.checkedAt;
 }
-// Remove IMDb scope notes from the canonical film facts, including already-cached records.
+// Keep Camera entries faithful to the source wording, including scene-use notes and camera/lens pairings.
 for(const film of records){
- for(const k of ["camera","lens"]){
-  const seen=new Set();
-  film[k]=(Array.isArray(film[k])?film[k]:[]).map(stripSceneQualifiers).filter(v=>{
-   const key=norm(v);if(!key||seen.has(key))return false;seen.add(key);return true;
-  });
- }
+ const seen=new Set();
+ film.camera=(Array.isArray(film.camera)?film.camera:[]).filter(v=>{
+  const key=norm(v);if(!key||seen.has(key))return false;seen.add(key);return true;
+ });
+ delete film.lens;
 }
 const out={v:1,updatedAt:new Date().toISOString(),sources:{festivals:fest.updatedAt||null,releases:releases.updatedAt||null,homeVideo:home.updatedAt||null},total:records.length,films:records};
 fs.mkdirSync("data",{recursive:true});fs.writeFileSync("data/film-metadata.json",JSON.stringify(out));
