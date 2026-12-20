@@ -156,9 +156,9 @@ export function parseCameraEntries(html) {
 }
 export function isUsableGearValue(value) {
   const text = String(value || "").trim();
-  return !!text && text.length <= 500 && !/[{}"\\\\]/.test(text) &&
-    !/<\\/?[a-z][^>]*>|font-size:|var\\(--/i.test(text) &&
-    !/\\b(?:aspectRatios|soundMixes|colorations|technicalSpecifications|productionCompanies)\\b/i.test(text) &&
+  return !!text && text.length <= 500 && !/[{}"\\]/.test(text) &&
+    !/<\/?[a-z][^>]*>|font-size:|var\(--/i.test(text) &&
+    !/\b(?:aspectRatios|soundMixes|colorations|technicalSpecifications|productionCompanies)\b/i.test(text) &&
     !/^(?:cameras?|lenses?)$/i.test(text);
 }
 
