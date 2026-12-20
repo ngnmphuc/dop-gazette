@@ -7,6 +7,11 @@ on:
   workflow_run:
     workflows: ["Gather news and update site"]
     types: [completed]
+  push:
+    branches: [main]
+    paths: [".github/workflows/retry-cancelled-gathers.yml"]
+  schedule:
+    - cron: "*/15 * * * *" # backstop if a workflow_run event is delayed or dropped
 
 permissions:
   actions: write
