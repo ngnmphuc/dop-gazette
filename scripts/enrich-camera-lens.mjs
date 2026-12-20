@@ -210,6 +210,36 @@ export function cinematecaMovieUrl(film) {
   return "https://cinemateca.co/movie/" + (year >= 1888 && year <= 2100 ? slug + "-" + year : slug);
 }
 
+export function cinematecaMovieUrlCandidates(film) {
+  const title = String(film.t || film.title || "").replace(/\s*\(\d{4}\s+film\)\s*$/i, "").trim();
+  const primary = cinematecaMovieUrl(film);
+  const legacy = "https://cinemateca.co/movie/" + slugify(title);
+  // Cinemateca has used both year-qualified and legacy title-only film routes.
+  // The legacy route is accepted only after the page heading passes exact title+year validation.
+  return [...new Set([primary, legacy])];
+}
+
+export async function resolveCinematecaFilmPage(film, fetchImpl = fetch) {
+  const candidates = cinematecaMovieUrlCandidates(film);
+  const failures = [];
+  for (const url of candidates) {
+    const response = await fetchImpl(url, {
+      headers: { "User-Agent": "Mozilla/5.0 (compatible; DoPGazette/1.0; +https://github.com/ngnmphuc/dop-gazette)", "Accept": "text/html,application/xhtml+xml", "Accept-Language": "en-US,en;q=0.8" },
+      signal: AbortSignal.timeout(15000),
+    });
+    if (response.status === 403 || response.status === 429) return { response, url };
+    if (response.status === 404) { failures.push(url + " → HTTP 404"); continue; }
+    if (!response.ok) { failures.push(url + " → HTTP " + response.status); continue; }
+    const html = await response.text();
+    if (!pageIdentityMatches(html, film)) {
+      failures.push(url + " → title/year mismatch");
+      continue;
+    }
+    return { response: { ...response, text: async () => html }, url, html };
+  }
+  throw new Error("No exact Cinemateca title/year page found: " + failures.join("; ").slice(0, 140));
+}
+
 export function pageIdentityMatches(html, film) {
   const headingHtml = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1];
   if (!headingHtml) return false;
@@ -338,10 +368,9 @@ async function main() {
     const url = cinematecaMovieUrl(film);
     const record = { imdb, title: film.t || film.title, year: film.y || null, url, checkedAt: new Date().toISOString(), status: "unavailable", cameraEntries: [], camera: [], lens: [], negative: [], aspectRatio: [], source: "Cinemateca" };
     try {
-      const response = await fetch(url, {
-        headers: { "User-Agent": "Mozilla/5.0 (compatible; DoPGazette/1.0; +https://github.com/ngnmphuc/dop-gazette)", "Accept": "text/html,application/xhtml+xml", "Accept-Language": "en-US,en;q=0.8" },
-        signal: AbortSignal.timeout(15000),
-      });
+      const resolved = await resolveCinematecaFilmPage(film);
+      const response = resolved.response;
+      record.resolvedUrl = resolved.url;
       if (response.status === 403 || response.status === 429) {
         record.status = "rate-limited";
         preserveCachedRecordOnFailure(record, state.items[imdb], url);
