@@ -127,6 +127,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
 
   // 2. Each festival: the newest edition that already has a competition line-up
   async function readEdition(f, y, e) {
+    const awardScopeFor = (name) => (f.awardScopeCategories || []).find((rule) => new RegExp(rule.pattern, "i").test(name))?.scope || "";
     const j = await wp({ action: "parse", page: e.title, prop: "wikitext", redirects: "1" });
     const wt = j.parse.wikitext;
     // Headings are read from the wikitext itself: the API's section offsets do not line up with
@@ -153,7 +154,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
       // No dates in the infobox (BIFA 2026; Satellite Awards 2027): use checked dates from config/festivals.json ("dates", with "datesSrc").
       // Without them an ended edition had no date and sank to the end of the line-ups (11 Dec 2026).
       start: dates?.start || (f.dates && f.dates[y] ? f.dates[y][0] : ""), end: dates?.end || (f.dates && f.dates[y] ? f.dates[y][1] : ""), site: "",
-      prize: f.prize, awardScope: f.awardScope || undefined, sections: [], films: [], cine: [], winners: [],
+      prize: f.prize, sections: [], films: [], cine: [], winners: [],
     };
 
     if (f.grid) {
@@ -166,7 +167,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
       const cut = (t, n) => (t.length > n ? t.slice(0, n - 1).replace(/[\s,;]+\S*$/, "") + "…" : t);
       // At most 30 categories, plus every cinematography one (the Canadian Screen Awards have 140)
       const cineCat = (a) => f.allCine || ((reC.test(a) || isCine(a)) && !NOT_CINE.test(a));
-      ed.cats = selectFestivalCategories(grid, { allCats: true, cineCat }).map((g) => ({ a: g.a, cine: cineCat(g.a) || undefined, stage: "nominees", scope: f.awardScope || undefined, n: g.items.map((it) => ({ t: it.films[0] || "", wp: it.films[0] ? it.wp || undefined : undefined, who: cut(it.who, 140), w: it.winner ? 1 : undefined })) }));
+      ed.cats = selectFestivalCategories(grid, { allCats: true, cineCat }).map((g) => ({ a: g.a, cine: cineCat(g.a) || undefined, stage: "nominees", scope: awardScopeFor(g.a) || undefined, n: g.items.map((it) => ({ t: it.films[0] || "", wp: it.films[0] ? it.wp || undefined : undefined, who: cut(it.who, 140), w: it.winner ? 1 : undefined })) }));
       if (cat) {
         ed.sections.push(cat.a);
         for (const it of cat.items) {
@@ -241,7 +242,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     // Read nomination tables in each awards section as well as the separate winner bullets.
     // This covers non-grid festivals whose edition pages publish category nominee tables.
     const parsedAwardCategories = awardSecs.flatMap(([, i]) => awardsFromGrid(textOf(i, true)));
-    ed.cats = mergeFestivalAwardCategories(parsedAwardCategories, ed.winners, { scope: f.awardScope || "", cineCat: isCine });
+    ed.cats = mergeFestivalAwardCategories(parsedAwardCategories, ed.winners, { scopeFor: awardScopeFor, cineCat: isCine });
     // Camera Prize keeps every cinematography nominee, with the winner flagged separately.
     const cineSeen = new Set((ed.cine || []).map((c) => key(c.a) + "|" + key(c.film) + "|" + key(c.who)));
     for (const c of ed.cats) if (c.cine) for (const n of c.n) {
