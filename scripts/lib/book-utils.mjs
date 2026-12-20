@@ -229,7 +229,12 @@ export function filmRelevant(b) {
 // records are retained under their separate, narrower rules.
 export function relevantBook(b) {
   const sources = Array.isArray(b && b.sources) ? b.sources : [];
+  // These are specialist film/cinematography bookshops or collections, so their book products are
+  // independently in-scope even when a title is not keyword-rich (e.g. a forthcoming title such as
+  // "Shooting the Future"). Do not extend this exception to general marketplaces or author-name matches.
+  const specialistStore = sources.some((s) => ["asc-store", "mack", "duclos", "mwp", "taschen"].includes(s));
   return filmRelevant(b)
+    || specialistStore
     || sources.includes("personal-library")
     || !!(b && b.isCanon)
     || (!!(b && b.catalog) && sources.includes("wikipedia"))
