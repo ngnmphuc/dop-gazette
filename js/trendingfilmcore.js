@@ -30,10 +30,44 @@ function findSameFilm(films, candidate, normalize) {
 }
 
 function mergeFilmRecords(films, normalize) {
-  var out = [];
+  // Keep the original first-match semantics while avoiding a full scan of every
+  // previously merged film for each incoming record.
+  var out = [], qids = Object.create(null), pages = Object.create(null), names = Object.create(null);
+  function add(map, key, index) {
+    if (!key) return;
+    (map[key] || (map[key] = [])).push(index);
+  }
+  function keys(film) {
+    var qid = String(film && film.qid || "").trim();
+    var page = normalize(String(film && (film.page || film.wp) || "").replace(/_/g, " ").replace(/\\s+/g, " ").trim());
+    var title = [film && film.t, film && film.o].map(function (v) { return normalize(v || ""); }).filter(Boolean);
+    return { qid: qid, page: page, names: title };
+  }
+  function firstMatch(film) {
+    var k = keys(film), candidates = [];
+    function collect(list) { (list || []).forEach(function (i) { if (candidates.indexOf(i) < 0) candidates.push(i); }); }
+    if (k.qid) collect(qids[k.qid]);
+    if (k.page) collect(pages[k.page]);
+    k.names.forEach(function (name) { collect(names[name]); });
+    candidates.sort(function (a, b) { return a - b; });
+    for (var i = 0; i < candidates.length; i++) {
+      var existing = out[candidates[i]], ek = keys(existing);
+      if (ek.qid && k.qid && ek.qid === k.qid) return existing;
+      if (ek.page && k.page && ek.page === k.page) return existing;
+      // Match names only if at least one side has no resolved stable identity.
+      if ((ek.qid || ek.page) && (k.qid || k.page)) continue;
+      if (ek.names.some(function (name) { return k.names.indexOf(name) !== -1; })) return existing;
+    }
+    return null;
+  }
   (films || []).forEach(function (film) {
-    var existing = findSameFilm(out, film, normalize);
-    if (!existing) { out.push(film); return; }
+    var existing = firstMatch(film);
+    if (!existing) {
+      var index = out.length, k = keys(film);
+      out.push(film); add(qids, k.qid, index); add(pages, k.page, index);
+      k.names.forEach(function (name) { add(names, name, index); });
+      return;
+    }
     ["dir", "dop", "g"].forEach(function (key) {
       var values = existing[key] || (existing[key] = []);
       (film[key] || []).forEach(function (value) { if (value && values.indexOf(value) < 0) values.push(value); });
