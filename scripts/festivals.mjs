@@ -405,13 +405,16 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     const yearFromTitle = /\b(?:19|20)\d{2}\b/.exec(String(wpTitle || ""));
     const year = Number(source.filmYear || source.releaseYear || source.year ||
       String(article.rel || "").slice(0, 4) || (yearFromTitle && yearFromTitle[0])) || 0;
-    const id = norm(title) + "|" + year;
+    const imdb = String(source.im || source.imdb || article.im || "").trim();
+    // Prefer an external identity; otherwise require a known release year. Never key unknown-year films by title.
+    if (!imdb && !year) return;
+    const id = imdb ? "imdb|" + imdb : norm(title) + "|" + year;
     const meta = {};
     const copy = (target, value) => {
       if (value != null && value !== "" && !(Array.isArray(value) && !value.length)) meta[target] = value;
     };
     for (const k of ["img","dir","dop","g","ir","iv","rt","mc"]) copy(k, source[k] ?? article[k]);
-    copy("imdb", source.im || source.imdb || article.im);
+    copy("imdb", imdb);
     const old = externalInputs.get(id) || { key: title, title, year, meta: {} };
     old.meta = { ...meta, ...old.meta };
     externalInputs.set(id, old);
@@ -421,9 +424,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     for (const fm of e.films || []) addExternal(fm.t, fm.wp, fm);
     for (const c of e.cats || []) for (const n of c.n || []) addExternal(n.t, n.wp, n);
   }
-  const externalRecords = await enrichFilmRecords([...externalInputs.values()].map((r) => ({
-    ...r, meta: { ...r.meta, ...(cache.externalFilms[norm(r.title) + "|" + r.year]?.meta || {}) },
-  })), async (url, headers = {}) => {
+  const externalRecords = await enrichFilmRecords([...externalInputs.values()], async (url, headers = {}) => {
     stats.req++;
     const response = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/json", ...headers }, signal: AbortSignal.timeout(18000) });
     if (!response.ok) throw new Error("HTTP " + response.status);
@@ -432,16 +433,23 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     tmdbKey: process.env.TMDB_API_KEY || "", tmdbToken: process.env.TMDB_TOKEN || "",
     omdbKey: process.env.OMDB_API_KEY || "", cache: cache.externalFilms, today: iso(now), maxLookups: 60,
   });
-  const externalMeta = new Map(externalRecords.map((r) => [norm(r.title) + "|" + (Number(r.year) || 0), r.meta || {}]));
+  const externalMeta = new Map();
+  const externalByImdb = new Map();
+  for (const r of externalRecords) {
+    const meta = r.meta || {}, imdb = String(meta.imdb || meta.im || "").trim();
+    const year = Number(r.year) || 0;
+    if (imdb) externalByImdb.set(imdb, meta);
+    if (year) externalMeta.set(norm(r.title) + "|" + year, meta);
+  }
   const externalFor = (title, wpTitle = "", source = {}) => {
     const article = wpTitle ? cache.films[wpTitle] || {} : {};
     const yearFromTitle = /\b(?:19|20)\d{2}\b/.exec(String(wpTitle || ""));
     const year = Number(source.filmYear || source.releaseYear || source.year ||
       String(article.rel || "").slice(0, 4) || (yearFromTitle && yearFromTitle[0])) || 0;
-    const exact = externalMeta.get(norm(title) + "|" + year);
-    if (exact) return exact;
-    const candidates = [...externalMeta].filter(([k]) => k.startsWith(norm(title) + "|"));
-    return candidates.length === 1 ? candidates[0][1] : {};
+    const imdb = String(source.im || source.imdb || article.im || "").trim();
+    if (imdb && externalByImdb.has(imdb)) return externalByImdb.get(imdb);
+    // No title-only or "only remaining candidate" fallback: an unrelated remake may be the sole cached result.
+    return year ? externalMeta.get(norm(title) + "|" + year) || {} : {};
   };
   for (const t of titles) {
     const meta = externalFor(cache.films[t]?.page || t, t, cache.films[t] || {});
