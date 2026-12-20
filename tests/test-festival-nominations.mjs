@@ -38,8 +38,9 @@ check(parsedAwardTable[0].items.some((x) => x.films[0] === "Film Beta" && x.winn
 const mergedAwardCats = mergeFestivalAwardCategories(parsedAwardTable, [{ a: "Best Director", films: ["Film Beta"], who: "Director Beta" }], { scope: "competition", cineCat: (a) => /cinematography/i.test(a) });
 check(mergedAwardCats.length === 1 && mergedAwardCats[0].n.length === 3 && mergedAwardCats[0].n.find((x) => x.t === "Film Beta")?.w === 1, "parsed nominees and separately listed winner merge without dropping the other films");
 check(mergedAwardCats[0].stage === "nominees" && mergedAwardCats[0].scope === "competition", "a category with a verified nominee table is marked as nominees and keeps its candidate scope");
-const winnerOnlyCats = mergeFestivalAwardCategories([], [{ a: "Best Director", films: ["Only Winner"], who: "Director" }], { scope: "competition" });
+const winnerOnlyCats = mergeFestivalAwardCategories([], [{ a: "Best Director", films: ["Only Winner"], who: "Director" }, { a: "Camera d'Or", films: ["Debut Winner"], who: "Director" }], { scopeFor: (a) => a === "Best Director" ? "competition" : "" });
 check(winnerOnlyCats[0].stage === "winner-only" && winnerOnlyCats[0].scope === "competition" && winnerOnlyCats[0].n.length === 1, "winner-only data is not misrepresented as a one-person nominee list");
+check(winnerOnlyCats[1].stage === "winner-only" && !winnerOnlyCats[1].scope, "a festival-specific candidate-pool note is limited to its configured award category");
 
 const longRows = Array.from({ length: 20 }, (_, i) => "|-\n| ''[[Nominee Film " + (i + 1) + "]]'' || [[Director " + (i + 1) + "]]").join("\n");
 const longTable = "=== Best Cinematography ===\n{|\n|-\n! Film !! Director\n" + longRows + "\n|}";
