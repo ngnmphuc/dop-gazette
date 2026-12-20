@@ -233,7 +233,12 @@ export function relevantBook(b) {
   // independently in-scope even when a title is not keyword-rich (e.g. a forthcoming title such as
   // "Shooting the Future"). Do not extend this exception to general marketplaces or author-name matches.
   const specialistStore = sources.some((s) => ["asc-store", "mack", "duclos", "mwp", "taschen"].includes(s));
+  // A narrowly verified sole-author bibliography entry (e.g. Roger Deakins / Night Pages) can lack
+  // film keywords in its title and Open Library subjects. The biblio layer adds this marker only
+  // after exact author identity + trusted-publisher checks; ordinary namesake matches never receive it.
+  const verifiedDopBibliography = sources.includes("verified-dop-bibliography");
   return filmRelevant(b)
+    || verifiedDopBibliography
     || specialistStore
     || sources.includes("personal-library")
     || !!(b && b.isCanon)
