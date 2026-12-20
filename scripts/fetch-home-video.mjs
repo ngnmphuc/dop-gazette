@@ -217,9 +217,17 @@ verifyStats.withImg = films.filter((f) => Boolean(f.img)).length;
 verifyStats.withImdb = films.filter((f) => Boolean(f.imdb)).length;
 for (const f of films) {
   const cached = cache[f.k] || {};
+  const oldId = cached.identity;
+  const sameIdentity = !!oldId && String(oldId.title || "").trim().toLowerCase() === String(f.t || "").trim().toLowerCase() &&
+    Number(oldId.year || 0) === Number(f.y || 0) && (!f.imdb || oldId.imdb === f.imdb);
+  if (!sameIdentity) {
+    // Legacy cache metadata has no verifiable identity and may belong to a same-title remake.
+    for (const key of ["img","imdb","dir","dop","ot","bud","gro","rt","mc","imdbRating","imdbVotes","voteAvg","voteCount","companies","firstRel","discDate","vodDate","tmdbId","boxOffice"]) delete cached[key];
+  }
   if ((f.dir || []).length) cached.dir = f.dir.slice();
   if ((f.dop || []).length) cached.dop = f.dop.map((d) => typeof d === "string" ? d : d.n).filter(Boolean);
   if (f.img) cached.img = f.img;
+  cached.identity = { title: f.t, year: Number(f.y) || 0, imdb: f.imdb || (sameIdentity ? oldId.imdb : "") || "", tmdbId: sameIdentity ? (oldId.tmdbId || cached.tmdbId || null) : (cached.tmdbId || null) };
   if (Object.keys(cached).length) cache[f.k] = cached;
 }
 
