@@ -125,29 +125,34 @@ var TBA='<span class="tba" title="Not confirmed yet">TBA</span>';
 var FILM_INFO_INDEX={source:null,qid:Object.create(null),page:Object.create(null),title:Object.create(null)};
 function filmInfoIndex(all){
   if(FILM_INFO_INDEX.source===all)return FILM_INFO_INDEX;
-  var ix={source:all,qid:Object.create(null),page:Object.create(null),title:Object.create(null)};
+  var ix={source:all,qid:Object.create(null),page:Object.create(null),title:Object.create(null),titleYear:Object.create(null)};
   Object.keys(all).forEach(function(k){
-    var x=all[k]||{},q=String(x.qid||""),p=norm(String(x.page||k).replace(/_/g," "));
+    var x=all[k]||{},q=String(x.qid||""),pageText=String(x.page||k),p=norm(pageText.replace(/_/g," "));
+    var y=Number(x.year||0)||Number((/\b(?:19|20)\d{2}\b/.exec(pageText)||[])[0])||0;
     if(q&&!ix.qid[q])ix.qid[q]=x;
     if(p&&!ix.page[p])ix.page[p]=x;
-    [k,x.title].filter(Boolean).forEach(function(t){var z=norm(t);if(!z)return;if(!ix.title[z])ix.title[z]=x;else if(ix.title[z]!==x)ix.title[z]=false});
+    [k,x.title].filter(Boolean).forEach(function(t){var z=norm(t);if(!z)return;if(!ix.title[z]){ix.title[z]=x;ix.titleYear[z]=y}else if(ix.title[z]!==x){ix.title[z]=false;ix.titleYear[z]=0}});
   });
   FILM_INFO_INDEX=ix;return ix;
 }
 function filmInfoFor(f){
   var all=D.fest&&D.fest.filmInfo||{},ix=filmInfoIndex(all),wp=f&&f.wp||"",candidate=wp?all[wp]||{}:{};
   var filmYear=Number(f&&(f.year||f.y)||0),pageTitle=String(candidate.page||wp||"");
-  var pageYear=Number((/\\b(?:19|20)\\d{2}\\b/.exec(pageTitle)||[])[0])||0;
+  var yearOfInfo=function(x,key){return Number(x&&x.year||0)||Number((/\b(?:19|20)\d{2}\b/.exec(String(x&&x.page||key||""))||[])[0])||0};
+  var pageYear=yearOfInfo(candidate,wp);
   var sourceIm=String(f&&(f.im||f.imdb)||""),sourceQ=String(f&&f.qid||"");
   var exactMismatch=(sourceIm&&candidate.im&&sourceIm!==candidate.im)||(sourceQ&&candidate.qid&&sourceQ!==candidate.qid)||(filmYear&&pageYear&&Math.abs(filmYear-pageYear)>1);
   var exact=exactMismatch?{}:candidate,shared=filmMetadataFor(f)||{},qid=sourceQ||exact.qid||"",page=norm(String(f&&f.page||exact.page||wp||"").replace(/_/g," ")),title=norm(f&&f.t||"");
-  var fallback=(qid&&ix.qid[qid])||(page&&ix.page[page])||null;
+  var titleMatch=title&&ix.title[title]!==false?ix.title[title]||null:null;
+  var titleYear=titleMatch?Number(ix.titleYear[title]||yearOfInfo(titleMatch,title))||0:0;
+  if(titleMatch&&((sourceIm&&titleMatch.im&&sourceIm!==titleMatch.im)||(sourceQ&&titleMatch.qid&&sourceQ!==titleMatch.qid)||(filmYear&&titleYear&&Math.abs(filmYear-titleYear)>1)))titleMatch=null;
+  var fallback=(qid&&ix.qid[qid])||(page&&ix.page[page])||titleMatch||null;
   if(fallback){
-    var fallbackYear=Number((/\\b(?:19|20)\\d{2}\\b/.exec(String(fallback.page||""))||[])[0])||0;
+    var fallbackYear=yearOfInfo(fallback);
     if((sourceIm&&fallback.im&&sourceIm!==fallback.im)||(sourceQ&&fallback.qid&&sourceQ!==fallback.qid)||(filmYear&&fallbackYear&&Math.abs(filmYear-fallbackYear)>1))fallback=null;
   }
-  // A title is not a film identity. Use only the exact IMDb/Wikidata/page match above.
-  // Ambiguous or unlinked titles deliberately keep their own source metadata without borrowing another film's facts.
+  // A title-only match is allowed only when this index has exactly one record for the title and its known
+  // IMDb/Wikidata identity and year do not contradict the nominee. Ambiguous titles are never used as identity.
   var out=Object.assign({},shared,fallback||{},exact,f||{});
   ["dir","dop","g","kit","kitW","kitP","camera","lens","negative","aspectRatio","rels"].forEach(function(k){if((!Array.isArray(out[k])||!out[k].length)&&fallback&&fallback[k])out[k]=fallback[k];if((!Array.isArray(out[k])||!out[k].length)&&shared&&shared[k])out[k]=shared[k]});
   ["img","qid","page","ir","iv","rt","rtid","bud","gro","ar","rel","th","pvod","svod","on","wts","yt","im"].forEach(function(k){if(!out[k]&&fallback&&fallback[k])out[k]=fallback[k];if(!out[k]&&shared&&shared[k])out[k]=shared[k]});

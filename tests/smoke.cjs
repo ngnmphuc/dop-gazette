@@ -110,9 +110,9 @@ server.listen(0, async () => {
       const fixture = {
         updatedAt: new Date().toISOString(), upcoming: [], announced: [], pressFilms: [],
         festivals: [{ id: "smoke-metadata", name: "Smoke Metadata Festival", edition: "Smoke Metadata Festival 2026", year: 2026, tier: "awards", start: "2026-12-01", end: "2026-12-01", sections: ["Competition"], prize: "Competition", films: [], cats: [
-          { a: "Best Cinematography", cine: true, n: [{ t: "Smoke Metadata Film", wp: "Smoke Metadata Film (2026 film)", who: "Smoke DoP", dir: ["Smoke Director"], dop: ["Smoke DoP"], g: ["Drama"], img: "https://example.invalid/smoke.jpg" }, { t: "Smoke Announcement Film", who: "Smoke Announcement DoP", dir: ["Announcement Director"], dop: ["Smoke Announcement DoP"], g: ["Thriller"], imdb: "tt7654321", ir: 7.6, iv: 1234, rt: "92%", mc: 88 }, { t: "Smoke Title Lookup Film", who: "Smoke Lookup DoP" }] }
+          { a: "Best Cinematography", cine: true, n: [{ t: "Smoke Metadata Film", wp: "Smoke Metadata Film (2026 film)", who: "Smoke DoP", dir: ["Smoke Director"], dop: ["Smoke DoP"], g: ["Drama"], img: "https://example.invalid/smoke.jpg" }, { t: "Smoke Announcement Film", who: "Smoke Announcement DoP", dir: ["Announcement Director"], dop: ["Announcement DoP"], g: ["Thriller"], imdb: "tt7654321", ir: 7.6, iv: 1234, rt: "92%", mc: 88 }, { t: "Smoke Title Lookup Film", who: "Smoke Lookup DoP" }, { t: "Smoke Wrong Year Film", y: 2026, who: "Wrong Year DoP" }, { t: "Smoke Ambiguous Film", y: 2026, who: "Ambiguous DoP" }] }
         ] }],
-        filmInfo: { "Smoke Metadata Film (2026 film)": { page: "Smoke Metadata Film (2026 film)", qid: "Q123456", im: "tt1234567", ir: 8.1, iv: 9876, rt: "95%", bud: "$20 million", gro: "$45 million", ar: "2.39:1", rel: "2026-01-02", rels: [{ d: "2026-01-02", c: "Sundance" }], th: "2026-02-01", pvod: "2026-03-01", svod: "2026-04-01", on: "MUBI", kit: ["ARRI Alexa 35", "Cooke S4"], yt: "abc123" }, "Smoke Title Lookup Film": { im: "tt9876543", ir: 8.4, rt: "97%", bud: "$30 million", gro: "$80 million" } }
+        filmInfo: { "Smoke Metadata Film (2026 film)": { page: "Smoke Metadata Film (2026 film)", qid: "Q123456", im: "tt1234567", ir: 8.1, iv: 9876, rt: "95%", bud: "$20 million", gro: "$45 million", ar: "2.39:1", rel: "2026-01-02", rels: [{ d: "2026-01-02", c: "Sundance" }], th: "2026-02-01", pvod: "2026-03-01", svod: "2026-04-01", on: "MUBI", kit: ["ARRI Alexa 35", "Cooke S4"], yt: "abc123" }, "Smoke Title Lookup Film": { im: "tt9876543", ir: 8.4, rt: "97%", bud: "$30 million", gro: "$80 million" }, "Smoke Wrong Year Film (1994 film)": { page: "Smoke Wrong Year Film (1994 film)", title: "Smoke Wrong Year Film", im: "tt1994000", ir: 2.1, rt: "10%" }, "Smoke Ambiguous Film (2026 film)": { page: "Smoke Ambiguous Film (2026 film)", title: "Smoke Ambiguous Film", im: "tt2026000", ir: 8.2, rt: "90%" }, "Smoke Ambiguous Film (2025 film)": { page: "Smoke Ambiguous Film (2025 film)", title: "Smoke Ambiguous Film", im: "tt2025000", ir: 7.1, rt: "70%" } }
       };
       overrides.set("/data/festivals.json", JSON.stringify(fixture));
       await go("home", 200); await p.reload(); await p.waitForTimeout(1000);
@@ -121,11 +121,15 @@ server.listen(0, async () => {
         const card = [...document.querySelectorAll("#festBox .film")].find((x) => /Smoke Metadata Film/.test(x.textContent));
         const manual = [...document.querySelectorAll("#festBox .film")].find((x) => /Smoke Announcement Film/.test(x.textContent));
         const titleLookup = [...document.querySelectorAll("#festBox .film")].find((x) => /Smoke Title Lookup Film/.test(x.textContent));
-        return { card: card?.textContent.replace(/\s+/g, " ").trim() || "", manual: manual?.textContent.replace(/\s+/g, " ").trim() || "", titleLookup: titleLookup?.textContent.replace(/\s+/g, " ").trim() || "" };
+        const wrongYear = [...document.querySelectorAll("#festBox .film")].find((x) => /Smoke Wrong Year Film/.test(x.textContent));
+        const ambiguous = [...document.querySelectorAll("#festBox .film")].find((x) => /Smoke Ambiguous Film/.test(x.textContent));
+        return { card: card?.textContent.replace(/\s+/g, " ").trim() || "", manual: manual?.textContent.replace(/\s+/g, " ").trim() || "", titleLookup: titleLookup?.textContent.replace(/\s+/g, " ").trim() || "", wrongYear: wrongYear?.textContent.replace(/\s+/g, " ").trim() || "", ambiguous: ambiguous?.textContent.replace(/\s+/g, " ").trim() || "" };
       });
       check(/8\.1/.test(meta.card) && /95%/.test(meta.card) && /\$20 million/.test(meta.card) && /\$45 million/.test(meta.card) && /2\.39:1/.test(meta.card) && /2026/.test(meta.card) && /ARRI Alexa 35/.test(meta.card) && /Cooke S4/.test(meta.card), "Festival nominee card retains ratings, money, aspect ratio, release dates and camera/lens metadata");
       check(/7\.6/.test(meta.manual) && /92%/.test(meta.manual) && /IMDb ›/.test(meta.manual), "Festival nominee card retains inline announcement metadata and normalizes IMDb ID");
       check(/8\.4/.test(meta.titleLookup) && /97%/.test(meta.titleLookup) && /\$30 million/.test(meta.titleLookup), "Festival nominee resolves unique title-only filmInfo metadata without a Wikipedia key");
+      check(/TBA/.test(meta.wrongYear) && !/2\.1/.test(meta.wrongYear) && !/10%/.test(meta.wrongYear), "Festival nominee rejects title-only metadata from a different film year");
+      check(/TBA/.test(meta.ambiguous) && !/8\.2/.test(meta.ambiguous) && !/7\.1/.test(meta.ambiguous), "Festival nominee rejects ambiguous title-only filmInfo matches");
       overrides.delete("/data/festivals.json"); await go("home", 200); await p.reload(); await p.waitForTimeout(800);
     }
     {
