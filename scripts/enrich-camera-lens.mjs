@@ -235,7 +235,7 @@ export async function resolveCinematecaFilmPage(film, fetchImpl = fetch) {
       failures.push(url + " → title/year mismatch");
       continue;
     }
-    return { response: { ...response, text: async () => html }, url, html };
+    return { response, url, html };
   }
   throw new Error("No exact Cinemateca title/year page found: " + failures.join("; ").slice(0, 140));
 }
@@ -381,7 +381,7 @@ async function main() {
         break;
       }
       if (!response.ok) throw new Error("HTTP " + response.status);
-      const html = await response.text();
+      const html = resolved.html ?? await response.text();
       if (!pageIdentityMatches(html, film)) throw new Error("Cinemateca slug resolved to a different film; refusing mismatched gear");
       if (!/\bTechnical\b/i.test(html)) throw new Error("Cinemateca technical section missing; not recording false no-data");
       const entries = parseCameraEntries(html);
