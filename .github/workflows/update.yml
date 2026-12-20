@@ -34,7 +34,7 @@ permissions:
 # ceremony), so the full deploy tests never ran. A deploy only reads the data branch; if it publishes gh-pages
 # with data a gather run has just replaced, the next gather run sees the fingerprint differ and republishes.
 concurrency:
-  group: ${{ github.event_name == 'push' && !contains(github.event.head_commit.message, '[gather]') && 'gazette-deploy-v2' || 'gazette' }}
+  group: ${{ github.event_name == 'push' && !contains(github.event.head_commit.message, '[gather]') && 'gazette-deploy-v2' || 'gazette-data-writer' }}
   # A deploy only reads the data branch, so a newer code push safely supersedes an older queued/stalled deploy.
   # Gather runs still serialize without cancellation because they write the data branch.
   cancel-in-progress: ${{ github.event_name == 'push' && !contains(github.event.head_commit.message, '[gather]') }}
