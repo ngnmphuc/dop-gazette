@@ -1,0 +1,51 @@
+# Recover gather runs that GitHub cancelled when a newer run replaced the single pending
+# concurrency slot. This workflow is deliberately short and separate from keepalive.yml's
+# long-running schedule watcher, so recovery is not delayed by that watcher.
+name: Retry cancelled gather runs
+
+on:
+  workflow_run:
+    workflows: ["Gather news and update site"]
+    types: [completed]
+
+permissions:
+  actions: write
+  contents: read
+
+# One recovery worker at a time. It retries one oldest cancellation; that run's next
+# completion triggers this workflow again, draining the backlog without flooding the
+# data-writer concurrency group.
+concurrency:
+  group: gather-cancelled-recovery
+  cancel-in-progress: false
+
+jobs:
+  retry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Retry the oldest cancelled gather run
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          cutoff=$(date -u -d '7 days ago' +%Y-%m-%dT%H:%M:%SZ)
+          runs=$(gh api "repos/$REPO/actions/workflows/update.yml/runs?per_page=100&status=completed")
+          candidate=$(printf '%s' "$runs" | jq -c --arg cutoff "$cutoff" '
+            [.workflow_runs[]
+              | select(.name == "Gather news and update site")
+              | select(.conclusion == "cancelled" and .run_attempt < 4)
+              | select(.created_at >= $cutoff)
+              | select(.event != "push" or ((.head_commit.message // "") | contains("[gather]")))]
+            | sort_by(.created_at) | .[0] // empty')
+          if [ -n "$candidate" ] && [ "$candidate" != "null" ]; then
+            id=$(printf '%s' "$candidate" | jq -r '.id')
+            attempt=$(printf '%s' "$candidate" | jq -r '.run_attempt')
+            event=$(printf '%s' "$candidate" | jq -r '.event')
+            created=$(printf '%s' "$candidate" | jq -r '.created_at')
+            echo "Retrying oldest cancelled gather run $id ($event, $created; attempt $attempt of 4)"
+            gh api -X POST "repos/$REPO/actions/runs/$id/rerun"
+          else
+            echo "No eligible cancelled gather run in the last seven days"
+          fi
