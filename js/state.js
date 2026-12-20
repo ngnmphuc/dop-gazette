@@ -261,7 +261,8 @@ function filmMetadataFor(f){
     });FILM_META_INDEX=ix;
   }
   var im=String(f&&(f.im||f.imdb)||""),q=String(f&&f.qid||""),p=norm(String(f&&(f.page||f.wp)||"").replace(/_/g," ")),t=norm(f&&(f.t||f.title)||""),y=Number(f&&(f.year||f.y)||0);
-  return (im&&ix.imdb[im])||(q&&ix.qid[q])||(p&&ix.page[p])||(t&&y&&ix.titleYear[t+"|"+y])||(t&&ix.title[t]&&ix.title[t]!==false?ix.title[t]:null)||null;
+  // Film titles are not identities. Without IMDb, Wikidata or an exact article page, do not borrow another film's facts.
+  return (im&&ix.imdb[im])||(q&&ix.qid[q])||(p&&ix.page[p])||(t&&y&&ix.titleYear[t+"|"+y])||null;
 }
 function loadFilmMeta(){if(D.filmMeta)return Promise.resolve(D.filmMeta);return getJSON("film-metadata.json").then(function(v){if(!v||!Array.isArray(v.films))throw new Error("bad");D.filmMeta=v;if(loaded)refresh();return v}).catch(function(){return null})}
 function loadFest(){loadFilmMeta();getJSON("event-times.json").then(function(v){D.times=v&&v.items||{};if(D.fest)refresh()}).catch(function(){D.times={}});return getJSON("festivals.json").then(function(v){if(!v||!Array.isArray(v.festivals))throw new Error("bad");D.fest=v;LS.fest="ok"}).catch(function(){if(!D.fest)D.fest=false;LS.fest="err"})}
