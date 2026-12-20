@@ -29,6 +29,16 @@ assert.deepEqual(splitCameraLens(["Arriflex 16SR, Cooke 20-100mm Zoom Lens"]), {
 
 assert.deepEqual(parseCameraEntries("<section data-testid='sub-section-camera'><ul><li>IMAX Keighley, Panavision IMAX Lenses</li></ul></section>"), ["IMAX Keighley, Panavision IMAX Lenses"], "source section marker accepts single quotes too");
 
+assert.deepEqual(parseCameraEntries(`<section data-testid="sub-section-camera">
+  <div><a href="/gear/1">Aaton Penelope, Kowa Cine Prominar Lenses</a></div>
+  <div><a href="/gear/2">Aaton Xtera, Kowa Cine Ultra T 16 Lenses</a></div>
+  <div><a href="/gear/3">Arri Alexa 65, Atlas Custom IMAX, Panavision IMAX, Sphero 65 and System 65 Lenses</a></div>
+</section><section data-testid="sub-section-process">ARRIRAW</section>`), [
+  "Aaton Penelope, Kowa Cine Prominar Lenses",
+  "Aaton Xtera, Kowa Cine Ultra T 16 Lenses",
+  "Arri Alexa 65, Atlas Custom IMAX, Panavision IMAX, Sphero 65 and System 65 Lenses",
+], "current Cinemateca linked gear cards inside the camera subsection are extracted without list items or semantic headings");
+
 const example = [
   "Aaton Penelope, Kowa Cine Prominar Lenses (some scenes) · Aaton Xtera, Kowa Cine Ultra T 16 Lenses (some scenes)",
   "Arri Alexa 65, Atlas Custom IMAX, Panavision IMAX, Sphero 65 and System 65 Lenses (Arrakis scenes)",
