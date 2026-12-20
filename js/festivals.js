@@ -182,10 +182,10 @@ function filmFacts(f,t,year,tv){
   // (Codex, AXSM, CFexpress, REDCODE RAW, etc.) must never appear in this row.
   var isFilmNegative=function(k){var v=String(k||"").trim();return !/\b(?:codex|axsm|cfexpress|redcode|raw|arriraw|prores|braw|digital|ssd|memory card)\b/i.test(v)&&/\b(?:super\s*)?(?:8|16|35|65|70)\s*mm\b|\b15\s*\/\s*70\s*mm\b|\b(?:vistavision|techniscope|ultra panavision 70|super panavision 70|imax film|kodak (?:vision\d|5219|5207|5203|5213|5222|tri-x|double-x|ektachrome)|fuji(?:film)? (?:eterna|velvia|pro\d+))\b/i.test(v)};
   (fi.negative||[]).forEach(function(k){if(k&&isFilmNegative(k)&&!kn.some(function(v){return norm(v)===norm(k)}))kn.push(k)});
-  (fi.camera||[]).forEach(function(k){if(k&&!/<\\/?[a-z][^>]*>|font-size:|var\\(--/i.test(String(k))&&!kc.some(function(v){return v.toLowerCase()===String(k).toLowerCase()}))kc.push(k)});
-  (fi.lens||[]).forEach(function(k){if(k&&!/<\\/?[a-z][^>]*>|font-size:|var\\(--/i.test(String(k))&&!kl.some(function(v){return v.toLowerCase()===String(k).toLowerCase()}))kl.push(k)});
+  (fi.camera||[]).forEach(function(k){if(k&&!/<\/?[a-z][^>]*>|font-size:|var\(--/i.test(String(k))&&!kc.some(function(v){return v.toLowerCase()===String(k).toLowerCase()}))kc.push(k)});
+  (fi.lens||[]).forEach(function(k){if(k&&!/<\/?[a-z][^>]*>|font-size:|var\(--/i.test(String(k))&&!kl.some(function(v){return v.toLowerCase()===String(k).toLowerCase()}))kl.push(k)});
   // Camera and Lenses always show (TBA until a source names them; a shared "Camera & lenses" mention covers both)
-  var ksrc=[(fi.kit||[]).length?"Wikipedia":"",(fi.kitW||[]).length?"Wikidata":"",((fi.camera||[]).length||(fi.lens||[]).length||(fi.negative||[]).length||(fi.aspectRatio||[]).length)?"Cinemateca":""].filter(Boolean).filter(function(v,i,a){return a.indexOf(v)===i}).join(", ");
+  (fi.camera||[]).forEach(function(k){if(k&&!/<\/?[a-z][^>]*>|font-size:|var\(--/i.test(String(k))&&!kc.some(function(v){return v.toLowerCase()===String(k).toLowerCase()}))kc.push(k)});
   var KR=[["Camera",kc,!kb.length],["Lenses",kl,!kb.length],["Camera &amp; lenses",kb,false],["Negative",kn,false]].filter(function(z){return z[1].length||z[2]});
   // the source goes on the last row that names something (never on a TBA row)
   var lastReal=-1;KR.forEach(function(z,i){if(z[1].length)lastReal=i});
