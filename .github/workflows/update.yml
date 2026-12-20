@@ -55,11 +55,11 @@ jobs:
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
           MODE: ${{ inputs.mode || 'full' }} # through env, never pasted into the script
-          FORCE_FESTIVAL_REFRESH: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[gather]') }}
+          FORCE_FESTIVAL_REFRESH: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[gather]')) }}
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
           OMDB_API_KEY: ${{ secrets.OMDB_API_KEY }}
-          CAMERA_LENS_FORCE: ${{ github.event_name == 'push' && contains(github.event.head_commit.message, '[gather]') }}
+          CAMERA_LENS_FORCE: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[gather]')) }}
         run: |
           node --version
           case "$MODE" in full|live|publish) ;; *) echo "::error::unknown mode $MODE"; exit 1;; esac
