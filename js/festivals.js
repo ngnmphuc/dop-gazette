@@ -122,7 +122,7 @@ function posterHTML(f){var u=safeUrl(f.img);return u?'<img class="pst" src="'+es
 // A detail the sources do not give yet: the field stays on the card, marked TBA (not confirmed), never left out
 // or guessed. Negative (film stock) is the exception: a digital film has none, so it shows only when named.
 var TBA='<span class="tba" title="Not confirmed yet">TBA</span>';
-var FILM_INFO_INDEX={source:null,qid:Object.create(null),page:Object.create(null),title:Object.create(null)};
+var FILM_INFO_INDEX={source:null,qid:Object.create(null),page:Object.create(null),title:Object.create(null),titleYear:Object.create(null)};
 function filmInfoIndex(all){
   if(FILM_INFO_INDEX.source===all)return FILM_INFO_INDEX;
   var ix={source:all,qid:Object.create(null),page:Object.create(null),title:Object.create(null),titleYear:Object.create(null)};
@@ -137,7 +137,7 @@ function filmInfoIndex(all){
 }
 function filmInfoFor(f){
   var all=D.fest&&D.fest.filmInfo||{},ix=filmInfoIndex(all),wp=f&&f.wp||"",candidate=wp?all[wp]||{}:{};
-  var filmYear=Number(f&&(f.year||f.y)||0),pageTitle=String(candidate.page||wp||"");
+  var filmYear=Number(f&&(f.year||f.y)||0);
   var yearOfInfo=function(x,key){return Number(x&&x.year||0)||Number((/\b(?:19|20)\d{2}\b/.exec(String(x&&x.page||key||""))||[])[0])||0};
   var pageYear=yearOfInfo(candidate,wp);
   var sourceIm=String(f&&(f.im||f.imdb)||""),sourceQ=String(f&&f.qid||"");
