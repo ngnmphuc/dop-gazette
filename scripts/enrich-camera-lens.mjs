@@ -215,10 +215,41 @@ export function shouldSkipDailyInterval(lastRun, now, interval, force) {
   return !force && Number.isFinite(lastRun) && now - lastRun < interval;
 }
 
+export function cinematographyPriorityIds(festivalData, films = []) {
+  const ids = new Set();
+  const byTitle = new Map();
+  for (const film of films) {
+    const id = String(film.im || film.imdb || "");
+    if (id) byTitle.set(norm(film.t || film.title), id);
+  }
+  const addFilm = (film) => {
+    if (!film || typeof film !== "object") return;
+    const id = String(film.im || film.imdb || "");
+    const title = film.t || film.title || film.film;
+    const resolved = id || byTitle.get(norm(title));
+    if (resolved && /^tt\d+$/.test(resolved)) ids.add(resolved);
+  };
+  const walk = (value, cineContext = false) => {
+    if (Array.isArray(value)) { for (const item of value) walk(item, cineContext); return; }
+    if (!value || typeof value !== "object") return;
+    const category = String(value.a || value.category || value.name || value.prize || "");
+    const context = cineContext || /cinematograph|camera\s*prize/i.test(category);
+    if (context && (value.t || value.title || value.film || value.im || value.imdb)) addFilm(value);
+    if (Array.isArray(value.nom) && value.nom.some((n) => /cinematograph|camera\s*prize/i.test(String(n)))) addFilm(value);
+    for (const [key, child] of Object.entries(value)) {
+      const childContext = context || /^(?:cine|cinematography|cameraPrize|camera_prize)$/i.test(key);
+      walk(child, childContext);
+    }
+  };
+  walk(festivalData);
+  return ids;
+}
+
 async function main() {
   const meta = read(path.join(DATA, "film-metadata.json"), { films: [] });
   const file = path.join(DATA, "camera-lens.json");
   const state = read(file, { v: 1, updatedAt: null, lastRunAt: null, items: {} });
+  const festivalData = read(path.join(DATA, "festivals.json"), {});
   state.items ||= {};
   // Purge malformed JSON fragments left by earlier IMDb technical-page parsing before rebuilding metadata.
   for (const entry of Object.values(state.items)) {
@@ -233,6 +264,7 @@ async function main() {
   const force = /^(1|true|yes)$/i.test(String(process.env.CAMERA_LENS_FORCE || ""));
   const priorityIds = ["tt21357150", "tt31378509", "tt22084616", "tt11995650", "tt33764258"];
   const priority = new Map(priorityIds.map((id, index) => [id, index]));
+  const festivalPriorityIds = cinematographyPriorityIds(festivalData, meta.films || []);
   if (Number.isFinite(blockedUntil) && now < blockedUntil) {
     console.log("Cinemateca technical-data backfill paused until " + state.blockedUntil + " after a Cinemateca access error.");
     return;
@@ -247,7 +279,7 @@ async function main() {
       const id = String(f.im || f.imdb || "");
       // An explicit forced refresh must actually re-fetch all five priority films,
       // even when an earlier partial record was incorrectly marked "found".
-      if (force && priority.has(id)) return true;
+      if (force && (priority.has(id) || festivalPriorityIds.has(id))) return true;
       const old = state.items[id];
       if (!old || !String(old.source || "").startsWith("Cinemateca")) return true;
       // Revisit camera/lens records written by the first Cinemateca pass before these two fields existed.
@@ -262,8 +294,9 @@ async function main() {
     .sort((a, b) => {
       const aid = String(a.im || a.imdb || ""), bid = String(b.im || b.imdb || "");
       const priorityRank = (id) => priority.has(id) ? priority.get(id) : 999;
+      const festivalRank = (id) => festivalPriorityIds.has(id) ? 0 : 1;
       const score = (f) => ((f.dop || []).length ? 4 : 0) + (f.y && f.y >= 2020 ? 2 : 0) + 1;
-      return priorityRank(aid) - priorityRank(bid) || score(b) - score(a) || Number(b.y || 0) - Number(a.y || 0);
+      return priorityRank(aid) - priorityRank(bid) || festivalRank(aid) - festivalRank(bid) || score(b) - score(a) || Number(b.y || 0) - Number(a.y || 0);
     }).slice(0, limit);
   let found = 0, empty = 0, failed = 0;
   for (const film of candidates) {
@@ -324,7 +357,7 @@ async function main() {
   state.stats = { checked: Object.keys(state.items).length, found: Object.values(state.items).filter((x) => x.status === "found").length, noData: Object.values(state.items).filter((x) => x.status === "no-data").length, unavailable: Object.values(state.items).filter((x) => ["unavailable", "rate-limited"].includes(x.status)).length };
   fs.mkdirSync(DATA, { recursive: true });
   fs.writeFileSync(file, JSON.stringify(state));
-  console.log("Cinemateca film technical-data backfill" + (force ? " (forced priority refresh)" : "") + ": " + candidates.length + " checked this run; " + found + " found, " + empty + " no data, " + failed + " unavailable; " + state.stats.checked + " cached total.");
+  console.log("Cinemateca film technical-data backfill" + (force ? " (forced priority refresh)" : "") + ": " + candidates.length + " checked this run; " + found + " found, " + empty + " no data, " + failed + " unavailable; " + festivalPriorityIds.size + " festival cinematography-priority films queued; " + state.stats.checked + " cached total.");
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) await main();

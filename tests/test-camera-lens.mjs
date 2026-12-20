@@ -1,6 +1,6 @@
 // Regression coverage for Cinemateca technical Camera field and scene-scope notes.
 import assert from "node:assert/strict";
-import { parseCameraEntries, parseCinematecaTechnicalFields, isFilmNegativeFormat, isUsableGearValue, pageIdentityMatches, shouldSkipDailyInterval, splitCameraLens, stripSceneQualifiers } from "../scripts/enrich-camera-lens.mjs";
+import { parseCameraEntries, parseCinematecaTechnicalFields, isFilmNegativeFormat, isUsableGearValue, pageIdentityMatches, shouldSkipDailyInterval, cinematographyPriorityIds, splitCameraLens, stripSceneQualifiers } from "../scripts/enrich-camera-lens.mjs";
 
 assert.equal(isUsableGearValue("ARRI Alexa 65"), true);
 assert.equal(isUsableGearValue("Panavision Primo Lenses"), true);
@@ -159,3 +159,14 @@ assert.deepEqual(splitCameraLens(parseCameraEntries(linkedCameraPage)), {
 
 console.log("Film technical parser: Cinemateca camera/lens pairings, negative formats, multiple aspect ratios and scene-note removal passed");
 
+
+const festivalPriority = cinematographyPriorityIds({
+  festivals: [{
+    cine: [{ film: "Festival Prize Film", im: "tt1234567" }],
+    cats: [{ a: "Best Cinematography", n: [{ t: "Category Nominee", im: "tt2345678" }] },
+      { a: "Best Picture", n: [{ t: "Not a camera nominee", im: "tt3456789" }] }],
+    films: [{ t: "Nominee via category list", im: "tt4567890", nom: ["Best Cinematography", "Best Picture"] }]
+  }]
+}, []);
+assert.deepEqual([...festivalPriority].sort(), ["tt1234567", "tt2345678", "tt4567890"],
+  "festival camera-prize winners and cinematography nominees are prioritized, while unrelated categories are excluded");
