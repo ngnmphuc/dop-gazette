@@ -215,8 +215,10 @@ async function main() {
       return now - Date.parse(old.checkedAt || 0) > days * DAY;
     })
     .sort((a, b) => {
+      const aid = String(a.im || a.imdb || ""), bid = String(b.im || b.imdb || "");
+      const priorityRank = (id) => priority.has(id) ? priority.get(id) : 999;
       const score = (f) => ((f.dop || []).length ? 4 : 0) + (f.y && f.y >= 2020 ? 2 : 0) + 1;
-      return score(b) - score(a) || Number(b.y || 0) - Number(a.y || 0);
+      return priorityRank(aid) - priorityRank(bid) || score(b) - score(a) || Number(b.y || 0) - Number(a.y || 0);
     }).slice(0, limit);
   let found = 0, empty = 0, failed = 0;
   for (const film of candidates) {
