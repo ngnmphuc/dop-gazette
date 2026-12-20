@@ -209,19 +209,27 @@ export function lowContent(b) {
 }
 // A film or photography signal (stricter): what a book by a name other authors share must show (11 Dec 2026: a
 // reputable publisher alone let in biology revision guides, political philosophy and art criticism by namesakes)
-export const FILM_SIGNAL = /cinema|cinemat|kinemat|\bfilms?\b|filmmak|movies?\b|motion pictures?|camera|kamera|c[aá]mara|cam[eé]ra|kyamera|\blens(es)?\b|photograph|photo ?book|fotograf|hollywood|director of photography|cameraman|kameramann|screen ?play|documentar|\bstills?\b/i;
+export const FILM_SIGNAL = /cinema|cinemat|kinemat|\bfilms?\b|filmmak|movies?\b|motion pictures?|camera|kamera|c[aá]mara|cam[eé]ra|kyamera|\blens(es)?\b|hollywood|director of photography|cameraman|kameramann|screen ?play|documentar|\bstills?\b/i;
 // A cinema, photography, visual or memoir signal (the namesake guard for names other authors share)
-export const VISUAL_SIGNAL = /cinema|cinematograph|film|movie|camera|photograph|photo|pictures?\b|images?\b|light|visual|memoir|autobiograph|my life|a life\b|director|hollywood|screen|still|documentar|performing arts|art\b/i;
+export const VISUAL_SIGNAL = /cinema|cinematograph|film|movie|light|lighting|shadow|composition|perspective|colour|color|visual|pictorial|framing|image making|image-making|memoir|autobiograph|director|hollywood|screen|documentar|performing arts/i;
 // A book is not relevant just because its author's name matches a cinematographer or its description says "visual
 // summaries". Film theory/history remain eligible when the title explicitly identifies a cinema subject.
 const FILM_STUDIES = /\b(film studies|film history|history of (?:world )?cinema|world cinema|film theory|film criticism|film style|film noir|film aesthetics?|surrealism and cinema|signs and meaning in the cinema|film culture|cinema culture)\b/i;
-const FILM_DESCRIPTION = /\b(cinematograph\w*|director of photography|film (?:lighting|production|editing|camera|set|history|style)|motion pictures?|moving images?|photograph(?:s|y|ic)?|camera equipment|lenses?)\b/i;
+const FILM_DESCRIPTION = /\b(cinematograph\w*|director of photography|film (?:lighting|production|editing|camera|set|history|style)|motion pictures?|moving images?|camera equipment|lenses?)\b/i;
 const FILM_BOOK_TITLES = /\b(writing with light|painting with light|master of light)\b/i;
+const VISUAL_FORM_SIGNAL = /\b(composition|perspective|colour|color|lighting|light|shadow|tone|contrast|visual perception|visual language|visual form|image[- ]making|pictorial|framing|form and space|space and form|rendering|seeing|optics|spatial design)\b/i;
+const PHOTO_VISUAL_EXCEPTIONS = /\b(the art of photography|the photographer'?s vision|the nature of photographs|the photobook)\b/i;
 export function filmRelevant(b) {
   const head = stripDiacritics([b && b.title, b && b.subtitle, ...((b && b.categories) || [])].filter(Boolean).join(" "));
+  const desc = stripDiacritics(String((b && b.description) || "").slice(0, 700));
+  const photoSubject = /\b(photograph\w*|photographer|photobook|photo ?book|fotograf\w*)\b/i.test(head);
+  const filmSubject = /\b(cinema|cinematograph\w*|filmmak\w*|films?|movies?|motion pictures?)\b/i.test(head);
+  if (photoSubject && !filmSubject && !VISUAL_FORM_SIGNAL.test(head) && !PHOTO_VISUAL_EXCEPTIONS.test(head)) return false;
   if (STUDIES.test(head) && !PRACTICE.test(head) && !FILM_STUDIES.test(head)) return false;
   if (FILM_SIGNAL.test(head) || FILM_STUDIES.test(head) || FILM_BOOK_TITLES.test(head)) return true;
-  return FILM_DESCRIPTION.test(stripDiacritics(String((b && b.description) || "").slice(0, 700)));
+  if (VISUAL_FORM_SIGNAL.test(head)) return true;
+  if (photoSubject && !filmSubject && !VISUAL_FORM_SIGNAL.test(desc) && !PHOTO_VISUAL_EXCEPTIONS.test(head)) return false;
+  return FILM_DESCRIPTION.test(desc) || VISUAL_FORM_SIGNAL.test(desc);
 }
 
 // Final catalogue safety gate: a name match to a cinematographer is not enough to make an unrelated book relevant.
