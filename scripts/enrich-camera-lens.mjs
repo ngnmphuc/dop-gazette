@@ -119,18 +119,18 @@ export function parseCameraEntries(html) {
     // data-testid="sub-section-camera" (not necessarily inside <li> or an h3).
     // Read linked gear labels directly before trying older list layouts.
     const linked = [];
-    for (const match of section.matchAll(/<a\\b[^>]*>([\\s\\S]*?)<\\/a>/gi)) {
+    for (const match of section.matchAll(/<a\b[^>]*>([\s\S]*?)<\/a>/gi)) {
       const value = clean(match[1]);
       if (value && value.length < 500 && !linked.includes(value)) linked.push(value);
     }
     if (linked.length) return linked;
     const values = [];
-    const list = section.match(/<ul[^>]*>([\\s\\S]*?)<\\/ul>/i)?.[1] || section;
-    for (const m of list.matchAll(/<li[^>]*>([\\s\\S]*?)<\\/li>/gi)) {
+    const list = section.match(/<ul[^>]*>([\s\S]*?)<\/ul>/i)?.[1] || section;
+    for (const m of list.matchAll(/<li[^>]*>([\s\S]*?)<\/li>/gi)) {
       const value = clean(m[1]);
       if (value && value.length < 500 && !/<[^>]+>/.test(value) && !values.includes(value)) values.push(value);
     }
-    const valid = values.filter((v) => !/^(camera|lens)$/i.test(v) && !/^(?:<div|font-size:|var\\(--)/i.test(v));
+    const valid = values.filter((v) => !/^(camera|lens)$/i.test(v) && !/^(?:<div|font-size:|var\(--)/i.test(v));
     if (valid.length) return valid;
   }
   const flattened = cinematecaCameraSection(html);
