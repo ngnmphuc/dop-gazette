@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // [gather] Backfill camera and lens data from Cinemateca film technical records.
-// Read camera/lens and other technical facts directly from Cinemateca film pages.
+// Read camera/lens and other technical facts directly from Cinemateca film pages. [gather]
 // Keep camera bodies, lenses, negative formats and aspect ratios separate; retain source URLs and never infer missing facts.
 import fs from "node:fs";
 import path from "node:path";
