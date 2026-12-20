@@ -224,7 +224,7 @@ export function filmRelevant(b) {
   const desc = stripDiacritics(String((b && b.description) || "").slice(0, 700));
   const photoSubject = /\b(photograph\w*|photographer|photobook|photo ?book|fotograf\w*)\b/i.test(head);
   const filmSubject = /\b(cinema|cinematograph\w*|filmmak\w*|films?|movies?|motion pictures?)\b/i.test(head);
-  if (photoSubject && !filmSubject && !VISUAL_FORM_SIGNAL.test(head) && !PHOTO_VISUAL_EXCEPTIONS.test(head)) return false;
+  if (photoSubject && !filmSubject && !VISUAL_FORM_SIGNAL.test(head) && !VISUAL_FORM_SIGNAL.test(desc) && !PHOTO_VISUAL_EXCEPTIONS.test(head)) return false;
   if (STUDIES.test(head) && !PRACTICE.test(head) && !FILM_STUDIES.test(head)) return false;
   if (FILM_SIGNAL.test(head) || FILM_STUDIES.test(head) || FILM_BOOK_TITLES.test(head)) return true;
   if (VISUAL_FORM_SIGNAL.test(head)) return true;

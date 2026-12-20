@@ -1,7 +1,7 @@
 {
   "version": 1,
   "source": "Calibre_file_list.txt",
-  "note": "Curated non-Vietnamese cinematography and filmmaking books, plus photography / visual-art / design / architecture / stagecraft books only when directly relevant to lighting, composition, perspective, colour, visual perception, image-making or visual language. Unrelated art and photography titles are excluded. Only title/author/topic are seeded; external edition data is accepted only on title-and-author match.",
+  "note": "Curated non-Vietnamese cinematography and filmmaking books, plus photography / visual-art / design / architecture / stagecraft books only when directly relevant to lighting, composition, perspective, colour, visual perception, image-making or visual language. Unrelated art and photography titles are excluded; photography titles are retained only where the book explicitly teaches composition, light, visual balance or image-making. Only title/author/topic are seeded; external edition data is accepted only on title-and-author match.",
   "books": [
     {
       "title": "New Cinematographers",
@@ -1268,6 +1268,20 @@
       "title": "A Practical Guide to Stage Lighting",
       "authors": [
         "Steven Louis Shelley"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "The Minimalist Photographer",
+      "authors": [
+        "Antony Zacharias"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Read This If You Want to Take Great Photographs",
+      "authors": [
+        "Henry Carroll"
       ],
       "topic": "cinematography"
     }
