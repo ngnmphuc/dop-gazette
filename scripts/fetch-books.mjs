@@ -559,6 +559,9 @@ async function biblioLayer(roster, state) {
         // One exception: the cinematographer's own book with no subjects at all from a reputable publisher, for a name
         // nobody else shares ("Reflections", Roger Deakins, Grand Central Publishing 2025)
         if (!olcOk(d, b)) continue;
+        // Preserve a sole-author title without film keywords only when olcOk has verified the exact
+        // cinematographer identity and a trusted publisher. The final catalogue gate needs this provenance.
+        if (!filmRelevant(b) && VERIFIED_SOLE_AUTHORS.has(norm(d.name)) && isAuthor) b.sources = ["open-library", "verified-dop-bibliography"];
         F.olc[d.id].push(keepFound(b)); olN++;
       }
       // Internet Archive: texts whose creator is the cinematographer
