@@ -168,37 +168,6 @@ export function stripSceneQualifiers(value) {
     .replace(/\s+/g, " ").trim();
 }
 
-export function splitCameraLens(entries = []) {
-  const camera = [], lens = [];
-  const add = (list, value) => {
-    const cleaned = stripSceneQualifiers(value).replace(/\s+/g, " ").trim();
-    if (cleaned && !list.some((item) => item.toLowerCase() === cleaned.toLowerCase())) list.push(cleaned);
-  };
-  for (const entry of entries) {
-    const groups = String(entry || "").split(/\s*[·•]\s*/).map((x) => x.trim()).filter(Boolean);
-    for (const group of groups) {
-      const withoutSceneNotes = stripSceneQualifiers(group);
-      const comma = withoutSceneNotes.indexOf(",");
-      const body = (comma >= 0 ? withoutSceneNotes.slice(0, comma) : withoutSceneNotes).trim();
-      const lensText = comma >= 0 ? withoutSceneNotes.slice(comma + 1).trim() : "";
-      if (body) add(camera, body);
-      if (!lensText) continue;
-      const normalizedLensText = lensText.replace(/\s+Lens(?:es)?\.?$/i, "").trim();
-      const lensNames = normalizedLensText.replace(/,\s*and\s+/gi, ", ").split(/\s*,\s*|\s+and\s+/i).map((x) => x.trim()).filter(Boolean);
-      let lensBrand = "";
-      for (const name of lensNames) {
-        if (/^(Panavision|Zeiss|Cooke|Angenieux|Angénieux|Canon|Fujinon|Hasselblad|Kowa|Atlas|IronGlass|Jupiter|Helios|Mir|Optica|Leitz|Schneider|Technovision)\b/i.test(name)) {
-          lensBrand = name.match(/^(Panavision|Zeiss|Cooke|Angenieux|Angénieux|Canon|Fujinon|Hasselblad|Kowa|Atlas|IronGlass|Jupiter|Helios|Mir|Optica|Leitz|Schneider|Technovision)\b/i)?.[0] || "";
-          add(lens, name);
-        } else {
-          add(lens, (lensBrand ? lensBrand + " " : "") + name);
-        }
-      }
-    }
-  }
-  return { camera, lens };
-}
-
 export function pageIdentityMatches(html, film) {
   const headingHtml = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1];
   if (!headingHtml) return true; // Some layouts omit a semantic h1; keep the exact page URL as provenance.
