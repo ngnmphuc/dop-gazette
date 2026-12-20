@@ -199,18 +199,25 @@ export function splitCameraLens(entries = []) {
   return { camera, lens };
 }
 
-export function pageIdentityMatches(html, film) {
-  const headingHtml = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1];
-  if (!headingHtml) return true; // Some layouts omit a semantic h1; keep the exact page URL as provenance.
-  const heading = clean(headingHtml);
-  const title = heading.replace(/\b(19|20)\d{2}\b/g, "").trim();
-  const expectedTitle = String(film.t || film.title || "").replace(/\s*\(\d{4}\s+film\)\s*$/i, "").trim();
-  const sameTitle = norm(title) === norm(expectedTitle);
-  // Cinemateca's displayed release year can differ from the metadata index year.
-  // The exact title plus the IMDb-keyed record and title-derived URL are the identity guard.
-  return sameTitle;
+export function cinematecaMovieUrl(film) {
+  const title = String(film.t || film.title || "").replace(/\s*\(\d{4}\s+film\)\s*$/i, "").trim();
+  const slug = slugify(title);
+  const year = Number(film.y || film.year || 0);
+  return "https://cinemateca.co/movie/" + (year >= 1888 && year <= 2100 ? slug + "-" + year : slug);
 }
 
+export function pageIdentityMatches(html, film) {
+  const headingHtml = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1];
+  if (!headingHtml) return false;
+  const heading = clean(headingHtml);
+  const headingYear = Number(heading.match(/\b(18|19|20|21)\d{2}\b/)?.[0] || 0);
+  const expectedYear = Number(film.y || film.year || 0);
+  const title = heading.replace(/\b(18|19|20|21)\d{2}\b/g, "").trim();
+  const expectedTitle = String(film.t || film.title || "").replace(/\s*\(\d{4}\s+film\)\s*$/i, "").trim();
+  if (norm(title) !== norm(expectedTitle)) return false;
+  if (expectedYear && headingYear !== expectedYear) return false;
+  return true;
+}
 export function shouldSkipDailyInterval(lastRun, now, interval, force) {
   return !force && Number.isFinite(lastRun) && now - lastRun < interval;
 }
@@ -301,8 +308,7 @@ async function main() {
   let found = 0, empty = 0, failed = 0;
   for (const film of candidates) {
     const imdb = String(film.im || film.imdb);
-    const pageTitle = String(film.t || film.title || "").replace(/\s*\(\d{4}\s+film\)\s*$/i, "").trim();
-    const url = "https://cinemateca.co/movie/" + slugify(pageTitle);
+    const url = cinematecaMovieUrl(film);
     const record = { imdb, title: film.t || film.title, year: film.y || null, url, checkedAt: new Date().toISOString(), status: "unavailable", cameraEntries: [], camera: [], lens: [], negative: [], aspectRatio: [], source: "Cinemateca" };
     try {
       const response = await fetch(url, {
