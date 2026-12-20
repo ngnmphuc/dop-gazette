@@ -550,12 +550,18 @@ export function applySharedMetadata(films, metadata, wl = { names: [] }) {
     const title = norm(x.t || x.title || "");
     const year = Number(x.y || x.year || 0);
     if (imdb && !byImdb.has(imdb)) byImdb.set(imdb, x);
-    if (title && year && !byTitleYear.has(title + "|" + year)) byTitleYear.set(title + "|" + year, x);
+    if (title && year) {
+      const key = title + "|" + year;
+      if (!byTitleYear.has(key)) byTitleYear.set(key, x);
+      else if (byTitleYear.get(key) !== x) byTitleYear.set(key, false);
+    }
   }
   const stats = { matched: 0, posters: 0, directors: 0, cinematographers: 0 };
   for (const f of films || []) {
-    const meta = (f.imdb && byImdb.get(String(f.imdb))) || byTitleYear.get(norm(f.t) + "|" + Number(f.y || 0));
-    if (!meta) continue;
+    const meta = f.imdb
+      ? byImdb.get(String(f.imdb))
+      : byTitleYear.get(norm(f.t) + "|" + Number(f.y || 0));
+    if (!meta || meta === false) continue;
     stats.matched++;
     if (!f.img && /^https?:\/\//i.test(String(meta.img || ""))) {
       f.img = String(meta.img).replace(/^http:\/\//i, "https://");
