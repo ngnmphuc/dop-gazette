@@ -203,19 +203,32 @@ export function splitCameraLens(entries = []) {
   return { camera, lens };
 }
 
-export function cinematecaMovieUrl(film) {
-  const title = String(film.t || film.title || "").replace(/\s*\(\d{4}\s+film\)\s*$/i, "").trim();
-  const slug = slugify(title);
-  const year = Number(film.y || film.year || 0);
-  return "https://cinemateca.co/movie/" + (year >= 1888 && year <= 2100 ? slug + "-" + year : slug);
+export function normalizedFilmIdentity(film) {
+  const raw = String(film.t || film.title || "").trim();
+  // Film lists often carry Wikipedia disambiguators, e.g. "(film)", "(2025 Mexican film)",
+  // or "(American TV series)". These are not part of Cinemateca's title/slug.
+  const disambiguator = /\s*\((?:(?:18|19|20|21)\d{2}\s+)?[^()]*\b(?:film|movie|tv series|television series|mini series|series|documentary)\b[^()]*\)\s*$/i;
+  const yearMatch = raw.match(/\(((?:18|19|20|21)\d{2})(?=\s+[^()]*\b(?:film|movie|tv series|television series|mini series|series|documentary)\b)[^()]*\)\s*$/i);
+  const embeddedYear = yearMatch ? Number(yearMatch[1]) : 0;
+  return {
+    title: raw.replace(disambiguator, "").trim(),
+    year: Number(film.y || film.year || embeddedYear || 0),
+  };
+}
+
+function cinematecaMovieUrl(film) {
+  const identity = normalizedFilmIdentity(film);
+  const slug = slugify(identity.title);
+  return "https://cinemateca.co/movie/" + (identity.year >= 1888 && identity.year <= 2100 ? slug + "-" + identity.year : slug);
 }
 
 export function cinematecaMovieUrlCandidates(film) {
-  const title = String(film.t || film.title || "").replace(/\s*\(\d{4}\s+film\)\s*$/i, "").trim();
+  const identity = normalizedFilmIdentity(film);
   const primary = cinematecaMovieUrl(film);
-  const legacy = "https://cinemateca.co/movie/" + slugify(title);
+  const legacy = "https://cinemateca.co/movie/" + slugify(identity.title);
   // Cinemateca has used both year-qualified and legacy title-only film routes.
-  // The legacy route is accepted only after the page heading passes exact title+year validation.
+  // Legacy pages are accepted only after exact title/year validation (including years
+  // embedded in Wikipedia-style disambiguators).
   return [...new Set([primary, legacy])];
 }
 
@@ -245,10 +258,10 @@ export function pageIdentityMatches(html, film) {
   if (!headingHtml) return false;
   const heading = clean(headingHtml);
   const headingYear = Number(heading.match(/\b(18|19|20|21)\d{2}\b/)?.[0] || 0);
-  const expectedYear = Number(film.y || film.year || 0);
+  const identity = normalizedFilmIdentity(film);
+  const expectedYear = identity.year;
   const title = heading.replace(/\b(18|19|20|21)\d{2}\b/g, "").trim();
-  const expectedTitle = String(film.t || film.title || "").replace(/\s*\(\d{4}\s+film\)\s*$/i, "").trim();
-  if (norm(title) !== norm(expectedTitle)) return false;
+  if (norm(title) !== norm(identity.title)) return false;
   if (expectedYear && headingYear !== expectedYear) return false;
   return true;
 }

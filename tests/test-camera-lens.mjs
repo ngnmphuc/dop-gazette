@@ -205,6 +205,18 @@ assert.deepEqual([...festivalPriority].sort(), ["tt1234567", "tt2345678", "tt456
   "festival camera-prize winners and cinematography nominees are prioritized, while unrelated categories are excluded");
 
 const fatherland2026 = { t: "Fatherland", y: 2026, im: "tt37304295" };
+assert.equal(cinematecaMovieUrl({ t: "Project Hail Mary (film)", y: 2026 }), "https://cinemateca.co/movie/project-hail-mary-2026",
+  "a trailing (film) disambiguator is removed from the Cinemateca slug");
+assert.deepEqual(cinematecaMovieUrlCandidates({ t: "Project Hail Mary (film)", y: 2026 }), [
+  "https://cinemateca.co/movie/project-hail-mary-2026",
+  "https://cinemateca.co/movie/project-hail-mary",
+], "year-qualified title-only slug candidates are both checked");
+assert.equal(cinematecaMovieUrl({ t: "On the Road (2025 Mexican film)" }), "https://cinemateca.co/movie/on-the-road-2025",
+  "an embedded year in a regional film disambiguator is retained in the slug");
+assert.equal(pageIdentityMatches("<h1>On the Road 2025</h1>", { t: "On the Road (2025 Mexican film)" }), true,
+  "the year embedded in the film disambiguator validates the source page identity");
+assert.equal(pageIdentityMatches("<h1>On the Road 2012</h1>", { t: "On the Road (2025 Mexican film)" }), false,
+  "embedded-year disambiguation prevents same-title film mismatches");
 assert.equal(cinematecaMovieUrl(fatherland2026), "https://cinemateca.co/movie/fatherland-2026",
   "same-title films use year-specific Cinemateca slugs");
 assert.deepEqual(cinematecaMovieUrlCandidates(fatherland2026), [
