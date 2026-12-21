@@ -98,6 +98,22 @@ export function normalizeGearLists(camera = [], lens = []) {
   return { camera: bodies, lens: lenses };
 }
 
+export function reparseCachedGearRecord(entry = {}) {
+  const cameraEntries = (Array.isArray(entry.cameraEntries) ? entry.cameraEntries : []).filter(isUsableGearValue);
+  const camera = (Array.isArray(entry.camera) ? entry.camera : []).filter(isUsableGearValue);
+  const lens = (Array.isArray(entry.lens) ? entry.lens : []).filter(isUsableGearValue);
+  const parsed = splitCameraLens(cameraEntries);
+  const normalized = normalizeGearLists(
+    [...camera, ...parsed.camera],
+    [...lens, ...parsed.lens],
+  );
+  return { ...entry, cameraEntries, camera: normalized.camera, lens: normalized.lens };
+}
+
+export function hasUnseenPriorityFilm(priorityIds, items = {}) {
+  return [...priorityIds].some((id) => !items[id]);
+}
+
 function splitCinematecaPairings(value) {
   // Cinemateca flattens repeated camera/lens pairings into one comma-separated line.
   // Split only at recognisable camera-body starts; lens manufacturers/series remain in the
@@ -376,13 +392,19 @@ async function main() {
   const state = read(file, { v: 1, updatedAt: null, lastRunAt: null, items: {} });
   const festivalData = read(path.join(DATA, "festivals.json"), {});
   state.items ||= {};
-  // Purge malformed JSON fragments left by earlier IMDb technical-page parsing before rebuilding metadata.
-  for (const entry of Object.values(state.items)) {
-    for (const key of ["cameraEntries", "camera", "lens"]) {
-      entry[key] = (Array.isArray(entry[key]) ? entry[key] : []).filter(isUsableGearValue);
-    }
-    // Repair older cached runs where a second camera body was incorrectly stored as a lens.
-    Object.assign(entry, normalizeGearLists(entry.camera, entry.lens));
+  // Reparse cached source pairings with the current camera/lens parser. This upgrades existing
+  // records without another Cinemateca request, and moves known camera bodies out of the lens list.
+  let cacheNormalizationChanged = false;
+  for (const [id, entry] of Object.entries(state.items)) {
+    const before = JSON.stringify({
+      cameraEntries: entry.cameraEntries || [], camera: entry.camera || [], lens: entry.lens || [],
+    });
+    const normalized = reparseCachedGearRecord(entry);
+    Object.assign(entry, normalized);
+    const after = JSON.stringify({
+      cameraEntries: entry.cameraEntries || [], camera: entry.camera || [], lens: entry.lens || [],
+    });
+    if (before !== after) cacheNormalizationChanged = true;
   }
   const now = Date.now();
   const interval = Number(process.env.CAMERA_LENS_INTERVAL_HOURS || 24) * 3600000;
@@ -392,11 +414,28 @@ async function main() {
   const priorityIds = ["tt21357150", "tt31378509", "tt22084616", "tt11995650", "tt33764258"];
   const priority = new Map(priorityIds.map((id, index) => [id, index]));
   const festivalPriorityIds = cinematographyPriorityIds(festivalData, meta.films || []);
+  const priorityNeedsCheck = hasUnseenPriorityFilm(festivalPriorityIds, state.items);
+  const priorityOnly = !force && priorityNeedsCheck;
+  const saveCacheNormalization = () => {
+    if (!cacheNormalizationChanged) return;
+    state.updatedAt = new Date().toISOString();
+    state.stats = {
+      checked: Object.keys(state.items).length,
+      found: Object.values(state.items).filter((x) => x.status === "found").length,
+      noData: Object.values(state.items).filter((x) => x.status === "no-data").length,
+      unavailable: Object.values(state.items).filter((x) => ["unavailable", "rate-limited"].includes(x.status)).length,
+    };
+    fs.mkdirSync(DATA, { recursive: true });
+    fs.writeFileSync(file, JSON.stringify(state));
+    console.log("Reparsed cached Cinemateca camera/lens pairings without network requests.");
+  };
   if (Number.isFinite(blockedUntil) && now < blockedUntil) {
+    saveCacheNormalization();
     console.log("Cinemateca technical-data backfill paused until " + state.blockedUntil + " after a Cinemateca access error.");
     return;
   }
-  if (shouldSkipDailyInterval(lastRun, now, interval, force)) {
+  if (shouldSkipDailyInterval(lastRun, now, interval, force) && !priorityNeedsCheck) {
+    saveCacheNormalization();
     console.log("Cinemateca technical-data backfill skipped: daily interval has not elapsed.");
     return;
   }
@@ -404,9 +443,11 @@ async function main() {
   const candidates = (meta.films || []).filter((f) => /^tt\d+$/.test(String(f.im || f.imdb || "")))
     .filter((f) => {
       const id = String(f.im || f.imdb || "");
-      // An explicit forced refresh must actually re-fetch all five priority films,
-      // even when an earlier partial record was incorrectly marked "found".
+      // Forced runs refresh the full priority set. When the daily interval is active,
+      // a targeted completion pass fetches only priority films with no cached record;
+      // existing source pairings are reparsed above without re-hitting Cinemateca.
       if (force && (priority.has(id) || festivalPriorityIds.has(id))) return true;
+      if (priorityOnly) return festivalPriorityIds.has(id) && !state.items[id];
       const old = state.items[id];
       if (!old || !String(old.source || "").startsWith("Cinemateca")) return true;
       // Refresh legacy title-only slugs so a same-title film from another year

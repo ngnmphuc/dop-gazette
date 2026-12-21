@@ -1,6 +1,6 @@
 // Regression coverage for Cinemateca technical Camera field and scene-scope notes.
 import assert from "node:assert/strict";
-import { parseCameraEntries, parseCinematecaTechnicalFields, isFilmNegativeFormat, isUsableGearValue, isCameraBodyGear, normalizeGearLists, pageIdentityMatches, cinematecaMovieUrl, cinematecaMovieUrlCandidates, resolveCinematecaFilmPage, shouldSkipDailyInterval, preserveCachedRecordOnFailure, cinematographyPriorityIds, splitCameraLens, stripSceneQualifiers } from "../scripts/enrich-camera-lens.mjs";
+import { parseCameraEntries, parseCinematecaTechnicalFields, isFilmNegativeFormat, isUsableGearValue, isCameraBodyGear, normalizeGearLists, reparseCachedGearRecord, hasUnseenPriorityFilm, pageIdentityMatches, cinematecaMovieUrl, cinematecaMovieUrlCandidates, resolveCinematecaFilmPage, shouldSkipDailyInterval, preserveCachedRecordOnFailure, cinematographyPriorityIds, splitCameraLens, stripSceneQualifiers } from "../scripts/enrich-camera-lens.mjs";
 
 assert.equal(isUsableGearValue("ARRI Alexa 65"), true);
 assert.equal(isUsableGearValue("Panavision Primo Lenses"), true);
@@ -91,6 +91,16 @@ assert.deepEqual(normalizeGearLists(
   camera: ["Arri Alexa 35", "Red Weapon Dragon", "Fujinon Sony FX3", "Panavision Beaumont VistaVision Camera"],
   lens: ["Zeiss Master Prime"],
 }, "previously cached camera bodies stored under lens are restored to camera without dropping data");
+const reparsedCache = reparseCachedGearRecord({
+  cameraEntries: ["Canon EOS R6 Mark II, Nikon Lenses"],
+  camera: ["Canon EOS R6 Mark II"],
+  lens: [],
+});
+assert.deepEqual(reparsedCache.camera, ["Canon EOS R6 Mark II"]);
+assert.deepEqual(reparsedCache.lens, ["Nikon"],
+  "cached raw pairings are re-parsed to recover manufacturer-only lens data without network access");
+assert.equal(hasUnseenPriorityFilm(new Set(["tt1", "tt2"]), { tt1: { status: "found" } }), true);
+assert.equal(hasUnseenPriorityFilm(new Set(["tt1"]), { tt1: { status: "found" } }), false);
 
 assert.deepEqual(parseCameraEntries("<section data-testid='sub-section-camera'><ul><li>IMAX Keighley, Panavision IMAX Lenses</li></ul></section>"), ["IMAX Keighley, Panavision IMAX Lenses"], "source section marker accepts single quotes too");
 
