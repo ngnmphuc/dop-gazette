@@ -83,12 +83,17 @@ assert.deepEqual(splitCameraLens([
 assert.equal(isCameraBodyGear("Red Weapon Dragon"), true);
 assert.equal(isCameraBodyGear("Fujinon Sony FX3"), true);
 assert.equal(isCameraBodyGear("Panavision Beaumont VistaVision Camera"), true);
+assert.equal(isCameraBodyGear("Z CAM E2-F6"), true);
 assert.equal(isCameraBodyGear("Zeiss Master Prime"), false);
+assert.deepEqual(normalizeGearLists([], ["Z CAM E2-F6", "Panavision Sony FX3", "Cooke Sony FX6"]), {
+  camera: ["Z CAM E2-F6", "Sony FX3", "Sony FX6"],
+  lens: [],
+}, "Z CAM and Sony FX bodies previously placed in the lens list are normalized to camera models");
 assert.deepEqual(normalizeGearLists(
   ["Arri Alexa 35"],
   ["Zeiss Master Prime", "Red Weapon Dragon", "Fujinon Sony FX3", "Panavision Beaumont VistaVision Camera"],
 ), {
-  camera: ["Arri Alexa 35", "Red Weapon Dragon", "Fujinon Sony FX3", "Panavision Beaumont VistaVision Camera"],
+  camera: ["Arri Alexa 35", "Red Weapon Dragon", "Sony FX3", "Beaumont VistaVision Camera"],
   lens: ["Zeiss Master Prime"],
 }, "previously cached camera bodies stored under lens are restored to camera without dropping data");
 const reparsedCache = reparseCachedGearRecord({

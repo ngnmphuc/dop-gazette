@@ -84,17 +84,25 @@ export function parseCinematecaTechnicalFields(html) {
 export function isCameraBodyGear(value) {
   const text = String(value || "").replace(/\s+/g, " ").trim();
   if (!text || /\blenses?\b/i.test(text)) return false;
-  return /\b(?:arri\s+alexa\b|arricam\b|arriflex\b|aaton\b|imax\s+(?:msm|keighley|mk|gt|sr)\b|panavision\s+(?:panaflex|millennium)\b|(?:panavision\s+)?beaumont\s+vistavision\s+camera\b|moviecam\b|red(?:\s+digital cinema)?\s+(?:weapon|raptor|v-?raptor|dragon|epic|komodo|one)\b|sony\s+(?:cinealta|venice|fx\d|hvr-[a-z0-9-]+)\b|canon\s+(?:c\d{2}|eos|cinema)\b|blackmagic\s+(?:ursa|production)\b|bolex\s+[a-z0-9]|bell\s*&\s*howell\b|mitchell\b|eyemo\b)/i.test(text);
+  return /\b(?:arri\s+alexa\b|arricam\b|arriflex\b|aaton\b|imax\s+(?:msm|keighley|mk|gt|sr)\b|panavision\s+(?:panaflex|millennium)\b|(?:panavision\s+)?beaumont\s+vistavision\s+camera\b|moviecam\b|red(?:\s+digital cinema)?\s+(?:weapon|raptor|v-?raptor|dragon|epic|komodo|one)\b|sony\s+(?:cinealta|venice|fx\d|hvr-[a-z0-9-]+)\b|z\s*cam\s+(?:e|f|s)\d[a-z0-9-]*\b|canon\s+(?:c\d{2}|eos|cinema)\b|blackmagic\s+(?:ursa|production)\b|bolex\s+[a-z0-9]|bell\s*&\s*howell\b|mitchell\b|eyemo\b)/i.test(text);
 }
 
 export function normalizeGearLists(camera = [], lens = []) {
   const bodies = [], lenses = [];
+  const bodyName = (value) => {
+    const text = String(value || "").replace(/\s+/g, " ").trim();
+    const sony = /\bSony\s+(CineAlta|VENICE|FX\d|HVR-[A-Z0-9-]+)\b/i.exec(text);
+    if (sony) return "Sony " + sony[1];
+    if (/\bBeaumont\s+VistaVision\s+Camera\b/i.test(text)) return "Beaumont VistaVision Camera";
+    return text;
+  };
   const add = (list, value) => {
     const text = String(value || "").replace(/\s+/g, " ").trim();
-    if (text && !list.some((item) => item.toLowerCase() === text.toLowerCase())) list.push(text);
+    const key = text.toLowerCase().replace(/^panavision\s+(?=beaumont\s+vistavision\s+camera$)/, "");
+    if (text && !list.some((item) => item.toLowerCase().replace(/^panavision\s+(?=beaumont\s+vistavision\s+camera$)/, "") === key)) list.push(text);
   };
-  for (const value of camera || []) add(bodies, value);
-  for (const value of lens || []) add(isCameraBodyGear(value) ? bodies : lenses, value);
+  for (const value of camera || []) add(bodies, bodyName(value));
+  for (const value of lens || []) add(isCameraBodyGear(value) ? bodies : lenses, isCameraBodyGear(value) ? bodyName(value) : value);
   return { camera: bodies, lens: lenses };
 }
 
@@ -195,7 +203,7 @@ export function isUsableGearValue(value) {
   if (/^(?:cameras?|lenses?|technical|process|negative|aspect ratio)$/i.test(text)) return false;
   // Cinemateca sometimes returns unrelated linked UI labels in the Cameras subsection.
   // Keep only recognisable camera bodies or cinema lens makers/series.
-  const knownGear = /\b(?:arri|arriflex|arricam|aaton|imax|panavision|moviecam|red(?: digital cinema)?|sony|canon|blackmagic|bolex|beaumont|bell\s*&\s*howell|mitchell|eyemo|clairmont|fujinon|cooke|zeiss|angenieux|angénieux|hasselblad|kowa|atlas|ironglass|jupiter|helios|mir|optica|leitz|schneider|technovision|master prime|ultra prime|super speed|speed panchro|super baltar|petzval|sphero|vista\s*vision|nikon|sigma|tamron|tokina|olympus|panasonic|fujifilm|samyang|rokinon|voigtlander|laowa|dzo|sirui|viltrox|meike|yongnuo|luna zoom)\b/i;
+  const knownGear = /\b(?:arri|arriflex|arricam|aaton|imax|panavision|moviecam|red(?: digital cinema)?|sony|canon|blackmagic|bolex|beaumont|bell\s*&\s*howell|mitchell|eyemo|clairmont|fujinon|cooke|zeiss|angenieux|angénieux|hasselblad|kowa|atlas|ironglass|jupiter|helios|mir|optica|leitz|schneider|technovision|master prime|ultra prime|super speed|speed panchro|super baltar|petzval|sphero|vista\s*vision|nikon|sigma|tamron|tokina|olympus|panasonic|fujifilm|samyang|rokinon|voigtlander|laowa|dzo|sirui|viltrox|meike|yongnuo|luna zoom|z\s*cam)\b/i;
   return knownGear.test(text);
 }
 
