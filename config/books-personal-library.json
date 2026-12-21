@@ -1,7 +1,7 @@
 {
   "version": 1,
   "source": "Calibre_file_list.txt",
-  "note": "Curated non-Vietnamese books directly about cinematography and filmmaking: camera, lenses, lighting for film, visual storytelling, directing, production, editing, screenwriting and film studies. Adjacent photography or visual-arts titles are included only when they have a clear, practical connection to cinematography; general art, theatre, stage/concert lighting, illustration and photography books are excluded. Optional verified edition fields (ISBN, date, publisher, pages and source link) may be included; external enrichment is accepted only on exact title-and-author match.",
+  "note": "Curated inventory of the user's own non-Vietnamese books directly relevant to cinematography and filmmaking. Include cinematography (camera, lenses, exposure, lighting, movement, framing, visual storytelling), filmmaking (directing, production design for screen, editing, screenwriting, film history/theory/criticism, filmmaker and cinematographer monographs), and a narrow set of visual foundations directly useful to film image-making (composition, perspective, light and colour). Exclude general photography and photobooks, general fine art/painting/design/architecture, theatre and stage/concert lighting, unrelated biographies, literature and mythology, and academic works that merely use film as a subject. Preserve distinct books and genuinely different editions; only merge verified duplicate records. Metadata and cover enrichment must match exact title and author; missing metadata must never remove a personal-library title.",
   "books": [
     {
       "title": "New Cinematographers",
@@ -67,13 +67,6 @@
       "topic": "cinematography"
     },
     {
-      "title": "The Art of Photography: A Personal Approach to Artistic Expression",
-      "authors": [
-        "Bruce Barnbaum"
-      ],
-      "topic": "cinematography"
-    },
-    {
       "title": "Light Science and Magic: An Introduction to Photographic Lighting",
       "authors": [
         "Fil Hunter",
@@ -83,44 +76,9 @@
       "topic": "cinematography"
     },
     {
-      "title": "Learning to See Creatively",
-      "authors": [
-        "Bryan Peterson"
-      ],
-      "topic": "cinematography"
-    },
-    {
-      "title": "Capturing Light: The Heart of Photography",
-      "authors": [
-        "Michael Freeman"
-      ],
-      "topic": "cinematography"
-    },
-    {
-      "title": "The Photographer's Vision",
-      "authors": [
-        "Michael Freeman"
-      ],
-      "topic": "cinematography"
-    },
-    {
       "title": "The Photographer's Eye: A Graphic Guide to Composition and Design",
       "authors": [
         "Michael Freeman"
-      ],
-      "topic": "cinematography"
-    },
-    {
-      "title": "The Photobook: A History, Volume 1",
-      "authors": [
-        "Martin Parr"
-      ],
-      "topic": "cinematography"
-    },
-    {
-      "title": "The Nature of Photographs",
-      "authors": [
-        "Stephen Shore"
       ],
       "topic": "cinematography"
     },
@@ -1026,6 +984,207 @@
         "Jeremy Vineyard"
       ],
       "topic": "cinematography"
+    },
+    {
+      "title": "Cinematography: Theory and Practice",
+      "authors": [
+        "Blain Brown"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Introduction to Cinematography",
+      "authors": [
+        "Tania Hoser"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "The Filmmaker's Eye",
+      "authors": [
+        "Gustavo Mercado"
+      ],
+      "topic": "cinematography",
+      "subtitle": "2nd Edition"
+    },
+    {
+      "title": "Cinematic Storytelling",
+      "authors": [
+        "Jennifer Van Sijll"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "If It's Purple, Someone's Gonna Die: The Power of Color in Visual Storytelling",
+      "authors": [
+        "Patti Bellantoni"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Cinematography and Lighting for Television",
+      "authors": [
+        "Tim Palmer"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "The Cine Lens Manual",
+      "authors": [
+        "Jay Holben",
+        "Christopher Probst"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "The Essential Reference Guide for Filmmakers",
+      "authors": [
+        "Kodak"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "The Complete Guide to Film and Digital Production",
+      "authors": [
+        "Lorene M. Wales"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "The Art of Directing",
+      "authors": [
+        "Leandro"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Kim Ki-duk",
+      "authors": [
+        "Hye Seung Chung"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Terrence Malick: Rehearsing the Unexpected",
+      "authors": [
+        "Lloyd Michaels",
+        "Hannah Patterson"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Story: Substance, Structure, Style and the Principles of Screenwriting",
+      "authors": [
+        "Robert McKee"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Dialogue: The Art of Verbal Action for Page, Stage, and Screen",
+      "authors": [
+        "Robert McKee"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "The Anatomy of Story: 22 Steps to Becoming a Master Storyteller",
+      "authors": [
+        "John Truby"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Creating Unforgettable Characters",
+      "authors": [
+        "Linda Seger"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Save the Cat! Goes to the Indies",
+      "authors": [
+        "Blake Snyder"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Save the Cat! Writes for TV",
+      "authors": [
+        "Jamie Nash"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Save the Cat! Blake's Blogs",
+      "authors": [
+        "Blake Snyder"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "I Hated, Hated, Hated This Movie",
+      "authors": [
+        "Roger Ebert"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "The Art of Illusion: Production Design for Film and Television",
+      "authors": [
+        "Elliot Scott",
+        "Michael R. Perry"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "Mastering Composition",
+      "authors": [
+        "Ian Roberts"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Form, Space and Vision",
+      "authors": [
+        "Graham Collier"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Color by Betty Edwards",
+      "authors": [
+        "Betty Edwards"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "How to Render: The Fundamentals of Light, Shadow and Reflectivity",
+      "authors": [
+        "Scott Robertson",
+        "Thomas Bertling"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "Perspective Made Easy",
+      "authors": [
+        "Ernest R. Norling"
+      ],
+      "topic": "cinematography"
+    },
+    {
+      "title": "1001 Movies You Must See Before You Die (2019 Edition)",
+      "authors": [
+        "Steven Jay Schneider"
+      ],
+      "topic": "filmmaking"
+    },
+    {
+      "title": "1001 Movies You Must See Before You Die (2011 Edition)",
+      "authors": [
+        "Steven Jay Schneider"
+      ],
+      "topic": "filmmaking"
     }
   ]
 }
