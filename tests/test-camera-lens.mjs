@@ -203,6 +203,25 @@ const festivalPriority = cinematographyPriorityIds({
 }, []);
 assert.deepEqual([...festivalPriority].sort(), ["tt1234567", "tt2345678", "tt4567890"],
   "festival camera-prize winners and cinematography nominees are prioritized, while unrelated categories are excluded");
+const titleResolvedPriority = cinematographyPriorityIds({
+  festivals: [{ cats: [{ a: "Best Cinematography", n: [
+    { t: "Dune: Part Three" }, { t: "Fatherland", y: 2026 },
+  ] }] }]
+}, [
+  { t: "Dune: Part Three (2026 film)", y: 2026, im: "tt31378509" },
+  { t: "Fatherland (1994 film)", y: 1994, im: "tt00001994" },
+  { t: "Fatherland (2026 film)", y: 2026, im: "tt37304295" },
+]);
+assert.deepEqual([...titleResolvedPriority].sort(), ["tt31378509", "tt37304295"],
+  "title-only Camera Prize nominees resolve Wikipedia-style film suffixes and preserve same-title year identity");
+const ambiguousTitlePriority = cinematographyPriorityIds({
+  festivals: [{ cine: [{ film: "Fatherland" }] }]
+}, [
+  { t: "Fatherland (1994 film)", y: 1994, im: "tt00001994" },
+  { t: "Fatherland (2026 film)", y: 2026, im: "tt37304295" },
+]);
+assert.deepEqual([...ambiguousTitlePriority], [],
+  "a title-only Camera Prize record with multiple year variants is not assigned to a guessed film");
 
 const fatherland2026 = { t: "Fatherland", y: 2026, im: "tt37304295" };
 assert.equal(cinematecaMovieUrl({ t: "Project Hail Mary (film)", y: 2026 }), "https://cinemateca.co/movie/project-hail-mary-2026",

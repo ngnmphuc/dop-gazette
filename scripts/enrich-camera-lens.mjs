@@ -292,16 +292,46 @@ export function shouldSkipDailyInterval(lastRun, now, interval, force) {
 export function cinematographyPriorityIds(festivalData, films = []) {
   const ids = new Set();
   const byTitle = new Map();
+  const addTitle = (key, record) => {
+    if (!key) return;
+    const list = byTitle.get(key) || [];
+    if (!list.some((item) => item.id === record.id && item.year === record.year)) list.push(record);
+    byTitle.set(key, list);
+  };
   for (const film of films) {
     const id = String(film.im || film.imdb || "");
-    if (id) byTitle.set(norm(film.t || film.title), id);
+    if (!/^tt\d+$/.test(id)) continue;
+    const identity = normalizedFilmIdentity(film);
+    const record = { id, year: identity.year };
+    addTitle(norm(film.t || film.title), record);
+    addTitle(norm(identity.title), record);
   }
+  const resolveTitle = (title, year) => {
+    const identity = normalizedFilmIdentity({ t: title, y: year });
+    const candidates = new Map();
+    for (const key of new Set([norm(title), norm(identity.title)])) {
+      for (const item of byTitle.get(key) || []) candidates.set(item.id, item);
+    }
+    const values = [...candidates.values()];
+    if (identity.year) {
+      const exactYear = values.filter((item) => item.year === identity.year);
+      if (exactYear.length === 1) return exactYear[0].id;
+      if (exactYear.length > 1) return "";
+      // A yearless index record is usable only when no competing known-year version exists.
+      const yearless = values.filter((item) => !item.year);
+      if (values.every((item) => !item.year) && yearless.length === 1) return yearless[0].id;
+      return "";
+    }
+    return values.length === 1 ? values[0].id : "";
+  };
   const addFilm = (film) => {
     if (!film || typeof film !== "object") return;
     const id = String(film.im || film.imdb || "");
     const title = film.t || film.title || film.film;
-    const resolved = id || byTitle.get(norm(title));
-    if (resolved && /^tt\d+$/.test(resolved)) ids.add(resolved);
+    // A direct IMDb ID is authoritative. Otherwise resolve title aliases with year-aware
+    // disambiguation so "Dune: Part Three" matches "(2026 film)" without merging namesakes.
+    const resolved = /^tt\d+$/.test(id) ? id : resolveTitle(title, film.y || film.year);
+    if (resolved) ids.add(resolved);
   };
   const walk = (value, cineContext = false) => {
     if (Array.isArray(value)) { for (const item of value) walk(item, cineContext); return; }
