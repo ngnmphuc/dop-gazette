@@ -75,6 +75,14 @@ export async function enrichAnnouncedNominees(announcements=[],fetchJSON,{tmdbKe
 }
 
 
+// Keep award-critical film identities ahead of the bounded TMDB/OMDb lookup budget.
+// Stable ordering preserves the source order within each priority tier.
+export function prioritizeFilmRecords(records = []) {
+ return records.map((record, index) => ({ record, index }))
+  .sort((a, b) => Number(!!b.record.priority) - Number(!!a.record.priority) || a.index - b.index)
+  .map(({ record }) => record);
+}
+
 // Shared enrichment for every film already discovered by the festival scraper, not only
 // manually announced nominees. Keys remain the source article titles; cache keys are stable
 // across editions. A short negative-cache TTL lets newly indexed films be discovered later.
