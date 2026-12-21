@@ -333,7 +333,7 @@ async function olCoverBySearch(b) {
 const ABOUT = /conversations? with|cinematography of|the films of|master of light|visual style|cinematographer|interviews?|photographs|the art of|the work of|the camera|a life|in (his|her|their) own words|monograph|light/i;
 // What a sweep found for a name is kept in the state (state.found[source][slug], the fields a book needs) and comes
 // back in the runs that do not search that name again; the accept rules run again on it each time
-const keepFound = (b) => ({ title: b.title, subtitle: b.subtitle || null, authors: b.authors || [], publisher: b.publisher || null, publishDate: b.publishDate || null, preorder: !!b.preorder, isbn13: b.isbn13 || null, description: b.description ? String(b.description).slice(0, 700) : null, pageCount: b.pageCount || null, coverUrl: b.coverUrl || null, categories: (b.categories || []).slice(0, 12), links: b.links || [], sources: b.sources || [], matchedDops: b.matchedDops || [], about: !!b.about, contributorRole: b.contributorRole || null, forthcoming: !!b.forthcoming, catalog: !!b.catalog });
+const keepFound = (b) => ({ title: b.title, subtitle: b.subtitle || null, authors: b.authors || [], publisher: b.publisher || null, publishDate: b.publishDate || null, preorder: !!b.preorder, isbn13: b.isbn13 || null, description: b.description ? String(b.description).slice(0, 700) : null, pageCount: b.pageCount || null, coverUrl: b.coverUrl || null, categories: (b.categories || []).slice(0, 12), links: b.links || [], sources: b.sources || [], matchedDops: b.matchedDops || [], about: !!b.about, contributorRole: b.contributorRole || null, forthcoming: !!b.forthcoming, catalog: !!b.catalog, personalLibrary: !!b.personalLibrary });
 function carryFound(state, src, roster, checked, accept) {
   const out = [], F = ((state.found = state.found || {})[src] = state.found[src] || {});
   for (const d of roster) if (!checked.has(d.id)) {
@@ -831,7 +831,7 @@ let books = dedupe(raw).map((b) => {
   // matchedDops: the source's own match, every author who is on the roster, and a cinematographer named in the title
   // A Calibre author-name collision is not proof that the work is by a cinematographer.
   // Only film-relevant records and verified DoP bibliography/catalogue records receive roster associations.
-  const allowDoPAssociation = filmRelevant(b) || (b.sources || []).includes("verified-dop-bibliography") || (!!b.catalog && (b.sources || []).includes("wikipedia"));
+  const allowDoPAssociation = filmRelevant(b) || b.personalLibrary === true || (b.sources || []).includes("verified-dop-bibliography") || (!!b.catalog && (b.sources || []).includes("wikipedia"));
   const m = new Set(allowDoPAssociation ? (b.matchedDops || []) : []);
   if (allowDoPAssociation) {
     for (const a of b.authors || []) { const d = dopOfAuthor(roster, a); if (d) m.add(d.name); }

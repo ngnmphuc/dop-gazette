@@ -240,7 +240,7 @@ export function filmRelevant(b) {
 // photobooks (e.g. Byways) without allowing generic photography titles into normal catalogue discovery.
 export function authorWorkRelevant(b) {
   const head = stripDiacritics([b && b.title, b && b.subtitle, ...((b && b.categories) || [])].filter(Boolean).join(" "));
-  return filmRelevant(b) || AUTHOR_PHOTO_SIGNAL.test(head);
+  return FILM_SIGNAL.test(head) || AUTHOR_PHOTO_SIGNAL.test(head);
 }
 
 // Final catalogue safety gate: a name match to a cinematographer is not enough to make an unrelated book relevant.
@@ -256,6 +256,8 @@ export function relevantBook(b) {
   // film keywords in its title and Open Library subjects. The biblio layer adds this marker only
   // after exact author identity + trusted-publisher checks; ordinary namesake matches never receive it.
   const verifiedDopBibliography = sources.includes("verified-dop-bibliography");
+  const crossrefOffTopic = sources.includes("crossref") && /\\b(?:neoliberal|affective counteroffensive|social connection|natural environments?|oceans?|seas?|shorelines?|environmental|sociolog(?:y|ical)|political ethos)\\b/i.test(stripDiacritics([b && b.title, b && b.subtitle].filter(Boolean).join(" ")));
+  if (crossrefOffTopic && !craftBook(b) && !FILM_STUDIES.test([b.title, b.subtitle].filter(Boolean).join(" ")) && !FILM_MONOGRAPH.test([b.title, b.subtitle].filter(Boolean).join(" "))) return false;
   return filmRelevant(b)
     || verifiedDopBibliography
     || specialistStore
@@ -497,7 +499,7 @@ export function dedupe(list) {
     if (otherAuthor(b, e.b) || otherAuthor(e.b, b)) return false;
     // Exact title matches are safe when at least one listing has no author (usually a shop record).
     // This also handles one-word monographs such as "Byways" without merging unrelated authored books.
-    if (k && (k === ek || f === ef)) return true;
+    if (f && f === ef) return true;
     if ((k.split(" ").length < 2 || e.tk.split(" ").length < 2) && !pre(e.fk, f)) return false;
     return pre(e.tk, k) || pre(e.fk, f) || pre(e.tk, f) || pre(e.fk, k); };
   for (const b0 of list) {
