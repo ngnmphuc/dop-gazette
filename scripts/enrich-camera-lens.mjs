@@ -81,17 +81,31 @@ export function parseCinematecaTechnicalFields(html) {
   return { negative, aspectRatio };
 }
 
+const LENS_BRAND = /^(?:Panavision|Zeiss|Cooke|Angenieux|Angénieux|Canon|Nikon|Sigma|Tamron|Tokina|Olympus|Panasonic|Fujifilm|Samyang|Rokinon|Voigtlander|Laowa|DZO|Sirui|Meike|Yongnuo|Arri(?:\\/Zeiss)?|Fujinon|Hasselblad|Kowa|Atlas|IronGlass|Jupiter|Helios|Mir|Optica|Leitz|Schneider|Technovision|Masterbuilt|Zero\\s+Optik|Vantage|Hawk|Bausch\\s*&\\s*Lomb)\\b/i;
+
 export function isCameraBodyGear(value) {
   const text = String(value || "").replace(/\s+/g, " ").trim();
   if (!text || /\blenses?\b/i.test(text)) return false;
-  return /\b(?:arri\s+alexa\b|arricam\b|arriflex\b|aaton\b|imax\s+(?:msm|keighley|mk|gt|sr)\b|panavision\s+(?:panaflex|millennium)\b|(?:panavision\s+)?beaumont\s+vistavision\s+camera\b|moviecam\b|red(?:\s+digital cinema)?\s+(?:weapon|raptor|v-?raptor|dragon|epic|komodo|one)\b|sony\s+(?:cinealta|venice|fx\d|hvr-[a-z0-9-]+)\b|z\s*cam\s+(?:e|f|s)\d[a-z0-9-]*\b|canon\s+(?:c\d{2}|eos|cinema)\b|blackmagic\s+(?:ursa|production)\b|bolex\s+[a-z0-9]|bell\s*&\s*howell\b|mitchell\b|eyemo\b)/i.test(text);
+  return /\\b(?:arri\\s+(?:alexa\\b|dna\\s+lf\\b)|arricam\\b|arriflex\\b|aaton\\b|imax\\s+(?:msm|keighley|mk|gt|sr)\\b|panavision\\s+(?:panaflex|millennium|65\\s+hr\\s+camera)\\b|(?:panavision\\s+)?beaumont\\s+vistavision\\s+camera\\b|moviecam\\b|red(?:\\s+digital cinema)?\\s+(?:weapon|raptor|v-?raptor|dragon|epic|komodo|one)\\b|sony\\s+(?:cinealta|venice|fx\\d|hvr-[a-z0-9-]+|hdw-[a-z0-9-]+)\\b|z\\s*cam\\s+(?:e|f|s)\\d[a-z0-9-]*\\b|canon\\s+(?:c\\d{2}|eos|cinema)\\b|blackmagic\\s+(?:ursa|production)\\b|bolex\\s+[a-z0-9]|bell\\s*&\\s*howell\\b|mitchell\\b|eyemo\\b)/i.test(text);
+}
+
+function isImplicitCameraLensPair(value) {
+  const text = String(value || "").replace(/\s+/g, " ").trim();
+  const split = /\s+and\s+(?=(?:Panavision|Zeiss|Cooke|Angenieux|Angénieux|Canon|Nikon|Sigma|Tamron|Tokina|Olympus|Panasonic|Fujifilm|Samyang|Rokinon|Voigtlander|Laowa|DZO|Sirui|Meike|Yongnuo|Arri|Fujinon|Hasselblad|Kowa|Atlas|IronGlass|Jupiter|Helios|Mir|Optica|Leitz|Schneider|Technovision)\b)/i.exec(text);
+  return !!split && isCameraBodyGear(text.slice(0, split.index));
+}
+
+function isClearlyLensValue(value) {
+  const text = String(value || "").replace(/\s+/g, " ").trim();
+  if (!text || isCameraBodyGear(text) || isImplicitCameraLensPair(text)) return false;
+  return /\blenses?\b/i.test(text) || LENS_BRAND.test(text);
 }
 
 export function normalizeGearLists(camera = [], lens = []) {
   const bodies = [], lenses = [];
   const bodyName = (value) => {
     const text = String(value || "").replace(/\s+/g, " ").trim();
-    const sony = /\bSony\s+(CineAlta|VENICE|FX\d|HVR-[A-Z0-9-]+)\b/i.exec(text);
+    const sony = /\bSony\s+(CineAlta|VENICE|FX\d|HVR-[A-Z0-9-]+|HDW-[A-Z0-9-]+)\b/i.exec(text);
     if (sony) return "Sony " + sony[1];
     if (/\bBeaumont\s+VistaVision\s+Camera\b/i.test(text)) return "Beaumont VistaVision Camera";
     return text;
@@ -101,7 +115,12 @@ export function normalizeGearLists(camera = [], lens = []) {
     const key = text.toLowerCase().replace(/^panavision\s+(?=beaumont\s+vistavision\s+camera$)/, "");
     if (text && !list.some((item) => item.toLowerCase().replace(/^panavision\s+(?=beaumont\s+vistavision\s+camera$)/, "") === key)) list.push(text);
   };
-  for (const value of camera || []) add(bodies, bodyName(value));
+  for (const value of camera || []) {
+    if (isCameraBodyGear(value)) add(bodies, bodyName(value));
+    else if (isImplicitCameraLensPair(value)) continue;
+    else if (isClearlyLensValue(value)) add(lenses, String(value).replace(/\s+Lens(?:es)?\.?$/i, "").trim());
+    else add(bodies, value);
+  }
   for (const value of lens || []) add(isCameraBodyGear(value) ? bodies : lenses, isCameraBodyGear(value) ? bodyName(value) : value);
   return { camera: bodies, lens: lenses };
 }
@@ -225,8 +244,21 @@ export function splitCameraLens(entries = []) {
     for (const group of groups) {
       const withoutSceneNotes = stripSceneQualifiers(group);
       const comma = withoutSceneNotes.indexOf(",");
-      const body = (comma >= 0 ? withoutSceneNotes.slice(0, comma) : withoutSceneNotes).trim();
-      const lensText = comma >= 0 ? withoutSceneNotes.slice(comma + 1).trim() : "";
+      let body = "", lensText = "";
+      if (comma >= 0) {
+        body = withoutSceneNotes.slice(0, comma).trim();
+        lensText = withoutSceneNotes.slice(comma + 1).trim();
+      } else {
+        const implicit = /\s+and\s+(?=(?:Panavision|Zeiss|Cooke|Angenieux|Angénieux|Canon|Nikon|Sigma|Tamron|Tokina|Olympus|Panasonic|Fujifilm|Samyang|Rokinon|Voigtlander|Laowa|DZO|Sirui|Meike|Yongnuo|Arri|Fujinon|Hasselblad|Kowa|Atlas|IronGlass|Jupiter|Helios|Mir|Optica|Leitz|Schneider|Technovision)\b)/i.exec(withoutSceneNotes);
+        if (implicit && isCameraBodyGear(withoutSceneNotes.slice(0, implicit.index))) {
+          body = withoutSceneNotes.slice(0, implicit.index).trim();
+          lensText = withoutSceneNotes.slice(implicit.index).replace(/^\s+and\s+/i, "").trim();
+        } else if (isClearlyLensValue(withoutSceneNotes)) {
+          lensText = withoutSceneNotes;
+        } else {
+          body = withoutSceneNotes.trim();
+        }
+      }
       if (body) add(camera, body);
       if (!lensText) continue;
       const normalizedLensText = lensText.replace(/\s+Lens(?:es)?\.?$/i, "").trim();
@@ -236,8 +268,8 @@ export function splitCameraLens(entries = []) {
         // A malformed/flattened pair may place a second camera body in the lens list.
         // Reclassify explicit camera models instead of displaying them as lenses.
         if (isCameraBodyGear(name)) { add(camera, name); lensBrand = ""; continue; }
-        if (/^(Panavision|Zeiss|Cooke|Angenieux|Angénieux|Canon|Nikon|Sigma|Tamron|Tokina|Olympus|Panasonic|Fujifilm|Samyang|Rokinon|Voigtlander|Laowa|DZO|Sirui|Meike|Yongnuo|Arri|Fujinon|Hasselblad|Kowa|Atlas|IronGlass|Jupiter|Helios|Mir|Optica|Leitz|Schneider|Technovision)\b/i.test(name)) {
-          lensBrand = name.match(/^(Panavision|Zeiss|Cooke|Angenieux|Angénieux|Canon|Nikon|Sigma|Tamron|Tokina|Olympus|Panasonic|Fujifilm|Samyang|Rokinon|Voigtlander|Laowa|DZO|Sirui|Meike|Yongnuo|Arri|Fujinon|Hasselblad|Kowa|Atlas|IronGlass|Jupiter|Helios|Mir|Optica|Leitz|Schneider|Technovision)\b/i)?.[0] || "";
+        if (LENS_BRAND.test(name)) {
+          lensBrand = LENS_BRAND.exec(name)?.[0] || "";
           add(lens, name);
         } else {
           add(lens, (lensBrand ? lensBrand + " " : "") + name);

@@ -69,6 +69,17 @@ assert.deepEqual(splitCameraLens(["Arriflex 16SR, Cooke 20-100mm Zoom Lens"]), {
 assert.deepEqual(splitCameraLens(["Canon EOS R6 Mark II, Nikon Lenses"]), {
   camera: ["Canon EOS R6 Mark II"], lens: ["Nikon"],
 }, "a manufacturer-only lens field such as Nikon Lenses is retained");
+assert.deepEqual(splitCameraLens(["Arri DNA LF and Atlas Mercury Lenses"]), {
+  camera: ["Arri DNA LF"], lens: ["Atlas Mercury"],
+}, "a flattened no-comma camera and lens pairing is separated correctly");
+assert.deepEqual(splitCameraLens(["Leitz HUGO lenses"]), {
+  camera: [], lens: ["Leitz HUGO"],
+}, "a standalone lens entry is never placed in camera");
+assert.equal(isCameraBodyGear("Sony HDW-F900 Camera"), true);
+assert.equal(isCameraBodyGear("Panavision 65 HR Camera"), true);
+assert.deepEqual(normalizeGearLists(["Leitz HUGO lenses", "Arri DNA LF and Atlas Mercury Lenses"], []), {
+  camera: ["Arri DNA LF"], lens: ["Leitz HUGO"],
+}, "cached lens-only and flattened-pair entries are moved out of the camera field");
 assert.deepEqual(splitCameraLens(["Arri Alexa 65, Viltrox Epic, Luna Zoom, Arri Heroes T.One and IronGlass Helios Lenses"]), {
   camera: ["Arri Alexa 65"],
   lens: ["Viltrox Epic", "Luna Zoom", "Arri Heroes T.One", "IronGlass Helios"],
@@ -104,6 +115,14 @@ const reparsedCache = reparseCachedGearRecord({
 assert.deepEqual(reparsedCache.camera, ["Canon EOS R6 Mark II"]);
 assert.deepEqual(reparsedCache.lens, ["Nikon"],
   "cached raw pairings are re-parsed to recover manufacturer-only lens data without network access");
+const correctedCache = reparseCachedGearRecord({
+  cameraEntries: ["Arri DNA LF and Atlas Mercury Lenses", "Leitz HUGO lenses"],
+  camera: ["Arri DNA LF and Atlas Mercury Lenses", "Leitz HUGO lenses"],
+  lens: [],
+});
+assert.deepEqual(correctedCache.camera, ["Arri DNA LF"]);
+assert.deepEqual(correctedCache.lens, ["Atlas Mercury", "Leitz HUGO"],
+  "cached no-comma lens pairings and lens-only camera entries are corrected without a network request");
 assert.equal(hasUnseenPriorityFilm(new Set(["tt1", "tt2"]), { tt1: { status: "found" } }), true);
 assert.equal(hasUnseenPriorityFilm(new Set(["tt1"]), { tt1: { status: "found" } }), false);
 
