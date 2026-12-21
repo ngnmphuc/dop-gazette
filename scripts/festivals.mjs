@@ -416,14 +416,14 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     for (const k of ["img","dir","dop","g","ir","iv","rt","mc"]) copy(k, source[k] ?? article[k]);
     copy("imdb", imdb);
     const old = externalInputs.get(id) || { key: title, title, year, meta: {}, priority: false };
-    old.priority = old.priority || !!source._priority || (Array.isArray(source.nom) && source.nom.some((n) => /cinematograph|camera\\s*prize|best\\s+picture/i.test(String(n))));
+    old.priority = old.priority || !!source._priority || (Array.isArray(source.nom) && source.nom.some((n) => /cinematograph|camera\s*prize|best\s+picture/i.test(String(n))));
     old.meta = { ...meta, ...old.meta };
     externalInputs.set(id, old);
   };
   for (const t of titles) addExternal(t, t, cache.films[t] || {});
   for (const e of editions) {
     for (const fm of e.films || []) addExternal(fm.t, fm.wp, fm);
-    for (const c of e.cats || []) for (const n of c.n || []) addExternal(n.t, n.wp, { ...n, _priority: /cinematograph|camera\\s*prize|best\\s+picture/i.test(String(c.a || "")) });
+    for (const c of e.cats || []) for (const n of c.n || []) addExternal(n.t, n.wp, { ...n, _priority: /cinematograph|camera\s*prize|best\s+picture/i.test(String(c.a || "")) });
   }
   const externalRecords = await enrichFilmRecords(prioritizeFilmRecords([...externalInputs.values()]), async (url, headers = {}) => {
     stats.req++;
