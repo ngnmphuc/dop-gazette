@@ -262,8 +262,8 @@ const festivalPriority = cinematographyPriorityIds({
     films: [{ t: "Nominee via category list", im: "tt4567890", nom: ["Best Cinematography", "Best Picture"] }]
   }]
 }, []);
-assert.deepEqual([...festivalPriority].sort(), ["tt1234567", "tt2345678", "tt4567890"],
-  "festival camera-prize winners and cinematography nominees are prioritized, while unrelated categories are excluded");
+assert.deepEqual([...festivalPriority].sort(), ["tt1234567", "tt2345678", "tt3456789", "tt4567890"],
+  "festival camera-prize and Best Picture nominees are prioritized, while unrelated categories are excluded");
 const titleResolvedPriority = cinematographyPriorityIds({
   festivals: [{ cats: [{ a: "Best Cinematography", n: [
     { t: "Dune: Part Three" }, { t: "Fatherland", y: 2026 },
