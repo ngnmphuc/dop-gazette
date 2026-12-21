@@ -81,11 +81,28 @@ export function parseCinematecaTechnicalFields(html) {
   return { negative, aspectRatio };
 }
 
+export function isCameraBodyGear(value) {
+  const text = String(value || "").replace(/\s+/g, " ").trim();
+  if (!text || /\blenses?\b/i.test(text)) return false;
+  return /\b(?:arri\s+alexa\b|arricam\b|arriflex\b|aaton\b|imax\s+(?:msm|keighley|mk|gt|sr)\b|panavision\s+(?:panaflex|millennium)\b|(?:panavision\s+)?beaumont\s+vistavision\s+camera\b|moviecam\b|red(?:\s+digital cinema)?\s+(?:weapon|raptor|v-?raptor|dragon|epic|komodo|one)\b|sony\s+(?:cinealta|venice|fx\d|hvr-[a-z0-9-]+)\b|canon\s+(?:c\d{2}|eos|cinema)\b|blackmagic\s+(?:ursa|production)\b|bolex\s+[a-z0-9]|bell\s*&\s*howell\b|mitchell\b|eyemo\b)/i.test(text);
+}
+
+export function normalizeGearLists(camera = [], lens = []) {
+  const bodies = [], lenses = [];
+  const add = (list, value) => {
+    const text = String(value || "").replace(/\s+/g, " ").trim();
+    if (text && !list.some((item) => item.toLowerCase() === text.toLowerCase())) list.push(text);
+  };
+  for (const value of camera || []) add(bodies, value);
+  for (const value of lens || []) add(isCameraBodyGear(value) ? bodies : lenses, value);
+  return { camera: bodies, lens: lenses };
+}
+
 function splitCinematecaPairings(value) {
   // Cinemateca flattens repeated camera/lens pairings into one comma-separated line.
   // Split only at recognisable camera-body starts; lens manufacturers/series remain in the
   // preceding pairing and are subsequently parsed by splitCameraLens().
-  const start = /,\s*(?=(?:ARRI\s+Alexa\b|Arri\s+Alexa\b|ARRICAM\b|Arricam\b|Arriflex\b|Aaton\b|IMAX\s+(?:MSM|Keighley|MK|GT|SR)\b|Panavision\s+Panaflex\b|Panavision\s+Millennium\b|Moviecam\b|RED\s+(?:Raptor|V\-?Raptor|Dragon|Epic|Komodo|One)\b|Sony\s+(?:VENICE|F\d|CineAlta)\b|Canon\s+(?:C\d{2}|EOS|Cinema)\b|Blackmagic\s+(?:URSA|Production)\b|Bolex\s+[A-Z0-9]))/i;
+  const start = /,\s*(?=(?:ARRI\s+Alexa\b|Arri\s+Alexa\b|ARRICAM\b|Arricam\b|Arriflex\b|Aaton\b|IMAX\s+(?:MSM|Keighley|MK|GT|SR)\b|Panavision\s+Panaflex\b|Panavision\s+Millennium\b|(?:Panavision\s+)?Beaumont\s+VistaVision\s+Camera\b|Moviecam\b|RED\s+(?:Weapon|Raptor|V\-?Raptor|Dragon|Epic|Komodo|One)\b|Sony\s+(?:VENICE|FX\d|HVR\-[A-Z0-9-]+|F\d|CineAlta)\b|Canon\s+(?:C\d{2}|EOS|Cinema)\b|Blackmagic\s+(?:URSA|Production)\b|Bolex\s+[A-Z0-9]))/i;
   return String(value || "").split(start).map((s) => s.trim()).filter(Boolean);
 }
 
@@ -179,7 +196,8 @@ export function splitCameraLens(entries = []) {
     if (cleaned && !list.some((item) => item.toLowerCase() === cleaned.toLowerCase())) list.push(cleaned);
   };
   for (const entry of entries) {
-    const groups = String(entry || "").split(/\s*[·•]\s*/).map((x) => x.trim()).filter(Boolean);
+    const pairings = splitCinematecaPairings(entry);
+    const groups = pairings.flatMap((pairing) => String(pairing || "").split(/\s*[·•]\s*/).map((x) => x.trim()).filter(Boolean));
     for (const group of groups) {
       const withoutSceneNotes = stripSceneQualifiers(group);
       const comma = withoutSceneNotes.indexOf(",");
@@ -191,6 +209,9 @@ export function splitCameraLens(entries = []) {
       const lensNames = normalizedLensText.replace(/,\s*and\s+/gi, ", ").split(/\s*,\s*|\s+and\s+/i).map((x) => x.trim()).filter(Boolean);
       let lensBrand = "";
       for (const name of lensNames) {
+        // A malformed/flattened pair may place a second camera body in the lens list.
+        // Reclassify explicit camera models instead of displaying them as lenses.
+        if (isCameraBodyGear(name)) { add(camera, name); lensBrand = ""; continue; }
         if (/^(Panavision|Zeiss|Cooke|Angenieux|Angénieux|Canon|Fujinon|Hasselblad|Kowa|Atlas|IronGlass|Jupiter|Helios|Mir|Optica|Leitz|Schneider|Technovision)\b/i.test(name)) {
           lensBrand = name.match(/^(Panavision|Zeiss|Cooke|Angenieux|Angénieux|Canon|Fujinon|Hasselblad|Kowa|Atlas|IronGlass|Jupiter|Helios|Mir|Optica|Leitz|Schneider|Technovision)\b/i)?.[0] || "";
           add(lens, name);
@@ -360,6 +381,8 @@ async function main() {
     for (const key of ["cameraEntries", "camera", "lens"]) {
       entry[key] = (Array.isArray(entry[key]) ? entry[key] : []).filter(isUsableGearValue);
     }
+    // Repair older cached runs where a second camera body was incorrectly stored as a lens.
+    Object.assign(entry, normalizeGearLists(entry.camera, entry.lens));
   }
   const now = Date.now();
   const interval = Number(process.env.CAMERA_LENS_INTERVAL_HOURS || 24) * 3600000;
@@ -447,6 +470,7 @@ async function main() {
       record.cameraEntries = mergeKnown(entries, previous.cameraEntries, true);
       record.camera = mergeKnown(parts.camera, previous.camera, true);
       record.lens = mergeKnown(parts.lens, previous.lens, true);
+      Object.assign(record, normalizeGearLists(record.camera, record.lens));
       record.negative = mergeKnown(technical.negative, previous.negative);
       record.aspectRatio = mergeKnown(technical.aspectRatio, previous.aspectRatio);
       const hasData = record.camera.length || record.lens.length || record.negative.length || record.aspectRatio.length;

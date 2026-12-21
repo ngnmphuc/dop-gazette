@@ -1,6 +1,6 @@
 // Regression coverage for Cinemateca technical Camera field and scene-scope notes.
 import assert from "node:assert/strict";
-import { parseCameraEntries, parseCinematecaTechnicalFields, isFilmNegativeFormat, isUsableGearValue, pageIdentityMatches, cinematecaMovieUrl, cinematecaMovieUrlCandidates, resolveCinematecaFilmPage, shouldSkipDailyInterval, preserveCachedRecordOnFailure, cinematographyPriorityIds, splitCameraLens, stripSceneQualifiers } from "../scripts/enrich-camera-lens.mjs";
+import { parseCameraEntries, parseCinematecaTechnicalFields, isFilmNegativeFormat, isUsableGearValue, isCameraBodyGear, normalizeGearLists, pageIdentityMatches, cinematecaMovieUrl, cinematecaMovieUrlCandidates, resolveCinematecaFilmPage, shouldSkipDailyInterval, preserveCachedRecordOnFailure, cinematographyPriorityIds, splitCameraLens, stripSceneQualifiers } from "../scripts/enrich-camera-lens.mjs";
 
 assert.equal(isUsableGearValue("ARRI Alexa 65"), true);
 assert.equal(isUsableGearValue("Panavision Primo Lenses"), true);
@@ -64,6 +64,24 @@ assert.deepEqual(splitCameraLens(entries), {
 assert.deepEqual(splitCameraLens(["Arriflex 16SR, Cooke 20-100mm Zoom Lens"]), {
   camera: ["Arriflex 16SR"], lens: ["Cooke 20-100mm Zoom"],
 }, "singular Lens suffix is removed as well as plural Lenses");
+
+assert.deepEqual(splitCameraLens([
+  "Arri Alexa Mini LF, Leitz Elsie, Panavision H-Series and SLZ Lenses , Beaumont VistaVision Camera, Leitz Elsie, Panavision H-Series and SLZ Lenses",
+]), {
+  camera: ["Arri Alexa Mini LF", "Beaumont VistaVision Camera"],
+  lens: ["Leitz Elsie", "Panavision H-Series", "Panavision SLZ"],
+}, "a second camera body embedded after a flattened pairing is split into camera, not lens");
+assert.equal(isCameraBodyGear("Red Weapon Dragon"), true);
+assert.equal(isCameraBodyGear("Fujinon Sony FX3"), true);
+assert.equal(isCameraBodyGear("Panavision Beaumont VistaVision Camera"), true);
+assert.equal(isCameraBodyGear("Zeiss Master Prime"), false);
+assert.deepEqual(normalizeGearLists(
+  ["Arri Alexa 35"],
+  ["Zeiss Master Prime", "Red Weapon Dragon", "Fujinon Sony FX3", "Panavision Beaumont VistaVision Camera"],
+), {
+  camera: ["Arri Alexa 35", "Red Weapon Dragon", "Fujinon Sony FX3", "Panavision Beaumont VistaVision Camera"],
+  lens: ["Zeiss Master Prime"],
+}, "previously cached camera bodies stored under lens are restored to camera without dropping data");
 
 assert.deepEqual(parseCameraEntries("<section data-testid='sub-section-camera'><ul><li>IMAX Keighley, Panavision IMAX Lenses</li></ul></section>"), ["IMAX Keighley, Panavision IMAX Lenses"], "source section marker accepts single quotes too");
 
