@@ -1,5 +1,7 @@
-import { enrichAnnouncedNominees, enrichFilmRecords } from "../scripts/lib/festival-metadata.mjs";
+import { enrichAnnouncedNominees, enrichFilmRecords, prioritizeFilmRecords } from "../scripts/lib/festival-metadata.mjs";
 const failures=[];const check=(ok,s)=>{console.log((ok?"  ok   ":"  FAIL ")+s);if(!ok)failures.push(s)};
+const priorityOrder=prioritizeFilmRecords([{title:"Ordinary",priority:false},{title:"Best Picture",priority:true},{title:"Camera Prize",priority:true}]);
+check(priorityOrder.map(x=>x.title).join("|")==="Best Picture|Camera Prize|Ordinary","Camera Prize and Best Picture metadata are enriched before ordinary films, preserving order within priority tier");
 const input=[{id:"oscars",year:2027,filmYear:2026,categories:[{name:"Cinematography",camera:true,nominees:[{film:"Fixture Film",year:2026}]},{name:"Editing",nominees:[{film:"Fixture Film",year:2026}]}]}];
 const calls=[];const fetchJSON=async(url,headers={})=>{calls.push({url,headers});if(url.includes("/search/movie"))return{results:[{id:42,title:"Fixture Film",release_date:"2026-01-01"}]};if(url.includes("/movie/42"))return{id:42,title:"Fixture Film",original_title:"Fixture Film",release_date:"2026-01-01",imdb_id:"tt1234567",poster_path:"/fixture.jpg",credits:{crew:[{job:"Director",name:"A Director"},{job:"Director of Photography",name:"A DoP"}]},genres:[{name:"Drama"}]};if(url.includes("omdbapi"))return{Response:"True",imdbID:"tt1234567",imdbRating:"7.8",imdbVotes:"1,234",Ratings:[{Source:"Rotten Tomatoes",Value:"91%"}]};throw Error(url)};
 const cache={};const out=await enrichAnnouncedNominees(input,fetchJSON,{tmdbToken:"token",omdbKey:"key",cache,today:new Date().toISOString()}),a=out[0].categories[0].nominees[0],b=out[0].categories[1].nominees[0];
