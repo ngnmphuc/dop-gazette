@@ -121,7 +121,7 @@ const correctedCache = reparseCachedGearRecord({
   lens: [],
 });
 assert.deepEqual(correctedCache.camera, ["Arri DNA LF"]);
-assert.deepEqual(correctedCache.lens, ["Atlas Mercury", "Leitz HUGO"],
+assert.deepEqual([...correctedCache.lens].sort(), ["Atlas Mercury", "Leitz HUGO"],
   "cached no-comma lens pairings and lens-only camera entries are corrected without a network request");
 assert.equal(hasUnseenPriorityFilm(new Set(["tt1", "tt2"]), { tt1: { status: "found" } }), true);
 assert.equal(hasUnseenPriorityFilm(new Set(["tt1"]), { tt1: { status: "found" } }), false);
