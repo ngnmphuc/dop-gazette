@@ -95,7 +95,6 @@ assert.deepEqual(americanTraitors.camera||[],[],"a title-only source is rejected
 assert.deepEqual(americanTraitors.lens||[],[]);
 
 const stateSource=fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)),"../js/state.js"),"utf8");
-const stateSource=fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)),"../js/state.js"),"utf8");
 assert.match(stateSource,/Object\.prototype\.hasOwnProperty\.call\(ix\.titleYear,ty\)/,"client metadata lookup tracks duplicate title-year keys");
 assert.match(stateSource,/ix\.titleYear\[ty\]=false/,"client metadata lookup refuses ambiguous title-year matches");
 assert.doesNotMatch(stateSource,/return match\|\|\(t&&ix\.title\[t\]/,"client metadata lookup never falls back to title alone");

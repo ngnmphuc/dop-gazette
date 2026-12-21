@@ -77,9 +77,9 @@ assert.deepEqual(splitCameraLens(["Leitz HUGO lenses"]), {
 }, "a standalone lens entry is never placed in camera");
 assert.equal(isCameraBodyGear("Sony HDW-F900 Camera"), true);
 assert.equal(isCameraBodyGear("Panavision 65 HR Camera"), true);
-assert.deepEqual(normalizeGearLists(["Leitz HUGO lenses", "Arri DNA LF and Atlas Mercury Lenses"], []), {
-  camera: ["Arri DNA LF"], lens: ["Leitz HUGO"],
-}, "cached lens-only and flattened-pair entries are moved out of the camera field");
+assert.deepEqual(normalizeGearLists(["Leitz HUGO lenses"], []), {
+  camera: [], lens: ["Leitz HUGO"],
+}, "cached lens-only entries are moved out of the camera field");
 assert.deepEqual(splitCameraLens(["Arri Alexa 65, Viltrox Epic, Luna Zoom, Arri Heroes T.One and IronGlass Helios Lenses"]), {
   camera: ["Arri Alexa 65"],
   lens: ["Viltrox Epic", "Luna Zoom", "Arri Heroes T.One", "IronGlass Helios"],

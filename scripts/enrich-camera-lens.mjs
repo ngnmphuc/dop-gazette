@@ -81,12 +81,12 @@ export function parseCinematecaTechnicalFields(html) {
   return { negative, aspectRatio };
 }
 
-const LENS_BRAND = /^(?:Panavision|Zeiss|Cooke|Angenieux|Angénieux|Canon|Nikon|Sigma|Tamron|Tokina|Olympus|Panasonic|Fujifilm|Samyang|Rokinon|Voigtlander|Laowa|DZO|Sirui|Meike|Yongnuo|Arri(?:\\/Zeiss)?|Fujinon|Hasselblad|Kowa|Atlas|IronGlass|Jupiter|Helios|Mir|Optica|Leitz|Schneider|Technovision|Masterbuilt|Zero\\s+Optik|Vantage|Hawk|Bausch\\s*&\\s*Lomb)\\b/i;
+const LENS_BRAND = /^(?:Panavision|Zeiss|Cooke|Angenieux|Angénieux|Canon|Nikon|Sigma|Tamron|Tokina|Olympus|Panasonic|Fujifilm|Samyang|Rokinon|Voigtlander|Laowa|DZO|Sirui|Meike|Yongnuo|Arri(?:\/Zeiss)?|Fujinon|Hasselblad|Kowa|Atlas|IronGlass|Jupiter|Helios|Mir|Optica|Leitz|Schneider|Technovision|Masterbuilt|Zero\s+Optik|Vantage|Hawk|Bausch\s*&\s*Lomb)\b/i;
 
 export function isCameraBodyGear(value) {
   const text = String(value || "").replace(/\s+/g, " ").trim();
   if (!text || /\blenses?\b/i.test(text)) return false;
-  return /\\b(?:arri\\s+(?:alexa\\b|dna\\s+lf\\b)|arricam\\b|arriflex\\b|aaton\\b|imax\\s+(?:msm|keighley|mk|gt|sr)\\b|panavision\\s+(?:panaflex|millennium|65\\s+hr\\s+camera)\\b|(?:panavision\\s+)?beaumont\\s+vistavision\\s+camera\\b|moviecam\\b|red(?:\\s+digital cinema)?\\s+(?:weapon|raptor|v-?raptor|dragon|epic|komodo|one)\\b|sony\\s+(?:cinealta|venice|fx\\d|hvr-[a-z0-9-]+|hdw-[a-z0-9-]+)\\b|z\\s*cam\\s+(?:e|f|s)\\d[a-z0-9-]*\\b|canon\\s+(?:c\\d{2}|eos|cinema)\\b|blackmagic\\s+(?:ursa|production)\\b|bolex\\s+[a-z0-9]|bell\\s*&\\s*howell\\b|mitchell\\b|eyemo\\b)/i.test(text);
+  return /\b(?:arri\s+(?:alexa\b|dna\s+lf\b)|arricam\b|arriflex\b|aaton\b|imax\s+(?:msm|keighley|mk|gt|sr)\b|panavision\s+(?:panaflex|millennium|65\s+hr\s+camera)\b|(?:panavision\s+)?beaumont\s+vistavision\s+camera\b|moviecam\b|red(?:\s+digital cinema)?\s+(?:weapon|raptor|v-?raptor|dragon|epic|komodo|one)\b|sony\s+(?:cinealta|venice|fx\d|hvr-[a-z0-9-]+|hdw-[a-z0-9-]+)\b|z\s*cam\s+(?:e|f|s)\d[a-z0-9-]*\b|canon\s+(?:c\d{2}|eos|cinema)\b|blackmagic\s+(?:ursa|production)\b|bolex\s+[a-z0-9]|bell\s*&\s*howell\b|mitchell\b|eyemo\b)/i.test(text);
 }
 
 function isImplicitCameraLensPair(value) {
