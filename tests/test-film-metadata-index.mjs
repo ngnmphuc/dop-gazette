@@ -64,6 +64,37 @@ const collisions=JSON.parse(fs.readFileSync(path.join(root,"data/film-metadata.j
 assert.equal(collisions.total,3,"same-title same-year records without a stable shared identity are not merged");
 assert.equal(collisions.films.filter(x=>x.t==="Twin Film"&&x.y===2026).length,3);
 assert.deepEqual(new Set(collisions.films.map(x=>x.im||"")).size,3,"distinct IMDb IDs and an unidentified source remain separate");
+
+// Disambiguator-aware Cinemateca merge: a film-year suffix is a real identity year;
+// a no-year URL is allowed only when the title is unique in the IMDb index.
+put("festivals.json",{filmInfo:{
+ "Digger (2026 film)":{page:"Digger (2026 film)",im:"tt31450459"},
+ "Wild Horse Nine":{page:"Wild Horse Nine",im:"tt15799564"},
+ "The Traitors (American TV series)":{page:"The Traitors (American TV series)",im:"tt15557874"},
+ "The Traitors (Australian TV series)":{page:"The Traitors (Australian TV series)",im:"tt22640400"}
+}});
+put("releases.json",{});
+put("home-video.json",{});
+put("camera-lens.json",{items:{
+ "tt31450459":{status:"found",title:"Digger (2026 film)",year:null,url:"https://cinemateca.co/movie/digger-2026",camera:["Arri Alexa 35"],lens:["Leitz Elsie"]},
+ "tt15799564":{status:"found",title:"Wild Horse Nine",year:null,url:"https://cinemateca.co/movie/wild-horse-nine",camera:["Arri Alexa 35"],lens:["Cooke Speed Panchro"]},
+ "tt15557874":{status:"found",title:"The Traitors (American TV series)",year:null,url:"https://cinemateca.co/movie/the-traitors",camera:["Arriflex"],lens:[]}
+}});
+const identityRun=spawnSync(process.execPath,[script],{cwd:root,encoding:"utf8"});
+assert.equal(identityRun.status,0,identityRun.stderr||identityRun.stdout);
+const identityOut=JSON.parse(fs.readFileSync(path.join(root,"data/film-metadata.json"),"utf8"));
+const digger=identityOut.films.find(x=>x.im==="tt31450459");
+const wildHorse=identityOut.films.find(x=>x.im==="tt15799564");
+const americanTraitors=identityOut.films.find(x=>x.im==="tt15557874");
+assert.equal(digger.y,2026,"the film year is recovered from a Wikipedia-style title suffix");
+assert.deepEqual(digger.camera,["Arri Alexa 35"],"Digger's cached Cinemateca camera is imported after exact title/year normalization");
+assert.deepEqual(digger.lens,["Leitz Elsie"]);
+assert.deepEqual(wildHorse.camera,["Arri Alexa 35"],"a unique IMDb title may safely use an exact title-only Cinemateca identity");
+assert.deepEqual(wildHorse.lens,["Cooke Speed Panchro"]);
+assert.deepEqual(americanTraitors.camera||[],[],"a title-only source is rejected when multiple IMDb identities share the same normalized title");
+assert.deepEqual(americanTraitors.lens||[],[]);
+
+const stateSource=fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)),"../js/state.js"),"utf8");
 const stateSource=fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)),"../js/state.js"),"utf8");
 assert.match(stateSource,/Object\.prototype\.hasOwnProperty\.call\(ix\.titleYear,ty\)/,"client metadata lookup tracks duplicate title-year keys");
 assert.match(stateSource,/ix\.titleYear\[ty\]=false/,"client metadata lookup refuses ambiguous title-year matches");

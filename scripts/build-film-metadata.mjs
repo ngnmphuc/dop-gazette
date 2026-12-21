@@ -3,7 +3,7 @@
 // Releases and Home Video. This consolidates data already gathered by the existing pipelines;
 // it does not perform duplicate API lookups. [gather]
 import fs from "node:fs";
-import { stripSceneQualifiers, cinematecaMovieUrl } from "./enrich-camera-lens.mjs";
+import { stripSceneQualifiers, cinematecaMovieUrl, normalizedFilmIdentity } from "./enrich-camera-lens.mjs";
 const read=(p,d)=>{try{return JSON.parse(fs.readFileSync(p,"utf8"))}catch{return d}};
 const fest=read("data/festivals.json",{filmInfo:{},festivals:[],announced:[]});
 const releases=read("data/releases.json",{});
@@ -13,7 +13,7 @@ const records=[],byImdb=new Map(),byQid=new Map(),byPage=new Map(),byTmdb=new Ma
 const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 const put=(map,key,value)=>{if(key&&!map.has(key))map.set(key,value)};
 function add(raw={}){
- const r={...raw},title=String(r.t||r.title||r.film||"").trim(),year=Number(r.y||r.year||r.filmYear||0)||0;
+ const r={...raw},title=String(r.t||r.title||r.film||"").trim(),year=normalizedFilmIdentity({t:title,y:r.y||r.year||r.filmYear}).year||0;
  const imdb=String(r.im||r.imdb||"").trim(),qid=String(r.qid||"").trim(),tmdbId=String(r.tmdbId||r.tmdb_id||"").trim(),page=String(r.page||r.wp||"").replace(/_/g," ").trim();
  const titleYear=norm(title)+"|"+year;
  // Merge only on stable identities. Title + year is a discovery hint, not proof that two records are the same film.
@@ -34,16 +34,32 @@ for(const x of [...(releases.thr||[]),...(releases.vod||[]),...(releases.disc||[
 for(const f of home.films||[])add({...f,dop:(f.dop||[]).map(x=>typeof x==="string"?x:x&&x.n).filter(Boolean),im:f.imdb,ir:f.sig?.imdbRating,iv:f.sig?.imdbVotes,rt:f.sig?.rt,mc:f.sig?.mc,gro:f.sig?.gro});
 for(const[k,v]of Object.entries(home.cache||{})){const m=/^(.*)\|(\d{4})$/.exec(k);if(m)add({...v,t:m[1],y:+m[2],im:v.imdb||v.identity?.imdb,qid:v.qid||v.identity?.qid,tmdbId:v.tmdbId||v.identity?.tmdbId,ir:v.imdbRating,iv:v.imdbVotes,gro:v.boxOffice})}
 // Cinemateca Technical records are the source for camera, lens, negative and aspect-ratio data.
- // Attach by IMDb identity only; never match by title alone or merge manually researched gear.
+ // Attach by IMDb identity only; never merge gear by title alone.
 const cameraLensItems=cameraLens.items||{};
+ // Build a title identity index for the safe no-year case: a title-only Cinemateca URL
+ // may be imported only when that normalized title resolves to exactly one IMDb record.
+const filmsByTitle=new Map();
+for(const film of records){
+ const id=String(film.im||"");if(!/^tt\d+$/.test(id))continue;
+ const identity=normalizedFilmIdentity({t:film.t,y:film.y}),key=norm(identity.title);
+ if(!key)continue;
+ if(!filmsByTitle.has(key))filmsByTitle.set(key,[]);
+ const list=filmsByTitle.get(key);
+ if(!list.some(v=>v.im===id))list.push({im:id,year:identity.year});
+}
 for(const [imdb,entry] of Object.entries(cameraLensItems)){
  const x=byImdb.get(imdb);if(!x||entry?.status!=="found")continue;
- // Defense in depth: only import ANY Cinemateca field when the cached record
- // proves exact title + release year + year-specific source URL for this film.
- const filmTitle=String(x.t||"").replace(/\s*\(\d{4}\s+film\)\s*$/i,"").trim();
- const expectedTitle=norm(filmTitle),entryTitle=norm(entry.title);
- const expectedYear=Number(x.y||0),entryYear=Number(entry.year||0);
- if(!expectedTitle||!expectedYear||entryTitle!==expectedTitle||entryYear!==expectedYear||entry.url!==cinematecaMovieUrl({t:x.t,y:x.y}))continue;
+ // Normalize both source titles, including Wikipedia-style film / TV-series suffixes.
+ // A year can be explicit or embedded in the title; otherwise require a unique IMDb title.
+ const filmIdentity=normalizedFilmIdentity({t:x.t,y:x.y});
+ const entryIdentity=normalizedFilmIdentity({t:entry.title,y:entry.year});
+ const expectedTitle=norm(filmIdentity.title),entryTitle=norm(entryIdentity.title);
+ const expectedYear=filmIdentity.year,entryYear=entryIdentity.year;
+ if(!expectedTitle||entryTitle!==expectedTitle||entryYear!==expectedYear)continue;
+ const siblings=filmsByTitle.get(expectedTitle)||[];
+ const sameIdentity=expectedYear?siblings.filter(v=>v.year===expectedYear):siblings;
+ if(sameIdentity.length!==1||sameIdentity[0].im!==imdb)continue;
+ if(entry.url!==cinematecaMovieUrl({t:x.t,y:expectedYear||null}))continue;
  for(const k of ["camera","lens","negative","aspectRatio"]){const vals=Array.isArray(entry[k])?entry[k]:[];if(!Array.isArray(x[k]))x[k]=[];for(const v of vals)if(v&&!x[k].some(z=>norm(z)===norm(v)))x[k].push(v)}
  x.kitSource=entry.source||(entry.sources||[]).map(v=>v.name).filter(Boolean).join("; ")||"Cinemateca technical specifications";
  x.kitSources=Array.isArray(entry.sources)?entry.sources:[];
