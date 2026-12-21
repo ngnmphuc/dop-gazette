@@ -220,6 +220,7 @@ export const FILM_SIGNAL = /cinema|cinemat|kinemat|\bfilms?\b|filmmak|movies?\b|
 // A visual/cinema signal used only as a namesake guard; generic photography is not a pass by itself.
 export const VISUAL_SIGNAL = /cinema|cinematograph|film|movie|light|lighting|shadow|composition|perspective|colour|color|visual|pictorial|framing|image making|image-making|memoir|autobiograph|director|hollywood|screen|documentar|performing arts/i;
 const FILM_STUDIES = /\b(film studies|film history|history of (?:world )?cinema|world cinema|film theory|film criticism|film style|film noir|film aesthetics?|surrealism and cinema|signs and meaning in the cinema|film culture|cinema culture)\b/i;
+const FILM_MONOGRAPH = /\b(?:the films? of|cinematography of|conversations? with|interviews? with|the work of)\b/i;
 const FILM_DESCRIPTION = /\b(cinematograph\w*|director of photography|film (?:lighting|production|editing|camera|set|history|style|stills?)|motion pictures?|moving images?|camera equipment|lenses?)\b/i;
 const FILM_BOOK_TITLES = /\b(writing with light|painting with light|master of light|photographic lighting)\b/i;
 // Photo books are admitted only in a verified cinematographer-author / DoP bibliography path, never by general discovery.
@@ -230,9 +231,10 @@ export function filmRelevant(b) {
   const head = stripDiacritics([b && b.title, b && b.subtitle, ...((b && b.categories) || [])].filter(Boolean).join(" "));
   const desc = stripDiacritics(String((b && b.description) || "").slice(0, 700));
   if (STUDIES.test(head) && !PRACTICE.test(head) && !FILM_STUDIES.test(head)) return false;
-  // Discovery is intentionally film-first: visual-art or photography vocabulary alone is not a relevance signal.
-  // A book must identify itself as cinema/film/camera craft, or its description must explicitly establish that link.
-  return FILM_SIGNAL.test(head) || FILM_STUDIES.test(head) || FILM_BOOK_TITLES.test(head) || FILM_DESCRIPTION.test(desc);
+  // A bare mention of "film" is not enough: exclude books that merely use film as a case study
+  // (environment, politics, literature, social science, etc.). Keep craft, established film-studies fields,
+  // cinematographer/director monographs, and descriptions that explicitly establish a production craft link.
+  return craftBook(b) || FILM_STUDIES.test(head) || FILM_MONOGRAPH.test(head) || FILM_BOOK_TITLES.test(head) || FILM_DESCRIPTION.test(desc);
 }
 // Used only after an exact cinematographer-author / bibliography identity match. This preserves a DoP's own
 // photobooks (e.g. Byways) without allowing generic photography titles into normal catalogue discovery.
@@ -257,6 +259,7 @@ export function relevantBook(b) {
   return filmRelevant(b)
     || verifiedDopBibliography
     || specialistStore
+    || (!!(b && b.personalLibrary === true) && sources.includes("personal-library"))
     || !!(b && b.isCanon)
     || (!!(b && b.catalog) && sources.includes("wikipedia"))
     || (!!(b && b.contributorRole === "subject") && Array.isArray(b.matchedDops) && b.matchedDops.length > 0)

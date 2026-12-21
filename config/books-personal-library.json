@@ -1,7 +1,7 @@
 {
   "version": 1,
   "source": "Calibre_file_list.txt",
-  "note": "Curated non-Vietnamese books directly about cinematography and filmmaking: camera, lenses, lighting for film, visual storytelling, directing, production, editing, screenwriting and film studies. Adjacent photography or visual-arts titles are included only when they have a clear, practical connection to cinematography; general art, theatre, stage/concert lighting, illustration and photography books are excluded. Only title/author/topic are seeded; external edition data is accepted only on title-and-author match.",
+  "note": "Curated non-Vietnamese books directly about cinematography and filmmaking: camera, lenses, lighting for film, visual storytelling, directing, production, editing, screenwriting and film studies. Adjacent photography or visual-arts titles are included only when they have a clear, practical connection to cinematography; general art, theatre, stage/concert lighting, illustration and photography books are excluded. Optional verified edition fields (ISBN, date, publisher, pages and source link) may be included; external enrichment is accepted only on exact title-and-author match.",
   "books": [
     {
       "title": "New Cinematographers",
@@ -421,11 +421,17 @@
       "topic": "cinematography"
     },
     {
-      "title": "Art-Horror: The Films of Ari Aster",
+      "title": "Art-Horror: The Films of Ari Aster and Robert Eggers",
       "authors": [
         "Adrian Gmelch"
       ],
-      "topic": "filmmaking"
+      "topic": "filmmaking",
+      "publisher": "Independently Published",
+      "publishDate": "2023-01-06",
+      "isbn13": "9798364720719",
+      "pageCount": 254,
+      "url": "https://adrian-gmelch.com/en/texts/what-is-art-horror/",
+      "label": "Author's book note"
     },
     {
       "title": "Something Like an Autobiography",

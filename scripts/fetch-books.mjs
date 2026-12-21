@@ -671,10 +671,15 @@ const personalCfg = rd(path.join(ROOT, "config/books-personal-library.json"), { 
 const personalRaw = [];
 for (const m of personalCfg) {
   if (!m || !m.title || !Array.isArray(m.authors) || !["cinematography", "filmmaking"].includes(m.topic)) continue;
+  const seedIsbn = isbn13(m.isbn13);
+  const seedUrl = https(m.url);
+  const seedPages = Number.isFinite(+m.pageCount) && +m.pageCount > 0 ? Math.floor(+m.pageCount) : null;
   const b = {
     title: String(m.title).trim(), subtitle: m.subtitle || null, authors: m.authors,
-    publisher: m.publisher || null, publishDate: null, preorder: false, isbn13: null,
-    description: null, pageCount: null, coverUrl: null, links: [], sources: ["personal-library"],
+    publisher: m.publisher || null, publishDate: parseDate(m.publishDate) || null, preorder: false, isbn13: seedIsbn,
+    isbns: seedIsbn ? [seedIsbn] : [],
+    description: m.description ? String(m.description).slice(0, 700) : null, pageCount: seedPages, coverUrl: https(m.coverUrl),
+    links: seedUrl ? [{ label: m.label || "Source", url: seedUrl }] : [], sources: ["personal-library"],
     matchedDops: Array.isArray(m.matchedDops) ? m.matchedDops : [],
     hint: m.topic === "cinematography" ? ["cinematography"] : [], personalLibrary: true,
   };
