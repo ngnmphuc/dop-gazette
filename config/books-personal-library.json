@@ -815,11 +815,16 @@
       "topic": "filmmaking"
     },
     {
-      "title": "1001 Movies You Must See Before You Die (2011 Edition)",
+      "title": "1001 Movies You Must See Before You Die (2026 Edition)",
       "authors": [
-        "Steven Jay Schneider"
+        "Steven Jay Schneider",
+        "Ian Haydn Smith"
       ],
-      "topic": "filmmaking"
+      "topic": "filmmaking",
+      "publisher": "Cassell",
+      "publishDate": "2026-10-15",
+      "isbn13": "9781788406888",
+      "pageCount": 960
     },
     {
       "title": "The Filmmaker's Handbook: A Comprehensive Guide for the Digital Age",
@@ -1155,11 +1160,6 @@
       "topic": "cinematography"
     },
     {
-      "title": "1001 Movies You Must See Before You Die (2019 Edition)",
-      "authors": [
-        "Steven Jay Schneider"
-      ],
-      "topic": "filmmaking"
-    }
+          }
   ]
 }
