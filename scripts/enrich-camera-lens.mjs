@@ -377,7 +377,7 @@ async function main() {
     console.log("Cinemateca technical-data backfill skipped: daily interval has not elapsed.");
     return;
   }
-  const limit = Math.max(1, Math.min(150, Number(process.env.CAMERA_LENS_LIMIT || 150)));
+  const limit = Math.max(1, Math.min(200, Number(process.env.CAMERA_LENS_LIMIT || 200)));
   const candidates = (meta.films || []).filter((f) => /^tt\d+$/.test(String(f.im || f.imdb || "")))
     .filter((f) => {
       const id = String(f.im || f.imdb || "");
