@@ -10,6 +10,8 @@ assert.equal(isUsableGearValue("font-size: var(--body-size)"), false, "CSS fragm
 assert.equal(isUsableGearValue("Sennheiser Lenses"), false, "audio equipment is not camera or lens gear");
 assert.equal(isUsableGearValue("ARRI Alexa 35"), true);
 assert.equal(isUsableGearValue("Cooke S4"), true);
+assert.equal(isUsableGearValue("Nikon"), true, "a source-listed lens manufacturer is valid even when no model is supplied");
+assert.equal(isUsableGearValue("Viltrox Epic"), true, "a source-listed lens series is not discarded as an unknown brand");
 assert.equal(isUsableGearValue('{"aspectRatios":[{"name":"2.39 : 1"}]}'), false, "malformed JSON fragments are rejected as gear names");
 assert.equal(isUsableGearValue('\"soundMixes\":[]'), false, "escaped technical JSON keys are not retained as camera/lens values");
 
@@ -64,6 +66,13 @@ assert.deepEqual(splitCameraLens(entries), {
 assert.deepEqual(splitCameraLens(["Arriflex 16SR, Cooke 20-100mm Zoom Lens"]), {
   camera: ["Arriflex 16SR"], lens: ["Cooke 20-100mm Zoom"],
 }, "singular Lens suffix is removed as well as plural Lenses");
+assert.deepEqual(splitCameraLens(["Canon EOS R6 Mark II, Nikon Lenses"]), {
+  camera: ["Canon EOS R6 Mark II"], lens: ["Nikon"],
+}, "a manufacturer-only lens field such as Nikon Lenses is retained");
+assert.deepEqual(splitCameraLens(["Arri Alexa 65, Viltrox Epic, Luna Zoom, Arri Heroes T.One and IronGlass Helios Lenses"]), {
+  camera: ["Arri Alexa 65"],
+  lens: ["Viltrox Epic", "Luna Zoom", "Arri Heroes T.One", "IronGlass Helios"],
+}, "all lens entries from a flattened line are retained when multiple lesser-known brands/models appear");
 
 assert.deepEqual(splitCameraLens([
   "Arri Alexa Mini LF, Leitz Elsie, Panavision H-Series and SLZ Lenses , Beaumont VistaVision Camera, Leitz Elsie, Panavision H-Series and SLZ Lenses",

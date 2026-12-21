@@ -179,7 +179,7 @@ export function isUsableGearValue(value) {
   if (/^(?:cameras?|lenses?|technical|process|negative|aspect ratio)$/i.test(text)) return false;
   // Cinemateca sometimes returns unrelated linked UI labels in the Cameras subsection.
   // Keep only recognisable camera bodies or cinema lens makers/series.
-  const knownGear = /\b(?:arri|arriflex|arricam|aaton|imax|panavision|moviecam|red(?: digital cinema)?|sony|canon|blackmagic|bolex|beaumont|bell\s*&\s*howell|mitchell|eyemo|clairmont|fujinon|cooke|zeiss|angenieux|angénieux|hasselblad|kowa|atlas|ironglass|jupiter|helios|mir|optica|leitz|schneider|technovision|master prime|ultra prime|super speed|speed panchro|super baltar|petzval|sphero|vista\s*vision)\b/i;
+  const knownGear = /\b(?:arri|arriflex|arricam|aaton|imax|panavision|moviecam|red(?: digital cinema)?|sony|canon|blackmagic|bolex|beaumont|bell\s*&\s*howell|mitchell|eyemo|clairmont|fujinon|cooke|zeiss|angenieux|angénieux|hasselblad|kowa|atlas|ironglass|jupiter|helios|mir|optica|leitz|schneider|technovision|master prime|ultra prime|super speed|speed panchro|super baltar|petzval|sphero|vista\s*vision|nikon|sigma|tamron|tokina|olympus|panasonic|fujifilm|samyang|rokinon|voigtlander|laowa|dzo|sirui|viltrox|meike|yongnuo|luna zoom)\b/i;
   return knownGear.test(text);
 }
 
@@ -212,8 +212,8 @@ export function splitCameraLens(entries = []) {
         // A malformed/flattened pair may place a second camera body in the lens list.
         // Reclassify explicit camera models instead of displaying them as lenses.
         if (isCameraBodyGear(name)) { add(camera, name); lensBrand = ""; continue; }
-        if (/^(Panavision|Zeiss|Cooke|Angenieux|Angénieux|Canon|Fujinon|Hasselblad|Kowa|Atlas|IronGlass|Jupiter|Helios|Mir|Optica|Leitz|Schneider|Technovision)\b/i.test(name)) {
-          lensBrand = name.match(/^(Panavision|Zeiss|Cooke|Angenieux|Angénieux|Canon|Fujinon|Hasselblad|Kowa|Atlas|IronGlass|Jupiter|Helios|Mir|Optica|Leitz|Schneider|Technovision)\b/i)?.[0] || "";
+        if (/^(Panavision|Zeiss|Cooke|Angenieux|Angénieux|Canon|Nikon|Sigma|Tamron|Tokina|Olympus|Panasonic|Fujifilm|Samyang|Rokinon|Voigtlander|Laowa|DZO|Sirui|Meike|Yongnuo|Arri|Fujinon|Hasselblad|Kowa|Atlas|IronGlass|Jupiter|Helios|Mir|Optica|Leitz|Schneider|Technovision)\b/i.test(name)) {
+          lensBrand = name.match(/^(Panavision|Zeiss|Cooke|Angenieux|Angénieux|Canon|Nikon|Sigma|Tamron|Tokina|Olympus|Panasonic|Fujifilm|Samyang|Rokinon|Voigtlander|Laowa|DZO|Sirui|Meike|Yongnuo|Arri|Fujinon|Hasselblad|Kowa|Atlas|IronGlass|Jupiter|Helios|Mir|Optica|Leitz|Schneider|Technovision)\b/i)?.[0] || "";
           add(lens, name);
         } else {
           add(lens, (lensBrand ? lensBrand + " " : "") + name);
