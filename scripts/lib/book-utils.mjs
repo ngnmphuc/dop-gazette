@@ -216,7 +216,7 @@ export function lowContent(b) {
 }
 // A film or photography signal (stricter): what a book by a name other authors share must show (11 Dec 2026: a
 // reputable publisher alone let in biology revision guides, political philosophy and art criticism by namesakes)
-export const FILM_SIGNAL = /cinema|cinemat|kinemat|\bfilms?\b|filmmak|movies?\b|motion pictures?|camera|kamera|c[aá]mara|cam[eé]ra|kyamera|\blens(es)?\b|hollywood|director of photography|cameraman|kameramann|screen ?play|documentar|\bstills?\b/i;
+export const FILM_SIGNAL = /cinema|cinemat|kinemat|\bfilms?\b|filmmak|movies?\b|motion pictures?|\\bpictures?\\b|camera|kamera|c[aá]mara|cam[eé]ra|kyamera|\blens(es)?\b|hollywood|director of photography|cameraman|kameramann|screen ?play|documentar|\bstills?\b/i;
 // A visual/cinema signal used only as a namesake guard; generic photography is not a pass by itself.
 export const VISUAL_SIGNAL = /cinema|cinematograph|film|movie|light|lighting|shadow|composition|perspective|colour|color|visual|pictorial|framing|image making|image-making|memoir|autobiograph|director|hollywood|screen|documentar|performing arts/i;
 const FILM_STUDIES = /\b(film studies|film history|history of (?:world )?cinema|world cinema|film theory|film criticism|film style|film noir|film aesthetics?|surrealism and cinema|signs and meaning in the cinema|film culture|cinema culture)\b/i;
@@ -240,7 +240,7 @@ export function filmRelevant(b) {
 // photobooks (e.g. Byways) without allowing generic photography titles into normal catalogue discovery.
 export function authorWorkRelevant(b) {
   const head = stripDiacritics([b && b.title, b && b.subtitle, ...((b && b.categories) || [])].filter(Boolean).join(" "));
-  return FILM_SIGNAL.test(head) || AUTHOR_PHOTO_SIGNAL.test(head);
+  return filmRelevant(b) || FILM_SIGNAL.test(head) || AUTHOR_PHOTO_SIGNAL.test(head);
 }
 
 // Final catalogue safety gate: a name match to a cinematographer is not enough to make an unrelated book relevant.
