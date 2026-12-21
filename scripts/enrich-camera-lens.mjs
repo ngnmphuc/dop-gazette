@@ -216,7 +216,7 @@ export function normalizedFilmIdentity(film) {
   };
 }
 
-function cinematecaMovieUrl(film) {
+export function cinematecaMovieUrl(film) {
   const identity = normalizedFilmIdentity(film);
   const slug = slugify(identity.title);
   return "https://cinemateca.co/movie/" + (identity.year >= 1888 && identity.year <= 2100 ? slug + "-" + identity.year : slug);
