@@ -218,7 +218,7 @@ export function lowContent(b) {
 // reputable publisher alone let in biology revision guides, political philosophy and art criticism by namesakes)
 export const FILM_SIGNAL = /cinema|cinemat|kinemat|\bfilms?\b|filmmak|movies?\b|motion pictures?|\bpictures?\b|photograph(?:s|y|ic)?|\bphoto books?\b|camera|kamera|c[aá]mara|cam[eé]ra|kyamera|\blens(es)?\b|hollywood|director of photography|cameraman|kameramann|screen ?play|documentar|\bstills?\b/i;
 // A visual/cinema signal used only as a namesake guard; generic photography is not a pass by itself.
-export const VISUAL_SIGNAL = /cinema|cinematograph|film|movie|light|lighting|shadow|composition|perspective|colour|color|visual|pictorial|framing|image making|image-making|memoir|autobiograph|director|hollywood|screen|documentar|performing arts/i;
+export const VISUAL_SIGNAL = /cinema|cinematograph|film|movie|light|lighting|shadow|composition|perspective|colour|color|visual|pictorial|framing|image making|image-making|photograph|photobook|memoir|autobiograph|director|hollywood|screen|documentar|performing arts/i;
 const FILM_STUDIES = /\b(film studies|film history|history of (?:world )?cinema|world cinema|film theory|film criticism|film style|film noir|film aesthetics?|surrealism and cinema|signs and meaning in the cinema|film culture|cinema culture)\b/i;
 const FILM_MONOGRAPH = /\b(?:the films? of|cinematography of|conversations? with|interviews? with|the work of)\b/i;
 const FILM_DESCRIPTION = /\b(cinematograph\w*|director of photography|film (?:lighting|production|editing|camera|set|history|style|stills?)|motion pictures?|moving images?|camera equipment|lenses?)\b/i;
