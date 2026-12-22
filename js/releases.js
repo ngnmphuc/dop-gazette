@@ -6,7 +6,7 @@ import { $, D, G, dm, esc, festFilms, getJSON, loadFilmMeta, filmMetadataFor, no
 
 var REL={data:null,err:false,loading:false};
 var MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
-var PAST_H={vod:"VOD",thr:"Released in theaters",disc:"Released on Blu-ray & 4K",dop:"Released"};
+var PAST_H={vod:"VOD",thr:"Released in theaters",disc:"Released on physical media",dop:"Released"};
 function loadReleases(done){
   loadFilmMeta().then(function(){if(REL.data&&done)done()});
   if(REL.data||REL.loading)return;
@@ -40,7 +40,7 @@ function dopHTML(x,wi){
 function sourceHTML(x){
   var u=safeUrl(x.u),host="";
   if(u){try{host=new URL(u).hostname.toLowerCase()}catch(e){}}
-  var name=x.source==="dvdsreleasedates"||host.indexOf("dvdsreleasedates.com")>-1?"DVDsReleaseDates":host.indexOf("whentostream.com")>-1?"When To Stream":host.indexOf("blu-ray.com")>-1?"Blu-ray.com":"";
+  var name=x.source==="dvdsreleasedates"||host.indexOf("dvdsreleasedates.com")>-1?"DVDsReleaseDates (backup)":host.indexOf("whentostream.com")>-1?"When To Stream":host.indexOf("blu-ray.com")>-1?"Blu-ray.com":"";
   return name&&u?'<a class="rl-source" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">Source: '+esc(name)+'</a>':"";
 }
 var TYPE={SVOD:"Streaming",PVOD:"Digital (rent/buy)"};
@@ -82,7 +82,7 @@ function renderReleases(){
   var thrL=d.thr||[];
   var dopAll=mark(thrL,"thr").concat(mark(d.vod,"vod"),mark(d.disc,"disc")).filter(function(x){return wlDops(x,wi).length}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0});
   var all=tab==="thr"?thrL:tab==="vod"?d.vod:tab==="disc"?d.disc:dopAll;
-  var FIL=tab==="thr"?[["all","All"],["fest","Festival films"]]:tab==="dop"?[["all","All"],["thr","In theaters"],["vod","Streaming & digital"],["disc","Blu-ray & 4K"]]:tab==="vod"?[["all","All"],["svod","Streaming services"],["pvod","Digital (rent/buy)"],["fest","Festival films"]]:[["all","All"],["new","New films"],["catalog","Restorations & catalog"],["4k","4K"],["fest","Festival films"]];
+  var FIL=tab==="thr"?[["all","All"],["fest","Festival films"]]:tab==="dop"?[["all","All"],["thr","In theaters"],["vod","Streaming & digital"],["disc","Physical releases"]]:tab==="vod"?[["all","All"],["svod","Streaming services"],["pvod","Digital (rent/buy)"],["fest","Festival films"]]:[["all","All"],["new","New films"],["catalog","Restorations & catalog"],["4k","4K"],["fest","Festival films"]];
   if(!FIL.some(function(z){return z[0]===f}))f="all";
   var keep=function(x){
     if(f==="fest")return!!fi[norm(x.t)];
