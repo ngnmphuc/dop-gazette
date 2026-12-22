@@ -147,8 +147,7 @@ jobs:
           HEAD="${{ github.sha }}"
           if [ -n "$BASE" ] && [ "$BASE" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             if git diff --quiet "$BASE" "$HEAD" -- \
-              .github/workflows/update.yml \
-              scripts/gather-run.sh scripts/publish.sh scripts/site-paths.sh \
+                            scripts/gather-run.sh scripts/publish.sh scripts/site-paths.sh \
               scripts/build-indexes.mjs scripts/build-film-metadata.mjs scripts/audit-data.mjs \
               scripts/backup-data.sh scripts/restore-data.mjs \
               tests/test-pipeline.sh tests/test-backup.sh tests/test-data.mjs; then
