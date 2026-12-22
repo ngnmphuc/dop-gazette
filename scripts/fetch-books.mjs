@@ -604,7 +604,7 @@ async function openLibraryIsbn(isbns) {
   return { res, fail };
 }
 async function openLibrarySearch(b) {
-  const q = `title=${encodeURIComponent(b.title)}${b.authors && b.authors[0] ? "&author=" + encodeURIComponent(b.authors[0]) : ""}&limit=5&fields=key,title,author_name,isbn,cover_i,first_publish_year,number_of_pages_median,language`;
+  const q = `title=${encodeURIComponent(b.title)}${b.authors && b.authors[0] ? "&author=" + encodeURIComponent(b.authors[0]) : ""}&limit=5&fields=key,title,author_name,isbn,cover_i,first_publish_year,publisher,number_of_pages_median,language`;
   await sleep(1200);
   const j = await get(`${base("open-library", "https://openlibrary.org")}/search.json?${q}`, { json: true });
   return (j.docs || []).find((d) => sameBook(b, { title: d.title, authors: d.author_name || [] }) && !(d.language || []).includes("vie")) || null;
@@ -676,7 +676,7 @@ for (const m of personalCfg) {
   const seedPages = Number.isFinite(+m.pageCount) && +m.pageCount > 0 ? Math.floor(+m.pageCount) : null;
   const b = {
     title: String(m.title).trim(), subtitle: m.subtitle || null, authors: m.authors,
-    publisher: m.publisher || null, publishDate: parseDate(m.publishDate) || null, preorder: false, isbn13: seedIsbn,
+    publisher: m.publisher || null, publishDate: parseDate(m.publishDate) || null, edition: m.edition || null, preorder: false, isbn13: seedIsbn,
     isbns: seedIsbn ? [seedIsbn] : [],
     description: m.description ? String(m.description).slice(0, 700) : null, pageCount: seedPages, coverUrl: https(m.coverUrl),
     links: seedUrl ? [{ label: m.label || "Source", url: seedUrl }] : [], sources: ["personal-library"],
@@ -706,14 +706,17 @@ for (const m of manual) raw.push({ title: m.title, subtitle: m.subtitle || null,
 if (manual.length) log(`  manual list: ${manual.length} titles`);
 for (const c of canonCfg) raw.push({ title: c.title, subtitle: null, authors: c.authors || [], publisher: null, publishDate: null, isbn13: null, isCanon: true, isCanonSeed: true, whyItMatters: c.whyItMatters || null, description: null, coverUrl: null, links: [], sources: ["canon"], hint: c.topics || [] });
 
-// Reuse what an earlier run verified (ISBN, cover, pages, description) for books still listed: saves the quota
+// Reuse verified metadata from the previous catalogue for up to 60 days. Personal-library records retain publisher
+// and source links too; a later batch can then focus on fields that are still genuinely missing.
 const cacheKey = (b) => b.isbn13 || titleKey(b.title || "") + "|" + surname((b.authors || [])[0] || "");
 const prevByKey = new Map([...prevBooks.values()].map((b) => [cacheKey(b), b]));
 for (const b of raw) {
   const p = (b.isbn13 && prevBooks.get(b.isbn13)) || prevByKey.get(cacheKey(b));
   if (p && p.enrichedAt && Date.parse(p.enrichedAt) > NOW - 60 * 864e5) {
-    for (const f of ["isbn13", "pageCount", "coverUrl", "description", "subtitle", "publishDate"]) if (b[f] == null && p[f] != null) b[f] = p[f];
+    for (const f of ["isbn13", "pageCount", "coverUrl", "description", "subtitle", "publishDate", "publisher", "edition"]) if (b[f] == null && p[f] != null) b[f] = p[f];
     if (!(b.authors || []).length && (p.authors || []).length) b.authors = p.authors;
+    const linkUrls = new Set((b.links || []).map((x) => x.url));
+    for (const l of p.links || []) if (l.url && !linkUrls.has(l.url)) { b.links.push(l); linkUrls.add(l.url); }
     if (!b.title && p.title) { b.title = p.title; b.needsTitle = false; }
     b.enrichedAt = p.enrichedAt; b.cached = true;
   }
@@ -726,8 +729,13 @@ for (const b of raw) {
 const isbnsOf = (b) => printFirst([b.isbn13, ...(b.isbns || [])].filter(Boolean));
 let enriched = 0, olHits = 0;
 for (const b of raw) {
-  if ((b.sources || []).includes("personal-library") && (!personalBatchSet.has(b) || (b.cached && b.enrichedAt))) continue;
-  if (b.cached && b.title && b.isbn13 && b.coverUrl) continue;
+  const isPersonal = (b.sources || []).includes("personal-library");
+  if (isPersonal && !personalBatchSet.has(b)) continue;
+  // Do not treat ISBN + cover as "complete": that previously left publisher, date, pages and source links blank
+  // forever after the first successful lookup. A selected personal record is skipped only once the core fields exist.
+  const personalComplete = !!(b.title && b.isbn13 && b.publisher && b.publishDate && b.pageCount && b.coverUrl && b.description && (b.links || []).length);
+  if (b.cached && personalComplete) continue;
+  if (!isPersonal && b.cached && b.title && b.isbn13 && b.coverUrl) continue;
   let g = null;
   for (const x of isbnsOf(b).slice(0, 3)) {
     const L = (await googleOne(`isbn:${x}`, 3)) || [];
@@ -760,7 +768,8 @@ for (const b of raw) {
 let olSearch = 0, olSearchFail = 0;
 const olSearchQueue = [
   ...raw.filter((x) => x.isCanon && !x.isbn13),
-  ...personalBatch.filter((x) => !x.isbn13 && !x.coverUrl && !x.cached),
+  // Strict title + author lookups also repair incomplete personal entries that already have an ISBN or cover.
+  ...personalBatch.filter((x) => !x.isbn13 || !x.publisher || !x.publishDate || !x.pageCount || !x.coverUrl || !x.description || !(x.links || []).length),
 ];
 for (const b of olSearchQueue) {
   try {
@@ -768,7 +777,7 @@ for (const b of olSearchQueue) {
     if (!d) continue;
     // A work search lists every edition's ISBN (translations, reprints): none of them is taken as the book's ISBN
     // (11 Dec 2026: "Hitchcock" got a Spanish edition's); the work's cover and page count are
-    mergeInto(b, { isbn13: null, pageCount: d.number_of_pages_median || null, coverUrl: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg` : null, links: [{ label: "Open Library", url: `https://openlibrary.org${d.key}` }], sources: ["open-library"] });
+    mergeInto(b, { isbn13: null, publisher: (d.publisher || []).find(reputable) || null, publishDate: d.first_publish_year ? String(d.first_publish_year) : null, pageCount: d.number_of_pages_median || null, coverUrl: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-L.jpg` : null, links: [{ label: "Open Library", url: `https://openlibrary.org${d.key}` }], sources: ["open-library"] });
     b.enrichedAt = new Date(NOW).toISOString();
   } catch (e) { olSearchFail++; dbg("open library search", b.title, e.message); }
 }
