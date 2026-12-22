@@ -35,7 +35,7 @@ const DRR = process.env.RELEASES_DRR || "https://www.dvdsreleasedates.com";
 const DAY = 86400000, STALE_H = 12, DETAIL_MAX = 120, DETAIL_AGE = 5 * DAY;
 const rd = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return d; } };
 const prev = rd(OUT, null);
-const V = 5;
+const V = 6;
 const WTS_REV = 2;
 const drrFailedPrev = prev?.src?.dvdsreleasedates?.ok === false;
 const staleLimitMs = (drrFailedPrev ? 1 : STALE_H) * 3600000;
