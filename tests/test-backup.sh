@@ -54,10 +54,22 @@ fi
 # 3. Month restore: a lost day file and lost stories come back; a story already there is kept as it is
 C="$W/copy"; mkdir -p "$C"; cp -r "$REPO/data" "$C/"
 month=$(ls data/feed/days | tail -1 | cut -c1-7)
-lost=$(ls "$C/data/feed/days" | grep "^$month" | head -1)
-other=$(ls "$C/data/feed/days" | grep "^$month" | tail -1)
+# Pick two distinct days; the "kept" day must contain at least two stories so keep and gone are different records.
+selection=$(node - "$C/data/feed/days" "$month" <<'NODE'
+const fs = require("fs"), dir = process.argv[2], month = process.argv[3];
+const files = fs.readdirSync(dir).filter((f) => f.startsWith(month + "-") && f.endsWith(".json")).sort();
+const other = files.find((f) => {
+  const j = JSON.parse(fs.readFileSync(dir + "/" + f, "utf8"));
+  return (Array.isArray(j) ? j : j.items || []).length >= 2;
+});
+const lost = files.find((f) => f !== other);
+if (!lost || !other) process.exit(2);
+console.log(lost, other);
+NODE
+) || { bad "month restore test needs two archive days and a day with at least two stories"; exit 1; }
+read -r lost other <<< "$selection"
 rm "$C/data/feed/days/$lost"
-read -r keep_id gone_id < <(node -e 'const fs=require("fs"),f=process.argv[1];const j=JSON.parse(fs.readFileSync(f,"utf8"));const a=Array.isArray(j)?j:j.items;const keep=a[0],gone=a[a.length-1];keep.t="EDITED HERE";const out=a.filter(x=>x!==gone);fs.writeFileSync(f,JSON.stringify(Array.isArray(j)?out:Object.assign(j,{items:out})));console.log(keep.id,gone.id)' "$C/data/feed/days/$other")
+read -r keep_id gone_id < <(node -e 'const fs=require("fs"),f=process.argv[1];const j=JSON.parse(fs.readFileSync(f,"utf8"));const a=Array.isArray(j)?j:j.items;const keep=a[0],gone=a[a.length-1];if(!keep||!gone||keep.id===gone.id)process.exit(2);keep.t="EDITED HERE";const out=a.filter(x=>x!==gone);fs.writeFileSync(f,JSON.stringify(Array.isArray(j)?out:Object.assign(j,{items:out})));console.log(keep.id,gone.id)' "$C/data/feed/days/$other")
 node scripts/restore-data.mjs "$OUT" --to "$C" --dry-run --month "$month" >/dev/null
 [ ! -e "$C/data/feed/days/$lost" ] && ok "--dry-run writes nothing" || bad "--dry-run wrote a file"
 node scripts/restore-data.mjs "$OUT" --to "$C" --month "$month" >/dev/null || bad "month restore exited with an error"
