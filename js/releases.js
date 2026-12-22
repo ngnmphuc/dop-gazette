@@ -65,7 +65,7 @@ function discRow(x,fi,wi){
 }
 // Tabs of the Releases page; counts are upcoming items (blank while a file is loading)
 function tabBar(tab,n){
-  var T=[["thr","In theaters"],["vod","VOD"],["disc","Blu-ray &amp; 4K"],["dop","Watchlist DoPs"]];
+  var T=[["thr","In theaters"],["vod","VOD"],["disc","Blu-ray"],["dop","Watchlist DoPs"]];
   return'<div class="chips rl-tabs" role="group" aria-label="Release type">'+T.map(function(t){return'<button type="button" class="pill" data-reltab="'+t[0]+'" aria-pressed="'+(tab===t[0])+'">'+t[1]+(n[t[0]]!=null?' <span class="n">'+n[t[0]]+"</span>":"")+"</button>"}).join("")+"</div>";
 }
 function renderReleases(){
@@ -81,14 +81,13 @@ function renderReleases(){
   var mark=function(L,k){return L.map(function(x){return Object.assign({_k:k},x)})};
   var thrL=d.thr||[];
   var dopAll=mark(thrL,"thr").concat(mark(d.vod,"vod"),mark(d.disc,"disc")).filter(function(x){return wlDops(x,wi).length}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0});
-  var firstHome=d.firstHome||d.vod||[];
-  var all=tab==="thr"?thrL:tab==="vod"?firstHome:tab==="disc"?d.disc:dopAll;
-  var FIL=tab==="thr"?[["all","All"],["fest","Festival films"]]:tab==="dop"?[["all","All"],["thr","In theaters"],["vod","Streaming & digital"],["disc","Blu-ray & 4K"]]:tab==="vod"?[["all","All"],["svod","Streaming services"],["pvod","Digital (rent/buy)"],["disc","Blu-ray / DVD / 4K"],["fest","Festival films"]]:[["all","All"],["new","New films"],["catalog","Restorations & catalog"],["4k","4K"],["fest","Festival films"]];
+  var all=tab==="thr"?thrL:tab==="vod"?d.vod:tab==="disc"?d.disc:dopAll;
+  var FIL=tab==="thr"?[["all","All"],["fest","Festival films"]]:tab==="dop"?[["all","All"],["thr","In theaters"],["vod","Streaming & digital"],["disc","Blu-ray & 4K"]]:tab==="vod"?[["all","All"],["svod","Streaming services"],["pvod","Digital (rent/buy)"],["fest","Festival films"]]:[["all","All"],["new","New films"],["catalog","Restorations & catalog"],["4k","4K"],["fest","Festival films"]];
   if(!FIL.some(function(z){return z[0]===f}))f="all";
   var keep=function(x){
     if(f==="fest")return!!fi[norm(x.t)];
     if(tab==="dop"&&(f==="thr"||f==="vod"||f==="disc"))return x._k===f;
-    if(f==="svod")return x.releaseKind!=="disc"&&x.type==="SVOD";if(f==="pvod")return x.releaseKind!=="disc"&&x.type==="PVOD";if(tab==="vod"&&f==="disc")return x.releaseKind==="disc";
+    if(f==="svod")return x.type==="SVOD";if(f==="pvod")return x.type==="PVOD";
     if(f==="new")return x.y>=yr-1;if(f==="catalog")return x.y&&x.y<yr-1;if(f==="4k")return x.fmt.indexOf("4K")>-1;
     return true;
   };
@@ -104,9 +103,9 @@ function renderReleases(){
     var rows=by[k].slice(0,Math.max(0,lim-shown));shown+=rows.length;
     html+='<h3 class="dayh">'+esc(dayHead(k,today))+'</h3><ul class="rl-list">'+rows.map(row).join("")+"</ul>";
   });
-  var src=tab==="thr"?'US theatrical dates from <a href="https://whentostream.com/" target="_blank" rel="noopener noreferrer">When To Stream</a>':tab==="dop"?'Films shot by cinematographers on the <a href="#watchlist">Watchlist</a> (cinematographers from Wikidata and the festival line-ups)':tab==="vod"?'Earliest listed US home-release date per film across Digital HD, streaming, Blu-ray, 4K and DVD calendars':'US disc dates from <a href="https://www.blu-ray.com/movies/releasedates.php" target="_blank" rel="noopener noreferrer">Blu-ray.com</a> and <a href="https://www.dvdsreleasedates.com/" target="_blank" rel="noopener noreferrer">DVDsReleaseDates</a>';
+  var src=tab==="thr"?'US theatrical dates from <a href="https://whentostream.com/" target="_blank" rel="noopener noreferrer">When To Stream</a>':tab==="dop"?'Films shot by cinematographers on the <a href="#watchlist">Watchlist</a> (cinematographers from Wikidata and the festival line-ups)':tab==="vod"?'US streaming and digital rental/purchase dates; physical discs are listed only in the Blu-ray tab':'US disc dates from <a href="https://www.blu-ray.com/movies/releasedates.php" target="_blank" rel="noopener noreferrer">Blu-ray.com</a> and <a href="https://www.dvdsreleasedates.com/" target="_blank" rel="noopener noreferrer">DVDsReleaseDates</a>';
   var stale=tab==="vod"?!!(d.src&&d.src.wts&&d.src.wts.ok===false&&d.src.dvdsreleasedates&&d.src.dvdsreleasedates.ok===false&&d.src.bluray&&d.src.bluray.ok===false):tab==="disc"?!!(d.src&&d.src.bluray&&d.src.bluray.ok===false&&d.src.dvdsreleasedates&&d.src.dvdsreleasedates.ok===false):tab==="thr"?!!(d.src&&d.src.wts&&d.src.wts.ok===false):false;
-  box.innerHTML=tabBar(tab,{thr:thrL.filter(function(x){return x.date>=today}).length,vod:firstHome.filter(function(x){return x.date>=today}).length,disc:d.disc.filter(function(x){return x.date>=today}).length,dop:dopAll.filter(function(x){return x.date>=today}).length})
+  box.innerHTML=tabBar(tab,{thr:thrL.filter(function(x){return x.date>=today}).length,vod:(d.vod||[]).filter(function(x){return x.date>=today}).length,disc:d.disc.filter(function(x){return x.date>=today}).length,dop:dopAll.filter(function(x){return x.date>=today}).length})
     +'<div class="chips rl-fil" role="group" aria-label="Filter">'+FIL.map(function(z){var n=counts(z[0]);return n||z[0]==="all"||z[0]===f?'<button type="button" class="chip" data-relf="'+z[0]+'" aria-pressed="'+(f===z[0])+'">'+esc(z[1])+'<span class="n">'+n+"</span></button>":""}).join("")+"</div>"
     +'<p class="rl-src">'+src+(d.updatedAt?" · updated "+esc(when(d.updatedAt)):"")+(stale?" · <b>last update failed, earlier list shown</b>":"")+"</p>"
     +(html||'<p class="empty">'+(tab==="dop"?"No upcoming release of a film shot by a Watchlist cinematographer.":"No upcoming release here"+(f!=="all"?" with this filter":"")+".")+"</p>")
