@@ -138,39 +138,76 @@
       "description": "A practical and illustrated guide to photographic lighting theory and application, including challenging subjects such as reflective surfaces, metal, glass, liquids, black-on-black and white-on-white scenes, and portraits."
     },
     {
-      "title": "The Photographer's Eye: A Graphic Guide to Composition and Design",
+      "title": "The Photographer's Eye: Graphic Guide: Composition and Design for Better Digital Photos",
       "authors": [
         "Michael Freeman"
       ],
-      "topic": "cinematography"
+      "topic": "cinematography",
+      "publisher": "Focal Press",
+      "publishDate": "2013-09",
+      "isbn13": "9780240824260",
+      "pageCount": 192,
+      "edition": "1",
+      "url": "https://www.routledge.com/The-Photographers-Eye-Graphic-Guide-Composition-and-Design-for-Better/Freeman/p/book/9780240824260",
+      "label": "Routledge / Focal Press",
+      "description": "A visual guide to photographic composition, explaining framing, placement, division, graphic elements, viewpoint, optics, motion, colour and juxtaposition through annotated image examples."
     },
     {
-      "title": "Light for Visual Artists",
+      "title": "Light for Visual Artists: Understanding and Using Light in Art & Design",
       "authors": [
         "Richard Yot"
       ],
-      "topic": "cinematography"
+      "topic": "cinematography",
+      "publisher": "Laurence King Publishing",
+      "publishDate": "2019-07-16",
+      "isbn13": "9781786274519",
+      "pageCount": 176,
+      "edition": "2",
+      "url": "https://us.laurenceking.com/products/light-for-visual-artists-second-edition",
+      "label": "Laurence King Publishing — 2nd edition",
+      "description": "An illustrated guide to the properties and creative use of natural and artificial light, shadows, reflections, transparency, translucency, colour, staging, mood and visual composition, with practical exercises."
     },
     {
       "title": "Interaction of Color",
       "authors": [
         "Josef Albers"
       ],
-      "topic": "cinematography"
+      "topic": "cinematography",
+      "publisher": "Yale University Press",
+      "publishDate": "2009-12-15",
+      "isbn13": "9780300146936",
+      "pageCount": 300,
+      "edition": "New Complete Edition",
+      "url": "https://yalebooks.yale.edu/book/9780300146936/interaction-of-color/",
+      "label": "Yale University Press",
+      "description": "Josef Albers's influential study of colour relationships, presenting exercises and demonstrations of colour relativity, interaction, boundaries and perception."
     },
     {
       "title": "Picture This: How Pictures Work",
       "authors": [
         "Molly Bang"
       ],
-      "topic": "cinematography"
+      "topic": "cinematography",
+      "publisher": "Chronicle Books",
+      "isbn13": "9781452151991",
+      "pageCount": 152,
+      "url": "https://publishing.hardiegrant.com/en-us/books/picture-this-how-pictures-work-art-books-graphic-design-books-how-to-books-visual-arts-books-design-theory-books-by-molly-bang/9781452151991",
+      "label": "Chronicle Books",
+      "description": "Molly Bang demonstrates how shape, colour, position within the frame and spatial relationships influence the emotional and narrative meaning of pictures."
     },
     {
       "title": "The Power of the Center",
       "authors": [
         "Rudolf Arnheim"
       ],
-      "topic": "cinematography"
+      "topic": "cinematography",
+      "publisher": "University of California Press",
+      "publishDate": "2009-10",
+      "isbn13": "9780520261266",
+      "pageCount": 250,
+      "url": "https://www.ucpress.edu/books/the-power-of-the-center/paper",
+      "label": "University of California Press",
+      "description": "A study of composition in the visual arts, examining how visual form is organized in painting, sculpture and architecture and how spatial relationships create meaning."
     },
     {
       "title": "Art and Visual Perception",
@@ -180,11 +217,19 @@
       "topic": "cinematography"
     },
     {
-      "title": "The Visual Story",
+      "title": "The Visual Story: Creating the Visual Structure of Film, TV, and Digital Media",
       "authors": [
         "Bruce Block"
       ],
-      "topic": "cinematography"
+      "topic": "cinematography",
+      "publisher": "Routledge",
+      "publishDate": "2021",
+      "isbn13": "9781138014152",
+      "pageCount": 350,
+      "edition": "3",
+      "url": "https://www.routledge.com/The-Visual-Story-Creating-the-Visual-Structure-of-Film-TV-and-Digital/Block/p/book/9780367499693",
+      "label": "Routledge — 3rd edition",
+      "description": "Bruce Block explains how space, line, shape, tone, colour, movement and rhythm structure screen images and communicate mood, emotion and story. The third edition connects visual structure with camera angles, lenses, staging, composition, production design, lighting, storyboards and editing."
     },
     {
       "title": "The Aesthetics of Shadow: Lighting and Japanese Cinema",
@@ -1516,7 +1561,14 @@
       "authors": [
         "Ian Roberts"
       ],
-      "topic": "cinematography"
+      "topic": "cinematography",
+      "publisher": "North Light Books",
+      "publishDate": "2007-11-29",
+      "isbn13": "9781581809244",
+      "pageCount": 144,
+      "url": "https://www.ianroberts.com/books/mastering-composition/",
+      "label": "Author's official website",
+      "description": "A practical painting guide to composition, picture-plane structure and visual armatures, with step-by-step demonstrations for creating movement, narrative, harmony and cohesion."
     },
     {
       "title": "Form, Space and Vision",
