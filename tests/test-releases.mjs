@@ -39,6 +39,9 @@ const DRR_FILM = '<h1>Sample Film (2026)</h1><h2>Sample Film DVD and Blu-ray rel
 const drrList = parseDrrMonth(DRR_MONTH), drrDetail = parseDrrFilm(DRR_FILM, 'https://www.dvdsreleasedates.com/movies/1234/sample-film');
 check(drrList.length === 1 && drrList[0].date === '2026-12-15', 'DVDsReleaseDates monthly calendar parser');
 check(drrDetail.t === 'Sample Film' && drrDetail.y === 2026 && drrDetail.vod === '2026-10-20' && drrDetail.disc === '2026-12-15' && drrDetail.fmt.includes('4K'), 'DVDsReleaseDates detail parser');
+const dvdOnly = parseDrrFilm('<h1>DVD Only Film (2026)</h1><h2>DVD release date was set for December 15, 2026.</h2><div>DVD</div>');
+check(drrDetail.disc === '2026-12-15' && !drrDetail.fmt.includes('DVD'), 'DVD is not exposed as a separate physical format');
+check(dvdOnly.disc === '2026-12-15' && dvdOnly.fmt.join() === 'Physical', 'DVD-only dates remain in the physical release calendar without a DVD format label');
 const earliest = pickEarliestHomeRelease([
   { t: "Example Film", y: 2026, date: "2026-12-20", type: "SVOD", u: "https://whentostream.com/example/" },
   { t: "Example Film", y: 2026, date: "2026-12-12", type: "PVOD", source: "dvdsreleasedates", u: "https://www.dvdsreleasedates.com/movies/1/example" },
