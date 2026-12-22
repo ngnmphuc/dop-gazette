@@ -395,7 +395,7 @@ async function authorSweep(roster, state) {
     for (const b of byL) {
       if (!(b.authors || []).some((a) => dopOfAuthor([d], a))) continue; // a namesake spelled differently, or an editor
       if (!sweepAccept(d, b)) { dbg("sweep", d.name, "left out:", b.title, "|", b.publisher); continue; }
-      b.matchedDops = [d.name]; b.sources = ["google-books"]; out.push(b); F[d.id].push(keepFound(b)); found++;
+      b.matchedDops = [d.name]; b.sources = authorWorkRelevant(b) ? ["google-books", "verified-dop-bibliography"] : ["google-books"]; out.push(b); F[d.id].push(keepFound(b)); found++;
     }
     for (const b of [...vecB, ...vecC]) {
       const role = contributorOf(d, b);
@@ -447,7 +447,7 @@ async function olAuthorSweep(roster, state) {
       if (!(w.author_name || []).some((a) => dopOfAuthor([d], a))) continue;
       const b = { title: w.title, subtitle: w.subtitle || null, authors: w.author_name.slice(0, 6), publisher: (w.publisher || []).find(reputable) || null, publishDate: w.first_publish_year ? String(w.first_publish_year) : null, preorder: false, isbn13: null, description: null, pageCount: w.number_of_pages_median || null, coverUrl: w.cover_i ? `https://covers.openlibrary.org/b/id/${w.cover_i}-L.jpg` : null, categories: (w.subject || []).slice(0, 12), links: [{ label: "Open Library", url: `https://openlibrary.org${w.key}` }], sources: ["open-library"], hint: [] };
       if (!olAccept(d, b)) { dbg("ol sweep", d.name, "left out:", b.title); continue; }
-      b.matchedDops = [d.name]; b.lang = w.language || []; mine.push(b);
+      b.matchedDops = [d.name]; if (!filmRelevant(b)) b.sources = ["open-library", "verified-dop-bibliography"]; b.lang = w.language || []; mine.push(b);
     }
     // Translations are separate works on Open Library ("A Man with a Camera", "Días de una cámara", "Un homme à la
     // caméra"…): when the name has an English work, works in other languages only are left out
@@ -478,7 +478,7 @@ async function wiki(params) { await sleep(400); return get(`${base("wikipedia", 
 // distinctive name, reputable publisher") kept novels of namesakes (a Faber novelist Sean O'Reilly, 12 Dec 2026).
 const VERIFIED_SOLE_AUTHORS = new Set(["roger deakins"]);
 function olcOk(d, b) {
-  if (filmRelevant(b)) return true;
+  if (filmRelevant(b) || authorWorkRelevant(b)) return true;
   return VERIFIED_SOLE_AUTHORS.has(norm(d.name)) && !(b.categories || []).length && !!b.publisher && reputable(b.publisher) && (b.authors || []).length === 1 && !!dopOfAuthor([d], b.authors[0]);
 }
 async function biblioLayer(roster, state) {
