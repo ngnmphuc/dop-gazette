@@ -178,7 +178,8 @@ export function parseDrrFilm(html, url = "") {
   const formats = [];
   if (/\b4K(?:\s*UHD|\s*Ultra\s*HD)?\b/i.test(plain)) formats.push("4K");
   if (/\bBlu-?ray\b/i.test(plain)) formats.push("Blu-ray");
-  // DVD is part of the same physical home-video bucket, not a separate format filter.\n  if (!formats.length && discM) formats.push("Physical");
+  // DVD is part of the same physical home-video bucket, not a separate format filter.
+  if (!formats.length && discM) formats.push("Physical");
 
   const imdbM = /imdb\.com\/title\/(tt\d+)/i.exec(raw);
   const ratingM = /IMDb[^0-9]{0,20}(\d\.\d)\b/i.exec(plain) || /\b(\d\.\d)\s*\/\s*10\b/.exec(plain);
