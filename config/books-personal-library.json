@@ -18,12 +18,18 @@
     },
     {
       "title": "American Cinematographer Manual",
-      "authors": [],
+      "authors": [
+        "Michael Goi"
+      ],
       "topic": "cinematography",
       "publisher": "ASC Press",
       "url": "https://store.ascmag.com/products/ac-manual-10th-ed-2-volume-paperback",
       "label": "ASC Store — 10th edition",
-      "description": "The American Society of Cinematographers’ technical reference manual, in the 10th edition edited by Michael Goi, ASC."
+      "description": "The American Society of Cinematographers' technical reference manual, covering digital imaging, cameras, lenses, exposure, lighting, camera support, special cinematography and production workflows. Tenth edition edited by Michael Goi, ASC.",
+      "publishDate": "2013-09-30",
+      "isbn13": "9781467568302",
+      "pageCount": 958,
+      "edition": "10"
     },
     {
       "title": "Reflections: Twenty-One Cinematographers at Work",
@@ -79,7 +85,15 @@
       "authors": [
         "Brian Hall"
       ],
-      "topic": "cinematography"
+      "topic": "cinematography",
+      "publisher": "The Crowood Press",
+      "publishDate": "2015-06-09",
+      "isbn13": "9781847979919",
+      "pageCount": 256,
+      "edition": "1",
+      "url": "https://www.crowood.com/book/understanding-cinematography/",
+      "label": "The Crowood Press",
+      "description": "Brian Hall's practical guide to the craft of cinematography: camera and lighting equipment, interpreting scripts, developing a visual style, camera-crew roles and collaborative working."
     },
     {
       "title": "Every Frame a Rembrandt: Art and Practice of Cinematography",
@@ -203,11 +217,19 @@
       "topic": "cinematography"
     },
     {
-      "title": "Set Lighting Technician's Handbook",
+      "title": "Set Lighting Technician's Handbook: Film Lighting Equipment, Practice, and Electrical Distribution",
       "authors": [
-        "Harry Box"
+        "Harry C. Box"
       ],
-      "topic": "cinematography"
+      "topic": "cinematography",
+      "publisher": "Routledge",
+      "publishDate": "2020",
+      "isbn13": "9781138391727",
+      "pageCount": 624,
+      "edition": "5",
+      "url": "https://www.routledge.com/Set-Lighting-Technicians-Handbook-Film-Lighting-Equipment-Practice-/Box/p/book/9781138391727",
+      "label": "Routledge — 5th edition",
+      "description": "A comprehensive hands-on reference for motion-picture and television lighting technicians, covering lighting equipment, electrical distribution, safety, LED fixtures, colour science, control systems and on-set practice."
     },
     {
       "title": "Lighting for Cinematography",
@@ -221,14 +243,30 @@
       "authors": [
         "David Stump"
       ],
-      "topic": "cinematography"
+      "topic": "cinematography",
+      "publisher": "Routledge",
+      "publishDate": "2021-11-19",
+      "isbn13": "9781138603868",
+      "pageCount": 648,
+      "edition": "2",
+      "url": "https://www.routledge.com/Digital-Cinematography-Fundamentals-Tools-Techniques-and-Workflows/Stump/p/book/9781138603868",
+      "label": "Routledge — 2nd edition",
+      "description": "David Stump's technical guide to digital cinematography, covering image sensors, colour, resolution, frame rates, lenses, digital cameras, on-set workflows, data and colour management, displays, recording formats and post-production."
     },
     {
       "title": "The Camera Assistant's Manual",
       "authors": [
         "David E. Elkins"
       ],
-      "topic": "cinematography"
+      "topic": "cinematography",
+      "publisher": "Routledge",
+      "publishDate": "2020-03-25",
+      "isbn13": "9781138323346",
+      "pageCount": 552,
+      "edition": "7",
+      "url": "https://www.routledge.com/The-Camera-Assistants-Manual/Elkins-SOC/p/book/9781138323346",
+      "label": "Routledge — 7th edition",
+      "description": "A practical manual for camera assistants covering camera-department responsibilities, camera systems, lenses, film and digital workflows, on-set troubleshooting, checklists and professional practice."
     },
     {
       "title": "Masters of Light: Conversations with Contemporary Cinematographers",
@@ -246,11 +284,17 @@
       "topic": "cinematography"
     },
     {
-      "title": "The Five C's of Cinematography",
+      "title": "The Five C's of Cinematography: Motion Picture Filming Techniques",
       "authors": [
         "Joseph V. Mascelli"
       ],
-      "topic": "cinematography"
+      "topic": "cinematography",
+      "publisher": "Silman-James Press",
+      "isbn13": "9781879505414",
+      "pageCount": 252,
+      "url": "https://www.silmanjamespress.com/shop/filmmaking-directing/the-five-cs-of-cinematography/",
+      "label": "Silman-James Press",
+      "description": "A foundational guide to five core areas of motion-picture camerawork: camera angles, continuity, cutting, close-ups and composition."
     },
     {
       "title": "Film Lighting",
@@ -303,11 +347,18 @@
       "topic": "cinematography"
     },
     {
-      "title": "The Art of the Cinematographer",
+      "title": "The Art of the Cinematographer: A Survey and Interviews with Five Masters",
       "authors": [
         "Leonard Maltin"
       ],
-      "topic": "cinematography"
+      "topic": "cinematography",
+      "publisher": "Dover Publications",
+      "publishDate": "1978-11-01",
+      "isbn13": "9780486236865",
+      "pageCount": 140,
+      "url": "https://openlibrary.org/books/OL4743323M/The_art_of_the_cinematographer",
+      "label": "Open Library / Dover edition",
+      "description": "A survey and interviews with five cinematographers: Arthur Miller, Hal Mohr, Hal Rosson, Lucien Ballard and Conrad Hall, illustrated with photographs and filmographies."
     },
     {
       "title": "The Cinematographer's Voice",
@@ -336,7 +387,15 @@
       "authors": [
         "Jordan Mintzer"
       ],
-      "topic": "cinematography"
+      "topic": "cinematography",
+      "publisher": "Synecdoche",
+      "publishDate": "2018-10-22",
+      "isbn13": "9791090172012",
+      "pageCount": 304,
+      "edition": "1",
+      "url": "https://www.synecdoche.fr/product-page/darius-khondji",
+      "label": "Synecdoche",
+      "description": "A bilingual English-French, richly illustrated series of conversations with cinematographer Darius Khondji, covering lighting, camera operation, exposure, lenses, film processing, colour correction and the transition to digital."
     },
     {
       "title": "Conversations with Jack Cardiff",
@@ -357,7 +416,13 @@
       "authors": [
         "Todd Rainsberger"
       ],
-      "topic": "cinematography"
+      "topic": "cinematography",
+      "publisher": "A. S. Barnes & Co.",
+      "publishDate": "1982-03",
+      "isbn13": "9780498024054",
+      "pageCount": 287,
+      "url": "https://www.abebooks.com/products/isbn/9780498024054",
+      "label": "ISBN bibliographic listing"
     },
     {
       "title": "Byways",
@@ -433,7 +498,15 @@
       "authors": [
         "Jacqueline B. Frost"
       ],
-      "topic": "cinematography"
+      "topic": "cinematography",
+      "publisher": "Michael Wiese Productions",
+      "publishDate": "2020",
+      "isbn13": "9781615932740",
+      "pageCount": 277,
+      "edition": "2",
+      "url": "https://www.mwp.com/product/cinematography-for-directors/",
+      "label": "Michael Wiese Productions",
+      "description": "Jacqueline B. Frost's guide to creative collaboration between directors and cinematographers, covering visual interpretation of scripts, visual style, colour palettes, formats and post-production."
     },
     {
       "title": "Art-Horror: The Films of Ari Aster and Robert Eggers",
@@ -446,7 +519,8 @@
       "isbn13": "9798364720719",
       "pageCount": 254,
       "url": "https://adrian-gmelch.com/en/texts/what-is-art-horror/",
-      "label": "Author's book note"
+      "label": "Author's book note",
+      "description": "Adrian Gmelch examines the films of Ari Aster and Robert Eggers and the contemporary art-horror tendency that combines arthouse filmmaking with horror cinema."
     },
     {
       "title": "Something Like an Autobiography",
@@ -604,7 +678,15 @@
       "authors": [
         "Christopher Kenworthy"
       ],
-      "topic": "filmmaking"
+      "topic": "filmmaking",
+      "publisher": "Michael Wiese Productions",
+      "publishDate": "2016",
+      "isbn13": "9781615932320",
+      "pageCount": 144,
+      "edition": "1",
+      "url": "https://mwp.com/product/shoot-like-scorsese/",
+      "label": "Michael Wiese Productions",
+      "description": "Christopher Kenworthy analyses Martin Scorsese's use of space, framing and directional movement to build tension, shock and emotion."
     },
     {
       "title": "Shoot Like Spielberg",
@@ -979,11 +1061,19 @@
       "topic": "filmmaking"
     },
     {
-      "title": "Film Directing: Cinematic Motion",
+      "title": "Film Directing: Cinematic Motion: A Workshop for Staging Scenes",
       "authors": [
         "Steven D. Katz"
       ],
-      "topic": "filmmaking"
+      "topic": "filmmaking",
+      "publisher": "Michael Wiese Productions",
+      "publishDate": "2004",
+      "isbn13": "9780941188906",
+      "pageCount": 362,
+      "edition": "2",
+      "url": "https://mwp.com/product/film-directing-cinematic-motion/",
+      "label": "Michael Wiese Productions",
+      "description": "A practical guide to visual staging and camera choreography, including blocking in confined and large spaces, extended sequence shots, moving-camera choreography and visual script breakdown."
     },
     {
       "title": "Film Directing Shot by Shot: Visualizing from Concept to Screen",
@@ -1013,7 +1103,15 @@
         "Steven Ascher",
         "Edward Pincus"
       ],
-      "topic": "filmmaking"
+      "topic": "filmmaking",
+      "publisher": "Plume",
+      "publishDate": "2012-11-27",
+      "isbn13": "9780452297289",
+      "pageCount": 896,
+      "edition": "5",
+      "url": "https://www.penguinrandomhouse.com/books/309499/the-filmmakers-handbook-by-steven-ascher/",
+      "label": "Penguin Random House",
+      "description": "A comprehensive guide to producing, directing, shooting, editing and distributing films and video, with coverage of digital formats, cameras, sound, post-production and distribution."
     },
     {
       "title": "Film Theory",
