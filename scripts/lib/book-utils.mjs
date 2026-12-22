@@ -517,7 +517,7 @@ export function dedupe(list) {
     // A specialist-store listing often appends "Fifth Edition" to a canon title but has no author.
     // Match the canon's normalized full title first, before the looser prefix/author heuristics.
     const have = allIsbns(b).map((x) => byIsbn.get(x)).find(Boolean)
-      || (b.isCanonSeed ? seen.find((e) => !e.b.isCanonSeed && titleKey(e.b.title) === titleKey(b.title))?.b : null)
+      || (b.isCanonSeed ? seen.find((e) => !e.b.isCanonSeed && vol(e.b.title) === vol(b.title) && titleKey(e.b.title) === titleKey(b.title))?.b : null)
       || ((h) => h && !subConflict(h.title, b.title) ? h : null)(byTitle.get(tk))
       || seen.find((e) => (noAu || e.noAu) && near(e, b))?.b
       || seen.find((e) => !noAu && !e.noAu && surs.size && (e.b.authors || []).some((a) => surs.has(surname(a))) && near(e, b))?.b
