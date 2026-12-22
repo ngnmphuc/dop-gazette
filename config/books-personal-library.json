@@ -736,7 +736,9 @@
       "pageCount": 340,
       "edition": "5",
       "url": "https://www.routledge.com/Grammar-of-the-Shot/Bowen/p/book/9781032190167",
-      "label": "Routledge — 5th edition"
+      "label": "Routledge — 5th edition",
+      "isbn13": "9781032190167",
+      "description": "A practical guide to visual communication in motion media, covering shot composition, depth cues, lens choices, lighting, screen direction, camera movement and shooting for editing, with photographs, diagrams, exercises and quizzes."
     },
     {
       "title": "Grammar of the Edit",
@@ -1098,7 +1100,7 @@
       "topic": "filmmaking",
       "subtitle": "The People and the Process",
       "publisher": "Routledge",
-      "publishDate": "2023",
+      "publishDate": "2024",
       "isbn13": "9781032348636",
       "pageCount": 416,
       "edition": "4",
