@@ -344,7 +344,10 @@ const mergeRows = (a, b, isDisc = false) => {
 
 const mergedVod = mergeRows(vod || prev?.vod, drrVod || prev?.drrVod, false);
 const finalVod = keepDop(pickEarliestDigitalRelease(mergedVod));
-// Never merge two providers’ physical calendars: the same film/date is often represented differently.\n// Blu-ray.com is primary; DVDsReleaseDates is used only when the primary calendar is unavailable.\nconst physicalRows = disc && disc.length ? disc : drrDisc && drrDisc.length ? drrDisc : prev?.disc || prev?.drrDisc || [];\nconst finalDisc = keepDop(mergeRows(physicalRows, [], true));
+// Never merge two providers’ physical calendars: the same film/date is often represented differently.
+// Blu-ray.com is primary; DVDsReleaseDates is used only when the primary calendar is unavailable.
+const physicalRows = disc && disc.length ? disc : drrDisc && drrDisc.length ? drrDisc : prev?.disc || prev?.drrDisc || [];
+const finalDisc = keepDop(mergeRows(physicalRows, [], true));
 const firstHome = keepDop(pickEarliestHomeRelease(finalVod || [], finalDisc || []));
 
 const out = {
