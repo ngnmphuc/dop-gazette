@@ -579,7 +579,7 @@ server.listen(0, async () => {
     }
     await go("archive", 1200);
     check(await p.evaluate(() => /since/.test(document.getElementById("archiveInfo").textContent) && document.querySelectorAll("#archiveList details").length > 0), "archive lists days with counts");
-    const word = await p.evaluate(() => { const t = (document.querySelector("#archiveList .it h3 a, #v-home .it h3 a") || {}).textContent || ""; return (t.match(/[A-Za-z]{6,}/) || [""])[0]; });
+    const word = await p.evaluate(() => { const t = (document.querySelector("#archiveList .it h3 a, #v-home .it h3 a") || {}).textContent || ""; return (t.match(/[A-Za-z]{6,}/) || [""])[0]; }) || (() => { const idx = JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/search/index.json"), "utf8")); for (const [mo] of idx.months) { const rows = JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/search", mo + ".json"), "utf8")); const hit = rows.find((x) => /[A-Za-z]{6,}/.test(x.t)); if (hit) return (hit.t.match(/[A-Za-z]{6,}/) || [""])[0]; } return "cinematography"; })();
     await go("search", 1500); await p.fill("#sq", word); await p.waitForTimeout(1500);
     check(await p.evaluate(() => document.querySelectorAll("#searchBody .it").length > 0), `search finds “${word}”`);
     check(await p.evaluate(() => /Searched (all \d+ months?|\d+\/\d+ months)/.test(document.getElementById("searchNote").textContent)), "search shows its coverage");
