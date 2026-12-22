@@ -45,11 +45,19 @@
       "label": "ASC Press bibliographic listing"
     },
     {
-      "title": "Motion Picture and Video Lighting",
+      "title": "Motion Picture and Video Lighting: For Cinematographers, Gaffers, and Lighting Technicians",
       "authors": [
         "Blain Brown"
       ],
-      "topic": "cinematography"
+      "topic": "cinematography",
+      "publisher": "Routledge",
+      "publishDate": "2023-12-20",
+      "isbn13": "9781032370347",
+      "pageCount": 340,
+      "edition": "4",
+      "url": "https://www.routledge.com/Motion-Picture-and-Video-Lighting/Brown-Brown/p/book/9781032370347",
+      "label": "Routledge — 4th edition",
+      "description": "Blain Brown's updated guide to the technical, aesthetic and practical aspects of lighting for film and video, including lighting sources, LEDs, lighting processes, scene lighting, visual storytelling, electricity, distribution, grip work and set operations."
     },
     {
       "title": "The Basics of Filmmaking",
@@ -101,7 +109,15 @@
         "Andrew Laszlo",
         "Andrew Quicke"
       ],
-      "topic": "cinematography"
+      "topic": "cinematography",
+      "publisher": "Focal Press",
+      "publishDate": "2000",
+      "isbn13": "9780240803999",
+      "pageCount": 280,
+      "edition": "1",
+      "url": "https://www.routledge.com/Every-Frame-a-Rembrandt-Art-and-Practice-of-Cinematography/Laszlo-Quicke/p/book/9780240803999",
+      "label": "Routledge / Focal Press",
+      "description": "Cinematographer Andrew Laszlo recounts the craft and challenges of photographing five major motion pictures, discussing equipment, film stocks, testing, laboratories, production collaboration and visual problem-solving."
     },
     {
       "title": "Light — Science & Magic: An Introduction to Photographic Lighting",
@@ -301,7 +317,15 @@
       "authors": [
         "Kris Malkiewicz"
       ],
-      "topic": "cinematography"
+      "topic": "cinematography",
+      "publisher": "Touchstone",
+      "publishDate": "2012-02-07",
+      "isbn13": "9781439169063",
+      "pageCount": 288,
+      "edition": "Revised edition",
+      "url": "https://www.simonandschuster.com/books/Film-Lighting/Kris-Malkiewicz/9781439169063",
+      "label": "Simon & Schuster",
+      "description": "An interview-based sourcebook on film lighting, bringing together cinematographers and gaffers to explain how lighting choices establish a film's visual concept and atmosphere."
     },
     {
       "title": "Cinematography: Third Edition",
@@ -309,21 +333,46 @@
         "Kris Malkiewicz",
         "M. David Mullen"
       ],
-      "topic": "cinematography"
+      "topic": "cinematography",
+      "publisher": "Touchstone",
+      "publishDate": "2005-07-05",
+      "isbn13": "9780743264389",
+      "pageCount": 260,
+      "edition": "3",
+      "url": "https://store.ascmag.com/products/cinematography-third-edition",
+      "label": "ASC Store",
+      "description": "A guide to the craft of cinematography, including camera operation, film stocks, lighting measurement, post-production, digital editing and production techniques."
     },
     {
       "title": "FilmCraft: Cinematography",
       "authors": [
-        "Mike Goodridge"
+        "Mike Goodridge",
+        "Tim Grierson"
       ],
-      "topic": "cinematography"
+      "topic": "cinematography",
+      "publisher": "Ilex Press",
+      "publishDate": "2012-01-16",
+      "isbn13": "9781907579530",
+      "pageCount": 192,
+      "edition": "1",
+      "url": "https://www.hachette.co.uk/titles/mike-goodridge/filmcraft-cinematography/9781908150691/",
+      "label": "Hachette / Ilex Press",
+      "description": "A richly illustrated survey of cinematography built around interviews with sixteen influential cinematographers, including their visual approaches, experiences and technical achievements."
     },
     {
       "title": "Practical Cinematography",
       "authors": [
         "Paul Wheeler"
       ],
-      "topic": "cinematography"
+      "topic": "cinematography",
+      "publisher": "Focal Press",
+      "publishDate": "2005",
+      "isbn13": "9780080480152",
+      "pageCount": 224,
+      "edition": "2",
+      "url": "https://www.routledge.com/Practical-Cinematography/Wheeler/p/book/9780080480152",
+      "label": "Routledge — 2nd edition",
+      "description": "A practical reference for aspiring directors of photography, covering cinematography principles, colour temperature, sensitometry, camera crews, preparation and equipment lists."
     },
     {
       "title": "Cinematography and Lighting for Television: A Contemporary Approach",
