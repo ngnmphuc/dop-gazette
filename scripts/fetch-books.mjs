@@ -685,7 +685,7 @@ for (const m of personalCfg) {
   };
   raw.push(b); personalRaw.push(b);
 }
-const personalLimit = Math.max(0, Math.min(personalRaw.length, +(process.env.BOOKS_PERSONAL_ENRICH_MAX || 48)));
+const personalLimit = Math.max(0, Math.min(personalRaw.length, +(process.env.BOOKS_PERSONAL_ENRICH_MAX || personalRaw.length)));
 const personalStart = personalRaw.length ? state.personalCursor % personalRaw.length : 0;
 const personalBatch = personalRaw.length
   ? Array.from({ length: Math.min(personalLimit, personalRaw.length) }, (_, i) => personalRaw[(personalStart + i) % personalRaw.length])
