@@ -8,20 +8,35 @@
       "authors": [
         "Alexander Ballinger"
       ],
-      "topic": "cinematography"
+      "topic": "cinematography",
+      "publisher": "Laurence King Publishing",
+      "publishDate": "2004",
+      "isbn13": "9781856693349",
+      "pageCount": 192,
+      "url": "https://obnb.uk/p12950495-new-cinematographers",
+      "label": "Open British National Bibliography"
     },
     {
       "title": "American Cinematographer Manual",
       "authors": [],
       "topic": "cinematography",
-      "publisher": "American Society of Cinematographers"
+      "publisher": "ASC Press",
+      "url": "https://store.ascmag.com/products/ac-manual-10th-ed-2-volume-paperback",
+      "label": "ASC Store — 10th edition",
+      "description": "The American Society of Cinematographers’ technical reference manual, in the 10th edition edited by Michael Goi, ASC."
     },
     {
       "title": "Reflections: Twenty-One Cinematographers at Work",
       "authors": [
         "Benjamin Bergery"
       ],
-      "topic": "cinematography"
+      "topic": "cinematography",
+      "publisher": "ASC Press",
+      "publishDate": "2002-06",
+      "isbn13": "9780935578164",
+      "pageCount": 268,
+      "url": "https://www.bhphotovideo.com/c/product/571640-REG/ASC_Press_0_935578_16_1_Book_Reflections_Twenty_One_Cinematographers.html",
+      "label": "ASC Press bibliographic listing"
     },
     {
       "title": "Motion Picture and Video Lighting",
@@ -42,7 +57,15 @@
       "authors": [
         "Blain Brown"
       ],
-      "topic": "cinematography"
+      "topic": "cinematography",
+      "publisher": "Routledge",
+      "publishDate": "2015",
+      "isbn13": "9780415854115",
+      "pageCount": 310,
+      "edition": "1",
+      "url": "https://www.routledge.com/The-Filmmakers-Guide-to-Digital-Imaging-for-Cinematographers-Digital/Brown/p/book/9780415854115",
+      "label": "Routledge",
+      "description": "A guide for cinematographers, camera assistants and post-production teams to digital capture workflows, digital imaging technicians, camera data management and the technical roles involved in modern motion-picture production."
     },
     {
       "title": "Visual Storytelling for Filmmakers",
@@ -67,13 +90,22 @@
       "topic": "cinematography"
     },
     {
-      "title": "Light Science and Magic: An Introduction to Photographic Lighting",
+      "title": "Light — Science & Magic: An Introduction to Photographic Lighting",
       "authors": [
         "Fil Hunter",
         "Steven Biver",
-        "Paul Fuqua"
+        "Paul Fuqua",
+        "Robin Reid"
       ],
-      "topic": "cinematography"
+      "topic": "cinematography",
+      "publisher": "Routledge",
+      "publishDate": "2021",
+      "isbn13": "9780367860271",
+      "pageCount": 336,
+      "edition": "6",
+      "url": "https://www.routledge.com/Light-Science-and-Magic-An-Introduction-to-Photographic-Lighting/Hunter-Biver-Fuqua-Reid/p/book/9780367860271",
+      "label": "Routledge — 6th edition",
+      "description": "A practical and illustrated guide to photographic lighting theory and application, including challenging subjects such as reflective surfaces, metal, glass, liquids, black-on-black and white-on-white scenes, and portraits."
     },
     {
       "title": "The Photographer's Eye: A Graphic Guide to Composition and Design",
@@ -129,21 +161,39 @@
       "authors": [
         "Daisuke Miyao"
       ],
-      "topic": "cinematography"
+      "topic": "cinematography",
+      "publisher": "Duke University Press",
+      "publishDate": "2013",
+      "isbn13": "9780822354222",
+      "pageCount": 381,
+      "url": "https://www.dukeupress.edu/the-aesthetics-of-shadow",
+      "label": "Duke University Press"
     },
     {
       "title": "Hollywood Lighting from the Silent Era to Film Noir",
       "authors": [
         "Patrick Keating"
       ],
-      "topic": "cinematography"
+      "topic": "cinematography",
+      "publisher": "Columbia University Press",
+      "publishDate": "2009-12-15",
+      "isbn13": "9780231149037",
+      "pageCount": 312,
+      "url": "https://cup.columbia.edu/book/hollywood-lighting-from-the-silent-era-to-film-noir/9780231149020/",
+      "label": "Columbia University Press"
     },
     {
       "title": "Picture Composition for Film and Television",
       "authors": [
         "Peter Ward"
       ],
-      "topic": "cinematography"
+      "topic": "cinematography",
+      "publisher": "Focal Press",
+      "publishDate": "2002",
+      "pageCount": 261,
+      "edition": "2",
+      "url": "https://obnb.uk/p8042002-picture-composition-for-film-and-television",
+      "label": "Open British National Bibliography"
     },
     {
       "title": "How to Use Color in Film",
@@ -232,11 +282,18 @@
       "topic": "cinematography"
     },
     {
-      "title": "Cinematography and Lighting for Directors",
+      "title": "Cinematography and Lighting for Television: A Contemporary Approach",
       "authors": [
         "Tim Palmer"
       ],
-      "topic": "cinematography"
+      "topic": "cinematography",
+      "publisher": "Routledge",
+      "publishDate": "2025",
+      "isbn13": "9781003281870",
+      "pageCount": 238,
+      "edition": "1",
+      "url": "https://www.routledge.com/Cinematography-and-Lighting-for-Television-A-Contemporary-Approach/Palmer/p/book/9781003281870",
+      "label": "Routledge"
     },
     {
       "title": "Writing with Light: Volume 1 — The Light",
@@ -396,7 +453,13 @@
       "authors": [
         "Akira Kurosawa"
       ],
-      "topic": "filmmaking"
+      "topic": "filmmaking",
+      "publisher": "Vintage",
+      "publishDate": "1983-05-12",
+      "isbn13": "9780394714394",
+      "pageCount": 240,
+      "url": "https://www.penguinrandomhouse.com/books/96286/something-like-an-autobiography-by-akira-kurosawa/",
+      "label": "Penguin Random House"
     },
     {
       "title": "On Film-making: An Introduction to the Craft of the Director",
@@ -410,15 +473,26 @@
       "authors": [
         "André Bazin"
       ],
-      "topic": "filmmaking"
+      "topic": "filmmaking",
+      "publisher": "University of California Press",
+      "publishDate": "2004-12",
+      "isbn13": "9780520242272",
+      "pageCount": 208,
+      "url": "https://www.ucpress.edu/books/what-is-cinema-volume-i/paper",
+      "label": "University of California Press — Volume I"
     },
     {
-      "title": "What Is Cinema? Vol. 2",
+      "title": "What Is Cinema? Volume II",
       "authors": [
-        "André Bazin",
-        "Hugh Gray"
+        "André Bazin"
       ],
-      "topic": "filmmaking"
+      "topic": "filmmaking",
+      "publisher": "University of California Press",
+      "publishDate": "2004-12",
+      "isbn13": "9780520242289",
+      "pageCount": 226,
+      "url": "https://www.ucpress.edu/books/what-is-cinema-volume-ii/paper",
+      "label": "University of California Press — Volume II"
     },
     {
       "title": "A Companion to Film Noir",
@@ -426,14 +500,26 @@
         "Andrew Spicer",
         "Helen Hanson"
       ],
-      "topic": "filmmaking"
+      "topic": "filmmaking",
+      "publisher": "Wiley-Blackwell",
+      "publishDate": "2013-07-03",
+      "isbn13": "9781444336276",
+      "pageCount": 544,
+      "url": "https://onlinelibrary.wiley.com/doi/book/10.1002/9781118523728",
+      "label": "Wiley Online Library"
     },
     {
       "title": "Sculpting in Time",
       "authors": [
         "Andrei Tarkovsky"
       ],
-      "topic": "filmmaking"
+      "topic": "filmmaking",
+      "publisher": "University of Texas Press",
+      "publishDate": "1989-04-01",
+      "isbn13": "9780292776241",
+      "pageCount": 256,
+      "url": "https://utpress.utexas.edu/9780292776241/",
+      "label": "University of Texas Press"
     },
     {
       "title": "On Michael Haneke",
@@ -448,21 +534,41 @@
       "authors": [
         "Christopher Beach"
       ],
-      "topic": "filmmaking"
+      "topic": "filmmaking",
+      "publisher": "University of California Press",
+      "publishDate": "2015-05",
+      "isbn13": "9780520284340",
+      "pageCount": 248,
+      "url": "https://www.ucpress.edu/books/a-hidden-history-of-film-style/hardcover",
+      "label": "University of California Press",
+      "description": "Christopher Beach examines how cinematographers and directors collaboratively create film style, tracing the often under-recognised creative contribution of cinematographers."
     },
     {
       "title": "Colors of Film",
       "authors": [
         "Charles Bramesco"
       ],
-      "topic": "filmmaking"
+      "topic": "filmmaking",
+      "publisher": "The Quarto Group",
+      "publishDate": "2023-03-14",
+      "isbn13": "9780711279384",
+      "pageCount": 208,
+      "url": "https://www.quarto.com/books/9780711279384/colors-of-film",
+      "label": "Quarto",
+      "description": "Charles Bramesco explores how colour works as a storytelling element in cinema, using film stills and colour palettes to trace creative choices and the influence of changing film technologies."
     },
     {
       "title": "Grammar of the Shot",
       "authors": [
         "Christopher J. Bowen"
       ],
-      "topic": "filmmaking"
+      "topic": "filmmaking",
+      "publisher": "Routledge",
+      "publishDate": "2023-08-21",
+      "pageCount": 340,
+      "edition": "5",
+      "url": "https://www.routledge.com/Grammar-of-the-Shot/Bowen/p/book/9781032190167",
+      "label": "Routledge — 5th edition"
     },
     {
       "title": "Grammar of the Edit",
@@ -519,7 +625,12 @@
       "authors": [
         "D. N. Rodowick"
       ],
-      "topic": "filmmaking"
+      "topic": "filmmaking",
+      "publisher": "Harvard University Press",
+      "publishDate": "2007",
+      "isbn13": "9780674042834",
+      "url": "https://www.jstor.org/stable/j.ctvjf9v4j",
+      "label": "JSTOR / Harvard University Press"
     },
     {
       "title": "Grammar of the Film Language",
@@ -533,23 +644,43 @@
       "authors": [
         "David A. Ellis"
       ],
-      "topic": "filmmaking"
+      "topic": "filmmaking",
+      "publisher": "Rowman & Littlefield",
+      "publishDate": "2015-07-16",
+      "isbn13": "9781442251090",
+      "pageCount": 242,
+      "url": "https://www.bloomsbury.com/us/in-conversation-with-cinematographers-9781442251090/",
+      "label": "Rowman & Littlefield / Bloomsbury"
     },
     {
       "title": "Film Art: An Introduction",
       "authors": [
         "David Bordwell",
-        "Kristin Thompson"
+        "Kristin Thompson",
+        "Jeff Smith"
       ],
-      "topic": "filmmaking"
+      "topic": "filmmaking",
+      "publisher": "McGraw Hill",
+      "publishDate": "2026",
+      "isbn13": "9781264954896",
+      "edition": "13",
+      "url": "https://www.mheducation.com/highered/product/film-art-an-introduction-bordwell.html",
+      "label": "McGraw Hill — 13th edition"
     },
     {
       "title": "Film History: An Introduction",
       "authors": [
+        "Kristin Thompson",
         "David Bordwell",
-        "Kristin Thompson"
+        "Jeff Smith"
       ],
-      "topic": "filmmaking"
+      "topic": "filmmaking",
+      "publisher": "McGraw Hill",
+      "publishDate": "2025",
+      "isbn13": "9781266558160",
+      "edition": "2025 Release",
+      "url": "https://www.mheducation.com/highered/product/film-history-an-introduction-thompson.html",
+      "label": "McGraw Hill — 2025 release"
     },
     {
       "title": "The Movie Book",
@@ -577,7 +708,16 @@
       "authors": [
         "Eran Dinur"
       ],
-      "topic": "filmmaking"
+      "topic": "filmmaking",
+      "subtitle": "The Art and Techniques of VFX for Directors, Producers, Editors and Cinematographers",
+      "publisher": "Routledge",
+      "publishDate": "2024",
+      "isbn13": "9781032266695",
+      "pageCount": 214,
+      "edition": "2",
+      "url": "https://www.routledge.com/x/x/p/book/9781032266695",
+      "label": "Routledge — 2nd edition",
+      "description": "A practical guide to visual effects for directors, producers, editors and cinematographers, covering how to conceive, design, budget, plan, shoot and review VFX from pre-production through post-production."
     },
     {
       "title": "Hitchcock",
@@ -605,14 +745,26 @@
       "authors": [
         "Gilles Deleuze"
       ],
-      "topic": "filmmaking"
+      "topic": "filmmaking",
+      "publisher": "University of Minnesota Press",
+      "publishDate": "1986-10-01",
+      "isbn13": "9780816614004",
+      "pageCount": 264,
+      "url": "https://www.upress.umn.edu/9780816614004/cinema-1/",
+      "label": "University of Minnesota Press"
     },
     {
       "title": "Cinema 2: The Time-Image",
       "authors": [
         "Gilles Deleuze"
       ],
-      "topic": "filmmaking"
+      "topic": "filmmaking",
+      "publisher": "University of Minnesota Press",
+      "publishDate": "1989-08",
+      "isbn13": "9780816616770",
+      "pageCount": 362,
+      "url": "https://www.upress.umn.edu/9780816616770/cinema-2/",
+      "label": "University of Minnesota Press"
     },
     {
       "title": "Art History for Filmmakers",
@@ -633,7 +785,13 @@
       "authors": [
         "Ingmar Bergman"
       ],
-      "topic": "filmmaking"
+      "topic": "filmmaking",
+      "publisher": "Penguin Books",
+      "publishDate": "1989",
+      "isbn13": "9780140104691",
+      "pageCount": 308,
+      "url": "https://books.google.com/books/about/The_Magic_Lantern.html?id=b6a1QgAACAAJ",
+      "label": "Google Books bibliographic record"
     },
     {
       "title": "Shooting Movies Without Shooting Yourself in the Foot",
@@ -671,7 +829,13 @@
         "Leo Braudy",
         "Marshall Cohen"
       ],
-      "topic": "filmmaking"
+      "topic": "filmmaking",
+      "publisher": "Oxford University Press",
+      "publishDate": "2016",
+      "isbn13": "9780199376896",
+      "edition": "8",
+      "url": "https://leobraudy.com/film-theory-and-criticism-introductory-readings-8th-edition/",
+      "label": "Editor’s bibliography / Oxford University Press"
     },
     {
       "title": "Understanding Movies",
@@ -706,7 +870,13 @@
       "authors": [
         "Lucy Fischer"
       ],
-      "topic": "filmmaking"
+      "topic": "filmmaking",
+      "publisher": "Rutgers University Press",
+      "publishDate": "2015-03-06",
+      "isbn13": "9780813564357",
+      "pageCount": 232,
+      "url": "https://www.rutgersuniversitypress.org/art-direction-and-production-design/9780813564357",
+      "label": "Rutgers University Press"
     },
     {
       "title": "Framed Ink, Volume 1",
@@ -745,11 +915,19 @@
       "topic": "filmmaking"
     },
     {
-      "title": "The Complete Guide to Film and Video",
+      "title": "The Complete Guide to Film and Digital Production",
       "authors": [
         "Lorene M. Wales"
       ],
-      "topic": "filmmaking"
+      "topic": "filmmaking",
+      "subtitle": "The People and the Process",
+      "publisher": "Routledge",
+      "publishDate": "2023",
+      "isbn13": "9781032348636",
+      "pageCount": 416,
+      "edition": "4",
+      "url": "https://www.routledge.com/The-Complete-Guide-to-Film-and-Digital-Production-The-People-and-The-Process/Wales/p/book/9781032348636",
+      "label": "Routledge — 4th edition"
     },
     {
       "title": "ReFocus: The Films of Pedro Costa",
@@ -822,9 +1000,12 @@
       ],
       "topic": "filmmaking",
       "publisher": "Cassell",
-      "publishDate": "2026-10-15",
+      "publishDate": "2026-10",
       "isbn13": "9781788406888",
-      "pageCount": 960
+      "pageCount": 960,
+      "url": "https://shop.bfi.org.uk/1001-movies-you-must-see-before-you-die-paperback/",
+      "label": "BFI Shop",
+      "description": "The 2026 paperback edition of the international film reference guide, edited by Steven Jay Schneider with Ian Haydn Smith."
     },
     {
       "title": "The Filmmaker's Handbook: A Comprehensive Guide for the Digital Age",
@@ -861,14 +1042,28 @@
       "authors": [
         "Vincent LoBrutto"
       ],
-      "topic": "filmmaking"
+      "topic": "filmmaking",
+      "publisher": "Allworth Press",
+      "publishDate": "2002-05-01",
+      "isbn13": "9781581152241",
+      "pageCount": 224,
+      "url": "https://www.skyhorsepublishing.com/9781581152241/the-filmmakers-guide-to-production-design/",
+      "label": "Allworth Press / Skyhorse Publishing"
     },
     {
       "title": "In the Blink of an Eye",
       "authors": [
         "Walter Murch"
       ],
-      "topic": "filmmaking"
+      "topic": "filmmaking",
+      "publisher": "Silman-James Press",
+      "publishDate": "2001-09",
+      "isbn13": "9781879505629",
+      "pageCount": 146,
+      "edition": "2",
+      "url": "https://www.silmanjamespress.com/shop/filmmaking-directing/in-the-blink-of-an-eye2nd-edition/",
+      "label": "Silman-James Press",
+      "description": "Walter Murch's account of the aesthetics and practical concerns of film editing, including why cuts work, continuity and discontinuity, criteria for a good cut, and the impact of digital editing."
     },
     {
       "title": "Save the Cat! Goes to the Movies",
@@ -946,14 +1141,28 @@
       "authors": [
         "David Thomson"
       ],
-      "topic": "filmmaking"
+      "topic": "filmmaking",
+      "publisher": "Knopf",
+      "publishDate": "2014-05-06",
+      "isbn13": "9780375711848",
+      "pageCount": 1168,
+      "edition": "6",
+      "url": "https://penguinrandomhousehighereducation.com/book/?isbn=9780375711848",
+      "label": "Penguin Random House — 6th edition"
     },
     {
       "title": "Writing Screenplays That Sell",
       "authors": [
         "Michael Hauge"
       ],
-      "topic": "filmmaking"
+      "topic": "filmmaking",
+      "publisher": "Bloomsbury Publishing",
+      "publishDate": "2011-07-01",
+      "isbn13": "9781408151464",
+      "pageCount": 384,
+      "edition": "1",
+      "url": "https://www.bloomsbury.com/uk/writing-screenplays-that-sell-9781408151464/",
+      "label": "Bloomsbury"
     },
     {
       "title": "Making a Good Script Great",
@@ -998,11 +1207,19 @@
       "topic": "cinematography"
     },
     {
-      "title": "Introduction to Cinematography",
+      "title": "Introduction to Cinematography: Learning Through Practice",
       "authors": [
         "Tania Hoser"
       ],
-      "topic": "cinematography"
+      "topic": "cinematography",
+      "publisher": "Routledge",
+      "publishDate": "2025",
+      "isbn13": "9781032408859",
+      "pageCount": 482,
+      "edition": "2",
+      "url": "https://www.routledge.com/Introduction-to-Cinematography-Learning-Through-Practice/Hoser/p/book/9781032408859",
+      "label": "Routledge — 2nd edition",
+      "description": "A practical, stage-by-stage introduction to the creative and technical work of cinematography, including cameras, lenses, lighting, colour, movement and the language of the lens. The second edition adds material on virtual production and extended reality."
     },
     {
       "title": "If It's Purple, Someone's Gonna Die: The Power of Color in Visual Storytelling",
@@ -1012,11 +1229,18 @@
       "topic": "cinematography"
     },
     {
-      "title": "Cinematography and Lighting for Television",
+      "title": "Cinematography and Lighting for Television: A Contemporary Approach",
       "authors": [
         "Tim Palmer"
       ],
-      "topic": "cinematography"
+      "topic": "cinematography",
+      "publisher": "Routledge",
+      "publishDate": "2025",
+      "isbn13": "9781003281870",
+      "pageCount": 238,
+      "edition": "1",
+      "url": "https://www.routledge.com/Cinematography-and-Lighting-for-Television-A-Contemporary-Approach/Palmer/p/book/9781003281870",
+      "label": "Routledge"
     },
     {
       "title": "The Cine Lens Manual",
@@ -1041,11 +1265,18 @@
       "topic": "filmmaking"
     },
     {
-      "title": "The Art of Directing",
+      "title": "The Art of Directing: Making Magic in Film and Television",
       "authors": [
-        "Leandro"
+        "Tim Leandro"
       ],
-      "topic": "filmmaking"
+      "topic": "filmmaking",
+      "publisher": "Routledge",
+      "publishDate": "2025-03-27",
+      "isbn13": "9781032742038",
+      "pageCount": 190,
+      "edition": "1",
+      "url": "https://www.routledge.com/The-Art-of-Directing-Making-Magic-in-Film-and-Television/Leandro/p/book/9781032742038",
+      "label": "Routledge"
     },
     {
       "title": "Kim Ki-duk",
@@ -1120,9 +1351,18 @@
     {
       "title": "The Art of Illusion",
       "authors": [
-        "Ackland-Snow"
+        "Terry Ackland-Snow",
+        "Wendy Laybourn"
       ],
-      "topic": "filmmaking"
+      "topic": "filmmaking",
+      "publisher": "The Crowood Press",
+      "publishDate": "2017-09-11",
+      "isbn13": "9781785003431",
+      "pageCount": 192,
+      "edition": "1",
+      "url": "https://www.simonandschuster.com/books/Art-of-Illusion/Terry-Ackland-Snow/9781785003431",
+      "label": "The Crowood Press / Simon & Schuster",
+      "description": "A production-design book covering the design and construction of film and television worlds, from concept and research to sets, props and the practical work of the art department."
     },
     {
       "title": "Mastering Composition",
@@ -1158,8 +1398,6 @@
         "Norling"
       ],
       "topic": "cinematography"
-    },
-    {
-          }
+    }
   ]
 }
