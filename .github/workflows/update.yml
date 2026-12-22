@@ -140,7 +140,22 @@ jobs:
       - name: Pipeline test (gather-run failure paths on a local copy; stop on failure)
         if: ${{ !contains(github.event.head_commit.message, '[skip-pipeline-test]') }}
         run: |
-          git fetch -q origin +data:refs/remotes/origin/data +gh-pages:refs/remotes/origin/gh-pages  # "+": both branches are force-pushed (data may change while a deploy runs)
+          # This suite takes about 24 minutes because it exercises many isolated gather-run failure paths.
+          # Run it when its implementation or the data/index/backup safety contracts change, not for unrelated UI
+          # and feature commits (those still run the full data, feature, browser and accessibility gates below).
+          BASE="${{ github.event.before }}"
+          HEAD="${{ github.sha }}"
+          if [ -n "$BASE" ] && [ "$BASE" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            if git diff --quiet "$BASE" "$HEAD" -- \
+                            scripts/gather-run.sh scripts/publish.sh scripts/site-paths.sh \
+              scripts/build-indexes.mjs scripts/build-film-metadata.mjs scripts/audit-data.mjs \
+              scripts/backup-data.sh scripts/restore-data.mjs \
+              tests/test-pipeline.sh tests/test-backup.sh tests/test-data.mjs; then
+              echo "Pipeline regression suite skipped: no pipeline, index, archive or backup safety files changed."
+              exit 0
+            fi
+          fi
+          git fetch -q origin +data:refs/remotes/origin/data +gh-pages:refs/remotes/origin/gh-pages
           bash tests/test-pipeline.sh
       - name: Backup and restore test (backup-data.sh, restore-data.mjs on temporary copies; stop on failure)
         run: bash tests/test-backup.sh
