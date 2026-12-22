@@ -142,7 +142,7 @@ try {
   disc = groupDiscs(all.filter((x) => inWindow(x.date)));
 } catch (e) { errs.push("blu-ray.com: " + e.message); }
 
-// ---------- DVDsReleaseDates.com (Digital HD + DVD / Blu-ray / 4K) ----------
+// ---------- DVDsReleaseDates.com (Digital HD + physical-release backup) ----------
 let drrVod = null, drrDisc = null;
 try {
   const bySlug = new Map();
@@ -279,7 +279,7 @@ cache.dop = cache.dop || {};
 const dkey = (x) => norm(x.t) + "|" + (x.y || "");
 let dopErr = 0;
 {
-  const items = [...(thr || prev?.thr || []), ...(vod || prev?.vod || []), ...(disc || prev?.disc || []), ...(drrVod || prev?.drrVod || []), ...(drrDisc || prev?.drrDisc || [])];
+  const items = [...(thr || prev?.thr || []), ...(vod || prev?.vod || []), ...(disc || prev?.disc || drrDisc || prev?.drrDisc || []), ...(drrVod || prev?.drrVod || [])];
   const want = [], seenK = new Set();
   for (const x of items) {
     const k = dkey(x), c = cache.dop[k];
@@ -344,7 +344,7 @@ const mergeRows = (a, b, isDisc = false) => {
 
 const mergedVod = mergeRows(vod || prev?.vod, drrVod || prev?.drrVod, false);
 const finalVod = keepDop(pickEarliestDigitalRelease(mergedVod));
-const finalDisc = keepDop(mergeRows(disc || prev?.disc, drrDisc || prev?.drrDisc, true));
+// Never merge two providers’ physical calendars: the same film/date is often represented differently.\n// Blu-ray.com is primary; DVDsReleaseDates is used only when the primary calendar is unavailable.\nconst physicalRows = disc && disc.length ? disc : drrDisc && drrDisc.length ? drrDisc : prev?.disc || prev?.drrDisc || [];\nconst finalDisc = keepDop(mergeRows(physicalRows, [], true));
 const firstHome = keepDop(pickEarliestHomeRelease(finalVod || [], finalDisc || []));
 
 const out = {
