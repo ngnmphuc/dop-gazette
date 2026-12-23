@@ -14,7 +14,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { fromShopify, fromProductPage, productLinks, rssItems, fromGoogle, sameBook, dedupe, mergeInto, pressFor, finalize, whitelisted, PUBLISHER_WHITELIST, isbn13, parseDate, titleKey, surname, https, slugify, damianiDetails, stripTags, isScreenplay, lowContent, reputable, filmRelevant, authorWorkRelevant, PUBLISHED, fromCrossref, trusted, printFirst, stripDiacritics, relevantBook } from "./lib/book-utils.mjs";
+import { fromShopify, fromProductPage, productLinks, rssItems, fromGoogle, sameBook, dedupe, mergeInto, pressFor, finalize, whitelisted, PUBLISHER_WHITELIST, isbn13, parseDate, titleKey, surname, https, slugify, damianiDetails, stripTags, isScreenplay, lowContent, reputable, filmRelevant, authorWorkRelevant, PUBLISHED, fromCrossref, trusted, printFirst, stripDiacritics, relevantBook, sameTitle, collectionTest } from "./lib/book-utils.mjs";
 import { buildRoster, dopOfAuthor, dopsInText, textWords, byDop } from "./lib/dop-names.mjs";
 import { biblioSections, parseBiblioHtml, bookRadar, fromArchive } from "./lib/biblio.mjs";
 import { SPARQL, resolveQuery, resolveRows, worksQuery, worksRows, WORK_RELS } from "./lib/wikidata.mjs";
@@ -652,18 +652,24 @@ const state = rd(STATE_F, null) || { v: 1, cursor: 0, dops: {} }; state.dops = s
 state.personalCursor = Number.isFinite(+state.personalCursor) ? Math.max(0, Math.floor(+state.personalCursor)) : 0;
 log(`  roster: ${roster.length} cinematographers (${roster.filter((d) => d.watch).length} from the Watchlist, ${roster.filter((d) => d.common).length} with a name other authors share)`);
 
+// Books is the owner's collection, not a discovery feed (24 Dec 2026). The searches that only find new titles are not
+// made at all; shops and publishers are still read, because they hold details of owned books.
+const SCOPE = process.env.BOOKS_SCOPE || rd(path.join(ROOT, "config/books-scope.json"), {}).scope || "all";
+const OWNED = SCOPE === "owned";
 let raw = [];
 for (const s of SHOPIFY) raw.push(...(await shopify(s)));
 raw.push(...(await damiani(roster)));
 for (const s of PUBLISHERS) raw.push(...(await publisher(s)));
-raw.push(...(await googleForthcoming()));
-raw.push(...(await googleDiscovery()));
-raw.push(...(await crossrefLayer()));
-const sweep = await authorSweep(roster, state);
+if (!OWNED) {
+  raw.push(...(await googleForthcoming()));
+  raw.push(...(await googleDiscovery()));
+  raw.push(...(await crossrefLayer()));
+}
+const sweep = OWNED ? { out: [], scanned: 0 } : await authorSweep(roster, state);
 raw.push(...sweep.out);
-const olSweep = await olAuthorSweep(roster, state);
+const olSweep = OWNED ? { out: [], scanned: 0 } : await olAuthorSweep(roster, state);
 raw.push(...olSweep.out);
-const biblio = await biblioLayer(roster, state);
+const biblio = OWNED ? { out: [], resolved: 0, scanned: 0 } : await biblioLayer(roster, state);
 raw.push(...biblio.out);
 // Curated personal-library seed (Calibre). New books appear immediately; metadata/cover lookups rotate through a
 // bounded batch and only accept exact title + author editions so similarly named works cannot contaminate records.
@@ -863,6 +869,14 @@ books = books.filter((b) => {
   b.id = slugify(b.title + " " + (b.authors[0] || "")); b.isbn13 = null; b.isbns = [];
   return !seen.has(b.id) && seen.add(b.id);
 });
+const inCollection = collectionTest(personalCfg);
+if (OWNED) {
+  const n = books.length;
+  books = books.filter(inCollection);
+  log(`  collection only: ${books.length} owned or Essential Canon books kept, ${n - books.length} others left out`);
+  const lost = personalCfg.filter((m) => !books.some((b) => sameTitle(b, m)));
+  if (lost.length) log("  owned books missing: " + lost.map((m) => m.title).join("; "));
+}
 const missing = canonCfg.filter((c) => !books.some((b) => b.isCanon && titleKey(b.title) === titleKey(c.title)));
 if (missing.length) log("  Essential Canon missing: " + missing.map((c) => c.title).join("; "));
 // Covers (11 Dec 2026: wrong and repeated covers): a cover from Google Books or Open Library is downloaded and kept
@@ -889,10 +903,12 @@ const out = {
   books,
 };
 // Personal Calibre seeds are curated local records, not evidence that external catalogues are healthy.
+// A narrower scope is a decision, not a collapse: the previous file is measured by the same rule
+const prevInScope = prev && Array.isArray(prev.books) ? prev.books.filter((b) => !OWNED || inCollection(b)) : [];
 const prevSourceBooks = prev && Array.isArray(prev.books)
-  ? prev.books.filter((b) => !b.isCanon && (b.sources || []).some((s) => s !== "personal-library")).length
+  ? prevInScope.filter((b) => !b.isCanon && (b.sources || []).some((s) => s !== "personal-library")).length
   : 0;
-const v = validateBooks(out, { canon: canonCfg.length, prevTotal: prev && prev.meta ? prev.meta.totalBooks : 0, prevNonCanon: prevSourceBooks, force: FORCE });
+const v = validateBooks(out, { canon: canonCfg.length, prevTotal: prev && prev.meta ? (OWNED ? prevInScope.length : prev.meta.totalBooks) : 0, prevNonCanon: prevSourceBooks, force: FORCE });
 if (DEBUG) for (const b of books.filter((x) => x.shelf === "upcoming" || x.isNew || x.matchedDops.length).slice(0, 80)) dbg("book", b.shelf, b.publishDate, "|", b.title, "|", b.authors.join(", "), "|", b.publisher, "|", b.sources.join("+"), b.coverUrl ? "cover" : "no cover", b.matchedDops.length ? "| DoP: " + b.matchedDops.join(", ") : "");
 log(`Books: ${out.meta.totalBooks} (${out.meta.upcomingCount} coming soon, ${out.meta.announcedCount} announced, ${out.meta.publishedCount} published of which ${out.meta.newReleasesCount} in the last 12 months, ${out.meta.canonCount} canon, ${out.meta.dopBooksCount} by or about a cinematographer, ${out.meta.pressCount} press links)`);
 if (!v.ok) { log("Not written: " + v.errors.join("; ")); process.exit(1); }

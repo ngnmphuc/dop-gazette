@@ -1,0 +1,4 @@
+{
+  "scope": "owned",
+  "note": "owned = the owner's collection (config/books-personal-library.json, checked against Danh_muc_tu_sach_phan_loai.md) and the Essential Canon; books found elsewhere only add verified details to those. all = the discovery catalogue used until 24 Dec 2026."
+}

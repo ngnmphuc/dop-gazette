@@ -517,7 +517,9 @@ export function dedupe(list) {
     // A specialist-store listing often appends "Fifth Edition" to a canon title but has no author.
     // Match the canon's normalized full title first, before the looser prefix/author heuristics.
     const have = allIsbns(b).map((x) => byIsbn.get(x)).find(Boolean)
-      || (b.isCanonSeed ? seen.find((e) => !e.b.isCanonSeed && vol(e.b.title) === vol(b.title) && titleKey(e.b.title) === titleKey(b.title))?.b : null)
+      || (b.isCanonSeed ? seen.find((e) => !e.b.isCanonSeed && vol(e.b.title) === vol(b.title) && titleKey(e.b.title) === titleKey(b.title)
+        // "Cinematography" is Blain Brown's book and Malkiewicz's: a one-word title needs an author in common
+        && (titleKey(b.title).includes(" ") || e.noAu || !surs.size || (e.b.authors || []).some((x) => surs.has(surname(x)))))?.b : null)
       || ((h) => h && !subConflict(h.title, b.title) ? h : null)(byTitle.get(tk))
       || seen.find((e) => (noAu || e.noAu) && near(e, b))?.b
       || seen.find((e) => !noAu && !e.noAu && surs.size && (e.b.authors || []).some((a) => surs.has(surname(a))) && near(e, b))?.b
@@ -645,4 +647,23 @@ export function finalize(b, today) {
   out.publishYear = out.publishDate ? +out.publishDate.slice(0, 4) : null;
   out.sortDate = !out.publishDate ? "9999-99-99" : (out.publishDate + "-00-00").slice(0, 10).replace(/^(\d{4})-(\d{2})-?$/, "$1-$2-00");
   return out;
+}
+
+// ---------- The owner's collection ----------
+/** A catalogue book and a line of the collection name the same book: title (with or without its subtitle) and an
+ * author in common; a line or book without an author needs the whole title. */
+export function sameTitle(b, m) {
+  if (!titleKey(m.title) || titleKey(b.title) !== titleKey(m.title)) return false; // (titleKey leaves the subtitle out)
+  const full = slugify(b.title) === slugify(m.title);
+  // Volumes of one series share the short title ("FilmCraft: Cinematography", "FilmCraft: Screenwriting"): when both name
+  // a subtitle, the subtitles must have a word in common
+  const sub = (t) => new Set((slugify(String(t || "").split(/:\s/).slice(1).join(" "))).split("-").filter((w) => w.length > 2 && !/^(?:the|and|for|with)$/.test(w)));
+  const x = sub(b.title), y = sub(m.title);
+  if (x.size && y.size && ![...x].some((w) => y.has(w))) return false;
+  const A = (b.authors || []).map((a) => surname(a)), M = (m.authors || []).map((a) => surname(a));
+  return A.length && M.length ? A.some((a) => M.includes(a)) : full;
+}
+/** Test for books that belong on the page: owned, or in the Essential Canon. */
+export function collectionTest(owned) {
+  return (b) => !!b.isCanon || (b.sources || []).includes("personal-library") || (owned || []).some((m) => sameTitle(b, m));
 }

@@ -366,6 +366,26 @@ ok(r.code === 1 && /under half/.test(r.out) && fs.readFileSync(path.join(root, "
   const B = parseBiblioHtml(html, "Burnett Guffey").map((b) => b.title);
   ok(B.join("|") === "Painting with Light|Exile and Journeys", "bibliography: web citations (encyclopedia.com, Retrieved …) are no books: " + B.join(" | "));
 }
+// Books holds the owner's collection (config/books-scope.json "owned", 24 Dec 2026), after a run of the wide catalogue
+{
+  const before = read(), hits0 = before.books.length;
+  env.BOOKS_SCOPE = "owned";
+  const q = await run();
+  const J = read(), cfg = JSON.parse(fs.readFileSync(path.join(root, "config/books-personal-library.json"), "utf8")).books;
+  if (q.code !== 0) console.log(q.out.split("\n").slice(-12).join("\n"));
+  ok(q.code === 0 && validateBooks(J, { canon: 33 }).ok && J.meta.totalBooks < hits0, `owned scope: the narrower catalogue is valid and written (${hits0} → ${J.meta.totalBooks})`);
+  const lost = cfg.filter((m) => !J.books.some((b) => U.sameTitle(b, m)));
+  ok(lost.length === 0, "owned scope: every book of the collection is there" + (lost.length ? ": missing " + lost.map((m) => m.title).join("; ") : ""));
+  const isOwn = U.collectionTest(cfg), extra = J.books.filter((b) => !isOwn(b));
+  ok(extra.length === 0 && !J.books.some((b) => b.title === "Shooting the Future"), "owned scope: no book the owner does not have");
+  ok(J.meta.canonCount === 33 && J.books.some((b) => /^Art-Horror/.test(b.title)), "owned scope: Essential Canon and Art-Horror intact");
+  ok(!/openlibrary\.org\/search\.json\?.*author=/.test(q.out) && /collection only/.test(q.out), "owned scope: reported in the log");
+  ok(U.sameTitle({ title: "Reflections: On Cinematography", authors: ["Roger Deakins"] }, { title: "Reflections: On Cinematography", authors: ["Roger A. Deakins"] }) && !U.sameTitle({ title: "Reflections: Twenty-One Cinematographers at Work", authors: ["Benjamin Bergery"] }, { title: "Reflections: On Cinematography", authors: ["Roger Deakins"] }), "owned scope: a shared short title needs a shared author");
+  ok(!U.sameTitle({ title: "FilmCraft: Screenwriting", authors: ["Tim Grierson"] }, { title: "FilmCraft: Cinematography", authors: ["Mike Goodridge", "Tim Grierson"] }), "owned scope: another volume of an owned series is not owned");
+  const cine = J.books.filter((b) => U.titleKey(b.title) === "cinematography" && b.isCanon);
+  ok(cine.length === 2 && cine.some((b) => /Theory and Practice/.test(b.title) && b.authors.join() === "Blain Brown") && cine.some((b) => !/Theory/.test(b.title) && b.authors.includes("Kris Malkiewicz")), "two canon books named Cinematography keep their own title and author: " + cine.map((b) => b.title + " / " + b.authors.join(", ")).join(" | "));
+  delete env.BOOKS_SCOPE;
+}
 srv.close();
 // The owner's own list (config/books-personal-library.json), checked against the collection of 23 Dec 2026
 {
