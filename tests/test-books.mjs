@@ -7,6 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import http from "node:http";
 import { execFile } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import * as U from "../scripts/lib/book-utils.mjs";
 import { validateBooks } from "../scripts/validate-books.mjs";
 import * as N from "../scripts/lib/dop-names.mjs";
@@ -366,5 +367,14 @@ ok(r.code === 1 && /under half/.test(r.out) && fs.readFileSync(path.join(root, "
   ok(B.join("|") === "Painting with Light|Exile and Journeys", "bibliography: web citations (encyclopedia.com, Retrieved …) are no books: " + B.join(" | "));
 }
 srv.close();
+// The owner's own list (config/books-personal-library.json), checked against the collection of 23 Dec 2026
+{
+  const L = JSON.parse(fs.readFileSync(path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), "config/books-personal-library.json"), "utf8")).books;
+  const has = (re) => L.filter((b) => re.test(b.title));
+  ok(has(/^Art-Horror: The Films of Ari Aster and Robert Eggers/).length === 1, "library: Art-Horror is there");
+  ok(has(/^1001 Movies/).length === 1 && /2026/.test(has(/^1001 Movies/)[0].title), "library: one 1001 Movies, the newest edition");
+  ok(!L.some((b) => /\bCPCU\b|insurance|underwriting/i.test(b.title)), "library: no insurance or business titles");
+  ok(L.some((b) => /^Visual Storytelling/.test(b.title) && b.authors.includes("Morgan Sandler")) && L.some((b) => /^Visual Storytelling/.test(b.title) && b.authors.includes("Blain Brown")), "library: two different books named Visual Storytelling are both kept");
+}
 console.log(failed ? `Books test: ${failed} failures` : "Books test: all passed");
 process.exit(failed ? 1 : 0);
