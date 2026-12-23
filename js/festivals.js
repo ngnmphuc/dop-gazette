@@ -141,13 +141,14 @@ function filmInfoIndex(all){
 function filmInfoFor(f){
   var all=D.fest&&D.fest.filmInfo||{},ix=filmInfoIndex(all),wp=f&&f.wp||"",candidate=wp?all[wp]||{}:{};
   var filmYear=Number(f&&(f.year||f.y)||0);
+  var sharedMatch=filmMetadataFor(f),shared=sharedMatch||{};
   var yearOfInfo=function(x,key){return Number(x&&x.year||0)||Number((/\b(?:19|20)\d{2}\b/.exec(String(x&&x.page||key||""))||[])[0])||0};
   var pageYear=yearOfInfo(candidate,wp);
   var sourceIm=String(f&&(f.im||f.imdb)||""),sourceQ=String(f&&f.qid||"");
   var exactMismatch=(sourceIm&&candidate.im&&sourceIm!==candidate.im)||(sourceQ&&candidate.qid&&sourceQ!==candidate.qid)||(filmYear&&pageYear&&Math.abs(filmYear-pageYear)>1);
-  var exact=exactMismatch?{}:candidate,shared=filmMetadataFor(f)||{},qid=sourceQ||exact.qid||"",page=norm(String(f&&f.page||exact.page||wp||"").replace(/_/g," ")),title=norm(f&&f.t||"");
+  var exact=exactMismatch?{}:candidate,qid=sourceQ||exact.qid||"",page=norm(String(f&&f.page||exact.page||wp||"").replace(/_/g," ")),title=norm(f&&f.t||"");
   var titleMatch=null;
-  if(title&&filmYear){var ty=title+"|"+filmYear;titleMatch=ix.titleYear[ty]!==false?ix.titleYear[ty]||null:null;}
+  if(title&&filmYear&&sharedMatch!==false){var ty=title+"|"+filmYear;titleMatch=ix.titleYear[ty]!==false?ix.titleYear[ty]||null:null;}
   else if(title&&ix.title[title]!==false)titleMatch=ix.title[title]||null;
   var matchedYear=titleMatch?yearOfInfo(titleMatch,title):0;
   if(titleMatch&&((sourceIm&&titleMatch.im&&sourceIm!==titleMatch.im)||(sourceQ&&titleMatch.qid&&sourceQ!==titleMatch.qid)||(filmYear&&matchedYear&&Math.abs(filmYear-matchedYear)>1)))titleMatch=null;
