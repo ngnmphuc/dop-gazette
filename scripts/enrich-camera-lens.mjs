@@ -46,7 +46,10 @@ function cinematecaTechnicalText(html) {
   const technical = headings.length ? headings[headings.length - 1] : /\bTechnical\b/i.exec(html);
   if (!technical) return "";
   const tail = html.slice(technical.index + technical[0].length);
-  const end = /<h[1-6]\b[^>]*>\s*Filming Locations\s*<\/h[1-6]>/i.exec(tail) || /\bFilming Locations\b/i.exec(tail);
+  // The section ends at Filming Locations or, on films without locations, at the page chrome that follows it. Without
+  // that second stop the last field swallowed the related-films list and Next.js payload (Dec 2026, an aspect ratio).
+  const end = /<h[1-6]\b[^>]*>\s*Filming Locations\s*<\/h[1-6]>/i.exec(tail) || /\bFilming Locations\b/i.exec(tail)
+    || /<script\b|\bMore like this\b|\bAppears In\b|\bFilms Like This\b|\bFilm Facts\b|self\.__next_f/i.exec(tail);
   return clean(tail.slice(0, end ? end.index : Math.min(tail.length, 30000)));
 }
 
@@ -75,17 +78,28 @@ export function isFilmNegativeFormat(value) {
   return /\b(?:super\s*)?(?:8|16|35|65|70)\s*mm\b|\b15\s*\/\s*70\s*mm\b|\b(?:vistavision|techniscope|ultra panavision 70|super panavision 70|imax film|kodak (?:vision\d|5219|5207|5203|5213|5222|tri-x|double-x|ektachrome)|fuji(?:film)? (?:eterna|velvia|pro\d+))\b/i.test(v);
 }
 
+/** One aspect-ratio value: page text that leaked in after the ratio is cut, a value with no ratio is refused. */
+export function cleanAspectRatio(value) {
+  const text = String(value || "").replace(/\s+/g, " ").trim();
+  const cut = text.split(/\s*(?:More like this|Appears In|Films Like This|Film Facts|self\.__next_f)\b/i)[0].trim();
+  if (!/\d/.test(cut) || cut.length > 160 || /[{}<>"\\]/.test(cut)) return "";
+  return cut;
+}
+
 export function parseCinematecaTechnicalFields(html) {
   const negative = parseTechnicalField(html, "Negative").flatMap((v) => v.split(/\s*,\s*/)).map((v) => v.trim()).filter(isFilmNegativeFormat);
-  const aspectRatio = parseTechnicalField(html, "Aspect Ratio");
+  const aspectRatio = parseTechnicalField(html, "Aspect Ratio").map(cleanAspectRatio).filter(Boolean);
   return { negative, aspectRatio };
 }
 
-const LENS_BRAND = /^(?:Panavision|Zeiss|Cooke|Angenieux|Angénieux|Canon|Nikon|Sigma|Tamron|Tokina|Olympus|Panasonic|Fujifilm|Samyang|Rokinon|Voigtlander|Laowa|DZO|Sirui|Meike|Yongnuo|Arri(?:\/Zeiss)?|Fujinon|Hasselblad|Kowa|Atlas|IronGlass|Jupiter|Helios|Mir|Optica|Leitz|Schneider|Technovision|Masterbuilt|Zero\s+Optik|Vantage|Hawk|Bausch\s*&\s*Lomb)\b/i;
+const LENS_BRAND = /^(?:Panavision|Zeiss|Cooke|Angenieux|Angénieux|Canon|Nikon|Sigma|Tamron|Tokina|Olympus|Panasonic|Fujifilm|Samyang|Rokinon|Voigtlander|Laowa|DZO|Sirui|Meike|Yongnuo|Arri(?:\/Zeiss)?|Fujinon|Hasselblad|Kowa|Atlas|IronGlass|Jupiter|Helios|Mir|Optica|Leitz|Schneider|Technovision|Masterbuilt|Zero\s+Optik|Vantage|Hawk|Bausch\s*&\s*Lomb|Sony|Lomo|P\+S\s+Technik|Ancient\s+Optics|Xelmus|Blazar|Viltrox|Luna|Caldwell|Heroes|Gecko-Cam|TLS|Leica)\b/i;
+// Recorders, action cameras and consumer cameras that a source lists after a lens set ("… Lenses , GoPro")
+const OTHER_BODY = /\b(?:gopro|dji|insta360|phantom\s+(?:flex|v\d)|ikegami|minolta\s+xl|kodak\s+super\s*8|beaulieu|canon\s+(?:scoopic|auto\s+zoom)|panasonic\s+(?:ag|au|aj)-|sony\s+(?:dcr|dvw|dxc|pmw|pxw|hdr|nex|ilce|burano|a7|f\d{1,2}\b)|arri\s+(?:16\s*sr|235|416|435|765|amira)\b)/i;
 
 export function isCameraBodyGear(value) {
   const text = String(value || "").replace(/\s+/g, " ").trim();
   if (!text || /\blenses?\b/i.test(text)) return false;
+  if (OTHER_BODY.test(text)) return true;
   return /\b(?:arri\s+(?:alexa\b|dna\s+lf\b)|arricam\b|arriflex\b|aaton\b|imax\s+(?:msm|keighley|mk|gt|sr)\b|panavision\s+(?:panaflex|millennium|65\s+hr\s+camera)\b|(?:panavision\s+)?beaumont\s+vistavision\s+camera\b|moviecam\b|red(?:\s+digital cinema)?\s+(?:weapon|raptor|v-?raptor|dragon|epic|komodo|one)\b|sony\s+(?:cinealta|venice|fx\d|hvr-[a-z0-9-]+|hdw-[a-z0-9-]+)\b|z\s*cam\s+(?:e|f|s)\d[a-z0-9-]*\b|canon\s+(?:c\d{2}|eos|cinema)\b|blackmagic\s+(?:ursa|production)\b|bolex\s+[a-z0-9]|bell\s*&\s*howell\b|mitchell\b|eyemo\b)/i.test(text);
 }
 
@@ -101,19 +115,28 @@ function isClearlyLensValue(value) {
   return /\blenses?\b/i.test(text) || LENS_BRAND.test(text);
 }
 
+// Comparison key: case, accents ("Angenieux" = "Angénieux") and a "Lenses" suffix do not make a different item
+const gearKey = (value) => String(value || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+  .replace(/\s+lens(?:es)?\.?$/, "").replace(/^panavision\s+(?=beaumont\s+vistavision\s+camera$)/, "").replace(/\s+/g, " ").trim();
+
 export function normalizeGearLists(camera = [], lens = []) {
   const bodies = [], lenses = [];
   const bodyName = (value) => {
     const text = String(value || "").replace(/\s+/g, " ").trim();
-    const sony = /\bSony\s+(CineAlta|VENICE|FX\d|HVR-[A-Z0-9-]+|HDW-[A-Z0-9-]+)\b/i.exec(text);
-    if (sony) return "Sony " + sony[1];
+    // A lens maker carried over from the preceding pairing is not part of a camera name ("Cooke Sony FX6"); the
+    // model that follows is kept whole ("Sony CineAlta Venice 2" is not "Sony CineAlta")
+    const own = /\b(?:Sony\s|GoPro|DJI|Insta360|Phantom\s|Ikegami|Minolta\s|Kodak\s+Super|Bolex|Beaulieu|Canon\s+(?:Scoopic|Auto\s+Zoom))/i.exec(text);
+    if (own) {
+      const before = text.slice(0, own.index).trim(), brand = LENS_BRAND.exec(before);
+      const name = brand && brand[0].length === before.length ? text.slice(own.index) : text;
+      return /^Sony\s/i.test(name) ? name.replace(/\s+Cameras?$/i, "") : name;
+    }
     if (/\bBeaumont\s+VistaVision\s+Camera\b/i.test(text)) return "Beaumont VistaVision Camera";
     return text;
   };
   const add = (list, value) => {
     const text = String(value || "").replace(/\s+/g, " ").trim();
-    const key = text.toLowerCase().replace(/^panavision\s+(?=beaumont\s+vistavision\s+camera$)/, "");
-    if (text && !list.some((item) => item.toLowerCase().replace(/^panavision\s+(?=beaumont\s+vistavision\s+camera$)/, "") === key)) list.push(text);
+    if (text && !list.some((item) => gearKey(item) === gearKey(text))) list.push(text);
   };
   for (const value of camera || []) {
     if (isCameraBodyGear(value)) add(bodies, bodyName(value));
@@ -121,7 +144,10 @@ export function normalizeGearLists(camera = [], lens = []) {
     else if (isClearlyLensValue(value)) add(lenses, String(value).replace(/\s+Lens(?:es)?\.?$/i, "").trim());
     else add(bodies, value);
   }
-  for (const value of lens || []) add(isCameraBodyGear(value) ? bodies : lenses, isCameraBodyGear(value) ? bodyName(value) : value);
+  for (const value of lens || []) {
+    if (isCameraBodyGear(value)) add(bodies, bodyName(value));
+    else add(lenses, String(value || "").replace(/\s+Lens(?:es)?\.?$/i, ""));
+  }
   return { camera: bodies, lens: lenses };
 }
 
@@ -129,12 +155,18 @@ export function reparseCachedGearRecord(entry = {}) {
   const cameraEntries = (Array.isArray(entry.cameraEntries) ? entry.cameraEntries : []).filter(isUsableGearValue);
   const camera = (Array.isArray(entry.camera) ? entry.camera : []).filter(isUsableGearValue);
   const lens = (Array.isArray(entry.lens) ? entry.lens : []).filter(isUsableGearValue);
-  const parsed = splitCameraLens(cameraEntries);
-  const normalized = normalizeGearLists(
-    [...camera, ...parsed.camera],
-    [...lens, ...parsed.lens],
-  );
-  return { ...entry, cameraEntries, camera: normalized.camera, lens: normalized.lens };
+  const split = splitCameraLens(cameraEntries);
+  const parsed = normalizeGearLists(split.camera, split.lens);
+  // The raw pairings are the source text. A stored value that is only a cut-off or wrongly prefixed form of a value
+  // parsed from them ("Panavision C-", "Sony CineAlta", "Cooke DJI Camera") is replaced by it; any other is kept.
+  const fromSource = [...parsed.camera, ...parsed.lens].map(gearKey);
+  const own = (value) => { const k = gearKey(value); return !fromSource.some((p) => p === k || p.startsWith(k) || k.endsWith(" " + p)); };
+  const normalized = normalizeGearLists([...parsed.camera, ...camera.filter(own)], [...parsed.lens, ...lens.filter(own)]);
+  const out = { ...entry, cameraEntries, camera: normalized.camera, lens: normalized.lens };
+  if (Array.isArray(entry.aspectRatio)) out.aspectRatio = entry.aspectRatio.map(cleanAspectRatio).filter(Boolean);
+  const notes = equipmentNotes(cameraEntries);
+  if (notes.length) out.notes = notes; else delete out.notes;
+  return out;
 }
 
 export function hasUnseenPriorityFilm(priorityIds, items = {}) {
@@ -146,7 +178,23 @@ function splitCinematecaPairings(value) {
   // Split only at recognisable camera-body starts; lens manufacturers/series remain in the
   // preceding pairing and are subsequently parsed by splitCameraLens().
   const start = /,\s*(?=(?:ARRI\s+Alexa\b|Arri\s+Alexa\b|ARRICAM\b|Arricam\b|Arriflex\b|Aaton\b|IMAX\s+(?:MSM|Keighley|MK|GT|SR)\b|Panavision\s+Panaflex\b|Panavision\s+Millennium\b|(?:Panavision\s+)?Beaumont\s+VistaVision\s+Camera\b|Moviecam\b|RED\s+(?:Weapon|Raptor|V\-?Raptor|Dragon|Epic|Komodo|One)\b|Sony\s+(?:VENICE|FX\d|HVR\-[A-Z0-9-]+|F\d|CineAlta)\b|Canon\s+(?:C\d{2}|EOS|Cinema)\b|Blackmagic\s+(?:URSA|Production)\b|Bolex\s+[A-Z0-9]))/i;
-  return String(value || "").split(start).map((s) => s.trim()).filter(Boolean);
+  // The source also ends a pairing with " , " or with "… Lenses," ("… T-Series Lenses , GoPro"): what follows is a new
+  // camera, not another lens. "BODY Camera Lenses X" is one pairing written without its comma.
+  return String(value || "").replace(/\s+Cameras?\s+Lenses?\s+(?=\S)/i, ", ")
+    .split(/\s+,\s*|(?<=\bLens(?:es)?),\s*/i).flatMap((part) => part.split(start)).map((s) => s.trim()).filter(Boolean);
+}
+
+/** Scope notes the source gives for a pairing ("… (some scenes)"), kept next to the clean camera and lens names. */
+export function equipmentNotes(entries = []) {
+  const out = [];
+  for (const entry of entries || []) for (const pairing of splitCinematecaPairings(entry).flatMap((x) => x.split(/\s*[·•]\s*/))) {
+    const note = [...pairing.matchAll(/\(([^()]*)\)/g)].map((m) => m[1].trim()).filter((d) => SCOPE_NOTE.test(d));
+    if (!note.length) continue;
+    const gear = stripSceneQualifiers(pairing).replace(/\s+Lens(?:es)?$/i, "").trim();
+    const text = gear + " — " + note.join("; ");
+    if (gear && !out.includes(text)) out.push(text);
+  }
+  return out;
 }
 
 function technicalCameraAnchors(html) {
@@ -219,16 +267,18 @@ export function isUsableGearValue(value) {
   if (!text || text.length > 180 || /[{}"\\]/.test(text)) return false;
   // Reject HTML/CSS, responsive-image attributes, JSON fragments and page chrome.
   if (/<\/?[a-z][^>]*>|font-size:|var\(--|initial-scale|viewport|maximum-scale|minimum-scale|user-scalable|srcset|\b(?:aspectRatios|soundMixes|colorations|technicalSpecifications|productionCompanies)\b/i.test(text)) return false;
+  if (/\bsenn?heiser\b/i.test(text) && !/,/.test(text)) return false; // microphones
   if (/^(?:cameras?|lenses?|technical|process|negative|aspect ratio)$/i.test(text)) return false;
   // Cinemateca sometimes returns unrelated linked UI labels in the Cameras subsection.
   // Keep only recognisable camera bodies or cinema lens makers/series.
-  const knownGear = /\b(?:arri|arriflex|arricam|aaton|imax|panavision|moviecam|red(?: digital cinema)?|sony|canon|blackmagic|bolex|beaumont|bell\s*&\s*howell|mitchell|eyemo|clairmont|fujinon|cooke|zeiss|angenieux|angénieux|hasselblad|kowa|atlas|ironglass|jupiter|helios|mir|optica|leitz|schneider|technovision|master prime|ultra prime|super speed|speed panchro|super baltar|petzval|sphero|vista\s*vision|nikon|sigma|tamron|tokina|olympus|panasonic|fujifilm|samyang|rokinon|voigtlander|laowa|dzo|sirui|viltrox|meike|yongnuo|luna zoom|z\s*cam)\b/i;
-  return knownGear.test(text);
+  const knownGear = /\b(?:arri|arriflex|arricam|aaton|imax|panavision|moviecam|red(?: digital cinema)?|sony|canon|blackmagic|bolex|beaumont|bell\s*&\s*howell|mitchell|eyemo|clairmont|fujinon|cooke|zeiss|angenieux|angénieux|hasselblad|kowa|atlas|ironglass|jupiter|helios|mir|optica|leitz|schneider|technovision|master prime|ultra prime|super speed|speed panchro|super baltar|petzval|sphero|vista\s*vision|nikon|sigma|tamron|tokina|olympus|panasonic|fujifilm|samyang|rokinon|voigtlander|laowa|dzo|sirui|viltrox|meike|yongnuo|luna zoom|z\s*cam|hawk|vantage|xelmus|blazar|caldwell|lomo|ancient optics|masterbuilt|zero optik|signature (?:prime|zoom)|leica|heroes|gecko-cam|bausch\s*&\s*lomb)\b|\bp\+s technik\b/i;
+  return knownGear.test(text) || OTHER_BODY.test(text);
 }
 
+const SCOPE_NOTE = /\b(?:scenes?|sequences?|shots?|footage|flashbacks?|segments?|inserts?|second unit|additional camera)\b/i;
 export function stripSceneQualifiers(value) {
   return String(value || "")
-    .replace(/\s*\(([^()]*)\)/g, (note, detail) => /\bscenes?\b/i.test(detail) ? "" : note)
+    .replace(/\s*\(([^()]*)\)/g, (note, detail) => SCOPE_NOTE.test(detail) ? "" : note)
     .replace(/\s+/g, " ").trim();
 }
 
@@ -262,14 +312,17 @@ export function splitCameraLens(entries = []) {
       if (body) add(camera, body);
       if (!lensText) continue;
       const normalizedLensText = lensText.replace(/\s+Lens(?:es)?\.?$/i, "").trim();
-      const lensNames = normalizedLensText.replace(/,\s*and\s+/gi, ", ").split(/\s*,\s*|\s+and\s+/i).map((x) => x.trim()).filter(Boolean);
+      const listed = normalizedLensText.replace(/,\s*and\s+/gi, ", ").split(/\s*,\s*|\s+and\s+/i).map((x) => x.trim()).filter(Boolean);
+      // "C- and E-Series" names two series: C-Series and E-Series
+      const lensNames = listed.map((x, i) => /(?:^|\s)[A-Z]-$/.test(x) && listed.slice(i + 1).some((y) => /(?:^|\s)[A-Z]-Series\b/i.test(y)) ? x + "Series" : x);
       let lensBrand = "";
       for (const name of lensNames) {
         // A malformed/flattened pair may place a second camera body in the lens list.
         // Reclassify explicit camera models instead of displaying them as lenses.
         if (isCameraBodyGear(name)) { add(camera, name); lensBrand = ""; continue; }
         if (LENS_BRAND.test(name)) {
-          lensBrand = LENS_BRAND.exec(name)?.[0] || "";
+          // "P+S Technik Skate Scope Masterbuilt Portrait and Soft Flare": the set that follows is the last maker's
+          lensBrand = /\bMasterbuilt\b/i.test(name) ? "Masterbuilt" : LENS_BRAND.exec(name)?.[0] || "";
           add(lens, name);
         } else {
           add(lens, (lensBrand ? lensBrand + " " : "") + name);
@@ -278,6 +331,19 @@ export function splitCameraLens(entries = []) {
     }
   }
   return { camera, lens };
+}
+
+/** Release year of a film record: its own year, else the earliest dated release (Wikidata), else 0. */
+export function releaseYearOf(film = {}) {
+  const own = Number(film.y || film.year || 0);
+  if (own) return own;
+  const dates = [film.rel, ...(Array.isArray(film.rels) ? film.rels : []).map((r) => r && r.d)].map((d) => Number(String(d || "").slice(0, 4))).filter((y) => y >= 1888 && y <= 2100);
+  return dates.length ? Math.min(...dates) : 0;
+}
+
+/** A television or web series: Cinemateca's /movie/ pages are films, so a page with the same title is another work. */
+export function isSeriesRecord(film = {}) {
+  return [film.t, film.title, film.page, film.wp].some((v) => /\([^()]*\b(?:tv|television|web|mini|limited|anthology)[\s-]*(?:mini)?series\b[^()]*\)|\((?:[^()]*\s)?(?:miniseries|series)\)/i.test(String(v || "")));
 }
 
 export function normalizedFilmIdentity(film) {
@@ -289,7 +355,7 @@ export function normalizedFilmIdentity(film) {
   const embeddedYear = yearMatch ? Number(yearMatch[1]) : 0;
   return {
     title: raw.replace(disambiguator, "").trim(),
-    year: Number(film.y || film.year || embeddedYear || 0),
+    year: Number(film.y || film.year || embeddedYear || releaseYearOf(film) || 0),
   };
 }
 
@@ -309,39 +375,95 @@ export function cinematecaMovieUrlCandidates(film) {
   return [...new Set([primary, legacy])];
 }
 
+/** An error that says what the source did. Only a page that was read can support NO_DATA. */
+export class SourceError extends Error {
+  constructor(message, sourceStatus, reason = "") { super(message); this.sourceStatus = sourceStatus; this.reason = reason; }
+}
+const CHALLENGE = /awswaf|aws-waf-token|cf-chl|challenge-platform|<title>\s*(?:Just a moment|Attention Required|Access Denied)|verify you are (?:a )?human/i;
+/** SUCCESS here means "a page came back"; the technical data still has to be found in it. */
+export function classifyResponse(status, body = "") {
+  if (status === 429) return "RATE_LIMITED";
+  if ([401, 403, 451].includes(status)) return "BLOCKED";
+  if (status === 202) return "BLOCKED"; // accepted, not delivered: a bot check answers this way
+  if (status >= 500) return CHALLENGE.test(body) ? "BLOCKED" : "NETWORK_ERROR";
+  if (status === 404 || status === 410) return "NO_DATA";
+  if (status < 200 || status >= 300) return "NETWORK_ERROR";
+  return CHALLENGE.test(body) && !/<h1\b/i.test(body) ? "BLOCKED" : "SUCCESS";
+}
+
 export async function resolveCinematecaFilmPage(film, fetchImpl = fetch) {
   const candidates = cinematecaMovieUrlCandidates(film);
   const failures = [];
+  let status = "NO_DATA", reason = "page-not-found";
   for (const url of candidates) {
-    const response = await fetchImpl(url, {
-      headers: { "User-Agent": "Mozilla/5.0 (compatible; DoPGazette/1.0; +https://github.com/ngnmphuc/dop-gazette)", "Accept": "text/html,application/xhtml+xml", "Accept-Language": "en-US,en;q=0.8" },
-      signal: AbortSignal.timeout(15000),
-    });
-    if (response.status === 403 || response.status === 429) return { response, url };
-    if (response.status === 404) { failures.push(url + " → HTTP 404"); continue; }
-    if (!response.ok) { failures.push(url + " → HTTP " + response.status); continue; }
+    let response;
+    try {
+      response = await fetchImpl(url, {
+        headers: { "User-Agent": "Mozilla/5.0 (compatible; DoPGazette/1.0; +https://github.com/ngnmphuc/dop-gazette)", "Accept": "text/html,application/xhtml+xml", "Accept-Language": "en-US,en;q=0.8" },
+        signal: AbortSignal.timeout(15000),
+      });
+    } catch (e) { throw new SourceError("Cinemateca request failed: " + (e?.message || e), "NETWORK_ERROR"); }
+    let kind = classifyResponse(response.status);
+    if (kind === "BLOCKED" || kind === "RATE_LIMITED") return { response, url, sourceStatus: kind };
+    if (kind === "NO_DATA") { failures.push(url + " → HTTP " + response.status); continue; }
     const html = await response.text();
-    if (!pageIdentityMatches(html, film)) {
-      failures.push(url + " → title/year mismatch");
+    kind = classifyResponse(response.status, html);
+    if (kind === "BLOCKED") return { response, url, sourceStatus: kind };
+    if (kind !== "SUCCESS") { failures.push(url + " → HTTP " + response.status); status = kind; reason = ""; continue; }
+    const identity = pageIdentity(html, film);
+    if (!identity.ok) {
+      failures.push(url + " → " + identity.why);
+      if (status === "NO_DATA") reason = "identity-mismatch";
       continue;
     }
-    return { response, url, html };
+    return { response, url, html, sourceStatus: "SUCCESS" };
   }
-  throw new Error("No exact Cinemateca title/year page found: " + failures.join("; ").slice(0, 140));
+  throw new SourceError("No exact Cinemateca title/year page found: " + failures.join("; ").slice(0, 140), status, reason);
 }
 
-export function pageIdentityMatches(html, film) {
-  const headingHtml = html.match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1];
-  if (!headingHtml) return false;
-  const heading = clean(headingHtml);
-  const headingYear = Number(heading.match(/\b(18|19|20|21)\d{2}\b/)?.[0] || 0);
-  const identity = normalizedFilmIdentity(film);
-  const expectedYear = identity.year;
-  const title = heading.replace(/\b(18|19|20|21)\d{2}\b/g, "").trim();
-  if (norm(title) !== norm(identity.title)) return false;
-  if (expectedYear && headingYear !== expectedYear) return false;
-  return true;
+/** The director credit in Cinemateca's Film Facts ("Directed by … Released …"), or "". */
+export function pageDirector(html) {
+  const text = clean(String(html || "").replace(/<script\b[\s\S]*$/i, ""));
+  return (/\bDirected by:?\s+(.{2,160}?)\s+(?:Written by|Released|Release date|Runtime|Rating|Genres?|Country|Starring|Cinematograph\w*|Language)\b/i.exec(text) || [])[1] || "";
 }
+// "same" when a stated director shares two name words (or the whole of a one-word name) with a known one; "different"
+// when none shares any; "" when a side is missing or the evidence is thin (a transliteration)
+function directorEvidence(html, film) {
+  const known = (Array.isArray(film.dir) ? film.dir : film.dir ? [film.dir] : []).map((n) => norm(n)).filter(Boolean);
+  const page = new Set(norm(pageDirector(html)).split(" ").filter((w) => w.length > 1));
+  if (!known.length || !page.size) return "";
+  let any = false;
+  for (const name of known) {
+    const words = name.split(" ").filter((w) => w.length > 1), hits = words.filter((w) => page.has(w)).length;
+    if (hits && hits >= Math.min(2, words.length)) return "same";
+    if (hits) any = true;
+  }
+  return any ? "" : "different";
+}
+export function pageIdentity(html, film) {
+  const headingHtml = String(html || "").match(/<h1\b[^>]*>([\s\S]*?)<\/h1>/i)?.[1];
+  if (!headingHtml) return { ok: false, why: "no title on the page" };
+  if (isSeriesRecord(film)) return { ok: false, why: "the record is a series, the page is a film" };
+  const heading = clean(headingHtml);
+  // The year is the last one of the heading: a title may hold a number of its own ("2001: A Space Odyssey 1968")
+  const years = [...heading.matchAll(/\b(?:18|19|20|21)\d{2}\b/g)];
+  const headingYear = years.length ? Number(years[years.length - 1][0]) : 0;
+  const identity = normalizedFilmIdentity(film);
+  const bare = heading.replace(/\s*\(?\b(?:18|19|20|21)\d{2}\b\)?\s*$/, "").trim();
+  if (norm(bare) !== norm(identity.title) && norm(heading) !== norm(identity.title)) return { ok: false, why: "title mismatch" };
+  const director = directorEvidence(html, film);
+  if (director === "different") return { ok: false, why: "director mismatch" };
+  const stated = normalizedFilmIdentity({ t: film.t, title: film.title, y: film.y, year: film.year }).year;
+  if (stated) return headingYear === stated ? { ok: true, why: "title and year" } : { ok: false, why: "title/year mismatch" };
+  if (identity.year) {
+    // A year derived from the first dated release: a festival premiere can precede the listed year by one
+    if (headingYear === identity.year) return { ok: true, why: "title and release year" };
+    if (headingYear && Math.abs(headingYear - identity.year) === 1 && director === "same") return { ok: true, why: "title, director and adjacent year" };
+    return { ok: false, why: "title/year mismatch" };
+  }
+  return director === "same" ? { ok: true, why: "title and director" } : { ok: false, why: "title alone is not an identity" };
+}
+export function pageIdentityMatches(html, film) { return pageIdentity(html, film).ok; }
 export function preserveCachedRecordOnFailure(record, cached, url = record.url) {
   // A failed refresh is not evidence that previously captured technical data disappeared.
   // Carry cached values only when the source URL still identifies the same title/year record.
@@ -367,7 +489,12 @@ export function shouldSkipDailyInterval(lastRun, now, interval, force) {
 }
 
 export function cinematographyPriorityIds(festivalData, films = []) {
-  const ids = new Set();
+  return new Set(cinematographyPriorityTiers(festivalData, films).keys());
+}
+
+/** IMDb ID → 1 for a film up for a camera prize, 2 for a Best Picture film that is not. */
+export function cinematographyPriorityTiers(festivalData, films = []) {
+  const ids = new Map();
   const byTitle = new Map();
   const addTitle = (key, record) => {
     if (!key) return;
@@ -401,29 +528,86 @@ export function cinematographyPriorityIds(festivalData, films = []) {
     }
     return values.length === 1 ? values[0].id : "";
   };
-  const addFilm = (film) => {
+  const addFilm = (film, tier) => {
     if (!film || typeof film !== "object") return;
     const id = String(film.im || film.imdb || "");
     const title = film.t || film.title || film.film;
     // A direct IMDb ID is authoritative. Otherwise resolve title aliases with year-aware
     // disambiguation so "Dune: Part Three" matches "(2026 film)" without merging namesakes.
     const resolved = /^tt\d+$/.test(id) ? id : resolveTitle(title, film.y || film.year);
-    if (resolved) ids.add(resolved);
+    if (resolved) ids.set(resolved, Math.min(tier, ids.get(resolved) || 9));
   };
-  const walk = (value, cineContext = false) => {
-    if (Array.isArray(value)) { for (const item of value) walk(item, cineContext); return; }
+  const tierOf = (label) => /cinematograph|camera\s*prize/i.test(label) ? 1 : /best\s+picture/i.test(label) ? 2 : 0;
+  const best = (x, y) => x && y ? Math.min(x, y) : x || y;
+  const walk = (value, inherited = 0) => {
+    if (Array.isArray(value)) { for (const item of value) walk(item, inherited); return; }
     if (!value || typeof value !== "object") return;
-    const category = String(value.a || value.category || value.name || value.prize || "");
-    const context = cineContext || /cinematograph|camera\s*prize|best\s+picture/i.test(category);
-    if (context && (value.t || value.title || value.film || value.im || value.imdb)) addFilm(value);
-    if (Array.isArray(value.nom) && value.nom.some((n) => /cinematograph|camera\s*prize|best\s+picture/i.test(String(n)))) addFilm(value);
-    for (const [key, child] of Object.entries(value)) {
-      const childContext = context || /^(?:cine|cinematography|cameraPrize|camera_prize)$/i.test(key);
-      walk(child, childContext);
-    }
+    const tier = best(inherited, tierOf(String(value.a || value.category || value.name || value.prize || "")));
+    if (tier && (value.t || value.title || value.film || value.im || value.imdb)) addFilm(value, tier);
+    const named = Array.isArray(value.nom) ? value.nom.reduce((n, x) => best(n, tierOf(String(x))), 0) : 0;
+    if (named) addFilm(value, named);
+    for (const [key, child] of Object.entries(value)) walk(child, best(tier, /^(?:cine|cinematography|cameraPrize|camera_prize)$/i.test(key) ? 1 : 0));
   };
   walk(festivalData);
   return ids;
+}
+
+const FIELDS = ["cameraEntries", "camera", "lens", "negative", "aspectRatio"];
+const hasFields = (entry) => FIELDS.some((k) => Array.isArray(entry?.[k]) && entry[k].length);
+/** Sets data that belongs to another film aside: it leaves the film's fields but stays in the file, with the reason. */
+export function quarantineRecord(entry, reason, at = new Date().toISOString()) {
+  if (!hasFields(entry)) return entry;
+  const held = Object.fromEntries(FIELDS.filter((k) => entry[k]?.length).map((k) => [k, entry[k]]));
+  const out = { ...entry, status: "unavailable", quarantined: { reason, at, url: entry.resolvedUrl || entry.url, ...held } };
+  for (const k of FIELDS) out[k] = [];
+  delete out.notes;
+  return out;
+}
+const LEGACY_STATUS = { SUCCESS: "found", NO_DATA: "no-data", BLOCKED: "blocked", RATE_LIMITED: "rate-limited", PARSE_ERROR: "unavailable", NETWORK_ERROR: "unavailable" };
+/** The record to store after a request that gave no data: known data of the same film always survives it. */
+export function recordFailedLookup(record, cached, sourceStatus, { reason = "", error = "" } = {}) {
+  const out = { ...record, sourceStatus, status: LEGACY_STATUS[sourceStatus] || "unavailable" };
+  if (reason === "page-not-found" || reason === "identity-mismatch") out.status = "unavailable"; // no page of this film was read
+  if (reason) out.reason = reason;
+  if (error) out.error = error;
+  if (cached?.quarantined) out.quarantined = cached.quarantined;
+  if (!hasFields(cached)) return out;
+  if (cached.url === out.url) {
+    const kept = preserveCachedRecordOnFailure(out, cached, out.url);
+    if (cached.notes) kept.notes = cached.notes;
+    if (cached.dataAt || cached.checkedAt) kept.dataAt = cached.dataAt || cached.checkedAt;
+    return kept;
+  }
+  // Read earlier from a title-only address, before the film's year was known. A page of another year or director is
+  // evidence against it; a missing or unreachable page is not.
+  if (cached.year || reason === "identity-mismatch") return { ...out, quarantined: quarantineRecord(cached, "the page with this title is another film").quarantined };
+  return { ...cached, checkedAt: out.checkedAt, dataAt: cached.dataAt || cached.checkedAt, sourceStatus, ...(reason ? { reason } : {}), ...(error ? { error } : {}) };
+}
+/** Six distinct outcomes of the last request, for records written before the field existed too. */
+export function sourceStatusOf(entry = {}) {
+  if (entry.sourceStatus) return entry.sourceStatus;
+  if (entry.status === "found") return "SUCCESS";
+  if (entry.status === "no-data") return "NO_DATA";
+  const e = String(entry.error || "");
+  if (/HTTP (?:401|403|202)/.test(e)) return "BLOCKED";
+  if (/HTTP 429/.test(e) || entry.status === "rate-limited") return "RATE_LIMITED";
+  if (/HTTP 404|mismatch|No exact/.test(e)) return "NO_DATA";
+  if (/section missing|pars/i.test(e)) return "PARSE_ERROR";
+  return "NETWORK_ERROR";
+}
+export function sourceStats(items = {}) {
+  const all = Object.values(items), by = {};
+  for (const x of all) { const k = sourceStatusOf(x); by[k] = (by[k] || 0) + 1; }
+  return {
+    checked: all.length, found: all.filter((x) => x.status === "found").length, noData: all.filter((x) => x.status === "no-data").length,
+    unavailable: all.filter((x) => ["unavailable", "rate-limited", "blocked"].includes(x.status)).length,
+    quarantined: all.filter((x) => x.quarantined).length, bySourceStatus: by,
+  };
+}
+function writeState(file, state) {
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file + ".tmp", JSON.stringify(state));
+  fs.renameSync(file + ".tmp", file);
 }
 
 async function main() {
@@ -436,15 +620,12 @@ async function main() {
   // records without another Cinemateca request, and moves known camera bodies out of the lens list.
   let cacheNormalizationChanged = false;
   for (const [id, entry] of Object.entries(state.items)) {
-    const before = JSON.stringify({
-      cameraEntries: entry.cameraEntries || [], camera: entry.camera || [], lens: entry.lens || [],
-    });
-    const normalized = reparseCachedGearRecord(entry);
-    Object.assign(entry, normalized);
-    const after = JSON.stringify({
-      cameraEntries: entry.cameraEntries || [], camera: entry.camera || [], lens: entry.lens || [],
-    });
-    if (before !== after) cacheNormalizationChanged = true;
+    const before = JSON.stringify(entry);
+    let next = reparseCachedGearRecord(entry);
+    if (isSeriesRecord(entry)) next = quarantineRecord(next, "a series record was given a film page with the same title");
+    next.sourceStatus = sourceStatusOf(next.quarantined && !entry.sourceStatus ? { ...next, status: "unavailable", error: "mismatch" } : next);
+    state.items[id] = next;
+    if (before !== JSON.stringify(next)) cacheNormalizationChanged = true;
   }
   const now = Date.now();
   const interval = Number(process.env.CAMERA_LENS_INTERVAL_HOURS || 24) * 3600000;
@@ -453,20 +634,18 @@ async function main() {
   const force = /^(1|true|yes)$/i.test(String(process.env.CAMERA_LENS_FORCE || ""));
   const priorityIds = ["tt21357150", "tt31378509", "tt22084616", "tt11995650", "tt33764258"];
   const priority = new Map(priorityIds.map((id, index) => [id, index]));
-  const festivalPriorityIds = cinematographyPriorityIds(festivalData, meta.films || []);
+  const festivalTiers = cinematographyPriorityTiers(festivalData, meta.films || []);
+  // Series have no Cinemateca film page; they are left out here and counted in the log, not queried and mismatched
+  const seriesIds = new Set((meta.films || []).filter(isSeriesRecord).map((f) => String(f.im || f.imdb || "")));
+  for (const id of seriesIds) festivalTiers.delete(id);
+  const festivalPriorityIds = new Set(festivalTiers.keys());
   const priorityNeedsCheck = hasUnseenPriorityFilm(festivalPriorityIds, state.items);
   const priorityOnly = !force && priorityNeedsCheck;
   const saveCacheNormalization = () => {
     if (!cacheNormalizationChanged) return;
     state.updatedAt = new Date().toISOString();
-    state.stats = {
-      checked: Object.keys(state.items).length,
-      found: Object.values(state.items).filter((x) => x.status === "found").length,
-      noData: Object.values(state.items).filter((x) => x.status === "no-data").length,
-      unavailable: Object.values(state.items).filter((x) => ["unavailable", "rate-limited"].includes(x.status)).length,
-    };
-    fs.mkdirSync(DATA, { recursive: true });
-    fs.writeFileSync(file, JSON.stringify(state));
+    state.stats = sourceStats(state.items);
+    writeState(file, state);
     console.log("Reparsed cached Cinemateca camera/lens pairings without network requests.");
   };
   if (Number.isFinite(blockedUntil) && now < blockedUntil) {
@@ -480,7 +659,7 @@ async function main() {
     return;
   }
   const limit = Math.max(1, Math.min(200, Number(process.env.CAMERA_LENS_LIMIT || 200)));
-  const candidates = (meta.films || []).filter((f) => /^tt\d+$/.test(String(f.im || f.imdb || "")))
+  const queue = (meta.films || []).filter((f) => /^tt\d+$/.test(String(f.im || f.imdb || "")) && !isSeriesRecord(f))
     .filter((f) => {
       const id = String(f.im || f.imdb || "");
       // Forced runs refresh the full priority set. When the daily interval is active,
@@ -505,32 +684,34 @@ async function main() {
     .sort((a, b) => {
       const aid = String(a.im || a.imdb || ""), bid = String(b.im || b.imdb || "");
       const priorityRank = (id) => priority.has(id) ? priority.get(id) : 999;
-      const festivalRank = (id) => festivalPriorityIds.has(id) ? 0 : 1;
+      const festivalRank = (id) => festivalTiers.get(id) || 3; // camera prizes, then Best Picture, then the rest
       const score = (f) => ((f.dop || []).length ? 4 : 0) + (f.y && f.y >= 2020 ? 2 : 0) + 1;
       return priorityRank(aid) - priorityRank(bid) || festivalRank(aid) - festivalRank(bid) || score(b) - score(a) || Number(b.y || 0) - Number(a.y || 0);
-    }).slice(0, limit);
-  let found = 0, empty = 0, failed = 0;
+    });
+  const candidates = queue.slice(0, limit);
+  let found = 0, empty = 0, failed = 0, done = 0;
+  // gather-run.sh stops this step after 240 s. The run ends by itself before that, and saves every 10 films, so the
+  // answers already received are never lost with it.
+  const deadline = Date.now() + Math.max(1000, Number(process.env.CAMERA_LENS_BUDGET_MS || 210000));
   for (const film of candidates) {
+    if (Date.now() > deadline) break;
+    done++;
     const imdb = String(film.im || film.imdb);
     const url = cinematecaMovieUrl(film);
-    const record = { imdb, title: film.t || film.title, year: film.y || null, url, checkedAt: new Date().toISOString(), status: "unavailable", cameraEntries: [], camera: [], lens: [], negative: [], aspectRatio: [], source: "Cinemateca" };
+    const record = { imdb, title: film.t || film.title, year: normalizedFilmIdentity(film).year || null, url, checkedAt: new Date().toISOString(), status: "unavailable", cameraEntries: [], camera: [], lens: [], negative: [], aspectRatio: [], source: "Cinemateca" };
     try {
       const resolved = await resolveCinematecaFilmPage(film);
       const response = resolved.response;
       record.resolvedUrl = resolved.url;
-      if (response.status === 403 || response.status === 429) {
-        record.status = "rate-limited";
-        preserveCachedRecordOnFailure(record, state.items[imdb], url);
-        state.items[imdb] = record;
-        state.blockedUntil = new Date(now + (response.status === 403 ? 3 : 1) * DAY).toISOString();
+      if (resolved.sourceStatus === "BLOCKED" || resolved.sourceStatus === "RATE_LIMITED") {
+        state.items[imdb] = recordFailedLookup(record, state.items[imdb], resolved.sourceStatus, { error: "HTTP " + response.status });
+        state.blockedUntil = new Date(now + (resolved.sourceStatus === "BLOCKED" ? 3 : 1) * DAY).toISOString();
         failed++;
-        console.log("Cinemateca technical page unavailable (" + response.status + "); pausing to respect source limits.");
+        console.log("Cinemateca technical page " + resolved.sourceStatus + " (" + response.status + "); pausing to respect source limits.");
         break;
       }
-      if (!response.ok) throw new Error("HTTP " + response.status);
       const html = resolved.html ?? await response.text();
-      if (!pageIdentityMatches(html, film)) throw new Error("Cinemateca slug resolved to a different film; refusing mismatched gear");
-      if (!/\bTechnical\b/i.test(html)) throw new Error("Cinemateca technical section missing; not recording false no-data");
+      if (!/\bTechnical\b/i.test(html)) throw new SourceError("Cinemateca technical section missing; not recording false no-data", "PARSE_ERROR");
       const entries = parseCameraEntries(html);
       const parts = splitCameraLens(entries);
       const technical = parseCinematecaTechnicalFields(html);
@@ -538,7 +719,8 @@ async function main() {
       // Never carry technical fields across a URL/film-identity change. This also
       // purges stale data previously scraped from a same-title film (e.g. 1994).
       const cached = state.items[imdb] || {};
-      const previous = cached.url === url && pageIdentityMatches(html, film) ? cached : {};
+      const previous = cached.url === url ? cached : {};
+      if (cached.quarantined) record.quarantined = cached.quarantined;
       const mergeKnown = (fresh, old, gear = false) => {
         const out = [];
         for (const value of [...(Array.isArray(old) ? old : []), ...(Array.isArray(fresh) ? fresh : [])]) {
@@ -551,28 +733,29 @@ async function main() {
       record.cameraEntries = mergeKnown(entries, previous.cameraEntries, true);
       record.camera = mergeKnown(parts.camera, previous.camera, true);
       record.lens = mergeKnown(parts.lens, previous.lens, true);
-      Object.assign(record, normalizeGearLists(record.camera, record.lens));
+      Object.assign(record, reparseCachedGearRecord(record));
       record.negative = mergeKnown(technical.negative, previous.negative);
       record.aspectRatio = mergeKnown(technical.aspectRatio, previous.aspectRatio);
       const hasData = record.camera.length || record.lens.length || record.negative.length || record.aspectRatio.length;
       record.status = hasData ? "found" : "no-data";
+      record.sourceStatus = hasData ? "SUCCESS" : "NO_DATA";
+      if (hasData) record.dataAt = record.checkedAt;
       if (hasData) found++; else empty++;
+      state.items[imdb] = record;
     } catch (error) {
-      record.status = "unavailable";
-      record.error = String(error?.message || error).slice(0, 180);
-      preserveCachedRecordOnFailure(record, state.items[imdb], url);
+      state.items[imdb] = recordFailedLookup(record, state.items[imdb], error?.sourceStatus || "PARSE_ERROR", { reason: error?.reason || "", error: String(error?.message || error).slice(0, 180) });
       failed++;
     }
-    state.items[imdb] = record;
+    if (done % 10 === 0) writeState(file, state);
     await new Promise((resolve) => setTimeout(resolve, 1100));
   }
   if (found || empty) delete state.blockedUntil;
   state.lastRunAt = new Date().toISOString();
   state.updatedAt = state.lastRunAt;
-  state.stats = { checked: Object.keys(state.items).length, found: Object.values(state.items).filter((x) => x.status === "found").length, noData: Object.values(state.items).filter((x) => x.status === "no-data").length, unavailable: Object.values(state.items).filter((x) => ["unavailable", "rate-limited"].includes(x.status)).length };
-  fs.mkdirSync(DATA, { recursive: true });
-  fs.writeFileSync(file, JSON.stringify(state));
-  console.log("Cinemateca film technical-data backfill" + (force ? " (forced priority refresh)" : "") + ": " + candidates.length + " checked this run; " + found + " found, " + empty + " no data, " + failed + " unavailable; " + festivalPriorityIds.size + " festival cinematography-priority films queued; " + state.stats.checked + " cached total.");
+  state.stats = sourceStats(state.items);
+  state.deferred = queue.length - done;
+  writeState(file, state);
+  console.log("Cinemateca film technical-data backfill" + (force ? " (forced priority refresh)" : "") + ": " + done + " checked this run, " + state.deferred + " left for later runs, " + seriesIds.size + " series not on this source; " + found + " found, " + empty + " no data, " + failed + " without data (" + Object.entries(state.stats.bySourceStatus).map(([k, n]) => k + " " + n).join(", ") + " in all); " + festivalPriorityIds.size + " festival cinematography-priority films queued; " + state.stats.checked + " cached total.");
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) await main();

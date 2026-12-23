@@ -329,3 +329,60 @@ assert.equal(pageIdentityMatches("<h1>Fatherland 2026</h1>", fatherland2026), tr
   "the exact title and release year are required for technical metadata");
 assert.equal(pageIdentityMatches("<h1>Fatherland</h1>", fatherland2026), false,
   "a yearless same-title page is ambiguous and rejected");
+
+// ---------- 23 Dec 2026: defects found in production data/camera-lens.json ----------
+import { cleanAspectRatio, equipmentNotes, classifyResponse, pageIdentity, pageDirector, isSeriesRecord, releaseYearOf, quarantineRecord, recordFailedLookup, sourceStatusOf, sourceStats, cinematographyPriorityTiers } from "../scripts/enrich-camera-lens.mjs";
+const gear = (...entries) => reparseCachedGearRecord({ cameraEntries: entries, camera: [], lens: [] });
+const only = (r) => ({ camera: r.camera, lens: r.lens });
+assert.deepEqual(only(gear("Sony CineAlta Venice 2, Panavision T-Series and ALZ10 Lenses")), { camera: ["Sony CineAlta Venice 2"], lens: ["Panavision T-Series", "Panavision ALZ10"] }, "a Sony model is kept whole");
+assert.deepEqual(only(gear("Arriflex 235, Panavision Primo, C- and T-Series Lenses , GoPro")), { camera: ["Arriflex 235", "GoPro"], lens: ["Panavision Primo", "Panavision C-Series", "Panavision T-Series"] }, "a camera listed after a lens set is a camera, and C- and T-Series are two series");
+assert.deepEqual(only(gear("Arricam ST, Cooke and Ancient Optics Tamashii Lenses , DJI Camera , Insta360 X5")), { camera: ["Arricam ST", "DJI Camera", "Insta360 X5"], lens: ["Cooke", "Ancient Optics Tamashii"] }, "no lens maker is invented for a camera");
+assert.deepEqual(only(gear("ARRICAM Lite (LT) Camera Lenses Cooke S4/i Lenses")), { camera: ["ARRICAM Lite (LT)"], lens: ["Cooke S4/i"] }, "Aftersun: a pairing without its comma is separated");
+assert.deepEqual(only(gear("Arri 416")), { camera: ["Arri 416"], lens: [] }, "a camera body alone never becomes a lens");
+assert.deepEqual(only(gear("Arri Alexa 35, Arri Signature Prime and Signature Zoom Lenses")).lens, ["Arri Signature Prime", "Arri Signature Zoom"]);
+assert.deepEqual(only(reparseCachedGearRecord({ cameraEntries: ["Sony FX3, Cooke S4 Lenses"], camera: ["Sony FX3", "Bolex H16"], lens: ["Cooke S4", "Kowa FF"] })), { camera: ["Sony FX3", "Bolex H16"], lens: ["Cooke S4", "Kowa FF"] }, "stored equipment that the raw pairings do not explain is kept");
+const again = gear("Arriflex 235, Panavision Primo, C- and T-Series Lenses , GoPro");
+assert.deepEqual(reparseCachedGearRecord(again), again, "reparsing is stable");
+assert.deepEqual(equipmentNotes(["Aaton Penelope, Kowa Cine Prominar Lenses (some scenes)", "Arri Alexa 65 (certain sequences)", "ARRICAM LT (Studio)"]), ["Aaton Penelope, Kowa Cine Prominar — some scenes", "Arri Alexa 65 — certain sequences"], "scope notes are kept beside the clean names");
+assert.equal(cleanAspectRatio('1.85 : 1 More like this Appears In Top 250 Documentary Films self.__next_f.push([1,"x"])'), "1.85 : 1", "page text is cut from an aspect ratio");
+assert.equal(cleanAspectRatio("2.39 : 1 (IMAX version some sequences)"), "2.39 : 1 (IMAX version some sequences)");
+assert.deepEqual(parseCinematecaTechnicalFields("<h2>Technical</h2><h3>Aspect Ratio</h3><p>1.85 : 1</p><h2>More like this</h2><p>Appears In</p><script>self.__next_f.push([1])</script>").aspectRatio, ["1.85 : 1"]);
+
+// Same title, another work (the Fatherland class of error)
+const facts = (h, who) => `<h1>${h}</h1><h2>Technical</h2><p>Film Facts Directed by ${who} Released November 14, 2025 Runtime 1h</p>`;
+assert.equal(pageDirector(facts("X 2025", "Ryan White")), "Ryan White");
+assert.equal(isSeriesRecord({ t: "Severance (TV series)" }), true); assert.equal(isSeriesRecord({ t: "Euphoria (American TV series)" }), true); assert.equal(isSeriesRecord({ t: "Fatherland (2026 film)" }), false);
+assert.equal(pageIdentity("<h1>Severance 2006</h1>", { t: "Severance (TV series)" }).ok, false, "a series never takes a film's equipment");
+assert.equal(pageIdentity("<h1>Backrooms 2026</h1>", { t: "Backrooms (film)" }).ok, false, "a title alone is not an identity");
+assert.equal(releaseYearOf({ rels: [{ d: "2026-05-27" }, { d: "2026-05-07" }] }), 2026);
+assert.equal(pageIdentity("<h1>Backrooms 2026</h1>", { t: "Backrooms (film)", rel: "2026-05-07" }).ok, true, "the first dated release supplies the year");
+assert.equal(pageIdentity("<h1>Backrooms 1994</h1>", { t: "Backrooms (film)", rel: "2026-05-07" }).ok, false);
+assert.equal(pageIdentity(facts("The Tasters 2024", "Silvio Soldini"), { t: "The Tasters", rel: "2025-05-29", dir: ["Silvio Soldini"] }).ok, true, "an adjacent year needs the same director");
+assert.equal(pageIdentity(facts("The Tasters 2024", "Someone Else"), { t: "The Tasters", rel: "2025-05-29", dir: ["Silvio Soldini"] }).ok, false);
+assert.equal(pageIdentity(facts("Fatherland 2026", "Christopher Menaul"), { t: "Fatherland", y: 2026, dir: ["Paweł Pawlikowski"] }).ok, false, "same title and year, another director: refused");
+assert.equal(pageIdentity(facts("Fatherland 2026", "Pawel Pawlikowski"), { t: "Fatherland", y: 2026, dir: ["Paweł Pawlikowski"] }).ok, true);
+assert.equal(pageIdentity("<h1>2001: A Space Odyssey 1968</h1>", { t: "2001: A Space Odyssey", y: 1968 }).ok, true, "a number in the title is not the year");
+
+// Source status: six outcomes, never collapsed
+assert.deepEqual([200, 202, 403, 429, 404, 500].map((c) => classifyResponse(c, "<h1>x</h1>")), ["SUCCESS", "BLOCKED", "BLOCKED", "RATE_LIMITED", "NO_DATA", "NETWORK_ERROR"], "HTTP 202 is not a success and a block is not missing data");
+assert.equal(classifyResponse(200, "<title>Just a moment...</title>"), "BLOCKED", "a challenge page served with 200 is a block");
+for (const [code, want] of [[202, "BLOCKED"], [403, "BLOCKED"], [429, "RATE_LIMITED"]]) assert.equal((await resolveCinematecaFilmPage(fatherland2026, async () => new Response("", { status: code }))).sourceStatus, want);
+await assert.rejects(() => resolveCinematecaFilmPage(fatherland2026, async () => { throw new Error("socket"); }), (e) => e.sourceStatus === "NETWORK_ERROR");
+const known = { imdb: "tt1", title: "A", year: 2026, url: "u-2026", status: "found", checkedAt: "2026-12-01", cameraEntries: ["Sony FX3"], camera: ["Sony FX3"], lens: [], negative: [], aspectRatio: ["1.85 : 1"] };
+const blank = () => ({ imdb: "tt1", title: "A", year: 2026, url: "u-2026", checkedAt: "2026-12-23", cameraEntries: [], camera: [], lens: [], negative: [], aspectRatio: [] });
+for (const st of ["BLOCKED", "RATE_LIMITED", "NETWORK_ERROR", "PARSE_ERROR", "NO_DATA"]) {
+  const r = recordFailedLookup(blank(), known, st);
+  assert.deepEqual([r.camera, r.aspectRatio, r.sourceStatus, r.dataAt], [["Sony FX3"], ["1.85 : 1"], st, "2026-12-01"], st + " keeps the known data and says what happened");
+}
+assert.equal(recordFailedLookup(blank(), undefined, "BLOCKED").status, "blocked", "blocked is not no-data");
+const titleOnly = { ...known, year: null, url: "u" };
+assert.deepEqual(recordFailedLookup(blank(), titleOnly, "NETWORK_ERROR").camera, ["Sony FX3"], "an outage is no evidence against data read earlier");
+const refused = recordFailedLookup(blank(), titleOnly, "NO_DATA", { reason: "identity-mismatch" });
+assert.deepEqual([refused.camera, refused.quarantined.camera], [[], ["Sony FX3"]], "another film's data is set aside, not deleted");
+assert.deepEqual(quarantineRecord(known, "x").camera, []);
+assert.equal(sourceStatusOf({ status: "unavailable", error: "HTTP 403" }), "BLOCKED");
+assert.equal(sourceStats({ a: known, b: recordFailedLookup(blank(), undefined, "BLOCKED") }).bySourceStatus.BLOCKED, 1);
+
+const tiers = cinematographyPriorityTiers({ festivals: [{ cats: [{ a: "Best Picture", n: [{ t: "P", im: "tt0000001" }, { t: "Both", im: "tt0000002" }] }, { a: "Best Cinematography", n: [{ t: "Both", im: "tt0000002" }] }, { a: "Best Sound", n: [{ t: "S", im: "tt0000003" }] }] }] });
+assert.deepEqual([...tiers].sort(), [["tt0000001", 2], ["tt0000002", 1]], "camera prizes come before Best Picture");
+console.log("Camera and lens: production defects, identity, source status and priority passed");

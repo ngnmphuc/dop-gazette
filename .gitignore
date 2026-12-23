@@ -13,3 +13,5 @@
 /data/live-eval.json
 node_modules/
 /data/home-video.json
+/data/camera-lens.json
+/data/film-metadata.json
