@@ -624,6 +624,8 @@ async function checkCovers(books) {
       try {
         const r = await fetch(base(/covers\.openlibrary/.test(u) ? "open-library-covers" : /mzstatic/.test(u) ? "apple-art" : "google-books", u), { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(20000) });
         const buf = Buffer.from(await r.arrayBuffer());
+        // only a definite answer drops a cover; a server that is busy or refuses for now (403, 429, 5xx) says nothing about it
+        if (!r.ok && ![404, 410].includes(r.status)) { why.unconfirmed = (why.unconfirmed || 0) + 1; continue; }
         if (!r.ok || !/^image\//.test(r.headers.get("content-type") || "")) { drop(b, "no image"); continue; }
         if (buf.length < 2500) { drop(b, "too small"); continue; }
         const h = crypto.createHash("sha1").update(buf).digest("hex");
@@ -635,7 +637,7 @@ async function checkCovers(books) {
   for (const L of byHash.values()) if (new Set(L.map((b) => titleKey(b.title))).size > 1) L.forEach((b) => drop(b, "same image as another book"));
   for (const b of books) if (b.coverUrl && /cdn\.shopify\.com/.test(b.coverUrl)) { const f = b.coverUrl.split("?")[0].split("/").pop(); (byFile.get(f) || byFile.set(f, []).get(f)).push(b); }
   for (const L of byFile.values()) if (new Set(L.map((b) => titleKey(b.title))).size > 1) L.forEach((b) => drop(b, "store image shared by two titles"));
-  return { checked: toCheck.length, dropped: Object.values(why).reduce((a, b) => a + b, 0), why: Object.entries(why).map(([k, v]) => `${v} ${k}`) };
+  return { checked: toCheck.length, dropped: Object.entries(why).reduce((a, [k, v]) => a + (k === "unconfirmed" ? 0 : v), 0), why: Object.entries(why).map(([k, v]) => `${v} ${k}`) };
 }
 
 // ---------- run ----------
@@ -714,7 +716,7 @@ for (const c of canonCfg) raw.push({ title: c.title, subtitle: null, authors: c.
 
 // The author is taken off store titles before any lookup: a search for "Roger A. Deakins: Reflections …" found the ISBN
 // of "Roger A. Deakins: Byways" (24 Dec 2026)
-raw = normalizeListings(raw);
+normalizeListings(raw).forEach((n, i) => Object.assign(raw[i], n)); // the same objects: the enrichment batches point at them
 // Reuse verified metadata from the previous catalogue for up to 60 days. Personal-library records retain publisher
 // and source links too; a later batch can then focus on fields that are still genuinely missing.
 const cacheKey = (b) => b.isbn13 || titleKey(b.title || "") + "|" + surname((b.authors || [])[0] || "");
@@ -797,7 +799,7 @@ for (const b of olSearchQueue) {
 let coverWant = 0;
 const yr = (b) => String(b.publishDate || "0000");
 for (const b of raw.filter((x) => !x.coverUrl && x.title &&
-  (!(x.sources || []).includes("personal-library") || (personalBatchSet.has(x) && !x.cached)))
+  (!(x.sources || []).includes("personal-library") || (personalBatchSet.has(x) && (OWNED || !x.cached))))
   .sort((x, y) => yr(y).localeCompare(yr(x)))) {
   coverWant++;
   if (b.coverUrl) continue;
@@ -888,6 +890,14 @@ if (missing.length) log("  Essential Canon missing: " + missing.map((c) => c.tit
 // only when it is an image of a real size; one image (same bytes) on two different books is a placeholder or a
 // mix-up and is dropped from both; the same store image file on two different titles too. A dropped cover shows
 // the typographic jacket.
+// A cover or description this run did not find again keeps its last value (a source that is down never empties a field)
+let kept = 0;
+for (const b of books) {
+  const p = prevBooks.get(b.id) || prevByKey.get(cacheKey(b));
+  if (!p || mixedLinks(p, personalCfg) || !sameBook({ title: b.title }, p)) continue;
+  for (const f of ["coverUrl", "description"]) if (!b[f] && p[f]) { b[f] = p[f]; kept++; }
+}
+if (kept) log(`  ${kept} covers and descriptions kept from the previous catalogue`);
 const coverStats = await checkCovers(books);
 log(`  covers: ${coverStats.checked} checked, ${coverStats.dropped} dropped (${coverStats.why.join(", ") || "none"})`);
 // Coming soon: nearest date first; Published: newest first

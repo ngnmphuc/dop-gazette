@@ -130,10 +130,11 @@ const gq = [], crq = [], aq = [], olc = []; let crFail = 0;
 const fab = `<a href="https://www.faber.co.uk/product/9780571397099-suddenly/">x</a><a href="https://www.faber.co.uk/product/9780571400836-poems/">y</a><a href="https://www.faber.co.uk/product/9780571390830-harauld/">z</a>`;
 const ldHarauld = `<body class="product_cat-film"><script type="application/ld+json">{"@context":"https://schema.org","@type":"Book","name":"The Collected Harauld Hughes","author":{"@type":"Person","name":"Harauld Hughes"},"datePublished":"2026-11-05","isbn":"9780571390830","description":"A monumental mustering of the incandescent writer’s work: an initialled photo of the author is enclosed in this signed and numbered limited edition."}</script></body>`;
 const fabPage = (film) => `<body class="product_cat-${film ? "film" : "poetry"}">${ld}</body>`;
-let blockAll = false;
+let blockAll = false, coversBusy = false;
 const srv = http.createServer((q, s) => {
   const u = q.url, json = (o) => { s.writeHead(200, { "content-type": "application/json" }); s.end(JSON.stringify(o)); }, html = (h) => { s.writeHead(200, { "content-type": "text/html" }); s.end(h); };
   if (blockAll) { s.writeHead(503); return s.end(); }
+  if (coversBusy && /^\/(?:b\/|image\/|search)/.test(u)) { s.writeHead(429); return s.end(); }
   if (/\/collections\/[^/]+\/products\.json/.test(u)) return json(/books-videos/.test(u) ? products : { products: [] });
   if (u.startsWith("/products.json")) return json(/page=1\b/.test(u) ? dam : { products: [] });
   if (u.startsWith("/products/impressions-collectors-edition")) return html(damPage("9788862088787", "Primavera 2027"));
@@ -313,6 +314,15 @@ await run();
 ok(!gq.includes('inauthor:"Roger Deakins"') && !gq.includes('inauthor:"Ben Davis"') && gq.some((q) => /^inauthor:/.test(q)), "next run: Watchlist names checked within 14 days are skipped; the roster batch moves on");
 j = read();
 ok(by("Byways") && by("Byways").matchedDops.includes("Roger Deakins") && by("Frames: A Life in Photographs") && by("Light and Shadow: Photographs") && by("The Cinematography of Roger Deakins"), "next run: what the sweeps found for names not searched again is kept (state.found)");
+{ // 23 Dec 2026: Open Library and Apple refused for a while and 39 good covers were emptied
+  const had = new Map(j.books.filter((b) => b.coverUrl).map((b) => [b.id, b.coverUrl]));
+  coversBusy = true; r = await run(); coversBusy = false;
+  const J2 = read(), lost = J2.books.filter((b) => had.has(b.id) && !b.coverUrl);
+  ok(r.code === 0 && had.size > 3 && !lost.length, "cover servers busy (429): no cover is emptied (" + had.size + " before, lost: " + lost.map((b) => b.title).join(" | ") + ")");
+  const canonT = new Set(JSON.parse(fs.readFileSync("config/books-canon.json", "utf8")).books.map((b) => U.titleKey(b.title)));
+  const mine = personal.filter((b) => !canonT.has(U.titleKey(b.title)));
+  ok(mine.some((b) => aq.some((t) => U.titleKey(t).startsWith(U.titleKey(b.title) + " "))), "owned books are searched for a cover (the batch still points at the normalized records)");
+}
 blockAll = true;
 const before = fs.readFileSync(path.join(root, "data/books.json"), "utf8");
 r = await run();
