@@ -605,6 +605,10 @@ export function fieldSources(record) {
   for (const k of ["camera", "lens", "negative", "aspectRatio", "recordingFormat"]) if (record[k]?.length) out[k] = { name: "Cinemateca", url: record.resolvedUrl || record.url, at: record.dataAt || record.checkedAt, status: "SUCCESS" };
   return out;
 }
+/** Answered by the source within the last day, by this version of the parser (an outage is not an answer). */
+export function readRecently(entry, now) {
+  return !!entry && now - Date.parse(entry.checkedAt || 0) < DAY && ["SUCCESS", "NO_DATA"].includes(entry.sourceStatus) && (entry.status !== "found" || entry.parserV === PARSER_V);
+}
 const FIELDS = ["cameraEntries", "camera", "lens", "negative", "aspectRatio"];
 const hasFields = (entry) => FIELDS.some((k) => Array.isArray(entry?.[k]) && entry[k].length);
 /** Sets data that belongs to another film aside: it leaves the film's fields but stays in the file, with the reason. */
@@ -718,6 +722,9 @@ async function main() {
       // Forced runs refresh the full priority set. When the daily interval is active,
       // a targeted completion pass fetches only priority films with no cached record;
       // existing source pairings are reparsed above without re-hitting Cinemateca.
+      // A film read in the last day is not asked for again: the schedule starts a forced run every half hour, and each
+      // one re-read the same first 100 films while 858 others waited (24 Dec 2026).
+      if (readRecently(state.items[id], now)) return false;
       if (force && (priority.has(id) || festivalPriorityIds.has(id))) return true;
       if (priorityOnly) return festivalPriorityIds.has(id) && !state.items[id];
       const old = state.items[id];

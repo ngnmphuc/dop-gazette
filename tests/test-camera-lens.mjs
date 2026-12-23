@@ -408,3 +408,14 @@ console.log("Camera and lens: second page layout, film stock and recording forma
 import { fieldSources } from "../scripts/enrich-camera-lens.mjs";
 const prov = fieldSources({ camera: ["A"], lens: [], negative: ["35 mm"], url: "u", resolvedUrl: "r", dataAt: "2026-12-24" });
 assert.deepEqual(prov, { camera: { name: "Cinemateca", url: "r", at: "2026-12-24", status: "SUCCESS" }, negative: { name: "Cinemateca", url: "r", at: "2026-12-24", status: "SUCCESS" } }, "each field carries its own source, address and date; an empty one carries none");
+
+import { readRecently } from "../scripts/enrich-camera-lens.mjs";
+const hourAgo = new Date(Date.now() - 3600000).toISOString(), weekAgo = new Date(Date.now() - 7 * 86400000).toISOString();
+assert.deepEqual([
+  readRecently({ status: "found", sourceStatus: "SUCCESS", parserV: 2, checkedAt: hourAgo }, Date.now()),
+  readRecently({ status: "unavailable", sourceStatus: "NO_DATA", checkedAt: hourAgo }, Date.now()),
+  readRecently({ status: "found", sourceStatus: "SUCCESS", checkedAt: hourAgo }, Date.now()),
+  readRecently({ status: "found", sourceStatus: "BLOCKED", parserV: 2, checkedAt: hourAgo }, Date.now()),
+  readRecently({ status: "found", sourceStatus: "SUCCESS", parserV: 2, checkedAt: weekAgo }, Date.now()),
+  readRecently(undefined, Date.now()),
+], [true, true, false, false, false, false], "answered today: not asked again; an older parser, an outage or an unread film: asked");
