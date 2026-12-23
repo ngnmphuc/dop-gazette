@@ -115,5 +115,18 @@ assert.equal(shared.films[0].img,"festival-poster.jpg");
 assert.equal(shared.films[0].fid,"imdb:tt7654321","canonical ID prefers the verified IMDb identity");
 assert.ok(shared.films[0].titles.some(x=>x.indexOf("Festival Film")===0),"source title/page aliases are retained");
 
+
+put("festivals.json",{filmInfo:{
+ "東京映画":{page:"Tokyo Movie",y:2026},
+ "한국 영화":{page:"Korean Film",y:2026}
+}});
+put("releases.json",{});
+put("home-video.json",{});
+put("camera-lens.json",{items:{}});
+const nonLatinRun=spawnSync(process.execPath,[script],{cwd:root,encoding:"utf8"});
+assert.equal(nonLatinRun.status,0,nonLatinRun.stderr||nonLatinRun.stdout);
+const nonLatinFilms=JSON.parse(fs.readFileSync(path.join(root,"data/film-metadata.json"),"utf8"));
+assert.equal(nonLatinFilms.total,2,"non-Latin titles remain distinct when normalized title strings contain no ASCII characters");
+
 fs.rmSync(root,{recursive:true,force:true});
 console.log("Shared film metadata index: identity resolution, source merging, camera/lens enrichment and separation passed");

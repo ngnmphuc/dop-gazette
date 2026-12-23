@@ -10,7 +10,8 @@ const releases=read("data/releases.json",{});
 const home=read("data/home-video.json",{films:[],cache:{}});
 const cameraLens=read("data/camera-lens.json",{items:{}});
 const records=[],byImdb=new Map(),byQid=new Map(),byPage=new Map(),byTmdb=new Map(),byTitleYear=new Map();
-const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+const pendingIdentity=[];let flushingIdentity=false;
+const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
 const put=(map,key,value)=>{if(key&&!map.has(key))map.set(key,value)};
 const putUnique=(map,key,value)=>{if(!key)return;if(!map.has(key))map.set(key,value);else if(map.get(key)!==value)map.set(key,false)};
 const identityConflict=(a,b)=>["im","qid","tmdbId"].some(k=>a?.[k]&&b?.[k]&&String(a[k])!==String(b[k]));
@@ -18,8 +19,13 @@ function add(raw={}){
  const r={...raw},title=String(r.t||r.title||r.film||"").trim(),year=normalizedFilmIdentity({t:title,y:r.y||r.year||r.filmYear}).year||0;
  const imdb=String(r.im||r.imdb||"").trim(),qid=String(r.qid||"").trim(),tmdbId=String(r.tmdbId||r.tmdb_id||"").trim(),page=String(r.page||r.wp||"").replace(/_/g," ").trim();
  const titleYear=norm(title)+"|"+year;
+ // Defer rows without IMDb/TMDB/Wikidata IDs until every identified record is indexed. Otherwise a no-ID
+ // occurrence processed first could be attached to an identified film before a same-title remake is seen.
+ if(!flushingIdentity&&!imdb&&!qid&&!tmdbId&&!(page&&byPage.get(norm(page)))){pendingIdentity.push(r);return null}
  // Merge only on stable identities. Title + year is a discovery hint, not proof that two records are the same film.
- let x=(imdb&&byImdb.get(imdb))||(qid&&byQid.get(qid))||(tmdbId&&byTmdb.get(tmdbId))||(page&&byPage.get(norm(page)))||null;
+ const stable=(imdb&&byImdb.get(imdb))||(qid&&byQid.get(qid))||(tmdbId&&byTmdb.get(tmdbId))||null;
+ let x=stable||(page&&byPage.get(norm(page)))||null;
+ if(x&&!stable&&identityConflict(x,{im:imdb,qid,tmdbId}))x=null;
  // A verified external ID always wins. When one side is missing an ID, an exact title + actual release-year
  // match may join it to the sole existing record. Two different IMDb/QID/TMDB IDs are never merged.
  if(!x&&title&&year){const candidate=byTitleYear.get(titleYear);if(candidate&&candidate!==false&&!identityConflict(candidate,{im:imdb,qid,tmdbId}))x=candidate}
@@ -39,6 +45,7 @@ for(const a of fest.announced||[])for(const c of a.categories||[])for(const n of
 for(const x of [...(releases.thr||[]),...(releases.vod||[]),...(releases.disc||[])])add(x);
 for(const f of home.films||[])add({...f,dop:(f.dop||[]).map(x=>typeof x==="string"?x:x&&x.n).filter(Boolean),im:f.imdb,ir:f.sig?.imdbRating,iv:f.sig?.imdbVotes,rt:f.sig?.rt,mc:f.sig?.mc,gro:f.sig?.gro});
 for(const[k,v]of Object.entries(home.cache||{})){const m=/^(.*)\|(\d{4})$/.exec(k);if(m)add({...v,t:m[1],y:+m[2],im:v.imdb||v.identity?.imdb,qid:v.qid||v.identity?.qid,tmdbId:v.tmdbId||v.identity?.tmdbId,ir:v.imdbRating,iv:v.imdbVotes,gro:v.boxOffice})}
+flushingIdentity=true;for(const raw of pendingIdentity)add(raw);
 // Cinemateca Technical records are the source for camera, lens, negative and aspect-ratio data.
  // Attach by IMDb identity only; never merge gear by title alone.
 const cameraLensItems=cameraLens.items||{};
