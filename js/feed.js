@@ -373,7 +373,7 @@ function renderHome(){
   // 5: DoP spotlight (counts and latest story from the archive statistics; nothing written about the person)
   var S=spotPick(everyAll(),used);
   if(S){S.rest.forEach(function(x){used.add(x.id)});var k=slug(S.name);
-    $("hSpotBody").innerHTML='<div class="sp-h"><h3><a href="#dop-'+esc(k)+'">'+esc(S.name)+"</a></h3></div>"+'<p class="sp-n">Named in '+esc(plural(S.all.length,"story","stories"))+' in the last 7 days</p><div class="sp-st">'+dopStatLine(k)+"</div>"+(S.rest.length?'<ol class="latest">'+S.rest.map(latestLi).join("")+"</ol>":"")+'<a class="sp-more" href="#dop-'+esc(k)+'">All coverage ›</a>';
+    $("hSpotBody").innerHTML='<div class="sp-h"><h3><a href="#dop-'+esc(k)+'">'+esc(S.name)+"</a></h3></div>"+'<p class="sp-n">Named in '+esc(plural(S.all.length,"story","stories"))+' in the last 7 days</p><div class="sp-st" data-prof="'+esc(k)+'">'+dopStatLine(k)+"</div>"+(S.rest.length?'<ol class="latest">'+S.rest.map(latestLi).join("")+"</ol>":"")+'<a class="sp-more" href="#dop-'+esc(k)+'">All coverage ›</a>';
   }
   $("hSpot").hidden=!S;
   // 6: watch & listen, festivals
