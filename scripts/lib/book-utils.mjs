@@ -268,6 +268,57 @@ export function relevantBook(b) {
     || (!!(b && Array.isArray(b.matchedDops) && b.matchedDops.length > 0) && authorWorkRelevant(b));
 }
 
+// ---------- Books the site finds by itself (24 Dec 2026) ----------
+// The owner wants filmmaking and cinematography books like those of his own shelf, found automatically; no book whose
+// content is only the script of one film. Owned and Essential Canon books never pass through this test.
+// - one film's script, or an art book of stills / photographs around one film or star, says nothing about how films are made
+const ONE_FILM_BOOK = /screenplay|\bshooting script|\bscript book|deleted scenes|storyboards? (?:of|from) the film/i;
+const HOW_MADE = /cinematograph|behind[- ]the[- ]scenes|\bmaking[- ]of\b|the making of|story behind|production (?:design|notes|diar)|diar(?:y|ies)|how (?:the|it|he|she|they)\b.{0,40}\b(?:made|shot|filmed)|filmmaking|interviews?|conversations?|archives?|complete films/i;
+// - a subject other than how films are made or seen: sociology, area studies, reception, policy
+const ACADEMIC = /\b(decoloni[sz]\w*|postcolonial|colonial|marginali[sz]ation|marxism|psychoanaly\w+|psychodynamic|ecolog\w+|environmental|biosphere|censorship|fandom|cinema-?going|supply chain|sociolog\w+|citizenship|gestures|curatorial|museum|educational|worship|archaeolog\w*|anthropolog\w*|psychotherap\w*|alcoholism|economics|econ\b|civil war|cold war|depictions of war|legislation|cultural analysis|culturally|in academia|practice[- ](?:as[- ])?research|film funds?|regenerative|geopolit\w+|modernit(?:y|ies)|modernism|nationhood|revolution|ideolog\w+|trauma|transmodern|faith|religion|muslims?|gender|feminis\w+|queers?|race|racing|racial|vitalism|affect(?:ive)?|philosophy|archiving|collecting|translating|accessib\w+|national (?:life|culture)|social reality|consumption|global film workers|across borders|film policy|vernacular|diaspora\w*|transnational|community filmmaking|critical lenses)\b/i;
+const REGION = /\b(england|african?|arab|asian?|asia-pacific|balkan\w*|brazil\w*|britain|british|chilean|chin(?:a|ese)|cuban?|dutch|egypt\w*|europe\w*|france|french|german\w*|indian?|iran\w*|israel\w*|italian|italy|japan\w*|korean?|latin american|mexic\w+|nordic|polish|russian?|sinophone|soviet|spanish|taiwan\w*|turk\w+|yugoslav\w*)\b/i;
+const SHOP_ITEM = /\b(?:program(?:me)? book|awards? (?:program|book)|transcript|gift ?card|poster book|stickers?)\b/i;
+const FILM_WORD = /cinema|kinema|\bfilm|\bmovies?\b|motion picture|screen(?:writ|play)|hollywood|cinematograph|cameram[ae]n|kameramann|chef operateur|direttore della fotografia|\bluce\b|director of photography|\bdirect(?:or|ing)\b|filmmak|documentar|\bvfx\b|visual effects|\blens(?:es)?\b|\blighting\b|\bcamera\b|\bshots?\b/i;
+/** Why a book the site found by itself does not belong ("" when it does). */
+export function discoveryReject(b) {
+  const head = stripDiacritics([b.title, b.subtitle].filter(Boolean).join(": ")), desc = stripDiacritics(String(b.description || ""));
+  const dop = !!(b.matchedDops || []).length || b.contributorRole === "subject";
+  const craft = craftBook(b), practice = PRACTICE.test(head);
+  if (isScreenplay(b)) return "script of one film";
+  if (!WRITING_CRAFT.test(head) && !craft && ONE_FILM_BOOK.test(head + " " + desc) && !HOW_MADE.test(head)) return "script of one film";
+  if (SHOP_ITEM.test(head)) return "not a book for reading";
+  if (/^\s*(?:introduction to )?(?:modern )?(?:optics|lens design)\b/i.test(head)) return "optics, not cinematography";
+  if (dop && !(b.matchedDops || []).length && b.contributorRole === "subject" && !FILM_WORD.test(head + " " + desc.slice(0, 300))) return "not about film";
+  if (dop) return FILM_WORD.test(head + " " + desc) || !desc ? "" : "photographs, not film";
+  const trade = (b.sources || []).some((x) => ["asc-store", "mwp", "duclos", "taschen", "mack", "faber"].includes(x)); // film bookshops and film lists
+  if (!craft && !trade && !FILM_WORD.test(head + " " + desc)) return "not about film";
+  if (/\bpsychotherapy|worship|archaeolog/i.test(head) || (ACADEMIC.test(head) && !/\bguide\b|handbook|manual/i.test(head))) return "film studies of a narrow subject";
+  if (REGION.test(head) && !trade && !practice && !/\bfilm editing\b|cinematographers?\b/i.test(head)) return "film studies of a narrow subject";
+  // academic presses found by a word search: craft, or a general work on film (history, theory, style, a dictionary)
+  if ((b.sources || []).includes("crossref") && !trade) {
+    if (!craft && !/^(?:the |a |an )?(?:oxford|routledge|cambridge|comprehensive|historical)?\s*(?:dictionary|encyclopedia|world cinema: a critical introduction|handbook|companion|introduction|history|film (?:theory|history|style|noir))\b/i.test(head)) return "film studies of a narrow subject";
+    if (/\b(?:theory|aesthetic concept|criticism)\b/i.test(head) && !practice && !/^(?:the oxford handbook|film theory)/i.test(head)) return "film studies of a narrow subject";
+  }
+  // an art or photo book around one film or star
+  if ((b.sources || []).includes("damiani") && !FILM_WORD.test(head)) return "art or photo book";
+  if (/\bthe motion picture$/i.test(head)) return "art or photo book";
+  if ((b.sources || []).some((x) => ["mack", "damiani", "taschen"].includes(x)) && !craft && !HOW_MADE.test(head + " " + desc) && !/\bmovies?\b|\bcinema\b|\bfilm (?:noir|posters?)\b/i.test(head)) return "art or photo book";
+  return "";
+}
+/** Two catalogue cards of one work: the same title, or one title the start of the other (a store's "… (4TH Edition)"),
+ * by an author in common; six or more words in common need no author (a store listing given a wrong one). */
+export function sameWork(a, b) {
+  if (volKey(a.title) !== volKey(b.title)) return false;
+  const x = fullKey(a.title), y = fullKey(b.title);
+  if (!x || !y || !(x === y || x.startsWith(y + " ") || y.startsWith(x + " "))) return false;
+  const n = Math.min(x.split(" ").length, y.split(" ").length), A = (a.authors || []).map(surname).filter(Boolean), B = (b.authors || []).map(surname).filter(Boolean);
+  if (n >= 6) return true;
+  if (!A.length || !B.length) return x === y;
+  return A.some((s) => B.includes(s)) && (x === y || n >= 3);
+}
+/** A book found automatically is shown only with enough to recognise it: an author, a year, and a cover or a description. */
+export function discoveryBare(b) { return !(b.authors || []).length || !b.publishDate || !(b.coverUrl || b.description); }
+
 // ---------- Shopify ----------
 const NOT_BOOK = /\b(dvd|blu-?ray|4k uhd|vhs|digital (download|video)|download|streaming|video|t-?shirt|tee|shirt|hoodie|sweat(shirt)?|hat|cap|beanie|socks?|pin|enamel|mug|tote|bag|poster|print|lithograph|sticker|patch|vinyl|\blp\b|soundtrack|cassette|candle|calendar|gift ?card|subscription|keychain|magnet|toy|figure|blanket|towel|puzzle|jacket|apparel|bundle)\b/i;
 const MAGAZINE = /\bmagazine\b|back issue|\bissues?\b\s*(#|no\.?|\d)|single issue|subscription/i;

@@ -76,6 +76,39 @@ const entryKey = (value) => clean(value).normalize("NFKC").toLowerCase().replace
  * Combine real category nominee tables with the separately parsed winners.
  * A winner-only source is not represented as a one-person nominee list.
  */
+/** The same category under two names: "Best Sound" / "Sound", "Best Original Score" / "Music (Original Score)" */
+const awardKey = (a) => [...new Set(categoryKey(a).split(" ").filter((w) => w && !/^(best|the|for|in|award|outstanding|achievement|music|of)$/.test(w)))].sort().join(" ") || categoryKey(a);
+const PRE_NOMINATION = (c) => c?.stage === "shortlist" || c?.stage === "longlist";
+/**
+ * Adds a verified announcement to the scraped edition of the same event. A shortlist (or longlist) is the list of films
+ * before it is cut down to the nominees: when the nominees of a category are known they are the category, and the
+ * shortlist stays beside them in `shortlists`; it never replaces, relabels or joins the nominees.
+ */
+export function mergeAnnouncement(scraped, a) {
+  const cats = scraped.cats || [], byKey = new Map(cats.map((c) => [awardKey(c.a), c])), cine = scraped.cine || [];
+  const kept = [];
+  for (const c of a.cats || []) {
+    const have = byKey.get(awardKey(c.a));
+    if (!have) { cats.push(c); byKey.set(awardKey(c.a), c); continue; }
+    if (PRE_NOMINATION(c) && !PRE_NOMINATION(have)) kept.push(c);
+  }
+  const cineKey = (c) => awardKey(c.a) + "|" + entryKey(c.film) + "|" + entryKey(c.who), have = new Set(cine.map(cineKey));
+  for (const c of a.cine || []) {
+    if (kept.some((k) => awardKey(k.a) === awardKey(c.a)) || have.has(cineKey(c))) continue;
+    cine.push(c); have.add(cineKey(c));
+  }
+  scraped.cats = cats; scraped.cine = cine;
+  if (kept.length) scraped.shortlists = kept;
+  // the event is at its shortlist only while no category has its nominees
+  const nominated = cats.some((c) => c.stage === "nominees" && (c.n || []).length);
+  if (!nominated || !PRE_NOMINATION({ stage: a.nominationStage })) Object.assign(scraped, {
+    nominationStage: a.nominationStage, nominationCount: a.nominationCount,
+    cameraNominationCount: a.cameraNominationCount, nominationAnnouncedAt: a.nominationAnnouncedAt,
+    nominationSource: a.nominationSource, creditsSource: a.creditsSource,
+  });
+  return scraped;
+}
+
 /** Wikipedia prepares a ceremony's page before the announcement with empty bullets ("Best Picture * * * * *"). Those rows
  * are not nominees: they are removed, and with them a category that has nothing else. */
 export function dropPlaceholderNominees(cats) {

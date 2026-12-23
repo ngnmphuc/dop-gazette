@@ -1,5 +1,5 @@
 // Verified nomination announcements are independent from the event date and from the full festival line-up.
-import { buildAnnouncedEditions, dropPlaceholderNominees, mergeFestivalAwardCategories, mergeNominationData, selectFestivalCategories } from "../scripts/lib/festival-nominations.mjs";
+import { mergeAnnouncement, buildAnnouncedEditions, dropPlaceholderNominees, mergeFestivalAwardCategories, mergeNominationData, selectFestivalCategories } from "../scripts/lib/festival-nominations.mjs";
 import { awardsFromGrid } from "../scripts/lib/wikitext.mjs";
 
 const failures = [];
@@ -58,5 +58,15 @@ const placeholders = dropPlaceholderNominees([
   { a: "Best Actor", n: [{ t: "M*A*S*H", who: "" }, { t: "", who: "Honorary recipient" }] },
 ]);
 check(placeholders.length === 2 && placeholders[0].n.length === 1 && placeholders[1].n.length === 2, "empty template bullets are not nominees; real nominees, asterisks in a title and film-less recipients stay");
+// 24 Dec 2026: when the Oscar nominees replace the December shortlist, the shortlist stays beside them
+{
+  const listed = (a, stage, films, cine) => ({ a, cine, stage, n: films.map((t) => ({ t, who: "DoP " + t })) });
+  const sl = { nominationStage: "shortlist", nominationCount: 20, cats: [listed("Best Cinematography", "shortlist", ["A", "B", "C"], true), listed("Sound", "shortlist", ["A", "D"]), listed("Casting", "shortlist", ["E"])], cine: ["A", "B", "C"].map((t) => ({ a: "Best Cinematography", film: t, who: "DoP " + t, stage: "shortlist" })) };
+  const after = mergeAnnouncement({ id: "oscars", cats: [listed("Best Cinematography", "nominees", ["A", "B"], true), listed("Best Sound", "nominees", ["D"])], cine: ["A", "B"].map((t) => ({ a: "Best Cinematography", film: t, who: "DoP " + t })) }, structuredClone(sl));
+  check(after.cats[0].stage === "nominees" && after.cats[0].n.length === 2 && after.cine.length === 2 && after.nominationStage !== "shortlist", "after the nominations the nominees are the category and the event is no longer at its shortlist");
+  check(after.shortlists.map((c) => c.a).join() === "Best Cinematography,Sound" && after.shortlists[0].n.length === 3, "the shortlist is kept beside the nominees, also under another category name");
+  const before = mergeAnnouncement({ id: "oscars", cats: [], cine: [] }, structuredClone(sl));
+  check(before.nominationStage === "shortlist" && before.cats.length === 3 && before.cine.length === 3 && !before.shortlists, "before the nominations the shortlist is shown as the category");
+}
 console.log(failures.length ? `Festival nomination tests: ${failures.length} failures` : "Festival nomination tests: all passed");
 process.exit(failures.length ? 1 : 0);

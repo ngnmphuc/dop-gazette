@@ -11,7 +11,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readJSON, writePretty, norm, pool } from "./lib/util.mjs";
 import { validateFestivals } from "./lib/validate-festivals.mjs";
-import { buildAnnouncedEditions, dropPlaceholderNominees, mergeFestivalAwardCategories, mergeNominationData, selectFestivalCategories } from "./lib/festival-nominations.mjs";
+import { buildAnnouncedEditions, mergeAnnouncement, dropPlaceholderNominees, mergeFestivalAwardCategories, mergeNominationData, selectFestivalCategories } from "./lib/festival-nominations.mjs";
 import { enrichAnnouncedNominees, enrichFilmRecords, prioritizeFilmRecords } from "./lib/festival-metadata.mjs";
 import { clean, filmsFromTable, filmsFromList, awardsFromBullets, awardsFromGrid, infoboxField, infoboxDates, leadGenres, infoboxMoney, gearMentions, gearText } from "./lib/wikitext.mjs";
 import { gunzipSync } from "node:zlib";
@@ -869,24 +869,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   announced = announced.filter((a) => {
     const scraped = editions.find((e) => e.id === a.id && Number(e.year) === Number(a.year));
     if (!scraped) return true;
-    // Merge per category, not per edition: a scraped Cinematography category must not suppress the other
-    // manually verified categories from the same announcement.
-    const cats = scraped.cats || [];
-    const catKeys = new Set(cats.map((c) => key(c.a)));
-    for (const c of a.cats || []) if (!catKeys.has(key(c.a))) { cats.push(c); catKeys.add(key(c.a)); }
-    scraped.cats = cats;
-    const cine = scraped.cine || [];
-    const cineKeys = new Set(cine.map((c) => key(c.a) + "|" + key(c.film) + "|" + key(c.who)));
-    for (const c of a.cine || []) {
-      const k = key(c.a) + "|" + key(c.film) + "|" + key(c.who);
-      if (!cineKeys.has(k)) { cine.push(c); cineKeys.add(k); }
-    }
-    scraped.cine = cine;
-    Object.assign(scraped, {
-      nominationStage: a.nominationStage, nominationCount: a.nominationCount,
-      cameraNominationCount: a.cameraNominationCount, nominationAnnouncedAt: a.nominationAnnouncedAt,
-      nominationSource: a.nominationSource, creditsSource: a.creditsSource,
-    });
+    mergeAnnouncement(scraped, a); // per category; a shortlist never hides or relabels the nominees
     return false;
   });
   upcoming = mergeNominationData(upcoming, [...editions, ...announced]);

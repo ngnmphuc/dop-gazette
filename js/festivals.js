@@ -421,6 +421,9 @@ function renderFestival(id){
   }
   var mainKey=norm(main),CC=cineCats(e).filter(function(c){return norm(c.a)!==mainKey}),others=festCats(e).filter(function(c){return!c.cine&&norm(c.a)!==mainKey&&!(e.prize&&norm(c.a)===norm(e.prize))});
   body+=CC.concat(others).map(catHTML).join("");
+  // 3. The shortlists the nominees were chosen from
+  var SL=(e.shortlists||[]).slice().sort(function(a,b){return(b.cine?1:0)-(a.cine?1:0)});
+  if(SL.length)body+='<h2 class="fsec">Shortlists <span>· before the nominations</span></h2>'+SL.map(function(c){return'<details class="slist"><summary>'+esc(c.a)+' · '+esc(plural(c.n.length,c.stage==="longlist"?"longlisted title":"shortlisted title",c.stage==="longlist"?"longlisted titles":"shortlisted titles"))+'</summary><ul class="films">'+c.n.map(function(x){return nomLi(c,x)}).join("")+"</ul></details>"}).join("");
   var nd=films.filter(function(f){return(f.dop||[]).length}).length;
   box.innerHTML=liveBanner(ev)+'<div class="fhead"><nav class="crumb" aria-label="Breadcrumb"><a href="#home">Home</a> › <a href="#festivals">Festivals &amp; Awards</a></nav><h1>'+esc(e.edition)+'</h1><div class="meta">'+fStatusHTML(e)+tierHTML(e)+"<span>"+esc(fRange(e))+"</span>"+(e.country?"<span>"+esc(e.country)+"</span>":"")+links+'<span class="mute">Source: Wikipedia</span>'+'</div></div><div style="max-width:900px"><div>'+body+'</div><p class="fsrc">IMDb ratings: information courtesy of IMDb (imdb.com), used with permission. Rotten Tomatoes scores, budgets, box office and trailers: Wikidata and Wikipedia. Aspect ratio and first release: Wikidata. US theatrical, VOD and streaming dates: When To Stream (whentostream.com). Cameras and lenses: as named in the film’s Wikipedia article.</p></div>';
 }
@@ -463,8 +466,8 @@ function filmsIndex(){
       (how.nomKeys||[]).forEach(function(nk){if(nk&&ev.nomKeys.indexOf(nk)<0)ev.nomKeys.push(nk)});
       ev.nom=nominationKeys(ev.nomKeys).length;
     }
-    (e.films||[]).forEach(function(f){add(f,{won:f.won||[],nom:(f.nom||[]).length,nomKeys:e.nominationStage==="shortlist"?[]:(f.nom||[]).map(function(n){return normT(n)})})});
-    (e.cats||[]).forEach(function(c){if(tvCat.test(c.a))return;(c.n||[]).forEach(function(n){if(!n.t)return;var fi=filmInfoFor(n);add({t:n.t,wp:n.wp,dir:fi.dir,dop:fi.dop,g:fi.g,img:fi.img},{won:n.w?[c.a]:[],nomKeys:c.stage==="shortlist"?[]:[normT(c.a)+"|"+normT(n.who)]})})});
+    (e.films||[]).forEach(function(f){add(f,{won:f.won||[],nom:(f.nom||[]).length,nomKeys:/^(?:short|long)list$/.test(e.nominationStage||"")?[]:(f.nom||[]).map(function(n){return normT(n)})})});
+    (e.cats||[]).forEach(function(c){if(tvCat.test(c.a))return;(c.n||[]).forEach(function(n){if(!n.t)return;var fi=filmInfoFor(n);add({t:n.t,wp:n.wp,dir:fi.dir,dop:fi.dop,g:fi.g,img:fi.img},{won:n.w?[c.a]:[],nomKeys:c.stage==="longlist"||c.stage==="shortlist"?[]:[normT(c.a)+"|"+normT(n.who)]})})});
   });
   return Object.keys(by).map(function(k){var x=by[k],fi=filmInfoFor(x);if(!x.dir.length&&fi.dir)x.dir=fi.dir;if(!x.dop.length&&fi.dop)x.dop=fi.dop;if(!x.g.length&&fi.g)x.g=fi.g;if(!x.img&&fi.img)x.img=fi.img;return x});
 }

@@ -1612,6 +1612,31 @@
       "pageCount": 200,
       "url": "https://mwp.com/product/visual-storytelling-how-to-speak-to-the-audience-without-saying-a-word/",
       "label": "Michael Wiese Productions"
+    },
+    {
+      "title": "Acting Emotions",
+      "authors": [
+        "Elly A. Konijn"
+      ],
+      "topic": "filmmaking",
+      "publisher": "Amsterdam University Press",
+      "publishDate": "2000",
+      "isbn13": "9789053564448",
+      "url": "https://library.oapen.org/handle/20.500.12657/35086",
+      "label": "OAPEN (open access)"
+    },
+    {
+      "title": "Save the Cat! Writes a Novel",
+      "authors": [
+        "Jessica Brody"
+      ],
+      "topic": "filmmaking",
+      "publisher": "Ten Speed Press",
+      "publishDate": "2018-10-09",
+      "isbn13": "9780399579745",
+      "pageCount": 320,
+      "url": "https://penguinrandomhouse.com/books/554039/save-the-cat-writes-a-novel-by-jessica-brody/",
+      "label": "Penguin Random House"
     }
   ]
 }

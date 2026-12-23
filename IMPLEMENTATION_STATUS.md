@@ -15,7 +15,7 @@ verified), PARTIAL, NOT IMPLEMENTED, BROKEN, BLOCKED, NOT VERIFIED (exists, not 
 | Camera & Lens: lost runs | DONE | 8 of the 14 gather runs before the fix were stopped at 240 s before saving; the step now ends by itself and saves every 10 films |
 | Camera & Lens: source status and provenance | DONE | SUCCESS, NO_DATA, BLOCKED, RATE_LIMITED, PARSE_ERROR, NETWORK_ERROR; name, address and date per field |
 | Camera & Lens: other sources (ASC, ARRI, Panavision, Kodak) | NOT IMPLEMENTED | Only Cinemateca is read automatically |
-| Books: owned books only | DONE | `config/books-scope.json`: live went from 694 to 170 and, with duplicates joined, 165 (owned + Essential Canon) on 23 Dec 2026. Author-prefixed store titles no longer mix two books (Byways / Reflections) and store listings join the owned book |
+| Books: owned books, and filmmaking / cinematography books the site finds itself | DONE in code, live check pending | Owner's decision of 24 Dec 2026. `config/books-scope.json` = discover. Weekly search of publishers, bookshops, Crossref, Google Books, Open Library; `discoveryReject` leaves out scripts of one film, narrow film studies, art and photo books, optics. Earlier finds stay when a source is down (`config/books-discovered.json`, 302 titles). A store card joins the owned book |
 | Books: metadata completeness | PARTIAL | Of the owned books 100 lack an ISBN, 17 a cover, 84 a description (of 165). Google Books' daily quota was used up on 23 Dec; the weekly run continues |
 | Festivals & Awards: categories, statuses | PARTIAL | All categories of parsed pages kept; empty template rows removed. Eight festivals have no edition page to read: Shanghai, Clermont-Ferrand, Warsaw, Mar del Plata, Tallinn, Cairo, Tribeca, New York |
 | Releases: VOD, Blu-ray, no DVD tab | DONE | Tabs read on the live site; "Title ( 2025 )" now gives a title and its year |
@@ -27,3 +27,7 @@ verified), PARTIAL, NOT IMPLEMENTED, BROKEN, BLOCKED, NOT VERIFIED (exists, not 
 | Publish verified on the live site | DONE | `scripts/verify-live.sh`: a gather run fails when the site stays stale |
 | Backups | NOT VERIFIED | Weekly releases, restore test passes in CI |
 | TMDB (HTTP 401) | NOT VERIFIED | Needs the repository secret to be checked by the owner |
+| Shotlist (shortlists) | DONE | Owner's definition (24 Dec 2026): films shortlisted by an award or festival before the list is cut to the nominees. Shown as the category until the nominations, then kept under "Shortlists" on the event page; never counted as nominations. Source: `config/festival-nominations.json` (now: Oscars 2027) |
+
+
+Owner decisions, 24 Dec 2026: the 48 films that qualify for Trending by the older rules stay; Saved, DoP Follows and Editor's Picks stay removed; Byways, James Wong Howe and Something Like an Autobiography stay; Acting Emotions and Save the Cat! Writes a Novel added.

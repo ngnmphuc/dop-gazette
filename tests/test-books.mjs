@@ -323,6 +323,23 @@ ok(by("Byways") && by("Byways").matchedDops.includes("Roger Deakins") && by("Fra
   const mine = personal.filter((b) => !canonT.has(U.titleKey(b.title)));
   ok(mine.some((b) => aq.some((t) => U.titleKey(t).startsWith(U.titleKey(b.title) + " "))), "owned books are searched for a cover (the batch still points at the normalized records)");
 }
+{ // 24 Dec 2026: the site finds filmmaking and cinematography books itself; no scripts of one film, no other subjects
+  const why = (title, o = {}) => U.discoveryReject({ title, authors: ["A. Writer"], sources: ["crossref"], ...o });
+  const yes = ["Cinematography: Theory and Practice", "Lighting for TV and Film", "The Cinematographer’s Canvas: Aspect Ratios and Framing the Film", "Directing the Documentary", "Screenwriting: The Sequence Approach", "Film Noir: A Very Short Introduction", "A Dictionary of Film Studies", "Fine Cuts: The Art of European Film Editing", "Do the Right Thing: Five Screenplays that Embrace Diversity"].filter((t) => why(t, /Five Screenplays/.test(t) ? { sources: ["mwp"] } : {}));
+  ok(!yes.length, "discovery keeps craft books and general works on film (refused: " + yes.join(" | ") + ")");
+  const no = [["Moonlight (Screenplay)"], ["Ex Machina Screenplay Book", { sources: ["mack"] }], ["Lady Bird", { sources: ["mack"], description: "The screenplay of the film with stills and an essay." }], ["Egyptian Cinema and the 2011 Revolution: Film Production and Representing Dissent"], ["Feminist Film Theory and Pretty Woman"], ["Documentary Filmmaking for Archaeologists"], ["Introduction to Modern Optics", { sources: ["duclos"] }], ["Medicare in Plain English", { sources: ["google-books"] }], ["Michel COMTE and MILK. A collaboration", { sources: ["damiani"] }]].filter(([t, o]) => !why(t, o));
+  ok(!no.length, "discovery refuses scripts of one film, narrow studies, optics, photo books and other subjects (let in: " + no.map((x) => x[0]).join(" | ") + ")");
+  ok(U.sameWork({ title: "Cinematography Theory and Practice for Cinematographers and Directors (4TH Edition)", authors: ["Blain Brown"] }, { title: "Cinematography: Theory and Practice", authors: ["Blain Brown"] }) && !U.sameWork({ title: "Film Noir", authors: ["Alain Silver"] }, { title: "Film Noir: A Critical Introduction", authors: ["Ian Brookes"] }) && !U.sameWork({ title: "Master Shots Vol. 1", authors: ["C. Kenworthy"] }, { title: "Master Shots Vol. 2", authors: ["C. Kenworthy"] }), "a store edition joins the owned book; other books and volumes stay apart");
+  const f0 = JSON.parse(fs.readFileSync(path.join(root, "data/books.json"), "utf8"));
+  fs.writeFileSync(path.join(root, "config/books-discovered.json"), JSON.stringify({ books: [
+    { title: "Found Earlier: Lighting for Film", authors: ["Some One"], publishDate: "2020", coverUrl: "https://cdn.shopify.com/fe.jpg", links: [{ label: "x", url: "https://x.org/fe" }], sources: ["crossref"] },
+    { title: "Transnational Cinema and Ideology", authors: ["Some Two"], publishDate: "2020", coverUrl: "https://cdn.shopify.com/ti.jpg", links: [], sources: ["crossref"] }] }));
+  env.BOOKS_SCOPE = "discover"; r = await run(); delete env.BOOKS_SCOPE; j = read();
+  const lostOwn = personal.filter((m) => !j.books.some((b) => U.sameTitle(b, m)));
+  ok(r.code === 0 && !lostOwn.length && j.books.filter((b) => b.isCanon).length === 33, "discover scope: every owned and canon book is there (" + lostOwn.map((b) => b.title).join(" | ") + ") " + (r.code ? r.out.slice(-300) : ""));
+  ok(by("Found Earlier: Lighting for Film") && !by("Transnational Cinema and Ideology") && by("The Cinematographer's Canvas") && !j.books.some((b) => U.isScreenplay(b)), "discover scope: new finds are listed, earlier finds stay, the filter applies to both");
+  fs.writeFileSync(path.join(root, "data/books.json"), JSON.stringify(f0)); fs.rmSync(path.join(root, "config/books-discovered.json"));
+}
 blockAll = true;
 const before = fs.readFileSync(path.join(root, "data/books.json"), "utf8");
 r = await run();

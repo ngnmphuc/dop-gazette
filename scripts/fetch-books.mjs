@@ -14,7 +14,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { mixedLinks, normalizeListings, fromShopify, fromProductPage, productLinks, rssItems, fromGoogle, sameBook, dedupe, mergeInto, pressFor, finalize, whitelisted, PUBLISHER_WHITELIST, isbn13, parseDate, titleKey, surname, https, slugify, damianiDetails, stripTags, isScreenplay, lowContent, reputable, filmRelevant, authorWorkRelevant, PUBLISHED, fromCrossref, trusted, printFirst, stripDiacritics, relevantBook, sameTitle, collectionTest } from "./lib/book-utils.mjs";
+import { discoveryReject, discoveryBare, sameWork, mixedLinks, normalizeListings, fromShopify, fromProductPage, productLinks, rssItems, fromGoogle, sameBook, dedupe, mergeInto, pressFor, finalize, whitelisted, PUBLISHER_WHITELIST, isbn13, parseDate, titleKey, surname, https, slugify, damianiDetails, stripTags, isScreenplay, lowContent, reputable, filmRelevant, authorWorkRelevant, PUBLISHED, fromCrossref, trusted, printFirst, stripDiacritics, relevantBook, sameTitle, collectionTest } from "./lib/book-utils.mjs";
 import { buildRoster, dopOfAuthor, dopsInText, textWords, byDop } from "./lib/dop-names.mjs";
 import { biblioSections, parseBiblioHtml, bookRadar, fromArchive } from "./lib/biblio.mjs";
 import { SPARQL, resolveQuery, resolveRows, worksQuery, worksRows, WORK_RELS } from "./lib/wikidata.mjs";
@@ -657,7 +657,7 @@ log(`  roster: ${roster.length} cinematographers (${roster.filter((d) => d.watch
 // Books is the owner's collection, not a discovery feed (24 Dec 2026). The searches that only find new titles are not
 // made at all; shops and publishers are still read, because they hold details of owned books.
 const SCOPE = process.env.BOOKS_SCOPE || rd(path.join(ROOT, "config/books-scope.json"), {}).scope || "all";
-const OWNED = SCOPE === "owned";
+const OWNED = SCOPE === "owned", DISCOVER = SCOPE === "discover";
 let raw = [];
 for (const s of SHOPIFY) raw.push(...(await shopify(s)));
 raw.push(...(await damiani(roster)));
@@ -758,7 +758,8 @@ for (const b of raw) {
   if (!g && b.title && KEY) {
     const sur = b.authors && b.authors[0] ? surname(b.authors[0]) : "";
     const L = (await googleOne(`intitle:"${shortTitle(b.title)}"${sur ? ` inauthor:"${stripDiacritics(sur)}"` : ""}`, 10)) || [];
-    g = L.find((x) => sameBook(b, x) && x.isbn13) || null;
+    // a store title without an author matched books of other subjects ("Transitions", a mathematics book)
+    g = L.find((x) => sameBook(b, x) && x.isbn13 && (sur || !discoveryReject({ ...x, sources: [] }))) || null;
   }
   if (g) { if (!b.title) b.title = g.title; mergeInto(b, { ...g, links: g.links, sources: ["google-books"] }); b.needsTitle = false; b.enrichedAt = new Date(NOW).toISOString(); enriched++; }
 }
@@ -799,7 +800,7 @@ for (const b of olSearchQueue) {
 let coverWant = 0;
 const yr = (b) => String(b.publishDate || "0000");
 for (const b of raw.filter((x) => !x.coverUrl && x.title &&
-  (!(x.sources || []).includes("personal-library") || (personalBatchSet.has(x) && (OWNED || !x.cached))))
+  (!(x.sources || []).includes("personal-library") || (personalBatchSet.has(x) && (SCOPE !== "all" || !x.cached))))
   .sort((x, y) => yr(y).localeCompare(yr(x)))) {
   coverWant++;
   if (b.coverUrl) continue;
@@ -884,6 +885,33 @@ if (OWNED) {
   const lost = personalCfg.filter((m) => !books.some((b) => sameTitle(b, m)));
   if (lost.length) log("  owned books missing: " + lost.map((m) => m.title).join("; "));
 }
+if (DISCOVER) {
+  // Books found by the site itself: what earlier runs found stays (a source that is down removes nothing), the
+  // filter is applied again to all of them, and another card of a book already here joins it.
+  const have = new Set(books.map((b) => b.id)), same = (b) => books.find((o) => o.id === b.id || sameWork(o, b));
+  const fill = (o, b) => { for (const f of ["coverUrl", "description", "publisher", "publishDate", "pageCount"]) if (o[f] == null && b[f] != null) o[f] = b[f]; if (!o.authors.length) o.authors = b.authors; const u = new Set(o.links.map((l) => l.url)); o.links.push(...(b.links || []).filter((l) => !u.has(l.url))); o.sources = [...new Set([...o.sources, ...b.sources])]; };
+  let carried = 0;
+  for (const p of [...((prev && prev.books) || []), ...(rd(path.join(ROOT, "config/books-discovered.json"), { books: [] }).books || [])]) {
+    if (!p || !p.title || inCollection(p)) continue;
+    const o = same(p);
+    if (o) { if (!inCollection(o)) for (const f of ["coverUrl", "description", "publishDate"]) if (o[f] == null && p[f] != null) o[f] = p[f]; if (!o.authors.length) o.authors = p.authors || []; continue; }
+    const b = finalize({ ...p, authors: p.authors || [], links: p.links || [], hint: p.topics || [], enrichedAt: p.enrichedAt || null }, today);
+    if (have.has(b.id)) continue;
+    have.add(b.id); books.push(b); carried++;
+  }
+  const out = {}, own = books.filter(inCollection), found = [];
+  for (const b of books) {
+    if (inCollection(b)) continue;
+    const why = discoveryReject(b) || (discoveryBare(b) ? "too little known (author, year, cover or description)" : "");
+    if (why) { (out[why] ||= []).push(b.title); continue; }
+    const o = own.find((x) => sameWork(x, b)) || found.find((x) => sameWork(x, b));
+    if (o) { fill(o, b); (out["another card of a book already listed"] ||= []).push(b.title); continue; }
+    found.push(b);
+  }
+  books = [...own, ...found];
+  log(`  collection and Essential Canon: ${own.length}; found by the site: ${found.length} (${carried} from earlier runs)`);
+  for (const [k, v] of Object.entries(out)) { log(`  left out, ${k}: ${v.length}`); for (const t of v) dbg("left out:", k, "|", t); }
+}
 const missing = canonCfg.filter((c) => !books.some((b) => b.isCanon && titleKey(b.title) === titleKey(c.title)));
 if (missing.length) log("  Essential Canon missing: " + missing.map((c) => c.title).join("; "));
 // Covers (11 Dec 2026: wrong and repeated covers): a cover from Google Books or Open Library is downloaded and kept
@@ -919,11 +947,11 @@ const out = {
 };
 // Personal Calibre seeds are curated local records, not evidence that external catalogues are healthy.
 // A narrower scope is a decision, not a collapse: the previous file is measured by the same rule
-const prevInScope = prev && Array.isArray(prev.books) ? prev.books.filter((b) => !OWNED || inCollection(b)) : [];
-const prevSourceBooks = prev && Array.isArray(prev.books)
+const prevInScope = prev && Array.isArray(prev.books) ? prev.books.filter((b) => (OWNED ? inCollection(b) : !DISCOVER || inCollection(b) || !(discoveryReject(b) || discoveryBare(b)))) : [];
+const prevSourceBooks = prevInScope.length
   ? prevInScope.filter((b) => !b.isCanon && (b.sources || []).some((s) => s !== "personal-library")).length
   : 0;
-const v = validateBooks(out, { canon: canonCfg.length, prevTotal: prev && prev.meta ? (OWNED ? prevInScope.length : prev.meta.totalBooks) : 0, prevNonCanon: prevSourceBooks, force: FORCE });
+const v = validateBooks(out, { canon: canonCfg.length, prevTotal: prev && prev.meta ? (SCOPE === "all" ? prev.meta.totalBooks : prevInScope.length) : 0, prevNonCanon: prevSourceBooks, force: FORCE });
 if (DEBUG) for (const b of books.filter((x) => x.shelf === "upcoming" || x.isNew || x.matchedDops.length).slice(0, 80)) dbg("book", b.shelf, b.publishDate, "|", b.title, "|", b.authors.join(", "), "|", b.publisher, "|", b.sources.join("+"), b.coverUrl ? "cover" : "no cover", b.matchedDops.length ? "| DoP: " + b.matchedDops.join(", ") : "");
 log(`Books: ${out.meta.totalBooks} (${out.meta.upcomingCount} coming soon, ${out.meta.announcedCount} announced, ${out.meta.publishedCount} published of which ${out.meta.newReleasesCount} in the last 12 months, ${out.meta.canonCount} canon, ${out.meta.dopBooksCount} by or about a cinematographer, ${out.meta.pressCount} press links)`);
 if (!v.ok) { log("Not written: " + v.errors.join("; ")); process.exit(1); }
