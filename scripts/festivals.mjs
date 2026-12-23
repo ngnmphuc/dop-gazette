@@ -11,7 +11,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { readJSON, writePretty, norm, pool } from "./lib/util.mjs";
 import { validateFestivals } from "./lib/validate-festivals.mjs";
-import { buildAnnouncedEditions, mergeFestivalAwardCategories, mergeNominationData, selectFestivalCategories } from "./lib/festival-nominations.mjs";
+import { buildAnnouncedEditions, dropPlaceholderNominees, mergeFestivalAwardCategories, mergeNominationData, selectFestivalCategories } from "./lib/festival-nominations.mjs";
 import { enrichAnnouncedNominees, enrichFilmRecords, prioritizeFilmRecords } from "./lib/festival-metadata.mjs";
 import { clean, filmsFromTable, filmsFromList, awardsFromBullets, awardsFromGrid, infoboxField, infoboxDates, leadGenres, infoboxMoney, gearMentions, gearText } from "./lib/wikitext.mjs";
 import { gunzipSync } from "node:zlib";
@@ -782,6 +782,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     });
     // Categories marked as camera prizes on the festival page follow the same rule
     for (const c of e.cats || []) if (c.cine && NOT_CINE.test(c.a)) delete c.cine;
+    e.cats = dropPlaceholderNominees(e.cats);
   }
 
   // 5. Status and order: on now → coming up → most recently finished

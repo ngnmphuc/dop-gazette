@@ -1,5 +1,5 @@
 // Verified nomination announcements are independent from the event date and from the full festival line-up.
-import { buildAnnouncedEditions, mergeFestivalAwardCategories, mergeNominationData, selectFestivalCategories } from "../scripts/lib/festival-nominations.mjs";
+import { buildAnnouncedEditions, dropPlaceholderNominees, mergeFestivalAwardCategories, mergeNominationData, selectFestivalCategories } from "../scripts/lib/festival-nominations.mjs";
 import { awardsFromGrid } from "../scripts/lib/wikitext.mjs";
 
 const failures = [];
@@ -51,5 +51,12 @@ check(parsedLongTable.length === 1 && parsedLongTable[0].items.length === 20, "c
 const many = Array.from({ length: 42 }, (_, i) => ({ a: "Category " + i }));
 check(selectFestivalCategories(many).length === 30, "legacy grid payload cap remains 30 unless an event opts in");
 check(selectFestivalCategories(many, { allCats: true }).length === 42, "all announced categories remain available beyond the former category cap");
+// 23 Dec 2026: the Oscars 2027 page listed "Best Picture * * * * *" as if it were a nominee
+const placeholders = dropPlaceholderNominees([
+  { a: "Awards", n: [{ t: "", who: "Best Picture * * * * *, Best Directing * * * * *" }, { t: "", who: " * " }] },
+  { a: "Best Cinematography", n: [{ t: "Digger", who: "Emmanuel Lubezki" }, { t: "", who: "TBA" }] },
+  { a: "Best Actor", n: [{ t: "M*A*S*H", who: "" }, { t: "", who: "Honorary recipient" }] },
+]);
+check(placeholders.length === 2 && placeholders[0].n.length === 1 && placeholders[1].n.length === 2, "empty template bullets are not nominees; real nominees, asterisks in a title and film-less recipients stay");
 console.log(failures.length ? `Festival nomination tests: ${failures.length} failures` : "Festival nomination tests: all passed");
 process.exit(failures.length ? 1 : 0);
