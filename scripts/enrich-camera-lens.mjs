@@ -57,9 +57,15 @@ export function parseTechnicalField(html, field) {
   if (typeof html !== "string" || !html) return [];
   const text = cinematecaTechnicalText(html);
   if (!text) return [];
-  const labels = /(?<!\()\b(?:VFX Houses|Aspect Ratio|Film Stock|Shot Length|Filming Locations|Laboratory|(?<!\bColou?r |\bWhite )Negative|Process|Cameras|Sound|Audio|Color|Print)\b/gi;
+  const labels = /(?<!\()\b(?:VFX Houses|Aspect Ratio|Film Stock|Shot Length|Filming Locations|Laboratory|(?<!\bColou?r |\bWhite )Negative|Process|Cameras|Sound|Audio|Color(?!\s+Negative)|Print)\b/gi;
   const target = String(field || "").toLowerCase();
-  const matches = [...text.matchAll(labels)];
+  const found = [...text.matchAll(labels)];
+  // "Red Digital Cinema Cameras": the word closing a name in the list is not the heading again
+  const matches = found.filter((m, i) => {
+    if (!/^cameras$/i.test(m[0]) || !found.slice(0, i).some((x) => /^cameras$/i.test(x[0]))) return true;
+    const after = text.slice(m.index + m[0].length, found[i + 1]?.index ?? text.length).trim();
+    return after !== "" && !/^(?:,|Lenses\b)/i.test(after);
+  });
   const values = [];
   for (let i = 0; i < matches.length; i++) {
     const label = matches[i][0];
