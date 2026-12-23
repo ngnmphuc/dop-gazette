@@ -1,0 +1,27 @@
+# Implementation status
+
+Checked on 24 Dec 2026 against the repository, the production data and the live site. Labels: DONE (implemented and
+verified), PARTIAL, NOT IMPLEMENTED, BROKEN, BLOCKED, NOT VERIFIED (exists, not checked in this review).
+
+| Area | Status | Evidence and what remains |
+|---|---|---|
+| Publishing stuck since 14:53 UTC, 23 Dec | DONE | Every run failed one smoke check. `filmMetadataFor` turned "two films share this title" (`false`) into "unknown" (`null`). Fixed in `16218d4`, deployed by run 51400042104, live build `23af3dd` read in a browser |
+| Trending Films: no limit of 40, nominations across events | DONE | 334 eligible films instead of 40; nominees counted one by one; shortlists are not nominations. Opening time 13.4 s to 3.1–3.8 s at 4x CPU throttle |
+| Trending Films: eligibility | PARTIAL | Besides 3 outlets / 3 nominations / 2 wins, the page still admits films with one story and one festival appearance, or 2 nominations and wins over 2 events (48 of 334). Kept until the owner decides |
+| Film identity | PARTIAL | IDs, title + year and director are checked; same-title films stay apart. 907 films with an IMDb ID have no release year of their own (336 have a dated release to take it from) |
+| Camera & Lens: identity | DONE | 9 series carried the equipment of a film with the same title; set aside under `quarantined`, not deleted. Title alone is never accepted |
+| Camera & Lens: parser | DONE | Second Cinemateca page layout, film stock, recording format, full camera models. Gate: 20 films, 3 runs, identical results, camera 22/23, lens 25/27 against independent references (`scripts/camera-lens-gate.mjs`, run 51404477989) |
+| Camera & Lens: lost runs | DONE | 8 of the 14 gather runs before the fix were stopped at 240 s before saving; the step now ends by itself and saves every 10 films |
+| Camera & Lens: source status and provenance | DONE | SUCCESS, NO_DATA, BLOCKED, RATE_LIMITED, PARSE_ERROR, NETWORK_ERROR; name, address and date per field |
+| Camera & Lens: other sources (ASC, ARRI, Panavision, Kodak) | NOT IMPLEMENTED | Only Cinemateca is read automatically |
+| Books: owned books only | PARTIAL | `config/books-scope.json`: 694 to about 172 (owned + Essential Canon). All 161 listed titles are present. Of the owned books 102 lack an ISBN, 62 a cover, 108 a description |
+| Festivals & Awards: categories, statuses | PARTIAL | All categories of parsed pages kept; empty template rows removed. Eight festivals have no edition page to read: Shanghai, Clermont-Ferrand, Warsaw, Mar del Plata, Tallinn, Cairo, Tribeca, New York |
+| Releases: VOD, Blu-ray, no DVD tab | DONE | Tabs read on the live site; "Title ( 2025 )" now gives a title and its year |
+| Home Video, Torrent | NOT VERIFIED | Own tests pass; results not checked by hand |
+| Film News | NOT VERIFIED | 228 checks pass, the SCIA story is rejected. The fixture has 373 headlines; the requested duplicate-pair sets do not exist yet |
+| Shotlist | NOT IMPLEMENTED | No section, data or code of that name in the repository; not invented |
+| Saved, DoP Follows, Editor's Picks | NOT IMPLEMENTED | Removed at the owner's request on 5–11 Dec 2026 (CLAUDE.md). The later specification asks for them again: needs a decision |
+| Failed and cancelled runs are not restarted | DONE | `tests/test-workflow-policy.mjs`; the scheduler counts any run of a slot, whatever its result |
+| Publish verified on the live site | DONE | `scripts/verify-live.sh`: a gather run fails when the site stays stale |
+| Backups | NOT VERIFIED | Weekly releases, restore test passes in CI |
+| TMDB (HTTP 401) | NOT VERIFIED | Needs the repository secret to be checked by the owner |
