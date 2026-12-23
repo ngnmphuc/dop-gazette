@@ -57,7 +57,7 @@ export function parseTechnicalField(html, field) {
   if (typeof html !== "string" || !html) return [];
   const text = cinematecaTechnicalText(html);
   if (!text) return [];
-  const labels = /(?<!\()\b(?:VFX Houses|Aspect Ratio|Film Stock|Shot Length|Filming Locations|Laboratory|Negative|Process|Cameras|Sound|Audio|Color|Print)\b/gi;
+  const labels = /(?<!\()\b(?:VFX Houses|Aspect Ratio|Film Stock|Shot Length|Filming Locations|Laboratory|(?<!\bColou?r |\bWhite )Negative|Process|Cameras|Sound|Audio|Color|Print)\b/gi;
   const target = String(field || "").toLowerCase();
   const matches = [...text.matchAll(labels)];
   const values = [];
@@ -72,10 +72,12 @@ export function parseTechnicalField(html, field) {
   return values;
 }
 
+const DIGITAL_RECORDING = /\b(?:codex|axsm|cfexpress|redcode|arriraw|prores|braw|x-ocn|hdcam|xavc|raw)\b/i;
 export function isFilmNegativeFormat(value) {
   const v = String(value || "").trim();
   if (!v || /\b(?:codex|axsm|cfexpress|redcode|raw|arriraw|prores|braw|digital|ssd|memory card)\b/i.test(v)) return false;
-  return /\b(?:super\s*)?(?:8|16|35|65|70)\s*mm\b|\b15\s*\/\s*70\s*mm\b|\b(?:vistavision|techniscope|ultra panavision 70|super panavision 70|imax film|kodak (?:vision\d|5219|5207|5203|5213|5222|tri-x|double-x|ektachrome)|fuji(?:film)? (?:eterna|velvia|pro\d+))\b/i.test(v);
+  return /\b(?:super\s*)?(?:8|16|35|65|70)\s*mm\b|\b15\s*\/\s*70\s*mm\b|\b(?:vistavision|techniscope|ultra panavision 70|super panavision 70|imax film|kodak (?:vision\d|5219|5207|5203|5213|5222|tri-x|double-x|ektachrome)|fuji(?:film)? (?:eterna|velvia|pro\d+))\b/i.test(v)
+    || /\b(?:kodak|eastman|fuji(?:color|film)?|agfa(?:color)?|orwo|ilford|gevacolor)\b.*(?:\b\d{2,4}[TD]\b|\b[578]\d{3}\b|\b(?:double|plus|tri|super)-?x\b|negative)/i.test(v);
 }
 
 /** One aspect-ratio value: page text that leaked in after the ratio is cut, a value with no ratio is refused. */
@@ -87,9 +89,18 @@ export function cleanAspectRatio(value) {
 }
 
 export function parseCinematecaTechnicalFields(html) {
-  const negative = parseTechnicalField(html, "Negative").flatMap((v) => v.split(/\s*,\s*/)).map((v) => v.trim()).filter(isFilmNegativeFormat);
+  const listed = parseTechnicalField(html, "Negative").flatMap((v) => v.split(/\s*,\s*/)).map((v) => v.trim());
+  // Pages of the second layout name the emulsions under "Film Stock" ("Kodak Vision3 500T 5219/7219 Neg. Film")
+  const stocks = parseTechnicalField(html, "Film Stock").flatMap((v) => v.split(/\s*,\s*/)).map((v) => v.replace(/\s+(?:Neg\.?\s*)?Film$/i, "").trim());
+  const negative = [...new Set([...listed, ...stocks].filter(isFilmNegativeFormat))];
   const aspectRatio = parseTechnicalField(html, "Aspect Ratio").map(cleanAspectRatio).filter(Boolean);
   return { negative, aspectRatio };
+}
+
+/** What a digital camera records ("ARRIRAW", "Codex"): a field of its own, never film negative. */
+export function parseRecordingFormat(html) {
+  const values = ["Negative", "Process"].flatMap((field) => parseTechnicalField(html, field)).flatMap((v) => v.split(/\s*,\s*/)).map((v) => v.trim());
+  return [...new Set(values.filter((v) => DIGITAL_RECORDING.test(v) && v.length < 60))];
 }
 
 const LENS_BRAND = /^(?:Panavision|Zeiss|Cooke|Angenieux|Angénieux|Canon|Nikon|Sigma|Tamron|Tokina|Olympus|Panasonic|Fujifilm|Samyang|Rokinon|Voigtlander|Laowa|DZO|Sirui|Meike|Yongnuo|Arri(?:\/Zeiss)?|Fujinon|Hasselblad|Kowa|Atlas|IronGlass|Jupiter|Helios|Mir|Optica|Leitz|Schneider|Technovision|Masterbuilt|Zero\s+Optik|Vantage|Hawk|Bausch\s*&\s*Lomb|Sony|Lomo|P\+S\s+Technik|Ancient\s+Optics|Xelmus|Blazar|Viltrox|Luna|Caldwell|Heroes|Gecko-Cam|TLS|Leica)\b/i;
@@ -100,7 +111,7 @@ export function isCameraBodyGear(value) {
   const text = String(value || "").replace(/\s+/g, " ").trim();
   if (!text || /\blenses?\b/i.test(text)) return false;
   if (OTHER_BODY.test(text)) return true;
-  return /\b(?:arri\s+(?:alexa\b|dna\s+lf\b)|arricam\b|arriflex\b|aaton\b|imax\s+(?:msm|keighley|mk|gt|sr)\b|panavision\s+(?:panaflex|millennium|65\s+hr\s+camera)\b|(?:panavision\s+)?beaumont\s+vistavision\s+camera\b|moviecam\b|red(?:\s+digital cinema)?\s+(?:weapon|raptor|v-?raptor|dragon|epic|komodo|one)\b|sony\s+(?:cinealta|venice|fx\d|hvr-[a-z0-9-]+|hdw-[a-z0-9-]+)\b|z\s*cam\s+(?:e|f|s)\d[a-z0-9-]*\b|canon\s+(?:c\d{2}|eos|cinema)\b|blackmagic\s+(?:ursa|production)\b|bolex\s+[a-z0-9]|bell\s*&\s*howell\b|mitchell\b|eyemo\b)/i.test(text);
+  return /\b(?:arri\s+(?:rental\s+)?(?:alexa\b|dna\s+lf\b)|arricam\b|arriflex\b|aaton\b|imax\s+(?:msm|keighley|mk|gt|sr)\b|panavision\s+(?:panaflex|millennium|65\s+hr\s+camera)\b|(?:panavision\s+)?beaumont\s+vistavision\s+camera\b|moviecam\b|red(?:\s+digital cinema)?\s+(?:weapon|raptor|v-?raptor|dragon|epic|komodo|one)\b|sony\s+(?:cinealta|venice|fx\d|hvr-[a-z0-9-]+|hdw-[a-z0-9-]+)\b|z\s*cam\s+(?:e|f|s)\d[a-z0-9-]*\b|canon\s+(?:c\d{2}|eos|cinema)\b|blackmagic\s+(?:ursa|production)\b|bolex\s+[a-z0-9]|bell\s*&\s*howell\b|mitchell\b|eyemo\b)/i.test(text);
 }
 
 function isImplicitCameraLensPair(value) {
@@ -155,14 +166,18 @@ export function reparseCachedGearRecord(entry = {}) {
   const cameraEntries = (Array.isArray(entry.cameraEntries) ? entry.cameraEntries : []).filter(isUsableGearValue);
   const camera = (Array.isArray(entry.camera) ? entry.camera : []).filter(isUsableGearValue);
   const lens = (Array.isArray(entry.lens) ? entry.lens : []).filter(isUsableGearValue);
-  const split = splitCameraLens(cameraEntries);
-  const parsed = normalizeGearLists(split.camera, split.lens);
+  const stated = splitCameraLens(cameraEntries.filter((v) => STATED.test(v)));
+  const split = splitCameraLens(cameraEntries.filter((v) => !STATED.test(v)));
+  const loose = normalizeGearLists(split.camera, split.lens);
+  const join = (a, b) => [...a, ...b.filter((v) => !a.some((x) => gearKey(x) === gearKey(v)))];
+  const parsed = { camera: join(stated.camera, loose.camera), lens: join(stated.lens, loose.lens) };
   // The raw pairings are the source text. A stored value that is only a cut-off or wrongly prefixed form of a value
   // parsed from them ("Panavision C-", "Sony CineAlta", "Cooke DJI Camera") is replaced by it; any other is kept.
   const fromSource = [...parsed.camera, ...parsed.lens].map(gearKey);
   const own = (value) => { const k = gearKey(value); return !fromSource.some((p) => p === k || p.startsWith(k) || k.endsWith(" " + p)); };
-  const normalized = normalizeGearLists([...parsed.camera, ...camera.filter(own)], [...parsed.lens, ...lens.filter(own)]);
-  const out = { ...entry, cameraEntries, camera: normalized.camera, lens: normalized.lens };
+  // Items under the source's own headings are not sorted again by their wording ("Panavision Silent Reflex PSR")
+  const kept = normalizeGearLists(camera.filter(own), lens.filter(own));
+  const out = { ...entry, cameraEntries, camera: join(parsed.camera, kept.camera), lens: join(parsed.lens, kept.lens) };
   if (Array.isArray(entry.aspectRatio)) out.aspectRatio = entry.aspectRatio.map(cleanAspectRatio).filter(Boolean);
   const notes = equipmentNotes(cameraEntries);
   if (notes.length) out.notes = notes; else delete out.notes;
@@ -187,7 +202,7 @@ function splitCinematecaPairings(value) {
 /** Scope notes the source gives for a pairing ("… (some scenes)"), kept next to the clean camera and lens names. */
 export function equipmentNotes(entries = []) {
   const out = [];
-  for (const entry of entries || []) for (const pairing of splitCinematecaPairings(entry).flatMap((x) => x.split(/\s*[·•]\s*/))) {
+  for (const entry of entries || []) for (const pairing of (STATED.test(entry) ? [statedName(entry)] : splitCinematecaPairings(entry)).flatMap((x) => x.split(/\s*[·•]\s*/))) {
     const note = [...pairing.matchAll(/\(([^()]*)\)/g)].map((m) => m[1].trim()).filter((d) => SCOPE_NOTE.test(d));
     if (!note.length) continue;
     const gear = stripSceneQualifiers(pairing).replace(/\s+Lens(?:es)?$/i, "").trim();
@@ -217,8 +232,30 @@ function technicalCameraAnchors(html) {
   return values;
 }
 
+// Entries of a page that lists cameras and lenses under headings of their own keep the heading in front of the name:
+// the field is then the source's statement, not a guess from the wording
+const STATED = /^(Camera|Lens): (.+)$/;
+/** Second Cinemateca layout: "Cameras A Camera , B Camera Lenses C Lenses , D Lens". Returns [] for the first one. */
+export function parseSeparateFields(html) {
+  const field = parseTechnicalField(html, "Cameras").join(" , ");
+  const m = /^(.*?\bCameras?)\s+Lenses\s+(.+)$/i.exec(field);
+  const list = (text) => text.split(/\s+,\s*/).map((v) => v.trim()).filter(Boolean);
+  if (m && !/\bLens(?:es)?\b/i.test(m[1])) return [...list(m[1]).map((v) => "Camera: " + v), ...list(m[2]).map((v) => "Lens: " + v)];
+  // the same layout with no lenses known: every item is a camera by name
+  const items = list(field);
+  return items.length && items.every((v) => /\bCameras?$/i.test(v) && !/,|\blens/i.test(v)) ? items.map((v) => "Camera: " + v) : [];
+}
+const statedName = (entry) => {
+  const [, kind, name] = STATED.exec(entry);
+  if (kind === "Lens") return name.replace(/\s+Lens(?:es)?(?=\s*(?:\(|$))/i, "").trim();
+  const short = name.replace(/\s+Cameras?$/i, "").trim();
+  return /\s/.test(short) ? short : name;
+};
+
 export function parseCameraEntries(html) {
   if (typeof html !== "string" || !html) return [];
+  const separate = parseSeparateFields(html);
+  if (separate.length) return separate;
   const linked = technicalCameraAnchors(html);
   if (linked.length) return linked;
   const section = sectionHtml(html, "camera");
@@ -265,6 +302,7 @@ export function parseCameraEntries(html) {
 export function isUsableGearValue(value) {
   const text = String(value || "").replace(/\s+/g, " ").trim();
   if (!text || text.length > 180 || /[{}"\\]/.test(text)) return false;
+  if (STATED.test(text)) return !/<\/?[a-z][^>]*>|font-size:|var\(--|srcset/i.test(text); // named by the source: any maker
   // Reject HTML/CSS, responsive-image attributes, JSON fragments and page chrome.
   if (/<\/?[a-z][^>]*>|font-size:|var\(--|initial-scale|viewport|maximum-scale|minimum-scale|user-scalable|srcset|\b(?:aspectRatios|soundMixes|colorations|technicalSpecifications|productionCompanies)\b/i.test(text)) return false;
   if (/\bsenn?heiser\b/i.test(text) && !/,/.test(text)) return false; // microphones
@@ -289,6 +327,7 @@ export function splitCameraLens(entries = []) {
     if (cleaned && !list.some((item) => item.toLowerCase() === cleaned.toLowerCase())) list.push(cleaned);
   };
   for (const entry of entries) {
+    if (STATED.test(entry)) { add(/^Lens/.test(entry) ? lens : camera, statedName(entry)); continue; }
     const pairings = splitCinematecaPairings(entry);
     const groups = pairings.flatMap((pairing) => String(pairing || "").split(/\s*[·•]\s*/).map((x) => x.trim()).filter(Boolean));
     for (const group of groups) {
@@ -423,7 +462,7 @@ export async function resolveCinematecaFilmPage(film, fetchImpl = fetch) {
 
 /** The director credit in Cinemateca's Film Facts ("Directed by … Released …"), or "". */
 export function pageDirector(html) {
-  const text = clean(String(html || "").replace(/<script\b[\s\S]*$/i, ""));
+  const text = clean(html);
   return (/\bDirected by:?\s+(.{2,160}?)\s+(?:Written by|Released|Release date|Runtime|Rating|Genres?|Country|Starring|Cinematograph\w*|Language)\b/i.exec(text) || [])[1] || "";
 }
 // "same" when a stated director shares two name words (or the whole of a one-word name) with a known one; "different"
@@ -450,7 +489,7 @@ export function pageIdentity(html, film) {
   const headingYear = years.length ? Number(years[years.length - 1][0]) : 0;
   const identity = normalizedFilmIdentity(film);
   const bare = heading.replace(/\s*\(?\b(?:18|19|20|21)\d{2}\b\)?\s*$/, "").trim();
-  if (norm(bare) !== norm(identity.title) && norm(heading) !== norm(identity.title)) return { ok: false, why: "title mismatch" };
+  if (norm(bare) !== norm(identity.title) && norm(heading) !== norm(identity.title)) return { ok: false, why: "title mismatch (" + heading.slice(0, 60) + ")" };
   const director = directorEvidence(html, film);
   if (director === "different") return { ok: false, why: "director mismatch" };
   const stated = normalizedFilmIdentity({ t: film.t, title: film.title, y: film.y, year: film.year }).year;
@@ -736,6 +775,8 @@ async function main() {
       Object.assign(record, reparseCachedGearRecord(record));
       record.negative = mergeKnown(technical.negative, previous.negative);
       record.aspectRatio = mergeKnown(technical.aspectRatio, previous.aspectRatio);
+      const recording = mergeKnown(parseRecordingFormat(html), previous.recordingFormat);
+      if (recording.length) record.recordingFormat = recording;
       const hasData = record.camera.length || record.lens.length || record.negative.length || record.aspectRatio.length;
       record.status = hasData ? "found" : "no-data";
       record.sourceStatus = hasData ? "SUCCESS" : "NO_DATA";

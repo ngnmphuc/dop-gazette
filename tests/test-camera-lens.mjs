@@ -386,3 +386,21 @@ assert.equal(sourceStats({ a: known, b: recordFailedLookup(blank(), undefined, "
 const tiers = cinematographyPriorityTiers({ festivals: [{ cats: [{ a: "Best Picture", n: [{ t: "P", im: "tt0000001" }, { t: "Both", im: "tt0000002" }] }, { a: "Best Cinematography", n: [{ t: "Both", im: "tt0000002" }] }, { a: "Best Sound", n: [{ t: "S", im: "tt0000003" }] }] }] });
 assert.deepEqual([...tiers].sort(), [["tt0000001", 2], ["tt0000002", 1]], "camera prizes come before Best Picture");
 console.log("Camera and lens: production defects, identity, source status and priority passed");
+
+// ---------- 24 Dec 2026: Cinemateca's second layout (found by the 20-film gate), page text as served ----------
+import { parseSeparateFields, parseRecordingFormat } from "../scripts/enrich-camera-lens.mjs";
+const pageOf = (text) => "<h2>Technical</h2><div>" + text.replace(/&/g, "&amp;") + "</div>";
+const read = (text) => { const r = reparseCachedGearRecord({ cameraEntries: parseCameraEntries(pageOf(text)).filter(isUsableGearValue) }); return { camera: r.camera, lens: r.lens }; };
+const BARRY = "Cameras ARRIFLEX 35 BL Camera , Mitchell BNC Camera Lenses Canon K35 Prime Lenses , Carl Zeiss Planar 50 mm f0.7 Lens (Modified by Ed DiGiulio) , Cinema Products Cine-Pro 24-480 mm T9 Zoom Lens Film Stock Eastman Color Negative 100T 5254/7254 Film Process Digital Intermediate , Spherical Format 35mm Aspect Ratio 1.66 : 1 Audio Mono";
+assert.deepEqual(read(BARRY), { camera: ["ARRIFLEX 35 BL", "Mitchell BNC"], lens: ["Canon K35 Prime", "Carl Zeiss Planar 50 mm f0.7 (Modified by Ed DiGiulio)", "Cinema Products Cine-Pro 24-480 mm T9 Zoom"] }, "lenses under their own heading stay lenses, unknown makers included");
+assert.deepEqual(parseCinematecaTechnicalFields(pageOf(BARRY)), { negative: ["Eastman Color Negative 100T 5254/7254"], aspectRatio: ["1.66 : 1"] }, "the emulsion comes from Film Stock");
+assert.deepEqual(read("Cameras ARRI ALEXA 65 Camera , Panavision Silent Reflex PSR Camera Lenses ARRI Rental Prime 65 Lenses , Zeiss Master Prime Lenses Process ARRIRAW"), { camera: ["ARRI ALEXA 65", "Panavision Silent Reflex PSR"], lens: ["ARRI Rental Prime 65", "Zeiss Master Prime"] }, "a camera the wording rules do not know keeps the field its source gives");
+assert.deepEqual(read("Cameras ARRICAM Lite (LT) Camera , Red Digital Cinema Cameras Process ARRIRAW"), { camera: ["ARRICAM Lite (LT)", "Red Digital Cinema"], lens: [] });
+assert.deepEqual(read("Cameras ARRI Rental ALEXA 65, Panavision Ultra Panatar Lenses Process ARRIRAW"), { camera: ["ARRI Rental ALEXA 65"], lens: ["Panavision Ultra Panatar"] }, "first layout: the camera is not taken for a lens because of its maker");
+assert.deepEqual(parseSeparateFields(pageOf("Cameras IMAX MKIV, Panavision Sphero 65, Petzval, and Canon EF Lenses , IMAX MSM 9802, Panavision Sphero 65 Lenses Process IMAX")), [], "the first layout is left to its own parser");
+const digital = pageOf("Cameras Arri Alexa 35 Process ARRIRAW , Digital Intermediate Negative Codex Aspect Ratio 1.37 : 1");
+assert.deepEqual([parseCinematecaTechnicalFields(digital).negative, parseRecordingFormat(digital)], [[], ["Codex", "ARRIRAW"]], "Codex and ARRIRAW are recording formats, not negative");
+const stable = reparseCachedGearRecord({ cameraEntries: parseCameraEntries(pageOf(BARRY)) });
+assert.deepEqual(reparseCachedGearRecord(stable), stable, "stored entries of the second layout reparse to the same record");
+assert.equal(pageDirector("<script>a</script><h1>X</h1><p>Directed by Ryan White Released November 14, 2025</p>"), "Ryan White", "scripts in the head do not hide the credit");
+console.log("Camera and lens: second page layout, film stock and recording format passed");

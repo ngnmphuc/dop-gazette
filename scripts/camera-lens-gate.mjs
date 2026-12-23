@@ -6,7 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { resolveCinematecaFilmPage, parseCameraEntries, splitCameraLens, parseCinematecaTechnicalFields, reparseCachedGearRecord, isCameraBodyGear, isUsableGearValue, pageDirector, cinematecaTechnicalText } from "./enrich-camera-lens.mjs";
+import { resolveCinematecaFilmPage, parseCameraEntries, parseCinematecaTechnicalFields, reparseCachedGearRecord, isCameraBodyGear, isUsableGearValue, pageDirector, cinematecaTechnicalText } from "./enrich-camera-lens.mjs";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; };
 const RUNS = Number(arg("--runs", 3)), OUT = arg("--out", "");
@@ -21,7 +21,7 @@ async function probe(f) {
     r.http = p.response.status; r.url = p.url; r.status = p.sourceStatus;
     if (p.sourceStatus === "SUCCESS") {
       r.raw = parseCameraEntries(p.html); r.director = pageDirector(p.html); r.technical = cinematecaTechnicalText(p.html).slice(0, 1500); r.h1 = (/<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(p.html) || [])[1]?.replace(/<[^>]+>/g, "|");
-      const usable = r.raw.filter(isUsableGearValue), split = splitCameraLens(usable), g = reparseCachedGearRecord({ cameraEntries: usable, ...split });
+      const usable = r.raw.filter(isUsableGearValue), g = reparseCachedGearRecord({ cameraEntries: usable });
       Object.assign(r, { camera: g.camera, lens: g.lens, notes: g.notes || [] }, parseCinematecaTechnicalFields(p.html));
       if (!/\bTechnical\b/i.test(p.html)) r.status = "PARSE_ERROR";
       else if (![r.camera, r.lens, r.negative, r.aspectRatio].some((x) => x.length)) r.status = "NO_DATA";
@@ -30,6 +30,7 @@ async function probe(f) {
   r.ms = Date.now() - t0;
   return r;
 }
+const fold = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/ł/gi, "l").toLowerCase();
 const hit = (list, re) => list.some((v) => new RegExp(re, "i").test(v));
 function judge(f, r) {
   const ok = r.status === "SUCCESS";
@@ -39,7 +40,9 @@ function judge(f, r) {
     // an item in the wrong field, and a value that the page did not state
     misfiled: [...r.camera.filter((v) => LENS_WORD.test(v)), ...r.lens.filter((v) => isCameraBodyGear(v))],
     invented: [...r.camera, ...r.lens].filter((v) => v.split(/\s+/).some((w) => !r.raw.join(" ").toLowerCase().includes(w.toLowerCase().replace(/series$/, "")))),
-    neg: ok && f.neg !== undefined ? (f.neg === null ? r.negative.length === 0 : hit(r.negative, "\\b" + f.neg + "\\s*mm")) : null,
+    // a film shoot names a stock or gauge (never another gauge than the reference); a digital one names none
+    neg: ok && f.neg !== undefined ? (f.neg === null ? r.negative.length === 0 : r.negative.length > 0 && (!hit(r.negative, "\\bmm\\b") || hit(r.negative, "\\b" + f.neg + "\\s*mm"))) : null,
+    director: ok && r.director ? f.dir.some((d) => d.split(" ").pop() && fold(r.director).includes(fold(d.split(" ").pop()))) : null,
     ar: ok && f.ar ? hit(r.aspectRatio, f.ar) : null,
   };
 }
@@ -65,12 +68,13 @@ const share = ([a, b]) => b ? a / b : 0;
 const failures = [
   readable < 18 && `only ${readable} of ${films.length} pages were read in every run`,
   result.repeatable < films.length && "runs differ from one another",
+  rows.some((r) => r.j.director === false) && "another director: " + rows.filter((r) => r.j.director === false).map((r) => r.f.t + " (" + r.rs[0].director + ")").join("; "),
   result.misfiled.length && "items in the wrong field: " + result.misfiled.join("; "),
   result.invented.length && "values the page does not state: " + result.invented.join("; "),
   share(result.camera) < 0.85 && "camera agreement " + pct(result.camera),
   share(result.lens) < 0.85 && "lens agreement " + pct(result.lens),
 ].filter(Boolean);
-const md = [`### Camera & Lens gate: ${failures.length ? "NOT MET" : "met"}`, "", `Readable ${readable}/${films.length} · repeatable ${result.repeatable}/${films.length} · camera ${pct(result.camera)} · lens ${pct(result.lens)} · negative ${pct(result.negative)} · aspect ratio ${pct(result.aspectRatio)}`, "",
+const md = [`### Camera & Lens gate: ${failures.length ? "NOT MET" : "met"}`, "", `Readable ${readable}/${films.length} · repeatable ${result.repeatable}/${films.length} · camera ${pct(result.camera)} · lens ${pct(result.lens)} · director confirmed ${count("director", true)}/${films.length} · negative ${pct(result.negative)} · aspect ratio ${pct(result.aspectRatio)}`, "",
   "| Film | Status by run | Camera | Lens | Negative | Aspect ratio | Agrees (camera, lens) |", "|---|---|---|---|---|---|---|",
   ...rows.map(({ f, rs, j }) => `| ${f.t} (${f.y}) | ${rs.map((r) => r.status).join(" / ")} | ${rs[0].camera.join("; ")} | ${rs[0].lens.join("; ")} | ${rs[0].negative.join("; ")} | ${rs[0].aspectRatio.join("; ")} | ${j.camera ? j.camera.join("/") : "–"}, ${j.lens ? j.lens.join("/") : "–"} |`), "", ...failures.map((x) => "- " + x)].join("\n");
 console.log(md);
