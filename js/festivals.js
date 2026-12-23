@@ -214,7 +214,8 @@ function filmFacts(f,t,year,tv){
   var krows=KR.map(function(z,i){return'<div class="fx kit"><em>'+z[0]+"</em> "+(z[1].length?esc(z[1].join(" · ")):TBA)+(i===lastReal&&ksrc?' '+ksrc:"")+"</div>"}).join("");
   if(Array.isArray(fi.gearNotes)&&fi.gearNotes.length)krows+='<div class="fx kit"><em>Equipment notes</em> '+esc(fi.gearNotes.join(" · "))+"</div>";
   var kit=krows+rels;
-  var q=encodeURIComponent((t||"")+" "+(year||"")+" official trailer");
+  var ry=(/\b(?:19|20)\d{2}\b/.exec([fi.y||fi.releaseYear||"",fi.page||"",(fi.rels||[]).map(function(r){return r&&r.d||""}).sort().join(" ")].join(" "))||[])[0]; // the film's year, not the award's
+  var q=encodeURIComponent((t||"")+" "+(ry||year||"")+" official trailer");
   L.push(fi.yt?'<a href="https://www.youtube.com/watch?v='+esc(fi.yt)+'" target="_blank" rel="noopener noreferrer">Trailer ›</a>':'<a href="https://www.youtube.com/results?search_query='+q+'" target="_blank" rel="noopener noreferrer" title="Search YouTube">Find trailer ›</a>');
   if(fi.im){L.push('<a href="https://www.imdb.com/title/'+esc(fi.im)+'/" target="_blank" rel="noopener noreferrer">IMDb ›</a>');L.push('<a href="https://www.imdb.com/title/'+esc(fi.im)+'/technical/" target="_blank" rel="noopener noreferrer">Tech specs ›</a>')}
   if(fi.rtid)L.push('<a href="https://www.rottentomatoes.com/'+esc(fi.rtid)+'" target="_blank" rel="noopener noreferrer">Rotten Tomatoes ›</a>');
