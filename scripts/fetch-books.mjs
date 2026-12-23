@@ -14,7 +14,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { mixedLinks, fromShopify, fromProductPage, productLinks, rssItems, fromGoogle, sameBook, dedupe, mergeInto, pressFor, finalize, whitelisted, PUBLISHER_WHITELIST, isbn13, parseDate, titleKey, surname, https, slugify, damianiDetails, stripTags, isScreenplay, lowContent, reputable, filmRelevant, authorWorkRelevant, PUBLISHED, fromCrossref, trusted, printFirst, stripDiacritics, relevantBook, sameTitle, collectionTest } from "./lib/book-utils.mjs";
+import { mixedLinks, normalizeListings, fromShopify, fromProductPage, productLinks, rssItems, fromGoogle, sameBook, dedupe, mergeInto, pressFor, finalize, whitelisted, PUBLISHER_WHITELIST, isbn13, parseDate, titleKey, surname, https, slugify, damianiDetails, stripTags, isScreenplay, lowContent, reputable, filmRelevant, authorWorkRelevant, PUBLISHED, fromCrossref, trusted, printFirst, stripDiacritics, relevantBook, sameTitle, collectionTest } from "./lib/book-utils.mjs";
 import { buildRoster, dopOfAuthor, dopsInText, textWords, byDop } from "./lib/dop-names.mjs";
 import { biblioSections, parseBiblioHtml, bookRadar, fromArchive } from "./lib/biblio.mjs";
 import { SPARQL, resolveQuery, resolveRows, worksQuery, worksRows, WORK_RELS } from "./lib/wikidata.mjs";
@@ -712,17 +712,22 @@ for (const m of manual) raw.push({ title: m.title, subtitle: m.subtitle || null,
 if (manual.length) log(`  manual list: ${manual.length} titles`);
 for (const c of canonCfg) raw.push({ title: c.title, subtitle: null, authors: c.authors || [], publisher: null, publishDate: null, isbn13: null, isCanon: true, isCanonSeed: true, whyItMatters: c.whyItMatters || null, description: null, coverUrl: null, links: [], sources: ["canon"], hint: c.topics || [] });
 
+// The author is taken off store titles before any lookup: a search for "Roger A. Deakins: Reflections …" found the ISBN
+// of "Roger A. Deakins: Byways" (24 Dec 2026)
+raw = normalizeListings(raw);
 // Reuse verified metadata from the previous catalogue for up to 60 days. Personal-library records retain publisher
 // and source links too; a later batch can then focus on fields that are still genuinely missing.
 const cacheKey = (b) => b.isbn13 || titleKey(b.title || "") + "|" + surname((b.authors || [])[0] || "");
 const prevByKey = new Map([...prevBooks.values()].map((b) => [cacheKey(b), b]));
 for (const b of raw) {
   const p = (b.isbn13 && prevBooks.get(b.isbn13)) || prevByKey.get(cacheKey(b));
+  // a saved card that mixes two books, or an ISBN now on a card of another title, is not reused
+  if (p && (mixedLinks(p, personalCfg) || (b.title && !sameBook({ title: b.title }, p)))) continue;
   if (p && p.enrichedAt && Date.parse(p.enrichedAt) > NOW - 60 * 864e5) {
     for (const f of ["isbn13", "pageCount", "coverUrl", "description", "subtitle", "publishDate", "publisher", "edition"]) if (b[f] == null && p[f] != null) b[f] = p[f];
     if (!(b.authors || []).length && (p.authors || []).length) b.authors = p.authors;
     const linkUrls = new Set((b.links || []).map((x) => x.url));
-    if (!mixedLinks(p, personalCfg)) for (const l of p.links || []) if (l.url && !linkUrls.has(l.url)) { b.links.push(l); linkUrls.add(l.url); }
+    for (const l of p.links || []) if (l.url && !linkUrls.has(l.url)) { b.links.push(l); linkUrls.add(l.url); }
     if (!b.title && p.title) { b.title = p.title; b.needsTitle = false; }
     b.enrichedAt = p.enrichedAt; b.cached = true;
   }

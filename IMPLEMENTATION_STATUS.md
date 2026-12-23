@@ -15,8 +15,8 @@ verified), PARTIAL, NOT IMPLEMENTED, BROKEN, BLOCKED, NOT VERIFIED (exists, not 
 | Camera & Lens: lost runs | DONE | 8 of the 14 gather runs before the fix were stopped at 240 s before saving; the step now ends by itself and saves every 10 films |
 | Camera & Lens: source status and provenance | DONE | SUCCESS, NO_DATA, BLOCKED, RATE_LIMITED, PARSE_ERROR, NETWORK_ERROR; name, address and date per field |
 | Camera & Lens: other sources (ASC, ARRI, Panavision, Kodak) | NOT IMPLEMENTED | Only Cinemateca is read automatically |
-| Books: owned books only | DONE | `config/books-scope.json`: live went from 694 to 170 (owned + Essential Canon) on 23 Dec 2026, 19:46 UTC. Author-prefixed store titles no longer mix two books (Byways / Reflections) and store listings join the owned book |
-| Books: metadata completeness | PARTIAL | Of the owned books about 102 lack an ISBN, 62 a cover, 108 a description. Google Books' daily quota was used up on 23 Dec; the weekly run continues |
+| Books: owned books only | DONE | `config/books-scope.json`: live went from 694 to 170 and, with duplicates joined, 165 (owned + Essential Canon) on 23 Dec 2026. Author-prefixed store titles no longer mix two books (Byways / Reflections) and store listings join the owned book |
+| Books: metadata completeness | PARTIAL | Of the owned books 100 lack an ISBN, 17 a cover, 84 a description (of 165). Google Books' daily quota was used up on 23 Dec; the weekly run continues |
 | Festivals & Awards: categories, statuses | PARTIAL | All categories of parsed pages kept; empty template rows removed. Eight festivals have no edition page to read: Shanghai, Clermont-Ferrand, Warsaw, Mar del Plata, Tallinn, Cairo, Tribeca, New York |
 | Releases: VOD, Blu-ray, no DVD tab | DONE | Tabs read on the live site; "Title ( 2025 )" now gives a title and its year |
 | Home Video, Torrent | NOT VERIFIED | Own tests pass; results not checked by hand |

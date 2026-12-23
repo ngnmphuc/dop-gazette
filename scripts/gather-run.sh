@@ -254,12 +254,27 @@ else
   # A refusal because "data" moved (the lease) is final. A server-side error (seen 10 Dec 2026: "remote rejected ...
   # commit_refs_rules") is retried, after checking the branch did not move or already take this commit.
   SAVED=0
+  SIDE_FILES='^data/(books|books-state|dop-profiles|dop-profiles-state|home-video|home-video-cache|film-metadata)\.json$'
   for i in 1 2 3; do
     if git push -q --force-with-lease="refs/heads/data:$OLD" origin "$NEW:refs/heads/data"; then SAVED=1; break; fi
     if git fetch -q origin data 2>/dev/null; then
       NOW=$(git rev-parse FETCH_HEAD)
       if [ "$NOW" = "$NEW" ]; then SAVED=1; break; fi
-      [ "$NOW" = "$OLD" ] || { echo "::warning::the data branch moved during this run: not overwriting it"; break; }
+      if [ "$NOW" != "$OLD" ]; then
+        # A side workflow (books, DoP profiles, Home Video) saved its own file meanwhile: keep that file and save on
+        # top of it. Any other change (another gather run) is still never overwritten.
+        MOVED=$(git diff --name-only "$OLD" "$NOW")
+        if [ -z "$OLD" ] || [ -z "$MOVED" ] || printf '%s\n' "$MOVED" | grep -qvE "$SIDE_FILES"; then echo "::warning::the data branch moved during this run: not overwriting it"; break; fi
+        for p in $MOVED; do
+          [ "$p" = data/film-metadata.json ] && continue # rebuilt by every run from all sources
+          B=$(git rev-parse -q --verify "$NOW:$p") || continue # never drop a file here
+          git cat-file blob "$B" > "$p"
+          GIT_INDEX_FILE="$TMP/data-index" git update-index --add --cacheinfo "100644,$B,$p"
+        done
+        TREE=$(GIT_INDEX_FILE="$TMP/data-index" git write-tree)
+        NEW=$(git commit-tree "$TREE" -m "Data $(date -u +'%Y-%m-%d %H:%M') UTC"); OLD=$NOW
+        echo "a side workflow saved meanwhile: kept $(echo $MOVED)"; continue
+      fi
     fi
     echo "::warning::push of the data branch failed (try $i of 3)"; sleep $((i * 10))
   done

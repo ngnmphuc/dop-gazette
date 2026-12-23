@@ -509,10 +509,11 @@ export function normalizeListings(list) {
  * the record is a mix of two books and its links are not reused. */
 export function mixedLinks(b, collection) {
   const own = titleKey(b.title), au = new Set((b.authors || []).map(surname).filter(Boolean));
-  const others = (collection || []).filter((m) => titleKey(m.title) !== own && (m.authors || []).some((a) => au.has(surname(a)))).map((m) => titleKey(m.title));
+  const others = (collection || []).filter((m) => titleKey(m.title) !== own && !own.startsWith(titleKey(m.title) + " ") && (m.authors || []).some((a) => au.has(surname(a)))).map((m) => titleKey(m.title));
   return (b.links || []).some((l) => {
     let last = ""; try { last = decodeURIComponent(new URL(l.url).pathname.split("/").filter(Boolean).pop() || ""); } catch { return false; }
     const words = " " + norm(last.replace(/\.html?$/, "")).replace(/[^a-z0-9]+/g, " ").trim() + " ";
+    if (words.startsWith(" copy of ")) return false; // a shop's duplicated product page keeps the first book's address
     return others.some((t) => words.includes(" " + t + " ")) && !words.includes(" " + own + " ");
   });
 }
@@ -589,6 +590,7 @@ export function dedupe(list) {
         (have.authors || []).some((a) => (b.authors || []).some((x) => norm(a) === norm(x)))) {
         have.title = b.title; have.subtitle = b.subtitle || null;
       }
+      if (b.personalLibrary && fullKey(b.title) === fullKey(have.title)) have.title = b.title; // the owner's spelling
       mergeInto(have, b); index(have); byTitle.set(titleKey(have.title) + (volKey(have.title) ? "#v" + volKey(have.title) : "") + "|" + surname((have.authors || [])[0] || ""), have);
       const e = seen.find((x) => x.b === have);
       if (e) { e.noAu = !(have.authors || []).length; e.tk = titleKey(have.title); e.fk = fullKey(have.title); }

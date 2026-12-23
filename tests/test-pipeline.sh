@@ -164,6 +164,26 @@ stale_pages 5555
 rc=$(run P2 VERIFY_CMD="echo 'live after check 1'")
 [ "$rc" = 0 ] && [ "$(stage_of publish)" = ok ] && grep -q "live after check 1" "$W/summary.md" && ok "publish succeeds once the live site serves the build" || bad "live check (exit $rc, publish $(stage_of publish))"
 
+# M1/M2. "data" moves while the run works (24 Dec 2026): a side workflow's own file is kept and the run saves on top of
+# it; anything else (another gather run) is never overwritten
+cat > "$W/move.sh" <<'EOS'
+set -e
+cd "$1"; export GIT_INDEX_FILE="$2/move-index"; rm -f "$GIT_INDEX_FILE"
+git read-tree refs/heads/data
+git update-index --add --cacheinfo "100644,$(echo '{"side":"saved meanwhile"}' | git hash-object -w --stdin),$3"
+git update-ref refs/heads/data "$(git -c user.name=t -c user.email=t@t commit-tree "$(git write-tree)" -m moved)"
+EOS
+DM=$(ref data)
+MARK='{"side":"saved meanwhile"}'
+echo 'const f="data/festivals.json",fs=require("fs"),j=JSON.parse(fs.readFileSync(f));j.pipelineTest=+process.argv[2]||1;fs.writeFileSync(f,JSON.stringify(j))' > "$W/chg.cjs"
+rc=$(run M1 FEST_CMD="bash -c 'bash $W/move.sh $W/remote.git $W data/dop-profiles-state.json; node $W/chg.cjs'")
+MV=$(git -C "$W/remote.git" show data:data/dop-profiles-state.json 2>/dev/null)
+[ "$rc" = 0 ] && [ "$(stage_of 'save data branch')" = ok ] && [ "$MV" = "$MARK" ] && git -C "$W/remote.git" show data:data/festivals.json | grep -q pipelineTest && ok "a side workflow saved during the run: its file is kept and the run's data saved" || bad "side save during a run (exit $rc, save $(stage_of 'save data branch'), file $MV)"
+DM2=$(ref data)
+rc=$(run M2 FEST_CMD="bash -c 'bash $W/move.sh $W/remote.git $W data/releases.json; node $W/chg.cjs 2'")
+[ "$rc" != 0 ] && [ "$(stage_of 'save data branch')" = failed ] && [ "$(git -C "$W/remote.git" show data:data/releases.json)" = "$MARK" ] && ok "another gather run saved during the run: not overwritten" || bad "concurrent gather save (exit $rc, save $(stage_of 'save data branch'))"
+git -C "$W/remote.git" update-ref refs/heads/data "$DM"
+
 # N. main moved on to newer code after this run checked out: the run saves its data but does not publish its older
 # code over the site (the deploy of the new commit, or the next run, publishes)
 git clone -q -b main "$W/remote.git" "$W/newer" && echo "<!-- newer -->" >> "$W/newer/index.html" && git -C "$W/newer" -c user.name=t -c user.email=t@t commit -qam newer && git -C "$W/newer" push -q origin main
