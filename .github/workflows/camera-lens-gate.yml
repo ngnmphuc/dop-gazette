@@ -1,0 +1,25 @@
+# Reliability gate of the Camera & Lens pipeline: 20 real films, three runs (scripts/camera-lens-gate.mjs). Runs on a
+# branch when the parser or its benchmark changes, before that branch is merged; never on main and never by itself again.
+name: Camera and lens gate
+on:
+  workflow_dispatch:
+  push:
+    branches: ["fix/camera-lens-*"]
+    paths: [scripts/enrich-camera-lens.mjs, scripts/camera-lens-gate.mjs, tests/fixtures/camera-lens-benchmark.json, .github/workflows/camera-lens-gate.yml]
+permissions:
+  contents: read
+concurrency:
+  group: camera-lens-gate
+  cancel-in-progress: false
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+      - run: node tests/test-camera-lens.mjs
+      - name: 20 films, three runs
+        run: node scripts/camera-lens-gate.mjs --runs 3 --out gate.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: camera-lens-gate, path: gate.json, retention-days: 30 }
