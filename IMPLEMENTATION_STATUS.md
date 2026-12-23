@@ -7,6 +7,7 @@ verified), PARTIAL, NOT IMPLEMENTED, BROKEN, BLOCKED, NOT VERIFIED (exists, not 
 |---|---|---|
 | Publishing stuck since 14:53 UTC, 23 Dec | DONE | Every run failed one smoke check. `filmMetadataFor` turned "two films share this title" (`false`) into "unknown" (`null`). Fixed in `16218d4`, deployed by run 51400042104, live build `23af3dd` read in a browser |
 | Trending Films: no limit of 40, nominations across events | DONE | 334 eligible films instead of 40; nominees counted one by one; shortlists are not nominations. Opening time 13.4 s to 3.1–3.8 s at 4x CPU throttle |
+| Camera Prize lists: posters and facts of nominees given without an ID | DONE in code, live check pending | The film is identified by cinematographer, or by one film of that title in the award's season; never by title alone. Oscars 2027: cards with a poster 44 to 95, with a camera 33 to 81. 974 empty title-only registry rows removed, 1,357 identified films unchanged |
 | Trending Films: eligibility | PARTIAL | Besides 3 outlets / 3 nominations / 2 wins, the page still admits films with one story and one festival appearance, or 2 nominations and wins over 2 events (48 of 334). Kept until the owner decides |
 | Film identity | PARTIAL | IDs, title + year and director are checked; same-title films stay apart. 907 films with an IMDb ID have no release year of their own (336 have a dated release to take it from) |
 | Camera & Lens: identity | DONE | 9 series carried the equipment of a film with the same title; set aside under `quarantined`, not deleted. Title alone is never accepted |
@@ -14,7 +15,8 @@ verified), PARTIAL, NOT IMPLEMENTED, BROKEN, BLOCKED, NOT VERIFIED (exists, not 
 | Camera & Lens: lost runs | DONE | 8 of the 14 gather runs before the fix were stopped at 240 s before saving; the step now ends by itself and saves every 10 films |
 | Camera & Lens: source status and provenance | DONE | SUCCESS, NO_DATA, BLOCKED, RATE_LIMITED, PARSE_ERROR, NETWORK_ERROR; name, address and date per field |
 | Camera & Lens: other sources (ASC, ARRI, Panavision, Kodak) | NOT IMPLEMENTED | Only Cinemateca is read automatically |
-| Books: owned books only | PARTIAL | `config/books-scope.json`: 694 to about 172 (owned + Essential Canon). All 161 listed titles are present. Of the owned books 102 lack an ISBN, 62 a cover, 108 a description |
+| Books: owned books only | DONE | `config/books-scope.json`: live went from 694 to 170 (owned + Essential Canon) on 23 Dec 2026, 19:46 UTC. Author-prefixed store titles no longer mix two books (Byways / Reflections) and store listings join the owned book |
+| Books: metadata completeness | PARTIAL | Of the owned books about 102 lack an ISBN, 62 a cover, 108 a description. Google Books' daily quota was used up on 23 Dec; the weekly run continues |
 | Festivals & Awards: categories, statuses | PARTIAL | All categories of parsed pages kept; empty template rows removed. Eight festivals have no edition page to read: Shanghai, Clermont-Ferrand, Warsaw, Mar del Plata, Tallinn, Cairo, Tribeca, New York |
 | Releases: VOD, Blu-ray, no DVD tab | DONE | Tabs read on the live site; "Title ( 2025 )" now gives a title and its year |
 | Home Video, Torrent | NOT VERIFIED | Own tests pass; results not checked by hand |

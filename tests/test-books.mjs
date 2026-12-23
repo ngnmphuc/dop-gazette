@@ -331,6 +331,28 @@ ok(r.code === 1 && /under half/.test(r.out) && fs.readFileSync(path.join(root, "
   const D = U.dedupe([{ title: "Byways", authors: ["Roger Deakins"], publisher: "Damiani", isbn13: "9788862087971", sources: ["damiani"] }, { title: "Roger A. Deakins", authors: ["Roger A. Deakins"], publisher: "Damiani", sources: ["asc-store"], links: [{ label: "ASC Store", url: "https://store.theasc.com/x" }] }, { title: "Drone Camera Handbook", authors: ["Michael Sanderson", "Roger Deakins"], sources: ["open-library"] }]);
   ok(D.length === 2 && D[0].title === "Byways" && D[0].links.some((l) => /theasc/.test(l.url)), "author-name listing joins the author's book from the same publisher: " + D.map((b) => b.title).join(" | "));
 }
+{ // real listings of 24 Dec 2026: author-prefixed store titles made Byways and Reflections one card, and store listings
+  // whose text has "By exploring …" or "By John Alton Few …" stayed apart from the book
+  const l = (u) => [{ label: "x", url: u }];
+  const D = U.dedupe([
+    { title: "Roger A. Deakins: Reflections On Cinematography", authors: [], sources: ["asc-store"], links: l("https://s.com/roger-a-deakins-reflections-on-cinematography") },
+    { title: "Roger A. Deakins: Byways-SIGNED", authors: [], sources: ["asc-store"], links: l("https://s.com/roger-a-deakins-byways") },
+    { title: "Byways", authors: ["Roger Deakins"], isbn13: "9788862087971", sources: ["damiani"], links: l("https://d.com/6208797") },
+    { title: "Roger A. Deakins", subtitle: "Byways", authors: ["Roger A. Deakins"], sources: ["open-library"], links: l("https://o.org/Roger_A._Deakins") },
+    { title: "The Art Of Directing - Making Magic in Film and Television", authors: [], description: "By exploring the director’s condition through the lens of the author’s own experience", sources: ["asc-store"], links: l("https://s.com/aod") },
+    { title: "Painting with Light", authors: [], description: "By John Alton Few cinematographers have had as decisive an impact", sources: ["asc-store"], links: l("https://s.com/pwl") },
+    { title: "Reflections: On Cinematography", authors: ["Roger Deakins"], sources: ["personal-library"] },
+    { title: "The Art of Directing: Making Magic in Film and Television", authors: ["Tim Leandro"], sources: ["personal-library"] },
+    { title: "Painting with Light", authors: ["John Alton"], sources: ["personal-library"] },
+    { title: "Painting with Light", authors: ["Another Person"], sources: ["open-library"] },
+  ]);
+  const of = (t, a) => D.filter((b) => b.title.startsWith(t) && String(b.authors) === a);
+  const by1 = of("Byways", "Roger Deakins"), re = of("Reflections", "Roger Deakins"), ad = of("The Art of Directing", "Tim Leandro"), pl = of("Painting with Light", "John Alton");
+  ok(D.length === 5 && by1.length === 1 && re.length === 1 && by1[0].links.length === 3 && !by1[0].links.some((x) => /reflections/i.test(x.url)) && re[0].links.length === 1, "author-prefixed store titles: Byways and Reflections are two books, each with its own links (" + D.map((b) => b.title + "/" + b.authors).join(" | ") + ")");
+  ok(ad.length === 1 && ad[0].links.length === 1 && pl.length === 1 && pl[0].links.length === 1, "a store listing without author joins the book it sells; the next sentence is no surname; a namesake title stays apart");
+  const own = [{ title: "Byways", authors: ["Roger Deakins"] }, { title: "Reflections: On Cinematography", authors: ["Roger Deakins"] }];
+  ok(U.mixedLinks({ title: "Byways", authors: ["Roger Deakins"], links: l("https://openlibrary.org/books/OL61801132M/Reflections") }, own) && !U.mixedLinks({ title: "Byways", authors: ["Roger Deakins"], links: l("https://s.com/roger-a-deakins-byways") }, own) && !U.mixedLinks({ title: "Reflections", authors: ["Benjamin Bergery"], links: l("https://o.org/Reflections") }, own), "saved links that name another book of the author are not reused");
+}
 { // two different "Cinematography" books: Blain Brown's and the authorless store listing of Malkiewicz's (12 Dec 2026)
   const D = U.dedupe([{ title: "Cinematography: Theory and Practice", authors: ["Blain Brown"], isbn13: "9781032953366", sources: ["canon"] }, { title: "Cinematography: Third Edition", authors: [], coverUrl: "https://cdn.shopify.com/x/11239-2T.jpg", links: [{ label: "ASC Store", url: "https://store.ascmag.com/products/cinematography-third-edition" }], sources: ["asc-store"] }, { title: "Cinematography", authors: [], links: [{ label: "Duclos Lenses", url: "https://www.ducloslenses.com/products/cinematography-by-kris-malkiewicz" }], sources: ["duclos"] }]);
   const bb = D.find((b) => /Brown/.test(b.authors));

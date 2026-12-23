@@ -14,7 +14,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { fromShopify, fromProductPage, productLinks, rssItems, fromGoogle, sameBook, dedupe, mergeInto, pressFor, finalize, whitelisted, PUBLISHER_WHITELIST, isbn13, parseDate, titleKey, surname, https, slugify, damianiDetails, stripTags, isScreenplay, lowContent, reputable, filmRelevant, authorWorkRelevant, PUBLISHED, fromCrossref, trusted, printFirst, stripDiacritics, relevantBook, sameTitle, collectionTest } from "./lib/book-utils.mjs";
+import { mixedLinks, fromShopify, fromProductPage, productLinks, rssItems, fromGoogle, sameBook, dedupe, mergeInto, pressFor, finalize, whitelisted, PUBLISHER_WHITELIST, isbn13, parseDate, titleKey, surname, https, slugify, damianiDetails, stripTags, isScreenplay, lowContent, reputable, filmRelevant, authorWorkRelevant, PUBLISHED, fromCrossref, trusted, printFirst, stripDiacritics, relevantBook, sameTitle, collectionTest } from "./lib/book-utils.mjs";
 import { buildRoster, dopOfAuthor, dopsInText, textWords, byDop } from "./lib/dop-names.mjs";
 import { biblioSections, parseBiblioHtml, bookRadar, fromArchive } from "./lib/biblio.mjs";
 import { SPARQL, resolveQuery, resolveRows, worksQuery, worksRows, WORK_RELS } from "./lib/wikidata.mjs";
@@ -722,7 +722,7 @@ for (const b of raw) {
     for (const f of ["isbn13", "pageCount", "coverUrl", "description", "subtitle", "publishDate", "publisher", "edition"]) if (b[f] == null && p[f] != null) b[f] = p[f];
     if (!(b.authors || []).length && (p.authors || []).length) b.authors = p.authors;
     const linkUrls = new Set((b.links || []).map((x) => x.url));
-    for (const l of p.links || []) if (l.url && !linkUrls.has(l.url)) { b.links.push(l); linkUrls.add(l.url); }
+    if (!mixedLinks(p, personalCfg)) for (const l of p.links || []) if (l.url && !linkUrls.has(l.url)) { b.links.push(l); linkUrls.add(l.url); }
     if (!b.title && p.title) { b.title = p.title; b.needsTitle = false; }
     b.enrichedAt = p.enrichedAt; b.cached = true;
   }

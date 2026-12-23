@@ -484,7 +484,40 @@ export function workKeys(b) {
   if (b.subtitle) out.add(fullKey(t + " " + b.subtitle));
   return [...out].filter((k) => k.split(" ").length >= 3);
 }
+// Listings before they are compared (24 Dec 2026):
+// - a store puts the author before the title ("Roger A. Deakins: Byways-SIGNED", "Roger A. Deakins: Reflections On
+//   Cinematography"): two different books shared the short title "Roger A. Deakins" and became one card;
+// - Open Library may give the author as the title and the title as the subtitle;
+// - the first word of the next sentence is no surname ("By John Alton Few cinematographers …" → John Alton).
+export function normalizeListings(list) {
+  const plain = (n) => norm(n).replace(/\b[a-z]\b\.?/g, " ").replace(/^\s*sir\b/, " ").replace(/[^a-z0-9]+/g, " ").trim();
+  const known = new Map();
+  for (const b of list) for (const a of b.authors || []) { const k = plain(a); if (k.includes(" ") && !known.has(k)) known.set(k, a); }
+  return list.map((b0) => {
+    const b = { ...b0 };
+    if (!(b.authors || []).length) { const fa = authorsFromDesc(b.description); if (fa.length) b.authors = fa.map((a) => { const w = a.split(/\s+/), cut = w.slice(0, -1).join(" "); return w.length > 2 && known.has(plain(cut)) && !known.has(plain(a)) ? cut : a; }); }
+    b.title = String(b.title || "").replace(/\s*[-–—(]\s*(?:signed(?: cop(?:y|ies))?|pre-?\s?order)\)?\s*$/i, "");
+    const m = /^([^:]{5,60}):\s*(\S.*)$/.exec(b.title), who = plain(m ? m[1] : b.title), rest = m ? m[2] : b.subtitle;
+    if (rest && who.includes(" ") && known.has(who) && (!(b.authors || []).length || b.authors.some((a) => plain(a) === who))) {
+      b.title = rest; if (!m || fullKey(b.subtitle || "") === fullKey(rest) || (b.subtitle && known.has(plain(b.subtitle)))) b.subtitle = null;
+      if (!(b.authors || []).length) b.authors = [known.get(who)];
+    }
+    return b;
+  });
+}
+/** The links of a saved record include one that names another book of the same author ("…/Reflections" on Byways):
+ * the record is a mix of two books and its links are not reused. */
+export function mixedLinks(b, collection) {
+  const own = titleKey(b.title), au = new Set((b.authors || []).map(surname).filter(Boolean));
+  const others = (collection || []).filter((m) => titleKey(m.title) !== own && (m.authors || []).some((a) => au.has(surname(a)))).map((m) => titleKey(m.title));
+  return (b.links || []).some((l) => {
+    let last = ""; try { last = decodeURIComponent(new URL(l.url).pathname.split("/").filter(Boolean).pop() || ""); } catch { return false; }
+    const words = " " + norm(last.replace(/\.html?$/, "")).replace(/[^a-z0-9]+/g, " ").trim() + " ";
+    return others.some((t) => words.includes(" " + t + " ")) && !words.includes(" " + own + " ");
+  });
+}
 export function dedupe(list) {
+  list = normalizeListings(list);
   const byIsbn = new Map(), byTitle = new Map(), out = [], seen = [];
   const allIsbns = (b) => [...new Set([b.isbn13, ...(b.isbns || [])].filter(Boolean))];
   const index = (b) => { for (const x of allIsbns(b)) if (!byIsbn.has(x)) byIsbn.set(x, b); };
@@ -494,7 +527,9 @@ export function dedupe(list) {
   const vol = volKey;
   // A one-word short title ("Cinematography") is many books (Blain Brown's, Malkiewicz's): it merges only on the same full
   // title; and a listing that names another author ("… by Kris Malkiewicz") is not this author's book (12 Dec 2026)
-  const otherAuthor = (x, y) => { const t = ((x.links || []).map((l) => l.url).join(" ") + " " + (x.description || "")).toLowerCase().replace(/[-_]/g, " "); const m = [...t.matchAll(/\bby ([a-z]+(?: [a-z]+){1,2})/g)].map((r) => surname(r[1])); return m.length && (y.authors || []).length && !m.some((sn) => (y.authors || []).some((a) => surname(a) === sn)); };
+  const otherAuthor = (x, y) => { const t = (x.links || []).map((l) => l.url).join(" ").toLowerCase().replace(/[-_]/g, " ");
+    // in running text only a capitalised name counts ("By exploring the director's condition" names nobody)
+    const m = [...t.matchAll(/\bby ([a-z]+(?: [a-z]+){1,2})/g), ...String(x.description || "").matchAll(/\b[Bb]y ((?:[A-Z][\p{L}.'’-]*\s+){1,2}[A-Z][\p{L}'’-]+)/gu)].map((r) => surname(r[1])); return m.length && (y.authors || []).length && !m.some((sn) => (y.authors || []).some((a) => surname(a) === sn)); };
   const near = (e, b) => { if (vol(e.b.title) !== vol(b.title) || subConflict(e.b.title, b.title)) return false; const k = titleKey(b.title), f = fullKey(b.title), ek = titleKey(e.b.title), ef = fullKey(e.b.title);
     if (otherAuthor(b, e.b) || otherAuthor(e.b, b)) return false;
     // Exact title matches are safe when at least one listing has no author (usually a shop record).
