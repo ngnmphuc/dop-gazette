@@ -313,11 +313,18 @@ function loadAll(){
   if(/^#?(festivals|films|trending-films|festival-|awards|search|topic-|dop-)/.test(location.hash||""))ensureFest();
   else setTimeout(ensureFest,2500);
   loadLive();
-  // Archive-wide list of stories the cinematography gate keeps out of Home, Latest, all sections, Videos, Podcasts and DoP views (scripts/build-indexes.mjs)
-  getJSON("feed/topics.json").then(function(v){if(v&&v.tg){D.topics=v;if(loaded)refresh()}}).catch(function(){});
-  getJSON("feed/offfront.json").then(function(v){if(v&&v.ids&&typeof v.ids==="object"){D.off=new Set(Object.keys(v.ids));D.offFilm=new Set(Object.keys(v.film||{}));D.dupMap=v.duplicates||{};D.dup=new Set(Object.keys(D.dupMap));D.dupGroups=v.duplicateGroups||{};if(loaded)refresh()}}).catch(function(){});
-  loadFilm().then(function(){if(loaded)refresh()});
-  return settle([getJSON("feed/index.json"),getJSON("feed/latest.json"),getJSON("watchlist.json")]).then(function(r){
+  // Home depends on these three auxiliary files as well as the core feed. Resolve them together before the
+  // first populated render; otherwise Film News/off-front corrections arrive later and replace the whole lead grid.
+  var aux=settle([getJSON("feed/topics.json"),getJSON("feed/offfront.json"),loadFilm()]);
+  var core=settle([getJSON("feed/index.json"),getJSON("feed/latest.json"),getJSON("watchlist.json")]);
+  return Promise.all([core,aux]).then(function(pair){
+    var r=pair[0],a=pair[1];
+    // Apply the auxiliary data before the first Home render, avoiding a second pass that changes the lead and grid.
+    if(a[0].ok&&a[0].v&&a[0].v.tg)D.topics=a[0].v;
+    if(a[1].ok&&a[1].v&&a[1].v.ids&&typeof a[1].v.ids==="object"){
+      D.off=new Set(Object.keys(a[1].v.ids));D.offFilm=new Set(Object.keys(a[1].v.film||{}));
+      D.dupMap=a[1].v.duplicates||{};D.dup=new Set(Object.keys(D.dupMap));D.dupGroups=a[1].v.duplicateGroups||{};
+    }
     clearTimeout(timer);
     // Each file on its own: what came back damaged counts as failed, and what failed stays marked "err" (with a
     // Retry where it is shown) instead of turning into an empty list
