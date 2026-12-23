@@ -597,6 +597,14 @@ export function cinematographyPriorityTiers(festivalData, films = []) {
   return ids;
 }
 
+// Raised when a page read earlier holds more than was taken from it (2: second page layout, film stock)
+const PARSER_V = 2;
+/** Where each field was read: camera and lens may come from different pages, now or later. */
+export function fieldSources(record) {
+  const out = {};
+  for (const k of ["camera", "lens", "negative", "aspectRatio", "recordingFormat"]) if (record[k]?.length) out[k] = { name: "Cinemateca", url: record.resolvedUrl || record.url, at: record.dataAt || record.checkedAt, status: "SUCCESS" };
+  return out;
+}
 const FIELDS = ["cameraEntries", "camera", "lens", "negative", "aspectRatio"];
 const hasFields = (entry) => FIELDS.some((k) => Array.isArray(entry?.[k]) && entry[k].length);
 /** Sets data that belongs to another film aside: it leaves the film's fields but stays in the file, with the reason. */
@@ -619,7 +627,7 @@ export function recordFailedLookup(record, cached, sourceStatus, { reason = "", 
   if (!hasFields(cached)) return out;
   if (cached.url === out.url) {
     const kept = preserveCachedRecordOnFailure(out, cached, out.url);
-    if (cached.notes) kept.notes = cached.notes;
+    for (const k of ["notes", "recordingFormat", "fields", "parserV"]) if (cached[k]) kept[k] = cached[k];
     if (cached.dataAt || cached.checkedAt) kept.dataAt = cached.dataAt || cached.checkedAt;
     return kept;
   }
@@ -717,6 +725,7 @@ async function main() {
       // Refresh legacy title-only slugs so a same-title film from another year
       // cannot remain attached to this IMDb record.
       if (old.url !== cinematecaMovieUrl(f)) return true;
+      if (old.status === "found" && (old.parserV || 1) < PARSER_V) return true;
       // Revisit camera/lens records written by the first Cinemateca pass before these two fields existed.
       if (!Array.isArray(old.negative) || !Array.isArray(old.aspectRatio)) return true;
       const invalidGear = (values) => (Array.isArray(values) ? values : []).some((v) => !isUsableGearValue(v));
@@ -764,7 +773,10 @@ async function main() {
       // Never carry technical fields across a URL/film-identity change. This also
       // purges stale data previously scraped from a same-title film (e.g. 1994).
       const cached = state.items[imdb] || {};
-      const previous = cached.url === url ? cached : {};
+      const sameFilm = cached.url === url ? cached : {};
+      // Entries read under the source's own headings are the whole field: an older, mis-split reading of the same page
+      // does not stay beside them. Any other reading is merged, so a partial page never erases what was known.
+      const previous = entries.some((v) => STATED.test(v)) ? { ...sameFilm, cameraEntries: [], camera: [], lens: [] } : sameFilm;
       if (cached.quarantined) record.quarantined = cached.quarantined;
       const mergeKnown = (fresh, old, gear = false) => {
         const out = [];
@@ -786,7 +798,8 @@ async function main() {
       const hasData = record.camera.length || record.lens.length || record.negative.length || record.aspectRatio.length;
       record.status = hasData ? "found" : "no-data";
       record.sourceStatus = hasData ? "SUCCESS" : "NO_DATA";
-      if (hasData) record.dataAt = record.checkedAt;
+      record.parserV = PARSER_V;
+      if (hasData) { record.dataAt = record.checkedAt; record.fields = fieldSources(record); }
       if (hasData) found++; else empty++;
       state.items[imdb] = record;
     } catch (error) {

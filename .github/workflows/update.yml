@@ -80,7 +80,43 @@ jobs:
           JOB_STATUS: ${{ job.status }}
         run: bash scripts/alert.sh
 
+  # The pipeline regression suite (about 24 minutes) has a job and a time limit of its own: together with the deploy
+  # checks (about 21 minutes, 24 Dec 2026) it reached the 45-minute limit. The deploy still waits for it to pass.
+  pipeline:
+    if: github.event_name == 'push' && !contains(github.event.head_commit.message, '[gather]')
+    concurrency:
+      group: gazette-pipeline-test-v1
+      cancel-in-progress: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0 # the pipeline test copies main into a local repository
+      - name: Pipeline test (gather-run failure paths on a local copy; stop on failure)
+        if: ${{ !contains(github.event.head_commit.message, '[skip-pipeline-test]') }}
+        run: |
+          # This suite takes about 24 minutes because it exercises many isolated gather-run failure paths.
+          # Run it when its implementation or the data/index/backup safety contracts change, not for unrelated UI
+          # and feature commits (those still run the full data, feature, browser and accessibility gates below).
+          BASE="${{ github.event.before }}"
+          HEAD="${{ github.sha }}"
+          if [ -n "$BASE" ] && [ "$BASE" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            if git diff --quiet "$BASE" "$HEAD" -- \
+                            scripts/gather-run.sh scripts/publish.sh scripts/site-paths.sh \
+              scripts/verify-live.sh scripts/alert.sh scripts/build-indexes.mjs scripts/build-film-metadata.mjs scripts/audit-data.mjs \
+              scripts/backup-data.sh scripts/restore-data.mjs \
+              tests/test-pipeline.sh tests/test-backup.sh tests/test-data.mjs; then
+              echo "Pipeline regression suite skipped: no pipeline, index, archive or backup safety files changed."
+              exit 0
+            fi
+          fi
+          git fetch -q origin +data:refs/remotes/origin/data +gh-pages:refs/remotes/origin/gh-pages
+          bash tests/test-pipeline.sh
+
   deploy:
+    needs: pipeline
     if: github.event_name == 'push' && !contains(github.event.head_commit.message, '[gather]')
     # Serialize publishers even when a [gather] push and a normal code push use different workflow queues.
     # A newer deploy may supersede an older one; gather itself is never cancelled by this job-level group.
@@ -88,7 +124,7 @@ jobs:
       group: gazette-deploy-job-v1
       cancel-in-progress: true
     runs-on: ubuntu-latest
-    timeout-minutes: 45 # the pipeline regression suite now exercises many isolated gather-run scenarios; allow the full gate to finish without weakening or skipping tests
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
         with:
@@ -139,26 +175,6 @@ jobs:
         run: node tests/test-audit.mjs
       - name: Gatherer against a local mock server (filters, dedup, rejected counts, thumbnail breaker; stop on failure)
         run: node scripts/test-gather.mjs
-      - name: Pipeline test (gather-run failure paths on a local copy; stop on failure)
-        if: ${{ !contains(github.event.head_commit.message, '[skip-pipeline-test]') }}
-        run: |
-          # This suite takes about 24 minutes because it exercises many isolated gather-run failure paths.
-          # Run it when its implementation or the data/index/backup safety contracts change, not for unrelated UI
-          # and feature commits (those still run the full data, feature, browser and accessibility gates below).
-          BASE="${{ github.event.before }}"
-          HEAD="${{ github.sha }}"
-          if [ -n "$BASE" ] && [ "$BASE" != "0000000000000000000000000000000000000000" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            if git diff --quiet "$BASE" "$HEAD" -- \
-                            scripts/gather-run.sh scripts/publish.sh scripts/site-paths.sh \
-              scripts/build-indexes.mjs scripts/build-film-metadata.mjs scripts/audit-data.mjs \
-              scripts/backup-data.sh scripts/restore-data.mjs \
-              tests/test-pipeline.sh tests/test-backup.sh tests/test-data.mjs; then
-              echo "Pipeline regression suite skipped: no pipeline, index, archive or backup safety files changed."
-              exit 0
-            fi
-          fi
-          git fetch -q origin +data:refs/remotes/origin/data +gh-pages:refs/remotes/origin/gh-pages
-          bash tests/test-pipeline.sh
       - name: Backup and restore test (backup-data.sh, restore-data.mjs on temporary copies; stop on failure)
         run: bash tests/test-backup.sh
       - name: Build the site

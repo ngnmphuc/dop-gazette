@@ -80,6 +80,8 @@ for(const [imdb,entry] of Object.entries(cameraLensItems)){
  if(entry.url!==cinematecaMovieUrl({t:x.t,y:expectedYear||null})&&entry.url!==cinematecaMovieUrl({t:x.t,y:datedYear||null}))continue;
  for(const k of ["camera","lens","negative","aspectRatio"]){const vals=Array.isArray(entry[k])?entry[k]:[];if(!Array.isArray(x[k]))x[k]=[];for(const v of vals)if(v&&!x[k].some(z=>norm(z)===norm(v)))x[k].push(v)}
  if(Array.isArray(entry.notes)&&entry.notes.length)x.gearNotes=entry.notes;
+ if(Array.isArray(entry.recordingFormat)&&entry.recordingFormat.length)x.recordingFormat=entry.recordingFormat;
+ if(entry.fields)x.gearFields=entry.fields; // source, address and date of each field
  x.kitSource=entry.source||(entry.sources||[]).map(v=>v.name).filter(Boolean).join("; ")||"Cinemateca technical specifications";
  x.kitSources=Array.isArray(entry.sources)?entry.sources:[];
  x.kitUrls=Array.isArray(entry.urls)?entry.urls:(entry.sources||[]).map(v=>v.url).filter(Boolean);

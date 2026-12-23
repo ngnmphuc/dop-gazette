@@ -404,3 +404,7 @@ const stable = reparseCachedGearRecord({ cameraEntries: parseCameraEntries(pageO
 assert.deepEqual(reparseCachedGearRecord(stable), stable, "stored entries of the second layout reparse to the same record");
 assert.equal(pageDirector("<script>a</script><h1>X</h1><p>Directed by Ryan White Released November 14, 2025</p>"), "Ryan White", "scripts in the head do not hide the credit");
 console.log("Camera and lens: second page layout, film stock and recording format passed");
+
+import { fieldSources } from "../scripts/enrich-camera-lens.mjs";
+const prov = fieldSources({ camera: ["A"], lens: [], negative: ["35 mm"], url: "u", resolvedUrl: "r", dataAt: "2026-12-24" });
+assert.deepEqual(prov, { camera: { name: "Cinemateca", url: "r", at: "2026-12-24", status: "SUCCESS" }, negative: { name: "Cinemateca", url: "r", at: "2026-12-24", status: "SUCCESS" } }, "each field carries its own source, address and date; an empty one carries none");
