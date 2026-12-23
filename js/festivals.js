@@ -170,6 +170,7 @@ function filmFacts(f,t,year,tv){
   // Festival cards still call this with the legacy (wp, title, year, tv) arguments;
   // Trending Films passes the complete record so identity-based metadata fallback is available.
   if(typeof f==="string")f={wp:f,t:t,year:year};
+  t=t||f.t||"";year=year||f.y||f.year||f.releaseYear||""; // Trending passes the record alone: the trailer search needs its title
   var fi=filmInfoFor(f),n=[],L=[];
   n.push(fi.ir?'<span class="fx-r" title="IMDb user rating'+(fi.iv?", "+(+fi.iv).toLocaleString("en-GB")+" votes":"")+'"><b>IMDb</b> '+esc(String((+fi.ir).toFixed(1)))+"</span>":'<span class="fx-r"><b>IMDb</b> '+TBA+"</span>");
   n.push(fi.rt?'<span class="fx-r" title="Rotten Tomatoes Tomatometer (Wikidata)"><b>RT</b> '+esc(fi.rt)+"</span>":'<span class="fx-r"><b>RT</b> '+TBA+"</span>");

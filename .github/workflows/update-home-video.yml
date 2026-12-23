@@ -73,9 +73,6 @@ jobs:
 
   save:
     needs: build
-    concurrency:
-      group: gazette-data-writer
-      cancel-in-progress: false
     if: ${{ !inputs.dry_run }}
     runs-on: ubuntu-latest
     timeout-minutes: 45

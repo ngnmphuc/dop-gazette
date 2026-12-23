@@ -1,7 +1,7 @@
 # Books tab (#books): weekly book catalogue (scripts/fetch-books.mjs), kept apart from the gather workflow so a slow
 # or blocked publisher never delays the news. Saves data/books.json into the "data" branch (scripts/save-books.sh,
 # the same place the gather runs keep the archive), then starts a publish-only run of the gather workflow so the site
-# serves it at once. Shares the "gazette" queue with the gather runs (one writer of the data branch at a time).
+# serves it at once. Kept out of the gather queue (see below).
 name: Update Books
 
 on:
@@ -43,9 +43,6 @@ concurrency:
 
 jobs:
   books:
-    concurrency:
-      group: gazette-data-writer
-      cancel-in-progress: false
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:

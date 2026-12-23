@@ -18,6 +18,12 @@ for (const f of wf) {
   const s = code(f);
   if (/workflow_run:/.test(s)) check(!/conclusion\s*==\s*'?(?:failure|cancelled|timed_out)/.test(s), f + " does not start work because a run failed or was cancelled");
 }
+// 24 Dec 2026: GitHub keeps one waiting job per group, so the next gather run cancelled a books, profiles or Home Video
+// save waiting in the gather queue; and a save holding that queue waited for the gather runs queued behind it.
+for (const f of ["update-books.yml", "update-dop-profiles.yml", "update-home-video.yml"]) {
+  const s = code(".github/workflows/" + f);
+  check(!/gazette-data-writer/.test(s) && /save-books\.sh|save-data-files\.sh/.test(s) && /wait-gather\.sh|no gather/.test(s), f + " saves outside the gather queue, after waiting for running gathers, with a lease");
+}
 const keep = code(".github/workflows/keepalive.yml");
 check(/created_at >=/.test(keep) && !/conclusion/.test(keep), "the schedule keeper counts any run of a slot, whatever its result: a failed or cancelled one is not replaced");
 const alert = code("scripts/alert.sh");
