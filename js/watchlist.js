@@ -54,7 +54,7 @@ function dopStatLine(k){
 function loadDopStats(){
   if(D.dst!==undefined)return;
   D.dst=null;
-  getJSON("feed/dop-stats.json").then(function(d){if(!d||typeof d.dops!=="object")throw new Error("bad dop-stats");D.dst=d},function(){D.dst=false}).catch(function(){D.dst=false}).then(function(){if(ui.r&&ui.r.v==="home")renderHome();else if(ui.r&&(ui.r.v==="watch"||ui.r.v==="dop"))renderList(ui.r)});
+  getJSON("feed/dop-stats.json").then(function(d){if(!d||typeof d.dops!=="object")throw new Error("bad dop-stats");D.dst=d},function(){D.dst=false}).catch(function(){D.dst=false}).then(function(){if(ui.r&&ui.r.v==="home"){var host=$("hSpotBody");if(host)Array.prototype.forEach.call(host.querySelectorAll(".sp-st"),function(el){el.innerHTML=dopStatLine(el.getAttribute("data-prof")||"")})}else if(ui.r&&(ui.r.v==="watch"||ui.r.v==="dop"))renderList(ui.r)});
 }
 
 /* ---------- DoP profile panel (12 Dec 2026) ----------
