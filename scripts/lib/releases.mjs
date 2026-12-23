@@ -59,11 +59,11 @@ export function parseBluray(html) {
   return out;
 }
 
-const cleanDrrTitle = (s) =>
+export const cleanDrrTitle = (s) =>
   decodeEntities(String(s || "").replace(/<[^>]+>/g, " ").replace(/\s+/g, " "))
     .replace(/\s+\[(?:DVD|Blu-?ray|4K[^\]]*)\]\s*$/i, "")
     .replace(/\s+(?:DVD(?:\s+and\s+Blu-?ray)?|Blu-?ray|4K(?:\s+Ultra\s+HD)?|Digital(?:\s+HD)?)\s+Release\s+Date.*$/i, "")
-    .replace(/\s*\((?:19|20)\d{2}\)\s*$/, "")
+    .replace(/\s*\(\s*(?:19|20)\d{2}\s*\)\s*$/, "") // the site writes "Title ( 2026 )", spaces included
     .trim();
 
 const absDrrImg = (src) => {
@@ -167,8 +167,8 @@ export function parseDrrFilm(html, url = "") {
   const titleTagM = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(raw);
   const titleTag = titleTagM ? decodeEntities(titleTagM[1]).trim() : "";
 
-  const yrFromH1 = /\((\d{4})\)/.exec(heading);
-  const yrFromTitle = /\((\d{4})\)/.exec(titleTag);
+  const yrFromH1 = /\(\s*(\d{4})\s*\)/.exec(heading);
+  const yrFromTitle = /\(\s*(\d{4})\s*\)/.exec(titleTag);
   const yrFromText = /(?:in\s+theaters|theatrical\s+release|released\s+in)[^.]{0,60}\b((?:19|20)\d{2})\b/i.exec(plain)
     || /\b((?:19|20)\d{2})\s*\|\s*(?:G|PG|PG-13|R|NC-17|NR|Not Rated)\b/i.exec(plain);
   const yrFromUrl = /-((?:19|20)\d{2})(?:\.html|\/|$)/.exec(String(url || ""));

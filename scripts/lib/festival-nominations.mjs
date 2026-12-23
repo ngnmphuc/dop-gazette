@@ -76,6 +76,14 @@ const entryKey = (value) => clean(value).normalize("NFKC").toLowerCase().replace
  * Combine real category nominee tables with the separately parsed winners.
  * A winner-only source is not represented as a one-person nominee list.
  */
+/** Wikipedia prepares a ceremony's page before the announcement with empty bullets ("Best Picture * * * * *"). Those rows
+ * are not nominees: they are removed, and with them a category that has nothing else. */
+export function dropPlaceholderNominees(cats) {
+  if (!Array.isArray(cats)) return cats;
+  const empty = (n) => !clean(n?.t) && (/\*\s*\*/.test(String(n?.who || "")) || !clean(n?.who).replace(/[*•·\s]|\bTBA\b/gi, ""));
+  return cats.map((c) => ({ ...c, n: (c.n || []).filter((n) => !empty(n)) })).filter((c, i) => c.n.length || !(cats[i].n || []).length);
+}
+
 export function mergeFestivalAwardCategories(parsed = [], winners = [], { scope = "", scopeFor = () => scope, cineCat = () => false } = {}) {
   const out = [];
   const byCategory = new Map();

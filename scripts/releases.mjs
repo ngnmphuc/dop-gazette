@@ -20,6 +20,7 @@ import {
   parseDrrFilm,
   pickEarliestDigitalRelease,
   pickEarliestHomeRelease,
+  cleanDrrTitle,
 } from "./lib/releases.mjs";
 
 const argv = process.argv.slice(2);
@@ -35,7 +36,7 @@ const DRR = process.env.RELEASES_DRR || "https://www.dvdsreleasedates.com";
 const DAY = 86400000, STALE_H = 12, DETAIL_MAX = 120, DETAIL_AGE = 5 * DAY;
 const rd = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return d; } };
 const prev = rd(OUT, null);
-const V = 6;
+const V = 7; // 7: "Title ( 2025 )" is read as a title and its year (Dec 2026: the release date's year was used instead)
 const WTS_REV = 2;
 const drrFailedPrev = prev?.src?.dvdsreleasedates?.ok === false;
 const staleLimitMs = (drrFailedPrev ? 1 : STALE_H) * 3600000;
@@ -214,14 +215,14 @@ try {
 
   const details = listed.map((item) => {
     const c = cache.drr[item.slug] || {};
-    const t = c.t || item.title;
+    const stored = c.t || item.title, inTitle = /\(\s*((?:19|20)\d{2})\s*\)\s*$/.exec(stored);
+    const t = cleanDrrTitle(stored);
     const vodDate = c.vod || item.vodDate || "";
     const discDate = c.disc || item.discDate || "";
-    let y = c.y || 0;
+    let y = inTitle ? +inTitle[1] : c.y || 0;
     if (!y) {
       const yr = /\b((?:19|20)\d{2})\b/.exec(item.title) || /-((?:19|20)\d{2})(?:\.html|\/|$)/.exec(item.slug);
-      if (yr) y = +yr[1];
-      else if (vodDate || discDate) y = +(vodDate || discDate).slice(0, 4);
+      if (yr) y = +yr[1]; // otherwise unknown: a home release date is not the film's year
     }
     const fmt = Array.isArray(c.fmt) && c.fmt.length ? c.fmt : (discDate ? ["Blu-ray"] : []);
     return {

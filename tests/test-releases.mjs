@@ -42,6 +42,8 @@ check(drrDetail.t === 'Sample Film' && drrDetail.y === 2026 && drrDetail.vod ===
 const dvdOnly = parseDrrFilm('<h1>DVD Only Film (2026)</h1><h2>DVD release date was set for December 15, 2026.</h2><div>DVD</div>');
 check(drrDetail.disc === '2026-12-15' && !drrDetail.fmt.includes('DVD'), 'DVD is not exposed as a separate physical format');
 check(dvdOnly.disc === '2026-12-15' && dvdOnly.fmt.join() === 'Physical', 'DVD-only dates remain in the physical release calendar without a DVD format label');
+const spaced = parseDrrFilm('<h1>Pillion ( 2025 )</h1><p>available on Digital HD from Amazon Video and iTunes on March 31, 2026.</p>');
+check(spaced.t === 'Pillion' && spaced.y === 2025 && spaced.vod === '2026-03-31', 'a spaced "( 2025 )" is the film year, not part of the title and not the release-date year');
 const earliest = pickEarliestHomeRelease([
   { t: "Example Film", y: 2026, date: "2026-12-20", type: "SVOD", u: "https://whentostream.com/example/" },
   { t: "Example Film", y: 2026, date: "2026-12-12", type: "PVOD", source: "dvdsreleasedates", u: "https://www.dvdsreleasedates.com/movies/1/example" },
@@ -166,5 +168,13 @@ j = read();
 check(r.code === 0 && j.vod.length === 4 && !j.src.wts.ok && j.src.bluray.ok && j.src.dvdsreleasedates.ok, "When To Stream down: the previous digital list is kept and the mocked DRR / disc sources remain available");
 fs.rmSync(W, { recursive: true, force: true });
 server.close();
+// Tab structure (23 Dec 2026): discs under one Blu-ray tab, digital under VOD
+{
+  const tabs = /var T=\[(.*?)\];/.exec(fs.readFileSync(path.join(ROOT, "js/releases.js"), "utf8"))[1];
+  check(/\["vod","VOD"\]/.test(tabs) && /\["disc","Blu-ray"\]/.test(tabs) && !/DVD|First Home/i.test(tabs), "tabs: VOD and Blu-ray, no DVD tab, no First Home Release");
+  const vodFirst = (a, b) => pickEarliestDigitalRelease([{ t: "X", y: 2026, date: a, type: "SVOD" }, { t: "X", y: 2026, date: b, type: "PVOD" }])[0];
+  check(vodFirst("2026-12-20", "2026-12-12").type === "PVOD" && vodFirst("2026-12-10", "2026-12-12").type === "SVOD", "VOD is the earliest digital date; PVOD has no preference");
+  check((j.vod || []).every((x) => !(x.fmt || []).length && !/DVD|Blu-?ray|4K|DISC/i.test(x.type || "")), "no physical format under VOD");
+}
 console.log(fails.length ? `Releases test: ${fails.length} failures` : "Releases test: all passed");
 process.exit(fails.length ? 1 : 0);
