@@ -114,6 +114,10 @@ server.listen(0, async () => {
         ] }],
         filmInfo: { "Smoke Metadata Film (2026 film)": { page: "Smoke Metadata Film (2026 film)", qid: "Q123456", im: "tt1234567", ir: 8.1, iv: 9876, rt: "95%", bud: "$20 million", gro: "$45 million", ar: "2.39:1", rel: "2026-01-02", rels: [{ d: "2026-01-02", c: "Sundance" }], th: "2026-02-01", pvod: "2026-03-01", svod: "2026-04-01", on: "MUBI", kit: ["ARRI Alexa 35", "Cooke S4"], yt: "abc123" }, "Smoke Title Lookup Film": { im: "tt9876543", ir: 8.4, rt: "97%", bud: "$30 million", gro: "$80 million" }, "Smoke Wrong Year Film (1994 film)": { page: "Smoke Wrong Year Film (1994 film)", title: "Smoke Wrong Year Film", im: "tt1994000", ir: 2.1, rt: "10%" }, "Smoke Ambiguous Film (2026 film)": { page: "Smoke Ambiguous Film (2026 film)", title: "Smoke Ambiguous Film", im: "tt2026000", ir: 8.2, rt: "90%" }, "Smoke Ambiguous Film (2025 film)": { page: "Smoke Ambiguous Film (2025 film)", title: "Smoke Ambiguous Film", im: "tt2025000", ir: 7.1, rt: "70%" } }
       };
+      overrides.set("/data/film-metadata.json", JSON.stringify({ v: 2, films: [
+        { t: "Smoke Ambiguous Film", y: 2026, im: "tt2026000", ir: "8.2", rt: "90%" },
+        { t: "Smoke Ambiguous Film", y: 2026, im: "tt2026001", ir: "7.1", rt: "70%" }
+      ] }));
       overrides.set("/data/festivals.json", JSON.stringify(fixture));
       await go("home", 200); await p.reload(); await p.waitForTimeout(1000);
       await go("festival-smoke-metadata-2026", 900);
@@ -130,7 +134,7 @@ server.listen(0, async () => {
       check(/8\.4/.test(meta.titleLookup) && /97%/.test(meta.titleLookup) && /\$30 million/.test(meta.titleLookup), "Festival nominee resolves unique title-only filmInfo metadata without a Wikipedia key");
       check(/TBA/.test(meta.wrongYear) && !/2\.1/.test(meta.wrongYear) && !/10%/.test(meta.wrongYear), "Festival nominee rejects title-only metadata from a different film year");
       check(/TBA/.test(meta.ambiguous) && !/8\.2/.test(meta.ambiguous) && !/7\.1/.test(meta.ambiguous), "Festival nominee rejects ambiguous title-only filmInfo matches");
-      overrides.delete("/data/festivals.json"); await go("home", 200); await p.reload(); await p.waitForTimeout(800);
+      overrides.delete("/data/festivals.json"); overrides.delete("/data/film-metadata.json"); await go("home", 200); await p.reload(); await p.waitForTimeout(800);
     }
     {
       const fest = JSON.parse(fs.readFileSync(path.join(ROOT, "data/festivals.json"), "utf8"));
@@ -315,7 +319,7 @@ server.listen(0, async () => {
         await p.click("#dpAll"); await p.waitForTimeout(200);
         check(await p.evaluate(() => document.querySelectorAll("#dpPanel li").length === 25), "Show all 25 films");
         await p.focus("#dpt-f"); await p.keyboard.press("ArrowRight"); await p.waitForTimeout(200);
-        check(await p.evaluate(() => document.activeElement.id === "dpt-w" && /Academy Awards – Best Cinematography · Smoke Film 3/.test(document.getElementById("dpPanel").textContent) && /2023/.test(document.getElementById("dpPanel").textContent)), "Awards won tab (arrow key): award, film and year");
+        check(await p.evaluate(() => { const t = document.getElementById("dpPanel").textContent; return document.activeElement.id === "dpt-w" && /Smoke Film 3/.test(t) && /Academy Awards – Best Cinematography/.test(t) && /2023/.test(t); }), "Awards won tab (arrow key): grouped film, award and year");
         await p.keyboard.press("ArrowRight"); await p.waitForTimeout(200);
         check(await p.evaluate(() => document.querySelectorAll("#dpPanel li").length === 2 && /ASC Awards – Feature Film/.test(document.getElementById("dpPanel").textContent)), "Nominations tab");
         await p.keyboard.press("Escape"); await p.waitForTimeout(300);
