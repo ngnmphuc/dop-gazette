@@ -41,7 +41,7 @@ function cinematecaCameraSection(html) {
   return after.slice(0, end ? end.index : Math.min(after.length, 30000)).replace(/^[:\s-]+/, "").trim();
 }
 
-function cinematecaTechnicalText(html) {
+export function cinematecaTechnicalText(html) {
   const headings = [...html.matchAll(/<h[1-6]\b[^>]*>\s*Technical\s*<\/h[1-6]>/gi)];
   const technical = headings.length ? headings[headings.length - 1] : /\bTechnical\b/i.exec(html);
   if (!technical) return "";

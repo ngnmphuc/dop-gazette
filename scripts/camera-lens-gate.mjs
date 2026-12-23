@@ -6,7 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { resolveCinematecaFilmPage, parseCameraEntries, splitCameraLens, parseCinematecaTechnicalFields, reparseCachedGearRecord, isCameraBodyGear, isUsableGearValue, pageDirector } from "./enrich-camera-lens.mjs";
+import { resolveCinematecaFilmPage, parseCameraEntries, splitCameraLens, parseCinematecaTechnicalFields, reparseCachedGearRecord, isCameraBodyGear, isUsableGearValue, pageDirector, cinematecaTechnicalText } from "./enrich-camera-lens.mjs";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; };
 const RUNS = Number(arg("--runs", 3)), OUT = arg("--out", "");
@@ -20,7 +20,7 @@ async function probe(f) {
     const p = await resolveCinematecaFilmPage(f);
     r.http = p.response.status; r.url = p.url; r.status = p.sourceStatus;
     if (p.sourceStatus === "SUCCESS") {
-      r.raw = parseCameraEntries(p.html); r.director = pageDirector(p.html);
+      r.raw = parseCameraEntries(p.html); r.director = pageDirector(p.html); r.technical = cinematecaTechnicalText(p.html).slice(0, 1500); r.h1 = (/<h1\b[^>]*>([\s\S]*?)<\/h1>/i.exec(p.html) || [])[1]?.replace(/<[^>]+>/g, "|");
       const usable = r.raw.filter(isUsableGearValue), split = splitCameraLens(usable), g = reparseCachedGearRecord({ cameraEntries: usable, ...split });
       Object.assign(r, { camera: g.camera, lens: g.lens, notes: g.notes || [] }, parseCinematecaTechnicalFields(p.html));
       if (!/\bTechnical\b/i.test(p.html)) r.status = "PARSE_ERROR";
@@ -74,6 +74,7 @@ const md = [`### Camera & Lens gate: ${failures.length ? "NOT MET" : "met"}`, ""
   "| Film | Status by run | Camera | Lens | Negative | Aspect ratio | Agrees (camera, lens) |", "|---|---|---|---|---|---|---|",
   ...rows.map(({ f, rs, j }) => `| ${f.t} (${f.y}) | ${rs.map((r) => r.status).join(" / ")} | ${rs[0].camera.join("; ")} | ${rs[0].lens.join("; ")} | ${rs[0].negative.join("; ")} | ${rs[0].aspectRatio.join("; ")} | ${j.camera ? j.camera.join("/") : "–"}, ${j.lens ? j.lens.join("/") : "–"} |`), "", ...failures.map((x) => "- " + x)].join("\n");
 console.log(md);
+if (process.argv.includes("--source-text")) for (const r of all[0]) console.log("SOURCE " + JSON.stringify([r.t, r.http, r.error || "", r.url, r.h1, r.director, r.raw, r.technical]));
 if (process.env.GITHUB_STEP_SUMMARY) fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, md + "\n");
 if (OUT) fs.writeFileSync(OUT, JSON.stringify({ at: new Date().toISOString(), result, failures, runs: all }, null, 1));
 process.exit(failures.length ? 1 : 0);
