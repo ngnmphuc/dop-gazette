@@ -156,6 +156,14 @@ rc=$(run O4 GATHER_CMD="$G_NEW")
 rm -f "$W/remote.git/hooks/pre-receive"
 [ "$rc" = 0 ] && grep -q "try 1 of 3" "$W/O4.log" && [ "$(stage_of 'save data branch')" = ok ] && [ "$(ref data)" != "$D3" ] && ok "a refused push is retried and the data is saved" || bad "push retry (exit $rc, save $(stage_of 'save data branch'))"
 
+# P. a push that GitHub Pages does not serve is not a publication (the live check runs after the push)
+stale_pages 4444
+rc=$(run P1 VERIFY_CMD="echo 'still serves 4444'; exit 1")
+[ "$rc" != 0 ] && [ "$(stage_of publish)" = failed ] && grep -q "live site is stale: still serves 4444" "$W/P1.log" && ok "publish fails when the live site stays stale" || bad "stale live site (exit $rc, publish $(stage_of publish))"
+stale_pages 5555
+rc=$(run P2 VERIFY_CMD="echo 'live after check 1'")
+[ "$rc" = 0 ] && [ "$(stage_of publish)" = ok ] && grep -q "live after check 1" "$W/summary.md" && ok "publish succeeds once the live site serves the build" || bad "live check (exit $rc, publish $(stage_of publish))"
+
 # N. main moved on to newer code after this run checked out: the run saves its data but does not publish its older
 # code over the site (the deploy of the new commit, or the next run, publishes)
 git clone -q -b main "$W/remote.git" "$W/newer" && echo "<!-- newer -->" >> "$W/newer/index.html" && git -C "$W/newer" -c user.name=t -c user.email=t@t commit -qam newer && git -C "$W/newer" push -q origin main

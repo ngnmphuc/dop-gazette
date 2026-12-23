@@ -303,6 +303,17 @@ else
   fi
   bash scripts/publish.sh || fail "publish" "push to gh-pages failed"
   why="data ${HASH:0:8}"; [ "${LIVE%% *}" = "${HASH%% *}" ] && why="code ${HASH##*code:} (data unchanged)"
-  stage "publish" ok "${LIVE:+replaced ${LIVE:0:8}, }$why"
+  # The push succeeded; whether readers get it is a separate question, asked of the live site itself. The next run sees
+  # gh-pages up to date and does not push again, so a site left behind has to be reported by this one.
+  if [ -n "${VERIFY_CMD:-}" ] || [ -z "${PUBLISH_REMOTE:-}" ]; then
+    set +e
+    V=$(bash -c "${VERIFY_CMD:-bash scripts/verify-live.sh '$HASH'}" 2>&1); V_RC=$?
+    set -e
+    V=$(tail -1 <<< "$V")
+    [ "$V_RC" -eq 0 ] || fail "publish" "pushed to gh-pages ($why), but the live site is stale: ${V:0:200}"
+    stage "publish" ok "${LIVE:+replaced ${LIVE:0:8}, }$why; $V"
+  else
+    stage "publish" ok "${LIVE:+replaced ${LIVE:0:8}, }$why"
+  fi
 fi
 summary

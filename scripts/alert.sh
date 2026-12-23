@@ -24,10 +24,12 @@ if [ "${JOB_STATUS:-}" = "success" ]; then
   fi
   exit 0
 fi
+# "cancelled" is somebody's decision (or a newer deploy), not a fault: no alert, and nothing is started again
 [ "${JOB_STATUS:-}" = "failure" ] || exit 0
 # The run before this one (completed, same workflow)
 prev=$(gh api "repos/$REPO/actions/workflows/$WF/runs?status=completed&per_page=5" -q "[.workflow_runs[] | select(.id != ${GITHUB_RUN_ID:-0})][0].conclusion // empty" 2>/dev/null)
-if [ "$prev" != "failure" ]; then echo "First failure in a row: no alert yet."; exit 0; fi
+# A run that hit its time limit ended without a result: it counts as a failure, a cancelled or skipped one does not
+if [ "$prev" != "failure" ] && [ "$prev" != "timed_out" ]; then echo "First failure in a row: no alert yet."; exit 0; fi
 body="Two or more runs in a row failed. Latest: $RUN_URL ($(date -u +'%Y-%m-%d %H:%M') UTC, ${GITHUB_EVENT_NAME:-?}, job ${GITHUB_JOB:-?}). The job summary shows which stage failed. This issue closes itself when a run succeeds."
 if [ -n "$open" ]; then
   gh api -X POST "repos/$REPO/issues/$open/comments" -f body="$body" >/dev/null && echo "Commented on alert issue #$open."
