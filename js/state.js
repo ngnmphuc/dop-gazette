@@ -273,7 +273,7 @@ function filmMetadataFor(f){
   return match||(t&&y&&ix.titleYear[t+"|"+y])||null;
 }
 function loadFilmMeta(){if(D.filmMeta)return Promise.resolve(D.filmMeta);return getJSON("film-metadata.json").then(function(v){if(!v||!Array.isArray(v.films))throw new Error("bad");D.filmMeta=v;if(loaded&&ui.r.v!=="home")refresh();return v}).catch(function(){return null})}
-function loadFest(){loadFilmMeta();getJSON("event-times.json").then(function(v){D.times=v&&v.items||{};if(D.fest)refresh()}).catch(function(){D.times={}});return getJSON("festivals.json").then(function(v){if(!v||!Array.isArray(v.festivals))throw new Error("bad");D.fest=v;LS.fest="ok"}).catch(function(){if(!D.fest)D.fest=false;LS.fest="err"})}
+function loadFest(){loadFilmMeta();getJSON("event-times.json").then(function(v){D.times=v&&v.items||{};if(D.fest&&ui.r&&ui.r.v!=="home")refresh()}).catch(function(){D.times={}});return getJSON("festivals.json").then(function(v){if(!v||!Array.isArray(v.festivals))throw new Error("bad");D.fest=v;LS.fest="ok"}).catch(function(){if(!D.fest)D.fest=false;LS.fest="err"})}
 // festivals.json (about 1.3 MB) loads only when a page needs it (Festivals, Trending Films, a festival, Search,
 // a DoP page); otherwise a few seconds after the first stories are on screen (Home's festivals strip)
 var festReq=null;
