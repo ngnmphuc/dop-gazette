@@ -121,6 +121,8 @@ jobs:
         run: node tests/test-award-watch.mjs
       - name: Verified festival and award nomination announcements
         run: node tests/test-festival-nominations.mjs && node tests/test-festival-metadata.mjs
+      - name: Automation policy (no automatic reruns, live check after publishing)
+        run: node tests/test-workflow-policy.mjs
       - name: Release calendar test
         run: node tests/test-releases.mjs
       - name: Home video test
