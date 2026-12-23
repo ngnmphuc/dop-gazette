@@ -146,3 +146,15 @@ assert.equal(candidates[0].news.length, 7, "candidate retains all source stories
 assert.equal(core.quotedFilmCandidates(records.slice(0, 2), norm, 3).length, 0,
   "one or two outlets are insufficient to create a new trending-film candidate");
 console.log("Trending film core: identity normalization and press-led discovery passed");
+
+// 23 Dec 2026: two nominees of one film in one category are two nominations; the film's own list repeats none of them
+const actors = core.aggregateAwardTotals([
+  { id: "oscar-2027", nomKeys: ["best supporting actor|a", "best supporting actor|b", "best picture", "best picture|producers"] },
+  { id: "bafta-2027", nomKeys: ["best picture"] },
+]);
+assert.equal(actors.nominations, 4, "nominees stay separate, the same nomination from two lists counts once, events add up");
+assert.deepEqual(core.nominationKeys(["best film|", "best film"]), ["best film"], "an entry without a nominee is the category itself");
+const page = fs.readFileSync(path.join(ROOT, "js/festivals.js"), "utf8");
+assert.doesNotMatch(page, /TF\.list=[^;]*\.slice\(/, "Trending Films has no size limit");
+assert.match(page, /c\.stage==="shortlist"\?\[\]/, "a shortlist is not counted as nominations");
+console.log("Trending film core: separate nominees, no size limit, shortlists passed");

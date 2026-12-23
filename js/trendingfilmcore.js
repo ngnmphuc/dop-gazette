@@ -5,9 +5,15 @@ function filmIdentityKey(f, normalize) {
   var wp = String(f && (f.page || f.wp) || "").replace(/_/g, " ").replace(/\s+/g, " ").trim();
   return wp ? "wp:" + normalize(wp) : "t:" + normalize(f && f.t || "");
 }
+// Page titles in one spelling, remembered per normalizer: the merge compares each of them with every other film
+var PAGE_KEYS = new WeakMap();
 function findSameFilm(films, candidate, normalize) {
+  var seen = PAGE_KEYS.get(normalize);
+  if (!seen) PAGE_KEYS.set(normalize, seen = new Map());
   var pageKey = function (value) {
-    return normalize(String(value || "").replace(/_/g, " ").replace(/\s+/g, " ").trim());
+    var raw = String(value || ""), key = seen.get(raw);
+    if (key === undefined) seen.set(raw, key = normalize(raw.replace(/_/g, " ").replace(/\s+/g, " ").trim()));
+    return key;
   };
   var targetQid = String(candidate && candidate.qid || "").trim();
   var targetPage = pageKey(candidate && (candidate.page || candidate.wp));
@@ -63,23 +69,38 @@ function mergeFilmRecords(films, normalize) {
       (event.nomKeys || []).forEach(function (key) { if (found.nomKeys.indexOf(key) < 0) found.nomKeys.push(key); });
       found.winKeys = found.winKeys || [];
       (event.winKeys || []).forEach(function (key) { if (found.winKeys.indexOf(key) < 0) found.winKeys.push(key); });
-      found.nom = found.nomKeys.length || Math.max(found.nom || 0, event.nom || 0);
+      found.nom = nominationKeys(found.nomKeys).length || Math.max(found.nom || 0, event.nom || 0);
     });
   });
   return out;
 }
 
+/* Nomination keys are "category" (a film's own list, which names no person) or "category|nominee" (the category's
+   list). Two actors of one film in one category are two nominations; the bare key only counts when the category has
+   no named entry, so the same nomination read from both lists counts once. */
+function nominationKeys(keys) {
+  var named = {}, out = [];
+  (keys || []).forEach(function (key) { var i = String(key).indexOf("|"); if (i > -1 && String(key).slice(i + 1)) named[String(key).slice(0, i)] = 1; });
+  (keys || []).forEach(function (key) {
+    var k = String(key), i = k.indexOf("|"), bare = i < 0 ? k : k.slice(i + 1) ? "" : k.slice(0, i);
+    if (bare && named[bare]) return;
+    if (bare) k = bare;
+    if (k && out.indexOf(k) < 0) out.push(k);
+  });
+  return out;
+}
 function aggregateAwardTotals(events) {
-  var nominations = new Set(), wins = new Set();
+  var nominations = new Set(), wins = new Set(), byEvent = {};
   (events || []).forEach(function (event) {
     var edition = event && event.e || null;
     var eventId = String(event && (event.id || (edition && (edition.id + "|" + (edition.year || "")))) || "");
-    (event && event.nomKeys || []).forEach(function (category) {
-      nominations.add(eventId + "|" + String(category));
-    });
+    byEvent[eventId] = (byEvent[eventId] || []).concat(event && event.nomKeys || []);
     (event && event.winKeys || []).forEach(function (category) {
       wins.add(eventId + "|" + String(category));
     });
+  });
+  Object.keys(byEvent).forEach(function (eventId) {
+    nominationKeys(byEvent[eventId]).forEach(function (key) { nominations.add(eventId + "|" + key); });
   });
   return { nominations: nominations.size, wins: wins.size };
 }
@@ -177,4 +198,4 @@ function quotedFilmCandidates(records, normalize, minOutlets) {
     return x;
   }).filter(function (x) { return x.outlets.length >= threshold; });
 }
-export { filmIdentityKey, quotedFilmCandidates, findSameFilm, mergeFilmRecords, aggregateAwardTotals, parseMoney, assessBoxOffice, isFilmArticle, pressCandidateEligible, pressTrendEligible };
+export { filmIdentityKey, quotedFilmCandidates, findSameFilm, mergeFilmRecords, nominationKeys, aggregateAwardTotals, parseMoney, assessBoxOffice, isFilmArticle, pressCandidateEligible, pressTrendEligible };
