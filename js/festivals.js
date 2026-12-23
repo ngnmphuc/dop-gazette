@@ -131,7 +131,10 @@ function filmInfoIndex(all){
     var y=Number(x.year||0)||Number((/\b(?:19|20)\d{2}\b/.exec(pageText)||[])[0])||0;
     if(q&&!ix.qid[q])ix.qid[q]=x;
     if(p&&!ix.page[p])ix.page[p]=x;
-    [k,x.title].filter(Boolean).forEach(function(t){var z=norm(t);if(!z)return;if(!ix.title[z]){ix.title[z]=x;ix.titleYear[z]=y}else if(ix.title[z]!==x){ix.title[z]=false;ix.titleYear[z]=0}});
+    [k,x.title,x.t].concat(Array.isArray(x.titles)?x.titles:[]).filter(Boolean).forEach(function(t){var z=norm(t);if(!z)return;
+      if(!ix.title[z])ix.title[z]=x;else if(ix.title[z]!==x)ix.title[z]=false;
+      if(y){var ty=z+"|"+y;if(!Object.prototype.hasOwnProperty.call(ix.titleYear,ty))ix.titleYear[ty]=x;else if(ix.titleYear[ty]!==x)ix.titleYear[ty]=false;}
+    });
   });
   FILM_INFO_INDEX=ix;return ix;
 }
@@ -143,9 +146,11 @@ function filmInfoFor(f){
   var sourceIm=String(f&&(f.im||f.imdb)||""),sourceQ=String(f&&f.qid||"");
   var exactMismatch=(sourceIm&&candidate.im&&sourceIm!==candidate.im)||(sourceQ&&candidate.qid&&sourceQ!==candidate.qid)||(filmYear&&pageYear&&Math.abs(filmYear-pageYear)>1);
   var exact=exactMismatch?{}:candidate,shared=filmMetadataFor(f)||{},qid=sourceQ||exact.qid||"",page=norm(String(f&&f.page||exact.page||wp||"").replace(/_/g," ")),title=norm(f&&f.t||"");
-  var titleMatch=title&&ix.title[title]!==false?ix.title[title]||null:null;
-  var titleYear=titleMatch?Number(ix.titleYear[title]||yearOfInfo(titleMatch,title))||0:0;
-  if(titleMatch&&((sourceIm&&titleMatch.im&&sourceIm!==titleMatch.im)||(sourceQ&&titleMatch.qid&&sourceQ!==titleMatch.qid)||(filmYear&&titleYear&&Math.abs(filmYear-titleYear)>1)))titleMatch=null;
+  var titleMatch=null;
+  if(title&&filmYear){var ty=title+"|"+filmYear;titleMatch=ix.titleYear[ty]!==false?ix.titleYear[ty]||null:null;}
+  else if(title&&ix.title[title]!==false)titleMatch=ix.title[title]||null;
+  var matchedYear=titleMatch?yearOfInfo(titleMatch,title):0;
+  if(titleMatch&&((sourceIm&&titleMatch.im&&sourceIm!==titleMatch.im)||(sourceQ&&titleMatch.qid&&sourceQ!==titleMatch.qid)||(filmYear&&matchedYear&&Math.abs(filmYear-matchedYear)>1)))titleMatch=null;
   var fallback=(qid&&ix.qid[qid])||(page&&ix.page[page])||titleMatch||null;
   if(fallback){
     var fallbackYear=yearOfInfo(fallback);

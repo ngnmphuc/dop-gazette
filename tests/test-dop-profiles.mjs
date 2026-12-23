@@ -12,11 +12,24 @@ import zlib from "node:zlib";
 import { execFileSync, spawnSync, spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import * as P from "../scripts/lib/dop-profile.mjs";
+import { createFilmIdentityIndex, canonicalizeFilmRow, resolveFilmIdentity } from "../scripts/lib/film-identity.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 let n = 0;
 const ok = (c, m) => { assert.ok(c, m); n++; };
 ok(P.NATIVE_WIKIS.includes("zh") && P.NATIVE_WIKIS.includes("ja") && P.NATIVE_WIKIS.includes("ko") && P.NATIVE_WIKIS.includes("pt") && P.NATIVE_WIKIS.includes("ru") && P.NATIVE_WIKIS.includes("th") && P.NATIVE_WIKIS.length >= 20, "native-language award sources cover major Asian, European and other Wikipedia editions");
+{
+  const index = createFilmIdentityIndex([
+    { t: "Film A", y: 2026, im: "tt1000001", qid: "Q1001", tmdbId: 1001, page: "Film A (2026 film)", titles: ["Film A — original title"] },
+    { t: "Film A", y: 1994, im: "tt1000002", qid: "Q1002", page: "Film A (1994 film)" },
+  ]);
+  const crossFestival = canonicalizeFilmRow({ t: "Film A", y: 2026, src: "p" }, index);
+  ok(crossFestival.t === "Film A" && crossFestival.tt === "tt1000001" && crossFestival.qid === "Q1001", "a festival / Wikipedia filmography row with no external ID inherits the unique canonical film identity");
+  ok(resolveFilmIdentity({ t: "Film A — original title", y: 2026 }, index)?.im === "tt1000001", "known alternate titles resolve to the same canonical film");
+  ok(resolveFilmIdentity({ t: "Film A", y: 1994 }, index)?.im === "tt1000002", "the exact release year disambiguates same-title films");
+  ok(resolveFilmIdentity({ t: "Film A" }, index) === null, "a title-only match is rejected when multiple same-title films exist");
+  ok(resolveFilmIdentity({ t: "Film A", y: 2026, tt: "tt9999999" }, index) === null, "a conflicting external identity is never merged by title and year");
+}
 
 // ---------- helpers ----------
 ok(P.awardFromLabel("Academy Award for Best Cinematography") === "Academy Awards – Best Cinematography", "Wikidata label → Academy Awards");

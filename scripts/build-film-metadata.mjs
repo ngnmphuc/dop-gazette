@@ -12,18 +12,24 @@ const cameraLens=read("data/camera-lens.json",{items:{}});
 const records=[],byImdb=new Map(),byQid=new Map(),byPage=new Map(),byTmdb=new Map(),byTitleYear=new Map();
 const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
 const put=(map,key,value)=>{if(key&&!map.has(key))map.set(key,value)};
+const putUnique=(map,key,value)=>{if(!key)return;if(!map.has(key))map.set(key,value);else if(map.get(key)!==value)map.set(key,false)};
+const identityConflict=(a,b)=>["im","qid","tmdbId"].some(k=>a?.[k]&&b?.[k]&&String(a[k])!==String(b[k]));
 function add(raw={}){
  const r={...raw},title=String(r.t||r.title||r.film||"").trim(),year=normalizedFilmIdentity({t:title,y:r.y||r.year||r.filmYear}).year||0;
  const imdb=String(r.im||r.imdb||"").trim(),qid=String(r.qid||"").trim(),tmdbId=String(r.tmdbId||r.tmdb_id||"").trim(),page=String(r.page||r.wp||"").replace(/_/g," ").trim();
  const titleYear=norm(title)+"|"+year;
  // Merge only on stable identities. Title + year is a discovery hint, not proof that two records are the same film.
  let x=(imdb&&byImdb.get(imdb))||(qid&&byQid.get(qid))||(tmdbId&&byTmdb.get(tmdbId))||(page&&byPage.get(norm(page)))||null;
- if(!x){x={t:title,y:year||null,dir:[],dop:[],g:[],kit:[],kitW:[],rels:[]};records.push(x)}
- const arrays=["dir","dop","g","kit","kitW","rels","camera","lens","negative","aspectRatio"];
+ // A verified external ID always wins. When one side is missing an ID, an exact title + actual release-year
+ // match may join it to the sole existing record. Two different IMDb/QID/TMDB IDs are never merged.
+ if(!x&&title&&year){const candidate=byTitleYear.get(titleYear);if(candidate&&candidate!==false&&!identityConflict(candidate,{im:imdb,qid,tmdbId}))x=candidate}
+ if(!x){x={t:title,y:year||null,dir:[],dop:[],g:[],kit:[],kitW:[],rels:[],titles:[]};records.push(x)}
+ const arrays=["dir","dop","g","kit","kitW","rels","camera","lens","negative","aspectRatio","titles"];
  for(const k of arrays){const vals=Array.isArray(r[k])?r[k]:[];if(!Array.isArray(x[k]))x[k]=[];for(const v of vals){const id=typeof v==="object"?JSON.stringify(v):norm(v);if(v&&!x[k].some(z=>(typeof z==="object"?JSON.stringify(z):norm(z))===id))x[k].push(v)}}
+ for(const v of [title,r.title,r.originalTitle,r.original_title,r.ot,page,...(Array.isArray(r.titles)?r.titles:[]),...(Array.isArray(r.aliases)?r.aliases:[])]){const a=String(v||"").trim();if(a&&!x.titles.some(z=>norm(z)===norm(a)))x.titles.push(a)}
  for(const[k,v]of Object.entries(r)){if(arrays.includes(k)||v==null||v===""||(Array.isArray(v)&&!v.length))continue;if(x[k]==null||x[k]===""||(Array.isArray(x[k])&&!x[k].length))x[k]=v}
  if(title&&!x.t)x.t=title;if(year&&!x.y)x.y=year;if(imdb)x.im=imdb;if(qid)x.qid=qid;if(page)x.page=page;
- put(byImdb,imdb,x);put(byQid,qid,x);put(byTmdb,tmdbId,x);put(byPage,norm(page),x);if(title&&year){if(!byTitleYear.has(titleYear))byTitleYear.set(titleYear,x);else if(byTitleYear.get(titleYear)!==x)byTitleYear.set(titleYear,false)}
+ put(byImdb,imdb,x);put(byQid,qid,x);put(byTmdb,tmdbId,x);put(byPage,norm(page),x);if(title&&year)putUnique(byTitleYear,titleYear,x)
  return x;
 }
 for(const[k,v]of Object.entries(fest.filmInfo||{}))add({...v,t:v.title||k,wp:v.page||k});
@@ -76,7 +82,8 @@ for(const film of records){
   });
  }
 }
-const out={v:1,updatedAt:new Date().toISOString(),sources:{festivals:fest.updatedAt||null,releases:releases.updatedAt||null,homeVideo:home.updatedAt||null},total:records.length,films:records};
+for(const film of records){film.titles=Array.isArray(film.titles)?film.titles:[];film.fid=film.im?"imdb:"+film.im:film.tmdbId?"tmdb:"+film.tmdbId:film.qid?"wikidata:"+film.qid:film.page?"page:"+norm(film.page):"title-year:"+norm(film.t)+"|"+(film.y||"")}
+const out={v:2,updatedAt:new Date().toISOString(),sources:{festivals:fest.updatedAt||null,releases:releases.updatedAt||null,homeVideo:home.updatedAt||null},total:records.length,films:records};
 // Keep the index timestamp stable when its actual content and source versions are unchanged.
 // Otherwise every gather would create a needless data commit and force an unnecessary site publish.
 const previous=read("data/film-metadata.json",null);

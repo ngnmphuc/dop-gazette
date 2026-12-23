@@ -30,6 +30,7 @@ import readline from "node:readline";
 import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { resolveQuery, resolveRows, SPARQL } from "./lib/wikidata.mjs";
+import { createFilmIdentityIndex, canonicalizeFilmRow, resolveFilmIdentity } from "./lib/film-identity.mjs";
 // Version of the awards reading (12 Dec 2026: 2 = three Wikipedia formats, list sub-pages, native wikis, reverse
 // Wikidata statements); a profile read by an older version does not keep its earlier awards on a smaller result
 const AWARDS_V = 2;
@@ -83,6 +84,25 @@ const wl = readJSON(process.env.DOPP_WATCHLIST || path.join(ROOT, "data", "watch
 const roster = (wl.names || []).filter((x) => x && x.name).map((x) => ({ id: x.id || slug(x.name), name: x.name }));
 const prev = readJSON(OUT, null);
 const prevProfiles = (prev && prev.profiles) || {};
+const filmMetadata = readJSON(path.join(DIR, "film-metadata.json"), { films: [] });
+const filmIdentity = createFilmIdentityIndex(filmMetadata.films || []);
+const canonicalFilmRows = (list) => (list || []).map((row) => canonicalizeFilmRow(row, filmIdentity));
+const canonicalAwardRows = (list) => (list || []).map((row) => {
+  if (!row || !row.f) return row;
+  const match = resolveFilmIdentity({ t: row.f }, filmIdentity, { ignoreYear: true });
+  return match ? { ...row, f: match.t || row.f } : row;
+});
+function normalizeExistingProfile(profile) {
+  if (!profile) return profile;
+  const films = mergeFilms(canonicalFilmRows((profile.f || []).map(([t, y]) => ({ t, y, src: "p" })))).films;
+  const T = (L, won, hon) => (L || []).map(([a, f, y]) => ({ a, f, y, won, hon, src: "p" }));
+  const awards = mergeAwards(canonicalAwardRows([
+    ...T(profile.w, true, false), ...T(profile.m, false, false), ...T(profile.h, true, true),
+  ]));
+  const out = { ...profile, f: films, w: awards.w, m: awards.m };
+  if (awards.h.length) out.h = awards.h; else delete out.h;
+  return dropStrayWorks(out);
+}
 const state = readJSON(STATE, { v: 1, dops: {} });
 state.dops = state.dops || {};
 const S = (d) => (state.dops[d.id] = state.dops[d.id] || { name: d.name, imdbId: null, wikidataId: null, tmdbId: null, wpTitle: null, lastCheckedAt: null, status: null });
@@ -239,18 +259,18 @@ const today = new Date(NOW).toISOString().slice(0, 10);
 const profiles = {};
 let shrunk = 0;
 for (const d of roster) {
-  const s = S(d), old = prevProfiles[d.id];
+  const s = S(d), old = normalizeExistingProfile(prevProfiles[d.id]);
   if (!inBatch.has(d.id)) {
     // Outside the batch: the previous profile, with any new IMDb credit added (never removed)
     if (imdbOk && imdbOf[d.id] && imdbOf[d.id].length) {
       const base = old || { n: d.name, f: [], w: [], m: [], s: {}, c: null };
-      const u = unionProfile(base, { ...base, f: mergeFilms(imdbOf[d.id]).films });
+      const u = unionProfile(base, { ...base, f: mergeFilms(canonicalFilmRows(imdbOf[d.id])).films });
       profiles[d.id] = { ...u, n: d.name, s: { ...(base.s || {}), i: imdbOf[d.id].length } };
     } else if (old) profiles[d.id] = old;
     continue;
   }
-  const fm = mergeFilms([...(imdbOf[d.id] || []), ...(wdFilms[s.wikidataId] || []), ...(wpFilms[d.id] || []), ...(tmFilms[d.id] || [])]);
-  const aw = mergeAwards([...(wdAwards[s.wikidataId] || []), ...(wpAwards[d.id] || [])]);
+  const fm = mergeFilms(canonicalFilmRows([...(imdbOf[d.id] || []), ...(wdFilms[s.wikidataId] || []), ...(wpFilms[d.id] || []), ...(tmFilms[d.id] || [])]));
+  const aw = mergeAwards(canonicalAwardRows([...(wdAwards[s.wikidataId] || []), ...(wpAwards[d.id] || [])]));
   let p = { n: d.name, f: fm.films, w: aw.w, m: aw.m, s: fm.counts, c: today };
   if (aw.h.length) p.h = aw.h;
   const bad = (s.imdbId && !imdbOk) || (s.wikidataId && !wdOk) || (failed[d.id] && failed[d.id].size);

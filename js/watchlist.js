@@ -73,11 +73,30 @@ function pflush(){var w=PROF.wait;PROF.wait=[];w.forEach(function(f){try{f()}cat
 var PF_ALL=[["f","Filmography"],["w","Awards won"],["m","Nominations"],["h","Honorary"]],PF_TABS=PF_ALL.slice(0,3);
 function pfTabs(p){return PF_ALL.filter(function(t){return t[0]!=="h"||(p&&p.h&&p.h.length)})}
 function pfRows(p,t){
-  // newest first (the file's order); the first 20 of any list, the rest behind "Show all (N)"
-  var L=p[t]||[],lim=!pf.all?20:L.length;
+  var L=p[t]||[];
   if(!L.length)return'<p class="na">'+(t==="f"?"No film listed yet.":t==="w"?"No award win listed.":t==="h"?"No honorary award listed.":"No nomination listed.")+"</p>";
-  var li=L.slice(0,lim).map(function(r){return t==="f"?'<li><span class="y">'+(r[1]||"—")+"</span> <span>"+esc(r[0])+"</span></li>":'<li><span class="y">'+(r[2]||"—")+"</span> <span>"+esc(r[0])+(r[1]?' <span class="mute">· '+esc(r[1])+"</span>":"")+"</span></li>"}).join("");
-  return'<ul class="dp-l">'+li+"</ul>"+(L.length>lim?'<button type="button" class="more" id="dpAll">Show all ('+L.length+")</button>":"");
+  if(t==="f"){
+    var lim=!pf.all?20:L.length;
+    var films=L.slice(0,lim).map(function(r){return'<li><span class="y">'+(r[1]||"—")+"</span> <span>"+esc(r[0])+"</span></li>"}).join("");
+    return'<ul class="dp-l">'+films+"</ul>"+(L.length>lim?'<button type="button" class="more" id="dpAll">Show all ('+L.length+")</button>":"");
+  }
+  // Group awards by film, not by festival: the film appears once and every distinct award remains listed below.
+  var groups=[],byFilm=Object.create(null);
+  L.forEach(function(r){
+    var film=String(r[1]||"").trim(),key=film?"film|"+norm(film):"award|"+norm(r[0])+"|"+(r[2]||"");
+    var g=byFilm[key];
+    if(!g){g={film:film,rows:[],year:0};byFilm[key]=g;groups.push(g);}
+    g.rows.push(r);g.year=Math.max(g.year,+r[2]||0);
+  });
+  groups.sort(function(a,b){return b.year-a.year||(a.film||a.rows[0][0]).localeCompare(b.film||b.rows[0][0],"en")});
+  var lim=!pf.all?20:groups.length;
+  var items=groups.slice(0,lim).map(function(g){
+    if(!g.film)return"<li><span class='y'>"+(g.year||"—")+"</span> <span>"+esc(g.rows[0][0])+"</span></li>";
+    var detail=g.rows.map(function(r){return"<div><span class='y'>"+(r[2]||"—")+"</span> "+esc(r[0])+"</div>"}).join("");
+    var count=g.rows.length+" "+(t==="w"?(g.rows.length===1?"win":"wins"):(g.rows.length===1?"nomination":"nominations"));
+    return"<li><span class='y'>"+(g.year||"—")+"</span> <span>"+esc(g.film)+" <span class='mute'>· "+count+"</span></span><div class='dp-award-detail'>"+detail+"</div></li>";
+  }).join("");
+  return'<ul class="dp-l">'+items+"</ul>"+(groups.length>lim?'<button type="button" class="more" id="dpAll">Show all ('+groups.length+" film groups)</button>":"");
 }
 // Camera prizes from Festivals & Awards (data/festivals.json, refreshed by every gather run) go straight into the
 // profile (12 Dec 2026): a nomination or a win of this cinematographer that the weekly profile file does not have

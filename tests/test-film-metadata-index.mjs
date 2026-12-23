@@ -98,5 +98,22 @@ const stateSource=fs.readFileSync(path.resolve(path.dirname(fileURLToPath(import
 assert.match(stateSource,/Object\.prototype\.hasOwnProperty\.call\(ix\.titleYear,ty\)/,"client metadata lookup tracks duplicate title-year keys");
 assert.match(stateSource,/ix\.titleYear\[ty\]=false/,"client metadata lookup refuses ambiguous title-year matches");
 assert.doesNotMatch(stateSource,/return match\|\|\(t&&ix\.title\[t\]/,"client metadata lookup never falls back to title alone");
+
+put("festivals.json",{filmInfo:{"Festival Film":{page:"Festival Film (2026 film)",im:"tt7654321",y:2026,img:"festival-poster.jpg",dir:["A Director"]}},festivals:[
+ {films:[{t:"Festival Film",wp:"Festival Film (2026 film)",im:"tt7654321",y:2026}]},
+ {films:[{t:"Festival Film",y:2026}]}
+]});
+put("releases.json",{});
+put("home-video.json",{});
+put("camera-lens.json",{items:{}});
+const sharedRun=spawnSync(process.execPath,[script],{cwd:root,encoding:"utf8"});
+assert.equal(sharedRun.status,0,sharedRun.stderr||sharedRun.stdout);
+const shared=JSON.parse(fs.readFileSync(path.join(root,"data/film-metadata.json"),"utf8"));
+assert.equal(shared.total,1,"one LHP's metadata is reused by another LHP entry missing external IDs");
+assert.equal(shared.films[0].im,"tt7654321");
+assert.equal(shared.films[0].img,"festival-poster.jpg");
+assert.equal(shared.films[0].fid,"imdb:tt7654321","canonical ID prefers the verified IMDb identity");
+assert.ok(shared.films[0].titles.some(x=>x.indexOf("Festival Film")===0),"source title/page aliases are retained");
+
 fs.rmSync(root,{recursive:true,force:true});
-console.log("Shared film metadata index: source merging, camera/lens enrichment and identity separation passed");
+console.log("Shared film metadata index: identity resolution, source merging, camera/lens enrichment and separation passed");
