@@ -273,7 +273,10 @@ function filmMetadataFor(f){
     var knownYear=matchYear||pageYear;
     if(knownYear&&Math.abs(knownYear-y)>1)match=null;
   }
-  return match||(t&&y&&ix.titleYear[t+"|"+y])||null;
+  if(match)return match;
+  // false = two films share this title and year: the caller must not look the title up elsewhere either (null = unknown)
+  var named=t&&y?ix.titleYear[t+"|"+y]:null;
+  return named===false?false:named||null;
 }
 function loadFilmMeta(){if(D.filmMeta)return Promise.resolve(D.filmMeta);return getJSON("film-metadata.json").then(function(v){if(!v||!Array.isArray(v.films))throw new Error("bad");D.filmMeta=v;if(loaded&&ui.r.v!=="home")refresh();return v}).catch(function(){return null})}
 function loadFest(){loadFilmMeta();getJSON("event-times.json").then(function(v){D.times=v&&v.items||{};if(D.fest&&ui.r&&ui.r.v!=="home")refresh()}).catch(function(){D.times={}});return getJSON("festivals.json").then(function(v){if(!v||!Array.isArray(v.festivals))throw new Error("bad");D.fest=v;LS.fest="ok"}).catch(function(){if(!D.fest)D.fest=false;LS.fest="err"})}
