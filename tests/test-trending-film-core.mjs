@@ -158,3 +158,18 @@ const page = fs.readFileSync(path.join(ROOT, "js/festivals.js"), "utf8");
 assert.doesNotMatch(page, /TF\.list=[^;]*\.slice\(/, "Trending Films has no size limit");
 assert.match(page, /c\.stage==="shortlist"\?\[\]/, "a shortlist is not counted as nominations");
 console.log("Trending film core: separate nominees, no size limit, shortlists passed");
+
+// 24 Dec 2026: the Oscars shortlist for cinematography gives titles without IDs
+const low = (v) => String(v || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const ody26 = { t: "The Odyssey", im: "tt33764258", releaseYear: 2026, dop: ["Hoyte van Hoytema"], page: "The Odyssey (2026 film)" };
+const ody97 = { t: "The Odyssey", im: "tt0118414", y: 1997, dop: ["Sergei Kozlov"], page: "The Odyssey (1997 miniseries)" };
+const score = { t: "The Odyssey", qid: "Q1", releaseYear: 2026, page: "The Odyssey (soundtrack)" };
+const pick = (row, credits, records, season = 2027) => core.nomineeFilm(row, season, credits, records, low);
+assert.equal(pick({ t: "The Odyssey" }, "Hoyte van Hoytema", [ody97, score, ody26]), ody26, "title and cinematographer identify the film");
+assert.equal(pick({ t: "The Odyssey" }, "", [ody97, score, ody26]), ody26, "one film of that title in the award's season");
+assert.equal(pick({ t: "The Odyssey" }, "Somebody Else", [ody26]), null, "another cinematographer: another film");
+assert.equal(pick({ t: "The Odyssey" }, "", [ody97]), null, "a title alone is not an identity");
+assert.equal(pick({ t: "The Odyssey" }, "", [ody26, { ...ody26, im: "tt9" }]), null, "two films of the season with one title: undecided");
+assert.equal(pick({ t: "The Odyssey", y: 1997 }, "", [ody26, ody97], 1998), ody97, "a stated year is respected");
+assert.equal(pick({ t: "The Odyssey", im: "tt1" }, "", [ody26]), null, "a nominee with an ID keeps it");
+console.log("Trending film core: award nominees without IDs passed");

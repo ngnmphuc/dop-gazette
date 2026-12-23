@@ -10,7 +10,7 @@ const releases=read("data/releases.json",{});
 const home=read("data/home-video.json",{films:[],cache:{}});
 const cameraLens=read("data/camera-lens.json",{items:{}});
 const records=[],byImdb=new Map(),byQid=new Map(),byPage=new Map(),byTmdb=new Map(),byTitleYear=new Map();
-const pendingIdentity=[];let flushingIdentity=false;
+let unidentified=0;const pendingIdentity=[];let flushingIdentity=false;
 const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim();
 const put=(map,key,value)=>{if(key&&!map.has(key))map.set(key,value)};
 const putUnique=(map,key,value)=>{if(!key)return;if(!map.has(key))map.set(key,value);else if(map.get(key)!==value)map.set(key,false)};
@@ -29,6 +29,9 @@ function add(raw={}){
  // A verified external ID always wins. When one side is missing an ID, an exact title + actual release-year
  // match may join it to the sole existing record. Two different IMDb/QID/TMDB IDs are never merged.
  if(!x&&title&&year){const candidate=byTitleYear.get(titleYear);if(candidate&&candidate!==false&&!identityConflict(candidate,{im:imdb,qid,tmdbId}))x=candidate}
+ // A nominee named by title only, that matches no identified film, says nothing about a film: it stays in the award's own
+ // list. (Each such row used to become an empty record: "The Odyssey" had eight, so its title looked ambiguous.)
+ if(!x&&flushingIdentity&&!imdb&&!qid&&!tmdbId&&!page&&!year&&!["dir","dop","g","camera","lens","rels"].some(k=>Array.isArray(r[k])&&r[k].length)&&!r.img&&!r.rel){unidentified++;return null}
  if(!x){x={t:title,y:year||null,dir:[],dop:[],g:[],kit:[],kitW:[],rels:[],titles:[]};records.push(x)}
  const arrays=["dir","dop","g","kit","kitW","rels","camera","lens","negative","aspectRatio","titles"];
  for(const k of arrays){const vals=Array.isArray(r[k])?r[k]:[];if(!Array.isArray(x[k]))x[k]=[];for(const v of vals){const id=typeof v==="object"?JSON.stringify(v):norm(v);if(v&&!x[k].some(z=>(typeof z==="object"?JSON.stringify(z):norm(z))===id))x[k].push(v)}}
@@ -107,4 +110,4 @@ if(previous){
  if(comparable(previous)===comparable(out))out.updatedAt=previous.updatedAt||out.updatedAt;
 }
 fs.mkdirSync("data",{recursive:true});fs.writeFileSync("data/film-metadata.json",JSON.stringify(out));
-console.log("Shared film metadata: "+records.length+" unique records");
+console.log("Shared film metadata: "+records.length+" unique records ("+unidentified+" title-only award rows left in their award lists)");

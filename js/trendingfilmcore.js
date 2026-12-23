@@ -89,6 +89,24 @@ function nominationKeys(keys) {
   });
   return out;
 }
+/* The film an award list means when it gives a title and no ID. The title alone never decides: the cinematographer
+   named with it must be the film's, or exactly one identified film of that title belongs to the award's season (the
+   edition's year or the one before). Records: identified films with that title. Returns one of them or null. */
+function nomineeFilm(row, season, credits, records, normalize) {
+  if (!row || !row.t || row.im || row.imdb || row.qid || row.wp) return null;
+  var names = String(credits || "").split(/\s*(?:,|;|&|\band\b)\s*/).map(normalize).filter(Boolean);
+  var yearOf = function (r) { return Number(r.y || r.releaseYear) || Number((/\b(?:19|20)\d{2}\b/.exec(String(r.page || r.wp || "")) || [])[0]) || 0; };
+  var pool = (records || []).filter(function (r) { return isFilmArticle(r) && (r.im || r.qid); });
+  var known = Number(row.y || row.year) || 0;
+  if (known) pool = pool.filter(function (r) { var y = yearOf(r); return !y || Math.abs(y - known) <= 1; });
+  var credited = names.length ? pool.filter(function (r) { return (r.dop || []).some(function (d) { return names.indexOf(normalize(d)) > -1; }); }) : [];
+  if (credited.length) return credited.length === 1 ? credited[0] : null;
+  // named with another cinematographer: a different film
+  if (names.length) pool = pool.filter(function (r) { return !(r.dop || []).length; });
+  var y = Number(season) || 0;
+  pool = y ? pool.filter(function (r) { var k = yearOf(r); return k === y || k === y - 1; }) : [];
+  return pool.length === 1 ? pool[0] : null;
+}
 function aggregateAwardTotals(events) {
   var nominations = new Set(), wins = new Set(), byEvent = {};
   (events || []).forEach(function (event) {
@@ -198,4 +216,4 @@ function quotedFilmCandidates(records, normalize, minOutlets) {
     return x;
   }).filter(function (x) { return x.outlets.length >= threshold; });
 }
-export { filmIdentityKey, quotedFilmCandidates, findSameFilm, mergeFilmRecords, nominationKeys, aggregateAwardTotals, parseMoney, assessBoxOffice, isFilmArticle, pressCandidateEligible, pressTrendEligible };
+export { filmIdentityKey, quotedFilmCandidates, findSameFilm, mergeFilmRecords, nominationKeys, nomineeFilm, aggregateAwardTotals, parseMoney, assessBoxOffice, isFilmArticle, pressCandidateEligible, pressTrendEligible };
