@@ -918,10 +918,11 @@ server.listen(0, async () => {
       await lc.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
       await lc.route(/\/data\//, (r) => setTimeout(() => r.continue().catch(() => {}), 600));
       const lp2 = await lc.newPage();
-      await lp2.addInitScript(() => { window.__cls = 0; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) window.__cls += e.value; }).observe({ type: "layout-shift", buffered: true }); });
+      await lp2.addInitScript(() => { window.__cls = 0; window.__clsEntries = []; new PerformanceObserver((l) => { for (const e of l.getEntries()) if (!e.hadRecentInput) { window.__cls += e.value; window.__clsEntries.push({ value:e.value, startTime:e.startTime, sources:(e.sources||[]).slice(0,5).map(s=>({node:s.node&&((s.node.id?"#"+s.node.id:"")+(s.node.className&&typeof s.node.className==="string"?"."+s.node.className.trim().split(/\\s+/).slice(0,2).join("."):"")||s.node.tagName), previous:s.previousRect&&{x:Math.round(s.previousRect.x),y:Math.round(s.previousRect.y),w:Math.round(s.previousRect.width),h:Math.round(s.previousRect.height)}, current:s.currentRect&&{x:Math.round(s.currentRect.x),y:Math.round(s.currentRect.y),w:Math.round(s.currentRect.width),h:Math.round(s.currentRect.height)}})) }); } }).observe({ type: "layout-shift", buffered: true }); });
       await lp2.goto(base); await lp2.waitForTimeout(3500);
-      const cls = await lp2.evaluate(() => window.__cls);
-      check(cls < 0.1, `${W}px Home: layout shift while loading ${cls.toFixed(3)} (under 0.1)`);
+      const layout = await lp2.evaluate(() => ({ cls:window.__cls, entries:window.__clsEntries }));
+      const detail = layout.entries.slice(0,8).map(e=>e.value.toFixed(3)+"@"+Math.round(e.startTime)+"ms "+e.sources.map(s=>s.node+":"+s.previous?.y+"→"+s.current?.y).join(",")).join(" | ");
+      check(layout.cls < 0.1, `${W}px Home: layout shift while loading ${layout.cls.toFixed(3)} (under 0.1)${detail ? "; " + detail : ""}`);
       await lc.close();
     }
     if (!QUICK) for (const W of [320, 360, 390, 430]) {
