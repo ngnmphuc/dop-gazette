@@ -127,11 +127,11 @@ if (process.argv[2] === "--self-test") {
   page.on("response", (r) => { if (new URL(r.url()).host === host && r.status() >= 400) netFail.push(`${r.url()} HTTP ${r.status()}`); });
 
   await page.goto(BASE, { waitUntil: "load", timeout: 45000 }).catch((e) => fail("HTTP", "open the home page", "load", e.message, BASE));
-  // index.html already holds 15 static stories: wait for the scripts to replace them (more than 15), up to 20 s
-  await page.waitForFunction(() => document.querySelectorAll("#homeList article").length > 15, null, { timeout: 20000 }).catch(() => {});
-  const hs = await page.evaluate(() => ({ n: document.querySelectorAll("#homeList article").length, h1: document.querySelectorAll("h1").length, nav: document.querySelectorAll("#navIn a").length, err: (document.getElementById("errWrap") || {}).hidden === false ? document.getElementById("errWrap").innerText.slice(0, 160) : "" }));
+  // index.html already holds 15 static stories: wait for the scripts to draw the lead story and the latest list, up to 20 s
+  await page.waitForFunction(() => !!document.querySelector("#hero article h2 a") && !document.querySelector("#homeList .snap") && document.querySelectorAll("#homeList article").length > 9, null, { timeout: 20000 }).catch(() => {});
+  const hs = await page.evaluate(() => ({ n: document.querySelector("#hero article h2 a") && !document.querySelector("#homeList .snap") ? document.querySelectorAll("#homeList article").length : 0, h1: document.querySelectorAll("h1").length, nav: document.querySelectorAll("#navIn a").length, err: (document.getElementById("errWrap") || {}).hidden === false ? document.getElementById("errWrap").innerText.slice(0, 160) : "" }));
   // the static snapshot in index.html already holds 15 stories: more than 15 means the scripts rendered the list
-  hs.n > 15 ? pass("RENDER", "home rendered by the scripts (more than the 15 static stories)", `${hs.n} stories`) : fail("RENDER", "home rendered by the scripts (more than the 15 static stories)", "> 15 stories", hs.n, BASE);
+  hs.n > 9 ? pass("RENDER", "home rendered by the scripts (a lead story and the latest list, not the static stories)", `${hs.n} stories`) : fail("RENDER", "home rendered by the scripts (a lead story and the latest list, not the static stories)", "a lead and at least 10 stories", hs.n, BASE);
   hs.nav >= 5 ? pass("RENDER", "navigation rendered", `${hs.nav} links`) : fail("RENDER", "navigation rendered", "≥ 5 links", hs.nav);
   !hs.err ? pass("RENDER", "no error banner on home") : fail("RENDER", "no error banner on home", "hidden", hs.err);
   // Latest on screen = newest day of the feed index (Today / the date of the first date rule)
