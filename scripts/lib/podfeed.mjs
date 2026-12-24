@@ -42,6 +42,13 @@ export async function feedHead(body, n) {
 }
 
 const ROLE = "(?:cinematographers?|directors? of photography|dops?|dps?)";
+// The hosts talk about them ("the trio discuss the work of cinematographer Roger Deakins"): the name stands after what
+// is discussed, with no word that brings a guest in between
+const SUBJECT = (f, n) => {
+  const before = f.slice(0, f.indexOf(" " + n + " ") + 1), last = (re) => { let i = -1, m; while ((m = re.exec(before))) i = m.index; return i; };
+  const about = last(/ (?:discuss(?:es|ed|ing)?|about|(?:work|films?|movies|career|filmography|images|genius) (?:of|by)|rank(?:s|ing)?|celebrat(?:e|es|ing)|shot by|lensed by|photographed by|break(?:s|ing)? down) /g);
+  return about > -1 && last(/ (?:with|joined by|interview(?:s|ed|ing)?|guests?|joins|speak(?:s|ing)? to|talk(?:s|ing)? to|spoke to|welcomes?) /g) < about;
+};
 const WITH = /\b(?:interviews?|interviewed|joined by|joins|in conversation|conversation with|talks? (?:with|to|about)|spoke|speaks?|speak with|sits? down|chats?|discuss(?:es|ed)?|kind enough|guests?)\b/i;
 /** A cinematography episode of a general film podcast: the headline says it, or the notes present a guest cinematographer */
 export function cineEpisode(e) {
@@ -56,7 +63,7 @@ export function guestDop(e, name) {
   const flat = (s) => " " + norm(s).replace(/[’']s\b/g, " s ").replace(/[^\p{L}\p{N}]+/gu, " ").trim() + " ";
   const t = flat(e.t), role = new RegExp(" " + ROLE + "(?: \\p{L}+){0,8} " + n + " ", "u"), after = new RegExp(" " + n + " (?:asc|bsc|afc|csc|acs|aec|cinematographer|dp|dop|director of photography) ", "u");
   if (t.includes(" " + n + " ") && !t.includes(" " + n + " s ") && (role.test(t) || after.test(t) || new RegExp(" (?:interview|conversation|talks?|q a|with|featuring|feat) (?:\\p{L}+ ){0,8}" + n + " ", "u").test(t))) return true;
-  return String(e.x || "").split(/(?<=[.!?])\s+(?=[A-Z“"])/).some((s) => { const f = flat(s); return f.includes(" " + n + " ") && !f.includes(" " + n + " s ") && (role.test(f) || after.test(f)) && WITH.test(s); });
+  return String(e.x || "").split(/(?<=[.!?])\s+(?=[A-Z“"])/).some((s) => { const f = flat(s); return f.includes(" " + n + " ") && !f.includes(" " + n + " s ") && (role.test(f) || after.test(f)) && WITH.test(s) && !SUBJECT(f, n); });
 }
 /** One address per episode: no tracking, no trailing slash, https */
 export function canon(u) {

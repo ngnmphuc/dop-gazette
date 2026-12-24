@@ -294,7 +294,7 @@ for (const d of roster) {
 // a person of the batch, or one never read, is read now. Stored as {"title|year": path under upload.wikimedia.org/wikipedia/}
 let posterN = 0, posterErr = 0, dirN = 0;
 {
-  const todo = roster.filter((d) => profiles[d.id] && S(d).wikidataId && (inBatch.has(d.id) || S(d).posterV !== 4));
+  const todo = roster.filter((d) => profiles[d.id] && S(d).wikidataId && (inBatch.has(d.id) || S(d).posterV !== 5));
   for (const d of roster) if (profiles[d.id] && prevProfiles[d.id] && prevProfiles[d.id].i) profiles[d.id].i = prevProfiles[d.id].i;
   // Directors of the same films, from the same answer ({"title|year": [names]}): the page counts who they worked with most
   for (const d of roster) if (profiles[d.id] && prevProfiles[d.id] && prevProfiles[d.id].d) profiles[d.id].d = prevProfiles[d.id].d;
@@ -332,7 +332,7 @@ let posterN = 0, posterErr = 0, dirN = 0;
     if (Object.keys(all).length) { p.i = all; posterN += Object.keys(all).length; }
     const who = Object.fromEntries(Object.entries({ ...(p.d || {}), ...(dirs[d.id] || {}) }).filter(([k]) => keys.has(k)));
     if (Object.keys(who).length) { p.d = who; dirN += Object.keys(who).length; }
-    if (!posterErr) { S(d).postersAt = new Date(NOW).toISOString(); S(d).posterV = 4; }
+    if (!posterErr) { S(d).postersAt = new Date(NOW).toISOString(); S(d).posterV = 5; }
   }
   if (noHost.size) log("  posters left out, address: " + [...noHost].slice(0, 5).join(" "));
   log(`  posters: ${byArticle.size} film articles`);

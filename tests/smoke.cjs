@@ -799,6 +799,14 @@ server.listen(0, async () => {
     check(/v=deploy2/.test(off2.src || "") && off2.n > 10 && !jsErr.length, `offline after the deploy: same-version modules from cache (${off2.src}, ${off2.n} stories)`);
     await sc.setOffline(false); allDataDown = false; failingNow = false; newVersion = "";
     await sc.close();
+    { // The previous page with the code of a new deploy (a cache, minutes after a deploy): loaded once more, not left empty
+      const oc = await b.newContext({ serviceWorkers: "block", viewport: { width: 1280, height: 900 } }); let n = 0;
+      await oc.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
+      await oc.route(/\/index\.html$/, async (r) => { n++; if (n > 1) return r.continue(); const h = fs.readFileSync(path.join(ROOT, "index.html"), "utf8").replace(/\?v=[\w-]+/g, "?v=olddeploy").replace(/<p class="mjump"[^>]*><\/p>/, "").replace(/id="v-film"/, 'id="v-old"'); return r.fulfill({ status: 200, contentType: "text/html", body: h }); });
+      const op = await oc.newPage(); await op.goto(base + "#podcasts"); await op.waitForTimeout(4000);
+      const ov = await op.evaluate(() => ({ eps: document.querySelectorAll("#podList .ep").length, src: document.querySelector('script[type="module"]').getAttribute("src") })).catch(() => ({}));
+      check(n === 2 && ov.eps > 0 && !/olddeploy/.test(ov.src), `a cached old page with new code loads once more (${n} loads, ${ov.eps} episodes)`);
+      await oc.close(); }
     {
       const xmlTxt = fs.existsSync(path.join(ROOT, "feed.xml")) ? fs.readFileSync(path.join(ROOT, "feed.xml"), "utf8") : "";
       const rx = await p.evaluate((t) => { const d = new DOMParser().parseFromString(t, "application/xml"); return { err: !!d.querySelector("parsererror") || !t, rss: d.documentElement.nodeName === "rss" && d.documentElement.getAttribute("version") === "2.0", n: d.querySelectorAll("channel > item").length, ok: [...d.querySelectorAll("item")].every((i) => i.querySelector("title")?.textContent && /^https?:/.test(i.querySelector("link")?.textContent || "") && i.querySelector("guid")) }; }, xmlTxt);

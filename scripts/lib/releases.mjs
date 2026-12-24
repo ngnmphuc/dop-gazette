@@ -273,7 +273,7 @@ export function groupDiscs(list) {
 export function filmFactsQuery(titles) {
   const lit = (t) => '"' + String(t).replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"@en';
   const list = (v, n) => `(GROUP_CONCAT(DISTINCT ?${v}L; separator="|") AS ?${n})`;
-  const lab = (p, v) => `OPTIONAL { ?f wdt:${p} ?${v} . ?${v} rdfs:label ?${v}L . FILTER(LANG(?${v}L) = "en") }`;
+  const lab = (p, v) => `OPTIONAL { ?f wdt:${p} ?${v} . OPTIONAL { ?${v} rdfs:label ?${v}En . FILTER(LANG(?${v}En) = "en") } OPTIONAL { ?${v} rdfs:label ?${v}Mul . FILTER(LANG(?${v}Mul) = "mul") } BIND(COALESCE(?${v}En, ?${v}Mul) AS ?${v}L) }`;
   return `SELECT ?f ?l (MIN(YEAR(?d)) AS ?y) (SAMPLE(?imdb) AS ?im) (SAMPLE(?rts) AS ?rt) (MAX(?usd) AS ?gro) ${list("dir", "dirs")} ${list("dop", "dops")} ${list("gen", "gens")} WHERE {
   VALUES ?l { ${[...new Set(titles)].map(lit).join(" ")} }
   ?f rdfs:label ?l ; wdt:P57 ?any .

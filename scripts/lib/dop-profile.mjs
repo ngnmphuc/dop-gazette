@@ -572,6 +572,7 @@ export function unionProfile(prev, next) {
 }
 
 /* Posters of a filmography: the films of a person that have an English Wikipedia article */
+// Names: Wikidata keeps many in "mul" (one spelling for every language, e.g. Christopher Nolan) and no longer in "en"
 export function posterQuery(qids) {
   return `SELECT ?dop ?film ?name ?label ?date ?dir WHERE {
   VALUES ?dop { ${qids.map((q) => "wd:" + q).join(" ")} }
@@ -579,7 +580,7 @@ export function posterQuery(qids) {
   ?a schema:about ?film ; schema:isPartOf <https://en.wikipedia.org/> ; schema:name ?name .
   OPTIONAL { ?film rdfs:label ?label . FILTER(LANG(?label) = "en") }
   OPTIONAL { ?film wdt:P577 ?date }
-  OPTIONAL { ?film wdt:P57 ?d . ?d rdfs:label ?dir . FILTER(LANG(?dir) = "en") }
+  OPTIONAL { ?film wdt:P57 ?d . OPTIONAL { ?d rdfs:label ?den . FILTER(LANG(?den) = "en") } OPTIONAL { ?d rdfs:label ?dmul . FILTER(LANG(?dmul) = "mul") } BIND(COALESCE(?den, ?dmul) AS ?dir) }
 }`;
 }
 /** → [{dop, article, titles, years}] one row a film */

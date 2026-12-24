@@ -1,6 +1,6 @@
 // main.js: Entry point: event listeners and controls, install prompt, then the first route and data load.
 // ES module, loaded by index.html without a build step.
-import { $, ADMIN_KEY, D, G, PAGE, POLL_MS, applyAdmin, dayKey, dayPromises, ensureFest, esc, lastPoll, loadAll, loaded, norm, offerUpdate, plural, poll, forceRefresh, reduce, safeUrl, slug, toast, ts, ui, wlFind, readList, dmy } from "./state.js";
+import { CODE_V, $, ADMIN_KEY, D, G, PAGE, POLL_MS, applyAdmin, dayKey, dayPromises, ensureFest, esc, lastPoll, loadAll, loaded, norm, offerUpdate, plural, poll, forceRefresh, reduce, safeUrl, slug, toast, ts, ui, wlFind, readList, dmy } from "./state.js";
 import { refresh, renderChrome, renderNav, renderTicker, renderView, route, viewOf } from "./router.js";
 import { loadDay, olderDayKeys, renderList, olderKeysFor, loadOlderFor } from "./feed.js";
 import { renderHome } from "./home.js";
@@ -15,6 +15,14 @@ import { booksClick, booksInput } from "./books.js";
 import { loadText, rdApply, rdItem, rdMem, rdShowTr, rdSet, rdProgress, rdStep } from "./reader.js";
 import { arPlay, POS_KEY, RATES, epById, fmtT, pl, plClose, plErr, plRestore, plSavePos, plSkip, plSync, plTimes, playEp, posAll, posPut, renderPods, renderReels, rl, rlClose, rlGo, rlPlay, rlSetMode, rlShowMore, rlStage } from "./media.js";
 import { renderScope } from "./sources.js";
+/* In the minutes after a deploy a cache can still hand out the previous page with the new code; parts the code needs are
+   then missing and the page stays empty. Load the page once more. */
+(function(){
+  var v=(/[?&]v=([\w-]+)/.exec(import.meta.url)||[])[1]||"";
+  if(!v||!CODE_V||v===CODE_V)return;
+  try{if(sessionStorage.getItem("dg.stale")===CODE_V)return;sessionStorage.setItem("dg.stale",CODE_V)}catch(e){return}
+  location.reload();
+})();
 
 document.addEventListener("click",function(e){if(e.target&&e.target.id==="awMore"){G.awAll=true;renderAwardsNews()}});
 RESEARCH.forEach(function(r){RESEARCH_LABEL[r[0]]=r[1]});RELEVANCE.forEach(function(r){RELEVANCE_LABEL[r[0]]=r[1]});

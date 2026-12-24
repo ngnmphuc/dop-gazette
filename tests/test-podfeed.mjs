@@ -42,9 +42,12 @@ const DUNE = { t: "Interviews With The \"Dune: Part Three\" Craft Team", x: "The
 const OPP = { t: "The Making of ‘Oppenheimer’ with Hoyte Van Hoytema, Jennifer Lame, and Ludwig Göransson", x: "Sean is joined by cinematographer Hoyte Van Hoytema, editor Jennifer Lame, and composer Ludwig Göransson to discuss the making of the film." };
 const SINNERS = { t: "Best Picture Power Rankings and Autumn Durald Arkapaw", x: "Later, they update their rankings. Finally, Sean is joined by Academy Award–nominated cinematographer Autumn Durald Arkapaw to nerd out about aspect ratios." };
 const TALK = { t: "The Alan J. Pakula Paranoia Trilogy", x: "The guys break down each film, Pakula’s career, Gordon Willis’ astonishing work as a cinematographer, the current state of journalism and more." };
+const HALL = { t: "'1917' and the Roger Deakins Hall of Fame (SPOILERS) | The Big Picture", x: "Sean is joined by Amanda Dobbins to talk about the film. Then, the trio discuss the work of '1917' cinematographer Roger Deakins and select ten films." };
 const RANK = { t: "The 25 Best Movies of the Year", x: "Sean and Amanda discuss the best films, from Roger Deakins’s images to the songs." };
 assert.ok(guestDop(NBP, "Erik Messerschmidt") && guestDop(DUNE, "Linus Sandgren") && guestDop(OPP, "Hoyte van Hoytema") && guestDop(SINNERS, "Autumn Durald Arkapaw"), "guests are found");
 assert.ok(!guestDop(TALK, "Gordon Willis") && !guestDop(RANK, "Roger Deakins") && !guestDop(OPP, "Roger Deakins"), "praise in a film talk is no interview");
+assert.ok(!guestDop(HALL, "Roger Deakins"), "the hosts talk about him: he is no guest");
+assert.ok(guestDop({ t: "Best of 2025", x: "Then we talk about the film with cinematographer Jane Doe about light." }, "Jane Doe") && guestDop({ t: "Best of 2025", x: "Finally, cinematographer Jane Doe joins to discuss her work." }, "Jane Doe"));
 assert.ok(!guestDop({ t: "Interview With Director Jane Doe", x: "" }, "Doe") && !guestDop({ t: "An interview with Ed Lachmann", x: "" }, "Ed Lachman"), "never by a short name or a part of one");
 assert.ok(cineEpisode(NBP) && cineEpisode(DUNE) && cineEpisode(OPP) && !cineEpisode(TALK) && !cineEpisode(RANK) && !cineEpisode({ t: "Interview With Director Robert Eggers", x: "He was kind enough to speak with us." }), "a general podcast gives its cinematography episodes only");
 assert.equal(canon("http://www.show.example/e/1/?utm_source=a#t"), canon("https://show.example/e/1"));
