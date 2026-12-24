@@ -33,10 +33,10 @@ const fails = [];
       await p.evaluate((h) => { location.hash = h.split("+")[0]; }, r);
       await p.waitForTimeout(r === "films" || r === "festivals" || r.startsWith("search") ? 2600 : 1300);
       if (r === "watchlist+profile") {
-        first = await p.evaluate(() => { const b = document.querySelector("#watchBody button[data-prof]"); if (!b) return null; const n = b.closest("tr").querySelector("a").textContent; return { k: b.getAttribute("data-prof"), n }; });
-        await p.evaluate(() => { const b = document.querySelector("#watchBody button[data-prof]"); b.closest("details").open = true; b.click(); });
-        await p.waitForTimeout(900);
-        if (!(await p.evaluate(() => document.getElementById("dopProf").open && document.querySelectorAll("#dpPanel li").length > 0))) { fails.push("profile"); console.log("  FAIL the profile panel did not open with its list"); }
+        first = await p.evaluate(() => { const b = document.querySelector("#watchBody tr[data-dop]"); if (!b) return null; return { k: b.getAttribute("data-dop"), n: b.querySelector("a").textContent }; });
+        await p.evaluate(() => document.querySelector("#watchBody tr[data-dop] td.sm").click());
+        await p.waitForTimeout(1500);
+        if (!(await p.evaluate(() => /^#dop-/.test(location.hash) && document.querySelectorAll(".fgrid li").length > 0))) { fails.push("profile"); console.log("  FAIL the cinematographer's page did not open with its films"); }
       }
       if (!(await p.evaluate(() => !!window.axe))) await p.addScriptTag({ content: AXE });
       const v = await p.evaluate(async () => (await axe.run(document, { runOnly: ["wcag2a", "wcag2aa"], resultTypes: ["violations"] })).violations.map((x) => ({ id: x.id, impact: x.impact, n: x.nodes.length, at: x.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ") })));

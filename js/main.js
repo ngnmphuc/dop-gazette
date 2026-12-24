@@ -4,7 +4,8 @@ import { $, ADMIN_KEY, D, G, PAGE, POLL_MS, applyAdmin, dayKey, dayPromises, ens
 import { refresh, renderChrome, renderNav, renderTicker, renderView, route, viewOf } from "./router.js";
 import { loadDay, olderDayKeys, renderList, olderKeysFor, loadOlderFor } from "./feed.js";
 import { renderHome } from "./home.js";
-import { issueUrl, renderWatchPanel, profClick, profKey, profClosed, closeProfile } from "./watchlist.js";
+import { issueUrl, renderWatchPanel } from "./watchlist.js";
+import { dopClick } from "./dop.js";
 import { renderArchive } from "./archive.js";
 import { RELEVANCE, RELEVANCE_LABEL, RESEARCH, RESEARCH_LABEL, SPAGE, histAdd, histClear, loadOlderSearch, loadSearchIndex, renderSearch, retrySearch, sugFor } from "./search.js";
 import { renderAwardsNews, renderFestivals } from "./festivals.js";
@@ -267,10 +268,7 @@ G.hvOnChange=function(){G.navSig="";renderNav()};
 hvInitBadge(G.hvOnChange);
 document.addEventListener("click",function(e){if(ui.r.v==="books")booksClick(e)});
 // DoP profile panel (Watchlist rows, Profile buttons, the DoP page): clicks, arrow keys on its tabs, focus back on close
-document.addEventListener("click",profClick);
-document.addEventListener("keydown",profKey);
-$("dopProf").addEventListener("close",profClosed);
-window.addEventListener("hashchange",closeProfile);
+document.addEventListener("click",dopClick);
 document.addEventListener("input",function(e){if(ui.r.v==="books")booksInput(e)});
 // Upcoming festivals: the first 8, then all
 document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("#festUpMore")){G.upAll=true;renderFestivals()}});

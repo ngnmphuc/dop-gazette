@@ -4,10 +4,10 @@ import { findFeed, loadFilmDay, filmDayLoading, $, norm, LS, loadErrHTML, ALL, C
 import { cineVerdict, gateContext, isDeath, oneAwardEach, oneDeathEach } from "./cinegate.js";
 import { catsPresent, filmCatLabel, pillsHTML } from "./router.js";
 import { dedupeStories, dedupeSameSource } from "./dedupe.js";
-import { awLine, awardSlugs, dopStatLine, findName, hintTxt, issueUrl, renderWatchPanel, wlNames } from "./watchlist.js";
-import { dayOf, dopFestHTML, fRange, festCard, festList, prizeRows, tierHTML, upList, upWhen, gmt7Date, gmt7Time } from "./festivals.js";
+import { awardSlugs, findName, renderWatchPanel, wlNames } from "./watchlist.js";
+import { dayOf, fRange, festCard, festList, prizeRows, tierHTML, upList, upWhen, gmt7Date, gmt7Time } from "./festivals.js";
 import { epHTML, isShort, isVid, thumbOf } from "./media.js";
-import { dopBooksHTML } from "./books.js";
+import { dopPage } from "./dop.js";
 
 
 /* ---------- story blocks ---------- */
@@ -366,7 +366,7 @@ function chipsHTML(list,cur,attr,counts){return[ALL].concat(list).map(function(s
 function renderList(r){
   var base=dedupeStories(listSource(r),D.dupMap,D.dupGroups),title="",sub="",info="";
   if(r.v==="dop")base=dedupeSameSource(base); // last safety net: one outlet's copies the index has not marked yet
-  $("watchPanel").hidden=r.v!=="watch";
+  $("watchPanel").hidden=r.v!=="watch";$("v-list").classList.toggle("dop",r.v==="dop");
   $("techChips").hidden=r.v!=="tech";
   $("filmChips").hidden=true;
   var sub_=r.v==="latest"||r.v==="tech";
@@ -400,20 +400,13 @@ function renderList(r){
   else{
     var name=findName(r.p);
     title=name||"Cinematographer";
-    var w=wlNames().filter(function(x){return slug(x.name)===r.p})[0];
-    if(w){var nc=D.fstate&&D.fstate.nameChecked?D.fstate.nameChecked[w.id]:"";var ig=/^Instagram @([A-Za-z0-9._]+)$/.exec(w.note||"");info='<div class="infobox"><div><b>Tracked cinematographer</b>'+(w.fav?' · <span class="fav">★ Favourite</span>':"")+(ig?' · <a href="https://www.instagram.com/'+esc(ig[1])+'/" target="_blank" rel="noopener noreferrer">Instagram @'+esc(ig[1])+" ↗</a>":"")+(w.hints&&w.hints.length?' · <span class="mute">Other spellings: '+esc(hintTxt(w))+"</span>":"")+(w.note&&!ig?' · <span class="mute">'+esc(w.note)+"</span>":"")+"</div>"+(nc?"<div>Last searched in the news: "+esc(when(ts(nc)))+"</div>":"<div>Not searched yet: the next gather run will look for this name first.</div>")+dopStatLine(r.p)+'<div style="margin-top:6px"><button type="button" class="wbtn" data-prof="'+esc(r.p)+'" aria-haspopup="dialog">Filmography &amp; awards</button></div>'+(G.admin?'<div style="margin-top:6px"><a class="wbtn quiet" href="'+esc(issueUrl("remove",w.name))+'" target="_blank" rel="noopener noreferrer">Remove from watchlist</a></div>':"")+"</div>"}
-    else if(name){info=G.admin?'<div class="infobox"><div><b>Not tracked yet.</b> Add the name to have the gatherer search the news for it every few hours.</div><div style="margin-top:6px"><a class="wbtn" href="'+esc(issueUrl("add",name))+'" target="_blank" rel="noopener noreferrer">+ Add to watchlist</a> <span class="sm">Opens a pre-filled GitHub issue; click Create.</span></div></div>':'<div class="infobox"><div>Stories that mention this cinematographer. The name is not on the tracked list, so only stories found for other reasons appear here.</div></div>'}
-    if(name&&w)info+=awLine(w);
-    // Books by or about this cinematographer (data/books.json, loaded now if it was not: the page draws again then)
-    info+=dopBooksHTML(r.p,name,function(){if(ui.r&&ui.r.v==="dop"&&ui.r.p===r.p)renderList(ui.r)});
-    $("listFest").innerHTML=dopFestHTML(r.p);
+    info=dopPage(r.p,name,groupSeries(base));
     // Tabs by medium, the archive count (dop-stats.json) and the labels of the stories (links to the hubs)
     var DT=[["all","All"],["text","Articles"],["video","Videos"],["audio","Podcasts"]],dm_=function(x,t){return t==="all"||(t==="video"?x.m==="v":t==="audio"?(x.m==="a"||x.k==="Podcast"):x.m!=="v"&&x.m!=="a"&&x.k!=="Podcast")};
     if(!DT.some(function(t){return t[0]===ui.dtab}))ui.dtab="all";
     var tgc={};base.forEach(function(x){(x.tg||[]).forEach(function(t){if(TECH_LABEL[t]&&t!=="dop")tgc[t]=(tgc[t]||0)+1})});
     var tgs=Object.keys(tgc).sort(function(a,b){return tgc[b]-tgc[a]});
-    // the archive line once: a tracked name has it in its box already
-    info+=(name&&!w?'<div class="dop-st">'+dopStatLine(r.p)+"</div>":"")+'<div class="chips dop-tabs" role="group" aria-label="Show">'+DT.map(function(t){var n=base.filter(function(x){return dm_(x,t[0])}).length;return n||t[0]==="all"?'<button type="button" class="chip" data-dtab="'+t[0]+'" aria-pressed="'+(ui.dtab===t[0])+'">'+t[1]+'<span class="n">'+n+"</span></button>":""}).join("")+"</div>";
+    info+='<div class="chips dop-tabs" role="group" aria-label="Show">'+DT.map(function(t){var n=base.filter(function(x){return dm_(x,t[0])}).length;return n||t[0]==="all"?'<button type="button" class="chip" data-dtab="'+t[0]+'" aria-pressed="'+(ui.dtab===t[0])+'">'+t[1]+'<span class="n">'+n+"</span></button>":""}).join("")+"</div>";
     base=base.filter(function(x){return dm_(x,ui.dtab)});
   }
   var lc={_all:0};base.forEach(function(x){var l=x.l||"en";lc[l]=(lc[l]||0)+1;lc._all++});

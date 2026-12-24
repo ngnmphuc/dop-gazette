@@ -570,3 +570,35 @@ export function unionProfile(prev, next) {
   if (aw.h.length) out.h = aw.h; else delete out.h;
   return dropStrayWorks(out);
 }
+
+/* Posters of a filmography: the films of a person that have an English Wikipedia article */
+export function posterQuery(qids) {
+  return `SELECT ?dop ?film ?name ?label ?date WHERE {
+  VALUES ?dop { ${qids.map((q) => "wd:" + q).join(" ")} }
+  ?film wdt:P344 ?dop .
+  ?a schema:about ?film ; schema:isPartOf <https://en.wikipedia.org/> ; schema:name ?name .
+  OPTIONAL { ?film rdfs:label ?label . FILTER(LANG(?label) = "en") }
+  OPTIONAL { ?film wdt:P577 ?date }
+}`;
+}
+/** → [{dop, article, titles, years}] one row a film */
+export function posterRows(json) {
+  const by = new Map();
+  for (const b of rows(json)) {
+    const dop = qid(b.dop), film = qid(b.film); if (!dop || !film || !b.name) continue;
+    const k = dop + "|" + film, o = by.get(k) || by.set(k, { dop, article: b.name.value, titles: new Set(), years: new Set() }).get(k);
+    o.titles.add(b.name.value.replace(/\s*\([^)]*\)$/, "")); if (b.label) o.titles.add(b.label.value.replace(/\s*\([^)]*\)$/, ""));
+    const y = b.date && +String(b.date.value).slice(0, 4); if (y) o.years.add(y);
+  }
+  return [...by.values()].map((o) => ({ ...o, titles: [...o.titles], years: [...o.years] }));
+}
+/** The film of the filmography ([title, year]) that a Wikidata film is; never a guess between two of one title */
+export function matchFilm(films, r) {
+  const keys = new Set(r.titles.map(titleKey)), L = films.filter((f) => keys.has(titleKey(f[0].replace(/\s*\([^)]*\)$/, ""))) && (!f[1] || !r.years.length || r.years.some((y) => Math.abs(y - f[1]) <= 1)));
+  return L.length === 1 ? L[0] : L.find((f) => r.years.includes(f[1])) || null;
+}
+/** Path under https://upload.wikimedia.org/wikipedia/ of a poster; "" for a logo, a flag or another host */
+export function posterPath(u) {
+  const m = /^https:\/\/upload\.wikimedia\.org\/wikipedia\/([^?#\s"'<>]+)$/.exec(String(u || ""));
+  return m && !/\.svg|logo|wordmark|flag_of/i.test(m[1]) ? m[1] : "";
+}

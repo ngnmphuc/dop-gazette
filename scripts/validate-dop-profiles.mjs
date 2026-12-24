@@ -45,6 +45,7 @@ for (const [id, p] of Object.entries(j.profiles)) {
     if (seen[k].has(key(t))) bad(`${id}: ${k === "w" ? "win" : k === "h" ? "honorary award" : "nomination"} listed twice: ${t.join(" · ")}`); seen[k].add(key(t));
   });
   for (const t of p.m) if (Array.isArray(t) && seen.w.has(key(t))) bad(`${id}: a win also listed as a nomination: ${t.join(" · ")}`);
+  if (p.i !== undefined) for (const [k, u] of Object.entries(p.i || {})) { if (typeof u !== "string" || !/^[a-z-]+\/[^\s"'<>?#]+$/.test(u)) bad(`${id}.i: "${k}" is not a poster path`); if (!p.f.some((f) => f[0] + "|" + (f[1] || "") === k)) bad(`${id}.i: "${k}" is not in the filmography`); }
   films += p.f.length; wins += p.w.length; noms += p.m.length; hons += (p.h || []).length;
 }
 if (errs.length) { console.error(`${file}: ${errs.length} problem(s)\n  ` + errs.join("\n  ")); process.exit(1); }

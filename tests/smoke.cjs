@@ -302,37 +302,23 @@ server.listen(0, async () => {
         await go("watchlist", 2500);
         check(reqs === 0, "the Watchlist table does not load data/dop-profiles.json before a profile opens");
         await p.evaluate(() => { document.getElementById("watchCount").closest("details").open = true; });
-        await p.focus('#watchBody button[data-prof="roger-deakins"]'); await p.keyboard.press("Enter"); await p.waitForTimeout(900);
-        const pr = await p.evaluate(() => { const d = document.getElementById("dopProf"); return { open: d.open, modal: d.matches(":modal"), title: document.getElementById("dpT").textContent, sum: (d.querySelector(".dp-sum") || {}).textContent, tabs: [...d.querySelectorAll("[role=tab]")].map((t) => t.textContent.replace(/\s+/g, " ").trim() + ":" + t.getAttribute("aria-selected")), items: d.querySelectorAll("#dpPanel li").length, more: (document.getElementById("dpAll") || {}).textContent, links: d.querySelectorAll("#dpPanel a").length, imgs: d.querySelectorAll("img").length }; });
-        check(pr.open && pr.modal && pr.title === "Roger Deakins" && pr.sum === "25 films · 1 win · 2 nominations · 1 honorary" && pr.tabs.join("|") === "Filmography 25:true|Awards won 1:false|Nominations 2:false|Honorary 1:false" && pr.items === 20 && pr.more === "Show all (25)" && !pr.links && !pr.imgs, `Watchlist profile: modal, counts, three tabs, 20 films then Show all, no links or images (${JSON.stringify(pr)})`);
-        check(reqs === 1, `data/dop-profiles.json loads once, when the first profile opens (${reqs})`);
+        await p.evaluate(() => document.querySelector('#watchBody tr[data-dop="roger-deakins"] td.sm').click()); await p.waitForTimeout(1500);
+        const pr = await p.evaluate(() => ({ hash: location.hash, h1: document.querySelector("h1").textContent, stats: [...document.querySelectorAll(".dh-s button")].map((x) => x.textContent), secs: [...document.querySelectorAll(".dsec")].map((x) => x.id), films: document.querySelectorAll(".fgrid li").length, more: (document.querySelector('[data-dpmore="films"]') || {}).textContent, aw: document.querySelectorAll(".aw-f").length, hon: (document.querySelector(".aw-h") || {}).textContent || "", dialog: !!document.querySelector("dialog") }));
+        check(pr.hash === "#dop-roger-deakins" && pr.h1 === "Roger Deakins", `a Watchlist row opens the cinematographer's page (${pr.hash}, ${pr.h1})`);
+        check(reqs === 1, `data/dop-profiles.json loads once, when the first page opens (${reqs})`);
+        check(pr.stats.includes("25films") && pr.stats.includes("1win") && pr.stats.some((x) => /nominations?$/.test(x)) && pr.secs.includes("d-films") && pr.secs.includes("d-awards") && !pr.dialog, `DoP page: figures, awards and filmography on one page (${pr.stats.join(", ")}; ${pr.secs.join(", ")})`);
+        check(pr.films === 18 && pr.more === "Show all 25 films" && pr.aw >= 2 && /Lifetime Achievement/.test(pr.hon), `DoP page: 18 films then Show all; awards by film; honorary apart (${pr.films}, ${pr.aw})`);
         const lowC = await p.evaluate(() => {
           const rgb = (s) => (s.match(/[\d.]+/g) || []).map(Number);
           const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
           const bgOf = (e) => { for (; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length >= 3 && (c[3] === undefined || c[3] > 0.5)) return c; } return [18, 19, 20]; };
-          return [...document.querySelectorAll("#dopProf button, #dpPanel li")].map((e) => { const a = lum(rgb(getComputedStyle(e).color)), b = lum(bgOf(e)); const r = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); return r < 4.5 ? (e.id || e.textContent.trim().slice(0, 20)) + " " + r.toFixed(2) : ""; }).filter(Boolean);
+          return [...document.querySelectorAll(".dhero button b, .dhero button span, .dh-m li, .dnav button, .aw-c > *, .ft-y, .ft-no")].map((e) => { const a = lum(rgb(getComputedStyle(e).color)), b = lum(bgOf(e)); const r = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); return r < 4.5 ? e.textContent.trim().slice(0, 20) + " " + r.toFixed(2) : ""; }).filter(Boolean);
         });
-        check(!lowC.length, `profile panel: buttons and rows readable, contrast ≥ 4.5:1 (${lowC.join(", ")})`);
-        await p.click("#dpAll"); await p.waitForTimeout(200);
-        check(await p.evaluate(() => document.querySelectorAll("#dpPanel li").length === 25), "Show all 25 films");
-        await p.focus("#dpt-f"); await p.keyboard.press("ArrowRight"); await p.waitForTimeout(200);
-        check(await p.evaluate(() => { const t = document.getElementById("dpPanel").textContent; return document.activeElement.id === "dpt-w" && /Smoke Film 3/.test(t) && /Academy Awards – Best Cinematography/.test(t) && /2023/.test(t); }), "Awards won tab (arrow key): grouped film, award and year");
-        await p.keyboard.press("ArrowRight"); await p.waitForTimeout(200);
-        check(await p.evaluate(() => document.querySelectorAll("#dpPanel li").length === 2 && /ASC Awards – Feature Film/.test(document.getElementById("dpPanel").textContent)), "Nominations tab");
-        await p.keyboard.press("Escape"); await p.waitForTimeout(300);
-        check(await p.evaluate(() => !document.getElementById("dopProf").open && !!document.activeElement && document.activeElement.getAttribute("data-prof") === "roger-deakins"), "Esc closes the profile; focus goes back to the row's button");
-        const other = await p.evaluate(() => { const b = [...document.querySelectorAll("#watchBody button[data-prof]")].find((x) => x.getAttribute("data-prof") !== "roger-deakins"); if (!b) return ""; b.click(); return b.getAttribute("data-prof"); });
-        await p.waitForTimeout(400);
-        check(!other || await p.evaluate(() => { const t = document.getElementById("dpBody").textContent; return /Filmography and awards data pending next weekly update\./.test(t) || (/\b(win|wins|nominations?)\b/.test(t) && /Festivals & Awards/.test(t)); }), "a cinematographer without a profile: the pending text, or their camera prizes from Festivals & Awards");
-        await p.click("#dpClose"); await p.waitForTimeout(200);
-        await p.evaluate(() => document.querySelector('#watchBody tr[data-prof="roger-deakins"] td.sm').click()); await p.waitForTimeout(300);
-        check(await p.evaluate(() => document.getElementById("dopProf").open && document.getElementById("dpT").textContent === "Roger Deakins"), "a click on the Watchlist row opens the profile");
-        await p.keyboard.press("Escape"); await p.waitForTimeout(200);
-        await go("dop-roger-deakins", 1200);
-        await p.click('#v-list button[data-prof="roger-deakins"]'); await p.waitForTimeout(400);
-        check(await p.evaluate(() => document.getElementById("dopProf").open && /25 films/.test(document.getElementById("dpBody").textContent)), "DoP page: Filmography & awards opens the same panel");
-        check(await p.evaluate(() => { const b = document.querySelector('#v-list button[data-prof]'), s = getComputedStyle(b); return s.backgroundColor === "rgba(0, 0, 0, 0)" && s.color !== getComputedStyle(document.body).color.replace(/^$/, "x"); }), "DoP page: the Filmography & awards button has no grey browser face");
-        await p.keyboard.press("Escape"); await p.waitForTimeout(200);
+        check(!lowC.length, `DoP page: figures, chips and labels readable, contrast ≥ 4.5:1 (${lowC.join(", ")})`);
+        await p.click('[data-dpmore="films"]'); await p.waitForTimeout(300);
+        check(await p.evaluate(() => document.querySelectorAll(".fgrid li").length === 25), "Show all 25 films");
+        await p.click('.dnav [data-dpgo="d-awards"]'); await p.waitForTimeout(900);
+        check(await p.evaluate(() => { const r = document.getElementById("d-awards").getBoundingClientRect(); return r.top > 0 && r.top < 300 && document.activeElement.id === "d-awards"; }), "DoP page: the section links go to their section");
         p.off("request", cnt);
       }
       await go("sources-health", 1500);
@@ -349,9 +335,9 @@ server.listen(0, async () => {
           check(o.cards >= 1 && o.sw <= o.vw + 1 && !o.wide.length && !o.broken && !errs.length, `${w}px ${route}: no horizontal overflow, no broken covers, no console errors (${o.sw}/${o.vw}, ${o.cards} cards${o.wide.length ? "; " + o.wide.join(", ") : ""}${errs.length ? "; " + errs[0] : ""})`);
         }
         await bp.goto(base + "#watchlist"); await bp.waitForTimeout(2500);
-        await bp.evaluate(() => { document.getElementById("watchCount").closest("details").open = true; document.querySelector('#watchBody button[data-prof="roger-deakins"]').click(); }); await bp.waitForTimeout(900);
-        const dq = await bp.evaluate(() => { const r = document.getElementById("dopProf").getBoundingClientRect(), vw = document.documentElement.clientWidth; return { l: Math.round(r.left), r: Math.round(r.right), vw, sw: document.documentElement.scrollWidth, items: document.querySelectorAll("#dpPanel li").length, wide: [...document.querySelectorAll("#dopProf *")].filter((e) => e.getBoundingClientRect().right > vw + 1).length }; });
-        check(dq.items === 20 && dq.l >= 0 && dq.r <= dq.vw && dq.sw <= dq.vw + 1 && !dq.wide && !errs.length, `${w}px Watchlist profile panel fits the screen (${JSON.stringify(dq)}${errs.length ? "; " + errs[0] : ""})`);
+        await bp.evaluate(() => { location.hash = "#dop-roger-deakins"; }); await bp.waitForTimeout(1500);
+        const dq = await bp.evaluate(() => { const vw = document.documentElement.clientWidth; return { vw, sw: document.documentElement.scrollWidth, items: document.querySelectorAll(".fgrid li").length, wide: [...document.querySelectorAll("#listInfo *")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.right > vw + 1 && !e.closest(".dnav,.vh"); }).length }; });
+        check(dq.items === 18 && dq.sw <= dq.vw + 1 && !dq.wide && !errs.length, `${w}px DoP page fits the screen (${JSON.stringify(dq)}${errs.length ? "; " + errs[0] : ""})`);
         await bc.close();
       }
       overrides.set("/data/books.json", "{bad"); await p.goto(base + "#books"); await p.reload(); await p.waitForTimeout(4500);
@@ -533,7 +519,7 @@ server.listen(0, async () => {
       if (m && m.n > 1) {
         const id = m.d.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[łŁ]/g, "l").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
         await go("dop-" + id, 1500);
-        const c = await p.evaluate((t) => { const L = [...document.querySelectorAll("ul.films > li.film")].filter((l) => (l.querySelector("h3") || {}).textContent?.toLowerCase().startsWith(t.toLowerCase())); return { cards: L.length, links: L[0] ? L[0].querySelectorAll('.cr a[href^="#festival-"]').length : 0 }; }, m.t);
+        const c = await p.evaluate((t) => { const L = [...document.querySelectorAll("ul.films > li.film")].filter((l) => (l.querySelector("h3") || {}).textContent?.toLowerCase().startsWith(t.toLowerCase())); return { cards: L.length, links: L[0] ? new Set([...L[0].querySelectorAll('a[href^="#festival-"]')].map((a) => a.getAttribute("href"))).size : 0 }; }, m.t);
         check(c.cards === 1 && c.links >= m.n, `DoP page: ${m.t} is one card with its ${m.n} festivals and awards (${c.cards} card, ${c.links} links)`);
       }
     }

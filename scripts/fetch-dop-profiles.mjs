@@ -34,7 +34,7 @@ import { createFilmIdentityIndex, canonicalizeFilmRow, resolveFilmIdentity } fro
 // Version of the awards reading (12 Dec 2026: 2 = three Wikipedia formats, list sub-pages, native wikis, reverse
 // Wikidata statements); a profile read by an older version does not keep its earlier awards on a smaller result
 const AWARDS_V = 2;
-import { UA, principalsHit, episodeHit, basicsHit, nameHit, personKey, imdbFilms, infoQuery, infoRows, filmsQuery, filmsRows, awardsQuery, awardsReverseQuery, awardsRows, awardsSubpages, sitelinksQuery, sitelinksRows, NATIVE_WIKIS, wikiFilmography, wikiAwards, awardsListTitle, tmdbFilms, mergeFilms, mergeAwards, unionProfile, dropStrayWorks } from "./lib/dop-profile.mjs";
+import { posterQuery, posterRows, posterPath, matchFilm, UA, principalsHit, episodeHit, basicsHit, nameHit, personKey, imdbFilms, infoQuery, infoRows, filmsQuery, filmsRows, awardsQuery, awardsReverseQuery, awardsRows, awardsSubpages, sitelinksQuery, sitelinksRows, NATIVE_WIKIS, wikiFilmography, wikiAwards, awardsListTitle, tmdbFilms, mergeFilms, mergeAwards, unionProfile, dropStrayWorks } from "./lib/dop-profile.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DIR = process.env.DOPP_DIR || path.join(ROOT, "data");
@@ -287,6 +287,47 @@ for (const d of roster) {
   s.status = !s.wikidataId && !s.imdbId ? "not-found" : bad ? "partial" : "ok";
   p = dropStrayWorks(p);
   if (p.f.length || p.w.length || p.m.length || (p.h || []).length) profiles[d.id] = p;
+}
+// ---------- 8. posters: the picture of each film's English Wikipedia article ----------
+// Wikidata names the article of every film of the person; the article's picture is its poster. Kept from the last run;
+// a person of the batch, or one never read, is read now. Stored as {"title|year": path under upload.wikimedia.org/wikipedia/}
+let posterN = 0, posterErr = 0;
+{
+  const todo = roster.filter((d) => profiles[d.id] && S(d).wikidataId && (inBatch.has(d.id) || !S(d).postersAt));
+  for (const d of roster) if (profiles[d.id] && prevProfiles[d.id] && prevProfiles[d.id].i) profiles[d.id].i = prevProfiles[d.id].i;
+  const byArticle = new Map(), done = new Set();
+  for (let i = 0; i < todo.length; i += 15) {
+    const part = todo.slice(i, i + 15), idOf = new Map(part.map((d) => [S(d).wikidataId, d.id]));
+    try {
+      for (const r of posterRows(await sparql(posterQuery([...idOf.keys()])))) {
+        const id = idOf.get(r.dop), f = id && matchFilm(profiles[id].f, r);
+        if (f) (byArticle.get(r.article) || byArticle.set(r.article, []).get(r.article)).push([id, f[0] + "|" + (f[1] || "")]);
+      }
+      part.forEach((d) => done.add(d.id));
+    } catch (e) { posterErr++; log("  posters (Wikidata): " + e.message); if (posterErr > 3) break; }
+  }
+  const titles = [...byArticle.keys()], fresh = {};
+  for (let i = 0; i < titles.length; i += 50) {
+    try {
+      const r = await wiki({ action: "query", prop: "pageimages", piprop: "thumbnail", pithumbsize: "250", pilicense: "any", pilimit: "50", redirects: "1", titles: titles.slice(i, i + 50).join("|") });
+      const q = r.query || {}, back = new Map();
+      for (const m of [...(q.normalized || []), ...(q.redirects || [])]) back.set(m.to, [...(back.get(m.to) || []), m.from]);
+      const from = (t, n = 0) => [t, ...(n < 3 ? (back.get(t) || []).flatMap((x) => from(x, n + 1)) : [])];
+      for (const pg of q.pages || []) {
+        const src = posterPath(pg.thumbnail && pg.thumbnail.source); if (!src) continue;
+        for (const t of from(pg.title)) for (const [id, key] of byArticle.get(t) || []) { (fresh[id] = fresh[id] || {})[key] = src; }
+      }
+    } catch (e) { posterErr++; log("  posters (Wikipedia): " + e.message); if (posterErr > 5) break; }
+  }
+  for (const d of todo) {
+    if (!done.has(d.id)) continue;
+    const p = profiles[d.id], keys = new Set(p.f.map((f) => f[0] + "|" + (f[1] || "")));
+    // merged with what was known: a failed request never removes a poster; a film no longer listed takes its poster along
+    const all = Object.fromEntries(Object.entries({ ...(p.i || {}), ...(fresh[d.id] || {}) }).filter(([k]) => keys.has(k)));
+    if (Object.keys(all).length) { p.i = all; posterN += Object.keys(all).length; }
+    if (!posterErr) S(d).postersAt = new Date(NOW).toISOString();
+  }
+  SOURCES.posters = `${posterErr ? "degraded" : "ok"} (${posterN} posters for ${todo.length} cinematographers read now)`;
 }
 // Cinematographers taken off the Watchlist drop out of the file (their state stays for a return)
 const completed = roster.filter((d) => S(d).lastCheckedAt).length;

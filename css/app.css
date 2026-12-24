@@ -991,28 +991,65 @@ table.stk td:empty{display:none}
 .bk-n{margin-left:6px;font-size:12px;font-weight:600;color:var(--link);text-decoration:none;white-space:nowrap}
 .bk-n:hover{text-decoration:underline}
 @media (max-width:480px){.bk-cv{width:84px}}
-/* DoP profile panel (Watchlist, 12 Dec 2026): a modal dialog with Filmography / Awards won / Nominations tabs */
-.wl-pf{margin-left:6px;padding:1px 7px;border:1px solid var(--line);border-radius:3px;background:none;color:var(--link);font:600 11.5px/1.5 var(--f-body);cursor:pointer;vertical-align:1px}
-.wl-pf:hover{border-color:var(--link)}
-#watchBody tr[data-prof]{cursor:pointer}
-.dprof{width:min(680px,calc(100vw - 24px));max-height:min(86vh,900px);padding:0;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);box-shadow:0 18px 60px rgba(0,0,0,.5)}
-.dprof::backdrop{background:var(--shade)}
-.dprof[open]{display:flex;flex-direction:column}
-.dp-h{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px 8px;border-bottom:1px solid var(--line)}
-.dp-h h2{margin:0;font:700 22px/1.2 var(--f-head);color:var(--head);min-width:0;overflow-wrap:anywhere}
-.dp-x{flex:none;width:36px;height:36px;border:1px solid var(--line);border-radius:50%;background:var(--bg2);color:var(--head);font-size:16px;cursor:pointer}
-#dpBody{padding:10px 16px 16px;overflow:auto;min-height:0}
-.dp-sum{margin:0 0 10px;font-weight:600;color:var(--head)}
-.dp-pend{margin:8px 0;color:var(--mute)}
-.dp-tabs{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 10px;border-bottom:1px solid var(--line)}
-.dp-tabs [role=tab]{padding:7px 10px;border:0;border-bottom:2px solid transparent;background:none;color:var(--mute);font:600 13.5px/1.2 var(--f-body);cursor:pointer}
-.dp-tabs [role=tab][aria-selected=true]{color:var(--head);border-bottom-color:var(--brand)}
-.dp-tabs .n{font-weight:400;color:var(--mute)}
-.dp-l{list-style:none;margin:0;padding:0}
-.dp-l li{display:flex;gap:10px;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px;line-height:1.4;min-width:0}
-.dp-l li>span:last-child{min-width:0;overflow-wrap:anywhere}
-.dp-l .y{flex:none;width:3.2em;color:var(--mute);font-variant-numeric:tabular-nums}
-.dp-src{margin:12px 0 0;font-size:12px;color:var(--mute)}
+.dp-pend{margin:16px 0;color:var(--mute)}
+#watchBody tr[data-dop]{cursor:pointer}
+/* ---------- A cinematographer's page (js/dop.js, 24 Dec 2026) ---------- */
+#v-list.dop>.pagehead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#v-list.dop>.pagehead h1{white-space:nowrap}
+#v-list.dop #langChips{display:none}
+.dhero{position:relative;display:grid;gap:20px;margin-top:18px;padding:22px 18px 20px;background:var(--bg2);border-radius:var(--r-2);border-top:4px solid var(--brand-fill);overflow:hidden}
+.dh-t{min-width:0}
+.dh-k{margin:0;font:600 13px/1.4 var(--f-body);color:var(--mute)}.dh-k a{color:var(--link)}
+.dh-n{margin:4px 0 0;font:700 clamp(32px,9vw,56px)/1.05 var(--f-head);letter-spacing:-.015em;color:var(--head);overflow-wrap:anywhere;text-wrap:balance}
+.dh-now{margin:12px 0 0;font-size:15px;line-height:1.5;color:var(--ink)}.dh-now b{color:var(--gold-ink)}.dh-now i{color:var(--head)}
+.dh-s{list-style:none;margin:20px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:14px 26px}
+.dh-s button{display:block;padding:0;border:0;background:none;text-align:left;cursor:pointer;color:inherit;font:inherit;min-height:44px}
+.dh-s b{display:block;font:700 28px/1 var(--f-head);color:var(--head);font-variant-numeric:tabular-nums}
+.dh-s span{display:block;margin-top:5px;font-size:13px;color:var(--mute)}
+.dh-s button:hover b,.dh-s button:hover span{color:var(--brand)}
+.dh-m{list-style:none;margin:18px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:8px}
+.dh-m li{padding:6px 10px;border-radius:var(--r-1);background:var(--gold-bg);color:var(--gold-ink);font:600 13px/1.2 var(--f-body)}
+.dh-f{display:flex;gap:8px;min-width:0}
+.dh-f img{flex:1 1 0;min-width:0;max-width:150px;aspect-ratio:2/3;object-fit:cover;border-radius:var(--r-2);background:var(--line)}
+@media (min-width:860px){.dhero{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:32px;padding:30px 32px}.dhero.nofan{grid-template-columns:minmax(0,1fr)}.dh-f img{flex:none;width:128px;max-width:none}.dh-f img:nth-child(4){display:none}}
+@media (min-width:1080px){.dh-f img:nth-child(4){display:block}}
+.dnav{position:sticky;top:43px;z-index:5;display:flex;gap:20px;overflow-x:auto;scrollbar-width:none;margin:0 0 6px;background:var(--bg);border-bottom:var(--bd)}
+.dnav::-webkit-scrollbar{display:none}
+.dnav button{flex:none;padding:14px 0;border:0;background:none;color:var(--mute);font:600 14px/1.2 var(--f-body);cursor:pointer;white-space:nowrap}
+.dnav button:hover{color:var(--brand)}
+.dsec,#d-books,#d-news{margin-top:30px;scroll-margin-top:100px}
+.dsec:focus,#d-books:focus,#d-news:focus{outline:none}
+.dsec .hsec{margin-top:0}.hsec .n{font:500 13px/1 var(--f-mono);color:var(--mute);margin-left:4px}
+.sea.films{margin-top:4px}
+.sea-n{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px;font-size:14px;line-height:1.45}
+.sea-n b{color:var(--head);font-weight:600}.sea-n .s-won b{color:var(--gold-ink)}.sea-n .s-short b{color:var(--mute)}
+.sea-n a{color:var(--link)}.sea-n span{color:var(--mute)}
+@media (min-width:900px){.sea.films{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 36px}}
+/* Awards: one entry a film */
+.aw-l{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:0 36px}
+@media (min-width:900px){.aw-l{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.aw-f{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;padding:14px 0;border-bottom:var(--bd);align-items:start}
+.aw-p img,.aw-p .ft-no{display:flex;width:64px;height:96px;aspect-ratio:auto;object-fit:cover;border-radius:var(--r-1)}
+.aw-f h3{margin:0;font:700 17px/1.3 var(--f-head);color:var(--head);overflow-wrap:anywhere}.aw-f .yr{font:400 14px/1 var(--f-body);color:var(--mute)}
+.aw-c{display:flex;flex-wrap:wrap;gap:4px 14px;margin:5px 0 0;font-size:14px;color:var(--mute)}
+.aw-c .aw-won{color:var(--gold-ink);font-weight:600}.aw-top{color:var(--ink)}
+.aw-f details{margin-top:6px;font-size:14px}.aw-f summary{display:inline-block;padding:4px 0;color:var(--link);cursor:pointer}
+.aw-f details ul,.aw-h ul{list-style:none;margin:4px 0 0;padding:0;display:grid;gap:5px}
+.aw-f details li,.aw-h li{display:grid;grid-template-columns:42px minmax(0,1fr);gap:8px;line-height:1.45;color:var(--mute);overflow-wrap:anywhere}
+.aw-f .y,.aw-h .y{font-variant-numeric:tabular-nums}.aw-f details li.won span:last-child{color:var(--ink)}.aw-f details li.won .y{color:var(--gold-ink)}
+.aw-h{margin-top:18px;font-size:14px}.aw-h h3{margin:0 0 6px;font:700 16px/1.3 var(--f-head);color:var(--head)}
+/* Filmography: posters; a film without one is a plain title card */
+.fgrid{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:18px 12px;grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
+@media (min-width:700px){.fgrid{grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:22px 16px}}
+.ftile{min-width:0;display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:1.35}
+.ftile img,.ftile .ft-no{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:var(--r-2);margin-bottom:5px;background:var(--bg2)}
+.ft-no{display:flex;align-items:flex-end;padding:8px;border:var(--bd);border-top:3px solid var(--mute);background:var(--bg2);color:var(--mute);font:700 13px/1.2 var(--f-head);overflow:hidden;overflow-wrap:anywhere;box-sizing:border-box}
+.aw-p .ft-no{font-size:10px;padding:5px}
+.ftile b{font:700 13.5px/1.3 var(--f-head);color:var(--head);overflow-wrap:anywhere}.ft-y{color:var(--mute);font-variant-numeric:tabular-nums}
+.dop .more{margin-top:14px}
+#d-books .dop-books{margin:0}
+#d-books .dop-books h3{margin:0 0 12px;padding-left:10px;border-left:4px solid var(--brand);font:700 15px/1.1 var(--f-body);text-transform:uppercase;letter-spacing:.04em}
+#d-books .dbk-cv,#d-books .dbk-cv img,#d-books .dbk-jk{width:72px;height:108px}
 /* Watchlist names sit beside other text (Profile button, award line): underlined, not told apart by colour alone */
 #watchBody td[data-l="Name"]>a:first-child{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:2px}
 /* A cinematographer's page: one Books list (12 Dec 2026) */
