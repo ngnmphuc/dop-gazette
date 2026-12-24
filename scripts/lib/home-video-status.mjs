@@ -10,7 +10,7 @@ export const PRE_RELEASE_DAYS = 30;
 export const THEATER_LOOKBACK_DAYS = 60;
 export const THEATER_LEAK_DAYS = 45;
 export const SVOD_EXCLUSIVE_WINDOW_DAYS = 30;
-export const VERIFY_REV = 9;
+export const VERIFY_REV = 10;
 export const QUALIFY_REV = 4;
 export const MIN_YEAR = 2024;
 export const BUDGET_MIN = 40e6, GROSS_MIN = 20e6;
@@ -23,7 +23,7 @@ export const MAJOR_STUDIO = /\b(warner|wb\b|universal|focus features|disney|buen
 export const TENTPOLE_STUDIO = /\b(warner|wb\b|universal|disney|buena vista|20th century|marvel|pixar|lucasfilm|sony|columbia|paramount|lionsgate|lions gate|amazon mgm|mgm)\b/i;
 export const ARTHOUSE_COMPANY = /\b(a24|neon|mubi|ifc films|janus films|sideshow|bleecker street|magnolia|oscilloscope|strand releasing|kino lorber|cohen media|curzon|altitude|picturehouse|studiocanal|pathe|gaumont|mk2|losange|wild bunch|haut et court|pyramide|arte|film4|bbc film|bfi|hanway|protagonist|match factory|goodfellas|charades|celluloid dreams|coproduction office|el deseo|lucky red|rai cinema|beta cinema|komplizen|zentropa|nordisk|cj enm|showbox|lotte|gaga|bitters end)\b/i;
 export const ARTHOUSE_SERVICE = /\b(mubi|criterion channel|shudder|sundancenow|sundance now|ifc films unlimited|metrograph|ovid)\b/i;
-export const TORRENT_SITES = ["The Pirate Bay", "Knaben", "EXT.to", "UIndex", "BT4G", "BitSearch", "1337x"];
+export const TORRENT_SITES = ["The Pirate Bay", "TheRARBG", "Knaben", "EXT.to", "UIndex", "BT4G", "BitSearch", "1337x", "HDEncode"];
 
 const REJECT_RELEASE = new RegExp(
   [
@@ -933,12 +933,61 @@ export function evalReleaseQuality(releaseName, filmTitle = "", { imdbMatched = 
 
 /* ---------- HTML parsers for the 5 web-search torrent sites ---------- */
 
-function pushHtmlHit(hits, src, title, seeds, sizeBytes, film) {
-  if (!title || seeds < 1) return;
+function pushHtmlHit(hits, src, title, seeds, sizeBytes, film, { imdbMatched = false, allowZeroSeeds = false } = {}) {
+  if (!title || (!allowZeroSeeds && seeds < 1)) return;
   if (sizeBytes > 0 && sizeBytes < MIN_CLEAN_BYTES) return;
-  if (!matchesTitleYear(title, film.t, film.y, film.ot)) return;
-  const q = evalReleaseQuality(title, film.t);
-  if (q) hits.push({ src, seeds, ...q });
+  if (!imdbMatched && !matchesTitleYear(title, film.t, film.y, film.ot)) return;
+  const q = evalReleaseQuality(title, film.t, { imdbMatched });
+  if (q) hits.push({ src, seeds: Math.max(seeds, allowZeroSeeds ? 1 : 0), ...q });
+}
+
+export function parseTheRarbg(html, film, { imdbMatched = false } = {}) {
+  const hits = [];
+  const rows = String(html || "").split(/<tr\b/i).slice(1);
+  for (const rawRow of rows) {
+    const row = rawRow.slice(0, 8000);
+    const catM = /<a\b[^>]*href=["'][^"']*\/category:[^"']*["'][^>]*>([\s\S]*?)<\/a>/i.exec(row);
+    if (catM && isNonMovieCategory(catM[1])) continue;
+
+    const aM = /<a\b([^>]*href=["'](?:https?:\/\/therarbg\.com)?\/post-detail\/[^"']+["'][^>]*)>([\s\S]*?)<\/a>/i.exec(row);
+    if (!aM) continue;
+    const title = extractTitleFromAnchor(aM[1], aM[2]);
+    if (!title) continue;
+
+    let seeds = 0;
+    const seedM = /<td\b[^>]*style=["'][^"']*color\s*:\s*(?:green|#0|#16a34a)[^"']*["'][^>]*>\s*([\d,]+)/i.exec(row);
+    if (seedM) {
+      seeds = toInt(seedM[1]);
+    } else {
+      const tds = [...row.matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map((m) => decodeHtml(m[1]));
+      const numTds = tds.filter((t) => /^\d[\d,]*$/.test(t));
+      if (numTds.length >= 2) seeds = toInt(numTds[numTds.length - 2]);
+      else if (numTds.length === 1) seeds = toInt(numTds[0]);
+    }
+    const sizeBytes = parseSizeBytes(row);
+    pushHtmlHit(hits, "TheRARBG", title, seeds, sizeBytes, film, { imdbMatched });
+  }
+  return hits;
+}
+
+export function parseHdEncode(html, film) {
+  const s = String(html || "");
+  const hits = [];
+  let blocks = s.split(/<article\b/i).slice(1);
+  if (!blocks.length) {
+    blocks = [...s.matchAll(/<h[2-5]\b[^>]*>[\s\S]{0,600}?<\/h[2-5]>/gi)].map((m) => m[0]);
+  }
+  for (const rawBlock of blocks) {
+    const block = rawBlock.slice(0, 4000);
+    if (isNonMovieCategory(block)) continue;
+    const aM = /<a\b([^>]*href=["']https?:\/\/hdencode\.org\/[^"'#?]+\/?["'][^>]*)>([\s\S]*?)<\/a>/i.exec(block);
+    if (!aM) continue;
+    const title = extractTitleFromAnchor(aM[1], aM[2]);
+    if (!title) continue;
+    const sizeBytes = parseSizeBytes(block);
+    pushHtmlHit(hits, "HDEncode", title, 1, sizeBytes, film, { allowZeroSeeds: true });
+  }
+  return hits;
 }
 
 export function parseExtTo(html, film) {
@@ -1184,14 +1233,17 @@ export async function verifyTorrent(film, fetchJSON, { fetchText = null, siteSta
   };
 
   const extUrl = imdb ? `https://ext.to/browse/?imdb_id=${encImdb}` : `https://ext.to/browse/?q=${encQ}`;
+  const trbUrl = imdb ? `https://therarbg.com/get-posts/keywords:${encImdb}/` : `https://therarbg.com/get-posts/keywords:${encQ}/`;
   const groups = await Promise.all([
     runTpb(),
+    runHtml("TheRARBG", trbUrl, (html, f) => parseTheRarbg(html, f, { imdbMatched: Boolean(imdb) })),
     runKnaben(),
     runHtml("EXT.to", extUrl, parseExtTo),
     runHtml("UIndex", `https://uindex.org/search.php?search=${encQ}&c=0`, parseUindex),
     runHtml("BT4G", `https://bt4gprx.com/search?q=${encQ}&category=movie`, parseBt4g),
     runHtml("BitSearch", `https://bitsearch.eu/search?q=${encQ}&sort=seeders`, parseBitsearch),
     runHtml("1337x", `https://1337x.to/category-search/${encQ}/Movies/1/`, parse1337x),
+    runHtml("HDEncode", `https://hdencode.org/?s=${encQ}`, parseHdEncode),
   ]);
 
   const hits = groups.flat();
