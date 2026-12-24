@@ -21,7 +21,6 @@ verified), PARTIAL, NOT IMPLEMENTED, BROKEN, BLOCKED, NOT VERIFIED (exists, not 
 | Releases: VOD, Blu-ray, no DVD tab | DONE | Tabs read on the live site; "Title ( 2025 )" now gives a title and its year |
 | Home Video, Torrent | NOT VERIFIED | Own tests pass; results not checked by hand |
 | Film News | NOT VERIFIED | 228 checks pass, the SCIA story is rejected. The fixture has 373 headlines; the requested duplicate-pair sets do not exist yet |
-| Shotlist | NOT IMPLEMENTED | No section, data or code of that name in the repository; not invented |
 | Saved, DoP Follows, Editor's Picks | NOT IMPLEMENTED | Removed at the owner's request on 5–11 Dec 2026 (CLAUDE.md). The later specification asks for them again: needs a decision |
 | Failed and cancelled runs are not restarted | DONE | `tests/test-workflow-policy.mjs`; the scheduler counts any run of a slot, whatever its result |
 | Publish verified on the live site | DONE | `scripts/verify-live.sh`: a gather run fails when the site stays stale |

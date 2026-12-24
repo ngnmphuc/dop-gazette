@@ -692,8 +692,10 @@ server.listen(0, async () => {
     for (const [file, route, okSel] of [["/data/watchlist.json", "watchlist", "#watchBody tr td a"], ["/data/feed/latest.json", "home-cinematography", "#listBody .it"], ["/data/festivals.json", "festivals", "#festGrid .fcard"], ["/data/feed/state.json", "sources", "#gsBody tr td a"]]) {
       failing.add(file); failingNow = true;
       const fp = await ctx.newPage(); watch(fp);
-      await fp.goto(base + "#" + route); await fp.waitForTimeout(1800);
       const vis = () => [...document.querySelectorAll(".lerr [data-retry], #errRetry")].filter((b) => b.getClientRects().length && !b.closest("[hidden]"));
+      // The page tries the file again before it reports it: 1.7 s on a fast machine, 3.3 s on a slow one (24 Dec 2026, a
+      // fixed 1.8 s wait stopped a deploy). Waited for, then judged as before.
+      await fp.goto(base + "#" + route); await fp.waitForFunction("(" + vis.toString() + ")().length > 0", null, { timeout: 10000 }).catch(() => {}); await fp.waitForTimeout(300);
       const shown = await fp.evaluate((vs) => { const b = eval(vs)()[0]; return b ? b.closest(".lerr, .errbar").textContent.replace(/\s+/g, " ").trim() : ""; }, "(" + vis.toString() + ")");
       check(/could not be loaded/i.test(shown), `${file} failing: #${route} says so with Retry (${shown.slice(0, 60) || "nothing"})`);
       failing.delete(file);
