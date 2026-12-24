@@ -49,7 +49,7 @@ jobs:
       - name: Gatherer filter and dedup regression tests
         run: node scripts/test-gather.mjs
       - name: Duplicate-story clustering and republisher rules
-        run: node tests/test-cluster.mjs && node tests/test-cinegate.mjs
+        run: node tests/test-cluster.mjs && node tests/test-cinegate.mjs && node tests/test-film-refresh.mjs
       - name: Visible duplicate suppression across Home, sections and Search
         run: node tests/test-dedupe.mjs
       - name: Film News editorial gate (synthetic + hand-labelled real headlines)

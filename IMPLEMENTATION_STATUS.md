@@ -27,6 +27,16 @@ verified), PARTIAL, NOT IMPLEMENTED, BROKEN, BLOCKED, NOT VERIFIED (exists, not 
 | Backups | NOT VERIFIED | Weekly releases, restore test passes in CI |
 | TMDB (HTTP 401) | NOT VERIFIED | Needs the repository secret to be checked by the owner |
 | Shotlist (shortlists) | DONE | Owner's definition (24 Dec 2026): films shortlisted by an award or festival before the list is cut to the nominees. Shown as the category until the nominations, then kept under "Shortlists" on the event page; never counted as nominations. Source: `config/festival-nominations.json` (now: Oscars 2027) |
-
+| Film cards: no source lines, one Release date | DONE | Owner, 24 Dec 2026. Trending, Festivals, Releases: no source credits, no IMDb / Rotten Tomatoes / Tech specs links; one Release date (theatrical, else the first festival or premiere date). IMDb's licence asks for one credit line: it is in the footer |
+| Festivals & Awards in the Trending layout | DONE | Events with public nominees are cards with posters, then the calendar |
+| Releases: genre, director, cinematographer, rating, box office; Blu-ray new films only | DONE | From Wikidata and IMDb's dataset; re-read every 4 days in cinemas. Films nobody has described yet show TBA |
+| Cinematography gate | PARTIAL | `js/cinegate.js`, one set of rules for pages and gather, `tests/test-cinegate.mjs` on real headlines. Live check pending |
+| Obituaries | PARTIAL | One story per person, one a day in Film News, never in the lead or topic blocks. Live check pending |
+| Home in two parts | PARTIAL | `js/home.js`; Cinematography and Film News, tabs, poster strip, a block per topic. Live check pending |
+| Cinematographer page | PARTIAL | `js/dop.js` replaces the dialog; posters from English Wikipedia in the daily profile run. Live check pending |
+| Books: light, color & composition; new editions; Storaro | PARTIAL | Third topic, "New releases & editions" shelf, 9 Storaro entries with their source (`config/books-biblio-supplements.json`). Waiting for the Books run |
+| Watchlist from nominations | PARTIAL | Every film cinematography nominee of the past year and of announced awards; "Making of" searches for award names. Live check pending |
+| Film facts: refresh rule | DONE | `scripts/lib/film-refresh.mjs`: 2 days in cinemas, never again once complete and out of cinemas, otherwise until complete |
+| Cameras from the trade press | PARTIAL | `config/camera-lens-curated.json`, 16 films read by hand, only empty fields filled. Not automatic |
 
 Owner decisions, 24 Dec 2026: the 48 films that qualify for Trending by the older rules stay; Saved, DoP Follows and Editor's Picks stay removed; Byways, James Wong Howe and Something Like an Autobiography stay; Acting Emotions and Save the Cat! Writes a Novel added.

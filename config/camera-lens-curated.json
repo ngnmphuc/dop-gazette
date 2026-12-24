@@ -1,0 +1,188 @@
+{
+ "note": "Cameras and lenses the technical database (Cinemateca) does not have, read by hand from the trade press. Each entry names the page that states it and fills only the fields that are empty; a film is matched by title and cinematographer. Nothing is inferred: a field the page does not give stays empty.",
+ "checkedAt": "2026-12-24",
+ "films": [
+  {
+   "t": "The Odyssey",
+   "dop": "Hoyte van Hoytema",
+   "camera": [
+    "IMAX MSM 9802"
+   ],
+   "lens": [
+    "Panavision custom IMAX lenses by Dan Sasaki"
+   ],
+   "source": "https://www.cined.com/oscars-2027-shortlists-the-cameras-behind-20-cinematography-contenders/",
+   "negative": [
+    "65 mm"
+   ]
+  },
+  {
+   "t": "Digger",
+   "dop": "Emmanuel Lubezki",
+   "camera": [
+    "Beaumont VistaVision Camera",
+    "Sony CineAlta Venice 2",
+    "Arri Alexa Mini LF"
+   ],
+   "lens": [],
+   "source": "https://www.newsshooter.com/2026/10/12/filming-digger-in-vistavision/",
+   "negative": [
+    "35 mm"
+   ]
+  },
+  {
+   "t": "Werwulf",
+   "dop": "Jarin Blaschke",
+   "camera": [
+    "Arricam ST",
+    "Arricam LT"
+   ],
+   "lens": [],
+   "source": "https://fjsinternational.com/news/2027-oscar-cinematography-shortlist-by-camera/",
+   "negative": [
+    "35 mm"
+   ]
+  },
+  {
+   "t": "Fatherland",
+   "dop": "Łukasz Żal",
+   "camera": [
+    "Arri Alexa 35"
+   ],
+   "lens": [],
+   "source": "https://www.cined.com/camerimage-2026-the-cameras-and-lenses-behind-the-15-golden-frog-contenders/"
+  },
+  {
+   "t": "Fjord",
+   "dop": "Tudor Vladimir Panduru",
+   "camera": [
+    "Arri Alexa 35"
+   ],
+   "lens": [
+    "Arri Master Anamorphic"
+   ],
+   "source": "https://www.cined.com/oscars-2027-shortlists-the-cameras-behind-20-cinematography-contenders/"
+  },
+  {
+   "t": "Primetime",
+   "dop": "David Bolen",
+   "camera": [
+    "Arri Alexa 35",
+    "Panasonic DVX100"
+   ],
+   "lens": [],
+   "source": "https://www.cined.com/oscars-2027-shortlists-the-cameras-behind-20-cinematography-contenders/"
+  },
+  {
+   "t": "Rose",
+   "dop": "Gerald Kerkletz",
+   "camera": [
+    "Arri Alexa 35"
+   ],
+   "lens": [],
+   "source": "https://fjsinternational.com/news/2027-oscar-cinematography-shortlist-by-camera/"
+  },
+  {
+   "t": "Project Hail Mary",
+   "dop": "Greig Fraser",
+   "camera": [
+    "Arri Alexa 65",
+    "Arriflex 435"
+   ],
+   "lens": [
+    "Arri Rental custom anamorphic lenses"
+   ],
+   "source": "https://www.cined.com/camerimage-2026-the-cameras-and-lenses-behind-the-15-golden-frog-contenders/"
+  },
+  {
+   "t": "All of a Sudden",
+   "dop": "Alan Guichaoua",
+   "camera": [
+    "Red Raptor"
+   ],
+   "lens": [
+    "Leica R (rehoused)"
+   ],
+   "source": "https://www.cined.com/oscars-2027-shortlists-the-cameras-behind-20-cinematography-contenders/"
+  },
+  {
+   "t": "The Bride!",
+   "dop": "Lawrence Sher",
+   "camera": [
+    "Sony CineAlta Venice 2",
+    "Sony FX3"
+   ],
+   "lens": [],
+   "source": "https://www.cined.com/oscars-2027-shortlists-the-cameras-behind-20-cinematography-contenders/"
+  },
+  {
+   "t": "Behemoth!",
+   "dop": "Damián García",
+   "camera": [
+    "Arri Alexa 65"
+   ],
+   "lens": [
+    "Panavision Sphero"
+   ],
+   "source": "https://www.cined.com/camerimage-2026-the-cameras-and-lenses-behind-the-15-golden-frog-contenders/"
+  },
+  {
+   "t": "Growth of the Soil",
+   "dop": "Oskar Dahlsbakken",
+   "camera": [
+    "Arri Alexa 35"
+   ],
+   "lens": [
+    "Arri Signature Prime"
+   ],
+   "source": "https://www.cined.com/camerimage-2026-the-cameras-and-lenses-behind-the-15-golden-frog-contenders/"
+  },
+  {
+   "t": "Ulya",
+   "dop": "Wojciech Staroń",
+   "camera": [
+    "Arri Alexa 35",
+    "Sony A7S III"
+   ],
+   "lens": [
+    "Lomo Super Speed"
+   ],
+   "source": "https://www.cined.com/camerimage-2026-the-cameras-and-lenses-behind-the-15-golden-frog-contenders/"
+  },
+  {
+   "t": "Wicker",
+   "dop": "Lol Crawley",
+   "camera": [
+    "Arri Alexa Mini LF"
+   ],
+   "lens": [
+    "Arri Signature Prime",
+    "Canon K35"
+   ],
+   "source": "https://www.cined.com/camerimage-2026-the-cameras-and-lenses-behind-the-15-golden-frog-contenders/"
+  },
+  {
+   "t": "Woman Unknown",
+   "dop": "Jasper J. Spanning",
+   "camera": [
+    "Arri Alexa Mini LF"
+   ],
+   "lens": [
+    "Olympus Zuiko",
+    "Petzval (rehoused by TLS)"
+   ],
+   "source": "https://www.cined.com/?p=447033"
+  },
+  {
+   "t": "Minotaur",
+   "dop": "Mikhail Krichman",
+   "camera": [
+    "Sony CineAlta Venice 2"
+   ],
+   "lens": [
+    "Cooke Anamorphic"
+   ],
+   "source": "https://www.cined.com/?p=447033"
+  }
+ ]
+}

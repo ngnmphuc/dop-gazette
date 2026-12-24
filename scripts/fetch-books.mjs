@@ -14,7 +14,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { discoveryReject, discoveryBare, sameWork, otherEdition, volKey, mixedLinks, normalizeListings, fromShopify, fromProductPage, productLinks, rssItems, fromGoogle, sameBook, dedupe, mergeInto, pressFor, finalize, whitelisted, PUBLISHER_WHITELIST, isbn13, parseDate, titleKey, surname, https, slugify, damianiDetails, stripTags, isScreenplay, lowContent, reputable, filmRelevant, authorWorkRelevant, PUBLISHED, fromCrossref, trusted, printFirst, stripDiacritics, relevantBook, sameTitle, collectionTest } from "./lib/book-utils.mjs";
+import { visualBook, discoveryReject, discoveryBare, sameWork, otherEdition, volKey, mixedLinks, normalizeListings, fromShopify, fromProductPage, productLinks, rssItems, fromGoogle, sameBook, dedupe, mergeInto, pressFor, finalize, whitelisted, PUBLISHER_WHITELIST, isbn13, parseDate, titleKey, surname, https, slugify, damianiDetails, stripTags, isScreenplay, lowContent, reputable, filmRelevant, authorWorkRelevant, PUBLISHED, fromCrossref, trusted, printFirst, stripDiacritics, relevantBook, sameTitle, collectionTest } from "./lib/book-utils.mjs";
 import { buildRoster, dopOfAuthor, dopsInText, textWords, byDop } from "./lib/dop-names.mjs";
 import { biblioSections, parseBiblioHtml, bookRadar, fromArchive } from "./lib/biblio.mjs";
 import { SPARQL, resolveQuery, resolveRows, worksQuery, worksRows, WORK_RELS } from "./lib/wikidata.mjs";
@@ -185,7 +185,13 @@ async function googleOne(q, max = 10) {
 }
 // First call on the day's quota (12 Dec 2026): forthcoming and new craft editions (pre-orders included), from the
 // trusted publishers, before discovery and the author sweeps spend it
-const GB_FORTHCOMING = ["intitle:cinematography", "intitle:cinematographer", "intitle:filmmaking", "subject:cinematography", "intitle:lighting film", "intitle:cinematography edition", "intitle:film history", "intitle:film theory", "intitle:production design film", "intitle:photographic lighting"];
+const GB_FORTHCOMING = ["intitle:cinematography", "intitle:cinematographer", "intitle:filmmaking", "subject:cinematography", "intitle:lighting film", "intitle:cinematography edition", "intitle:film history", "intitle:film theory", "intitle:production design film", "intitle:photographic lighting",
+  // light, composition, color, perspective, visual storytelling: the visual craft, whether or not the book says film
+  "intitle:\"director of photography\"", "intitle:lighting subject:photography", "intitle:composition subject:photography", "intitle:light subject:photography", "intitle:\"visual storytelling\"", "intitle:\"color theory\"", "intitle:\"color and light\"", "intitle:storyboarding", "intitle:perspective subject:art", "intitle:\"light and shadow\"", "intitle:\"revised edition\" cinematography", "intitle:\"new edition\" filmmaking"];
+// Art, photography and design presses whose books on light, composition and color belong here
+const normT = (t) => String(t || "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+const VISUAL_PRESS = /design studio press|rocky nook|watson-?guptill|3d ?total|andrews mcmeel|laurence king|amphoto|ilex|quarto|rockport|dover|peachpit|new riders|silman-james|yale university|thames|phaidon|prestel|rizzoli|abrams|chronicle|aperture|tarcher|penguin|ten speed|bloomsbury|octopus|david (?:&|and) charles|north light|monacelli|crowood|gestalten|hatje|steidl|princeton/i;
+const goodPress = (b) => trusted(b.publisher) || whitelisted(b.publisher) || visualBook(b) && VISUAL_PRESS.test(b.publisher || "");
 async function googleForthcoming() {
   if (!KEY) return [];
   const out = []; const before = gCalls;
@@ -193,7 +199,7 @@ async function googleForthcoming() {
     const L = await google(q, 40);
     if (!L) continue;
     for (const b of L) {
-      if (!(b.authors || []).length || !(trusted(b.publisher) || whitelisted(b.publisher)) || !filmRelevant(b) || lowContent(b) || isScreenplay(b)) continue;
+      if (!(b.authors || []).length || !goodPress(b) || !filmRelevant(b) || lowContent(b) || isScreenplay(b)) continue;
       // forthcoming, or out within the last twelve months
       if (!b.publishDate || b.publishDate.slice(0, 7) < String(+today.slice(0, 4) - 1) + today.slice(4, 7)) continue;
       b.sources = ["google-books"]; out.push(b);
@@ -216,6 +222,13 @@ async function googleDiscovery() {
       b.sources = ["google-books"]; out.push(b);
     }
   }
+  // the standing books of the visual craft, by relevance rather than date
+  for (const s of ["photographic lighting techniques", "lighting for photography book", "composition in photography", "pictorial composition", "color theory for artists", "color and light painting", "perspective drawing", "visual storytelling", "storyboarding film", "light and shadow photography"]) {
+    for (const b of (await googleOne(s, 30)) || []) {
+      if (!(b.authors || []).length || !visualBook(b) || !goodPress(b) || lowContent(b)) continue;
+      b.sources = ["google-books"]; out.push(b);
+    }
+  }
   status("google-books", "Google Books (discovery)", gFail && !out.length ? "error" : gFail ? "degraded" : "ok", out.length, `${gCalls} requests${gFail ? `, ${gFail} failed (${gLast})` : ""}`);
   return out;
 }
@@ -234,7 +247,7 @@ const CR_KEYWORDS = [
   // cinematography
   "cinematography", "cinematographer", "director of photography", "film lighting", "lighting for film and television", "camera movement film",
   "lenses cinematography", "visual storytelling film", "color grading film", "colour grading", "aspect ratio cinema", "shot composition film",
-  "photographic lighting", "film composition", "cinematic composition", "production design film", "art direction film", "film aesthetics",
+  "photographic lighting", "photographic composition", "colour theory art", "visual narrative image", "light and shadow cinema", "film composition", "cinematic composition", "production design film", "art direction film", "film aesthetics",
   "film history", "film theory", "film criticism", "world cinema", "film noir",
   // filmmaking
   "filmmaking", "film directing", "film production", "film editing", "documentary filmmaking", "virtual production", "independent film production",
@@ -900,6 +913,9 @@ if (DISCOVER) {
     have.add(b.id); books.push(b); carried++;
   }
   const out = {}, own = books.filter(inCollection), found = [];
+  // listings that a curated entry replaces
+  const absorbed = supp.flatMap((m) => m.absorbs || []).map(normT);
+  books = books.filter((b) => !(absorbed.some((t) => normT(b.title).startsWith(t)) && !inCollection(b) && !(b.sources || []).includes("supplement")));
   for (const b of books) {
     if (inCollection(b)) continue;
     const why = discoveryReject(b) || (discoveryBare(b) ? "too little known (author, year, cover or description)" : "");
@@ -917,7 +933,7 @@ if (DISCOVER) {
   }
   books = [...own, ...found];
   // a date taken over from another card moves the book: year, order and shelf follow it
-  for (const b of books) { const d = finalize({ ...b, hint: b.topics, forthcoming: b.shelf === "announced" || (b.shelf === "upcoming" && !b.publishDate) }, today); for (const f of ["publishYear", "sortDate", "shelf", "isNew"]) b[f] = d[f]; }
+  for (const b of books) { const d = finalize({ ...b, hint: b.topics, forthcoming: b.shelf === "announced" || (b.shelf === "upcoming" && !b.publishDate) }, today); for (const f of ["publishYear", "sortDate", "shelf", "isNew", "topics"]) b[f] = d[f]; if (d.newEdition) b.newEdition = true; else delete b.newEdition; }
   log(`  collection and Essential Canon: ${own.length}; found by the site: ${found.length} (${carried} from earlier runs)`);
   for (const [k, v] of Object.entries(out)) { log(`  left out, ${k}: ${v.length}`); for (const t of v) dbg("left out:", k, "|", t); }
 }

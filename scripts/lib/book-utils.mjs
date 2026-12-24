@@ -7,7 +7,7 @@ import { nameKey } from "./dop-names.mjs";
 // Two topics (11 Dec 2026): Cinematography / Filmmaking. Shelves (12 Dec 2026): the page shows two sections,
 // Coming Soon (upcoming: a release date after today or a confirmed pre-order; announced: a planned work with no date
 // and no ISBN yet) and Published (new_release: the last 12 months; canon: the Essential Canon; backlist: older).
-export const TOPICS = ["cinematography", "filmmaking"];
+export const TOPICS = ["cinematography", "filmmaking", "visual"];
 export const SHELVES = ["upcoming", "announced", "new_release", "canon", "backlist"];
 export const PUBLISHED = new Set(["new_release", "canon", "backlist"]);
 export const ROLES = ["author", "co-author", "editor", "photographer", "subject"];
@@ -52,6 +52,14 @@ const CRAFT_WEAK = /\b(lighting|camera\w*|lens\w*|framing|shots?|editing|editors
 const STUDIES = /\b(theory|theories|studies|history|histories|cultural|culture|politics|gender|women|race|identity|philosophy|reader|anthology|criticism|ideology|nation(al)?|religion|muslims?|literature|rituals?|citizenship|market|reporting|journalism|teaching)\b/i;
 const PRACTICE = /cinematograph|\bpractice|\bpractical|handbook|\bguide|manual|techniques?|\bhow to\b|workflow/i;
 const SCREEN = /\b(film|films|cinema|cinematic|movie|movies|screen|television|tv|moving images?|video|motion pictures?|filmmakers?|documentary|hollywood)\b/i;
+// The visual craft a cinematographer learns from painting and photography (24 Dec 2026, the owner: "books on lighting,
+// composition and so on, even when they never mention cinematography"): light, composition, color, perspective, framing
+const VISUAL_CRAFT = /\b(?:photographic lighting|studio lighting|portrait lighting|lighting (?:techniques?|handbook|setups?|for (?:photograph\w*|portrait\w*|artists?|image\w*))|light (?:for (?:visual )?artists|and shadows?|science|it,? shoot it)|understanding (?:light|colou?r|exposure|composition)|colou?r (?:theory|and light|harmony|management|for (?:artists|photographers|painters))|light and colou?r|interaction of colou?r|(?:art|elements|principles|theory|language|laws) of (?:composition|colou?r|light)|(?:pictorial|photographic|visual|picture|dynamic|mastering|learning|photography|artistic) composition|composition (?:for (?:photograph\w*|artists|film|image\w*)|in (?:photograph\w*|art|painting))|^composition\b|perspective (?:drawing|made easy|for artists|handbook)|framed (?:ink|perspective)|framing (?:in|the)|visual (?:storytelling|story|stories|narrative|grammar|literacy)|storyboard\w*|(?:photographer|filmmaker|director|cinematographer)[’']?s (?:eye|vision|mind)|chiaroscuro|light(?:ing)? in painting)\b/i;
+const NOT_VISUAL = /\b(?:music\w*|piano|songs?|songwrit\w*|essays?|english|rhetoric|academic writing|creative writing|poe(?:m|ms|try|tics)|quilt\w*|knit\w*|crochet|embroider\w*|garden\w*|interior|architect\w*|make-?up|nails?|hair|tattoo\w*|candles?|colou?ring book|spectroscop\w*|chemi\w*|quantum|body composition|fashion|web|css|user interface|\bux\b|kids|children|journal|notebook|photoshop|lightroom|calculus|biolog\w*|energy|led street|theat(?:re|er)|stage)\b/i;
+export function visualBook(b) {
+  const t = stripDiacritics([b.title, b.subtitle].filter(Boolean).join(": "));
+  return VISUAL_CRAFT.test(t) && !NOT_VISUAL.test(t);
+}
 export function craftBook(b) {
   const t = stripDiacritics([b.title, b.subtitle].filter(Boolean).join(" "));
   const practical = CRAFT_STRONG.test(t) || (CRAFT_WEAK.test(t) && SCREEN.test(t));
@@ -174,10 +182,15 @@ export function withinMonths(d, today, months) {
 // Cinematography: the image, light, cameras and lenses, and every book by or about a cinematographer (matchedDops);
 // everything else is Filmmaking (directing, writing, editing, producing, film history and criticism)
 const CINE_RE = /cinematograph|director of photography|\bdops?\b|lighting|\blight\b|exposure|\bcameras?\b|camerawork|\blens(es)?\b|optics|\bgrip\b|gaffer|colou?r (correction|grading|science)|digital imaging|visual style|the image|\bstills?\b|photograph|photo ?book|framing|composition/i;
-export function topicsOf(text, hint = [], dops = []) {
-  if (dops.length || hint.includes("cinematography") || CINE_RE.test(String(text || ""))) return ["cinematography"];
-  return ["filmmaking"];
+export function topicsOf(text, hint = [], dops = [], title = null) {
+  const out = dops.length || hint.includes("cinematography") || CINE_RE.test(String(text || "")) ? ["cinematography"] : ["filmmaking"];
+  // a third shelf across the two: light, color and composition (the title decides)
+  if (title && (visualBook(title) || LIGHT_COLOR.test([title.title, title.subtitle].filter(Boolean).join(" ")))) out.push("visual");
+  return out;
 }
+const LIGHT_COLOR = /\blighting\b|\bcolou?r (?:correction|grading|science|management)\b|\bcomposition\b|\bframing\b|\bperspective\b|writing with light|scrivere con la luce|painting with light|percorso di luce|technicolor|\bin colou?r\b|colou?rs of film/i;
+/** A new edition of an existing book: a second or later edition, or one called revised, updated, expanded, anniversary */
+export function newEdition(b) { return editionOf(b) >= 2 || /\b(?:revised|updated|expanded|anniversary|new)\s+(?:and (?:updated|expanded|revised)\s+)?ed(?:ition|\.)|\breissue\b/i.test([b.title, b.subtitle, b.edition].filter(Boolean).join(" ")); }
 // A pre-order flag counts only without a date: publishers leave "PreOrder" on offers of other regions or editions of
 // books already out (Taschen, 11 Dec 2026).
 export function shelfOf(b, today) {
@@ -234,7 +247,7 @@ export function filmRelevant(b) {
   // A bare mention of "film" is not enough: exclude books that merely use film as a case study
   // (environment, politics, literature, social science, etc.). Keep craft, established film-studies fields,
   // cinematographer/director monographs, and descriptions that explicitly establish a production craft link.
-  return craftBook(b) || FILM_STUDIES.test(head) || FILM_MONOGRAPH.test(head) || FILM_BOOK_TITLES.test(head) || FILM_DESCRIPTION.test(desc);
+  return craftBook(b) || visualBook(b) || FILM_STUDIES.test(head) || FILM_MONOGRAPH.test(head) || FILM_BOOK_TITLES.test(head) || FILM_DESCRIPTION.test(desc);
 }
 // Used only after an exact cinematographer-author / bibliography identity match. This preserves a DoP's own
 // photobooks (e.g. Byways) without allowing generic photography titles into normal catalogue discovery.
@@ -283,10 +296,11 @@ const FILM_WORD = /cinema|kinema|\bfilm|\bmovies?\b|motion picture|screen(?:writ
 export function discoveryReject(b) {
   const head = stripDiacritics([b.title, b.subtitle].filter(Boolean).join(": ")), desc = stripDiacritics(String(b.description || ""));
   const dop = !!(b.matchedDops || []).length || b.contributorRole === "subject";
-  const craft = craftBook(b), practice = PRACTICE.test(head);
+  const visual = visualBook(b), craft = craftBook(b) || visual, practice = PRACTICE.test(head);
   if (isScreenplay(b)) return "script of one film";
   if (!WRITING_CRAFT.test(head) && !craft && ONE_FILM_BOOK.test(head + " " + desc) && !HOW_MADE.test(head)) return "script of one film";
   if (SHOP_ITEM.test(head)) return "not a book for reading";
+  if (!dop && !visual && NOT_VISUAL.test(head) && !SCREEN.test(head) && !craft && /\blighting\b|composition|colou?r/i.test(head)) return "not about film";
   if (/^\s*(?:introduction to )?(?:modern )?(?:optics|lens design)\b/i.test(head)) return "optics, not cinematography";
   if (dop && !(b.matchedDops || []).length && b.contributorRole === "subject" && !FILM_WORD.test(head + " " + desc.slice(0, 300))) return "not about film";
   if (dop) return FILM_WORD.test(head + " " + desc) || !desc ? "" : "photographs, not film";
@@ -733,12 +747,13 @@ export function finalize(b, today) {
     id, isbn13: b.isbn13 || null, isbns: printFirst([b.isbn13, ...(b.isbns || [])].filter(Boolean)), title: b.title, subtitle: b.subtitle || null, authors: cleanAuthors(b.authors), publisher: b.publisher || null,
     publishDate: b.publishDate || null, publishYear: null, sortDate: null, shelf: null, isNew: false, isCanon: !!b.isCanon, preorder: !!b.preorder,
     contributorRole: ROLES.includes(b.contributorRole) ? b.contributorRole : roleOf(b, matchedDops), catalog: !!b.catalog,
-    topics: topicsOf(text, b.hint || [], matchedDops), matchedDops, description: b.description || null, whyItMatters: b.whyItMatters || null,
+    topics: topicsOf(text, b.hint || [], matchedDops, b), matchedDops, description: b.description || null, whyItMatters: b.whyItMatters || null,
     pageCount: b.pageCount || null, coverUrl: https(b.coverUrl), links: (b.links || []).filter((l) => https(l.url)).map((l) => ({ label: l.label, url: https(l.url) })),
     pressLinks: b.pressLinks || [], sources: b.sources || [], enrichedAt: b.enrichedAt || null,
   };
   out.shelf = shelfOf({ ...out, forthcoming: !!b.forthcoming }, today);
   out.isNew = PUBLISHED.has(out.shelf) && isNewRelease(out, today);
+  if ((out.isNew || out.shelf === "upcoming") && newEdition(b)) out.newEdition = true;
   out.publishYear = out.publishDate ? +out.publishDate.slice(0, 4) : null;
   out.sortDate = !out.publishDate ? "9999-99-99" : (out.publishDate + "-00-00").slice(0, 10).replace(/^(\d{4})-(\d{2})-?$/, "$1-$2-00");
   return out;

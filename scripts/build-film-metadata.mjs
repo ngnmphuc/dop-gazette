@@ -91,6 +91,16 @@ for(const [imdb,entry] of Object.entries(cameraLensItems)){
  if(!x.kitUrls.length&&entry.url)x.kitUrls=[entry.url];
  x.kitUrl=x.kitUrls[0]||entry.url||null;x.kitCheckedAt=entry.checkedAt;
 }
+// Cameras and lenses read by hand from the trade press (config/camera-lens-curated.json, each with its page): only the
+// fields still empty, for the one film of that title shot by that cinematographer.
+const noInit=v=>norm(String(v||"").replace(/(?<= )\p{L}\. /gu,""));
+for(const c of read("config/camera-lens-curated.json",{films:[]}).films||[]){
+ if(!c||!c.t||!c.dop||!/^https:\/\//.test(c.source||""))continue;
+ const hits=records.filter(x=>[x.t,...(x.titles||[])].some(t=>norm(normalizedFilmIdentity({t}).title)===norm(c.t))&&(x.dop||[]).some(n=>noInit(n)===noInit(c.dop))&&!isSeriesRecord(x));
+ if(hits.length!==1)continue;
+ const x=hits[0];
+ for(const k of ["camera","lens","negative"])if((c[k]||[]).length&&!(x[k]||[]).length){x[k]=c[k].slice();x.gearFields={...(x.gearFields||{}),[k]:{name:new URL(c.source).hostname.replace(/^www\./,""),url:c.source,at:"2026-12-24"}}}
+}
 // Remove IMDb scope notes from the canonical film facts, including already-cached records.
 for(const film of records){
  for(const k of ["camera","lens"]){

@@ -111,3 +111,13 @@ Mọi chữ hiển thị trên trang viết **tiếng Anh** (từ 30/11/2026), n
 - Không liên hệ, đăng ký, mua hay làm hành động bên ngoài nào.
 - Repo công khai: không lưu toàn văn bài báo vào repo; trang đọc chỉ tải bài về trình duyệt của người đọc khi mở.
 - **Rà soát theo đặc tả V4 (24/12/2026):** trạng thái từng mục ở `IMPLEMENTATION_STATUS.md`. Books chỉ còn sách sở hữu + Essential Canon (`config/books-scope.json`, `"scope": "all"` để quay lại danh mục rộng). Camera & Lens: hai kiểu trang Cinemateca, không nhận phim chỉ theo tên, phim truyền hình không lấy dữ liệu trang phim, dữ liệu sai phim chuyển vào `quarantined`; sửa bộ đọc thì phải đạt `camera-lens-gate.yml` (20 phim × 3 lượt, chạy trên nhánh `fix/camera-lens-*`) trước khi gộp. Trending Films không giới hạn số phim, shortlist không tính là đề cử. Bộ test pipeline là job riêng, deploy chờ job đó.
+
+## Quy tắc của chủ trang ngày 24/12/2026 (chiều)
+- Không dẫn nguồn trên thẻ phim, không link IMDb, Rotten Tomatoes, Tech specs. Một ngày "Release": ngày ra rạp, không có thì ngày ra mắt ở liên hoan. Dòng ghi công IMDb chỉ ở chân trang (giấy phép dữ liệu yêu cầu). Nguồn từng trường vẫn lưu trong dữ liệu.
+- Cinematography: luật nằm ở `js/cinegate.js`, dùng chung cho trang, gather và snapshot. Sửa luật thì thêm tiêu đề thật vào `tests/test-cinegate.mjs`. Ưu tiên phim đang ở giải, liên hoan và DoP trong watchlist. Tin sản phẩm chỉ giữ công cụ làm phim thật, ở tab Tech.
+- Tin người mất: một tin mỗi người, tối đa một tin mỗi ngày ở Film News, không bao giờ lên đầu trang.
+- Home (`js/home.js`) có hai phần: `#home` (Cinematography), `#home-news` (Film News). Tab khai báo ở `PILLS` trong `js/state.js`.
+- Trang DoP (`js/dop.js`) là một trang duy nhất, không còn hộp thoại Profile.
+- Releases, Blu-ray: chỉ phim mới, không phim cũ phát hành lại 4K.
+- Books: nhận cả sách ánh sáng, bố cục, màu, phối cảnh dù không nói tới phim (`visualBook`). Sách mới, tái bản mới ở kệ "New releases & editions".
+- Dữ kiện phim: đang chiếu thì đọc lại 2 ngày một lần; đủ và ngừng chiếu thì thôi (`scripts/lib/film-refresh.mjs`).

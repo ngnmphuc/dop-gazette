@@ -1,4 +1,136 @@
 {
-  "note": "Optional curated supplement for cinematographers' bibliographies (scripts/fetch-books.mjs): rare museum or exhibition catalogues and announced volumes no source indexes yet. Each entry needs the page that states it (source) and only facts that page gives: {title, subtitle, authors, dop (roster name), publisher, publishDate (YYYY, YYYY-MM or YYYY-MM-DD), isbn13, announced (true for a planned work with no date), catalog, contributorRole (author | co-author | editor | photographer | subject), source, label}. Empty until an entry has a source.",
-  "books": []
+ "note": "Optional curated supplement for cinematographers' bibliographies (scripts/fetch-books.mjs): rare museum or exhibition catalogues and announced volumes no source indexes yet. Each entry needs the page that states it (source) and only facts that page gives: {title, subtitle, authors, dop (roster name), publisher, publishDate (YYYY, YYYY-MM or YYYY-MM-DD), isbn13, announced (true for a planned work with no date), catalog, contributorRole (author | co-author | editor | photographer | subject), source, label}. absorbs: titles of other listings of the same book that this entry replaces.",
+ "books": [
+  {
+   "dop": "Vittorio Storaro",
+   "authors": [
+    "Vittorio Storaro"
+   ],
+   "contributorRole": "author",
+   "label": "Library record",
+   "title": "Scrivere con la luce / Writing with Light, Vol. 1: La luce / The Light",
+   "publisher": "Electa",
+   "publishDate": "2001",
+   "isbn13": "9788843597574",
+   "source": "https://biblioteca.cinetecadelfriuli.org/ricerca/dettaglio/scrivere-con-la-luce-writing-with-light/8553",
+   "description": "First part of Storaro's trilogy on writing with light, in Italian and English: light itself."
+  },
+  {
+   "dop": "Vittorio Storaro",
+   "authors": [
+    "Vittorio Storaro"
+   ],
+   "contributorRole": "author",
+   "label": "Bookshop page",
+   "title": "Scrivere con la luce / Writing with Light, Vol. 2: I colori / Colors",
+   "publisher": "Electa",
+   "publishDate": "2002",
+   "isbn13": "9788843581900",
+   "source": "https://www.libroco.it/english/dl/Vittorio-Storaro/Electa/9788843581900/Scrivere-con-la-luce-Writing-with-Light-Vol-2-I-colori-Colors/cw82961117522983.html",
+   "description": "Second part of the trilogy, in Italian and English: color, with stills from the films beside the paintings behind them."
+  },
+  {
+   "dop": "Vittorio Storaro",
+   "authors": [
+    "Vittorio Storaro"
+   ],
+   "contributorRole": "author",
+   "label": "Library record",
+   "title": "Scrivere con la luce / Writing with Light, Vol. 3: Gli elementi / The Elements",
+   "publisher": "Electa",
+   "publishDate": "2003",
+   "isbn13": "9788837022563",
+   "source": "https://opac.bncf.firenze.sbn.it/bncf-prod/resource?uri=PAR0688793&v=l",
+   "description": "Third part of the trilogy, in Italian and English: the elements."
+  },
+  {
+   "dop": "Vittorio Storaro",
+   "authors": [
+    "Vittorio Storaro"
+   ],
+   "contributorRole": "author",
+   "label": "Library record",
+   "title": "Scrivere con la luce / Writing with Light (three volumes)",
+   "publisher": "Electa",
+   "publishDate": "2004",
+   "isbn13": "9788837022556",
+   "source": "https://link.bowdoin.edu/portal/Scrivere-con-la-luce-immagini-e-scritti-di/_lgh0RR6eps/",
+   "description": "The set of the three volumes: light, colors and the elements."
+  },
+  {
+   "dop": "Vittorio Storaro",
+   "authors": [
+    "Vittorio Storaro"
+   ],
+   "contributorRole": "author",
+   "label": "Library record",
+   "title": "Storaro: Scrivere con la luce, i colori, gli elementi / Writing with Light, Colors and the Elements",
+   "publisher": "Electa",
+   "publishDate": "2010",
+   "isbn13": "9788837075668",
+   "source": "https://opac.bncf.firenze.sbn.it/bncf-prod/resource?uri=MOD1579643",
+   "description": "The trilogy brought together in one volume, in Italian and English, with a DVD."
+  },
+  {
+   "dop": "Vittorio Storaro",
+   "authors": [
+    "Vittorio Storaro"
+   ],
+   "contributorRole": "author",
+   "label": "Bookshop page",
+   "title": "Scrivere con la luce / Writing with Light, Vol. 4: Le muse / The Muses",
+   "publisher": "Mondadori Electa",
+   "publishDate": "2018-12-04",
+   "isbn13": "9788891820150",
+   "source": "https://www.ibs.it/scrivere-con-luce-ediz-illustrata-libro-vittorio-storaro/e/9788891820150",
+   "absorbs": [
+    "Storaro WRITING WITH LIGHT - Vol.4"
+   ],
+   "description": "Fourth volume, on the creative inspirations behind the images."
+  },
+  {
+   "dop": "Vittorio Storaro",
+   "authors": [
+    "Paolo Bertetto"
+   ],
+   "contributorRole": "subject",
+   "label": "Bookseller listings",
+   "title": "Vittorio Storaro: Un percorso di luce",
+   "publisher": "Umberto Allemandi & C.",
+   "publishDate": "1989",
+   "isbn13": "9788842202134",
+   "catalog": true,
+   "source": "https://www.abebooks.com/book-search/title/storaro/book/",
+   "description": "Edited by Paolo Bertetto: Storaro's path in light, with essays by Gian Luigi Rondi, Achille Bonito Oliva and Morando Morandini."
+  },
+  {
+   "dop": "Vittorio Storaro",
+   "authors": [
+    "Federico Fellini",
+    "Vittorio Storaro"
+   ],
+   "contributorRole": "co-author",
+   "label": "Bibliography",
+   "title": "Ciak di luce",
+   "publisher": "ENEL",
+   "publishDate": "1989",
+   "source": "https://tdx.cat/bitstream/handle/10803/1378/05.ICM_BIBLIOGRAFIA.pdf?sequence=6&isAllowed=y",
+   "description": "A short book on light in cinema with Federico Fellini, published by the Italian electricity company ENEL."
+  },
+  {
+   "dop": "Vittorio Storaro",
+   "authors": [
+    "Carlo A. Martigli",
+    "Vittorio Storaro"
+   ],
+   "contributorRole": "co-author",
+   "label": "Bookshop page",
+   "title": "Il romanzo del piccolo messia",
+   "publisher": "Solferino",
+   "publishDate": "2025",
+   "isbn13": "9788828218104",
+   "source": "https://www.libraccio.it/autore/vittorio-storaro/libri.html",
+   "description": "A novel written with Carlo A. Martigli."
+  }
+ ]
 }

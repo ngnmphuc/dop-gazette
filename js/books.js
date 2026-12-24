@@ -10,8 +10,8 @@
 import { $, G, esc, safeUrl, norm, slug, getJSON, plural, when, ui, wlFind } from "./state.js";
 
 var BKS={data:null,err:false,loading:false,wait:[]};
-var TOPIC=[["","All topics"],["cinematography","Cinematography"],["filmmaking","Filmmaking"]];
-var SHELF=[["published","Published"],["upcoming","Coming Soon"]];
+var TOPIC=[["","All topics"],["cinematography","Cinematography"],["filmmaking","Filmmaking"],["visual","Light, color & composition"]];
+var SHELF=[["published","Published"],["new","New releases & editions"],["upcoming","Coming Soon"]];
 var MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
 var st={shelf:"published",topic:"",pub:"",dop:"",q:"",lim:48,ord:"new"};
 // The catalogue's five shelves (scripts/lib/book-utils.mjs) fall in two sections: Coming Soon = upcoming (a future
@@ -30,7 +30,7 @@ function loadBooks(done){
     if(!v||!v.meta||!Array.isArray(v.books))throw new Error("bad");
     // A catalogue written before the two-shelf / two-topic format (11 Dec 2026) is read in the new shape until the
     // weekly run replaces it
-    v.books.forEach(function(b){if(!Array.isArray(b.matchedDops))b.matchedDops=[];if(!/^(upcoming|announced|new_release|canon|backlist)$/.test(b.shelf))b.shelf="published";if(b.isNew==null)b.isNew=false;b.topics=(b.topics||[]).some(function(t){return/^(cinematography|cinematography-lighting|lenses-tech)$/.test(t)})?["cinematography"]:["filmmaking"]});
+    v.books.forEach(function(b){if(!Array.isArray(b.matchedDops))b.matchedDops=[];if(!/^(upcoming|announced|new_release|canon|backlist)$/.test(b.shelf))b.shelf="published";if(b.isNew==null)b.isNew=false;b.topics=((b.topics||[]).some(function(t){return/^(cinematography|cinematography-lighting|lenses-tech)$/.test(t)})?["cinematography"]:["filmmaking"]).concat((b.topics||[]).indexOf("visual")>-1?["visual"]:[])});
     var byDop={};v.books.forEach(function(b){b.matchedDops.forEach(function(n){var k=slug(n);(byDop[k]=byDop[k]||{name:n,books:[]}).books.push(b)})});
     BKS.data=v;BKS.byDop=byDop;
   }).catch(function(){BKS.err=true}).then(function(){BKS.loading=false;flush()});
@@ -50,7 +50,7 @@ function cover(b){
 }
 function card(b,hl){
   var date=bookDate(b.publishDate),dop0=(b.matchedDops||[])[0]||"";
-  var badge=b.shelf==="announced"?'<span class="bk-b pre">Announced · date TBA</span>':b.shelf==="upcoming"?'<span class="bk-b pre">'+(b.preorder?"Pre-order":"Coming soon")+"</span>":b.isNew?'<span class="bk-b new">New</span>':b.shelf==="backlist"?'<span class="bk-b">Backlist</span>':"";
+  var badge=b.shelf==="announced"?'<span class="bk-b pre">Announced · date TBA</span>':b.shelf==="upcoming"?'<span class="bk-b pre">'+(b.newEdition?"New edition · ":"")+(b.preorder?"Pre-order":"Coming soon")+"</span>":b.isNew?'<span class="bk-b new">'+(b.newEdition?"New edition":"New")+"</span>":b.shelf==="backlist"?'<span class="bk-b">Backlist</span>':"";
   var role={editor:"Edited by "+(dop0||"a cinematographer"),"co-author":"Co-authored",photographer:"Photographs by "+(dop0||"a cinematographer")}[b.contributorRole]||"";
   badge+=(role?'<span class="bk-b">'+esc(role)+"</span>":"")+(b.catalog?'<span class="bk-b">Exhibition catalogue</span>':"")+(b.personalLibrary||(b.sources||[]).indexOf("personal-library")>=0?'<span class="bk-b">Personal library</span>':"");
   var topics=(b.topics||[]).map(function(t){var n=TOPIC.filter(function(x){return x[0]===t})[0];return n&&t?'<span class="lab">'+esc(n[1])+"</span>":""}).join("");
@@ -76,7 +76,7 @@ function hay(b){return b._h||(b._h=norm([b.title,b.subtitle,(b.authors||[]).join
 function filtered(shelf){
   var L=BKS.data.books,q=norm(st.q.trim());shelf=shelf||st.shelf;
   return L.filter(function(b){
-    if(sec(b)!==shelf)return false;
+    if(shelf==="new"?!b.isNew:sec(b)!==shelf)return false;
     if(st.topic&&(b.topics||[]).indexOf(st.topic)<0)return false;
     if(st.pub&&b.publisher!==st.pub)return false;
     if(st.dop&&!(b.matchedDops||[]).some(function(n){return slug(n)===st.dop}))return false;
@@ -87,7 +87,7 @@ function dopName(k){var d=BKS.byDop[k];return d?d.name:""}
 function controls(){
   var pubs={};BKS.data.books.forEach(function(b){if(b.publisher)pubs[b.publisher]=(pubs[b.publisher]||0)+1});
   var dk=Object.keys(BKS.byDop).sort(function(a,b){return BKS.byDop[a].name.localeCompare(BKS.byDop[b].name,"en")});
-  return'<div class="seg bk-sh" role="group" aria-label="Shelf">'+SHELF.map(function(s){return'<button type="button" data-bksh="'+s[0]+'" aria-pressed="'+(st.shelf===s[0])+'">'+s[1]+' <span class="n">'+filtered(s[0]).length+"</span></button>"}).join("")+"</div>"
+  return'<div class="seg bk-sh" role="group" aria-label="Shelf">'+SHELF.filter(function(s){return s[0]!=="new"||BKS.data.books.some(function(b){return b.isNew})}).map(function(s){return'<button type="button" data-bksh="'+s[0]+'" aria-pressed="'+(st.shelf===s[0])+'">'+s[1]+' <span class="n">'+filtered(s[0]).length+"</span></button>"}).join("")+"</div>"
     +'<div class="chips bk-tp" role="group" aria-label="Topic">'+TOPIC.map(function(t){return'<button type="button" class="chip" data-bktp="'+t[0]+'" aria-pressed="'+(st.topic===t[0])+'">'+esc(t[1])+"</button>"}).join("")+"</div>"
     +'<div class="bk-f"><label class="vh" for="bkDop">Cinematographer (DoP)</label><select id="bkDop"><option value="">All cinematographers (DoP)</option>'+dk.map(function(k){return'<option value="'+esc(k)+'"'+(st.dop===k?" selected":"")+">"+esc(BKS.byDop[k].name)+" ("+BKS.byDop[k].books.length+")</option>"}).join("")+"</select>"
     +'<label class="vh" for="bkPub">Publisher</label><select id="bkPub"><option value="">All publishers</option>'+Object.keys(pubs).sort().map(function(p){return'<option value="'+esc(p)+'"'+(st.pub===p?" selected":"")+">"+esc(p)+" ("+pubs[p]+")</option>"}).join("")+'</select><input id="bkQ" class="search" type="search" placeholder="Title, author, DoP, publisher, ISBN…" aria-label="Search books" autocomplete="off" value="'+esc(st.q)+'"></div>'
@@ -129,7 +129,7 @@ function renderList(){
   if($("bkDop"))$("bkDop").value=st.dop;
   $("bkAct").innerHTML=st.dop?'<button type="button" class="chip-x" data-bkdop="" aria-label="Remove filter: DoP '+esc(dopName(st.dop))+'">DoP: '+esc(dopName(st.dop))+" ✕</button>":"";
   var m=BKS.data.meta;
-  $("bkSrc").innerHTML=esc(plural(L.length,"book","books"))+" · from publishers' catalogues, the ASC Store, Damiani, Wikipedia and Wikidata bibliographies, Google Books, Open Library the Internet Archive and your personal library; dates are the publishers' and may move"+(m.generatedAt?" · updated "+esc(when(m.generatedAt)):"");
+  $("bkSrc").innerHTML=esc(plural(L.length,"book","books"))+(m.generatedAt?" · updated "+esc(when(m.generatedAt)):"");
 }
 function renderBooks(){
   var box=$("bkBox");

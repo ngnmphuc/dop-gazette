@@ -420,7 +420,9 @@ function searchTasks() {
     state.nameChecked[w.id] = NOW_ISO;
     const label = "Name: " + w.name;
     const isVi = langOf(w.name, "") === "vi";
-    const q = '"' + w.name + '" cinematographer OR cinematography OR film';
+    // Every second round asks for how they work: behind the scenes, the making of, interviews, masterclasses
+    const craft = (state.cur.cycle || 0) % 2 === 1;
+    const q = craft ? '"' + w.name + '" cinematographer ("behind the scenes" OR "making of" OR interview OR masterclass OR "how we shot" OR breakdown)' : '"' + w.name + '" cinematographer OR cinematography OR film';
     if (isVi) tasks.push(T(label, () => gnews('"' + w.name + '" when:60d', { label, loc: localeFor("vi"), lang: "vi", qname: w.name })));
     else tasks.push(T(label, async () => (engineOk("bing") ? bing(q, { label, qname: w.name }).catch(() => gnews(q + " when:30d", { label, qname: w.name })) : gnews(q + " when:30d", { label, qname: w.name }))));
     const local = (w.hints || []).map(hintLocale).filter(Boolean);
@@ -444,6 +446,10 @@ function searchTasks() {
     const q = '"' + w.name + '" (' + ['cinematographer', 'cinematography', ...films.map((f) => '"' + f + '"')].join(" OR ") + ")";
     awardRun.names.push(w.name);
     tasks.push(T(label, async () => (engineOk("bing") ? bing(q, { label, qname: w.name }).catch(() => gnews(q + " when:14d", { label, qname: w.name })) : gnews(q + " when:7d", { label, qname: w.name }))));
+    // How the nominated film was made, in the cinematographer's words or on set
+    const made = '("behind the scenes" OR "making of" OR interview OR masterclass OR breakdown OR "how we shot" OR lenses OR lighting)';
+    const mq = films.length ? "(" + ['"' + w.name + '"', ...films.map((f) => '"' + f + '" cinematography')].join(" OR ") + ") " + made : '"' + w.name + '" ' + made;
+    tasks.push(T("Making of: " + w.name, () => gnews(mq + " when:45d", { label: "Making of: " + w.name, maxAge: 45 })));
     const local = (w.hints || []).map(hintLocale).filter(Boolean);
     if (local.length) {
       const h = local[(state.cur.cycle || 0) % local.length];

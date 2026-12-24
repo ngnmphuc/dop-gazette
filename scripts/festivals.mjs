@@ -6,6 +6,7 @@
 //   node scripts/festivals.mjs             refresh now
 //   node scripts/festivals.mjs --if-stale  refresh only if data/festivals.json is older than 6 hours
 //                                          (always refreshes on a manual "Run workflow")
+import { refreshDays } from "./lib/film-refresh.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -468,8 +469,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   const due = titles.filter((t) => {
     const c = cache.films[t];
     if (!c || c.v !== CACHE_V) return true;
-    const age = now.getTime() - Date.parse(c.at || 0);
-    return c.dop?.length ? age > 30 * DAY : age > 3 * DAY;
+    return now.getTime() - Date.parse(c.at || 0) > refreshDays(c, now) * DAY;
   });
   // Articles read before budget, box office and camera details were kept (x: 1): 400 a run until all have them
   const noX = titles.filter((t) => cache.films[t] && cache.films[t].v === CACHE_V && !cache.films[t].x && !due.includes(t)).slice(0, 400);
@@ -530,7 +530,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   }
   for (const [t, ids] of Object.entries(gOf)) cache.films[t].g = [...new Set(ids.map((id) => gLabel[id]).filter(Boolean))].slice(0, 3);
   // IMDb id, Rotten Tomatoes score, trailer and money figures from Wikidata (asked again after 10 days)
-  const noExt = titles.filter((t) => cache.films[t]?.qid && (!cache.films[t].xw || cache.films[t].xv !== 5 || now.getTime() - Date.parse(cache.films[t].xw) > 10 * DAY)).slice(0, 1500);
+  const noExt = titles.filter((t) => cache.films[t]?.qid && (!cache.films[t].xw || cache.films[t].xv !== 5 || now.getTime() - Date.parse(cache.films[t].xw) > refreshDays(cache.films[t], now) * DAY)).slice(0, 1500);
   const arIds = new Map(); // film → aspect-ratio item ids (labels fetched below)
   const relIds = new Map(); // film → [{ p: place item id, d }]
   const usesIds = new Map(); // film → equipment item ids (P2283)
