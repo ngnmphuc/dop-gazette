@@ -101,7 +101,7 @@ async function publisher(link) {
 const READ = new Map();
 const SHOWS = [["The Next Best Picture Podcast", "https://rss.art19.com/the-next-best-picture-podcast"], ["The Big Picture", "https://feeds.megaphone.fm/the-big-picture"]];
 async function show(title, url, people) {
-  const t0 = Date.now(), r = await fetch(process.env.WORDS_SHOW_BASE ? process.env.WORDS_SHOW_BASE + encodeURIComponent(title) : url, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(120000) });
+  const t0 = Date.now(), r = await fetch(process.env.WORDS_SHOW_BASE ? process.env.WORDS_SHOW_BASE + encodeURIComponent(title) : url, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(300000) });
   if (!r.ok || !r.body) throw new Error("HTTP " + r.status);
   const out = {}, seen = new Set(), all = new Set(); let hits = 0;
   const st = await readItems(r.body, (b) => {
@@ -156,9 +156,10 @@ for (const { x, k } of todo) {
 }
 // The two shows are read for every name, not only those of this run
 for (const [k, L] of Object.entries(SHOWN)) { const p = (people[k] ||= { c: "", w: [] }), n0 = p.w.length; p.w = mergeWords(p.w, L); added += Math.max(0, p.w.length - n0); }
+let gone = 0;
 for (const [title, all] of READ) for (const [k, p] of Object.entries(people)) {
   const keep = new Set((SHOWN[k] || []).filter((x) => x.s === title).map((x) => canon(x.u)));
-  p.w = p.w.filter((x) => { const c = canon(x.u), out = x.s === title && all.has(c) && !keep.has(c); if (out) log(`  no guest of ${title}: ${x.t}`); return !out; });
+  p.w = p.w.filter((x) => { const c = canon(x.u), out = x.s === title && all.has(c) && !keep.has(c); if (out) gone++, log(`  no guest of ${title}: ${x.t}`); return !out; });
 }
 // Publishers' own addresses, a share of them in each run
 let real = 0;
@@ -172,7 +173,8 @@ for (const x of G.slice(0, +(process.env.WORDS_RESOLVE || 400))) {
 const total = Object.values(people).reduce((s, p) => s + p.w.length, 0), before = Object.values(read(OUT, { people: {} }).people || {}).reduce((s, p) => s + (p.w || []).length, 0);
 for (const [id, s] of Object.entries(SRC)) log(`  ${id}: ${s.ok} answers, ${s.bad} errors${s.err ? " (" + s.err + ")" : ""}, ${s.found} kept`);
 log(`In their words: ${done} names and ${asked} films searched, ${added} items added, ${real} addresses resolved; ${total} items of ${Object.keys(people).length} names`);
-if (total < before) { log(`Not written: ${total} items against ${before} before`); process.exit(1); }
+// Fewer items than before only by the few refused above, counted one by one
+if (total + gone < before || gone > 100) { log(`Not written: ${total} items against ${before} before, ${gone} refused`); process.exit(1); }
 if (done && !Object.values(SRC).some((s) => s.ok)) { log("Not written: no source answered"); process.exit(1); }
 fs.writeFileSync(OUT + ".tmp", JSON.stringify({ v: 1, meta: { generatedAt: new Date().toISOString(), names: Object.keys(people).length, items: total }, people }));
 fs.renameSync(OUT + ".tmp", OUT);
