@@ -679,14 +679,7 @@ td.lim{min-width:200px;max-width:340px;line-height:1.45}
 .sp-st a{color:var(--brand)}
 .spot .latest{margin-top:8px}
 .sp-more{display:inline-block;margin:8px 0 6px;font:600 13px/1 var(--f-body);color:var(--brand);text-decoration:none}
-.hwatch{display:grid;gap:22px;grid-template-columns:minmax(0,2fr) minmax(0,1fr);padding-top:6px}
-@media (max-width:860px){.hwatch{grid-template-columns:minmax(0,1fr)}}
-.hw-v{display:grid;align-content:start;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr))}
-@media (max-width:480px){.hw-v{grid-template-columns:minmax(0,1fr)}}
-.hw h3{margin:3px 0 0;font:600 15px/1.35 var(--f-head)}
 .hw h3 a{color:var(--head);text-decoration:none}
-.hw .vsrc{margin-top:8px}
-.hw-side{display:grid;gap:18px;align-content:start;min-width:0}
 .hfest ol{margin:0;padding:0;list-style:none}
 .hfest li{display:flex;flex-direction:column;gap:2px;padding-block:8px;border-bottom:var(--bd)}
 .hfest a{color:var(--head);text-decoration:none}
@@ -882,13 +875,11 @@ a.lab:hover{border-color:var(--brand);color:var(--brand)}
    Latest news) and a sticky rail (This week, DoP spotlight, Watch & listen) */
 .home-grid{display:flex;flex-direction:column}
 .home-main,.home-rail{display:contents}
-@media (max-width:1023px){.hw-v{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:14px;padding-bottom:6px;overscroll-behavior-x:contain}.hw-v>.hw{flex:0 0 min(78%,300px);scroll-snap-align:start;min-width:0}}
 @media (min-width:1024px){
 .home-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(300px,1fr);gap:0 36px;align-items:start}
 .home-main,.home-rail{display:block;min-width:0}
 .home-rail{position:sticky;top:64px;max-height:calc(100vh - 80px);overflow-y:auto;overscroll-behavior:contain;padding-right:6px;scrollbar-width:thin}
 .home-rail .week{grid-template-columns:minmax(0,1fr)}
-.home-rail .hwatch{grid-template-columns:minmax(0,1fr)}
 }
 .wf-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin:10px 0 2px}
 .wf-row .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -1010,8 +1001,7 @@ table.stk td:empty{display:none}
 /* Awards: one entry a film */
 .aw-l{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:0 36px}
 @media (min-width:900px){.aw-l{grid-template-columns:repeat(2,minmax(0,1fr))}}
-.aw-f{display:grid;grid-template-columns:64px minmax(0,1fr);gap:14px;padding:14px 0;border-bottom:var(--bd);align-items:start}
-.aw-p img,.aw-p .ft-no{display:flex;width:64px;height:96px;aspect-ratio:auto;object-fit:cover;border-radius:var(--r-1)}
+.aw-f{padding:16px 0;border-bottom:var(--bd)}
 .aw-f h3{margin:0;font:700 17px/1.3 var(--f-head);color:var(--head);overflow-wrap:anywhere}.aw-f .yr{font:400 14px/1 var(--f-body);color:var(--mute)}
 .aw-c{display:flex;flex-wrap:wrap;gap:4px 14px;margin:5px 0 0;font-size:14px;color:var(--mute)}
 .aw-c .aw-won{color:var(--gold-ink);font-weight:600}.aw-top{color:var(--ink)}
@@ -1021,13 +1011,6 @@ table.stk td:empty{display:none}
 .aw-f .y,.aw-h .y{font-variant-numeric:tabular-nums}.aw-f details li.won span:last-child{color:var(--ink)}.aw-f details li.won .y{color:var(--gold-ink)}
 .aw-h{margin-top:18px;font-size:14px}.aw-h h3{margin:0 0 6px;font:700 16px/1.3 var(--f-head);color:var(--head)}
 /* Filmography: posters; a film without one is a plain title card */
-.fgrid{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:18px 12px;grid-template-columns:repeat(auto-fill,minmax(96px,1fr))}
-@media (min-width:700px){.fgrid{grid-template-columns:repeat(auto-fill,minmax(124px,1fr));gap:22px 16px}}
-.ftile{min-width:0;display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:1.35}
-.ftile img,.ftile .ft-no{width:100%;aspect-ratio:2/3;object-fit:cover;border-radius:var(--r-2);margin-bottom:5px;background:var(--bg2)}
-.ft-no{display:flex;align-items:flex-end;padding:8px;border:var(--bd);border-top:3px solid var(--mute);background:var(--bg2);color:var(--mute);font:700 13px/1.2 var(--f-head);overflow:hidden;overflow-wrap:anywhere;box-sizing:border-box}
-.aw-p .ft-no{font-size:10px;padding:5px}
-.ftile b{font:700 13.5px/1.3 var(--f-head);color:var(--head);overflow-wrap:anywhere}.ft-y{color:var(--mute);font-variant-numeric:tabular-nums}
 .dop .more{margin-top:14px}
 #d-books .dop-books{margin:0}
 #d-books .dop-books h3{margin:0 0 12px;padding-left:10px;border-left:4px solid var(--brand);font:700 15px/1.1 var(--f-body);text-transform:uppercase;letter-spacing:.04em}
@@ -1047,19 +1030,27 @@ table.stk td:empty{display:none}
 .dbk-t{margin:0;font-weight:600;line-height:1.3;overflow-wrap:anywhere}
 .dbk-t a{color:var(--head)}
 .dbk-a,.dbk-m{margin:3px 0 0;font-size:var(--fs-sm);color:var(--mute);overflow-wrap:anywhere}
+/* Filmography as names; what they said over the years */
+.fnames{list-style:none;margin:12px 0 0;padding:0;columns:1;column-gap:40px}
+@media (min-width:640px){.fnames{columns:2}}
+@media (min-width:1000px){.fnames{columns:3}}
+.fnames li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;padding:6px 0;break-inside:avoid;font-size:15px;line-height:1.4;color:var(--head);overflow-wrap:anywhere}
+.fnames .y,.dwords .y{color:var(--mute);font-size:13.5px;line-height:1.6;font-variant-numeric:tabular-nums}
+.dwords-h{margin:30px 0 0;font:600 14px/1.3 var(--f-body);color:var(--mute)}
+.dwords{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:0 40px}
+@media (min-width:900px){.dwords{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.dwords li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;padding:12px 0;border-bottom:var(--bd)}
+.dwords a{display:block;font:600 15px/1.45 var(--f-body);color:var(--head);text-decoration:none;overflow-wrap:anywhere}.dwords a:hover{color:var(--brand)}
+.dwords div span{display:block;margin-top:3px;font-size:12.5px;color:var(--mute)}
 /* Home Video (#home-video, 12 Dec 2026) */
 .nbadge{display:inline-block;min-width:1.4em;padding:0 .35em;margin-left:.3em;border-radius:999px;background:var(--brand-fill,#C42A42);color:#fff;font-size:.72em;line-height:1.45em;text-align:center;font-weight:700;vertical-align:.15em}
 .hv-tools{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .hv-tools select,.hv-tools input{min-width:0;flex:1 1 200px;max-width:100%;padding:8px 10px;border:1px solid var(--line,#444);border-radius:6px;background:var(--bg,#111);color:var(--fg,#eee);font:inherit}
 .hv-list{list-style:none;margin:0;padding:0}
-.hv-card{display:flex;gap:14px;padding:16px 0;border-bottom:1px solid var(--line,#333);min-width:0}
-.hv-cv{flex:none;width:96px;height:144px;object-fit:cover;border-radius:4px;background:var(--line,#333)}
-.hv-jk{display:flex;align-items:center;justify-content:center;padding:8px;font:600 .8rem/1.25 var(--serif,Georgia,serif);text-align:center;color:var(--fg,#eee);overflow:hidden;word-break:break-word}
 .hv-bd{flex:1 1 auto;min-width:0}
-.hv-t{margin:0 0 4px;font-size:1.1rem;line-height:1.3;overflow-wrap:anywhere}
+.film h4.hv-t{margin:0;font:700 16.5px/1.35 var(--f-head);color:var(--head);overflow-wrap:anywhere}
 .hv-y{font-weight:400;color:var(--mute,#aaa)}
 .hv-new{display:inline-block;margin-left:6px;padding:0 6px;border-radius:3px;background:var(--brand-fill,#C42A42);color:#fff;font-size:.7rem;font-weight:700;vertical-align:.2em}
-.hv-cr{margin:2px 0;color:var(--mute,#bbb);font-size:.9rem;overflow-wrap:anywhere}
 .hv-ps,.hv-bs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
 .hv-p{padding:3px 8px;border:1px solid var(--line,#555);border-radius:4px;font-size:.82rem;color:var(--fg,#eee);overflow-wrap:anywhere}
 .hv-p.on{border-color:#5fbf7f;color:#8ee0a8}
@@ -1069,47 +1060,93 @@ table.stk td:empty{display:none}
 .hv-l{display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0;font-size:.86rem}
 .hv-l a{overflow-wrap:anywhere}
 .hv-lh{flex-basis:100%;font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--mute,#aaa)}
-@media (max-width:480px){.hv-cv{width:72px;height:108px}}
 /* Releases as film cards (24 Dec 2026) */
 .rl-list .film{padding:13px 0}
 .film h4.rl-t{margin:0;font:700 16.5px/1.35 var(--f-head);color:var(--head);overflow-wrap:anywhere}
 .fx em{font-size:11.5px;letter-spacing:.03em}
 /* Festivals & Awards events in the Trending Films card (24 Dec 2026) */
-li.fcard{display:grid;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:16px 0;background:none}
-li.fcard h3{font:700 17px/1.3 var(--f-head)}
 li.fcard h3 .yr{font-weight:600;color:var(--mute)}
 li.fcard .cr b{font-weight:700;color:var(--head)}
-/* The event's logo, on white: most are drawn for paper. The day and the hour are the first thing read */
-.elogo{display:flex;align-items:center;justify-content:center;width:62px;height:62px;padding:6px;border-radius:6px;background:#fff;box-shadow:0 0 0 1px var(--line);overflow:hidden}
-.elogo img{display:block;max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}
-.elogo.none{background:var(--bg2);font:700 15px/1 var(--f-head);letter-spacing:.04em;color:var(--mute)}
-@media (min-width:760px){.elogo{width:76px;height:76px}}
-.ewhen{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;margin-bottom:5px}
-li.fcard .ewhen .ed{font:800 19px/1.2 var(--f-head);letter-spacing:-.01em;color:var(--head)}
-.ewhen .up-t{font:800 19px/1.2 var(--f-head);color:var(--brand);white-space:nowrap}
-.ewhen .ein{font-size:13px;font-weight:600;color:var(--mute)}
-li.fcard.up.expected .ed{font-weight:700;color:var(--ink)}
-li.fcard[data-st="now"] .ein{color:var(--tally)}
-@media (min-width:760px){li.fcard .ewhen .ed,.ewhen .up-t{font-size:24px}}
+/* An event: its name is the headline; when it takes place stands in a narrow column beside it, the hour in color */
+li.fcard,li.fcard.up{display:grid;grid-template-columns:104px minmax(0,1fr);gap:4px 16px;align-items:baseline;padding:20px 0;border:0;border-bottom:1px solid var(--line);border-radius:0;background:none}
+li.fcard h3{font:700 19px/1.3 var(--f-head);letter-spacing:-.005em}
+li.fcard .gn{margin-top:4px;font-size:13px;color:var(--mute)}
+li.fcard .cr{margin-top:6px;font-size:14px;line-height:1.5}
+li.fcard .cr em{font-style:normal;font-size:13px;color:var(--mute);margin-right:6px}li.fcard .cr em::after{content:":"}
+li.fcard .cr .na{color:var(--mute)}
+.ewhen{display:flex;flex-direction:column;gap:3px;font-variant-numeric:tabular-nums}
+li.fcard .ewhen .ed{font:600 14px/1.4 var(--f-body);color:var(--head)}
+.ewhen .up-t{font:600 13px/1.4 var(--f-body);color:var(--brand)}
+.ewhen .ein{font-size:12.5px;line-height:1.4;color:var(--mute)}
+li.fcard[data-st="now"] .ein{color:var(--tally);font-weight:600}
+.ev-l{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:9px;font-size:13px}
+.ev-l a{display:inline-block;padding:2px 0;color:var(--link);text-decoration:none}.ev-l a:hover{text-decoration:underline}.ev-l .cal{color:var(--mute)}
+@media (min-width:760px){li.fcard,li.fcard.up{grid-template-columns:150px minmax(0,1fr);gap:4px 28px;padding:24px 0}li.fcard h3{font-size:21px}li.fcard .ewhen .ed{font-size:15px}}
 #v-festivals .films{max-width:900px}
 
-/* ---------- Home in two parts (24 Dec 2026): Cinematography | Film News, each with its tabs ---------- */
-.sect{border-bottom:var(--bd);padding-top:14px}
-.sw{display:flex;gap:22px;align-items:baseline}
-.sw a{position:relative;padding:4px 0 12px;font:700 clamp(21px,5.6vw,30px)/1.1 var(--f-head);letter-spacing:-.01em;color:var(--mute);text-decoration:none;white-space:nowrap}
+/* ---------- Home: one line of navigation, the two parts as a switch, their topics beside it (24 Dec 2026) ---------- */
+.sect{display:flex;flex-direction:column;gap:6px;padding-top:18px}
+.sw{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:var(--r-2);padding:3px;background:var(--bg2)}
+.sw a{padding:9px 16px;border-radius:3px;text-align:center;font:600 14px/1.2 var(--f-body);color:var(--mute);text-decoration:none;white-space:nowrap}
 .sw a:hover{color:var(--head)}
-.sw a[aria-current]{color:var(--head)}
-.sw a[aria-current]::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;background:var(--brand-fill)}
-.tabs{display:flex;gap:20px;overflow-x:auto;scrollbar-width:none;margin-top:-1px;border-top:var(--bd);-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);padding-right:28px}
+.sw a[aria-current]{background:var(--head);color:var(--bg)}
+.tabs{display:flex;gap:22px;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);padding-right:28px}
 .tabs::-webkit-scrollbar{display:none}
-.tabs .pill{padding:14px 0;border:0;border-radius:0;background:none;color:var(--mute);font:600 14px/1.2 var(--f-body);box-shadow:none}
+.tabs .pill{padding:12px 0;border:0;border-radius:0;background:none;color:var(--mute);font:500 14px/1.2 var(--f-body);box-shadow:none}
 .tabs .pill:hover{color:var(--head)}
-.tabs .pill[aria-current="true"]{background:none;color:var(--brand);box-shadow:inset 0 -2px 0 var(--brand)}
+.tabs .pill[aria-current="true"]{background:none;color:var(--head);font-weight:700;box-shadow:none}
 .tabs .pill[aria-current="true"]::after{content:none}
-@media (min-width:900px){.sw{gap:32px}.tabs{gap:26px;flex-wrap:wrap;-webkit-mask-image:none;mask-image:none;padding-right:0}}
-#v-home #homePills:empty{min-height:104px}
+@media (min-width:900px){.sect{flex-direction:row;align-items:center;gap:32px;padding-top:24px}.sw{flex:none}.sw a{padding:8px 16px}.tabs{gap:24px;flex-wrap:wrap;-webkit-mask-image:none;mask-image:none;padding-right:0}}
+#v-home #homePills:empty{min-height:92px}
+/* Room between the sections, one quiet kind of heading, and less said on each story */
+#v-home .hsec{margin:0;padding:0;border:0;font:700 22px/1.25 var(--f-head);letter-spacing:-.01em;text-transform:none}
+#v-home .hsec a{font-size:13.5px}
+#v-home .hstrip,#v-home .tblk,#v-home .tblk:first-child,#v-home .hblk{margin-top:56px}
+#v-home .tgrid,#v-home .hw-v,#v-home .hw-a{padding-top:18px}
+#v-home .meta .xfmt,#v-home .tblk .meta .k,#v-home .subs .meta .k,#v-home .serial,#homeList p.x{display:none}
+#v-home .home-grid{display:flex;flex-direction:column;gap:0;margin-top:56px}
+#v-home .home-main{display:block;min-width:0}
+#v-home .home-rail{display:contents}
+#v-home .home-main{order:2}#v-home #hSpot{order:1;margin:0 0 56px}#v-home #hDates{order:3}
+#v-home .wire-h{margin:0}
+#homeList .dayh{margin:26px 0 0;padding:0 0 8px;border:0;border-bottom:var(--bd);font:600 13px/1.3 var(--f-body);letter-spacing:0;text-transform:none;color:var(--mute)}
+#homeList .dayh:first-child{margin-top:14px}
+#homeList .it.row{padding-block:18px}
+.spot{border:0;padding-top:12px}
+.home-top{padding-top:22px}
+#v-home .hero{display:block}
+#v-home .hero h2{margin-top:16px;font-size:clamp(23px,2.7vw,32px);line-height:1.24}
+#v-home .hero .x{margin-top:10px;-webkit-line-clamp:3}
+#v-home .subs{display:block;margin-top:24px;padding:0}
+#v-home .sub{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:16px;align-items:start;padding:18px 0;border:0;border-top:var(--bd)}
+#v-home .sub.noimg{grid-template-columns:1fr}
+#v-home .sub>:first-child:not(:last-child){grid-column:2;grid-row:1;width:104px}
+#v-home .sub>div:last-child{grid-column:1;grid-row:1;min-width:0}
+#v-home .sub h3{margin:0;font-size:17px;line-height:1.35}
+.hw-v{display:grid;gap:26px;grid-template-columns:minmax(0,1fr)}
+.hw h3{margin:12px 0 0;font:700 16px/1.4 var(--f-head)}
+.hw .vsrc{margin-top:6px}
+#v-home .hw-a{display:grid;gap:0}
+#v-home .hw-a .ep{border-top:0}#v-home .hw-a .x{display:none}
+@media (max-width:639px){.hw-v{display:flex;overflow-x:auto;scroll-snap-type:x proximity;gap:16px;padding-bottom:8px;overscroll-behavior-x:contain}.hw-v>.hw{flex:0 0 80%;scroll-snap-align:start;min-width:0}}
+@media (min-width:640px){.hw-v{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:900px){
+#v-home .home-top>div{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:0 48px;align-items:start}
+#v-home .subs{margin:0}
+#v-home .sub,#v-home .sub.noimg{grid-template-columns:1fr;padding:20px 0}
+#v-home .sub:first-child{padding-top:0;border-top:0}
+#v-home .sub>:first-child:not(:last-child){display:none}
+#v-home .hw-a{grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}
+#v-home .hw-a .ep{border:0;padding:0;grid-template-columns:72px minmax(0,1fr);grid-template-areas:"art main" ". act"}
+#v-home .hw-a .ep>.ep-art{grid-area:art;width:72px;height:72px}#v-home .hw-a .ep>.ep-main{grid-area:main}#v-home .hw-a .ep>.ep-play,#v-home .hw-a .ep>.ep-ext{grid-area:act;justify-self:start}
+#v-home .hstrip,#v-home .tblk,#v-home .tblk:first-child,#v-home .hblk{margin-top:72px}
+#v-home .hsec{font-size:24px}
+#v-home .home-grid{margin-top:72px}}
+@media (min-width:1024px){
+#v-home .home-grid{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:0 64px;align-items:start}
+#v-home .home-rail{display:block;position:static;max-height:none;overflow:visible;padding:0;order:2}#v-home .home-main{order:1}
+#v-home #hSpot{margin:0}#v-home #hDates{margin-top:48px}}
 /* Posters: the films in the running (Cinematography), the trending films (Film News) */
-.hstrip{margin-top:26px}
 .posters{list-style:none;margin:12px 0 0;padding:0 0 8px;display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x proximity;overscroll-behavior-x:contain;scrollbar-width:thin}
 .posters li{position:relative;flex:0 0 118px;min-width:0;scroll-snap-align:start;display:flex;flex-direction:column;gap:3px;font-size:12.5px;line-height:1.35;color:var(--mute)}
 .posters .pst{display:block;width:118px;height:177px;object-fit:cover;border-radius:var(--r-2);background:var(--bg2);margin-bottom:5px}
@@ -1120,7 +1157,6 @@ li.fcard[data-st="now"] .ein{color:var(--tally)}
 .posters .ps-n{position:absolute;left:0;top:0;min-width:24px;padding:5px 6px;text-align:center;font:700 13px/1 var(--f-mono);color:#fff;background:rgba(0,0,0,.72);border-radius:var(--r-2) 0 var(--r-2) 0}
 @media (min-width:900px){.posters li{flex-basis:140px}.posters .pst{width:140px;height:210px}}
 /* A block per topic: on a phone the first story is large and the others are rows; from 640 px four equal cards */
-.tblk{margin-top:30px}.tblk:first-child{margin-top:26px}
 .tgrid{display:grid;gap:0;padding-top:6px}
 .tgrid .it.card{padding:14px 0;border-bottom:var(--bd)}
 .tgrid .it.card h3{overflow-wrap:anywhere}
@@ -1131,8 +1167,14 @@ li.fcard[data-st="now"] .ein{color:var(--tally)}
 .tgrid .it.card:not(:first-child):not(.noimg)>h3{margin-top:0}
 .tgrid .it.card:not(:first-child):not(.noimg)>:not(:first-child){grid-column:1}
 .tgrid .it.card .gen-l{font-size:26px}}
-@media (min-width:640px){.tgrid{grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 20px}.tgrid .it.card{padding:0;border:0}}
-@media (min-width:1200px){.tgrid{grid-template-columns:repeat(4,minmax(0,1fr))}.tgrid .it.card h3{font-size:15px}}
-#hTopics{order:1}.home-main>.wire-h{order:5}#homeList{order:6}#homeMore{order:7}#hSpot{order:2}#hWatch{order:3}
+@media (min-width:640px){.tgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 28px}.tgrid .it.card{padding:0;border:0}}
 #v-home .trend-head{margin:0}
-.home-top{padding-top:20px}
+/* Home and Festivals: finishing touches of the quieter layout */
+#v-home .subs{border:0}
+#homeList .it.row:not(.noimg){grid-template-columns:112px minmax(0,1fr);gap:16px}
+@media (min-width:760px){#homeList .it.row:not(.noimg){grid-template-columns:168px minmax(0,1fr);gap:24px}}
+#v-home .hw-a .ep-play{width:36px;height:36px}#v-home .hw-a .ep-play svg{width:12px;height:12px}
+#v-home .hfest .hsec a{color:var(--mute)}
+#v-festivals #festTier{margin-top:16px}
+#v-festivals .fup{margin-top:26px}
+#v-festivals .up-mo{margin:26px 0 0;padding-bottom:8px;border-bottom:var(--bd);font:600 13px/1.3 var(--f-body);letter-spacing:0;text-transform:none;color:var(--mute)}

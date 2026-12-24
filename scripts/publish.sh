@@ -27,6 +27,7 @@ rm -f "$SITE/data/releases-cache.json"
 [ -f "$SITE/data/books.json" ] || echo '{"meta":{"generatedAt":null,"totalBooks":0,"upcomingCount":0,"newReleasesCount":0,"canonCount":0,"sources":[]},"books":[]}' > "$SITE/data/books.json"
 # DoP profiles (Watchlist panel): an empty file until the first weekly run (the panel then says "pending")
 [ -f "$SITE/data/dop-profiles.json" ] || echo '{"v":1,"meta":{"generatedAt":null,"totalProfiles":0,"completedCount":0},"profiles":{}}' > "$SITE/data/dop-profiles.json"
+[ -f "$SITE/data/dop-words.json" ] || echo '{"v":1,"meta":{},"people":{}}' > "$SITE/data/dop-words.json"
 [ -f "$SITE/data/live.json" ] || echo '{"v":1,"updatedAt":null,"live":false,"events":[]}' > "$SITE/data/live.json"
 # Film press archive index: an empty one until the first gather run writes data/film/days (the page always asks for it)
 [ -f "$SITE/data/film/index.json" ] || { mkdir -p "$SITE/data/film"; echo '{"v":1,"updatedAt":null,"keepDays":365,"total":0,"days":[]}' > "$SITE/data/film/index.json"; }

@@ -4,7 +4,6 @@ import { $, host, ft, tx, LS, loadErrHTML, D, G, ago, byFt, dm, dmy, esc, feedAl
 import { latestLi, rowHTML } from "./feed.js";
 import { wlNames } from "./watchlist.js";
 import { filmIdentityKey, quotedFilmCandidates, findSameFilm, mergeFilmRecords, aggregateAwardTotals, nominationKeys, nomineeFilm, assessBoxOffice, isFilmArticle, pressCandidateEligible, pressTrendEligible } from "./trendingfilmcore.js";
-import { EVENT_LOGO } from "./eventlogos.js";
 import { toUSD } from "./money.js";
 
 
@@ -84,32 +83,28 @@ function gcalUrl(e){
 var GMT7_D=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Ho_Chi_Minh",day:"numeric",month:"short",year:"numeric"}),GMT7_T=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Ho_Chi_Minh",hour:"2-digit",minute:"2-digit",hour12:false});
 function gmt7Date(d){return GMT7_D.format(d)}
 function gmt7Time(d){return GMT7_T.format(d)}
-// The logo of the festival or award, on a light tile (most logos are drawn for white paper); its initials without one
-function logoHTML(e){
-  var u=safeUrl(EVENT_LOGO[e.id]),code=/^[A-Z]{3,5}(?=\s|$)/.exec(String(e.short||"")),ini=code?code[0]:String(e.short||e.name||"").split(/\s+/).filter(function(w){return/^[\p{L}\p{N}]/u.test(w)}).slice(0,3).map(function(w){return w.charAt(0).toUpperCase()}).join("");
-  return u?'<span class="elogo"><img src="'+esc(u)+'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span>':'<span class="elogo none" aria-hidden="true">'+esc(ini)+"</span>";
-}
 var WD=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
-// The first thing to read on an event: its day, its hour in GMT+7 when it is announced, and how far away it is
-function whenHTML(e,left){
+function noYear(t){return t.replace(/ \d{4}$/,"")}
+// The narrow column beside an event's name: its day, its hour in GMT+7 when announced, and how far away it is. The name
+// of the event is the headline; the hour is picked out by color, not by size.
+function whenHTML(e,left,year){
   // Some awards pages give the whole season, from the call for entries or the nominations: the ceremony is its last day
   if(e.tier==="awards"&&dayOf(e.start)&&dayOf(e.end)&&dayOf(e.end)-dayOf(e.start)>4*864e5)e=Object.assign({},e,{start:e.end});
   var t=startAt(e),s=firstDay(e),open=e.dates==="postponed"||e.dates==="tba"||!s,one=t||s&&(!dayOf(e.end)||sameDay(s,dayOf(e.end)));
-  var date=open?"Date to be announced":(e.dates==="expected"?"≈ ":"")+(one?WD[s.getDay()]+" "+dmy(s):fRange(e));
-  return'<div class="ewhen"><b class="ed">'+esc(date)+"</b>"
+  var d=open?"Date TBA":one?dmy(s):fRange(e);
+  return'<div class="ewhen"><b class="ed">'+(e.dates==="expected"&&!open?'<span title="Expected: not announced yet">≈ </span>':"")+(one&&!open&&!year?WD[s.getDay()]+" ":"")+esc(year||open?d:noYear(d))+"</b>"
     +(t?'<span class="up-t" title="'+esc("As announced: "+t.local)+'">'+esc(gmt7Time(t.at))+" GMT+7</span>":"")
-    +(left&&!open?'<span class="ein">'+esc(left)+"</span>":"")+(e.dates==="expected"&&!open?'<span class="dst ex">Expected date</span>':"")+"</div>";
+    +(left&&!open?'<span class="ein">'+esc(left)+"</span>":"")+"</div>";
 }
 // An event still to come: one row in the one Upcoming list, with its nominees or line-up when they are public
 function upRow(e){
   var lu=festList().filter(function(x){return x.id===e.id&&String(x.year)===String(e.year)&&((x.films||[]).length||(x.cats||[]).length)})[0],aw=e.tier==="awards";
   var links=[
     lu?'<a href="'+esc(festivalHref(lu))+'">'+(e.nominationStage==="shortlist"?"Shortlist":aw?"All nominees":"Line-up")+" ›</a>":"",
-    e.dates==="confirmed"?'<a href="'+esc(gcalUrl(e))+'" target="_blank" rel="noopener noreferrer">Add to calendar</a>':""
+    e.dates==="confirmed"?'<a class="cal" href="'+esc(gcalUrl(e))+'" target="_blank" rel="noopener noreferrer">Add to calendar</a>':""
   ].filter(Boolean).join("");
-  var what=lu?countOf(lu):"";
-  return'<li class="film fcard up '+esc(e.status||"")+" "+esc(e.dates)+'">'+logoHTML(e)+'<div class="fb">'+whenHTML(e,upWhen(e))+"<h3>"+(lu?'<a href="'+esc(festivalHref(lu))+'">':"")+esc(e.name)+' <span class="yr">'+esc(e.year)+"</span>"+(lu?"</a>":"")+"</h3>"
-    +'<div class="gn">'+esc([e.country,what].filter(Boolean).join(" · "))+"</div>"+(lu?prizeLines(lu):"")+(e.note&&!lu?'<p class="up-n">'+esc(e.note)+"</p>":"")+(links?'<div class="fx lk">'+links+"</div>":"")+"</div></li>";
+  return'<li class="fcard up '+esc(e.status||"")+" "+esc(e.dates)+'">'+whenHTML(e,upWhen(e))+'<div class="fb"><h3>'+(lu?'<a href="'+esc(festivalHref(lu))+'">':"")+esc(e.name)+(lu?"</a>":"")+"</h3>"
+    +'<div class="gn">'+esc([e.country,lu?countOf(lu):""].filter(Boolean).join(" · "))+"</div>"+(lu?prizeLines(lu):"")+(e.note&&!lu?'<p class="up-n">'+esc(e.note)+"</p>":"")+(links?'<div class="ev-l">'+links+"</div>":"")+"</div></li>";
 }
 // Every event still to come in one list by date (24 Dec 2026: "In the running" and "Upcoming" were two lists of the
 // same thing). An event under way is in Live now.
@@ -266,12 +261,12 @@ function prizeLines(e){
   return(w?'<div class="cr"><span><em>'+esc(aw?(e.prize||(e.sections||[])[0]||"Best film"):tw.w)+"</em>★ <b>"+esc(w.t)+"</b>"+((w.dir||[]).length?" · "+esc(w.dir.join(", ")):"")+"</span></div>":e._st==="past"||aw?"":'<div class="cr"><span class="na">Prizes not announced yet</span></div>')
     +(cc?'<div class="cr"><span><em>'+esc(cc.a)+"</em>"+(cw?"★ <b>"+esc(cineWho(cw))+"</b>"+(cw.t?" · <i>"+esc(cw.t)+"</i>":""):esc(plural(cc.n.length,cc.stage==="shortlist"?"shortlisted film":"nominee",cc.stage==="shortlist"?"shortlisted films":"nominees")))+"</span></div>":"");
 }
-// An event that is under way or over: its logo, when it takes or took place, its name and its prizes
+// An event that is under way or over: its name and prizes, with its dates beside them
 function festCard(e,left){
   var href=esc(festivalHref(e));
-  return'<li class="film fcard" data-st="'+esc(e._st||"")+'">'+logoHTML(e)+'<div class="fb">'+whenHTML(e,left)+'<h3><a href="'+href+'">'+esc(e.name)+' <span class="yr">'+esc(e.year)+"</span></a></h3>"
+  return'<li class="fcard" data-st="'+esc(e._st||"")+'">'+whenHTML(e,left,true)+'<div class="fb"><h3><a href="'+href+'">'+esc(e.name)+"</a></h3>"
     +'<div class="gn">'+esc([e.country,countOf(e)].filter(Boolean).join(" · "))+"</div>"+prizeLines(e)
-    +'<div class="fx lk"><a href="'+href+'">'+(e.tier==="awards"?"All nominees":"Line-up &amp; prizes")+" ›</a></div></div></li>";
+    +'<div class="ev-l"><a href="'+href+'">'+(e.tier==="awards"?"All nominees":"Line-up &amp; prizes")+" ›</a></div></div></li>";
 }
 // Under way, or its results are being announced (data/live.json)
 function isLiveNow(e){var ev=liveFor(e);return e._st==="now"||!!(ev&&ev.state==="live")}
@@ -607,4 +602,4 @@ function renderFilms(){
 }
 var TFrun=0;
 
-export { TBA, usdRow, logoHTML, startAt, festivalHref, identified, mergeFestFilms, festLinks, filmInfoFor, gmt7Date, gmt7Time, trendingFilms, renderFilms, dayOf, fStatus, festList, fRange, fStatusHTML, fShort, TIERS, tierHTML, isCineFest, tierOK, cineIds, mediaTag, upList, dayStart, upWhen, gcalUrl, upRow, renderFestUp, posterHTML, genreHTML, dopLinks, TOP_PRIZE, prizeRank, topWinner, festCats, FROG, frogRank, cineCats, festCard, cineWho, prizeRows, renderFestivals, renderAwardsNews, FEST_EXTRA, festNews, renderFestival };
+export { TBA, usdRow, filmFacts, startAt, festivalHref, identified, mergeFestFilms, festLinks, filmInfoFor, gmt7Date, gmt7Time, trendingFilms, renderFilms, dayOf, fStatus, festList, fRange, fStatusHTML, fShort, TIERS, tierHTML, isCineFest, tierOK, cineIds, mediaTag, upList, dayStart, upWhen, gcalUrl, upRow, renderFestUp, posterHTML, genreHTML, dopLinks, TOP_PRIZE, prizeRank, topWinner, festCats, FROG, frogRank, cineCats, festCard, cineWho, prizeRows, renderFestivals, renderAwardsNews, FEST_EXTRA, festNews, renderFestival };

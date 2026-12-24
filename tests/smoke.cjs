@@ -196,19 +196,19 @@ server.listen(0, async () => {
             opts: [...document.querySelectorAll("#hvCat option")].map((o) => o.value).join("|"),
             festLink: !!(c0 && c0.querySelector('a.hv-b[href="#festival-cannes"]')),
             vodOn: !!(c0 && /MUBI/.test((c0.querySelector(".hv-p") || {}).textContent || "")),
-            sig: (c0 && (c0.querySelector(".hv-sig") || {}).textContent) || "",
+            sig: (c0 && [...c0.querySelectorAll(".fx")].map((x) => x.textContent).join(" ")) || "",
             ot: (c0 && (c0.querySelector(".hv-ot") || {}).textContent) || "",
             noNew: !document.querySelector(".hv-card .hv-new"),
             dop: !!document.querySelector('.hv-card a[href^="#dop-"]'),
-            metaCredits: (() => { const c = [...document.querySelectorAll(".hv-card")].find(x => /Smoke Blockbuster/.test(x.querySelector(".hv-t")?.textContent || "")); return c ? [...c.querySelectorAll(".hv-cr")].map(x => x.textContent).join(" | ") : ""; })(),
-            metaPoster: (() => { const c = [...document.querySelectorAll(".hv-card")].find(x => /Smoke Blockbuster/.test(x.querySelector(".hv-t")?.textContent || "")); return c?.querySelector("img.hv-cv")?.getAttribute("src") || ""; })(),
+            metaCredits: (() => { const c = [...document.querySelectorAll(".hv-card")].find(x => /Smoke Blockbuster/.test(x.querySelector(".hv-t")?.textContent || "")); return c ? (c.querySelector(".cr") || {}).textContent : ""; })(),
+            metaPoster: (() => { const c = [...document.querySelectorAll(".hv-card")].find(x => /Smoke Blockbuster/.test(x.querySelector(".hv-t")?.textContent || "")); return c?.querySelector("img.pst")?.getAttribute("src") || ""; })(),
             torr: c0 ? c0.querySelectorAll('.hv-l a[href*="knaben"], .hv-l a[href*="ext.to"], .hv-l a[href*="uindex"], .hv-l a[href*="bt4gprx"], .hv-l a[href*="bitsearch.eu"], .hv-l a[href*="thepiratebay"], .hv-l a[href*="1337x"]').length : 0,
             subs: c0 ? c0.querySelectorAll('.hv-l a[href*="opensubtitles"], .hv-l a[href*="subdl"], .hv-l a[href*="subsource"], .hv-l a[href*="yifysubtitles"], .hv-l a[href*="podnapisi"], .hv-l a[href*="subtitlecat"]').length : 0,
             noWatch: !/WATCH \/ BUY/i.test(document.getElementById("hvBox").textContent),
             over: document.documentElement.scrollWidth - innerWidth
           };
         });
-        check(/Torrent/.test(r.h1 || "") && r.sub === "" && r.cards.length === 2 && r.heads.length === 2 && /^This week 1$/.test(r.heads[0]) && /^Smoke Gem/.test(r.cards[0]) && r.noChipBar && r.opts === "|blockbuster|acclaimed|arthouse|awards|festival|watchlist_dop" && r.festLink && r.vodOn && /IMDb 7\.9 · RT 92% · MC 81/.test(r.sig) && r.ot === "La Gemme" && r.noNew && r.dop && /Director: Metadata Director/.test(r.metaCredits) && /DoP: Metadata DoP/.test(r.metaCredits) && /smoke-poster\.jpg/.test(r.metaPoster) && r.torr === 7 && r.subs === 7 && r.noWatch && r.over <= 0, `Torrent ${w}px: time-grouped 1yr list, shared metadata credits/poster, platform/metrics/ot/fest link, 7+7 links, 0 overflow (${JSON.stringify(r)})`);
+        check(/Torrent/.test(r.h1 || "") && r.sub === "" && r.cards.length === 2 && r.heads.length === 2 && /^This week 1$/.test(r.heads[0]) && /^Smoke Gem/.test(r.cards[0]) && r.noChipBar && r.opts === "|blockbuster|acclaimed|arthouse|awards|festival|watchlist_dop" && r.festLink && r.vodOn && /IMDb 7\.9RT 92%Budget.*Box office/.test(r.sig) && /Camera/.test(r.sig) && /Blu-ray/.test(r.sig) && r.ot === "La Gemme" && r.noNew && r.dop && /DirectorMetadata Director/.test(r.metaCredits) && /CinematographerMetadata DoP/.test(r.metaCredits) && /smoke-poster\.jpg/.test(r.metaPoster) && r.torr === 7 && r.subs === 7 && r.noWatch && r.over <= 0, `Torrent ${w}px: time-grouped 1yr list, shared metadata credits/poster, platform/metrics/ot/fest link, 7+7 links, 0 overflow (${JSON.stringify(r)})`);
         const lowC = await p.evaluate(() => {
           const rgb = (s) => (s.match(/[\d.]+/g) || []).map(Number);
           const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
@@ -226,7 +226,7 @@ server.listen(0, async () => {
       await p.fill("#hvQ", "Smoke Soon"); await p.waitForTimeout(300);
       check(await p.evaluate(() => document.querySelectorAll(".hv-card").length === 1 && /^Upcoming 1$/.test((document.querySelector("#hvBox h3.dayh") || {}).textContent.replace(/\s+/g, " ").trim()) && document.activeElement && document.activeElement.id === "hvQ"), "Torrent: search finds upcoming releases under Upcoming group and keeps focus");
       await p.fill("#hvQ", ""); await p.waitForTimeout(200);
-      check(await p.evaluate(() => [...document.querySelectorAll("#hvBox a[href^='http']")].every((a) => /^https:\/\/(www\.)?(knaben\.org|ext\.to|uindex\.org|bt4gprx\.com|bitsearch\.eu|thepiratebay\.org|1337x\.to|subdl\.com|subsource\.net|opensubtitles\.com|opensubtitles\.org|yifysubtitles\.ch|podnapisi\.net|subtitlecat\.com)\//.test(a.href) && a.target === "_blank" && /noopener/.test(a.rel))), "Torrent: outside links go to verified torrent and subtitle searches only");
+      check(await p.evaluate(() => [...document.querySelectorAll("#hvBox a[href^='http']")].every((a) => /^https:\/\/(www\.)?(knaben\.org|ext\.to|uindex\.org|bt4gprx\.com|bitsearch\.eu|thepiratebay\.org|1337x\.to|subdl\.com|subsource\.net|opensubtitles\.com|opensubtitles\.org|yifysubtitles\.ch|podnapisi\.net|subtitlecat\.com|youtube\.com)\//.test(a.href) && a.target === "_blank" && /noopener/.test(a.rel))), "Torrent: outside links go to verified torrent and subtitle searches, and the trailer, only");
       overrides.set("/data/home-video.json", "{bad"); await p.reload(); await p.waitForTimeout(4500);
       check(await p.evaluate(() => /could not be loaded/.test(document.getElementById("hvBox").textContent) && !!document.getElementById("hvRetry")), "Torrent: broken file shows Retry");
       overrides.delete("/data/home-video.json"); overrides.delete("/data/film-metadata.json");
@@ -294,8 +294,9 @@ server.listen(0, async () => {
       check(await p.evaluate(() => !!document.querySelector('#sxBooks a[href="#books-dop-roger-deakins"]')), "Search: a cinematographer's name shows their books first");
       await p.fill("#sq", ""); await p.waitForTimeout(300);
       {
-        const films = Array.from({ length: 25 }, (_, i) => ["Smoke Film " + (i + 1), 2025 - i]);
+        const films = Array.from({ length: 40 }, (_, i) => ["Smoke Film " + (i + 1), 2025 - i]);
         overrides.set("/data/dop-profiles.json", JSON.stringify({ v: 1, meta: { generatedAt: new Date().toISOString(), totalProfiles: 1, completedCount: 1 }, profiles: { "roger-deakins": { n: "Roger Deakins", f: films, w: [["Academy Awards – Best Cinematography", "Smoke Film 3", 2023]], m: [["BAFTA Awards – Best Cinematography", "Smoke Film 5", 2021], ["ASC Awards – Feature Film", null, 2020]], h: [["Camerimage – Lifetime Achievement Award", null, 2011]], s: { i: 25 }, c: "2026-12-13" } } }));
+        overrides.set("/data/dop-words.json", JSON.stringify({ v: 1, meta: {}, people: { "roger-deakins": { c: "2026-12-24", w: Array.from({ length: 11 }, (_, i) => ({ t: "Smoke Archive Talk " + (i + 1), u: "https://example.org/talk" + i, s: "Smoke Mag", k: "Interview", p: (2020 - i) + "-05-01" })) } } }));
         let reqs = 0; const cnt = (r) => { if (/dop-profiles\.json/.test(r.url())) reqs++; }; p.on("request", cnt);
         await p.goto(base + "#home"); await p.reload(); await p.waitForTimeout(1800);
         check(reqs === 0, "Home does not load data/dop-profiles.json");
@@ -303,11 +304,11 @@ server.listen(0, async () => {
         check(reqs === 0, "the Watchlist table does not load data/dop-profiles.json before a profile opens");
         await p.evaluate(() => { document.getElementById("watchCount").closest("details").open = true; });
         await p.evaluate(() => document.querySelector('#watchBody tr[data-dop="roger-deakins"] td.sm').click()); await p.waitForTimeout(1500);
-        const pr = await p.evaluate(() => ({ hash: location.hash, h1: document.querySelector("h1").textContent, stats: [...document.querySelectorAll(".dh-s button")].map((x) => x.textContent), secs: [...document.querySelectorAll(".dsec")].map((x) => x.id), films: document.querySelectorAll(".fgrid li").length, more: (document.querySelector('[data-dpmore="films"]') || {}).textContent, aw: document.querySelectorAll(".aw-f").length, hon: (document.querySelector(".aw-h") || {}).textContent || "", dialog: !!document.querySelector("dialog") }));
+        const pr = await p.evaluate(() => ({ hash: location.hash, h1: document.querySelector("h1").textContent, stats: [...document.querySelectorAll(".dh-s button")].map((x) => x.textContent), secs: [...document.querySelectorAll(".dsec")].map((x) => x.id), films: document.querySelectorAll(".fnames li").length, pics: document.querySelectorAll("#d-films img, #d-awards img").length, more: (document.querySelector('[data-dpmore="films"]') || {}).textContent, aw: document.querySelectorAll(".aw-f").length, hon: (document.querySelector(".aw-h") || {}).textContent || "", dialog: !!document.querySelector("dialog") }));
         check(pr.hash === "#dop-roger-deakins" && pr.h1 === "Roger Deakins", `a Watchlist row opens the cinematographer's page (${pr.hash}, ${pr.h1})`);
         check(reqs === 1, `data/dop-profiles.json loads once, when the first page opens (${reqs})`);
-        check(pr.stats.includes("25films") && pr.stats.includes("1win") && pr.stats.some((x) => /nominations?$/.test(x)) && pr.secs.includes("d-films") && pr.secs.includes("d-awards") && !pr.dialog, `DoP page: figures, awards and filmography on one page (${pr.stats.join(", ")}; ${pr.secs.join(", ")})`);
-        check(pr.films === 18 && pr.more === "Show all 25 films" && pr.aw >= 2 && /Lifetime Achievement/.test(pr.hon), `DoP page: 18 films then Show all; awards by film; honorary apart (${pr.films}, ${pr.aw})`);
+        check(pr.stats.includes("40films") && pr.stats.includes("1win") && pr.stats.some((x) => /nominations?$/.test(x)) && pr.secs.includes("d-films") && pr.secs.includes("d-awards") && !pr.dialog, `DoP page: figures, awards and filmography on one page (${pr.stats.join(", ")}; ${pr.secs.join(", ")})`);
+        check(pr.films === 36 && !pr.pics && pr.more === "Show all 40 films" && pr.aw >= 2 && /Lifetime Achievement/.test(pr.hon), `DoP page: filmography as names, 36 then Show all; awards by film; honorary apart (${pr.films}, ${pr.aw})`);
         const lowC = await p.evaluate(() => {
           const rgb = (s) => (s.match(/[\d.]+/g) || []).map(Number);
           const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
@@ -326,7 +327,12 @@ server.listen(0, async () => {
           await go("dop-roger-deakins", 1200);
         }
         await p.click('[data-dpmore="films"]'); await p.waitForTimeout(300);
-        check(await p.evaluate(() => document.querySelectorAll(".fgrid li").length === 25), "Show all 25 films");
+        check(await p.evaluate(() => document.querySelectorAll(".fnames li").length === 40), "Show all 40 films");
+        { const wd = await p.evaluate(() => ({ n: document.querySelectorAll("#d-words .dwords li").length, first: (document.querySelector("#d-words .dwords li") || {}).textContent, more: (document.querySelector('[data-dpmore="words"]') || {}).textContent }));
+          await p.click('[data-dpmore="words"]'); await p.waitForTimeout(300);
+          check(wd.n === 8 && /^2020Smoke Archive Talk 1/.test(wd.first) && wd.more === "Show all 11" && await p.evaluate(() => document.querySelectorAll("#d-words .dwords li").length === 11), `DoP page: what they said in earlier years, on their page (${JSON.stringify(wd)})`);
+          for (const r of ["home", "home-news", "videos", "podcasts"]) { await go(r, 900); check(await p.evaluate(() => !/Smoke Archive Talk/.test(document.body.innerText)), `the archive of interviews is not on #${r}`); }
+          await go("dop-roger-deakins", 1200); }
         await p.click('.dnav [data-dpgo="d-awards"]'); await p.waitForTimeout(900);
         check(await p.evaluate(() => { const r = document.getElementById("d-awards").getBoundingClientRect(); return r.top > 0 && r.top < 300 && document.activeElement.id === "d-awards"; }), "DoP page: the section links go to their section");
         p.off("request", cnt);
@@ -346,8 +352,8 @@ server.listen(0, async () => {
         }
         await bp.goto(base + "#watchlist"); await bp.waitForTimeout(2500);
         await bp.evaluate(() => { location.hash = "#dop-roger-deakins"; }); await bp.waitForTimeout(1500);
-        const dq = await bp.evaluate(() => { const vw = document.documentElement.clientWidth; return { vw, sw: document.documentElement.scrollWidth, items: document.querySelectorAll(".fgrid li").length, wide: [...document.querySelectorAll("#listInfo *")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.right > vw + 1 && !e.closest(".dnav,.vh"); }).length }; });
-        check(dq.items === 18 && dq.sw <= dq.vw + 1 && !dq.wide && !errs.length, `${w}px DoP page fits the screen (${JSON.stringify(dq)}${errs.length ? "; " + errs[0] : ""})`);
+        const dq = await bp.evaluate(() => { const vw = document.documentElement.clientWidth; return { vw, sw: document.documentElement.scrollWidth, items: document.querySelectorAll(".fnames li").length, wide: [...document.querySelectorAll("#listInfo *")].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.right > vw + 1 && !e.closest(".dnav,.vh"); }).length }; });
+        check(dq.items === 36 && dq.sw <= dq.vw + 1 && !dq.wide && !errs.length, `${w}px DoP page fits the screen (${JSON.stringify(dq)}${errs.length ? "; " + errs[0] : ""})`);
         await bc.close();
       }
       overrides.set("/data/books.json", "{bad"); await p.goto(base + "#books"); await p.reload(); await p.waitForTimeout(4500);
@@ -456,19 +462,22 @@ server.listen(0, async () => {
     await go("home", 900);
     const navs = await p.evaluate(() => ({ nav: [...document.querySelectorAll("#navIn a")].map((a) => a.textContent).join("|"), pills: [...document.querySelectorAll("#homePills a")].map((a) => a.firstChild.textContent).join("|") }));
     check(navs.nav === "Home|Trending Films|Festivals & Awards|Releases|Torrent|Books|Watchlist|Videos|Podcasts", `main navigation: ${navs.nav}`);
-    check(/^Cinematography\|Film News\|Front page\|Interviews\|BTS\|/.test(navs.pills) && /\|Tech$/.test(navs.pills), `Home sub tabs: ${navs.pills}`);
+    check(/^Cinematography\|Film News\|Top Stories\|Interviews\|BTS\|/.test(navs.pills) && /\|Tech$/.test(navs.pills), `Home sub tabs: ${navs.pills}`);
     const hm = await p.evaluate(() => ({ n: document.querySelectorAll("#homeList .it").length, film: !!document.querySelector("#hero .fzp, #subs .fzp"), other: !!document.querySelector("#v-home #festHome, #v-home #wlHome, #v-home #sections, #v-home #rankList") }));
     check(hm.n > 10 && !hm.film && !hm.other, `Home front leads with cinematography stories only (${hm.n} stories, film press ${hm.film})`);
     { const bl = await p.evaluate(() => ({ heads: [...document.querySelectorAll("#hTopics .tblk h2 span")].map((x) => x.textContent), few: [...document.querySelectorAll("#hTopics .tgrid")].filter((g) => g.children.length < 2).length, posters: document.querySelectorAll("#hStripList li").length, dead: [...document.querySelectorAll("#hero h2, #subs h3, #hTopics h3, #tk")].filter((h) => /\b(dies|dead at|obituary|passed away)\b/i.test(h.textContent)).map((h) => h.textContent) }));
-      check(bl.heads.includes("Interviews") && bl.heads.length >= 3 && !bl.few, `Home: a block per topic (${bl.heads.join(", ")})`);
+      check(bl.heads.includes("Interviews") && bl.heads.length === 2 && !bl.few, `Home: two topics (${bl.heads.join(", ")})`);
       const st = await p.evaluate(() => [...document.querySelectorAll("#homeList .it :is(h3,h4) a")].slice(0, 12).filter((x) => getComputedStyle(x).textDecorationLine !== "none" || !/Serif/i.test(getComputedStyle(x).fontFamily)).length);
       check(st === 0, `Home: headlines of the list carry the headline style (${st} without)`);
       check(!bl.dead.length, `Home: no death leads the page or its blocks (${bl.dead.join(" | ") || "none"})`);
-      check(bl.posters >= 4, `Home: films most nominated for cinematography (${bl.posters} posters)`, "warning");
+      const nom = await p.evaluate(() => [...document.querySelectorAll("#hStripList i")].map((x) => parseInt(x.textContent, 10)));
+      check(nom.every((n) => n >= 2), `Home: films with two or more nominations for cinematography (${nom.join(", ")})`);
+      const vh = await p.evaluate(() => ["hWatchH", "hPodsH"].map((i) => document.getElementById(i).firstChild.textContent).join("|"));
+      check(vh === "Videos|Podcasts", `Home: ${vh}`);
       const kit = await p.evaluate(() => [...document.querySelectorAll("#v-home :is(h2,h3,h4) a[href^='#read-']")].map((a) => a.textContent).filter((t) => /\b(firmware|smartphone|r\u00f8de|nanlite|selfie|stream deck|in stock|jobs roundup)\b/i.test(t)));
       check(!kit.length, `Home, Cinematography: no phone, firmware, streaming or shop news (${kit.slice(0, 3).join(" | ") || "none"})`); }
     { const ids = await p.evaluate(() => (document.getElementById("tk").dataset.ids || "").split(" ").filter(Boolean));
-      const grab = () => p.evaluate(() => [...document.querySelectorAll("#homeList a[href^='#read-']")].map((a) => a.getAttribute("href").slice(6)));
+      const grab = async () => { const m = await p.$("#homeMore:not([hidden])"); if (m) { await m.click(); await p.waitForTimeout(500); } return p.evaluate(() => [...document.querySelectorAll("#homeList a[href^='#read-']")].map((a) => a.getAttribute("href").slice(6))); };
       const have = new Set(await grab());
       await go("home-news", 700); (await grab()).forEach((i) => have.add(i)); await go("home", 700);
       const miss = ids.filter((i) => !have.has(i));
@@ -566,9 +575,9 @@ server.listen(0, async () => {
       const allUpcoming = dated.concat(undated);
       const nowOn = (e) => festAll.some((x) => x.id === e.id && String(x.year) === String(e.year) && st(x) === 0);
       const coming = allUpcoming.filter((e) => !nowOn(e)), expected = Math.min(12, coming.length);
-      const up = await p.evaluate(() => ({ count: document.querySelectorAll("#festUp .uplist li.up").length, more: !!document.querySelector("#festUpMore"), split: !!document.querySelector("#festOpen"), heads: [...document.querySelectorAll("#festUp h2")].map((h) => h.textContent), dated: [...document.querySelectorAll("#festUp li.up")].every((li) => li.querySelector(".fb").firstElementChild.classList.contains("ewhen") && li.querySelector(".ed").textContent.trim()), big: parseFloat(getComputedStyle(document.querySelector("#festUp .ed")).fontSize) > parseFloat(getComputedStyle(document.querySelector("#festUp li.up h3")).fontSize), posters: document.querySelectorAll("#festUp .pst, #festGrid .pst, .fstrip").length, logos: document.querySelectorAll("#festGrid .elogo").length, cards: document.querySelectorAll("#festGrid .fcard").length }));
+      const up = await p.evaluate(() => ({ count: document.querySelectorAll("#festUp .uplist li.up").length, more: !!document.querySelector("#festUpMore"), split: !!document.querySelector("#festOpen"), heads: [...document.querySelectorAll("#festUp h2")].map((h) => h.textContent), dated: [...document.querySelectorAll("#festUp li.up")].every((li) => li.querySelector(".ewhen .ed").textContent.trim()), big: parseFloat(getComputedStyle(document.querySelector("#festUp li.up h3")).fontSize) > parseFloat(getComputedStyle(document.querySelector("#festUp .ed")).fontSize), pics: document.querySelectorAll("#festUp img, #festGrid img").length }));
       check(up.count === expected && up.more === (coming.length > expected) && !up.split && up.heads.join() === "Upcoming", `Festivals: one Upcoming list, nearest dates first (${up.count}/${expected}; Show all: ${up.more}; ${up.heads.join(", ")})`);
-      check(up.dated && up.big && !up.posters && up.logos === up.cards, `Festivals: the date leads every event and is larger than its name; the event's logo, no film posters (${JSON.stringify(up)})`);
+      check(up.dated && up.big && !up.pics, `Festivals: the name is the headline, the date beside it is smaller; no pictures (${JSON.stringify(up)})`);
       {
         const fixture = { updatedAt: new Date().toISOString(), festivals: [], announced: [{ id: "smoke-award", name: "Smoke Awards", short: "Smoke", country: "Test", year: 2099, edition: "Smoke Awards 2099", start: "2099-03-01", end: "2099-03-01", status: "upcoming", dates: "confirmed", announcementOnly: true, nominationStage: "shortlist", nominationCount: 2, cameraNominationCount: 1, cats: [{ a: "Best Cinematography", cine: true, stage: "shortlist", n: [{ t: "Smoke Poster Film", who: "A. Camera", img: "https://image.tmdb.org/t/p/w342/smoke.jpg" }] }, { a: "Best Editing", stage: "shortlist", n: [{ t: "Smoke Edit Film", img: "https://image.tmdb.org/t/p/w342/edit.jpg" }] }] }], upcoming: [] };
         overrides.set("/data/festivals.json", JSON.stringify(fixture));

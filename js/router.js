@@ -47,7 +47,7 @@ function pillsHTML(cur,part){
   part=part||pillPart(cur);
   var front=part==="film"?"news":"cinematography";
   return'<div class="sw">'+[["cine","home","Cinematography"],["film","home-news","Film News"]].map(function(s){var on=part===s[0];return'<a href="#'+s[1]+'"'+(on?' aria-current="'+(cur?"true":"page")+'"':"")+">"+s[2]+"</a>"}).join("")+'</div><div class="tabs">'
-    +'<a class="pill" href="#'+(part==="film"?"home-news":"home")+'"'+(cur?"":' aria-current="true"')+">Front page</a>"
+    +'<a class="pill" href="#'+(part==="film"?"home-news":"home")+'"'+(cur?"":' aria-current="true"')+">Top Stories</a>"
     +PILLS.filter(function(p){return p[2]===part&&p[0]!==front}).map(function(p){var n=subList(p[0]).length;return!n&&cur!==p[0]?"":'<a class="pill" href="#home-'+p[0]+'"'+(cur===p[0]?' aria-current="true"':"")+">"+esc(p[1])+"</a>"}).join("")
     +"</div>";
 }

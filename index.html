@@ -61,18 +61,19 @@
     <div class="trend-head" id="trendHead" hidden><h2 class="vh" id="trendH">Top stories</h2></div>
     <div class="top home-top"><div><div id="hero"></div><div class="subs" id="subs"></div></div></div>
     <section class="hstrip" id="hStrip" hidden aria-labelledby="hStripH"><h2 class="box-h hsec" id="hStripH"></h2><ul class="posters" id="hStripList"></ul></section>
-    <!-- Desktop (≥1024 px): main column (a block per topic, then the latest stories) and a sticky rail (spotlight,
-         watch & listen, dates). Narrower: one column in the order of the blocks (CSS order) -->
+    <div id="hTopics"></div>
+    <section class="hblk" id="hWatch" hidden aria-labelledby="hWatchH"><h2 class="box-h hsec" id="hWatchH"><span>Videos</span><a href="#videos">More ›</a></h2><div class="hw-v" id="hWatchBody"></div></section>
+    <section class="hblk" id="hPods" hidden aria-labelledby="hPodsH"><h2 class="box-h hsec" id="hPodsH"><span>Podcasts</span><a href="#podcasts">More ›</a></h2><div class="hw-a" id="hPodsBody"></div></section>
+    <!-- Desktop (≥1024 px): the latest stories, and beside them the spotlight and the next dates; narrower: one column -->
     <div class="home-grid">
     <div class="home-main">
-      <div id="hTopics"></div>
       <div class="wire-h"><h2 class="box-h hsec" id="latestH" hidden><span>Latest</span></h2></div>
       <div id="homeList"></div>
       <button type="button" class="more-btn" id="homeMore" hidden>Show more</button>
     </div>
-    <aside class="home-rail" aria-label="Spotlight, watch and listen, dates">
+    <aside class="home-rail" aria-label="Spotlight and dates">
       <section class="hblk" id="hSpot" hidden aria-labelledby="hSpotH"><h2 class="box-h hsec" id="hSpotH"><span>DoP spotlight</span><a href="#watchlist">Watchlist ›</a></h2><div class="spot" id="hSpotBody"></div></section>
-      <section class="hblk" id="hWatch" hidden aria-labelledby="hWatchH"><h2 class="box-h hsec" id="hWatchH"><span>Watch &amp; listen</span><a href="#videos">Videos ›</a></h2><div class="hwatch" id="hWatchBody"></div></section>
+      <section class="hblk" id="hDates" hidden aria-label="Next festivals and awards"></section>
     </aside>
     </div>
   </section>

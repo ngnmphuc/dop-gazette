@@ -1,14 +1,14 @@
 // dop.js: the page of a cinematographer (#dop-<name>), one page for everything known about them (24 Dec 2026):
-// the season's nominations and films, awards by film, filmography with posters, their own words, books and news.
+// the season's nominations and films, awards by film, filmography, their own words, books and news.
 // Drawn above the list of stories by renderList (js/feed.js). ES module, loaded by index.html without a build step.
-import { $, D, G, esc, dmy, filmsNamed, ft, norm, plural, safeUrl, slug, ts, tt, ui } from "./state.js";
+import { $, D, G, esc, filmsNamed, getJSON, ft, norm, plural, safeUrl, slug, ts, tt, ui } from "./state.js";
 import { PROF, awActive, dopStatLine, festNames, hintTxt, issueUrl, loadProfiles, nameKeys, wlNames, withFestAwards } from "./watchlist.js";
 import { cineCats, cineWho, festLinks, festivalHref, festList, fShort, identified, mergeFestFilms, posterHTML, TBA } from "./festivals.js";
 import { festFilms } from "./state.js";
 import { dopBooksHTML } from "./books.js";
 import { cardHTML, verdict, renderList } from "./feed.js";
 
-var DP={k:"",films:false,awards:false};
+var DP={k:"",films:false,awards:false,words:false};
 var again=function(k){return function(){if(ui.r&&ui.r.v==="dop"&&ui.r.p===k)renderList(ui.r)}};
 function bare(t){return String(t||"").replace(/\s*\((?:\d{4} )?(?:film|movie|TV series|miniseries)\)$/i,"")}
 // Posters: those the profile carries (English Wikipedia article of the film), else the film files of the site
@@ -19,9 +19,26 @@ function posterOf(p,t,y){
   var L=filmsNamed(bare(t)).filter(function(f){return safeUrl(f.img)&&(!y||!(f.y||f.releaseYear)||Math.abs((f.y||f.releaseYear)-y)<=1)});
   return L.length===1?L[0].img:"";
 }
-function tile(p,t,y,extra){
-  var u=safeUrl(posterOf(p,t,y));
-  return'<li class="ftile">'+(u?'<img src="'+esc(u)+'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">':'<span class="ft-no" aria-hidden="true">'+esc(bare(t))+"</span>")+'<b'+(u?"":' class="vh"')+">"+esc(bare(t))+'</b><span class="ft-y">'+esc(y||"Year unknown")+"</span>"+(extra||"")+"</li>";
+/* ---------- in their own words: what they said over the years ----------
+   data/dop-words.json (scripts/fetch-dop-words.mjs): interviews, podcasts, videos and pieces on how they work, of any
+   year. Shown only here: never on Home, in the news lists, in Videos or in Podcasts. Loaded when a page is opened. */
+var WORDS={data:null,busy:false,wait:[]};
+function loadWords(done){
+  if(WORDS.data)return;
+  WORDS.wait.push(done);if(WORDS.busy)return;WORDS.busy=true;
+  getJSON("dop-words.json").catch(function(){return null}).then(function(v){WORDS.data=v&&v.people||{};WORDS.busy=false;var w=WORDS.wait;WORDS.wait=[];w.forEach(function(f){try{f()}catch(e){}})});
+}
+function key(t){return norm(t).replace(/[^\p{L}\p{N}]+/gu," ").trim()}
+function archive(k,base){
+  var L=WORDS.data&&WORDS.data[k]&&WORDS.data[k].w||[],seen=new Set();
+  base.forEach(function(x){seen.add(key(tt(x)));seen.add(x.u)});
+  return L.filter(function(x){return safeUrl(x.u)&&!seen.has(key(x.t))&&!seen.has(x.u)});
+}
+function wordsHTML(recent,old){
+  var lim=DP.words?old.length:8;
+  return(recent.length?'<div class="tgrid">'+recent.map(cardHTML).join("")+"</div>":"")
+    +(old.length?(recent.length?'<h3 class="dwords-h">From the archive</h3>':"")+'<ul class="dwords">'+old.slice(0,lim).map(function(x){return'<li><span class="y">'+esc(String(x.p||"").slice(0,4)||"–")+'</span><div><a href="'+esc(safeUrl(x.u))+'" target="_blank" rel="noopener noreferrer">'+esc(x.t)+"</a><span>"+esc([x.k,x.s].filter(Boolean).join(" · "))+"</span></div></li>"}).join("")+"</ul>"
+      +(old.length>lim?'<button type="button" class="more" data-dpmore="words">Show all '+old.length+"</button>":""):"");
 }
 /* ---------- awards ---------- */
 var MAJOR=[["Academy Award",/^(?:academy awards?|oscars?)\b/i],["BAFTA",/^(?:bafta|british academy)/i],["ASC Award",/^(?:asc awards?|american society of cinematographers)/i],["Golden Frog",/camerimage/i],["BSC Award",/^(?:bsc|british society of cinematographers)/i],["César",/^c[eé]sar/i],["Goya",/^goya/i],["Cannes prize",/cannes/i],["Venice prize",/venice/i],["Berlin prize",/berlin/i],["Emmy",/emmy/i],["Critics' Choice",/^critics[’'] choice/i],["Independent Spirit",/spirit award/i],["European Film Award",/^european film award/i]];
@@ -42,10 +59,10 @@ function awardsHTML(p){
   var lim=DP.awards?G_.length:6;
   var li=function(r,w){return'<li class="'+(w?"won":"")+'"><span class="y">'+esc(r[2]||"")+"</span><span>"+(w?'<span class="vh">Won: </span>':"")+esc(r[0])+"</span></li>"};
   return'<ul class="aw-l">'+G_.slice(0,lim).map(function(g){
-    var fy=g.t?yearOf(p,g.t,g.y):null,u=g.t?safeUrl(posterOf(p,g.t,fy)):"",top=majors(g.w)[0];
-    return'<li class="aw-f"><div class="aw-p">'+(u?'<img src="'+esc(u)+'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">':'<span class="ft-no" aria-hidden="true">'+esc(g.t?bare(g.t):"★")+"</span>")+"</div><div><h3>"+esc(g.t?bare(g.t):"Not tied to one film")+(fy?' <span class="yr">'+esc(fy)+"</span>":"")+"</h3>"
+    var fy=g.t?yearOf(p,g.t,g.y):null,top=majors(g.w)[0];
+    return'<li class="aw-f"><h3>'+esc(g.t?bare(g.t):"Not tied to one film")+(fy?' <span class="yr">'+esc(fy)+"</span>":"")+"</h3>"
       +'<p class="aw-c">'+(g.w.length?'<b class="aw-won">★ '+esc(plural(g.w.length,"win","wins"))+"</b>":"")+(g.m.length?"<span>"+esc(plural(g.m.length,"nomination","nominations"))+"</span>":"")+(top?'<span class="aw-top">'+esc(top[0])+"</span>":"")+"</p>"
-      +"<details><summary>All awards</summary><ul>"+g.w.map(function(r){return li(r,1)}).join("")+g.m.map(function(r){return li(r,0)}).join("")+"</ul></details></div></li>"}).join("")+"</ul>"
+      +"<details><summary>All awards</summary><ul>"+g.w.map(function(r){return li(r,1)}).join("")+g.m.map(function(r){return li(r,0)}).join("")+"</ul></details></li>"}).join("")+"</ul>"
     +(G_.length>lim?'<button type="button" class="more" data-dpmore="awards">Show all '+G_.length+" films</button>":"")
     +(h.length?'<div class="aw-h"><h3>Honorary</h3><ul>'+h.map(function(r){return'<li><span class="y">'+esc(r[2]||"")+"</span><span>"+esc(r[0])+"</span></li>"}).join("")+"</ul></div>":"");
 }
@@ -80,7 +97,7 @@ function seasonHTML(L){
 function sec(id,title,html,n){return html?'<section class="dsec" id="d-'+id+'" aria-labelledby="dh-'+id+'"><h2 class="box-h hsec" id="dh-'+id+'"><span>'+title+(n?' <i class="n">'+n+"</i>":"")+"</span></h2>"+html+"</section>":""}
 // base: the stories that name them, newest first
 function dopPage(k,name,base){
-  if(DP.k!==k)DP={k:k,films:false,awards:false};
+  if(DP.k!==k)DP={k:k,films:false,awards:false,words:false};
   var w=wlNames().filter(function(x){return slug(x.name)===k})[0],wait="";
   if(name&&!PROF.data&&!PROF.err){loadProfiles(again(k));wait='<p class="dp-pend" aria-busy="true">Loading filmography and awards…</p>'}
   var p=PROF.data&&PROF.data.profiles[k]||{n:name,f:[],w:[],m:[]};
@@ -88,16 +105,17 @@ function dopPage(k,name,base){
   var S=name?season(k,name):[],now=S.reduce(function(s,f){return s+own(f).length},0);
   var books=dopBooksHTML(k,name,again(k)),bn=(/class="n">(\d+)</.exec(books)||[])[1]||"";
   var OWN={interviews:1,bts:1,masterclass:1,analysis:1};
-  var words=base.filter(function(x){return x.k==="Interview"||x.m==="a"||OWN[verdict(x).topic]}).sort(function(a,b){return(safeUrl(b.i)?1:0)-(safeUrl(a.i)?1:0)||ft(b)-ft(a)}).slice(0,8);
-  if(words.length<2)words=[];
+  var words=base.filter(function(x){return x.k==="Interview"||x.m==="a"||OWN[verdict(x).topic]}).sort(function(a,b){return(safeUrl(b.i)?1:0)-(safeUrl(a.i)?1:0)||ft(b)-ft(a)}).slice(0,3).sort(function(a,b){return ft(b)-ft(a)});
+  if(name)loadWords(again(k));
+  var old=archive(k,base),said=words.length+old.length;
   // hero: the films with a poster, the season's first
   var fan=[],seen={};
   S.map(function(f){return[f.t,f.img]}).concat(byFilm(p).filter(function(g){return g.t&&g.w.length}).map(function(g){return[g.t,posterOf(p,g.t,yearOf(p,g.t,g.y))]}),p.f.map(function(f){return[f[0],posterOf(p,f[0],f[1])]})).forEach(function(f){var i=norm(bare(f[0]));if(fan.length<4&&safeUrl(f[1])&&!seen[i]){seen[i]=1;fan.push(f[1])}});
   var last=S.filter(function(f){return own(f).length})[0],first=last&&own(last)[0],M=majors(p.w);
   var stats=[[p.f.length,"film","films","d-films"],[p.w.length,"win","wins","d-awards"],[p.m.length,"nomination","nominations","d-awards"],[+bn||0,"book","books","d-books"],[base.length,"story","stories","d-news"]].filter(function(s){return s[0]});
   var ig=w&&/^Instagram @([A-Za-z0-9._]+)$/.exec(w.note||"");
-  var tabs=[["d-now","This season",S.length],["d-awards","Awards",p.w.length+p.m.length+(p.h||[]).length],["d-films","Filmography",p.f.length],["d-words","In their words",words.length],["d-books","Books",+bn||0],["d-news","News",base.length]].filter(function(t){return t[2]});
-  var lim=DP.films?p.f.length:18;
+  var tabs=[["d-now","This season",S.length],["d-awards","Awards",p.w.length+p.m.length+(p.h||[]).length],["d-films","Filmography",p.f.length],["d-words","In their words",said],["d-books","Books",+bn||0],["d-news","News",base.length]].filter(function(t){return t[2]});
+  var lim=DP.films?p.f.length:36;
   return'<div class="dhero'+(fan.length?"":" nofan")+'"><div class="dh-t"><p class="dh-k">'+(w?"Cinematographer":"Film-maker")+(ig?' · <a href="https://www.instagram.com/'+esc(ig[1])+'/" target="_blank" rel="noopener noreferrer">Instagram</a>':"")+'</p><p class="dh-n" aria-hidden="true">'+esc(name||"Cinematographer")+"</p>"
     +(first?'<p class="dh-now"><b>'+SAY[first.s]+"</b> "+esc(fShort(first.e))+" · <i>"+esc(bare(last.t))+"</i>"+(now>1?" and "+esc(plural(now-1,"more this season","more this season")):"")+"</p>":p.f[0]?'<p class="dh-now"><b>Latest film</b> <i>'+esc(bare(p.f[0][0]))+"</i>"+(p.f[0][1]?" ("+esc(p.f[0][1])+")":"")+"</p>":"")
     +(stats.length?'<ul class="dh-s">'+stats.map(function(s){return'<li><button type="button" data-dpgo="'+s[3]+'"><b>'+s[0]+"</b><span>"+esc(s[0]===1?s[1]:s[2])+"</span></button></li>"}).join("")+"</ul>":"")
@@ -107,8 +125,8 @@ function dopPage(k,name,base){
     +wait+(PROF.err&&!PROF.data?'<p class="dp-pend">Filmography and awards could not be loaded. <button type="button" class="linkbtn" data-dpretry="1">Retry</button></p>':"")
     +sec("now","This season",S.length?seasonHTML(S):"")
     +sec("awards","Awards",awardsHTML(p))
-    +sec("films","Filmography",p.f.length?'<ul class="fgrid">'+p.f.slice(0,lim).map(function(f){return tile(p,f[0],f[1])}).join("")+"</ul>"+(p.f.length>lim?'<button type="button" class="more" data-dpmore="films">Show all '+p.f.length+" films</button>":""):"",p.f.length)
-    +sec("words","In their own words",words.length?'<div class="tgrid">'+words.slice(0,4).map(cardHTML).join("")+"</div>":"")
+    +sec("films","Filmography",p.f.length?'<ul class="fnames">'+p.f.slice(0,lim).map(function(f){return'<li><span class="y">'+esc(f[1]||"–")+"</span><span>"+esc(bare(f[0]))+"</span></li>"}).join("")+"</ul>"+(p.f.length>lim?'<button type="button" class="more" data-dpmore="films">Show all '+p.f.length+" films</button>":""):"",p.f.length)
+    +sec("words","In their own words",said?wordsHTML(words,old):"",said)
     +(books?'<div id="d-books">'+books+"</div>":"")
     +'<h2 class="box-h hsec" id="d-news"><span>News'+(base.length?' <i class="n">'+base.length+"</i>":"")+"</span></h2>"
     +(G.admin&&name?'<p class="sm">'+(w?'<a href="'+esc(issueUrl("remove",w.name))+'" target="_blank" rel="noopener noreferrer">Remove from watchlist</a>'+(w.hints&&w.hints.length?" · other spellings: "+esc(hintTxt(w)):""):'<a href="'+esc(issueUrl("add",name))+'" target="_blank" rel="noopener noreferrer">+ Add to watchlist</a>')+"</p>":"")
@@ -120,7 +138,7 @@ function dopClick(e){
   if(b){
     var go=b.getAttribute("data-dpgo"),more=b.getAttribute("data-dpmore");
     if(go){var el=$(go);if(el){el.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"});el.setAttribute("tabindex","-1");el.focus({preventScroll:true})}return}
-    if(more){var n=document.querySelectorAll(more==="films"?".fgrid>li":".aw-l>li").length;DP[more]=true;renderList(ui.r);var f=document.querySelectorAll(more==="films"?".fgrid>li":".aw-l>li")[n];if(f){f.setAttribute("tabindex","-1");f.focus({preventScroll:true})}return}
+    if(more){var q={films:".fnames>li",awards:".aw-l>li",words:".dwords>li"}[more],n=document.querySelectorAll(q).length;DP[more]=true;renderList(ui.r);var f=document.querySelectorAll(q)[n];if(f){f.setAttribute("tabindex","-1");f.focus({preventScroll:true})}return}
     PROF.err=false;loadProfiles(again(DP.k));renderList(ui.r);return;
   }
   // A Watchlist row opens the page of its cinematographer (its links keep their own target)

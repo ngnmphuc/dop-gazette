@@ -4,6 +4,7 @@
    EN/VI subtitle badges appear on the card only when confirmed, while the 7 subtitle search links stay available
    for manual lookup. ?admin=1 toggles unverified pending candidates. */
 import { $, G, dm, esc, getJSON, loadFilmMeta, filmMetadataFor, safeUrl, when } from "./state.js";
+import { dopLinks, filmFacts, genreHTML, posterHTML, TBA } from "./festivals.js";
 import { HOME_VIDEO_CONFIG, TORRENT_LINKS, SUBTITLE_LINKS, fillLink } from "./homevideoconfig.js";
 
 var HV={data:null,err:false,loading:false,wait:[]};
@@ -99,15 +100,6 @@ function pills(f,today,d){
   if(!out.length)out.push('<span class="hv-p">Release date TBA</span>');
   return out.join("");
 }
-function fmtSig(s){
-  if(!s)return"";
-  var out=[];
-  if(s.imdbRating)out.push("IMDb "+Number(s.imdbRating).toFixed(1));
-  if(s.rt)out.push("RT "+s.rt+"%");
-  if(s.mc)out.push("MC "+s.mc);
-  if(s.gro){var g=Number(s.gro);if(g>=1e9)out.push("Box office $"+(g/1e9).toFixed(1).replace(/\.0$/,"")+"B");else if(g>=1e6)out.push("Box office $"+Math.round(g/1e6)+"M")}
-  return out.join(" · ");
-}
 function badgeHtml(f){
   var out=[],fests=f.fest||[];
   (f.cats||[]).filter(function(c){return CAT_LABEL[c]&&c!=="festival"&&c!=="awards"}).forEach(function(c){
@@ -121,16 +113,13 @@ function badgeHtml(f){
   return out.length?'<div class="hv-bs">'+out.join("")+"</div>":"";
 }
 function links(L,f){return L.map(function(t){var l=fillLink(t,f);return l?'<a href="'+esc(l.href)+'" target="_blank" rel="noopener noreferrer">'+esc(l.label)+" ↗</a>":""}).join("")}
+// The film's facts are drawn exactly as in Trending Films (poster, genre, credits, ratings, money, camera, dates); under
+// them, what belongs to this page
 function card(f,today,d){
-  var shared=filmMetadataFor({t:f.t,y:f.y,im:f.imdb})||{},f=Object.assign({},f,{img:f.img||shared.img||"",dir:(f.dir&&f.dir.length?f.dir:shared.dir)||[],dop:(f.dop&&f.dop.length?f.dop:(shared.dop||[]).map(function(n){return{n:n,s:""}})),sig:Object.assign({},f.sig||{},{imdbRating:(f.sig&&f.sig.imdbRating)||shared.ir,rt:(f.sig&&f.sig.rt)||Number(String(shared.rt||"").replace(/[^0-9.]/g,"")),mc:(f.sig&&f.sig.mc)||shared.mc,gro:(f.sig&&f.sig.gro)||Number(String(shared.gro||"").replace(/[^0-9.]/g,""))})});
-  var img=safeUrl(f.img||""),sig=fmtSig(f.sig);
-  return'<li class="hv-card" data-k="'+esc(f.k)+'">'
-    +(img?'<img class="hv-cv" src="'+esc(img)+'" alt="" loading="lazy" decoding="async" width="96" height="144" referrerpolicy="no-referrer" data-jk="1">':'<div class="hv-cv hv-jk" aria-hidden="true">'+esc(f.t)+"</div>")
-    +'<div class="hv-bd"><h4 class="hv-t">'+esc(f.t)+(f.y?' <span class="hv-y">'+esc(String(f.y))+"</span>":"")+"</h4>"
-    +(f.ot&&f.ot!==f.t?'<p class="hv-ot">'+esc(f.ot)+"</p>":"")
-    +((f.dir||[]).length?'<p class="hv-cr">Director: '+esc(f.dir.join(", "))+"</p>":"")
-    +((f.dop||[]).length?'<p class="hv-cr">DoP: '+f.dop.map(function(dp){return dp.s?'<a href="#dop-'+esc(dp.s)+'">'+esc(dp.n)+"</a>":esc(dp.n)}).join(", ")+"</p>":"")
-    +(sig?'<p class="hv-sig">'+esc(sig)+"</p>":"")
+  var m=filmMetadataFor({t:f.t,y:f.y,im:f.imdb})||{},sig=f.sig||{},dop=(f.dop||[]).length?f.dop.map(function(p){return typeof p==="string"?p:p.n}):m.dop||[],dir=(f.dir||[]).length?f.dir:m.dir||[];
+  var x=Object.assign({},m,{t:f.t,y:f.y,im:f.imdb||m.im||"",img:f.img||m.img||"",dir:dir,dop:dop,ir:sig.imdbRating||m.ir||0,rt:sig.rt?String(sig.rt).replace(/%?$/,"%"):m.rt||"",gro:m.gro||(+sig.gro>0?"$"+Math.round(sig.gro).toLocaleString("en-US"):""),th:m.th||f.th||"",pvod:m.pvod||f.pvod||(f.vod&&f.vod.type!=="SVOD"?f.vod.date:"")||"",bd:m.bd||(f.disc&&f.disc.date?{d:f.disc.date}:null)});
+  return'<li class="film hv-card" data-k="'+esc(f.k)+'">'+posterHTML(x)+'<div class="fb hv-bd"><h4 class="hv-t">'+esc(f.t)+(f.y?' <span class="hv-y">'+esc(String(f.y))+"</span>":"")+(f.ot&&f.ot!==f.t?'<span class="orig hv-ot">'+esc(f.ot)+"</span>":"")+"</h4>"
+    +genreHTML(x)+'<div class="cr"><span><em>Director</em>'+(dir.length?esc(dir.join(", ")):TBA)+"</span><span><em>Cinematographer</em>"+(dop.length?dopLinks(dop):TBA)+"</span></div>"+filmFacts(x)
     +'<div class="hv-ps">'+pills(f,today,d)+"</div>"
     +badgeHtml(f)
     +'<p class="hv-l"><span class="hv-lh">Torrent</span>'+links(TORRENT_LINKS,f)+"</p>"
@@ -176,7 +165,7 @@ function renderHomeVideo(){
     gMap[g].items.push(x);
   });
   var body=groups.map(function(g){
-    return'<h3 class="dayh">'+esc(g.t)+' <span class="n">'+g.items.length+'</span></h3><ul class="hv-list">'+g.items.map(function(x){return card(x,today,d)}).join("")+"</ul>";
+    return'<h3 class="dayh">'+esc(g.t)+' <span class="n">'+g.items.length+'</span></h3><ul class="films hv-list">'+g.items.map(function(x){return card(x,today,d)}).join("")+"</ul>";
   }).join("");
   box.innerHTML='<div class="hv-tools"><label class="vh" for="hvCat">Category</label><select id="hvCat">'+OPTS.map(function(o){return'<option value="'+esc(o[0])+'"'+(o[0]===cat?" selected":"")+">"+esc(o[1])+"</option>"}).join("")+'</select><label class="vh" for="hvQ">Search torrent</label><input id="hvQ" type="search" placeholder="Title, original title, director, DoP, festival…" value="'+esc(G.hvQ||"")+'" autocomplete="off">'+(admin?'<button type="button" class="linkbtn" id="hvPending">'+(showPending?"Show verified":"Pending ("+pendingN+")")+"</button>":"")+"</div>"
     +'<p class="rl-src">Auto-verified clean HD+ releases (IMDb ID) · EN/VI subtitle badges shown when confirmed'+(d.updatedAt?" · updated "+esc(when(d.updatedAt)):"")+"</p>"

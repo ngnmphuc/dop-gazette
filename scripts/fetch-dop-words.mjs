@@ -1,0 +1,126 @@
+#!/usr/bin/env node
+// In their own words, of any year (24 Dec 2026): data/dop-words.json, shown only on a cinematographer's page
+// (js/dop.js). These are not news: they never enter the feed, Home, Videos or Podcasts.
+// Sources, all public and free: Apple Podcasts' search, Google News search (without a date limit, and once for the
+// years before 2022), the search of trade magazines that offer the WordPress interface and allow it in robots.txt, and
+// the references of the English Wikipedia article. An item found once stays; a source that is down removes nothing.
+// Each run takes the names never searched first, then the ones searched longest ago (WORDS_LIMIT, default 60).
+import fs from "node:fs";
+import { hostOf, sleep, slug } from "./lib/util.mjs";
+import { parseFeed } from "./lib/feed.mjs";
+import { cleanTitle, isWords, kindOf, mergeWords, wikiRefs } from "./lib/dop-words.mjs";
+
+const OUT = process.env.WORDS_OUT || "data/dop-words.json", LIMIT = +(process.env.WORDS_LIMIT || 60), NOW = new Date().toISOString().slice(0, 10);
+const STOP = Date.now() + +(process.env.WORDS_MINUTES || 60) * 60000, GAP = +(process.env.WORDS_GAP || 1500);
+const UA = "DoPGazette/1.0 (+https://github.com/ngnmphuc/dop-gazette)";
+const read = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return d; } };
+const log = (s) => console.log(s);
+async function get(url, json, opt = {}) {
+  const r = await fetch(url, { ...opt, headers: { "User-Agent": UA, "Accept-Language": "en", ...(opt.headers || {}) }, signal: AbortSignal.timeout(20000) });
+  if (!r.ok) throw new Error("HTTP " + r.status);
+  return json ? r.json() : r.text();
+}
+// A source that fails five times in a row is left alone for the rest of the run
+const SRC = {};
+async function ask(id, fn) {
+  const s = (SRC[id] ||= { ok: 0, bad: 0, row: 0, found: 0, err: "" });
+  if (s.row >= 5) return [];
+  try { const L = await fn(); s.ok++; s.row = 0; return L; } catch (e) { s.bad++; s.row++; s.err = e.message; return []; }
+}
+const day = (d) => { const t = Date.parse(d || ""); return Number.isFinite(t) && t < Date.now() + 864e5 ? new Date(t).toISOString().slice(0, 10) : ""; };
+
+async function podcasts(name) {
+  const j = await get("https://itunes.apple.com/search?media=podcast&entity=podcastEpisode&limit=50&country=us&term=" + encodeURIComponent(name + " cinematographer"), true);
+  return (j.results || []).map((x) => ({ t: cleanTitle(x.trackName), u: String(x.trackViewUrl || "").split("&uo=")[0], s: x.collectionName || "", k: "Podcast", p: day(x.releaseDate), x: x.description || x.shortDescription || "" }));
+}
+async function gnews(name, extra) {
+  const q = `"${name}" cinematographer (interview OR conversation OR "behind the scenes" OR masterclass OR podcast OR "on shooting" OR explains OR discusses)${extra}`;
+  const b = await get("https://news.google.com/rss/search?q=" + encodeURIComponent(q) + "&hl=en-US&gl=US&ceid=US:en");
+  if (!/<rss|<feed/.test(b)) throw new Error("no RSS");
+  return parseFeed(b).items.map((x) => ({ t: cleanTitle(x.title, x.source), u: x.link, s: x.source || hostOf(x.sourceUrl || ""), h: hostOf(x.sourceUrl || ""), p: day(x.pub), g: 1 }));
+}
+const SITES = ["britishcinematographer.co.uk", "www.cinematography.world", "filmmakermagazine.com", "www.motionpictures.org", "thefilmstage.com", "moveablefest.com", "ymcinema.com", "www.cined.com", "postperspective.com", "www.awardsdaily.com", "www.indiewire.com", "www.goldderby.com"];
+const SITE_NAME = { "britishcinematographer.co.uk": "British Cinematographer", "www.cinematography.world": "Cinematography World", "filmmakermagazine.com": "Filmmaker Magazine", "www.motionpictures.org": "The Credits (MPA)", "thefilmstage.com": "The Film Stage", "moveablefest.com": "The Moveable Fest", "ymcinema.com": "Y.M.Cinema Magazine", "www.cined.com": "CineD", "postperspective.com": "postPerspective", "www.awardsdaily.com": "Awards Daily", "www.indiewire.com": "IndieWire", "www.goldderby.com": "Gold Derby" };
+// robots.txt: the rules for every robot, longest match first
+const allowed = {};
+async function mayRead(host) {
+  if (host in allowed) return allowed[host];
+  let ok = true;
+  try {
+    const t = await get(`https://${host}/robots.txt`), P = "/wp-json/wp/v2/posts?search=a";
+    let on = false, best = ["", true], inRules = false;
+    for (const l of t.split(/\r?\n/)) {
+      const m = /^\s*(user-agent|allow|disallow)\s*:\s*(.*?)\s*(?:#.*)?$/i.exec(l); if (!m) continue;
+      const k = m[1].toLowerCase();
+      if (k === "user-agent") { if (inRules) { on = false; inRules = false; } if (m[2] === "*") on = true; continue; }
+      inRules = true;
+      if (!on || !m[2]) continue;
+      const re = new RegExp("^" + m[2].replace(/[.+?^{}()|[\]\\]/g, "\\$&").replace(/\*/g, ".*").replace(/\$$/, "$"));
+      if (re.test(P) && m[2].length >= best[0].length) best = [m[2], k === "allow"];
+    }
+    ok = best[1];
+  } catch (e) { ok = /HTTP 404/.test(e.message); }
+  return (allowed[host] = ok);
+}
+async function site(host, name) {
+  if (!(await mayRead(host))) throw new Error("not allowed by robots.txt");
+  const j = await get(`https://${host}/wp-json/wp/v2/posts?per_page=20&_fields=title,link,date,excerpt&search=${encodeURIComponent('"' + name + '"')}`, true);
+  if (!Array.isArray(j)) throw new Error("no list");
+  return j.map((x) => ({ t: cleanTitle(x.title?.rendered), u: x.link, s: SITE_NAME[host], h: host.replace(/^www\./, ""), p: day(x.date), x: cleanTitle(x.excerpt?.rendered) }));
+}
+async function wikipedia(name) {
+  const j = await get("https://en.wikipedia.org/w/api.php?" + new URLSearchParams({ action: "query", format: "json", formatversion: "2", redirects: "1", prop: "revisions", rvprop: "content", rvslots: "main", titles: name }), true);
+  const wt = j.query?.pages?.[0]?.revisions?.[0]?.slots?.main?.content || "";
+  return /cinematographer|director of photography/i.test(wt.slice(0, 4000)) ? wikiRefs(wt) : [];
+}
+// A Google News address becomes the publisher's own (the way news.google.com itself opens it)
+async function publisher(link) {
+  const id = String(link).split("?")[0].split("/").pop();
+  const page = await get("https://news.google.com/articles/" + id + "?hl=en-US&gl=US&ceid=US:en", false, { headers: { Cookie: "CONSENT=YES+cb; SOCS=CAI" } });
+  const sg = (page.match(/data-n-a-sg="([^"]+)"/) || [])[1], at = (page.match(/data-n-a-ts="([^"]+)"/) || [])[1];
+  if (!sg || !at) throw new Error("no signature");
+  const req = [[["Fbv4je", JSON.stringify(["garturlreq", [["X", "X", ["X", "X"], null, null, 1, 1, "US:en", null, 1, null, null, null, null, null, 0, 1], "X", "X", 1, [1, 1, 1], 1, 1, null, 0, 0, null, 0], id, Number(at), sg]), null, "generic"]]];
+  const b = await get("https://news.google.com/_/DotsSplashUi/data/batchexecute", false, { method: "POST", headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8", Referer: "https://news.google.com/" }, body: "f.req=" + encodeURIComponent(JSON.stringify(req)) });
+  const u = JSON.parse(JSON.parse(b.split("\n\n")[1])[0][2])[1];
+  if (!/^https?:\/\//.test(u || "") || /(?:^|\.)google\.com$/.test(hostOf(u))) throw new Error("no address");
+  return u;
+}
+
+const names = (read("data/watchlist.json", { names: [] }).names || []).filter((x) => x && x.name && x.name.trim().includes(" "));
+const prev = read(OUT, { people: {} }), people = prev.people || {};
+const aw = (x) => (x.aw || []).some((a) => a.to >= NOW) ? 0 : 1;
+const todo = names.map((x) => ({ x, k: slug(x.name) })).sort((a, b) => String(people[a.k]?.c || "").localeCompare(String(people[b.k]?.c || "")) || aw(a.x) - aw(b.x)).slice(0, LIMIT);
+let done = 0, added = 0;
+for (const { x, k } of todo) {
+  if (Date.now() > STOP) { log("time budget reached"); break; }
+  const n = x.name, wait = sleep(GAP);
+  const L = await Promise.all([
+    ask("Apple Podcasts", () => podcasts(n)), ask("Google News", () => gnews(n, "")), ask("Wikipedia", () => wikipedia(n)),
+    ...SITES.map((h) => ask(h, () => site(h, n))),
+  ]);
+  await wait;
+  L.push(await ask("Google News", () => gnews(n, " before:2022-01-01")));
+  const ids = ["Apple Podcasts", "Google News", "Wikipedia", ...SITES, "Google News"], found = [];
+  // A person who answers to no source at all (everything down) is not marked as searched
+  L.forEach((l, i) => l.forEach((y) => { if (isWords(y, n)) { y.k = kindOf(y); found.push(y); SRC[ids[i]].found++; } }));
+  const old = people[k]?.w || [], w = mergeWords(old, found);
+  if (Object.values(SRC).some((s) => s.row === 0)) people[k] = { c: NOW, w };
+  added += Math.max(0, w.length - old.length); done++;
+  await sleep(GAP);
+}
+// Publishers' own addresses, a share of them in each run
+let real = 0;
+const G = Object.values(people).flatMap((p) => p.w.filter((x) => x.g));
+for (const x of G.slice(0, +(process.env.WORDS_RESOLVE || 400))) {
+  if (Date.now() > STOP + 10 * 60000) break;
+  const u = await ask("Google links", () => publisher(x.u)); if (typeof u === "string") { x.u = u; delete x.g; if (/youtube\.com|youtu\.be|vimeo\.com/.test(hostOf(u))) x.k = "Video"; real++; }
+  if ((SRC["Google links"] || {}).row >= 5) break;
+  await sleep(400);
+}
+const total = Object.values(people).reduce((s, p) => s + p.w.length, 0), before = Object.values(read(OUT, { people: {} }).people || {}).reduce((s, p) => s + (p.w || []).length, 0);
+for (const [id, s] of Object.entries(SRC)) log(`  ${id}: ${s.ok} answers, ${s.bad} errors${s.err ? " (" + s.err + ")" : ""}, ${s.found} kept`);
+log(`In their words: ${done} names searched, ${added} items added, ${real} addresses resolved; ${total} items of ${Object.keys(people).length} names`);
+if (total < before) { log(`Not written: ${total} items against ${before} before`); process.exit(1); }
+if (done && !Object.values(SRC).some((s) => s.ok)) { log("Not written: no source answered"); process.exit(1); }
+fs.writeFileSync(OUT + ".tmp", JSON.stringify({ v: 1, meta: { generatedAt: new Date().toISOString(), names: Object.keys(people).length, items: total }, people }));
+fs.renameSync(OUT + ".tmp", OUT);

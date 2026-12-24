@@ -17,7 +17,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-DATA_PATHS=(data/feed data/film data/festivals.json data/festivals-cache.json data/live.json data/live-eval.json data/releases.json data/releases-cache.json data/film-metadata.json data/camera-lens.json data/books.json data/books-state.json data/dop-profiles.json data/dop-profiles-state.json data/home-video.json)  # books*, dop-profiles*: written by update-books.yml / update-dop-profiles.yml (weekly), carried over here
+DATA_PATHS=(data/feed data/film data/festivals.json data/festivals-cache.json data/live.json data/live-eval.json data/releases.json data/releases-cache.json data/film-metadata.json data/camera-lens.json data/books.json data/books-state.json data/dop-profiles.json data/dop-profiles-state.json data/dop-words.json data/home-video.json)  # books*, dop-profiles*: written by update-books.yml / update-dop-profiles.yml (weekly), carried over here
 # What a reader sees (SITE_PATHS, CODE_PATHS) and its fingerprint (site_fp): scripts/site-paths.sh
 source scripts/site-paths.sh
 TMP="${RUNNER_TEMP:-/tmp}"
@@ -254,7 +254,7 @@ else
   # A refusal because "data" moved (the lease) is final. A server-side error (seen 10 Dec 2026: "remote rejected ...
   # commit_refs_rules") is retried, after checking the branch did not move or already take this commit.
   SAVED=0
-  SIDE_FILES='^data/(books|books-state|dop-profiles|dop-profiles-state|home-video|home-video-cache|film-metadata)\.json$'
+  SIDE_FILES='^data/(books|books-state|dop-profiles|dop-profiles-state|dop-words|home-video|home-video-cache|film-metadata)\.json$'
   for i in 1 2 3; do
     if git push -q --force-with-lease="refs/heads/data:$OLD" origin "$NEW:refs/heads/data"; then SAVED=1; break; fi
     if git fetch -q origin data 2>/dev/null; then

@@ -1,10 +1,11 @@
 // home.js: the front page (24 Dec 2026). Two parts with the same layout: Cinematography (#home) and Film News
-// (#home-news). Each has a lead with four stories, a strip of posters, a block per topic, and every story newest first.
+// (#home-news). Each has a lead with four headlines beside it, a strip of posters, two topics, videos, podcasts, and
+// the latest stories.
 // ES module, loaded by index.html without a build step.
 import { $, D, PLAY_SVG, conn, dayKey, dm, esc, feedAll, ft, loaded, norm, plural, safeUrl, slug, ts, tt, ui } from "./state.js";
 import { pillsHTML } from "./router.js";
 import { dedupeStories } from "./dedupe.js";
-import { awardSlugs, dopStatLine, wlNames } from "./watchlist.js";
+import { awardSlugs } from "./watchlist.js";
 import { byDay, byTime, cardHTML, cineAll, dkey, everyAll, filmNews, filmTopic, gateCtx, groupSeries, heroHTML, homeAll, isLowQ, isShortV, latestCine, latestFilm, latestLi, olderKeysFor, olderLoading, readHref, serOnce, subHTML, subList, trending, trendNote, TREND_OFF, uniq, verdict, pic, titleA, metaHTML, stageTag } from "./feed.js";
 import { cineCats, cineWho, dayOf, festList, fRange, gmt7Date, gmt7Time, identified, posterHTML, trendingFilms, upList, upWhen } from "./festivals.js";
 import { epHTML, isShort, isVid, thumbOf } from "./media.js";
@@ -14,7 +15,7 @@ function festStrip(){
   if(!D.fest)return"";
   var U=upList().filter(function(e){return e.dates!=="postponed"&&dayOf(e.start)&&(e.status==="now"||dayOf(e.end||e.start)>=new Date(Date.now()-864e5))}).sort(function(a,b){return ts(a.start)-ts(b.start)}).slice(0,4);
   if(!U.length)return"";
-  return'<div class="hfest"><h3 class="box-h"><span>Festivals &amp; awards</span><a href="#festivals">All ›</a></h3><ol>'+U.map(function(e){var lu=e.lineup?'#festival-'+esc(e.id):"#festivals";return'<li><a href="'+lu+'"><b>'+esc(e.short||e.name)+'</b> <span class="yr">'+esc(e.year)+'</span></a><span class="hf-d">'+(function(){var tm=(D.times||{})[e.id+"-"+e.year];if(tm&&ts(tm.at)){var at=new Date(ts(tm.at));return esc(gmt7Date(at))+" · "+esc(gmt7Time(at))+" GMT+7 · "+esc(upWhen(e))}return esc((e.dates==="expected"?"≈ ":"")+fRange(e))+" · "+esc(upWhen(e))})()+"</span></li>"}).join("")+"</ol></div>";
+  return'<div class="hfest"><h2 class="box-h hsec"><span>Next dates</span><a href="#festivals">All ›</a></h2><ol>'+U.map(function(e){var lu=e.lineup?'#festival-'+esc(e.id):"#festivals";return'<li><a href="'+lu+'"><b>'+esc(e.short||e.name)+'</b> <span class="yr">'+esc(e.year)+'</span></a><span class="hf-d">'+(function(){var tm=(D.times||{})[e.id+"-"+e.year];if(tm&&ts(tm.at)){var at=new Date(ts(tm.at));return esc(gmt7Date(at))+" · "+esc(gmt7Time(at))+" GMT+7 · "+esc(upWhen(e))}return esc((e.dates==="expected"?"≈ ":"")+fRange(e))+" · "+esc(upWhen(e))})()+"</span></li>"}).join("")+"</ol></div>";
 }
 
 /* ---------- the lead ---------- */
@@ -56,7 +57,7 @@ function filmLead(){
   return out;
 }
 /* ---------- the strip of posters ---------- */
-// Cinematography: the films in the running for a cinematography prize now, the most nominated first
+// Cinematography: the films with two or more nominations for a cinematography prize now, the most nominated first
 function contenders(){
   var now=Date.now(),by={};
   festList().forEach(function(e){
@@ -73,7 +74,7 @@ function contenders(){
       });
     });
   });
-  return Object.keys(by).map(function(k){return by[k]}).filter(function(f){return safeUrl(f.img)}).sort(function(a,b){return(b.n*2+b.sl)-(a.n*2+a.sl)||a.t.localeCompare(b.t)}).slice(0,16);
+  return Object.keys(by).map(function(k){return by[k]}).filter(function(f){return safeUrl(f.img)&&f.n>1}).sort(function(a,b){return(b.n*2+b.sl)-(a.n*2+a.sl)||a.t.localeCompare(b.t)}).slice(0,16);
 }
 function whoLinks(s){return s.split(/\s*(?:,|&|\band\b)\s*/).filter(Boolean).slice(0,2).map(function(n){return'<a href="#dop-'+esc(slug(n))+'">'+esc(n)+"</a>"}).join(", ")}
 function strip(film){
@@ -81,13 +82,13 @@ function strip(film){
   if(D.fest){
     if(film){
       head='<span>Trending films</span><a href="#films">All films ›</a>';
-      L=trendingFilms().filter(function(f){return safeUrl(f.img)}).slice(0,16).map(function(f,i){return'<li><a href="#films" tabindex="-1" aria-hidden="true">'+posterHTML(f)+'</a><span class="ps-n">'+(i+1)+'</span><b><a href="#films">'+esc(f.t)+"</a></b>"+((f.dir||[]).length?"<span>"+esc(f.dir[0])+"</span>":"")+"</li>"});
+      L=trendingFilms().filter(function(f){return safeUrl(f.img)}).slice(0,7).map(function(f,i){return'<li><a href="#films" tabindex="-1" aria-hidden="true">'+posterHTML(f)+'</a><span class="ps-n">'+(i+1)+'</span><b><a href="#films">'+esc(f.t)+"</a></b>"+((f.dir||[]).length?"<span>"+esc(f.dir[0])+"</span>":"")+"</li>"});
     }else{
       head='<span>Most nominated for cinematography</span><a href="#festivals">All prizes ›</a>';
-      L=contenders().map(function(f){return"<li>"+posterHTML(f)+"<b>"+esc(f.t)+"</b>"+(f.who?"<span>"+whoLinks(f.who)+"</span>":"")+"<i>"+esc(f.n?plural(f.n,"nomination","nominations"):"Shortlisted")+"</i></li>"});
+      L=contenders().map(function(f){return"<li>"+posterHTML(f)+"<b>"+esc(f.t)+"</b>"+(f.who?"<span>"+whoLinks(f.who)+"</span>":"")+"<i>"+esc(plural(f.n,"nomination","nominations"))+"</i></li>"});
     }
   }
-  box.hidden=L.length<4;
+  box.hidden=L.length<3;
   $("hStripH").innerHTML=head;
   $("hStripList").innerHTML=box.hidden?"":L.join("");
 }
@@ -114,11 +115,13 @@ function watchPick(used,film){
   var v=[],a=[],one=serOnce();
   dedupeStories(everyAll(),D.dupMap,D.dupGroups).forEach(function(x){
     if(used.has(x.id)||isDeath(x)||(film?!x.fz:x.fz||!verdict(x).keep))return;
-    if(v.length<4&&isVid(x)&&!isShort(x)){if(one(x))v.push(x)}
+    if(v.length<3&&isVid(x)&&!isShort(x)){if(one(x))v.push(x)}
     else if(a.length<3&&(x.m==="a"||x.k==="Podcast"))a.push(x);
   });
   return{v:v,a:a};
 }
+// The page opens with twelve of the latest stories, not a full list; "Show more" adds the usual step
+var HOLD=28;
 var SKEL='<div class="hskel" role="status" aria-label="Loading stories"><span class="sk-pic"></span><span class="sk-t"><span class="sk-l k"></span><span class="sk-l h"></span><span class="sk-l h"></span><span class="sk-l h s"></span><span class="sk-l"></span><span class="sk-l"></span><span class="sk-l"></span><span class="sk-l s"></span></span></div>';
 function renderHome(){
   var film=ui.r.v==="home"&&ui.r.p==="news",F=homeAll(),more=$("homeMore");
@@ -131,7 +134,7 @@ function renderHome(){
     // The static snapshot of the newest stories (written at build time) stays until the data is here
     if(loaded){$("subs").innerHTML="";$("homeList").innerHTML=""}
     $("trendHead").hidden=!!loaded;$("latestH").hidden=!!$("homeList").querySelector(".snap")?false:true;more.hidden=true;$("hTopics").innerHTML="";
-    ["hSpot","hWatch","hStrip"].forEach(function(id){$(id).hidden=true});
+    ["hSpot","hWatch","hPods","hDates","hStrip"].forEach(function(id){$(id).hidden=true});
     // ...and the four stories under the lead keep their place with grey cards, so the page does not jump when it fills
     if(!loaded)$("subs").innerHTML=new Array(5).join('<div class="it sub sk-sub" aria-hidden="true"><span class="sk-pic"></span><span class="sk-l"></span><span class="sk-l"></span><span class="sk-l s"></span></div>');
     return;
@@ -142,26 +145,30 @@ function renderHome(){
   $("hero").innerHTML=P.length?heroHTML(P[0].lead).replace(/<\/div><\/article>$/,trendNote(P[0])+"</div></article>"):'<p class="empty">No stories in this part yet.</p>';
   $("subs").innerHTML=P.slice(1).map(function(c){return subHTML(c.lead).replace(/<\/div><\/article>$/,trendNote(c)+"</div></article>")}).join("");
   strip(film);
+  // Two topics only (24 Dec 2026: the page was too full); every other one is a tab away, and in Latest
   $("hTopics").innerHTML=film
-    ?block("film-awards","Awards & festivals",used,4)+block("trailers","Trailers & releases",used,4)+block("reviews","Reviews",used,4)+block("casting","Casting & projects",used,4)
-    :block("interviews","Interviews",used,4)+block("bts","Behind the scenes",used,4)+block("masterclasses","Masterclass",used,4)+block("analysis","Analysis",used,4)+block("crafts","Crafts",used,4)+block("projects","Film projects",used,4);
+    ?block("film-awards","Awards & festivals",used,3)+block("reviews","Reviews",used,3)
+    :block("interviews","Interviews",used,3)+block("bts","Behind the scenes",used,3);
   // DoP spotlight: the cinematographer in the most stories this week
   var S=film?null:spotPick(used);
   if(S){S.rest.forEach(function(x){used.add(x.id)});var k=slug(S.name);
-    $("hSpotBody").innerHTML='<div class="sp-h"><h3><a href="#dop-'+esc(k)+'">'+esc(S.name)+"</a></h3></div>"+'<p class="sp-n">Named in '+esc(plural(S.all.length,"story","stories"))+' in the last 7 days</p><div class="sp-st" data-prof="'+esc(k)+'">'+dopStatLine(k)+"</div>"+(S.rest.length?'<ol class="latest">'+S.rest.map(latestLi).join("")+"</ol>":"")+'<a class="sp-more" href="#dop-'+esc(k)+'">All coverage ›</a>';
+    $("hSpotBody").innerHTML='<div class="sp-h"><h3><a href="#dop-'+esc(k)+'">'+esc(S.name)+"</a></h3></div>"+'<p class="sp-n">Named in '+esc(plural(S.all.length,"story","stories"))+' in the last 7 days</p>'+(S.rest.length?'<ol class="latest">'+S.rest.map(latestLi).join("")+"</ol>":"")+'<a class="sp-more" href="#dop-'+esc(k)+'">All coverage ›</a>';
   }
   $("hSpot").hidden=!S;
   var W=watchPick(used,film);W.v.concat(W.a).forEach(function(x){used.add(x.id)});
+  $("hWatchBody").innerHTML=W.v.map(function(x){var th=thumbOf(x);return'<article class="hw"><a class="vthumb" href="#videos-'+esc(x.id)+'" aria-label="Watch: '+esc(tt(x))+'">'+(th?'<img src="'+esc(th)+'" alt="" loading="lazy" decoding="async" width="480" height="270" referrerpolicy="no-referrer">':"")+'<span class="vplay">'+PLAY_SVG+'</span></a><h3><a href="#videos-'+esc(x.id)+'">'+esc(tt(x))+'</a></h3><div class="vsrc">'+esc(x.s||x.d||"")+"</div></article>"}).join("");
+  $("hWatch").hidden=!W.v.length;
+  $("hPodsBody").innerHTML=W.a.map(epHTML).join("");
+  $("hPods").hidden=!W.a.length;
   var fs=festStrip();
-  $("hWatchBody").innerHTML=(W.v.length?'<div class="hw-v">'+W.v.map(function(x){var th=thumbOf(x);return'<article class="hw"><a class="vthumb" href="#videos-'+esc(x.id)+'" aria-label="Watch: '+esc(tt(x))+'">'+(th?'<img src="'+esc(th)+'" alt="" loading="lazy" decoding="async" width="480" height="270" referrerpolicy="no-referrer">':"")+'<span class="vplay">'+PLAY_SVG+'</span></a><div class="vsrc">'+esc(x.s||x.d||"")+'</div><h3><a href="#videos-'+esc(x.id)+'">'+esc(tt(x))+"</a></h3></article>"}).join("")+"</div>":"")+'<div class="hw-side">'+(W.a.length?'<div class="hw-a"><h3 class="box-h"><span>Listen</span><a href="#podcasts">Podcasts ›</a></h3>'+W.a.map(epHTML).join("")+"</div>":"")+fs+"</div>";
-  $("hWatch").hidden=!(W.v.length||W.a.length||fs);
+  $("hDates").innerHTML=fs;$("hDates").hidden=!fs;
   // Every story of this part, newest first; a story shown above is listed here too
   var L=film?latestFilm():latestCine();
   $("latestH").hidden=false;
-  ui.homeN=L.length;
-  $("homeList").innerHTML=L.length?byDay(L.slice(0,ui.lim),true):'<p class="empty">No stories here yet.</p>';
+  ui.homeN=L.length+HOLD;
+  $("homeList").innerHTML=L.length?byDay(L.slice(0,ui.lim-HOLD),true):'<p class="empty">No stories here yet.</p>';
   var older=olderKeysFor(ui.r);
-  if(L.length>ui.lim){more.hidden=false;more.disabled=false;more.textContent="Show more"}
+  if(L.length>ui.lim-HOLD){more.hidden=false;more.disabled=false;more.textContent="Show more"}
   else if(older.length){more.hidden=false;more.disabled=olderLoading(ui.r,older[0]);more.textContent=more.disabled?"Loading…":"Load stories from "+dm(new Date(older[0]+"T12:00:00"))}
   else more.hidden=true;
 }

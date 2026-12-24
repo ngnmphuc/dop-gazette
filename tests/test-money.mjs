@@ -1,11 +1,7 @@
 #!/usr/bin/env node
-// Budgets and box office in US dollars (js/money.js), and the event logos (js/eventlogos.js).
-import fs from "node:fs";
-import path from "node:path";
-import { fileURLToPath } from "node:url";
+// Budgets and box office in US dollars (js/money.js).
 import assert from "node:assert/strict";
 import { toUSD } from "../js/money.js";
-import { EVENT_LOGO } from "../js/eventlogos.js";
 const t = (v, y = 2026) => { const m = toUSD(v, y); return m && m.t; };
 // Dollars stay as the source gives them
 assert.equal(t("$30 million"), "$30 million");
@@ -33,7 +29,4 @@ assert.match(t("120 crore"), /^≈ \$1[34] million$/);
 assert.notEqual(t("€10 million", 2011), t("€10 million", 2015), "the rate is that of the film's year");
 // No currency, or one that could be two: nothing is guessed
 for (const v of ["5 million", "¥144 million", "", null, "TBA"]) assert.equal(toUSD(v), null, String(v));
-const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), C = JSON.parse(fs.readFileSync(path.join(ROOT, "config/festivals.json"), "utf8"));
-const ids = new Set(Object.values(C).filter(Array.isArray).flat().map((e) => e && e.id));
-for (const [k, u] of Object.entries(EVENT_LOGO)) { assert.ok(ids.has(k), "logo of an unknown event: " + k); assert.match(u, /^https:\/\/(?:upload|thumb)\.wikimedia\.org\//); }
-console.log("Money and logo tests passed");
+console.log("Money tests passed");

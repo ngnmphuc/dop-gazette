@@ -1,0 +1,68 @@
+// What a cinematographer said over the years: which interviews, podcasts, videos and pieces on their craft belong in
+// data/dop-words.json (scripts/fetch-dop-words.mjs). Pure functions, tested by tests/test-dop-words.mjs.
+import { norm, hostOf, decodeEntities, stripHtml } from "./util.mjs";
+
+const OUT = /\bdies\b|\bdied\b|dead at|\bobituar|passes away|passed away|in memoriam|remembering|\btribute to\b|\bwins?\b|\bwon\b|\bwinners?\b|nominat|nominee|shortlist|longlist|to receive|honou?red|to be honou?r|lifetime achievement|\bhall of fame\b|to star\b|\bcast(?:s|ing)?\b(?! light)|joins\b|\bsigns with\b|\bboards\b|box office|\btrailer\b|\bteaser\b|\bfirst look\b|best (?:films|movies|shows)|where to watch|what to watch|release date|\breview\b|\bjury\b|line-?up|\bset to (?:shoot|direct|helm)|for sale|\bjob\b|\bobit\b|net worth|\bheight\b.*\bage\b/i;
+const SAYS = /interview|\bq ?& ?a\b|in conversation|conversations? with|a conversation|\btalks?\b|speaks?\b|discuss|explains?\b|masterclass|master class|\bpodcast\b|\bep(?:isode|\.)? ?#?\d+|behind the (?:scenes|lens|camera)|breaks? down|breakdown|reveals?\b|reflects?\b|recalls?\b|shares?\b|tells\b|lecture|seminar|workshop|\bpanel\b|\badvice\b|\btips\b|\blessons?\b|how (?:he|she|they|dp|dop|cinematographer|to)\b|\bon (?:shooting|lensing|lighting|filming|creating|capturing|crafting|working|the (?:look|art|craft|challenges?|visuals?|cinematography)|how|why|his|her|their|using|collaborating|framing|finding|bringing|making|color|colour|natural|film|being|becoming)\b|\bdives? into\b|\bunpacks?\b|\bchats?\b|sits? down|\bwith (?:dp|dop|cinematographer|director of photography)\b|\bentretien\b|\bentrevista\b|\bintervista\b|\binterviste?\b|\bgespr[aä]ch\b/i;
+const CRAFT = /cinematograph|director of photography|\bdo?p\b|\bdop\b|\b(?:asc|bsc|afc|csc|acs|aec|isc|psc|bvk)\b|\blens(?:es|ing)?\b|\bcameras?\b|lighting|\bshoot(?:ing)?\b|\bshot\b|\bvisuals?\b|\blook of\b|photograph|kinemat|camerimage/i;
+const JUNK = /(?:^|\.)(?:msn\.com|yahoo\.com|imdb\.com|facebook\.com|instagram\.com|x\.com|twitter\.com|tiktok\.com|reddit\.com|pinterest\.\w+|newsbreak\.com|amazon\.\w+|ebay\.\w+|wikipedia\.org|wikidata\.org|linkedin\.com|quora\.com|tmz\.com|famousbirthdays\.com)$/i;
+const TRADE = /(?:^|\.)(?:theasc\.com|ascmag\.com|britishcinematographer\.co\.uk|cinematography\.world|filmmakermagazine\.com|motionpictures\.org|thefilmstage\.com|moveablefest\.com|ymcinema\.com|cined\.com|postperspective\.com|awardsdaily\.com|nofilmschool\.com|afcinema\.com|cinematographers\.nl|arri\.com|kodak\.com|icgmagazine\.com|panavision\.com|definitionmagazine\.com|creativecow\.net|studiodaily\.com|provideocoalition\.com|redsharknews\.com|filmmaker\.com|cineuropa\.org|goldderby\.com|indiewire\.com)$/i;
+
+/** The name as whole words in a text (accents and case aside) */
+export function names(text, name) {
+  const t = " " + norm(text).replace(/[^\p{L}\p{N}]+/gu, " ") + " ", n = norm(name).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  return n.includes(" ") && t.includes(" " + n + " ");
+}
+export function kindOf(x) {
+  const h = hostOf(x.u || ""), t = String(x.t || "");
+  if (x.k === "Podcast") return "Podcast";
+  if (/(?:^|\.)(?:youtube\.com|youtu\.be|vimeo\.com)$/.test(h) || /^(?:youtube|vimeo)$/i.test(x.s || "")) return "Video";
+  if (/master ?class|workshop|seminar|lecture/i.test(t)) return "Masterclass";
+  if (/podcast|\bep(?:isode|\.)? ?#?\d+/i.test(t + " " + (x.s || ""))) return "Podcast";
+  if (/behind the scenes|breakdown|breaks? down|making of/i.test(t)) return "Behind the scenes";
+  if (/interview|q ?& ?a|conversation|talks?\b|speaks?\b|discuss|entretien|entrevista|intervista/i.test(t)) return "Interview";
+  return "Feature";
+}
+/** Is this item something the cinematographer says, or a piece on how they work? */
+export function isWords(x, name) {
+  const t = String(x.t || ""), h = hostOf(x.u || ""), trade = TRADE.test(hostOf(x.h || "") || h) || TRADE.test(String(x.h || ""));
+  if (t.length < 8 || t.length > 260 || OUT.test(t) || JUNK.test(h) || JUNK.test(String(x.h || ""))) return false;
+  if (x.k === "Podcast") return names(t, name) && CRAFT.test([t, x.x, x.s].join(" "));
+  if (names(t, name)) return SAYS.test(t) && (trade || CRAFT.test(t)) || trade && CRAFT.test(t + " " + (x.x || ""));
+  // A trade magazine titles its features by the film: the name then stands in the standfirst
+  return trade && names(x.x || "", name) && SAYS.test(t + " " + x.x) && CRAFT.test(t + " " + x.x);
+}
+export function cleanTitle(t, source) {
+  let s = decodeEntities(stripHtml(String(t || ""))).replace(/\s+/g, " ").trim();
+  const src = String(source || "").trim();
+  if (src) for (const sep of [" - ", " | ", " – ", " — "]) if (s.toLowerCase().endsWith((sep + src).toLowerCase())) s = s.slice(0, -(sep + src).length).trim();
+  return s.replace(/\s+-\s+(?:YouTube|Vimeo)$/i, "");
+}
+/** References of an English Wikipedia article: [{t, u, s, p}] */
+export function wikiRefs(wt) {
+  const out = [];
+  for (const m of String(wt || "").matchAll(/\{\{\s*cite (?:web|news|magazine|av media|interview|podcast|journal)\s*\|((?:[^{}]|\{\{[^{}]*\}\})*)\}\}/gi)) {
+    const f = {};
+    for (const p of m[1].replace(/\[\[(?:[^\]|]*\|)?([^\]]*)\]\]/g, "$1").split("|")) { const i = p.indexOf("="); if (i > 0) f[p.slice(0, i).trim().toLowerCase()] = p.slice(i + 1).trim(); }
+    const u = f["url-status"] === "dead" && /^https:\/\/web\.archive\.org\//.test(f["archive-url"] || "") ? f["archive-url"] : f.url;
+    if (!/^https?:\/\//.test(u || "") || !f.title) continue;
+    const y = /\b(?:19|20)\d{2}\b/.exec(f.date || f.year || ""), d = Date.parse((f.date || "") + " UTC");
+    out.push({ t: cleanTitle(f.title.replace(/'{2,}/g, "")), u, s: f.website || f.work || f.magazine || f.publisher || f.newspaper || hostOf(u), p: Number.isFinite(d) && /\d.*\s/.test(f.date || "") ? new Date(d).toISOString().slice(0, 10) : y ? y[0] : "" });
+  }
+  return out;
+}
+/** Earlier items stay; a new one is added once (same address or same title). Newest first, at most `cap`. */
+export function mergeWords(prev, found, cap = 60) {
+  const by = new Map(), seen = new Set(), out = [];
+  for (const x of [...(prev || []), ...(found || [])]) {
+    if (!x || !x.t || !/^https?:\/\//.test(x.u || "")) continue;
+    const k = norm(x.t).replace(/[^\p{L}\p{N}]+/gu, " ").trim(), old = by.get(k);
+    if (old) { if (old.g && !x.g) { old.u = x.u; delete old.g; } if (!old.p && x.p) old.p = x.p; continue; }
+    if (seen.has(x.u)) continue;
+    seen.add(x.u);
+    const y = { t: x.t, u: x.u, s: x.s || "", k: x.k || kindOf(x), p: x.p || "" };
+    if (x.g) y.g = 1;
+    by.set(k, y); out.push(y);
+  }
+  return out.sort((a, b) => String(b.p).localeCompare(String(a.p))).slice(0, cap);
+}

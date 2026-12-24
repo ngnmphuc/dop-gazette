@@ -120,6 +120,9 @@ Mọi chữ hiển thị trên trang viết **tiếng Anh** (từ 30/11/2026), n
 - Trang DoP (`js/dop.js`) là một trang duy nhất, không còn hộp thoại Profile.
 - Releases, Blu-ray: chỉ phim mới, không phim cũ phát hành lại 4K.
 - Books: nhận cả sách ánh sáng, bố cục, màu, phối cảnh dù không nói tới phim (`visualBook`). Chỉ hai kệ Published / Coming Soon; sách sắp tái bản ở Coming Soon với tag "New edition"; không hiện tag "Personal library", "Essential Canon". Bộ dễ lẫn (Writing with Light) ghi tay nguyên bản ghi: `exact`, `exactSeries` (`applyExact`).
-- Festivals & Awards (24/12/2026, chiều): một danh sách Upcoming duy nhất theo ngày; ngày, giờ (GMT+7) là dòng đầu và lớn nhất (`whenHTML`); logo sự kiện (`js/eventlogos.js`), không dùng poster phim. Giờ chỉ lấy từ thông báo chính thức.
+- Festivals & Awards (24/12/2026, tối): một danh sách Upcoming theo ngày. **Tên giải/LHP là dòng chính**; ngày, giờ (GMT+7, màu nhấn), "In N days" nằm cột hẹp bên trái, chữ nhỏ hơn tên (`whenHTML`). Không logo, không poster. Giờ chỉ lấy từ thông báo chính thức.
+- Home (24/12/2026, tối): chủ trang muốn thoáng. Một dòng điều hướng: nút chuyển Cinematography | Film News + chủ đề; "Top Stories". Chỉ gồm tin đầu + 4 tít, phim từ 2 đề cử quay phim trở lên, 2 chủ đề (3 tin mỗi mục), Videos (3), Podcasts (3), Latest (12 tin rồi Show more), DoP spotlight, Next dates. Đừng thêm khối mới.
+- Trang DoP: Filmography và Awards chỉ là tên phim (poster chỉ có ~27%). "In their own words" gồm cả tư liệu cũ: `data/dop-words.json` (`scripts/fetch-dop-words.mjs`, workflow `update-dop-words.yml`, hằng ngày), chỉ `js/dop.js` đọc; không vào feed, Home, Videos, Podcasts.
+- Torrent: phần dữ liệu phim dùng chung `filmFacts` với Trending Films.
 - Ngân sách, doanh thu: chỉ đô la Mỹ (`js/money.js`), dữ liệu gốc giữ nguyên tiền tệ nguồn. Không đọc tự động Box Office Mojo (điều khoản cấm). Thẻ phim: Blu-ray (`bd`) thay Streaming.
 - Dữ kiện phim: đang chiếu thì đọc lại 2 ngày một lần; đủ và ngừng chiếu thì thôi (`scripts/lib/film-refresh.mjs`).
