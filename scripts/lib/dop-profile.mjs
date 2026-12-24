@@ -599,6 +599,6 @@ export function matchFilm(films, r) {
 }
 /** Path under https://upload.wikimedia.org/wikipedia/ of a poster; "" for a logo, a flag or another host */
 export function posterPath(u) {
-  const m = /^https:\/\/upload\.wikimedia\.org\/wikipedia\/([^?#\s"'<>]+)$/.exec(String(u || ""));
+  const m = /^https:\/\/upload\.wikimedia\.org\/wikipedia\/([^?#\s"'<>]+)(?:[?#]\S*)?$/.exec(String(u || "")); // the API adds "?utm_source=…"
   return m && !/\.svg|logo|wordmark|flag_of/i.test(m[1]) ? m[1] : "";
 }

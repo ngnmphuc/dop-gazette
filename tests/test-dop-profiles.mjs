@@ -261,4 +261,9 @@ try {
   server.close();
   fs.rmSync(tmp, { recursive: true, force: true });
 }
+{ // posters of a filmography (24 Dec 2026: the first run found none, every address carried "?utm_source=…")
+  const e = (q) => ({ value: "http://www.wikidata.org/entity/" + q });
+  const [r] = P.posterRows({ results: { bindings: [{ dop: e("Q1"), film: e("Q2"), name: { value: "Babylon (2022 film)" }, label: { value: "Babylon" }, date: { value: "2022-12-23T00:00:00Z" } }] } });
+  ok(P.matchFilm([["Babylon", 2022], ["Babylon", 1980]], r)[1] === 2022 && P.matchFilm([["Babel", 2006]], r) === null, "posters: a film is matched by title and year");
+  ok(P.posterPath("https://upload.wikimedia.org/wikipedia/en/1/1e/A_Poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api") === "en/1/1e/A_Poster.jpg" && P.posterPath("https://upload.wikimedia.org/wikipedia/commons/a/a1/Film_logo.svg") === "" && P.posterPath("https://example.org/x.jpg") === "", "posters: Wikipedia addresses with or without a query; no logos, no other host"); }
 console.log(`DoP profiles test: ${n} passed`);

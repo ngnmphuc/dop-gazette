@@ -293,7 +293,7 @@ for (const d of roster) {
 // a person of the batch, or one never read, is read now. Stored as {"title|year": path under upload.wikimedia.org/wikipedia/}
 let posterN = 0, posterErr = 0;
 {
-  const todo = roster.filter((d) => profiles[d.id] && S(d).wikidataId && (inBatch.has(d.id) || !S(d).postersAt));
+  const todo = roster.filter((d) => profiles[d.id] && S(d).wikidataId && (inBatch.has(d.id) || S(d).posterV !== 2));
   for (const d of roster) if (profiles[d.id] && prevProfiles[d.id] && prevProfiles[d.id].i) profiles[d.id].i = prevProfiles[d.id].i;
   const byArticle = new Map(), done = new Set();
   for (let i = 0; i < todo.length; i += 15) {
@@ -325,7 +325,7 @@ let posterN = 0, posterErr = 0;
     // merged with what was known: a failed request never removes a poster; a film no longer listed takes its poster along
     const all = Object.fromEntries(Object.entries({ ...(p.i || {}), ...(fresh[d.id] || {}) }).filter(([k]) => keys.has(k)));
     if (Object.keys(all).length) { p.i = all; posterN += Object.keys(all).length; }
-    if (!posterErr) S(d).postersAt = new Date(NOW).toISOString();
+    if (!posterErr) { S(d).postersAt = new Date(NOW).toISOString(); S(d).posterV = 2; }
   }
   SOURCES.posters = `${posterErr ? "degraded" : "ok"} (${posterN} posters for ${todo.length} cinematographers read now)`;
 }
