@@ -36,7 +36,7 @@ const fails = [];
         first = await p.evaluate(() => { const b = document.querySelector("#watchBody tr[data-dop]"); if (!b) return null; return { k: b.getAttribute("data-dop"), n: b.querySelector("a").textContent }; });
         await p.evaluate(() => document.querySelector("#watchBody tr[data-dop] td.sm").click());
         await p.waitForTimeout(1500);
-        if (!(await p.evaluate(() => /^#dop-/.test(location.hash) && document.querySelectorAll(".fgrid li").length > 0))) { fails.push("profile"); console.log("  FAIL the cinematographer's page did not open with its films"); }
+        if (!(await p.evaluate(() => /^#dop-/.test(location.hash) && document.querySelectorAll(".fnames li").length > 0))) { fails.push("profile"); console.log("  FAIL the cinematographer's page did not open with its films"); }
       }
       if (!(await p.evaluate(() => !!window.axe))) await p.addScriptTag({ content: AXE });
       const v = await p.evaluate(async () => (await axe.run(document, { runOnly: ["wcag2a", "wcag2aa"], resultTypes: ["violations"] })).violations.map((x) => ({ id: x.id, impact: x.impact, n: x.nodes.length, at: x.nodes.slice(0, 2).map((n) => n.target.join(" ")).join(" | ") })));
