@@ -60,6 +60,8 @@ function pillarOf(x) {
   if (CRAFT_TABLE.test(t)) return r("craft");
   if (TALK.test(t) && !(fest && /\b(?:nominat\w*|short-?list\w*|wins?|won|winners?|line-?ups?|jury)\b/i.test(t))) return r("interviews");
   if (/\bessays?\b/i.test(t)) return r("criticism");
+  // Filed under the publisher's own interviews: "Robert Eggers on … Why Focus Was ‘Very Courageous to Greenlight’…"
+  if (path === "interviews") return r("interviews", "path");
   if (PROJECT.test(t) && !(fest && prize && /\b(?:wins?|won|winners?|nominat\w*|line-?ups?|opens?|competition)\b/i.test(t))) return r("production");
   if (fest && prize) return r("festivals");
   if (/\b(?:trailer|teaser)\b/i.test(t)) return r("production");

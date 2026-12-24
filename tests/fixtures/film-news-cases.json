@@ -2832,6 +2832,12 @@
    "d": "newsshooter.com",
    "expect": "drop",
    "code": "irrelevant_promotion"
+  },
+  {
+   "t": "Where is the ‘A Christmas Story’ cast now? See the stars more than 40 years later",
+   "d": "ew.com",
+   "expect": "drop",
+   "code": "reject_listicle"
   }
  ]
 }

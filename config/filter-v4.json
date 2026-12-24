@@ -347,7 +347,7 @@
       },
       {
         "code": "reject_listicle",
-        "pattern": "\\btop (?:10|ten|20|twenty|25|50|100)\\b|\\bbest (?:movies|films|shows) (?:on|to (?:stream|watch))\\b|\\bending explained\\b|\\bpost-?\\s?credits?\\b|\\branked\\b|\\bwatch order\\b|\\bhow to watch\\b|\\bwhere to (?:stream|watch)\\b|\\brelease date and time\\b|\\beverything (?:we know|you need to know)\\b",
+        "pattern": "\\btop (?:10|ten|20|twenty|25|50|100)\\b|\\bbest (?:movies|films|shows) (?:on|to (?:stream|watch))\\b|\\bending explained\\b|\\bpost-?\\s?credits?\\b|\\branked\\b|\\bwatch order\\b|\\bhow to watch\\b|\\bwhere to (?:stream|watch)\\b|\\brelease date and time\\b|\\beverything (?:we know|you need to know)\\b|\\bwhere (?:is|are) (?:the )?[^|]{2,60}\\bnow\\b\\??|\\bthen and now\\b",
         "rescue": true,
         "unless": "\\b(?:afi|american film institute|national board of review|nbr|critics?|sight (?:and|&) sound|cahiers|film comment|festival|awards?|sundance|cannes|venice|berlinale)\\b(?!.*\\b(?:ranked|stream|explained)\\b)"
       },

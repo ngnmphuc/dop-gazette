@@ -1194,3 +1194,4 @@ li.fcard[data-st="now"] .ein{color:var(--tally);font-weight:600}
 #v-home .home-grid{gap:0;align-items:stretch}
 #v-home .home-main{padding-right:32px}
 #v-home .home-rail{padding-left:32px;border-left:1px solid var(--line)}}
+@media (min-width:1024px){#v-home #hSpot[hidden]+#hDates{margin-top:0}}

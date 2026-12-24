@@ -103,6 +103,9 @@ function strip(film){
 function block(tab,title,used,n){
   var one=serOnce(),now=Date.now();
   var L=subList(tab).filter(function(x){return!used.has(x.id)&&!isPod(x)&&!isDeath(x)&&!isLowQ(x)&&now-ft(x)<21*864e5&&one(x)});
+  // One story per outlet while there are enough outlets, so a paper with many reviews a day does not fill the block
+  var seen={},own=[],more=[];L.slice(0,40).forEach(function(x){var k=x.s||x.d||x.id;if(seen[k])more.push(x);else{seen[k]=1;own.push(x)}});
+  L=own.length>=n?own:own.concat(more);
   L=L.slice(0,14).sort(function(a,b){return(safeUrl(b.i)?1:0)-(safeUrl(a.i)?1:0)||(verdictHot(b)-verdictHot(a))||ft(b)-ft(a)}).slice(0,n);
   if(L.length<2)return"";
   L.sort(function(a,b){return(safeUrl(b.i)?1:0)-(safeUrl(a.i)?1:0)||ft(b)-ft(a)}).forEach(function(x){used.add(x.id)});
