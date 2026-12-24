@@ -2,7 +2,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { filmGate } from "../scripts/lib/classify.mjs";
+import { craftWords, filmGate, screen } from "../scripts/lib/classify.mjs";
+import { cineVerdict } from "../js/cinegate.js";
 import { clusterStories } from "../scripts/lib/cluster.mjs";
 import { normalizeEntityName, canonicalEntityId } from "../scripts/lib/filter-v4.mjs";
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -23,6 +24,13 @@ for (const item of fixture.cases.filter((x) => x.kind === "filter")) {
   check(!!result.filterTrace && result.filterTrace.action === (actual ? "accept" : "reject"), item.id + " exposes deterministic filterTrace");
   if (expected && actual && item.id === "filter-14") check(result.lane === "film_press", "actor-only cinematographer-voted award is demoted to film_press");
 }
+for (const item of fixture.cases.filter((x) => x.kind === "cinematography")) {
+  const { t, trust, d = "" } = item.input, g = screen({ title: t, trust, dom: d }), v = g.ok ? cineVerdict({ id: item.id, t, d, s: d === "cinematography.com" ? "Cinematography.com: Lighting" : "Example" }) : null;
+  const ok = !!(g.ok && v.keep), code = !g.ok ? g.code || "" : v.keep ? v.pillar : v.code;
+  check(ok === (item.expect === "pass") && (!item.code || item.code.split("|").includes(code)), `${item.id} expected ${item.expect} ${item.code}, got ${ok ? "pass" : "fail"} ${code}: ${t}`);
+}
+for (const t of ["Studio Green Lights New Comedy", "Actor Takes First Shot at Directing", "Film Earns A+ Grade from Audiences", "New Book Sheds Light on Hollywood"]) check(!craftWords(t), "everyday words are no craft term: " + t);
+for (const t of ["A lighting setup for two", "Shot on 35mm", "The DI grade of a period film", "ACES in practice"]) check(craftWords(t), "craft term: " + t);
 for (const item of fixture.cases.filter((x) => x.kind === "pair")) {
   const stories = item.stories.map((x) => ({...x}));
   clusterStories(stories, now);

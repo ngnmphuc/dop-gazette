@@ -1095,7 +1095,7 @@ li.fcard[data-st="now"] .ein{color:var(--tally);font-weight:600}
 .tabs .pill:hover{color:var(--head)}
 .tabs .pill[aria-current="true"]{background:none;color:var(--head);font-weight:700;box-shadow:none}
 .tabs .pill[aria-current="true"]::after{content:none}
-@media (min-width:900px){.sect{flex-direction:row;align-items:center;gap:32px;padding-top:24px}.sw{flex:none}.sw a{padding:8px 16px}.tabs{gap:24px;flex-wrap:wrap;-webkit-mask-image:none;mask-image:none;padding-right:0}}
+@media (min-width:900px){.sect{flex-direction:row;align-items:center;gap:32px;padding-top:24px}.sw{flex:none}.sw a{padding:8px 16px}.tabs{flex:1 1 auto;min-width:0;gap:24px}}
 #v-home #homePills:empty{min-height:92px}
 /* Room between the sections, one quiet kind of heading, and less said on each story */
 #v-home .hsec{margin:0;padding:0;border:0;font:700 22px/1.25 var(--f-head);letter-spacing:-.01em;text-transform:none}
@@ -1177,3 +1177,20 @@ li.fcard[data-st="now"] .ein{color:var(--tally);font-weight:600}
 #v-festivals #festTier{margin-top:16px}
 #v-festivals .fup{margin-top:26px}
 #v-festivals .up-mo{margin:26px 0 0;padding-bottom:8px;border-bottom:var(--bd);font:600 13px/1.3 var(--f-body);letter-spacing:0;text-transform:none;color:var(--mute)}
+/* Column rules on Home (24 Dec 2026): a hairline in the middle of every gap between columns; none on a phone */
+.hyr{font-style:normal;font-weight:500;color:var(--mute)}
+@media (min-width:640px){
+#v-home .tgrid,#v-home .hw-v{gap:28px 40px}
+#v-home .tgrid>*,#v-home .hw-v>*{position:relative}
+#v-home .tgrid>:not(:nth-child(3n+1))::before,#v-home .hw-v>:not(:nth-child(3n+1))::before{content:"";position:absolute;left:-20px;top:0;bottom:0;border-left:1px solid var(--line)}}
+@media (min-width:900px){
+#v-home .home-top>div{gap:0;align-items:stretch}
+#v-home .home-top #hero{padding-right:28px}
+#v-home .home-top .subs{padding-left:28px;border-left:1px solid var(--line)}
+#v-home .hw-a{gap:40px}
+#v-home .hw-a .ep{position:relative}
+#v-home .hw-a .ep:not(:first-child)::before{content:"";position:absolute;left:-20px;top:0;bottom:0;border-left:1px solid var(--line)}}
+@media (min-width:1024px){
+#v-home .home-grid{gap:0;align-items:stretch}
+#v-home .home-main{padding-right:32px}
+#v-home .home-rail{padding-left:32px;border-left:1px solid var(--line)}}

@@ -15,6 +15,21 @@ function loadReleases(done){
   REL.loading=true;REL.err=false;
   getJSON("releases.json").then(function(v){if(!v||!Array.isArray(v.vod)||!Array.isArray(v.disc))throw new Error("bad");REL.data=v},function(){REL.err=true}).then(function(){REL.loading=false;done()});
 }
+// The day of each kind for one film, from the same list the Releases tab shows: {thr, vod, disc} (first day of each)
+var RI=null;
+function releaseDays(f){
+  if(!REL.data)return{};
+  if(!RI||RI.src!==REL.data){
+    RI={src:REL.data,im:{},t:{}};
+    ["thr","vod","disc"].forEach(function(k){(REL.data[k]||[]).forEach(function(x){
+      if(!x.date)return;
+      var im=x.im||x.imdb,put=function(m,key){if(!key)return;var o=m[key]||(m[key]={});if(!o[k]||x.date<o[k])o[k]=x.date};
+      put(RI.im,im);put(RI.t,x.t&&x.y?norm(x.t)+"|"+x.y:"");
+    })});
+  }
+  var a=RI.im[f.im||""]||{},b=RI.t[norm(f.t||"")+"|"+(f.y||"")]||{};
+  return{thr:a.thr||b.thr||"",vod:a.vod||b.vod||"",disc:a.disc||b.disc||""};
+}
 // Titles of the festival line-ups and awards (normalised) → the festival to link
 function festIndex(){
   var m={};festFilms().forEach(function(o){var k=norm(o.f.t||"");if(k&&!m[k])m[k]=o.e});return m;
@@ -123,4 +138,4 @@ function relClick(e){
   else G.relF=t.getAttribute("data-relf");
   renderReleases();
 }
-export { REL, loadReleases, renderReleases, relClick };
+export { releaseDays, REL, loadReleases, renderReleases, relClick };

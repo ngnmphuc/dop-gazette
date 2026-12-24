@@ -1,6 +1,7 @@
 // feed.js: Story cards and rows, the home page, Latest and its filters, Tech, Film News lists.
 // ES module, loaded by index.html without a build step.
-import { findFeed, loadFilmDay, filmDayLoading, $, norm, LS, loadErrHTML, ALL, CATS, D, G, LANG, PLAY_SVG, TECH_LABEL, TECH_TAGS, catHref, catLabel, catOfItem, conn, dayKey, dayLabel, dayPromises, dm, dmy, ensureScopeData, esc, feedAll, fhay, filmAll, fresh, ft, getJSON, hm, host, inCat, isPill, pillPart, kindTxt, loaded, nk, pillLabel, plural, safeUrl, slug, timeShort, ts, tt, tx, ui, when, offTopic, fmtTag, utcStamp, isRead } from "./state.js";
+import { pillarOf } from "./filmpillars.js";
+import { pillKey, findFeed, loadFilmDay, filmDayLoading, $, norm, LS, loadErrHTML, ALL, CATS, D, G, LANG, PLAY_SVG, TECH_LABEL, TECH_TAGS, catHref, catLabel, catOfItem, conn, dayKey, dayLabel, dayPromises, dm, dmy, ensureScopeData, esc, feedAll, fhay, filmAll, fresh, ft, getJSON, hm, host, inCat, isPill, pillPart, kindTxt, loaded, nk, pillLabel, plural, safeUrl, slug, timeShort, ts, tt, tx, ui, when, offTopic, fmtTag, utcStamp, isRead } from "./state.js";
 import { cineVerdict, gateContext, isDeath, oneAwardEach, oneDeathEach } from "./cinegate.js";
 import { catsPresent, filmCatLabel, pillsHTML } from "./router.js";
 import { dedupeStories, dedupeSameSource } from "./dedupe.js";
@@ -59,8 +60,9 @@ function xfmtHTML(x){
   return out.join("");
 }
 // The kicker of a cinematography story names the tab it is under (js/cinegate.js), not the gatherer's first guess
-var KICK={interviews:["Interview","interviews"],bts:["Behind the scenes","bts"],masterclass:["Masterclass","masterclasses"],analysis:["Analysis","analysis"],projects:["Film project","projects"],crafts:["Craft","crafts"],awards:["Awards","cine-awards"],tech:["Tech","tech"]};
-function kick(x){var v=x.m==="a"||x.k==="Podcast"?null:verdict(x);return v&&v.keep&&KICK[v.topic]||null}
+var KICK={case_studies:["Case study","case-studies"],interviews:["Interview","interviews"],gear_optics:["Gear & Optics","gear-optics"],workflow_color:["Film & Color","film-color"],societies_festivals:["Societies & Honors","societies"]};
+var FKICK={production:["Production","production"],craft:["Craft & BTS","film-crafts"],interviews:["Interview","film-interviews"],festivals:["Festivals","film-festivals"],criticism:["Criticism","criticism"]};
+function kick(x){if(x.m==="a"||x.k==="Podcast")return null;if(x.fz&&!inCine(x))return FKICK[filmTopic(x)]||null;var v=verdict(x);return v.keep?v.topic==="projects"?FKICK.production:KICK[v.pillar]||null:null}
 function kickTxt(x){var k=kick(x);return k?k[0]+(x.m==="v"?" · Video":""):kindTxt(x)}
 function kickHref(x){var k=kick(x);return k?"#home-"+k[1]:catHref(catOfItem(x))}
 function metaHTML(x,opt){
@@ -195,9 +197,12 @@ function verdict(x){
 }
 function onCine(x){return !(D.off && D.off.has(x.id))&&!(D.dup&&D.dup.has(x.id))&&(!!x.fz||verdict(x).keep)}
 // Everything about cinematography: its own stream, and a film-press story that names a cinematographer or cinematography
-function cineAll(){return memo("cine",function(){return oneAwardEach(homeAll().filter(function(x){return x.fz?verdict(x).keep&&verdict(x).people&&!isDeath(x):!offTopic(x)&&verdict(x).keep}),gateCtx(),function(x){return verdict(x).topic==="awards"})})}
-// The Film News stream: one obituary a day, and one per person
-function filmNews(){return memo("film",function(){return oneDeathEach(homeAll().filter(function(x){return!!x.fz&&!(D.offFilm&&D.offFilm.has(x.id))}),1)})}
+// A story stands in one part only (24 Dec 2026): a film paper's piece on how a film was shot is Cinematography; a
+// cinematographer taking on a new film is Film News, Production
+function inCine(x){var v=verdict(x);return v.keep&&v.topic!=="projects"&&(x.fz?!!v.people&&!isDeath(x):!offTopic(x))}
+function cineAll(){return memo("cine",function(){return oneAwardEach(homeAll().filter(inCine),gateCtx(),function(x){return verdict(x).topic==="awards"})})}
+function newFilm(x){var v=verdict(x);return!x.fz&&v.keep&&v.topic==="projects"&&!offTopic(x)}
+function filmNews(){return memo("film",function(){return oneDeathEach(homeAll().filter(function(x){return x.fz?!(D.offFilm&&D.offFilm.has(x.id))&&!inCine(x):newFilm(x)}),1)})}
 // Lists built once per data state: Home asks for them many times (tabs, blocks, the header's strip)
 var MEMO={};
 function memo(k,f){
@@ -205,31 +210,21 @@ function memo(k,f){
   if(m&&m.sig.every(function(v,i){return v===sig[i]}))return m.v;
   var v=f();MEMO[k]={sig:sig,v:v};return v;
 }
-var TOPIC={interviews:"interviews",bts:"bts",masterclasses:"masterclass",analysis:"analysis",crafts:"crafts","cine-awards":"awards"};
-var FILM_CRAFT_OFF=/\b(?:composers?|film score|original song|soundtrack)\b/i;
-// Film News by kind; a story is in the first kind that fits
+// The subject of a Film News story: what the index decided from the source or the lead, else the headline and address
 function filmTopic(x){
+  if(D.pillars&&D.pillars[x.id])return D.pillars[x.id];
   if(GATE.film[x.id]!==undefined)return GATE.film[x.id];
-  var t=tt(x),k="";
-  if(isBox(x))k="boxoffice";
-  else if(isReview(x))k="reviews";
-  else if(x.k==="Awards"||/\b(oscars?|academy awards?|baftas?|golden globes?|critics[’'] ?(?:choice|circle|association|awards?)|sag awards|actor awards|emmys?|nominations?|nominees?|nominated|short-?lists?|cannes|berlinale|sundance|venice film|tiff|telluride|camerimage|locarno|rotterdam|iffr|film festival|spirit awards|gotham awards|awards? season|palme|golden (?:bear|lion))\b/i.test(t))k="film-awards";
-  else if(/\b(trailers?|teaser|first look|sneak peek|clip|release dates?|sets? release|opens? in (?:theaters|cinemas)|dated for|streaming (?:date|debut)|hits theaters|poster)\b/i.test(t))k="trailers";
-  else if(projStage(x)||/\b(cast|joins?|to star|stars? in|to direct|boards|in talks|sequel|remake|adaptation|greenlit|acquires?|picks up|lands|nabs|sells?|deal)\b/i.test(t))k="casting";
-  else if(x.k==="Interview"||/\binterview|\bq ?& ?a\b|\btalks?\b|\bon (?:making|directing|playing|writing|working)\b|\breveals?\b|\bexplains?\b|\bdiscuss/i.test(t))k="film-interviews";
-  return GATE.film[x.id]=k;
+  return GATE.film[x.id]=!x.fz?"production":pillarOf({title:tt(x),original:x.t,url:safeUrl(x.u)}).pillar;
 }
 function subList(p){
   return memo("sub-"+p,function(){
     if(p==="cinematography")return cineAll();
     if(p==="news")return filmNews();
-    if(pillPart(p)==="film")return filmNews().filter(function(x){return filmTopic(x)===p});
-    if(p==="projects")return uniq(projectsAll().filter(onCine).concat(cineAll().filter(function(x){return verdict(x).topic==="projects"}))).sort(byTime);
-    if(p==="tech")return cineAll().filter(function(x){return verdict(x).topic==="tech"});
-    if(p==="crafts")return uniq(cineAll().filter(function(x){return verdict(x).topic==="crafts"}).concat(filmNews().filter(function(x){return isCraft(x)&&!FILM_CRAFT_OFF.test(tt(x))&&!isDeath(x)}))).sort(byTime);
+    var k=pillKey(p);
+    if(pillPart(p)==="film")return filmNews().filter(function(x){return filmTopic(x)===k});
     // Podcast episodes about cinematography are interviews too: Home's stream leaves them out, this tab does not
-    var pods=p==="interviews"?feedAll().filter(function(x){return x.m==="a"&&onCine(x)&&verdict(x).topic==="interviews"}):[];
-    return uniq(cineAll().concat(pods).filter(function(x){return verdict(x).topic===TOPIC[p]})).sort(byTime);
+    var pods=k==="interviews"?feedAll().filter(function(x){return x.m==="a"&&onCine(x)&&verdict(x).pillar===k}):[];
+    return uniq(cineAll().concat(pods).filter(function(x){return verdict(x).pillar===k})).sort(byTime);
   });
 }
 function isNotable(x){
@@ -357,12 +352,12 @@ function projectsAll(){return homeAll().filter(function(x){var s=projStage(x);if
 function stageTag(x){var s=STAGES.filter(function(z){return z[0]===x._stg})[0];return s?'<span class="stg s-'+s[0]+'">'+esc(s[1])+"</span>":""}
 
 /* ---------- lists ---------- */
-var SUB_NOTE={projects:"announced, in pre-production, shooting or in post · notable directors and cinematographers",cinematography:"every cinematography story, newest first",interviews:"cinematographers on their work, in print, video and podcast",bts:"how films were shot",masterclasses:"lessons and workshops",analysis:"the look of films, taken apart",crafts:"lighting, camera, color, editing, VFX and production design","cine-awards":"cinematography prizes and the people in the running","film-awards":"nominations, line-ups and winners",reviews:"reviews and criticism",trailers:"trailers, first looks and release dates",casting:"who is making what",boxoffice:"box office and the market"};
+var SUB_NOTE={cinematography:"every cinematography story, newest first","case-studies":"how films and scenes were lit, framed and shot",interviews:"cinematographers and their crews on their work, in print, video and podcast","gear-optics":"cameras, lenses, lighting and grip made for cinema","film-color":"film stock, the lab, color, and virtual production",societies:"cinematography prizes, the societies and Camerimage",
+  production:"new films, shoots and the people hired to make them","film-crafts":"making of, and every craft behind the picture","film-interviews":"filmmakers on their work","film-festivals":"line-ups, juries, prizes and awards",criticism:"reviews, essays and profiles"};
 function listSource(r){
   var F=feedAll();
   if(r.v==="latest"&&!r.p)return homeAll().filter(onCine);
   if(r.v==="latest"&&r.p)return subList(r.p);
-  if(r.v==="tech")return subList("tech");
   if(r.v==="watch"){var as=ui.waw?awardSlugs():null;return F.filter(function(x){return onCine(x)&&x.n&&x.n.length&&(!as||x.n.some(function(n){return as.indexOf(slug(n))>-1}))})}
   if(r.v==="dop")return everyAll().filter(function(x){return onCine(x)&&(x.n||[]).some(function(n){return slug(n)===r.p})});
   return F;
@@ -372,29 +367,20 @@ function renderList(r){
   var base=dedupeStories(listSource(r),D.dupMap,D.dupGroups),title="",sub="",info="";
   if(r.v==="dop")base=dedupeSameSource(base); // last safety net: one outlet's copies the index has not marked yet
   $("watchPanel").hidden=r.v!=="watch";$("v-list").classList.toggle("dop",r.v==="dop");
-  $("techChips").hidden=r.v!=="tech";
+  $("techChips").hidden=true;
   $("filmChips").hidden=true;
-  var sub_=r.v==="latest"||r.v==="tech";
+  var sub_=r.v==="latest";
   $("latestPills").hidden=!sub_;
-  if(sub_)$("latestPills").innerHTML=pillsHTML(r.v==="latest"?r.p||"":r.v,pillPart(r.v==="latest"?r.p:r.v));
+  if(sub_)$("latestPills").innerHTML=pillsHTML(r.p||"",pillPart(r.p));
   $("listFest").innerHTML="";
-  if(r.v==="latest"&&r.p==="projects"){
+  if(r.v==="latest"&&r.p==="production"){
     // Film projects: a chip per stage; each story carries its stage
-    var sc={};base.forEach(function(x){sc[x._stg]=(sc[x._stg]||0)+1});
+    var sc={};base.forEach(function(x){x._stg=projStage(x)||"";if(x._stg)sc[x._stg]=(sc[x._stg]||0)+1});
     if(ui.stg&&!sc[ui.stg])ui.stg="";
     info='<div class="chips" aria-label="Production stage">'+[["","All",base.length]].concat(STAGES.filter(function(z){return sc[z[0]]}).map(function(z){return[z[0],z[1],sc[z[0]]]})).map(function(z){return'<button type="button" class="chip" data-stg="'+z[0]+'" aria-pressed="'+((ui.stg||"")===z[0])+'">'+esc(z[1])+'<span class="n">'+z[2]+"</span></button>"}).join("")+"</div>";
     if(ui.stg)base=base.filter(function(x){return x._stg===ui.stg});
   }
-  if(r.v==="latest"){title=r.p?{cinematography:"Cinematography",masterclasses:"Masterclasses",bts:"Behind the Scenes","film-interviews":"Film News: Interviews"}[r.p]||pillLabel(r.p):"All stories";sub=r.p?SUB_NOTE[r.p]||"":"cinematography and Film News, newest first"}
-  else if(r.v==="tech"){
-    title="Tech";sub="cameras, lenses, lighting and film stock made for cinema";
-    var tc={};base.forEach(function(x){TECH_TAGS.forEach(function(t){if(techMatch(x,t[0]))tc[t[0]]=(tc[t[0]]||0)+1})});
-    if(ui.tg!=="all"&&!tc[ui.tg])ui.tg="all";
-    // Automatic gear labels are not shown (they were too often wrong): the Tech list is one list
-    ui.tg="all";$("techChips").innerHTML="";
-    var gear=ui.tg==="all"&&!ui.lq?base.filter(function(x){return techMatch(x,"gear")&&safeUrl(x.i)}).slice(0,4):[];
-    gear=[];if(gear.length)info='<h2 class="gearh">New gear</h2><div class="cards">'+gear.map(cardHTML).join("")+"</div>";
-  }
+  if(r.v==="latest"){title=r.p?{cinematography:"Cinematography","film-interviews":"Film News: Interviews"}[r.p]||pillLabel(r.p):"All stories";sub=r.p?SUB_NOTE[r.p]||"":"cinematography and Film News, newest first"}
   else if(r.v==="watch"){
     title="Watchlist";sub="stories that mention a tracked cinematographer";ensureScopeData();renderWatchPanel();
     // "Award season": stories naming a nominee or winner of a camera prize whose festival or awards is under way
@@ -427,9 +413,9 @@ function renderList(r){
   // A file that failed to load gets an error with Retry, never "no stories"
   var failed=!list.length&&loaded&&(LS.flatest==="err"&&!feedAll().length);
   if(failed){$("listBody").innerHTML=loadErrHTML("core");$("listSub").textContent="";return}
-  var deco=r.v==="latest"&&r.p==="projects"?function(x,h){return h.replace(/<h([34])>/,"<h$1>"+stageTag(x)+" ")}:null;
+  var deco=r.v==="latest"&&r.p==="production"?function(x,h){return h.replace(/<h([34])>/,"<h$1>"+stageTag(x)+" ")}:null;
   var shown=groupSeries(list);ui.listN=shown.length;
-  $("listBody").innerHTML=list.length?byDay(shown.slice(0,ui.lim),true,8,fp,deco):'<p class="empty">'+(loaded?(r.v==="dop"?"No stories about this name in the days loaded.":r.v==="tech"?"No technical stories in the days loaded yet: gear outlets are read every few runs.":r.v==="film"?(D.film===null?"Loading news…":"No film news yet."):"No stories of this type in the days loaded."):"Loading stories…")+"</p>"+(list.length?"":fp);
+  $("listBody").innerHTML=list.length?byDay(shown.slice(0,ui.lim),true,8,fp,deco):'<p class="empty">'+(loaded?(r.v==="dop"?"No stories about this name in the days loaded.":r.v==="film"?(D.film===null?"Loading news…":"No film news yet."):"No stories of this type in the days loaded."):"Loading stories…")+"</p>"+(list.length?"":fp);
   var more=$("listMore"),older=olderKeysFor(r);
   if(shown.length>ui.lim){more.hidden=false;more.disabled=false;more.textContent="Show more"}
   else if(older.length){more.hidden=false;more.disabled=olderLoading(r,older[0]);more.textContent=more.disabled?"Loading…":"Load stories from "+dm(new Date(older[0]+"T12:00:00"))}
@@ -465,4 +451,4 @@ function isTech(x){return!!(x.tg&&x.tg.length)}
 function techMatch(x,t){if(!isTech(x))return false;if(t==="all")return true;if(t==="dop")return!!(x.n&&x.n.length)||["Interview","BTS","Masterclass","Podcast","Analysis"].indexOf(x.k)>-1;return x.tg.indexOf(t)>-1}
 function techTagsTxt(x){return(x.tg||[]).map(function(t){return TECH_LABEL[t]}).filter(Boolean).join(" · ")}
 
-export { latestFilm, latestCine, filmKeys, xfmtHTML, isLowQ, genPic, projStage, projectsAll, trending, STAGES, byTime, uniq, everyAll, homeAll, isReview, isBox, isCraft, subList, isNotable, newestNotable, arrive, pic, readHref, titleA, srcA, origHTML, metaHTML, heroHTML, subHTML, leadHTML, rowHTML, cardHTML, latestLi, justIn, byDay, FILM_NOTE, filmPanel, topPicks, TREND_OFF, verdict, gateCtx, filmTopic, filmNews, cineAll, dkey, serOnce, gearCap, trendNote, isShortV, stageTag, listSource, chipsHTML, renderList, olderDayKeys, vnDayOf, loadDay, isTech, techMatch, techTagsTxt, olderKeysFor, olderLoading, loadOlderFor, seriesOf, groupSeries };
+export { inCine, latestFilm, latestCine, filmKeys, xfmtHTML, isLowQ, genPic, projStage, projectsAll, trending, STAGES, byTime, uniq, everyAll, homeAll, isReview, isBox, isCraft, subList, isNotable, newestNotable, arrive, pic, readHref, titleA, srcA, origHTML, metaHTML, heroHTML, subHTML, leadHTML, rowHTML, cardHTML, latestLi, justIn, byDay, FILM_NOTE, filmPanel, topPicks, TREND_OFF, verdict, gateCtx, filmTopic, filmNews, cineAll, dkey, serOnce, gearCap, trendNote, isShortV, stageTag, listSource, chipsHTML, renderList, olderDayKeys, vnDayOf, loadDay, isTech, techMatch, techTagsTxt, olderKeysFor, olderLoading, loadOlderFor, seriesOf, groupSeries };

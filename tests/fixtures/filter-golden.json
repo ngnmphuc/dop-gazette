@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "description": "Golden regression benchmark for Film News Craft Shield and event-level clustering. Positive/negative filter cases plus event pair/cluster cases. V4.5 content-aware derivative, wire and event-location regression cases.",
+  "description": "Golden regression benchmark for Film News Craft Shield and event-level clustering. Positive/negative filter cases plus event pair/cluster cases. V4.5 content-aware derivative, wire and event-location regression cases. Cinematography cases (24 Dec 2026): the gather's gate, then the page's; code is the reason code or the subject(s) allowed.",
   "cases": [
     {
       "id": "filter-1",
@@ -1085,6 +1085,319 @@
         "contentSignals": {
           "leadText": "Cinematographer Mark Lee Ping-bing describes how he shaped the lighting, lensing and camera movement for the film."
         }
+      }
+    },
+    {
+      "id": "cine-1",
+      "kind": "cinematography",
+      "expect": "pass",
+      "code": "workflow_color|case_studies",
+      "input": {
+        "t": "How ‘The Brutalist’ Revived VistaVision for Its Widest Frames",
+        "trust": "film"
+      }
+    },
+    {
+      "id": "cine-2",
+      "kind": "cinematography",
+      "expect": "pass",
+      "code": "workflow_color",
+      "input": {
+        "t": "Inside the ACES Color Pipeline of ‘Dune: Part Three’",
+        "trust": "film"
+      }
+    },
+    {
+      "id": "cine-3",
+      "kind": "cinematography",
+      "expect": "pass",
+      "code": "interviews|workflow_color",
+      "input": {
+        "t": "Colorist Jill Bogdanowicz on the DI for ‘Joker’",
+        "trust": "film"
+      }
+    },
+    {
+      "id": "cine-4",
+      "kind": "cinematography",
+      "expect": "pass",
+      "code": "interviews|case_studies",
+      "input": {
+        "t": "Gaffer Cory Geryak on Lighting ‘The Odyssey’",
+        "trust": "film"
+      }
+    },
+    {
+      "id": "cine-5",
+      "kind": "cinematography",
+      "expect": "pass",
+      "code": "case_studies",
+      "input": {
+        "t": "A Technocrane, a Tunnel and One Unbroken Oner: Shooting the Heist Scene",
+        "trust": "film"
+      }
+    },
+    {
+      "id": "cine-6",
+      "kind": "cinematography",
+      "expect": "pass",
+      "code": "gear_optics",
+      "input": {
+        "t": "Sony VENICE 2 Gains the Rialto 65 Extension System for Large-Format Cinema",
+        "trust": "tech"
+      }
+    },
+    {
+      "id": "cine-7",
+      "kind": "cinematography",
+      "expect": "pass",
+      "code": "societies_festivals",
+      "input": {
+        "t": "IMAGO International Awards for Cinematography Announce Their Nominees",
+        "trust": "craft"
+      }
+    },
+    {
+      "id": "cine-8",
+      "kind": "cinematography",
+      "expect": "pass",
+      "code": "gear_optics",
+      "input": {
+        "t": "Leitz Cine Unveils ELSIE Primes for Full-Frame Cinema Cameras",
+        "trust": "tech"
+      }
+    },
+    {
+      "id": "cine-9",
+      "kind": "cinematography",
+      "expect": "pass",
+      "code": "gear_optics",
+      "input": {
+        "t": "Panavision Expands Its Anamorphic Lens Range with New C-Series Primes",
+        "trust": "tech"
+      }
+    },
+    {
+      "id": "cine-10",
+      "kind": "cinematography",
+      "expect": "pass",
+      "code": "workflow_color",
+      "input": {
+        "t": "Bleach Bypass and Photochemical Finishing on a Modern 35mm Film Shoot",
+        "trust": "film"
+      }
+    },
+    {
+      "id": "cine-11",
+      "kind": "cinematography",
+      "expect": "pass",
+      "code": "case_studies",
+      "input": {
+        "t": "Lighting Diagram Breakdown: The Kitchen Scene in ‘Paper Tiger’",
+        "trust": "film"
+      }
+    },
+    {
+      "id": "cine-12",
+      "kind": "cinematography",
+      "expect": "pass",
+      "code": "interviews",
+      "input": {
+        "t": "Interview: Cinematographer Hoyte van Hoytema on Shooting ‘The Odyssey’",
+        "trust": "film"
+      }
+    },
+    {
+      "id": "cine-13",
+      "kind": "cinematography",
+      "expect": "fail",
+      "code": "reject_still_photo",
+      "input": {
+        "t": "10 Street Photography Tips for Rainy Cities",
+        "trust": "craft"
+      }
+    },
+    {
+      "id": "cine-14",
+      "kind": "cinematography",
+      "expect": "fail",
+      "code": "reject_still_photo",
+      "input": {
+        "t": "Wedding Photography Lighting: The Complete Setup",
+        "trust": "tech"
+      }
+    },
+    {
+      "id": "cine-15",
+      "kind": "cinematography",
+      "expect": "fail",
+      "code": "reject_still_photo",
+      "input": {
+        "t": "The Best Lens for Wildlife Photography in 2027",
+        "trust": "tech"
+      }
+    },
+    {
+      "id": "cine-16",
+      "kind": "cinematography",
+      "expect": "fail",
+      "code": "reject_still_photo",
+      "input": {
+        "t": "Free Lightroom Preset Pack for Moody Portraits",
+        "trust": "craft"
+      }
+    },
+    {
+      "id": "cine-17",
+      "kind": "cinematography",
+      "expect": "fail",
+      "code": "reject_still_photo",
+      "input": {
+        "t": "New AF 85mm f/1.4 Mirrorless Lens Announced for Nikon Z",
+        "trust": "tech"
+      }
+    },
+    {
+      "id": "cine-18",
+      "kind": "cinematography",
+      "expect": "fail",
+      "code": "reject_consumer_gear",
+      "input": {
+        "t": "Best Vlogging Camera for Travel Creators",
+        "trust": "tech"
+      }
+    },
+    {
+      "id": "cine-19",
+      "kind": "cinematography",
+      "expect": "fail",
+      "code": "reject_consumer_gear",
+      "input": {
+        "t": "iPhone Photography: 7 Camera Settings to Change Today",
+        "trust": "tech"
+      }
+    },
+    {
+      "id": "cine-20",
+      "kind": "cinematography",
+      "expect": "fail",
+      "code": "reject_consumer_gear",
+      "input": {
+        "t": "GoPro Hero 14 Review: Lighting Tests and Lenses",
+        "trust": "tech"
+      }
+    },
+    {
+      "id": "cine-21",
+      "kind": "cinematography",
+      "expect": "fail",
+      "code": "reject_consumer_gear",
+      "input": {
+        "t": "Unboxing the New Compact LED Panel",
+        "trust": "craft"
+      }
+    },
+    {
+      "id": "cine-22",
+      "kind": "cinematography",
+      "expect": "fail",
+      "code": "reject_consumer_gear",
+      "input": {
+        "t": "Best Budget Camera Under $1000",
+        "trust": "tech"
+      }
+    },
+    {
+      "id": "cine-23",
+      "kind": "cinematography",
+      "expect": "fail",
+      "code": "reject_forum_noise",
+      "input": {
+        "t": "For Sale: Arriflex 35 BL4 with Zeiss Super Speeds",
+        "trust": "craft",
+        "d": "cinematography.com"
+      }
+    },
+    {
+      "id": "cine-24",
+      "kind": "cinematography",
+      "expect": "fail",
+      "code": "reject_forum_noise",
+      "input": {
+        "t": "Help me choose a lens for my student film",
+        "trust": "craft",
+        "d": "cinematography.com"
+      }
+    },
+    {
+      "id": "cine-25",
+      "kind": "cinematography",
+      "expect": "pass",
+      "code": "case_studies",
+      "input": {
+        "t": "Lighting a church hall for documentary",
+        "trust": "craft",
+        "d": "cinematography.com"
+      }
+    },
+    {
+      "id": "cine-26",
+      "kind": "cinematography",
+      "expect": "fail",
+      "code": "",
+      "input": {
+        "t": "Studio Green Lights New Comedy",
+        "trust": "film"
+      }
+    },
+    {
+      "id": "cine-27",
+      "kind": "cinematography",
+      "expect": "fail",
+      "code": "",
+      "input": {
+        "t": "Actor Takes First Shot at Directing",
+        "trust": "film"
+      }
+    },
+    {
+      "id": "cine-28",
+      "kind": "cinematography",
+      "expect": "fail",
+      "code": "",
+      "input": {
+        "t": "Film Earns A+ Grade from Audiences",
+        "trust": "film"
+      }
+    },
+    {
+      "id": "cine-29",
+      "kind": "cinematography",
+      "expect": "fail",
+      "code": "",
+      "input": {
+        "t": "Report Sheds Light on Streaming Residuals",
+        "trust": "film"
+      }
+    },
+    {
+      "id": "cine-30",
+      "kind": "cinematography",
+      "expect": "fail",
+      "code": "",
+      "input": {
+        "t": "Costume Designer Jacqueline Durran on Dressing ‘Barbie’",
+        "trust": "film"
+      }
+    },
+    {
+      "id": "cine-31",
+      "kind": "cinematography",
+      "expect": "fail",
+      "code": "",
+      "input": {
+        "t": "Film Editor Jennifer Lame on Cutting ‘Oppenheimer’",
+        "trust": "film"
       }
     }
   ]

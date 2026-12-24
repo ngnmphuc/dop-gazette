@@ -5,6 +5,7 @@
    for manual lookup. ?admin=1 toggles unverified pending candidates. */
 import { $, G, dm, esc, getJSON, loadFilmMeta, filmMetadataFor, safeUrl, when } from "./state.js";
 import { dopLinks, filmFacts, genreHTML, posterHTML, TBA } from "./festivals.js";
+import { loadReleases, releaseDays } from "./releases.js";
 import { HOME_VIDEO_CONFIG, TORRENT_LINKS, SUBTITLE_LINKS, fillLink } from "./homevideoconfig.js";
 
 var HV={data:null,err:false,loading:false,wait:[]};
@@ -49,7 +50,7 @@ function isLeak(f,today){
   return false;
 }
 function loadHV(done){
-  loadFilmMeta().then(function(){if(HV.data&&HV.data.films)renderHomeVideo()});
+  loadReleases(function(){if(HV.data&&HV.data.films)renderHomeVideo()});
   if(done)HV.wait.push(done);
   if(HV.data||HV.loading){if(HV.data)flush();return}
   HV.loading=true;HV.err=false;
@@ -79,13 +80,9 @@ function groupTitle(f,d,today){
   var p=d.split("-");
   return(MONTHS[+p[1]-1]||p[1])+" "+p[0];
 }
-var TYPE={SVOD:"Streaming",PVOD:"Digital"};
+// Release, VOD and Blu-ray are dates of the film, in its facts (24 Dec 2026); here only the state of the file
 function pills(f,today,d){
   var out=[];
-  if(f.vod&&f.vod.date){var v=f.vod.date<=today;out.push('<span class="hv-p'+(v?" on":"")+'">VOD · '+(v?"Out "+esc(fmtDate(f.vod.date)):esc(fmtDate(f.vod.date)))+(f.vod.type?" · "+esc(TYPE[f.vod.type]||f.vod.type):"")+(f.vod.on?" · "+esc(f.vod.on):"")+"</span>")}
-  if(f.pvod&&(!f.vod||f.pvod!==f.vod.date)){var pv=f.pvod<=today;out.push('<span class="hv-p'+(pv?" on":"")+'">PVOD · '+(pv?"Out "+esc(fmtDate(f.pvod)):esc(fmtDate(f.pvod)))+"</span>")}
-  if(f.disc&&f.disc.date){var dc=f.disc.date<=today;out.push('<span class="hv-p'+(dc?" on":"")+'">'+esc((f.disc.fmt&&f.disc.fmt.length?f.disc.fmt.join(" / "):"Blu-ray"))+" · "+(dc?"Out "+esc(fmtDate(f.disc.date)):esc(fmtDate(f.disc.date)))+(f.disc.studio?" · "+esc(f.disc.studio):"")+"</span>")}
-  if(!f.vod&&!f.disc&&f.th){var thOut=f.th<=today;out.push('<span class="hv-p">In theaters · '+(thOut?"Out "+esc(fmtDate(f.th)):esc(fmtDate(f.th)))+"</span>")}
   if(f.tor&&f.tor.ok){
     if(isLeak(f,today))out.push('<span class="hv-p on">Leak</span>');
     if(f.tor.best)out.push('<span class="hv-p on">'+esc(f.tor.best)+"</span>");
@@ -97,7 +94,6 @@ function pills(f,today,d){
   if(!isReady(f,d)){
     out.push('<span class="hv-p">Waiting clean release</span>');
   }
-  if(!out.length)out.push('<span class="hv-p">Release date TBA</span>');
   return out.join("");
 }
 function badgeHtml(f){
@@ -117,10 +113,12 @@ function links(L,f){return L.map(function(t){var l=fillLink(t,f);return l?'<a hr
 // them, what belongs to this page
 function card(f,today,d){
   var m=filmMetadataFor({t:f.t,y:f.y,im:f.imdb})||{},sig=f.sig||{},dop=(f.dop||[]).length?f.dop.map(function(p){return typeof p==="string"?p:p.n}):m.dop||[],dir=(f.dir||[]).length?f.dir:m.dir||[];
-  var x=Object.assign({},m,{t:f.t,y:f.y,im:f.imdb||m.im||"",img:f.img||m.img||"",dir:dir,dop:dop,ir:sig.imdbRating||m.ir||0,rt:sig.rt?String(sig.rt).replace(/%?$/,"%"):m.rt||"",gro:m.gro||(+sig.gro>0?"$"+Math.round(sig.gro).toLocaleString("en-US"):""),th:m.th||f.th||"",pvod:m.pvod||f.pvod||(f.vod&&f.vod.type!=="SVOD"?f.vod.date:"")||"",bd:m.bd||(f.disc&&f.disc.date?{d:f.disc.date}:null)});
+  // The three days come from the Releases tab first, then the film data built from it; the torrent list's own last
+  var rd=releaseDays({im:f.imdb||m.im,t:f.t,y:f.y}),vod=rd.vod||[m.pvod,m.svod].filter(Boolean).sort()[0]||[f.pvod,f.vod&&f.vod.date].filter(Boolean).sort()[0]||"",disc=rd.disc||(m.bd&&m.bd.d)||(f.disc&&f.disc.date)||"";
+  var x=Object.assign({},m,{t:f.t,y:f.y,im:f.imdb||m.im||"",img:f.img||m.img||"",dir:dir,dop:dop,ir:sig.imdbRating||m.ir||0,rt:sig.rt?String(sig.rt).replace(/%?$/,"%"):m.rt||"",gro:m.gro||(+sig.gro>0?"$"+Math.round(sig.gro).toLocaleString("en-US"):""),th:rd.thr||m.th||f.th||"",pvod:vod,svod:"",bd:disc?{d:disc}:null});
   return'<li class="film hv-card" data-k="'+esc(f.k)+'">'+posterHTML(x)+'<div class="fb hv-bd"><h4 class="hv-t">'+esc(f.t)+(f.y?' <span class="hv-y">'+esc(String(f.y))+"</span>":"")+(f.ot&&f.ot!==f.t?'<span class="orig hv-ot">'+esc(f.ot)+"</span>":"")+"</h4>"
     +genreHTML(x)+'<div class="cr"><span><em>Director</em>'+(dir.length?esc(dir.join(", ")):TBA)+"</span><span><em>Cinematographer</em>"+(dop.length?dopLinks(dop):TBA)+"</span></div>"+filmFacts(x)
-    +'<div class="hv-ps">'+pills(f,today,d)+"</div>"
+    +(function(p){return p?'<div class="hv-ps">'+p+"</div>":""})(pills(f,today,d))
     +badgeHtml(f)
     +'<p class="hv-l"><span class="hv-lh">Torrent</span>'+links(TORRENT_LINKS,f)+"</p>"
     +'<p class="hv-l"><span class="hv-lh">Subtitles (EN / VI)</span>'+links(SUBTITLE_LINKS,f)+"</p>"

@@ -11,14 +11,19 @@ var CATS=[["interviews","Interviews","Interview"],["podcasts","Podcasts","Podcas
 // Type filters at the top of Latest. Podcasts, video, awards and industry news have no filter: they have their own
 // pages (Podcasts, Reels, Festivals & Awards) or are simply Latest.
 // Home has two parts (24 Dec 2026): Cinematography and Film News, each with its own tabs. The third field says which
-var PILLS=[["cinematography","All stories","cine"],["interviews","Interviews","cine"],["bts","BTS","cine"],["masterclasses","Masterclass","cine"],["analysis","Analysis","cine"],["projects","Film Projects","cine"],["crafts","Crafts","cine"],["cine-awards","Awards","cine"],["tech","Tech","cine"],
-  ["news","All stories","film"],["film-awards","Awards & Festivals","film"],["reviews","Reviews","film"],["trailers","Trailers & Releases","film"],["casting","Casting & Projects","film"],["film-interviews","Interviews","film"],["boxoffice","Box Office","film"]];
+// part it belongs to. Each part has five subjects: js/cinegate.js CINE_PILLARS and js/filmpillars.js PILLARS (24 Dec 2026)
+var PILLS=[["cinematography","All stories","cine"],["case-studies","Case Studies","cine","case_studies"],["interviews","Interviews","cine","interviews"],["gear-optics","Gear & Optics","cine","gear_optics"],["film-color","Film & Color","cine","workflow_color"],["societies","Societies & Honors","cine","societies_festivals"],
+  ["news","All stories","film"],["production","Production","film","production"],["film-crafts","Craft & BTS","film","craft"],["film-interviews","Interviews","film","interviews"],["film-festivals","Festivals","film","festivals"],["criticism","Criticism","film","criticism"]];
+// Tabs of before that day lead to the subject that holds their stories now
+var PILL_WAS={bts:"case-studies",analysis:"case-studies",crafts:"case-studies",masterclass:"interviews",masterclasses:"interviews",tech:"gear-optics","cine-awards":"societies",projects:"production",trailers:"production",casting:"production","film-awards":"film-festivals",reviews:"criticism",boxoffice:"news"};
+function pillNow(c){return Object.prototype.hasOwnProperty.call(PILL_WAS,c)?PILL_WAS[c]:c}
+function pillKey(c){for(var i=0;i<PILLS.length;i++)if(PILLS[i][0]===c)return PILLS[i][3]||"";return""}
 function pillPart(c){for(var i=0;i<PILLS.length;i++)if(PILLS[i][0]===c)return PILLS[i][2];return"cine"}
 function isPill(c){return PILLS.some(function(p){return p[0]===c})}
 function pillLabel(c){for(var i=0;i<PILLS.length;i++)if(PILLS[i][0]===c)return PILLS[i][1];return""}
 // Where a story's type tag leads, and the name shown for it (breadcrumbs)
-function catHref(c){return isPill(c)?"#home-"+c:c==="podcasts"?"#podcasts":c==="video"?"#videos":c==="awards"?"#awards":"#home"}
-function catCrumb(c){return isPill(c)?pillLabel(c):c==="podcasts"?"Podcasts":c==="video"?"Videos":c==="awards"?"Festivals & Awards":"News"}
+function catHref(c){c=c==="projects"||c==="awards"?c:pillNow(c);return c==="projects"?"#home-production":isPill(c)?"#home-"+c:c==="podcasts"?"#podcasts":c==="video"?"#videos":c==="awards"?"#awards":"#home"}
+function catCrumb(c){if(c!=="awards")c=pillNow(c);return isPill(c)?pillLabel(c):c==="podcasts"?"Podcasts":c==="video"?"Videos":c==="awards"?"Festivals & Awards":"News"}
 var TECH_TAGS=[["gear","New gear"],["dop","DoPs on technique"],["cam","Cameras"],["lens","Lenses"],["light","Lighting"],["color","Color & post"],["film","Film & formats"],["grip","Movement & grip"],["vp","Virtual production"]];
 var TECH_LABEL={gear:"New gear",cam:"Cameras",lens:"Lenses",light:"Lighting",color:"Color & post",film:"Film & formats",grip:"Movement & grip",vp:"Virtual production"};
 var KIND_LABEL={Interview:"Interview",Podcast:"Podcast",Video:"Video",BTS:"Behind the scenes",Masterclass:"Masterclass",Analysis:"Analysis",Project:"Film project",Awards:"Awards",News:"News"};
@@ -334,7 +339,7 @@ function loadAll(){
     // Apply the auxiliary data before the first Home render, avoiding a second pass that changes the lead and grid.
     if(a[0].ok&&a[0].v&&a[0].v.tg)D.topics=a[0].v;
     if(a[1].ok&&a[1].v&&a[1].v.ids&&typeof a[1].v.ids==="object"){
-      D.off=new Set(Object.keys(a[1].v.ids));D.offFilm=new Set(Object.keys(a[1].v.film||{}));
+      D.off=new Set(Object.keys(a[1].v.ids));D.offFilm=new Set(Object.keys(a[1].v.film||{}));D.pillars=a[1].v.pillars||{};
       D.dupMap=a[1].v.duplicates||{};D.dup=new Set(Object.keys(D.dupMap));D.dupGroups=a[1].v.duplicateGroups||{};
     }
     clearTimeout(timer);
@@ -410,4 +415,4 @@ function poll(){
 // Owner-only parts live in <template class="admin-tpl"> and enter the page only in admin mode (not a security measure)
 function applyAdmin(){document.documentElement.classList.toggle("admin",G.admin);document.querySelectorAll("template.admin-tpl").forEach(function(t){var n=t.nextElementSibling,on=n&&n.classList.contains("admin-el");if(G.admin&&!on)t.after(t.content.cloneNode(true));else if(!G.admin&&on)n.remove()})}
 
-export { forceRefresh, READ_KEY, readList, isRead, markRead, cleanTitle, fmtTag, utcStamp, loadFilmDay, filmDayLoading, CASTING, OFF_TOPIC, offTopic, SYND, isSynd, ensureFest, loadLive, LS, STALE, LOAD_NAME, loadErrHTML, retryLoad, loadFilm, $, ALL, PAGE, POLL_MS, REPO, CATS, PILLS, pillPart, isPill, pillLabel, catHref, catCrumb, TECH_TAGS, TECH_LABEL, KIND_LABEL, KMAP, LANG, VIA, VIEWS, ADMIN_KEY, HOME_SVG, SEARCH_SVG, PLAY_SVG, D, ui, conn, loaded, seenF, fresh, dayPromises, toastTimer, lastPoll, polling, reduce, G, esc, safeUrl, norm, slug, ts, p2, hm, fWd, fDay, fDayY, fLong, fMon, dm, dmy, sameDay, when, ago, timeShort, dayKey, dayLabel, vnDayLabel, host, ft, byFt, nk, tt, tx, fhay, catLabel, catKind, inCat, kindTxt, catOfItem, plural, feedAll, findFeed, filmAll, applyFilm, wlFind, festFilms, toast, markFresh, getJSON, settle, applyFeed, scopeReq, logReq, ensureScopeData, ensureLogData, loadFest, loadFilmMeta, filmMetadataFor, filmsNamed, homeBlocks, showLoadError, hideLoadError, loadAll, pendingIdx, offerUpdate, applyUpdate, poll, applyAdmin };
+export { pillNow, pillKey, forceRefresh, READ_KEY, readList, isRead, markRead, cleanTitle, fmtTag, utcStamp, loadFilmDay, filmDayLoading, CASTING, OFF_TOPIC, offTopic, SYND, isSynd, ensureFest, loadLive, LS, STALE, LOAD_NAME, loadErrHTML, retryLoad, loadFilm, $, ALL, PAGE, POLL_MS, REPO, CATS, PILLS, pillPart, isPill, pillLabel, catHref, catCrumb, TECH_TAGS, TECH_LABEL, KIND_LABEL, KMAP, LANG, VIA, VIEWS, ADMIN_KEY, HOME_SVG, SEARCH_SVG, PLAY_SVG, D, ui, conn, loaded, seenF, fresh, dayPromises, toastTimer, lastPoll, polling, reduce, G, esc, safeUrl, norm, slug, ts, p2, hm, fWd, fDay, fDayY, fLong, fMon, dm, dmy, sameDay, when, ago, timeShort, dayKey, dayLabel, vnDayLabel, host, ft, byFt, nk, tt, tx, fhay, catLabel, catKind, inCat, kindTxt, catOfItem, plural, feedAll, findFeed, filmAll, applyFilm, wlFind, festFilms, toast, markFresh, getJSON, settle, applyFeed, scopeReq, logReq, ensureScopeData, ensureLogData, loadFest, loadFilmMeta, filmMetadataFor, filmsNamed, homeBlocks, showLoadError, hideLoadError, loadAll, pendingIdx, offerUpdate, applyUpdate, poll, applyAdmin };

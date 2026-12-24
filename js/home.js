@@ -6,9 +6,9 @@ import { $, D, PLAY_SVG, conn, dayKey, dm, esc, feedAll, ft, loaded, norm, plura
 import { pillsHTML } from "./router.js";
 import { dedupeStories } from "./dedupe.js";
 import { awardSlugs } from "./watchlist.js";
-import { byDay, byTime, cardHTML, cineAll, dkey, everyAll, filmNews, filmTopic, gateCtx, groupSeries, heroHTML, homeAll, isLowQ, isShortV, latestCine, latestFilm, latestLi, olderKeysFor, olderLoading, readHref, serOnce, subHTML, subList, trending, trendNote, TREND_OFF, uniq, verdict, pic, titleA, metaHTML, stageTag } from "./feed.js";
-import { cineCats, cineWho, dayOf, festList, fRange, gmt7Date, gmt7Time, identified, posterHTML, trendingFilms, upList, upWhen } from "./festivals.js";
-import { epHTML, isShort, isVid, thumbOf } from "./media.js";
+import { byDay, byTime, cardHTML, cineAll, dkey, everyAll, filmNews, filmTopic, gateCtx, groupSeries, heroHTML, homeAll, inCine, isLowQ, isShortV, latestCine, latestFilm, latestLi, olderKeysFor, olderLoading, readHref, serOnce, subHTML, subList, trending, trendNote, TREND_OFF, uniq, verdict, pic, titleA, metaHTML, stageTag } from "./feed.js";
+import { cineCats, cineWho, dayOf, festList, isCeremony, fRange, gmt7Date, gmt7Time, identified, posterHTML, trendingFilms, upList, upWhen } from "./festivals.js";
+import { epHTML, podKey, isPod, isShort, isVid, thumbOf } from "./media.js";
 import { isDeath } from "./cinegate.js";
 
 function festStrip(){
@@ -27,7 +27,7 @@ function subjects(x){
   if(/\bdune\b/.test(t))K.push("dune: part three");
   return K;
 }
-var TOPIC_W={interviews:6,bts:6,masterclass:4,analysis:4,crafts:3,projects:4,awards:2,news:1,tech:-2};
+var TOPIC_W={interviews:6,bts:6,masterclass:4,analysis:4,crafts:3,awards:2,news:1,tech:-2};
 function pickLead(list,score,max){
   var used=new Set(),out=[],late=[];
   list.map(function(x){return{x:x,s:score(x)}}).sort(function(a,b){return b.s-a.s||ft(b.x)-ft(a.x)}).forEach(function(o){
@@ -57,25 +57,31 @@ function filmLead(){
   return out;
 }
 /* ---------- the strip of posters ---------- */
-// Cinematography: the films with two or more nominations for a cinematography prize now, the most nominated first
-function contenders(){
-  var now=Date.now(),by={};
+// Cinematography: the films of one film year with two or more nominations for a cinematography prize. An awards
+// ceremony of January to June honours the year before (the 2027 Oscars are for the films of 2026); a festival, and a
+// ceremony later in the year, its own year. The strip shows the year now, or the last one until this one has enough.
+function filmYear(e){
+  var d=dayOf(e.start)||dayOf(e.end),y=d?d.getUTCFullYear():+e.year,m=d?d.getUTCMonth():0;
+  return isCeremony(e)&&m<6?y-1:y;
+}
+function contendersOf(year){
+  var by={};
   festList().forEach(function(e){
-    var end=ts(e.end||e.start);
-    if(e.media==="TV"||(end&&end<now-21*864e5))return;
+    if(e.media==="TV"||filmYear(e)!==year)return;
     cineCats(e).forEach(function(c){
       if(/series|television|\btv\b|music video|documentar|broadcast|short/i.test(c.a))return;
       var seen={};
       c.n.forEach(function(x){
         if(!x.t||seen[norm(x.t)])return;seen[norm(x.t)]=1;
-        var f=identified(x,e,cineWho(x)),k=norm(x.t),o=by[k]||(by[k]={t:x.t,img:"",who:"",n:0,sl:0});
-        if(c.stage==="shortlist")o.sl++;else o.n++;
+        var f=identified(x,e,cineWho(x)),k=norm(x.t),o=by[k]||(by[k]={t:x.t,img:"",who:"",at:{},sl:0});
+        if(c.stage==="shortlist")o.sl++;else o.at[e.id]=1; // two categories of one event count once
         if(!o.img)o.img=f.img||"";if(!o.who&&x.who)o.who=cineWho(x);
       });
     });
   });
-  return Object.keys(by).map(function(k){return by[k]}).filter(function(f){return safeUrl(f.img)&&f.n>1}).sort(function(a,b){return(b.n*2+b.sl)-(a.n*2+a.sl)||a.t.localeCompare(b.t)}).slice(0,16);
+  return Object.keys(by).map(function(k){var o=by[k];o.n=Object.keys(o.at).length;return o}).filter(function(f){return safeUrl(f.img)&&f.n>1}).sort(function(a,b){return(b.n*2+b.sl)-(a.n*2+a.sl)||a.t.localeCompare(b.t)}).slice(0,16);
 }
+function contenders(){var y=new Date().getFullYear(),L=contendersOf(y);if(L.length<3){y--;L=contendersOf(y)}L.year=y;return L}
 function whoLinks(s){return s.split(/\s*(?:,|&|\band\b)\s*/).filter(Boolean).slice(0,2).map(function(n){return'<a href="#dop-'+esc(slug(n))+'">'+esc(n)+"</a>"}).join(", ")}
 function strip(film){
   var box=$("hStrip"),L=[],head="";
@@ -84,8 +90,8 @@ function strip(film){
       head='<span>Trending films</span><a href="#films">All films ›</a>';
       L=trendingFilms().filter(function(f){return safeUrl(f.img)}).slice(0,7).map(function(f,i){return'<li><a href="#films" tabindex="-1" aria-hidden="true">'+posterHTML(f)+'</a><span class="ps-n">'+(i+1)+'</span><b><a href="#films">'+esc(f.t)+"</a></b>"+((f.dir||[]).length?"<span>"+esc(f.dir[0])+"</span>":"")+"</li>"});
     }else{
-      head='<span>Most nominated for cinematography</span><a href="#festivals">All prizes ›</a>';
-      L=contenders().map(function(f){return"<li>"+posterHTML(f)+"<b>"+esc(f.t)+"</b>"+(f.who?"<span>"+whoLinks(f.who)+"</span>":"")+"<i>"+esc(plural(f.n,"nomination","nominations"))+"</i></li>"});
+      var C=contenders();head='<span>Most nominated for cinematography <i class="hyr">'+C.year+'</i></span><a href="#festivals">All prizes ›</a>';
+      L=C.map(function(f){return"<li>"+posterHTML(f)+"<b>"+esc(f.t)+"</b>"+(f.who?"<span>"+whoLinks(f.who)+"</span>":"")+"<i>"+esc(plural(f.n,"nomination","nominations"))+"</i></li>"});
     }
   }
   box.hidden=L.length<3;
@@ -96,7 +102,7 @@ function strip(film){
 // The first story large, the others beside it: pictures first, one video of a series at most
 function block(tab,title,used,n){
   var one=serOnce(),now=Date.now();
-  var L=subList(tab).filter(function(x){return!used.has(x.id)&&!isDeath(x)&&!isLowQ(x)&&now-ft(x)<21*864e5&&one(x)});
+  var L=subList(tab).filter(function(x){return!used.has(x.id)&&!isPod(x)&&!isDeath(x)&&!isLowQ(x)&&now-ft(x)<21*864e5&&one(x)});
   L=L.slice(0,14).sort(function(a,b){return(safeUrl(b.i)?1:0)-(safeUrl(a.i)?1:0)||(verdictHot(b)-verdictHot(a))||ft(b)-ft(a)}).slice(0,n);
   if(L.length<2)return"";
   L.sort(function(a,b){return(safeUrl(b.i)?1:0)-(safeUrl(a.i)?1:0)||ft(b)-ft(a)}).forEach(function(x){used.add(x.id)});
@@ -114,9 +120,9 @@ function spotPick(used){
 function watchPick(used,film){
   var v=[],a=[],one=serOnce();
   dedupeStories(everyAll(),D.dupMap,D.dupGroups).forEach(function(x){
-    if(used.has(x.id)||isDeath(x)||(film?!x.fz:x.fz||!verdict(x).keep))return;
-    if(v.length<3&&isVid(x)&&!isShort(x)){if(one(x))v.push(x)}
-    else if(a.length<3&&(x.m==="a"||x.k==="Podcast"))a.push(x);
+    if(used.has(x.id)||isDeath(x)||(film?!x.fz||inCine(x):x.m==="a"&&!x.fz?!verdict(x).keep:!inCine(x)))return;
+    if(isPod(x)){if(a.length<3&&!a.some(function(y){return y.s===x.s&&podKey(y)===podKey(x)}))a.push(x)}
+    else if(v.length<3&&isVid(x)&&!isShort(x)&&one(x))v.push(x);
   });
   return{v:v,a:a};
 }
@@ -147,8 +153,8 @@ function renderHome(){
   strip(film);
   // Two topics only (24 Dec 2026: the page was too full); every other one is a tab away, and in Latest
   $("hTopics").innerHTML=film
-    ?block("film-awards","Awards & festivals",used,3)+block("reviews","Reviews",used,3)
-    :block("interviews","Interviews",used,3)+block("bts","Behind the scenes",used,3);
+    ?block("film-festivals","Festivals",used,3)+block("criticism","Reviews & criticism",used,3)
+    :block("interviews","Interviews",used,3)+block("case-studies","Case studies",used,3);
   // DoP spotlight: the cinematographer in the most stories this week
   var S=film?null:spotPick(used);
   if(S){S.rest.forEach(function(x){used.add(x.id)});var k=slug(S.name);

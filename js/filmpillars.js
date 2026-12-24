@@ -1,17 +1,17 @@
 // filmpillars.js: the five subjects of Film News (24 Dec 2026). A story has exactly one, or none and then it is not
 // Film News: production, craft, interviews, festivals, criticism. One set of rules for the pages (tabs, Home blocks)
 // and for the gather (scripts/lib/classify.mjs filmGate). Pure functions, no DOM, no imports.
-export var PILLARS = ["production", "craft", "interviews", "festivals", "criticism"];
-export var PILLAR_LABEL = { production: "Production", craft: "Craft & BTS", interviews: "Interviews", festivals: "Festivals", criticism: "Criticism" };
+var PILLARS = ["production", "craft", "interviews", "festivals", "criticism"];
+var PILLAR_LABEL = { production: "Production", craft: "Craft & BTS", interviews: "Interviews", festivals: "Festivals", criticism: "Criticism" };
 
 // Section of the publisher's own site → subject (config/filter-v4.json filmNews.positiveUrlPath lists the same words)
-export var PATH_PILLAR = {
+var PATH_PILLAR = {
   "behind-the-screen": "craft", "production-value": "craft", "making-of": "craft", craft: "craft", crafts: "craft", artisans: "craft", "below-the-line": "craft", editing: "craft", "production-design": "craft",
   "behind-the-lens": "interviews", "filmmaker-toolkit": "interviews", interviews: "interviews", interview: "interviews", "q-and-a": "interviews",
   criticism: "criticism", reviews: "criticism", "movie-reviews": "criticism", "film-reviews": "criticism", essays: "criticism", journal: "criticism", "great-movies": "criticism",
   festivals: "festivals", "festivals-and-awards": "festivals"
 };
-export function pathPillar(url) {
+function pathPillar(url) {
   var p = "";
   try { var u = new URL(url); if (/(^|\.)news\.google\.com$/.test(u.hostname)) return ""; p = u.pathname.toLowerCase(); } catch (e) { return ""; }
   var s = p.split("/").filter(Boolean).slice(0, -1);
@@ -49,7 +49,7 @@ var ESSAY = /\b(?:essays?|video essays?|analysis|appreciation|retrospectives?|re
  * x: { title (English when there is one), original, url, hint (subject a source is known for) }
  * Returns { pillar, by: "headline" | "path" | "source" | "" }
  */
-export function pillarOf(x) {
+function pillarOf(x) {
   var t = [x.title, x.original && x.original !== x.title ? x.original : ""].filter(Boolean).join(" | "), path = pathPillar(x.url || "");
   if (!t) return { pillar: "", by: "" };
   var r = function (p, by) { return { pillar: p, by: by || "headline" }; };
@@ -75,3 +75,4 @@ export function pillarOf(x) {
   if (x.hint && PILLARS.indexOf(x.hint) > -1) return r(x.hint, "source");
   return { pillar: "", by: "" };
 }
+export { PILLARS, PILLAR_LABEL, PATH_PILLAR, pathPillar, pillarOf };

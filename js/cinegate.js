@@ -3,7 +3,7 @@
    A story is kept for what its headline (or summary) is about: people who shoot films, how a film was shot, the craft,
    or a tool made for cinema. Phones, apps, firmware, streaming and broadcast kit, shops and namesakes are left out. */
 const T = (x) => String(x.te || x.t || "");
-const both = (x) => T(x) + " " + (x.te ? String(x.t || "") : "");
+const both = (x) => (T(x) + " " + (x.te ? String(x.t || "") : "")).replace(/the american society of cinematographers \| /gi, "");
 const body = (x) => String(x.xe || x.x || "").slice(0, 500);
 
 /* ---- deaths ---- */
@@ -46,18 +46,27 @@ function oneDeathEach(list, perDay = 0) {
 /* ---- cinematography ---- */
 // Programmes and magazines where every item is about shooting films, whatever its title says
 const PURE = /team deakins|frame (?:&|and) reference|wandering dp|american cinematographer|clubhouse conversations|\bthe asc\b|filmmakers academy|shotdeck|go creative show|cinematography podcast|cinepod/i;
-const WHO = /cinematograph(?:er|y|ic)|cameraman|camerawoman|攝影師|撮影監督|摄影指导|攝影指導|촬영감독|director of photography|directors of photography|\bD\.?o\.?P\.?s?\b(?! world)|\bDPs?\b(?! world)|\b(?:ASC|BSC|AFC|CSC|AEC|FSF|ISC|ACS|SOC|AIC|BVK|PSC|HFC|ACO)\b|camera operator|\bfocus puller\b|steadicam|\bgaffer\b|\bgrips?\b|colou?rist|lensed by|lensing\b|\bphotography\b.*\b(?:oscar|film|feature)|best photography|oscar.*\bphotography/iu;
-const CRAFT = /\blighting\b|\blit\b|\blight(?:s)? (?:quality|a|an|the|emotion|scene)|\bcomposition\b|\bframing\b|\bcamera (?:movement|move|angle|work|language)|\bcolou?r (?:grad|palette|science|theory)|\bfilm looks?\b|\bskin tones?\b|\blooks?\b.*\b(?:film|scene)|\bshot (?:on|in|with|for)\b|\bshoot(?:ing)?\b.*\b(?:film|scene|imax|65mm|35mm|16mm|day for night)\b|\b(?:65|70|35|16|8)\s?mm\b|\bimax\b|vistavision|anamorphic|aspect ratio|\bfilm stock\b|\bcelluloid\b|kodak|\bLED (?:volume|stage|wall)|virtual production|\bvisual (?:language|style|storytelling)\b|\bscene breakdown\b|\bone[- ]shot\b|\blong take\b|\boner\b|behind the (?:scenes|shot|camera)|how (?:they|he|she|it was|the film was) (?:shot|filmed)|\bfilming the\b|\bopening shot\b|\bblocking\b|\bexposure\b|\bvisual effects? of light\b|\bbokeh\b|\bcinema lens(?:es)? to\b|\bditched\b.*\blens/i;
+const WHO = /cinematograph(?:er|y|ic)|攝影大師|chef(?:fe)?[- ]op[ée]rat(?:eur|rice)|direct(?:eur|rice) de la photo|directora? de fotograf|diretora? de fotograf|dirett(?:ore|rice) della fotografia|kamera(?:mann|frau)|cameraman|camerawoman|攝影師|撮影監督|摄影指导|攝影指導|촬영감독|director of photography|directors of photography|\bD\.?o\.?P\.?s?\b(?! world)|\bDPs?\b(?! world)|\b(?:ASC|BSC|AFC|CSC|AEC|FSF|ISC|ACS|SOC|AIC|BVK|PSC|HFC|ACO)\b|camera operator|\bfocus puller\b|steadicam|\bgaffer\b|\bgrips?\b|colou?rist|technocrane|\bbest boy\b|\b(?:1st|first) AC\b|lensed by|lensing\b|\bphotography\b.*\b(?:oscar|film|feature)|best photography|oscar.*\bphotography/iu;
+const CRAFT = /\bday[- ]for[- ](?:night|dusk|dawn)\b|\blighting\b|\blit\b|\blight(?:s)? (?:quality|a|an|the|emotion|scene)|\bcomposition\b|\bframing\b|\bcamera (?:movement|move|angle|work|language)|\bcolou?r (?:grad|palette|science|theory)|\bfilm looks?\b|\bskin tones?\b|\blooks?\b.*\b(?:film|scene)|\bshot (?:on|in|with|for)\b|\bshoot(?:ing)?\b.*\b(?:film|scene|imax|65mm|35mm|16mm|day for night)\b|\b(?:65|70|35|16|8)\s?mm\b|\bimax\b|vistavision|anamorphic|aspect ratio|\bfilm stock\b|\blarge[- ]format\b|\bsuper ?(?:16|35)\b|\bdiopter|\bACES\b|\bLUTs?\b|digital intermediate|\bfalse colou?r|photochemical|bleach bypass|\bcolou?r (?:management|pipeline|correction)\b|\bcelluloid\b|kodak|\bLED (?:volume|stage|wall)|virtual production|\bvisual (?:language|style|storytelling)\b|\bscene breakdown\b|\bone[- ]shot\b|\blong take\b|\boner\b|behind the (?:scenes|shot|camera)|how (?:they|he|she|it was|the film was) (?:shot|filmed)|\bfilming the\b|\bopening shot\b|\bblocking\b|\bexposure\b|\bvisual effects? of light\b|\bbokeh\b|\bcinema lens(?:es)? to\b|\bditched\b.*\blens/i;
 const FILMCTX = /\bfilms?\b|\bmovies?\b|\bcinema\b|\bdirector\b|\boscar|\bfilmmak|\bscenes?\b|\bshot\b|\bset\b|\bcamera\b|\blens|\bseries\b|festival|cannes|sundance|berlinale|venice|\bvisual\b|\bphotography\b/i;
 // Channels and sites that only speak of the craft
 const HOUSE = /team deakins|frame (?:&|and) reference|wandering dp|american cinematographer|\bthe asc\b|clubhouse conversations|british cinematographer|cooke optics|go creative show|cinematography podcast|the making of\b|\barrichannel\b|panavision|cinema(?:tographer|tography) (?:style|world)|definition magazine|afcinema|imago|filmmakers academy|shotdeck|studiobinder|kodak|y\.m\.cinema/i;
 // Kit, and what makes a piece of kit a cinema tool
 const KIT = /\b(?:cameras?|lens(?:es)?|primes?|zooms?|gimbal|tripod|monitor|recorder|switcher|decaster|batter(?:y|ies)|v-mount|card reader|cfexpress|ssd|spotlight|fresnel|led|panel|tube light|pocket light|selfie|light(?:s)?|microphone|mic|wireless|dolly|slider|crane|drone|osmo|follow focus|matte box|filter|adapter|clamp|plugin|plug-?ins?|software|app|firmware|update[sd]?|version \d|sup \d|kit|rig|stream deck|codec|raw)\b/i;
 const NEWKIT = /\b(?:announc\w*|launch\w*|introduc\w*|unveil\w*|releas\w*|brings?|adds?|arrives?|updates?|now (?:here|available|ready)|available|in stock|pre-?orders?|ships?|ready to ship|pric(?:e|ing)|review(?:ed)?|hands[- ]on|first look|specs?|deal|save|discount|sale|rumou?rs?|leak\w*|prototype|vs\.?|better than|best cameras?|cameras? of the year|worst|buy(?:ing|er)?|invest|update)\b/i;
-const CINEKIT = /\b(?:arri|alexa|arricam|venice(?: 2)?|burano|panavision|panaflex|millennium dxl|red (?:v-raptor|komodo|ranger)|v-raptor|ursa (?:cine|mini)|cinema cameras?|digital cinema camera|film camera|imax (?:film )?camera|cine (?:lens(?:es)?|primes?|zooms?|anamorphic)|cinema (?:lens(?:es)?|primes?|zooms?)|anamorphic (?:lens(?:es)?|primes?|zooms?)|cooke|zeiss (?:supreme|cp\.?3|nano)|signature (?:prime|zoom)|leitz|angenieux|angénieux|petzval|film stock|vision3|eterna 55|kodak|aaton|leica (?:hugo|summilux-c)|skypanel|trueblue)\b/i;
-const SMALL = /\bfirmware\b|\bapps?\b|\bios\b|\bandroid\b|\bipad\b|\biphone\b|\bsmartphone|\bphone\b|\bvivo\b|\bhonor\b|\boppo\b|\bxiaomi\b|\bgalaxy\b|\bmah\b|\bselfie\b|\bstream(?:ing)? (?:deck|kit)|\bswitch(?:er|ing)\b|\busb-?c\b|\biso recording\b|decaster|\bbatter(?:y|ies)\b|\bcard reader\b|\bcfexpress\b|\bssd\b|\bdeals?\b|\bsave (?:big|\$|up)|\bdiscount|\btoday only\b|\bin stock\b|\bpre-?orders?\b|\bsup \d|\bversion \d|\bv?\d+\.\d+(?:\.\d+)? (?:update|released|sup)|\bcamera \d+\.\d|\bplug-?ins?\b|\badobe\b|\bcamera raw\b|\bresolve\b|\bafter effects\b|\bvideo assist\b|\bfx5\b|\bshx1\b|\bpremiere pro\b|\bfinal cut\b|\bdavinci\b|\bcreator studio\b|\bcreative cloud\b|\bai agent\b|\bphotographers?\b(?!.*\b(?:film|motion|set)\b)|\binstax\b|\bhasselblad\b|\blandscape\b|\bvlog|\bcontent creat|\bosmo\b|\baction cam|\bdrone\b|\binsta360\b|\blivestream|\blive (?:production|event|stream)|\bbroadcast|\bled (?:wall|screen|display|panel)s? (?:manufactur|unveil)|\broe visual\b|\brøde\b|\brode\b|\bdjs?\b|\bchurch|\bcorporate\b|\bspatial audio\b|\bambisonic|\bmicrophone|\bmic\b|\bnanlite\b|\bnanlux\b|\bvela\b|\bclamp\b|\btripod|\bgimbal|\blumix\b|\bmirrorless\b|\bxf lens\b|\bfe \d|\bz9|\beos r\d|\bnews roundup\b|\bweek in review\b|\bin review:|\bcrossword\b/i;
-const NOISE = /\bbirthday\b|\bshooting stars\b|\bfilm school announces\b|\binvestigation system\b|\bjobs? roundup\b|\bopenings worldwide\b|\bcall for entries\b|\bapply\b.*\b(?:deadline|cost)\b|\bshop\b|\bhoodie|\bt-?shirt|\bmerch\b|\blighting contest\b|\bchristmas lights?\b|\bhome lighting\b|\bdp world\b|\beuropean ?tour\b|\bgolf\b|\bivf\b|\bembryo|\bwedding anniversary\b|\bengagement\b|\bmarriage\b|\bhusband\b|\bwife\b|\bcinema attendance\b|\battendance climbs\b|\bposter auction\b|\bpropstore\b|\bmechanical engineering\b|\bafc-related\b|\bcampus\b|\btraining the next\b|\bfirst virtual production (?:stage|soundstage)|\bopens (?:first )?virtual production\b|\blaunches virtual production\b|\bmotion-picture technology\b|\bbritannica\b|\bhistory of film\b|\bcrash injures\b|\bking tides\b|\bbeauty pageant\b|\breal estate\b|\bgame\b(?=.*shop)|\binnovator of the year\b|\bproducer,? .*award|\bbfi imax number\b|\bopening weekend\b|\bbox office\b|\bflops?\b|\bdonat|\bcity council\b|\barrested\b|\blawsuit\b|\bnet worth\b/i;
-const RADIO = /ben davis (?:&|and) kelly|roll the credits radio|\bnews today\b|venice beach news|\bivf\b|dp world|tour\b.*\bcom$/i;
+const CINEKIT = /\b(?:arri|alexa|arricam|venice(?: 2)?|burano|panavision|panaflex|millennium dxl|red (?:v-raptor|komodo|ranger)|v-raptor|ursa (?:cine|mini)|cinema cameras?|digital cinema camera|film camera|imax (?:film )?camera|cine (?:lens(?:es)?|primes?|zooms?|anamorphic)|cinema (?:lens(?:es)?|primes?|zooms?)|anamorphic (?:lens(?:es)?|primes?|zooms?)|cooke|zeiss (?:supreme|cp\.?3|nano)|signature (?:prime|zoom)|leitz|angenieux|angénieux|petzval|film stock|vision3|eterna 55|kodak|aaton|leica (?:hugo|summilux-c)|skypanel|trueblue|nanlux|creamsource|astera|aputure (?:storm|nova|electro|vega|ls)|pl[- ]mount|sekonic|light meter|kinefinity|pyxis|shx1|rialto|teradek|fiz|follow focus|smallhd)\b/i;
+// Channels of people who teach or talk about the craft: "Dolly Zoom" and "Where the Camera Sits" are lessons, not kit
+const TEACH = /in depth cine|wandering dp|team deakins|frame (?:&|and) reference|gaffer (?:&|and) gear|meet the gaffer|crafttruck|cullen kelly|mixing light|lowepost|colou?r training|filmmakers academy|american cinematographer|the asc\b|shotdeck|panavision|offset podcast/i;
+const COLORIST = /cullen kelly|mixing light|lowepost|colou?r training|offset podcast|colorist society/i;
+// Camerimage, the societies' own prizes and the color awards are cinematography awards whatever the headline names
+const OWN_AWARD = /camerimage|golden frog|filmlight|colou?r awards?|hpa awards?|\b(?:ASC|BSC|CSC|AFC|ACS|SOC|IMAGO)\b/i;
+// "Matt Perren / Craving My British Cowboy": the case studies of British Cinematographer
+const CASE = (x, t) => /british cinematographer|cinematography world/i.test(String(x.s || "")) && /^\p{Lu}[\p{L}.'’-]+ [^/•|]{2,40}\s[/•]\s\S/u.test(t);
+// Words that belong to shooting films wherever they stand
+const SURE = /vistavision|\bACES (?:colou?r|workflow|pipeline|\d)|technocrane|bleach bypass|photochemical|digital intermediate|\b(?:35|65|70) ?mm film\b|\bfilm stocks?\b|colou?r grad(?:e|ing)\b/i;
+const SMALL = /\bfirmware\b|\bapps?\b|\bios\b|\bandroid\b|\bipad\b|\biphone\b|\bsmartphone|\bphone\b|\bvivo\b|\bhonor\b|\boppo\b|\bxiaomi\b|\bgalaxy\b|\bmah\b|\bselfie\b|\bstream(?:ing)? (?:deck|kit)|\bswitch(?:er|ing)\b|\busb-?c\b|\biso recording\b|decaster|\bbatter(?:y|ies)\b|\bcard reader\b|\bcfexpress\b|\bssd\b|\bdeals?\b|\bsave (?:big|\$|up)|\bdiscount|\btoday only\b|\bin stock\b|\bpre-?orders?\b|\bsup \d|\bversion \d|\bv?\d+\.\d+(?:\.\d+)? (?:update|released|sup)|\bcamera \d+\.\d|\bplug-?ins?\b|\badobe\b|\bcamera raw\b|\bresolve\b|\bafter effects\b|\bvideo assist\b|\bfx5\b|\bpremiere pro\b|\bfinal cut\b|\bdavinci\b|\bcreator studio\b|\bcreative cloud\b|\bai agent\b|\bphotographers?\b(?!.*\b(?:film|motion|set)\b)|\binstax\b|\bhasselblad\b|\blandscape\b|\bvlog|\bcontent creat|\bosmo\b|\baction cam|\bdrone\b|\binsta360\b|\blivestream|\blive (?:production|event|stream)|\bbroadcast|\bled (?:wall|screen|display|panel)s? (?:manufactur|unveil)|\broe visual\b|\brøde\b|\brode\b|\bdjs?\b|\bchurch|\bcorporate\b|\bspatial audio\b|\bambisonic|\bmicrophone|\bmic\b|\bnanlite\b|\bvela\b|\bclamp\b|\btripod|\bgimbal|\blumix\b|\bmirrorless\b|\bxf lens\b|\bfe \d|\bz9|\beos r\d|\bnews roundup\b|\bweek in review\b|\bin review:|\bcrossword\b/i;
+const NOISE = /\bbreakfast at\b|\bwalk-in\b|\binvites you\b|\bannual membership\b|\bbirthday\b|\bshooting stars\b|\bfilm school announces\b|\binvestigation system\b|\bjobs? roundup\b|\bopenings worldwide\b|\bcall for entries\b|\bapply\b.*\b(?:deadline|cost)\b|\bshop\b|\bhoodie|\bt-?shirt|\bmerch\b|\blighting contest\b|\bchristmas lights?\b|\bhome lighting\b|\bdp world\b|\beuropean ?tour\b|\bgolf\b|\bivf\b|\bembryo|\bwedding anniversary\b|\bengagement\b|\bmarriage\b|\bhusband\b|\bwife\b|\bcinema attendance\b|\battendance climbs\b|\bposter auction\b|\bpropstore\b|\bmechanical engineering\b|\bafc-related\b|\bcampus\b|\btraining the next\b|\bfirst virtual production (?:stage|soundstage)|\bopens (?:first )?virtual production\b|\blaunches virtual production\b|\bmotion-picture technology\b|\bbritannica\b|\bhistory of film\b|\bcrash injures\b|\bking tides\b|\bbeauty pageant\b|\breal estate\b|\bgame\b(?=.*shop)|\binnovator of the year\b|\bproducer,? .*award|\bbfi imax number\b|\bopening weekend\b|\bbox office\b|\bflops?\b|\bdonat|\bcity council\b|\barrested\b|\blawsuit\b|\bnet worth\b/i;
+const RADIO = /\bkiis\b|\bradio host\b|ben davis (?:&|and) kelly|roll the credits radio|\bnews today\b|venice beach news|\bivf\b|dp world|tour\b.*\bcom$/i;
 
 const INTERVIEW = /\binterview|\bspeaks? (?:on|about|to)\b|\btalks? (?:about|to|through|us)\b|\bconversation|\bq ?& ?a\b|\bon (?:shooting|making|creating|filming|working|bringing|lighting|capturing|experimenting|crafting|visual|finding|lensing|how)\b|\bdiscuss(?:es|ing)?\b|\breveals?\b|\bexplains?\b|\btells?\b|\bshares?\b|\bbreaks? down\b|\bwishes\b/i;
 const BTS = /behind[- ]the[- ](?:scenes|shot|camera|lens)|\bbts\b|\bmaking of\b|\bthe making\b|\bhow (?:they|he|she|dp|dop|director|cinematographer|the)\b.*\b(?:shot|filmed|brought|built|lit|made|kept|used|shoots?)\b|\bhow [‘'“"].*\b(?:shot|filmed|made|look)\b|\bfilming the\b|\bon set\b|\bopening (?:shot|scene|battle)\b|\brecreating\b|\bbraved\b|\bto life\b|\bshot (?:on|for|largely|in)\b|\bshoots [‘'“"]/i;
@@ -72,24 +81,28 @@ const LIGHTCRAFT = /\bhow (?:to|i) (?:light|shoot|frame|expose|film)\b|\bnight e
    → { keep, topic, why, hot } topic: interviews | bts | masterclass | analysis | projects | crafts | tech | awards | news */
 function cineVerdict(x, ctx = {}) {
   const t = both(x), all = t + " " + body(x), src = String(x.s || "") + " " + String(x.d || "");
-  const no = (why) => ({ keep: false, topic: "", why, hot: false });
-  const house = HOUSE.test(src), pure = PURE.test(src), ft = fold(t);
+  const no = (why) => ({ keep: false, topic: "", pillar: "", why, code: NO_CODE[why] || "outside_cinematography", hot: false });
+  const yes = (v) => { v.pillar = cinePillar(x, v, ctx); return v; };
+  const house = HOUSE.test(src), pure = PURE.test(src) || (x.m === "a" || x.m === "v") && /cinematograph(?:y|ers?|innen)\b/i.test(String(x.s || "")), ft = fold(t);
   // ctx.dop: every followed name; ctx.sure: those not shared with anyone else in the news
   const named = !!(ctx.dop && ctx.dop.test(ft)), sure = !!(ctx.sure && ctx.sure.test(ft));
   const who = WHO.test(t), craft = CRAFT.test(t);
   const film = !!(ctx.film && ctx.film.test(ft));
-  if (RADIO.test(src)) return no("a namesake or a general radio programme");
+  if (RADIO.test(src) || /\bkiis (?:fm|1065)\b|\bbreakfast radio\b/i.test(t)) return no("a namesake or a general radio programme");
   if (/britannica|net ?worth|camerimage shop|sklep camerimage|k-pop/i.test(src)) return no("not about cinematography");
   if (NOISE.test(t) && !(who && /interview|oscar/i.test(t))) return no("not about cinematography");
-  if (isDeath(x)) return who || named || house ? { keep: true, topic: "news", why: "obituary", hot: false } : no("an obituary of someone else");
+  if (isDeath(x)) return who || named || house ? yes({ keep: true, topic: "news", why: "obituary", hot: false, obit: true }) : no("an obituary of someone else");
   // product news: only tools made for cinema, and only the tool itself (no firmware, apps, phones, deals, broadcast)
-  const cinekit = CINEKIT.test(t), product = KIT.test(t) && (NEWKIT.test(t) || !who && !craft && !film);
+  const cinekit = CINEKIT.test(t), teach = TEACH.test(src), product = KIT.test(t) && (NEWKIT.test(t) && !(teach && /\b(?:why|how|where|rule|look)\b/i.test(t)) || !who && !craft && !film && !teach);
   const people = named || /\b(?:cinematographer|director of photography|dop|dp)\b/i.test(t);
-  if (SMALL.test(t) && !people && !LIGHTCRAFT.test(t)) return no("consumer, software or broadcast kit");
-  if (product && x.k !== "Interview" && !people && !film && !(craft && house) && !LIGHTCRAFT.test(t)) return cinekit && !/\brumou?rs?\b|\bvs\.?\b|better than|over the\b|\bbest\b.*\bcameras\b|\bworst\b/i.test(t) ? { keep: true, topic: "tech", why: "a cinema tool", hot: false } : no("kit that is not a cinema tool");
-  const award = AWARD.test(t);
+  const cinecam = /\bcinema cameras?\b|\brialto\b|\bv-?raptor\b/i.test(t) && !/\bfirmware\b|\bapps?\b|\bios\b|\bversion \d|\bhousing\b|\bpre-?order|\bdeals?\b|\bsave\b/i.test(t);
+  const lesson = COLORIST.test(src) && /\b(?:how|why|start here|balance|look|colou?r|grad\w*)\b/i.test(t) && !/\b(?:update|released|version)\b/i.test(t);
+  if (SMALL.test(t) && !people && !LIGHTCRAFT.test(t) && !lesson && !cinecam) return no("consumer, software or broadcast kit");
+  if (product && x.k !== "Interview" && !people && !film && !(craft && house) && !LIGHTCRAFT.test(t)) return cinekit && !/\brumou?rs?\b|\bvs\.?\b|better than|over the\b|\bbest\b.*\bcameras\b|\bworst\b/i.test(t) ? yes({ keep: true, topic: "tech", why: "a cinema tool", hot: false }) : no("kit that is not a cinema tool");
+  const award = AWARD.test(t), own = OWN_AWARD.test(t) && (/\b(?:awards?|awarded|nomin\w*|nominees?|winners?|wins?|honou?r\w*|prize|jur(?:y|ies)|competition|line-?up)\b/i.test(t) || who || named);
+  if (own && award && !/\b(?:shop|market|badge|actors?|actress|editor|soundscoring|vip)\b/i.test(t)) return yes({ keep: true, topic: "awards", why: "", hot: named || film, people: who || named });
   if (award && !who && !named && !/cinematograph|photograph|camera/i.test(all.slice(0, t.length + 160))) return no("awards news without cinematography");
-  const context = who || pure && !KIT.test(t) || named || (craft && (FILMCTX.test(all) || film || house)) || (film && /\b(?:shot|filmed|filming|camera|imax|look|visual|editor|editing|production design|stunt|vfx)\b/i.test(t)) || (house && (FILMCTX.test(all) || x.m === "v" || x.m === "a"));
+  const context = who || cinekit || SURE.test(t) || teach || CASE(x, t) || /\bhow (?:to|i) (?:light|shoot|frame|expose|film)\b|\bnight exteriors?\b/i.test(t) || pure && !KIT.test(t) || named || (craft && (FILMCTX.test(all) || film || house || /cinematography\.com/i.test(src))) || (film && /\b(?:shot|filmed|filming|camera|imax|look|visual|editor|editing|production design|stunt|vfx)\b/i.test(t)) || (house && (FILMCTX.test(all) || x.m === "v" || x.m === "a"));
   if (!context) return no("nothing about how a film is shot");
   // a name shared with someone else: the summary has to speak of film
   if (!who && named && !sure && !pure && !craft && !film && !FILMCTX.test(all)) return no("a namesake");
@@ -106,7 +119,29 @@ function cineVerdict(x, ctx = {}) {
   else if (cinekit && !people && !film || /rolling shutter|dynamic range|latitude\b/i.test(t)) topic = "tech";
   else if (craft || LIGHTCRAFT.test(t) || house) topic = "crafts";
   else if (who || named) topic = "news";
-  return { keep: true, topic, why: "", hot, people: who || named };
+  return yes({ keep: true, topic, why: "", hot, people: who || named });
+}
+const NO_CODE = { "consumer, software or broadcast kit": "reject_consumer_gear", "kit that is not a cinema tool": "reject_consumer_gear", "a namesake": "reject_namesake", "a namesake or a general radio programme": "reject_namesake", "an obituary of someone else": "reject_obituary", "awards news without cinematography": "reject_other_awards", "nothing about how a film is shot": "no_craft_signal", "not about cinematography": "outside_cinematography" };
+/* The five subjects of the Cinematography part (24 Dec 2026). A story has exactly one:
+   societies_festivals  prizes, nominations and news of the cinematographers' societies and Camerimage
+   interviews           a cinematographer or crew member speaking: interview, talk, masterclass, podcast
+   workflow_color       film stock, lab, DI, color, LUT and ACES, dailies, virtual production
+   gear_optics          cameras, lenses, lights and grip made for cinema
+   case_studies         how a film or a scene was shot, and everything else about the craft */
+const CINE_PILLARS = ["case_studies", "interviews", "gear_optics", "workflow_color", "societies_festivals"];
+const CINE_PILLAR_LABEL = { case_studies: "Case Studies", interviews: "Interviews", gear_optics: "Gear & Optics", workflow_color: "Film & Color", societies_festivals: "Societies & Honors" };
+const SOCIETY_NEWS = /\bcamerimage\b|\bgolden frog\b|\bimago\b|society of (?:\w+ )?(?:cinematographers|camera operators)|cinematographers['’]? (?:guild|society)|\blocal 600\b|\b(?:ASC|BSC|CSC|AFC|ACS|SOC|AIC|BVK)\b (?:awards?|members?|president|board|clubhouse opens|nominat\w+|announces|honou?rs|names|elects|welcomes)|\b(?:joins?|welcomed (?:in)?to|elected|invited (?:in)?to) (?:the )?(?:ASC|BSC|CSC|AFC|ACS|SOC|american society)|lifetime achievement/i;
+const WORKFLOW = /colou?rists?\b|\bcolou?r (?:grad\w*|science|management|pipeline|correction|workflow|space|theory)|\bgrading\b|\bACES\b|\bLUTs?\b|digital intermediate|\bDI\b|\bfilm stocks?\b|\bfilm looks?\b|\bcelluloid\b|photochemical|bleach bypass|\bfilm lab|\bdailies\b|virtual production|\bLED (?:volume|stage|wall)|\bfilm (?:print|negative|scan\w*|emulation|grain)\b|\bvision3\b|\bektachrome\b|\bHDR\b|dolby vision|\bshot on film\b|\bshooting (?:on )?film\b|\b(?:super ?)?(?:16|35|65|70|8) ?mm (?:film|prints?|negative|projection)|\bskin tones?\b|\bDITs?\b/;
+const WORKFLOW_I = new RegExp(WORKFLOW.source.replace("|\\bDI\\b", ""), "i");
+const LESSON = /\bhow (?:to|i)\b|\btutorial\b|\btips?\b|\bguide to\b|\bcrash course\b|\bmistakes?\b|\bfix(?:es|ing)?\b/i;
+function cinePillar(x, v, ctx) {
+  const t = both(x), flow = WORKFLOW.test(t) || WORKFLOW_I.test(t);
+  if (v.obit || v.topic === "awards" || (SOCIETY_NEWS.test(t) && !/\binterview\b|\bon (?:shooting|lighting|filming)\b/i.test(t) && v.topic !== "interviews")) return "societies_festivals";
+  if (v.topic === "tech") return flow && !/\b(?:cameras?|lens(?:es)?|primes?|zooms?)\b/i.test(t) ? "workflow_color" : "gear_optics";
+  if (v.topic === "interviews" && !(flow && !WHO.test(t) && !(ctx && ctx.dop && ctx.dop.test(fold(t))) && !/\binterview|\bconversation|\btalks?\b|\bq ?& ?a\b/i.test(t) && x.m !== "a")) return "interviews";
+  if (flow) return "workflow_color";
+  if (v.topic === "masterclass") return LESSON.test(t) && !/master ?class/i.test(t) ? "case_studies" : "interviews";
+  return "case_studies";
 }
 /* Awards news repeats itself: twenty papers report the same nomination of the same person. One story per person and
    week stays, the one from a film or cinematography title first, then the earliest. */
@@ -150,4 +185,4 @@ function gateContext(fest, wl, now = Date.now()) {
     sure: namesRe(names.filter((w) => !(w.hints || []).some((h) => !/^[a-z]{2}(-[A-Za-z]{2})?:/.test(h)) && !common.test(fold(w.name))).map((w) => w.name), 7) };
 }
 const CINE_TOPICS = ["interviews", "bts", "masterclass", "analysis", "projects", "crafts", "awards", "tech"];
-export { isDeath, fold, oneDeathEach, oneAwardEach, cineVerdict, namesRe, gateContext, CINE_TOPICS };
+export { isDeath, fold, oneDeathEach, oneAwardEach, cineVerdict, namesRe, gateContext, CINE_TOPICS, CINE_PILLARS, CINE_PILLAR_LABEL, cinePillar };

@@ -478,7 +478,7 @@ export function ruleAdjust(title, text) {
 // about the image as often as cinematographers do)
 const ROLE_SUBJECT = /\b(?:[Pp]roducers?|[Ee]xecutive [Pp]roducer|[Ee]ditors?|[Cc]omposers?|[Ss]creenwriters?|[Ww]riters?|[Aa]ctors?|[Aa]ctress(?:es)?|[Ss]tars?|[Ss]howrunners?|[Pp]roduction [Dd]esigners?|[Cc]ostume [Dd]esigners?|[Cc]asting [Dd]irectors?|[Ss]ound [Dd]esigners?|[Ss]ound [Mm]ixers?|[Ss]upervising [Ss]ound [Ee]ditors?|VFX [Ss]upervisors?|[Cc]horeographers?|[Mm]ake-?[Uu]p (?:[Aa]rtists?|[Dd]esigners?)|[Hh]air (?:and|&) [Mm]ake-?[Uu]p)\s+\p{Lu}\p{L}+(?:\s+\p{Lu}\p{L}+)+/u;
 export const CORE_TERM = /cinematograph|director of photography|\bgaffer|anamorphic|\b(16|35|65|70) ?mm\b|\bimax\b|\barri\b|\balexa\b|panavision|\bkodak\b/i;
-const CINE_SIGNAL_RE = /cinematograph|director of photography|\bd\.?o\.?p\.?\b|\bgaffer|anamorphic|\b(8|16|35|65|70) ?mm\b|\bimax\b|\barri\b|\balexa\b|panavision|\bkodak\b|\bred (komodo|raptor|v-raptor|dsmc)|\bvenice 2?\b|\bcamera (operator|work|test|movement|department)\b|\b(shot|lensed|filmed) (on|with|in)\b|\blens(es|ing)?\b|\blighting\b|\bcolou?r (grade|grading|science)\b|\bvisual (language|style|look)\b|\bframing\b|\bcinema camera|\bfilm stock|\bnegative\b|steadicam|\bfocus pull|\bdolly\b|\bcrane shot|x-ocn|arriraw|\bbraw\b|prores raw|redcode/i;
+const CINE_SIGNAL_RE = /cinematograph|director of photography|\bd\.?o\.?p\.?\b|\bgaffer|anamorphic|\b(8|16|35|65|70) ?mm\b|\bimax\b|\barri\b|\balexa\b|panavision|\bkodak\b|\bred (komodo|raptor|v-raptor|dsmc)|\bvenice 2?\b|\bcamera (operator|work|test|movement|moves?|angles?|placement|department)\b|\b(shot|lensed|filmed) (on|with|in)\b|\blens(es|ing)?\b|\blighting\b|\bcolou?r (grade|grading|science)\b|\bvisual (language|style|look)\b|\bframing\b|\bcinema camera|\bfilm stock|\b(?:camera|film|original) negative\b|steadicam|\bfocus pull|\bdolly\b|\bcrane shot|x-ocn|arriraw|\bbraw\b|prores raw|redcode/i;
 // Society letters count only as a credit after a person's name ("Roger Deakins, ASC, BSC", "Lol Crawley BSC") or
 // beside the society's own events ("BSC Awards"): bare "BSC" is also Hertha BSC, BSC Young Boys and the Barcelona
 // Supercomputing Center (13 Dec 2026)
@@ -486,7 +486,12 @@ const SOC_WORDS = ["Awards?", "Nominations?", "Nominees?", "Winners?", "Members?
   .map((w) => w + "|" + w.toLowerCase() + "|" + w.toUpperCase().replace("S?", "S?")).join("|");
 export const SOCIETY_CREDIT = new RegExp("\\p{Lu}[\\p{L}'’.-]+\\s+\\p{Lu}[\\p{L}'’.-]+(?:,?\\s+(?:CBE|OBE|MBE|BAFTA|ACE|VES))*,?\\s+(?:ASC|BSC|AFC|CSC|ACS|AIC|AEC|NSC|ISC|HKSC|FSF|DFF|BVK|SBC|ADF|AMC|PSC|SASC|NZCS|SSC|IMAGO)\\b|\\b(?:ASC|BSC|AFC|CSC|ACS|AIC|NSC|SASC|NZCS|IMAGO)\\s+(?:(?:NSW|VIC|QLD|WA|SA|NT|TAS|ACT)\\s+)?(?:" + SOC_WORDS + ")\\b", "u");
 const DP_ROLE_CREDIT = /\bDP\s+(?!World\b)\p{Lu}[\p{L}'’.-]+\s+\p{Lu}[\p{L}'’.-]+\s+(?=(?:shoots?|shot|lensed|on|talks?|discusses|describes|explains|reveals|creates|lights?|lighting|films?|filming|working|works?)\b)|\b\p{Lu}[\p{L}'’.-]+(?:\s+\p{L}[\p{L}'’.-]+){1,2}['’]s\s+DP\b|\b(?:film|cinema|movie|festival|fest|award|honou?r|prize)\b.{0,80}\bDP\s+(?!World\b)\p{Lu}[\p{L}'’.-]+\s+\p{Lu}[\p{L}'’.-]+\b/iu;
-const CINE_SIGNAL = { test: (s) => CINE_SIGNAL_RE.test(s) || DP_ROLE_CREDIT.test(String(s || "")) || SOCIETY_CREDIT.test(String(s || "")) };
+// The trade's newer words (VistaVision, ACES, DI, Technocrane, Sony VENICE…): config/filter-v4.json cinematography.modernTerms
+const CINE_CFG = FILTER_RULES_V4.cinematography || {};
+const MODERN = new RegExp(CINE_CFG.modernTerms || "(?!)", "i");
+// "How DP Lawrence Sher Translates…", "DP/Co-Director Neil Berkeley on…"; DP World is a port company
+const HOW_DP = /\b(?:[Hh]ow|[Ww]hy|[Bb]y|[Ww]ith|[Mm]eet) DP (?!World)\p{Lu}[\p{L}'’.-]+ \p{Lu}|\bDP\/(?:Co-?)?(?:Director|Operator|Producer) \p{Lu}/u;
+const CINE_SIGNAL = { test: (s) => CINE_SIGNAL_RE.test(s) || MODERN.test(String(s || "")) || HOW_DP.test(String(s || "")) || DP_ROLE_CREDIT.test(String(s || "")) || SOCIETY_CREDIT.test(String(s || "")) };
 const NAME_CONTEXT_RE = /cinematograph|\bd\.?o\.?p\.?\b|director of photography|shot by|lensed|camera|lighting|\b(16|35|65|70) ?mm\b|\bfilms?\b|cinema|movie|documentary|\b(look|shot|shoot|shooting|visuals?)\b|\b(on|talks|interview|discusses|honou?red|honou?rs|tribute|award|dies|dead|obituary|career|retrospective)\b|攝影|摄影|撮影|촬영|التصوير|fotograf|photograph|電影|电影|映画|영화|\bphim\b|pel[ií]cula|\bfilme?s?\b|cin[ée]ma|\bkino\b|фильм|кино|فيلم|سينما|hollywood|\boscars?\b|festival/i;
 export const NAME_CONTEXT = { test: (s) => NAME_CONTEXT_RE.test(s) || DP_ROLE_CREDIT.test(String(s || "")) || SOCIETY_CREDIT.test(String(s || "")) };
 const NAME_FILM = /cinematograph|\bd\.?o\.?p\.?\b|director of photography|shot by|lensed|\bcamera|\blighting\b|\b(16|35|65|70) ?mm\b|\bfilms?\b|filmmak|cinema|\bmovies?\b|documentar|\b(shoot|shooting|shot (?:on|in|with))\b|攝影|摄影|撮影|촬영|التصوير|電影|电影|映画|영화|\bphim\b|pel[ií]cula|\bfilme?s?\b|cin[ée]ma|\bkino\b|фильм|кино|فيلم|سينما|hollywood|\boscars?\b|\bbafta\b|camerimage|retrospective/i;
@@ -541,6 +546,23 @@ export function professionOnly(title, lede = "") {
   const s = (String(title) + " " + String(lede)).replace(PROFESSION, " ");
   return !(CINE_SIGNAL.test(s) || hasStrong(s) || techStrong(s));
 }
+// Still photography, consumer gear and forum small talk (24 Dec 2026): reject rules of the Cinematography gate, each with
+// its reason code. A forum's own rules apply only to forums ("forum": true on the feed, or cinematography.com).
+const CINE_REJECT = (CINE_CFG.reject || []).map((r) => ({ code: r.code, forum: !!r.forum, re: new RegExp(r.pattern, "i"), unless: r.unless ? new RegExp(r.unless, "i") : null }));
+const CINEMA_ONLY = new RegExp(CINE_CFG.cinemaOnlyTerms || "(?!)", "i");
+const FORUM_FEED = new Set(), CINEMA_ONLY_FEED = new Set();
+const FORUM_DOM = /(^|\.)cinematography\.com$/i, CINEMA_ONLY_DOM = /(^|\.)(?:lensrentals\.com|redsharknews\.com)$/i;
+const FORUM_CRAFT = /\bday[- ]for[- ]\w+|\bhighlights?\b|\bwindows?\b|\bexposure\b|\bgels?\b|\bdiffusion\b|\bbounce\b|\bfilm grain\b|\bstops?\b|\blooks?\b|\bkino ?flo\b|\bstock\b|\bnegative\b/i;
+const isForum = (story) => FORUM_FEED.has(String(story.feed || "")) || FORUM_DOM.test(String(story.dom || ""));
+export function cineReject(story) {
+  const forum = isForum(story);
+  for (const t of [story.title, story.titleEn].filter(Boolean).map(String)) for (const r of CINE_REJECT) {
+    if (r.forum && !forum) continue;
+    const m = r.re.exec(t);
+    if (m && !(r.unless && r.unless.test(t))) return { code: r.code, why: r.code.replace(/^reject_/, "").replace(/_/g, " ") + ": " + m[0].trim() };
+  }
+  return null;
+}
 export function screen(story) {
   const title = String(story.title || ""), lede = String(story.desc || "").slice(0, 320), trust = story.trust || "";
   const names = story.names || [];
@@ -550,7 +572,10 @@ export function screen(story) {
   if (story.sec === "tv" || SEC_TV.test(String(story.feed || "")) || isTvStory(title, story.titleEn || "", lede)) {
     return { ok: false, why: "television and series are outside the Gazette scope", code: "irrelevant_tv_entertainment" };
   }
-  if (isGearSale(title + " " + lede)) return { ok: false, why: "camera or gear shopping promotion", code: "irrelevant_promotion" };
+  { const cr = cineReject(story); if (cr) return { ok: false, why: cr.why, code: cr.code }; }
+  // A new cinema camera or cine lens announced with its price is gear news, not a sale
+  const launch = /\b(?:announc\w*|unveil\w*|introduc\w*|launch\w*|debuts?|releas\w*|first look|review)\b/i.test(title) && /\bcinema camera|\bcine\b|anamorphic|\barri\b|\bvenice\b|\bburano\b|v-raptor|komodo|ursa cine|eterna 55/i.test(title) && !/\b(?:sale|deals?|discount|save|lowest|price (?:drop|cut)|pre-?order|% off|under \$)/i.test(title);
+  if (!launch && isGearSale(title + " " + lede)) return { ok: false, why: "camera or gear shopping promotion", code: "irrelevant_promotion" };
   // a celebrity's wedding, pregnancy, baby or dating news: out before any positive signal ("cinematographer husband")
   { const tb = tabloidPersonal(title); if (tb) return { ok: false, why: tb.why, code: tb.code }; }
   { const aa = actorAward(title, story.titleEn || ""); if (aa) return { ok: false, why: aa.why, code: aa.code }; }
@@ -584,6 +609,11 @@ export function screen(story) {
   // A festival that is not a film festival (12 Dec 2026: "WOW – Women of the World announces further line-up for
   // 2027 London festival" from a craft outlet): no film word, no film festival's name, no tracked cinematographer
   if (/\bfestivals?\b/i.test(title) && !core && !names.length && !FILM_FEST.test(title + " " + lede)) return { ok: false, why: "non-film festival" };
+  const said = title + " " + lede;
+  // A forum thread is not journalism: it stays when it speaks of the craft, not because of where it was posted
+  if (isForum(story) && !(CINE_SIGNAL.test(said) || hasStrong(said) || craftWords(said) || techStrong(said) || FORUM_CRAFT.test(title))) return { ok: false, why: "forum thread without the craft", code: "reject_forum_noise" };
+  // Gear outlets that also cover stills and consumer kit need a cinema term
+  if ((CINEMA_ONLY_FEED.has(String(story.feed || "")) || CINEMA_ONLY_DOM.test(String(story.dom || ""))) && !CINEMA_ONLY.test(said)) return { ok: false, why: "gear outlet, no cinema term", code: "reject_consumer_gear" };
   if (trust === "craft") return { ok: true, why: "craft outlet" };
   // Another craft as the subject ("'Club Kid' Producer Alex Coco on … Shooting on Film", "Editor X on …",
   // "Composer Y Talks …"): the film press story of that craft, even when it mentions shooting on film, unless the
@@ -641,7 +671,7 @@ export function syndicated(domain, source) {
 // Source tier of a stored story (its feed id or search label "f"), as the gatherer judged it
 const GCFG = (() => { try { return JSON.parse(fsSync.readFileSync(pathMod.join(pathMod.dirname(fileURLToPath(import.meta.url)), "..", "..", "config", "gather.json"), "utf8")); } catch { return {}; } })();
 const TIER = new Map();
-for (const f of GCFG.feeds || []) TIER.set(f.id, f.core ? "core" : f.type || "");
+for (const f of GCFG.feeds || []) { TIER.set(f.id, f.core ? "core" : f.type || ""); if (f.forum) FORUM_FEED.add(f.id); if (f.cinemaOnly) CINEMA_ONLY_FEED.add(f.id); }
 for (const s of GCFG.siteSearches || []) TIER.set("Site: " + s.name, s.core ? "core" : s.type || "craft");
 for (const c of GCFG.youtube || []) if (c.id) TIER.set(c.id, c.core ? "core" : c.filter === "all" ? "craft" : c.filter === "tech" ? "tech" : "film");
 for (const p of GCFG.podcasts || []) if (p.id) TIER.set(p.id, p.core ? "core" : p.type || "craft");

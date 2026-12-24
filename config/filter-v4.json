@@ -1,10 +1,10 @@
 {
-  "version": 9,
+  "version": 10,
   "description": "Single source of truth for Film News filtering, craft shielding and URL taxonomy. Bare DP is not a cinematography signal; use explicit DoP/DOP or full role wording.",
-  "pureCinematographySourceDomains": "(^|\\.)(theasc\\.com|ascmag\\.com|britishcinematographer\\.co\\.uk|camerimage\\.pl|teamdeakins\\.com|filmanddigitaltimes\\.com)$",
+  "pureCinematographySourceDomains": "(^|\\.)(theasc\\.com|ascmag\\.com|britishcinematographer\\.co\\.uk|camerimage\\.pl|teamdeakins\\.com|filmanddigitaltimes\\.com|cinematography\\.world|csc\\.ca|soc\\.org|afcinema\\.com|icgmagazine\\.com|definitionmagazine\\.com|arrirental\\.com|normalexposure\\.com|imago\\.org|leitz-cine\\.com|cameraandlightmag\\.com|coloristsociety\\.com|acmag\\.com\\.au|cinematographer\\.org\\.au|mixinglight\\.com|lowepost\\.com)$",
   "guildAcronyms": "\\p{Lu}[\\p{L}'’.-]+\\s+\\p{Lu}[\\p{L}'’.-]+(?:,?\\s+(?:CBE|OBE|MBE|BAFTA|ACE|VES))*,?\\s+(?:ASC|BSC|CSC|AFC|ACS|ISC|KSC|JSC|BVK|AIC|AEC|DFF|SASC|IMAGO)\\b|\\b(?:ASC|BSC|CSC|AFC|ACS|SASC|IMAGO)\\s+(?:Awards?|Nominations?|Nominees?|Winners?|Members?|members|Magazine|Clubhouse|Masterclass|Manual|President|Spotlight)\\b",
   "guildAcronymsNote": "Case-sensitive (13 Dec 2026): a credit after a person's name or the society's own events; bare BSC is also Hertha BSC, BSC Young Boys, the Barcelona Supercomputing Center",
-  "craftTerms": "\\b(?:cinematograph\\w*|director of photography|\\bDoP\\b|lighting|lenses?|anamorphic|35mm|65mm|color grading|colour grading|camera movement|virtual production|unreal engine|LED volume|gaffer|key grip|film stock|shooting on film|camera department|cinematographers?)\\b",
+  "craftTerms": "\\b(?:cinematograph\\w*|director of photography|\\bDoP\\b|lighting|lenses?|anamorphic|35mm|65mm|color grading|colour grading|camera movement|virtual production|unreal engine|LED volume|gaffer|key grip|film stock|shooting on film|camera department|cinematographers?|vistavision|large[- ]format (?:cinematograph\\w*|camera|digital|film|lens\\w*|capture)|\\bsuper ?(?:16|35)(?: ?mm)?\\b|spherical (?:lens\\w*|glass|primes?)|(?:lens|optical|camera|in-camera|diffusion) filtration|\\b(?:split )?diopters?\\b|\\baces (?:colou?r|workflow|pipeline|cct|cg|transform|\\d)|\\b(?:show |camera |3d |film )?luts?\\b|digital intermediate|\\bdit cart|\\b(?:on-set|camera|cinema|film) dits?\\b|\\b(?:1st|first) ac\\b|focus pullers?|camera operators?|technocrane|best boy (?:electric|grip)|false colou?r|colou?rists?\\b|photochemical|bleach bypass|panavision|\\bcooke (?:optics|lens\\w*|anamorphic|panchro|s\\d|sp3|primes?)|\\bzeiss\\b|\\bleitz\\b|atlas orion|sony (?:venice|burano)|\\balexa ?(?:35|65|mini|lf|265)\\b)\\b",
   "hardExclusions": [
     {
       "id": "korean-democratic-party-politics",
@@ -47,7 +47,7 @@
   "contextSensitiveExclusions": [
     {
       "id": "sport",
-      "pattern": "\\b(?:match recap|match report|league table|standings|scores?|fixtures?|transfer window|playoffs?|championship game|race results?)\\b"
+      "pattern": "\\b(?:match recap|match report|league table|standings|scores?|(?<!light |lighting |led )fixtures?(?=$|[^\\w](?!.*\\b(?:light\\w*|led|lamp\\w*)\\b))|transfer window|playoffs?|championship game|race results?)\\b"
     },
     {
       "id": "music",
@@ -76,7 +76,8 @@
     "\\bcamera movement|blocking|composition|framing|camera department",
     "\\b35mm|16mm|65mm|70mm|film stock|shooting on film",
     "\\bcolor grading|colour grading|exposure|dynamic range|contrast ratio",
-    "\\bvirtual production|LED volume|motion control|steadicam|dolly"
+    "\\bvirtual production|LED volume|motion control|steadicam|dolly",
+    "vistavision|large[- ]format (?:cinematograph\\w*|camera|digital|film|lens\\w*|capture)|\\bsuper ?(?:16|35)(?: ?mm)?\\b|spherical (?:lens\\w*|glass|primes?)|(?:lens|optical|camera|in-camera|diffusion) filtration|\\b(?:split )?diopters?\\b|\\baces (?:colou?r|workflow|pipeline|cct|cg|transform|\\d)|\\b(?:show |camera |3d |film )?luts?\\b|digital intermediate|\\bdit cart|\\b(?:on-set|camera|cinema|film) dits?\\b|\\b(?:1st|first) ac\\b|focus pullers?|camera operators?|technocrane|best boy (?:electric|grip)|false colou?r|colou?rists?\\b|photochemical|bleach bypass|panavision|\\bcooke (?:optics|lens\\w*|anamorphic|panchro|s\\d|sp3|primes?)|\\bzeiss\\b|\\bleitz\\b|atlas orion|sony (?:venice|burano)|\\balexa ?(?:35|65|mini|lf|265)\\b"
   ],
   "cinemaContext": "\\b(cinematograph\\w*|director of photography|\\bDoP\\b|Ang Lee|Hou Hsiao-hsien|Golden Horse|film festival|film|cinema|movie|camera|\\bASC\\b|\\bBSC\\b)\\b|攝影師|攝影指導|電影|电影|李安",
   "outletCraftTerms": [
@@ -89,12 +90,6 @@
     "lenses",
     "lensing",
     "lighting",
-    "light",
-    "lights",
-    "shot",
-    "shots",
-    "shoot",
-    "shooting",
     "filmed",
     "filming",
     "framing",
@@ -102,8 +97,6 @@
     "colour grading",
     "color grade",
     "colour grade",
-    "grade",
-    "grading",
     "colorist",
     "colourist",
     "color science",
@@ -163,7 +156,42 @@
     "zdjecia",
     "kamera",
     "camara",
-    "iluminacion"
+    "iluminacion",
+    "lighting setup",
+    "lighting breakdown",
+    "key light",
+    "natural light",
+    "available light",
+    "shot on",
+    "shot with",
+    "shooting on film",
+    "shooting ratio",
+    "principal photography",
+    "di grade",
+    "digital intermediate",
+    "vistavision",
+    "large format",
+    "super 35",
+    "super 16",
+    "aces",
+    "lut",
+    "luts",
+    "diopter",
+    "1st ac",
+    "camera operator",
+    "technocrane",
+    "best boy",
+    "false color",
+    "photochemical",
+    "bleach bypass",
+    "panavision",
+    "cooke",
+    "zeiss",
+    "leitz",
+    "atlas orion",
+    "sony venice",
+    "burano",
+    "virtual production"
   ],
   "screenExtraHardExclusions": [
     {
@@ -344,5 +372,41 @@
     ],
     "castingOnly": "\\bto star\\b|\\bstars? in\\b|\\bcast(?:s)? (?:in|as|opposite)\\b|\\bjoins?\\b|\\bin talks\\b|\\bset to play\\b|\\bto play\\b|\\bround(?:s|ing)? out (?:the )?cast\\b|\\badds?\\b[^|]{0,60}\\bto (?:the )?cast\\b|\\bcasts\\b|\\blands? (?:lead|role)|\\blead(?:s)? cast\\b|\\bopposite\\b|\\bsigns? on\\b|\\bnew cast\\b|出演決定|主演|캐스팅|출연 확정",
     "negativeUrlPathNote": "An awards headline in /lists/ (Variety and Billboard file full nominations lists there) is not a click list"
+  },
+  "pureCinematographyNote": "cinematography.com is a forum and is not on this list (24 Dec 2026)",
+  "outletCraftTermsNote": "No everyday single words (24 Dec 2026): light, shot, shoot, grade matched 'green lights a comedy', 'first shot at directing', 'A+ grade'",
+  "craftTermsNote": "Everyday words need their trade context: ACES (aces a role), Burano (the island), filtration (water), DIT, best boy, Cooke (a surname)",
+  "cinematography": {
+    "note": "Cinematography gate only (classify.mjs screen(), js/cinegate.js): never read by Film News. A rule is lifted by its own 'unless' only.",
+    "pillars": [
+      "case_studies",
+      "interviews",
+      "gear_optics",
+      "workflow_color",
+      "societies_festivals"
+    ],
+    "modernTerms": "vistavision|large[- ]format (?:cinematograph\\w*|camera|digital|film|lens\\w*|capture)|\\bsuper ?(?:16|35)(?: ?mm)?\\b|spherical (?:lens\\w*|glass|primes?)|(?:lens|optical|camera|in-camera|diffusion) filtration|\\b(?:split )?diopters?\\b|\\baces (?:colou?r|workflow|pipeline|cct|cg|transform|\\d)|\\b(?:show |camera |3d |film )?luts?\\b|digital intermediate|\\bdit cart|\\b(?:on-set|camera|cinema|film) dits?\\b|\\b(?:1st|first) ac\\b|focus pullers?|camera operators?|technocrane|best boy (?:electric|grip)|false colou?r|colou?rists?\\b|photochemical|bleach bypass|panavision|\\bcooke (?:optics|lens\\w*|anamorphic|panchro|s\\d|sp3|primes?)|\\bzeiss\\b|\\bleitz\\b|atlas orion|sony (?:venice|burano)|\\balexa ?(?:35|65|mini|lf|265)\\b",
+    "cinemaOnlyTerms": "\\bcinema\\b(?! (?:mode|display|screen))|\\bcine\\b|cinematograph\\w*|anamorphic|filmmak\\w*|\\bfilm (?:set|crew|production|camera|stock)|motion picture|\\barri\\b|\\balexa\\b|panavision|\\bimax\\b|sony (?:venice|burano)|\\bfx[369]\\b|red (?:v-raptor|komodo)|v-raptor|ursa (?:cine|mini)|\\b(?:16|35|65|70) ?mm film\\b|virtual production|led volume|colou?rist|colou?r grading|\\bdailies\\b|director of photography|\\bgaffer",
+    "reject": [
+      {
+        "code": "reject_still_photo",
+        "pattern": "\\b(?:still|street|wedding|portrait|wildlife|landscape|bird|macro|travel|nature|newborn|product|food|boudoir|night sky|sports?) photograph(?:y|ers?|s)\\b|\\bastrophotograph\\w*|\\bphotojournalis\\w*|\\bphoto ?walks?\\b|\\blightroom\\b|\\bphotoshop\\b|\\binstant film\\b|\\binstax\\b|\\bpolaroids?\\b|\\bmirrorless (?:for |camera for )?photograph\\w*|\\bphotograph(?:y|ers?) (?:awards?|contest|competition|tips|tutorial|workshop|exhibition|festival|gear|book)\\b|\\b(?:flash|headshot|street|retro) portraits?\\b|\\bportrait lens\\w*|\\bfilm photography\\b|\\bphoto of the (?:day|year|week)\\b|\\bspeedlights?\\b",
+        "unless": "\\bcinematograph\\w*|director of photography|\\bdops?\\b|\\bstills? photographer (?:on|for)\\b"
+      },
+      {
+        "code": "reject_still_photo",
+        "pattern": "\\b(?:af|autofocus) ?\\d+(?:-\\d+)?mm\\b|\\bmirrorless (?:prime |zoom |autofocus )?lens\\w*|\\b\\d+mm f\\/?\\d(?:\\.\\d)?\\b",
+        "unless": "\\bcine\\b|\\bcinema\\b|cinematograph\\w*|anamorphic|\\bt\\d(?:\\.\\d)?\\b|\\bfilmmak\\w*|motion picture"
+      },
+      {
+        "code": "reject_consumer_gear",
+        "pattern": "\\bvlog\\w*|\\b(?:smartphone|phone) (?:camera|filmmaking kit|gimbal)s?\\b|\\b(?:iphone|mobile|smartphone) photograph\\w*|\\baction cam(?:era)?s?\\b|\\bgopro\\b|\\binsta360\\b|\\bdji (?:osmo )?pocket\\b|\\bosmo (?:pocket|action|mobile)\\b|\\bunbox\\w*|\\bbest budget (?:\\w+ ){0,2}(?:camera|lens|light|gimbal|monitor)\\w*|\\bcameras? for beginners\\b|\\bbeginner cameras?\\b|\\byoutube (?:studio )?setup\\b|\\bdesk setup\\b|\\btiktok light\\w*|\\bbuying guide\\b|\\bbuyer['’]?s guide\\b|\\b(?:cameras?|lens(?:es)?|lights?|gimbals?|monitors?|kits?)\\b[^|]{0,24}\\bunder \\$ ?\\d|\\bcontent creators?\\b[^|]{0,40}\\b(?:camera|light|kit|gimbal)\\b"
+      },
+      {
+        "code": "reject_forum_noise",
+        "forum": true,
+        "pattern": "\\bfor sale\\b|\\bwt[bs]\\b|\\blooking (?:for (?:a )?cheap|to buy)\\b|\\bhelp me (?:choose|decide|pick)\\b|\\bbeginner(?:'s)? question\\b|\\bstudent film budget\\b|\\bselling (?:my|a|an)\\b|\\bwhich camera should i\\b|\\bneed (?:help|advice)\\b|\\bwanted:|\\bnewbie\\b|\\brepairs?\\b|\\bhow much (?:should|does|is)\\b"
+      }
+    ]
   }
 }

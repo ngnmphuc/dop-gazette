@@ -1,5 +1,5 @@
 {
- "note": "Automatic gathering settings (no Claude). Feeds and source lists are configured here. The shared cinematography gate applies global exclusions even to trusted core/craft sources, including game-industry news and still-photography-only stories; core and craft sources otherwise remain trusted. Tech sources need cinema-specific gear or techniques. Film sources, general searches and keyword-filtered YouTube channels need an explicit cinematography signal, a tracked DoP in context or cinema gear. Film News is a separate stream with exactly five subjects: production, craft, interviews, festivals, criticism (js/filmpillars.js; rules in config/filter-v4.json filmNews). Rights and sales deals, box office, industry business, obituaries, lists, gossip, casting without a director's project, television and games are out. \"pillar\" on a source is the subject it is known for: used only when neither the headline nor the publisher's section says it. feedsPerRun covers every feed in two runs (about an hour); feeds with a section are read every run. Sources added on 24 Dec 2026 were read live first (HTTP 200, valid RSS with items).",
+ "note": "Automatic gathering settings (no Claude). Feeds and source lists are configured here. The shared cinematography gate applies global exclusions even to trusted core/craft sources, including game-industry news and still-photography-only stories; core and craft sources otherwise remain trusted. Tech sources need cinema-specific gear or techniques. Film sources, general searches and keyword-filtered YouTube channels need an explicit cinematography signal, a tracked DoP in context or cinema gear. Film News is a separate stream with exactly five subjects: production, craft, interviews, festivals, criticism (js/filmpillars.js; rules in config/filter-v4.json filmNews). Rights and sales deals, box office, industry business, obituaries, lists, gossip, casting without a director's project, television and games are out. \"pillar\" on a source is the subject it is known for: used only when neither the headline nor the publisher's section says it. Cinematography has five subjects too (js/cinegate.js, filter-v4.json cinematography): case studies, interviews, gear and optics, film stock and color, societies and honors; still photography, consumer gear and forum small talk are out. \"forum\": a story must be about the craft; \"cinemaOnly\": a gear outlet that also covers stills and consumer kit, so it needs a cinema term. feedsPerRun covers every feed in two runs (about an hour); feeds with a section are read every run. Sources added on 24 Dec 2026 were read live first (HTTP 200, valid RSS with items).",
  "limits": {
   "maxNewPerRun": 300,
   "enPerRun": 3,
@@ -24,7 +24,7 @@
   "autoFeedsMax": 80,
   "translatePerRun": 40,
   "translateBackfill": 40,
-  "sitesPerRun": 9,
+  "sitesPerRun": 10,
   "resolveGooglePerRun": 30,
   "resolveGoogleBackfill": 25,
   "techPerRun": 2,
@@ -208,7 +208,7 @@
    "url": "https://cinematography.com/index.php?/forum/42-cinematography-news.xml/",
    "type": "craft",
    "lang": "en",
-   "core": true
+   "forum": true
   },
   {
    "id": "cinematography-com-films",
@@ -216,7 +216,7 @@
    "url": "https://cinematography.com/index.php?/forum/3-cinematographers-and-their-films.xml/",
    "type": "craft",
    "lang": "en",
-   "core": true
+   "forum": true
   },
   {
    "id": "cinematography-com-lighting",
@@ -224,7 +224,7 @@
    "url": "https://cinematography.com/index.php?/forum/4-lighting-gaffing-gear.xml/",
    "type": "craft",
    "lang": "en",
-   "core": true
+   "forum": true
   },
   {
    "id": "cinematography-com-onscreen",
@@ -232,7 +232,7 @@
    "url": "https://cinematography.com/index.php?/forum/11-on-screen-reviews-observations.xml/",
    "type": "craft",
    "lang": "en",
-   "core": true
+   "forum": true
   },
   {
    "id": "the-credits",
@@ -422,14 +422,16 @@
    "name": "Red Shark News",
    "url": "https://www.redsharknews.com/rss.xml",
    "type": "tech",
-   "lang": "en"
+   "lang": "en",
+   "cinemaOnly": true
   },
   {
    "id": "lensrentals",
    "name": "Lensrentals Blog",
    "url": "https://www.lensrentals.com/blog/feed.xml",
    "type": "tech",
-   "lang": "en"
+   "lang": "en",
+   "cinemaOnly": true
   },
   {
    "id": "postperspective",
@@ -511,13 +513,6 @@
    "type": "craft",
    "lang": "en",
    "outlet": "Filmmaker Magazine"
-  },
-  {
-   "id": "viltrox-insights",
-   "name": "Viltrox (Lens Insights)",
-   "url": "https://viltrox.com/blogs/lens-insights.atom",
-   "type": "tech",
-   "lang": "en"
   },
   {
    "id": "awn",
@@ -805,6 +800,48 @@
    "type": "film",
    "lang": "es",
    "pillar": "criticism"
+  },
+  {
+   "id": "imago",
+   "name": "IMAGO (International Federation of Cinematographers)",
+   "url": "https://imago.org/feed/",
+   "type": "craft",
+   "lang": "en"
+  },
+  {
+   "id": "australian-cinematographer",
+   "name": "Australian Cinematographer Magazine",
+   "url": "https://acmag.com.au/feed/",
+   "type": "craft",
+   "lang": "en"
+  },
+  {
+   "id": "acs",
+   "name": "Australian Cinematographers Society",
+   "url": "https://cinematographer.org.au/feed/",
+   "type": "craft",
+   "lang": "en"
+  },
+  {
+   "id": "camera-and-light",
+   "name": "Camera & Light Magazine",
+   "url": "https://www.cameraandlightmag.com/feed/",
+   "type": "craft",
+   "lang": "es"
+  },
+  {
+   "id": "zeiss-lenspire-cine",
+   "name": "ZEISS Lenspire (Cine)",
+   "url": "https://lenspire.zeiss.com/cine/en/feed/",
+   "type": "craft",
+   "lang": "en"
+  },
+  {
+   "id": "mixing-light",
+   "name": "Mixing Light",
+   "url": "https://mixinglight.com/feed/",
+   "type": "craft",
+   "lang": "en"
   }
  ],
  "siteSearches": [
@@ -980,6 +1017,34 @@
    "days": 14,
    "type": "film",
    "note": "its film RSS answers 403 to GitHub (24 Dec 2026)"
+  },
+  {
+   "name": "Kodak Motion Picture",
+   "site": "kodak.com/en/motion",
+   "days": 60,
+   "type": "craft",
+   "note": "no RSS (24 Dec 2026)"
+  },
+  {
+   "name": "Leitz Cine",
+   "site": "leitz-cine.com",
+   "days": 90,
+   "type": "craft",
+   "note": "no RSS (24 Dec 2026)"
+  },
+  {
+   "name": "Colorist Society International",
+   "site": "coloristsociety.com",
+   "days": 90,
+   "type": "craft",
+   "note": "no RSS (24 Dec 2026)"
+  },
+  {
+   "name": "Lowepost",
+   "site": "lowepost.com",
+   "days": 60,
+   "type": "craft",
+   "note": "no RSS (24 Dec 2026)"
   }
  ],
  "techQueries": [
@@ -1061,7 +1126,7 @@
    "name": "The Offset Podcast",
    "feedUrl": "https://feeds.transistor.fm/the-offset-podcast",
    "firstTake": 3,
-   "type": "film"
+   "type": "craft"
   },
   {
    "id": "tonebenders",
@@ -1403,12 +1468,6 @@
    "filter": "tech"
   },
   {
-   "id": "yt-tom-antos",
-   "name": "Tom Antos",
-   "channelId": "UC7Q3kTW31Zey79mrYaB6Pug",
-   "filter": "tech"
-  },
-  {
    "id": "yt-colour-training",
    "name": "Colour Training Channel",
    "channelId": "UCTeqYOk-oCft9xEAyKr9dPA",
@@ -1435,18 +1494,6 @@
    "channelId": "UCeO18n9AxKQS0BQfL6AamQw",
    "filter": "all",
    "core": true
-  },
-  {
-   "id": "yt-potato-jet",
-   "name": "Potato Jet",
-   "channelId": "UCNJe8uQhM2G4jJFRWiM89Wg",
-   "filter": "tech"
-  },
-  {
-   "id": "yt-full-time-filmmaker",
-   "name": "Full Time Filmmaker",
-   "channelId": "UCw9zJ3qnebPPGsutiEAvu5Q",
-   "filter": "tech"
   },
   {
    "id": "yt-lee-filters",
@@ -1489,12 +1536,6 @@
    "name": "Thomas Flight",
    "channelId": "UCUyvQV2JsICeLZP4c_h40kA",
    "filter": "kw"
-  },
-  {
-   "id": "yt-film-riot",
-   "name": "Film Riot",
-   "channelId": "UC6P24bhhCmMPOcujA9PKPTA",
-   "filter": "tech"
   },
   {
    "id": "yt-thr",

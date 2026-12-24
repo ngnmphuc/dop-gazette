@@ -168,7 +168,11 @@ function canPlay(x){return!!(x&&httpsUrl(x.au))}
 function epKey(x){return norm(String(x.te||x.t||"").split(/\s[|–—]\s/)[0]).replace(/\s+/g," ").trim()}
 // Audio, or an episode the source labels a podcast; never a film-press article that only mentions one (a TV recap,
 // "… comments made on podcast"): those have no audio to play here
-function isPod(x){return x.m==="a"||(x.k==="Podcast"&&!(x.fz&&x.m==="t"))}
+// An episode is a podcast in whatever form it came: audio, the show's video, or its page ("The Cinematography Podcast")
+var POD_SHOW=/\bpodcast\b|\bteam deakins\b|\bgo creative show\b|\bthe kodakery\b/i;
+function isPod(x){return x.m==="a"||(x.k==="Podcast"&&!(x.fz&&x.m==="t"))||(!isShort(x)&&POD_SHOW.test(String(x.s||""))&&!/\b(?:trailer|teaser|promo)\b/i.test(tt(x)))}
+// The same episode as audio and as video has one key
+function podKey(x){return norm(tt(x)).replace(/[^\p{L}\p{N}]+/gu," ").trim().slice(0,60)}
 function epById(id){return findFeed(id)||(pl.x&&pl.x.id===id?pl.x:null)||(rdItem&&rdItem.id===id?rdItem:null)}
 function plSnap(x){return{id:x.id,t:x.t,te:x.te,tr:x.tr,s:x.s,i:x.i,au:x.au,du:x.du,u:x.u,k:x.k,m:x.m,l:x.l,at:x.at,p:x.p,n:x.n}}
 function plStore(){try{if(pl.x)localStorage.setItem(PL_KEY,JSON.stringify(plSnap(pl.x)));else localStorage.removeItem(PL_KEY)}catch(e){}}
@@ -224,6 +228,10 @@ function epHTML(x){
 }
 function renderPods(){
   var all=dedupeStories(everyAll().filter(function(x){return isPod(x)&&!offTopic(x)}),D.dupMap,D.dupGroups),cnt={};
+  // One row per episode: the audio before the video before the page
+  var ep={},rk=function(x){return x.m==="a"?0:x.m==="v"?1:2};
+  all.forEach(function(x){var k=(x.s||"")+"|"+podKey(x);if(!ep[k]||rk(x)<rk(ep[k]))ep[k]=x});
+  all=all.filter(function(x){return ep[(x.s||"")+"|"+podKey(x)]===x});
   all.forEach(function(x){var k=x.s||"Podcast";cnt[k]=(cnt[k]||0)+1});
   var shows=Object.keys(cnt).sort(function(a,b){return cnt[b]-cnt[a]||a.localeCompare(b,"en")}).slice(0,24);
   if(ui.pf!==ALL&&!cnt[ui.pf])ui.pf=ALL;
@@ -241,4 +249,4 @@ function renderPods(){
   else more.hidden=true;
 }
 
-export { RL_FILTERS, PAUSE_SVG, rl, rlAll, isVid, isShort, rlMatch, thumbOf, renderReels, reelHTML, rlMore, reelFrame, rlStage, rlPlay, rlSetMode, rlShowMore, rlExtend, rlStop, rlClose, rlLeave, rlGo, POS_KEY, PL_KEY, RATES, pl, posAll, posGet, posPut, fmtT, canPlay, isPod, epById, plSnap, plStore, plShow, playEp, plErr, plSavePos, plTimes, plSync, plSkip, plMedia, plClose, plRestore, epHTML, renderPods };
+export { RL_FILTERS, PAUSE_SVG, rl, rlAll, isVid, isShort, rlMatch, thumbOf, renderReels, reelHTML, rlMore, reelFrame, rlStage, rlPlay, rlSetMode, rlShowMore, rlExtend, rlStop, rlClose, rlLeave, rlGo, POS_KEY, PL_KEY, RATES, pl, posAll, posGet, posPut, fmtT, canPlay, isPod, podKey, epById, plSnap, plStore, plShow, playEp, plErr, plSavePos, plTimes, plSync, plSkip, plMedia, plClose, plRestore, epHTML, renderPods };

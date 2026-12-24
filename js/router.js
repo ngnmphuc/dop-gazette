@@ -1,6 +1,6 @@
 // router.js: Page frame (navigation, header) and hash routing: which view shows, inert/hidden on the others, one visible <h1>.
 // ES module, loaded by index.html without a build step.
-import { $, ensureFest, ALL, CATS, D, G, PAGE, PILLS, pillPart, SEARCH_SVG, VIEWS, ago, catLabel, conn, ensureScopeData, esc, fLong, fWd, feedAll, findFeed, ft, inCat, isPill, loaded, pillLabel, plural, timeShort, ts, tt, ui, when, offTopic, byFt, isSynd } from "./state.js";
+import { $, ensureFest, ALL, CATS, D, G, PAGE, PILLS, pillPart, SEARCH_SVG, VIEWS, ago, catLabel, conn, ensureScopeData, esc, fLong, fWd, feedAll, findFeed, ft, inCat, isPill, loaded, pillLabel, pillNow, plural, timeShort, ts, tt, ui, when, offTopic, byFt, isSynd } from "./state.js";
 import { everyAll, readHref, renderList, subList, latestCine, latestFilm } from "./feed.js";
 import { renderHome } from "./home.js";
 import { findName } from "./watchlist.js";
@@ -25,7 +25,7 @@ var NAV=[["home","Home"],["films","Trending Films"],["festivals","Festivals & Aw
 function filmCatLabel(c){return c==="industry"?"Film Industry":catLabel(c)}
 function navKey(){
   var v=ui.r.v;
-  if(v==="home"||v==="latest"||v==="tech")return"home";
+  if(v==="home"||v==="latest")return"home";
   if(v==="watch"||v==="dop")return"watchlist";
   if(v==="festivals"||v==="festival")return"festivals";
   if(v==="films")return"films";
@@ -105,7 +105,7 @@ function parseHash(){
   if((m=/^read-(.+)$/.exec(h)))return{v:"read",p:m[1]};
   if((m=/^(?:videos|reels)-(.+)$/.exec(h)))return{v:"reels",p:m[1]};
   // Home and its sub tabs (#home-news, #home-interviews … #home-tech); #home-all lists every story
-  if((m=/^home-(.+)$/.exec(h))){if(m[1]==="tech")return{v:"tech"};if(m[1]==="news")return{v:"home",p:"news"};if(isPill(m[1]))return{v:"latest",p:m[1]};return{v:"home",canon:"home"}}
+  if((m=/^home-(.+)$/.exec(h))){var hp=pillNow(m[1]),hc=hp===m[1]?"":"home-"+hp;if(hp==="news")return{v:"home",p:"news",canon:hc};if(isPill(hp))return{v:"latest",p:hp,canon:hc};return{v:"home",canon:"home"}}
   // Old section pages and bare type names (#section-interviews, #awards, #video, #podcast, #industry…) lead to
   // the page or filter that holds them now; removed sections (Photography & art) open Latest
   if((m=/^section-(.+)$/.exec(h)))h=m[1];
@@ -113,13 +113,12 @@ function parseHash(){
   if(TYPE[h])h=TYPE[h];
   // News was folded into Home (4 Dec 2026): its old addresses open Home
   if(h==="industry"||h==="film"||/^film-/.test(h)||h==="news"||h==="latest")return{v:"home",canon:"home"};
-  if(h==="tech")return{v:"tech",canon:"home-tech"};
-  if(h!=="news"&&isPill(h))return{v:"latest",p:h,canon:"home-"+h};
+  if(h!=="news"&&h!=="awards"&&isPill(pillNow(h))&&pillNow(h)!=="news")return{v:"latest",p:pillNow(h),canon:"home-"+pillNow(h)};
   if(h==="podcasts")return{v:"pods",canon:"podcasts"};
   if(h==="video"||h==="reels"||h==="videos")return{v:"reels",canon:h==="videos"?"":"videos"};
   if(h==="awards")return{v:"festivals",awards:true};
   // Latest is now Home: #latest-<tab> opens the sub tab, #latest the list of every story
-  if((m=/^latest-(.+)$/.exec(h))){var lp=m[1];return lp==="tech"?{v:"tech",canon:"home-tech"}:lp==="news"?{v:"home",p:"news",canon:"home-news"}:isPill(lp)?{v:"latest",p:lp,canon:"home-"+lp}:{v:"home",canon:"home"}}
+  if((m=/^latest-(.+)$/.exec(h))){var lp=pillNow(m[1]);return lp==="news"?{v:"home",p:"news",canon:"home-news"}:isPill(lp)?{v:"latest",p:lp,canon:"home-"+lp}:{v:"home",canon:"home"}}
   if(CATS.some(function(c){return c[0]===h})||/^(photography|art|photo)/.test(h))return{v:"home",canon:"home"};
   if((m=/^dop-(.+)$/.exec(h)))return{v:"dop",p:m[1]};
   if((m=/^books-dop-(.+)$/.exec(h)))return{v:"books",p:m[1]};
@@ -131,7 +130,7 @@ function parseHash(){
   var simple={"home-video":"homevideo",releases:"releases",books:"books",films:"films","trending-films":"films",podcasts:"pods",watchlist:"watch",festivals:"festivals",archive:"archive",saved:"home",sources:"scope",methodology:"scope",search:"search"};
   return simple[h]?{v:simple[h]}:{v:"home"};
 }
-function viewOf(v){return v==="latest"||v==="tech"||v==="watch"||v==="dop"?"list":v}
+function viewOf(v){return v==="latest"||v==="watch"||v==="dop"?"list":v}
 // One <h1> in the document: each view's title is an h2[data-h1] in the static page; the view on screen gets it as
 // h1, the others go back to h2 (the reader writes its own h1, so there every title stays h2)
 function retag(el,tag){if(el.tagName===tag.toUpperCase())return el;var n=document.createElement(tag);Array.prototype.forEach.call(el.attributes,function(a){n.setAttribute(a.name,a.value)});while(el.firstChild)n.appendChild(el.firstChild);el.parentNode.replaceChild(n,el);return n}
@@ -158,7 +157,7 @@ function renderView(){
   else if(v==="search")renderSearch();
   else if(v==="archive")renderArchive();
   else if(v==="scope")renderScope();
-  var t={home:"",films:"Trending Films",releases:"Releases",homevideo:"Home Video",books:"Books",latest:"All stories",tech:"Tech",reels:"Videos",pods:"Podcasts",festivals:"Festivals & Awards",search:"Search",archive:"Archive",scope:"Sources & Methodology",watch:"Watchlist"}[r.v];
+  var t={home:"",films:"Trending Films",releases:"Releases",homevideo:"Home Video",books:"Books",latest:"All stories",reels:"Videos",pods:"Podcasts",festivals:"Festivals & Awards",search:"Search",archive:"Archive",scope:"Sources & Methodology",watch:"Watchlist"}[r.v];
   if(r.v==="latest"&&r.p)t=(pillPart(r.p)==="film"?"Film News: ":"")+(r.p==="cinematography"?"Cinematography":pillLabel(r.p));else if(r.v==="home"&&r.p==="news")t="Film News";else if(r.v==="dop")t=findName(r.p);else if(r.v==="festival"){var fm=/^(.*)-(\d{4})$/.exec(r.p),fid=fm?fm[1]:r.p,fy=fm?+fm[2]:0,e=festList().filter(function(x){return x.id===fid&&(!fy||+x.year===fy)})[0];t=e?e.edition:"Festivals & Awards"}else if(r.v==="read"){var fx=findFeed(r.p);t=fx?tt(fx):"Story"}
   document.title=t?t+" · The DoP Gazette":"The DoP Gazette";
 }
@@ -186,7 +185,7 @@ function route(first){
   var back=!first&&prev&&prev.v==="read"&&ui.r.v!=="read"&&SCR[curKey()];
   // Old links (#section-…, #video, #industry…) are rewritten to the address of the page they now open
   if(ui.r.canon&&history.replaceState){try{history.replaceState(null,"","#"+ui.r.canon)}catch(e){}}
-  if(prev.v!==ui.r.v||prev.p!==ui.r.p||prev.awards!==ui.r.awards||prev.topic!==ui.r.topic){ui.lim=PAGE;ui.lq="";ui.lang=ALL;$("lq").value="";if(ui.r.v!=="tech")ui.tg="all";if(ui.r.v!=="dop"||prev.p!==ui.r.p)ui.dtab="all";ui.plim=PAGE}
+  if(prev.v!==ui.r.v||prev.p!==ui.r.p||prev.awards!==ui.r.awards||prev.topic!==ui.r.topic){ui.lim=PAGE;ui.lq="";ui.lang=ALL;$("lq").value="";if(ui.r.v!=="dop"||prev.p!==ui.r.p)ui.dtab="all";ui.plim=PAGE}
   if(ui.r.v!=="reels")G.prevHash=(location.hash||"#home").slice(1);
   if(ui.r.v==="dop"||ui.r.v==="watch")ensureScopeData();
   if(back&&SCR[curKey()].lim)ui.lim=Math.max(ui.lim,SCR[curKey()].lim);

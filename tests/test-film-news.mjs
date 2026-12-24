@@ -32,7 +32,7 @@ for (const c of F.synthetic) {
 for (const c of F.subjects) { const g = run(c); check((g.ok ? "keep" : "drop") === c.expect && g.code === c.code, `[subjects] expected ${c.expect} ${c.code}, got ${g.ok ? "keep" : "drop"} ${g.code} (${g.detail}): ${c.t} ${c.u || ""}`); }
 check(KEEP_CODES.join() === "production,craft,interviews,festivals,criticism", "exactly five subjects");
 { const C = JSON.parse(fs.readFileSync(path.join(ROOT, "config", "filter-v4.json"), "utf8"));
-  check(C.version === 9 && C.filmNews.pillars.join() === PILLARS.join(), "filter-v4.json version 9 names the same five subjects");
+  check(C.version === 10 && C.filmNews.pillars.join() === PILLARS.join(), "filter-v4.json version 10 names the same five subjects");
   for (const w of C.filmNews.positiveUrlPath) check(PILLARS.includes(PATH_PILLAR[w]), `the site section /${w}/ has a subject`);
   for (const [w, code] of Object.entries(C.filmNews.negativeUrlPath)) check(REJECT_CODES.includes(code), `the site section /${w}/ has a reject code`);
   for (const r of [...C.filmNews.reject, ...C.filmNews.leadReject]) check(REJECT_CODES.includes(r.code), `known reject code ${r.code}`);

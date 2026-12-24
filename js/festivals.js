@@ -192,7 +192,7 @@ function filmFacts(f,t,year,tv){
   // Release (24 Dec 2026): the day in cinemas; until that is known, the festival premiere or first showing
   rl.push("<span><em>Release</em> "+(fi.th?rd(fi.th):first?rd(first.d)+(first.c?" · "+esc(first.c):""):TBA)+"</span>");
   // VOD and Blu-ray always listed: TBA until a date is known (Blu-ray took the place of Streaming on 24 Dec 2026)
-  rl.push("<span><em>VOD</em> "+(fi.pvod?rd(fi.pvod):TBA)+"</span>");
+  rl.push("<span><em>VOD</em> "+(fi.pvod||fi.svod?rd([fi.pvod,fi.svod].filter(Boolean).sort()[0]):TBA)+"</span>");
   rl.push("<span><em>Blu-ray</em> "+(fi.bd&&fi.bd.d?rd(fi.bd.d):TBA)+"</span>");
   var rels='<div class="fx rel">'+rl.join("")+"</div>";
   // What the Wikipedia article names, sorted into camera, lenses and negative (film stock, gauge or format)
@@ -245,6 +245,8 @@ function festCats(e){
 }
 var FROG={golden:0,silver:1,bronze:2};
 function frogRank(a){var m=/(golden|silver|bronze)/i.exec(a);return m?FROG[m[1].toLowerCase()]:3}
+// An awards ceremony (it honours the films of a year), not a festival (it shows its own)
+function isCeremony(e){return e.tier==="awards"||(e.kind==="Cinematography"&&e.id!=="camerimage")}
 function cineCats(e){
   var C=festCats(e).filter(function(c){return c.cine});
   if(!C.length&&(e.cine||[]).length){var by={};e.cine.forEach(function(c){(by[c.a]=by[c.a]||{a:c.a,cine:true,stage:c.stage,n:[]}).n.push({t:c.film||"",who:c.who||"",w:c.winner?1:0})});C=Object.keys(by).map(function(k){return by[k]})}
@@ -602,4 +604,4 @@ function renderFilms(){
 }
 var TFrun=0;
 
-export { TBA, usdRow, filmFacts, startAt, festivalHref, identified, mergeFestFilms, festLinks, filmInfoFor, gmt7Date, gmt7Time, trendingFilms, renderFilms, dayOf, fStatus, festList, fRange, fStatusHTML, fShort, TIERS, tierHTML, isCineFest, tierOK, cineIds, mediaTag, upList, dayStart, upWhen, gcalUrl, upRow, renderFestUp, posterHTML, genreHTML, dopLinks, TOP_PRIZE, prizeRank, topWinner, festCats, FROG, frogRank, cineCats, festCard, cineWho, prizeRows, renderFestivals, renderAwardsNews, FEST_EXTRA, festNews, renderFestival };
+export { isCeremony, TBA, usdRow, filmFacts, startAt, festivalHref, identified, mergeFestFilms, festLinks, filmInfoFor, gmt7Date, gmt7Time, trendingFilms, renderFilms, dayOf, fStatus, festList, fRange, fStatusHTML, fShort, TIERS, tierHTML, isCineFest, tierOK, cineIds, mediaTag, upList, dayStart, upWhen, gcalUrl, upRow, renderFestUp, posterHTML, genreHTML, dopLinks, TOP_PRIZE, prizeRank, topWinner, festCats, FROG, frogRank, cineCats, festCard, cineWho, prizeRows, renderFestivals, renderAwardsNews, FEST_EXTRA, festNews, renderFestival };
