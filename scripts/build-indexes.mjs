@@ -15,8 +15,10 @@ import { fileURLToPath } from "node:url";
 import { researchTags, relevanceOf, sourceIndex, tierOf, confidenceOf, REVIEW_BELOW } from "./lib/taxonomy.mjs";
 import { loadOverrides, overrideOf, applyOverride } from "./lib/overrides.mjs";
 import { screenStored, syndicated, filmGate } from "./lib/classify.mjs";
+import { pillarOf } from "../js/filmpillars.js";
 import { clusterStories } from "./lib/cluster.mjs";
 import { sameSourceDup, crossOutletDup, eventDup, docFreq, sourceKey, richer } from "./lib/dup-title.mjs";
+const filmShown = (x) => { const g = filmGate(x); return g.ok && !g.pending; };
 
 // INDEX_ROOT: another copy of the repository (tests)
 const ROOT = process.env.INDEX_ROOT ? path.resolve(process.env.INDEX_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -58,7 +60,7 @@ export async function buildIndexes({ full = false } = {}) {
   const recentById = new Map();
   for (const x of await readArray(path.join(FEED, "latest.json"))) if (x && typeof x.id === "string" && !recentById.has(x.id)) recentById.set(x.id, { ...x, _stream: "cinematography" });
   for (const x of await readArray(path.join(ROOT, "data", "film", "latest.json"))) if (x && typeof x.id === "string" && !recentById.has(x.id)) recentById.set(x.id, { ...x, _stream: "film" });
-  const recentStories = [...recentById.values()].filter((x) => !x.hid && !synd(x) && (x._stream === "film" ? filmGate(x).ok : screenStored(x).ok));
+  const recentStories = [...recentById.values()].filter((x) => !x.hid && !synd(x) && (x._stream === "film" ? filmShown(x) : screenStored(x).ok));
   // The 72-hour window ends at the newest collection time in the data, not at the wall clock: with Date.now() the
   // groups changed whenever a story crossed the 72-hour mark between two runs, so a run without news rewrote the data
   // branch and the pipeline test failed at random (11 Dec 2026). The indexes stay a function of the data alone.
@@ -85,7 +87,7 @@ export async function buildIndexes({ full = false } = {}) {
       let files = []; try { files = (await fs.readdir(dir)).filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)); } catch {}
       const film = dir.includes(path.join("data", "film"));
       // only stories the page shows (the same gates as above): a hidden database page has no copy to hide
-      for (const f of files) for (const x of await readArray(path.join(dir, f))) if (x && typeof x.id === "string" && !all.has(x.id) && !x.hid && !synd(x) && (film ? filmGate(x).ok : screenStored(x).ok)) all.set(x.id, x);
+      for (const f of files) for (const x of await readArray(path.join(dir, f))) if (x && typeof x.id === "string" && !all.has(x.id) && !x.hid && !synd(x) && (film ? filmShown(x) : screenStored(x).ok)) all.set(x.id, x);
     }
     const bySrc = new Map();
     for (const x of all.values()) { const k = sourceKey(x); if (!k) continue; if (!bySrc.has(k)) bySrc.set(k, []); bySrc.get(k).push(x); }
@@ -283,7 +285,7 @@ export async function buildIndexes({ full = false } = {}) {
     // and what the film press gate (classify.mjs filmGate v3) keeps out (sport, music, politics, gossip,
     // unscripted / talk / game-show coverage, click lists, database pages, promotions), over the latest list and every retained Film News archive day (up to filmKeepDays, currently 365).
     // Film-press videos and episodes also need the cinematography gate for Videos and Podcasts.
-    const film = {};
+    const film = {}, pillars = {};
     const filmDays = [];
     try { for (const f of await fs.readdir(path.join(ROOT, "data", "film", "days"))) if (/^\d{4}-\d{2}-\d{2}\.json$/.test(f)) filmDays.push(...(await read(path.join(ROOT, "data", "film", "days", f)))); } catch {}
     const seenFilm = new Set();
@@ -293,11 +295,15 @@ export async function buildIndexes({ full = false } = {}) {
       if (syndicated(x.d, x.s)) { film[x.id] = off[x.id] = "republisher"; continue; }
       const fg = filmGate(x);
       if (!fg.ok) film[x.id] = fg.why;
+      else if (fg.pending) film[x.id] = "pending_translation"; // shown once its English headline has been judged
+      // The page works the subject out from the headline and the address (js/filmpillars.js); what only the source or
+      // the lead decided is written here
+      else if (fg.pillar !== pillarOf({ title: x.te || x.t, original: x.t, url: x.u }).pillar) pillars[x.id] = fg.pillar;
       if (x.m !== "v" && x.m !== "a") continue;
       const g = screenStored(x, "film");
       if (!g.ok) off[x.id] = g.why;
     }
-    if (await writeIfChanged(path.join(FEED, "offfront.json"), { v: 2, ids: off, film, duplicates: duplicateOf, duplicateGroups })) changed++;
+    if (await writeIfChanged(path.join(FEED, "offfront.json"), { v: 2, ids: off, film, pillars, duplicates: duplicateOf, duplicateGroups })) changed++;
     // data/feed/topics.json: archive-wide story counts per gear tag and craft topic (Home's craft pillars, hubs)
     const tg = {}, rt = {};
     let total = 0;

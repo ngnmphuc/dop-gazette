@@ -1,5 +1,5 @@
 {
-  "version": 8,
+  "version": 9,
   "description": "Single source of truth for Film News filtering, craft shielding and URL taxonomy. Bare DP is not a cinematography signal; use explicit DoP/DOP or full role wording.",
   "pureCinematographySourceDomains": "(^|\\.)(theasc\\.com|ascmag\\.com|britishcinematographer\\.co\\.uk|camerimage\\.pl|teamdeakins\\.com|filmanddigitaltimes\\.com)$",
   "guildAcronyms": "\\p{Lu}[\\p{L}'’.-]+\\s+\\p{Lu}[\\p{L}'’.-]+(?:,?\\s+(?:CBE|OBE|MBE|BAFTA|ACE|VES))*,?\\s+(?:ASC|BSC|CSC|AFC|ACS|ISC|KSC|JSC|BVK|AIC|AEC|DFF|SASC|IMAGO)\\b|\\b(?:ASC|BSC|CSC|AFC|ACS|SASC|IMAGO)\\s+(?:Awards?|Nominations?|Nominees?|Winners?|Members?|members|Magazine|Clubhouse|Masterclass|Manual|President|Spotlight)\\b",
@@ -32,7 +32,8 @@
     },
     {
       "id": "click-listicle",
-      "pattern": "^(?:\\s*\\d+\\s+)?(?:best|worst|top|most|least)\\b|\\b\\d+ (?:best|worst|reasons|things) to\\b"
+      "pattern": "^(?:\\s*\\d+\\s+)?(?:best|worst|top|most|least)\\b(?!\\s+(?:of (?:the )?(?:cannes|venice|berlin\\w*|sundance|locarno|toronto|tiff|telluride|rotterdam|iffr|nyff|san sebasti|busan|fest)|(?:cinematography|director|picture|film award|documentary|screenplay|editing|production design|costume design|sound|score|original|adapted|international|animated|foreign|first feature|debut)\\b|(?:prizes?|honou?rs?|awards?|jury)\\b))|\\b\\d+ (?:best|worst|reasons|things) to\\b",
+      "note": "24 Dec 2026: 'Best of Cannes…', 'Best Cinematography…' and 'Top Prize…' are festival and awards headlines, not click lists"
     },
     {
       "id": "explicit-product-ad",
@@ -167,11 +168,13 @@
   "screenExtraHardExclusions": [
     {
       "id": "mainstream entertainment",
-      "pattern": "\\bto star (as|in)\\b|\\bcast in\\b|\\bjoins? (the )?cast\\b|\\bsitcom\\b|hannah montana|taylor swift|women in entertainment|red carpet|\\bnew to streaming\\b|\\bwhat to watch\\b|\\bwhere to (stream|watch)\\b|ending explained|weekend box office|box office gross|\\bacting debut\\b|\\bto headline\\b"
+      "pattern": "^(?!.*\\b(?:to direct|will direct|directs|sets? (?:\\S+ ){0,3}next film|next film|begins? filming|principal photography|starts? shooting|wraps? filming)\\b).*(?:\\bto star (?:as|in)\\b|\\bcast in\\b|\\bjoins? (?:the )?cast\\b)|\\bsitcom\\b|hannah montana|taylor swift|women in entertainment|red carpet|\\bnew to streaming\\b|\\bwhat to watch\\b|\\bwhere to (stream|watch)\\b|ending explained|weekend box office|box office gross|\\bacting debut\\b|\\bto headline\\b",
+      "note": "Casting news is out unless the headline also announces a director's project or a shoot"
     },
     {
       "id": "another craft",
-      "pattern": "\\bscore explained\\b|\\boriginal score\\b|\\bfilm score\\b|\\bscore of\\b|\\bcomposers?\\b|\\bsoundtrack\\b|\\boriginal song\\b|\\bon tour\\b|\\bcostume design|\\bmakeup (&|and) hair\\b|\\bcasting director\\b"
+      "pattern": "\\bscore explained\\b|\\boriginal score\\b|\\bfilm score\\b|\\bscore of\\b|\\bcomposers?\\b|\\bsoundtrack\\b|\\boriginal song\\b|\\bon tour\\b|\\bcostume design|\\bmakeup (&|and) hair\\b|\\bcasting director\\b",
+      "note": "Cinematography gate only (classify.mjs screen()): another department is not a cinematography story. Film News never reads this list; there these stories are the craft subject."
     },
     {
       "id": "corporate PR",
@@ -232,5 +235,114 @@
       "id": "new-york",
       "pattern": "New York"
     }
-  ]
+  ],
+  "filmNews": {
+    "note": "Film News only (scripts/lib/film-news.mjs pressReject, js/filmpillars.js): never read by the Cinematography gate. Five subjects: production, craft, interviews, festivals, criticism. Order: reject rules (each with its code; a rescue signal lifts the ones marked rescue), the older irrelevant_* exclusions, then the subject; a story with no subject is outside_pillars.",
+    "pillars": [
+      "production",
+      "craft",
+      "interviews",
+      "festivals",
+      "criticism"
+    ],
+    "positiveUrlPath": [
+      "behind-the-screen",
+      "production-value",
+      "behind-the-lens",
+      "filmmaker-toolkit",
+      "making-of",
+      "interviews",
+      "q-and-a",
+      "criticism",
+      "reviews",
+      "essays",
+      "festivals",
+      "journal",
+      "craft",
+      "artisans",
+      "below-the-line"
+    ],
+    "negativeUrlPath": {
+      "box-office": "reject_box_office",
+      "obituaries": "reject_industry_biz",
+      "obituary": "reject_industry_biz",
+      "commerce": "reject_tv_commerce",
+      "shopping": "reject_tv_commerce",
+      "tv": "reject_tv_commerce",
+      "television": "reject_tv_commerce",
+      "tv-and-radio": "reject_tv_commerce",
+      "tv-news": "reject_tv_commerce",
+      "recaps": "reject_tv_commerce",
+      "fashion": "reject_gossip",
+      "style": "reject_gossip",
+      "heat-vision": "reject_gossip",
+      "lists": "reject_listicle",
+      "guides": "reject_listicle"
+    },
+    "rescue": "\\bmaking[- ]of\\b|\\bbehind[- ]the[- ]scenes\\b|\\bset report\\b|\\bfilmmaker(?:['’]s)? diar(?:y|ies)\\b|\\bcrafts? roundtable\\b|\\bproduction design(?:er|ers)?\\b|\\bcostume design(?:er|ers)?\\b|\\bsound design(?:er|ers)?\\b|\\bfilm editors?\\b|\\bcolou?r grading\\b|\\bcinematographers?\\b|\\bdirectors? of photography\\b|\\bshot on (?:35|65|70|16) ?mm\\b|\\bvistavision\\b|\\bread the script\\b|\\bfyc scripts?\\b",
+    "reject": [
+      {
+        "code": "reject_acquisitions",
+        "pattern": "\\bacquir(?:es?|ed|ing)\\b|\\bacquisitions?\\b|\\b(?:picks? up|picked up|nabs?|lands?|landed|snaps? up|scoops? up|takes?|secures?|grabs?|buys?|bought|sells?|sold|closes?|inks?|wins?|strikes?)\\b[^|]{0,60}\\b(?:rights|sales|territor(?:y|ies)|distribution|distributor|deals?)\\b|\\bboards? (?:\\S+ ){0,3}?(?:international |world(?:wide)? |global |foreign )?sales\\b|\\b(?:distribution|distro|sales|output|rights) (?:deals?|pacts?|agreement)\\b|\\bdistribution rights\\b|\\b(?:domestic|north american?|worldwide|world|global|international|theatrical|streaming|u\\.? ?s\\.?|u\\.? ?k\\.?|all) (?:distribution )?rights\\b|\\bsells? to\\b|\\bpre-?sales\\b|\\bsales (?:agents?|launch|slate|title)\\b|\\binks? deal for rights\\b|\\bbidding war\\b|\\b(?:a24|neon|mubi|netflix|searchlight|focus(?: features)?|sony pictures classics|spc|ifc(?: films)?|janus|magnolia|kino lorber|sideshow|amazon(?: mgm)?|apple|lionsgate|bleecker street|roadside|utopia|strand|oscilloscope|curzon|charades|mk2(?: films)?|the match factory|goodfellas|memento|pyramide|lucky number|playtime|protagonist|black bear|film constellation|cohen media)\\b(?!['’]s)[^|]{0,20}\\b(?:buys|nabs|snaps up|picks up|swoops? (?:on|for|in)|takes|grabs|lands|boards)\\b|\\b(?:lands?|finds? (?:a )?home) (?:at|with) (?:a24|neon|mubi|netflix|searchlight|focus|ifc|janus|magnolia|sideshow)\\b|\\bas (?:its |the )?distributor\\b|\\bdistributors? for\\b",
+        "rescue": false,
+        "unless": "\\b(?:film|screen|movie|remake|adaptation|life|book|novel|option) rights\\b(?=.*\\b(?:direct\\w*|adapt\\w*|writ\\w*|develop\\w*|star\\w*|produc\\w*)\\b)|\\brights to (?:\\S+ ){0,3}(?:novel|book|memoir|play|comic|graphic novel|short story|article)\\b(?=.*\\b(?:direct\\w*|adapt\\w*|writ\\w*|develop\\w*|star\\w*)\\b)|\\b(?:wins?|won|takes?|lands?|picks? up|nabs?)\\b[^|]{0,60}\\b(?:palme|golden (?:lion|bear|leopard|shell|frog)|silver (?:lion|bear)|prizes?|awards?|nominations?|nods?|noms?)\\b(?!.*\\b(?:rights|sales|distribution|acquir\\w*)\\b)",
+        "note": "Distribution and sales deals. Not rights: an option on a novel that a director adapts, or a prize that a film 'picks up'"
+      },
+      {
+        "code": "reject_box_office",
+        "pattern": "\\bbox[- ]office\\b|\\bweekend gross\\b|\\bgross(?:es|ed|ing)?\\b[^|]{0,30}\\$|\\b(?:opens? (?:to|with)|opening (?:to|with)|cross(?:es|ed)|pass(?:es|ed)|tops?|hits?|nears?|surpass(?:es|ed)|earns?|debuts? (?:to|with)|storms? to)\\s+(?:the\\s+)?(?:US)?[$€£¥]\\s?\\d|\\btopping the charts?\\b|\\bstreaming charts?\\b|(?<!\\p{Lu}[\\p{L}.'-]{1,20} )\\bnielsen\\b|\\bglobal haul\\b|\\bdomestic opening\\b|\\bopening weekend\\b|\\bpreview gross\\b|\\bticket sales\\b|興行収入|興収|興行成績|興行ランキング|ボックスオフィス|動員ランキング|박스오피스|관객 ?수|누적 관객|만 (?:관객|돌파)|\\btaquillas?\\b|\\btaquiller[oa]s?\\b",
+        "rescue": true,
+        "unless": "\\bcinematic and box[- ]office achievement\\b"
+      },
+      {
+        "code": "reject_industry_biz",
+        "pattern": "\\bobituar(?:y|ies)\\b|\\bdies\\b(?=\\s*(?:$|[,:;.–—|-]|at\\b|aged\\b|after\\b|in\\b|from\\b|of\\b|unexpectedly|suddenly|on\\b))|\\bdies aged\\b|\\bdead at\\b|\\bdeath of (?:actor|director|filmmaker|cinematographer|editor|producer|composer)\\b|\\bhas died\\b|\\bdied (?:at|aged|on)\\b|\\bpass(?:es|ed) away\\b|\\bin memoriam\\b|\\br\\.?i\\.?p\\.?\\b(?! ?current)|\\bfuneral (?:of|for|held|service)\\b|訃報|死去|逝去|亡くな|별세|사망|부고|타계|\\bfallec(?:e|ió)\\b|\\bmuere\\b|\\bd[ée]c[èe]s\\b|\\bmort d[eu]\\b|\\bmourns?\\b|\\b(?:following|after) (?:his|her|their) death\\b|\\btributes? (?:from|pour|paid)\\b|\\bpay(?:s)? tribute\\b|(?<=[\\p{L}])[’']s death\\b",
+        "rescue": false,
+        "note": "Obituaries: there is no such subject in Film News, so a craft word does not lift this one"
+      },
+      {
+        "code": "reject_industry_biz",
+        "pattern": "\\btax (?:credits?|incentives?|rebates?|breaks?)\\b|\\blawsuits?\\b|\\bsu(?:ed|es|ing)\\b|\\bearnings (?:call|report)\\b|\\bquarterly (?:revenue|results|earnings)\\b|\\bstock price\\b|\\bshareholders?\\b|\\bmergers?\\b|\\blay-?offs?\\b|\\bunion contract\\b|\\bstrike vote\\b|\\bexecutive shake-?up\\b|\\bnam(?:es|ed) (?:\\S+ ){0,6}?(?:president|ceo|cfo|coo|evp|svp|chair(?:man|woman)?|head of)\\b|\\bpromot(?:es|ed)\\b[^|]{0,60}\\b(?:evp|svp|vp|president|head|chief)\\b|\\b(?:hires?|appoints?|taps?)\\b[^|]{0,60}\\b(?:evp|svp|vp|president|ceo|cfo|coo|head of|chief \\S+ officer|managing director)\\b|\\bantitrust\\b|\\btakeover\\b|\\bvaluation\\b|\\bfiles? for bankruptcy\\b|\\b(?:joins?|exits?)\\b[^|]{0,60}\\bas (?:evp|svp|vp|president|ceo|cfo|coo|head of)\\b|\\b(?:first-look|overall|multi-year|output) (?:\\S+ ){0,2}(?:deal|pact)\\b",
+        "rescue": true
+      },
+      {
+        "code": "reject_tv_commerce",
+        "pattern": "\\bseason (?:finale|premiere)\\b|\\bepisode recap\\b|\\brecap\\s?:|\\brenewed for season\\b|\\bcancell?ed after\\b|\\bdeal alert\\b|\\bgift guide\\b|\\bsweepstakes\\b|\\bpromo codes?\\b|\\bblack friday\\b|\\bcyber monday\\b|\\bprime day\\b|\\bcoupons?\\b|\\bS\\d{1,2}(?:E\\d+)?\\b(?! ?(?:mark|cine|camera|pro))|\\b[Oo]n [‘'“\"](?:The View|The Talk|Today|SNL|GMA)\\b",
+        "rescue": false
+      },
+      {
+        "code": "reject_listicle",
+        "pattern": "^\\d+ (?:\\S+ ){0,4}(?:movies|films|shows|scenes|moments|performances|directors|actors)\\b",
+        "rescue": false,
+        "unless": "\\b(?:select\\w*|added|registry|compet\\w*|nominat\\w*|short-?list\\w*|line-?up|festival|awards?|premier\\w*|eligible|submi\\w*|restor\\w*)\\b",
+        "note": "A headline that opens with a count of films; a festival or registry that picks 25 films is news"
+      },
+      {
+        "code": "reject_listicle",
+        "pattern": "\\btop (?:10|ten|20|twenty|25|50|100)\\b|\\bbest (?:movies|films|shows) (?:on|to (?:stream|watch))\\b|\\bending explained\\b|\\bpost-?\\s?credits?\\b|\\branked\\b|\\bwatch order\\b|\\bhow to watch\\b|\\bwhere to (?:stream|watch)\\b|\\brelease date and time\\b|\\beverything (?:we know|you need to know)\\b",
+        "rescue": true,
+        "unless": "\\b(?:afi|american film institute|national board of review|nbr|critics?|sight (?:and|&) sound|cahiers|film comment|festival|awards?|sundance|cannes|venice|berlinale)\\b(?!.*\\b(?:ranked|stream|explained)\\b)"
+      },
+      {
+        "code": "reject_gossip",
+        "pattern": "\\brumou?r(?:s|ed)?\\b|\\ballegedly\\b|\\bfeud(?:s|ing)?\\b|\\bdating\\b(?! (?:back|from))|\\bspotted\\b|\\bnet worth\\b|\\bred carpet\\b|\\bbest dressed\\b|\\boutfits?\\b|(?<![-\\w])fashion\\b(?! (?:documentary|film|designer|house|biopic))|\\bcameos?\\b|\\bteases? return\\b|\\breacts? to\\b|\\bclaps? back\\b|\\bviral\\b|\\bmemes?\\b|熱愛|열애|\\brare photos?\\b",
+        "rescue": true
+      }
+    ],
+    "leadReject": [
+      {
+        "code": "reject_acquisitions",
+        "pattern": "\\b(?:has|have) (?:acquired|picked up|nabbed|bought|landed|secured|sold)\\b[^.]{0,90}\\b(?:rights|territor(?:y|ies)|sales)\\b|\\bacquired (?:north american|u\\.s\\.|worldwide|domestic|uk)\\b",
+        "rescue": false,
+        "note": "Read in the first sentence of the summary; only for a headline that is not an interview, a review or a craft story"
+      },
+      {
+        "code": "reject_box_office",
+        "pattern": "\\b(?:opened|grossed|earned|debuted)\\b[^.]{0,40}\\$\\s?\\d[\\d.,]* ?(?:m|million|k)\\b[^.]{0,60}\\b(?:weekend|friday|theat(?:er|re)s|worldwide|domestic)",
+        "rescue": true
+      }
+    ],
+    "castingOnly": "\\bto star\\b|\\bstars? in\\b|\\bcast(?:s)? (?:in|as|opposite)\\b|\\bjoins?\\b|\\bin talks\\b|\\bset to play\\b|\\bto play\\b|\\bround(?:s|ing)? out (?:the )?cast\\b|\\badds?\\b[^|]{0,60}\\bto (?:the )?cast\\b|\\bcasts\\b|\\blands? (?:lead|role)|\\blead(?:s)? cast\\b|\\bopposite\\b|\\bsigns? on\\b|\\bnew cast\\b|出演決定|主演|캐스팅|출연 확정",
+    "negativeUrlPathNote": "An awards headline in /lists/ (Variety and Billboard file full nominations lists there) is not a click list"
+  }
 }

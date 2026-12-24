@@ -163,9 +163,9 @@ for (const [t, d, want] of [
   ["Steven Spielberg to Direct 'Heart in Winter' From Paul Thomas Anderson", "hollywoodreporter.com", true],
   ["Wes Anderson Casts Josh Finan In Next Movie", "deadline.com", true],
   ["Emma D’Arcy Joins Zendaya in Alex Garland’s Untitled Sci-Fi Film at A24 (EXCLUSIVE)", "variety.com", true],
-  ["‘Violent Night 2’ Scares Up $950K Previews; ‘Hunger Games’ To Win Weekend With $20M+ – Box Office", "deadline.com", true],
+  ["‘Violent Night 2’ Scares Up $950K Previews; ‘Hunger Games’ To Win Weekend With $20M+ – Box Office", "deadline.com", false], // 24 Dec 2026: box office and obituaries are out of Film News
   ["‘The Odyssey’ Earns Record Breaking 19 Nominations To Lead Critic Choice Awards", "deadline.com", true],
-  ["Michael Caine Dies: Sandra Bullock, Mike Myers, Muppets Pay Tribute", "variety.com", true],
+  ["Michael Caine Dies: Sandra Bullock, Mike Myers, Muppets Pay Tribute", "variety.com", false], // 24 Dec 2026: box office and obituaries are out of Film News
   ["‘Alias Rukmini’ movie review: Nithiin, Aafiya Sayed shine in a brave relationship drama", "thehindu.com", true],
   ["‘Star Wars: Starfighter’ Trailer: Ryan Gosling Is a Hotshot Pilot Racing Around the Galaxy", "au.variety.com", true],
   ["Brandon Engel, Oliver Aaro to Lead Daniel Talbott's 'Crickets'", "variety.com", true],

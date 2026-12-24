@@ -817,10 +817,11 @@ function filmNews(r, pt) {
   if (/^Awards: /.test(String(r.feed || ""))) { const b = AW_LABEL.get(r.feed), a = b && aliasOf(b); if (!a || !a.test(r.title)) return false; }
   // The film press gate (classify.mjs filmGate): cinema news only, no sport, music, politics, gossip, unscripted / talk / game-show
   // news, click lists, database pages or promotions
-  const gate = filmGate({ t: r.title, te: r.te || "", x: r.desc || "", contentSignals: r.contentSignals || {}, d: r.dom, u: r.url, trust: r.trust, sec: r.sec || 0, f: r.feed, m: r.via === "pod" || r.via === "itunes" ? "a" : "" });
+  const gate = filmGate({ t: r.title, te: r.te || "", x: r.desc || "", contentSignals: r.contentSignals || {}, d: r.dom, u: r.url, trust: r.trust, sec: r.sec || 0, f: r.feed, l: r.lang || "", m: r.via === "pod" || r.via === "itunes" ? "a" : "" });
   r.filterTrace = gate.filterTrace || { lane: gate.lane || "film_press", action: gate.ok ? "accept" : "reject", matchedRules: gate.why ? [gate.why] : [], matchedField: "headline", shieldApplied: false, clusterKey: "", grayZone: false };
   r.lane = gate.lane || "film_press";
   if (!gate.ok) return false;
+  if (gate.pending || (gate.pillar && r.trust === "film" && r.via === "rss")) return true; // a film outlet's story with a subject, or one waiting for its translation (24 Dec 2026)
   if (r.sec) return true; // trade film/TV/awards section: no film word needed (13 Dec 2026)
   return site || hasFilm(r.title + " " + (r.desc || "")) || !!gate.filterTrace?.shieldApplied || gate.filterTrace?.matchedRules?.includes("actor-only-award-selection");
 }
@@ -829,7 +830,7 @@ for (const r of raws) rawBy[r.via] = (rawBy[r.via] || 0) + 1;
 // Pre-classify only to identify selective-fetch candidates; final classification still runs through filmGate below.
 for (const r of raws) {
   const pre = filmGate({ t:r.title, te:r.te||"", x:r.desc||"", contentSignals:r.contentSignals||{}, d:r.dom, u:r.url, trust:r.trust });
-  r.grayZone = !pre.filterTrace?.shieldApplied && !pre.filterTrace?.matchedRules?.some((x)=>/^irrelevant_|sport|music|gaming|politics|gossip|promotion|click|url-context-path/.test(x));
+  r.grayZone = !pre.filterTrace?.shieldApplied && !pre.filterTrace?.matchedRules?.some((x)=>/^(?:irrelevant|reject)_|outside_pillars|sport|music|gaming|politics|gossip|promotion|click|url-context-path/.test(x));
   setEntities(r);
   const quoted = String(r.title||"").match(/[“\"']([^”\"']{2,80})[”\"']/);
   r.canonicalFilm = quoted ? quoted[1].toLowerCase().replace(/[^\p{L}\p{N}]+/gu," ").trim() : "";
@@ -1246,7 +1247,7 @@ const FILM_DIR = P("data", "film");
 const oldFilm = (await readJSON(path.join(FILM_DIR, "latest.json"), [])).filter((x) => !filmItems.some((y) => y.id === x.id));
 const gnFilm = (await resolveGoogle(filmItems, L.filmResolvePerRun ?? 10)) + (await resolveGoogle(oldFilm, 5));
 const imgFilm = (await enrich(filmItems, L.filmOgPerRun ?? 15)) + (await enrich(oldFilm, 5));
-const trFilm = (await translateItems(filmItems, L.filmTranslatePerRun ?? 10)) + (await translateItems(oldFilm, 5));
+const trFilm = (await translateItems(filmItems, L.filmTranslatePerRun ?? 10)) + (await translateItems(oldFilm, L.filmTranslateBackfill ?? 5));
 const filmLatest = [...filmItems, ...oldFilm]
   .filter((x) => !x._drop)
   .filter((x, i, a) => a.findIndex((y) => y.id === x.id) === i)

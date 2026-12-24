@@ -1,7 +1,8 @@
 // Lọc và phân loại tin: có liên quan đến cinematography không, thuộc dạng nào, nhắc tới ai trong watchlist.
 import { norm, fold } from "./util.mjs";
 import { filmNewsV4, FILTER_RULES_V4 } from "./filter-v4.mjs";
-import { filmNewsCheck, FILM_NEWS_V, tabloidPersonal, isTvStory } from "./film-news.mjs";
+import { filmNewsCheck, FILM_NEWS_V, tabloidPersonal, isTvStory, pressReject, leadReject, castingOnly, craftRescue, quotedTitle, dbPage } from "./film-news.mjs";
+import { pillarOf } from "../../js/filmpillars.js";
 import { sportNews, SPORT_DOM } from "./sport.mjs";
 import fsSync from "node:fs";
 import pathMod from "node:path";
@@ -660,9 +661,9 @@ export function trustOf(x) {
 // pages (cast lists, photo galleries, people and company profiles), promotions. The rules are in film-news.mjs.
 // Source domains are metadata only: CINE_OUTLET marks an undecided story from a specialist outlet as "uncertain";
 // no outlet or hosting platform keeps an unrelated headline.
-const CINE_OUTLET = /(^|\.)(variety\.com|deadline\.com|hollywoodreporter\.com|ew\.com|thewrap\.com|slashfilm\.com|goldderby\.com|rottentomatoes\.com|cineuropa\.org|screenanarchy\.com|sensesofcinema\.com|fangoria\.com|screendaily\.com|indiewire\.com|awardswatch\.com|nofilmschool\.com|asianmoviepulse\.com|boxofficepro\.com|the-numbers\.com|reverseshot\.org|lwlies\.com|thefilmstage\.com|theplaylist\.net|sundance\.org|tiff\.net|criterion\.com|highonfilms\.com|hancinema\.net|eiga\.com|filmcomment\.com|bfi\.org\.uk|cahiersducinema\.com|phantasmag\.com|afa-academy\.com|asiapacificscreenacademy\.com|filmmakermagazine\.com|cinemaescapist\.com|cinematoday\.jp|windowsonworlds\.com|easternkicks\.com|latamcinema\.com|cine21\.com|filmbiz\.asia|filmcompanion\.in|mubi\.com|filmlinc\.org|theasc\.com|britishcinematographer\.co\.uk|camerimage\.pl|cinematographyworld\.com|ascmag\.com|frame\.io|postperspective\.com|befores-afters\.com|fxguide\.com|asoundeffect\.com|artofthecut\.)$/i;
+const CINE_OUTLET = /(^|\.)(variety\.com|deadline\.com|hollywoodreporter\.com|ew\.com|thewrap\.com|slashfilm\.com|goldderby\.com|rottentomatoes\.com|cineuropa\.org|screenanarchy\.com|sensesofcinema\.com|fangoria\.com|screendaily\.com|indiewire\.com|awardswatch\.com|nofilmschool\.com|asianmoviepulse\.com|boxofficepro\.com|the-numbers\.com|reverseshot\.org|lwlies\.com|thefilmstage\.com|theplaylist\.net|sundance\.org|tiff\.net|criterion\.com|highonfilms\.com|hancinema\.net|eiga\.com|filmcomment\.com|bfi\.org\.uk|cahiersducinema\.com|phantasmag\.com|afa-academy\.com|asiapacificscreenacademy\.com|filmmakermagazine\.com|cinemaescapist\.com|rogerebert\.com|slantmagazine\.com|inreviewonline\.com|ioncinema\.com|letterboxd\.com|povmagazine\.com|documentary\.org|cinephiliabeyond\.org|directorsnotes\.com|sabzian\.be|desistfilm\.com|cinemontage\.org|moviemaker\.com|blcklst\.com|cinematoday\.jp|windowsonworlds\.com|easternkicks\.com|latamcinema\.com|cine21\.com|filmbiz\.asia|filmcompanion\.in|mubi\.com|filmlinc\.org|theasc\.com|britishcinematographer\.co\.uk|camerimage\.pl|cinematographyworld\.com|ascmag\.com|frame\.io|postperspective\.com|befores-afters\.com|fxguide\.com|asoundeffect\.com|artofthecut\.)$/i;
 const PROMO = /\| TIFF 365\b|\bTHR News Podcast\b|\bwomen in entertainment\b|\bwhat does .{2,30} mean to you\b|^\S+(?: \S+)? podcast$/i;
-export const FILM_GATE_V = 6; // 6 (13 Dec 2026): sport detector shared with the cinematography gate
+export const FILM_GATE_V = 7; // 7 (24 Dec 2026): five subjects and the reject_* rules · 6 (13 Dec 2026): sport detector shared with the cinematography gate
 /** Film press gate: {ok, why, code, uncertain, lane, filterTrace}. Outlet reputation is never a substitute for relevance.
  *  v5 (12 Dec 2026): the editorial decision is filmNewsCheck (film-news.mjs) with a reason code; hard exclusions
  *  can no longer be lifted by the V4 craft shield, a broad film word or a studio name (before, shieldApplied skipped
@@ -672,39 +673,70 @@ export const FILM_GATE_V = 6; // 6 (13 Dec 2026): sport detector shared with the
 const SEC_TV = /(^|-)tv$/;
 const SCRIPTED_TV = /\b(series|season \d+|seasons?|episodes?|showrunners?|limited series|miniseries|drama series|comedy series|pilot|spinoff|spin-off|prequel series|anthology|renewed|renewal|cancel(?:led|ed|s)?|axed|nixed|premiere date|finale|writers'? room|EPs?|executive producers?)\b|[‘“"][^’”"]{2,60}[’”"]/i;
 const UNSCRIPTED_TV = /\b(snl|saturday night live|weekend update|cold open|monologue|late[- ]night|talk show|tonight show|the view|kimmel|fallon|colbert|seth meyers|reality|survivor|bachelor(?:ette)?|big brother|love island|real housewives|dancing with the stars|american idol|the voice|game show|jeopardy|wheel of fortune|news anchor|newscast|cnn|msnbc|fox news|nfl|nba|ufc|super bowl|broadcaster|ratings|nielsen|upfronts?|merger|carriage)\b/i;
+// The subject a source is known for ("pillar" of a feed, site search, channel or show in config/gather.json): used only
+// when neither the headline nor the publisher's own section says it, and never against a reject rule
+const HINT = new Map();
+for (const f of GCFG.feeds || []) if (f.pillar) HINT.set(f.id, f.pillar);
+for (const s of GCFG.siteSearches || []) if (s.pillar) HINT.set("Site: " + s.name, s.pillar);
+for (const p of [...(GCFG.podcasts || []), ...(GCFG.youtube || [])]) if (p.id && p.pillar) HINT.set(p.id, p.pillar);
+export const pillarHint = (x) => HINT.get(String(x.f || x.feed || "")) || "";
+const FILM_FEED = (x) => ["film", "craft", "core"].includes(TIER.get(String(x.f || x.feed || "")) || "");
+// The trade press covers music and television too: there an interview must name a film
+const TRADES = /(^|\.)(variety|deadline|hollywoodreporter|ew|thewrap|indiewire|goldderby)\.com$/i;
 export function filmGate(x) {
   const title = String(x.te || x.title || x.t || "").replace(/\s+/g, " ").trim();
   const original = String(x.t || x.title || "").replace(/\s+/g, " ").trim();
   const desc = String(x.xe || x.x || x.desc || x.contentSignals?.leadText || "").replace(/\s+/g, " ").trim();
   const dom = String(x.dom || x.d || "").toLowerCase().replace(/^www\./, "");
+  const url = String(x.u || x.url || "");
   const trace = (action, lane, rules, field, shield, extra = {}) => ({ lane, action, matchedRules: rules, matchedField: field, shieldApplied: !!shield, clusterKey: "", ...extra });
   if (!title) return { ok: false, why: "no headline", code: "insufficient_film_context", lane: "reject", filterTrace: trace("reject", "reject", ["no-headline"], "headline", false) };
+  // A section, category, search or tag page is no story (HanCinema "Korean Movies & Dramas", 12 Dec 2026)
+  { const gn = /(^|\.)news\.google\.com$/.test((() => { try { return new URL(url).hostname; } catch { return ""; } })());
+    if (sectionTitle(original, x.s) || sectionTitle(title, x.s) || (url && !gn && /^https?:/i.test(url) && junkUrl(url))) return { ok: false, why: "not_article", code: "not_article", detail: "section, category or listing page", uncertain: false, lane: "reject", filterTrace: trace("reject", "reject", ["not_article"], sectionTitle(original, x.s) || sectionTitle(title, x.s) ? "headline" : "url.path", false) }; }
+  const v4 = filmNewsV4({ title, original, description: desc, leadText: x.contentSignals?.leadText || x.leadText || desc, contentSignals: x.contentSignals || {}, bodyText: x.contentSignals?.bodyText || "", url, sourceTier: x.trust || x.tier });
+  const tv = isTvStory(title, original, desc);
+  const reject = (code, why, field = "headline", uncertain = false, shield = v4.shieldApplied) => ({ ok: false, why: code, code, detail: why, uncertain, lane: "reject", filterTrace: trace("reject", "reject", [code], field, shield, { grayZone: code === "insufficient_film_context", reason: why, uncertain }) });
+  // 1. The reject rules (24 Dec 2026): deals, box office, business and obituaries, lists, gossip, television and shop talk
+  const story = { title, original, desc, url }, rescued = craftRescue(story);
+  const sectionTV = x.sec === "tv" || SEC_TV.test(String(x.f || ""));
+  const rej = pressReject(story);
+  if (rej) return reject(rej.code, rej.why, rej.field, false, v4.shieldApplied && !tv && !sectionTV);
   // Editorial scope (15 Dec 2026): reject TV-section feeds outright. Film/Awards section metadata
   // is a discovery hint only, never an editorial bypass; every story must pass the same film-news gate.
-  if (x.sec === "tv" || SEC_TV.test(String(x.f || ""))) {
-    return { ok: false, why: "irrelevant_tv_entertainment", code: "irrelevant_tv_entertainment", detail: "TV section is outside the Gazette scope", lane: "reject", filterTrace: trace("reject", "reject", ["tv-section"], "source.section", false) };
-  }
-  if (isTvStory(title, original, desc)) return { ok: false, why: "television and series are outside the Gazette scope", code: "irrelevant_tv_entertainment", detail: "TV/series story", lane: "reject", filterTrace: trace("reject", "reject", ["tv-story"], "headline", false) };
-  if (isGearSale(title + " " + original + " " + desc)) return { ok: false, why: "camera or gear shopping promotion", code: "irrelevant_promotion", detail: "gear sale", lane: "reject", filterTrace: trace("reject", "reject", ["gear-sale"], "headline", false) };
-  // A section, category, search or tag page is no story (HanCinema "Korean Movies & Dramas", 12 Dec 2026)
-  { const u = String(x.u || x.url || ""), gn = /(^|\.)news\.google\.com$/.test((() => { try { return new URL(u).hostname; } catch { return ""; } })());
-    if (sectionTitle(original, x.s) || sectionTitle(title, x.s) || (u && !gn && /^https?:/i.test(u) && junkUrl(u))) return { ok: false, why: "not_article", code: "not_article", detail: "section, category or listing page", uncertain: false, lane: "reject", filterTrace: trace("reject", "reject", ["not_article"], sectionTitle(original, x.s) || sectionTitle(title, x.s) ? "headline" : "url.path", false) }; }
-  const v4 = filmNewsV4({ title, original, description: desc, leadText: x.contentSignals?.leadText || x.leadText || desc, contentSignals: x.contentSignals || {}, bodyText: x.contentSignals?.bodyText || "", url: x.u || x.url, sourceTier: x.trust || x.tier });
-  const reject = (code, why, field = "headline", uncertain = false) => ({ ok: false, why: code, code, detail: why, uncertain, lane: "reject", filterTrace: trace("reject", "reject", [code], field, v4.shieldApplied, { grayZone: code === "insufficient_film_context", reason: why, uncertain }) });
-  if (v4.hardReject) { const code = /korean-democratic-party-politics/.test(v4.why) ? "irrelevant_politics" : /dp-world-entity/.test(v4.why) ? "insufficient_film_context" : /listicle/.test(v4.why) ? "irrelevant_streaming_guide" : /dating|gossip/.test(v4.why) ? "irrelevant_personal" : "irrelevant_promotion"; return reject(code, v4.why, v4.matchedField); }
+  if (sectionTV) return { ...reject("irrelevant_tv_entertainment", "TV section is outside the Gazette scope", "source.section", false, false) };
+  if (tv) return { ...reject("irrelevant_tv_entertainment", "TV/series story", "headline", false, false), why: "television and series are outside the Gazette scope" };
+  if (isGearSale(title + " " + original + " " + desc)) return { ...reject("irrelevant_promotion", "gear sale", "headline", false, false), why: "camera or gear shopping promotion" };
+  if (v4.hardReject && !(rescued && v4.why === "click-listicle")) { const code = /korean-democratic-party-politics/.test(v4.why) ? "irrelevant_politics" : /dp-world-entity/.test(v4.why) ? "insufficient_film_context" : /listicle/.test(v4.why) ? "reject_listicle" : /dating|gossip/.test(v4.why) ? "irrelevant_personal" : "irrelevant_promotion"; return reject(code, v4.why, v4.matchedField); }
   const t = title + " " + original;
-  if (FG_LIST.test(t) && !(/\b(?:best male actor|best female actor|best actor|best actress|best cinematography|best lighting)\b/i.test(t) && /\b(?:award|awards|selected|won|winner)\b/i.test(t))) return reject("irrelevant_streaming_guide", "click list");
+  if (!rescued && FG_LIST.test(t) && !(/\b(?:best male actor|best female actor|best actor|best actress|best cinematography|best lighting)\b/i.test(t) && /\b(?:award|awards|selected|won|winner)\b/i.test(t))) return reject("reject_listicle", "click list");
   if (PROMO.test(t)) return reject("irrelevant_promotion", "promotion");
   if (SPORT_DOM.test(dom)) return reject("irrelevant_sport", "sports outlet");
   // Games coverage (classify.mjs gameNews: launches, trailers, studios); screen adaptations of games stay
   if (gameNews(t, true)) return reject("irrelevant_games", "games coverage");
+  if (castingOnly(title, original)) return reject("reject_casting", "an actor's casting, no director's project");
+  if (dbPage(title, dom) || (original && dbPage(original, dom))) return reject("irrelevant_database", "database or gallery page");
+  // 2. Relevance: is it about films and filmmakers
   const v = filmNewsCheck({ title, original: original !== title ? original : "", desc, dom, outlet: CINE_OUTLET.test(dom) });
-  // The V4 craft reading (a cinematographer named in the lead, three craft signals in the body, a pure craft source) can add relevance to an
-  // undecided headline; it never lifts an exclusion
-  if (!v.ok && v.code === "insufficient_film_context" && v4.craftSignal && !(v4.matchedRules || []).includes("actor-only-award-selection")) return { ok: true, why: "", code: "cinematographer_news", detail: "craft in the lead", uncertain: false, lane: v4.lane, filterTrace: trace("accept", v4.lane, ["cinematographer_news", ...v4.matchedRules], v4.matchedField, v4.shieldApplied, { grayZone: false, reason: "craft in the lead" }) };
-  // An obituary from a specialist film outlet with no sign of another field (presenter, musician, athlete)
-  if (!v.ok && v.code === "insufficient_film_context" && CINE_OUTLET.test(dom) && /\b(dies|died|dead at|passes away|passed away|obituary)\b/i.test(t)) return { ok: true, why: "", code: "film_culture", detail: "obituary (specialist outlet)", uncertain: false, lane: v4.lane, filterTrace: trace("accept", v4.lane, ["film_culture"], "headline", v4.shieldApplied, { grayZone: true, reason: "obituary (specialist outlet)" }) };
-  if (!v.ok) return reject(v.code, v.why, v.field, v.uncertain);
-  return { ok: true, why: "", code: v.code, detail: v.why, uncertain: false, lane: v4.lane, filterTrace: trace("accept", v4.lane, [v.code, ...v4.matchedRules], v.field === "description" ? "description" : v4.matchedField, v4.shieldApplied, { grayZone: !v4.craftSignal, reason: v.why }) };
+  // 3. The subject. The publisher's own section or a source kept for one subject can decide a headline that is only a
+  // film's title ("Artificial", rogerebert.com/reviews); it never lifts an exclusion.
+  const feedOK = CINE_OUTLET.test(dom) || FILM_FEED(x), hint = pillarHint(x);
+  const p = pillarOf({ title, original, url: feedOK ? url : "", hint });
+  if (!v.ok) {
+    if (v.code !== "insufficient_film_context") return reject(v.code, v.why, v.field, v.uncertain);
+    const craftLead = v4.craftSignal && !(v4.matchedRules || []).includes("actor-only-award-selection");
+    // Not translated yet (the gather judges before it translates): a story in another language from a film outlet
+    // waits for its English headline instead of being dropped for having no English film word. It is not shown meanwhile.
+    const foreign = !x.te && String(x.l || x.lang || "en").slice(0, 2) !== "en" && feedOK && (x.trn || 0) < 3;
+    // A film outlet whose headline names a film and has a subject: "‘Narnia: The Magician’s Nephew’ Trailer: Greta Gerwig’s…"
+    const named = feedOK && p.by === "headline" && (rescued || (quotedTitle(title) && ["production", "craft", "interviews"].includes(p.pillar)) || (p.pillar === "interviews" && !TRADES.test(dom) && /\binterview\b|\bin conversation\b|\bq ?& ?a\b/i.test(t)));
+    if (!(craftLead || named || (feedOK && p.pillar && (p.by === "path" || hint)) || foreign)) return reject(v.code, v.why, v.field, v.uncertain);
+    if (foreign && !(p.pillar && p.by !== "source")) return { ok: true, pending: true, why: "", code: hint || "criticism", pillar: hint || "", detail: "waiting for its translation", uncertain: false, lane: "film_press", filterTrace: trace("accept", "film_press", ["pending_translation"], "headline", v4.shieldApplied, { grayZone: true, reason: "waiting for its translation" }) };
+    if (craftLead && !p.pillar) { p.pillar = "craft"; p.by = "lead"; }
+  }
+  if (!p.pillar && v.code === "cinematographer_news") { p.pillar = "craft"; p.by = "headline"; }
+  if (!p.pillar) return reject("outside_pillars", "film news outside the five subjects: " + v.code);
+  if (p.pillar === "production" || p.pillar === "festivals" || p.by !== "headline") { const lr = leadReject(story); if (lr) return reject(lr.code, lr.why, lr.field); }
+  return { ok: true, why: "", code: p.pillar, pillar: p.pillar, by: p.by, detail: v.ok ? v.code + ": " + v.why : p.by, uncertain: false, lane: v4.lane, filterTrace: trace("accept", v4.lane, [p.pillar, ...(rescued ? ["craft-rescue"] : []), ...v4.matchedRules], p.by === "path" ? "url.path" : p.by === "source" ? "source" : v.field === "description" ? "description" : v4.matchedField, v4.shieldApplied, { grayZone: !v4.craftSignal, reason: v.ok ? v.why : p.by }) };
 }
 export { FILM_NEWS_V };

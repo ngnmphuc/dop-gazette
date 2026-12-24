@@ -57,7 +57,7 @@ function filmOK(x, mode) {
   if (!configured || NO_FILM.has(f) || /photograph/i.test(x.s || "")) return false;
   const when = Date.parse(x.p || x.at || "");
   if (when && Date.now() - when > FILM_DAYS * DAY) return false;
-  return filmGate({ t: x.t || "", te: x.te || "", x: x.x || "", xe: x.xe || "", d: x.d || "", u: x.u || "" }).ok;
+  return filmGate({ t: x.t || "", te: x.te || "", x: x.x || "", xe: x.xe || "", d: x.d || "", u: x.u || "", f: x.f || "", l: x.l || "", sec: x.sec || "", trn: x.trn || 0 }).ok;
 }
 
 function clean(x) {

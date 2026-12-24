@@ -9,14 +9,15 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { filmGate } from "../scripts/lib/classify.mjs";
-import { filmNewsCheck, KEEP_CODES, DROP_CODES } from "../scripts/lib/film-news.mjs";
+import { filmGate, screen } from "../scripts/lib/classify.mjs";
+import { PILLARS, PATH_PILLAR } from "../js/filmpillars.js";
+import { filmNewsCheck, KEEP_CODES, DROP_CODES, REJECT_CODES } from "../scripts/lib/film-news.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const F = JSON.parse(fs.readFileSync(path.join(ROOT, "tests", "fixtures", "film-news-cases.json"), "utf8"));
 let pass = 0, fail = 0;
 const check = (c, m) => { if (c) pass++; else { fail++; console.log("  FAIL " + m); } };
-const run = (c) => filmGate({ t: c.t, te: c.te || "", x: c.x || "", d: c.d || "" });
+const run = (c) => filmGate({ t: c.t, te: c.te || "", x: c.x || "", d: c.d || "", u: c.u || "", l: c.l || "en" });
 
 // Synthetic: all must pass
 const groups = {};
@@ -27,6 +28,26 @@ for (const c of F.synthetic) {
   check(got === c.expect, `[${c.group}] expected ${c.expect}, got ${got} (${g.code}): ${c.t}`);
   check(g.ok ? KEEP_CODES.includes(g.code) : DROP_CODES.includes(g.code), `[${c.group}] reason code "${g.code}" is a known code: ${c.t}`);
 }
+// Five subjects and the reject codes (24 Dec 2026): the exact subject or code of every case
+for (const c of F.subjects) { const g = run(c); check((g.ok ? "keep" : "drop") === c.expect && g.code === c.code, `[subjects] expected ${c.expect} ${c.code}, got ${g.ok ? "keep" : "drop"} ${g.code} (${g.detail}): ${c.t} ${c.u || ""}`); }
+check(KEEP_CODES.join() === "production,craft,interviews,festivals,criticism", "exactly five subjects");
+{ const C = JSON.parse(fs.readFileSync(path.join(ROOT, "config", "filter-v4.json"), "utf8"));
+  check(C.version === 9 && C.filmNews.pillars.join() === PILLARS.join(), "filter-v4.json version 9 names the same five subjects");
+  for (const w of C.filmNews.positiveUrlPath) check(PILLARS.includes(PATH_PILLAR[w]), `the site section /${w}/ has a subject`);
+  for (const [w, code] of Object.entries(C.filmNews.negativeUrlPath)) check(REJECT_CODES.includes(code), `the site section /${w}/ has a reject code`);
+  for (const r of [...C.filmNews.reject, ...C.filmNews.leadReject]) check(REJECT_CODES.includes(r.code), `known reject code ${r.code}`);
+  const G = JSON.parse(fs.readFileSync(path.join(ROOT, "config", "gather.json"), "utf8"));
+  for (const f of [...G.feeds, ...G.siteSearches, ...G.podcasts, ...G.youtube]) if (f.pillar) check(PILLARS.includes(f.pillar), `${f.id || f.name}: subject ${f.pillar}`); }
+// The gather judges before it translates: a foreign headline from a film outlet waits for its translation, is judged on
+// the English headline afterwards, and box office or gossip in its own language is out at once
+{ const ja = { t: "名作がよみがえる冬", d: "eiga.com", f: "eiga-com", l: "ja", u: "https://eiga.com/news/20261224/1/" }, a = filmGate(ja);
+  check(a.ok && a.pending === true, "an untranslated story of a foreign film outlet waits for its translation");
+  const b = filmGate({ ...ja, te: "Interview: Hirokazu Kore-eda on Directing ‘Sheep in the Box’" }); check(b.ok && !b.pending && b.code === "interviews", "once translated it is judged on the English headline");
+  check(!filmGate({ ...ja, te: "Idol Group Announces Arena Tour" }).ok, "once translated an off-topic story is out");
+  check(!filmGate({ ...ja, t: "人気俳優の熱愛が発覚" }).ok, "gossip in Japanese is out before the translation");
+  check(!filmGate({ ...ja, f: "", d: "example.jp" }).ok, "an unknown foreign site is not kept waiting"); }
+// The Cinematography gate keeps its own rules: another department stays out there, and is craft in Film News
+{ const t = "Composer Hildur Guðnadóttir on the Original Score of ‘Hamnet’"; check(!screen({ title: t, trust: "film" }).ok && filmGate({ t, d: "variety.com" }).code === "craft", "film music: craft in Film News, never in Cinematography"); }
 // Real headlines
 let ok = 0, unknownMiss = 0;
 const misses = [];
@@ -46,7 +67,7 @@ for (const [t, d] of [
   ["Cinematographer Roger Deakins Spotted on Date With Mystery Woman", "ew.com"],
   ["Mark Lee Ping-bing Fans React to Viral Photo", "britishcinematographer.co.uk"],
   ["Anamorphic Lens Maker’s Founder Arrested on Fraud Charges, Film Industry Shocked", "variety.com"],
-]) { const g = run({ t, d }); check(!g.ok && /^irrelevant_/.test(g.code), `an exclusion is never lifted by a craft or film signal: ${t} (${g.code})`); }
+]) { const g = run({ t, d }); check(!g.ok && /^(?:irrelevant|reject)_/.test(g.code), `an exclusion is never lifted by a craft or film signal: ${t} (${g.code})`); }
 // URL-level exclusions apply even when the headline resembles a legitimate feature.
 for (const [t, u, d] of [
   ["biopic Reviews and Features", "https://www.lwlies.com/genre/biopic", "lwlies.com"],
@@ -71,7 +92,7 @@ for (const t of ["“Ant-Man” Movies", "“Beast (Marvel)” Movies", "“Wint
 const u = filmGate({ t: "Thoughts on a Long Year", d: "variety.com" }), v = filmGate({ t: "Thoughts on a Long Year", d: "example.com" });
 check(!u.ok && u.code === "insufficient_film_context" && u.uncertain === true && u.filterTrace.uncertain === true, "an undecided story from a specialist outlet is marked uncertain");
 check(!v.ok && v.uncertain === false, "an undecided story elsewhere is not marked uncertain");
-const k = filmGate({ t: "Neon Acquires ‘Sirât’ After Cannes Premiere", d: "deadline.com" });
+const k = filmGate({ t: "‘Sirât’ Wins the Jury Prize at Cannes", d: "deadline.com" });
 check(k.ok && k.filterTrace.matchedRules[0] === k.code && k.filterTrace.action === "accept", "an accepted story records its reason code in filterTrace.matchedRules");
 // Quoted film titles do not trigger exclusions ("Kiss", "Wedding" in a title)
 check(run({ t: "‘The Wedding Banquet’ Remake Wraps Filming in Seattle", d: "deadline.com" }).ok, "a quoted title containing an excluded word is not excluded");

@@ -10,15 +10,22 @@
 // written next to a rule can), then obituaries, then the positive categories. Television and series are outside the Gazette scope.
 // Reads the headline (and its English translation), with the stored description/lead as support only.
 
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { SPORT_RE, SPORT_CJK, SCREEN_WORK, SPORT_DOM } from "./sport.mjs";
+import { PILLARS } from "../../js/filmpillars.js";
 
 // Celebrity gossip outlets: no Film News value whatever the headline names (13 Dec 2026: Celebitchy)
 const GOSSIP_DOM = /(^|\.)(celebitchy\.com|tmz\.com|pagesix\.com|perezhilton\.com|justjared\.com|hollywoodlife\.com|radaronline\.com|okmagazine\.com|intouchweekly\.com|lifeandstylemag\.com|starcasm\.net|thesun\.co\.uk|dailymail\.co\.uk|the-sun\.com|celebuzz\.com|socialitelife\.com|dlisted\.com|laineygossip\.com|crazydaysandnights\.net|blind ?gossip\.com)$/i;
 
-export const FILM_NEWS_V = 5; // 5 (18 Dec 2026): fix The Numbers domain exclusion
+export const FILM_NEWS_V = 6; // 6 (24 Dec 2026): five subjects (js/filmpillars.js), reject_* rules of filter-v4.json filmNews
 
-export const KEEP_CODES = ["film_production", "filmmaker_news", "cinematographer_news", "industry_business", "festival_award", "film_culture", "film_criticism", "film_general"];
-export const DROP_CODES = ["irrelevant_personal", "irrelevant_gossip", "irrelevant_tv_entertainment", "irrelevant_music", "irrelevant_streaming_guide", "irrelevant_promotion", "irrelevant_prediction", "irrelevant_sport", "irrelevant_games", "irrelevant_politics", "irrelevant_database", "insufficient_film_context", "tabloid_personal_life"];
+// What filmGate returns for a kept story is its subject; RELEVANCE are the finer reasons of filmNewsCheck (detail)
+export const KEEP_CODES = PILLARS;
+export const RELEVANCE_CODES = ["film_production", "filmmaker_news", "cinematographer_news", "industry_business", "festival_award", "film_culture", "film_criticism", "film_general"];
+export const REJECT_CODES = ["reject_acquisitions", "reject_box_office", "reject_industry_biz", "reject_listicle", "reject_gossip", "reject_tv_commerce", "reject_casting", "outside_pillars"];
+export const DROP_CODES = [...REJECT_CODES, "not_article", "irrelevant_personal", "irrelevant_gossip", "irrelevant_tv_entertainment", "irrelevant_music", "irrelevant_streaming_guide", "irrelevant_promotion", "irrelevant_prediction", "irrelevant_sport", "irrelevant_games", "irrelevant_politics", "irrelevant_database", "insufficient_film_context", "tabloid_personal_life"];
 
 // ---------- celebrity personal life (12 Dec 2026) ----------
 // Weddings, pregnancies, babies, birthdays, dating and divorce of celebrities: dropped in both streams before any
@@ -46,7 +53,7 @@ const FILM_WORD = /\b(films?|movies?|cinema\w*|motion pictures?|feature films?|(
 // Studios and specialist distributors; "Universal Music", "Paramount+" are not film studios
 const STUDIO = /\b(A24|Neon(?! (?:sign|light))|Mubi|Searchlight|Focus Features|Blumhouse|Lionsgate|Warner Bros\.?(?! (?:TV|Television|Discovery Global))|Universal(?! (?:Music|Records|Parks|Orlando|Studios Hollywood|Basic Income))|Paramount(?!\+| Plus| Global)|Sony Pictures|TriStar|Columbia Pictures|Amazon MGM|MGM(?!\+)|Pixar|Lucasfilm|DreamWorks|Legendary|Annapurna|Magnolia|IFC Films|Janus|Kino Lorber|Sideshow|Utopia|Bleecker Street|Roadside Attractions|Oscilloscope|Film4|BBC Film|Pathé|Gaumont|StudioCanal|Wild Bunch|MK2|Toho|Shochiku|Toei|CJ ENM|Showbox|NEW|Lotte Entertainment|Fathom|Picturehouse)\b/;
 const GENRE = /\b(drama|thriller|comedy|horror|romcom|rom-com|sci-fi|science fiction|western|romance|satire|musical|animated|animation|action pic|heist|noir|coming-of-age|period piece|epic|indie|feature|sequel|prequel|remake|reboot|spinoff|spin-off|franchise)\b/i;
-const TV_WORD = /\b(?:tv|television|showrunners?|series review|series adaptation|sitcom|telenovela|docuseries|reality show|soap opera|broadcaster|ratings|nielsen|upfronts?|carriage|licen[cs]e fee|late[- ]night|talk show|pilot(?: episode| order| season)|miniseries|limited series|scripted series|streaming series|animated series|anime series|drama series|comedy series|network series|series order|series production|series finale|series premiere|series renewal|series renewed|series canceled|series cancelled|series greenlit|series cast|(?:first|second|third|fourth|fifth|\d+(?:st|nd|rd|th)?) season|season\s+\d+|episode(?:s)?\s+\d+|for the series|series of episodes|(?:hbo|max|itv|cbs|nbc|abc|fox|starz|hulu|peacock|paramount\+|disney\+|apple tv\+?|bbc iplayer|prime video|netflix)\s+(?:series|show|season|episode|original))\b|\b(?:bbc|itv) (?:chair|boss|director-general)\b/i;
+const TV_WORD = /\b(?:tv|television|showrunners?|series review|series adaptation|sitcom|telenovela|docuseries|reality show|soap opera|broadcaster|ratings|(?<![a-z] )nielsen|upfronts?|carriage|licen[cs]e fee|late[- ]night|talk show|pilot(?: episode| order| season)|miniseries|limited series|scripted series|streaming series|animated series|anime series|drama series|comedy series|network series|series order|series production|series finale|series premiere|series renewal|series renewed|series canceled|series cancelled|series greenlit|series cast|(?:first|second|third|fourth|fifth|\d+(?:st|nd|rd|th)?) season|season\s+\d+|episode(?:s)?\s+\d+|for the series|series of episodes|(?:hbo|max|itv|cbs|nbc|abc|fox|starz|hulu|peacock|paramount\+|disney\+|apple tv\+?|bbc iplayer|prime video|netflix)\s+(?:series|show|season|episode|original))\b|\b(?:bbc|itv) (?:chair|boss|director-general)\b/i;
 const TV_PLATFORM_CONTEXT = /\b(?:hbo|max|itv|cbs|nbc|abc|fox|starz|hulu|peacock|paramount\+|disney\+|apple tv\+?|bbc iplayer|prime video|netflix)\b[\s\S]{0,160}\b(?:series|show|season|episode|reboot|pilot|showrunner|docuseries)\b/i;
 export function isTvStory(title = "", translated = "", description = "") {
   const cleanup = (value) => String(value || "")
@@ -73,7 +80,7 @@ export function isTvStory(title = "", translated = "", description = "") {
 const QUOTED_RE = /(?<![\p{L}\p{N}])[‘'“"]([^‘’'“”"]{2,70})[’'”"](?![\p{L}\p{N}])/gu;
 const SPEECH_CODES = new Set(["irrelevant_gossip", "irrelevant_personal"]);
 const SPEECH_BEFORE = /\b(?:says?|said|calls?|admits?|reveals?|tells?|insists?|warns?|claims?|jokes?|should|must|is|was|are|were|feels?|felt)\s*$|:\s*$/i;
-function quotedTitle(t) {
+export function quotedTitle(t) {
   for (const m of String(t).matchAll(QUOTED_RE)) {
     const q = m[1].trim(), ws = q.split(/\s+/).filter((w) => w.replace(/[^\p{L}\p{N}]/gu, "").length >= 4);
     if (/^[\p{Lu}\p{N}]/u.test(q) && ws.every((w) => /^[\p{Lu}\p{N}(]/u.test(w))) return true;
@@ -124,6 +131,7 @@ const EXCLUDE = [
   ["irrelevant_promotion", /\b(michelin|chefs?|restaurants?|menus?|cocktails?|recipes?|wineries|winemaker|dining|bakery|tasting menu)\b/i, /\b(films?|movies?|documentar\w*|cinema|director|festival|series)\b/i],
   ["irrelevant_promotion", /\b(popcorn (?:box|bucket|tin)|now on sale|on sale now|merch(?:andise)?|collectibles?|funko|lego set|toy line|action figures?|limited-edition (?:sneakers|watch|bottle)|pre-?orders? (?:open|now))\b/i, /\b(blu-?ray|4k uhd|criterion|box set|restoration|soundtrack|vinyl score)\b/i],
   ["irrelevant_promotion", /\bfor (?:cinema 4d|blender|after effects|premiere pro|davinci resolve|maya|houdini|nuke|unreal engine|final cut pro)\b|\b(?:releases?|launch(?:es)?|ships?) [\p{L}-]+ (?:v?\d+(?:\.\d+)+|20\d\d\.\d+)\b/iu, null],
+  ["irrelevant_promotion", /\blaunch(?:es|ed)?\b.{0,70}\b(?:platform|plug-?in|app|software|tool|workflow)\b|\bclient\b.{0,40}\bnotes\b|\b(?:mirrorless|camera|lens kit).{0,40}\((?:used|refurbished)\)/i, null],
   // Celebrity fashion around ceremonies
   ["irrelevant_promotion", /\b(designer labels?|method dressing|to wear to|fashion (?:moments?|recap)|beauty (?:secrets|routine)|skincare)\b/i, /\b(costume design\w*|costume designers?)\b/i],
   // Talk shows by name and hosts' guests; a named unscripted show in quotes counts ("won’t go on ‘The View’")
@@ -136,12 +144,13 @@ const EXCLUDE = [
   ["irrelevant_politics", /\b(trump|biden|kamala harris|maga|republicans?|democrats?|congress(?:man|woman)?|senate|white house|elections?|gop|pardon\w*|gaza|israel|netanyahu|ukraine|putin|immigration|ice raids?|airport renaming|medicaid|tariffs?|parliament|prime minister)\b/i, SCREEN_POLICY],
 ];
 // Database and gallery pages (cast lists, stills, posters, profiles), not news
-function dbPage(t, dom) {
+export function dbPage(t, dom) {
   if (/(^|\.)hancinema\.net$/i.test(dom) && (/ - (?:Photo Gallery|Cast \(|Updates|🔄|🔢|Box Office|Videos? \(|Picture|Poster|Stills|Teaser(?: \d+)?|Trailer(?: \d+)?)\s*$|\((?:Korean|Chinese|Japanese) (?:Drama|Movie),|\((?:Drama|Movie), \d{4}|^\[Ratings\]|(?:Dramas?|Movies?) (?:Starting|Opening) Today|^\[New (?:Drama|Movie)\]|^[\p{Lu}][\p{L}.' -]+ \(([\p{L}.' -]+)\) - Picture/u.test(t))) return true;
   // Credit blocks and name lists lifted from magazine PDFs (ADG Perspective: "DIRECTOR: JAMES WATKINS PRODUCTION
   // COMPANY: …", "AMANDA SERINO ANDREW L. JONES & DOUG CHIANG")
   if (/^(?:DIRECTOR|PRODUCTION (?:DESIGNER|COMPANY)|DISTRIBUTION COMPANY|SET DECORATOR|ART DIRECTOR)S?\s*:/.test(t)) return true;
   if (!/\p{Ll}/u.test(t) && /^[\p{Lu}.' &-]+$/u.test(t.trim()) && /&/.test(t) && t.trim().split(/\s+/).length <= 10) return true;
+  if (/(^|\.)hancinema\.net$/i.test(dom) && /^[^:]{2,60} - News$/.test(t)) return true; // a person's page
   if (/(^|\.)the-numbers\.com$/i.test(dom) && /^.{1,80} \(\d{4}\)$/.test(t)) return true;
   if (/\b(photo gallery|cast list|full cast|people directory|company profile|filmography)\b/i.test(t)) return true;
   if (/(^|\.)(cineuropa\.org|hancinema\.net)$/i.test(dom) && !/[:'‘’"“”?!•|–—]/.test(t) && /^(?:[\p{Lu}][\p{L}.'-]*\s?){1,4}(?:\[[A-Z]{2}\])?(?:\s?\([^)]{1,30}\))?$/u.test(t.trim()) && !/\d/.test(t)) return true;
@@ -170,6 +179,48 @@ const REVIEW_HEAD = /^[‘'“"]?[\p{Lu}\p{N}][^:|]{0,90}?\s(?:movie |film |shor
 const CULTURE = /\b(screenings?|retrospectives?|restor\w*|remaster\w*|4k (?:restoration|uhd)|criterion|archives?|archival|cinematheque|cin[eé]math[eè]que|repertory|preservation|preserv\w*|re-?release\w*|box set|classics?|anniversary|centenary|centennial|at \d+\b|years later|film history|film criticism|film culture|film society|film club|film school|film education|programmers?|curat\w*|season of|book review|new book|memoir|exhibition|museum|academy museum|projection booth|celluloid)\b/i;
 
 const has = (rx, s) => rx.test(s);
+
+// ---------- Film News reject rules (24 Dec 2026, config/filter-v4.json filmNews) ----------
+// Read on the headline as published and in English, quoted film titles left out ('Box Office', 'The Merger' are
+// titles); the first sentence of the summary only for the two deal and box-office readings of leadReject.
+const RULES = (() => { try { return JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "config", "filter-v4.json"), "utf8")).filmNews || {}; } catch { return {}; } })();
+const rx = (s) => (s ? new RegExp(s, "iu") : null);
+const compiled = (L) => (L || []).map((r) => ({ code: r.code, re: rx(r.pattern), unless: rx(r.unless), rescue: r.rescue !== false }));
+const REJECT = compiled(RULES.reject), LEAD_REJECT = compiled(RULES.leadReject);
+const RESCUE = rx(RULES.rescue), CASTING_ONLY = rx(RULES.castingOnly), NEG_PATH = RULES.negativeUrlPath || {};
+const stripTitles = (t) => String(t || "").replace(QUOTED_RE, (m, q, off, all) => (SPEECH_BEFORE.test(all.slice(Math.max(0, off - 24), off)) ? m : " ")).replace(/「[^」]*」|『[^』]*』|《[^》]*》|“[^”]{2,60}”/g, " ");
+function pathOf(url) { try { const u = new URL(url); return /(^|\.)news\.google\.com$/.test(u.hostname) ? "" : u.pathname.toLowerCase(); } catch { return ""; } }
+/** A strong craft signal in the headline or the address: lifts the rules marked rescue */
+export function craftRescue(x) { return !!(RESCUE && RESCUE.test([x.title, x.original, pathOf(x.url).replace(/[-_/]+/g, " ")].filter(Boolean).join(" | "))); }
+/** The first reject rule a story hits: { code, why, field } or null */
+export function pressReject(x) {
+  const full = [x.title, x.original && x.original !== x.title ? x.original : ""].filter(Boolean).join(" | "), head = stripTitles(full), rescued = craftRescue(x);
+  for (const r of REJECT) {
+    if (rescued && r.rescue) continue;
+    const m = r.re.exec(head);
+    if (m && !(r.unless && r.unless.test(full))) return { code: r.code, why: m[0].toLowerCase().trim(), field: "headline" };
+  }
+  const seg = pathOf(x.url).split("/").filter(Boolean).slice(0, -1).find((s) => Object.prototype.hasOwnProperty.call(NEG_PATH, s));
+  if (seg === "lists" && /\b(?:nominat\w*|nominees?|winners?|short-?list)\b/i.test(full)) return null;
+  if (seg && !(rescued && NEG_PATH[seg] !== "reject_tv_commerce" && NEG_PATH[seg] !== "reject_acquisitions")) return { code: NEG_PATH[seg], why: "url: /" + seg + "/", field: "url.path" };
+  return null;
+}
+export function leadReject(x) {
+  const lead = String(x.desc || "").replace(/<[^>]*>/g, " ").split(/(?<=[.!?])\s/)[0].slice(0, 260), rescued = craftRescue(x);
+  if (!lead) return null;
+  for (const r of LEAD_REJECT) { if (rescued && r.rescue) continue; const m = r.re.exec(lead); if (m) return { code: r.code, why: m[0].toLowerCase().trim(), field: "description" }; }
+  return null;
+}
+/** An actor's casting and nothing else: no director's project, no shoot, no named director behind the film */
+export function castingOnly(title, original = "") {
+  const t = [title, original !== title ? original : ""].filter(Boolean).join(" | ");
+  if (!CASTING_ONLY || !CASTING_ONLY.test(stripTitles(t))) return false;
+  // An actor talking about the work is an interview, whatever the role was
+  if (/\btalks?\b|\binterview\b|\bon (?:how|why|what|his|her|their|the|\p{L}{3,}ing)\b/iu.test(t)) return false;
+  if (/\b(?:to direct|will direct|directs|directing|directed by|directorial|directors?|filmmakers?|sets? (?:\S+ ){0,4}next|next (?:film|movie|feature)|trailers?|teasers?|first look|documentary|begins? (?:filming|production|shooting)|starts? (?:filming|production|shooting)|principal photography|wraps?|greenlit|green-?lights?|boards|screenwriter|cinematographers?|composers?|editors?|producers?|writers?|jury|festival|awards?)\b|監督|감독/iu.test(t)) return false;
+  // "Denis Villeneuve's 'Rendezvous With Rama'", "'Rose' From Markus Schleinzer"
+  return !(/[\p{Lu}][\p{L}.-]+ [\p{Lu}][\p{L}.-]+(?: [\p{Lu}][\p{L}.-]+)?[’'](?:s )?\s*(?:next |new |upcoming |\p{L}+[- ]){0,3}[‘'“"]|[\p{Lu}][\p{L}.-]+ [\p{Lu}][\p{L}.-]+[’']s? (?:Next|New|Untitled|Upcoming|Latest|next|new|untitled|upcoming)\b|\bin (?:[\p{Lu}][\p{L}.-]+ ){2,3}(?:Pic|Film|Movie|Feature)\b/u.test(t) || /[’'”"] (?:from|by) (?:director )?[\p{Lu}][\p{L}.-]+ [\p{Lu}]/u.test(t));
+}
 
 /**
  * @param {{title?:string, original?:string, desc?:string, dom?:string, outlet?:boolean}} x

@@ -1,5 +1,5 @@
 {
- "note": "Automatic gathering settings (no Claude). Feeds and source lists are configured here. The shared cinematography gate applies global exclusions even to trusted core/craft sources, including game-industry news and still-photography-only stories; core and craft sources otherwise remain trusted. Tech sources need cinema-specific gear or techniques. Film sources, general searches and keyword-filtered YouTube channels need an explicit cinematography signal, a tracked DoP in context or cinema gear. Film News uses a separate screen-industry gate: film and scripted-TV stories stay, while video-game industry news, sport, music, politics, celebrity gossip, unscripted TV, galleries, lists and promotions are excluded. Real screen adaptations of games may stay in Film News, but do not automatically enter the cinematography feed.",
+ "note": "Automatic gathering settings (no Claude). Feeds and source lists are configured here. The shared cinematography gate applies global exclusions even to trusted core/craft sources, including game-industry news and still-photography-only stories; core and craft sources otherwise remain trusted. Tech sources need cinema-specific gear or techniques. Film sources, general searches and keyword-filtered YouTube channels need an explicit cinematography signal, a tracked DoP in context or cinema gear. Film News is a separate stream with exactly five subjects: production, craft, interviews, festivals, criticism (js/filmpillars.js; rules in config/filter-v4.json filmNews). Rights and sales deals, box office, industry business, obituaries, lists, gossip, casting without a director's project, television and games are out. \"pillar\" on a source is the subject it is known for: used only when neither the headline nor the publisher's section says it. feedsPerRun covers every feed in two runs (about an hour); feeds with a section are read every run. Sources added on 24 Dec 2026 were read live first (HTTP 200, valid RSS with items).",
  "limits": {
   "maxNewPerRun": 300,
   "enPerRun": 3,
@@ -7,7 +7,7 @@
   "namesPerRun": 10,
   "awardPerRun": 8,
   "filmKeepDays": 365,
-  "feedsPerRun": 44,
+  "feedsPerRun": 56,
   "podsPerRun": 8,
   "ytPerRun": 18,
   "itunesPerRun": 2,
@@ -24,7 +24,7 @@
   "autoFeedsMax": 80,
   "translatePerRun": 40,
   "translateBackfill": 40,
-  "sitesPerRun": 8,
+  "sitesPerRun": 9,
   "resolveGooglePerRun": 30,
   "resolveGoogleBackfill": 25,
   "techPerRun": 2,
@@ -32,7 +32,9 @@
   "projectsPerRun": 4,
   "filmDeepPerRun": 6,
   "alertsPerRun": 3,
-  "filmPerRun": 250
+  "filmPerRun": 250,
+  "filmTranslatePerRun": 25,
+  "filmTranslateBackfill": 15
  },
  "blockDomains": [
   "vnexpress.net",
@@ -361,11 +363,9 @@
    "section": "film",
    "name": "Variety Artisans",
    "url": "https://variety.com/v/artisans/feed/",
-   "alt": [
-    "https://variety.com/feed/"
-   ],
    "type": "film",
-   "lang": "en"
+   "lang": "en",
+   "pillar": "craft"
   },
   {
    "id": "the-film-stage",
@@ -436,7 +436,8 @@
    "name": "postPerspective",
    "url": "https://postperspective.com/feed/",
    "type": "film",
-   "lang": "en"
+   "lang": "en",
+   "pillar": "craft"
   },
   {
    "id": "csc",
@@ -478,14 +479,16 @@
    "name": "Windows on Worlds",
    "url": "https://windowsonworlds.com/feed/",
    "type": "film",
-   "lang": "en"
+   "lang": "en",
+   "pillar": "criticism"
   },
   {
    "id": "eastern-kicks",
    "name": "Eastern Kicks",
    "url": "https://www.easternkicks.com/feed/",
    "type": "film",
-   "lang": "en"
+   "lang": "en",
+   "pillar": "criticism"
   },
   {
    "id": "latam-cinema",
@@ -493,13 +496,6 @@
    "url": "https://www.latamcinema.com/feed/",
    "type": "film",
    "lang": "es"
-  },
-  {
-   "id": "denofgeek-movies",
-   "name": "Den of Geek (Movies)",
-   "url": "https://www.denofgeek.com/movies/feed/",
-   "type": "film",
-   "lang": "en"
   },
   {
    "id": "soc",
@@ -534,13 +530,15 @@
    "id": "mubi-notebook",
    "name": "MUBI Notebook",
    "url": "https://mubi.com/notebook/posts.atom",
-   "type": "film"
+   "type": "film",
+   "pillar": "criticism"
   },
   {
    "id": "rogerebert",
    "name": "RogerEbert.com",
    "url": "https://www.rogerebert.com/feed",
-   "type": "film"
+   "type": "film",
+   "pillar": "criticism"
   },
   {
    "id": "asc-vimeo",
@@ -551,32 +549,20 @@
    "core": true
   },
   {
-   "id": "the-ankler",
-   "name": "The Ankler",
-   "url": "https://theankler.com/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
    "id": "bfi-sight-and-sound",
    "name": "Sight and Sound (BFI)",
    "url": "https://www.bfi.org.uk/rss-feed",
    "type": "film",
-   "lang": "en"
+   "lang": "en",
+   "pillar": "criticism"
   },
   {
    "id": "film-comment",
    "name": "Film Comment",
    "url": "https://www.filmcomment.com/feed/",
    "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "rotten-tomatoes",
-   "name": "Rotten Tomatoes (editorial)",
-   "url": "https://editorial.rottentomatoes.com/feed/",
-   "type": "film",
-   "lang": "en"
+   "lang": "en",
+   "pillar": "criticism"
   },
   {
    "id": "icg-magazine",
@@ -597,28 +583,32 @@
    "name": "Production Designers Collective",
    "url": "https://www.productiondesignerscollective.org/feed/",
    "type": "film",
-   "lang": "en"
+   "lang": "en",
+   "pillar": "craft"
   },
   {
    "id": "a-sound-effect",
    "name": "A Sound Effect",
    "url": "https://www.asoundeffect.com/feed/",
    "type": "film",
-   "lang": "en"
+   "lang": "en",
+   "pillar": "craft"
   },
   {
    "id": "befores-afters",
    "name": "befores & afters",
    "url": "https://beforesandafters.com/feed/",
    "type": "film",
-   "lang": "en"
+   "lang": "en",
+   "pillar": "craft"
   },
   {
    "id": "fxguide",
    "name": "fxguide",
    "url": "https://www.fxguide.com/feed/",
    "type": "film",
-   "lang": "en"
+   "lang": "en",
+   "pillar": "craft"
   },
   {
    "id": "awardswatch",
@@ -635,20 +625,6 @@
    "lang": "en"
   },
   {
-   "id": "slashfilm",
-   "name": "/Film (SlashFilm)",
-   "url": "https://www.slashfilm.com/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "texas-observer",
-   "name": "Texas Observer (film)",
-   "url": "https://www.texasobserver.org/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
    "id": "screenanarchy",
    "name": "ScreenAnarchy",
    "url": "http://feeds.screenanarchy.com/sa-everything",
@@ -660,7 +636,8 @@
    "name": "Cinema Escapist",
    "url": "https://www.cinemaescapist.com/feed/",
    "type": "film",
-   "lang": "en"
+   "lang": "en",
+   "pillar": "criticism"
   },
   {
    "id": "the-hindu-movies",
@@ -688,14 +665,146 @@
    "name": "Asian Film Awards Academy",
    "url": "https://www.afa-academy.com/feed/",
    "type": "film",
-   "lang": "en"
+   "lang": "en",
+   "pillar": "festivals"
   },
   {
    "id": "apsa",
    "name": "Asia Pacific Screen Awards",
    "url": "https://www.asiapacificscreenawards.com/feed",
    "type": "film",
+   "lang": "en",
+   "pillar": "festivals"
+  },
+  {
+   "id": "indiewire-craft",
+   "name": "IndieWire (Craft)",
+   "url": "https://www.indiewire.com/c/craft/feed/",
+   "type": "film",
+   "lang": "en",
+   "outlet": "IndieWire",
+   "pillar": "craft"
+  },
+  {
+   "id": "indiewire-criticism",
+   "name": "IndieWire (Criticism)",
+   "url": "https://www.indiewire.com/c/criticism/movies/feed/",
+   "type": "film",
+   "lang": "en",
+   "outlet": "IndieWire",
+   "pillar": "criticism"
+  },
+  {
+   "id": "indiewire-interviews",
+   "name": "IndieWire (Interviews)",
+   "url": "https://www.indiewire.com/c/features/interviews/feed/",
+   "type": "film",
+   "lang": "en",
+   "outlet": "IndieWire",
+   "pillar": "interviews"
+  },
+  {
+   "id": "deadline-behind-the-lens",
+   "name": "Deadline (Behind the Lens)",
+   "url": "https://deadline.com/vcategory/behind-the-lens/feed/",
+   "type": "film",
+   "lang": "en",
+   "outlet": "Deadline",
+   "pillar": "interviews"
+  },
+  {
+   "id": "the-playlist",
+   "name": "The Playlist",
+   "url": "https://theplaylist.net/feed/",
+   "type": "film",
    "lang": "en"
+  },
+  {
+   "id": "rogerebert-reviews",
+   "name": "RogerEbert.com (Reviews)",
+   "url": "https://www.rogerebert.com/reviews/feed",
+   "type": "film",
+   "lang": "en",
+   "outlet": "RogerEbert.com",
+   "pillar": "criticism"
+  },
+  {
+   "id": "cinephilia-beyond",
+   "name": "Cinephilia & Beyond",
+   "url": "https://cinephiliabeyond.org/feed/",
+   "type": "film",
+   "lang": "en",
+   "pillar": "craft"
+  },
+  {
+   "id": "directors-notes",
+   "name": "Directors Notes",
+   "url": "https://directorsnotes.com/feed/",
+   "type": "film",
+   "lang": "en",
+   "pillar": "interviews"
+  },
+  {
+   "id": "go-into-the-story",
+   "name": "Go Into The Story (The Black List)",
+   "url": "https://gointothestory.blcklst.com/rss/",
+   "type": "film",
+   "lang": "en"
+  },
+  {
+   "id": "ida-documentary",
+   "name": "Documentary Magazine (IDA)",
+   "url": "https://www.documentary.org/rss.xml",
+   "type": "film",
+   "lang": "en",
+   "pillar": "craft"
+  },
+  {
+   "id": "pov-magazine",
+   "name": "POV Magazine",
+   "url": "https://povmagazine.com/feed/",
+   "type": "film",
+   "lang": "en"
+  },
+  {
+   "id": "letterboxd-journal",
+   "name": "Letterboxd Journal",
+   "url": "https://letterboxd.com/journal/rss/",
+   "type": "film",
+   "lang": "en",
+   "pillar": "criticism"
+  },
+  {
+   "id": "in-review-online",
+   "name": "In Review Online",
+   "url": "https://inreviewonline.com/feed/",
+   "type": "film",
+   "lang": "en",
+   "pillar": "criticism"
+  },
+  {
+   "id": "ioncinema",
+   "name": "IONCINEMA",
+   "url": "https://www.ioncinema.com/feed",
+   "type": "film",
+   "lang": "en"
+  },
+  {
+   "id": "slant-film",
+   "name": "Slant Magazine (Film)",
+   "url": "https://www.slantmagazine.com/category/film/feed/",
+   "type": "film",
+   "lang": "en",
+   "outlet": "Slant Magazine",
+   "pillar": "criticism"
+  },
+  {
+   "id": "desistfilm",
+   "name": "Desistfilm",
+   "url": "https://desistfilm.com/feed/",
+   "type": "film",
+   "lang": "es",
+   "pillar": "criticism"
   }
  ],
  "siteSearches": [
@@ -734,7 +843,8 @@
    "name": "Little White Lies",
    "site": "lwlies.com",
    "days": 30,
-   "type": "film"
+   "type": "film",
+   "pillar": "criticism"
   },
   {
    "name": "Definition Magazine",
@@ -765,46 +875,37 @@
    "name": "Senses of Cinema",
    "site": "sensesofcinema.com",
    "days": 30,
-   "type": "film"
+   "type": "film",
+   "pillar": "criticism"
   },
   {
    "name": "The Criterion Collection – Current",
    "site": "criterion.com",
    "days": 30,
-   "type": "film"
+   "type": "film",
+   "pillar": "criticism"
   },
   {
    "name": "Cahiers du Cinéma",
    "site": "cahiersducinema.com",
    "days": 30,
    "type": "film",
-   "lang": "fr"
+   "lang": "fr",
+   "pillar": "criticism"
   },
   {
    "name": "Reverse Shot",
    "site": "reverseshot.org",
    "days": 30,
-   "type": "film"
-  },
-  {
-   "name": "Boxoffice Pro",
-   "site": "boxofficepro.com",
-   "days": 30,
-   "type": "film"
-  },
-
-  {
-   "name": "Box Office Vietnam",
-   "site": "boxofficevietnam.com",
-   "days": 30,
    "type": "film",
-   "lang": "vi"
+   "pillar": "criticism"
   },
   {
    "name": "CinemaEditor (ACE)",
    "site": "cinemaeditormagazine.com",
    "days": 30,
-   "type": "film"
+   "type": "film",
+   "pillar": "craft"
   },
   {
    "name": "Perspective (ADG)",
@@ -816,13 +917,15 @@
    "name": "Set Decor (SDSA)",
    "site": "setdecor.com",
    "days": 30,
-   "type": "film"
+   "type": "film",
+   "pillar": "craft"
   },
   {
    "name": "Art Departmental",
    "site": "artdepartmental.com",
    "days": 30,
-   "type": "film"
+   "type": "film",
+   "pillar": "craft"
   },
   {
    "name": "Interiors Journal",
@@ -834,12 +937,6 @@
    "name": "Phantasmag",
    "site": "phantasmag.com",
    "days": 30,
-   "type": "film"
-  },
-  {
-   "name": "Entertainment Weekly",
-   "site": "ew.com",
-   "days": 14,
    "type": "film"
   },
   {
@@ -862,10 +959,27 @@
    "lang": "ko"
   },
   {
-   "name": "Film Business Asia",
-   "site": "filmbusinessasia.com",
-   "days": 30,
-   "type": "film"
+   "name": "CineMontage",
+   "site": "cinemontage.org",
+   "days": 45,
+   "type": "film",
+   "pillar": "craft",
+   "note": "Motion Picture Editors Guild; its own address does not answer GitHub (24 Dec 2026)"
+  },
+  {
+   "name": "Sabzian",
+   "site": "sabzian.be",
+   "days": 60,
+   "type": "film",
+   "pillar": "criticism",
+   "note": "no RSS (24 Dec 2026)"
+  },
+  {
+   "name": "The Guardian (Film)",
+   "site": "theguardian.com/film",
+   "days": 14,
+   "type": "film",
+   "note": "its film RSS answers 403 to GitHub (24 Dec 2026)"
   }
  ],
  "techQueries": [
@@ -931,14 +1045,16 @@
    "name": "The Rough Cut (Matt Feury)",
    "feedUrl": "https://rss.libsyn.com/shows/126811/destinations/759218.xml",
    "firstTake": 3,
-   "type": "film"
+   "type": "film",
+   "pillar": "craft"
   },
   {
    "id": "art-of-the-cut-podcast",
    "name": "Art of the Cut (Steve Hullfish)",
    "feedUrl": "https://anchor.fm/s/897a6e9c/podcast/rss",
    "firstTake": 3,
-   "type": "film"
+   "type": "film",
+   "pillar": "craft"
   },
   {
    "id": "the-offset-podcast",
@@ -952,7 +1068,8 @@
    "name": "Tonebenders",
    "feedUrl": "https://feeds.soundcloud.com/users/soundcloud:users:100156494/sounds.rss",
    "firstTake": 3,
-   "type": "film"
+   "type": "film",
+   "pillar": "craft"
   },
   {
    "id": "twenty-thousand-hertz",
@@ -973,35 +1090,40 @@
    "name": "fxguide: The VFX Show",
    "feedUrl": "https://www.fxguide.com/category/vfxshow/feed/",
    "firstTake": 3,
-   "type": "film"
+   "type": "film",
+   "pillar": "craft"
   },
   {
    "id": "befores-afters-podcast",
    "name": "befores & afters podcast",
    "feedUrl": "https://rss.libsyn.com/shows/428781/destinations/3572073.xml",
    "firstTake": 3,
-   "type": "film"
+   "type": "film",
+   "pillar": "craft"
   },
   {
    "id": "decorating-the-set",
    "name": "Decorating the Set",
    "feedUrl": "https://podclubhouse.com/category/decorating-the-set/feed/",
    "firstTake": 3,
-   "type": "film"
+   "type": "film",
+   "pillar": "craft"
   },
   {
    "id": "dga-directors-cut",
    "name": "The Director's Cut (DGA)",
    "feedUrl": "https://feed.podbean.com/thedirectorscutadgapodcast/feed.xml",
    "firstTake": 3,
-   "type": "film"
+   "type": "film",
+   "pillar": "interviews"
   },
   {
    "id": "filmmaker-toolkit",
    "name": "IndieWire's Filmmaker Toolkit",
    "feedUrl": "https://feeds.megaphone.fm/PMC3965722282",
    "firstTake": 3,
-   "type": "film"
+   "type": "film",
+   "pillar": "interviews"
   },
   {
    "id": "scriptnotes",
@@ -1015,14 +1137,16 @@
    "name": "The Film Comment Podcast",
    "feedUrl": "https://feeds.transistor.fm/the-film-comment-podcast",
    "firstTake": 3,
-   "type": "film"
+   "type": "film",
+   "pillar": "criticism"
   },
   {
    "id": "mubi-podcast",
    "name": "MUBI Podcast",
    "feedUrl": "https://rss.buzzsprout.com/1788738.rss",
    "firstTake": 3,
-   "type": "film"
+   "type": "film",
+   "pillar": "criticism"
   }
  ],
  "podcastDiscovery": [
@@ -1491,8 +1615,8 @@
   "fstoppers.com"
  ],
  "projectQueries": [
-  "(\"Korean film\" OR \"Japanese film\" OR \"Chinese film\" OR \"Hong Kong film\" OR \"Taiwanese film\") (site:variety.com OR site:screendaily.com OR site:hollywoodreporter.com OR site:deadline.com OR site:filmbiz.asia OR site:asianmoviepulse.com OR site:screenanarchy.com)",
-  "(\"Thai film\" OR \"Indonesian film\" OR \"Filipino film\" OR \"Vietnamese film\" OR \"Malaysian film\" OR \"Singaporean film\" OR \"Cambodian film\") (site:variety.com OR site:screendaily.com OR site:hollywoodreporter.com OR site:deadline.com OR site:filmbiz.asia OR site:asianmoviepulse.com OR site:screenanarchy.com)",
+  "(\"Korean film\" OR \"Japanese film\" OR \"Chinese film\" OR \"Hong Kong film\" OR \"Taiwanese film\") (site:variety.com OR site:screendaily.com OR site:hollywoodreporter.com OR site:deadline.com OR site:asianmoviepulse.com OR site:screenanarchy.com)",
+  "(\"Thai film\" OR \"Indonesian film\" OR \"Filipino film\" OR \"Vietnamese film\" OR \"Malaysian film\" OR \"Singaporean film\" OR \"Cambodian film\") (site:variety.com OR site:screendaily.com OR site:hollywoodreporter.com OR site:deadline.com OR site:asianmoviepulse.com OR site:screenanarchy.com)",
   "(\"Indian film\" OR Bollywood OR \"Malayalam film\" OR \"Tamil film\" OR \"Telugu film\" OR \"Pakistani film\" OR \"Bangladeshi film\") (site:variety.com OR site:screendaily.com OR site:hollywoodreporter.com OR site:deadline.com OR site:filmcompanion.in OR site:thehindu.com)",
   "(\"African film\" OR Nollywood OR \"Nigerian film\" OR \"South African film\" OR \"Latin American film\" OR \"Mexican film\" OR \"Brazilian film\" OR \"Argentine film\") (site:variety.com OR site:screendaily.com OR site:hollywoodreporter.com OR site:deadline.com OR site:cineuropa.org)",
   "(\"Iranian film\" OR \"Turkish film\" OR \"Arab film\" OR \"Saudi film\" OR \"Egyptian film\" OR \"Central Asian film\") (site:variety.com OR site:screendaily.com OR site:hollywoodreporter.com OR site:deadline.com OR site:cineuropa.org)",
