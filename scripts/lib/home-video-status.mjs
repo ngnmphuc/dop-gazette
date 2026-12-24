@@ -346,21 +346,18 @@ export function isFilmLeak(film, today) {
   if (film.vod && film.vod.date && film.vod.date <= today) return false;
   if (film.disc && film.disc.date && film.disc.date <= today) return false;
 
-  if (pv && today < pv) return true;
-
-  if (film.vod && film.vod.date && today < film.vod.date && film.vod.type === "SVOD") {
-    if (film.firstRel && dayDiff(film.vod.date, film.firstRel) > SVOD_EXCLUSIVE_WINDOW_DAYS) return false;
-    if (film.th && dayDiff(film.vod.date, film.th) > SVOD_EXCLUSIVE_WINDOW_DAYS) return false;
-    if (film.svodExcl === true) return true;
-    const ref = film.th || film.firstRel || "";
-    return Boolean(ref && dayDiff(film.vod.date, ref) <= SVOD_EXCLUSIVE_WINDOW_DAYS);
+  if (
+    (pv && today < pv) ||
+    (film.vod && film.vod.date && today < film.vod.date) ||
+    (film.disc && film.disc.date && today < film.disc.date)
+  ) {
+    return true;
   }
 
   if (!film.vod && !film.disc && film.th) {
     if (film.firstRel && dayDiff(today, film.firstRel) > THEATER_LEAK_DAYS) return false;
     return dayDiff(today, film.th) <= THEATER_LEAK_DAYS;
   }
-
   return false;
 }
 
@@ -914,22 +911,23 @@ export function matchesTitleYear(releaseName, title, year, altTitle = "") {
 }
 
 /** Strictly accepts only HD+ clean digital/disc sources (WEB-DL, WEBRip, BluRay, REMUX); rejects CAM/TS/TC/SCR/PreDVD/bootlegs */
-export function evalReleaseQuality(releaseName, filmTitle = "") {
+export function evalReleaseQuality(releaseName, filmTitle = "", { imdbMatched = false } = {}) {
   if (!releaseName) return null;
   const tail = stripFilmTitle(releaseName, filmTitle);
   if (REJECT_RELEASE.test(tail)) return null;
   const hasSrc = CLEAN_SOURCE.test(tail) || SCENE_WEB.test(tail);
   const resM = tail.match(RESOLUTION);
   const isRemux = /\bremux\b/i.test(tail);
-  if (!hasSrc || (!resM && !isRemux)) return null;
+  if ((!hasSrc && !imdbMatched) || (!resM && !isRemux)) return null;
 
   const rawRes = resM ? resM[1].toUpperCase() : "1080P";
   const res = rawRes === "4K" ? "2160p" : rawRes.toLowerCase();
-  let tier = "vod", label = "WEB-DL", score = res === "2160p" ? 40 : res === "1080p" ? 30 : 20;
+  let tier = "vod", label = hasSrc ? "WEB-DL" : "HD", score = res === "2160p" ? 40 : res === "1080p" ? 30 : 20;
   if (isRemux) { tier = "bluray"; label = "REMUX"; score += 10; }
   else if (BLURAY_SRC.test(tail)) { tier = "bluray"; label = "BluRay"; score += 7; }
   else if (/\bweb-?rip\b/i.test(tail)) { label = "WEBRip"; score += 3; }
-  else { score += 5; }
+  else if (hasSrc) { score += 5; }
+  else { score += 1; }
   return { quality: `${res} ${label}`, tier, score };
 }
 
@@ -1137,7 +1135,7 @@ export async function verifyTorrent(film, fetchJSON, { fetchText = null, siteSta
       if (sizeBytes > 0 && sizeBytes < MIN_CLEAN_BYTES) continue;
       const seeds = +item.seeders || 0;
       if (seeds < 1) continue;
-      const q = evalReleaseQuality(item.name, film.t);
+      const q = evalReleaseQuality(item.name, film.t, { imdbMatched: true });
       if (q) found.push({ src: "The Pirate Bay", seeds, ...q });
     }
     recordSite(siteState, "The Pirate Bay", "ok", found.length);
