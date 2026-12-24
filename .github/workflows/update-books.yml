@@ -6,7 +6,10 @@ name: Update Books
 
 on:
   schedule:
-    - cron: "30 4 * * 1"  # Mondays 04:30 UTC
+    # Mondays and Thursdays, after the daily quota of Google Books starts again at 08:00 UTC: new, coming and new
+    # editions are seen within days
+    - cron: "40 8 * * 1"
+    - cron: "40 8 * * 4"
     - cron: "30 16 * * 1" # Mondays 16:30 UTC: a second chance if GitHub dropped the morning run (skipped when fresh)
   push:
     branches: [main]

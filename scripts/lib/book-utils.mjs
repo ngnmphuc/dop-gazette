@@ -54,11 +54,14 @@ const PRACTICE = /cinematograph|\bpractice|\bpractical|handbook|\bguide|manual|t
 const SCREEN = /\b(film|films|cinema|cinematic|movie|movies|screen|television|tv|moving images?|video|motion pictures?|filmmakers?|documentary|hollywood)\b/i;
 // The visual craft a cinematographer learns from painting and photography (24 Dec 2026, the owner: "books on lighting,
 // composition and so on, even when they never mention cinematography"): light, composition, color, perspective, framing
-const VISUAL_CRAFT = /\b(?:photographic lighting|studio lighting|portrait lighting|lighting (?:techniques?|handbook|setups?|for (?:photograph\w*|portrait\w*|artists?|image\w*))|light (?:for (?:visual )?artists|and shadows?|science|it,? shoot it)|understanding (?:light|colou?r|exposure|composition)|colou?r (?:theory|and light|harmony|management|for (?:artists|photographers|painters))|light and colou?r|interaction of colou?r|(?:art|elements|principles|theory|language|laws) of (?:composition|colou?r|light)|(?:pictorial|photographic|visual|picture|dynamic|mastering|learning|photography|artistic) composition|composition (?:for (?:photograph\w*|artists|film|image\w*)|in (?:photograph\w*|art|painting))|^composition\b|perspective (?:drawing|made easy|for artists|handbook)|framed (?:ink|perspective)|framing (?:in|the)|visual (?:storytelling|story|stories|narrative|grammar|literacy)|storyboard\w*|(?:photographer|filmmaker|director|cinematographer)[’']?s (?:eye|vision|mind)|chiaroscuro|light(?:ing)? in painting)\b/i;
-const NOT_VISUAL = /\b(?:music\w*|piano|songs?|songwrit\w*|essays?|english|rhetoric|academic writing|creative writing|poe(?:m|ms|try|tics)|quilt\w*|knit\w*|crochet|embroider\w*|garden\w*|interior|architect\w*|make-?up|nails?|hair|tattoo\w*|candles?|colou?ring book|spectroscop\w*|chemi\w*|quantum|body composition|fashion|web|css|user interface|\bux\b|kids|children|journal|notebook|photoshop|lightroom|calculus|biolog\w*|energy|led street|theat(?:re|er)|stage)\b/i;
+const VISUAL_CRAFT = /\b(?:photographic lighting|studio lighting|portrait lighting|lighting (?:techniques?|handbook|setups?|for (?:photograph\w*|portrait\w*|artists?|image\w*))|light (?:for (?:visual )?artists|it,? shoot it)|understanding (?:light|colou?r|exposure|composition)|colou?r (?:theory|harmony|management|for (?:artists|photographers|painters))|interaction of colou?r|(?:pictorial|photographic|picture|dynamic|photography|artistic) composition|composition (?:for (?:photograph\w*|artists|film|image\w*)|in (?:photograph\w*|art|painting))|perspective (?:drawing|made easy|for artists|handbook)|framed (?:ink|perspective)|storyboard\w*|(?:photographer|filmmaker|director|cinematographer)[’']?s (?:eye|vision|mind)|light(?:ing)? in painting)\b/i;
+// Words that are only a figure of speech in a subtitle ("Between Light and Shadow", "The Power of Empathy in Visual
+// Storytelling", 24 Dec 2026): they count in the main title alone
+const VISUAL_TITLE = /\b(?:light and shadows?|light science|colou?r and light|light and colou?r|colou?rs of light|(?:elements|principles|theory|language|laws) of (?:composition|colou?r|light)|art of (?:composition|colou?r|light(?:ing)?)|(?:mastering|learning|visual) composition|visual (?:storytelling|story|stories|grammar)|chiaroscuro)\b|^(?:the )?composition\b/i;
+const NOT_VISUAL = /\b(?:music\w*|piano|songs?|songwrit\w*|essays?|english|rhetoric|academic writing|creative writing|poe(?:m|ms|try|tics)|quilt\w*|knit\w*|crochet|embroider\w*|garden\w*|interior|architect\w*|make-?up|nails?|hair|tattoo\w*|candles?|colou?ring book|spectroscop\w*|chemi\w*|quantum|body composition|fashion|web|css|user interface|\bux\b|kids|children|journal|notebook|photoshop|lightroom|calculus|biolog\w*|energy|led street|theat(?:re|er)|stage|broadway|performance|dance|curriculum|ancient|medieval|econom\w*|capitalism|globali\w*|health|librar\w*|fellowships?|students?|data|business|marketing|brands?|presentations?|mind|psychoanaly\w*|theolog\w*|wars?)\b/i;
 export function visualBook(b) {
-  const t = stripDiacritics([b.title, b.subtitle].filter(Boolean).join(": "));
-  return VISUAL_CRAFT.test(t) && !NOT_VISUAL.test(t);
+  const t = stripDiacritics([b.title, b.subtitle].filter(Boolean).join(": ")), head = stripDiacritics(String(b.title || "")).split(/:\s/)[0];
+  return (VISUAL_CRAFT.test(t) || VISUAL_TITLE.test(head)) && !NOT_VISUAL.test(t.replace(/[’']s mind\b/gi, ""));
 }
 export function craftBook(b) {
   const t = stripDiacritics([b.title, b.subtitle].filter(Boolean).join(" "));
@@ -185,10 +188,10 @@ const CINE_RE = /cinematograph|director of photography|\bdops?\b|lighting|\bligh
 export function topicsOf(text, hint = [], dops = [], title = null) {
   const out = dops.length || hint.includes("cinematography") || CINE_RE.test(String(text || "")) ? ["cinematography"] : ["filmmaking"];
   // a third shelf across the two: light, color and composition (the title decides)
-  if (title && (visualBook(title) || LIGHT_COLOR.test([title.title, title.subtitle].filter(Boolean).join(" ")))) out.push("visual");
+  if (title && (visualBook(title) || LIGHT_COLOR.test(stripDiacritics(title.title || "")))) out.push("visual");
   return out;
 }
-const LIGHT_COLOR = /\blighting\b|\bcolou?r (?:correction|grading|science|management)\b|\bcomposition\b|\bframing\b|\bperspective\b|writing with light|scrivere con la luce|painting with light|percorso di luce|technicolor|\bin colou?r\b|colou?rs of film/i;
+const LIGHT_COLOR = /\blighting\b|\bcolou?r (?:correction|grading|science|management)\b|\bcomposition\b|writing with light|scrivere con la luce|painting with light|percorso di luce|technicolor|\bin colou?r\b|colou?rs of film/i;
 /** A new edition of an existing book: a second or later edition, or one called revised, updated, expanded, anniversary */
 export function newEdition(b) { return editionOf(b) >= 2 || /\b(?:revised|updated|expanded|anniversary|new)\s+(?:and (?:updated|expanded|revised)\s+)?ed(?:ition|\.)|\breissue\b/i.test([b.title, b.subtitle, b.edition].filter(Boolean).join(" ")); }
 // A pre-order flag counts only without a date: publishers leave "PreOrder" on offers of other regions or editions of
@@ -294,6 +297,8 @@ const SHOP_ITEM = /\b(?:program(?:me)? book|awards? (?:program|book)|transcript|
 const FILM_WORD = /cinema|kinema|\bfilm|\bmovies?\b|motion picture|screen(?:writ|play)|hollywood|cinematograph|cameram[ae]n|kameramann|chef operateur|direttore della fotografia|\bluce\b|director of photography|\bdirect(?:or|ing)\b|filmmak|documentar|\bvfx\b|visual effects|\blens(?:es)?\b|\blighting\b|\bcamera\b|\bshots?\b/i;
 /** Why a book the site found by itself does not belong ("" when it does). */
 export function discoveryReject(b) {
+  // read by hand, with the page that states it (config/books-biblio-supplements.json)
+  if ((b.sources || []).includes("supplement")) return "";
   const head = stripDiacritics([b.title, b.subtitle].filter(Boolean).join(": ")), desc = stripDiacritics(String(b.description || ""));
   const dop = !!(b.matchedDops || []).length || b.contributorRole === "subject";
   const visual = visualBook(b), craft = craftBook(b) || visual, practice = PRACTICE.test(head);

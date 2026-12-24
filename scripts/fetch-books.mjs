@@ -233,6 +233,27 @@ async function googleDiscovery() {
   return out;
 }
 
+// ---------- Layer 2c: the visual craft in Open Library (24 Dec 2026) ----------
+// Lighting, composition, color and perspective: the books cinematographers learn from that never say "film". No key and
+// no daily quota, unlike Google Books. Kept: a title of the visual craft from an art, photography or film press.
+async function visualLayer() {
+  const out = []; let fail = 0, seen = new Set();
+  for (const q of ["photographic lighting", "portrait lighting photography", "composition photography", "pictorial composition", "color theory artists", "interaction of color", "color and light painter", "perspective drawing artists", "visual storytelling", "storyboarding", "photographer's eye", "light and shadow drawing"]) {
+    await sleep(+(process.env.BOOKS_OL_GAP_MS || 1000));
+    try {
+      const j = await get(`${base("open-library", "https://openlibrary.org")}/search.json?title=${encodeURIComponent(q)}&language=eng&limit=60&sort=editions&fields=key,title,subtitle,author_name,first_publish_year,publisher,subject,cover_i,number_of_pages_median,edition_count`, { json: true, timeout: 25000 });
+      for (const w of j.docs || []) {
+        const press = (w.publisher || []).find((p) => VISUAL_PRESS.test(p) || trusted(p) || whitelisted(p));
+        const b = { title: w.title, subtitle: w.subtitle || null, authors: (w.author_name || []).slice(0, 4), publisher: press || null, publishDate: w.first_publish_year ? String(w.first_publish_year) : null, preorder: false, isbn13: null, description: null, pageCount: w.number_of_pages_median || null, coverUrl: w.cover_i ? `https://covers.openlibrary.org/b/id/${w.cover_i}-L.jpg` : null, categories: (w.subject || []).slice(0, 12), links: [{ label: "Open Library", url: `https://openlibrary.org${w.key}` }], sources: ["open-library"], matchedDops: [] };
+        if (!press || !b.coverUrl || !b.authors.length || (w.edition_count || 1) < 2 || seen.has(w.key) || !visualBook(b) || lowContent(b) || isScreenplay(b)) continue;
+        seen.add(w.key); out.push(b);
+      }
+    } catch (e) { fail++; dbg("visual craft:", q, e.message); if (fail >= 3) break; }
+  }
+  status("open-library-visual", "Open Library (lighting, composition, color)", fail && !out.length ? "error" : fail ? "degraded" : "ok", out.length, fail ? `${fail} searches failed` : "");
+  return out;
+}
+
 // ---------- Layer 2d: Crossref (12 Dec 2026) ----------
 // Routledge, Focal Press (DOI prefix 10.4324, publisher "Informa UK Limited") and Bloomsbury (10.5040) register every
 // monograph with Crossref, forthcoming ones included, long before Google Books lists them; their own sites sit behind
@@ -247,7 +268,7 @@ const CR_KEYWORDS = [
   // cinematography
   "cinematography", "cinematographer", "director of photography", "film lighting", "lighting for film and television", "camera movement film",
   "lenses cinematography", "visual storytelling film", "color grading film", "colour grading", "aspect ratio cinema", "shot composition film",
-  "photographic lighting", "photographic composition", "colour theory art", "visual narrative image", "light and shadow cinema", "film composition", "cinematic composition", "production design film", "art direction film", "film aesthetics",
+  "photographic lighting", "photographic composition", "colour theory", "film composition", "cinematic composition", "production design film", "art direction film", "film aesthetics",
   "film history", "film theory", "film criticism", "world cinema", "film noir",
   // filmmaking
   "filmmaking", "film directing", "film production", "film editing", "documentary filmmaking", "virtual production", "independent film production",
@@ -679,6 +700,7 @@ if (!OWNED) {
   raw.push(...(await googleForthcoming()));
   raw.push(...(await googleDiscovery()));
   raw.push(...(await crossrefLayer()));
+  raw.push(...(await visualLayer()));
 }
 const sweep = OWNED ? { out: [], scanned: 0 } : await authorSweep(roster, state);
 raw.push(...sweep.out);
@@ -867,7 +889,7 @@ let books = dedupe(raw).map((b) => {
   // matchedDops: the source's own match, every author who is on the roster, and a cinematographer named in the title
   // A Calibre author-name collision is not proof that the work is by a cinematographer.
   // Only film-relevant records and verified DoP bibliography/catalogue records receive roster associations.
-  const allowDoPAssociation = filmRelevant(b) || b.personalLibrary === true || (b.sources || []).includes("verified-dop-bibliography") || (!!b.catalog && (b.sources || []).includes("wikipedia"));
+  const allowDoPAssociation = filmRelevant(b) || b.personalLibrary === true || (b.sources || []).includes("supplement") || (b.sources || []).includes("verified-dop-bibliography") || (!!b.catalog && (b.sources || []).includes("wikipedia"));
   const m = new Set(allowDoPAssociation ? (b.matchedDops || []) : []);
   if (allowDoPAssociation) {
     for (const a of b.authors || []) { const d = dopOfAuthor(roster, a); if (d) m.add(d.name); }
