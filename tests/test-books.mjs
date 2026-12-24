@@ -333,11 +333,14 @@ ok(by("Byways") && by("Byways").matchedDops.includes("Roger Deakins") && by("Fra
   const f0 = JSON.parse(fs.readFileSync(path.join(root, "data/books.json"), "utf8"));
   fs.writeFileSync(path.join(root, "config/books-discovered.json"), JSON.stringify({ books: [
     { title: "Found Earlier: Lighting for Film", authors: ["Some One"], publishDate: "2020", coverUrl: "https://cdn.shopify.com/fe.jpg", links: [{ label: "x", url: "https://x.org/fe" }], sources: ["crossref"] },
+    { title: "Shooting the Future", authors: ["Some Three"], publishDate: "2019-05", coverUrl: "https://cdn.shopify.com/sf.jpg", links: [], sources: ["asc-store"] },
     { title: "Transnational Cinema and Ideology", authors: ["Some Two"], publishDate: "2020", coverUrl: "https://cdn.shopify.com/ti.jpg", links: [], sources: ["crossref"] }] }));
   env.BOOKS_SCOPE = "discover"; r = await run(); delete env.BOOKS_SCOPE; j = read();
   const lostOwn = personal.filter((m) => !j.books.some((b) => U.sameTitle(b, m)));
   ok(r.code === 0 && !lostOwn.length && j.books.filter((b) => b.isCanon).length === 33, "discover scope: every owned and canon book is there (" + lostOwn.map((b) => b.title).join(" | ") + ") " + (r.code ? r.out.slice(-300) : ""));
   ok(by("Found Earlier: Lighting for Film") && !by("Transnational Cinema and Ideology") && by("The Cinematographer's Canvas") && !j.books.some((b) => U.isScreenplay(b)), "discover scope: new finds are listed, earlier finds stay, the filter applies to both");
+  const sf = by("Shooting the Future");
+  ok(sf && (sf.publishDate ? sf.publishYear === +sf.publishDate.slice(0, 4) : sf.publishYear === null) && validateBooks(j, { canon: 33 }).ok, "discover scope: a date known from an earlier find sets the year too, and the catalogue validates (" + (sf && sf.publishDate + "/" + sf.publishYear) + ")");
   fs.writeFileSync(path.join(root, "data/books.json"), JSON.stringify(f0)); fs.rmSync(path.join(root, "config/books-discovered.json"));
 }
 blockAll = true;

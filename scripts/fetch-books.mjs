@@ -909,6 +909,8 @@ if (DISCOVER) {
     found.push(b);
   }
   books = [...own, ...found];
+  // a date taken over from another card moves the book: year, order and shelf follow it
+  for (const b of books) { const d = finalize({ ...b, hint: b.topics, forthcoming: b.shelf === "announced" || (b.shelf === "upcoming" && !b.publishDate) }, today); for (const f of ["publishYear", "sortDate", "shelf", "isNew"]) b[f] = d[f]; }
   log(`  collection and Essential Canon: ${own.length}; found by the site: ${found.length} (${carried} from earlier runs)`);
   for (const [k, v] of Object.entries(out)) { log(`  left out, ${k}: ${v.length}`); for (const t of v) dbg("left out:", k, "|", t); }
 }
