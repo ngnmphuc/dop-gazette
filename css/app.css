@@ -1122,6 +1122,7 @@ li.fcard .cr b{font-weight:700;color:var(--head)}
 .posters li{position:relative;flex:0 0 118px;min-width:0;scroll-snap-align:start;display:flex;flex-direction:column;gap:3px;font-size:12.5px;line-height:1.35;color:var(--mute)}
 .posters .pst{display:block;width:118px;height:177px;object-fit:cover;border-radius:var(--r-2);background:var(--bg2);margin-bottom:5px}
 .posters b{font:700 14px/1.25 var(--f-head);color:var(--head);overflow-wrap:anywhere}
+.posters b a{color:inherit;text-decoration:none}.posters b a:hover{color:var(--brand)}
 .posters span a{color:var(--ink);text-decoration:none}.posters span a:hover{color:var(--brand)}
 .posters i{font-style:normal;color:var(--gold-ink);font-weight:600}
 .posters .ps-n{position:absolute;left:0;top:0;min-width:24px;padding:5px 6px;text-align:center;font:700 13px/1 var(--f-mono);color:#fff;background:rgba(0,0,0,.72);border-radius:var(--r-2) 0 var(--r-2) 0}
