@@ -58,11 +58,16 @@ function xfmtHTML(x){
   })});
   return out.join("");
 }
+// The kicker of a cinematography story names the tab it is under (js/cinegate.js), not the gatherer's first guess
+var KICK={interviews:["Interview","interviews"],bts:["Behind the scenes","bts"],masterclass:["Masterclass","masterclasses"],analysis:["Analysis","analysis"],projects:["Film project","projects"],crafts:["Craft","crafts"],awards:["Awards","cine-awards"],tech:["Tech","tech"]};
+function kick(x){var v=x.m==="a"||x.k==="Podcast"?null:verdict(x);return v&&v.keep&&KICK[v.topic]||null}
+function kickTxt(x){var k=kick(x);return k?k[0]+(x.m==="v"?" · Video":""):kindTxt(x)}
+function kickHref(x){var k=kick(x);return k?"#home-"+k[1]:catHref(catOfItem(x))}
 function metaHTML(x,opt){
   opt=opt||{};
   var t=ft(x);
   var names=(x.n||[]).slice(0,3).map(function(n){return'<a class="nm" href="#dop-'+slug(n)+'">'+esc(n)+"</a>"}).join(", ");
-  return'<div class="meta"><a class="k" href="'+(x.fz?"#home-news":catHref(catOfItem(x)))+'">'+(x.fz?'<span class="fzp">Film News · </span>':"")+esc(kindTxt(x))+"</a>"+srcA(x)+(fmtTag(x)&&x.m!=="v"&&x.m!=="a"?'<span class="fmt">'+fmtTag(x)+"</span>":"")+(t?'<time datetime="'+new Date(t).toISOString()+'" title="'+esc((ts(x.p)?"Published ":"Collected ")+utcStamp(t)+(x.pd==="url"?" (date from the article's URL)":ts(x.p)?"":" (publication date unknown)"))+'">'+esc(timeShort(t))+"</time>":"")+(x.du&&x.m==="a"&&!opt.pic?"<span>"+esc(x.du)+"</span>":"")+(x.te?'<span title="'+esc("Original: "+x.t)+'">Translated from '+esc(LANG[x.tr]||LANG[x.l]||x.tr||x.l)+"</span>":x.l&&x.l!=="en"?"<span>"+esc(LANG[x.l]||x.l)+"</span>":"")+(x.old?"<span>Older story</span>":"")+(!ts(x.p)&&x.nd?'<span title="The source gave no publication date; the time shown is when it was collected">Date unknown</span>':"")+(names?"<span>"+names+"</span>":"")+xfmtHTML(x)+"</div>";
+  return'<div class="meta"><a class="k" href="'+(x.fz?"#home-news":kickHref(x))+'">'+(x.fz?'<span class="fzp">Film News · </span>'+esc(kindTxt(x)):esc(kickTxt(x)))+"</a>"+srcA(x)+(fmtTag(x)&&x.m!=="v"&&x.m!=="a"?'<span class="fmt">'+fmtTag(x)+"</span>":"")+(t?'<time datetime="'+new Date(t).toISOString()+'" title="'+esc((ts(x.p)?"Published ":"Collected ")+utcStamp(t)+(x.pd==="url"?" (date from the article's URL)":ts(x.p)?"":" (publication date unknown)"))+'">'+esc(timeShort(t))+"</time>":"")+(x.du&&x.m==="a"&&!opt.pic?"<span>"+esc(x.du)+"</span>":"")+(x.te?'<span title="'+esc("Original: "+x.t)+'">Translated from '+esc(LANG[x.tr]||LANG[x.l]||x.tr||x.l)+"</span>":x.l&&x.l!=="en"?"<span>"+esc(LANG[x.l]||x.l)+"</span>":"")+(x.old?"<span>Older story</span>":"")+(!ts(x.p)&&x.nd?'<span title="The source gave no publication date; the time shown is when it was collected">Date unknown</span>':"")+(names?"<span>"+names+"</span>":"")+xfmtHTML(x)+"</div>";
 }
 function heroHTML(x){var p=pic(x,true);return'<article class="it hero'+(p?"":" noimg")+arrive(x.id)+'">'+p+"<div><h2>"+titleA(x)+"</h2>"+origHTML(x)+(tx(x)?'<p class="x">'+esc(tx(x))+"</p>":"")+metaHTML(x,{pic:!!p})+"</div></article>"}
 function subHTML(x){var p=pic(x);return'<article class="it sub'+(p?"":" noimg")+arrive(x.id)+'">'+p+"<div><h3>"+titleA(x)+"</h3>"+metaHTML(x,{pic:!!p,noSave:true})+"</div></article>"}
@@ -422,7 +427,7 @@ function renderList(r){
   // A file that failed to load gets an error with Retry, never "no stories"
   var failed=!list.length&&loaded&&(LS.flatest==="err"&&!feedAll().length);
   if(failed){$("listBody").innerHTML=loadErrHTML("core");$("listSub").textContent="";return}
-  var deco=r.v==="latest"&&r.p==="projects"?function(x,h){return h.replace("<h3>","<h3>"+stageTag(x)+" ")}:null;
+  var deco=r.v==="latest"&&r.p==="projects"?function(x,h){return h.replace(/<h([34])>/,"<h$1>"+stageTag(x)+" ")}:null;
   var shown=groupSeries(list);ui.listN=shown.length;
   $("listBody").innerHTML=list.length?byDay(shown.slice(0,ui.lim),true,8,fp,deco):'<p class="empty">'+(loaded?(r.v==="dop"?"No stories about this name in the days loaded.":r.v==="tech"?"No technical stories in the days loaded yet: gear outlets are read every few runs.":r.v==="film"?(D.film===null?"Loading news…":"No film news yet."):"No stories of this type in the days loaded."):"Loading stories…")+"</p>"+(list.length?"":fp);
   var more=$("listMore"),older=olderKeysFor(r);

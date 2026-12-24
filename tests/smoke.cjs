@@ -451,6 +451,8 @@ server.listen(0, async () => {
     check(hm.n > 10 && !hm.film && !hm.other, `Home front leads with cinematography stories only (${hm.n} stories, film press ${hm.film})`);
     { const bl = await p.evaluate(() => ({ heads: [...document.querySelectorAll("#hTopics .tblk h2 span")].map((x) => x.textContent), few: [...document.querySelectorAll("#hTopics .tgrid")].filter((g) => g.children.length < 2).length, posters: document.querySelectorAll("#hStripList li").length, dead: [...document.querySelectorAll("#hero h2, #subs h3, #hTopics h3, #tk")].filter((h) => /\b(dies|dead at|obituary|passed away)\b/i.test(h.textContent)).map((h) => h.textContent) }));
       check(bl.heads.includes("Interviews") && bl.heads.length >= 3 && !bl.few, `Home: a block per topic (${bl.heads.join(", ")})`);
+      const st = await p.evaluate(() => [...document.querySelectorAll("#homeList .it :is(h3,h4) a")].slice(0, 12).filter((x) => getComputedStyle(x).textDecorationLine !== "none" || !/Serif/i.test(getComputedStyle(x).fontFamily)).length);
+      check(st === 0, `Home: headlines of the list carry the headline style (${st} without)`);
       check(!bl.dead.length, `Home: no death leads the page or its blocks (${bl.dead.join(" | ") || "none"})`);
       check(bl.posters >= 4, `Home: films in the running for best cinematography (${bl.posters} posters)`, "warning");
       const kit = await p.evaluate(() => [...document.querySelectorAll("#v-home :is(h2,h3,h4) a[href^='#read-']")].map((a) => a.textContent).filter((t) => /\b(firmware|smartphone|r\u00f8de|nanlite|selfie|stream deck|in stock|jobs roundup)\b/i.test(t)));
