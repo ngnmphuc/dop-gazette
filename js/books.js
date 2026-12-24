@@ -56,11 +56,7 @@ function card(b,hl){
   var topics=(b.topics||[]).map(function(t){var n=TOPIC.filter(function(x){return x[0]===t})[0];return n&&t?'<span class="lab">'+esc(n[1])+"</span>":""}).join("");
   // A cinematographer on the Watchlist opens their profile (#dop-<slug>); any other name filters this shelf (no dead links)
   var dops=(b.matchedDops||[]).map(function(n){var w=wlFind(n);if(w)return'<a class="bk-dop" href="#dop-'+esc(slug(w.name))+'" aria-label="Open the Watchlist profile of '+esc(w.name)+'">DoP: '+esc(n)+"</a>";var on=st.dop===slug(n);return'<button type="button" class="bk-dop" data-bkdop="'+esc(slug(n))+'" aria-pressed="'+on+'" aria-label="Show the books of '+esc(n)+'">DoP: '+esc(n)+"</button>"}).join("");
-  var links=(b.links||[]).map(function(l){var u=safeUrl(l.url);return u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(l.label)+" ↗</a>":""}).join("");
-  // A backlist book with no shop or publisher page: library and second-hand searches (search links, not listings)
-  if(!links&&b.shelf==="backlist"){var by=(b.authors||[])[0]||"",wq=b.isbn13||(b.title+(by?" "+by:""));
-    links='<a href="https://search.worldcat.org/search?q='+encodeURIComponent(wq)+'" target="_blank" rel="noopener noreferrer">Find in a library (WorldCat) ↗</a><a href="https://www.abebooks.com/servlet/SearchResults?'+(b.isbn13?"isbn="+encodeURIComponent(b.isbn13):"tn="+encodeURIComponent(b.title)+(by?"&an="+encodeURIComponent(by):""))+'" target="_blank" rel="noopener noreferrer">Used copies (AbeBooks) ↗</a>'}
-  var press=(b.pressLinks||[]).map(function(l){var u=safeUrl(l.url);return u?'<li><a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(l.title)+"</a>"+(l.source?" · "+esc(l.source):"")+"</li>":""}).join("");
+  // No links to shops, libraries, catalogues or reviews (25 Dec 2026)
   var d=b.description||"",long=d.length>220;
   return'<article class="bk">'+cover(b)+'<div class="bk-bd"><'+hl+' class="bk-t">'+esc(b.title)+"</"+hl+">"+(b.subtitle?'<p class="bk-st">'+esc(b.subtitle)+"</p>":"")
     +((b.authors||[]).length?'<p class="bk-au">'+esc(b.authors.join(", "))+"</p>":"")
@@ -68,8 +64,7 @@ function card(b,hl){
     +(dops?'<div class="bk-dops">'+dops+"</div>":"")
     +'<div class="bk-tags">'+badge+topics+"</div>"
     +(d?'<p class="bk-ds">'+esc(d)+"</p>"+(long?'<details class="bk-d"><summary>More<span class="vh"> about '+esc(b.title)+'</span></summary><p>'+esc(d)+"</p></details>":""):"")
-    +(press?'<div class="bk-pr"><span>Reviewed in</span><ul>'+press+"</ul></div>":"")
-    +(links?'<div class="bk-l">'+links+"</div>":"")+"</div></article>";
+    +"</div></article>";
 }
 function hay(b){return b._h||(b._h=norm([b.title,b.subtitle,(b.authors||[]).join(" "),(b.matchedDops||[]).join(" "),b.publisher,b.isbn13,(b.isbns||[]).join(" ")].join(" ")))}
 function filtered(shelf){
@@ -181,10 +176,10 @@ function dopBooksHTML(k,name,onLoad){
   var me=norm(name||d.name);
   var L=d.books.slice().sort(function(a,b){var x=sec(a)==="upcoming"?0:1,y=sec(b)==="upcoming"?0:1;return x-y||(x?byDate(true)(a,b):byDate(false)(a,b))});
   var li=L.map(function(b,i){
-    var u=safeUrl(b.coverUrl),link=(b.links||[]).map(function(l){return safeUrl(l.url)}).filter(Boolean)[0]||"";
+    var u=safeUrl(b.coverUrl);
     var au=(b.authors||[]).filter(function(a){return norm(a)!==me}).length?(b.authors||[]).join(", "):"";
     var when_=b.shelf==="announced"?"Announced":sec(b)==="upcoming"?"Coming Soon"+(b.publishDate?" · "+bookDate(b.publishDate):""):bookDate(b.publishDate);
-    var t=link?'<a href="'+esc(link)+'" target="_blank" rel="noopener noreferrer">'+esc(b.title)+' <span aria-hidden="true">↗</span></a>':'<a href="#books-dop-'+esc(k)+'">'+esc(b.title)+"</a>";
+    var t='<a href="#books-dop-'+esc(k)+'">'+esc(b.title)+"</a>";
     return'<li'+(i>=6?" hidden":"")+'><div class="dbk-cv">'+(u?'<img src="'+esc(u)+'" alt="" width="48" height="72" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-jk="1"><template class="bk-jt"><span class="dbk-jk" aria-hidden="true">'+esc(b.title.slice(0,40))+"</span></template>":'<span class="dbk-jk" aria-hidden="true">'+esc(b.title.slice(0,40))+"</span>")+'</div><div class="dbk-bd"><p class="dbk-t">'+t+"</p>"+(au?'<p class="dbk-a">'+esc(au)+"</p>":"")+'<p class="dbk-m">'+esc([b.publisher,when_].filter(Boolean).join(" · "))+"</p></div></li>";
   }).join("");
   return'<section class="dop-books" aria-labelledby="dbkH-'+esc(k)+'"><h3 id="dbkH-'+esc(k)+'">Books <span class="n">'+L.length+'</span></h3><ul class="dbk">'+li+"</ul>"+(L.length>6?'<button type="button" class="more" data-dbkall="1">Show all ('+L.length+")</button>":"")+"</section>";

@@ -2838,6 +2838,48 @@
    "d": "ew.com",
    "expect": "drop",
    "code": "reject_listicle"
+  },
+  {
+   "t": "The final five members of Tencarat x Music Rain's new talent discovery project \"OPALIS\" have been unveiled, and independent performances with European projects are also planned.",
+   "d": "eiga.com",
+   "f": "eiga-com",
+   "expect": "drop",
+   "code": "reject_pop_promo"
+  },
+  {
+   "t": "Animation project for the light novel “One-Eyed, One-Armed, One-Legged Magician” is underway",
+   "d": "eiga.com",
+   "f": "eiga-com",
+   "expect": "drop",
+   "code": "reject_pop_promo"
+  },
+  {
+   "t": "Tatsuya Kitani sings the theme song for the movie “Medalist”! This preview video is released.",
+   "d": "cinematoday.jp",
+   "f": "cinema-today",
+   "expect": "drop",
+   "code": "reject_pop_promo"
+  },
+  {
+   "t": "Yumi Adachi, Akiyoshi Nakao, and Shota Masuda appear in Kaito Takahashi's \"Prism\" Trailer and poster unveiled",
+   "d": "eiga.com",
+   "f": "eiga-com",
+   "expect": "drop",
+   "code": "reject_pop_promo"
+  },
+  {
+   "t": "What does music mean to director John Carney? “The Strongest Song for You” Interview",
+   "d": "eiga.com",
+   "f": "eiga-com",
+   "expect": "keep",
+   "code": "interviews"
+  },
+  {
+   "t": "Busan International Film Festival founder Kim Dong-ho makes his directorial debut at the age of 85!",
+   "d": "cinematoday.jp",
+   "f": "cinema-today",
+   "expect": "keep",
+   "code": "production"
   }
  ]
 }

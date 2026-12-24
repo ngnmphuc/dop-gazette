@@ -5,7 +5,6 @@
    for manual lookup. ?admin=1 toggles unverified pending candidates. */
 import { $, G, dm, esc, getJSON, loadFilmMeta, filmMetadataFor, safeUrl, when } from "./state.js";
 import { dopLinks, filmFacts, genreHTML, posterHTML, TBA } from "./festivals.js";
-import { loadReleases, releaseDays } from "./releases.js";
 import { HOME_VIDEO_CONFIG, TORRENT_LINKS, SUBTITLE_LINKS, fillLink } from "./homevideoconfig.js";
 
 var HV={data:null,err:false,loading:false,wait:[]};
@@ -50,7 +49,7 @@ function isLeak(f,today){
   return false;
 }
 function loadHV(done){
-  loadReleases(function(){if(HV.data&&HV.data.films)renderHomeVideo()});
+  loadFilmMeta().then(function(){if(HV.data&&HV.data.films)renderHomeVideo()});
   if(done)HV.wait.push(done);
   if(HV.data||HV.loading){if(HV.data)flush();return}
   HV.loading=true;HV.err=false;
@@ -113,11 +112,9 @@ function links(L,f){return L.map(function(t){var l=fillLink(t,f);return l?'<a hr
 // them, what belongs to this page
 function card(f,today,d){
   var m=filmMetadataFor({t:f.t,y:f.y,im:f.imdb})||{},sig=f.sig||{},dop=(f.dop||[]).length?f.dop.map(function(p){return typeof p==="string"?p:p.n}):m.dop||[],dir=(f.dir||[]).length?f.dir:m.dir||[];
-  // The three days come from the Releases tab first, then the film data built from it; the torrent list's own last
-  var rd=releaseDays({im:f.imdb||m.im,t:f.t,y:f.y}),vod=rd.vod||[m.pvod,m.svod].filter(Boolean).sort()[0]||[f.pvod,f.vod&&f.vod.date].filter(Boolean).sort()[0]||"",disc=rd.disc||(m.bd&&m.bd.d)||(f.disc&&f.disc.date)||"";
-  var x=Object.assign({},m,{t:f.t,y:f.y,im:f.imdb||m.im||"",img:f.img||m.img||"",dir:dir,dop:dop,ir:sig.imdbRating||m.ir||0,rt:sig.rt?String(sig.rt).replace(/%?$/,"%"):m.rt||"",gro:m.gro||(+sig.gro>0?"$"+Math.round(sig.gro).toLocaleString("en-US"):""),th:rd.thr||m.th||f.th||"",pvod:vod,svod:"",bd:disc?{d:disc}:null});
+  var x=Object.assign({},m,{t:f.t,y:f.y,im:f.imdb||m.im||"",img:f.img||m.img||"",dir:dir,dop:dop,ir:sig.imdbRating||m.ir||0,rt:sig.rt?String(sig.rt).replace(/%?$/,"%"):m.rt||"",gro:m.gro||(+sig.gro>0?"$"+Math.round(sig.gro).toLocaleString("en-US"):"")});
   return'<li class="film hv-card" data-k="'+esc(f.k)+'">'+posterHTML(x)+'<div class="fb hv-bd"><h4 class="hv-t">'+esc(f.t)+(f.y?' <span class="hv-y">'+esc(String(f.y))+"</span>":"")+(f.ot&&f.ot!==f.t?'<span class="orig hv-ot">'+esc(f.ot)+"</span>":"")+"</h4>"
-    +genreHTML(x)+'<div class="cr"><span><em>Director</em>'+(dir.length?esc(dir.join(", ")):TBA)+"</span><span><em>Cinematographer</em>"+(dop.length?dopLinks(dop):TBA)+"</span></div>"+filmFacts(x)
+    +genreHTML(x)+'<div class="cr"><span><em>Director</em>'+(dir.length?esc(dir.join(", ")):TBA)+"</span><span><em>Cinematographer</em>"+(dop.length?dopLinks(dop):TBA)+"</span></div>"+filmFacts(x,"","",false,{bare:true})
     +(function(p){return p?'<div class="hv-ps">'+p+"</div>":""})(pills(f,today,d))
     +badgeHtml(f)
     +'<p class="hv-l"><span class="hv-lh">Torrent</span>'+links(TORRENT_LINKS,f)+"</p>"

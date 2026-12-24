@@ -392,7 +392,10 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     };
   }
   const FILM_TYPES = new Set(["Q11424", "Q202866", "Q93204", "Q229390", "Q24869", "Q220898"]);
-  const pressFilms = pressPages.filter((x) => (pressClaims[x.qid]?.P31 || []).some((c) => FILM_TYPES.has(c.mainsnak?.datavalue?.value?.id)))
+  // A film the shared index already identifies (same Wikidata item) is a film whatever class Wikidata gives it today:
+  // "Avengers: Doomsday", with 18 outlets in two weeks, dropped out of Trending when its class changed (25 Dec 2026)
+  const known = new Set(((await readJSON(P("data", "film-metadata.json"), {})).films || []).map((f) => f.qid).filter(Boolean));
+  const pressFilms = pressPages.filter((x) => known.has(x.qid) || (pressClaims[x.qid]?.P31 || []).some((c) => FILM_TYPES.has(c.mainsnak?.datavalue?.value?.id)))
     .map((x) => ({ t: x.headline, wp: x.title, outlets: x.outlets }));
   const titles = [...new Set(editions.flatMap((e) => e.films.map((f) => f.wp).concat((e.cats || []).flatMap((c) => c.n.map((x) => x.wp)))).filter(Boolean).concat(pressFilms.map((x) => x.wp)))];
   // [gather] Enrich all films shown in line-ups and award categories. Identity keys include a

@@ -43,6 +43,7 @@ jobs:
       - name: Previous file from the data branch
         run: |
           git fetch -q origin data
+          if git cat-file -e FETCH_HEAD:data/dop-profiles.json 2>/dev/null; then git archive FETCH_HEAD data/dop-profiles.json | tar -x; fi
           if git cat-file -e FETCH_HEAD:data/dop-words.json 2>/dev/null; then git archive FETCH_HEAD data/dop-words.json | tar -x; else echo "no previous file"; fi
       - name: Unit tests
         run: node tests/test-dop-words.mjs

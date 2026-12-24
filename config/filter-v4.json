@@ -1,5 +1,5 @@
 {
-  "version": 10,
+  "version": 11,
   "description": "Single source of truth for Film News filtering, craft shielding and URL taxonomy. Bare DP is not a cinematography signal; use explicit DoP/DOP or full role wording.",
   "pureCinematographySourceDomains": "(^|\\.)(theasc\\.com|ascmag\\.com|britishcinematographer\\.co\\.uk|camerimage\\.pl|teamdeakins\\.com|filmanddigitaltimes\\.com|cinematography\\.world|csc\\.ca|soc\\.org|afcinema\\.com|icgmagazine\\.com|definitionmagazine\\.com|arrirental\\.com|normalexposure\\.com|imago\\.org|leitz-cine\\.com|cameraandlightmag\\.com|coloristsociety\\.com|acmag\\.com\\.au|cinematographer\\.org\\.au|mixinglight\\.com|lowepost\\.com)$",
   "guildAcronyms": "\\p{Lu}[\\p{L}'’.-]+\\s+\\p{Lu}[\\p{L}'’.-]+(?:,?\\s+(?:CBE|OBE|MBE|BAFTA|ACE|VES))*,?\\s+(?:ASC|BSC|CSC|AFC|ACS|ISC|KSC|JSC|BVK|AIC|AEC|DFF|SASC|IMAGO)\\b|\\b(?:ASC|BSC|CSC|AFC|ACS|SASC|IMAGO)\\s+(?:Awards?|Nominations?|Nominees?|Winners?|Members?|members|Magazine|Clubhouse|Masterclass|Manual|President|Spotlight)\\b",
@@ -355,6 +355,13 @@
         "code": "reject_gossip",
         "pattern": "\\brumou?r(?:s|ed)?\\b|\\ballegedly\\b|\\bfeud(?:s|ing)?\\b|\\bdating\\b(?! (?:back|from))|\\bspotted\\b|\\bnet worth\\b|\\bred carpet\\b|\\bbest dressed\\b|\\boutfits?\\b|(?<![-\\w])fashion\\b(?! (?:documentary|film|designer|house|biopic))|\\bcameos?\\b|\\bteases? return\\b|\\breacts? to\\b|\\bclaps? back\\b|\\bviral\\b|\\bmemes?\\b|熱愛|열애|\\brare photos?\\b",
         "rescue": true
+      },
+      {
+        "code": "reject_pop_promo",
+        "rescue": false,
+        "pattern": "\\blight novels?\\b|\\bvoice actors?\\b|\\bidols?\\b(?! worship)|\\btalent (?:discovery|search|agency|audition)|\\bnew talent\\b[^|]{0,40}\\bproject\\b|\\bk-?pop\\b|\\bj-?pop\\b|\\bkamen rider\\b|\\bsuper sentai\\b|\\banime (?:series|adaptation|project)\\b|\\b(?:tv|television) anime\\b|\\banimation project for\\b|\\btheme song\\b|\\bsings the\\b|\\bfan ?meeting\\b|\\bstage greeting\\b|ライトノベル|ラノベ|アニメ化(?![^|]*(?:映画|劇場版))|声優|アイドル|新人発掘|オーディション|仮面ライダー|スーパー戦隊|主題歌|舞台挨拶|入場者プレゼント|入プレ|吹替版|아이돌|팬미팅|무대인사",
+        "unless": "\\b(?:annecy|cannes|venice|berlinale|locarno|oscars?|academy award)\\b|劇場アニメ.{0,20}監督|\\bdirector\\b[^|]{0,40}\\binterview\\b",
+        "note": "Idols, voice actors, anime and light-novel projects, theme songs, stage greetings (25 Dec 2026)"
       }
     ],
     "leadReject": [
@@ -371,7 +378,22 @@
       }
     ],
     "castingOnly": "\\bto star\\b|\\bstars? in\\b|\\bcast(?:s)? (?:in|as|opposite)\\b|\\bjoins?\\b|\\bin talks\\b|\\bset to play\\b|\\bto play\\b|\\bround(?:s|ing)? out (?:the )?cast\\b|\\badds?\\b[^|]{0,60}\\bto (?:the )?cast\\b|\\bcasts\\b|\\blands? (?:lead|role)|\\blead(?:s)? cast\\b|\\bopposite\\b|\\bsigns? on\\b|\\bnew cast\\b|出演決定|主演|캐스팅|출연 확정",
-    "negativeUrlPathNote": "An awards headline in /lists/ (Variety and Billboard file full nominations lists there) is not a click list"
+    "negativeUrlPathNote": "An awards headline in /lists/ (Variety and Billboard file full nominations lists there) is not a click list",
+    "strictFeeds": {
+      "feeds": [
+        "eiga-com",
+        "cinema-today"
+      ],
+      "refuse": "\\b(?:trailer|teaser|preview|special news|visuals?|poster|key art|countdown|released on|will be released|release date|screenx|4dx|box office|appear(?:s)? in|starring|cast)\\b|予告|特報|ビジュアル|ポスター|公開決定|出演|キャスト|カウントダウン|応援上映|コラボ",
+      "need": {
+        "production": "\\bdirector(?:ial)?\\b|\\bfilmmaker\\b|\\bcinematographer\\b|監督|撮影|クランク",
+        "interviews": "\\bdirect(?:ors?|ing|ed)\\b|\\bfilmmaker\\b|\\bcinematographer\\b|\\bscreenwriter\\b|監督|撮影|脚本",
+        "criticism": "\\bdirectors?\\b|\\breview\\b|監督|評論|批評|レビュー",
+        "craft": "監督|撮影|美術|編集|音響|director|design|edit|sound|cinematograph",
+        "festivals": "festival|award|cannes|berlin|venice|oscar|映画祭|映画賞|アカデミー|カンヌ|ベルリン|ヴェネツィア"
+      },
+      "note": "Two Japanese outlets that mix film news with trailers, casting and pop culture: each subject needs its film-making word, and promotion is out"
+    }
   },
   "pureCinematographyNote": "cinematography.com is a forum and is not on this list (24 Dec 2026)",
   "outletCraftTermsNote": "No everyday single words (24 Dec 2026): light, shot, shoot, grade matched 'green lights a comedy', 'first shot at directing', 'A+ grade'",

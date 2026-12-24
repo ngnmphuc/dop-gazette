@@ -17,7 +17,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const F = JSON.parse(fs.readFileSync(path.join(ROOT, "tests", "fixtures", "film-news-cases.json"), "utf8"));
 let pass = 0, fail = 0;
 const check = (c, m) => { if (c) pass++; else { fail++; console.log("  FAIL " + m); } };
-const run = (c) => filmGate({ t: c.t, te: c.te || "", x: c.x || "", d: c.d || "", u: c.u || "", l: c.l || "en" });
+const run = (c) => filmGate({ t: c.t, te: c.te || "", x: c.x || "", d: c.d || "", u: c.u || "", f: c.f || "", l: c.l || "en" });
 
 // Synthetic: all must pass
 const groups = {};
@@ -32,7 +32,7 @@ for (const c of F.synthetic) {
 for (const c of F.subjects) { const g = run(c); check((g.ok ? "keep" : "drop") === c.expect && g.code === c.code, `[subjects] expected ${c.expect} ${c.code}, got ${g.ok ? "keep" : "drop"} ${g.code} (${g.detail}): ${c.t} ${c.u || ""}`); }
 check(KEEP_CODES.join() === "production,craft,interviews,festivals,criticism", "exactly five subjects");
 { const C = JSON.parse(fs.readFileSync(path.join(ROOT, "config", "filter-v4.json"), "utf8"));
-  check(C.version === 10 && C.filmNews.pillars.join() === PILLARS.join(), "filter-v4.json version 10 names the same five subjects");
+  check(C.version === 11 && C.filmNews.pillars.join() === PILLARS.join(), "filter-v4.json version 11 names the same five subjects");
   for (const w of C.filmNews.positiveUrlPath) check(PILLARS.includes(PATH_PILLAR[w]), `the site section /${w}/ has a subject`);
   for (const [w, code] of Object.entries(C.filmNews.negativeUrlPath)) check(REJECT_CODES.includes(code), `the site section /${w}/ has a reject code`);
   for (const r of [...C.filmNews.reject, ...C.filmNews.leadReject]) check(REJECT_CODES.includes(r.code), `known reject code ${r.code}`);

@@ -19,12 +19,12 @@ import { PILLARS } from "../../js/filmpillars.js";
 // Celebrity gossip outlets: no Film News value whatever the headline names (13 Dec 2026: Celebitchy)
 const GOSSIP_DOM = /(^|\.)(celebitchy\.com|tmz\.com|pagesix\.com|perezhilton\.com|justjared\.com|hollywoodlife\.com|radaronline\.com|okmagazine\.com|intouchweekly\.com|lifeandstylemag\.com|starcasm\.net|thesun\.co\.uk|dailymail\.co\.uk|the-sun\.com|celebuzz\.com|socialitelife\.com|dlisted\.com|laineygossip\.com|crazydaysandnights\.net|blind ?gossip\.com)$/i;
 
-export const FILM_NEWS_V = 6; // 6 (24 Dec 2026): five subjects (js/filmpillars.js), reject_* rules of filter-v4.json filmNews
+export const FILM_NEWS_V = 7; // 6 (24 Dec 2026): five subjects (js/filmpillars.js), reject_* rules of filter-v4.json filmNews
 
 // What filmGate returns for a kept story is its subject; RELEVANCE are the finer reasons of filmNewsCheck (detail)
 export const KEEP_CODES = PILLARS;
 export const RELEVANCE_CODES = ["film_production", "filmmaker_news", "cinematographer_news", "industry_business", "festival_award", "film_culture", "film_criticism", "film_general"];
-export const REJECT_CODES = ["reject_acquisitions", "reject_box_office", "reject_industry_biz", "reject_listicle", "reject_gossip", "reject_tv_commerce", "reject_casting", "outside_pillars"];
+export const REJECT_CODES = ["reject_acquisitions", "reject_box_office", "reject_industry_biz", "reject_listicle", "reject_gossip", "reject_tv_commerce", "reject_pop_promo", "reject_casting", "outside_pillars"];
 export const DROP_CODES = [...REJECT_CODES, "not_article", "irrelevant_personal", "irrelevant_gossip", "irrelevant_tv_entertainment", "irrelevant_music", "irrelevant_streaming_guide", "irrelevant_promotion", "irrelevant_prediction", "irrelevant_sport", "irrelevant_games", "irrelevant_politics", "irrelevant_database", "insufficient_film_context", "tabloid_personal_life"];
 
 // ---------- celebrity personal life (12 Dec 2026) ----------

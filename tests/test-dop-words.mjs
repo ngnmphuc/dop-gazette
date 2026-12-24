@@ -4,7 +4,8 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { cleanTitle, isWords, kindOf, mergeWords, names, wikiRefs } from "../scripts/lib/dop-words.mjs";
+import { cleanTitle, isWords, kindOf, mergeWords, names, nextFilms, wikiRefs } from "../scripts/lib/dop-words.mjs";
+import { filmOf, groupByFilm } from "../js/wordfilm.js";
 const N = "Linus Sandgren", ok = (x, n = N) => isWords({ u: "https://example.org/a", ...x }, n);
 assert.ok(ok({ t: "Cinematographer Linus Sandgren on shooting La La Land in one take" }));
 assert.ok(ok({ t: "Interview: Linus Sandgren, ASC, FSF" }));
@@ -23,6 +24,14 @@ assert.equal(R[1].p, "2009");
 const A = mergeWords([{ t: "Old talk", u: "https://a.org/old", p: "2009" }, { t: "Same", u: "https://news.google.com/x", g: 1, p: "2015-01-01" }], [{ t: "Same", u: "https://pub.org/same", p: "2015-01-01" }, { t: "New", u: "https://a.org/new", p: "2020-02-02" }]);
 assert.deepEqual(A.map((x) => x.u), ["https://a.org/new", "https://pub.org/same", "https://a.org/old"], "newest first, the publisher's address wins, the old item stays");
 assert.equal(mergeWords(A, []).length, 3, "a run that finds nothing removes nothing");
+// By film: real headlines
+const RD = [["Empire of Light", 2022], ["1917", 2019], ["Blade Runner 2049", 2017], ["Skyfall", 2012], ["Doubt", 2008], ["The Reader", 2008]];
+for (const [t, f] of [["‘1917’ DP Roger Deakins on the Film’s Historic Shoot + His Advice for Creators", "1917"], ["Exclusive Interview: Roger Deakins CBE BSC ASC on 1917", "1917"], ["Subtle Cinematography of Roger Deakins on Empire of Light", "Empire of Light"], ["Skyfall is the First 007 Movie Shot Digitally", "Skyfall"], ["No doubt: Roger Deakins on light", ""], ["Roger Deakins Without a Doubt the Best", ""], ["Roger Deakins on ‘Doubt’", "Doubt"], ["Roger Deakins Talks About Lenses: Spherical Primes Preferred", ""]]) assert.equal(filmOf(t, RD), f, t);
+assert.equal(filmOf("Cinematographer Linus Sandgren on capturing ‘Wuthering Heights’", [["\"Wuthering Heights\" (2026 film)", 2026]]), "\"Wuthering Heights\" (2026 film)");
+assert.deepEqual(groupByFilm([{ t: "On lenses" }, { t: "On ‘Skyfall’" }, { t: "Shooting ‘1917’" }, { t: "The look", f: "Skyfall" }], RD).map((g) => [g.t, g.w.length]), [["1917", 1], ["Skyfall", 2], ["", 1]], "newest film first, the general talks last");
+assert.deepEqual(nextFilms(RD, { 1917: "2026-12-20", Skyfall: "2025-01-01" }, 3, "2026-12-25"), ["Empire of Light", "Blade Runner 2049", "Doubt"], "films never searched first");
+assert.deepEqual(nextFilms(RD.slice(1, 2), { 1917: "2026-12-20" }, 3, "2026-12-25"), [], "a film searched lately is left alone");
+assert.ok(isWords({ t: "Skyfall: the cinematography of a Bond film", u: "https://x.org/1", h: "britishcinematographer.co.uk" }, "Roger Deakins", "Skyfall") && !isWords({ t: "Skyfall: the cinematography of a Bond film", u: "https://x.org/1", h: "example.org" }, "Roger Deakins", "Skyfall"), "a trade piece on the film, found by name and film");
 // The archive is only on the cinematographer's page: no other module or script that builds a list reads the file
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const users = ["js", "scripts"].flatMap((d) => fs.readdirSync(path.join(ROOT, d)).filter((f) => /\.m?js$/.test(f) && /dop-words\.json/.test(fs.readFileSync(path.join(ROOT, d, f), "utf8"))).map((f) => d + "/" + f));

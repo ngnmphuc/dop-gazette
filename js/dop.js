@@ -7,10 +7,11 @@ import { cineCats, cineWho, festLinks, festivalHref, festList, fShort, identifie
 import { festFilms } from "./state.js";
 import { dopBooksHTML } from "./books.js";
 import { cardHTML, verdict, renderList } from "./feed.js";
+import { bareTitle, groupByFilm } from "./wordfilm.js";
 
 var DP={k:"",films:false,awards:false,words:false};
+var bare=bareTitle;
 var again=function(k){return function(){if(ui.r&&ui.r.v==="dop"&&ui.r.p===k)renderList(ui.r)}};
-function bare(t){return String(t||"").replace(/\s*\((?:\d{4} )?(?:film|movie|TV series|miniseries)\)$/i,"")}
 // Posters: those the profile carries (English Wikipedia article of the film), else the film files of the site
 var IMG_BASE="https://upload.wikimedia.org/wikipedia/";
 function posterOf(p,t,y){
@@ -34,11 +35,17 @@ function archive(k,base){
   base.forEach(function(x){seen.add(key(tt(x)));seen.add(x.u)});
   return L.filter(function(x){return safeUrl(x.u)&&!seen.has(key(x.t))&&!seen.has(x.u)});
 }
-function wordsHTML(recent,old){
-  var lim=DP.words?old.length:8;
+// The archive is read film by film, the newest film first; talks about the craft in general come last
+function wordsHTML(recent,old,films){
+  var G_=groupByFilm(old,films),lim=DP.words?G_.length:4,CUT=6;
+  var li=function(x){return'<li><span class="y">'+esc(String(x.p||"").slice(0,4)||"–")+'</span><div><a href="'+esc(safeUrl(x.u))+'" target="_blank" rel="noopener noreferrer">'+esc(x.t)+"</a><span>"+esc([x.k,x.s].filter(Boolean).join(" · "))+"</span></div></li>"};
+  var ul=function(L){return'<ul class="dwords">'+L.map(li).join("")+"</ul>"};
+  // The general talks are never hidden behind the films
+  var show=G_.filter(function(g,i){return i<lim||!g.t});
   return(recent.length?'<div class="tgrid">'+recent.map(cardHTML).join("")+"</div>":"")
-    +(old.length?(recent.length?'<h3 class="dwords-h">From the archive</h3>':"")+'<ul class="dwords">'+old.slice(0,lim).map(function(x){return'<li><span class="y">'+esc(String(x.p||"").slice(0,4)||"–")+'</span><div><a href="'+esc(safeUrl(x.u))+'" target="_blank" rel="noopener noreferrer">'+esc(x.t)+"</a><span>"+esc([x.k,x.s].filter(Boolean).join(" · "))+"</span></div></li>"}).join("")+"</ul>"
-      +(old.length>lim?'<button type="button" class="more" data-dpmore="words">Show all '+old.length+"</button>":""):"");
+    +show.map(function(g){return'<section class="dw-f"><h3>'+(g.t?"<i>"+esc(g.t)+"</i>"+(g.y?' <span class="yr">'+g.y+"</span>":""):G_.length>1?"On the craft and other films":"From the archive")+' <span class="dw-n">'+g.w.length+"</span></h3>"
+      +ul(g.w.slice(0,CUT))+(g.w.length>CUT?'<details class="dw-m"><summary>'+(g.w.length-CUT)+" more</summary>"+ul(g.w.slice(CUT))+"</details>":"")+"</section>"}).join("")
+    +(G_.length>show.length?'<button type="button" class="more" data-dpmore="words">Show all '+G_.filter(function(g){return g.t}).length+" films</button>":"");
 }
 /* ---------- awards ---------- */
 var MAJOR=[["Academy Award",/^(?:academy awards?|oscars?)\b/i],["BAFTA",/^(?:bafta|british academy)/i],["ASC Award",/^(?:asc awards?|american society of cinematographers)/i],["Golden Frog",/camerimage/i],["BSC Award",/^(?:bsc|british society of cinematographers)/i],["César",/^c[eé]sar/i],["Goya",/^goya/i],["Cannes prize",/cannes/i],["Venice prize",/venice/i],["Berlin prize",/berlin/i],["Emmy",/emmy/i],["Critics' Choice",/^critics[’'] choice/i],["Independent Spirit",/spirit award/i],["European Film Award",/^european film award/i]];
@@ -126,7 +133,7 @@ function dopPage(k,name,base){
     +sec("now","This season",S.length?seasonHTML(S):"")
     +sec("awards","Awards",awardsHTML(p))
     +sec("films","Filmography",p.f.length?'<ul class="fnames">'+p.f.slice(0,lim).map(function(f){return'<li><span class="y">'+esc(f[1]||"–")+"</span><span>"+esc(bare(f[0]))+"</span></li>"}).join("")+"</ul>"+(p.f.length>lim?'<button type="button" class="more" data-dpmore="films">Show all '+p.f.length+" films</button>":""):"",p.f.length)
-    +sec("words","In their own words",said?wordsHTML(words,old):"",said)
+    +sec("words","In their own words",said?wordsHTML(words,old,p.f.concat(S.map(function(f){return[f.t,new Date().getFullYear()]}).filter(function(f){return!p.f.some(function(g){return norm(bare(g[0]))===norm(bare(f[0]))})}))):"",said)
     +(books?'<div id="d-books">'+books+"</div>":"")
     +'<h2 class="box-h hsec" id="d-news"><span>News'+(base.length?' <i class="n">'+base.length+"</i>":"")+"</span></h2>"
     +(G.admin&&name?'<p class="sm">'+(w?'<a href="'+esc(issueUrl("remove",w.name))+'" target="_blank" rel="noopener noreferrer">Remove from watchlist</a>'+(w.hints&&w.hints.length?" · other spellings: "+esc(hintTxt(w)):""):'<a href="'+esc(issueUrl("add",name))+'" target="_blank" rel="noopener noreferrer">+ Add to watchlist</a>')+"</p>":"")
@@ -138,7 +145,7 @@ function dopClick(e){
   if(b){
     var go=b.getAttribute("data-dpgo"),more=b.getAttribute("data-dpmore");
     if(go){var el=$(go);if(el){el.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"});el.setAttribute("tabindex","-1");el.focus({preventScroll:true})}return}
-    if(more){var q={films:".fnames>li",awards:".aw-l>li",words:".dwords>li"}[more],n=document.querySelectorAll(q).length;DP[more]=true;renderList(ui.r);var f=document.querySelectorAll(q)[n];if(f){f.setAttribute("tabindex","-1");f.focus({preventScroll:true})}return}
+    if(more){var q={films:".fnames>li",awards:".aw-l>li",words:".dw-f"}[more],n=document.querySelectorAll(q).length;DP[more]=true;renderList(ui.r);var f=document.querySelectorAll(q)[n];if(f){f.setAttribute("tabindex","-1");f.focus({preventScroll:true})}return}
     PROF.err=false;loadProfiles(again(DP.k));renderList(ui.r);return;
   }
   // A Watchlist row opens the page of its cinematographer (its links keep their own target)

@@ -4,14 +4,16 @@
 // Sources, all public and free: Apple Podcasts' search, Google News search (without a date limit, and once for the
 // years before 2022), the search of trade magazines that offer the WordPress interface and allow it in robots.txt, and
 // the references of the English Wikipedia article. An item found once stays; a source that is down removes nothing.
+// Past films too (25 Dec 2026): each name is also searched together with its films, a few in each run (WORDS_FILMS,
+// default 3), the newest first, so that what was said about earlier films is found; the page groups the archive by film.
 // Each run takes the names never searched first, then the ones searched longest ago (WORDS_LIMIT, default 60).
 import fs from "node:fs";
 import { hostOf, sleep, slug } from "./lib/util.mjs";
 import { parseFeed } from "./lib/feed.mjs";
-import { cleanTitle, isWords, kindOf, mergeWords, wikiRefs } from "./lib/dop-words.mjs";
+import { cleanTitle, isWords, kindOf, mergeWords, nextFilms, wikiRefs } from "./lib/dop-words.mjs";
 
 const OUT = process.env.WORDS_OUT || "data/dop-words.json", LIMIT = +(process.env.WORDS_LIMIT || 60), NOW = new Date().toISOString().slice(0, 10);
-const STOP = Date.now() + +(process.env.WORDS_MINUTES || 60) * 60000, GAP = +(process.env.WORDS_GAP || 1500);
+const STOP = Date.now() + +(process.env.WORDS_MINUTES || 60) * 60000, GAP = +(process.env.WORDS_GAP || 1500), FILMS = +(process.env.WORDS_FILMS || 3);
 const UA = "DoPGazette/1.0 (+https://github.com/ngnmphuc/dop-gazette)";
 const read = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return d; } };
 const log = (s) => console.log(s);
@@ -38,6 +40,11 @@ async function gnews(name, extra) {
   const b = await get("https://news.google.com/rss/search?q=" + encodeURIComponent(q) + "&hl=en-US&gl=US&ceid=US:en");
   if (!/<rss|<feed/.test(b)) throw new Error("no RSS");
   return parseFeed(b).items.map((x) => ({ t: cleanTitle(x.title, x.source), u: x.link, s: x.source || hostOf(x.sourceUrl || ""), h: hostOf(x.sourceUrl || ""), p: day(x.pub), g: 1 }));
+}
+async function gfilm(name, film) {
+  const b = await get("https://news.google.com/rss/search?q=" + encodeURIComponent(`"${name}" "${film}" (interview OR cinematography OR cinematographer OR podcast OR "behind the scenes" OR shooting)`) + "&hl=en-US&gl=US&ceid=US:en");
+  if (!/<rss|<feed/.test(b)) throw new Error("no RSS");
+  return parseFeed(b).items.map((x) => ({ t: cleanTitle(x.title, x.source), u: x.link, s: x.source || hostOf(x.sourceUrl || ""), h: hostOf(x.sourceUrl || ""), p: day(x.pub), g: 1, film }));
 }
 const SITES = ["britishcinematographer.co.uk", "www.cinematography.world", "filmmakermagazine.com", "www.motionpictures.org", "thefilmstage.com", "moveablefest.com", "ymcinema.com", "www.cined.com", "postperspective.com", "www.awardsdaily.com", "www.indiewire.com", "www.goldderby.com"];
 const SITE_NAME = { "britishcinematographer.co.uk": "British Cinematographer", "www.cinematography.world": "Cinematography World", "filmmakermagazine.com": "Filmmaker Magazine", "www.motionpictures.org": "The Credits (MPA)", "thefilmstage.com": "The Film Stage", "moveablefest.com": "The Moveable Fest", "ymcinema.com": "Y.M.Cinema Magazine", "www.cined.com": "CineD", "postperspective.com": "postPerspective", "www.awardsdaily.com": "Awards Daily", "www.indiewire.com": "IndieWire", "www.goldderby.com": "Gold Derby" };
@@ -90,7 +97,8 @@ const names = (read("data/watchlist.json", { names: [] }).names || []).filter((x
 const prev = read(OUT, { people: {} }), people = prev.people || {};
 const aw = (x) => (x.aw || []).some((a) => a.to >= NOW) ? 0 : 1;
 const todo = names.map((x) => ({ x, k: slug(x.name) })).sort((a, b) => String(people[a.k]?.c || "").localeCompare(String(people[b.k]?.c || "")) || aw(a.x) - aw(b.x)).slice(0, LIMIT);
-let done = 0, added = 0;
+const PROFILES = read("data/dop-profiles.json", {}).profiles || {};
+let done = 0, added = 0, asked = 0;
 for (const { x, k } of todo) {
   if (Date.now() > STOP) { log("time budget reached"); break; }
   const n = x.name, wait = sleep(GAP);
@@ -103,8 +111,16 @@ for (const { x, k } of todo) {
   const ids = ["Apple Podcasts", "Google News", "Wikipedia", ...SITES, "Google News"], found = [];
   // A person who answers to no source at all (everything down) is not marked as searched
   L.forEach((l, i) => l.forEach((y) => { if (isWords(y, n)) { y.k = kindOf(y); found.push(y); SRC[ids[i]].found++; } }));
+  const fl = { ...(people[k]?.fl || {}) };
+  for (const t of nextFilms(PROFILES[k]?.f, fl, FILMS, NOW)) {
+    if (Date.now() > STOP || SRC["Google News"]?.row >= 5) break;
+    await sleep(GAP);
+    const bad = SRC["Google News"]?.bad || 0, L2 = await ask("Google News", () => gfilm(n, t));
+    if ((SRC["Google News"]?.bad || 0) === bad) { fl[t] = NOW; asked++; }
+    for (const { film, ...y } of L2) if (isWords(y, n, film)) { y.k = kindOf(y); if (!isWords(y, n)) y.f = film; found.push(y); SRC["Google News"].found++; }
+  }
   const old = people[k]?.w || [], w = mergeWords(old, found);
-  if (Object.values(SRC).some((s) => s.row === 0)) people[k] = { c: NOW, w };
+  if (Object.values(SRC).some((s) => s.row === 0)) people[k] = { c: NOW, w, ...(Object.keys(fl).length ? { fl } : {}) };
   added += Math.max(0, w.length - old.length); done++;
   await sleep(GAP);
 }
@@ -119,7 +135,7 @@ for (const x of G.slice(0, +(process.env.WORDS_RESOLVE || 400))) {
 }
 const total = Object.values(people).reduce((s, p) => s + p.w.length, 0), before = Object.values(read(OUT, { people: {} }).people || {}).reduce((s, p) => s + (p.w || []).length, 0);
 for (const [id, s] of Object.entries(SRC)) log(`  ${id}: ${s.ok} answers, ${s.bad} errors${s.err ? " (" + s.err + ")" : ""}, ${s.found} kept`);
-log(`In their words: ${done} names searched, ${added} items added, ${real} addresses resolved; ${total} items of ${Object.keys(people).length} names`);
+log(`In their words: ${done} names and ${asked} films searched, ${added} items added, ${real} addresses resolved; ${total} items of ${Object.keys(people).length} names`);
 if (total < before) { log(`Not written: ${total} items against ${before} before`); process.exit(1); }
 if (done && !Object.values(SRC).some((s) => s.ok)) { log("Not written: no source answered"); process.exit(1); }
 fs.writeFileSync(OUT + ".tmp", JSON.stringify({ v: 1, meta: { generatedAt: new Date().toISOString(), names: Object.keys(people).length, items: total }, people }));
