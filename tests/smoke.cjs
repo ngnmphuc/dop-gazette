@@ -524,6 +524,17 @@ server.listen(0, async () => {
       const ok = await p.evaluate(() => !!document.querySelector('#latestPills a[aria-current="true"]') && document.querySelectorAll("#listBody .it").length > 0);
       check(ok, `sub tab #home-${c} works`);
     }
+    { // one card per film, whatever the number of festivals and awards it is at (24 Dec 2026)
+      const F = JSON.parse(fs.readFileSync(path.join(ROOT, "data/festivals.json"), "utf8")).festivals, seen = {};
+      for (const e of F) for (const x of e.films || []) for (const d of x.dop || []) if (x.wp) { const k = d + "|" + x.wp; (seen[k] ||= { d, t: x.t, n: 0 }).n++; }
+      const m = Object.values(seen).sort((a, b) => b.n - a.n)[0];
+      if (m && m.n > 1) {
+        const id = m.d.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[łŁ]/g, "l").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+        await go("dop-" + id, 1500);
+        const c = await p.evaluate((t) => { const L = [...document.querySelectorAll("ul.films > li.film")].filter((l) => (l.querySelector("h3") || {}).textContent?.toLowerCase().startsWith(t.toLowerCase())); return { cards: L.length, links: L[0] ? L[0].querySelectorAll('.cr a[href^="#festival-"]').length : 0 }; }, m.t);
+        check(c.cards === 1 && c.links >= m.n, `DoP page: ${m.t} is one card with its ${m.n} festivals and awards (${c.cards} card, ${c.links} links)`);
+      }
+    }
     await go("films", 1500);
     const tf = await p.evaluate(() => ({ n: document.querySelectorAll(".tfilms > li").length, h: document.querySelectorAll(".tfilms > li h3").length, rk: (document.querySelector(".tfilms .rk") || {}).textContent, buzz: document.querySelectorAll(".tfilms .buzz").length, bo: [...document.querySelectorAll(".tfilms .box-office")].every(x => /(?:Underperforming|Below estimated break-even|Near break-even|Hit|Big hit|Major hit|Breakout hit)/.test(x.textContent) && x.textContent.includes("× budget") && /not profit/.test(x.textContent)) }));
     check(tf.n > 5 && tf.h === tf.n && tf.rk === "1" && tf.buzz === tf.n, `Trending Films ranks ${tf.n} films with their details`);
