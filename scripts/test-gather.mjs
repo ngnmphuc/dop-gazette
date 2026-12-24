@@ -131,14 +131,14 @@ const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "gather-test-"));
 for (const p of ["scripts", "config", "data", "js"]) await fs.cp(path.join(ROOT, p), path.join(tmp, p), { recursive: true });
 await fs.rm(path.join(tmp, "data", "feed"), { recursive: true, force: true });
 
-const AWARD_PER_RUN = 12;
+const AWARD_PER_RUN = 40;
 // The refusing site as a core feed of the test copy
 {
   const gp = path.join(tmp, "config", "gather.json");
   const g = JSON.parse(await fs.readFile(gp, "utf8"));
   g.feeds.push({ id: "blocked-test", name: "Blocked Test", url: "https://blocked.example/feed/", core: true });
-  // awardPerRun 12: the real watchlist has 34 award-season names (11 Dec 2026); at 6 a run the 5 test runs (30 names)
-  // never reached the nominee added at the end, so the test failed on the size of the live data, not on the code
+  // awardPerRun: the live watchlist had 34 award-season names on 11 Dec 2026 and about 110 on 24 Dec; the 5 test runs
+  // must go round all of them, or the test fails on the size of the live data, not on the code
   g.limits = { ...(g.limits || {}), translatePerRun: 500, translateBackfill: 500, awardPerRun: AWARD_PER_RUN }; // every headline is translated on its first run
   await fs.writeFile(gp, JSON.stringify(g));
 }
