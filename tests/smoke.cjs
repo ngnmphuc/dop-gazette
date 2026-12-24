@@ -315,6 +315,16 @@ server.listen(0, async () => {
           return [...document.querySelectorAll(".dhero button b, .dhero button span, .dh-m li, .dnav button, .aw-c > *, .ft-y, .ft-no")].map((e) => { const a = lum(rgb(getComputedStyle(e).color)), b = lum(bgOf(e)); const r = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); return r < 4.5 ? e.textContent.trim().slice(0, 20) + " " + r.toFixed(2) : ""; }).filter(Boolean);
         });
         check(!lowC.length, `DoP page: figures, chips and labels readable, contrast ≥ 4.5:1 (${lowC.join(", ")})`);
+        {
+          // Only a prize for the camera is the cinematographer's (Katelin Arizmendi was shown with the Gotham prize of an actor of her film)
+          const wrong = [];
+          for (const k of ["katelin-arizmendi", "linus-sandgren", "hoyte-van-hoytema"]) {
+            await go("dop-" + k, 1200);
+            wrong.push(...await p.evaluate(() => [...document.querySelectorAll(".sea-n .s-won")].map((x) => x.textContent).filter((t) => !/cinemato|photograph|camera|image|frog|visual|artistic contribution/i.test(t))));
+          }
+          check(!wrong.length, `DoP page: "Won" only for prizes of cinematography (${wrong.join(" | ") || "none wrong"})`);
+          await go("dop-roger-deakins", 1200);
+        }
         await p.click('[data-dpmore="films"]'); await p.waitForTimeout(300);
         check(await p.evaluate(() => document.querySelectorAll(".fgrid li").length === 25), "Show all 25 films");
         await p.click('.dnav [data-dpgo="d-awards"]'); await p.waitForTimeout(900);

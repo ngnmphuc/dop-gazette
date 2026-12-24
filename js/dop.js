@@ -49,12 +49,14 @@ function awardsHTML(p){
     +(G_.length>lim?'<button type="button" class="more" data-dpmore="awards">Show all '+G_.length+" films</button>":"")
     +(h.length?'<div class="aw-h"><h3>Honorary</h3><ul>'+h.map(function(r){return'<li><span class="y">'+esc(r[2]||"")+"</span><span>"+esc(r[0])+"</span></li>"}).join("")+"</ul></div>":"");
 }
+// A prize for the camera is the cinematographer's; any other prize of the film (its actors, its director) is the film's
+var CAMERA=/cinemato|photograph|camera(?! d.or)|image|frog|visual (?:style|achievement)|artistic contribution/i;
 /* ---------- this season: nominations and line-ups of the films on the circuit now ---------- */
 function season(k,name){
   if(!D.fest)return[];
   var keys=nameKeys(name),year=new Date().getFullYear(),by={},out=[];
   function film(f){var id=norm(bare(f.t)),o=by[id];if(!o){o=by[id]={t:f.t,img:f.img||"",dir:f.dir||[],n:[],ev:[]};out.push(o)}if(!o.img&&f.img)o.img=f.img;if(!o.dir.length&&f.dir)o.dir=f.dir;return o}
-  mergeFestFilms(festFilms().filter(function(h){return(h.f.dop||[]).some(function(n){return slug(n)===k})})).forEach(function(f){var o=film(f);o.ev=f;f.ev.forEach(function(v){v.won.forEach(function(w){o.n.push({s:"won",a:w,e:v.e})})})});
+  mergeFestFilms(festFilms().filter(function(h){return(h.f.dop||[]).some(function(n){return slug(n)===k})})).forEach(function(f){var o=film(f);o.ev=f;f.ev.forEach(function(v){v.won.forEach(function(w){o.n.push({s:CAMERA.test(w)?"won":"film",a:w,e:v.e})})})});
   festList().forEach(function(e){
     if(+e.year<year)return;
     cineCats(e).forEach(function(c){c.n.forEach(function(x){
@@ -62,11 +64,12 @@ function season(k,name){
       film(identified(x,e,cineWho(x))).n.push({s:x.w?"won":c.stage==="shortlist"?"short":"nom",a:c.a,e:e});
     })});
   });
-  var R={won:0,nom:1,short:2};
+  var R={won:0,nom:1,short:2,film:3};
   out.forEach(function(o){var s={};o.n=o.n.filter(function(x){var i=x.e.id+"|"+norm(x.a);if(s[i])return false;s[i]=1;return true}).sort(function(a,b){return R[a.s]-R[b.s]||ts(b.e.start)-ts(a.e.start)})});
-  return out.sort(function(a,b){return b.n.length-a.n.length});
+  return out.sort(function(a,b){return own(b).length-own(a).length||b.n.length-a.n.length});
 }
-var SAY={won:"★ Won",nom:"Nominated",short:"Shortlisted"};
+var SAY={won:"★ Won",nom:"Nominated",short:"Shortlisted",film:"The film won"};
+function own(f){return f.n.filter(function(x){return x.s!=="film"})}
 function seasonHTML(L){
   return'<ul class="films sea">'+L.map(function(f){
     return'<li class="film">'+posterHTML(f)+'<div class="fb"><h3>'+esc(bare(f.t))+"</h3>"+'<div class="cr"><span><em>Director</em>'+(f.dir.length?esc(f.dir.join(", ")):TBA)+"</span></div>"
@@ -82,7 +85,7 @@ function dopPage(k,name,base){
   if(name&&!PROF.data&&!PROF.err){loadProfiles(again(k));wait='<p class="dp-pend" aria-busy="true">Loading filmography and awards…</p>'}
   var p=PROF.data&&PROF.data.profiles[k]||{n:name,f:[],w:[],m:[]};
   if(D.fest&&name)p=withFestAwards(p,name);
-  var S=name?season(k,name):[],now=S.reduce(function(s,f){return s+f.n.length},0);
+  var S=name?season(k,name):[],now=S.reduce(function(s,f){return s+own(f).length},0);
   var books=dopBooksHTML(k,name,again(k)),bn=(/class="n">(\d+)</.exec(books)||[])[1]||"";
   var OWN={interviews:1,bts:1,masterclass:1,analysis:1};
   var words=base.filter(function(x){return x.k==="Interview"||x.m==="a"||OWN[verdict(x).topic]}).sort(function(a,b){return(safeUrl(b.i)?1:0)-(safeUrl(a.i)?1:0)||ft(b)-ft(a)}).slice(0,8);
@@ -90,7 +93,7 @@ function dopPage(k,name,base){
   // hero: the films with a poster, the season's first
   var fan=[],seen={};
   S.map(function(f){return[f.t,f.img]}).concat(byFilm(p).filter(function(g){return g.t&&g.w.length}).map(function(g){return[g.t,posterOf(p,g.t,yearOf(p,g.t,g.y))]}),p.f.map(function(f){return[f[0],posterOf(p,f[0],f[1])]})).forEach(function(f){var i=norm(bare(f[0]));if(fan.length<4&&safeUrl(f[1])&&!seen[i]){seen[i]=1;fan.push(f[1])}});
-  var last=S.filter(function(f){return f.n.length})[0],first=last&&last.n[0],M=majors(p.w);
+  var last=S.filter(function(f){return own(f).length})[0],first=last&&own(last)[0],M=majors(p.w);
   var stats=[[p.f.length,"film","films","d-films"],[p.w.length,"win","wins","d-awards"],[p.m.length,"nomination","nominations","d-awards"],[+bn||0,"book","books","d-books"],[base.length,"story","stories","d-news"]].filter(function(s){return s[0]});
   var ig=w&&/^Instagram @([A-Za-z0-9._]+)$/.exec(w.note||"");
   var tabs=[["d-now","This season",S.length],["d-awards","Awards",p.w.length+p.m.length+(p.h||[]).length],["d-films","Filmography",p.f.length],["d-words","In their words",words.length],["d-books","Books",+bn||0],["d-news","News",base.length]].filter(function(t){return t[2]});

@@ -1022,7 +1022,7 @@ table.stk td:empty{display:none}
 .dsec .hsec{margin-top:0}.hsec .n{font:500 13px/1 var(--f-mono);color:var(--mute);margin-left:4px}
 .sea.films{margin-top:4px}
 .sea-n{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px;font-size:14px;line-height:1.45}
-.sea-n b{color:var(--head);font-weight:600}.sea-n .s-won b{color:var(--gold-ink)}.sea-n .s-short b{color:var(--mute)}
+.sea-n b{color:var(--head);font-weight:600}.sea-n .s-won b{color:var(--gold-ink)}.sea-n .s-short b,.sea-n .s-film b{color:var(--mute)}
 .sea-n a{color:var(--link)}.sea-n span{color:var(--mute)}
 @media (min-width:900px){.sea.films{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 36px}}
 /* Awards: one entry a film */

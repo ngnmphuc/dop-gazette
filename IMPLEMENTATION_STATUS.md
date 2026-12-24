@@ -30,12 +30,12 @@ verified), PARTIAL, NOT IMPLEMENTED, BROKEN, BLOCKED, NOT VERIFIED (exists, not 
 | Film cards: no source lines, one Release date | DONE | Owner, 24 Dec 2026. Trending, Festivals, Releases: no source credits, no IMDb / Rotten Tomatoes / Tech specs links; one Release date (theatrical, else the first festival or premiere date). IMDb's licence asks for one credit line: it is in the footer |
 | Festivals & Awards in the Trending layout | DONE | Events with public nominees are cards with posters, then the calendar |
 | Releases: genre, director, cinematographer, rating, box office; Blu-ray new films only | DONE | From Wikidata and IMDb's dataset; re-read every 4 days in cinemas. Films nobody has described yet show TBA |
-| Cinematography gate | PARTIAL | `js/cinegate.js`, one set of rules for pages and gather, `tests/test-cinegate.mjs` on real headlines. Live check pending |
-| Obituaries | PARTIAL | One story per person, one a day in Film News, never in the lead or topic blocks. Live check pending |
-| Home in two parts | PARTIAL | `js/home.js`; Cinematography and Film News, tabs, poster strip, a block per topic. Live check pending |
-| Cinematographer page | PARTIAL | `js/dop.js` replaces the dialog; posters from English Wikipedia in the daily profile run. Live check pending |
+| Cinematography gate | DONE | `js/cinegate.js`, one set of rules for pages and gather, `tests/test-cinegate.mjs` on real headlines. The live list went from 400 to 218 stories |
+| Obituaries | DONE | One story per person, one a day in Film News, never in the lead or topic blocks |
+| Home in two parts | DONE | `js/home.js`; Cinematography and Film News, tabs, poster strip, a block per topic. Read live on 24 Dec 2026 |
+| Cinematographer page | DONE | `js/dop.js` replaces the dialog; posters from English Wikipedia in the daily profile run (4,968 posters). "Won" counts only prizes of cinematography |
 | Books: light, color & composition; new editions; Storaro | PARTIAL | Third topic, "New releases & editions" shelf, 9 Storaro entries with their source (`config/books-biblio-supplements.json`). Waiting for the Books run |
-| Watchlist from nominations | PARTIAL | Every film cinematography nominee of the past year and of announced awards; "Making of" searches for award names. Live check pending |
+| Watchlist from nominations | DONE | Every film cinematography nominee of the past year and of announced awards; 91 names added on the first run (289 to 380); "Making of" searches for award names bring their first interviews |
 | Film facts: refresh rule | DONE | `scripts/lib/film-refresh.mjs`: 2 days in cinemas, never again once complete and out of cinemas, otherwise until complete |
 | Cameras from the trade press | PARTIAL | `config/camera-lens-curated.json`, 16 films read by hand, only empty fields filled. Not automatic |
 
