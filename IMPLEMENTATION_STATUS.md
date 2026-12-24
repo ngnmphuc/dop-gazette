@@ -34,7 +34,7 @@ verified), PARTIAL, NOT IMPLEMENTED, BROKEN, BLOCKED, NOT VERIFIED (exists, not 
 | Obituaries | DONE | One story per person, one a day in Film News, never in the lead or topic blocks |
 | Home in two parts | DONE | `js/home.js`; Cinematography and Film News, tabs, poster strip, a block per topic. Read live on 24 Dec 2026 |
 | Cinematographer page | DONE | `js/dop.js` replaces the dialog; posters from English Wikipedia in the daily profile run (4,968 posters). "Won" counts only prizes of cinematography |
-| Books: light, color & composition; new editions; Storaro | PARTIAL | Third topic, "New releases & editions" shelf, 9 Storaro entries with their source (`config/books-biblio-supplements.json`). Google Books answered HTTP 429 (daily quota) on 24 Dec 2026, so forthcoming books and new editions from it are still to be read |
+| Books: light, color & composition; new editions; Storaro | PARTIAL | Third topic, "New releases & editions" shelf, 9 Storaro entries with their source (`config/books-biblio-supplements.json`). Run 51547351369: 508 books, 12 by or about Storaro, 74 on light, color and composition, 38 from the last 12 months. The daily quota of Google Books ran out during enrichment; only 2 coming books known |
 | Watchlist from nominations | DONE | Every film cinematography nominee of the past year and of announced awards; 91 names added on the first run (289 to 380); "Making of" searches for award names bring their first interviews |
 | Film facts: refresh rule | DONE | `scripts/lib/film-refresh.mjs`: 2 days in cinemas, never again once complete and out of cinemas, otherwise until complete |
 | Cameras from the trade press | PARTIAL | `config/camera-lens-curated.json`, 16 films read by hand, only empty fields filled. Not automatic |
