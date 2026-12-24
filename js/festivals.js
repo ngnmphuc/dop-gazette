@@ -86,12 +86,14 @@ function gmt7Date(d){return GMT7_D.format(d)}
 function gmt7Time(d){return GMT7_T.format(d)}
 // The logo of the festival or award, on a light tile (most logos are drawn for white paper); its initials without one
 function logoHTML(e){
-  var u=safeUrl(EVENT_LOGO[e.id]),ini=String(e.short||e.name||"").split(/\s+/).filter(function(w){return/^[\p{L}\p{N}]/u.test(w)}).slice(0,3).map(function(w){return w.charAt(0).toUpperCase()}).join("");
+  var u=safeUrl(EVENT_LOGO[e.id]),code=/^[A-Z]{3,5}(?=\s|$)/.exec(String(e.short||"")),ini=code?code[0]:String(e.short||e.name||"").split(/\s+/).filter(function(w){return/^[\p{L}\p{N}]/u.test(w)}).slice(0,3).map(function(w){return w.charAt(0).toUpperCase()}).join("");
   return u?'<span class="elogo"><img src="'+esc(u)+'" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></span>':'<span class="elogo none" aria-hidden="true">'+esc(ini)+"</span>";
 }
 var WD=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
 // The first thing to read on an event: its day, its hour in GMT+7 when it is announced, and how far away it is
 function whenHTML(e,left){
+  // Some awards pages give the whole season, from the call for entries or the nominations: the ceremony is its last day
+  if(e.tier==="awards"&&dayOf(e.start)&&dayOf(e.end)&&dayOf(e.end)-dayOf(e.start)>4*864e5)e=Object.assign({},e,{start:e.end});
   var t=startAt(e),s=firstDay(e),open=e.dates==="postponed"||e.dates==="tba"||!s,one=t||s&&(!dayOf(e.end)||sameDay(s,dayOf(e.end)));
   var date=open?"Date to be announced":(e.dates==="expected"?"≈ ":"")+(one?WD[s.getDay()]+" "+dmy(s):fRange(e));
   return'<div class="ewhen"><b class="ed">'+esc(date)+"</b>"

@@ -119,7 +119,7 @@ Mọi chữ hiển thị trên trang viết **tiếng Anh** (từ 30/11/2026), n
 - Home (`js/home.js`) có hai phần: `#home` (Cinematography), `#home-news` (Film News). Tab khai báo ở `PILLS` trong `js/state.js`.
 - Trang DoP (`js/dop.js`) là một trang duy nhất, không còn hộp thoại Profile.
 - Releases, Blu-ray: chỉ phim mới, không phim cũ phát hành lại 4K.
-- Books: nhận cả sách ánh sáng, bố cục, màu, phối cảnh dù không nói tới phim (`visualBook`). Chỉ hai kệ Published / Coming Soon; sách sắp tái bản ở Coming Soon với tag "Reissue"; không hiện tag "Personal library", "Essential Canon". Bộ dễ lẫn (Writing with Light) ghi tay nguyên bản ghi: `exact`, `exactSeries` (`applyExact`).
+- Books: nhận cả sách ánh sáng, bố cục, màu, phối cảnh dù không nói tới phim (`visualBook`). Chỉ hai kệ Published / Coming Soon; sách sắp tái bản ở Coming Soon với tag "New edition"; không hiện tag "Personal library", "Essential Canon". Bộ dễ lẫn (Writing with Light) ghi tay nguyên bản ghi: `exact`, `exactSeries` (`applyExact`).
 - Festivals & Awards (24/12/2026, chiều): một danh sách Upcoming duy nhất theo ngày; ngày, giờ (GMT+7) là dòng đầu và lớn nhất (`whenHTML`); logo sự kiện (`js/eventlogos.js`), không dùng poster phim. Giờ chỉ lấy từ thông báo chính thức.
 - Ngân sách, doanh thu: chỉ đô la Mỹ (`js/money.js`), dữ liệu gốc giữ nguyên tiền tệ nguồn. Không đọc tự động Box Office Mojo (điều khoản cấm). Thẻ phim: Blu-ray (`bd`) thay Streaming.
 - Dữ kiện phim: đang chiếu thì đọc lại 2 ngày một lần; đủ và ngừng chiếu thì thôi (`scripts/lib/film-refresh.mjs`).

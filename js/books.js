@@ -50,7 +50,7 @@ function cover(b){
 }
 function card(b,hl){
   var date=bookDate(b.publishDate),dop0=(b.matchedDops||[])[0]||"";
-  var badge=b.shelf==="announced"?'<span class="bk-b pre">Announced · date TBA</span>':b.shelf==="upcoming"?'<span class="bk-b pre">'+(b.newEdition?"Reissue · ":"")+(b.preorder?"Pre-order":"Coming soon")+"</span>":b.isNew?'<span class="bk-b new">'+(b.newEdition?"Reissue":"New")+"</span>":b.shelf==="backlist"?'<span class="bk-b">Backlist</span>':"";
+  var badge=b.shelf==="announced"?'<span class="bk-b pre">Announced · date TBA</span>':b.shelf==="upcoming"?'<span class="bk-b pre">'+(b.newEdition?"New edition · ":"")+(b.preorder?"Pre-order":"Coming soon")+"</span>":b.isNew?'<span class="bk-b new">'+(b.newEdition?"New edition":"New")+"</span>":b.shelf==="backlist"?'<span class="bk-b">Backlist</span>':"";
   var role={editor:"Edited by "+(dop0||"a cinematographer"),"co-author":"Co-authored",photographer:"Photographs by "+(dop0||"a cinematographer")}[b.contributorRole]||"";
   badge+=(role?'<span class="bk-b">'+esc(role)+"</span>":"")+(b.catalog?'<span class="bk-b">Exhibition catalogue</span>':"");
   var topics=(b.topics||[]).map(function(t){var n=TOPIC.filter(function(x){return x[0]===t})[0];return n&&t?'<span class="lab">'+esc(n[1])+"</span>":""}).join("");
