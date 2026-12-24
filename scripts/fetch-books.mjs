@@ -14,7 +14,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { discoveryReject, discoveryBare, sameWork, mixedLinks, normalizeListings, fromShopify, fromProductPage, productLinks, rssItems, fromGoogle, sameBook, dedupe, mergeInto, pressFor, finalize, whitelisted, PUBLISHER_WHITELIST, isbn13, parseDate, titleKey, surname, https, slugify, damianiDetails, stripTags, isScreenplay, lowContent, reputable, filmRelevant, authorWorkRelevant, PUBLISHED, fromCrossref, trusted, printFirst, stripDiacritics, relevantBook, sameTitle, collectionTest } from "./lib/book-utils.mjs";
+import { discoveryReject, discoveryBare, sameWork, otherEdition, volKey, mixedLinks, normalizeListings, fromShopify, fromProductPage, productLinks, rssItems, fromGoogle, sameBook, dedupe, mergeInto, pressFor, finalize, whitelisted, PUBLISHER_WHITELIST, isbn13, parseDate, titleKey, surname, https, slugify, damianiDetails, stripTags, isScreenplay, lowContent, reputable, filmRelevant, authorWorkRelevant, PUBLISHED, fromCrossref, trusted, printFirst, stripDiacritics, relevantBook, sameTitle, collectionTest } from "./lib/book-utils.mjs";
 import { buildRoster, dopOfAuthor, dopsInText, textWords, byDop } from "./lib/dop-names.mjs";
 import { biblioSections, parseBiblioHtml, bookRadar, fromArchive } from "./lib/biblio.mjs";
 import { SPARQL, resolveQuery, resolveRows, worksQuery, worksRows, WORK_RELS } from "./lib/wikidata.mjs";
@@ -904,9 +904,16 @@ if (DISCOVER) {
     if (inCollection(b)) continue;
     const why = discoveryReject(b) || (discoveryBare(b) ? "too little known (author, year, cover or description)" : "");
     if (why) { (out[why] ||= []).push(b.title); continue; }
+    if (own.some((x) => otherEdition(x, b))) { (out["older edition or volume of a listed book"] ||= []).push(b.title); continue; }
     const o = own.find((x) => sameWork(x, b)) || found.find((x) => sameWork(x, b));
     if (o) { fill(o, b); (out["another card of a book already listed"] ||= []).push(b.title); continue; }
     found.push(b);
+  }
+  // the owned copy and the Essential Canon entry of one reference book, in two editions: the newer one, marked canon
+  for (const c of own.filter((b) => b.isCanon)) {
+    const o = own.find((x) => x !== c && !x.isCanon && otherEdition(x, c) && !volKey(c.title));
+    if (!o) continue;
+    o.isCanon = true; o.whyItMatters = o.whyItMatters || c.whyItMatters; o.sources = [...new Set([...o.sources, "canon"])]; own.splice(own.indexOf(c), 1);
   }
   books = [...own, ...found];
   // a date taken over from another card moves the book: year, order and shelf follow it

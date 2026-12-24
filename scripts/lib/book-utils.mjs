@@ -306,15 +306,22 @@ export function discoveryReject(b) {
   return "";
 }
 /** Two catalogue cards of one work: the same title, or one title the start of the other (a store's "… (4TH Edition)"),
- * by an author in common; six or more words in common need no author (a store listing given a wrong one). */
+ * by an author in common; five or more words in common need no author (a store listing given a wrong one). */
 export function sameWork(a, b) {
   if (volKey(a.title) !== volKey(b.title)) return false;
   const x = fullKey(a.title), y = fullKey(b.title);
   if (!x || !y || !(x === y || x.startsWith(y + " ") || y.startsWith(x + " "))) return false;
   const n = Math.min(x.split(" ").length, y.split(" ").length), A = (a.authors || []).map(surname).filter(Boolean), B = (b.authors || []).map(surname).filter(Boolean);
-  if (n >= 6) return true;
+  if (n >= 5) return true;
   if (!A.length || !B.length) return x === y;
   return A.some((s) => B.includes(s)) && (x === y || n >= 3);
+}
+/** An older edition or a single volume of a reference book already listed ("American Cinematographer Manual 9th Ed. Vol. I"
+ * beside the current manual): the same whole title of three words or more, whoever edited it. */
+export function otherEdition(o, b) {
+  const base = (t) => fullKey(String(t || "").replace(/,?\s*\bvol(?:ume)?\.?\s*(?:\d{1,2}|[ivx]{1,4})\b.*$/i, "").replace(EDITION, ""));
+  const x = base(o.title), y = base(b.title);
+  return x === y && x.split(" ").length >= 3 && !volKey(o.title) && (!!volKey(b.title) || yearOf(o) >= yearOf(b));
 }
 /** A book found automatically is shown only with enough to recognise it: an author, a year, and a cover or a description. */
 export function discoveryBare(b) { return !(b.authors || []).length || !b.publishDate || !(b.coverUrl || b.description); }
