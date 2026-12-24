@@ -8,7 +8,7 @@ import path from "node:path";
 import http from "node:http";
 import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { parseWtsMonth, parseBluray, groupDiscs, titleFromSlug, parseDrrMonth, parseDrrFilm, homeTitleKey, pickEarliestDigitalRelease, pickEarliestHomeRelease } from "../scripts/lib/releases.mjs";
+import { parseWtsMonth, parseBluray, groupDiscs, titleFromSlug, parseDrrMonth, parseDrrFilm, homeTitleKey, pickEarliestDigitalRelease, pickEarliestHomeRelease, pickFilmFacts } from "../scripts/lib/releases.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const fails = [];
@@ -122,13 +122,15 @@ const server = http.createServer((req, res) => {
   if (u.pathname === "/wd") {
     hits.wd = (hits.wd || 0) + 1;
     const q = u.searchParams.get("query") || "";
-    const b = (l, y, dop) => ({ l: { value: l }, y: { value: String(y) }, dopLabel: { value: dop } });
+    const b = (l, y, dop, o = {}) => ({ f: { value: "http://www.wikidata.org/entity/Q" + y }, l: { value: l }, y: { value: String(y) }, dops: { value: dop }, dirs: { value: o.dir || "" }, gens: { value: o.g || "" }, ...(o.im ? { im: { value: o.im } } : {}), ...(o.rt ? { rt: { value: o.rt } } : {}), ...(o.gro ? { gro: { value: o.gro } } : {}) });
     const rows = [];
-    if (q.includes('"La Bola Negra"@en')) rows.push(b("La Bola Negra", 2026, "Gris Jordana"));
+    if (q.includes('"La Bola Negra"@en')) rows.push(b("La Bola Negra", 2026, "Gris Jordana", { dir: "Javier Calvo|Javier Ambrossi", g: "drama film|Q999|epic film", im: "tt35511966", rt: "86%", gro: "45400000" }));
+    if (q.includes('"Nashville"@en')) hits.old = 1;
     if (q.includes('"Nashville"@en')) rows.push(b("Nashville", 1975, "Paul Lohmann"), b("Nashville", 2012, "Someone Else"));
-    if (q.includes('"By Any Means"@en')) rows.push(b("By Any Means", 1999, "Old Film DoP"), { l: { value: "By Any Means" }, dopLabel: { value: "Q12345" } });
+    if (q.includes('"By Any Means"@en')) rows.push(b("By Any Means", 1999, "Old Film DoP"), b("By Any Means", 1999, "Q12345"));
     return send(200, JSON.stringify({ results: { bindings: rows } }), "application/sparql-results+json");
   }
+  if (u.pathname === "/ratings") return send(200, "tconst\taverageRating\tnumVotes\ntt35511966\t8.1\t21301\ntt0000001\t5.0\t10\n", "text/tab-separated-values");
   send(404, "");
 });
 const hits = {};
@@ -136,7 +138,7 @@ await new Promise((r) => server.listen(0, r));
 const base = "http://127.0.0.1:" + server.address().port;
 const W = fs.mkdtempSync(path.join(os.tmpdir(), "releases-"));
 fs.mkdirSync(path.join(W, "data"));
-const run = (args = [], now = "2026-12-05T12:00:00Z") => new Promise((resolve) => execFile(process.execPath, [path.join(ROOT, "scripts/releases.mjs"), "--root", W, "--now", now, ...args], { env: { ...process.env, RELEASES_WTS: base + "/wts", RELEASES_BLURAY: base + "/br", RELEASES_DRR: base + "/drr", RELEASES_WIKIDATA: base + "/wd" } }, (err, out, er) => resolve({ code: err ? err.code || 1 : 0, out: out + er })));
+const run = (args = [], now = "2026-12-05T12:00:00Z") => new Promise((resolve) => execFile(process.execPath, [path.join(ROOT, "scripts/releases.mjs"), "--root", W, "--now", now, ...args], { env: { ...process.env, RELEASES_WTS: base + "/wts", RELEASES_BLURAY: base + "/br", RELEASES_DRR: base + "/drr", RELEASES_WIKIDATA: base + "/wd", RELEASES_IMDB: base + "/ratings" } }, (err, out, er) => resolve({ code: err ? err.code || 1 : 0, out: out + er })));
 const read = () => JSON.parse(fs.readFileSync(path.join(W, "data/releases.json"), "utf8"));
 
 let r = await run();
@@ -155,7 +157,10 @@ check(lb && lb.t === "La Bola Negra" && lb.y === 2026, "the year in a page title
 const av = (j.thr || []).find((x) => x.t === "Avengers: Doomsday");
 check(j.thr && j.thr.length === 1 && av && av.date === "2026-12-18" && av.y === 2026, `theatrical releases from the "In Theaters" monthly pages (${JSON.stringify(av)})`);
 const nv = j.disc.find((x) => x.t === "Nashville");
-check(lb.dop && lb.dop.join() === "Gris Jordana" && nv && nv.dop && nv.dop.join() === "Paul Lohmann", `cinematographers from Wikidata, matched by title and year (${lb.dop} / ${nv && nv.dop})`);
+check(lb.dop && lb.dop.join() === "Gris Jordana" && nv && !hits.old, `cinematographers from Wikidata, matched by title and year; a re-issue of an old film is not looked up (${lb.dop})`);
+check(lb.dir.join() === "Javier Calvo,Javier Ambrossi" && lb.g.join() === "Drama,Epic" && lb.ir === 8.1 && lb.rt === "86%" && lb.gro === "$45.4 million", `director, genre, ratings and box office on a release (${JSON.stringify({ d: lb.dir, g: lb.g, ir: lb.ir, rt: lb.rt, gro: lb.gro })})`);
+{ const row = (y, im) => ({ t: "Twin", y, im, dir: ["D" + y] });
+  check(pickFilmFacts([row(2026, "tt1"), row(2026, "tt2")], { t: "Twin", y: 2026 }) === null && pickFilmFacts([row(2026, "tt1"), row(2026, "tt2")], { t: "Twin", y: 2026, imdb: "tt2" }).im === "tt2" && pickFilmFacts([row(1999, "tt1")], { t: "Twin", y: 2026 }) === null, "two films of one title and year are not guessed between; the IMDb id decides"); }
 check(ba && !ba.dop, "a film of the same name from another year, or an unnamed entity, gives no cinematographer");
 const wd1 = hits.wd;
 r = await run([], "2026-12-05T13:00:00Z");

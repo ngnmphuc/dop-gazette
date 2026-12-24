@@ -2,7 +2,9 @@
    US streaming dates (When To Stream: subscription streaming with its service, or digital rental/purchase) and US
    Blu-ray / 4K dates (Blu-ray.com's release calendar), from data/releases.json (scripts/releases.mjs, every 12
    hours). Films of the festival line-ups and awards are marked and can be listed alone. */
-import { $, D, G, dm, esc, festFilms, getJSON, loadFilmMeta, filmMetadataFor, norm, safeUrl, slug, when } from "./state.js";
+import { nomineeFilm } from "./trendingfilmcore.js";
+import { posterHTML, dopLinks, TBA } from "./festivals.js";
+import { $, D, G, dm, esc, festFilms, getJSON, loadFilmMeta, filmMetadataFor, filmsNamed, norm, slug, when } from "./state.js";
 
 var REL={data:null,err:false,loading:false};
 var MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
@@ -31,18 +33,6 @@ function wlIndex(){
   var m={};((D.wl&&D.wl.names)||[]).forEach(function(w){var s=slug(w.name);[w.name].concat(w.hints||[]).forEach(function(h){var k=norm(String(h).replace(/^[a-z]{2}(-[A-Za-z]{2})?:/,""));if(k&&!m[k])m[k]={n:w.name,s:s}})});return m;
 }
 function wlDops(x,wi){return dopsOf(x).map(function(n){return wi[norm(n)]}).filter(Boolean)}
-// Only in the Watchlist DoPs tab (wi given): the tracked cinematographers of the film, nothing else
-function dopHTML(x,wi){
-  if(!wi)return"";
-  var meta=filmMetadataFor(x)||{},source=Object.assign({},x,{dop:(x.dop||[]).concat(meta.dop||[])}),seen={},ws=wlDops(source,wi).filter(function(w){if(seen[w.s])return false;seen[w.s]=1;return true});
-  return ws.length?'<span class="rl-dop">DoP '+ws.map(function(w){return'<a class="rl-w" href="#dop-'+esc(w.s)+'">'+esc(w.n)+"</a>"}).join(", ")+"</span>":"";
-}
-function sourceHTML(x){
-  var u=safeUrl(x.u),host="";
-  if(u){try{host=new URL(u).hostname.toLowerCase()}catch(e){}}
-  var name=x.source==="dvdsreleasedates"||host.indexOf("dvdsreleasedates.com")>-1?"DVDsReleaseDates (backup)":host.indexOf("whentostream.com")>-1?"When To Stream":host.indexOf("blu-ray.com")>-1?"Blu-ray.com":"";
-  return name&&u?'<a class="rl-source" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">Source: '+esc(name)+'</a>':"";
-}
 var TYPE={SVOD:"Streaming",PVOD:"Digital (rent/buy)"};
 var dayKey=function(d){return new Date(d+"T12:00:00Z")};
 function dayHead(d,today){
@@ -50,18 +40,24 @@ function dayHead(d,today){
   var wd=new Intl.DateTimeFormat("en-GB",{weekday:"long",timeZone:"UTC"}).format(dayKey(d));
   return(diff===0?"Today · ":diff===1?"Tomorrow · ":"")+wd+", "+dm(dayKey(d));
 }
-function vodRow(x,fi,wi){
-  var e=fi[norm(x.t)],u=safeUrl(x.u);
-  var label=x.type==="SVOD"?"Streaming"+(x.on?" · "+x.on:""):TYPE[x.type]||"Streaming";
-  return'<li class="rl-row"><div class="rl-t">'+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(x.t)+"</a>":esc(x.t))+(x.y?' <span class="rl-y">'+esc(String(x.y))+"</span>":"")+'</div><div class="rl-m"><span class="rl-k'+(x.type==="PVOD"?" pv":"")+'">'+esc(label)+"</span>"+(x.th?'<span class="na">In theaters '+esc(dm(dayKey(x.th)))+"</span>":"")+sourceHTML(x)+dopHTML(x,wi)+(e?'<a class="rl-f" href="#festival-'+esc(e.id)+'">'+esc(e.short||e.name)+"</a>":"")+"</div></li>";
+// One film card for every tab, laid out like Trending Films: poster, title, what comes out where, genre, director,
+// cinematographer, ratings and box office. "TBA" until a source gives the fact, never left out.
+function metaOf(x){
+  var m=filmMetadataFor(Object.assign({},x,{im:x.im||x.imdb||""}));
+  // a calendar row without an id: the identified film of that title by the same cinematographer, or of that season
+  return m&&(m.im||m.dir&&m.dir.length)?m:nomineeFilm({t:x.t,y:x.y},x.y||+String(x.date).slice(0,4),(x.dop||[]).join(", "),filmsNamed(x.t),norm)||m||{};
 }
-function thrRow(x,fi,wi){
-  var e=fi[norm(x.t)],u=safeUrl(x.u);
-  return'<li class="rl-row"><div class="rl-t">'+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(x.t)+"</a>":esc(x.t))+(x.y?' <span class="rl-y">'+esc(String(x.y))+"</span>":"")+'</div><div class="rl-m"><span class="rl-k th">In theaters</span>'+dopHTML(x,wi)+(e?'<a class="rl-f" href="#festival-'+esc(e.id)+'">'+esc(e.short||e.name)+"</a>":"")+"</div></li>";
-}
-function discRow(x,fi,wi){
-  var e=fi[norm(x.t)],u=safeUrl(x.u);
-  return'<li class="rl-row"><div class="rl-t">'+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(x.t)+"</a>":esc(x.t))+(x.y?' <span class="rl-y">'+esc(String(x.y))+"</span>":"")+'</div><div class="rl-m">'+x.fmt.map(function(f){return'<span class="rl-k'+(f==="4K"?" k4":"")+'">'+esc(f)+"</span>"}).join("")+(x.studio?'<span class="na">'+esc(x.studio)+"</span>":"")+(x.ed&&x.ed.length?'<span class="na">'+esc(x.ed.join(" · "))+"</span>":"")+sourceHTML(x)+dopHTML(x,wi)+(e?'<a class="rl-f" href="#festival-'+esc(e.id)+'">'+esc(e.short||e.name)+"</a>":"")+"</div></li>";
+function relCard(x,fi,kind){
+  var e=fi[norm(x.t)],m=metaOf(x);
+  function pick(k){var a=x[k],b=m[k];return Array.isArray(a)&&a.length?a:Array.isArray(b)&&b.length?b:a&&!Array.isArray(a)?a:b&&!Array.isArray(b)?b:null}
+  var dop=[],seen={};dopsOf(x).concat(m.dop||[]).forEach(function(n){var k=slug(n);if(k&&!seen[k]){seen[k]=1;dop.push(n)}});
+  var ir=+(x.ir||m.ir||x.imdbRating||m.imdbRating||0),rt=pick("rt"),gro=pick("gro"),dir=pick("dir"),g=pick("g");
+  var tag=kind==="thr"?'<span class="rl-k th">In theaters</span>':kind==="vod"?'<span class="rl-k'+(x.type==="PVOD"?" pv":"")+'">'+esc(x.type==="SVOD"?"Streaming"+(x.on?" · "+x.on:""):TYPE[x.type]||"Streaming")+"</span>":(x.fmt||[]).map(function(f){return'<span class="rl-k'+(f==="4K"?" k4":"")+'">'+esc(f)+"</span>"}).join("");
+  var extra=(kind==="vod"&&x.th?'<span class="na">In theaters '+esc(dm(dayKey(x.th)))+"</span>":"")+(kind==="disc"&&x.studio?'<span class="na">'+esc(x.studio)+"</span>":"")+(kind==="disc"&&x.ed&&x.ed.length?'<span class="na">'+esc(x.ed.join(" · "))+"</span>":"")+(e?'<a class="rl-f" href="#festival-'+esc(e.id)+'">'+esc(e.short||e.name)+"</a>":"");
+  return'<li class="film rl-row">'+posterHTML({t:x.t,img:m.img||x.img})+'<div class="fb"><h4 class="rl-t">'+esc(x.t)+(x.y?' <span class="rl-y">'+esc(String(x.y))+"</span>":"")+'</h4><div class="rl-m">'+tag+extra+"</div>"
+    +'<div class="gn">'+(g&&g.length?esc(g.slice(0,3).join(" · ")):"Genre "+TBA)+"</div>"
+    +'<div class="cr"><span><em>Director</em>'+(dir&&dir.length?esc(dir.join(", ")):TBA)+"</span><span><em>Cinematographer</em>"+(dop.length?dopLinks(dop):TBA)+"</span></div>"
+    +'<div class="fx"><span class="fx-r"><b>IMDb</b> '+(ir?esc(ir.toFixed(1)):TBA)+'</span><span class="fx-r"><b>RT</b> '+(rt?esc(String(rt)):TBA)+"</span><span><em>Box office</em> "+(gro?esc(String(gro)):TBA)+"</span></div></div></li>";
 }
 // Tabs of the Releases page; counts are upcoming items (blank while a file is loading)
 function tabBar(tab,n){
@@ -80,34 +76,34 @@ function renderReleases(){
   // Watchlist DoPs: streaming and discs of films shot by a tracked cinematographer
   var mark=function(L,k){return L.map(function(x){return Object.assign({_k:k},x)})};
   var thrL=d.thr||[];
-  var dopAll=mark(thrL,"thr").concat(mark(d.vod,"vod"),mark(d.disc,"disc")).filter(function(x){return wlDops(x,wi).length}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0});
-  var all=tab==="thr"?thrL:tab==="vod"?d.vod:tab==="disc"?d.disc:dopAll;
-  var FIL=tab==="thr"?[["all","All"],["fest","Festival films"]]:tab==="dop"?[["all","All"],["thr","In theaters"],["vod","Streaming & digital"],["disc","Physical releases"]]:tab==="vod"?[["all","All"],["svod","Streaming services"],["pvod","Digital (rent/buy)"],["fest","Festival films"]]:[["all","All"],["new","New films"],["catalog","Restorations & catalog"],["4k","4K"],["fest","Festival films"]];
+  // Blu-ray: new films only (24 Dec 2026). A re-issue of an older film, in 4K or not, is not listed; nor is one whose year is unknown
+  var discL=(d.disc||[]).filter(function(x){return x.y>=yr-1});
+  var dopAll=mark(thrL,"thr").concat(mark(d.vod,"vod"),mark(discL,"disc")).filter(function(x){return wlDops(x,wi).length}).sort(function(a,b){return a.date<b.date?-1:a.date>b.date?1:0});
+  var all=tab==="thr"?thrL:tab==="vod"?d.vod:tab==="disc"?discL:dopAll;
+  var FIL=tab==="thr"?[["all","All"],["fest","Festival films"]]:tab==="dop"?[["all","All"],["thr","In theaters"],["vod","Streaming & digital"],["disc","Physical releases"]]:tab==="vod"?[["all","All"],["svod","Streaming services"],["pvod","Digital (rent/buy)"],["fest","Festival films"]]:[["all","Latest films"],["fest","Festival films"]];
   if(!FIL.some(function(z){return z[0]===f}))f="all";
   var keep=function(x){
     if(f==="fest")return!!fi[norm(x.t)];
     if(tab==="dop"&&(f==="thr"||f==="vod"||f==="disc"))return x._k===f;
     if(f==="svod")return x.type==="SVOD";if(f==="pvod")return x.type==="PVOD";
-    if(f==="new")return x.y>=yr-1;if(f==="catalog")return x.y&&x.y<yr-1;if(f==="4k")return x.fmt.indexOf("4K")>-1;
     return true;
   };
     // Released this month (11 Dec 2026, was "the last 7 days"): from the 1st of this month to yesterday, newest first
   var mStart=today.slice(0,8)+"01";
   var L=all.filter(keep),up=L.filter(function(x){return x.date>=today}),past=L.filter(function(x){return x.date<today&&x.date>=mStart});
   var counts=function(k){var s=f;f=k;var r=all.filter(function(x){return keep(x)}).length;f=s;return r};
-  var row=function(x){var k=tab==="dop"?x._k:tab==="vod"&&x.releaseKind==="disc"?"disc":tab,w=tab==="dop"?wi:null;return k==="thr"?thrRow(x,fi,w):k==="vod"?vodRow(x,fi,w):discRow(x,fi,w)};
+  var row=function(x){return relCard(x,fi,tab==="dop"?x._k:tab==="vod"&&x.releaseKind==="disc"?"disc":tab)};
   var by={};up.forEach(function(x){(by[x.date]=by[x.date]||[]).push(x)});
   var lim=G.relLim||60,shown=0,html="";
   Object.keys(by).sort().forEach(function(k){
     if(shown>=lim)return;
     var rows=by[k].slice(0,Math.max(0,lim-shown));shown+=rows.length;
-    html+='<h3 class="dayh">'+esc(dayHead(k,today))+'</h3><ul class="rl-list">'+rows.map(row).join("")+"</ul>";
+    html+='<h3 class="dayh">'+esc(dayHead(k,today))+'</h3><ul class="films rl-list">'+rows.map(row).join("")+"</ul>";
   });
-  var src=tab==="thr"?'US theatrical dates from <a href="https://whentostream.com/" target="_blank" rel="noopener noreferrer">When To Stream</a>':tab==="dop"?'Films shot by cinematographers on the <a href="#watchlist">Watchlist</a> (cinematographers from Wikidata and the festival line-ups)':tab==="vod"?'US streaming and digital rental/purchase dates; physical discs are listed only in the Blu-ray tab':'US physical home-video dates. Blu-ray.com is primary; DVDsReleaseDates is used only as a backup';
   var stale=tab==="vod"?!!(d.src&&d.src.wts&&d.src.wts.ok===false&&d.src.dvdsreleasedates&&d.src.dvdsreleasedates.ok===false&&d.src.bluray&&d.src.bluray.ok===false):tab==="disc"?!!(d.src&&d.src.bluray&&d.src.bluray.ok===false&&d.src.dvdsreleasedates&&d.src.dvdsreleasedates.ok===false):tab==="thr"?!!(d.src&&d.src.wts&&d.src.wts.ok===false):false;
-  box.innerHTML=tabBar(tab,{thr:thrL.filter(function(x){return x.date>=today}).length,vod:(d.vod||[]).filter(function(x){return x.date>=today}).length,disc:d.disc.filter(function(x){return x.date>=today}).length,dop:dopAll.filter(function(x){return x.date>=today}).length})
+  box.innerHTML=tabBar(tab,{thr:thrL.filter(function(x){return x.date>=today}).length,vod:(d.vod||[]).filter(function(x){return x.date>=today}).length,disc:discL.filter(function(x){return x.date>=today}).length,dop:dopAll.filter(function(x){return x.date>=today}).length})
     +'<div class="chips rl-fil" role="group" aria-label="Filter">'+FIL.map(function(z){var n=counts(z[0]);return n||z[0]==="all"||z[0]===f?'<button type="button" class="chip" data-relf="'+z[0]+'" aria-pressed="'+(f===z[0])+'">'+esc(z[1])+'<span class="n">'+n+"</span></button>":""}).join("")+"</div>"
-    +'<p class="rl-src">'+src+(d.updatedAt?" · updated "+esc(when(d.updatedAt)):"")+(stale?" · <b>last update failed, earlier list shown</b>":"")+"</p>"
+    +'<p class="rl-src">'+(d.updatedAt?"Updated "+esc(when(d.updatedAt)):"")+(stale?" · <b>last update failed, earlier list shown</b>":"")+"</p>"
     +(html||'<p class="empty">'+(tab==="dop"?"No upcoming release of a film shot by a Watchlist cinematographer.":"No upcoming release here"+(f!=="all"?" with this filter":"")+".")+"</p>")
     +(up.length>shown?'<button type="button" class="more" id="relMore">Show more ('+(up.length-shown)+")</button>":"")
     +(past.length?'<section class="rl-past" aria-labelledby="relPastH"><h3 class="dayh" id="relPastH">'+esc(PAST_H[tab]+" since 1 "+MONTHS[+today.slice(5,7)-1])+' <span class="n">'+past.length+'</span></h3>'+pastHTML(past,today,row)+"</section>":"");
@@ -117,7 +113,7 @@ function renderReleases(){
 function pastHTML(past,today,row){
   var by={},keys=[];past.forEach(function(x){var k=x.date;if(!by[k]){by[k]=[];keys.push(k)}by[k].push(x)});
   keys.sort(function(a,b){return a<b?1:a>b?-1:0});
-  return keys.map(function(k){return'<h4 class="dayh">'+esc(dayHead(k,today))+'</h4><ul class="rl-list">'+by[k].map(row).join("")+"</ul>"}).join("");
+  return keys.map(function(k){return'<h4 class="dayh">'+esc(dayHead(k,today))+'</h4><ul class="films rl-list">'+by[k].map(row).join("")+"</ul>"}).join("");
 }
 function relClick(e){
   var t=e.target.closest&&e.target.closest("[data-reltab],[data-relf],#relMore,#relRetry");if(!t)return;

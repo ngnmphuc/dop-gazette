@@ -1052,3 +1052,15 @@ table.stk td:empty{display:none}
 .hv-l a{overflow-wrap:anywhere}
 .hv-lh{flex-basis:100%;font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--mute,#aaa)}
 @media (max-width:480px){.hv-cv{width:72px;height:108px}}
+/* Releases as film cards (24 Dec 2026) */
+.rl-list .film{padding:13px 0}
+.film h4.rl-t{margin:0;font:700 16.5px/1.35 var(--f-head);color:var(--head);overflow-wrap:anywhere}
+.fx em{font-size:11.5px;letter-spacing:.03em}
+/* Festivals & Awards events in the Trending Films card (24 Dec 2026) */
+li.fcard{display:grid;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:16px 0;background:none}
+li.fcard h3{font:700 18px/1.3 var(--f-head)}
+li.fcard h3 .yr{font-weight:600;color:var(--mute)}
+li.fcard .cr b{font-weight:700;color:var(--head)}
+.fstrip{display:flex;gap:6px;margin-top:10px;overflow:hidden}
+.fstrip img{flex:none;width:44px;aspect-ratio:2/3;object-fit:cover;border-radius:3px;background:var(--bg2);box-shadow:0 0 0 1px var(--line)}
+.fwhen{color:var(--brand);font-weight:700}#v-festivals .films{max-width:900px}

@@ -268,3 +268,36 @@ export function groupDiscs(list) {
   const order = { "4K": 0, "Blu-ray": 1, "3D": 2 };
   return [...by.values()].map((g) => ({ ...g, fmt: g.fmt.sort((a, b) => order[a] - order[b]) })).sort((a, b) => a.date.localeCompare(b.date) || a.t.localeCompare(b.t));
 }
+
+/** Facts of films looked up by English title: one row per Wikidata film */
+export function filmFactsQuery(titles) {
+  const lit = (t) => '"' + String(t).replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"@en';
+  const list = (v, n) => `(GROUP_CONCAT(DISTINCT ?${v}L; separator="|") AS ?${n})`;
+  const lab = (p, v) => `OPTIONAL { ?f wdt:${p} ?${v} . ?${v} rdfs:label ?${v}L . FILTER(LANG(?${v}L) = "en") }`;
+  return `SELECT ?f ?l (MIN(YEAR(?d)) AS ?y) (SAMPLE(?imdb) AS ?im) (SAMPLE(?rts) AS ?rt) (MAX(?usd) AS ?gro) ${list("dir", "dirs")} ${list("dop", "dops")} ${list("gen", "gens")} WHERE {
+  VALUES ?l { ${[...new Set(titles)].map(lit).join(" ")} }
+  ?f rdfs:label ?l ; wdt:P57 ?any .
+  OPTIONAL { ?f wdt:P577 ?d } OPTIONAL { ?f wdt:P345 ?imdb }
+  OPTIONAL { ?f p:P444 ?rs . ?rs ps:P444 ?rts ; pq:P447 wd:Q105584 . FILTER(CONTAINS(?rts, "%")) }
+  OPTIONAL { ?f p:P2142/psv:P2142 ?bo . ?bo wikibase:quantityAmount ?usd ; wikibase:quantityUnit wd:Q4917 }
+  ${lab("P57", "dir")} ${lab("P344", "dop")} ${lab("P136", "gen")}
+} GROUP BY ?f ?l`;
+}
+export function filmFactsRows(json) {
+  const v = (b, k) => (b[k] && b[k].value) || "", L = (s) => s.split("|").map((x) => x.trim()).filter((x) => x && !/^Q\d+$/.test(x));
+  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  return ((json && json.results && json.results.bindings) || []).map((b) => ({
+    t: v(b, "l"), y: +v(b, "y") || 0, im: /^tt\d+$/.test(v(b, "im")) ? v(b, "im") : "", rt: /^\d{1,3}%$/.test(v(b, "rt")) ? v(b, "rt") : "",
+    gro: +v(b, "gro") > 0 ? money(+v(b, "gro")) : "", dir: L(v(b, "dirs")).slice(0, 4), dop: L(v(b, "dops")).slice(0, 4),
+    g: [...new Set(L(v(b, "gens")).map((x) => cap(x.replace(/\s*(?:films?|movies?)$/i, "").trim())).filter(Boolean))].slice(0, 3),
+  }));
+}
+export function money(n) { return n >= 1e9 ? "$" + +(n / 1e9).toFixed(3) + " billion" : n >= 1e6 ? "$" + +(n / 1e6).toFixed(1) + " million" : "$" + Math.round(n).toLocaleString("en-US"); }
+/** The one film a calendar title means: same title, year at most one apart; two films of one title: undecided (null) */
+export function pickFilmFacts(rows, x) {
+  let m = rows.filter((r) => r.t === x.t);
+  if (x.imdb && m.some((r) => r.im === x.imdb)) return m.find((r) => r.im === x.imdb);
+  if (x.y) m = m.filter((r) => r.y && Math.abs(r.y - x.y) <= 1);
+  if (x.imdb) m = m.filter((r) => !r.im);
+  return m.length === 1 ? m[0] : null;
+}

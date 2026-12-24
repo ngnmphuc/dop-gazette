@@ -4,6 +4,7 @@
 //   node scripts/releases.mjs [--if-stale] [--root dir] [--now ISO]
 import fs from "node:fs";
 import path from "node:path";
+import zlib from "node:zlib";
 import { fileURLToPath } from "node:url";
 import { decodeEntities, norm } from "./lib/util.mjs";
 import { parseWts } from "./lib/whentostream.mjs";
@@ -21,6 +22,9 @@ import {
   pickEarliestDigitalRelease,
   pickEarliestHomeRelease,
   cleanDrrTitle,
+  filmFactsQuery,
+  filmFactsRows,
+  pickFilmFacts,
 } from "./lib/releases.mjs";
 
 const argv = process.argv.slice(2);
@@ -36,7 +40,8 @@ const DRR = process.env.RELEASES_DRR || "https://www.dvdsreleasedates.com";
 const DAY = 86400000, STALE_H = 12, DETAIL_MAX = 120, DETAIL_AGE = 5 * DAY;
 const rd = (f, d) => { try { return JSON.parse(fs.readFileSync(f, "utf8")); } catch { return d; } };
 const prev = rd(OUT, null);
-const V = 7; // 7: "Title ( 2025 )" is read as a title and its year (Dec 2026: the release date's year was used instead)
+const V = 8; // 8: director, genre, ratings and box office on every film (24 Dec 2026)
+// 7: "Title ( 2025 )" is read as a title and its year (Dec 2026: the release date's year was used instead)
 const WTS_REV = 2;
 const drrFailedPrev = prev?.src?.dvdsreleasedates?.ok === false;
 const staleLimitMs = (drrFailedPrev ? 1 : STALE_H) * 3600000;
@@ -274,41 +279,62 @@ try {
 
 if (!vod && !disc && !drrVod && !drrDisc) { console.error("Releases: all calendar sources failed: " + errs.join("; ")); process.exit(1); }
 
-// ---------- Cinematographers (Wikidata P344, director of photography), for the Watchlist DoPs tab ----------
+// ---------- Film facts: director, cinematographer, genre, IMDb id, Rotten Tomatoes, box office (Wikidata) ----------
 const WD = process.env.RELEASES_WIKIDATA || "https://query.wikidata.org/sparql";
 cache.dop = cache.dop || {};
 const dkey = (x) => norm(x.t) + "|" + (x.y || "");
-let dopErr = 0;
+const newFilm = (x) => !x.y || x.y >= +today.slice(0, 4) - 1; // the page lists new films only (24 Dec 2026)
+let factsRead = 0;
 {
-  const items = [...(thr || prev?.thr || []), ...(vod || prev?.vod || []), ...(disc || prev?.disc || drrDisc || prev?.drrDisc || []), ...(drrVod || prev?.drrVod || [])];
+  const items = [...(thr || prev?.thr || []), ...(vod || prev?.vod || []), ...(disc || prev?.disc || drrDisc || prev?.drrDisc || []).filter(newFilm), ...(drrVod || prev?.drrVod || [])];
   const want = [], seenK = new Set();
   for (const x of items) {
     const k = dkey(x), c = cache.dop[k];
     if (seenK.has(k) || !x.t) continue;
     seenK.add(k);
-    if (c && NOW - Date.parse(c.at) < (c.d.length ? 30 : 14) * DAY) continue;
+    // complete facts: read again after 30 days, a film in cinemas (box office) after 4; incomplete: 5
+    if (c && c.v === 2 && NOW - Date.parse(c.at) < (c.d.length && c.f?.dir ? (x.date >= from ? 4 : 30) : 5) * DAY) continue;
     want.push(x);
   }
-  const lit = (t) => '"' + String(t).replace(/\\/g, "\\\\").replace(/"/g, '\\"') + '"@en';
-  for (let i = 0; i < want.length && i < 240; i += 40) {
-    const batch = want.slice(i, i + 40);
-    const q = "SELECT ?l ?y ?dopLabel WHERE { VALUES ?l { " + [...new Set(batch.map((x) => lit(x.t)))].join(" ") + " } ?f rdfs:label ?l ; wdt:P344 ?dop . OPTIONAL { ?f wdt:P577 ?d . BIND(YEAR(?d) AS ?y) } SERVICE wikibase:label { bd:serviceParam wikibase:language \"en\". } }";
+  for (let i = 0; i < want.length && i < 240; i += 30) {
+    const batch = want.slice(i, i + 30);
     try {
-      const j = await fetch(WD + "?" + new URLSearchParams({ query: q, format: "json" }), { headers: { "User-Agent": UA, Accept: "application/sparql-results+json" }, signal: AbortSignal.timeout(40000) }).then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
-      const rows = (j.results?.bindings || []).map((b) => ({ l: b.l?.value || "", y: b.y ? +b.y.value : 0, dop: b.dopLabel?.value || "" })).filter((r) => r.dop && !/^Q\d+$/.test(r.dop));
+      const j = await fetch(WD + "?" + new URLSearchParams({ query: filmFactsQuery(batch.map((x) => x.t)), format: "json" }), { headers: { "User-Agent": UA, Accept: "application/sparql-results+json" }, signal: AbortSignal.timeout(40000) }).then((r) => { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); });
+      const rows = filmFactsRows(j);
       for (const x of batch) {
-        let m = rows.filter((r) => r.l === x.t);
-        if (x.y) m = m.filter((r) => !r.y || Math.abs(r.y - x.y) <= 1);
-        else if (new Set(m.map((r) => r.y)).size > 1) m = [];
-        cache.dop[dkey(x)] = { at: new Date(NOW).toISOString(), d: [...new Set(m.map((r) => r.dop))].slice(0, 4) };
+        const old = cache.dop[dkey(x)], f = pickFilmFacts(rows, x);
+        if (f) factsRead++;
+        // a lookup that finds nothing keeps what an earlier one found
+        cache.dop[dkey(x)] = { v: 2, at: new Date(NOW).toISOString(), d: f?.dop?.length ? f.dop : old?.d || [], f: f || old?.f || null };
       }
-    } catch (e) { dopErr++; errs.push("wikidata: " + e.message); }
+    } catch (e) { errs.push("wikidata: " + e.message); }
     await sleep(1000);
   }
   for (const k of Object.keys(cache.dop)) if (!seenK.has(k)) delete cache.dop[k];
 }
-const withDop = (L) => L && L.map((x) => { const c = cache.dop[dkey(x)]; return c && c.d.length ? { ...x, dop: c.d } : x; });
-const keepDop = (L) => L && L.map((x) => { const c = cache.dop[dkey(x)]; return c && c.d.length && !x.dop ? { ...x, dop: c.d } : x; });
+// IMDb ratings (the public ratings file, once per calendar update), only for the ids on the page
+let ratings = 0;
+try {
+  const ids = new Map();
+  for (const L of [thr || prev?.thr, vod || prev?.vod, drrVod || prev?.drrVod, drrDisc || prev?.drrDisc]) for (const x of L || []) if (x.imdb) ids.set(x.imdb, null);
+  for (const c of Object.values(cache.dop)) if (c.f?.im) ids.set(c.f.im, null);
+  if (ids.size) {
+    const r = await fetch(process.env.RELEASES_IMDB || "https://datasets.imdbws.com/title.ratings.tsv.gz", { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(30000) });
+    if (!r.ok) throw new Error("HTTP " + r.status);
+    let buf = Buffer.from(await r.arrayBuffer()); if (buf[0] === 0x1f && buf[1] === 0x8b) buf = zlib.gunzipSync(buf);
+    for (const line of buf.toString("utf8").split("\n")) { const a = line.split("\t"); if (ids.has(a[0]) && +a[1]) { ids.set(a[0], [+a[1], +a[2]]); ratings++; } }
+    cache.ratings = { ...(cache.ratings || {}), ...Object.fromEntries([...ids].filter(([, v]) => v)) };
+  }
+} catch (e) { errs.push("imdb ratings: " + e.message); }
+const withFacts = (x, over) => {
+  const c = cache.dop[dkey(x)], f = c?.f || {}, o = { ...x };
+  if (c?.d?.length && (over || !o.dop)) o.dop = c.d;
+  for (const [k, v] of [["dir", f.dir], ["g", f.g], ["im", x.imdb || f.im], ["rt", f.rt], ["gro", f.gro]]) if (v && (Array.isArray(v) ? v.length : true) && !(o[k] && o[k].length)) o[k] = v;
+  const q = cache.ratings?.[o.im]; if (q) { o.ir = q[0]; o.iv = q[1]; }
+  return o;
+};
+const withDop = (L) => L && L.map((x) => withFacts(x, true));
+const keepDop = (L) => L && L.map((x) => withFacts(x, false));
 vod = withDop(vod); disc = withDop(disc); thr = withDop(thr); drrVod = withDop(drrVod); drrDisc = withDop(drrDisc);
 
 const mergeRows = (a, b, isDisc = false) => {
@@ -336,6 +362,7 @@ const mergeRows = (a, b, isDisc = false) => {
       if (!p.img && x.img) p.img = x.img;
       if (!p.imdb && x.imdb) p.imdb = x.imdb;
       if (!p.imdbRating && x.imdbRating) p.imdbRating = x.imdbRating;
+      for (const k of ["dir", "g", "im", "rt", "gro", "ir", "iv"]) if (!p[k] && x[k]) p[k] = x[k];
       if ((!p.dop || !p.dop.length) && x.dop && x.dop.length) p.dop = x.dop;
       if (!p.source && x.source) p.source = x.source;
     }
@@ -358,4 +385,5 @@ const out = {
 };
 fs.writeFileSync(OUT, JSON.stringify(out));
 fs.writeFileSync(CACHE, JSON.stringify(cache));
+console.log(`Release facts: ${factsRead} films read, ${ratings} IMDb ratings`);
 console.log(`Releases: ${out.thr.length} theatrical, ${out.vod.length} streaming${vod ? "" : " (kept)"}, ${out.disc.length} discs${disc ? "" : " (kept)"}, ${out.firstHome.length} first-home, drr=${out.src.dvdsreleasedates.vod}v/${out.src.dvdsreleasedates.disc}d${errs.length ? "; " + errs.length + " errors: " + errs.slice(0, 3).join("; ") : ""}`);

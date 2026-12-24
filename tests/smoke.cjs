@@ -130,7 +130,8 @@ server.listen(0, async () => {
         return { card: card?.textContent.replace(/\s+/g, " ").trim() || "", manual: manual?.textContent.replace(/\s+/g, " ").trim() || "", titleLookup: titleLookup?.textContent.replace(/\s+/g, " ").trim() || "", wrongYear: wrongYear?.textContent.replace(/\s+/g, " ").trim() || "", ambiguous: ambiguous?.textContent.replace(/\s+/g, " ").trim() || "" };
       });
       check(/8\.1/.test(meta.card) && /95%/.test(meta.card) && /\$20 million/.test(meta.card) && /\$45 million/.test(meta.card) && /2\.39:1/.test(meta.card) && /2026/.test(meta.card) && /ARRI Alexa 35/.test(meta.card) && /Cooke S4/.test(meta.card), "Festival nominee card retains ratings, money, aspect ratio, release dates and camera/lens metadata");
-      check(/7\.6/.test(meta.manual) && /92%/.test(meta.manual) && /IMDb ›/.test(meta.manual), "Festival nominee card retains inline announcement metadata and normalizes IMDb ID");
+      check(/7\.6/.test(meta.manual) && /92%/.test(meta.manual) && /IMDb 7\.6/.test(meta.manual), "Festival nominee card retains inline announcement metadata");
+      check(await p.evaluate(() => { const b = document.getElementById("festBox"); return !b.querySelector('a[href*="imdb.com"], a[href*="rottentomatoes"], a[href*="wikipedia.org"], a[href*="whentostream"], a[href*="cinemateca"]') && !/First release|Theatrical \(US\)|Source:|Official site/.test(b.textContent) && /Release/.test(b.textContent); }), "festival cards: one Release date, no source lines, no links to IMDb, Rotten Tomatoes or Wikipedia");
       check(/8\.4/.test(meta.titleLookup) && /97%/.test(meta.titleLookup) && /\$30 million/.test(meta.titleLookup), "Festival nominee resolves unique title-only filmInfo metadata without a Wikipedia key");
       check(/TBA/.test(meta.wrongYear) && !/2\.1/.test(meta.wrongYear) && !/10%/.test(meta.wrongYear), "Festival nominee rejects title-only metadata from a different film year");
       check(/TBA/.test(meta.ambiguous) && !/8\.2/.test(meta.ambiguous) && !/7\.1/.test(meta.ambiguous), "Festival nominee rejects ambiguous title-only filmInfo matches");
@@ -143,26 +144,22 @@ server.listen(0, async () => {
       const d0 = new Date(Date.now() + 7 * 3600000), day = (k) => new Date(d0.getTime() + k * 86400000).toISOString().slice(0, 10);
       const rel = { v: 4, updatedAt: new Date().toISOString(), today: day(0), src: { wts: { ok: true, n: 3 }, bluray: { ok: true, n: 2 } },
         thr: [{ date: day(5), t: "Smoke Theatrical", y: 2026, u: "https://whentostream.com/t-2026/", img: "" }],
-        vod: [{ date: day(1), t: ff, y: 2026, type: "SVOD", on: "Netflix", th: "", u: "https://whentostream.com/x-2026/", img: "" }, { date: day(3), t: "Smoke Digital Film", y: 2026, type: "PVOD", on: "", th: day(-30), u: "https://whentostream.com/y-2026/", img: "" }, { date: day(0).endsWith("-01") ? day(-1) : day(0).slice(0, 8) + "01", t: "Smoke Past Film", y: 2026, type: "SVOD", on: "Max", th: "", u: "https://whentostream.com/z-2026/", img: "" }, { date: day(-40), t: "Smoke Last Month Film", y: 2026, type: "SVOD", on: "Max", th: "", u: "https://whentostream.com/w-2026/", img: "" }],
+        vod: [{ date: day(1), t: ff, y: 2026, type: "SVOD", on: "Netflix", th: "", u: "https://whentostream.com/x-2026/", img: "" }, { date: day(3), t: "Smoke Digital Film", y: 2026, type: "PVOD", on: "", th: day(-30), u: "https://whentostream.com/y-2026/", img: "" }, { date: day(6), t: "Smoke Tracked Film", y: 2026, type: "PVOD", on: "", th: "", u: "https://whentostream.com/v-2026/", img: "", dop: [wlName, "Not Tracked Person"] }, { date: day(0).endsWith("-01") ? day(-1) : day(0).slice(0, 8) + "01", t: "Smoke Past Film", y: 2026, type: "SVOD", on: "Max", th: "", u: "https://whentostream.com/z-2026/", img: "" }, { date: day(-40), t: "Smoke Last Month Film", y: 2026, type: "SVOD", on: "Max", th: "", u: "https://whentostream.com/w-2026/", img: "" }],
         disc: [{ date: day(2), t: "Smoke Classic", y: 1975, fmt: ["4K", "Blu-ray"], ed: ["DigiPack"], studio: "Criterion", u: "https://www.blu-ray.com/movies/Smoke-Blu-ray/1/", dop: [wlName, "Not Tracked Person"] }, { date: day(4), t: "Smoke New Film", y: 2026, fmt: ["Blu-ray"], ed: [], studio: "A24", u: "https://www.blu-ray.com/movies/Smoke2-Blu-ray/2/" }] };
       overrides.set("/data/releases.json", JSON.stringify(rel));
       await go("releases", 300); await p.reload(); await p.waitForTimeout(2200);
       check(await p.evaluate(() => document.querySelector('[data-reltab="thr"]')?.getAttribute("aria-pressed") === "true" && /In theaters/.test(document.querySelector("#relBox .rl-k.th")?.textContent || "")), "Releases: opens on In theaters");
       await p.click('[data-reltab="vod"]'); await p.waitForTimeout(300);
       const r1 = await p.evaluate(() => ({ pastH4: [...document.querySelectorAll(".rl-past h4.dayh")].every((h) => !h.closest(".rl-t")) && !document.querySelector(".rl-past .rl-t .na"), nav: !!document.querySelector('#navIn a[href="#releases"][aria-current="page"]'), rows: [...document.querySelectorAll("#relBox > .rl-list .rl-t")].map((x) => x.textContent), heads: [...document.querySelectorAll("#relBox .dayh")].map((x) => x.textContent), past: (document.querySelector("#relBox .rl-past h3") || {}).textContent || "", pastRows: [...document.querySelectorAll("#relBox .rl-past .rl-t")].map((x) => x.textContent).join("|"), svod: [...document.querySelectorAll("#relBox .rl-k")].map((x) => x.textContent).join("|"), fest: document.querySelectorAll("#relBox a.rl-f").length }));
-      check(r1.pastH4 && r1.nav && r1.rows.length === 2 && /^Tomorrow · /.test(r1.heads[0]) && (/^VOD since 1 \w+ 1$/.test(r1.past.replace(/\s+/g, " ").trim()) && /Smoke Past Film/.test(r1.pastRows) && !/Last Month/.test(r1.pastRows) || new Date(Date.now() + 7 * 3600000).getUTCDate() === 1) && /Streaming · Netflix/.test(r1.svod) && /Digital \(rent\/buy\)/.test(r1.svod), `Releases: upcoming streaming dates by day, released on VOD this month listed below, not last month's (${r1.rows.join(" | ")}; ${r1.heads.join(" | ")}; ${r1.past})`);
+      check(r1.pastH4 && r1.nav && r1.rows.length === 3 && /^Tomorrow · /.test(r1.heads[0]) && (/^VOD since 1 \w+ 1$/.test(r1.past.replace(/\s+/g, " ").trim()) && /Smoke Past Film/.test(r1.pastRows) && !/Last Month/.test(r1.pastRows) || new Date(Date.now() + 7 * 3600000).getUTCDate() === 1) && /Streaming · Netflix/.test(r1.svod) && /Digital \(rent\/buy\)/.test(r1.svod), `Releases: upcoming streaming dates by day, released on VOD this month listed below, not last month's (${r1.rows.join(" | ")}; ${r1.heads.join(" | ")}; ${r1.past})`);
       check(r1.fest >= 1, `Releases: a film of the festival line-ups links its festival ("${ff}")`);
       await p.click('[data-reltab="disc"]'); await p.waitForTimeout(300);
       const r2 = await p.evaluate(() => ({ rows: [...document.querySelectorAll("#relBox > .rl-list .rl-t")].map((x) => x.textContent), k4: document.querySelectorAll("#relBox .rl-k.k4").length }));
-      check(r2.rows.length === 2 && r2.k4 === 1, `Releases: Blu-ray & 4K tab (${r2.rows.join(" | ")})`);
-      check(await p.evaluate(() => !document.querySelector("#relBox .rl-dop")), "Releases: other tabs name no cinematographer");
+      check(r2.rows.join() === "Smoke New Film 2026", `Releases: the Blu-ray tab lists new films only, no re-issues of older ones (${r2.rows.join(" | ")})`);
+      check(await p.evaluate(() => { const c = document.querySelector("#relBox > .rl-list .film"), t = c.textContent; return /Director/.test(t) && /Cinematographer/.test(t) && /IMDb/.test(t) && /RT/.test(t) && /Box office/.test(t) && !!c.querySelector(".pst, .gen") && !c.querySelector('a[href^="http"]'); }), "Releases: each film shows poster, director, cinematographer, ratings and box office, without outside links");
       await p.click('[data-reltab="dop"]'); await p.waitForTimeout(300);
-      check(await p.evaluate(() => [...document.querySelectorAll("#relBox .rl-dop")].every((d) => !/Not Tracked Person/.test(d.textContent))), "Releases: the Watchlist DoPs tab names only tracked cinematographers");
-      const r3 = await p.evaluate(() => ({ rows: [...document.querySelectorAll("#relBox > .rl-list .rl-t")].map((x) => x.textContent), all: [...document.querySelectorAll("#relBox > .rl-list .rl-row")].every((r) => r.querySelector("a.rl-w")), link: (document.querySelector("#relBox a.rl-w") || {}).getAttribute?.("href") || "" }));
-      check(r3.rows.some((t) => /^Smoke Classic/.test(t)) && !r3.rows.some((t) => /Smoke New Film|Smoke Digital/.test(t)) && r3.all && /^#dop-/.test(r3.link), `Releases: Watchlist DoPs tab lists films shot by a tracked cinematographer (${r3.rows.join(" | ")}, ${r3.link})`);
-      await p.click('[data-reltab="disc"]'); await p.waitForTimeout(300);
-      await p.click('[data-relf="catalog"]'); await p.waitForTimeout(300);
-      check(await p.evaluate(() => [...document.querySelectorAll("#relBox > .rl-list .rl-t")].map((x) => x.textContent).join() === "Smoke Classic 1975"), "Releases: the restorations filter keeps older films");
+      const r3 = await p.evaluate(() => ({ rows: [...document.querySelectorAll("#relBox > .rl-list .rl-t")].map((x) => x.textContent), all: [...document.querySelectorAll("#relBox > .rl-list .rl-row")].every((r) => r.querySelector("a.dp.wl")), link: (document.querySelector("#relBox a.dp.wl") || {}).getAttribute?.("href") || "" }));
+      check(r3.rows.some((t) => /^Smoke Tracked Film/.test(t)) && !r3.rows.some((t) => /Smoke Classic|Smoke New Film|Smoke Digital/.test(t)) && r3.all && /^#dop-/.test(r3.link), `Releases: Watchlist DoPs tab lists new films shot by a tracked cinematographer (${r3.rows.join(" | ")}, ${r3.link})`);
       overrides.set("/data/releases.json", "{bad");
       await p.reload(); await p.waitForTimeout(4500);
       check(await p.evaluate(() => /could not be loaded/.test(document.getElementById("relBox").textContent) && !!document.getElementById("relRetry")), "Releases: a broken file says so, with Retry");
@@ -536,7 +533,7 @@ server.listen(0, async () => {
       }
     }
     await go("films", 1500);
-    const tf = await p.evaluate(() => ({ n: document.querySelectorAll(".tfilms > li").length, h: document.querySelectorAll(".tfilms > li h3").length, rk: (document.querySelector(".tfilms .rk") || {}).textContent, buzz: document.querySelectorAll(".tfilms .buzz").length, bo: [...document.querySelectorAll(".tfilms .box-office")].every(x => /(?:Underperforming|Below estimated break-even|Near break-even|Hit|Big hit|Major hit|Breakout hit)/.test(x.textContent) && x.textContent.includes("× budget") && /not profit/.test(x.textContent)) }));
+    const tf = await p.evaluate(() => ({ n: document.querySelectorAll(".tfilms > li").length, h: document.querySelectorAll(".tfilms > li h3").length, rk: (document.querySelector(".tfilms .rk") || {}).textContent, buzz: document.querySelectorAll(".tfilms .buzz").length, bo: [...document.querySelectorAll(".tfilms .box-office")].every(x => /(?:Underperforming|Below estimated break-even|Near break-even|Hit|Big hit|Major hit|Breakout hit)/.test(x.textContent) && x.textContent.includes("× budget") && /not profit/.test(x.innerHTML)) }));
     check(tf.n > 5 && tf.h === tf.n && tf.rk === "1" && tf.buzz === tf.n, `Trending Films ranks ${tf.n} films with their details`);
     const noTitle = await p.evaluate(() => [...document.querySelectorAll('.tfilms a[href*="search_query="]')].filter((x) => /search_query=(?:%20|\+)/.test(x.getAttribute("href"))).length);
     check(noTitle === 0, "Trending Films: every trailer search names its film (" + noTitle + " without)");
@@ -559,13 +556,15 @@ server.listen(0, async () => {
       let ordered = true;
       for (let i = 1; i < ed.length; i++) { const a = ed[i - 1], b = ed[i], sa = st(a), sb = st(b); if (sa > sb || (sa === sb && (sa < 2 ? Date.parse(a.start) > Date.parse(b.start) : Date.parse(a.end || a.start) < Date.parse(b.end || b.start)))) { ordered = false; break; } }
       check(ordered && ed.length > 0 && ed.every((e) => st(e) === 2), `line-ups: only editions that have taken place, most recent first (${ed.length}; not ended: ${ed.filter((e) => st(e) !== 2).map((e) => e.id).join(", ") || "none"})`);
+      const festAll = (fj.festivals || []).concat(fj.announced || []);
       const upcoming = (fj.upcoming || []).filter((e) => e.media !== "TV");
       const dated = upcoming.filter((e) => e.dates !== "postponed" && /^\d{4}-\d{2}-\d{2}/.test(e.start || "")).sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
       const undated = upcoming.filter((e) => dated.indexOf(e) < 0);
       const allUpcoming = dated.concat(undated);
-      const expected = allUpcoming.filter((e, i) => i < 8 || +(e.nominationCount || 0) > 0).length;
-      const up = await p.evaluate(() => ({ count: [...document.querySelectorAll("#festUp .uplist li.up")].length, more: !!document.querySelector("#festUpMore") }));
-      check(up.count === expected && up.more === (allUpcoming.length > expected), `Upcoming shows the nearest eight plus every announced nominee/shortlist (${up.count}/${expected}; Show all: ${up.more})`);
+      const pub = (e) => festAll.some((x) => x.id === e.id && String(x.year) === String(e.year) && ((x.films || []).length || (x.cats || []).length) && st(x) !== 2);
+      const running = allUpcoming.filter(pub).length, rest = allUpcoming.filter((e) => !pub(e)), expected = Math.min(8, rest.length);
+      const up = await p.evaluate(() => ({ count: [...document.querySelectorAll("#festUp .uplist li.up")].length, more: !!document.querySelector("#festUpMore"), open: document.querySelectorAll("#festOpen .fcard").length, live: document.querySelectorAll("#festNow .fcard").length }));
+      check(up.count === expected && up.more === (rest.length > expected) && up.open + up.live >= running, `Festivals: every event with public nominees is a card (${up.open} of ${running}), then the nearest eight dates (${up.count}/${expected}; Show all: ${up.more})`);
       {
         const fixture = { updatedAt: new Date().toISOString(), festivals: [], announced: [{ id: "smoke-award", name: "Smoke Awards", short: "Smoke", country: "Test", year: 2099, edition: "Smoke Awards 2099", start: "2099-03-01", end: "2099-03-01", status: "upcoming", dates: "confirmed", announcementOnly: true, nominationStage: "shortlist", nominationCount: 2, cameraNominationCount: 1, cats: [{ a: "Best Cinematography", cine: true, stage: "shortlist", n: [{ t: "Smoke Poster Film", who: "A. Camera", img: "https://image.tmdb.org/t/p/w342/smoke.jpg" }] }, { a: "Best Editing", stage: "shortlist", n: [{ t: "Smoke Edit Film", img: "https://image.tmdb.org/t/p/w342/edit.jpg" }] }] }], upcoming: [] };
         overrides.set("/data/festivals.json", JSON.stringify(fixture));
@@ -661,7 +660,7 @@ server.listen(0, async () => {
     {
       const lp = await ctx.newPage(); watch(lp);
       await lp.goto(base + "#festivals"); await lp.waitForTimeout(1500);
-      const r = await lp.evaluate(() => { const C = [...document.querySelectorAll("#festGrid .fcard")].map((c) => ({ n: c.querySelector("h3").textContent, d: c.querySelector(".ed").textContent.split(" · ")[0].trim(), ended: /ended/i.test(c.querySelector(".fc-st").textContent) })); return C; });
+      const r = await lp.evaluate(() => { const C = [...document.querySelectorAll("#festGrid .fcard")].map((c) => ({ n: c.querySelector("h3").textContent, d: (c.querySelector(".ed") || c.querySelector(".gn")).textContent.split(" · ")[0].trim(), ended: c.dataset.st === "past" })); return C; });
       const und = r.filter((c) => !c.d).map((c) => c.n);
       const endT = r.filter((c) => c.ended).map((c) => Date.parse(c.d.replace(/^\d+[–-]/, "").replace(/^.* – /, "").replace("Sept", "Sep")));
       const bad = endT.findIndex((t, i) => i && t > endT[i - 1] + 864e5);
@@ -678,7 +677,7 @@ server.listen(0, async () => {
       const lp = await ctx.newPage(); watch(lp);
       await lp.goto(base + "#festivals"); await lp.waitForTimeout(1500);
       check(await lp.evaluate(() => /LIVE/.test((document.querySelector("#festLive .livebar.on") || {}).textContent || "")), "live event: LIVE banner on Festivals & Awards");
-      const ln = await lp.evaluate((nm) => { const box = document.getElementById("festNowBox"); const now = [...document.querySelectorAll("#festNow .fcard h3")].map((h) => h.textContent); const grid = [...document.querySelectorAll("#festGrid .fcard h3")].map((h) => h.textContent); return { shown: box && !box.hidden, inNow: now.includes(nm), inGrid: grid.includes(nm) }; }, e.name);
+      const ln = await lp.evaluate((nm) => { const box = document.getElementById("festNowBox"); const now = [...document.querySelectorAll("#festNow .fcard h3")].map((h) => h.textContent); const grid = [...document.querySelectorAll("#festGrid .fcard h3")].map((h) => h.textContent); return { shown: box && !box.hidden, inNow: now.some((h) => h.startsWith(nm)), inGrid: grid.some((h) => h.startsWith(nm)) }; }, e.name);
       if (e.media !== "TV") check(ln.shown && ln.inNow && !ln.inGrid, `live event: ${e.name} in the Live now row only (${JSON.stringify(ln)})`);
       await lp.goto(base + "#festival-" + e.id); await lp.waitForTimeout(1500);
       const tags = await lp.evaluate(() => [...document.querySelectorAll("#festBox .wtag")].filter((t) => /live/.test(t.textContent)).map((t) => t.closest("li").querySelector("h3").textContent));
