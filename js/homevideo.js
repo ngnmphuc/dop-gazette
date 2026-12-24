@@ -3,7 +3,8 @@
    to have a clean HD+ torrent release (Leak before PVOD / verified-exclusive SVOD / early theatrical, or post-release);
    EN/VI subtitle badges appear on the card only when confirmed, while the 7 subtitle search links stay available
    for manual lookup. ?admin=1 toggles unverified pending candidates. */
-import { $, G, dm, esc, getJSON, loadFilmMeta, filmMetadataFor, safeUrl, when } from "./state.js";
+import { filmLink } from "./film.js";
+import { $, G, ui, dm, esc, getJSON, loadFilmMeta, filmMetadataFor, safeUrl, when } from "./state.js";
 import { dopLinks, filmFacts, genreHTML, posterHTML, TBA } from "./festivals.js";
 import { HOME_VIDEO_CONFIG, TORRENT_LINKS, SUBTITLE_LINKS, fillLink } from "./homevideoconfig.js";
 
@@ -49,7 +50,7 @@ function isLeak(f,today){
   return false;
 }
 function loadHV(done){
-  loadFilmMeta().then(function(){if(HV.data&&HV.data.films)renderHomeVideo()});
+  loadFilmMeta().then(function(){if(HV.data&&HV.data.films&&ui.r.v==="homevideo")renderHomeVideo()});
   if(done)HV.wait.push(done);
   if(HV.data||HV.loading){if(HV.data)flush();return}
   HV.loading=true;HV.err=false;
@@ -113,7 +114,7 @@ function links(L,f){return L.map(function(t){var l=fillLink(t,f);return l?'<a hr
 function card(f,today,d){
   var m=filmMetadataFor({t:f.t,y:f.y,im:f.imdb})||{},sig=f.sig||{},dop=(f.dop||[]).length?f.dop.map(function(p){return typeof p==="string"?p:p.n}):m.dop||[],dir=(f.dir||[]).length?f.dir:m.dir||[];
   var x=Object.assign({},m,{t:f.t,y:f.y,im:f.imdb||m.im||"",img:f.img||m.img||"",dir:dir,dop:dop,ir:sig.imdbRating||m.ir||0,rt:sig.rt?String(sig.rt).replace(/%?$/,"%"):m.rt||"",gro:m.gro||(+sig.gro>0?"$"+Math.round(sig.gro).toLocaleString("en-US"):"")});
-  return'<li class="film hv-card" data-k="'+esc(f.k)+'">'+posterHTML(x)+'<div class="fb hv-bd"><h4 class="hv-t">'+esc(f.t)+(f.y?' <span class="hv-y">'+esc(String(f.y))+"</span>":"")+(f.ot&&f.ot!==f.t?'<span class="orig hv-ot">'+esc(f.ot)+"</span>":"")+"</h4>"
+  return'<li class="film hv-card" data-k="'+esc(f.k)+'">'+posterHTML(x)+'<div class="fb hv-bd"><h4 class="hv-t">'+filmLink({t:f.t,y:f.y,im:f.imdb,dop:dop,dir:dir})+(f.y?' <span class="hv-y">'+esc(String(f.y))+"</span>":"")+(f.ot&&f.ot!==f.t?'<span class="orig hv-ot">'+esc(f.ot)+"</span>":"")+"</h4>"
     +genreHTML(x)+'<div class="cr"><span><em>Director</em>'+(dir.length?esc(dir.join(", ")):TBA)+"</span><span><em>Cinematographer</em>"+(dop.length?dopLinks(dop):TBA)+"</span></div>"+filmFacts(x,"","",false,{bare:true})
     +(function(p){return p?'<div class="hv-ps">'+p+"</div>":""})(pills(f,today,d))
     +badgeHtml(f)
@@ -181,4 +182,4 @@ function hvInput(e){
 }
 // a poster that fails to load becomes the text jacket
 document.addEventListener("error",function(e){var im=e.target;if(im&&im.tagName==="IMG"&&im.classList&&im.classList.contains("hv-cv")){var j=document.createElement("div");j.className="hv-cv hv-jk";j.setAttribute("aria-hidden","true");var c=im.closest(".hv-card");j.textContent=c?(c.querySelector(".hv-t")||{}).firstChild&&c.querySelector(".hv-t").firstChild.textContent||"":"";im.replaceWith(j)}},true);
-export { HOME_VIDEO_CONFIG, renderHomeVideo, hvClick, hvInput, hvInitBadge, newCount };
+export { HV, loadHV, HOME_VIDEO_CONFIG, renderHomeVideo, hvClick, hvInput, hvInitBadge, newCount };

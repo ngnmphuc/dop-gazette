@@ -2,6 +2,7 @@
 // data/dop-words.json (scripts/fetch-dop-words.mjs). Pure functions, tested by tests/test-dop-words.mjs.
 import { norm, hostOf, decodeEntities, stripHtml } from "./util.mjs";
 import { bareTitle, filmOf } from "../../js/wordfilm.js";
+import { canon } from "./podfeed.mjs";
 
 const OUT = /\bdies\b|\bdied\b|dead at|\bobituar|passes away|passed away|in memoriam|remembering|\btribute to\b|\bwins?\b|\bwon\b|\bwinners?\b|nominat|nominee|shortlist|longlist|to receive|honou?red|to be honou?r|lifetime achievement|\bhall of fame\b|to star\b|\bcast(?:s|ing)?\b(?! light)|joins\b|\bsigns with\b|\bboards\b|box office|\btrailer\b|\bteaser\b|\bfirst look\b|best (?:films|movies|shows)|where to watch|what to watch|release date|\breview\b|\bjury\b|line-?up|\bset to (?:shoot|direct|helm)|for sale|\bjob\b|\bobit\b|\bdiscount\b|welcomed (?:in)?to\b|net worth|\bheight\b.*\bage\b/i;
 const SAYS = /interview|\bq ?& ?a\b|in conversation|conversations? with|a conversation|\btalks?\b|speaks?\b|discuss|explains?\b|masterclass|master class|\bpodcast\b|\bep(?:isode|\.)? ?#?\d+|behind the (?:scenes|lens|camera)|breaks? down|breakdown|reveals?\b|reflects?\b|recalls?\b|shares?\b|tells\b|lecture|seminar|workshop|\bpanel\b|\badvice\b|\btips\b|\blessons?\b|how (?:he|she|they|dp|dop|cinematographer|to)\b|\bon (?:shooting|lensing|lighting|filming|creating|capturing|crafting|working|the (?:look|art|craft|challenges?|visuals?|cinematography)|how|why|his|her|their|using|collaborating|framing|finding|bringing|making|color|colour|natural|film|being|becoming)\b|\bdives? into\b|\bunpacks?\b|\bchats?\b|sits? down|\bwith (?:dp|dop|cinematographer|director of photography)\b|\bentretien\b|\bentrevista\b|\bintervista\b|\binterviste?\b|\bgespr[aä]ch\b/i;
@@ -66,11 +67,13 @@ export function mergeWords(prev, found, cap = 240) {
   for (const x of [...(prev || []), ...(found || [])]) {
     if (!x || !x.t || !/^https?:\/\//.test(x.u || "")) continue;
     const k = norm(x.t).replace(/[^\p{L}\p{N}]+/gu, " ").trim(), old = by.get(k);
-    if (old) { if (old.g && !x.g) { old.u = x.u; delete old.g; } if (!old.p && x.p) old.p = x.p; if (!old.f && x.f) old.f = x.f; continue; }
-    if (seen.has(x.u)) continue;
-    seen.add(x.u);
+    if (old) { if (old.g && !x.g) { old.u = x.u; delete old.g; } if (!old.p && x.p) old.p = x.p; if (!old.f && x.f) old.f = x.f; if (!old.au && /^https:\/\//.test(x.au || "")) old.au = x.au; continue; }
+    // The same episode under two addresses (tracking added, http and https) is one
+    if (seen.has(canon(x.u))) continue;
+    seen.add(canon(x.u));
     const y = { t: x.t, u: x.u, s: x.s || "", k: x.k || kindOf(x), p: x.p || "" };
     if (x.f) y.f = x.f;
+    if (/^https:\/\//.test(x.au || "")) y.au = x.au;
     if (x.g) y.g = 1;
     by.set(k, y); out.push(y);
   }

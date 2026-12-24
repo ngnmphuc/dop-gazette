@@ -48,5 +48,9 @@ verified), PARTIAL, NOT IMPLEMENTED, BROKEN, BLOCKED, NOT VERIFIED (exists, not 
 | Home: column rules; podcasts in Podcasts; nominations by film year | PARTIAL | `js/home.js` |
 | 25 Dec 2026: rules under Home titles, pop and promo stories out of Film News, Doomsday in Trending, prizes in color, Torrent and Books without dates, trailers or source links | DONE | Unit and smoke tests; `js/festivals.js`, `config/filter-v4.json` version 11 |
 | In their own words by film, search of past films | PARTIAL | `js/wordfilm.js`, `scripts/fetch-dop-words.mjs`: three past films per name in each daily run, so older films fill in over several weeks |
+| Film pages, film links, static redirects | DONE | `js/filmindex.js`, `js/film.js`; 304 of 333 `film/*.html` lead to `#film-<slug>`, 29 are television and lead to their award. `tests/test-film-index.mjs`, smoke test on desktop and phone |
+| Frequent directors | DONE | Directors were not in the profiles; they come with the daily Wikidata poster query (`d`). Films without an English Wikipedia article have no director |
+| Next Best Picture (site, podcast), The Big Picture | DONE | Feeds read as a stream; `tests/test-podfeed.mjs` on a 20 MB fixture |
+| Videos, Podcasts: archive of older interviews below the newest | DONE | Hardly any old videos: YouTube has no search feed |
 
 Owner decisions, 24 Dec 2026: the 48 films that qualify for Trending by the older rules stay; Saved, DoP Follows and Editor's Picks stay removed; Byways, James Wong Howe and Something Like an Autobiography stay; Acting Emotions and Save the Cat! Writes a Novel added.

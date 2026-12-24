@@ -1,5 +1,5 @@
 {
-  "version": 11,
+  "version": 12,
   "description": "Single source of truth for Film News filtering, craft shielding and URL taxonomy. Bare DP is not a cinematography signal; use explicit DoP/DOP or full role wording.",
   "pureCinematographySourceDomains": "(^|\\.)(theasc\\.com|ascmag\\.com|britishcinematographer\\.co\\.uk|camerimage\\.pl|teamdeakins\\.com|filmanddigitaltimes\\.com|cinematography\\.world|csc\\.ca|soc\\.org|afcinema\\.com|icgmagazine\\.com|definitionmagazine\\.com|arrirental\\.com|normalexposure\\.com|imago\\.org|leitz-cine\\.com|cameraandlightmag\\.com|coloristsociety\\.com|acmag\\.com\\.au|cinematographer\\.org\\.au|mixinglight\\.com|lowepost\\.com)$",
   "guildAcronyms": "\\p{Lu}[\\p{L}'’.-]+\\s+\\p{Lu}[\\p{L}'’.-]+(?:,?\\s+(?:CBE|OBE|MBE|BAFTA|ACE|VES))*,?\\s+(?:ASC|BSC|CSC|AFC|ACS|ISC|KSC|JSC|BVK|AIC|AEC|DFF|SASC|IMAGO)\\b|\\b(?:ASC|BSC|CSC|AFC|ACS|SASC|IMAGO)\\s+(?:Awards?|Nominations?|Nominees?|Winners?|Members?|members|Magazine|Clubhouse|Masterclass|Manual|President|Spotlight)\\b",
@@ -379,20 +379,45 @@
     ],
     "castingOnly": "\\bto star\\b|\\bstars? in\\b|\\bcast(?:s)? (?:in|as|opposite)\\b|\\bjoins?\\b|\\bin talks\\b|\\bset to play\\b|\\bto play\\b|\\bround(?:s|ing)? out (?:the )?cast\\b|\\badds?\\b[^|]{0,60}\\bto (?:the )?cast\\b|\\bcasts\\b|\\blands? (?:lead|role)|\\blead(?:s)? cast\\b|\\bopposite\\b|\\bsigns? on\\b|\\bnew cast\\b|出演決定|主演|캐스팅|출연 확정",
     "negativeUrlPathNote": "An awards headline in /lists/ (Variety and Billboard file full nominations lists there) is not a click list",
-    "strictFeeds": {
-      "feeds": [
-        "eiga-com",
-        "cinema-today"
+    "localPress": {
+      "domains": [
+        "thehindu.com",
+        "filmcompanion.in",
+        "rappler.com",
+        "hancinema.net",
+        "eiga.com",
+        "cinematoday.jp",
+        "indiatimes.com",
+        "timesofindia.com",
+        "hindustantimes.com",
+        "indianexpress.com",
+        "ndtv.com",
+        "news18.com",
+        "indiatoday.in",
+        "bollywoodhungama.com",
+        "pinkvilla.com",
+        "koimoi.com",
+        "filmfare.com",
+        "firstpost.com",
+        "thenewsminute.com",
+        "cinemaexpress.com",
+        "deccanherald.com",
+        "telegraphindia.com",
+        "livemint.com",
+        "dnaindia.com",
+        "zoomtventertainment.com",
+        "123telugu.com",
+        "onmanorama.com",
+        "mathrubhumi.com",
+        "theradar.ng",
+        "punchng.com",
+        "vanguardngr.com",
+        "soompi.com",
+        "allkpop.com",
+        "koreaboo.com"
       ],
-      "refuse": "\\b(?:trailer|teaser|preview|special news|visuals?|poster|key art|countdown|released on|will be released|release date|screenx|4dx|box office|appear(?:s)? in|starring|cast)\\b|予告|特報|ビジュアル|ポスター|公開決定|出演|キャスト|カウントダウン|応援上映|コラボ",
-      "need": {
-        "production": "\\bdirector(?:ial)?\\b|\\bfilmmaker\\b|\\bcinematographer\\b|監督|撮影|クランク",
-        "interviews": "\\bdirect(?:ors?|ing|ed)\\b|\\bfilmmaker\\b|\\bcinematographer\\b|\\bscreenwriter\\b|監督|撮影|脚本",
-        "criticism": "\\bdirectors?\\b|\\breview\\b|監督|評論|批評|レビュー",
-        "craft": "監督|撮影|美術|編集|音響|director|design|edit|sound|cinematograph",
-        "festivals": "festival|award|cannes|berlin|venice|oscar|映画祭|映画賞|アカデミー|カンヌ|ベルリン|ヴェネツィア"
-      },
-      "note": "Two Japanese outlets that mix film news with trailers, casting and pop culture: each subject needs its film-making word, and promotion is out"
+      "sources": "^(?:the hindu|film companion|rappler|hancinema|eiga\\.com|cinema today|times of india|hindustan times|the indian express|ndtv|news18|india today|bollywood hungama|pinkvilla|koimoi|filmfare|firstpost|the news minute|cinema express|deccan herald|theradar)\\b",
+      "note": "Papers and sites that report one country's own releases, stars and box office (owner, 25 Dec 2026). Left out of Film News; a story on cinematography from them can still enter the Cinematography part through its own rules"
     }
   },
   "pureCinematographyNote": "cinematography.com is a forum and is not on this list (24 Dec 2026)",

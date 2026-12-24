@@ -7,6 +7,7 @@ import { findName } from "./watchlist.js";
 import { renderArchive } from "./archive.js";
 import { loadSearchIndex, renderSearch } from "./search.js";
 import { festList, renderFestival, renderFestivals, renderFilms } from "./festivals.js";
+import { filmTitle, renderFilm } from "./film.js";
 import { renderReleases } from "./releases.js";
 import { renderHomeVideo, HOME_VIDEO_CONFIG } from "./homevideo.js";
 import { renderBooks } from "./books.js";
@@ -28,7 +29,7 @@ function navKey(){
   if(v==="home"||v==="latest")return"home";
   if(v==="watch"||v==="dop")return"watchlist";
   if(v==="festivals"||v==="festival")return"festivals";
-  if(v==="films")return"films";
+  if(v==="films"||v==="film")return"films";
   if(v==="releases")return"releases";
   if(v==="homevideo")return HOME_VIDEO_CONFIG.hash;
   if(v==="books")return"books";
@@ -112,6 +113,8 @@ function parseHash(){
   var TYPE={interview:"interviews",masterclass:"masterclasses",project:"projects","film-projects":"projects",podcast:"podcasts",award:"awards",news:"industry","industry-news":"industry","behind-the-scenes":"bts"};
   if(TYPE[h])h=TYPE[h];
   // News was folded into Home (4 Dec 2026): its old addresses open Home
+  // A film's page. The old tabs #film-crafts, #film-interviews… keep leading to Home
+  if((m=/^film-(.+)$/.exec(h))&&!isPill(h)&&!isPill(pillNow(h))&&h!=="film-awards")return{v:"film",p:m[1].toLowerCase()};
   if(h==="industry"||h==="film"||/^film-/.test(h)||h==="news"||h==="latest")return{v:"home",canon:"home"};
   if(h!=="news"&&h!=="awards"&&isPill(pillNow(h))&&pillNow(h)!=="news")return{v:"latest",p:pillNow(h),canon:"home-"+pillNow(h)};
   if(h==="podcasts")return{v:"pods",canon:"podcasts"};
@@ -142,11 +145,12 @@ function renderView(){
   promoteH1(v);
   if(v!=="read"&&G.rdFor){G.rdFor="";$("readBox").innerHTML=""}// leaving the reader stops its video (podcasts keep playing in the player)
   if(v!=="reels")rlLeave();
-  if(v==="festivals"||v==="films"||v==="festival"||v==="releases"||v==="search"||(v==="list"&&r.v==="dop"))ensureFest();
+  if(v==="festivals"||v==="films"||v==="film"||v==="festival"||v==="releases"||v==="search"||(v==="list"&&r.v==="dop"))ensureFest();
   if(v==="home")renderHome();
   else if(v==="list")renderList(r);
   else if(v==="festivals")renderFestivals();
   else if(v==="films")renderFilms();
+  else if(v==="film")renderFilm(r.p);
   else if(v==="releases")renderReleases();
   else if(v==="homevideo")renderHomeVideo();
   else if(v==="books")renderBooks();
@@ -158,7 +162,7 @@ function renderView(){
   else if(v==="archive")renderArchive();
   else if(v==="scope")renderScope();
   var t={home:"",films:"Trending Films",releases:"Releases",homevideo:"Home Video",books:"Books",latest:"All stories",reels:"Videos",pods:"Podcasts",festivals:"Festivals & Awards",search:"Search",archive:"Archive",scope:"Sources & Methodology",watch:"Watchlist"}[r.v];
-  if(r.v==="latest"&&r.p)t=(pillPart(r.p)==="film"?"Film News: ":"")+(r.p==="cinematography"?"Cinematography":pillLabel(r.p));else if(r.v==="home"&&r.p==="news")t="Film News";else if(r.v==="dop")t=findName(r.p);else if(r.v==="festival"){var fm=/^(.*)-(\d{4})$/.exec(r.p),fid=fm?fm[1]:r.p,fy=fm?+fm[2]:0,e=festList().filter(function(x){return x.id===fid&&(!fy||+x.year===fy)})[0];t=e?e.edition:"Festivals & Awards"}else if(r.v==="read"){var fx=findFeed(r.p);t=fx?tt(fx):"Story"}
+  if(r.v==="latest"&&r.p)t=(pillPart(r.p)==="film"?"Film News: ":"")+(r.p==="cinematography"?"Cinematography":pillLabel(r.p));else if(r.v==="home"&&r.p==="news")t="Film News";else if(r.v==="dop")t=findName(r.p);else if(r.v==="film")t=filmTitle(r.p)||"Film";else if(r.v==="festival"){var fm=/^(.*)-(\d{4})$/.exec(r.p),fid=fm?fm[1]:r.p,fy=fm?+fm[2]:0,e=festList().filter(function(x){return x.id===fid&&(!fy||+x.year===fy)})[0];t=e?e.edition:"Festivals & Awards"}else if(r.v==="read"){var fx=findFeed(r.p);t=fx?tt(fx):"Story"}
   document.title=t?t+" · The DoP Gazette":"The DoP Gazette";
 }
 function refresh(){renderNav();renderTicker();renderView();renderChrome()}
@@ -181,7 +185,7 @@ function restoreScroll(s){
   (function go(){if(userMoved)return;var y=Math.max(0,Math.round(target()));if(Math.abs(window.scrollY-y)>1)window.scrollTo(0,y);if(Date.now()-t0<1500)setTimeout(go,++n<4?50:150)})();
 }
 function route(first){
-  var prev=ui.r;ui.r=parseHash();
+  var prev=ui.r;ui.r=parseHash();ui.seen=(ui.seen||0)+1;
   var back=!first&&prev&&prev.v==="read"&&ui.r.v!=="read"&&SCR[curKey()];
   // Old links (#section-…, #video, #industry…) are rewritten to the address of the page they now open
   if(ui.r.canon&&history.replaceState){try{history.replaceState(null,"","#"+ui.r.canon)}catch(e){}}

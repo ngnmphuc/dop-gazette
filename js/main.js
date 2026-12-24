@@ -13,7 +13,7 @@ import { relClick } from "./releases.js";
 import { hvClick, hvInput, hvInitBadge } from "./homevideo.js";
 import { booksClick, booksInput } from "./books.js";
 import { loadText, rdApply, rdItem, rdMem, rdShowTr, rdSet, rdProgress, rdStep } from "./reader.js";
-import { POS_KEY, RATES, epById, fmtT, pl, plClose, plErr, plRestore, plSavePos, plSkip, plSync, plTimes, playEp, posAll, posPut, renderPods, renderReels, rl, rlClose, rlGo, rlPlay, rlSetMode, rlShowMore, rlStage } from "./media.js";
+import { arPlay, POS_KEY, RATES, epById, fmtT, pl, plClose, plErr, plRestore, plSavePos, plSkip, plSync, plTimes, playEp, posAll, posPut, renderPods, renderReels, rl, rlClose, rlGo, rlPlay, rlSetMode, rlShowMore, rlStage } from "./media.js";
 import { renderScope } from "./sources.js";
 
 document.addEventListener("click",function(e){if(e.target&&e.target.id==="awMore"){G.awAll=true;renderAwardsNews()}});
@@ -25,9 +25,14 @@ window.addEventListener("hashchange",function(){route(false)});
 function onChip(id,attr,fn){$(id).addEventListener("click",function(e){var b=e.target.closest("button["+attr+"]");if(b){fn(b.getAttribute(attr));renderView()}})}
 onChip("langChips","data-lang",function(v){ui.lang=v;ui.lim=PAGE});
 onChip("techChips","data-tg",function(v){ui.tg=v;ui.lim=PAGE});
-onChip("podChips","data-pf",function(v){ui.pf=v;ui.plim=PAGE});
+["podShow","podDop"].forEach(function(id){$(id).addEventListener("change",function(e){if(id==="podShow")ui.pf=e.target.value;else ui.pd=e.target.value;ui.plim=PAGE;ui.arN=15;renderPods()})});
+$("podJump").addEventListener("click",function(e){if(!e.target.closest("[data-arjump]"))return;var h=$("podArchH");if(h){h.scrollIntoView({block:"start",behavior:reduce?"auto":"smooth"});h.focus({preventScroll:true})}});
+$("podArch").addEventListener("click",function(e){var b=e.target.closest("[data-arplay],[data-armore]");if(!b)return;if(b.hasAttribute("data-arplay")){arPlay(b.getAttribute("data-arplay"));return}var n=$("podArch").querySelectorAll(".ar").length;ui.arN=(ui.arN||15)+30;renderPods();var a=$("podArch").querySelectorAll(".ar h4 a")[n];if(a)a.focus({preventScroll:true})});
+$("rlArch").addEventListener("click",function(e){if(e.target.closest("[data-armore]")){rl.arN+=12;renderReels("")}});
+$("vDop").addEventListener("change",function(e){rl.dop=e.target.value;rl.ser="";rl.sig="";rlSetMode("grid");rl.cur=-1;renderReels("")});
+$("vq").addEventListener("input",function(e){rl.q=norm(e.target.value.trim());rl.ser="";rl.sig="";if(rl.mode==="theater")rlSetMode("grid");rl.cur=-1;renderReels("")});
 onChip("festTier","data-ft",function(v){G.festTier=v});
-$("pq").addEventListener("input",function(e){ui.pq=norm(e.target.value.trim());ui.plim=PAGE;renderPods()});
+$("pq").addEventListener("input",function(e){ui.pq=norm(e.target.value.trim());ui.plim=PAGE;ui.arN=15;renderPods()});
 $("podMore").addEventListener("click",function(){
   var b=$("podMore"),older=olderDayKeys();
   if(b.textContent==="Show more"){ui.plim+=PAGE;renderPods();return}

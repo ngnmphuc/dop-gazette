@@ -693,7 +693,7 @@ export function trustOf(x) {
 // no outlet or hosting platform keeps an unrelated headline.
 const CINE_OUTLET = /(^|\.)(variety\.com|deadline\.com|hollywoodreporter\.com|ew\.com|thewrap\.com|slashfilm\.com|goldderby\.com|rottentomatoes\.com|cineuropa\.org|screenanarchy\.com|sensesofcinema\.com|fangoria\.com|screendaily\.com|indiewire\.com|awardswatch\.com|nofilmschool\.com|asianmoviepulse\.com|boxofficepro\.com|the-numbers\.com|reverseshot\.org|lwlies\.com|thefilmstage\.com|theplaylist\.net|sundance\.org|tiff\.net|criterion\.com|highonfilms\.com|hancinema\.net|eiga\.com|filmcomment\.com|bfi\.org\.uk|cahiersducinema\.com|phantasmag\.com|afa-academy\.com|asiapacificscreenacademy\.com|filmmakermagazine\.com|cinemaescapist\.com|rogerebert\.com|slantmagazine\.com|inreviewonline\.com|ioncinema\.com|letterboxd\.com|povmagazine\.com|documentary\.org|cinephiliabeyond\.org|directorsnotes\.com|sabzian\.be|desistfilm\.com|cinemontage\.org|moviemaker\.com|blcklst\.com|cinematoday\.jp|windowsonworlds\.com|easternkicks\.com|latamcinema\.com|cine21\.com|filmbiz\.asia|filmcompanion\.in|mubi\.com|filmlinc\.org|theasc\.com|britishcinematographer\.co\.uk|camerimage\.pl|cinematographyworld\.com|ascmag\.com|frame\.io|postperspective\.com|befores-afters\.com|fxguide\.com|asoundeffect\.com|artofthecut\.)$/i;
 const PROMO = /\| TIFF 365\b|\bTHR News Podcast\b|\bwomen in entertainment\b|\bwhat does .{2,30} mean to you\b|^\S+(?: \S+)? podcast$/i;
-export const FILM_GATE_V = 8; // 7 (24 Dec 2026): five subjects and the reject_* rules · 6 (13 Dec 2026): sport detector shared with the cinematography gate
+export const FILM_GATE_V = 9; // 7 (24 Dec 2026): five subjects and the reject_* rules · 6 (13 Dec 2026): sport detector shared with the cinematography gate
 /** Film press gate: {ok, why, code, uncertain, lane, filterTrace}. Outlet reputation is never a substitute for relevance.
  *  v5 (12 Dec 2026): the editorial decision is filmNewsCheck (film-news.mjs) with a reason code; hard exclusions
  *  can no longer be lifted by the V4 craft shield, a broad film word or a studio name (before, shieldApplied skipped
@@ -713,7 +713,8 @@ export const pillarHint = (x) => HINT.get(String(x.f || x.feed || "")) || "";
 const FILM_FEED = (x) => ["film", "craft", "core"].includes(TIER.get(String(x.f || x.feed || "")) || "");
 // The trade press covers music and television too: there an interview must name a film
 const TRADES = /(^|\.)(variety|deadline|hollywoodreporter|ew|thewrap|indiewire|goldderby)\.com$/i;
-const STRICT = (() => { const c = (FILTER_RULES_V4.filmNews || {}).strictFeeds || {}; return { ids: new Set(c.feeds || []), refuse: new RegExp(c.refuse || "(?!)", "i"), need: Object.fromEntries(Object.entries(c.need || {}).map(([k, r]) => [k, new RegExp(r, "i")])) }; })();
+const LOCAL = (() => { const c = (FILTER_RULES_V4.filmNews || {}).localPress || {}; return { d: c.domains || [], s: new RegExp(c.sources || "(?!)", "i") }; })();
+const localPress = (x, dom) => LOCAL.d.some((d) => dom === d || dom.endsWith("." + d)) || LOCAL.s.test(String(x.s || "").trim());
 export function filmGate(x) {
   const title = String(x.te || x.title || x.t || "").replace(/\s+/g, " ").trim();
   const original = String(x.t || x.title || "").replace(/\s+/g, " ").trim();
@@ -728,6 +729,7 @@ export function filmGate(x) {
   const v4 = filmNewsV4({ title, original, description: desc, leadText: x.contentSignals?.leadText || x.leadText || desc, contentSignals: x.contentSignals || {}, bodyText: x.contentSignals?.bodyText || "", url, sourceTier: x.trust || x.tier });
   const tv = isTvStory(title, original, desc);
   const reject = (code, why, field = "headline", uncertain = false, shield = v4.shieldApplied) => ({ ok: false, why: code, code, detail: why, uncertain, lane: "reject", filterTrace: trace("reject", "reject", [code], field, shield, { grayZone: code === "insufficient_film_context", reason: why, uncertain }) });
+  if (localPress(x, dom) && !/cinematograph|director of photography|撮影監督|촬영감독/i.test(title + " " + original)) return reject("reject_local_press", "an outlet of one country's own film news", "source");
   // 1. The reject rules (24 Dec 2026): deals, box office, business and obituaries, lists, gossip, television and shop talk
   const story = { title, original, desc, url }, rescued = craftRescue(story);
   const sectionTV = x.sec === "tv" || SEC_TV.test(String(x.f || ""));
@@ -767,8 +769,6 @@ export function filmGate(x) {
   }
   if (!p.pillar && v.code === "cinematographer_news") { p.pillar = "craft"; p.by = "headline"; }
   if (!p.pillar) return reject("outside_pillars", "film news outside the five subjects: " + v.code);
-  // Outlets that mix film news with promotion and pop culture (filmNews.strictFeeds)
-  if (STRICT.ids.has(String(x.f || x.feed || "")) && (STRICT.need[p.pillar] && !STRICT.need[p.pillar].test(t) || p.pillar !== "festivals" && p.pillar !== "interviews" && STRICT.refuse.test(t))) return reject("reject_pop_promo", "promotion or pop culture from a mixed outlet");
   if (p.pillar === "production" || p.pillar === "festivals" || p.by !== "headline") { const lr = leadReject(story); if (lr) return reject(lr.code, lr.why, lr.field); }
   return { ok: true, why: "", code: p.pillar, pillar: p.pillar, by: p.by, detail: v.ok ? v.code + ": " + v.why : p.by, uncertain: false, lane: v4.lane, filterTrace: trace("accept", v4.lane, [p.pillar, ...(rescued ? ["craft-rescue"] : []), ...v4.matchedRules], p.by === "path" ? "url.path" : p.by === "source" ? "source" : v.field === "description" ? "description" : v4.matchedField, v4.shieldApplied, { grayZone: !v4.craftSignal, reason: v.ok ? v.why : p.by }) };
 }

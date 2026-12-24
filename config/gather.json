@@ -463,13 +463,6 @@
    "lang": "en"
   },
   {
-   "id": "cinema-today",
-   "name": "Cinema Today",
-   "url": "https://feeds.cinematoday.jp/rss",
-   "type": "film",
-   "lang": "ja"
-  },
-  {
    "id": "scmp-culture",
    "name": "South China Morning Post (Culture)",
    "url": "https://www.scmp.com/rss/322296/feed/",
@@ -633,27 +626,6 @@
    "type": "film",
    "lang": "en",
    "pillar": "criticism"
-  },
-  {
-   "id": "the-hindu-movies",
-   "name": "The Hindu (Movies)",
-   "url": "https://www.thehindu.com/entertainment/movies/feeder/default.rss",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "rappler-movies",
-   "name": "Rappler (Movies)",
-   "url": "https://www.rappler.com/entertainment/movies/feed/",
-   "type": "film",
-   "lang": "en"
-  },
-  {
-   "id": "eiga-com",
-   "name": "Eiga.com",
-   "url": "https://feeds.eiga.com/eiga_news.xml",
-   "type": "film",
-   "lang": "ja"
   },
   {
    "id": "asian-film-awards",
@@ -842,6 +814,13 @@
    "url": "https://mixinglight.com/feed/",
    "type": "craft",
    "lang": "en"
+  },
+  {
+   "id": "next-best-picture",
+   "name": "Next Best Picture",
+   "url": "https://nextbestpicture.com/feed/",
+   "type": "film",
+   "lang": "en"
   }
  ],
  "siteSearches": [
@@ -973,18 +952,6 @@
   {
    "name": "Phantasmag",
    "site": "phantasmag.com",
-   "days": 30,
-   "type": "film"
-  },
-  {
-   "name": "HanCinema",
-   "site": "hancinema.net",
-   "days": 30,
-   "type": "film"
-  },
-  {
-   "name": "Film Companion",
-   "site": "filmcompanion.in",
    "days": 30,
    "type": "film"
   },
@@ -1212,6 +1179,16 @@
    "firstTake": 3,
    "type": "film",
    "pillar": "criticism"
+  },
+  {
+   "id": "next-best-picture-podcast",
+   "name": "The Next Best Picture Podcast",
+   "feedUrl": "https://rss.art19.com/the-next-best-picture-podcast",
+   "firstTake": 5,
+   "newest": 40,
+   "cineOnly": true,
+   "type": "film",
+   "pillar": "interviews"
   }
  ],
  "podcastDiscovery": [

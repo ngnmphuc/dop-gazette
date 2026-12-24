@@ -2,6 +2,7 @@
 // (#home-news). Each has a lead with four headlines beside it, a strip of posters, two topics, videos, podcasts, and
 // the latest stories.
 // ES module, loaded by index.html without a build step.
+import { filmHref, filmLink } from "./film.js";
 import { $, D, PLAY_SVG, conn, dayKey, dm, esc, feedAll, ft, loaded, norm, plural, safeUrl, slug, ts, tt, ui } from "./state.js";
 import { pillsHTML } from "./router.js";
 import { dedupeStories } from "./dedupe.js";
@@ -88,10 +89,10 @@ function strip(film){
   if(D.fest){
     if(film){
       head='<span>Trending films</span><a href="#films">All films ›</a>';
-      L=trendingFilms().filter(function(f){return safeUrl(f.img)}).slice(0,7).map(function(f,i){return'<li><a href="#films" tabindex="-1" aria-hidden="true">'+posterHTML(f)+'</a><span class="ps-n">'+(i+1)+'</span><b><a href="#films">'+esc(f.t)+"</a></b>"+((f.dir||[]).length?"<span>"+esc(f.dir[0])+"</span>":"")+"</li>"});
+      L=trendingFilms().filter(function(f){return safeUrl(f.img)}).slice(0,7).map(function(f,i){var h=filmHref(f)||"#films";return'<li><a href="'+esc(h)+'" tabindex="-1" aria-hidden="true">'+posterHTML(f)+'</a><span class="ps-n">'+(i+1)+'</span><b><a href="'+esc(h)+'">'+esc(f.t)+"</a></b>"+((f.dir||[]).length?"<span>"+esc(f.dir[0])+"</span>":"")+"</li>"});
     }else{
       var C=contenders();head='<span>Most nominated for cinematography <i class="hyr">'+C.year+'</i></span><a href="#festivals">All prizes ›</a>';
-      L=C.map(function(f){return"<li>"+posterHTML(f)+"<b>"+esc(f.t)+"</b>"+(f.who?"<span>"+whoLinks(f.who)+"</span>":"")+"<i>"+esc(plural(f.n,"nomination","nominations"))+"</i></li>"});
+      L=C.map(function(f){return"<li>"+posterHTML(f)+"<b>"+filmLink(f,{near:C.year})+"</b>"+(f.who?"<span>"+whoLinks(f.who)+"</span>":"")+"<i>"+esc(plural(f.n,"nomination","nominations"))+"</i></li>"});
     }
   }
   box.hidden=L.length<3;

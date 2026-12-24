@@ -32,7 +32,7 @@ for (const c of F.synthetic) {
 for (const c of F.subjects) { const g = run(c); check((g.ok ? "keep" : "drop") === c.expect && g.code === c.code, `[subjects] expected ${c.expect} ${c.code}, got ${g.ok ? "keep" : "drop"} ${g.code} (${g.detail}): ${c.t} ${c.u || ""}`); }
 check(KEEP_CODES.join() === "production,craft,interviews,festivals,criticism", "exactly five subjects");
 { const C = JSON.parse(fs.readFileSync(path.join(ROOT, "config", "filter-v4.json"), "utf8"));
-  check(C.version === 11 && C.filmNews.pillars.join() === PILLARS.join(), "filter-v4.json version 11 names the same five subjects");
+  check(C.version === 12 && C.filmNews.pillars.join() === PILLARS.join(), "filter-v4.json version 12 names the same five subjects");
   for (const w of C.filmNews.positiveUrlPath) check(PILLARS.includes(PATH_PILLAR[w]), `the site section /${w}/ has a subject`);
   for (const [w, code] of Object.entries(C.filmNews.negativeUrlPath)) check(REJECT_CODES.includes(code), `the site section /${w}/ has a reject code`);
   for (const r of [...C.filmNews.reject, ...C.filmNews.leadReject]) check(REJECT_CODES.includes(r.code), `known reject code ${r.code}`);
@@ -40,7 +40,7 @@ check(KEEP_CODES.join() === "production,craft,interviews,festivals,criticism", "
   for (const f of [...G.feeds, ...G.siteSearches, ...G.podcasts, ...G.youtube]) if (f.pillar) check(PILLARS.includes(f.pillar), `${f.id || f.name}: subject ${f.pillar}`); }
 // The gather judges before it translates: a foreign headline from a film outlet waits for its translation, is judged on
 // the English headline afterwards, and box office or gossip in its own language is out at once
-{ const ja = { t: "名作がよみがえる冬", d: "eiga.com", f: "eiga-com", l: "ja", u: "https://eiga.com/news/20261224/1/" }, a = filmGate(ja);
+{ const ja = { t: "名作がよみがえる冬", d: "cine21.com", f: "Site: Cine21", l: "ja", u: "https://cine21.com/news/view/20261224" }, a = filmGate(ja);
   check(a.ok && a.pending === true, "an untranslated story of a foreign film outlet waits for its translation");
   const b = filmGate({ ...ja, te: "Interview: Hirokazu Kore-eda on Directing ‘Sheep in the Box’" }); check(b.ok && !b.pending && b.code === "interviews", "once translated it is judged on the English headline");
   check(!filmGate({ ...ja, te: "Idol Group Announces Arena Tour" }).ok, "once translated an off-topic story is out");

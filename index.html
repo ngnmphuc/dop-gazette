@@ -115,6 +115,8 @@
     <div id="filmsBox" style="max-width:900px"></div>
   </section>
 
+  <section class="view" id="v-film" hidden inert><div id="filmBox"></div></section>
+
   <section class="view" id="v-releases" hidden inert>
     <div class="pagehead"><h2 data-h1>Releases</h2><span id="relSub"></span></div>
     <h2 class="vh">Release dates</h2>
@@ -145,18 +147,22 @@
   <section class="view" id="v-reels" hidden inert>
     <div class="pagehead"><h2 data-h1>Videos</h2><span id="rlSub"></span><div class="vmode" role="group" aria-label="Layout"><button type="button" id="rlGrid" aria-pressed="true">Grid</button> <button type="button" id="rlTheater" aria-pressed="false">Theater</button></div></div>
     <h2 class="vh">Videos list</h2>
+    <div class="mtools"><input id="vq" class="search" type="search" placeholder="Find a video…" aria-label="Find a video" autocomplete="off"><label class="vh" for="vDop">Cinematographer</label><select id="vDop"></select></div>
     <div class="pills" id="rlChips" role="group" aria-label="Filter videos"></div>
     <div class="vstage" id="rlStage" hidden></div>
     <div class="vgrid" id="rlFeed"></div>
     <button type="button" class="more-btn" id="rlMore" hidden>Show more</button>
+    <section class="march" id="rlArch" aria-labelledby="rlArchH" hidden></section>
   </section>
   <section class="view" id="v-pods" hidden inert>
     <div class="pagehead"><h2 data-h1>Podcasts</h2><span id="podSub"></span></div>
+    <div class="mtools"><input id="pq" class="search" type="search" placeholder="Find an episode…" aria-label="Find an episode" autocomplete="off"><label class="vh" for="podShow">Show</label><select id="podShow"></select><label class="vh" for="podDop">Cinematographer</label><select id="podDop"></select></div>
+    <p class="mjump" id="podJump" hidden></p>
     <div id="podResume"></div>
-    <div class="tools"><div class="chips" id="podChips" aria-label="Filter by show"></div><input id="pq" class="search" type="search" placeholder="Find an episode…" aria-label="Find an episode" autocomplete="off"></div>
     <h2 class="vh">Episodes</h2>
     <div id="podList"></div>
     <button id="podMore" class="more-btn" type="button" hidden>Show more</button>
+    <section class="march" id="podArch" aria-labelledby="podArchH" hidden></section>
   </section>
   <div class="rd-prog" id="rdProg" hidden aria-hidden="true"></div>
   <section class="view" id="v-read" hidden inert><div class="artwrap"><div id="readBox"></div><aside class="side" id="readSide"></aside></div></section>

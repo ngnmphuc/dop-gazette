@@ -295,8 +295,8 @@ server.listen(0, async () => {
       await p.fill("#sq", ""); await p.waitForTimeout(300);
       {
         const films = Array.from({ length: 40 }, (_, i) => ["Smoke Film " + (i + 1), 2025 - i]);
-        overrides.set("/data/dop-profiles.json", JSON.stringify({ v: 1, meta: { generatedAt: new Date().toISOString(), totalProfiles: 1, completedCount: 1 }, profiles: { "roger-deakins": { n: "Roger Deakins", f: films, w: [["Academy Awards – Best Cinematography", "Smoke Film 3", 2023]], m: [["BAFTA Awards – Best Cinematography", "Smoke Film 5", 2021], ["ASC Awards – Feature Film", null, 2020]], h: [["Camerimage – Lifetime Achievement Award", null, 2011]], s: { i: 25 }, c: "2026-12-13" } } }));
-        overrides.set("/data/dop-words.json", JSON.stringify({ v: 1, meta: {}, people: { "roger-deakins": { c: "2026-12-24", w: Array.from({ length: 11 }, (_, i) => ({ t: "Smoke Archive Talk " + (i + 1), u: "https://example.org/talk" + i, s: "Smoke Mag", k: "Interview", p: (2020 - i) + "-05-01" })) } } }));
+        overrides.set("/data/dop-profiles.json", JSON.stringify({ v: 1, meta: { generatedAt: new Date().toISOString(), totalProfiles: 1, completedCount: 1 }, profiles: { "roger-deakins": { n: "Roger Deakins", f: films, w: [["Academy Awards – Best Cinematography", "Smoke Film 3", 2023]], m: [["BAFTA Awards – Best Cinematography", "Smoke Film 5", 2021], ["ASC Awards – Feature Film", null, 2020]], h: [["Camerimage – Lifetime Achievement Award", null, 2011]], s: { i: 25 }, c: "2026-12-13", d: { "Smoke Film 1|2025": ["Smoke Director", "Smoke Partner"], "Smoke Film 3|2023": ["Smoke Director"], "Smoke Film 4|2022": ["Smoke Director"], "Smoke Film 6|2020": ["Smoke Partner"], "Smoke Film 9|2017": ["Smoke Once"] } } } }));
+        overrides.set("/data/dop-words.json", JSON.stringify({ v: 1, meta: {}, people: { "roger-deakins": { c: "2026-12-24", w: Array.from({ length: 11 }, (_, i) => ({ t: "Smoke Archive Talk " + (i + 1), u: "https://example.org/talk" + i, s: "Smoke Mag", k: "Interview", p: (2020 - i) + "-05-01" })).concat({ t: "Smoke Archive Episode", u: "https://example.org/episode", s: "Smoke Podcast", k: "Podcast", p: "2019-05-01" }, { t: "Smoke Archive Video", u: "https://www.youtube.com/watch?v=smokeSmoke1", s: "Smoke Channel", k: "Video", p: "2018-05-01" }) } } }));
         let reqs = 0; const cnt = (r) => { if (/dop-profiles\.json/.test(r.url())) reqs++; }; p.on("request", cnt);
         await p.goto(base + "#home"); await p.reload(); await p.waitForTimeout(1800);
         check(reqs === 0, "Home does not load data/dop-profiles.json");
@@ -330,9 +330,37 @@ server.listen(0, async () => {
         check(await p.evaluate(() => document.querySelectorAll(".fnames li").length === 40), "Show all 40 films");
         { const wd = await p.evaluate(() => ({ n: document.querySelectorAll("#d-words .dwords li").length, first: (document.querySelector("#d-words .dwords li") || {}).textContent, more: (document.querySelector("#d-words .dw-m summary") || {}).textContent }));
           await p.click("#d-words .dw-m summary"); await p.waitForTimeout(300);
-          check(wd.n === 11 && /^2020Smoke Archive Talk 1/.test(wd.first) && wd.more === "5 more" && await p.evaluate(() => document.querySelectorAll("#d-words .dwords li").length === 11), `DoP page: what they said in earlier years, on their page (${JSON.stringify(wd)})`);
+          check(wd.n === 13 && /^2020Smoke Archive Talk 1/.test(wd.first) && wd.more === "7 more" && await p.evaluate(() => document.querySelectorAll("#d-words .dwords li").length === 13), `DoP page: what they said in earlier years, on their page (${JSON.stringify(wd)})`);
           for (const r of ["home", "home-news", "videos", "podcasts"]) { await go(r, 900); check(await p.evaluate(() => !/Smoke Archive Talk/.test(document.body.innerText)), `the archive of interviews is not on #${r}`); }
+          // Older episodes and videos: on their tabs, below everything new, never on the front (the owner, 25 December 2026)
+          for (const [r, box, news, t] of [["podcasts", "podArch", "#podList .ep", "Smoke Archive Episode"], ["videos", "rlArch", "#rlFeed [data-rl], #rlFeed article, #rlFeed .vcard", "Smoke Archive Video"]]) {
+            await go(r, 1500);
+            const a = await p.evaluate(([box, news, t]) => { const el = document.getElementById(box), first = document.querySelector(news), N = [...document.querySelectorAll(news)]; return { has: !!el && el.innerText.includes(t), only: document.querySelector("main").innerText.split(t).length === 2, below: !first || N.every((n) => el.compareDocumentPosition(n) & Node.DOCUMENT_POSITION_PRECEDING), n: N.length }; }, [box, news, t]);
+            check(a.has && a.only && a.below && a.n > 0, `#${r}: the archive stands once, below the newest (${JSON.stringify(a)})`);
+          }
+          await go("home", 900); check(await p.evaluate(() => !/Smoke Archive (Episode|Video)/.test(document.body.innerText)), "Home shows nothing from the archive of episodes and videos");
           await go("dop-roger-deakins", 1200); }
+        // DoP page → Frequent directors → film page → DoP page (desktop and phone, dark and light systems)
+        for (const [w, h, scheme] of [[1280, 900, "dark"], [1280, 900, "light"], [390, 844, "dark"], [390, 844, "light"]]) {
+          const fc = await b.newContext({ serviceWorkers: "block", viewport: { width: w, height: h }, colorScheme: scheme });
+          await fc.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
+          const fp = await fc.newPage(); watch(fp); const was = errs.length, tag = `[${w} ${scheme}]`;
+          await fp.goto(base + "#dop-roger-deakins"); await fp.waitForSelector("#d-directors .fdirs li");
+          const fd = await fp.evaluate(() => [...document.querySelectorAll("#d-directors .fdirs li")].map((l) => [l.querySelector("b").textContent, l.querySelector(".fd-h span").textContent, [...l.querySelectorAll("a.fl")].map((a) => a.getAttribute("href")).join(" ")]));
+          check(JSON.stringify(fd) === JSON.stringify([["Smoke Director", "3 films", "#film-smoke-film-1-2025 #film-smoke-film-3-2023 #film-smoke-film-4-2022"], ["Smoke Partner", "2 films", "#film-smoke-film-1-2025 #film-smoke-film-6-2020"]]), `${tag} DoP page: Frequent directors, two films or more, co-directors apart (${JSON.stringify(fd)})`);
+          await fp.click('#d-directors a[href="#film-smoke-film-3-2023"]'); await fp.waitForSelector("#v-film h1");
+          await fp.waitForTimeout(500);
+          const fs1 = await fp.evaluate(() => ({ hash: location.hash, title: document.title, h1: [...document.querySelectorAll("h1")].filter((e) => e.getClientRects().length).map((e) => e.textContent.trim()), text: document.getElementById("filmBox").innerText, over: document.documentElement.scrollWidth - innerWidth, top: scrollY }));
+          check(fs1.hash === "#film-smoke-film-3-2023" && /^Smoke Film 3/.test(fs1.title) && fs1.h1.join() === "Smoke Film 3" && /Smoke Director/.test(fs1.text) && /Academy Awards 2023/.test(fs1.text) && !/undefined|null|NaN/.test(fs1.text) && fs1.over <= 0 && fs1.top < 5, `${tag} film page: address, title, director, prize, no overflow (${fs1.hash}, ${fs1.title}, over ${fs1.over}, top ${fs1.top})`);
+          await fp.click('#filmBox a[href="#dop-roger-deakins"]'); await fp.waitForSelector("#d-directors");
+          check(await fp.evaluate(() => location.hash === "#dop-roger-deakins"), `${tag} film page: the cinematographer leads back to their page`);
+          await fp.goBack(); await fp.waitForSelector("#v-film h1"); await fp.goForward(); await fp.waitForSelector("#d-directors");
+          await fp.goto(base + "#film-no-such-film-1901"); await fp.waitForSelector("#v-film h1");
+          const nf = await fp.evaluate(() => ({ h: document.querySelector("#v-film h1").textContent, home: !!document.querySelector('#filmBox a[href="#home"]'), s: !!document.querySelector('#filmBox a[href^="#search?q=no"]') }));
+          check(/not found/i.test(nf.h) && nf.home && nf.s, `${tag} film page: an unknown film is said to be unknown, with Home and Search (${JSON.stringify(nf)})`);
+          check(errs.length === was, `${tag} film pages: no console errors (${errs.slice(was).join(" | ") || "none"})`);
+          await fc.close();
+        }
         await p.click('.dnav [data-dpgo="d-awards"]'); await p.waitForTimeout(900);
         check(await p.evaluate(() => { const r = document.getElementById("d-awards").getBoundingClientRect(); return r.top > 0 && r.top < 300 && document.activeElement.id === "d-awards"; }), "DoP page: the section links go to their section");
         p.off("request", cnt);
@@ -559,6 +587,11 @@ server.listen(0, async () => {
     await go("festivals", 1200);
     const fo = await p.evaluate(() => { const up = document.getElementById("festUp"), lu = document.getElementById("festGrid"); return { first: !!up && !!lu && (up.compareDocumentPosition(lu) & Node.DOCUMENT_POSITION_FOLLOWING) > 0, prizes: document.getElementById("prizeAll").textContent }; });
     check(fo.first, "Upcoming is above the line-ups");
+    { // A prize not yet given says how many films are up for it, never which (the owner, 25 December 2026)
+      const pz = await p.evaluate(() => [...document.querySelectorAll("#v-festivals .bz")].map((e) => ({ t: e.innerText.replace(/\s+/g, " "), li: !!e.querySelector(".pst, img"), won: !!e.querySelector(".top, .win, .w") || !/\d+ (nominations?|shortlisted|longlisted)/i.test(e.innerText) })));
+      const named = pz.filter((x) => /\d+ (nominations?|shortlisted|longlisted)/i.test(x.t) && !/^.{0,90}\d+ (nominations?|shortlisted|longlisted)$/i.test(x.t.trim()));
+      check(pz.length > 0 && !named.length, `Festivals: nominees are counted, not listed (${pz.length} prizes; ${named.map((x) => x.t).slice(0, 2).join(" | ") || "none listed"})`);
+    }
     check(!/artistic contribution|cam[eé]ra d.or/i.test(fo.prizes), "camera prizes hold no artistic-contribution or Caméra d'Or prize");
     {
       const fj = JSON.parse(fs.readFileSync(path.join(ROOT, "data/festivals.json"), "utf8"));
@@ -856,7 +889,7 @@ server.listen(0, async () => {
         const vj = await vp.evaluate((re) => [...document.querySelectorAll("#v-reels .vcard h3, #v-reels .vcard .vt")].slice(0, 12).map((e) => e.textContent).filter((t) => new RegExp(re, "i").test(t)), JUNK);
         check(!vj.length, `[${width}] Videos: no film-music or celebrity episode at the top${vj.length ? " (" + vj[0] + ")" : ""}`);
         await vgo("podcasts", 1500);
-        const pj = await vp.evaluate((re) => [...document.querySelectorAll("#v-pods .ep h3")].slice(0, 12).map((e) => e.textContent).filter((t) => new RegExp(re, "i").test(t)), JUNK);
+        const pj = await vp.evaluate((re) => [...document.querySelectorAll("#v-pods .ep h3, #v-pods .ep h4")].slice(0, 12).map((e) => e.textContent).filter((t) => new RegExp(re, "i").test(t)), JUNK);
         check(!pj.length, `[${width}] Podcasts: no film-music or celebrity episode at the top${pj.length ? " (" + pj[0] + ")" : ""}`);
         if (width === 390) {
           const narrow = await vp.evaluate(() => [...document.querySelectorAll("#v-pods .ep-main")].slice(0, 8).filter((m) => m.getBoundingClientRect().width < 200).length);
@@ -906,7 +939,15 @@ server.listen(0, async () => {
     } else check(false, "snapshot links to a story share page");
     await nj.close();
     if (snapHref) { const sp2 = await ctx.newPage(); await sp2.goto(base.replace(/index\.html$/, "") + snapHref); const okRead = await sp2.waitForFunction(() => /#read-/.test(location.hash) && document.getElementById("v-read") && !document.getElementById("v-read").hidden, null, { timeout: 8000 }).then(() => true, () => false); check(okRead, "share page opens the story in the site (" + sp2.url().replace(/^.*\//, "") + ")"); await sp2.close(); }
-    for (const dirn of ["dop", "film"]) { const fsn = fs.existsSync(path.join(ROOT, dirn)) ? fs.readdirSync(path.join(ROOT, dirn)) : []; check(fsn.length > 0, `${dirn}/ share pages (${fsn.length})`); if (fsn.length) { const h = fs.readFileSync(path.join(ROOT, dirn, fsn[0]), "utf8"); check(/rel="canonical"/.test(h) && /og:url/.test(h) && new RegExp('url=\\.\\./#' + (dirn === "dop" ? "dop-" : "festival-")).test(h) && (dirn === "dop" ? /"Person"/ : /"Movie"/).test(h), `${dirn}/ share page: canonical, og, JSON-LD, redirect`); } }
+    for (const dirn of ["dop", "film"]) { const fsn = fs.existsSync(path.join(ROOT, dirn)) ? fs.readdirSync(path.join(ROOT, dirn)) : []; check(fsn.length > 0, `${dirn}/ share pages (${fsn.length})`); if (fsn.length) { const h = fs.readFileSync(path.join(ROOT, dirn, fsn[0]), "utf8"); check(/rel="canonical"/.test(h) && /og:url/.test(h) && new RegExp('url=\\.\\./#' + (dirn === "dop" ? "dop-" : "(?:film|festival)-")).test(h) && (dirn === "dop" ? /"Person"/ : /"Movie"/).test(h), `${dirn}/ share page: canonical, og, JSON-LD, redirect`); } }
+    { // Every static film page opens its film; only television leads to its award (25 December 2026)
+      const D = path.join(ROOT, "film"), F = fs.readdirSync(D), to = F.filter((f) => fs.readFileSync(path.join(D, f), "utf8").includes("url=../#film-" + f.replace(/\.html$/, "") + '"')), tv = F.filter((f) => !to.includes(f));
+      check(to.length > tv.length * 4 && tv.every((f) => /url=\.\.\/#festival-/.test(fs.readFileSync(path.join(D, f), "utf8"))), `film/ share pages: ${to.length} to #film-<slug>, ${tv.length} television to their award`);
+      const sp3 = await ctx.newPage(); watch(sp3);
+      await sp3.goto(base.replace(/index\.html$/, "") + "film/" + to[0]); await sp3.waitForSelector("#v-film h1", { timeout: 9000 });
+      const at = await sp3.evaluate(() => [location.hash, document.querySelector("#v-film h1").textContent]);
+      check(at[0] === "#film-" + to[0].replace(/\.html$/, "") && !/not found/i.test(at[1]), `film/ share page opens the film (${at.join(" → ")})`);
+      await sp3.close(); }
     { const sm = fs.readFileSync(path.join(ROOT, "sitemap.xml"), "utf8"); const n = (sm.match(/<loc>/g) || []).length; check(n > 100 && /\/s\/f[0-9a-f]+\.html/.test(sm) && /\/dop\//.test(sm) && /\/film\//.test(sm), `sitemap.xml lists the share pages (${n} URLs)`); }
     for (const f of ["rss.xml", "rss-interviews.xml", "rss-podcasts.xml", "rss-gear.xml"]) { const t = fs.existsSync(path.join(ROOT, f)) ? fs.readFileSync(path.join(ROOT, f), "utf8") : ""; const n = (t.match(/<item>/g) || []).length; check(/^<\?xml/.test(t) && /<rss version="2.0"/.test(t) && n > 0 && !/&(?!amp;|lt;|gt;|quot;|apos;|#)/.test(t), `${f} is RSS 2.0 (${n} items)`); }
     }

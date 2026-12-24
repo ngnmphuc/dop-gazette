@@ -9,6 +9,7 @@ on:
     paths:
       - "scripts/fetch-dop-words.mjs"
       - "scripts/lib/dop-words.mjs"
+      - "scripts/lib/podfeed.mjs"
       - ".github/workflows/update-dop-words.yml"
   schedule:
     - cron: "20 2 * * *" # Daily 02:20 UTC
@@ -46,11 +47,11 @@ jobs:
           if git cat-file -e FETCH_HEAD:data/dop-profiles.json 2>/dev/null; then git archive FETCH_HEAD data/dop-profiles.json | tar -x; fi
           if git cat-file -e FETCH_HEAD:data/dop-words.json 2>/dev/null; then git archive FETCH_HEAD data/dop-words.json | tar -x; else echo "no previous file"; fi
       - name: Unit tests
-        run: node tests/test-dop-words.mjs
+        run: node tests/test-dop-words.mjs && node tests/test-podfeed.mjs
       - name: Search
         env:
-          # a push means the rules changed (or the first run): every name; otherwise the day's share
-          WORDS_LIMIT: ${{ github.event_name == 'push' && 500 || inputs.limit || 60 }}
+          # the day's share of names; a push checks the new rules on a few (every name comes round within a week)
+          WORDS_LIMIT: ${{ github.event_name == 'push' && 20 || inputs.limit || 60 }}
           WORDS_MINUTES: 70
         run: |
           set +e; node scripts/fetch-dop-words.mjs | tee words.log; rc=${PIPESTATUS[0]}; set -e

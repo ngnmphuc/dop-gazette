@@ -292,16 +292,20 @@ for (const d of roster) {
 // ---------- 8. posters: the picture of each film's English Wikipedia article ----------
 // Wikidata names the article of every film of the person; the article's picture is its poster. Kept from the last run;
 // a person of the batch, or one never read, is read now. Stored as {"title|year": path under upload.wikimedia.org/wikipedia/}
-let posterN = 0, posterErr = 0;
+let posterN = 0, posterErr = 0, dirN = 0;
 {
-  const todo = roster.filter((d) => profiles[d.id] && S(d).wikidataId && (inBatch.has(d.id) || S(d).posterV !== 3));
+  const todo = roster.filter((d) => profiles[d.id] && S(d).wikidataId && (inBatch.has(d.id) || S(d).posterV !== 4));
   for (const d of roster) if (profiles[d.id] && prevProfiles[d.id] && prevProfiles[d.id].i) profiles[d.id].i = prevProfiles[d.id].i;
+  // Directors of the same films, from the same answer ({"title|year": [names]}): the page counts who they worked with most
+  for (const d of roster) if (profiles[d.id] && prevProfiles[d.id] && prevProfiles[d.id].d) profiles[d.id].d = prevProfiles[d.id].d;
+  const dirs = {};
   const byArticle = new Map(), done = new Set(), noHost = new Set();
   for (let i = 0; i < todo.length; i += 15) {
     const part = todo.slice(i, i + 15), idOf = new Map(part.map((d) => [S(d).wikidataId, d.id]));
     try {
       for (const r of posterRows(await sparql(posterQuery([...idOf.keys()])))) {
         const id = idOf.get(r.dop), f = id && matchFilm(profiles[id].f, r);
+        if (f && r.dirs.length) (dirs[id] = dirs[id] || {})[f[0] + "|" + (f[1] || "")] = r.dirs;
         if (f) (byArticle.get(r.article) || byArticle.set(r.article, []).get(r.article)).push([id, f[0] + "|" + (f[1] || "")]);
       }
       part.forEach((d) => done.add(d.id));
@@ -326,11 +330,13 @@ let posterN = 0, posterErr = 0;
     // merged with what was known: a failed request never removes a poster; a film no longer listed takes its poster along
     const all = Object.fromEntries(Object.entries({ ...(p.i || {}), ...(fresh[d.id] || {}) }).filter(([k]) => keys.has(k)));
     if (Object.keys(all).length) { p.i = all; posterN += Object.keys(all).length; }
-    if (!posterErr) { S(d).postersAt = new Date(NOW).toISOString(); S(d).posterV = 3; }
+    const who = Object.fromEntries(Object.entries({ ...(p.d || {}), ...(dirs[d.id] || {}) }).filter(([k]) => keys.has(k)));
+    if (Object.keys(who).length) { p.d = who; dirN += Object.keys(who).length; }
+    if (!posterErr) { S(d).postersAt = new Date(NOW).toISOString(); S(d).posterV = 4; }
   }
   if (noHost.size) log("  posters left out, address: " + [...noHost].slice(0, 5).join(" "));
   log(`  posters: ${byArticle.size} film articles`);
-  SOURCES.posters = `${posterErr ? "degraded" : "ok"} (${posterN} posters for ${todo.length} cinematographers read now)`;
+  SOURCES.posters = `${posterErr ? "degraded" : "ok"} (${posterN} posters, directors of ${dirN} films for ${todo.length} cinematographers read now)`;
 }
 // Cinematographers taken off the Watchlist drop out of the file (their state stays for a return)
 const completed = roster.filter((d) => S(d).lastCheckedAt).length;

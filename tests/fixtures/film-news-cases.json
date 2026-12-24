@@ -123,10 +123,12 @@
   {
    "t": "濱口竜介監督「急に具合が悪くなる」、ゴールデングローブ賞で5部門の候補に",
    "d": "eiga.com",
-   "expect": "keep",
+   "expect": "drop",
    "src": "data/film 2026-12-09",
    "te": "Director Ryusuke Hamaguchi's ``Suddenly Feeling Unwell'' nominated for 5 Golden Globe Awards",
-   "x": "Ryusuke Hamaguchi's ``Suddenly Feeling Sick'' achieved the feat of being nominated in five categories at the Golden Globe Awards. The nominations were for Best Picture (Drama), Best Non-English Film, "
+   "x": "Ryusuke Hamaguchi's ``Suddenly Feeling Sick'' achieved the feat of being nominated in five categories at the Golden Globe Awards. The nominations were for Best Picture (Drama), Best Non-English Film, ",
+   "code": "reject_local_press",
+   "policy": "owner, 25 Dec 2026: one country's own film press is out of Film News"
   },
   {
    "t": "David Fincher Explains AI Use in ‘Cliff Booth’ and How AI Can Be Used on Film Sets to Reduce The Amount of Takes but Still Have ‘Real Human Beings’",
@@ -891,10 +893,12 @@
   {
    "t": "‘You Can See Everything’: The blue-eyed romance of Nathan Fielder and Elizabeth Holmes",
    "d": "thehindu.com",
-   "expect": "keep",
+   "expect": "drop",
    "src": "data/film 2026-12-05",
    "x": "Nathan Fielder’s attempt to chronicle Elizabeth Holmes becomes an unlikely love story, one that reveals as much about the filmmaker’s gaze as it does about his subject",
-   "known": true
+   "known": true,
+   "code": "reject_local_press",
+   "policy": "owner, 25 Dec 2026: one country's own film press is out of Film News"
   },
   {
    "t": "Striking Locations From ‘Fjord’ & ‘Outer Banks’ Among EUFCN Awards Finalists",
@@ -1342,10 +1346,12 @@
   {
    "t": "大豆田、タイザン5、大鳥雄介の「少年ジャンプ＋」読み切り漫画3作をProduction I.Gなどがアニメ化 オムニバス映画「ジャンプ＋SHORTS」27年公開",
    "d": "eiga.com",
-   "expect": "keep",
+   "expect": "drop",
    "src": "data/film 2026-12-05",
    "te": "Production I.G and others adapt three one-shot manga of “Shonen Jump +” by Mameda, Taizan 5, and Yusuke Otori Omnibus movie “Jump + SHORTS” to be released in 2027",
-   "x": "To commemorate the 10th anniversary of Shueisha's manga app \"Shonen Jump+\", we are releasing a one-shot manga from the app to Production I.G, WIT STUDIO, the producers of director Sunao Katabuchi's la"
+   "x": "To commemorate the 10th anniversary of Shueisha's manga app \"Shonen Jump+\", we are releasing a one-shot manga from the app to Production I.G, WIT STUDIO, the producers of director Sunao Katabuchi's la",
+   "code": "reject_local_press",
+   "policy": "owner, 25 Dec 2026: one country's own film press is out of Film News"
   },
   {
    "t": "Jesse Eisenberg on writing the musical in THE DEBUT 🎶",
@@ -1377,9 +1383,11 @@
   {
    "t": "‘O.M’ movie review: Dhanush, Sai Pallavi score in an otherwise bloated, convenient action thriller",
    "d": "thehindu.com",
-   "expect": "keep",
+   "expect": "drop",
    "src": "data/film 2026-12-07",
-   "x": "The initial portions of ‘O.M’ have purpose, but director Rajkumar Periasamy’s convenient writing and hurried editing choices dampen the proceedings"
+   "x": "The initial portions of ‘O.M’ have purpose, but director Rajkumar Periasamy’s convenient writing and hurried editing choices dampen the proceedings",
+   "code": "reject_local_press",
+   "policy": "owner, 25 Dec 2026: one country's own film press is out of Film News"
   },
   {
    "t": "Jesse Eisenberg on The Debut, Outcasts, and Finding Truth Through Fiction",
@@ -1536,9 +1544,11 @@
   {
    "t": "‘NAZA’ movie review: Genocide in full view, an auto-indictment of evil",
    "d": "thehindu.com",
-   "expect": "keep",
+   "expect": "drop",
    "src": "data/film 2026-12-11",
-   "x": "A digital-age tribunal of wanton self-incrimination, Yuval Abraham and Rachel Szor’s unflinching exposé probes just how thoroughly the banality of evil has been recalibrated for the 21st century"
+   "x": "A digital-age tribunal of wanton self-incrimination, Yuval Abraham and Rachel Szor’s unflinching exposé probes just how thoroughly the banality of evil has been recalibrated for the 21st century",
+   "code": "reject_local_press",
+   "policy": "owner, 25 Dec 2026: one country's own film press is out of Film News"
   },
   {
    "t": "Stephanie Hsu Joins Blumhouse Atomic & Universal New Year’s Horror Pic ‘Resolution’",
@@ -1731,10 +1741,12 @@
   {
    "t": "「ロッキー」誕生秘話を描く「アイ・プレイ・ロッキー 伝説のはじまり」第84回ゴールデン・グローブ賞主要2部門にノミネート！",
    "d": "eiga.com",
-   "expect": "keep",
+   "expect": "drop",
    "src": "data/film 2026-12-09",
    "te": "``I Play Rocky'', which depicts the secret story of the birth of ``Rocky,'' has been nominated for two major categories at the 84th Golden Globe Awards!",
-   "x": "Sylvester Stallone's masterpiece \"Rocky\". ``I Play Rocky'', which depicts the behind-the-scenes story of its birth, is currently sweeping the national awards race. Recently, the film category of the 8"
+   "x": "Sylvester Stallone's masterpiece \"Rocky\". ``I Play Rocky'', which depicts the behind-the-scenes story of its birth, is currently sweeping the national awards race. Recently, the film category of the 8",
+   "code": "reject_local_press",
+   "policy": "owner, 25 Dec 2026: one country's own film press is out of Film News"
   },
   {
    "t": "The Second Feature Problem (and How Vivian Kerr Solved It)",
@@ -1767,9 +1779,11 @@
   {
    "t": "‘Train’ movie review: Quintessential Mysskin in a trippy world of his own",
    "d": "thehindu.com",
-   "expect": "keep",
+   "expect": "drop",
    "src": "data/film 2026-12-05",
-   "x": "Even when its resolution threatens to derail the proceedings, Mysskin’s ‘Train’ remains a singular experience, turning an express locomotive into a microcosm of society, a passage between heaven and h"
+   "x": "Even when its resolution threatens to derail the proceedings, Mysskin’s ‘Train’ remains a singular experience, turning an express locomotive into a microcosm of society, a passage between heaven and h",
+   "code": "reject_local_press",
+   "policy": "owner, 25 Dec 2026: one country's own film press is out of Film News"
   },
   {
    "t": "Critique : Kiro",
@@ -2670,7 +2684,6 @@
   },
   {
    "t": "国内興行収入ランキング：「国宝」が首位",
-   "d": "eiga.com",
    "expect": "drop",
    "code": "reject_box_office",
    "l": "ja"
@@ -2841,22 +2854,16 @@
   },
   {
    "t": "The final five members of Tencarat x Music Rain's new talent discovery project \"OPALIS\" have been unveiled, and independent performances with European projects are also planned.",
-   "d": "eiga.com",
-   "f": "eiga-com",
    "expect": "drop",
    "code": "reject_pop_promo"
   },
   {
    "t": "Animation project for the light novel “One-Eyed, One-Armed, One-Legged Magician” is underway",
-   "d": "eiga.com",
-   "f": "eiga-com",
    "expect": "drop",
    "code": "reject_pop_promo"
   },
   {
    "t": "Tatsuya Kitani sings the theme song for the movie “Medalist”! This preview video is released.",
-   "d": "cinematoday.jp",
-   "f": "cinema-today",
    "expect": "drop",
    "code": "reject_pop_promo"
   },
@@ -2865,21 +2872,33 @@
    "d": "eiga.com",
    "f": "eiga-com",
    "expect": "drop",
-   "code": "reject_pop_promo"
+   "code": "reject_local_press"
   },
   {
    "t": "What does music mean to director John Carney? “The Strongest Song for You” Interview",
    "d": "eiga.com",
    "f": "eiga-com",
-   "expect": "keep",
-   "code": "interviews"
+   "expect": "drop",
+   "code": "reject_local_press"
   },
   {
    "t": "Busan International Film Festival founder Kim Dong-ho makes his directorial debut at the age of 85!",
    "d": "cinematoday.jp",
    "f": "cinema-today",
+   "expect": "drop",
+   "code": "reject_local_press"
+  },
+  {
+   "t": "‘King’ movie review: Shah Rukh Khan dazzles in a bloated action juggernaut",
+   "d": "thehindu.com",
+   "expect": "drop",
+   "code": "reject_local_press"
+  },
+  {
+   "t": "‘King’ Review: Shah Rukh Khan Rules in Siddharth Anand’s Action Epic",
+   "d": "variety.com",
    "expect": "keep",
-   "code": "production"
+   "code": "criticism"
   }
  ]
 }

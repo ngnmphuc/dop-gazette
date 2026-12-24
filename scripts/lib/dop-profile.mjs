@@ -573,12 +573,13 @@ export function unionProfile(prev, next) {
 
 /* Posters of a filmography: the films of a person that have an English Wikipedia article */
 export function posterQuery(qids) {
-  return `SELECT ?dop ?film ?name ?label ?date WHERE {
+  return `SELECT ?dop ?film ?name ?label ?date ?dir WHERE {
   VALUES ?dop { ${qids.map((q) => "wd:" + q).join(" ")} }
   ?film wdt:P344 ?dop .
   ?a schema:about ?film ; schema:isPartOf <https://en.wikipedia.org/> ; schema:name ?name .
   OPTIONAL { ?film rdfs:label ?label . FILTER(LANG(?label) = "en") }
   OPTIONAL { ?film wdt:P577 ?date }
+  OPTIONAL { ?film wdt:P57 ?d . ?d rdfs:label ?dir . FILTER(LANG(?dir) = "en") }
 }`;
 }
 /** → [{dop, article, titles, years}] one row a film */
@@ -586,11 +587,12 @@ export function posterRows(json) {
   const by = new Map();
   for (const b of rows(json)) {
     const dop = qid(b.dop), film = qid(b.film); if (!dop || !film || !b.name) continue;
-    const k = dop + "|" + film, o = by.get(k) || by.set(k, { dop, article: b.name.value, titles: new Set(), years: new Set() }).get(k);
+    const k = dop + "|" + film, o = by.get(k) || by.set(k, { dop, article: b.name.value, titles: new Set(), years: new Set(), dirs: new Set() }).get(k);
     o.titles.add(b.name.value.replace(/\s*\([^)]*\)$/, "")); if (b.label) o.titles.add(b.label.value.replace(/\s*\([^)]*\)$/, ""));
     const y = b.date && +String(b.date.value).slice(0, 4); if (y) o.years.add(y);
+    if (b.dir && b.dir.value.trim()) o.dirs.add(b.dir.value.trim());
   }
-  return [...by.values()].map((o) => ({ ...o, titles: [...o.titles], years: [...o.years] }));
+  return [...by.values()].map((o) => ({ ...o, titles: [...o.titles], years: [...o.years], dirs: [...o.dirs].slice(0, 4) }));
 }
 /** The film of the filmography ([title, year]) that a Wikidata film is; never a guess between two of one title */
 export function matchFilm(films, r) {

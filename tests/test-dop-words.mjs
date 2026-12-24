@@ -32,8 +32,8 @@ assert.deepEqual(groupByFilm([{ t: "On lenses" }, { t: "On ‘Skyfall’" }, { t
 assert.deepEqual(nextFilms(RD, { 1917: "2026-12-20", Skyfall: "2025-01-01" }, 3, "2026-12-25"), ["Empire of Light", "Blade Runner 2049", "Doubt"], "films never searched first");
 assert.deepEqual(nextFilms(RD.slice(1, 2), { 1917: "2026-12-20" }, 3, "2026-12-25"), [], "a film searched lately is left alone");
 assert.ok(isWords({ t: "Skyfall: the cinematography of a Bond film", u: "https://x.org/1", h: "britishcinematographer.co.uk" }, "Roger Deakins", "Skyfall") && !isWords({ t: "Skyfall: the cinematography of a Bond film", u: "https://x.org/1", h: "example.org" }, "Roger Deakins", "Skyfall"), "a trade piece on the film, found by name and film");
-// The archive is only on the cinematographer's page: no other module or script that builds a list reads the file
+// The archive is on the cinematographer's page, the film page and, below the newest, Videos and Podcasts (the owner, 25 December 2026): no other module or script that builds a list reads the file
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const users = ["js", "scripts"].flatMap((d) => fs.readdirSync(path.join(ROOT, d)).filter((f) => /\.m?js$/.test(f) && /dop-words\.json/.test(fs.readFileSync(path.join(ROOT, d, f), "utf8"))).map((f) => d + "/" + f));
-assert.deepEqual(users.sort(), ["js/dop.js", "scripts/fetch-dop-words.mjs"]);
+assert.deepEqual(users.sort(), ["js/dop.js", "js/film.js", "js/media.js", "scripts/fetch-dop-words.mjs"]);
 console.log("In their words: all passed");

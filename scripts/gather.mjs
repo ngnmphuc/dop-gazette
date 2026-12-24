@@ -14,6 +14,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { norm, hash, clip, canonUrl, cleanUrl, hostOf, titleKey, readJSON, writeLines, writePretty, vnDay, isoOrNull, urlDate, pool, rotate, sleep } from "./lib/util.mjs";
+import { cineEpisode, feedHead } from "./lib/podfeed.mjs";
 import { parseFeed, looksLikeFeed, bingTarget, googleTarget, stripSourceSuffix, fmtDuration, httpsImage, metaImage, bodyImage, feedLinks, htmlLang } from "./lib/feed.mjs";
 import { KIND_V, hasStrong, hasFilm, kindOf, isPromo, isCinePodcast, nameMatcher, langOf, hintLocale, localeFor, hasSociety, junkTitle, junkUrl, FILM_DOMAINS, techTags, techStrong, isDeal, craftWords, isCineShow, RULES, FR, ruleAdjust, screen, NAME_CONTEXT, filmGate } from "./lib/classify.mjs";
 import { loadOverrides, overrideOf, applyOverride } from "./lib/overrides.mjs";
@@ -127,7 +128,7 @@ async function domainTurn(host) {
   domNext.set(host, at + DOMAIN_GAP);
   if (at > Date.now()) await sleep(at - Date.now());
 }
-async function get(url, { accept = "*/*", headers = {}, cond = null, timeout = L.timeoutMs, method = "GET", body: payload, retries = 1 } = {}) {
+async function get(url, { accept = "*/*", headers = {}, cond = null, timeout = L.timeoutMs, method = "GET", body: payload, retries = 1, items = 0 } = {}) {
   const host = hostOf(url);
   for (let attempt = 0; ; attempt++) {
     stats.req++;
@@ -152,7 +153,7 @@ async function get(url, { accept = "*/*", headers = {}, cond = null, timeout = L
         throw new FetchError("HTTP " + r.status, statusType(r.status), r.status, ra);
       }
       let body;
-      try { body = await r.text(); } catch (e) { throw new FetchError(e.name === "AbortError" ? "timed out" : "body: " + (e.message || e), e.name === "AbortError" ? "timeout" : "network"); }
+      try { body = items && r.body ? (await feedHead(r.body, items)).text : await r.text(); } catch (e) { throw new FetchError(e.name === "AbortError" ? "timed out" : "body: " + (e.message || e), e.name === "AbortError" ? "timeout" : "network"); }
       stats.ok++;
       return { status: r.status, body, etag: r.headers.get("etag") || "", lastMod: r.headers.get("last-modified") || "" };
     } catch (e0) {
@@ -565,7 +566,7 @@ function podcastTasks() {
       if (!url) return 0;
       // h.au: the feed has been read once in full to give older episodes their audio file (in-site player)
       const fb = !h.fb && !p.core; // read in full once for film news (see rssTasks)
-      const r = await get(url, { accept: "application/rss+xml,text/xml;q=0.9,*/*;q=0.5", cond: h.au && !fb ? { etag: h.etag, lastMod: h.lastMod } : null });
+      const r = await get(url, { accept: "application/rss+xml,text/xml;q=0.9,*/*;q=0.5", cond: h.au && !fb ? { etag: h.etag, lastMod: h.lastMod } : null, items: p.newest || 0 });
       h.etag = r.etag || "";
       h.lastMod = r.lastMod || "";
       let n = 0;
@@ -581,7 +582,9 @@ function podcastTasks() {
           if (link && /^https?:\/\//i.test(it.enclosure || "")) audioById.set(idOf(link), it.enclosure);
         }
         h.au = 1;
-        const eps = first ? feed.items.slice(0, p.firstTake || 5) : feed.items.slice(0, 40);
+        // A general film podcast (cineOnly): only the episodes with a cinematographer
+        const mine = p.cineOnly ? feed.items.filter((it) => cineEpisode(it)) : feed.items;
+        const eps = first ? mine.slice(0, p.firstTake || 5) : mine.slice(0, 40);
         for (const it of eps) {
           const pt = it.pub ? Date.parse(it.pub) : 0;
           if (pt > newest) newest = pt;
@@ -593,7 +596,7 @@ function podcastTasks() {
         }
         if (newest) h.newest = new Date(newest).toISOString().replace(/\.\d{3}Z$/, "Z");
         h.first = true;
-        if (feed.title) h.name = feed.title;
+        h.name = feed.title || p.name;
         if (fb) h.fb = 1;
       }
       markOk(h, n);

@@ -10,6 +10,7 @@
 // single-page site at once (meta refresh, plus location.replace when scripts run). Nothing is invented: every field
 // comes from the gathered data (title, source, date, excerpt, picture) or the festival data (director, DoP, poster).
 import { cineVerdict, gateContext, isDeath } from "../js/cinegate.js";
+import { filmSlug, createFilmIndex, slugify as slug } from "../js/filmindex.js";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -32,8 +33,6 @@ const synd = (x) => { const d = String(x.d || "").toLowerCase().replace(/^www\./
 const PROMPT = /^(?=[^"“‘]*$)(?=(?:\S+\s+){0,9}\S+\?$)(?=.*\byou(?:r|'re)?\b).*/i;
 const lowQ = (x) => { const t = x.te || x.t || ""; return (PROMPT.test(t) && !(x.n || []).some((n) => t.includes(n))) || (!!x.te && (x.v === "bing" || x.v === "gnews") && /^Search \(/.test(x.f || "")); };
 const iso = (s) => { const t = Date.parse(s || ""); return Number.isFinite(t) ? new Date(t).toISOString() : ""; };
-// Same slug as the page's slug() in js/state.js: accents dropped, lower case, runs of other characters to "-"
-const slug = (s) => String(s || "").replace(/[đĐ]/g, "d").replace(/[łŁ]/g, "l").normalize("NFD").replace(/[\u0300-\u036f]/g, "").normalize("NFC").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 const safeId = (id) => /^[a-z0-9_-]{4,40}$/i.test(id || "");
 const cut = (s, n) => { s = clean(s).replace(/\s+/g, " ").trim(); return s.length > n ? s.slice(0, n - 1).replace(/\s+\S*$/, "") + "…" : s; };
 
@@ -137,19 +136,24 @@ for (const e of (fest.festivals || []).slice().sort((a, b) => edTime(b) - edTime
     films.set(key, { f, e });
   }
 }
-const filmSeen = new Set();
+const filmSeen = new Set(), filmIx = createFilmIndex();
+let filmPages = 0;
+// A television series up for an award has no film page: its address leads to that award, as before
+for (const e of fest.festivals || []) if (e.media !== "TV") for (const f of e.films || []) if (f.wp) filmIx.add(f, "fest");
 writeAll("film", [...films.values()].flatMap(({ f, e }) => {
-  const s = slug(f.wp);
+  const s = filmSlug(f);
   if (!s || filmSeen.has(s)) return [];
   filmSeen.add(s);
   const info = (fest.filmInfo || {})[f.wp] || {};
   const dir_ = info.dir || f.dir || [], dop = info.dop || f.dop || [];
   const image = httpUrl(info.img || f.img);
+  const isFilm = !!filmIx.bySlug(s);
+  if (isFilm) filmPages++;
   const url = SITE + "film/" + s + ".html";
   const bits = [dir_.length && "Directed by " + dir_.join(", "), dop.length && "cinematography by " + dop.join(", "), "in " + (e.edition || e.name)].filter(Boolean);
   urls.push({ loc: url, freq: "weekly", pri: "0.4" });
   return [[s, page({
-    url, hash: "festival-" + e.id, title: f.t || f.wp, type: "video.movie", image,
+    url, hash: isFilm ? "film-" + s : "festival-" + e.id, title: f.t || f.wp, type: "video.movie", image,
     desc: cut(bits.join(", ") + ".", 280),
     ld: { "@context": "https://schema.org", "@type": "Movie", name: f.t || f.wp, url, image: image || undefined,
       director: dir_.map((n) => ({ "@type": "Person", name: n })),
@@ -199,4 +203,4 @@ const ld = { "@context": "https://schema.org", "@graph": [
 ] };
 ix = ix.replace("</head>", `<script type="application/ld+json">${json(ld)}</script>\n</head>`);
 fs.writeFileSync(ixPath, ix);
-console.log(`static: ${stories.length} story pages, ${dopSeen.size} DoP pages, ${filmSeen.size} film pages, sitemap ${urls.length} URLs, snapshot ${snap.length}`);
+console.log(`static: ${stories.length} story pages, ${dopSeen.size} DoP pages, ${filmSeen.size} film pages (${filmPages} to #film-, ${filmSeen.size - filmPages} television to their award), sitemap ${urls.length} URLs, snapshot ${snap.length}`);

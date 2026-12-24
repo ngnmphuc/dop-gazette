@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // In their own words, of any year (24 Dec 2026): data/dop-words.json, shown only on a cinematographer's page
-// (js/dop.js). These are not news: they never enter the feed, Home, Videos or Podcasts.
+// (js/dop.js), and at the foot of Videos and Podcasts ("From the archive"). These are not news: they never enter the
+// feed, Home, or the newest rows of any page.
 // Sources, all public and free: Apple Podcasts' search, Google News search (without a date limit, and once for the
 // years before 2022), the search of trade magazines that offer the WordPress interface and allow it in robots.txt, and
 // the references of the English Wikipedia article. An item found once stays; a source that is down removes nothing.
@@ -10,6 +11,7 @@
 import fs from "node:fs";
 import { hostOf, sleep, slug } from "./lib/util.mjs";
 import { parseFeed } from "./lib/feed.mjs";
+import { episode, guestDop, readItems } from "./lib/podfeed.mjs";
 import { cleanTitle, isWords, kindOf, mergeWords, nextFilms, wikiRefs } from "./lib/dop-words.mjs";
 
 const OUT = process.env.WORDS_OUT || "data/dop-words.json", LIMIT = +(process.env.WORDS_LIMIT || 60), NOW = new Date().toISOString().slice(0, 10);
@@ -93,12 +95,37 @@ async function publisher(link) {
   return u;
 }
 
+// Two shows of general film talk with cinematographers among their guests, read whole (every episode since the start) as a
+// stream (lib/podfeed.mjs). Only an episode that presents a cinematographer of the Watchlist, by full name, as a guest.
+const SHOWS = [["The Next Best Picture Podcast", "https://rss.art19.com/the-next-best-picture-podcast"], ["The Big Picture", "https://feeds.megaphone.fm/the-big-picture"]];
+async function show(title, url, people) {
+  const t0 = Date.now(), r = await fetch(process.env.WORDS_SHOW_BASE ? process.env.WORDS_SHOW_BASE + encodeURIComponent(title) : url, { headers: { "User-Agent": UA }, signal: AbortSignal.timeout(120000) });
+  if (!r.ok || !r.body) throw new Error("HTTP " + r.status);
+  const out = {}, seen = new Set(); let hits = 0;
+  const st = await readItems(r.body, (b) => {
+    const e = episode(b), id = e.guid || e.u || e.au;
+    if (!e.t || seen.has(id)) return;
+    seen.add(id);
+    let hit = 0;
+    for (const p of people) if (guestDop(e, p.name)) { (out[p.k] ||= []).push({ t: cleanTitle(e.t), u: e.u || e.au, au: e.au, s: title, k: "Podcast", p: e.p }); hit = 1; }
+    hits += hit;
+  });
+  if (!st.items) throw new Error("no episodes");
+  log(`  ${title}: ${st.items} episodes, ${(st.bytes / 1e6).toFixed(1)} MB in ${((Date.now() - t0) / 1000).toFixed(1)} s, at most ${(st.peak / 1e6).toFixed(2)} MB held${st.cut ? ", cut at " + st.cut : ""}; ${hits} with a Watchlist cinematographer, ${Object.keys(out).length} names`);
+  return out;
+}
+
 const names = (read("data/watchlist.json", { names: [] }).names || []).filter((x) => x && x.name && x.name.trim().includes(" "));
 const prev = read(OUT, { people: {} }), people = prev.people || {};
 const aw = (x) => (x.aw || []).some((a) => a.to >= NOW) ? 0 : 1;
 const todo = names.map((x) => ({ x, k: slug(x.name) })).sort((a, b) => String(people[a.k]?.c || "").localeCompare(String(people[b.k]?.c || "")) || aw(a.x) - aw(b.x)).slice(0, LIMIT);
 const PROFILES = read("data/dop-profiles.json", {}).profiles || {};
 let done = 0, added = 0, asked = 0;
+const SHOWN = {};
+for (const [t, u] of SHOWS) {
+  const o = await ask(t, async () => [await show(t, u, names.map((x) => ({ name: x.name, k: slug(x.name) })))]);
+  for (const [k, L] of Object.entries(o[0] || {})) { SRC[t].found += L.length; (SHOWN[k] ||= []).push(...L); }
+}
 for (const { x, k } of todo) {
   if (Date.now() > STOP) { log("time budget reached"); break; }
   const n = x.name, wait = sleep(GAP);
@@ -124,6 +151,8 @@ for (const { x, k } of todo) {
   added += Math.max(0, w.length - old.length); done++;
   await sleep(GAP);
 }
+// The two shows are read for every name, not only those of this run
+for (const [k, L] of Object.entries(SHOWN)) { const p = (people[k] ||= { c: "", w: [] }), n0 = p.w.length; p.w = mergeWords(p.w, L); added += Math.max(0, p.w.length - n0); }
 // Publishers' own addresses, a share of them in each run
 let real = 0;
 const G = Object.values(people).flatMap((p) => p.w.filter((x) => x.g));
