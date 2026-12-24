@@ -29,6 +29,7 @@ import zlib from "node:zlib";
 import readline from "node:readline";
 import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
+import { wikiPoster } from "./lib/util.mjs";
 import { resolveQuery, resolveRows, SPARQL } from "./lib/wikidata.mjs";
 import { createFilmIdentityIndex, canonicalizeFilmRow, resolveFilmIdentity } from "./lib/film-identity.mjs";
 // Version of the awards reading (12 Dec 2026: 2 = three Wikipedia formats, list sub-pages, native wikis, reverse
@@ -293,9 +294,9 @@ for (const d of roster) {
 // a person of the batch, or one never read, is read now. Stored as {"title|year": path under upload.wikimedia.org/wikipedia/}
 let posterN = 0, posterErr = 0;
 {
-  const todo = roster.filter((d) => profiles[d.id] && S(d).wikidataId && (inBatch.has(d.id) || S(d).posterV !== 2));
+  const todo = roster.filter((d) => profiles[d.id] && S(d).wikidataId && (inBatch.has(d.id) || S(d).posterV !== 3));
   for (const d of roster) if (profiles[d.id] && prevProfiles[d.id] && prevProfiles[d.id].i) profiles[d.id].i = prevProfiles[d.id].i;
-  const byArticle = new Map(), done = new Set();
+  const byArticle = new Map(), done = new Set(), noHost = new Set();
   for (let i = 0; i < todo.length; i += 15) {
     const part = todo.slice(i, i + 15), idOf = new Map(part.map((d) => [S(d).wikidataId, d.id]));
     try {
@@ -309,12 +310,12 @@ let posterN = 0, posterErr = 0;
   const titles = [...byArticle.keys()], fresh = {};
   for (let i = 0; i < titles.length; i += 50) {
     try {
-      const r = await wiki({ action: "query", prop: "pageimages", piprop: "thumbnail", pithumbsize: "250", pilicense: "any", pilimit: "50", redirects: "1", titles: titles.slice(i, i + 50).join("|") });
+      const r = await wiki({ action: "query", prop: "pageimages", piprop: "thumbnail|original", pithumbsize: "250", pilicense: "any", pilimit: "50", redirects: "1", titles: titles.slice(i, i + 50).join("|") });
       const q = r.query || {}, back = new Map();
       for (const m of [...(q.normalized || []), ...(q.redirects || [])]) back.set(m.to, [...(back.get(m.to) || []), m.from]);
       const from = (t, n = 0) => [t, ...(n < 3 ? (back.get(t) || []).flatMap((x) => from(x, n + 1)) : [])];
       for (const pg of q.pages || []) {
-        const src = posterPath(pg.thumbnail && pg.thumbnail.source); if (!src) continue;
+        const src = posterPath(wikiPoster(pg)); if (!src) { if (pg.thumbnail) noHost.add(String(pg.thumbnail.source).split("/").slice(0, 5).join("/")); continue; }
         for (const t of from(pg.title)) for (const [id, key] of byArticle.get(t) || []) { (fresh[id] = fresh[id] || {})[key] = src; }
       }
     } catch (e) { posterErr++; log("  posters (Wikipedia): " + e.message); if (posterErr > 5) break; }
@@ -325,8 +326,10 @@ let posterN = 0, posterErr = 0;
     // merged with what was known: a failed request never removes a poster; a film no longer listed takes its poster along
     const all = Object.fromEntries(Object.entries({ ...(p.i || {}), ...(fresh[d.id] || {}) }).filter(([k]) => keys.has(k)));
     if (Object.keys(all).length) { p.i = all; posterN += Object.keys(all).length; }
-    if (!posterErr) { S(d).postersAt = new Date(NOW).toISOString(); S(d).posterV = 2; }
+    if (!posterErr) { S(d).postersAt = new Date(NOW).toISOString(); S(d).posterV = 3; }
   }
+  if (noHost.size) log("  posters left out, address: " + [...noHost].slice(0, 5).join(" "));
+  log(`  posters: ${byArticle.size} film articles`);
   SOURCES.posters = `${posterErr ? "degraded" : "ok"} (${posterN} posters for ${todo.length} cinematographers read now)`;
 }
 // Cinematographers taken off the Watchlist drop out of the file (their state stays for a return)

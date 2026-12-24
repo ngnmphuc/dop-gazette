@@ -2,6 +2,8 @@
 // TMDB + OMDb + Wikidata metadata/poster enrichment, quality-gated qualification (calibrated rating floor for Box Office & Arthouse),
 // clean-release (no CAM/TS) verification across the 7 configured torrent sites, and EN/VI subtitle verification by IMDb ID.
 
+import { wikiPoster } from "./util.mjs";
+
 export const RETAIN_DAYS = 365;
 export const PRE_RELEASE_DAYS = 30;
 export const THEATER_LOOKBACK_DAYS = 60;
@@ -515,7 +517,7 @@ export async function fillWikidataPosters(films, fetchJSON) {
           new URLSearchParams({
             action: "query",
             prop: "pageimages",
-            piprop: "thumbnail",
+            piprop: "thumbnail|original",
             pithumbsize: "342",
             redirects: "1",
             format: "json",
@@ -528,7 +530,7 @@ export async function fillWikidataPosters(films, fetchJSON) {
       for (const r of q.redirects || []) normMap.set(r.to, normMap.get(r.from) || r.from);
 
       for (const pg of Object.values(q.pages || {})) {
-        const src = pg && pg.thumbnail && pg.thumbnail.source;
+        const src = wikiPoster(pg);
         if (!src) continue;
         const origTitle = normMap.get(pg.title) || pg.title;
         const imdb = wpTitleToImdb.get(origTitle) || wpTitleToImdb.get(pg.title);

@@ -211,3 +211,13 @@ export function rotate(arr, cursor, n) {
   for (let k = 0; k < Math.min(n, arr.length); k++) pick.push(arr[(c + k) % arr.length]);
   return { pick, next: (c + pick.length) % arr.length };
 }
+
+/** The poster of a Wikipedia article (prop=pageimages, piprop=thumbnail|original). A resized picture may come from
+ * another address than upload.wikimedia.org (24 Dec 2026: only the pictures small enough not to be resized passed, and
+ * two films in five had no poster); then the original is used when it is a small non-free file, as film posters are. */
+export function wikiPoster(page) {
+  const host = /^https:\/\/upload\.wikimedia\.org\/wikipedia\//, t = String(page?.thumbnail?.source || ""), o = page?.original || {};
+  if (host.test(t)) return t;
+  const src = String(o.source || "");
+  return host.test(src) && !/\/wikipedia\/commons\//.test(src) && (+o.width || 0) * (+o.height || 0) <= 1.5e6 && !/\.svg(?:$|\?)/i.test(src) ? src : "";
+}

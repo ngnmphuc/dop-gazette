@@ -10,7 +10,7 @@ import { refreshDays } from "./lib/film-refresh.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { readJSON, writePretty, norm, pool } from "./lib/util.mjs";
+import { readJSON, writePretty, norm, pool, wikiPoster } from "./lib/util.mjs";
 import { validateFestivals } from "./lib/validate-festivals.mjs";
 import { buildAnnouncedEditions, mergeAnnouncement, dropPlaceholderNominees, mergeFestivalAwardCategories, mergeNominationData, selectFestivalCategories } from "./lib/festival-nominations.mjs";
 import { enrichAnnouncedNominees, enrichFilmRecords, prioritizeFilmRecords } from "./lib/festival-metadata.mjs";
@@ -478,13 +478,13 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     const batch = stale.slice(i, i + 40);
     try {
       // Posters are non-free images on English Wikipedia: pilicense=any returns them (a small thumbnail)
-      const j = await wp({ action: "query", prop: "revisions|pageimages|pageprops", rvprop: "content", rvslots: "main", piprop: "thumbnail", pithumbsize: "320", pilicense: "any", pilimit: "50", ppprop: "wikibase_item", redirects: "1", titles: batch.join("|") });
+      const j = await wp({ action: "query", prop: "revisions|pageimages|pageprops", rvprop: "content", rvslots: "main", piprop: "thumbnail|original", pithumbsize: "320", pilicense: "any", pilimit: "50", ppprop: "wikibase_item", redirects: "1", titles: batch.join("|") });
       const get = pageMap(j);
       for (const t of batch) {
         const p = get(t);
         if (p && !p.missing && !p.revisions) continue; // content cut off by the API size limit: retry next time
         const content = p?.revisions?.[0]?.slots?.main?.content || "";
-        const img = p?.thumbnail?.source || "";
+        const img = wikiPoster(p);
         cache.films[t] = {
           dop: infoboxField(content, "cinematography"), dir: infoboxField(content, "director"), g: leadGenres(content),
           img: /^https:\/\/upload\.wikimedia\.org\//.test(img) ? img : "", qid: p?.pageprops?.wikibase_item || "",
