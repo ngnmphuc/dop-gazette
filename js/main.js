@@ -2,7 +2,8 @@
 // ES module, loaded by index.html without a build step.
 import { $, ADMIN_KEY, D, G, PAGE, POLL_MS, applyAdmin, dayKey, dayPromises, ensureFest, esc, lastPoll, loadAll, loaded, norm, offerUpdate, plural, poll, forceRefresh, reduce, safeUrl, slug, toast, ts, ui, wlFind, readList, dmy } from "./state.js";
 import { refresh, renderChrome, renderNav, renderTicker, renderView, route, viewOf } from "./router.js";
-import { loadDay, olderDayKeys, renderList, renderHome, olderKeysFor, loadOlderFor } from "./feed.js";
+import { loadDay, olderDayKeys, renderList, olderKeysFor, loadOlderFor } from "./feed.js";
+import { renderHome } from "./home.js";
 import { issueUrl, renderWatchPanel, profClick, profKey, profClosed, closeProfile } from "./watchlist.js";
 import { renderArchive } from "./archive.js";
 import { RELEVANCE, RELEVANCE_LABEL, RESEARCH, RESEARCH_LABEL, SPAGE, histAdd, histClear, loadOlderSearch, loadSearchIndex, renderSearch, retrySearch, sugFor } from "./search.js";
@@ -155,8 +156,6 @@ document.addEventListener("keydown",function(e){
 document.addEventListener("click",function(e){var b=e.target.closest&&e.target.closest("button[data-dtab]");if(!b)return;ui.dtab=b.getAttribute("data-dtab");ui.lim=PAGE;renderView()});
 // (i) beside "Trending now": a tap opens or closes the explanation (hover and focus show it too)
 // Home: latest wire filter (All / Cinematography / Film news)
-$("wireFilt").addEventListener("click",function(e){var b=e.target.closest("button[data-wf],button[data-ws],button[data-unread]");if(!b)return;if(b.hasAttribute("data-unread"))ui.unread=!ui.unread;else if(b.hasAttribute("data-wf"))ui.wf=b.getAttribute("data-wf");else ui.ws=b.getAttribute("data-ws");ui.lim=PAGE;renderHome()});
-$("wireTabs").addEventListener("click",function(e){var b=e.target.closest("button[data-wire]");if(!b)return;ui.wire=b.getAttribute("data-wire");ui.lim=PAGE;renderHome()});
 // Home: more stories, then older days from the archive
 $("homeMore").addEventListener("click",function(){
   // the entries on screen (one wire, video series folded: ui.homeN from renderHome); more of them first, then older days

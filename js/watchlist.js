@@ -1,7 +1,7 @@
 // watchlist.js: Watchlist table and DoP profiles (archive-wide counts from data/feed/dop-stats.json).
 // ES module, loaded by index.html without a build step.
 import { $, LS, loadErrHTML, D, G, REPO, dm, dmy, esc, feedAll, festFilms, ft, getJSON, norm, slug, ts, ui, when, ensureFest } from "./state.js";
-import { renderHome, renderList } from "./feed.js";
+import { renderList } from "./feed.js";
 import { dedupeStories } from "./dedupe.js";
 import { BKS, loadBooks, dopBookCount } from "./books.js";
 

@@ -57,21 +57,20 @@
 <main class="wrap">
   <section class="view" id="v-home" aria-labelledby="homeH1">
     <h1 class="vh" id="homeH1" data-h1>The DoP Gazette: cinematography and film news</h1>
-    <nav class="pills" id="homePills" aria-label="Home sections"></nav>
-    <div class="trend-head" id="trendHead" hidden><h2 class="box-h hsec" id="trendH">Trending now</h2></div>
+    <nav class="sect" id="homePills" aria-label="Home sections"></nav>
+    <div class="trend-head" id="trendHead" hidden><h2 class="vh" id="trendH">Top stories</h2></div>
     <div class="top home-top"><div><div id="hero"></div><div class="subs" id="subs"></div></div></div>
-    <!-- Desktop (≥1024 px): main column (Craft & technique, Latest news) and a sticky rail (This week, DoP spotlight,
-         Watch & listen). Narrower: one column in the order of the blocks (CSS order) -->
+    <section class="hstrip" id="hStrip" hidden aria-labelledby="hStripH"><h2 class="box-h hsec" id="hStripH"></h2><ul class="posters" id="hStripList"></ul></section>
+    <!-- Desktop (≥1024 px): main column (a block per topic, then the latest stories) and a sticky rail (spotlight,
+         watch & listen, dates). Narrower: one column in the order of the blocks (CSS order) -->
     <div class="home-grid">
     <div class="home-main">
-      <section class="hblk" id="hCraft" hidden aria-labelledby="hCraftH"><h2 class="box-h hsec" id="hCraftH"><span>Craft &amp; technique</span><a href="#home-cinematography">Cinematography ›</a></h2><div class="cards" id="hCraftList"></div></section>
-      <div class="wire-h"><h2 class="box-h hsec" id="latestH" hidden><span>Latest news</span></h2><div class="seg" id="wireTabs" role="group" aria-label="Latest news: show" hidden></div></div>
-      <div class="wf-row" id="wireFilt" hidden></div>
+      <div id="hTopics"></div>
+      <div class="wire-h"><h2 class="box-h hsec" id="latestH" hidden><span>Latest</span></h2></div>
       <div id="homeList"></div>
       <button type="button" class="more-btn" id="homeMore" hidden>Show more</button>
     </div>
-    <aside class="home-rail" aria-label="This week, spotlight, watch and listen">
-      <section class="hblk" id="hWeek" hidden aria-labelledby="hWeekH"><h2 class="box-h hsec" id="hWeekH"><span>This week in cinematography</span></h2><ol class="week" id="hWeekList"></ol></section>
+    <aside class="home-rail" aria-label="Spotlight, watch and listen, dates">
       <section class="hblk" id="hSpot" hidden aria-labelledby="hSpotH"><h2 class="box-h hsec" id="hSpotH"><span>DoP spotlight</span><a href="#watchlist">Watchlist ›</a></h2><div class="spot" id="hSpotBody"></div></section>
       <section class="hblk" id="hWatch" hidden aria-labelledby="hWatchH"><h2 class="box-h hsec" id="hWatchH"><span>Watch &amp; listen</span><a href="#videos">Videos ›</a></h2><div class="hwatch" id="hWatchBody"></div></section>
     </aside>
@@ -79,7 +78,7 @@
   </section>
 
   <section class="view" id="v-list" hidden inert>
-    <nav class="pills" id="latestPills" aria-label="Home sections" hidden></nav>
+    <nav class="sect" id="latestPills" aria-label="Home sections" hidden></nav>
     <div class="pagehead"><h2 data-h1 id="listTitle"></h2><span id="listSub"></span></div>
     <div id="listInfo" hidden></div>
     <h2 class="vh">Stories</h2>

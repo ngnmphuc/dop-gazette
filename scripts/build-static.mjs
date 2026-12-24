@@ -9,6 +9,7 @@
 // Each stub page has its own canonical URL and Open Graph tags, then sends the browser to the matching #hash of the
 // single-page site at once (meta refresh, plus location.replace when scripts run). Nothing is invented: every field
 // comes from the gathered data (title, source, date, excerpt, picture) or the festival data (director, DoP, poster).
+import { cineVerdict, gateContext, isDeath } from "../js/cinegate.js";
 import fs from "node:fs";
 import path from "node:path";
 
@@ -176,7 +177,8 @@ const OFF = new Set(Object.keys(read("data/feed/offfront.json", { ids: {} }).ids
 const offTopic = (x) => OFF.has(x.id) || OFF_TOPIC.test(x.te || x.t || "") && !(x.n || []).length && !(x.tg || []).length && !CINE_WORD.test((x.te || x.t || "") + " " + String(x.xe || x.x || "").slice(0, 160));
 const snapAll = read("data/feed/latest.json", []);
 const snapSeen = new Set();
-const snap = snapAll.filter((x) => x && safeId(x.id) && x.t && !x.hid && !x.old && !synd(x) && !lowQ(x) && x.m !== "a" && x.k !== "Podcast" && !x.sh && eff(x) && now - eff(x) < 7 * 864e5 && !offTopic(x) && !snapSeen.has(x.id) && snapSeen.add(x.id))
+const GATE_CTX = gateContext(read("data/festivals.json", null), read("data/watchlist.json", null));
+const snap = snapAll.filter((x) => x && safeId(x.id) && x.t && !x.hid && !x.old && !synd(x) && !lowQ(x) && x.m !== "a" && x.k !== "Podcast" && !x.sh && eff(x) && now - eff(x) < 7 * 864e5 && !offTopic(x) && cineVerdict(x, GATE_CTX).keep && !isDeath(x) && !snapSeen.has(x.id) && snapSeen.add(x.id))
   .sort((a, b) => eff(b) - eff(a)).slice(0, SNAP);
 const href = (x) => (seen.has(x.id) ? "s/" + x.id + ".html" : "#read-" + x.id);
 const DAYS_EN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];

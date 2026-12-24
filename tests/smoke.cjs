@@ -84,8 +84,8 @@ server.listen(0, async () => {
     {
       const lat = JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/latest.json"), "utf8"));
       const t0 = Date.now();
-      const fx = [1, 2, 3, 4].map((n) => ({ id: "fsertest00" + n, t: "Smoke check video " + n + " | Smoke Series " + n, u: "https://www.youtube.com/watch?v=smokeSer00" + n, s: "Smoke Channel", d: "youtube.com", p: new Date(t0 - n * 6e5).toISOString(), at: new Date(t0 - n * 6e5).toISOString(), k: "Video", m: "v", l: "en", v: "yt", f: "yt-smoke", sc: 0, cv: 4 }));
-      const fy = [1, 2, 3, 4].map((n) => ({ ...fx[0], id: "fseramat0" + n, t: "🔴 Live: Smoke AMA", u: "https://www.youtube.com/watch?v=smokeAMA00" + n, s: "Smoke Live", f: "yt-smoke-live", p: new Date(t0 - (30 + n) * 6e5).toISOString(), at: new Date(t0 - (30 + n) * 6e5).toISOString() }));
+      const fx = [1, 2, 3, 4].map((n) => ({ id: "fsertest00" + n, t: "Smoke check cinematography " + n + " | Smoke Series " + n, u: "https://www.youtube.com/watch?v=smokeSer00" + n, s: "Smoke Channel", d: "youtube.com", p: new Date(t0 - n * 6e5).toISOString(), at: new Date(t0 - n * 6e5).toISOString(), k: "Video", m: "v", l: "en", v: "yt", f: "yt-smoke", sc: 0, cv: 4 }));
+      const fy = [1, 2, 3, 4].map((n) => ({ ...fx[0], id: "fseramat0" + n, t: "🔴 Live: Smoke AMA cinematographer", u: "https://www.youtube.com/watch?v=smokeAMA00" + n, s: "Smoke Live", f: "yt-smoke-live", p: new Date(t0 - (30 + n) * 6e5).toISOString(), at: new Date(t0 - (30 + n) * 6e5).toISOString() }));
       overrides.set("/data/feed/latest.json", JSON.stringify(fx.concat(fy, lat)));
       await go("home", 300); await p.reload(); await p.waitForTimeout(1800);
       const ama = await p.evaluate(() => [...document.querySelectorAll("#homeList article :is(h3,h4) a")].filter((a) => /Smoke AMA/.test(a.textContent)).length);
@@ -102,7 +102,7 @@ server.listen(0, async () => {
       check(await p.evaluate(() => !document.querySelector('#rlChips button[data-vser=""]') && document.querySelectorAll("#rlFeed .vcard").length > 4), "Videos: the Series chip goes back to all videos");
       await p.goto(base + "#videos-fsertest003"); await p.waitForTimeout(1500);
       const dl = await p.evaluate(() => ({ sub: document.getElementById("rlSub").textContent, h: (document.querySelector("#rlStage:not([hidden]) h2") || {}).textContent || "" }));
-      check(dl.sub === "4 videos" && /Smoke check video 3/.test(dl.h), `a link to a folded episode opens it in its series (${dl.sub}, "${dl.h}")`);
+      check(dl.sub === "4 videos" && /Smoke check cinematography 3/.test(dl.h), `a link to a folded episode opens it in its series (${dl.sub}, "${dl.h}")`);
       await p.keyboard.press("Escape");
       overrides.delete("/data/feed/latest.json"); await go("home", 300); await p.reload(); await p.waitForTimeout(800);
     }
@@ -362,7 +362,7 @@ server.listen(0, async () => {
       await go("home", 1200);
       const sv = await p.evaluate(() => ({ nav: !!document.querySelector('#navUtil a[href="#saved"]'), save: !!document.querySelector("[data-save]"), alert: !!document.getElementById("alertBtn"), view: !!document.getElementById("v-saved"), trend: !!document.getElementById("trendFilters"), th: (document.getElementById("trendH") || {}).textContent || "" }));
       check(!sv.nav && !sv.save && !sv.alert && !sv.view, `Saved and award alerts are gone (${JSON.stringify(sv)})`);
-      check(!sv.trend && sv.th === "Trending now", `Trending now: one merged list, no category buttons (${sv.th})`);
+      check(!sv.trend && sv.th === "Top stories", `Home: top stories, no category buttons (${sv.th})`);
       await go("saved", 800);
       check(await p.evaluate(() => !document.getElementById("v-home").hidden), "#saved opens Home");
     }
@@ -417,19 +417,19 @@ server.listen(0, async () => {
         await p.goto(base + "#home-news"); await p.reload(); await p.waitForTimeout(1500);
         let txt = "", before = 0;
         for (let i = 0; i < 40; i++) {
-          txt = await p.evaluate(() => { const b = document.getElementById("listMore"); return b && !b.hidden ? b.textContent : ""; });
+          txt = await p.evaluate(() => { const b = document.getElementById("homeMore"); return b && !b.hidden ? b.textContent : ""; });
           if (!txt || /^Load stories from/.test(txt)) break;
-          await p.click("#listMore"); await p.waitForTimeout(150);
+          await p.click("#homeMore"); await p.waitForTimeout(150);
         }
-        before = await p.evaluate(() => document.querySelectorAll("#listBody .it").length);
+        before = await p.evaluate(() => document.querySelectorAll("#homeList .it").length);
         const offered = /^Load stories from/.test(txt);
         let after = before;
         for (let i = 0; offered && i < 4 && after <= before; i++) {
-          const t = await p.evaluate(() => { const b = document.getElementById("listMore"); return b && !b.hidden ? b.textContent : ""; });
-          if (/^Show more/.test(t)) { await p.click("#listMore"); await p.waitForTimeout(300); }
-          else if (/^Load stories from/.test(t)) { txt = t; await p.click("#listMore"); await p.waitForTimeout(1500); }
+          const t = await p.evaluate(() => { const b = document.getElementById("homeMore"); return b && !b.hidden ? b.textContent : ""; });
+          if (/^Show more/.test(t)) { await p.click("#homeMore"); await p.waitForTimeout(300); }
+          else if (/^Load stories from/.test(t)) { txt = t; await p.click("#homeMore"); await p.waitForTimeout(1500); }
           else break;
-          after = await p.evaluate(() => document.querySelectorAll("#listBody .it").length);
+          after = await p.evaluate(() => document.querySelectorAll("#homeList .it").length);
         }
         check(offered && after > before, `Film News loads older film press days from the archive (${txt || "no button"}: ${before} → ${after} stories)`);
         overrides.delete("/data/film/latest.json"); await p.reload(); await p.waitForTimeout(600);
@@ -460,15 +460,19 @@ server.listen(0, async () => {
     await go("home", 900);
     const navs = await p.evaluate(() => ({ nav: [...document.querySelectorAll("#navIn a")].map((a) => a.textContent).join("|"), pills: [...document.querySelectorAll("#homePills a")].map((a) => a.firstChild.textContent).join("|") }));
     check(navs.nav === "Home|Trending Films|Festivals & Awards|Releases|Torrent|Books|Watchlist|Videos|Podcasts", `main navigation: ${navs.nav}`);
-    check(navs.pills === "Cinematography|Film News|Interviews|BTS|Masterclass|Analysis|Film Projects|Tech|Crafts", `Home sub tabs: ${navs.pills}`);
-    const hm = await p.evaluate(() => ({ n: document.querySelectorAll("#homeList .it").length, film: !!document.querySelector("#homeList .fzp, #hCraftList .fzp, #hWeekList .fzp"), other: !!document.querySelector("#v-home #festHome, #v-home #wlHome, #v-home #sections, #v-home #rankList") }));
-    check(hm.n > 10 && !hm.film && !hm.other, `Home front lists cinematography stories only (${hm.n} stories, film press ${hm.film})`);
-    { const wk = await p.evaluate(() => { const a = [...document.querySelectorAll("#hWeekList li")].map((l) => +l.dataset.ft || 0); const c = [...document.querySelectorAll("#hCraftList time")].map((t) => Math.floor((Date.parse(t.getAttribute("datetime") || "") + 7 * 36e5) / 864e5) || 0); return { a, c }; });
-      check(wk.a.every((v, i) => !i || v <= wk.a[i - 1]) && wk.c.every((v, i) => !i || v <= wk.c[i - 1]), `Home: This week and Craft & technique are newest first (${wk.a.length} / ${wk.c.length})`); }
+    check(/^Cinematography\|Film News\|Front page\|Interviews\|BTS\|/.test(navs.pills) && /\|Tech$/.test(navs.pills), `Home sub tabs: ${navs.pills}`);
+    const hm = await p.evaluate(() => ({ n: document.querySelectorAll("#homeList .it").length, film: !!document.querySelector("#hero .fzp, #subs .fzp"), other: !!document.querySelector("#v-home #festHome, #v-home #wlHome, #v-home #sections, #v-home #rankList") }));
+    check(hm.n > 10 && !hm.film && !hm.other, `Home front leads with cinematography stories only (${hm.n} stories, film press ${hm.film})`);
+    { const bl = await p.evaluate(() => ({ heads: [...document.querySelectorAll("#hTopics .tblk h2 span")].map((x) => x.textContent), few: [...document.querySelectorAll("#hTopics .tgrid")].filter((g) => g.children.length < 2).length, posters: document.querySelectorAll("#hStripList li").length, dead: [...document.querySelectorAll("#hero h2, #subs h3, #hTopics h3, #tk")].filter((h) => /\b(dies|dead at|obituary|passed away)\b/i.test(h.textContent)).map((h) => h.textContent) }));
+      check(bl.heads.includes("Interviews") && bl.heads.length >= 3 && !bl.few, `Home: a block per topic (${bl.heads.join(", ")})`);
+      check(!bl.dead.length, `Home: no death leads the page or its blocks (${bl.dead.join(" | ") || "none"})`);
+      check(bl.posters >= 4, `Home: films in the running for best cinematography (${bl.posters} posters)`, "warning");
+      const kit = await p.evaluate(() => [...document.querySelectorAll("#v-home :is(h2,h3,h4) a[href^='#read-']")].map((a) => a.textContent).filter((t) => /\b(firmware|smartphone|r\u00f8de|nanlite|selfie|stream deck|in stock|jobs roundup)\b/i.test(t)));
+      check(!kit.length, `Home, Cinematography: no phone, firmware, streaming or shop news (${kit.slice(0, 3).join(" | ") || "none"})`); }
     { const ids = await p.evaluate(() => (document.getElementById("tk").dataset.ids || "").split(" ").filter(Boolean));
       const grab = () => p.evaluate(() => [...document.querySelectorAll("#homeList a[href^='#read-']")].map((a) => a.getAttribute("href").slice(6)));
       const have = new Set(await grab());
-      if (await p.$('#wireTabs [data-wire="film"]')) { await p.click('#wireTabs [data-wire="film"]'); await p.waitForTimeout(300); (await grab()).forEach((i) => have.add(i)); await p.click('#wireTabs [data-wire="cine"]'); await p.waitForTimeout(300); }
+      await go("home-news", 700); (await grab()).forEach((i) => have.add(i)); await go("home", 700);
       const miss = ids.filter((i) => !have.has(i));
       check(ids.length >= 5 && !miss.length, `Newest strip ⊂ Latest news (Cinematography + Film News): ${ids.length} stories, ${miss.length} missing${miss.length ? " (" + miss.join(" ") + ")" : ""}`); }
     const junk = await p.evaluate(() => { const RE = /\b(trump|taylor swift|women in entertainment|new to streaming|what to watch|composers?|soundtrack)\b/i, CAST = /\bto star as\b/i; return [...document.querySelectorAll("#hero h2, #subs h3, #homeList > .it h3")].filter((h) => RE.test(h.textContent) || (CAST.test(h.textContent) && !h.closest("#hero, #subs"))).map((h) => h.textContent.trim()); });
@@ -480,11 +484,11 @@ server.listen(0, async () => {
       check(Object.values(cnt).some((n) => n > 2) || sh.rows.length < 10, `Latest news: an outlet with several stories shows all of them (${Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 2).map((e) => e.join(" ")).join(", ")})`, "warning");
     }
     const tr = await p.evaluate(() => { const ts = [...document.querySelectorAll("#homeList > .it time")].map((t) => Date.parse(t.getAttribute("datetime") || "") || 0).filter(Boolean); return { top: !document.getElementById("trendHead").hidden && !!document.querySelector("#hero .it"), latest: !document.getElementById("latestH").hidden, ordered: ts.every((v, i) => !i || v <= ts[i - 1] + 6e4) }; });
-    check(tr.top && tr.latest, "Home: Trending now on top, Latest news below");
+    check(tr.top && tr.latest, "Home: top stories first, Latest below");
     const trM = await p.evaluate(() => ({ btn: !!document.querySelector("#trendFilters,[data-trend]"), h: document.getElementById("trendH").textContent, cards: document.querySelectorAll("#hero .it, #subs .it").length }));
-    check(!trM.btn && trM.h === "Trending now" && trM.cards > 0, `Trending now: one merged list (${trM.h}, ${trM.cards} cards)`);
+    check(!trM.btn && trM.cards === 5, `Home: a lead and four top stories (${trM.cards} cards)`);
     check(tr.ordered, "Home: latest news newest first by effective time (publication capped at collection)");
-    const lq = await p.evaluate(() => { const PROMPT = /^(?=[^"“‘]*$)(?=(?:\S+\s+){0,9}\S+\?$)(?=.*\byou(?:r|'re)?\b).*/i; const top = [...document.querySelectorAll("#hero h2, #subs h3, #hCraftList h3")].concat([...document.querySelectorAll("#homeList .it h3")].slice(0, 10)); return { prompt: top.filter((h) => PROMPT.test(h.textContent.trim())).map((h) => h.textContent.trim()), msn: [...document.querySelectorAll("#v-home .src, #v-home .trn a")].filter((a) => / on MSN$|^MSN$|^Yahoo/.test(a.textContent.replace(/\s*↗$/, "").trim())).length }; });
+    const lq = await p.evaluate(() => { const PROMPT = /^(?=[^"“‘]*$)(?=(?:\S+\s+){0,9}\S+\?$)(?=.*\byou(?:r|'re)?\b).*/i; const top = [...document.querySelectorAll("#hero h2, #subs h3, #hTopics h3")].concat([...document.querySelectorAll("#homeList .it h3")].slice(0, 10)); return { prompt: top.filter((h) => PROMPT.test(h.textContent.trim())).map((h) => h.textContent.trim()), msn: [...document.querySelectorAll("#v-home .src, #v-home .trn a")].filter((a) => / on MSN$|^MSN$|^Yahoo/.test(a.textContent.replace(/\s*↗$/, "").trim())).length }; });
     check(!lq.prompt.length, `Home: no social prompt in the Lead, Trending, Craft or top 10 latest${lq.prompt.length ? " (" + lq.prompt.join(" | ") + ")" : ""}`);
     check(lq.msn === 0, "Home: no republisher copy (MSN, Yahoo) anywhere");
     check(await p.evaluate(() => ![...document.querySelectorAll("#v-home p.x")].some((x) => /https?:\/\//.test(x.textContent))), "Home: no snippet shows a bare link");
@@ -493,29 +497,30 @@ server.listen(0, async () => {
       const leak = [];
       for (const sec of ["cinematography", "interviews", "bts", "masterclass", "analysis"]) {
         await go("home-" + sec, 900);
-        const ids = await p.evaluate(() => [...document.querySelectorAll("#listBody article :is(h3,h4) a[href^='#read-']")].map((a) => a.getAttribute("href").slice(6)));
+        const ids = await p.evaluate(() => [...document.querySelectorAll("#homeList article :is(h3,h4) a[href^='#read-']")].map((a) => a.getAttribute("href").slice(6)));
         ids.filter((id) => offIds.has(id)).forEach((id) => leak.push(sec + ":" + id));
       }
       check(leak.length === 0, `cinematography sections hold no off-front story (${leak.join(", ") || "none"})`);
       await go("home", 600);
     }
-    const hb = await p.evaluate(() => { const ids = [...document.querySelectorAll("#v-home a[href^='#read-'], #v-home a[href^='#videos-']")].filter((a) => !a.closest("#homeList") && !a.closest(".trn") && !a.closest(".sp-st") && (a.closest("h2,h3") || a.closest(".latest") || a.classList.contains("vthumb"))).map((a) => [a.closest("article, li"), a.getAttribute("href").replace(/^#(read|videos)-/, "")]).filter((v, i, A) => A.findIndex((w) => w[0] === v[0] && w[1] === v[1]) === i).map((v) => v[1]); const dup = ids.filter((x, i) => ids.indexOf(x) !== i); return { dup: [...new Set(dup)], rule: !document.getElementById("leadRule"), wire: [...document.querySelectorAll("#wireTabs button")].map((b) => b.textContent).join("|"), blocks: ["hCraft", "hSpot", "hWatch"].filter((id) => !document.getElementById(id).hidden) }; });
+    const hb = await p.evaluate(() => { const ids = [...document.querySelectorAll("#v-home a[href^='#read-'], #v-home a[href^='#videos-']")].filter((a) => !a.closest("#homeList") && !a.closest(".trn") && !a.closest(".sp-st") && (a.closest("h2,h3") || a.closest(".latest") || a.classList.contains("vthumb"))).map((a) => [a.closest("article, li"), a.getAttribute("href").replace(/^#(read|videos)-/, "")]).filter((v, i, A) => A.findIndex((w) => w[0] === v[0] && w[1] === v[1]) === i).map((v) => v[1]); const dup = ids.filter((x, i) => ids.indexOf(x) !== i); return { dup: [...new Set(dup)], rule: !document.getElementById("leadRule"), wire: [...document.querySelectorAll("#homePills .sw a")].map((b) => b.textContent).join("|"), blocks: ["hStrip", "hSpot", "hWatch"].filter((id) => !document.getElementById(id).hidden) }; });
     check(hb.dup.length === 0, `Home: no story shown twice in the blocks above Latest news${hb.dup.length ? " (" + hb.dup.join(", ") + ")" : ""}`);
     {
-      const pick = await p.evaluate(() => { const a = document.querySelector("#hWeekList a[href^='#read-'], #hCraftList a[href^='#read-']"); return a ? a.getAttribute("href") : ""; });
+      const pick = await p.evaluate(() => { const a = document.querySelector("#hTopics .tblk:nth-child(2) h3 a[href^='#read-']"); return a ? a.getAttribute("href") : ""; });
       if (pick) {
         let found = false;
         for (let i = 0; i < 8 && !found; i++) { found = await p.evaluate((h) => !!document.querySelector('#homeList a[href="' + h + '"]'), pick); if (!found) { const more = await p.$("#homeMore:not([hidden])"); if (!more) break; await more.click(); await p.waitForTimeout(500); } }
-        check(found, `Latest news also lists a story shown in This week / Craft & technique (${pick})`);
+        check(found, `Latest news also lists a story shown in a topic block (${pick})`);
         await go("home", 600);
-      } else check(true, "Latest news completeness: no This week / Craft story in this data", "warning");
+      } else check(true, "Latest news completeness: no block story in this data", "warning");
     }
-    check(hb.rule && hb.wire === "Cinematography|Film News", `Home: no (i) rule, latest wire tabs (${hb.wire})`);
+    check(hb.rule && hb.wire === "Cinematography|Film News", `Home: no (i) rule, two parts (${hb.wire})`);
     check(hb.blocks.length >= 2, `Home blocks shown: ${hb.blocks.join(", ")}`, "warning");
-    await p.click('#wireTabs button[data-wire="film"]'); await p.waitForTimeout(200);
-    check(await p.evaluate(() => { const its = [...document.querySelectorAll("#homeList .it")]; return its.length > 0 && its.every((i) => i.querySelector(".fzp")); }), "Latest wire: Film News shows Film News only");
+    await go("home-news", 900);
+    check(await p.evaluate(() => { const its = [...document.querySelectorAll("#homeList .it")]; return its.length > 0 && its.every((i) => i.querySelector(".fzp")); }), "Film News front shows Film News only");
     check(await p.evaluate(() => !document.querySelector("#homeList details.more-src")), "Film News: no per-outlet cap");
-    await p.click('#wireTabs button[data-wire="cine"]'); await p.waitForTimeout(200);
+    { const fnTabs = await p.evaluate(() => ({ t: [...document.querySelectorAll("#homePills .tabs a")].map((a) => a.textContent).join("|"), b: document.querySelectorAll("#hTopics .tblk").length, on: (document.querySelector("#homePills .sw a[aria-current]") || {}).textContent })); check(fnTabs.on === "Film News" && /Reviews/.test(fnTabs.t) && /Box Office/.test(fnTabs.t) && fnTabs.b >= 2, `Film News has its own tabs and blocks (${fnTabs.t}; ${fnTabs.b} blocks)`); }
+    await go("home", 600);
     for (const c of ["interviews", "cinematography", "tech"]) {
       await go("home-" + c);
       const ok = await p.evaluate(() => !!document.querySelector('#latestPills a[aria-current="true"]') && document.querySelectorAll("#listBody .it").length > 0);
@@ -789,10 +794,6 @@ server.listen(0, async () => {
       await rc.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
       const rp = await rc.newPage(); watch(rp);
       await rp.goto(base + "#home"); await rp.waitForTimeout(1800);
-      const hw = await rp.evaluate(() => ({ week: document.querySelectorAll("#hWeekList li").length, shown: !document.getElementById("hWeek").hidden, pil: [...document.querySelectorAll("#hPillars .pillar")].map((a) => a.querySelector("span").textContent), lead: (document.querySelector("#hero h2 a") || {}).getAttribute ? document.querySelector("#hero h2 a").getAttribute("href") : "" }));
-      check(!hw.shown || (hw.week >= 3 && hw.week <= 5), `Home: "This week in cinematography" lists 3–5 stories (${hw.week})`, "warning");
-      check(await rp.evaluate(() => { const lead = (document.querySelector("#hero h2 a") || {}).href; return ![...document.querySelectorAll("#hWeekList a")].some((a) => a.href === lead); }), "weekly digest does not repeat the lead story");
-      check(hw.pil.length === 0, "Home: no automatic gear-label pillars");
       const jTripped = await rp.evaluate(async () => {
         try {
           sessionStorage.removeItem("dgJinaCB");
@@ -816,7 +817,7 @@ server.listen(0, async () => {
         const vgo = async (h, w = 1200) => { await vp.goto(base + "#" + h); await vp.waitForTimeout(w); };
         await vgo("home", 1500);
         check(await vp.evaluate(() => { const r = [...document.styleSheets].find((x) => /app\.css/.test(x.href || "")); if (!r) return false; const top = [...r.cssRules].filter((x) => x.selectorText).map((x) => x.selectorText); return [/^\.tfilms\b/, /^\.gen\b/, /\.uplist\b/].every((re) => top.some((t) => re.test(t))); }), `[${width}] late stylesheet rules (.tfilms, .gen, .uplist) are top-level`);
-        check(await vp.evaluate(() => !document.querySelector("#trendFilters") && document.getElementById("trendH").textContent === "Trending now"), `[${width}] Trending now is one merged list`);
+        check(await vp.evaluate(() => !document.querySelector("#trendFilters") && document.querySelectorAll("#homePills .sw a").length === 2), `[${width}] Home has two parts`);
         check(await vp.evaluate(() => [...document.querySelectorAll("#v-home .trn a")].every((a) => getComputedStyle(a).color !== "rgb(0, 0, 238)")), `[${width}] "Also covered by" links are styled`);
         check(await vp.evaluate(() => [...document.querySelectorAll("#v-home .gen")].every((g) => getComputedStyle(g).position === "absolute")), `[${width}] drawn thumbnails are styled`);
         for (const r of ["home", "films", "festivals", "releases", "torrent", "watchlist", "videos", "podcasts", "search", "archive", "books", "sources"]) {

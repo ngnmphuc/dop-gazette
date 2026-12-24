@@ -9,6 +9,7 @@
 // Tuỳ chọn: --dry (không ghi file). Biến môi trường GATHER_REWRITE=http://127.0.0.1:port/ chuyển mọi
 // request sang máy chủ thử nghiệm (xem scripts/test-gather.mjs).
 
+import { cineVerdict, gateContext } from "../js/cinegate.js";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -1298,8 +1299,11 @@ if (OVR.size) for (const x of [...items, ...oldLatest, ...filmItems, ...oldFilm]
 const dayFile = path.join(DAYS_DIR, today + ".json");
 const dayItems = [...items.filter((x) => !x._drop), ...(await readJSON(dayFile, []))];
 applyPatch(dayItems);
+// The newest list holds what the pages show: a story that is not about shooting films (phones, firmware, streaming kit,
+// shops, namesakes) stays in its day file and in Search, and leaves room here for the ones that are (js/cinegate.js)
+const GATE_CTX = gateContext(FEST_DATA, { names: WATCH });
 const latest = [...items, ...oldLatest]
-  .filter((x) => !x._drop)
+  .filter((x) => !x._drop && cineVerdict(x, GATE_CTX).keep)
   .filter((x, i, a) => a.findIndex((y) => y.id === x.id) === i)
   .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0) || Date.parse(b.p || 0) - Date.parse(a.p || 0))
   .slice(0, L.latest);

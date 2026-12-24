@@ -128,7 +128,7 @@ await new Promise((r) => server.listen(0, "127.0.0.1", r));
 const port = server.address().port;
 
 const tmp = await fs.mkdtemp(path.join(os.tmpdir(), "gather-test-"));
-for (const p of ["scripts", "config", "data"]) await fs.cp(path.join(ROOT, p), path.join(tmp, p), { recursive: true });
+for (const p of ["scripts", "config", "data", "js"]) await fs.cp(path.join(ROOT, p), path.join(tmp, p), { recursive: true });
 await fs.rm(path.join(tmp, "data", "feed"), { recursive: true, force: true });
 
 const AWARD_PER_RUN = 12;
