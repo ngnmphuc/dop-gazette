@@ -523,6 +523,7 @@ const EDITION_FIELDS = ["title", "subtitle", "edition", "isbn13", "isbns", "cove
 const oldIsbns = new WeakMap();
 function supersede(have, b) {
   const old = oldIsbns.get(have) || new Set(); oldIsbns.set(have, old);
+  have.reissue = true;
   if (newerEdition(have, b) === b) {
     for (const x of [have.isbn13, ...(have.isbns || [])]) if (x) old.add(x);
     const desc = have.description;
@@ -758,10 +759,32 @@ export function finalize(b, today) {
   };
   out.shelf = shelfOf({ ...out, forthcoming: !!b.forthcoming }, today);
   out.isNew = PUBLISHED.has(out.shelf) && isNewRelease(out, today);
-  if ((out.isNew || out.shelf === "upcoming") && newEdition(b)) out.newEdition = true;
+  // reissue: an earlier edition of the same book was found; newEdition: what an earlier run or step already knew
+  if ((out.isNew || out.shelf === "upcoming") && (newEdition(b) || b.reissue || b.newEdition === true)) out.newEdition = true;
   out.publishYear = out.publishDate ? +out.publishDate.slice(0, 4) : null;
   out.sortDate = !out.publishDate ? "9999-99-99" : (out.publishDate + "-00-00").slice(0, 10).replace(/^(\d{4})-(\d{2})-?$/, "$1-$2-00");
   return out;
+}
+
+// ---------- Records kept exactly as written ----------
+/** Curated entries marked exact (config/books-biblio-supplements.json) are the whole record: no title, date, ISBN, cover
+ * or link of another listing goes into them. Every other card of the same book, or of the same series (exactSeries),
+ * is taken out first: catalogues mix up the volumes of Storaro's Writing with Light (24 Dec 2026). */
+export function applyExact(books, supp, series, today) {
+  const E = (supp || []).filter((m) => m && m.exact && m.title);
+  if (!E.length) return books;
+  const isbns = new Set(E.flatMap((m) => [m.isbn13, ...(m.isbns || [])]).filter(Boolean)), titles = new Set(E.map((m) => fullKey(m.title)));
+  const S = (series || []).map((s) => ({ au: norm(s.author), re: new RegExp(s.match, "i") }));
+  const other = (b) => [b.isbn13, ...(b.isbns || [])].some((x) => isbns.has(x)) || titles.has(fullKey(b.title))
+    || S.some((s) => norm([...(b.authors || []), b.title].join(" ")).includes(s.au) && s.re.test([b.title, b.subtitle].join(" ")));
+  const gone = books.filter(other), why = gone.map((b) => b.whyItMatters).find(Boolean) || null;
+  const made = E.map((m) => finalize({
+    title: m.title, subtitle: m.subtitle || null, authors: m.authors || [], publisher: m.publisher || null, publishDate: m.publishDate || null, isbn13: m.isbn13 || null, isbns: m.isbns || [],
+    description: m.description || null, coverUrl: m.coverUrl || null, catalog: !!m.catalog, contributorRole: m.contributorRole || null, matchedDops: m.dop ? [m.dop] : [], hint: ["cinematography"],
+    links: m.links && m.links.length ? m.links : [{ label: m.label || "Source", url: m.source }], sources: ["supplement", ...(m.canon ? ["canon"] : [])], isCanon: !!m.canon, whyItMatters: m.canon ? why : null,
+    pressLinks: [],
+  }, today));
+  return books.filter((b) => !gone.includes(b)).concat(made);
 }
 
 // ---------- The owner's collection ----------

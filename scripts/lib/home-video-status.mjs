@@ -2,6 +2,7 @@
 // TMDB + OMDb + Wikidata metadata/poster enrichment, quality-gated qualification (calibrated rating floor for Box Office & Arthouse),
 // clean-release (no CAM/TS) verification across the 7 configured torrent sites, and EN/VI subtitle verification by IMDb ID.
 
+import { toUSD } from "../../js/money.js";
 import { wikiPoster } from "./util.mjs";
 
 export const RETAIN_DAYS = 365;
@@ -151,6 +152,8 @@ function stripFilmTitle(releaseName, title) {
 /** "$40–50 million", "$1.2 billion", "$307,714", "US$85 million" → a number of dollars (the lower bound), or 0 */
 export function money(s) {
   if (typeof s === "number") return Number.isFinite(s) && s > 0 ? s : 0;
+  // a figure in another currency counts in US dollars (js/money.js), as the page shows it
+  const usd = toUSD(s); if (usd) return usd.usd;
   const t = String(s || "").replace(/,/g, "");
   const m = t.match(/(\d+(?:\.\d+)?)\s*(?:[–-]\s*\d+(?:\.\d+)?\s*)?(million|billion|m\b|bn\b)?/i);
   if (!m) return 0;

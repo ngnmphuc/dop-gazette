@@ -32,6 +32,20 @@ ok(U.shelfOf({ publishDate: "2027-02" }, T) === "upcoming" && U.shelfOf({ publis
 ok(U.shelfOf({ preorder: true, publishDate: "2015-05-15" }, T) === "backlist" && U.shelfOf({ preorder: true, publishDate: null }, T) === "upcoming" && U.shelfOf({ forthcoming: true, publishDate: null }, T) === "announced" && U.shelfOf({ forthcoming: true, publishDate: null, isbn13: "9780000000002" }, T) === "upcoming", "a pre-order without a date is upcoming; a forthcoming work without date or ISBN is announced; a stale pre-order flag is not");
 { const f = U.finalize({ title: "X", links: [], sources: ["x"], publishDate: "2003-06" }, T), g = U.finalize({ title: "Y", links: [], sources: ["x"], publishDate: null, forthcoming: true }, T);
   ok(f.sortDate === "2003-06-00" && f.publishYear === 2003 && g.sortDate === "9999-99-99" && g.publishYear === null && g.shelf === "announced", "sortDate (YYYY-MM-DD, 00 for an unknown month or day, undated last) and publishYear"); }
+{ // Records kept exactly as written (24 Dec 2026): the volumes of one series that catalogues mix up
+  const T = "2026-12-24", cfg = JSON.parse(fs.readFileSync(path.join(path.resolve(path.dirname(fileURLToPath(import.meta.url)), ".."), "config/books-biblio-supplements.json"), "utf8"));
+  const mixed = [
+    { id: "a", title: "Writing with Light: Volume 1", subtitle: "The Muses", authors: ["Vittorio Storaro"], isbn13: "9788891820181", isbns: ["9788891820181"], links: [], isCanon: true, whyItMatters: "why" },
+    { id: "b", title: "Storaro WRITING WITH LIGHT - Vol.4", authors: ["Vittorio Storaro"], isbn13: "9788837075668", isbns: [], links: [] },
+    { id: "c", title: "Writing with Light", authors: ["Somebody Else"], isbn13: "9780000000002", isbns: [], links: [] },
+    { id: "d", title: "Masters of Light", authors: ["Dennis Schaefer"], isbn13: "9780520053366", isbns: [], links: [] }];
+  const O = U.applyExact(mixed, cfg.books, cfg.exactSeries, T), S = O.filter((b) => /^Writing with Light, Vol\. \d/.test(b.title));
+  ok(S.length === 4 && S.map((b) => b.publishDate.slice(0, 4)).join() === "2001,2002,2003,2019" && new Set(S.map((b) => b.isbn13)).size === 4 && new Set(S.map((b) => b.coverUrl)).size === 4 && S.every((b) => b.coverUrl && b.links.length), "Storaro's Writing with Light: four volumes, each with its own date, ISBN and cover");
+  ok(!O.some((b) => b.id === "a" || b.id === "b") && O.some((b) => b.id === "c") && O.some((b) => b.id === "d") && O.filter((b) => b.isCanon).length === 1 && S[0].whyItMatters === "why", "exact records replace the mixed-up listings; another author's book of that name and other books stay; one stands for the canon title");
+  ok(new Set(O.map((b) => b.id)).size === O.length && U.applyExact(O, cfg.books, cfg.exactSeries, T).length === O.length, "exact records: no repeated id, and a second run changes nothing");
+  const R = U.finalize(U.dedupe([{ title: "Film Lighting", authors: ["Kris Malkiewicz"], isbn13: "9781439169063", publishDate: "2012-02-07", links: [], sources: ["x"] }, { title: "Film Lighting", authors: ["Kris Malkiewicz"], isbn13: "9781668000007", publishDate: "2027-05-04", links: [], sources: ["y"] }])[0], T);
+  ok(R.shelf === "upcoming" && R.newEdition === true && R.isbn13 === "9781668000007", "a coming edition of a published book is in Coming Soon, marked as a reissue");
+}
 { const D = U.dedupe(["Writing with Light: Vol. 1 The Light", "Writing with Light: Vol. 2 Colors", "Writing with Light, Volume II: Colors", "Writing with Light"].map((t) => ({ title: t, authors: ["Vittorio Storaro"], sources: ["x"], links: [] })));
   ok(D.length === 3, "volumes kept apart: Vol. 1, Vol. 2 (= Volume II) and the omnibus (" + D.map((b) => b.title).join(" | ") + ")"); }
 ok(U.seasonDate("Spring 2027") === "2027-03" && U.seasonDate("Summer 2027") === "2027-06" && U.seasonDate("Fall/Autumn 2027") === "2027-09" && U.seasonDate("Winter 2027") === "2027-01" && U.seasonDate("Primavera 2027") === "2027-03" && U.dateFromText("Publication: Spring 2027. 160 pages") === "2027-03", "publisher seasons → months (spring 03, summer 06, fall 09, winter 01; Italian too)");

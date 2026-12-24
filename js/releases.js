@@ -3,7 +3,7 @@
    Blu-ray / 4K dates (Blu-ray.com's release calendar), from data/releases.json (scripts/releases.mjs, every 12
    hours). Films of the festival line-ups and awards are marked and can be listed alone. */
 import { nomineeFilm } from "./trendingfilmcore.js";
-import { posterHTML, dopLinks, TBA } from "./festivals.js";
+import { posterHTML, dopLinks, TBA, usdRow } from "./festivals.js";
 import { $, D, G, dm, esc, festFilms, getJSON, loadFilmMeta, filmMetadataFor, filmsNamed, norm, slug, when } from "./state.js";
 
 var REL={data:null,err:false,loading:false};
@@ -57,7 +57,7 @@ function relCard(x,fi,kind){
   return'<li class="film rl-row">'+posterHTML({t:x.t,img:m.img||x.img})+'<div class="fb"><h4 class="rl-t">'+esc(x.t)+(x.y?' <span class="rl-y">'+esc(String(x.y))+"</span>":"")+'</h4><div class="rl-m">'+tag+extra+"</div>"
     +'<div class="gn">'+(g&&g.length?esc(g.slice(0,3).join(" · ")):"Genre "+TBA)+"</div>"
     +'<div class="cr"><span><em>Director</em>'+(dir&&dir.length?esc(dir.join(", ")):TBA)+"</span><span><em>Cinematographer</em>"+(dop.length?dopLinks(dop):TBA)+"</span></div>"
-    +'<div class="fx"><span class="fx-r"><b>IMDb</b> '+(ir?esc(ir.toFixed(1)):TBA)+'</span><span class="fx-r"><b>RT</b> '+(rt?esc(String(rt)):TBA)+"</span><span><em>Box office</em> "+(gro?esc(String(gro)):TBA)+"</span></div></div></li>";
+    +'<div class="fx"><span class="fx-r"><b>IMDb</b> '+(ir?esc(ir.toFixed(1)):TBA)+'</span><span class="fx-r"><b>RT</b> '+(rt?esc(String(rt)):TBA)+"</span>"+usdRow("Box office",gro,x.y||m.y)+"</div></div></li>";
 }
 // Tabs of the Releases page; counts are upcoming items (blank while a file is loading)
 function tabBar(tab,n){

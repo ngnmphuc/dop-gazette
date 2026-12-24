@@ -14,7 +14,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { visualBook, discoveryReject, discoveryBare, sameWork, otherEdition, volKey, mixedLinks, normalizeListings, fromShopify, fromProductPage, productLinks, rssItems, fromGoogle, sameBook, dedupe, mergeInto, pressFor, finalize, whitelisted, PUBLISHER_WHITELIST, isbn13, parseDate, titleKey, surname, https, slugify, damianiDetails, stripTags, isScreenplay, lowContent, reputable, filmRelevant, authorWorkRelevant, PUBLISHED, fromCrossref, trusted, printFirst, stripDiacritics, relevantBook, sameTitle, collectionTest } from "./lib/book-utils.mjs";
+import { applyExact, visualBook, discoveryReject, discoveryBare, sameWork, otherEdition, volKey, mixedLinks, normalizeListings, fromShopify, fromProductPage, productLinks, rssItems, fromGoogle, sameBook, dedupe, mergeInto, pressFor, finalize, whitelisted, PUBLISHER_WHITELIST, isbn13, parseDate, titleKey, surname, https, slugify, damianiDetails, stripTags, isScreenplay, lowContent, reputable, filmRelevant, authorWorkRelevant, PUBLISHED, fromCrossref, trusted, printFirst, stripDiacritics, relevantBook, sameTitle, collectionTest } from "./lib/book-utils.mjs";
 import { buildRoster, dopOfAuthor, dopsInText, textWords, byDop } from "./lib/dop-names.mjs";
 import { biblioSections, parseBiblioHtml, bookRadar, fromArchive } from "./lib/biblio.mjs";
 import { SPARQL, resolveQuery, resolveRows, worksQuery, worksRows, WORK_RELS } from "./lib/wikidata.mjs";
@@ -739,7 +739,8 @@ status("personal-library", "Personal Calibre library", "ok", personalRaw.length,
   `${personalBatch.length} new titles queued for metadata and cover enrichment this run; remaining titles rotate through subsequent updates`);
 // Curated supplement (config/books-biblio-supplements.json): rare catalogues or announced volumes no source indexes
 // yet; each entry needs the page that states it (source) and only what that page says
-const supp = (rd(path.join(ROOT, "config/books-biblio-supplements.json"), { books: [] }).books || []).filter((m) => m && m.title && https(m.source));
+const suppCfg = rd(path.join(ROOT, "config/books-biblio-supplements.json"), { books: [] });
+const supp = (suppCfg.books || []).filter((m) => m && m.title && https(m.source));
 for (const m of supp) raw.push({ title: m.title, subtitle: m.subtitle || null, authors: m.authors || [], publisher: m.publisher || null, publishDate: parseDate(m.publishDate) || null, preorder: false, forthcoming: !!m.announced, isbn13: isbn13(m.isbn13) || null, description: m.description || null, coverUrl: null, catalog: !!m.catalog, contributorRole: m.contributorRole || null, links: [{ label: m.label || "Source", url: https(m.source) }], sources: ["supplement"], hint: [], matchedDops: m.dop ? [m.dop] : [] });
 if (supp.length) log(`  bibliography supplement: ${supp.length} titles`);
 // Manual safety net (config/books-upcoming.json): forthcoming titles announced before any catalogue lists them; each
@@ -942,6 +943,9 @@ if (DISCOVER) {
     if (inCollection(b)) continue;
     const why = discoveryReject(b) || (discoveryBare(b) ? "too little known (author, year, cover or description)" : "");
     if (why) { (out[why] ||= []).push(b.title); continue; }
+    // a coming edition of an owned book stands on its own in Coming Soon, marked as a reissue
+    const older = b.shelf === "upcoming" && b.publishDate && b.isbn13 && own.find((x) => PUBLISHED.has(x.shelf) && x.isbn13 !== b.isbn13 && volKey(x.title) === volKey(b.title) && (otherEdition(x, b) || sameWork(x, b)));
+    if (older) { b.newEdition = true; found.push(b); continue; }
     if (own.some((x) => otherEdition(x, b))) { (out["older edition or volume of a listed book"] ||= []).push(b.title); continue; }
     const o = own.find((x) => sameWork(x, b)) || found.find((x) => sameWork(x, b));
     if (o) { fill(o, b); (out["another card of a book already listed"] ||= []).push(b.title); continue; }
@@ -973,6 +977,8 @@ for (const b of books) {
   for (const f of ["coverUrl", "description"]) if (!b[f] && p[f]) { b[f] = p[f]; kept++; }
 }
 if (kept) log(`  ${kept} covers and descriptions kept from the previous catalogue`);
+// Curated records that are kept exactly as written take the place of every other listing of the same books
+{ const n = books.length; books = applyExact(books, supp, suppCfg.exactSeries, today); if (books.length !== n) log(`  exact records: ${n} → ${books.length} books`); }
 const coverStats = await checkCovers(books);
 log(`  covers: ${coverStats.checked} checked, ${coverStats.dropped} dropped (${coverStats.why.join(", ") || "none"})`);
 // Coming soon: nearest date first; Published: newest first

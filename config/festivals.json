@@ -1288,11 +1288,12 @@
       "country": "United Kingdom",
       "kind": "Cinematography",
       "site": "https://bscine.com",
-      "tba": [
-        2027,
-        "The 71st BSC Awards: submissions are open, the ceremony date is not announced yet (the 2026 ceremony was in early February in London).",
-        "https://bscine.com/news?id=593"
-      ]
+      "dates": {
+        "2027": ["2027-02-06", "2027-02-06"]
+      },
+      "datesSrc": {
+        "2027": "https://bscine.com/"
+      }
     },
     {
       "id": "monte-carlo-tv",
@@ -1367,11 +1368,12 @@
       "country": "United States",
       "site": "https://theastras.com",
       "tier": "awards",
-      "tba": [
-        2027,
-        "2027 Astra Film Awards: cinematography nominations announced; ceremony date not verified in the source used.",
-        "https://theastras.com/2027-astra-film-awards-nominations-creative-arts/"
-      ]
+      "dates": {
+        "2027": ["2027-01-06", "2027-01-06"]
+      },
+      "datesSrc": {
+        "2027": "https://nerdtropolis.com/astra-awards-film-creative-arts-nominations-10th-anniversary/"
+      }
     },
     {
       "id": "cinema-eye",
@@ -1381,11 +1383,12 @@
       "site": "https://cinemaeyehonors.com",
       "tier": "awards",
       "media": "TV",
-      "tba": [
-        2027,
-        "2027 Broadcast Cinematography nominations announced; ceremony date not added until confirmed.",
-        "https://cinemaeyehonors.com/news/cinema-eye-honors-reveals-first-awards-announcements-for-2027/"
-      ]
+      "dates": {
+        "2027": ["2027-01-11", "2027-01-11"]
+      },
+      "datesSrc": {
+        "2027": "https://cinemaeyehonors.com/news/cinema-eye-honors-announces-feature-film-nominations-for-20th-annual-awards-ceremony/"
+      }
     }
   ]
 }

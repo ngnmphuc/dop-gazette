@@ -49,6 +49,24 @@ for(const x of [...(releases.thr||[]),...(releases.vod||[]),...(releases.disc||[
 for(const f of home.films||[])add({...f,dop:(f.dop||[]).map(x=>typeof x==="string"?x:x&&x.n).filter(Boolean),im:f.imdb,ir:f.sig?.imdbRating,iv:f.sig?.imdbVotes,rt:f.sig?.rt,mc:f.sig?.mc,gro:f.sig?.gro});
 for(const[k,v]of Object.entries(home.cache||{})){const m=/^(.*)\|(\d{4})$/.exec(k);if(m)add({...v,t:m[1],y:+m[2],im:v.imdb||v.identity?.imdb,qid:v.qid||v.identity?.qid,tmdbId:v.tmdbId||v.identity?.tmdbId,ir:v.imdbRating,iv:v.imdbVotes,gro:v.boxOffice})}
 flushingIdentity=true;for(const raw of pendingIdentity)add(raw);
+// Blu-ray date of a new film (24 Dec 2026): the first disc in the physical-release calendars, for the film of that IMDb
+// id, else of that title and year. A new disc of an old film (more than two years after it) is a reissue, not its
+// Blu-ray date. The calendars only look a few months back, so a date once found is kept.
+{
+ const discs=[...(releases.disc||[]),...(releases.drrDisc||[]),...(home.films||[]).filter(f=>f.disc&&f.disc.date).map(f=>({t:f.t,y:f.y,imdb:f.imdb,...f.disc}))];
+ // A 4K-only row is often a later edition of a film already out on Blu-ray, so it does not set the date
+ const isBlu=x=>(x.fmt||[]).some(v=>/blu/i.test(v));
+ for(const d of discs){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(d.date||"")||!isBlu(d))continue;
+  const im=String(d.im||d.imdb||""),y=Number(d.y)||0,ty=byTitleYear.get(norm(d.t)+"|"+y);
+  const x=im?byImdb.get(im):y&&ty?ty:null;
+  if(!x||(x.im&&im&&x.im!==im))continue;
+  const fy=Number(x.y)||y;if(!fy||+d.date.slice(0,4)-fy>2)continue;
+  if(/^\d{4}-\d{2}-\d{2}$/.test(x.th||"")&&Date.parse(d.date)-Date.parse(x.th)>400*864e5)continue;
+  if(!x.bd||d.date<x.bd.d)x.bd={d:d.date,fmt:(d.fmt||[]).slice(0,3),u:d.u||""};
+ }
+ for(const p of read("data/film-metadata.json",{films:[]}).films||[]){if(!p.bd||!p.bd.d)continue;const x=(p.im&&byImdb.get(p.im))||(p.qid&&byQid.get(p.qid));if(x&&!x.bd)x.bd=p.bd}
+}
 // Cinemateca Technical records are the source for camera, lens, negative and aspect-ratio data.
  // Attach by IMDb identity only; never merge gear by title alone.
 const cameraLensItems=cameraLens.items||{};

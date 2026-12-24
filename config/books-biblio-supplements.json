@@ -1,5 +1,5 @@
 {
- "note": "Optional curated supplement for cinematographers' bibliographies (scripts/fetch-books.mjs): rare museum or exhibition catalogues and announced volumes no source indexes yet. Each entry needs the page that states it (source) and only facts that page gives: {title, subtitle, authors, dop (roster name), publisher, publishDate (YYYY, YYYY-MM or YYYY-MM-DD), isbn13, announced (true for a planned work with no date), catalog, contributorRole (author | co-author | editor | photographer | subject), source, label}. absorbs: titles of other listings of the same book that this entry replaces.",
+ "note": "Optional curated supplement for cinematographers' bibliographies (scripts/fetch-books.mjs): rare museum or exhibition catalogues and announced volumes no source indexes yet. Each entry needs the page that states it (source) and only facts that page gives: {title, subtitle, authors, dop (roster name), publisher, publishDate (YYYY, YYYY-MM or YYYY-MM-DD), isbn13, announced (true for a planned work with no date), catalog, contributorRole (author | co-author | editor | photographer | subject), source, label}. absorbs: titles of other listings of the same book that this entry replaces. exact: true makes the entry the whole record (title, date, ISBNs, cover and links as written here, nothing merged in from other listings; cover checked by eye); canon: true marks the one that stands for the Essential Canon title. exactSeries: {author, match} removes every other listing of that series, because shops and catalogues mix its volumes up.",
  "books": [
   {
    "dop": "Vittorio Storaro",
@@ -8,12 +8,30 @@
    ],
    "contributorRole": "author",
    "label": "Library record",
-   "title": "Scrivere con la luce / Writing with Light, Vol. 1: La luce / The Light",
-   "publisher": "Electa",
+   "title": "Writing with Light, Vol. 1: The Light",
+   "publisher": "Electa / Accademia dell'Immagine",
    "publishDate": "2001",
    "isbn13": "9788843597574",
    "source": "https://biblioteca.cinetecadelfriuli.org/ricerca/dettaglio/scrivere-con-la-luce-writing-with-light/8553",
-   "description": "First part of Storaro's trilogy on writing with light, in Italian and English: light itself."
+   "description": "The first of the three volumes, in Italian and English: light, through Storaro's own writing, stills from his films, paintings and quotations. American edition: Aperture, 2002.",
+   "subtitle": "Scrivere con la luce, vol. 1: La luce",
+   "isbns": [
+    "9788843597574",
+    "9781931788038"
+   ],
+   "coverUrl": "https://covers.openlibrary.org/b/id/13176231-L.jpg",
+   "links": [
+    {
+     "label": "Library record",
+     "url": "https://biblioteca.cinetecadelfriuli.org/ricerca/dettaglio/scrivere-con-la-luce-writing-with-light/8553"
+    },
+    {
+     "label": "Google Books",
+     "url": "https://books.google.com/books/about/Vittorio_Storaro_Writing_with_Light.html?id=Z1L3UG64HAQC"
+    }
+   ],
+   "exact": true,
+   "canon": true
   },
   {
    "dop": "Vittorio Storaro",
@@ -22,12 +40,24 @@
    ],
    "contributorRole": "author",
    "label": "Bookshop page",
-   "title": "Scrivere con la luce / Writing with Light, Vol. 2: I colori / Colors",
-   "publisher": "Electa",
+   "title": "Writing with Light, Vol. 2: Colors",
+   "publisher": "Electa / Accademia dell'Immagine",
    "publishDate": "2002",
    "isbn13": "9788843581900",
    "source": "https://www.libroco.it/english/dl/Vittorio-Storaro/Electa/9788843581900/Scrivere-con-la-luce-Writing-with-Light-Vol-2-I-colori-Colors/cw82961117522983.html",
-   "description": "Second part of the trilogy, in Italian and English: color, with stills from the films beside the paintings behind them."
+   "description": "The second volume, in Italian and English: color, with stills from the films beside the paintings behind them.",
+   "subtitle": "Scrivere con la luce, vol. 2: I colori",
+   "links": [
+    {
+     "label": "Bookshop page",
+     "url": "https://www.libroco.it/english/dl/Vittorio-Storaro/Electa/9788843581900/Scrivere-con-la-luce-Writing-with-Light-Vol-2-I-colori-Colors/cw82961117522983.html"
+    }
+   ],
+   "exact": true,
+   "isbns": [
+    "9788843581900"
+   ],
+   "coverUrl": "https://www.ibs.it/images/9788843581900_0_0_536_0_75.jpg"
   },
   {
    "dop": "Vittorio Storaro",
@@ -36,12 +66,28 @@
    ],
    "contributorRole": "author",
    "label": "Library record",
-   "title": "Scrivere con la luce / Writing with Light, Vol. 3: Gli elementi / The Elements",
-   "publisher": "Electa",
+   "title": "Writing with Light, Vol. 3: The Elements",
+   "publisher": "Electa / Accademia dell'Immagine",
    "publishDate": "2003",
    "isbn13": "9788837022563",
-   "source": "https://opac.bncf.firenze.sbn.it/bncf-prod/resource?uri=PAR0688793&v=l",
-   "description": "Third part of the trilogy, in Italian and English: the elements."
+   "source": "https://www.ibs.it/scrivere-con-luce-writing-with-libro-vittorio-storaro/e/9788837022563",
+   "description": "The third volume, in Italian and English: the elements.",
+   "subtitle": "Scrivere con la luce, vol. 3: Gli elementi",
+   "links": [
+    {
+     "label": "IBS",
+     "url": "https://www.ibs.it/scrivere-con-luce-writing-with-libro-vittorio-storaro/e/9788837022563"
+    },
+    {
+     "label": "Library record",
+     "url": "https://biblioteca.cinetecadelfriuli.org/ricerca/dettaglio/scrivere-con-la-luce-writing-with-light/8553"
+    }
+   ],
+   "exact": true,
+   "isbns": [
+    "9788837022563"
+   ],
+   "coverUrl": "https://www.ibs.it/images/9788837022563_0_0_536_0_75.jpg"
   },
   {
    "dop": "Vittorio Storaro",
@@ -50,12 +96,23 @@
    ],
    "contributorRole": "author",
    "label": "Library record",
-   "title": "Scrivere con la luce / Writing with Light (three volumes)",
+   "title": "Writing with Light (set of three volumes)",
    "publisher": "Electa",
    "publishDate": "2004",
    "isbn13": "9788837022556",
    "source": "https://link.bowdoin.edu/portal/Scrivere-con-la-luce-immagini-e-scritti-di/_lgh0RR6eps/",
-   "description": "The set of the three volumes: light, colors and the elements."
+   "description": "Volumes 1 to 3 together, in Italian and English.",
+   "subtitle": "The Light, Colors, The Elements",
+   "links": [
+    {
+     "label": "Library record",
+     "url": "https://link.bowdoin.edu/portal/Scrivere-con-la-luce-immagini-e-scritti-di/_lgh0RR6eps/"
+    }
+   ],
+   "exact": true,
+   "isbns": [
+    "9788837022556"
+   ]
   },
   {
    "dop": "Vittorio Storaro",
@@ -64,12 +121,24 @@
    ],
    "contributorRole": "author",
    "label": "Library record",
-   "title": "Storaro: Scrivere con la luce, i colori, gli elementi / Writing with Light, Colors and the Elements",
-   "publisher": "Electa",
+   "title": "Writing with Light, Colors and the Elements",
+   "publisher": "Mondadori Electa",
    "publishDate": "2010",
    "isbn13": "9788837075668",
    "source": "https://opac.bncf.firenze.sbn.it/bncf-prod/resource?uri=MOD1579643",
-   "description": "The trilogy brought together in one volume, in Italian and English, with a DVD."
+   "description": "Volumes 1 to 3 brought together in one book of 320 pages, in Italian and English, with a DVD.",
+   "subtitle": "Scrivere con la luce, i colori, gli elementi (one volume, with DVD)",
+   "links": [
+    {
+     "label": "Library record",
+     "url": "https://opac.bncf.firenze.sbn.it/bncf-prod/resource?uri=MOD1579643"
+    }
+   ],
+   "exact": true,
+   "isbns": [
+    "9788837075668"
+   ],
+   "coverUrl": "https://books.google.com/books/content?id=9FTWbwAACAAJ&printsec=frontcover&img=1&zoom=1&source=gbs_api"
   },
   {
    "dop": "Vittorio Storaro",
@@ -77,16 +146,35 @@
     "Vittorio Storaro"
    ],
    "contributorRole": "author",
-   "label": "Bookshop page",
-   "title": "Scrivere con la luce / Writing with Light, Vol. 4: Le muse / The Muses",
+   "label": "Publisher page",
+   "title": "Writing with Light, Vol. 4: The Muses",
    "publisher": "Mondadori Electa",
-   "publishDate": "2018-12-04",
-   "isbn13": "9788891820150",
-   "source": "https://www.ibs.it/scrivere-con-luce-ediz-illustrata-libro-vittorio-storaro/e/9788891820150",
-   "absorbs": [
-    "Storaro WRITING WITH LIGHT - Vol.4"
+   "publishDate": "2019-03-26",
+   "isbn13": "9788891820181",
+   "source": "https://www.rizzoliusa.com/book/9788891820181",
+   "description": "The fourth volume: the Muses of Greek mythology as the sources behind five decades of images. Italian edition December 2018; English edition 2019.",
+   "subtitle": "Scrivere con la luce, vol. 4: Le muse",
+   "isbns": [
+    "9788891820181",
+    "9788891820150",
+    "9788891820174"
    ],
-   "description": "Fourth volume, on the creative inspirations behind the images."
+   "coverUrl": "https://covers.openlibrary.org/b/id/13816271-L.jpg",
+   "links": [
+    {
+     "label": "Rizzoli",
+     "url": "https://www.rizzoliusa.com/book/9788891820181"
+    },
+    {
+     "label": "ASC Store",
+     "url": "https://store.ascmag.com/products/storaro-writing-with-light-vol-4-the-muses"
+    },
+    {
+     "label": "Italian edition",
+     "url": "https://www.ibs.it/scrivere-con-luce-ediz-illustrata-libro-vittorio-storaro/e/9788891820150"
+    }
+   ],
+   "exact": true
   },
   {
    "dop": "Vittorio Storaro",
@@ -101,7 +189,11 @@
    "isbn13": "9788842202134",
    "catalog": true,
    "source": "https://www.abebooks.com/book-search/title/storaro/book/",
-   "description": "Edited by Paolo Bertetto: Storaro's path in light, with essays by Gian Luigi Rondi, Achille Bonito Oliva and Morando Morandini."
+   "description": "Edited by Paolo Bertetto: Storaro's path in light, with essays by Gian Luigi Rondi, Achille Bonito Oliva and Morando Morandini.",
+   "exact": true,
+   "isbns": [
+    "9788842202134"
+   ]
   },
   {
    "dop": "Vittorio Storaro",
@@ -131,6 +223,76 @@
    "isbn13": "9788828218104",
    "source": "https://www.libraccio.it/autore/vittorio-storaro/libri.html",
    "description": "A novel written with Carlo A. Martigli."
+  },
+  {
+   "dop": "Vittorio Storaro",
+   "authors": [
+    "Vittorio Storaro"
+   ],
+   "contributorRole": "author",
+   "label": "ASC Store",
+   "title": "Writing with Light: La Civiltà Romana",
+   "subtitle": "The Roman Civilization",
+   "publishDate": "2024",
+   "publisher": "Storaro Art",
+   "exact": true,
+   "source": "https://theasc.com/news/storaro-captures-roman-civilization-in-new-book",
+   "links": [
+    {
+     "label": "ASC Store",
+     "url": "https://store.ascmag.com/products/storaro-writing-with-light-the-civilta-romana-collection"
+    },
+    {
+     "label": "ASC article",
+     "url": "https://theasc.com/news/storaro-captures-roman-civilization-in-new-book"
+    }
+   ],
+   "description": "Five years of photographs, many in multiple exposure, of what the Roman Empire left in Italy, Syria, Turkey and Greece. 350 pages.",
+   "coverUrl": "https://store.ascmag.com/cdn/shop/files/La_Civilata_Romana_Storaro.png?v=1732063489&width=600"
+  },
+  {
+   "dop": "Vittorio Storaro",
+   "authors": [
+    "Ray Zone"
+   ],
+   "contributorRole": "subject",
+   "label": "Library record",
+   "title": "Writer of Light: The Cinematography of Vittorio Storaro, ASC, AIC",
+   "publisher": "ASC Press",
+   "publishDate": "2001",
+   "isbn13": "9780935578188",
+   "source": "https://finna.fi/Record/vaari.1895002",
+   "description": "Articles and interviews from American Cinematographer, compiled and edited by Ray Zone, with a foreword by Warren Beatty."
+  },
+  {
+   "dop": "Vittorio Storaro",
+   "authors": [
+    "Vittorio Storaro"
+   ],
+   "contributorRole": "author",
+   "label": "ASC Store",
+   "title": "Vittorio Storaro on Bernardo Bertolucci Movies",
+   "publishDate": "2022",
+   "isbn13": "9791221003215",
+   "isbns": [
+    "9791221003215"
+   ],
+   "exact": true,
+   "coverUrl": "https://cdn.shopify.com/s/files/1/0321/4091/8921/products/Coverofthebookstorarobertolucci.jpg?v=1712273879",
+   "source": "https://store.ascmag.com/products/vittorio-storaro-on-bernardo-bertolucci-movies",
+   "links": [
+    {
+     "label": "ASC Store",
+     "url": "https://store.ascmag.com/products/vittorio-storaro-on-bernardo-bertolucci-movies"
+    }
+   ],
+   "description": "Twenty-five years on set with Bertolucci and the restoration of the ten films they made together, from The Conformist to Little Buddha. 300 pages."
+  }
+ ],
+ "exactSeries": [
+  {
+   "author": "Storaro",
+   "match": "writing with light|scrivere con la luce|storaro on bernardo bertolucci"
   }
  ]
 }

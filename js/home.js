@@ -83,7 +83,7 @@ function strip(film){
       head='<span>Trending films</span><a href="#films">All films ›</a>';
       L=trendingFilms().filter(function(f){return safeUrl(f.img)}).slice(0,16).map(function(f,i){return'<li><a href="#films" tabindex="-1" aria-hidden="true">'+posterHTML(f)+'</a><span class="ps-n">'+(i+1)+'</span><b><a href="#films">'+esc(f.t)+"</a></b>"+((f.dir||[]).length?"<span>"+esc(f.dir[0])+"</span>":"")+"</li>"});
     }else{
-      head='<span>In the running for best cinematography</span><a href="#festivals">All prizes ›</a>';
+      head='<span>Most nominated for cinematography</span><a href="#festivals">All prizes ›</a>';
       L=contenders().map(function(f){return"<li>"+posterHTML(f)+"<b>"+esc(f.t)+"</b>"+(f.who?"<span>"+whoLinks(f.who)+"</span>":"")+"<i>"+esc(f.n?plural(f.n,"nomination","nominations"):"Shortlisted")+"</i></li>"});
     }
   }

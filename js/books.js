@@ -11,7 +11,7 @@ import { $, G, esc, safeUrl, norm, slug, getJSON, plural, when, ui, wlFind } fro
 
 var BKS={data:null,err:false,loading:false,wait:[]};
 var TOPIC=[["","All topics"],["cinematography","Cinematography"],["filmmaking","Filmmaking"],["visual","Light, color & composition"]];
-var SHELF=[["published","Published"],["new","New releases & editions"],["upcoming","Coming Soon"]];
+var SHELF=[["published","Published"],["upcoming","Coming Soon"]];
 var MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
 var st={shelf:"published",topic:"",pub:"",dop:"",q:"",lim:48,ord:"new"};
 // The catalogue's five shelves (scripts/lib/book-utils.mjs) fall in two sections: Coming Soon = upcoming (a future
@@ -50,9 +50,9 @@ function cover(b){
 }
 function card(b,hl){
   var date=bookDate(b.publishDate),dop0=(b.matchedDops||[])[0]||"";
-  var badge=b.shelf==="announced"?'<span class="bk-b pre">Announced · date TBA</span>':b.shelf==="upcoming"?'<span class="bk-b pre">'+(b.newEdition?"New edition · ":"")+(b.preorder?"Pre-order":"Coming soon")+"</span>":b.isNew?'<span class="bk-b new">'+(b.newEdition?"New edition":"New")+"</span>":b.shelf==="backlist"?'<span class="bk-b">Backlist</span>':"";
+  var badge=b.shelf==="announced"?'<span class="bk-b pre">Announced · date TBA</span>':b.shelf==="upcoming"?'<span class="bk-b pre">'+(b.newEdition?"Reissue · ":"")+(b.preorder?"Pre-order":"Coming soon")+"</span>":b.isNew?'<span class="bk-b new">'+(b.newEdition?"Reissue":"New")+"</span>":b.shelf==="backlist"?'<span class="bk-b">Backlist</span>':"";
   var role={editor:"Edited by "+(dop0||"a cinematographer"),"co-author":"Co-authored",photographer:"Photographs by "+(dop0||"a cinematographer")}[b.contributorRole]||"";
-  badge+=(role?'<span class="bk-b">'+esc(role)+"</span>":"")+(b.catalog?'<span class="bk-b">Exhibition catalogue</span>':"")+(b.personalLibrary||(b.sources||[]).indexOf("personal-library")>=0?'<span class="bk-b">Personal library</span>':"");
+  badge+=(role?'<span class="bk-b">'+esc(role)+"</span>":"")+(b.catalog?'<span class="bk-b">Exhibition catalogue</span>':"");
   var topics=(b.topics||[]).map(function(t){var n=TOPIC.filter(function(x){return x[0]===t})[0];return n&&t?'<span class="lab">'+esc(n[1])+"</span>":""}).join("");
   // A cinematographer on the Watchlist opens their profile (#dop-<slug>); any other name filters this shelf (no dead links)
   var dops=(b.matchedDops||[]).map(function(n){var w=wlFind(n);if(w)return'<a class="bk-dop" href="#dop-'+esc(slug(w.name))+'" aria-label="Open the Watchlist profile of '+esc(w.name)+'">DoP: '+esc(n)+"</a>";var on=st.dop===slug(n);return'<button type="button" class="bk-dop" data-bkdop="'+esc(slug(n))+'" aria-pressed="'+on+'" aria-label="Show the books of '+esc(n)+'">DoP: '+esc(n)+"</button>"}).join("");
@@ -66,8 +66,7 @@ function card(b,hl){
     +((b.authors||[]).length?'<p class="bk-au">'+esc(b.authors.join(", "))+"</p>":"")
     +'<p class="bk-m">'+esc(b.publisher||"")+(date?(b.publisher?" · ":"")+'<time datetime="'+esc(b.publishDate)+'">'+esc(date)+"</time>":"")+(b.isbn13?' <span class="na">ISBN '+esc(b.isbn13)+"</span>":"")+"</p>"
     +(dops?'<div class="bk-dops">'+dops+"</div>":"")
-    +'<div class="bk-tags">'+badge+(b.isCanon?'<span class="bk-b canon">Essential Canon</span>':"")+topics+"</div>"
-    +(b.isCanon&&b.whyItMatters?'<p class="bk-why">'+esc(b.whyItMatters)+"</p>":"")
+    +'<div class="bk-tags">'+badge+topics+"</div>"
     +(d?'<p class="bk-ds">'+esc(d)+"</p>"+(long?'<details class="bk-d"><summary>More<span class="vh"> about '+esc(b.title)+'</span></summary><p>'+esc(d)+"</p></details>":""):"")
     +(press?'<div class="bk-pr"><span>Reviewed in</span><ul>'+press+"</ul></div>":"")
     +(links?'<div class="bk-l">'+links+"</div>":"")+"</div></article>";
@@ -76,7 +75,7 @@ function hay(b){return b._h||(b._h=norm([b.title,b.subtitle,(b.authors||[]).join
 function filtered(shelf){
   var L=BKS.data.books,q=norm(st.q.trim());shelf=shelf||st.shelf;
   return L.filter(function(b){
-    if(shelf==="new"?!b.isNew:sec(b)!==shelf)return false;
+    if(sec(b)!==shelf)return false;
     if(st.topic&&(b.topics||[]).indexOf(st.topic)<0)return false;
     if(st.pub&&b.publisher!==st.pub)return false;
     if(st.dop&&!(b.matchedDops||[]).some(function(n){return slug(n)===st.dop}))return false;
@@ -87,7 +86,7 @@ function dopName(k){var d=BKS.byDop[k];return d?d.name:""}
 function controls(){
   var pubs={};BKS.data.books.forEach(function(b){if(b.publisher)pubs[b.publisher]=(pubs[b.publisher]||0)+1});
   var dk=Object.keys(BKS.byDop).sort(function(a,b){return BKS.byDop[a].name.localeCompare(BKS.byDop[b].name,"en")});
-  return'<div class="seg bk-sh" role="group" aria-label="Shelf">'+SHELF.filter(function(s){return s[0]!=="new"||BKS.data.books.some(function(b){return b.isNew})}).map(function(s){return'<button type="button" data-bksh="'+s[0]+'" aria-pressed="'+(st.shelf===s[0])+'">'+s[1]+' <span class="n">'+filtered(s[0]).length+"</span></button>"}).join("")+"</div>"
+  return'<div class="seg bk-sh" role="group" aria-label="Shelf">'+SHELF.map(function(s){return'<button type="button" data-bksh="'+s[0]+'" aria-pressed="'+(st.shelf===s[0])+'">'+s[1]+' <span class="n">'+filtered(s[0]).length+"</span></button>"}).join("")+"</div>"
     +'<div class="chips bk-tp" role="group" aria-label="Topic">'+TOPIC.map(function(t){return'<button type="button" class="chip" data-bktp="'+t[0]+'" aria-pressed="'+(st.topic===t[0])+'">'+esc(t[1])+"</button>"}).join("")+"</div>"
     +'<div class="bk-f"><label class="vh" for="bkDop">Cinematographer (DoP)</label><select id="bkDop"><option value="">All cinematographers (DoP)</option>'+dk.map(function(k){return'<option value="'+esc(k)+'"'+(st.dop===k?" selected":"")+">"+esc(BKS.byDop[k].name)+" ("+BKS.byDop[k].books.length+")</option>"}).join("")+"</select>"
     +'<label class="vh" for="bkPub">Publisher</label><select id="bkPub"><option value="">All publishers</option>'+Object.keys(pubs).sort().map(function(p){return'<option value="'+esc(p)+'"'+(st.pub===p?" selected":"")+">"+esc(p)+" ("+pubs[p]+")</option>"}).join("")+'</select><input id="bkQ" class="search" type="search" placeholder="Title, author, DoP, publisher, ISBN…" aria-label="Search books" autocomplete="off" value="'+esc(st.q)+'"></div>'
