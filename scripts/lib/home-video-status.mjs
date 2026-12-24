@@ -10,7 +10,7 @@ export const PRE_RELEASE_DAYS = 30;
 export const THEATER_LOOKBACK_DAYS = 60;
 export const THEATER_LEAK_DAYS = 45;
 export const SVOD_EXCLUSIVE_WINDOW_DAYS = 30;
-export const VERIFY_REV = 8;
+export const VERIFY_REV = 9;
 export const QUALIFY_REV = 4;
 export const MIN_YEAR = 2024;
 export const BUDGET_MIN = 40e6, GROSS_MIN = 20e6;
