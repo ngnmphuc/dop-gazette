@@ -18,6 +18,7 @@ const ok = (c, m) => { console.log((c ? "  ok   " : "  FAIL ") + m); if (!c) fai
 const T = "2026-12-11";
 
 // ---------- helpers ----------
+ok(U.relevantBook({ title: "Ciak di luce", sources: ["supplement"] }) && U.discoveryReject({ title: "Ciak di luce", authors: ["Vittorio Storaro"], sources: ["supplement"] }) === "" && !U.relevantBook({ title: "Ciak di luce", sources: ["crossref"] }), "a title of the curated bibliography needs no film word");
 for (const [title, subtitle] of [["The Primordial Mind in the Work of Wilfred Bion", "Between Light and Shadow"], ["Design in Public Health Crises", "The Power of Empathy in Visual Storytelling"], ["Capitalism and the World Economy", "The Light and Shadow of Globalization"], ["Data Visualization", "A Guide to Visual Storytelling for Libraries"], ["Towards Embodied Performance", "Directing and the Art of Composition"], ["Tacitean Visual Narrative", null]])
   ok(!U.visualBook({ title, subtitle }) && !!U.discoveryReject({ title, subtitle, authors: ["A B"], sources: ["crossref"] }), "a figure of speech in a subtitle is not a book on light: " + title);
 ok(["Light Science & Magic", "Framed Ink, Volume 1", "Mastering Composition", "Interaction of Color", "Perspective Made Easy", "Light for Visual Artists", "The Filmmaker's Eye"].every((title) => U.visualBook({ title })), "the owner's own books on light, composition and color qualify");
