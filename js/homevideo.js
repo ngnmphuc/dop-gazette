@@ -1,24 +1,18 @@
 /* ---------- Torrent (#torrent) ----------
-   Time-grouped 1-year list of notable films from data/home-video.json. Public visitors only see films verified
-   to have a clean HD+ torrent release (Leak before PVOD / verified-exclusive SVOD / early theatrical, or post-release);
-   EN/VI subtitle badges appear on the card only when confirmed, while the 7 subtitle search links stay available
-   for manual lookup. ?admin=1 toggles unverified pending candidates. */
+   Time-grouped list of 2026+ VOD and Blu-ray releases from data/home-video.json (all 2026+ titles from Releases,
+   plus early clean HD+ Leaks). Films appear as soon as their VOD / Blu-ray date arrives alongside 8 torrent and
+   7 subtitle search links; clean HD+ torrent quality, Leak, and EN/VI subtitle badges appear only once auto-verified. */
 import { $, G, ui, dm, esc, getJSON, loadFilmMeta, filmMetadataFor, safeUrl, when } from "./state.js";
 import { dopLinks, filmFacts, genreHTML, posterHTML, TBA } from "./festivals.js";
 import { HOME_VIDEO_CONFIG, TORRENT_LINKS, SUBTITLE_LINKS, fillLink } from "./homevideoconfig.js";
 
 var HV={data:null,err:false,loading:false,wait:[]};
+var MIN_YEAR=2026;
 var CAT_LABEL={blockbuster:"Box Office",acclaimed:"Acclaimed",arthouse:"Arthouse",awards:"Awards",festival:"Festival",watchlist_dop:"Watchlist DoP",pinned:"Pinned"};
 var MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
 function todayStr(){return new Date(Date.now()+7*3600000).toISOString().slice(0,10)}
 function isAdmin(){try{return/[?&]admin=1(?:&|$)/.test(location.search)}catch(e){return false}}
-function isReady(f,d){
-  if(!f)return false;
-  if(f.tor&&typeof f.tor.ok==="boolean")return f.tor.ok;
-  if(typeof f.verified==="boolean")return f.verified;
-  if(d&&d.src&&d.src.verify&&d.src.verify.enabled)return false;
-  return true;
-}
+function hasTor(f){return Boolean(f&&f.tor&&f.tor.ok)}
 function pvodDate(f){
   if(!f)return"";
   var d=[];
@@ -26,10 +20,11 @@ function pvodDate(f){
   if(f.vod&&f.vod.date&&f.vod.type==="PVOD")d.push(f.vod.date);
   return d.sort()[0]||"";
 }
+function hasHomeRel(f){return Boolean(f&&(pvodDate(f)||(f.vod&&f.vod.date)||(f.disc&&f.disc.date)))}
 function dayDiff(a,b){return Math.round((Date.parse(a+"T00:00:00Z")-Date.parse(b+"T00:00:00Z"))/86400000)}
 // Strict Leak check: Pre-PVOD, positively confirmed exclusive SVOD (never assume !th means exclusive), or early theatrical (<= 45d)
 function isLeak(f,today){
-  if(!f||!f.tor||!f.tor.ok)return false;
+  if(!hasTor(f))return false;
   var pv=pvodDate(f);
   if(pv&&pv<=today)return false;
   if(f.vod&&f.vod.date&&f.vod.date<=today)return false;
@@ -62,11 +57,11 @@ function availDate(f,today){
   return[f.vod&&f.vod.date,f.disc&&f.disc.date].filter(function(d){return d&&d<=today}).sort()[0]||"";
 }
 function nextDate(f,today){return[f.pvod,f.vod&&f.vod.date,f.disc&&f.disc.date].filter(function(d){return d&&d>today}).sort()[0]||""}
-function dropDate(f,today,d){
+function dropDate(f,today){
   var a=availDate(f,today);
   if(a)return a;
-  if(isReady(f,d)&&isLeak(f,today))return f.verAt||today;
-  if(isReady(f,d)&&!f.vod&&!f.disc&&!pvodDate(f)&&f.th)return f.verAt||f.th;
+  if(hasTor(f)&&isLeak(f,today))return f.verAt||today;
+  if(hasTor(f)&&!hasHomeRel(f)&&f.th)return f.verAt||f.th;
   return"";
 }
 function newCount(){return 0}
@@ -79,19 +74,16 @@ function groupTitle(f,d,today){
   var p=d.split("-");
   return(MONTHS[+p[1]-1]||p[1])+" "+p[0];
 }
-// Release, VOD and Blu-ray are dates of the film, in its facts (24 Dec 2026); here only the state of the file
-function pills(f,today,d){
+// Only mark torrent quality / Leak / EN / VI subtitles when auto-verified; show no torrent pill when not yet found
+function pills(f,today){
   var out=[];
-  if(f.tor&&f.tor.ok){
+  if(hasTor(f)){
     if(isLeak(f,today))out.push('<span class="hv-p on">Leak</span>');
     if(f.tor.best)out.push('<span class="hv-p on">'+esc(f.tor.best)+"</span>");
   }
   if(f.sub){
     if(f.sub.vi)out.push('<span class="hv-p on">VI Sub</span>');
     if(f.sub.en)out.push('<span class="hv-p on">EN Sub</span>');
-  }
-  if(!isReady(f,d)){
-    out.push('<span class="hv-p">Waiting clean release</span>');
   }
   return out.join("");
 }
@@ -110,12 +102,12 @@ function badgeHtml(f){
 function links(L,f){return L.map(function(t){var l=fillLink(t,f);return l?'<a href="'+esc(l.href)+'" target="_blank" rel="noopener noreferrer">'+esc(l.label)+" ↗</a>":""}).join("")}
 // The film's facts are drawn exactly as in Trending Films (poster, genre, credits, ratings, money, camera, dates); under
 // them, what belongs to this page
-function card(f,today,d){
+function card(f,today){
   var m=filmMetadataFor({t:f.t,y:f.y,im:f.imdb})||{},sig=f.sig||{},dop=(f.dop||[]).length?f.dop.map(function(p){return typeof p==="string"?p:p.n}):m.dop||[],dir=(f.dir||[]).length?f.dir:m.dir||[];
   var x=Object.assign({},m,{t:f.t,y:f.y,im:f.imdb||m.im||"",img:f.img||m.img||"",dir:dir,dop:dop,ir:sig.imdbRating||m.ir||0,rt:sig.rt?String(sig.rt).replace(/%?$/,"%"):m.rt||"",gro:m.gro||(+sig.gro>0?"$"+Math.round(sig.gro).toLocaleString("en-US"):"")});
   return'<li class="film hv-card" data-k="'+esc(f.k)+'">'+posterHTML(x)+'<div class="fb hv-bd"><h4 class="hv-t">'+esc(f.t)+(f.y?' <span class="hv-y">'+esc(String(f.y))+"</span>":"")+(f.ot&&f.ot!==f.t?'<span class="orig hv-ot">'+esc(f.ot)+"</span>":"")+"</h4>"
     +genreHTML(x)+'<div class="cr"><span><em>Director</em>'+(dir.length?esc(dir.join(", ")):TBA)+"</span><span><em>Cinematographer</em>"+(dop.length?dopLinks(dop):TBA)+"</span></div>"+filmFacts(x,"","",false,{bare:true})
-    +(function(p){return p?'<div class="hv-ps">'+p+"</div>":""})(pills(f,today,d))
+    +(function(p){return p?'<div class="hv-ps">'+p+"</div>":""})(pills(f,today))
     +badgeHtml(f)
     +'<p class="hv-l"><span class="hv-lh">Torrent</span>'+links(TORRENT_LINKS,f)+"</p>"
     +'<p class="hv-l"><span class="hv-lh">Subtitles (EN / VI)</span>'+links(SUBTITLE_LINKS,f)+"</p>"
@@ -132,12 +124,15 @@ function renderHomeVideo(){
   var d=HV.data,today=todayStr(),admin=isAdmin(),showPending=admin&&!!G.hvPending;
   var cat=G.hvCat||"",q=(G.hvQ||"").toLowerCase().trim();
   var cutoff=new Date(Date.parse(today+"T00:00:00Z")-365*86400000).toISOString().slice(0,10);
-  var pendingN=admin?d.films.filter(function(x){return!isReady(x,d)}).length:0;
+  var pendingN=admin?d.films.filter(function(x){return!(x.y&&+x.y<MIN_YEAR)&&!hasTor(x)}).length:0;
   var L=d.films.filter(function(x){
-    if(showPending){if(isReady(x,d))return false}
-    else if(!isReady(x,d))return false;
-    var dd=dropDate(x,today,d);
-    if(!showPending&&!q){if(!dd||dd<cutoff)return false}
+    if(x.y&&+x.y<MIN_YEAR)return false;
+    if(showPending){if(hasTor(x))return false}
+    else{
+      var dd=dropDate(x,today);
+      if(!q){if(!dd||dd<cutoff)return false}
+      else if(!dd&&!hasHomeRel(x))return false;
+    }
     if(cat&&(x.cats||[]).indexOf(cat)<0)return false;
     if(q&&[x.t,x.ot||"",(x.dir||[]).join(" "),(x.dop||[]).map(function(z){return z.n}).join(" "),(x.badges||[]).join(" "),x.vod&&x.vod.on||"",x.disc&&x.disc.studio||""].join(" ").toLowerCase().indexOf(q)<0)return false;
     return true;
@@ -145,7 +140,7 @@ function renderHomeVideo(){
   L.sort(function(a,b){
     var la=isLeak(a,today),lb=isLeak(b,today);
     if(la!==lb)return la?-1:1;
-    var da=dropDate(a,today,d),db=dropDate(b,today,d);
+    var da=dropDate(a,today),db=dropDate(b,today);
     if(da||db)return da&&db?(da<db?1:da>db?-1:a.t.localeCompare(b.t)):da?-1:1;
     var na=nextDate(a,today),nb=nextDate(b,today);
     if(na||nb)return na&&nb?(na<nb?-1:na>nb?1:a.t.localeCompare(b.t)):na?-1:1;
@@ -155,16 +150,16 @@ function renderHomeVideo(){
   var shown=L.slice(0,lim);
   var groups=[],gMap={};
   shown.forEach(function(x){
-    var g=showPending?"Pending":groupTitle(x,dropDate(x,today,d),today);
+    var g=showPending?"Pending":groupTitle(x,dropDate(x,today),today);
     if(!gMap[g]){gMap[g]={t:g,items:[]};groups.push(gMap[g])}
     gMap[g].items.push(x);
   });
   var body=groups.map(function(g){
-    return'<h3 class="dayh">'+esc(g.t)+' <span class="n">'+g.items.length+'</span></h3><ul class="films hv-list">'+g.items.map(function(x){return card(x,today,d)}).join("")+"</ul>";
+    return'<h3 class="dayh">'+esc(g.t)+' <span class="n">'+g.items.length+'</span></h3><ul class="films hv-list">'+g.items.map(function(x){return card(x,today)}).join("")+"</ul>";
   }).join("");
-  box.innerHTML='<div class="mtools hv-tools"><label class="vh" for="hvQ">Search torrent</label><input id="hvQ" class="search" type="search" placeholder="Title, director, DoP, festival…" value="'+esc(G.hvQ||"")+'" autocomplete="off"><label class="vh" for="hvCat">Category</label><select id="hvCat">'+OPTS.map(function(o){return'<option value="'+esc(o[0])+'"'+(o[0]===cat?" selected":"")+">"+esc(o[1])+"</option>"}).join("")+'</select>'+(admin?'<button type="button" class="linkbtn" id="hvPending">'+(showPending?"Show verified":"Pending ("+pendingN+")")+"</button>":"")+"</div>"
-    +'<p class="rl-src">Auto-verified clean HD+ releases (IMDb ID) · EN/VI subtitle badges shown when confirmed'+(d.updatedAt?" · checked every 4 hours, last "+esc(when(d.updatedAt)):"")+"</p>"
-    +(body||'<p class="empty">No verified clean release here'+(cat||q?" with these filters":"")+".</p>")
+  box.innerHTML='<div class="mtools hv-tools"><label class="vh" for="hvQ">Search torrent</label><input id="hvQ" class="search" type="search" placeholder="Title, director, DoP, festival…" value="'+esc(G.hvQ||"")+'" autocomplete="off"><label class="vh" for="hvCat">Category</label><select id="hvCat">'+OPTS.map(function(o){return'<option value="'+esc(o[0])+'"'+(o[0]===cat?" selected":"")+">"+esc(o[1])+"</option>"}).join("")+'</select>'+(admin?'<button type="button" class="linkbtn" id="hvPending">'+(showPending?"Show releases":"Unverified ("+pendingN+")")+"</button>":"")+"</div>"
+    +'<p class="rl-src">All 2026+ VOD &amp; Blu-ray releases from Releases · clean HD+ torrent &amp; EN/VI subtitle badges shown once auto-verified'+(d.updatedAt?" · checked every 4 hours, last "+esc(when(d.updatedAt)):"")+"</p>"
+    +(body||'<p class="empty">No release here'+(cat||q?" with these filters":"")+".</p>")
     +(L.length>lim?'<button type="button" class="more" id="hvAll">Show all ('+L.length+")</button>":"");
   var sub=$("hvSub");if(sub)sub.textContent="";
 }
