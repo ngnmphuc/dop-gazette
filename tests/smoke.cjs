@@ -167,7 +167,7 @@ server.listen(0, async () => {
       check(await p.evaluate(() => /could not be loaded/.test(document.getElementById("relBox").textContent) && !!document.getElementById("relRetry")), "Releases: a broken file says so, with Retry");
       overrides.delete("/data/releases.json"); await go("home", 300); await p.reload(); await p.waitForTimeout(800);
     }
-    // Torrent (#torrent): 1-year time-grouped list, VOD platform, ratings/box-office line, original title, clickable festival badges, 7 torrent & 7 subtitle links
+    // Torrent (#torrent): 1-year time-grouped list, VOD platform, ratings/box-office line, original title, clickable festival badges, 8 torrent & 7 subtitle links
     {
       const d0 = new Date(Date.now() + 7 * 3600000), day = (k) => new Date(d0.getTime() + k * 86400000).toISOString().slice(0, 10);
       const wlName = JSON.parse(fs.readFileSync(path.join(ROOT, "data/watchlist.json"), "utf8")).names[0].name;
@@ -204,13 +204,13 @@ server.listen(0, async () => {
             dop: !!document.querySelector('.hv-card a[href^="#dop-"]'),
             metaCredits: (() => { const c = [...document.querySelectorAll(".hv-card")].find(x => /Smoke Blockbuster/.test(x.querySelector(".hv-t")?.textContent || "")); return c ? (c.querySelector(".cr") || {}).textContent : ""; })(),
             metaPoster: (() => { const c = [...document.querySelectorAll(".hv-card")].find(x => /Smoke Blockbuster/.test(x.querySelector(".hv-t")?.textContent || "")); return c?.querySelector("img.pst")?.getAttribute("src") || ""; })(),
-            torr: c0 ? c0.querySelectorAll('.hv-l a[href*="knaben"], .hv-l a[href*="ext.to"], .hv-l a[href*="uindex"], .hv-l a[href*="bt4gprx"], .hv-l a[href*="bitsearch.eu"], .hv-l a[href*="thepiratebay"], .hv-l a[href*="1337x"]').length : 0,
+            torr: c0 ? c0.querySelectorAll('.hv-l a[href*="knaben"], .hv-l a[href*="ext.to"], .hv-l a[href*="therarbg.com"], .hv-l a[href*="uindex"], .hv-l a[href*="bt4gprx"], .hv-l a[href*="bitsearch.eu"], .hv-l a[href*="thepiratebay"], .hv-l a[href*="1337x"]').length : 0,
             subs: c0 ? c0.querySelectorAll('.hv-l a[href*="opensubtitles"], .hv-l a[href*="subdl"], .hv-l a[href*="subsource"], .hv-l a[href*="yifysubtitles"], .hv-l a[href*="podnapisi"], .hv-l a[href*="subtitlecat"]').length : 0,
             noWatch: !/WATCH \/ BUY/i.test(document.getElementById("hvBox").textContent),
             over: document.documentElement.scrollWidth - innerWidth
           };
         });
-        check(/Torrent/.test(r.h1 || "") && r.sub === "" && r.cards.length === 2 && r.heads.length === 2 && /^This week 1$/.test(r.heads[0]) && /^Smoke Gem/.test(r.cards[0]) && r.noChipBar && r.opts === "|blockbuster|acclaimed|arthouse|awards|festival|watchlist_dop" && r.festLink && r.vodOn && /IMDb 7\.9RT 92%Budget.*Box office/.test(r.sig) && /Camera/.test(r.sig) && !/Release |Blu-ray|VOD/.test(r.sig) && /railer/.test(r.sig) && r.ot === "La Gemme" && r.noNew && r.dop && /DirectorMetadata Director/.test(r.metaCredits) && /CinematographerMetadata DoP/.test(r.metaCredits) && /smoke-poster\.jpg/.test(r.metaPoster) && r.torr === 7 && r.subs === 7 && r.noWatch && r.over <= 0, `Torrent ${w}px: time-grouped 1yr list, shared metadata credits/poster, platform/metrics/ot/fest link, 7+7 links, 0 overflow (${JSON.stringify(r)})`);
+        check(/Torrent/.test(r.h1 || "") && r.sub === "" && r.cards.length === 2 && r.heads.length === 2 && /^This week 1$/.test(r.heads[0]) && /^Smoke Gem/.test(r.cards[0]) && r.noChipBar && r.opts === "|blockbuster|acclaimed|arthouse|awards|festival|watchlist_dop" && r.festLink && r.vodOn && /IMDb 7\.9RT 92%Budget.*Box office/.test(r.sig) && /Camera/.test(r.sig) && !/Release |Blu-ray|VOD/.test(r.sig) && /railer/.test(r.sig) && r.ot === "La Gemme" && r.noNew && r.dop && /DirectorMetadata Director/.test(r.metaCredits) && /CinematographerMetadata DoP/.test(r.metaCredits) && /smoke-poster\.jpg/.test(r.metaPoster) && r.torr === 8 && r.subs === 7 && r.noWatch && r.over <= 0, `Torrent ${w}px: time-grouped 1yr list, shared metadata credits/poster, platform/metrics/ot/fest link, 8+7 links, 0 overflow (${JSON.stringify(r)})`);
         const lowC = await p.evaluate(() => {
           const rgb = (s) => (s.match(/[\d.]+/g) || []).map(Number);
           const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
@@ -228,7 +228,7 @@ server.listen(0, async () => {
       await p.fill("#hvQ", "Smoke Soon"); await p.waitForTimeout(300);
       check(await p.evaluate(() => document.querySelectorAll(".hv-card").length === 1 && /^Upcoming 1$/.test((document.querySelector("#hvBox h3.dayh") || {}).textContent.replace(/\s+/g, " ").trim()) && document.activeElement && document.activeElement.id === "hvQ"), "Torrent: search finds upcoming releases under Upcoming group and keeps focus");
       await p.fill("#hvQ", ""); await p.waitForTimeout(200);
-      check(await p.evaluate(() => [...document.querySelectorAll("#hvBox a[href^='http']")].every((a) => /^https:\/\/(www\.)?(knaben\.org|ext\.to|uindex\.org|bt4gprx\.com|bitsearch\.eu|thepiratebay\.org|1337x\.to|subdl\.com|subsource\.net|opensubtitles\.com|opensubtitles\.org|yifysubtitles\.ch|podnapisi\.net|subtitlecat\.com|youtube\.com)\//.test(a.href) && a.target === "_blank" && /noopener/.test(a.rel))), "Torrent: outside links go to verified torrent and subtitle searches, and the trailer, only");
+      check(await p.evaluate(() => [...document.querySelectorAll("#hvBox a[href^='http']")].every((a) => /^https:\/\/(www\.)?(knaben\.org|ext\.to|therarbg\.com|uindex\.org|bt4gprx\.com|bitsearch\.eu|thepiratebay\.org|1337x\.to|subdl\.com|subsource\.net|opensubtitles\.com|opensubtitles\.org|yifysubtitles\.ch|podnapisi\.net|subtitlecat\.com|youtube\.com)\//.test(a.href) && a.target === "_blank" && /noopener/.test(a.rel))), "Torrent: outside links go to verified torrent and subtitle searches, and the trailer, only");
       overrides.set("/data/home-video.json", "{bad"); await p.reload(); await p.waitForTimeout(4500);
       check(await p.evaluate(() => /could not be loaded/.test(document.getElementById("hvBox").textContent) && !!document.getElementById("hvRetry")), "Torrent: broken file shows Retry");
       overrides.delete("/data/home-video.json"); overrides.delete("/data/film-metadata.json");
