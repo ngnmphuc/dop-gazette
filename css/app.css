@@ -1206,7 +1206,7 @@ li.fcard[data-st="now"] .ein{color:var(--tally);font-weight:600}
 .views>*:hover{color:var(--head)}
 .views>[aria-pressed="true"],.views>[aria-current]{background:var(--head);color:var(--bg)}
 .views>*:focus-visible{outline-offset:-3px}
-.views .n{margin-left:3px;font:500 11.5px/1 var(--f-mono);opacity:.8}
+.views .n{margin-left:3px;font:500 11.5px/1 var(--f-mono);opacity:1}
 @media (max-width:559px){.views.rl-tabs .n,#festViews .n{display:none}}
 @media (min-width:560px){.views{display:inline-grid;max-width:100%}.views>*{padding:9px 18px}}
 .view>.chips,#relBox .chips,#bkBox .chips,.view>.pills{margin:12px 0 0;padding:0 0 2px}
@@ -1221,7 +1221,7 @@ li.fcard[data-st="now"] .ein{color:var(--tally);font-weight:600}
 #watchPanel .grp{border-top:0}#watchPanel .grp>summary h2{font:600 14px/1.3 var(--f-body);letter-spacing:0;text-transform:none}
 #v-festivals li.dayh{margin-top:26px}#v-festivals .fv>:first-child>li.dayh:first-child,#v-festivals .fv>:first-child .dayh:first-of-type{margin-top:16px}
 .views+.chips{margin-top:12px}
-@media (max-width:759px){li.fcard,li.fcard.up{grid-template-columns:88px minmax(0,1fr);gap:4px 12px;padding:15px 0}li.fcard h3{font-size:17.5px}li.fcard .ewhen .ed{font-size:13.5px}li.fcard .gn{margin-top:2px}.ev-l{margin-top:7px}}
+@media (max-width:759px){li.fcard,li.fcard.up{grid-template-columns:92px minmax(0,1fr);gap:4px 10px;padding:15px 0}.ewhen .up-t{font-size:12.5px;white-space:nowrap}li.fcard h3{font-size:17.5px}li.fcard .ewhen .ed{font-size:13.5px}li.fcard .gn{margin-top:2px}.ev-l{margin-top:7px}}
 /* Frequent directors on a cinematographer's page */
 .fdirs{list-style:none;margin:0;padding:0}
 .fdirs{display:grid;gap:0 40px;margin-top:6px}
