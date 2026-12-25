@@ -277,7 +277,9 @@ function prizeLines(e){
   else if(bc&&bc.n.length)pic=pzRow("bz-pic",bc.a,pzCount(bc));
   else if(aw&&(e.films||[]).length&&/picture|film/i.test(e.prize||(e.sections||[])[0]||""))pic=pzRow("bz-pic",e.prize||e.sections[0],pzCount({n:e.films,stage:e.nominationStage}));
   if(cc)cam=pzRow("bz-dp",/cinematograph|camera|photograph|frog/i.test(cc.a)&&cc.a.length<34?cc.a:"Best Cinematography",cw?pzWon(esc(cineWho(cw)),cw.t&&cw.t!==cineWho(cw)?"<i>"+esc(cw.t)+"</i>":""):pzCount(cc));
-  if(pic||cam)return'<div class="bzs">'+pic+cam+"</div>"+(!pic&&e._st==="past"&&!aw?'<div class="cr"><span class="na">Top prize not announced yet</span></div>':"");
+  // Camerimage, ASC…: the top prize is the cinematography prize, said once
+  var own=cam&&(e.focus||e.kind==="Cinematography");if(own)pic="";
+  if(pic||cam)return'<div class="bzs">'+pic+cam+"</div>"+(!pic&&!own&&e._st==="past"&&!aw?'<div class="cr"><span class="na">Top prize not announced yet</span></div>':"");
   return e._st==="past"?'<div class="cr"><span class="na">Prizes not announced yet</span></div>':"";
 }
 // An event without its nominees yet: which of the two prizes it gives, from its earlier editions
