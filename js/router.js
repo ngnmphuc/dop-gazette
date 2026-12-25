@@ -22,7 +22,7 @@ function catsPresent(){var F=feedAll();return CATS.filter(function(c){return F.s
 // Navigation. Primary row: five pages (Home holds the sub tabs: News, Interviews, BTS, Masterclass, Analysis,
 // Film Projects, Tech); Search and Saved pinned at the right. The Archive opens from Search ("Browse by date");
 // Sources has no link (#sources).
-var NAV=[["home","Home"],["films","Trending Films"],["techniques","Techniques"],["festivals","Festivals & Awards"],["releases","Releases"],[HOME_VIDEO_CONFIG.hash,HOME_VIDEO_CONFIG.label],["books","Books"],["watchlist","Watchlist"],["videos","Videos"],["podcasts","Podcasts"]];
+var NAV=[["home","Home"],["techniques","Techniques"],["films","Trending Films"],["festivals","Festivals & Awards"],["releases","Releases"],[HOME_VIDEO_CONFIG.hash,HOME_VIDEO_CONFIG.label],["books","Books"],["watchlist","Watchlist"],["videos","Videos"],["podcasts","Podcasts"]];
 function filmCatLabel(c){return c==="industry"?"Film Industry":catLabel(c)}
 function navKey(){
   var v=ui.r.v;
