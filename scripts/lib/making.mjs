@@ -3,9 +3,12 @@
 // cinematographer and those of data/techniques.json. Pure functions, tested by tests/test-making.mjs.
 import { norm } from "./util.mjs";
 
-const MAKING = /behind[- ]the[- ](?:scenes|camera|lens|shot)|\bbts\b|production diar(?:y|ies)|\bmaking of\b|\bfeaturette\b|\bhow (?:they|he|she|we|it was|[‘'“"]).*\b(?:shot|filmed|made|lit)\b|\bcinematograph\w*|director of photography|\bshot on (?:film|imax|\d\dmm|vistavision)|\bshooting (?:on|in|with)\b|\b(?:lighting|camera|imax|vistavision|65mm|35mm|16mm) (?:breakdown|test|featurette|look)/i;
-const OUT = /\bgag reel|\bbloopers?\b|red carpet|\bpremiere\b|\breact(?:s|ion|ing)?\b|\bofficial (?:trailer|teaser|clip)\b|\btrailer\b|\bteaser\b|\bfan ?made\b|\bfull movie\b|#shorts?\b|\bsoundtrack\b|\bscore\b|\bcostumes?\b|\bmake-?up\b|\bstunts?\b|\bcast (?:plays|interview)|\bending explained\b|\breview\b|\bseason \d|\bepisode \d/i;
+const MAKING = /behind[- ]the[- ](?:scenes|camera|lens|shot)|\bbts\b|production diar(?:y|ies)|\bmaking of\b|\bhow (?:they|he|she|we|it was|[‘'“"]).*\b(?:shot|filmed|made|lit)\b|\bcinematograph\w*|director of photography|\bshot on (?:film|imax|\d\dmm|vistavision)|\bshooting (?:on|in|with)\b|\b(?:lighting|camera|imax|vistavision|65mm|35mm|16mm) (?:breakdown|test|featurette|look)/i;
+const OUT = /\bgag reel|\bcast\b|\bon set with\b|[“\"][^”\"]+ (?:&|and) [^”\"]+[”\"]|\((?:19|20)\d\d\) 4k|\bsword|\bfight|\btraining\b|\bbloopers?\b|red carpet|\bpremiere\b|\breact(?:s|ion|ing)?\b|\bofficial (?:trailer|teaser|clip)\b|\btrailer\b|\bteaser\b|\bfan ?made\b|\bfull movie\b|#shorts?\b|\bsoundtrack\b|\bscore\b|\bcostumes?\b|\bmake-?up\b|\bstunts?\b|\bcast (?:plays|interview)|\bending explained\b|\breview\b|\bseason \d|\bepisode \d/i;
 const plain = (s) => " " + norm(String(s || "")).replace(/[^\p{L}\p{N}]+/gu, " ").trim() + " ";
+
+/** Does a title speak of how a film was shot, and not of its cast? A studio's "Featurette" alone does not. */
+export const isMaking = (t) => { t = String(t || ""); return t.length > 7 && t.length <= 200 && MAKING.test(t) && !OUT.test(t); };
 
 /** films: [{ t, y?, dop: [names] }] → [{ t, dop, k }] with the same film once and its cinematographers together */
 export function makingFilms(...lists) {
@@ -22,7 +25,7 @@ export function makingFilms(...lists) {
  *  it has to be a part of the headline of its own or stand in quotation marks. */
 export function makingOf(title, films) {
   const t = String(title || "");
-  if (t.length < 8 || t.length > 200 || !MAKING.test(t) || OUT.test(t)) return null;
+  if (!isMaking(t)) return null;
   const h = plain(t), parts = t.split(/\s*[|–—:•]\s*|\s+-\s+|[“”"‘]|(?<=\w)’(?!\w)|(?<!\w)'|'(?!\w)|\s*[([\])]\s*/).map((s) => plain(s).trim());
   for (const f of films || []) {
     if (!h.includes(" " + f.k + " ")) continue;

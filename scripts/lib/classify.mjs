@@ -1,4 +1,5 @@
 // Lọc và phân loại tin: có liên quan đến cinematography không, thuộc dạng nào, nhắc tới ai trong watchlist.
+import { isMaking } from "./making.mjs";
 import { norm, fold } from "./util.mjs";
 import { filmNewsV4, FILTER_RULES_V4 } from "./filter-v4.mjs";
 import { filmNewsCheck, FILM_NEWS_V, tabloidPersonal, isTvStory, pressReject, leadReject, castingOnly, craftRescue, quotedTitle, dbPage } from "./film-news.mjs";
@@ -620,7 +621,7 @@ export function screen(story) {
   // headline has a core cinematography term or names a tracked cinematographer
   if (ROLE_SUBJECT.test(title) && !core && !names.some((n) => title.includes(n))) return { ok: false, why: "another craft" };
   // How a known film was shot (scripts/lib/making.mjs), recognised by the gather from the film's title
-  if (story.mk) return { ok: true, why: "making of a film" };
+  if (story.mk) return isMaking(title) ? { ok: true, why: "making of a film" } : { ok: false, why: "a video about the cast, not the photography" };
   const both = title + " " + lede;
   const gear = techStrong(both) || techTags(title, lede).length > 0 || (story.tags || []).length > 0;
   if (trust === "tech") return gear || hasStrong(both) || CINE_SIGNAL.test(both) ? { ok: true, why: "cine gear" } : { ok: false, why: "not cine gear" };
