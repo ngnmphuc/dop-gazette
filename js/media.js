@@ -5,7 +5,7 @@ import { everyAll, genPic, groupSeries, isCraft, isTech, loadDay, olderDayKeys, 
 import { dedupeStories } from "./dedupe.js";
 import { WORDS, loadWords } from "./dop.js";
 import { wlNames } from "./watchlist.js";
-import { appleEmbed, httpsUrl, rdItem, vimeoId, ytId } from "./reader.js";
+import { VM_CC, YT_CC, appleEmbed, httpsUrl, rdItem, vimeoId, ytId } from "./reader.js";
 
 
 /* ---------- from the archive (25 Dec 2026) ----------
@@ -185,8 +185,8 @@ function rlMore(n){
 }
 function reelFrame(x){
   var y=ytId(x.u),v=y?null:vimeoId(x.u),src;
-  if(y)src="https://www.youtube-nocookie.com/embed/"+y+"?autoplay=1&playsinline=1&rel=0&modestbranding=1";
-  else src="https://player.vimeo.com/video/"+v.id+"?autoplay=1&playsinline=1&dnt=1&title=0&byline=0&portrait=0"+(v.h?"&h="+v.h:"");
+  if(y)src="https://www.youtube-nocookie.com/embed/"+y+"?autoplay=1&playsinline=1&rel=0&modestbranding=1"+YT_CC;
+  else src="https://player.vimeo.com/video/"+v.id+"?autoplay=1&playsinline=1&dnt=1&title=0&byline=0&portrait=0"+VM_CC+(v.h?"&h="+v.h:"");
   return'<iframe class="rl-frame" src="'+esc(src)+'" title="'+esc(tt(x))+'" allow="autoplay; encrypted-media; picture-in-picture; fullscreen; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
 }
 // Theater: the chosen video above the list. play=true starts it (a click); otherwise it shows the still with a play button.

@@ -364,9 +364,29 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .pl-ctl button:hover,.pl-x:hover,.pl-rate:hover{background:var(--bg2)}
 .pl-play{width:42px;height:42px;background:var(--brand-fill)!important;color:var(--onbrand)!important}
 .pl-x{grid-area:x;font-size:16px;color:var(--mute)}
-.pl-seek{grid-area:seek;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:10px;align-items:center;font:600 11.5px/1 var(--f-mono);color:var(--mute)}
+.pl-seek{grid-area:seek;display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;gap:10px;align-items:center;font:600 11.5px/1 var(--f-mono);color:var(--mute)}
 .pl-seek input{width:100%;min-width:0;margin:0;accent-color:var(--brand)}
 .pl-rate{border:1px solid var(--line)}
+#plText[aria-pressed="true"]{border-color:var(--head);background:var(--head);color:var(--bg)}
+/* Transcript that follows the voice, above the player */
+.tx{position:absolute;right:0;bottom:100%;left:0;display:flex;flex-direction:column;max-width:720px;max-height:min(46vh,430px);margin:0 auto;border:1px solid var(--line);border-bottom:0;border-radius:10px 10px 0 0;background:var(--bg);box-shadow:0 -6px 24px rgba(0,0,0,.12)}
+.tx[hidden]{display:none}
+.tx-h{display:flex;align-items:center;gap:12px;padding:6px 6px 6px 16px;border-bottom:1px solid var(--line);font:600 12px/1.3 var(--f-body);color:var(--mute)}
+.tx-h b{margin-right:auto;font-size:14px;color:var(--head)}
+.tx-h select{max-width:120px;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);font:inherit}
+#txBody{display:flex;flex-direction:column;min-height:0}
+.tx-l{position:relative;flex:1;min-height:0;margin:0;padding:6px 6px 10px;overflow-y:auto;overscroll-behavior:contain;list-style:none}
+.tx-l:empty{display:none}
+.tx-l .gap{margin-top:8px;padding-top:8px;border-top:1px dashed var(--line)}
+.tx-l button{display:block;width:100%;padding:6px 10px;border:0;border-radius:6px;background:none;color:var(--mute);font:400 16px/1.5 var(--f-body);text-align:left;cursor:pointer}
+.tx-l button:hover{background:var(--bg2)}
+.tx-l button[aria-current]{color:var(--head);font-weight:600}
+.tx-l .tm{margin-right:6px;font:500 11px/1 var(--f-mono);color:var(--mute)}
+.tx-m{padding:14px 16px;font-size:14px;line-height:1.5}
+.tx-m p{margin:0 0 10px}
+.tx-go{padding:10px 16px;border:0;border-radius:999px;background:var(--brand-fill);color:var(--onbrand);font:700 14px/1 var(--f-body);cursor:pointer}
+.tx-s{margin:0;padding:8px 16px;font-size:12.5px;color:var(--mute)}
+.tx-s:empty{display:none}
 @media (min-width:900px){.player{grid-template-columns:auto minmax(160px,260px) auto minmax(0,1fr) auto;grid-template-areas:"art meta ctl seek x";padding-block:10px calc(10px + env(safe-area-inset-bottom,0px))}}
 /* Room under the page for what is fixed at the bottom: the podcast player (its measured height, --player-offset)
    and the owner's "Admin mode · Exit" bar, so neither covers Show more, paging or the footer */

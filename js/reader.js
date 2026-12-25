@@ -28,11 +28,13 @@ function appleEmbed(u){var m=String(u||"").match(/^https:\/\/podcasts\.apple\.co
 function httpsUrl(u){return safeUrl(u)?u.replace(/^http:\/\//i,"https://"):""}
 function langOfItem(x){return String(x.tr||x.l||"en").slice(0,2).toLowerCase()}
 function frameHTML(src,title,cls,allow){return'<div class="embed'+(cls?" "+cls:"")+'"><iframe src="'+esc(src)+'" title="'+esc(title)+'" allow="'+allow+'" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe></div>'}
+// YouTube and Vimeo open with captions on, in English where the video has them (25 Dec 2026)
+var YT_CC="&cc_load_policy=1&cc_lang_pref=en&hl=en",VM_CC="&texttrack=en";
 function mediaHTML(x){
   var y=ytId(x.u);
-  if(y)return frameHTML("https://www.youtube-nocookie.com/embed/"+y+"?rel=0",tt(x),/\/shorts\//.test(x.u)?"tall":"","accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share");
+  if(y)return frameHTML("https://www.youtube-nocookie.com/embed/"+y+"?rel=0"+YT_CC,tt(x),/\/shorts\//.test(x.u)?"tall":"","accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share");
   var v=vimeoId(x.u);
-  if(v)return frameHTML("https://player.vimeo.com/video/"+v.id+"?dnt=1"+(v.h?"&h="+v.h:""),tt(x),"","autoplay; fullscreen; picture-in-picture");
+  if(v)return frameHTML("https://player.vimeo.com/video/"+v.id+"?dnt=1"+VM_CC+(v.h?"&h="+v.h:""),tt(x),"","autoplay; fullscreen; picture-in-picture");
   if(x.m!=="a")return"";
   var au=httpsUrl(x.au),img=safeUrl(x.i);
   if(au){var on=pl.x&&pl.x.id===x.id&&!$("plAudio").paused,pp=posGet(x.id);return'<div class="pod">'+(img?'<img src="'+esc(img)+'" alt="" referrerpolicy="no-referrer">':"")+'<div class="pod-r"><b>'+esc(x.s||"Podcast")+"</b>"+(x.du?"<span>"+esc(x.du)+(pp&&!pp.done&&pp.t>30?" · stopped at "+fmtT(pp.t):"")+"</span>":"")+'<button type="button" class="pod-play" data-play="'+esc(x.id)+'" aria-pressed="'+on+'">'+(on?PAUSE_SVG+" Pause":PLAY_SVG+" Play episode")+'</button><span class="pod-note">Keeps playing while you browse the site.</span></div></div>'}
@@ -223,7 +225,7 @@ function imgSrc(c,base){
 function embedEl(src,base){
   var x=absUrl(src,base);if(!x)return null;var y=ytId(x),v=y?null:vimeoId(x.replace("player.vimeo.com/video/","vimeo.com/"));if(!y&&!v)return null;
   var d=od.createElement("div");d.setAttribute("class","embed");var f=od.createElement("iframe");
-  f.setAttribute("src",y?"https://www.youtube-nocookie.com/embed/"+y+"?rel=0":"https://player.vimeo.com/video/"+v.id+"?dnt=1");f.setAttribute("title","Video");f.setAttribute("allow","encrypted-media; picture-in-picture; fullscreen");f.setAttribute("allowfullscreen","");f.setAttribute("loading","lazy");f.setAttribute("referrerpolicy","strict-origin-when-cross-origin");
+  f.setAttribute("src",y?"https://www.youtube-nocookie.com/embed/"+y+"?rel=0"+YT_CC:"https://player.vimeo.com/video/"+v.id+"?dnt=1"+VM_CC);f.setAttribute("title","Video");f.setAttribute("allow","encrypted-media; picture-in-picture; fullscreen");f.setAttribute("allowfullscreen","");f.setAttribute("loading","lazy");f.setAttribute("referrerpolicy","strict-origin-when-cross-origin");
   d.appendChild(f);return d;
 }
 function rdWalk(n,parent,base,st){
@@ -400,4 +402,4 @@ function rdCachePut(id,r){
   }).catch(function(){});
 }
 
-export { jinaOpen, jinaMark, rdPref, rdApply, rdSet, rdTools, rdProgress, rdStep, briefHTML, RD_LIB, PURIFY_LIB, RD_KEY, JINA, RD_TIMEOUT, JINA_TIMEOUT, GTX, RD_REMOVE, NOT_WP, rdLib, rdMem, rdItem, rdHunt, od, ytId, vimeoId, appleEmbed, httpsUrl, langOfItem, frameHTML, mediaHTML, renderRead, idShard, huntStory, notFoundHTML, rdLede, loadText, tfetch, fetchText, anyOf, wpApi, decodeEnt, tryWp, loadReadability, tryJina, RD_TAG, RD_SKIP, RD_INLINE, absUrl, imgSrc, embedEl, rdWalk, RD_JUNK, rdTidy, PURIFY_TAGS, PURIFY_ATTR, PLAYER_SRC, purifyHooked, purify, sanitize, purifyLib, loadPurify, rdWords, showText, showFail, gtx, rdBlocks, rdTranslate, rdShowTr, RD_MAX, RD_BYTES, rdDbP, rdDb, rdLsAll, rdLsPut, rdUnpack, rdCacheGet, rdCachePut };
+export { VM_CC, YT_CC, jinaOpen, jinaMark, rdPref, rdApply, rdSet, rdTools, rdProgress, rdStep, briefHTML, RD_LIB, PURIFY_LIB, RD_KEY, JINA, RD_TIMEOUT, JINA_TIMEOUT, GTX, RD_REMOVE, NOT_WP, rdLib, rdMem, rdItem, rdHunt, od, ytId, vimeoId, appleEmbed, httpsUrl, langOfItem, frameHTML, mediaHTML, renderRead, idShard, huntStory, notFoundHTML, rdLede, loadText, tfetch, fetchText, anyOf, wpApi, decodeEnt, tryWp, loadReadability, tryJina, RD_TAG, RD_SKIP, RD_INLINE, absUrl, imgSrc, embedEl, rdWalk, RD_JUNK, rdTidy, PURIFY_TAGS, PURIFY_ATTR, PLAYER_SRC, purifyHooked, purify, sanitize, purifyLib, loadPurify, rdWords, showText, showFail, gtx, rdBlocks, rdTranslate, rdShowTr, RD_MAX, RD_BYTES, rdDbP, rdDb, rdLsAll, rdLsPut, rdUnpack, rdCacheGet, rdCachePut };

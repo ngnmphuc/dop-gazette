@@ -78,6 +78,7 @@ server.listen(0, async () => {
       await p.click("#rlFeed .vcard .vthumb"); await p.waitForTimeout(500);
       const th = await p.evaluate(() => ({ h: location.hash, frames: document.querySelectorAll("#rlStage iframe").length, stage: !document.getElementById("rlStage").hidden, pressed: document.getElementById("rlTheater").getAttribute("aria-pressed") }));
       check(/^#videos-/.test(th.h) && th.frames === 1 && th.stage && th.pressed === "true", "a video click opens Theater with one player and #videos-<id>");
+      check(await p.evaluate(() => { const f = document.querySelector("#rlStage iframe").src; return /cc_load_policy=1&cc_lang_pref=en|texttrack=en/.test(f); }), "a video opens with captions on, English first");
       await p.keyboard.press("Escape"); await p.waitForTimeout(300);
       check(await p.evaluate(() => document.getElementById("rlStage").hidden && !document.querySelector("iframe") && location.hash === "#videos"), "Esc closes Theater and removes the player");
     }
@@ -357,6 +358,11 @@ server.listen(0, async () => {
             if (r === "videos") { await p.click("#rlArch [data-arwatch]"); await p.waitForTimeout(300); check(await p.evaluate(() => document.querySelectorAll("#rlArch iframe").length === 1 && /youtube-nocookie/.test(document.querySelector("#rlArch iframe").src)), `[${w}] an older video plays in its tile`); }
             await p.click(`#${view} [data-aryr=""]`); await p.selectOption(`#${view} [data-arsort]`, "new"); await p.click(`#${view} .mview [data-mview="new"]`); await p.waitForTimeout(200);
             check(await p.evaluate((list) => !document.getElementById(list).hidden, list), `[${w}] #${r}: back to the newest`);
+            if (r === "podcasts" && await p.$("#podList [data-play]")) {
+              await p.click("#podList [data-play]"); await p.click("#plText"); await p.waitForTimeout(200);
+              check(await p.evaluate(() => !document.getElementById("txPanel").hidden && document.querySelector("#txBody p") && document.documentElement.scrollWidth <= innerWidth), "Podcasts: the Text button opens the transcript panel and asks before it downloads anything");
+              await p.click("#plClose"); check(await p.evaluate(() => document.getElementById("txPanel").hidden && document.getElementById("player").hidden), "Podcasts: closing the player closes the transcript");
+            }
           }
           await p.setViewportSize({ width: 1280, height: 900 }); await go("dop-roger-deakins", 1200); }
         await p.click('.dnav [data-dpgo="d-awards"]'); await p.waitForTimeout(900);
