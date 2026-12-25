@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { isVideoOf, cleanTitle, isWords, kindOf, mergeWords, names, nextFilms, wikiRefs } from "../scripts/lib/dop-words.mjs";
+import { isVideoOf, ownItem, cleanTitle, isWords, kindOf, mergeWords, names, nextFilms, wikiRefs } from "../scripts/lib/dop-words.mjs";
 import { filmOf, groupByFilm } from "../js/wordfilm.js";
 const N = "Linus Sandgren", ok = (x, n = N) => isWords({ u: "https://example.org/a", ...x }, n);
 assert.ok(ok({ t: "Cinematographer Linus Sandgren on shooting La La Land in one take" }));
@@ -45,5 +45,12 @@ assert.deepEqual(users.sort(), ["js/dop.js", "js/media.js", "scripts/fetch-dop-w
   const w = mergeWords([a], [b, c, { ...a }], 240, "2026-12-25");
   assert.deepEqual(w.map((x) => [x.t, x.a]), [["An old interview", undefined], ["Another one", "2026-12-25"], ["A third", "2026-12-25"]], "the day an item was found is kept, for new ones only; two videos are two addresses");
   assert.equal(mergeWords(w, [{ ...b }], 240, "2027-01-01").find((x) => x.t === b.t).a, "2026-12-25", "found again: the first day stays");
+}
+// The Gazette's own interviews, videos and podcasts go to the archive (25 Dec 2026)
+{
+  const n = "Linus Sandgren", f = (o) => ownItem({ t: "Linus Sandgren on shooting First Man", u: "https://britishcinematographer.co.uk/a", s: "British Cinematographer", k: "Interview", m: "t", p: "2026-12-25T01:00:00Z", ...o }, n);
+  assert.deepEqual(f({}), { t: "Linus Sandgren on shooting First Man", u: "https://britishcinematographer.co.uk/a", s: "British Cinematographer", k: "Interview", p: "2026-12-25" });
+  assert.equal(f({ u: "https://www.youtube.com/watch?v=abcdefghijk", k: "BTS", m: "v" }).k, "Video"); assert.equal(f({ k: "Podcast", m: "a" }).k, "Podcast");
+  assert.equal(f({ k: "News" }), null); assert.equal(f({ t: "The look of First Man" }), null); assert.equal(f({ u: "https://www.youtube.com/shorts/abcdefghijk", m: "v" }), null); assert.equal(f({ t: "Linus Sandgren wins the ASC Award" }), null);
 }
 console.log("In their words: all passed");

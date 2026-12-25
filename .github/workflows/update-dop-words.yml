@@ -12,13 +12,13 @@ on:
       - "scripts/lib/podfeed.mjs"
       - ".github/workflows/update-dop-words.yml"
   schedule:
-    - cron: "20 2 * * *" # Daily 02:20 UTC
+    - cron: "20 2,10,18 * * *" # three times a day (25 Dec 2026)
   workflow_dispatch:
     inputs:
       limit:
         description: "Names in this run (never searched first)"
         type: number
-        default: 60
+        default: 40
       dry_run:
         description: "Search only: save nothing"
         type: boolean
@@ -44,16 +44,17 @@ jobs:
       - name: Previous file from the data branch
         run: |
           git fetch -q origin data
+          git archive FETCH_HEAD data/feed | tar -x || true
           if git cat-file -e FETCH_HEAD:data/dop-profiles.json 2>/dev/null; then git archive FETCH_HEAD data/dop-profiles.json | tar -x; fi
           if git cat-file -e FETCH_HEAD:data/dop-words.json 2>/dev/null; then git archive FETCH_HEAD data/dop-words.json | tar -x; else echo "no previous file"; fi
       - name: Unit tests
         run: node tests/test-dop-words.mjs && node tests/test-podfeed.mjs
       - name: Search
         env:
-          # the day's share of names; a push checks the new rules on a few (every name comes round within a week)
-          WORDS_LIMIT: ${{ github.event_name == 'push' && 20 || inputs.limit || 60 }}
+          # a third of the day's names; a push checks the new rules on a few (every name comes round within four days)
+          WORDS_LIMIT: ${{ github.event_name == 'push' && 20 || inputs.limit || 40 }}
           WORDS_MINUTES: 70
-          WORDS_VIDEOS: 100
+          WORDS_VIDEOS: 60
         run: |
           set +e; node scripts/fetch-dop-words.mjs | tee words.log; rc=${PIPESTATUS[0]}; set -e
           { echo "### In their words"; echo '```'; tail -30 words.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

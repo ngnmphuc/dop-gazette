@@ -136,7 +136,11 @@ Mọi chữ hiển thị trên trang viết **tiếng Anh** (từ 30/11/2026), n
 ## Quy tắc của chủ trang ngày 25/12/2026 (sáng)
 - **Không có trang phim.** Chủ trang bỏ `#film-<slug>` cùng ngày ("quá thừa thãi"): tên phim là chữ thường, `film/*.html` dẫn tới trang giải, địa chỉ `#film-…` cũ mở Home. Đừng làm lại.
 - **Frequent directors** ở trang DoP: `js/directors.js`, từ 2 phim. Đạo diễn từng phim là `d` trong `data/dop-profiles.json` (`"tên|năm": [tên đạo diễn]`), lấy cùng truy vấn Wikidata tìm poster.
-- **Thứ tự giải**: Best Picture (hoặc giải cao nhất của liên hoan) đứng trước Best Cinematography, ở danh sách và ở trang giải. Hai giải cùng một kiểu chữ, một màu vàng cho tên giải; không dùng nhiều màu, không viết hoa cả dòng.
+- **Thứ tự giải**: Best Picture (hoặc giải cao nhất của liên hoan) đứng trước Best Cinematography, ở danh sách và ở trang giải. Mỗi giải một dấu hiệu và một màu dịu (`PZ_ICON`, `--pic`, `--cam`); không vạch màu bên trái, không viết hoa cả dòng.
+- **Festivals & Awards** có 4 chế độ xem `G.festView`: Upcoming, Results, Prizes, News; mỗi lúc một mục, để trên điện thoại không phải kéo dài. `#awards` mở News.
+- **Mọi tab cùng một khuôn**, theo thứ tự: tên trang, `.views` (chọn danh sách, nền trắng), `.chips`/`.pills` (bộ lọc, nền đỏ), `.mtools` (ô tìm và menu), `.dayh` (tiêu đề trong danh sách). Tab mới phải dùng đúng các lớp này.
+- **Trailer** (`trailerLink`) có ở thẻ phim của Trending, Festivals, Torrent; thẻ ở Releases không có liên kết ra ngoài.
+- **In Their Words** chạy 3 lần/ngày, ưu tiên tên có tin trong tuần; phỏng vấn, video, podcast trong feed của trang được giữ lại vào kho (`ownItem`).
 - **Videos, Podcasts** có hai chế độ: New (mới nhất, dưới cùng có 8 mục cũ đổi mỗi ngày) và From the archive (cả kho: năm, thứ tự, tìm, DoP). Mục cũ không bao giờ đứng trên mục mới. `a` trong `data/dop-words.json` là ngày tìm thấy.
 - **Video cũ** (`fetch-dop-words.mjs`): RSS "popular uploads" (`playlist_id=PU…`, `UULP…`) của các kênh trong `config/gather.json`, và Google News giới hạn youtube.com, kiểm lại bằng oEmbed của YouTube.
 - **Festivals & Awards**: danh sách ngoài chỉ ghi số đề cử ("6 nominations", "20 shortlisted"), không liệt kê tên phim. Tên chỉ hiện khi đã trao giải, hoặc trong trang riêng của giải.

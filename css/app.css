@@ -685,10 +685,6 @@ td.lim{min-width:200px;max-width:340px;line-height:1.45}
 .hfest a:hover b{color:var(--brand)}
 .hfest .yr,.hf-d{font-size:12.5px;color:var(--mute)}
 /* Search: tabs, suggestions, quick chips, advanced filters, hub */
-.sx-tabs{margin:12px 0 4px}
-.sx-tabs a{padding:6px 12px;color:var(--head);font:600 12.5px/1 var(--f-body);text-decoration:none}
-.sx-tabs a+a{border-left:var(--bd)}
-.sx-tabs a[aria-current="page"]{background:var(--head);color:var(--bg)}
 .sx-box{position:relative}
 .sx-sug{position:absolute;left:0;right:0;top:100%;z-index:30;margin:2px 0 0;padding:4px 0;list-style:none;background:var(--bg);border:var(--bd);box-shadow:var(--shadow-2,0 6px 18px rgba(0,0,0,.12));max-height:320px;overflow:auto}
 .sx-sug li{display:flex;justify-content:space-between;gap:12px;padding:8px 12px;cursor:pointer;font-size:14px}
@@ -848,7 +844,6 @@ a.lab:hover{border-color:var(--brand);color:var(--brand)}
 .vser:hover{text-decoration:underline}
 .pill.ser-on{border-color:var(--brand)}
 /* Releases page (#releases, 6 Dec 2026): streaming and disc dates by day */
-.rl-tabs{margin:4px 0 10px}
 .rl-fil{margin:0 0 6px}
 .rl-src{margin:6px 0 4px;font-size:12.5px;color:var(--mute)}
 .rl-src a{color:inherit;text-decoration:underline}
@@ -908,7 +903,6 @@ table.stk td:empty{display:none}
 /* Books (#books, 11 Dec 2026): shelf switcher, filters, responsive grid of cards with a fixed 2:3 cover frame and a
    typographic jacket when there is no cover or it fails to load */
 #bkBox{max-width:1180px}
-.bk-sh{flex-wrap:wrap;max-width:100%;margin:4px 0 10px}
 .bk-sh .n{font-weight:400;opacity:.75}
 .bk-tp{margin:0 0 8px}
 .bk-f{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 6px}
@@ -1169,9 +1163,6 @@ li.fcard[data-st="now"] .ein{color:var(--tally);font-weight:600}
 @media (min-width:760px){#homeList .it.row:not(.noimg){grid-template-columns:168px minmax(0,1fr);gap:24px}}
 #v-home .hw-a .ep-play{width:36px;height:36px}#v-home .hw-a .ep-play svg{width:12px;height:12px}
 #v-home .hfest .hsec a{color:var(--mute)}
-#v-festivals #festTier{margin-top:16px}
-#v-festivals .fup{margin-top:26px}
-#v-festivals .up-mo{margin:26px 0 0;padding-bottom:8px;border-bottom:var(--bd);font:600 13px/1.3 var(--f-body);letter-spacing:0;text-transform:none;color:var(--mute)}
 /* Column rules on Home (24 Dec 2026): a hairline in the middle of every gap between columns; none on a phone */
 .hyr{font-style:normal;font-weight:500;color:var(--mute)}
 @media (min-width:640px){
@@ -1193,16 +1184,44 @@ li.fcard[data-st="now"] .ein{color:var(--tally);font-weight:600}
 /* A rule under every section title of Home (25 Dec 2026) */
 #v-home .hsec{padding-bottom:12px;border-bottom:1px solid var(--line)}
 #v-home .hfest ol,#v-home .spot{padding-top:6px}
-/* Festivals: Best Picture, then Best Cinematography, side by side in one style (the owner, 25 Dec 2026) */
-.bzs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;max-width:620px;margin-top:14px}
-.bz{padding-top:10px;border-top:1px solid var(--line);min-width:0}
-.bz:only-child{grid-column:1/-1}
-.bz-l{display:block;font:600 13.5px/1.45 var(--f-body);color:var(--gold-ink)}
-.bz-w,.bz-n{display:block;margin-top:2px;font:600 16px/1.45 var(--f-body);color:var(--head);overflow-wrap:anywhere}
-.bz-s{display:block;margin-top:1px;font:500 14.5px/1.45 var(--f-body);color:var(--mute);overflow-wrap:anywhere}
-.bz-tags{display:flex;flex-wrap:wrap;gap:2px 18px;margin-top:10px;font:600 13.5px/1.6 var(--f-body);color:var(--gold-ink)}
-@media (max-width:640px){.bzs{grid-template-columns:minmax(0,1fr);gap:10px}.bz+.bz{padding-top:0;border-top:0}}
-.prizes .pz{font:600 13.5px/1.45 var(--f-body);letter-spacing:0;text-transform:none}
+/* Festivals: the two prizes, each with its sign and tint (25 Dec 2026) */
+:root{--pic:#7A5A1E;--cam:#1F6B62}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--pic:#E2C58B;--cam:#8CCDC0}}
+:root[data-theme="dark"]{--pic:#E2C58B;--cam:#8CCDC0}
+.bzs{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 28px;max-width:640px;margin-top:11px}
+.bz{display:flex;align-items:flex-start;gap:10px;min-width:0}
+.bz-pic{--tint:var(--pic)}.bz-dp{--tint:var(--cam)}
+.bz-i{flex:none;box-sizing:content-box;padding:5px;border-radius:50%;color:var(--tint);background:color-mix(in srgb,var(--tint) 13%,transparent)}
+.bz-b{min-width:0;padding-top:2px;overflow-wrap:anywhere}
+.bz-l{margin-right:4px;font:500 14px/1.5 var(--f-body);color:var(--tint)}
+.bz-n{font:600 14px/1.5 var(--f-body);color:var(--head);white-space:nowrap}
+.bz-w{display:block;font:600 15.5px/1.4 var(--f-body);color:var(--head)}
+.bz-pic .bz-w{font:700 16.5px/1.35 var(--f-head)}.bz-pic .bz-w i{font-style:normal}
+.bz-s{display:block;margin-top:1px;font:400 13.5px/1.45 var(--f-body);color:var(--mute)}
+.prizes .pz{font:500 14px/1.5 var(--f-body);letter-spacing:0;text-transform:none;color:var(--cam)}
+/* The same parts on every tab (25 Dec 2026): .views = which list (white), .chips/.pills = a filter (red), .mtools =
+   search and menus, .dayh = a heading in the list. Always in that order under the page's title. */
+.views{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,auto);margin:14px 0 0;padding:3px;border:1px solid var(--line);border-radius:var(--r-2);background:var(--bg2)}
+.views>*{padding:10px 6px;border:0;border-radius:3px;background:none;text-align:center;font:600 14px/1.2 var(--f-body);color:var(--mute);text-decoration:none;white-space:nowrap;cursor:pointer}
+.views>*:hover{color:var(--head)}
+.views>[aria-pressed="true"],.views>[aria-current]{background:var(--head);color:var(--bg)}
+.views>*:focus-visible{outline-offset:-3px}
+.views .n{margin-left:3px;font:500 11.5px/1 var(--f-mono);opacity:.8}
+@media (max-width:559px){.views.rl-tabs .n,#festViews .n{display:none}}
+@media (min-width:560px){.views{display:inline-grid;max-width:100%}.views>*{padding:9px 18px}}
+.view>.chips,#relBox .chips,#bkBox .chips,.view>.pills{margin:12px 0 0;padding:0 0 2px}
+.chip,.view>.pills .pill{padding:9px 13px;font:600 13px/1 var(--f-body)}
+.mtools{padding-top:12px}.mtools .search{min-height:42px;font-size:15px}
+.mtools.bk-f{display:grid;margin:0 0 6px;align-items:stretch}.mtools.bk-f select{font-size:15px}
+.mtools.hv-tools{margin:0}.mtools.hv-tools select,.mtools.hv-tools .search{border-radius:4px;border:1px solid var(--line);padding:9px 12px}
+@media (max-width:759px){.mtools.hv-tools select{grid-column:1/-1}}
+#v-festivals .fv{max-width:900px}
+#listInfo .folbar{margin:12px 0 0}
+#watchPanel{margin-top:12px;padding:0 14px;border:1px solid var(--line)}#watchPanel>.note:has(#wlScope:empty){display:none}
+#watchPanel .grp{border-top:0}#watchPanel .grp>summary h2{font:600 14px/1.3 var(--f-body);letter-spacing:0;text-transform:none}
+#v-festivals li.dayh{margin-top:26px}#v-festivals .fv>:first-child>li.dayh:first-child,#v-festivals .fv>:first-child .dayh:first-of-type{margin-top:16px}
+.views+.chips{margin-top:12px}
+@media (max-width:759px){li.fcard,li.fcard.up{grid-template-columns:88px minmax(0,1fr);gap:4px 12px;padding:15px 0}li.fcard h3{font-size:17.5px}li.fcard .ewhen .ed{font-size:13.5px}li.fcard .gn{margin-top:2px}.ev-l{margin-top:7px}}
 /* Frequent directors on a cinematographer's page */
 .fdirs{list-style:none;margin:0;padding:0}
 .fdirs{display:grid;gap:0 40px;margin-top:6px}
@@ -1217,9 +1236,6 @@ li.fcard[data-st="now"] .ein{color:var(--tally);font-weight:600}
 .mtools select{min-width:0;width:100%;min-height:42px;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);font:500 15px/1.4 var(--f-body)}
 #v-reels .mtools select{grid-column:1/-1}
 @media (min-width:760px){.mtools{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr)}.mtools .search{grid-column:auto}#v-reels .mtools{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}#v-reels .mtools select{grid-column:auto}}
-.mview{display:flex;width:max-content;max-width:100%;margin-top:14px;border-radius:4px;overflow:hidden}
-.mview button{padding:11px 16px;font-size:14.5px}.mview .n{margin-left:4px;font-weight:500;opacity:.75}
-.mview button:focus-visible{outline-offset:-3px}
 .in-arch .vmode{display:none}.in-arch .march,#podList[hidden]~.march{margin-top:10px}
 .ar-t{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;margin-bottom:8px}
 .ar-t .pills{min-width:0;flex:1 1 320px}

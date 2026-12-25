@@ -108,13 +108,15 @@ function upRow(e){
 }
 // Every event still to come in one list by date (24 Dec 2026: "In the running" and "Upcoming" were two lists of the
 // same thing). An event under way is in Live now.
+var MON=["January","February","March","April","May","June","July","August","September","October","November","December"];
 function renderFestUp(){
   var LIVE=festList().filter(isLiveNow),U=upList().filter(tierOK).filter(function(e){return!LIVE.some(function(x){return x.id===e.id&&String(x.year)===String(e.year)})});
-  var M=["January","February","March","April","May","June","July","August","September","October","November","December"];
+  var M=MON;
   var dated=U.filter(function(e){return e.dates!=="postponed"&&dayOf(e.start)}).sort(function(a,b){var x=startAt(a),y=startAt(b);return(x?x.at.getTime():ts(a.start))-(y?y.at.getTime():ts(b.start))}),tba=U.filter(function(e){return dated.indexOf(e)<0});
   var html="",last="",LIM=12,all=dated.concat(tba),shown=G.upAll?all:all.slice(0,LIM);
-  shown.forEach(function(e){var s=firstDay(e),k=dated.indexOf(e)<0?"Dates to be announced":e.status==="now"?"Happening now":M[s.getMonth()]+" "+s.getFullYear();if(k!==last){html+='<li class="up-mo">'+esc(k)+"</li>";last=k}html+=upRow(e)});
-  $("festUp").innerHTML=D.fest?'<div class="fup-h"><h2 class="box-h"><span>Upcoming</span></h2></div>'+(html?'<ol class="uplist">'+html+"</ol>"+(all.length>shown.length?'<button type="button" class="more-btn" id="festUpMore">Show all upcoming ('+all.length+")</button>":""):'<p class="empty">Nothing coming up.</p>'):"";
+  shown.forEach(function(e){var s=firstDay(e),k=dated.indexOf(e)<0?"Dates to be announced":e.status==="now"?"Happening now":M[s.getMonth()]+" "+s.getFullYear();if(k!==last){html+='<li class="dayh">'+esc(k)+"</li>";last=k}html+=upRow(e)});
+  G.nUp=all.length;
+  $("festUp").innerHTML=D.fest?'<h2 class="vh">Upcoming</h2>'+(html?'<ol class="uplist">'+html+"</ol>"+(all.length>shown.length?'<button type="button" class="more-btn" id="festUpMore">Show all upcoming ('+all.length+")</button>":""):'<p class="empty">Nothing coming up.</p>'):D.fest===false?'<p class="empty">'+loadErrHTML("fest","span")+"</p>":'<p class="empty">Loading…</p>';
 }
 // Poster (thumbnail of the film article's main image on Wikipedia) and genres of a festival film
 function posterHTML(f){var u=safeUrl(f.img);return u?'<img class="pst" src="'+esc(u)+'" alt="'+esc("Artwork for "+f.t)+'" loading="lazy" decoding="async" referrerpolicy="no-referrer">':'<span class="pst none" aria-hidden="true">'+esc(String(f.t||"").split(/\s+/).filter(function(w){return/^[\p{L}\p{N}]/u.test(w)}).slice(0,2).map(function(w){return w.charAt(0).toUpperCase()}).join(""))+"</span>"}
@@ -189,6 +191,8 @@ function kitRows(fi){
   (fi.camera||[]).forEach(function(k){if(k&&!/<\/?[a-z][^>]*>|font-size:|var\(--/i.test(String(k))&&!kc.some(function(v){return v.toLowerCase()===String(k).toLowerCase()}))kc.push(k)});
   return[["Camera",kc,!kb.length],["Lenses",kl,!kb.length],["Camera &amp; lenses",kb,false],["Negative",kn,false]].filter(function(z){return z[1].length||z[2]});
 }
+// The trailer on YouTube when Wikidata names it, else a search for it
+function trailerLink(yt,t,y){return yt?'<a href="https://www.youtube.com/watch?v='+esc(yt)+'" target="_blank" rel="noopener noreferrer">Trailer ›</a>':'<a href="https://www.youtube.com/results?search_query='+encodeURIComponent((t||"")+" "+(y||"")+" official trailer")+'" target="_blank" rel="noopener noreferrer" title="Search YouTube">Find trailer ›</a>'}
 function filmFacts(f,t,year,tv,opt){
   // Festival cards still call this with the legacy (wp, title, year, tv) arguments;
   // Trending Films passes the complete record so identity-based metadata fallback is available.
@@ -219,9 +223,8 @@ function filmFacts(f,t,year,tv,opt){
   if(Array.isArray(fi.gearNotes)&&fi.gearNotes.length)krows+='<div class="fx kit"><em>Equipment notes</em> '+esc(fi.gearNotes.join(" · "))+"</div>";
   var kit=krows+rels;
   var ry=(/\b(?:19|20)\d{2}\b/.exec([fi.y||fi.releaseYear||"",fi.page||"",(fi.rels||[]).map(function(r){return r&&r.d||""}).sort().join(" ")].join(" "))||[])[0]; // the film's year, not the award's
-  var q=encodeURIComponent((t||"")+" "+(ry||year||"")+" official trailer");
-  L.push(fi.yt?'<a href="https://www.youtube.com/watch?v='+esc(fi.yt)+'" target="_blank" rel="noopener noreferrer">Trailer ›</a>':'<a href="https://www.youtube.com/results?search_query='+q+'" target="_blank" rel="noopener noreferrer" title="Search YouTube">Find trailer ›</a>');
-  if(opt&&opt.bare)return'<div class="fx">'+n.join("")+"</div>"+krows; // no dates, no trailer (Torrent)
+  L.push(trailerLink(fi.yt,t,ry||year));
+  if(opt&&opt.bare)return'<div class="fx">'+n.join("")+"</div>"+krows+'<div class="fx lk">'+L.join("")+"</div>"; // no dates (Torrent)
   return'<div class="fx">'+n.join("")+"</div>"+kit+'<div class="fx lk">'+L.join("")+"</div>";
 }
 // A nominee given by title only, with the identity (and so the poster and facts) of the film it can be shown to be
@@ -263,9 +266,11 @@ function countOf(e){
   return n?plural(n,aw?"nominee":"film",aw?"nominees":"films")+(aw?" for "+((e.sections||[])[0]||e.prize||"best film"):e.prize?" in competition":" in the line-up"):"";
 }
 // The two prizes an event is read for: its top prize and its cinematography prize, with the winner or the number of nominees
-// The two prizes the Gazette follows, side by side: Best Picture (or the festival's top prize) first, then Best
-// Cinematography (the owner, 25 Dec 2026). A winner is named; before the ceremony, how many are in the running.
-function pzRow(cls,label,html){return'<div class="bz '+cls+'"><span class="bz-l">'+esc(label)+"</span>"+html+"</div>"}
+// The two prizes the Gazette follows: Best Picture (or the festival's top prize) first, then Best Cinematography (the
+// owner, 25 Dec 2026). Each has its own sign and tint: a film frame in champagne, an aperture in sea green; a film is
+// set in the headline face, a cinematographer in the text face.
+var PZ_ICON={"bz-pic":'<rect x="3" y="4.5" width="18" height="15" rx="2"/><path d="M7.5 4.5v15M16.5 4.5v15M3 9.5h4.5M3 14.5h4.5M16.5 9.5H21M16.5 14.5H21"/>',"bz-dp":'<circle cx="12" cy="12" r="9.2"/><path d="M14.2 8.2l5.2 9M9.8 8.2h10.4M7.6 12l5.2-9M9.8 15.8l-5.2-9M14.2 15.8H3.8M16.4 12l-5.2 9"/>'};
+function pzRow(cls,label,html){return'<div class="bz '+cls+'"><svg class="bz-i" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">'+PZ_ICON[cls]+'</svg><div class="bz-b"><span class="bz-l">'+esc(label)+"</span> "+html+"</div></div>"}
 function pzWon(main,sub){return'<span class="bz-w">'+main+"</span>"+(sub?'<span class="bz-s">'+sub+"</span>":"")}
 // Films still in the running are counted here, not named (owner, 25 Dec 2026): the names are on the event's own page
 function pzCount(c){var seen={},n=(c.n||[]).filter(function(x){var k=norm(x.t||"")+"|"+norm(x.who||"");if(seen[k])return false;seen[k]=1;return true}).length;return'<span class="bz-n">'+esc(c.stage==="shortlist"?n+" shortlisted":c.stage==="longlist"?n+" longlisted":plural(n,"nomination","nominations"))+"</span>"}
@@ -285,7 +290,7 @@ function prizeLines(e){
 // An event without its nominees yet: which of the two prizes it gives, from its earlier editions
 function prizeTags(e){
   var P=festList().filter(function(x){return x.id===e.id}),c=P.some(function(x){return cineCats(x).length}),b=P.some(function(x){return bestFilmCat(x)||x.prize&&/film|picture|palme|lion|bear|leopard|grand/i.test(x.prize)});
-  return c||b?'<div class="bz-tags">'+[b?esc(e.tier==="awards"?"Best Picture":(P.filter(function(x){return x.prize})[0]||{}).prize||"Best Film"):"",c?"Best Cinematography":""].filter(Boolean).map(function(t){return"<span>"+t+"</span>"}).join("")+"</div>":"";
+  return c||b?'<div class="bzs">'+(b?pzRow("bz-pic",e.tier==="awards"?"Best Picture":(P.filter(function(x){return x.prize})[0]||{}).prize||"Best Film",""):"")+(c?pzRow("bz-dp","Best Cinematography",""):"")+"</div>":"";
 }
 // An event that is under way or over: its name and prizes, with its dates beside them
 function festCard(e,left){
@@ -353,9 +358,15 @@ function renderFestivals(){
   // "Line-up" link once announced; ones under way are in Live now)
   var NOW=L.filter(isLiveNow);L=L.filter(function(e){return!isLiveNow(e)&&e._st==="past"});
   $("festNowBox").hidden=!NOW.length;$("festNow").innerHTML=NOW.map(function(e){return festCard(e,e._st==="now"?(sameDay(dayOf(e.start),dayOf(e.end)||dayOf(e.start))?"Today":"On now"):"Live")}).join("");
-  $("festGrid").innerHTML=L.length?L.map(function(e){return festCard(e)}).join(""):'<p class="empty">'+(D.fest===false?loadErrHTML("fest","span"):loaded?"No festival line-ups yet. They appear after the next gather run.":"Loading…")+"</p>";
-  $("festNext").innerHTML="";
+  var mo="",RES=G.resAll?L:L.slice(0,12);
+  $("festGrid").innerHTML=L.length?RES.map(function(e){var d=dayOf(e.end||e.start),k=d?MON[d.getMonth()]+" "+d.getFullYear():"",hd=k&&k!==mo?'<li class="dayh">'+k+"</li>":"";mo=k||mo;return hd+festCard(e)}).join("")+(L.length>RES.length?'<li><button type="button" class="more-btn" id="festResMore">Show all results ('+L.length+")</button></li>":""):'<p class="empty">'+(D.fest===false?loadErrHTML("fest","span"):loaded?"No festival line-ups yet. They appear after the next gather run.":"Loading…")+"</p>";
   $("prizeAll").innerHTML=prizeGroups()||'<li class="mute">No camera prizes in this section.</li>';
+  // One view at a time, like Releases (25 Dec 2026): on a phone the results were a long way under Upcoming
+  if(ui.awScroll)G.festView="news";
+  var V=[["up","Upcoming",G.nUp||0,"fvUp"],["res","Results",L.length,"fvRes"],["pz","Prizes",0,"fvPz"],["news","News",0,"fvNews"]],fv=V.some(function(v){return v[0]===G.festView})?G.festView:"up";
+  $("festViews").innerHTML=V.map(function(v){return'<button type="button" data-fv="'+v[0]+'" aria-pressed="'+(v[0]===fv)+'">'+v[1]+(v[2]?' <span class="n">'+v[2]+"</span>":"")+"</button>"}).join("");
+  V.forEach(function(v){$(v[3]).hidden=v[0]!==fv});
+  $("festTier").hidden=fv==="news";
   var fn=festNews(12);
   $("festNews").innerHTML=fn.length?fn.map(latestLi).join(""):'<li class="mute">'+(loaded?"No festival news in the stories loaded.":"Loading…")+"</li>";
 }
@@ -364,8 +375,8 @@ function renderFestivals(){
 
 function renderAwardsNews(){
   var A=feedAll().filter(function(x){return inCat(x,"awards")}),n=G.awAll?A.length:6;
-  $("festAwards").innerHTML='<div class="blk-h" style="margin-bottom:0"><h2 class="box-h" style="margin:0"><span>Awards news</span></h2></div>'+(A.length?A.slice(0,n).map(function(x){return rowHTML(x,false,true)}).join("")+(A.length>n?'<button type="button" class="more-btn" id="awMore">Show all '+A.length+" awards stories</button>":""):'<p class="empty">'+(loaded?"No awards stories in the days loaded.":"Loading…")+"</p>");
-  if(ui.awScroll&&loaded&&D.fest){ui.awScroll=false;var el=$("festAwards");setTimeout(function(){if(el.scrollIntoView)el.scrollIntoView({block:"start"})},0)}
+  $("festAwards").innerHTML='<h2 class="dayh">Awards news</h2>'+(A.length?A.slice(0,n).map(function(x){return rowHTML(x,false,true)}).join("")+(A.length>n?'<button type="button" class="more-btn" id="awMore">Show all '+A.length+" awards stories</button>":""):'<p class="empty">'+(loaded?"No awards stories in the days loaded.":"Loading…")+"</p>");
+  if(ui.awScroll&&loaded&&D.fest)setTimeout(function(){ui.awScroll=false},0);
 }
 // Stories (cinematography and film news) that name one of the festivals
 var FEST_EXTRA=["Berlin Film Festival","Toronto Film Festival","Venice Film Festival","Tokyo Film Festival","IFFI","IFFR","BIFF","Mostra","Palme d'Or","Golden Lion","Golden Bear","Golden Frog"];

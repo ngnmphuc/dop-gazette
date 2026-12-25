@@ -10,12 +10,15 @@
 // Videos (25 Dec 2026): the most watched videos of every YouTube channel in config/gather.json (YouTube's own RSS of a
 // channel's popular uploads, so years back), and Google News search limited to youtube.com. A video found through Google
 // is asked for at YouTube (oEmbed): one that is gone, private or not about the name is dropped.
-// Each run takes the names never searched first, then the ones searched longest ago (WORDS_LIMIT, default 60).
+// The Gazette's own stories (25 Dec 2026): interviews, videos and podcasts gathered in the feed that name a Watchlist
+// cinematographer in the title are kept here for good, so they pass from "New" to the archive when they leave the feed.
+// Each run takes the names in the news this week first (at most once in three days each), then the names never searched,
+// then the ones searched longest ago (WORDS_LIMIT, default 60).
 import fs from "node:fs";
 import { hostOf, sleep, slug } from "./lib/util.mjs";
 import { parseFeed } from "./lib/feed.mjs";
 import { canon, episode, guestDop, readItems } from "./lib/podfeed.mjs";
-import { cleanTitle, isVideoOf, isWords, kindOf, mergeWords, nextFilms, wikiRefs } from "./lib/dop-words.mjs";
+import { cleanTitle, isVideoOf, isWords, kindOf, mergeWords, nextFilms, ownItem, wikiRefs } from "./lib/dop-words.mjs";
 
 const OUT = process.env.WORDS_OUT || "data/dop-words.json", LIMIT = +(process.env.WORDS_LIMIT || 60), NOW = new Date().toISOString().slice(0, 10);
 const STOP = Date.now() + +(process.env.WORDS_MINUTES || 60) * 60000, GAP = +(process.env.WORDS_GAP || 1500), FILMS = +(process.env.WORDS_FILMS || 3);
@@ -135,7 +138,20 @@ async function popular(channel, list) {
 const names = (read("data/watchlist.json", { names: [] }).names || []).filter((x) => x && x.name && x.name.trim().includes(" "));
 const prev = read(OUT, { people: {} }), people = prev.people || {};
 const aw = (x) => (x.aw || []).some((a) => a.to >= NOW) ? 0 : 1;
-const todo = names.map((x) => ({ x, k: slug(x.name) })).sort((a, b) => String(people[a.k]?.c || "").localeCompare(String(people[b.k]?.c || "")) || aw(a.x) - aw(b.x)).slice(0, LIMIT);
+// What the feed has now and in its last days
+const list = (f) => { const d = read(f, []); return Array.isArray(d) ? d : d.items || []; };
+const FEED = [...list("data/feed/latest.json"), ...(fs.existsSync("data/feed/days") ? fs.readdirSync("data/feed/days").sort().slice(-31).flatMap((f) => list("data/feed/days/" + f)) : [])];
+const WEEK = new Date(Date.now() - 7 * 864e5).toISOString(), D3 = new Date(Date.now() - 3 * 864e5).toISOString().slice(0, 10), HOT = new Set();
+let own = 0;
+for (const x of FEED) for (const n of x.n || []) {
+  const k = slug(n); if (!names.some((y) => slug(y.name) === k)) continue;
+  if (String(x.p || x.at) > WEEK) HOT.add(k);
+  const y = ownItem(x, n); if (!y) continue;
+  const p = (people[k] ||= { c: "", w: [] }), n0 = p.w.length; p.w = mergeWords(p.w, [y], 240, NOW); own += Math.max(0, p.w.length - n0);
+}
+log(`The feed's own: ${FEED.length} stories read, ${own} kept; ${HOT.size} names in the news this week`);
+const hot = (k) => HOT.has(k) && String(people[k]?.c || "") < D3 ? 0 : 1;
+const todo = names.map((x) => ({ x, k: slug(x.name) })).sort((a, b) => hot(a.k) - hot(b.k) || String(people[a.k]?.c || "").localeCompare(String(people[b.k]?.c || "")) || aw(a.x) - aw(b.x)).slice(0, LIMIT);
 const PROFILES = read("data/dop-profiles.json", {}).profiles || {};
 let done = 0, added = 0, asked = 0;
 const SHOWN = {};

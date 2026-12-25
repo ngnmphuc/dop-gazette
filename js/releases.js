@@ -61,8 +61,8 @@ function relCard(x,fi,kind){
 }
 // Tabs of the Releases page; counts are upcoming items (blank while a file is loading)
 function tabBar(tab,n){
-  var T=[["thr","In theaters"],["vod","VOD"],["disc","Blu-ray"],["dop","Watchlist DoPs"]];
-  return'<div class="chips rl-tabs" role="group" aria-label="Release type">'+T.map(function(t){return'<button type="button" class="pill" data-reltab="'+t[0]+'" aria-pressed="'+(tab===t[0])+'">'+t[1]+(n[t[0]]!=null?' <span class="n">'+n[t[0]]+"</span>":"")+"</button>"}).join("")+"</div>";
+  var T=[["thr","In theaters"],["vod","VOD"],["disc","Blu-ray"],["dop","Watchlist"]];
+  return'<div class="views rl-tabs" role="group" aria-label="Release type">'+T.map(function(t){return'<button type="button" data-reltab="'+t[0]+'" aria-pressed="'+(tab===t[0])+'">'+t[1]+(n[t[0]]!=null?' <span class="n">'+n[t[0]]+"</span>":"")+"</button>"}).join("")+"</div>";
 }
 function renderReleases(){
   var box=$("relBox");

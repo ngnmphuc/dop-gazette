@@ -53,6 +53,7 @@ function mTop(id){var h=$(id);if(h)h.scrollIntoView({block:"start",behavior:"aut
 $("vDop").addEventListener("change",function(e){rl.dop=e.target.value;rl.ser="";rl.sig="";rlSetMode("grid");rl.cur=-1;renderReels("")});
 $("vq").addEventListener("input",function(e){rl.q=norm(e.target.value.trim());rl.ser="";rl.sig="";if(rl.mode==="theater")rlSetMode("grid");rl.cur=-1;renderReels("")});
 onChip("festTier","data-ft",function(v){G.festTier=v});
+$("festViews").addEventListener("click",function(e){var b=e.target.closest("[data-fv]");if(!b)return;ui.awScroll=false;G.festView=b.getAttribute("data-fv");renderFestivals();var n=$("festViews").querySelector('[aria-pressed="true"]');if(n)n.focus({preventScroll:true})});
 $("pq").addEventListener("input",function(e){ui.pq=norm(e.target.value.trim());ui.plim=PAGE;ui.arN=15;renderPods()});
 $("podMore").addEventListener("click",function(){
   var b=$("podMore"),older=olderDayKeys();
@@ -297,7 +298,7 @@ document.addEventListener("click",function(e){if(ui.r.v==="books")booksClick(e)}
 document.addEventListener("click",dopClick);
 document.addEventListener("input",function(e){if(ui.r.v==="books")booksInput(e)});
 // Upcoming festivals: the first 8, then all
-document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("#festUpMore")){G.upAll=true;renderFestivals()}});
+document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("#festUpMore")){G.upAll=true;renderFestivals()}else if(e.target.closest&&e.target.closest("#festResMore")){G.resAll=true;renderFestivals()}});
 // Award season chip on the Watchlist (Follow was removed on 6 Dec 2026; names followed before stay in the backup)
 document.addEventListener("click",function(e){
   if(e.target.closest&&e.target.closest("#wAw")){ui.waw=!ui.waw;ui.lim=PAGE;renderList(ui.r)}

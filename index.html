@@ -136,8 +136,13 @@
 
   <section class="view" id="v-festivals" hidden inert>
     <div class="pagehead"><h2 data-h1>Festivals &amp; Awards</h2><span id="festSub"></span></div>
-    <div class="chips" id="festTier" aria-label="Feature film or television"></div>
-    <div id="festLive"></div><div class="fwrap"><div><section class="fup" id="festUp" aria-label="Upcoming festivals and awards"></section><div id="festNowBox" hidden><h2 class="box-h mt"><span>Live now</span></h2><ul class="films" id="festNow"></ul></div><h2 class="box-h mt"><span>Line-ups</span></h2><ul class="films" id="festGrid"></ul><div id="festNext"></div><section class="awn" id="festAwards" aria-label="Awards news"></section></div><aside><h2 class="box-h" style="margin-top:14px"><span>Camera prizes</span></h2><ul class="prizes" id="prizeAll"></ul><h2 class="box-h mt"><span>Festival news</span><a href="#home-news">News ›</a></h2><ol class="latest" id="festNews"></ol></aside></div>
+    <div class="views" id="festViews" role="group" aria-label="Upcoming, results, prizes or news"></div>
+    <div class="chips" id="festTier" role="group" aria-label="Feature film or television"></div>
+    <div id="festLive"></div>
+    <div class="fv" id="fvUp"><div id="festNowBox" hidden><h2 class="fv-h dayh">Live now</h2><ul class="films" id="festNow"></ul></div><section id="festUp" aria-label="Upcoming festivals and awards"></section></div>
+    <div class="fv" id="fvRes" hidden><h2 class="vh">Results</h2><ul class="films" id="festGrid"></ul></div>
+    <div class="fv" id="fvPz" hidden><h2 class="vh">Camera prizes</h2><ul class="prizes" id="prizeAll"></ul></div>
+    <div class="fv" id="fvNews" hidden><section class="awn" id="festAwards" aria-label="Awards news"></section><h2 class="fv-h dayh">Festival news</h2><ol class="latest" id="festNews"></ol></div>
   </section>
 
   <section class="view" id="v-festival" hidden inert><div id="festBox"></div></section>
@@ -146,7 +151,7 @@
   <section class="view" id="v-reels" hidden inert>
     <div class="pagehead"><h2 data-h1>Videos</h2><span id="rlSub"></span><div class="vmode" role="group" aria-label="Layout"><button type="button" id="rlGrid" aria-pressed="true">Grid</button> <button type="button" id="rlTheater" aria-pressed="false">Theater</button></div></div>
     <h2 class="vh">Videos list</h2>
-    <div class="seg mview" id="rlViews" role="group" aria-label="New videos or the archive"></div>
+    <div class="views mview" id="rlViews" role="group" aria-label="New videos or the archive"></div>
     <div class="mtools"><input id="vq" class="search" type="search" placeholder="Find a video…" aria-label="Find a video" autocomplete="off"><label class="vh" for="vDop">Cinematographer</label><select id="vDop"></select></div>
     <div class="pills" id="rlChips" role="group" aria-label="Filter videos"></div>
     <div class="vstage" id="rlStage" hidden></div>
@@ -156,7 +161,7 @@
   </section>
   <section class="view" id="v-pods" hidden inert>
     <div class="pagehead"><h2 data-h1>Podcasts</h2><span id="podSub"></span></div>
-    <div class="seg mview" id="podViews" role="group" aria-label="New episodes or the archive"></div>
+    <div class="views mview" id="podViews" role="group" aria-label="New episodes or the archive"></div>
     <div class="mtools"><input id="pq" class="search" type="search" placeholder="Find an episode…" aria-label="Find an episode" autocomplete="off"><label class="vh" for="podShow">Show</label><select id="podShow"></select><label class="vh" for="podDop">Cinematographer</label><select id="podDop"></select></div>
     <div id="podResume"></div>
     <h2 class="vh">Episodes</h2>
@@ -169,7 +174,7 @@
 
   <section class="view" id="v-search" hidden inert>
     <div class="pagehead"><h2 data-h1 id="searchH1">Search</h2><span id="searchCount"></span></div>
-    <nav class="seg sx-tabs" aria-label="Archive tools"><a href="#search" aria-current="page">Search</a><a href="#archive">Browse by date</a></nav>
+    <nav class="views sx-tabs" aria-label="Archive tools"><a href="#search" aria-current="page">Search</a><a href="#archive">Browse by date</a></nav>
     <div class="sx-hub" id="sxHub" hidden></div>
     <div class="sx-box"><input id="sq" class="search wide" type="search" placeholder="Search cinematographers, directors, films, techniques, sources…" aria-label="Search the archive" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="sqSug" aria-expanded="false"><ul class="sx-sug" id="sqSug" role="listbox" aria-label="Suggestions" hidden></ul></div>
     <div class="sx-quick" id="sxQuick"></div>
@@ -189,7 +194,7 @@
 
   <section class="view" id="v-archive" hidden inert>
     <div class="pagehead"><h2 data-h1>Archive</h2><span id="archiveInfo"></span></div>
-    <nav class="seg sx-tabs" aria-label="Archive tools"><a href="#search">Search</a><a href="#archive" aria-current="page">Browse by date</a></nav>
+    <nav class="views sx-tabs" aria-label="Archive tools"><a href="#search">Search</a><a href="#archive" aria-current="page">Browse by date</a></nav>
     <div class="tools">
       <input id="aq" class="search" type="search" placeholder="Filter the days you've opened…" aria-label="Filter the opened days" autocomplete="off">
     </div>
@@ -199,7 +204,7 @@
 
   <section class="view" id="v-scope" hidden inert>
     <div class="pagehead"><h2 data-h1 id="scopeH1">Sources</h2><span id="scopeSum"></span></div>
-    <nav class="seg sx-tabs" aria-label="Sources"><a href="#sources" id="scTabS" aria-current="page">Sources</a><a href="#sources-health" id="scTabH">Pipeline health</a></nav>
+    <nav class="views sx-tabs" aria-label="Sources"><a href="#sources" id="scTabS" aria-current="page">Sources</a><a href="#sources-health" id="scTabH">Pipeline health</a></nav>
     <div id="healthBox" hidden><h2 class="vh">Pipeline status</h2><div id="healthIn"></div></div>
     <div id="scopeMain">
     <p class="sub2" id="engSum" hidden></p>
