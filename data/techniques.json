@@ -1,6 +1,6 @@
 {
  "v": 2,
- "checked": "2026-12-25",
+ "checked": "2026-12-26",
  "films": [
   {
    "t": "Primetime",
@@ -968,6 +968,283 @@
        "https://ymcinema.com/2026/12/09/hollywood-film-cinematography-2026/"
       ]
      ]
+    }
+   ]
+  },
+  {
+   "t": "The Bride!",
+   "y": 2026,
+   "dop": "Lawrence Sher",
+   "page": "The Bride!",
+   "img": "https://upload.wikimedia.org/wikipedia/en/b/b0/The_Bride%21_%282026%29_poster.jpg",
+   "k": [
+    {
+     "n": "The frame opens for a transformation",
+     "tp": [
+      "Format",
+      "Lens"
+     ],
+     "x": "Most of the film is anamorphic at 2.39:1. At the turning points, such as Ida's death, it changes to spherical lenses and grows to the IMAX frame, 1.90 or 1.43:1. In places the picture widens slowly, over a few cuts.",
+     "src": [
+      [
+       "The Cinematography Podcast",
+       "https://www.camnoir.com/ep350/"
+      ],
+      [
+       "Fangoria",
+       "https://www.fangoria.com/how-the-bride-was-filmed/"
+      ],
+      [
+       "American Cinematographer",
+       "https://theasc.com/articles/the-bride-maggie-gyllenhaal-interview"
+      ]
+     ]
+    },
+    {
+     "n": "Resurrection by carbon arc",
+     "tp": [
+      "Lighting",
+      "Exposure"
+     ],
+     "x": "The idea came from the arc lamp that opens Bergman's Persona, a light 1930s film crews really used. It burns the image almost to white, then the face comes up out of nothing like a Polaroid developing.",
+     "src": [
+      [
+       "Fangoria",
+       "https://www.fangoria.com/how-the-bride-was-filmed/"
+      ],
+      [
+       "The Cinematography Podcast",
+       "https://www.camnoir.com/ep350/"
+      ]
+     ]
+    },
+    {
+     "n": "Rebirth in high speed",
+     "tp": [
+      "Camera"
+     ],
+     "x": "The shot in which the Bride arches her back as she returns to life was made with a high-speed Phantom camera.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/articles/the-bride-maggie-gyllenhaal-interview"
+      ]
+     ]
+    },
+    {
+     "n": "Chased by headlights",
+     "tp": [
+      "Night",
+      "Camera"
+     ],
+     "x": "The car chase through a dark park on Long Island was shot on a small Sony FX3, chosen because it sees in very low light. The headlights do nearly all the lighting. The main camera was the Sony Venice 2.",
+     "src": [
+      [
+       "Fangoria",
+       "https://www.fangoria.com/how-the-bride-was-filmed/"
+      ],
+      [
+       "Sony Cine",
+       "https://sony-cinematography.com/dp-lawrence-sher-acs-brings-the-bride-to-life-with-the-sony-venice-2/"
+      ]
+     ]
+    },
+    {
+     "n": "A movie screen as the only lamp",
+     "tp": [
+      "Lighting",
+      "Night"
+     ],
+     "x": "At the drive-in the screen is an LED wall, so that it can be the single light source of the scene.",
+     "src": [
+      [
+       "Fangoria",
+       "https://www.fangoria.com/how-the-bride-was-filmed/"
+      ]
+     ]
+    },
+    {
+     "n": "Inside real 1930s musicals",
+     "tp": [
+      "In camera",
+      "Texture"
+     ],
+     "x": "The actors were filmed against blue screen, with set pieces built to match, and placed in frames of Gold Diggers of 1933, Broadway Melody and Dames. Grain, wear and depth of field were matched to the old films.",
+     "src": [
+      [
+       "The Cinematography Podcast",
+       "https://www.camnoir.com/ep350/"
+      ]
+     ]
+    },
+    {
+     "n": "Far away, still close",
+     "tp": [
+      "Lens"
+     ],
+     "x": "Once the couple is on the run the lenses get longer: the camera stands back, yet the view stays intimate. For Frank outside the club, Gyllenhaal recalls a 600mm Nikkor.",
+     "src": [
+      [
+       "The Cinematography Podcast",
+       "https://www.camnoir.com/ep350/"
+      ],
+      [
+       "American Cinematographer",
+       "https://theasc.com/articles/the-bride-maggie-gyllenhaal-interview"
+      ]
+     ]
+    },
+    {
+     "n": "Deep focus after Capra",
+     "tp": [
+      "Exposure"
+     ],
+     "x": "Sher closed the lens down for more depth of field, as a nod to Frank Capra's films of the 1930s.",
+     "src": [
+      [
+       "The Cinematography Podcast",
+       "https://www.camnoir.com/ep350/"
+      ]
+     ]
+    },
+    {
+     "n": "Light cues called from the crane",
+     "tp": [
+      "Lighting",
+      "Movement"
+     ],
+     "x": "In Mary Shelley's black-and-white limbo, Sher operated the Technocrane himself and called the lighting changes during the move. The look of the void grew out of early makeup tests in Los Angeles.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/articles/the-bride-maggie-gyllenhaal-interview"
+      ],
+      [
+       "Fangoria",
+       "https://www.fangoria.com/how-the-bride-was-filmed/"
+      ]
+     ]
+    }
+   ],
+   "more": [
+    {
+     "k": "Podcast",
+     "t": "Lawrence Sher, ASC reimagines Frankenstein for The Bride!",
+     "s": "The Cinematography Podcast",
+     "u": "https://www.camnoir.com/ep350/",
+     "p": "2026-03-20"
+    },
+    {
+     "k": "Feature",
+     "t": "How The Bride! Was Filmed",
+     "s": "Fangoria",
+     "u": "https://www.fangoria.com/how-the-bride-was-filmed/",
+     "p": "2026"
+    },
+    {
+     "k": "Interview",
+     "t": "The Bride!: Maggie Gyllenhaal interview",
+     "s": "American Cinematographer",
+     "u": "https://theasc.com/articles/the-bride-maggie-gyllenhaal-interview",
+     "p": "2026"
+    }
+   ]
+  },
+  {
+   "t": "Rose",
+   "y": 2026,
+   "dop": "Gerald Kerkletz",
+   "page": "Rose (2026 film)",
+   "k": [
+    {
+     "n": "LED candles that flicker",
+     "tp": [
+      "Lighting",
+      "Night"
+     ],
+     "x": "The interiors were to look lit by candles alone. Gaffer Markus Harthum built small LED candles that copy the flicker of a real flame, and by his account let him work at quite a high aperture even in those scenes.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/article/berlinale-2026-cinematography/"
+      ]
+     ]
+    },
+    {
+     "n": "Shot in color for black and white",
+     "tp": [
+      "Color",
+      "Camera"
+     ],
+     "x": "Kerkletz turned down the monochrome version of the Alexa 35. A color recording let him apply the logic of classic black-and-white filters later, in the grade, with more precision.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/article/berlinale-2026-cinematography/"
+      ]
+     ]
+    },
+    {
+     "n": "Nobody saw color on set",
+     "tp": [
+      "Color"
+     ],
+     "x": "On set the picture was only ever watched in black and white. Costumes and sets were also judged in monochrome, so the whole crew had to think in tones of gray.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/article/berlinale-2026-cinematography/"
+      ]
+     ]
+    },
+    {
+     "n": "Which side of the face",
+     "tp": [
+      "Camera"
+     ],
+     "x": "Rose has a scar on one side. For each shot the team decided which side to show, so that the scar is never always there and never forgotten. Weeks of camera tests with Sandra Hüller led to a shot list built around her face.",
+     "src": [
+      [
+       "TheWrap",
+       "https://www.thewrap.com/industry-news/awards/rose-sandra-huller-cinematography-gerald-kerkletz-interview/"
+      ]
+     ]
+    },
+    {
+     "n": "Blocked around windows and fire",
+     "tp": [
+      "Lighting"
+     ],
+     "x": "Every scene was staged in advance by asking where the windows or the fireplace would be, so that the actors' places follow the light.",
+     "src": [
+      [
+       "TheWrap",
+       "https://www.thewrap.com/industry-news/awards/rose-sandra-huller-cinematography-gerald-kerkletz-interview/"
+      ]
+     ]
+    }
+   ],
+   "more": [
+    {
+     "k": "Interview",
+     "t": "How Sandra Hüller’s Face Shaped the Cinematography on ‘Rose’",
+     "s": "TheWrap",
+     "u": "https://www.thewrap.com/industry-news/awards/rose-sandra-huller-cinematography-gerald-kerkletz-interview/",
+     "p": "2026"
+    },
+    {
+     "k": "Feature",
+     "t": "Berlinale 2026: Six Cinematographers Share Shooting Strategies",
+     "s": "American Cinematographer",
+     "u": "https://theasc.com/article/berlinale-2026-cinematography/",
+     "p": "2026"
+    },
+    {
+     "k": "Feature",
+     "t": "'Rose' DP Gerald Kerkletz on the Beauty of Black and White",
+     "s": "IndieWire",
+     "u": "https://www.indiewire.com/features/craft/rose-cinematographer-gerald-kerkletz-black-and-white-1235231259/",
+     "p": "2026-12-04"
     }
    ]
   },
@@ -2333,6 +2610,421 @@
      "s": "Deadline via Yahoo",
      "u": "https://malaysia.news.yahoo.com/ukasz-al-reality-tv-shaped-151412137.html",
      "p": "2023"
+    }
+   ]
+  },
+  {
+   "t": "Sinners",
+   "y": 2025,
+   "dop": "Autumn Durald Arkapaw",
+   "page": "Sinners (2025 film)",
+   "k": [
+    {
+     "n": "The widest and the tallest frame",
+     "tp": [
+      "Format"
+     ],
+     "x": "Most of the film is 5-perf 65mm Ultra Panavision at 2.76:1. About a fifth is 15-perf IMAX, which opens the image to 1.43:1. The viewfinder glass carried marks for both, and for 1.90 and 2.39.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/article/sinners-cinematography-durald-arkapaw/"
+      ],
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/sinners/"
+      ]
+     ]
+    },
+    {
+     "n": "One stock for day and night",
+     "tp": [
+      "Negative",
+      "Exposure"
+     ],
+     "x": "Nearly everything is on Kodak 500T 5219, so sun and night share the same grain. She shoots with the lens wide open, which meant a lot of ND filters in daylight.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/sinners/"
+      ],
+      [
+       "American Cinematographer",
+       "https://theasc.com/article/sinners-cinematography-durald-arkapaw/"
+      ]
+     ]
+    },
+    {
+     "n": "Faces two stops under",
+     "tp": [
+      "Exposure"
+     ],
+     "x": "She rated the 500T at its normal 500, spot metered the actors and let them sit two stops below her shooting stop. The blacks were kept slightly dusty in the grade.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/article/sinners-cinematography-durald-arkapaw/"
+      ]
+     ]
+    },
+    {
+     "n": "Reversal film in 65mm",
+     "tp": [
+      "Negative",
+      "Color"
+     ],
+     "x": "Kodak made a few rolls of Ektachrome 100D in 65mm for the film. It was used for portraits of workers and for a flashback, some of it at night, on a stock of only 100 ASA.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/article/sinners-cinematography-durald-arkapaw/"
+      ],
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/sinners/"
+      ],
+      [
+       "British Cinematographer",
+       "https://britishcinematographer.co.uk/autumn-durald-arkapaw-asc-sinners/"
+      ]
+     ]
+    },
+    {
+     "n": "A lens that blurs the edges",
+     "tp": [
+      "Lens"
+     ],
+     "x": "Panavision built an 80mm Petzval for the IMAX camera: clear in the center, heavily smeared at the sides. It is kept for dreamlike moments, above all Smoke and Annie at the end.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/article/sinners-cinematography-durald-arkapaw/"
+      ],
+      [
+       "British Cinematographer",
+       "https://britishcinematographer.co.uk/autumn-durald-arkapaw-asc-sinners/"
+      ]
+     ]
+    },
+    {
+     "n": "Moon 4700K, lamps 2300K",
+     "tp": [
+      "Lighting",
+      "Color",
+      "Night"
+     ],
+     "x": "Night has two fixed colors: 4700K for the moon and 2300K inside the juke joint. There, globe-shaped Jem Balls of 19, 22 and 30 inches hang behind two layers of unbleached muslin, on dimmers.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/sinners/"
+      ],
+      [
+       "British Cinematographer",
+       "https://britishcinematographer.co.uk/autumn-durald-arkapaw-asc-sinners/"
+      ],
+      [
+       "American Cinematographer",
+       "https://theasc.com/article/sinners-cinematography-durald-arkapaw/"
+      ]
+     ]
+    },
+    {
+     "n": "A moon on a 200-foot crane",
+     "tp": [
+      "Lighting",
+      "Night"
+     ],
+     "x": "Outside the juke joint a 40 by 40 ft softbox with 36 Vortex 8 LED lamps hung from a 200 ft crane. Across the river, five 120 ft booms with two 18K lamps each lit the trees.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/sinners/"
+      ],
+      [
+       "British Cinematographer",
+       "https://britishcinematographer.co.uk/autumn-durald-arkapaw-asc-sinners/"
+      ]
+     ]
+    },
+    {
+     "n": "One musical shot out of five",
+     "tp": [
+      "Movement",
+      "Camera"
+     ],
+     "x": "The juke joint sequence through the ages runs 3 minutes 20 seconds, but an IMAX roll lasts about two and a half. Five shots are joined, with Steadicam inside and a crane that pulls back along 100 ft of track.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/article/sinners-cinematography-durald-arkapaw/"
+      ],
+      [
+       "British Cinematographer",
+       "https://britishcinematographer.co.uk/autumn-durald-arkapaw-asc-sinners/"
+      ]
+     ]
+    },
+    {
+     "n": "Two twins, one actor",
+     "tp": [
+      "Movement",
+      "In camera"
+     ],
+     "x": "A TechnoDolly repeated the same move for each of Michael B. Jordan's two roles. For harder shots he wore a ring of 12 small cameras that recorded his head from all sides, to place it on a double's body.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/article/sinners-cinematography-durald-arkapaw/"
+      ],
+      [
+       "British Cinematographer",
+       "https://britishcinematographer.co.uk/autumn-durald-arkapaw-asc-sinners/"
+      ]
+     ]
+    },
+    {
+     "n": "Moon at 1200mm",
+     "tp": [
+      "Lens",
+      "Night"
+     ],
+     "x": "The full moon was filmed for real, with a Canon 1200mm still-photo lens on the IMAX camera.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/article/sinners-cinematography-durald-arkapaw/"
+      ],
+      [
+       "British Cinematographer",
+       "https://britishcinematographer.co.uk/autumn-durald-arkapaw-asc-sinners/"
+      ]
+     ]
+    }
+   ],
+   "more": [
+    {
+     "k": "Video",
+     "t": "'Sinners': Autumn Durald Arkapaw, ASC and Ryan Coogler",
+     "s": "The ASC",
+     "u": "https://theasc.com/video/clubhouse-conversations-sinners/",
+     "p": "2025-12"
+    },
+    {
+     "k": "Video",
+     "t": "Why Oscar-Winning Cinematographer Autumn Durald Arkapaw shot Sinners in 65mm",
+     "s": "Panavision",
+     "u": "https://www.youtube.com/watch?v=PLH7G5W8jxM",
+     "p": "2026-01"
+    },
+    {
+     "k": "Video",
+     "t": "The Cinematography of Sinners, with Autumn Durald Arkapaw, ASC",
+     "s": "Dolby",
+     "u": "https://www.youtube.com/watch?v=M7pYZ39rFgQ",
+     "p": "2026-02"
+    },
+    {
+     "k": "Interview",
+     "t": "Before and After Sunlight: DP Autumn Durald Arkapaw on “Sinners”",
+     "s": "Filmmaker Magazine",
+     "u": "https://filmmakermagazine.com/132805-before-and-after-sunlight-dp-autumn-durald-arkapaw-on-sinners/",
+     "p": "2025-12"
+    },
+    {
+     "k": "Feature",
+     "t": "Sinners: Big, Bold Blues and Blood",
+     "s": "American Cinematographer",
+     "u": "https://theasc.com/article/sinners-cinematography-durald-arkapaw/",
+     "p": "2025"
+    }
+   ]
+  },
+  {
+   "t": "Poor Things",
+   "y": 2023,
+   "dop": "Robbie Ryan",
+   "page": "Poor Things (film)",
+   "img": "https://upload.wikimedia.org/wikipedia/en/f/f3/Poor_Things_poster.jpg",
+   "k": [
+    {
+     "n": "Three film stocks for one life",
+     "tp": [
+      "Negative",
+      "Color"
+     ],
+     "x": "Bella's first chapters are on black-and-white Double-X 5222. The opening shot, Lisbon and the ship are on Ektachrome 100D reversal, about a quarter of the film by Ryan's count in one interview, 30 percent in another. The other color is 500T 5219.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/articles/life-anew-poor-things"
+      ],
+      [
+       "British Cinematographer",
+       "https://britishcinematographer.co.uk/robbie-ryan-bsc-isc-poor-things/"
+      ],
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/poor-things/"
+      ]
+     ]
+    },
+    {
+     "n": "The porthole",
+     "tp": [
+      "Lens"
+     ],
+     "x": "A 4mm T2 lens made for Super 16 does not cover the 35mm negative, so the image becomes a circle with dark edges, like an early photograph. It is sharp from about a foot to infinity.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/articles/life-anew-poor-things"
+      ],
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/poor-things/"
+      ]
+     ]
+    },
+    {
+     "n": "Portraits through a Petzval",
+     "tp": [
+      "Lens"
+     ],
+     "x": "Lomography Petzval lenses of 58mm and 85mm, rehoused for cinema, were used wide open at T2.1 and T2.3. Only the center is sharp; the edges swirl.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/articles/life-anew-poor-things"
+      ],
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/poor-things/"
+      ]
+     ]
+    },
+    {
+     "n": "An 8mm view of the operating room",
+     "tp": [
+      "Lens",
+      "Movement"
+     ],
+     "x": "The 8mm Nikkor bends the railing of the surgical theater. It sees so wide that the track, and at times the dolly itself, was hard to keep out of frame.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/articles/life-anew-poor-things"
+      ]
+     ]
+    },
+    {
+     "n": "Zoom out, then travel",
+     "tp": [
+      "Movement",
+      "Lens"
+     ],
+     "x": "A shot starts on a close-up, zooms back and then tracks to another character. The main zoom was a 16.5–110mm Master Zoom. The camera is always on a dolly or crane, never handheld.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/poor-things/"
+      ],
+      [
+       "British Cinematographer",
+       "https://britishcinematographer.co.uk/robbie-ryan-bsc-isc-poor-things/"
+      ]
+     ]
+    },
+    {
+     "n": "A dying battery wakes Bella",
+     "tp": [
+      "Camera",
+      "In camera"
+     ],
+     "x": "The reanimation was shot on a VistaVision camera with double-size frames. Its battery ran low and slowed the film a little; played back at 24 fps, her eyes snap open. The accident stayed in.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/articles/life-anew-poor-things"
+      ],
+      [
+       "British Cinematographer",
+       "https://britishcinematographer.co.uk/robbie-ryan-bsc-isc-poor-things/"
+      ]
+     ]
+    },
+    {
+     "n": "Sun for a Lisbon on stage",
+     "tp": [
+      "Lighting"
+     ],
+     "x": "The harbor backdrop had about 80 SkyPanels above and 80 below, plus rows of 24 Dino lamps of 24K and 26 of 12K. The stage held more than 800 SkyPanels in all.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/articles/life-anew-poor-things"
+      ]
+     ]
+    },
+    {
+     "n": "The sea on an LED wall",
+     "tp": [
+      "Lighting",
+      "In camera"
+     ],
+     "x": "For the cruise ship, moving water and sky played on a huge LED wall, about four meters from the deck. American Cinematographer gives it as 197 by 33 ft, British Cinematographer as 70 by 20 m.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/articles/life-anew-poor-things"
+      ],
+      [
+       "British Cinematographer",
+       "https://britishcinematographer.co.uk/robbie-ryan-bsc-isc-poor-things/"
+      ]
+     ]
+    },
+    {
+     "n": "Soft for color, hard for black and white",
+     "tp": [
+      "Lighting",
+      "Texture"
+     ],
+     "x": "Color scenes went through frames of Half Soft Frost or Silent Grid Cloth. For black and white the diffusion was often taken away altogether, because Lanthimos wanted more contrast.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/articles/life-anew-poor-things"
+      ]
+     ]
+    }
+   ],
+   "more": [
+    {
+     "k": "Podcast",
+     "t": "Poor Things cinematographer Robbie Ryan, BSC, ISC",
+     "s": "The Cinematography Podcast",
+     "u": "https://podcasts.apple.com/us/podcast/poor-things-cinematographer-robbie-ryan-bsc-isc/id812436884?i=1000641487627",
+     "p": "2024-01"
+    },
+    {
+     "k": "Video",
+     "t": "Clubhouse Conversations: Poor Things",
+     "s": "The ASC",
+     "u": "https://theasc.com/video/clubhouse-conversations-poor-things/"
+    },
+    {
+     "k": "Behind the scenes",
+     "t": "Behind the Scenes of ‘Poor Things’ – A Playground for Beauty and Bizarreness",
+     "s": "CineD",
+     "u": "https://www.cined.com/behind-the-scenes-of-poor-things-a-playground-for-beauty-and-bizarreness/",
+     "p": "2024-03"
+    },
+    {
+     "k": "Feature",
+     "t": "Life Anew",
+     "s": "American Cinematographer",
+     "u": "https://theasc.com/articles/life-anew-poor-things"
     }
    ]
   }
