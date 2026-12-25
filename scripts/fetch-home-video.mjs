@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-// Torrent & Home Video (#torrent): builds data/home-video.json from data/releases.json (VOD, discs, recent theatrical),
-// data/festivals.json, data/watchlist.json, and config/home-video-watchlist.json, enriches with TMDB + OMDb + Wikidata
-// posters, enforces strict quality floors on Box Office & Arthouse films, and verifies clean HD+ torrent availability
-// across all 8 configured sites plus EN/VI subtitle badges.
+// Torrent & Home Video (#torrent): builds data/home-video.json from all 2026+ VOD & Blu-ray titles in data/releases.json
+// plus notable recent theatrical releases, data/festivals.json, data/watchlist.json, and config/home-video-watchlist.json,
+// enriches with TMDB + OMDb + Wikidata posters, tags Box Office / Arthouse / Acclaimed categories, and auto-verifies
+// clean HD+ torrent availability across all 8 configured sites plus EN/VI subtitle badges.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import {
+  MIN_YEAR,
   THEATER_LOOKBACK_DAYS,
   PRE_RELEASE_DAYS,
   QUALIFY_REV,
@@ -22,6 +23,7 @@ import {
   metaOf,
   computeSvodExcl,
   isInHotWindow,
+  verifyPriority,
   isDueVerify,
   isFilmLeak,
   isCfOrBlockHtml,
@@ -176,7 +178,7 @@ if (enrichStats.enabled) {
   const recentThr = (releases.thr || []).filter((x) => x && x.date && x.date >= thMin && x.date <= thMax);
   const candidates = new Map();
   for (const x of [...(releases.vod || []), ...(releases.disc || []), ...recentThr]) {
-    if (!x.t || !(x.y >= 2024)) continue;
+    if (!x.t || !(x.y >= MIN_YEAR)) continue;
     const k = keyOf(x.t, x.y);
     if (!candidates.has(k)) candidates.set(k, { t: x.t, y: x.y, imdb: x.imdb || "" });
   }
@@ -210,7 +212,10 @@ if (runVerify) {
   const osKey = process.env.OPENSUBTITLES_API_KEY || "";
   const subdlKey = process.env.SUBDL_API_KEY || "";
   const wyzieKey = process.env.WYZIE_API_KEY || "";
-  const dueVerify = films.filter((f) => isDueVerify(f, today, forceVerify)).slice(0, maxVerify);
+  const dueVerify = films
+    .filter((f) => isDueVerify(f, today, forceVerify))
+    .sort((a, b) => verifyPriority(a, today) - verifyPriority(b, today))
+    .slice(0, maxVerify);
 
   let idx = 0;
   const workers = Array.from({ length: Math.min(3, dueVerify.length) }, async () => {
@@ -264,11 +269,10 @@ if (runVerify) {
     }
   }
 
-  // Re-apply strict quality floor after late enrichment so low-rated Box Office / Arthouse films are pruned immediately
+  // Re-check category badges after late enrichment (2026+ films with VOD/Blu-ray dates stay in the catalog)
   const beforePrune = films.length;
   films = films.filter((f) => recheckFilmQualification(f, cache[f.k] || {}));
   verifyStats.pruned = beforePrune - films.length;
-
 }
 
 // Fill credits and posters from public Wikidata/Wikipedia even when optional TMDB/OMDb keys are not configured.
@@ -303,7 +307,7 @@ for (const f of films) {
   if (Object.keys(cached).length) cache[f.k] = cached;
 }
 
-// Recompute visibility, svodExcl, and strict Leak status for every film (including kept entries)
+// Recompute verified status, svodExcl, and strict Leak status for every film (including kept entries)
 for (const f of films) {
   if (runVerify) {
     f.verified = Boolean(f.tor && f.tor.ok);
@@ -348,4 +352,4 @@ const out = {
 };
 fs.mkdirSync(P("data"), { recursive: true });
 fs.writeFileSync(P("data/home-video.json"), JSON.stringify(out));
-console.log(`Torrent: ${meta.total} films (${verifyStats.verified} verified clean releases; pruned=${verifyStats.pruned}, imdb=${verifyStats.withImdb}, img=${verifyStats.withImg} (+${verifyStats.wdPosters} wd), leak=${verifyStats.leak}, subEn=${verifyStats.subEn}, subVi=${verifyStats.subVi}, bySrc=${JSON.stringify(verifyStats.bySrc)}, sites=${JSON.stringify(verifyStats.sites)}; ${meta.available} available; ${meta.upcoming} upcoming) · checked ${verifyStats.checked}`);
+console.log(`Torrent: ${meta.total} films (${verifyStats.verified} auto-verified clean releases; pruned=${verifyStats.pruned}, imdb=${verifyStats.withImdb}, img=${verifyStats.withImg} (+${verifyStats.wdPosters} wd), leak=${verifyStats.leak}, subEn=${verifyStats.subEn}, subVi=${verifyStats.subVi}, bySrc=${JSON.stringify(verifyStats.bySrc)}, sites=${JSON.stringify(verifyStats.sites)}; ${meta.available} available; ${meta.upcoming} upcoming) · checked ${verifyStats.checked}`);
