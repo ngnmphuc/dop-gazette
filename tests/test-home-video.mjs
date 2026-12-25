@@ -52,7 +52,7 @@ const wl = {
 ok(HOME_VIDEO_CONFIG.label === "Torrent" && HOME_VIDEO_CONFIG.hash === "torrent", "config points to Torrent (#torrent)");
 ok(H.MIN_YEAR === 2026, "Torrent catalog starts from 2026 onward (no 2024/2025 titles)");
 
-// Diacritic folding in norm() + Watchlist DoP matching (Ł/ł, ø/Ø, đ/Đ) + shared metadata Acclaimed/Box Office tagging
+// Diacritic folding in norm() + Watchlist DoP matching (Ł/ł, ø/Ø, đ/Đ) + shared metadata Acclaimed/Box Office & ±1 festival-year offset
 {
   ok(
     H.norm("Łukasz Żal") === "lukasz zal"
@@ -61,15 +61,22 @@ ok(H.MIN_YEAR === 2026, "Torrent catalog starts from 2026 onward (no 2024/2025 t
     "norm() folds non-decomposing Latin characters (Ł/ł, ø/Ø, đ/Đ) cleanly"
   );
   const f = { k: "fatherland|2026", t: "Fatherland", y: 2026, imdb: "tt37304295", dir: [], dop: [{ n: "Łukasz Żal", s: "" }], cats: ["festival"] };
-  const meta = { films: [{ t: "Fatherland", y: 2026, im: "tt37304295", ir: 7.8, iv: 4500, rt: "88%", gro: "$25 million", dop: ["Łukasz Żal"] }] };
-  H.applySharedMetadata([f], meta, wl);
+  const offsetFilm = { k: "festival premiere|2026", t: "Festival Premiere", y: 2026, dir: [], dop: [], cats: [] };
+  const meta = { films: [
+    { t: "Fatherland", y: 2026, im: "tt37304295", ir: 7.8, iv: 4500, rt: "88%", gro: "$25 million", dop: ["Łukasz Żal"] },
+    { t: "Festival Premiere", y: 2025, im: "tt9990001", ir: 7.7, iv: 3200, dop: ["Roger Deakins"] },
+  ] };
+  H.applySharedMetadata([f, offsetFilm], meta, wl);
   ok(
     f.dop[0].s === "lukasz-zal"
       && f.cats.includes("watchlist_dop")
       && f.cats.includes("acclaimed")
       && f.cats.includes("blockbuster")
-      && f.sig && f.sig.imdbRating === 7.8 && f.sig.rt === 88,
-    "applySharedMetadata() links Łukasz Żal to Watchlist DoP and tags Acclaimed & Box Office from ir/rt/gro"
+      && f.sig && f.sig.imdbRating === 7.8 && f.sig.rt === 88
+      && offsetFilm.imdb === "tt9990001"
+      && offsetFilm.cats.includes("acclaimed")
+      && offsetFilm.cats.includes("watchlist_dop"),
+    "applySharedMetadata() links Łukasz Żal, tags Acclaimed/Box Office, and matches unique ±1 festival-year offsets"
   );
   ok(
     H.acclaimed({ info: { ir: 7.6, iv: 2000 } })
@@ -264,7 +271,7 @@ ok(
   ok(!calls.some((url) => url.includes("/search/movie")) && !wrongId.tmdbOk && !wrongId.entry.img, "a mismatched IMDb/year pair is not replaced by a title search");
 }
 
-// Strict release matching (leading tags, AKA dual titles, TPB/TheRARBG Title+Year fallbacks, anti-remake guard)
+// Strict release matching, BitSearch modern/magnet parser, Torrents-CSV & SolidTorrents JSON APIs, TPB fallback
 {
   ok(
     H.matchesTitleYear("[TGx] Fatherland.2026.1080p.MUBI.WEB-DL.H264", "Fatherland", 2026)
@@ -274,6 +281,24 @@ ok(
       && !H.matchesTitleYear("Jimmy Kimmel 2026 1080p WEB-DL", "Jimmy", 2026),
     "matchesTitleYear() handles leading group tags & AKA titles while rejecting remakes and prefix collisions"
   );
+
+  // BitSearch modern /info/ and magnet dn= HTML parsing
+  const bsModern = `<div class="card"><a href="/info/abc123">Fatherland.2026.1080p.MUBI.WEB-DL.DDP5.1.H264</a><span>2.91 GB</span><span class="text-green-500">17</span></div>`;
+  const bsMagnet = `<div class="card"><span>3.10 GB</span><span>Seeders: 22</span><a href="magnet:?xt=urn:btih:0123456789abcdef&amp;dn=Fatherland.2026.2160p.MUBI.WEB-DL.H265">Magnet</a></div>`;
+  const hModern = H.parseBitsearch(bsModern, { t: "Fatherland", y: 2026 });
+  const hMagnet = H.parseBitsearch(bsMagnet, { t: "Fatherland", y: 2026 });
+  ok(hModern.length === 1 && hModern[0].quality === "1080p WEB-DL" && hModern[0].seeds === 17 && hMagnet.length === 1 && hMagnet[0].quality === "2160p WEB-DL" && hMagnet[0].seeds === 22, "parseBitsearch() handles modern /info/ anchors and magnet dn= fallback");
+
+  // Torrents-CSV verifies clean releases even when HTML trackers are Cloudflare-blocked
+  const csvRes = await H.verifyTorrent(
+    { t: "Fatherland", y: 2026, imdb: "tt37304295" },
+    async (url) => {
+      if (url.includes("torrents-csv.com")) return { torrents: [{ name: "Fatherland.2026.1080p.MUBI.WEB-DL.H264", size_bytes: 2800000000, seeders: 14 }] };
+      return null;
+    },
+    { fetchText: async () => ({ ok: false, status: 403, text: "Just a moment...", blocked: true, err: false }) }
+  );
+  ok(csvRes.ok && csvRes.best === "1080p WEB-DL" && csvRes.src.includes("Torrents-CSV") && csvRes.seeds === 14, "verifyTorrent() detects clean releases via Torrents-CSV when HTML trackers are 403-blocked");
 
   // TPB falls back to Title+Year when IMDb query returns empty, and ignores mismatched IMDb IDs
   const tpbRes = await H.verifyTorrent(
@@ -337,7 +362,7 @@ try {
   );
 }
 
-// Two-tier cooldown, hot release window, verification priority, release-date change retry, retain preservation, and 8-site diagnostic
+// Two-tier cooldown, hot release window, verification priority, release-date change retry, retain preservation, and 10-verifier diagnostic
 {
   const nowDay = "2026-12-25";
   const nowMs = Date.parse("2026-12-25T05:00:00Z");
@@ -388,7 +413,7 @@ try {
   await H.verifyFilm(vf, async () => null, { today: nowDay, nowIso: "2026-12-25T05:00:00Z", fetchText: async () => ({ ok: true, status: 200, text: "<html></html>", blocked: false, err: false }) });
   ok(vf.verTs === "2026-12-25T05:00:00Z" && vf.verVod === "2026-12-25" && vf.verDisc === "2027-02-23", "verifyFilm() stamps verTs, verVod and verDisc");
 
-  // diagnoseTorrent() probes all 8 sites and captures pass hits + rejection reasons
+  // diagnoseTorrent() probes all 10 verifiers and captures pass hits + rejection reasons
   const diag = await H.diagnoseTorrent(
     { t: "Fatherland", y: 2026, imdb: "tt37304295" },
     async () => null,
@@ -398,13 +423,13 @@ try {
           { id: "1", imdb: "tt37304295", category: "207", size: "2500000000", seeders: "15", name: "Fatherland.2026.1080p.WEB-DL.H264" },
           { id: "2", imdb: "tt37304295", category: "207", size: "1500000000", seeders: "8", name: "Fatherland.2026.1080p.HDCAM" },
         ] };
-        return { ok: true, status: 200, blocked: false, err: false, data: { hits: [] } };
+        return { ok: true, status: 200, blocked: false, err: false, data: { hits: [], torrents: [], results: [] } };
       },
       fetchText: async () => ({ ok: true, status: 200, text: "<html></html>", blocked: false, err: false }),
     }
   );
   const tpbDiag = diag.find((s) => s.site === "The Pirate Bay");
-  ok(diag.length === 8 && tpbDiag.hits.length === 1 && tpbDiag.rejected.some((r) => r.reason === "reject_release_tag"), "diagnoseTorrent() reports all 8 sites with hits and rejection reasons");
+  ok(diag.length === 10 && tpbDiag.hits.length === 1 && tpbDiag.rejected.some((r) => r.reason === "reject_release_tag"), "diagnoseTorrent() reports all 10 verifiers with hits and rejection reasons");
 }
 
 console.log(failed ? `Torrent test: ${failed} of ${n} failed` : `Torrent test: all ${n} passed`);
