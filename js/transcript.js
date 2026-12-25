@@ -6,13 +6,13 @@
 import { $, esc, safeUrl } from "./state.js";
 import { langOfItem } from "./reader.js";
 import { fmtT, pl } from "./media.js";
-import { LANGS, SR, TAB_ASK, ask, asked, canHear, hearFor, hearStop, hearing, langOptions, tabOn, tabWhy, warm } from "./hear.js";
+import { LANGS, SR, TAB_ASK, ask, asked, canHear, hearFor, hearStop, hearing, langOptions, listen, quick, ready, tabOn, tabWhy, tongue, warm } from "./hear.js";
 import { addSegs, frameAt, id3Size, nextAt, readChunks, segAt, syncFrom } from "./speech.js";
 
 var WIN=28,AHEAD=150;
 // Hosts that never answer with permission to read (checked 25 Dec 2026): said at once, without a failed try
 var CLOSED=/^(?:[^/]*\.)?(?:anchor\.fm|cloudfront\.net|api\.substack\.com)$/i;
-var T={open:false,id:null,run:0,segs:[],done:[],f:null,cur:-1,lang:"en",busy:false,hand:0,tab:null,state:""};
+var T={open:false,id:null,run:0,segs:[],done:[],f:null,cur:-1,lang:"en",busy:false,hand:0,tab:null,ear:null,said:"",state:""};
 
 function say(s){T.state=s;var e=$("txState");if(e)e.textContent=s}
 
@@ -60,7 +60,7 @@ async function work(){
   T.busy=true;
   try{
     if(p-t<3)say("Listening at "+fmtT(p)+"…");
-    var s=await sound(T.f,p,WIN,dur);if(run!==T.run)return;
+    var s=await sound(T.f,p,T.done.length?WIN:12,dur);if(run!==T.run)return;
     var loud=0;for(var i=0;i<s.pcm.length;i+=50)loud=Math.max(loud,Math.abs(s.pcm[i]));
     var last=s.at+s.len>=dur-1.5,r=loud<.004?{segs:[],end:s.at+s.len}:null;
     if(!r){var len=s.len,d=await ask({pcm:s.pcm,lang:T.lang},[s.pcm.buffer]);if(run!==T.run)return;r=readChunks(d.chunks,s.at,len,last)}
@@ -114,28 +114,47 @@ function begin(){
 function closedNote(){
   var who="The host of "+(pl.x&&pl.x.s||"this show")+" does not let a web page read its sound. ";
   if(!canHear()){stopped(who+"On a phone, turn on Live Captions in its accessibility settings; on a computer, open this page in Chrome or Edge and the text is written here.");return}
-  stopped(who+"The text can be written from the sound of this tab instead, a few seconds after the voice.");
-  $("txBody").querySelector(".tx-m p").insertAdjacentHTML("afterend",'<button type="button" class="tx-go" data-txtab="1">Use the sound of this tab</button><p>'+esc(TAB_ASK+(asked()?"":"The first time, a speech recogniser of about 100 MB is downloaded."))+"</p>");
+  stopped(who+"The text can be written from the sound of this tab instead, as it is spoken.");
+  $("txBody").querySelector(".tx-m p").insertAdjacentHTML("afterend",'<button type="button" class="tx-go" data-txtab="1">Use the sound of this tab</button><p>'+esc(TAB_ASK+(asked()?"":"The first time, a speech recogniser is downloaded (60 to 100 MB)."))+"</p>");
 }
-function quiet(){if(T.tab)hearStop(T.tab);T.tab=null}
+function quiet(){if(T.tab)hearStop(T.tab);T.tab=null;if(T.ear)T.ear();T.ear=null;T.said="";words("")}
+var LIST='<ol class="tx-l" id="txLines"></ol><p class="tx-now" id="txNow" hidden></p>';
+// The words being spoken at this moment, under the finished lines
+function words(t){var e=$("txNow");if(!e)return;var w=t.split(/\s+/).slice(-30).join(" ").trim();e.textContent=w;e.hidden=!w}
+// Where the text ahead of the voice is not written yet, the browser's own recogniser follows the player itself
+async function instant(run){
+  var a=$("plAudio"),f=T.f,stay=function(){return run===T.run&&T.f===f};
+  if(!canHear()||!a.captureStream||!await quick(T.lang,function(){}))return;
+  try{if(!(await fetch(f.url,{headers:{Range:"bytes=0-9"},referrerPolicy:"no-referrer"})).ok)return}catch(e){return}
+  if(!stay())return;
+  var go=function(){
+    var tr=a.captureStream().getAudioTracks()[0];if(!tr||!stay())return;
+    var gap=function(){return nextAt(T.done,a.currentTime,0,1)>-1};
+    T.ear=listen(tr,T.lang,{pos:function(){return a.currentTime},now:function(t){words(gap()?T.said+" "+t:"")},lines:function(L){T.said=L[0].t;words(gap()?T.said:"")},lost:function(){T.ear=null;words("")}});
+  };
+  // The sound of another site can be read only from a player opened with its permission
+  var on=!a.paused;pl.seekTo=a.currentTime||pl.seekTo;a.crossOrigin="anonymous";a.src=f.url;a.playbackRate=pl.rate;
+  a.addEventListener("playing",go,{once:true});if(on)a.play().catch(function(){});
+}
 // The other way: write down what this tab plays, as it plays
 async function startTab(){
   var run=++T.run,a=$("plAudio");
   try{await tabOn()}catch(e){if(run===T.run)say(tabWhy(e));return}
   if(run!==T.run)return;
-  $("txBody").innerHTML='<ol class="tx-l" id="txLines"></ol>';lines();
-  try{await warm(say)}catch(e){if(run===T.run)stopped("The speech recogniser could not be loaded.");return}
+  $("txBody").innerHTML=LIST;lines();
+  try{await ready(T.lang,say)}catch(e){if(run===T.run)stopped("The speech recogniser could not be loaded.");return}
   if(run!==T.run)return;
   say(a.paused?"Press Play: the text is written as the voice speaks.":"Listening…");
-  T.tab={lang:T.lang,pos:function(){return a.currentTime},playing:function(){return!a.paused},note:say,lines:function(L){T.segs=addSegs(T.segs,L);lines()},off:function(){T.tab=null;closedNote();say("Sharing has ended.")}};
+  T.tab={lang:T.lang,pos:function(){return a.currentTime},playing:function(){return!a.paused},note:say,now:words,lines:function(L){words("");T.segs=addSegs(T.segs,L);lines()},off:function(){T.tab=null;closedNote();say("Sharing has ended.")}};
   hearFor(T.tab);
 }
 async function start(){
   var run=++T.run;T.done=[];T.fail=0;
   if(!window.Worker||!window.WebAssembly||!(window.OfflineAudioContext||window.webkitOfflineAudioContext)){stopped("This browser cannot run the speech recogniser.");return}
-  $("txBody").innerHTML='<ol class="tx-l" id="txLines"></ol>';lines();say("Opening the episode…");
+  $("txBody").innerHTML=LIST;lines();say("Opening the episode…");
   try{
     T.f=await openFile(pl.x,run);if(run!==T.run)return;
+    instant(run);
     await warm(say);
     if(run!==T.run)return;
     say("Listening…");work();
@@ -170,7 +189,7 @@ function txInit(){
     else if(t.hasAttribute("data-txtab"))startTab();
     else if(t.hasAttribute("data-tx")){T.hand=0;$("plAudio").currentTime=+t.getAttribute("data-tx")+.05;follow()}
   });
-  p.addEventListener("change",function(e){if(e.target.id==="txLang"){T.lang=e.target.value;begin()}});
+  p.addEventListener("change",function(e){if(e.target.id==="txLang"){T.lang=e.target.value;tongue(T.lang).catch(function(){});begin()}});
   ["wheel","touchmove"].forEach(function(k){p.addEventListener(k,hand,{passive:true})});
   $("plClose").addEventListener("click",txTick);
   var a=$("plAudio");a.addEventListener("play",function(){if(T.tab)hearFor(T.tab)});["timeupdate","play","seeked","loadedmetadata","emptied"].forEach(function(k){a.addEventListener(k,txTick)});

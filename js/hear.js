@@ -26,8 +26,70 @@ async function warm(note){R.note=note;if(R.ready)return;note("Getting the speech
 function asked(){try{return localStorage.getItem(OK_KEY)==="1"}catch(e){return false}}
 function langOptions(on){return Object.keys(LANGS).map(function(k){return'<option value="'+k+'"'+(k===on?" selected":"")+">"+LANGS[k]+"</option>"}).join("")}
 
+// ---- The browser's own recogniser ----
+// Chrome 139 and Edge can have one on the device, the kind behind their Live Caption: words appear as they are spoken.
+// Always processLocally: without it the sound would go to a server. Whisper stays for every browser and language
+// without it. Another language is put into English by the browser's own Translator, also on the device.
+var S=window.SpeechRecognition||window.webkitSpeechRecognition,Q={off:false,tr:{},have:{},get:{}};
+var LOC={en:"en-US",fr:"fr-FR",de:"de-DE",es:"es-ES",it:"it-IT",pt:"pt-BR",vi:"vi-VN",zh:"cmn-Hans-CN",ja:"ja-JP",ko:"ko-KR",pl:"pl-PL",ru:"ru-RU",tr:"tr-TR",hi:"hi-IN"};
+function within(p,ms){return Promise.race([p,new Promise(function(ok,no){setTimeout(function(){no(new Error("slow"))},ms)})])}
+// Best called from a click or a choice in a list: the first download of a language asks for one
+function tongue(l){
+  if(l==="en")return Promise.resolve(null);
+  if(!("Translator"in window))return Promise.reject(new Error("none"));
+  if(!Q.tr[l]){Q.tr[l]=window.Translator.create({sourceLanguage:l,targetLanguage:"en"});Q.tr[l].catch(function(){delete Q.tr[l]})}
+  return Q.tr[l];
+}
+async function quick(l,note){
+  if(Q.off||!S||!S.available||!S.install||!LOC[l])return false;
+  var o={langs:[LOC[l]],processLocally:true};
+  try{
+    var st=await within(S.available(o),5000);if(st==="unavailable"||!st)return false;
+    if(l!=="en"){note("Getting the browser’s translator…");await within(tongue(l),60000)}
+    if(st!=="available"){
+      // Never waited for long: with Whisper already here it writes meanwhile, and gives way when the download is done
+      if(!Q.get[l])Q.get[l]=S.install(o).then(function(ok){if(ok){Q.have[l]=true;if(H.sink&&H.sink.lang===l&&!H.ear)hearFor(H.sink)}return ok});
+      Q.get[l].catch(function(){});
+      if(!asked())note("Getting the browser’s own recogniser (about 60 MB), this once…");
+      if(!await within(Q.get[l],asked()?1500:45000))return false;
+    }
+    return Q.have[l]=true;
+  }catch(e){return false}
+}
+// Writes down an audio track as it is spoken. k: {pos(), now(text so far), lines(finished), lost()}. → a function that stops it
+function listen(track,l,k){
+  var r=null,dead=false,fails=0,t0=0,from=null,row=Promise.resolve(),next=null,busy=false;
+  function lost(){if(dead)return;dead=true;Q.off=true;try{r.abort()}catch(e){}k.lost()}
+  function soFar(t){
+    if(l==="en"){k.now(t);return}
+    next=t;if(busy)return;busy=true;
+    (async function(){while(next!=null&&!dead){var x=next;next=null;try{var y=x&&await(await tongue(l)).translate(x);if(!dead&&next==null)k.now(y||"")}catch(e){}}busy=false})();
+  }
+  function done(t,a,b){row=row.then(async function(){try{if(l!=="en")t=await(await tongue(l)).translate(t)}catch(e){return}if(!dead)k.lines([{a:a,b:Math.max(b,a+.3),t:t}])})}
+  function run(){
+    if(dead)return;
+    r=new S();r.lang=LOC[l];r.processLocally=true;r.continuous=true;r.interimResults=true;t0=Date.now();from=null;
+    r.onresult=function(e){
+      var p=k.pos?k.pos():0,now="";
+      for(var i=e.resultIndex;i<e.results.length;i++){
+        var x=e.results[i],t=x[0].transcript.trim();if(!t)continue;
+        if(x.isFinal){done(t,from==null?Math.max(0,p-2):from,p);from=null}else now+=" "+t;
+      }
+      if(now&&from==null)from=Math.max(0,p-1);
+      soFar(now.trim());
+    };
+    r.onerror=function(e){if(!/^(no-speech|aborted)$/.test(e.error))lost()};
+    r.onend=function(){if(dead)return;fails=Date.now()-t0<1500?fails+1:0;if(fails>5)lost();else setTimeout(run,60)};
+    try{r.start(track)}catch(e){lost()}
+  }
+  run();
+  return function(){dead=true;try{r.abort()}catch(e){}};
+}
+// The recogniser for the sound of the tab: the browser's own if it can, else Whisper
+async function ready(l,note){if(!await quick(l,note))await warm(note)}
+
 // ---- The sound of this tab ----
-var H={stream:null,ctx:null,q:[],sink:null,busy:false,last:null};
+var H={stream:null,ctx:null,q:[],sink:null,busy:false,last:null,ear:null};
 var TAP='registerProcessor("tap",class extends AudioWorkletProcessor{constructor(){super();this.b=new Float32Array(1600);this.i=0}process(i){var c=i[0]&&i[0][0];if(c)for(var k=0;k<c.length;k++){this.b[this.i++]=c[k];if(this.i===1600){this.port.postMessage(this.b);this.b=new Float32Array(1600);this.i=0}}return true}});';
 function canHear(){
   var u=navigator.userAgentData;
@@ -52,14 +114,20 @@ async function tabOn(){
 }
 function tabOff(){
   var s=H.stream,k=H.sink;if(!s)return;
-  H.stream=null;s.getTracks().forEach(function(t){t.stop()});if(H.ctx)H.ctx.close().catch(function(){});H.ctx=null;H.sink=null;H.q=[];
+  mute();H.stream=null;s.getTracks().forEach(function(t){t.stop()});if(H.ctx)H.ctx.close().catch(function(){});H.ctx=null;H.sink=null;H.q=[];
   if(k&&k.off)k.off();
 }
-// sink: {lang, pos() → seconds or null, playing(), lines(segs), note(text), off()}. One at a time: the last one asked for.
-function hearFor(sink){H.sink=sink;H.q=[];H.last=null}
-function hearStop(sink){if(H.sink===sink){H.sink=null;H.q=[]}}
+// sink: {lang, pos() → seconds or null, playing(), now(words being spoken), lines(segs), note(text), off()}. One at a time: the last one asked for.
+function mute(){if(H.ear)H.ear();H.ear=null}
+function hearFor(sink){
+  mute();H.sink=sink;H.q=[];H.last=null;if(Q.off||!Q.have[sink.lang]||!H.stream)return;
+  H.ear=listen(H.stream.getAudioTracks()[0],sink.lang,{pos:sink.pos,now:function(t){sink.note("");sink.now(t)},lines:sink.lines,lost:function(){
+    H.ear=null;sink.now("");warm(sink.note).then(function(){sink.note("Listening…")},function(){sink.note("The speech recogniser could not be loaded.")});
+  }});
+}
+function hearStop(sink){if(H.sink===sink){mute();H.sink=null;H.q=[]}}
 function heard(b){
-  var k=H.sink;if(!k||(k.playing&&!k.playing()))return;
+  var k=H.sink;if(!k||H.ear||(k.playing&&!k.playing()))return;
   var sum=0,i;for(i=0;i<b.length;i++)sum+=b[i]*b[i];
   var r=Math.sqrt(sum/b.length),p=k.pos?k.pos():null;
   var brk=p!=null&&H.last!=null&&Math.abs(p-H.last)>1.5;if(p!=null)H.last=p;
@@ -85,4 +153,4 @@ async function write(){
 var TAB_ASK="Your browser asks to share this tab: choose Share, with the tab's audio on. ";
 function tabWhy(e){var m=String(e&&e.message);return m==="broken"?"The browser could not start reading the sound of this tab. Reload the page and try again.":m==="noaudio"?"The tab was shared without its sound. Try again and leave “Also share tab audio” on.":"The tab was not shared, so nothing can be heard."}
 
-export { LANGS, SR, TAB_ASK, ask, asked, canHear, hearFor, hearStop, hearing, langOptions, tabOn, tabWhy, warm };
+export { LANGS, SR, TAB_ASK, ask, asked, canHear, hearFor, hearStop, hearing, langOptions, listen, quick, ready, tabOn, tabWhy, tongue, warm };

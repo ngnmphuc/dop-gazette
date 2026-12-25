@@ -291,7 +291,7 @@ function playEp(x,auto){
   var a=$("plAudio");if(!canPlay(x))return;
   if(pl.x&&pl.x.id===x.id&&a.getAttribute("src")){if(a.paused)a.play().catch(plErr);else a.pause();return}
   plSavePos();
-  pl.x=x;a.src=httpsUrl(x.au);a.playbackRate=pl.rate;
+  pl.x=x;a.removeAttribute("crossorigin");a.src=httpsUrl(x.au);a.playbackRate=pl.rate;
   var p=posGet(x.id);pl.seekTo=p&&!p.done&&p.t>15?p.t:0;
   plShow(x);plStore();plMedia();plTimes();
   if(auto!==false)a.play().catch(plErr);
@@ -319,7 +319,7 @@ function plClose(){var a=$("plAudio");plSavePos();a.pause();a.removeAttribute("s
 function plRestore(){
   var x=null;try{x=JSON.parse(localStorage.getItem(PL_KEY)||"null")}catch(e){}
   if(!x||!canPlay(x))return;
-  pl.x=x;var a=$("plAudio");a.preload="none";a.src=httpsUrl(x.au);
+  pl.x=x;var a=$("plAudio");a.preload="none";a.removeAttribute("crossorigin");a.src=httpsUrl(x.au);
   var p=posGet(x.id);pl.seekTo=p&&!p.done?p.t:0;
   plShow(x);plMedia();$("plCur").textContent=fmtT(pl.seekTo);$("plDur").textContent=p&&p.d?fmtT(p.d):x.du||"";if(p&&p.d)$("plRange").value=Math.round(pl.seekTo/p.d*1000);
   plSync();

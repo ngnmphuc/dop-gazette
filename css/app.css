@@ -382,6 +382,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .tx-l button:hover{background:var(--bg2)}
 .tx-l button[aria-current]{color:var(--head);font-weight:600}
 .tx-l .tm{margin-right:6px;font:500 11px/1 var(--f-mono);color:var(--mute)}
+.tx-now{flex:none;margin:0;padding:10px 16px 12px;border-top:1px solid var(--line);color:var(--head);font:600 16px/1.5 var(--f-body)}
+.tx-now[hidden]{display:none}
 .tx-m{padding:14px 16px;font-size:14px;line-height:1.5}
 .tx-m p{margin:0 0 10px}
 .tx-go{padding:10px 16px;border:0;border-radius:999px;background:var(--brand-fill);color:var(--onbrand);font:700 14px/1 var(--f-body);cursor:pointer}

@@ -6,7 +6,7 @@ import { $, PLAY_SVG } from "./state.js";
 import { langOfItem } from "./reader.js";
 import { PAUSE_SVG, RATES, fmtT } from "./media.js";
 import { txToggle } from "./transcript.js";
-import { LANGS, TAB_ASK, asked, canHear, hearFor, hearStop, hearing, langOptions, tabOn, tabWhy, warm } from "./hear.js";
+import { LANGS, TAB_ASK, asked, canHear, hearFor, hearStop, hearing, langOptions, tabOn, tabWhy, ready, tongue } from "./hear.js";
 
 var V=null,YT="https://www.youtube-nocookie.com",VM="https://player.vimeo.com",wired=false;
 function q(s){return V&&V.dock.querySelector(s)}
@@ -60,22 +60,24 @@ function capHTML(l){return canHear()?'<div class="cap"><p class="cap-t" hidden><
 // ---- Live captions ----
 function capWire(dock,src){
   var c=dock.querySelector(".cap");if(!c)return null;
-  var text=c.querySelector(".cap-t"),b=c.querySelector("[data-cap]"),sel=c.querySelector("select"),st=c.querySelector(".cap-s"),k=null,L=[];
+  var text=c.querySelector(".cap-t"),b=c.querySelector("[data-cap]"),sel=c.querySelector("select"),st=c.querySelector(".cap-s"),k=null,L=[],now="";
+  // The last words said, like the caption line of a television: about thirty
+  var show=function(){var w=(L.join(" ")+" "+now).trim().split(/\s+/).slice(-30).join(" ");text.textContent=w;text.hidden=!w};
   var note=function(s){st.textContent=s};
   var stop=function(s){if(k)hearStop(k);k=null;b.setAttribute("aria-pressed","false");b.textContent="Live captions";text.hidden=true;note(s||"")};
   var go=function(){
-    L=[];text.textContent="";
-    k={lang:sel.value,playing:src.playing,note:note,off:function(){stop("Sharing has ended.")},lines:function(x){L=L.concat(x.map(function(s){return s.t})).slice(-2);text.textContent=L.join(" ");text.hidden=false}};
+    L=[];now="";text.textContent="";
+    k={lang:sel.value,playing:src.playing,note:note,now:function(t){now=t;show()},off:function(){stop("Sharing has ended.")},lines:function(x){L=L.concat(x.map(function(s){return s.t})).slice(-3);now="";show()}};
     hearFor(k);b.setAttribute("aria-pressed","true");b.textContent="Stop captions";note("Listening…");
   };
   var on=async function(){
-    note(TAB_ASK+(asked()?"":"The first time, a speech recogniser of about 100 MB is downloaded."));
+    note(TAB_ASK+(asked()?"":"The first time, a speech recogniser is downloaded (60 to 100 MB)."));
     try{await tabOn()}catch(e){note(tabWhy(e));return}
-    try{await warm(note)}catch(e){note("The speech recogniser could not be loaded.");return}
+    try{await ready(sel.value,note)}catch(e){note("The speech recogniser could not be loaded.");return}
     if(dock.isConnected)go();
   };
   b.addEventListener("click",function(){if(k)stop();else on()});
-  sel.addEventListener("change",function(){if(k)go()});
+  sel.addEventListener("change",function(){tongue(sel.value).catch(function(){});if(k)on()});
   // Agreed to once: the next video has its captions by itself
   if(hearing())on();
   return function(){stop()};
