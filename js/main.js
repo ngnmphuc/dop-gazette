@@ -13,7 +13,7 @@ import { relClick } from "./releases.js";
 import { hvClick, hvInput, hvInitBadge } from "./homevideo.js";
 import { booksClick, booksInput } from "./books.js";
 import { loadText, rdApply, rdItem, rdMem, rdShowTr, rdSet, rdProgress, rdStep } from "./reader.js";
-import { arPlay, POS_KEY, RATES, epById, fmtT, pl, plClose, plErr, plRestore, plSavePos, plSkip, plSync, plTimes, playEp, posAll, posPut, renderPods, renderReels, rl, rlClose, rlGo, rlPlay, rlSetMode, rlShowMore, rlStage } from "./media.js";
+import { arPlay, arWatch, POS_KEY, RATES, epById, fmtT, pl, plClose, plErr, plRestore, plSavePos, plSkip, plSync, plTimes, playEp, posAll, posPut, renderPods, renderReels, rl, rlClose, rlGo, rlPlay, rlSetMode, rlShowMore, rlStage } from "./media.js";
 import { renderScope } from "./sources.js";
 /* In the minutes after a deploy a cache can still hand out the previous page with the new code; parts the code needs are
    then missing and the page stays empty. Load the page once more. */
@@ -34,9 +34,22 @@ function onChip(id,attr,fn){$(id).addEventListener("click",function(e){var b=e.t
 onChip("langChips","data-lang",function(v){ui.lang=v;ui.lim=PAGE});
 onChip("techChips","data-tg",function(v){ui.tg=v;ui.lim=PAGE});
 ["podShow","podDop"].forEach(function(id){$(id).addEventListener("change",function(e){if(id==="podShow")ui.pf=e.target.value;else ui.pd=e.target.value;ui.plim=PAGE;ui.arN=15;renderPods()})});
-$("podJump").addEventListener("click",function(e){if(!e.target.closest("[data-arjump]"))return;var h=$("podArchH");if(h){h.scrollIntoView({block:"start",behavior:reduce?"auto":"smooth"});h.focus({preventScroll:true})}});
-$("podArch").addEventListener("click",function(e){var b=e.target.closest("[data-arplay],[data-armore]");if(!b)return;if(b.hasAttribute("data-arplay")){arPlay(b.getAttribute("data-arplay"));return}var n=$("podArch").querySelectorAll(".ar").length;ui.arN=(ui.arN||15)+30;renderPods();var a=$("podArch").querySelectorAll(".ar h4 a")[n];if(a)a.focus({preventScroll:true})});
-$("rlArch").addEventListener("click",function(e){if(e.target.closest("[data-armore]")){rl.arN+=12;renderReels("")}});
+// The archive of Videos and Podcasts: its views, years, order, players
+function mTop(id){var h=$(id);if(h)h.scrollIntoView({block:"start",behavior:"auto"})}
+[["v-pods",renderPods],["v-reels",function(){renderReels("")}]].forEach(function(z){
+  var pods=z[0]==="v-pods",set=function(k,v){if(pods)ui[k==="arch"?"pv":k]=k==="arch"?v?"arch":"":v;else rl[k]=v},n0=pods?15:12;
+  $(z[0]).addEventListener("click",function(e){
+    var b=e.target.closest("[data-mview],[data-aryr],[data-armore],[data-arplay],[data-arwatch]");if(!b)return;
+    if(b.hasAttribute("data-arplay")){arPlay(b.getAttribute("data-arplay"));return}
+    if(b.hasAttribute("data-arwatch")){arWatch(b.getAttribute("data-arwatch"));return}
+    if(b.hasAttribute("data-armore")){var L=$(z[0]).querySelectorAll("[data-ar]").length;set("arN",(pods?ui.arN||15:rl.arN)+(pods?30:24));z[1]();var a=($(z[0]).querySelectorAll("[data-ar]")[L]||document.createElement("i")).querySelector("h3 a,h4 a");if(a)a.focus({preventScroll:true});return}
+    if(b.hasAttribute("data-aryr")){var y=b.getAttribute("data-aryr");set("arY",y);set("arN",n0);z[1]();var p=$(z[0]).querySelector('[data-aryr="'+y+'"]');if(p)p.focus({preventScroll:true});return}
+    var arch=b.getAttribute("data-mview")==="arch",low=!b.closest(".mview");
+    set("arch",arch);set("arN",n0);set("arY","");if(!pods&&rl.mode==="theater")rlSetMode("grid");z[1]();
+    var on=$(z[0]).querySelector('.mview [aria-pressed="true"]');if(low){mTop(z[0]);if(on)on.focus({preventScroll:true})}else if(on)on.focus({preventScroll:true});
+  });
+  $(z[0]).addEventListener("change",function(e){if(!e.target.matches("[data-arsort]"))return;set("arS",e.target.value);set("arN",n0);z[1]();var s=$(z[0]).querySelector("[data-arsort]");if(s)s.focus({preventScroll:true})});
+});
 $("vDop").addEventListener("change",function(e){rl.dop=e.target.value;rl.ser="";rl.sig="";rlSetMode("grid");rl.cur=-1;renderReels("")});
 $("vq").addEventListener("input",function(e){rl.q=norm(e.target.value.trim());rl.ser="";rl.sig="";if(rl.mode==="theater")rlSetMode("grid");rl.cur=-1;renderReels("")});
 onChip("festTier","data-ft",function(v){G.festTier=v});

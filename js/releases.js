@@ -2,7 +2,6 @@
    US streaming dates (When To Stream: subscription streaming with its service, or digital rental/purchase) and US
    Blu-ray / 4K dates (Blu-ray.com's release calendar), from data/releases.json (scripts/releases.mjs, every 12
    hours). Films of the festival line-ups and awards are marked and can be listed alone. */
-import { filmLink } from "./film.js";
 import { nomineeFilm } from "./trendingfilmcore.js";
 import { posterHTML, dopLinks, TBA, usdRow } from "./festivals.js";
 import { $, D, G, dm, esc, festFilms, getJSON, loadFilmMeta, filmMetadataFor, filmsNamed, norm, slug, when } from "./state.js";
@@ -55,7 +54,7 @@ function relCard(x,fi,kind){
   var ir=+(x.ir||m.ir||x.imdbRating||m.imdbRating||0),rt=pick("rt"),gro=pick("gro"),dir=pick("dir"),g=pick("g");
   var tag=kind==="thr"?'<span class="rl-k th">In theaters</span>':kind==="vod"?'<span class="rl-k'+(x.type==="PVOD"?" pv":"")+'">'+esc(x.type==="SVOD"?"Streaming"+(x.on?" · "+x.on:""):TYPE[x.type]||"Streaming")+"</span>":(x.fmt||[]).map(function(f){return'<span class="rl-k'+(f==="4K"?" k4":"")+'">'+esc(f)+"</span>"}).join("");
   var extra=(kind==="vod"&&x.th?'<span class="na">In theaters '+esc(dm(dayKey(x.th)))+"</span>":"")+(kind==="disc"&&x.studio?'<span class="na">'+esc(x.studio)+"</span>":"")+(kind==="disc"&&x.ed&&x.ed.length?'<span class="na">'+esc(x.ed.join(" · "))+"</span>":"")+(e?'<a class="rl-f" href="#festival-'+esc(e.id)+'">'+esc(e.short||e.name)+"</a>":"");
-  return'<li class="film rl-row">'+posterHTML({t:x.t,img:m.img||x.img})+'<div class="fb"><h4 class="rl-t">'+filmLink({t:x.t,y:x.y,im:x.im||x.imdb||m.im||"",dir:dir||[],dop:dop})+(x.y?' <span class="rl-y">'+esc(String(x.y))+"</span>":"")+'</h4><div class="rl-m">'+tag+extra+"</div>"
+  return'<li class="film rl-row">'+posterHTML({t:x.t,img:m.img||x.img})+'<div class="fb"><h4 class="rl-t">'+esc(x.t)+(x.y?' <span class="rl-y">'+esc(String(x.y))+"</span>":"")+'</h4><div class="rl-m">'+tag+extra+"</div>"
     +'<div class="gn">'+(g&&g.length?esc(g.slice(0,3).join(" · ")):"Genre "+TBA)+"</div>"
     +'<div class="cr"><span><em>Director</em>'+(dir&&dir.length?esc(dir.join(", ")):TBA)+"</span><span><em>Cinematographer</em>"+(dop.length?dopLinks(dop):TBA)+"</span></div>"
     +'<div class="fx"><span class="fx-r"><b>IMDb</b> '+(ir?esc(ir.toFixed(1)):TBA)+'</span><span class="fx-r"><b>RT</b> '+(rt?esc(String(rt)):TBA)+"</span>"+usdRow("Box office",gro,x.y||m.y)+"</div></div></li>";

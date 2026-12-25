@@ -10,7 +10,9 @@ import { appleEmbed, httpsUrl, rdItem, vimeoId, ytId } from "./reader.js";
 
 /* ---------- from the archive (25 Dec 2026) ----------
    The older podcasts and videos of data/dop-words.json (interviews with the Watchlist cinematographers of any year).
-   They stand under the newest rows, never among them, and answer to the same search and cinematographer filter. */
+   Each page has two views: the newest (with a few older finds under it) and the whole archive, by year, by the day it
+   was found, by show and cinematographer. An older item never stands above or among the newest rows. */
+var ARS=[["new","Newest first"],["found","Just found"],["old","Oldest first"]];
 var AR={src:null,wl:null,list:[]};
 function arId(u){var h=5381,s=String(u);for(var i=0;i<s.length;i++)h=(h*33^s.charCodeAt(i))>>>0;return"arch-"+h.toString(36)+s.length.toString(36)}
 function archiveAll(){
@@ -18,7 +20,7 @@ function archiveAll(){
   var name={},by={},L=[];wlNames().forEach(function(w){name[slug(w.name)]=w.name});
   Object.keys(P).forEach(function(k){(P[k].w||[]).forEach(function(x){
     var u=safeUrl(x.u),vid=!!u&&(!!ytId(u)||!!vimeoId(u));if(!u||!vid&&x.k!=="Podcast"||!name[k])return;
-    var id=arId(u),o=by[id];if(!o){o=by[id]={id:id,t:x.t,u:u,au:x.au||"",s:x.s||"",p:x.p||"",k:vid?"Video":"Podcast",m:vid?"v":"a",n:[]};L.push(o)}
+    var id=arId(u),o=by[id];if(!o){o=by[id]={id:id,t:x.t,u:u,au:x.au||"",s:x.s||"",p:x.p||"",k:vid?"Video":"Podcast",m:vid?"v":"a",a:x.a||"",n:[]};L.push(o)}
     if(o.n.indexOf(name[k])<0)o.n.push(name[k]);
   })});
   AR={src:P,wl:D.wl,list:L.sort(function(a,b){return String(b.p).localeCompare(String(a.p))||a.t.localeCompare(b.t)})};
@@ -31,6 +33,37 @@ function archiveOf(kind,now){
   var seen=new Set();now.forEach(function(x){seen.add(podKey(x));seen.add(x.u)});
   return archiveAll().filter(function(x){return x.k===kind&&!seen.has(podKey(x))&&!seen.has(x.u)});
 }
+function arYear(x){var y=+String(x.p||"").slice(0,4);return y>1950?y:0}
+function arSort(L,s){
+  if(s==="old")return L.slice().sort(function(a,b){return(arYear(a)?0:1)-(arYear(b)?0:1)||String(a.p).localeCompare(String(b.p))});
+  if(s==="found")return L.slice().sort(function(a,b){return String(b.a).localeCompare(String(a.a))||String(b.p).localeCompare(String(a.p))});
+  return L;
+}
+// Years to jump to: single years back to five years ago, then five at a time
+function arSpans(L){
+  var now=new Date().getFullYear(),S=[],n={};
+  L.forEach(function(x){var y=arYear(x);if(!y)return;var k=y>now-5?y+"-"+y:(Math.floor(y/5)*5)+"-"+Math.min(Math.floor(y/5)*5+4,now-5);n[k]=(n[k]||0)+1});
+  Object.keys(n).sort(function(a,b){return b.localeCompare(a)}).forEach(function(k){var p=k.split("-");S.push([k,p[0]===p[1]?p[0]:p[0]+"–"+p[1].slice(2),n[k]])});
+  return S;
+}
+function inSpan(L,k){if(!k)return L;var p=k.split("-");return L.filter(function(x){var y=arYear(x);return y>=+p[0]&&y<=+p[1]})}
+// A few older finds under the newest rows: from what was found last, one per cinematographer, another choice every day
+function arPick(L,n){
+  var lim=new Date(Date.now()-90*864e5).toISOString().slice(0,10),day=new Date().toISOString().slice(0,10),top="",h=function(x){return arId(x.id+day)};
+  L.forEach(function(x){if(x.a>top)top=x.a});
+  var from=top?new Date(Date.parse(top)-14*864e5).toISOString().slice(0,10):"";
+  var P=L.filter(function(x){return x.p&&x.p<lim}).map(function(x){return[top&&x.a>=from?0:1,h(x),x]}).sort(function(a,b){return a[0]-b[0]||(a[1]<b[1]?-1:1)}),seen={},out=[];
+  P.forEach(function(z){var k=(z[2].n||[])[0];if(out.length<n&&!seen[k]){seen[k]=1;out.push(z[2])}});
+  return out;
+}
+function viewSwitch(id,arch,nNew,nOld,what){
+  $(id).innerHTML='<button type="button" data-mview="new" aria-pressed="'+!arch+'">New'+(nNew?' <span class="n">'+nNew+"</span>":"")+'</button><button type="button" data-mview="arch" aria-pressed="'+!!arch+'">'+what+(nOld?' <span class="n">'+nOld+"</span>":"")+"</button>";
+}
+function arTools(L,s,span){
+  var S=arSpans(L);
+  return'<div class="ar-t"><div class="pills" role="group" aria-label="Years"><button type="button" class="pill" data-aryr="" aria-pressed="'+!span+'">All years</button>'+S.map(function(z){return'<button type="button" class="pill" data-aryr="'+z[0]+'" aria-pressed="'+(z[0]===span)+'">'+z[1]+' <span class="n">'+z[2]+"</span></button>"}).join("")+'</div><label class="ar-s">Sort <select data-arsort>'+ARS.map(function(o){return'<option value="'+o[0]+'"'+(o[0]===s?" selected":"")+">"+o[1]+"</option>"}).join("")+"</select></label></div>";
+}
+function arNew(x){return x.a&&Date.now()-Date.parse(x.a)<7*864e5?' <span class="ar-n">Just found</span>':""}
 function byName(L,k){return k?L.filter(function(x){return(x.n||[]).some(function(n){return slug(n)===k})}):L}
 function byWords(L,q){return q?L.filter(function(x){return fhay(x).indexOf(q)>-1||norm((x.n||[]).join(" ")).indexOf(q)>-1}):L}
 function dopOptions(L,cur){
@@ -48,7 +81,7 @@ function nameLinks(x,n){return(x.n||[]).slice(0,n||3).map(function(p){return'<a 
 var RL_FILTERS=[["all","All"],["talks","Interviews & Talks"],["light","Lighting & Gaffing"],["camera","Camera & Lenses"],["color","Color & Post"],["fest","Festivals & Roundtables"],["shorts","Shorts"]];
 var PAUSE_SVG='<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1h2.2v8H2zM5.8 1H8v8H5.8z"/></svg>';
 var RL_PAGE=24;
-var rl={open:false,sig:"",filter:"all",ser:"",q:"",dop:"",arN:12,mode:"grid",list:[],shown:0,cur:-1,loading:false};
+var rl={open:false,sig:"",filter:"all",ser:"",q:"",dop:"",arN:12,arch:false,arS:"new",arY:"",mode:"grid",list:[],shown:0,cur:-1,loading:false};
 function isVid(x){return x.m==="v"&&(!!ytId(x.u)||!!vimeoId(x.u))}
 function isShort(x){return!!x.sh||/youtube\.com\/shorts\//.test(x.u||"")}
 function hasTg(x,a){return(x.tg||[]).some(function(t){return a.indexOf(t)>=0})||(x.rt||[]).some(function(t){return a.indexOf(t)>=0})}
@@ -102,17 +135,41 @@ function renderReels(p){
   if(p){var k=rl.list.findIndex(function(x){return x.id===p});if(k>=0){rl.mode="theater";rl.cur=k}}
   if(rl.mode==="theater"&&rl.cur<0&&rl.list.length)rl.cur=0;
   rlModeBtns();
-  rlArchive(rl.ser||p?[]:byWords(byName(arch,rl.dop),rl.q).filter(function(x){return rl.filter==="all"||rlMatch(x,rl.filter)}));
+  if(p)rl.arch=false;
+  var old=rl.ser?[]:byWords(byName(arch,rl.dop),rl.q);
+  viewSwitch("rlViews",rl.arch,pool.length,old.length,"From the archive");
+  $("v-reels").classList.toggle("in-arch",rl.arch);
+  ["rlChips","rlFeed"].forEach(function(id){$(id).hidden=rl.arch});
+  rlArchive(old);
+  if(rl.arch){rlStop();$("rlStage").hidden=true;$("rlMore").hidden=true;$("rlSub").textContent=plural(old.length,"older video","older videos");return}
   if(!rl.list.length){rlStop();$("rlStage").hidden=true;$("rlFeed").innerHTML='<p class="empty">'+(loaded?rl.q||rl.dop?"No recent videos match.":"No videos here yet.":"Loading videos…")+"</p>";$("rlMore").hidden=true;return}
   if(!rl.shown)rlMore(Math.max(RL_PAGE,rl.cur+1));
   if(rl.mode==="theater")rlStage(false);else{rlStop();$("rlStage").hidden=true}
   rlMark();
 }
+function arVid(x){
+  var th=thumbOf(x),y=arYear(x);
+  return'<article class="vcard" data-ar="'+esc(x.id)+'"><button type="button" class="vthumb" data-arwatch="'+esc(x.id)+'" aria-label="'+esc("Play: "+x.t)+'">'+(th?'<img src="'+esc(th)+'" alt="" loading="lazy" decoding="async" width="480" height="270" referrerpolicy="no-referrer">':"")+'<span class="vplay">'+PLAY_SVG+'</span></button><div class="vbody"><div class="vsrc">'+esc([x.s||host(x.u),y||""].filter(Boolean).join(" · "))+arNew(x)+'</div><h3><a href="'+esc(x.u)+'" target="_blank" rel="noopener noreferrer">'+esc(x.t)+'</a></h3><div class="vnames">'+nameLinks(x)+"</div></div></article>";
+}
+// Under the newest: a few older finds, or every match while the reader searches. In the archive view: all of it.
 function rlArchive(L){
-  var el=$("rlArch");el.hidden=!L.length;if(!L.length){el.innerHTML="";return}
-  el.innerHTML='<h2 class="box-h hsec" id="rlArchH"><span>From the archive <i class="n">'+L.length+'</i></span></h2><p class="march-n">Older videos with the cinematographers of the Watchlist.</p><div class="vgrid">'+L.slice(0,rl.arN).map(function(x){var th=thumbOf(x);
-    return'<article class="vcard"><a class="vthumb" href="'+esc(x.u)+'" target="_blank" rel="noopener noreferrer" aria-label="'+esc("Watch: "+x.t)+'">'+(th?'<img src="'+esc(th)+'" alt="" loading="lazy" decoding="async" width="480" height="270" referrerpolicy="no-referrer">':"")+'<span class="vplay">'+PLAY_SVG+'</span></a><div class="vbody"><div class="vsrc">'+esc([x.s||host(x.u),String(x.p||"").slice(0,4)].filter(Boolean).join(" · "))+'</div><h3><a href="'+esc(x.u)+'" target="_blank" rel="noopener noreferrer">'+esc(x.t)+'</a></h3><div class="vnames">'+nameLinks(x)+"</div></div></article>"}).join("")+"</div>"
-    +(L.length>rl.arN?'<button type="button" class="more-btn" data-armore="v">Show more from the archive ('+(L.length-rl.arN)+")</button>":"");
+  var el=$("rlArch"),q=!!(rl.q||rl.dop),k=[rl.arch,rl.arS,rl.arY,rl.arN,rl.q,rl.dop,L.length].join("|");
+  if(el.querySelector("iframe")&&el._k===k)return;el._k=k;
+  if(!L.length){el.hidden=!rl.arch;el.innerHTML=rl.arch?'<p class="empty">'+(WORDS.data?q?"No older videos match.":"No older videos yet.":"Loading the archive…")+"</p>":"";return}
+  el.hidden=false;
+  if(!rl.arch&&!q){
+    el.innerHTML='<h2 class="box-h hsec"><span>From the archive</span></h2><p class="march-n">Older videos with the cinematographers of the Watchlist, a new choice every day.</p><div class="vgrid">'+arPick(L,8).map(arVid).join("")+'</div><button type="button" class="more-btn" data-mview="arch">All '+plural(L.length,"older video","older videos")+"</button>";return;
+  }
+  var S=arSort(inSpan(L,rl.arch?rl.arY:""),rl.arch?rl.arS:"new");
+  el.innerHTML=(rl.arch?'<h2 class="vh">From the archive</h2>'+arTools(L,rl.arS,rl.arY):'<h2 class="box-h hsec"><span>From the archive <i class="n">'+L.length+"</i></span></h2>")+'<div class="vgrid">'+S.slice(0,rl.arN).map(arVid).join("")+"</div>"
+    +(S.length>rl.arN?'<button type="button" class="more-btn" data-armore="v">Show more ('+(S.length-rl.arN)+")</button>":"");
+}
+// An archive video plays in its own tile, one at a time
+function arWatch(id){
+  var b=document.querySelector('[data-arwatch="'+id+'"]'),x=archiveAll().filter(function(y){return y.id===id})[0];if(!b||!x)return;
+  if(!$("plAudio").paused)$("plAudio").pause();
+  document.querySelectorAll("#rlArch .vthumb.on").forEach(function(e){e.outerHTML=e._was});
+  var d=document.createElement("div");d.className="vthumb on";d._was=b.outerHTML;d.innerHTML=reelFrame(x);b.replaceWith(d);d.firstChild.focus();
 }
 function reelHTML(x,i){
   var th=thumbOf(x),u=safeUrl(x.u),S=x._ser&&x._ser.items.length?x._ser:null;
@@ -184,7 +241,7 @@ function rlStop(){document.querySelectorAll("#rlStage .rl-frame").forEach(functi
 function rlClose(){rlSetMode("grid")}
 function rlLeave(){
   if(!rl.open)return;
-  rl.open=false;rlStop();var st=$("rlStage");st.hidden=true;st.removeAttribute("data-id");st.innerHTML="";
+  rl.open=false;rlStop();if($("rlArch").querySelector("iframe")){$("rlArch").innerHTML="";$("rlArch")._k=""}var st=$("rlStage");st.hidden=true;st.removeAttribute("data-id");st.innerHTML="";
 }
 function rlGo(d){
   var i=rl.cur+d;
@@ -277,7 +334,7 @@ function arHTML(x){
   var on=canPlay(x)&&pl.x&&pl.x.id===x.id&&!$("plAudio").paused,em=!canPlay(x)&&appleEmbed(x.u);
   var act=canPlay(x)?'<button type="button" class="ep-play" data-play="'+esc(x.id)+'" aria-pressed="'+(on?"true":"false")+'" aria-label="'+(on?"Pause":"Play")+'">'+(on?PAUSE_SVG:PLAY_SVG)+"</button>":em?'<button type="button" class="ep-play" data-arplay="'+esc(x.id)+'" aria-pressed="false" aria-label="'+esc("Play: "+x.t)+'">'+PLAY_SVG+"</button>":'<a class="ep-ext" href="'+esc(x.u)+'" target="_blank" rel="noopener noreferrer">Listen ↗<small>'+esc(host(x.u))+"</small></a>";
   var d=Date.parse(x.p);
-  return'<article class="ep ar" data-ar="'+esc(x.id)+'"><div class="ep-main"><div class="ep-show">'+esc([x.s||"Podcast",isNaN(d)?String(x.p||""):new Intl.DateTimeFormat("en-GB",{month:"short",year:"numeric"}).format(new Date(d))].filter(Boolean).join(" · "))+'</div><h3><a href="'+esc(x.u)+'" target="_blank" rel="noopener noreferrer">'+esc(x.t)+'</a></h3><div class="vnames">'+nameLinks(x)+"</div></div>"+act+"</article>";
+  return'<article class="ep ar" data-ar="'+esc(x.id)+'"><div class="ep-main"><div class="ep-show">'+esc([x.s||"Podcast",isNaN(d)?String(x.p||""):new Intl.DateTimeFormat("en-GB",{month:"short",year:"numeric"}).format(new Date(d))].filter(Boolean).join(" · "))+arNew(x)+'</div><h3><a href="'+esc(x.u)+'" target="_blank" rel="noopener noreferrer">'+esc(x.t)+'</a></h3><div class="vnames">'+nameLinks(x)+"</div></div>"+act+"</article>";
 }
 // Apple's player for one archive episode, under its row; one at a time
 function arPlay(id){
@@ -316,20 +373,30 @@ function renderPods(){
   var list=pass(all),old=pass(arch),pos=posAll(),plain=ui.pf===ALL&&!ui.pq&&!dop;
   var resume=plain?all.concat(arch).filter(function(x){var q=pos[x.id];return q&&!q.done&&q.t>30&&canPlay(x)}).sort(function(a,b){return pos[b.id].at-pos[a.id].at}).slice(0,3):[];
   $("podResume").innerHTML=resume.length?'<h2 class="box-h mt"><span>Continue listening</span></h2>'+resume.map(epHTML).join(""):"";
-  $("podSub").textContent=loaded?plural(list.length,"new episode","new episodes")+(old.length?" · "+old.length+" in the archive":""):"";
-  $("podJump").hidden=!old.length;$("podJump").innerHTML=old.length?'<button type="button" class="linkbtn" data-arjump="1">'+(plain?"From the archive: "+plural(old.length,"interview","interviews")+" with cinematographers":plural(old.length,"match","matches")+" in the archive")+" ↓</button>":"";
+  var inA=ui.pv==="arch";
+  viewSwitch("podViews",inA,list.length,old.length,"From the archive");
+  $("podSub").textContent=inA?plural(old.length,"older episode","older episodes"):loaded?plural(list.length,"new episode","new episodes"):"";
+  ["podList","podResume"].forEach(function(id){$(id).hidden=inA});
   $("podList").innerHTML=list.length?epGroups(list.slice(0,ui.plim)):'<p class="empty">'+(loaded?plain?"No episodes in the days loaded.":"No new episodes match.":"Loading episodes…")+"</p>";
   var more=$("podMore"),older=olderDayKeys();
   if(list.length>ui.plim){more.hidden=false;more.disabled=false;more.textContent="Show more"}
   else if(older.length){more.hidden=false;more.disabled=!!dayPromises[older[0]];more.textContent=more.disabled?"Loading…":"Load older episodes"}
   else more.hidden=true;
+  if(inA)more.hidden=true;
   // Under the newest rows. Left alone while an episode plays in it, so the player is not taken away
-  var el=$("podArch"),n=ui.arN||15,yr="";
-  if(el.querySelector(".ar-em")&&el._k===[ui.pf,ui.pq,dop,n].join("|"))return;
-  el._k=[ui.pf,ui.pq,dop,n].join("|");el.hidden=!old.length;
-  el.innerHTML=old.length?'<h2 class="box-h hsec" id="podArchH" tabindex="-1"><span>From the archive <i class="n">'+old.length+'</i></span></h2><p class="march-n">Interviews with the cinematographers of the Watchlist, from any year.</p>'
-    +old.slice(0,n).map(function(x){var y=String(x.p||"").slice(0,4)||"Undated",h=y!==yr?'<h3 class="dayh">'+esc(y)+"</h3>":"";yr=y;return h+arHTML(x).replace("<h3>","<h4>").replace("</h3>","</h4>")}).join("")
-    +(old.length>n?'<button type="button" class="more-btn" data-armore="p">Show more from the archive ('+(old.length-n)+")</button>":""):"";
+  var el=$("podArch"),n=ui.arN||15,k=[ui.pf,ui.pq,dop,n,inA,ui.arS||"",ui.arY||"",old.length].join("|"),h4=function(x){return arHTML(x).replace("<h3>","<h4>").replace("</h3>","</h4>")};
+  if(el.querySelector(".ar-em")&&el._k===k)return;
+  el._k=k;
+  if(!old.length){el.hidden=!inA;el.innerHTML=inA?'<p class="empty">'+(WORDS.data?"No older episodes match.":"Loading the archive…")+"</p>":"";return}
+  el.hidden=false;
+  // A few older finds under the newest; every match while the reader searches; all of it in the archive view
+  if(!inA&&plain){
+    el.innerHTML='<h2 class="box-h hsec"><span>From the archive</span></h2><p class="march-n">Older interviews with the cinematographers of the Watchlist, a new choice every day.</p>'+arPick(old,8).map(h4).join("")+'<button type="button" class="more-btn" data-mview="arch">All '+plural(old.length,"older episode","older episodes")+"</button>";return;
+  }
+  var S=inA?arSort(inSpan(old,ui.arY),ui.arS):old,yr="",byF=inA&&ui.arS==="found";
+  el.innerHTML=(inA?'<h2 class="vh">From the archive</h2>'+arTools(old,ui.arS||"new",ui.arY||""):'<h2 class="box-h hsec"><span>From the archive <i class="n">'+old.length+"</i></span></h2>")
+    +S.slice(0,n).map(function(x){var y=byF?"":String(arYear(x)||"Undated"),h=y!==yr?'<h3 class="dayh">'+esc(y)+"</h3>":"";yr=y;return h+h4(x)}).join("")
+    +(S.length>n?'<button type="button" class="more-btn" data-armore="p">Show more ('+(S.length-n)+")</button>":"");
 }
 
-export { archiveAll, arPlay, RL_FILTERS, PAUSE_SVG, rl, rlAll, isVid, isShort, rlMatch, thumbOf, renderReels, reelHTML, rlMore, reelFrame, rlStage, rlPlay, rlSetMode, rlShowMore, rlExtend, rlStop, rlClose, rlLeave, rlGo, POS_KEY, PL_KEY, RATES, pl, posAll, posGet, posPut, fmtT, canPlay, isPod, podKey, epById, plSnap, plStore, plShow, playEp, plErr, plSavePos, plTimes, plSync, plSkip, plMedia, plClose, plRestore, epHTML, renderPods };
+export { archiveAll, arPlay, arWatch, RL_FILTERS, PAUSE_SVG, rl, rlAll, isVid, isShort, rlMatch, thumbOf, renderReels, reelHTML, rlMore, reelFrame, rlStage, rlPlay, rlSetMode, rlShowMore, rlExtend, rlStop, rlClose, rlLeave, rlGo, POS_KEY, PL_KEY, RATES, pl, posAll, posGet, posPut, fmtT, canPlay, isPod, podKey, epById, plSnap, plStore, plShow, playEp, plErr, plSavePos, plTimes, plSync, plSkip, plMedia, plClose, plRestore, epHTML, renderPods };

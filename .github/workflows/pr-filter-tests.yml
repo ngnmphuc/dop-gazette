@@ -29,7 +29,7 @@ jobs:
       - name: Shared cinematography and Film News classifier
         run: node tests/test-classify.mjs
       - name: IMDb camera/lens parser and shared film metadata
-        run: node tests/test-camera-lens.mjs && node tests/test-film-metadata-index.mjs && node tests/test-film-index.mjs && node tests/test-podfeed.mjs
+        run: node tests/test-camera-lens.mjs && node tests/test-film-metadata-index.mjs && node tests/test-podfeed.mjs && node tests/test-directors.mjs
       - name: DoP profiles pipeline (IMDb datasets, Wikidata, Wikipedia, TMDB stand-ins)
         run: node tests/test-dop-profiles.mjs
       - name: Repository module graph (syntax and relative imports of every .js / .mjs)

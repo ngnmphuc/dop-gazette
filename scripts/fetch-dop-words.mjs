@@ -7,12 +7,15 @@
 // the references of the English Wikipedia article. An item found once stays; a source that is down removes nothing.
 // Past films too (25 Dec 2026): each name is also searched together with its films, a few in each run (WORDS_FILMS,
 // default 3), the newest first, so that what was said about earlier films is found; the page groups the archive by film.
+// Videos (25 Dec 2026): the most watched videos of every YouTube channel in config/gather.json (YouTube's own RSS of a
+// channel's popular uploads, so years back), and Google News search limited to youtube.com. A video found through Google
+// is asked for at YouTube (oEmbed): one that is gone, private or not about the name is dropped.
 // Each run takes the names never searched first, then the ones searched longest ago (WORDS_LIMIT, default 60).
 import fs from "node:fs";
 import { hostOf, sleep, slug } from "./lib/util.mjs";
 import { parseFeed } from "./lib/feed.mjs";
 import { canon, episode, guestDop, readItems } from "./lib/podfeed.mjs";
-import { cleanTitle, isWords, kindOf, mergeWords, nextFilms, wikiRefs } from "./lib/dop-words.mjs";
+import { cleanTitle, isVideoOf, isWords, kindOf, mergeWords, nextFilms, wikiRefs } from "./lib/dop-words.mjs";
 
 const OUT = process.env.WORDS_OUT || "data/dop-words.json", LIMIT = +(process.env.WORDS_LIMIT || 60), NOW = new Date().toISOString().slice(0, 10);
 const STOP = Date.now() + +(process.env.WORDS_MINUTES || 60) * 60000, GAP = +(process.env.WORDS_GAP || 1500), FILMS = +(process.env.WORDS_FILMS || 3);
@@ -118,6 +121,17 @@ async function show(title, url, people) {
   return out;
 }
 
+async function gvideo(name) {
+  const b = await get("https://news.google.com/rss/search?q=" + encodeURIComponent(`"${name}" cinematographer site:youtube.com`) + "&hl=en-US&gl=US&ceid=US:en");
+  if (!/<rss|<feed/.test(b)) throw new Error("no RSS");
+  return parseFeed(b).items.map((x) => ({ t: cleanTitle(x.title, x.source), u: x.link, s: "YouTube", k: "Video", p: day(x.pub), g: 1 }));
+}
+async function popular(channel, list) {
+  const b = await get("https://www.youtube.com/feeds/videos.xml?playlist_id=" + list + channel.slice(2)), f = parseFeed(b);
+  const by = cleanTitle((/<author>\s*<name>([^<]+)</.exec(b) || [])[1]);
+  return f.items.map((x) => ({ t: cleanTitle(x.title), u: x.link, s: by || "YouTube", k: "Video", p: day(x.pub) }));
+}
+
 const names = (read("data/watchlist.json", { names: [] }).names || []).filter((x) => x && x.name && x.name.trim().includes(" "));
 const prev = read(OUT, { people: {} }), people = prev.people || {};
 const aw = (x) => (x.aw || []).some((a) => a.to >= NOW) ? 0 : 1;
@@ -129,6 +143,28 @@ for (const [t, u] of SHOWS) {
   const o = await ask(t, async () => [await show(t, u, names.map((x) => ({ name: x.name, k: slug(x.name) })))]);
   for (const [k, L] of Object.entries(o[0] || {})) { SRC[t].found += L.length; (SHOWN[k] ||= []).push(...L); }
 }
+// 1. The channels' most watched videos
+const CHANNELS = (read("config/gather.json", {}).youtube || []).filter((c) => /^UC[\w-]{22}$/.test(c.channelId || "") && c.film !== false);
+const VIDS = {}; let seenV = 0;
+for (const c of CHANNELS) for (const list of ["PU", "UULP"]) {
+  if (SRC["YouTube channels"]?.row >= 5) break;
+  const L = await ask("YouTube channels", () => popular(c.channelId, list)), trade = c.core || c.filter === "all";
+  seenV += L.length;
+  for (const y of L) if (!/\/shorts\//.test(y.u)) for (const n of names) if (isVideoOf(y.t, n.name, trade)) { (VIDS[slug(n.name)] ||= []).push(y); SRC["YouTube channels"].found++; }
+  await sleep(300);
+}
+// 2. Google's index of YouTube, the names never searched first, each again after 120 days
+const VLIMIT = +(process.env.WORDS_VIDEOS || 100); let vn = 0;
+for (const n of names.map((x) => ({ n: x.name, k: slug(x.name) })).filter((x) => !people[x.k]?.v || Date.parse(NOW) - Date.parse(people[x.k].v) > 120 * 864e5).sort((a, b) => String(people[a.k]?.v || "").localeCompare(String(people[b.k]?.v || ""))).slice(0, VLIMIT)) {
+  if (SRC["Google videos"]?.row >= 3) break;
+  const bad = SRC["Google videos"]?.bad || 0, L = (await ask("Google videos", () => gvideo(n.n))).filter((y) => isVideoOf(y.t, n.n, false)).slice(0, 15);
+  if ((SRC["Google videos"]?.bad || 0) === bad) { (people[n.k] ||= { c: "", w: [] }).v = NOW; vn++; }
+  if (L.length) { (VIDS[n.k] ||= []).push(...L); SRC["Google videos"].found += L.length; }
+  await sleep(GAP);
+}
+let newV = 0;
+for (const [k, L] of Object.entries(VIDS)) { const p = (people[k] ||= { c: "", w: [] }), n0 = p.w.length; p.w = mergeWords(p.w, L, 240, NOW); newV += Math.max(0, p.w.length - n0); }
+log(`Videos: ${seenV} popular videos of ${CHANNELS.length} channels read, ${vn} names searched; ${newV} videos added`);
 for (const { x, k } of todo) {
   if (Date.now() > STOP) { log("time budget reached"); break; }
   const n = x.name, wait = sleep(GAP);
@@ -149,13 +185,13 @@ for (const { x, k } of todo) {
     if ((SRC["Google News"]?.bad || 0) === bad) { fl[t] = NOW; asked++; }
     for (const { film, ...y } of L2) if (isWords(y, n, film)) { y.k = kindOf(y); if (!isWords(y, n)) y.f = film; found.push(y); SRC["Google News"].found++; }
   }
-  const old = people[k]?.w || [], w = mergeWords(old, found);
-  if (Object.values(SRC).some((s) => s.row === 0)) people[k] = { c: NOW, w, ...(Object.keys(fl).length ? { fl } : {}) };
+  const old = people[k]?.w || [], w = mergeWords(old, found, 240, NOW);
+  if (Object.values(SRC).some((s) => s.row === 0)) people[k] = { ...(people[k]?.v ? { v: people[k].v } : {}), c: NOW, w, ...(Object.keys(fl).length ? { fl } : {}) };
   added += Math.max(0, w.length - old.length); done++;
   await sleep(GAP);
 }
 // The two shows are read for every name, not only those of this run
-for (const [k, L] of Object.entries(SHOWN)) { const p = (people[k] ||= { c: "", w: [] }), n0 = p.w.length; p.w = mergeWords(p.w, L); added += Math.max(0, p.w.length - n0); }
+for (const [k, L] of Object.entries(SHOWN)) { const p = (people[k] ||= { c: "", w: [] }), n0 = p.w.length; p.w = mergeWords(p.w, L, 240, NOW); added += Math.max(0, p.w.length - n0); }
 let gone = 0;
 for (const [title, all] of READ) for (const [k, p] of Object.entries(people)) {
   const keep = new Set((SHOWN[k] || []).filter((x) => x.s === title).map((x) => canon(x.u)));
@@ -163,18 +199,30 @@ for (const [title, all] of READ) for (const [k, p] of Object.entries(people)) {
 }
 // Publishers' own addresses, a share of them in each run
 let real = 0;
-const G = Object.values(people).flatMap((p) => p.w.filter((x) => x.g));
+const isV = (x) => x.k === "Video" ? 0 : 1, G = Object.values(people).flatMap((p) => p.w.filter((x) => x.g)).sort((a, b) => isV(a) - isV(b)); // videos first: a page can only play them at their own address
 for (const x of G.slice(0, +(process.env.WORDS_RESOLVE || 400))) {
   if (Date.now() > STOP + 10 * 60000) break;
   const u = await ask("Google links", () => publisher(x.u)); if (typeof u === "string") { x.u = u; delete x.g; if (/youtube\.com|youtu\.be|vimeo\.com/.test(hostOf(u))) x.k = "Video"; real++; }
   if ((SRC["Google links"] || {}).row >= 5) break;
   await sleep(400);
 }
+// Is the video still there, and whose is it? (YouTube's oEmbed, made for this)
+let lost = 0;
+for (const [k, p] of Object.entries(people)) for (const x of p.w.filter((x) => x.k === "Video" && !x.g && (!x.s || x.s === "YouTube"))) {
+  if (!/youtube\.com|youtu\.be/.test(hostOf(x.u)) || SRC["YouTube oEmbed"]?.row >= 5) continue;
+  let o = null, gonev = false;
+  await ask("YouTube oEmbed", async () => { try { o = await get("https://www.youtube.com/oembed?format=json&url=" + encodeURIComponent(x.u), true); } catch (e) { if (!/HTTP (?:400|401|403|404)/.test(e.message)) throw e; gonev = true; } return []; });
+  const nm = (names.find((n) => slug(n.name) === k) || {}).name;
+  if (o && o.author_name) { x.s = cleanTitle(o.author_name); const t = cleanTitle(o.title); if (nm && t && !isVideoOf(t, nm, false)) gonev = true; else if (t) x.t = t; }
+  if (gonev) { p.w = p.w.filter((y) => y !== x); lost++; }
+  await sleep(200);
+}
+if (lost) log(`  ${lost} videos dropped: gone, private, or another title at YouTube`);
 const total = Object.values(people).reduce((s, p) => s + p.w.length, 0), before = Object.values(read(OUT, { people: {} }).people || {}).reduce((s, p) => s + (p.w || []).length, 0);
 for (const [id, s] of Object.entries(SRC)) log(`  ${id}: ${s.ok} answers, ${s.bad} errors${s.err ? " (" + s.err + ")" : ""}, ${s.found} kept`);
 log(`In their words: ${done} names and ${asked} films searched, ${added} items added, ${real} addresses resolved; ${total} items of ${Object.keys(people).length} names`);
-// Fewer items than before only by the few refused above, counted one by one
-if (total + gone < before || gone > 100) { log(`Not written: ${total} items against ${before} before, ${gone} refused`); process.exit(1); }
+// Fewer items than before only by those refused above, counted one by one
+if (total + gone + lost < before || gone > 100) { log(`Not written: ${total} items against ${before} before, ${gone} refused`); process.exit(1); }
 if (done && !Object.values(SRC).some((s) => s.ok)) { log("Not written: no source answered"); process.exit(1); }
 fs.writeFileSync(OUT + ".tmp", JSON.stringify({ v: 1, meta: { generatedAt: new Date().toISOString(), names: Object.keys(people).length, items: total }, people }));
 fs.renameSync(OUT + ".tmp", OUT);

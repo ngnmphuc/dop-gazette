@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { cleanTitle, isWords, kindOf, mergeWords, names, nextFilms, wikiRefs } from "../scripts/lib/dop-words.mjs";
+import { isVideoOf, cleanTitle, isWords, kindOf, mergeWords, names, nextFilms, wikiRefs } from "../scripts/lib/dop-words.mjs";
 import { filmOf, groupByFilm } from "../js/wordfilm.js";
 const N = "Linus Sandgren", ok = (x, n = N) => isWords({ u: "https://example.org/a", ...x }, n);
 assert.ok(ok({ t: "Cinematographer Linus Sandgren on shooting La La Land in one take" }));
@@ -32,8 +32,18 @@ assert.deepEqual(groupByFilm([{ t: "On lenses" }, { t: "On ‘Skyfall’" }, { t
 assert.deepEqual(nextFilms(RD, { 1917: "2026-12-20", Skyfall: "2025-01-01" }, 3, "2026-12-25"), ["Empire of Light", "Blade Runner 2049", "Doubt"], "films never searched first");
 assert.deepEqual(nextFilms(RD.slice(1, 2), { 1917: "2026-12-20" }, 3, "2026-12-25"), [], "a film searched lately is left alone");
 assert.ok(isWords({ t: "Skyfall: the cinematography of a Bond film", u: "https://x.org/1", h: "britishcinematographer.co.uk" }, "Roger Deakins", "Skyfall") && !isWords({ t: "Skyfall: the cinematography of a Bond film", u: "https://x.org/1", h: "example.org" }, "Roger Deakins", "Skyfall"), "a trade piece on the film, found by name and film");
-// The archive is on the cinematographer's page, the film page and, below the newest, Videos and Podcasts (the owner, 25 December 2026): no other module or script that builds a list reads the file
+// The archive is on the cinematographer's page and, below the newest, Videos and Podcasts (the owner, 25 December 2026): no other module or script that builds a list reads the file
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const users = ["js", "scripts"].flatMap((d) => fs.readdirSync(path.join(ROOT, d)).filter((f) => /\.m?js$/.test(f) && /dop-words\.json/.test(fs.readFileSync(path.join(ROOT, d, f), "utf8"))).map((f) => d + "/" + f));
-assert.deepEqual(users.sort(), ["js/dop.js", "js/film.js", "js/media.js", "scripts/fetch-dop-words.mjs"]);
+assert.deepEqual(users.sort(), ["js/dop.js", "js/media.js", "scripts/fetch-dop-words.mjs"]);
+// Videos of any year (25 Dec 2026)
+{
+  const n = "Roger Deakins";
+  for (const [t, trade, want] of [["Roger Deakins on Learning to Light", true, true], ["Roger Deakins on Learning to Light", false, false], ["Cinematographer Roger Deakins on shooting 1917", false, true], ["Interview with cinematographer Roger Deakins", false, true],
+    ["Roger Deakins wins his second Oscar for cinematography", true, false], ["Sicario - Official Trailer - cinematography by Roger Deakins", true, false], ["Deakins on lighting", true, false], ["Roger Deakins cinematography LUTs for Premiere", true, false], ["", true, false]]) assert.equal(isVideoOf(t, n, trade), want, t + " / trade " + trade);
+  const a = { t: "An old interview", u: "https://example.org/a", p: "2015-01-01" }, b = { t: "Another one", u: "https://www.youtube.com/watch?v=aaaaaaaaaaa", p: "2012-01-01", k: "Video" }, c = { t: "A third", u: "https://www.youtube.com/watch?v=bbbbbbbbbbb", p: "2011-01-01", k: "Video" };
+  const w = mergeWords([a], [b, c, { ...a }], 240, "2026-12-25");
+  assert.deepEqual(w.map((x) => [x.t, x.a]), [["An old interview", undefined], ["Another one", "2026-12-25"], ["A third", "2026-12-25"]], "the day an item was found is kept, for new ones only; two videos are two addresses");
+  assert.equal(mergeWords(w, [{ ...b }], 240, "2027-01-01").find((x) => x.t === b.t).a, "2026-12-25", "found again: the first day stays");
+}
 console.log("In their words: all passed");

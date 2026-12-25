@@ -61,9 +61,17 @@ export function wikiRefs(wt) {
   }
   return out;
 }
-/** Earlier items stay; a new one is added once (same address or same title). Newest first, at most `cap`. */
-export function mergeWords(prev, found, cap = 240) {
-  const by = new Map(), seen = new Set(), out = [];
+/** Is this video one in which the cinematographer speaks, or one on their work? A title that names them in full.
+ *  `trade`: the channel is about cinematography, so the name is enough; elsewhere the title has to say so. */
+export function isVideoOf(t, name, trade) {
+  t = String(t || "");
+  if (t.length < 8 || t.length > 200 || OUT.test(t) || VIDEO_OUT.test(t) || !names(t, name)) return false;
+  return trade || CRAFT.test(t) && (SAYS.test(t) || /\bon\b|\bwith\b|\bby\b|[:|–—]/i.test(t));
+}
+const VIDEO_OUT = /#shorts?\b|\breaction\b|\bofficial (?:clip|video|teaser)\b|\bfull movie\b|\bsoundtrack\b|\bpresets?\b|\bluts?\b|\bunboxing\b|\bfan ?made\b/i;
+/** Earlier items stay; a new one is added once (same address or same title) and keeps the day it was found (`a`, when `today` is given). Newest first, at most `cap`. */
+export function mergeWords(prev, found, cap = 240, today = "") {
+  const was = new Set(prev || []), by = new Map(), seen = new Set(), out = [];
   for (const x of [...(prev || []), ...(found || [])]) {
     if (!x || !x.t || !/^https?:\/\//.test(x.u || "")) continue;
     const k = norm(x.t).replace(/[^\p{L}\p{N}]+/gu, " ").trim(), old = by.get(k);
@@ -75,6 +83,7 @@ export function mergeWords(prev, found, cap = 240) {
     if (x.f) y.f = x.f;
     if (/^https:\/\//.test(x.au || "")) y.au = x.au;
     if (x.g) y.g = 1;
+    if (x.a || today && !was.has(x)) y.a = x.a || today;
     by.set(k, y); out.push(y);
   }
   return out.sort((a, b) => String(b.p).localeCompare(String(a.p))).slice(0, cap);

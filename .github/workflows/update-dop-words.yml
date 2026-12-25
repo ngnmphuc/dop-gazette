@@ -53,6 +53,7 @@ jobs:
           # the day's share of names; a push checks the new rules on a few (every name comes round within a week)
           WORDS_LIMIT: ${{ github.event_name == 'push' && 20 || inputs.limit || 60 }}
           WORDS_MINUTES: 70
+          WORDS_VIDEOS: 100
         run: |
           set +e; node scripts/fetch-dop-words.mjs | tee words.log; rc=${PIPESTATUS[0]}; set -e
           { echo "### In their words"; echo '```'; tail -30 words.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"

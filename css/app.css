@@ -1193,63 +1193,23 @@ li.fcard[data-st="now"] .ein{color:var(--tally);font-weight:600}
 /* A rule under every section title of Home (25 Dec 2026) */
 #v-home .hsec{padding-bottom:12px;border-bottom:1px solid var(--line)}
 #v-home .hfest ol,#v-home .spot{padding-top:6px}
-/* Festivals: Best Cinematography and Best Picture stand out, each in its color */
-.bzs{display:grid;gap:12px;margin-top:12px}
-.bz{padding-left:12px;border-left:3px solid var(--film)}
-.bz.bz-pic{border-left-color:var(--gold)}
-.bz-l{display:block;font:700 12px/1.4 var(--f-body);letter-spacing:.05em;text-transform:uppercase;color:var(--film)}
-.bz.bz-pic .bz-l{color:var(--gold-ink)}
-.bz-f,.bz-w{display:block;margin-top:3px;font:500 16px/1.5 var(--f-head);color:var(--head);overflow-wrap:anywhere}
-.bz-w{font-weight:700;color:var(--film)}.bz.bz-pic .bz-w{color:var(--gold-ink)}
-.bz-w i{font-style:italic}.bz-s,.bz-m{color:var(--mute)}.bz-m{font:600 13px/1.4 var(--f-body)}
-.bzs.bz-tags{display:flex;flex-wrap:wrap;gap:8px}
-.bz-t{padding:3px 9px;border:1px solid var(--film);border-radius:3px;font:600 12px/1.5 var(--f-body);color:var(--film)}
-.bz-t.bz-pic{border-color:var(--gold);color:var(--gold-ink)}
-/* ---------- film pages (#film-<slug>) and film links (25 Dec 2026) ---------- */
-a.fl{color:inherit;text-decoration:none;text-decoration-color:var(--mute)}
-a.fl:hover,a.fl:focus-visible{color:var(--link);text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
-.fnames a.fl,.fd-f a.fl,.pzg a.fl{text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;text-decoration-thickness:1px}
-.fpage{max-width:900px}
-.fp-back{display:inline-block;margin:14px 0 10px;padding:6px 0;font:600 14px/1.4 var(--f-body)}
-.fp-hd{display:grid;grid-template-columns:190px minmax(0,1fr);gap:28px;align-items:end;padding-bottom:24px;border-bottom:2px solid var(--head)}
-.fp-hd.nopic{grid-template-columns:minmax(0,1fr)}
-.fp-hd .pst{width:190px;height:auto;aspect-ratio:2/3;object-fit:cover;border-radius:3px}
-.fp-hd h1{margin:4px 0 8px;font:700 clamp(30px,5vw,50px)/1.12 var(--f-head);color:var(--head);text-wrap:balance;overflow-wrap:anywhere}
-.fp-hd .orig{display:block;margin:0 0 6px;font:italic 500 17px/1.4 var(--f-head);color:var(--mute)}
-.fp-m{margin:0 0 16px;font-size:15px;color:var(--mute)}
-.fp-c{display:grid;gap:8px;margin:0}.fp-c div{display:grid;gap:1px}
-.fp-c dt,.fp-t dt{font:600 12.5px/1.5 var(--f-body);color:var(--mute)}
-.fp-c dd{margin:0;font:600 18px/1.4 var(--f-head);color:var(--head)}
-.fsect{margin-top:34px}
-.fsect .hsec{padding-bottom:10px;border-bottom:1px solid var(--line)}
-.fp-t{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:18px 28px;margin:16px 0 0}
-.fp-t dd{margin:3px 0 0;font-size:15.5px;line-height:1.55;color:var(--head);overflow-wrap:anywhere}
-.fp-src{margin:14px 0 0;font-size:13.5px;color:var(--mute)}.fp-src a{color:var(--link);text-decoration:none}.fp-src a:hover{text-decoration:underline}
-.fp-end{margin-top:34px;padding-top:14px;border-top:1px solid var(--line)}
-.fp-soon{margin-left:4px;font-size:12.5px;font-weight:600;color:var(--ok)}
-.fp-h{margin:24px 0 0;font:600 18px/1.4 var(--f-head);color:var(--head)}
-.fp-cam{margin-top:16px;padding-left:14px;border-left:3px solid var(--film)}
-.fp-cam h3{margin:0 0 4px;font:700 15px/1.5 var(--f-body);color:var(--film)}
-.fp-aw,.fp-ev,.fp-l,.fdirs{list-style:none;margin:0;padding:0}
-.fp-aw li,.fp-ev li{display:grid;grid-template-columns:104px minmax(0,1fr);gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.55;overflow-wrap:anywhere}
-.fp-ev{margin-top:6px}.fp-ev li{grid-template-columns:170px minmax(0,1fr)}
-.fp-aw li:last-child{border-bottom:0}
-.fp-aw .fs{font-weight:600;color:var(--mute)}.fp-aw .s-won .fs,.fp-ev .w{font-weight:700;color:var(--gold-ink)}
-.fp-aw a:not(.dp),.fp-ev a{color:var(--head);font-weight:600;text-decoration:none}.fp-aw a:hover,.fp-ev a:hover{color:var(--link);text-decoration:underline}
-.fp-aw i{font-style:normal;color:var(--mute)}.fp-ev summary{cursor:pointer;color:var(--link)}
-.fpage .fnames{margin-top:8px}
-.fp-none{max-width:640px;padding-bottom:40px}.fp-none h1{margin:6px 0 10px;font:700 clamp(26px,4vw,38px)/1.2 var(--f-head);color:var(--head)}
-.fp-go{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
-.btnl{display:inline-block;padding:9px 16px;border:1px solid var(--line);border-radius:4px;font:600 14.5px/1.4 var(--f-body);color:var(--head);text-decoration:none}.btnl:hover{border-color:var(--head)}
-@media (max-width:640px){.fp-hd{grid-template-columns:104px minmax(0,1fr);gap:16px;align-items:start}.fp-hd .pst{width:104px}.fp-c dd{font-size:16px}.fp-ev li{grid-template-columns:minmax(0,1fr);gap:2px}.fp-aw li{grid-template-columns:92px minmax(0,1fr);gap:8px}}
+/* Festivals: Best Picture, then Best Cinematography, side by side in one style (the owner, 25 Dec 2026) */
+.bzs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;max-width:620px;margin-top:14px}
+.bz{padding-top:10px;border-top:1px solid var(--line);min-width:0}
+.bz:only-child{grid-column:1/-1}
+.bz-l{display:block;font:600 13.5px/1.45 var(--f-body);color:var(--gold-ink)}
+.bz-w,.bz-n{display:block;margin-top:2px;font:600 16px/1.45 var(--f-body);color:var(--head);overflow-wrap:anywhere}
+.bz-s{display:block;margin-top:1px;font:500 14.5px/1.45 var(--f-body);color:var(--mute);overflow-wrap:anywhere}
+.bz-tags{display:flex;flex-wrap:wrap;gap:2px 18px;margin-top:10px;font:600 13.5px/1.6 var(--f-body);color:var(--gold-ink)}
+@media (max-width:640px){.bzs{grid-template-columns:minmax(0,1fr);gap:10px}.bz+.bz{padding-top:0;border-top:0}}
+.prizes .pz{font:600 13.5px/1.45 var(--f-body);letter-spacing:0;text-transform:none}
 /* Frequent directors on a cinematographer's page */
+.fdirs{list-style:none;margin:0;padding:0}
 .fdirs{display:grid;gap:0 40px;margin-top:6px}
 @media (min-width:900px){.fdirs{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .fdirs li{padding:13px 0;border-bottom:1px solid var(--line)}
 .fd-h{margin:0;font:600 17px/1.4 var(--f-head);color:var(--head)}.fd-h span{margin-left:6px;font:500 13.5px/1.4 var(--f-body);color:var(--mute)}
 .fd-f{margin:5px 0 0;font-size:14.5px;line-height:1.75;color:var(--ink);overflow-wrap:anywhere}.fd-f .yr,.fd-f .sepd{color:var(--mute);font-size:13px}
-/* Festivals: how many are in the running, not who */
-.bz-n{display:block;margin-top:2px;font:600 16px/1.45 var(--f-body);color:var(--head)}
 .pz-n summary{padding:3px 0;font:600 13.5px/1.5 var(--f-body);color:var(--head);cursor:pointer}
 /* Videos and Podcasts: one row of tools, and the archive under the newest rows (25 Dec 2026) */
 .mtools{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;padding-top:14px}
@@ -1257,8 +1217,16 @@ a.fl:hover,a.fl:focus-visible{color:var(--link);text-decoration:underline;text-u
 .mtools select{min-width:0;width:100%;min-height:42px;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);font:500 15px/1.4 var(--f-body)}
 #v-reels .mtools select{grid-column:1/-1}
 @media (min-width:760px){.mtools{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr)}.mtools .search{grid-column:auto}#v-reels .mtools{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}#v-reels .mtools select{grid-column:auto}}
-.mjump{margin:10px 0 0;font-size:14.5px}
-.mjump .linkbtn{text-align:left}
+.mview{display:flex;width:max-content;max-width:100%;margin-top:14px;border-radius:4px;overflow:hidden}
+.mview button{padding:11px 16px;font-size:14.5px}.mview .n{margin-left:4px;font-weight:500;opacity:.75}
+.mview button:focus-visible{outline-offset:-3px}
+.in-arch .vmode{display:none}.in-arch .march,#podList[hidden]~.march{margin-top:10px}
+.ar-t{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;margin-bottom:8px}
+.ar-t .pills{min-width:0;flex:1 1 320px}
+.ar-s{font:600 13.5px/1.4 var(--f-body);color:var(--mute);white-space:nowrap}
+.ar-s select{margin-left:6px;min-height:40px;padding:6px 8px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);font:500 14.5px/1.4 var(--f-body)}
+.ar-n{margin-left:4px;color:var(--ok);font-weight:600}
+.vthumb.on{cursor:auto;outline:0}.vthumb.on iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .march{margin-top:44px;padding-top:4px}
 .march .hsec{padding-bottom:10px;border-bottom:2px solid var(--head)}
 .march-n{margin:10px 0 4px;font-size:14.5px;color:var(--mute)}
@@ -1267,4 +1235,5 @@ a.fl:hover,a.fl:focus-visible{color:var(--link);text-decoration:underline;text-u
 .ep.ar{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:none}
 .ep.ar>.ep-main{grid-area:auto}.ep.ar>.ep-play,.ep.ar>.ep-ext{grid-area:auto;justify-self:end}
 .ep.ar .vnames{margin-top:4px}
+@media (max-width:560px){.ep.ar .ep-ext small{display:none}}
 .ar-em{grid-column:1/-1}.ar-em iframe{display:block;width:100%;height:175px;border:0;border-radius:8px}
