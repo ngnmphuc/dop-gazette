@@ -2,7 +2,7 @@
 // Torrent & Home Video (#torrent): builds data/home-video.json from all 2026+ VOD & Blu-ray titles in data/releases.json
 // plus notable recent theatrical releases, data/festivals.json, data/watchlist.json, and config/home-video-watchlist.json,
 // enriches with TMDB + OMDb + Wikidata posters, tags Box Office / Arthouse / Acclaimed / Watchlist DoP categories,
-// and auto-verifies clean HD+ torrent availability across all 8 configured sites plus EN/VI subtitle badges.
+// and auto-verifies clean HD+ torrent availability across JSON APIs + web trackers plus EN/VI subtitle badges.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,6 +12,8 @@ import {
   PRE_RELEASE_DAYS,
   QUALIFY_REV,
   keyOf,
+  watchIndex,
+  syncWatchlistDops,
   enrichFilm,
   applyEnrichEntry,
   applySharedMetadata,
@@ -54,7 +56,10 @@ const tmdbToken = process.env.TMDB_TOKEN || "";
 const omdbKey = process.env.OMDB_API_KEY || "";
 const diagImdb = String(process.env.HV_DIAG_IMDB || "").trim();
 
+const BOT_UA = "Mozilla/5.0 (compatible; DoPGazetteTorrent/1.0; +https://github.com/ngnmphuc/dop-gazette)";
 const BROWSER_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36";
+const TORRENT_API_HOST = /(?:apibay\.org|knaben\.org|torrents-csv\.com|solidtorrents\.to)/i;
+const uaFor = (url) => (TORRENT_API_HOST.test(url) ? BROWSER_UA : BOT_UA);
 
 const fetchJSON = async (url, opts = {}) => {
   for (let i = 0; i < 2; i++) {
@@ -65,7 +70,7 @@ const fetchJSON = async (url, opts = {}) => {
         signal: ac.signal,
         headers: {
           accept: "application/json",
-          "user-agent": "Mozilla/5.0 (compatible; DoPGazetteTorrent/1.0; +https://github.com/ngnmphuc/dop-gazette)",
+          "user-agent": uaFor(url),
           ...(tmdbToken && url.includes("themoviedb.org") ? { authorization: "Bearer " + tmdbToken } : {}),
           ...(opts.headers || {}),
         },
@@ -86,7 +91,7 @@ const fetchJSONRaw = async (url, opts = {}) => {
       signal: ac.signal,
       headers: {
         accept: "application/json",
-        "user-agent": "Mozilla/5.0 (compatible; DoPGazetteTorrent/1.0; +https://github.com/ngnmphuc/dop-gazette)",
+        "user-agent": uaFor(url),
         ...(tmdbToken && url.includes("themoviedb.org") ? { authorization: "Bearer " + tmdbToken } : {}),
         ...(opts.headers || {}),
       },
@@ -127,7 +132,7 @@ const fetchText = async (url) => {
 
 const cache = { ...((prev && prev.cache) || {}) };
 
-// 0. Optional single-film 8-tracker diagnostic mode (exits cleanly without modifying data/home-video.json)
+// 0. Optional single-film 10-verifier diagnostic mode (exits cleanly without modifying data/home-video.json)
 if (diagImdb) {
   const diagFilms = buildFilms({ releases, fest, wl, pins, cache, prev, today });
   const sharedMeta = read("data/film-metadata.json", { films: [] });
@@ -205,7 +210,7 @@ const sharedMeta = read("data/film-metadata.json", { films: [] });
 const sharedStats = applySharedMetadata(films, sharedMeta, wl);
 films = sortFilms(films, today);
 
-// 2. Automated clean-torrent verification across all 8 configured sites + EN/VI subtitles
+// 2. Automated clean-torrent verification across JSON APIs + web trackers + EN/VI subtitles
 const runVerify = process.env.HV_VERIFY === "1" || (!process.env.HV_ROOT && process.env.HV_SKIP_VERIFY !== "1");
 const forceVerify = process.env.HV_FORCE_VERIFY === "1";
 const siteState = createSiteState();
@@ -234,6 +239,9 @@ if (runVerify) {
   for (const [name, s] of Object.entries(siteState)) {
     verifyStats.sites[name] = { ok: s.ok, hits: s.hits, blocked: s.blocked, err: s.err, ...(s.tripped ? { tripped: true } : {}) };
   }
+
+  // Re-apply shared metadata now that Step 2 may have resolved new IMDb IDs
+  applySharedMetadata(films, sharedMeta, wl);
 
   // 3. Fill missing posters, credits (dir/dop), ratings (OMDb + TMDB), and earliest digital/commercial release dates
   if (tmdbKey || tmdbToken || omdbKey) {
@@ -264,11 +272,6 @@ if (runVerify) {
       await new Promise((r) => setTimeout(r, 150));
     }
   }
-
-  // Re-check category badges after late enrichment (2026+ films with VOD/Blu-ray dates stay in the catalog)
-  const beforePrune = films.length;
-  films = films.filter((f) => recheckFilmQualification(f, cache[f.k] || {}));
-  verifyStats.pruned = beforePrune - films.length;
 }
 
 // Fill credits and posters from public Wikidata/Wikipedia even when optional TMDB/OMDb keys are not configured.
@@ -284,6 +287,17 @@ if (!process.env.HV_ROOT && process.env.HV_SKIP_METADATA_LOOKUP !== "1") {
     verifyStats.wdPosters = metadataLookup.wikidataPosters;
   } catch {}
 }
+
+// Final tag synchronization pass across every film (ensures Acclaimed, Watchlist DoP, Box Office, Arthouse are 100% synced)
+applySharedMetadata(films, sharedMeta, wl);
+const wiFinal = watchIndex(wl);
+const beforePrune = films.length;
+films = films.filter((f) => {
+  syncWatchlistDops(f, wiFinal);
+  return recheckFilmQualification(f, cache[f.k] || {});
+});
+verifyStats.pruned = beforePrune - films.length;
+
 // Keep verified credits in the enrichment cache so a later run does not depend on a second lookup.
 verifyStats.withImg = films.filter((f) => Boolean(f.img)).length;
 verifyStats.withImdb = films.filter((f) => Boolean(f.imdb)).length;
