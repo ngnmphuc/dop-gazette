@@ -137,7 +137,7 @@ function renderReels(p){
   rlModeBtns();
   if(p)rl.arch=false;
   var old=rl.ser?[]:byWords(byName(arch,rl.dop),rl.q);
-  viewSwitch("rlViews",rl.arch,pool.length,old.length,"From the archive");
+  viewSwitch("rlViews",rl.arch,pool.filter(function(x){return rlMatch(x,"all")}).length,old.length,"From the archive");
   $("v-reels").classList.toggle("in-arch",rl.arch);
   ["rlChips","rlFeed"].forEach(function(id){$(id).hidden=rl.arch});
   rlArchive(old);
