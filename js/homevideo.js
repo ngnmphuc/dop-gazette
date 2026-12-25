@@ -74,6 +74,28 @@ function groupTitle(f,d,today){
   var p=d.split("-");
   return(MONTHS[+p[1]-1]||p[1])+" "+p[0];
 }
+// Keep Acclaimed & Watchlist DoP badges and dropdown filters in sync with live shared film metadata & Watchlist links
+function effectiveCats(f,m,dopHtml){
+  var cats=(f.cats||[]).slice(),sig=f.sig||{};
+  m=m||filmMetadataFor({t:f.t,y:f.y,im:f.imdb})||{};
+  if(cats.indexOf("acclaimed")<0){
+    var ir=parseFloat(String(sig.imdbRating||m.ir||"")),iv=parseInt(String(m.iv||"").replace(/,/g,""),10);
+    var rt=parseInt(String(sig.rt||m.rt||""),10),mc=parseInt(String(sig.mc||m.mc||""),10);
+    if((!isNaN(rt)&&rt>=80)||(!isNaN(mc)&&mc>=72)||(!isNaN(ir)&&ir>=7.5&&(isNaN(iv)||iv>=1000)))cats.push("acclaimed");
+  }
+  if(cats.indexOf("watchlist_dop")<0){
+    var tracked=(f.dop||[]).some(function(d){return d&&d.s});
+    if(!tracked){
+      if(dopHtml===undefined){
+        var dop=(f.dop||[]).length?f.dop.map(function(p){return typeof p==="string"?p:p.n}):m.dop||[];
+        dopHtml=dop.length?dopLinks(dop):"";
+      }
+      if(/href="#dop-/.test(dopHtml||""))tracked=true;
+    }
+    if(tracked)cats.push("watchlist_dop");
+  }
+  return cats;
+}
 // Only mark torrent quality / Leak / EN / VI subtitles when auto-verified; show no torrent pill when not yet found
 function pills(f,today){
   var out=[];
@@ -87,9 +109,9 @@ function pills(f,today){
   }
   return out.join("");
 }
-function badgeHtml(f){
+function badgeHtml(f,cats){
   var out=[],fests=f.fest||[];
-  (f.cats||[]).filter(function(c){return CAT_LABEL[c]&&c!=="festival"&&c!=="awards"}).forEach(function(c){
+  (cats||f.cats||[]).filter(function(c){return CAT_LABEL[c]&&c!=="festival"&&c!=="awards"}).forEach(function(c){
     out.push('<span class="hv-b">'+esc(CAT_LABEL[c])+"</span>");
   });
   (f.badges||[]).forEach(function(b){
@@ -104,11 +126,13 @@ function links(L,f){return L.map(function(t){var l=fillLink(t,f);return l?'<a hr
 // them, what belongs to this page
 function card(f,today){
   var m=filmMetadataFor({t:f.t,y:f.y,im:f.imdb})||{},sig=f.sig||{},dop=(f.dop||[]).length?f.dop.map(function(p){return typeof p==="string"?p:p.n}):m.dop||[],dir=(f.dir||[]).length?f.dir:m.dir||[];
+  var dopHtml=dop.length?dopLinks(dop):TBA;
+  var cats=effectiveCats(f,m,dopHtml);
   var x=Object.assign({},m,{t:f.t,y:f.y,im:f.imdb||m.im||"",img:f.img||m.img||"",dir:dir,dop:dop,ir:sig.imdbRating||m.ir||0,rt:sig.rt?String(sig.rt).replace(/%?$/,"%"):m.rt||"",gro:m.gro||(+sig.gro>0?"$"+Math.round(sig.gro).toLocaleString("en-US"):"")});
   return'<li class="film hv-card" data-k="'+esc(f.k)+'">'+posterHTML(x)+'<div class="fb hv-bd"><h4 class="hv-t">'+esc(f.t)+(f.y?' <span class="hv-y">'+esc(String(f.y))+"</span>":"")+(f.ot&&f.ot!==f.t?'<span class="orig hv-ot">'+esc(f.ot)+"</span>":"")+"</h4>"
-    +genreHTML(x)+'<div class="cr"><span><em>Director</em>'+(dir.length?esc(dir.join(", ")):TBA)+"</span><span><em>Cinematographer</em>"+(dop.length?dopLinks(dop):TBA)+"</span></div>"+filmFacts(x,"","",false,{bare:true})
+    +genreHTML(x)+'<div class="cr"><span><em>Director</em>'+(dir.length?esc(dir.join(", ")):TBA)+"</span><span><em>Cinematographer</em>"+dopHtml+"</span></div>"+filmFacts(x,"","",false,{bare:true})
     +(function(p){return p?'<div class="hv-ps">'+p+"</div>":""})(pills(f,today))
-    +badgeHtml(f)
+    +badgeHtml(f,cats)
     +'<p class="hv-l"><span class="hv-lh">Torrent</span>'+links(TORRENT_LINKS,f)+"</p>"
     +'<p class="hv-l"><span class="hv-lh">Subtitles (EN / VI)</span>'+links(SUBTITLE_LINKS,f)+"</p>"
     +"</div></li>";
@@ -133,7 +157,7 @@ function renderHomeVideo(){
       if(!q){if(!dd||dd<cutoff)return false}
       else if(!dd&&!hasHomeRel(x))return false;
     }
-    if(cat&&(x.cats||[]).indexOf(cat)<0)return false;
+    if(cat&&effectiveCats(x).indexOf(cat)<0)return false;
     if(q&&[x.t,x.ot||"",(x.dir||[]).join(" "),(x.dop||[]).map(function(z){return z.n}).join(" "),(x.badges||[]).join(" "),x.vod&&x.vod.on||"",x.disc&&x.disc.studio||""].join(" ").toLowerCase().indexOf(q)<0)return false;
     return true;
   });
