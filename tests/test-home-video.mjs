@@ -44,6 +44,45 @@ const fest = {
 const wl = { names: [{ name: "Roger Deakins", hints: ["Roger A. Deakins"] }] };
 
 ok(HOME_VIDEO_CONFIG.label === "Torrent" && HOME_VIDEO_CONFIG.hash === "torrent", "config points to Torrent (#torrent)");
+ok(H.MIN_YEAR === 2026, "Torrent catalog starts from 2026 onward (no 2024/2025 titles)");
+
+// Exclude 2024 and 2025 titles from both buildFilms() and retain(), while keeping 2026+ titles
+{
+  const relYears = {
+    vod: [
+      { date: "2026-12-01", t: "Film From 2024", y: 2024, type: "SVOD", on: "MUBI", rt: "95%" },
+      { date: "2026-12-02", t: "Film From 2025", y: 2025, type: "PVOD", on: "", rt: "92%" },
+      { date: "2026-12-03", t: "Film From 2026", y: 2026, type: "PVOD", on: "" },
+      { date: "2027-01-10", t: "Film From 2027", y: 2027, type: "PVOD", on: "" },
+    ],
+    disc: [
+      { date: "2026-12-04", t: "Disc From 2025", y: 2025, fmt: ["4K"], studio: "A24" },
+    ],
+    thr: [],
+  };
+  const prevOld = {
+    films: [
+      { k: "retained 2024|2024", t: "Retained 2024", y: 2024, vod: { date: "2026-06-01", type: "PVOD" }, cats: ["festival"], dop: [] },
+      { k: "retained 2025|2025", t: "Retained 2025", y: 2025, vod: { date: "2026-08-01", type: "PVOD" }, cats: ["arthouse"], dop: [] },
+      { k: "retained 2026|2026", t: "Retained 2026", y: 2026, vod: { date: "2026-09-01", type: "PVOD" }, cats: [], dop: [] },
+    ],
+    cache: {},
+  };
+  const built = H.buildFilms({ releases: relYears, fest: { festivals: [], filmInfo: {} }, wl, prev: prevOld, today });
+  const names = built.map((f) => f.t);
+  ok(
+    !names.includes("Film From 2024")
+      && !names.includes("Film From 2025")
+      && !names.includes("Disc From 2025")
+      && !names.includes("Retained 2024")
+      && !names.includes("Retained 2025")
+      && names.includes("Film From 2026")
+      && names.includes("Film From 2027")
+      && names.includes("Retained 2026"),
+    "buildFilms() and retain() exclude 2024 and 2025 films and retain 2026+ releases"
+  );
+}
+
 {
   const records = [
     { k: "metadata match|2026", t: "Metadata Match", y: 2026, imdb: "tt1000001", dir: [], dop: [], cats: ["festival"] },
@@ -119,11 +158,11 @@ ok(HOME_VIDEO_CONFIG.label === "Torrent" && HOME_VIDEO_CONFIG.hash === "torrent"
   const ef = by["Enriched Arthouse Film"];
   ok(ef && ef.ot === "Le Film Enrichi" && ef.cats.includes("arthouse") && ef.cats.includes("acclaimed") && ef.cats.includes("blockbuster") && ef.cats.includes("watchlist_dop") && ef.dop[0].s === "roger-deakins" && ef.imdb === "tt7654321", "enriched film qualifies for Arthouse, Acclaimed, Box Office & Watchlist DoP");
   ok(by["Festival Gem"] && by["Festival Gem"].cats.includes("festival") && by["Festival Gem"].cats.includes("awards"), "festival / award film qualified");
-  ok(!by["Big Studio Film"], "studio-only release without box office or budget is excluded");
+  ok(by["Big Studio Film"] && by["Big Studio Film"].cats.length === 0, "all 2026+ VOD/Blu-ray Releases entries are included even without category badges");
   ok(by["Low Budget Sleeper Hit"] && by["Low Budget Sleeper Hit"].cats.includes("blockbuster"), "low-budget box-office winner qualified without budget floor");
   ok(by["Critics Choice Indie"] && by["Critics Choice Indie"].cats.includes("acclaimed") && by["Critics Choice Indie"].cats.includes("arthouse"), "critically acclaimed & MUBI arthouse film qualified");
   ok(by["Arthouse Indie"] && by["Arthouse Indie"].cats.includes("arthouse"), "A24 new film qualified as arthouse");
-  ok(!by["Direct To Video Filler"] && !by["Boutique Disc"] && !by["Old Classic"], "unrated filler, non-arthouse boutique, and catalogue titles excluded");
+  ok(by["Direct To Video Filler"] && by["Direct To Video Filler"].cats.length === 0 && by["Boutique Disc"] && by["Boutique Disc"].cats.length === 0 && !by["Old Classic"], "all 2026+ Releases VOD/Disc titles are kept while older catalogue titles stay excluded");
   ok(by["Arthouse Supplement"] && by["Arthouse Supplement"].src === "festivals" && !by["Old Supplement"], "festival supplement added within 12 months");
 }
 
@@ -145,9 +184,15 @@ ok(
   "arthouse distributor matching excludes major studio co-productions and low-rated titles"
 );
 {
-  const flop = { t: "Low Rated Flop", cats: ["blockbuster", "arthouse"], sig: { gro: 25e6, rt: 45, imdbRating: 5.5 } };
+  const theatricalFlop = { t: "Low Rated Theatrical Flop", cats: ["blockbuster", "arthouse"], sig: { gro: 25e6, rt: 45, imdbRating: 5.5 } };
+  const vodFlop = { t: "Low Rated VOD Release", vod: { date: "2026-12-10", type: "PVOD" }, cats: ["blockbuster", "arthouse"], sig: { gro: 25e6, rt: 45, imdbRating: 5.5 } };
   const festDivisive = { t: "Divisive Festival Film", cats: ["festival", "arthouse"], sig: { rt: 45, imdbRating: 5.5 } };
-  ok(!H.recheckFilmQualification(flop) && H.recheckFilmQualification(festDivisive) && festDivisive.cats.join(",") === "festival", "quality floor prunes low-rated Box Office/Arthouse while exempting Festival/Awards/Watchlist DoP");
+  ok(
+    !H.recheckFilmQualification(theatricalFlop)
+      && H.recheckFilmQualification(vodFlop) && vodFlop.cats.length === 0
+      && H.recheckFilmQualification(festDivisive) && festDivisive.cats.join(",") === "festival",
+    "quality floor strips Box Office/Arthouse badges on low-rated titles while keeping VOD/Blu-ray Releases entries in catalog"
+  );
 }
 
 // Same-title films must never be guessed from a single TMDb search result.
@@ -175,7 +220,7 @@ ok(
   ok(!calls.some((url) => url.includes("/search/movie")) && !wrongId.tmdbOk && !wrongId.entry.img, "a mismatched IMDb/year pair is not replaced by a title search");
 }
 
-// Offline script run check
+// Offline script run check (all 10 new 2026+ VOD/Disc + festival supplement films kept)
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "hv-"));
 try {
   fs.mkdirSync(path.join(tmp, "data"), { recursive: true });
@@ -185,7 +230,7 @@ try {
   const run = () => spawnSync(process.execPath, [path.join(ROOT, "scripts/fetch-home-video.mjs")], { env: { ...process.env, HV_ROOT: tmp, HV_TODAY: today, TMDB_API_KEY: "", TMDB_TOKEN: "", OMDB_API_KEY: "" }, encoding: "utf8" });
   const o = run();
   const out = JSON.parse(fs.readFileSync(path.join(tmp, "data/home-video.json"), "utf8"));
-  ok(o.status === 0 && out.films.length === 6, "fetch-home-video writes data/home-video.json cleanly offline (6 films): " + o.stdout.trim());
+  ok(o.status === 0 && out.films.length === 10, "fetch-home-video writes all 2026+ Releases titles to data/home-video.json cleanly offline (10 films): " + o.stdout.trim());
 } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 
 // Verified 2026 link templates (8 torrent + 7 subtitle)
@@ -221,7 +266,7 @@ try {
   );
 }
 
-// Two-tier cooldown, hot release window, release-date change retry, retain preservation, and 8-site diagnostic
+// Two-tier cooldown, hot release window, verification priority, release-date change retry, retain preservation, and 8-site diagnostic
 {
   const nowDay = "2026-12-25";
   const nowMs = Date.parse("2026-12-25T05:00:00Z");
@@ -232,6 +277,17 @@ try {
       && !H.isInHotWindow({ vod: { date: "2026-12-17" } }, nowDay)
       && !H.isInHotWindow({ disc: { date: "2026-12-28" } }, nowDay),
     "hot release window covers [today - 7d, today + 2d] across PVOD, VOD and Disc dates"
+  );
+
+  ok(
+    H.hasHomeRelease({ vod: { date: "2026-12-25" } })
+      && H.hasHomeRelease({ disc: { date: "2027-02-23" } })
+      && !H.hasHomeRelease({ th: "2026-12-10" })
+      && H.verifyPriority({ vod: { date: "2026-12-25" }, tor: { ok: false } }, nowDay) === 0
+      && H.verifyPriority({ vod: { date: "2026-11-01" }, tor: { ok: false } }, nowDay) === 1
+      && H.verifyPriority({ vod: { date: "2027-02-01" }, tor: { ok: false } }, nowDay) === 2
+      && H.verifyPriority({ vod: { date: "2026-12-25" }, tor: { ok: true } }, nowDay) === 3,
+    "hasHomeRelease and verifyPriority put hot-window and released unverified films ahead of upcoming and verified films"
   );
 
   const legacyCold = { verAt: nowDay, verRev: H.VERIFY_REV, tor: { ok: false }, vod: { date: "2026-10-01" } };
