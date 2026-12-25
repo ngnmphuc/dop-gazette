@@ -163,7 +163,7 @@ function renderHomeVideo(){
     return'<h3 class="dayh">'+esc(g.t)+' <span class="n">'+g.items.length+'</span></h3><ul class="films hv-list">'+g.items.map(function(x){return card(x,today,d)}).join("")+"</ul>";
   }).join("");
   box.innerHTML='<div class="mtools hv-tools"><label class="vh" for="hvQ">Search torrent</label><input id="hvQ" class="search" type="search" placeholder="Title, director, DoP, festival…" value="'+esc(G.hvQ||"")+'" autocomplete="off"><label class="vh" for="hvCat">Category</label><select id="hvCat">'+OPTS.map(function(o){return'<option value="'+esc(o[0])+'"'+(o[0]===cat?" selected":"")+">"+esc(o[1])+"</option>"}).join("")+'</select>'+(admin?'<button type="button" class="linkbtn" id="hvPending">'+(showPending?"Show verified":"Pending ("+pendingN+")")+"</button>":"")+"</div>"
-    +'<p class="rl-src">Auto-verified clean HD+ releases (IMDb ID) · EN/VI subtitle badges shown when confirmed'+(d.updatedAt?" · checked once a day, last "+esc(when(d.updatedAt)):"")+"</p>"
+    +'<p class="rl-src">Auto-verified clean HD+ releases (IMDb ID) · EN/VI subtitle badges shown when confirmed'+(d.updatedAt?" · checked every 4 hours, last "+esc(when(d.updatedAt)):"")+"</p>"
     +(body||'<p class="empty">No verified clean release here'+(cat||q?" with these filters":"")+".</p>")
     +(L.length>lim?'<button type="button" class="more" id="hvAll">Show all ('+L.length+")</button>":"");
   var sub=$("hvSub");if(sub)sub.textContent="";
