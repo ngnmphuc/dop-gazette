@@ -5,6 +5,7 @@ import { everyAll, genPic, groupSeries, isCraft, isTech, loadDay, olderDayKeys, 
 import { dedupeStories } from "./dedupe.js";
 import { WORDS, loadWords } from "./dop.js";
 import { wlNames } from "./watchlist.js";
+import { capMount, vpMount, vpOff } from "./vplayer.js";
 import { VM_CC, YT_CC, appleEmbed, httpsUrl, rdItem, vimeoId, ytId } from "./reader.js";
 
 
@@ -168,8 +169,8 @@ function rlArchive(L){
 function arWatch(id){
   var b=document.querySelector('[data-arwatch="'+id+'"]'),x=archiveAll().filter(function(y){return y.id===id})[0];if(!b||!x)return;
   if(!$("plAudio").paused)$("plAudio").pause();
-  document.querySelectorAll("#rlArch .vthumb.on").forEach(function(e){e.outerHTML=e._was});
-  var d=document.createElement("div");d.className="vthumb on";d._was=b.outerHTML;d.innerHTML=reelFrame(x);b.replaceWith(d);d.firstChild.focus();
+  document.querySelectorAll("#rlArch .vthumb.on").forEach(function(e){e.outerHTML=e._was});vpOff();
+  var d=document.createElement("div");d.className="vthumb on";d._was=b.outerHTML;d.innerHTML=reelFrame(x);b.replaceWith(d);vpMount(d.firstChild,x,d);d.firstChild.focus();
 }
 function reelHTML(x,i){
   var th=thumbOf(x),u=safeUrl(x.u),S=x._ser&&x._ser.items.length?x._ser:null;
@@ -185,7 +186,7 @@ function rlMore(n){
 }
 function reelFrame(x){
   var y=ytId(x.u),v=y?null:vimeoId(x.u),src;
-  if(y)src="https://www.youtube-nocookie.com/embed/"+y+"?autoplay=1&playsinline=1&rel=0&modestbranding=1"+YT_CC;
+  if(y)src="https://www.youtube-nocookie.com/embed/"+y+"?autoplay=1&playsinline=1&rel=0&modestbranding=1&enablejsapi=1&origin="+encodeURIComponent(location.origin)+YT_CC;
   else src="https://player.vimeo.com/video/"+v.id+"?autoplay=1&playsinline=1&dnt=1&title=0&byline=0&portrait=0"+VM_CC+(v.h?"&h="+v.h:"");
   return'<iframe class="rl-frame" src="'+esc(src)+'" title="'+esc(tt(x))+'" allow="autoplay; encrypted-media; picture-in-picture; fullscreen; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
 }
@@ -197,6 +198,7 @@ function rlStage(play){
     rlStop();
     st.setAttribute("data-id",x.id);
     st.innerHTML='<div class="vscreen" data-gen="'+esc(genPic(x))+'">'+(play?reelFrame(x):(th?'<img src="'+esc(th)+'" alt="" width="1280" height="720" referrerpolicy="no-referrer">':"")+'<button type="button" class="vplay big" data-rplay="1" aria-label="Play: '+esc(tt(x))+'">'+PLAY_SVG+"</button>")+'</div><div class="vinfo"><div class="vsrc">'+esc(rlSrc(x))+'</div><h2><a href="'+readHref(x)+'">'+esc(tt(x))+"</a></h2>"+(names?'<div class="vnames">'+names+"</div>":"")+(x._ser&&x._ser.items.length?'<button type="button" class="vser" data-vser="'+esc(x._ser.key)+'">Series · '+esc(x._ser.label)+" · all "+esc(String(x._ser.items.length+1))+" ›</button>":"")+'<div class="vacts"><button type="button" data-rstep="-1"'+(rl.cur<=0?" disabled":"")+'>← Previous</button><button type="button" data-rstep="1"'+(rl.cur>=rl.list.length-1&&!olderDayKeys().length?" disabled":"")+'>Next →</button>'+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">Open on '+esc(host(u))+" ↗</a>":"")+"</div></div>";
+    if(play)vpMount(st.querySelector("iframe"),x,st.querySelector(".vscreen"));
   }
   st.hidden=false;
   try{history.replaceState(null,"","#videos-"+encodeURIComponent(x.id))}catch(e){}
@@ -237,11 +239,11 @@ function rlExtend(){
 }
 function rlShowMore(){if(rl.shown<rl.list.length)rlMore(rl.shown+RL_PAGE);else rlExtend()}
 // Removes the player: src blanked first so iOS Safari stops the video and frees its memory at once
-function rlStop(){document.querySelectorAll("#rlStage .rl-frame").forEach(function(f){try{f.src="about:blank"}catch(e){}f.remove()})}
+function rlStop(){vpOff($("rlStage"));document.querySelectorAll("#rlStage .rl-frame").forEach(function(f){try{f.src="about:blank"}catch(e){}f.remove()})}
 function rlClose(){rlSetMode("grid")}
 function rlLeave(){
   if(!rl.open)return;
-  rl.open=false;rlStop();if($("rlArch").querySelector("iframe")){$("rlArch").innerHTML="";$("rlArch")._k=""}var st=$("rlStage");st.hidden=true;st.removeAttribute("data-id");st.innerHTML="";
+  rl.open=false;rlStop();vpOff();if($("rlArch").querySelector("iframe")){$("rlArch").innerHTML="";$("rlArch")._k=""}var st=$("rlStage");st.hidden=true;st.removeAttribute("data-id");st.innerHTML="";
 }
 function rlGo(d){
   var i=rl.cur+d;
@@ -339,11 +341,12 @@ function arHTML(x){
 // Apple's player for one archive episode, under its row; one at a time
 function arPlay(id){
   var row=document.querySelector('[data-ar="'+id+'"]'),x=epById(id),open=row&&row.querySelector(".ar-em");
-  document.querySelectorAll("#podArch .ar-em").forEach(function(e){var b=e.closest(".ep").querySelector("[data-arplay]");if(b)b.setAttribute("aria-pressed","false");e.remove()});
+  document.querySelectorAll("#podArch .ar-em").forEach(function(e){var b=e.closest(".ep").querySelector("[data-arplay]");if(b)b.setAttribute("aria-pressed","false");if(e._off)e._off();e.remove()});
   if(!row||!x||open)return;
   if(!$("plAudio").paused)$("plAudio").pause();
   row.insertAdjacentHTML("beforeend",'<div class="ar-em"><iframe src="'+esc(appleEmbed(x.u))+'" title="'+esc(x.t)+'" height="175" loading="lazy" allow="autoplay *; encrypted-media *" sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-top-navigation-by-user-activation"></iframe></div>');
   row.querySelector("[data-arplay]").setAttribute("aria-pressed","true");
+  capMount(row.querySelector(".ar-em"),x);
 }
 // The newest episodes under the days they came out: today, this week, then month by month
 function epGroups(L){

@@ -1,6 +1,6 @@
 // The arithmetic of the podcast transcript: js/speech.js
 import assert from "node:assert/strict";
-import { addSegs, frameAt, id3Size, nextAt, readChunks, segAt, syncFrom } from "../js/speech.js";
+import { addSegs, cutAt, toPos, frameAt, id3Size, nextAt, readChunks, segAt, syncFrom } from "../js/speech.js";
 // 128 kbps, 44.1 kHz, stereo, no padding: 417 bytes, 26 ms
 const H = [0xff, 0xfb, 0x90, 0x00], frames = (n) => { const b = new Uint8Array(417 * n); for (let i = 0; i < n; i++) b.set(H, i * 417); return b; };
 const f = frameAt(new Uint8Array(H), 0);
@@ -27,4 +27,11 @@ assert.deepEqual(readChunks(null, 5, 28, false), { segs: [], end: 33 });
 let all = addSegs([{ a: 100, b: 106, t: "x" }], [{ a: 101, b: 105, t: "again" }, { a: 90, b: 99, t: "before" }]);
 assert.deepEqual(all.map((s) => s.t), ["before", "x"]);
 assert.equal(segAt(all, 103), 1); assert.equal(segAt(all, 95), 0); assert.equal(segAt(all, 50), -1); assert.equal(segAt(all, 200), -1);
+assert.equal(segAt(all, 200, true), 1, "written live: the newest line stays marked");
+// Live sound, in tenths of a second
+const q = (n, quiet) => Array.from({ length: n }, (_, i) => ({ r: quiet.includes(i) ? 0.001 : 0.1, p: 50 + i / 10 }));
+assert.equal(cutAt(q(40, [38])), 0, "too short to write"); assert.equal(cutAt(q(80, [])), 0, "no breath yet");
+assert.equal(cutAt(q(80, [60])), 61, "cut where the speaker breathes"); assert.ok(cutAt(q(140, [])) > 85, "never waits more than 13 seconds");
+assert.ok(cutAt(q(500, [])) <= 280); const j = q(30, []); j[12].brk = true; assert.equal(cutAt(j), 12, "a jump of the voice ends the stretch");
+assert.deepEqual(toPos([{ a: 1, b: 2, t: "x" }], q(40, [])), [{ a: 51, b: 52, t: "x" }]);
 console.log("test-speech: all passed");

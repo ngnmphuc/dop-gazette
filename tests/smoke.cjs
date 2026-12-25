@@ -79,8 +79,9 @@ server.listen(0, async () => {
       const th = await p.evaluate(() => ({ h: location.hash, frames: document.querySelectorAll("#rlStage iframe").length, stage: !document.getElementById("rlStage").hidden, pressed: document.getElementById("rlTheater").getAttribute("aria-pressed") }));
       check(/^#videos-/.test(th.h) && th.frames === 1 && th.stage && th.pressed === "true", "a video click opens Theater with one player and #videos-<id>");
       check(await p.evaluate(() => { const f = document.querySelector("#rlStage iframe").src; return /cc_load_policy=1&cc_lang_pref=en|texttrack=en/.test(f); }), "a video opens with captions on, English first");
+      check(await p.evaluate(() => { const f = document.querySelector("#rlStage iframe").src; return document.querySelectorAll("#rlStage .vdock .vbar").length === 1 && (!/youtube/.test(f) || /enablejsapi=1&origin=http/.test(f)); }), "the shared controls stand under the video");
       await p.keyboard.press("Escape"); await p.waitForTimeout(300);
-      check(await p.evaluate(() => document.getElementById("rlStage").hidden && !document.querySelector("iframe") && location.hash === "#videos"), "Esc closes Theater and removes the player");
+      check(await p.evaluate(() => document.getElementById("rlStage").hidden && !document.querySelector("iframe") && !document.querySelector(".vdock") && location.hash === "#videos"), "Esc closes Theater and removes the player");
     }
     {
       const lat = JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/latest.json"), "utf8"));

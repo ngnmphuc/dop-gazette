@@ -43,10 +43,26 @@ function addSegs(all,L){
   return out.sort(function(x,y){return x.a-y.a});
 }
 // The line spoken at t: the last one begun, unless it ended more than 4 seconds ago
-function segAt(all,t){
+function segAt(all,t,late){
   var lo=0,hi=all.length-1,k=-1;
   while(lo<=hi){var m=(lo+hi)>>1;if(all[m].a<=t+.15){k=m;lo=m+1}else hi=m-1}
-  return k>-1&&t-all[k].b<4?k:-1;
+  return k>-1&&(late||t-all[k].b<4)?k:-1;
+}
+// Sound heard live, in tenths of a second: q = [{r: loudness, brk: the voice jumped before it}]. → how many to write down
+// now, 0 = wait for more. It cuts where the speaker breathes, so that words stay whole.
+function cutAt(q){
+  var n=q.length,i,k=-1,sum=0;
+  for(i=1;i<n;i++)if(q[i].brk)return i;
+  if(n<50)return 0;
+  if(n>280)n=280;
+  for(i=0;i<n;i++)sum+=q[i].r;
+  for(i=Math.max(35,n-50);i<n;i++)if(k<0||q[i].r<=q[k].r)k=i;
+  return q[k].r<sum/n*.25||n>=130?k+1:0;
+}
+// Lines timed inside a live stretch → the times of the episode or video, from the position noted with each tenth
+function toPos(segs,q){
+  var at=function(t){var i=Math.min(q.length-1,Math.max(0,Math.floor(t*10)));return q[i].p};
+  return segs.map(function(s){var a=at(s.a),b=at(s.b);return{a:a,b:Math.max(b,a+.3),t:s.t}});
 }
 
-export { addSegs, frameAt, id3Size, nextAt, readChunks, segAt, syncFrom };
+export { addSegs, cutAt, frameAt, id3Size, nextAt, readChunks, segAt, syncFrom, toPos };
