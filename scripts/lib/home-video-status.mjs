@@ -1,6 +1,6 @@
 // Torrent & Home Video (#torrent): all 2026+ VOD (digital), Blu-ray / 4K, and notable recent theatrical releases
 // from Releases, TMDB + OMDb + Wikidata metadata/poster enrichment, category tagging (Box Office, Arthouse, Acclaimed,
-// Awards, Festival, Watchlist DoP), clean-release (no CAM/TS) verification across all 8 configured torrent sites,
+// Awards, Festival, Watchlist DoP), clean-release (no CAM/TS) verification across JSON APIs + web trackers,
 // and EN/VI subtitle verification by IMDb ID.
 
 import { toUSD } from "../../js/money.js";
@@ -27,7 +27,7 @@ export const MAJOR_STUDIO = /\b(warner|wb\b|universal|focus features|disney|buen
 export const TENTPOLE_STUDIO = /\b(warner|wb\b|universal|disney|buena vista|20th century|marvel|pixar|lucasfilm|sony|columbia|paramount|lionsgate|lions gate|amazon mgm|mgm)\b/i;
 export const ARTHOUSE_COMPANY = /\b(a24|neon|mubi|ifc films|janus films|sideshow|bleecker street|magnolia|oscilloscope|strand releasing|kino lorber|cohen media|curzon|altitude|picturehouse|studiocanal|pathe|gaumont|mk2|losange|wild bunch|haut et court|pyramide|arte|film4|bbc film|bfi|hanway|protagonist|match factory|goodfellas|charades|celluloid dreams|coproduction office|el deseo|lucky red|rai cinema|beta cinema|komplizen|zentropa|nordisk|cj enm|showbox|lotte|gaga|bitters end)\b/i;
 export const ARTHOUSE_SERVICE = /\b(mubi|criterion channel|shudder|sundancenow|sundance now|ifc films unlimited|metrograph|ovid)\b/i;
-export const TORRENT_SITES = ["The Pirate Bay", "TheRARBG", "Knaben", "EXT.to", "UIndex", "BT4G", "BitSearch", "1337x"];
+export const TORRENT_SITES = ["The Pirate Bay", "TheRARBG", "Knaben", "Torrents-CSV", "SolidTorrents", "EXT.to", "UIndex", "BT4G", "BitSearch", "1337x"];
 
 const REJECT_RELEASE = new RegExp(
   [
@@ -630,10 +630,10 @@ export async function fillWikidataPosters(films, fetchJSON) {
   return found;
 }
 
-/** Merge canonical shared film metadata into Home Video records (poster, credits, ratings, box office & Watchlist DoP / Acclaimed tags). */
+/** Merge canonical shared film metadata into Home Video records (IMDb ID first, then exact title+year, then unique title+(year±1) for festival-year offset). */
 export function applySharedMetadata(films, metadata, wl = { names: [] }) {
   const rows = (metadata && Array.isArray(metadata.films) ? metadata.films : []);
-  const byImdb = new Map(), byTitleYear = new Map(), wi = watchIndex(wl);
+  const byImdb = new Map(), byTitleYear = new Map(), byTitle = new Map(), wi = watchIndex(wl);
   for (const x of rows) {
     const imdb = String(x.im || x.imdb || "");
     const title = norm(x.t || x.title || "");
@@ -644,21 +644,34 @@ export function applySharedMetadata(films, metadata, wl = { names: [] }) {
       if (!byTitleYear.has(key)) byTitleYear.set(key, x);
       else if (byTitleYear.get(key) !== x) byTitleYear.set(key, false);
     }
+    if (title) {
+      if (!byTitle.has(title)) byTitle.set(title, []);
+      byTitle.get(title).push(x);
+    }
   }
   const stats = { matched: 0, posters: 0, directors: 0, cinematographers: 0 };
   for (const f of films || []) {
     // Re-match existing DoP entries (fixes diacritic names like Łukasz Żal on retained records)
     syncWatchlistDops(f, wi);
 
-    const idMatch = f.imdb ? byImdb.get(String(f.imdb)) : null;
-    const titleMatch = byTitleYear.get(norm(f.t) + "|" + Number(f.y || 0));
-    // A verified IMDb identity always wins, even when title + year is ambiguous.
-    // Without an IMDb match, use title + year only when it resolves to exactly one record.
+    const filmImdb = String(f.imdb || "");
+    const idMatch = filmImdb ? byImdb.get(filmImdb) : null;
+    const nt = norm(f.t);
+    const fy = Number(f.y || 0);
+    const exactMatch = byTitleYear.get(nt + "|" + fy);
     let meta = idMatch || null;
-    if (!meta && titleMatch && titleMatch !== false) {
-      const candidateImdb = String(titleMatch.im || titleMatch.imdb || "");
-      const filmImdb = String(f.imdb || "");
-      if (!filmImdb || !candidateImdb || candidateImdb === filmImdb) meta = titleMatch;
+    if (!meta && exactMatch && exactMatch !== false) {
+      const candidateImdb = String(exactMatch.im || exactMatch.imdb || "");
+      if (!filmImdb || !candidateImdb || candidateImdb === filmImdb) meta = exactMatch;
+    }
+    // Festival-year offset fallback (e.g. 2025 premiere releasing on VOD in 2026) — only when exact year wasn't ambiguous and ±1 yields one unique record
+    if (!meta && exactMatch !== false && fy) {
+      const near = (byTitle.get(nt) || []).filter((x) => {
+        const xy = Number(x.y || x.year || 0);
+        const cim = String(x.im || x.imdb || "");
+        return xy && Math.abs(xy - fy) <= 1 && (!filmImdb || !cim || cim === filmImdb);
+      });
+      if (near.length === 1) meta = near[0];
     }
     if (!meta || meta === false) continue;
     stats.matched++;
@@ -988,7 +1001,7 @@ export function metaOf(list, today) {
   return c;
 }
 
-/* ---------- Strict Clean-Torrent (8 configured sites, No CAM/TS) & EN/VI Subtitle Verification ---------- */
+/* ---------- Strict Clean-Torrent (JSON APIs + Web Trackers, No CAM/TS) & EN/VI Subtitle Verification ---------- */
 
 const NEXT_TOKEN_NO_YEAR = /^(?:2160p|4k|1080p|720p|web|webdl|webrip|bluray|bdrip|brrip|remux)$/;
 
@@ -1052,6 +1065,21 @@ function explainReleaseReject(releaseName, filmTitle = "", { imdbMatched = false
   if (!hasSrc && !imdbMatched) return "no_clean_source";
   if (!resM && !isRemux) return "no_hd_resolution";
   return "quality_rejected";
+}
+
+function extractHtmlHint(html) {
+  const s = String(html || "");
+  const titleM = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(s);
+  const magnets = (s.match(/href=["']magnet:\?/gi) || []).length;
+  const sampleLinks = [];
+  for (const m of s.matchAll(/<a\b[^>]*href=["']([^"'#]+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+    const href = m[1], text = decodeHtml(m[2]).slice(0, 80);
+    if (!text || /^\/(?:|search|login|register|about|privacy|terms|dmca|contact|top|trending|recent)/i.test(href)) continue;
+    if (/^javascript:/i.test(href)) continue;
+    sampleLinks.push({ href: href.slice(0, 100), text });
+    if (sampleLinks.length >= 6) break;
+  }
+  return { pageTitle: titleM ? decodeHtml(titleM[1]).slice(0, 100) : "", magnets, sampleLinks };
 }
 
 /* ---------- HTML parsers for the 6 web-search torrent sites ---------- */
@@ -1180,31 +1208,59 @@ export function parseBt4g(html, film, { diag = null } = {}) {
   return hits;
 }
 
+function extractBitsearchSeeders(block) {
+  const seedM = /alt=["']Seeders["'][^>]*>[\s\S]{0,140}?([\d,]+)/i.exec(block)
+    || /title=["']Seeders["'][^>]*>[\s\S]{0,140}?([\d,]+)/i.exec(block)
+    || /aria-label=["'][^"']*seeders?[^"']*["'][^>]*>[\s\S]{0,80}?([\d,]+)/i.exec(block)
+    || /\bseed(?:er)?s?[:\s]+(?:<[^>]+>\s*)*([\d,]+)/i.exec(block)
+    || /(?:text-green-\d+|text-emerald-\d+|color\s*:\s*#?(?:0f0|16a34a|22c55e|4ade80))[^>]*>(?:[\s\S]{0,120}?>)?\s*([\d,]+)\s*</i.exec(block);
+  return seedM ? toInt(seedM[1]) : 0;
+}
+
 export function parseBitsearch(html, film, { diag = null } = {}) {
   const s = String(html || "");
   const hits = [];
+  const seen = new Set();
+  const detailRe = /<a\b([^>]*href=["'](?:https?:\/\/(?:www\.)?bitsearch\.eu)?\/(?:torrents?|info)\/[^"'#?]+["'][^>]*)>([\s\S]*?)<\/a>/i;
+
   let blocks = s.split(/<li\b[^>]*class=["'][^"']*search-result[^"']*["'][^>]*>/i).slice(1);
   if (!blocks.length) {
-    blocks = [...s.matchAll(/<a\b[^>]*href=["'](?:https?:\/\/bitsearch\.eu)?\/torrents\/[^"']+["']/gi)].map((m) => s.slice(m.index, m.index + 3000));
+    blocks = [...s.matchAll(/<a\b[^>]*href=["'](?:https?:\/\/(?:www\.)?bitsearch\.eu)?\/(?:torrents?|info)\/[^"'#?]+["']/gi)]
+      .map((m) => s.slice(Math.max(0, m.index - 200), m.index + 3200));
   }
   for (const rawBlock of blocks) {
-    const block = rawBlock.slice(0, 4000);
+    const block = rawBlock.slice(0, 4200);
     const catM = /<a\b[^>]*class=["'][^"']*category[^"']*["'][^>]*>([\s\S]*?)<\/a>/i.exec(block)
       || /<span\b[^>]*class=["'][^"']*category[^"']*["'][^>]*>([\s\S]*?)<\/span>/i.exec(block);
     if (catM && isNonMovieCategory(catM[1])) continue;
 
-    const aM = /<a\b([^>]*href=["'](?:https?:\/\/bitsearch\.eu)?\/torrents\/[^"']+["'][^>]*)>([\s\S]*?)<\/a>/i.exec(block);
+    const aM = detailRe.exec(block);
     if (!aM) continue;
     const title = extractTitleFromAnchor(aM[1], aM[2]);
-    if (!title) continue;
+    if (!title || seen.has(title)) continue;
+    seen.add(title);
 
-    const seedM = /alt=["']Seeders["'][^>]*>[\s\S]{0,120}?([\d,]+)/i.exec(block)
-      || /title=["']Seeders["'][^>]*>[\s\S]{0,120}?([\d,]+)/i.exec(block)
-      || /\bseed(?:er)?s?[:\s]+(?:<[^>]+>\s*)*([\d,]+)/i.exec(block)
-      || /<div\b[^>]*class=["'][^"']*stat[^"']*["'][^>]*>[\s\S]{0,120}?color\s*:\s*#?(?:0f0|16a34a|22c55e|4ade80)[\s\S]{0,80}?([\d,]+)/i.exec(block);
-    const seeds = seedM ? toInt(seedM[1]) : 0;
+    const seeds = extractBitsearchSeeders(block);
     const sizeBytes = parseSizeBytes(block);
     pushHtmlHit(hits, "BitSearch", title, seeds, sizeBytes, film, { diag });
+  }
+
+  // Fallback for redesigned BitSearch pages where titles live in magnet:?xt=urn:btih:...&dn=... links
+  if (!hits.length && !seen.size) {
+    for (const m of s.matchAll(/href=["'](magnet:\?[^"']+)["']/gi)) {
+      const mag = decodeHtml(m[1]);
+      const dnM = /(?:^|[?&])dn=([^&]+)/i.exec(mag);
+      if (!dnM) continue;
+      let title = "";
+      try { title = decodeURIComponent(dnM[1].replace(/\+/g, " ")).trim(); } catch { title = dnM[1].replace(/\+/g, " ").trim(); }
+      if (!title || seen.has(title)) continue;
+      seen.add(title);
+
+      const block = s.slice(Math.max(0, m.index - 2200), m.index + 1200);
+      const seeds = extractBitsearchSeeders(block);
+      const sizeBytes = parseSizeBytes(block);
+      pushHtmlHit(hits, "BitSearch", title, seeds, sizeBytes, film, { diag });
+    }
   }
   return hits;
 }
@@ -1309,10 +1365,11 @@ export function isDueVerify(f, today, force = false, nowMs = Date.now()) {
   return Date.parse(f.verAt) <= Date.parse(today) - intervalDays * 864e5;
 }
 
-/** Verify clean HD+ torrent availability across all 8 configured sites (IMDb-first with strict Title+Year / original-title fallbacks) */
+/** Verify clean HD+ torrent availability across JSON APIs + web trackers (IMDb-first with strict Title+Year / original-title fallbacks) */
 export async function verifyTorrent(film, fetchJSON, { fetchText = null, siteState = null } = {}) {
   const imdb = film && film.imdb && /^tt\d+$/.test(film.imdb) ? film.imdb : "";
-  const query = `${film.t || ""}${film.y ? " " + film.y : ""}`.trim();
+  const titleOnly = String(film.t || "").trim();
+  const query = `${titleOnly}${film.y ? " " + film.y : ""}`.trim();
   const altQuery = film && film.ot && norm(film.ot) !== norm(film.t) ? `${film.ot}${film.y ? " " + film.y : ""}`.trim() : "";
   const encImdb = encodeURIComponent(imdb);
   const encQ = encodeURIComponent(query);
@@ -1371,7 +1428,7 @@ export async function verifyTorrent(film, fetchJSON, { fetchText = null, siteSta
     const data = await fetchJSON("https://api.knaben.org/v1", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ query: qStr, search_field: "title", size: 30, order_by: "seeders", order_direction: "desc", hide_unsafe: true, hide_xxx: true }),
+      body: JSON.stringify({ query: qStr, search_field: "title", size: 50, order_by: "seeders", order_direction: "desc", hide_unsafe: false, hide_xxx: true }),
     });
     if (!data || !Array.isArray(data.hits)) return null;
     const found = [];
@@ -1392,13 +1449,65 @@ export async function verifyTorrent(film, fetchJSON, { fetchText = null, siteSta
     if (!query || (siteState && siteState["Knaben"] && siteState["Knaben"].tripped)) return [];
     let anyOk = false;
     const found = [];
-    const first = await queryKnabenOnce(query);
-    if (first !== null) { anyOk = true; found.push(...first); }
-    if (!found.length && altQuery) {
-      const second = await queryKnabenOnce(altQuery);
-      if (second !== null) { anyOk = true; found.push(...second); }
+    const queries = [query, altQuery, titleOnly && titleOnly !== query ? titleOnly : ""].filter(Boolean);
+    for (const qStr of queries) {
+      const res = await queryKnabenOnce(qStr);
+      if (res !== null) { anyOk = true; found.push(...res); }
+      if (found.length) break;
     }
     recordSite(siteState, "Knaben", anyOk ? "ok" : "err", found.length);
+    return found;
+  };
+
+  const runTorrentsCsv = async () => {
+    if (!query || (siteState && siteState["Torrents-CSV"] && siteState["Torrents-CSV"].tripped)) return [];
+    let anyOk = false;
+    const found = [];
+    const queries = [query, altQuery].filter(Boolean);
+    for (const qStr of queries) {
+      const data = await fetchJSON(`https://torrents-csv.com/service/search?q=${encodeURIComponent(qStr)}&size=30`);
+      const list = Array.isArray(data) ? data : (data && Array.isArray(data.torrents) ? data.torrents : null);
+      if (!list) continue;
+      anyOk = true;
+      for (const t of list) {
+        const name = (t && (t.name || t.title)) || "";
+        const sizeBytes = +((t && (t.size_bytes ?? t.size)) || 0);
+        const seeds = +((t && t.seeders) || 0);
+        if (seeds < 1 || (sizeBytes > 0 && sizeBytes < MIN_CLEAN_BYTES)) continue;
+        if (!matchesTitleYear(name, film.t, film.y, film.ot)) continue;
+        const q = evalReleaseQuality(name, film.t);
+        if (q) found.push({ src: "Torrents-CSV", seeds, ...q });
+      }
+      if (found.length) break;
+    }
+    recordSite(siteState, "Torrents-CSV", anyOk ? "ok" : "err", found.length);
+    return found;
+  };
+
+  const runSolidTorrents = async () => {
+    if (!query || (siteState && siteState["SolidTorrents"] && siteState["SolidTorrents"].tripped)) return [];
+    let anyOk = false;
+    const found = [];
+    const queries = [query, altQuery].filter(Boolean);
+    for (const qStr of queries) {
+      const data = await fetchJSON(`https://solidtorrents.to/api/v1/search?q=${encodeURIComponent(qStr)}&category=Video&sort=seeders`);
+      const list = data && Array.isArray(data.results) ? data.results : null;
+      if (!list) continue;
+      anyOk = true;
+      for (const t of list) {
+        const name = (t && t.title) || "";
+        const cat = String((t && t.category) || "");
+        if (cat && isNonMovieCategory(cat)) continue;
+        const sizeBytes = +((t && t.size) || 0);
+        const seeds = +((t && ((t.swarm && t.swarm.seeders) ?? t.seeders)) || 0);
+        if (seeds < 1 || (sizeBytes > 0 && sizeBytes < MIN_CLEAN_BYTES)) continue;
+        if (!matchesTitleYear(name, film.t, film.y, film.ot)) continue;
+        const q = evalReleaseQuality(name, film.t);
+        if (q) found.push({ src: "SolidTorrents", seeds, ...q });
+      }
+      if (found.length) break;
+    }
+    recordSite(siteState, "SolidTorrents", anyOk ? "ok" : "err", found.length);
     return found;
   };
 
@@ -1441,6 +1550,8 @@ export async function verifyTorrent(film, fetchJSON, { fetchText = null, siteSta
     runTpb(),
     runHtml("TheRARBG", trbUrl, (html, f) => parseTheRarbg(html, f, { imdbMatched: Boolean(imdb) }), trbFallback),
     runKnaben(),
+    runTorrentsCsv(),
+    runSolidTorrents(),
     runHtml("EXT.to", extUrl, parseExtTo, extFallback),
     runHtml("UIndex", `https://uindex.org/search.php?search=${encQ}&c=0`, parseUindex),
     runHtml("BT4G", `https://bt4gprx.com/search?q=${encQ}&category=movie`, parseBt4g),
@@ -1460,10 +1571,11 @@ export async function verifyTorrent(film, fetchJSON, { fetchText = null, siteSta
   };
 }
 
-/** Diagnostic probe across all 8 torrent sites (including Title+Year / original-title fallbacks) for a single film */
+/** Diagnostic probe across all 10 backend verifiers (including fallbacks and HTML hints) for a single film */
 export async function diagnoseTorrent(film, fetchJSON, { fetchText = null, fetchJSONRaw = null } = {}) {
   const imdb = film && film.imdb && /^tt\d+$/.test(film.imdb) ? film.imdb : "";
-  const query = `${film.t || ""}${film.y ? " " + film.y : ""}`.trim();
+  const titleOnly = String(film.t || "").trim();
+  const query = `${titleOnly}${film.y ? " " + film.y : ""}`.trim();
   const altQuery = film && film.ot && norm(film.ot) !== norm(film.t) ? `${film.ot}${film.y ? " " + film.y : ""}`.trim() : "";
   const encImdb = encodeURIComponent(imdb);
   const encQ = encodeURIComponent(query);
@@ -1533,11 +1645,12 @@ export async function diagnoseTorrent(film, fetchJSON, { fetchText = null, fetch
     if (!query) return { site: "Knaben", url, skipped: "no_query", hits: [], rejected: [] };
     const hits = [], rejected = [];
     let status = 0, blocked = false, rawCount = 0, anyOk = false;
-    for (const qStr of altQuery ? [query, altQuery] : [query]) {
+    const queries = [query, altQuery, titleOnly && titleOnly !== query ? titleOnly : ""].filter(Boolean);
+    for (const qStr of queries) {
       const res = await getJson(url, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ query: qStr, search_field: "title", size: 30, order_by: "seeders", order_direction: "desc", hide_unsafe: true, hide_xxx: true }),
+        body: JSON.stringify({ query: qStr, search_field: "title", size: 50, order_by: "seeders", order_direction: "desc", hide_unsafe: false, hide_xxx: true }),
       });
       status = res.status; blocked = blocked || Boolean(res.blocked);
       if (res.ok && res.data && Array.isArray(res.data.hits)) {
@@ -1562,6 +1675,56 @@ export async function diagnoseTorrent(film, fetchJSON, { fetchText = null, fetch
     return { site: "Knaben", url, status, blocked, err: !anyOk, rawCount, hits, rejected };
   };
 
+  const diagTorrentsCsv = async () => {
+    const url = `https://torrents-csv.com/service/search?q=${encQ}&size=30`;
+    if (!query) return { site: "Torrents-CSV", url, skipped: "no_query", hits: [], rejected: [] };
+    const res = await getJson(url);
+    const list = Array.isArray(res.data) ? res.data : (res.data && Array.isArray(res.data.torrents) ? res.data.torrents : null);
+    if (!res.ok || !list) {
+      return { site: "Torrents-CSV", url, status: res.status, blocked: Boolean(res.blocked), err: true, rawCount: 0, hits: [], rejected: [] };
+    }
+    const hits = [], rejected = [];
+    for (const t of list) {
+      const name = (t && (t.name || t.title)) || "";
+      const sizeBytes = +((t && (t.size_bytes ?? t.size)) || 0);
+      const seeds = +((t && t.seeders) || 0);
+      const pushRej = (reason) => { if (rejected.length < 15) rejected.push({ title: name, seeds, sizeMB: Math.round(sizeBytes / 1e6), reason }); };
+      if (sizeBytes > 0 && sizeBytes < MIN_CLEAN_BYTES) { pushRej("size<300MB"); continue; }
+      if (seeds < 1) { pushRej("seeds<1"); continue; }
+      if (!matchesTitleYear(name, film.t, film.y, film.ot)) { pushRej("title_year_mismatch"); continue; }
+      const q = evalReleaseQuality(name, film.t);
+      if (q) hits.push({ src: "Torrents-CSV", title: name, seeds, ...q });
+      else pushRej(explainReleaseReject(name, film.t));
+    }
+    return { site: "Torrents-CSV", url, status: res.status, blocked: false, err: false, rawCount: list.length, hits, rejected };
+  };
+
+  const diagSolidTorrents = async () => {
+    const url = `https://solidtorrents.to/api/v1/search?q=${encQ}&category=Video&sort=seeders`;
+    if (!query) return { site: "SolidTorrents", url, skipped: "no_query", hits: [], rejected: [] };
+    const res = await getJson(url);
+    const list = res.data && Array.isArray(res.data.results) ? res.data.results : null;
+    if (!res.ok || !list) {
+      return { site: "SolidTorrents", url, status: res.status, blocked: Boolean(res.blocked), err: true, rawCount: 0, hits: [], rejected: [] };
+    }
+    const hits = [], rejected = [];
+    for (const t of list) {
+      const name = (t && t.title) || "";
+      const cat = String((t && t.category) || "");
+      const sizeBytes = +((t && t.size) || 0);
+      const seeds = +((t && ((t.swarm && t.swarm.seeders) ?? t.seeders)) || 0);
+      const pushRej = (reason) => { if (rejected.length < 15) rejected.push({ title: name, seeds, sizeMB: Math.round(sizeBytes / 1e6), reason }); };
+      if (cat && isNonMovieCategory(cat)) { pushRej("non_movie_cat"); continue; }
+      if (sizeBytes > 0 && sizeBytes < MIN_CLEAN_BYTES) { pushRej("size<300MB"); continue; }
+      if (seeds < 1) { pushRej("seeds<1"); continue; }
+      if (!matchesTitleYear(name, film.t, film.y, film.ot)) { pushRej("title_year_mismatch"); continue; }
+      const q = evalReleaseQuality(name, film.t);
+      if (q) hits.push({ src: "SolidTorrents", title: name, seeds, ...q });
+      else pushRej(explainReleaseReject(name, film.t));
+    }
+    return { site: "SolidTorrents", url, status: res.status, blocked: false, err: false, rawCount: list.length, hits, rejected };
+  };
+
   const diagHtml = async (site, url, parser, fallback = null) => {
     if (!fetchText || (!query && !imdb)) return { site, url, skipped: !fetchText ? "no_fetchText" : "no_query", hits: [], rejected: [] };
     const probe = async (u, parseFn) => {
@@ -1574,7 +1737,9 @@ export async function diagnoseTorrent(film, fetchJSON, { fetchText = null, fetch
       }
       const rejected = [];
       const hits = parseFn(res.text, film, rejected);
-      return { url: u, status: res.status, blocked: false, err: false, htmlLen: res.text.length, hits, rejected };
+      const out = { url: u, status: res.status, blocked: false, err: false, htmlLen: res.text.length, hits, rejected };
+      if (!hits.length && !rejected.length) out.htmlHint = extractHtmlHint(res.text);
+      return out;
     };
     const first = await probe(url, parser);
     if (!first.hits.length && !first.blocked && fallback && fallback.url && fallback.url !== url) {
@@ -1588,6 +1753,7 @@ export async function diagnoseTorrent(film, fetchJSON, { fetchText = null, fetch
         htmlLen: second.htmlLen || first.htmlLen,
         hits: second.hits,
         rejected: first.rejected.concat(second.rejected).slice(0, 15),
+        ...(second.htmlHint ? { htmlHint: second.htmlHint } : first.htmlHint ? { htmlHint: first.htmlHint } : {}),
       };
     }
     return { site, ...first };
@@ -1602,6 +1768,8 @@ export async function diagnoseTorrent(film, fetchJSON, { fetchText = null, fetch
     diagTpb(),
     diagHtml("TheRARBG", trbUrl, (html, f, diag) => parseTheRarbg(html, f, { imdbMatched: Boolean(imdb), diag }), trbFallback),
     diagKnaben(),
+    diagTorrentsCsv(),
+    diagSolidTorrents(),
     diagHtml("EXT.to", extUrl, (html, f, diag) => parseExtTo(html, f, { diag }), extFallback),
     diagHtml("UIndex", `https://uindex.org/search.php?search=${encQ}&c=0`, (html, f, diag) => parseUindex(html, f, { diag })),
     diagHtml("BT4G", `https://bt4gprx.com/search?q=${encQ}&category=movie`, (html, f, diag) => parseBt4g(html, f, { diag })),
@@ -1675,7 +1843,7 @@ export async function verifySubtitles(film, fetchJSON, auth = {}) {
   return { en, vi, src: [...src] };
 }
 
-/** Resolve exact movie IMDb ID if missing, verify clean HD+ torrent across all 8 sites and EN/VI subtitle badges */
+/** Resolve exact movie IMDb ID if missing, verify clean HD+ torrent across backend verifiers and EN/VI subtitle badges */
 export async function verifyFilm(film, fetchJSON, { today, nowIso = "", osKey = "", subdlKey = "", wyzieKey = "", fetchText = null, siteState = null }) {
   if (!film.imdb || !/^tt\d+$/.test(film.imdb)) {
     const resolved = await resolveImdbId(film, fetchJSON);
