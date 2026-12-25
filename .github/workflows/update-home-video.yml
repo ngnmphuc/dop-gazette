@@ -1,4 +1,4 @@
-# Torrent (#torrent): official US streaming / digital and Blu-ray / 4K dates of notable films, once daily
+# Torrent (#torrent): official US streaming / digital and Blu-ray / 4K dates of notable films, every 4 hours
 # (scripts/fetch-home-video.mjs). Built from the data branch's releases.json (the Releases calendar: no site is read
 # again), festivals.json and watchlist.json, enriched via TMDB / OMDb secrets (cached in data/home-video-cache.json).
 # A result that loses more than half of the films, or an unreadable calendar, keeps the previous file. The save waits
@@ -14,13 +14,17 @@ on:
       - 'tests/test-home-video.mjs'
       - '.github/workflows/update-home-video.yml'
   schedule:
-    - cron: '0 0 * * *'
+    - cron: '0 */4 * * *'
   workflow_dispatch:
     inputs:
       dry_run:
         description: "Build and test only: save nothing"
         type: boolean
         default: false
+      diag_imdb:
+        description: "Optional IMDb ID (e.g. tt37304295) to run 8-tracker diagnostic without writing data"
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -57,12 +61,16 @@ jobs:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
           OMDB_API_KEY: ${{ secrets.OMDB_API_KEY }}
+          HV_DIAG_IMDB: ${{ inputs.diag_imdb }}
         run: |
           set +e; node scripts/fetch-home-video.mjs | tee hv.log; rc=${PIPESTATUS[0]}; set -e
-          [ "$rc" -eq 0 ] && node scripts/build-film-metadata.mjs
+          if [ "$rc" -eq 0 ] && [ -z "$HV_DIAG_IMDB" ]; then
+            node scripts/build-film-metadata.mjs
+          fi
           { echo "### Home video"; echo '```'; cat hv.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit $rc
       - uses: actions/upload-artifact@v4
+        if: ${{ inputs.diag_imdb == '' }}
         with:
           name: home-video
           path: |
@@ -73,7 +81,7 @@ jobs:
 
   save:
     needs: build
-    if: ${{ !inputs.dry_run }}
+    if: ${{ !inputs.dry_run && inputs.diag_imdb == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
@@ -108,7 +116,7 @@ jobs:
 
   alert:
     needs: [build, save]
-    if: ${{ always() && !inputs.dry_run }}
+    if: ${{ always() && !inputs.dry_run && inputs.diag_imdb == '' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
