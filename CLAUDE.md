@@ -137,7 +137,7 @@ Mọi chữ hiển thị trên trang viết **tiếng Anh** (từ 30/11/2026), n
 - **Không có trang phim.** Chủ trang bỏ `#film-<slug>` cùng ngày ("quá thừa thãi"): tên phim là chữ thường, `film/*.html` dẫn tới trang giải, địa chỉ `#film-…` cũ mở Home. Đừng làm lại.
 - **Frequent directors** ở trang DoP: `js/directors.js`, từ 2 phim. Đạo diễn từng phim là `d` trong `data/dop-profiles.json` (`"tên|năm": [tên đạo diễn]`), lấy cùng truy vấn Wikidata tìm poster.
 - **Thứ tự giải**: Best Picture (hoặc giải cao nhất của liên hoan) đứng trước Best Cinematography, ở danh sách và ở trang giải. Mỗi giải một dấu hiệu và một màu dịu (`PZ_ICON`, `--pic`, `--cam`); không vạch màu bên trái, không viết hoa cả dòng.
-- **Festivals & Awards** có 4 chế độ xem `G.festView`: Upcoming, Results, Prizes, News; mỗi lúc một mục, để trên điện thoại không phải kéo dài. `#awards` mở News.
+- **Festivals & Awards** có 4 chế độ xem `G.festView`: Upcoming, Results, Camera Prizes, News; mỗi lúc một mục, để trên điện thoại không phải kéo dài. `#awards` mở News.
 - **Mọi tab cùng một khuôn**, theo thứ tự: tên trang, `.views` (chọn danh sách, nền trắng), `.chips`/`.pills` (bộ lọc, nền đỏ), `.mtools` (ô tìm và menu), `.dayh` (tiêu đề trong danh sách). Tab mới phải dùng đúng các lớp này.
 - **Trailer** (`trailerLink`) có ở thẻ phim của Trending, Festivals, Torrent; thẻ ở Releases không có liên kết ra ngoài.
 - **In Their Words** chạy 3 lần/ngày, ưu tiên tên có tin trong tuần; phỏng vấn, video, podcast trong feed của trang được giữ lại vào kho (`ownItem`).

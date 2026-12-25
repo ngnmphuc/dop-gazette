@@ -363,7 +363,7 @@ function renderFestivals(){
   $("prizeAll").innerHTML=prizeGroups()||'<li class="mute">No camera prizes in this section.</li>';
   // One view at a time, like Releases (25 Dec 2026): on a phone the results were a long way under Upcoming
   if(ui.awScroll)G.festView="news";
-  var V=[["up","Upcoming",G.nUp||0,"fvUp"],["res","Results",L.length,"fvRes"],["pz","Prizes",0,"fvPz"],["news","News",0,"fvNews"]],fv=V.some(function(v){return v[0]===G.festView})?G.festView:"up";
+  var V=[["up","Upcoming",G.nUp||0,"fvUp"],["res","Results",L.length,"fvRes"],["pz","Camera Prizes",0,"fvPz"],["news","News",0,"fvNews"]],fv=V.some(function(v){return v[0]===G.festView})?G.festView:"up";
   $("festViews").innerHTML=V.map(function(v){return'<button type="button" data-fv="'+v[0]+'" aria-pressed="'+(v[0]===fv)+'">'+v[1]+(v[2]?' <span class="n">'+v[2]+"</span>":"")+"</button>"}).join("");
   V.forEach(function(v){$(v[3]).hidden=v[0]!==fv});
   $("festTier").hidden=fv==="news";
