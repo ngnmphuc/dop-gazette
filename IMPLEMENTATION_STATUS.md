@@ -52,7 +52,7 @@ verified), PARTIAL, NOT IMPLEMENTED, BROKEN, BLOCKED, NOT VERIFIED (exists, not 
 | Frequent directors | DONE | Directors were not in the profiles; they come with the daily Wikidata poster query (`d`). Films without an English Wikipedia article have no director |
 | Next Best Picture (site, podcast), The Big Picture | DONE | Feeds read as a stream; `tests/test-podfeed.mjs` on a 20 MB fixture |
 | Videos, Podcasts: New and From the archive | DONE | Older videos from YouTube's own RSS of popular uploads and Google News, checked with oEmbed; about 100 names searched in a run |
-| Podcasts: transcript that follows the voice | PARTIAL | Written on the listener's device (Whisper base). Works where the host lets a page read the sound (Libsyn, Art19, Megaphone, Podbean); Anchor/Spotify and Substack do not. No show in the list publishes its own transcript |
-| Videos: captions on, English first | DONE | YouTube and Vimeo player parameters; only videos that have captions can show them |
+| Podcasts: transcript that follows the voice | PARTIAL | Written on the listener's device (Whisper base). Works where the host lets a page read the sound (Libsyn, Art19, Megaphone, Podbean); Anchor/Spotify and Substack do not. No show in the list publishes its own transcript. Seen live on 25 Dec 2026 with Team Deakins. English from another language: not tried on a foreign-language episode |
+| Videos: captions on, English first | NOT VERIFIED | YouTube and Vimeo player parameters are in every player (smoke test). Not seen playing: YouTube asks the test browser to sign in, and the ASC videos on Vimeo refuse to play on other sites |
 
 Owner decisions, 24 Dec 2026: the 48 films that qualify for Trending by the older rules stay; Saved, DoP Follows and Editor's Picks stay removed; Byways, James Wong Howe and Something Like an Autobiography stay; Acting Emotions and Save the Cat! Writes a Novel added.
