@@ -2,7 +2,7 @@
 // Torrent & Home Video (#torrent): builds data/home-video.json from data/releases.json (VOD, discs, recent theatrical),
 // data/festivals.json, data/watchlist.json, and config/home-video-watchlist.json, enriches with TMDB + OMDb + Wikidata
 // posters, enforces strict quality floors on Box Office & Arthouse films, and verifies clean HD+ torrent availability
-// across all 7 configured sites plus EN/VI subtitle badges.
+// across all 8 configured sites plus EN/VI subtitle badges.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,10 +21,13 @@ import {
   sortFilms,
   metaOf,
   computeSvodExcl,
+  isInHotWindow,
   isDueVerify,
   isFilmLeak,
   isCfOrBlockHtml,
   createSiteState,
+  diagnoseTorrent,
+  verifySubtitles,
   verifyFilm,
 } from "./lib/home-video-status.mjs";
 
@@ -47,6 +50,7 @@ const prev = read("data/home-video.json", null);
 const tmdbKey = process.env.TMDB_API_KEY || "";
 const tmdbToken = process.env.TMDB_TOKEN || "";
 const omdbKey = process.env.OMDB_API_KEY || "";
+const diagImdb = String(process.env.HV_DIAG_IMDB || "").trim();
 
 const BROWSER_UA = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/135.0.0.0 Safari/537.36";
 
@@ -72,6 +76,31 @@ const fetchJSON = async (url, opts = {}) => {
   return null;
 };
 
+const fetchJSONRaw = async (url, opts = {}) => {
+  const ac = new AbortController(), t = setTimeout(() => ac.abort(), 9000);
+  try {
+    const r = await fetch(url, {
+      ...opts,
+      signal: ac.signal,
+      headers: {
+        accept: "application/json",
+        "user-agent": "Mozilla/5.0 (compatible; DoPGazetteTorrent/1.0; +https://github.com/ngnmphuc/dop-gazette)",
+        ...(tmdbToken && url.includes("themoviedb.org") ? { authorization: "Bearer " + tmdbToken } : {}),
+        ...(opts.headers || {}),
+      },
+    });
+    const text = await r.text();
+    const blocked = r.status === 403 || r.status === 429 || r.status === 503 || isCfOrBlockHtml(text);
+    let data = null;
+    try { data = JSON.parse(text); } catch {}
+    return { ok: r.ok && !blocked && data !== null, status: r.status, blocked, err: !r.ok || data === null, data, rawLen: text.length };
+  } catch (e) {
+    return { ok: false, status: 0, blocked: false, err: true, data: null, error: String((e && e.message) || e) };
+  } finally {
+    clearTimeout(t);
+  }
+};
+
 const fetchText = async (url) => {
   const ac = new AbortController(), t = setTimeout(() => ac.abort(), 8000);
   try {
@@ -94,8 +123,51 @@ const fetchText = async (url) => {
   }
 };
 
-// 1. Optional TMDB + OMDb enrichment cache (includes recent theatrical releases & tracks ratings + firstRel)
 const cache = { ...((prev && prev.cache) || {}) };
+
+// 0. Optional single-film 8-tracker diagnostic mode (exits cleanly without modifying data/home-video.json)
+if (diagImdb) {
+  const diagFilms = buildFilms({ releases, fest, wl, pins, cache, prev, today });
+  const sharedMeta = read("data/film-metadata.json", { films: [] });
+  applySharedMetadata(diagFilms, sharedMeta, wl);
+  const want = diagImdb.toLowerCase();
+  const target = diagFilms.find((f) => String(f.imdb || "").toLowerCase() === want)
+    || ((prev && prev.films) || []).find((f) => String(f.imdb || "").toLowerCase() === want)
+    || { t: process.env.HV_DIAG_TITLE || "", y: +(process.env.HV_DIAG_YEAR || 0), imdb: diagImdb };
+  const osKey = process.env.OPENSUBTITLES_API_KEY || "";
+  const subdlKey = process.env.SUBDL_API_KEY || "";
+  const wyzieKey = process.env.WYZIE_API_KEY || "";
+  const [sites, subtitles] = await Promise.all([
+    diagnoseTorrent(target, fetchJSON, { fetchText, fetchJSONRaw }),
+    verifySubtitles(target, fetchJSON, { osKey, subdlKey, wyzieKey }),
+  ]);
+  console.log(JSON.stringify({
+    mode: "diag",
+    today,
+    now: new Date().toISOString(),
+    film: {
+      t: target.t || "",
+      ot: target.ot || "",
+      y: target.y || 0,
+      imdb: target.imdb || diagImdb,
+      pvod: target.pvod || "",
+      vod: target.vod || null,
+      disc: target.disc || null,
+      verAt: target.verAt || "",
+      verTs: target.verTs || "",
+      verVod: target.verVod,
+      verDisc: target.verDisc,
+      verRev: target.verRev || 0,
+      isInHotWindow: isInHotWindow(target, today),
+      isDueVerifyNow: isDueVerify(target, today, false),
+    },
+    subtitles,
+    sites,
+  }, null, 2));
+  process.exit(0);
+}
+
+// 1. Optional TMDB + OMDb enrichment cache (includes recent theatrical releases & tracks ratings + firstRel)
 let enrichStats = { enabled: !!(tmdbKey || tmdbToken || omdbKey), used: 0, ok: 0 };
 if (enrichStats.enabled) {
   const maxEnrich = +(process.env.HV_TMDB_MAX || 80);
@@ -128,7 +200,7 @@ const sharedMeta = read("data/film-metadata.json", { films: [] });
 const sharedStats = applySharedMetadata(films, sharedMeta, wl);
 films = sortFilms(films, today);
 
-// 2. Automated clean-torrent verification across all 7 configured sites + EN/VI subtitles
+// 2. Automated clean-torrent verification across all 8 configured sites + EN/VI subtitles
 const runVerify = process.env.HV_VERIFY === "1" || (!process.env.HV_ROOT && process.env.HV_SKIP_VERIFY !== "1");
 const forceVerify = process.env.HV_FORCE_VERIFY === "1";
 const siteState = createSiteState();
