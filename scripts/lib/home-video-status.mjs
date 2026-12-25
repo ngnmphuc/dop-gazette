@@ -1,6 +1,7 @@
-// Torrent & Home Video (#torrent): official VOD (digital), Blu-ray / 4K, and recent theatrical releases of notable films,
-// TMDB + OMDb + Wikidata metadata/poster enrichment, quality-gated qualification (calibrated rating floor for Box Office & Arthouse),
-// clean-release (no CAM/TS) verification across all 8 configured torrent sites, and EN/VI subtitle verification by IMDb ID.
+// Torrent & Home Video (#torrent): all 2026+ VOD (digital), Blu-ray / 4K, and notable recent theatrical releases
+// from Releases, TMDB + OMDb + Wikidata metadata/poster enrichment, category tagging (Box Office, Arthouse, Acclaimed,
+// Awards, Festival, Watchlist DoP), clean-release (no CAM/TS) verification across all 8 configured torrent sites,
+// and EN/VI subtitle verification by IMDb ID.
 
 import { toUSD } from "../../js/money.js";
 import { wikiPoster } from "./util.mjs";
@@ -14,8 +15,8 @@ export const HOT_WINDOW_PAST_DAYS = 7;
 export const HOT_WINDOW_FUTURE_DAYS = 2;
 export const HOT_VERIFY_INTERVAL_MS = 3 * 3600 * 1000;
 export const VERIFY_REV = 10;
-export const QUALIFY_REV = 4;
-export const MIN_YEAR = 2024;
+export const QUALIFY_REV = 6;
+export const MIN_YEAR = 2026;
 export const BUDGET_MIN = 40e6, GROSS_MIN = 20e6;
 export const QUALITY_FLOOR_IMDB = 6.5;
 export const QUALITY_FLOOR_RT = 65;
@@ -199,10 +200,10 @@ export function pedigree(t, y, fi) {
   return { cats: [...cats], badges, fest, hits: L };
 }
 
-/** Calibrated quality floor for Box Office and Arthouse films:
+/** Calibrated quality floor for Box Office and Arthouse badges:
  *  - Passes if IMDb >= 6.5 (ignores stale OMDb imdbVotes) OR RT >= 65% OR MC >= 61.
  *  - Falls back to TMDB >= 6.5 (with >= 50 votes) when IMDb/RT/MC are all absent.
- *  - Passes when no ratings are recorded yet. No hard RT veto so audience-loved films with high IMDb stay included. */
+ *  - Passes when no ratings are recorded yet. */
 export function passesQualityFloor({ info = {}, extra = {} } = {}) {
   const rt = parseInt(String(extra.rt ?? info.rt ?? ""), 10);
   const mc = parseInt(String(extra.mc ?? info.mc ?? ""), 10);
@@ -274,7 +275,12 @@ function buildSig(info = {}, extra = {}) {
   return Object.keys(sig).length ? sig : null;
 }
 
-/** Re-check film qualification after late TMDB/OMDb enrichment; exempts Watchlist DoP, Awards, Festival, and Pinned films */
+/** True when a film has any VOD, PVOD, or Blu-ray / Disc release date */
+export function hasHomeRelease(f) {
+  return Boolean(f && (f.pvod || (f.vod && f.vod.date) || (f.disc && f.disc.date)));
+}
+
+/** Re-check category tags after late TMDB/OMDb enrichment; films with a VOD/Blu-ray date from Releases are always kept */
 export function recheckFilmQualification(f, extra = {}) {
   const info = f.sig || {};
   const sig = buildSig(info, extra);
@@ -295,7 +301,7 @@ export function recheckFilmQualification(f, extra = {}) {
   }
   f.cats = [...cats];
   f.qualRev = QUALIFY_REV;
-  return f.cats.length > 0;
+  return f.cats.length > 0 || hasHomeRelease(f);
 }
 
 /** Earliest explicit PVOD (digital purchase/rental) date — never returns an SVOD date */
@@ -655,7 +661,7 @@ export async function fillWikidataCredits(films, fetchJSON, wl = { names: [] }) 
   return stats;
 }
 
-/** Build the list of qualified films from the inputs (no network) */
+/** Build the catalog from Releases (all 2026+ VOD & Blu-ray titles + notable recent theatrical for Leak tracking) */
 export function buildFilms({ releases, fest, wl, pins = [], cache = {}, prev = null, today }) {
   const fi = festIndex(fest), wi = watchIndex(wl), year = +today.slice(0, 4);
   const films = new Map();
@@ -663,7 +669,7 @@ export function buildFilms({ releases, fest, wl, pins = [], cache = {}, prev = n
   const dopsOf = (names) => (names || []).map((n) => ({ n, s: wi[norm(n)] ? slug(wi[norm(n)]) : "" }));
   const addDops = (f, names) => { for (const d of dopsOf(names)) if (!f.dop.some((x) => norm(x.n) === norm(d.n))) f.dop.push(d); };
 
-  // 1. #releases: streaming / digital, Blu-ray / 4K, and recent theatrical films (films from MIN_YEAR; catalogue discs out)
+  // 1. #releases: streaming / digital, Blu-ray / 4K, and recent theatrical films (films from MIN_YEAR; older titles out)
   for (const x of (releases && releases.vod) || []) {
     if (!x.t || !(x.y >= MIN_YEAR)) continue;
     const f = get(x.t, x.y);
@@ -710,7 +716,7 @@ export function buildFilms({ releases, fest, wl, pins = [], cache = {}, prev = n
     addDops(f, x.dop);
   }
 
-  // 2. Festival supplement: line-up films with a streaming date not in the calendar
+  // 2. Festival supplement: line-up films (from MIN_YEAR) with a streaming date not in the calendar
   for (const L of Object.values(fi)) for (const x of L) {
     const info = x.info, y = yearOfInfo(info, x.year);
     if (!(y >= MIN_YEAR) || !(info.svod || info.pvod)) continue;
@@ -723,7 +729,7 @@ export function buildFilms({ releases, fest, wl, pins = [], cache = {}, prev = n
     if (info.th) f.th = info.th;
   }
 
-  // 3. Enrich and qualify
+  // 3. Enrich and tag categories (always include every 2026+ film that has a VOD / Blu-ray date from Releases)
   const pinKeys = new Set(pins.map((p) => (p.imdb ? "imdb:" + p.imdb : keyOf(p.title, p.year))));
   const out = [];
   const rejected = new Set();
@@ -764,7 +770,7 @@ export function buildFilms({ releases, fest, wl, pins = [], cache = {}, prev = n
     if (sig) f.sig = sig;
 
     delete f._raw;
-    if (!cats.size) {
+    if (!cats.size && !hasHomeRelease(f)) {
       rejected.add(f.k);
       continue;
     }
@@ -784,7 +790,7 @@ export function buildFilms({ releases, fest, wl, pins = [], cache = {}, prev = n
   return retain(out, prev, today, { rejected, cache, enforceQuality: true });
 }
 
-/** 12-month sticky retention: resets old verification cache cleanly when VERIFY_REV bumps, and prunes legacy low-quality films */
+/** 12-month sticky retention: resets old verification cache cleanly when VERIFY_REV bumps, drops pre-MIN_YEAR entries, and preserves 2026+ home-release entries */
 export function retain(list, prev, today, { rejected = null, cache = null, enforceQuality = false } = {}) {
   const prevBy = new Map(((prev && prev.films) || []).map((f) => [f.k, f]));
   const prevCache = (prev && prev.cache) || {};
@@ -824,6 +830,7 @@ export function retain(list, prev, today, { rejected = null, cache = null, enfor
   for (const p of prevBy.values()) {
     if (have.has(p.k)) continue;
     if (rejected && rejected.has(p.k)) continue;
+    if (!(Number(p.y) >= MIN_YEAR) && !(p.cats && p.cats.includes("pinned"))) continue;
 
     let item = { ...p, kept: 1 };
     if (!hasVerifiedIdentity(p)) {
@@ -845,7 +852,7 @@ export function retain(list, prev, today, { rejected = null, cache = null, enfor
           cats.delete("blockbuster");
         }
         item.cats = [...cats];
-        if (!item.cats.length) continue;
+        if (!item.cats.length && !hasHomeRelease(item)) continue;
       }
       item.qualRev = QUALIFY_REV;
     }
@@ -1172,6 +1179,14 @@ export function isInHotWindow(f, today) {
   });
 }
 
+/** Verification priority (0 = highest): hot-window unverified -> released unverified -> upcoming unverified -> verified upgrade */
+export function verifyPriority(f, today) {
+  if (f && f.tor && f.tor.ok) return 3;
+  if (isInHotWindow(f, today)) return 0;
+  if (availDate(f, today)) return 1;
+  return 2;
+}
+
 /** Check EVERY film in the Torrent catalog:
  *  - Unverified films in the hot release window ([today - 7d, today + 2d]) re-check every 3 hours (or immediately on release-date change).
  *  - Unverified films outside the hot window re-check once daily (or immediately if a recorded vod/disc date changes).
@@ -1450,7 +1465,7 @@ export async function verifySubtitles(film, fetchJSON, auth = {}) {
   return { en, vi, src: [...src] };
 }
 
-/** Resolve exact movie IMDb ID if missing, verify clean HD+ torrent across all 8 sites (visibility gate) and EN/VI subtitle badges */
+/** Resolve exact movie IMDb ID if missing, verify clean HD+ torrent across all 8 sites and EN/VI subtitle badges */
 export async function verifyFilm(film, fetchJSON, { today, nowIso = "", osKey = "", subdlKey = "", wyzieKey = "", fetchText = null, siteState = null }) {
   if (!film.imdb || !/^tt\d+$/.test(film.imdb)) {
     const resolved = await resolveImdbId(film, fetchJSON);
