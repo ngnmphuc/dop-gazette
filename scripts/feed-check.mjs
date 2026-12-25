@@ -64,6 +64,16 @@ for (const arg of process.argv.slice(2)) {
   const s = arg.trim();
   if (!s) continue;
   if (/^pod:/i.test(s)) await pod(s.replace(/^pod:\s*/i, ""));
+  else if (/^cors:/i.test(s)) { // "cors: URL": may a page on github.io read this file, hop by hop, and in parts?
+    let u = s.replace(/^cors:\s*/i, ""); console.log(`\n## cors: ${u.slice(0, 160)}`);
+    for (let i = 0; i < 8 && u; i++) {
+      try {
+        const r = await fetch(u, { redirect: "manual", headers: { Origin: "https://ngnmphuc.github.io", Range: "bytes=0-1023", "User-Agent": "Mozilla/5.0" }, signal: AbortSignal.timeout(20000) });
+        console.log(`  ${new URL(u).host} ${r.status} allow-origin=${r.headers.get("access-control-allow-origin")} range=${r.headers.get("content-range") || r.headers.get("accept-ranges")} type=${r.headers.get("content-type")} length=${r.headers.get("content-length")}`);
+        await r.body?.cancel(); const l = r.headers.get("location"); u = l && r.status >= 300 && r.status < 400 ? new URL(l, u).href : "";
+      } catch (e) { console.log("  error: " + e.message); u = ""; }
+    }
+  }
   else if (/^page:/i.test(s)) await page(s.replace(/^page:\s*/i, ""));
   else if (/^raw:/i.test(s)) { // "raw: URL @ word": the HTML around each place the word occurs (first 6)
     const [u, w] = s.replace(/^raw:\s*/i, "").split("@").map((x) => x.trim());
