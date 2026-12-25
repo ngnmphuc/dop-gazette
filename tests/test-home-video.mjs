@@ -41,10 +41,54 @@ const fest = {
     "Old Supplement": { rel: "2024-05-20", svod: "2025-01-10", on: "MUBI" },
   },
 };
-const wl = { names: [{ name: "Roger Deakins", hints: ["Roger A. Deakins"] }] };
+const wl = {
+  names: [
+    { name: "Roger Deakins", hints: ["Roger A. Deakins"] },
+    { name: "Lukasz Zal", hints: ["Łukasz Żal"] },
+    { name: "Sturla Brandth Grøvlen", hints: [] },
+  ],
+};
 
 ok(HOME_VIDEO_CONFIG.label === "Torrent" && HOME_VIDEO_CONFIG.hash === "torrent", "config points to Torrent (#torrent)");
 ok(H.MIN_YEAR === 2026, "Torrent catalog starts from 2026 onward (no 2024/2025 titles)");
+
+// Diacritic folding in norm() + Watchlist DoP matching (Ł/ł, ø/Ø, đ/Đ) + shared metadata Acclaimed/Box Office tagging
+{
+  ok(
+    H.norm("Łukasz Żal") === "lukasz zal"
+      && H.norm("Sturla Brandth Grøvlen") === "sturla brandth grovlen"
+      && H.norm("Đạo diễn") === "dao dien",
+    "norm() folds non-decomposing Latin characters (Ł/ł, ø/Ø, đ/Đ) cleanly"
+  );
+  const f = { k: "fatherland|2026", t: "Fatherland", y: 2026, imdb: "tt37304295", dir: [], dop: [{ n: "Łukasz Żal", s: "" }], cats: ["festival"] };
+  const meta = { films: [{ t: "Fatherland", y: 2026, im: "tt37304295", ir: 7.8, iv: 4500, rt: "88%", gro: "$25 million", dop: ["Łukasz Żal"] }] };
+  H.applySharedMetadata([f], meta, wl);
+  ok(
+    f.dop[0].s === "lukasz-zal"
+      && f.cats.includes("watchlist_dop")
+      && f.cats.includes("acclaimed")
+      && f.cats.includes("blockbuster")
+      && f.sig && f.sig.imdbRating === 7.8 && f.sig.rt === 88,
+    "applySharedMetadata() links Łukasz Żal to Watchlist DoP and tags Acclaimed & Box Office from ir/rt/gro"
+  );
+  ok(
+    H.acclaimed({ info: { ir: 7.6, iv: 2000 } })
+      && !H.acclaimed({ info: { ir: 8.1, iv: 50 } }),
+    "acclaimed() reads ir/iv fields in addition to imdbRating/imdbVotes"
+  );
+  const late = { k: "late|2026", t: "Late Film", y: 2026, vod: { date: "2026-12-10", type: "PVOD" }, dir: [], dop: [], cats: [] };
+  H.applyEnrichEntry(late, { ot: "Original Late", dir: ["Director X"], dop: ["Sturla Brandth Grovlen"], companies: ["MUBI"], rt: 86 }, wl, today);
+  H.recheckFilmQualification(late, { companies: ["MUBI"], rt: 86 });
+  ok(
+    late.ot === "Original Late"
+      && late.dir.includes("Director X")
+      && late.dop.some((d) => d.s === "sturla-brandth-grovlen")
+      && late.cats.includes("watchlist_dop")
+      && late.cats.includes("acclaimed")
+      && late.cats.includes("arthouse"),
+    "late enrichment merges dir/dop/ot and assigns Watchlist DoP, Acclaimed & Arthouse tags"
+  );
+}
 
 // Exclude 2024 and 2025 titles from both buildFilms() and retain(), while keeping 2026+ titles
 {
@@ -218,6 +262,33 @@ ok(
     return null;
   }, { tmdbKey: "k", today });
   ok(!calls.some((url) => url.includes("/search/movie")) && !wrongId.tmdbOk && !wrongId.entry.img, "a mismatched IMDb/year pair is not replaced by a title search");
+}
+
+// Strict release matching (leading tags, AKA dual titles, TPB/TheRARBG Title+Year fallbacks, anti-remake guard)
+{
+  ok(
+    H.matchesTitleYear("[TGx] Fatherland.2026.1080p.MUBI.WEB-DL.H264", "Fatherland", 2026)
+      && H.matchesTitleYear("www.UIndex.org - Fatherland (2026) 1080p WEB-DL", "Fatherland", 2026)
+      && H.matchesTitleYear("Fatherland AKA Vaterland 2026 1080p WEB-DL", "Fatherland", 2026)
+      && !H.matchesTitleYear("Fatherland 1994 1080p BluRay", "Fatherland", 2026)
+      && !H.matchesTitleYear("Jimmy Kimmel 2026 1080p WEB-DL", "Jimmy", 2026),
+    "matchesTitleYear() handles leading group tags & AKA titles while rejecting remakes and prefix collisions"
+  );
+
+  // TPB falls back to Title+Year when IMDb query returns empty, and ignores mismatched IMDb IDs
+  const tpbRes = await H.verifyTorrent(
+    { t: "Fatherland", y: 2026, imdb: "tt37304295" },
+    async (url) => {
+      if (url.includes("apibay.org/q.php?q=tt37304295")) return [{ id: "0", name: "No results returned" }];
+      if (url.includes("apibay.org/q.php?q=Fatherland%202026&cat=200")) return [
+        { id: "10", imdb: "tt0109779", category: "207", size: "2500000000", seeders: "20", name: "Fatherland.2026.1080p.WEB-DL.H264" },
+        { id: "11", imdb: "", category: "207", size: "2400000000", seeders: "12", name: "[TGx] Fatherland.2026.1080p.MUBI.WEB-DL.DDP5.1.H264" },
+      ];
+      return { hits: [] };
+    },
+    { fetchText: async () => ({ ok: true, status: 200, text: "<html></html>", blocked: false, err: false }) }
+  );
+  ok(tpbRes.ok && tpbRes.best === "1080p WEB-DL" && tpbRes.src.includes("The Pirate Bay") && tpbRes.seeds === 12, "verifyTorrent() falls back to TPB Title+Year when IMDb tag is missing, while rejecting wrong IMDb IDs");
 }
 
 // Offline script run check (all 10 new 2026+ VOD/Disc + festival supplement films kept)
