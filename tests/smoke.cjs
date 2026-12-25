@@ -249,6 +249,14 @@ server.listen(0, async () => {
       await go("releases", 300); await p.reload(); await p.waitForTimeout(1500);
       check(await p.evaluate(() => !document.querySelector('[data-reltab="books"]') && document.querySelectorAll("#relBox .rl-tabs button").length === 4), "Releases: four tabs, the old Books sub-tab is gone");
       check(await p.evaluate(() => !!document.querySelector('#navIn a[href="#books"]')), "Books is in the main navigation");
+      await go("techniques", 1800);
+      check(await p.evaluate(() => document.querySelectorAll("#tqBox .tq").length > 2 && [...document.querySelectorAll("#tqBox .tq-l li")].every((li) => li.querySelector('.tq-s a[href^="https://"]')) && document.documentElement.scrollWidth <= innerWidth), "Techniques: films of the season, every technique with a source");
+      await p.click('[data-tqv="old"]'); await p.waitForTimeout(200);
+      check(await p.evaluate(() => /Northman/.test(document.getElementById("tqBox").innerText)), "Techniques: earlier films by the Watchlist's cinematographers");
+      await p.click('#tqFam [data-tqf]:nth-child(2)'); await p.waitForTimeout(200);
+      check(await p.evaluate(() => new Set([...document.querySelectorAll("#tqBox .tq-f")].map((e) => e.textContent)).size === 1), "Techniques: one kind of technique at a time");
+      await p.click('[data-tqv="press"]'); await p.waitForTimeout(500);
+      check(await p.evaluate(() => !!document.querySelector("#tqBox .dayh") && document.getElementById("tqTools").hidden), "Techniques: the press view opens");
       await go("books", 1800);
       const b1 = await p.evaluate(() => ({ h1: (document.querySelector("#v-books h1") || {}).textContent, cards: document.querySelectorAll("#bkList .bk").length, counts: [...document.querySelectorAll("#bkBox .bk-sh [data-bksh]")].map((b) => b.textContent.replace(/\s+/g, " ").trim()), topics: [...document.querySelectorAll("#bkBox [data-bktp]")].map((b) => b.textContent.trim()), jackets: document.querySelectorAll("#bkList .bk-jk").length, why: /smoke-test canon note/.test(document.getElementById("bkList").textContent), all: document.getElementById("bkList").textContent.slice(0, 4000), dop: [...document.querySelectorAll("#bkList .bk-dop")].map((b) => b.textContent), save: !!document.querySelector("[data-save]"), heads: [...document.querySelectorAll("#bkList h3.dayh")].map((h) => h.textContent), date: (document.querySelector("#bkList time[datetime='1998-05-12']") || {}).textContent, back: [...document.querySelectorAll("#bkList .bk-b")].map((b) => b.textContent).filter((t) => /Backlist|Edited by|Exhibition/.test(t)), wc: !document.querySelector("#bkList .bk a[target]") }));
       const yrs = b1.heads.map((h) => parseInt(h, 10));
@@ -494,7 +502,7 @@ server.listen(0, async () => {
     }
     await go("home", 900);
     const navs = await p.evaluate(() => ({ nav: [...document.querySelectorAll("#navIn a")].map((a) => a.textContent).join("|"), pills: [...document.querySelectorAll("#homePills a")].map((a) => a.firstChild.textContent).join("|") }));
-    check(navs.nav === "Home|Trending Films|Festivals & Awards|Releases|Torrent|Books|Watchlist|Videos|Podcasts", `main navigation: ${navs.nav}`);
+    check(navs.nav === "Home|Trending Films|Techniques|Festivals & Awards|Releases|Torrent|Books|Watchlist|Videos|Podcasts", `main navigation: ${navs.nav}`);
     check(navs.pills === "Cinematography|Film News|Top Stories|Case Studies|Interviews|Gear & Optics|Film & Color|Societies & Honors", `Home sub tabs: ${navs.pills}`);
     const hm = await p.evaluate(() => ({ n: document.querySelectorAll("#homeList .it").length, film: !!document.querySelector("#hero .fzp, #subs .fzp"), other: !!document.querySelector("#v-home #festHome, #v-home #wlHome, #v-home #sections, #v-home #rankList") }));
     check(hm.n > 10 && !hm.film && !hm.other, `Home front leads with cinematography stories only (${hm.n} stories, film press ${hm.film})`);
@@ -885,7 +893,7 @@ server.listen(0, async () => {
         check(await vp.evaluate(() => !document.querySelector("#trendFilters") && document.querySelectorAll("#homePills .sw a").length === 2), `[${width}] Home has two parts`);
         check(await vp.evaluate(() => [...document.querySelectorAll("#v-home .trn a")].every((a) => getComputedStyle(a).color !== "rgb(0, 0, 238)")), `[${width}] "Also covered by" links are styled`);
         check(await vp.evaluate(() => [...document.querySelectorAll("#v-home .gen")].every((g) => getComputedStyle(g).position === "absolute")), `[${width}] drawn thumbnails are styled`);
-        for (const r of ["home", "films", "festivals", "releases", "torrent", "watchlist", "videos", "podcasts", "search", "archive", "books", "sources"]) {
+        for (const r of ["home", "films", "techniques", "festivals", "releases", "torrent", "watchlist", "videos", "podcasts", "search", "archive", "books", "sources"]) {
           await vgo(r, r === "films" || r === "festivals" ? 2200 : 1100);
           const bad = await vp.evaluate(() => (document.querySelector("main") || document.body).innerText.match(/.{0,24}\b(undefined|NaN)\b.{0,12}/));
           check(!bad, `[${width}] #${r} prints no undefined/NaN${bad ? " (" + bad[0] + ")" : ""}`);
@@ -981,7 +989,7 @@ server.listen(0, async () => {
     const mc = await b.newContext({ serviceWorkers: "block", viewport: { width: 390, height: 844 }, isMobile: true });
     await mc.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
     const m = await mc.newPage(); watch(m);
-    for (const r of ["home", "latest", "watchlist", "tech", "festivals", "films", "torrent", "videos", "podcasts", "film", "search", "topic-tg-light", "archive", "books", "sources", "sources-health"]) {
+    for (const r of ["home", "latest", "watchlist", "tech", "festivals", "films", "techniques", "torrent", "videos", "podcasts", "film", "search", "topic-tg-light", "archive", "books", "sources", "sources-health"]) {
       await m.goto(base + "#" + r); await m.waitForTimeout(900);
       const o = await overflow(m);
       check(o.w <= 392 && !o.wide.length, `phone #${r}: no horizontal overflow (${o.w}px${o.wide.length ? "; " + o.wide.join(", ") : ""})`);
@@ -990,7 +998,7 @@ server.listen(0, async () => {
       const xc = await b.newContext({ serviceWorkers: "block", viewport: { width: W, height: 900 }, isMobile: W < 700 });
       await xc.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
       const xp = await xc.newPage(); watch(xp);
-      for (const r of ["home", "videos", "search", "festivals", "films", "torrent", "sources-health", "books"]) {
+      for (const r of ["home", "videos", "search", "festivals", "films", "techniques", "torrent", "sources-health", "books"]) {
         await xp.goto(base + "#" + r); await xp.waitForTimeout(800);
         const o = await overflow(xp);
         check(o.w <= W + 2 && !o.wide.length, `${W}px #${r}: no horizontal overflow (${o.w}px${o.wide.length ? "; " + o.wide.join(", ") : ""})`);

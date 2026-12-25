@@ -1,0 +1,718 @@
+{
+ "v": 1,
+ "checked": "2026-12-25",
+ "films": [
+  {
+   "t": "Primetime",
+   "y": 2026,
+   "dop": "David Bolen",
+   "page": "Primetime (film)",
+   "k": [
+    {
+     "n": "16mm film-out",
+     "f": "film",
+     "x": "The finished digital picture was printed onto 16mm Kodak 50D negative at Cinelab London, then scanned. The colorist graded the film again with that print as the guide for grain, halation and glow.",
+     "src": [
+      [
+       "CineD",
+       "https://www.cined.com/how-primetime-was-shot-alexa-35-at-iso-6400-a-16mm-print-dv-hidden-cameras-and-a-1982-tube-camera/"
+      ],
+      [
+       "Keslow Camera",
+       "https://www.keslowcamera.com/news/the-cinematography-of-primetime-with-dp-david-bolen/"
+      ]
+     ]
+    },
+    {
+     "n": "Noise on purpose",
+     "f": "film",
+     "x": "Most of the film was shot on the ALEXA 35 at EI 6400, far above its usual setting, to bury the clean digital image in texture before it ever reached film.",
+     "src": [
+      [
+       "CineD",
+       "https://www.cined.com/how-primetime-was-shot-alexa-35-at-iso-6400-a-16mm-print-dv-hidden-cameras-and-a-1982-tube-camera/"
+      ],
+      [
+       "The Credits",
+       "https://www.motionpictures.org/2026/09/mirror-image-primetime-dp-david-bolen-on-robert-pattinson-and-the-many-sides-of-chris-hansen/"
+      ]
+     ]
+    },
+    {
+     "n": "A camera for each point of view",
+     "f": "format",
+     "x": "MiniDV camcorders stand in for the hidden cameras of 2000s television, a 1982 tube camera for the older broadcasts, and a tiny medical camera for the shots nothing else could reach.",
+     "src": [
+      [
+       "CineD",
+       "https://www.cined.com/how-primetime-was-shot-alexa-35-at-iso-6400-a-16mm-print-dv-hidden-cameras-and-a-1982-tube-camera/"
+      ],
+      [
+       "The Credits",
+       "https://www.motionpictures.org/2026/09/mirror-image-primetime-dp-david-bolen-on-robert-pattinson-and-the-many-sides-of-chris-hansen/"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "t": "Project Hail Mary",
+   "y": 2026,
+   "dop": "Greig Fraser",
+   "page": "Project Hail Mary (film)",
+   "k": [
+    {
+     "n": "Anamorphic lenses turned sideways",
+     "f": "lens",
+     "x": "ARRI Rental built anamorphics that mount at 90 degrees on the ALEXA 65. The squeeze works on the height, so the sensor fills the tall IMAX frame, and the flares run vertically.",
+     "src": [
+      [
+       "Newsshooter",
+       "https://www.newsshooter.com/?p=301814"
+      ],
+      [
+       "Definition",
+       "https://definitionmagazine.com/features/greig-fraser-project-hail-mary/"
+      ]
+     ]
+    },
+    {
+     "n": "Infrared Astrophage",
+     "f": "ir",
+     "x": "Two ALEXA 65 cameras worked on one crane, one with its infrared filter taken out. Infrared LED light gave the cloud of Astrophage a glow that the eye could not see on set.",
+     "src": [
+      [
+       "No Film School",
+       "https://nofilmschool.com/project-hail-mary-cameras-and-aspect-ratios"
+      ],
+      [
+       "Kolari Vision",
+       "https://kolarivision.com/?p=200780"
+      ]
+     ]
+    },
+    {
+     "n": "The “Scooby-Doo” streak",
+     "f": "film",
+     "x": "To slide between ship and memory, finished flashback shots were played on a 4K monitor and filmed again with an Arri 435 whose shutter was set out of phase, which smears the highlights.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://mail.theasc.com/news/project-hail-mary-cinematography-fraser-scooby-doo"
+      ]
+     ]
+    },
+    {
+     "n": "Two film-outs, two worlds",
+     "f": "film",
+     "x": "Scenes in space were recorded to a gritty 50-speed negative. Earth went to a very slow ISO 1 stock with silver retention, smoother and warmer, like something remembered.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://mail.theasc.com/news/project-hail-mary-cinematography-fraser-scooby-doo"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "t": "Werwulf",
+   "y": 2026,
+   "dop": "Jarin Blaschke",
+   "k": [
+    {
+     "n": "Orthochromatic color",
+     "f": "filter",
+     "x": "Early film stock could not see red, so skin turned dark and rough. The film was shot on 35mm color negative and given that response in post, which drains the palette and leaves every blemish on the faces.",
+     "src": [
+      [
+       "No Film School",
+       "https://nofilmschool.com/werwulf-orthochromatic-film"
+      ],
+      [
+       "TheWrap",
+       "https://www.thewrap.com/industry-news/awards/werwulf-cinematography-jarin-blaschke-interview/"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "t": "Dune: Part Three",
+   "y": 2026,
+   "dop": "Linus Sandgren",
+   "k": [
+    {
+     "n": "65mm composed for 2.20:1",
+     "f": "format",
+     "x": "After two digital films, much of this one was shot on Panavision 5-perf 65mm and framed for the ratio of the classic 70mm epics. Chosen desert scenes open up to IMAX 1.43:1.",
+     "src": [
+      [
+       "RedShark News",
+       "https://www.redsharknews.com/dune-part-three-65mm-film-villeneuve-sandgren"
+      ],
+      [
+       "Newsshooter",
+       "https://www.newsshooter.com/2026/12/16/why-dune-part-three-needed-to-be-shot-on-65mm-film/"
+      ]
+     ]
+    },
+    {
+     "n": "IMAX lenses built for one film",
+     "f": "lens",
+     "x": "Atlas Lens Co. made spherical lenses for the production that cover the whole 15-perf IMAX negative.",
+     "src": [
+      [
+       "Y.M.Cinema",
+       "https://ymcinema.com/2026/12/23/dune-part-three-film-formats/"
+      ],
+      [
+       "Y.M.Cinema",
+       "https://ymcinema.com/2026/12/09/hollywood-film-cinematography-2026/"
+      ]
+     ]
+    },
+    {
+     "n": "Sound stock in a picture camera",
+     "f": "film",
+     "x": "Among the many formats is a black-and-white film meant for printing optical soundtracks, never for cameras.",
+     "src": [
+      [
+       "Creepy Catalog",
+       "https://creepycatalog.com/dune-part-three-had-custom-imax-lenses-denis-villeneuve-still-chose-digital-cameras-for-the-desert/"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "t": "The Odyssey",
+   "y": 2026,
+   "dop": "Hoyte van Hoytema",
+   "page": "The Odyssey (2026 film)",
+   "k": [
+    {
+     "n": "A feature on IMAX negative",
+     "f": "format",
+     "x": "Kodak describes it as a feature shot on 15-perf 65mm throughout, more than two million feet of negative. CineD adds that a few dialogue scenes used 5-perf 65mm.",
+     "src": [
+      [
+       "Y.M.Cinema",
+       "https://ymcinema.com/2026/12/09/hollywood-film-cinematography-2026/"
+      ],
+      [
+       "CineD",
+       "https://cined.com/oscars-2027-shortlists-the-cameras-behind-20-cinematography-contenders"
+      ]
+     ]
+    },
+    {
+     "n": "The blimp that made it possible",
+     "f": "format",
+     "x": "IMAX cameras drown out actors. A sound-proof housing let the crew record dialogue beside one, and a mirror system let the actors still meet each other’s eyes around the bulky rig.",
+     "src": [
+      [
+       "The Credits",
+       "https://www.motionpictures.org/2026/12/a-myth-made-real-how-dp-hoyte-van-hoytema-brought-christopher-nolans-the-odyssey-to-life-in-imax/"
+      ],
+      [
+       "CineD",
+       "https://cined.com/oscars-2027-shortlists-the-cameras-behind-20-cinematography-contenders"
+      ]
+     ]
+    },
+    {
+     "n": "Pyrahedrons: fire without fire",
+     "f": "light",
+     "x": "No moon box, no cranes for the sack of Troy. Battery-powered pyramids covered in LED cells flickered like flames among the soldiers, bright enough to expose IMAX film at night.",
+     "src": [
+      [
+       "The Credits",
+       "https://www.motionpictures.org/2026/12/a-myth-made-real-how-dp-hoyte-van-hoytema-brought-christopher-nolans-the-odyssey-to-life-in-imax/"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "t": "Digger",
+   "y": 2026,
+   "dop": "Emmanuel Lubezki",
+   "page": "Digger (2026 film)",
+   "k": [
+    {
+     "n": "VistaVision as the main format",
+     "f": "format",
+     "x": "35mm film runs sideways through a rebuilt Beaumont camera, eight perforations per frame. Much of the film stays on a single wide focal length, 29mm.",
+     "src": [
+      [
+       "pttl.gr",
+       "https://www.pttl.gr/en/digger-lubezki-vistavision-ribisi-4000-led/"
+      ],
+      [
+       "Y.M.Cinema",
+       "https://ymcinema.com/2026/12/09/hollywood-film-cinematography-2026/"
+      ]
+     ]
+    },
+    {
+     "n": "A ten-minute crane shot",
+     "f": "move",
+     "x": "A speech to parliament was planned as several shots and became one during rehearsals: about ten minutes on a crane, with hundreds of extras.",
+     "src": [
+      [
+       "pttl.gr",
+       "https://www.pttl.gr/en/digger-lubezki-vistavision-ribisi-4000-led/"
+      ]
+     ]
+    },
+    {
+     "n": "Cold light for prosthetics",
+     "f": "light",
+     "x": "The glue on Tom Cruise’s makeup failed above roughly 19°C, so the sets were lit with LED panels instead of hot lamps.",
+     "src": [
+      [
+       "pttl.gr",
+       "https://www.pttl.gr/en/digger-lubezki-vistavision-ribisi-4000-led/"
+      ]
+     ]
+    },
+    {
+     "n": "Miniatures outside the window",
+     "f": "volume",
+     "x": "Eighteen miniatures built in Berlin sit behind the windows of real sets, so a camera move can reveal the world without a digital background.",
+     "src": [
+      [
+       "pttl.gr",
+       "https://www.pttl.gr/en/digger-lubezki-vistavision-ribisi-4000-led/"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "t": "The Further Mis-Adventures of Cliff Booth",
+   "y": 2026,
+   "dop": "Erik Messerschmidt",
+   "k": [
+    {
+     "n": "An LED volume for a lunch table",
+     "f": "volume",
+     "x": "Wide shots were taken by a real pool in the short hours of good sun. A 360-degree plate of that place then surrounded the actors on stage, so close-ups could be repeated in light that never moved.",
+     "src": [
+      [
+       "The Playlist",
+       "https://theplaylist.net/cliff-booth-david-fincher-erik-messerschmidt-led-volume-cinematography-20261214/"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "t": "La Bola Negra",
+   "y": 2026,
+   "dop": "Gris Jordana",
+   "page": "La bola negra",
+   "k": [
+    {
+     "n": "Three eras, told apart by focal length",
+     "f": "lens",
+     "x": "The whole film shares one recipe: 35mm negative overexposed by two thirds of a stop. Only the choice of focal length tells the three periods apart.",
+     "src": [
+      [
+       "CineD",
+       "https://cined.com/oscars-2027-shortlists-the-cameras-behind-20-cinematography-contenders"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "t": "Disclosure Day",
+   "y": 2026,
+   "dop": "Janusz Kamiński",
+   "page": "Disclosure Day",
+   "img": "https://upload.wikimedia.org/wikipedia/en/c/c3/Disclosure_Day_poster.jpg",
+   "k": [
+    {
+     "n": "A false archive on 16mm",
+     "f": "film",
+     "x": "The Roswell sequence was shot on real black-and-white 16mm, inside a film that is mostly anamorphic 35mm, so it reads as found footage.",
+     "src": [
+      [
+       "CineD",
+       "https://cined.com/oscars-2027-shortlists-the-cameras-behind-20-cinematography-contenders"
+      ],
+      [
+       "Y.M.Cinema",
+       "https://ymcinema.com/2026/12/09/hollywood-film-cinematography-2026/"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "t": "Nosferatu",
+   "y": 2024,
+   "dop": "Jarin Blaschke",
+   "page": "Nosferatu (2024 film)",
+   "img": "https://upload.wikimedia.org/wikipedia/en/4/48/Nosferatu_IMAX_poster_2024.jpg",
+   "k": [
+    {
+     "n": "The scotopic filter",
+     "f": "filter",
+     "x": "A custom Schneider filter removes red, yellow and most green, close to what the eye keeps under moonlight. The remaining blue is then drained in the grade. It costs about three quarters of a stop.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/?p=7147"
+      ],
+      [
+       "Focus Features",
+       "https://www.focusfeatures.com/article/nosferatu_interview_jarin-blaschke"
+      ]
+     ]
+    },
+    {
+     "n": "Moonlight by mirror",
+     "f": "light",
+     "x": "An 18K lamp fires across the stage into a mirror six meters outside the window. The long path makes the shadows as sharp and parallel as those of a real moon.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/?p=7147"
+      ]
+     ]
+    },
+    {
+     "n": "Scenes lit by real flames",
+     "f": "light",
+     "x": "Triple-wick candles, with mirrors behind the ones out of frame, give the light a direction. No electric lamp pretends to be a candle; Panavision’s T1.1 and T0.9 lenses make that possible.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/?p=7147"
+      ],
+      [
+       "Filmmaker",
+       "https://filmmakermagazine.com/?p=129757"
+      ],
+      [
+       "Panavision",
+       "https://www.panavision.com/highlights/highlights-detail/the-making-of-nosferatu"
+      ]
+     ]
+    },
+    {
+     "n": "A sunrise on motors",
+     "f": "light",
+     "x": "For the ending, flat mirrors turned on a motorized rig during the shot, so the shadows of dawn travel across the room.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/?p=7147"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "t": "The Northman",
+   "y": 2022,
+   "dop": "Jarin Blaschke",
+   "page": "The Northman",
+   "img": "https://upload.wikimedia.org/wikipedia/en/8/8c/The_Northman.png",
+   "k": [
+    {
+     "n": "Night as the eye sees it",
+     "f": "filter",
+     "x": "The first use of the scotopic filter: a cyan glass that blocks red and yellow. With its color drained, a moonlit scene becomes almost monochrome, while firelight keeps its warmth.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/articles/the-northman"
+      ],
+      [
+       "In Depth Cine",
+       "https://www.indepthcine.com/videos/jarin-blaschke"
+      ]
+     ]
+    },
+    {
+     "n": "A raid in one movement",
+     "f": "move",
+     "x": "The attack on the village plays as a single take from one camera. It was drawn first, the village was built to fit the drawings, and four hidden stitches join the pieces.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/articles/the-northman"
+      ],
+      [
+       "Focus Features",
+       "https://www.focusfeatures.com/article/interview_cinematographer_jarin-blaschke"
+      ]
+     ]
+    },
+    {
+     "n": "Lava from the ground up",
+     "f": "light",
+     "x": "LED SkyPanels dug into the ground ran a shifting effect, so the volcano duel is lit from below like moving lava.",
+     "src": [
+      [
+       "In Depth Cine",
+       "https://www.indepthcine.com/videos/jarin-blaschke"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "t": "The Lighthouse",
+   "y": 2019,
+   "dop": "Jarin Blaschke",
+   "page": "The Lighthouse (2019 film)",
+   "img": "https://upload.wikimedia.org/wikipedia/en/2/2c/The_Lighthouse.jpeg",
+   "k": [
+    {
+     "n": "An orthochromatic filter",
+     "f": "filter",
+     "x": "Double-X black-and-white negative, seen through a Schneider filter that imitates the stocks of the early 1900s: no red, so skin looks weathered. It needed close to twenty times the light of The Witch.",
+     "src": [
+      [
+       "No Film School",
+       "https://nofilmschool.com/lighthouse-robert-eggers-blaschke-interview"
+      ],
+      [
+       "American Cinematographer",
+       "https://theasc.com/article/stormy-isle-the-lighthouse/"
+      ]
+     ]
+    },
+    {
+     "n": "Lenses of the 1930s",
+     "f": "lens",
+     "x": "Old Baltar lenses in new housings glow around the highlights, which softens the severe look of the filter.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/article/stormy-isle-the-lighthouse/"
+      ],
+      [
+       "Filmmaker",
+       "https://filmmakermagazine.com/?p=129757"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "t": "Dune: Part Two",
+   "y": 2024,
+   "dop": "Greig Fraser",
+   "page": "Dune: Part Two",
+   "img": "https://upload.wikimedia.org/wikipedia/en/5/52/Dune_Part_Two_poster.jpeg",
+   "k": [
+    {
+     "n": "Infrared Giedi Prime",
+     "f": "ir",
+     "x": "The infrared filter came out of the camera and a filter that blocks visible light went in. Skin turns to porcelain and black cloth can turn white, so costumes had to be tested first.",
+     "src": [
+      [
+       "British Cinematographer",
+       "https://britishcinematographer.co.uk/greig-fraser-asc-acs-dune-part-two/"
+      ],
+      [
+       "Digital Camera World",
+       "https://digitalcameraworld.com/news/want-to-make-your-camera-shoot-like-dune-part-two-this-is-how"
+      ],
+      [
+       "Inverse",
+       "https://inverse.com/entertainment/dune-2-gladiator-fight-black-white-giedi-prime-denis-villeneuve-greig-fraser-interview"
+      ]
+     ]
+    },
+    {
+     "n": "Soviet glass, softened",
+     "f": "lens",
+     "x": "Rebuilt Soviet stills lenses and rehoused 1980s Moviecams take the edge off large-format digital: gentle highlights, soft corners and a swirl behind the close-ups.",
+     "src": [
+      [
+       "DIY Photography",
+       "https://www.diyphotography.net/no-film-special-ir-cameras-and-soviet-glass-the-gear-choises-of-dune-part-two/"
+      ],
+      [
+       "Thai Minh Duong DP",
+       "https://thaiminhduongdp.com/blog/dune-1-2-greig-fraser"
+      ]
+     ]
+    },
+    {
+     "n": "35mm film-out",
+     "f": "film",
+     "x": "The graded digital film was recorded to 35mm negative at FotoKem and scanned back, which adds the grain and halation of a real negative.",
+     "src": [
+      [
+       "British Cinematographer",
+       "https://britishcinematographer.co.uk/greig-fraser-asc-acs-dune-part-two/"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "t": "Dune",
+   "y": 2021,
+   "dop": "Greig Fraser",
+   "page": "Dune (2021 film)",
+   "img": "https://upload.wikimedia.org/wikipedia/en/8/8e/Dune_%282021_film%29.jpg",
+   "k": [
+    {
+     "n": "A ceiling made of shadow",
+     "f": "light",
+     "x": "The botanical station had to seem 45 m high on a set of about 20 m. A cloth roof cut to the shadow of the taller dome did it, in the 35 minutes a day when the sun stood at the right angle.",
+     "src": [
+      [
+       "Thai Minh Duong DP",
+       "https://thaiminhduongdp.com/blog/dune-1-2-greig-fraser"
+      ]
+     ]
+    },
+    {
+     "n": "Two shapes for two worlds",
+     "f": "format",
+     "x": "Rooms and politics are anamorphic and wide. The desert switches to spherical lenses and opens to the full height of the IMAX frame.",
+     "src": [
+      [
+       "Thai Minh Duong DP",
+       "https://thaiminhduongdp.com/blog/dune-1-2-greig-fraser"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "t": "Oppenheimer",
+   "y": 2023,
+   "dop": "Hoyte van Hoytema",
+   "page": "Oppenheimer (film)",
+   "img": "https://upload.wikimedia.org/wikipedia/en/4/4a/Oppenheimer_%28film%29.jpg",
+   "k": [
+    {
+     "n": "Black-and-white IMAX film",
+     "f": "film",
+     "x": "It did not exist, so Kodak made Double-X in 65mm for the production. Cameras needed new gates and pressure plates, and FotoKem a new processing line.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/oppenheimer/"
+      ],
+      [
+       "Filmmaker",
+       "https://filmmakermagazine.com/?p=123961"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "t": "Nope",
+   "y": 2022,
+   "dop": "Hoyte van Hoytema",
+   "page": "Nope (film)",
+   "img": "https://upload.wikimedia.org/wikipedia/en/e/e6/Nope_%28film%29_poster.jpg",
+   "k": [
+    {
+     "n": "Day for night in infrared",
+     "f": "ir",
+     "x": "An infrared ALEXA 65 and a 65mm film camera shared one rig, aligned to see the same view in full sun. Infrared darkens the sky; the film keeps color and grain. Combined, they make a night with miles of visible depth.",
+     "src": [
+      [
+       "No Film School",
+       "https://nofilmschool.com/dp-hoyte-van-hoytema-night-shots-on-nope"
+      ],
+      [
+       "Y.M.Cinema",
+       "https://ymcinema.com/?p=14942"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "t": "1917",
+   "y": 2019,
+   "dop": "Roger Deakins",
+   "page": "1917 (2019 film)",
+   "img": "https://upload.wikimedia.org/wikipedia/en/f/fe/1917_%282019%29_Film_Poster.jpeg",
+   "k": [
+    {
+     "n": "One shot, many joins",
+     "f": "move",
+     "x": "Built to look like a single take. Prototype ALEXA Mini LF cameras passed between Steadicam, Trinity, remote heads and cranes, with the cuts hidden in the movement.",
+     "src": [
+      [
+       "IBC",
+       "https://ibc.org/interviews/behind-the-scenes-1917/5297.article"
+      ],
+      [
+       "The Hollywood Reporter",
+       "https://www.hollywoodreporter.com/behind-screen/roger-deakins-shares-secrets-behind-1917s-complex-choreography-1265314"
+      ]
+     ]
+    },
+    {
+     "n": "A burning church of bulbs",
+     "f": "light",
+     "x": "A 10 by 20 meter tower held about 2,000 tungsten bulbs in place of the fire that was added later. It lit the whole ruined town.",
+     "src": [
+      [
+       "AFC",
+       "https://afcinema.com/The-Theatre-of-Operations.html"
+      ]
+     ]
+    },
+    {
+     "n": "Flares rehearsed in miniature",
+     "f": "light",
+     "x": "Before the shoot, the paths of the flares were tried on a model of the town with small LEDs on wires, to see how the shadows would swing.",
+     "src": [
+      [
+       "AFC",
+       "https://afcinema.com/The-Theatre-of-Operations.html"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "t": "The Zone of Interest",
+   "y": 2023,
+   "dop": "Łukasz Żal",
+   "page": "The Zone of Interest (film)",
+   "k": [
+    {
+     "n": "Ten cameras, no crew in the room",
+     "f": "format",
+     "x": "Up to ten cameras watched the house at once, an idea the director compared to a reality show, so the actors lived through scenes without an operator near them.",
+     "src": [
+      [
+       "Deadline via Yahoo",
+       "https://malaysia.news.yahoo.com/ukasz-al-reality-tv-shaped-151412137.html"
+      ]
+     ]
+    },
+    {
+     "n": "Thermal night",
+     "f": "ir",
+     "x": "The girl who hides food at night was filmed with a thermal camera: the image is body heat, not light.",
+     "src": [
+      [
+       "Deadline via Yahoo",
+       "https://malaysia.news.yahoo.com/ukasz-al-reality-tv-shaped-151412137.html"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

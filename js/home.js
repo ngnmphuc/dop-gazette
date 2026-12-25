@@ -182,4 +182,4 @@ function renderHome(){
   else more.hidden=true;
 }
 
-export { renderHome, contenders };
+export { contendersOf, renderHome, contenders };

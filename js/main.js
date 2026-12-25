@@ -13,6 +13,7 @@ import { relClick } from "./releases.js";
 import { hvClick, hvInput, hvInitBadge } from "./homevideo.js";
 import { booksClick, booksInput } from "./books.js";
 import { loadText, rdApply, rdItem, rdMem, rdShowTr, rdSet, rdProgress, rdStep } from "./reader.js";
+import { techInit } from "./techniques.js";
 import { txInit } from "./transcript.js";
 import { arPlay, arWatch, POS_KEY, RATES, epById, fmtT, pl, plClose, plErr, plRestore, plSavePos, plSkip, plSync, plTimes, playEp, posAll, posPut, renderPods, renderReels, rl, rlClose, rlGo, rlPlay, rlSetMode, rlShowMore, rlStage } from "./media.js";
 import { renderScope } from "./sources.js";
@@ -104,7 +105,7 @@ document.addEventListener("keydown",function(e){
   document.addEventListener("visibilitychange",function(){if(document.hidden)plSavePos()});
   window.addEventListener("pagehide",plSavePos);
 })();
-txInit();
+txInit();techInit();
 onChip("archiveNav","data-amon",function(v){ui.amon=v});
 // Filters, sort, paging and retry on the Search page
 ["sfK","sfL","sfSrc","sfWhen","sfSort"].forEach(function(id){$(id).addEventListener("change",function(e){var k={sfK:"k",sfRl:"rl",sfRt:"rt",sfL:"l",sfSrc:"src",sfWhen:"when",sfSort:"sort"}[id];ui.sf[k]=e.target.value;ui.slim=SPAGE;loadSearchIndex().then(function(){loadOlderSearch()});goSearch()})});
