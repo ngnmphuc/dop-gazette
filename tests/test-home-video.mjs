@@ -188,23 +188,25 @@ try {
   ok(o.status === 0 && out.films.length === 6, "fetch-home-video writes data/home-video.json cleanly offline (6 films): " + o.stdout.trim());
 } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 
-// Verified 2026 link templates (7 torrent + 7 subtitle)
+// Verified 2026 link templates (8 torrent + 7 subtitle)
 {
   const f = { t: "Festival Gem", y: 2026, imdb: "tt0123456" }, g = { t: "No Id Film", y: 2026 };
   const T = TORRENT_LINKS.map((t) => fillLink(t, f)), Tg = TORRENT_LINKS.map((t) => fillLink(t, g));
   const S = SUBTITLE_LINKS.map((t) => fillLink(t, f)), Sg = SUBTITLE_LINKS.map((t) => fillLink(t, g));
   ok(
-    T.length === 7
+    T.length === 8
       && T.some((l) => /knaben\.org\/search\/Festival%20Gem%202026/.test(l.href))
       && T.some((l) => /ext\.to\/browse\/\?imdb_id=tt0123456$/.test(l.href))
       && Tg.some((l) => /ext\.to\/browse\/\?q=No%20Id%20Film%202026$/.test(l.href))
+      && T.some((l) => /therarbg\.com\/get-posts\/keywords:tt0123456\/$/.test(l.href))
+      && Tg.some((l) => /therarbg\.com\/get-posts\/keywords:No%20Id%20Film%202026\/$/.test(l.href))
       && T.some((l) => /uindex\.org\/search\.php\?search=Festival%20Gem%202026/.test(l.href))
       && T.some((l) => /bt4gprx\.com\/search\?q=Festival%20Gem%202026/.test(l.href))
       && T.some((l) => /bitsearch\.eu\/search\?q=Festival%20Gem%202026/.test(l.href))
       && T.some((l) => /thepiratebay\.org\/search\.php\?q=tt0123456$/.test(l.href))
       && Tg.some((l) => /thepiratebay\.org\/search\.php\?q=No%20Id%20Film%202026&cat=200$/.test(l.href))
       && T.some((l) => /1337x\.to\/category-search\/Festival%20Gem%202026\/Movies\/1\/$/.test(l.href)),
-    "7 verified torrent search links generated cleanly"
+    "8 verified torrent search links generated cleanly"
   );
   ok(!T.some((l) => /btdig|torrentgalaxy|yts\.mx|rutracker|whentostream|blu-ray\.com/.test(l.href)), "dead torrent domains, RuTracker & Watch/Buy links removed");
   ok(
@@ -218,5 +220,65 @@ try {
     "7 verified subtitle search links generated cleanly"
   );
 }
+
+// Two-tier cooldown, hot release window, release-date change retry, retain preservation, and 8-site diagnostic
+{
+  const nowDay = "2026-12-25";
+  const nowMs = Date.parse("2026-12-25T05:00:00Z");
+  ok(
+    H.isInHotWindow({ vod: { date: "2026-12-25" } }, nowDay)
+      && H.isInHotWindow({ vod: { date: "2026-12-18" } }, nowDay)
+      && H.isInHotWindow({ disc: { date: "2026-12-27" } }, nowDay)
+      && !H.isInHotWindow({ vod: { date: "2026-12-17" } }, nowDay)
+      && !H.isInHotWindow({ disc: { date: "2026-12-28" } }, nowDay),
+    "hot release window covers [today - 7d, today + 2d] across PVOD, VOD and Disc dates"
+  );
+
+  const legacyCold = { verAt: nowDay, verRev: H.VERIFY_REV, tor: { ok: false }, vod: { date: "2026-10-01" } };
+  const legacyHot = { verAt: nowDay, verRev: H.VERIFY_REV, tor: { ok: false }, vod: { date: "2026-12-25" } };
+  const hotRecent = { verAt: nowDay, verTs: "2026-12-25T03:00:00Z", verVod: "2026-12-25", verDisc: "", verRev: H.VERIFY_REV, tor: { ok: false }, vod: { date: "2026-12-25" } };
+  const hotDue = { ...hotRecent, verTs: "2026-12-25T01:30:00Z" };
+  const dateChanged = { verAt: nowDay, verTs: "2026-12-25T04:30:00Z", verVod: "", verDisc: "", verRev: H.VERIFY_REV, tor: { ok: false }, vod: { date: "2027-01-15" } };
+  const coldNextDay = { verAt: "2026-12-24", verTs: "2026-12-24T12:00:00Z", verVod: "2026-10-01", verDisc: "", verRev: H.VERIFY_REV, tor: { ok: false }, vod: { date: "2026-10-01" } };
+
+  ok(!H.isDueVerify(legacyCold, nowDay, false, nowMs), "legacy unverified film outside hot window does not trigger mass re-verify on the same day");
+  ok(H.isDueVerify(legacyHot, nowDay, false, nowMs), "legacy unverified film inside hot window (missing verTs) re-verifies immediately");
+  ok(!H.isDueVerify(hotRecent, nowDay, false, nowMs), "hot-window unverified film waits 3 hours before re-verifying");
+  ok(H.isDueVerify(hotDue, nowDay, false, nowMs), "hot-window unverified film re-verifies once >= 3 hours elapsed");
+  ok(H.isDueVerify(dateChanged, nowDay, false, nowMs), "unverified film re-verifies immediately when recorded VOD/Disc date changes");
+  ok(H.isDueVerify(coldNextDay, nowDay, false, nowMs), "cold-window unverified film re-verifies on the next day");
+
+  // retain() preserves verTs and empty-string verVod/verDisc when VERIFY_REV matches
+  const kept = H.retain(
+    [{ k: "fatherland|2026", t: "Fatherland", y: 2026, cats: ["festival"], dop: [] }],
+    { films: [{ k: "fatherland|2026", t: "Fatherland", y: 2026, cats: ["festival"], dop: [], verAt: nowDay, verTs: "2026-12-25T00:47:48Z", verVod: "", verDisc: "2027-02-23", verRev: H.VERIFY_REV }] },
+    nowDay
+  );
+  ok(kept[0].verTs === "2026-12-25T00:47:48Z" && kept[0].verVod === "" && kept[0].verDisc === "2027-02-23", "retain() preserves verTs, verVod (including empty string) and verDisc");
+
+  // verifyFilm() writes verTs, verVod, verDisc
+  const vf = { t: "Fatherland", y: 2026, imdb: "tt37304295", vod: { date: "2026-12-25", type: "SVOD", on: "MUBI" }, disc: { date: "2027-02-23" } };
+  await H.verifyFilm(vf, async () => null, { today: nowDay, nowIso: "2026-12-25T05:00:00Z", fetchText: async () => ({ ok: true, status: 200, text: "<html></html>", blocked: false, err: false }) });
+  ok(vf.verTs === "2026-12-25T05:00:00Z" && vf.verVod === "2026-12-25" && vf.verDisc === "2027-02-23", "verifyFilm() stamps verTs, verVod and verDisc");
+
+  // diagnoseTorrent() probes all 8 sites and captures pass hits + rejection reasons
+  const diag = await H.diagnoseTorrent(
+    { t: "Fatherland", y: 2026, imdb: "tt37304295" },
+    async () => null,
+    {
+      fetchJSONRaw: async (url) => {
+        if (url.includes("apibay.org")) return { ok: true, status: 200, blocked: false, err: false, data: [
+          { id: "1", imdb: "tt37304295", category: "207", size: "2500000000", seeders: "15", name: "Fatherland.2026.1080p.WEB-DL.H264" },
+          { id: "2", imdb: "tt37304295", category: "207", size: "1500000000", seeders: "8", name: "Fatherland.2026.1080p.HDCAM" },
+        ] };
+        return { ok: true, status: 200, blocked: false, err: false, data: { hits: [] } };
+      },
+      fetchText: async () => ({ ok: true, status: 200, text: "<html></html>", blocked: false, err: false }),
+    }
+  );
+  const tpbDiag = diag.find((s) => s.site === "The Pirate Bay");
+  ok(diag.length === 8 && tpbDiag.hits.length === 1 && tpbDiag.rejected.some((r) => r.reason === "reject_release_tag"), "diagnoseTorrent() reports all 8 sites with hits and rejection reasons");
+}
+
 console.log(failed ? `Torrent test: ${failed} of ${n} failed` : `Torrent test: all ${n} passed`);
 process.exit(failed ? 1 : 0);
