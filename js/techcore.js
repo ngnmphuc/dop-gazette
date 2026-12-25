@@ -1,4 +1,4 @@
-// Families of camera techniques and how a headline shows one. No page here: tested by tests/test-techniques.mjs.
+// How a headline shows a camera technique (the families are for recognition only, the page has no categories). No page here: tested by tests/test-techniques.mjs.
 var FAMS=[
   ["film","Film & Film-Out",/\bfilm[- ]?outs?\b|\bprinted (?:to|on|onto) (?:16|35)\s?mm|\b(?:super\s?)?(?:16|8)\s?mm\b(?! f\/| t1| lens)|\bdouble-?x\b|\bbleach bypass|\bsilver retention|\bpush(?:ed)?[- ]process|\bcross[- ]process|\bblack[- ]and[- ]white (?:film|negative|stock|cinematography)|\bcelluloid\b|\b(?:shot|shooting) on (?:real )?film\b/i],
   ["format","Cameras & Formats",/\bvistavision\b|\b(?:65|70)\s?mm\b(?! f\/| t1| lens)|\b(?:5|8|15)-?perf\b|\b(?:in|for|on) imax\b|\bimax (?:cameras?|cinematography|film)\b|\blarge[- ]format\b|\bhidden cameras?\b|\baspect ratios?\b/i],

@@ -9,7 +9,7 @@
   "filmKeepDays": 365,
   "feedsPerRun": 56,
   "podsPerRun": 8,
-  "ytPerRun": 18,
+  "ytPerRun": 20,
   "itunesPerRun": 2,
   "resolvePerRun": 8,
   "timeoutMs": 15000,
@@ -34,7 +34,9 @@
   "alertsPerRun": 3,
   "filmPerRun": 250,
   "filmTranslatePerRun": 25,
-  "filmTranslateBackfill": 15
+  "filmTranslateBackfill": 15,
+  "techniquesPerRun": 3,
+  "makingPerRun": 3
  },
  "blockDomains": [
   "vnexpress.net",
@@ -1606,6 +1608,87 @@
    "channelId": "UCd5A3bv3WrHwAZOWJSKv8Mg",
    "filter": "all",
    "core": true
+  },
+  {
+   "id": "yt-a24",
+   "handle": "A24",
+   "name": "A24",
+   "channelId": "UCuPivVjnfNo4mb3Oog_frZg",
+   "filter": "kw",
+   "film": false,
+   "note": "Studio channel: only videos on how a film was shot"
+  },
+  {
+   "id": "yt-neon",
+   "handle": "NEON",
+   "name": "NEON",
+   "channelId": "UCQLoE622e815Kj8IzOOoLjQ",
+   "filter": "kw",
+   "film": false,
+   "note": "Studio channel: only videos on how a film was shot"
+  },
+  {
+   "id": "yt-focus-features",
+   "handle": "FocusFeatures",
+   "name": "Focus Features",
+   "channelId": "UCU4SM3j_9TNWaSu8KdGV50g",
+   "filter": "kw",
+   "film": false,
+   "note": "Studio channel: only videos on how a film was shot"
+  },
+  {
+   "id": "yt-searchlight",
+   "handle": "SearchlightPictures",
+   "name": "Searchlight Pictures",
+   "channelId": "UCor9rW6PgxSQ9vUPWQdnaYQ",
+   "filter": "kw",
+   "film": false,
+   "note": "Studio channel: only videos on how a film was shot"
+  },
+  {
+   "id": "yt-warner-bros",
+   "handle": "WarnerBros",
+   "name": "Warner Bros.",
+   "channelId": "UCjmJDM5pRKbUlVIzDYYWb6g",
+   "filter": "kw",
+   "film": false,
+   "note": "Studio channel: only videos on how a film was shot"
+  },
+  {
+   "id": "yt-universal",
+   "handle": "UniversalPictures",
+   "name": "Universal Pictures",
+   "channelId": "UCq0OueAsdxH6b8nyAspwViw",
+   "filter": "kw",
+   "film": false,
+   "note": "Studio channel: only videos on how a film was shot"
+  },
+  {
+   "id": "yt-still-watching-netflix",
+   "handle": "StillWatchingNetflix",
+   "name": "Still Watching Netflix",
+   "channelId": "UCGie8GMlUo3kBKIopdvumVQ",
+   "filter": "kw",
+   "film": false,
+   "note": "Studio channel: only videos on how a film was shot"
+  },
+  {
+   "id": "yt-mubi",
+   "handle": "mubi",
+   "name": "MUBI",
+   "channelId": "UCb6-VM5UQ4Czj_d3m9EPGfg",
+   "filter": "kw",
+   "film": false,
+   "note": "Studio channel: only videos on how a film was shot"
+  },
+  {
+   "id": "yt-imax",
+   "handle": "IMAX",
+   "name": "IMAX",
+   "channelId": "UCeMYsj4kULpER9OQpKn9HhQ",
+   "filter": "kw",
+   "film": false,
+   "note": "Studio channel: only videos on how a film was shot"
   }
  ],
  "approvedFeeds": [],
@@ -1662,5 +1745,28 @@
   "maxFetchesPerRun": 25,
   "concurrency": 4,
   "timeoutMs": 4000
- }
+ },
+ "techniqueQueries": [
+  "\"day for night\" cinematographer",
+  "infrared cinematography film",
+  "\"film out\" OR \"printed to film\" cinematographer",
+  "\"natural light\" cinematographer film",
+  "cinematographer candlelight OR firelight OR moonlight scene",
+  "\"negative fill\" OR \"bounce light\" cinematographer",
+  "cinematographer underexposed OR overexposed film stock",
+  "\"push processing\" OR \"bleach bypass\" cinematographer",
+  "VistaVision OR \"65mm\" cinematographer",
+  "\"16mm\" OR \"Super 8\" cinematographer feature film",
+  "anamorphic OR \"vintage lenses\" cinematographer film",
+  "\"long take\" OR \"one shot\" cinematographer",
+  "cinematographer handheld OR Steadicam scene breakdown",
+  "\"LED volume\" OR miniatures cinematographer film",
+  "cinematographer \"color palette\" OR \"color grade\" film look",
+  "\"black and white\" cinematographer film 2026",
+  "cinematographer \"how we shot\" OR \"how he shot\" OR \"how she shot\"",
+  "cinematographer \"breaks down\" scene",
+  "cinematographer lighting breakdown site:youtube.com",
+  "\"behind the scenes\" cinematography film site:youtube.com",
+  "cinematographer interview techniques podcast"
+ ]
 }

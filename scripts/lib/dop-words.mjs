@@ -65,7 +65,7 @@ export function wikiRefs(wt) {
  *  names the cinematographer in full; anything else is null. */
 export function ownItem(x, name) {
   const t = String(x.te || x.t || ""), u = String(x.u || ""), v = /youtube\.com|youtu\.be|vimeo\.com/.test(hostOf(u)), k = v ? "Video" : /podcast/i.test(x.k || "") || x.m === "a" ? "Podcast" : /interview|masterclass/i.test(x.k || "") ? "Interview" : "";
-  if (!k || !/^https?:/.test(u) || /\/shorts\//.test(u) || !names(t, name) || OUT.test(t) || v && VIDEO_OUT.test(t)) return null;
+  if (!k || !/^https?:/.test(u) || /\/shorts\//.test(u) || !names(t, name) && !(x.mk && v) || OUT.test(t) || v && VIDEO_OUT.test(t)) return null;
   return { t: cleanTitle(t), u, s: x.s || hostOf(u), k, p: String(x.p || x.at || "").slice(0, 10) };
 }
 /** Is this video one in which the cinematographer speaks, or one on their work? A title that names them in full.

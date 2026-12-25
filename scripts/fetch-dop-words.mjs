@@ -149,6 +149,14 @@ for (const x of FEED) for (const n of x.n || []) {
   const y = ownItem(x, n); if (!y) continue;
   const p = (people[k] ||= { c: "", w: [] }), n0 = p.w.length; p.w = mergeWords(p.w, [y], 240, NOW); own += Math.max(0, p.w.length - n0);
 }
+// The videos, interviews and features checked for the Techniques page (data/techniques.json)
+let tqN = 0;
+for (const f of read("data/techniques.json", { films: [] }).films || []) {
+  const k = slug(f.dop || ""); if (!names.some((y) => slug(y.name) === k)) continue;
+  const L = (f.more || []).map((x) => ({ t: x.t, u: x.u, s: x.s, k: x.k, p: x.p || "", f: f.t }));
+  const p = (people[k] ||= { c: "", w: [] }), n0 = p.w.length; p.w = mergeWords(p.w, L, 240, NOW); tqN += Math.max(0, p.w.length - n0);
+}
+log(`Techniques: ${tqN} pieces added`);
 log(`The feed's own: ${FEED.length} stories read, ${own} kept; ${HOT.size} names in the news this week`);
 const hot = (k) => HOT.has(k) && String(people[k]?.c || "") < D3 ? 0 : 1;
 const todo = names.map((x) => ({ x, k: slug(x.name) })).sort((a, b) => hot(a.k) - hot(b.k) || String(people[a.k]?.c || "").localeCompare(String(people[b.k]?.c || "")) || aw(a.x) - aw(b.x)).slice(0, LIMIT);

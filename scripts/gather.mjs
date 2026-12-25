@@ -16,6 +16,7 @@ import { fileURLToPath } from "node:url";
 import { norm, hash, clip, canonUrl, cleanUrl, hostOf, titleKey, readJSON, writeLines, writePretty, vnDay, isoOrNull, urlDate, pool, rotate, sleep } from "./lib/util.mjs";
 import { cineEpisode, feedHead } from "./lib/podfeed.mjs";
 import { parseFeed, looksLikeFeed, bingTarget, googleTarget, stripSourceSuffix, fmtDuration, httpsImage, metaImage, bodyImage, feedLinks, htmlLang } from "./lib/feed.mjs";
+import { makingFilms, makingOf } from "./lib/making.mjs";
 import { KIND_V, hasStrong, hasFilm, kindOf, isPromo, isCinePodcast, nameMatcher, langOf, hintLocale, localeFor, hasSociety, junkTitle, junkUrl, FILM_DOMAINS, techTags, techStrong, isDeal, craftWords, isCineShow, RULES, FR, ruleAdjust, screen, NAME_CONTEXT, filmGate } from "./lib/classify.mjs";
 import { loadOverrides, overrideOf, applyOverride } from "./lib/overrides.mjs";
 import { clusterStories, compactSignals } from "./lib/cluster.mjs";
@@ -71,6 +72,9 @@ const DEEP_FILMS = (() => {
   }
   return [...score.values()].sort((a, b) => b.n - a.n || b.last - a.last).slice(0, 150);
 })();
+// Films whose making-of videos are recognised by title (scripts/lib/making.mjs), and searched for in turn
+const TQ_FILMS = (await readJSON(P("data", "techniques.json"), {})).films || [];
+const MAKING_FILMS = makingFilms(TQ_FILMS, DEEP_FILMS);
 const AW_BODIES = bodiesOf(await readJSON(P("config", "festivals.json"), {}), FEST_DATA, AW_SEASON);
 const AW_LABEL = new Map(AW_BODIES.map((b) => ["Awards: " + b.short, b]));
 state.cur ||= {};
@@ -400,6 +404,20 @@ function searchTasks() {
       const label = "Film: " + film.t;
       const q = '"' + film.t + '" (cinematographer OR cinematography OR "director of photography"' + film.dop.map((d) => ' OR "' + d + '"').join("") + ")";
       tasks.push(T(label, () => gnews(q + " when:30d", { label, maxAge: 30 })));
+    }
+  }
+  // Techniques (25 Dec 2026), in every run: articles on how pictures are made (config techniqueQueries), and videos on
+  // the making of the season's films and of the films of the Techniques page. What is found goes through the same
+  // screens as everything else and reaches the Watchlist, Videos, Podcasts and Techniques, In the Press.
+  {
+    const kq = rotate(CFG.techniqueQueries || [], state.cur.technique || 0, L.techniquesPerRun ?? 3);
+    state.cur.technique = kq.next;
+    for (const q of kq.pick) { const label = "Technique: " + q; tasks.push(T(label, () => gnews(q + " when:21d", { label, maxAge: 30 }))); }
+    const mv = rotate(MAKING_FILMS, state.cur.making || 0, L.makingPerRun ?? 3);
+    state.cur.making = mv.next;
+    for (const film of mv.pick) {
+      const label = "Making: " + film.t;
+      tasks.push(T(label, () => gnews('"' + film.t + '" ("behind the scenes" OR "production diary" OR "making of" OR featurette OR cinematography) site:youtube.com when:60d', { label, trust: "film", maxAge: 60 })));
     }
   }
   // Outlets whose own site blocks GitHub's servers (theasc.com answers 520) or has no RSS: read them through Google News
@@ -880,6 +898,9 @@ for (const r of raws) {
   let names = matchNames(text);
   // Watchlist names count outside cinematography outlets only next to film or camera context (common names)
   if (names.length && r.trust !== "core" && r.trust !== "craft" && !NAME_CONTEXT.test(text)) names = [];
+  // A video on how a known film was shot carries the names of those who shot it
+  const mk = r.via === "yt" || /(^|\.)youtube\.com$/.test(r.dom || "") ? makingOf(r.title, MAKING_FILMS) : null;
+  if (mk) names = [...new Set([...names, ...mk.dop.filter((n) => WATCH.some((w) => w.name === n))])];
   const pressGate = filmGate({ t: r.title, te: r.te || "", x: r.desc || "", contentSignals: r.contentSignals || {}, d: r.dom, u: r.url, trust: r.trust });
   const strong = hasStrong(text) || !!pressGate.filterTrace?.shieldApplied || ((r.via === "yt" || r.trust === "craft" || r.trust === "tech") && hasSociety(r.title)); // craft shield is derived by the unified gate
   if (pressGate.filterTrace) { r.filterTrace = pressGate.filterTrace; r.lane = pressGate.lane || pressGate.filterTrace.lane; }
@@ -891,7 +912,7 @@ for (const r of raws) {
   const tech = techStrong(text);
   if (!strong && isDeal(r.title)) { rej.deal++; continue; } // shop deals and gift guides
   const adj = ruleAdjust(r.title, text); // config/filter-rules.json: tier 2 words and headline penalties
-  if (r.trust === "core") ok = true;
+  if (r.trust === "core" || mk && names.length) ok = true;
   else if (r.trust === "craft") ok = strong || tech || names.length > 0 || craftWords(text) || techTags(text).length > 0;
   else if (r.trust === "tech") ok = strong || names.length > 0 || tech;
   // Podcast episodes found by a watchlist name need a cinematography term: hosts share names with DoPs
@@ -900,7 +921,7 @@ for (const r of raws) {
   else ok = strong || tech || (names.length > 0 && r.via !== "itunes" && (hasFilm(text) || r.via === "yt")); // a watchlist DoP in a video title is enough
   // The cinematography gate (classify.mjs screen()): hard headline patterns, social prompts and source-tier strictness
   let screenWhy = "";
-  if (ok) { const g = screen({ title: r.title, desc: r.desc || "", titleEn: r.te || "", trust: r.trust || "", names, dom: r.dom || "", feed: r.feed || "", sec: r.sec || "", url: r.url || "" }); if (!g.ok) { ok = false; screenWhy = g.why || "cinematography-screen"; } }
+  if (ok) { const g = screen({ mk: mk && names.length ? mk.t : "", title: r.title, desc: r.desc || "", titleEn: r.te || "", trust: r.trust || "", names, dom: r.dom || "", feed: r.feed || "", sec: r.sec || "", url: r.url || "" }); if (!g.ok) { ok = false; screenWhy = g.why || "cinematography-screen"; } }
   if (ok && pressGate.filterTrace?.matchedRules?.includes("actor-only-award-selection")) ok = false;
   // Politics, casting, streaming lists, film music, celebrity features (filter-rules scope "cinematography"):
   // never in the cinematography stream unless the headline names a watchlist DoP or a cinematography term
@@ -956,6 +977,7 @@ for (const r of raws) {
   if (r.img) item.i = r.img;
   if (snip) item.x = snip;
   if (names.length) item.n = names;
+  if (mk && names.length && !film) item.mk = mk.t;
   if (r.dur) item.du = r.dur;
   if (media === "audio" && /^https?:\/\//i.test(r.audio || "")) item.au = r.audio;
   if (r.note) item.no = r.note;

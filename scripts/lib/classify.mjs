@@ -619,6 +619,8 @@ export function screen(story) {
   // "Composer Y Talks …"): the film press story of that craft, even when it mentions shooting on film, unless the
   // headline has a core cinematography term or names a tracked cinematographer
   if (ROLE_SUBJECT.test(title) && !core && !names.some((n) => title.includes(n))) return { ok: false, why: "another craft" };
+  // How a known film was shot (scripts/lib/making.mjs), recognised by the gather from the film's title
+  if (story.mk) return { ok: true, why: "making of a film" };
   const both = title + " " + lede;
   const gear = techStrong(both) || techTags(title, lede).length > 0 || (story.tags || []).length > 0;
   if (trust === "tech") return gear || hasStrong(both) || CINE_SIGNAL.test(both) ? { ok: true, why: "cine gear" } : { ok: false, why: "not cine gear" };
@@ -641,7 +643,7 @@ export function screen(story) {
 export function screenStored(x, trust) {
   // the stored film-stock tag is not trusted (screen recomputes tags from the text): an older rule took "celluloid" in
   // "one of the biggest robberies in celluloid history" for film stock
-  const base = { trust: trust ?? trustOf(x), names: x.n || [], tags: (x.tg || []).filter((t) => t !== "film") };
+  const base = { mk: x.mk || "", trust: trust ?? trustOf(x), names: x.n || [], tags: (x.tg || []).filter((t) => t !== "film") };
   // The gather-time gate runs before translation. On archive/index rebuilds, apply the same global exclusions to
   // the translated headline too, including stories from trusted core/craft sources.
   const titles = [x.t || "", x.te || ""].filter(Boolean).join(" ");

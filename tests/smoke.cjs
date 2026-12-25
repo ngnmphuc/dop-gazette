@@ -252,9 +252,8 @@ server.listen(0, async () => {
       await go("techniques", 1800);
       check(await p.evaluate(() => document.querySelectorAll("#tqBox .tq").length > 2 && [...document.querySelectorAll("#tqBox .tq-l li")].every((li) => li.querySelector('.tq-s a[href^="https://"]')) && document.documentElement.scrollWidth <= innerWidth), "Techniques: films of the season, every technique with a source");
       await p.click('[data-tqv="old"]'); await p.waitForTimeout(200);
-      check(await p.evaluate(() => /Northman/.test(document.getElementById("tqBox").innerText)), "Techniques: earlier films by the Watchlist's cinematographers");
-      await p.click('#tqFam [data-tqf]:nth-child(2)'); await p.waitForTimeout(200);
-      check(await p.evaluate(() => new Set([...document.querySelectorAll("#tqBox .tq-f")].map((e) => e.textContent)).size === 1), "Techniques: one kind of technique at a time");
+      check(await p.evaluate(() => /Northman/.test(document.getElementById("tqBox").innerText)), "Techniques: archive films by the Watchlist's cinematographers");
+      check(await p.evaluate(() => !document.querySelector("#v-techniques .chips") && /Archive/.test(document.querySelector('[data-tqv="old"]').textContent) && /Tree of Life[\s\S]*Children of Men/.test(document.getElementById("tqBox").innerText)), "Techniques: one list with no category filters, the older films under Archive");
       await p.click('[data-tqv="press"]'); await p.waitForTimeout(500);
       check(await p.evaluate(() => !!document.querySelector("#tqBox .dayh") && document.getElementById("tqTools").hidden), "Techniques: the press view opens");
       await go("books", 1800);

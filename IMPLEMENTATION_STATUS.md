@@ -56,6 +56,6 @@ verified), PARTIAL, NOT IMPLEMENTED, BROKEN, BLOCKED, NOT VERIFIED (exists, not 
 | Videos: captions on, English first | NOT VERIFIED | YouTube and Vimeo player parameters are in every player (smoke test). Not seen playing: YouTube asks the test browser to sign in, and the ASC videos on Vimeo refuse to play on other sites |
 | Live captions from the sound of the tab; one set of video controls | PARTIAL | Chrome and Edge on a computer only. Tested with the browser's real tab sound and stand-in players; not seen with a real YouTube video, which the test browser may not play |
 | Instant captions with the browser's own recogniser | NOT VERIFIED | Chrome 139+ and recent Edge on a computer. Tested with the real sound of the tab and a stand-in recogniser: the test browser has no speech pack. Falls back to Whisper (tested) |
-| Techniques tab | DONE | 18 films, 42 techniques, each with a source. New films must be added by hand in data/techniques.json; the press view updates by itself |
+| Techniques tab | DONE | 23 films, 127 techniques, each with a source; no category filters, older films under Archive. Articles and making-of videos are searched in every gather run; new cards are written by a daily scheduled Claude task |
 
 Owner decisions, 24 Dec 2026: the 48 films that qualify for Trending by the older rules stay; Saved, DoP Follows and Editor's Picks stay removed; Byways, James Wong Howe and Something Like an Autobiography stay; Acting Emotions and Save the Cat! Writes a Novel added.

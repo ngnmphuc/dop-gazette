@@ -196,6 +196,7 @@ export async function buildIndexes({ full = false } = {}) {
         if (duplicateKey) e.dup = duplicateKey;
         if (x.te && x.te !== x.t) e.te = x.te;
         if (Array.isArray(x.n) && x.n.length) e.n = x.n;
+        if (x.mk) e.mk = x.mk;
         const ex = String(x.xe || x.x || "").replace(/\s+/g, " ").trim();
         if (ex) e.x = ex.length > 240 ? ex.slice(0, 239).replace(/\s+\S*$/, "") + "…" : ex;
         if (/^\d{4}-\d{2}-\d{2}/.test(x.p || "")) e.p = x.p.slice(0, 10);

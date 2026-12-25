@@ -102,6 +102,8 @@ function cineVerdict(x, ctx = {}) {
   const award = AWARD.test(t), own = OWN_AWARD.test(t) && (/\b(?:awards?|awarded|nomin\w*|nominees?|winners?|wins?|honou?r\w*|prize|jur(?:y|ies)|competition|line-?up)\b/i.test(t) || who || named);
   if (own && award && !/\b(?:shop|market|badge|actors?|actress|editor|soundscoring|vip)\b/i.test(t)) return yes({ keep: true, topic: "awards", why: "", hot: named || film, people: who || named });
   if (award && !who && !named && !/cinematograph|photograph|camera/i.test(all.slice(0, t.length + 160))) return no("awards news without cinematography");
+  // The making of a known film: marked by the gather, which knows who shot it (scripts/lib/making.mjs)
+  if (x.mk && (x.n || []).length) return yes({ keep: true, topic: "bts", why: "", hot: true, people: true });
   const context = who || cinekit || SURE.test(t) || teach || CASE(x, t) || /\bhow (?:to|i) (?:light|shoot|frame|expose|film)\b|\bnight exteriors?\b/i.test(t) || pure && !KIT.test(t) || named || (craft && (FILMCTX.test(all) || film || house || /cinematography\.com/i.test(src))) || (film && /\b(?:shot|filmed|filming|camera|imax|look|visual|editor|editing|production design|stunt|vfx)\b/i.test(t)) || (house && (FILMCTX.test(all) || x.m === "v" || x.m === "a"));
   if (!context) return no("nothing about how a film is shot");
   // a name shared with someone else: the summary has to speak of film
