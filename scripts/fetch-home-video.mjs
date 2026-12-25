@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Torrent & Home Video (#torrent): builds data/home-video.json from all 2026+ VOD & Blu-ray titles in data/releases.json
 // plus notable recent theatrical releases, data/festivals.json, data/watchlist.json, and config/home-video-watchlist.json,
-// enriches with TMDB + OMDb + Wikidata posters, tags Box Office / Arthouse / Acclaimed categories, and auto-verifies
-// clean HD+ torrent availability across all 8 configured sites plus EN/VI subtitle badges.
+// enriches with TMDB + OMDb + Wikidata posters, tags Box Office / Arthouse / Acclaimed / Watchlist DoP categories,
+// and auto-verifies clean HD+ torrent availability across all 8 configured sites plus EN/VI subtitle badges.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,9 +11,9 @@ import {
   THEATER_LOOKBACK_DAYS,
   PRE_RELEASE_DAYS,
   QUALIFY_REV,
-  EXEMPT_CATS,
   keyOf,
   enrichFilm,
+  applyEnrichEntry,
   applySharedMetadata,
   fillWikidataCredits,
   fillWikidataPosters,
@@ -155,6 +155,9 @@ if (diagImdb) {
       pvod: target.pvod || "",
       vod: target.vod || null,
       disc: target.disc || null,
+      cats: target.cats || [],
+      dop: target.dop || [],
+      sig: target.sig || null,
       verAt: target.verAt || "",
       verTs: target.verTs || "",
       verVod: target.verVod,
@@ -232,7 +235,7 @@ if (runVerify) {
     verifyStats.sites[name] = { ok: s.ok, hits: s.hits, blocked: s.blocked, err: s.err, ...(s.tripped ? { tripped: true } : {}) };
   }
 
-  // 3. Fill missing posters, ratings (OMDb + TMDB), and earliest digital/commercial release dates
+  // 3. Fill missing posters, credits (dir/dop), ratings (OMDb + TMDB), and earliest digital/commercial release dates
   if (tmdbKey || tmdbToken || omdbKey) {
     const needsRating = (f) => {
       const c = cache[f.k] || {};
@@ -248,8 +251,7 @@ if (runVerify) {
     const needEnrich = films
       .filter((f) => {
         if (enrichedToday(f)) return false;
-        const nonExemptNeedsRating = needsRating(f) && !(f.cats || []).some((c) => EXEMPT_CATS.has(c));
-        return !f.img || !f.firstRel || !(f.dir || []).length || !(f.dop || []).length || nonExemptNeedsRating || isFilmLeak(f, today) || (f.tor && f.tor.ok && !f.pvod && (!f.vod || f.vod.date > today));
+        return !f.img || !f.firstRel || !(f.dir || []).length || !(f.dop || []).length || needsRating(f) || isFilmLeak(f, today) || (f.tor && f.tor.ok && !f.pvod && (!f.vod || f.vod.date > today));
       })
       .slice(0, 80);
 
@@ -257,13 +259,7 @@ if (runVerify) {
       try {
         const res = await enrichFilm(f, cache[f.k] || null, fetchJSON, { tmdbKey, tmdbToken, omdbKey, today });
         cache[f.k] = res.entry;
-        if (res.entry.img && !f.img) f.img = res.entry.img;
-        if (res.entry.imdb && !f.imdb) f.imdb = res.entry.imdb;
-        if (res.entry.firstRel && (!f.firstRel || res.entry.firstRel < f.firstRel)) f.firstRel = res.entry.firstRel;
-        if (res.entry.vodDate && (res.entry.vodDate <= today || !f.vod || f.vod.type !== "SVOD")) {
-          if (!f.pvod || res.entry.vodDate < f.pvod) f.pvod = res.entry.vodDate;
-          if (!f.vod) f.vod = { date: res.entry.vodDate, type: "PVOD", on: "", u: "" };
-        }
+        applyEnrichEntry(f, res.entry, wl, today);
       } catch {}
       await new Promise((r) => setTimeout(r, 150));
     }
