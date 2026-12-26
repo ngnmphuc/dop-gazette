@@ -1,0 +1,35 @@
+name: Add techniques
+description: Add technique cards to the Techniques tab. Only issues opened by the repo owner are applied.
+title: "Add technique: "
+body:
+  - type: markdown
+    attributes:
+      value: Click **Create** and the cards are checked and added. If something is missing, a reply says what; edit the issue and it is read again.
+  - type: input
+    id: film
+    attributes: { label: Film, placeholder: "Queen at Sea" }
+    validations: { required: true }
+  - type: input
+    id: year
+    attributes: { label: Year, placeholder: "2026" }
+    validations: { required: true }
+  - type: input
+    id: dop
+    attributes: { label: Cinematographer, description: "As written on the Watchlist" }
+    validations: { required: true }
+  - type: textarea
+    id: techniques
+    attributes:
+      label: Techniques
+      description: "One block per technique, an empty line between blocks. Name under 50 characters, text 61 to 299 characters, 1 to 3 topics: Lighting, Exposure, Negative, Lens, Color, Format, Camera, Movement, Texture, Night, Infrared, In camera."
+      placeholder: |
+        Moon at 1200mm
+        Topics: Lens, Night
+        The full moon was filmed for real, with a Canon 1200mm still-photo lens on the IMAX camera.
+        Source: American Cinematographer https://theasc.com/article/sinners-cinematography-durald-arkapaw/
+    validations: { required: true }
+  - type: textarea
+    id: more
+    attributes:
+      label: Watch, listen and read (optional)
+      description: "One per line: Kind | Title | Outlet | https link"

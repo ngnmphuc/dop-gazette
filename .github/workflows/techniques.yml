@@ -1,0 +1,94 @@
+# Techniques tab without Claude: a reading list every Monday (an issue with the films the tab does not have yet and what
+# the site has found on them), and cards written by the repo owner in an "Add technique: …" issue. No AI is called.
+name: Techniques
+
+on:
+  schedule:
+    - cron: "23 1 * * 1" # Mondays 08:23 in Vietnam
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Only print the reading list, open no issue"
+        type: boolean
+        default: false
+  issues:
+    types: [opened, edited]
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: techniques-${{ github.event_name == 'issues' && 'form' || 'list' }}
+  cancel-in-progress: false
+
+jobs:
+  list:
+    if: github.event_name != 'issues'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: Data branch
+        run: |
+          git fetch -q origin data
+          for f in data/festivals.json data/dop-words.json data/dop-profiles.json data/feed/latest.json; do
+            git cat-file -e "FETCH_HEAD:$f" 2>/dev/null && { mkdir -p "$(dirname "$f")"; git show "FETCH_HEAD:$f" > "$f"; } || echo "no $f"
+          done
+      - name: Reading list
+        run: node scripts/techniques-ideas.mjs && cat techniques-ideas.md >> "$GITHUB_STEP_SUMMARY"
+      - name: This week's issue (last week's is closed)
+        if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          old=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=open&per_page=100" --jq '.[] | select(.pull_request | not) | select(.user.login == "github-actions[bot]" and (.title | startswith("Techniques to write"))) | .number')
+          gh api -X POST "repos/$GITHUB_REPOSITORY/issues" -f title="Techniques to write, $(date -u +%Y-%m-%d)" -F body=@techniques-ideas.md --jq .html_url
+          for n in $old; do gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$n" -f state=closed > /dev/null; done
+
+  card:
+    if: github.event_name == 'issues' && github.event.issue.state == 'open' && github.event.issue.user.login == github.repository_owner && github.event.sender.login == github.repository_owner && startsWith(github.event.issue.title, 'Add technique')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: main }
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: Read the form
+        id: card
+        env:
+          BODY: ${{ github.event.issue.body }}
+        run: node scripts/technique-issue.mjs
+      - name: Check, commit and push
+        if: steps.card.outputs.changed == 'true'
+        env:
+          MSG: ${{ steps.card.outputs.message }}
+        run: |
+          node tests/test-techniques.mjs
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/techniques.json
+          git commit -q -m "$MSG"
+          for i in 1 2 3 4; do
+            if git pull -q --rebase origin main && git push -q origin HEAD:main; then exit 0; fi
+            sleep $((i * 5))
+          done
+          echo "::error::could not push the cards"; exit 1
+      - name: Reply
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUM: ${{ github.event.issue.number }}
+          REPLY: ${{ steps.card.outputs.reply }}
+          CHANGED: ${{ steps.card.outputs.changed }}
+        run: |
+          gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$NUM/comments" -f body="$REPLY" > /dev/null
+          if [ "$CHANGED" = true ]; then gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/$NUM" -f state=closed > /dev/null; fi
+      - name: Publish (a full gather run, unless one is already queued)
+        if: steps.card.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/start-gather.sh "$GITHUB_REPOSITORY"

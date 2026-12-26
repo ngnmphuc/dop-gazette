@@ -1,0 +1,88 @@
+# BAFTA Film Awards longlist → config/festival-nominations.json (scripts/award-longlist.mjs), every January, without
+# Claude. Looks every two hours from 5 to 20 January and stops looking once the list is stored. When the outlets
+# disagree, or nothing is found by 14 January, one issue says so and nothing is stored.
+name: BAFTA longlist
+
+on:
+  schedule:
+    - cron: "37 */2 5-20 1 *"
+  workflow_dispatch:
+    inputs:
+      year:
+        description: "Year of the ceremony (empty: this year)"
+        default: ""
+      urls:
+        description: "Articles with the full longlists, separated by spaces (optional)"
+        default: ""
+      dry_run:
+        description: "Only report, store nothing"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: bafta-longlist
+  cancel-in-progress: false
+
+jobs:
+  longlist:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SAVE: ${{ github.event_name == 'schedule' || !inputs.dry_run }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: Data branch
+        run: |
+          git fetch -q origin data
+          for f in data/festivals.json data/feed/latest.json data/film/latest.json; do
+            git cat-file -e "FETCH_HEAD:$f" 2>/dev/null && { mkdir -p "$(dirname "$f")"; git show "FETCH_HEAD:$f" > "$f"; } || echo "no $f"
+          done
+      - name: Tests
+        run: node tests/test-longlist.mjs
+      - name: Look for the longlist
+        id: look
+        env:
+          IN_YEAR: ${{ inputs.year }}
+          IN_URLS: ${{ inputs.urls }}
+        run: |
+          args=(); [ "$SAVE" = true ] || args+=(--dry-run)
+          [ -z "$IN_YEAR" ] || args+=(--year "$IN_YEAR"); [ -z "$IN_URLS" ] || args+=(--urls "$IN_URLS")
+          node scripts/award-longlist.mjs "${args[@]}"
+          cat longlist-report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Commit and push
+        if: env.SAVE == 'true' && steps.look.outputs.state == 'done'
+        run: |
+          node tests/test-festival-nominations.mjs
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add config/festival-nominations.json
+          git commit -q -m "BAFTA ${{ steps.look.outputs.year }} longlist"
+          for i in 1 2 3 4; do
+            if git pull -q --rebase origin main && git push -q origin HEAD:main; then exit 0; fi
+            sleep $((i * 5))
+          done
+          echo "::error::could not push the longlist"; exit 1
+      - name: Publish (a full gather run, unless one is already queued)
+        if: env.SAVE == 'true' && steps.look.outputs.state == 'done'
+        run: bash scripts/start-gather.sh "$GITHUB_REPOSITORY"
+      - name: Issue (opened once when a person has to look, closed when the list is stored)
+        if: env.SAVE == 'true' && (steps.look.outputs.state == 'done' || steps.look.outputs.state == 'problem')
+        env:
+          STATE: ${{ steps.look.outputs.state }}
+          TITLE: "[Alert] BAFTA ${{ steps.look.outputs.year }} longlist needs a look"
+        run: |
+          n=$(gh api "repos/$GITHUB_REPOSITORY/issues?state=all&per_page=100&sort=created" --jq '[.[] | select(.pull_request | not) | select(.title == env.TITLE)][0] | select(. != null) | "\(.number) \(.state)"')
+          if [ "$STATE" = problem ] && [ -z "$n" ]; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues" -f title="$TITLE" -F body=@longlist-report.md --jq .html_url
+          elif [ "$STATE" = done ] && [ "${n#* }" = open ]; then
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/${n% *}/comments" -F body=@longlist-report.md > /dev/null
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/${n% *}" -f state=closed > /dev/null
+          fi

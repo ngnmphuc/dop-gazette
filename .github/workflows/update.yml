@@ -152,11 +152,11 @@ jobs:
       - name: Clusters, republishers and low-quality rules
         run: node tests/test-cluster.mjs
       - name: Module graph, golden filter benchmark, V4.5 content-aware and dedupe tests (stop on failure)
-        run: node tests/check-module-graph.mjs && node tests/test-filter-golden.mjs && node tests/test-content-v45.mjs && node tests/test-dedupe.mjs && node tests/test-film-news.mjs && node tests/test-dup-title.mjs && node tests/test-trending-film-core.mjs && node tests/test-film-metadata-index.mjs && node tests/test-camera-lens.mjs && node tests/test-podfeed.mjs && node tests/test-directors.mjs && node tests/test-speech.mjs && node tests/test-techniques.mjs && node tests/test-making.mjs
+        run: node tests/check-module-graph.mjs && node tests/test-filter-golden.mjs && node tests/test-content-v45.mjs && node tests/test-dedupe.mjs && node tests/test-film-news.mjs && node tests/test-dup-title.mjs && node tests/test-trending-film-core.mjs && node tests/test-film-metadata-index.mjs && node tests/test-camera-lens.mjs && node tests/test-podfeed.mjs && node tests/test-directors.mjs && node tests/test-speech.mjs && node tests/test-techniques.mjs && node tests/test-technique-form.mjs && node tests/test-making.mjs
       - name: Award watch (camera-prize nominees of festivals and awards under way join the watchlist)
         run: node tests/test-award-watch.mjs
       - name: Verified festival and award nomination announcements
-        run: node tests/test-festival-nominations.mjs && node tests/test-festival-metadata.mjs
+        run: node tests/test-festival-nominations.mjs && node tests/test-festival-metadata.mjs && node tests/test-longlist.mjs
       - name: Automation policy (no automatic reruns, live check after publishing)
         run: node tests/test-workflow-policy.mjs
       - name: Release calendar test

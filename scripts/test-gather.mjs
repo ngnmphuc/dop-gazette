@@ -155,6 +155,11 @@ const AWARD_PER_RUN = 40;
   const w = JSON.parse(await fs.readFile(wp, "utf8"));
   w.names.push({ hints: [], id: "award-test-dop", name: "Award Test Dop", note: "Nominated: Test Awards 2027", src: "award", aw: [{ e: "test-2027", n: "Test Awards 2027", a: "Best Cinematography", film: "Test Film", won: false, from: iso(5).slice(0, 10), to: iso(-30).slice(0, 10) }] });
   w.names.push({ hints: [], id: "past-award-dop", name: "Past Award Dop", note: "", src: "award", aw: [{ e: "old-2025", n: "Old 2025", a: "Best Cinematography", from: iso(400).slice(0, 10), to: iso(300).slice(0, 10) }] });
+  // The Korean headline of the translation test comes from the search for Hong Kyung-pyo and needs three of the five runs:
+  // he is first in line here, whatever the live watchlist holds (26 Dec 2026: his real award season ended the day
+  // before, he was first searched in run 4, and only two translations could be tried)
+  const kr = w.names.find((x) => x.id === "hong-kyung-pyo") || { id: "hong-kyung-pyo", name: "Hong Kyung-pyo", note: "" };
+  w.names = [{ ...kr, hints: ["ko:홍경표"], aw: [{ e: "test-2027", n: "Test Awards 2027", a: "Best Cinematography", won: false, from: iso(5).slice(0, 10), to: iso(-30).slice(0, 10) }] }, ...w.names.filter((x) => x !== kr)];
   await fs.writeFile(wp, JSON.stringify(w));
 }
 const env = { ...process.env, GATHER_REWRITE: `http://127.0.0.1:${port}/` };
