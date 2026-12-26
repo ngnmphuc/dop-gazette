@@ -14,7 +14,7 @@ export const SVOD_EXCLUSIVE_WINDOW_DAYS = 30;
 export const HOT_WINDOW_PAST_DAYS = 7;
 export const HOT_WINDOW_FUTURE_DAYS = 2;
 export const HOT_VERIFY_INTERVAL_MS = 3 * 3600 * 1000;
-export const VERIFY_REV = 11;
+export const VERIFY_REV = 12;
 export const QUALIFY_REV = 7;
 export const MIN_YEAR = 2026;
 export const BUDGET_MIN = 40e6, GROSS_MIN = 20e6;
@@ -35,8 +35,9 @@ const REJECT_RELEASE = new RegExp(
     // CAM / Telesync / Telecine / PreDVD / Screener / Workprint (including compound tags like CAMRip, HDCAMRip, HQ-CAM, HDTS, TSRip, HDTC)
     "\\b(?:(?:hd|hq|new|pro|real|web|clean|hand)[-._ ]?)?(?:cam|ts|tc)(?:rip)?\\b",
     "\\b(?:telesync|telesynch|tele-?sync|telecine|tele-?cine|predvd|pre-?dvd|predvdrip|pdvd|dvdscr|bdscr|webscr|scr|screener|workprint|wp|r5|r6|bootleg|theatre|theater|in[\\s._-]?theaters?)\\b",
-    // Bootleg audio, betting-ad CAM releases, SD/TV rips
-    "\\b(?:line[\\s._-]?audio|clean[\\s._-]?audio|hq[\\s._-]?audio|hq[\\s._-]?line|hq[\\s._-]?v[23]|new[\\s._-]?source|mic[\\s._-]?audio|mic[\\s._-]?dub|1xbet|melbet|mostbet|linebet|betwinner|bet365|slotlights|c1nem4|collecti?ve|hdrip|hdtv|pdtv|tvrip|satrip|dvdrip|vcd|svcd|480p|360p)\\b",
+    // Bootleg audio, betting-ad CAM releases, SD/TV rips, non-English dub-only uploads
+    "\\b(?:line[\\s._-]?audio|clean[\\s._-]?audio|hq[\\s._-]?audio|hq[\\s._-]?line|hq[\\s._-]?v[23]|new[\\s._-]?source|mic[\\s._-]?audio|mic[\\s._-]?dub|1xbet|melbet|mostbet|linebet|betwinner|bet365|slotlights|c1nem4|collecti?ve|hdrip|hdtv|pdtv|tvrip|satrip|dvdrip|vcd|svcd|480p|360p|dublado)\\b",
+    "\\b(?:pt[-._ ]?br|french|german|spanish|italian|hindi|tamil|telugu|russian)[-._ ]?dub\\b|\\[[^\\]]*\\bdub\\b[^\\]]*\\]",
     // Trailers, samples, soundtracks, TV episodes / daily shows
     "\\b(?:sample|trailer|teaser|ost|soundtrack|s\\d{1,2}e\\d{1,2}|season\\s*\\d+|episode\\s*\\d+|\\d{1,2}x\\d{2}|(?:19|20)\\d{2}[\\s._-](?:0[1-9]|1[0-2])[\\s._-](?:0[1-9]|[12]\\d|3[01])|(?:0[1-9]|1[0-2])[\\s._-](?:0[1-9]|[12]\\d|3[01])[\\s._-](?:19|20)\\d{2})\\b",
   ].join("|"),
@@ -1033,7 +1034,7 @@ export function retain(list, prev, today, { rejected = null, cache = null, enfor
   const out = list.map((f) => {
     const p = prevBy.get(f.k);
     const sameRev = Boolean(p && p.verRev === VERIFY_REV);
-    const keepVer = Boolean(sameRev || (p && p.tor && p.tor.ok));
+    const keepVer = Boolean(sameRev || (p && p.tor && p.tor.ok && hasHomeRelease(p)));
     const identityOK = Boolean(p && hasVerifiedIdentity(p));
     const earliestPvod = [f.pvod, p && p.pvod].filter(Boolean).sort()[0] || "";
     const earliestFirstRel = [f.firstRel, p && p.firstRel].filter(Boolean).sort()[0] || "";
@@ -1504,10 +1505,12 @@ export async function verifyTorrent(film, fetchJSON, { fetchText = null, siteSta
   const imdb = film && film.imdb && /^tt\d+$/.test(film.imdb) ? film.imdb : "";
   const titleOnly = cleanFilmTitle(film && film.t);
   const query = `${titleOnly}${film.y ? " " + film.y : ""}`.trim();
-  const prevYearQuery = film && film.y ? `${titleOnly} ${film.y - 1}`.trim() : "";
+  const multiWord = norm(titleOnly).split(/\s+/).filter(Boolean).length >= 2;
+  const prevYearQuery = film && film.y && multiWord ? `${titleOnly} ${film.y - 1}`.trim() : "";
   const altTitle = cleanFilmTitle(film && film.ot);
   const altQuery = altTitle && norm(altTitle) !== norm(titleOnly) ? `${altTitle}${film.y ? " " + film.y : ""}`.trim() : "";
-  const altPrevYearQuery = altTitle && film && film.y && norm(altTitle) !== norm(titleOnly) ? `${altTitle} ${film.y - 1}`.trim() : "";
+  const altMultiWord = norm(altTitle).split(/\s+/).filter(Boolean).length >= 2;
+  const altPrevYearQuery = altTitle && film && film.y && altMultiWord && norm(altTitle) !== norm(titleOnly) ? `${altTitle} ${film.y - 1}`.trim() : "";
   const encImdb = encodeURIComponent(imdb);
   const encQ = encodeURIComponent(query);
 
@@ -1713,10 +1716,12 @@ export async function diagnoseTorrent(film, fetchJSON, { fetchText = null, fetch
   const imdb = film && film.imdb && /^tt\d+$/.test(film.imdb) ? film.imdb : "";
   const titleOnly = cleanFilmTitle(film && film.t);
   const query = `${titleOnly}${film.y ? " " + film.y : ""}`.trim();
-  const prevYearQuery = film && film.y ? `${titleOnly} ${film.y - 1}`.trim() : "";
+  const multiWord = norm(titleOnly).split(/\s+/).filter(Boolean).length >= 2;
+  const prevYearQuery = film && film.y && multiWord ? `${titleOnly} ${film.y - 1}`.trim() : "";
   const altTitle = cleanFilmTitle(film && film.ot);
   const altQuery = altTitle && norm(altTitle) !== norm(titleOnly) ? `${altTitle}${film.y ? " " + film.y : ""}`.trim() : "";
-  const altPrevYearQuery = altTitle && film && film.y && norm(altTitle) !== norm(titleOnly) ? `${altTitle} ${film.y - 1}`.trim() : "";
+  const altMultiWord = norm(altTitle).split(/\s+/).filter(Boolean).length >= 2;
+  const altPrevYearQuery = altTitle && film && film.y && altMultiWord && norm(altTitle) !== norm(titleOnly) ? `${altTitle} ${film.y - 1}`.trim() : "";
   const encImdb = encodeURIComponent(imdb);
   const encQ = encodeURIComponent(query);
 
@@ -1990,27 +1995,28 @@ export async function verifyFilm(film, fetchJSON, { today, nowIso = "", osKey = 
     if (resolved) film.imdb = resolved;
   }
 
+  const eligibleForTor = hasHomeRelease(film);
   const [torRes, subRes] = await Promise.all([
-    verifyTorrent(film, fetchJSON, { fetchText, siteState }),
+    eligibleForTor ? verifyTorrent(film, fetchJSON, { fetchText, siteState }) : Promise.resolve({ ok: false, best: "", tier: "", seeds: 0, src: [] }),
     verifySubtitles(film, fetchJSON, { osKey, subdlKey, wyzieKey }),
   ]);
 
   const sameRev = film.verRev === VERIFY_REV;
-  const prevTor = sameRev && film.tor ? film.tor : {};
+  const prevTor = sameRev && eligibleForTor && film.tor ? film.tor : {};
   const prevSub = sameRev && film.sub ? film.sub : {};
-  const torOk = Boolean(torRes.ok || prevTor.ok);
+  const torOk = Boolean(eligibleForTor && (torRes.ok || prevTor.ok));
   const enOk = Boolean(subRes.en || prevSub.en);
   const viOk = Boolean(subRes.vi || prevSub.vi);
 
   film.tor = {
     ok: torOk,
-    best: torRes.best || prevTor.best || "",
-    tier: torRes.tier || prevTor.tier || "",
-    seeds: Math.max(torRes.seeds || 0, prevTor.seeds || 0),
-    src: [...new Set([...(prevTor.src || []), ...(torRes.src || [])])],
+    best: torOk ? (torRes.best || prevTor.best || "") : "",
+    tier: torOk ? (torRes.tier || prevTor.tier || "") : "",
+    seeds: torOk ? Math.max(torRes.seeds || 0, prevTor.seeds || 0) : 0,
+    src: torOk ? [...new Set([...(prevTor.src || []), ...(torRes.src || [])])] : [],
     leak: false,
   };
-  film.tor.leak = isFilmLeak(film, today);
+  film.tor.leak = torOk && isFilmLeak(film, today);
 
   film.sub = {
     en: enOk,
@@ -2028,11 +2034,14 @@ export async function verifyFilm(film, fetchJSON, { today, nowIso = "", osKey = 
 
 const ALERT_ORDER = { leak: 0, release: 1, upgrade: 2, sub_vi: 3, sub_en: 4 };
 const ALERT_TAG = { leak: "LEAK", release: "NEW HD+", upgrade: "BLURAY", sub_vi: "VI SUB", sub_en: "EN SUB" };
+const TELEGRAM_TORRENT_TYPES = new Set(["leak", "release", "upgrade"]);
+const VOD_LEAK_MAX_EARLY_DAYS = 14;
 const ALERT_MAX_ITEMS = 50;
 const ALERT_MAX_DAYS = 30;
 const escHtml = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const hasVodDate = (f) => Boolean(f && (f.pvod || (f.vod && f.vod.date)));
 
-/** Detect new 2026+ drop / upgrade / subtitle events compared to previous data/home-video.json without duplicates */
+/** Detect new 2026+ VOD-tab drop / upgrade / subtitle events compared to previous data/home-video.json without duplicates */
 export function diffAlerts(prev, films, today, nowIso = new Date().toISOString()) {
   if (!prev || !Array.isArray(prev.films) || !Array.isArray(films)) return [];
   const prevByKey = new Map();
@@ -2047,11 +2056,15 @@ export function diffAlerts(prev, films, today, nowIso = new Date().toISOString()
 
   for (const f of films) {
     if (!f || !(Number(f.y) >= MIN_YEAR)) continue;
+    // Strict parity with the VOD / Streaming tab: theatrical-only films without a VOD/PVOD date never trigger VOD alerts
+    if (!hasVodDate(f)) continue;
     const p = (f.k && prevByKey.get(f.k)) || (f.imdb && prevByImdb.get(String(f.imdb).toLowerCase())) || null;
     const prevTorOk = Boolean(p && p.tor && p.tor.ok);
     const curTorOk = Boolean(f.tor && f.tor.ok);
     const prevLeak = Boolean(prevTorOk && p.tor.leak);
-    const curLeak = Boolean(curTorOk && (typeof f.tor.leak === "boolean" ? f.tor.leak : isFilmLeak(f, today)));
+    const vodDate = f.pvod || (f.vod && f.vod.date) || "";
+    const plausibleLeak = !vodDate || vodDate <= today || dayDiff(vodDate, today) <= VOD_LEAK_MAX_EARLY_DAYS;
+    const curLeak = Boolean(curTorOk && plausibleLeak && (typeof f.tor.leak === "boolean" ? f.tor.leak : isFilmLeak(f, today)));
     const prevTier = String((p && p.tor && p.tor.tier) || "").toLowerCase();
     const curTier = String((f.tor && f.tor.tier) || "").toLowerCase();
     const prevSubVi = Boolean(p && p.sub && p.sub.vi);
@@ -2086,7 +2099,7 @@ export function diffAlerts(prev, films, today, nowIso = new Date().toISOString()
     };
 
     if (!prevLeak && curLeak) push("leak");
-    else if (!prevTorOk && curTorOk) push("release");
+    else if (!prevTorOk && curTorOk && (!vodDate || vodDate <= today)) push("release");
     if (prevTorOk && prevTier !== "bluray" && curTier === "bluray") push("upgrade");
     if (subEligible && !prevSubVi && curSubVi) push("sub_vi");
     if (subEligible && !prevSubEn && curSubEn) push("sub_en");
@@ -2112,13 +2125,13 @@ export function mergeAlerts(prevAlerts, newAlerts, nowIso = new Date().toISOStri
 }
 
 /** Format unsent alerts into a single clean HTML Telegram message (<= 3500 chars) */
-export function formatTelegramMessage(alerts, { siteUrl = "https://ngnmphuc.github.io/dop-gazette/#releases", maxLen = 3500 } = {}) {
+export function formatTelegramMessage(alerts, { siteUrl = "https://ngnmphuc.github.io/dop-gazette/#torrent", maxLen = 3500 } = {}) {
   const list = [...(alerts || [])]
-    .filter(Boolean)
+    .filter((a) => a && TELEGRAM_TORRENT_TYPES.has(a.type))
     .sort((a, b) => (ALERT_ORDER[a.type] ?? 9) - (ALERT_ORDER[b.type] ?? 9) || String(a.t || "").localeCompare(String(b.t || "")));
   if (!list.length) return "";
-  const header = "<b>The DoP Gazette · Releases &amp; Drops</b>\n\n";
-  const footer = `\n\n<a href="${escHtml(siteUrl)}">Open Releases →</a>`;
+  const header = "<b>The DoP Gazette · VOD Torrents</b>\n\n";
+  const footer = `\n\n<a href="${escHtml(siteUrl)}">Open VOD / Streaming →</a>`;
   const lines = [];
   let len = header.length + footer.length;
   let omitted = 0;
@@ -2142,9 +2155,9 @@ export function formatTelegramMessage(alerts, { siteUrl = "https://ngnmphuc.gith
   return header + lines.join("\n") + footer;
 }
 
-/** Send unsent alerts via Telegram Bot API using plain fetch(); never throws and marks alerts sent on success */
-export async function sendTelegramAlerts(alerts, fetchFn = globalThis.fetch, { token = "", chatId = "", siteUrl = "https://ngnmphuc.github.io/dop-gazette/#releases" } = {}) {
-  const unsent = (alerts || []).filter((a) => a && !a.sent);
+/** Send unsent VOD torrent alerts via Telegram Bot API using plain fetch(); never throws and marks alerts sent on success */
+export async function sendTelegramAlerts(alerts, fetchFn = globalThis.fetch, { token = "", chatId = "", siteUrl = "https://ngnmphuc.github.io/dop-gazette/#torrent" } = {}) {
+  const unsent = (alerts || []).filter((a) => a && !a.sent && TELEGRAM_TORRENT_TYPES.has(a.type));
   if (!token || !chatId || !unsent.length || typeof fetchFn !== "function") {
     return { ok: false, skipped: true, count: 0 };
   }

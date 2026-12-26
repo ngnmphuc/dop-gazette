@@ -242,7 +242,7 @@ function buildVodList(d,hvFilms,hvIdx,today,fi,wi){
   });
   (hvFilms||[]).forEach(function(h){
     if(!h||(h.y&&+h.y<MIN_YEAR))return;
-    if(isLeak(h,today)||h.pvod||(h.vod&&h.vod.date)){
+    if(h.pvod||(h.vod&&h.vod.date)){
       var rec=hvAsRecord(h,"vod");
       if(!isQualified(rec,fi,wi))return;
       out.push(rec);

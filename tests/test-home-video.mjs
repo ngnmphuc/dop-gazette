@@ -502,9 +502,10 @@ try {
     ],
   };
   const nextFilms = [
-    { k: "leak film|2026", t: "Leak Film", y: 2026, imdb: "tt9000010", vod: { date: "2027-01-10", type: "PVOD", on: "MUBI" }, pvod: "2027-01-10", tor: { ok: true, best: "2160p WEB-DL", tier: "vod", leak: true }, sub: { en: false, vi: false } },
+    { k: "leak film|2026", t: "Leak Film", y: 2026, imdb: "tt9000010", vod: { date: "2027-01-04", type: "PVOD", on: "MUBI" }, pvod: "2027-01-04", tor: { ok: true, best: "2160p WEB-DL", tier: "vod", leak: true }, sub: { en: false, vi: false } },
     { k: "new drop|2026", t: "New Drop", y: 2026, imdb: "tt9000011", vod: { date: "2026-12-25", type: "SVOD", on: "MUBI" }, tor: { ok: true, best: "1080p WEB-DL", tier: "vod", leak: false }, sub: { en: true, vi: true } },
     { k: "upgrade film|2026", t: "Upgrade Film", y: 2026, imdb: "tt9000012", vod: { date: "2026-11-10", type: "PVOD" }, disc: { date: "2026-12-25", studio: "Criterion" }, tor: { ok: true, best: "2160p REMUX", tier: "bluray", leak: false }, sub: { en: true, vi: true } },
+    { k: "theater only|2026", t: "Avengers: Doomsday", y: 2026, imdb: "tt21357150", th: "2026-12-18", tor: { ok: true, best: "1080p WEB-DL", tier: "vod", leak: true }, sub: { en: false, vi: false } },
     { k: "already alerted|2026", t: "Already Alerted", y: 2026, imdb: "tt9000001", vod: { date: "2026-12-20", type: "SVOD" }, tor: { ok: true, best: "1080p WEB-DL", tier: "vod", leak: false }, sub: { en: false, vi: false } },
     { k: "old classic|2025", t: "Old Classic", y: 2025, imdb: "tt9000099", vod: { date: "2025-12-01", type: "SVOD" }, tor: { ok: true, best: "1080p BluRay", tier: "bluray", leak: false }, sub: { en: true, vi: true } },
   ];
@@ -520,8 +521,9 @@ try {
       && dTypes.includes("sub_vi:tt9000012")
       && !dTypes.includes("sub_en:tt9000012")
       && !dTypes.includes("release:tt9000001")
+      && !dTypes.some((x) => x.includes("tt21357150"))
       && !dTypes.some((x) => x.includes("tt9000099")),
-    "diffAlerts() detects leak, new HD+, Blu-ray upgrade, and VI/EN subs while deduplicating prior alerts and pre-2026 films"
+    "diffAlerts() detects VOD-tab leak/release/upgrade/subs while excluding theatrical-only films (no VOD date), prior alerts, and pre-2026 films"
   );
 
   // mergeAlerts() deduplicates, expires >30d items, and caps at 50
@@ -540,13 +542,14 @@ try {
     "mergeAlerts() keeps 30-day window without duplicates and prevents repeat alerts on the next run"
   );
 
-  // Telegram message formatting & delivery (mock fetch: ok, skip without token/unsent, no throw on HTTP 500)
+  // Telegram message formatting & delivery (VOD uploaded torrents only: LEAK / NEW HD+ / BLURAY; skips sub-only)
   const msg = H.formatTelegramMessage(dAlerts);
   ok(
-    msg.includes("[LEAK]") && msg.includes("[NEW HD+]") && msg.includes("[BLURAY]") && msg.includes("[VI SUB]") && msg.includes("[EN SUB]")
-      && msg.includes("https://ngnmphuc.github.io/dop-gazette/#releases")
+    msg.includes("[LEAK]") && msg.includes("[NEW HD+]") && msg.includes("[BLURAY]")
+      && !msg.includes("[VI SUB]") && !msg.includes("[EN SUB]")
+      && msg.includes("https://ngnmphuc.github.io/dop-gazette/#torrent")
       && msg.length <= 3500,
-    "formatTelegramMessage() renders grouped HTML summary with all event tags and Releases link under 3500 chars"
+    "formatTelegramMessage() renders VOD torrent uploads only (LEAK/NEW HD+/BLURAY) with direct VOD link under 3500 chars"
   );
   const skipNoTok = await H.sendTelegramAlerts(dAlerts, async () => { throw new Error("should not call"); }, { token: "", chatId: "" });
   ok(skipNoTok.skipped && !skipNoTok.ok, "sendTelegramAlerts() skips cleanly when token or chatId is missing");
@@ -555,6 +558,7 @@ try {
   ok(!fail500.ok && !fail500.skipped && fail500.status === 500 && dAlerts.every((a) => !a.sent), "sendTelegramAlerts() never throws on HTTP 500 and leaves alerts unsent");
 
   let tgPayload = null;
+  const torAlerts = dAlerts.filter((a) => ["leak", "release", "upgrade"].includes(a.type));
   const okSend = await H.sendTelegramAlerts(
     dAlerts,
     async (url, opts) => { tgPayload = { url, body: JSON.parse(opts.body) }; return { ok: true, status: 200 }; },
@@ -562,30 +566,31 @@ try {
   );
   const skipAlreadySent = await H.sendTelegramAlerts(dAlerts, async () => { throw new Error("should not resend"); }, { token: "tok123", chatId: "999" });
   ok(
-    okSend.ok && okSend.count === dAlerts.length
+    okSend.ok && okSend.count === torAlerts.length
       && tgPayload && tgPayload.url === "https://api.telegram.org/bottok123/sendMessage"
       && tgPayload.body.chat_id === "999" && tgPayload.body.parse_mode === "HTML" && tgPayload.body.disable_web_page_preview === true
-      && dAlerts.every((a) => a.sent === true)
+      && torAlerts.every((a) => a.sent === true)
       && skipAlreadySent.skipped,
-    "sendTelegramAlerts() sends one HTML message, marks alerts sent, and skips already-sent alerts on replay"
+    "sendTelegramAlerts() sends one HTML message for VOD torrent uploads only, marks them sent, and skips on replay"
   );
 }
 
-// HC WEB-DL leak acceptance (lower priority than clean WEB-DL; CAM/TS/480p still rejected)
+// HC WEB-DL leak acceptance (lower priority than clean WEB-DL; CAM/TS/480p/PT-BR Dub still rejected)
 {
   const hc = H.evalReleaseQuality("Digger.2026.HC.1080p.WEB-DL.AAC5.1.H.264-DUDU");
   const clean = H.evalReleaseQuality("Digger.2026.1080p.WEB-DL.DDP5.1.H.264-FLUX");
   const cam = H.evalReleaseQuality("Digger.2026.1080p.HDCAM.x264");
   const sd = H.evalReleaseQuality("Digger.2026.480p.WEB-DL.x264");
+  const dub = H.evalReleaseQuality("DUNE: PART THREE (2026) 1080p WEB-DL [PT-BR Dub]");
   ok(
     hc && hc.quality === "1080p WEB-DL (HC)"
       && clean && clean.quality === "1080p WEB-DL" && clean.score > hc.score
-      && !cam && !sd,
-    "evalReleaseQuality() accepts HC 1080p WEB-DL leaks below clean WEB-DL while still rejecting CAM and 480p"
+      && !cam && !sd && !dub,
+    "evalReleaseQuality() accepts HC 1080p WEB-DL leaks below clean WEB-DL while still rejecting CAM, 480p, and [PT-BR Dub]"
   );
 }
 
-// Knaben Movies category filter (3000000) and year-1 fallback (e.g. The Librarians 2026 listed as 2025)
+// Knaben Movies category filter (3000000), multi-word y-1 fallback (The Librarians), and single-word y-1 guard (Bunker)
 {
   const knabenBodies = [];
   const res = await H.verifyTorrent(
@@ -603,13 +608,31 @@ try {
     },
     { fetchText: async () => ({ ok: true, status: 200, text: "<html></html>", blocked: false, err: false }) }
   );
+  const bunkerQueries = [];
+  await H.verifyTorrent(
+    { t: "Bunker", y: 2026, imdb: "tt36770512" },
+    async (url, opts) => {
+      if (url.includes("api.knaben.org/v1")) bunkerQueries.push(JSON.parse(opts.body).query);
+      return { hits: [] };
+    },
+    { fetchText: async () => ({ ok: true, status: 200, text: "<html></html>", blocked: false, err: false }) }
+  );
   ok(
     res.ok && res.best === "1080p WEBRip" && res.seeds === 53
       && knabenBodies.length >= 2
       && knabenBodies.every((b) => Array.isArray(b.categories) && b.categories[0] === 3000000)
-      && knabenBodies.some((b) => b.query === "The Librarians 2025"),
-    "verifyTorrent() restricts Knaben to Movies (3000000) and falls back to year-1 releases"
+      && knabenBodies.some((b) => b.query === "The Librarians 2025")
+      && !bunkerQueries.includes("Bunker 2025"),
+    "verifyTorrent() restricts Knaben to Movies (3000000), falls back to y-1 for multi-word titles, and avoids y-1 on single-word titles"
   );
+}
+
+// verifyFilm() skips torrent verification for theatrical-only films (no VOD/PVOD/Disc date)
+{
+  let called = false;
+  const thFilm = { k: "avengers doomsday|2026", t: "Avengers: Doomsday", y: 2026, imdb: "tt21357150", th: "2026-12-18" };
+  await H.verifyFilm(thFilm, async (u) => { if (u.includes("knaben") || u.includes("apibay")) called = true; return null; }, { today });
+  ok(!called && !thFilm.tor.ok && !thFilm.tor.leak, "verifyFilm() skips torrent verification for theatrical-only films without a VOD/Disc date");
 }
 
 // retain() deduplicates films sharing the same IMDb ID under different title keys
