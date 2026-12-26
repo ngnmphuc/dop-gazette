@@ -52,7 +52,7 @@ const wl = {
 ok(HOME_VIDEO_CONFIG.label === "Torrent" && HOME_VIDEO_CONFIG.hash === "torrent", "config points to Torrent (#torrent)");
 ok(H.MIN_YEAR === 2026, "Torrent catalog starts from 2026 onward (no 2024/2025 titles)");
 
-// Diacritic folding in norm() + Watchlist DoP matching (Ł/ł, ø/Ø, đ/Đ) + shared metadata Acclaimed/Box Office & ±1 festival-year offset
+// Diacritic folding + ALL category tags (Box Office, Acclaimed, Arthouse, Awards, Festival, Watchlist DoP) + announced/cats pedigree
 {
   ok(
     H.norm("Łukasz Żal") === "lukasz zal"
@@ -63,7 +63,7 @@ ok(H.MIN_YEAR === 2026, "Torrent catalog starts from 2026 onward (no 2024/2025 t
   const f = { k: "fatherland|2026", t: "Fatherland", y: 2026, imdb: "tt37304295", dir: [], dop: [{ n: "Łukasz Żal", s: "" }], cats: ["festival"] };
   const offsetFilm = { k: "festival premiere|2026", t: "Festival Premiere", y: 2026, dir: [], dop: [], cats: [] };
   const meta = { films: [
-    { t: "Fatherland", y: 2026, im: "tt37304295", ir: 7.8, iv: 4500, rt: "88%", gro: "$25 million", dop: ["Łukasz Żal"] },
+    { t: "Fatherland", y: 2026, im: "tt37304295", ir: 7.8, iv: 4500, rt: "88%", gro: "$25 million", studio: "MUBI", dop: ["Łukasz Żal"] },
     { t: "Festival Premiere", y: 2025, im: "tt9990001", ir: 7.7, iv: 3200, dop: ["Roger Deakins"] },
   ] };
   H.applySharedMetadata([f, offsetFilm], meta, wl);
@@ -72,11 +72,30 @@ ok(H.MIN_YEAR === 2026, "Torrent catalog starts from 2026 onward (no 2024/2025 t
       && f.cats.includes("watchlist_dop")
       && f.cats.includes("acclaimed")
       && f.cats.includes("blockbuster")
+      && f.cats.includes("arthouse")
       && f.sig && f.sig.imdbRating === 7.8 && f.sig.rt === 88
       && offsetFilm.imdb === "tt9990001"
       && offsetFilm.cats.includes("acclaimed")
       && offsetFilm.cats.includes("watchlist_dop"),
-    "applySharedMetadata() links Łukasz Żal, tags Acclaimed/Box Office, and matches unique ±1 festival-year offsets"
+    "applySharedMetadata() updates Watchlist DoP, Acclaimed, Box Office & Arthouse tags and matches ±1 festival-year offsets"
+  );
+  // festIndex + applyFestivalPedigree cover fest.announced and e.cats[].n nominees/winners and IMDb matching
+  const annFest = {
+    festivals: [],
+    announced: [{
+      id: "gotham", name: "Gotham Awards", short: "Gotham", year: 2026,
+      cats: [{ a: "Best Feature", n: [{ t: "Original Title Winner", imdb: "tt8880001", w: 1, dop: ["Łukasz Żal"] }] }],
+    }],
+    filmInfo: {},
+  };
+  const altFilm = { k: "english title|2026", t: "English Title", y: 2026, imdb: "tt8880001", dir: [], dop: [], cats: [], badges: [], fest: [] };
+  H.applyFestivalPedigree([altFilm], annFest, wl);
+  ok(
+    altFilm.cats.includes("awards")
+      && altFilm.cats.includes("watchlist_dop")
+      && altFilm.badges.includes("Gotham 2026 · Winner")
+      && altFilm.fest.some((x) => x.id === "gotham"),
+    "applyFestivalPedigree() indexes fest.announced & cats[].n and matches by IMDb ID"
   );
   ok(
     H.acclaimed({ info: { ir: 7.6, iv: 2000 } })
