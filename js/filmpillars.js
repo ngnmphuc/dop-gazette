@@ -11,7 +11,7 @@ var PATH_PILLAR = {
   "behind-the-lens": "interviews", "filmmaker-toolkit": "interviews", interviews: "interviews", interview: "interviews", "q-and-a": "interviews",
   criticism: "criticism", reviews: "criticism", "movie-reviews": "criticism", "film-reviews": "criticism", essays: "criticism", journal: "criticism", "great-movies": "criticism",
   festivals: "festivals", "festivals-and-awards": "festivals",
-  industry: "industry", business: "industry", market: "industry", markets: "industry", policy: "industry", distribution: "industry", exhibition: "industry"
+  industry: "industry", "industry-news": "industry", business: "industry", market: "industry", markets: "industry", policy: "industry", distribution: "industry", exhibition: "industry"
 };
 function pathPillar(url) {
   var p = "";
@@ -33,8 +33,10 @@ var NAME_ON = /^[\p{Lu}](?:[\p{L}.-]|[’'](?!s\b))+(?:,? (?:and |& )?[\p{Lu}](?
 // An actor's casting counts only with the director whose film it is: "Joins Zendaya in Alex Garland’s Untitled…"
 var DIRECTOR_FILM = /[\p{Lu}][\p{L}.-]+ [\p{Lu}][\p{L}.-]+(?:[’'](?:s)? )(?:[‘'“"]|(?:Next|New|Untitled|Upcoming|Latest|next|new|untitled|upcoming)\b)|\bin (?:[\p{Lu}][\p{L}.-]+ ){2,3}(?:Pic|Film|Movie|Feature|film|movie)\b/u;
 var CASTS = /\b(?:casts?|star(?:s|ring)?|leads?|joins?|confirmed|reunit\w*|to reunite|eyed|topline)\b/i;
-var INDUSTRY_CONTEXT = /\b(?:film|films|movie|movies|cinema|cinemas|theatrical|screen|studios?|production compan(?:y|ies)|film compan(?:y|ies)|distributor|distributors|exhibitors?|streamers?|streaming platforms?|television|tv|entertainment|media group)\b/i;
+var INDUSTRY_CONTEXT = /\b(?:film|films|movie|movies|cinema|cinemas|theatrical|screen|studios?|production compan(?:y|ies)|film compan(?:y|ies)|distributor|distributors|exhibitors?|streamers?|streaming platforms?|television|tv|entertainment|media group|netflix|paramount|disney|warner bros|sony pictures|amazon mgm|universal pictures|apple tv|mubi|a24|neon|lionsgate|cineworld|regal cinemas|skydance|mediawan|banijay)\b/i;
 var INDUSTRY_EVENT = /\b(?:industry report|market report|market analysis|market outlook|merger|merges|merged|acquir\w*|acquisition|takeover|invest\w*|investment|venture capital|partnership|joint venture|strategic alliance|funding|financing|film fund|tax credits?|tax incentives?|rebates?|production incentives?|film policy|cinema policy|film legislation|screen legislation|censorship|regulat\w*|lawmakers|film commission|names? .{0,50}(?:ceo|chief|president|head of)|appoint\w* .{0,50}(?:ceo|chief|president|head of)|steps down as (?:ceo|chief|president)|executive appointment)\b/i;
+var TV_CRAFT = /\b(?:showrunners?|writers? room|series cinematograph\w*|television cinematograph\w*|director of photography|cinematograph\w*|production designers?|costume designers?|editors?|composers?|lighting|camera movement|behind[- ]the[- ]scenes|making of|one take|visual effects|vfx|sound design)\b/i;
+var TV_PRODUCTION = /\b(?:series order|ordered|greenlit|renewed|renewal|season \d+|premiere date|season premiere|season finale|pilot|spinoff|spin-?off|wraps? filming|wrapped filming|begins? filming|starts? filming|principal photography|first look|trailer|teaser|release date|casts?|casting|joins?|stars? in|to star|to lead|reunites?|announces? the cast)\b/i;
 var ROLE_NAME = /\b(?:Filmmaker|(?:Co-?)?Director|(?:Co-?)?Writer|Writer[-/ ]Director|Screenwriter|Producer)s? [\p{Lu}][\p{L}.’'-]+ [\p{Lu}]/u;
 var QUOTED = /[‘“"][^’”"]{2,70}[’”"]/g;
 // "Says", "reveals", "shares": an interview only when the headline is about the film and its making
@@ -69,6 +71,8 @@ function pillarOf(x) {
   if (PROJECT.test(t) && !(fest && prize && /\b(?:wins?|won|winners?|nominat\w*|line-?ups?|opens?|competition)\b/i.test(t))) return r("production");
   if (fest && prize) return r("festivals");
   if (INDUSTRY_EVENT.test(t) && INDUSTRY_CONTEXT.test(t)) return r("industry");
+  if (TV_CRAFT.test(t)) return r("craft");
+  if (TV_PRODUCTION.test(t)) return r("production");
   if (/\b(?:trailer|teaser)\b/i.test(t)) return r("production");
   if (path) return r(path, "path");
   if (BTS.test(t) || TRADE.test(t)) return r("craft");
