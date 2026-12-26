@@ -147,8 +147,9 @@ const AWARD_PER_RUN = 40;
   const fd = path.join(tmp, "data", "film", "days");
   await fs.mkdir(fd, { recursive: true });
   await fs.writeFile(path.join(fd, iso(400).slice(0, 10) + ".json"), JSON.stringify([{ id: "fold0000001", t: "Old film story", u: "https://example.com/old", s: "Old", at: iso(400) }]));
+  // Day files are named by the day in Vietnam (UTC+7): between 17:00 and 24:00 UTC the UTC day put the story in the wrong file
   const keptStory = { id: "fkeep000001", t: "Kept film story", u: "https://example.com/kept", s: "Kept", at: iso(3) };
-  await fs.writeFile(path.join(fd, iso(3).slice(0, 10) + ".json"), JSON.stringify([keptStory, { id: "fkind000001", t: "IRONGLASS ADAPTERS adds three new lenses to its RED P Limited Edition Set", u: "https://example.com/lens", s: "Kept", at: iso(3), k: "BTS", m: "t" }, { id: "fkind000002", t: "Kept by hand", u: "https://example.com/hand", s: "Kept", at: iso(3), k: "BTS", m: "t", ov: { k: "BTS" } }]));
+  await fs.writeFile(path.join(fd, iso(3 - 7 / 24).slice(0, 10) + ".json"), JSON.stringify([keptStory, { id: "fkind000001", t: "IRONGLASS ADAPTERS adds three new lenses to its RED P Limited Edition Set", u: "https://example.com/lens", s: "Kept", at: iso(3), k: "BTS", m: "t" }, { id: "fkind000002", t: "Kept by hand", u: "https://example.com/hand", s: "Kept", at: iso(3), k: "BTS", m: "t", ov: { k: "BTS" } }]));
   // The fixture's mock sources intentionally return cinematography stories, not general film-press stories.
   // Seed the rolling film latest list so this test exercises the real archive → latest → day-file invariant.
   await fs.writeFile(path.join(tmp, "data", "film", "latest.json"), JSON.stringify([keptStory]));
@@ -240,15 +241,15 @@ check(latest.filter((x) => x.i).length > 0, "thumbnails are found on pages that 
   const files = (await fs.readdir(fd)).sort();
   const fi = JSON.parse(await fs.readFile(path.join(tmp, "data", "film", "index.json"), "utf8"));
   const fl = JSON.parse(await fs.readFile(path.join(tmp, "data", "film", "latest.json"), "utf8"));
-  const inDays = new Set();
-  for (const f of files) for (const x of JSON.parse(await fs.readFile(path.join(fd, f), "utf8"))) inDays.add(x.id);
+  const inDays = new Set(), twice = [];
+  for (const f of files) for (const x of JSON.parse(await fs.readFile(path.join(fd, f), "utf8"))) { if (inDays.has(x.id)) twice.push(f.slice(0, 10) + " " + x.id + " " + x.t); inDays.add(x.id); }
   check(!files.includes(iso(400).slice(0, 10) + ".json"), "film press day older than 365 days is deleted");
   check(inDays.has("fkeep000001"), "a recent film press day keeps stories that left latest.json");
-  const kept = JSON.parse(await fs.readFile(path.join(fd, iso(3).slice(0, 10) + ".json"), "utf8"));
+  const kept = JSON.parse(await fs.readFile(path.join(fd, iso(3 - 7 / 24).slice(0, 10) + ".json"), "utf8"));
   check(kept.find((x) => x.id === "fkind000001")?.k === "News", "an archived story typed under old rules is typed again (BTS → News)");
   check(kept.find((x) => x.id === "fkind000002")?.k === "BTS", "a story typed by hand (override) keeps its type");
   check(fl.length > 0 && fl.every((x) => inDays.has(x.id)), `every film press story in latest.json is in a day file (${fl.length})`);
-  check(fi.keepDays === 365 && fi.days.length === files.length && fi.total === inDays.size, `film/index.json lists the days (${fi.days.length} days, ${fi.total} stories)`);
+  check(fi.keepDays === 365 && fi.days.length === files.length && fi.total === inDays.size, `film/index.json lists the days (${fi.days.length} of ${files.length} days, ${fi.total} of ${inDays.size} stories${twice.length ? "; twice: " + twice.slice(0, 3).join(" | ") : ""})`);
 }
 {
   const ko = all.find((x) => /촬영감독 홍경표/.test(x.t)), ja = all.find((x) => /撮影監督インタビュー/.test(x.t));
