@@ -98,7 +98,7 @@ function extractTitleFromAnchor(attrs, inner) {
 }
 
 function parseSizeBytes(str) {
-  const m = String(str || "").replace(/,/g, "").match(/\b(\d{1,5}(?:\.\d{1,2})?)\s*(GiB|MiB|KiB|GB|MB|KB)\b/i);
+  const m = String(str || "").replace(/<[^>]+>/g, " ").replace(/,/g, "").match(/\b(\d{1,5}(?:\.\d{1,2})?)\s*(GiB|MiB|KiB|GB|MB|KB)\b/i);
   if (!m) return 0;
   const val = parseFloat(m[1]);
   const u = m[2].toUpperCase();
@@ -1310,11 +1310,12 @@ export function parseBt4g(html, film, { diag = null } = {}) {
 }
 
 function extractBitsearchSeeders(block) {
-  const seedM = /alt=["']Seeders["'][^>]*>[\s\S]{0,140}?([\d,]+)/i.exec(block)
+  const seedM = /data-swarm-field=["']seeders["'][^>]*>\s*([\d,]+)/i.exec(block)
+    || /alt=["']Seeders["'][^>]*>[\s\S]{0,140}?([\d,]+)/i.exec(block)
     || /title=["']Seeders["'][^>]*>[\s\S]{0,140}?([\d,]+)/i.exec(block)
     || /aria-label=["'][^"']*seeders?[^"']*["'][^>]*>[\s\S]{0,80}?([\d,]+)/i.exec(block)
     || /\bseed(?:er)?s?[:\s]+(?:<[^>]+>\s*)*([\d,]+)/i.exec(block)
-    || /(?:text-green-\d+|text-emerald-\d+|color\s*:\s*#?(?:0f0|16a34a|22c55e|4ade80))[^>]*>(?:[\s\S]{0,120}?>)?\s*([\d,]+)\s*</i.exec(block);
+    || /(?:text-green-\d+|text-emerald-\d+|color\s*:\s*#?(?:0f0|16a34a|22c55e|4ade80))[^>]*>(?:[\s\S]{0,200}?>)?\s*([\d,]+)\s*</i.exec(block);
   return seedM ? toInt(seedM[1]) : 0;
 }
 
@@ -1538,7 +1539,7 @@ export async function verifyTorrent(film, fetchJSON, { fetchText = null, siteSta
       if (cats && isNonMovieCategory(cats)) continue;
       const sizeBytes = +((h && h.bytes) || 0);
       if (sizeBytes > 0 && sizeBytes < MIN_CLEAN_BYTES) continue;
-      const seeds = +(h && h.seeders) || 0;
+      const seeds = Math.max(+(h && h.seeders) || 0, +(h && h.liveSeeders) || 0);
       if (seeds < 1 || !matchesTitleYear(h.title, film.t, film.y, film.ot)) continue;
       const q = evalReleaseQuality(h.title, film.t);
       if (q) found.push({ src: "Knaben", seeds, ...q });
@@ -1760,7 +1761,7 @@ export async function diagnoseTorrent(film, fetchJSON, { fetchText = null, fetch
         for (const h of res.data.hits) {
           const cats = Array.isArray(h && h.category) ? h.category.join(" ") : String((h && h.category) || "");
           const sizeBytes = +((h && h.bytes) || 0);
-          const seeds = +(h && h.seeders) || 0;
+          const seeds = Math.max(+(h && h.seeders) || 0, +(h && h.liveSeeders) || 0);
           const pushRej = (reason) => { if (rejected.length < 15) rejected.push({ title: (h && h.title) || "", seeds, sizeMB: Math.round(sizeBytes / 1e6), reason }); };
           if (cats && isNonMovieCategory(cats)) { pushRej("non_movie_cat"); continue; }
           if (sizeBytes > 0 && sizeBytes < MIN_CLEAN_BYTES) { pushRej("size<300MB"); continue; }

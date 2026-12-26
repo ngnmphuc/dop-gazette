@@ -333,6 +333,31 @@ ok(
     { fetchText: async () => ({ ok: true, status: 200, text: "<html></html>", blocked: false, err: false }) }
   );
   ok(tpbRes.ok && tpbRes.best === "1080p WEB-DL" && tpbRes.src.includes("The Pirate Bay") && tpbRes.seeds === 12, "verifyTorrent() falls back to TPB Title+Year when IMDb tag is missing, while rejecting wrong IMDb IDs");
+
+  // BitSearch SSR cards with Tailwind space-x-2 mb-2 classes and data-swarm-field="seeders"
+  const bsTailwind = `<div class="flex items-center space-x-2 mb-2"><h3 class="text-base"><a href="/torrent/6b1ed10cbb8335be8b8c9c6e" data-listed-torrent="6b1ed10cbb8335be8b8c9c6e">Fatherland.2026.1080p.WEBRip.x264.AAC.mp4</a></h3></div><div class="torrent-result-meta"><span><i class="fas fa-download"></i><span>4.24 GB</span></span></div><div class="torrent-result-meta"><span class="text-green-600"><i class="fas fa-arrow-up"></i><span class="font-medium"><span data-swarm-id="6b1ed10cbb8335be8b8c9c6e" data-swarm-field="seeders">102</span></span><span>seeders</span></span></div>`;
+  const bsTailwindSmall = `<div class="flex items-center space-x-2 mb-2"><a href="/torrent/6b1ed10cbb8335be8b8c9c6f">Fatherland.2026.1080p.WEBRip.x264.mp4</a></div><div><span>180 MB</span></div><div><span data-swarm-field="seeders">50</span></div>`;
+  const hTw = H.parseBitsearch(bsTailwind, { t: "Fatherland", y: 2026 });
+  const hTwSmall = H.parseBitsearch(bsTailwindSmall, { t: "Fatherland", y: 2026 });
+  ok(hTw.length === 1 && hTw[0].quality === "1080p WEBRip" && hTw[0].seeds === 102 && hTwSmall.length === 0, "parseBitsearch() reads data-swarm-field seeders and ignores Tailwind mb-2 class while keeping <300MB floor");
+
+  // Knaben liveSeeders fallback when static seeders === 0 (still blocking CAM/480p/<300MB)
+  const knabenRes = await H.verifyTorrent(
+    { t: "Fatherland", y: 2026, imdb: "tt37304295" },
+    async (url) => {
+      if (url.includes("api.knaben.org")) return {
+        hits: [
+          { title: "Fatherland 2026 1080p HDCAM x264", category: "Movies / HD", bytes: 2000000000, seeders: 0, liveSeeders: 500 },
+          { title: "Fatherland 2026 480p WEBRip x264", category: "Movies / SD", bytes: 900000000, seeders: 0, liveSeeders: 200 },
+          { title: "Fatherland 2026 1080p WEB-DL sample", category: "Movies / HD", bytes: 150000000, seeders: 0, liveSeeders: 120 },
+          { title: "Fatherland 2026 2160p AMZN WEB-DL DDP5 1 H 265-CHORTLE", category: "Movies / UHD", bytes: 9425975044, seeders: 0, liveSeeders: 158 },
+        ],
+      };
+      return null;
+    },
+    { fetchText: async () => ({ ok: false, status: 403, text: "Just a moment...", blocked: true, err: false }) }
+  );
+  ok(knabenRes.ok && knabenRes.best === "2160p WEB-DL" && knabenRes.src.includes("Knaben") && knabenRes.seeds === 158, "verifyTorrent() uses Knaben liveSeeders when static seeders is 0 while keeping CAM/480p/<300MB filters strict");
 }
 
 // Offline script run check (all 10 new 2026+ VOD/Disc + festival supplement films kept)
