@@ -9,7 +9,7 @@ import { loadSearchIndex, renderSearch } from "./search.js";
 import { festList, renderFestival, renderFestivals, renderFilms } from "./festivals.js";
 import { renderTechniques } from "./techniques.js";
 import { renderReleases } from "./releases.js";
-import { renderHomeVideo, HOME_VIDEO_CONFIG } from "./homevideo.js";
+import { HOME_VIDEO_CONFIG } from "./homevideoconfig.js";
 import { renderBooks } from "./books.js";
 import { isDeath } from "./cinegate.js";
 import { renderRead } from "./reader.js";
@@ -19,10 +19,10 @@ import { renderScope } from "./sources.js";
 
 /* ---------- frame ---------- */
 function catsPresent(){var F=feedAll();return CATS.filter(function(c){return F.some(function(x){return inCat(x,c[0])})})}
-// Navigation. Primary row: five pages (Home holds the sub tabs: News, Interviews, BTS, Masterclass, Analysis,
-// Film Projects, Tech); Search and Saved pinned at the right. The Archive opens from Search ("Browse by date");
+// Navigation. Primary row: nine pages (Home holds the sub tabs: News, Interviews, BTS, Masterclass, Analysis,
+// Film Projects, Tech); Search pinned at the right. The Archive opens from Search ("Browse by date");
 // Sources has no link (#sources).
-var NAV=[["home","Home"],["techniques","Techniques"],["films","Trending Films"],["festivals","Festivals & Awards"],["releases","Releases"],[HOME_VIDEO_CONFIG.hash,HOME_VIDEO_CONFIG.label],["books","Books"],["watchlist","Watchlist"],["videos","Videos"],["podcasts","Podcasts"]];
+var NAV=[["home","Home"],["techniques","Techniques"],["films","Trending Films"],["festivals","Festivals & Awards"],["releases","Releases"],["books","Books"],["watchlist","Watchlist"],["videos","Videos"],["podcasts","Podcasts"]];
 function filmCatLabel(c){return c==="industry"?"Film Industry":catLabel(c)}
 function navKey(){
   var v=ui.r.v;
@@ -32,16 +32,15 @@ function navKey(){
   if(v==="films")return"films";
   if(v==="releases")return"releases";
   if(v==="techniques")return"techniques";
-  if(v==="homevideo")return HOME_VIDEO_CONFIG.hash;
   if(v==="books")return"books";
   if(v==="pods")return"podcasts";
   return{reels:"videos",search:"search",archive:"archive",scope:"sources"}[v]||"";
 }
 function renderNav(){
-  var key=navKey(),sig=key+"|"+(G.hvNew||0);
+  var key=navKey(),sig=key;
   if(sig===G.navSig)return;
   G.navSig=sig;
-  $("navIn").innerHTML=NAV.map(function(n){var b=n[0]===HOME_VIDEO_CONFIG.hash&&G.hvNew>0?' <span class="nbadge" aria-label="'+G.hvNew+' new">'+G.hvNew+"</span>":"";return'<a href="#'+n[0]+'"'+(key===n[0]?' aria-current="page"':"")+">"+esc(n[1])+b+"</a>"}).join("");
+  $("navIn").innerHTML=NAV.map(function(n){return'<a href="#'+n[0]+'"'+(key===n[0]?' aria-current="page"':"")+">"+esc(n[1])+"</a>"}).join("");
   $("navUtil").innerHTML='<a href="#search"'+(key==="search"?' aria-current="page"':"")+' aria-label="Search">'+SEARCH_SVG+'<span class="lbl">Search</span></a>';
 }
 // Home's two parts and the tabs of the part on screen. cur: the tab that is open ("" on the front of a part)
@@ -102,7 +101,7 @@ function parseHash(){
   if((m=/^muc-(.+)$/.exec(h)))h="section-"+(CAT_LEGACY[m[1]]||m[1]);
   if((m=/^bai-(.+)$/.exec(h)))h="story-"+m[1];
   if(!h||h==="home")return{v:"home"};
-  if(h===HOME_VIDEO_CONFIG.hash)return{v:"homevideo"}; // before the #home-<tab> sub-tabs
+  if(h===HOME_VIDEO_CONFIG.hash||h==="home-video")return{v:"releases",p:"vod",canon:"releases"}; // legacy #torrent / #home-video → Releases VOD sub-tab
   if(/^story-/.test(h))return{v:"archive",canon:"archive"};
   if((m=/^read-(.+)$/.exec(h)))return{v:"read",p:m[1]};
   if((m=/^(?:videos|reels)-(.+)$/.exec(h)))return{v:"reels",p:m[1]};
@@ -129,7 +128,7 @@ function parseHash(){
   if(h==="sources-health"||h==="health"||h==="pipeline"||h==="log"||h==="gather-log"||h==="nhat-ky")return{v:"scope",p:"health",canon:h==="sources-health"?"":"sources-health"};
   // Editor's Picks were removed: old links open the Archive
   if(h==="picks"||h==="archive-picks")return{v:"archive",canon:"archive"};
-  var simple={"home-video":"homevideo",releases:"releases",techniques:"techniques",books:"books",films:"films","trending-films":"films",podcasts:"pods",watchlist:"watch",festivals:"festivals",archive:"archive",saved:"home",sources:"scope",methodology:"scope",search:"search"};
+  var simple={releases:"releases",techniques:"techniques",books:"books",films:"films","trending-films":"films",podcasts:"pods",watchlist:"watch",festivals:"festivals",archive:"archive",saved:"home",sources:"scope",methodology:"scope",search:"search"};
   return simple[h]?{v:simple[h]}:{v:"home"};
 }
 function viewOf(v){return v==="latest"||v==="watch"||v==="dop"?"list":v}
@@ -151,7 +150,6 @@ function renderView(){
   else if(v==="films")renderFilms();
   else if(v==="releases")renderReleases();
   else if(v==="techniques")renderTechniques();
-  else if(v==="homevideo")renderHomeVideo();
   else if(v==="books")renderBooks();
   else if(v==="festival")renderFestival(r.p);
   else if(v==="read")renderRead(r.p);
@@ -160,7 +158,7 @@ function renderView(){
   else if(v==="search")renderSearch();
   else if(v==="archive")renderArchive();
   else if(v==="scope")renderScope();
-  var t={home:"",films:"Trending Films",releases:"Releases",techniques:"Techniques",homevideo:"Torrent",books:"Books",latest:"All stories",reels:"Videos",pods:"Podcasts",festivals:"Festivals & Awards",search:"Search",archive:"Archive",scope:"Sources & Methodology",watch:"Watchlist"}[r.v];
+  var t={home:"",films:"Trending Films",releases:"Releases",techniques:"Techniques",books:"Books",latest:"All stories",reels:"Videos",pods:"Podcasts",festivals:"Festivals & Awards",search:"Search",archive:"Archive",scope:"Sources & Methodology",watch:"Watchlist"}[r.v];
   if(r.v==="latest"&&r.p)t=(pillPart(r.p)==="film"?"Film News: ":"")+(r.p==="cinematography"?"Cinematography":pillLabel(r.p));else if(r.v==="home"&&r.p==="news")t="Film News";else if(r.v==="dop")t=findName(r.p);else if(r.v==="festival"){var fm=/^(.*)-(\d{4})$/.exec(r.p),fid=fm?fm[1]:r.p,fy=fm?+fm[2]:0,e=festList().filter(function(x){return x.id===fid&&(!fy||+x.year===fy)})[0];t=e?e.edition:"Festivals & Awards"}else if(r.v==="read"){var fx=findFeed(r.p);t=fx?tt(fx):"Story"}
   document.title=t?t+" · The DoP Gazette":"The DoP Gazette";
 }
@@ -189,6 +187,10 @@ function route(first){
   // Old links (#section-…, #video, #industry…) are rewritten to the address of the page they now open
   if(ui.r.canon&&history.replaceState){try{history.replaceState(null,"","#"+ui.r.canon)}catch(e){}}
   if(prev.v!==ui.r.v||prev.p!==ui.r.p||prev.awards!==ui.r.awards||prev.topic!==ui.r.topic){ui.lim=PAGE;ui.lq="";ui.lang=ALL;$("lq").value="";if(ui.r.v!=="dop"||prev.p!==ui.r.p)ui.dtab="all";ui.plim=PAGE}
+  if(ui.r.v==="releases"){
+    if(ui.r.p==="vod"){G.relTab="vod";G.relF="all";G.relLim=60}
+    else if(first||prev.v!=="releases"){G.relTab="thr";G.relF="all";G.relLim=60}
+  }
   if(ui.r.v!=="reels")G.prevHash=(location.hash||"#home").slice(1);
   if(ui.r.v==="dop"||ui.r.v==="watch")ensureScopeData();
   if(back&&SCR[curKey()].lim)ui.lim=Math.max(ui.lim,SCR[curKey()].lim);

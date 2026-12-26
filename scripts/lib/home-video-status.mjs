@@ -1987,3 +1987,155 @@ export async function verifyFilm(film, fetchJSON, { today, nowIso = "", osKey = 
   film.verRev = VERIFY_REV;
   return film;
 }
+
+const ALERT_ORDER = { leak: 0, release: 1, upgrade: 2, sub_vi: 3, sub_en: 4 };
+const ALERT_TAG = { leak: "LEAK", release: "NEW HD+", upgrade: "BLURAY", sub_vi: "VI SUB", sub_en: "EN SUB" };
+const ALERT_MAX_ITEMS = 50;
+const ALERT_MAX_DAYS = 30;
+const escHtml = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/** Detect new 2026+ drop / upgrade / subtitle events compared to previous data/home-video.json without duplicates */
+export function diffAlerts(prev, films, today, nowIso = new Date().toISOString()) {
+  if (!prev || !Array.isArray(prev.films) || !Array.isArray(films)) return [];
+  const prevByKey = new Map();
+  const prevByImdb = new Map();
+  for (const p of prev.films) {
+    if (!p) continue;
+    if (p.k) prevByKey.set(p.k, p);
+    if (p.imdb) prevByImdb.set(String(p.imdb).toLowerCase(), p);
+  }
+  const seenIds = new Set(((prev && prev.alerts) || []).map((a) => a && a.id).filter(Boolean));
+  const out = [];
+
+  for (const f of films) {
+    if (!f || !(Number(f.y) >= MIN_YEAR)) continue;
+    const p = (f.k && prevByKey.get(f.k)) || (f.imdb && prevByImdb.get(String(f.imdb).toLowerCase())) || null;
+    const prevTorOk = Boolean(p && p.tor && p.tor.ok);
+    const curTorOk = Boolean(f.tor && f.tor.ok);
+    const prevLeak = Boolean(prevTorOk && p.tor.leak);
+    const curLeak = Boolean(curTorOk && (typeof f.tor.leak === "boolean" ? f.tor.leak : isFilmLeak(f, today)));
+    const prevTier = String((p && p.tor && p.tor.tier) || "").toLowerCase();
+    const curTier = String((f.tor && f.tor.tier) || "").toLowerCase();
+    const prevSubVi = Boolean(p && p.sub && p.sub.vi);
+    const prevSubEn = Boolean(p && p.sub && p.sub.en);
+    const curSubVi = Boolean(f.sub && f.sub.vi);
+    const curSubEn = Boolean(f.sub && f.sub.en);
+    const hasDueHomeRel = Boolean(
+      (f.pvod && f.pvod <= today)
+      || (f.vod && f.vod.date && f.vod.date <= today)
+      || (f.disc && f.disc.date && f.disc.date <= today)
+    );
+    const subEligible = curTorOk || hasDueHomeRel;
+    const keyPart = String(f.imdb || f.k || `${norm(f.t)}|${f.y}`).toLowerCase();
+    const platform = (f.vod && f.vod.on) || (f.disc && f.disc.studio) || "";
+
+    const push = (type) => {
+      const id = `${type}:${keyPart}`;
+      if (seenIds.has(id)) return;
+      seenIds.add(id);
+      out.push({
+        id,
+        at: nowIso,
+        type,
+        t: f.t,
+        y: Number(f.y) || 0,
+        imdb: f.imdb || "",
+        best: (f.tor && f.tor.best) || "",
+        sub: { en: curSubEn, vi: curSubVi },
+        on: platform,
+        sent: false,
+      });
+    };
+
+    if (!prevLeak && curLeak) push("leak");
+    else if (!prevTorOk && curTorOk) push("release");
+    if (prevTorOk && prevTier !== "bluray" && curTier === "bluray") push("upgrade");
+    if (subEligible && !prevSubVi && curSubVi) push("sub_vi");
+    if (subEligible && !prevSubEn && curSubEn) push("sub_en");
+  }
+
+  return out.sort((a, b) => (ALERT_ORDER[a.type] ?? 9) - (ALERT_ORDER[b.type] ?? 9) || a.t.localeCompare(b.t));
+}
+
+/** Merge newly detected alerts with previous ones, keeping the newest 50 items within 30 days */
+export function mergeAlerts(prevAlerts, newAlerts, nowIso = new Date().toISOString(), { maxItems = ALERT_MAX_ITEMS, maxDays = ALERT_MAX_DAYS } = {}) {
+  const nowMs = Date.parse(nowIso) || Date.now();
+  const minMs = nowMs - maxDays * 864e5;
+  const byId = new Map();
+  for (const a of [...(newAlerts || []), ...(prevAlerts || [])]) {
+    if (!a || !a.id || byId.has(a.id)) continue;
+    const ms = Date.parse(a.at || "");
+    if (Number.isFinite(ms) && ms < minMs) continue;
+    byId.set(a.id, a);
+  }
+  return [...byId.values()]
+    .sort((a, b) => (Date.parse(b.at || "") || 0) - (Date.parse(a.at || "") || 0) || (ALERT_ORDER[a.type] ?? 9) - (ALERT_ORDER[b.type] ?? 9))
+    .slice(0, maxItems);
+}
+
+/** Format unsent alerts into a single clean HTML Telegram message (<= 3500 chars) */
+export function formatTelegramMessage(alerts, { siteUrl = "https://ngnmphuc.github.io/dop-gazette/#releases", maxLen = 3500 } = {}) {
+  const list = [...(alerts || [])]
+    .filter(Boolean)
+    .sort((a, b) => (ALERT_ORDER[a.type] ?? 9) - (ALERT_ORDER[b.type] ?? 9) || String(a.t || "").localeCompare(String(b.t || "")));
+  if (!list.length) return "";
+  const header = "<b>The DoP Gazette · Releases &amp; Drops</b>\n\n";
+  const footer = `\n\n<a href="${escHtml(siteUrl)}">Open Releases →</a>`;
+  const lines = [];
+  let len = header.length + footer.length;
+  let omitted = 0;
+
+  for (let i = 0; i < list.length; i++) {
+    const a = list[i];
+    const tag = ALERT_TAG[a.type] || String(a.type || "UPDATE").toUpperCase();
+    const parts = [`<b>[${escHtml(tag)}]</b> ${escHtml(a.t)}${a.y ? ` (${a.y})` : ""}`];
+    if (a.best) parts.push(escHtml(a.best));
+    if (a.on) parts.push(escHtml(a.on));
+    const line = `• ${parts.join(" · ")}`;
+    const reserve = i < list.length - 1 ? 28 : 0;
+    if (len + line.length + 1 + reserve > maxLen) {
+      omitted = list.length - i;
+      break;
+    }
+    lines.push(line);
+    len += line.length + 1;
+  }
+  if (omitted > 0) lines.push(`<i>…and ${omitted} more</i>`);
+  return header + lines.join("\n") + footer;
+}
+
+/** Send unsent alerts via Telegram Bot API using plain fetch(); never throws and marks alerts sent on success */
+export async function sendTelegramAlerts(alerts, fetchFn = globalThis.fetch, { token = "", chatId = "", siteUrl = "https://ngnmphuc.github.io/dop-gazette/#releases" } = {}) {
+  const unsent = (alerts || []).filter((a) => a && !a.sent);
+  if (!token || !chatId || !unsent.length || typeof fetchFn !== "function") {
+    return { ok: false, skipped: true, count: 0 };
+  }
+  const text = formatTelegramMessage(unsent, { siteUrl });
+  if (!text) return { ok: false, skipped: true, count: 0 };
+  const url = `https://api.telegram.org/bot${token}/sendMessage`;
+  const ac = typeof AbortController === "function" ? new AbortController() : null;
+  const timer = ac ? setTimeout(() => ac.abort(), 9000) : null;
+  try {
+    const res = await fetchFn(url, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      ...(ac ? { signal: ac.signal } : {}),
+      body: JSON.stringify({
+        chat_id: chatId,
+        text,
+        parse_mode: "HTML",
+        disable_web_page_preview: true,
+      }),
+    });
+    if (res && res.ok) {
+      for (const a of unsent) a.sent = true;
+      return { ok: true, skipped: false, count: unsent.length, status: res.status || 200 };
+    }
+    return { ok: false, skipped: false, count: 0, status: (res && res.status) || 0, error: `HTTP ${(res && res.status) || 0}` };
+  } catch (e) {
+    return { ok: false, skipped: false, count: 0, status: 0, error: String((e && e.message) || e) };
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+

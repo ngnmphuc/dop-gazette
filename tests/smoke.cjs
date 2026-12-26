@@ -143,95 +143,136 @@ server.listen(0, async () => {
       const fest = JSON.parse(fs.readFileSync(path.join(ROOT, "data/festivals.json"), "utf8"));
       const ff = (fest.festivals || []).flatMap((e) => (e.films || []).map((f) => f.t)).find(Boolean) || "Fixture Festival Film";
       const wlName = JSON.parse(fs.readFileSync(path.join(ROOT, "data/watchlist.json"), "utf8")).names[0].name;
+      const wlSlug = wlName.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
       const d0 = new Date(Date.now() + 7 * 3600000), day = (k) => new Date(d0.getTime() + k * 86400000).toISOString().slice(0, 10);
       const rel = { v: 4, updatedAt: new Date().toISOString(), today: day(0), src: { wts: { ok: true, n: 3 }, bluray: { ok: true, n: 2 } },
-        thr: [{ date: day(5), t: "Smoke Theatrical", y: 2026, u: "https://whentostream.com/t-2026/", img: "" }],
+        thr: [{ date: day(5), t: "Smoke Theatrical", y: 2026, u: "https://whentostream.com/t-2026/", img: "" }, { date: day(6), t: "Smoke Tracked Theater", y: 2026, dop: [wlName], img: "" }],
         vod: [{ date: day(1), t: ff, y: 2026, type: "SVOD", on: "Netflix", th: "", u: "https://whentostream.com/x-2026/", img: "" }, { date: day(3), t: "Smoke Digital Film", y: 2026, type: "PVOD", on: "", th: day(-30), u: "https://whentostream.com/y-2026/", img: "" }, { date: day(6), t: "Smoke Tracked Film", y: 2026, type: "PVOD", on: "", th: "", u: "https://whentostream.com/v-2026/", img: "", dop: [wlName, "Not Tracked Person"] }, { date: day(0).endsWith("-01") ? day(-1) : day(0).slice(0, 8) + "01", t: "Smoke Past Film", y: 2026, type: "SVOD", on: "Max", th: "", u: "https://whentostream.com/z-2026/", img: "" }, { date: day(-40), t: "Smoke Last Month Film", y: 2026, type: "SVOD", on: "Max", th: "", u: "https://whentostream.com/w-2026/", img: "" }],
         disc: [{ date: day(2), t: "Smoke Classic", y: 1975, fmt: ["4K", "Blu-ray"], ed: ["DigiPack"], studio: "Criterion", u: "https://www.blu-ray.com/movies/Smoke-Blu-ray/1/", dop: [wlName, "Not Tracked Person"] }, { date: day(4), t: "Smoke New Film", y: 2026, fmt: ["Blu-ray"], ed: [], studio: "A24", u: "https://www.blu-ray.com/movies/Smoke2-Blu-ray/2/" }] };
+      const hv = { v: 1, updatedAt: new Date().toISOString(), today: day(0), meta: { available: 2, upcoming: 1 },
+        alerts: [{ id: "leak:tt0999999", at: new Date().toISOString(), type: "leak", t: "Smoke Leak", y: 2026, imdb: "tt0999999", best: "2160p WEB-DL", sub: { en: true, vi: false }, on: "MUBI" }],
+        films: [
+          { k: "smoke leak|2026", t: "Smoke Leak", y: 2026, imdb: "tt0999999", dir: ["Leak Director"], dop: [{ n: wlName, s: wlSlug }], pvod: day(8), vod: { date: day(8), type: "PVOD", on: "MUBI" }, tor: { ok: true, best: "2160p WEB-DL", tier: "vod", seeds: 80, leak: true }, sub: { en: true, vi: false }, cats: ["festival", "arthouse", "watchlist_dop"], badges: ["Cannes 2026 · Winner"], fest: [{ id: "cannes", n: "Cannes" }] },
+          { k: "smoke gem|2026", t: "Smoke Gem", ot: "La Gemme", y: 2026, imdb: "tt0123456", dir: ["Smoke Director"], dop: [{ n: wlName, s: wlSlug }], vod: { date: day(-1), type: "SVOD", on: "MUBI" }, sig: { imdbRating: 7.9, rt: 92, mc: 81 }, tor: { ok: true, best: "1080p WEB-DL", tier: "vod", seeds: 42, leak: false }, sub: { en: true, vi: true }, cats: ["festival", "arthouse", "watchlist_dop"], badges: ["Cannes 2026 · Winner"], fest: [{ id: "cannes", n: "Cannes" }] },
+          { k: "smoke blockbuster|2026", t: "Smoke Blockbuster", y: 2026, dop: [], dir: [], vod: { date: day(-45), type: "PVOD", on: "" }, disc: { date: day(10), fmt: ["4K", "Blu-ray"], studio: "Warner Bros." }, sig: { gro: 120000000 }, cats: ["blockbuster"], badges: [], fest: [] },
+          { k: "smoke soon|2026", t: "Smoke Soon", y: 2026, dop: [], dir: [], vod: { date: day(5), type: "SVOD", on: "Max" }, cats: ["awards"], badges: ["Oscars 2027 · Nominee"], fest: [{ id: "oscars", n: "Oscars" }] },
+        ] };
       overrides.set("/data/releases.json", JSON.stringify(rel));
-      await go("releases", 300); await p.reload(); await p.waitForTimeout(2200);
-      check(await p.evaluate(() => document.querySelector('[data-reltab="thr"]')?.getAttribute("aria-pressed") === "true" && /In theaters/.test(document.querySelector("#relBox .rl-k.th")?.textContent || "")), "Releases: opens on In theaters");
-      await p.click('[data-reltab="vod"]'); await p.waitForTimeout(300);
-      const r1 = await p.evaluate(() => ({ pastH4: [...document.querySelectorAll(".rl-past h4.dayh")].every((h) => !h.closest(".rl-t")) && !document.querySelector(".rl-past .rl-t .na"), nav: !!document.querySelector('#navIn a[href="#releases"][aria-current="page"]'), rows: [...document.querySelectorAll("#relBox > .rl-list .rl-t")].map((x) => x.textContent), heads: [...document.querySelectorAll("#relBox .dayh")].map((x) => x.textContent), past: (document.querySelector("#relBox .rl-past h3") || {}).textContent || "", pastRows: [...document.querySelectorAll("#relBox .rl-past .rl-t")].map((x) => x.textContent).join("|"), svod: [...document.querySelectorAll("#relBox .rl-k")].map((x) => x.textContent).join("|"), fest: document.querySelectorAll("#relBox a.rl-f").length }));
-      check(r1.pastH4 && r1.nav && r1.rows.length === 3 && /^Tomorrow · /.test(r1.heads[0]) && (/^VOD since 1 \w+ 1$/.test(r1.past.replace(/\s+/g, " ").trim()) && /Smoke Past Film/.test(r1.pastRows) && !/Last Month/.test(r1.pastRows) || new Date(Date.now() + 7 * 3600000).getUTCDate() === 1) && /Streaming · Netflix/.test(r1.svod) && /Digital \(rent\/buy\)/.test(r1.svod), `Releases: upcoming streaming dates by day, released on VOD this month listed below, not last month's (${r1.rows.join(" | ")}; ${r1.heads.join(" | ")}; ${r1.past})`);
-      check(r1.fest >= 1, `Releases: a film of the festival line-ups links its festival ("${ff}")`);
-      await p.click('[data-reltab="disc"]'); await p.waitForTimeout(300);
-      const r2 = await p.evaluate(() => ({ rows: [...document.querySelectorAll("#relBox > .rl-list .rl-t")].map((x) => x.textContent), k4: document.querySelectorAll("#relBox .rl-k.k4").length }));
-      check(r2.rows.join() === "Smoke New Film 2026", `Releases: the Blu-ray tab lists new films only, no re-issues of older ones (${r2.rows.join(" | ")})`);
-      check(await p.evaluate(() => { const c = document.querySelector("#relBox > .rl-list .film"), t = c.textContent; return /Director/.test(t) && /Cinematographer/.test(t) && /IMDb/.test(t) && /RT/.test(t) && /Box office/.test(t) && !!c.querySelector(".pst, .gen") && !c.querySelector('a[href^="http"]'); }), "Releases: each film shows poster, director, cinematographer, ratings and box office, without outside links");
-      await p.click('[data-reltab="dop"]'); await p.waitForTimeout(300);
-      const r3 = await p.evaluate(() => ({ rows: [...document.querySelectorAll("#relBox > .rl-list .rl-t")].map((x) => x.textContent), all: [...document.querySelectorAll("#relBox > .rl-list .rl-row")].every((r) => r.querySelector("a.dp.wl")), link: (document.querySelector("#relBox a.dp.wl") || {}).getAttribute?.("href") || "" }));
-      check(r3.rows.some((t) => /^Smoke Tracked Film/.test(t)) && !r3.rows.some((t) => /Smoke Classic|Smoke New Film|Smoke Digital/.test(t)) && r3.all && /^#dop-/.test(r3.link), `Releases: Watchlist DoPs tab lists new films shot by a tracked cinematographer (${r3.rows.join(" | ")}, ${r3.link})`);
-      overrides.set("/data/releases.json", "{bad");
-      await p.reload(); await p.waitForTimeout(4500);
-      check(await p.evaluate(() => /could not be loaded/.test(document.getElementById("relBox").textContent) && !!document.getElementById("relRetry")), "Releases: a broken file says so, with Retry");
-      overrides.delete("/data/releases.json"); await go("home", 300); await p.reload(); await p.waitForTimeout(800);
-    }
-    // Torrent (#torrent): 1-year time-grouped list, VOD platform, ratings/box-office line, original title, clickable festival badges, 8 torrent & 7 subtitle links
-    {
-      const d0 = new Date(Date.now() + 7 * 3600000), day = (k) => new Date(d0.getTime() + k * 86400000).toISOString().slice(0, 10);
-      const wlName = JSON.parse(fs.readFileSync(path.join(ROOT, "data/watchlist.json"), "utf8")).names[0].name;
-      const wlSlug = wlName.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-      const hv = { v: 1, updatedAt: new Date().toISOString(), today: day(0), meta: { available: 2, upcoming: 1 }, films: [
-        { k: "smoke gem|2026", t: "Smoke Gem", ot: "La Gemme", y: 2026, imdb: "tt0123456", dir: ["Smoke Director"], dop: [{ n: wlName, s: wlSlug }], vod: { date: day(-1), type: "SVOD", on: "MUBI" }, sig: { imdbRating: 7.9, rt: 92, mc: 81 }, cats: ["festival", "arthouse", "watchlist_dop"], badges: ["Cannes 2026 · Winner"], fest: [{ id: "cannes", n: "Cannes" }] },
-        { k: "smoke blockbuster|2026", t: "Smoke Blockbuster", y: 2026, dop: [], dir: [], vod: { date: day(-45), type: "PVOD", on: "" }, disc: { date: day(10), fmt: ["4K", "Blu-ray"], studio: "Warner Bros." }, sig: { gro: 120000000 }, cats: ["blockbuster"], badges: [], fest: [] },
-        { k: "smoke soon|2026", t: "Smoke Soon", y: 2026, dop: [], dir: [], vod: { date: day(5), type: "SVOD", on: "Max" }, cats: ["awards"], badges: ["Oscars 2027 · Nominee"], fest: [{ id: "oscars", n: "Oscars" }] },
-      ] };
       overrides.set("/data/home-video.json", JSON.stringify(hv));
       overrides.set("/data/film-metadata.json", JSON.stringify({ v: 1, films: [
         { t: "Smoke Blockbuster", y: 2026, img: "https://image.tmdb.org/t/p/w342/smoke-poster.jpg", dir: ["Metadata Director"], dop: ["Metadata DoP"] }
       ] }));
       await p.route("https://image.tmdb.org/t/p/w342/smoke-poster.jpg", (route) => route.fulfill({ status: 200, contentType: "image/svg+xml", body: '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="144"><rect width="96" height="144" fill="#333"/></svg>' }));
-      await go("home", 300); await p.reload(); await p.waitForTimeout(3500);
-      check(await p.evaluate(() => { const a = document.querySelector('#navIn a[href="#torrent"]'); return !!a && /Torrent/.test(a.textContent) && !a.querySelector(".nbadge"); }), "Torrent: top-level tab with no red unread badge");
-      for (const [w, h] of [[1440, 900], [375, 812]]) {
+      await go("releases", 300); await p.reload(); await p.waitForTimeout(2400);
+      check(await p.evaluate(() => {
+        const tabs = [...document.querySelectorAll("#relBox .rl-tabs button")].map((b) => b.firstChild.textContent.trim()).join("|");
+        const c = document.querySelector("#relBox > .rl-list .film"), t = c ? c.textContent : "";
+        return tabs === "In theaters|VOD / Streaming|Blu-ray|Watchlist DoPs"
+          && document.querySelector('[data-reltab="thr"]')?.getAttribute("aria-pressed") === "true"
+          && /In theaters/.test(document.querySelector("#relBox .rl-k.th")?.textContent || "")
+          && /Director/.test(t) && /Cinematographer/.test(t) && /IMDb/.test(t) && /RT/.test(t) && /Box office/.test(t)
+          && !document.querySelector('#relBox .rl-list a[href^="http"]')
+          && document.querySelectorAll("h1").length === 1;
+      }), "Releases: opens on In theaters with 4 sub-tabs, 1 <h1>, and zero outside links on theatrical cards");
+
+      // Legacy #torrent redirects cleanly to #releases with VOD / Streaming sub-tab active
+      const ALLOW_RE = /^https:\/\/(www\.)?(knaben\.org|ext\.to|therarbg\.com|uindex\.org|bt4gprx\.com|bitsearch\.eu|thepiratebay\.org|1337x\.to|subdl\.com|subsource\.net|opensubtitles\.com|opensubtitles\.org|yifysubtitles\.ch|podnapisi\.net|subtitlecat\.com|youtube\.com)\//;
+      for (const [w, h] of [[1440, 900], [768, 1024], [375, 812], [360, 800]]) {
         await p.setViewportSize({ width: w, height: h });
-        await go("torrent", 2000);
+        await go("torrent", 1500);
         const r = await p.evaluate(() => {
-          const c0 = document.querySelector(".hv-card");
+          const gem = [...document.querySelectorAll("#relBox .hv-card")].find((x) => /Smoke Gem/.test(x.querySelector(".hv-t")?.textContent || ""));
+          const bb = [...document.querySelectorAll("#relBox .hv-card")].find((x) => /Smoke Blockbuster/.test(x.querySelector(".hv-t")?.textContent || ""));
           return {
-            h1: (document.querySelector("#v-homevideo h1, #v-homevideo [data-h1]") || {}).textContent,
-            sub: (document.getElementById("hvSub") || {}).textContent || "",
-            cards: [...document.querySelectorAll(".hv-card .hv-t")].map((x) => x.textContent),
-            heads: [...document.querySelectorAll("#hvBox h3.dayh")].map((x) => x.textContent.replace(/\s+/g, " ").trim()),
-            noChipBar: !document.querySelector("[data-hvf]"),
+            hash: location.hash,
+            h1s: document.querySelectorAll("h1").length,
+            h1: (document.querySelector("#v-releases h1") || {}).textContent || "",
+            navCur: !!document.querySelector('#navIn a[href="#releases"][aria-current="page"]'),
+            vodPressed: document.querySelector('[data-reltab="vod"]')?.getAttribute("aria-pressed") === "true",
+            alerts: !!document.getElementById("rlAlerts"),
+            leakHead: (document.querySelector("#relLeakH") || {}).textContent?.replace(/\s+/g, " ").trim() || "",
+            upHead: (document.querySelector("#relBox > h3.dayh") || {}).textContent || "",
+            pastHeads: [...document.querySelectorAll("#relBox .rl-past h3.dayh")].map((x) => x.textContent.replace(/\s+/g, " ").trim()),
             opts: [...document.querySelectorAll("#hvCat option")].map((o) => o.value).join("|"),
-            festLink: !!(c0 && c0.querySelector('a.hv-b[href="#festival-cannes"]')),
-            vodOn: !!(c0 && ![...document.querySelectorAll(".hv-p")].some((x) => /VOD|In theaters|Blu-ray|TBA/.test(x.textContent)) && !/VOD\s*TBA/.test([...c0.querySelectorAll(".fx.rel")].map((x) => x.textContent).join(" "))),
-            sig: (c0 && [...c0.querySelectorAll(".fx")].map((x) => x.textContent).join(" ")) || "",
-            ot: (c0 && (c0.querySelector(".hv-ot") || {}).textContent) || "",
-            noNew: !document.querySelector(".hv-card .hv-new"),
-            dop: !!document.querySelector('.hv-card a[href^="#dop-"]'),
-            metaCredits: (() => { const c = [...document.querySelectorAll(".hv-card")].find(x => /Smoke Blockbuster/.test(x.querySelector(".hv-t")?.textContent || "")); return c ? (c.querySelector(".cr") || {}).textContent : ""; })(),
-            metaPoster: (() => { const c = [...document.querySelectorAll(".hv-card")].find(x => /Smoke Blockbuster/.test(x.querySelector(".hv-t")?.textContent || "")); return c?.querySelector("img.pst")?.getAttribute("src") || ""; })(),
-            torr: c0 ? c0.querySelectorAll('.hv-l a[href*="knaben"], .hv-l a[href*="ext.to"], .hv-l a[href*="therarbg.com"], .hv-l a[href*="uindex"], .hv-l a[href*="bt4gprx"], .hv-l a[href*="bitsearch.eu"], .hv-l a[href*="thepiratebay"], .hv-l a[href*="1337x"]').length : 0,
-            subs: c0 ? c0.querySelectorAll('.hv-l a[href*="opensubtitles"], .hv-l a[href*="subdl"], .hv-l a[href*="subsource"], .hv-l a[href*="yifysubtitles"], .hv-l a[href*="podnapisi"], .hv-l a[href*="subtitlecat"]').length : 0,
-            noWatch: !/WATCH \/ BUY/i.test(document.getElementById("hvBox").textContent),
+            cleanBtn: !!document.getElementById("hvClean"),
+            noAdminBtn: !document.getElementById("hvPending"),
+            festLink: !!(gem && gem.querySelector('a.hv-b[href="#festival-cannes"]')),
+            pills: gem ? [...gem.querySelectorAll(".hv-p")].map((x) => x.textContent).join("|") : "",
+            noWaiting: !/Waiting clean release/i.test(document.getElementById("relBox").textContent),
+            ot: (gem && (gem.querySelector(".hv-ot") || {}).textContent) || "",
+            metaCredits: bb ? (bb.querySelector(".cr") || {}).textContent : "",
+            metaPoster: bb?.querySelector("img.pst")?.getAttribute("src") || "",
+            torr: gem ? gem.querySelectorAll('.hv-l a[href*="knaben"], .hv-l a[href*="ext.to"], .hv-l a[href*="therarbg.com"], .hv-l a[href*="uindex"], .hv-l a[href*="bt4gprx"], .hv-l a[href*="bitsearch.eu"], .hv-l a[href*="thepiratebay"], .hv-l a[href*="1337x"]').length : 0,
+            subs: gem ? gem.querySelectorAll('.hv-l a[href*="opensubtitles"], .hv-l a[href*="subdl"], .hv-l a[href*="subsource"], .hv-l a[href*="yifysubtitles"], .hv-l a[href*="podnapisi"], .hv-l a[href*="subtitlecat"]').length : 0,
+            badLinks: [...document.querySelectorAll("#relBox a[href^='http']")].filter((a) => !/^https:\/\/(www\.)?(knaben\.org|ext\.to|therarbg\.com|uindex\.org|bt4gprx\.com|bitsearch\.eu|thepiratebay\.org|1337x\.to|subdl\.com|subsource\.net|opensubtitles\.com|opensubtitles\.org|yifysubtitles\.ch|podnapisi\.net|subtitlecat\.com|youtube\.com)\//.test(a.href) || a.target !== "_blank" || !/noopener/.test(a.rel)).map((a) => a.href),
             over: document.documentElement.scrollWidth - innerWidth
           };
         });
-        check(/Torrent/.test(r.h1 || "") && r.sub === "" && r.cards.length === 2 && r.heads.length === 2 && /^This week 1$/.test(r.heads[0]) && /^Smoke Gem/.test(r.cards[0]) && r.noChipBar && r.opts === "|blockbuster|acclaimed|arthouse|awards|festival|watchlist_dop" && r.festLink && r.vodOn && /IMDb 7\.9RT 92%Budget.*Box office/.test(r.sig) && /Camera/.test(r.sig) && !/Release |Blu-ray|VOD/.test(r.sig) && /railer/.test(r.sig) && r.ot === "La Gemme" && r.noNew && r.dop && /DirectorMetadata Director/.test(r.metaCredits) && /CinematographerMetadata DoP/.test(r.metaCredits) && /smoke-poster\.jpg/.test(r.metaPoster) && r.torr === 8 && r.subs === 7 && r.noWatch && r.over <= 0, `Torrent ${w}px: time-grouped 1yr list, shared metadata credits/poster, platform/metrics/ot/fest link, 8+7 links, 0 overflow (${JSON.stringify(r)})`);
+        check(
+          r.hash === "#releases" && r.h1s === 1 && /Releases/.test(r.h1) && r.navCur && r.vodPressed && r.alerts
+            && /^Leak 1$/.test(r.leakHead) && /^Tomorrow · /.test(r.upHead) && r.pastHeads.some((x) => /^This week \d+$/.test(x))
+            && r.opts === "|blockbuster|acclaimed|arthouse|awards|festival|watchlist_dop" && r.cleanBtn && r.noAdminBtn
+            && r.festLink && /1080p WEB-DL/.test(r.pills) && /VI Sub/.test(r.pills) && /EN Sub/.test(r.pills) && r.noWaiting
+            && r.ot === "La Gemme" && /DirectorMetadata Director/.test(r.metaCredits) && /CinematographerMetadata DoP/.test(r.metaCredits)
+            && /smoke-poster\.jpg/.test(r.metaPoster) && r.torr === 8 && r.subs === 7 && !r.badLinks.length && r.over <= 0,
+          `Releases VOD via #torrent (${w}px): redirect, Leak strip, 12m archive, 8+7 whitelisted links, 0 overflow (${JSON.stringify(r)})`
+        );
         const lowC = await p.evaluate(() => {
           const rgb = (s) => (s.match(/[\d.]+/g) || []).map(Number);
           const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
           const bgOf = (e) => { for (; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length >= 3 && (c[3] === undefined || c[3] > 0.5)) return c; } return [18, 19, 20]; };
-          return [...document.querySelectorAll("#hvBox .hv-p, #hvBox .hv-b, #hvBox .hv-l a")].map((e) => { const a = lum(rgb(getComputedStyle(e).color)), b = lum(bgOf(e)); const q = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); return q < 4.5 ? e.textContent.trim().slice(0, 20) + " " + q.toFixed(2) : ""; }).filter(Boolean);
+          return [...document.querySelectorAll("#relBox .hv-p, #relBox .hv-b, #relBox .hv-l a, #relBox .rl-altg")].map((e) => { const a = lum(rgb(getComputedStyle(e).color)), b = lum(bgOf(e)); const q = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); return q < 4.5 ? e.textContent.trim().slice(0, 20) + " " + q.toFixed(2) : ""; }).filter(Boolean);
         });
-        check(!lowC.length, `Torrent ${w}px: pills, badges, links readable, contrast ≥ 4.5:1 (${lowC.join(", ")})`);
+        check(!lowC.length, `Releases VOD (${w}px): pills, badges, links readable, contrast ≥ 4.5:1 (${lowC.join(", ")})`);
       }
-      await p.selectOption("#hvCat", "blockbuster"); await p.waitForTimeout(300);
-      check(await p.evaluate(() => [...document.querySelectorAll(".hv-card .hv-t")].map((x) => x.textContent).join("|").startsWith("Smoke Blockbuster") && document.querySelectorAll(".hv-card").length === 1), "Torrent: Box Office filter in category dropdown");
-      await p.selectOption("#hvCat", "arthouse"); await p.waitForTimeout(300);
-      check(await p.evaluate(() => document.querySelectorAll(".hv-card").length === 1 && /Smoke Gem/.test(document.querySelector(".hv-card").textContent)), "Torrent: Arthouse filter in category dropdown");
-      await p.selectOption("#hvCat", ""); await p.fill("#hvQ", "La Gemme"); await p.waitForTimeout(300);
-      check(await p.evaluate(() => document.querySelectorAll(".hv-card").length === 1 && /Smoke Gem/.test(document.querySelector(".hv-card").textContent)), "Torrent: search matches original title");
-      await p.fill("#hvQ", "Smoke Soon"); await p.waitForTimeout(300);
-      check(await p.evaluate(() => document.querySelectorAll(".hv-card").length === 1 && /^Upcoming 1$/.test((document.querySelector("#hvBox h3.dayh") || {}).textContent.replace(/\s+/g, " ").trim()) && document.activeElement && document.activeElement.id === "hvQ"), "Torrent: search finds upcoming releases under Upcoming group and keeps focus");
+
+      // Filters & search on VOD / Streaming
+      await p.setViewportSize({ width: 1280, height: 900 });
+      await p.selectOption("#hvCat", "blockbuster"); await p.waitForTimeout(250);
+      check(await p.evaluate(() => [...document.querySelectorAll("#relBox .hv-card .hv-t")].every((x) => /Smoke Blockbuster/.test(x.textContent)) && document.querySelectorAll("#relBox .hv-card").length === 1), "Releases VOD: Box Office category filter");
+      await p.selectOption("#hvCat", ""); await p.click("#hvClean"); await p.waitForTimeout(250);
+      check(await p.evaluate(() => document.getElementById("hvClean")?.getAttribute("aria-pressed") === "true" && document.querySelectorAll("#relBox .hv-card").length === 2), "Releases VOD: Verified clean quick filter");
+      await p.click("#hvClean"); await p.fill("#hvQ", "La Gemme"); await p.waitForTimeout(250);
+      check(await p.evaluate(() => document.querySelectorAll("#relBox .hv-card").length === 1 && /Smoke Gem/.test(document.querySelector("#relBox .hv-card").textContent) && document.activeElement && document.activeElement.id === "hvQ"), "Releases VOD: search matches original title and keeps focus");
       await p.fill("#hvQ", ""); await p.waitForTimeout(200);
-      check(await p.evaluate(() => [...document.querySelectorAll("#hvBox a[href^='http']")].every((a) => /^https:\/\/(www\.)?(knaben\.org|ext\.to|therarbg\.com|uindex\.org|bt4gprx\.com|bitsearch\.eu|thepiratebay\.org|1337x\.to|subdl\.com|subsource\.net|opensubtitles\.com|opensubtitles\.org|yifysubtitles\.ch|podnapisi\.net|subtitlecat\.com|youtube\.com)\//.test(a.href) && a.target === "_blank" && /noopener/.test(a.rel))), "Torrent: outside links go to verified torrent and subtitle searches, and the trailer, only");
-      overrides.set("/data/home-video.json", "{bad"); await p.reload(); await p.waitForTimeout(4500);
-      check(await p.evaluate(() => /could not be loaded/.test(document.getElementById("hvBox").textContent) && !!document.getElementById("hvRetry")), "Torrent: broken file shows Retry");
-      overrides.delete("/data/home-video.json"); overrides.delete("/data/film-metadata.json");
+
+      // Blu-ray tab: 2026+ only (no 1975 re-issue), 8 torrent + 7 subtitle links
+      await p.click('[data-reltab="disc"]'); await p.waitForTimeout(300);
+      const r2 = await p.evaluate(() => {
+        const cards = [...document.querySelectorAll("#relBox .hv-card")];
+        const c0 = cards[0];
+        return {
+          rows: cards.map((x) => x.querySelector(".hv-t")?.textContent || ""),
+          torr: c0 ? c0.querySelectorAll('.hv-l a[href*="knaben"], .hv-l a[href*="ext.to"], .hv-l a[href*="therarbg.com"], .hv-l a[href*="uindex"], .hv-l a[href*="bt4gprx"], .hv-l a[href*="bitsearch.eu"], .hv-l a[href*="thepiratebay"], .hv-l a[href*="1337x"]').length : 0,
+          subs: c0 ? c0.querySelectorAll('.hv-l a[href*="opensubtitles"], .hv-l a[href*="subdl"], .hv-l a[href*="subsource"], .hv-l a[href*="yifysubtitles"], .hv-l a[href*="podnapisi"], .hv-l a[href*="subtitlecat"]').length : 0,
+        };
+      });
+      check(!r2.rows.some((t) => /Smoke Classic/.test(t)) && r2.rows.some((t) => /Smoke New Film 2026/.test(t)) && r2.torr === 8 && r2.subs === 7, `Releases Blu-ray: 2026+ only with 8 torrent + 7 sub links (${JSON.stringify(r2)})`);
+
+      // Watchlist DoPs tab: theater-only row has NO torrent/sub links; VOD row HAS 8+7 links
+      await p.click('[data-reltab="dop"]'); await p.waitForTimeout(300);
+      const r3 = await p.evaluate(() => {
+        const rows = [...document.querySelectorAll("#relBox .rl-row")];
+        const thRow = rows.find((r) => /Smoke Tracked Theater/.test(r.textContent));
+        const vodRow = rows.find((r) => /Smoke Tracked Film/.test(r.textContent));
+        return {
+          allWl: rows.length > 0 && rows.every((r) => r.querySelector("a.dp.wl")),
+          thClean: !!thRow && !thRow.querySelector('a[href^="http"]'),
+          vodLinks: !!vodRow && vodRow.querySelectorAll(".hv-l a").length === 15,
+        };
+      });
+      check(r3.allWl && r3.thClean && r3.vodLinks, `Releases Watchlist DoPs: theater-only row clean, VOD/Blu-ray/Leak rows carry 8+7 links (${JSON.stringify(r3)})`);
+
+      // Graceful degradation when home-video.json fails: calendar still renders with separate hvRetry button
+      overrides.set("/data/home-video.json", "{bad"); await go("torrent", 200); await p.reload(); await p.waitForTimeout(3500);
+      await p.click('[data-reltab="vod"]'); await p.waitForTimeout(300);
+      check(await p.evaluate(() => !!document.getElementById("hvRetry") && document.querySelectorAll("#relBox .rl-row").length >= 1), "Releases: broken home-video.json keeps calendar working with dedicated Retry");
+
+      // Broken releases.json shows calendar Retry
+      overrides.set("/data/releases.json", "{bad"); await p.reload(); await p.waitForTimeout(3500);
+      check(await p.evaluate(() => /could not be loaded/.test(document.getElementById("relBox").textContent) && !!document.getElementById("relRetry")), "Releases: a broken releases.json says so, with Retry");
+
+      overrides.delete("/data/releases.json"); overrides.delete("/data/home-video.json"); overrides.delete("/data/film-metadata.json");
       await p.unroute("https://image.tmdb.org/t/p/w342/smoke-poster.jpg");
       await p.setViewportSize({ width: 1280, height: 900 }); await go("home", 300); await p.reload(); await p.waitForTimeout(800);
     }
@@ -501,7 +542,7 @@ server.listen(0, async () => {
     }
     await go("home", 900);
     const navs = await p.evaluate(() => ({ nav: [...document.querySelectorAll("#navIn a")].map((a) => a.textContent).join("|"), pills: [...document.querySelectorAll("#homePills a")].map((a) => a.firstChild.textContent).join("|") }));
-    check(navs.nav === "Home|Techniques|Trending Films|Festivals & Awards|Releases|Torrent|Books|Watchlist|Videos|Podcasts", `main navigation: ${navs.nav}`);
+    check(navs.nav === "Home|Techniques|Trending Films|Festivals & Awards|Releases|Books|Watchlist|Videos|Podcasts", `main navigation: ${navs.nav}`);
     check(navs.pills === "Cinematography|Film News|Top Stories|Case Studies|Interviews|Gear & Optics|Film & Color|Societies & Honors", `Home sub tabs: ${navs.pills}`);
     const hm = await p.evaluate(() => ({ n: document.querySelectorAll("#homeList .it").length, film: !!document.querySelector("#hero .fzp, #subs .fzp"), other: !!document.querySelector("#v-home #festHome, #v-home #wlHome, #v-home #sections, #v-home #rankList") }));
     check(hm.n > 10 && !hm.film && !hm.other, `Home front leads with cinematography stories only (${hm.n} stories, film press ${hm.film})`);
@@ -908,7 +949,7 @@ server.listen(0, async () => {
           const fu = await vp.evaluate(() => ({ t: [...document.querySelectorAll("#festUp .up-t")].map((e) => e.textContent), ids: [...document.querySelectorAll("#festUp li.up h3")].map((h) => h.textContent) }));
           if (Object.keys(times).length) check(fu.t.some((t) => /^\d\d:\d\d GMT\+7$/.test(t)) || !fu.ids.some((h) => /Golden Globe|Academy Awards/.test(h)), `Festivals: announced ceremony times shown in GMT+7 (${fu.t.filter((t) => /GMT/.test(t)).join(", ")})`);
           await vgo("sources", 1500);
-          check(await vp.evaluate(() => ["rss.xml", "rss-interviews.xml", "rss-podcasts.xml", "rss-gear.xml"].every((f) => !!document.querySelector('#v-scope a[href="' + f + '"]'))), "Sources lists the four RSS feeds");
+          check(await vp.evaluate(() => ["rss.xml", "rss-interviews.xml", "rss-podcasts.xml", "rss-gear.xml", "rss-releases.xml"].every((f) => !!document.querySelector('#v-scope a[href="' + f + '"]'))), "Sources lists the five RSS feeds");
           await vgo("home", 1500);
           check(await vp.evaluate(() => !document.querySelector("#v-home .meta .tgs, #searchBody .labs a, #v-list .dop-tags")), "no automatic gear or topic labels on cards");
           check(await vp.evaluate(() => [...document.querySelectorAll("#v-home .xfmt")].every((a) => /^Also as (podcast|video|article)$/.test(a.textContent) && /^#read-/.test(a.getAttribute("href")))), "cross-format badges link to the other format");
@@ -973,6 +1014,7 @@ server.listen(0, async () => {
     for (const dirn of ["dop", "film"]) { const fsn = fs.existsSync(path.join(ROOT, dirn)) ? fs.readdirSync(path.join(ROOT, dirn)) : []; check(fsn.length > 0, `${dirn}/ share pages (${fsn.length})`); if (fsn.length) { const h = fs.readFileSync(path.join(ROOT, dirn, fsn[0]), "utf8"); check(/rel="canonical"/.test(h) && /og:url/.test(h) && new RegExp('url=\\.\\./#' + (dirn === "dop" ? "dop-" : "festival-")).test(h) && (dirn === "dop" ? /"Person"/ : /"Movie"/).test(h), `${dirn}/ share page: canonical, og, JSON-LD, redirect`); } }
     { const sm = fs.readFileSync(path.join(ROOT, "sitemap.xml"), "utf8"); const n = (sm.match(/<loc>/g) || []).length; check(n > 100 && /\/s\/f[0-9a-f]+\.html/.test(sm) && /\/dop\//.test(sm) && /\/film\//.test(sm), `sitemap.xml lists the share pages (${n} URLs)`); }
     for (const f of ["rss.xml", "rss-interviews.xml", "rss-podcasts.xml", "rss-gear.xml"]) { const t = fs.existsSync(path.join(ROOT, f)) ? fs.readFileSync(path.join(ROOT, f), "utf8") : ""; const n = (t.match(/<item>/g) || []).length; check(/^<\?xml/.test(t) && /<rss version="2.0"/.test(t) && n > 0 && !/&(?!amp;|lt;|gt;|quot;|apos;|#)/.test(t), `${f} is RSS 2.0 (${n} items)`); }
+    { const f = "rss-releases.xml", t = fs.existsSync(path.join(ROOT, f)) ? fs.readFileSync(path.join(ROOT, f), "utf8") : ""; const n = (t.match(/<item>/g) || []).length; check(/^<\?xml/.test(t) && /<rss version="2.0"/.test(t) && !/&(?!amp;|lt;|gt;|quot;|apos;|#)/.test(t), `${f} is RSS 2.0 (${n} alerts)`); }
     }
     const overflow = (pg) => pg.evaluate(() => {
       const vw = document.documentElement.clientWidth, out = [];

@@ -72,3 +72,52 @@ ${L.map(item).join("\n")}
   fs.writeFileSync(path.join(dir, file), xml);
   console.log(`${file}: ${L.length} stories`);
 }
+
+// Releases & Drops RSS feed (rss-releases.xml) from data/home-video.json alerts
+{
+  const hv = (() => { try { return JSON.parse(fs.readFileSync(path.join(dir, "data/home-video.json"), "utf8")); } catch { return {}; } })();
+  const alerts = (Array.isArray(hv.alerts) ? hv.alerts : []).filter((a) => a && a.id && a.t).slice(0, 50);
+  const labelOf = { leak: "LEAK", release: "NEW HD+", upgrade: "BLURAY", sub_vi: "VI SUB", sub_en: "EN SUB" };
+  const built = date((alerts[0] && alerts[0].at) || hv.updatedAt) || new Date().toUTCString();
+  const relItems = alerts.map((a) => {
+    const tag = labelOf[a.type] || String(a.type || "UPDATE").toUpperCase();
+    const titleParts = [`[${tag}] ${a.t}${a.y ? ` (${a.y})` : ""}`];
+    if (a.best) titleParts.push(a.best);
+    const descParts = [`${a.t}${a.y ? ` (${a.y})` : ""}`];
+    if (a.best) descParts.push(`Quality: ${a.best}`);
+    if (a.on) descParts.push(`Platform: ${a.on}`);
+    if (a.sub && (a.sub.vi || a.sub.en)) {
+      const subs = [a.sub.vi ? "VI" : "", a.sub.en ? "EN" : ""].filter(Boolean).join("/");
+      descParts.push(`Subtitles: ${subs}`);
+    }
+    if (a.imdb) descParts.push(`IMDb: ${a.imdb}`);
+    const link = SITE + "#releases";
+    return [
+      "<item>",
+      `<title>${esc(titleParts.join(" · "))}</title>`,
+      `<link>${esc(link)}</link>`,
+      `<guid isPermaLink="false">dop-gazette-rel-${esc(a.id)}</guid>`,
+      date(a.at) && `<pubDate>${date(a.at)}</pubDate>`,
+      `<category>${esc(tag)}</category>`,
+      `<description>${esc(descParts.join(" · ") + ". On The DoP Gazette: " + link)}</description>`,
+      "</item>",
+    ].filter(Boolean).join("");
+  });
+  const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+<title>The DoP Gazette: Releases &amp; Drops</title>
+<link>${SITE}#releases</link>
+<atom:link href="${SITE}rss-releases.xml" rel="self" type="application/rss+xml"/>
+<description>Automatic alerts for verified clean HD+ releases, early Leaks, Blu-ray / REMUX upgrades, and EN/VI subtitles on The DoP Gazette.</description>
+<language>en</language>
+<lastBuildDate>${built}</lastBuildDate>
+<ttl>30</ttl>
+${relItems.join("\n")}
+</channel>
+</rss>
+`;
+  fs.writeFileSync(path.join(dir, "rss-releases.xml"), xml);
+  console.log(`rss-releases.xml: ${alerts.length} alerts`);
+}
+

@@ -1119,6 +1119,24 @@ table.stk td:empty{display:none}
 .hv-l{display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0;font-size:.86rem}
 .hv-l a{overflow-wrap:anywhere}
 .hv-lh{flex-basis:100%;font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--mute,#aaa)}
+.hv-clean{flex:0 0 auto;align-self:center}
+.rl-hv-err{margin:10px 0 0;padding:8px 12px;border:1px solid var(--line);border-radius:4px;font-size:13px;color:var(--ink)}
+.rl-al{margin:12px 0 0;border:1px solid var(--line);border-radius:var(--r-2);background:var(--bg2)}
+.rl-al>summary{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;cursor:pointer;font:600 13.5px/1.3 var(--f-body);color:var(--head);list-style:none}
+.rl-al>summary::-webkit-details-marker{display:none}
+.rl-al-r{display:inline-flex;align-items:center;gap:6px;flex-shrink:0}
+.rl-al-bd{padding:0 12px 10px;border-top:1px solid var(--line)}
+.rl-all{list-style:none;margin:0;padding:0}
+.rl-ali{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px;color:var(--ink)}
+.rl-ali:last-child{border-bottom:0}
+.rl-altg{display:inline-block;padding:1px 6px;border:1px solid #5fbf7f;border-radius:3px;font:600 11px/1.4 var(--f-mono);color:#8ee0a8}
+.rl-altg.leak{border-color:#c9a227;color:#f0cf5a}
+.rl-alt{font-weight:600;color:var(--head);overflow-wrap:anywhere}
+.rl-alm{color:var(--mute);font-size:12px;overflow-wrap:anywhere}
+.rl-al-f{margin:8px 0 0;font-size:12.5px;color:var(--mute)}
+.rl-al-f a{color:var(--ink);text-decoration:underline}
+.rl-leak{margin-top:8px}
+.rl-leakh{color:#f0cf5a}
 /* Releases as film cards (24 Dec 2026) */
 .rl-list .film{padding:13px 0}
 .film h4.rl-t{margin:0;font:700 16.5px/1.35 var(--f-head);color:var(--head);overflow-wrap:anywhere}
@@ -1278,7 +1296,7 @@ li.fcard[data-st="now"] .ein{color:var(--tally);font-weight:600}
 .views>[aria-pressed="true"],.views>[aria-current]{background:var(--head);color:var(--bg)}
 .views>*:focus-visible{outline-offset:-3px}
 .views .n{margin-left:3px;font:500 11.5px/1 var(--f-mono);opacity:1}
-@media (max-width:559px){.views.rl-tabs .n,#festViews .n{display:none}}
+@media (max-width:559px){.views.rl-tabs{grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}.views.rl-tabs>*{white-space:normal;padding:9px 6px;font-size:13px}.views.rl-tabs .n,#festViews .n{display:none}}
 @media (max-width:349px){.views>*{padding:10px 2px;font-size:12px}}
 @media (min-width:560px){.views{display:inline-grid;max-width:100%}.views>*{padding:9px 18px}}
 .view>.chips,#relBox .chips,#bkBox .chips,.view>.pills{margin:12px 0 0;padding:0 0 2px}

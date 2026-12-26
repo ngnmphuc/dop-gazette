@@ -34,6 +34,9 @@ import {
   diagnoseTorrent,
   verifySubtitles,
   verifyFilm,
+  diffAlerts,
+  mergeAlerts,
+  sendTelegramAlerts,
 } from "./lib/home-video-status.mjs";
 
 const ROOT = process.env.HV_ROOT || path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -354,16 +357,34 @@ if (prev && Array.isArray(prev.films) && prev.films.length >= 10 && (films.lengt
   process.exit(1);
 }
 
+const nowIso = new Date().toISOString();
+const newAlerts = diffAlerts(prev, films, today, nowIso);
+const alerts = mergeAlerts((prev && prev.alerts) || [], newAlerts, nowIso);
+const isDryRun = String(process.env.HV_DRY_RUN || "").toLowerCase() === "true" || process.env.HV_DRY_RUN === "1";
+const tgToken = process.env.TG_BOT_TOKEN || "";
+const tgChatId = process.env.TG_CHAT_ID || "";
+let tgInfo = "skipped";
+if (!process.env.HV_ROOT && !diagImdb && !isDryRun && tgToken && tgChatId) {
+  const tgRes = await sendTelegramAlerts(alerts, fetch, { token: tgToken, chatId: tgChatId });
+  if (tgRes.ok) {
+    tgInfo = `sent=${tgRes.count}`;
+  } else if (!tgRes.skipped) {
+    tgInfo = `err=${tgRes.error || tgRes.status}`;
+    console.warn(`Telegram notification warning: ${tgRes.error || ("HTTP " + tgRes.status)}`);
+  }
+}
+
 const out = {
   v: 1,
   qualRev: QUALIFY_REV,
-  updatedAt: new Date().toISOString(),
+  updatedAt: nowIso,
   today,
   src: { releases: releases.updatedAt || null, festivals: fest.updatedAt || null, enrich: enrichStats, metadata: metadataLookup, verify: verifyStats },
   cache,
   meta,
+  alerts,
   films,
 };
 fs.mkdirSync(P("data"), { recursive: true });
 fs.writeFileSync(P("data/home-video.json"), JSON.stringify(out));
-console.log(`Torrent: ${meta.total} films (${verifyStats.verified} auto-verified clean releases; pruned=${verifyStats.pruned}, imdb=${verifyStats.withImdb}, img=${verifyStats.withImg} (+${verifyStats.wdPosters} wd), leak=${verifyStats.leak}, subEn=${verifyStats.subEn}, subVi=${verifyStats.subVi}, bySrc=${JSON.stringify(verifyStats.bySrc)}, sites=${JSON.stringify(verifyStats.sites)}; ${meta.available} available; ${meta.upcoming} upcoming) · checked ${verifyStats.checked}`);
+console.log(`Torrent: ${meta.total} films (${verifyStats.verified} auto-verified clean releases; pruned=${verifyStats.pruned}, imdb=${verifyStats.withImdb}, img=${verifyStats.withImg} (+${verifyStats.wdPosters} wd), leak=${verifyStats.leak}, subEn=${verifyStats.subEn}, subVi=${verifyStats.subVi}, alerts=+${newAlerts.length}/${alerts.length} tg=${tgInfo}, bySrc=${JSON.stringify(verifyStats.bySrc)}, sites=${JSON.stringify(verifyStats.sites)}; ${meta.available} available; ${meta.upcoming} upcoming) · checked ${verifyStats.checked}`);

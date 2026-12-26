@@ -74,7 +74,7 @@ if (process.argv[2] === "--self-test") {
     const assets = [...home.body.matchAll(/(?:href|src)="((?:css|js|vendor)\/[^"?#]+)(?:\?v=([^"]+))?"/g)];
     const v = assets.find((a) => a[2]); info.assetVersion = v ? v[2] : null;
     for (const a of assets.slice(0, 20)) await need(a[1] + (a[2] ? "?v=" + a[2] : ""));
-    for (const f of ["sw.js", "manifest.webmanifest", "feed.xml", "rss-interviews.xml", "rss-podcasts.xml", "rss-gear.xml"]) await need(f);
+    for (const f of ["sw.js", "manifest.webmanifest", "feed.xml", "rss-interviews.xml", "rss-podcasts.xml", "rss-gear.xml", "rss-releases.xml"]) await need(f);
   }
   // ---- deployed commit ----
   const build = await get("build.json", { json: true });

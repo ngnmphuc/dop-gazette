@@ -176,7 +176,7 @@ server.close();
 // Tab structure (23 Dec 2026): discs under one Blu-ray tab, digital under VOD
 {
   const tabs = /var T=\[(.*?)\];/.exec(fs.readFileSync(path.join(ROOT, "js/releases.js"), "utf8"))[1];
-  check(/\["vod","VOD"\]/.test(tabs) && /\["disc","Blu-ray"\]/.test(tabs) && !/DVD|First Home/i.test(tabs), "tabs: VOD and Blu-ray, no DVD tab, no First Home Release");
+  check(/\["vod","VOD(?: \/ Streaming)?"\]/.test(tabs) && /\["disc","Blu-ray"\]/.test(tabs) && !/DVD|First Home/i.test(tabs), "tabs: VOD / Streaming and Blu-ray, no DVD tab, no First Home Release");
   const vodFirst = (a, b) => pickEarliestDigitalRelease([{ t: "X", y: 2026, date: a, type: "SVOD" }, { t: "X", y: 2026, date: b, type: "PVOD" }])[0];
   check(vodFirst("2026-12-20", "2026-12-12").type === "PVOD" && vodFirst("2026-12-10", "2026-12-12").type === "SVOD", "VOD is the earliest digital date; PVOD has no preference");
   check((j.vod || []).every((x) => !(x.fmt || []).length && !/DVD|Blu-?ray|4K|DISC/i.test(x.type || "")), "no physical format under VOD");

@@ -474,6 +474,86 @@ try {
   );
   const tpbDiag = diag.find((s) => s.site === "The Pirate Bay");
   ok(diag.length === 10 && tpbDiag.hits.length === 1 && tpbDiag.rejected.some((r) => r.reason === "reject_release_tag"), "diagnoseTorrent() reports all 10 verifiers with hits and rejection reasons");
+
+  // Alert diffing (leak, new HD+ release, Blu-ray upgrade, VI/EN subtitles, dedup & MIN_YEAR=2026 floor)
+  const prevSnap = {
+    alerts: [{ id: "release:tt9000001", at: "2026-12-20T00:00:00Z", type: "release", t: "Already Alerted", y: 2026, sent: true }],
+    films: [
+      { k: "leak film|2026", t: "Leak Film", y: 2026, imdb: "tt9000010", vod: { date: "2027-01-10", type: "PVOD", on: "MUBI" }, pvod: "2027-01-10", tor: { ok: false, best: "", tier: "", leak: false }, sub: { en: false, vi: false } },
+      { k: "new drop|2026", t: "New Drop", y: 2026, imdb: "tt9000011", vod: { date: "2026-12-25", type: "SVOD", on: "MUBI" }, tor: { ok: false, best: "", tier: "", leak: false }, sub: { en: false, vi: false } },
+      { k: "upgrade film|2026", t: "Upgrade Film", y: 2026, imdb: "tt9000012", vod: { date: "2026-11-10", type: "PVOD" }, disc: { date: "2026-12-25", studio: "Criterion" }, tor: { ok: true, best: "1080p WEB-DL", tier: "vod", leak: false }, sub: { en: true, vi: false } },
+      { k: "already alerted|2026", t: "Already Alerted", y: 2026, imdb: "tt9000001", vod: { date: "2026-12-20", type: "SVOD" }, tor: { ok: false }, sub: { en: false, vi: false } },
+      { k: "old classic|2025", t: "Old Classic", y: 2025, imdb: "tt9000099", vod: { date: "2025-12-01", type: "SVOD" }, tor: { ok: false }, sub: { en: false, vi: false } },
+    ],
+  };
+  const nextFilms = [
+    { k: "leak film|2026", t: "Leak Film", y: 2026, imdb: "tt9000010", vod: { date: "2027-01-10", type: "PVOD", on: "MUBI" }, pvod: "2027-01-10", tor: { ok: true, best: "2160p WEB-DL", tier: "vod", leak: true }, sub: { en: false, vi: false } },
+    { k: "new drop|2026", t: "New Drop", y: 2026, imdb: "tt9000011", vod: { date: "2026-12-25", type: "SVOD", on: "MUBI" }, tor: { ok: true, best: "1080p WEB-DL", tier: "vod", leak: false }, sub: { en: true, vi: true } },
+    { k: "upgrade film|2026", t: "Upgrade Film", y: 2026, imdb: "tt9000012", vod: { date: "2026-11-10", type: "PVOD" }, disc: { date: "2026-12-25", studio: "Criterion" }, tor: { ok: true, best: "2160p REMUX", tier: "bluray", leak: false }, sub: { en: true, vi: true } },
+    { k: "already alerted|2026", t: "Already Alerted", y: 2026, imdb: "tt9000001", vod: { date: "2026-12-20", type: "SVOD" }, tor: { ok: true, best: "1080p WEB-DL", tier: "vod", leak: false }, sub: { en: false, vi: false } },
+    { k: "old classic|2025", t: "Old Classic", y: 2025, imdb: "tt9000099", vod: { date: "2025-12-01", type: "SVOD" }, tor: { ok: true, best: "1080p BluRay", tier: "bluray", leak: false }, sub: { en: true, vi: true } },
+  ];
+  const dAlerts = H.diffAlerts(prevSnap, nextFilms, nowDay, "2026-12-25T06:00:00Z");
+  const dTypes = dAlerts.map((a) => `${a.type}:${a.imdb}`);
+  ok(
+    dTypes.includes("leak:tt9000010")
+      && !dTypes.includes("release:tt9000010")
+      && dTypes.includes("release:tt9000011")
+      && dTypes.includes("sub_vi:tt9000011")
+      && dTypes.includes("sub_en:tt9000011")
+      && dTypes.includes("upgrade:tt9000012")
+      && dTypes.includes("sub_vi:tt9000012")
+      && !dTypes.includes("sub_en:tt9000012")
+      && !dTypes.includes("release:tt9000001")
+      && !dTypes.some((x) => x.includes("tt9000099")),
+    "diffAlerts() detects leak, new HD+, Blu-ray upgrade, and VI/EN subs while deduplicating prior alerts and pre-2026 films"
+  );
+
+  // mergeAlerts() deduplicates, expires >30d items, and caps at 50
+  const mergedAlerts = H.mergeAlerts(
+    [
+      { id: "release:tt0000old", at: "2026-10-01T00:00:00Z", type: "release", t: "Expired", y: 2026, sent: true },
+      ...prevSnap.alerts,
+    ],
+    dAlerts,
+    "2026-12-25T06:00:00Z"
+  );
+  ok(
+    mergedAlerts.length === dAlerts.length + 1
+      && !mergedAlerts.some((a) => a.id === "release:tt0000old")
+      && H.diffAlerts({ films: nextFilms, alerts: mergedAlerts }, nextFilms, nowDay, "2026-12-25T10:00:00Z").length === 0,
+    "mergeAlerts() keeps 30-day window without duplicates and prevents repeat alerts on the next run"
+  );
+
+  // Telegram message formatting & delivery (mock fetch: ok, skip without token/unsent, no throw on HTTP 500)
+  const msg = H.formatTelegramMessage(dAlerts);
+  ok(
+    msg.includes("[LEAK]") && msg.includes("[NEW HD+]") && msg.includes("[BLURAY]") && msg.includes("[VI SUB]") && msg.includes("[EN SUB]")
+      && msg.includes("https://ngnmphuc.github.io/dop-gazette/#releases")
+      && msg.length <= 3500,
+    "formatTelegramMessage() renders grouped HTML summary with all event tags and Releases link under 3500 chars"
+  );
+  const skipNoTok = await H.sendTelegramAlerts(dAlerts, async () => { throw new Error("should not call"); }, { token: "", chatId: "" });
+  ok(skipNoTok.skipped && !skipNoTok.ok, "sendTelegramAlerts() skips cleanly when token or chatId is missing");
+
+  const fail500 = await H.sendTelegramAlerts(dAlerts, async () => ({ ok: false, status: 500 }), { token: "tok", chatId: "123" });
+  ok(!fail500.ok && !fail500.skipped && fail500.status === 500 && dAlerts.every((a) => !a.sent), "sendTelegramAlerts() never throws on HTTP 500 and leaves alerts unsent");
+
+  let tgPayload = null;
+  const okSend = await H.sendTelegramAlerts(
+    dAlerts,
+    async (url, opts) => { tgPayload = { url, body: JSON.parse(opts.body) }; return { ok: true, status: 200 }; },
+    { token: "tok123", chatId: "999" }
+  );
+  const skipAlreadySent = await H.sendTelegramAlerts(dAlerts, async () => { throw new Error("should not resend"); }, { token: "tok123", chatId: "999" });
+  ok(
+    okSend.ok && okSend.count === dAlerts.length
+      && tgPayload && tgPayload.url === "https://api.telegram.org/bottok123/sendMessage"
+      && tgPayload.body.chat_id === "999" && tgPayload.body.parse_mode === "HTML" && tgPayload.body.disable_web_page_preview === true
+      && dAlerts.every((a) => a.sent === true)
+      && skipAlreadySent.skipped,
+    "sendTelegramAlerts() sends one HTML message, marks alerts sent, and skips already-sent alerts on replay"
+  );
 }
 
 console.log(failed ? `Torrent test: ${failed} of ${n} failed` : `Torrent test: all ${n} passed`);
