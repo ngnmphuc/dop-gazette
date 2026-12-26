@@ -1,13 +1,7 @@
-// Film News editorial gate (12 Dec 2026). Decides whether a film press story (data/film, the Film News tab, Trending)
-// is cinema news worth showing, with a reason code for every decision. Used by filmGate in classify.mjs.
-//
-// Three questions are kept apart:
-//   - source authority: who published it. Used only to flag an undecided story as "uncertain"; it never keeps one.
-//   - film relevance: is it about films, filmmakers, the screen industry, festivals and awards, film culture.
-//   - editorial value: even when a film is mentioned, private life, gossip, fashion, promotions, predictions,
-//     streaming guides, unscripted TV, music and games stories stay out.
-// Order: hard exclusions first (no positive signal, outlet or craft shield can lift them; only the narrow exception
-// written next to a rule can), then obituaries, then the positive categories. Television and series are outside the Gazette scope.
+// Film News editorial gate (26 Dec 2026). Decides whether a film-press story belongs in the Gazette.
+// Films remain the priority; notable scripted TV series and TV-movie/limited-series award coverage are also eligible.
+// Industry News is a distinct subject for screen-sector policy, markets, company strategy and major leadership changes.
+// Reality, talk/game shows, recaps, celebrity gossip, shopping and generic corporate/stock news remain excluded.
 // Reads the headline (and its English translation), with the stored description/lead as support only.
 
 import fs from "node:fs";
@@ -19,7 +13,7 @@ import { PILLARS } from "../../js/filmpillars.js";
 // Celebrity gossip outlets: no Film News value whatever the headline names (13 Dec 2026: Celebitchy)
 const GOSSIP_DOM = /(^|\.)(celebitchy\.com|tmz\.com|pagesix\.com|perezhilton\.com|justjared\.com|hollywoodlife\.com|radaronline\.com|okmagazine\.com|intouchweekly\.com|lifeandstylemag\.com|starcasm\.net|thesun\.co\.uk|dailymail\.co\.uk|the-sun\.com|celebuzz\.com|socialitelife\.com|dlisted\.com|laineygossip\.com|crazydaysandnights\.net|blind ?gossip\.com)$/i;
 
-export const FILM_NEWS_V = 7; // 6 (24 Dec 2026): five subjects (js/filmpillars.js), reject_* rules of filter-v4.json filmNews
+export const FILM_NEWS_V = 8; // 8 (26 Dec 2026): Industry News + curated scripted-TV/TV-awards coverage
 
 // What filmGate returns for a kept story is its subject; RELEVANCE are the finer reasons of filmNewsCheck (detail)
 export const KEEP_CODES = PILLARS;
@@ -53,7 +47,7 @@ const FILM_WORD = /\b(films?|movies?|cinema\w*|motion pictures?|feature films?|(
 // Studios and specialist distributors; "Universal Music", "Paramount+" are not film studios
 const STUDIO = /\b(A24|Neon(?! (?:sign|light))|Mubi|Searchlight|Focus Features|Blumhouse|Lionsgate|Warner Bros\.?(?! (?:TV|Television|Discovery Global))|Universal(?! (?:Music|Records|Parks|Orlando|Studios Hollywood|Basic Income))|Paramount(?!\+| Plus| Global)|Sony Pictures|TriStar|Columbia Pictures|Amazon MGM|MGM(?!\+)|Pixar|Lucasfilm|DreamWorks|Legendary|Annapurna|Magnolia|IFC Films|Janus|Kino Lorber|Sideshow|Utopia|Bleecker Street|Roadside Attractions|Oscilloscope|Film4|BBC Film|Pathé|Gaumont|StudioCanal|Wild Bunch|MK2|Toho|Shochiku|Toei|CJ ENM|Showbox|NEW|Lotte Entertainment|Fathom|Picturehouse)\b/;
 const GENRE = /\b(drama|thriller|comedy|horror|romcom|rom-com|sci-fi|science fiction|western|romance|satire|musical|animated|animation|action pic|heist|noir|coming-of-age|period piece|epic|indie|feature|sequel|prequel|remake|reboot|spinoff|spin-off|franchise)\b/i;
-const TV_WORD = /\b(?:tv|television|showrunners?|series review|series adaptation|sitcom|telenovela|docuseries|reality show|soap opera|broadcaster|ratings|(?<![a-z] )nielsen|upfronts?|carriage|licen[cs]e fee|late[- ]night|talk show|pilot(?: episode| order| season)|miniseries|limited series|scripted series|streaming series|animated series|anime series|drama series|comedy series|network series|series order|series production|series finale|series premiere|series renewal|series renewed|series canceled|series cancelled|series greenlit|series cast|(?:first|second|third|fourth|fifth|\d+(?:st|nd|rd|th)?) season|season\s+\d+|episode(?:s)?\s+\d+|for the series|series of episodes|(?:hbo|max|itv|cbs|nbc|abc|fox|starz|hulu|peacock|paramount\+|disney\+|apple tv\+?|bbc iplayer|prime video|netflix)\s+(?:series|show|season|episode|original))\b|\b(?:bbc|itv) (?:chair|boss|director-general)\b/i;
+const TV_WORD = /\b(?:tv\s+(?:series|show|movie|film|season|episode|drama|production|original)|television\s+(?:series|show|movie|film|season|episode|drama|production)|tv movie|television movie|television film|made-for-tv (?:film|movie)|showrunners?|series review|series adaptation|sitcom|telenovela|docuseries|reality show|soap opera|broadcaster|ratings|(?<![a-z] )nielsen|upfronts?|carriage|licen[cs]e fee|late[- ]night|talk show|pilot(?: episode| order| season)|miniseries|limited series|scripted series|streaming series|animated series|anime series|drama series|comedy series|network series|series order|series production|series finale|series premiere|series renewal|series renewed|series canceled|series cancelled|series greenlit|series cast|(?:first|second|third|fourth|fifth|\d+(?:st|nd|rd|th)?) season|season\s+\d+|episode(?:s)?\s+\d+|for the series|series of episodes|(?:hbo|max|itv|cbs|nbc|abc|fox|starz|hulu|peacock|paramount\+|disney\+|apple tv\+?|bbc iplayer|prime video|netflix)\s+(?:series|show|season|episode|original))\b|\b(?:bbc|itv) (?:chair|boss|director-general)\b/i;
 const TV_PLATFORM_CONTEXT = /\b(?:hbo|max|itv|cbs|nbc|abc|fox|starz|hulu|peacock|paramount\+|disney\+|apple tv\+?|bbc iplayer|prime video|netflix)\b[\s\S]{0,160}\b(?:series|show|season|episode|reboot|pilot|showrunner|docuseries)\b/i;
 export function isTvStory(title = "", translated = "", description = "") {
   const cleanup = (value) => String(value || "")
@@ -165,9 +159,9 @@ const NOT_SCREEN_PERSON = /\b(theat(?:er|re) actor|stage actor|presenter|host of
 // ---------- positive categories (headline; the description supports, see below) ----------
 const FEST_AWARD = /\b(cannes|croisette|the lido|berlinale|berlin (?:film )?festival|venice (?:film )?festival|mostra|locarno|sundance|tiff|toronto (?:international )?film festival|telluride|rotterdam|iffr|karlovy vary|san sebasti[aá]n|busan|biff|tribeca|sxsw|new york film festival|nyff|london film festival|bfi london|annecy|afi (?:awards?|top 10|fest)|clermont-ferrand|idfa|hot docs|cph:dox|camerimage|thessaloniki|tallinn|sitges|fantastic fest|fantasia|beyond fest|palm springs|santa barbara (?:international )?film fest\w*|solothurn|hainan|far east film|udine|tokyo international film|golden horse|hong kong film awards?|asian film awards?|apsa|asia pacific screen|oscars?|academy awards?|bafta(?:s)?(?! games)|golden globes?|c[eé]sars?|goyas?|lumi[eè]re awards?|louis-delluc|european film awards?|efa|lux (?:audience )?award|independent spirit|spirit awards?|gotham awards?|bifa|critics?['’]?s? choice|critics (?:circle|association|awards)|cfca|nyfcc|lafca|nsfc|sag(?:-aftra)? (?:awards|actor awards)|actor awards|dga awards?|pga awards?|wga awards?|asc awards?|bsc awards?|ace eddie|annie awards?|ves awards?|visual effects society|eufcn|location awards?|saturn awards?|razzies?|filmfare|iifa|national film awards?|luna awards?|guldbagge|david di donatello|nastro|robert awards?|bodil|amanda|jussi|ariel|platino|grand bell|blue dragon|baeksang|kinema junpo|japan academy)\b/i;
 const AWARD_WORD = /\b(nominations?|nominees?|nominated|shortlists?|longlists?|wins?|won|winners?|awards?|awarded|prizes?|honou?red|honou?rs|tribute|jury|line-?ups?|selections?|selected|competition|in competition|opening film|closing film|world premieres?|premieres? at|programme|program(?:me)? unveils|sidebar|strand)\b/i;
-const BEST_CAT = /\b(best (?:picture|film|director|cinematography|screenplay|documentary|feature|international|animated|editing|score|production design|costume|visual effects|sound|first film|debut)|palme d['’]or|golden (?:lion|bear|leopard|shell|frog)|silver (?:lion|bear))\b/i;
+const BEST_CAT = /\b(best (?:picture|film|director|cinematography|screenplay|documentary|feature|international|animated|editing|score|production design|costume|visual effects|sound|first film|debut|television film|tv movie|limited series|miniseries|drama series|comedy series|television series|actress? in a (?:limited|drama|comedy) series|actor in a (?:limited|drama|comedy) series)|outstanding (?:drama|comedy|limited|anthology|television movie|tv movie|lead actor|lead actress)|palme d['’]or|golden (?:lion|bear|leopard|shell|frog)|silver (?:lion|bear))\b/i;
 const BUSINESS = /\b(box office|grosses?|opening weekend|admissions|ticket sales|acquir\w*|acquisitions?|buys|bought|snaps up|picks up|swoop\w* on|boards|lands? .{0,40}(?:deal|distribution|rights|release|sales)|deals?|pacts?|signs|signed|rights|distribut\w*|sales (?:agent|company|rights|launch)|sells|financ\w*|funds?|funding|fund-?raising|backs|backed|invest\w*|incentives?|tax credits?|rebates?|budget|mergers?|merge|merger talks|takeover|bidding war|suitor|layoffs?|restructur\w*|re-?org\w*|reorgani\w*|promot(?:es|ed)|hires?|hired|appoint\w*|names .{0,40}(?:head|chief|president|ceo)|exits?|steps down|exec\w*|chief|president|ceo|partnership|joint venture|slate|first-look deal|overall deal|output deal|windows?|exhibit\w*|theat(?:er|re)s\b|cinemas?(?: chain)?|multiplex|imax|projection|projectionists?|premium large format|streamers?|svod|avod|licens\w*|co-?productions?|production (?:company|companies|hub|studio|services|infrastructure)|soundstages?|studio (?:space|complex)|partners?|partnering|firms?|sets? up (?:shop|at)|bets?|bet on|lawsuits?|class action|sues|sued|antitrust|worth|valuation|valued at|corporate value|revenue|earnings|profits?|stock|shares|ipo|ad sales|channels|organi[sz]ational|boss|economic (?:impact|output)|proposed .{0,25}act|guilds?|unions?|strikes?|wga|sag-aftra|iatse|dga|labou?r|workers|jobs|hearing|lawmakers|legislation|policy|regulat\w*|quota|market share|record year|record high|market|mipcom|efm|marche|afm|filmart|ventana sur)\b/i;
-const SCREEN_INDUSTRY = /\b(imax|distribution|exhibition|digital capture|films?|movies?|cinemas?|pic|features?|titles?|studios?|productions?|producers?|distributors?|exhibitors?|theat(?:er|re)s\b|movie theat(?:er|re)|hollywood|streamers?|screen|series|tv|television|scripted|slate|projects?|documentar\w*|animation|vfx|post-?production|indie|sales|festival|box office|filmmakers?)\b/i;
+const SCREEN_INDUSTRY = /\b(imax|distribution|exhibition|digital capture|films?|movies?|cinemas?|pic|features?|titles?|studios?|productions?|producers?|distributors?|exhibitors?|theat(?:er|re)s\b|movie theat(?:er|re)|hollywood|streamers?|streaming platforms?|screen|series|tv|television|scripted|slate|projects?|documentar\w*|animation|vfx|post-?production|indie|sales|festival|box office|filmmakers?|film commissions?|cinema policy|film policy|film funds?)\b/i;
 const CINE_CRAFT = /\b(cinematograph\w*|director of photography|\bdops?\b|DP\s+[A-Z][\p{L}'’.-]+\s+[A-Z][\p{L}'’.-]+\s+(?:shoots?|shot|lensed|on|talks?|discusses|describes|explains|reveals|creates|lights?|lighting|films?|filming|working|works?)\b|(?:film|cinema|movie|festival|fest|award|honou?r|prize)\b.{0,80}\bDP\s+[A-Z][\p{L}'’.-]+\s+[A-Z][\p{L}'’.-]+\b|camerawork|camera (?:work|operator|movement|department|team)|shot on|shot with|lensed|lenses|anamorphic|35mm|16mm|65mm|70mm|film stock|celluloid|lighting|gaffer|colou?r(?:ist| grading| grade)|lut|aspect ratio|imax cameras?|long take|oner|tracking shot|steadicam|camera)\b/i;
 const CRAFT_ROLE = /\b(DP\s+[A-Z][\p{L}'’.-]+\s+[A-Z][\p{L}'’.-]+\s+(?:shoots?|shot|lensed|on|talks?|discusses|describes|explains|reveals|creates|lights?|lighting|films?|filming|working|works?)|direct|director|directors|directing|directed|directs|directorial|helm\w*|filmmakers?|auteur|writer-director|screenwriters?|screenwriting|writers?|editors?|editing|production designers?|production design|costume designers?|costume design|set decorat\w*|location (?:team|managers?|scouts?)|composers?|score|sound design\w*|sound (?:team|mixer|editor)|re-recording|visual effects|vfx|\w+ fx|weta|ilm|framestore|dneg|wylie co|special effects|makeup (?:artists?|effects)|prosthetic\w*|stunt\w*|choreograph\w*|casting directors?|producers?|showrunners?|animators?|animation|storyboard\w*|art department|creative team|crew|below-the-line|artisans?)\b/i;
 const PRODUCTION = /\b(to direct|will direct|set to direct|to helm|helming|directing|to star|stars? in|starring|to lead|leads? cast|joins?|boards?|in talks|in negotiations|attached|tapped|cast(?:s|ing)? (?:in|as)|lands? (?:lead|role)|greenlit|green-?lights?|green light|ordered|developing|in development|in the works|set(?:s)? (?:for|to)|begins? (?:filming|shooting|production|lensing)|starts? (?:filming|shooting|production|lensing)|wraps?\b|wrapped|filming|filmed|shoot(?:s|ing)?|shot in|lensing|principal photography|in production|post-?production|first look|first-look|first image|trailer|teaser|release date|sets? .{0,25}(?:release|premiere|date|bow)|dated|bows?|premieres?|debuts?|opens?|re-?release\w*|sequel|prequel|remake|reboot|adaptation|adapts?|adapting|based on|optioned|options|rights to|scripts?|pitch|package|project|next (?:film|movie|pic|feature)|new (?:film|movie|pic|feature|documentary)|cameo|recast\w*|final cut|test screening|reshoots?|runtime|rated r|rating)\b/i;
@@ -188,6 +182,39 @@ const rx = (s) => (s ? new RegExp(s, "iu") : null);
 const compiled = (L) => (L || []).map((r) => ({ code: r.code, re: rx(r.pattern), unless: rx(r.unless), rescue: r.rescue !== false }));
 const REJECT = compiled(RULES.reject), LEAD_REJECT = compiled(RULES.leadReject);
 const RESCUE = rx(RULES.rescue), CASTING_ONLY = rx(RULES.castingOnly), NEG_PATH = RULES.negativeUrlPath || {};
+
+// Scripted TV is in scope only from trusted editorial sources when a recognisable work and a substantive story cue
+// are both present. TV awards (Emmys, BAFTA TV, TCA, Peabody, TV-movie/limited-series categories) are a separate path.
+const TV_NOTABLE = /\b(?:vision ?quest|stranger things|harry potter|sh[oō]gun|the bear|slow horses|the last of us|severance|the white lotus|andor|the mandalorian|house of the dragon|the rings of power|fallout|wednesday|euphoria|the boys|daredevil|succession|yellowjackets|the pitt|the studio|silo|black mirror|arcane|the crown|the night agent|bridgerton|squid game|the penguin|the morning show|only murders in the building|the gentlemen|one piece|beef|blue eye samurai)\b/i;
+const TV_UNSCRIPTED = /\b(?:reality|unscripted|docuseries|variety show|talk show|late[- ]night|game show|survivor|bachelor(?:ette)?|big brother|love island|real housewives|dancing with the stars|american idol|the voice|jeopardy|wheel of fortune|snl|saturday night live|the view|kimmel|fallon|colbert|news anchor|newscast|nielsen|ratings|upfronts?|broadcaster|nfl|nba|ufc|super bowl|culinary class wars|the traitors|love is blind|top chef|physical 100|selling sunset|rupaul'?s drag race)\b/i;
+const TV_NOISE = /\b(?:recap|episode recap|recapped|ending explained|where to stream|where to watch|how to watch|what to watch|release date and time|deal alert|gift guide|sweepstakes|promo codes?|black friday|cyber monday|prime day|coupon|discount|cancell?ed|nixed|axed|not moving forward|video games?|gaming|game studio)\b/i;
+const TV_AWARD_ORG = /\b(?:emmys?|television academy|bafta television|bafta tv|critics'? choice television|critics'? choice tv|tca awards?|television critics association|peabody awards?|international emmys?|daytime emmys?|sports emmys?)\b/i;
+const TV_AWARD_CATEGORY = /\b(?:outstanding (?:drama|comedy|limited|anthology|television movie|tv movie)|best (?:television film|tv movie|limited series|miniseries|drama series|comedy series|television series)|(?:limited series|miniseries|tv movie|television movie|television film) categories?)\b/i;
+const TV_AWARD_EVENT = /(?:\b(?:emmys?|television academy|bafta television|bafta tv|critics'? choice television|critics'? choice tv|tca awards?|television critics association|peabody awards?|international emmys?|daytime emmys?|sports emmys?)\b|\b(?:outstanding (?:drama|comedy|limited|anthology|television movie|tv movie)|best (?:television film|tv movie|limited series|miniseries|drama series|comedy series|television series))\b)/i;
+const TV_EDITORIAL_CUE = /\b(?:filming|shooting|production|wraps?|wrapped|first look|trailer|teaser|release date|premier\w*|renew\w*|season \d+|showrunner|writers?' room|director|directs?|directing|writer|screenwriter|cinematograph\w*|director of photography|dops?|camera|lighting|to star|to lead|behind the scenes|making of|interview|in conversation|roundtable|review|criticism|analysis|nominat\w*|nominees?|wins?|won|winners?|award|casts?|casting|joins?|star(?:s|ring)?|leads?)\b/i;
+export function isEditorialTvStory(title = "", original = "", description = "", trustedSource = false) {
+  const H = [title, original].filter(Boolean).join(" | ");
+  if (!H || TV_UNSCRIPTED.test(H) || TV_NOISE.test(H)) return false;
+  const tvAward = (TV_AWARD_ORG.test(H) || TV_AWARD_CATEGORY.test(H) || TV_AWARD_EVENT.test(H)) && /\b(?:nominat\w*|nominees?|shortlist\w*|wins?|won|winners?|awards?)\b/i.test(H);
+  if (tvAward) return true;
+  const tv = isTvStory(H, "", description);
+  const namedWork = TV_NOTABLE.test(H);
+  return !!(trustedSource && tv && namedWork && TV_EDITORIAL_CUE.test(H));
+}
+
+// Narrow industry-news exception: screen-sector policy, markets, company M&A/partnerships and consequential
+// leadership appointments are in; stock, earnings, lawsuits, layoffs and routine rights sales remain out.
+const INDUSTRY_CONTEXT = /\b(?:film|films|movie|movies|cinema|cinemas|theatrical|screen|studio|studios|production compan(?:y|ies)|film compan(?:y|ies)|distributor|distributors|exhibitor|exhibitors|theat(?:er|re) chain|streamer|streamers|streaming platform|streaming service|television|tv|media group|entertainment group|film commission)\b/i;
+const INDUSTRY_BRANDS = /\b(?:netflix|warner bros|warner bros discovery|universal pictures|universal studios|paramount|disney|sony pictures|amazon mgm|apple tv|hbo|max|mubi|a24|neon|lionsgate|focus features|searchlight|film nation|studiocanal|legendary entertainment|amc networks|cineworld|regal cinemas|odeon|pvr inox|skydance|mediawan|banijay|comcast|itv studios|bbc studios)\b/i;
+const INDUSTRY_ACTION = /\b(?:industry report|market report|market analysis|market outlook|market forecast|merger|merges|merged|acquir\w*|acquisition|takeover|invest\w*|investment|venture capital|partnership|joint venture|strategic alliance|funding|financing|film fund|tax credits?|tax incentives?|rebates?|production incentives?|film policy|cinema policy|film legislation|screen legislation|censorship|regulat\w*|lawmakers|film commission|name(?:s|d)? .{0,60}(?:ceo|chief|president|head of)|appoint\w* .{0,60}(?:ceo|chief|president|head of)|promot\w* .{0,60}(?:ceo|chief|president|head of)|steps down as (?:ceo|chief|president)|executive appointment|distribution model|exhibition strategy|streaming strategy|business model|theatrical strategy|tentative deal|union agreement|closes? .{0,30}(?:cinemas?|theat(?:er|re)s?)|cinema closures?|theater closures?|theatre closures?|restructur\w*)\b/i;
+const INDUSTRY_EXCLUDE = /\b(?:lawsuits?|su(?:ed|es|ing)|earnings|quarterly (?:revenue|results)|stock price|shareholders?|lay-?offs?|strike vote|union contract|bankruptcy filing|valuation|stock market|share price)\b/i;
+const RIGHTS_SALE = /\b(?:acquir\w*|acquisition|buys?|bought|picks? up|lands?|sells?|sold|rights deal|sales deal)\b[^.]{0,100}\b(?:rights|territor(?:y|ies)|sales rights|distribution rights)\b|\b(?:film|movie|feature|documentary)\b[^.]{0,100}\b(?:acquir\w*|picked up|lands?|buys?)\b[^.]{0,60}\b(?:in|for) (?:north america|north american|u\.?s\.?|united states|worldwide|international)\b/i;
+export function industryBusinessStory(headline = "", description = "") {
+  const H = String(headline || "").replace(/\s+/g, " ").trim();
+  if (!H || INDUSTRY_EXCLUDE.test(H) || RIGHTS_SALE.test(H)) return false;
+  return INDUSTRY_ACTION.test(H) && (INDUSTRY_CONTEXT.test(H) || INDUSTRY_BRANDS.test(H));
+}
+
 const stripTitles = (t) => String(t || "").replace(QUOTED_RE, (m, q, off, all) => (SPEECH_BEFORE.test(all.slice(Math.max(0, off - 24), off)) ? m : " ")).replace(/「[^」]*」|『[^』]*』|《[^》]*》|“[^”]{2,60}”/g, " ");
 function pathOf(url) { try { const u = new URL(url); return /(^|\.)news\.google\.com$/.test(u.hostname) ? "" : u.pathname.toLowerCase(); } catch { return ""; } }
 /** A strong craft signal in the headline or the address: lifts the rules marked rescue */
@@ -195,14 +222,21 @@ export function craftRescue(x) { return !!(RESCUE && RESCUE.test([x.title, x.ori
 /** The first reject rule a story hits: { code, why, field } or null */
 export function pressReject(x) {
   const full = [x.title, x.original && x.original !== x.title ? x.original : ""].filter(Boolean).join(" | "), head = stripTitles(full), rescued = craftRescue(x);
+  const industryStory = industryBusinessStory(full, x.desc || ""), tvStory = x.allowTv === true;
+  // "The Game Awards" is sometimes only the venue where a scripted-series teaser premieres.
+  // It is not a game-news exception unless the trusted-source TV gate has already approved the series.
+  const tvTrailerAtGamesAwards = tvStory && /\bgame awards?\b/i.test(full) && /\b(?:series|tv|television|season \d+)\b/i.test(full);
   for (const r of REJECT) {
     if (rescued && r.rescue) continue;
+    if (industryStory && !OBIT.test(head) && (r.code === "reject_industry_biz" || r.code === "reject_acquisitions")) continue;
+    if (tvStory && r.code === "reject_tv_commerce") continue;
+    if (tvTrailerAtGamesAwards && r.code === "irrelevant_games") continue;
     const m = r.re.exec(head);
     if (m && !(r.unless && r.unless.test(full))) return { code: r.code, why: m[0].toLowerCase().trim(), field: "headline" };
   }
   const seg = pathOf(x.url).split("/").filter(Boolean).slice(0, -1).find((s) => Object.prototype.hasOwnProperty.call(NEG_PATH, s));
   if (seg === "lists" && /\b(?:nominat\w*|nominees?|winners?|short-?list)\b/i.test(full)) return null;
-  if (seg && !(rescued && NEG_PATH[seg] !== "reject_tv_commerce" && NEG_PATH[seg] !== "reject_acquisitions")) return { code: NEG_PATH[seg], why: "url: /" + seg + "/", field: "url.path" };
+  if (seg && !(tvStory && NEG_PATH[seg] === "reject_tv_commerce") && !(rescued && NEG_PATH[seg] !== "reject_tv_commerce" && NEG_PATH[seg] !== "reject_acquisitions")) return { code: NEG_PATH[seg], why: "url: /" + seg + "/", field: "url.path" };
   return null;
 }
 export function leadReject(x) {
@@ -234,6 +268,8 @@ export function filmNewsCheck(x) {
   const H = original && original !== title ? title + " | " + original : title;
   const D = String(x.desc || "").replace(/<[^>]*>/g, " ").replace(/https?:\/\/\S+/g, " ").replace(/\s+/g, " ").trim().slice(0, 320);
   const dom = String(x.dom || "").toLowerCase().replace(/^www\./, "");
+  const tvAllowedEarly = x.tvAllowed === true || isEditorialTvStory(H, "", D, x.tvTrusted === true);
+  const tvTrailerAtGamesAwards = tvAllowedEarly && /\bgame awards?\b/i.test(H) && /\b(?:series|tv|television|season \d+)\b/i.test(H);
   const out = (ok, code, why, field = "headline") => ({ ok, code, why: why || code, field, uncertain: !ok && code === "insufficient_film_context" && !!x.outlet });
   // celebrity personal life first: no positive signal keeps it
   { const tb = tabloidPersonal(title, original); if (tb) return out(false, tb.code, tb.why); }
@@ -251,6 +287,7 @@ export function filmNewsCheck(x) {
   const Hx = H.replace(QUOTED_RE, " ").replace(/「[^」]*」|『[^』]*』|《[^》]*》/g, " ");
   const Hs = H.replace(QUOTED_RE, (m, q, off, all) => (SPEECH_BEFORE.test(all.slice(Math.max(0, off - 24), off)) ? m : " ")).replace(/「[^」]*」|『[^』]*』|《[^》]*》/g, " ");
   for (const [code, rx, unless, full] of EXCLUDE) {
+    if (tvTrailerAtGamesAwards && code === "irrelevant_games") continue;
     const m = (full ? H : SPEECH_CODES.has(code) ? Hs : Hx).match(rx);
     if (m && !(unless && unless.test(H))) return out(false, code, code + ": " + m[0].toLowerCase());
   }
@@ -259,8 +296,10 @@ export function filmNewsCheck(x) {
   const sequel = /[‘'“"][^’'”"]{2,60}\s(?:[2-9]|II|III|IV|Part (?:Two|Three|Four|\d))[’'”"]|\bPart (?:Two|Three|Four|II|III|[2-9])\b/.test(H);
   const filmWord = has(FILM_WORD, H) || sequel, quoted = quotedTitle(H) || capsTitle(title), studio = has(STUDIO, H);
   const festAward = has(FEST_AWARD, H);
-  const ctx = filmWord || quoted || studio || has(GENRE, H);
-  // Scripted TV without a film, festival or studio cue
+  const tvAward = has(TV_AWARD_EVENT, H) && has(AWARD_WORD, H);
+  const tvAllowed = tvAllowedEarly;
+  const ctx = filmWord || quoted || studio || has(GENRE, H) || tvAllowed || tvAward;
+  // TV is in scope only for notable scripted series coverage from a trusted film/trade source, plus TV awards.
   const tvOnly = isTvStory(H, "", D);
 
   // 2. Obituaries: screen people are film culture; presenters, musicians and athletes are not Film News
@@ -275,16 +314,19 @@ export function filmNewsCheck(x) {
   const castingOnly = has(CASTING, H) && !has(PROD_STRONG, H) && !has(/\b(trailers?|teasers?|first[- ]look|in development|in the works|to direct|will direct|directs|directing|sets? .{0,25}release)\b/i, H) && !has(CRAFT_ROLE, H.replace(CASTING, " ")) && !has(BUSINESS, H.replace(CASTING, " ").replace(/\bboards?\b/gi, " "));
   // Scripted TV development (an order, a development, an adaptation set up): production news
   const tvDev = /\b(series order|orders?|ordered|greenlit|green-?lights?|in development|in the works|to develop|developing|adaptation (?:set|in the works|in development)|series adaptation|lands? .{0,30}order|sets? up)\b/i;
-  if (tvOnly) {
-    // Editorial scope (15 Dec 2026): films and film awards only; all television and series coverage is excluded.
-    return out(false, "irrelevant_tv_entertainment", "television and series are outside the Gazette scope");
-  }
-  if (festAward || (has(AWARD_WORD, H) && (filmWord || has(BEST_CAT, H) || (quoted && has(/\b(nominations?|nominees?|wins?|won|winners?|prize|award)\b/i, H))))) return out(true, "festival_award", "festival or awards");
+  if (tvOnly && !tvAllowed && !tvAward) return out(false, "irrelevant_tv_entertainment", "television story is outside the curated scripted-series scope");
+  if (tvAward || festAward || (has(AWARD_WORD, H) && (filmWord || has(BEST_CAT, H) || (quoted && has(/\b(nominations?|nominees?|wins?|won|winners?|prize|award)\b/i, H))))) return out(true, "festival_award", "festival or TV awards");
   const craftHits = new Set((H.match(new RegExp(CINE_CRAFT.source, "gi")) || []).map((w) => w.toLowerCase())).size + (/\b(virtual production|led volume|camera tracking)\b/i.test(H) ? 1 : 0);
   if (has(CINE_CRAFT, H) && (ctx || has(CRAFT_ROLE, H) || has(CRITICISM, H) || craftHits >= 2)) return out(true, "cinematographer_news", "cinematography");
+  if (industryBusinessStory(H, D)) return out(true, "industry_business", "film-industry policy, market or corporate change");
   if (has(BUSINESS, H) && (has(SCREEN_INDUSTRY, H) || ctx) && !castingOnly) return out(true, "industry_business", "screen industry");
+  if (tvAllowed && has(CINE_CRAFT, H)) return out(true, "cinematographer_news", "TV cinematography");
+  if (tvAllowed && has(CRAFT_ROLE, H)) return out(true, "filmmaker_news", "TV creative craft");
+  if (tvAllowed && (REVIEW_HEAD.test(title) || has(CRITICISM, H))) return out(true, "film_criticism", "TV criticism");
+  if (tvAllowed) return out(true, "film_production", "notable scripted television news");
   if (has(PROD_STRONG, H)) return out(true, "film_production", "production");
   if (castingOnly) {
+    if (tvAllowed) return out(true, "film_production", "casting on a notable scripted series");
     // Casting: kept for a named film project (a film, a studio, a director's film), not for every actor in talks
     if (quoted && (filmWord || studio || has(/[’']s ['‘“]|\bfrom (?:director )?[A-Z][a-z]+ [A-Z]|\b(?:pic|indie|feature|thriller|drama|comedy|horror|biopic|sequel)\b/i, H))) return out(true, "film_production", "casting on a named film");
     if (filmWord || studio) return out(true, "film_production", "film casting");
