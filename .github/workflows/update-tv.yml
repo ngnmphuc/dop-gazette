@@ -4,7 +4,7 @@ name: Update TV series
 
 on:
   push:
-    branches: [main, feat/tv-series]
+    branches: [main]
     paths:
       - "scripts/tv-series.mjs"
       - "scripts/lib/tv-series.mjs"

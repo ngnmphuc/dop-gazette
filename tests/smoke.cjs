@@ -566,8 +566,8 @@ server.listen(0, async () => {
     }
     await go("home", 900);
     const navs = await p.evaluate(() => ({ nav: [...document.querySelectorAll("#navIn a")].map((a) => a.textContent).join("|"), pills: [...document.querySelectorAll("#homePills a")].map((a) => a.firstChild.textContent).join("|") }));
-    check(navs.nav === "Home|Techniques|Trending Films|Festivals & Awards|Releases|Books|Watchlist|Videos|Podcasts", `main navigation: ${navs.nav}`);
-    check(navs.pills === "Cinematography|Film News|Top Stories|Case Studies|Interviews|Gear & Optics|Film & Color|Societies & Honors", `Home sub tabs: ${navs.pills}`);
+    check(navs.nav === "Home|Techniques|Trending|Festivals & Awards|Releases|Books|Watchlist|Videos|Podcasts", `main navigation: ${navs.nav}`);
+    check(navs.pills === "Cinematography|Film News|TV Series|Top Stories|Case Studies|Interviews|Gear & Optics|Film & Color|Societies & Honors", `Home sub tabs: ${navs.pills}`);
     const hm = await p.evaluate(() => ({ n: document.querySelectorAll("#homeList .it").length, film: !!document.querySelector("#hero .fzp, #subs .fzp"), other: !!document.querySelector("#v-home #festHome, #v-home #wlHome, #v-home #sections, #v-home #rankList") }));
     check(hm.n > 10 && !hm.film && !hm.other, `Home front leads with cinematography stories only (${hm.n} stories, film press ${hm.film})`);
     { const bl = await p.evaluate(() => ({ heads: [...document.querySelectorAll("#hTopics .tblk h2 span")].map((x) => x.textContent), few: [...document.querySelectorAll("#hTopics .tgrid")].filter((g) => g.children.length < 2).length, posters: document.querySelectorAll("#hStripList li").length, dead: [...document.querySelectorAll("#hero h2, #subs h3, #hTopics h3, #tk")].filter((h) => /\b(dies|dead at|obituary|passed away)\b/i.test(h.textContent)).map((h) => h.textContent) }));
@@ -584,9 +584,9 @@ server.listen(0, async () => {
     { const ids = await p.evaluate(() => (document.getElementById("tk").dataset.ids || "").split(" ").filter(Boolean));
       const grab = async () => { const m = await p.$("#homeMore:not([hidden])"); if (m) { await m.click(); await p.waitForTimeout(500); } return p.evaluate(() => [...document.querySelectorAll("#homeList a[href^='#read-']")].map((a) => a.getAttribute("href").slice(6))); };
       const have = new Set(await grab());
-      await go("home-news", 700); (await grab()).forEach((i) => have.add(i)); await go("home", 700);
+      await go("home-news", 700); (await grab()).forEach((i) => have.add(i)); await go("home-tv", 700); (await grab()).forEach((i) => have.add(i)); await go("home", 700);
       const miss = ids.filter((i) => !have.has(i));
-      check(ids.length >= 5 && !miss.length, `Newest strip ⊂ Latest news (Cinematography + Film News): ${ids.length} stories, ${miss.length} missing${miss.length ? " (" + miss.join(" ") + ")" : ""}`); }
+      check(ids.length >= 5 && !miss.length, `Newest strip ⊂ Latest news (Cinematography + Film News + TV Series): ${ids.length} stories, ${miss.length} missing${miss.length ? " (" + miss.join(" ") + ")" : ""}`); }
     const junk = await p.evaluate(() => { const RE = /\b(trump|taylor swift|women in entertainment|new to streaming|what to watch|composers?|soundtrack)\b/i, CAST = /\bto star as\b/i; return [...document.querySelectorAll("#hero h2, #subs h3, #homeList > .it h3")].filter((h) => RE.test(h.textContent) || (CAST.test(h.textContent) && !h.closest("#hero, #subs"))).map((h) => h.textContent.trim()); });
     check(!junk.length, `Home front and ticker: no politics, celebrity, streaming-list or film-music story${junk.length ? " (" + junk.slice(0, 3).join(" | ") + ")" : ""}`);
     {
@@ -626,12 +626,12 @@ server.listen(0, async () => {
         await go("home", 600);
       } else check(true, "Latest news completeness: no block story in this data", "warning");
     }
-    check(hb.rule && hb.wire === "Cinematography|Film News", `Home: no (i) rule, two parts (${hb.wire})`);
+    check(hb.rule && hb.wire === "Cinematography|Film News|TV Series", `Home: no (i) rule, three parts (${hb.wire})`);
     check(hb.blocks.length >= 2, `Home blocks shown: ${hb.blocks.join(", ")}`, "warning");
     await go("home-news", 900);
     check(await p.evaluate(() => { const its = [...document.querySelectorAll("#homeList .it")]; return its.length > 0 && its.every((i) => i.querySelector(".fzp") || /Production/.test(i.textContent)); }), "Film News front shows Film News only");
     check(await p.evaluate(() => !document.querySelector("#homeList details.more-src")), "Film News: no per-outlet cap");
-    { const fnTabs = await p.evaluate(() => ({ t: [...document.querySelectorAll("#homePills .tabs a")].map((a) => a.textContent).join("|"), b: document.querySelectorAll("#hTopics .tblk").length, on: (document.querySelector("#homePills .sw a[aria-current]") || {}).textContent })); check(fnTabs.on === "Film News" && fnTabs.t === "Top Stories|Production|Craft & BTS|Interviews|Festivals|Criticism" && fnTabs.b >= 2, `Film News has its own tabs and blocks (${fnTabs.t}; ${fnTabs.b} blocks)`); }
+    { const fnTabs = await p.evaluate(() => ({ t: [...document.querySelectorAll("#homePills .tabs a")].map((a) => a.textContent).join("|"), b: document.querySelectorAll("#hTopics .tblk").length, on: (document.querySelector("#homePills .sw a[aria-current]") || {}).textContent })); check(fnTabs.on === "Film News" && fnTabs.t === "Top Stories|Production|Craft & BTS|Interviews|Festivals|Criticism|Industry News" && fnTabs.b >= 2, `Film News has its own tabs and blocks (${fnTabs.t}; ${fnTabs.b} blocks)`); }
     await go("home", 600);
     for (const c of ["interviews", "cinematography", "gear-optics"]) {
       await go("home-" + c);
@@ -655,6 +655,28 @@ server.listen(0, async () => {
     const noTitle = await p.evaluate(() => [...document.querySelectorAll('.tfilms a[href*="search_query="]')].filter((x) => /search_query=(?:%20|\+)/.test(x.getAttribute("href"))).length);
     check(noTitle === 0, "Trending Films: every trailer search names its film (" + noTitle + " without)");
     check(tf.bo, "Trending Films: box-office assessments show a sourced budget multiple, not a profit claim");
+    if (fs.existsSync(path.join(ROOT, "data/tv.json")) && JSON.parse(fs.readFileSync(path.join(ROOT, "data/tv.json"), "utf8")).series.length) { // Television (27 Dec 2026): its own part of Home, of Trending and of Releases
+      const T = JSON.parse(fs.readFileSync(path.join(ROOT, "data/tv.json"), "utf8")).series, names = new Set(T.map((x) => x.t));
+      await go("films", 1500);
+      const ft = await p.evaluate(() => ({ sw: [...document.querySelectorAll("#filmsMedia a")].map((a) => a.textContent.trim()).join("|"), tv: document.querySelectorAll(".tfilms .tv-tag").length }));
+      check(/Feature Film.*TV Series/.test(ft.sw) && !ft.tv, `Trending: films and series apart (${ft.sw}; ${ft.tv} series among the films)`);
+      await go("films-tv", 1500);
+      const tt = await p.evaluate(() => [...document.querySelectorAll("#v-films :is(li,article) h3")].map((h) => h.textContent.trim()));
+      check(tt.length > 3 && tt.every((x) => [...names].some((n) => x.startsWith(n))), `Trending, TV Series: ${tt.length} followed series and nothing else`);
+      await go("releases-tv", 1500);
+      const rt = await p.evaluate(() => ({ n: document.querySelectorAll("#v-releases .film h4").length, tabs: document.querySelectorAll("#v-releases .rl-tabs button").length, dl: document.querySelectorAll('#v-releases a[href^="magnet:"], #v-releases .film a[href*="subtitle"]').length }));
+      check(rt.tabs === 3 && rt.n > 0 && !rt.dl, `Releases, TV Series: three lists, ${rt.n} series, no download link`);
+      await go("home-tv", 1500);
+      const ht = await p.evaluate(() => ({ on: (document.querySelector("#homePills .sw a[aria-current]") || {}).textContent, h: document.documentElement.scrollWidth <= innerWidth + 1, posters: document.querySelectorAll("#hStripList li, #hStrip2 li").length }));
+      check(ht.on === "TV Series" && ht.h, `Home, TV Series: its own front (${ht.posters} posters)`);
+      overrides.set("/data/tv.json", "{broken");
+      await p.goto(base + "#films-tv"); await p.reload(); await p.waitForTimeout(3500);
+      check(await p.evaluate(() => !!document.querySelector('#v-films [data-retry="tv"]')), "TV data that cannot be read says so and offers Retry");
+      overrides.delete("/data/tv.json");
+      await p.click('#v-films [data-retry="tv"]').catch(() => {}); await p.waitForTimeout(1800);
+      check(await p.evaluate(() => document.querySelectorAll("#v-films :is(li,article) h3").length > 3), "Retry brings the series back");
+      await p.goto(base + "#home"); await p.reload(); await p.waitForTimeout(1500);
+    }
     await go("home-cinematography");
     check(await p.evaluate(() => !document.querySelector("#listBody .fzp") && document.querySelectorAll("#listBody .it").length > 0), "Cinematography has no film-press stories");
     for (const [from, to] of [["log", "#sources-health"], ["gather-log", "#sources-health"], ["latest-industry", "#home"], ["film", "#home"], ["home-news", "#home-news"], ["tech", "#home-gear-optics"], ["home-reviews", "#home-criticism"], ["home-boxoffice", "#home-news"], ["latest-bts", "#home-case-studies"], ["reels", "#videos"], ["latest", "#home"]]) {
@@ -954,10 +976,10 @@ server.listen(0, async () => {
         const vgo = async (h, w = 1200) => { await vp.goto(base + "#" + h); await vp.waitForTimeout(w); };
         await vgo("home", 1500);
         check(await vp.evaluate(() => { const r = [...document.styleSheets].find((x) => /app\.css/.test(x.href || "")); if (!r) return false; const top = [...r.cssRules].filter((x) => x.selectorText).map((x) => x.selectorText); return [/^\.tfilms\b/, /^\.gen\b/, /\.uplist\b/].every((re) => top.some((t) => re.test(t))); }), `[${width}] late stylesheet rules (.tfilms, .gen, .uplist) are top-level`);
-        check(await vp.evaluate(() => !document.querySelector("#trendFilters") && document.querySelectorAll("#homePills .sw a").length === 2), `[${width}] Home has two parts`);
+        check(await vp.evaluate(() => !document.querySelector("#trendFilters") && document.querySelectorAll("#homePills .sw a").length === 3), `[${width}] Home has three parts`);
         check(await vp.evaluate(() => [...document.querySelectorAll("#v-home .trn a")].every((a) => getComputedStyle(a).color !== "rgb(0, 0, 238)")), `[${width}] "Also covered by" links are styled`);
         check(await vp.evaluate(() => [...document.querySelectorAll("#v-home .gen")].every((g) => getComputedStyle(g).position === "absolute")), `[${width}] drawn thumbnails are styled`);
-        for (const r of ["home", "films", "techniques", "festivals", "releases", "torrent", "watchlist", "videos", "podcasts", "search", "archive", "books", "sources"]) {
+        for (const r of ["home", "home-tv", "films", "films-tv", "techniques", "festivals", "releases", "releases-tv", "torrent", "watchlist", "videos", "podcasts", "search", "archive", "books", "sources"]) {
           await vgo(r, r === "films" || r === "festivals" ? 2200 : 1100);
           const bad = await vp.evaluate(() => (document.querySelector("main") || document.body).innerText.match(/.{0,24}\b(undefined|NaN)\b.{0,12}/));
           check(!bad, `[${width}] #${r} prints no undefined/NaN${bad ? " (" + bad[0] + ")" : ""}`);
