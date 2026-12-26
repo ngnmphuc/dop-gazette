@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Torrent & Home Video (#torrent): builds data/home-video.json from all 2026+ VOD & Blu-ray titles in data/releases.json
 // plus notable recent theatrical releases, data/festivals.json, data/watchlist.json, and config/home-video-watchlist.json,
-// enriches with TMDB + OMDb + Wikidata posters, tags Box Office / Arthouse / Acclaimed / Watchlist DoP categories,
+// enriches with TMDB + OMDb + Wikidata posters, tags Box Office / Arthouse / Acclaimed / Awards / Festival / Watchlist DoP,
 // and auto-verifies clean HD+ torrent availability across JSON APIs + web trackers plus EN/VI subtitle badges.
 import fs from "node:fs";
 import path from "node:path";
@@ -14,6 +14,7 @@ import {
   keyOf,
   watchIndex,
   syncWatchlistDops,
+  applyFestivalPedigree,
   enrichFilm,
   applyEnrichEntry,
   applySharedMetadata,
@@ -137,6 +138,7 @@ if (diagImdb) {
   const diagFilms = buildFilms({ releases, fest, wl, pins, cache, prev, today });
   const sharedMeta = read("data/film-metadata.json", { films: [] });
   applySharedMetadata(diagFilms, sharedMeta, wl);
+  applyFestivalPedigree(diagFilms, fest, wl);
   const want = diagImdb.toLowerCase();
   const target = diagFilms.find((f) => String(f.imdb || "").toLowerCase() === want)
     || ((prev && prev.films) || []).find((f) => String(f.imdb || "").toLowerCase() === want)
@@ -161,6 +163,7 @@ if (diagImdb) {
       vod: target.vod || null,
       disc: target.disc || null,
       cats: target.cats || [],
+      badges: target.badges || [],
       dop: target.dop || [],
       sig: target.sig || null,
       verAt: target.verAt || "",
@@ -288,8 +291,9 @@ if (!process.env.HV_ROOT && process.env.HV_SKIP_METADATA_LOOKUP !== "1") {
   } catch {}
 }
 
-// Final tag synchronization pass across every film (ensures Acclaimed, Watchlist DoP, Box Office, Arthouse are 100% synced)
+// Final tag synchronization pass across every film (Box Office, Acclaimed, Arthouse, Awards, Festival, Watchlist DoP, Pinned)
 applySharedMetadata(films, sharedMeta, wl);
+applyFestivalPedigree(films, fest, wl);
 const wiFinal = watchIndex(wl);
 const beforePrune = films.length;
 films = films.filter((f) => {
