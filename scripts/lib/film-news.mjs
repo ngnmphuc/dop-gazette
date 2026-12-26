@@ -268,6 +268,8 @@ export function filmNewsCheck(x) {
   const H = original && original !== title ? title + " | " + original : title;
   const D = String(x.desc || "").replace(/<[^>]*>/g, " ").replace(/https?:\/\/\S+/g, " ").replace(/\s+/g, " ").trim().slice(0, 320);
   const dom = String(x.dom || "").toLowerCase().replace(/^www\./, "");
+  const tvAllowedEarly = x.tvAllowed === true || isEditorialTvStory(H, "", D, x.tvTrusted === true);
+  const tvTrailerAtGamesAwards = tvAllowedEarly && /\bgame awards?\b/i.test(H) && /\b(?:series|tv|television|season \d+)\b/i.test(H);
   const out = (ok, code, why, field = "headline") => ({ ok, code, why: why || code, field, uncertain: !ok && code === "insufficient_film_context" && !!x.outlet });
   // celebrity personal life first: no positive signal keeps it
   { const tb = tabloidPersonal(title, original); if (tb) return out(false, tb.code, tb.why); }
@@ -285,6 +287,7 @@ export function filmNewsCheck(x) {
   const Hx = H.replace(QUOTED_RE, " ").replace(/「[^」]*」|『[^』]*』|《[^》]*》/g, " ");
   const Hs = H.replace(QUOTED_RE, (m, q, off, all) => (SPEECH_BEFORE.test(all.slice(Math.max(0, off - 24), off)) ? m : " ")).replace(/「[^」]*」|『[^』]*』|《[^》]*》/g, " ");
   for (const [code, rx, unless, full] of EXCLUDE) {
+    if (tvTrailerAtGamesAwards && code === "irrelevant_games") continue;
     const m = (full ? H : SPEECH_CODES.has(code) ? Hs : Hx).match(rx);
     if (m && !(unless && unless.test(H))) return out(false, code, code + ": " + m[0].toLowerCase());
   }
@@ -294,7 +297,7 @@ export function filmNewsCheck(x) {
   const filmWord = has(FILM_WORD, H) || sequel, quoted = quotedTitle(H) || capsTitle(title), studio = has(STUDIO, H);
   const festAward = has(FEST_AWARD, H);
   const tvAward = has(TV_AWARD_EVENT, H) && has(AWARD_WORD, H);
-  const tvAllowed = x.tvAllowed === true || isEditorialTvStory(H, "", D, x.tvTrusted === true);
+  const tvAllowed = tvAllowedEarly;
   const ctx = filmWord || quoted || studio || has(GENRE, H) || tvAllowed || tvAward;
   // TV is in scope only for notable scripted series coverage from a trusted film/trade source, plus TV awards.
   const tvOnly = isTvStory(H, "", D);
