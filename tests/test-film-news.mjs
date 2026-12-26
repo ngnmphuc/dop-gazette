@@ -30,9 +30,9 @@ for (const c of F.synthetic) {
 }
 // Five subjects and the reject codes (24 Dec 2026): the exact subject or code of every case
 for (const c of F.subjects) { const g = run(c); check((g.ok ? "keep" : "drop") === c.expect && g.code === c.code, `[subjects] expected ${c.expect} ${c.code}, got ${g.ok ? "keep" : "drop"} ${g.code} (${g.detail}): ${c.t} ${c.u || ""}`); }
-check(KEEP_CODES.join() === "production,craft,interviews,festivals,criticism", "exactly five subjects");
+check(KEEP_CODES.join() === "production,craft,interviews,festivals,criticism,industry", "exactly six subjects including Industry News");
 { const C = JSON.parse(fs.readFileSync(path.join(ROOT, "config", "filter-v4.json"), "utf8"));
-  check(C.version === 12 && C.filmNews.pillars.join() === PILLARS.join(), "filter-v4.json version 12 names the same five subjects");
+  check(C.version === 12 && C.filmNews.pillars.join() === PILLARS.join(), "filter-v4.json version 12 names the same six subjects");
   for (const w of C.filmNews.positiveUrlPath) check(PILLARS.includes(PATH_PILLAR[w]), `the site section /${w}/ has a subject`);
   for (const [w, code] of Object.entries(C.filmNews.negativeUrlPath)) check(REJECT_CODES.includes(code), `the site section /${w}/ has a reject code`);
   for (const r of [...C.filmNews.reject, ...C.filmNews.leadReject]) check(REJECT_CODES.includes(r.code), `known reject code ${r.code}`);
@@ -62,6 +62,28 @@ check(acc >= 0.95, `real-headline accuracy ${(acc * 100).toFixed(1)} % ≥ 95 %`
 if (misses.length) { console.log(`  Real-headline misses (${misses.length}):`); for (const m of misses) console.log("    " + m); }
 check(unknownMiss === 0, `every real-headline miss is marked "known" in the fixture (${unknownMiss} unmarked)`);
 
+// TV and Industry News: positives are tightly scoped; their exclusion cases must remain excluded.
+for (const [t,d,code] of [
+  ["‘Stranger Things’ Season 5 Wraps Filming in Atlanta","deadline.com","production"],
+  ["Marvel’s TV Series ‘VisionQuest’ Begins Filming","variety.com","production"],
+  ["HBO’s ‘Harry Potter’ TV Series Names Its Showrunner","hollywoodreporter.com","production"],
+  ["‘Shōgun’ Cinematographer on Lighting Feudal Japan for the Series","theasc.com","craft"],
+  ["2026 Emmy Nominations: Best TV Movie and Limited Series Lead the Field","variety.com","festivals"],
+  ["BAFTA TV Awards 2026: TV Movie and Limited Series Nominees Revealed","deadline.com","festivals"],
+  ["UK Raises Independent Film Tax Credit to 53%","screendaily.com","industry"],
+  ["Paramount and Skydance Complete Merger to Create a New Studio Group","variety.com","industry"],
+  ["Focus Features Names Anna Smith President of Production","variety.com","industry"],
+  ["European Film Market Report Forecasts a Shift in Theatrical Exhibition","screendaily.com","industry"],
+]) { const g=run({t,d}); check(g.ok && g.code===code, `curated TV/industry kept as ${code}: ${t} (${g.code})`); }
+for (const [t,d] of [
+  ["‘Stranger Things’ Recap: Everything That Happened in the Finale","variety.com"],
+  ["‘Culinary Class Wars’ Season 3 Swaps Solo Chefs for Restaurant Teams","variety.com"],
+  ["‘The Perfect Couple’ Season 2 Nixed at Netflix","thewrap.com"],
+  ["Netflix Stock Rises 4% After Quarterly Earnings Beat Estimates","bloomberg.com"],
+  ["Warner Bros. Discovery Announces Layoffs Across Its Film Division","variety.com"],
+  ["Neon Acquires North American Rights to Palme d’Or Winner","deadline.com"],
+  ["‘South of Midnight’ Video Game TV Series Adaptation Set From Higher Ground","variety.com"],
+]) { const g=run({t,d}); check(!g.ok, `TV/industry noise remains excluded: ${t} (${g.code})`); }
 // Structure: hard exclusions win over a craft name, a craft word, a pure craft source and a film word
 for (const [t, d] of [
   ["Cinematographer Roger Deakins Spotted on Date With Mystery Woman", "ew.com"],
