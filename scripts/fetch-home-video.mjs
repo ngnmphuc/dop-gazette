@@ -216,8 +216,46 @@ const sharedMeta = read("data/film-metadata.json", { films: [] });
 const sharedStats = applySharedMetadata(films, sharedMeta, wl);
 films = sortFilms(films, today);
 
-// 2. Automated clean-torrent verification across JSON APIs + web trackers + EN/VI subtitles
+// 1b. JustWatch streaming/digital availability check (adds streaming providers & auto-promotes VOD when WhenToStream lags)
 const runVerify = process.env.HV_VERIFY === "1" || (!process.env.HV_ROOT && process.env.HV_SKIP_VERIFY !== "1");
+const runJustWatch = process.env.HV_JUSTWATCH === "1" || (runVerify && process.env.HV_SKIP_JUSTWATCH !== "1");
+let jwStats = { checked: 0, found: 0, promoted: 0 };
+if (runJustWatch) {
+  const { lookupJustWatch, applyJustWatch } = await import("./lib/justwatch.mjs");
+  const jwCutoff = Date.parse(today) - 2 * 864e5;
+  const dueJw = films
+    .filter((f) => {
+      const c = cache[f.k];
+      const existing = f.jw || (c && c.jw);
+      if (existing && !f.jw) applyJustWatch(f, existing, today);
+      const checkedMs = existing && existing.checkedAt ? Date.parse(existing.checkedAt) : 0;
+      return !checkedMs || checkedMs < jwCutoff;
+    })
+    .sort((a, b) => {
+      // Prioritize curated films without a VOD date yet (e.g. Coward 2026)
+      const aNoVod = !(a.pvod || (a.vod && a.vod.date)) ? 0 : 1;
+      const bNoVod = !(b.pvod || (b.vod && b.vod.date)) ? 0 : 1;
+      return aNoVod - bNoVod;
+    })
+    .slice(0, +(process.env.HV_JW_MAX || 80));
+
+  let jwFails = 0;
+  for (const f of dueJw) {
+    if (jwFails >= 5) break;
+    jwStats.checked++;
+    const jw = await lookupJustWatch(f, fetchJSON, { today });
+    if (jw.error) { jwFails++; continue; }
+    jwFails = 0;
+    if (jw.providers.length) jwStats.found++;
+    const promoted = applyJustWatch(f, jw, today);
+    if (promoted) jwStats.promoted++;
+    if (cache[f.k]) cache[f.k].jw = f.jw;
+    await new Promise((r) => setTimeout(r, 100));
+  }
+  console.log(`JustWatch: ${jwStats.checked} checked, ${jwStats.found} streaming, ${jwStats.promoted} promoted to VOD`);
+}
+
+// 2. Automated clean-torrent verification across JSON APIs + web trackers + EN/VI subtitles
 const forceVerify = process.env.HV_FORCE_VERIFY === "1";
 const siteState = createSiteState();
 let verifyStats = { enabled: runVerify, checked: 0, withImdb: 0, withImg: 0, wdPosters: 0, pruned: 0, torOk: 0, leak: 0, subEn: 0, subVi: 0, subOk: 0, verified: 0, bySrc: {}, sites: {} };

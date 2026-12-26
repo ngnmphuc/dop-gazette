@@ -627,12 +627,53 @@ try {
   );
 }
 
-// verifyFilm() skips torrent verification for theatrical-only films (no VOD/PVOD/Disc date)
+// verifyFilm() skips torrent verification for already-in-theaters films without VOD/Disc, but tracks pre-theatrical leaks
 {
-  let called = false;
-  const thFilm = { k: "avengers doomsday|2026", t: "Avengers: Doomsday", y: 2026, imdb: "tt21357150", th: "2026-12-18" };
-  await H.verifyFilm(thFilm, async (u) => { if (u.includes("knaben") || u.includes("apibay")) called = true; return null; }, { today });
-  ok(!called && !thFilm.tor.ok && !thFilm.tor.leak, "verifyFilm() skips torrent verification for theatrical-only films without a VOD/Disc date");
+  let calledOpen = false;
+  const thOpen = { k: "avengers doomsday|2026", t: "Avengers: Doomsday", y: 2026, imdb: "tt21357150", th: "2026-12-01" };
+  await H.verifyFilm(thOpen, async (u) => { if (u.includes("knaben") || u.includes("apibay")) calledOpen = true; return null; }, { today });
+  let calledPre = false;
+  const thFuture = { k: "future premiere|2026", t: "Future Premiere", y: 2026, imdb: "tt21359999", rel: "2026-12-30", th: "2027-01-15" };
+  await H.verifyFilm(thFuture, async (u) => { if (u.includes("knaben") || u.includes("apibay")) calledPre = true; return null; }, { today });
+  ok(
+    !calledOpen && !thOpen.tor.ok && !thOpen.tor.leak
+      && calledPre
+      && H.earliestTheatricalDate(thFuture) === "2026-12-30",
+    "verifyFilm() skips already-in-theaters films without VOD/Disc, tracks pre-theatrical leaks before earliest global release date"
+  );
+}
+
+// JustWatch GraphQL parsing & automatic VOD promotion (e.g. Coward 2026 on Fandango At Home)
+{
+  const JW = await import("../scripts/lib/justwatch.mjs");
+  const mockJwResp = {
+    data: {
+      popularTitles: {
+        edges: [
+          {
+            node: {
+              id: "tm2869338",
+              objectType: "MOVIE",
+              content: { title: "Coward", originalReleaseYear: 2026, externalIds: { imdbId: "tt39328391", tmdbId: "1437981" } },
+              offers: [
+                { monetizationType: "CINEMA", presentationType: "CANVAS", package: { clearName: "Fandango" } },
+                { monetizationType: "BUY", presentationType: "_4K", package: { clearName: "Fandango At Home" } },
+                { monetizationType: "BUY", presentationType: "HD", package: { clearName: "Fandango At Home" } },
+              ],
+            },
+          },
+        ],
+      },
+    },
+  };
+  const coward = { k: "coward|2026", t: "Coward", y: 2026, imdb: "tt39328391", th: "2026-12-25" };
+  const jwRes = await JW.lookupJustWatch(coward, async () => mockJwResp, { today });
+  const promoted = JW.applyJustWatch(coward, jwRes, today);
+  ok(
+    jwRes.ok && jwRes.providers.join(",") === "Fandango At Home" && !jwRes.providers.includes("Fandango")
+      && promoted && coward.vod && coward.vod.src === "justwatch" && coward.vod.on === "Fandango At Home" && coward.vod.date === today,
+    "lookupJustWatch() excludes CINEMA offers, extracts Fandango At Home by IMDb ID, and applyJustWatch() promotes to VOD"
+  );
 }
 
 // retain() deduplicates films sharing the same IMDb ID under different title keys

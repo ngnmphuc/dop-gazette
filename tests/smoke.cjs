@@ -207,6 +207,9 @@ server.listen(0, async () => {
             pills: gem ? [...gem.querySelectorAll(".hv-p")].map((x) => x.textContent).join("|") : "",
             noWaiting: !/Waiting clean release/i.test(document.getElementById("relBox").textContent),
             ot: (gem && (gem.querySelector(".hv-ot") || {}).textContent) || "",
+            trLink: (gem && gem.querySelector("h4.hv-t a.film-tr")?.getAttribute("href")) || "",
+            noTrBtn: !document.querySelector("#relBox .fx.lk"),
+            streamRow: (gem && (gem.querySelector(".fx.stream") || {}).textContent) || "",
             metaCredits: bb ? (bb.querySelector(".cr") || {}).textContent : "",
             metaPoster: bb?.querySelector("img.pst")?.getAttribute("src") || "",
             torr: gem ? gem.querySelectorAll('.hv-l a[href*="knaben"], .hv-l a[href*="ext.to"], .hv-l a[href*="therarbg.com"], .hv-l a[href*="uindex"], .hv-l a[href*="bt4gprx"], .hv-l a[href*="bitsearch.eu"], .hv-l a[href*="thepiratebay"], .hv-l a[href*="1337x"]').length : 0,
@@ -220,9 +223,10 @@ server.listen(0, async () => {
             && /^Leak 1$/.test(r.leakHead) && r.pastHeads.some((x) => /^This week \d+$/.test(x)) && r.noFiller
             && r.opts === "|blockbuster|acclaimed|arthouse|awards|festival|watchlist_dop" && r.cleanBtn && r.noAdminBtn
             && r.festLink && /1080p WEB-DL/.test(r.pills) && /VI Sub/.test(r.pills) && /EN Sub/.test(r.pills) && r.noWaiting
-            && r.ot === "La Gemme" && /DirectorMetadata Director/.test(r.metaCredits) && /CinematographerMetadata DoP/.test(r.metaCredits)
+            && r.ot === "La Gemme" && /youtube\.com/.test(r.trLink) && r.noTrBtn && /MUBI/.test(r.streamRow)
+            && /DirectorMetadata Director/.test(r.metaCredits) && /CinematographerMetadata DoP/.test(r.metaCredits)
             && /smoke-poster\.jpg/.test(r.metaPoster) && r.torr === 8 && r.subs === 7 && !r.badLinks.length && r.over <= 0,
-          `Releases VOD via #torrent (${w}px): redirect, Available-first + Leak strip, curated only, 8+7 whitelisted links, 0 overflow (${JSON.stringify(r)})`
+          `Releases VOD via #torrent (${w}px): redirect, Available-first + Leak strip, clickable trailer title, Streaming row, 8+7 whitelisted links, 0 overflow (${JSON.stringify(r)})`
         );
         const lowC = await p.evaluate(() => {
           const rgb = (s) => (s.match(/[\d.]+/g) || []).map(Number);

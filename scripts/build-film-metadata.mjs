@@ -32,8 +32,8 @@ function add(raw={}){
  // A nominee named by title only, that matches no identified film, says nothing about a film: it stays in the award's own
  // list. (Each such row used to become an empty record: "The Odyssey" had eight, so its title looked ambiguous.)
  if(!x&&flushingIdentity&&!imdb&&!qid&&!tmdbId&&!page&&!year&&!["dir","dop","g","camera","lens","rels"].some(k=>Array.isArray(r[k])&&r[k].length)&&!r.img&&!r.rel){unidentified++;return null}
- if(!x){x={t:title,y:year||null,dir:[],dop:[],g:[],kit:[],kitW:[],rels:[],titles:[]};records.push(x)}
- const arrays=["dir","dop","g","kit","kitW","rels","camera","lens","negative","aspectRatio","titles"];
+ if(!x){x={t:title,y:year||null,dir:[],dop:[],g:[],kit:[],kitW:[],rels:[],titles:[],streaming:[]};records.push(x)}
+ const arrays=["dir","dop","g","kit","kitW","rels","camera","lens","negative","aspectRatio","titles","streaming"];
  for(const k of arrays){const vals=Array.isArray(r[k])?r[k]:[];if(!Array.isArray(x[k]))x[k]=[];for(const v of vals){const id=typeof v==="object"?JSON.stringify(v):norm(v);if(v&&!x[k].some(z=>(typeof z==="object"?JSON.stringify(z):norm(z))===id))x[k].push(v)}}
  for(const v of [title,r.title,r.originalTitle,r.original_title,r.ot,page,...(Array.isArray(r.titles)?r.titles:[]),...(Array.isArray(r.aliases)?r.aliases:[])]){const a=String(v||"").trim();if(a&&!x.titles.some(z=>norm(z)===norm(a)))x.titles.push(a)}
  for(const[k,v]of Object.entries(r)){if(arrays.includes(k)||v==null||v===""||(Array.isArray(v)&&!v.length))continue;if(x[k]==null||x[k]===""||(Array.isArray(x[k])&&!x[k].length))x[k]=v}
@@ -46,8 +46,8 @@ for(const[k,v]of Object.entries(fest.filmInfo||{}))add({...v,t:v.title||k,wp:v.p
 for(const e of fest.festivals||[]){for(const f of e.films||[])add(f);for(const c of e.cats||[])for(const n of c.n||[])add(n)}
 for(const a of fest.announced||[])for(const c of a.categories||[])for(const n of c.nominees||[])add({...n,t:n.film||n.title,y:n.year||a.filmYear});
 for(const x of [...(releases.thr||[]),...(releases.vod||[]),...(releases.disc||[])])add(x);
-for(const f of home.films||[])add({...f,dop:(f.dop||[]).map(x=>typeof x==="string"?x:x&&x.n).filter(Boolean),im:f.imdb,ir:f.sig?.imdbRating,iv:f.sig?.imdbVotes,rt:f.sig?.rt,mc:f.sig?.mc,gro:f.sig?.gro});
-for(const[k,v]of Object.entries(home.cache||{})){const m=/^(.*)\|(\d{4})$/.exec(k);if(m)add({...v,t:m[1],y:+m[2],im:v.imdb||v.identity?.imdb,qid:v.qid||v.identity?.qid,tmdbId:v.tmdbId||v.identity?.tmdbId,ir:v.imdbRating,iv:v.imdbVotes,gro:v.boxOffice})}
+for(const f of home.films||[])add({...f,dop:(f.dop||[]).map(x=>typeof x==="string"?x:x&&x.n).filter(Boolean),im:f.imdb,ir:f.sig?.imdbRating,iv:f.sig?.imdbVotes,rt:f.sig?.rt,mc:f.sig?.mc,gro:f.sig?.gro,streaming:(f.jw&&f.jw.providers)||[],rels:f.rel?[{d:f.rel,c:f.relCountry||""}]:[]});
+for(const[k,v]of Object.entries(home.cache||{})){const m=/^(.*)\|(\d{4})$/.exec(k);if(m)add({...v,t:m[1],y:+m[2],im:v.imdb||v.identity?.imdb,qid:v.qid||v.identity?.qid,tmdbId:v.tmdbId||v.identity?.tmdbId,ir:v.imdbRating,iv:v.imdbVotes,gro:v.boxOffice,streaming:(v.jw&&v.jw.providers)||[],rels:v.rel?[{d:v.rel,c:v.relCountry||""}]:[]})}
 flushingIdentity=true;for(const raw of pendingIdentity)add(raw);
 // Blu-ray date of a new film (24 Dec 2026): the first disc in the physical-release calendars, for the film of that IMDb
 // id, else of that title and year. A new disc of an old film (more than two years after it) is a reissue, not its

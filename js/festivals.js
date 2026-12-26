@@ -118,8 +118,12 @@ function renderFestUp(){
   G.nUp=all.length;
   $("festUp").innerHTML=D.fest?'<h2 class="vh">Upcoming</h2>'+(html?'<ol class="uplist">'+html+"</ol>"+(all.length>shown.length?'<button type="button" class="more-btn" id="festUpMore">Show all upcoming ('+all.length+")</button>":""):'<p class="empty">Nothing coming up.</p>'):D.fest===false?'<p class="empty">'+loadErrHTML("fest","span")+"</p>":'<p class="empty">Loading…</p>';
 }
-// Poster (thumbnail of the film article's main image on Wikipedia) and genres of a festival film
-function posterHTML(f){var u=safeUrl(f.img);return u?'<img class="pst" src="'+esc(u)+'" alt="'+esc("Artwork for "+f.t)+'" loading="lazy" decoding="async" referrerpolicy="no-referrer">':'<span class="pst none" aria-hidden="true">'+esc(String(f.t||"").split(/\s+/).filter(function(w){return/^[\p{L}\p{N}]/u.test(w)}).slice(0,2).map(function(w){return w.charAt(0).toUpperCase()}).join(""))+"</span>"}
+// Poster (thumbnail of the film article's main image on Wikipedia), optionally wrapped in a trailer link
+function posterHTML(f,href){
+  var u=safeUrl(f.img);
+  var inner=u?'<img class="pst" src="'+esc(u)+'" alt="'+esc("Artwork for "+f.t)+'" loading="lazy" decoding="async" referrerpolicy="no-referrer">':'<span class="pst none" aria-hidden="true">'+esc(String(f.t||"").split(/\s+/).filter(function(w){return/^[\p{L}\p{N}]/u.test(w)}).slice(0,2).map(function(w){return w.charAt(0).toUpperCase()}).join(""))+"</span>";
+  return href?'<a class="pst-lk" href="'+esc(href)+'" target="_blank" rel="noopener noreferrer" aria-label="Watch trailer for '+esc(f.t||"film")+'">'+inner+"</a>":inner;
+}
 // Ratings, money, camera and links of a festival film (data/festivals.json filmInfo, keyed by its Wikipedia article):
 // IMDb rating (IMDb's dataset), Rotten Tomatoes score (Wikidata), budget and box office (the article's infobox, else
 // Wikidata), cameras, lenses and film stocks the article names, trailer (Wikidata's YouTube id, else a search)
@@ -164,8 +168,8 @@ function filmInfoFor(f){
   // A title-only match is allowed only when this index has exactly one record for the title and its known
   // IMDb/Wikidata identity and year do not contradict the nominee. Ambiguous titles are never used as identity.
   var out=Object.assign({},shared,fallback||{},exact,f||{});
-  ["dir","dop","g","kit","kitW","kitP","camera","lens","negative","aspectRatio","rels"].forEach(function(k){if((!Array.isArray(out[k])||!out[k].length)&&fallback&&fallback[k])out[k]=fallback[k];if((!Array.isArray(out[k])||!out[k].length)&&shared&&shared[k])out[k]=shared[k]});
-  ["img","qid","page","ir","iv","rt","rtid","bud","gro","ar","rel","th","pvod","svod","on","bd","wts","yt","im"].forEach(function(k){if(!out[k]&&fallback&&fallback[k])out[k]=fallback[k];if(!out[k]&&shared&&shared[k])out[k]=shared[k]});
+  ["dir","dop","g","kit","kitW","kitP","camera","lens","negative","aspectRatio","rels","streaming"].forEach(function(k){if((!Array.isArray(out[k])||!out[k].length)&&fallback&&fallback[k])out[k]=fallback[k];if((!Array.isArray(out[k])||!out[k].length)&&shared&&shared[k])out[k]=shared[k]});
+  ["img","qid","page","ir","iv","rt","rtid","bud","gro","ar","rel","relCountry","firstRel","th","pvod","svod","on","bd","wts","yt","im"].forEach(function(k){if(!out[k]&&fallback&&fallback[k])out[k]=fallback[k];if(!out[k]&&shared&&shared[k])out[k]=shared[k]});
   // Announcement records historically use "imdb"; the shared filmInfo schema uses "im".
   if(!out.im&&out.imdb)out.im=out.imdb;
   return out;
@@ -188,44 +192,71 @@ function kitRows(fi){
   (fi.camera||[]).forEach(function(k){if(k&&!/<\/?[a-z][^>]*>|font-size:|var\(--/i.test(String(k))&&!kc.some(function(v){return v.toLowerCase()===String(k).toLowerCase()}))kc.push(k)});
   (fi.lens||[]).forEach(function(k){if(k&&!/<\/?[a-z][^>]*>|font-size:|var\(--/i.test(String(k))&&!kl.some(function(v){return v.toLowerCase()===String(k).toLowerCase()}))kl.push(k)});
   // Camera and Lenses always show (TBA until a source names them; a shared "Camera & lenses" mention covers both)
-  (fi.camera||[]).forEach(function(k){if(k&&!/<\/?[a-z][^>]*>|font-size:|var\(--/i.test(String(k))&&!kc.some(function(v){return v.toLowerCase()===String(k).toLowerCase()}))kc.push(k)});
   return[["Camera",kc,!kb.length],["Lenses",kl,!kb.length],["Camera &amp; lenses",kb,false],["Negative",kn,false]].filter(function(z){return z[1].length||z[2]});
 }
-// The trailer on YouTube when Wikidata names it, else a search for it
-function trailerLink(yt,t,y){return yt?'<a href="https://www.youtube.com/watch?v='+esc(yt)+'" target="_blank" rel="noopener noreferrer">Trailer ›</a>':'<a href="https://www.youtube.com/results?search_query='+encodeURIComponent((t||"")+" "+(y||"")+" official trailer")+'" target="_blank" rel="noopener noreferrer" title="Search YouTube">Find trailer ›</a>'}
+// Trailer URL on YouTube when Wikidata names it, else a YouTube search for the film's official trailer
+function trailerUrl(f,t,year){
+  var obj=typeof f==="string"?{wp:f,t:t,year:year}:(f||{});
+  var fi=filmInfoFor(obj);
+  var title=String(t||obj.t||fi.t||"").trim();
+  var ry=(/\b(?:19|20)\d{2}\b/.exec([year||"",fi.y||fi.releaseYear||"",fi.page||"",(fi.rels||[]).map(function(r){return r&&r.d||""}).sort().join(" ")].join(" "))||[])[0]||"";
+  if(fi.yt)return"https://www.youtube.com/watch?v="+fi.yt;
+  var q=(title+(ry?" "+ry:"")+" official trailer").trim();
+  return"https://www.youtube.com/results?search_query="+encodeURIComponent(q);
+}
+function filmTitleLink(f,t,year){
+  var title=String(t||(f&&f.t)||"").trim();
+  if(!title)return"";
+  var u=trailerUrl(f,title,year);
+  return'<a class="film-tr" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" title="Watch trailer on YouTube">'+esc(title)+"</a>";
+}
+function earliestReleaseOf(fi){
+  var cands=[];
+  var add=function(d,c){var s=String(d||"").slice(0,10);if(/^\d{4}-\d{2}-\d{2}$/.test(s))cands.push({d:s,c:String(c||"").trim()})};
+  (fi.rels||[]).forEach(function(r){if(r&&r.d)add(r.d,r.c)});
+  if(fi.rel)add(fi.rel,fi.relCountry||((fi.rels||[]).filter(function(r){return r&&r.d===fi.rel})[0]||{}).c||"");
+  if(fi.firstRel)add(fi.firstRel,"");
+  if(fi.th)add(fi.th,"");
+  if(!cands.length)return null;
+  cands.sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:(b.c?1:0)-(a.c?1:0)});
+  return cands[0];
+}
+function streamingListOf(fi){
+  var raw=[].concat(Array.isArray(fi.streaming)?fi.streaming:[],fi.jw&&Array.isArray(fi.jw.providers)?fi.jw.providers:[],fi.on?String(fi.on).split(/,\s*/):[]);
+  var seen={},out=[];
+  raw.forEach(function(p){var s=String(p||"").trim();var k=s.toLowerCase();if(s&&!seen[k]){seen[k]=1;out.push(s)}});
+  return out;
+}
 function filmFacts(f,t,year,tv,opt){
   // Festival cards still call this with the legacy (wp, title, year, tv) arguments;
-  // Trending Films passes the complete record so identity-based metadata fallback is available.
+  // Trending Films & Releases pass the complete record so identity-based metadata fallback is available.
   if(typeof f==="string")f={wp:f,t:t,year:year};
-  t=t||f.t||"";year=year||f.y||f.year||f.releaseYear||""; // Trending passes the record alone: the trailer search needs its title
-  var fi=filmInfoFor(f),n=[],L=[];
+  t=t||f.t||"";year=year||f.y||f.year||f.releaseYear||"";
+  var fi=filmInfoFor(f),n=[];
   n.push(fi.ir?'<span class="fx-r" title="IMDb user rating'+(fi.iv?", "+(+fi.iv).toLocaleString("en-GB")+" votes":"")+'"><b>IMDb</b> '+esc(String((+fi.ir).toFixed(1)))+"</span>":'<span class="fx-r"><b>IMDb</b> '+TBA+"</span>");
   n.push(fi.rt?'<span class="fx-r" title="Rotten Tomatoes Tomatometer"><b>RT</b> '+esc(fi.rt)+"</span>":'<span class="fx-r"><b>RT</b> '+TBA+"</span>");
   // Budget and box office: a cinema release's figures (not shown for television), always in US dollars
-  var fy=+fi.y||+fi.releaseYear||+String(fi.th||fi.rel||((fi.rels||[])[0]||{}).d||year||"").slice(0,4)||0;
+  var fy=+fi.y||+fi.releaseYear||+String(fi.rel||fi.th||((fi.rels||[])[0]||{}).d||year||"").slice(0,4)||0;
   if(!tv){n.push(usdRow("Budget",fi.bud,fy));n.push(usdRow("Box office",fi.gro,fy))}
-  // Aspect ratio (Wikidata); releases: first release (Wikidata), US theatrical, PVOD and SVOD (When To Stream)
   var aspectRatios=Array.isArray(fi.aspectRatio)?fi.aspectRatio.filter(Boolean):(fi.ar?[fi.ar]:[]);
   n.push("<span><em>Aspect ratio</em> "+(aspectRatios.length?esc(aspectRatios.join(" · ")):TBA)+"</span>");
-  var rd=function(d){var t=Date.parse(d+"T12:00:00");return isNaN(t)?esc(d):esc(dmy(new Date(t)))};
+  var rd=function(d){var dt=Date.parse(d+"T12:00:00");return isNaN(dt)?esc(d):esc(dmy(new Date(dt)))};
   var rl=[];
-  // First release (Wikidata, with where it happened when known: a festival or a country); without it, the earliest
-  // festival premiere or first release from the dated list
-  var first=fi.rel?{d:fi.rel,c:((fi.rels||[]).filter(function(r){return r.d===fi.rel})[0]||{}).c||""}:(fi.rels||[]).slice().sort(function(a,b){return a.d<b.d?-1:1})[0];
-  // Release (24 Dec 2026): the day in cinemas; until that is known, the festival premiere or first showing
-  rl.push("<span><em>Release</em> "+(fi.th?rd(fi.th):first?rd(first.d)+(first.c?" · "+esc(first.c):""):TBA)+"</span>");
-  // VOD and Blu-ray always listed: TBA until a date is known (Blu-ray took the place of Streaming on 24 Dec 2026)
-  rl.push("<span><em>VOD</em> "+(fi.pvod||fi.svod?rd([fi.pvod,fi.svod].filter(Boolean).sort()[0]):TBA)+"</span>");
-  rl.push("<span><em>Blu-ray</em> "+(fi.bd&&fi.bd.d?rd(fi.bd.d):TBA)+"</span>");
+  // Earliest global release date (across all countries, not US-only)
+  var earliest=earliestReleaseOf(fi);
+  rl.push("<span><em>Release</em> "+(earliest?rd(earliest.d)+(earliest.c?" · "+esc(earliest.c):""):TBA)+"</span>");
+  var vodD=[fi.pvod,fi.svod,fi.vod&&fi.vod.date].filter(Boolean).sort()[0]||"";
+  rl.push("<span><em>VOD</em> "+(vodD?rd(vodD):TBA)+"</span>");
+  var bdD=(fi.bd&&fi.bd.d)||(fi.disc&&fi.disc.date)||"";
+  rl.push("<span><em>Blu-ray</em> "+(bdD?rd(bdD):TBA)+"</span>");
   var rels='<div class="fx rel">'+rl.join("")+"</div>";
+  var streams=streamingListOf(fi);
+  var streamRow=streams.length?'<div class="fx stream"><em>Streaming</em> '+esc(streams.join(" · "))+"</div>":"";
   var KR=kitRows(fi);
   var krows=KR.map(function(z){return'<div class="fx kit"><em>'+z[0]+"</em> "+(z[1].length?esc(z[1].join(" · ")):TBA)+"</div>"}).join("");
   if(Array.isArray(fi.gearNotes)&&fi.gearNotes.length)krows+='<div class="fx kit"><em>Equipment notes</em> '+esc(fi.gearNotes.join(" · "))+"</div>";
-  var kit=krows+rels;
-  var ry=(/\b(?:19|20)\d{2}\b/.exec([fi.y||fi.releaseYear||"",fi.page||"",(fi.rels||[]).map(function(r){return r&&r.d||""}).sort().join(" ")].join(" "))||[])[0]; // the film's year, not the award's
-  L.push(trailerLink(fi.yt,t,ry||year));
-  if(opt&&opt.bare)return'<div class="fx">'+n.join("")+"</div>"+krows+'<div class="fx lk">'+L.join("")+"</div>"; // no dates (Torrent)
-  return'<div class="fx">'+n.join("")+"</div>"+kit+'<div class="fx lk">'+L.join("")+"</div>";
+  if(opt&&opt.bare)return'<div class="fx">'+n.join("")+"</div>"+krows+streamRow;
+  return'<div class="fx">'+n.join("")+"</div>"+krows+rels+streamRow;
 }
 // A nominee given by title only, with the identity (and so the poster and facts) of the film it can be shown to be
 function identified(x,e,credits){
@@ -412,7 +443,8 @@ function renderFestival(id){
       var items=(c.n||[]).map(function(n){
         n=identified(n,e,c.cine?n.who:"");
         var cr=[n.dir&&n.dir.length?'<span><em>Director</em>'+esc(n.dir.join(", "))+'</span>':'',n.who&&n.t?'<span><em>'+(c.cine?'Cinematographer':'Credit')+'</em>'+(c.cine?dopLinks([n.who]):esc(n.who))+'</span>':''];
-        return '<li class="film">'+posterHTML(n)+'<div class="fb"><h3>'+(esc(n.t||n.who||"Title TBA"))+'</h3><div class="cr">'+cr.join("")+'</div>'+(n.t?filmFacts(n,n.t,e.year,e.media==="TV"):"")+'</div></li>';
+        var trN=n.t?trailerUrl(n,n.t,e.year):"";
+        return '<li class="film">'+posterHTML(n,trN)+'<div class="fb"><h3>'+(n.t?filmTitleLink(n,n.t,e.year):esc(n.who||"Title TBA"))+'</h3><div class="cr">'+cr.join("")+'</div>'+(n.t?filmFacts(n,n.t,e.year,e.media==="TV"):"")+'</div></li>';
       }).join("");
       return '<h2 class="fsec'+(c.cine?' cine':'')+'">'+esc(kind+" · "+c.a)+' <span>· '+esc(plural((c.n||[]).length,"entry","entries"))+'</span></h2><ul class="films">'+items+'</ul>';
     }).join("");
@@ -429,11 +461,12 @@ function renderFestival(id){
   if(!topF){var mw=LW[e.prize]||LW[secs[0]];if(mw)topF=films.filter(function(f){return norm(f.t)===norm(mw.t)})[0]||null}
   function filmLi(f){
     var won=f.won||[],noms=(f.nom||[]).filter(function(n){return won.indexOf(n)<0&&n!==e.prize});
-    var title=esc(f.t);
+    var trF=trailerUrl(f,f.t,e.year);
+    var title=filmTitleLink(f,f.t,e.year);
     var cr=["<span><em>Director</em>"+((f.dir||[]).length?esc(f.dir.join(", ")):TBA)+"</span>",'<span><em>Cinematographer</em>'+((f.dop||[]).length?dopLinks(f.dop):TBA)+"</span>",f.c?"<span><em>Country</em>"+esc(f.c)+"</span>":"",f.info?'<span class="na">'+esc(f.info)+"</span>":"",f.note?'<span class="na">'+esc(f.note.charAt(0).toUpperCase()+f.note.slice(1))+"</span>":""].join("");
     var aw=won.map(function(w){return"<b>★ "+esc(w)+"</b>"}).join("")+(noms.length?"<span>Nominated: "+esc(noms.join(", "))+"</span>":"");
     var top=topF===f;
-    return'<li class="film'+(top?" won":"")+'">'+posterHTML(f)+'<div class="fb"><h3>'+title+(f.o?'<span class="orig">'+esc(f.o)+"</span>":"")+(top?'<span class="wtag">Winner</span>':"")+"</h3>"+genreHTML(f)+'<div class="cr">'+cr+"</div>"+filmFacts(f,f.t,e.year,e.media==="TV")+(aw?'<div class="aw">'+aw+"</div>":"")+"</div></li>";
+    return'<li class="film'+(top?" won":"")+'">'+posterHTML(f,trF)+'<div class="fb"><h3>'+title+(f.o?'<span class="orig">'+esc(f.o)+"</span>":"")+(top?'<span class="wtag">Winner</span>':"")+"</h3>"+genreHTML(f)+'<div class="cr">'+cr+"</div>"+filmFacts(f,f.t,e.year,e.media==="TV")+(aw?'<div class="aw">'+aw+"</div>":"")+"</div></li>";
   }
   // 1. Best film: every nominee / competition film, the winner in red
   var aw=e.tier==="awards",main=secs[0]||e.prize||"Competition",winTxt=aw?" nominated":e.prize?" competing for the "+e.prize:" in the line-up";
@@ -457,8 +490,9 @@ function renderFestival(id){
     if(!x.t)return'<li class="film'+(x.w?" won":"")+'"><span class="pst none" aria-hidden="true"></span><div class="fb"><h3>'+esc(x.who||"")+(x.w?'<span class="wtag">Winner</span>':"")+"</h3></div></li>";
     var f=infoOf(identified(x,e,cine?who:""));
     var tv=e.media==="TV"||tvCatName(c.a);
+    var trN2=trailerUrl(f,f.t,e.year);
     var cr=[who&&norm(who)!==norm(x.t)?"<span><em>"+(cine?"Cinematographer":"Nominee")+"</em>"+(cine?dopLinks(String(who).split(/\s*(?:,|&| and )\s*/).filter(Boolean)):esc(who))+"</span>":"","<span><em>Director</em>"+(f.dir.length?esc(f.dir.join(", ")):TBA)+"</span>",!cine||!who||norm(who)===norm(x.t)?'<span><em>Cinematographer</em>'+(f.dop.length?dopLinks(f.dop):TBA)+"</span>":"",f.c?"<span><em>Country</em>"+esc(f.c)+"</span>":""].join("");
-    return'<li class="film'+(x.w?" won":"")+'">'+posterHTML(f)+'<div class="fb"><h3>'+esc(f.t)+(f.o?'<span class="orig">'+esc(f.o)+"</span>":"")+(x.live?liveTag(x.live):x.w?'<span class="wtag">Winner</span>':"")+"</h3>"+genreHTML(f)+'<div class="cr">'+cr+"</div>"+filmFacts(f,f.t,e.year,tv)+"</div></li>";
+    return'<li class="film'+(x.w?" won":"")+'">'+posterHTML(f,trN2)+'<div class="fb"><h3>'+filmTitleLink(f,f.t,e.year)+(f.o?'<span class="orig">'+esc(f.o)+"</span>":"")+(x.live?liveTag(x.live):x.w?'<span class="wtag">Winner</span>':"")+"</h3>"+genreHTML(f)+'<div class="cr">'+cr+"</div>"+filmFacts(f,f.t,e.year,tv)+"</div></li>";
   }
   function catHTML(c){
     var isW=function(x){return x.w||!!liveWin(c.a,x.t)};
@@ -628,13 +662,14 @@ function renderFilms(){
   // The first screens at once, the rest in short steps after they are on the page: the list is complete, the page is not held up
   var run=++TFrun,STEP=24;
   var item=function(f,i){
-    var wp=esc(f.t);
+    var trT=trailerUrl(f,f.t,f.y||f.releaseYear);
+    var wp=filmTitleLink(f,f.t,f.y||f.releaseYear);
     var cr=["<span><em>Director</em>"+((f.dir||[]).length?esc(f.dir.join(", ")):TBA)+"</span>",'<span><em>Cinematographer</em>'+((f.dop||[]).length?dopLinks(f.dop):TBA)+"</span>",f.c?"<span><em>Country</em>"+esc(f.c)+"</span>":""].join("");
     var circ=f.ev.slice().sort(function(a,b){return ts(b.e.end||b.e.start)-ts(a.e.end||a.e.start)}).slice(0,6).map(function(v){return'<a href="'+esc(festivalHref(v.e))+'">'+esc(fShort(v.e))+"</a>"+(v.won.length?' <b class="tw">★ '+esc(v.won.slice(0,2).join(", "))+(v.won.length>2?" +"+(v.won.length-2):"")+"</b>":v.nom?' <span class="na">'+esc(plural(v.nom,"nomination","nominations"))+"</span>":"")}).join(" · ");
     var buzz='<div class="buzz"><b>'+(f.news.length?esc(plural(f.news.length,"story","stories"))+" · "+esc(plural(f.outlets,"outlet","outlets")):(f.pressOutlets>=3?esc(plural(f.outlets,"outlet","outlets"))+" · verified in last 14 days":"No press in 14 days"))+"</b>"+(f.wins?" · "+esc(plural(f.wins,"win","wins")):"")+"</div>";
     var news=f.news.slice(0,3).map(function(x){return'<li><a href="#read-'+esc(x.id)+'">'+esc(tt(x))+'</a> <span class="na">'+esc(x.s||x.d||"")+"</span></li>"}).join("");
     var bo=f.boxOffice?'<div class="fx box-office"><span title="Reported gross against the production budget; indicative, not profit"><em>Box office performance</em> <b>'+esc(f.boxOffice.label)+'</b> · '+esc(f.boxOffice.ratio.toFixed(1))+'× budget</span></div>':"";
-    return'<li class="film"><span class="rk">'+(i+1)+"</span>"+posterHTML(f)+'<div class="fb"><h3>'+wp+(f.o&&f.o!==f.t?'<span class="orig">'+esc(f.o)+"</span>":"")+"</h3>"+genreHTML(f)+'<div class="cr">'+cr+"</div>"+filmFacts(f)+bo+buzz+(circ?'<div class="circ"><em>Circuit</em> '+circ+"</div>":"")+(news?'<ul class="tnews">'+news+"</ul>":"")+"</div></li>";
+    return'<li class="film"><span class="rk">'+(i+1)+"</span>"+posterHTML(f,trT)+'<div class="fb"><h3>'+wp+(f.o&&f.o!==f.t?'<span class="orig">'+esc(f.o)+"</span>":"")+"</h3>"+genreHTML(f)+'<div class="cr">'+cr+"</div>"+filmFacts(f)+bo+buzz+(circ?'<div class="circ"><em>Circuit</em> '+circ+"</div>":"")+(news?'<ul class="tnews">'+news+"</ul>":"")+"</div></li>";
   };
   box.innerHTML=L.length?'<ol class="films tfilms">'+L.slice(0,STEP).map(item).join("")+'</ol>':'<p class="empty">'+(loaded?"No films to rank yet.":"Loading…")+"</p>";
   (function more(at){
@@ -649,4 +684,4 @@ function renderFilms(){
 }
 var TFrun=0;
 
-export { isCeremony, TBA, usdRow, filmFacts, startAt, festivalHref, identified, mergeFestFilms, festLinks, filmInfoFor, gmt7Date, gmt7Time, trendingFilms, renderFilms, dayOf, fStatus, festList, fRange, fStatusHTML, fShort, TIERS, tierHTML, isCineFest, tierOK, cineIds, mediaTag, upList, dayStart, upWhen, gcalUrl, upRow, renderFestUp, posterHTML, genreHTML, dopLinks, TOP_PRIZE, prizeRank, topWinner, festCats, FROG, frogRank, cineCats, festCard, cineWho, prizeRows, renderFestivals, renderAwardsNews, FEST_EXTRA, festNews, renderFestival };
+export { isCeremony, TBA, usdRow, filmFacts, trailerUrl, startAt, festivalHref, identified, mergeFestFilms, festLinks, filmInfoFor, gmt7Date, gmt7Time, trendingFilms, renderFilms, dayOf, fStatus, festList, fRange, fStatusHTML, fShort, TIERS, tierHTML, isCineFest, tierOK, cineIds, mediaTag, upList, dayStart, upWhen, gcalUrl, upRow, renderFestUp, posterHTML, genreHTML, dopLinks, TOP_PRIZE, prizeRank, topWinner, festCats, FROG, frogRank, cineCats, festCard, cineWho, prizeRows, renderFestivals, renderAwardsNews, FEST_EXTRA, festNews, renderFestival };

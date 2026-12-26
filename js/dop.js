@@ -3,7 +3,7 @@
 // Drawn above the list of stories by renderList (js/feed.js). ES module, loaded by index.html without a build step.
 import { $, D, G, esc, filmsNamed, getJSON, ft, norm, plural, safeUrl, slug, ts, tt, ui } from "./state.js";
 import { PROF, awActive, dopStatLine, festNames, hintTxt, issueUrl, loadProfiles, nameKeys, wlNames, withFestAwards } from "./watchlist.js";
-import { cineCats, cineWho, festLinks, festivalHref, festList, fShort, identified, mergeFestFilms, posterHTML, TBA } from "./festivals.js";
+import { cineCats, cineWho, festLinks, festivalHref, festList, fShort, identified, mergeFestFilms, posterHTML, TBA, trailerUrl } from "./festivals.js";
 import { festFilms } from "./state.js";
 import { dopBooksHTML } from "./books.js";
 import { cardHTML, verdict, renderList } from "./feed.js";
@@ -98,7 +98,8 @@ var SAY={won:"★ Won",nom:"Nominated",short:"Shortlisted",film:"The film won"};
 function own(f){return f.n.filter(function(x){return x.s!=="film"})}
 function seasonHTML(L){
   return'<ul class="films sea">'+L.map(function(f){
-    return'<li class="film">'+posterHTML(f)+'<div class="fb"><h3>'+esc(bare(f.t))+"</h3>"+'<div class="cr"><span><em>Director</em>'+(f.dir.length?esc(f.dir.join(", ")):TBA)+"</span></div>"
+    var tr=trailerUrl(f,bare(f.t),f.y||f.releaseYear);
+    return'<li class="film">'+posterHTML(f,tr)+'<div class="fb"><h3><a class="film-tr" href="'+esc(tr)+'" target="_blank" rel="noopener noreferrer" title="Watch trailer on YouTube">'+esc(bare(f.t))+"</a></h3>"+'<div class="cr"><span><em>Director</em>'+(f.dir.length?esc(f.dir.join(", ")):TBA)+"</span></div>"
       +(f.n.length?'<ul class="sea-n">'+f.n.map(function(x){return'<li class="s-'+x.s+'"><b>'+SAY[x.s]+'</b> <a href="'+esc(festivalHref(x.e))+'">'+esc(fShort(x.e))+"</a> <span>"+esc(x.a)+"</span></li>"}).join("")+"</ul>":"")
       +(f.ev&&f.ev.ev?'<div class="fx lk">'+festLinks(f.ev)+"</div>":"")+"</div></li>"}).join("")+"</ul>";
 }

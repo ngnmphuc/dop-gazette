@@ -5,7 +5,7 @@
    All 4 tabs share the unified VOD-standard film card; VOD/Blu-ray/Leak cards also carry auto-verified pills and
    8 torrent + 7 subtitle links. An Available / Upcoming switcher puts released drops at the top without scrolling. */
 import { nomineeFilm } from "./trendingfilmcore.js";
-import { posterHTML, dopLinks, filmFacts, genreHTML, TBA } from "./festivals.js";
+import { posterHTML, dopLinks, filmFacts, genreHTML, TBA, trailerUrl } from "./festivals.js";
 import { $, D, G, ui, dm, esc, festFilms, getJSON, loadFilmMeta, filmMetadataFor, filmsNamed, norm, slug, when } from "./state.js";
 import { HV, MIN_YEAR, HV_OPTS, cleanTitle, hvNorm, isAdmin, hasTor, dayDiff, isLeak, loadHV, retryHV, buildHvIndex, matchHvFilm, effectiveCats, hvPills, hvBadges, hvLinksHTML, markAlertsSeen, alertsHTML } from "./homevideo.js";
 
@@ -95,6 +95,9 @@ function mergeRecord(x,h,kind){
     ed:(x.ed&&x.ed.length?x.ed:(disc&&disc.ed)||[]),
     studio:x.studio||(disc&&disc.studio)||"",
     th:x.th||hv.th||"",
+    rel:hv.rel||x.rel||"",
+    relCountry:hv.relCountry||x.relCountry||"",
+    jw:hv.jw||null,
     imdb:x.imdb||x.im||hv.imdb||"",
     img:x.img||hv.img||"",
     dir:uniqNames((hv.dir&&hv.dir.length?hv.dir:x.dir)||[]),
@@ -138,8 +141,8 @@ function formatTag(x,kind){
   var fmts=x.fmt&&x.fmt.length?x.fmt:["Blu-ray"];
   return fmts.map(function(f){return'<span class="rl-k'+(f==="4K"?" k4":"")+'">'+esc(f)+"</span>"}).join("");
 }
-// Unified VOD-standard film card across all 4 tabs (In theaters, VOD / Streaming, Blu-ray, Watchlist DoPs):
-// includes full metadata, auto-verified pills (Leak/quality/VI-EN Sub), all 7 category tags, and 8 torrent + 7 sub links
+// Unified Trending-Films-standard card across all 4 Releases tabs with JustWatch Streaming, clickable trailer title/poster,
+// auto-verified pills (Leak/quality/VI-EN Sub), all 7 category tags, and a clean bordered Torrent + Subtitles footer
 function relCard(x,fi,kind,today){
   var e=fi[hvNorm(x.t)],m=metaOf(x);
   var dop=uniqNames(dopsOf(x).concat(m.dop||[]));
@@ -148,31 +151,41 @@ function relCard(x,fi,kind,today){
   var ot=cleanTitle(x.ot||m.ot||m.o||"");
   if(ot&&hvNorm(ot)===hvNorm(x.t))ot="";
   var tag=formatTag(x,kind);
-  var extra=(kind==="vod"&&x.th?'<span class="na">In theaters '+esc(dm(dayKey(x.th)))+"</span>":"")
-    +(kind==="disc"&&x.studio?'<span class="na">'+esc(x.studio)+"</span>":"")
+  var extra=(kind==="disc"&&x.studio?'<span class="na">'+esc(x.studio)+"</span>":"")
     +(kind==="disc"&&x.ed&&x.ed.length?'<span class="na">'+esc(x.ed.join(" · "))+"</span>":"")
     +(e?'<a class="rl-f" href="#festival-'+esc(e.id)+'">'+esc(e.short||e.name)+"</a>":"");
 
   var sig=x.sig||{},cats=effectiveCats(x,m,dopHtml);
   if(e&&cats.indexOf("festival")<0)cats.push("festival");
+  var jwProv=(x.jw&&Array.isArray(x.jw.providers)?x.jw.providers:[]).concat(Array.isArray(m.streaming)?m.streaming:[]);
   var factsObj=Object.assign({},m,{
     t:x.t,y:x.y,im:x.imdb||m.im||"",img:x.img||m.img||"",dir:dir,dop:dop,
     g:(x.g&&x.g.length?x.g:m.g)||[],
     ir:sig.imdbRating||x.ir||m.ir||0,
     rt:sig.rt?String(sig.rt).replace(/%?$/,"%"):(x.rt?String(x.rt).replace(/%?$/,"%"):m.rt||""),
-    gro:m.gro||(+sig.gro>0?"$"+Math.round(sig.gro).toLocaleString("en-US"):x.gro||"")
+    gro:m.gro||(+sig.gro>0?"$"+Math.round(sig.gro).toLocaleString("en-US"):x.gro||""),
+    rel:x.rel||m.rel||"",
+    relCountry:x.relCountry||m.relCountry||"",
+    firstRel:x.firstRel||m.firstRel||"",
+    th:x.th||m.th||"",
+    pvod:x.pvod||m.pvod||"",
+    svod:(x.vod&&x.vod.date)||m.svod||"",
+    bd:(x.disc&&x.disc.date)?{d:x.disc.date}:(m.bd||null),
+    on:x.on||m.on||"",
+    streaming:jwProv
   });
+  var trUrl=trailerUrl(factsObj,x.t,x.y);
   var pillStr=hvPills(x,today);
   var gHtml=genreHTML(factsObj)||'<div class="gn">Genre '+TBA+"</div>";
-  return'<li class="film rl-row hv-card" data-k="'+esc(x.k)+'">'+posterHTML(factsObj)+'<div class="fb hv-bd">'
-    +'<h4 class="rl-t hv-t">'+esc(x.t)+(x.y?' <span class="rl-y hv-y">'+esc(String(x.y))+"</span>":"")+(ot?'<span class="orig hv-ot">'+esc(ot)+"</span>":"")+"</h4>"
-    +'<div class="rl-m">'+tag+extra+"</div>"
+  var badgesHtml=hvBadges(x,cats);
+  return'<li class="film rl-row hv-card" data-k="'+esc(x.k)+'">'+posterHTML(factsObj,trUrl)+'<div class="fb hv-bd">'
+    +'<div class="rl-card-top"><h4 class="rl-t hv-t"><a class="film-tr" href="'+esc(trUrl)+'" target="_blank" rel="noopener noreferrer" title="Watch trailer on YouTube">'+esc(x.t)+'</a>'+(x.y?' <span class="rl-y hv-y">'+esc(String(x.y))+"</span>":"")+(ot?'<span class="orig hv-ot">'+esc(ot)+"</span>":"")+"</h4>"
+    +'<div class="rl-m">'+tag+extra+"</div></div>"
     +gHtml
     +'<div class="cr"><span><em>Director</em>'+(dir.length?esc(dir.join(", ")):TBA)+"</span><span><em>Cinematographer</em>"+dopHtml+"</span></div>"
-    +filmFacts(factsObj,"","",false,{bare:true})
-    +(pillStr?'<div class="hv-ps">'+pillStr+"</div>":"")
-    +hvBadges(x,cats)
-    +hvLinksHTML(x)
+    +filmFacts(factsObj)
+    +(pillStr||badgesHtml?'<div class="rl-tags">'+(pillStr?'<div class="hv-ps">'+pillStr+"</div>":"")+badgesHtml+"</div>":"")
+    +'<div class="rl-links">'+hvLinksHTML(x)+"</div>"
     +"</div></li>";
 }
 function tabBar(tab,n){
@@ -242,7 +255,7 @@ function buildVodList(d,hvFilms,hvIdx,today,fi,wi){
   });
   (hvFilms||[]).forEach(function(h){
     if(!h||(h.y&&+h.y<MIN_YEAR))return;
-    if(h.pvod||(h.vod&&h.vod.date)){
+    if(h.pvod||(h.vod&&h.vod.date)||isLeak(h,today)){
       var rec=hvAsRecord(h,"vod");
       if(!isQualified(rec,fi,wi))return;
       out.push(rec);

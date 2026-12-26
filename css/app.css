@@ -1107,18 +1107,27 @@ table.stk td:empty{display:none}
 .hv-tools select,.hv-tools input{min-width:0;flex:1 1 200px;max-width:100%;padding:8px 10px;border:1px solid var(--line,#444);border-radius:6px;background:var(--bg,#111);color:var(--fg,#eee);font:inherit}
 .hv-list{list-style:none;margin:0;padding:0}
 .hv-bd{flex:1 1 auto;min-width:0}
-.film h4.hv-t{margin:0;font:700 16.5px/1.35 var(--f-head);color:var(--head);overflow-wrap:anywhere}
+.film h4.hv-t{margin:0;font:700 17px/1.35 var(--f-head);color:var(--head);overflow-wrap:anywhere}
+.film-tr{color:inherit;text-decoration:none}
+.film-tr:hover{color:var(--brand);text-decoration:underline;text-underline-offset:3px}
+.pst-lk{display:block;border-radius:4px;text-decoration:none;transition:opacity .15s ease}
+.pst-lk:hover{opacity:.88}
+.fx.stream{display:block;color:var(--ink)}
 .hv-y{font-weight:400;color:var(--mute,#aaa)}
 .hv-new{display:inline-block;margin-left:6px;padding:0 6px;border-radius:3px;background:var(--brand-fill,#C42A42);color:#fff;font-size:.7rem;font-weight:700;vertical-align:.2em}
-.hv-ps,.hv-bs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-.hv-p{padding:3px 8px;border:1px solid var(--line,#555);border-radius:4px;font-size:.82rem;color:var(--fg,#eee);overflow-wrap:anywhere}
+.rl-card-top{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
+.rl-tags{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.hv-ps,.hv-bs{display:flex;flex-wrap:wrap;gap:6px;margin:0}
+.hv-p{padding:3px 9px;border:1px solid var(--line,#555);border-radius:4px;font-size:.8rem;font-weight:600;color:var(--fg,#eee);overflow-wrap:anywhere}
 .hv-p.on{border-color:#5fbf7f;color:#8ee0a8}
-.hv-b{padding:2px 7px;border-radius:3px;font-size:.78rem;background:rgba(255,255,255,.08);color:var(--fg,#eee)}
+.hv-b{padding:2px 8px;border-radius:999px;font-size:.76rem;background:rgba(255,255,255,.07);color:var(--fg,#eee)}
 .hv-b.aw{border:1px solid #c9a227;color:#f0cf5a;background:none}
 .hv-prov{margin:6px 0;font-size:.86rem;color:var(--fg,#ddd)}
-.hv-l{display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0;font-size:.86rem}
-.hv-l a{overflow-wrap:anywhere}
-.hv-lh{flex-basis:100%;font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;color:var(--mute,#aaa)}
+.rl-links{margin-top:12px;padding:10px 12px;border:1px solid var(--line);border-radius:6px;background:var(--bg2);display:flex;flex-direction:column;gap:8px}
+.hv-l{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;margin:0;font-size:.82rem}
+.hv-l a{display:inline-block;padding:2px 8px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);text-decoration:none;overflow-wrap:anywhere}
+.hv-l a:hover{border-color:var(--brand);color:var(--brand)}
+.hv-lh{flex-basis:100%;font-size:.72rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--mute,#aaa)}
 .hv-clean{flex:0 0 auto;align-self:center}
 .rl-hv-err{margin:10px 0 0;padding:8px 12px;border:1px solid var(--line);border-radius:4px;font-size:13px;color:var(--ink)}
 .rl-al{margin:12px 0 0;border:1px solid var(--line);border-radius:var(--r-2);background:var(--bg2)}
@@ -1138,8 +1147,8 @@ table.stk td:empty{display:none}
 .rl-leak{margin-top:8px}
 .rl-leakh{color:#f0cf5a}
 /* Releases as film cards (24 Dec 2026) */
-.rl-list .film{padding:13px 0}
-.film h4.rl-t{margin:0;font:700 16.5px/1.35 var(--f-head);color:var(--head);overflow-wrap:anywhere}
+.rl-list .film{padding:18px 0;gap:16px}
+.film h4.rl-t{margin:0;font:700 17px/1.35 var(--f-head);color:var(--head);overflow-wrap:anywhere}
 .fx em{font-size:11.5px;letter-spacing:.03em}
 /* Festivals & Awards events in the Trending Films card (24 Dec 2026) */
 li.fcard h3 .yr{font-weight:600;color:var(--mute)}
