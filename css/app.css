@@ -1176,7 +1176,7 @@ li.fcard[data-st="now"] .ein{color:var(--tally);font-weight:600}
 
 /* ---------- Home: one line of navigation, the two parts as a switch, their topics beside it (24 Dec 2026) ---------- */
 .sect{display:flex;flex-direction:column;gap:6px;padding-top:18px}
-.sw{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--line);border-radius:var(--r-2);padding:3px;background:var(--bg2)}
+.sw{display:grid;grid-template-columns:repeat(3,auto);border:1px solid var(--line);border-radius:var(--r-2);padding:3px;background:var(--bg2)}
 .sw a{padding:9px 16px;border-radius:3px;text-align:center;font:600 14px/1.2 var(--f-body);color:var(--mute);text-decoration:none;white-space:nowrap}
 .sw a:hover{color:var(--head)}
 .sw a[aria-current]{background:var(--head);color:var(--bg)}
@@ -1356,3 +1356,14 @@ li.fcard[data-st="now"] .ein{color:var(--tally);font-weight:600}
 .ep.ar .vnames{margin-top:4px}
 @media (max-width:560px){.ep.ar .ep-ext small{display:none}}
 .ar-em{grid-column:1/-1}.ar-em iframe{display:block;width:100%;height:175px;border:0;border-radius:8px}
+/* TV Series (27 Dec 2026): the Feature Films / TV Series switch of Trending and Releases, and the series' cards */
+.sw.two{grid-template-columns:1fr 1fr;margin:14px 0 0}
+@media (max-width:899px){.sw a{padding:10px 6px;font-size:13px}}
+@media (min-width:560px){.sw.two{display:inline-grid;min-width:320px}}
+#v-films .sw.two+.vh+div,#relBox{margin-top:16px}
+.tv-air{margin:2px 0 4px;font:600 13px/1.4 var(--f-body);color:var(--mute)}
+.tv-air.air{color:var(--ok,#6fcf97)}
+.tv-air.soon{color:var(--gold-ink)}
+.posters.wrapg{flex-wrap:wrap;overflow:visible;row-gap:22px}
+.tv-great{margin-top:44px}
+@media (max-width:559px){.posters.wrapg li{flex:1 1 98px;max-width:calc(33.33% - 10px)}.posters.wrapg .pst{width:100%;height:auto;aspect-ratio:2/3}}

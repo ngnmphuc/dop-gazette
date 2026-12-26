@@ -5,7 +5,8 @@
    All 4 tabs share the unified VOD-standard film card; VOD/Blu-ray/Leak cards also carry auto-verified pills and
    8 torrent + 7 subtitle links. An Available / Upcoming switcher puts released drops at the top without scrolling. */
 import { nomineeFilm } from "./trendingfilmcore.js";
-import { posterHTML, dopLinks, filmFacts, genreHTML, TBA, trailerUrl } from "./festivals.js";
+import { renderReleasesTV } from "./tv.js";
+import { mediaSwitch, posterHTML, dopLinks, filmFacts, genreHTML, TBA, trailerUrl } from "./festivals.js";
 import { $, D, G, ui, dm, esc, festFilms, getJSON, loadFilmMeta, filmMetadataFor, filmsNamed, norm, slug, when } from "./state.js";
 import { HV, MIN_YEAR, HV_OPTS, cleanTitle, hvNorm, isAdmin, hasTor, dayDiff, isLeak, loadHV, retryHV, buildHvIndex, matchHvFilm, effectiveCats, hvPills, hvBadges, hvLinksHTML, markAlertsSeen, alertsHTML } from "./homevideo.js";
 
@@ -250,14 +251,14 @@ function buildThrList(d,hvFilms,hvIdx,today,fi,wi){
 function buildVodList(d,hvFilms,hvIdx,today,fi,wi){
   var out=[];
   (d.vod||[]).forEach(function(x){
-    if(x.y&&x.y<MIN_YEAR)return;
+    if(x.media==="tv"||x.y&&x.y<MIN_YEAR)return; // television has its own page (#releases-tv)
     var h=matchHvFilm(hvIdx,x);
     var rec=mergeRecord(x,h,"vod");
     if(!isQualified(rec,fi,wi))return;
     out.push(rec);
   });
   (hvFilms||[]).forEach(function(h){
-    if(!h||(h.y&&+h.y<MIN_YEAR))return;
+    if(!h||h.media==="tv"||(h.y&&+h.y<MIN_YEAR))return;
     if(h.pvod||(h.vod&&h.vod.date)||isLeak(h,today)){
       var rec=hvAsRecord(h,"vod");
       if(!isQualified(rec,fi,wi))return;
@@ -268,14 +269,14 @@ function buildVodList(d,hvFilms,hvIdx,today,fi,wi){
 }
 function buildDiscList(d,hvFilms,hvIdx,fi,wi){
   var out=[];
-  (d.disc||[]).filter(function(x){return x.y>=MIN_YEAR}).forEach(function(x){
+  (d.disc||[]).filter(function(x){return x.y>=MIN_YEAR&&x.media!=="tv"}).forEach(function(x){
     var h=matchHvFilm(hvIdx,x);
     var rec=mergeRecord(x,h,"disc");
     if(!isQualified(rec,fi,wi))return;
     out.push(rec);
   });
   (hvFilms||[]).forEach(function(h){
-    if(!h||!(h.y>=MIN_YEAR))return;
+    if(!h||h.media==="tv"||!(h.y>=MIN_YEAR))return;
     if(h.disc&&h.disc.date){
       var rec=hvAsRecord(h,"disc");
       if(!isQualified(rec,fi,wi))return;
@@ -323,6 +324,8 @@ function archiveGroupsHTML(past,today,row,lim){
 function renderReleases(){
   var box=$("relBox");
   if(!box)return;
+  $("relMedia").innerHTML=mediaSwitch("releases",ui.r.p==="tv");
+  if(ui.r.p==="tv"){renderReleasesTV(box);return}
   if(!REL.data){
     if(!REL.err)loadReleases(renderReleases);
     box.innerHTML=REL.err?'<p class="empty lerr" role="alert"><b>The release calendar could not be loaded.</b> <button type="button" class="linkbtn" id="relRetry">Retry</button></p>':'<p class="empty">Loading the release calendar…</p>';
@@ -350,13 +353,12 @@ function renderReleases(){
 
   var FIL=tab==="thr"?[["all","All"],["fest","Festival films"]]
     :tab==="dop"?[["all","All"],["thr","In theaters"],["vod","Streaming & digital"],["disc","Physical releases"]]
-    :tab==="vod"?[["all","All"],["svod","Streaming services"],["pvod","Digital (rent/buy)"],["tv","TV Series"],["fest","Festival films"]]
+    :tab==="vod"?[["all","All"],["svod","Streaming services"],["pvod","Digital (rent/buy)"],["fest","Festival films"]]
     :[["all","Latest films"],["fest","Festival films"]];
   if(!FIL.some(function(z){return z[0]===f}))f="all";
 
   var keepChip=function(x,chip){
     if(chip==="fest")return!!fi[hvNorm(x.t)]||catsFor(x,fi,wi).indexOf("festival")>=0;
-    if(chip==="tv")return x.media==="tv";
     if(tab==="dop"&&(chip==="thr"||chip==="vod"||chip==="disc"))return x._k===chip;
     if(chip==="svod")return x.type==="SVOD";
     if(chip==="pvod")return x.type==="PVOD";

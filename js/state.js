@@ -13,7 +13,9 @@ var CATS=[["interviews","Interviews","Interview"],["podcasts","Podcasts","Podcas
 // Home has two parts (24 Dec 2026): Cinematography and Film News, each with its own tabs. The third field says which
 // part it belongs to. Each part has five subjects: js/cinegate.js CINE_PILLARS and js/filmpillars.js PILLARS (24 Dec 2026)
 var PILLS=[["cinematography","All stories","cine"],["case-studies","Case Studies","cine","case_studies"],["interviews","Interviews","cine","interviews"],["gear-optics","Gear & Optics","cine","gear_optics"],["film-color","Film & Color","cine","workflow_color"],["societies","Societies & Honors","cine","societies_festivals"],
-  ["news","All stories","film"],["production","Production","film","production"],["film-crafts","Craft & BTS","film","craft"],["film-interviews","Interviews","film","interviews"],["film-festivals","Festivals","film","festivals"],["criticism","Criticism","film","criticism"]];
+  ["news","All stories","film"],["production","Production","film","production"],["film-crafts","Craft & BTS","film","craft"],["film-interviews","Interviews","film","interviews"],["film-festivals","Festivals","film","festivals"],["criticism","Criticism","film","criticism"],["industry-news","Industry News","film","industry"],
+  // The third part, television (27 Dec 2026): the same stories, told apart by js/tvcore.js; its cinematography first
+  ["tv","All stories","tv"],["tv-cinematography","Cinematography","tv","cinematography"],["tv-production","Production","tv","production"],["tv-crafts","Craft & BTS","tv","craft"],["tv-interviews","Interviews","tv","interviews"],["tv-awards","Awards","tv","festivals"],["tv-criticism","Criticism","tv","criticism"]];
 // Tabs of before that day lead to the subject that holds their stories now
 var PILL_WAS={bts:"case-studies",analysis:"case-studies",crafts:"case-studies",masterclass:"interviews",masterclasses:"interviews",tech:"gear-optics","cine-awards":"societies",projects:"production",trailers:"production",casting:"production","film-awards":"film-festivals",reviews:"criticism",boxoffice:"news"};
 function pillNow(c){return Object.prototype.hasOwnProperty.call(PILL_WAS,c)?PILL_WAS[c]:c}
@@ -43,7 +45,7 @@ var ADMIN_KEY="dopGazette.admin";
 var HOME_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5 12 4.5l8.5 7"/><path d="M6 10v9.5h12V10"/></svg>';
 var SEARCH_SVG='<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>';
 var PLAY_SVG='<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1v8l7-4z"/></svg>';
-var D={build:null,filmIdx:null,filmDays:{},fidx:null,filmMeta:null,flatest:[],fdays:{},off:null,offFilm:null,dup:null,dupMap:null,dupGroups:null,topics:null,wl:null,fest:null,fstate:null,fdom:null,fruns:null,film:null};
+var D={build:null,filmIdx:null,filmDays:{},fidx:null,filmMeta:null,flatest:[],fdays:{},off:null,offFilm:null,dup:null,dupMap:null,dupGroups:null,topics:null,wl:null,fest:null,tv:null,fstate:null,fdom:null,fruns:null,film:null};
 var ui={r:{v:"home"},stg:"",wire:"cine",dtab:"all",q:"",lq:"",lang:ALL,aq:"",wq:"",lim:PAGE,tg:"all",pf:ALL,pq:"",plim:PAGE,open:new Set(),shut:new Set()};
 var conn="connecting",loaded=false,seenF=null,fresh=new Set(),dayPromises={};
 var toastTimer=0,lastPoll=0,polling=false;
@@ -210,7 +212,7 @@ function getJSON(p){
   });
 }
 // A clear message in place of the missing content, with a Retry that reloads only that file
-var LOAD_NAME={core:"The news",wl:"The watchlist",film:"Film News",fest:"Festival line-ups",scope:"Source status",log:"The gather log",dst:"Archive-wide counts"};
+var LOAD_NAME={core:"The news",wl:"The watchlist",film:"Film News",fest:"Festival line-ups",tv:"The television series",scope:"Source status",log:"The gather log",dst:"Archive-wide counts"};
 function loadErrHTML(key,tag){return"<"+(tag||"p")+' class="empty lerr" role="alert"><b>'+esc(LOAD_NAME[key]||"This data")+" could not be loaded.</b> "+'<button type="button" class="linkbtn" data-retry="'+esc(key)+'">Retry</button></'+(tag||"p")+">"}
 function retryLoad(key){
   if(key==="core"){loadAll();return}
@@ -290,6 +292,8 @@ function filmMetadataFor(f){
 // Identified films with this title (for award lists that give no ID: js/trendingfilmcore.js nomineeFilm decides)
 function filmsNamed(t){filmMetadataFor({});return FILM_META_INDEX.named&&FILM_META_INDEX.named[norm(t)]||[]}
 function loadFilmMeta(){if(D.filmMeta)return Promise.resolve(D.filmMeta);return getJSON("film-metadata.json").then(function(v){if(!v||!Array.isArray(v.films))throw new Error("bad");D.filmMeta=v;if(loaded&&ui.r.v!=="home")refresh();return v}).catch(function(){return null})}
+// The series followed (data/tv.json, scripts/tv-series.mjs): which stories are television, and the TV Series pages
+function loadTV(){LS.tv="";return getJSON("tv.json").then(function(v){if(!v||!Array.isArray(v.series))throw new Error("bad");D.tv=v;LS.tv="ok"}).catch(function(){if(!D.tv)D.tv=false;LS.tv="err"})}
 function loadFest(){loadFilmMeta();getJSON("event-times.json").then(function(v){D.times=v&&v.items||{};if(D.fest&&ui.r&&ui.r.v!=="home")refresh()}).catch(function(){D.times={}});return getJSON("festivals.json").then(function(v){if(!v||!Array.isArray(v.festivals))throw new Error("bad");D.fest=v;LS.fest="ok"}).catch(function(){if(!D.fest)D.fest=false;LS.fest="err"})}
 // festivals.json (about 1.3 MB) loads only when a page needs it (Festivals, Trending Films, a festival, Search,
 // a DoP page); otherwise a few seconds after the first stories are on screen (Home's festivals strip)
@@ -332,7 +336,7 @@ function loadAll(){
   loadLive();
   // Home depends on these three auxiliary files as well as the core feed. Resolve them together before the
   // first populated render; otherwise Film News/off-front corrections arrive later and replace the whole lead grid.
-  var aux=settle([getJSON("feed/topics.json"),getJSON("feed/offfront.json"),loadFilm(),ensureFest()]);
+  var aux=settle([getJSON("feed/topics.json"),getJSON("feed/offfront.json"),loadFilm(),ensureFest(),loadTV()]);
   var core=settle([getJSON("feed/index.json"),getJSON("feed/latest.json"),getJSON("watchlist.json")]);
   return Promise.all([core,aux]).then(function(pair){
     var r=pair[0],a=pair[1];

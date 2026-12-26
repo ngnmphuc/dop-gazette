@@ -13,7 +13,7 @@ import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { readJSON, sleep } from "./lib/util.mjs";
 import { key } from "../js/tvcore.js";
-import { nominated, reported, pickShow, toSeries, worthy, followed, sane } from "./lib/tv-series.mjs";
+import { samePerson, nominated, reported, pickShow, toSeries, worthy, followed, sane } from "./lib/tv-series.mjs";
 
 const ROOT = process.env.TV_ROOT ? path.resolve(process.env.TV_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const P = (...a) => path.join(ROOT, ...a), DRY = process.argv.includes("--dry-run"), NOW = Date.now();
@@ -57,6 +57,7 @@ for (const c of pool.values()) {
   show = await maze(`/shows/${id}?embed[]=seasons&embed[]=nextepisode`);
   if (!show) { if (was) found.push([was, c]); continue; }
   const s = toSeries(show, { y: c.y }); if (c.seed) s.t = c.conf.t;
+  c.animation = /^animation$/i.test(show.type || "");
   found.push([{ ...s, dop: was?.dop || [], by: was?.by || [], ir: was?.ir || 0, iv: was?.iv || 0 }, c]);
 }
 if (src.tvmaze.failed > pool.size / 4) src.tvmaze.ok = false;
@@ -75,27 +76,32 @@ for (const [s, c] of found) {
   const why = worthy(s, c, conf.gate, conf.networks, NOW);
   if (!why) { out.push(`${s.t} (${s.ir || "no rating"}, ${s.iv || 0})`); continue; }
   if (keys.has(s.tvm)) continue; keys.add(s.tvm);
-  s.why = why; for (const d of c.dop || []) if (!s.dop.some((x) => key(x) === key(d))) s.dop.push(d);
+  s.why = why; for (const d of c.dop || []) if (!s.dop.some((x) => samePerson(x, d))) s.dop.push(d);
   if (c.conf) for (const f of ["own", "film", "aka"]) if (c.conf[f]) s[f] = c.conf[f];
   kept.push(s);
 }
+// What the festivals index already knows of the series, by its IMDb id: cinematographers, Rotten Tomatoes
+{ const by = new Map(kept.map((s) => [s.im, s])); for (const f of Object.values(fest.filmInfo || {})) { const s = f.im && by.get(f.im); if (!s) continue; for (const d of f.dop || []) if (!s.dop.some((x) => samePerson(x, d))) s.dop.push(d); if (f.rt) s.rt = f.rt; } }
 { const n = {}; for (const s of kept) n[s.k] = (n[s.k] || 0) + 1; for (const s of kept) if (n[s.k] > 1) s.k += "-" + s.y; }
 // A film of the last three years with the same title: a headline must say which one it means
 const films = new Set(Object.entries(fest.filmInfo || {}).filter(([p, f]) => !/series\)|miniseries\)/i.test(p) && (Number(String(f.rel || "").slice(0, 4)) || 0) >= new Date(NOW).getUTCFullYear() - 2 && (f.bud || f.gro || f.th)).map(([p]) => key(p.replace(/\s*\([^)]*\)$/, ""))));
 for (const s of kept) if (!s.own && films.has(key(s.t))) s.film = true;
 
-// 5. Wikidata: directors of photography and creators
-try {
-  const ids = kept.map((s) => s.im).filter(Boolean), by = new Map(kept.map((s) => [s.im, s]));
-  for (let i = 0; i < ids.length; i += 80) {
-    const q = `SELECT ?im ?p ?n WHERE { VALUES ?im { ${ids.slice(i, i + 80).map((x) => `"${x}"`).join(" ")} } ?s wdt:P345 ?im. { ?s wdt:P344 ?o. BIND("dop" AS ?p) } UNION { ?s wdt:P170 ?o. BIND("by" AS ?p) } ?o rdfs:label ?n. FILTER(LANG(?n)="en") }`;
-    const r = await fetch(WD + "?format=json&query=" + encodeURIComponent(q), { headers: { "user-agent": UA, accept: "application/sparql-results+json" }, signal: AbortSignal.timeout(60000) });
-    if (!r.ok) throw new Error("HTTP " + r.status);
-    for (const b of (await r.json()).results.bindings) { const s = by.get(b.im.value), L = s?.[b.p.value]; if (L && !L.some((x) => key(x) === key(b.n.value))) L.push(b.n.value); }
-    await sleep(GAP);
+// 5. Wikidata: directors of photography and creators, 30 series a query; a query that fails costs only its own series
+{
+  const by = new Map(kept.filter((s) => s.im).map((s) => [s.im, s])), ids = [...by.keys()]; let ok = 0, bad = "";
+  for (let i = 0; i < ids.length && ids.length; i += 30) {
+    const q = `SELECT ?im ?p ?n WHERE { VALUES ?im { ${ids.slice(i, i + 30).map((x) => `"${x}"`).join(" ")} } ?s wdt:P345 ?im. VALUES (?w ?p) { (wdt:P344 "dop") (wdt:P170 "by") } ?s ?w ?o. ?o rdfs:label ?n. FILTER(LANG(?n)="en") }`;
+    try {
+      const r = await fetch(WD + "?format=json&query=" + encodeURIComponent(q), { headers: { "user-agent": UA, accept: "application/sparql-results+json" }, signal: AbortSignal.timeout(40000) });
+      if (!r.ok) throw new Error("HTTP " + r.status);
+      for (const b of (await r.json()).results.bindings) { const s = by.get(b.im.value), L = s?.[b.p.value]; if (L && !L.some((x) => samePerson(x, b.n.value))) L.push(b.n.value); }
+      ok++;
+    } catch (e) { bad = e.message; if (!ok && i >= 60) break; }
+    await sleep(GAP * 2);
   }
-  src.wikidata = { ok: true };
-} catch (e) { src.wikidata = { ok: false, err: e.message }; }
+  src.wikidata = { ok: ok > 0 && !bad, n: ok, ...(bad ? { err: bad } : {}) };
+}
 for (const s of kept) { s.dop = s.dop.slice(0, 8); s.by = s.by.slice(0, 4); }
 
 kept.sort((a, b) => a.t.localeCompare(b.t));

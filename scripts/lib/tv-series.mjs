@@ -3,26 +3,30 @@
 import { key, context, seriesIndex, seriesOf } from "../../js/tvcore.js";
 import { slug } from "./util.mjs";
 
-// Awards categories of scripted television
-const TV_CAT = /series|television|\btv\b|miniseries|limited|telefilm|drama programme|scripted comedy|international programme|single drama|leading act(?:or|ress)|supporting act(?:or|ress)|photography and lighting: fiction/i;
-const NOT_SCRIPTED = /reality|variety|factual|documentar|nonfiction|news|lifestyle|talk|children|kids|game show|sports?|commercial|music video|entertainment p|daytime|podcast|host|competition|information|short form|stand-?up/i;
-const TV_EVENT = new Set(["emmys", "creative-emmys", "bafta-tv", "bafta-tv-craft", "golden-globes", "critics-choice", "asc", "sag", "dga", "wga", "pga", "aacta", "platino", "csa", "prix-afc", "bsc", "canneseries", "series-mania", "astra-tv", "tca", "peabody"]);
-export const isTvCategory = (e, a) => !NOT_SCRIPTED.test(a || "") && (e.media === "TV" ? e.id !== "cinema-eye" : TV_CAT.test(a || ""));
+// The prizes that speak for a series: best drama, comedy or limited series, TV movie, directing, cinematography, at the
+// awards the whole trade watches. A nomination for stunts, or at a national awards, does not bring a series in.
+const TOP_CAT = /(?:drama|comedy|limited|anthology|musical or comedy).{0,40}(?:series|programme|movie)|(?:television|tv).{0,40}(?:series|movie|film)|series.{0,20}(?:drama|comedy)|miniseries|regular series|half-hour series|scripted comedy|single drama|directing|director|cinematograph|photography and lighting|made for tele/i;
+const NOT_SCRIPTED = /reality|variety|factual|documentar|nonfiction|news|lifestyle|talk|children|kids|game show|sports?|commercial|music video|entertainment p|daytime|podcast|\bhost|competition|information|short form|stand-?up|animated|act(?:or|ress)|performance|foreign|supporting/i;
+const FILM_CAT = /motion picture(?! made)|theatrical|feature film|\bbest (?:picture|director|cinematography|film)$/i;
+const TOP_EVENT = new Set(["emmys", "creative-emmys", "bafta-tv", "bafta-tv-craft", "golden-globes", "critics-choice", "asc", "sag", "dga", "wga", "pga", "bsc", "tca", "peabody"]);
+export const isTvCategory = (e, a) => TOP_CAT.test(a || "") && !NOT_SCRIPTED.test(a || "") && (e.media === "TV" || !FILM_CAT.test(a || ""));
 /** "“In God We Trust” Marcell Rév (HBO)", "Pete Konczal, ASC for \"Isle of Joy\" (Netflix)" → names */
 export function cameraNames(who) {
   return String(who || "").replace(/["“][^"”]*["”]/g, " ").replace(/\([^)]*\)/g, " ").replace(/\bfor\s*$/i, " ").replace(/,?\s*:.*$/, " ").replace(/\bEpisode \d+.*$/i, " ")
     .replace(/,\s*(?:ASC|BSC|AFC|CSC|ACS|ISC|AIC|ACO|DFF|NSC|FSF)\b/g, "").split(/\s*(?:,|;|\band\b|&)\s*/).map((n) => n.replace(/\s+/g, " ").trim()).filter((n) => /^\p{Lu}[\p{L}.'’-]+(?: [\p{L}.'’-]+)+$/u.test(n)).slice(0, 4);
 }
+/** "Peter Konczal" and "Pete Konczal" */
+export const samePerson = (a, b) => { const x = key(a).split(" "), y = key(b).split(" "); return key(a) === key(b) || (x.at(-1) === y.at(-1) && x[0].slice(0, 3) === y[0].slice(0, 3)); };
 /** Series named in the scripted categories of the last two years' awards: Map key → {t, n, cam, dop, ev} */
 export function nominated(fest, now = Date.now()) {
   const m = new Map();
   for (const e of [...(fest.festivals || []), ...(fest.announced || [])]) {
-    if (!(e.media === "TV" || TV_EVENT.has(e.id)) || now - (Date.parse(e.end || e.start || "") || now) > 540 * 864e5) continue;
+    if (!TOP_EVENT.has(e.id) || now - (Date.parse(e.end || e.start || "") || now) > 540 * 864e5) continue;
     const add = (t, a, cam, who) => {
       const k = key(t); if (!k || !isTvCategory(e, a)) return;
       const r = m.get(k) || { t, n: 0, cam: 0, dop: [], ev: new Set(), seen: new Set() };
       if (!r.seen.has(e.id + e.year + a)) { r.seen.add(e.id + e.year + a); r.n++; if (cam) r.cam++; }
-      if (cam) for (const d of cameraNames(who)) if (!r.dop.includes(d)) r.dop.push(d);
+      if (cam) for (const d of cameraNames(who)) if (!r.dop.some((x) => samePerson(x, d))) r.dop.push(d);
       r.ev.add((e.short || e.name) + " " + e.year); m.set(k, r);
     };
     for (const c of e.cats || []) for (const n of c.n || []) add(n.t, c.a, false, "");
@@ -54,6 +58,9 @@ export function toSeries(show, extra = {}) {
   const S = (show._embedded?.seasons || []).filter((s) => s.number > 0).map((s) => ({ n: s.number, s: day(s.premiereDate), e: day(s.endDate), ep: Number(s.episodeOrder) || 0 })).sort((a, b) => a.n - b.n);
   const nx = show._embedded?.nextepisode, y = Number(String(show.premiered || "").slice(0, 4)) || extra.y || 0;
   const limited = extra.limited || (S.length === 1 && show.status === "Ended");
+  // An end date equal to the first one of a season still to come, or of one whose length is not known, only means that
+  // no later episode is listed yet
+  const now = extra.now || Date.now(); for (const s of S) if (s.e && s.e >= new Date(now).toISOString().slice(0, 10) && (!s.ep || s.e === s.s)) s.e = "";
   const o = { k: slug(show.name) + (extra.dupe ? "-" + y : ""), t: show.name, y, end: show.status === "Ended" ? Number(String(show.ended || "").slice(0, 4)) || 0 : 0, st: show.status || "", net: show.network?.name || show.webChannel?.name || "", g: (show.genres || []).slice(0, 4), img: https(show.image?.medium), im: /^tt\d+$/.test(show.externals?.imdb || "") ? show.externals.imdb : "", tvm: show.id, url: https(show.officialSite), fmt: limited ? "limited" : "series", seasons: S };
   if (nx && day(nx.airdate)) o.next = { d: nx.airdate, s: nx.season, e: nx.number };
   return o;
@@ -63,8 +70,9 @@ export function worthy(s, f, gate, networks, now = Date.now()) {
   if (f.seed) return "owner";
   const r = s.ir || 0, v = s.iv || 0, ok = (g) => g && r >= g.rating && v >= g.votes;
   if (r && v > 1500 && r < 7) return "";
+  if (f.animation && !f.cand) return ""; // drawn series: only those on the list
   if (f.cam && ok(gate.camera)) return "camera";
-  if (f.n && ok(gate.nominated)) return "nominated";
+  if (f.n && ok(gate.nominated) && (networks.includes(s.net) || r >= gate.acclaimed.rating - 0.1)) return "nominated";
   if (ok(gate.acclaimed)) return "acclaimed";
   if (f.outlets >= gate.press.outlets && ok(gate.press)) return "press";
   // Not aired yet, or just begun: no rating to go by, so the outlets and the network speak for it

@@ -62,6 +62,7 @@
     <div class="trend-head" id="trendHead" hidden><h2 class="vh" id="trendH">Top stories</h2></div>
     <div class="top home-top"><div><div id="hero"></div><div class="subs" id="subs"></div></div></div>
     <section class="hstrip" id="hStrip" hidden aria-labelledby="hStripH"><h2 class="box-h hsec" id="hStripH"></h2><ul class="posters" id="hStripList"></ul></section>
+    <section class="hstrip" id="hStrip2" hidden aria-labelledby="hStrip2H"><h2 class="box-h hsec" id="hStrip2H"></h2><ul class="posters" id="hStrip2List"></ul></section>
     <div id="hTopics"></div>
     <section class="hblk" id="hWatch" hidden aria-labelledby="hWatchH"><h2 class="box-h hsec" id="hWatchH"><span>Videos</span><a href="#videos">More ›</a></h2><div class="hw-v" id="hWatchBody"></div></section>
     <section class="hblk" id="hPods" hidden aria-labelledby="hPodsH"><h2 class="box-h hsec" id="hPodsH"><span>Podcasts</span><a href="#podcasts">More ›</a></h2><div class="hw-a" id="hPodsBody"></div></section>
@@ -111,14 +112,16 @@
   </section>
 
   <section class="view" id="v-films" hidden inert>
-    <div class="pagehead"><h2 data-h1>Trending Films</h2><span id="filmsSub"></span></div>
-    <h2 class="vh">Films</h2>
+    <div class="pagehead"><h2 data-h1>Trending</h2><span id="filmsSub"></span></div>
+    <nav class="sw two" id="filmsMedia" aria-label="Feature films or TV series"></nav>
+    <h2 class="vh">Ranking</h2>
     <div id="filmsBox" style="max-width:900px"></div>
   </section>
 
 
   <section class="view" id="v-releases" hidden inert>
     <div class="pagehead"><h2 data-h1>Releases</h2><span id="relSub"></span></div>
+    <nav class="sw two" id="relMedia" aria-label="Feature films or TV series"></nav>
     <h2 class="vh">Release dates</h2>
     <div id="relBox" style="max-width:900px"></div>
   </section>
@@ -227,7 +230,7 @@
 
 <footer class="foot"><div class="wrap">
   <div><a class="logo" href="#home" aria-label="The DoP Gazette, home"><b>DoP</b><span>Gazette</span></a>
-    <p class="fl-cred">Stories are gathered automatically from the press, podcasts and YouTube; texts and images belong to their original publishers. Film data and posters: Wikipedia, Wikidata, Cinemateca and When To Stream. Ratings: information courtesy of IMDb (imdb.com), used with permission. <a href="https://github.com/ngnmphuc/dop-gazette" rel="noopener">Source code on GitHub</a></p></div>
+    <p class="fl-cred">Stories are gathered automatically from the press, podcasts and YouTube; texts and images belong to their original publishers. Film data and posters: Wikipedia, Wikidata, Cinemateca and When To Stream; television series: <a href="https://www.tvmaze.com" rel="noopener">TVmaze</a> (CC BY-SA). Ratings: information courtesy of IMDb (imdb.com), used with permission. <a href="https://github.com/ngnmphuc/dop-gazette" rel="noopener">Source code on GitHub</a></p></div>
 </div></footer>
 <div class="player" id="player" hidden>
   <section class="tx" id="txPanel" aria-label="Transcript" hidden></section>

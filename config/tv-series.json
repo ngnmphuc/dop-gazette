@@ -3,11 +3,11 @@
  "note": "Television series the Gazette always follows: the owner's picks (27 Dec 2026) and series the critics rank highest. Everything else is found by scripts/tv-series.mjs (awards nominations, the press) and must pass the quality gate below. y: year of the first season. own: the title by itself names the series. film: a film has this title too, so a headline must also say it is television. aka: other spellings.",
  "gate": {
   "nominated": {
-   "rating": 7.5,
-   "votes": 3000
+   "rating": 7.8,
+   "votes": 5000
   },
   "camera": {
-   "rating": 7.2,
+   "rating": 7.4,
    "votes": 1500
   },
   "press": {
@@ -130,7 +130,7 @@
   {"t": "Black Rabbit", "y": 2025, "own": true},
   {"t": "Beef", "y": 2023},
   {"t": "Dune: Prophecy", "y": 2024, "own": true},
-  {"t": "Arcane", "y": 2021},
+  {"t": "Arcane", "y": 2021, "aka": ["Arcane: League of Legends"]},
   {"t": "Heated Rivalry", "y": 2025, "own": true},
   {"t": "Death by Lightning", "y": 2025, "own": true},
   {"t": "Peaky Blinders", "y": 2013, "own": true},
@@ -157,7 +157,7 @@
   {"t": "Squid Game", "y": 2021, "own": true},
   {"t": "My Brilliant Friend", "y": 2018, "own": true},
   {"t": "Babylon Berlin", "y": 2017, "own": true},
-  {"t": "Gomorrah", "y": 2014, "film": true},
+  {"t": "Gomorrah", "y": 2014, "film": true, "aka": ["Gomorra", "Gomorra: La serie"]},
   {"t": "Dekalog", "y": 1989, "own": true},
   {"t": "The Boys", "y": 2019},
   {"t": "Masters of the Air", "y": 2024, "own": true},
