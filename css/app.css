@@ -405,7 +405,7 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .tq-f{color:var(--cam);margin-right:8px}
 .tq-w{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}.tq-w h4{margin:0 0 6px;font:700 15px/1.3 var(--f-body);color:var(--head)}
 .tq-w ul{margin:0;padding:0;list-style:none}.tq-w li{padding:5px 0;font-size:14.5px;line-height:1.45}.tq-w b{color:var(--mute);font-weight:600}.tq-w span{color:var(--mute);font-size:13px}
-.tq-w a{color:var(--head);text-decoration:none}.tq-w a:hover{color:var(--brand);text-decoration:underline}
+.tq-w a{color:var(--head);text-decoration:underline;text-underline-offset:2px}.tq-w a:hover{color:var(--brand);text-decoration:underline}
 .tq-l .tq-s{margin-top:6px;font-size:13px;color:var(--mute)}
 .tq-s a{color:var(--mute);text-decoration:underline;text-underline-offset:2px}.tq-s a:hover{color:var(--brand)}
 .tq-o{margin:0;padding:0;list-style:none}
