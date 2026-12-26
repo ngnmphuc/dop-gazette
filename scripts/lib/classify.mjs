@@ -2,7 +2,7 @@
 import { isMaking } from "./making.mjs";
 import { norm, fold } from "./util.mjs";
 import { filmNewsV4, FILTER_RULES_V4 } from "./filter-v4.mjs";
-import { filmNewsCheck, FILM_NEWS_V, tabloidPersonal, isTvStory, pressReject, leadReject, castingOnly, craftRescue, quotedTitle, dbPage } from "./film-news.mjs";
+import { filmNewsCheck, FILM_NEWS_V, tabloidPersonal, isTvStory, isEditorialTvStory, pressReject, leadReject, castingOnly, craftRescue, quotedTitle, dbPage } from "./film-news.mjs";
 import { pillarOf } from "../../js/filmpillars.js";
 import { sportNews, SPORT_DOM } from "./sport.mjs";
 import fsSync from "node:fs";
@@ -696,7 +696,7 @@ export function trustOf(x) {
 // no outlet or hosting platform keeps an unrelated headline.
 const CINE_OUTLET = /(^|\.)(variety\.com|deadline\.com|hollywoodreporter\.com|ew\.com|thewrap\.com|slashfilm\.com|goldderby\.com|rottentomatoes\.com|cineuropa\.org|screenanarchy\.com|sensesofcinema\.com|fangoria\.com|screendaily\.com|indiewire\.com|awardswatch\.com|nofilmschool\.com|asianmoviepulse\.com|boxofficepro\.com|the-numbers\.com|reverseshot\.org|lwlies\.com|thefilmstage\.com|theplaylist\.net|sundance\.org|tiff\.net|criterion\.com|highonfilms\.com|hancinema\.net|eiga\.com|filmcomment\.com|bfi\.org\.uk|cahiersducinema\.com|phantasmag\.com|afa-academy\.com|asiapacificscreenacademy\.com|filmmakermagazine\.com|cinemaescapist\.com|rogerebert\.com|slantmagazine\.com|inreviewonline\.com|ioncinema\.com|letterboxd\.com|povmagazine\.com|documentary\.org|cinephiliabeyond\.org|directorsnotes\.com|sabzian\.be|desistfilm\.com|cinemontage\.org|moviemaker\.com|blcklst\.com|cinematoday\.jp|windowsonworlds\.com|easternkicks\.com|latamcinema\.com|cine21\.com|filmbiz\.asia|filmcompanion\.in|mubi\.com|filmlinc\.org|theasc\.com|britishcinematographer\.co\.uk|camerimage\.pl|cinematographyworld\.com|ascmag\.com|frame\.io|postperspective\.com|befores-afters\.com|fxguide\.com|asoundeffect\.com|artofthecut\.)$/i;
 const PROMO = /\| TIFF 365\b|\bTHR News Podcast\b|\bwomen in entertainment\b|\bwhat does .{2,30} mean to you\b|^\S+(?: \S+)? podcast$/i;
-export const FILM_GATE_V = 9; // 7 (24 Dec 2026): five subjects and the reject_* rules · 6 (13 Dec 2026): sport detector shared with the cinematography gate
+export const FILM_GATE_V = 10; // 10 (26 Dec 2026): Industry News + curated scripted TV; 9 (24 Dec 2026): five subjects
 /** Film press gate: {ok, why, code, uncertain, lane, filterTrace}. Outlet reputation is never a substitute for relevance.
  *  v5 (12 Dec 2026): the editorial decision is filmNewsCheck (film-news.mjs) with a reason code; hard exclusions
  *  can no longer be lifted by the V4 craft shield, a broad film word or a studio name (before, shieldApplied skipped
@@ -733,15 +733,15 @@ export function filmGate(x) {
   const tv = isTvStory(title, original, desc);
   const reject = (code, why, field = "headline", uncertain = false, shield = v4.shieldApplied) => ({ ok: false, why: code, code, detail: why, uncertain, lane: "reject", filterTrace: trace("reject", "reject", [code], field, shield, { grayZone: code === "insufficient_film_context", reason: why, uncertain }) });
   if (localPress(x, dom) && !/cinematograph|director of photography|撮影監督|촬영감독/i.test(title + " " + original)) return reject("reject_local_press", "an outlet of one country's own film news", "source");
-  // 1. The reject rules (24 Dec 2026): deals, box office, business and obituaries, lists, gossip, television and shop talk
-  const story = { title, original, desc, url }, rescued = craftRescue(story);
+  // 1. Hard exclusions remain first. Scripted TV is admitted only through the narrow editorial rule below.
   const sectionTV = x.sec === "tv" || SEC_TV.test(String(x.f || ""));
+  const trustedTV = CINE_OUTLET.test(dom) || TRADES.test(dom) || sectionTV;
+  const tvAllowed = isEditorialTvStory(title, original, desc, trustedTV);
+  const story = { title, original, desc, url, allowTv: tvAllowed }, rescued = craftRescue(story);
   const rej = pressReject(story);
   if (rej) return reject(rej.code, rej.why, rej.field, false, v4.shieldApplied && !tv && !sectionTV);
-  // Editorial scope (15 Dec 2026): reject TV-section feeds outright. Film/Awards section metadata
-  // is a discovery hint only, never an editorial bypass; every story must pass the same film-news gate.
-  if (sectionTV) return { ...reject("irrelevant_tv_entertainment", "TV section is outside the Gazette scope", "source.section", false, false) };
-  if (tv) return { ...reject("irrelevant_tv_entertainment", "TV/series story", "headline", false, false), why: "television and series are outside the Gazette scope" };
+  if (sectionTV && !tvAllowed) return { ...reject("irrelevant_tv_entertainment", "TV section story is outside the curated scripted-series scope", "source.section", false, false) };
+  if (tv && !tvAllowed) return { ...reject("irrelevant_tv_entertainment", "TV story is outside the curated scripted-series scope", "headline", false, false) };
   if (isGearSale(title + " " + original + " " + desc)) return { ...reject("irrelevant_promotion", "gear sale", "headline", false, false), why: "camera or gear shopping promotion" };
   if (v4.hardReject && !(rescued && v4.why === "click-listicle")) { const code = /korean-democratic-party-politics/.test(v4.why) ? "irrelevant_politics" : /dp-world-entity/.test(v4.why) ? "insufficient_film_context" : /listicle/.test(v4.why) ? "reject_listicle" : /dating|gossip/.test(v4.why) ? "irrelevant_personal" : "irrelevant_promotion"; return reject(code, v4.why, v4.matchedField); }
   const t = title + " " + original;
@@ -750,10 +750,10 @@ export function filmGate(x) {
   if (SPORT_DOM.test(dom)) return reject("irrelevant_sport", "sports outlet");
   // Games coverage (classify.mjs gameNews: launches, trailers, studios); screen adaptations of games stay
   if (gameNews(t, true)) return reject("irrelevant_games", "games coverage");
-  if (castingOnly(title, original)) return reject("reject_casting", "an actor's casting, no director's project");
+  if (castingOnly(title, original) && !tvAllowed) return reject("reject_casting", "an actor's casting, no director's project");
   if (dbPage(title, dom) || (original && dbPage(original, dom))) return reject("irrelevant_database", "database or gallery page");
   // 2. Relevance: is it about films and filmmakers
-  const v = filmNewsCheck({ title, original: original !== title ? original : "", desc, dom, outlet: CINE_OUTLET.test(dom) });
+  const v = filmNewsCheck({ title, original: original !== title ? original : "", desc, dom, outlet: CINE_OUTLET.test(dom), tvAllowed, tvTrusted: trustedTV });
   // 3. The subject. The publisher's own section or a source kept for one subject can decide a headline that is only a
   // film's title ("Artificial", rogerebert.com/reviews); it never lifts an exclusion.
   const feedOK = CINE_OUTLET.test(dom) || FILM_FEED(x), hint = pillarHint(x);
