@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Film News editorial gate (classify.mjs filmGate v5 → film-news.mjs filmNewsCheck), no network.
+// Film News editorial gate (classify.mjs filmGate v10 → film-news.mjs filmNewsCheck), no network.
 // tests/fixtures/film-news-cases.json: real film press headlines labelled by hand, and synthetic cases per group of the
 // editorial brief (projects, filmmakers, cinematographers, production, festivals, industry, scripted-TV craft, casting,
 // private life, gossip, fashion, unscripted TV, guides, promotions, predictions, music, keyword traps, no-keyword film
@@ -28,7 +28,7 @@ for (const c of F.synthetic) {
   check(got === c.expect, `[${c.group}] expected ${c.expect}, got ${got} (${g.code}): ${c.t}`);
   check(g.ok ? KEEP_CODES.includes(g.code) : DROP_CODES.includes(g.code), `[${c.group}] reason code "${g.code}" is a known code: ${c.t}`);
 }
-// Five subjects and the reject codes (24 Dec 2026): the exact subject or code of every case
+// Six subjects and the reject codes (26 Dec 2026): the exact subject or code of every case
 for (const c of F.subjects) { const g = run(c); check((g.ok ? "keep" : "drop") === c.expect && g.code === c.code, `[subjects] expected ${c.expect} ${c.code}, got ${g.ok ? "keep" : "drop"} ${g.code} (${g.detail}): ${c.t} ${c.u || ""}`); }
 check(KEEP_CODES.join() === "production,craft,interviews,festivals,criticism,industry", "exactly six subjects including Industry News");
 { const C = JSON.parse(fs.readFileSync(path.join(ROOT, "config", "filter-v4.json"), "utf8"));
