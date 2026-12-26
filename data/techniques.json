@@ -1249,6 +1249,224 @@
    ]
   },
   {
+   "t": "Paper Tiger",
+   "y": 2026,
+   "dop": "Joaquín Baca-Asay",
+   "page": "Paper Tiger (2026 film)",
+   "img": "https://upload.wikimedia.org/wikipedia/en/e/e3/Paper_Tiger_poster.jpg",
+   "k": [
+    {
+     "n": "Two perforations, one stop under",
+     "tp": [
+      "Negative",
+      "Exposure",
+      "Format"
+     ],
+     "x": "16mm was tested first and did not feel regal enough. The answer was 35mm at 2 perforations per frame, underexposed by one stop: a smaller negative, blown up more, with more grain and softer blacks.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/paper-tiger/"
+      ],
+      [
+       "British Cinematographer",
+       "https://britishcinematographer.co.uk/joaquin-baca-asay-paper-tiger/"
+      ]
+     ]
+    },
+    {
+     "n": "Twenty minutes on a roll",
+     "tp": [
+      "Format"
+     ],
+     "x": "A 2-perf frame uses half the film of a normal 4-perf one, so a single roll lasts about 20 minutes. The bodies were the Arricam LT and the Arriflex 435, on Kodak 50D and 500T.",
+     "src": [
+      [
+       "British Cinematographer",
+       "https://britishcinematographer.co.uk/joaquin-baca-asay-paper-tiger/"
+      ],
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/paper-tiger/"
+      ]
+     ]
+    },
+    {
+     "n": "Only lamps from 1986",
+     "tp": [
+      "Lighting",
+      "Color"
+     ],
+     "x": "The lamps are ones that existed when the story is set: old ARRI tungsten fresnels, Dedolights, fluorescent shop lights, sodium vapor. Baca-Asay could not match an LED to real tungsten or real fluorescent.",
+     "src": [
+      [
+       "British Cinematographer",
+       "https://britishcinematographer.co.uk/joaquin-baca-asay-paper-tiger/"
+      ],
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/paper-tiger/"
+      ]
+     ]
+    },
+    {
+     "n": "Sodium vapor through the windows",
+     "tp": [
+      "Lighting",
+      "Night"
+     ],
+     "x": "The home invasion is lit entirely from outside the house by high-pressure sodium vapor units, a very hard light. In the car scene the same kind of lamp shines down from condor lifts.",
+     "src": [
+      [
+       "British Cinematographer",
+       "https://britishcinematographer.co.uk/joaquin-baca-asay-paper-tiger/"
+      ],
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/paper-tiger/"
+      ]
+     ]
+    },
+    {
+     "n": "Mirrors in the car",
+     "tp": [
+      "Lighting",
+      "Camera"
+     ],
+     "x": "Inside the car, mirrors bounce the sodium light from above onto the actors. Their breath frosted the windows. Two cameras rolled at once, as on the rest of the film.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/paper-tiger/"
+      ]
+     ]
+    },
+    {
+     "n": "A house wired as a set",
+     "tp": [
+      "Lighting"
+     ],
+     "x": "The grips built softboxes with crates for every room, and the electricians ran them on the house’s own wiring, so no cables lay around the set.",
+     "src": [
+      [
+       "British Cinematographer",
+       "https://britishcinematographer.co.uk/joaquin-baca-asay-paper-tiger/"
+      ]
+     ]
+    },
+    {
+     "n": "Day for night, night for day",
+     "tp": [
+      "Lighting",
+      "Night"
+     ],
+     "x": "The cast’s schedule turned the house upside down: day scenes were mostly shot at night and night scenes by day. ARRI 24K tungsten fresnels stood in for the sun. For daylight British Cinematographer also lists HMI and LED units; Kodak says no LEDs.",
+     "src": [
+      [
+       "British Cinematographer",
+       "https://britishcinematographer.co.uk/joaquin-baca-asay-paper-tiger/"
+      ],
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/paper-tiger/"
+      ]
+     ]
+    },
+    {
+     "n": "Super Baltars, then a deeper stop",
+     "tp": [
+      "Lens",
+      "Exposure"
+     ],
+     "x": "Vintage Bausch & Lomb Super Baltars have color quirks that subtly distort the image, but focus is risky wide open. Later in the story Baca-Asay shot at deeper stops, so the picture turns harder.",
+     "src": [
+      [
+       "British Cinematographer",
+       "https://britishcinematographer.co.uk/joaquin-baca-asay-paper-tiger/"
+      ],
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/paper-tiger/"
+      ]
+     ]
+    },
+    {
+     "n": "The compound zoom",
+     "tp": [
+      "Movement",
+      "Lens"
+     ],
+     "x": "Cooke zooms join a moving camera in compound shots, the most elaborate one closing steadily on Adam Driver. People never see a zoom in real life, which is why it feels like pure cinema. The full take was not used.",
+     "src": [
+      [
+       "British Cinematographer",
+       "https://britishcinematographer.co.uk/joaquin-baca-asay-paper-tiger/"
+      ]
+     ]
+    },
+    {
+     "n": "A finder that sees the real lens",
+     "tp": [
+      "Camera"
+     ],
+     "x": "A Canon C500 with a PL mount served as a video finder. It could take the same lens as the film camera, and Baca-Asay operated it himself while the shots were walked through.",
+     "src": [
+      [
+       "British Cinematographer",
+       "https://britishcinematographer.co.uk/joaquin-baca-asay-paper-tiger/"
+      ],
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/paper-tiger/"
+      ]
+     ]
+    }
+   ],
+   "more": [
+    {
+     "k": "Feature",
+     "t": "Joaquin Baca-Asay / Paper Tiger",
+     "s": "British Cinematographer",
+     "u": "https://britishcinematographer.co.uk/joaquin-baca-asay-paper-tiger/",
+     "p": "2026-12-04"
+    },
+    {
+     "k": "Feature",
+     "t": "How DP Joaquín Baca-Asay captured the retro ’80s look of New York",
+     "s": "Kodak",
+     "u": "https://www.kodak.com/en/motion/blog-post/paper-tiger/",
+     "p": "2026-11-24"
+    },
+    {
+     "k": "Video",
+     "t": "Clubhouse Conversations: Paper Tiger",
+     "s": "The ASC",
+     "u": "https://theasc.com/video/clubhouse-conversations-paper-tiger/",
+     "p": "2026-11-23"
+    },
+    {
+     "k": "Video",
+     "t": "Kodak Presents: Paper Tiger with Writer/Director James Gray and DP Joaquín Baca-Asay",
+     "s": "Kodak",
+     "u": "https://www.youtube.com/watch?v=3o9GY-zJ4TI",
+     "p": "2026-11-23"
+    },
+    {
+     "k": "Behind the scenes",
+     "t": "Paper Tiger: James Gray Finds Beauty in 35mm’s Flaws",
+     "s": "Collider",
+     "u": "https://www.youtube.com/watch?v=0mGgDi3nYlQ"
+    },
+    {
+     "k": "Podcast",
+     "t": "“Paper Tiger” Cinematographer & Colorist on Crafting the James Gray Film",
+     "s": "The Making Of",
+     "u": "https://themakingof.substack.com/p/paper-tiger-cinematographer-and-colorist",
+     "p": "2026-11-27"
+    }
+   ]
+  },
+  {
    "t": "Euphoria",
    "y": 2026,
    "dop": "Marcell Rév",
@@ -3537,6 +3755,487 @@
      "t": "Life Anew",
      "s": "American Cinematographer",
      "u": "https://theasc.com/articles/life-anew-poor-things"
+    }
+   ]
+  },
+  {
+   "t": "The Brutalist",
+   "y": 2024,
+   "dop": "Lol Crawley",
+   "page": "The Brutalist",
+   "img": "https://upload.wikimedia.org/wikipedia/en/7/7c/TheBrutalist2024.png",
+   "k": [
+    {
+     "n": "Film pulled sideways",
+     "tp": [
+      "Format",
+      "Negative"
+     ],
+     "x": "In VistaVision, 35mm film runs horizontally through the camera, eight perforations per frame. Crawley puts the negative at over twice the usual area, which adds both resolution and field of view.",
+     "src": [
+      [
+       "British Cinematographer",
+       "https://britishcinematographer.co.uk/lol-crawley-bsc-the-brutalist/"
+      ],
+      [
+       "Filmmaker",
+       "https://filmmakermagazine.com/129617-interview-cinematographer-lol-crawley-the-brutalist/"
+      ],
+      [
+       "TheWrap",
+       "https://www.thewrap.com/the-brutalist-cinematography-vistavision-explained"
+      ]
+     ]
+    },
+    {
+     "n": "Wide without a wide lens",
+     "tp": [
+      "Lens",
+      "Format"
+     ],
+     "x": "To take in the marble quarries of Carrara, one would normally reach for a wider lens. The larger VistaVision frame already sees more. For its lenses, Kodak names the Leica S and Crawley, in Filmmaker, the Leica R.",
+     "src": [
+      [
+       "British Cinematographer",
+       "https://britishcinematographer.co.uk/lol-crawley-bsc-the-brutalist/"
+      ],
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/the-brutalist/"
+      ],
+      [
+       "Filmmaker",
+       "https://filmmakermagazine.com/129617-interview-cinematographer-lol-crawley-the-brutalist/"
+      ]
+     ]
+    },
+    {
+     "n": "Underexpose, then pull it back",
+     "tp": [
+      "Exposure",
+      "Negative"
+     ],
+     "x": "Crawley underexposes the negative and lifts the image again afterward, an idea that came from Rembrandt’s shadows. The lab also pushed the film by one to one and a half stops, to distress it a little.",
+     "src": [
+      [
+       "Filmmaker",
+       "https://filmmakermagazine.com/129617-interview-cinematographer-lol-crawley-the-brutalist/"
+      ],
+      [
+       "British Cinematographer",
+       "https://britishcinematographer.co.uk/lol-crawley-bsc-the-brutalist/"
+      ],
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/the-brutalist/"
+      ]
+     ]
+    },
+    {
+     "n": "Two stocks for everything",
+     "tp": [
+      "Negative"
+     ],
+     "x": "Kodak 250D and 500T, Crawley’s usual pair, covered every scene, day and night, inside and out.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/the-brutalist/"
+      ],
+      [
+       "Filmmaker",
+       "https://filmmakermagazine.com/129617-interview-cinematographer-lol-crawley-the-brutalist/"
+      ]
+     ]
+    },
+    {
+     "n": "The five-minute oner",
+     "tp": [
+      "Movement"
+     ],
+     "x": "The confrontation at Van Buren’s house is one shot of about five minutes that starts as Steadicam, turns handheld and goes back. It barely fits on a roll. Operator Attila Pfeffer wore the rig for the whole take.",
+     "src": [
+      [
+       "British Cinematographer",
+       "https://britishcinematographer.co.uk/lol-crawley-bsc-the-brutalist/"
+      ],
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/the-brutalist/"
+      ],
+      [
+       "The Film Stage",
+       "https://thefilmstage.com/the-brutalist-cinematographer-lol-crawley-on-vistavision-the-70mm-experience-and-brady-corbets-flexibility"
+      ]
+     ]
+    },
+    {
+     "n": "Up from the ship’s belly",
+     "tp": [
+      "Movement",
+      "Lighting"
+     ],
+     "x": "The arrival was shot on a boat moored on the Danube. Crawley climbed a steep stairwell with a small Arri 235 in one hand and the railing in the other, and kept the light very low to hide what the ship really was.",
+     "src": [
+      [
+       "Filmmaker",
+       "https://filmmakermagazine.com/129617-interview-cinematographer-lol-crawley-the-brutalist/"
+      ],
+      [
+       "The Film Stage",
+       "https://thefilmstage.com/the-brutalist-cinematographer-lol-crawley-on-vistavision-the-70mm-experience-and-brady-corbets-flexibility"
+      ]
+     ]
+    },
+    {
+     "n": "A shutter out of time",
+     "tp": [
+      "In camera",
+      "Camera"
+     ],
+     "x": "Lester Dunton supplied an Arriflex 435 modified to run with a mistimed shutter. Highlights smear into streaks of light in the jazz club and in the intimate scenes.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/the-brutalist/"
+      ],
+      [
+       "Definition",
+       "https://definitionmagazine.com/features/the-brutalist/"
+      ]
+     ]
+    },
+    {
+     "n": "Fog nobody ordered",
+     "tp": [
+      "Camera"
+     ],
+     "x": "The men walking through mist at the quarry was not planned. The crew expected to see marble behind them, but fog had closed in, and Crawley followed the actors into it handheld.",
+     "src": [
+      [
+       "Filmmaker",
+       "https://filmmakermagazine.com/129617-interview-cinematographer-lol-crawley-the-brutalist/"
+      ]
+     ]
+    },
+    {
+     "n": "Bulbs already on the wall",
+     "tp": [
+      "Lighting"
+     ],
+     "x": "The underground party, set in the Italian quarries, was shot in Budapest. Crawley put bulbs close to photofloods into the wall mounts that were already there.",
+     "src": [
+      [
+       "Filmmaker",
+       "https://filmmakermagazine.com/129617-interview-cinematographer-lol-crawley-the-brutalist/"
+      ]
+     ]
+    },
+    {
+     "n": "The epilogue on DigiBeta",
+     "tp": [
+      "Format",
+      "Texture"
+     ],
+     "x": "The epilogue is set in the 1980s, so the picture changes to Digital Betacam. Footage in documentary style was shot on 16mm, with an Arriflex 416 and Zeiss Super Speeds.",
+     "src": [
+      [
+       "British Cinematographer",
+       "https://britishcinematographer.co.uk/lol-crawley-bsc-the-brutalist/"
+      ],
+      [
+       "Filmmaker",
+       "https://filmmakermagazine.com/129617-interview-cinematographer-lol-crawley-the-brutalist/"
+      ],
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/the-brutalist/"
+      ]
+     ]
+    },
+    {
+     "n": "Too loud for dialogue",
+     "tp": [
+      "Camera",
+      "Format"
+     ],
+     "x": "The VistaVision camera sounds like a sewing machine, a problem for live sound. Some Steadicam and handheld scenes had to use standard 35mm, but the first images, Zsófia’s interview, are VistaVision used for a portrait.",
+     "src": [
+      [
+       "Filmmaker",
+       "https://filmmakermagazine.com/129617-interview-cinematographer-lol-crawley-the-brutalist/"
+      ]
+     ]
+    }
+   ],
+   "more": [
+    {
+     "k": "Interview",
+     "t": "“It Doesn’t Have to Always Cost $200 Million”: DP Lol Crawley on Shooting The Brutalist (Mostly) in VistaVision",
+     "s": "Filmmaker",
+     "u": "https://filmmakermagazine.com/129617-interview-cinematographer-lol-crawley-the-brutalist/",
+     "p": "2025-02-11"
+    },
+    {
+     "k": "Feature",
+     "t": "Lol Crawley BSC / The Brutalist",
+     "s": "British Cinematographer",
+     "u": "https://britishcinematographer.co.uk/lol-crawley-bsc-the-brutalist/"
+    },
+    {
+     "k": "Video",
+     "t": "Clubhouse Conversations: The Brutalist",
+     "s": "The ASC",
+     "u": "https://theasc.com/videos/clubhouse-conversations-the-brutalist"
+    },
+    {
+     "k": "Video",
+     "t": "The beauty of The Brutalist: Lol Crawley, BSC",
+     "s": "The Cinematography Podcast",
+     "u": "https://www.youtube.com/watch?v=FOLR8vmLQRY",
+     "p": "2025-01-29"
+    },
+    {
+     "k": "Podcast",
+     "t": "179: “The Brutalist” Cinematographer Lol Crawley, BSC",
+     "s": "Frame & Reference Podcast",
+     "u": "https://podcasts.apple.com/us/podcast/179-the-brutalist-cinematographer-lol-crawley-bsc/id1551390088?i=1000697326679",
+     "p": "2025-03-03"
+    },
+    {
+     "k": "Podcast",
+     "t": "Lol Crawley and the Cinematography of The Brutalist",
+     "s": "Dolby Creator Talks",
+     "u": "https://podcasts.apple.com/us/podcast/237-lol-crawley-and-the-cinematography-of-the-brutalist/id1549901182?i=1000690773442",
+     "p": "2025-02-10"
+    }
+   ]
+  },
+  {
+   "t": "Barry Lyndon",
+   "y": 1975,
+   "dop": "John Alcott",
+   "page": "Barry Lyndon",
+   "img": "https://upload.wikimedia.org/wikipedia/en/e/ee/Barry_Lyndon_A.jpg",
+   "k": [
+    {
+     "n": "Candles and nothing else",
+     "tp": [
+      "Lighting",
+      "Exposure",
+      "Night"
+     ],
+     "x": "The candle scenes have no added electric light: chandeliers of 70 candles and small table candelabra give a key of about three foot-candles. Alcott let the faces burn out a little on purpose.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/articles/flashback-barry-lyndon"
+      ]
+     ]
+    },
+    {
+     "n": "A lens made for NASA",
+     "tp": [
+      "Lens"
+     ],
+     "x": "The Zeiss 50mm f/0.7 was a stills lens from a batch made for the Apollo program. An adapter from cinema projection turned it into a 36.5mm at the same speed. A 24mm version was dropped for its distortion.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/articles/flashback-barry-lyndon"
+      ],
+      [
+       "Neil Oseman",
+       "https://neiloseman.com/?p=9341"
+      ]
+     ]
+    },
+    {
+     "n": "Four millimeters from the film",
+     "tp": [
+      "Lens",
+      "Camera"
+     ],
+     "x": "The rear of the f/0.7 lens had to sit within 4mm of the film. Ed DiGiulio’s company machined the body of a non-reflex Mitchell BNC and took out its adjustable shutter blade to make room.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/articles/flashback-barry-lyndon"
+      ],
+      [
+       "Neil Oseman",
+       "https://neiloseman.com/?p=9341"
+      ]
+     ]
+    },
+    {
+     "n": "Focus by television",
+     "tp": [
+      "Camera",
+      "Lens"
+     ],
+     "x": "A closed-circuit video camera at a right angle to the film camera watched the actors. Focus puller Doug Milsome read their distance on a monitor marked with a grid, so they could move and stay sharp.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/articles/flashback-barry-lyndon"
+      ]
+     ]
+    },
+    {
+     "n": "Reflectors over the chandeliers",
+     "tp": [
+      "Lighting"
+     ],
+     "x": "Metal reflectors were made to hang above the two chandeliers. They kept the heat of the candles off the ceiling, and gave an overall light from the top.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/articles/flashback-barry-lyndon"
+      ]
+     ]
+    },
+    {
+     "n": "Daylight built outside the window",
+     "tp": [
+      "Lighting"
+     ],
+     "x": "Rooms are lit by Mini-Brutes through plastic sheeting on the windows. In winter, usable daylight lasted from about 9 to 3; with the lamps the crew could shoot from about 8 in the morning to 7 at night.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/articles/flashback-barry-lyndon"
+      ]
+     ]
+    },
+    {
+     "n": "One window out of five",
+     "tp": [
+      "Lighting"
+     ],
+     "x": "The dining room had five windows. Alcott lit it as if from one, so the light lands on the center of the table and the rest of the room falls away into muted color.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/articles/flashback-barry-lyndon"
+      ]
+     ]
+    },
+    {
+     "n": "The whole film pushed one stop",
+     "tp": [
+      "Negative",
+      "Exposure"
+     ],
+     "x": "Kodak 5254 was developed one stop further for every scene, outdoors as well as in. That took it from EI 100 to 200, by Neil Oseman’s account.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/articles/flashback-barry-lyndon"
+      ],
+      [
+       "Neil Oseman",
+       "https://neiloseman.com/?p=9341"
+      ]
+     ]
+    },
+    {
+     "n": "No 85 filter outdoors",
+     "tp": [
+      "Color",
+      "Exposure"
+     ],
+     "x": "Tungsten film in daylight normally needs an orange 85 filter. Alcott left it off for all exteriors, which kept the picture consistent and gained about two thirds of a stop.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/articles/flashback-barry-lyndon"
+      ]
+     ]
+    },
+    {
+     "n": "Low contrast, and a brown net",
+     "tp": [
+      "Texture",
+      "Color"
+     ],
+     "x": "A Tiffen No. 3 Low Contrast filter stayed on for the whole film, with no diffusion or gauze. Only the wedding adds a brown net to it.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/articles/flashback-barry-lyndon"
+      ]
+     ]
+    },
+    {
+     "n": "Black net over white marble",
+     "tp": [
+      "Lighting",
+      "Exposure"
+     ],
+     "x": "White fireplaces, wall panels and door frames were too bright. Alcott covered them with a fine black net that does not show even in close shots, and held back other light areas with graduated ND filters.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/articles/flashback-barry-lyndon"
+      ]
+     ]
+    },
+    {
+     "n": "800 feet of track",
+     "tp": [
+      "Movement",
+      "Lens"
+     ],
+     "x": "Three cameras moved with the troops along an 800-foot track in the battle, on an Elemack dolly with bogie wheels. Virtually all the close-ups made from it were at the 250mm end of the zoom.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/articles/flashback-barry-lyndon"
+      ]
+     ]
+    }
+   ],
+   "more": [
+    {
+     "k": "Feature",
+     "t": "Photographing Stanley Kubrick’s Barry Lyndon",
+     "s": "American Cinematographer",
+     "u": "https://theasc.com/articles/flashback-barry-lyndon"
+    },
+    {
+     "k": "Feature",
+     "t": "“Barry Lyndon”: The Full Story of the Famous f/0.7 Lenses",
+     "s": "Neil Oseman",
+     "u": "https://neiloseman.com/?p=9341",
+     "p": "2017-06"
+    },
+    {
+     "k": "Video",
+     "t": "Six Kinds of Light: John Alcott, BSC",
+     "s": "Cinematographers on cinematography",
+     "u": "https://www.youtube.com/watch?v=EJptN7JEKvI",
+     "p": "2020-08-25"
+    },
+    {
+     "k": "Feature",
+     "t": "BSC Heritage Series / John Alcott BSC",
+     "s": "British Cinematographer",
+     "u": "https://britishcinematographer.co.uk/bsc-heritage-series-john-alcott-bsc/",
+     "p": "2023-11-27"
+    },
+    {
+     "k": "Feature",
+     "t": "Kubrick’s Candle Tricks in Barry Lyndon",
+     "s": "The Criterion Collection",
+     "u": "https://www.criterion.com/current/posts/5059-kubricks-candle-tricks-in-barry-lyndon"
+    },
+    {
+     "k": "Podcast",
+     "t": "John Alcott and Stanley Kubrick with Stuart Cooper",
+     "s": "Kubrick’s Universe",
+     "u": "https://podcasts.apple.com/us/podcast/64-john-alcott-and-stanley-kubrick-with-stuart-cooper/id1334257580?i=1000622746328",
+     "p": "2023-07-29"
     }
    ]
   }
