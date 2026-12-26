@@ -751,7 +751,7 @@ export function filmGate(x) {
   // Games coverage stays out. A TV trailer merely debuting at a games-awards ceremony is not game news;
   // allow it only after the curated scripted-TV gate has independently accepted the named series.
   const tvTrailerAtGamesAwards = tvAllowed && /\bgame awards?\b/i.test(t) && /\b(?:series|tv|television|season \d+)\b/i.test(t);
-  if (gameNews(t, true) && !tvTrailerAtGamesAwards) return reject("irrelevant_games", "games coverage");
+  if (gameNews(t, true) && !tvTrailerAtGamesAwards) return reject("irrelevant_games", "games coverage; tvAllowed=" + tvAllowed + "; gamesAwards=" + /\bgame awards?\b/i.test(t) + "; screenProject=" + /\b(?:series|tv|television|season \d+)\b/i.test(t));
   if (castingOnly(title, original) && !tvAllowed) return reject("reject_casting", "an actor's casting, no director's project");
   if (dbPage(title, dom) || (original && dbPage(original, dom))) return reject("irrelevant_database", "database or gallery page");
   // 2. Relevance: is it about films and filmmakers
