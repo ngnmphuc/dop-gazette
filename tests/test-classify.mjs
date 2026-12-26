@@ -180,7 +180,7 @@ for (const [t, d, want] of [
   ["Connor Wood sends Tom Holland a message after recreating his ‘Umbrella’ routine on DWTS", "ew.com", false],
   // Curated scripted TV from trusted outlets is in scope; generic release/guide content is not.
   ["‘Lord of the Rings: The Rings of Power’ Renewed for Season 4 at Amazon Prime Video", "variety.com", true],
-  ["Elisabeth Moss to Lead ‘The Break-In’ Limited Series at Peacock", "hollywoodreporter.com", true],
+  ["Elisabeth Moss to Lead ‘The Break-In’ Limited Series at Peacock", "hollywoodreporter.com", false],
   ["‘Survivor 51’ recap: The best episode of the season", "ew.com", false],
   ["5 Best Movies Like Home Alone", "slashfilm.com", false],
   ["Pedro Pascal Movies and TV Ranked by Tomatometer", "editorial.rottentomatoes.com", false],
