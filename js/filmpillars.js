@@ -35,6 +35,19 @@ var DIRECTOR_FILM = /[\p{Lu}][\p{L}.-]+ [\p{Lu}][\p{L}.-]+(?:[’'](?:s)? )(?:[�
 var CASTS = /\b(?:casts?|star(?:s|ring)?|leads?|joins?|confirmed|reunit\w*|to reunite|eyed|topline)\b/i;
 var INDUSTRY_CONTEXT = /\b(?:film|films|movie|movies|cinema|cinemas|theatrical|screen|studios?|production compan(?:y|ies)|film compan(?:y|ies)|distributor|distributors|exhibitors?|streamers?|streaming platforms?|television|tv|entertainment|media group|netflix|paramount|disney|warner bros|sony pictures|amazon mgm|universal pictures|apple tv|mubi|a24|neon|lionsgate|focus features|searchlight|film nation|studiocanal|cineworld|regal cinemas|odeon|skydance|mediawan|banijay|iatse)\b/i;
 var INDUSTRY_EVENT = /\b(?:industry report|market report|market analysis|market outlook|merger|merges|merged|acquir\w*|acquisition|takeover|invest\w*|investment|venture capital|partnership|joint venture|strategic alliance|funding|financing|film fund|tax credits?|tax incentives?|rebates?|production incentives?|film policy|cinema policy|film legislation|screen legislation|censorship|regulat\w*|lawmakers|film commission|name(?:s|d)? .{0,50}(?:ceo|chief|president|head of)|appoint\w* .{0,50}(?:ceo|chief|president|head of)|steps down as (?:ceo|chief|president)|executive appointment|tentative deal|union agreement|closes? .{0,30}(?:cinemas?|theat(?:er|re)s?)|cinema closures?|theater closures?|theatre closures?|restructur\w*)\b/i;
+// Someone takes, leaves or changes a leading post at a screen company or body: "X Joins Mubi as Chief Content Officer",
+// "Warner Bros. Film Chief X Exits". Not a jury, not a character, not a head of state.
+var POST = /\b(?:c[eof]o|chief (?:[\w-]+ ){1,3}officer|(?:co-)?chiefs?|(?:co-)?president|(?:co-)?chair(?:man|woman|person)?|(?:co-)?heads? of|executive vice president|evp|managing director|general manager)\b/i;
+var POST_MOVE = /\b(?:names?|named|appoints?|appointed|promotes?|promoted|elevates?|elevated|upped|ups|becomes?|joins?|joining|hires?|hired|taps?|tapped|steps? down|stepping down|exits?|exiting|departs?|departing|leaves|leaving|resigns?|retires?|succeeds?|replaces?|ousted)\b/i;
+var SCREEN_BODY = /\bpath[eé](?![\p{L}\w])|\b(?:gaumont|imax|amc|cinemark|criterion|janus films|legendary|blumhouse|sony|amazon|apple|universal|hbo|hulu|bfi|motion picture association|mpa|academy|cnc|kofic|screen (?:australia|ireland|nsw|scotland)|telefilm|vue|picturehouse|curzon|fremantle|plan b|annapurna|black bear|bleecker street|ifc|magnolia|sideshow|metrograph|letterboxd|panavision|arri|dolby|technicolor|company 3)\b/iu;
+function execMove(title) {
+  var t = String(title || "").replace(QUOTED, " ");
+  return POST.test(t) && POST_MOVE.test(t) && (INDUSTRY_CONTEXT.test(t) || SCREEN_BODY.test(t)) && !/\b(?:jury|juror|plays?|playing|stars?|starring|role|white house|u\.?s\.? president|president (?:trump|biden|macron|obama))\b/i.test(t);
+}
+// Cinemas and policy by their other names
+var SCREEN_TRADE = /\b(?:film|screen|cinema|movie)[^|]{0,24}\b(?:tax relief|levy|quota|subsid(?:y|ies))\b|\b(?:cinemas?|theat(?:er|re)s?|large-format|screens?)\b[^|]{0,50}\b(?:expan(?:ds?|sion)|rollout|to open \d+)\b|\bexpands?\b[^|]{0,50}\b(?:large-format|cinemas|movie theat(?:er|re)s|cinema screens|screens)\b/i;
+function screenTrade(title) { return execMove(title) || SCREEN_TRADE.test(String(title || "")); }
+var MERGER = /\b(?:merger|takeover)\b/i;
 var TV_CRAFT = /\b(?:showrunners?|writers? room|series cinematograph\w*|television cinematograph\w*|director of photography|cinematograph\w*|production designers?|costume designers?|editors?|composers?|lighting|camera movement|behind[- ]the[- ]scenes|making of|one take|visual effects|vfx|sound design)\b/i;
 var TV_WORK_CONTEXT = /\b(?:tv|television|series|season|episode|miniseries|limited series|showrunner|pilot)\b/i;
 var TV_PRODUCTION = /\b(?:series order|ordered|greenlit|renewed|renewal|season \d+|premiere date|season premiere|season finale|pilot|spinoff|spin-?off|wraps? filming|wrapped filming|begins? filming|starts? filming|principal photography|first look|trailer|teaser|release date|casts?|casting|joins?|stars? in|to star|to lead|reunites?|announces? the cast)\b/i;
@@ -60,6 +73,7 @@ function pillarOf(x) {
   var t = [x.title, x.original && x.original !== x.title ? x.original : ""].filter(Boolean).join(" | "), path = pathPillar(x.url || "");
   if (!t) return { pillar: "", by: "" };
   var r = function (p, by) { return { pillar: p, by: by || "headline" }; };
+  if (MERGER.test(t) && INDUSTRY_CONTEXT.test(t)) return r("industry"); // "… Merger Clears EU Review" is no film review
   if (REVIEW.test(t)) return r("criticism");
   // "Oscar-winning director X", "Cannes winner Y": a description of a person or a film, not awards news
   var f = t.replace(/\b(?:oscars?|emmy|bafta|golden globe|academy award|palme d['’]or|cannes|venice|berlin(?:ale)?|sundance|locarno|award)[®-]?[- ](?:winner|winning|nominee|nominated|short-?listed|qualified|qualifying|contender|hopeful|buzzed)\b(?!s)(?=\s+[‘'“"\p{L}])/giu, " ");
@@ -71,7 +85,7 @@ function pillarOf(x) {
   if (path === "interviews") return r("interviews", "path");
   if (PROJECT.test(t) && !(fest && prize && /\b(?:wins?|won|winners?|nominat\w*|line-?ups?|opens?|competition)\b/i.test(t))) return r("production");
   if (fest && prize) return r("festivals");
-  if (INDUSTRY_EVENT.test(t) && INDUSTRY_CONTEXT.test(t)) return r("industry");
+  if ((INDUSTRY_EVENT.test(t) && INDUSTRY_CONTEXT.test(t)) || screenTrade(t)) return r("industry");
   if (TV_WORK_CONTEXT.test(t) && /\bname(?:s|d)?\b[^|]{0,70}\bshowrunner\b/i.test(t)) return r("production");
   if (TV_WORK_CONTEXT.test(t) && TV_CRAFT.test(t)) return r("craft");
   if (TV_WORK_CONTEXT.test(t) && TV_PRODUCTION.test(t)) return r("production");
@@ -88,4 +102,4 @@ function pillarOf(x) {
   if (x.hint && PILLARS.indexOf(x.hint) > -1) return r(x.hint, "source");
   return { pillar: "", by: "" };
 }
-export { PILLARS, PILLAR_LABEL, PATH_PILLAR, pathPillar, pillarOf };
+export { execMove, screenTrade, PILLARS, PILLAR_LABEL, PATH_PILLAR, pathPillar, pillarOf };

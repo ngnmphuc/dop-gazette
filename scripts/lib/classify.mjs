@@ -3,7 +3,7 @@ import { isMaking } from "./making.mjs";
 import { norm, fold } from "./util.mjs";
 import { filmNewsV4, FILTER_RULES_V4 } from "./filter-v4.mjs";
 import { filmNewsCheck, FILM_NEWS_V, tabloidPersonal, isTvStory, isEditorialTvStory, pressReject, leadReject, castingOnly, craftRescue, quotedTitle, dbPage } from "./film-news.mjs";
-import { pillarOf } from "../../js/filmpillars.js";
+import { execMove, pillarOf } from "../../js/filmpillars.js";
 import { sportNews, SPORT_DOM } from "./sport.mjs";
 import fsSync from "node:fs";
 import pathMod from "node:path";
@@ -753,7 +753,7 @@ export function filmGate(x) {
   // allow it only after the curated scripted-TV gate has independently accepted the named series.
   const tvTrailerAtGamesAwards = tvAllowed && /\bgame awards?\b/i.test(t) && /\b(?:series|tv|television|season \d+)\b/i.test(t);
   if (gameNews(t, true) && !tvTrailerAtGamesAwards) return reject("irrelevant_games", "games coverage; tvAllowed=" + tvAllowed + "; gamesAwards=" + /\bgame awards?\b/i.test(t) + "; screenProject=" + /\b(?:series|tv|television|season \d+)\b/i.test(t));
-  if (castingOnly(title, original) && !tvAllowed) return reject("reject_casting", "an actor's casting, no director's project");
+  if (castingOnly(title, original) && !tvAllowed && !execMove(title)) return reject("reject_casting", "an actor's casting, no director's project");
   if (dbPage(title, dom) || (original && dbPage(original, dom))) return reject("irrelevant_database", "database or gallery page");
   // 2. Relevance: is it about films and filmmakers
   const v = filmNewsCheck({ title, original: original !== title ? original : "", desc, dom, outlet: CINE_OUTLET.test(dom), tvAllowed, tvTrusted: trustedTV });

@@ -1,5 +1,6 @@
 // The cinematography gate (scripts/lib/classify.mjs screen(), syndicated(), kindOf()) on real headlines that
 // leaked or were wrongly kept in December 2026. Run in CI: node tests/test-classify.mjs
+import "./tv-config-only.mjs";
 import { screen, screenStored, syndicated, kindOf, filmGate, junkTitle, junkUrl, sectionTitle } from "../scripts/lib/classify.mjs";
 
 let fail = 0, n = 0;

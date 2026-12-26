@@ -684,7 +684,8 @@
     {
       "t": "‘A Knight of the Seven Kingdoms’ Season 2 Trailer and Premiere Date Revealed",
       "d": "hollywoodreporter.com",
-      "expect": "drop",
+      "expect": "keep",
+      "note": "27 Dec 2026: was drop while TV trailers were out of scope; the owner now follows this series by name",
       "src": "data/film 2026-12-10",
       "x": "First trailer for the 'Game of Thrones' prequel series' sophomore season, which has a very different look."
     },
@@ -2169,7 +2170,8 @@
       "group": "casting",
       "t": "Actor Joins Netflix Series ‘The Night Agent’ for Season 3",
       "d": "deadline.com",
-      "expect": "keep"
+      "expect": "drop",
+      "note": "27 Dec 2026: was keep; an actor joining a series, with nothing on its making, is casting news and out"
     },
     {
       "group": "casting",
@@ -2588,6 +2590,222 @@
     {
       "group": "industry",
       "t": "Neon Acquires North American Rights to Palme d’Or Winner",
+      "d": "deadline.com",
+      "expect": "drop"
+    },
+    {
+      "group": "tv-scripted",
+      "t": "‘VisionQuest’: Marvel Series Sets Premiere Date on Disney+",
+      "d": "deadline.com",
+      "expect": "keep"
+    },
+    {
+      "group": "tv-scripted",
+      "t": "‘Stranger Things’ Cinematographer Breaks Down the Finale’s Lighting",
+      "d": "deadline.com",
+      "expect": "keep"
+    },
+    {
+      "group": "tv-scripted",
+      "t": "HBO’s ‘Harry Potter’ Series Begins Filming on Season 2",
+      "d": "deadline.com",
+      "expect": "keep"
+    },
+    {
+      "group": "tv-scripted",
+      "t": "‘Severance’ Season 3 Begins Production",
+      "d": "deadline.com",
+      "expect": "keep"
+    },
+    {
+      "group": "tv-scripted",
+      "t": "‘Shōgun’ Season 2 Wraps Filming in Vancouver",
+      "d": "deadline.com",
+      "expect": "keep"
+    },
+    {
+      "group": "tv-scripted",
+      "t": "‘Fallout’ Production Designer on Building New Vegas for Season 2",
+      "d": "deadline.com",
+      "expect": "keep"
+    },
+    {
+      "group": "tv-scripted",
+      "t": "‘The Rings of Power’ Season 3 Wraps Production",
+      "d": "deadline.com",
+      "expect": "keep"
+    },
+    {
+      "group": "tv-scripted",
+      "t": "‘Glass Meridian’ Cinematographer on Lighting the HBO Limited Series",
+      "d": "deadline.com",
+      "expect": "keep"
+    },
+    {
+      "group": "tv-scripted",
+      "t": "‘Salt Road’ Limited Series Starts Production With Andrea Arnold Directing for HBO",
+      "d": "deadline.com",
+      "expect": "keep"
+    },
+    {
+      "group": "tv-scripted",
+      "t": "‘The Winter Crossing’ TV Movie Wraps Filming, Director Says",
+      "d": "deadline.com",
+      "expect": "keep"
+    },
+    {
+      "group": "tv-awards",
+      "t": "Emmy Nominations 2027: Full List of Nominees",
+      "d": "deadline.com",
+      "expect": "keep"
+    },
+    {
+      "group": "tv-awards",
+      "t": "BAFTA TV Awards Winners 2027: ‘Adolescence’ Takes Best Limited Series",
+      "d": "deadline.com",
+      "expect": "keep"
+    },
+    {
+      "group": "tv-awards",
+      "t": "ASC Awards: Television Nominees Announced",
+      "d": "deadline.com",
+      "expect": "keep"
+    },
+    {
+      "group": "tv-scripted",
+      "t": "HBO Names Jane Roe Showrunner of ‘Dune: Prophecy’",
+      "d": "deadline.com",
+      "expect": "keep"
+    },
+    {
+      "group": "industry-posts",
+      "t": "A24 Names Jane Roe Head of Film",
+      "d": "deadline.com",
+      "expect": "keep"
+    },
+    {
+      "group": "industry-posts",
+      "t": "Searchlight Promotes John Doe to President of Production",
+      "d": "deadline.com",
+      "expect": "keep"
+    },
+    {
+      "group": "industry-posts",
+      "t": "John Doe Steps Down as CEO of Pathé",
+      "d": "deadline.com",
+      "expect": "keep"
+    },
+    {
+      "group": "industry-posts",
+      "t": "Jane Roe Becomes President of Universal Pictures",
+      "d": "deadline.com",
+      "expect": "keep"
+    },
+    {
+      "group": "industry-posts",
+      "t": "Jane Roe Joins Mubi as Chief Content Officer",
+      "d": "deadline.com",
+      "expect": "keep"
+    },
+    {
+      "group": "industry-posts",
+      "t": "Warner Bros. Film Chief John Doe Exits Studio",
+      "d": "deadline.com",
+      "expect": "keep"
+    },
+    {
+      "group": "industry-posts",
+      "t": "John Doe Departs Neon as Marketing Chief",
+      "d": "deadline.com",
+      "expect": "keep"
+    },
+    {
+      "group": "industry-posts",
+      "t": "AMC Theatres to Close 40 Cinemas Amid Restructuring",
+      "d": "deadline.com",
+      "expect": "keep"
+    },
+    {
+      "group": "industry-posts",
+      "t": "UK Government Extends Film Tax Relief for Independent Productions",
+      "d": "deadline.com",
+      "expect": "keep"
+    },
+    {
+      "group": "industry-posts",
+      "t": "Paramount and Warner Bros. Discovery Merger Clears EU Review",
+      "d": "deadline.com",
+      "expect": "keep"
+    },
+    {
+      "group": "industry-posts",
+      "t": "Imax Expands Premium Large-Format Screens Across India",
+      "d": "deadline.com",
+      "expect": "keep"
+    },
+    {
+      "group": "tv-noise",
+      "t": "Fans Compare New Thriller to ‘Stranger Things’ in Viral TikTok",
+      "d": "deadline.com",
+      "expect": "drop"
+    },
+    {
+      "group": "tv-noise",
+      "t": "Harry Potter Star Shares Vacation Photos With Boyfriend",
+      "d": "deadline.com",
+      "expect": "drop"
+    },
+    {
+      "group": "tv-noise",
+      "t": "Netflix Stock Rises 4% After Earnings Beat",
+      "d": "deadline.com",
+      "expect": "drop"
+    },
+    {
+      "group": "tv-noise",
+      "t": "Neon Acquires North American Rights to Cannes Thriller",
+      "d": "deadline.com",
+      "expect": "drop"
+    },
+    {
+      "group": "tv-noise",
+      "t": "‘The Bear’ Star Dating Co-Star, Source Says",
+      "d": "deadline.com",
+      "expect": "drop"
+    },
+    {
+      "group": "tv-noise",
+      "t": "Where to Watch ‘Fallout’ Season 2 Online",
+      "d": "deadline.com",
+      "expect": "drop"
+    },
+    {
+      "group": "tv-noise",
+      "t": "‘Love Island’ Season 12 Premiere Date Revealed",
+      "d": "deadline.com",
+      "expect": "drop"
+    },
+    {
+      "group": "tv-noise",
+      "t": "Actor Joins ‘Silo’ Season 4 as Recurring",
+      "d": "deadline.com",
+      "expect": "drop"
+    },
+    {
+      "group": "tv-noise",
+      "t": "‘Succession’ Star Buys $9 Million Brooklyn Townhouse",
+      "d": "deadline.com",
+      "expect": "drop"
+    },
+    {
+      "group": "tv-noise",
+      "t": "Disney Shareholders Sue Over Merger",
+      "d": "deadline.com",
+      "expect": "drop"
+    },
+    {
+      "group": "tv-noise",
+      "t": "‘Severance’ Season 2 Ending Explained",
       "d": "deadline.com",
       "expect": "drop"
     }

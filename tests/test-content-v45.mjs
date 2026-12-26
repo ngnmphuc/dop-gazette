@@ -1,3 +1,4 @@
+import "./tv-config-only.mjs";
 import assert from "node:assert/strict";
 import { extractContentSignals, normalizeContentUrl } from "../scripts/lib/content-signals.mjs";
 import { extractCanonicalEntities, canonicalEntityId } from "../scripts/lib/filter-v4.mjs";
