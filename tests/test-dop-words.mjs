@@ -35,7 +35,10 @@ assert.ok(isWords({ t: "Skyfall: the cinematography of a Bond film", u: "https:/
 // The archive is on the cinematographer's page and, below the newest, Videos and Podcasts (the owner, 25 December 2026): no other module or script that builds a list reads the file
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const users = ["js", "scripts"].flatMap((d) => fs.readdirSync(path.join(ROOT, d)).filter((f) => /\.m?js$/.test(f) && /dop-words\.json/.test(fs.readFileSync(path.join(ROOT, d, f), "utf8"))).map((f) => d + "/" + f));
-assert.deepEqual(users.sort(), ["js/dop.js", "js/media.js", "scripts/fetch-dop-words.mjs"]);
+// scripts/techniques-ideas.mjs (26 Dec 2026) builds no list of the site: a reading list for the owner, posted as an issue
+const ISSUE_ONLY = "scripts/techniques-ideas.mjs", ideas = fs.readFileSync(path.join(ROOT, ISSUE_ONLY), "utf8");
+assert.deepEqual([...ideas.matchAll(/writeFile\(path\.join\(ROOT, "([^"]+)"/g)].map((m) => m[1]), ["techniques-ideas.md"]); assert.equal((ideas.match(/writeFile/g) || []).length, 1);
+assert.deepEqual(users.filter((f) => f !== ISSUE_ONLY).sort(), ["js/dop.js", "js/media.js", "scripts/fetch-dop-words.mjs"]);
 // Videos of any year (25 Dec 2026)
 {
   const n = "Roger Deakins";
