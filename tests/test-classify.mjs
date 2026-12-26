@@ -178,9 +178,9 @@ for (const [t, d, want] of [
   ["Kim Kardashian asks Kendall Jenner if she dated Lewis Hamilton", "ew.com", false],
   ["Amanda Seyfried makes NSFW remark about Billy Evans’ penis to Seth Rogen", "ew.com", false],
   ["Connor Wood sends Tom Holland a message after recreating his ‘Umbrella’ routine on DWTS", "ew.com", false],
-  // Film News v5 (12 Dec 2026, editorial brief): TV renewals and TV casting are TV entertainment, not Film News
-  ["‘Lord of the Rings: The Rings of Power’ Renewed for Season 4 at Amazon Prime Video", "variety.com", false],
-  ["Elisabeth Moss to Lead ‘The Break-In’ Limited Series at Peacock", "hollywoodreporter.com", false],
+  // Curated scripted TV from trusted outlets is in scope; generic release/guide content is not.
+  ["‘Lord of the Rings: The Rings of Power’ Renewed for Season 4 at Amazon Prime Video", "variety.com", true],
+  ["Elisabeth Moss to Lead ‘The Break-In’ Limited Series at Peacock", "hollywoodreporter.com", true],
   ["‘Survivor 51’ recap: The best episode of the season", "ew.com", false],
   ["5 Best Movies Like Home Alone", "slashfilm.com", false],
   ["Pedro Pascal Movies and TV Ranked by Tomatometer", "editorial.rottentomatoes.com", false],
@@ -213,12 +213,16 @@ for (const [t, d] of [
 
   ["Chris Hemsworth Dodges 'Avengers' Red Carpet Gatecrasher", "deadline.com"],
   ["‘Violent Night 2’ Premiere Red Carpet Photos: Kristen Bell, David Harbour & More", "deadline.com"],
-  // v5: a season order, a teaser shown at the Game Awards and a renewal are TV release news (scripted TV is kept for
-  // craft, production and industry stories)
+  // Video-game news/adaptations remain excluded even when announced in a screen-media context.
   ["Amazon’s ‘Secret Level’ Video Game Anthology Sets Season 2 Episodes: ‘Slay the Spire,’ ‘Halo,’ ‘Warcraft,’ ‘Pong’ and More Adaptations", "variety.com"],
-  ["‘Fallout’ Season 3 Teaser Debuts at Game Awards, Series to Return in Summer 2027", "variety.com"],
-  ["‘The Rings of Power’ Renewed for Season 4 at Amazon Prime Video", "variety.com"],
-]) { const g = filmGate({ t, d }); check(!g.ok, `Film News v3 rejects irrelevant: "${t.slice(0, 64)}" (${g.why})`); }
+]) { const g = filmGate({ t, d }); check(!g.ok, `Film News rejects gaming noise: "${t.slice(0, 64)}" (${g.why})`); }
+for (const [t,d] of [
+  ["‘Fallout’ Season 3 Teaser Debuts at Game Awards, Series to Return in Summer 2027","variety.com"],
+  ["‘The Rings of Power’ Renewed for Season 4 at Amazon Prime Video","variety.com"],
+  ["Marvel’s TV Series ‘VisionQuest’ Begins Filming","variety.com"],
+  ["HBO’s ‘Harry Potter’ TV Series Names Its Showrunner","hollywoodreporter.com"],
+  ["‘Stranger Things’ Season 5 Wraps Filming in Atlanta","deadline.com"],
+]) { const g=filmGate({t,d}); check(g.ok, `Curated scripted TV is kept: "${t.slice(0,64)}" (${g.why})`); }
 for (const [t, d] of [
   ["Angelos Frantzis starts shooting Xasteria, a biopic of Greek singer Nikos Xylouris", "cineuropa.org"],
   ["Inside the Score of 'Behemoth!' with Tony Gilroy, Henry Jackman, & Brandon Roberts", "youtube.com"],
@@ -343,7 +347,7 @@ for (const u of ["https://www.hancinema.net/hancinema-news-cinematographer-hong-
     keep("Erik Messerschmidt on The Further Mis-Adventures of Cliff Booth", "", { names: ["Erik Messerschmidt"] });
   keep("Josée Deshaies to receive 2027 Robby Müller Award", "", { names: ["Josée Deshaies"] });
 }
-{ // 15 Dec 2026: Film/Awards section metadata is a discovery hint, never a filter bypass; TV is out
+{ // 26 Dec 2026: TV sections may pass only curated scripted series and TV-award coverage
   check(!filmGate({ t: "The 3 Best Movies to Watch on Hulu This Week", d: "thewrap.com", f: "thewrap-movies", sec: 1 }).ok, "film section cannot bypass the streaming-guide exclusion");
   check(!filmGate({ t: "TPEC Changes Name, Extends Membership Beyond TV Publicity", d: "variety.com", f: "variety-awards", sec: 1 }).ok, "awards section cannot bypass the Film/Awards editorial gate");
   check(filmGate({ t: "‘Dune: Part Three’ Cinematographer Linus Sandgren on Shooting With Different Formats", d: "hollywoodreporter.com", f: "thr-film", sec: 1 }).ok, "genuine film craft story remains in a Film section");
@@ -356,6 +360,27 @@ for (const u of ["https://www.hancinema.net/hancinema-news-cinematographer-hong-
   check(!filmGate({ t: "Lego’s Parent Company Acquires Theme Park Group Merlin Entertainments", d: "variety.com", f: "variety-global", sec: "tv" }).ok, "non-film business story is out");
   check(!filmGate({ t: "‘The Perfect Couple’ Season 2 Nixed at Netflix", d: "thewrap.com", f: "thewrap-tv", sec: "tv" }).ok, "scripted TV cancellation is out");
   check(!filmGate({ t: "‘Cable Guy’ Pilot With Jake Johnson Not Moving Forward at Hulu", d: "variety.com", f: "variety-tv", sec: "tv" }).ok, "TV pilot news is out");
+  for (const x of [
+    {t:"‘Stranger Things’ Season 5 Wraps Filming in Atlanta",d:"deadline.com",f:"deadline-tv",sec:"tv"},
+    {t:"Marvel’s TV Series ‘VisionQuest’ Begins Filming",d:"variety.com",f:"variety-tv",sec:"tv"},
+    {t:"HBO’s ‘Harry Potter’ TV Series Names Its Showrunner",d:"hollywoodreporter.com",f:"thr-tv",sec:"tv"},
+    {t:"‘Shōgun’ Cinematographer on Lighting Feudal Japan for the Series",d:"theasc.com",f:"variety-tv",sec:"tv"}
+  ]) check(filmGate(x).ok, "curated scripted TV is allowed in a TV section: "+x.t);
+  for (const x of [
+    {t:"2026 Emmy Nominations: Best TV Movie and Limited Series Lead the Field",d:"variety.com",f:"variety-awards",sec:1},
+    {t:"BAFTA TV Awards 2026: TV Movie and Limited Series Nominees Revealed",d:"deadline.com",f:"deadline-awards",sec:1},
+    {t:"Golden Globes 2027: Best TV Movie and Limited Series Nominees Announced",d:"hollywoodreporter.com",f:"thr-awards",sec:1}
+  ]) check(filmGate(x).ok && filmGate(x).code==="festivals", "TV movie/limited-series nominations are awards news: "+x.t);
+  for (const x of [
+    {t:"UK Raises Independent Film Tax Credit to 53%",d:"screendaily.com"},
+    {t:"Paramount and Skydance Complete Merger to Create a New Studio Group",d:"variety.com"},
+    {t:"Focus Features Names Anna Smith President of Production",d:"variety.com"},
+    {t:"European Film Market Report Forecasts a Shift in Theatrical Exhibition",d:"screendaily.com"}
+  ]) check(filmGate(x).ok && filmGate(x).code==="industry", "Industry News is classified separately: "+x.t);
+  for (const x of [
+    {t:"Warner Bros. Discovery Announces Layoffs Across Its Film Division",d:"variety.com"},
+    {t:"Netflix Stock Rises 4% After Quarterly Earnings Beat Estimates",d:"bloomberg.com"}
+  ]) check(!filmGate(x).ok, "generic corporate/stock noise stays out: "+x.t);
   check(!filmGate({ t: "Canon EOS R50 V Mirrorless Camera on sale for $469 USD", d: "newsshooter.com", f: "newsshooter", sec: 1 }).ok, "camera shopping promotion is out of Film News");
   check(!screenStored({ t: "83488_Ceilândia Esporte Clube vs San Salvador BSC", s: "懂球帝", d: "m.dongqiudi.com", f: "Awards: BSC Awards", v: "gnews" }).ok, "sport: club fixture with BSC out of the cinematography lane");
 }
