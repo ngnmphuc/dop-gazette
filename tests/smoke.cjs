@@ -226,7 +226,7 @@ server.listen(0, async () => {
         check(
           r.hash === "#releases" && r.h1s === 1 && /Releases/.test(r.h1) && r.navCur && r.vodPressed && r.availPressed && r.alerts
             && /^Leak 1$/.test(r.leakHead) && r.pastHeads.some((x) => /^This week \d+$/.test(x)) && r.noFiller
-            && r.opts === "|blockbuster|acclaimed|arthouse|awards|festival|watchlist_dop|tv" && r.cleanBtn && r.noAdminBtn
+            && r.opts === "|blockbuster|acclaimed|arthouse|awards|festival|watchlist_dop" && r.cleanBtn && r.noAdminBtn
             && r.festLink && /1080p WEB-DL/.test(r.pills) && /VI Sub/.test(r.pills) && /EN Sub/.test(r.pills) && r.noWaiting
             && r.ot === "La Gemme" && /youtube\.com/.test(r.trLink) && r.noTrBtn && /MUBI/.test(r.streamRow) && r.streamHref === "https://mubi.com/films/smoke-gem"
             && /DirectorMetadata Director/.test(r.metaCredits) && /CinematographerMetadata DoP/.test(r.metaCredits)
