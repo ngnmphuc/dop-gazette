@@ -748,8 +748,9 @@ export function filmGate(x) {
   if (!rescued && FG_LIST.test(t) && !(/\b(?:best male actor|best female actor|best actor|best actress|best cinematography|best lighting)\b/i.test(t) && /\b(?:award|awards|selected|won|winner)\b/i.test(t))) return reject("reject_listicle", "click list");
   if (PROMO.test(t)) return reject("irrelevant_promotion", "promotion");
   if (SPORT_DOM.test(dom)) return reject("irrelevant_sport", "sports outlet");
-  // Games coverage (classify.mjs gameNews: launches, trailers, studios); screen adaptations of games stay
-  if (gameNews(t, true)) return reject("irrelevant_games", "games coverage");
+  // Games coverage stays out. A TV trailer merely debuting at a games-awards ceremony is not game news;
+  // allow it only after the curated scripted-TV gate has independently accepted the named series.
+  if (gameNews(t, true) && !(tvAllowed && GAME_AWARDS.test(t) && SCREEN_PROJECT.test(t))) return reject("irrelevant_games", "games coverage");
   if (castingOnly(title, original) && !tvAllowed) return reject("reject_casting", "an actor's casting, no director's project");
   if (dbPage(title, dom) || (original && dbPage(original, dom))) return reject("irrelevant_database", "database or gallery page");
   // 2. Relevance: is it about films and filmmakers
