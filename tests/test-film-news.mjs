@@ -83,6 +83,7 @@ for (const [t,d] of [
   ["Netflix Stock Rises 4% After Quarterly Earnings Beat Estimates","bloomberg.com"],
   ["Warner Bros. Discovery Announces Layoffs Across Its Film Division","variety.com"],
   ["Neon Acquires North American Rights to Palme d’Or Winner","deadline.com"],
+  ["Animated Sci-Fi Movie ‘Moonfish’ Acquired in North America by Dekanalog","variety.com"],
   ["‘South of Midnight’ Video Game TV Series Adaptation Set From Higher Ground","variety.com"],
 ]) { const g=run({t,d}); check(!g.ok, `TV/industry noise remains excluded: ${t} (${g.code})`); }
 // Structure: hard exclusions win over a craft name, a craft word, a pure craft source and a film word
