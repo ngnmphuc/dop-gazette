@@ -191,11 +191,11 @@ const TV_NOISE = /\b(?:recap|episode recap|recapped|ending explained|where to st
 const TV_AWARD_ORG = /\b(?:emmys?|television academy|bafta television|bafta tv|critics'? choice television|critics'? choice tv|tca awards?|television critics association|peabody awards?|international emmys?|daytime emmys?|sports emmys?)\b/i;
 const TV_AWARD_CATEGORY = /\b(?:outstanding (?:drama|comedy|limited|anthology|television movie|tv movie)|best (?:television film|tv movie|limited series|miniseries|drama series|comedy series|television series)|(?:limited series|miniseries|tv movie|television movie|television film) categories?)\b/i;
 const TV_AWARD_EVENT = /(?:\b(?:emmys?|television academy|bafta television|bafta tv|critics'? choice television|critics'? choice tv|tca awards?|television critics association|peabody awards?|international emmys?|daytime emmys?|sports emmys?)\b|\b(?:outstanding (?:drama|comedy|limited|anthology|television movie|tv movie)|best (?:television film|tv movie|limited series|miniseries|drama series|comedy series|television series))\b)/i;
-const TV_EDITORIAL_CUE = /\b(?:filming|shooting|production|wraps?|wrapped|first look|trailer|teaser|release date|premier\w*|renew\w*|season \d+|showrunner|writers?' room|director|directs?|directing|writer|screenwriter|cinematograph\w*|director of photography|dops?|camera|lighting|behind the scenes|making of|interview|in conversation|roundtable|review|criticism|analysis|nominat\w*|nominees?|wins?|won|winners?|award)\b/i;
+const TV_EDITORIAL_CUE = /\b(?:filming|shooting|production|wraps?|wrapped|first look|trailer|teaser|release date|premier\w*|renew\w*|season \d+|showrunner|writers?' room|director|directs?|directing|writer|screenwriter|cinematograph\w*|director of photography|dops?|camera|lighting|behind the scenes|making of|interview|in conversation|roundtable|review|criticism|analysis|nominat\w*|nominees?|wins?|won|winners?|award|casts?|casting|joins?|star(?:s|ring)?|leads?)\b/i;
 export function isEditorialTvStory(title = "", original = "", description = "", trustedSource = false) {
   const H = [title, original].filter(Boolean).join(" | ");
   if (!H || TV_UNSCRIPTED.test(H) || TV_NOISE.test(H)) return false;
-  const tvAward = TV_AWARD_EVENT.test(H) && /\b(?:nominat\w*|nominees?|shortlist\w*|wins?|won|winners?|awards?)\b/i.test(H);
+  const tvAward = (TV_AWARD_ORG.test(H) || TV_AWARD_CATEGORY.test(H) || TV_AWARD_EVENT.test(H)) && /\b(?:nominat\w*|nominees?|shortlist\w*|wins?|won|winners?|awards?)\b/i.test(H);
   if (tvAward) return true;
   const tv = isTvStory(H, "", description);
   const namedWork = TV_NOTABLE.test(H) || quotedTitle(H) || capsTitle(title);
@@ -313,6 +313,10 @@ export function filmNewsCheck(x) {
   if (has(CINE_CRAFT, H) && (ctx || has(CRAFT_ROLE, H) || has(CRITICISM, H) || craftHits >= 2)) return out(true, "cinematographer_news", "cinematography");
   if (industryBusinessStory(H, D)) return out(true, "industry_business", "film-industry policy, market or corporate change");
   if (has(BUSINESS, H) && (has(SCREEN_INDUSTRY, H) || ctx) && !castingOnly) return out(true, "industry_business", "screen industry");
+  if (tvAllowed && has(CINE_CRAFT, H)) return out(true, "cinematographer_news", "TV cinematography");
+  if (tvAllowed && has(CRAFT_ROLE, H)) return out(true, "filmmaker_news", "TV creative craft");
+  if (tvAllowed && (REVIEW_HEAD.test(title) || has(CRITICISM, H))) return out(true, "film_criticism", "TV criticism");
+  if (tvAllowed) return out(true, "film_production", "notable scripted television news");
   if (has(PROD_STRONG, H)) return out(true, "film_production", "production");
   if (castingOnly) {
     if (tvAllowed) return out(true, "film_production", "casting on a notable scripted series");
