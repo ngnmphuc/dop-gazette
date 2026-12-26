@@ -265,13 +265,14 @@
     }
   ],
   "filmNews": {
-    "note": "Film News only (scripts/lib/film-news.mjs pressReject, js/filmpillars.js): never read by the Cinematography gate. Five subjects: production, craft, interviews, festivals, criticism. Order: reject rules (each with its code; a rescue signal lifts the ones marked rescue), the older irrelevant_* exclusions, then the subject; a story with no subject is outside_pillars.",
+    "note": "Film News only (scripts/lib/film-news.mjs pressReject, js/filmpillars.js): six subjects: production, craft, interviews, festivals, criticism, industry. Scripted TV series are admitted only when the work and editorial story are clear and the source is trusted; TV-movie/limited-series award coverage is included. Reality, talk/game shows, recaps, streaming guides, private-life and promotion stories stay out. Industry News covers screen-sector policy, markets, financing, company strategy/M&A/partnerships and consequential leadership changes; generic stock/earnings, lawsuits, layoffs and routine rights sales stay out.",
     "pillars": [
       "production",
       "craft",
       "interviews",
       "festivals",
-      "criticism"
+      "criticism",
+      "industry"
     ],
     "positiveUrlPath": [
       "behind-the-screen",
@@ -288,7 +289,15 @@
       "journal",
       "craft",
       "artisans",
-      "below-the-line"
+      "below-the-line",
+      "industry",
+      "industry-news",
+      "business",
+      "market",
+      "markets",
+      "policy",
+      "distribution",
+      "exhibition"
     ],
     "negativeUrlPath": {
       "box-office": "reject_box_office",
