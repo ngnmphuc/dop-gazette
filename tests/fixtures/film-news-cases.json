@@ -1,5 +1,5 @@
 {
- "description": "Film News editorial gate (scripts/lib/film-news.mjs via classify.mjs filmGate). real: headlines from data/film (Dec 2026), labelled by hand before the v5 rules were finished (keep = cinema news for Film News, drop = not); stories that could not be decided from the headline were left out. synthetic: cases written for each group of the editorial brief, including the shieldApplied regression. 'known' marks a real case the gate still gets wrong (reported, not failing). 24 Dec 2026: relabelled to the owner's five-subject policy (production, craft, interviews, festivals, criticism): box office, rights deals, industry business, obituaries, archive news and casting without a director's project are now out; every such label carries \"policy\" and its code.",
+ "description": "Film News editorial gate. Six subjects: production, craft, interviews, festivals, criticism, industry. Curated scripted television and TV awards (including TV movies and limited series) are in scope; reality, talk shows, recaps, generic streaming guides, personal-life coverage and non-screen business are out. Synthetic cases cover current editorial policy; real cases were labelled by hand.",
  "real": [
   {
    "t": "Frédéric Boyer • Direttore artistico, Les Arcs Film Festival",
@@ -2120,9 +2120,7 @@
    "group": "industry",
    "t": "Mubi Raises $100 Million Funding Round to Expand Distribution",
    "d": "variety.com",
-   "expect": "drop",
-   "code": "outside_pillars",
-   "policy": "five subjects, 24 Dec 2026"
+   "expect": "keep"
   },
   {
    "group": "industry",
@@ -2134,35 +2132,31 @@
    "group": "industry",
    "t": "UK Raises Independent Film Tax Credit to 53%",
    "d": "screendaily.com",
-   "expect": "drop",
-   "code": "reject_industry_biz",
-   "policy": "five subjects, 24 Dec 2026"
+   "expect": "keep"
   },
   {
    "group": "industry",
    "t": "Cinema Chain Odeon to Close 20 Theaters in Restructuring",
    "d": "deadline.com",
-   "expect": "drop",
-   "code": "outside_pillars",
-   "policy": "five subjects, 24 Dec 2026"
+   "expect": "keep"
   },
   {
    "group": "tvcraft",
    "t": "‘Shōgun’ Cinematographer on Lighting Feudal Japan for the Series",
    "d": "theasc.com",
-   "expect": "drop"
+   "expect": "keep"
   },
   {
    "group": "tvcraft",
    "t": "‘The Bear’ Showrunner on Directing the Season 3 Premiere in One Take",
    "d": "indiewire.com",
-   "expect": "drop"
+   "expect": "keep"
   },
   {
    "group": "tvcraft",
    "t": "‘Slow Horses’ Wraps Filming on Season 5 in London",
    "d": "deadline.com",
-   "expect": "drop"
+   "expect": "keep"
   },
   {
    "group": "casting",
@@ -2174,7 +2168,7 @@
    "group": "casting",
    "t": "Actor Joins Netflix Series ‘The Night Agent’ for Season 3",
    "d": "deadline.com",
-   "expect": "drop"
+   "expect": "keep"
   },
   {
    "group": "casting",
@@ -2493,6 +2487,108 @@
    "t": "Married Filmmaking Duo on Lighting ‘The Long Shore’ With Natural Light and 35mm Film",
    "d": "theasc.com",
    "expect": "keep"
+  },
+  {
+   "group": "tvcraft",
+   "t": "‘Stranger Things’ Season 5 Wraps Filming in Atlanta",
+   "d": "deadline.com",
+   "expect": "keep"
+  },
+  {
+   "group": "tvcraft",
+   "t": "Marvel’s TV Series ‘VisionQuest’ Begins Filming",
+   "d": "variety.com",
+   "expect": "keep"
+  },
+  {
+   "group": "tvcraft",
+   "t": "HBO’s ‘Harry Potter’ TV Series Names Its Showrunner",
+   "d": "hollywoodreporter.com",
+   "expect": "keep"
+  },
+  {
+   "group": "tvcraft",
+   "t": "‘The Pitt’ Cinematographer on Building the Hospital World for Season 2",
+   "d": "indiewire.com",
+   "expect": "keep"
+  },
+  {
+   "group": "tv-awards",
+   "t": "2026 Emmy Nominations: Best TV Movie and Limited Series Lead the Field",
+   "d": "variety.com",
+   "expect": "keep"
+  },
+  {
+   "group": "tv-awards",
+   "t": "BAFTA TV Awards 2026: TV Movie and Limited Series Nominees Revealed",
+   "d": "deadline.com",
+   "expect": "keep"
+  },
+  {
+   "group": "tv-awards",
+   "t": "Golden Globes 2027: Best TV Movie and Limited Series Nominees Announced",
+   "d": "hollywoodreporter.com",
+   "expect": "keep"
+  },
+  {
+   "group": "tv-awards",
+   "t": "‘Stranger Things’ Recap: Everything That Happened in the Finale",
+   "d": "variety.com",
+   "expect": "drop"
+  },
+  {
+   "group": "tv",
+   "t": "‘The Perfect Couple’ Season 2 Nixed at Netflix",
+   "d": "thewrap.com",
+   "expect": "drop"
+  },
+  {
+   "group": "tv",
+   "t": "‘Culinary Class Wars’ Season 3 Swaps Solo Chefs for Restaurant Teams",
+   "d": "variety.com",
+   "expect": "drop"
+  },
+  {
+   "group": "tv",
+   "t": "‘South of Midnight’ Video Game TV Series Adaptation Set From Higher Ground",
+   "d": "variety.com",
+   "expect": "drop"
+  },
+  {
+   "group": "industry",
+   "t": "Paramount and Skydance Complete Merger to Create a New Studio Group",
+   "d": "variety.com",
+   "expect": "keep"
+  },
+  {
+   "group": "industry",
+   "t": "Mubi Raises Funding to Expand Film Production and Distribution",
+   "d": "screendaily.com",
+   "expect": "keep"
+  },
+  {
+   "group": "industry",
+   "t": "European Film Market Report Forecasts a Shift in Theatrical Exhibition",
+   "d": "screendaily.com",
+   "expect": "keep"
+  },
+  {
+   "group": "industry",
+   "t": "Warner Bros. Discovery Announces Layoffs Across Its Film Division",
+   "d": "variety.com",
+   "expect": "drop"
+  },
+  {
+   "group": "industry",
+   "t": "Netflix Stock Rises 4% After Quarterly Earnings Beat Estimates",
+   "d": "bloomberg.com",
+   "expect": "drop"
+  },
+  {
+   "group": "industry",
+   "t": "Neon Acquires North American Rights to Palme d’Or Winner",
+   "d": "deadline.com",
+   "expect": "drop"
   }
  ],
  "subjects": [
@@ -2717,14 +2813,14 @@
   {
    "t": "California Expands Film Tax Credit to $750 Million",
    "d": "variety.com",
-   "expect": "drop",
-   "code": "reject_industry_biz"
+   "expect": "keep",
+   "code": "industry"
   },
   {
    "t": "Focus Features Named President of Production Steps Up: Anna Smith Named President",
    "d": "variety.com",
-   "expect": "drop",
-   "code": "reject_industry_biz"
+   "expect": "keep",
+   "code": "industry"
   },
   {
    "t": "Cinematographer Jane Doe, Who Shot ‘The River,’ Dies at 81",
@@ -2899,6 +2995,36 @@
    "d": "variety.com",
    "expect": "keep",
    "code": "criticism"
+  },
+  {
+   "t": "Warner Bros. Discovery Announces Layoffs Across Its Film Division",
+   "d": "variety.com",
+   "expect": "drop",
+   "code": "reject_industry_biz"
+  },
+  {
+   "t": "Netflix Stock Rises 4% After Quarterly Earnings Beat Estimates",
+   "d": "variety.com",
+   "expect": "drop",
+   "code": "insufficient_film_context"
+  },
+  {
+   "t": "Paramount and Skydance Complete Merger to Create a New Studio Group",
+   "d": "variety.com",
+   "expect": "keep",
+   "code": "industry"
+  },
+  {
+   "t": "2026 Emmy Nominations: Best TV Movie and Limited Series Lead the Field",
+   "d": "variety.com",
+   "expect": "keep",
+   "code": "festivals"
+  },
+  {
+   "t": "BAFTA TV Awards 2026: TV Movie and Limited Series Nominees Revealed",
+   "d": "deadline.com",
+   "expect": "keep",
+   "code": "festivals"
   }
  ]
 }
