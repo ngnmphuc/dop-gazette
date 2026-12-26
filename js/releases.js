@@ -98,6 +98,8 @@ function mergeRecord(x,h,kind){
     rel:hv.rel||x.rel||"",
     relCountry:hv.relCountry||x.relCountry||"",
     jw:hv.jw||null,
+    media:hv.media||x.media||"",
+    season:hv.season||x.season||"",
     imdb:x.imdb||x.im||hv.imdb||"",
     img:x.img||hv.img||"",
     dir:uniqNames((hv.dir&&hv.dir.length?hv.dir:x.dir)||[]),
@@ -123,7 +125,7 @@ function mergeRecord(x,h,kind){
 }
 function hvAsRecord(h,kind){
   var date=kind==="disc"?(h.disc&&h.disc.date)||"":(h.pvod||(h.vod&&h.vod.date)||"");
-  return mergeRecord({t:h.t,y:h.y,date:date,imdb:h.imdb,img:h.img,th:h.th,type:h.vod&&h.vod.type,on:h.vod&&h.vod.on,fmt:h.disc&&h.disc.fmt,ed:h.disc&&h.disc.ed,studio:h.disc&&h.disc.studio},h,kind);
+  return mergeRecord({t:h.t,y:h.y,date:date,imdb:h.imdb,img:h.img,th:h.th,media:h.media,season:h.season,type:h.vod&&h.vod.type,on:h.vod&&h.vod.on,fmt:h.disc&&h.disc.fmt,ed:h.disc&&h.disc.ed,studio:h.disc&&h.disc.studio},h,kind);
 }
 function catsFor(x,fi,wi){
   var m=metaOf(x);
@@ -150,16 +152,17 @@ function relCard(x,fi,kind,today){
   var dopHtml=dop.length?dopLinks(dop):TBA;
   var ot=cleanTitle(x.ot||m.ot||m.o||"");
   if(ot&&hvNorm(ot)===hvNorm(x.t))ot="";
-  var tag=formatTag(x,kind);
+  var isTv=x.media==="tv"||m.media==="tv";
+  var tag=(isTv?'<span class="tv-tag">TV Series'+(x.season?" · "+esc(x.season):"")+"</span>":"")+formatTag(x,kind);
   var extra=(kind==="disc"&&x.studio?'<span class="na">'+esc(x.studio)+"</span>":"")
     +(kind==="disc"&&x.ed&&x.ed.length?'<span class="na">'+esc(x.ed.join(" · "))+"</span>":"")
     +(e?'<a class="rl-f" href="#festival-'+esc(e.id)+'">'+esc(e.short||e.name)+"</a>":"");
 
   var sig=x.sig||{},cats=effectiveCats(x,m,dopHtml);
   if(e&&cats.indexOf("festival")<0)cats.push("festival");
-  var jwProv=(x.jw&&Array.isArray(x.jw.providers)?x.jw.providers:[]).concat(Array.isArray(m.streaming)?m.streaming:[]);
+  var jwLinks=(x.jw&&Array.isArray(x.jw.links)&&x.jw.links.length?x.jw.links:(x.jw&&Array.isArray(x.jw.providers)?x.jw.providers:[])).concat(Array.isArray(m.streaming)?m.streaming:[]);
   var factsObj=Object.assign({},m,{
-    t:x.t,y:x.y,im:x.imdb||m.im||"",img:x.img||m.img||"",dir:dir,dop:dop,
+    t:x.t,y:x.y,media:isTv?"tv":"",im:x.imdb||m.im||"",img:x.img||m.img||"",dir:dir,dop:dop,
     g:(x.g&&x.g.length?x.g:m.g)||[],
     ir:sig.imdbRating||x.ir||m.ir||0,
     rt:sig.rt?String(sig.rt).replace(/%?$/,"%"):(x.rt?String(x.rt).replace(/%?$/,"%"):m.rt||""),
@@ -172,7 +175,7 @@ function relCard(x,fi,kind,today){
     svod:(x.vod&&x.vod.date)||m.svod||"",
     bd:(x.disc&&x.disc.date)?{d:x.disc.date}:(m.bd||null),
     on:x.on||m.on||"",
-    streaming:jwProv
+    streaming:jwLinks
   });
   var trUrl=trailerUrl(factsObj,x.t,x.y);
   var pillStr=hvPills(x,today);
@@ -183,7 +186,7 @@ function relCard(x,fi,kind,today){
     +'<div class="rl-m">'+tag+extra+"</div></div>"
     +gHtml
     +'<div class="cr"><span><em>Director</em>'+(dir.length?esc(dir.join(", ")):TBA)+"</span><span><em>Cinematographer</em>"+dopHtml+"</span></div>"
-    +filmFacts(factsObj)
+    +filmFacts(factsObj,x.t,x.y,isTv)
     +(pillStr||badgesHtml?'<div class="rl-tags">'+(pillStr?'<div class="hv-ps">'+pillStr+"</div>":"")+badgesHtml+"</div>":"")
     +'<div class="rl-links">'+hvLinksHTML(x)+"</div>"
     +"</div></li>";
@@ -347,12 +350,13 @@ function renderReleases(){
 
   var FIL=tab==="thr"?[["all","All"],["fest","Festival films"]]
     :tab==="dop"?[["all","All"],["thr","In theaters"],["vod","Streaming & digital"],["disc","Physical releases"]]
-    :tab==="vod"?[["all","All"],["svod","Streaming services"],["pvod","Digital (rent/buy)"],["fest","Festival films"]]
+    :tab==="vod"?[["all","All"],["svod","Streaming services"],["pvod","Digital (rent/buy)"],["tv","TV Series"],["fest","Festival films"]]
     :[["all","Latest films"],["fest","Festival films"]];
   if(!FIL.some(function(z){return z[0]===f}))f="all";
 
   var keepChip=function(x,chip){
     if(chip==="fest")return!!fi[hvNorm(x.t)]||catsFor(x,fi,wi).indexOf("festival")>=0;
+    if(chip==="tv")return x.media==="tv";
     if(tab==="dop"&&(chip==="thr"||chip==="vod"||chip==="disc"))return x._k===chip;
     if(chip==="svod")return x.type==="SVOD";
     if(chip==="pvod")return x.type==="PVOD";
@@ -377,8 +381,8 @@ function renderReleases(){
   var leaks=(tab!=="thr"&&!showPending)?L.filter(function(x){return isLeak(x,today)}).sort(function(a,b){return(b.verAt||"").localeCompare(a.verAt||"")||a.t.localeCompare(b.t)}):[];
   var leakKeys={};leaks.forEach(function(x){leakKeys[x.k]=1});
   var rest=L.filter(function(x){return!leakKeys[x.k]});
-  var up=rest.filter(function(x){return x.date&&x.date>=today});
-  var avail=rest.filter(function(x){return x.date&&x.date<today&&x.date>=cutoff&&(!x.y||x.y>=MIN_YEAR)});
+  var up=rest.filter(function(x){return x.date&&x.date>today});
+  var avail=rest.filter(function(x){return x.date&&x.date<=today&&x.date>=cutoff&&(!x.y||x.y>=MIN_YEAR)});
   var availTotal=leaks.length+avail.length;
 
   var showAvail=Boolean(q)||whenMode==="avail";

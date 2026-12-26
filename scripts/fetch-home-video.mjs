@@ -216,23 +216,70 @@ const sharedMeta = read("data/film-metadata.json", { films: [] });
 const sharedStats = applySharedMetadata(films, sharedMeta, wl);
 films = sortFilms(films, today);
 
-// 1b. JustWatch streaming/digital availability check (adds streaming providers & auto-promotes VOD when WhenToStream lags)
+// 1b. JustWatch streaming/digital availability check + US New & Upcoming discovery (Movies & Prestige TV Series)
 const runVerify = process.env.HV_VERIFY === "1" || (!process.env.HV_ROOT && process.env.HV_SKIP_VERIFY !== "1");
 const runJustWatch = process.env.HV_JUSTWATCH === "1" || (runVerify && process.env.HV_SKIP_JUSTWATCH !== "1");
-let jwStats = { checked: 0, found: 0, promoted: 0 };
+let jwStats = { checked: 0, found: 0, promoted: 0, discoveredMovies: 0, discoveredSeries: 0 };
 if (runJustWatch) {
-  const { lookupJustWatch, applyJustWatch } = await import("./lib/justwatch.mjs");
+  const { lookupJustWatch, applyJustWatch, fetchJustWatchDiscovery } = await import("./lib/justwatch.mjs");
+
+  // Discover curated 2026+ VOD Movies & Prestige TV Series from JustWatch US New & Upcoming
+  try {
+    const disc = await fetchJustWatchDiscovery(fetchJSON, { today });
+    const byImdb = new Map(films.filter((f) => f.imdb).map((f) => [String(f.imdb).toLowerCase(), f]));
+    const byKey = new Map(films.map((f) => [f.k, f]));
+    for (const item of [...(disc.movies || []), ...(disc.series || [])]) {
+      const k = keyOf(item.t, item.y);
+      const im = String(item.imdb || "").toLowerCase();
+      const existing = (im && byImdb.get(im)) || byKey.get(k) || null;
+      if (existing) {
+        if (item.jw && item.jw.providers && item.jw.providers.length) applyJustWatch(existing, item.jw, today);
+        if (item.media === "tv" && !existing.media) existing.media = "tv";
+        if (item.season && !existing.season) existing.season = item.season;
+        if (!existing.img && item.img) existing.img = item.img;
+        continue;
+      }
+      const rec = {
+        k,
+        t: item.t,
+        y: item.y,
+        ...(item.media ? { media: item.media } : {}),
+        ...(item.season ? { season: item.season } : {}),
+        dop: [],
+        dir: [],
+        src: item.src || "justwatch-new",
+        vod: item.vod,
+        jw: item.jw,
+        img: item.img || "",
+        imdb: item.imdb || "",
+        g: item.g || [],
+        sig: item.sig || {},
+        cats: item.cats || ["acclaimed"],
+        badges: [],
+        fest: [],
+        qualRev: 7,
+        addedAt: today,
+      };
+      films.push(rec);
+      byKey.set(k, rec);
+      if (im) byImdb.set(im, rec);
+      if (item.media === "tv") jwStats.discoveredSeries++;
+      else jwStats.discoveredMovies++;
+    }
+  } catch {}
+
   const jwCutoff = Date.parse(today) - 2 * 864e5;
   const dueJw = films
     .filter((f) => {
       const c = cache[f.k];
       const existing = f.jw || (c && c.jw);
       if (existing && !f.jw) applyJustWatch(f, existing, today);
+      const hasLinks = existing && Array.isArray(existing.links) && existing.links.some((l) => l && l.u);
+      if (existing && existing.providers && existing.providers.length && !hasLinks) return true; // backfill direct URLs
       const checkedMs = existing && existing.checkedAt ? Date.parse(existing.checkedAt) : 0;
       return !checkedMs || checkedMs < jwCutoff;
     })
     .sort((a, b) => {
-      // Prioritize curated films without a VOD date yet (e.g. Coward 2026)
       const aNoVod = !(a.pvod || (a.vod && a.vod.date)) ? 0 : 1;
       const bNoVod = !(b.pvod || (b.vod && b.vod.date)) ? 0 : 1;
       return aNoVod - bNoVod;
@@ -252,7 +299,7 @@ if (runJustWatch) {
     if (cache[f.k]) cache[f.k].jw = f.jw;
     await new Promise((r) => setTimeout(r, 100));
   }
-  console.log(`JustWatch: ${jwStats.checked} checked, ${jwStats.found} streaming, ${jwStats.promoted} promoted to VOD`);
+  console.log(`JustWatch: ${jwStats.checked} checked, ${jwStats.found} streaming, ${jwStats.promoted} promoted to VOD, +${jwStats.discoveredMovies} movies / +${jwStats.discoveredSeries} TV series from New/Upcoming`);
 }
 
 // 2. Automated clean-torrent verification across JSON APIs + web trackers + EN/VI subtitles

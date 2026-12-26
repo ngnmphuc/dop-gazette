@@ -44,9 +44,10 @@ function mergeFilmRecords(films, normalize) {
       var values = existing[key] || (existing[key] = []);
       (film[key] || []).forEach(function (value) { if (value && values.indexOf(value) < 0) values.push(value); });
     });
-    ["img", "wp", "page", "qid", "o", "c", "year"].forEach(function (key) {
+    ["img", "wp", "page", "qid", "o", "c", "year", "media", "season", "im"].forEach(function (key) {
       if (!existing[key] && film[key]) existing[key] = film[key];
     });
+    existing.jwTv = !!(existing.jwTv || film.jwTv);
     existing.outlets = Math.max(existing.outlets || 0, film.outlets || 0);
     existing.pressOutlets = Math.max(existing.pressOutlets || 0, film.pressOutlets || 0);
     existing.score = Math.max(existing.score || 0, film.score || 0);

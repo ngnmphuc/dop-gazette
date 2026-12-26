@@ -153,7 +153,7 @@ server.listen(0, async () => {
         alerts: [{ id: "leak:tt0999999", at: new Date().toISOString(), type: "leak", t: "Smoke Leak", y: 2026, imdb: "tt0999999", best: "2160p WEB-DL", sub: { en: true, vi: false }, on: "MUBI" }],
         films: [
           { k: "smoke leak|2026", t: "Smoke Leak", y: 2026, imdb: "tt0999999", dir: ["Leak Director"], dop: [{ n: wlName, s: wlSlug }], pvod: day(8), vod: { date: day(8), type: "PVOD", on: "MUBI" }, tor: { ok: true, best: "2160p WEB-DL", tier: "vod", seeds: 80, leak: true }, sub: { en: true, vi: false }, cats: ["festival", "arthouse", "watchlist_dop"], badges: ["Cannes 2026 · Winner"], fest: [{ id: "cannes", n: "Cannes" }] },
-          { k: "smoke gem|2026", t: "Smoke Gem", ot: "La Gemme", y: 2026, imdb: "tt0123456", dir: ["Smoke Director"], dop: [{ n: wlName, s: wlSlug }], vod: { date: day(-1), type: "SVOD", on: "MUBI" }, sig: { imdbRating: 7.9, rt: 92, mc: 81 }, tor: { ok: true, best: "1080p WEB-DL", tier: "vod", seeds: 42, leak: false }, sub: { en: true, vi: true }, cats: ["festival", "arthouse", "watchlist_dop"], badges: ["Cannes 2026 · Winner"], fest: [{ id: "cannes", n: "Cannes" }] },
+          { k: "smoke gem|2026", t: "Smoke Gem", ot: "La Gemme", y: 2026, imdb: "tt0123456", dir: ["Smoke Director"], dop: [{ n: wlName, s: wlSlug }], vod: { date: day(0), type: "SVOD", on: "MUBI" }, jw: { providers: ["MUBI"], links: [{ n: "MUBI", u: "https://mubi.com/films/smoke-gem" }] }, sig: { imdbRating: 7.9, rt: 92, mc: 81 }, tor: { ok: true, best: "1080p WEB-DL", tier: "vod", seeds: 42, leak: false }, sub: { en: true, vi: true }, cats: ["festival", "arthouse", "watchlist_dop"], badges: ["Cannes 2026 · Winner"], fest: [{ id: "cannes", n: "Cannes" }] },
           { k: "smoke blockbuster|2026", t: "Smoke Blockbuster", y: 2026, dop: [], dir: [], vod: { date: day(-45), type: "PVOD", on: "" }, disc: { date: day(10), fmt: ["4K", "Blu-ray"], studio: "Warner Bros." }, sig: { gro: 120000000 }, cats: ["blockbuster"], badges: [], fest: [] },
           { k: "smoke soon|2026", t: "Smoke Soon", y: 2026, dop: [], dir: [], vod: { date: day(5), type: "SVOD", on: "Max" }, cats: ["awards"], badges: ["Oscars 2027 · Nominee"], fest: [{ id: "oscars", n: "Oscars" }] },
         ] };
@@ -210,29 +210,34 @@ server.listen(0, async () => {
             trLink: (gem && gem.querySelector("h4.hv-t a.film-tr")?.getAttribute("href")) || "",
             noTrBtn: !document.querySelector("#relBox .fx.lk"),
             streamRow: (gem && (gem.querySelector(".fx.stream") || {}).textContent) || "",
+            streamHref: (gem && gem.querySelector(".fx-st")?.getAttribute("href")) || "",
             metaCredits: bb ? (bb.querySelector(".cr") || {}).textContent : "",
             metaPoster: bb?.querySelector("img.pst")?.getAttribute("src") || "",
             torr: gem ? gem.querySelectorAll('.hv-l a[href*="knaben"], .hv-l a[href*="ext.to"], .hv-l a[href*="therarbg.com"], .hv-l a[href*="uindex"], .hv-l a[href*="bt4gprx"], .hv-l a[href*="bitsearch.eu"], .hv-l a[href*="thepiratebay"], .hv-l a[href*="1337x"]').length : 0,
             subs: gem ? gem.querySelectorAll('.hv-l a[href*="opensubtitles"], .hv-l a[href*="subdl"], .hv-l a[href*="subsource"], .hv-l a[href*="yifysubtitles"], .hv-l a[href*="podnapisi"], .hv-l a[href*="subtitlecat"]').length : 0,
-            badLinks: [...document.querySelectorAll("#relBox a[href^='http']")].filter((a) => !/^https:\/\/(www\.)?(knaben\.org|ext\.to|therarbg\.com|uindex\.org|bt4gprx\.com|bitsearch\.eu|thepiratebay\.org|1337x\.to|subdl\.com|subsource\.net|opensubtitles\.com|opensubtitles\.org|yifysubtitles\.ch|podnapisi\.net|subtitlecat\.com|youtube\.com)\//.test(a.href) || a.target !== "_blank" || !/noopener/.test(a.rel)).map((a) => a.href),
+            badLinks: [...document.querySelectorAll("#relBox a[href^='http']")].filter((a) => {
+              if (a.target !== "_blank" || !/noopener/.test(a.rel)) return true;
+              if (a.classList.contains("fx-st")) return !/^https:\/\//.test(a.href);
+              return !/^https:\/\/(www\.)?(knaben\.org|ext\.to|therarbg\.com|uindex\.org|bt4gprx\.com|bitsearch\.eu|thepiratebay\.org|1337x\.to|subdl\.com|subsource\.net|opensubtitles\.com|opensubtitles\.org|yifysubtitles\.ch|podnapisi\.net|subtitlecat\.com|youtube\.com)\//.test(a.href);
+            }).map((a) => a.href),
             over: document.documentElement.scrollWidth - innerWidth
           };
         });
         check(
           r.hash === "#releases" && r.h1s === 1 && /Releases/.test(r.h1) && r.navCur && r.vodPressed && r.availPressed && r.alerts
             && /^Leak 1$/.test(r.leakHead) && r.pastHeads.some((x) => /^This week \d+$/.test(x)) && r.noFiller
-            && r.opts === "|blockbuster|acclaimed|arthouse|awards|festival|watchlist_dop" && r.cleanBtn && r.noAdminBtn
+            && r.opts === "|blockbuster|acclaimed|arthouse|awards|festival|watchlist_dop|tv" && r.cleanBtn && r.noAdminBtn
             && r.festLink && /1080p WEB-DL/.test(r.pills) && /VI Sub/.test(r.pills) && /EN Sub/.test(r.pills) && r.noWaiting
-            && r.ot === "La Gemme" && /youtube\.com/.test(r.trLink) && r.noTrBtn && /MUBI/.test(r.streamRow)
+            && r.ot === "La Gemme" && /youtube\.com/.test(r.trLink) && r.noTrBtn && /MUBI/.test(r.streamRow) && r.streamHref === "https://mubi.com/films/smoke-gem"
             && /DirectorMetadata Director/.test(r.metaCredits) && /CinematographerMetadata DoP/.test(r.metaCredits)
             && /smoke-poster\.jpg/.test(r.metaPoster) && r.torr === 8 && r.subs === 7 && !r.badLinks.length && r.over <= 0,
-          `Releases VOD via #torrent (${w}px): redirect, Available-first + Leak strip, clickable trailer title, Streaming row, 8+7 whitelisted links, 0 overflow (${JSON.stringify(r)})`
+          `Releases VOD via #torrent (${w}px): redirect, Available-first (incl. today VOD) + Leak strip, clickable trailer & Streaming link, 8+7 whitelisted links, 0 overflow (${JSON.stringify(r)})`
         );
         const lowC = await p.evaluate(() => {
           const rgb = (s) => (s.match(/[\d.]+/g) || []).map(Number);
           const lum = (c) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]); };
           const bgOf = (e) => { for (; e; e = e.parentElement) { const c = rgb(getComputedStyle(e).backgroundColor); if (c.length >= 3 && (c[3] === undefined || c[3] > 0.5)) return c; } return [18, 19, 20]; };
-          return [...document.querySelectorAll("#relBox .hv-p, #relBox .hv-b, #relBox .hv-l a, #relBox .rl-altg")].map((e) => { const a = lum(rgb(getComputedStyle(e).color)), b = lum(bgOf(e)); const q = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); return q < 4.5 ? e.textContent.trim().slice(0, 20) + " " + q.toFixed(2) : ""; }).filter(Boolean);
+          return [...document.querySelectorAll("#relBox .hv-p, #relBox .hv-b, #relBox .hv-l a, #relBox .rl-altg, #relBox .fx-st, #relBox .tv-tag")].map((e) => { const a = lum(rgb(getComputedStyle(e).color)), b = lum(bgOf(e)); const q = (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05); return q < 4.5 ? e.textContent.trim().slice(0, 20) + " " + q.toFixed(2) : ""; }).filter(Boolean);
         });
         check(!lowC.length, `Releases VOD (${w}px): pills, badges, links readable, contrast ≥ 4.5:1 (${lowC.join(", ")})`);
       }

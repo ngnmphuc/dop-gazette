@@ -46,8 +46,8 @@ for(const[k,v]of Object.entries(fest.filmInfo||{}))add({...v,t:v.title||k,wp:v.p
 for(const e of fest.festivals||[]){for(const f of e.films||[])add(f);for(const c of e.cats||[])for(const n of c.n||[])add(n)}
 for(const a of fest.announced||[])for(const c of a.categories||[])for(const n of c.nominees||[])add({...n,t:n.film||n.title,y:n.year||a.filmYear});
 for(const x of [...(releases.thr||[]),...(releases.vod||[]),...(releases.disc||[])])add(x);
-for(const f of home.films||[])add({...f,dop:(f.dop||[]).map(x=>typeof x==="string"?x:x&&x.n).filter(Boolean),im:f.imdb,ir:f.sig?.imdbRating,iv:f.sig?.imdbVotes,rt:f.sig?.rt,mc:f.sig?.mc,gro:f.sig?.gro,streaming:(f.jw&&f.jw.providers)||[],rels:f.rel?[{d:f.rel,c:f.relCountry||""}]:[]});
-for(const[k,v]of Object.entries(home.cache||{})){const m=/^(.*)\|(\d{4})$/.exec(k);if(m)add({...v,t:m[1],y:+m[2],im:v.imdb||v.identity?.imdb,qid:v.qid||v.identity?.qid,tmdbId:v.tmdbId||v.identity?.tmdbId,ir:v.imdbRating,iv:v.imdbVotes,gro:v.boxOffice,streaming:(v.jw&&v.jw.providers)||[],rels:v.rel?[{d:v.rel,c:v.relCountry||""}]:[]})}
+for(const f of home.films||[])add({...f,dop:(f.dop||[]).map(x=>typeof x==="string"?x:x&&x.n).filter(Boolean),im:f.imdb,ir:f.sig?.imdbRating,iv:f.sig?.imdbVotes,rt:f.sig?.rt,mc:f.sig?.mc,gro:f.sig?.gro,streaming:(f.jw&&(f.jw.links||f.jw.providers))||[],rels:f.rel?[{d:f.rel,c:f.relCountry||""}]:[]});
+for(const[k,v]of Object.entries(home.cache||{})){const m=/^(.*)\|(\d{4})$/.exec(k);if(m)add({...v,t:m[1],y:+m[2],im:v.imdb||v.identity?.imdb,qid:v.qid||v.identity?.qid,tmdbId:v.tmdbId||v.identity?.tmdbId,ir:v.imdbRating,iv:v.imdbVotes,gro:v.boxOffice,streaming:(v.jw&&(v.jw.links||v.jw.providers))||[],rels:v.rel?[{d:v.rel,c:v.relCountry||""}]:[]})}
 flushingIdentity=true;for(const raw of pendingIdentity)add(raw);
 // Blu-ray date of a new film (24 Dec 2026): the first disc in the physical-release calendars, for the film of that IMDb
 // id, else of that title and year. A new disc of an old film (more than two years after it) is a reissue, not its

@@ -5,7 +5,7 @@
 import { $, D, ago, esc, feedAll, filmAll, filmMetadataFor, ft, getJSON, isSynd, loadErrHTML, norm, plural, safeUrl, slug, tt, tx, ui } from "./state.js";
 import { rowHTML } from "./feed.js";
 import { isDeath } from "./cinegate.js";
-import { posterHTML, trendingFilms } from "./festivals.js";
+import { posterHTML, trailerUrl, trendingFilms } from "./festivals.js";
 import { contendersOf } from "./home.js";
 import { WORDS, loadWords } from "./dop.js";
 import { famsOf, isNoise } from "./techcore.js";
@@ -34,7 +34,8 @@ function hit(o,k){
 }
 function filmHTML(o){
   var f=o.f,K=f.k.filter(function(k){return hit(o,k)});if(!K.length)return"";
-  return'<article class="tq"><div class="tq-h">'+posterHTML({t:f.t,img:o.img})+'<div><h3>'+esc(f.t)+' <i>'+f.y+'</i></h3><p class="tq-d"><a href="#dop-'+esc(slug(f.dop))+'">'+esc(f.dop)+"</a></p>"
+  var tr=trailerUrl({t:f.t,y:f.y,img:o.img},f.t,f.y);
+  return'<article class="tq"><div class="tq-h">'+posterHTML({t:f.t,img:o.img},tr)+'<div><h3><a class="film-tr" href="'+esc(tr)+'" target="_blank" rel="noopener noreferrer" title="Watch trailer on YouTube">'+esc(f.t)+'</a> <i>'+f.y+'</i></h3><p class="tq-d"><a href="#dop-'+esc(slug(f.dop))+'">'+esc(f.dop)+"</a></p>"
     +(o.n||o.hot?'<p class="tq-b">'+(o.n?"<span>"+esc(plural(o.n,"cinematography nomination","cinematography nominations"))+"</span>":"")+(o.hot?'<a href="#films">Trending</a>':"")+"</p>":"")+'</div></div><ul class="tq-l">'
     +K.map(function(k){return'<li><h4>'+esc(k.n)+"</h4><p>"+esc(k.x)+'</p><p class="tq-s"><span class="tq-f">'+esc(k.tp.join(", "))+'</span> Source: '+k.src.filter(function(s){return safeUrl(s[1])}).map(function(s){return'<a href="'+esc(safeUrl(s[1]))+'" target="_blank" rel="noopener noreferrer">'+esc(s[0])+" ↗</a>"}).join(", ")+"</p></li>"}).join("")+"</ul>"+moreHTML(o)+"</article>";
 }

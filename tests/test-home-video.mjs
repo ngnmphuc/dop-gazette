@@ -643,7 +643,7 @@ try {
   );
 }
 
-// JustWatch GraphQL parsing & automatic VOD promotion (e.g. Coward 2026 on Fandango At Home)
+// JustWatch GraphQL parsing, direct streaming URLs, automatic VOD promotion, discovery & prestige TV series
 {
   const JW = await import("../scripts/lib/justwatch.mjs");
   const mockJwResp = {
@@ -656,9 +656,11 @@ try {
               objectType: "MOVIE",
               content: { title: "Coward", originalReleaseYear: 2026, externalIds: { imdbId: "tt39328391", tmdbId: "1437981" } },
               offers: [
-                { monetizationType: "CINEMA", presentationType: "CANVAS", package: { clearName: "Fandango" } },
-                { monetizationType: "BUY", presentationType: "_4K", package: { clearName: "Fandango At Home" } },
-                { monetizationType: "BUY", presentationType: "HD", package: { clearName: "Fandango At Home" } },
+                { monetizationType: "CINEMA", presentationType: "CANVAS", standardWebURL: "https://fandango.com/coward", package: { clearName: "Fandango" } },
+                { monetizationType: "BUY", presentationType: "_4K", standardWebURL: "https://athome.fandango.com/content/browse/details/Coward/5496199", package: { clearName: "Fandango At Home" } },
+                { monetizationType: "BUY", presentationType: "HD", standardWebURL: "https://athome.fandango.com/content/browse/details/Coward/5496199", package: { clearName: "Fandango At Home" } },
+                { monetizationType: "FLATRATE", presentationType: "HD", standardWebURL: "https://mubi.com/films/coward", package: { clearName: "MUBI" } },
+                { monetizationType: "FLATRATE", presentationType: "HD", standardWebURL: "https://amazon.com/mubi-coward", package: { clearName: "MUBI Amazon Channel" } },
               ],
             },
           },
@@ -670,10 +672,109 @@ try {
   const jwRes = await JW.lookupJustWatch(coward, async () => mockJwResp, { today });
   const promoted = JW.applyJustWatch(coward, jwRes, today);
   ok(
-    jwRes.ok && jwRes.providers.join(",") === "Fandango At Home" && !jwRes.providers.includes("Fandango")
-      && promoted && coward.vod && coward.vod.src === "justwatch" && coward.vod.on === "Fandango At Home" && coward.vod.date === today,
-    "lookupJustWatch() excludes CINEMA offers, extracts Fandango At Home by IMDb ID, and applyJustWatch() promotes to VOD"
+    jwRes.ok && jwRes.providers.join(",") === "MUBI,Fandango At Home" && !jwRes.providers.includes("Fandango")
+      && !jwRes.providers.includes("MUBI Amazon Channel")
+      && Array.isArray(jwRes.links) && jwRes.links.length === 2
+      && jwRes.links[0].u === "https://mubi.com/films/coward"
+      && jwRes.links[1].u === "https://athome.fandango.com/content/browse/details/Coward/5496199"
+      && promoted && coward.vod && coward.vod.src === "justwatch" && coward.vod.on === "MUBI, Fandango At Home" && coward.vod.date === today
+      && coward.jw.links.length === 2,
+    "lookupJustWatch() excludes CINEMA & channel wrappers, extracts direct streaming URLs, and applyJustWatch() promotes to VOD"
   );
+
+  // Prestige TV Series editorial gate
+  ok(
+    JW.isPrestigeTvSeries({ scoring: { imdbScore: 8.6, imdbVotes: 25000 }, genres: ["drm"], providers: ["HBO Max"] })
+      && JW.isPrestigeTvSeries({ scoring: { imdbScore: 7.4, imdbVotes: 4000 }, genres: ["drm"], providers: ["Apple TV+"] })
+      && JW.isPrestigeTvSeries({ scoring: { imdbScore: 0, imdbVotes: 0, tomatoMeter: 0 }, genres: ["drm"], providers: ["FX on Hulu"], upcoming: true })
+      && !JW.isPrestigeTvSeries({ scoring: { imdbScore: 8.2, imdbVotes: 10000 }, genres: ["rly"], providers: ["Netflix"] })
+      && !JW.isPrestigeTvSeries({ scoring: { imdbScore: 6.1, imdbVotes: 20000 }, genres: ["drm"], providers: ["HBO Max"] }),
+    "isPrestigeTvSeries() keeps prestige/acclaimed series and rejects reality/low-rated filler"
+  );
+
+  // JustWatch /us/new & /us/upcoming discovery for Movies and Prestige TV Series
+  const discMock = async (_url, opts) => {
+    const body = JSON.parse(opts.body);
+    const objTypes = (body.variables && body.variables.filter && body.variables.filter.objectTypes) || [];
+    if (body.query.includes("newTitles") && objTypes[0] === "MOVIE") {
+      return {
+        data: {
+          newTitles: {
+            edges: [{
+              node: {
+                objectType: "MOVIE",
+                content: {
+                  title: "Sentimental Value",
+                  originalReleaseYear: 2026,
+                  originalReleaseDate: "2026-12-24",
+                  posterUrl: "/poster/123/{profile}",
+                  externalIds: { imdbId: "tt27714581", tmdbId: "1124566" },
+                  scoring: { imdbScore: 8.1, imdbVotes: 14000, tomatoMeter: 96 },
+                  genres: [{ shortName: "drm" }],
+                },
+                offers: [{ monetizationType: "FLATRATE", standardWebURL: "https://mubi.com/films/sentimental-value", package: { clearName: "MUBI" } }],
+              },
+            }],
+          },
+        },
+      };
+    }
+    if (body.query.includes("newTitles") && objTypes[0] === "SHOW") {
+      return {
+        data: {
+          newTitles: {
+            edges: [
+              {
+                node: {
+                  objectType: "SEASON",
+                  content: { seasonNumber: 2, originalReleaseYear: 2026, originalReleaseDate: "2026-12-20", posterUrl: "/poster/pitt/{profile}" },
+                  show: {
+                    content: {
+                      title: "The Pitt",
+                      originalReleaseYear: 2025,
+                      externalIds: { imdbId: "tt31938062", tmdbId: "250307" },
+                      scoring: { imdbScore: 8.9, imdbVotes: 45000, tomatoMeter: 95 },
+                      genres: [{ shortName: "drm" }],
+                    },
+                  },
+                  offers: [{ monetizationType: "FLATRATE", standardWebURL: "https://play.hbomax.com/show/the-pitt", package: { clearName: "HBO Max" } }],
+                },
+              },
+              {
+                node: {
+                  objectType: "SEASON",
+                  content: { seasonNumber: 1, originalReleaseYear: 2026, originalReleaseDate: "2026-12-22" },
+                  show: {
+                    content: {
+                      title: "Reality Trash Show",
+                      originalReleaseYear: 2026,
+                      externalIds: { imdbId: "tt9999998" },
+                      scoring: { imdbScore: 5.4, imdbVotes: 800 },
+                      genres: [{ shortName: "rly" }],
+                    },
+                  },
+                  offers: [{ monetizationType: "FLATRATE", standardWebURL: "https://netflix.com/title/999", package: { clearName: "Netflix" } }],
+                },
+              },
+            ],
+          },
+        },
+      };
+    }
+    return { data: { popularTitles: { edges: [] } } };
+  };
+  const disc = await JW.fetchJustWatchDiscovery(discMock, { today });
+  const pitt = disc.series.find((s) => s.imdb === "tt31938062");
+  ok(
+    disc.movies.length === 1 && disc.movies[0].t === "Sentimental Value" && disc.movies[0].jw.links[0].u === "https://mubi.com/films/sentimental-value"
+      && disc.series.length === 1 && pitt && pitt.media === "tv" && pitt.season === "S2" && pitt.jw.links[0].u === "https://play.hbomax.com/show/the-pitt",
+    "fetchJustWatchDiscovery() discovers qualified 2026+ Movies and Prestige TV Series with direct URLs and filters out reality junk"
+  );
+
+  // TV torrent evaluation accepts season/episode packs when isTv: true, while rejecting them for movies
+  const tvTor = H.evalReleaseQuality("The.Pitt.S02E01.1080p.WEB-DL.DDP5.1.H.264", "The Pitt", { isTv: true });
+  const mvTor = H.evalReleaseQuality("The.Pitt.S02E01.1080p.WEB-DL.DDP5.1.H.264", "The Pitt", { isTv: false });
+  ok(tvTor && tvTor.quality === "1080p WEB-DL" && !mvTor, "evalReleaseQuality() allows SxxExx torrents for TV series while blocking them for movies");
 }
 
 // retain() deduplicates films sharing the same IMDb ID under different title keys

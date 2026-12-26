@@ -38,11 +38,12 @@ const REJECT_RELEASE = new RegExp(
     // Bootleg audio, betting-ad CAM releases, SD/TV rips, non-English dub-only uploads
     "\\b(?:line[\\s._-]?audio|clean[\\s._-]?audio|hq[\\s._-]?audio|hq[\\s._-]?line|hq[\\s._-]?v[23]|new[\\s._-]?source|mic[\\s._-]?audio|mic[\\s._-]?dub|1xbet|melbet|mostbet|linebet|betwinner|bet365|slotlights|c1nem4|collecti?ve|hdrip|hdtv|pdtv|tvrip|satrip|dvdrip|vcd|svcd|480p|360p|dublado)\\b",
     "\\b(?:pt[-._ ]?br|french|german|spanish|italian|hindi|tamil|telugu|russian)[-._ ]?dub\\b|\\[[^\\]]*\\bdub\\b[^\\]]*\\]",
-    // Trailers, samples, soundtracks, TV episodes / daily shows
-    "\\b(?:sample|trailer|teaser|ost|soundtrack|s\\d{1,2}e\\d{1,2}|season\\s*\\d+|episode\\s*\\d+|\\d{1,2}x\\d{2}|(?:19|20)\\d{2}[\\s._-](?:0[1-9]|1[0-2])[\\s._-](?:0[1-9]|[12]\\d|3[01])|(?:0[1-9]|1[0-2])[\\s._-](?:0[1-9]|[12]\\d|3[01])[\\s._-](?:19|20)\\d{2})\\b",
+    // Trailers, samples, soundtracks, daily shows
+    "\\b(?:sample|trailer|teaser|ost|soundtrack|(?:19|20)\\d{2}[\\s._-](?:0[1-9]|1[0-2])[\\s._-](?:0[1-9]|[12]\\d|3[01])|(?:0[1-9]|1[0-2])[\\s._-](?:0[1-9]|[12]\\d|3[01])[\\s._-](?:19|20)\\d{2})\\b",
   ].join("|"),
   "i"
 );
+const REJECT_MOVIE_TV_EP = /\b(?:s\d{1,2}e\d{1,2}|season\s*\d+|episode\s*\d+|\d{1,2}x\d{2})\b/i;
 const CLEAN_SOURCE = /\b(web[\s._-]?dl|web[\s._-]?rip|blu[\s._-]?ray|bdrip|brrip|remux)\b/i;
 const SCENE_WEB = /\b(?:amzn|nf|dsnp|atvp|hmax|max|pcok|pmtp|ma|it|hulu|stan|crav|mubi|criterion|bcore|vudu|fandango|itunes|apple|netflix)[\s._-]+web\b|\b(?:2160p|4k|1080p|720p)[\s._-]+web\b|\bweb[\s._-]+(?:h\.?264|x264|264|avc|h\.?265|x265|265|hevc|av1|ddp|dd5|dd2|ac3|eac3|aac|flac|opus|10bit|dv|hdr)\b/i;
 const RESOLUTION = /\b(2160p|4k|1080p|720p)\b/i;
@@ -1061,6 +1062,8 @@ export function retain(list, prev, today, { rejected = null, cache = null, enfor
       ...(p && p.rel && !f.rel ? { rel: p.rel } : {}),
       ...(p && p.relCountry && !f.relCountry ? { relCountry: p.relCountry } : {}),
       ...(p && p.jw && !f.jw ? { jw: p.jw } : {}),
+      ...(p && p.media && !f.media ? { media: p.media } : {}),
+      ...(p && p.season && !f.season ? { season: p.season } : {}),
       ...(identityOK && keepVer && p && p.imdb && !f.imdb ? { imdb: p.imdb } : {}),
       ...(identityOK && p && p.img && !f.img ? { img: p.img } : {}),
       ...(identityOK && p && p.sig && !f.sig ? { sig: p.sig } : {}),
@@ -1184,10 +1187,11 @@ export function matchesTitleYear(releaseName, title, year, altTitle = "") {
 }
 
 /** Strictly accepts only HD+ clean digital/disc sources (WEB-DL, WEBRip, BluRay, REMUX); rejects CAM/TS/TC/SCR/PreDVD/bootlegs */
-export function evalReleaseQuality(releaseName, filmTitle = "", { imdbMatched = false } = {}) {
+export function evalReleaseQuality(releaseName, filmTitle = "", { imdbMatched = false, isTv = false } = {}) {
   if (!releaseName) return null;
   const tail = stripFilmTitle(releaseName, filmTitle);
   if (REJECT_RELEASE.test(tail)) return null;
+  if (!isTv && REJECT_MOVIE_TV_EP.test(tail)) return null;
   const hasSrc = CLEAN_SOURCE.test(tail) || SCENE_WEB.test(tail);
   const resM = tail.match(RESOLUTION);
   const isRemux = /\bremux\b/i.test(tail);
@@ -1206,10 +1210,10 @@ export function evalReleaseQuality(releaseName, filmTitle = "", { imdbMatched = 
   return { quality: `${res} ${label}${isHc ? " (HC)" : ""}`, tier, score };
 }
 
-function explainReleaseReject(releaseName, filmTitle = "", { imdbMatched = false } = {}) {
+function explainReleaseReject(releaseName, filmTitle = "", { imdbMatched = false, isTv = false } = {}) {
   if (!releaseName) return "empty_title";
   const tail = stripFilmTitle(releaseName, filmTitle);
-  if (REJECT_RELEASE.test(tail)) return "reject_release_tag";
+  if (REJECT_RELEASE.test(tail) || (!isTv && REJECT_MOVIE_TV_EP.test(tail))) return "reject_release_tag";
   const hasSrc = CLEAN_SOURCE.test(tail) || SCENE_WEB.test(tail);
   const resM = tail.match(RESOLUTION);
   const isRemux = /\bremux\b/i.test(tail);
@@ -1581,22 +1585,23 @@ export async function verifyTorrent(film, fetchJSON, { fetchText = null, siteSta
     return found;
   };
 
+  const isTv = Boolean(film && film.media === "tv");
   const queryKnabenOnce = async (qStr) => {
     const data = await fetchJSON("https://api.knaben.org/v1", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ query: qStr, search_field: "title", categories: [3000000], size: 50, order_by: "seeders", order_direction: "desc", hide_unsafe: false, hide_xxx: true }),
+      body: JSON.stringify({ query: qStr, search_field: "title", categories: [isTv ? 2000000 : 3000000], size: 50, order_by: "seeders", order_direction: "desc", hide_unsafe: false, hide_xxx: true }),
     });
     if (!data || !Array.isArray(data.hits)) return null;
     const found = [];
     for (const h of data.hits) {
       const cats = Array.isArray(h && h.category) ? h.category.join(" ") : String((h && h.category) || "");
-      if (cats && isNonMovieCategory(cats)) continue;
+      if (!isTv && cats && isNonMovieCategory(cats)) continue;
       const sizeBytes = +((h && h.bytes) || 0);
       if (sizeBytes > 0 && sizeBytes < MIN_CLEAN_BYTES) continue;
       const seeds = Math.max(+(h && h.seeders) || 0, +(h && h.liveSeeders) || 0);
       if (seeds < 1 || !matchesTitleYear(h.title, film.t, film.y, film.ot)) continue;
-      const q = evalReleaseQuality(h.title, film.t);
+      const q = evalReleaseQuality(h.title, film.t, { isTv });
       if (q) found.push({ src: "Knaben", seeds, ...q });
     }
     return found;
