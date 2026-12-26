@@ -155,7 +155,7 @@ function renderReleasesTV(box) {
     html += card(o.s, { h: "h4", more: '<div class="fx rel"><span><em>Premiere</em> ' + esc(dmy(at(o.n.s.s))) + "</span>" + (o.n.s.e && o.n.s.e !== o.n.s.s ? "<span><em>Finale</em> " + esc(dmy(at(o.n.s.e))) + "</span>" : "") + nx + "</div>" });
   });
   var f = document.activeElement && document.activeElement.id === "tvQ" ? $("tvQ").selectionStart : -1;
-  box.innerHTML = '<div class="views rl-tabs" role="group" aria-label="Which seasons">' + TABS.map(function (t) { return '<button type="button" data-tvtab="' + t[0] + '" aria-pressed="' + (t[0] === tab) + '">' + t[1] + ' <span class="n">' + R[t[0]].length + "</span></button>"; }).join("") + "</div>"
+  box.innerHTML = '<div class="views rl-tabs t3" role="group" aria-label="Which seasons">' + TABS.map(function (t) { return '<button type="button" data-tvtab="' + t[0] + '" aria-pressed="' + (t[0] === tab) + '">' + t[1] + ' <span class="n">' + R[t[0]].length + "</span></button>"; }).join("") + "</div>"
     + '<div class="mtools"><input type="search" class="search" id="tvQ" placeholder="Series, network, cinematographer…" aria-label="Find a series" autocomplete="off" value="' + esc(G.tvQ || "") + '"></div>' + (html ? html + "</ul>" : '<p class="empty">No series here' + (q ? " with this search" : "") + ".</p>");
   if (f > -1) { $("tvQ").focus(); try { $("tvQ").setSelectionRange(f, f); } catch (e) { /* not selectable */ } }
   $("relSub").textContent = R.air.length + " on air · " + R.soon.length + " coming up";

@@ -1367,3 +1367,5 @@ li.fcard[data-st="now"] .ein{color:var(--tally);font-weight:600}
 .posters.wrapg{flex-wrap:wrap;overflow:visible;row-gap:22px}
 .tv-great{margin-top:44px}
 @media (max-width:559px){.posters.wrapg li{flex:1 1 98px;max-width:calc(33.33% - 10px)}.posters.wrapg .pst{width:100%;height:auto;aspect-ratio:2/3}}
+.tvc h3,.tvc h4{margin:0}
+@media (max-width:559px){.views.rl-tabs.t3{grid-template-columns:repeat(3,minmax(0,1fr))}}

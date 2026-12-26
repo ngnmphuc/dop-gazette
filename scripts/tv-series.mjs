@@ -82,11 +82,20 @@ for (const [s, c] of found) {
 }
 // What the festivals index already knows of the series, by its IMDb id: cinematographers, Rotten Tomatoes
 { const by = new Map(kept.map((s) => [s.im, s])); for (const f of Object.values(fest.filmInfo || {})) { const s = f.im && by.get(f.im); if (!s) continue; for (const d of f.dop || []) if (!s.dop.some((x) => samePerson(x, d))) s.dop.push(d); if (f.rt) s.rt = f.rt; } }
-{ const n = {}; for (const s of kept) n[s.k] = (n[s.k] || 0) + 1; for (const s of kept) if (n[s.k] > 1) s.k += "-" + s.y; }
 // A film of the last three years with the same title: a headline must say which one it means
 const films = new Set(Object.entries(fest.filmInfo || {}).filter(([p, f]) => !/series\)|miniseries\)/i.test(p) && (Number(String(f.rel || "").slice(0, 4)) || 0) >= new Date(NOW).getUTCFullYear() - 2 && (f.bud || f.gro || f.th)).map(([p]) => key(p.replace(/\s*\([^)]*\)$/, ""))));
 for (const s of kept) if (!s.own && films.has(key(s.t))) s.film = true;
 
+// The filmographies of the Watchlist's cinematographers (data/dop-profiles.json) name series too
+{
+  const by = new Map(); for (const s of kept) for (const t of [s.t, ...(s.aka || [])]) by.set(key(t), s);
+  for (const p of Object.values((await readJSON(P("data", "dop-profiles.json"), {})).profiles || {})) for (const [t, y] of p.f || []) {
+    const s = by.get(key(String(t).replace(/\s*\([^)]*\)$/, ""))); if (!s || !p.n || !s.y || !(y >= s.y - 1 && y <= (s.end || new Date(NOW).getUTCFullYear()) + 1)) continue;
+    if (s.film && !/series\)/i.test(t) && films.has(key(s.t))) continue;
+    if (!s.dop.some((x) => samePerson(x, p.n))) s.dop.push(p.n);
+  }
+}
+{ const n = {}; for (const s of kept) n[s.k] = (n[s.k] || 0) + 1; for (const s of kept) if (n[s.k] > 1) s.k += "-" + s.y; }
 // 5. Wikidata: directors of photography and creators, 30 series a query; a query that fails costs only its own series
 {
   const by = new Map(kept.filter((s) => s.im).map((s) => [s.im, s])), ids = [...by.keys()]; let ok = 0, bad = "";

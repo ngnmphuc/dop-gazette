@@ -6,7 +6,7 @@ import { $, D, PLAY_SVG, conn, dayKey, dm, esc, feedAll, ft, loaded, norm, plura
 import { pillsHTML } from "./router.js";
 import { dedupeStories } from "./dedupe.js";
 import { awardSlugs } from "./watchlist.js";
-import { byDay, byTime, cardHTML, cineAll, dkey, everyAll, filmNews, filmTopic, gateCtx, groupSeries, heroHTML, homeAll, inCine, isLowQ, isShortV, isTv, latestCine, latestFilm, latestTv, tvAll, latestLi, olderKeysFor, olderLoading, readHref, serOnce, subHTML, subList, trending, trendNote, TREND_OFF, uniq, verdict, pic, titleA, metaHTML, stageTag } from "./feed.js";
+import { byDay, byTime, cardHTML, cineAll, dkey, everyAll, filmNews, filmTopic, gateCtx, groupSeries, heroHTML, homeAll, inCine, isLowQ, isShortV, isTv, storyTv, latestCine, latestFilm, latestTv, tvAll, latestLi, olderKeysFor, olderLoading, readHref, serOnce, subHTML, subList, trending, trendNote, TREND_OFF, uniq, verdict, pic, titleA, metaHTML, stageTag } from "./feed.js";
 import { cineCats, cineWho, dayOf, festList, isCeremony, fRange, gmt7Date, gmt7Time, identified, posterHTML, trailerUrl, trendingFilms, upList, upWhen } from "./festivals.js";
 import { epHTML, podKey, isPod, isShort, isVid, thumbOf } from "./media.js";
 import { isDeath } from "./cinegate.js";
@@ -26,6 +26,7 @@ function subjects(x){
   if(m)K.push(m[0].replace(/[^\p{L}\p{N} ]/gu,"").trim());
   (x.n||[]).forEach(function(n){K.push(norm(n))});
   if(/\bdune\b/.test(t))K.push("dune: part three");
+  var v=storyTv(x);if(v&&v.k)K.push("tv:"+v.k);
   return K;
 }
 var TOPIC_W={interviews:6,bts:6,masterclass:4,analysis:4,crafts:3,awards:2,news:1,tech:-2};

@@ -40,7 +40,7 @@ jobs:
       - name: Inputs from the data branch
         run: |
           git fetch -q origin data
-          for f in data/festivals.json data/tv.json data/feed/latest.json data/film/latest.json; do
+          for f in data/festivals.json data/dop-profiles.json data/tv.json data/feed/latest.json data/film/latest.json; do
             git cat-file -e "FETCH_HEAD:$f" 2>/dev/null && { mkdir -p "$(dirname "$f")"; git show "FETCH_HEAD:$f" > "$f"; } || echo "no $f"
           done
       - name: Tests
