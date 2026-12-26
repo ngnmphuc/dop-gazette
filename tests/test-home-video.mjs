@@ -571,5 +571,58 @@ try {
   );
 }
 
+// HC WEB-DL leak acceptance (lower priority than clean WEB-DL; CAM/TS/480p still rejected)
+{
+  const hc = H.evalReleaseQuality("Digger.2026.HC.1080p.WEB-DL.AAC5.1.H.264-DUDU");
+  const clean = H.evalReleaseQuality("Digger.2026.1080p.WEB-DL.DDP5.1.H.264-FLUX");
+  const cam = H.evalReleaseQuality("Digger.2026.1080p.HDCAM.x264");
+  const sd = H.evalReleaseQuality("Digger.2026.480p.WEB-DL.x264");
+  ok(
+    hc && hc.quality === "1080p WEB-DL (HC)"
+      && clean && clean.quality === "1080p WEB-DL" && clean.score > hc.score
+      && !cam && !sd,
+    "evalReleaseQuality() accepts HC 1080p WEB-DL leaks below clean WEB-DL while still rejecting CAM and 480p"
+  );
+}
+
+// Knaben Movies category filter (3000000) and year-1 fallback (e.g. The Librarians 2026 listed as 2025)
+{
+  const knabenBodies = [];
+  const res = await H.verifyTorrent(
+    { t: "The Librarians", y: 2026, imdb: "tt34966678" },
+    async (url, opts) => {
+      if (url.includes("api.knaben.org/v1")) {
+        const body = JSON.parse(opts.body);
+        knabenBodies.push(body);
+        if (body.query === "The Librarians 2025") {
+          return { hits: [{ title: "The Librarians (2025) [1080p] [WEBRip] [x265] [10bit]", bytes: 1900000000, seeders: 53 }] };
+        }
+        return { hits: [] };
+      }
+      return null;
+    },
+    { fetchText: async () => ({ ok: true, status: 200, text: "<html></html>", blocked: false, err: false }) }
+  );
+  ok(
+    res.ok && res.best === "1080p WEBRip" && res.seeds === 53
+      && knabenBodies.length >= 2
+      && knabenBodies.every((b) => Array.isArray(b.categories) && b.categories[0] === 3000000)
+      && knabenBodies.some((b) => b.query === "The Librarians 2025"),
+    "verifyTorrent() restricts Knaben to Movies (3000000) and falls back to year-1 releases"
+  );
+}
+
+// retain() deduplicates films sharing the same IMDb ID under different title keys
+{
+  const cur = [{ k: "josephine|2026", t: "Josephine", y: 2026, imdb: "tt5555555", vod: { date: "2026-12-20", type: "SVOD" }, cats: ["festival"], dop: [] }];
+  const prevDup = {
+    films: [
+      { k: "josephine 2026|2026", t: "Josephine (2026)", y: 2026, imdb: "tt5555555", vod: { date: "2026-12-20", type: "SVOD" }, cats: ["festival"], dop: [], verRev: H.VERIFY_REV },
+    ],
+  };
+  const retained = H.retain(cur, prevDup, today);
+  ok(retained.length === 1 && retained[0].t === "Josephine", "retain() deduplicates prior films that share an IMDb ID with a current record");
+}
+
 console.log(failed ? `Torrent test: ${failed} of ${n} failed` : `Torrent test: all ${n} passed`);
 process.exit(failed ? 1 : 0);

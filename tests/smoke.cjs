@@ -168,15 +168,18 @@ server.listen(0, async () => {
         const tabs = [...document.querySelectorAll("#relBox .rl-tabs button")].map((b) => b.firstChild.textContent.trim()).join("|");
         const c = document.querySelector("#relBox .hv-card"), t = c ? c.textContent : "";
         const txt = document.getElementById("relBox").textContent;
+        const torr = c ? c.querySelectorAll('.hv-l a[href*="knaben"], .hv-l a[href*="ext.to"], .hv-l a[href*="therarbg.com"], .hv-l a[href*="uindex"], .hv-l a[href*="bt4gprx"], .hv-l a[href*="bitsearch.eu"], .hv-l a[href*="thepiratebay"], .hv-l a[href*="1337x"]').length : 0;
+        const subs = c ? c.querySelectorAll('.hv-l a[href*="opensubtitles"], .hv-l a[href*="subdl"], .hv-l a[href*="subsource"], .hv-l a[href*="yifysubtitles"], .hv-l a[href*="podnapisi"], .hv-l a[href*="subtitlecat"]').length : 0;
         return tabs === "In theaters|VOD / Streaming|Blu-ray|Watchlist DoPs"
           && document.querySelector('[data-reltab="thr"]')?.getAttribute("aria-pressed") === "true"
           && document.querySelector('[data-relwhen="up"]')?.getAttribute("aria-pressed") === "true"
           && /In theaters/.test(document.querySelector("#relBox .rl-k.th")?.textContent || "")
           && /Director/.test(t) && /Cinematographer/.test(t) && /IMDb/.test(t) && /RT/.test(t) && /Box office/.test(t) && /Camera/.test(t)
           && !/Smoke Unfiltered Junk/.test(txt)
-          && !document.querySelector("#relBox .hv-l")
+          && torr === 8 && subs === 7
+          && !!document.getElementById("hvClean")
           && document.querySelectorAll("h1").length === 1;
-      }), "Releases: opens on In theaters (curated only, unified VOD-standard card, no torrent/sub links, 1 <h1>)");
+      }), "Releases: opens on In theaters (curated only, unified VOD-standard card, 8+7 torrent/sub links, Verified clean filter, 1 <h1>)");
 
       // Legacy #torrent redirects cleanly to #releases with VOD / Streaming (Available view at top — no scrolling past upcoming!)
       for (const [w, h] of [[1440, 900], [768, 1024], [375, 812], [360, 800]]) {
@@ -260,7 +263,7 @@ server.listen(0, async () => {
       });
       check(!r2.rows.some((t) => /Smoke Classic/.test(t)) && r2.rows.some((t) => /Smoke New Film 2026/.test(t)) && r2.torr === 8 && r2.subs === 7, `Releases Blu-ray: 2026+ curated only with 8 torrent + 7 sub links (${JSON.stringify(r2)})`);
 
-      // Watchlist DoPs tab: theater-only row has unified card with NO torrent/sub links; VOD row HAS 8+7 links
+      // Watchlist DoPs tab: both theatrical and VOD rows carry 8+7 torrent/sub links (in case of leaks)
       await p.click('[data-reltab="dop"]'); await p.waitForTimeout(300);
       const r3 = await p.evaluate(() => {
         const rows = [...document.querySelectorAll("#relBox .rl-row")];
@@ -268,11 +271,11 @@ server.listen(0, async () => {
         const vodRow = rows.find((r) => /Smoke Tracked Film/.test(r.textContent));
         return {
           allWl: rows.length > 0 && rows.every((r) => r.querySelector("a.dp.wl")),
-          thClean: !!thRow && !thRow.querySelector(".hv-l"),
+          thLinks: !!thRow && thRow.querySelectorAll(".hv-l a").length === 15,
           vodLinks: !!vodRow && vodRow.querySelectorAll(".hv-l a").length === 15,
         };
       });
-      check(r3.allWl && r3.thClean && r3.vodLinks, `Releases Watchlist DoPs: theater-only row clean, VOD/Blu-ray/Leak rows carry 8+7 links (${JSON.stringify(r3)})`);
+      check(r3.allWl && r3.thLinks && r3.vodLinks, `Releases Watchlist DoPs: theatrical and VOD/Blu-ray/Leak rows carry 8+7 links (${JSON.stringify(r3)})`);
 
       // Graceful degradation when home-video.json fails: calendar still renders with separate hvRetry button
       overrides.set("/data/home-video.json", "{bad"); await go("torrent", 200); await p.reload(); await p.waitForTimeout(3500);
@@ -296,7 +299,7 @@ server.listen(0, async () => {
         bk({ id: "b-tba", title: "Smoke Undated Preorder", shelf: "announced", preorder: false, publisher: "MACK", sources: ["mack"], topics: ["filmmaking"] }),
         bk({ id: "b-back", title: "Smoke Backlist Monograph", publishDate: "1998-05-12", shelf: "backlist", contributorRole: "editor", catalog: true, links: [], authors: ["E. Ditor"], publisher: "Electa" }),
         bk({ id: "b-new", title: "Smoke New Release", publishDate: ymd(-40), shelf: "new_release", isNew: true, topics: ["filmmaking"], publisher: "Michael Wiese Productions" }),
-        bk({ id: "9780000000001", isbn13: "9780000000001", title: "Smoke Canon Classic", publishDate: "2021-10", shelf: "canon", isCanon: true, whyItMatters: "A smoke-test canon note.", matchedDops: ["Roger Deakins"], publisher: null })];
+        bk({ id: "9780000000001", isbn13: "9780000000001", title: "Smoke Canon Classic", publishDate: "2021-10", shelf: "canon", isCanon: true, whyItMatters: "A smoke-test canon note.", matchedDops: ["Roger Deakins"], publisher: null, zlib: { ok: true, by: "title_author", url: "https://z-lib.id/book/123" } })];
       overrides.set("/data/books.json", JSON.stringify({ meta: { generatedAt: new Date().toISOString(), totalBooks: 6, upcomingCount: 2, announcedCount: 1, publishedCount: 3, newReleasesCount: 1, canonCount: 1, dopBooksCount: 2, rosterSize: 400, dopsScanned: 120, sources: [{ id: "routledge", name: "Routledge / Focal Press", status: "ok", count: 3, note: "" }, { id: "bloomsbury", name: "Bloomsbury / BFI Publishing", status: "error", count: 0, note: "blocked (HTTP 403, bot protection)" }] }, books }));
       await go("releases", 300); await p.reload(); await p.waitForTimeout(1500);
       check(await p.evaluate(() => !document.querySelector('[data-reltab="books"]') && document.querySelectorAll("#relBox .rl-tabs button").length === 4), "Releases: four tabs, the old Books sub-tab is gone");
@@ -309,9 +312,16 @@ server.listen(0, async () => {
       await p.click('[data-tqv="press"]'); await p.waitForTimeout(500);
       check(await p.evaluate(() => !!document.querySelector("#tqBox .dayh") && document.getElementById("tqTools").hidden), "Techniques: the press view opens");
       await go("books", 1800);
-      const b1 = await p.evaluate(() => ({ h1: (document.querySelector("#v-books h1") || {}).textContent, cards: document.querySelectorAll("#bkList .bk").length, counts: [...document.querySelectorAll("#bkBox .bk-sh [data-bksh]")].map((b) => b.textContent.replace(/\s+/g, " ").trim()), topics: [...document.querySelectorAll("#bkBox [data-bktp]")].map((b) => b.textContent.trim()), jackets: document.querySelectorAll("#bkList .bk-jk").length, why: /smoke-test canon note/.test(document.getElementById("bkList").textContent), all: document.getElementById("bkList").textContent.slice(0, 4000), dop: [...document.querySelectorAll("#bkList .bk-dop")].map((b) => b.textContent), save: !!document.querySelector("[data-save]"), heads: [...document.querySelectorAll("#bkList h3.dayh")].map((h) => h.textContent), date: (document.querySelector("#bkList time[datetime='1998-05-12']") || {}).textContent, back: [...document.querySelectorAll("#bkList .bk-b")].map((b) => b.textContent).filter((t) => /Backlist|Edited by|Exhibition/.test(t)), wc: !document.querySelector("#bkList .bk a[target]") }));
+      const b1 = await p.evaluate(() => {
+        const ext = [...document.querySelectorAll("#bkList .bk a[target]")];
+        const badExt = ext.filter((a) => !/^https:\/\/z-lib\.id\/s\?q=/.test(a.href) || a.target !== "_blank" || !/noopener/.test(a.rel)).map((a) => a.href);
+        const canonCard = [...document.querySelectorAll("#bkList .bk")].find((x) => /Smoke Canon Classic/.test(x.textContent));
+        const zLinks = canonCard ? [...canonCard.querySelectorAll(".hv-l a")].map((a) => a.textContent.trim()) : [];
+        const zPill = canonCard ? (canonCard.querySelector(".hv-p.on") || {}).textContent || "" : "";
+        return { h1: (document.querySelector("#v-books h1") || {}).textContent, cards: document.querySelectorAll("#bkList .bk").length, counts: [...document.querySelectorAll("#bkBox .bk-sh [data-bksh]")].map((b) => b.textContent.replace(/\s+/g, " ").trim()), topics: [...document.querySelectorAll("#bkBox [data-bktp]")].map((b) => b.textContent.trim()), jackets: document.querySelectorAll("#bkList .bk-jk").length, why: /smoke-test canon note/.test(document.getElementById("bkList").textContent), all: document.getElementById("bkList").textContent.slice(0, 4000), dop: [...document.querySelectorAll("#bkList .bk-dop")].map((b) => b.textContent), save: !!document.querySelector("[data-save]"), heads: [...document.querySelectorAll("#bkList h3.dayh")].map((h) => h.textContent), date: (document.querySelector("#bkList time[datetime='1998-05-12']") || {}).textContent, back: [...document.querySelectorAll("#bkList .bk-b")].map((b) => b.textContent).filter((t) => /Backlist|Edited by|Exhibition/.test(t)), wc: ext.length >= 3 && !badExt.length && zLinks.join("|") === "Title + Author ↗|ISBN ↗" && zPill === "Z-Lib" };
+      });
       const yrs = b1.heads.map((h) => parseInt(h, 10));
-      check(b1.heads.length >= 3 && yrs.every((y, i) => !i || y < yrs[i - 1]) && b1.heads.some((h) => /^1998 1$/.test(h)) && b1.date === "12 May 1998" && b1.back.join("|") === "Backlist|Edited by a cinematographer|Exhibition catalogue" && b1.wc, `#books Published: year headers newest first, exact date, backlist/role/catalogue badges, no source links (${JSON.stringify({ h: b1.heads, d: b1.date, b: b1.back, wc: b1.wc })})`);
+      check(b1.heads.length >= 3 && yrs.every((y, i) => !i || y < yrs[i - 1]) && b1.heads.some((h) => /^1998 1$/.test(h)) && b1.date === "12 May 1998" && b1.back.join("|") === "Backlist|Edited by a cinematographer|Exhibition catalogue" && b1.wc, `#books Published: year headers newest first, exact date, backlist/role/catalogue badges, Z-Library links + verified badge (${JSON.stringify({ h: b1.heads, d: b1.date, b: b1.back, wc: b1.wc })})`);
       check(b1.h1 === "Books" && b1.cards === 3 && b1.counts.join("|") === "Published 3|Coming Soon 3" && b1.topics.join("|") === "All topics|Cinematography|Filmmaking|Light, color & composition" && b1.jackets >= 2 && !b1.why && !/Personal library|Essential Canon/.test(b1.all) && b1.dop.join() === "DoP: Roger Deakins" && !b1.save, `#books: two shelves with real counts, two topics, DoP badge, jackets, no Save button, no library or canon tag (${JSON.stringify({ ...b1, all: "" })})`);
       await p.click('#bkBox .bk-sh [data-bksh="upcoming"]'); await p.waitForTimeout(300);
       await p.waitForTimeout(1500);

@@ -12,6 +12,7 @@ import * as U from "../scripts/lib/book-utils.mjs";
 import { validateBooks } from "../scripts/validate-books.mjs";
 import * as N from "../scripts/lib/dop-names.mjs";
 import { parseBiblioHtml } from "../scripts/lib/biblio.mjs";
+import { zlibSearchUrl, parseZlibHtml, verifyBookZlib } from "../scripts/lib/zlib.mjs";
 
 let failed = 0;
 const ok = (c, m) => { console.log((c ? "  ok   " : "  FAIL ") + m); if (!c) failed++; };
@@ -257,12 +258,20 @@ const srv = http.createServer((q, s) => {
   }
   // Open Library covers: 11 a real image, 12 and 13 the same bytes (a placeholder), anything else missing
   if (u.startsWith("/b/id/")) { const id = (/\/b\/id\/(\d+)/.exec(u) || [])[1]; if (id === "11") { s.writeHead(200, { "content-type": "image/jpeg" }); return s.end(Buffer.alloc(9000, 7)); } if (id === "31") { s.writeHead(200, { "content-type": "image/jpeg" }); return s.end(Buffer.alloc(5000, 2)); } if (id === "12" || id === "13") { s.writeHead(200, { "content-type": "image/jpeg" }); return s.end(Buffer.alloc(6000, 3)); } s.writeHead(404); return s.end(); }
+  // Z-Library mock search endpoint
+  if (u.startsWith("/s?")) {
+    const q = new URL(u, "http://x").searchParams.get("q") || "";
+    if (/Painting with Light/i.test(q) || /9780520089495/.test(q)) {
+      return html(`<div class="resItemBox resItemBoxBooks" data-book_id="999" data-isbn="9780520089495"><h3 itemprop="name"><a href="/book/999/abc">Painting with Light</a></h3><div class="authors"><a itemprop="author">John Alton</a></div></div>`);
+    }
+    return html("<html><body><p>No results</p></body></html>");
+  }
   s.writeHead(404); s.end();
 });
 await new Promise((r) => srv.listen(0, r));
 const base = `http://127.0.0.1:${srv.address().port}`;
-const env = { ...process.env, GOOGLE_BOOKS_KEY: "test-key", BOOKS_SWEEP_MAX: "20", BOOKS_OL_MAX: "4", BOOKS_BIBLIO_BATCH: "4", BOOKS_PERSONAL_ENRICH_MAX: "2", BOOKS_BACKOFF_MS: "50", BOOKS_APPLE_GAP_MS: "10", BOOKS_CROSSREF_GAP_MS: "10", BOOKS_OLSEARCH_GAP_MS: "5", BOOKS_GB_GAP_MS: "5", CROSSREF_MAILTO: "" };
-for (const id of ["WIKIDATA", "WIKIPEDIA", "INTERNET_ARCHIVE", "ASC_STORE", "MACK", "DUCLOS", "DAMIANI", "FABER", "MWP", "TASCHEN", "GOOGLE_BOOKS", "OPEN_LIBRARY", "CROSSREF", "ITUNES", "APPLE_ART", "OPEN_LIBRARY_COVERS"]) env["BOOKS_BASE_" + id] = base;
+const env = { ...process.env, GOOGLE_BOOKS_KEY: "test-key", BOOKS_SWEEP_MAX: "20", BOOKS_OL_MAX: "4", BOOKS_BIBLIO_BATCH: "4", BOOKS_PERSONAL_ENRICH_MAX: "2", BOOKS_BACKOFF_MS: "50", BOOKS_APPLE_GAP_MS: "10", BOOKS_CROSSREF_GAP_MS: "10", BOOKS_OLSEARCH_GAP_MS: "5", BOOKS_GB_GAP_MS: "5", BOOKS_ZLIB_GAP_MS: "0", BOOKS_ZLIB_MAX: "20", CROSSREF_MAILTO: "" };
+for (const id of ["WIKIDATA", "WIKIPEDIA", "INTERNET_ARCHIVE", "ASC_STORE", "MACK", "DUCLOS", "DAMIANI", "FABER", "MWP", "TASCHEN", "GOOGLE_BOOKS", "OPEN_LIBRARY", "CROSSREF", "ITUNES", "APPLE_ART", "OPEN_LIBRARY_COVERS", "ZLIB"]) env["BOOKS_BASE_" + id] = base;
 const root = fs.mkdtempSync(path.join(os.tmpdir(), "books-"));
 fs.mkdirSync(path.join(root, "config"), { recursive: true });
 fs.copyFileSync(path.resolve("config/books-canon.json"), path.join(root, "config/books-canon.json"));
@@ -471,6 +480,42 @@ srv.close();
   ok(has(/^1001 Movies/).length === 1 && /2026/.test(has(/^1001 Movies/)[0].title), "library: one 1001 Movies, the newest edition");
   ok(!L.some((b) => /\bCPCU\b|insurance|underwriting/i.test(b.title)), "library: no insurance or business titles");
   ok(L.some((b) => /^Visual Storytelling/.test(b.title) && b.authors.includes("Morgan Sandler")) && L.some((b) => /^Visual Storytelling/.test(b.title) && b.authors.includes("Blain Brown")), "library: two different books named Visual Storytelling are both kept");
+}
+{ // Z-Library verifier: Title + Author primary, ISBN fallback, 0-hit negative, block circuit breaker
+  const b1 = { title: "Painting with Light", authors: ["John Alton"], isbn13: "9780520089495" };
+  const bNoIsbn = { title: "Undiscovered Book", authors: ["Jane Doe"] };
+  ok(
+    zlibSearchUrl(b1, "title") === "https://z-lib.id/s?q=Painting%20with%20Light%20John%20Alton"
+      && zlibSearchUrl(b1, "isbn") === "https://z-lib.id/s?q=9780520089495"
+      && zlibSearchUrl(bNoIsbn, "isbn") === "",
+    "zlibSearchUrl() builds Title+Author and ISBN search URLs cleanly"
+  );
+  const sampleHtml = `<div class="resItemBox resItemBoxBooks" data-book_id="42" data-isbn="9780520089495"><h3 itemprop="name"><a href="/book/42/pwl">Painting with Light</a></h3><div class="authors"><a itemprop="author">John Alton</a></div></div>`;
+  ok(
+    parseZlibHtml(sampleHtml, b1).ok && parseZlibHtml(sampleHtml, b1).url === "https://z-lib.id/book/42/pwl"
+      && !parseZlibHtml("<html><body>No results</body></html>", b1).ok,
+    "parseZlibHtml() extracts verified Z-Library book URL and rejects empty results"
+  );
+  // Step 1 hit (Title + Author)
+  const calls1 = [];
+  const r1 = await verifyBookZlib(b1, async (u) => { calls1.push(u); return sampleHtml; }, { nowIso: "2026-12-26T00:00:00Z" });
+  ok(r1 && r1.ok && r1.by === "title_author" && calls1.length === 1, "verifyBookZlib() succeeds on Title + Author without extra ISBN call");
+  // Step 2 fallback (ISBN when Title + Author returns 0 hits)
+  const calls2 = [];
+  const r2 = await verifyBookZlib(b1, async (u) => {
+    calls2.push(u);
+    if (u.includes("9780520089495")) return sampleHtml;
+    return "<html><body>No results</body></html>";
+  }, { nowIso: "2026-12-26T00:00:00Z" });
+  ok(r2 && r2.ok && r2.by === "isbn" && calls2.length === 2, "verifyBookZlib() falls back to ISBN when Title + Author has no match");
+  // Block circuit breaker trips after 3 consecutive challenge/503 responses and preserves prior ok
+  const stZ = { fails: 0, tripped: false };
+  const prevOk = { ...b1, zlib: { ok: true, by: "title_author", url: "https://z-lib.id/book/42/pwl", checkedAt: "2026-12-01T00:00:00Z" } };
+  let r3 = null;
+  for (let i = 0; i < 3; i++) {
+    r3 = await verifyBookZlib(prevOk, async () => "<html><title>Just a moment...</title>Checking your browser</html>", { state: stZ });
+  }
+  ok(stZ.tripped && r3 && r3.ok && r3.url === "https://z-lib.id/book/42/pwl", "verifyBookZlib() trips circuit breaker on Cloudflare/503 blocks without throwing and preserves prior verified state");
 }
 console.log(failed ? `Books test: ${failed} failures` : "Books test: all passed");
 process.exit(failed ? 1 : 0);

@@ -260,12 +260,13 @@ if (runVerify) {
       const c = cache[f.k];
       if (!c || c.at !== today) return false;
       if (f.imdb && !c.imdb) return false; // re-enrich once IMDb ID was newly resolved in step 2
+      if (f.imdb && !c.tmdbId && !f.ot && (tmdbKey || tmdbToken)) return false; // fetch TMDB original_title for foreign-language titles
       return true;
     };
     const needEnrich = films
       .filter((f) => {
         if (enrichedToday(f)) return false;
-        return !f.img || !f.firstRel || !(f.dir || []).length || !(f.dop || []).length || needsRating(f) || isFilmLeak(f, today) || (f.tor && f.tor.ok && !f.pvod && (!f.vod || f.vod.date > today));
+        return !f.img || !f.firstRel || !(f.dir || []).length || !(f.dop || []).length || !f.ot || needsRating(f) || isFilmLeak(f, today) || (f.tor && f.tor.ok && !f.pvod && (!f.vod || f.vod.date > today));
       })
       .slice(0, 80);
 

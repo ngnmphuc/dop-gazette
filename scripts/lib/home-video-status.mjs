@@ -35,8 +35,8 @@ const REJECT_RELEASE = new RegExp(
     // CAM / Telesync / Telecine / PreDVD / Screener / Workprint (including compound tags like CAMRip, HDCAMRip, HQ-CAM, HDTS, TSRip, HDTC)
     "\\b(?:(?:hd|hq|new|pro|real|web|clean|hand)[-._ ]?)?(?:cam|ts|tc)(?:rip)?\\b",
     "\\b(?:telesync|telesynch|tele-?sync|telecine|tele-?cine|predvd|pre-?dvd|predvdrip|pdvd|dvdscr|bdscr|webscr|scr|screener|workprint|wp|r5|r6|bootleg|theatre|theater|in[\\s._-]?theaters?)\\b",
-    // Bootleg audio, betting-ad CAM releases, hardcoded/SD/TV rips
-    "\\b(?:line[\\s._-]?audio|clean[\\s._-]?audio|hq[\\s._-]?audio|hq[\\s._-]?line|hq[\\s._-]?v[23]|new[\\s._-]?source|mic[\\s._-]?audio|mic[\\s._-]?dub|1xbet|melbet|mostbet|linebet|betwinner|bet365|slotlights|c1nem4|collecti?ve|korsub|hardcoded|hc|hdrip|hdtv|pdtv|tvrip|satrip|dvdrip|vcd|svcd|480p|360p)\\b",
+    // Bootleg audio, betting-ad CAM releases, SD/TV rips
+    "\\b(?:line[\\s._-]?audio|clean[\\s._-]?audio|hq[\\s._-]?audio|hq[\\s._-]?line|hq[\\s._-]?v[23]|new[\\s._-]?source|mic[\\s._-]?audio|mic[\\s._-]?dub|1xbet|melbet|mostbet|linebet|betwinner|bet365|slotlights|c1nem4|collecti?ve|hdrip|hdtv|pdtv|tvrip|satrip|dvdrip|vcd|svcd|480p|360p)\\b",
     // Trailers, samples, soundtracks, TV episodes / daily shows
     "\\b(?:sample|trailer|teaser|ost|soundtrack|s\\d{1,2}e\\d{1,2}|season\\s*\\d+|episode\\s*\\d+|\\d{1,2}x\\d{2}|(?:19|20)\\d{2}[\\s._-](?:0[1-9]|1[0-2])[\\s._-](?:0[1-9]|[12]\\d|3[01])|(?:0[1-9]|1[0-2])[\\s._-](?:0[1-9]|[12]\\d|3[01])[\\s._-](?:19|20)\\d{2})\\b",
   ].join("|"),
@@ -1056,9 +1056,12 @@ export function retain(list, prev, today, { rejected = null, cache = null, enfor
     };
   });
   const have = new Set(out.map((f) => f.k));
+  const haveImdb = new Set(out.map((f) => String(f.imdb || "").toLowerCase()).filter((im) => /^tt\d+$/.test(im)));
   const isCatalogPrev = Boolean(prev && prev.src);
   for (const p of prevBy.values()) {
     if (have.has(p.k)) continue;
+    const pim = String(p.imdb || "").toLowerCase();
+    if (/^tt\d+$/.test(pim) && haveImdb.has(pim)) continue;
     if (rejected && rejected.has(p.k)) continue;
     if (!(Number(p.y) >= MIN_YEAR) && !(p.cats && p.cats.includes("pinned"))) continue;
 
@@ -1179,7 +1182,9 @@ export function evalReleaseQuality(releaseName, filmTitle = "", { imdbMatched = 
   else if (/\bweb[\s._-]?rip\b/i.test(tail)) { label = "WEBRip"; score += 3; }
   else if (hasSrc) { score += 5; }
   else { score += 1; }
-  return { quality: `${res} ${label}`, tier, score };
+  const isHc = /\b(?:hc|hardcoded|korsub)\b/i.test(tail);
+  if (isHc) score -= 2;
+  return { quality: `${res} ${label}${isHc ? " (HC)" : ""}`, tier, score };
 }
 
 function explainReleaseReject(releaseName, filmTitle = "", { imdbMatched = false } = {}) {
@@ -1498,8 +1503,10 @@ export async function verifyTorrent(film, fetchJSON, { fetchText = null, siteSta
   const imdb = film && film.imdb && /^tt\d+$/.test(film.imdb) ? film.imdb : "";
   const titleOnly = cleanFilmTitle(film && film.t);
   const query = `${titleOnly}${film.y ? " " + film.y : ""}`.trim();
+  const prevYearQuery = film && film.y ? `${titleOnly} ${film.y - 1}`.trim() : "";
   const altTitle = cleanFilmTitle(film && film.ot);
   const altQuery = altTitle && norm(altTitle) !== norm(titleOnly) ? `${altTitle}${film.y ? " " + film.y : ""}`.trim() : "";
+  const altPrevYearQuery = altTitle && film && film.y && norm(altTitle) !== norm(titleOnly) ? `${altTitle} ${film.y - 1}`.trim() : "";
   const encImdb = encodeURIComponent(imdb);
   const encQ = encodeURIComponent(query);
 
@@ -1557,7 +1564,7 @@ export async function verifyTorrent(film, fetchJSON, { fetchText = null, siteSta
     const data = await fetchJSON("https://api.knaben.org/v1", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ query: qStr, search_field: "title", size: 50, order_by: "seeders", order_direction: "desc", hide_unsafe: false, hide_xxx: true }),
+      body: JSON.stringify({ query: qStr, search_field: "title", categories: [3000000], size: 50, order_by: "seeders", order_direction: "desc", hide_unsafe: false, hide_xxx: true }),
     });
     if (!data || !Array.isArray(data.hits)) return null;
     const found = [];
@@ -1578,7 +1585,7 @@ export async function verifyTorrent(film, fetchJSON, { fetchText = null, siteSta
     if (!query || (siteState && siteState["Knaben"] && siteState["Knaben"].tripped)) return [];
     let anyOk = false;
     const found = [];
-    const queries = [query, altQuery, titleOnly && titleOnly !== query ? titleOnly : ""].filter(Boolean);
+    const queries = [...new Set([query, prevYearQuery, altQuery, altPrevYearQuery, titleOnly && titleOnly !== query ? titleOnly : ""].filter(Boolean))];
     for (const qStr of queries) {
       const res = await queryKnabenOnce(qStr);
       if (res !== null) { anyOk = true; found.push(...res); }
@@ -1592,7 +1599,7 @@ export async function verifyTorrent(film, fetchJSON, { fetchText = null, siteSta
     if (!query || (siteState && siteState["Torrents-CSV"] && siteState["Torrents-CSV"].tripped)) return [];
     let anyOk = false;
     const found = [];
-    const queries = [query, altQuery].filter(Boolean);
+    const queries = [...new Set([query, prevYearQuery, altQuery, altPrevYearQuery].filter(Boolean))];
     for (const qStr of queries) {
       const data = await fetchJSON(`https://torrents-csv.com/service/search?q=${encodeURIComponent(qStr)}&size=30`);
       const list = Array.isArray(data) ? data : (data && Array.isArray(data.torrents) ? data.torrents : null);
@@ -1617,7 +1624,7 @@ export async function verifyTorrent(film, fetchJSON, { fetchText = null, siteSta
     if (!query || (siteState && siteState["SolidTorrents"] && siteState["SolidTorrents"].tripped)) return [];
     let anyOk = false;
     const found = [];
-    const queries = [query, altQuery].filter(Boolean);
+    const queries = [...new Set([query, prevYearQuery, altQuery, altPrevYearQuery].filter(Boolean))];
     for (const qStr of queries) {
       const data = await fetchJSON(`https://solidtorrents.to/api/v1/search?q=${encodeURIComponent(qStr)}&category=Video&sort=seeders`);
       const list = data && Array.isArray(data.results) ? data.results : null;
@@ -1684,7 +1691,7 @@ export async function verifyTorrent(film, fetchJSON, { fetchText = null, siteSta
     runHtml("EXT.to", extUrl, parseExtTo, extFallback),
     runHtml("UIndex", `https://uindex.org/search.php?search=${encQ}&c=0`, parseUindex),
     runHtml("BT4G", `https://bt4gprx.com/search?q=${encQ}&category=movie`, parseBt4g),
-    runHtml("BitSearch", `https://bitsearch.eu/search?q=${encQ}&sort=seeders`, parseBitsearch),
+    runHtml("BitSearch", `https://bitsearch.eu/search?q=${encQ}&sort=seeders`, parseBitsearch, prevYearQuery ? `https://bitsearch.eu/search?q=${encodeURIComponent(prevYearQuery)}&sort=seeders` : null),
     runHtml("1337x", `https://1337x.to/category-search/${encQ}/Movies/1/`, parse1337x),
   ]);
 
@@ -1705,8 +1712,10 @@ export async function diagnoseTorrent(film, fetchJSON, { fetchText = null, fetch
   const imdb = film && film.imdb && /^tt\d+$/.test(film.imdb) ? film.imdb : "";
   const titleOnly = cleanFilmTitle(film && film.t);
   const query = `${titleOnly}${film.y ? " " + film.y : ""}`.trim();
+  const prevYearQuery = film && film.y ? `${titleOnly} ${film.y - 1}`.trim() : "";
   const altTitle = cleanFilmTitle(film && film.ot);
   const altQuery = altTitle && norm(altTitle) !== norm(titleOnly) ? `${altTitle}${film.y ? " " + film.y : ""}`.trim() : "";
+  const altPrevYearQuery = altTitle && film && film.y && norm(altTitle) !== norm(titleOnly) ? `${altTitle} ${film.y - 1}`.trim() : "";
   const encImdb = encodeURIComponent(imdb);
   const encQ = encodeURIComponent(query);
 
@@ -1775,12 +1784,12 @@ export async function diagnoseTorrent(film, fetchJSON, { fetchText = null, fetch
     if (!query) return { site: "Knaben", url, skipped: "no_query", hits: [], rejected: [] };
     const hits = [], rejected = [];
     let status = 0, blocked = false, rawCount = 0, anyOk = false;
-    const queries = [query, altQuery, titleOnly && titleOnly !== query ? titleOnly : ""].filter(Boolean);
+    const queries = [...new Set([query, prevYearQuery, altQuery, altPrevYearQuery, titleOnly && titleOnly !== query ? titleOnly : ""].filter(Boolean))];
     for (const qStr of queries) {
       const res = await getJson(url, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ query: qStr, search_field: "title", size: 50, order_by: "seeders", order_direction: "desc", hide_unsafe: false, hide_xxx: true }),
+        body: JSON.stringify({ query: qStr, search_field: "title", categories: [3000000], size: 50, order_by: "seeders", order_direction: "desc", hide_unsafe: false, hide_xxx: true }),
       });
       status = res.status; blocked = blocked || Boolean(res.blocked);
       if (res.ok && res.data && Array.isArray(res.data.hits)) {

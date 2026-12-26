@@ -138,8 +138,9 @@ function formatTag(x,kind){
   var fmts=x.fmt&&x.fmt.length?x.fmt:["Blu-ray"];
   return fmts.map(function(f){return'<span class="rl-k'+(f==="4K"?" k4":"")+'">'+esc(f)+"</span>"}).join("");
 }
-// Unified VOD-standard film card across all 4 tabs; torrent/subtitle pills & 8+7 links appear only on VOD/Blu-ray/Leak rows
-function relCard(x,fi,kind,today,allowTorrent){
+// Unified VOD-standard film card across all 4 tabs (In theaters, VOD / Streaming, Blu-ray, Watchlist DoPs):
+// includes full metadata, auto-verified pills (Leak/quality/VI-EN Sub), all 7 category tags, and 8 torrent + 7 sub links
+function relCard(x,fi,kind,today){
   var e=fi[hvNorm(x.t)],m=metaOf(x);
   var dop=uniqNames(dopsOf(x).concat(m.dop||[]));
   var dir=uniqNames((x.dir&&x.dir.length?x.dir:[]).concat(m.dir||[]));
@@ -161,7 +162,7 @@ function relCard(x,fi,kind,today,allowTorrent){
     rt:sig.rt?String(sig.rt).replace(/%?$/,"%"):(x.rt?String(x.rt).replace(/%?$/,"%"):m.rt||""),
     gro:m.gro||(+sig.gro>0?"$"+Math.round(sig.gro).toLocaleString("en-US"):x.gro||"")
   });
-  var pillStr=allowTorrent?hvPills(x,today):"";
+  var pillStr=hvPills(x,today);
   var gHtml=genreHTML(factsObj)||'<div class="gn">Genre '+TBA+"</div>";
   return'<li class="film rl-row hv-card" data-k="'+esc(x.k)+'">'+posterHTML(factsObj)+'<div class="fb hv-bd">'
     +'<h4 class="rl-t hv-t">'+esc(x.t)+(x.y?' <span class="rl-y hv-y">'+esc(String(x.y))+"</span>":"")+(ot?'<span class="orig hv-ot">'+esc(ot)+"</span>":"")+"</h4>"
@@ -171,7 +172,7 @@ function relCard(x,fi,kind,today,allowTorrent){
     +filmFacts(factsObj,"","",false,{bare:true})
     +(pillStr?'<div class="hv-ps">'+pillStr+"</div>":"")
     +hvBadges(x,cats)
-    +(allowTorrent?hvLinksHTML(x):"")
+    +hvLinksHTML(x)
     +"</div></li>";
 }
 function tabBar(tab,n){
@@ -201,68 +202,86 @@ function matchesSearch(x,q,fi){
   ].join(" ").toLowerCase();
   return hay.indexOf(q)>=0;
 }
-function buildThrList(d,hvIdx,fi,wi){
-  return(d.thr||[])
+function dedupeRecords(list){
+  var out=[],byImdb={},byKey={};
+  (list||[]).forEach(function(x){
+    var im=String(x.imdb||"").toLowerCase();
+    var nk=hvNorm(x.t)+"|"+(x.y||0);
+    var prev=(/^tt\d+$/.test(im)&&byImdb[im])||byKey[nk]||null;
+    if(prev){
+      if(x.date&&(!prev.date||x.date<prev.date))prev.date=x.date;
+      if(x.fmt&&x.fmt.length)prev.fmt=Array.from(new Set((prev.fmt||[]).concat(x.fmt)));
+      if(x.ed&&x.ed.length)prev.ed=Array.from(new Set((prev.ed||[]).concat(x.ed)));
+      if(!prev.tor&&x.tor)prev.tor=x.tor;
+      if(!prev.sub&&x.sub)prev.sub=x.sub;
+      if(!prev.imdb&&x.imdb)prev.imdb=x.imdb;
+      if(!prev.img&&x.img)prev.img=x.img;
+      return;
+    }
+    out.push(x);
+    if(/^tt\d+$/.test(im))byImdb[im]=x;
+    if(nk)byKey[nk]=x;
+  });
+  return out;
+}
+function buildThrList(d,hvFilms,hvIdx,today,fi,wi){
+  var out=(d.thr||[])
     .filter(function(x){return!x.y||x.y>=MIN_YEAR})
     .map(function(x){return mergeRecord(x,matchHvFilm(hvIdx,x),"thr")})
     .filter(function(x){return isQualified(x,fi,wi)});
+  (hvFilms||[]).forEach(function(h){
+    if(!h||(h.y&&+h.y<MIN_YEAR))return;
+    if(h.th&&isLeak(h,today)){
+      var rec=mergeRecord({t:h.t,y:h.y,date:h.th,imdb:h.imdb,img:h.img,th:h.th},h,"thr");
+      if(isQualified(rec,fi,wi))out.push(rec);
+    }
+  });
+  return dedupeRecords(out);
 }
 function buildVodList(d,hvFilms,hvIdx,today,fi,wi){
-  var out=[],used={};
+  var out=[];
   (d.vod||[]).forEach(function(x){
     if(x.y&&x.y<MIN_YEAR)return;
     var h=matchHvFilm(hvIdx,x);
     var rec=mergeRecord(x,h,"vod");
     if(!isQualified(rec,fi,wi))return;
-    if(h&&h.k)used[h.k]=1;
     out.push(rec);
   });
   (hvFilms||[]).forEach(function(h){
-    if(!h||used[h.k])return;
-    if(h.y&&+h.y<MIN_YEAR)return;
+    if(!h||(h.y&&+h.y<MIN_YEAR))return;
     if(isLeak(h,today)||h.pvod||(h.vod&&h.vod.date)){
       var rec=hvAsRecord(h,"vod");
       if(!isQualified(rec,fi,wi))return;
-      used[h.k]=1;
       out.push(rec);
     }
   });
-  return out;
+  return dedupeRecords(out);
 }
 function buildDiscList(d,hvFilms,hvIdx,fi,wi){
-  var out=[],used={};
+  var out=[];
   (d.disc||[]).filter(function(x){return x.y>=MIN_YEAR}).forEach(function(x){
     var h=matchHvFilm(hvIdx,x);
     var rec=mergeRecord(x,h,"disc");
     if(!isQualified(rec,fi,wi))return;
-    if(h&&h.k)used[h.k]=1;
     out.push(rec);
   });
   (hvFilms||[]).forEach(function(h){
-    if(!h||used[h.k])return;
-    if(!(h.y>=MIN_YEAR))return;
+    if(!h||!(h.y>=MIN_YEAR))return;
     if(h.disc&&h.disc.date){
       var rec=hvAsRecord(h,"disc");
       if(!isQualified(rec,fi,wi))return;
-      used[h.k]=1;
       out.push(rec);
     }
   });
-  return out;
+  return dedupeRecords(out);
 }
 function buildDopList(thrL,vodL,discL,wi,today){
-  var all=thrL.concat(vodL,discL);
-  var out=[],seen={};
-  all.forEach(function(x){
-    if(x._k==="disc"&&!(x.y>=MIN_YEAR))return;
-    var tracked=wlDops(x,wi).length>0||effectiveCats(x).indexOf("watchlist_dop")>=0;
-    if(!tracked)return;
-    var k=x._k+"|"+hvNorm(x.t)+"|"+(x.y||0);
-    if(seen[k])return;
-    seen[k]=1;
-    out.push(x);
+  // Prefer VOD > Blu-ray > In theaters when deduplicating a film across release windows on Watchlist DoPs
+  var all=vodL.concat(discL,thrL).filter(function(x){
+    if(x._k==="disc"&&!(x.y>=MIN_YEAR))return false;
+    return wlDops(x,wi).length>0||effectiveCats(x).indexOf("watchlist_dop")>=0;
   });
-  return out.sort(function(a,b){
+  return dedupeRecords(all).sort(function(a,b){
     var la=isLeak(a,today),lb=isLeak(b,today);
     if(la!==lb)return la?-1:1;
     var da=a.date||"9999-99-99",db=b.date||"9999-99-99";
@@ -307,7 +326,7 @@ function renderReleases(){
   var hvFilms=(HV.data&&Array.isArray(HV.data.films))?HV.data.films:[];
   var hvIdx=buildHvIndex(hvFilms);
 
-  var thrL=buildThrList(d,hvIdx,fi,wi);
+  var thrL=buildThrList(d,hvFilms,hvIdx,today,fi,wi);
   var vodL=buildVodList(d,hvFilms,hvIdx,today,fi,wi);
   var discL=buildDiscList(d,hvFilms,hvIdx,fi,wi);
   var dopAll=buildDopList(thrL,vodL,discL,wi,today);
@@ -315,10 +334,10 @@ function renderReleases(){
   var isHomeTab=tab==="vod"||tab==="disc";
   var defaultWhen=isHomeTab?"avail":"up";
   var whenMode=/^(avail|up)$/.test(G.relWhen||"")?G.relWhen:defaultWhen;
-  var showPending=isHomeTab&&admin&&!!G.hvPending;
+  var showPending=admin&&!!G.hvPending;
   var cat=G.hvCat||"";
   var q=(G.hvQ||"").toLowerCase().trim();
-  var cleanOnly=isHomeTab&&!!G.hvClean;
+  var cleanOnly=!!G.hvClean;
 
   var FIL=tab==="thr"?[["all","All"],["fest","Festival films"]]
     :tab==="dop"?[["all","All"],["thr","In theaters"],["vod","Streaming & digital"],["disc","Physical releases"]]
@@ -346,23 +365,20 @@ function renderReleases(){
   var counts=function(k){return all.filter(function(x){return keepChip(x,k)}).length};
   var row=function(x){
     var k=tab==="dop"?x._k:(tab==="vod"&&x.releaseKind==="disc"?"disc":tab);
-    var allowTor=k==="vod"||k==="disc"||isLeak(x,today);
-    return relCard(x,fi,k,today,allowTor);
+    return relCard(x,fi,k,today);
   };
 
-  var leaks=(tab==="vod"||tab==="dop")&&!showPending?L.filter(function(x){return isLeak(x,today)}).sort(function(a,b){return(b.verAt||"").localeCompare(a.verAt||"")||a.t.localeCompare(b.t)}):[];
+  var leaks=!showPending?L.filter(function(x){return isLeak(x,today)}).sort(function(a,b){return(b.verAt||"").localeCompare(a.verAt||"")||a.t.localeCompare(b.t)}):[];
   var leakKeys={};leaks.forEach(function(x){leakKeys[x.k]=1});
   var rest=L.filter(function(x){return!leakKeys[x.k]});
   var up=rest.filter(function(x){return x.date&&x.date>=today});
   var avail=rest.filter(function(x){return x.date&&x.date<today&&x.date>=cutoff&&(!x.y||x.y>=MIN_YEAR)});
   var availTotal=leaks.length+avail.length;
 
-  // When searching, show matching Leak + Available + Upcoming together so users never miss a film;
-  // otherwise respect the Available / Upcoming switcher (defaulting to Available on VOD/Blu-ray so released films are right at the top).
   var showAvail=Boolean(q)||whenMode==="avail";
   var showUp=Boolean(q)||whenMode==="up";
 
-  var leakHtml=(showAvail||tab==="dop")&&leaks.length
+  var leakHtml=leaks.length
     ?'<section class="rl-leak" aria-labelledby="relLeakH"><h3 class="dayh rl-leakh" id="relLeakH">Leak <span class="n">'+leaks.length+'</span></h3><ul class="films rl-list hv-list">'+leaks.map(row).join("")+"</ul></section>"
     :"";
 
@@ -377,12 +393,12 @@ function renderReleases(){
     ?(leakHtml+availHtml+upRes.html+(showUp&&up.length>upRes.shown?'<button type="button" class="more" id="relMore">Show more ('+(up.length-upRes.shown)+")</button>":""))
     :(leakHtml+upRes.html+(showUp&&up.length>upRes.shown?'<button type="button" class="more" id="relMore">Show more ('+(up.length-upRes.shown)+")</button>":"")+availHtml);
 
-  var pendingN=isHomeTab&&admin?all.filter(function(x){return(!x.y||x.y>=MIN_YEAR)&&!hasTor(x)}).length:0;
+  var pendingN=admin?all.filter(function(x){return(!x.y||x.y>=MIN_YEAR)&&!hasTor(x)}).length:0;
   var hvTools='<div class="mtools hv-tools">'
     +'<label class="vh" for="hvQ">Search releases</label><input id="hvQ" class="search" type="search" placeholder="Title, original title, director, DoP, festival, platform…" value="'+esc(G.hvQ||"")+'" autocomplete="off">'
     +'<label class="vh" for="hvCat">Category</label><select id="hvCat">'+HV_OPTS.map(function(o){return'<option value="'+esc(o[0])+'"'+(o[0]===cat?" selected":"")+">"+esc(o[1])+"</option>"}).join("")+"</select>"
-    +(isHomeTab?'<button type="button" class="chip hv-clean" id="hvClean" aria-pressed="'+(cleanOnly?"true":"false")+'">Verified clean</button>':"")
-    +(isHomeTab&&admin?'<button type="button" class="linkbtn" id="hvPending">'+(showPending?"Show releases":"Unverified ("+pendingN+")")+"</button>":"")
+    +'<button type="button" class="chip hv-clean" id="hvClean" aria-pressed="'+(cleanOnly?"true":"false")+'">Verified clean</button>'
+    +(admin?'<button type="button" class="linkbtn" id="hvPending">'+(showPending?"Show releases":"Unverified ("+pendingN+")")+"</button>":"")
     +"</div>";
 
   var stale=tab==="vod"?!!(d.src&&d.src.wts&&d.src.wts.ok===false&&d.src.dvdsreleasedates&&d.src.dvdsreleasedates.ok===false&&d.src.bluray&&d.src.bluray.ok===false):tab==="disc"?!!(d.src&&d.src.bluray&&d.src.bluray.ok===false&&d.src.dvdsreleasedates&&d.src.dvdsreleasedates.ok===false):tab==="thr"?!!(d.src&&d.src.wts&&d.src.wts.ok===false):false;
