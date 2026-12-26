@@ -1454,7 +1454,8 @@
       "d": "awardswatch.com",
       "expect": "drop",
       "src": "data/film 2026-12-04",
-      "x": "The American Film Institute (AFI) has revealed their top 10 films and television programs of 2026, where Disclosure Day, Elsinore, The Further Mis-Adventures of Cliff"
+      "x": "The American Film Institute (AFI) has revealed their top 10 films and television programs of 2026, where Disclosure Day, Elsinore, The Further Mis-Adventures of Cliff",
+      "known": true
     },
     {
       "t": "Critics Choice Awards nominations: 'The Odyssey' leads with 19 nods",
