@@ -223,10 +223,14 @@ export function craftRescue(x) { return !!(RESCUE && RESCUE.test([x.title, x.ori
 export function pressReject(x) {
   const full = [x.title, x.original && x.original !== x.title ? x.original : ""].filter(Boolean).join(" | "), head = stripTitles(full), rescued = craftRescue(x);
   const industryStory = industryBusinessStory(full, x.desc || ""), tvStory = x.allowTv === true;
+  // "The Game Awards" is sometimes only the venue where a scripted-series teaser premieres.
+  // It is not a game-news exception unless the trusted-source TV gate has already approved the series.
+  const tvTrailerAtGamesAwards = tvStory && /\bgame awards?\b/i.test(full) && /\b(?:series|tv|television|season \d+)\b/i.test(full);
   for (const r of REJECT) {
     if (rescued && r.rescue) continue;
     if (industryStory && !OBIT.test(head) && (r.code === "reject_industry_biz" || r.code === "reject_acquisitions")) continue;
     if (tvStory && r.code === "reject_tv_commerce") continue;
+    if (tvTrailerAtGamesAwards && r.code === "irrelevant_games") continue;
     const m = r.re.exec(head);
     if (m && !(r.unless && r.unless.test(full))) return { code: r.code, why: m[0].toLowerCase().trim(), field: "headline" };
   }
