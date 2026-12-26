@@ -36,7 +36,8 @@ async function candidates() {
   for (const u of arg("--urls").split(/[\s,;]+/).filter((x) => /^https:\/\//.test(x))) if (siteOf(u) && !list.some((x) => x.u === u)) list.push({ u, t: "given by hand", from: "input" });
   // Stories the site has gathered already
   for (const f of ["data/feed/latest.json", "data/film/latest.json"]) { const d = await readJSON(path.join(ROOT, f), []); for (const x of Array.isArray(d) ? d : d.items || []) add(x.u, x.t, "gather"); }
-  for (const s of ["www.thewrap.com", "www.awardsdaily.com", "awardswatch.com"]) {
+  // TheWrap and AwardsWatch refuse this search (403): their stories come with the feeds the site reads
+  for (const s of ["www.awardsdaily.com"]) {
     const r = await get(`https://${s}/wp-json/wp/v2/posts?search=bafta+longlist&per_page=20&after=${YEAR - 1}-12-28T00:00:00&before=${YEAR}-02-15T00:00:00&_fields=link,title`);
     try { for (const p of JSON.parse(r.body)) add(p.link, p.title?.rendered || "", s); } catch { log.push(`- search on ${s}: no answer (${r.status})`); }
   }
