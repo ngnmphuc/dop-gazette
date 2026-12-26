@@ -218,6 +218,7 @@ function retryLoad(key){
   if(key==="core"){loadAll();return}
   if(key==="wl"){LS.wl="";getJSON("watchlist.json").then(function(v){if(!v||!Array.isArray(v.names))throw new Error("bad");D.wl=v;LS.wl="ok"},function(){LS.wl="err"}).then(refresh);refresh();return}
   if(key==="film"){loadFilm().then(refresh);return}
+  if(key==="tv"){D.tv=null;loadTV().then(refresh);return}
   if(key==="fest"){D.fest=null;refresh();festReq=loadFest().then(refresh);return}
   if(key==="scope"){scopeReq=false;D.fstate=null;ensureScopeData();refresh();return}
   if(key==="log"){logReq=false;D.fruns=null;ensureLogData();refresh();return}

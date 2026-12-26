@@ -74,7 +74,9 @@ const DEEP_FILMS = (() => {
 })();
 // Films whose making-of videos are recognised by title (scripts/lib/making.mjs), and searched for in turn
 const TQ_FILMS = (await readJSON(P("data", "techniques.json"), {})).films || [];
-const MAKING_FILMS = makingFilms(TQ_FILMS, DEEP_FILMS);
+// Followed series on air, just ended or coming back, with a known cinematographer (data/tv.json): searched like the films
+const DEEP_TV = ((await readJSON(P("data", "tv.json"), {})).series || []).filter((s) => (s.dop || []).length && (s.next || (s.seasons || []).some((n) => { const a = Date.parse(n.e || n.s || ""); return a && Math.abs(NOW_MS - a) < 200 * DAY; }))).map((s) => ({ t: s.t, dop: s.dop.slice(0, 2) }));
+const MAKING_FILMS = makingFilms(TQ_FILMS, DEEP_FILMS, DEEP_TV);
 const AW_BODIES = bodiesOf(await readJSON(P("config", "festivals.json"), {}), FEST_DATA, AW_SEASON);
 const AW_LABEL = new Map(AW_BODIES.map((b) => ["Awards: " + b.short, b]));
 state.cur ||= {};
@@ -403,6 +405,15 @@ function searchTasks() {
     for (const film of fq.pick) {
       const label = "Film: " + film.t;
       const q = '"' + film.t + '" (cinematographer OR cinematography OR "director of photography"' + film.dop.map((d) => ' OR "' + d + '"').join("") + ")";
+      tasks.push(T(label, () => gnews(q + " when:30d", { label, maxAge: 30 })));
+    }
+  }
+  {
+    const sq = rotate(DEEP_TV, state.cur.deepTv || 0, L.tvDeepPerRun ?? 3);
+    state.cur.deepTv = sq.next;
+    for (const show of sq.pick) {
+      const label = "Series: " + show.t;
+      const q = '"' + show.t + '" series (cinematographer OR cinematography OR "director of photography"' + show.dop.map((d) => ' OR "' + d + '"').join("") + ")";
       tasks.push(T(label, () => gnews(q + " when:30d", { label, maxAge: 30 })));
     }
   }
