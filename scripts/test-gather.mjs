@@ -147,7 +147,11 @@ const AWARD_PER_RUN = 40;
   const fd = path.join(tmp, "data", "film", "days");
   await fs.mkdir(fd, { recursive: true });
   await fs.writeFile(path.join(fd, iso(400).slice(0, 10) + ".json"), JSON.stringify([{ id: "fold0000001", t: "Old film story", u: "https://example.com/old", s: "Old", at: iso(400) }]));
-  await fs.writeFile(path.join(fd, iso(3).slice(0, 10) + ".json"), JSON.stringify([{ id: "fkeep000001", t: "Kept film story", u: "https://example.com/kept", s: "Kept", at: iso(3) }, { id: "fkind000001", t: "IRONGLASS ADAPTERS adds three new lenses to its RED P Limited Edition Set", u: "https://example.com/lens", s: "Kept", at: iso(3), k: "BTS", m: "t" }, { id: "fkind000002", t: "Kept by hand", u: "https://example.com/hand", s: "Kept", at: iso(3), k: "BTS", m: "t", ov: { k: "BTS" } }]));
+  const keptStory = { id: "fkeep000001", t: "Kept film story", u: "https://example.com/kept", s: "Kept", at: iso(3) };
+  await fs.writeFile(path.join(fd, iso(3).slice(0, 10) + ".json"), JSON.stringify([keptStory, { id: "fkind000001", t: "IRONGLASS ADAPTERS adds three new lenses to its RED P Limited Edition Set", u: "https://example.com/lens", s: "Kept", at: iso(3), k: "BTS", m: "t" }, { id: "fkind000002", t: "Kept by hand", u: "https://example.com/hand", s: "Kept", at: iso(3), k: "BTS", m: "t", ov: { k: "BTS" } }]));
+  // The fixture's mock sources intentionally return cinematography stories, not general film-press stories.
+  // Seed the rolling film latest list so this test exercises the real archive → latest → day-file invariant.
+  await fs.writeFile(path.join(tmp, "data", "film", "latest.json"), JSON.stringify([keptStory]));
 }
 // A camera-prize nominee in award season (scripts/award-watch.mjs record): searched first by every run
 {
