@@ -222,7 +222,7 @@ for (const [t,d] of [
   ["Marvel’s TV Series ‘VisionQuest’ Begins Filming","variety.com"],
   ["HBO’s ‘Harry Potter’ TV Series Names Its Showrunner","hollywoodreporter.com"],
   ["‘Stranger Things’ Season 5 Wraps Filming in Atlanta","deadline.com"],
-]) { const g=filmGate({t,d}); check(g.ok, `Curated scripted TV is kept: "${t.slice(0,64)}" (${g.why})`); }
+]) { const g=filmGate({t,d}); check(g.ok, `Curated scripted TV is kept: "${t.slice(0,64)}" (${g.detail || g.why})`); }
 for (const [t, d] of [
   ["Angelos Frantzis starts shooting Xasteria, a biopic of Greek singer Nikos Xylouris", "cineuropa.org"],
   ["Inside the Score of 'Behemoth!' with Tony Gilroy, Henry Jackman, & Brandon Roberts", "youtube.com"],
