@@ -1,0 +1,80 @@
+// filmpillars.js: the five subjects of Film News (24 Dec 2026). A story has exactly one, or none and then it is not
+// Film News: production, craft, interviews, festivals, criticism. One set of rules for the pages (tabs, Home blocks)
+// and for the gather (scripts/lib/classify.mjs filmGate). Pure functions, no DOM, no imports.
+var PILLARS = ["production", "craft", "interviews", "festivals", "criticism"];
+var PILLAR_LABEL = { production: "Production", craft: "Craft & BTS", interviews: "Interviews", festivals: "Festivals", criticism: "Criticism" };
+
+// Section of the publisher's own site → subject (config/filter-v4.json filmNews.positiveUrlPath lists the same words)
+var PATH_PILLAR = {
+  "behind-the-screen": "craft", "production-value": "craft", "making-of": "craft", craft: "craft", crafts: "craft", artisans: "craft", "below-the-line": "craft", editing: "craft", "production-design": "craft",
+  "behind-the-lens": "interviews", "filmmaker-toolkit": "interviews", interviews: "interviews", interview: "interviews", "q-and-a": "interviews",
+  criticism: "criticism", reviews: "criticism", "movie-reviews": "criticism", "film-reviews": "criticism", essays: "criticism", journal: "criticism", "great-movies": "criticism",
+  festivals: "festivals", "festivals-and-awards": "festivals"
+};
+function pathPillar(url) {
+  var p = "";
+  try { var u = new URL(url); if (/(^|\.)news\.google\.com$/.test(u.hostname)) return ""; p = u.pathname.toLowerCase(); } catch (e) { return ""; }
+  var s = p.split("/").filter(Boolean).slice(0, -1);
+  for (var i = s.length - 1; i >= 0; i--) if (Object.prototype.hasOwnProperty.call(PATH_PILLAR, s[i])) return PATH_PILLAR[s[i]];
+  return "";
+}
+
+var REVIEW = /^[^|]{0,110}\breview\b\s*(?::|\||–|—|-|$)|^(?:film |movie |short film )?(?:review|critique|kritik|cr[ií]tica)\s?[:|]|\|\s*(?:film |movie |cannes |venice |berlin |sundance )?review\b|\breview(?:ed|s)?:|\bfirst reactions\b|\breviews (?:praise|are in)\b|レビュー|리뷰/i;
+var TALK = /\binterview(?:s|ed)?\b|\bq ?(?:&|and|\+) ?a\b|\bin conversation\b|\bconversations? with\b|\bmaster ?class\b|\bfilmmaker toolkit\b|\broundtable\b|インタビュー|対談|인터뷰|entrevista|entretien/i;
+var CRAFT_TABLE = /\bcraft(?:s|speople)? roundtable\b/i;
+var BTS = /\bmaking[- ]of\b|\bbehind[- ]the[- ]scenes\b|\bbts\b|\bset (?:report|visit)\b|\bon the set of\b|\bhow (?:the |a )?(?:\S+ ){0,3}(?:directors?|filmmakers?|writers?|team|crew|producers?)\b|\b(?:filmmaker|production|shooting|director)(?:['’]s)? diar(?:y|ies)\b|\bbreak(?:s|ing)? ?down\b|\bread the (?:script|screenplay)\b|\bfyc scripts?\b|\bhow .{2,90}(?:\bwas|\bwere|\bgot|['’]s team|\bcreated|\bbuilt|\bdesigned|\bedited|\bscored|\bshot|\bfilmed|\bmade|\bturned|\bwrote|\bcrafted|\bfound|\bbrought|\bbecame|\bbecomes|\bturns|\bcaptures?|\buses|\bfinds|\bhelped|\bbuilds|\bbrings|\bused|\bcaptured|\bwrangled)\b|\bshot on (?:film|35mm|16mm|65mm|70mm|super)|\bvistavision\b|メイキング|메이킹/i;
+var TRADE = /\b(?:production design\w*|art direct(?:or|ion)|set decorat\w*|costume design\w*|costum(?:es|ing|er)|wardrobe|stop-motion|make-?up|hair ?styl\w*|hair and make-?up|prosthetics?|film edit(?:or|ing)|editors?|editing|edited|sound (?:design\w*|mix\w*|edit\w*|team)|re-recording|foley|(?:film|movie|original|musical) scores?|scoring|scores? (?:by|for)|scores? of|composers?|music (?:producers?|supervisors?|editors?|editing)|soundtracks?|colou?r (?:grad\w*|ist)|colou?rists?|visual effects|vfx|special effects|practical effects|stunts?(?: coordinator)?|storyboards?|poster (?:design\w*|art)|screenwriting|screenplays?|cinematograph\w*|director of photography|dops?|location manag\w*|casting directors?|animators?|animation (?:team|process)|puppet\w*|miniatures?|documentary (?:filmmaking|craft|ethics|practice)|archive producers?|intimacy coordinators?|choreograph\w*|below[- ]the[- ]line|artisans?)\b/i;
+// A person on a film or on a way of working: "Lee Chang-dong and Jeon Do-yeon on 'Possible Love'", "X Talks Y"
+var SOFT = /(?<!in )\b(?:talks?|discuss(?:es)?|explains?|reflects?(?: on)?|opens up|recalls?|looks back)\b|\bon (?:\p{L}{3,}ing|why|how|what|his|her|their|the)\b|\s•\s/iu;
+// "Eman Pradipta on Bara", "… on ‘Possible Love’", "… with Director Mike Leigh" (case-sensitive: names)
+var NAME_ON = /^[\p{Lu}](?:[\p{L}.-]|[’'](?!s\b))+(?:,? (?:and |& )?[\p{Lu}](?:[\p{L}.-]|[’'](?!s\b))*){1,7} [Oo]n [\p{Lu}‘'“"]|[\p{L}’'.-]+ [Oo]n [‘'“"][\p{Lu}\p{N}]|\bwith (?:[Dd]irectors?|[Ff]ilmmakers?|[Cc]inematographers?|[Ee]ditors?|[Ww]riters?|[Cc]omposers?) [\p{Lu}]|\b(?:Co-?)?(?:Directors?|Filmmakers?|Stars?|Writers?|Producers?|Screenwriters?) [Oo]n [\p{Lu}]/u;
+// An actor's casting counts only with the director whose film it is: "Joins Zendaya in Alex Garland’s Untitled…"
+var DIRECTOR_FILM = /[\p{Lu}][\p{L}.-]+ [\p{Lu}][\p{L}.-]+(?:[’'](?:s)? )(?:[‘'“"]|(?:Next|New|Untitled|Upcoming|Latest|next|new|untitled|upcoming)\b)|\bin (?:[\p{Lu}][\p{L}.-]+ ){2,3}(?:Pic|Film|Movie|Feature|film|movie)\b/u;
+var CASTS = /\b(?:casts?|star(?:s|ring)?|leads?|joins?|confirmed|reunit\w*|to reunite|eyed|topline)\b/i;
+var ROLE_NAME = /\b(?:Filmmaker|(?:Co-?)?Director|(?:Co-?)?Writer|Writer[-/ ]Director|Screenwriter|Producer)s? [\p{Lu}][\p{L}.’'-]+ [\p{Lu}]/u;
+var QUOTED = /[‘“"][^’”"]{2,70}[’”"]/g;
+// "Says", "reveals", "shares": an interview only when the headline is about the film and its making
+var SAYS = /\b(?:says?|reveals?|shares?|tells|speaks?|details?|breaks? (?:his|her|their) silence)\b/i;
+var MAKING = /\b(?:films?|movies?|cinema|direct\w*|filmmak\w*|scripts?|screenplay|shoot\w*|scenes?|sequel|adapt\w*|ending|roles?|character)\b/i;
+var PEOPLE = /\b[\p{Lu}][\p{L}'’.-]+ [\p{Lu}][\p{L}'’.-]+/u;
+// A new project under way
+var PROJECT = /\b(?:to|will|set to|tapped to|in talks to) (?:direct|helm|write and direct|co-direct|lens|shoot|score|edit|produce)\b|\b(?:sets?|reveals?|plots?|lines? up|preps?|preparing|unveils?|announces?|confirms?|begins?|plans?|starts?|finds?) (?:\S+ ){0,4}?(?:next|new|debut|first|second|third|follow-?up|upcoming)\b[^|]{0,30}\b(?:film|movie|feature|pic|project|documentary|directorial)\b|\bnext (?:film|movie|feature|project|directorial)\b|\bfollow-?up (?:film|feature|to)\b|\b(?:begins?|began|starts?|started|wraps?|wrapped|kicks? off|rolls? on|underway on|completes?|completed|enters?|entered) (?:on )?(?:filming|shooting|production|principal photography|lensing|post-?production|cameras)\b|\bcameras (?:roll|rolling)\b|\bprincipal photography\b|\b(?:now |currently )?in (?:pre-?|post-?)?production\b|\bgreen-?lights?\b|\bgreenlit\b|\bgreen light\b|\bfilming (?:in|on|begins|starts|wraps|underway)\b|\bwraps? (?:on|shoot|filming)\b|\bdirectorial debut\b|\bmov(?:es|ing) forward\b|\bin (?:development|the works)\b|\bdevelop(?:s|ing)\b|\b(?:boards|joins|tapped for|hired for|attached to)\b[^|]{0,70}\b(?:as (?:director|writer|cinematographer|composer|editor|dp|producer)|director|cinematographer|screenwriter|to direct|to write)\b|クランクイン|クランクアップ|監督最新作|크랭크인|크랭크업|촬영 (?:시작|돌입|종료)|comienza (?:el )?rodaje|inicia (?:el )?rodaje|tournage/i;
+var PROJECT_SOFT = /\b(?:adaptation|adapt(?:s|ing)?|remake|reboot|sequel|prequel|biopic|trilogy|spin-?off|directs|directed by|directing|helmed|helming|co-?productions?|project|script|first look|first[- ]image|teaser|trailer|new (?:film|movie|feature|documentary)|debut feature|feature debut|spec(?: script)?|pitch|to reunite|reunit(?:es|ing))\b|予告|特報|예고편|신작/i;
+var FEST = /\b(?:cannes|croisette|berlinale|berlin(?: film)? (?:festival|competition)|venice|locarno|sundance|tiff|toronto|telluride|rotterdam|iffr|karlovy vary|san sebasti[aá]n|busan|biff|tribeca|sxsw|nyff|bfi london|annecy|idfa|hot docs|cph:dox|camerimage|thessaloniki|tallinn|black nights|sitges|fantastic fest|fantasia|palm springs|gij[oó]n|mar del plata|true\/false|visions du r[eé]el|doc(?:umentary)? fortnight|directors['’] fortnight|critics['’] week|slamdance|ventana sur|film bazaar|iffi|iffk|fidmarseille|viennale|clermont-ferrand|marrakech|red sea (?:film|international)|torino|cinemart|les arcs|film ?fest(?:ival)?s?|festivals?|cin[eé]ma du r[eé]el|asc awards?|bsc awards?|csc awards?|american society of cinematographers|british society of cinematographers|ace eddies?|art directors guild|adg awards?|costume designers guild|cdga?|cinema audio society|cas awards?|ves awards?|visual effects society|mpse|oscars?|oscar race|academy awards?|bafta(?:s)?|golden globes?|c[eé]sars?|goyas?|lumi[eè]res?|european film awards?|efas?|(?:independent )?spirit awards?|gothams?|bifas?|critics['’]? (?:choice|circle|association|awards?)|film critics|national board of review|afi (?:awards?|top)|nyfcc|lafca|cinema eye|ida documentary awards?|golden horse|blue dragon|asian film awards?|apsa|aactas?|asia pacific screen|satellite awards?|astra (?:film )?awards?|dga awards?|wga awards?|pga awards?|sag awards?|awards? season|fyc)\b|映画祭|영화제|映画賞|영화상|青龍|日本アカデミー賞/i;
+var PRIZE = /\b(?:nominat\w*|nominees?|short-?list\w*|long-?list\w*|wins?|won|winners?|awards?|awarded|prizes?|honou?r(?:s|ed|ee)?|tribute|jury|jurors?|line-?ups?|selection|selected|competition|opening (?:night )?film|closing (?:night )?film|opens? .{0,40}fest\w*|closes? .{0,40}fest\w*|world premieres?|program(?:me|mers?)?|sidebar|slate|dispatch|report|diary|coverage|palme|golden (?:lion|bear|leopard|shell|frog|globe)|silver (?:lion|bear)|artistic director|festival director|best (?:picture|film|director|cinematography|documentary|screenplay|international|animated|editing|score|sound|costume|production design|visual effects))\b|受賞|ノミネート|수상|후보/i;
+var ESSAY = /\b(?:essays?|video essays?|analysis|appreciation|retrospectives?|revisit\w*|reconsider\w*|auteurs?|mise-en-sc[eè]ne|film criticism|film theory|close reading|[’'”"] at \d{2}\b|at \d{2}:|\d+ years (?:later|on|after)|ode to|in praise of|on the (?:cinema|films) of|book review|the year in|why .{5,90}(?:matters|works|endures|still|is|are)|meaning of|portrait of|profile|eulogy|reflections on|criticism)\b/iu;
+
+/**
+ * The subject of a film-press story.
+ * x: { title (English when there is one), original, url, hint (subject a source is known for) }
+ * Returns { pillar, by: "headline" | "path" | "source" | "" }
+ */
+function pillarOf(x) {
+  var t = [x.title, x.original && x.original !== x.title ? x.original : ""].filter(Boolean).join(" | "), path = pathPillar(x.url || "");
+  if (!t) return { pillar: "", by: "" };
+  var r = function (p, by) { return { pillar: p, by: by || "headline" }; };
+  if (REVIEW.test(t)) return r("criticism");
+  // "Oscar-winning director X", "Cannes winner Y": a description of a person or a film, not awards news
+  var f = t.replace(/\b(?:oscars?|emmy|bafta|golden globe|academy award|palme d['’]or|cannes|venice|berlin(?:ale)?|sundance|locarno|award)[®-]?[- ](?:winner|winning|nominee|nominated|short-?listed|qualified|qualifying|contender|hopeful|buzzed)\b(?!s)(?=\s+[‘'“"\p{L}])/giu, " ");
+  var fest = FEST.test(f), prize = PRIZE.test(f);
+  if (CRAFT_TABLE.test(t)) return r("craft");
+  if (TALK.test(t) && !(fest && /\b(?:nominat\w*|short-?list\w*|wins?|won|winners?|line-?ups?|jury)\b/i.test(t))) return r("interviews");
+  if (/\bessays?\b/i.test(t)) return r("criticism");
+  // Filed under the publisher's own interviews: "Robert Eggers on … Why Focus Was ‘Very Courageous to Greenlight’…"
+  if (path === "interviews") return r("interviews", "path");
+  if (PROJECT.test(t) && !(fest && prize && /\b(?:wins?|won|winners?|nominat\w*|line-?ups?|opens?|competition)\b/i.test(t))) return r("production");
+  if (fest && prize) return r("festivals");
+  if (/\b(?:trailer|teaser)\b/i.test(t)) return r("production");
+  if (path) return r(path, "path");
+  if (BTS.test(t) || TRADE.test(t)) return r("craft");
+  if (PEOPLE.test(t) && !/\bupdates? on\b/i.test(t) && (NAME_ON.test(t) || SOFT.test(t.replace(QUOTED, " ")) || (SAYS.test(t) && MAKING.test(t)))) return r("interviews");
+  if (fest || (prize && /\b(?:awards?|association|society|critics|journalists|guild)\b/i.test(f)) || /\b(?:cannes|venice|berlin|sundance|locarno|toronto|rotterdam)-bound\b/i.test(t)) return r("festivals");
+  if (ESSAY.test(t) || /\b(?:[Cc]inema|[Ff]ilms|[Ww]ork|[Ww]orlds?|[Aa]rt|[Ll]egacy|[Ll]anguage|[Pp]olitics|[Pp]oetics) of [\p{Lu}]/u.test(t)) return r("criticism");
+  if (PROJECT_SOFT.test(t)) return r("production");
+  if (DIRECTOR_FILM.test(t) && CASTS.test(t)) return r("production");
+  if (ROLE_NAME.test(t)) return r("interviews");
+  if (/\bbest (?:picture|director|cinematography|documentary|screenplay)\b/i.test(t) && prize) return r("festivals");
+  if (x.hint && PILLARS.indexOf(x.hint) > -1) return r(x.hint, "source");
+  return { pillar: "", by: "" };
+}
+export { PILLARS, PILLAR_LABEL, PATH_PILLAR, pathPillar, pillarOf };

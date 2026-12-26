@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+<title>The DoP Gazette: Releases &amp; Drops</title>
+<link>https://ngnmphuc.github.io/dop-gazette/#releases</link>
+<atom:link href="https://ngnmphuc.github.io/dop-gazette/rss-releases.xml" rel="self" type="application/rss+xml"/>
+<description>Automatic alerts for verified clean HD+ releases, early Leaks, Blu-ray / REMUX upgrades, and EN/VI subtitles on The DoP Gazette.</description>
+<language>en</language>
+<lastBuildDate>Sat, 26 Dec 2026 04:39:23 GMT</lastBuildDate>
+<ttl>30</ttl>
+<item><title>[NEW HD+] Fatherland (2026) · 2160p WEB-DL</title><link>https://ngnmphuc.github.io/dop-gazette/#releases</link><guid isPermaLink="false">dop-gazette-rel-release:tt37304295</guid><pubDate>Sat, 26 Dec 2026 04:39:23 GMT</pubDate><category>NEW HD+</category><description>Fatherland (2026) · Quality: 2160p WEB-DL · Platform: MUBI · Subtitles: VI/EN · IMDb: tt37304295. On The DoP Gazette: https://ngnmphuc.github.io/dop-gazette/#releases</description></item>
+<item><title>[NEW HD+] Ghost Soldier (2026) · 2160p WEB-DL</title><link>https://ngnmphuc.github.io/dop-gazette/#releases</link><guid isPermaLink="false">dop-gazette-rel-release:tt38686316</guid><pubDate>Sat, 26 Dec 2026 04:39:23 GMT</pubDate><category>NEW HD+</category><description>Ghost Soldier (2026) · Quality: 2160p WEB-DL · Platform: Sony Pictures · Subtitles: EN · IMDb: tt38686316. On The DoP Gazette: https://ngnmphuc.github.io/dop-gazette/#releases</description></item>
+</channel>
+</rss>

@@ -1,0 +1,19 @@
+{
+ "v": 1,
+ "updatedAt": "2026-12-26T12:01:04.993Z",
+ "live": false,
+ "events": [
+  {
+   "id": "critics-choice",
+   "name": "Critics Choice Awards",
+   "year": 2027,
+   "start": "2027-01-03",
+   "end": "2027-01-03",
+   "official": "https://www.criticschoice.com",
+   "state": "soon",
+   "trusted": true,
+   "winners": {},
+   "sources": []
+  }
+ ]
+}

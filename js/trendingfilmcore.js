@@ -1,0 +1,219 @@
+// Pure helpers for the Trending Films index; kept separate so identity and press discovery have regression tests.
+function filmIdentityKey(f, normalize) {
+  var qid = String(f && f.qid || "").trim();
+  if (qid) return "qid:" + qid;
+  var wp = String(f && (f.page || f.wp) || "").replace(/_/g, " ").replace(/\s+/g, " ").trim();
+  return wp ? "wp:" + normalize(wp) : "t:" + normalize(f && f.t || "");
+}
+// Page titles in one spelling, remembered per normalizer: the merge compares each of them with every other film
+var PAGE_KEYS = new WeakMap();
+function findSameFilm(films, candidate, normalize) {
+  var seen = PAGE_KEYS.get(normalize);
+  if (!seen) PAGE_KEYS.set(normalize, seen = new Map());
+  var pageKey = function (value) {
+    var raw = String(value || ""), key = seen.get(raw);
+    if (key === undefined) seen.set(raw, key = normalize(raw.replace(/_/g, " ").replace(/\s+/g, " ").trim()));
+    return key;
+  };
+  var targetQid = String(candidate && candidate.qid || "").trim();
+  var targetPage = pageKey(candidate && (candidate.page || candidate.wp));
+  var targetNames = [candidate && candidate.t, candidate && candidate.o]
+    .map(function (value) { return normalize(value || ""); }).filter(Boolean);
+  return (films || []).find(function (film) {
+    var qid = String(film && film.qid || "").trim();
+    var page = pageKey(film && (film.page || film.wp));
+    // Either stable identifier can establish identity. Prefer a matching QID, but allow an
+    // exact canonical Wikipedia-page match to repair stale/inconsistent QIDs in source metadata.
+    if (qid && targetQid && qid === targetQid) return true;
+    if (page && targetPage && page === targetPage) return true;
+    // If both records have resolved identities and neither stable identifier matched,
+    // a shared display title is not enough (e.g. a film and its soundtrack).
+    if ((qid || page) && (targetQid || targetPage)) return false;
+    var names = [film && film.t, film && film.o]
+      .map(function (value) { return normalize(value || ""); }).filter(Boolean);
+    return names.some(function (name) { return targetNames.indexOf(name) !== -1; });
+  }) || null;
+}
+
+function mergeFilmRecords(films, normalize) {
+  var out = [];
+  (films || []).forEach(function (film) {
+    var existing = findSameFilm(out, film, normalize);
+    if (!existing) { out.push(film); return; }
+    ["dir", "dop", "g"].forEach(function (key) {
+      var values = existing[key] || (existing[key] = []);
+      (film[key] || []).forEach(function (value) { if (value && values.indexOf(value) < 0) values.push(value); });
+    });
+    ["img", "wp", "page", "qid", "o", "c", "year"].forEach(function (key) {
+      if (!existing[key] && film[key]) existing[key] = film[key];
+    });
+    existing.outlets = Math.max(existing.outlets || 0, film.outlets || 0);
+    existing.pressOutlets = Math.max(existing.pressOutlets || 0, film.pressOutlets || 0);
+    existing.score = Math.max(existing.score || 0, film.score || 0);
+    existing.wins = Math.max(existing.wins || 0, film.wins || 0);
+    existing.noms = Math.max(existing.noms || 0, film.noms || 0);
+    existing.hot = !!(existing.hot || film.hot);
+    var news = existing.news || (existing.news = []);
+    (film.news || []).forEach(function (story) {
+      var id = story && (story.id || story.url || story.t);
+      if (!news.some(function (x) { return (x && (x.id || x.url || x.t)) === id; })) news.push(story);
+    });
+    var events = existing.ev || (existing.ev = []);
+    (film.ev || []).forEach(function (event) {
+      var eventKey = function (x) { return String(x && x.e && x.e.id || "") + "|" + String(x && x.e && x.e.year || ""); };
+      var found = events.filter(function (x) { return eventKey(x) === eventKey(event); })[0];
+      if (!found) { events.push(event); return; }
+      found.won = found.won || [];
+      (event.won || []).forEach(function (win) { if (found.won.indexOf(win) < 0) found.won.push(win); });
+      found.nomKeys = found.nomKeys || [];
+      (event.nomKeys || []).forEach(function (key) { if (found.nomKeys.indexOf(key) < 0) found.nomKeys.push(key); });
+      found.winKeys = found.winKeys || [];
+      (event.winKeys || []).forEach(function (key) { if (found.winKeys.indexOf(key) < 0) found.winKeys.push(key); });
+      found.nom = nominationKeys(found.nomKeys).length || Math.max(found.nom || 0, event.nom || 0);
+    });
+  });
+  return out;
+}
+
+/* Nomination keys are "category" (a film's own list, which names no person) or "category|nominee" (the category's
+   list). Two actors of one film in one category are two nominations; the bare key only counts when the category has
+   no named entry, so the same nomination read from both lists counts once. */
+function nominationKeys(keys) {
+  var named = {}, out = [];
+  (keys || []).forEach(function (key) { var i = String(key).indexOf("|"); if (i > -1 && String(key).slice(i + 1)) named[String(key).slice(0, i)] = 1; });
+  (keys || []).forEach(function (key) {
+    var k = String(key), i = k.indexOf("|"), bare = i < 0 ? k : k.slice(i + 1) ? "" : k.slice(0, i);
+    if (bare && named[bare]) return;
+    if (bare) k = bare;
+    if (k && out.indexOf(k) < 0) out.push(k);
+  });
+  return out;
+}
+/* The film an award list means when it gives a title and no ID. The title alone never decides: the cinematographer
+   named with it must be the film's, or exactly one identified film of that title belongs to the award's season (the
+   edition's year or the one before). Records: identified films with that title. Returns one of them or null. */
+function nomineeFilm(row, season, credits, records, normalize) {
+  if (!row || !row.t || row.im || row.imdb || row.qid || row.wp) return null;
+  var names = String(credits || "").split(/\s*(?:,|;|&|\band\b)\s*/).map(normalize).filter(Boolean);
+  var yearOf = function (r) { return Number(r.y || r.releaseYear) || Number((/\b(?:19|20)\d{2}\b/.exec(String(r.page || r.wp || "")) || [])[0]) || 0; };
+  var pool = (records || []).filter(function (r) { return isFilmArticle(r) && (r.im || r.qid); });
+  var known = Number(row.y || row.year) || 0;
+  if (known) pool = pool.filter(function (r) { var y = yearOf(r); return !y || Math.abs(y - known) <= 1; });
+  var credited = names.length ? pool.filter(function (r) { return (r.dop || []).some(function (d) { return names.indexOf(normalize(d)) > -1; }); }) : [];
+  if (credited.length) return credited.length === 1 ? credited[0] : null;
+  // named with another cinematographer: a different film
+  if (names.length) pool = pool.filter(function (r) { return !(r.dop || []).length; });
+  var y = Number(season) || 0;
+  pool = y ? pool.filter(function (r) { var k = yearOf(r); return k === y || k === y - 1; }) : [];
+  return pool.length === 1 ? pool[0] : null;
+}
+function aggregateAwardTotals(events) {
+  var nominations = new Set(), wins = new Set(), byEvent = {};
+  (events || []).forEach(function (event) {
+    var edition = event && event.e || null;
+    var eventId = String(event && (event.id || (edition && (edition.id + "|" + (edition.year || "")))) || "");
+    byEvent[eventId] = (byEvent[eventId] || []).concat(event && event.nomKeys || []);
+    (event && event.winKeys || []).forEach(function (category) {
+      wins.add(eventId + "|" + String(category));
+    });
+  });
+  Object.keys(byEvent).forEach(function (eventId) {
+    nominationKeys(byEvent[eventId]).forEach(function (key) { nominations.add(eventId + "|" + key); });
+  });
+  return { nominations: nominations.size, wins: wins.size };
+}
+function parseMoney(value) {
+  var s = String(value == null ? "" : value).trim();
+  if (!s || /^(?:tba|n\/a|unknown)$/i.test(s) || /\d\s*(?:–|—|-|to)\s*\d/i.test(s)) return null;
+  var currency = /NT\$|TWD/i.test(s) ? "TWD" :
+    /HK\$|HKD/i.test(s) ? "HKD" :
+    /C\$|CAD/i.test(s) ? "CAD" :
+    /A\$|AUD/i.test(s) ? "AUD" :
+    /NZ\$|NZD/i.test(s) ? "NZD" :
+    /US\$|USD/i.test(s) ? "USD" :
+    /CN¥|RMB|CNY/i.test(s) ? "CNY" :
+    /₩|KRW/i.test(s) ? "KRW" :
+    /R\$|BRL/i.test(s) ? "BRL" :
+    /CHF/i.test(s) ? "CHF" :
+    /zł|PLN/i.test(s) ? "PLN" :
+    /₽|RUB/i.test(s) ? "RUB" :
+    /£|GBP/i.test(s) ? "GBP" :
+    /€|EUR/i.test(s) ? "EUR" :
+    /₹|INR/i.test(s) ? "INR" :
+    /\$/.test(s) ? "USD" :
+    /¥|￥|JPY/i.test(s) ? "JPY" : "";
+  var m = s.replace(/,/g, "").match(/(?:^|[^\d])([\d]+(?:\.\d+)?)(?:\s*)(billion|bn|million|mn|thousand|\bB\b|\bM\b|\bK\b)?/i);
+  if (!m) return null;
+  var n = Number(m[1]), unit = String(m[2] || "").toLowerCase();
+  if (!Number.isFinite(n) || n <= 0) return null;
+  var multiplier = /^(?:billion|bn|b)$/.test(unit) ? 1e9 : /^(?:million|mn|m)$/.test(unit) ? 1e6 : /^(?:thousand|k)$/.test(unit) ? 1e3 : 1;
+  return { amount: n * multiplier, currency: currency };
+}
+function assessBoxOffice(budget, gross) {
+  var grossText = String(gross == null ? "" : gross);
+  var scopes = grossText.match(/\([^)]*\)/g) || [];
+  // Do not compare a territory-only gross (e.g. Spain or Taiwan) with a production budget.
+  if (/\b(?:domestic|north america|us box office|uk box office)\b/i.test(grossText) ||
+      scopes.some(function (scope) { return !/worldwide|global|usd|eur|gbp|cad|aud|nzd|hkd|twd|cny|jpy|krw|inr|brl|chf|pln|rub/i.test(scope); })) return null;
+  var b = parseMoney(budget), g = parseMoney(gross);
+  if (!b || !g || b.currency !== g.currency) return null;
+  var ratio = g.amount / b.amount;
+  if (!Number.isFinite(ratio) || ratio <= 0) return null;
+  var status, label;
+  if (ratio < 1.5) { status = "underperforming"; label = "Underperforming"; }
+  else if (ratio < 2.5) { status = "below_break_even"; label = "Below estimated break-even"; }
+  else if (ratio < 3) { status = "near_break_even"; label = "Near break-even"; }
+  else if (ratio < 4) { status = "hit"; label = "Hit"; }
+  else if (ratio < 5) { status = "big_hit"; label = "Big hit"; }
+  else if (ratio < 10) { status = "major_hit"; label = "Major hit"; }
+  else { status = "breakout_hit"; label = "Breakout hit"; }
+  return { ratio: ratio, status: status, label: label, currency: b.currency || g.currency || "" };
+}
+function isFilmArticle(f) {
+  var page = String(f && (f.page || f.wp) || "").replace(/_/g, " ").trim();
+  return !/(?:soundtrack|sound track|film score|original score|\b(?:album|novel|book|video game)\b|\b(?:tv|television) series\b)/i.test(page);
+}
+function pressCandidateEligible(candidate, currentYear) {
+  var title = String(candidate && candidate.t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  var page = String(candidate && candidate.wp || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  var year = Number(candidate && candidate.year) || 0;
+  // A press headline must resolve to the film's own page, not a character or a related older title.
+  if (!title || !page || title !== page) return false;
+  // Older catalogue titles are not current trends merely because a headline mentions them.
+  return !year || year >= Number(currentYear || new Date().getFullYear()) - 2;
+}
+function pressTrendEligible(storyCount, outletCount) {
+  // Recent press eligibility is already bounded to 14 days by the caller.
+  return Number(storyCount) > 0 && Number(outletCount) >= 3;
+}
+function quotedFilmCandidates(records, normalize, minOutlets) {
+  var by = {};
+  var threshold = Number(minOutlets) || 3;
+  var quote = /[‘]([^’]{3,100})[’]|[“]([^”]{3,100})[”]|"([^"]{3,100})"|'([^']{3,100})'/g;
+  (records || []).forEach(function (r) {
+    var title = String(r && r.title || ""), match;
+    quote.lastIndex = 0;
+    while ((match = quote.exec(title))) {
+      var name = String(match[1] || match[2] || match[3] || match[4] || "")
+        .trim().replace(/^[\s:–—-]+|[\s,.;:!?…]+$/g, "").trim();
+      if (name.length < 6 || name.split(/\s+/).length < 2) continue;
+      var key = normalize(name);
+      if (!key) continue;
+      var x = by[key];
+      if (!x) x = by[key] = { t: name, news: [], outlets: {}, stories: {} };
+      var outlet = String(r.outlet || "").trim();
+      if (outlet) x.outlets[outlet] = true;
+      var id = String(r.id || (r.story && r.story.id) || title);
+      if (!x.stories[id]) {
+        x.stories[id] = true;
+        if (r.story) x.news.push(r.story);
+      }
+    }
+  });
+  return Object.keys(by).map(function (key) {
+    var x = by[key];
+    x.outlets = Object.keys(x.outlets);
+    return x;
+  }).filter(function (x) { return x.outlets.length >= threshold; });
+}
+export { filmIdentityKey, quotedFilmCandidates, findSameFilm, mergeFilmRecords, nominationKeys, nomineeFilm, aggregateAwardTotals, parseMoney, assessBoxOffice, isFilmArticle, pressCandidateEligible, pressTrendEligible };
