@@ -1,7 +1,7 @@
 // Torrent & Home Video (#torrent): all 2026+ VOD (digital), Blu-ray / 4K, and notable recent theatrical releases
-// from Releases, TMDB + OMDb + Wikidata metadata/poster enrichment, category tagging (Box Office, Arthouse, Acclaimed,
-// Awards, Festival, Watchlist DoP), clean-release (no CAM/TS) verification across JSON APIs + web trackers,
-// and EN/VI subtitle verification by IMDb ID.
+// from Releases, TMDB + OMDb + Wikidata metadata/poster enrichment, full category tagging (Box Office, Arthouse,
+// Acclaimed, Awards, Festival, Watchlist DoP, Pinned), clean-release (no CAM/TS) verification across JSON APIs +
+// web trackers, and EN/VI subtitle verification by IMDb ID.
 
 import { toUSD } from "../../js/money.js";
 import { wikiPoster } from "./util.mjs";
@@ -27,6 +27,7 @@ export const MAJOR_STUDIO = /\b(warner|wb\b|universal|focus features|disney|buen
 export const TENTPOLE_STUDIO = /\b(warner|wb\b|universal|disney|buena vista|20th century|marvel|pixar|lucasfilm|sony|columbia|paramount|lionsgate|lions gate|amazon mgm|mgm)\b/i;
 export const ARTHOUSE_COMPANY = /\b(a24|neon|mubi|ifc films|janus films|sideshow|bleecker street|magnolia|oscilloscope|strand releasing|kino lorber|cohen media|curzon|altitude|picturehouse|studiocanal|pathe|gaumont|mk2|losange|wild bunch|haut et court|pyramide|arte|film4|bbc film|bfi|hanway|protagonist|match factory|goodfellas|charades|celluloid dreams|coproduction office|el deseo|lucky red|rai cinema|beta cinema|komplizen|zentropa|nordisk|cj enm|showbox|lotte|gaga|bitters end)\b/i;
 export const ARTHOUSE_SERVICE = /\b(mubi|criterion channel|shudder|sundancenow|sundance now|ifc films unlimited|metrograph|ovid)\b/i;
+export const AWARDS_EDITION_RE = /\b(awards?|oscars?|academy|bafta|golden globes?|gotham|spirit|asc|bsc|cesar|césar|goya|critics choice|sag|dga|pga|wga|bifa|ida|cinema eye)\b/i;
 export const TORRENT_SITES = ["The Pirate Bay", "TheRARBG", "Knaben", "Torrents-CSV", "SolidTorrents", "EXT.to", "UIndex", "BT4G", "BitSearch", "1337x"];
 
 const REJECT_RELEASE = new RegExp(
@@ -211,24 +212,90 @@ export function syncWatchlistDops(f, wi) {
   return trackedAny;
 }
 
-/** Festival and award films (editions from MIN_YEAR - 1): norm title → [{id, name, short, year, tier, won, nom, info}] */
+/** Festival and award films across both fest.festivals and fest.announced (including e.films AND e.cats[].n nominees/winners), indexed by normalized title and IMDb ID */
 export function festIndex(fest) {
   const m = {};
-  for (const e of (fest && fest.festivals) || []) {
-    if (!(+e.year >= MIN_YEAR - 1)) continue;
+  const byImdb = new Map();
+  const filmInfo = (fest && fest.filmInfo) || {};
+  const editions = [...((fest && fest.festivals) || []), ...((fest && fest.announced) || [])];
+
+  const addHit = (k, hit) => {
+    const arr = (m[k] = m[k] || []);
+    const existing = arr.find((x) => x.id === hit.id && x.year === hit.year);
+    if (existing) {
+      if (hit.won) existing.won = true;
+      if (hit.nom) existing.nom = true;
+      if (!existing.imdb && hit.imdb) existing.imdb = hit.imdb;
+      if (!existing.dir.length && hit.dir.length) existing.dir = hit.dir;
+      existing.info = { ...hit.info, ...existing.info };
+      if (existing.imdb) {
+        const list = byImdb.get(existing.imdb) || [];
+        if (!list.includes(existing)) { list.push(existing); byImdb.set(existing.imdb, list); }
+      }
+      return;
+    }
+    arr.push(hit);
+    if (hit.imdb) {
+      const list = byImdb.get(hit.imdb) || [];
+      list.push(hit);
+      byImdb.set(hit.imdb, list);
+    }
+  };
+
+  for (const e of editions) {
+    if (!e || !(+e.year >= MIN_YEAR - 1)) continue;
+    const isAwards = e.tier === "awards" || AWARDS_EDITION_RE.test(String(e.name || e.id || ""));
+    const tier = isAwards ? "awards" : (e.tier || "");
+    const base = { id: e.id, name: e.name, short: e.short || e.name, year: +e.year, tier };
+
     for (const f of e.films || []) {
       const k = norm(f.t); if (!k) continue;
-      const info = (fest.filmInfo || {})[f.wp] || {};
-      (m[k] = m[k] || []).push({ id: e.id, name: e.name, short: e.short || e.name, year: +e.year, tier: e.tier || "", won: (f.won || []).length > 0, nom: (f.nom || []).length > 0, info, wp: f.wp || "", t: f.t, dir: f.dir || [] });
+      const info = filmInfo[f.wp] || filmInfo[f.t] || {};
+      const imdb = String(f.imdb || f.im || info.im || "");
+      addHit(k, { ...base, won: (f.won || []).length > 0, nom: (f.nom || []).length > 0, info, wp: f.wp || "", t: f.t, dir: f.dir || [], imdb });
+    }
+    for (const c of e.cats || []) {
+      for (const item of c.n || []) {
+        const k = norm(item.t); if (!k) continue;
+        const baseInfo = filmInfo[item.wp] || filmInfo[item.t] || {};
+        const mergedInfo = {
+          ...baseInfo,
+          ...(item.imdb || item.im ? { im: item.imdb || item.im } : {}),
+          ...(item.img ? { img: item.img } : {}),
+          ...(item.ir != null ? { ir: item.ir } : {}),
+          ...(item.iv != null ? { iv: item.iv } : {}),
+          ...(item.rt != null ? { rt: item.rt } : {}),
+          ...(item.mc != null ? { mc: item.mc } : {}),
+          ...(Array.isArray(item.dir) && item.dir.length ? { dir: item.dir } : {}),
+          ...(Array.isArray(item.dop) && item.dop.length ? { dop: item.dop } : {}),
+        };
+        const imdb = String(mergedInfo.im || "");
+        addHit(k, { ...base, won: Boolean(item.w), nom: true, info: mergedInfo, wp: item.wp || "", t: item.t, dir: item.dir || [], imdb });
+      }
     }
   }
+  Object.defineProperty(m, "_byImdb", { value: byImdb, enumerable: false });
   return m;
 }
 const yearOfInfo = (info, fallback) => { const r = String(info.rel || "").slice(0, 4); return /^\d{4}$/.test(r) ? +r : fallback; };
 
-/** Pedigree of one film: festival / award badges and categories (year within one of the edition's) */
-export function pedigree(t, y, fi) {
-  const L = (fi[norm(t)] || []).filter((x) => !y || Math.abs(x.year - y) <= 1 || Math.abs(yearOfInfo(x.info, x.year) - y) <= 1);
+/** Pedigree of one film: festival / award badges and categories (matches by IMDb ID, title, or original title; year within ±1 of edition) */
+export function pedigree(t, y, fi, { ot = "", imdb = "" } = {}) {
+  const pool = [];
+  const seen = new Set();
+  const pushAll = (arr) => {
+    for (const x of arr || []) {
+      const idKey = `${x.id}|${x.year}`;
+      if (seen.has(idKey)) continue;
+      seen.add(idKey);
+      pool.push(x);
+    }
+  };
+  if (imdb && fi && fi._byImdb && fi._byImdb.has(imdb)) pushAll(fi._byImdb.get(imdb));
+  pushAll(fi && fi[norm(t)]);
+  if (ot && norm(ot) !== norm(t)) pushAll(fi && fi[norm(ot)]);
+
+  const L = pool.filter((x) => !y || (imdb && x.imdb && x.imdb === imdb) || Math.abs(x.year - y) <= 1 || Math.abs(yearOfInfo(x.info, x.year) - y) <= 1);
   const cats = new Set(), badges = [], fest = [];
   for (const x of L) {
     cats.add(x.tier === "awards" ? "awards" : "festival");
@@ -237,6 +304,35 @@ export function pedigree(t, y, fi) {
     if (!fest.some((f) => f.id === x.id)) fest.push({ id: x.id, n: x.short });
   }
   return { cats: [...cats], badges, fest, hits: L };
+}
+
+/** Re-apply festival & award pedigree after IMDb IDs or original titles are resolved in later steps */
+export function applyFestivalPedigree(films, fest, wl = { names: [] }) {
+  const fi = festIndex(fest), wi = watchIndex(wl);
+  for (const f of films || []) {
+    const ped = pedigree(f.t, f.y, fi, { ot: f.ot || "", imdb: f.imdb || "" });
+    if (!ped.hits.length) continue;
+    f.cats = f.cats || [];
+    for (const c of ped.cats) if (!f.cats.includes(c)) f.cats.push(c);
+    f.badges = f.badges || [];
+    for (const b of ped.badges) if (!f.badges.includes(b) && f.badges.length < 6) f.badges.push(b);
+    f.fest = f.fest || [];
+    for (const fe of ped.fest) if (!f.fest.some((x) => x.id === fe.id)) f.fest.push(fe);
+    const info = (ped.hits.find((h) => h.info && (h.info.im || h.info.img || h.info.ir || h.info.rt || h.info.mc || (h.info.dop || []).length)) || {}).info || {};
+    if (!f.imdb && info.im) f.imdb = info.im;
+    if (!f.img && info.img) f.img = info.img;
+    const mergedSig = buildSig(f.sig || {}, info);
+    if (mergedSig) f.sig = mergedSig;
+    const haveDop = new Set((f.dop || []).map((d) => norm(typeof d === "string" ? d : d && d.n)));
+    for (const name of Array.isArray(info.dop) ? info.dop : []) {
+      if (!name || haveDop.has(norm(name))) continue;
+      const tracked = wi[norm(name)];
+      f.dop = f.dop || [];
+      f.dop.push({ n: String(name), s: tracked ? slug(tracked) : "" });
+      haveDop.add(norm(name));
+    }
+    syncWatchlistDops(f, wi);
+  }
 }
 
 /** Calibrated quality floor for Box Office and Arthouse badges:
@@ -352,7 +448,7 @@ export function applyEnrichEntry(f, entry, wl = { names: [] }, today = "") {
   return f;
 }
 
-/** Re-check category tags after late TMDB/OMDb enrichment; films with a VOD/Blu-ray date from Releases are always kept */
+/** Re-check ALL category tags after late TMDB/OMDb enrichment; films with a VOD/Blu-ray date from Releases are always kept */
 export function recheckFilmQualification(f, extra = {}) {
   const info = f.sig || {};
   const sig = buildSig(info, extra);
@@ -367,8 +463,8 @@ export function recheckFilmQualification(f, extra = {}) {
     cats.delete("blockbuster");
     cats.delete("arthouse");
   } else {
-    const studio = (f.disc && f.disc.studio) || "";
-    const on = (f.vod && f.vod.on) || "";
+    const studio = (f.disc && f.disc.studio) || extra.studio || "";
+    const on = (f.vod && f.vod.on) || extra.on || "";
     if (blockbuster({ info: f.sig || {}, extra })) cats.add("blockbuster");
     if (arthouse({ studio, on, info: f.sig || {}, extra })) cats.add("arthouse");
     const hasEvidence = Boolean(f.sig || (extra && extra.at) || studio);
@@ -630,7 +726,7 @@ export async function fillWikidataPosters(films, fetchJSON) {
   return found;
 }
 
-/** Merge canonical shared film metadata into Home Video records (IMDb ID first, then exact title+year, then unique title+(year±1) for festival-year offset). */
+/** Merge canonical shared film metadata into Home Video records (IMDb ID first, then exact title+year, then unique title+(year±1) for festival-year offset) and update ALL category tags. */
 export function applySharedMetadata(films, metadata, wl = { names: [] }) {
   const rows = (metadata && Array.isArray(metadata.films) ? metadata.films : []);
   const byImdb = new Map(), byTitleYear = new Map(), byTitle = new Map(), wi = watchIndex(wl);
@@ -699,7 +795,7 @@ export function applySharedMetadata(films, metadata, wl = { names: [] }) {
     }
     syncWatchlistDops(f, wi);
 
-    // Merge ratings and box office from shared film-metadata.json and update Acclaimed / Box Office tags
+    // Merge ratings and box office from shared film-metadata.json and update Acclaimed, Box Office & Arthouse tags
     const mergedSig = buildSig(f.sig || {}, meta);
     if (mergedSig) f.sig = mergedSig;
     f.cats = f.cats || [];
@@ -708,6 +804,11 @@ export function applySharedMetadata(films, metadata, wl = { names: [] }) {
     }
     if (blockbuster({ info: f.sig || {}, extra: meta }) && !f.cats.includes("blockbuster")) {
       f.cats.push("blockbuster");
+    }
+    const studio = (f.disc && f.disc.studio) || meta.studio || "";
+    const on = (f.vod && f.vod.on) || meta.on || "";
+    if (arthouse({ studio, on, info: f.sig || {}, extra: meta }) && !f.cats.includes("arthouse")) {
+      f.cats.push("arthouse");
     }
   }
   return stats;
@@ -836,9 +937,9 @@ export function buildFilms({ releases, fest, wl, pins = [], cache = {}, prev = n
   const out = [];
   const rejected = new Set();
   for (const f of films.values()) {
-    const ped = pedigree(f.t, f.y, fi);
-    const info = { ...f._raw, ...((ped.hits.find((h) => h.info && (h.info.im || h.info.img || h.info.ir || h.info.rt || h.info.pvod || h.info.svod)) || {}).info || {}) };
     const extra = (cache && cache[f.k]) || {};
+    const ped = pedigree(f.t, f.y, fi, { ot: extra.ot || f.ot || "", imdb: f.imdb || extra.imdb || "" });
+    const info = { ...f._raw, ...((ped.hits.find((h) => h.info && (h.info.im || h.info.img || h.info.ir || h.info.rt || h.info.pvod || h.info.svod)) || {}).info || {}) };
 
     if (extra.imdb) f.imdb = extra.imdb;
     else if (info.im) f.imdb = info.im;
