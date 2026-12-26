@@ -19,7 +19,6 @@ import { buildRoster, dopOfAuthor, dopsInText, textWords, byDop } from "./lib/do
 import { biblioSections, parseBiblioHtml, bookRadar, fromArchive } from "./lib/biblio.mjs";
 import { SPARQL, resolveQuery, resolveRows, worksQuery, worksRows, WORK_RELS } from "./lib/wikidata.mjs";
 import { validateBooks } from "./validate-books.mjs";
-import { verifyBookZlib, ZLIB_ORIGIN } from "./lib/zlib.mjs";
 import { norm } from "./lib/util.mjs";
 
 const argv = process.argv.slice(2);
@@ -976,7 +975,6 @@ for (const b of books) {
   const p = prevBooks.get(b.id) || prevByKey.get(cacheKey(b));
   if (!p || mixedLinks(p, personalCfg) || !sameBook({ title: b.title }, p)) continue;
   for (const f of ["coverUrl", "description"]) if (!b[f] && p[f]) { b[f] = p[f]; kept++; }
-  if (!b.zlib && p.zlib && typeof p.zlib === "object") b.zlib = p.zlib;
 }
 if (kept) log(`  ${kept} covers and descriptions kept from the previous catalogue`);
 // Curated records that are kept exactly as written take the place of every other listing of the same books
@@ -989,25 +987,6 @@ books.sort((a, b) => (soon(a) === soon(b) ? 0 : soon(a) ? -1 : 1)
   || (soon(a) ? a.sortDate.localeCompare(b.sortDate) : (b.sortDate === "9999-99-99" ? "" : b.sortDate).localeCompare(a.sortDate === "9999-99-99" ? "" : a.sortDate))
   || a.title.localeCompare(b.title));
 
-// Z-Library availability check (Title + Author first, ISBN fallback; 7-day cooldown, circuit breaker on blocks)
-if (process.env.BOOKS_SKIP_ZLIB !== "1") {
-  const zlibOrigin = base("zlib", ZLIB_ORIGIN);
-  const zlibMax = +(process.env.BOOKS_ZLIB_MAX || 60);
-  const zlibGap = process.env.BOOKS_ZLIB_GAP_MS != null ? +process.env.BOOKS_ZLIB_GAP_MS : 250;
-  const zlibState = { fails: 0, tripped: false };
-  const nowIso = new Date(NOW).toISOString();
-  const due = books.filter((b) => PUBLISHED.has(b.shelf) && (!b.zlib || !b.zlib.checkedAt || Date.parse(b.zlib.checkedAt) < NOW - 7 * 864e5)).slice(0, zlibMax);
-  let zChecked = 0, zFound = 0;
-  for (const b of due) {
-    if (zlibState.tripped) break;
-    const res = await verifyBookZlib(b, (u) => get(u, { timeout: 15000, tries: 1 }), { origin: zlibOrigin, publicOrigin: ZLIB_ORIGIN, nowIso, state: zlibState, gapMs: zlibGap });
-    if (res) { b.zlib = res; zChecked++; if (res.ok) zFound++; }
-    if (zlibGap > 0) await sleep(zlibGap);
-  }
-  const totalZ = books.filter((b) => b.zlib && b.zlib.ok).length;
-  status("z-library", "Z-Library (availability)", zlibState.tripped && !zFound ? "degraded" : "ok", totalZ, `${zChecked}/${due.length} checked, ${zFound} found${zlibState.tripped ? ", paused after blocks" : ""}`);
-}
-
 const out = {
   meta: {
     generatedAt: new Date(NOW).toISOString().replace(/\.\d+Z$/, "Z"), today,
@@ -1015,8 +994,7 @@ const out = {
     publishedCount: books.filter((b) => PUBLISHED.has(b.shelf)).length, wikidataResolved: biblio.resolved, biblioScanned: biblio.scanned, radar, cacheV: CACHE_V, olScanned: olSweep.scanned,
     newReleasesCount: books.filter((b) => b.isNew).length, canonCount: books.filter((b) => b.isCanon).length,
     dopBooksCount: books.filter((b) => b.matchedDops.length).length, rosterSize: roster.length, dopsScanned: sweep.scanned,
-    pressCount: books.reduce((n, b) => n + b.pressLinks.length, 0), pressStories: stories.length,
-    zlibVerifiedCount: books.filter((b) => b.zlib && b.zlib.ok).length, sources: SOURCES,
+    pressCount: books.reduce((n, b) => n + b.pressLinks.length, 0), pressStories: stories.length, sources: SOURCES,
   },
   books,
 };

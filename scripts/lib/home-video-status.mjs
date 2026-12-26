@@ -14,7 +14,7 @@ export const SVOD_EXCLUSIVE_WINDOW_DAYS = 30;
 export const HOT_WINDOW_PAST_DAYS = 7;
 export const HOT_WINDOW_FUTURE_DAYS = 2;
 export const HOT_VERIFY_INTERVAL_MS = 3 * 3600 * 1000;
-export const VERIFY_REV = 10;
+export const VERIFY_REV = 11;
 export const QUALIFY_REV = 7;
 export const MIN_YEAR = 2026;
 export const BUDGET_MIN = 40e6, GROSS_MIN = 20e6;
@@ -1033,6 +1033,7 @@ export function retain(list, prev, today, { rejected = null, cache = null, enfor
   const out = list.map((f) => {
     const p = prevBy.get(f.k);
     const sameRev = Boolean(p && p.verRev === VERIFY_REV);
+    const keepVer = Boolean(sameRev || (p && p.tor && p.tor.ok));
     const identityOK = Boolean(p && hasVerifiedIdentity(p));
     const earliestPvod = [f.pvod, p && p.pvod].filter(Boolean).sort()[0] || "";
     const earliestFirstRel = [f.firstRel, p && p.firstRel].filter(Boolean).sort()[0] || "";
@@ -1042,17 +1043,17 @@ export function retain(list, prev, today, { rejected = null, cache = null, enfor
       ...(earliestPvod ? { pvod: earliestPvod } : {}),
       ...(earliestFirstRel ? { firstRel: earliestFirstRel } : {}),
       ...(p && p.th && !f.th ? { th: p.th } : {}),
-      ...(identityOK && sameRev && p && p.imdb && !f.imdb ? { imdb: p.imdb } : {}),
+      ...(identityOK && keepVer && p && p.imdb && !f.imdb ? { imdb: p.imdb } : {}),
       ...(identityOK && p && p.img && !f.img ? { img: p.img } : {}),
       ...(identityOK && p && p.sig && !f.sig ? { sig: p.sig } : {}),
-      ...(sameRev && p && p.tor && !f.tor ? { tor: p.tor } : {}),
-      ...(sameRev && p && p.sub && !f.sub ? { sub: p.sub } : {}),
-      ...(sameRev && p && typeof p.verified === "boolean" && typeof f.verified !== "boolean" ? { verified: p.verified } : {}),
-      ...(sameRev && p && p.verAt && !f.verAt ? { verAt: p.verAt } : {}),
-      ...(sameRev && p && p.verTs && !f.verTs ? { verTs: p.verTs } : {}),
-      ...(sameRev && p && typeof p.verVod === "string" && typeof f.verVod !== "string" ? { verVod: p.verVod } : {}),
-      ...(sameRev && p && typeof p.verDisc === "string" && typeof f.verDisc !== "string" ? { verDisc: p.verDisc } : {}),
-      ...(sameRev && p && p.verRev && !f.verRev ? { verRev: p.verRev } : {}),
+      ...(keepVer && p && p.tor && !f.tor ? { tor: p.tor } : {}),
+      ...(keepVer && p && p.sub && !f.sub ? { sub: p.sub } : {}),
+      ...(keepVer && p && typeof p.verified === "boolean" && typeof f.verified !== "boolean" ? { verified: p.verified } : {}),
+      ...(keepVer && p && p.verAt && !f.verAt ? { verAt: p.verAt } : {}),
+      ...(keepVer && p && p.verTs && !f.verTs ? { verTs: p.verTs } : {}),
+      ...(keepVer && p && typeof p.verVod === "string" && typeof f.verVod !== "string" ? { verVod: p.verVod } : {}),
+      ...(keepVer && p && typeof p.verDisc === "string" && typeof f.verDisc !== "string" ? { verDisc: p.verDisc } : {}),
+      ...(keepVer && !f.verRev ? { verRev: VERIFY_REV } : {}),
     };
   });
   const have = new Set(out.map((f) => f.k));

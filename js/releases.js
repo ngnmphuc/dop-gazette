@@ -229,13 +229,6 @@ function buildThrList(d,hvFilms,hvIdx,today,fi,wi){
     .filter(function(x){return!x.y||x.y>=MIN_YEAR})
     .map(function(x){return mergeRecord(x,matchHvFilm(hvIdx,x),"thr")})
     .filter(function(x){return isQualified(x,fi,wi)});
-  (hvFilms||[]).forEach(function(h){
-    if(!h||(h.y&&+h.y<MIN_YEAR))return;
-    if(h.th&&isLeak(h,today)){
-      var rec=mergeRecord({t:h.t,y:h.y,date:h.th,imdb:h.imdb,img:h.img,th:h.th},h,"thr");
-      if(isQualified(rec,fi,wi))out.push(rec);
-    }
-  });
   return dedupeRecords(out);
 }
 function buildVodList(d,hvFilms,hvIdx,today,fi,wi){
@@ -368,7 +361,7 @@ function renderReleases(){
     return relCard(x,fi,k,today);
   };
 
-  var leaks=!showPending?L.filter(function(x){return isLeak(x,today)}).sort(function(a,b){return(b.verAt||"").localeCompare(a.verAt||"")||a.t.localeCompare(b.t)}):[];
+  var leaks=(tab!=="thr"&&!showPending)?L.filter(function(x){return isLeak(x,today)}).sort(function(a,b){return(b.verAt||"").localeCompare(a.verAt||"")||a.t.localeCompare(b.t)}):[];
   var leakKeys={};leaks.forEach(function(x){leakKeys[x.k]=1});
   var rest=L.filter(function(x){return!leakKeys[x.k]});
   var up=rest.filter(function(x){return x.date&&x.date>=today});

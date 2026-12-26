@@ -48,17 +48,6 @@ function cover(b){
   var u=safeUrl(b.coverUrl);
   return'<div class="bk-cv">'+(u?'<img src="'+esc(u)+'" alt="" width="200" height="300" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-jk="1">':"")+(u?'<template class="bk-jt">'+jacket(b)+"</template>":jacket(b))+"</div>";
 }
-function zlibHTML(b){
-  var au=(b.authors||[])[0]||"",qTitle=[b.title||"",au].filter(Boolean).join(" ").trim();
-  var isbn=b.isbn13||((b.isbns||[])[0]||"");
-  var uTitle=qTitle?"https://z-lib.id/s?q="+encodeURIComponent(qTitle):"";
-  var uIsbn=isbn?"https://z-lib.id/s?q="+encodeURIComponent(isbn):"";
-  if(!uTitle&&!uIsbn)return"";
-  var pill=b.zlib&&b.zlib.ok?'<div class="hv-ps"><span class="hv-p on">Z-Lib</span></div>':"";
-  var links=(uTitle?'<a href="'+esc(uTitle)+'" target="_blank" rel="noopener noreferrer">Title + Author ↗</a>':"")
-    +(uIsbn?'<a href="'+esc(uIsbn)+'" target="_blank" rel="noopener noreferrer">ISBN ↗</a>':"");
-  return pill+'<p class="hv-l"><span class="hv-lh">Z-Library</span>'+links+"</p>";
-}
 function card(b,hl){
   var date=bookDate(b.publishDate),dop0=(b.matchedDops||[])[0]||"";
   var badge=b.shelf==="announced"?'<span class="bk-b pre">Announced · date TBA</span>':b.shelf==="upcoming"?'<span class="bk-b pre">'+(b.newEdition?"New edition · ":"")+(b.preorder?"Pre-order":"Coming soon")+"</span>":b.isNew?'<span class="bk-b new">'+(b.newEdition?"New edition":"New")+"</span>":b.shelf==="backlist"?'<span class="bk-b">Backlist</span>':"";
@@ -67,6 +56,7 @@ function card(b,hl){
   var topics=(b.topics||[]).map(function(t){var n=TOPIC.filter(function(x){return x[0]===t})[0];return n&&t?'<span class="lab">'+esc(n[1])+"</span>":""}).join("");
   // A cinematographer on the Watchlist opens their profile (#dop-<slug>); any other name filters this shelf (no dead links)
   var dops=(b.matchedDops||[]).map(function(n){var w=wlFind(n);if(w)return'<a class="bk-dop" href="#dop-'+esc(slug(w.name))+'" aria-label="Open the Watchlist profile of '+esc(w.name)+'">DoP: '+esc(n)+"</a>";var on=st.dop===slug(n);return'<button type="button" class="bk-dop" data-bkdop="'+esc(slug(n))+'" aria-pressed="'+on+'" aria-label="Show the books of '+esc(n)+'">DoP: '+esc(n)+"</button>"}).join("");
+  // No links to shops, libraries, catalogues or reviews (25 Dec 2026)
   var d=b.description||"",long=d.length>220;
   return'<article class="bk">'+cover(b)+'<div class="bk-bd"><'+hl+' class="bk-t">'+esc(b.title)+"</"+hl+">"+(b.subtitle?'<p class="bk-st">'+esc(b.subtitle)+"</p>":"")
     +((b.authors||[]).length?'<p class="bk-au">'+esc(b.authors.join(", "))+"</p>":"")
@@ -74,7 +64,6 @@ function card(b,hl){
     +(dops?'<div class="bk-dops">'+dops+"</div>":"")
     +'<div class="bk-tags">'+badge+topics+"</div>"
     +(d?'<p class="bk-ds">'+esc(d)+"</p>"+(long?'<details class="bk-d"><summary>More<span class="vh"> about '+esc(b.title)+'</span></summary><p>'+esc(d)+"</p></details>":""):"")
-    +zlibHTML(b)
     +"</div></article>";
 }
 function hay(b){return b._h||(b._h=norm([b.title,b.subtitle,(b.authors||[]).join(" "),(b.matchedDops||[]).join(" "),b.publisher,b.isbn13,(b.isbns||[]).join(" ")].join(" ")))}
