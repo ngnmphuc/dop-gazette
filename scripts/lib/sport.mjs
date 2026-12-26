@@ -17,7 +17,7 @@ const SPORT_WORDS = [
   "premier league", "la liga", "laliga", "serie a", "bundesliga", "2\\. bundesliga", "ligue 1", "eredivisie", "primeira liga", "super lig",
   "swiss super league", "chinese super league", "saudi pro league", "indian super league", "a-league", "j1 league", "j\\.? ?league", "k league", "v\\.?league",
   "mls", "champions league", "europa league", "conference league", "copa (?:del rey|am[eé]rica|libertadores|sudamericana)", "fa cup", "carabao cup", "community shield",
-  "world cup qualif\\w*", "fifa", "uefa", "aff cup", "asean cup", "sea games", "asian games", "asian cup", "ballon d['’]or", "golden boot",
+  "world cup qualif\\w*", "(?:men|women)['’]s world cup", "fifa", "uefa", "aff cup", "asean cup", "sea games", "asian games", "asian cup", "ballon d['’]or", "golden boot",
   "striker", "midfielder", "defender signs?", "goalkeeper", "winger", "head coach", "manager sacked", "sacks? (?:the )?(?:manager|coach)",
   "relegation", "promoted to the", "transfer (?:window|fee|news|target|saga|bid)", "completes? (?:a )?(?:\\w+ )?transfer", "loan move", "signs? (?:a )?new contract",
   "hat-?trick", "penalty shoot-?out", "own goal", "clean sheet", "red card", "yellow card", "stoppage time", "injury time", "added time", "starting xi", "starting line-?ups?",

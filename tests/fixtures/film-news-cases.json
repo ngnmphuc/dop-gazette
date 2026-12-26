@@ -3244,6 +3244,70 @@
       "d": "deadline.com",
       "expect": "keep",
       "code": "festivals"
+    },
+    {
+      "t": "Penélope Cruz and Javier Bardem Say Their Own Fears Fed Into ‘Bunker’",
+      "d": "thewrap.com",
+      "expect": "keep",
+      "code": "interviews",
+      "u": "https://www.thewrap.com/industry-news/awards/penelope-cruz-javier-bardem-bunker-interview/"
+    },
+    {
+      "t": "Inside the Horror Fantasia Production Design of ‘Camp Miasma’",
+      "d": "thewrap.com",
+      "expect": "keep",
+      "code": "craft",
+      "u": "https://www.thewrap.com/industry-news/awards/teenage-sex-and-death-at-camp-miasma-production-design-horror-interview/"
+    },
+    {
+      "t": "‘Michael,’ ‘The Odyssey,’ ‘Club Kid’ Among Casting Society’s 2027 Artios Awards Nominees",
+      "d": "thewrap.com",
+      "expect": "keep",
+      "code": "festivals",
+      "u": "https://www.thewrap.com/industry-news/awards/artios-awards-2027-nominees/"
+    },
+    {
+      "t": "17 Award Contenders You Can Stream During the Holiday Break",
+      "d": "thewrap.com",
+      "expect": "drop",
+      "u": "https://www.thewrap.com/industry-news/awards/2027-oscar-awards-contenders-streaming-now/",
+      "code": "reject_listicle"
+    },
+    {
+      "t": "Neon Acquires Julius Onah’s Jean-Michel Basquiat Biopic ‘Samo Lives’",
+      "d": "variety.com",
+      "expect": "drop",
+      "code": "reject_acquisitions"
+    },
+    {
+      "t": "Horror Anthology Film ‘Fresh Meat’ Acquired by Shudder (EXCLUSIVE)",
+      "d": "variety.com",
+      "expect": "drop",
+      "code": "reject_acquisitions"
+    },
+    {
+      "t": "Lionsgate & Mediawan In Talks Over Possible Merger – Report",
+      "d": "deadline.com",
+      "expect": "keep",
+      "code": "industry"
+    },
+    {
+      "t": "Imax Promotes China CEO Daniel Manwaring to Managing Director, Asia-Pacific (EXCLUSIVE)",
+      "d": "variety.com",
+      "expect": "keep",
+      "code": "industry"
+    },
+    {
+      "t": "Hungary bolsters film incentive as it appoints new CEO of the film institute",
+      "d": "screendaily.com",
+      "expect": "keep",
+      "code": "industry"
+    },
+    {
+      "t": "Stanley Tucci Eyeing Role in ‘MobLand’ Season 3",
+      "d": "deadline.com",
+      "expect": "drop",
+      "code": "irrelevant_tv_entertainment"
     }
   ]
 }

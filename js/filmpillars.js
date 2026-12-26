@@ -17,6 +17,12 @@ function pathPillar(url) {
   var p = "";
   try { var u = new URL(url); if (/(^|\.)news\.google\.com$/.test(u.hostname)) return ""; p = u.pathname.toLowerCase(); } catch (e) { return ""; }
   var s = p.split("/").filter(Boolean).slice(0, -1);
+  // An awards section kept under "industry" (thewrap.com/industry-news/awards, indiewire.com/awards/industry) is not
+  // business news: conversations about the season's films, or the awards themselves
+  if (s.indexOf("awards") > -1 && (s.indexOf("industry") > -1 || s.indexOf("industry-news") > -1)) {
+    var slug = p.split("/").filter(Boolean).pop() || "";
+    return !/(?:^|-)interview(?:-|$)/.test(slug) ? "festivals" : /(?:^|-)(?:production-design|costumes?|vfx|visual-effects|make-?up|sound|editing|editor|cinematograph\w*|puppet\w*)(?:-|$)/.test(slug) ? "craft" : "interviews";
+  }
   for (var i = s.length - 1; i >= 0; i--) if (Object.prototype.hasOwnProperty.call(PATH_PILLAR, s[i])) return PATH_PILLAR[s[i]];
   return "";
 }
@@ -34,7 +40,7 @@ var NAME_ON = /^[\p{Lu}](?:[\p{L}.-]|[’'](?!s\b))+(?:,? (?:and |& )?[\p{Lu}](?
 var DIRECTOR_FILM = /[\p{Lu}][\p{L}.-]+ [\p{Lu}][\p{L}.-]+(?:[’'](?:s)? )(?:[‘'“"]|(?:Next|New|Untitled|Upcoming|Latest|next|new|untitled|upcoming)\b)|\bin (?:[\p{Lu}][\p{L}.-]+ ){2,3}(?:Pic|Film|Movie|Feature|film|movie)\b/u;
 var CASTS = /\b(?:casts?|star(?:s|ring)?|leads?|joins?|confirmed|reunit\w*|to reunite|eyed|topline)\b/i;
 var INDUSTRY_CONTEXT = /\b(?:film|films|movie|movies|cinema|cinemas|theatrical|screen|studios?|production compan(?:y|ies)|film compan(?:y|ies)|distributor|distributors|exhibitors?|streamers?|streaming platforms?|television|tv|entertainment|media group|netflix|paramount|disney|warner bros|sony pictures|amazon mgm|universal pictures|apple tv|mubi|a24|neon|lionsgate|focus features|searchlight|film nation|studiocanal|cineworld|regal cinemas|odeon|skydance|mediawan|banijay|iatse)\b/i;
-var INDUSTRY_EVENT = /\b(?:industry report|market report|market analysis|market outlook|merger|merges|merged|acquir\w*|acquisition|takeover|invest\w*|investment|venture capital|partnership|joint venture|strategic alliance|funding|financing|film fund|tax credits?|tax incentives?|rebates?|production incentives?|film policy|cinema policy|film legislation|screen legislation|censorship|regulat\w*|lawmakers|film commission|name(?:s|d)? .{0,50}(?:ceo|chief|president|head of)|appoint\w* .{0,50}(?:ceo|chief|president|head of)|steps down as (?:ceo|chief|president)|executive appointment|tentative deal|union agreement|closes? .{0,30}(?:cinemas?|theat(?:er|re)s?)|cinema closures?|theater closures?|theatre closures?|restructur\w*)\b/i;
+var INDUSTRY_EVENT = /\b(?:industry report|market report|market analysis|market outlook|merger|merges|merged|acquir\w*|acquisition|takeover|invest(?:s|ed|ing|ors?|ments?)?|venture capital|(?:new|expand\w*|announce\w*|strategic|via|enters?|forms?|signs?|unveils?|launch\w*)\b[^|]{0,60}\bpartnership|joint venture|strategic alliance|funding|financing|film fund|tax credits?|tax incentives?|rebates?|production incentives?|film policy|cinema policy|film legislation|screen legislation|censorship|regulat\w*|lawmakers|film commission|name(?:s|d)? .{0,50}(?:ceo|chief|president|head of)|appoint\w* .{0,50}(?:ceo|chief|president|head of)|steps down as (?:ceo|chief|president)|executive appointment|tentative deal|union agreement|closes? .{0,30}(?:cinemas?|theat(?:er|re)s?)|cinema closures?|theater closures?|theatre closures?|restructur\w*)\b/i;
 // Someone takes, leaves or changes a leading post at a screen company or body: "X Joins Mubi as Chief Content Officer",
 // "Warner Bros. Film Chief X Exits". Not a jury, not a character, not a head of state.
 var POST = /\b(?:c[eof]o|chief (?:[\w-]+ ){1,3}officer|(?:co-)?chiefs?|(?:co-)?president|(?:co-)?chair(?:man|woman|person)?|(?:co-)?heads? of|executive vice president|evp|managing director|general manager)\b/i;
