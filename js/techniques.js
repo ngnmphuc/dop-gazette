@@ -7,6 +7,7 @@ import { rowHTML } from "./feed.js";
 import { isDeath } from "./cinegate.js";
 import { posterHTML, trailerUrl, trendingFilms } from "./festivals.js";
 import { contendersOf } from "./home.js";
+import { contendersTV, trendingTV } from "./tv.js";
 import { WORDS, loadWords } from "./dop.js";
 import { famsOf, isNoise } from "./techcore.js";
 
@@ -23,20 +24,24 @@ function films(){
     [new Date().getFullYear(),new Date().getFullYear()-1].forEach(function(y){contendersOf(y).forEach(function(c){var k=norm(c.t);if(!noms[k])noms[k]=c})});
     trendingFilms().forEach(function(t,i){hot[norm(t.t)]=i+1});
   }
+  // A series is ranked by its own nominations and its own trending list
+  var tn={},th={};
+  if(D.tv){contendersTV().forEach(function(o){tn[norm(o.s.t)]=o.a.cam});trendingTV().forEach(function(o,i){th[norm(o.s.t)]=i+1})}
   return TQ.data.map(function(f){
+    if(f.tv){var q=norm(f.t);return{f:f,img:f.img||"",n:tn[q]||0,hot:th[q]||0,now:inSeason(f)}}
     var m=filmMetadataFor({t:f.t,page:f.page,y:f.y})||filmMetadataFor({t:f.t})||{},k=norm(f.t),c=noms[k];
     return{f:f,img:f.img||safeUrl(m.img)||(c&&c.img)||"",n:c?c.n:0,hot:hot[k]||0,now:inSeason(f)};
   }).sort(function(a,b){return a.now&&b.now?(b.n-a.n)||((a.hot||999)-(b.hot||999))||a.f.t.localeCompare(b.f.t):b.f.y-a.f.y||a.f.t.localeCompare(b.f.t)});
 }
 function hit(o,k){
   if(TQ.dop&&o.f.dop!==TQ.dop)return false;
-  return!TQ.q||norm([o.f.t,o.f.y,o.f.dop,k.n,k.x,k.tp.join(" ")].join(" ")).indexOf(norm(TQ.q))>-1;
+  return!TQ.q||norm([o.f.t,o.f.y,o.f.tv?"tv series":"",o.f.dop,k.n,k.x,k.tp.join(" ")].join(" ")).indexOf(norm(TQ.q))>-1;
 }
 function filmHTML(o){
   var f=o.f,K=f.k.filter(function(k){return hit(o,k)});if(!K.length)return"";
   var tr=trailerUrl({t:f.t,y:f.y,img:o.img},f.t,f.y);
-  return'<article class="tq"><div class="tq-h">'+posterHTML({t:f.t,img:o.img},tr)+'<div><h3><a class="film-tr" href="'+esc(tr)+'" target="_blank" rel="noopener noreferrer" title="Watch trailer on YouTube">'+esc(f.t)+'</a> <i>'+f.y+'</i></h3><p class="tq-d"><a href="#dop-'+esc(slug(f.dop))+'">'+esc(f.dop)+"</a></p>"
-    +(o.n||o.hot?'<p class="tq-b">'+(o.n?"<span>"+esc(plural(o.n,"cinematography nomination","cinematography nominations"))+"</span>":"")+(o.hot?'<a href="#films">Trending</a>':"")+"</p>":"")+'</div></div><ul class="tq-l">'
+  return'<article class="tq"><div class="tq-h">'+posterHTML({t:f.t,img:o.img},tr)+'<div><h3><a class="film-tr" href="'+esc(tr)+'" target="_blank" rel="noopener noreferrer" title="Watch trailer on YouTube">'+esc(f.t)+'</a> <i>'+(f.tv?esc(f.tv):f.y)+'</i></h3><p class="tq-d">'+(f.tv?'<span class="tv-tag">TV Series</span>':"")+'<a href="#dop-'+esc(slug(f.dop))+'">'+esc(f.dop)+"</a></p>"
+    +(o.n||o.hot?'<p class="tq-b">'+(o.n?"<span>"+esc(plural(o.n,"cinematography nomination","cinematography nominations"))+"</span>":"")+(o.hot?'<a href="#films'+(f.tv?"-tv":"")+'">Trending</a>':"")+"</p>":"")+'</div></div><ul class="tq-l">'
     +K.map(function(k){return'<li><h4>'+esc(k.n)+"</h4><p>"+esc(k.x)+'</p><p class="tq-s"><span class="tq-f">'+esc(k.tp.join(", "))+'</span> Source: '+k.src.filter(function(s){return safeUrl(s[1])}).map(function(s){return'<a href="'+esc(safeUrl(s[1]))+'" target="_blank" rel="noopener noreferrer">'+esc(s[0])+" ↗</a>"}).join(", ")+"</p></li>"}).join("")+"</ul>"+moreHTML(o)+"</article>";
 }
 // Videos, interviews and features on this film: those checked with the entry, then what the gather has found since
@@ -92,7 +97,7 @@ function renderTechniques(){
   TQ.found=feedAll().concat(filmAll()).filter(function(x){return!isSynd(x)&&!isDeath(x)&&!isNoise(tt(x))}).sort(function(a,b){return ft(b)-ft(a)});
   $("tqDop").innerHTML='<option value="">All cinematographers</option>'+Object.keys(dops).sort(function(a,b){return a.localeCompare(b)}).map(function(n){return'<option value="'+esc(n)+'"'+(n===TQ.dop?" selected":"")+">"+esc(n)+"</option>"}).join("");
   var H=cur.map(filmHTML).filter(Boolean);
-  $("tqSub").textContent=plural(H.length,"film");
+  $("tqSub").textContent=plural(H.length,"title");
   box.innerHTML=H.length?H.join(""):'<p class="empty">No technique matches.</p>';
 }
 function techClick(e){
