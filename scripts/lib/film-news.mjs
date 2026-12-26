@@ -9,11 +9,12 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { SPORT_RE, SPORT_CJK, SCREEN_WORK, SPORT_DOM } from "./sport.mjs";
 import { PILLARS } from "../../js/filmpillars.js";
+import { seriesIndex, seriesOf, context as tvContext, award as tvAwardHead } from "../../js/tvcore.js";
 
 // Celebrity gossip outlets: no Film News value whatever the headline names (13 Dec 2026: Celebitchy)
 const GOSSIP_DOM = /(^|\.)(celebitchy\.com|tmz\.com|pagesix\.com|perezhilton\.com|justjared\.com|hollywoodlife\.com|radaronline\.com|okmagazine\.com|intouchweekly\.com|lifeandstylemag\.com|starcasm\.net|thesun\.co\.uk|dailymail\.co\.uk|the-sun\.com|celebuzz\.com|socialitelife\.com|dlisted\.com|laineygossip\.com|crazydaysandnights\.net|blind ?gossip\.com)$/i;
 
-export const FILM_NEWS_V = 8; // 8 (26 Dec 2026): Industry News + curated scripted-TV/TV-awards coverage
+export const FILM_NEWS_V = 9; // 9 (27 Dec 2026): the followed series come from data (config/tv-series.json, data/tv.json), not from a list in the code; 8 (26 Dec 2026): Industry News + curated scripted-TV/TV-awards coverage
 
 // What filmGate returns for a kept story is its subject; RELEVANCE are the finer reasons of filmNewsCheck (detail)
 export const KEEP_CODES = PILLARS;
@@ -183,11 +184,22 @@ const compiled = (L) => (L || []).map((r) => ({ code: r.code, re: rx(r.pattern),
 const REJECT = compiled(RULES.reject), LEAD_REJECT = compiled(RULES.leadReject);
 const RESCUE = rx(RULES.rescue), CASTING_ONLY = rx(RULES.castingOnly), NEG_PATH = RULES.negativeUrlPath || {};
 
-// Scripted TV is in scope only from trusted editorial sources when a recognisable work and a substantive story cue
-// are both present. TV awards (Emmys, BAFTA TV, TCA, Peabody, TV-movie/limited-series categories) are a separate path.
-const TV_NOTABLE = /\b(?:vision ?quest|stranger things|harry potter|sh[oō]gun|the bear|slow horses|the last of us|severance|the white lotus|andor|the mandalorian|house of the dragon|the rings of power|fallout|wednesday|euphoria|the boys|daredevil|succession|yellowjackets|the pitt|the studio|silo|black mirror|arcane|the crown|the night agent|bridgerton|squid game|the penguin|the morning show|only murders in the building|the gentlemen|one piece|beef|blue eye samurai)\b/i;
+// Scripted television. The series followed are data: config/tv-series.json (the owner's picks and the canon) and
+// data/tv.json (scripts/tv-series.mjs: nominated, acclaimed or widely reported series that pass a quality gate), so a
+// new series needs no change here. A headline that only mentions one is not enough: it must also say something about
+// the making, the release, the awards or the criticism of it. TV awards are a separate path.
+const readData = (f) => { try { return JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", f), "utf8")); } catch { return {}; } };
+export const TV_INDEX = seriesIndex([...(readData("config/tv-series.json").series || []), ...(readData("data/tv.json").series || [])]);
+export const followedSeries = (headline) => seriesOf(headline, TV_INDEX);
+// Said of any series: a series the Gazette does not know yet comes in only with one of these and a title in quotes
+const TV_MAKING = /\b(?:cinematograph\w*|director of photography|dops?|camera(?:work)?|lensing|lensed|lighting|shot on|visual (?:language|style|effects)|vfx|production design\w*|costume design\w*|sound design\w*|composers?|score|editors?|editing|colou?rist|one[- ]take|single take|oner)\b/i;
+const TV_AUTHOR = /\b(?:showrunners?|(?:co-)?creators?|directors?|writers?)\b.{0,60}\b(?:on|talks?|explains?|breaks? down|discuss\w*|interview|details?|reveals? how|q ?& ?a)\b|\binterview\b.{0,60}\b(?:showrunners?|creators?|directors?)\b/i;
+const TV_PREMIUM = /\b(?:hbo(?: max)?|apple tv\+?|fx|amc|netflix|prime video|bbc|a24|showtime|hulu|channel 4|arte|canal\+)\b/i;
+const TV_NEW_WORK = /\b(?:to direct|will direct|directing|directed by|to (?:write|create|showrun)|names? .{0,40}showrunner|taps? .{0,60}(?:director|showrunner|cinematographer)|begins? (?:filming|production)|starts? (?:filming|production)|wraps? (?:filming|production)|principal photography)\b/i;
+const TV_DROPPED = /\b(?:cancel(?:l?ed|s|lation)|nixed|axed|not moving forward)\b/i;
+const TV_NUMBERS = /\b(?:viewers|viewership|ratings|nielsen|streaming charts?|most[- ]watched|weekly top|ending explained|recap|release schedule|when do(?:es)? .{0,40}(?:come|arrive|episodes)|everything we know|cast shack|tour)\b/i;
 const TV_UNSCRIPTED = /\b(?:reality|unscripted|docuseries|variety show|talk show|late[- ]night|game show|survivor|bachelor(?:ette)?|big brother|love island|real housewives|dancing with the stars|american idol|the voice|jeopardy|wheel of fortune|snl|saturday night live|the view|kimmel|fallon|colbert|news anchor|newscast|nielsen|ratings|upfronts?|broadcaster|nfl|nba|ufc|super bowl|culinary class wars|the traitors|love is blind|top chef|physical 100|selling sunset|rupaul'?s drag race)\b/i;
-const TV_NOISE = /\b(?:recap|episode recap|recapped|ending explained|where to stream|where to watch|how to watch|what to watch|release date and time|deal alert|gift guide|sweepstakes|promo codes?|black friday|cyber monday|prime day|coupon|discount|cancell?ed|nixed|axed|not moving forward|video games?|gaming|game studio)\b/i;
+const TV_NOISE = /\b(?:recap|episode recap|recapped|ending explained|where to stream|where to watch|how to watch|what to watch|release date and time|deal alert|gift guide|sweepstakes|promo codes?|black friday|cyber monday|prime day|coupon|discount|video games?|gaming|game studio)\b/i;
 const TV_AWARD_ORG = /\b(?:emmys?|television academy|bafta television|bafta tv|critics'? choice television|critics'? choice tv|tca awards?|television critics association|peabody awards?|international emmys?|daytime emmys?|sports emmys?)\b/i;
 const TV_AWARD_CATEGORY = /\b(?:outstanding (?:drama|comedy|limited|anthology|television movie|tv movie)|best (?:television film|tv movie|limited series|miniseries|drama series|comedy series|television series)|(?:limited series|miniseries|tv movie|television movie|television film) categories?)\b/i;
 const TV_AWARD_EVENT = /(?:\b(?:emmys?|television academy|bafta television|bafta tv|critics'? choice television|critics'? choice tv|tca awards?|television critics association|peabody awards?|international emmys?|daytime emmys?|sports emmys?)\b|\b(?:outstanding (?:drama|comedy|limited|anthology|television movie|tv movie)|best (?:television film|tv movie|limited series|miniseries|drama series|comedy series|television series))\b)/i;
@@ -197,9 +209,12 @@ export function isEditorialTvStory(title = "", original = "", description = "", 
   if (!H || TV_UNSCRIPTED.test(H) || TV_NOISE.test(H)) return false;
   const tvAward = (TV_AWARD_ORG.test(H) || TV_AWARD_CATEGORY.test(H) || TV_AWARD_EVENT.test(H)) && /\b(?:nominat\w*|nominees?|shortlist\w*|wins?|won|winners?|awards?)\b/i.test(H);
   if (tvAward) return true;
-  const tv = isTvStory(H, "", description);
-  const namedWork = TV_NOTABLE.test(H);
-  return !!(trustedSource && tv && namedWork && TV_EDITORIAL_CUE.test(H));
+  if (!trustedSource || TV_NUMBERS.test(H)) return false;
+  // A followed series: news of it, its end included
+  if (followedSeries(H)) return TV_EDITORIAL_CUE.test(H) || TV_MAKING.test(H) || TV_AUTHOR.test(H) || TV_DROPPED.test(H);
+  // A series not known yet: how it was made, its author on the work, or a premium production with its director named
+  if (TV_DROPPED.test(H) || !quotedTitle(H) || !(tvContext(H) || isTvStory(H, "", description))) return false;
+  return TV_MAKING.test(H) || (TV_PREMIUM.test(H + " " + description) && (TV_AUTHOR.test(H) || TV_NEW_WORK.test(H)));
 }
 
 // Narrow industry-news exception: screen-sector policy, markets, company M&A/partnerships and consequential

@@ -696,7 +696,7 @@ export function trustOf(x) {
 // no outlet or hosting platform keeps an unrelated headline.
 const CINE_OUTLET = /(^|\.)(variety\.com|deadline\.com|hollywoodreporter\.com|ew\.com|thewrap\.com|slashfilm\.com|goldderby\.com|rottentomatoes\.com|cineuropa\.org|screenanarchy\.com|sensesofcinema\.com|fangoria\.com|screendaily\.com|indiewire\.com|awardswatch\.com|nofilmschool\.com|asianmoviepulse\.com|boxofficepro\.com|the-numbers\.com|reverseshot\.org|lwlies\.com|thefilmstage\.com|theplaylist\.net|sundance\.org|tiff\.net|criterion\.com|highonfilms\.com|hancinema\.net|eiga\.com|filmcomment\.com|bfi\.org\.uk|cahiersducinema\.com|phantasmag\.com|afa-academy\.com|asiapacificscreenacademy\.com|filmmakermagazine\.com|cinemaescapist\.com|rogerebert\.com|slantmagazine\.com|inreviewonline\.com|ioncinema\.com|letterboxd\.com|povmagazine\.com|documentary\.org|cinephiliabeyond\.org|directorsnotes\.com|sabzian\.be|desistfilm\.com|cinemontage\.org|moviemaker\.com|blcklst\.com|cinematoday\.jp|windowsonworlds\.com|easternkicks\.com|latamcinema\.com|cine21\.com|filmbiz\.asia|filmcompanion\.in|mubi\.com|filmlinc\.org|theasc\.com|britishcinematographer\.co\.uk|camerimage\.pl|cinematographyworld\.com|ascmag\.com|frame\.io|postperspective\.com|befores-afters\.com|fxguide\.com|asoundeffect\.com|artofthecut\.)$/i;
 const PROMO = /\| TIFF 365\b|\bTHR News Podcast\b|\bwomen in entertainment\b|\bwhat does .{2,30} mean to you\b|^\S+(?: \S+)? podcast$/i;
-export const FILM_GATE_V = 10; // 10 (26 Dec 2026): Industry News + curated scripted TV; 9 (24 Dec 2026): five subjects
+export const FILM_GATE_V = 11; // 11 (27 Dec 2026): followed series from data, unknown series by their making; 10 (26 Dec 2026): Industry News + curated scripted TV; 9 (24 Dec 2026): five subjects
 /** Film press gate: {ok, why, code, uncertain, lane, filterTrace}. Outlet reputation is never a substitute for relevance.
  *  v5 (12 Dec 2026): the editorial decision is filmNewsCheck (film-news.mjs) with a reason code; hard exclusions
  *  can no longer be lifted by the V4 craft shield, a broad film word or a studio name (before, shieldApplied skipped
@@ -741,7 +741,8 @@ export function filmGate(x) {
   const rej = pressReject(story);
   if (rej) return reject(rej.code, rej.why, rej.field, false, v4.shieldApplied && !tv && !sectionTV);
   if (sectionTV && !tvAllowed) return { ...reject("irrelevant_tv_entertainment", "TV section story is outside the curated scripted-series scope", "source.section", false, false) };
-  if (tv && !tvAllowed) return { ...reject("irrelevant_tv_entertainment", "TV story is outside the curated scripted-series scope", "headline", false, false) };
+  // Television only in the summary, craft in the headline ("What Joe Wright’s ‘Pride & Prejudice’ Camera Knew…"): a film story
+  if (tv && !tvAllowed && !(rescued && !sectionTV && !isTvStory(title, original, ""))) return { ...reject("irrelevant_tv_entertainment", "TV story is outside the curated scripted-series scope", "headline", false, false) };
   if (isGearSale(title + " " + original + " " + desc)) return { ...reject("irrelevant_promotion", "gear sale", "headline", false, false), why: "camera or gear shopping promotion" };
   if (v4.hardReject && !(rescued && v4.why === "click-listicle")) { const code = /korean-democratic-party-politics/.test(v4.why) ? "irrelevant_politics" : /dp-world-entity/.test(v4.why) ? "insufficient_film_context" : /listicle/.test(v4.why) ? "reject_listicle" : /dating|gossip/.test(v4.why) ? "irrelevant_personal" : "irrelevant_promotion"; return reject(code, v4.why, v4.matchedField); }
   const t = title + " " + original;

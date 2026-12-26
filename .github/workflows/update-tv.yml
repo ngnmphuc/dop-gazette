@@ -1,0 +1,92 @@
+# Television series the Gazette follows (scripts/tv-series.mjs → data/tv.json): seasons and their dates, ratings,
+# cinematographers. Twice a day. Saves outside the "gazette" queue, after running gathers, with a lease.
+name: Update TV series
+
+on:
+  push:
+    branches: [main, feat/tv-series]
+    paths:
+      - "scripts/tv-series.mjs"
+      - "scripts/lib/tv-series.mjs"
+      - "js/tvcore.js"
+      - "config/tv-series.json"
+      - ".github/workflows/update-tv.yml"
+  schedule:
+    - cron: "11 3,15 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Look only: save nothing"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: write # start a gather run to publish
+  issues: write  # alert issue after two failed runs in a row
+
+concurrency:
+  group: tv-series-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: Inputs from the data branch
+        run: |
+          git fetch -q origin data
+          for f in data/festivals.json data/tv.json data/feed/latest.json data/film/latest.json; do
+            git cat-file -e "FETCH_HEAD:$f" 2>/dev/null && { mkdir -p "$(dirname "$f")"; git show "FETCH_HEAD:$f" > "$f"; } || echo "no $f"
+          done
+      - name: Tests
+        run: node tests/test-tv-series.mjs
+      - name: Build data/tv.json
+        run: |
+          set +e; TV_PRINT=1 node scripts/tv-series.mjs | tee tv.log; rc=${PIPESTATUS[0]}; set -e
+          { echo "### TV series"; echo '```'; cat tv.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $rc
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tv
+          path: data/tv.json
+          if-no-files-found: error
+          retention-days: 3
+
+  save:
+    needs: build
+    if: ${{ github.ref == 'refs/heads/main' && !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { name: tv, path: data }
+      - name: Wait until no gather run is in progress
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/wait-gather.sh "${{ github.repository }}" update.yml update-books.yml update-dop-profiles.yml
+      - name: Save to the data branch
+        run: set -o pipefail; bash scripts/save-data-files.sh tv data/tv.json | tee save.log
+      - name: Publish (a full gather run, unless one is already queued)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: grep -q "unchanged on the data branch" save.log && echo "nothing new to publish" || bash scripts/start-gather.sh "${{ github.repository }}"
+
+  alert:
+    needs: [build, save]
+    if: ${{ always() && github.ref == 'refs/heads/main' && !inputs.dry_run }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Alert issue (opens after two failures in a row, closes after two green runs)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOB_STATUS: ${{ (needs.build.result == 'success' && needs.save.result == 'success') && 'success' || 'failure' }}
+          ALERT_TITLE: "[Alert] TV series update failure"
+          ALERT_WORKFLOW: update-tv.yml
+        run: bash scripts/alert.sh
