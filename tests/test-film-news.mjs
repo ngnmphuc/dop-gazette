@@ -67,6 +67,7 @@ for (const [t,d,code] of [
   ["‘Stranger Things’ Season 5 Wraps Filming in Atlanta","deadline.com","production"],
   ["Marvel’s TV Series ‘VisionQuest’ Begins Filming","variety.com","production"],
   ["HBO’s ‘Harry Potter’ TV Series Names Its Showrunner","hollywoodreporter.com","production"],
+  ["‘Severance’ Renewed for Season 4","variety.com","production"],
   ["‘Shōgun’ Cinematographer on Lighting Feudal Japan for the Series","theasc.com","craft"],
   ["2026 Emmy Nominations: Best TV Movie and Limited Series Lead the Field","variety.com","festivals"],
   ["BAFTA TV Awards 2026: TV Movie and Limited Series Nominees Revealed","deadline.com","festivals"],
