@@ -188,8 +188,8 @@ function route(first){
   if(ui.r.canon&&history.replaceState){try{history.replaceState(null,"","#"+ui.r.canon)}catch(e){}}
   if(prev.v!==ui.r.v||prev.p!==ui.r.p||prev.awards!==ui.r.awards||prev.topic!==ui.r.topic){ui.lim=PAGE;ui.lq="";ui.lang=ALL;$("lq").value="";if(ui.r.v!=="dop"||prev.p!==ui.r.p)ui.dtab="all";ui.plim=PAGE}
   if(ui.r.v==="releases"){
-    if(ui.r.p==="vod"){G.relTab="vod";G.relF="all";G.relLim=60}
-    else if(first||prev.v!=="releases"){G.relTab="thr";G.relF="all";G.relLim=60}
+    if(ui.r.p==="vod"){G.relTab="vod";G.relWhen="avail";G.relF="all";G.relLim=60}
+    else if(first||prev.v!=="releases"){G.relTab="thr";G.relWhen="up";G.relF="all";G.relLim=60}
   }
   if(ui.r.v!=="reels")G.prevHash=(location.hash||"#home").slice(1);
   if(ui.r.v==="dop"||ui.r.v==="watch")ensureScopeData();

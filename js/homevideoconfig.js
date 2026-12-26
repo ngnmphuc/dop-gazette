@@ -24,8 +24,9 @@ function fillLink(tpl,film){
   var imdb=/^tt\d+$/.test(film.imdb||"")?film.imdb:"";
   var src=/\{imdb(Num)?\}/.test(tpl.url)&&!imdb?tpl.fallback:tpl.url;
   if(!src)return null;
-  var q=film.t+(film.y?" "+film.y:"");
-  var href=src.replace(/\{q\}/g,encodeURIComponent(q)).replace(/\{t\}/g,encodeURIComponent(film.t)).replace(/\{y\}/g,encodeURIComponent(film.y||"")).replace(/\{imdbNum\}/g,imdb.replace(/^tt0*/,"")).replace(/\{imdb\}/g,imdb);
+  var cleanT=String(film.t||"").replace(/\s*\(\s*(?:19|20)\d{2}\s*\)\s*$/g,"").replace(/\s*\[\s*(?:19|20)\d{2}\s*\]\s*$/g,"").replace(/\s*\(\s*(?:secret screening|work[- ]in[- ]progress|special screening|sneak preview)\s*\)\s*$/gi,"").trim();
+  var q=cleanT+(film.y?" "+film.y:"");
+  var href=src.replace(/\{q\}/g,encodeURIComponent(q)).replace(/\{t\}/g,encodeURIComponent(cleanT)).replace(/\{y\}/g,encodeURIComponent(film.y||"")).replace(/\{imdbNum\}/g,imdb.replace(/^tt0*/,"")).replace(/\{imdb\}/g,imdb);
   return{label:tpl.label,href:href};
 }
 export { HOME_VIDEO_CONFIG, TORRENT_LINKS, SUBTITLE_LINKS, fillLink };

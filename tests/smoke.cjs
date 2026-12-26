@@ -146,8 +146,8 @@ server.listen(0, async () => {
       const wlSlug = wlName.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
       const d0 = new Date(Date.now() + 7 * 3600000), day = (k) => new Date(d0.getTime() + k * 86400000).toISOString().slice(0, 10);
       const rel = { v: 4, updatedAt: new Date().toISOString(), today: day(0), src: { wts: { ok: true, n: 3 }, bluray: { ok: true, n: 2 } },
-        thr: [{ date: day(5), t: "Smoke Theatrical", y: 2026, u: "https://whentostream.com/t-2026/", img: "" }, { date: day(6), t: "Smoke Tracked Theater", y: 2026, dop: [wlName], img: "" }],
-        vod: [{ date: day(1), t: ff, y: 2026, type: "SVOD", on: "Netflix", th: "", u: "https://whentostream.com/x-2026/", img: "" }, { date: day(3), t: "Smoke Digital Film", y: 2026, type: "PVOD", on: "", th: day(-30), u: "https://whentostream.com/y-2026/", img: "" }, { date: day(6), t: "Smoke Tracked Film", y: 2026, type: "PVOD", on: "", th: "", u: "https://whentostream.com/v-2026/", img: "", dop: [wlName, "Not Tracked Person"] }, { date: day(0).endsWith("-01") ? day(-1) : day(0).slice(0, 8) + "01", t: "Smoke Past Film", y: 2026, type: "SVOD", on: "Max", th: "", u: "https://whentostream.com/z-2026/", img: "" }, { date: day(-40), t: "Smoke Last Month Film", y: 2026, type: "SVOD", on: "Max", th: "", u: "https://whentostream.com/w-2026/", img: "" }],
+        thr: [{ date: day(5), t: "Smoke Theatrical", y: 2026, rt: "88%", u: "https://whentostream.com/t-2026/", img: "" }, { date: day(6), t: "Smoke Tracked Theater", y: 2026, dop: [wlName], img: "" }, { date: day(7), t: "Smoke Unfiltered Junk", y: 2026, img: "" }],
+        vod: [{ date: day(1), t: ff, y: 2026, type: "SVOD", on: "Netflix", th: "", u: "https://whentostream.com/x-2026/", img: "" }, { date: day(3), t: "Smoke Unfiltered Filler", y: 2026, type: "PVOD", on: "", th: day(-30), u: "https://whentostream.com/y-2026/", img: "" }, { date: day(6), t: "Smoke Tracked Film", y: 2026, type: "PVOD", on: "", th: "", u: "https://whentostream.com/v-2026/", img: "", dop: [wlName, "Not Tracked Person"] }, { date: day(0).endsWith("-01") ? day(-1) : day(0).slice(0, 8) + "01", t: "Smoke Past Film", y: 2026, type: "SVOD", on: "MUBI", th: "", u: "https://whentostream.com/z-2026/", img: "" }, { date: day(-40), t: "Smoke Last Month Film", y: 2026, type: "SVOD", on: "MUBI", th: "", u: "https://whentostream.com/w-2026/", img: "" }],
         disc: [{ date: day(2), t: "Smoke Classic", y: 1975, fmt: ["4K", "Blu-ray"], ed: ["DigiPack"], studio: "Criterion", u: "https://www.blu-ray.com/movies/Smoke-Blu-ray/1/", dop: [wlName, "Not Tracked Person"] }, { date: day(4), t: "Smoke New Film", y: 2026, fmt: ["Blu-ray"], ed: [], studio: "A24", u: "https://www.blu-ray.com/movies/Smoke2-Blu-ray/2/" }] };
       const hv = { v: 1, updatedAt: new Date().toISOString(), today: day(0), meta: { available: 2, upcoming: 1 },
         alerts: [{ id: "leak:tt0999999", at: new Date().toISOString(), type: "leak", t: "Smoke Leak", y: 2026, imdb: "tt0999999", best: "2160p WEB-DL", sub: { en: true, vi: false }, on: "MUBI" }],
@@ -166,17 +166,19 @@ server.listen(0, async () => {
       await go("releases", 300); await p.reload(); await p.waitForTimeout(2400);
       check(await p.evaluate(() => {
         const tabs = [...document.querySelectorAll("#relBox .rl-tabs button")].map((b) => b.firstChild.textContent.trim()).join("|");
-        const c = document.querySelector("#relBox > .rl-list .film"), t = c ? c.textContent : "";
+        const c = document.querySelector("#relBox .hv-card"), t = c ? c.textContent : "";
+        const txt = document.getElementById("relBox").textContent;
         return tabs === "In theaters|VOD / Streaming|Blu-ray|Watchlist DoPs"
           && document.querySelector('[data-reltab="thr"]')?.getAttribute("aria-pressed") === "true"
+          && document.querySelector('[data-relwhen="up"]')?.getAttribute("aria-pressed") === "true"
           && /In theaters/.test(document.querySelector("#relBox .rl-k.th")?.textContent || "")
-          && /Director/.test(t) && /Cinematographer/.test(t) && /IMDb/.test(t) && /RT/.test(t) && /Box office/.test(t)
-          && !document.querySelector('#relBox .rl-list a[href^="http"]')
+          && /Director/.test(t) && /Cinematographer/.test(t) && /IMDb/.test(t) && /RT/.test(t) && /Box office/.test(t) && /Camera/.test(t)
+          && !/Smoke Unfiltered Junk/.test(txt)
+          && !document.querySelector("#relBox .hv-l")
           && document.querySelectorAll("h1").length === 1;
-      }), "Releases: opens on In theaters with 4 sub-tabs, 1 <h1>, and zero outside links on theatrical cards");
+      }), "Releases: opens on In theaters (curated only, unified VOD-standard card, no torrent/sub links, 1 <h1>)");
 
-      // Legacy #torrent redirects cleanly to #releases with VOD / Streaming sub-tab active
-      const ALLOW_RE = /^https:\/\/(www\.)?(knaben\.org|ext\.to|therarbg\.com|uindex\.org|bt4gprx\.com|bitsearch\.eu|thepiratebay\.org|1337x\.to|subdl\.com|subsource\.net|opensubtitles\.com|opensubtitles\.org|yifysubtitles\.ch|podnapisi\.net|subtitlecat\.com|youtube\.com)\//;
+      // Legacy #torrent redirects cleanly to #releases with VOD / Streaming (Available view at top — no scrolling past upcoming!)
       for (const [w, h] of [[1440, 900], [768, 1024], [375, 812], [360, 800]]) {
         await p.setViewportSize({ width: w, height: h });
         await go("torrent", 1500);
@@ -189,10 +191,11 @@ server.listen(0, async () => {
             h1: (document.querySelector("#v-releases h1") || {}).textContent || "",
             navCur: !!document.querySelector('#navIn a[href="#releases"][aria-current="page"]'),
             vodPressed: document.querySelector('[data-reltab="vod"]')?.getAttribute("aria-pressed") === "true",
+            availPressed: document.querySelector('[data-relwhen="avail"]')?.getAttribute("aria-pressed") === "true",
             alerts: !!document.getElementById("rlAlerts"),
             leakHead: (document.querySelector("#relLeakH") || {}).textContent?.replace(/\s+/g, " ").trim() || "",
-            upHead: (document.querySelector("#relBox > h3.dayh") || {}).textContent || "",
             pastHeads: [...document.querySelectorAll("#relBox .rl-past h3.dayh")].map((x) => x.textContent.replace(/\s+/g, " ").trim()),
+            noFiller: !/Smoke Unfiltered Filler/.test(document.getElementById("relBox").textContent),
             opts: [...document.querySelectorAll("#hvCat option")].map((o) => o.value).join("|"),
             cleanBtn: !!document.getElementById("hvClean"),
             noAdminBtn: !document.getElementById("hvPending"),
@@ -209,13 +212,13 @@ server.listen(0, async () => {
           };
         });
         check(
-          r.hash === "#releases" && r.h1s === 1 && /Releases/.test(r.h1) && r.navCur && r.vodPressed && r.alerts
-            && /^Leak 1$/.test(r.leakHead) && /^Tomorrow · /.test(r.upHead) && r.pastHeads.some((x) => /^This week \d+$/.test(x))
+          r.hash === "#releases" && r.h1s === 1 && /Releases/.test(r.h1) && r.navCur && r.vodPressed && r.availPressed && r.alerts
+            && /^Leak 1$/.test(r.leakHead) && r.pastHeads.some((x) => /^This week \d+$/.test(x)) && r.noFiller
             && r.opts === "|blockbuster|acclaimed|arthouse|awards|festival|watchlist_dop" && r.cleanBtn && r.noAdminBtn
             && r.festLink && /1080p WEB-DL/.test(r.pills) && /VI Sub/.test(r.pills) && /EN Sub/.test(r.pills) && r.noWaiting
             && r.ot === "La Gemme" && /DirectorMetadata Director/.test(r.metaCredits) && /CinematographerMetadata DoP/.test(r.metaCredits)
             && /smoke-poster\.jpg/.test(r.metaPoster) && r.torr === 8 && r.subs === 7 && !r.badLinks.length && r.over <= 0,
-          `Releases VOD via #torrent (${w}px): redirect, Leak strip, 12m archive, 8+7 whitelisted links, 0 overflow (${JSON.stringify(r)})`
+          `Releases VOD via #torrent (${w}px): redirect, Available-first + Leak strip, curated only, 8+7 whitelisted links, 0 overflow (${JSON.stringify(r)})`
         );
         const lowC = await p.evaluate(() => {
           const rgb = (s) => (s.match(/[\d.]+/g) || []).map(Number);
@@ -226,18 +229,26 @@ server.listen(0, async () => {
         check(!lowC.length, `Releases VOD (${w}px): pills, badges, links readable, contrast ≥ 4.5:1 (${lowC.join(", ")})`);
       }
 
-      // Filters & search on VOD / Streaming
+      // Upcoming switcher on VOD shows Tomorrow · ... day headings
       await p.setViewportSize({ width: 1280, height: 900 });
+      await p.click('[data-relwhen="up"]'); await p.waitForTimeout(250);
+      check(await p.evaluate(() => document.querySelector('[data-relwhen="up"]')?.getAttribute("aria-pressed") === "true" && /^Tomorrow · /.test((document.querySelector("#relBox > h3.dayh") || {}).textContent || "") && !/Smoke Unfiltered Filler/.test(document.getElementById("relBox").textContent)), "Releases VOD: Upcoming switcher shows day-grouped upcoming calendar without filler");
+      await p.click('[data-relwhen="avail"]'); await p.waitForTimeout(250);
+
+      // Filters & search on VOD / Streaming (search spans both Available and Upcoming)
       await p.selectOption("#hvCat", "blockbuster"); await p.waitForTimeout(250);
       check(await p.evaluate(() => [...document.querySelectorAll("#relBox .hv-card .hv-t")].every((x) => /Smoke Blockbuster/.test(x.textContent)) && document.querySelectorAll("#relBox .hv-card").length === 1), "Releases VOD: Box Office category filter");
       await p.selectOption("#hvCat", ""); await p.click("#hvClean"); await p.waitForTimeout(250);
       check(await p.evaluate(() => document.getElementById("hvClean")?.getAttribute("aria-pressed") === "true" && document.querySelectorAll("#relBox .hv-card").length === 2), "Releases VOD: Verified clean quick filter");
       await p.click("#hvClean"); await p.fill("#hvQ", "La Gemme"); await p.waitForTimeout(250);
       check(await p.evaluate(() => document.querySelectorAll("#relBox .hv-card").length === 1 && /Smoke Gem/.test(document.querySelector("#relBox .hv-card").textContent) && document.activeElement && document.activeElement.id === "hvQ"), "Releases VOD: search matches original title and keeps focus");
+      await p.fill("#hvQ", "Smoke Soon"); await p.waitForTimeout(250);
+      check(await p.evaluate(() => document.querySelectorAll("#relBox .hv-card").length === 1 && /Smoke Soon/.test(document.querySelector("#relBox .hv-card").textContent)), "Releases VOD: search finds upcoming films even while Available view is active");
       await p.fill("#hvQ", ""); await p.waitForTimeout(200);
 
-      // Blu-ray tab: 2026+ only (no 1975 re-issue), 8 torrent + 7 subtitle links
-      await p.click('[data-reltab="disc"]'); await p.waitForTimeout(300);
+      // Blu-ray tab: 2026+ curated only (no 1975 re-issue), Upcoming switcher shows Smoke New Film with 8 torrent + 7 subtitle links
+      await p.click('[data-reltab="disc"]'); await p.waitForTimeout(250);
+      await p.click('[data-relwhen="up"]'); await p.waitForTimeout(250);
       const r2 = await p.evaluate(() => {
         const cards = [...document.querySelectorAll("#relBox .hv-card")];
         const c0 = cards[0];
@@ -247,9 +258,9 @@ server.listen(0, async () => {
           subs: c0 ? c0.querySelectorAll('.hv-l a[href*="opensubtitles"], .hv-l a[href*="subdl"], .hv-l a[href*="subsource"], .hv-l a[href*="yifysubtitles"], .hv-l a[href*="podnapisi"], .hv-l a[href*="subtitlecat"]').length : 0,
         };
       });
-      check(!r2.rows.some((t) => /Smoke Classic/.test(t)) && r2.rows.some((t) => /Smoke New Film 2026/.test(t)) && r2.torr === 8 && r2.subs === 7, `Releases Blu-ray: 2026+ only with 8 torrent + 7 sub links (${JSON.stringify(r2)})`);
+      check(!r2.rows.some((t) => /Smoke Classic/.test(t)) && r2.rows.some((t) => /Smoke New Film 2026/.test(t)) && r2.torr === 8 && r2.subs === 7, `Releases Blu-ray: 2026+ curated only with 8 torrent + 7 sub links (${JSON.stringify(r2)})`);
 
-      // Watchlist DoPs tab: theater-only row has NO torrent/sub links; VOD row HAS 8+7 links
+      // Watchlist DoPs tab: theater-only row has unified card with NO torrent/sub links; VOD row HAS 8+7 links
       await p.click('[data-reltab="dop"]'); await p.waitForTimeout(300);
       const r3 = await p.evaluate(() => {
         const rows = [...document.querySelectorAll("#relBox .rl-row")];
@@ -257,7 +268,7 @@ server.listen(0, async () => {
         const vodRow = rows.find((r) => /Smoke Tracked Film/.test(r.textContent));
         return {
           allWl: rows.length > 0 && rows.every((r) => r.querySelector("a.dp.wl")),
-          thClean: !!thRow && !thRow.querySelector('a[href^="http"]'),
+          thClean: !!thRow && !thRow.querySelector(".hv-l"),
           vodLinks: !!vodRow && vodRow.querySelectorAll(".hv-l a").length === 15,
         };
       });

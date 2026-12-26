@@ -122,8 +122,8 @@ ok(H.MIN_YEAR === 2026, "Torrent catalog starts from 2026 onward (no 2024/2025 t
     vod: [
       { date: "2026-12-01", t: "Film From 2024", y: 2024, type: "SVOD", on: "MUBI", rt: "95%" },
       { date: "2026-12-02", t: "Film From 2025", y: 2025, type: "PVOD", on: "", rt: "92%" },
-      { date: "2026-12-03", t: "Film From 2026", y: 2026, type: "PVOD", on: "" },
-      { date: "2027-01-10", t: "Film From 2027", y: 2027, type: "PVOD", on: "" },
+      { date: "2026-12-03", t: "Film From 2026", y: 2026, type: "SVOD", on: "MUBI", rt: "88%" },
+      { date: "2027-01-10", t: "Film From 2027", y: 2027, type: "PVOD", on: "", rt: "90%" },
     ],
     disc: [
       { date: "2026-12-04", t: "Disc From 2025", y: 2025, fmt: ["4K"], studio: "A24" },
@@ -134,7 +134,7 @@ ok(H.MIN_YEAR === 2026, "Torrent catalog starts from 2026 onward (no 2024/2025 t
     films: [
       { k: "retained 2024|2024", t: "Retained 2024", y: 2024, vod: { date: "2026-06-01", type: "PVOD" }, cats: ["festival"], dop: [] },
       { k: "retained 2025|2025", t: "Retained 2025", y: 2025, vod: { date: "2026-08-01", type: "PVOD" }, cats: ["arthouse"], dop: [] },
-      { k: "retained 2026|2026", t: "Retained 2026", y: 2026, vod: { date: "2026-09-01", type: "PVOD" }, cats: [], dop: [] },
+      { k: "retained 2026|2026", t: "Retained 2026", y: 2026, vod: { date: "2026-09-01", type: "PVOD" }, cats: ["festival"], dop: [] },
     ],
     cache: {},
   };
@@ -228,11 +228,11 @@ ok(H.MIN_YEAR === 2026, "Torrent catalog starts from 2026 onward (no 2024/2025 t
   const ef = by["Enriched Arthouse Film"];
   ok(ef && ef.ot === "Le Film Enrichi" && ef.cats.includes("arthouse") && ef.cats.includes("acclaimed") && ef.cats.includes("blockbuster") && ef.cats.includes("watchlist_dop") && ef.dop[0].s === "roger-deakins" && ef.imdb === "tt7654321", "enriched film qualifies for Arthouse, Acclaimed, Box Office & Watchlist DoP");
   ok(by["Festival Gem"] && by["Festival Gem"].cats.includes("festival") && by["Festival Gem"].cats.includes("awards"), "festival / award film qualified");
-  ok(by["Big Studio Film"] && by["Big Studio Film"].cats.length === 0, "all 2026+ VOD/Blu-ray Releases entries are included even without category badges");
+  ok(!by["Big Studio Film"], "unqualified studio film without box office/acclaim/festival/watchlist DoP is excluded");
   ok(by["Low Budget Sleeper Hit"] && by["Low Budget Sleeper Hit"].cats.includes("blockbuster"), "low-budget box-office winner qualified without budget floor");
   ok(by["Critics Choice Indie"] && by["Critics Choice Indie"].cats.includes("acclaimed") && by["Critics Choice Indie"].cats.includes("arthouse"), "critically acclaimed & MUBI arthouse film qualified");
   ok(by["Arthouse Indie"] && by["Arthouse Indie"].cats.includes("arthouse"), "A24 new film qualified as arthouse");
-  ok(by["Direct To Video Filler"] && by["Direct To Video Filler"].cats.length === 0 && by["Boutique Disc"] && by["Boutique Disc"].cats.length === 0 && !by["Old Classic"], "all 2026+ Releases VOD/Disc titles are kept while older catalogue titles stay excluded");
+  ok(!by["Direct To Video Filler"] && !by["Boutique Disc"] && !by["Old Classic"], "unqualified direct-to-VOD filler, boutique discs, and older catalogue titles are excluded");
   ok(by["Arthouse Supplement"] && by["Arthouse Supplement"].src === "festivals" && !by["Old Supplement"], "festival supplement added within 12 months");
 }
 
@@ -259,9 +259,9 @@ ok(
   const festDivisive = { t: "Divisive Festival Film", cats: ["festival", "arthouse"], sig: { rt: 45, imdbRating: 5.5 } };
   ok(
     !H.recheckFilmQualification(theatricalFlop)
-      && H.recheckFilmQualification(vodFlop) && vodFlop.cats.length === 0
+      && !H.recheckFilmQualification(vodFlop) && vodFlop.cats.length === 0
       && H.recheckFilmQualification(festDivisive) && festDivisive.cats.join(",") === "festival",
-    "quality floor strips Box Office/Arthouse badges on low-rated titles while keeping VOD/Blu-ray Releases entries in catalog"
+    "quality floor drops low-rated titles without exempt badges while keeping festival films"
   );
 }
 
@@ -370,8 +370,23 @@ try {
   const run = () => spawnSync(process.execPath, [path.join(ROOT, "scripts/fetch-home-video.mjs")], { env: { ...process.env, HV_ROOT: tmp, HV_TODAY: today, TMDB_API_KEY: "", TMDB_TOKEN: "", OMDB_API_KEY: "" }, encoding: "utf8" });
   const o = run();
   const out = JSON.parse(fs.readFileSync(path.join(tmp, "data/home-video.json"), "utf8"));
-  ok(o.status === 0 && out.films.length === 10, "fetch-home-video writes all 2026+ Releases titles to data/home-video.json cleanly offline (10 films): " + o.stdout.trim());
+  ok(o.status === 0 && out.films.length === 6 && out.films.every((f) => (f.cats || []).length > 0), "fetch-home-video writes only curated qualifying 2026+ titles cleanly offline (6 films): " + o.stdout.trim());
 } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+
+// cleanFilmTitle(), applySharedMetadata() original title + diacritic director dedup, and fillLink() year-suffix stripping
+{
+  ok(
+    H.cleanFilmTitle("Spider-Man: Brand New Day ( 2026 )") === "Spider-Man: Brand New Day"
+      && H.cleanFilmTitle("You Can See Everything (secret screening)") === "You Can See Everything"
+      && H.matchesTitleYear("Spider-Man.Brand.New.Day.2026.2160p.WEB-DL", "Spider-Man: Brand New Day ( 2026 )", 2026),
+    "cleanFilmTitle() strips stray ( YYYY ) / screening suffixes so title-year matching and queries succeed"
+  );
+  const fMeta = [{ k: "fatherland|2026", t: "Fatherland", y: 2026, imdb: "tt37304295", dir: ["Pawel Pawlikowski"], dop: [], cats: ["festival"] }];
+  H.applySharedMetadata(fMeta, { films: [{ t: "Fatherland", y: 2026, im: "tt37304295", o: "Vaterland", dir: ["Paweł Pawlikowski", "Pawel Pawlikowski"] }] }, wl);
+  ok(fMeta[0].ot === "Vaterland" && fMeta[0].dir.length === 1 && fMeta[0].dir[0] === "Paweł Pawlikowski", "applySharedMetadata() copies original title (o -> ot) and deduplicates diacritic/ASCII director names");
+  const dirtyLink = fillLink(TORRENT_LINKS[0], { t: "Spider-Man: Brand New Day ( 2026 )", y: 2026 });
+  ok(dirtyLink && /Spider-Man%3A%20Brand%20New%20Day%202026/.test(dirtyLink.href) && !/2026.*2026/.test(dirtyLink.href), "fillLink() strips stray ( 2026 ) suffix before building torrent/subtitle search URLs");
+}
 
 // Verified 2026 link templates (8 torrent + 7 subtitle)
 {

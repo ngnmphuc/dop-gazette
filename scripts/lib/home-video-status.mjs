@@ -15,7 +15,7 @@ export const HOT_WINDOW_PAST_DAYS = 7;
 export const HOT_WINDOW_FUTURE_DAYS = 2;
 export const HOT_VERIFY_INTERVAL_MS = 3 * 3600 * 1000;
 export const VERIFY_REV = 10;
-export const QUALIFY_REV = 6;
+export const QUALIFY_REV = 7;
 export const MIN_YEAR = 2026;
 export const BUDGET_MIN = 40e6, GROSS_MIN = 20e6;
 export const QUALITY_FLOOR_IMDB = 6.5;
@@ -52,6 +52,13 @@ const MOVIE_CAT = /\b(movies?|films?|cinema|uhd|4k\s*movies?)\b/i;
 const MIN_CLEAN_BYTES = 300e6; // reject tiny fake/trailer/sample files (< 300 MB)
 
 const LATIN_FOLD = { ł: "l", ø: "o", đ: "d", ð: "d", ß: "ss", æ: "ae", œ: "oe", þ: "th", ı: "i" };
+export const cleanFilmTitle = (t) =>
+  String(t || "")
+    .replace(/\s*\(\s*(?:19|20)\d{2}\s*\)\s*$/g, "")
+    .replace(/\s*\[\s*(?:19|20)\d{2}\s*\]\s*$/g, "")
+    .replace(/\s*\(\s*(?:secret screening|work[- ]in[- ]progress|special screening|sneak preview)\s*\)\s*$/gi, "")
+    .replace(/\s+/g, " ")
+    .trim();
 export const norm = (s) =>
   String(s || "")
     .normalize("NFD")
@@ -62,7 +69,7 @@ export const norm = (s) =>
     .replace(/[^a-z0-9]+/g, " ")
     .trim();
 export const slug = (s) => norm(s).replace(/\s+/g, "-");
-export const keyOf = (t, y) => norm(t) + "|" + (y || "");
+export const keyOf = (t, y) => norm(cleanFilmTitle(t)) + "|" + (y || "");
 const day = (s) => Date.parse(String(s).slice(0, 10) + "T00:00:00Z");
 const addDays = (iso, n) => new Date(day(iso) + n * 864e5).toISOString().slice(0, 10);
 const dayDiff = (a, b) => Math.round((day(a) - day(b)) / 864e5);
@@ -474,7 +481,7 @@ export function recheckFilmQualification(f, extra = {}) {
   }
   f.cats = [...cats];
   f.qualRev = QUALIFY_REV;
-  return f.cats.length > 0 || hasHomeRelease(f);
+  return f.cats.length > 0;
 }
 
 /** Earliest explicit PVOD (digital purchase/rental) date — never returns an SVOD date */
@@ -774,15 +781,28 @@ export function applySharedMetadata(films, metadata, wl = { names: [] }) {
     if (!f.imdb && /^tt\d+$/.test(String(meta.im || meta.imdb || ""))) {
       f.imdb = String(meta.im || meta.imdb);
     }
+    const metaOt = String(meta.ot || meta.o || "").trim();
+    if (!f.ot && metaOt && norm(metaOt) !== norm(f.t)) {
+      f.ot = metaOt;
+    }
     if (!f.img && /^https?:\/\//i.test(String(meta.img || ""))) {
       f.img = String(meta.img).replace(/^http:\/\//i, "https://");
       stats.posters++;
     }
     const dirs = Array.isArray(meta.dir) ? meta.dir : [];
-    const haveDirs = new Set((f.dir || []).map(norm));
-    for (const name of dirs) if (name && !haveDirs.has(norm(name))) {
-      f.dir = f.dir || []; f.dir.push(String(name)); haveDirs.add(norm(name)); stats.directors++;
-    }
+    const dirByNorm = new Map();
+    const putDir = (name) => {
+      const s = String(name || "").trim();
+      const k = norm(s);
+      if (!k) return false;
+      const prevN = dirByNorm.get(k);
+      if (!prevN) { dirByNorm.set(k, s); return true; }
+      if (/[^\x00-\x7F]/.test(s) && !/[^\x00-\x7F]/.test(prevN)) dirByNorm.set(k, s);
+      return false;
+    };
+    for (const name of f.dir || []) putDir(name);
+    for (const name of dirs) if (putDir(name)) stats.directors++;
+    if (dirByNorm.size) f.dir = [...dirByNorm.values()];
     const dops = Array.isArray(meta.dop) ? meta.dop : [];
     const haveDops = new Set((f.dop || []).map((d) => norm(typeof d === "string" ? d : d && d.n)));
     for (const raw of dops) {
@@ -867,7 +887,7 @@ export async function fillWikidataCredits(films, fetchJSON, wl = { names: [] }) 
 export function buildFilms({ releases, fest, wl, pins = [], cache = {}, prev = null, today }) {
   const fi = festIndex(fest), wi = watchIndex(wl), year = +today.slice(0, 4);
   const films = new Map();
-  const get = (t, y) => { const k = keyOf(t, y); if (!films.has(k)) films.set(k, { k, t, y: y || null, dop: [], src: "releases", _raw: {} }); return films.get(k); };
+  const get = (rawT, y) => { const t = cleanFilmTitle(rawT); const k = keyOf(t, y); if (!films.has(k)) films.set(k, { k, t, y: y || null, dop: [], src: "releases", _raw: {} }); return films.get(k); };
   const dopsOf = (names) => (names || []).map((n) => ({ n, s: wi[norm(n)] ? slug(wi[norm(n)]) : "" }));
   const addDops = (f, names) => { for (const d of dopsOf(names)) if (!f.dop.some((x) => norm(x.n) === norm(d.n))) f.dop.push(d); };
 
@@ -974,7 +994,7 @@ export function buildFilms({ releases, fest, wl, pins = [], cache = {}, prev = n
     if (sig) f.sig = sig;
 
     delete f._raw;
-    if (!cats.size && !hasHomeRelease(f)) {
+    if (!cats.size) {
       rejected.add(f.k);
       continue;
     }
@@ -996,7 +1016,13 @@ export function buildFilms({ releases, fest, wl, pins = [], cache = {}, prev = n
 
 /** 12-month sticky retention: resets old verification cache cleanly when VERIFY_REV bumps, drops pre-MIN_YEAR entries, and preserves 2026+ home-release entries */
 export function retain(list, prev, today, { rejected = null, cache = null, enforceQuality = false } = {}) {
-  const prevBy = new Map(((prev && prev.films) || []).map((f) => [f.k, f]));
+  const prevBy = new Map();
+  for (const p of (prev && prev.films) || []) {
+    if (!p) continue;
+    const ct = cleanFilmTitle(p.t);
+    const ck = keyOf(ct, p.y);
+    if (ck && !prevBy.has(ck)) prevBy.set(ck, { ...p, t: ct, k: ck });
+  }
   const prevCache = (prev && prev.cache) || {};
   const hasVerifiedIdentity = (film) => {
     const entry = prevCache[film.k] || {}, identity = entry.identity;
@@ -1056,7 +1082,7 @@ export function retain(list, prev, today, { rejected = null, cache = null, enfor
           cats.delete("blockbuster");
         }
         item.cats = [...cats];
-        if (!item.cats.length && !hasHomeRelease(item)) continue;
+        if (!item.cats.length) continue;
       }
       item.qualRev = QUALIFY_REV;
     }
@@ -1110,7 +1136,7 @@ const NEXT_TOKEN_NO_YEAR = /^(?:2160p|4k|1080p|720p|web|webdl|webrip|bluray|bdri
 export function matchesTitleYear(releaseName, title, year, altTitle = "") {
   const nr = norm(cleanReleasePrefix(releaseName));
   if (!nr) return false;
-  const titles = [norm(title), norm(altTitle)].filter(Boolean);
+  const titles = [norm(cleanFilmTitle(title)), norm(cleanFilmTitle(altTitle))].filter(Boolean);
   const tokens = nr.split(" ");
   const y = +year;
   const validYears = y ? [String(y - 1), String(y), String(y + 1)] : [];
@@ -1470,9 +1496,10 @@ export function isDueVerify(f, today, force = false, nowMs = Date.now()) {
 /** Verify clean HD+ torrent availability across JSON APIs + web trackers (IMDb-first with strict Title+Year / original-title fallbacks) */
 export async function verifyTorrent(film, fetchJSON, { fetchText = null, siteState = null } = {}) {
   const imdb = film && film.imdb && /^tt\d+$/.test(film.imdb) ? film.imdb : "";
-  const titleOnly = String(film.t || "").trim();
+  const titleOnly = cleanFilmTitle(film && film.t);
   const query = `${titleOnly}${film.y ? " " + film.y : ""}`.trim();
-  const altQuery = film && film.ot && norm(film.ot) !== norm(film.t) ? `${film.ot}${film.y ? " " + film.y : ""}`.trim() : "";
+  const altTitle = cleanFilmTitle(film && film.ot);
+  const altQuery = altTitle && norm(altTitle) !== norm(titleOnly) ? `${altTitle}${film.y ? " " + film.y : ""}`.trim() : "";
   const encImdb = encodeURIComponent(imdb);
   const encQ = encodeURIComponent(query);
 
@@ -1676,9 +1703,10 @@ export async function verifyTorrent(film, fetchJSON, { fetchText = null, siteSta
 /** Diagnostic probe across all 10 backend verifiers (including fallbacks and HTML hints) for a single film */
 export async function diagnoseTorrent(film, fetchJSON, { fetchText = null, fetchJSONRaw = null } = {}) {
   const imdb = film && film.imdb && /^tt\d+$/.test(film.imdb) ? film.imdb : "";
-  const titleOnly = String(film.t || "").trim();
+  const titleOnly = cleanFilmTitle(film && film.t);
   const query = `${titleOnly}${film.y ? " " + film.y : ""}`.trim();
-  const altQuery = film && film.ot && norm(film.ot) !== norm(film.t) ? `${film.ot}${film.y ? " " + film.y : ""}`.trim() : "";
+  const altTitle = cleanFilmTitle(film && film.ot);
+  const altQuery = altTitle && norm(altTitle) !== norm(titleOnly) ? `${altTitle}${film.y ? " " + film.y : ""}`.trim() : "";
   const encImdb = encodeURIComponent(imdb);
   const encQ = encodeURIComponent(query);
 

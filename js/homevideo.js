@@ -18,8 +18,16 @@ var AWARDS_BADGE=/\b(oscars?|academy|bafta|golden globes?|gotham|spirit|asc|bsc|
 var ALERT_LABEL={leak:"LEAK",release:"NEW HD+",upgrade:"BLURAY",sub_vi:"VI SUB",sub_en:"EN SUB"};
 var HV_SEEN_KEY="dg.relAlertsSeen";
 
+function cleanTitle(t){
+  return String(t||"")
+    .replace(/\s*\(\s*(?:19|20)\d{2}\s*\)\s*$/g,"")
+    .replace(/\s*\[\s*(?:19|20)\d{2}\s*\]\s*$/g,"")
+    .replace(/\s*\(\s*(?:secret screening|work[- ]in[- ]progress|special screening|sneak preview)\s*\)\s*$/gi,"")
+    .replace(/\s+/g," ")
+    .trim();
+}
 function hvNorm(s){
-  return String(s||"")
+  return cleanTitle(s)
     .replace(/[łŁ]/g,"l").replace(/[øØ]/g,"o").replace(/[đĐ]/g,"d").replace(/[ß]/g,"ss").replace(/[æÆ]/g,"ae").replace(/[œŒ]/g,"oe")
     .normalize("NFD").replace(/[\u0300-\u036f]/g,"")
     .toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
@@ -195,4 +203,4 @@ function alertsHTML(alerts,open){
   return'<details class="rl-al" id="rlAlerts"'+(open?" open":"")+'><summary><span class="rl-al-h">Recent drops &amp; alerts</span><span class="rl-al-r">'+(newN>0?'<span class="hv-new">'+newN+" new</span> ":"")+'<span class="n">'+list.length+'</span></span></summary><div class="rl-al-bd"><ul class="rl-all">'+rows+'</ul><p class="rl-al-f"><a href="rss-releases.xml" type="application/rss+xml">RSS feed (rss-releases.xml)</a>'+(newN>0?' · <button type="button" class="linkbtn" id="rlAlertsSeen">Mark seen</button>':"")+"</p></div></details>";
 }
 
-export { HV, MIN_YEAR, CAT_LABEL, CAT_ORDER, HV_OPTS, HOME_VIDEO_CONFIG, hvNorm, isAdmin, hasTor, pvodDate, hasHomeRel, dayDiff, isLeak, loadHV, retryHV, buildHvIndex, matchHvFilm, effectiveCats, hvPills, hvBadges, hvLinksHTML, markAlertsSeen, alertsHTML };
+export { HV, MIN_YEAR, CAT_LABEL, CAT_ORDER, HV_OPTS, HOME_VIDEO_CONFIG, cleanTitle, hvNorm, isAdmin, hasTor, pvodDate, hasHomeRel, dayDiff, isLeak, loadHV, retryHV, buildHvIndex, matchHvFilm, effectiveCats, hvPills, hvBadges, hvLinksHTML, markAlertsSeen, alertsHTML };
