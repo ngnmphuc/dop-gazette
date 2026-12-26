@@ -9,6 +9,11 @@ import { HOME_VIDEO_CONFIG, TORRENT_LINKS, SUBTITLE_LINKS, fillLink } from "./ho
 var HV={data:null,err:false,loading:false,wait:[]};
 var MIN_YEAR=2026;
 var CAT_LABEL={blockbuster:"Box Office",acclaimed:"Acclaimed",arthouse:"Arthouse",awards:"Awards",festival:"Festival",watchlist_dop:"Watchlist DoP",pinned:"Pinned"};
+var CAT_ORDER=["blockbuster","acclaimed","arthouse","awards","festival","watchlist_dop","pinned"];
+var TENTPOLE_STUDIO=/\b(warner|wb\b|universal|disney|buena vista|20th century|marvel|pixar|lucasfilm|sony|columbia|paramount|lionsgate|lions gate|amazon mgm|mgm)\b/i;
+var ARTHOUSE_COMPANY=/\b(a24|neon|mubi|ifc films|janus films|sideshow|bleecker street|magnolia|oscilloscope|strand releasing|kino lorber|cohen media|curzon|altitude|picturehouse|studiocanal|pathe|gaumont|mk2|losange|wild bunch|haut et court|pyramide|arte|film4|bbc film|bfi|hanway|protagonist|match factory|goodfellas|charades|celluloid dreams|coproduction office|el deseo|lucky red|rai cinema|beta cinema|komplizen|zentropa|nordisk|cj enm|showbox|lotte|gaga|bitters end)\b/i;
+var ARTHOUSE_SERVICE=/\b(mubi|criterion channel|shudder|sundancenow|sundance now|ifc films unlimited|metrograph|ovid)\b/i;
+var AWARDS_BADGE=/\b(oscars?|academy|bafta|golden globes?|gotham|spirit|asc|bsc|cesar|césar|goya|critics choice|sag|dga|pga|wga|bifa|ida|cinema eye|awards?)\b/i;
 var MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
 function todayStr(){return new Date(Date.now()+7*3600000).toISOString().slice(0,10)}
 function isAdmin(){try{return/[?&]admin=1(?:&|$)/.test(location.search)}catch(e){return false}}
@@ -22,6 +27,14 @@ function pvodDate(f){
 }
 function hasHomeRel(f){return Boolean(f&&(pvodDate(f)||(f.vod&&f.vod.date)||(f.disc&&f.disc.date)))}
 function dayDiff(a,b){return Math.round((Date.parse(a+"T00:00:00Z")-Date.parse(b+"T00:00:00Z"))/86400000)}
+function parseUSD(s){
+  if(typeof s==="number")return isFinite(s)&&s>0?s:0;
+  var t=String(s||"").replace(/,/g,"");
+  var m=t.match(/(\d+(?:\.\d+)?)\s*(?:[–-]\s*\d+(?:\.\d+)?\s*)?(billion|million|bn\b|m\b)?/i);
+  if(!m)return 0;
+  var n=parseFloat(m[1]),u=(m[2]||"").toLowerCase();
+  return u.indexOf("b")===0?n*1e9:u.indexOf("m")===0?n*1e6:n;
+}
 // Strict Leak check: Pre-PVOD, positively confirmed exclusive SVOD (never assume !th means exclusive), or early theatrical (<= 45d)
 function isLeak(f,today){
   if(!hasTor(f))return false;
@@ -74,27 +87,47 @@ function groupTitle(f,d,today){
   var p=d.split("-");
   return(MONTHS[+p[1]-1]||p[1])+" "+p[0];
 }
-// Keep Acclaimed & Watchlist DoP badges and dropdown filters in sync with live shared film metadata & Watchlist links
+// Sync ALL category tags (Box Office, Acclaimed, Arthouse, Awards, Festival, Watchlist DoP, Pinned) with live shared film metadata & Watchlist links
 function effectiveCats(f,m,dopHtml){
   var cats=(f.cats||[]).slice(),sig=f.sig||{};
   m=m||filmMetadataFor({t:f.t,y:f.y,im:f.imdb})||{};
-  if(cats.indexOf("acclaimed")<0){
-    var ir=parseFloat(String(sig.imdbRating||m.ir||"")),iv=parseInt(String(m.iv||"").replace(/,/g,""),10);
-    var rt=parseInt(String(sig.rt||m.rt||""),10),mc=parseInt(String(sig.mc||m.mc||""),10);
-    if((!isNaN(rt)&&rt>=80)||(!isNaN(mc)&&mc>=72)||(!isNaN(ir)&&ir>=7.5&&(isNaN(iv)||iv>=1000)))cats.push("acclaimed");
+  var add=function(c){if(cats.indexOf(c)<0)cats.push(c)};
+  var ir=parseFloat(String(sig.imdbRating||m.ir||"")),iv=parseInt(String(m.iv||"").replace(/,/g,""),10);
+  var rt=parseInt(String(sig.rt||m.rt||""),10),mc=parseInt(String(sig.mc||m.mc||""),10);
+  var hasIr=!isNaN(ir)&&ir>0,hasRt=!isNaN(rt)&&rt>0,hasMc=!isNaN(mc)&&mc>0;
+  var floorOk=(hasIr||hasRt||hasMc)?((hasIr&&ir>=6.5)||(hasRt&&rt>=65)||(hasMc&&mc>=61)):true;
+
+  // Box Office
+  if(floorOk){
+    var gro=Math.max(+sig.gro||0,parseUSD(m.gro)),bud=parseUSD(m.bud);
+    if(gro>=20e6||bud>=40e6)add("blockbuster");
   }
-  if(cats.indexOf("watchlist_dop")<0){
-    var tracked=(f.dop||[]).some(function(d){return d&&d.s});
-    if(!tracked){
-      if(dopHtml===undefined){
-        var dop=(f.dop||[]).length?f.dop.map(function(p){return typeof p==="string"?p:p.n}):m.dop||[];
-        dopHtml=dop.length?dopLinks(dop):"";
-      }
-      if(/href="#dop-/.test(dopHtml||""))tracked=true;
+  // Acclaimed
+  if((hasRt&&rt>=80)||(hasMc&&mc>=72)||(hasIr&&ir>=7.5&&(isNaN(iv)||iv>=1000)))add("acclaimed");
+  // Arthouse
+  if(floorOk){
+    var studio=(f.disc&&f.disc.studio)||m.studio||"",on=(f.vod&&f.vod.on)||m.on||"";
+    var comps=Array.isArray(m.companies)?m.companies:[];
+    var isTentpole=(studio&&TENTPOLE_STUDIO.test(studio))||comps.some(function(c){return TENTPOLE_STUDIO.test(c)});
+    if(!isTentpole&&((on&&ARTHOUSE_SERVICE.test(on))||(studio&&ARTHOUSE_COMPANY.test(studio))||comps.some(function(c){return ARTHOUSE_COMPANY.test(c)})))add("arthouse");
+  }
+  // Awards & Festival from badges if not already tagged
+  (f.badges||[]).forEach(function(b){
+    if(AWARDS_BADGE.test(String(b||"")))add("awards");
+    else if(b)add("festival");
+  });
+  // Watchlist DoP
+  var tracked=(f.dop||[]).some(function(d){return d&&d.s});
+  if(!tracked){
+    if(dopHtml===undefined){
+      var dop=(f.dop||[]).length?f.dop.map(function(p){return typeof p==="string"?p:p.n}):m.dop||[];
+      dopHtml=dop.length?dopLinks(dop):"";
     }
-    if(tracked)cats.push("watchlist_dop");
+    if(/href="#dop-/.test(dopHtml||""))tracked=true;
   }
-  return cats;
+  if(tracked)add("watchlist_dop");
+
+  return CAT_ORDER.filter(function(c){return cats.indexOf(c)>=0});
 }
 // Only mark torrent quality / Leak / EN / VI subtitles when auto-verified; show no torrent pill when not yet found
 function pills(f,today){
@@ -109,9 +142,10 @@ function pills(f,today){
   }
   return out.join("");
 }
+// Display ALL matched category tags (Box Office, Acclaimed, Arthouse, Awards, Festival, Watchlist DoP, Pinned) plus clickable festival/award badges
 function badgeHtml(f,cats){
   var out=[],fests=f.fest||[];
-  (cats||f.cats||[]).filter(function(c){return CAT_LABEL[c]&&c!=="festival"&&c!=="awards"}).forEach(function(c){
+  (cats||f.cats||[]).filter(function(c){return CAT_LABEL[c]}).forEach(function(c){
     out.push('<span class="hv-b">'+esc(CAT_LABEL[c])+"</span>");
   });
   (f.badges||[]).forEach(function(b){
