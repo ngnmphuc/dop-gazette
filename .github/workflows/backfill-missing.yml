@@ -1,0 +1,104 @@
+# Daily Full Metadata Backfill (Two-Tier Gemini + Google Search Grounding).
+# Pulls data-branch JSON files, fills genuinely empty metadata fields in rate-limit-safe batches,
+# validates all modified data files, saves them back to the orphan `data` branch with a lease
+# (never committing data/*.json to main), and opens a Failure Diagnostics issue on error.
+name: Backfill Missing Metadata (Gemini)
+
+on:
+  schedule:
+    - cron: "20 5 * * *" # Daily 12:20 Vietnam time (staggered away from gather :00/:30 and techniques 03:15)
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Tier 1 batch limit per target (default 25)"
+        type: string
+        default: "25"
+      grounded_limit:
+        description: "Tier 2 grounded limit per target (default 15)"
+        type: string
+        default: "15"
+      dry_run:
+        description: "Run backfill without saving to data branch"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: backfill-missing-gemini
+  cancel-in-progress: false
+
+jobs:
+  backfill:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: main }
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: Pull data-branch files
+        run: |
+          git fetch -q origin data
+          for f in data/books.json data/dop-profiles.json data/film-metadata.json data/feed/latest.json data/dop-words.json data/ai-cache-backfill.json; do
+            if git cat-file -e "FETCH_HEAD:$f" 2>/dev/null; then
+              mkdir -p "$(dirname "$f")"
+              git show "FETCH_HEAD:$f" > "$f"
+            fi
+          done
+      - name: Run Two-Tier Gemini Metadata Backfill
+        id: run
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+          BACKFILL_LIMIT: ${{ inputs.limit || '25' }}
+          BACKFILL_GROUNDED_LIMIT: ${{ inputs.grounded_limit || '15' }}
+        run: |
+          ARGS=""
+          if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="--dry-run"; fi
+          set +e
+          node scripts/backfill-missing-gemini.mjs $ARGS 2>&1 | tee /tmp/workflow-step.log
+          exit ${PIPESTATUS[0]}
+      - name: Validate backfilled data files and test suite
+        run: |
+          set +e
+          {
+            [ -f data/books.json ] && node scripts/validate-books.mjs data/books.json
+            [ -f data/dop-profiles.json ] && node scripts/validate-dop-profiles.mjs data/dop-profiles.json
+            node tests/test-techniques.mjs
+            node tests/test-gemini-pipelines.mjs
+          } 2>&1 | tee -a /tmp/workflow-step.log
+          exit ${PIPESTATUS[0]}
+      - name: Wait until no gather run is in progress
+        if: ${{ steps.run.outputs.changed == 'true' && inputs.dry_run != true }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/wait-gather.sh "$GITHUB_REPOSITORY"
+      - name: Save updated files to the data branch (with lease)
+        if: ${{ steps.run.outputs.changed == 'true' && inputs.dry_run != true }}
+        run: |
+          FILES=""
+          for f in data/ai-cache-backfill.json data/books.json data/dop-profiles.json data/film-metadata.json data/feed/latest.json data/dop-words.json; do
+            [ -f "$f" ] && FILES="$FILES $f"
+          done
+          if [ -n "$FILES" ]; then
+            bash scripts/save-data-files.sh backfill $FILES
+          fi
+      - name: Publish site (queue gather if none running)
+        if: ${{ steps.run.outputs.changed == 'true' && inputs.dry_run != true }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/start-gather.sh "$GITHUB_REPOSITORY"
+      - name: Failure Diagnostics (Gemini root-cause issue, no auto-retry)
+        if: failure()
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+          GH_TOKEN: ${{ github.token }}
+          DIAG_WORKFLOW: "Backfill Missing Metadata (Gemini)"
+          DIAG_RUN_URL: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          DIAG_LOG_FILE: /tmp/workflow-step.log
+        run: node scripts/diagnose-failure.mjs

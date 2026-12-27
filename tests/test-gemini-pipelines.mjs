@@ -271,6 +271,111 @@ try {
     ok(rep.posted && rep.created === 99 && postedUrl.endsWith("/issues"), "reportFailureIssue() opens GitHub Issue cleanly even when Gemini is unavailable");
   }
 
+  // 8. Google Search Grounding + HTTP 400 Schema Fallback + Two-Tier Full Metadata Backfill
+  {
+    const {
+      fillScalar,
+      verifyGroundedUrl,
+      applyGroundedFilmFields,
+      applyGroundedBookFields,
+      applyGroundedProfileFields,
+      runBackfillMissing,
+    } = await import("../scripts/backfill-missing-gemini.mjs");
+
+    // Grounding payload, HTTP 400 fallback when google_search + responseSchema is rejected, and groundingSources extraction
+    let reqBodies = [];
+    const gRes = await callGeminiJSON({
+      prompt: "Find specs for Wild Horse Nine",
+      apiKey: "test-key",
+      searchGrounding: true,
+      responseSchema: { type: "OBJECT", properties: { camera: { type: "ARRAY", items: { type: "STRING" } } } },
+      quiet: true,
+      fetchImpl: async (_url, opts) => {
+        const body = JSON.parse(opts.body);
+        reqBodies.push(body);
+        if (reqBodies.length === 1) {
+          return { ok: false, status: 400, headers: new Headers(), text: async () => JSON.stringify({ error: { message: "Tool use with responseSchema is unsupported" } }) };
+        }
+        return {
+          ok: true,
+          status: 200,
+          headers: new Headers(),
+          text: async () => JSON.stringify({
+            candidates: [{
+              content: { parts: [{ text: "```json\n{\"camera\":[\"ARRI Alexa 35\"]}\n```" }] },
+              groundingMetadata: {
+                groundingChunks: [
+                  { web: { uri: "https://www.imdb.com/title/tt15799564/technical/", title: "IMDb" } },
+                ],
+              },
+            }],
+          }),
+        };
+      },
+    });
+    ok(
+      gRes.ok && gRes.fellBackFromSchema && reqBodies.length === 2
+        && Array.isArray(reqBodies[0].tools) && reqBodies[0].tools[0].google_search
+        && !reqBodies[1].generationConfig.responseSchema
+        && gRes.data.camera[0] === "ARRI Alexa 35"
+        && gRes.groundingSources.length === 1 && gRes.groundingSources[0].uri === "https://www.imdb.com/title/tt15799564/technical/",
+      "callGeminiJSON(searchGrounding: true) sends google_search tool, auto-falls back on HTTP 400, and extracts groundingSources"
+    );
+
+    // Reject ungrounded Tier 2 fields & protect forbidden fields
+    const ungroundedFilm = { t: "Mystery Film", dir: ["Existing Dir"], dop: [], camera: [], tor: { ok: true }, img: "https://keep.example/p.jpg" };
+    ok(!applyGroundedFilmFields(ungroundedFilm, { dir: ["Overwritten"], dop: ["Invented DoP"], camera: ["ALEXA 35"], im: "tt1234567" }, []), "applyGroundedFilmFields() rejects ALL Tier 2 fields when groundingSources is empty");
+    ok(ungroundedFilm.dop.length === 0 && ungroundedFilm.dir[0] === "Existing Dir", "ungrounded film remains untouched");
+
+    const groundedSources = [{ uri: "https://www.imdb.com/title/tt1234567/", title: "IMDb" }];
+    ok(applyGroundedFilmFields(ungroundedFilm, { dir: ["Overwritten"], dop: ["Łukasz Żal"], camera: ["ARRI Alexa 35"], aspectRatio: ["2.39:1"], im: "tt1234567", runtime: null }, groundedSources), "applyGroundedFilmFields() fills only empty fields when grounded");
+    ok(ungroundedFilm.dir[0] === "Existing Dir" && ungroundedFilm.dop[0] === "Łukasz Żal" && ungroundedFilm.im === "tt1234567" && ungroundedFilm.runtime === undefined, "non-destructive merge keeps existing dir and ignores null runtime");
+    ok(!fillScalar(ungroundedFilm, "img", "https://evil.example/new.jpg") && !fillScalar(ungroundedFilm, "tor", "bad"), "forbidden keys (img, tor, sub, coverUrl) are never overwritten");
+
+    // HTTP 200 URL guard
+    const okUrl = await verifyGroundedUrl("https://www.imdb.com/title/tt1234567/", groundedSources, async () => ({ status: 200 }));
+    const notInSources = await verifyGroundedUrl("https://invented.example/page", groundedSources, async () => ({ status: 200 }));
+    const deadUrl = await verifyGroundedUrl("https://www.imdb.com/title/tt1234567/", groundedSources, async () => ({ status: 404 }));
+    ok(okUrl === "https://www.imdb.com/title/tt1234567/" && notInSources === null && deadUrl === null, "verifyGroundedUrl() accepts only verbatim groundingSources URLs that return HTTP 200");
+
+    // Book & Profile Tier 2 verification
+    const bk = { title: "Cinematography", publisher: "", isbn13: "" };
+    ok(!applyGroundedBookFields(bk, { publisher: "Focal Press", isbn13: "9780240812090" }, []), "applyGroundedBookFields() rejects ungrounded data");
+    ok(applyGroundedBookFields(bk, { publisher: "Focal Press", publishYear: 2016, pageCount: 384, isbn13: "978-0-240-81209-0" }, groundedSources) && bk.isbn13 === "9780240812090", "applyGroundedBookFields() normalizes verified ISBN-13 when grounded");
+
+    const pr = { n: "Roger Deakins", birthYear: null, society: "" };
+    ok(applyGroundedProfileFields(pr, { birthYear: 1949, nationality: "British", society: "ASC, BSC", notableAwards: ["Academy Award for Best Cinematography"] }, groundedSources) && pr.birthYear === 1949 && pr.society === "ASC, BSC", "applyGroundedProfileFields() fills verified biography fields when grounded");
+
+    // Full offline runBackfillMissing() + delta cache hit on 2nd run
+    const bfRoot = path.join(tmp, "bf-repo");
+    fs.mkdirSync(path.join(bfRoot, "data", "feed"), { recursive: true });
+    fs.writeFileSync(path.join(bfRoot, "data", "books.json"), JSON.stringify({ meta: {}, books: [{ id: "b1", title: "Painting with Light", authors: ["John Alton"], description: "", craftTags: [], publisher: "", isbn13: "" }] }));
+    fs.writeFileSync(path.join(bfRoot, "data", "dop-profiles.json"), JSON.stringify({ meta: {}, profiles: { "roger-deakins": { n: "Roger Deakins", f: [["Blade Runner 2049", 2017]], w: [], m: [] } } }));
+    fs.writeFileSync(path.join(bfRoot, "data", "film-metadata.json"), JSON.stringify({ v: 2, films: [{ t: "Fatherland", y: 2026, dir: [], dop: [], camera: [], lens: [], aspectRatio: [], im: "" }] }));
+    fs.writeFileSync(path.join(bfRoot, "data", "feed", "latest.json"), JSON.stringify([{ id: "n1", t: "Roger Deakins on Practical Lighting", u: "https://theasc.com/deakins", s: "ASC", n: [] }]));
+    let bfCalls = 0;
+    const mockBfGem = async ({ prompt, searchGrounding }) => {
+      bfCalls++;
+      if (!searchGrounding && prompt.includes("book")) return { ok: true, data: { items: [{ key: "t1:book:b1", description: "Classic guide to film noir lighting and composition.", craftTags: ["lighting", "framing"], topics: ["lighting"] }] }, groundingSources: [] };
+      if (!searchGrounding && prompt.includes("cinematographer bios")) return { ok: true, data: { items: [{ key: "t1:dop:roger-deakins", bio: "British cinematographer known for naturalistic lighting.", visualStyle: "Clean framing and motivated practicals.", craftTags: ["lighting", "framing"] }] }, groundingSources: [] };
+      if (!searchGrounding && prompt.includes("synopses")) return { ok: true, data: { items: [{ key: "t1:film:fatherland|2026", synopsis: "A stark drama exploring memory and identity.", genres: ["Drama"], craftTags: ["lighting"] }] }, groundingSources: [] };
+      if (!searchGrounding && prompt.includes("news/interviews")) return { ok: true, data: { items: [{ key: "t1:feed:n1", aiSummary: "Deakins discusses motivated practical lighting rigs.", aiTopics: ["Lighting"], aiFilms: [], dops: ["Roger Deakins"] }] }, groundingSources: [] };
+      if (searchGrounding && prompt.includes("Fatherland")) return { ok: true, data: { dir: ["Dir A"], dop: ["Łukasz Żal"], camera: ["Arricam LT"], im: "tt37304295" }, groundingSources: groundedSources };
+      if (searchGrounding && prompt.includes("Painting with Light")) return { ok: true, data: { publisher: "University of California Press", publishYear: 1995, pageCount: 224, isbn13: "9780520200685" }, groundingSources: groundedSources };
+      if (searchGrounding && prompt.includes("Roger Deakins")) return { ok: true, data: { birthYear: 1949, nationality: "British", society: "ASC, BSC" }, groundingSources: groundedSources };
+      return { ok: true, data: {}, groundingSources: [] };
+    };
+    const bf1 = await runBackfillMissing({ root: bfRoot, dataDir: path.join(bfRoot, "data"), limit: 10, groundedLimit: 10, geminiFn: mockBfGem });
+    const callsAfterFirst = bfCalls;
+    const bf2 = await runBackfillMissing({ root: bfRoot, dataDir: path.join(bfRoot, "data"), limit: 10, groundedLimit: 10, geminiFn: mockBfGem });
+    ok(
+      bf1.stats.t1Books === 1 && bf1.stats.t1Profiles === 1 && bf1.stats.t1Films === 1 && bf1.stats.t1News === 1
+        && bf1.stats.t2Films === 1 && bf1.stats.t2Books === 1 && bf1.stats.t2Profiles === 1
+        && bf2.changedFiles.length === 0 && bfCalls === callsAfterFirst,
+      "runBackfillMissing() backfills Tier 1 + grounded Tier 2 across all 4 targets and caches so second run makes 0 Gemini calls"
+    );
+  }
+
   console.log(`Gemini pipelines test: all ${passed} passed`);
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
