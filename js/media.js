@@ -11,15 +11,14 @@ import { VM_CC, YT_CC, appleEmbed, httpsUrl, rdItem, vimeoId, ytId } from "./rea
 /* ---------- AI Key Takeaways & on-demand Transcripts (data/media-summaries.json) ---------- */
 var MSUM={loaded:false,busy:false,byId:{},byUrl:{},trCache:{}};
 function loadMediaSummaries(cb){
-  if(MSUM.loaded){if(cb)cb();return}
-  if(MSUM.busy)return;
+  if(MSUM.loaded||MSUM.busy)return;
   MSUM.busy=true;
   getJSON("media-summaries.json").then(function(v){
     var items=v&&typeof v.items==="object"&&v.items?v.items:{};
     MSUM.byId=items;MSUM.byUrl={};
     Object.keys(items).forEach(function(k){var it=items[k];if(it&&it.u)MSUM.byUrl[String(it.u).trim()]=it});
     MSUM.loaded=true;MSUM.busy=false;
-    if(cb)cb();
+    if(cb&&Object.keys(items).length)cb();
   },function(){MSUM.loaded=true;MSUM.busy=false});
 }
 function mediaSummaryOf(x){
