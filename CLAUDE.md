@@ -169,7 +169,7 @@ Mọi chữ hiển thị trên trang viết **tiếng Anh** (từ 30/11/2026), n
 
 ## Tự động hoá, trailer, ngày VOD (27/12/2026, chủ trang yêu cầu)
 - **Tên quay phim:** `js/people.js` (`splitPeople`) là nơi duy nhất tách tên trong một dòng credit; mỗi người một link. Đề cử quay phim của truyền hình (có kịch bản) cũng tự vào Watchlist (`award-watch.mjs`); danh sách của chương trình thực tế thì không.
-- **Đã bỏ (28/12/2026, chủ trang yêu cầu):** mục "In the cinematographer’s words" ở tab Techniques, cùng `scripts/techniques-auto.mjs` và `quotes.mjs`. Tab chỉ có thẻ viết theo mẫu. Tệp cũ `data/techniques-auto.json` còn trên nhánh `data` nhưng không dùng và không xuất bản.
+- **Đã bỏ (28/12/2026, chủ trang yêu cầu):** mục "In the cinematographer’s words" ở tab Techniques, cùng `scripts/techniques-auto.mjs` và `quotes.mjs`. Tab chỉ có thẻ viết theo mẫu. Tệp cũ `data/techniques-auto.json` còn trên nhánh `data` nhưng trang không đọc nữa.
 - **Trailer** (`scripts/trailers.mjs` → `data/trailers.json`): trailer chính thức từ TMDB theo mã IMDb, kiểm lại bằng oEmbed của YouTube, gắn vào `film-metadata.json` (`yt`). Không có mới dùng link tìm kiếm.
 - **TMDB:** secret `TMDB_API_KEY` thực ra chứa token dài; `tmdbAuth()` nhận cả hai loại dưới tên nào cũng được. Trước 27/12 mọi lượt gọi TMDB đều bị từ chối.
 - **Ngày VOD:** lấy ngày sớm hơn giữa When To Stream và JustWatch (`homeDate` trong `justwatch.mjs`). Bản chỉ bán (BUY) không ghi ngày là đặt trước, không tính. Cửa hàng bán đĩa không phải nơi xem.
