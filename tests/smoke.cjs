@@ -674,10 +674,11 @@ server.listen(0, async () => {
         const subs = c0 ? c0.querySelectorAll('.hv-l a[href*="subdl"], .hv-l a[href*="opensubtitles"], .hv-l a[href*="addic7ed"], .hv-l a[href*="subsource"]').length : 0;
         const noNet = ![...document.querySelectorAll("#v-releases .fx em")].some((e) => /^Network$/i.test(e.textContent.trim()));
         const gateSel = document.getElementById("tvCat");
-        const gateOpts = gateSel ? [...gateSel.options].map((o) => o.value).join("|") : "";
-        return { n: document.querySelectorAll("#v-releases .film h4").length, tabs: document.querySelectorAll("#v-releases .rl-tabs button").length, torr, subs, clean: !!document.getElementById("tvClean"), noNet, gateOpts };
+        const gateOpts = gateSel ? [...gateSel.options].map((o) => o.value) : [];
+        const awBadges = document.querySelectorAll('#v-releases a.hv-b.aw[href^="#festival-"]').length;
+        return { n: document.querySelectorAll("#v-releases .film h4").length, tabs: document.querySelectorAll("#v-releases .rl-tabs button").length, torr, subs, clean: !!document.getElementById("tvClean"), noNet, gateOpts: gateOpts.join("|"), awBadges };
       });
-      check(rt.tabs === 3 && rt.n > 0 && rt.torr === 5 && rt.subs === 5 && rt.clean && rt.noNet && rt.gateOpts === "|most_watched|acclaimed|arthouse|awards|festivals|watchlist_dop", `Releases, TV Series: three lists, ${rt.n} series, 5 TV torrent + 5 TV sub links, 6 editorial gates, Verified clean filter, Streaming only (no Network row) (${JSON.stringify(rt)})`);
+      check(rt.tabs === 3 && rt.n > 0 && rt.torr === 5 && rt.subs === 5 && rt.clean && rt.noNet && rt.gateOpts.startsWith("|") && !rt.gateOpts.includes("festivals") && rt.awBadges > 0, `Releases, TV Series: three lists, ${rt.n} series, 5 TV torrent + 5 TV sub links, dynamic non-empty gates, ${rt.awBadges} clickable award badges, Verified clean filter, Streaming only (${JSON.stringify(rt)})`);
       await go("home-tv", 1500);
       const ht = await p.evaluate(() => ({ on: (document.querySelector("#homePills .sw a[aria-current]") || {}).textContent, h: document.documentElement.scrollWidth <= innerWidth + 1, posters: document.querySelectorAll("#hStripList li").length }));
       check(ht.on === "Cinematography" && ht.h && ht.posters > 2, `Home, Cinematography, TV Series: its own front (${ht.posters} posters)`);
@@ -713,7 +714,7 @@ server.listen(0, async () => {
         overrides.delete("/data/film/latest.json"); await p.reload(); await p.waitForTimeout(600);
       }
       await go("films-tv", 1200);
-      check(await p.evaluate(() => !document.querySelector("#tvGreatH") && !!document.getElementById("tvTrendCat") && [...document.querySelectorAll(".tfilms > li")].slice(0, 5).every((l) => ["Director", "Cinematographer", "Budget", "Aspect ratio", "Camera", "Lenses"].every((w) => l.textContent.includes(w)) && /(?:Total Plays|Anticipated)/.test(l.textContent) && !/Created by/.test(l.textContent))), "Trending, TV Series: editorial gate selector, Total Plays/Anticipated metric, and film-card rows");
+      check(await p.evaluate(() => !document.querySelector("#tvGreatH") && !document.getElementById("tvTrendCat") && [...document.querySelectorAll(".tfilms > li")].slice(0, 5).every((l) => ["Director", "Cinematographer", "Budget", "Aspect ratio", "Camera", "Lenses"].every((w) => l.textContent.includes(w)) && /(?:Total Plays|Anticipated)/.test(l.textContent) && !/Created by/.test(l.textContent))), "Trending, TV Series: no category filter bar (matching Feature Films), Total Plays/Anticipated metric, and film-card rows");
       overrides.set("/data/tv.json", "{broken");
       await p.goto(base + "#films-tv"); await p.reload(); await p.waitForTimeout(3500);
       check(await p.evaluate(() => !!document.querySelector('#v-films [data-retry="tv"]')), "TV data that cannot be read says so and offers Retry");
