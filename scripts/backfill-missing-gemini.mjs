@@ -105,7 +105,8 @@ const TIER1_NEWS_SCHEMA = itemsOf({ dops: { type: "ARRAY", items: { type: "STRIN
 /* ---------- What is missing: only fields the site uses ---------- */
 
 export const bookNeeds = (b) => ["description", "topics"].filter((k) => isEmptyValue(b[k]));
-export const filmNeedsGenres = (f) => isEmptyValue(f.g);
+/** The index also holds people, songs and podcasts named by an award: a bare title with no year, crew or IMDb id cannot be answered */
+export const filmNeedsGenres = (f) => isEmptyValue(f.g) && !(isEmptyValue(f.im) && isEmptyValue(f.y) && isEmptyValue(f.dir) && isEmptyValue(f.dop));
 /** A story no one is named on yet, and that the news desk (curate-news-gemini.mjs) has not read for names already */
 export const newsNeedsDops = (x) => isEmptyValue(x.n) && isEmptyValue(x.aiSummary) && !x.filterTrace?.aiClassified;
 /** The year counts only for a book that is out: a coming one gets its date from the publishers */
@@ -245,7 +246,7 @@ export async function runBackfillMissing({
         maxOutputTokens: 4096,
       });
       if (outOfQuota(res)) stop = true;
-      if (!res.ok) break;
+      if (!res.ok) { console.warn(`[backfill-missing] ${stat}: request failed (${res.reason}); nothing changed`); break; }
       for (const c of chunk) {
         const row = (res.data?.items || []).find((r) => r && r.key === c.key);
         const answer = { v: 2, ok: Boolean(row), ...(row ? keep(row) : {}) };
@@ -318,6 +319,7 @@ export async function runBackfillMissing({
         maxOutputTokens: 2048,
       });
       if (!res.ok) {
+        console.warn(`[backfill-missing] Search request failed: ${res.reason}${res.error ? " · " + String(res.error).slice(0, 200) : ""}`);
         if (outOfQuota(res)) { stop = true; break; }
         continue;
       }
@@ -352,6 +354,7 @@ export async function runBackfillMissing({
         maxOutputTokens: 1024,
       });
       if (!res.ok) {
+        console.warn(`[backfill-missing] Search request failed: ${res.reason}${res.error ? " · " + String(res.error).slice(0, 200) : ""}`);
         if (outOfQuota(res)) { stop = true; break; }
         continue;
       }

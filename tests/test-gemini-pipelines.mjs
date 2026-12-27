@@ -393,6 +393,7 @@ try {
     const F = (f) => ({ "film-metadata.json": { v: 2, films: [f] } }), B = (b) => ({ "books.json": { books: [b] } }), S = (x) => ({ "feed/latest.json": [x] });
     ok((await calls({ "dop-profiles.json": { profiles: { a: { n: "Roger Deakins", f: [["1917", 2019]] } } } })).n === 0, "0 calls: a cinematographer's profile without bio, birth year or society");
     ok((await calls(F(film))).n === 0, "0 calls: a film with g and no synopsis");
+    ok(!(await calls(F({ t: "Juliette Binoche", y: null }))).asked.some((o) => !o.searchGrounding), "0 calls for genres: a bare name from an award list");
     ok((await calls(B(book))).n === 0, "0 calls: a book complete but for its page count");
     ok((await calls(S(story))).n === 0 && (await calls(S({ ...story, n: undefined, filterTrace: { aiClassified: true } }))).n === 0, "0 calls: a story without the three AI fields that has its names, or that the news desk has read for names");
     const g0 = await calls(F({ ...film, g: [] }), { answer: () => ({ items: [{ key: "t1:film:tt1160419", genres: ["Sci-Fi"] }] }) });
