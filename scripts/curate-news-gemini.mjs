@@ -144,7 +144,7 @@ export async function curateBatch(batch, { geminiFn = callGeminiJSON, allowFallb
     systemInstruction,
     responseSchema: CURATION_SCHEMA,
     temperature: 0.1,
-    maxOutputTokens: 4096,
+    maxOutputTokens: 16384, // a reasoning model spends part of this before the answer: 4096 cut the JSON short
   });
 
   if (!res.ok) {
@@ -240,7 +240,7 @@ export async function semanticCluster48h(stories, {
     systemInstruction,
     responseSchema: CLUSTER_48H_SCHEMA,
     temperature: 0.1,
-    maxOutputTokens: 4096,
+    maxOutputTokens: 16384, // a reasoning model spends part of this before the answer: 4096 cut the JSON short
   });
 
   if (!res.ok) {
@@ -434,6 +434,6 @@ export async function runPressDesk({ root = ROOT, geminiFn = callGeminiJSON, now
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  await runPressDesk(); // first: the slower curation must not use up its time
   await runNewsCuration();
-  await runPressDesk();
 }

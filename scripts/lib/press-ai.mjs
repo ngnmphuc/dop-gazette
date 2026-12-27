@@ -6,7 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { callGeminiJSON, hasGeminiKey } from "./gemini.mjs";
+import { callGeminiJSON, hasGeminiKey, DEFAULT_GEMINI_MODEL } from "./gemini.mjs";
 import { cacheGet, cacheSet, contentHash } from "./ai-cache.mjs";
 import { canonUrl } from "./util.mjs";
 import { mergeable, pressLead, storyTime } from "./dup-title.mjs";
@@ -14,6 +14,10 @@ import { mergeable, pressLead, storyTime } from "./dup-title.mjs";
 const CFG = (() => { try { return JSON.parse(fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "config", "gather.json"), "utf8")); } catch { return {}; } })();
 export const MAJOR = new Map((CFG.feeds || []).filter((f) => f.majorPress).map((f) => [f.id, f]));
 export const majorFeed = (x) => MAJOR.get(String((x && (x.f || x.feed)) || "")) || null;
+
+// These two calls run in every gather, inside its time limit: a fast model of their own, whatever GEMINI_MODEL says
+// (27 Dec 2026: the repository variable named a model that takes 27 s a call and cut its JSON short)
+export const PRESS_MODEL = () => String(process.env.GEMINI_PRESS_MODEL || DEFAULT_GEMINI_MODEL).trim();
 
 // ---------- the smart filter ----------
 // Noise reason → the reason code the page and the audits already know
@@ -62,7 +66,7 @@ export async function judgePress(list, { cache, geminiFn = callGeminiJSON, now =
     const chunk = all.slice(i, i + batchSize), ids = new Map(chunk.map(([k], n) => [String(n + 1), k]));
     const res = await geminiFn({
       prompt: `Items (${chunk.length}):\n` + chunk.map(([, x], n) => JSON.stringify({ key: String(n + 1), title: String(x.title).slice(0, 220), outlet: x.outlet || "", section: x.section || "", summary: String(x.desc || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").slice(0, 180) })).join("\n"),
-      systemInstruction: PRESS_SYSTEM, responseSchema: PRESS_SCHEMA, temperature: 0, maxOutputTokens: 4096, timeoutMs: 25000, maxRetries: 1,
+      systemInstruction: PRESS_SYSTEM, responseSchema: PRESS_SCHEMA, temperature: 0, model: PRESS_MODEL(), maxOutputTokens: 8192, timeoutMs: 25000, maxRetries: 1,
     });
     if (!res || !res.ok) { out.failed = String((res && (res.error || res.reason)) || "error").slice(0, 140); break; }
     for (const r of Array.isArray(res.data?.items) ? res.data.items : []) {
@@ -98,7 +102,7 @@ export async function clusterPress(stories, { geminiFn = callGeminiJSON, now = D
   if (L.length < 2) return { ok: true, reason: "", groups: [] };
   const res = await geminiFn({
     prompt: `Stories (${L.length}):\n` + L.map((x, i) => JSON.stringify({ key: String(i + 1), title: x.te || x.t, outlet: x.s || "", day: new Date(storyTime(x)).toISOString().slice(0, 10), summary: String(x.xe || x.x || "").slice(0, 110) })).join("\n"),
-    systemInstruction: EVENTS_SYSTEM, responseSchema: EVENTS_SCHEMA, temperature: 0, maxOutputTokens: 4096, timeoutMs: 40000, maxRetries: 1,
+    systemInstruction: EVENTS_SYSTEM, responseSchema: EVENTS_SCHEMA, temperature: 0, model: PRESS_MODEL(), maxOutputTokens: 8192, timeoutMs: 40000, maxRetries: 1,
   });
   if (!res || !res.ok) return { ok: false, reason: String((res && (res.error || res.reason)) || "error").slice(0, 140), groups: [] };
   const used = new Set(), groups = [];
