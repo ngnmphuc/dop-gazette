@@ -3,7 +3,7 @@
 // Writes the cards of the tab the way the hand-written ones are (scripts/lib/technique-guide.mjs): picks 1-2 titles a day
 // (this season, earlier work of the Watchlist, thin cards), reads up to five interviews the site has found, asks the
 // "craft" model for 5-10 cards with a word-for-word passage as evidence, checks every card against the pages, and sends
-// the faulty ones back once. What still fails is left out. One title takes one or two requests of the 20 a day.
+// the faulty ones back once. What still fails is left out. One title takes one to three requests of the 20 a day.
 // Exits 0 without changing a file when GEMINI_API_KEY is missing or the quota is gone.
 import fs from "node:fs";
 import path from "node:path";
@@ -57,18 +57,27 @@ export async function extractTechniquesForFilm(candidate, articles, { geminiFn =
   const taken = existing.map((k) => k.n), opt = () => ({ title: candidate.t, dop: candidate.dop, taken }), good = [], faulty = [], dropped = [];
   const keep = (c, at) => { good.push({ at, ...c }); taken.push(c.entry.n); };
   read(res).forEach((raw, at) => { const c = checkCard(raw, sources, opt()); if (c.hard.length || c.soft.length) faulty.push({ raw, c, at }); else keep(c, at); });
-  let stop = false;
-  if (faulty.length) {
-    const list = faulty.map(({ raw, c }, i) => `${i + 1}. ${JSON.stringify({ n: raw?.n, tp: raw?.tp, x: raw?.x, evidence: raw?.evidence })}\n   To correct: ${[...c.hard, ...c.soft].join("; ")}`).join("\n");
-    const again = await ask(`\nThese cards have faults. Correct each one from the sources and return them in the same order, one for each. When the sources do not support a card, return it with an empty x.\n${list}\n${good.length ? "Cards already accepted, not to be repeated: " + good.map((g) => g.entry.n).join("; ") + "\n" : ""}`);
-    stop = outOfQuota(again);
-    const fixed = again.ok ? read(again) : [];
-    faulty.forEach((f, i) => {
-      const c = fixed[i] ? checkCard(fixed[i], sources, opt()) : null;
-      if (c && !c.hard.length) keep(c, f.at);
-      else if (!f.c.hard.length && !taken.some((t) => flat(t) === flat(f.c.entry.n))) keep(f.c, f.at); // style only: the first version will do
-      else dropped.push(`${f.c.entry.n || "?"}: ${(c ? c.hard : f.c.hard).join("; ")}`);
+  // Up to two more requests: correct what is faulty, and look again when long pages gave few cards
+  let stop = false, open = faulty; const long = sources.reduce((t, a) => t + a.text.length, 0) >= 7000;
+  for (let round = 0; round < 2 && !stop; round++) {
+    const few = long && good.length + open.length < (existing.length ? 2 : 6);
+    if (!open.length && !few) break;
+    const list = open.map(({ raw, c }, i) => `${i + 1}. ${JSON.stringify({ n: raw?.n, tp: raw?.tp, x: raw?.x, evidence: raw?.evidence })}\n   To correct: ${[...c.hard, ...c.soft].join("; ")}`).join("\n");
+    const again = await ask("\n" + (open.length ? `These cards have faults. Correct each one from the sources and return them first, in the same order, one for each. When the sources do not support a card, return it with an empty x.\n${list}\n` : "")
+      + (few ? `${open.length ? "After them, add" : "Add"} cards for methods in the sources that have no card yet. Read the sources again from start to end; return no more than the sources support, and none if everything is covered.\n` : "")
+      + (good.length ? `Cards already accepted, not to be returned: ${good.map((g) => g.entry.n + ": " + g.entry.x).join(" | ")}\n` : ""));
+    if (!again.ok) { stop = outOfQuota(again); break; }
+    const back = read(again), next = [];
+    open.forEach((f, i) => {
+      const c = back[i] ? checkCard(back[i], sources, opt()) : null;
+      if (c && !c.hard.length && !c.soft.length) keep(c, f.at); // clean
+      else next.push(c && (!c.hard.length || f.c.hard.length) ? { raw: back[i], c, at: f.at } : f); // the better of the two goes on
     });
+    if (few) back.slice(open.length).forEach((raw, i) => { const c = checkCard(raw, sources, opt()), at = 100 * (round + 1) + i; if (!c.hard.length && !c.soft.length) keep(c, at); else next.push({ raw, c, at }); });
+    open = next;
+  }
+  for (const f of open) { // a matter of style alone does not keep a true card out
+    if (!f.c.hard.length && !taken.some((t) => flat(t) === flat(f.c.entry.n))) keep(f.c, f.at); else dropped.push(`${f.c.entry.n || "?"}: ${f.c.hard.join("; ") || "twice"}`);
   }
   good.sort((a, b) => a.at - b.at);
   // a card of one season takes nothing from another

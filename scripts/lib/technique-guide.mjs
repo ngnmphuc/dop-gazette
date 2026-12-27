@@ -22,11 +22,16 @@ export const GUIDE = [
   "Break the film down fully: 5 to 10 cards when the sources give enough, fewer when they do not. Two or three good cards are better than one weak card added. Cover different sides of the work when the sources do: light, exposure, stock or sensor, lenses, format, camera, movement, color, night work, effects in camera, and the scene that was hardest.",
   "Leave out: praise, plot, casting, biography, festival and award news, how the cinematographer got the job, general talk about mood or story with no method behind it, and a bare list of gear. If two ideas share one method, make one card.",
   "",
+  "HOW TO WORK",
+  "Go through every source from the first line to the last and note each place where a method, a tool with its purpose, a figure or a problem solved is described. Each of those is a possible card. Then group what belongs together, drop the weak ones and write. An interview of ordinary length holds five or more.",
+  "",
   "THE TITLE (n)",
-  "3 to 48 characters, sentence case, plain words, no full stop. It names the idea, not the category: \"One window out of five\", not \"Naturalistic Lighting\" or \"Use of Vintage Lenses\". Do not put the film's title or the cinematographer's name in it.",
+  "3 to 48 characters, sentence case, plain words, no full stop. It names the idea, not the category: \"One window out of five\", not \"Naturalistic Lighting\" or \"Use of Vintage Lenses\". Do not put the film's title or the cinematographer's name in it. No abstract or grand words (transcendental, perspective, honesty, approach, technique, aesthetic, journey) and no string of nouns: name the thing one can see or do.",
+  "Weak: \"Transcendental high angle perspective\". Better: \"Someone watching from above\". Weak: \"Practical water tank for resurrection scene\". Better: \"The camera under the water\". Weak: \"Lens choice for two actors\". Better: \"A lens for each of them\".",
   "",
   "THE TEXT (x)",
-  "One to three short sentences, 90 to 280 characters in all. Say first what was done, with the figures and names the source gives (lamp, stop, EI, focal length, stock, size, distance, time), then why or what it does to the picture.",
+  "One to three short sentences, 90 to 280 characters in all. Say first what was done, with the figures and names the source gives (lamp, stop, EI, focal length, stock, size, distance, time), then why or what it does to the picture. A card that says only what was used, with no how and no effect, is not finished.",
+  "Write figures the way the trade does: 65mm, T2.8, f/0.7, EI 800, 24 frames, 12K, two thirds of a stop. Write bird's-eye, Steadicam, ALEXA 35. Do not chain facts with \"while\" and \"with\"; start a new sentence.",
   "Plain, exact English, American spelling, active and concrete, past tense for the shoot and present tense for what is on screen. Write it in your own words: never copy a sentence or a long phrase from a source, never use quotation marks around speech, no first person.",
   "Use the surname of the cinematographer only when it helps. No adjectives of praise, no words such as utilized, showcases, stunning, immersive, evocative, meticulous, seamless, masterful, testament, elevates. No dash used as a comma, no colon-and-list.",
   "",
@@ -69,6 +74,7 @@ export function sharedRun(x, text) {
   return best;
 }
 const EMPTY = /\b(?:utili[sz]\w*|showcas\w*|stunning\w*|breathtaking\w*|masterful\w*|meticulous\w*|seamless\w*|immersive\w*|evocative\w*|testament|elevat\w+|leverag\w*|visually (?:striking|rich)|cinematic (?:feel|quality|look)|sense of|captivating|beautiful(?:ly)?|iconic)\b/i;
+const GRAND = /\b(?:transcendental|perspectives?|honesty|approach|techniques?|aesthetics?|journey|storytelling|authenticity|dynamics?|visual language|naturalism)\b/i;
 const BLAND = /^(?:the )?(?:use|choice|importance|role|art) of\b|^(?:naturalistic|natural|practical|vintage|soft|dramatic|handheld|dynamic) (?:lighting|light|lenses|lens|camera ?work|cinematography|look)$/i;
 
 /**
@@ -93,10 +99,12 @@ export function checkCard(raw, sources, { title = "", dop = "", taken = [] } = {
   if (!good.length) hard.push("the evidence is not in the source word for word");
   const all = good.map((S) => S.flat).join(" \n ");
   if (good.length) for (const f of figures(n + " " + x)) if (!hasFigure(f, all)) hard.push(`the figure ${f} is not in the sources named`);
-  if (good.length) { const r = Math.max(...good.map((S) => sharedRun(x, S.flat))); if (r >= 9) hard.push(`${r} words in a row are copied from the source; write them in your own words`); }
+  if (good.length) { const r = Math.max(...good.map((S) => sharedRun(x, S.flat))); if (r >= 7) hard.push(`${r} words in a row are copied from the source; write them in your own words`); }
   if (taken.some((t) => flat(t) === flat(n))) hard.push("this card exists already");
   if (/[“”"].{12,}[“”"]/.test(x) || /\b(?:I|we|my|our)\b/.test(x)) hard.push("no quotations and no first person");
   if (EMPTY.test(x) || EMPTY.test(n)) soft.push(`leave out the empty word "${(EMPTY.exec(x) || EMPTY.exec(n))[0]}"`);
+  if (GRAND.test(n)) soft.push(`the title leans on "${GRAND.exec(n)[0]}"; name the thing one can see or do`);
+  if (/\d[ -]?(?:millimet|milimet)/i.test(x)) soft.push("write 65mm, not 65 millimeter");
   if (BLAND.test(n)) soft.push("the title names a category; name the idea");
   if (title.length > 3 && flat(n).includes(flat(title)) || dop && flat(n).split(" ").includes(flat(dop).split(" ").pop())) soft.push("leave the film's title and the cinematographer's name out of the title");
   const W = n.split(" ").filter((w) => /^\p{L}{4,}/u.test(w)); if (W.length >= 3 && W.every((w) => /^\p{Lu}/u.test(w))) soft.push("the title must be in sentence case");
