@@ -1,9 +1,10 @@
-// tv.js: the TV Series side of the site (27 Dec 2026): Home's third part, Trending, and Releases. The series come from
+// tv.js: the TV Series side of the site (27 Dec 2026): both sides of Home, Trending, Releases, awards. The series come from
 // data/tv.json (scripts/tv-series.mjs: the owner's list, and nominated, acclaimed or widely reported series that pass a
 // quality gate); awards come from festivals.json, stories from the two streams. js/tvcore.js says what is television.
 // ES module, loaded by index.html without a build step.
 import { $, D, G, dm, dmy, esc, feedAll, ft, isSynd, loaded, loadErrHTML, plural, safeUrl, slug, ts, tt } from "./state.js";
-import { TBA, dopLinks, fShort, festList, festivalHref, posterHTML } from "./festivals.js";
+import { TBA, dopLinks, fShort, festList, festivalHref, filmFacts, genreHTML, people, posterHTML, trailerUrl } from "./festivals.js";
+import { filmYear } from "./home.js";
 import { storyTv, tvSeries } from "./feed.js";
 import { key } from "./tvcore.js";
 
@@ -87,48 +88,53 @@ function trendingTV() {
   TT = { sig: sig, list: out.filter(function (o) { return o.hot; }).sort(function (a, b) { return b.score - a.score || a.s.t.localeCompare(b.s.t); }) };
   return TT.list;
 }
-// The series that stay: ended, or between seasons, rated 8.5 or more by a wide audience, or chosen by the owner
-function greats() {
-  var hot = {}; trendingTV().forEach(function (o) { hot[o.s.k] = 1; });
-  return tvSeries().filter(function (s) { return !hot[s.k] && s.seasons.length && (s.why === "owner" ? s.ir >= 8.2 : s.ir >= 8.5 && s.iv >= 50000); }).sort(function (a, b) { return b.ir - a.ir || b.iv - a.iv; });
+/* ---------- one record, one card ---------- */
+// A series in the shape of a film record, so that festivals.js filmFacts() draws both: the season on now (or the one
+// asked for) with its own directors, cinematographers, equipment and trailer, and what is known of the whole series
+function recordOf(s, season) {
+  var n = seasonNow(s), S = season || n.s || (s.seasons || []).slice(-1)[0] || {}, sp = S.spec || {}, some = function (a, b) { return a && a.length ? a : b || []; }, lim = s.fmt === "limited";
+  var fin = S.e && S.e !== S.s ? S.e : "", nx = s.next && s.next.s === S.n && s.next.d >= today() ? s.next : null;
+  var air = [["Premiere", S.s || ""], ["Finale", fin && S.e]];
+  if (S.e && S.e === S.s) air[1] = ["Finale", "all episodes at once", 1];
+  if (nx && nx.d !== S.s) air.push(["Next episode", dmy(at(nx.d)) + (nx.e ? " · episode " + nx.e : ""), 1]);
+  air.push(["Episodes", S.ep ? String(S.ep) : "", 1]); air.push(["Network", s.net || "", 1]);
+  return { tvs: s, t: s.t, y: Number(String(S.s || "").slice(0, 4)) || s.y, sn: lim ? 0 : S.n || 0, media: "tv", img: s.img, im: s.im, g: s.g || [], dir: some(S.dir, s.dir), dop: some(S.dop, s.dop),
+    ir: s.ir || 0, iv: s.iv || 0, rt: s.rt || "", budTv: s.bud || "", views: s.views || "", aspectRatio: some(sp.ar, s.ar), camera: sp.camera || [], lens: sp.lens || [], negative: sp.negative || [],
+    kit: sp.camera && sp.camera.length ? [] : s.kit || [], streaming: s.links || (s.url && s.net ? [{ n: s.net, u: s.url }] : []), yt: S.yt || s.yt || "", air: air.filter(function (a) { return !a[2] || a[1]; }) };
 }
-/* ---------- cards ---------- */
-function asFilm(s) { return { t: s.t, img: s.img, im: s.im, media: "tv" }; }
-function trailer(s) { return "https://www.youtube.com/results?search_query=" + encodeURIComponent(s.t + (s.now && s.now.s ? " season " + s.now.s.n : " TV series") + " official trailer"); }
-function facts(s) {
-  var n = [];
-  if (s.ir) n.push('<span class="fx-r" title="IMDb user rating, ' + (+s.iv).toLocaleString("en-GB") + ' votes"><b>IMDb</b> ' + esc(s.ir.toFixed(1)) + "</span>");
-  if (s.rt) n.push('<span class="fx-r" title="Rotten Tomatoes Tomatometer"><b>RT</b> ' + esc(String(s.rt).replace(/%?$/, "%")) + "</span>");
-  if (s.net) n.push("<span><em>Network</em> " + esc(s.net) + "</span>");
-  if (s.seasons.length && s.fmt !== "limited") n.push("<span><em>Seasons</em> " + s.seasons.length + "</span>");
-  var c = s.seasons.filter(function (x) { return x.ep; }).slice(-1)[0]; if (c) n.push("<span><em>Episodes</em> " + c.ep + (s.fmt === "limited" ? "" : " in season " + c.n) + "</span>");
-  return n.length ? '<div class="fx">' + n.join("") + "</div>" : "";
+// The record of a title named by an award, or null
+function tvRecord(t) {
+  var k = key(t), s = k && tvSeries().filter(function (x) { return key(x.t) === k || (x.aka || []).some(function (a) { return key(a) === k; }); })[0];
+  return s ? recordOf(s) : null;
 }
-function card(s, opt) {
-  opt = opt || {};
-  var u = trailer(s), H = opt.h || "h3";
-  return '<li class="film tvc">' + (opt.rank ? '<span class="rk">' + opt.rank + "</span>" : "") + posterHTML(asFilm(s), u) + '<div class="fb"><' + H + '><a class="film-tr" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer" title="Find the trailer on YouTube">' + esc(s.t) + "</a></" + H + ">"
-    + '<p class="tv-air ' + seasonNow(s).state + '">' + esc(airLine(s)) + "</p>" + (s.g.length ? '<div class="gn">' + esc(s.g.join(" · ")) + "</div>" : "")
-    + '<div class="cr">' + (s.by && s.by.length ? "<span><em>Created by</em>" + esc(s.by.join(", ")) + "</span>" : "") + "<span><em>Cinematographer</em>" + (s.dop && s.dop.length ? dopLinks(s.dop) : TBA) + "</span></div>" + facts(s) + (opt.more || "") + "</div></li>";
-}
+function credits(f) { return '<div class="cr"><span><em>Director</em>' + (f.dir.length ? esc(f.dir.slice(0, 4).join(", ")) + (f.dir.length > 4 ? " +" + (f.dir.length - 4) : "") : TBA) + "</span><span><em>Cinematographer</em>" + (f.dop.length ? dopLinks(f.dop) : TBA) + "</span></div>"; }
+function seasonTag(s, f) { return '<span class="tv-tag">' + (s.fmt === "limited" ? "Limited Series" : f.sn ? "Season " + f.sn : "Series") + "</span>"; }
+function title(f, u) { return '<a class="film-tr" href="' + esc(u) + '" target="_blank" rel="noopener noreferrer" title="Watch trailer on YouTube">' + esc(f.t) + "</a>"; }
 function trendCard(o, i) {
-  var a = o.a, circ = a.ev.slice().sort(function (x, y) { return ts(y.e.end || y.e.start) - ts(x.e.end || x.e.start); }).slice(0, 5).map(function (v) {
+  var s = o.s, f = recordOf(s), u = trailerUrl(f, f.t, f.y), a = o.a, circ = a.ev.slice().sort(function (x, y) { return ts(y.e.end || y.e.start) - ts(x.e.end || x.e.start); }).slice(0, 6).map(function (v) {
     return '<a href="' + esc(festivalHref(v.e)) + '">' + esc(fShort(v.e)) + "</a> " + (v.w ? '<b class="tw">★ ' + esc(plural(v.w, "win", "wins")) + "</b>" : '<span class="na">' + esc(plural(v.n, "nomination", "nominations")) + "</span>"); }).join(" · ");
-  var buzz = o.stories ? '<div class="buzz"><b>' + esc(plural(o.stories, "story", "stories")) + " · " + esc(plural(o.outlets, "outlet", "outlets")) + "</b></div>" : "";
+  var buzz = '<div class="buzz"><b>' + (o.stories ? esc(plural(o.stories, "story", "stories")) + " · " + esc(plural(o.outlets, "outlet", "outlets")) : esc(airLine(s))) + "</b></div>";
   var news = o.news.slice(0, 3).map(function (x) { return '<li><a href="#read-' + esc(x.id) + '">' + esc(tt(x)) + '</a> <span class="na">' + esc(x.s || x.d || "") + "</span></li>"; }).join("");
-  return card(o.s, { rank: i + 1, more: buzz + (circ ? '<div class="circ"><em>Awards</em> ' + circ + "</div>" : "") + (news ? '<ul class="tnews">' + news + "</ul>" : "") });
+  return '<li class="film"><span class="rk">' + (i + 1) + "</span>" + posterHTML(f, u) + '<div class="fb"><h3>' + title(f, u) + " " + seasonTag(s, f) + "</h3>" + genreHTML(f) + credits(f) + filmFacts(f, f.t, f.y, true) + buzz
+    + (circ ? '<div class="circ"><em>Circuit</em> ' + circ + "</div>" : "") + (news ? '<ul class="tnews">' + news + "</ul>" : "") + "</div></li>";
+}
+// A season in Releases: the film card of that page
+function relCardTV(o) {
+  var s = o.s, f = recordOf(s, o.n.s), u = trailerUrl(f, f.t, f.y);
+  return '<li class="film rl-row hv-card">' + posterHTML(f, u) + '<div class="fb hv-bd"><div class="rl-card-top"><h4 class="rl-t hv-t">' + title(f, u) + ' <span class="rl-y hv-y">' + esc(String(f.y || "")) + '</span></h4><div class="rl-m">' + seasonTag(s, f)
+    + '<span class="rl-k">' + esc(s.net || "") + "</span></div></div>" + (genreHTML(f) || '<div class="gn">Genre ' + TBA + "</div>") + credits(f) + filmFacts(f, f.t, f.y, true) + "</div></li>";
 }
 function posterLi(s, sub, i) {
-  return "<li>" + posterHTML(asFilm(s), trailer(s)) + (i ? '<span class="ps-n">' + i + "</span>" : "") + '<b><a class="film-tr" href="' + esc(trailer(s)) + '" target="_blank" rel="noopener noreferrer" title="Find the trailer on YouTube">' + esc(s.t) + "</a></b>" + (sub || "") + "</li>";
+  var f = recordOf(s), u = trailerUrl(f, f.t, f.y);
+  return "<li>" + posterHTML(f, u) + (i ? '<span class="ps-n">' + i + "</span>" : "") + "<b>" + title(f, u) + "</b>" + (sub || "") + "</li>";
 }
 function noData(what) { return '<p class="empty">' + (D.tv === false ? loadErrHTML("tv", "span") : loaded && D.tv ? what : "Loading…") + "</p>"; }
 
 /* ---------- Trending ---------- */
 function renderTrendingTV(box) {
   if (!D.tv) { box.innerHTML = noData(""); return; }
-  var L = trendingTV(), C = greats(), lim = G.tvLim || 30;
-  box.innerHTML = (L.length ? '<ol class="films tfilms">' + L.slice(0, lim).map(trendCard).join("") + "</ol>" + (L.length > lim ? '<button type="button" class="more-btn" data-tvmore="tvLim">Show all (' + L.length + ")</button>" : "") : noData("No series to rank yet."))
-    + (C.length ? '<section class="tv-great" aria-labelledby="tvGreatH"><h2 class="dayh" id="tvGreatH">The greats</h2><ul class="posters wrapg">' + C.slice(0, G.tvGreat ? C.length : 24).map(function (s) { return posterLi(s, "<span>" + esc(airLine(s)) + "</span><i>IMDb " + esc(s.ir.toFixed(1)) + "</i>"); }).join("") + "</ul>" + (C.length > 24 && !G.tvGreat ? '<button type="button" class="more-btn" data-tvmore="tvGreat">Show all (' + C.length + ")</button>" : "") + "</section>" : "");
+  var L = trendingTV(), lim = G.tvLim || 30;
+  box.innerHTML = L.length ? '<ol class="films tfilms">' + L.slice(0, lim).map(trendCard).join("") + "</ol>" + (L.length > lim ? '<button type="button" class="more-btn" data-tvmore="tvLim">Show all (' + L.length + ")</button>" : "") : noData("No series to rank yet.");
 }
 /* ---------- Releases ---------- */
 var TABS = [["air", "On air"], ["soon", "Coming up"], ["done", "Just ended"]];
@@ -151,8 +157,7 @@ function renderReleasesTV(box) {
     var d = tab === "done" ? o.n.end : o.n.s.s, dd = dayDiff(d, day), m = at(d);
     var head = tab === "soon" ? (dd === 0 ? "Today" : dd === 1 ? "Tomorrow" : dd <= 7 ? "In the next 7 days" : m.toLocaleDateString("en-GB", { month: "long", year: "numeric" })) : tab === "air" ? (dd >= -7 ? "Began this week" : "Began in " + m.toLocaleDateString("en-GB", { month: "long", year: "numeric" })) : "Ended in " + m.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
     if (head !== last) { html += (last ? "</ul>" : "") + '<h3 class="dayh">' + esc(head) + '</h3><ul class="films rl-list">'; last = head; }
-    var nx = tab === "air" && o.s.next && o.s.next.d >= day ? "<span><em>Next episode</em> " + esc(dayDiff(o.s.next.d, day) === 0 ? "today" : dm(at(o.s.next.d))) + (o.s.next.e ? " · episode " + o.s.next.e : "") + "</span>" : "";
-    html += card(o.s, { h: "h4", more: '<div class="fx rel"><span><em>Premiere</em> ' + esc(dmy(at(o.n.s.s))) + "</span>" + (o.n.s.e && o.n.s.e !== o.n.s.s ? "<span><em>Finale</em> " + esc(dmy(at(o.n.s.e))) + "</span>" : "") + nx + "</div>" });
+    html += relCardTV(o);
   });
   var f = document.activeElement && document.activeElement.id === "tvQ" ? $("tvQ").selectionStart : -1;
   box.innerHTML = '<div class="views rl-tabs t3" role="group" aria-label="Which seasons">' + TABS.map(function (t) { return '<button type="button" data-tvtab="' + t[0] + '" aria-pressed="' + (t[0] === tab) + '">' + t[1] + ' <span class="n">' + R[t[0]].length + "</span></button>"; }).join("") + "</div>"
@@ -161,14 +166,20 @@ function renderReleasesTV(box) {
   $("relSub").textContent = R.air.length + " on air · " + R.soon.length + " coming up";
 }
 /* ---------- Home ---------- */
-// Most nominated for cinematography, television only: the prizes of the last 14 months
-function contendersTV() {
-  return tvSeries().map(function (s) { return { s: s, a: awardsOf(s) }; }).filter(function (o) { return o.a.cam > 0 && safeUrl(o.s.img); }).sort(function (x, y) { return y.a.cam * 2 + y.a.camW - x.a.cam * 2 - x.a.camW || y.a.n - x.a.n || x.s.t.localeCompare(y.s.t); }).slice(0, 14);
+// Most nominated for cinematography, television only: the prizes for the work of one year (as for the films, filmYear())
+function contendersTV(year) {
+  var by = {};
+  festList().forEach(function (e) {
+    if (year && filmYear(e) !== year) return; if (!year && Date.now() - ts(e.end || e.start) > 430 * 864e5) return;
+    (e.cine || []).forEach(function (c) { if ((e.media !== "TV" && !/series|television|\btv\b|episode|limited|telefilm/i.test(c.a || "")) || NOT_SCRIPTED.test(c.a || "")) return;
+      var k = key(c.film), r = by[k] || (by[k] = { at: {}, w: 0, who: [] }); if (!r.at[e.id + c.a]) r.at[e.id + c.a] = 1; if (c.winner) r.w++; people([c.who]).forEach(function (n) { if (r.who.indexOf(n) < 0) r.who.push(n); }); });
+  });
+  return tvSeries().map(function (s) { var r = by[key(s.t)]; return r && { s: s, a: { cam: Object.keys(r.at).length, camW: r.w }, who: r.who }; }).filter(function (o) { return o && safeUrl(o.s.img); }).sort(function (x, y) { return y.a.cam * 2 + y.a.camW - x.a.cam * 2 - x.a.camW || (y.s.ir || 0) - (x.s.ir || 0) || x.s.t.localeCompare(y.s.t); }).slice(0, 16);
 }
 function homeStrips() {
-  var T = trendingTV().filter(function (o) { return safeUrl(o.s.img); }).slice(0, 10), C = contendersTV();
-  return { trend: T.length < 3 ? "" : T.map(function (o, i) { return posterLi(o.s, "<span>" + esc(airLine(o.s)) + "</span>", i + 1); }).join(""),
-    cam: C.length < 3 ? "" : C.map(function (o) { var d = (o.s.dop || [])[0]; return posterLi(o.s, (d ? '<span><a href="#dop-' + esc(slug(d)) + '">' + esc(d) + "</a></span>" : "") + "<i>" + esc(plural(o.a.cam, "nomination", "nominations")) + (o.a.camW ? " · " + esc(plural(o.a.camW, "win", "wins")) : "") + "</i>"); }).join("") };
+  var T = trendingTV().filter(function (o) { return safeUrl(o.s.img); }).slice(0, 10), Y = new Date().getFullYear(), C = contendersTV(Y); if (C.length < 3) { Y--; C = contendersTV(Y); }
+  return { year: Y, trend: T.length < 3 ? "" : T.map(function (o, i) { return posterLi(o.s, "<span>" + esc(airLine(o.s)) + "</span>", i + 1); }).join(""),
+    cam: C.length < 3 ? "" : C.map(function (o) { return posterLi(o.s, "<span>" + o.who.slice(0, 3).map(function (d) { return '<a href="#dop-' + esc(slug(d)) + '">' + esc(d) + "</a>"; }).join(", ") + "</span><i>" + esc(plural(o.a.cam, "nomination", "nominations")) + (o.a.camW ? " · " + esc(plural(o.a.camW, "win", "wins")) : "") + "</i>"); }).join("") };
 }
 function nextPremieres() {
   var L = D.tv ? releaseLists().soon.slice(0, 5) : [];
@@ -181,4 +192,4 @@ document.addEventListener("click", function (e) {
 });
 document.addEventListener("input", function (e) { if (e.target.id === "tvQ") { G.tvQ = e.target.value; renderReleasesTV($("relBox")); } });
 
-export { seasonNow, airLine, awardsOf, trendingTV, contendersTV, renderTrendingTV, renderReleasesTV, homeStrips, nextPremieres };
+export { recordOf, tvRecord, seasonNow, airLine, awardsOf, trendingTV, contendersTV, renderTrendingTV, renderReleasesTV, homeStrips, nextPremieres };

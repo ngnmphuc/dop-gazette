@@ -23,6 +23,7 @@
 // f:[[title, year|null]], w:[[award – category, film|null, year|null]], m:[…], s:{i,d,p,t}, c}}} and
 // data/dop-profiles-state.json (ids and last check per cinematographer). Test hooks: DOPP_BASE_IMDB,
 // DOPP_BASE_WIKIDATA, DOPP_BASE_WIKIPEDIA, DOPP_BASE_TMDB, DOPP_NOW, DOPP_DIR, DOPP_WATCHLIST.
+import { tmdbAuth } from "./lib/tmdb.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import zlib from "node:zlib";
@@ -46,7 +47,7 @@ const IMDB = process.env.DOPP_BASE_IMDB || "https://datasets.imdbws.com";
 const WD = process.env.DOPP_BASE_WIKIDATA ? process.env.DOPP_BASE_WIKIDATA + "/sparql" : SPARQL;
 const WP = (process.env.DOPP_BASE_WIKIPEDIA || "https://en.wikipedia.org") + "/w/api.php";
 const TMDB = process.env.DOPP_BASE_TMDB || "https://api.themoviedb.org";
-const TMDB_KEY = process.env.TMDB_API_KEY || "", TMDB_TOKEN = process.env.TMDB_TOKEN || "";
+const { key: TMDB_KEY, token: TMDB_TOKEN } = tmdbAuth();
 const DAY = 864e5;
 const log = (...a) => console.log(...a);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

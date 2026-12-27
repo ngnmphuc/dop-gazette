@@ -3,6 +3,7 @@
 // plus notable recent theatrical releases, data/festivals.json, data/watchlist.json, and config/home-video-watchlist.json,
 // enriches with TMDB + OMDb + Wikidata posters, tags Box Office / Arthouse / Acclaimed / Awards / Festival / Watchlist DoP,
 // and auto-verifies clean HD+ torrent availability across JSON APIs + web trackers plus EN/VI subtitle badges.
+import { tmdbAuth } from "./lib/tmdb.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -55,8 +56,7 @@ const wl = read("data/watchlist.json", { names: [] });
 const pins = (read("config/home-video-watchlist.json", { pins: [] }).pins || []).filter((p) => p && (p.title || p.imdb));
 const prev = read("data/home-video.json", null);
 
-const tmdbKey = process.env.TMDB_API_KEY || "";
-const tmdbToken = process.env.TMDB_TOKEN || "";
+const { key: tmdbKey, token: tmdbToken } = tmdbAuth();
 const omdbKey = process.env.OMDB_API_KEY || "";
 const diagImdb = String(process.env.HV_DIAG_IMDB || "").trim();
 

@@ -16,7 +16,7 @@ const HARD = /\b(?:\d{2,3} ?mm|t\/?\d|\d+ ?k\b|\d+ (?:stops?|asa|iso|feet|foot|p
 const LEAN = /^(?:and|but|so|because|which|also|then|or|he|she|they|it|its|that|this|those|these|there|here|yes|no|yeah|well|exactly|absolutely|of course|sure|right|thank)\b/i;
 const TALK = /\b(?:honou?r|pleasure|blessed|award|oscar|nominat\w+|career|film school|my agent|congratulations|podcast|subscribe|click|cookies?|newsletter|sponsor\w*|proud)\b/i;
 export const topicsOf = (s) => TOPICS.filter((t) => t[1].test(s)).map((t) => t[0]).slice(0, 2);
-const dec = (s) => String(s).replace(/&nbsp;|&#160;/g, " ").replace(/&amp;/g, "&").replace(/&(?:ldquo|#8220|#x201c);/gi, "“").replace(/&(?:rdquo|#8221|#x201d);/gi, "”").replace(/&(?:lsquo|#8216|#x2018);/gi, "‘").replace(/&(?:rsquo|#8217|#x2019|#39|#x27);/gi, "’").replace(/&quot;/g, '"').replace(/&(?:ndash|#8211);/g, "–").replace(/&(?:mdash|#8212);/g, "—").replace(/&(?:hellip|#8230);/g, "…").replace(/&#(\d+);/g, (m, n) => String.fromCodePoint(+n)).replace(/&\w+;/g, " ");
+const dec = (s) => String(s).replace(/&nbsp;|&#160;/g, " ").replace(/&amp;/g, "&").replace(/&(?:ldquo|#8220|#x201c);/gi, "“").replace(/&(?:rdquo|#8221|#x201d);/gi, "”").replace(/&(?:lsquo|#8216|#x2018);/gi, "‘").replace(/&(?:rsquo|#8217|#x2019|#39|#x27);/gi, "’").replace(/&quot;/g, '"').replace(/&(?:ndash|#8211);/g, "–").replace(/&(?:mdash|#8212);/g, "—").replace(/&(?:hellip|#8230);/g, "…").replace(/&#(\d+);/g, (m, n) => String.fromCodePoint(+n)).replace(/&#x([\da-f]+);/gi, (m, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&\w+;/g, " ");
 /** The paragraphs of a page's article */
 export function paragraphs(html) {
   const s = String(html || "").replace(/<(script|style|nav|footer|aside|form|figcaption|noscript)\b[\s\S]*?<\/\1>/gi, " ");
@@ -49,14 +49,14 @@ export function quotesOf(html, name, max = 3) {
     const S = sentences(part);
     for (let i = 0; i < S.length; i++) for (const n of [1, 2]) {
       const x = S.slice(i, i + n).join(" ").replace(/[,;]$/, ".").trim(); if (S.slice(i, i + n).length < n) continue;
-      if (x.length < 70 || x.length > 240 || !/[.!?…]$/.test(x) || !/^[\p{Lu}\d]/u.test(x) || LEAN.test(x) || TALK.test(x) || /\?/.test(x) || /[[\]{}<>|]/.test(x)) continue;
+      if (x.length < 70 || x.length > 240 || !/[.!?…]$/.test(x) || !/^[\p{Lu}\d]/u.test(x) || LEAN.test(x) || TALK.test(x) || /\?/.test(x) || /[[\]{}<>|]/.test(x) || /^(?:you|some|most|people|when|if|every\w*|the most)\b/i.test(x) || /\b(?:used|had|put|did|gave) it\b|^[^‘’]*‘[^’]*$/.test(x)) continue;
       const tp = topicsOf(x), hard = new Set((x.match(HARD) || []).map((w) => w.toLowerCase())).size; if (!tp.length || !hard) continue;
       cand.push({ x, tp, i: cand.length, s: hard * 3 + tp.length + (/\d/.test(x) ? 2 : 0) + (/\b(?:we|i) (?:used|shot|lit|built|put|chose|pushed|decided|wanted|had|went|tested|mixed)\b/i.test(x) ? 3 : 0) + (/\b(?:because|so that|to make|which (?:gave|made))\b/i.test(x) ? 1 : 0) - (n - 1) });
     }
   }
   const out = [], used = new Set();
   for (const c of cand.sort((a, b) => b.s - a.s || a.i - b.i)) {
-    if (out.length >= max) break;
+    if (out.length >= max || c.s < 6) break;
     if (out.some((o) => o.x.includes(c.x) || c.x.includes(o.x) || o.x.slice(0, 40) === c.x.slice(0, 40)) || (used.has(c.tp[0]) && cand.some((d) => !used.has(d.tp[0]) && d.s > 5))) continue;
     // Two sentences may share one with a quotation already taken
     if (out.some((o) => sentences(o.x).some((y) => c.x.includes(y)))) continue;

@@ -3,7 +3,13 @@
 import { sleep } from "./util.mjs";
 import { norm } from "./util.mjs";
 
-export function tmdbClient({ key = process.env.TMDB_API_KEY || "", token = process.env.TMDB_TOKEN || "", base = process.env.TMDB_API || "https://api.themoviedb.org/3", gap = 30, fetchFn = fetch } = {}) {
+/** TMDB gives two secrets, a short key and a long "read access token"; the token was saved as TMDB_API_KEY, so every
+ *  call was refused (found 27 Dec 2026). Either one works under either name. */
+export function tmdbAuth(env = process.env) {
+  const a = String(env.TMDB_API_KEY || "").trim(), b = String(env.TMDB_TOKEN || "").trim(), long = [b, a].find((x) => /^ey[\w-]+\./.test(x)) || "";
+  return { key: long ? "" : a || b, token: long };
+}
+export function tmdbClient({ key = tmdbAuth().key, token = tmdbAuth().token, base = process.env.TMDB_API || "https://api.themoviedb.org/3", gap = 30, fetchFn = fetch } = {}) {
   let last = 0; const stat = { n: 0, failed: 0 };
   /** JSON, null when TMDB has no such record, undefined when it could not be asked */
   async function get(p) {
