@@ -38,8 +38,8 @@ const users = ["js", "scripts"].flatMap((d) => fs.readdirSync(path.join(ROOT, d)
 // scripts/techniques-ideas.mjs (26 Dec 2026) builds no list of the site: a reading list for the owner, posted as an issue
 const ISSUE_ONLY = "scripts/techniques-ideas.mjs", ideas = fs.readFileSync(path.join(ROOT, ISSUE_ONLY), "utf8");
 assert.deepEqual([...ideas.matchAll(/writeFile\(path\.join\(ROOT, "([^"]+)"/g)].map((m) => m[1]), ["techniques-ideas.md"]); assert.equal((ideas.match(/writeFile/g) || []).length, 1);
-// Two more read the archive for the addresses of interviews and write only a file of their own, never a story list (27 Dec 2026)
-const OWN = { "scripts/techniques-auto.mjs": "data/techniques-auto.json", "scripts/tv-series.mjs": '"data", "tv.json"' };
+// One more reads the archive for the addresses of interviews and writes only a file of its own, never a story list (27 Dec 2026)
+const OWN = { "scripts/tv-series.mjs": '"data", "tv.json"' };
 for (const [f, out] of Object.entries(OWN)) { const c = fs.readFileSync(path.join(ROOT, f), "utf8"); assert.equal((c.match(/writeFile/g) || []).length, 1, f); assert.ok(c.slice(c.indexOf("writeFile")).includes(out), f); }
 assert.deepEqual(users.filter((f) => f !== ISSUE_ONLY && !OWN[f]).sort(), ["js/dop.js", "js/media.js", "scripts/fetch-dop-words.mjs"]);
 // Videos of any year (25 Dec 2026)

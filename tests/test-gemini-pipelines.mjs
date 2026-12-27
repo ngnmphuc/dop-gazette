@@ -7,7 +7,7 @@ import path from "node:path";
 import { callGeminiJSON, callGeminiText, hasGeminiKey, getGeminiModel, DEFAULT_GEMINI_MODEL } from "../scripts/lib/gemini.mjs";
 import { contentHash, loadAiCache, saveAiCache, cacheGet, cacheSet, cacheHas } from "../scripts/lib/ai-cache.mjs";
 import { pickTechniqueCandidates, fetchReadableArticle } from "../scripts/lib/techniques-candidates.mjs";
-import { sanitizeTechniqueItem, runAutoTechniques } from "../scripts/auto-techniques.mjs";
+import { runAutoTechniques } from "../scripts/auto-techniques.mjs";
 import { runNewsCuration } from "../scripts/curate-news-gemini.mjs";
 import { normalizeAnnouncement, mergeWatchedAnnouncement, runWatchAwards } from "../scripts/watch-awards.mjs";
 import { runEnrichBooksAndProfiles } from "../scripts/enrich-books-profiles-gemini.mjs";
@@ -142,29 +142,29 @@ try {
     const readRes = await fetchReadableArticle("https://theasc.com/articles/fatherland-35mm", mockFetch);
     ok(readRes.ok && readRes.text.includes("Arricam LT"), "fetchReadableArticle() extracts clean prose from HTTP 200 article");
 
-    const badSan = sanitizeTechniqueItem({ n: "Too short", tp: ["Lighting"], x: "Too short", sourceUrl: "https://theasc.com/articles/fatherland-35mm", quote: "q" }, new Map([["https://theasc.com/articles/fatherland-35mm", { s: "ASC", u: "https://theasc.com/articles/fatherland-35mm" }]]));
-    ok(badSan === null, "sanitizeTechniqueItem() rejects descriptions <= 60 chars");
-
+    const asked = [];
     const runRes = await runAutoTechniques({
       root,
       dataDir: path.join(root, "data"),
       dryRun: false,
       maxFilms: 2,
       fetchImpl: mockFetch,
-      geminiFn: async () => ({
-        ok: true,
-        data: {
-          techniques: [
-            { n: "Single-source tungsten practicals", tp: ["Lighting", "Exposure"], x: "Shot night interiors on Arricam LT with Kodak 500T 5219 at T2.8, relying on practical tungsten fixtures with no overhead fill.", sourceUrl: "https://theasc.com/articles/fatherland-35mm", quote: "single-source tungsten practicals" },
-            { n: "Vintage Cooke Speed Panchros", tp: ["Lens", "Texture"], x: "Paired vintage Cooke Speed Panchro primes with 35mm negative to soften highlights and hold skin-tone contrast in low key.", sourceUrl: "https://theasc.com/articles/fatherland-35mm", quote: "vintage Cooke Speed Panchro lenses" },
-            { n: "Rated 500T at box speed", tp: ["Negative", "Exposure"], x: "Exposed Kodak Vision3 500T 5219 at EI 500 to preserve shadow detail across candlelit corridors without pushing development.", sourceUrl: "https://theasc.com/articles/fatherland-35mm", quote: "Kodak Vision3 500T 5219" },
-          ],
-        },
-      }),
+      geminiFn: async (o) => {
+        asked.push(o);
+        const evidence = [{ source: 1, quote: "Arricam LT with Kodak Vision3 500T 5219 at T2.8 using single-source tungsten practicals" }];
+        return { ok: true, data: { techniques: [
+          { n: "One tungsten source a room", tp: ["Lighting", "Exposure"], x: "Night interiors rely on a single tungsten practical, metered at T2.8, so the corners of each room are allowed to go black.", evidence, searchKeywords: ["practical lamp", "tungsten"], season: 0 },
+          { n: "Old glass on a sharp stock", tp: ["Lens", "Texture"], x: "Speed Panchros from Cooke take the edge off the 35mm picture: highlights bloom slightly and skin stays soft.".replace("35mm ", ""), evidence, searchKeywords: ["cooke"], season: 0 },
+          { n: "500T for everything", tp: ["Negative"], x: "One stock, Kodak 5219, went through the Arricam for the whole shoot, which keeps grain and color the same from scene to scene.", evidence, searchKeywords: ["kodak"], season: 0 },
+        ] } };
+      },
     });
     const savedTech = JSON.parse(fs.readFileSync(path.join(root, "data", "techniques.json"), "utf8"));
     const fl = savedTech.films.find((f) => f.t === "Fatherland");
-    ok(runRes.changed && fl && fl.k.length === 3 && !("quote" in fl.k[0]) && fl.more.length === 1, "runAutoTechniques() saves schema-valid film, strips internal quote, and attaches verified more video link");
+    ok(runRes.changed && fl && fl.k.length === 3 && !("quote" in fl.k[0]) && fl.more.length === 2 && fl.more[1].k === "Interview" && fl.k[0].src[0][0] === "American Cinematographer", "runAutoTechniques() saves the cards without their evidence, with the checked video and the interview they rest on");
+    ok(asked.length === 2 && asked.every((o) => o.tier === "craft"), "one craft request a title when nothing needs correcting");
+    const again = await runAutoTechniques({ root, dataDir: path.join(root, "data"), maxFilms: 2, fetchImpl: mockFetch, geminiFn: async (o) => { asked.push(o); return { ok: false, reason: "api_error" }; } });
+    ok(!again.changed && asked.length === 2, "a title whose pages were read is not asked for again");
   }
 
   // 4. Smart News Curation (scripts/curate-news-gemini.mjs)

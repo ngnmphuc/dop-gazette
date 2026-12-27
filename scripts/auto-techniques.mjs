@@ -1,17 +1,18 @@
 #!/usr/bin/env node
 // Daily Techniques Auto-Update (#techniques) using Gemini Structured Outputs.
-// Picks 1-2 candidate films (Group A current season, Group B Watchlist DoPs, or <5 techniques enrichment),
-// verifies live HTTP 200 article & video URLs, extracts concrete cinematography techniques strictly from
-// fetched source text, enforces tests/test-techniques.mjs schema, and updates data/techniques.json.
-// Graceful fallback: exits 0 without modifying files if GEMINI_API_KEY is missing or rate-limited.
-// The one job of the "craft" model (gemini-helium, 20 requests a day) with watch-awards.mjs; one request per film.
+// Writes the cards of the tab the way the hand-written ones are (scripts/lib/technique-guide.mjs): picks 1-2 titles a day
+// (this season, earlier work of the Watchlist, thin cards), reads up to five interviews the site has found, asks the
+// "craft" model for 5-10 cards with a word-for-word passage as evidence, checks every card against the pages, and sends
+// the faulty ones back once. What still fails is left out. One title takes one or two requests of the 20 a day.
+// Exits 0 without changing a file when GEMINI_API_KEY is missing or the quota is gone.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { norm } from "./lib/util.mjs";
 import { callGeminiJSON, hasGeminiKey, outOfQuota } from "./lib/gemini.mjs";
+import { GUIDE, checkCard, flat, outletOf } from "./lib/technique-guide.mjs";
 import { contentHash, loadAiCache, saveAiCache, cacheHas, cacheSet, dopWordsArchivePath } from "./lib/ai-cache.mjs";
-import { VALID_TOPICS, pickTechniqueCandidates, fetchReadableArticle, verifyMoreLink } from "./lib/techniques-candidates.mjs";
+import { VALID_TOPICS, pickTechniqueCandidates, fetchReadableArticle, verifyMoreLink, looksLikeSeries } from "./lib/techniques-candidates.mjs";
 
 const ROOT = process.env.TQ_ROOT ? path.resolve(process.env.TQ_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DATA_DIR = process.env.TQ_DATA_DIR ? path.resolve(process.env.TQ_DATA_DIR) : path.join(ROOT, "data");
@@ -19,102 +20,74 @@ const readJson = (p, fallback) => { try { return JSON.parse(fs.readFileSync(p, "
 
 export const TECHNIQUES_RESPONSE_SCHEMA = {
   type: "OBJECT",
-  properties: {
-    techniques: {
-      type: "ARRAY",
-      items: {
-        type: "OBJECT",
-        properties: {
-          n: { type: "STRING", description: "Short concrete technique title, strictly under 50 characters." },
-          tp: {
-            type: "ARRAY",
-            items: { type: "STRING", enum: [...VALID_TOPICS] },
-            description: "1 to 3 valid cinematography topics.",
-          },
-          x: { type: "STRING", description: "Concrete technical breakdown, strictly 65 to 285 characters, naming real gear/exposure/lighting/focal-length/format facts from the article." },
-          sourceUrl: { type: "STRING", description: "Exact URL from the provided source list where this technique appears." },
-          searchKeywords: { type: "ARRAY", items: { type: "STRING" }, description: "3 to 5 short lowercase search words for this technique (gear, method, look) that are not in its title." },
-          quote: { type: "STRING", description: "Short verbatim quote from the article supporting the numbers/specs (for audit log only, never saved to JSON)." },
-        },
-        required: ["n", "tp", "x", "sourceUrl", "quote", "searchKeywords"],
-      },
-    },
-  },
+  properties: { techniques: { type: "ARRAY", items: { type: "OBJECT", properties: {
+    n: { type: "STRING", description: "Title: the idea in plain words, sentence case, 3 to 48 characters." },
+    tp: { type: "ARRAY", items: { type: "STRING", enum: [...VALID_TOPICS] }, description: "1 to 3 topics, the main one first." },
+    x: { type: "STRING", description: "One to three short sentences in your own words, 90 to 280 characters: what was done, with the figures of the source, then what it does to the picture." },
+    evidence: { type: "ARRAY", items: { type: "OBJECT", properties: {
+      source: { type: "INTEGER", description: "Number of the source." },
+      quote: { type: "STRING", description: "6 to 40 words copied from that source exactly, holding the figures of the card." },
+    }, required: ["source", "quote"] }, description: "Every source that supports the card, up to three." },
+    searchKeywords: { type: "ARRAY", items: { type: "STRING" }, description: "3 to 5 short lowercase search words." },
+    season: { type: "INTEGER", description: "Series only: the season, 0 when the source does not say." },
+  }, required: ["n", "tp", "x", "evidence", "searchKeywords", "season"] } } },
   required: ["techniques"],
 };
 
-export function sanitizeTechniqueItem(raw, verifiedSourcesByUrl) {
-  if (!raw || typeof raw !== "object") return null;
-  const n = String(raw.n || "").replace(/\s+/g, " ").trim();
-  const x = String(raw.x || "").replace(/\s+/g, " ").trim();
-  const quote = String(raw.quote || "").replace(/\s+/g, " ").trim();
-  const tp = [...new Set((Array.isArray(raw.tp) ? raw.tp : []).map((t) => String(t || "").trim()).filter((t) => VALID_TOPICS.has(t)))].slice(0, 3);
-  const srcUrl = String(raw.sourceUrl || "").trim();
-  const matchedSrc = verifiedSourcesByUrl.get(srcUrl) || [...verifiedSourcesByUrl.values()][0];
-  if (!matchedSrc || !/^https:\/\//.test(matchedSrc.u)) return null;
-  if (!n || n.length >= 50) return null;
-  if (!tp.length || tp.length > 3) return null;
-  const kw = [...new Set((Array.isArray(raw.searchKeywords) ? raw.searchKeywords : []).map((w) => String(w || "").replace(/\s+/g, " ").trim().toLowerCase()).filter((w) => w.length > 1 && w.length <= 40))].slice(0, 5);
-  if (x.length <= 60 || x.length >= 300) return null;
-  return {
-    entry: {
-      n,
-      tp,
-      x,
-      ...(kw.length ? { kw } : {}),
-      src: [[matchedSrc.s, matchedSrc.u]],
-    },
-    quote,
-  };
+const SOURCE_CHARS = 45000; // of all sources together; with the guide this stays under the 60,000 a request may carry
+/** Share the room: a short page leaves its part to the longer ones */
+export function fitSources(list, room = SOURCE_CHARS) {
+  const out = new Map(); let left = room, n = list.length;
+  for (const a of [...list].sort((x, y) => x.text.length - y.text.length)) { const t = a.text.slice(0, Math.floor(left / n--)); out.set(a, t); left -= t.length; }
+  return list.map((a) => ({ ...a, text: out.get(a) }));
 }
 
-export async function extractTechniquesForFilm(candidate, verifiedArticles, { geminiFn = callGeminiJSON } = {}) {
-  const byUrl = new Map(verifiedArticles.map((a) => [a.u, a]));
-  const sourcesText = verifiedArticles
-    .map((a, i) => `### SOURCE ${i + 1}\nOutlet: ${a.s}\nURL: ${a.u}\nTitle: ${a.t}\nText:\n${a.text}`)
-    .join("\n\n---\n\n");
+/** Cards for one title. existing: the cards it has already ([{ n, x }]). */
+export async function extractTechniquesForFilm(candidate, articles, { geminiFn = callGeminiJSON, existing = [] } = {}) {
+  const sources = fitSources(articles).map((a) => ({ ...a, s: outletOf(a.u, a.s), flat: flat(a.text) }));
+  const about = `${candidate.tv ? "Series" : "Film"}: ${candidate.t}${candidate.label && candidate.label !== "Series" ? ", " + candidate.label + " only" : ""} (${candidate.y})\nCinematographer: ${candidate.dop}\n`;
+  const have = existing.length ? `\nCARDS THE SITE HAS ALREADY (write other ones, never the same idea again):\n${existing.map((k) => "- " + k.n + ": " + k.x).join("\n")}\n` : "";
+  const text = "\nSOURCES\n" + sources.map((a, i) => `### SOURCE ${i + 1}\nOutlet: ${a.s}\nTitle: ${a.t}\n${a.text}`).join("\n\n");
+  const ask = (task) => geminiFn({ tier: "craft", prompt: about + have + task + text, systemInstruction: GUIDE, responseSchema: TECHNIQUES_RESPONSE_SCHEMA, temperature: 0.3, maxOutputTokens: 8192 });
+  const read = (res) => (Array.isArray(res.data?.techniques) ? res.data.techniques : []);
+  const none = (res) => ({ ok: false, reason: res.reason, error: res.error, stop: outOfQuota(res), failed: true, items: [], quotes: [], dropped: [] });
 
-  const systemInstruction = [
-    "You are an expert cinematography editor for The DoP Gazette.",
-    "Extract 5 to 8 concrete, verifiable cinematography techniques strictly from the provided interview/article text.",
-    "Rules:",
-    "- Every technique MUST cite concrete production facts from the text (lighting fixtures, T-stops, EI/ISO, focal lengths, film stocks, camera bodies, lensing, rigs, negative formats, color/DI pipelines).",
-    "- Never invent or extrapolate numbers or equipment not explicitly stated in the text.",
-    "- Write in crisp, direct English.",
-    "- Field `n`: short title strictly under 50 characters.",
-    "- Field `tp`: 1 to 3 topics chosen ONLY from: Lighting, Exposure, Negative, Lens, Color, Format, Camera, Movement, Texture, Night, Infrared, In camera.",
-    "- Field `x`: strictly between 70 and 280 characters.",
-    "- Field `sourceUrl`: exact URL from one of the provided sources.",
-    "- Field `searchKeywords`: 3 to 5 short lowercase words a reader could type to find this technique.",
-    "- Field `quote`: short verbatim excerpt from that source proving the numbers/facts.",
-  ].join("\n");
-
-  const prompt = `Film: ${candidate.t} (${candidate.y})\nCinematographer: ${candidate.dop}\n\n${sourcesText}`;
-  const res = await geminiFn({
-    tier: "craft",
-    prompt,
-    systemInstruction,
-    responseSchema: TECHNIQUES_RESPONSE_SCHEMA,
-    temperature: 0.15,
-    maxOutputTokens: 4096,
-  });
-  if (!res.ok) return { ok: false, reason: res.reason, error: res.error, stop: outOfQuota(res), failed: true, items: [], quotes: [] };
-
-  const rawList = Array.isArray(res.data?.techniques) ? res.data.techniques : [];
-  const items = [];
-  const quotes = [];
-  const seenN = new Set();
-  for (const r of rawList) {
-    const clean = sanitizeTechniqueItem(r, byUrl);
-    if (!clean) continue;
-    const nk = norm(clean.entry.n);
-    if (seenN.has(nk)) continue;
-    seenN.add(nk);
-    items.push(clean.entry);
-    quotes.push({ n: clean.entry.n, quote: clean.quote, src: clean.entry.src[0] });
-    if (items.length >= 10) break;
+  const res = await ask("\nWrite the cards.\n");
+  if (!res.ok) return none(res);
+  const taken = existing.map((k) => k.n), opt = () => ({ title: candidate.t, dop: candidate.dop, taken }), good = [], faulty = [], dropped = [];
+  const keep = (c, at) => { good.push({ at, ...c }); taken.push(c.entry.n); };
+  read(res).forEach((raw, at) => { const c = checkCard(raw, sources, opt()); if (c.hard.length || c.soft.length) faulty.push({ raw, c, at }); else keep(c, at); });
+  let stop = false;
+  if (faulty.length) {
+    const list = faulty.map(({ raw, c }, i) => `${i + 1}. ${JSON.stringify({ n: raw?.n, tp: raw?.tp, x: raw?.x, evidence: raw?.evidence })}\n   To correct: ${[...c.hard, ...c.soft].join("; ")}`).join("\n");
+    const again = await ask(`\nThese cards have faults. Correct each one from the sources and return them in the same order, one for each. When the sources do not support a card, return it with an empty x.\n${list}\n${good.length ? "Cards already accepted, not to be repeated: " + good.map((g) => g.entry.n).join("; ") + "\n" : ""}`);
+    stop = outOfQuota(again);
+    const fixed = again.ok ? read(again) : [];
+    faulty.forEach((f, i) => {
+      const c = fixed[i] ? checkCard(fixed[i], sources, opt()) : null;
+      if (c && !c.hard.length) keep(c, f.at);
+      else if (!f.c.hard.length && !taken.some((t) => flat(t) === flat(f.c.entry.n))) keep(f.c, f.at); // style only: the first version will do
+      else dropped.push(`${f.c.entry.n || "?"}: ${(c ? c.hard : f.c.hard).join("; ")}`);
+    });
   }
-  return { ok: items.length > 0, reason: items.length ? "ok" : "no_valid_items", items, quotes };
+  good.sort((a, b) => a.at - b.at);
+  // a card of one season takes nothing from another
+  const items = good.filter((g) => !candidate.sn || !g.season || g.season === candidate.sn).slice(0, 10);
+  return { ok: items.length > 0, reason: items.length ? "ok" : "no_valid_items", stop, model: res.model || "", items: items.map((g) => g.entry), seasons: items.map((g) => g.season), quotes: items.map((g) => ({ n: g.entry.n, quote: g.quote, src: g.entry.src[0] })), dropped };
+}
+
+/** Which season a series card stands for, the way the hand-written cards say it */
+export function seasonOf(candidate, seasons) {
+  const N = candidate.seasons || [], S = [...new Set(seasons.filter((n) => N.some((x) => x.n === n)))].sort((a, b) => a - b), year = (n) => (N.find((x) => x.n === n) || {}).y || candidate.y;
+  if (N.length === 1) return { tv: candidate.limited ? "Series" : "Season 1", ...(candidate.limited ? {} : { sn: 1 }), y: year(N[0].n) };
+  if (S.length === 1 && seasons.filter((n) => n === S[0]).length * 2 >= seasons.length) return { tv: "Season " + S[0], sn: S[0], y: year(S[0]) };
+  if (S.length > 1 && S[S.length - 1] - S[0] === S.length - 1) return { tv: `Seasons ${S[0]}–${S[S.length - 1]}`, y: year(S[S.length - 1]) };
+  return { tv: "Series", y: candidate.y };
+}
+
+/** The pages the cards rest on, for "Watch, Listen and Read" */
+export function readingOf(articles, dop) {
+  return articles.map((a) => ({ k: /\binterview\b|\bq ?& ?a\b|\b(?:on|talks?|explains?|discusses|breaks? down|tells)\b/i.test(a.t) && flat(a.t).includes(flat(dop).split(" ").pop()) ? "Interview" : "Feature", t: a.t.slice(0, 140), s: outletOf(a.u, a.s).slice(0, 60), u: a.u, p: a.p || "" }));
 }
 
 export async function runAutoTechniques({
@@ -149,48 +122,60 @@ export async function runAutoTechniques({
   const film = readJson(path.join(dataDir, "film", "latest.json"), []);
   const meta = readJson(path.join(dataDir, "film-metadata.json"), {});
 
+  const tv = readJson(path.join(dataDir, "tv.json"), {});
+
   const cache = loadAiCache(cachePath);
-  const candidates = pickTechniqueCandidates({ tech, wl, nom, fest, words, prof, feed, film, meta, maxFilms: Math.max(1, Math.min(2, maxFilms || 2)), now });
-  console.log(`[auto-techniques] Selected ${candidates.length} candidate(s): ${candidates.map((c) => `${c.t} (${c.y}) [${c.group}]`).join(", ") || "none"}`);
+  const want = Math.max(1, Math.min(2, maxFilms || 2));
+  // A longer list than needed: a title whose pages cannot be read, or gave nothing, makes room for the next one
+  const triedKey = (c) => "v2|" + (c.tv ? "tv:" : "") + norm(c.t) + "|" + contentHash(c.articles.map((a) => a.u).sort().join(" "));
+  const candidates = pickTechniqueCandidates({ tech, wl, nom, fest, words, prof, feed, film, meta, tv, maxFilms: 60, now }).filter((c) => wlJson.includes(c.dop) && !cacheHas(cache, triedKey(c), "", { ttlDays: 60, now })).slice(0, 12);
+  console.log(`[auto-techniques] Next in line: ${candidates.map((c) => `${c.t} (${c.y}) [${c.group}${c.tv ? ", series" : ""}]`).join(", ") || "none"}`);
 
   let added = 0;
   let enriched = 0;
   const reportLines = [`# Daily Techniques Auto-Update (${new Date(now).toISOString().slice(0, 10)})`, ""];
 
+  let asked = 0;
   for (const cand of candidates) {
-    if (!wlJson.includes(cand.dop)) continue;
+    if (asked >= want) break;
+    const existing = tech.films.find((f) => cand.mode === "enrich" && norm(f.t) === norm(cand.t) && Number(f.y) === Number(cand.y));
     const verified = [];
     for (const art of cand.articles) {
-      if (cacheHas(cache, art.u)) continue;
-      const got = await fetchReadableArticle(art.u, fetchImpl);
-      if (got.ok) {
-        verified.push({ ...art, u: got.finalUrl || art.u, text: got.text });
-      }
+      const got = await fetchReadableArticle(art.u, fetchImpl, { maxChars: SOURCE_CHARS });
+      if (!got.ok) continue;
+      // the page must be about this title and name the cinematographer
+      const text = flat(art.t + " " + got.text);
+      if (!text.includes(flat(cand.t)) || !text.includes(flat(cand.dop).split(" ").pop())) continue;
+      if (!cand.tv && !existing && looksLikeSeries(art.t + " " + art.u, got.text)) continue;
+      verified.push({ ...art, u: got.finalUrl || art.u, text: got.text });
     }
     if (!verified.length) {
-      console.log(`[auto-techniques] Skip ${cand.t}: no readable HTTP 200 new articles.`);
+      console.log(`[auto-techniques] Skip ${cand.t}: no page to read.`);
+      cacheSet(cache, triedKey(cand), { film: cand.t, ok: false, count: 0 }, "", now);
       continue;
     }
-
-    const extracted = await extractTechniquesForFilm(cand, verified, { geminiFn });
-    // a refused or broken request says nothing about the article: it is read again next time
-    if (!extracted.failed) for (const a of verified) {
-      cacheSet(cache, a.u, { film: cand.t, ok: extracted.ok, count: extracted.items.length }, contentHash(a.text), now);
-    }
-
-    if (!extracted.ok || !extracted.items.length) {
-      console.log(`[auto-techniques] Skip ${cand.t}: ${extracted.reason || extracted.error || "no techniques extracted"}`);
+    asked++;
+    const extracted = await extractTechniquesForFilm(cand, verified, { geminiFn, existing: existing ? existing.k : [] });
+    // a refused or broken request says nothing about the pages: they are read again next time
+    if (!extracted.failed) cacheSet(cache, triedKey(cand), { film: cand.t, ok: extracted.ok, count: extracted.items.length }, "", now);
+    for (const d of extracted.dropped) console.log(`[auto-techniques] ${cand.t}: left out "${d}"`);
+    if (extracted.stop) asked = want;
+    const enough = extracted.items.length >= (existing ? 1 : 3);
+    if (!enough) {
+      console.log(`[auto-techniques] Skip ${cand.t}: ${extracted.reason === "ok" ? "only " + extracted.items.length + " good card(s)" : extracted.reason || extracted.error}`);
       if (extracted.stop) { console.log("[auto-techniques] Out of quota: what is done is saved, the rest waits for the next run."); break; }
       continue;
     }
+    console.log(`[auto-techniques] ${cand.t} (${cand.y}), ${cand.dop}: ${extracted.items.length} cards from ${verified.length} page(s)${extracted.model ? ", " + extracted.model : ""}`);
+    for (const k of extracted.items) console.log(`  - ${k.n} [${k.tp.join(", ")}] ${k.x} (${k.src.map((x) => x[0]).join(", ")})`);
 
     const verifiedMore = [];
-    for (const m of cand.more.slice(0, 3)) {
+    for (const m of cand.more.slice(0, 5)) {
       const okMore = await verifyMoreLink(m, fetchImpl);
       if (okMore) verifiedMore.push(okMore);
     }
+    verifiedMore.push(...readingOf(verified, cand.dop)); // these pages have just been read
 
-    const existing = tech.films.find((f) => norm(f.t) === norm(cand.t) && Number(f.y) === Number(cand.y));
     if (existing) {
       const haveN = new Set(existing.k.map((k) => norm(k.n)));
       let addedK = 0;
@@ -212,13 +197,15 @@ export async function runAutoTechniques({
         for (const q of extracted.quotes) reportLines.push(`- **${q.n}** (${q.src[0]}): "${q.quote}"`);
         reportLines.push("");
       }
-    } else if (extracted.items.length >= 3) {
+    } else {
+      const season = cand.tv ? seasonOf(cand, extracted.seasons) : null, y = season ? season.y : cand.y;
       // Never duplicate an existing t+y pair
-      if (tech.films.some((f) => f.t + f.y === cand.t + cand.y)) continue;
+      if (tech.films.some((f) => f.t + f.y === cand.t + y)) continue;
       const newFilm = {
         t: cand.t,
-        y: cand.y,
+        y,
         dop: cand.dop,
+        ...(season ? { tv: season.tv, ...(season.sn ? { sn: season.sn } : {}), ...(/^https:/.test(cand.img) ? { img: cand.img } : {}) } : {}),
         ...(cand.page ? { page: cand.page } : {}),
         k: extracted.items.slice(0, 10),
         ...(verifiedMore.length ? { more: verifiedMore } : {}),

@@ -1,7 +1,7 @@
 # Daily Techniques Auto-Update (#techniques) via Gemini Structured Outputs.
-# Picks 1-2 candidate films (Group A current season, Group B Watchlist DoPs, or <5 techniques enrichment),
-# extracts concrete techniques from live HTTP 200 sources, validates with test-techniques.mjs & test-making.mjs,
-# and commits only data/techniques.json directly to main if all tests pass.
+# Writes the cards the way the hand-written ones are (scripts/lib/technique-guide.mjs): 1-2 titles a day, films and series,
+# from the interviews the site has found. Every card is checked against its pages; data/techniques.json is committed to
+# main only when the tests pass.
 name: Techniques Auto-Update (Gemini)
 
 on:
@@ -40,7 +40,7 @@ jobs:
         run: |
           mkdir -p /tmp/dg-data/feed /tmp/dg-data/film
           git fetch -q origin data
-          for f in data/festivals.json data/dop-words.json data/dop-profiles.json data/feed/latest.json data/film/latest.json data/film-metadata.json data/ai-cache-techniques.json; do
+          for f in data/festivals.json data/dop-words.json data/dop-profiles.json data/feed/latest.json data/film/latest.json data/film-metadata.json data/tv.json data/ai-cache-techniques.json; do
             if git cat-file -e "FETCH_HEAD:$f" 2>/dev/null; then
               out="/tmp/dg-data/${f#data/}"
               mkdir -p "$(dirname "$out")"
@@ -67,7 +67,7 @@ jobs:
       - name: Validate data/techniques.json against test suite
         run: |
           set +e
-          { node tests/test-techniques.mjs && node tests/test-making.mjs; } 2>&1 | tee -a /tmp/workflow-step.log
+          { node tests/test-techniques.mjs && node tests/test-technique-guide.mjs && node tests/test-making.mjs; } 2>&1 | tee -a /tmp/workflow-step.log
           exit ${PIPESTATUS[0]}
       - name: Commit and push data/techniques.json to main
         if: ${{ steps.extract.outputs.changed == 'true' && inputs.dry_run != true }}

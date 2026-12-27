@@ -1,6 +1,5 @@
 # Twice a day, no AI: the television series followed (scripts/tv-series.mjs → data/tv.json), the official trailers
-# (scripts/trailers.mjs → data/trailers.json), and techniques in the cinematographers' own words for films without a
-# written card (scripts/techniques-auto.mjs → data/techniques-auto.json). Saves outside the "gazette" queue, after running gathers, with a lease.
+# (scripts/trailers.mjs → data/trailers.json). Saves outside the "gazette" queue, after running gathers, with a lease.
 name: Update TV series
 
 on:
@@ -11,10 +10,8 @@ on:
       - "scripts/lib/tv-series.mjs"
       - "js/tvcore.js"
       - "scripts/trailers.mjs"
-      - "scripts/techniques-auto.mjs"
       - "scripts/lib/tv-facts.mjs"
       - "scripts/lib/tmdb.mjs"
-      - "scripts/lib/quotes.mjs"
       - "config/tv-series.json"
       - ".github/workflows/update-tv.yml"
   schedule:
@@ -49,30 +46,26 @@ jobs:
       - name: Inputs from the data branch
         run: |
           git fetch -q origin data
-          for f in data/festivals.json data/dop-profiles.json data/tv.json data/feed/latest.json data/film/latest.json data/dop-words.json data/film-metadata.json data/releases.json data/trailers.json data/techniques-auto.json; do
+          for f in data/festivals.json data/dop-profiles.json data/tv.json data/feed/latest.json data/film/latest.json data/dop-words.json data/film-metadata.json data/releases.json data/trailers.json; do
             git cat-file -e "FETCH_HEAD:$f" 2>/dev/null && { mkdir -p "$(dirname "$f")"; git show "FETCH_HEAD:$f" > "$f"; } || echo "no $f"
           done
       - name: Tests
-        run: node tests/test-tv-series.mjs && node tests/test-tv-facts.mjs && node tests/test-trailers.mjs && node tests/test-quotes.mjs
+        run: node tests/test-tv-series.mjs && node tests/test-tv-facts.mjs && node tests/test-trailers.mjs
       - name: Build data/tv.json
         run: |
           set +e; TV_PRINT=1 node scripts/tv-series.mjs | tee tv.log; rc=${PIPESTATUS[0]}; set -e
           { echo "### TV series"; echo '```'; cat tv.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           exit $rc
-      # The series are saved whatever happens to these two: each keeps its previous file when it fails
+      # The series are saved whatever happens to the trailers, which keep their previous file
       - name: Trailers
         continue-on-error: true
         run: timeout 900 node scripts/trailers.mjs | tee -a "$GITHUB_STEP_SUMMARY"
-      - name: Techniques in their own words
-        continue-on-error: true
-        run: set -o pipefail; TQ_PRINT=1 timeout 900 node scripts/techniques-auto.mjs | tee tq.log && head -3 tq.log >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
           name: tv
           path: |
             data/tv.json
             data/trailers.json
-            data/techniques-auto.json
           if-no-files-found: error
           retention-days: 3
 
@@ -90,7 +83,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/wait-gather.sh "${{ github.repository }}" update.yml update-books.yml update-dop-profiles.yml
       - name: Save to the data branch
-        run: set -o pipefail; bash scripts/save-data-files.sh tv data/tv.json data/trailers.json data/techniques-auto.json | tee save.log
+        run: set -o pipefail; bash scripts/save-data-files.sh tv data/tv.json data/trailers.json | tee save.log
       - name: Publish (a full gather run, unless one is already queued)
         env:
           GH_TOKEN: ${{ github.token }}

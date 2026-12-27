@@ -5,13 +5,14 @@ import { norm } from "./util.mjs";
 import { filmOf, bareTitle } from "../../js/wordfilm.js";
 import { isNoise } from "../../js/techcore.js";
 import { splitPeople } from "../../js/people.js";
+import { seriesIndex, seriesOf } from "../../js/tvcore.js";
 
 export const VALID_TOPICS = new Set([
   "Lighting", "Exposure", "Negative", "Lens", "Color", "Format",
   "Camera", "Movement", "Texture", "Night", "Infrared", "In camera",
 ]);
 
-export const TRUSTED_ARTICLE_RE = /^https:\/\/(?:www\.)?(?:theasc\.com\/|ascmag\.com\/|kodak\.com\/|motionpictures\.org\/|ymcinema\.com\/|cined\.com\/|nofilmschool\.com\/|indiewire\.com\/|postperspective\.com\/|awardsdaily\.com\/|goldderby\.com\/|moveablefest\.com\/|cinematography\.world\/|panavision\.com\/|afcinema\.com\/|thefilmstage\.com\/|awardsradar\.com\/|variety\.com\/|hollywoodreporter\.com\/|deadline\.com\/|slashfilm\.com\/|collider\.com\/|provideocoalition\.com\/|filmmakermagazine\.com\/|britishcinematographer\.co\.uk\/|keslowcamera\.com\/|frame\.io\/|blog\.frame\.io\/|fdtimes\.com\/|arri\.com\/|zeiss\.com\/|leitz-cine\.com\/|cookeoptics\.com\/)/i;
+export const TRUSTED_ARTICLE_RE = /^https:\/\/(?:www\.)?(?:theasc\.com\/|ascmag\.com\/|kodak\.com\/|motionpictures\.org\/|ymcinema\.com\/|cined\.com\/|nofilmschool\.com\/|indiewire\.com\/|postperspective\.com\/|awardsdaily\.com\/|goldderby\.com\/|moveablefest\.com\/|cinematography\.world\/|panavision\.com\/|afcinema\.com\/|thefilmstage\.com\/|awardsradar\.com\/|variety\.com\/|hollywoodreporter\.com\/|deadline\.com\/|slashfilm\.com\/|collider\.com\/|provideocoalition\.com\/|filmmakermagazine\.com\/|britishcinematographer\.co\.uk\/|keslowcamera\.com\/|frame\.io\/|blog\.frame\.io\/|fdtimes\.com\/|arri\.com\/|zeiss\.com\/|leitz-cine\.com\/|cookeoptics\.com\/|thewrap\.com\/|definitionmagazine\.com\/|newsshooter\.com\/)/i;
 
 export const VIDEO_OR_PODCAST_RE = /^https:\/\/(?:www\.)?(?:youtube\.com\/watch\?v=|youtu\.be\/|vimeo\.com\/\d+|podcasts\.apple\.com\/|open\.spotify\.com\/episode\/|teamdeakins\.libsyn\.com\/|wanderingdp\.com\/|theasc\.com\/podcasts\/)/i;
 
@@ -29,7 +30,7 @@ function cleanHtmlToText(html) {
   s = s.replace(/&nbsp;|&#160;/gi, " ")
     .replace(/&amp;/gi, "&")
     .replace(/&quot;/gi, '"')
-    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&#39;|&apos;|&[lr]squo;/gi, "'").replace(/&[lr]dquo;/gi, '"').replace(/&ndash;/gi, "–").replace(/&mdash;/gi, "—").replace(/&hellip;/gi, "…").replace(/&eacute;/gi, "é")
     .replace(/&#x([\da-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16)))
     .replace(/&#(\d+);/gi, (_, n) => String.fromCodePoint(Number(n)));
   return s.replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
@@ -78,11 +79,17 @@ export async function verifyMoreLink(item, fetchImpl = fetch, { timeoutMs = 1000
   }
 }
 
-function collectSourcesForFilm(title, year, dopName, dopId, { words, stories, existingUrls = new Set(), allowExtra }) {
+/** Is this page about a television series? (a film candidate that is one is left to the series side) */
+export const looksLikeSeries = (head, text) => /\b(?:tv|season[ -]\d+|(?:limited|tv|television)[ -]series|miniseries|showrunner)\b/i.test(String(head || "").replace(/[-_/]/g, " ")) || (String(text || "").match(/\b(?:episodes?|seasons? (?:\d+|one|two|three|four|five)|showrunners?|the pilot)\b/gi) || []).length >= 4;
+
+const NORMS = new Map(), normOf = (t) => { let v = NORMS.get(t); if (v === undefined) NORMS.set(t, v = norm(t)); return v; };
+function collectSourcesForFilm(title, year, dopName, dopId, { words, stories, existingUrls = new Set(), allowExtra, tv = false }) {
   const articles = [];
   const more = [];
   const seenUrl = new Set(existingUrls);
-  const films = [[title, year || 0]];
+  const films = [[title, year || 0]], ix = tv ? seriesIndex([{ k: "x", t: title, own: true }]) : null, long = norm(title).split(" ").sort((a, b) => b.length - a.length)[0] || "";
+  // a headline without the longest word of the title is about something else: said cheaply, before the real reading
+  const about = (t) => normOf(t).includes(long) && (ix ? seriesOf(t, ix) : filmOf(t, films));
   const dopNorm = norm(dopName);
 
   const consider = (raw) => {
@@ -100,17 +107,17 @@ function collectSourcesForFilm(title, year, dopName, dopId, { words, stories, ex
   };
 
   for (const x of words?.people?.[dopId]?.w || []) {
-    if (filmOf(x.t || "", films) || norm(x.f || "") === norm(title)) consider(x);
+    if (about(x.t || "") || norm(x.f || "") === norm(title)) consider(x);
   }
   for (const x of stories || []) {
     const txt = x.te || x.t || "";
-    if (!filmOf(txt, films)) continue;
+    if (!about(txt)) continue;
     const names = (x.n || []).map(norm);
     if (names.includes(dopNorm) || norm(txt).includes(dopNorm) || /cinematograph|director of photography|\bdp\b/i.test(txt)) {
       consider(x);
     }
   }
-  return { articles: articles.slice(0, 4), more: more.slice(0, 4) };
+  return { articles: articles.slice(0, 5), more: more.slice(0, 6) };
 }
 
 /**
@@ -127,6 +134,7 @@ export function pickTechniqueCandidates({
   feed = [],
   film = [],
   meta = {},
+  tv = {},
   maxFilms = 3,
   now = Date.now(),
   allowExtra = null,
@@ -167,11 +175,14 @@ export function pickTechniqueCandidates({
     return Number(fallbackYear) > 1900 ? Number(fallbackYear) : YEAR;
   };
 
+  // Series have their own side of the tab: never filed as a film
+  const series = new Set((tv.series || []).map((s) => norm(bareTitle(s.t))));
+
   // --- Group A: Current season (nominations/shortlists, recent festivals, trending) ---
   const groupAMap = new Map();
   const addA = (rawTitle, dopRaw, yearHint, score, why) => {
     const t = bareTitle(String(rawTitle || "").replace(/\s*\(\s*\d{4}\s*\)$/, "")).trim();
-    if (!t || techByKey.has(norm(t))) return;
+    if (!t || techByKey.has(norm(t)) || series.has(norm(t))) return;
     for (const name of splitPeople(dopRaw)) {
       const w = dopsByNorm.get(norm(name));
       if (!w) continue;
@@ -213,9 +224,22 @@ export function pickTechniqueCandidates({
   for (const c of groupAMap.values()) {
     const src = collectSourcesForFilm(c.t, c.y, c.dop, c.dopId, { words, stories, allowExtra });
     if (!src.articles.length) continue;
-    const recentHits = recentStories.filter((s) => filmOf(s.te || s.t || "", [[c.t, c.y]])).length;
+    const recentHits = recentStories.filter((s) => normOf(s.te || s.t || "").includes(norm(c.t).split(" ").sort((a, b) => b.length - a.length)[0] || "") && filmOf(s.te || s.t || "", [[c.t, c.y]])).length;
     c.score += Math.min(recentHits * 2, 8) + src.articles.length;
     groupAList.push({ ...c, why: [...c.why], articles: src.articles, more: src.more });
+  }
+  // Series by a cinematographer of the Watchlist: on air within the last 400 days with the season, older ones after it
+  const oldSeries = [];
+  for (const s of tv.series || []) {
+    if (!s.t || techByKey.has(norm(bareTitle(s.t)))) continue;
+    for (const name of s.dop || []) {
+      const w = dopsByNorm.get(norm(name)); if (!w) continue;
+      const src = collectSourcesForFilm(s.t, s.y, w.name, w.id, { words, stories, allowExtra, tv: true });
+      if (!src.articles.length) continue;
+      const recent = (s.seasons || []).some((x) => x.s && Math.abs(now - Date.parse(x.s)) < 400 * 864e5);
+      (recent ? groupAList : oldSeries).push({ group: recent ? "A" : "B", mode: "new", t: s.t, y: s.y, tv: true, seasons: (s.seasons || []).map((x) => ({ n: x.n, y: Number(String(x.s || "").slice(0, 4)) || 0 })), limited: s.fmt === "limited", img: s.img || "", dop: w.name, dopId: w.id, page: "", score: recent ? 6 + src.articles.length : 20 + src.articles.length * 5, why: ["series"], articles: src.articles, more: src.more });
+      break;
+    }
   }
   groupAList.sort((a, b) => b.score - a.score || b.articles.length - a.articles.length || b.y - a.y);
 
@@ -228,7 +252,7 @@ export function pickTechniqueCandidates({
     for (const [t0, y0] of prof?.profiles?.[w.id]?.f || []) {
       const t = bareTitle(t0);
       const y = Number(y0) || 0;
-      if (!t || y <= 1900 || techByKey.has(norm(t)) || seenB.has(norm(t))) continue;
+      if (!t || y <= 1900 || techByKey.has(norm(t)) || series.has(norm(t)) || seenB.has(norm(t))) continue;
       const src = collectSourcesForFilm(t, y, w.name, w.id, { words, stories, allowExtra });
       if (!src.articles.length) continue;
       const score = (existingCount === 0 ? 100 : Math.max(0, 40 - existingCount * 15)) + src.articles.length * 5 + (y >= 2000 ? 3 : 1);
@@ -253,6 +277,7 @@ export function pickTechniqueCandidates({
       groupBList.push(best);
     }
   }
+  groupBList.push(...oldSeries);
   groupBList.sort((a, b) => b.score - a.score || b.articles.length - a.articles.length || b.y - a.y);
 
   // --- Enrichment: Existing films with < 5 techniques that have new unreferenced sources ---
@@ -263,7 +288,7 @@ export function pickTechniqueCandidates({
     if (!w) continue;
     const usedUrls = new Set();
     for (const k of f.k || []) for (const [, u] of k.src || []) usedUrls.add(u);
-    const src = collectSourcesForFilm(f.t, f.y, w.name, w.id, { words, stories, existingUrls: usedUrls, allowExtra });
+    const src = collectSourcesForFilm(f.t, f.y, w.name, w.id, { words, stories, existingUrls: usedUrls, allowExtra, tv: Boolean(f.tv) });
     if (!src.articles.length) continue;
     enrichList.push({
       group: "enrich",
@@ -273,6 +298,7 @@ export function pickTechniqueCandidates({
       dop: f.dop,
       dopId: w.id,
       page: f.page || "",
+      ...(f.tv ? { tv: true, label: f.tv, sn: f.sn || 0 } : {}),
       existingCount: (f.k || []).length,
       score: (5 - (f.k || []).length) * 10 + src.articles.length * 3,
       why: [`enrich (<5 techniques: ${(f.k || []).length})`],
@@ -288,7 +314,7 @@ export function pickTechniqueCandidates({
   const picked = [];
   const pickedKeys = new Set();
   let round = 0;
-  while (picked.length < maxFilms && round < 10) {
+  while (picked.length < maxFilms && round < 60) {
     let added = false;
     for (const bucket of buckets) {
       if (picked.length >= maxFilms) break;
