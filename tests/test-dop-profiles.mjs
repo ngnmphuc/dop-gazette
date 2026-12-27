@@ -268,4 +268,11 @@ try {
     ok(c.dirs.join() === "Joel Coen,Ethan Coen" && !r.dirs.length, "directors of a filmography: each co-director once, none invented"); ok(/"mul"/.test(P.posterQuery(["Q1"])), "directors: names Wikidata keeps for every language at once (Christopher Nolan)"); }
   ok(P.matchFilm([["Babylon", 2022], ["Babylon", 1980]], r)[1] === 2022 && P.matchFilm([["Babel", 2006]], r) === null, "posters: a film is matched by title and year");
   ok(P.posterPath("https://upload.wikimedia.org/wikipedia/en/1/1e/A_Poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api") === "en/1/1e/A_Poster.jpg" && P.posterPath("https://upload.wikimedia.org/wikipedia/commons/a/a1/Film_logo.svg") === "" && P.posterPath("https://example.org/x.jpg") === "", "posters: Wikipedia addresses with or without a query; no logos, no other host"); }
+{ // 27 Dec 2026: the first run with TMDB was refused, eight pictures and director lists were under a title or year since corrected
+  const F = [["Nosferatu", 2024], ["DreamQuil", 2025], ["The Trip", 2010], ["The Trip (TV series)", 2010]];
+  const m = P.rekey(F, { "Nosferatu (2024 film)|2024": "a", "dreamquil|2026": "b", "The Trip|2010": "c", "Gone|1999": "d", "Trip|2010": "e" });
+  ok(JSON.stringify(m) === JSON.stringify({ "The Trip|2010": "c", "Nosferatu|2024": "a", "DreamQuil|2025": "b" }), "pictures follow a corrected title or year, and go with a film no longer listed: " + JSON.stringify(m));
+  const u = P.mergeFilms([{ t: "Violence Violence", y: 2027, src: "p" }, { t: "Violence Violence (film)", y: 2027, src: "p" }, { t: "The Trip", y: 2010, src: "p" }, { t: "The Trip (TV series)", y: 2010, src: "p" }, { t: "The Bear (TV series)", y: 2022, src: "p" }]).films.map((f) => f[0]);
+  ok(JSON.stringify(u.sort()) === JSON.stringify(["The Bear", "The Trip", "The Trip (TV series)", "Violence Violence"]), "one film under an article's name and its own is one; a film and a series of one title stay two: " + u);
+  ok(P.mergeAwards([{ a: "Camerimage – Golden Frog", f: "Fatherland (2026 film)", y: 2026, won: true, src: "d" }]).w[0][1] === "Fatherland", "awards name the film, not its Wikipedia article"); }
 console.log(`DoP profiles test: ${n} passed`);

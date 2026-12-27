@@ -500,13 +500,35 @@ export function tmdbFilms(json) {
 const RANK = { i: 0, d: 1, p: 2, t: 3 };
 /** Union of the sources: the same IMDb id, else the same title with the year ±1 (or one side without a year).
  *  → [[title, year|null]] newest first (no year last) and the per-source counts */
+/** An article's name without what sets it apart on Wikipedia: "Fatherland (2026 film)" → Fatherland, "The Bear (TV series)"
+ *  → The Bear with the type kept → {t, ty} */
+const APART = /\s*\(((?:(?:18|19|20)\d\d\s+)?(?:[\p{L}-]+\s+){0,2}?)(film|movie|TV series|television series|miniseries|TV film|television film|short film|short)\)$/iu;
+export function plainTitle(t) {
+  const m = APART.exec(String(t ?? "")); if (!m || !m.index) return { t, ty: null };
+  const w = m[2].toLowerCase();
+  return { t: t.slice(0, m.index), ty: /^(tv|television) series$/.test(w) ? "tvSeries" : w === "miniseries" ? "tvMiniSeries" : /^(tv|television) film$/.test(w) ? "tvMovie" : /^short/.test(w) ? "short" : null };
+}
+/** Pictures and directors are kept under "title|year": the key follows its film when the title or year was corrected,
+ *  and goes when the film did */
+export function rekey(films, map) {
+  const out = {}, id = (f) => f[0] + "|" + (f[1] || ""), exact = new Set(films.map(id));
+  for (const [k, v] of Object.entries(map || {})) if (exact.has(k)) out[k] = v;
+  for (const [k, v] of Object.entries(map || {})) {
+    if (exact.has(k)) continue;
+    const at = k.lastIndexOf("|"), key = titleKey(plainTitle(k.slice(0, at)).t), y = +k.slice(at + 1) || null;
+    const L = films.filter((f) => titleKey(f[0]) === key && (!y || !f[1] || Math.abs(y - f[1]) <= 1));
+    if (L.length === 1 && !out[id(L[0])]) out[id(L[0])] = v;
+  }
+  return out;
+}
 export function mergeFilms(list) {
   const groups = [];
-  const sorted = list.filter((f) => f && f.t).slice().sort((a, b) => RANK[a.src] - RANK[b.src]);
+  list = list.filter((f) => f && f.t).map((f) => { const p = plainTitle(f.t); return p.t === f.t ? f : { ...f, t: p.t, ty: f.ty || p.ty, labelled: p.ty }; });
+  const sorted = list.slice().sort((a, b) => RANK[a.src] - RANK[b.src]);
   for (const f of sorted) {
     const k = titleKey(f.t);
     let g = f.tt ? groups.find((x) => x.tt.has(f.tt)) : null;
-    if (!g) g = groups.find((x) => x.keys.has(k) && (f.y == null || x.y == null || Math.abs(x.y - f.y) <= 1) && !(f.tt && x.tt.size && !x.tt.has(f.tt)));
+    if (!g) g = groups.find((x) => x.keys.has(k) && (f.y == null || x.y == null || Math.abs(x.y - f.y) <= 1) && !(f.tt && x.tt.size && !x.tt.has(f.tt)) && !(f.labelled && x.names[f.src] && x.ty !== f.labelled));
     if (!g) { g = { t: f.t, y: f.y, keys: new Set(), tt: new Set(), src: new Set(), ty: null, names: {} }; groups.push(g); }
     g.keys.add(k); if (f.tt) g.tt.add(f.tt); g.src.add(f.src); if (!g.ty && f.ty) g.ty = f.ty;
     if (!g.names[f.src]) g.names[f.src] = f.t;
@@ -536,6 +558,7 @@ export function mergeAwards(list) {
   const wins = [], noms = [], hons = [];
   // A "work" that is the honour itself ("Lifetime Achievement Award" in the work column) is no film
   const honour = (r) => r.f && (/\b(award|prize|honou?r|lifetime|career achievement|tribute|medal|fellowship)\b/i.test(r.f) || r.a.toLowerCase().includes(r.f.toLowerCase()));
+  list = list.map((r) => (r && r.f ? { ...r, f: plainTitle(r.f).t } : r));
   list = list.map((r) => (r && honour(r) ? { ...r, f: null } : r)).map((r) => (r && r.won && !r.hon && HONORARY.test(r.a) ? { ...r, hon: true } : r));
   const sorted = list.filter((r) => r && r.a).slice().sort((a, b) => RANK[a.src] - RANK[b.src]);
   // the richer record stays: a film, a year, the longer award name of the same award

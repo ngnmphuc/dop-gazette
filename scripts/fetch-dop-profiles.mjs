@@ -36,7 +36,7 @@ import { createFilmIdentityIndex, canonicalizeFilmRow, resolveFilmIdentity } fro
 // Version of the awards reading (12 Dec 2026: 2 = three Wikipedia formats, list sub-pages, native wikis, reverse
 // Wikidata statements); a profile read by an older version does not keep its earlier awards on a smaller result
 const AWARDS_V = 2;
-import { posterQuery, posterRows, posterPath, matchFilm, UA, principalsHit, episodeHit, basicsHit, nameHit, personKey, imdbFilms, infoQuery, infoRows, filmsQuery, filmsRows, awardsQuery, awardsReverseQuery, awardsRows, awardsSubpages, sitelinksQuery, sitelinksRows, NATIVE_WIKIS, wikiFilmography, wikiAwards, awardsListTitle, tmdbFilms, mergeFilms, mergeAwards, unionProfile, dropStrayWorks } from "./lib/dop-profile.mjs";
+import { posterQuery, posterRows, posterPath, matchFilm, UA, principalsHit, episodeHit, basicsHit, nameHit, personKey, imdbFilms, infoQuery, infoRows, filmsQuery, filmsRows, awardsQuery, awardsReverseQuery, awardsRows, awardsSubpages, sitelinksQuery, sitelinksRows, NATIVE_WIKIS, wikiFilmography, wikiAwards, awardsListTitle, tmdbFilms, mergeFilms, rekey, mergeAwards, unionProfile, dropStrayWorks } from "./lib/dop-profile.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DIR = process.env.DOPP_DIR || path.join(ROOT, "data");
@@ -339,6 +339,8 @@ let posterN = 0, posterErr = 0, dirN = 0;
   log(`  posters: ${byArticle.size} film articles`);
   SOURCES.posters = `${posterErr ? "degraded" : "ok"} (${posterN} posters, directors of ${dirN} films for ${todo.length} cinematographers read now)`;
 }
+// Every picture and director list belongs to a film of the list as it is now
+for (const p of Object.values(profiles)) for (const k of ["i", "d"]) if (p[k]) { const m = rekey(p.f, p[k]); if (Object.keys(m).length) p[k] = m; else delete p[k]; }
 // Cinematographers taken off the Watchlist drop out of the file (their state stays for a return)
 const completed = roster.filter((d) => S(d).lastCheckedAt).length;
 const out = { v: 1, meta: { generatedAt: new Date(NOW).toISOString(), totalProfiles: Object.keys(profiles).length, completedCount: completed, rosterSize: roster.length, batch: batch.length, sources: SOURCES }, profiles };
