@@ -1,0 +1,24 @@
+// The trailer picked from TMDB's videos, season crews, and data/trailers.json against a mock (no network)
+import assert from "node:assert/strict";
+import fs from "node:fs"; import os from "node:os"; import path from "node:path"; import http from "node:http"; import { execFile } from "node:child_process"; import { fileURLToPath } from "node:url";
+import { pickTrailer, seasonCrew, sameTitle } from "../scripts/lib/tmdb.mjs";
+const v = (key, type, name, o = {}) => ({ site: "YouTube", key: key.padEnd(11, "x"), type, name, official: true, iso_639_1: "en", published_at: "2026-06-01", ...o }), K = (s) => s.padEnd(11, "x");
+assert.equal(pickTrailer([v("clip", "Clip", "Scene"), v("teaser", "Teaser", "Teaser"), v("main", "Trailer", "Official Trailer"), v("fan", "Trailer", "Trailer", { official: false }), v("redo", "Trailer", "IMAX Re-Release Trailer", { published_at: "2027-01-01" })]), K("main"));
+assert.equal(pickTrailer([v("one", "Trailer", "Official Trailer"), v("two", "Trailer", "Official Trailer 2", { published_at: "2026-09-01" })]), K("two"), "the newest one"); assert.equal(pickTrailer([v("t", "Teaser", "Official Teaser")]), K("t")); assert.equal(pickTrailer([]), ""); assert.equal(pickTrailer(null), "");
+assert.equal(pickTrailer([v("old", "Trailer", "Official Trailer", { published_at: "2014-01-01" }), v("new", "Trailer", "Trailer", { published_at: "2026-01-01" })], { released: "2014-06-01" }), K("old"), "not the trailer of a later edition");
+const E = (dop, dir) => ({ crew: [{ job: "Director of Photography", name: dop }, { job: "Director", name: dir }, { job: "Second Unit Director of Photography", name: "No One" }] });
+assert.deepEqual(seasonCrew({ episodes: [E("A B", "X Y"), E("C D", "X Y"), E("C D", "Z W")] }), { dop: ["C D", "A B"], dir: ["X Y", "Z W"] }); assert.deepEqual(seasonCrew(null), { dop: [], dir: [] });
+assert.ok(sameTitle({ title: "Digger", release_date: "2026-10-02" }, "Digger", 2026) && !sameTitle({ title: "Digger", release_date: "2021-01-01" }, "Digger", 2026));
+const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "tr-")); fs.mkdirSync(path.join(tmp, "data")); let down = false;
+fs.writeFileSync(path.join(tmp, "data/film-metadata.json"), JSON.stringify({ films: [{ t: "Digger", y: 2026, im: "tt1", th: "2026-10-02" }, { t: "Gone", y: 2020, im: "tt2" }, { t: "No Id", y: 2025 }, { t: "Show (TV series)", y: 2025, page: "Show (TV series)" }] }));
+const srv = http.createServer((q, r) => { const u = new URL(q.url, "http://x"), send = (o, c = 200) => { r.writeHead(c, { "content-type": "application/json" }); r.end(JSON.stringify(o)); };
+  if (down) return send({}, 500);
+  if (u.pathname === "/oembed") return send({}, /gone/.test(u.search) ? 404 : 200);
+  if (u.pathname === "/find/tt1") return send({ movie_results: [{ id: 11 }] }); if (u.pathname === "/find/tt2") return send({ movie_results: [{ id: 12 }] });
+  if (u.pathname === "/search/movie") return send({ results: [{ id: 13, title: "No Id", release_date: "2025-02-02" }] });
+  if (u.pathname === "/movie/11/videos") return send({ results: [v("digger", "Trailer", "Official Trailer")] }); if (u.pathname === "/movie/12/videos") return send({ results: [v("gone", "Trailer", "Official Trailer"), v("alive", "Teaser", "Teaser")] });
+  send({ results: [] }); }).listen(0); await new Promise((r) => srv.once("listening", r));
+const at = "http://127.0.0.1:" + srv.address().port, run = () => new Promise((res) => execFile(process.execPath, [path.join(path.dirname(fileURLToPath(import.meta.url)), "../scripts/trailers.mjs")], { env: { ...process.env, TRAILERS_ROOT: tmp, TMDB_API: at, TMDB_API_KEY: "k", TMDB_TOKEN: "", YT_OEMBED: at + "/oembed", NO_PROXY: "127.0.0.1", NODE_USE_ENV_PROXY: "0" } }, (e, o, x) => res({ c: e ? 1 : 0, o: o + x }))), read = () => JSON.parse(fs.readFileSync(path.join(tmp, "data/trailers.json"))).films;
+let r = await run(); assert.equal(r.c, 0, r.o); let f = read(); assert.equal(f.tt1.k, K("digger")); assert.equal(f.tt2.k, K("alive"), "a video taken down is not linked"); assert.ok(f["no id|2025"] && !f["no id|2025"].k); assert.equal(Object.keys(f).length, 3, "series are not films");
+for (const k in f) f[k].at = "2020-01-01"; fs.writeFileSync(path.join(tmp, "data/trailers.json"), JSON.stringify({ films: f })); down = true; r = await run(); assert.equal(read().tt1.k, K("digger"), "TMDB down: nothing is lost");
+srv.close(); fs.rmSync(tmp, { recursive: true, force: true }); console.log("test-trailers: all passed");

@@ -22,6 +22,8 @@ const JW_SEARCH_QUERY = `query GetSuggestedTitles($country: Country!, $language:
         offers(country: $country, platform: WEB) {
           monetizationType
           presentationType
+          availableFromTime
+          dateCreated
           standardWebURL
           package { clearName }
         }
@@ -47,6 +49,8 @@ const JW_NEW_MOVIES_QUERY = `query GetNewMovies($country: Country!, $language: L
         }
         offers(country: $country, platform: WEB) {
           monetizationType
+          availableFromTime
+          dateCreated
           standardWebURL
           package { clearName }
         }
@@ -84,6 +88,8 @@ const JW_NEW_SHOWS_QUERY = `query GetNewShows($country: Country!, $language: Lan
         }
         offers(country: $country, platform: WEB) {
           monetizationType
+          availableFromTime
+          dateCreated
           standardWebURL
           package { clearName }
         }
@@ -113,6 +119,8 @@ const JW_UPCOMING_QUERY = `query GetUpcoming($country: Country!, $language: Lang
         }
         offers(country: $country, platform: WEB) {
           monetizationType
+          availableFromTime
+          dateCreated
           standardWebURL
           package { clearName }
         }
@@ -145,10 +153,26 @@ function jwPoster(p) {
   return JW_IMG_BASE + s.replace("{profile}", "s332").replace("{format}", "jpg");
 }
 
+// Sellers of discs: JustWatch lists them beside the digital shops ("Amazon DVD / Blu-ray", Barnes & Noble, which sold
+// "Artificial Flowers" under the film Artificial)
+const DISC_SELLER = /dvd|blu-?ray|barnes|walmart(?! on demand)|target\b|best buy|gruv/i;
+/** The first day the film could be watched at home, or "". A shop's own start time counts; the day JustWatch first saw
+ *  an offer counts only for a subscription or a rental, because a film on pre-order is listed for sale weeks before.
+ *  Dates before the film's own release are leftovers of another edition. */
+export function homeDate(offers, { after = "" } = {}) {
+  const L = [];
+  for (const o of offers || []) {
+    const mt = String(o?.monetizationType || "").toUpperCase(); if (!DIGITAL_TYPES.has(mt) || DISC_SELLER.test(o.package?.clearName || "")) continue;
+    const from = String(o.availableFromTime || "").slice(0, 10), seen = String(o.dateCreated || "").slice(0, 10), ok = (d) => /^20\d{2}-\d{2}-\d{2}$/.test(d) && (!after || d >= after);
+    if (ok(from)) L.push(from); else if (mt !== "BUY" && ok(seen)) L.push(seen);
+  }
+  return L.sort()[0] || "";
+}
+
 /** Extract clean, deduplicated digital streaming offers with direct URLs (excluding CINEMA tickets and redundant channel wrappers) */
 export function extractDigitalOffers(offers) {
   const digital = (Array.isArray(offers) ? offers : [])
-    .filter((o) => o && DIGITAL_TYPES.has(String(o.monetizationType || "").toUpperCase()) && o.package && o.package.clearName)
+    .filter((o) => o && DIGITAL_TYPES.has(String(o.monetizationType || "").toUpperCase()) && o.package && o.package.clearName && !DISC_SELLER.test(o.package.clearName))
     .sort((a, b) => (TYPE_PRIORITY[a.monetizationType] ?? 9) - (TYPE_PRIORITY[b.monetizationType] ?? 9));
 
   const primaryNames = new Set(
@@ -233,7 +257,9 @@ export function parseJustWatchResponse(data, film) {
   }
 
   if (!matched) return { ok: false, providers: [], links: [], flatrate: [], rentBuy: [] };
-  return extractDigitalOffers(matched.offers);
+  const out = extractDigitalOffers(matched.offers), date = homeDate(matched.offers, { after: film.th || (wantYear ? wantYear + "-01-01" : "") });
+  if (date) out.date = date;
+  return out;
 }
 
 export async function lookupJustWatch(film, fetchJSON, { country = "US", language = "en", today = "" } = {}) {
@@ -271,15 +297,20 @@ export function applyJustWatch(film, jw, today = "") {
     ...(links.length ? { links } : {}),
     ...(flatrate.length ? { flatrate } : {}),
     ...(rentBuy.length ? { rentBuy } : {}),
+    ...(jw.date ? { date: jw.date } : {}),
     checkedAt: jw.checkedAt || today,
   };
   if (!providers.length) return false;
 
   const topOn = providers.slice(0, 3).join(", ");
-  // Auto-promote films missing a WhenToStream VOD date once JustWatch confirms digital availability
-  if (!film.pvod && !(film.vod && film.vod.date)) {
+  // Two calendars, the earlier day counts (27 Dec 2026): JustWatch's own date fills a film When To Stream has no date
+  // for, and replaces a later one. Offers for sale only, without a date, are pre-orders: they say nothing yet.
+  const known = [film.pvod, film.vod && film.vod.date].filter(Boolean).sort()[0] || "";
+  if (!known && !jw.date && !flatrate.length) return false;
+  if (!known || (jw.date && jw.date < known)) {
+    if (known) delete film.pvod;
     film.vod = {
-      date: today || new Date().toISOString().slice(0, 10),
+      date: jw.date || today || new Date().toISOString().slice(0, 10),
       type: flatrate.length ? "SVOD" : "PVOD",
       on: topOn,
       src: "justwatch",
@@ -521,4 +552,23 @@ export async function fetchJustWatchDiscovery(fetchJSON, { today = "", country =
   }
 
   return { movies, series };
+}
+
+const JW_SHOW_QUERY = `query GetSuggestedTitles($country: Country!, $language: Language!, $first: Int!, $filter: TitleFilter) {
+  popularTitles(country: $country, first: $first, filter: $filter) { edges { node {
+    objectType
+    content(country: $country, language: $language) { title originalReleaseYear externalIds { imdbId } scoring { tomatoMeter } credits { role name } }
+    offers(country: $country, platform: WEB) { monetizationType availableFromTime dateCreated standardWebURL package { clearName } }
+  } } }
+}`;
+/** One series: {rt, dir, links}, null when JustWatch does not know it, undefined when it could not be asked */
+export async function lookupShow({ t, y, im }, fetchJSON, { country = "US", language = "en" } = {}) {
+  let d;
+  try { d = await fetchJSON(JUSTWATCH_API, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ operationName: "GetSuggestedTitles", query: JW_SHOW_QUERY, variables: { country, language, first: 6, filter: { searchQuery: t, objectTypes: ["SHOW"] } } }) }); } catch { return undefined; }
+  if (!d?.data) return undefined;
+  const L = (d.data.popularTitles?.edges || []).map((e) => e?.node).filter((n) => n?.objectType === "SHOW" && n.content), id = (n) => n.content.externalIds?.imdbId || "";
+  const n = (im && L.find((x) => id(x) === im)) || L.find((x) => !(im && id(x)) && norm(x.content.title) === norm(t) && y && Math.abs((x.content.originalReleaseYear || 0) - y) <= 1);
+  if (!n) return null;
+  const c = n.content, off = extractDigitalOffers((n.offers || []).filter((o) => o.monetizationType !== "BUY" && o.monetizationType !== "RENT"));
+  return { rt: c.scoring?.tomatoMeter ? Math.round(c.scoring.tomatoMeter) + "%" : "", dir: [...new Set((c.credits || []).filter((x) => x.role === "DIRECTOR").map((x) => x.name))], links: off.links.slice(0, 4) };
 }

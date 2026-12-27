@@ -12,7 +12,10 @@ import readline from "node:readline";
 import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { readJSON, sleep } from "./lib/util.mjs";
-import { key } from "../js/tvcore.js";
+import { key, seriesIndex, seriesOf } from "../js/tvcore.js";
+import { tmdbClient, pickTrailer, seasonCrew, sameTitle } from "./lib/tmdb.mjs";
+import { wikiFacts, ascSpecs } from "./lib/tv-facts.mjs";
+import { lookupShow } from "./lib/justwatch.mjs";
 import { samePerson, nominated, reported, pickShow, toSeries, worthy, followed, sane } from "./lib/tv-series.mjs";
 
 const ROOT = process.env.TV_ROOT ? path.resolve(process.env.TV_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -110,6 +113,59 @@ for (const s of kept) if (!s.own && films.has(key(s.t))) s.film = true;
     await sleep(GAP * 2);
   }
   src.wikidata = { ok: ok > 0 && !bad, n: ok, ...(bad ? { err: bad } : {}) };
+}
+// 6. The same facts a film card has (27 Dec 2026). Each source fills what it states; one that does not answer keeps the
+// values of the run before, and nothing is worked out from another season or series.
+const J = async (u, o = {}) => { const r = await fetch(u, { ...o, headers: { "user-agent": UA, ...(o.headers || {}) }, signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); };
+const uniq = (L) => [...new Set(L.filter(Boolean))], day0 = new Date(NOW).toISOString().slice(0, 10), FACTS = process.env.TV_FACTS !== "0";
+if (FACTS) {
+  const tm = tmdbClient(), n = { tmdb: 0, jw: 0, wiki: 0, asc: 0 }, bad = { jw: 0, wiki: 0 };
+  // American Cinematographer articles on these series, among the stories and readings already found
+  const words = await readJSON(P("data", "dop-words.json"), {}), asc = new Map();
+  for (const x of [...stories, ...Object.values(words.people || {}).flatMap((p) => p.w || [])]) if (/^https:\/\/(?:www\.)?theasc\.com\//.test(x.u || "")) asc.set(x.u, x.te || x.t);
+  for (const u of conf.articles || []) asc.set(u, "");
+  const pages = new Map(Object.entries(fest.filmInfo || {}).filter(([, f]) => f.im).map(([p, f]) => [f.im, p]));
+  for (const s of kept) {
+    const was = old.get(key(s.t)) || {}, cur = s.seasons.filter((x) => x.s && x.s <= day0).at(-1) || s.seasons[0];
+    for (const f of ["tmdb", "dir", "rt", "links", "bud", "views", "ar", "kit", "yt", "wp"]) if (was[f] && !s[f]) s[f] = was[f];
+    for (const x of s.seasons) { const w = (was.seasons || []).find((y) => y.n === x.n); for (const f of ["dop", "dir", "yt", "spec"]) if (w?.[f]) x[f] = w[f]; }
+    if (tm.on && tm.stat.failed < 12) {
+      if (!s.tmdb && s.im) s.tmdb = (await tm.get(`/find/${s.im}?external_source=imdb_id`))?.tv_results?.[0]?.id;
+      if (!s.tmdb) { const r = (await tm.get(`/search/tv?query=${encodeURIComponent(s.t)}`))?.results?.filter((x) => sameTitle(x, s.t, s.y)) || []; if (r.length === 1) s.tmdb = r[0].id; }
+      if (s.tmdb) {
+        // A season over for good is read once; the last one and the next one every time
+        for (const x of s.seasons) if (!x.dir || x === s.seasons.at(-1) || x === cur) {
+          const r = await tm.get(`/tv/${s.tmdb}/season/${x.n}?append_to_response=aggregate_credits,videos&include_video_language=en,null`); if (!r) continue;
+          const c = seasonCrew(r); x.dir = c.dir.slice(0, 6); if (c.dop.length) x.dop = c.dop.slice(0, 6); const y = pickTrailer(r.videos, { released: x.s }); if (y) x.yt = y; n.tmdb++;
+        }
+        const v = await tm.get(`/tv/${s.tmdb}/videos?language=en-US&include_video_language=en,null`), y = v && pickTrailer(v); if (y) s.yt = y;
+      }
+    }
+    for (const x of s.seasons) for (const d of x.dop || []) if (!s.dop.some((z) => samePerson(z, d))) s.dop.push(d);
+    if (bad.jw < 5) { const r = await lookupShow(s, J); if (r === undefined) bad.jw++; else if (r) { n.jw++; if (r.rt) s.rt = r.rt; if (r.links.length) s.links = r.links; if (!(cur?.dir || []).length && r.dir.length) s.dir = r.dir.slice(0, 6); } await sleep(120); }
+    if (bad.wiki < 5) try {
+      const read = async (t) => (await J("https://en.wikipedia.org/w/api.php?action=query&prop=revisions&rvprop=content&rvslots=main&format=json&formatversion=2&redirects=1&titles=" + encodeURIComponent(t))).query?.pages?.[0];
+      const is = (p) => { const w = p?.revisions?.[0]?.slots?.main?.content || ""; return /\{\{\s*infobox television/i.test(w) ? w : ""; };
+      let page = s.wp || pages.get(s.im) || "", wt = "";
+      for (const t of uniq([page, `${s.t} (TV series)`, `${s.t} (${s.y} TV series)`, `${s.t} (American TV series)`, `${s.t} (miniseries)`, s.t])) {
+        const p = await read(t), w = is(p); await sleep(60);
+        // The right article: its first episode is of the year of this series
+        if (w && (t === page || new RegExp("first_aired\\s*=[^\\n]*" + (s.y || "x")).test(w))) { page = p.title; wt = w; break; }
+      }
+      if (wt) {
+        s.wp = page; n.wiki++;
+        const sea = s.fmt !== "limited" && cur ? is(await read(`${page.replace(/\s*\([^)]*\)$/, "")} season ${cur.n}`)) : "";
+        const f = wikiFacts(wt, sea); for (const k of ["bud", "views"]) if (f[k]) s[k] = f[k]; for (const k of ["ar", "kit"]) if (f[k].length) s[k] = f[k];
+        if (!(cur?.dir || []).length && !(s.dir || []).length && f.dir.length) s.dir = f.dir.slice(0, 6);
+      }
+    } catch { bad.wiki++; }
+    for (const [u, t] of asc) if (t ? seriesOf(t, [...seriesIndex([{ ...s, own: true }])]) : u.includes(s.k)) try {
+      const html = await (await fetch(u, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(20000) })).text(), sp = ascSpecs(html), of = (h) => Number((/season[ -]?(\d+)/i.exec(h) || [])[1]) || 0;
+      // Each block belongs to one season: the one it names, else the one the article is on; a series of one season needs no name
+      for (const b of sp) { const num = of(b.h) || (b.h ? 0 : of(u + " " + t)) || (!b.h && s.seasons.filter((x) => x.s && x.s <= day0).length === 1 ? 1 : 0), x = s.seasons.find((y) => y.n === num); if (x) { x.spec = { ar: b.ar, camera: b.camera, lens: b.lens, negative: b.negative }; n.asc++; } }
+    } catch { /* the article is read again next time */ }
+  }
+  src.facts = { ok: bad.jw < 5 && bad.wiki < 5 && tm.stat.failed < 12, ...n, ...(tm.on ? {} : { tmdbKey: false }) };
 }
 for (const s of kept) { s.dop = s.dop.slice(0, 8); s.by = s.by.slice(0, 4); }
 

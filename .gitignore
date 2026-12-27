@@ -16,4 +16,6 @@ node_modules/
 /data/camera-lens.json
 /data/film-metadata.json
 /data/tv.json
+/data/trailers.json
+/data/techniques-auto.json
 /data/dop-words.json

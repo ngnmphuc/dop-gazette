@@ -49,6 +49,9 @@ for(const x of [...(releases.thr||[]),...(releases.vod||[]),...(releases.disc||[
 for(const f of home.films||[])add({...f,dop:(f.dop||[]).map(x=>typeof x==="string"?x:x&&x.n).filter(Boolean),im:f.imdb,ir:f.sig?.imdbRating,iv:f.sig?.imdbVotes,rt:f.sig?.rt,mc:f.sig?.mc,gro:f.sig?.gro,streaming:(f.jw&&(f.jw.links||f.jw.providers))||[],rels:f.rel?[{d:f.rel,c:f.relCountry||""}]:[]});
 for(const[k,v]of Object.entries(home.cache||{})){const m=/^(.*)\|(\d{4})$/.exec(k);if(m)add({...v,t:m[1],y:+m[2],im:v.imdb||v.identity?.imdb,qid:v.qid||v.identity?.qid,tmdbId:v.tmdbId||v.identity?.tmdbId,ir:v.imdbRating,iv:v.imdbVotes,gro:v.boxOffice,streaming:(v.jw&&(v.jw.links||v.jw.providers))||[],rels:v.rel?[{d:v.rel,c:v.relCountry||""}]:[]})}
 flushingIdentity=true;for(const raw of pendingIdentity)add(raw);
+// The official trailer (data/trailers.json, scripts/trailers.mjs): it takes the place of one Wikidata has
+const TRAILERS=read("data/trailers.json",{films:{}}).films||{};
+for(const x of records){const t=TRAILERS[x.im||norm(x.t)+"|"+(x.y||0)];if(t&&t.k)x.yt=t.k}
 // Blu-ray date of a new film (24 Dec 2026): the first disc in the physical-release calendars, for the film of that IMDb
 // id, else of that title and year. A new disc of an old film (more than two years after it) is a reissue, not its
 // Blu-ray date. The calendars only look a few months back, so a date once found is kept.

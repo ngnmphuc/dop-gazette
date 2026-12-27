@@ -2,6 +2,7 @@
 // scripts/tv-series.mjs. Tests: tests/test-tv-series.mjs.
 import { key, context, seriesIndex, seriesOf } from "../../js/tvcore.js";
 import { slug } from "./util.mjs";
+import { splitPeople } from "../../js/people.js";
 
 // The prizes that speak for a series: best drama, comedy or limited series, TV movie, directing, cinematography, at the
 // awards the whole trade watches. A nomination for stunts, or at a national awards, does not bring a series in.
@@ -11,10 +12,7 @@ const FILM_CAT = /motion picture(?! made)|theatrical|feature film|\bbest (?:pict
 const TOP_EVENT = new Set(["emmys", "creative-emmys", "bafta-tv", "bafta-tv-craft", "golden-globes", "critics-choice", "asc", "sag", "dga", "wga", "pga", "bsc", "tca", "peabody"]);
 export const isTvCategory = (e, a) => TOP_CAT.test(a || "") && !NOT_SCRIPTED.test(a || "") && (e.media === "TV" || !FILM_CAT.test(a || ""));
 /** "“In God We Trust” Marcell Rév (HBO)", "Pete Konczal, ASC for \"Isle of Joy\" (Netflix)" → names */
-export function cameraNames(who) {
-  return String(who || "").replace(/["“][^"”]*["”]/g, " ").replace(/\([^)]*\)/g, " ").replace(/\bfor\s*$/i, " ").replace(/,?\s*:.*$/, " ").replace(/\bEpisode \d+.*$/i, " ")
-    .replace(/,\s*(?:ASC|BSC|AFC|CSC|ACS|ISC|AIC|ACO|DFF|NSC|FSF)\b/g, "").split(/\s*(?:,|;|\band\b|&)\s*/).map((n) => n.replace(/\s+/g, " ").trim()).filter((n) => /^\p{Lu}[\p{L}.'’-]+(?: [\p{L}.'’-]+)+$/u.test(n)).slice(0, 4);
-}
+export const cameraNames = (who) => splitPeople(who).slice(0, 6);
 /** "Peter Konczal" and "Pete Konczal" */
 export const samePerson = (a, b) => { const x = key(a).split(" "), y = key(b).split(" "); return key(a) === key(b) || (x.at(-1) === y.at(-1) && x[0].slice(0, 3) === y[0].slice(0, 3)); };
 /** Series named in the scripted categories of the last two years' awards: Map key → {t, n, cam, dop, ev} */
