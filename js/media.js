@@ -231,9 +231,9 @@ function arWatch(id){
   var d=document.createElement("div");d.className="vthumb on";d._was=thBtn.outerHTML;d.innerHTML=reelFrame(x);thBtn.replaceWith(d);vpMount(d.firstChild,x,d);d.firstChild.focus();
 }
 function reelHTML(x,i){
-  var th=thumbOf(x),vu=safeUrl(vidUrlOf(x)),S=x._ser&&x._ser.items.length?x._ser:null;
+  var th=thumbOf(x),S=x._ser&&x._ser.items.length?x._ser:null;
   var names=(x.n||[]).slice(0,2).map(function(n){return'<a href="#dop-'+slug(n)+'">'+esc(n)+"</a>"}).join(", ");
-  return'<article class="vcard" data-i="'+i+'" data-id="'+esc(x.id)+'"><button type="button" class="vthumb" data-rgo="'+i+'" data-gen="'+esc(genPic(x))+'" aria-label="Play: '+esc(tt(x))+'">'+(th?'<img src="'+esc(th)+'" alt="" loading="lazy" decoding="async" width="480" height="270" referrerpolicy="no-referrer">':"")+(isShort(x)&&!S?'<span class="vtag">Short</span>':"")+(S?'<span class="vtag vser-n">'+esc(plural(S.items.length+1,"video"))+"</span>":"")+'<span class="vplay">'+PLAY_SVG+'</span></button><div class="vbody"><div class="vsrc">'+esc(rlSrc(x))+'</div><h3><button type="button" class="vtitle-btn" data-rgo="'+i+'">'+esc(tt(x))+"</button></h3>"+(names?'<div class="vnames">'+names+"</div>":"")+(S?'<button type="button" class="vser" data-vser="'+esc(S.key)+'">Series · '+esc(S.label)+" · all "+esc(String(S.items.length+1))+" ›</button>":"")+'<div class="vacts">'+(vu?'<a href="'+esc(vu)+'" target="_blank" rel="noopener noreferrer">'+esc(host(vu))+" ↗</a>":"")+"</div>"+mediaSummaryHTML(x)+"</div></article>";
+  return'<article class="vcard" data-i="'+i+'" data-id="'+esc(x.id)+'"><button type="button" class="vthumb" data-rgo="'+i+'" data-gen="'+esc(genPic(x))+'" aria-label="Play: '+esc(tt(x))+'">'+(th?'<img src="'+esc(th)+'" alt="" loading="lazy" decoding="async" width="480" height="270" referrerpolicy="no-referrer">':"")+(isShort(x)&&!S?'<span class="vtag">Short</span>':"")+(S?'<span class="vtag vser-n">'+esc(plural(S.items.length+1,"video"))+"</span>":"")+'<span class="vplay">'+PLAY_SVG+'</span></button><div class="vbody"><div class="vsrc">'+esc(rlSrc(x))+'</div><h3><button type="button" class="vtitle-btn" data-rgo="'+i+'">'+esc(tt(x))+"</button></h3>"+(names?'<div class="vnames">'+names+"</div>":"")+(S?'<button type="button" class="vser" data-vser="'+esc(S.key)+'">Series · '+esc(S.label)+" · all "+esc(String(S.items.length+1))+" ›</button>":"")+mediaSummaryHTML(x)+"</div></article>";
 }
 function rlMore(n){
   var feed=$("rlFeed"),html="",end=Math.min(n,rl.list.length);
@@ -496,7 +496,13 @@ function plTimes(){var d=plDuration(),t=plCurTime();$("plCur").textContent=fmtT(
 function plSync(){
   var id=pl.x&&pl.x.id,on=plIsPlaying();
   var b=$("plPlay");b.innerHTML=on?PAUSE_SVG:PLAY_SVG;b.setAttribute("aria-label",on?"Pause":"Play");b.classList.toggle("paused",!on);
-  document.querySelectorAll("[data-play]").forEach(function(el){var me=on&&el.getAttribute("data-play")===id;el.setAttribute("aria-pressed",String(me));if(el.classList.contains("pod-play"))el.innerHTML=(me?PAUSE_SVG+" Pause":PLAY_SVG+" Play episode");else{el.innerHTML=me?PAUSE_SVG:PLAY_SVG;el.setAttribute("aria-label",me?"Pause":"Play")}});
+  document.querySelectorAll("[data-play]").forEach(function(el){
+    var me=on&&el.getAttribute("data-play")===id;
+    el.setAttribute("aria-pressed",String(me));
+    if(el.classList.contains("ep-title-btn")||el.classList.contains("ep-art-btn"))return;
+    if(el.classList.contains("pod-play"))el.innerHTML=(me?PAUSE_SVG+" Pause":PLAY_SVG+" Play episode");
+    else{el.innerHTML=me?PAUSE_SVG:PLAY_SVG;el.setAttribute("aria-label",me?"Pause":"Play")}
+  });
   if("mediaSession" in navigator)try{navigator.mediaSession.playbackState=on?"playing":"paused"}catch(e){}
 }
 function plSkip(s){
@@ -527,23 +533,26 @@ function plRestore(){
 function epHTML(x){
   var p=posGet(x.id),done=!!(p&&p.done),pct=p&&p.d&&!done?Math.min(100,Math.round(p.t/p.d*100)):0,t=ft(x),yid=podYtId(x),img=safeUrl(x.i)||(yid?"https://i.ytimg.com/vi/"+yid+"/hqdefault.jpg":""),play=canPlay(x),on=play&&pl.x&&pl.x.id===x.id&&plIsPlaying();
   var act=play?'<button type="button" class="ep-play" data-play="'+esc(x.id)+'" aria-pressed="'+(on?"true":"false")+'" aria-label="'+(on?"Pause":"Play")+'">'+(on?PAUSE_SVG:PLAY_SVG)+"</button>":"";
-  return'<article class="ep'+(done?" done":"")+'">'+(img?'<img class="ep-art" src="'+esc(img)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'<span class="ep-art" aria-hidden="true"></span>')+'<div class="ep-main"><div class="ep-show">'+esc(x.s||"Podcast")+(t?" · "+esc(timeShort(t)):"")+(x.du?" · "+esc(x.du):"")+(yid&&!httpsUrl(x.au)?" · YouTube audio":"")+(done?" · Played":pct?" · "+pct+"% heard":"")+'</div><h3><a href="'+(isArch(x)?esc(x.u)+'" target="_blank" rel="noopener noreferrer':readHref(x))+'">'+esc(tt(x))+"</a></h3>"+(tx(x)?'<p class="x">'+esc(tx(x))+"</p>":"")+(pct?'<div class="ep-bar" aria-hidden="true"><i style="width:'+pct+'%"></i></div>':"")+mediaSummaryHTML(x)+"</div>"+act+"</article>";
+  var art=play&&img?'<button type="button" class="ep-art ep-art-btn" data-play="'+esc(x.id)+'" aria-pressed="'+(on?"true":"false")+'" aria-label="Play: '+esc(tt(x))+'"><img src="'+esc(img)+'" alt="" loading="lazy" referrerpolicy="no-referrer"></button>':(img?'<img class="ep-art" src="'+esc(img)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'<span class="ep-art" aria-hidden="true"></span>');
+  var heading=play?'<button type="button" class="vtitle-btn ep-title-btn" data-play="'+esc(x.id)+'" aria-pressed="'+(on?"true":"false")+'">'+esc(tt(x))+"</button>":'<a href="'+(isArch(x)?esc(x.u)+'" target="_blank" rel="noopener noreferrer':readHref(x))+'">'+esc(tt(x))+"</a>";
+  return'<article class="ep'+(done?" done":"")+'">'+art+'<div class="ep-main"><div class="ep-show">'+esc(x.s||"Podcast")+(t?" · "+esc(timeShort(t)):"")+(x.du?" · "+esc(x.du):"")+(yid&&!httpsUrl(x.au)?" · YouTube audio":"")+(done?" · Played":pct?" · "+pct+"% heard":"")+'</div><h3>'+heading+"</h3>"+(tx(x)?'<p class="x">'+esc(tx(x))+"</p>":"")+(pct?'<div class="ep-bar" aria-hidden="true"><i style="width:'+pct+'%"></i></div>':"")+mediaSummaryHTML(x)+"</div>"+act+"</article>";
 }
 // One episode of the archive: plays directly in the unified player (audio or YouTube) or Apple embed
 function arHTML(x){
   var on=canPlay(x)&&pl.x&&pl.x.id===x.id&&plIsPlaying(),em=!canPlay(x)&&appleEmbed(x.u);
   var act=canPlay(x)?'<button type="button" class="ep-play" data-play="'+esc(x.id)+'" aria-pressed="'+(on?"true":"false")+'" aria-label="'+(on?"Pause":"Play")+'">'+(on?PAUSE_SVG:PLAY_SVG)+"</button>":em?'<button type="button" class="ep-play" data-arplay="'+esc(x.id)+'" aria-pressed="false" aria-label="'+esc("Play: "+x.t)+'">'+PLAY_SVG+"</button>":'<a class="ep-ext" href="'+esc(x.u)+'" target="_blank" rel="noopener noreferrer">Listen ↗<small>'+esc(host(x.u))+"</small></a>";
+  var heading=canPlay(x)?'<button type="button" class="vtitle-btn ep-title-btn" data-play="'+esc(x.id)+'" aria-pressed="'+(on?"true":"false")+'">'+esc(x.t)+"</button>":em?'<button type="button" class="vtitle-btn ep-title-btn" data-arplay="'+esc(x.id)+'" aria-pressed="false">'+esc(x.t)+"</button>":'<a href="'+esc(x.u)+'" target="_blank" rel="noopener noreferrer">'+esc(x.t)+"</a>";
   var d=Date.parse(x.p);
-  return'<article class="ep ar" data-ar="'+esc(x.id)+'"><div class="ep-main"><div class="ep-show">'+esc([x.s||"Podcast",isNaN(d)?String(x.p||""):new Intl.DateTimeFormat("en-GB",{month:"short",year:"numeric"}).format(new Date(d))].filter(Boolean).join(" · "))+arNew(x)+'</div><h3><a href="'+esc(x.u)+'" target="_blank" rel="noopener noreferrer">'+esc(x.t)+'</a></h3><div class="vnames">'+nameLinks(x)+"</div>"+mediaSummaryHTML(x)+"</div>"+act+"</article>";
+  return'<article class="ep ar" data-ar="'+esc(x.id)+'"><div class="ep-main"><div class="ep-show">'+esc([x.s||"Podcast",isNaN(d)?String(x.p||""):new Intl.DateTimeFormat("en-GB",{month:"short",year:"numeric"}).format(new Date(d))].filter(Boolean).join(" · "))+arNew(x)+'</div><h3>'+heading+'</h3><div class="vnames">'+nameLinks(x)+"</div>"+mediaSummaryHTML(x)+"</div>"+act+"</article>";
 }
 // Apple's player for one archive episode, under its row; one at a time
 function arPlay(id){
   var row=document.querySelector('[data-ar="'+id+'"]'),x=epById(id),open=row&&row.querySelector(".ar-em");
-  document.querySelectorAll("#podArch .ar-em").forEach(function(e){var b=e.closest(".ep").querySelector("[data-arplay]");if(b)b.setAttribute("aria-pressed","false");if(e._off)e._off();e.remove()});
+  document.querySelectorAll("#podArch .ar-em").forEach(function(e){e.closest(".ep").querySelectorAll("[data-arplay]").forEach(function(b){b.setAttribute("aria-pressed","false")});if(e._off)e._off();e.remove()});
   if(!row||!x||open)return;
   plPause();
   row.insertAdjacentHTML("beforeend",'<div class="ar-em"><iframe src="'+esc(appleEmbed(x.u))+'" title="'+esc(x.t)+'" height="175" loading="lazy" allow="autoplay *; encrypted-media *" sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-top-navigation-by-user-activation"></iframe></div>');
-  row.querySelector("[data-arplay]").setAttribute("aria-pressed","true");
+  row.querySelectorAll("[data-arplay]").forEach(function(b){b.setAttribute("aria-pressed","true")});
   capMount(row.querySelector(".ar-em"),x);
 }
 // The newest episodes under the days they came out: today, this week, then month by month

@@ -327,7 +327,22 @@ export async function summarizePodcastItem(
   }
 
   // Tier 3: Substantial show notes fallback (Podcasts only, >= 400 chars after sponsor stripping)
-  const rawNotes = item?.contentEncoded || item?.notes || item?.description || item?.x || "";
+  let rawNotes = item?.contentEncoded || item?.notes || item?.description || item?.x || "";
+  if (rawNotes.length >= 120 && rawNotes.length < MIN_SHOW_NOTES_CHARS && /^https?:\/\//i.test(String(item?.u || ""))) {
+    try {
+      const res = await fetchImpl(item.u, {
+        headers: { "user-agent": "Mozilla/5.0 (compatible; DoPGazette/1.0)", accept: "text/html,application/xhtml+xml" },
+        signal: AbortSignal.timeout(12000),
+      });
+      if (res.ok) {
+        const html = await res.text();
+        const body = (html.match(/<(?:article|main)\b[^>]*>([\s\S]*?)<\/(?:article|main)>/i)?.[1] || html)
+          .replace(/<(?:script|style|nav|header|footer|aside|noscript)\b[^>]*>[\s\S]*?<\/(?:script|style|nav|header|footer|aside|noscript)>/gi, " ");
+        const extracted = body.replace(/<[^>]+>/g, " ").replace(/&amp;/g, "&").replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+        if (extracted.length > rawNotes.length) rawNotes = extracted;
+      }
+    } catch { /* keep truncated rawNotes */ }
+  }
   const cleanNotes = stripSponsorBoilerplate(rawNotes);
   if (cleanNotes.length >= MIN_SHOW_NOTES_CHARS) {
     return summarizeText("Podcast episode", item, cleanNotes, geminiFn, "show_notes");
