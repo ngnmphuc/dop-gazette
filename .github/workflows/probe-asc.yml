@@ -1,0 +1,4 @@
+name: Probe asc
+on: { push: { branches: ["probe/asc"] } }
+permissions: { contents: read }
+jobs: { p: { runs-on: ubuntu-latest, timeout-minutes: 5, steps: [ { uses: actions/checkout@v5 }, { run: node tmp/p.mjs } ] } }
