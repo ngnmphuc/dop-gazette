@@ -270,7 +270,7 @@ if (runJustWatch) {
 
   // Also include followed TV Series from data/tv.json (with a 2026+ season) so #releases-tv gets auto-verified torrents & EN/VI subs
   {
-    const tvData = readJson(path.join(DATA, "tv.json"), { series: [] });
+    const tvData = read("data/tv.json", { series: [] });
     const byImdb = new Map(films.filter((f) => f.imdb).map((f) => [String(f.imdb).toLowerCase(), f]));
     const byKey = new Map(films.map((f) => [f.k, f]));
     for (const s of tvData.series || []) {

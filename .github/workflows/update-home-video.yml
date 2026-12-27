@@ -48,7 +48,7 @@ jobs:
           git fetch -q origin data
           git archive FETCH_HEAD data/releases.json data/festivals.json | tar -x
           if git cat-file -e "FETCH_HEAD:data/film-metadata.json" 2>/dev/null; then git archive FETCH_HEAD data/film-metadata.json | tar -x; fi
-          for f in data/home-video.json data/home-video-cache.json; do
+          for f in data/home-video.json data/home-video-cache.json data/tv.json; do
             if git cat-file -e "FETCH_HEAD:$f" 2>/dev/null; then
               git archive FETCH_HEAD "$f" | tar -x
             fi
