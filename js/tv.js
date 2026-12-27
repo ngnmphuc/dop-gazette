@@ -93,12 +93,15 @@ function trendingTV() {
 // asked for) with its own directors, cinematographers, equipment and trailer, and what is known of the whole series
 function recordOf(s, season) {
   var n = seasonNow(s), S = season || n.s || (s.seasons || []).slice(-1)[0] || {}, sp = S.spec || {}, some = function (a, b) { return a && a.length ? a : b || []; }, lim = s.fmt === "limited";
+  // Another season's people are not this one's: a season without its own credits says TBA (one or two cinematographers
+  // for the whole series are the series' own)
+  var others = function (k) { return (s.seasons || []).some(function (x) { return x !== S && x[k] && x[k].length; }); };
   var fin = S.e && S.e !== S.s ? S.e : "", nx = s.next && s.next.s === S.n && s.next.d >= today() ? s.next : null;
   var air = [["Premiere", S.s || ""], ["Finale", fin && S.e]];
   if (S.e && S.e === S.s) air[1] = ["Finale", "all episodes at once", 1];
   if (nx && nx.d !== S.s) air.push(["Next episode", dmy(at(nx.d)) + (nx.e ? " · episode " + nx.e : ""), 1]);
   air.push(["Episodes", S.ep ? String(S.ep) : "", 1]); air.push(["Network", s.net || "", 1]);
-  return { tvs: s, t: s.t, y: Number(String(S.s || "").slice(0, 4)) || s.y, sn: lim ? 0 : S.n || 0, media: "tv", img: s.img, im: s.im, g: s.g || [], dir: some(S.dir, s.dir), dop: some(S.dop, s.dop),
+  return { tvs: s, t: s.t, y: Number(String(S.s || "").slice(0, 4)) || s.y, sn: lim ? 0 : S.n || 0, media: "tv", img: s.img, im: s.im, g: s.g || [], dir: some(S.dir, others("dir") ? [] : s.dir), dop: some(S.dop, others("dop") && s.dop.length > 2 ? [] : s.dop),
     ir: s.ir || 0, iv: s.iv || 0, rt: s.rt || "", budTv: s.bud || "", views: s.views || "", aspectRatio: some(sp.ar, s.ar), camera: sp.camera || [], lens: sp.lens || [], negative: sp.negative || [],
     kit: sp.camera && sp.camera.length ? [] : s.kit || [], streaming: s.links || (s.url && s.net ? [{ n: s.net, u: s.url }] : []), yt: S.yt || s.yt || "", air: air.filter(function (a) { return !a[2] || a[1]; }) };
 }
