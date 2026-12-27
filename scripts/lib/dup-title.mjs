@@ -255,7 +255,9 @@ const STORY_KIND = [
   ["interview", /\binterview\b|\bq ?(?:&|and) ?a\b|\bin conversation\b|\broundtable\b|\b(?:directors?|cinematographers?|dp|dop|showrunners?|creators?|writers?|composers?|editors?|designers?|filmmakers?|stars?|actors?|actress(?:es)?) (?:[\p{Lu}][\p{L}.'’-]+ ){0,4}(?:on|talks?|explains?|breaks? down|discuss(?:es)?|reflects?)\b/iu],
   ["interview", /^(?!.*\b(?:[Tt]akes?|[Ss]igns?|[Pp]uts?|[Mm]oves?|[Gg]oes|[Dd]oubles? [Dd]own|[Hh]olds?|[Cc]arries) [Oo]n\b)[\p{Lu}][\p{L}.'’-]+(?: [\p{Lu}][\p{L}.'’-]+){1,3} (?:[Oo]n|[Tt]alks?|[Bb]reaks? [Dd]own|[Dd]iscusses|[Rr]eflects) (?![Bb]oard)/u],
   ["interview", /\bexplains?\b|\binterviews? with\b|\b(?:tells|told) (?:variety|deadline|thr|indiewire|thewrap)\b/i],
+  ["interview", /[:;–—] ?[\p{Lu}][\p{L}.'’-]+(?: [\p{Lu}][\p{L}.'’-]+){1,3}(?:,? (?:and|&) [\p{Lu}][\p{L}.'’-]+(?: [\p{Lu}][\p{L}.'’-]+){1,3})? [Oo]n (?!Board)/u],
   ["craft", /\bmake-?up\b|\bprosthetics?\b|\bcostumes?\b|\bproduction design\w*|\bvisual effects\b|\bvfx\b|\bstunts?\b|\bstoryboards?\b|\bhow (?:the |they |he |she |we )?.{2,80}\b(?:made|shot|built|created|designed|filmed|lit|edited|crafted)\b|\bbehind[- ]the[- ]scenes\b|\bmaking[- ]of\b|\bbreakdown\b|\bcinematography\b/i],
+  ["feature", /^(?:how|why|inside|meet|what)\b|\byou (?:may have )?missed\b|\beaster eggs?\b|\bwoven into\b|\bexplained\b/i],
   ["obituary", /\bdies\b|\bdied\b|\bdead at\b|\bobituary\b|\bremember(?:ed|ing)\b/i],
   ["trailer", /\btrailers?\b|\bteasers?\b|\bfirst look\b/i],
   ["box office", /\bbox office\b|\bopens? to \$|\bweekend\b.*\$|\$\d[\d.]*\s?(?:m|million|b|billion)\b/i],
@@ -280,9 +282,10 @@ export function mergeable(a, b, { hours = 72 } = {}) {
   if (!a || !b || a.id === b.id) return false;
   const ta = whenOf(a), tb = whenOf(b);
   if (!ta || !tb || Math.abs(ta - tb) > hours * 36e5) return false;
+  if (a.s && a.s === b.s) return false; // one outlet does not copy itself: two articles, or an update with news of its own
   if ((a.m || "t") !== (b.m || "t")) return false; // a video or an episode is not a copy of an article
   const ka = storyKind(a), kb = storyKind(b);
-  if (ka !== kb || ["review", "interview", "craft", "list", "podcast"].includes(ka)) return false;
+  if (ka !== kb || ["review", "interview", "craft", "feature", "list", "podcast"].includes(ka)) return false;
   const pa = partsOf(a), pb = partsOf(b);
   for (const k of new Set([...Object.keys(pa), ...Object.keys(pb)])) if (pa[k] && pb[k] ? pa[k] !== pb[k] : k === "episode") return false;
   // two titles in quotes and none in common: two works

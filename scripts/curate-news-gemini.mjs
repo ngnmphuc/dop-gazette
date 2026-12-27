@@ -436,7 +436,7 @@ export async function runPressDesk({ root = ROOT, geminiFn = callGeminiJSON, now
     }
     const m = mergeGroups(store.groups, groups, new Map(latest.map((x) => [x.id, x])), { now });
     events.added = m.added;
-    if (!dryRun && (m.added || fresh.size)) save(feed("press-clusters.json"), JSON.stringify({ v: 1, seen: shown.filter((x) => done.has(x.id) || fresh.has(x.id)).map((x) => x.id), groups: m.groups }) + "\n");
+    if (!dryRun && (m.added || fresh.size || JSON.stringify(m.groups) !== JSON.stringify(store.groups || []))) save(feed("press-clusters.json"), JSON.stringify({ v: 1, seen: shown.filter((x) => done.has(x.id) || fresh.has(x.id)).map((x) => x.id), groups: m.groups }) + "\n");
   }
   const report = readJson(feed("press-report.json"), null);
   if (report && !dryRun) { report.events = events; report.late = ai.judged; save(feed("press-report.json"), JSON.stringify(report) + "\n"); }

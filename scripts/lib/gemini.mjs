@@ -4,7 +4,7 @@
 //   tier "craft"           gemini-helium, 5 a minute, 20 a day: techniques and the awards watcher only
 // GEMINI_MODEL_LITE / GEMINI_MODEL_CRAFT name other models; GEMINI_MODEL is a one-run override of both.
 // Every request waits its turn (PACE_MS per model), a call is tried three times at most, and after two calls in a row
-// that end in 429/503 the model is left alone for the rest of the process: "craft" goes on with "lite", "lite" answers
+// that end in 429/503 the model is left alone for the rest of the process. A refused "craft" call is finished by "lite"; "lite" answers
 // quota_exhausted and the caller keeps what it has. No prompt is longer than MAX_PROMPT_CHARS. Only text is ever sent:
 // no file upload, no video address, no raw HTML.
 // Structured Outputs (responseSchema), Google Search Grounding (with the HTTP 400 schema fallback), strict timeouts.
@@ -115,13 +115,14 @@ export function buildUserParts({ prompt, maxChars = MAX_PROMPT_CHARS } = {}) {
   return [{ text: capText(prompt, maxChars) }];
 }
 
-/** One call: the model of the tier, and "lite" when the craft model has been refused twice */
+/** One call: the model of the tier. A craft call that is refused for quota or load is finished by "lite"; after two of
+ * them in a row the craft model is not asked again. */
 async function requestGemini(opts = {}) {
   const tier = opts.tier === "craft" ? "craft" : "lite", model = usableModel(getGeminiModel(opts.model, tier));
   const refused = (m) => ({ ok: false, skipped: true, reason: "quota_exhausted", quotaExhausted: true, status: 429, error: m + " is out of quota for this run", data: null, text: "", groundingSources: [], usage: null, model: m });
   if (!OPEN.has(model)) {
     const res = await callModel({ ...opts, tier, model });
-    if (res.ok || !OPEN.has(res.model) || tier !== "craft") return OPEN.has(res.model) && !res.ok ? { ...res, quotaExhausted: true } : res;
+    if (res.ok || tier !== "craft" || !(res.status === 429 || res.status === 503)) return OPEN.has(res.model) && !res.ok ? { ...res, quotaExhausted: true } : res;
   }
   const lite = usableModel(process.env.GEMINI_MODEL_LITE || DEFAULT_GEMINI_MODEL);
   if (tier !== "craft" || lite === model || OPEN.has(lite)) return refused(model);

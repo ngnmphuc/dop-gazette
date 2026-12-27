@@ -414,8 +414,8 @@ try {
     resetGeminiState(); await call({ fetchImpl: busy, maxRetries: 0 }); await call({ fetchImpl: async () => reply(200) }); await call({ fetchImpl: busy, maxRetries: 0 });
     ok(!quotaExhausted("gemini-3.5-flash-lite"), "an answer in between resets the count");
     resetGeminiState(); seen.length = 0; const half = async (u) => { seen.push(modelOf(u)); return /helium/.test(u) ? reply(429) : reply(200); };
-    await call({ tier: "craft", fetchImpl: half, maxRetries: 0 }); const c2 = await call({ tier: "craft", fetchImpl: half, maxRetries: 0 }), c3 = await call({ tier: "craft", fetchImpl: half, maxRetries: 0 });
-    ok(c2.ok && c3.ok && seen.join() === "gemini-helium,gemini-helium,gemini-3.5-flash-lite,gemini-3.5-flash-lite", "when the craft model is out of quota its work goes on with lite");
+    const c1 = await call({ tier: "craft", fetchImpl: half, maxRetries: 0 }), c2 = await call({ tier: "craft", fetchImpl: half, maxRetries: 0 }), c3 = await call({ tier: "craft", fetchImpl: half, maxRetries: 0 });
+    ok(c1.ok && c2.ok && c3.ok && seen.join() === "gemini-helium,gemini-3.5-flash-lite,gemini-helium,gemini-3.5-flash-lite,gemini-3.5-flash-lite", "when the craft model is out of quota its work goes on with lite");
     resetGeminiState();
 
     const long = "line of text\n".repeat(20000); let sent = 0;
@@ -692,6 +692,8 @@ try {
     ok(mergeable(scoop, b) && mergeable(b, c) && !mergeable(scoop, rev) && !mergeable(rev, rev2) && !mergeable(scoop, iv) && !mergeable(e1, e2) && !mergeable(scoop, pod) && !mergeable(scoop, { ...b, id: "f20", p: at(100), at: at(100) }), "reviews, interviews, episodes, podcasts and older stories are never copies of a news item");
     const all = [scoop, b, c, rev, iv, e1, e2, rev2];
     const greedy = async (o) => { const K = o.prompt.split("\n").filter((l) => l[0] === "{").map((l) => JSON.parse(l)); const k = (re) => K.filter((x) => re.test(x.title)).map((x) => x.key); return { ok: true, data: { events: [{ event: "Villeneuve film", members: k(/Villeneuve|Dune Director|Cleopatra/) }, { event: "The Pitt", members: k(/Pitt/) }] } }; };
+    const live = (a, s1, b, s2) => mergeable(S("l1", s1, a), S("l2", s2, b)); // seen on the live site
+    ok(!live("From Dolly To Diana: The “Real Wizards” Woven Into HBO’s ‘Harry Potter’ Series", "Deadline", "Extraordinary ‘Harry Potter’ Details You Missed, From The Leaky Cauldron’s House Rules To Potter’s Bedtime Reading", "Deadline") && !live("‘Harry Potter’ Premiere Adds Flashback to Voldemort Killing Harry’s Parents", "Variety", "‘Harry Potter’ Premiere: Bel Powley and Daniel Rigby on That Mega Opener — and Showing a New Side to the Dursleys", "The Hollywood Reporter") && live("J.K. Rowling Says Her Family Gave HBO’s ‘New Harry Potter’ Series a 10/10", "Variety", "J.K. Rowling’s Family Gives HBO’s ‘Harry Potter’ Series a 10/10", "The Hollywood Reporter"), "two articles of one outlet, features and cast interviews stay apart; the same report of two outlets does not");
     const cl = await clusterPress(all, { geminiFn: greedy });
     ok(cl.ok && cl.groups.length === 1 && [cl.groups[0].rep, ...cl.groups[0].ids].sort().join() === "f1,f2,f3", "clones of one event from several outlets are one story, whatever else the model puts with them");
     ok(pressLead([c, b, S("f10", "Below the Line", "How ‘Cleopatra’ Builds Its Camera Crew")]).id === "f10" && pressLead([c, scoop]).id === "f1", "the lead is the outlet with more craft and original reporting");
