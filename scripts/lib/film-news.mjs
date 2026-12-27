@@ -7,7 +7,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { SPORT_RE, SPORT_CJK, SCREEN_WORK, SPORT_DOM } from "./sport.mjs";
+import { SPORT_RE, SPORT_CJK, SCREEN_WORK, SPORT_DOM, sportNews } from "./sport.mjs";
 import { PILLARS, screenTrade } from "../../js/filmpillars.js";
 import { seriesIndex, seriesOf, context as tvContext, award as tvAwardHead } from "../../js/tvcore.js";
 
@@ -279,6 +279,50 @@ export function castingOnly(title, original = "") {
   if (/\b(?:to direct|will direct|directs|directing|directed by|directorial|directors?|filmmakers?|sets? (?:\S+ ){0,4}next|next (?:film|movie|feature)|trailers?|teasers?|first look|documentary|begins? (?:filming|production|shooting)|starts? (?:filming|production|shooting)|principal photography|wraps?|greenlit|green-?lights?|boards|screenwriter|cinematographers?|composers?|editors?|producers?|writers?|jury|festival|awards?)\b|監督|감독/iu.test(t)) return false;
   // "Denis Villeneuve's 'Rendezvous With Rama'", "'Rose' From Markus Schleinzer"
   return !(/[\p{Lu}][\p{L}.-]+ [\p{Lu}][\p{L}.-]+(?: [\p{Lu}][\p{L}.-]+)?[’'](?:s )?\s*(?:next |new |upcoming |\p{L}+[- ]){0,3}[‘'“"]|[\p{Lu}][\p{L}.-]+ [\p{Lu}][\p{L}.-]+[’']s? (?:Next|New|Untitled|Upcoming|Latest|next|new|untitled|upcoming)\b|\bin (?:[\p{Lu}][\p{L}.-]+ ){2,3}(?:Pic|Film|Movie|Feature)\b/u.test(t) || /[’'”"] (?:from|by) (?:director )?[\p{Lu}][\p{L}.-]+ [\p{Lu}]/u.test(t));
+}
+
+// ---------- major film press (27 Dec 2026) ----------
+// The 11 outlets of config/gather.json majorPress come in by default. Only genuine noise is out: private life and
+// gossip, red-carpet fashion, reality / talk / game shows and recaps, viewing guides, shopping, and music, sport, games
+// or politics without a screen work. Used when Gemini has not judged the story (press-ai.mjs).
+const MAJOR_NOISE = new Set(["irrelevant_personal", "irrelevant_gossip", "irrelevant_promotion", "irrelevant_streaming_guide", "irrelevant_tv_entertainment", "irrelevant_music", "irrelevant_sport", "irrelevant_games", "irrelevant_politics"]);
+const MAJOR_PATH = { fashion: "irrelevant_promotion", style: "irrelevant_promotion", lifestyle: "irrelevant_promotion", shopping: "irrelevant_promotion", commerce: "irrelevant_promotion", recaps: "irrelevant_tv_entertainment", "reality-tv": "irrelevant_tv_entertainment", music: "irrelevant_music", sports: "irrelevant_sport", gaming: "irrelevant_games", politics: "irrelevant_politics" };
+const RECAP = /\brecap(?:s|ped)?\b|\bending,? explained\b|\bwhere to (?:watch|stream)\b|\bhow to (?:watch|stream)\b|\bwhat to (?:watch|stream)\b|\btop 10 (?:on|in) (?:netflix|streaming)\b|\bbest (?:movies|shows|films|series) (?:on|to (?:watch|stream))\b/i;
+const MAJOR_UNSCRIPTED = /\b(?:reality (?:tv|show|star|series|competition)|unscripted|talk show|late[- ]night|game show|dancing with the stars|the bachelor(?:ette)?|big brother|love island|love is blind|real housewives|american idol|the voice|the masked singer|jeopardy|wheel of fortune|saturday night live|snl|the view|kimmel|fallon|colbert|seth meyers|survivor (?:\d+|season)|the traitors|top chef|selling sunset|drag race|below deck|vanderpump|news anchor|newscast)\b/i;
+// Said of the work itself: a review, a festival, an award, the box office or the craft is never gossip or fashion
+const MAJOR_WORK = /\breview\b|\bbox office\b|\bfilm festival\b|\b(?:oscars?|emmys?|golden globes?|baftas?|academy awards?|guild awards?)\b.{0,60}\b(?:nominat\w*|short-?list\w*|wins?|winners?|contenders?|race|season|ballot)\b|\b(?:cinematographers?|costume design\w*|production design\w*|composers?|film editors?|vfx|visual effects)\b/i;
+export function majorNoise(x) {
+  const title = String(x.title || "").replace(/\s+/g, " ").trim(), original = String(x.original || "").trim(), H = original && original !== title ? title + " | " + original : title;
+  const hit = (code, why) => ({ code, why: String(why).toLowerCase().trim() });
+  const tb = tabloidPersonal(title, original); if (tb) return hit(tb.code, tb.why);
+  const seg = pathOf(x.url).split("/").filter(Boolean).slice(0, -1).find((s) => Object.prototype.hasOwnProperty.call(MAJOR_PATH, s));
+  if (seg) return hit(MAJOR_PATH[seg], "url: /" + seg + "/");
+  const rc = RECAP.exec(H); if (rc) return hit(/recap/i.test(rc[0]) ? "irrelevant_tv_entertainment" : "irrelevant_streaming_guide", rc[0]);
+  const un = MAJOR_UNSCRIPTED.exec(H); if (un && !/\b(?:film|movie|feature|scripted|drama series|limited series)\b/i.test(stripTitles(H))) return hit("irrelevant_tv_entertainment", un[0]);
+  const bare = stripTitles(H), work = MAJOR_WORK.test(H);
+  const sp = sportNews(title, "", "") || (/\b(?:lakers|yankees|knicks|dodgers|cowboys|sportsnet|espn)\b/i.test(bare) && !SCREEN_WORK.test(H) ? { why: "sports business" } : null);
+  if (sp) return hit("irrelevant_sport", sp.why);
+  // Broadcaster politics and trade-body housekeeping; a contestant's news; an unfollowed series that never went ahead
+  const dull = /\b(?:licen[cs]e fee|funding debate|(?:extends?|expands?) membership)\b/i.exec(H); if (dull) return hit("irrelevant_tv_entertainment", dull[0]);
+  if (/\b(?:contestants?|castaways?|former .{0,30}player|housemates?)\b/i.test(H) && !SCREEN_WORK.test(bare)) return hit("irrelevant_tv_entertainment", "a contestant of a reality show");
+  if (TV_DROPPED.test(H) && (tvContext(H) || isTvStory(title, original, "")) && !followedSeries(H) && !work) return hit("irrelevant_tv_entertainment", "an unfollowed series that was dropped");
+  for (const [code, rx, unless, full] of EXCLUDE) {
+    if (!MAJOR_NOISE.has(code)) continue;
+    // a critic's list of the year is criticism; a list of things to stream is a guide
+    if (code === "irrelevant_streaming_guide" && /\b(?:films?|movies?|shows?|series|performances?)\b.{0,24}\b20\d\d\b/i.test(H) && !/\b(?:netflix|hulu|prime video|streaming|to (?:watch|stream|binge))\b/i.test(H)) continue;
+    const m = (full ? H : bare).match(rx);
+    if (m && !(unless && unless.test(H)) && !(work && /gossip|promotion|personal|tv_entertainment|games|sport/.test(code))) return hit(code, m[0]);
+  }
+  return null;
+}
+/** The subject of a story the headline rules could not place, from the section it was filed under */
+const SECTION_PILLAR = { tv: "production", film: "production", all: "production", awards: "festivals", festivals: "festivals", reviews: "criticism", crafts: "craft", interviews: "interviews", toolkit: "interviews", box_office: "industry" };
+export function majorPillar({ title = "", section = "", pillar = "", code = "" }) {
+  if (/\bbox office\b|\bacquir\w*|\brights\b|\bopens? to \$/i.test(title)) return "industry";
+  if (pillar && !/\btop \d+\b/i.test(title)) return pillar;
+  if (/\breviews?\b|\b(?:top \d+|best|favou?rite)\b.{0,40}\b(?:films?|movies?|shows?|series|performances?)\b/i.test(title)) return "criticism";
+  if (/\b(?:oscars?|emmys?|golden globes?|baftas?|awards?|festival|nominat\w*|short-?list\w*)\b/i.test(title)) return "festivals";
+  return { industry_business: "industry", festival_award: "festivals", film_criticism: "criticism", film_culture: "criticism" }[code] || SECTION_PILLAR[section] || "production";
 }
 
 /**

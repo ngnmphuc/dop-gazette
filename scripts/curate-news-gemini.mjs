@@ -15,6 +15,7 @@ import { callGeminiJSON, hasGeminiKey } from "./lib/gemini.mjs";
 import { contentHash, loadAiCache, saveAiCache, cacheGet, cacheSet, dopWordsArchivePath } from "./lib/ai-cache.mjs";
 import { screenStored, filmGate } from "./lib/classify.mjs";
 import { clusterStories } from "./lib/cluster.mjs";
+import { majorFeed, judgePress, verdictOf, clusterPress, mergeGroups } from "./lib/press-ai.mjs";
 
 const ROOT = process.env.CURATE_ROOT ? path.resolve(process.env.CURATE_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const readJson = (p, fallback) => { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch { return fallback; } };
@@ -391,6 +392,48 @@ export async function runNewsCuration({
   return { skipped: false, processed, updated, clusters };
 }
 
+/**
+ * The film press desk (27 Dec 2026), after every gather:
+ *  1. stories of the 11 major outlets that came in while Gemini was away are judged now (each address once);
+ *  2. shown film stories of the last 72 hours that report one event are grouped (data/feed/press-clusters.json);
+ *     build-indexes.mjs hides the copies and lists them under the lead. The same set of stories is never sent twice.
+ * Nothing is deleted. On any failure the stored verdicts and groups stay as they are.
+ */
+export async function runPressDesk({ root = ROOT, geminiFn = callGeminiJSON, now = Date.now(), dryRun = process.argv.includes("--dry-run"), hours = 72 } = {}) {
+  if (geminiFn === callGeminiJSON && !hasGeminiKey()) { console.log("[press-desk] GEMINI_API_KEY is not set; the rules decide alone."); return { skipped: true, reason: "missing_key" }; }
+  const feed = (...p) => path.join(root, "data", "feed", ...p);
+  const latestPath = path.join(root, "data", "film", "latest.json"), latest = readJson(latestPath, null);
+  if (!Array.isArray(latest) || !latest.length) return { skipped: true, reason: "no_stories" };
+  const save = (f, v) => { const tmp = f + ".tmp"; fs.writeFileSync(tmp, v, "utf8"); fs.renameSync(tmp, f); };
+  const cache = loadAiCache(feed("press-ai.json"));
+  const recent = latest.filter((x) => x && x.id && !x.hid && now - storyTimestampMs(x) <= hours * 3600e3);
+  // 1. unjudged stories already in the list
+  const open = recent.filter((x) => majorFeed(x) && !x.ai);
+  const ai = open.length ? await judgePress(open.map((x) => ({ url: x.u, title: x.te || x.t, desc: x.xe || x.x || "", outlet: x.s, section: majorFeed(x).section || "" })), { cache, geminiFn, now, maxItems: 75, budgetMs: 40000 }) : { judged: 0, kept: 0, rejected: 0, cached: 0, failed: "" };
+  let marked = 0;
+  for (const x of open) { const v = verdictOf(cache, x.u, now); if (v) { x.ai = v; if (v.tv) x.sec = "tv"; marked++; } }
+  if (marked && !dryRun) { save(latestPath, "[\n" + latest.map((x) => JSON.stringify(x)).join(",\n") + "\n]\n"); saveAiCache(feed("press-ai.json"), cache, { maxEntries: 12000, ttlDays: 120, now }); }
+  // 2. one event, several outlets
+  const shown = recent.filter((x) => { const g = filmGate(x); return g.ok && !g.pending; });
+  const store = readJson(feed("press-clusters.json"), { v: 1, groups: [] });
+  const sig = contentHash(shown.map((x) => x.id).sort().join("|"));
+  let events = { ok: true, added: 0, reason: "" };
+  if (shown.length > 1 && store.sig !== sig) {
+    const r = await clusterPress(shown, { geminiFn, now, hours });
+    if (!r.ok) events = { ok: false, added: 0, reason: r.reason };
+    else {
+      const m = mergeGroups(store.groups, r.groups, new Map(latest.map((x) => [x.id, x])), { now });
+      events.added = m.added;
+      if (!dryRun) save(feed("press-clusters.json"), JSON.stringify({ v: 1, sig, groups: m.groups }) + "\n");
+    }
+  }
+  const report = readJson(feed("press-report.json"), null);
+  if (report && !dryRun) { report.events = events; report.late = ai.judged; save(feed("press-report.json"), JSON.stringify(report) + "\n"); }
+  console.log(`[press-desk] late judged=${ai.judged} (noise ${ai.rejected})${ai.failed ? " stopped: " + ai.failed : ""}; shown 72h=${shown.length}; new copies grouped=${events.added}${events.ok ? "" : " failed: " + events.reason}`);
+  return { skipped: false, judged: ai.judged, rejected: ai.rejected, events };
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   await runNewsCuration();
+  await runPressDesk();
 }

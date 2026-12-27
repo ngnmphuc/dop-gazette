@@ -6,6 +6,11 @@
 // Never log or expose GEMINI_API_KEY; always pass it via x-goog-api-key header.
 
 export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
+// 27 Dec 2026: Google answers 404 for gemini-2.5-flash on new accounts ("no longer available to new users … use
+// models/gemini-3.5-flash-lite"). A model that answers 404 is not asked again in the same process; the fallback is.
+export const FALLBACK_GEMINI_MODEL = "gemini-3.5-flash-lite";
+const RETIRED = new Set();
+export const usableModel = (m) => (RETIRED.has(m) ? String(process.env.GEMINI_FALLBACK_MODEL || FALLBACK_GEMINI_MODEL).trim() : m);
 const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 const GEMINI_FILES_BASE = "https://generativelanguage.googleapis.com/v1beta";
 const GEMINI_UPLOAD_BASE = "https://generativelanguage.googleapis.com/upload/v1beta/files";
@@ -113,7 +118,8 @@ async function requestGemini({
     };
   }
 
-  const endpoint = `${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent`;
+  model = usableModel(model);
+  let endpoint = `${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent`;
   const userParts = buildUserParts({ prompt, youtubeUrl, fileData, extraParts });
   const buildBody = (useSchema) => {
     const sysText = !useSchema && searchGrounding && responseMimeType === "application/json"
@@ -175,6 +181,19 @@ async function requestGemini({
       fellBackFromSchema = true;
       attempt--; // do not consume a retry slot for schema fallback
       continue;
+    }
+
+    // The model is gone for this account: once with the fallback model, without using up a retry
+    if (res.status === 404 && !RETIRED.has(model) && /no longer available|not found|not supported/i.test(rawText)) {
+      RETIRED.add(model);
+      const next = usableModel(model);
+      if (next && next !== model) {
+        if (!quiet) console.warn(`[gemini] ${model} is not available to this account; using ${next}`);
+        model = next;
+        endpoint = `${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent`;
+        attempt--;
+        continue;
+      }
     }
 
     if (res.status === 429 || (res.status >= 500 && res.status <= 599)) {

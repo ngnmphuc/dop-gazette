@@ -32,11 +32,12 @@
   "projectsPerRun": 4,
   "filmDeepPerRun": 6,
   "alertsPerRun": 3,
-  "filmPerRun": 250,
+  "filmPerRun": 300,
   "filmTranslatePerRun": 25,
   "filmTranslateBackfill": 15,
   "techniquesPerRun": 3,
-  "makingPerRun": 3
+  "makingPerRun": 3,
+  "pressAiPerRun": 125
  },
  "syndication": {
   "note": "Republishers and press-release wires (Bing/Google News often list their copies): never gathered, and hidden on the site and in the indexes. The same list is in js/state.js (SYND); tests/test-overrides.mjs checks they match.",
@@ -233,11 +234,15 @@
    "forum": true
   },
   {
-   "id": "the-credits",
-   "name": "The Credits (MPA)",
-   "url": "https://www.motionpictures.org/feed/",
+   "id": "the-credits-movies",
+   "name": "The Credits (Movies)",
+   "url": "https://www.motionpictures.org/category/the-credits/movies/feed/",
    "type": "film",
-   "lang": "en"
+   "lang": "en",
+   "outlet": "The Credits",
+   "section": "film",
+   "majorPress": true,
+   "pages": 1
   },
   {
    "id": "filmmaker-magazine",
@@ -280,9 +285,14 @@
   {
    "id": "below-the-line",
    "name": "Below the Line",
-   "url": "https://www.btlnews.com/feed/",
+   "url": "https://mande.net/feed/",
    "type": "film",
-   "lang": "en"
+   "lang": "en",
+   "outlet": "Below the Line",
+   "section": "all",
+   "majorPress": true,
+   "pages": 1,
+   "home": "https://mande.net/below-the-line"
   },
   {
    "id": "variety-film",
@@ -291,7 +301,8 @@
    "url": "https://variety.com/v/film/feed/",
    "type": "film",
    "lang": "en",
-   "section": "film"
+   "section": "film",
+   "majorPress": true
   },
   {
    "id": "variety-awards",
@@ -300,7 +311,9 @@
    "url": "https://variety.com/e/contenders/feed/",
    "type": "film",
    "lang": "en",
-   "section": "awards"
+   "section": "awards",
+   "majorPress": true,
+   "pages": 1
   },
   {
    "id": "thr-movies",
@@ -309,7 +322,8 @@
    "url": "https://www.hollywoodreporter.com/c/movies/feed/",
    "type": "film",
    "lang": "en",
-   "section": "film"
+   "section": "film",
+   "majorPress": true
   },
   {
    "id": "deadline-film",
@@ -318,7 +332,8 @@
    "url": "https://deadline.com/v/film/feed/",
    "type": "film",
    "lang": "en",
-   "section": "film"
+   "section": "film",
+   "majorPress": true
   },
   {
    "id": "deadline-awards",
@@ -327,7 +342,8 @@
    "url": "https://deadline.com/v/awards/feed/",
    "type": "film",
    "lang": "en",
-   "section": "awards"
+   "section": "awards",
+   "majorPress": true
   },
   {
    "id": "indiewire-awards",
@@ -336,7 +352,9 @@
    "url": "https://www.indiewire.com/c/awards/feed/",
    "type": "film",
    "lang": "en",
-   "section": "awards"
+   "section": "awards",
+   "majorPress": true,
+   "pages": 1
   },
   {
    "id": "thewrap-movies",
@@ -345,7 +363,9 @@
    "url": "https://www.thewrap.com/creative-content/movies/feed/",
    "type": "film",
    "lang": "en",
-   "section": "film"
+   "section": "film",
+   "majorPress": true,
+   "pages": 1
   },
   {
    "id": "thewrap-awards",
@@ -354,7 +374,9 @@
    "url": "https://www.thewrap.com/industry-news/awards/feed/",
    "type": "film",
    "lang": "en",
-   "section": "awards"
+   "section": "awards",
+   "majorPress": true,
+   "pages": 1
   },
   {
    "id": "variety-artisans",
@@ -370,14 +392,22 @@
    "name": "The Film Stage",
    "url": "https://thefilmstage.com/feed/",
    "type": "film",
-   "lang": "en"
+   "lang": "en",
+   "outlet": "The Film Stage",
+   "section": "all",
+   "majorPress": true,
+   "pages": 1
   },
   {
    "id": "moviemaker",
    "name": "MovieMaker",
    "url": "https://www.moviemaker.com/feed/",
    "type": "film",
-   "lang": "en"
+   "lang": "en",
+   "outlet": "MovieMaker",
+   "section": "all",
+   "majorPress": true,
+   "pages": 1
   },
   {
    "id": "cined",
@@ -615,7 +645,11 @@
    "name": "ScreenAnarchy",
    "url": "http://feeds.screenanarchy.com/sa-everything",
    "type": "film",
-   "lang": "en"
+   "lang": "en",
+   "outlet": "ScreenAnarchy",
+   "section": "all",
+   "majorPress": true,
+   "pages": 1
   },
   {
    "id": "cinema-escapist",
@@ -648,7 +682,10 @@
    "type": "film",
    "lang": "en",
    "outlet": "IndieWire",
-   "pillar": "craft"
+   "pillar": "craft",
+   "section": "crafts",
+   "majorPress": true,
+   "pages": 1
   },
   {
    "id": "indiewire-criticism",
@@ -657,7 +694,10 @@
    "type": "film",
    "lang": "en",
    "outlet": "IndieWire",
-   "pillar": "criticism"
+   "pillar": "criticism",
+   "section": "reviews",
+   "majorPress": true,
+   "pages": 1
   },
   {
    "id": "indiewire-interviews",
@@ -666,7 +706,10 @@
    "type": "film",
    "lang": "en",
    "outlet": "IndieWire",
-   "pillar": "interviews"
+   "pillar": "interviews",
+   "section": "interviews",
+   "majorPress": true,
+   "pages": 1
   },
   {
    "id": "deadline-behind-the-lens",
@@ -682,7 +725,11 @@
    "name": "The Playlist",
    "url": "https://theplaylist.net/feed/",
    "type": "film",
-   "lang": "en"
+   "lang": "en",
+   "outlet": "The Playlist",
+   "section": "all",
+   "majorPress": true,
+   "pages": 1
   },
   {
    "id": "rogerebert-reviews",
@@ -819,6 +866,149 @@
    "url": "https://nextbestpicture.com/feed/",
    "type": "film",
    "lang": "en"
+  },
+  {
+   "id": "variety-tv",
+   "name": "Variety (TV)",
+   "outlet": "Variety",
+   "url": "https://variety.com/v/tv/feed/",
+   "type": "film",
+   "lang": "en",
+   "section": "tv",
+   "majorPress": true
+  },
+  {
+   "id": "variety-awards-news",
+   "name": "Variety (Awards)",
+   "outlet": "Variety",
+   "url": "https://variety.com/v/awards/feed/",
+   "type": "film",
+   "lang": "en",
+   "section": "awards",
+   "majorPress": true,
+   "pages": 1
+  },
+  {
+   "id": "thr-tv",
+   "name": "The Hollywood Reporter (TV)",
+   "outlet": "The Hollywood Reporter",
+   "url": "https://www.hollywoodreporter.com/c/tv/feed/",
+   "type": "film",
+   "lang": "en",
+   "section": "tv",
+   "majorPress": true
+  },
+  {
+   "id": "thr-awards",
+   "name": "The Hollywood Reporter (Awards)",
+   "outlet": "The Hollywood Reporter",
+   "url": "https://www.hollywoodreporter.com/t/awards/feed/",
+   "type": "film",
+   "lang": "en",
+   "section": "awards",
+   "majorPress": true,
+   "pages": 1
+  },
+  {
+   "id": "deadline-tv",
+   "name": "Deadline (TV)",
+   "outlet": "Deadline",
+   "url": "https://deadline.com/v/tv/feed/",
+   "type": "film",
+   "lang": "en",
+   "section": "tv",
+   "majorPress": true
+  },
+  {
+   "id": "deadline-box-office",
+   "name": "Deadline (Box Office)",
+   "outlet": "Deadline",
+   "url": "https://deadline.com/v/box-office/feed/",
+   "type": "film",
+   "lang": "en",
+   "section": "box_office",
+   "majorPress": true,
+   "pages": 1,
+   "pillar": "industry"
+  },
+  {
+   "id": "indiewire-film",
+   "name": "IndieWire (Film)",
+   "outlet": "IndieWire",
+   "url": "https://www.indiewire.com/c/news/movies/feed/",
+   "type": "film",
+   "lang": "en",
+   "section": "film",
+   "majorPress": true,
+   "pages": 1
+  },
+  {
+   "id": "indiewire-tv",
+   "name": "IndieWire (TV)",
+   "outlet": "IndieWire",
+   "url": "https://www.indiewire.com/c/shows/feed/",
+   "type": "film",
+   "lang": "en",
+   "section": "tv",
+   "majorPress": true,
+   "pages": 1
+  },
+  {
+   "id": "indiewire-toolkit",
+   "name": "IndieWire (Filmmaker Toolkit)",
+   "outlet": "IndieWire",
+   "url": "https://www.indiewire.com/t/filmmaker-toolkit/feed/",
+   "type": "film",
+   "lang": "en",
+   "section": "toolkit",
+   "majorPress": true,
+   "pages": 1,
+   "pillar": "interviews"
+  },
+  {
+   "id": "thewrap-tv",
+   "name": "TheWrap (TV)",
+   "outlet": "TheWrap",
+   "url": "https://www.thewrap.com/creative-content/tv-shows/feed/",
+   "type": "film",
+   "lang": "en",
+   "section": "tv",
+   "majorPress": true,
+   "pages": 1
+  },
+  {
+   "id": "the-credits-tv",
+   "name": "The Credits (TV)",
+   "outlet": "The Credits",
+   "url": "https://www.motionpictures.org/category/the-credits/television/feed/",
+   "type": "film",
+   "lang": "en",
+   "section": "tv",
+   "majorPress": true,
+   "pages": 1
+  },
+  {
+   "id": "the-credits-interviews",
+   "name": "The Credits (Interviews)",
+   "outlet": "The Credits",
+   "url": "https://www.motionpictures.org/category/the-credits/interviews/feed/",
+   "type": "film",
+   "lang": "en",
+   "section": "interviews",
+   "majorPress": true,
+   "pages": 1,
+   "pillar": "interviews"
+  },
+  {
+   "id": "moviemaker-festivals",
+   "name": "MovieMaker (Film Festivals)",
+   "outlet": "MovieMaker",
+   "url": "https://www.moviemaker.com/category/film-festivals/feed/",
+   "type": "film",
+   "lang": "en",
+   "section": "festivals",
+   "majorPress": true,
+   "pages": 1
   }
  ],
  "siteSearches": [
@@ -1764,5 +1954,21 @@
   "cinematographer lighting breakdown site:youtube.com",
   "\"behind the scenes\" cinematography film site:youtube.com",
   "cinematographer interview techniques podcast"
- ]
+ ],
+ "majorPress": {
+  "note": "The 11 major film press outlets (27 Dec 2026). Feeds marked \"majorPress\": true are read every run and judged by the relaxed Film News rules (scripts/lib/press-ai.mjs, film-news.mjs majorPress): everything on film and scripted TV comes in except genuine noise. Addresses checked live 27 Dec 2026: btlnews.com now redirects to mande.net; Deadline has no live section feed for Reviews and Festivals, MovieMaker none for MovieMaking, and its Film Commissions feed stopped in May 2024: these arrive through the Film and full-site feeds.",
+  "outlets": [
+   "Variety",
+   "The Hollywood Reporter",
+   "Deadline",
+   "IndieWire",
+   "TheWrap",
+   "Below the Line",
+   "The Credits",
+   "The Film Stage",
+   "MovieMaker",
+   "ScreenAnarchy",
+   "The Playlist"
+  ]
+ }
 }

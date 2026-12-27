@@ -16,6 +16,7 @@ import { researchTags, relevanceOf, sourceIndex, tierOf, confidenceOf, REVIEW_BE
 import { loadOverrides, overrideOf, applyOverride } from "./lib/overrides.mjs";
 import { screenStored, syndicated, filmGate } from "./lib/classify.mjs";
 import { pillarOf } from "../js/filmpillars.js";
+import { applyPressClusters } from "./lib/press-ai.mjs";
 import { clusterStories } from "./lib/cluster.mjs";
 import { sameSourceDup, crossOutletDup, eventDup, docFreq, sourceKey, richer } from "./lib/dup-title.mjs";
 const filmShown = (x) => { const g = filmGate(x); return g.ok && !g.pending; };
@@ -80,8 +81,9 @@ export async function buildIndexes({ full = false } = {}) {
   // twice within 72 hours (an article and its video report, a headline edited after publication, a Google News copy
   // of a direct link). The copies stay in the day files and in Search's archive; they are marked as duplicates of the
   // richer record (offfront.json), so the page shows one. A copy already in a cross-outlet group joins that group.
+  const shownStories = new Map();
   const ssCount = await (async () => {
-    const all = new Map();
+    const all = shownStories;
     for (const x of recentStories) all.set(x.id, x);
     for (const dir of [path.join(FEED, "days"), path.join(ROOT, "data", "film", "days")]) {
       let files = []; try { files = (await fs.readdir(dir)).filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)); } catch {}
@@ -149,6 +151,12 @@ export async function buildIndexes({ full = false } = {}) {
     }
     return { pairs, marked };
   })();
+  // One event in several outlets of the film press, as grouped by Gemini and checked by the rules (curate-news-gemini.mjs)
+  {
+    const pc = await fs.readFile(path.join(FEED, "press-clusters.json"), "utf8").then(JSON.parse).catch(() => null);
+    const n = applyPressClusters(pc && pc.groups, duplicateOf, duplicateGroups, (id) => shownStories.has(id));
+    if (n) console.log(`film press events: ${n} copies marked`);
+  }
   if (ssCount.marked) console.log(`duplicates (one outlet, or across outlets): ${ssCount.pairs} pairs, ${ssCount.marked} copies marked`);
   const filterText = await fs.readFile(path.join(ROOT, "config", "filter-rules.json"), "utf8").catch(() => "{}");
   const filterV4Text = await fs.readFile(path.join(ROOT, "config", "filter-v4.json"), "utf8").catch(() => "{}");

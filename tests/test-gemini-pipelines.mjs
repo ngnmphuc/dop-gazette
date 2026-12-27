@@ -11,6 +11,11 @@ import { sanitizeTechniqueItem, runAutoTechniques } from "../scripts/auto-techni
 import { runNewsCuration } from "../scripts/curate-news-gemini.mjs";
 import { normalizeAnnouncement, mergeWatchedAnnouncement, runWatchAwards } from "../scripts/watch-awards.mjs";
 import { runEnrichBooksAndProfiles } from "../scripts/enrich-books-profiles-gemini.mjs";
+import { MAJOR, judgePress, verdictOf, clusterPress, mergeGroups, applyPressClusters, newReport, reportMarkdown } from "../scripts/lib/press-ai.mjs";
+import { mergeable, pressLead } from "../scripts/lib/dup-title.mjs";
+import { filmGate } from "../scripts/lib/classify.mjs";
+import { runPressDesk } from "../scripts/curate-news-gemini.mjs";
+import { FALLBACK_GEMINI_MODEL } from "../scripts/lib/gemini.mjs";
 import { summarizeFailureLog, reportFailureIssue } from "../scripts/diagnose-failure.mjs";
 
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "dg-gemini-test-"));
@@ -654,6 +659,82 @@ try {
         && s2.articlesEnriched === 0 && s2.techniquesEnriched === 0 && sCalls === sCallsAfter1,
       "runSearchEnrichment() generates cached semantic searchKeywords for articles and techniques and makes 0 Gemini calls on 2nd run"
     );
+  }
+
+  // ---------- Major film press (27 Dec 2026) ----------
+  {
+    const G = JSON.parse(fs.readFileSync("config/gather.json", "utf8")), M = G.feeds.filter((f) => f.majorPress), by = {};
+    for (const f of M) (by[f.outlet] ||= []).push(f.section);
+    ok(G.majorPress.outlets.length === 11 && G.majorPress.outlets.every((n) => by[n] && by[n].length) && Object.keys(by).length === 11, "all 11 major film press outlets have feeds");
+    ok(M.every((f) => /^https?:\/\/[a-z0-9.-]+\.[a-z]+\/\S*(?:feed\/|sa-everything)$/.test(f.url) && f.section && f.type === "film") && new Set(M.map((f) => f.url)).size === M.length && MAJOR.size === M.length, "every feed has a valid address of its own and a section, so it is read in every run");
+    for (const [n, want] of Object.entries({ Variety: ["film", "tv", "awards"], "The Hollywood Reporter": ["film", "tv", "awards"], Deadline: ["film", "tv", "awards", "box_office"], IndieWire: ["film", "tv", "awards", "toolkit"], TheWrap: ["film", "tv", "awards"], "The Credits": ["film", "tv", "interviews"], MovieMaker: ["all", "festivals"] })) assert.ok(want.every((w) => by[n].includes(w)), n + " sections");
+    const gate = (f, t, extra = {}) => filmGate({ t, f, d: new URL(MAJOR.get(f).url).hostname.replace(/^www\./, ""), u: "https://" + new URL(MAJOR.get(f).url).hostname + "/2026/12/story-1/", sec: MAJOR.get(f).section === "tv" ? "tv" : 1, ...extra });
+    // Without Gemini: the relaxed rules
+    const keep = [
+      ["deadline-box-office", "‘Doomsday’ At $120M+ Leading Near-Record Holiday Frame; ‘Jumanji’ Posts $25M Christmas Day", "industry"],
+      ["variety-film", "‘King’ Review: Bollywood’s Emperor Shah Rukh Khan Has No Clothes in a Bloated Action Epic", "criticism"],
+      ["thewrap-tv", "‘Harry Potter’ Review: HBO Series Is a Handsome, Overlong Return to Hogwarts", "criticism"],
+      ["the-film-stage", "Christopher Schobert’s Top 10 Films of 2026", "criticism"],
+      ["indiewire-toolkit", "Chris Rock Stopped Trying to Imitate Adam Sandler, and Came Out With His Best Film", "interviews"],
+      ["moviemaker", "The Best Film Commissions for Independent Producers in the Southwest", null],
+      ["variety-tv", "‘The Diplomat’ Renewed for Season 5 at Netflix", "production"],
+      ["thr-awards", "Oscars: ‘The Odyssey’ Leads Shortlists With Seven Mentions", "festivals"],
+      ["the-credits-tv", "“Blade Runner 2099” Showrunner Silka Luisa on Finding Humanity in the Machine", null],
+      ["deadline-film", "Neon Acquires North American Rights to Cannes Winner ‘Fjord’", "industry"],
+    ];
+    for (const [f, t, p] of keep) { const g = gate(f, t); assert.ok(g.ok && (!p || g.code === p), `keep ${p || ""}: ${t} (${g.ok} ${g.code} ${g.detail})`); }
+    ok(true, "reviews, festivals, TV, Filmmaker Toolkit, awards, deals and box office from the major press pass without a Gemini key");
+    const drop = [["thr-movies", "Megan Fox Finally Breaks Silence on Michele Morrone Dating Rumors"], ["variety-film", "Best Dressed at the ‘Jumanji’ Premiere: Red Carpet Fashion Highlights"], ["thr-tv", "Where to Watch the 2026 Kennedy Center Honors Ceremony Streaming Online"], ["thewrap-tv", "‘The Traitors’ Season 4 Cast Revealed: Reality TV’s Biggest Schemers"], ["deadline-tv", "‘Saturday Night Live’ Cold Open Takes On Holiday Travel"], ["thewrap-movies", "‘Avengers: Doomsday’ Ending Explained"], ["variety-tv", "Top 10 on Netflix This Week"], ["thr-movies", "The Best Black Friday Deals on Movie Lover Gifts"]];
+    for (const [f, t] of drop) assert.ok(!gate(f, t).ok, "drop: " + t);
+    ok(true, "gossip, fashion, reality TV, talk shows, viewing guides and shopping are out without a Gemini key");
+    ok(!filmGate({ t: keep[0][1], d: "example.com", f: "some-blog" }).ok, "the relaxed rules are for the 11 outlets only");
+    // With Gemini: its verdict decides, once per address
+    let calls = 0;
+    const smart = async (o) => { calls++; return { ok: true, data: { items: o.prompt.split("\n").slice(1).map((l) => JSON.parse(l)).map((x) => /Feud/.test(x.title) ? { key: x.key, keep: false, reason: "gossip", category: "production", tv: false } : /odd/.test(x.title) ? { key: x.key, keep: false, reason: "none", category: "production", tv: false } : { key: x.key, keep: true, reason: "none", category: /Gross/.test(x.title) ? "box_office" : "awards", tv: /Series/.test(x.title) }) } }; };
+    const cache = { v: 1, entries: {} }, L = [{ url: "https://variety.com/a-1/", title: "Star Feud Heats Up" }, { url: "https://variety.com/b-2/?utm_source=rss", title: "Holiday Gross Report" }, { url: "https://variety.com/c-3/", title: "Guild Series Prizes" }, { url: "https://variety.com/d-4/", title: "odd answer" }];
+    const r1 = await judgePress(L, { cache, geminiFn: smart }), r2 = await judgePress(L.slice(0, 3), { cache, geminiFn: smart });
+    ok(r1.judged === 3 && r1.kept === 2 && r1.rejected === 1 && calls === 1 && r2.judged === 0 && r2.cached === 3, "judgePress() reads a batch once per address and ignores a rejection without a reason");
+    const v = (u) => verdictOf(cache, u);
+    ok(v("https://variety.com/b-2/").p === "industry" && v("https://variety.com/c-3/").p === "festivals" && v("https://variety.com/c-3/").tv === 1, "box office and awards map to the subjects the site has; television is marked");
+    ok(!gate("variety-film", "Star Feud Heats Up", { ai: { k: 0, r: "gossip" } }).ok && gate("variety-film", "Late Fees and Other Small Matters", { ai: { k: 1, p: "production", tv: 0 } }).code === "production", "the gate follows the verdict");
+    const down = await judgePress([{ url: "https://variety.com/z/", title: "Anything" }], { cache, geminiFn: async () => ({ ok: false, reason: "rate_limited", error: "HTTP 429" }) });
+    ok(down.failed === "HTTP 429" && !v("https://variety.com/z/"), "a rate limit leaves the story to the rules");
+
+    // One event, several outlets
+    const at = (h) => new Date(Date.now() - h * 36e5).toISOString(), S = (id, s, t, h = 3, x = {}) => ({ id, s, t, u: "https://e.com/" + id, p: at(h), at: at(h), m: "t", ...x });
+    const scoop = S("f1", "Deadline", "Denis Villeneuve Sets ‘Cleopatra’ at Sony", 5), b = S("f2", "Variety", "Sony Dates Villeneuve’s Egyptian Epic for 2028", 4), c = S("f3", "TheWrap", "Dune Director Finds His Next Desert", 3);
+    const rev = S("f4", "Variety", "‘Cleopatra’ Review: Villeneuve Conquers Egypt"), iv = S("f5", "IndieWire", "Denis Villeneuve on ‘Cleopatra’ and Why He Left Arrakis"), e1 = S("f6", "TheWrap", "‘The Pitt’ Season 3 Episode 1 Sets Viewing Record"), e2 = S("f7", "Deadline", "‘The Pitt’ Season 3 Episode 2 Sets Viewing Record"), rev2 = S("f8", "TheWrap", "‘Cleopatra’ Review: Sand and Fury"), pod = S("f9", "Next Best Picture", "The Next Best Picture Podcast – “Cleopatra”");
+    ok(mergeable(scoop, b) && mergeable(b, c) && !mergeable(scoop, rev) && !mergeable(rev, rev2) && !mergeable(scoop, iv) && !mergeable(e1, e2) && !mergeable(scoop, pod) && !mergeable(scoop, { ...b, id: "f20", p: at(100), at: at(100) }), "reviews, interviews, episodes, podcasts and older stories are never copies of a news item");
+    const all = [scoop, b, c, rev, iv, e1, e2, rev2];
+    const greedy = async (o) => { const K = o.prompt.split("\n").slice(1).map((l) => JSON.parse(l)); const k = (re) => K.filter((x) => re.test(x.title)).map((x) => x.key); return { ok: true, data: { events: [{ event: "Villeneuve film", members: k(/Villeneuve|Dune Director|Cleopatra/) }, { event: "The Pitt", members: k(/Pitt/) }] } }; };
+    const cl = await clusterPress(all, { geminiFn: greedy });
+    ok(cl.ok && cl.groups.length === 1 && [cl.groups[0].rep, ...cl.groups[0].ids].sort().join() === "f1,f2,f3", "clones of one event from several outlets are one story, whatever else the model puts with them");
+    ok(pressLead([c, b, S("f10", "Below the Line", "How ‘Cleopatra’ Builds Its Camera Crew")]).id === "f10" && pressLead([c, scoop]).id === "f1", "the lead is the outlet with more craft and original reporting");
+    const m1 = mergeGroups([], cl.groups, new Map(all.map((x) => [x.id, x]))), d = S("f11", "The Playlist", "Villeneuve Takes On Ancient Egypt Next", 1), m2 = mergeGroups(m1.groups, [{ rep: "f11", ids: ["f2", "f4"] }], new Map([...all, d].map((x) => [x.id, x])));
+    ok(m2.groups.length === 1 && m2.groups[0].ids.includes("f11") && !m2.groups[0].ids.includes("f4"), "a newcomer joins the older group; a review does not");
+    const of = {}, gr = {};
+    applyPressClusters([{ rep: "f1", ids: ["f2", "f3"] }], of, gr, (id) => id !== "f1");
+    ok(!of.f2 && of.f3 === "f2" && gr.f2.join() === "f3", "when the lead is not shown another story of the group stands for it");
+    const of2 = { x9: "f2" }, gr2 = { f2: ["x9"] }; applyPressClusters([{ rep: "f1", ids: ["f2"] }], of2, gr2, () => true);
+    ok(of2.f2 === "f1" && of2.x9 === "f1" && !gr2.f2 && gr2.f1.join() === "f2,x9", "groups that meet become one, with no orphan");
+
+    // The desk on disk: nothing lost, nothing asked twice
+    const root = path.join(tmp, "desk"); fs.mkdirSync(path.join(root, "data", "film"), { recursive: true }); fs.mkdirSync(path.join(root, "data", "feed"), { recursive: true });
+    const stored = all.map((x) => ({ ...x, f: { Variety: "variety-film", Deadline: "deadline-film", TheWrap: "thewrap-movies", IndieWire: "indiewire-film" }[x.s] }));
+    fs.writeFileSync(path.join(root, "data", "film", "latest.json"), JSON.stringify(stored)); fs.writeFileSync(path.join(root, "data", "feed", "press-report.json"), JSON.stringify(newReport("now")));
+    let n = 0; const both = async (o) => { n++; return o.responseSchema.properties.events ? greedy(o) : smart(o); };
+    const k1 = await runPressDesk({ root, geminiFn: both }), n1 = n; await runPressDesk({ root, geminiFn: both });
+    const after = JSON.parse(fs.readFileSync(path.join(root, "data", "film", "latest.json"), "utf8"));
+    ok(k1.judged === 8 && k1.events.added === 2 && n1 === 2 && n === 2 && after.length === 8 && after.every((x) => x.ai), "runPressDesk() judges, groups, keeps every story and does not ask again");
+    const broken = await runPressDesk({ root, geminiFn: async () => ({ ok: false, reason: "server_error", error: "HTTP 503" }), now: Date.now() + 36e5 * 70 });
+    ok(!broken.skipped && JSON.parse(fs.readFileSync(path.join(root, "data", "feed", "press-clusters.json"), "utf8")).groups.length === 1, "a failure keeps the groups already found");
+    const R = newReport("now"); R.outlets.Variety.fetched = 12; R.outlets.Variety.rejected.irrelevant_gossip = 2; R.ai = r1;
+    ok(Object.keys(R.outlets).length === 11 && /\| Variety \| 12 \|.*gossip 2/.test(reportMarkdown(R)), "the run report has one line per outlet");
+
+    // A retired model
+    const asked = [];
+    const old = await callGeminiJSON({ prompt: "x", apiKey: "k", model: "gemini-2.5-flash", quiet: true, maxRetries: 0, fetchImpl: async (u) => { asked.push(/models\/([^:]+)/.exec(u)[1]); return /2\.5/.test(u) ? { ok: false, status: 404, headers: { get: () => null }, text: async () => JSON.stringify({ error: { message: "This model models/gemini-2.5-flash is no longer available to new users." } }) } : { ok: true, status: 200, headers: { get: () => null }, text: async () => JSON.stringify({ candidates: [{ content: { parts: [{ text: "{\"a\":1}" }] } }] }) }; } });
+    ok(old.ok && old.data.a === 1 && old.model === FALLBACK_GEMINI_MODEL && asked.join() === "gemini-2.5-flash," + FALLBACK_GEMINI_MODEL, "a model closed to new accounts is replaced by its successor");
   }
 
   console.log(`Gemini pipelines test: all ${passed} passed`);

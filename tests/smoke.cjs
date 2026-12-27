@@ -685,6 +685,18 @@ server.listen(0, async () => {
       const tvEd = JSON.parse(fs.readFileSync(path.join(ROOT, "data/festivals.json"), "utf8")).festivals.filter((e) => (e.cine || []).some((c) => /,| and /.test(c.who || "") && c.film)).slice(0, 2);
       for (const e of tvEd) { await go("festival-" + e.id + "-" + e.year, 1500); merged.push(...await p.evaluate(() => [...document.querySelectorAll('a[href^="#dop-"]')].filter((a) => /,| and | & /.test(a.textContent)).map((a) => a.textContent))); }
       check(fst && !merged.length, `Every cinematographer has a link of their own (${merged.slice(0, 3).join(" | ") || "none joined"})`);
+      // What the TV desks of the major film press report goes to the television side, whatever the headline says (27 Dec 2026)
+      {
+        const fl = JSON.parse(fs.readFileSync(path.join(ROOT, "data/film/latest.json"), "utf8")), nowT = new Date(Date.now() - 6e4).toISOString(), st = (id, t, x) => ({ id, t, u: "https://variety.com/2026/tv/news/" + id + "-1/", s: "Variety", d: "variety.com", p: nowT, at: nowT, k: "News", m: "t", l: "en", v: "rss", sc: 3, lane: "film_press", ...x });
+        overrides.set("/data/film/latest.json", JSON.stringify([st("f0000000a1", "‘Smoke Harbor’ Sets Its Return Date and a New Lead", { f: "variety-tv", sec: "tv" }), st("f0000000a2", "‘Smoke Valley’ Books a Second Helping With Its Whole Cast", { f: "deadline-film", sec: "tv", ai: { k: 1, p: "production", tv: 1 } }), st("f0000000a3", "Cinematographer Ava Test on Lighting ‘Smoke Island’ by Candlelight", { f: "indiewire-tv", sec: "tv" }), st("f0000000a4", "‘Smoke Feature’ Begins Production in Prague", { f: "variety-film", sec: 1, ai: { k: 1, p: "production", tv: 0 } }), ...fl]));
+        const listed = () => p.evaluate(() => [...document.querySelectorAll("#v-home a[href*='read-f0000000a']")].map((a) => a.getAttribute("href").slice(-2)).filter((v, i, a) => a.indexOf(v) === i).sort().join());
+        await go("home-news-tv", 300); await p.reload(); await p.waitForTimeout(1500);
+        const tvNews = await listed(); await go("home-tv", 900); const tvCine = await listed(); await go("home-news", 900); const films = await listed();
+        check(/a1/.test(tvNews) && /a2/.test(tvNews) && !/a4/.test(tvNews), `TV news of the major film press is on the TV Series side of News (${tvNews})`);
+        check(/a3/.test(tvCine), `a TV desk's piece on lighting is under Cinematography, TV Series (${tvCine})`);
+        check(/a4/.test(films) && !/a1|a2|a3/.test(films), `Feature Films keep the film story only (${films})`);
+        overrides.delete("/data/film/latest.json"); await p.reload(); await p.waitForTimeout(600);
+      }
       await go("films-tv", 1200);
       check(await p.evaluate(() => !document.querySelector("#tvGreatH") && [...document.querySelectorAll(".tfilms > li")].slice(0, 5).every((l) => ["Director", "Cinematographer", "Budget", "Views", "Aspect ratio", "Camera", "Lenses"].every((w) => l.textContent.includes(w)) && !/Created by/.test(l.textContent))), "Trending, TV Series: the rows of a film card, no list of the greats");
       overrides.set("/data/tv.json", "{broken");

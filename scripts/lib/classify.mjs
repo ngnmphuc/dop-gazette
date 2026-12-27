@@ -2,7 +2,7 @@
 import { isMaking } from "./making.mjs";
 import { norm, fold } from "./util.mjs";
 import { filmNewsV4, FILTER_RULES_V4 } from "./filter-v4.mjs";
-import { filmNewsCheck, FILM_NEWS_V, tabloidPersonal, isTvStory, isEditorialTvStory, pressReject, leadReject, castingOnly, craftRescue, quotedTitle, dbPage } from "./film-news.mjs";
+import { filmNewsCheck, FILM_NEWS_V, tabloidPersonal, isTvStory, isEditorialTvStory, pressReject, leadReject, castingOnly, craftRescue, quotedTitle, dbPage, majorNoise, majorPillar } from "./film-news.mjs";
 import { execMove, pillarOf } from "../../js/filmpillars.js";
 import { sportNews, SPORT_DOM } from "./sport.mjs";
 import fsSync from "node:fs";
@@ -703,6 +703,10 @@ export const FILM_GATE_V = 12; // 11 (27 Dec 2026): followed series from data, u
  *  the sport, private-life, unscripted-TV, music, politics and gossip checks, and the V4 context exclusions were
  *  computed but never applied to the film press). */
 // Section feeds: which are TV or mixed (filtered to scripted series) by feed id
+// The major film press of config/gather.json (press-ai.mjs has the same list for the gather)
+const MAJOR_FEED = new Map((GCFG.feeds || []).filter((f) => f.majorPress).map((f) => [f.id, f]));
+const majorFeed = (x) => MAJOR_FEED.get(String(x.f || x.feed || "")) || null;
+const NOISE_CODE = { gossip: "irrelevant_gossip", personal_life: "irrelevant_personal", fashion: "irrelevant_promotion", unscripted_tv: "irrelevant_tv_entertainment", streaming_guide: "irrelevant_streaming_guide", shopping: "irrelevant_promotion", off_topic: "insufficient_film_context" };
 const SEC_TV = /(^|-)tv$/;
 const SCRIPTED_TV = /\b(series|season \d+|seasons?|episodes?|showrunners?|limited series|miniseries|drama series|comedy series|pilot|spinoff|spin-off|prequel series|anthology|renewed|renewal|cancel(?:led|ed|s)?|axed|nixed|premiere date|finale|writers'? room|EPs?|executive producers?)\b|[‘“"][^’”"]{2,60}[’”"]/i;
 const UNSCRIPTED_TV = /\b(snl|saturday night live|weekend update|cold open|monologue|late[- ]night|talk show|tonight show|the view|kimmel|fallon|colbert|seth meyers|reality|survivor|bachelor(?:ette)?|big brother|love island|real housewives|dancing with the stars|american idol|the voice|game show|jeopardy|wheel of fortune|news anchor|newscast|cnn|msnbc|fox news|nfl|nba|ufc|super bowl|broadcaster|ratings|nielsen|upfronts?|merger|carriage)\b/i;
@@ -718,7 +722,22 @@ const FILM_FEED = (x) => ["film", "craft", "core"].includes(TIER.get(String(x.f 
 const TRADES = /(^|\.)(variety|deadline|hollywoodreporter|ew|thewrap|indiewire|goldderby)\.com$/i;
 const LOCAL = (() => { const c = (FILTER_RULES_V4.filmNews || {}).localPress || {}; return { d: c.domains || [], s: new RegExp(c.sources || "(?!)", "i") }; })();
 const localPress = (x, dom) => LOCAL.d.some((d) => dom === d || dom.endsWith("." + d)) || LOCAL.s.test(String(x.s || "").trim());
+/** Film News: the rules, and for the major film press (config majorPress) what Gemini or the relaxed rules decided */
 export function filmGate(x) {
+  const g = pressGate(x), m = majorFeed(x);
+  // an address that is no article, a republisher or a foreign headline waiting for its translation: the rules alone
+  if (!m || g.code === "not_article" || g.pending || !String(x.te || x.title || x.t || "").trim()) return g;
+  const title = String(x.te || x.title || x.t || ""), original = String(x.t || x.title || ""), url = String(x.u || x.url || ""), ai = x.ai && (x.ai.k === 0 || x.ai.k === 1) ? x.ai : null;
+  const say = (ok, code, rule, detail) => ({ ...g, ok, why: ok ? "" : code, code, pillar: ok ? code : undefined, by: ok ? "press" : undefined, detail, uncertain: false, lane: ok ? "film_press" : "reject", filterTrace: { ...(g.filterTrace || {}), lane: ok ? "film_press" : "reject", action: ok ? "accept" : "reject", matchedRules: [ok ? rule : code], matchedField: ai ? "ai" : "headline", reason: detail } });
+  if (ai && !ai.k) return say(false, NOISE_CODE[ai.r] || "irrelevant_gossip", "", "smart filter: " + ai.r);
+  if (g.ok) return ai && ai.p && g.by !== "headline" ? say(true, ai.p, "major-press", "smart filter") : g;
+  if (ai) return say(true, ai.p || majorPillar({ title, section: m.section, code: g.detail }), "major-press", "smart filter");
+  const n = majorNoise({ title, original: original !== title ? original : "", url });
+  if (n) return say(false, n.code, "", n.why);
+  const p = pillarOf({ title, original, url, hint: m.pillar || "" });
+  return say(true, majorPillar({ title, section: m.section, pillar: p.pillar }), "major-press", "major film press: not noise (" + g.code + ")");
+}
+function pressGate(x) {
   const title = String(x.te || x.title || x.t || "").replace(/\s+/g, " ").trim();
   const original = String(x.t || x.title || "").replace(/\s+/g, " ").trim();
   const desc = String(x.xe || x.x || x.desc || x.contentSignals?.leadText || "").replace(/\s+/g, " ").trim();

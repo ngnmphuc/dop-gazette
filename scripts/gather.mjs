@@ -17,6 +17,8 @@ import { norm, hash, clip, canonUrl, cleanUrl, hostOf, titleKey, readJSON, write
 import { cineEpisode, feedHead } from "./lib/podfeed.mjs";
 import { parseFeed, looksLikeFeed, bingTarget, googleTarget, stripSourceSuffix, fmtDuration, httpsImage, metaImage, bodyImage, feedLinks, htmlLang } from "./lib/feed.mjs";
 import { makingFilms, makingOf } from "./lib/making.mjs";
+import { majorFeed, judgePress, verdictOf, newReport } from "./lib/press-ai.mjs";
+import { loadAiCache, saveAiCache } from "./lib/ai-cache.mjs";
 import { KIND_V, hasStrong, hasFilm, kindOf, isPromo, isCinePodcast, nameMatcher, langOf, hintLocale, localeFor, hasSociety, junkTitle, junkUrl, FILM_DOMAINS, techTags, techStrong, isDeal, craftWords, isCineShow, RULES, FR, ruleAdjust, screen, NAME_CONTEXT, filmGate } from "./lib/classify.mjs";
 import { loadOverrides, overrideOf, applyOverride } from "./lib/overrides.mjs";
 import { clusterStories, compactSignals } from "./lib/cluster.mjs";
@@ -849,10 +851,12 @@ function filmNews(r, pt) {
   if (/^Awards: /.test(String(r.feed || ""))) { const b = AW_LABEL.get(r.feed), a = b && aliasOf(b); if (!a || !a.test(r.title)) return false; }
   // The film press gate (classify.mjs filmGate): cinema news only, no sport, music, politics, gossip, unscripted / talk / game-show
   // news, click lists, database pages or promotions
-  const gate = filmGate({ t: r.title, te: r.te || "", x: r.desc || "", contentSignals: r.contentSignals || {}, d: r.dom, u: r.url, trust: r.trust, sec: r.sec || 0, f: r.feed, l: r.lang || "", m: r.via === "pod" || r.via === "itunes" ? "a" : "" });
+  const gate = filmGate({ t: r.title, te: r.te || "", x: r.desc || "", contentSignals: r.contentSignals || {}, d: r.dom, u: r.url, trust: r.trust, sec: r.sec || 0, f: r.feed, ai: r.ai, l: r.lang || "", m: r.via === "pod" || r.via === "itunes" ? "a" : "" });
   r.filterTrace = gate.filterTrace || { lane: gate.lane || "film_press", action: gate.ok ? "accept" : "reject", matchedRules: gate.why ? [gate.why] : [], matchedField: "headline", shieldApplied: false, clusterKey: "", grayZone: false };
   r.lane = gate.lane || "film_press";
+  r.pressCode = gate.ok ? "" : gate.code || "rejected";
   if (!gate.ok) return false;
+  if (majorFeed(r)) return true; // the major film press: what the smart filter or the relaxed rules let in
   if (gate.pending || (gate.pillar && r.trust === "film" && r.via === "rss")) return true; // a film outlet's story with a subject, or one waiting for its translation (24 Dec 2026)
   if (r.sec) return true; // trade film/TV/awards section: no film word needed (13 Dec 2026)
   return site || hasFilm(r.title + " " + (r.desc || "")) || !!gate.filterTrace?.shieldApplied || gate.filterTrace?.matchedRules?.includes("actor-only-award-selection");
@@ -882,7 +886,30 @@ const leadFetchImpl = process.env.GATHER_REWRITE
   : globalThis.fetch;
 await selectiveLeadFetch(raws, { fetchImpl:leadFetchImpl, skipFetchDomains: CFG.contentAware?.skipFetchDomains || [], maxFetches: CFG.contentAware?.maxFetchesPerRun || 25, concurrency: CFG.contentAware?.concurrency || 4, timeoutMs: CFG.contentAware?.timeoutMs || 4000 });
 for (const r of raws) if (r.leadFetchStatus === "ok") setEntities(r);
+// The major film press (27 Dec 2026): one address read from several sections of an outlet is one story, filed under TV
+// only when no film or awards section carries it; then the smart filter judges what is new, once per address
+const pressReport = newReport(NOW_ISO), pressSeen = new Set(), pressCache = loadAiCache(P("data", "feed", "press-ai.json"));
+const outletOf = (r) => { const f = majorFeed(r); return f ? pressReport.outlets[f.outlet || f.name] : null; };
+{
+  const secs = new Map();
+  for (const r of raws) if (majorFeed(r) && r.url) { const k = canonUrl(r.url); if (!secs.has(k)) secs.set(k, new Set()); secs.get(k).add(r.sec === "tv" ? "tv" : "film"); }
+  const todo = [];
+  for (const r of raws) {
+    if (!majorFeed(r) || !r.url) continue;
+    const cu = canonUrl(r.url), s = secs.get(cu);
+    r.sec = s && s.size === 1 && s.has("tv") ? "tv" : 1;
+    const pt = r.pub ? Date.parse(r.pub) : 0, tk = titleKey(r.title || "");
+    if (seen.has(hash(cu)) || (tk && seen.has(hash("t:" + tk))) || (pt && NOW_MS - pt > FILM_DAYS * DAY) || !r.title || junkTitle(r.title, r.src)) continue;
+    todo.push({ url: r.url, title: r.title, desc: r.desc || "", outlet: majorFeed(r).outlet || r.src, section: majorFeed(r).section || "" });
+  }
+  // The integration harness (GATHER_REWRITE) never calls out
+  pressReport.ai = process.env.GATHER_REWRITE ? { judged: 0, kept: 0, rejected: 0, cached: 0, failed: "", skipped: true } : await judgePress(todo, { cache: pressCache, now: NOW_MS, maxItems: L.pressAiPerRun ?? 125 });
+  console.log("Major film press: " + todo.length + " new addresses, " + JSON.stringify(pressReport.ai));
+  for (const r of raws) if (majorFeed(r) && r.url) { const v = verdictOf(pressCache, r.url, NOW_MS); if (v) { r.ai = v; if (v.k && v.tv === 0 && r.sec === "tv") r.sec = 1; if (v.tv) r.sec = "tv"; } }
+}
 for (const r of raws) {
+  const po = outletOf(r);
+  if (po && r.url) { const k = canonUrl(r.url); if (pressSeen.has(k)) continue; pressSeen.add(k); po.fetched++; }
   if (!r.title || !/^https?:\/\//i.test(r.url || "") || isPromo(r.title) || junkTitle(r.title, r.src)) { rej.junk++; continue; }
   if (SOCIAL.test(r.dom || "") || /^(facebook|instagram|tiktok|x|threads)$/i.test(r.src || "")) { rej.junk++; continue; }
   // a search result that links straight to a section, category, tag, search or pagination page (no article)
@@ -892,14 +919,14 @@ for (const r of raws) {
   const k1 = hash(cu);
   const tk = titleKey(r.title);
   const k2 = tk ? hash("t:" + tk) : "";
-  if (seen.has(k1) || (k2 && seen.has(k2))) { rej.seen++; continue; }
+  if (seen.has(k1) || (k2 && seen.has(k2))) { rej.seen++; if (po) po.seen++; continue; }
   // No publication date from the source: take the one in the URL when there is one (marked pd: "url"), so an old
   // article is still dropped by maxAge or labelled old; with none at all the story is marked nd (date unknown) and the
   // site shows its collection time as such, never as a publication date.
   let pubFrom = "";
   if (!r.pub) { const ud = urlDate(r.url); if (ud) { r.pub = ud; pubFrom = "url"; } }
   const pt = r.pub ? Date.parse(r.pub) : 0;
-  if (pt && r.maxAge && NOW_MS - pt > r.maxAge * DAY) { rej.old++; continue; }
+  if (pt && r.maxAge && NOW_MS - pt > r.maxAge * DAY) { rej.old++; if (po) po.old++; continue; }
   // Filtered YouTube channels are judged on the title only: video descriptions list crew credits
   // ("Director of Photography: …") under every clip, including trivia games and red-carpet videos.
   // Judged on the title and the opening of the description (about what the snippet shows): some feeds carry whole
@@ -941,6 +968,10 @@ for (const r of raws) {
   // Film press: the rule from before the 5 Dec upgrades (filmNews only: film/craft outlets, recent, with film context).
   // Republisher and PR-wire copies are still never gathered (duplicates of the original articles).
   const film = !ok && filmNews(r, pt);
+  if (po) {
+    if (ok || film) { po.passed++; if (r.sec === "tv") po.tv++; if (ok) po.cine++; }
+    else { const c = r.pressCode || (pt && NOW_MS - pt > FILM_DAYS * DAY ? "too_old" : "not_film_news"); po.rejected[c] = (po.rejected[c] || 0) + 1; }
+  }
   if (!ok && !film) {
     rej.notCine++;
     if (filterTraceLog.length < 50) filterTraceLog.push({
@@ -985,6 +1016,7 @@ for (const r of raws) {
   };
   if (r.direct === false) item.gn = 1;
   if (r.sec) item.sec = r.sec; // trade film/TV/awards section: Film News without the gate
+  if (film && r.ai) item.ai = r.ai; // the smart filter's verdict { k, p: subject, tv } (press-ai.mjs)
   if (r.img) item.i = r.img;
   if (snip) item.x = snip;
   if (names.length) item.n = names;
@@ -1544,6 +1576,8 @@ if (!DRY) {
   await writePretty(path.join(FEED_DIR, "state.json"), state);
   await writePretty(path.join(FEED_DIR, "domains.json"), domains);
   await writeLines(path.join(FEED_DIR, "runs.json"), runs);
+  await fs.writeFile(path.join(FEED_DIR, "press-report.json"), JSON.stringify(pressReport) + "\n");
+  if (Object.keys(pressCache.entries).length) saveAiCache(P("data", "feed", "press-ai.json"), pressCache, { maxEntries: 12000, ttlDays: 120, now: NOW_MS });
   await fs.mkdir(FILM_DIR, { recursive: true });
   await writeLines(path.join(FILM_DIR, "latest.json"), filmLatest);
   await writeFilmDays();

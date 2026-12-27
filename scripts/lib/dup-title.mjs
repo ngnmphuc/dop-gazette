@@ -243,3 +243,58 @@ export function eventDup(a, b, df, { hours = 48, max = 4 } = {}) {
   if (na.length && nb.length && !na.some((n) => nb.includes(n))) return false;
   return true;
 }
+
+// ---------- may two outlets' stories stand as one? (27 Dec 2026) ----------
+// The check behind the event groups Gemini proposes for the major film press (press-ai.mjs). A review, an interview, a
+// craft feature, an obituary, a trailer, a box office report or a list is one with its own kind only, two reviews and
+// two interviews never are, and neither are different episodes, seasons, parts or dates.
+export const storyTime = (x) => whenOf(x);
+const STORY_KIND = [
+  ["podcast", /\bpodcast\b|\bepisode of\b/i],
+  ["review", /\breviews?\b(?! (?:board|bombing))|\bcritics (?:say|react|split)\b|\bfirst reactions\b|\bcr[ií]tica\b/i],
+  ["interview", /\binterview\b|\bq ?(?:&|and) ?a\b|\bin conversation\b|\broundtable\b|\b(?:directors?|cinematographers?|dp|dop|showrunners?|creators?|writers?|composers?|editors?|designers?|filmmakers?|stars?|actors?|actress(?:es)?) (?:[\p{Lu}][\p{L}.'’-]+ ){0,4}(?:on|talks?|explains?|breaks? down|discuss(?:es)?|reflects?)\b/iu],
+  ["interview", /^(?!.*\b(?:[Tt]akes?|[Ss]igns?|[Pp]uts?|[Mm]oves?|[Gg]oes|[Dd]oubles? [Dd]own|[Hh]olds?|[Cc]arries) [Oo]n\b)[\p{Lu}][\p{L}.'’-]+(?: [\p{Lu}][\p{L}.'’-]+){1,3} (?:[Oo]n|[Tt]alks?|[Bb]reaks? [Dd]own|[Dd]iscusses|[Rr]eflects) (?![Bb]oard)/u],
+  ["interview", /\bexplains?\b|\binterviews? with\b|\b(?:tells|told) (?:variety|deadline|thr|indiewire|thewrap)\b/i],
+  ["craft", /\bmake-?up\b|\bprosthetics?\b|\bcostumes?\b|\bproduction design\w*|\bvisual effects\b|\bvfx\b|\bstunts?\b|\bstoryboards?\b|\bhow (?:the |they |he |she |we )?.{2,80}\b(?:made|shot|built|created|designed|filmed|lit|edited|crafted)\b|\bbehind[- ]the[- ]scenes\b|\bmaking[- ]of\b|\bbreakdown\b|\bcinematography\b/i],
+  ["obituary", /\bdies\b|\bdied\b|\bdead at\b|\bobituary\b|\bremember(?:ed|ing)\b/i],
+  ["trailer", /\btrailers?\b|\bteasers?\b|\bfirst look\b/i],
+  ["box office", /\bbox office\b|\bopens? to \$|\bweekend\b.*\$|\$\d[\d.]*\s?(?:m|million|b|billion)\b/i],
+  ["list", /^(?:the )?(?:\d+|best|top)\b.*\b(?:films?|movies?|shows?|series|performances?)\b/i],
+];
+export function storyKind(x) {
+  const t = stripPublisher(x && (x.te || x.t) || "", x && x.s);
+  for (const [k, re] of STORY_KIND) if (re.test(t)) return k;
+  return x && x.k === "Interview" ? "interview" : "news";
+}
+const NUMWORD = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10, ii: 2, iii: 3, iv: 4, first: 1, second: 2, third: 3, fourth: 4, fifth: 5, final: "f" };
+/** "Episode 2", "Season Three", "Part II", "S2E4" → { episode: "2" … } */
+function partsOf(x) {
+  const t = fold(x && (x.te || x.t) || ""), out = {};
+  const num = (v) => String(NUMWORD[v] || v);
+  for (const m of t.matchAll(/\b(episodes?|ep|season|part|chapter|volume|vol|week|day)\.? (\d+|one|two|three|four|five|six|seven|eight|nine|ten|ii|iii|iv)\b/g)) out[m[1].replace(/^episodes$|^ep$/, "episode").replace(/^vol$/, "volume")] = num(m[2]);
+  for (const m of t.matchAll(/\b(first|second|third|fourth|fifth|final) season\b/g)) out.season = num(m[1]);
+  for (const m of t.matchAll(/\bs(\d{1,2})e(\d{1,2})\b/g)) { out.season = m[1].replace(/^0/, ""); out.episode = m[2].replace(/^0/, ""); }
+  return out;
+}
+export function mergeable(a, b, { hours = 72 } = {}) {
+  if (!a || !b || a.id === b.id) return false;
+  const ta = whenOf(a), tb = whenOf(b);
+  if (!ta || !tb || Math.abs(ta - tb) > hours * 36e5) return false;
+  if ((a.m || "t") !== (b.m || "t")) return false; // a video or an episode is not a copy of an article
+  const ka = storyKind(a), kb = storyKind(b);
+  if (ka !== kb || ["review", "interview", "craft", "list", "podcast"].includes(ka)) return false;
+  const pa = partsOf(a), pb = partsOf(b);
+  for (const k of new Set([...Object.keys(pa), ...Object.keys(pb)])) if (pa[k] && pb[k] ? pa[k] !== pb[k] : k === "episode") return false;
+  // two titles in quotes and none in common: two works
+  const qa = quotedTitles(a), qb = quotedTitles(b);
+  if (qa.length && qb.length && !qa.some((x) => qb.some((y) => x === y || x.includes(y) || y.includes(x)))) return false;
+  return true;
+}
+// The story that stands for the group: craft and editorial depth first, then the trades, then a full summary and a
+// picture, then the earliest report. An "Exclusive" is the original reporting of a scoop.
+const LEAD_RANK = [[/below the line|the credits/i, 0], [/indiewire/i, 1], [/variety|hollywood reporter|deadline/i, 2], [/thewrap|the film stage|moviemaker/i, 3], [/playlist|screenanarchy/i, 4]];
+export const outletRank = (x) => (LEAD_RANK.find(([re]) => re.test(String(x && x.s || ""))) || [0, 5])[1];
+export function pressLead(list, rank = outletRank) {
+  const score = (x) => (/\bexclusive\b/i.test(x.t || "") ? -3 : 0) + rank(x) + (/news\.google\.com/.test(x.u || "") ? 3 : 0) - (x.i ? 0.5 : 0) - (String(x.x || "").length > 80 ? 0.4 : 0);
+  return [...list].sort((a, b) => score(a) - score(b) || whenOf(a) - whenOf(b))[0];
+}
