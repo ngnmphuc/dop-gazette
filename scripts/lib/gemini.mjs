@@ -1,19 +1,24 @@
-// Shared Gemini API client (Node.js 22+ native fetch, zero dependencies).
-// Supports Structured Outputs (responseMimeType: "application/json" + responseSchema),
-// Google Search Grounding (searchGrounding: true -> tools: [{ google_search: {} }] with automatic
-// HTTP 400 fallback when combined with responseSchema), exponential backoff on 429/5xx,
-// strict timeouts, and graceful fallback when GEMINI_API_KEY is absent.
+// Shared Gemini API client (Node.js 22+ native fetch, zero dependencies). Text in, JSON or text out.
+// Two models (27 Dec 2026, free-tier limits read in AI Studio):
+//   tier "lite"  (default) gemini-3.5-flash-lite, 15 requests a minute, 500 a day: news, summaries, backfill, diagnostics
+//   tier "craft"           gemini-helium, 5 a minute, 20 a day: techniques and the awards watcher only
+// GEMINI_MODEL_LITE / GEMINI_MODEL_CRAFT name other models; GEMINI_MODEL is a one-run override of both.
+// Every request waits its turn (PACE_MS per model), a call is tried three times at most, and after two calls in a row
+// that end in 429/503 the model is left alone for the rest of the process: "craft" goes on with "lite", "lite" answers
+// quota_exhausted and the caller keeps what it has. No prompt is longer than MAX_PROMPT_CHARS. Only text is ever sent:
+// no file upload, no video address, no raw HTML.
+// Structured Outputs (responseSchema), Google Search Grounding (with the HTTP 400 schema fallback), strict timeouts.
 // Never log or expose GEMINI_API_KEY; always pass it via x-goog-api-key header.
 
 export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
-// 27 Dec 2026: Google answers 404 for gemini-2.5-flash on new accounts ("no longer available to new users … use
-// models/gemini-3.5-flash-lite"). A model that answers 404 is not asked again in the same process; the fallback is.
-export const FALLBACK_GEMINI_MODEL = "gemini-3.5-flash-lite";
+export const DEFAULT_CRAFT_MODEL = "gemini-helium";
+export const FALLBACK_GEMINI_MODEL = "gemini-3.5-flash-lite"; // for a model that answers 404 (closed to the account)
+export const MAX_PROMPT_CHARS = 60000; // about 18K tokens, far under the 250K tokens a minute
+export const PACE_MS = { lite: 5000, craft: 15000 };
+export const MAX_RETRIES = 2;
 const RETIRED = new Set();
 export const usableModel = (m) => (RETIRED.has(m) ? String(process.env.GEMINI_FALLBACK_MODEL || FALLBACK_GEMINI_MODEL).trim() : m);
 const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
-const GEMINI_FILES_BASE = "https://generativelanguage.googleapis.com/v1beta";
-const GEMINI_UPLOAD_BASE = "https://generativelanguage.googleapis.com/upload/v1beta/files";
 
 export function getGeminiKey(override) {
   return String(override ?? process.env.GEMINI_API_KEY ?? "").trim();
@@ -23,9 +28,43 @@ export function hasGeminiKey(override) {
   return getGeminiKey(override).length > 0;
 }
 
-export function getGeminiModel(override) {
-  const m = String(override || process.env.GEMINI_MODEL || DEFAULT_GEMINI_MODEL).trim();
-  return m || DEFAULT_GEMINI_MODEL;
+export function getGeminiModel(override, tier = "lite") {
+  const named = tier === "craft" ? process.env.GEMINI_MODEL_CRAFT || DEFAULT_CRAFT_MODEL : process.env.GEMINI_MODEL_LITE || DEFAULT_GEMINI_MODEL;
+  return String(override || process.env.GEMINI_MODEL || named).trim() || DEFAULT_GEMINI_MODEL;
+}
+
+// ---------- turns and the circuit breaker, per model ----------
+export const STOP_REASONS = new Set(["rate_limited", "quota_exhausted", "missing_key"]);
+/** True when nothing more should be asked in this run: keep what is done, save it, and end normally */
+export const outOfQuota = (r) => Boolean(r && !r.ok && (r.quotaExhausted || STOP_REASONS.has(r.reason)));
+const TURN = new Map(), FAILS = new Map(), OPEN = new Set();
+export const quotaExhausted = (model) => OPEN.has(model);
+/** Tests only: forget the pauses, the failures and the retired models */
+export function resetGeminiState() { TURN.clear(); FAILS.clear(); OPEN.clear(); RETIRED.clear(); }
+function paceOf(model, tier, override) {
+  const env = Number.parseInt(process.env[tier === "craft" ? "GEMINI_PACE_CRAFT_MS" : "GEMINI_PACE_LITE_MS"] ?? "", 10);
+  if (Number.isFinite(override)) return override;
+  if (Number.isFinite(env)) return env;
+  return /flash-lite/.test(model) ? PACE_MS.lite : PACE_MS[tier] || PACE_MS.lite;
+}
+async function takeTurn(model, gap) {
+  const now = Date.now(), at = Math.max(now, (TURN.get(model) ?? -Infinity) + gap);
+  TURN.set(model, at); // booked before waiting, so parallel callers queue up
+  if (at > now) await sleep(at - now);
+}
+function countResult(model, limited, quiet) {
+  if (!limited) { FAILS.set(model, 0); return; }
+  const n = (FAILS.get(model) || 0) + 1;
+  FAILS.set(model, n);
+  if (n >= 2 && !OPEN.has(model)) { OPEN.add(model); if (!quiet) console.warn(`[gemini] ${model}: two calls in a row refused for quota or load; not asked again in this run`); }
+}
+
+/** Cut a text at the last line (or space) before the limit */
+export function capText(text, max = MAX_PROMPT_CHARS) {
+  const s = String(text || "");
+  if (s.length <= max) return s;
+  const cut = s.slice(0, Math.max(0, max)), nl = cut.lastIndexOf("\n"), sp = cut.lastIndexOf(" ");
+  return nl > max * 0.8 ? cut.slice(0, nl) : sp > max * 0.8 ? cut.slice(0, sp) : cut;
 }
 
 function sleep(ms) {
@@ -71,40 +110,37 @@ export function extractGroundingSources(payload) {
   return out;
 }
 
-export function buildUserParts({ prompt, youtubeUrl = "", fileData = null, extraParts = [] } = {}) {
-  const parts = [];
-  if (youtubeUrl && /^https?:\/\//i.test(String(youtubeUrl).trim())) {
-    parts.push({ fileData: { fileUri: String(youtubeUrl).trim() } });
-  }
-  if (fileData && fileData.fileUri) {
-    parts.push({
-      fileData: {
-        fileUri: String(fileData.fileUri),
-        ...(fileData.mimeType ? { mimeType: String(fileData.mimeType) } : {}),
-      },
-    });
-  }
-  if (Array.isArray(extraParts)) {
-    for (const p of extraParts) if (p && typeof p === "object") parts.push(p);
-  }
-  parts.push({ text: String(prompt || "") });
-  return parts;
+/** The user's turn: text only. Whatever else is passed (a file, a video address) is not sent. */
+export function buildUserParts({ prompt, maxChars = MAX_PROMPT_CHARS } = {}) {
+  return [{ text: capText(prompt, maxChars) }];
 }
 
-async function requestGemini({
+/** One call: the model of the tier, and "lite" when the craft model has been refused twice */
+async function requestGemini(opts = {}) {
+  const tier = opts.tier === "craft" ? "craft" : "lite", model = usableModel(getGeminiModel(opts.model, tier));
+  const refused = (m) => ({ ok: false, skipped: true, reason: "quota_exhausted", quotaExhausted: true, status: 429, error: m + " is out of quota for this run", data: null, text: "", groundingSources: [], usage: null, model: m });
+  if (!OPEN.has(model)) {
+    const res = await callModel({ ...opts, tier, model });
+    if (res.ok || !OPEN.has(res.model) || tier !== "craft") return OPEN.has(res.model) && !res.ok ? { ...res, quotaExhausted: true } : res;
+  }
+  const lite = usableModel(process.env.GEMINI_MODEL_LITE || DEFAULT_GEMINI_MODEL);
+  if (tier !== "craft" || lite === model || OPEN.has(lite)) return refused(model);
+  return callModel({ ...opts, tier: "lite", model: lite });
+}
+
+async function callModel({
+  tier = "lite",
   prompt,
-  youtubeUrl = "",
-  fileData = null,
-  extraParts = [],
   systemInstruction = "",
   responseMimeType = "application/json",
   responseSchema = null,
   searchGrounding = false,
-  model = getGeminiModel(),
+  model,
+  paceMs,
   temperature = 0.2,
   maxOutputTokens = 4096,
   timeoutMs = 45000,
-  maxRetries = 3,
+  maxRetries = MAX_RETRIES,
   fetchImpl = fetch,
   apiKey,
   quiet = false,
@@ -118,9 +154,12 @@ async function requestGemini({
     };
   }
 
-  model = usableModel(model);
+  // A reasoning model spends part of the answer's allowance before it answers: room and time for both
+  if (!/flash-lite/.test(model)) { maxOutputTokens = Math.max(maxOutputTokens, 16384); timeoutMs = Math.max(timeoutMs, 120000); }
+  maxRetries = Math.min(maxRetries, MAX_RETRIES);
+  systemInstruction = capText(systemInstruction, 12000);
   let endpoint = `${GEMINI_API_BASE}/${encodeURIComponent(model)}:generateContent`;
-  const userParts = buildUserParts({ prompt, youtubeUrl, fileData, extraParts });
+  const userParts = buildUserParts({ prompt, maxChars: MAX_PROMPT_CHARS - systemInstruction.length });
   const buildBody = (useSchema) => {
     const sysText = !useSchema && searchGrounding && responseMimeType === "application/json"
       ? [systemInstruction, "CRITICAL: Return ONLY a valid JSON object matching the requested schema. Do not include markdown commentary."].filter(Boolean).join("\n")
@@ -148,6 +187,7 @@ async function requestGemini({
 
   for (let attempt = 0; attempt <= maxRetries; attempt++) {
     let res;
+    await takeTurn(model, paceOf(model, tier, paceMs));
     try {
       res = await fetchImpl(endpoint, {
         method: "POST",
@@ -206,9 +246,11 @@ async function requestGemini({
         await sleep(retryDelayMs(attempt, res.headers?.get?.("retry-after")));
         continue;
       }
+      countResult(model, res.status === 429 || res.status === 503, quiet);
       return lastErr;
     }
 
+    countResult(model, false, quiet);
     if (!res.ok) {
       let msg = `HTTP ${res.status}`;
       try {
@@ -290,188 +332,4 @@ export async function callGeminiJSON(opts) {
 
 export async function callGeminiText(opts) {
   return requestGemini({ ...opts, responseMimeType: "text/plain", responseSchema: null });
-}
-
-/**
- * Upload a binary buffer (e.g., podcast MP3) via the Gemini File API resumable upload protocol.
- * Never logs GEMINI_API_KEY; authenticates strictly via x-goog-api-key header.
- */
-export async function uploadGeminiFile(buffer, {
-  mimeType = "audio/mpeg",
-  displayName = "media.mp3",
-  apiKey,
-  fetchImpl = fetch,
-  timeoutMs = 120000,
-} = {}) {
-  const key = getGeminiKey(apiKey);
-  if (!key) return { ok: false, skipped: true, reason: "missing_key", error: "GEMINI_API_KEY is not set", file: null };
-  const bytes = buffer instanceof Uint8Array ? buffer : Buffer.from(buffer || []);
-  if (!bytes.byteLength) return { ok: false, skipped: false, reason: "empty_buffer", error: "Empty file buffer", file: null };
-
-  // Step 1: initiate resumable upload
-  let initRes;
-  try {
-    initRes = await fetchImpl(GEMINI_UPLOAD_BASE, {
-      method: "POST",
-      headers: {
-        "x-goog-api-key": key,
-        "X-Goog-Upload-Protocol": "resumable",
-        "X-Goog-Upload-Command": "start",
-        "X-Goog-Upload-Header-Content-Length": String(bytes.byteLength),
-        "X-Goog-Upload-Header-Content-Type": mimeType,
-        "content-type": "application/json",
-      },
-      body: JSON.stringify({ file: { display_name: String(displayName || "media").slice(0, 120) } }),
-      signal: AbortSignal.timeout(Math.min(30000, timeoutMs)),
-    });
-  } catch (err) {
-    return { ok: false, skipped: false, reason: "network_error", error: String(err?.message || err).slice(0, 200), file: null };
-  }
-  if (!initRes.ok) {
-    return { ok: false, skipped: false, reason: "upload_init_failed", status: initRes.status, error: `HTTP ${initRes.status}`, file: null };
-  }
-  const uploadUrl = initRes.headers?.get?.("x-goog-upload-url") || initRes.headers?.get?.("X-Goog-Upload-URL") || "";
-  if (!uploadUrl) {
-    return { ok: false, skipped: false, reason: "missing_upload_url", error: "Missing x-goog-upload-url header", file: null };
-  }
-
-  // Step 2: upload bytes and finalize
-  let upRes;
-  try {
-    upRes = await fetchImpl(uploadUrl, {
-      method: "POST",
-      headers: {
-        "Content-Length": String(bytes.byteLength),
-        "X-Goog-Upload-Offset": "0",
-        "X-Goog-Upload-Command": "upload, finalize",
-      },
-      body: bytes,
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-  } catch (err) {
-    return { ok: false, skipped: false, reason: "network_error", error: String(err?.message || err).slice(0, 200), file: null };
-  }
-  const rawText = await upRes.text().catch(() => "");
-  if (!upRes.ok) {
-    return { ok: false, skipped: false, reason: "upload_failed", status: upRes.status, error: `HTTP ${upRes.status}`, file: null };
-  }
-  let parsed;
-  try { parsed = JSON.parse(rawText); } catch { parsed = null; }
-  const file = parsed?.file || parsed;
-  if (!file?.name || !file?.uri) {
-    return { ok: false, skipped: false, reason: "invalid_upload_response", error: "Missing file name/uri", file: null };
-  }
-  return {
-    ok: true,
-    skipped: false,
-    reason: "ok",
-    file: {
-      name: String(file.name),
-      uri: String(file.uri),
-      mimeType: String(file.mimeType || mimeType),
-      state: String(file.state || "PROCESSING"),
-    },
-  };
-}
-
-/**
- * Poll GET /v1beta/{fileName} until state === "ACTIVE" (or fails on "FAILED"/timeout).
- */
-export async function waitForGeminiFileActive(fileName, {
-  apiKey,
-  fetchImpl = fetch,
-  pollMs = 2000,
-  maxWaitMs = 120000,
-  timeoutMs = 15000,
-} = {}) {
-  const key = getGeminiKey(apiKey);
-  if (!key) return { ok: false, skipped: true, reason: "missing_key", error: "GEMINI_API_KEY is not set", file: null };
-  const cleanName = String(fileName || "").replace(/^\/+/, "");
-  if (!cleanName) return { ok: false, skipped: false, reason: "invalid_name", error: "Missing file name", file: null };
-  const endpoint = `${GEMINI_FILES_BASE}/${cleanName}`;
-  const deadline = Date.now() + maxWaitMs;
-
-  while (true) {
-    let res;
-    try {
-      res = await fetchImpl(endpoint, {
-        method: "GET",
-        headers: { "x-goog-api-key": key },
-        signal: AbortSignal.timeout(timeoutMs),
-      });
-    } catch (err) {
-      return { ok: false, skipped: false, reason: "network_error", error: String(err?.message || err).slice(0, 200), file: null };
-    }
-    if (!res.ok) {
-      return { ok: false, skipped: false, reason: "poll_failed", status: res.status, error: `HTTP ${res.status}`, file: null };
-    }
-    const raw = await res.text().catch(() => "");
-    let info;
-    try { info = JSON.parse(raw); } catch { info = null; }
-    const file = info?.file || info;
-    const state = String(file?.state || "").toUpperCase();
-    if (state === "ACTIVE") {
-      return {
-        ok: true,
-        reason: "ok",
-        file: {
-          name: String(file.name || cleanName),
-          uri: String(file.uri || ""),
-          mimeType: String(file.mimeType || ""),
-          state: "ACTIVE",
-        },
-      };
-    }
-    if (state === "FAILED") {
-      return { ok: false, reason: "processing_failed", error: String(file?.error?.message || "File processing failed"), file };
-    }
-    if (Date.now() >= deadline) {
-      return { ok: false, reason: "poll_timeout", error: `File remained ${state || "PROCESSING"} after ${maxWaitMs}ms`, file };
-    }
-    if (pollMs > 0) await sleep(pollMs);
-  }
-}
-
-/**
- * Delete an uploaded remote file (DELETE /v1beta/{fileName}).
- */
-export async function deleteGeminiFile(fileName, {
-  apiKey,
-  fetchImpl = fetch,
-  timeoutMs = 15000,
-} = {}) {
-  const key = getGeminiKey(apiKey);
-  const cleanName = String(fileName || "").replace(/^\/+/, "");
-  if (!key || !cleanName) return { ok: false, reason: "missing_args" };
-  try {
-    const res = await fetchImpl(`${GEMINI_FILES_BASE}/${cleanName}`, {
-      method: "DELETE",
-      headers: { "x-goog-api-key": key },
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    return { ok: res.ok, status: res.status, reason: res.ok ? "ok" : "delete_failed" };
-  } catch (err) {
-    return { ok: false, reason: "network_error", error: String(err?.message || err).slice(0, 200) };
-  }
-}
-
-/**
- * Upload a file, wait until ACTIVE, execute `fn(file)`, and ALWAYS delete the remote file in `finally`.
- */
-export async function withGeminiUploadedFile(buffer, opts, fn) {
-  const up = await uploadGeminiFile(buffer, opts);
-  if (!up.ok || !up.file) return { ok: false, stage: "upload", error: up.error, reason: up.reason, result: null };
-  const fileName = up.file.name;
-  try {
-    let activeFile = up.file;
-    if (String(up.file.state || "").toUpperCase() !== "ACTIVE") {
-      const waited = await waitForGeminiFileActive(fileName, opts);
-      if (!waited.ok) return { ok: false, stage: "poll", error: waited.error, reason: waited.reason, result: null };
-      activeFile = { ...up.file, ...waited.file };
-    }
-    const result = await fn(activeFile);
-    return { ok: true, stage: "done", result, file: activeFile };
-  } finally {
-    await deleteGeminiFile(fileName, opts).catch(() => {});
-  }
 }

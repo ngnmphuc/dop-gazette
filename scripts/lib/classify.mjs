@@ -704,7 +704,7 @@ export const FILM_GATE_V = 12; // 11 (27 Dec 2026): followed series from data, u
  *  computed but never applied to the film press). */
 // Section feeds: which are TV or mixed (filtered to scripted series) by feed id
 // The major film press of config/gather.json (press-ai.mjs has the same list for the gather)
-const MAJOR_FEED = new Map((GCFG.feeds || []).filter((f) => f.majorPress).map((f) => [f.id, f]));
+const MAJOR_FEED = new Map((GCFG.feeds || []).filter((f) => f.majorFilmPress).map((f) => [f.id, f]));
 const majorFeed = (x) => MAJOR_FEED.get(String(x.f || x.feed || "")) || null;
 const NOISE_CODE = { gossip: "irrelevant_gossip", personal_life: "irrelevant_personal", fashion: "irrelevant_promotion", unscripted_tv: "irrelevant_tv_entertainment", streaming_guide: "irrelevant_streaming_guide", shopping: "irrelevant_promotion", off_topic: "insufficient_film_context" };
 const SEC_TV = /(^|-)tv$/;
@@ -722,7 +722,7 @@ const FILM_FEED = (x) => ["film", "craft", "core"].includes(TIER.get(String(x.f 
 const TRADES = /(^|\.)(variety|deadline|hollywoodreporter|ew|thewrap|indiewire|goldderby)\.com$/i;
 const LOCAL = (() => { const c = (FILTER_RULES_V4.filmNews || {}).localPress || {}; return { d: c.domains || [], s: new RegExp(c.sources || "(?!)", "i") }; })();
 const localPress = (x, dom) => LOCAL.d.some((d) => dom === d || dom.endsWith("." + d)) || LOCAL.s.test(String(x.s || "").trim());
-/** Film News: the rules, and for the major film press (config majorPress) what Gemini or the relaxed rules decided */
+/** Film News: the rules, and for the major film press (config majorFilmPress) what Gemini or the relaxed rules decided */
 export function filmGate(x) {
   const g = pressGate(x), m = majorFeed(x);
   // an address that is no article, a republisher or a foreign headline waiting for its translation: the rules alone

@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 // Daily Techniques Auto-Update (#techniques) using Gemini Structured Outputs.
-// Picks 2-3 candidate films (Group A current season, Group B Watchlist DoPs, or <5 techniques enrichment),
+// Picks 1-2 candidate films (Group A current season, Group B Watchlist DoPs, or <5 techniques enrichment),
 // verifies live HTTP 200 article & video URLs, extracts concrete cinematography techniques strictly from
 // fetched source text, enforces tests/test-techniques.mjs schema, and updates data/techniques.json.
 // Graceful fallback: exits 0 without modifying files if GEMINI_API_KEY is missing or rate-limited.
+// The one job of the "craft" model (gemini-helium, 20 requests a day) with watch-awards.mjs; one request per film.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { norm } from "./lib/util.mjs";
-import { callGeminiJSON, hasGeminiKey } from "./lib/gemini.mjs";
+import { callGeminiJSON, hasGeminiKey, outOfQuota } from "./lib/gemini.mjs";
 import { contentHash, loadAiCache, saveAiCache, cacheHas, cacheSet, dopWordsArchivePath } from "./lib/ai-cache.mjs";
 import { VALID_TOPICS, pickTechniqueCandidates, fetchReadableArticle, verifyMoreLink } from "./lib/techniques-candidates.mjs";
 
@@ -32,9 +33,10 @@ export const TECHNIQUES_RESPONSE_SCHEMA = {
           },
           x: { type: "STRING", description: "Concrete technical breakdown, strictly 65 to 285 characters, naming real gear/exposure/lighting/focal-length/format facts from the article." },
           sourceUrl: { type: "STRING", description: "Exact URL from the provided source list where this technique appears." },
+          searchKeywords: { type: "ARRAY", items: { type: "STRING" }, description: "3 to 5 short lowercase search words for this technique (gear, method, look) that are not in its title." },
           quote: { type: "STRING", description: "Short verbatim quote from the article supporting the numbers/specs (for audit log only, never saved to JSON)." },
         },
-        required: ["n", "tp", "x", "sourceUrl", "quote"],
+        required: ["n", "tp", "x", "sourceUrl", "quote", "searchKeywords"],
       },
     },
   },
@@ -52,12 +54,14 @@ export function sanitizeTechniqueItem(raw, verifiedSourcesByUrl) {
   if (!matchedSrc || !/^https:\/\//.test(matchedSrc.u)) return null;
   if (!n || n.length >= 50) return null;
   if (!tp.length || tp.length > 3) return null;
+  const kw = [...new Set((Array.isArray(raw.searchKeywords) ? raw.searchKeywords : []).map((w) => String(w || "").replace(/\s+/g, " ").trim().toLowerCase()).filter((w) => w.length > 1 && w.length <= 40))].slice(0, 5);
   if (x.length <= 60 || x.length >= 300) return null;
   return {
     entry: {
       n,
       tp,
       x,
+      ...(kw.length ? { kw } : {}),
       src: [[matchedSrc.s, matchedSrc.u]],
     },
     quote,
@@ -81,18 +85,20 @@ export async function extractTechniquesForFilm(candidate, verifiedArticles, { ge
     "- Field `tp`: 1 to 3 topics chosen ONLY from: Lighting, Exposure, Negative, Lens, Color, Format, Camera, Movement, Texture, Night, Infrared, In camera.",
     "- Field `x`: strictly between 70 and 280 characters.",
     "- Field `sourceUrl`: exact URL from one of the provided sources.",
+    "- Field `searchKeywords`: 3 to 5 short lowercase words a reader could type to find this technique.",
     "- Field `quote`: short verbatim excerpt from that source proving the numbers/facts.",
   ].join("\n");
 
   const prompt = `Film: ${candidate.t} (${candidate.y})\nCinematographer: ${candidate.dop}\n\n${sourcesText}`;
   const res = await geminiFn({
+    tier: "craft",
     prompt,
     systemInstruction,
     responseSchema: TECHNIQUES_RESPONSE_SCHEMA,
     temperature: 0.15,
     maxOutputTokens: 4096,
   });
-  if (!res.ok) return { ok: false, reason: res.reason, error: res.error, items: [], quotes: [] };
+  if (!res.ok) return { ok: false, reason: res.reason, error: res.error, stop: outOfQuota(res), failed: true, items: [], quotes: [] };
 
   const rawList = Array.isArray(res.data?.techniques) ? res.data.techniques : [];
   const items = [];
@@ -115,7 +121,7 @@ export async function runAutoTechniques({
   root = ROOT,
   dataDir = DATA_DIR,
   dryRun = process.argv.includes("--dry-run"),
-  maxFilms = Number((process.argv.find((a) => a.startsWith("--max-films=")) || "").split("=")[1] || process.env.TQ_MAX_FILMS || 3),
+  maxFilms = Number((process.argv.find((a) => a.startsWith("--max-films=")) || "").split("=")[1] || process.env.TQ_MAX_FILMS || 2),
   fetchImpl = fetch,
   geminiFn = callGeminiJSON,
   cachePath = path.join(dataDir, "ai-cache-techniques.json"),
@@ -144,7 +150,7 @@ export async function runAutoTechniques({
   const meta = readJson(path.join(dataDir, "film-metadata.json"), {});
 
   const cache = loadAiCache(cachePath);
-  const candidates = pickTechniqueCandidates({ tech, wl, nom, fest, words, prof, feed, film, meta, maxFilms: Math.max(1, Math.min(5, maxFilms)), now });
+  const candidates = pickTechniqueCandidates({ tech, wl, nom, fest, words, prof, feed, film, meta, maxFilms: Math.max(1, Math.min(2, maxFilms || 2)), now });
   console.log(`[auto-techniques] Selected ${candidates.length} candidate(s): ${candidates.map((c) => `${c.t} (${c.y}) [${c.group}]`).join(", ") || "none"}`);
 
   let added = 0;
@@ -167,12 +173,14 @@ export async function runAutoTechniques({
     }
 
     const extracted = await extractTechniquesForFilm(cand, verified, { geminiFn });
-    for (const a of verified) {
+    // a refused or broken request says nothing about the article: it is read again next time
+    if (!extracted.failed) for (const a of verified) {
       cacheSet(cache, a.u, { film: cand.t, ok: extracted.ok, count: extracted.items.length }, contentHash(a.text), now);
     }
 
     if (!extracted.ok || !extracted.items.length) {
       console.log(`[auto-techniques] Skip ${cand.t}: ${extracted.reason || extracted.error || "no techniques extracted"}`);
+      if (extracted.stop) { console.log("[auto-techniques] Out of quota: what is done is saved, the rest waits for the next run."); break; }
       continue;
     }
 

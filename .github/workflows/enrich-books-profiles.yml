@@ -5,7 +5,7 @@ name: Enrich Books & Profiles (Gemini)
 
 on:
   schedule:
-    - cron: "45 4 * * 0" # Sundays 11:45 Vietnam time
+    - cron: "10 4 * * 0" # Sundays 11:10 Vietnam time, an hour from the other Gemini jobs
   workflow_dispatch:
     inputs:
       dry_run:
@@ -25,7 +25,7 @@ concurrency:
 jobs:
   enrich:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
         with: { ref: main }
@@ -42,7 +42,8 @@ jobs:
         id: enrich
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
+          GEMINI_MODEL_LITE: ${{ vars.GEMINI_MODEL_LITE || 'gemini-3.5-flash-lite' }}
+          GEMINI_MODEL_CRAFT: ${{ vars.GEMINI_MODEL_CRAFT || 'gemini-helium' }}
           ENRICH_DATA_DIR: /tmp/dg-enrich
         run: |
           ARGS=""
@@ -69,11 +70,21 @@ jobs:
           done
           echo "::error::Could not push config/books-discovered.json to main"
           exit 1
+      - name: Save the answer cache to the data branch (pages already read are not sent again)
+        if: ${{ inputs.dry_run != true }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -f /tmp/dg-enrich/ai-cache-enrich.json ] || exit 0
+          mkdir -p data && cp /tmp/dg-enrich/ai-cache-enrich.json data/ai-cache-enrich.json
+          bash scripts/wait-gather.sh "$GITHUB_REPOSITORY" update.yml
+          bash scripts/save-data-files.sh enrich-cache data/ai-cache-enrich.json
       - name: Failure Diagnostics (Gemini root-cause issue, no auto-retry)
         if: failure()
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
+          GEMINI_MODEL_LITE: ${{ vars.GEMINI_MODEL_LITE || 'gemini-3.5-flash-lite' }}
+          GEMINI_MODEL_CRAFT: ${{ vars.GEMINI_MODEL_CRAFT || 'gemini-helium' }}
           GH_TOKEN: ${{ github.token }}
           DIAG_WORKFLOW: "Enrich Books & Profiles (Gemini)"
           DIAG_RUN_URL: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

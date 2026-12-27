@@ -12,6 +12,7 @@ export async function summarizeFailureLog(logText, { workflow = "Workflow", runU
   let diagnosis = "";
   if (geminiFn !== callGeminiText || hasGeminiKey()) {
     const res = await geminiFn({
+      tier: "lite",
       prompt: `Workflow: ${workflow}\nRun: ${runUrl}\n\nError Log Tail:\n${tail}`,
       systemInstruction: [
         "You are a concise CI/CD failure diagnostician for The DoP Gazette (Node.js 22 static site + GitHub Actions).",

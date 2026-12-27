@@ -15,7 +15,7 @@ import { callGeminiJSON, hasGeminiKey } from "./lib/gemini.mjs";
 import { contentHash, loadAiCache, saveAiCache, cacheGet, cacheSet, dopWordsArchivePath } from "./lib/ai-cache.mjs";
 import { screenStored, filmGate } from "./lib/classify.mjs";
 import { clusterStories } from "./lib/cluster.mjs";
-import { majorFeed, judgePress, verdictOf, clusterPress, mergeGroups } from "./lib/press-ai.mjs";
+import { majorFeed, judgePress, verdictOf, clusterPress, groupByKey, nearKeys, mergeGroups, cleanKeywords } from "./lib/press-ai.mjs";
 
 const ROOT = process.env.CURATE_ROOT ? path.resolve(process.env.CURATE_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const readJson = (p, fallback) => { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch { return fallback; } };
@@ -41,9 +41,10 @@ export const CURATION_SCHEMA = {
           summary: { type: "STRING", description: "Concise 1-2 sentence cinematography-focused summary (under 240 chars). Empty string if rejected." },
           dops: { type: "ARRAY", items: { type: "STRING" }, description: "Cinematographers named or featured." },
           films: { type: "ARRAY", items: { type: "STRING" }, description: "Films or TV series discussed." },
+          searchKeywords: { type: "ARRAY", items: { type: "STRING" }, description: "3 to 5 short lowercase craft search words (lighting, lens, format, technique) that are not in the title." },
           topics: { type: "ARRAY", items: { type: "STRING" }, description: "Up to 3 craft topics (e.g. Lighting, Lens, Exposure, Negative, Color, Format, Camera, Movement, Night, DI)." },
         },
-        required: ["key", "lane", "craft", "summary", "dops", "films", "topics"],
+        required: ["key", "lane", "craft", "summary", "dops", "films", "topics", "searchKeywords"],
       },
     },
   },
@@ -140,6 +141,8 @@ export async function curateBatch(batch, { geminiFn = callGeminiJSON, allowFallb
   ].join("\n");
 
   const res = await geminiFn({
+
+    tier: "lite",
     prompt: `Items to classify and curate (${batch.length}):\n${lines.join("\n")}`,
     systemInstruction,
     responseSchema: CURATION_SCHEMA,
@@ -169,6 +172,7 @@ export async function curateBatch(batch, { geminiFn = callGeminiJSON, allowFallb
       dops: [...new Set((Array.isArray(row.dops) ? row.dops : []).map((s) => String(s || "").trim()).filter(Boolean))].slice(0, 4),
       films: [...new Set((Array.isArray(row.films) ? row.films : []).map((s) => String(s || "").trim()).filter(Boolean))].slice(0, 4),
       topics: [...new Set((Array.isArray(row.topics) ? row.topics : []).map((s) => String(s || "").trim()).filter(Boolean))].slice(0, 3),
+      ...(lane !== "rejected" && cleanKeywords(row.searchKeywords).length ? { kw: cleanKeywords(row.searchKeywords) } : {}),
     });
   }
   return { ok: true, usedFallback: false, results };
@@ -236,6 +240,8 @@ export async function semanticCluster48h(stories, {
   ].join("\n");
 
   const res = await geminiFn({
+
+    tier: "lite",
     prompt: `Recent stories within ${windowHours}h (${recent.length}):\n${lines.join("\n")}`,
     systemInstruction,
     responseSchema: CLUSTER_48H_SCHEMA,
@@ -290,6 +296,7 @@ function applyCuration(target, cur) {
   if (target.aiCraft !== cur.craft) { target.aiCraft = cur.craft; changed = true; }
   if (cur.craft && cur.summary && target.aiSummary !== cur.summary) { target.aiSummary = cur.summary; changed = true; }
   if (cur.topics.length && JSON.stringify(target.aiTopics || []) !== JSON.stringify(cur.topics)) { target.aiTopics = cur.topics; changed = true; }
+  if (cur.kw && cur.kw.length && JSON.stringify(target.kw || []) !== JSON.stringify(cur.kw)) { target.kw = cur.kw; changed = true; }
   if (cur.films.length && JSON.stringify(target.aiFilms || []) !== JSON.stringify(cur.films)) { target.aiFilms = cur.films; changed = true; }
   if (cur.dops.length && Array.isArray(target.n)) {
     for (const d of cur.dops) if (!target.n.includes(d)) { target.n.push(d); changed = true; }
@@ -301,6 +308,7 @@ export async function runNewsCuration({
   root = ROOT,
   batchSize = 20,
   maxNewItems = Number(process.env.CURATE_MAX_ITEMS || 60),
+  cluster = true, // off in the gather: the headline rules and the story keys group the copies without a request
   dryRun = process.argv.includes("--dry-run"),
   geminiFn = callGeminiJSON,
   now = Date.now(),
@@ -370,7 +378,7 @@ export async function runNewsCuration({
   // Run 48h semantic story clustering over latest.json (cached by 48h story ID set so unchanged runs make 0 Gemini calls)
   let clusters = 0;
   let clusteredFresh = false;
-  if (Array.isArray(latest) && latest.length >= 2) {
+  if (cluster && Array.isArray(latest) && latest.length >= 2) {
     const clusterIds = latest.filter((x) => x && x.id && !x.hid).slice(0, 80).map((x) => x.id);
     const clHash = contentHash(clusterIds.join("|"));
     if (!cacheGet(cache, "cluster48h", clHash, { ttlDays: 3, now })) {
@@ -395,8 +403,9 @@ export async function runNewsCuration({
 /**
  * The film press desk (27 Dec 2026), after every gather:
  *  1. stories of the 11 major outlets that came in while Gemini was away are judged now (each address once);
- *  2. shown film stories of the last 72 hours that report one event are grouped (data/feed/press-clusters.json);
- *     build-indexes.mjs hides the copies and lists them under the lead. The same set of stories is never sent twice.
+ *  2. shown film stories of the last 72 hours with one story key are one event (data/feed/press-clusters.json);
+ *     build-indexes.mjs hides the copies and lists them under the lead. Only stories whose keys nearly agree are sent
+ *     to the model once more, in one small request, and each only once.
  * Nothing is deleted. On any failure the stored verdicts and groups stay as they are.
  */
 export async function runPressDesk({ root = ROOT, geminiFn = callGeminiJSON, now = Date.now(), dryRun = process.argv.includes("--dry-run"), hours = 72 } = {}) {
@@ -408,32 +417,34 @@ export async function runPressDesk({ root = ROOT, geminiFn = callGeminiJSON, now
   const cache = loadAiCache(feed("press-ai.json"));
   const recent = latest.filter((x) => x && x.id && !x.hid && now - storyTimestampMs(x) <= hours * 3600e3);
   // 1. unjudged stories already in the list
-  const open = recent.filter((x) => majorFeed(x) && !x.ai);
-  const ai = open.length ? await judgePress(open.map((x) => ({ url: x.u, title: x.te || x.t, desc: x.xe || x.x || "", outlet: x.s, section: majorFeed(x).section || "" })), { cache, geminiFn, now, maxItems: 75, budgetMs: 40000 }) : { judged: 0, kept: 0, rejected: 0, cached: 0, failed: "" };
+  const open = recent.filter((x) => majorFeed(x) && (!x.ai || (x.ai.k && x.ai.s === undefined)));
+  const ai = open.length ? await judgePress(open.map((x) => ({ url: x.u, title: x.te || x.t, desc: x.xe || x.x || "", outlet: x.s, section: majorFeed(x).section || "" })), { cache, geminiFn, now, maxItems: 60, budgetMs: 60000, upgrade: true, known: recent.filter((x) => x.ai && x.ai.s).map((x) => x.ai.s) }) : { judged: 0, kept: 0, rejected: 0, cached: 0, failed: "" };
   let marked = 0;
-  for (const x of open) { const v = verdictOf(cache, x.u, now); if (v) { x.ai = v; if (v.tv) x.sec = "tv"; marked++; } }
+  for (const x of open) { const c = verdictOf(cache, x.u, now); if (c) { const { w, ...v } = c; x.ai = v; if (w) x.kw = w; if (v.tv) x.sec = "tv"; marked++; } }
   if (marked && !dryRun) { save(latestPath, "[\n" + latest.map((x) => JSON.stringify(x)).join(",\n") + "\n]\n"); saveAiCache(feed("press-ai.json"), cache, { maxEntries: 12000, ttlDays: 120, now }); }
   // 2. one event, several outlets
   const shown = recent.filter((x) => { const g = filmGate(x); return g.ok && !g.pending; });
   const store = readJson(feed("press-clusters.json"), { v: 1, groups: [] });
-  const sig = contentHash(shown.map((x) => x.id).sort().join("|"));
-  let events = { ok: true, added: 0, reason: "" };
-  if (shown.length > 1 && store.sig !== sig) {
-    const r = await clusterPress(shown, { geminiFn, now, hours });
-    if (!r.ok) events = { ok: false, added: 0, reason: r.reason };
-    else {
-      const m = mergeGroups(store.groups, r.groups, new Map(latest.map((x) => [x.id, x])), { now });
-      events.added = m.added;
-      if (!dryRun) save(feed("press-clusters.json"), JSON.stringify({ v: 1, sig, groups: m.groups }) + "\n");
+  let events = { ok: true, added: 0, reason: "", checked: 0 };
+  if (shown.length > 1) {
+    const groups = groupByKey(shown, { now, hours }), done = new Set(store.seen || []), fresh = new Set(shown.filter((x) => !done.has(x.id)).map((x) => x.id));
+    const near = nearKeys(shown, fresh, { now, hours });
+    if (near.length > 1) {
+      const r = await clusterPress(near, { geminiFn, now, hours });
+      events.checked = near.length;
+      if (r.ok) groups.push(...r.groups); else { events.ok = false; events.reason = r.reason; for (const x of near) fresh.delete(x.id); }
     }
+    const m = mergeGroups(store.groups, groups, new Map(latest.map((x) => [x.id, x])), { now });
+    events.added = m.added;
+    if (!dryRun && (m.added || fresh.size)) save(feed("press-clusters.json"), JSON.stringify({ v: 1, seen: shown.filter((x) => done.has(x.id) || fresh.has(x.id)).map((x) => x.id), groups: m.groups }) + "\n");
   }
   const report = readJson(feed("press-report.json"), null);
   if (report && !dryRun) { report.events = events; report.late = ai.judged; save(feed("press-report.json"), JSON.stringify(report) + "\n"); }
-  console.log(`[press-desk] late judged=${ai.judged} (noise ${ai.rejected})${ai.failed ? " stopped: " + ai.failed : ""}; shown 72h=${shown.length}; new copies grouped=${events.added}${events.ok ? "" : " failed: " + events.reason}`);
+  console.log(`[press-desk] late judged=${ai.judged} (noise ${ai.rejected})${ai.failed ? " stopped: " + ai.failed : ""}; shown 72h=${shown.length}; new copies grouped=${events.added}, near keys checked=${events.checked}${events.ok ? "" : " failed: " + events.reason}`);
   return { skipped: false, judged: ai.judged, rejected: ai.rejected, events };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
   await runPressDesk(); // first: the slower curation must not use up its time
-  await runNewsCuration();
+  await runNewsCuration({ batchSize: 30, maxNewItems: Number(process.env.CURATE_MAX_ITEMS || 30), cluster: false }); // one request at most
 }

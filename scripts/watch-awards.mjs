@@ -6,7 +6,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { callGeminiJSON, hasGeminiKey } from "./lib/gemini.mjs";
+import { callGeminiJSON, hasGeminiKey, outOfQuota } from "./lib/gemini.mjs";
 import { contentHash, loadAiCache, saveAiCache, cacheHas, cacheSet } from "./lib/ai-cache.mjs";
 import { fetchReadableArticle } from "./lib/techniques-candidates.mjs";
 
@@ -148,7 +148,9 @@ export async function runWatchAwards({
   const targetYears = [curYear, curYear + 1];
 
   const added = [];
+  let stop = false;
   for (const award of WATCHED_AWARDS) {
+    if (stop) break;
     // Skip if already have final nominated stage for next/current ceremony year
     const alreadyFinal = conf.announcements.some((a) => a.id === award.id && targetYears.includes(Number(a.year)) && a.stage === "nominated");
     if (alreadyFinal) continue;
@@ -174,6 +176,7 @@ export async function runWatchAwards({
       ].join("\n");
 
       const res = await geminiFn({
+        tier: "craft",
         prompt: `Target Award: ${award.name} (ceremony years ${targetYears.join(" or ")})\nURL: ${page.finalUrl || url}\n\nPage Text:\n${page.text}`,
         systemInstruction,
         responseSchema: AWARDS_PARSE_SCHEMA,
@@ -182,6 +185,7 @@ export async function runWatchAwards({
       });
       if (!res.ok) {
         console.warn(`[watch-awards] Gemini error for ${award.id}: ${res.reason} (${res.error})`);
+        if (outOfQuota(res)) { stop = true; break; }
         continue;
       }
       cacheSet(cache, `${award.id}:${url}`, { has: Boolean(res.data?.hasAnnouncement) }, h, now);

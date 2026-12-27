@@ -48,6 +48,8 @@ export async function enrichBatch(kind, batch, { geminiFn = callGeminiJSON } = {
   ].join("\n");
 
   const res = await geminiFn({
+
+    tier: "lite",
     prompt: `Items (${batch.length}):\n${batch.map((x) => JSON.stringify(x.input)).join("\n")}`,
     systemInstruction,
     responseSchema: ENRICH_SCHEMA,

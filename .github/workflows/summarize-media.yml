@@ -2,17 +2,17 @@ name: Summarize Podcasts & Videos (Gemini)
 
 on:
   schedule:
-    - cron: '15 6 * * *'
+    - cron: '10 6 * * *' # an hour from the other Gemini jobs
   workflow_dispatch:
     inputs:
       video_limit:
-        description: 'Max YouTube videos per run (default 8)'
+        description: 'Max YouTube videos per run (default 3)'
         type: string
-        default: '8'
+        default: '3'
       podcast_limit:
-        description: 'Max podcast episodes per run (default 4)'
+        description: 'Max podcast episodes per run (default 2)'
         type: string
-        default: '4'
+        default: '2'
       dry_run:
         description: 'Run without writing or saving to data branch'
         type: boolean
@@ -43,13 +43,14 @@ jobs:
             git archive FETCH_HEAD | tar -x
           fi
 
-      - name: Run Gemini media summarization & transcription
+      - name: Run Gemini media summaries (captions and published transcripts only)
         id: media
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
-          MEDIA_VIDEO_LIMIT: ${{ inputs.video_limit || '8' }}
-          MEDIA_PODCAST_LIMIT: ${{ inputs.podcast_limit || '4' }}
+          GEMINI_MODEL_LITE: ${{ vars.GEMINI_MODEL_LITE || 'gemini-3.5-flash-lite' }}
+          GEMINI_MODEL_CRAFT: ${{ vars.GEMINI_MODEL_CRAFT || 'gemini-helium' }}
+          MEDIA_VIDEO_LIMIT: ${{ inputs.video_limit || '3' }}
+          MEDIA_PODCAST_LIMIT: ${{ inputs.podcast_limit || '2' }}
           MEDIA_DRY_RUN: ${{ inputs.dry_run || false }}
         run: |
           set -o pipefail
@@ -60,13 +61,13 @@ jobs:
           set -o pipefail
           node tests/test-gemini-pipelines.mjs 2>&1 | tee -a /tmp/summarize-media.log
 
-      - name: Save media summaries & transcripts to data branch
+      - name: Save media summaries to data branch
         if: ${{ !inputs.dry_run }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           SAVE_FILES=()
-          for p in data/media-summaries.json data/media-transcripts data/ai-cache-media.json; do
+          for p in data/media-summaries.json data/ai-cache-media.json; do
             [ -e "$p" ] && SAVE_FILES+=("$p")
           done
           if [ "${#SAVE_FILES[@]}" -eq 0 ]; then
@@ -80,7 +81,8 @@ jobs:
         if: failure()
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
+          GEMINI_MODEL_LITE: ${{ vars.GEMINI_MODEL_LITE || 'gemini-3.5-flash-lite' }}
+          GEMINI_MODEL_CRAFT: ${{ vars.GEMINI_MODEL_CRAFT || 'gemini-helium' }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}
           GITHUB_WORKFLOW: ${{ github.workflow }}

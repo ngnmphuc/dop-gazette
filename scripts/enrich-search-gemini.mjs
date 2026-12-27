@@ -62,6 +62,8 @@ export async function generateSearchKeywordsBatch(batch, { geminiFn = callGemini
   ].join("\n");
 
   const res = await geminiFn({
+
+    tier: "lite",
     prompt: `Items to enrich with semantic searchKeywords (${batch.length}):\n${lines.join("\n")}`,
     systemInstruction,
     responseSchema: SEARCH_KEYWORDS_SCHEMA,

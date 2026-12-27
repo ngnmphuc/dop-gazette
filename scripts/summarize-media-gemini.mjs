@@ -1,26 +1,19 @@
 #!/usr/bin/env node
-// Podcast & Video Transcript + Summarization pipeline via Gemini API.
-// Source priority (NEVER summarizes from title alone):
-//   Videos (YouTube):
-//     1) Fetch captions/transcript if available -> summarySource: "transcript"
-//     2) Fall back to Gemini native YouTube URL input (fileData.fileUri) -> summarySource: "youtube"
-//     3) Skip cleanly if neither works.
-//   Podcasts:
-//     1) Use existing <podcast:transcript> URL if present -> summarySource: "transcript"
-//     2) Download MP3 (strict cap <= 80 MB), upload via Gemini File API, generate transcript + summary,
-//        and ALWAYS delete remote file in finally -> summarySource: "audio"
-//     3) Skip cleanly if unavailable or too large.
-// Stores compact summaries in data/media-summaries.json and full transcripts in data/media-transcripts/<id>.json.
+// Key takeaways of videos and podcast episodes, from their published text only (27 Dec 2026): YouTube captions, or the
+// transcript a podcast links in its feed (<podcast:transcript>). An item without one is left alone: no audio is uploaded,
+// no video address is sent, nothing is written from a title. At most 18,000 characters go into one call of the "lite"
+// model. Stores { tldr, keyPoints, gearMentioned } in data/media-summaries.json. Transcripts written by earlier versions
+// (data/media-transcripts/) stay and still open on the page; no new ones are made.
 // Exits cleanly (code 0) if GEMINI_API_KEY is unset or nothing new needs processing.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { callGeminiJSON, hasGeminiKey, withGeminiUploadedFile } from "./lib/gemini.mjs";
+import { callGeminiJSON, hasGeminiKey, capText } from "./lib/gemini.mjs";
 import { contentHash, loadAiCache, saveAiCache, cacheHas, cacheSet, dopWordsArchivePath } from "./lib/ai-cache.mjs";
 
 const ROOT = process.env.MEDIA_ROOT ? path.resolve(process.env.MEDIA_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DATA_DIR = process.env.MEDIA_DATA_DIR ? path.resolve(process.env.MEDIA_DATA_DIR) : path.join(ROOT, "data");
-export const MAX_AUDIO_BYTES = 80 * 1024 * 1024; // 80 MB strict cap
+export const MAX_TRANSCRIPT_CHARS = 18000;
 const MIN_TRANSCRIPT_CHARS = 120;
 const readJson = (p, fallback) => { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch { return fallback; } };
 
@@ -71,46 +64,32 @@ export const MEDIA_SUMMARY_SCHEMA = {
     keyPoints: {
       type: "ARRAY",
       items: { type: "STRING" },
-      description: "3-6 concrete cinematography craft bullets (lighting, lenses, camera movement, director collaboration, DI/workflow).",
+      description: "3-5 concrete cinematography craft bullets (lighting, lenses, camera movement, director collaboration, DI/workflow).",
     },
     gearMentioned: {
       type: "ARRAY",
       items: { type: "STRING" },
       description: "Explicitly named cameras, lenses, lights, film stocks, or grip/workflow tools. Empty array if none mentioned.",
     },
-    transcript: {
-      type: "STRING",
-      description: "Cleaned, readable segmented transcript with speaker labels and timestamps (e.g. [00:00] Host: ...) when generated from audio or video; empty string if summarizing an existing transcript.",
-    },
   },
-  required: ["tldr", "keyPoints", "gearMentioned", "transcript"],
+  required: ["tldr", "keyPoints", "gearMentioned"],
 };
 
-export function normalizeMediaSummary(raw, summarySource, existingTranscript = "") {
+export function normalizeMediaSummary(raw, summarySource) {
   if (!raw || typeof raw !== "object") return null;
   const tldr = String(raw.tldr || "").replace(/\s+/g, " ").trim().slice(0, 220);
   const keyPoints = [...new Set(
     (Array.isArray(raw.keyPoints) ? raw.keyPoints : [])
       .map((s) => String(s || "").replace(/\s+/g, " ").trim())
       .filter((s) => s.length >= 12)
-  )].slice(0, 6);
+  )].slice(0, 5);
   const gearMentioned = [...new Set(
     (Array.isArray(raw.gearMentioned) ? raw.gearMentioned : [])
       .map((s) => String(s || "").replace(/\s+/g, " ").trim())
       .filter((s) => s.length >= 2 && s.length <= 80)
   )].slice(0, 12);
   if (!tldr || keyPoints.length < 1) return null;
-  const generatedTranscript = String(raw.transcript || "").trim();
-  const transcript = generatedTranscript.length >= MIN_TRANSCRIPT_CHARS
-    ? generatedTranscript.slice(0, 120000)
-    : (existingTranscript && existingTranscript.length >= MIN_TRANSCRIPT_CHARS ? existingTranscript.slice(0, 120000) : "");
-  return {
-    tldr,
-    keyPoints,
-    gearMentioned,
-    summarySource,
-    transcript,
-  };
+  return { tldr, keyPoints, gearMentioned, summarySource };
 }
 
 /**
@@ -164,192 +143,58 @@ export async function fetchPodcastTranscript(transcriptUrl, { fetchImpl = fetch,
   }
 }
 
-/**
- * Download podcast audio up to MAX_AUDIO_BYTES (80 MB). Skips cleanly if larger or non-audio.
- */
-export async function downloadAudioBounded(audioUrl, { fetchImpl = fetch, maxBytes = MAX_AUDIO_BYTES, timeoutMs = 60000 } = {}) {
-  if (!/^https?:\/\//i.test(String(audioUrl || ""))) return { ok: false, reason: "invalid_url" };
-  try {
-    const res = await fetchImpl(audioUrl, {
-      headers: { "user-agent": "Mozilla/5.0 (compatible; DoPGazette/1.0)" },
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-    if (!res.ok) return { ok: false, reason: `http_${res.status}` };
-    const lenHeader = Number(res.headers?.get?.("content-length") || 0);
-    if (Number.isFinite(lenHeader) && lenHeader > maxBytes) {
-      try { await res.body?.cancel?.(); } catch {}
-      return { ok: false, reason: "too_large", bytes: lenHeader };
-    }
-    const contentType = String(res.headers?.get?.("content-type") || "audio/mpeg").split(";")[0].trim() || "audio/mpeg";
-    if (res.body && typeof res.body.getReader === "function") {
-      const reader = res.body.getReader();
-      const chunks = [];
-      let total = 0;
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        if (value) {
-          total += value.byteLength;
-          if (total > maxBytes) {
-            await reader.cancel().catch(() => {});
-            return { ok: false, reason: "too_large", bytes: total };
-          }
-          chunks.push(value);
-        }
-      }
-      if (!total) return { ok: false, reason: "empty_audio" };
-      const buffer = Buffer.concat(chunks.map((c) => Buffer.from(c)));
-      return { ok: true, buffer, mimeType: contentType, bytes: total };
-    }
-    const ab = await res.arrayBuffer();
-    if (ab.byteLength > maxBytes) return { ok: false, reason: "too_large", bytes: ab.byteLength };
-    if (!ab.byteLength) return { ok: false, reason: "empty_audio" };
-    return { ok: true, buffer: Buffer.from(ab), mimeType: contentType, bytes: ab.byteLength };
-  } catch (err) {
-    return { ok: false, reason: "network_error", error: String(err?.message || err).slice(0, 160) };
-  }
-}
-
 const SYSTEM_PROMPT = [
   "You are a senior cinematography editor for The DoP Gazette.",
   "Summarize the actual spoken/transcribed content in English with strict technical craft focus.",
   "- `tldr`: 1-2 crisp sentences (max 220 characters) explaining the core visual/cinematography takeaway.",
-  "- `keyPoints`: 3-6 concrete craft bullets covering lighting, lenses, camera movement, exposure/film stock, director collaboration, or DI/color workflow.",
-  "- `gearMentioned`: ONLY cameras, lenses, lights, film stocks, or tools explicitly named in the audio/video/transcript. Return [] if none are named.",
-  "- `transcript`: When working directly from audio or video (not a text transcript), produce a clean, readable segmented transcript with timestamps and speaker labels (e.g., [00:00] Host: ...). When summarizing an already-supplied text transcript, return \"\".",
-  "- Never fabricate details not present in the source media or transcript.",
+  "- `keyPoints`: 3-5 concrete craft bullets covering lighting, lenses, camera movement, exposure/film stock, director collaboration, or DI/color workflow.",
+  "- `gearMentioned`: ONLY cameras, lenses, lights, film stocks, or tools explicitly named in the transcript. Return [] if none are named.",
+  "- Never fabricate details not present in the transcript.",
 ].join("\n");
 
-/**
- * Summarize a single Video item following strict source priority.
- * Never summarizes from title alone.
- */
-export async function summarizeVideoItem(item, {
-  fetchImpl = fetch,
-  geminiFn = callGeminiJSON,
-  transcriptFetcher = fetchYouTubeTranscript,
-} = {}) {
-  const ytUrl = canonicalYouTubeUrl(item?.u || "");
-  if (!ytUrl) return { ok: false, skipped: true, reason: "not_youtube" };
-
-  // 1) Try captions/transcript first
-  const captionText = await transcriptFetcher(ytUrl, { fetchImpl });
-  if (captionText && captionText.length >= MIN_TRANSCRIPT_CHARS) {
-    const res = await geminiFn({
-      prompt: `Video title: ${item.t || ""}\nChannel: ${item.s || ""}\n\nTranscript:\n${captionText.slice(0, 28000)}`,
-      systemInstruction: SYSTEM_PROMPT,
-      responseSchema: MEDIA_SUMMARY_SCHEMA,
-      temperature: 0.15,
-      maxOutputTokens: 2048,
-    });
-    if (res.ok) {
-      const norm = normalizeMediaSummary(res.data, "transcript", captionText);
-      if (norm) return { ok: true, skipped: false, summary: norm };
-    }
-  }
-
-  // 2) Fall back to Gemini native YouTube URL input (fileData.fileUri)
-  const ytRes = await geminiFn({
-    youtubeUrl: ytUrl,
-    prompt: `Analyze this cinematography video ("${item.t || ""}" from ${item.s || "YouTube"}) and produce the JSON summary and cleaned segmented transcript.`,
-    systemInstruction: SYSTEM_PROMPT,
-    responseSchema: MEDIA_SUMMARY_SCHEMA,
-    temperature: 0.15,
-    maxOutputTokens: 8192,
-    timeoutMs: 90000,
+async function summarizeText(kind, item, text, geminiFn) {
+  if (!text || text.length < MIN_TRANSCRIPT_CHARS) return { ok: false, skipped: true, reason: "no_transcript" };
+  const res = await geminiFn({
+    tier: "lite",
+    prompt: `${kind}: ${item.t || ""}\nFrom: ${item.s || ""}\n\nTranscript:\n${capText(text, MAX_TRANSCRIPT_CHARS)}`,
+    systemInstruction: SYSTEM_PROMPT, responseSchema: MEDIA_SUMMARY_SCHEMA, temperature: 0.15, maxOutputTokens: 2048,
   });
-  if (ytRes.ok) {
-    const norm = normalizeMediaSummary(ytRes.data, "youtube");
-    if (norm) return { ok: true, skipped: false, summary: norm };
-  }
-
-  // 3) Neither worked -> skip cleanly (NEVER summarize from title alone)
-  return { ok: false, skipped: true, reason: ytRes.reason || "no_video_source" };
+  if (!res.ok) return { ok: false, skipped: true, reason: res.reason || "failed" };
+  const summary = normalizeMediaSummary(res.data, "transcript");
+  return summary ? { ok: true, skipped: false, summary } : { ok: false, skipped: true, reason: "empty_summary" };
 }
 
-/**
- * Summarize a single Podcast item following strict source priority.
- * Never summarizes from title alone.
- */
-export async function summarizePodcastItem(item, {
-  fetchImpl = fetch,
-  geminiFn = callGeminiJSON,
-  transcriptFetcher = fetchPodcastTranscript,
-  audioDownloader = downloadAudioBounded,
-  withUploadedFileFn = withGeminiUploadedFile,
-  apiKey,
-} = {}) {
-  // 1) Existing <podcast:transcript> if present
-  if (item?.transcriptUrl) {
-    const trText = await transcriptFetcher(item.transcriptUrl, { fetchImpl });
-    if (trText && trText.length >= MIN_TRANSCRIPT_CHARS) {
-      const res = await geminiFn({
-        prompt: `Podcast episode: ${item.t || ""}\nShow: ${item.s || ""}\n\nTranscript:\n${trText.slice(0, 32000)}`,
-        systemInstruction: SYSTEM_PROMPT,
-        responseSchema: MEDIA_SUMMARY_SCHEMA,
-        temperature: 0.15,
-        maxOutputTokens: 2048,
-      });
-      if (res.ok) {
-        const norm = normalizeMediaSummary(res.data, "transcript", trText);
-        if (norm) return { ok: true, skipped: false, summary: norm };
-      }
-    }
-  }
+/** A video, from its captions; without captions it is skipped (never from the title alone) */
+export async function summarizeVideoItem(item, { fetchImpl = fetch, geminiFn = callGeminiJSON, transcriptFetcher = fetchYouTubeTranscript } = {}) {
+  const ytUrl = canonicalYouTubeUrl(item?.u || "");
+  if (!ytUrl) return { ok: false, skipped: true, reason: "not_youtube" };
+  return summarizeText("Video", item, await transcriptFetcher(ytUrl, { fetchImpl }), geminiFn);
+}
 
-  // 2) Download MP3 (cap <= 80 MB), upload via Gemini File API, generate transcript + summary, ALWAYS delete in finally
-  if (!item?.au || !/^https?:\/\//i.test(String(item.au))) {
-    return { ok: false, skipped: true, reason: "no_audio_or_transcript" };
-  }
-  const dl = await audioDownloader(item.au, { fetchImpl, maxBytes: MAX_AUDIO_BYTES });
-  if (!dl.ok || !dl.buffer) {
-    return { ok: false, skipped: true, reason: dl.reason || "audio_download_failed" };
-  }
-
-  const uploaded = await withUploadedFileFn(
-    dl.buffer,
-    { mimeType: dl.mimeType || "audio/mpeg", displayName: `${safeFileId(item.id)}.mp3`, fetchImpl, apiKey },
-    async (file) => geminiFn({
-      fileData: { fileUri: file.uri, mimeType: file.mimeType || dl.mimeType || "audio/mpeg" },
-      prompt: `Listen to this cinematography podcast episode ("${item.t || ""}" on ${item.s || "Podcast"}) and produce the JSON summary (tldr, keyPoints, gearMentioned) and a clean segmented transcript with speaker labels and timestamps.`,
-      systemInstruction: SYSTEM_PROMPT,
-      responseSchema: MEDIA_SUMMARY_SCHEMA,
-      temperature: 0.15,
-      maxOutputTokens: 8192,
-      timeoutMs: 120000,
-    }),
-  );
-
-  if (uploaded.ok && uploaded.result?.ok) {
-    const norm = normalizeMediaSummary(uploaded.result.data, "audio");
-    if (norm) return { ok: true, skipped: false, summary: norm };
-  }
-
-  // 3) Neither worked -> skip cleanly (NEVER summarize from title alone)
-  return { ok: false, skipped: true, reason: uploaded.result?.reason || uploaded.reason || "audio_summarize_failed" };
+/** A podcast episode, from the transcript its feed links to; without one it is skipped */
+export async function summarizePodcastItem(item, { fetchImpl = fetch, geminiFn = callGeminiJSON, transcriptFetcher = fetchPodcastTranscript } = {}) {
+  if (!item?.transcriptUrl) return { ok: false, skipped: true, reason: "no_transcript" };
+  return summarizeText("Podcast episode", item, await transcriptFetcher(item.transcriptUrl, { fetchImpl }), geminiFn);
 }
 
 export async function runMediaSummarization({
   root = ROOT,
   dataDir = DATA_DIR,
-  videoLimit = argNum("--video-limit", "MEDIA_VIDEO_LIMIT", 8),
-  podcastLimit = argNum("--podcast-limit", "MEDIA_PODCAST_LIMIT", 4),
+  videoLimit = argNum("--video-limit", "MEDIA_VIDEO_LIMIT", 3),
+  podcastLimit = argNum("--podcast-limit", "MEDIA_PODCAST_LIMIT", 2),
   dryRun = process.argv.includes("--dry-run") || process.env.MEDIA_DRY_RUN === "true",
   fetchImpl = fetch,
   geminiFn = callGeminiJSON,
   transcriptFetcher = fetchYouTubeTranscript,
   podTranscriptFetcher = fetchPodcastTranscript,
-  audioDownloader = downloadAudioBounded,
-  withUploadedFileFn = withGeminiUploadedFile,
   now = Date.now(),
 } = {}) {
   if (geminiFn === callGeminiJSON && !hasGeminiKey()) {
     console.log("[summarize-media] GEMINI_API_KEY is not set; skipping media summarization cleanly.");
-    return { skipped: true, reason: "missing_key", videosDone: 0, podcastsDone: 0, transcriptsWritten: 0 };
+    return { skipped: true, reason: "missing_key", videosDone: 0, podcastsDone: 0 };
   }
 
   const summariesPath = path.join(dataDir, "media-summaries.json");
-  const transcriptsDir = path.join(dataDir, "media-transcripts");
   const cachePath = path.join(dataDir, "ai-cache-media.json");
   const cache = loadAiCache(cachePath);
 
@@ -393,44 +238,15 @@ export async function runMediaSummarization({
 
   let videosDone = 0;
   let podcastsDone = 0;
-  let transcriptsWritten = 0;
   let skippedNoSource = 0;
   let videoAttempts = 0;
   let podcastAttempts = 0;
-  const maxVideoAttempts = Math.max(videoLimit * 3, videoLimit > 0 ? 4 : 0);
-  const maxPodcastAttempts = Math.max(podcastLimit * 3, podcastLimit > 0 ? 4 : 0);
-  const HARD_STOP_REASONS = new Set(["rate_limited", "missing_key", "api_error"]);
+  const maxVideoAttempts = videoLimit * 8; // looking for captions costs no Gemini call
+  const maxPodcastAttempts = podcastLimit * 8;
+  const HARD_STOP_REASONS = new Set(["rate_limited", "quota_exhausted", "server_error", "timeout", "network_error", "missing_key", "api_error"]);
 
   const saveSummary = (item, summary) => {
-    const fid = safeFileId(item.id);
-    const hasTranscript = Boolean(summary.transcript && summary.transcript.length >= MIN_TRANSCRIPT_CHARS);
-    store.items[item.id] = {
-      tldr: summary.tldr,
-      keyPoints: summary.keyPoints,
-      gearMentioned: summary.gearMentioned,
-      summarySource: summary.summarySource,
-      hasTranscript,
-      transcriptId: hasTranscript ? fid : "",
-      u: item.u,
-      at: new Date(now).toISOString(),
-    };
-    if (hasTranscript && !dryRun) {
-      fs.mkdirSync(transcriptsDir, { recursive: true });
-      fs.writeFileSync(
-        path.join(transcriptsDir, `${fid}.json`),
-        JSON.stringify({
-          v: 1,
-          id: item.id,
-          t: item.t || "",
-          s: item.s || "",
-          summarySource: summary.summarySource,
-          text: summary.transcript,
-          at: new Date(now).toISOString(),
-        }) + "\n",
-        "utf8",
-      );
-      transcriptsWritten++;
-    }
+    store.items[item.id] = { tldr: summary.tldr, keyPoints: summary.keyPoints, gearMentioned: summary.gearMentioned, summarySource: summary.summarySource, hasTranscript: false, transcriptId: "", u: item.u, at: new Date(now).toISOString() };
   };
 
   for (const v of videos) {
@@ -456,6 +272,7 @@ export async function runMediaSummarization({
   }
 
   for (const p of podcasts) {
+    if (!p.transcriptUrl) continue; // looked at again when its feed links a transcript
     if (podcastsDone >= podcastLimit || podcastAttempts >= maxPodcastAttempts) break;
     if (store.items[p.id]?.keyPoints?.length) continue;
     const h = contentHash({ u: p.u, au: p.au || "", tr: p.transcriptUrl || "" });
@@ -466,8 +283,6 @@ export async function runMediaSummarization({
       fetchImpl,
       geminiFn,
       transcriptFetcher: podTranscriptFetcher,
-      audioDownloader,
-      withUploadedFileFn,
     });
     if (r.ok && r.summary) {
       saveSummary(p, r.summary);
@@ -490,8 +305,8 @@ export async function runMediaSummarization({
     saveAiCache(cachePath, cache, { maxEntries: 6000, ttlDays: 180, now });
   }
 
-  console.log(`[summarize-media] Done: videos=${videosDone}/${videoLimit}, podcasts=${podcastsDone}/${podcastLimit}, transcripts=${transcriptsWritten}, skipped=${skippedNoSource}${dryRun ? " (dry-run)" : ""}`);
-  return { skipped: false, videosDone, podcastsDone, transcriptsWritten, skippedNoSource };
+  console.log(`[summarize-media] Done: videos=${videosDone}/${videoLimit}, podcasts=${podcastsDone}/${podcastLimit}, skipped=${skippedNoSource}${dryRun ? " (dry-run)" : ""}`);
+  return { skipped: false, videosDone, podcastsDone, skippedNoSource };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {

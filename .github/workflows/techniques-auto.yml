@@ -1,12 +1,12 @@
 # Daily Techniques Auto-Update (#techniques) via Gemini Structured Outputs.
-# Picks 2-3 candidate films (Group A current season, Group B Watchlist DoPs, or <5 techniques enrichment),
+# Picks 1-2 candidate films (Group A current season, Group B Watchlist DoPs, or <5 techniques enrichment),
 # extracts concrete techniques from live HTTP 200 sources, validates with test-techniques.mjs & test-making.mjs,
 # and commits only data/techniques.json directly to main if all tests pass.
 name: Techniques Auto-Update (Gemini)
 
 on:
   schedule:
-    - cron: "15 3 * * *" # Daily 10:15 Vietnam time
+    - cron: "10 3 * * *" # Daily 10:10 Vietnam time, an hour from the other Gemini jobs
   workflow_dispatch:
     inputs:
       dry_run:
@@ -14,9 +14,9 @@ on:
         type: boolean
         default: false
       max_films:
-        description: "Maximum films to process (1-5)"
+        description: "Maximum films to process (1-2)"
         type: string
-        default: "3"
+        default: "2"
 
 permissions:
   contents: write
@@ -30,7 +30,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
         with: { ref: main }
@@ -51,9 +51,10 @@ jobs:
         id: extract
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
+          GEMINI_MODEL_LITE: ${{ vars.GEMINI_MODEL_LITE || 'gemini-3.5-flash-lite' }}
+          GEMINI_MODEL_CRAFT: ${{ vars.GEMINI_MODEL_CRAFT || 'gemini-helium' }}
           TQ_DATA_DIR: /tmp/dg-data
-          TQ_MAX_FILMS: ${{ inputs.max_films || '3' }}
+          TQ_MAX_FILMS: ${{ inputs.max_films || '2' }}
         run: |
           ARGS=""
           if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="--dry-run"; fi
@@ -88,11 +89,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/start-gather.sh "$GITHUB_REPOSITORY"
+      - name: Save the answer cache to the data branch (pages already read are not sent again)
+        if: ${{ inputs.dry_run != true }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -f /tmp/dg-data/ai-cache-techniques.json ] || exit 0
+          mkdir -p data && cp /tmp/dg-data/ai-cache-techniques.json data/ai-cache-techniques.json
+          bash scripts/wait-gather.sh "$GITHUB_REPOSITORY" update.yml
+          bash scripts/save-data-files.sh techniques-cache data/ai-cache-techniques.json
       - name: Failure Diagnostics (Gemini root-cause issue, no auto-retry)
         if: failure()
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
+          GEMINI_MODEL_LITE: ${{ vars.GEMINI_MODEL_LITE || 'gemini-3.5-flash-lite' }}
+          GEMINI_MODEL_CRAFT: ${{ vars.GEMINI_MODEL_CRAFT || 'gemini-helium' }}
           GH_TOKEN: ${{ github.token }}
           DIAG_WORKFLOW: "Techniques Auto-Update (Gemini)"
           DIAG_RUN_URL: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

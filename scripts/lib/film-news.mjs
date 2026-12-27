@@ -282,7 +282,7 @@ export function castingOnly(title, original = "") {
 }
 
 // ---------- major film press (27 Dec 2026) ----------
-// The 11 outlets of config/gather.json majorPress come in by default. Only genuine noise is out: private life and
+// The 11 outlets of config/gather.json (majorFilmPress) come in by default. Only genuine noise is out: private life and
 // gossip, red-carpet fashion, reality / talk / game shows and recaps, viewing guides, shopping, and music, sport, games
 // or politics without a screen work. Used when Gemini has not judged the story (press-ai.mjs).
 const MAJOR_NOISE = new Set(["irrelevant_personal", "irrelevant_gossip", "irrelevant_promotion", "irrelevant_streaming_guide", "irrelevant_tv_entertainment", "irrelevant_music", "irrelevant_sport", "irrelevant_games", "irrelevant_politics"]);

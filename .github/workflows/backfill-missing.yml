@@ -6,17 +6,17 @@ name: Backfill Missing Metadata (Gemini)
 
 on:
   schedule:
-    - cron: "20 5 * * *" # Daily 12:20 Vietnam time (staggered away from gather :00/:30 and techniques 03:15)
+    - cron: "10 5 * * *" # Daily 12:10 Vietnam time, an hour from the other Gemini jobs
   workflow_dispatch:
     inputs:
       limit:
-        description: "Tier 1 batch limit per target (default 25)"
+        description: "Tier 1 batch limit per target (default 10)"
         type: string
-        default: "25"
+        default: "10"
       grounded_limit:
-        description: "Tier 2 grounded limit per target (default 15)"
+        description: "Tier 2 grounded requests a day in all (default 3)"
         type: string
-        default: "15"
+        default: "3"
       dry_run:
         description: "Run backfill without saving to data branch"
         type: boolean
@@ -34,15 +34,21 @@ concurrency:
 jobs:
   backfill:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
         with: { ref: main }
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
+      # before reading: a gather that saves between the read and the save would be written over
+      - name: Wait until no gather run is in progress
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/wait-gather.sh "$GITHUB_REPOSITORY" update.yml
       - name: Pull data-branch files
         run: |
           git fetch -q origin data
+          git rev-parse FETCH_HEAD > /tmp/data-read
           for f in data/books.json data/dop-profiles.json data/film-metadata.json data/feed/latest.json data/dop-words.json data/ai-cache-backfill.json; do
             if git cat-file -e "FETCH_HEAD:$f" 2>/dev/null; then
               mkdir -p "$(dirname "$f")"
@@ -53,9 +59,10 @@ jobs:
         id: run
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
-          BACKFILL_LIMIT: ${{ inputs.limit || '25' }}
-          BACKFILL_GROUNDED_LIMIT: ${{ inputs.grounded_limit || '15' }}
+          GEMINI_MODEL_LITE: ${{ vars.GEMINI_MODEL_LITE || 'gemini-3.5-flash-lite' }}
+          GEMINI_MODEL_CRAFT: ${{ vars.GEMINI_MODEL_CRAFT || 'gemini-helium' }}
+          BACKFILL_LIMIT: ${{ inputs.limit || '10' }}
+          BACKFILL_GROUNDED_LIMIT: ${{ inputs.grounded_limit || '3' }}
         run: |
           ARGS=""
           if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="--dry-run"; fi
@@ -72,21 +79,20 @@ jobs:
             node tests/test-gemini-pipelines.mjs
           } 2>&1 | tee -a /tmp/workflow-step.log
           exit ${PIPESTATUS[0]}
-      - name: Wait until no gather run is in progress
-        if: ${{ steps.run.outputs.changed == 'true' && inputs.dry_run != true }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: bash scripts/wait-gather.sh "$GITHUB_REPOSITORY"
+      # the cache is saved even when nothing was filled: it holds the day's count of grounded requests
       - name: Save updated files to the data branch (with lease)
-        if: ${{ steps.run.outputs.changed == 'true' && inputs.dry_run != true }}
+        if: ${{ inputs.dry_run != true }}
         run: |
+          READ=$(cat /tmp/data-read); git fetch -q origin data
           FILES=""
-          for f in data/ai-cache-backfill.json data/books.json data/dop-profiles.json data/film-metadata.json data/feed/latest.json data/dop-words.json; do
-            [ -f "$f" ] && FILES="$FILES $f"
+          for f in ${{ steps.run.outputs.files }}; do # only the files this run changed, and only when no gather saved a newer one
+            if [ "$(git rev-parse -q --verify "$READ:$f")" != "$(git rev-parse -q --verify "FETCH_HEAD:$f")" ]; then
+              echo "::warning::$f was saved by a gather meanwhile: nothing written, the next run fills it"; exit 0
+            fi
+            FILES="$FILES $f"
           done
-          if [ -n "$FILES" ]; then
-            bash scripts/save-data-files.sh backfill $FILES
-          fi
+          [ -f data/ai-cache-backfill.json ] || exit 0
+          bash scripts/save-data-files.sh backfill data/ai-cache-backfill.json $FILES
       - name: Publish site (queue gather if none running)
         if: ${{ steps.run.outputs.changed == 'true' && inputs.dry_run != true }}
         env:
@@ -96,7 +102,8 @@ jobs:
         if: failure()
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
+          GEMINI_MODEL_LITE: ${{ vars.GEMINI_MODEL_LITE || 'gemini-3.5-flash-lite' }}
+          GEMINI_MODEL_CRAFT: ${{ vars.GEMINI_MODEL_CRAFT || 'gemini-helium' }}
           GH_TOKEN: ${{ github.token }}
           DIAG_WORKFLOW: "Backfill Missing Metadata (Gemini)"
           DIAG_RUN_URL: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

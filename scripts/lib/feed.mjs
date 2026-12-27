@@ -80,7 +80,7 @@ export function looksLikeFeed(text) {
 }
 
 /**
- * Trả về { title, image, items: [{ title, link, guid, pub, desc, source, sourceUrl, duration, enclosure, videoId, author, img }] }.
+ * Trả về { title, image, items: [{ title, link, guid, pub, desc, source, sourceUrl, duration, enclosure, transcript, videoId, author, img }] }.
  */
 export function parseFeed(xml) {
   const text = String(xml ?? "");
@@ -111,11 +111,13 @@ export function parseFeed(xml) {
     const sourceUrl = attr(b, "source", "url");
     const duration = stripHtml(inner(b, "itunes:duration"));
     const enclosure = attr(b, "enclosure", "url");
+    // <podcast:transcript url="…" type="text/vtt">: plain formats before HTML and JSON
+    const transcript = (b.match(/<podcast:transcript\b[^>]*>/gi) || []).map((t) => [(/\burl\s*=\s*["']([^"']+)["']/i.exec(t) || [])[1] || "", t]).filter(([u]) => /^https?:/i.test(u)).sort((x, y) => (/vtt|srt|subrip|plain/i.test(y[1]) ? 1 : 0) - (/vtt|srt|subrip|plain/i.test(x[1]) ? 1 : 0)).map(([u]) => u.replace(/&amp;/g, "&"))[0] || "";
     const videoId = stripHtml(inner(b, "yt:videoId"));
     const author = stripHtml(inner(b, "author") ? inner(inner(b, "author"), "name") || inner(b, "author") : inner(b, "dc:creator"));
     if (!title && !link) continue;
     const img = itemImage(b);
-    items.push({ title, link, guid, pub, desc, rawContent, contentSignals, source, sourceUrl, duration, enclosure, videoId, author, img });
+    items.push({ title, link, guid, pub, desc, rawContent, contentSignals, source, sourceUrl, duration, enclosure, transcript, videoId, author, img });
   }
   return { title: feedTitle, image: feedImage, items };
 }

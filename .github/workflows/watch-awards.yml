@@ -5,7 +5,7 @@ name: Watch Awards & Shortlists (Gemini)
 
 on:
   schedule:
-    - cron: "30 2 * * *" # Daily 09:30 Vietnam time
+    - cron: "10 2 * * *" # Daily 09:10 Vietnam time; the Gemini jobs start an hour apart: 02:10, 03:10, 04:10, 05:10, 06:10 UTC
   workflow_dispatch:
     inputs:
       dry_run:
@@ -25,7 +25,7 @@ concurrency:
 jobs:
   watch:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v5
         with: { ref: main }
@@ -42,7 +42,8 @@ jobs:
         id: watch
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
+          GEMINI_MODEL_LITE: ${{ vars.GEMINI_MODEL_LITE || 'gemini-3.5-flash-lite' }}
+          GEMINI_MODEL_CRAFT: ${{ vars.GEMINI_MODEL_CRAFT || 'gemini-helium' }}
           AWARDS_DATA_DIR: /tmp/dg-awards
         run: |
           ARGS=""
@@ -74,11 +75,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: bash scripts/start-gather.sh "$GITHUB_REPOSITORY"
+      - name: Save the answer cache to the data branch (pages already read are not sent again)
+        if: ${{ inputs.dry_run != true }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -f /tmp/dg-awards/ai-cache-awards.json ] || exit 0
+          mkdir -p data && cp /tmp/dg-awards/ai-cache-awards.json data/ai-cache-awards.json
+          bash scripts/wait-gather.sh "$GITHUB_REPOSITORY" update.yml
+          bash scripts/save-data-files.sh awards-cache data/ai-cache-awards.json
       - name: Failure Diagnostics (Gemini root-cause issue, no auto-retry)
         if: failure()
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
+          GEMINI_MODEL_LITE: ${{ vars.GEMINI_MODEL_LITE || 'gemini-3.5-flash-lite' }}
+          GEMINI_MODEL_CRAFT: ${{ vars.GEMINI_MODEL_CRAFT || 'gemini-helium' }}
           GH_TOKEN: ${{ github.token }}
           DIAG_WORKFLOW: "Watch Awards & Shortlists (Gemini)"
           DIAG_RUN_URL: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

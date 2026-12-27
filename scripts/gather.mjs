@@ -622,7 +622,7 @@ function podcastTasks() {
           if (!first && pt && water && pt <= water) continue;
           const link = linkOf(it);
           if (!link) continue;
-          push({ url: link, direct: true, title: it.title, desc: it.desc, contentSignals: it.contentSignals, pub: it.pub, src: feed.title || p.name, dom: hostOf(link), lang: langOf(it.title + " " + it.desc, "en"), media: "audio", via: "pod", feed: p.id, trust: p.core ? "core" : p.type || (!p.discovered || isCineShow(p.name) ? "craft" : "film"), priority: !!p.priority, dur: fmtDuration(it.duration), maxAge: first ? 100000 : 120, img: it.img || feed.image, audio: it.enclosure });
+          push({ url: link, direct: true, title: it.title, desc: it.desc, contentSignals: it.contentSignals, pub: it.pub, src: feed.title || p.name, dom: hostOf(link), lang: langOf(it.title + " " + it.desc, "en"), media: "audio", transcript: it.transcript, via: "pod", feed: p.id, trust: p.core ? "core" : p.type || (!p.discovered || isCineShow(p.name) ? "craft" : "film"), priority: !!p.priority, dur: fmtDuration(it.duration), maxAge: first ? 100000 : 120, img: it.img || feed.image, audio: it.enclosure });
           n++;
         }
         if (newest) h.newest = new Date(newest).toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -889,7 +889,7 @@ for (const r of raws) if (r.leadFetchStatus === "ok") setEntities(r);
 // The major film press (27 Dec 2026): one address read from several sections of an outlet is one story, filed under TV
 // only when no film or awards section carries it; then the smart filter judges what is new, once per address
 const pressReport = newReport(NOW_ISO), pressSeen = new Set(), pressCache = loadAiCache(P("data", "feed", "press-ai.json"));
-const outletOf = (r) => { const f = majorFeed(r); return f ? pressReport.outlets[f.outlet || f.name] : null; };
+const outletOf = (r) => { const f = majorFeed(r); if (f) return pressReport.outlets[f.outlet || f.name]; if (r.via !== "rss" || !r.src) return null; return (pressReport.others[r.src] ||= { fetched: 0, seen: 0, old: 0, passed: 0, tv: 0, cine: 0, rejected: {} }); };
 {
   const secs = new Map();
   for (const r of raws) if (majorFeed(r) && r.url) { const k = canonUrl(r.url); if (!secs.has(k)) secs.set(k, new Set()); secs.get(k).add(r.sec === "tv" ? "tv" : "film"); }
@@ -903,7 +903,7 @@ const outletOf = (r) => { const f = majorFeed(r); return f ? pressReport.outlets
     todo.push({ url: r.url, title: r.title, desc: r.desc || "", outlet: majorFeed(r).outlet || r.src, section: majorFeed(r).section || "" });
   }
   // The integration harness (GATHER_REWRITE) never calls out
-  pressReport.ai = process.env.GATHER_REWRITE ? { judged: 0, kept: 0, rejected: 0, cached: 0, failed: "", skipped: true } : await judgePress(todo, { cache: pressCache, now: NOW_MS, maxItems: L.pressAiPerRun ?? 125 });
+  pressReport.ai = process.env.GATHER_REWRITE ? { judged: 0, kept: 0, rejected: 0, cached: 0, failed: "", skipped: true } : await judgePress(todo, { cache: pressCache, now: NOW_MS, maxItems: L.pressAiPerRun ?? 90, known: (await readJSON(P("data", "film", "latest.json"), [])).filter((x) => x.ai && x.ai.s && NOW_MS - Date.parse(x.at || 0) < 3 * DAY).map((x) => x.ai.s) });
   console.log("Major film press: " + todo.length + " new addresses, " + JSON.stringify(pressReport.ai));
   for (const r of raws) if (majorFeed(r) && r.url) { const v = verdictOf(pressCache, r.url, NOW_MS); if (v) { r.ai = v; if (v.k && v.tv === 0 && r.sec === "tv") r.sec = 1; if (v.tv) r.sec = "tv"; } }
 }
@@ -1016,13 +1016,15 @@ for (const r of raws) {
   };
   if (r.direct === false) item.gn = 1;
   if (r.sec) item.sec = r.sec; // trade film/TV/awards section: Film News without the gate
-  if (film && r.ai) item.ai = r.ai; // the smart filter's verdict { k, p: subject, tv } (press-ai.mjs)
+  if (r.ai && r.ai.w) item.kw = r.ai.w; // search words, written in the same pass
+  if (film && r.ai) { const { w, ...v } = r.ai; void w; item.ai = v; } // the smart filter's verdict (press-ai.mjs)
   if (r.img) item.i = r.img;
   if (snip) item.x = snip;
   if (names.length) item.n = names;
   if (mk && names.length && !film) item.mk = mk.t;
   if (r.dur) item.du = r.dur;
   if (media === "audio" && /^https?:\/\//i.test(r.audio || "")) item.au = r.audio;
+  if (media === "audio" && r.transcript) item.transcriptUrl = r.transcript;
   if (r.note) item.no = r.note;
   if (r.contentSignals) item.contentSignals = compactSignals(r.contentSignals); // no article text kept (cluster.mjs)
   if (r.canonicalDoP) item.canonicalDoP = r.canonicalDoP;

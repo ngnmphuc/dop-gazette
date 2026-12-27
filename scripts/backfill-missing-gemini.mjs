@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Comprehensive Two-Tier Full Metadata Backfill Pipeline using Gemini API + Google Search Grounding.
-// - Tier 1 (Batched Structured Outputs, default --limit 25/target):
+// - Tier 1 (Batched Structured Outputs, default --limit 10/target, "lite" model):
 //     Books (description, craftTags, topics), DoP Profiles (bio, visualStyle, craftTags),
 //     News & Interviews (aiSummary, aiTopics, aiFilms, matched DoPs), Films (synopsis, genres, craftTags).
-// - Tier 2 (Google Search Grounding, default --grounded-limit 15/target):
+// - Tier 2 (Google Search Grounding, at most --grounded-limit 3 requests a day in all, films first):
 //     Films (dir, dop, y, country, language, runtime, camera, lens, negative, aspectRatio, color, soundMix, companies, im),
 //     Books (publisher, publishYear, pageCount, isbn13),
 //     DoP Profiles (birthYear, nationality, society, notableAwards, keyFilms).
@@ -14,7 +14,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { callGeminiJSON, hasGeminiKey } from "./lib/gemini.mjs";
+import { callGeminiJSON, hasGeminiKey, outOfQuota } from "./lib/gemini.mjs";
 import { contentHash, loadAiCache, saveAiCache, cacheHas, cacheSet, dopWordsArchivePath } from "./lib/ai-cache.mjs";
 
 const ROOT = process.env.BACKFILL_ROOT ? path.resolve(process.env.BACKFILL_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -277,8 +277,8 @@ export function applyGroundedProfileFields(profile, data, groundingSources) {
 export async function runBackfillMissing({
   root = ROOT,
   dataDir = DATA_DIR,
-  limit = argNum("--limit", "BACKFILL_LIMIT", 25),
-  groundedLimit = argNum("--grounded-limit", "BACKFILL_GROUNDED_LIMIT", 15),
+  limit = argNum("--limit", "BACKFILL_LIMIT", 10),
+  groundedLimit = argNum("--grounded-limit", "BACKFILL_GROUNDED_LIMIT", 3),
   batchSize = 15,
   dryRun = process.argv.includes("--dry-run"),
   geminiFn = callGeminiJSON,
@@ -309,10 +309,16 @@ export async function runBackfillMissing({
   const latestDoc = readJson(latestPath, null);
   const wordsDoc = readJson(wordsPath, null);
 
+  // Search grounding has a small daily allowance: the requests of a day are counted in the cache, over all runs
+  const dayKey = "t2:day:" + new Date(now).toISOString().slice(0, 10);
+  const spent = () => Number(cache.entries?.[dayKey]?.value?.n || 0);
+  const spend = () => cacheSet(cache, dayKey, { n: spent() + 1 }, "", now);
+  let stop = false; // out of quota: nothing more is asked, everything done so far is saved
+
   const STRICT_RULE = "If you are not 100% certain of a field, return null (or empty array). Never guess or invent URLs, ISBNs, IDs, or specs.";
 
   // ===== TIER 1: Books (description, craftTags, topics) =====
-  if (booksDoc && Array.isArray(booksDoc.books) && limit > 0) {
+  if (booksDoc && Array.isArray(booksDoc.books) && limit > 0 && !stop) {
     const pending = [];
     const byKey = new Map();
     for (const b of booksDoc.books) {
@@ -329,12 +335,14 @@ export async function runBackfillMissing({
     for (let i = 0; i < pending.length; i += batchSize) {
       const chunk = pending.slice(i, i + batchSize);
       const res = await geminiFn({
+        tier: "lite",
         prompt: `Backfill missing cinematography book metadata (${chunk.length}):\n${chunk.map((c) => JSON.stringify(c.input)).join("\n")}`,
         systemInstruction: `You enrich cinematography book records. Write a concise 1-2 sentence cinematography-focused description (max 240 chars) and pick 1-3 craftTags. ${STRICT_RULE}`,
         responseSchema: TIER1_BOOKS_SCHEMA,
         temperature: 0.15,
         maxOutputTokens: 4096,
       });
+      if (outOfQuota(res)) stop = true;
       if (!res.ok) break;
       for (const c of chunk) {
         const row = (res.data?.items || []).find((x) => x && x.key === c.key);
@@ -351,7 +359,7 @@ export async function runBackfillMissing({
   }
 
   // ===== TIER 1: DoP Profiles (bio, visualStyle, craftTags) =====
-  if (profilesDoc && profilesDoc.profiles && limit > 0) {
+  if (profilesDoc && profilesDoc.profiles && limit > 0 && !stop) {
     const pending = [];
     const byKey = new Map();
     for (const [id, p] of Object.entries(profilesDoc.profiles)) {
@@ -369,12 +377,14 @@ export async function runBackfillMissing({
     for (let i = 0; i < pending.length; i += batchSize) {
       const chunk = pending.slice(i, i + batchSize);
       const res = await geminiFn({
+        tier: "lite",
         prompt: `Backfill missing cinematographer bios & craft tags (${chunk.length}):\n${chunk.map((c) => JSON.stringify(c.input)).join("\n")}`,
         systemInstruction: `You write factual 1-2 sentence cinematographer bios (max 240 chars), brief visual style notes (max 180 chars), and 1-3 craftTags. ${STRICT_RULE}`,
         responseSchema: TIER1_PROFILES_SCHEMA,
         temperature: 0.15,
         maxOutputTokens: 4096,
       });
+      if (outOfQuota(res)) stop = true;
       if (!res.ok) break;
       for (const c of chunk) {
         const row = (res.data?.items || []).find((x) => x && x.key === c.key);
@@ -391,7 +401,7 @@ export async function runBackfillMissing({
   }
 
   // ===== TIER 1: Films (synopsis, genres, craftTags in film-metadata.json) =====
-  if (filmMetaDoc && Array.isArray(filmMetaDoc.films) && limit > 0) {
+  if (filmMetaDoc && Array.isArray(filmMetaDoc.films) && limit > 0 && !stop) {
     const pending = [];
     const byKey = new Map();
     for (const f of filmMetaDoc.films) {
@@ -407,12 +417,14 @@ export async function runBackfillMissing({
     for (let i = 0; i < pending.length; i += batchSize) {
       const chunk = pending.slice(i, i + batchSize);
       const res = await geminiFn({
+        tier: "lite",
         prompt: `Backfill missing brief film synopses & genres (${chunk.length}):\n${chunk.map((c) => JSON.stringify(c.input)).join("\n")}`,
         systemInstruction: `Write a brief 1-sentence factual synopsis (max 200 chars), up to 3 genres, and 1-3 cinematography craftTags ONLY for films you are 100% certain about. ${STRICT_RULE}`,
         responseSchema: TIER1_FILMS_SCHEMA,
         temperature: 0.1,
         maxOutputTokens: 4096,
       });
+      if (outOfQuota(res)) stop = true;
       if (!res.ok) break;
       for (const c of chunk) {
         const row = (res.data?.items || []).find((x) => x && x.key === c.key);
@@ -429,7 +441,7 @@ export async function runBackfillMissing({
   }
 
   // ===== TIER 1: News & Interviews (aiSummary, aiTopics, aiFilms, dops) =====
-  if ((Array.isArray(latestDoc) || wordsDoc?.people) && limit > 0) {
+  if ((Array.isArray(latestDoc) || wordsDoc?.people) && limit > 0 && !stop) {
     const pending = [];
     const byKey = new Map();
     if (Array.isArray(latestDoc)) {
@@ -462,12 +474,14 @@ export async function runBackfillMissing({
     for (let i = 0; i < pending.length; i += batchSize) {
       const chunk = pending.slice(i, i + batchSize);
       const res = await geminiFn({
+        tier: "lite",
         prompt: `Summarize and tag cinematography news/interviews (${chunk.length}):\n${chunk.map((c) => JSON.stringify(c.input)).join("\n")}`,
         systemInstruction: `Write a crisp 1-2 sentence craft-focused summary (max 220 chars) and extract up to 3 topics, films, and cinematographers explicitly named in each headline. ${STRICT_RULE}`,
         responseSchema: TIER1_NEWS_SCHEMA,
         temperature: 0.1,
         maxOutputTokens: 4096,
       });
+      if (outOfQuota(res)) stop = true;
       if (!res.ok) break;
       for (const c of chunk) {
         const row = (res.data?.items || []).find((x) => x && x.key === c.key);
@@ -490,18 +504,18 @@ export async function runBackfillMissing({
   }
 
   // ===== TIER 2 (Grounded): Films factual & technical specs =====
-  if (filmMetaDoc && Array.isArray(filmMetaDoc.films) && groundedLimit > 0) {
-    let checked = 0;
+  if (filmMetaDoc && Array.isArray(filmMetaDoc.films) && !stop && spent() < groundedLimit) {
     for (const f of filmMetaDoc.films) {
-      if (checked >= groundedLimit) break;
+      if (spent() >= groundedLimit) break;
       if (!f?.t) continue;
       const missingCore = isEmptyValue(f.dir) || isEmptyValue(f.dop) || isEmptyValue(f.camera) || isEmptyValue(f.lens) || (isEmptyValue(f.aspectRatio) && isEmptyValue(f.ar)) || isEmptyValue(f.im);
       if (!missingCore) continue;
       const key = `t2:film:${f.im || `${f.t.toLowerCase()}|${f.y || ""}`}`;
       const h = contentHash({ t: f.t, y: f.y });
       if (cacheHas(cache, key, h, { ttlDays: 30, now })) continue;
-      checked++;
+      spend();
       const res = await geminiFn({
+        tier: "lite",
         prompt: `Find verified factual and technical cinematography metadata for the film "${f.t}"${f.y ? ` (${f.y})` : ""}${f.im ? ` [IMDb: ${f.im}]` : ""}. Return JSON with fields: dir, dop, y, country, language, runtime, camera, lens, negative, aspectRatio, color, soundMix, companies, im.`,
         systemInstruction: `Use Google Search to verify every factual and technical specification. ${STRICT_RULE} Only return im (tt...) if directly verified in search results. Never invent specs.`,
         responseSchema: TIER2_FILM_SCHEMA,
@@ -510,7 +524,7 @@ export async function runBackfillMissing({
         maxOutputTokens: 2048,
       });
       if (!res.ok) {
-        if (res.reason === "rate_limited") break;
+        if (outOfQuota(res)) { stop = true; break; }
         continue;
       }
       const grounded = Array.isArray(res.groundingSources) && res.groundingSources.length > 0;
@@ -525,18 +539,18 @@ export async function runBackfillMissing({
   }
 
   // ===== TIER 2 (Grounded): Books factual metadata (publisher, publishYear, pageCount, isbn13) =====
-  if (booksDoc && Array.isArray(booksDoc.books) && groundedLimit > 0) {
-    let checked = 0;
+  if (booksDoc && Array.isArray(booksDoc.books) && !stop && spent() < groundedLimit) {
     for (const b of booksDoc.books) {
-      if (checked >= groundedLimit) break;
+      if (spent() >= groundedLimit) break;
       if (!b?.title) continue;
       const missingFact = isEmptyValue(b.publisher) || isEmptyValue(b.publishYear) || isEmptyValue(b.pageCount) || isEmptyValue(b.isbn13);
       if (!missingFact) continue;
       const key = `t2:book:${b.id || b.title.toLowerCase()}`;
       const h = contentHash({ title: b.title, authors: b.authors });
       if (cacheHas(cache, key, h, { ttlDays: 30, now })) continue;
-      checked++;
+      spend();
       const res = await geminiFn({
+        tier: "lite",
         prompt: `Find verified bibliographic metadata for the book "${b.title}" by ${(b.authors || []).join(", ") || "unknown author"}. Return JSON with fields: publisher, publishYear, pageCount, isbn13.`,
         systemInstruction: `Use Google Search to verify publisher, publication year, page count, and 13-digit ISBN. ${STRICT_RULE}`,
         responseSchema: TIER2_BOOK_SCHEMA,
@@ -545,7 +559,7 @@ export async function runBackfillMissing({
         maxOutputTokens: 1024,
       });
       if (!res.ok) {
-        if (res.reason === "rate_limited") break;
+        if (outOfQuota(res)) { stop = true; break; }
         continue;
       }
       const grounded = Array.isArray(res.groundingSources) && res.groundingSources.length > 0;
@@ -558,18 +572,18 @@ export async function runBackfillMissing({
   }
 
   // ===== TIER 2 (Grounded): DoP Profiles factual metadata (birthYear, nationality, society, notableAwards, keyFilms) =====
-  if (profilesDoc && profilesDoc.profiles && groundedLimit > 0) {
-    let checked = 0;
+  if (profilesDoc && profilesDoc.profiles && !stop && spent() < groundedLimit) {
     for (const [id, p] of Object.entries(profilesDoc.profiles)) {
-      if (checked >= groundedLimit) break;
+      if (spent() >= groundedLimit) break;
       if (!p?.n) continue;
       const missingFact = isEmptyValue(p.birthYear) || isEmptyValue(p.nationality) || isEmptyValue(p.society);
       if (!missingFact) continue;
       const key = `t2:dop:${id}`;
       const h = contentHash({ id, n: p.n });
       if (cacheHas(cache, key, h, { ttlDays: 30, now })) continue;
-      checked++;
+      spend();
       const res = await geminiFn({
+        tier: "lite",
         prompt: `Find verified factual biographical details for cinematographer "${p.n}". Return JSON with fields: birthYear, nationality, society (e.g. ASC, BSC, AFC, AIC, CSC), notableAwards, keyFilms.`,
         systemInstruction: `Use Google Search to verify cinematographer biography and society membership. ${STRICT_RULE}`,
         responseSchema: TIER2_PROFILE_SCHEMA,
@@ -578,7 +592,7 @@ export async function runBackfillMissing({
         maxOutputTokens: 1024,
       });
       if (!res.ok) {
-        if (res.reason === "rate_limited") break;
+        if (outOfQuota(res)) { stop = true; break; }
         continue;
       }
       const grounded = Array.isArray(res.groundingSources) && res.groundingSources.length > 0;

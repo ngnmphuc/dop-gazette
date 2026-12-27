@@ -209,7 +209,7 @@ function tvSeries(){if(TVX.src!==D.tv||!TVX.ix){TVX={src:D.tv,list:D.tv&&D.tv.se
 // Filed under television by a trade paper's own TV section, or read as television by the smart filter (27 Dec 2026)
 function tvDesk(x){return x.ai&&x.ai.tv!==undefined?!!x.ai.tv:x.sec==="tv"}
 function storyTv(x){tvSeries();var v=TVX.memo.get(x.id);if(v===undefined)TVX.memo.set(x.id,v=tvOf({title:tt(x),original:x.t,audio:x.m==="a"},TVX.ix)||(tvDesk(x)?{k:"",t:"",fmt:"series"}:null));return v}
-function tvTopic(x){return inCine(x)||(x.m==="a"&&!x.fz)?"cinematography":filmTopic(x)}
+function tvTopic(x){return inCine(x)||(x.m==="a"&&!x.fz)||(x.ai&&x.ai.tv&&x.ai.c)?"cinematography":filmTopic(x)}
 // Industry News is one subject for cinema and television, under Film News
 // (what the TV desks report stays on the television side, the business of television included)
 function isTv(x){return!!storyTv(x)&&(tvDesk(x)||inCine(x)||filmTopic(x)!=="industry")}

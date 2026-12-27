@@ -37,7 +37,7 @@
   "filmTranslateBackfill": 15,
   "techniquesPerRun": 3,
   "makingPerRun": 3,
-  "pressAiPerRun": 125
+  "pressAiPerRun": 90
  },
  "syndication": {
   "note": "Republishers and press-release wires (Bing/Google News often list their copies): never gathered, and hidden on the site and in the indexes. The same list is in js/state.js (SYND); tests/test-overrides.mjs checks they match.",
@@ -241,7 +241,8 @@
    "lang": "en",
    "outlet": "The Credits",
    "section": "film",
-   "majorPress": true,
+   "majorFilmPress": true,
+   "tier": "major_press",
    "pages": 1
   },
   {
@@ -290,7 +291,8 @@
    "lang": "en",
    "outlet": "Below the Line",
    "section": "all",
-   "majorPress": true,
+   "majorFilmPress": true,
+   "tier": "major_press",
    "pages": 1,
    "home": "https://mande.net/below-the-line"
   },
@@ -302,7 +304,8 @@
    "type": "film",
    "lang": "en",
    "section": "film",
-   "majorPress": true
+   "majorFilmPress": true,
+   "tier": "major_press"
   },
   {
    "id": "variety-awards",
@@ -312,7 +315,8 @@
    "type": "film",
    "lang": "en",
    "section": "awards",
-   "majorPress": true,
+   "majorFilmPress": true,
+   "tier": "major_press",
    "pages": 1
   },
   {
@@ -323,7 +327,8 @@
    "type": "film",
    "lang": "en",
    "section": "film",
-   "majorPress": true
+   "majorFilmPress": true,
+   "tier": "major_press"
   },
   {
    "id": "deadline-film",
@@ -333,7 +338,8 @@
    "type": "film",
    "lang": "en",
    "section": "film",
-   "majorPress": true
+   "majorFilmPress": true,
+   "tier": "major_press"
   },
   {
    "id": "deadline-awards",
@@ -343,7 +349,8 @@
    "type": "film",
    "lang": "en",
    "section": "awards",
-   "majorPress": true
+   "majorFilmPress": true,
+   "tier": "major_press"
   },
   {
    "id": "indiewire-awards",
@@ -353,7 +360,8 @@
    "type": "film",
    "lang": "en",
    "section": "awards",
-   "majorPress": true,
+   "majorFilmPress": true,
+   "tier": "major_press",
    "pages": 1
   },
   {
@@ -364,7 +372,8 @@
    "type": "film",
    "lang": "en",
    "section": "film",
-   "majorPress": true,
+   "majorFilmPress": true,
+   "tier": "major_press",
    "pages": 1
   },
   {
@@ -375,7 +384,8 @@
    "type": "film",
    "lang": "en",
    "section": "awards",
-   "majorPress": true,
+   "majorFilmPress": true,
+   "tier": "major_press",
    "pages": 1
   },
   {
@@ -395,7 +405,8 @@
    "lang": "en",
    "outlet": "The Film Stage",
    "section": "all",
-   "majorPress": true,
+   "majorFilmPress": true,
+   "tier": "major_press",
    "pages": 1
   },
   {
@@ -406,7 +417,8 @@
    "lang": "en",
    "outlet": "MovieMaker",
    "section": "all",
-   "majorPress": true,
+   "majorFilmPress": true,
+   "tier": "major_press",
    "pages": 1
   },
   {
@@ -648,7 +660,8 @@
    "lang": "en",
    "outlet": "ScreenAnarchy",
    "section": "all",
-   "majorPress": true,
+   "majorFilmPress": true,
+   "tier": "major_press",
    "pages": 1
   },
   {
@@ -684,7 +697,8 @@
    "outlet": "IndieWire",
    "pillar": "craft",
    "section": "crafts",
-   "majorPress": true,
+   "majorFilmPress": true,
+   "tier": "major_press",
    "pages": 1
   },
   {
@@ -696,7 +710,8 @@
    "outlet": "IndieWire",
    "pillar": "criticism",
    "section": "reviews",
-   "majorPress": true,
+   "majorFilmPress": true,
+   "tier": "major_press",
    "pages": 1
   },
   {
@@ -708,7 +723,8 @@
    "outlet": "IndieWire",
    "pillar": "interviews",
    "section": "interviews",
-   "majorPress": true,
+   "majorFilmPress": true,
+   "tier": "major_press",
    "pages": 1
   },
   {
@@ -728,7 +744,8 @@
    "lang": "en",
    "outlet": "The Playlist",
    "section": "all",
-   "majorPress": true,
+   "majorFilmPress": true,
+   "tier": "major_press",
    "pages": 1
   },
   {
@@ -875,7 +892,8 @@
    "type": "film",
    "lang": "en",
    "section": "tv",
-   "majorPress": true
+   "majorFilmPress": true,
+   "tier": "major_press"
   },
   {
    "id": "variety-awards-news",
@@ -885,7 +903,8 @@
    "type": "film",
    "lang": "en",
    "section": "awards",
-   "majorPress": true,
+   "majorFilmPress": true,
+   "tier": "major_press",
    "pages": 1
   },
   {
@@ -896,7 +915,8 @@
    "type": "film",
    "lang": "en",
    "section": "tv",
-   "majorPress": true
+   "majorFilmPress": true,
+   "tier": "major_press"
   },
   {
    "id": "thr-awards",
@@ -906,7 +926,8 @@
    "type": "film",
    "lang": "en",
    "section": "awards",
-   "majorPress": true,
+   "majorFilmPress": true,
+   "tier": "major_press",
    "pages": 1
   },
   {
@@ -917,7 +938,8 @@
    "type": "film",
    "lang": "en",
    "section": "tv",
-   "majorPress": true
+   "majorFilmPress": true,
+   "tier": "major_press"
   },
   {
    "id": "deadline-box-office",
@@ -927,7 +949,8 @@
    "type": "film",
    "lang": "en",
    "section": "box_office",
-   "majorPress": true,
+   "majorFilmPress": true,
+   "tier": "major_press",
    "pages": 1,
    "pillar": "industry"
   },
@@ -939,7 +962,8 @@
    "type": "film",
    "lang": "en",
    "section": "film",
-   "majorPress": true,
+   "majorFilmPress": true,
+   "tier": "major_press",
    "pages": 1
   },
   {
@@ -950,7 +974,8 @@
    "type": "film",
    "lang": "en",
    "section": "tv",
-   "majorPress": true,
+   "majorFilmPress": true,
+   "tier": "major_press",
    "pages": 1
   },
   {
@@ -961,7 +986,8 @@
    "type": "film",
    "lang": "en",
    "section": "toolkit",
-   "majorPress": true,
+   "majorFilmPress": true,
+   "tier": "major_press",
    "pages": 1,
    "pillar": "interviews"
   },
@@ -973,7 +999,8 @@
    "type": "film",
    "lang": "en",
    "section": "tv",
-   "majorPress": true,
+   "majorFilmPress": true,
+   "tier": "major_press",
    "pages": 1
   },
   {
@@ -984,7 +1011,8 @@
    "type": "film",
    "lang": "en",
    "section": "tv",
-   "majorPress": true,
+   "majorFilmPress": true,
+   "tier": "major_press",
    "pages": 1
   },
   {
@@ -995,7 +1023,8 @@
    "type": "film",
    "lang": "en",
    "section": "interviews",
-   "majorPress": true,
+   "majorFilmPress": true,
+   "tier": "major_press",
    "pages": 1,
    "pillar": "interviews"
   },
@@ -1007,7 +1036,8 @@
    "type": "film",
    "lang": "en",
    "section": "festivals",
-   "majorPress": true,
+   "majorFilmPress": true,
+   "tier": "major_press",
    "pages": 1
   }
  ],
@@ -1956,7 +1986,7 @@
   "cinematographer interview techniques podcast"
  ],
  "majorPress": {
-  "note": "The 11 major film press outlets (27 Dec 2026). Feeds marked \"majorPress\": true are read every run and judged by the relaxed Film News rules (scripts/lib/press-ai.mjs, film-news.mjs majorPress): everything on film and scripted TV comes in except genuine noise. Addresses checked live 27 Dec 2026: btlnews.com now redirects to mande.net; Deadline has no live section feed for Reviews and Festivals, MovieMaker none for MovieMaking, and its Film Commissions feed stopped in May 2024: these arrive through the Film and full-site feeds.",
+  "note": "The 11 major film press outlets (27 Dec 2026). Feeds marked \"majorFilmPress\": true (tier major_press) are read every run and judged by the relaxed Film News rules (scripts/lib/press-ai.mjs, film-news.mjs): everything on film and scripted TV comes in except genuine noise. Addresses checked live 27 Dec 2026: btlnews.com now redirects to mande.net; Deadline has no live section feed for Reviews and Festivals, MovieMaker none for MovieMaking, and its Film Commissions feed stopped in May 2024: these arrive through the Film and full-site feeds.",
   "outlets": [
    "Variety",
    "The Hollywood Reporter",

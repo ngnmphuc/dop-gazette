@@ -46,7 +46,7 @@ jobs:
     # A [gather] push is an explicit one-off refresh (e.g. rebuild festival film metadata now).
     if: github.event_name != 'push' || contains(github.event.head_commit.message, '[gather]')
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20 # 27 Dec 2026: a run at 15 minutes was cut off in the browser check, after its data was saved
     steps:
       - uses: actions/checkout@v5
         with:
@@ -64,7 +64,8 @@ jobs:
           TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
           OMDB_API_KEY: ${{ secrets.OMDB_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
+          GEMINI_MODEL_LITE: ${{ vars.GEMINI_MODEL_LITE || 'gemini-3.5-flash-lite' }}
+          GEMINI_MODEL_CRAFT: ${{ vars.GEMINI_MODEL_CRAFT || 'gemini-helium' }}
           CAMERA_LENS_LIMIT: 200
           CAMERA_LENS_FORCE: ${{ github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[camera-refresh]')) }}
         run: |

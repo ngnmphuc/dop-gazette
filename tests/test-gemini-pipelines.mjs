@@ -11,13 +11,16 @@ import { sanitizeTechniqueItem, runAutoTechniques } from "../scripts/auto-techni
 import { runNewsCuration } from "../scripts/curate-news-gemini.mjs";
 import { normalizeAnnouncement, mergeWatchedAnnouncement, runWatchAwards } from "../scripts/watch-awards.mjs";
 import { runEnrichBooksAndProfiles } from "../scripts/enrich-books-profiles-gemini.mjs";
-import { MAJOR, judgePress, verdictOf, clusterPress, mergeGroups, applyPressClusters, newReport, reportMarkdown } from "../scripts/lib/press-ai.mjs";
+import { MAJOR, judgePress, verdictOf, clusterPress, groupByKey, nearKeys, mergeGroups, applyPressClusters, newReport, reportMarkdown } from "../scripts/lib/press-ai.mjs";
 import { mergeable, pressLead } from "../scripts/lib/dup-title.mjs";
 import { filmGate } from "../scripts/lib/classify.mjs";
 import { runPressDesk } from "../scripts/curate-news-gemini.mjs";
 import { FALLBACK_GEMINI_MODEL } from "../scripts/lib/gemini.mjs";
 import { summarizeFailureLog, reportFailureIssue } from "../scripts/diagnose-failure.mjs";
 
+// No pauses between simulated calls (the pauses have a test of their own)
+process.env.GEMINI_PACE_LITE_MS = "0"; process.env.GEMINI_PACE_CRAFT_MS = "0";
+for (const k of ["GEMINI_MODEL", "GEMINI_MODEL_LITE", "GEMINI_MODEL_CRAFT"]) delete process.env[k];
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "dg-gemini-test-"));
 let passed = 0;
 const ok = (cond, msg) => { assert.ok(cond, msg); console.log("  ok   " + msg); passed++; };
@@ -381,72 +384,50 @@ try {
     );
   }
 
-  // 10. Wave 2: YouTube Native Input + Gemini File API (upload, poll ACTIVE, guaranteed DELETE cleanup in finally)
+  // 10. Models by tier, pauses, circuit breaker, length cap, text only (27 Dec 2026)
   {
-    const { buildUserParts, withGeminiUploadedFile } = await import("../scripts/lib/gemini.mjs");
-    const ytParts = buildUserParts({ youtubeUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", prompt: "Summarize" });
-    ok(
-      ytParts.length === 2 && ytParts[0]?.fileData?.fileUri === "https://www.youtube.com/watch?v=dQw4w9WgXcQ" && ytParts[1]?.text === "Summarize",
-      "buildUserParts() attaches YouTube URL via fileData.fileUri alongside prompt text"
-    );
+    const { buildUserParts, capText, resetGeminiState, quotaExhausted, outOfQuota, MAX_PROMPT_CHARS, PACE_MS } = await import("../scripts/lib/gemini.mjs");
+    const reply = (status, text = "{\"a\":1}") => ({ ok: status === 200, status, headers: new Headers({ "retry-after": "0.001" }), text: async () => (status === 200 ? JSON.stringify({ candidates: [{ content: { parts: [{ text }] } }] }) : "busy") });
+    const modelOf = (u) => /models\/([^:]+)/.exec(u)[1];
+    ok(getGeminiModel() === "gemini-3.5-flash-lite" && getGeminiModel(undefined, "craft") === "gemini-helium", "lite is gemini-3.5-flash-lite, craft is gemini-helium");
+    process.env.GEMINI_MODEL_LITE = "lite-x"; process.env.GEMINI_MODEL_CRAFT = "craft-x";
+    ok(getGeminiModel() === "lite-x" && getGeminiModel(undefined, "craft") === "craft-x", "GEMINI_MODEL_LITE and GEMINI_MODEL_CRAFT name other models");
+    process.env.GEMINI_MODEL = "one-run"; ok(getGeminiModel(undefined, "craft") === "one-run", "GEMINI_MODEL is an override for a single run");
+    for (const k of ["GEMINI_MODEL", "GEMINI_MODEL_LITE", "GEMINI_MODEL_CRAFT"]) delete process.env[k];
+    const src = (f) => fs.readFileSync(f, "utf8"), all = fs.readdirSync("scripts").filter((f) => f.endsWith(".mjs")).map((f) => "scripts/" + f).concat("scripts/lib/press-ai.mjs");
+    const craft = all.filter((f) => /tier: "craft"/.test(src(f))).sort();
+    ok(craft.join() === "scripts/auto-techniques.mjs,scripts/watch-awards.mjs", "only the techniques and awards jobs use the craft model");
+    ok(all.concat("scripts/lib/gemini.mjs").every((f) => !/fileData|file_data|upload\/v1beta|youtubeUrl|withGeminiUploadedFile/.test(src(f))), "no script uploads a file or sends a video address");
+    ok(fs.readdirSync(".github/workflows").every((f) => !/^\s*GEMINI_MODEL:/m.test(src(".github/workflows/" + f))), "no workflow passes one model for everything");
+    const crons = ["watch-awards", "techniques-auto", "enrich-books-profiles", "backfill-missing", "summarize-media"].map((f) => { const m = /cron: ["'](\d+) (\d+) /.exec(src(`.github/workflows/${f}.yml`)); return +m[2] * 60 + +m[1]; });
+    ok(crons.every((t, i) => !i || t - crons[i - 1] >= 60), "the daily Gemini jobs start at least an hour apart");
 
-    const events = [];
-    let pollCount = 0;
-    const mockFileFetch = async (url, init = {}) => {
-      const method = (init.method || "GET").toUpperCase();
-      events.push(`${method}:${url}`);
-      if (method === "POST" && url.includes("/upload/v1beta/files")) {
-        assert.equal(init.headers["x-goog-api-key"], "secret-k");
-        return { ok: true, status: 200, headers: new Headers({ "x-goog-upload-url": "https://upload.example/session-1" }), text: async () => "" };
-      }
-      if (method === "POST" && url === "https://upload.example/session-1") {
-        return {
-          ok: true, status: 200, headers: new Headers(),
-          text: async () => JSON.stringify({ file: { name: "files/abc123", uri: "https://generativelanguage.googleapis.com/v1beta/files/abc123", mimeType: "audio/mpeg", state: "PROCESSING" } }),
-        };
-      }
-      if (method === "GET" && url.endsWith("/files/abc123")) {
-        pollCount++;
-        return {
-          ok: true, status: 200, headers: new Headers(),
-          text: async () => JSON.stringify({ name: "files/abc123", uri: "https://generativelanguage.googleapis.com/v1beta/files/abc123", mimeType: "audio/mpeg", state: pollCount >= 2 ? "ACTIVE" : "PROCESSING" }),
-        };
-      }
-      if (method === "DELETE" && url.endsWith("/files/abc123")) {
-        return { ok: true, status: 200, headers: new Headers(), text: async () => "{}" };
-      }
-      return { ok: false, status: 404, headers: new Headers(), text: async () => "" };
-    };
+    ok(PACE_MS.lite === 5000 && PACE_MS.craft === 15000, "5 seconds between lite calls, 15 between craft calls");
+    resetGeminiState(); process.env.GEMINI_PACE_LITE_MS = "60"; const times = [], stamp = async () => { times.push(Date.now()); return reply(200); };
+    await Promise.all([1, 2, 3].map(() => callGeminiJSON({ prompt: "x", apiKey: "k", quiet: true, fetchImpl: stamp })));
+    process.env.GEMINI_PACE_LITE_MS = "0";
+    ok(times[1] - times[0] >= 50 && times[2] - times[1] >= 50, "calls wait their turn, also when made at the same time");
 
-    const upRes = await withGeminiUploadedFile(
-      Buffer.from("fake-mp3-bytes"),
-      { mimeType: "audio/mpeg", displayName: "ep1.mp3", apiKey: "secret-k", fetchImpl: mockFileFetch, pollMs: 1, maxWaitMs: 5000 },
-      async (file) => ({ usedUri: file.uri }),
-    );
-    ok(
-      upRes.ok && upRes.result?.usedUri.endsWith("/files/abc123") && pollCount === 2 && events.some((e) => e.startsWith("DELETE:") && e.endsWith("/files/abc123")),
-      "withGeminiUploadedFile() uploads, polls until ACTIVE, executes callback, and DELETEs remote file"
-    );
+    resetGeminiState(); let n = 0; const seen = [], busy = async (u) => { n++; seen.push(modelOf(u)); return reply(429); }, call = (o) => callGeminiJSON({ prompt: "x", apiKey: "k", quiet: true, ...o });
+    const b1 = await call({ fetchImpl: busy, maxRetries: 9 }), n1 = n, b2 = await call({ fetchImpl: busy, maxRetries: 0 }), n2 = n, b3 = await call({ fetchImpl: busy });
+    ok(n1 === 3 && !b1.quotaExhausted && n2 === 4 && b2.quotaExhausted && outOfQuota(b2) && b3.reason === "quota_exhausted" && n === 4 && quotaExhausted("gemini-3.5-flash-lite"), "two retries at most; after two refused calls in a row the model is not asked again");
+    resetGeminiState(); await call({ fetchImpl: busy, maxRetries: 0 }); await call({ fetchImpl: async () => reply(200) }); await call({ fetchImpl: busy, maxRetries: 0 });
+    ok(!quotaExhausted("gemini-3.5-flash-lite"), "an answer in between resets the count");
+    resetGeminiState(); seen.length = 0; const half = async (u) => { seen.push(modelOf(u)); return /helium/.test(u) ? reply(429) : reply(200); };
+    await call({ tier: "craft", fetchImpl: half, maxRetries: 0 }); const c2 = await call({ tier: "craft", fetchImpl: half, maxRetries: 0 }), c3 = await call({ tier: "craft", fetchImpl: half, maxRetries: 0 });
+    ok(c2.ok && c3.ok && seen.join() === "gemini-helium,gemini-helium,gemini-3.5-flash-lite,gemini-3.5-flash-lite", "when the craft model is out of quota its work goes on with lite");
+    resetGeminiState();
 
-    // Ensure DELETE still executes even when callback throws!
-    let deletedOnThrow = false;
-    const mockThrowFetch = async (url, init = {}) => {
-      const m = (init.method || "GET").toUpperCase();
-      if (m === "DELETE" && url.endsWith("/files/err99")) { deletedOnThrow = true; return { ok: true, status: 200, headers: new Headers(), text: async () => "{}" }; }
-      if (m === "POST" && url.includes("/upload/v1beta/files")) return { ok: true, status: 200, headers: new Headers({ "x-goog-upload-url": "https://upload.example/s2" }), text: async () => "" };
-      if (m === "POST" && url === "https://upload.example/s2") return { ok: true, status: 200, headers: new Headers(), text: async () => JSON.stringify({ file: { name: "files/err99", uri: "https://generativelanguage.googleapis.com/v1beta/files/err99", state: "ACTIVE" } }) };
-      return { ok: false, status: 500, headers: new Headers(), text: async () => "" };
-    };
-    let caught = false;
-    try {
-      await withGeminiUploadedFile(Buffer.from("abc"), { apiKey: "secret-k", fetchImpl: mockThrowFetch, pollMs: 1 }, async () => { throw new Error("boom"); });
-    } catch { caught = true; }
-    ok(caught && deletedOnThrow, "withGeminiUploadedFile() ALWAYS deletes remote file in finally even when generateContent throws");
+    const long = "line of text\n".repeat(20000); let sent = 0;
+    await call({ prompt: long, systemInstruction: "s".repeat(20000), fetchImpl: async (u, o) => { const b = JSON.parse(o.body); sent = b.contents[0].parts[0].text.length + b.systemInstruction.parts[0].text.length; return reply(200); } });
+    ok(MAX_PROMPT_CHARS === 60000 && sent > 50000 && sent <= 60000 && capText(long, 100).endsWith("text"), "no request carries more than 60,000 characters, whatever the caller passes");
+    const parts = buildUserParts({ prompt: "Summarize", youtubeUrl: "https://www.youtube.com/watch?v=abcdefghijk", fileUri: "https://files/x" });
+    ok(parts.length === 1 && Object.keys(parts[0]).join() === "text", "a request holds text only");
   }
 
-  // 11. Wave 2: Podcast & Video Transcript + Summarization (never summarizes from title alone)
+  // 11. Videos and podcasts: from published text only
   {
-    const { summarizeVideoItem, summarizePodcastItem, runMediaSummarization, MAX_AUDIO_BYTES } = await import("../scripts/summarize-media-gemini.mjs");
+    const { summarizeVideoItem, summarizePodcastItem, runMediaSummarization, MAX_TRANSCRIPT_CHARS } = await import("../scripts/summarize-media-gemini.mjs");
     const sampleData = {
       tldr: "Roger Deakins explains motivated single-source soft lighting using an ARRI SkyPanel through unbleached muslin.",
       keyPoints: [
@@ -455,7 +436,6 @@ try {
         "Kept negative fill close on the shadow side to maintain contrast ratio.",
       ],
       gearMentioned: ["ARRI ALEXA Mini LF", "ARRI Signature Primes", "ARRI SkyPanel"],
-      transcript: "[00:00] Host: Welcome back to the show. [00:15] Roger Deakins: We kept the rig minimal with a single bounced key and heavy negative fill on the shadow side.",
     };
 
     // Video 1: captions available -> summarySource: "transcript"
@@ -468,16 +448,13 @@ try {
     );
     ok(vCap.ok && vCap.summary.summarySource === "transcript" && vCap.summary.keyPoints.length === 3, "summarizeVideoItem() uses captions first (summarySource: 'transcript')");
 
-    // Video 2: no captions -> falls back to Gemini native YouTube URL input
-    let seenYtUri = "";
-    const vYt = await summarizeVideoItem(
-      { id: "v2", t: "Anamorphic Test", u: "https://youtu.be/12345678901", s: "Cooke" },
-      {
-        transcriptFetcher: async () => "",
-        geminiFn: async (opts) => { seenYtUri = opts.youtubeUrl || ""; return { ok: true, data: sampleData }; },
-      },
-    );
-    ok(vYt.ok && vYt.summary.summarySource === "youtube" && seenYtUri === "https://www.youtube.com/watch?v=12345678901", "summarizeVideoItem() falls back to native YouTube URL input (summarySource: 'youtube')");
+    // Video 2: no captions -> no call
+    let asked2 = 0;
+    const vYt = await summarizeVideoItem({ id: "v2", t: "Anamorphic Test", u: "https://youtu.be/12345678901", s: "Cooke" }, { transcriptFetcher: async () => "", geminiFn: async () => { asked2++; return { ok: true, data: sampleData }; } });
+    ok(!vYt.ok && vYt.reason === "no_transcript" && asked2 === 0, "a video without captions is skipped without a call");
+    let len = 0, opt = null;
+    await summarizeVideoItem({ id: "v9", t: "Long", u: "https://youtu.be/12345678901", s: "Cooke" }, { transcriptFetcher: async () => "word ".repeat(9000), geminiFn: async (o) => { len = o.prompt.length; opt = o; return { ok: true, data: { ...sampleData, keyPoints: Array.from({ length: 8 }, (_, i) => "A concrete lighting point number " + i) } }; } });
+    ok(MAX_TRANSCRIPT_CHARS === 18000 && len <= 18100 && len > 17000 && opt.tier === "lite" && !opt.responseSchema.properties.transcript && !opt.youtubeUrl && !opt.fileUri, "at most 18,000 characters of a transcript go to the lite model, and no transcript is asked for");
 
     // Video 3: non-YouTube URL -> skips cleanly (NEVER summarizes from title alone)
     let calledOnNonYt = false;
@@ -493,44 +470,63 @@ try {
       { id: "p1", t: "Episode 100", u: "https://podcasts.apple.com/ep100", s: "Team Deakins" },
       { geminiFn: async () => { calledOnTitleOnlyPod = true; return { ok: true, data: sampleData }; } },
     );
-    ok(!pSkip.ok && pSkip.skipped && !calledOnTitleOnlyPod, "summarizePodcastItem() skips cleanly when no transcript or audio URL exists");
+    ok(!pSkip.ok && pSkip.skipped && !calledOnTitleOnlyPod, "summarizePodcastItem() skips cleanly when no transcript exists");
 
-    // Podcast 2: MP3 exceeds 80 MB cap -> skips cleanly
-    const pBig = await summarizePodcastItem(
-      { id: "p2", t: "Huge Episode", u: "https://pod.example/ep2", au: "https://pod.example/ep2.mp3" },
-      { audioDownloader: async () => ({ ok: false, reason: "too_large", bytes: MAX_AUDIO_BYTES + 10 }) },
-    );
-    ok(!pBig.ok && pBig.skipped && pBig.reason === "too_large", "summarizePodcastItem() skips cleanly when MP3 exceeds 80 MB cap");
+    const pAudio = await summarizePodcastItem({ id: "p2", t: "Audio only", u: "https://pod.example/ep2", au: "https://pod.example/ep2.mp3" }, { fetchImpl: async () => { throw new Error("audio must not be read"); }, geminiFn: async () => { calledOnTitleOnlyPod = true; return { ok: true, data: sampleData }; } });
+    ok(!pAudio.ok && pAudio.reason === "no_transcript" && !calledOnTitleOnlyPod, "an episode with audio only is skipped; the audio is never downloaded");
+    const { parseFeed } = await import("../scripts/lib/feed.mjs");
+    const pf = parseFeed('<rss><channel><title>Pod</title><item><title>Ep</title><link>https://p.example/1</link><enclosure url="https://p.example/1.mp3" type="audio/mpeg"/><podcast:transcript url="https://p.example/1.html" type="text/html"/><podcast:transcript url="https://p.example/1.vtt" type="text/vtt"/></item></channel></rss>');
+    ok(pf.items[0].transcript === "https://p.example/1.vtt", "the transcript a podcast feed links is read, plain text first");
 
-    // Full runMediaSummarization() writes media-summaries.json + media-transcripts/<id>.json and caches
+    // Full runMediaSummarization() writes media-summaries.json and caches
     const mRoot = path.join(tmp, "media-repo");
     fs.mkdirSync(path.join(mRoot, "data", "feed"), { recursive: true });
     fs.writeFileSync(path.join(mRoot, "data", "feed", "latest.json"), JSON.stringify([
       { id: "fv1", t: "Deakins on Lighting", u: "https://www.youtube.com/watch?v=abcdefghijk", m: "v", s: "ASC" },
-      { id: "fp1", t: "Team Deakins Ep 1", u: "https://pod.example/1", au: "https://pod.example/1.mp3", m: "a", s: "Team Deakins" },
+      { id: "fp1", t: "Team Deakins Ep 1", u: "https://pod.example/1", au: "https://pod.example/1.mp3", transcriptUrl: "https://pod.example/1.vtt", m: "a", s: "Team Deakins" },
     ]));
+    const spoken = "We bounced a SkyPanel into muslin and kept heavy negative fill on the shadow side. ".repeat(6);
     let mCalls = 0;
     const mockMediaGem = async () => { mCalls++; return { ok: true, data: sampleData }; };
     const m1 = await runMediaSummarization({
       root: mRoot, dataDir: path.join(mRoot, "data"), videoLimit: 5, podcastLimit: 5,
       geminiFn: mockMediaGem,
-      transcriptFetcher: async () => "",
-      audioDownloader: async () => ({ ok: true, buffer: Buffer.from("mp3"), mimeType: "audio/mpeg", bytes: 3 }),
-      withUploadedFileFn: async (_buf, _opts, fn) => ({ ok: true, result: await fn({ name: "files/p1", uri: "https://files/p1", mimeType: "audio/mpeg" }) }),
+      transcriptFetcher: async () => spoken, podTranscriptFetcher: async () => spoken,
     });
     const mCallsAfter1 = mCalls;
     const m2 = await runMediaSummarization({
       root: mRoot, dataDir: path.join(mRoot, "data"), videoLimit: 5, podcastLimit: 5,
-      geminiFn: mockMediaGem, transcriptFetcher: async () => "",
+      geminiFn: mockMediaGem, transcriptFetcher: async () => spoken, podTranscriptFetcher: async () => spoken,
     });
     const savedSummaries = JSON.parse(fs.readFileSync(path.join(mRoot, "data", "media-summaries.json"), "utf8"));
     ok(
-      m1.videosDone === 1 && m1.podcastsDone === 1 && m1.transcriptsWritten === 2
-        && savedSummaries.items.fv1.summarySource === "youtube" && savedSummaries.items.fp1.summarySource === "audio"
-        && fs.existsSync(path.join(mRoot, "data", "media-transcripts", "fv1.json"))
+      m1.videosDone === 1 && m1.podcastsDone === 1
+        && savedSummaries.items.fv1.summarySource === "transcript" && savedSummaries.items.fp1.summarySource === "transcript" && savedSummaries.items.fv1.hasTranscript === false
+        && !fs.existsSync(path.join(mRoot, "data", "media-transcripts"))
         && m2.videosDone === 0 && m2.podcastsDone === 0 && mCalls === mCallsAfter1,
-      "runMediaSummarization() writes compact summaries + sharded transcripts and skips cached episodes on 2nd run"
+      "runMediaSummarization() writes summaries only, no transcript files, and skips what is done on the 2nd run"
     );
+  }
+
+  // Out of quota half way: what is done is saved and the job ends normally
+  {
+    const { resetGeminiState } = await import("../scripts/lib/gemini.mjs"), { runMediaSummarization } = await import("../scripts/summarize-media-gemini.mjs"), { runBackfillMissing } = await import("../scripts/backfill-missing-gemini.mjs");
+    const root = path.join(tmp, "quota"), D = path.join(root, "data"); fs.mkdirSync(path.join(D, "feed"), { recursive: true });
+    fs.writeFileSync(path.join(D, "feed", "latest.json"), JSON.stringify([1, 2, 3, 4, 5].map((i) => ({ id: "q" + i, t: "Video " + i, u: "https://www.youtube.com/watch?v=abcdefghij" + i, m: "v", s: "ASC" }))));
+    let n = 0; const limited = async (o) => { n++; if (n === 1) return { ok: true, data: { tldr: "A summary.", keyPoints: ["Soft key light through muslin on set.", "Negative fill on the shadow side.", "Shot wide open for skin."], gearMentioned: [] } }; const f = async () => ({ ok: false, status: 429, headers: new Headers({ "retry-after": "0.001" }), text: async () => "" }); return callGeminiJSON({ ...o, apiKey: "k", quiet: true, maxRetries: 0, fetchImpl: f }); };
+    resetGeminiState(); const m = await runMediaSummarization({ root, dataDir: D, videoLimit: 5, podcastLimit: 0, geminiFn: limited, transcriptFetcher: async () => "We bounced a SkyPanel into muslin with heavy negative fill on set. ".repeat(6) });
+    const kept = JSON.parse(fs.readFileSync(path.join(D, "media-summaries.json"), "utf8"));
+    ok(m.videosDone === 1 && Object.keys(kept.items).length === 1 && n <= 3, "media: the first summary is saved when the quota runs out, and the rest is left for the next run");
+    // grounded search: three a day over all targets and all runs
+    fs.writeFileSync(path.join(D, "feed", "latest.json"), "[]");
+    fs.writeFileSync(path.join(D, "film-metadata.json"), JSON.stringify({ v: 2, films: Array.from({ length: 9 }, (_, i) => ({ t: "Film " + i, y: 2026 })) }));
+    fs.writeFileSync(path.join(D, "books.json"), JSON.stringify({ books: [{ id: "b", title: "Book", description: "x", craftTags: ["lens"] }] }));
+    let g = 0; const ground = async (o) => { assert.equal(o.tier, "lite"); if (o.searchGrounding) g++; return { ok: true, data: { items: [] }, groundingSources: [] }; }, day = Date.parse("2026-12-27T05:10:00Z");
+    await runBackfillMissing({ root, dataDir: D, geminiFn: ground, now: day }); const g1 = g; await runBackfillMissing({ root, dataDir: D, geminiFn: ground, now: day + 36e5 }); const g2 = g; await runBackfillMissing({ root, dataDir: D, geminiFn: ground, now: day + 864e5 });
+    ok(g1 === 3 && g2 === 3 && g === 6, "backfill: at most 3 grounded searches a day in all, also over several runs");
+    let q = 0; await runBackfillMissing({ root, dataDir: D, geminiFn: async () => { q++; return { ok: false, reason: "quota_exhausted", quotaExhausted: true }; }, now: day + 5 * 864e5 });
+    ok(q === 1, "backfill: nothing more is asked once the quota is gone");
+    resetGeminiState();
   }
 
   // 12. Wave 2: 4-Lane Semantic Classification + 48h Semantic Story Clustering (with automatic regex/deterministic fallback)
@@ -594,38 +590,24 @@ try {
 
   // 13. Wave 2: Reader Extraction Fallback + Craft-Accurate Translation
   {
-    const { extractArticleWithGemini, buildCraftTranslationPrompt } = await import("../scripts/reader-fallback-gemini.mjs");
+    const { extractArticle, articleFromHtml, summarizeCraft, buildCraftTranslationPrompt } = await import("../scripts/reader-fallback-gemini.mjs");
     const trPrompt = buildCraftTranslationPrompt("vi");
     ok(
       trPrompt.includes("neg fill") && trPrompt.includes("key light") && trPrompt.includes("push 1 stop") && trPrompt.includes("anamorphic squeeze") && trPrompt.includes("T-stop"),
       "buildCraftTranslationPrompt() explicitly preserves cinematography technical terminology"
     );
 
-    const mockRdFetch = async (url) => {
-      if (url.startsWith("https://r.jina.ai/")) return { ok: false, status: 403, text: async () => "Forbidden" };
-      return { ok: true, status: 200, text: async () => "<html><body><nav>Menu</nav><article><h1>Lighting Night</h1><p>" + "Cinematographer shot on 35mm with pushed 500T stock and strong neg fill. ".repeat(10) + "</p></article></body></html>" };
-    };
-    const extracted = await extractArticleWithGemini("https://theasc.com/lighting-night", {
-      fetchImpl: mockRdFetch,
-      geminiFn: async () => ({
-        ok: true,
-        data: {
-          title: "Lighting Night",
-          lang: "en",
-          paragraphs: [
-            "Cinematographer shot on 35mm film using Kodak Vision3 500T pushed 1 stop to retain shadow texture under practical streetlights across the entire night exterior sequence.",
-            "The crew placed heavy neg fill on the camera-left side and bounced an M18 HMI into unbleached muslin to create a soft key light metered at T2.8 with natural falloff.",
-            "Anamorphic squeeze 2x optics from Panavision C-Series lenses gave the night exteriors subtle horizontal halation and controlled flare without overpowering the actors' faces.",
-          ],
-          captions: ["On set with the Arricam LT and Panavision C-Series anamorphics."],
-          craftViSummary: "Đoàn phim quay bằng phim nhựa 35mm Kodak 500T push 1 stop, dùng neg fill để giữ độ tương phản và bounce đèn M18 qua vải muslin tạo key light mềm ở T2.8.",
-        },
-      }),
-    });
-    ok(
-      extracted.ok && extracted.via === "gemini" && extracted.paragraphs.length === 3 && extracted.captions.length === 1 && extracted.craftViSummary.includes("neg fill"),
-      "extractArticleWithGemini() falls back from blocked Jina Reader to raw HTML + Gemini extraction with clean paragraphs, captions, and VI craft summary"
-    );
+    const P = (t) => "<p>" + t + "</p>", body = P("The crew shot on 35mm, pushed <b>500T</b> stock one stop &amp; kept strong neg fill on the shadow side of every face.").repeat(1) + Array.from({ length: 6 }, (_, i) => P(`Paragraph ${i}: an M18 bounced into unbleached muslin gave the key at T2.8 through the whole night exterior sequence.`)).join("");
+    const html = `<html lang="en"><head><title>x</title><meta property="og:title" content="Lighting Night"></head><body><nav><p>Menu of links that should never be read by anybody</p></nav><script>var p="<p>code code code code code code code</p>"</script><article><h1>Lighting Night</h1>${body}<p>Sign up for our newsletter to read more stories like this one.</p><p><a href="/x">A related story that is only a link to another page</a></p><figure><figcaption>On set with the Arricam LT.</figcaption></figure></article><footer><p>All rights reserved by the publisher of this site.</p></footer></body></html>`;
+    const a = articleFromHtml(html);
+    ok(a.title === "Lighting Night" && a.paragraphs.length === 7 && a.paragraphs[0].includes("pushed 500T stock one stop & kept") && a.captions[0] === "On set with the Arricam LT." && !/Menu|newsletter|related|rights|code code/.test(a.paragraphs.join(" ")), "the article is taken out of a page by plain rules: text unchanged, menus and notices left out");
+    const mockRdFetch = async (url) => (url.startsWith("https://r.jina.ai/") ? { ok: false, status: 403, text: async () => "Forbidden" } : { ok: true, status: 200, text: async () => html });
+    const extracted = await extractArticle("https://theasc.com/lighting-night", { fetchImpl: mockRdFetch });
+    ok(extracted.ok && extracted.via === "html" && extracted.paragraphs.length === 7, "a page Jina Reader refuses is read without a model");
+    const closed = await extractArticle("https://theasc.com/closed", { fetchImpl: async () => ({ ok: false, status: 403, text: async () => "" }) });
+    ok(!closed.ok && closed.reason === "html_http_403", "a page that refuses the request is left alone");
+    let sentText = ""; const sum = await summarizeCraft("T", extracted.paragraphs, { geminiFn: async (o) => { sentText = o.prompt; assert.equal(o.tier, "lite"); return { ok: true, data: { craftViSummary: "Dùng neg fill." } }; } });
+    ok(sum.ok && !/<[a-z]/i.test(sentText) && sentText.length < 8200, "a craft summary gets cleaned text, never HTML");
   }
 
   // 14. Wave 2: Semantic Search Index Enrichment (searchKeywords)
@@ -663,7 +645,7 @@ try {
 
   // ---------- Major film press (27 Dec 2026) ----------
   {
-    const G = JSON.parse(fs.readFileSync("config/gather.json", "utf8")), M = G.feeds.filter((f) => f.majorPress), by = {};
+    const G = JSON.parse(fs.readFileSync("config/gather.json", "utf8")), M = G.feeds.filter((f) => f.majorFilmPress && f.tier === "major_press"), by = {};
     for (const f of M) (by[f.outlet] ||= []).push(f.section);
     ok(G.majorPress.outlets.length === 11 && G.majorPress.outlets.every((n) => by[n] && by[n].length) && Object.keys(by).length === 11, "all 11 major film press outlets have feeds");
     ok(M.every((f) => /^https?:\/\/[a-z0-9.-]+\.[a-z]+\/\S*(?:feed\/|sa-everything)$/.test(f.url) && f.section && f.type === "film") && new Set(M.map((f) => f.url)).size === M.length && MAJOR.size === M.length, "every feed has a valid address of its own and a section, so it is read in every run");
@@ -690,12 +672,15 @@ try {
     ok(!filmGate({ t: keep[0][1], d: "example.com", f: "some-blog" }).ok, "the relaxed rules are for the 11 outlets only");
     // With Gemini: its verdict decides, once per address
     let calls = 0;
-    const smart = async (o) => { calls++; return { ok: true, data: { items: o.prompt.split("\n").slice(1).map((l) => JSON.parse(l)).map((x) => /Feud/.test(x.title) ? { key: x.key, keep: false, reason: "gossip", category: "production", tv: false } : /odd/.test(x.title) ? { key: x.key, keep: false, reason: "none", category: "production", tv: false } : { key: x.key, keep: true, reason: "none", category: /Gross/.test(x.title) ? "box_office" : "awards", tv: /Series/.test(x.title) }) } }; };
+    const smart = async (o) => { calls++; return { ok: true, data: { items: o.prompt.split("\n").filter((l) => l[0] === "{").map((l) => JSON.parse(l)).map((x) => ({ key: x.key, decision: /Feud|odd/.test(x.title) ? "reject" : "keep", reason: /Feud/.test(x.title) ? "gossip" : "none", stream: /Series|Pitt/.test(x.title) ? "tv" : "film_news", tvCraft: /Lit/.test(x.title), category: /Gross/.test(x.title) ? "Box Office" : "Awards", storyKey: /Review/.test(x.title) ? x.key + "-review" : /Villeneuve|Dune Director/.test(x.title) ? "Villeneuve Cleopatra Sony" : "story-" + x.key, searchKeywords: ["Guild", "guild", "prizes"] })) } }; };
     const cache = { v: 1, entries: {} }, L = [{ url: "https://variety.com/a-1/", title: "Star Feud Heats Up" }, { url: "https://variety.com/b-2/?utm_source=rss", title: "Holiday Gross Report" }, { url: "https://variety.com/c-3/", title: "Guild Series Prizes" }, { url: "https://variety.com/d-4/", title: "odd answer" }];
     const r1 = await judgePress(L, { cache, geminiFn: smart }), r2 = await judgePress(L.slice(0, 3), { cache, geminiFn: smart });
     ok(r1.judged === 3 && r1.kept === 2 && r1.rejected === 1 && calls === 1 && r2.judged === 0 && r2.cached === 3, "judgePress() reads a batch once per address and ignores a rejection without a reason");
     const v = (u) => verdictOf(cache, u);
     ok(v("https://variety.com/b-2/").p === "industry" && v("https://variety.com/c-3/").p === "festivals" && v("https://variety.com/c-3/").tv === 1, "box office and awards map to the subjects the site has; television is marked");
+    ok(v("https://variety.com/c-3/").s && v("https://variety.com/c-3/").w.join() === "guild,prizes" && r1.calls === 1 && r2.calls === 0, "subject, part of the site, story key and search words come from one request");
+    const older = { v: 1, entries: {} }; cacheSet(older, [...Object.keys(cache.entries)][1], { k: 1, p: "industry", tv: 0 }); const up = await judgePress([L[1]], { cache: older, geminiFn: smart, upgrade: true }), again = await judgePress([L[1]], { cache: older, geminiFn: smart, upgrade: true });
+    ok(up.judged === 1 && again.cached === 1, "a verdict without a story key is asked for once more");
     ok(!gate("variety-film", "Star Feud Heats Up", { ai: { k: 0, r: "gossip" } }).ok && gate("variety-film", "Late Fees and Other Small Matters", { ai: { k: 1, p: "production", tv: 0 } }).code === "production", "the gate follows the verdict");
     const down = await judgePress([{ url: "https://variety.com/z/", title: "Anything" }], { cache, geminiFn: async () => ({ ok: false, reason: "rate_limited", error: "HTTP 429" }) });
     ok(down.failed === "HTTP 429" && !v("https://variety.com/z/"), "a rate limit leaves the story to the rules");
@@ -706,7 +691,7 @@ try {
     const rev = S("f4", "Variety", "‘Cleopatra’ Review: Villeneuve Conquers Egypt"), iv = S("f5", "IndieWire", "Denis Villeneuve on ‘Cleopatra’ and Why He Left Arrakis"), e1 = S("f6", "TheWrap", "‘The Pitt’ Season 3 Episode 1 Sets Viewing Record"), e2 = S("f7", "Deadline", "‘The Pitt’ Season 3 Episode 2 Sets Viewing Record"), rev2 = S("f8", "TheWrap", "‘Cleopatra’ Review: Sand and Fury"), pod = S("f9", "Next Best Picture", "The Next Best Picture Podcast – “Cleopatra”");
     ok(mergeable(scoop, b) && mergeable(b, c) && !mergeable(scoop, rev) && !mergeable(rev, rev2) && !mergeable(scoop, iv) && !mergeable(e1, e2) && !mergeable(scoop, pod) && !mergeable(scoop, { ...b, id: "f20", p: at(100), at: at(100) }), "reviews, interviews, episodes, podcasts and older stories are never copies of a news item");
     const all = [scoop, b, c, rev, iv, e1, e2, rev2];
-    const greedy = async (o) => { const K = o.prompt.split("\n").slice(1).map((l) => JSON.parse(l)); const k = (re) => K.filter((x) => re.test(x.title)).map((x) => x.key); return { ok: true, data: { events: [{ event: "Villeneuve film", members: k(/Villeneuve|Dune Director|Cleopatra/) }, { event: "The Pitt", members: k(/Pitt/) }] } }; };
+    const greedy = async (o) => { const K = o.prompt.split("\n").filter((l) => l[0] === "{").map((l) => JSON.parse(l)); const k = (re) => K.filter((x) => re.test(x.title)).map((x) => x.key); return { ok: true, data: { events: [{ event: "Villeneuve film", members: k(/Villeneuve|Dune Director|Cleopatra/) }, { event: "The Pitt", members: k(/Pitt/) }] } }; };
     const cl = await clusterPress(all, { geminiFn: greedy });
     ok(cl.ok && cl.groups.length === 1 && [cl.groups[0].rep, ...cl.groups[0].ids].sort().join() === "f1,f2,f3", "clones of one event from several outlets are one story, whatever else the model puts with them");
     ok(pressLead([c, b, S("f10", "Below the Line", "How ‘Cleopatra’ Builds Its Camera Crew")]).id === "f10" && pressLead([c, scoop]).id === "f1", "the lead is the outlet with more craft and original reporting");
@@ -718,6 +703,11 @@ try {
     const of2 = { x9: "f2" }, gr2 = { f2: ["x9"] }; applyPressClusters([{ rep: "f1", ids: ["f2"] }], of2, gr2, () => true);
     ok(of2.f2 === "f1" && of2.x9 === "f1" && !gr2.f2 && gr2.f1.join() === "f2,x9", "groups that meet become one, with no orphan");
 
+    const keyed = (x, k) => ({ ...x, ai: { k: 1, s: k } }), byKey = groupByKey([keyed(scoop, "villeneuve-cleopatra-sony"), keyed(b, "villeneuve-cleopatra-sony"), keyed(rev, "villeneuve-cleopatra-sony"), keyed(S("f30", "Variety", "Old Report on Cleopatra at Sony", 90), "villeneuve-cleopatra-sony"), keyed(c, "other-story-key")]);
+    ok(byKey.length === 1 && [byKey[0].rep, ...byKey[0].ids].sort().join() === "f1,f2", "the same story key within 72 hours is one story; a review with that key stays, and an older report too");
+    const near = nearKeys([keyed(scoop, "villeneuve-cleopatra-sony"), keyed(c, "villeneuve-cleopatra-release-date"), keyed(iv, "deakins-lighting-interview")], new Set(["f3"]));
+    ok(near.map((x) => x.id).sort().join() === "f1,f3" && nearKeys([keyed(scoop, "villeneuve-cleopatra-sony"), keyed(c, "villeneuve-cleopatra-release-date")], new Set()).length === 0, "only stories whose keys nearly agree are looked at twice, and only once");
+
     // The desk on disk: nothing lost, nothing asked twice
     const root = path.join(tmp, "desk"); fs.mkdirSync(path.join(root, "data", "film"), { recursive: true }); fs.mkdirSync(path.join(root, "data", "feed"), { recursive: true });
     const stored = all.map((x) => ({ ...x, f: { Variety: "variety-film", Deadline: "deadline-film", TheWrap: "thewrap-movies", IndieWire: "indiewire-film" }[x.s] }));
@@ -725,11 +715,12 @@ try {
     let n = 0; const both = async (o) => { n++; return o.responseSchema.properties.events ? greedy(o) : smart(o); };
     const k1 = await runPressDesk({ root, geminiFn: both }), n1 = n; await runPressDesk({ root, geminiFn: both });
     const after = JSON.parse(fs.readFileSync(path.join(root, "data", "film", "latest.json"), "utf8"));
-    ok(k1.judged === 8 && k1.events.added === 2 && n1 === 2 && n === 2 && after.length === 8 && after.every((x) => x.ai), "runPressDesk() judges, groups, keeps every story and does not ask again");
+    ok(k1.judged === 8 && k1.events.added === 2 && n1 === 1 && n === 1 && after.length === 8 && after.every((x) => x.ai), "runPressDesk() judges, groups, keeps every story and does not ask again");
     const broken = await runPressDesk({ root, geminiFn: async () => ({ ok: false, reason: "server_error", error: "HTTP 503" }), now: Date.now() + 36e5 * 70 });
     ok(!broken.skipped && JSON.parse(fs.readFileSync(path.join(root, "data", "feed", "press-clusters.json"), "utf8")).groups.length === 1, "a failure keeps the groups already found");
     const R = newReport("now"); R.outlets.Variety.fetched = 12; R.outlets.Variety.rejected.irrelevant_gossip = 2; R.ai = r1;
     ok(Object.keys(R.outlets).length === 11 && /\| Variety \| 12 \|.*gossip 2/.test(reportMarkdown(R)), "the run report has one line per outlet");
+    R.others["Little White Lies"] = { fetched: 9, seen: 1, old: 0, passed: 1, tv: 0, cine: 0, rejected: { reject_gossip: 1 } }; ok(/\| Other sources \(1\) \| 9 \|.*gossip 1/.test(reportMarkdown(R)), "and one line for all other sources");
 
     // A retired model
     const asked = [];

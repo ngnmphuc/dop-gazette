@@ -195,9 +195,10 @@ else
 fi
 fi
 
-if [ "$RUN_MODE" = "full" ] && [ -z "${GATHER_CMD:-}" ] && [ -n "${GEMINI_API_KEY:-}" ]; then
-  timeout 90 node scripts/reader-fallback-gemini.mjs || echo "::warning::Gemini reader fallback skipped/failed; keeping prior cache intact"
-  timeout 90 node scripts/enrich-search-gemini.mjs || echo "::warning::Gemini search enrichment skipped/failed; keeping prior keywords intact"
+# Reader copies of pages the live reader cannot open: plain extraction, no key needed. Search words are written inside the
+# news and techniques passes (27 Dec 2026), so no separate sweep runs here.
+if [ "$RUN_MODE" = "full" ] && [ -z "${GATHER_CMD:-}" ]; then
+  timeout 90 node scripts/reader-fallback-gemini.mjs || echo "::warning::Reader fallback skipped/failed; keeping prior cache intact"
 fi
 
 node scripts/build-indexes.mjs || fail "indexes" "scripts/build-indexes.mjs failed: nothing saved"
