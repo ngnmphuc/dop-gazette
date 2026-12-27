@@ -433,6 +433,7 @@ server.listen(0, async () => {
             await p.click(`#${view} [data-aryr=""]`); await p.selectOption(`#${view} [data-arsort]`, "new"); await p.click(`#${view} .mview [data-mview="new"]`); await p.waitForTimeout(200);
             check(await p.evaluate((list) => !document.getElementById(list).hidden, list), `[${w}] #${r}: back to the newest`);
             if (r === "podcasts" && await p.$("#podList [data-play]")) {
+              check(await p.evaluate(() => !/Listen in the story/i.test((document.getElementById("podList") || {}).textContent || "")), `[${w}] Podcasts: zero "Listen in the story" cards`);
               await p.click("#podList [data-play]"); await p.click("#plText"); await p.waitForTimeout(200);
               check(await p.evaluate(() => !document.getElementById("txPanel").hidden && document.querySelector("#txBody p") && document.documentElement.scrollWidth <= innerWidth), "Podcasts: the Text button opens the transcript panel and asks before it downloads anything");
               await p.click("#plClose"); check(await p.evaluate(() => document.getElementById("txPanel").hidden && document.getElementById("player").hidden), "Podcasts: closing the player closes the transcript");
@@ -632,7 +633,9 @@ server.listen(0, async () => {
     await go("home-news", 900);
     check(await p.evaluate(() => { const its = [...document.querySelectorAll("#homeList .it")]; return its.length > 0 && its.every((i) => i.querySelector(".fzp") || /Production/.test(i.textContent)); }), "Film News front shows Film News only");
     check(await p.evaluate(() => !document.querySelector("#homeList details.more-src")), "Film News: no per-outlet cap");
-    { const fnTabs = await p.evaluate(() => ({ t: [...document.querySelectorAll("#homePills .tabs a")].map((a) => a.textContent).join("|"), b: document.querySelectorAll("#hTopics .tblk").length, on: (document.querySelector("#homePills .sw a[aria-current]") || {}).textContent })); check(fnTabs.on === "News" && fnTabs.t === "Top Stories|Production|Craft & BTS|Interviews|Festivals|Criticism|Industry News" && fnTabs.b >= 2, `Film News has its own tabs and blocks (${fnTabs.t}; ${fnTabs.b} blocks)`); }
+    { const fnTabs = await p.evaluate(() => ({ t: [...document.querySelectorAll("#homePills .tabs a")].map((a) => a.textContent).join("|"), b: document.querySelectorAll("#hTopics .tblk").length, on: (document.querySelector("#homePills .sw a[aria-current]") || {}).textContent })); check(fnTabs.on === "News" && fnTabs.t === "Top Stories|Production|Craft|Interviews|Awards & Festivals|Reviews|Box Office" && fnTabs.b >= 2, `Film News has its 6 redesigned tabs and blocks (${fnTabs.t}; ${fnTabs.b} blocks)`); }
+    await go("home-news-tv", 900);
+    { const tvTabs = await p.evaluate(() => ({ t: [...document.querySelectorAll("#homePills .tabs a")].map((a) => a.textContent).join("|"), on: (document.querySelector("#homePills .sw a[aria-current]") || {}).textContent })); check(tvTabs.on === "News" && tvTabs.t === "Top Stories|Series & News|Craft & Interviews|Awards & Reviews", `TV News has its 3 redesigned tabs (${tvTabs.t})`); }
     await go("home", 600);
     for (const c of ["interviews", "cinematography", "gear-optics"]) {
       await go("home-" + c);
@@ -667,12 +670,14 @@ server.listen(0, async () => {
       await go("releases-tv", 1500);
       const rt = await p.evaluate(() => {
         const c0 = document.querySelector("#v-releases .hv-card");
-        const torr = c0 ? c0.querySelectorAll('.hv-l a[href*="knaben"], .hv-l a[href*="ext.to"], .hv-l a[href*="therarbg.com"], .hv-l a[href*="uindex"], .hv-l a[href*="bt4gprx"], .hv-l a[href*="bitsearch.eu"], .hv-l a[href*="thepiratebay"], .hv-l a[href*="1337x"]').length : 0;
-        const subs = c0 ? c0.querySelectorAll('.hv-l a[href*="opensubtitles"], .hv-l a[href*="subdl"], .hv-l a[href*="subsource"], .hv-l a[href*="yifysubtitles"], .hv-l a[href*="podnapisi"], .hv-l a[href*="subtitlecat"]').length : 0;
+        const torr = c0 ? c0.querySelectorAll('.hv-l a[href*="eztvx.to"], .hv-l a[href*="knaben"], .hv-l a[href*="1337x"], .hv-l a[href*="therarbg.com"], .hv-l a[href*="torrentgalaxy"]').length : 0;
+        const subs = c0 ? c0.querySelectorAll('.hv-l a[href*="subdl"], .hv-l a[href*="opensubtitles"], .hv-l a[href*="addic7ed"], .hv-l a[href*="subsource"]').length : 0;
         const noNet = ![...document.querySelectorAll("#v-releases .fx em")].some((e) => /^Network$/i.test(e.textContent.trim()));
-        return { n: document.querySelectorAll("#v-releases .film h4").length, tabs: document.querySelectorAll("#v-releases .rl-tabs button").length, torr, subs, clean: !!document.getElementById("tvClean"), noNet };
+        const gateSel = document.getElementById("tvCat");
+        const gateOpts = gateSel ? [...gateSel.options].map((o) => o.value).join("|") : "";
+        return { n: document.querySelectorAll("#v-releases .film h4").length, tabs: document.querySelectorAll("#v-releases .rl-tabs button").length, torr, subs, clean: !!document.getElementById("tvClean"), noNet, gateOpts };
       });
-      check(rt.tabs === 3 && rt.n > 0 && rt.torr === 8 && rt.subs === 7 && rt.clean && rt.noNet, `Releases, TV Series: three lists, ${rt.n} series, 8 torrent + 7 sub links, Verified clean filter, Streaming only (no Network) (${JSON.stringify(rt)})`);
+      check(rt.tabs === 3 && rt.n > 0 && rt.torr === 5 && rt.subs === 5 && rt.clean && rt.noNet && rt.gateOpts === "|most_watched|acclaimed|arthouse|awards|festivals|watchlist_dop", `Releases, TV Series: three lists, ${rt.n} series, 5 TV torrent + 5 TV sub links, 6 editorial gates, Verified clean filter, Streaming only (no Network row) (${JSON.stringify(rt)})`);
       await go("home-tv", 1500);
       const ht = await p.evaluate(() => ({ on: (document.querySelector("#homePills .sw a[aria-current]") || {}).textContent, h: document.documentElement.scrollWidth <= innerWidth + 1, posters: document.querySelectorAll("#hStripList li").length }));
       check(ht.on === "Cinematography" && ht.h && ht.posters > 2, `Home, Cinematography, TV Series: its own front (${ht.posters} posters)`);
@@ -708,7 +713,7 @@ server.listen(0, async () => {
         overrides.delete("/data/film/latest.json"); await p.reload(); await p.waitForTimeout(600);
       }
       await go("films-tv", 1200);
-      check(await p.evaluate(() => !document.querySelector("#tvGreatH") && [...document.querySelectorAll(".tfilms > li")].slice(0, 5).every((l) => ["Director", "Cinematographer", "Budget", "Views", "Aspect ratio", "Camera", "Lenses"].every((w) => l.textContent.includes(w)) && !/Created by/.test(l.textContent))), "Trending, TV Series: the rows of a film card, no list of the greats");
+      check(await p.evaluate(() => !document.querySelector("#tvGreatH") && !!document.getElementById("tvTrendCat") && [...document.querySelectorAll(".tfilms > li")].slice(0, 5).every((l) => ["Director", "Cinematographer", "Budget", "Aspect ratio", "Camera", "Lenses"].every((w) => l.textContent.includes(w)) && /(?:Total Plays|Anticipated)/.test(l.textContent) && !/Created by/.test(l.textContent))), "Trending, TV Series: editorial gate selector, Total Plays/Anticipated metric, and film-card rows");
       overrides.set("/data/tv.json", "{broken");
       await p.goto(base + "#films-tv"); await p.reload(); await p.waitForTimeout(3500);
       check(await p.evaluate(() => !!document.querySelector('#v-films [data-retry="tv"]')), "TV data that cannot be read says so and offers Retry");
@@ -719,7 +724,7 @@ server.listen(0, async () => {
     }
     await go("home-cinematography");
     check(await p.evaluate(() => !document.querySelector("#listBody .fzp") && document.querySelectorAll("#listBody .it").length > 0), "Cinematography has no film-press stories");
-    for (const [from, to] of [["log", "#sources-health"], ["gather-log", "#sources-health"], ["latest-industry", "#home"], ["film", "#home"], ["home-news", "#home-news"], ["tech", "#home-gear-optics"], ["home-reviews", "#home-criticism"], ["home-boxoffice", "#home-news"], ["latest-bts", "#home-case-studies"], ["reels", "#videos"], ["latest", "#home"]]) {
+    for (const [from, to] of [["log", "#sources-health"], ["gather-log", "#sources-health"], ["latest-industry", "#home"], ["film", "#home"], ["home-news", "#home-news"], ["tech", "#home-gear-optics"], ["home-reviews", "#home-reviews"], ["home-criticism", "#home-reviews"], ["home-boxoffice", "#home-box-office"], ["home-industry-news", "#home-production"], ["latest-bts", "#home-case-studies"], ["reels", "#videos"], ["latest", "#home"]]) {
       await go(from, 500);
       check((await p.evaluate(() => location.hash)).replace(/^#videos-.+/, "#videos") === to, `#${from} leads to ${to}`);
     }

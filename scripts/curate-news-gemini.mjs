@@ -16,6 +16,7 @@ import { contentHash, loadAiCache, saveAiCache, cacheGet, cacheSet, dopWordsArch
 import { screenStored, filmGate } from "./lib/classify.mjs";
 import { clusterStories } from "./lib/cluster.mjs";
 import { majorFeed, judgePress, verdictOf, clusterPress, groupByKey, nearKeys, mergeGroups, cleanKeywords } from "./lib/press-ai.mjs";
+import { filmNewsTabOf, tvNewsTabOf } from "../js/filmpillars.js";
 
 const ROOT = process.env.CURATE_ROOT ? path.resolve(process.env.CURATE_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const readJson = (p, fallback) => { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch { return fallback; } };
@@ -90,6 +91,8 @@ export function regexFallbackLane(item) {
     return {
       lane: item.lane && VALID_LANE_SET.has(item.lane) ? item.lane : "main_craft",
       craft: true,
+      newsTab: filmNewsTabOf(story, "craft"),
+      tvTab: tvNewsTabOf(story, "craft"),
       summary: "",
       dops: [],
       films: [],
@@ -102,6 +105,8 @@ export function regexFallbackLane(item) {
     return {
       lane: "film_press",
       craft: false,
+      newsTab: filmNewsTabOf(story, fg.code),
+      tvTab: tvNewsTabOf(story, fg.code),
       summary: "",
       dops: [],
       films: [],
@@ -112,6 +117,8 @@ export function regexFallbackLane(item) {
   return {
     lane: "rejected",
     craft: false,
+    newsTab: "",
+    tvTab: "",
     summary: "",
     dops: [],
     films: [],

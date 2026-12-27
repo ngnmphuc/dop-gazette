@@ -25,13 +25,27 @@ function mediaSummaryOf(x){
   if(!x||!MSUM.loaded)return null;
   return MSUM.byId[x.id]||(x.u?MSUM.byUrl[String(x.u).trim()]:null)||null;
 }
+function formatTranscriptHTML(txt){
+  if(!txt)return'<p class="mute">Transcript unavailable.</p>';
+  var lines=String(txt).split(/\n+/).map(function(l){return l.trim()}).filter(Boolean);
+  var out=lines.map(function(line){
+    var m=/^\[(\d{1,2}:\d{2}(?::\d{2})?)\]\s*(Speaker\s+\d+):\s*(.*)$/i.exec(line);
+    if(m)return'<p class="mtrans-line"><span class="mtrans-tm">'+esc(m[1])+'</span> <strong class="mtrans-spk">'+esc(m[2])+':</strong> '+esc(m[3])+"</p>";
+    var s=/^(Speaker\s+\d+):\s*(.*)$/i.exec(line);
+    if(s)return'<p class="mtrans-line"><strong class="mtrans-spk">'+esc(s[1])+':</strong> '+esc(s[2])+"</p>";
+    return'<p class="mtrans-line">'+esc(line)+"</p>";
+  });
+  return'<div class="mtrans-txt">'+out.join("")+"</div>";
+}
 function mediaSummaryHTML(x){
   var s=mediaSummaryOf(x);
   if(!s||!Array.isArray(s.keyPoints)||!s.keyPoints.length)return"";
+  var srcLabel=s.summarySource==="show_notes"?"Show Notes":"Transcript";
+  var srcBadge='<span class="msum-src'+(s.summarySource==="show_notes"?" notes":"")+'">'+esc(srcLabel)+"</span>";
   var pts=s.keyPoints.slice(0,6).map(function(p){return"<li>"+esc(p)+"</li>"}).join("");
   var gear=Array.isArray(s.gearMentioned)&&s.gearMentioned.length?'<div class="msum-gear">'+s.gearMentioned.slice(0,10).map(function(g){return"<span>"+esc(g)+"</span>"}).join("")+"</div>":"";
   var tr=s.hasTranscript&&s.transcriptId?'<details class="mtrans" data-mtrans-id="'+esc(s.transcriptId)+'"><summary class="mtrans-btn">Transcript</summary><div class="mtrans-body"><p class="mute">Loading transcript…</p></div></details>':"";
-  return'<details class="msum"><summary class="msum-btn">Key Takeaways</summary><div class="msum-body">'+(s.tldr?'<p class="msum-tldr">'+esc(s.tldr)+"</p>":"")+'<ul class="msum-pts">'+pts+"</ul>"+gear+tr+"</div></details>";
+  return'<details class="msum"><summary class="msum-btn">Key Takeaways '+srcBadge+'</summary><div class="msum-body">'+(s.tldr?'<p class="msum-tldr">'+esc(s.tldr)+"</p>":"")+'<ul class="msum-pts">'+pts+"</ul>"+gear+tr+"</div></details>";
 }
 if(typeof document!=="undefined"){
   document.addEventListener("toggle",function(e){
@@ -41,10 +55,7 @@ if(typeof document!=="undefined"){
     if(!tid||el._trLoaded)return;
     el._trLoaded=true;
     var body=el.querySelector(".mtrans-body");if(!body)return;
-    var show=function(txt){
-      if(!txt){body.innerHTML='<p class="mute">Transcript unavailable.</p>';return}
-      body.innerHTML='<div class="mtrans-txt">'+esc(txt).replace(/\n+/g,"<br>")+"</div>";
-    };
+    var show=function(txt){body.innerHTML=formatTranscriptHTML(txt)};
     if(MSUM.trCache[tid]){show(MSUM.trCache[tid]);return}
     getJSON("media-transcripts/"+encodeURIComponent(tid)+".json").then(function(d){
       var txt=d&&typeof d.text==="string"?d.text:"";
@@ -127,8 +138,9 @@ var RL_FILTERS=[["all","All"],["talks","Interviews & Talks"],["light","Lighting 
 var PAUSE_SVG='<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1h2.2v8H2zM5.8 1H8v8H5.8z"/></svg>';
 var RL_PAGE=24;
 var rl={open:false,sig:"",filter:"all",ser:"",q:"",dop:"",arN:12,arch:false,arS:"new",arY:"",mode:"grid",list:[],shown:0,cur:-1,loading:false};
-function isVid(x){return x.m==="v"&&(!!ytId(x.u)||!!vimeoId(x.u))}
-function isShort(x){return!!x.sh||/youtube\.com\/shorts\//.test(x.u||"")}
+function vidUrlOf(x){return(x&&(x.vidUrl||x.u))||""}
+function isVid(x){var vu=vidUrlOf(x);return x.m==="v"&&(!!ytId(vu)||!!vimeoId(vu))}
+function isShort(x){var vu=vidUrlOf(x);return!!x.sh||/youtube\.com\/shorts\//.test(vu)}
 function hasTg(x,a){return(x.tg||[]).some(function(t){return a.indexOf(t)>=0})||(x.rt||[]).some(function(t){return a.indexOf(t)>=0})}
 var RX={
   talks:/\b(interview|in conversation|conversation with|talks?\b|q ?& ?a|podcast|panel|masterclass|lecture|keynote|seminar|discuss(es|ion)?|on (shooting|lensing|filming))/i,
@@ -149,7 +161,7 @@ function rlMatch(x,f){
   if(f==="fest")return RX.fest.test(t);
   return true;
 }
-function thumbOf(x){var y=ytId(x.u);return safeUrl(x.i)||(y?"https://i.ytimg.com/vi/"+y+"/hqdefault.jpg":"")}
+function thumbOf(x){var y=ytId(vidUrlOf(x));return safeUrl(x.i)||(y?"https://i.ytimg.com/vi/"+y+"/hqdefault.jpg":"")}
 function rlSrc(x){var t=ft(x);return(x.s||x.d||"")+(t?" · "+timeShort(t):"")}
 // Every video of the page: off-topic stories (film music, celebrity features…) stay out; a video that is the filmed
 // version of a podcast episode on Podcasts lives there only
@@ -194,7 +206,7 @@ function renderReels(p){
 }
 function arVid(x){
   var th=thumbOf(x),y=arYear(x);
-  return'<article class="vcard" data-ar="'+esc(x.id)+'"><button type="button" class="vthumb" data-arwatch="'+esc(x.id)+'" aria-label="'+esc("Play: "+x.t)+'">'+(th?'<img src="'+esc(th)+'" alt="" loading="lazy" decoding="async" width="480" height="270" referrerpolicy="no-referrer">':"")+'<span class="vplay">'+PLAY_SVG+'</span></button><div class="vbody"><div class="vsrc">'+esc([x.s||host(x.u),y||""].filter(Boolean).join(" · "))+arNew(x)+'</div><h3><a href="'+esc(x.u)+'" target="_blank" rel="noopener noreferrer">'+esc(x.t)+'</a></h3><div class="vnames">'+nameLinks(x)+"</div>"+mediaSummaryHTML(x)+"</div></article>";
+  return'<article class="vcard" data-ar="'+esc(x.id)+'"><button type="button" class="vthumb" data-arwatch="'+esc(x.id)+'" aria-label="'+esc("Play: "+x.t)+'">'+(th?'<img src="'+esc(th)+'" alt="" loading="lazy" decoding="async" width="480" height="270" referrerpolicy="no-referrer">':"")+'<span class="vplay">'+PLAY_SVG+'</span></button><div class="vbody"><div class="vsrc">'+esc([x.s||host(x.u),y||""].filter(Boolean).join(" · "))+arNew(x)+'</div><h3><button type="button" class="vtitle-btn" data-arwatch="'+esc(x.id)+'">'+esc(x.t)+'</button></h3><div class="vnames">'+nameLinks(x)+"</div>"+mediaSummaryHTML(x)+"</div></article>";
 }
 // Under the newest: a few older finds, or every match while the reader searches. In the archive view: all of it.
 function rlArchive(L){
@@ -212,14 +224,16 @@ function rlArchive(L){
 // An archive video plays in its own tile, one at a time
 function arWatch(id){
   var b=document.querySelector('[data-arwatch="'+id+'"]'),x=archiveAll().filter(function(y){return y.id===id})[0];if(!b||!x)return;
-  if(!$("plAudio").paused)$("plAudio").pause();
+  var thBtn=b.classList.contains("vthumb")?b:(b.closest(".vcard")&&b.closest(".vcard").querySelector(".vthumb[data-arwatch]"));
+  if(!thBtn)return;
+  plPause();
   document.querySelectorAll("#rlArch .vthumb.on").forEach(function(e){e.outerHTML=e._was});vpOff();
-  var d=document.createElement("div");d.className="vthumb on";d._was=b.outerHTML;d.innerHTML=reelFrame(x);b.replaceWith(d);vpMount(d.firstChild,x,d);d.firstChild.focus();
+  var d=document.createElement("div");d.className="vthumb on";d._was=thBtn.outerHTML;d.innerHTML=reelFrame(x);thBtn.replaceWith(d);vpMount(d.firstChild,x,d);d.firstChild.focus();
 }
 function reelHTML(x,i){
-  var th=thumbOf(x),u=safeUrl(x.u),S=x._ser&&x._ser.items.length?x._ser:null;
+  var th=thumbOf(x),vu=safeUrl(vidUrlOf(x)),S=x._ser&&x._ser.items.length?x._ser:null;
   var names=(x.n||[]).slice(0,2).map(function(n){return'<a href="#dop-'+slug(n)+'">'+esc(n)+"</a>"}).join(", ");
-  return'<article class="vcard" data-i="'+i+'" data-id="'+esc(x.id)+'"><button type="button" class="vthumb" data-rgo="'+i+'" data-gen="'+esc(genPic(x))+'" aria-label="Play: '+esc(tt(x))+'">'+(th?'<img src="'+esc(th)+'" alt="" loading="lazy" decoding="async" width="480" height="270" referrerpolicy="no-referrer">':"")+(isShort(x)&&!S?'<span class="vtag">Short</span>':"")+(S?'<span class="vtag vser-n">'+esc(plural(S.items.length+1,"video"))+"</span>":"")+'<span class="vplay">'+PLAY_SVG+'</span></button><div class="vbody"><div class="vsrc">'+esc(rlSrc(x))+'</div><h3><a href="'+readHref(x)+'">'+esc(tt(x))+"</a></h3>"+(names?'<div class="vnames">'+names+"</div>":"")+(S?'<button type="button" class="vser" data-vser="'+esc(S.key)+'">Series · '+esc(S.label)+" · all "+esc(String(S.items.length+1))+" ›</button>":"")+'<div class="vacts">'+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(host(u))+" ↗</a>":"")+"</div>"+mediaSummaryHTML(x)+"</div></article>";
+  return'<article class="vcard" data-i="'+i+'" data-id="'+esc(x.id)+'"><button type="button" class="vthumb" data-rgo="'+i+'" data-gen="'+esc(genPic(x))+'" aria-label="Play: '+esc(tt(x))+'">'+(th?'<img src="'+esc(th)+'" alt="" loading="lazy" decoding="async" width="480" height="270" referrerpolicy="no-referrer">':"")+(isShort(x)&&!S?'<span class="vtag">Short</span>':"")+(S?'<span class="vtag vser-n">'+esc(plural(S.items.length+1,"video"))+"</span>":"")+'<span class="vplay">'+PLAY_SVG+'</span></button><div class="vbody"><div class="vsrc">'+esc(rlSrc(x))+'</div><h3><button type="button" class="vtitle-btn" data-rgo="'+i+'">'+esc(tt(x))+"</button></h3>"+(names?'<div class="vnames">'+names+"</div>":"")+(S?'<button type="button" class="vser" data-vser="'+esc(S.key)+'">Series · '+esc(S.label)+" · all "+esc(String(S.items.length+1))+" ›</button>":"")+'<div class="vacts">'+(vu?'<a href="'+esc(vu)+'" target="_blank" rel="noopener noreferrer">'+esc(host(vu))+" ↗</a>":"")+"</div>"+mediaSummaryHTML(x)+"</div></article>";
 }
 function rlMore(n){
   var feed=$("rlFeed"),html="",end=Math.min(n,rl.list.length);
@@ -229,7 +243,7 @@ function rlMore(n){
   var b=$("rlMore");b.hidden=rl.shown>=rl.list.length&&!olderDayKeys().length;b.disabled=false;b.textContent="Show more";
 }
 function reelFrame(x){
-  var y=ytId(x.u),v=y?null:vimeoId(x.u),src;
+  var vu=vidUrlOf(x),y=ytId(vu),v=y?null:vimeoId(vu),src;
   if(y)src="https://www.youtube-nocookie.com/embed/"+y+"?autoplay=1&playsinline=1&rel=0&modestbranding=1&enablejsapi=1&origin="+encodeURIComponent(location.origin)+YT_CC;
   else src="https://player.vimeo.com/video/"+v.id+"?autoplay=1&playsinline=1&dnt=1&title=0&byline=0&portrait=0"+VM_CC+(v.h?"&h="+v.h:"");
   return'<iframe class="rl-frame" src="'+esc(src)+'" title="'+esc(tt(x))+'" allow="autoplay; encrypted-media; picture-in-picture; fullscreen; web-share" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
@@ -237,11 +251,11 @@ function reelFrame(x){
 // Theater: the chosen video above the list. play=true starts it (a click); otherwise it shows the still with a play button.
 function rlStage(play){
   var x=rl.list[rl.cur],st=$("rlStage");if(!x){st.hidden=true;return}
-  var th=thumbOf(x),u=safeUrl(x.u),names=(x.n||[]).map(function(n){return'<a href="#dop-'+slug(n)+'">'+esc(n)+"</a>"}).join(", ");
+  var th=thumbOf(x),vu=safeUrl(vidUrlOf(x)),artUrl=safeUrl(x.srcArticle||(x.vidUrl&&x.u&&x.u!==x.vidUrl?x.u:"")),names=(x.n||[]).map(function(n){return'<a href="#dop-'+slug(n)+'">'+esc(n)+"</a>"}).join(", ");
   if(st.getAttribute("data-id")!==x.id||play){
     rlStop();
     st.setAttribute("data-id",x.id);
-    st.innerHTML='<div class="vscreen" data-gen="'+esc(genPic(x))+'">'+(play?reelFrame(x):(th?'<img src="'+esc(th)+'" alt="" width="1280" height="720" referrerpolicy="no-referrer">':"")+'<button type="button" class="vplay big" data-rplay="1" aria-label="Play: '+esc(tt(x))+'">'+PLAY_SVG+"</button>")+'</div><div class="vinfo"><div class="vsrc">'+esc(rlSrc(x))+'</div><h2><a href="'+readHref(x)+'">'+esc(tt(x))+"</a></h2>"+(names?'<div class="vnames">'+names+"</div>":"")+(x._ser&&x._ser.items.length?'<button type="button" class="vser" data-vser="'+esc(x._ser.key)+'">Series · '+esc(x._ser.label)+" · all "+esc(String(x._ser.items.length+1))+" ›</button>":"")+'<div class="vacts"><button type="button" data-rstep="-1"'+(rl.cur<=0?" disabled":"")+'>← Previous</button><button type="button" data-rstep="1"'+(rl.cur>=rl.list.length-1&&!olderDayKeys().length?" disabled":"")+'>Next →</button>'+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">Open on '+esc(host(u))+" ↗</a>":"")+"</div>"+mediaSummaryHTML(x)+"</div>";
+    st.innerHTML='<div class="vscreen" data-gen="'+esc(genPic(x))+'">'+(play?reelFrame(x):(th?'<img src="'+esc(th)+'" alt="" width="1280" height="720" referrerpolicy="no-referrer">':"")+'<button type="button" class="vplay big" data-rplay="1" aria-label="Play: '+esc(tt(x))+'">'+PLAY_SVG+"</button>")+'</div><div class="vinfo"><div class="vsrc">'+esc(rlSrc(x))+'</div><h2>'+esc(tt(x))+"</h2>"+(names?'<div class="vnames">'+names+"</div>":"")+(x._ser&&x._ser.items.length?'<button type="button" class="vser" data-vser="'+esc(x._ser.key)+'">Series · '+esc(x._ser.label)+" · all "+esc(String(x._ser.items.length+1))+" ›</button>":"")+'<div class="vacts"><button type="button" data-rstep="-1"'+(rl.cur<=0?" disabled":"")+'>← Previous</button><button type="button" data-rstep="1"'+(rl.cur>=rl.list.length-1&&!olderDayKeys().length?" disabled":"")+'>Next →</button>'+(vu?'<a href="'+esc(vu)+'" target="_blank" rel="noopener noreferrer">Open on '+esc(host(vu))+" ↗</a>":"")+(artUrl?'<a class="vsrc-art" href="'+esc(artUrl)+'" target="_blank" rel="noopener noreferrer">Read source article ↗</a>':"")+"</div>"+mediaSummaryHTML(x)+"</div>";
     if(play)vpMount(st.querySelector("iframe"),x,st.querySelector(".vscreen"));
   }
   st.hidden=false;
@@ -296,11 +310,26 @@ function rlGo(d){
   rlPlay(i);
 }
 
-/* ---------- podcasts and the player ----------
-   One audio element for the whole site: it keeps playing while you move between tabs, remembers the
-   position of each episode in this browser and shows on the phone's lock screen (Media Session). */
-var POS_KEY="dopGazette.pos.v1",PL_KEY="dopGazette.player.v1",RATES=[1,1.25,1.5,2,.75];
-var pl={x:null,seekTo:0,saved:0,rate:1};
+/* ---------- podcasts and the Dual-Engine Unified Player (HTML5 Audio + YouTube IFrame API) ----------
+   One persistent sticky player across tabs: plays both direct .mp3/.m4a audio and YouTube-hosted video podcasts
+   through unified controls (Play/Pause, -15s/+15s, scrub bar, 1x/1.25x/1.5x/2x speed, Key Takeaways & Transcript). */
+var POS_KEY="dopGazette.pos.v1",PL_KEY="dopGazette.player.v1",RATES=[1,1.25,1.5,2];
+var pl={x:null,engine:"audio",yt:null,ytId:"",ytPlaying:false,ytTimer:0,ytOpen:false,takeOpen:false,seekTo:0,saved:0,rate:1,drag:false};
+var ytApiCallbacks=[],ytApiLoading=false;
+function ensureYtApi(cb){
+  if(typeof window==="undefined")return;
+  if(window.YT&&window.YT.Player){cb();return}
+  ytApiCallbacks.push(cb);
+  if(ytApiLoading)return;
+  ytApiLoading=true;
+  var prev=window.onYouTubeIframeAPIReady;
+  window.onYouTubeIframeAPIReady=function(){
+    if(typeof prev==="function")try{prev()}catch(e){}
+    var q=ytApiCallbacks.slice();ytApiCallbacks=[];
+    q.forEach(function(fn){try{fn()}catch(e){}});
+  };
+  var s=document.createElement("script");s.src="https://www.youtube.com/iframe_api";s.async=true;document.head.appendChild(s);
+}
 function posAll(){try{var v=JSON.parse(localStorage.getItem(POS_KEY)||"{}");return v&&typeof v==="object"?v:{}}catch(e){return{}}}
 function posGet(id){return posAll()[id]||null}
 function posPut(id,t,d,done){
@@ -311,73 +340,198 @@ function posPut(id,t,d,done){
   }catch(e){}
 }
 function fmtT(s){s=Math.max(0,Math.floor(s||0));var h=Math.floor(s/3600),m=Math.floor(s%3600/60);return(h?h+":"+p2(m):m)+":"+p2(s%60)}
-function canPlay(x){return!!(x&&httpsUrl(x.au))}
-// Episode title without the show suffix ("… | Filmmaker Toolkit Podcast"), to match a video with its podcast episode
+function podYtId(x){return x?ytId(x.vidUrl||x.u||""):""}
+function canPlay(x){return!!(x&&(httpsUrl(x.au)||podYtId(x)))}
 function epKey(x){return norm(String(x.te||x.t||"").split(/\s[|–—]\s/)[0]).replace(/\s+/g," ").trim()}
-// Audio, or an episode the source labels a podcast; never a film-press article that only mentions one (a TV recap,
-// "… comments made on podcast"): those have no audio to play here
-// An episode is a podcast in whatever form it came: audio, the show's video, or its page ("The Cinematography Podcast")
 var POD_SHOW=/\bpodcast\b|\bteam deakins\b|\bgo creative show\b|\bthe kodakery\b/i;
 function isPod(x){return x.m==="a"||(x.k==="Podcast"&&!(x.fz&&x.m==="t"))||(!isShort(x)&&POD_SHOW.test(String(x.s||""))&&!/\b(?:trailer|teaser|promo)\b/i.test(tt(x)))}
-// The same episode as audio and as video has one key
 function podKey(x){return norm(tt(x)).replace(/[^\p{L}\p{N}]+/gu," ").trim().slice(0,60)}
 function epById(id){return(/^arch-/.test(id)?archiveAll().filter(function(x){return x.id===id})[0]:findFeed(id))||(pl.x&&pl.x.id===id?pl.x:null)||(rdItem&&rdItem.id===id?rdItem:null)}
-function plSnap(x){return{id:x.id,t:x.t,te:x.te,tr:x.tr,s:x.s,i:x.i,au:x.au,du:x.du,u:x.u,k:x.k,m:x.m,l:x.l,at:x.at,p:x.p,n:x.n}}
+function plSnap(x){return{id:x.id,t:x.t,te:x.te,tr:x.tr,s:x.s,i:x.i,au:x.au,vidUrl:x.vidUrl||"",du:x.du,u:x.u,k:x.k,m:x.m,l:x.l,at:x.at,p:x.p,n:x.n}}
 function plStore(){try{if(pl.x)localStorage.setItem(PL_KEY,JSON.stringify(plSnap(pl.x)));else localStorage.removeItem(PL_KEY)}catch(e){}}
+function plCurTime(){
+  if(pl.engine==="yt"){try{return pl.yt&&pl.yt.getCurrentTime?Number(pl.yt.getCurrentTime())||0:0}catch(e){return 0}}
+  var a=$("plAudio");return a?(a.currentTime||0):0;
+}
+function plDuration(){
+  if(pl.engine==="yt"){try{return pl.yt&&pl.yt.getDuration?Number(pl.yt.getDuration())||0:0}catch(e){return 0}}
+  var a=$("plAudio");return a?(a.duration||0):0;
+}
+function plIsPlaying(){
+  if(!pl.x)return false;
+  if(pl.engine==="yt")return!!pl.ytPlaying;
+  var a=$("plAudio");return!!(a&&!a.paused);
+}
+function plPause(){
+  var a=$("plAudio");if(a&&!a.paused)a.pause();
+  if(pl.yt&&pl.ytPlaying){try{pl.yt.pauseVideo()}catch(e){}pl.ytPlaying=false;plSync()}
+}
+function plDestroyYt(){
+  if(pl.ytTimer){clearInterval(pl.ytTimer);pl.ytTimer=0}
+  if(pl.yt){try{pl.yt.destroy()}catch(e){}pl.yt=null}
+  pl.ytId="";pl.ytPlaying=false;
+  var w=$("plYtWrap");if(w){w.hidden=true;w.innerHTML='<div id="plYtFrame"></div>'}
+}
+function plStartYtPoll(){
+  if(pl.ytTimer)clearInterval(pl.ytTimer);
+  pl.ytTimer=setInterval(function(){
+    if(pl.engine!=="yt"||!pl.yt){clearInterval(pl.ytTimer);pl.ytTimer=0;return}
+    plTimes();
+    if(pl.x&&Date.now()-pl.saved>5000){pl.saved=Date.now();plSavePos()}
+  },500);
+}
+function plMountYt(yid,seekSec,auto){
+  plDestroyYt();
+  pl.ytId=yid;
+  var w=$("plYtWrap");if(w)w.hidden=!pl.ytOpen;
+  ensureYtApi(function(){
+    if(pl.engine!=="yt"||pl.ytId!==yid)return;
+    var mount=$("plYtFrame");if(!mount)return;
+    pl.yt=new window.YT.Player(mount,{
+      height:"180",width:"320",videoId:yid,
+      playerVars:{autoplay:auto?1:0,playsinline:1,controls:0,rel:0,modestbranding:1,origin:location.origin},
+      events:{
+        onReady:function(ev){
+          try{
+            ev.target.setPlaybackRate(pl.rate);
+            if(seekSec>0)ev.target.seekTo(seekSec,true);
+            if(auto)ev.target.playVideo();
+          }catch(e){}
+          plTimes();plSync();
+        },
+        onStateChange:function(ev){
+          var st=ev.data;
+          pl.ytPlaying=st===1;
+          if(st===1)plStartYtPoll();
+          else if(st===2){plSavePos();if(ui.r.v==="pods")renderPods()}
+          else if(st===0){if(pl.x)posPut(pl.x.id,plDuration(),plDuration(),true);if(ui.r.v==="pods")renderPods()}
+          plTimes();plSync();
+        },
+        onError:function(){plErr(new Error("yt"))}
+      }
+    });
+  });
+}
 function plShow(x){
-  // Cover art only when the episode has one: no empty src, no needless request
-  var art=$("plArt"),ai=safeUrl(x.i);if(ai){if(!art){art=document.createElement("img");art.className="pl-art";art.id="plArt";art.alt="";art.referrerPolicy="no-referrer";$("player").prepend(art)}art.src=ai}else if(art)art.remove();$("plTitle").textContent=tt(x);$("plTitle").href=mHref(x);$("plShow").textContent=x.s||"Podcast";
-  // Fallback: the episode's own page (Apple Podcasts, the show's site), shown when the audio cannot play here
+  var art=$("plArt"),ai=safeUrl(x.i)||(podYtId(x)?"https://i.ytimg.com/vi/"+podYtId(x)+"/hqdefault.jpg":"");
+  if(ai){if(!art){art=document.createElement("img");art.className="pl-art";art.id="plArt";art.alt="";art.referrerPolicy="no-referrer";$("player").prepend(art)}art.src=ai}else if(art)art.remove();
+  $("plTitle").textContent=tt(x);$("plTitle").href=mHref(x);$("plShow").textContent=x.s||"Podcast";
   var su=safeUrl(x.u);$("plSrc").hidden=true;if(su&&su!==x.au)$("plSrc").href=su;else $("plSrc").removeAttribute("href");
+  var vb=$("plVid");if(vb){vb.hidden=pl.engine!=="yt";vb.setAttribute("aria-pressed",String(pl.ytOpen))}
+  var tb=$("plTake"),tp=$("plTakePanel"),ms=mediaSummaryOf(x);
+  if(tb){tb.hidden=!ms;tb.setAttribute("aria-pressed",String(pl.takeOpen&&!!ms))}
+  if(tp){
+    if(ms&&pl.takeOpen){tp.innerHTML=mediaSummaryHTML(x).replace("<details class=\"msum\">","<details class=\"msum\" open>");tp.hidden=false}
+    else{tp.hidden=true;tp.innerHTML="";pl.takeOpen=false}
+  }
   $("player").hidden=false;document.body.classList.add("has-player");
 }
 function playEp(x,auto){
   var a=$("plAudio");if(!canPlay(x))return;
-  if(pl.x&&pl.x.id===x.id&&a.getAttribute("src")){if(a.paused)a.play().catch(plErr);else a.pause();return}
+  var hasAu=!!httpsUrl(x.au),yid=hasAu?"":podYtId(x);
+  var nextEng=hasAu?"audio":"yt";
+  if(pl.x&&pl.x.id===x.id){
+    if(nextEng==="audio"&&a.getAttribute("src")){if(a.paused)a.play().catch(plErr);else a.pause();return}
+    if(nextEng==="yt"&&pl.yt){plToggle();return}
+  }
   plSavePos();
-  pl.x=x;a.removeAttribute("crossorigin");a.src=httpsUrl(x.au);a.playbackRate=pl.rate;
+  pl.x=x;pl.engine=nextEng;pl.takeOpen=false;
   var p=posGet(x.id);pl.seekTo=p&&!p.done&&p.t>15?p.t:0;
-  plShow(x);plStore();plMedia();plTimes();
-  if(auto!==false)a.play().catch(plErr);
+  if(nextEng==="audio"){
+    plDestroyYt();
+    a.removeAttribute("crossorigin");a.src=httpsUrl(x.au);a.playbackRate=pl.rate;
+    plShow(x);plStore();plMedia();plTimes();
+    if(auto!==false)a.play().catch(plErr);
+  }else{
+    a.pause();a.removeAttribute("src");try{a.load()}catch(e){}
+    pl.ytOpen=false;
+    plShow(x);plStore();plMedia();plTimes();
+    plMountYt(yid,pl.seekTo,auto!==false);
+  }
   plSync();
 }
+function plToggle(){
+  if(!pl.x)return;
+  if(pl.engine==="yt"){
+    if(!pl.yt){plMountYt(podYtId(pl.x),pl.seekTo,true);return}
+    try{if(pl.ytPlaying)pl.yt.pauseVideo();else pl.yt.playVideo()}catch(e){}
+    return;
+  }
+  var a=$("plAudio");
+  if(a.paused){if(pl.seekTo&&!a.currentTime&&a.readyState<1)a.preload="metadata";a.play().catch(plErr)}
+  else a.pause();
+}
+function plCycleRate(){
+  pl.rate=RATES[(RATES.indexOf(pl.rate)+1)%RATES.length];
+  if(pl.engine==="yt"){try{if(pl.yt&&pl.yt.setPlaybackRate)pl.yt.setPlaybackRate(pl.rate)}catch(e){}}
+  else $("plAudio").playbackRate=pl.rate;
+  $("plRate").textContent=pl.rate+"×";$("plRate").setAttribute("aria-label","Change playback speed: "+pl.rate+"×");
+}
+function plSeekFrac(frac){
+  var d=plDuration();if(!d)return;
+  var to=Math.max(0,Math.min(d-1,frac*d));
+  if(pl.engine==="yt"){try{if(pl.yt&&pl.yt.seekTo)pl.yt.seekTo(to,true)}catch(e){}}
+  else $("plAudio").currentTime=to;
+  plTimes();
+}
+function plToggleVideo(){
+  if(pl.engine!=="yt")return;
+  pl.ytOpen=!pl.ytOpen;
+  var w=$("plYtWrap"),b=$("plVid");
+  if(w)w.hidden=!pl.ytOpen;
+  if(b)b.setAttribute("aria-pressed",String(pl.ytOpen));
+}
+function plToggleTakeaways(){
+  if(!pl.x)return;
+  var ms=mediaSummaryOf(pl.x),tp=$("plTakePanel"),tb=$("plTake");
+  if(!ms||!tp||!tb)return;
+  pl.takeOpen=!pl.takeOpen;
+  tb.setAttribute("aria-pressed",String(pl.takeOpen));
+  if(pl.takeOpen){tp.innerHTML=mediaSummaryHTML(pl.x).replace('<details class="msum">','<details class="msum" open>');tp.hidden=false}
+  else{tp.hidden=true;tp.innerHTML=""}
+}
 function plErr(e){if(e&&(e.name==="NotAllowedError"||e.name==="AbortError"))return;var s=$("plSrc");if(s&&s.getAttribute("href"))s.hidden=false;toast("This episode could not be played here. "+(s&&s.getAttribute("href")?"Use “Listen on the source” in the player.":"Open the story to listen on the source."))}
-function plSavePos(){var a=$("plAudio");if(pl.x&&a.getAttribute("src")&&a.currentTime>0)posPut(pl.x.id,a.currentTime,a.duration||0,a.duration&&a.currentTime>a.duration-30)}
-function plTimes(){var a=$("plAudio"),d=a.duration||0,t=a.currentTime||0;$("plCur").textContent=fmtT(t);$("plDur").textContent=d?fmtT(d):(pl.x&&pl.x.du)||"0:00";$("plRange").setAttribute("aria-valuetext",fmtT(t)+(d?" of "+fmtT(d):""));if(!pl.drag)$("plRange").value=d?Math.round(t/d*1000):0}
+function plSavePos(){var t=plCurTime(),d=plDuration();if(pl.x&&t>0)posPut(pl.x.id,t,d||0,d&&t>d-30)}
+function plTimes(){var d=plDuration(),t=plCurTime();$("plCur").textContent=fmtT(t);$("plDur").textContent=d?fmtT(d):(pl.x&&pl.x.du)||"0:00";$("plRange").setAttribute("aria-valuetext",fmtT(t)+(d?" of "+fmtT(d):""));if(!pl.drag)$("plRange").value=d?Math.round(t/d*1000):0}
 function plSync(){
-  var a=$("plAudio"),id=pl.x&&pl.x.id,on=!!id&&!a.paused;
+  var id=pl.x&&pl.x.id,on=plIsPlaying();
   var b=$("plPlay");b.innerHTML=on?PAUSE_SVG:PLAY_SVG;b.setAttribute("aria-label",on?"Pause":"Play");b.classList.toggle("paused",!on);
   document.querySelectorAll("[data-play]").forEach(function(el){var me=on&&el.getAttribute("data-play")===id;el.setAttribute("aria-pressed",String(me));if(el.classList.contains("pod-play"))el.innerHTML=(me?PAUSE_SVG+" Pause":PLAY_SVG+" Play episode");else{el.innerHTML=me?PAUSE_SVG:PLAY_SVG;el.setAttribute("aria-label",me?"Pause":"Play")}});
   if("mediaSession" in navigator)try{navigator.mediaSession.playbackState=on?"playing":"paused"}catch(e){}
 }
-function plSkip(s){var a=$("plAudio");if(!a.getAttribute("src"))return;a.currentTime=Math.max(0,Math.min((a.duration||1e9)-1,a.currentTime+s));plTimes()}
+function plSkip(s){
+  if(!pl.x)return;
+  var d=plDuration()||1e9,to=Math.max(0,Math.min(d-1,plCurTime()+s));
+  if(pl.engine==="yt"){try{if(pl.yt&&pl.yt.seekTo)pl.yt.seekTo(to,true)}catch(e){}}
+  else{var a=$("plAudio");if(!a.getAttribute("src"))return;a.currentTime=to}
+  plTimes();
+}
 function plMedia(){
   if(!("mediaSession" in navigator)||!pl.x||typeof MediaMetadata==="undefined")return;
   try{
     var img=safeUrl(pl.x.i);
     navigator.mediaSession.metadata=new MediaMetadata({title:tt(pl.x),artist:pl.x.s||"Podcast",album:"The DoP Gazette",artwork:img?[{src:img,sizes:"512x512"}]:[]});
-    [["play",function(){$("plAudio").play().catch(plErr)}],["pause",function(){$("plAudio").pause()}],["seekbackward",function(){plSkip(-15)}],["seekforward",function(){plSkip(30)}],["seekto",function(d){if(d&&d.seekTime!=null){$("plAudio").currentTime=d.seekTime;plTimes()}}]].forEach(function(h){try{navigator.mediaSession.setActionHandler(h[0],h[1])}catch(e){}});
+    [["play",function(){if(!plIsPlaying())plToggle()}],["pause",function(){if(plIsPlaying())plToggle()}],["seekbackward",function(){plSkip(-15)}],["seekforward",function(){plSkip(15)}],["seekto",function(d){if(d&&d.seekTime!=null){var dur=plDuration();if(dur)plSeekFrac(d.seekTime/dur)}}]].forEach(function(h){try{navigator.mediaSession.setActionHandler(h[0],h[1])}catch(e){}});
   }catch(e){}
 }
-function plClose(){var a=$("plAudio");plSavePos();a.pause();a.removeAttribute("src");try{a.load()}catch(e){}pl.x=null;plStore();$("player").hidden=true;document.body.classList.remove("has-player");plSync()}
+function plClose(){var a=$("plAudio");plSavePos();a.pause();a.removeAttribute("src");try{a.load()}catch(e){}plDestroyYt();pl.x=null;pl.takeOpen=false;var tp=$("plTakePanel");if(tp){tp.hidden=true;tp.innerHTML=""}plStore();$("player").hidden=true;document.body.classList.remove("has-player");plSync()}
 function plRestore(){
   var x=null;try{x=JSON.parse(localStorage.getItem(PL_KEY)||"null")}catch(e){}
   if(!x||!canPlay(x))return;
-  pl.x=x;var a=$("plAudio");a.preload="none";a.removeAttribute("crossorigin");a.src=httpsUrl(x.au);
+  pl.x=x;pl.engine=httpsUrl(x.au)?"audio":"yt";
   var p=posGet(x.id);pl.seekTo=p&&!p.done?p.t:0;
+  if(pl.engine==="audio"){var a=$("plAudio");a.preload="none";a.removeAttribute("crossorigin");a.src=httpsUrl(x.au)}
   plShow(x);plMedia();$("plCur").textContent=fmtT(pl.seekTo);$("plDur").textContent=p&&p.d?fmtT(p.d):x.du||"";if(p&&p.d)$("plRange").value=Math.round(pl.seekTo/p.d*1000);
   plSync();
 }
 function epHTML(x){
-  var p=posGet(x.id),done=!!(p&&p.done),pct=p&&p.d&&!done?Math.min(100,Math.round(p.t/p.d*100)):0,t=ft(x),img=safeUrl(x.i),u=safeUrl(x.u),play=canPlay(x),on=play&&pl.x&&pl.x.id===x.id&&!$("plAudio").paused;
-  var inStory=!play&&(!!appleEmbed(x.u)||!!ytId(x.u));
-  var act=play?'<button type="button" class="ep-play" data-play="'+esc(x.id)+'" aria-pressed="'+(on?"true":"false")+'" aria-label="'+(on?"Pause":"Play")+'">'+(on?PAUSE_SVG:PLAY_SVG)+"</button>":inStory?'<a class="ep-ext" href="'+readHref(x)+'">Listen in the story</a>':u?'<a class="ep-ext" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" title="'+esc("Listen on "+(host(u)||"the source"))+'">Listen ↗<small>'+esc(host(u))+"</small></a>":"";
-  return'<article class="ep'+(done?" done":"")+'">'+(img?'<img class="ep-art" src="'+esc(img)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'<span class="ep-art" aria-hidden="true"></span>')+'<div class="ep-main"><div class="ep-show">'+esc(x.s||"Podcast")+(t?" · "+esc(timeShort(t)):"")+(x.du?" · "+esc(x.du):"")+(done?" · Played":pct?" · "+pct+"% heard":"")+'</div><h3><a href="'+(isArch(x)?esc(x.u)+'" target="_blank" rel="noopener noreferrer':readHref(x))+'">'+esc(tt(x))+"</a></h3>"+(tx(x)?'<p class="x">'+esc(tx(x))+"</p>":"")+(pct?'<div class="ep-bar" aria-hidden="true"><i style="width:'+pct+'%"></i></div>':"")+mediaSummaryHTML(x)+"</div>"+act+"</article>";
+  var p=posGet(x.id),done=!!(p&&p.done),pct=p&&p.d&&!done?Math.min(100,Math.round(p.t/p.d*100)):0,t=ft(x),yid=podYtId(x),img=safeUrl(x.i)||(yid?"https://i.ytimg.com/vi/"+yid+"/hqdefault.jpg":""),play=canPlay(x),on=play&&pl.x&&pl.x.id===x.id&&plIsPlaying();
+  var act=play?'<button type="button" class="ep-play" data-play="'+esc(x.id)+'" aria-pressed="'+(on?"true":"false")+'" aria-label="'+(on?"Pause":"Play")+'">'+(on?PAUSE_SVG:PLAY_SVG)+"</button>":"";
+  return'<article class="ep'+(done?" done":"")+'">'+(img?'<img class="ep-art" src="'+esc(img)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'<span class="ep-art" aria-hidden="true"></span>')+'<div class="ep-main"><div class="ep-show">'+esc(x.s||"Podcast")+(t?" · "+esc(timeShort(t)):"")+(x.du?" · "+esc(x.du):"")+(yid&&!httpsUrl(x.au)?" · YouTube audio":"")+(done?" · Played":pct?" · "+pct+"% heard":"")+'</div><h3><a href="'+(isArch(x)?esc(x.u)+'" target="_blank" rel="noopener noreferrer':readHref(x))+'">'+esc(tt(x))+"</a></h3>"+(tx(x)?'<p class="x">'+esc(tx(x))+"</p>":"")+(pct?'<div class="ep-bar" aria-hidden="true"><i style="width:'+pct+'%"></i></div>':"")+mediaSummaryHTML(x)+"</div>"+act+"</article>";
 }
-// One episode of the archive: its year, show, title and cinematographers. It plays here when the feed gives its audio,
-// in Apple's own player when that is its address, else on its page.
+// One episode of the archive: plays directly in the unified player (audio or YouTube) or Apple embed
 function arHTML(x){
-  var on=canPlay(x)&&pl.x&&pl.x.id===x.id&&!$("plAudio").paused,em=!canPlay(x)&&appleEmbed(x.u);
+  var on=canPlay(x)&&pl.x&&pl.x.id===x.id&&plIsPlaying(),em=!canPlay(x)&&appleEmbed(x.u);
   var act=canPlay(x)?'<button type="button" class="ep-play" data-play="'+esc(x.id)+'" aria-pressed="'+(on?"true":"false")+'" aria-label="'+(on?"Pause":"Play")+'">'+(on?PAUSE_SVG:PLAY_SVG)+"</button>":em?'<button type="button" class="ep-play" data-arplay="'+esc(x.id)+'" aria-pressed="false" aria-label="'+esc("Play: "+x.t)+'">'+PLAY_SVG+"</button>":'<a class="ep-ext" href="'+esc(x.u)+'" target="_blank" rel="noopener noreferrer">Listen ↗<small>'+esc(host(x.u))+"</small></a>";
   var d=Date.parse(x.p);
   return'<article class="ep ar" data-ar="'+esc(x.id)+'"><div class="ep-main"><div class="ep-show">'+esc([x.s||"Podcast",isNaN(d)?String(x.p||""):new Intl.DateTimeFormat("en-GB",{month:"short",year:"numeric"}).format(new Date(d))].filter(Boolean).join(" · "))+arNew(x)+'</div><h3><a href="'+esc(x.u)+'" target="_blank" rel="noopener noreferrer">'+esc(x.t)+'</a></h3><div class="vnames">'+nameLinks(x)+"</div>"+mediaSummaryHTML(x)+"</div>"+act+"</article>";
@@ -387,7 +541,7 @@ function arPlay(id){
   var row=document.querySelector('[data-ar="'+id+'"]'),x=epById(id),open=row&&row.querySelector(".ar-em");
   document.querySelectorAll("#podArch .ar-em").forEach(function(e){var b=e.closest(".ep").querySelector("[data-arplay]");if(b)b.setAttribute("aria-pressed","false");if(e._off)e._off();e.remove()});
   if(!row||!x||open)return;
-  if(!$("plAudio").paused)$("plAudio").pause();
+  plPause();
   row.insertAdjacentHTML("beforeend",'<div class="ar-em"><iframe src="'+esc(appleEmbed(x.u))+'" title="'+esc(x.t)+'" height="175" loading="lazy" allow="autoplay *; encrypted-media *" sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-top-navigation-by-user-activation"></iframe></div>');
   row.querySelector("[data-arplay]").setAttribute("aria-pressed","true");
   capMount(row.querySelector(".ar-em"),x);
@@ -402,15 +556,15 @@ function epGroups(L){
 }
 function renderPods(){
   loadWords(function(){if(ui.r.v==="pods")renderPods()});loadMediaSummaries(function(){if(ui.r.v==="pods")renderPods()});
-  var all=dedupeStories(everyAll().filter(function(x){return isPod(x)&&!offTopic(x)}),D.dupMap,D.dupGroups),cnt={};
-  // One row per episode: the audio before the video before the page
-  var ep={},rk=function(x){return x.m==="a"?0:x.m==="v"?1:2};
+  // Only playable episodes (direct audio URL or YouTube audio) appear in Podcasts — zero "Listen in the story" cards
+  var all=dedupeStories(everyAll().filter(function(x){return isPod(x)&&canPlay(x)&&!offTopic(x)}),D.dupMap,D.dupGroups),cnt={};
+  // One row per episode: direct audio before YouTube audio
+  var ep={},rk=function(x){return httpsUrl(x.au)?0:1};
   all.forEach(function(x){var k=(x.s||"")+"|"+podKey(x);if(!ep[k]||rk(x)<rk(ep[k]))ep[k]=x});
   all=all.filter(function(x){return ep[(x.s||"")+"|"+podKey(x)]===x});
   var arch=archiveOf("Podcast",all),both=all.concat(arch),dop=ui.pd||"";
   both.forEach(function(x){var k=x.s||"Podcast";cnt[k]=(cnt[k]||0)+1});
   if(ui.pf!==ALL&&!cnt[ui.pf]&&WORDS.data)ui.pf=ALL;
-  // Every show of the newest rows, and those with two episodes or more in the archive
   var now={};all.forEach(function(x){now[x.s||"Podcast"]=1});
   var opt=function(k){return'<option value="'+esc(k)+'"'+(k===ui.pf?" selected":"")+">"+esc(k)+" ("+cnt[k]+")</option>"},names=function(f){return Object.keys(cnt).filter(f).sort(function(a,b){return a.localeCompare(b,"en")})};
   var A=names(function(k){return now[k]}),B=names(function(k){return!now[k]&&(cnt[k]>1||k===ui.pf)});
@@ -424,19 +578,17 @@ function renderPods(){
   viewSwitch("podViews",inA,list.length,old.length,"From the archive");
   $("podSub").textContent=inA?plural(old.length,"older episode","older episodes"):loaded?plural(list.length,"new episode","new episodes"):"";
   ["podList","podResume"].forEach(function(id){$(id).hidden=inA});
-  $("podList").innerHTML=list.length?epGroups(list.slice(0,ui.plim)):'<p class="empty">'+(loaded?plain?"No episodes in the days loaded.":"No new episodes match.":"Loading episodes…")+"</p>";
+  $("podList").innerHTML=list.length?epGroups(list.slice(0,ui.plim)):'<p class="empty">'+(loaded?plain?"No playable episodes in the days loaded.":"No new episodes match.":"Loading episodes…")+"</p>";
   var more=$("podMore"),older=olderDayKeys();
   if(list.length>ui.plim){more.hidden=false;more.disabled=false;more.textContent="Show more"}
   else if(older.length){more.hidden=false;more.disabled=!!dayPromises[older[0]];more.textContent=more.disabled?"Loading…":"Load older episodes"}
   else more.hidden=true;
   if(inA)more.hidden=true;
-  // Under the newest rows. Left alone while an episode plays in it, so the player is not taken away
   var el=$("podArch"),n=ui.arN||15,k=[ui.pf,ui.pq,dop,n,inA,ui.arS||"",ui.arY||"",old.length].join("|"),h4=function(x){return arHTML(x).replace("<h3>","<h4>").replace("</h3>","</h4>")};
   if(el.querySelector(".ar-em")&&el._k===k)return;
   el._k=k;
   if(!old.length){el.hidden=!inA;el.innerHTML=inA?'<p class="empty">'+(WORDS.data?"No older episodes match.":"Loading the archive…")+"</p>":"";return}
   el.hidden=false;
-  // A few older finds under the newest; every match while the reader searches; all of it in the archive view
   if(!inA&&plain){
     el.innerHTML='<h2 class="box-h hsec"><span>From the archive</span></h2><p class="march-n">Older interviews with the cinematographers of the Watchlist, a new choice every day.</p>'+arPick(old,8).map(h4).join("")+'<button type="button" class="more-btn" data-mview="arch">All '+plural(old.length,"older episode","older episodes")+"</button>";return;
   }
@@ -446,4 +598,4 @@ function renderPods(){
     +(S.length>n?'<button type="button" class="more-btn" data-armore="p">Show more ('+(S.length-n)+")</button>":"");
 }
 
-export { archiveAll, arPlay, arWatch, RL_FILTERS, PAUSE_SVG, rl, rlAll, isVid, isShort, rlMatch, thumbOf, renderReels, reelHTML, rlMore, reelFrame, rlStage, rlPlay, rlSetMode, rlShowMore, rlExtend, rlStop, rlClose, rlLeave, rlGo, POS_KEY, PL_KEY, RATES, pl, posAll, posGet, posPut, fmtT, canPlay, isPod, podKey, epById, plSnap, plStore, plShow, playEp, plErr, plSavePos, plTimes, plSync, plSkip, plMedia, plClose, plRestore, epHTML, renderPods };
+export { archiveAll, arPlay, arWatch, RL_FILTERS, PAUSE_SVG, rl, rlAll, vidUrlOf, isVid, isShort, rlMatch, thumbOf, renderReels, reelHTML, rlMore, reelFrame, rlStage, rlPlay, rlSetMode, rlShowMore, rlExtend, rlStop, rlClose, rlLeave, rlGo, POS_KEY, PL_KEY, RATES, pl, posAll, posGet, posPut, fmtT, podYtId, canPlay, isPod, podKey, epById, plSnap, plStore, plShow, playEp, plToggle, plPause, plCycleRate, plSeekFrac, plToggleVideo, plToggleTakeaways, plCurTime, plDuration, plIsPlaying, plErr, plSavePos, plTimes, plSync, plSkip, plMedia, plClose, plRestore, epHTML, renderPods };

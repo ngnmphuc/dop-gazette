@@ -87,3 +87,145 @@ export function sane(next, prev, seeds) {
   for (const s of next.series) { if (!s.k || !s.t || seen.has(s.k)) return "a series without a name, or twice: " + s.k; seen.add(s.k); for (const u of [s.img, s.url]) if (u && !/^https:\/\//.test(u)) return "a link that is not https: " + u; }
   return "";
 }
+
+/* ---------- Wave 2: 2-Stage Lifecycle Gating (6 Curated Gates) ---------- */
+export const TV_GATES = ["most_watched", "acclaimed", "arthouse", "awards", "festivals", "watchlist_dop"];
+export const HARD_REJECT_TV_TYPE = /\b(?:reality|talk\s*show|news|game\s*show|soap|kids|children|variety|panel\s*show|award\s*show|sports?)\b/i;
+export const PRESTIGE_ARTHOUSE_NET = /^(?:hbo|hbo\s*max|max|fx|fx\s+on\s+hulu|apple\s*tv\+?|a24|mubi|arte|bbc\s*film|bbc\s*one|bbc\s*two|bbc\s*iplayer|film4|channel\s*4|canal\+)$/i;
+export const PRESTIGE_TV_FEST = /\b(?:berlinale\s+series|canneseries|series\s+mania|sundance(?:\s+indie\s+episodic)?|tiff\s+primetime|sxsw|venice\s+series)\b/i;
+const GENERIC_DOC_TYPE = /\b(?:documentary|docuseries|factual|nonfiction)\b/i;
+
+/** Hard Rejection Gate (All Stages): Reality, Talk Show, News, Game Show, Soap, Kids, and generic unvetted docs */
+export function isHardRejectedShow(show, ctx = {}) {
+  const typeText = [show?.type, ...(Array.isArray(show?.g) ? show.g : []), ...(Array.isArray(show?.genres) ? show.genres : [])].filter(Boolean).join(" ");
+  if (HARD_REJECT_TV_TYPE.test(typeText)) return true;
+  if (GENERIC_DOC_TYPE.test(typeText)) {
+    const vetted = Boolean(ctx.seed || ctx.awards || ctx.festivals || ctx.watchlistDop || (ctx.cam || 0) > 0);
+    if (!vetted) return true;
+  }
+  return false;
+}
+
+/** Prestige/auteur network or studio (explicitly does NOT auto-pass Netflix/Prime/Hulu on network name alone) */
+export function isPrestigeArthouseNetwork(net = "", studios = []) {
+  const n = String(net || "").trim();
+  if (n && PRESTIGE_ARTHOUSE_NET.test(n)) return true;
+  for (const st of Array.isArray(studios) ? studios : []) {
+    if (PRESTIGE_ARTHOUSE_NET.test(String(st || "").trim())) return true;
+  }
+  return false;
+}
+
+export function isPrestigeTvFestival(events = []) {
+  return (Array.isArray(events) ? events : []).some((ev) => PRESTIGE_TV_FEST.test(String(ev || "")));
+}
+
+/**
+ * Match Watchlist DoPs using TMDb `/tv/{id}/aggregate_credits` (catches pilot & multi-episode DoPs).
+ * Returns array of matched canonical DoP names.
+ */
+export function matchWatchlistDopsFromAggregateCredits(aggregateCredits, watchlistNames = []) {
+  const wl = (Array.isArray(watchlistNames) ? watchlistNames : []).map((x) => (typeof x === "string" ? x : x?.name || "")).filter(Boolean);
+  if (!wl.length) return [];
+  const crew = Array.isArray(aggregateCredits?.crew) ? aggregateCredits.crew : [];
+  const found = [];
+  for (const member of crew) {
+    const name = String(member?.name || "").trim();
+    if (!name) continue;
+    const jobs = Array.isArray(member?.jobs) ? member.jobs : (member?.job ? [{ job: member.job }] : []);
+    const isDop = jobs.some((j) => /^(?:director of photography|cinematographer)$/i.test(String(j?.job || "").trim()));
+    if (!isDop) continue;
+    const match = wl.find((w) => samePerson(w, name));
+    if (match && !found.some((x) => samePerson(x, match))) found.push(match);
+  }
+  return found;
+}
+
+/** Earliest premiere timestamp (ms) of the current or first season */
+function activePremiereMs(series, now = Date.now()) {
+  const seasons = Array.isArray(series?.seasons) ? series.seasons.filter((x) => x && x.s) : [];
+  if (!seasons.length) return 0;
+  const todayIso = new Date(now).toISOString().slice(0, 10);
+  const upcoming = seasons.find((x) => x.s > todayIso);
+  const current = seasons.filter((x) => x.s <= todayIso).at(-1);
+  if (current) return Date.parse(current.s + "T00:00:00Z") || 0;
+  return upcoming ? (Date.parse(upcoming.s + "T00:00:00Z") || 0) : 0;
+}
+
+/**
+ * 2-Stage Lifecycle Gating for TV Series:
+ * - Hard Rejection Gate (All Stages)
+ * - Stage 1 (Upcoming or < 14 days since premiere): requires >= 1 pre-release signal
+ * - Stage 2 (Airing >= 14 days or Ended): evaluates the 6 Curated Gates + Post-Air Quality Prune
+ */
+export function evaluateTvLifecycle(series, ctx = {}, now = Date.now()) {
+  const ir = Number(series?.ir || 0);
+  const iv = Number(series?.iv || 0);
+  const mc = Number(series?.mc || ctx.mc || 0);
+  const totalPlays = Number(series?.totalPlays || ctx.totalPlays || 0);
+  const anticipatedCount = Number(series?.anticipatedCount || ctx.anticipatedCount || 0);
+  const seasons = Array.isArray(series?.seasons) ? series.seasons : [];
+  const firstSeasonStart = seasons[0]?.s ? Date.parse(seasons[0].s + "T00:00:00Z") : 0;
+  const activeStart = activePremiereMs(series, now);
+  const daysSinceFirst = firstSeasonStart ? (now - firstSeasonStart) / 864e5 : -1;
+  const daysSinceActive = activeStart ? (now - activeStart) / 864e5 : -1;
+  const isReturning = seasons.length > 1 && firstSeasonStart > 0 && daysSinceFirst >= 14;
+  const isStage1 = !firstSeasonStart || daysSinceFirst < 14 || (upcomingSeason(seasons, now) && daysSinceActive < 14);
+
+  const hasWatchlistDop = Boolean(ctx.watchlistDop || (Array.isArray(ctx.watchlistDops) && ctx.watchlistDops.length > 0));
+  const hasAwards = Boolean(ctx.awards || (ctx.n || 0) > 0 || (ctx.cam || 0) > 0);
+  const hasFestivals = Boolean(ctx.festivals || isPrestigeTvFestival(ctx.ev || series?.festivals || []));
+  const isArthouse = isPrestigeArthouseNetwork(series?.net, ctx.studios || series?.studios || []);
+
+  if (isHardRejectedShow(series, { seed: ctx.seed, awards: hasAwards, festivals: hasFestivals, watchlistDop: hasWatchlistDop, cam: ctx.cam })) {
+    return { pass: false, stage: isStage1 ? 1 : 2, gates: [], pruned: false, reason: "hard_rejected" };
+  }
+
+  // Compute the 6 Curated Gates
+  const gates = [];
+  if (totalPlays >= 500000 || iv >= 50000) gates.push("most_watched");
+  if ((ir >= 8.0 && iv >= 5000) || mc >= 78) gates.push("acclaimed");
+  if (isArthouse) gates.push("arthouse");
+  if (hasAwards) gates.push("awards");
+  if (hasFestivals) gates.push("festivals");
+  if (hasWatchlistDop) gates.push("watchlist_dop");
+
+  // Stage 1: Upcoming or Newly Aired (< 14 days since premiere)
+  if (isStage1 && !isEnded(series)) {
+    const signals = [];
+    if (anticipatedCount >= 5000) signals.push("anticipated");
+    if (isReturning && (ir >= 7.8 || hasAwards)) signals.push("returning_acclaimed");
+    if (isArthouse) signals.push("arthouse");
+    if (hasFestivals) signals.push("festivals");
+    if (hasWatchlistDop) signals.push("watchlist_dop");
+    if ((ctx.outlets || 0) >= 2 || ctx.hasGazetteCraft) signals.push("press_buzz");
+
+    if (ctx.seed || signals.length > 0) {
+      return { pass: true, stage: 1, gates, signals, pruned: false, reason: ctx.seed ? "owner" : signals[0] };
+    }
+    return { pass: false, stage: 1, gates, signals: [], pruned: false, reason: "no_stage1_signal" };
+  }
+
+  // Post-Air Quality Prune (Stage 2): poor reception without Watchlist DoP, Festival, or Award tag
+  if (!ctx.seed && ir > 0 && ir < 6.5 && iv >= 1000 && !hasWatchlistDop && !hasFestivals && !hasAwards) {
+    return { pass: false, stage: 2, gates: [], pruned: true, reason: "post_air_prune" };
+  }
+
+  if (ctx.seed) {
+    return { pass: true, stage: 2, gates, pruned: false, reason: "owner" };
+  }
+
+  if (gates.length > 0) {
+    return { pass: true, stage: 2, gates, pruned: false, reason: gates[0] };
+  }
+  return { pass: false, stage: 2, gates: [], pruned: false, reason: "no_stage2_gate" };
+}
+
+function upcomingSeason(seasons, now) {
+  const todayIso = new Date(now).toISOString().slice(0, 10);
+  return seasons.some((x) => x && x.s && x.s > todayIso);
+}
+
+function isEnded(series) {
+  return String(series?.st || "").toLowerCase() === "ended";
+}

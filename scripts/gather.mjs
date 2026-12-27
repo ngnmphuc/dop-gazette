@@ -26,6 +26,7 @@ import { selectiveLeadFetch } from "./lib/lead-fetch.mjs";
 import { extractCanonicalEntities, DIRECTOR_ALIASES } from "./lib/filter-v4.mjs";
 import { sourceIndex, tierOf } from "./lib/taxonomy.mjs";
 import { bodiesOf, alertQueries, aliasOf } from "./lib/alerts.mjs";
+import { resolveGatheredMedia } from "./lib/media-resolve.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const P = (...a) => path.join(ROOT, ...a);
@@ -1258,6 +1259,11 @@ async function enrich(list, cap) {
 }
 const imgNew = await enrich(items, L.ogPerRun);
 const imgOld = await enrich(oldLatest, L.ogBackfill);
+// Wave 2 Part 3: extract YouTube/Vimeo embeds for article-backed videos & recover podcast MP3s (0 AI tokens)
+if (process.env.GATHER_RESOLVE_MEDIA !== "0") {
+  const mediaFetch = (u, o) => fetch(REWRITE ? REWRITE + encodeURIComponent(u) : u, o);
+  await resolveGatheredMedia(items, { fetchImpl: mediaFetch, maxVideoFetches: L.videoEmbedPerRun ?? 12, maxPodLookups: L.podRecoverPerRun ?? 10 });
+}
 
 // ---------- English translation of non-English titles and snippets ----------
 // Google Translate's free endpoint (no key, unofficial). When it fails or throttles, stories keep their

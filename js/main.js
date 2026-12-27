@@ -14,7 +14,7 @@ import { booksClick, booksInput } from "./books.js";
 import { loadText, rdApply, rdItem, rdMem, rdShowTr, rdSet, rdProgress, rdStep } from "./reader.js";
 import { techInit } from "./techniques.js";
 import { txInit } from "./transcript.js";
-import { arPlay, arWatch, POS_KEY, RATES, epById, fmtT, pl, plClose, plErr, plRestore, plSavePos, plSkip, plSync, plTimes, playEp, posAll, posPut, renderPods, renderReels, rl, rlClose, rlGo, rlPlay, rlSetMode, rlShowMore, rlStage } from "./media.js";
+import { arPlay, arWatch, POS_KEY, RATES, epById, fmtT, pl, plClose, plCycleRate, plDuration, plErr, plRestore, plSavePos, plSeekFrac, plSkip, plSync, plTimes, plToggle, plToggleTakeaways, plToggleVideo, playEp, posAll, posPut, renderPods, renderReels, rl, rlClose, rlGo, rlPlay, rlSetMode, rlShowMore, rlStage } from "./media.js";
 import { renderScope } from "./sources.js";
 /* In the minutes after a deploy a cache can still hand out the previous page with the new code; parts the code needs are
    then missing and the page stays empty. Load the page once more. */
@@ -43,7 +43,7 @@ function mTop(id){var h=$(id);if(h)h.scrollIntoView({block:"start",behavior:"aut
     var b=e.target.closest("[data-mview],[data-aryr],[data-armore],[data-arplay],[data-arwatch]");if(!b)return;
     if(b.hasAttribute("data-arplay")){arPlay(b.getAttribute("data-arplay"));return}
     if(b.hasAttribute("data-arwatch")){arWatch(b.getAttribute("data-arwatch"));return}
-    if(b.hasAttribute("data-armore")){var L=$(z[0]).querySelectorAll("[data-ar]").length;set("arN",(pods?ui.arN||15:rl.arN)+(pods?30:24));z[1]();var a=($(z[0]).querySelectorAll("[data-ar]")[L]||document.createElement("i")).querySelector("h3 a,h4 a");if(a)a.focus({preventScroll:true});return}
+    if(b.hasAttribute("data-armore")){var L=$(z[0]).querySelectorAll("[data-ar]").length;set("arN",(pods?ui.arN||15:rl.arN)+(pods?30:24));z[1]();var a=($(z[0]).querySelectorAll("[data-ar]")[L]||document.createElement("i")).querySelector("h3 a,h4 a,h3 button");if(a)a.focus({preventScroll:true});return}
     if(b.hasAttribute("data-aryr")){var y=b.getAttribute("data-aryr");set("arY",y);set("arN",n0);z[1]();var p=$(z[0]).querySelector('[data-aryr="'+y+'"]');if(p)p.focus({preventScroll:true});return}
     var arch=b.getAttribute("data-mview")==="arch",low=!b.closest(".mview");
     set("arch",arch);set("arN",n0);set("arY","");if(!pods&&rl.mode==="theater")rlSetMode("grid");z[1]();
@@ -66,7 +66,7 @@ $("rlChips").addEventListener("click",function(e){var b=e.target.closest("button
 $("rlGrid").addEventListener("click",function(){rlSetMode("grid")});
 $("rlTheater").addEventListener("click",function(){rlSetMode("theater")});
 $("rlMore").addEventListener("click",rlShowMore);
-$("rlFeed").addEventListener("click",function(e){var b=e.target.closest("button[data-rgo]");if(!b)return;rlPlay(+b.getAttribute("data-rgo"))});
+$("rlFeed").addEventListener("click",function(e){var b=e.target.closest("[data-rgo]");if(!b)return;rlPlay(+b.getAttribute("data-rgo"))});
 // Videos: a series tile's "Series · … ›" lists every video of the series; the Series chip (✕) goes back to all videos
 $("v-reels").addEventListener("click",function(e){var b=e.target.closest("button[data-vser]");if(!b)return;
   rl.ser=b.getAttribute("data-vser");rl.sig="";rl.cur=rl.mode==="theater"?0:-1;renderReels("");
@@ -84,23 +84,25 @@ document.addEventListener("keydown",function(e){
   else if(k==="k"||k==="ArrowLeft"){e.preventDefault();rlGo(-1)}
   else if(k==="Escape"){e.preventDefault();rlClose()}
 });
-// Player controls
+// Dual-Engine Player controls (HTML5 Audio + YouTube IFrame API)
 (function(){
   var a=$("plAudio");
-  $("plPlay").addEventListener("click",function(){if(!pl.x)return;if(a.paused){if(pl.seekTo&&!a.currentTime&&a.readyState<1)a.preload="metadata";a.play().catch(plErr)}else a.pause()});
+  $("plPlay").addEventListener("click",plToggle);
   $("plBack").addEventListener("click",function(){plSkip(-15)});
-  $("plFwd").addEventListener("click",function(){plSkip(30)});
+  $("plFwd").addEventListener("click",function(){plSkip(15)});
   $("plClose").addEventListener("click",plClose);
-  $("plRate").addEventListener("click",function(){pl.rate=RATES[(RATES.indexOf(pl.rate)+1)%RATES.length];a.playbackRate=pl.rate;$("plRate").textContent=pl.rate+"×";$("plRate").setAttribute("aria-label","Change playback speed: "+pl.rate+"×")});
+  $("plRate").addEventListener("click",plCycleRate);
+  if($("plVid"))$("plVid").addEventListener("click",plToggleVideo);
+  if($("plTake"))$("plTake").addEventListener("click",plToggleTakeaways);
   var r=$("plRange");
-  r.addEventListener("input",function(){pl.drag=true;var d=a.duration||0;if(d)$("plCur").textContent=fmtT(r.value/1000*d)});
-  r.addEventListener("change",function(){pl.drag=false;var d=a.duration||0;if(d){a.currentTime=r.value/1000*d;plTimes()}});
+  r.addEventListener("input",function(){pl.drag=true;var d=plDuration();if(d)$("plCur").textContent=fmtT(r.value/1000*d)});
+  r.addEventListener("change",function(){pl.drag=false;plSeekFrac(r.value/1000)});
   a.addEventListener("loadedmetadata",function(){if(pl.seekTo){try{a.currentTime=pl.seekTo}catch(e){}pl.seekTo=0}plTimes()});
   a.addEventListener("timeupdate",function(){plTimes();if(pl.x&&Date.now()-pl.saved>5000){pl.saved=Date.now();plSavePos()}});
   a.addEventListener("play",plSync);
   a.addEventListener("pause",function(){plSavePos();plSync();if(ui.r.v==="pods")renderPods()});
   a.addEventListener("ended",function(){if(pl.x)posPut(pl.x.id,a.duration||0,a.duration||0,true);plSync();if(ui.r.v==="pods")renderPods()});
-  a.addEventListener("error",function(){if(pl.x&&a.getAttribute("src"))plErr(new Error("media"));plSync()});
+  a.addEventListener("error",function(){if(pl.x&&pl.engine==="audio"&&a.getAttribute("src"))plErr(new Error("media"));plSync()});
   document.addEventListener("visibilitychange",function(){if(document.hidden)plSavePos()});
   window.addEventListener("pagehide",plSavePos);
 })();

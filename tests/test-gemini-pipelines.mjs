@@ -730,6 +730,215 @@ try {
     ok(old.ok && old.data.a === 1 && old.model === FALLBACK_GEMINI_MODEL && asked.join() === "gemini-2.5-flash," + FALLBACK_GEMINI_MODEL, "a model closed to new accounts is replaced by its successor");
   }
 
+  // ---------- 15. Wave 2 Part 1: TV Series 2-Stage Lifecycle Gating, Trakt & TV-Native Torrents/Subtitles ----------
+  {
+    const { traktClient, formatPlays, formatAnticipated } = await import("../scripts/lib/trakt.mjs");
+    const { evaluateTvLifecycle, matchWatchlistDopsFromAggregateCredits, isHardRejectedShow, isPrestigeArthouseNetwork } = await import("../scripts/lib/tv-series.mjs");
+    const { parseTvReleaseTag, isTvReleaseMatch, fetchEztvTorrents, verifyTvSeriesRelease } = await import("../scripts/lib/home-video-status.mjs");
+    const { TV_TORRENT_LINKS, TV_SUBTITLE_LINKS, fillTvLink } = await import("../js/homevideoconfig.js");
+
+    // Trakt formatting & fallback when TRAKT_CLIENT_ID is unset
+    const noKeyTrakt = traktClient({ clientId: "" });
+    ok(!noKeyTrakt.on && (await noKeyTrakt.showStats("tt1234567")) === null, "traktClient() falls back gracefully when TRAKT_CLIENT_ID is unset");
+    ok(formatPlays(14200000) === "14.2M plays" && formatAnticipated(18400) === "18.4K anticipated", "Trakt compact formatters render plays and anticipated cleanly");
+
+    let traktSeenUrl = "";
+    const mockTrakt = traktClient({
+      clientId: "test-trakt-key",
+      gap: 0,
+      fetchFn: async (u) => {
+        traktSeenUrl = u;
+        if (u.includes("/stats")) return { ok: true, status: 200, json: async () => ({ plays: 14200000, watchers: 1850000 }) };
+        if (u.includes("/anticipated")) return { ok: true, status: 200, json: async () => [{ list_count: 18400, show: { title: "Widow's Bay", year: 2026, ids: { imdb: "tt9991111" } } }] };
+        return { ok: false, status: 404 };
+      },
+    });
+    const st = await mockTrakt.showStats("tt8772296");
+    const ant = await mockTrakt.anticipatedShows();
+    ok(traktSeenUrl.includes("api.trakt.tv") && st && st.totalPlays === 14200000 && st.watchers === 1850000 && ant.size === 1 && ant.get("tt9991111")?.anticipatedCount === 18400, "traktClient() queries stats & anticipated anchored by imdb_id");
+
+    // TMDb aggregate_credits Watchlist DoP matching (catches pilot & multi-episode DoPs)
+    const aggMatches = matchWatchlistDopsFromAggregateCredits(
+      { crew: [{ name: "Marcell Rév", jobs: [{ job: "Director of Photography", episode_count: 8 }] }, { name: "Jane Editor", jobs: [{ job: "Editor", episode_count: 8 }] }] },
+      ["Marcell Rév", "Roger Deakins"]
+    );
+    ok(aggMatches.length === 1 && aggMatches[0] === "Marcell Rév", "matchWatchlistDopsFromAggregateCredits() catches pilot & multi-episode Watchlist DoPs");
+
+    // Hard Rejection Gate + Stage 1 + Stage 2 (6 Gates) + Post-Air Prune
+    const nowMs = Date.parse("2026-12-27T12:00:00Z");
+    ok(isHardRejectedShow({ type: "Reality", g: ["Reality"] }) && isHardRejectedShow({ type: "Talk Show", g: ["Talk"] }) && isHardRejectedShow({ g: ["Documentary"] }), "isHardRejectedShow() rejects reality, talk shows, and generic unvetted docs");
+    ok(isPrestigeArthouseNetwork("HBO") && isPrestigeArthouseNetwork("Apple TV+") && !isPrestigeArthouseNetwork("Netflix") && !isPrestigeArthouseNetwork("Prime Video"), "isPrestigeArthouseNetwork() passes HBO/Apple TV+ and refuses to auto-pass Netflix/Prime on network name alone");
+
+    const s1Ant = evaluateTvLifecycle({ t: "Future Show", net: "Netflix", anticipatedCount: 9500, seasons: [{ n: 1, s: "2027-02-01" }] }, {}, nowMs);
+    const s1NetflixNoSig = evaluateTvLifecycle({ t: "Filler Show", net: "Netflix", anticipatedCount: 400, seasons: [{ n: 1, s: "2027-02-01" }] }, {}, nowMs);
+    const s1Dop = evaluateTvLifecycle({ t: "Pilot DoP Show", net: "Prime Video", seasons: [{ n: 1, s: "2027-03-01" }] }, { watchlistDop: true }, nowMs);
+    ok(s1Ant.pass && s1Ant.stage === 1 && !s1NetflixNoSig.pass && s1Dop.pass && s1Dop.gates.includes("watchlist_dop"), "Stage 1 upcoming gating requires >= 1 pre-release signal (Anticipated / Watchlist DoP / etc.) and blocks unvetted Netflix filler");
+
+    const s2Good = evaluateTvLifecycle({ t: "Acclaimed HBO", net: "HBO", ir: 8.6, iv: 60000, totalPlays: 5000000, seasons: [{ n: 1, s: "2026-01-10" }] }, { n: 3, ev: ["Berlinale Series 2026"], watchlistDop: true }, nowMs);
+    const s2Pruned = evaluateTvLifecycle({ t: "Bad Ended Show", net: "HBO", st: "Ended", ir: 5.8, iv: 12000, seasons: [{ n: 1, s: "2026-01-10", e: "2026-03-01" }] }, {}, nowMs);
+    const s2Protected = evaluateTvLifecycle({ t: "Polarizing DoP Show", net: "Netflix", st: "Ended", ir: 6.1, iv: 5000, seasons: [{ n: 1, s: "2026-01-10", e: "2026-03-01" }] }, { watchlistDop: true }, nowMs);
+    ok(s2Good.pass && s2Good.stage === 2 && s2Good.gates.length === 6 && !s2Pruned.pass && s2Pruned.pruned && s2Protected.pass, "Stage 2 evaluates all 6 curated gates and applies Post-Air Quality Prune unless protected by Watchlist DoP/Festival/Award");
+
+    // TV-Native Torrent & Subtitle Matching (EZTV numeric imdb_id, S01E01 / S01 Complete, links)
+    const epTag = parseTvReleaseTag("The.Pitt.S02E04.1080p.WEB-DL.DDP5.1.H.264");
+    const packTag = parseTvReleaseTag("Euphoria.S03.Complete.2160p.WEB-DL.DV");
+    const camTag = parseTvReleaseTag("The.Pitt.S02E01.HDCAM.480p");
+    ok(epTag.valid && epTag.clean && epTag.season === 2 && epTag.episode === 4 && packTag.complete && packTag.season === 3 && !camTag.clean, "parseTvReleaseTag() parses S02E04 and S03 Complete while rejecting HDCAM/480p");
+    ok(isTvReleaseMatch("The.Pitt.S02E04.1080p.WEB-DL", "The Pitt", { season: 2 }).match && !isTvReleaseMatch("The.Pitt.S01E04.1080p.WEB-DL", "The Pitt", { season: 2 }).match, "isTvReleaseMatch() matches target season and rejects mismatched seasons");
+
+    let eztvUrl = "";
+    const eztvHits = await fetchEztvTorrents("tt0944947", async (u) => {
+      eztvUrl = u;
+      return { torrents: [{ title: "The.Pitt.S02E03.1080p.WEB-DL.H264", season: "2", episode: "3", seeds: 140, size_bytes: "1800000000", magnet_url: "magnet:?xt=urn:btih:abc" }] };
+    }, { showTitle: "The Pitt", season: 2 });
+    const tvVer = await verifyTvSeriesRelease({ t: "The Pitt", im: "tt0944947" }, async () => ({ torrents: [{ title: "The.Pitt.S02.Complete.1080p.WEB-DL", season: "2", episode: "0", seeds: 90, size_bytes: "9000000000" }] }), { season: 2 });
+    ok(eztvUrl.includes("imdb_id=944947") && eztvHits.length === 1 && tvVer.ok && tvVer.complete && tvVer.source === "EZTV", "fetchEztvTorrents() & verifyTvSeriesRelease() query EZTV by numeric imdb_id cleanly");
+
+    const tvLinks = TV_TORRENT_LINKS.map((t) => fillTvLink(t, { t: "The Pitt", imdb: "tt31938062", season: 2, episode: 4, completed: false }));
+    const tvSubs = TV_SUBTITLE_LINKS.map((t) => fillTvLink(t, { t: "The Pitt", imdb: "tt31938062", season: 2, episode: 4, completed: false }));
+    ok(tvLinks.length === 5 && tvLinks[0].href.includes("eztvx.to") && tvLinks[2].href.includes("S02E04") && tvLinks[2].href.includes("/TV/1/") && tvSubs.length === 5 && tvSubs.some((l) => l.href.includes("addic7ed.com")) && tvSubs.some((l) => l.href.includes("subdl.com")), "TV-native torrent & subtitle links use EZTV/Knaben/1337x TV/TheRARBG/TorrentGalaxy + SubDL/OpenSubtitles/Addic7ed/SubSource");
+  }
+
+  // ---------- 16. Wave 2 Part 2: Deepgram Nova-3 + 3-Tier Podcast & Video Funnel ----------
+  {
+    const { buildDeepgramUrl, formatDiarizedTranscript, transcribeUrlWithDeepgram, transcribeBufferWithDeepgram, DEEPGRAM_KEYTERMS } = await import("../scripts/lib/deepgram.mjs");
+    const { stripSponsorBoilerplate, summarizePodcastItem, summarizeVideoItem, runMediaSummarization } = await import("../scripts/summarize-media-gemini.mjs");
+
+    const dgUrl = buildDeepgramUrl();
+    ok(
+      dgUrl.includes("model=nova-3") && dgUrl.includes("smart_format=true") && dgUrl.includes("diarize=true") && dgUrl.includes("paragraphs=true") && dgUrl.includes("punctuate=true")
+        && DEEPGRAM_KEYTERMS.every((k) => dgUrl.includes("keyterm=" + encodeURIComponent(k))),
+      "buildDeepgramUrl() attaches Nova-3 diarization, paragraphs, punctuation, and cinematography keyterms"
+    );
+
+    const sampleDgPayload = {
+      results: {
+        channels: [{
+          alternatives: [{
+            paragraphs: {
+              paragraphs: [
+                { speaker: 0, start: 12.4, sentences: [{ text: "We tested ARRI Alexa 35 with Cooke Anamorphics on location and kept the key light soft through unbleached muslin." }] },
+                { speaker: 1, start: 45.0, sentences: [{ text: "Shooting at T2.8 let us keep deep negative fill on the shadow side across the entire night exterior scene." }] },
+              ],
+            },
+          }],
+        }],
+      },
+    };
+    const diag = formatDiarizedTranscript(sampleDgPayload);
+    ok(diag.speakerCount === 2 && diag.text.includes("[00:12] Speaker 0:") && diag.text.includes("[00:45] Speaker 1:"), "formatDiarizedTranscript() outputs timestamped speaker-diarized turns");
+
+    // Podcast URL JSON request + 402/429 stopRun handling
+    let dgBodySent = "", dgCtSent = "";
+    const dgOk = await transcribeUrlWithDeepgram("https://cdn.pod.example/ep1.mp3", {
+      apiKey: "dg-test-key",
+      fetchImpl: async (u, init) => {
+        dgBodySent = init.body; dgCtSent = init.headers["Content-Type"];
+        return { ok: true, status: 200, json: async () => sampleDgPayload };
+      },
+    });
+    const dg402 = await transcribeBufferWithDeepgram(Buffer.from("fake-mp3"), "audio/mpeg", {
+      apiKey: "dg-test-key",
+      fetchImpl: async () => ({ ok: false, status: 402 }),
+    });
+    const dg429 = await transcribeUrlWithDeepgram("https://cdn.pod.example/ep2.mp3", {
+      apiKey: "dg-test-key",
+      fetchImpl: async () => ({ ok: false, status: 429 }),
+    });
+    ok(dgOk.ok && dgCtSent === "application/json" && dgBodySent.includes("ep1.mp3") && dg402.stopRun && dg402.status === 402 && dg429.stopRun && dg429.status === 429, "Deepgram sends JSON {url} for podcasts, binary for YouTube, and halts cleanly on 402/429");
+
+    // Tier 3 Show Notes fallback (>= 400 chars after sponsor stripping; skip thin blurbs)
+    const rawNotes = "<p>Sponsored by Squarespace! Use code DEAKINS for 10% off.</p><p>" + "In this deep technical conversation, cinematographer Roger Deakins breaks down how he lit the night exterior rain sequences using overhead softboxes, bounced HMIs into unbleached muslin, and custom Cooke prime lenses on large format digital sensors while collaborating closely with the production designer and gaffer on color temperature contrast. ".repeat(2) + "</p>";
+    const stripped = stripSponsorBoilerplate(rawNotes);
+    ok(!/Squarespace|code DEAKINS/i.test(stripped) && stripped.length >= 400, "stripSponsorBoilerplate() strips podcast ad copy while preserving craft notes");
+
+    const sampleSum = { tldr: "Soft HMI bounce and Cooke lenses for night exteriors.", keyPoints: ["Bounced HMIs into unbleached muslin overhead.", "Maintained heavy negative fill on shadow side.", "Shot wide open at T2.8 on large format."], gearMentioned: ["ARRI Alexa 35", "Cooke"] };
+    let usedLite = false;
+    const liteGem = async (o) => { if (o.tier === "lite") usedLite = true; return { ok: true, data: sampleSum }; };
+    const podNotesRes = await summarizePodcastItem({ id: "pn1", t: "Lighting Rain", u: "https://pod.example/n1", au: "https://pod.example/n1.mp3", contentEncoded: rawNotes }, { canTranscribe: false, geminiFn: liteGem });
+    const podThinRes = await summarizePodcastItem({ id: "pn2", t: "Short Ep", u: "https://pod.example/n2", au: "https://pod.example/n2.mp3", x: "Great chat this week!" }, { canTranscribe: false, geminiFn: liteGem });
+    ok(podNotesRes.ok && podNotesRes.summary.summarySource === "show_notes" && usedLite && !podThinRes.ok, "Tier 3 summarizes substantial show notes (>= 400 chars) as show_notes via tier lite and skips thin blurbs");
+
+    // Enforce --transcribe-limit cap & save data/media-transcripts/<id>.json
+    const dgRoot = path.join(tmp, "dg-media-repo");
+    fs.mkdirSync(path.join(dgRoot, "data", "feed"), { recursive: true });
+    fs.writeFileSync(path.join(dgRoot, "data", "feed", "latest.json"), JSON.stringify([
+      { id: "dgv1", t: "Captionless Vid 1", u: "https://www.youtube.com/watch?v=dgvideo0001", m: "v", s: "ASC" },
+      { id: "dgp1", t: "Podcast Ep 1", u: "https://pod.example/dg1", au: "https://pod.example/dg1.mp3", m: "a", s: "Team Deakins" },
+      { id: "dgp2", t: "Podcast Ep 2", u: "https://pod.example/dg2", au: "https://pod.example/dg2.mp3", m: "a", s: "Team Deakins" },
+    ]));
+    let dgCalls = 0;
+    const dgRun = await runMediaSummarization({
+      root: dgRoot, dataDir: path.join(dgRoot, "data"),
+      videoLimit: 4, podcastLimit: 4, transcribeLimit: 2, deepgramEnabled: true,
+      geminiFn: liteGem,
+      transcriptFetcher: async () => "",
+      podTranscriptFetcher: async () => "",
+      audioExtractor: async () => ({ buffer: Buffer.from("yt-audio"), contentType: "audio/mp4" }),
+      deepgramUrlFn: async () => { dgCalls++; return { ok: true, text: diag.text }; },
+      deepgramBufferFn: async () => { dgCalls++; return { ok: true, text: diag.text }; },
+    });
+    const trFile = path.join(dgRoot, "data", "media-transcripts", "dgv1.json");
+    const dgSumStore = JSON.parse(fs.readFileSync(path.join(dgRoot, "data", "media-summaries.json"), "utf8"));
+    ok(dgRun.transcribedCount === 2 && dgCalls === 2 && fs.existsSync(trFile) && dgSumStore.items.dgv1.hasTranscript === true && dgSumStore.items.dgv1.transcriptId === "dgv1", "runMediaSummarization() enforces --transcribe-limit cap and writes diarized transcripts to data/media-transcripts/<id>.json");
+  }
+
+  // ---------- 17. Wave 2 Part 3: Unified Video Embed Extraction & Podcast MP3 Recovery ----------
+  {
+    const { extractEmbedFromHtml, resolveGatheredMedia } = await import("../scripts/lib/media-resolve.mjs");
+    const e1 = extractEmbedFromHtml('<iframe src="https://www.youtube.com/embed/dQw4w9WgXcQ"></iframe>');
+    const e2 = extractEmbedFromHtml('<meta property="og:video:secure_url" content="https://player.vimeo.com/video/123456789">');
+    const e3 = extractEmbedFromHtml('<script type="application/ld+json">{"@type":"VideoObject","embedUrl":"https://youtu.be/abcDEF12345"}</script>');
+    const e4 = extractEmbedFromHtml('<div class="proprietary-jwplayer">No YT or Vimeo here</div>');
+    ok(e1.embeddable && e1.ytId === "dQw4w9WgXcQ" && e2.embeddable && e2.vmId === "123456789" && e3.embeddable && e3.ytId === "abcDEF12345" && !e4.embeddable, "extractEmbedFromHtml() extracts YouTube/Vimeo from iframe, og:video, and VideoObject JSON-LD and rejects proprietary players");
+
+    const gathered = [
+      { id: "v1", t: "Article With YT Embed", u: "https://indiewire.com/2026/video-piece/", m: "v", k: "Video" },
+      { id: "v2", t: "Article With Proprietary Player", u: "https://variety.com/2026/jwplayer-only/", m: "v", k: "Video" },
+      { id: "p1", t: "Roger Deakins Lighting Masterclass", s: "Team Deakins", u: "https://pod.example/page-only", m: "a", k: "Podcast" },
+      { id: "p2", t: "Unrecoverable Podcast Story", s: "Unknown Show", u: "https://mag.example/podcast-story", m: "a", k: "Podcast" },
+    ];
+    const mockMediaFetch = async (u) => {
+      if (u.includes("indiewire.com")) return { ok: true, text: async () => '<iframe data-src="https://www.youtube-nocookie.com/embed/vidEmbed123"></iframe>' };
+      if (u.includes("variety.com")) return { ok: true, text: async () => "<p>Proprietary video player only</p>" };
+      if (u.includes("itunes.apple.com") && u.includes("Roger")) return { ok: true, json: async () => ({ results: [{ trackName: "Roger Deakins Lighting Masterclass", episodeUrl: "http://cdn.pod.example/deakins.mp3", episodeContentType: "audio/mpeg" }] }) };
+      return { ok: true, json: async () => ({ results: [] }) };
+    };
+    const rMed = await resolveGatheredMedia(gathered, { fetchImpl: mockMediaFetch });
+    ok(
+      rMed.vidResolved === 1 && gathered[0].vidUrl === "https://www.youtube.com/watch?v=vidEmbed123" && gathered[0].srcArticle === "https://indiewire.com/2026/video-piece/"
+        && rMed.vidRerouted === 1 && gathered[1].m === "t"
+        && rMed.podRecovered === 1 && gathered[2].au === "https://cdn.pod.example/deakins.mp3"
+        && rMed.podRerouted === 1 && gathered[3].m === "t" && gathered[3].k === "Interviews",
+      "resolveGatheredMedia() extracts article video embeds, recovers podcast MP3s via iTunes API, and re-routes non-embeddable/unplayable items to News/Interviews"
+    );
+  }
+
+  // ---------- 18. Wave 2 Part 4: Redesigned Film News (6 sub-tabs) & TV News (3 sub-tabs) + Legacy Migration ----------
+  {
+    const { NEWS_SUBTABS, TV_NEWS_SUBTABS, filmNewsTabOf, tvNewsTabOf } = await import("../js/filmpillars.js");
+    ok(NEWS_SUBTABS.join("|") === "production|craft|interviews|awards_festivals|reviews|box_office", "Film News defines the exact 6 redesigned sub-tabs");
+    ok(TV_NEWS_SUBTABS.join("|") === "series_news|craft_interviews|awards_reviews", "TV News defines the exact 3 redesigned sub-tabs");
+    ok(
+      filmNewsTabOf({ t: "‘Dune’ Review: A Visual Triumph" }, "criticism") === "reviews"
+        && filmNewsTabOf({ t: "Cannes 2026 Competition Lineup Announced" }, "festivals") === "awards_festivals"
+        && filmNewsTabOf({ t: "Oscars Cinematography Shortlist Revealed" }, "awards") === "awards_festivals"
+        && filmNewsTabOf({ t: "‘Doomsday’ Tops Holiday Box Office With $120M Opening Weekend" }, "industry") === "box_office"
+        && filmNewsTabOf({ t: "Studio Names New Film Chief and Production Slate" }, "industry") === "production"
+        && filmNewsTabOf({ t: "How the Sound Team Built the World" }, "craft") === "craft"
+        && filmNewsTabOf({ t: "Greig Fraser Talks Shooting Large Format" }, "interviews") === "interviews",
+      "filmNewsTabOf() migrates legacy Criticism -> Reviews, Festivals/Awards -> Awards & Festivals, Industry -> Box Office or Production"
+    );
+    ok(
+      tvNewsTabOf({ t: "‘The Pitt’ Renewed for Season 3" }, "production") === "series_news"
+        && tvNewsTabOf({ t: "How ‘Euphoria’ Crafted Its 35mm Look" }, "craft") === "craft_interviews"
+        && tvNewsTabOf({ t: "Showrunner Talks Season 2" }, "interviews") === "craft_interviews"
+        && tvNewsTabOf({ t: "Emmys 2026 Nominations Announced" }, "festivals") === "awards_reviews"
+        && tvNewsTabOf({ t: "‘Industry’ Season 4 Review" }, "criticism") === "awards_reviews",
+      "tvNewsTabOf() maps all TV News stories into Series & News, Craft & Interviews, and Awards & Reviews"
+    );
+  }
+
   console.log(`Gemini pipelines test: all ${passed} passed`);
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });

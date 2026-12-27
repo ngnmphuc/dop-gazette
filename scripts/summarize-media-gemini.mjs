@@ -1,20 +1,30 @@
 #!/usr/bin/env node
-// Key takeaways of videos and podcast episodes, from their published text only (27 Dec 2026): YouTube captions, or the
-// transcript a podcast links in its feed (<podcast:transcript>). An item without one is left alone: no audio is uploaded,
-// no video address is sent, nothing is written from a title. At most 18,000 characters go into one call of the "lite"
-// model. Stores { tldr, keyPoints, gearMentioned } in data/media-summaries.json. Transcripts written by earlier versions
-// (data/media-transcripts/) stay and still open on the page; no new ones are made.
-// Exits cleanly (code 0) if GEMINI_API_KEY is unset or nothing new needs processing.
+// 3-Tier Podcast & Video Transcript + Craft Summary Pipeline (Wave 2):
+//   Tier 1 (0 API cost): <podcast:transcript> from RSS or YouTube captions.
+//   Tier 2 (Deepgram Nova-3, when DEEPGRAM_API_KEY is set, capped at --transcribe-limit 4/run):
+//     - Podcasts with direct .mp3/.m4a URL: JSON { url } straight to Deepgram (no download/ffmpeg).
+//     - Captionless YouTube videos: yt-dlp audio-only extraction streamed to Deepgram, temp file cleaned in finally.
+//     - Saves clean diarized transcript (Speaker 0/1 + timestamps) to data/media-transcripts/<id>.json.
+//   Tier 3 (Podcasts only fallback): strip sponsor/ad boilerplate from RSS show notes; if >= 400 chars remain,
+//     summarize via Gemini tier "lite" (gemini-3.5-flash-lite) and tag summarySource: "show_notes".
+// Never summarizes from a title alone. Keeps Wave 1's tier: "lite" (5s pacing, 60K guard) & ai-cache dedup.
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { callGeminiJSON, hasGeminiKey, capText } from "./lib/gemini.mjs";
 import { contentHash, loadAiCache, saveAiCache, cacheHas, cacheSet, dopWordsArchivePath } from "./lib/ai-cache.mjs";
+import { hasDeepgramKey, transcribeUrlWithDeepgram, transcribeBufferWithDeepgram } from "./lib/deepgram.mjs";
 
+const execFileAsync = promisify(execFile);
 const ROOT = process.env.MEDIA_ROOT ? path.resolve(process.env.MEDIA_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DATA_DIR = process.env.MEDIA_DATA_DIR ? path.resolve(process.env.MEDIA_DATA_DIR) : path.join(ROOT, "data");
 export const MAX_TRANSCRIPT_CHARS = 18000;
-const MIN_TRANSCRIPT_CHARS = 120;
+export const MIN_TRANSCRIPT_CHARS = 120;
+export const MIN_SHOW_NOTES_CHARS = 400;
+export const DEFAULT_TRANSCRIBE_LIMIT = 4;
 const readJson = (p, fallback) => { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch { return fallback; } };
 
 function argNum(flag, envKey, fallback) {
@@ -57,6 +67,31 @@ export function cleanCaptionText(raw) {
     .trim();
 }
 
+const SPONSOR_LINE_RE = /\b(?:sponsored\s+by|brought\s+to\s+you\s+by|promo\s+code|use\s+code\s+[A-Z0-9]{3,}|discount\s+code|patreon\.com|apple\.co|spotify\.com|subscribe\s+on\s+apple|rate\s+and\s+review|follow\s+us\s+on|support\s+this\s+podcast|learn\s+more\s+about\s+your\s+ad\s+choices|megaphone\.fm\/adchoices|acast\.com\/privacy|squarespace\.com|betterhelp\.com|athleticgreens|ag1)\b/i;
+
+/** Strip HTML and podcast sponsor/ad/promo boilerplate from RSS <content:encoded> or <description> */
+export function stripSponsorBoilerplate(raw) {
+  const plain = String(raw || "")
+    .replace(/<br\s*\/?>/gi, "\n")
+    .replace(/<\/(?:p|div|li|h[1-6])>/gi, "\n")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&amp;/g, "&")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/https?:\/\/\S+/g, " ")
+    .replace(/\r/g, "");
+
+  const kept = plain
+    .split(/\n+/)
+    .map((line) => line.replace(/\s+/g, " ").trim())
+    .filter((line) => line.length >= 20 && !SPONSOR_LINE_RE.test(line));
+
+  return kept.join("\n").trim();
+}
+
 export const MEDIA_SUMMARY_SCHEMA = {
   type: "OBJECT",
   properties: {
@@ -92,9 +127,7 @@ export function normalizeMediaSummary(raw, summarySource) {
   return { tldr, keyPoints, gearMentioned, summarySource };
 }
 
-/**
- * Attempt to fetch YouTube English captions directly from watch page captionTracks.
- */
+/** Attempt to fetch YouTube English captions directly from watch page captionTracks. */
 export async function fetchYouTubeTranscript(url, { fetchImpl = fetch, timeoutMs = 15000 } = {}) {
   const ytUrl = canonicalYouTubeUrl(url);
   if (!ytUrl) return "";
@@ -124,9 +157,7 @@ export async function fetchYouTubeTranscript(url, { fetchImpl = fetch, timeoutMs
   }
 }
 
-/**
- * Fetch an existing <podcast:transcript> URL (VTT/SRT/TXT/JSON).
- */
+/** Fetch an existing <podcast:transcript> URL (VTT/SRT/TXT/JSON). */
 export async function fetchPodcastTranscript(transcriptUrl, { fetchImpl = fetch, timeoutMs = 15000 } = {}) {
   if (!/^https?:\/\//i.test(String(transcriptUrl || ""))) return "";
   try {
@@ -143,58 +174,192 @@ export async function fetchPodcastTranscript(transcriptUrl, { fetchImpl = fetch,
   }
 }
 
+/** Extract audio-only binary from a YouTube URL via yt-dlp on the Actions runner; temp files are deleted before returning */
+export async function extractYouTubeAudio(ytUrl, { maxBytes = 45 * 1024 * 1024 } = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dg-yt-"));
+  const tpl = path.join(dir, "audio.%(ext)s");
+  try {
+    await execFileAsync(
+      "yt-dlp",
+      ["-f", "bestaudio[ext=m4a]/bestaudio", "--no-playlist", "--max-filesize", "45M", "-o", tpl, ytUrl],
+      { timeout: 120000, maxBuffer: 4 * 1024 * 1024 }
+    );
+    const files = fs.readdirSync(dir).filter((f) => f.startsWith("audio."));
+    if (!files.length) return null;
+    const fp = path.join(dir, files[0]);
+    const st = fs.statSync(fp);
+    if (!st.size || st.size > maxBytes) return null;
+    const ext = path.extname(fp).toLowerCase();
+    const contentType = ext === ".m4a" || ext === ".mp4" ? "audio/mp4" : ext === ".webm" ? "audio/webm" : ext === ".opus" ? "audio/opus" : "audio/mpeg";
+    return { buffer: fs.readFileSync(fp), contentType };
+  } catch {
+    return null;
+  } finally {
+    try { fs.rmSync(dir, { recursive: true, force: true }); } catch {}
+  }
+}
+
 const SYSTEM_PROMPT = [
   "You are a senior cinematography editor for The DoP Gazette.",
-  "Summarize the actual spoken/transcribed content in English with strict technical craft focus.",
+  "Summarize the actual spoken/transcribed content (or substantial show notes) in English with strict technical craft focus.",
   "- `tldr`: 1-2 crisp sentences (max 220 characters) explaining the core visual/cinematography takeaway.",
   "- `keyPoints`: 3-5 concrete craft bullets covering lighting, lenses, camera movement, exposure/film stock, director collaboration, or DI/color workflow.",
-  "- `gearMentioned`: ONLY cameras, lenses, lights, film stocks, or tools explicitly named in the transcript. Return [] if none are named.",
-  "- Never fabricate details not present in the transcript.",
+  "- `gearMentioned`: ONLY cameras, lenses, lights, film stocks, or tools explicitly named in the source text. Return [] if none are named.",
+  "- Never fabricate details not present in the source text.",
 ].join("\n");
 
-async function summarizeText(kind, item, text, geminiFn) {
+async function summarizeText(kind, item, text, geminiFn, summarySource = "transcript") {
   if (!text || text.length < MIN_TRANSCRIPT_CHARS) return { ok: false, skipped: true, reason: "no_transcript" };
+  const label = summarySource === "show_notes" ? "Show notes" : "Transcript";
   const res = await geminiFn({
     tier: "lite",
-    prompt: `${kind}: ${item.t || ""}\nFrom: ${item.s || ""}\n\nTranscript:\n${capText(text, MAX_TRANSCRIPT_CHARS)}`,
-    systemInstruction: SYSTEM_PROMPT, responseSchema: MEDIA_SUMMARY_SCHEMA, temperature: 0.15, maxOutputTokens: 2048,
+    prompt: `${kind}: ${item.t || ""}\nFrom: ${item.s || ""}\n\n${label}:\n${capText(text, MAX_TRANSCRIPT_CHARS)}`,
+    systemInstruction: SYSTEM_PROMPT,
+    responseSchema: MEDIA_SUMMARY_SCHEMA,
+    temperature: 0.15,
+    maxOutputTokens: 2048,
   });
   if (!res.ok) return { ok: false, skipped: true, reason: res.reason || "failed" };
-  const summary = normalizeMediaSummary(res.data, "transcript");
+  const summary = normalizeMediaSummary(res.data, summarySource);
   return summary ? { ok: true, skipped: false, summary } : { ok: false, skipped: true, reason: "empty_summary" };
 }
 
-/** A video, from its captions; without captions it is skipped (never from the title alone) */
-export async function summarizeVideoItem(item, { fetchImpl = fetch, geminiFn = callGeminiJSON, transcriptFetcher = fetchYouTubeTranscript } = {}) {
-  const ytUrl = canonicalYouTubeUrl(item?.u || "");
+/**
+ * Video 2-tier funnel (Tier 1: YouTube captions → Tier 2: yt-dlp + Deepgram Nova-3).
+ * Never summarizes from a title alone.
+ */
+export async function summarizeVideoItem(
+  item,
+  {
+    fetchImpl = fetch,
+    geminiFn = callGeminiJSON,
+    transcriptFetcher = fetchYouTubeTranscript,
+    canTranscribe = false,
+    deepgramBufferFn = transcribeBufferWithDeepgram,
+    audioExtractor = extractYouTubeAudio,
+  } = {}
+) {
+  const ytUrl = canonicalYouTubeUrl(item?.vidUrl || item?.u || "");
   if (!ytUrl) return { ok: false, skipped: true, reason: "not_youtube" };
-  return summarizeText("Video", item, await transcriptFetcher(ytUrl, { fetchImpl }), geminiFn);
+
+  // Tier 1: YouTube captions (0 API cost)
+  const cap = await transcriptFetcher(ytUrl, { fetchImpl });
+  if (cap && cap.length >= MIN_TRANSCRIPT_CHARS) {
+    return summarizeText("Video", item, cap, geminiFn, "transcript");
+  }
+
+  // Tier 2: Deepgram Nova-3 via yt-dlp audio-only stream
+  if (canTranscribe) {
+    const audio = await audioExtractor(ytUrl);
+    if (audio && audio.buffer && audio.buffer.length) {
+      const dg = await deepgramBufferFn(audio.buffer, audio.contentType, { fetchImpl });
+      if (dg.stopRun) return { ok: false, skipped: true, reason: dg.reason, deepgramStop: true };
+      if (dg.ok && dg.text) {
+        const res = await summarizeText("Video", item, dg.text, geminiFn, "transcript");
+        if (res.ok) return { ...res, transcriptText: dg.text, transcribed: true };
+        return { ...res, transcribed: true };
+      }
+    }
+  }
+
+  return { ok: false, skipped: true, reason: "no_transcript" };
 }
 
-/** A podcast episode, from the transcript its feed links to; without one it is skipped */
-export async function summarizePodcastItem(item, { fetchImpl = fetch, geminiFn = callGeminiJSON, transcriptFetcher = fetchPodcastTranscript } = {}) {
-  if (!item?.transcriptUrl) return { ok: false, skipped: true, reason: "no_transcript" };
-  return summarizeText("Podcast episode", item, await transcriptFetcher(item.transcriptUrl, { fetchImpl }), geminiFn);
+/**
+ * Podcast 3-tier funnel:
+ *   Tier 1: <podcast:transcript> (or YouTube captions for video podcasts)
+ *   Tier 2: Deepgram Nova-3 (direct audio URL JSON { url } or yt-dlp for YouTube-hosted podcasts)
+ *   Tier 3: Substantial show notes (>= 400 chars after sponsor stripping) -> summarySource: "show_notes"
+ */
+export async function summarizePodcastItem(
+  item,
+  {
+    fetchImpl = fetch,
+    geminiFn = callGeminiJSON,
+    transcriptFetcher = fetchPodcastTranscript,
+    ytTranscriptFetcher = fetchYouTubeTranscript,
+    canTranscribe = false,
+    deepgramUrlFn = transcribeUrlWithDeepgram,
+    deepgramBufferFn = transcribeBufferWithDeepgram,
+    audioExtractor = extractYouTubeAudio,
+  } = {}
+) {
+  // Tier 1: Published <podcast:transcript>
+  if (item?.transcriptUrl) {
+    const tr = await transcriptFetcher(item.transcriptUrl, { fetchImpl });
+    if (tr && tr.length >= MIN_TRANSCRIPT_CHARS) {
+      return summarizeText("Podcast episode", item, tr, geminiFn, "transcript");
+    }
+  }
+
+  // Tier 1b: YouTube captions if podcast episode is hosted on YouTube
+  const ytUrl = canonicalYouTubeUrl(item?.vidUrl || item?.u || "");
+  if (ytUrl) {
+    const cap = await ytTranscriptFetcher(ytUrl, { fetchImpl });
+    if (cap && cap.length >= MIN_TRANSCRIPT_CHARS) {
+      return summarizeText("Podcast episode", item, cap, geminiFn, "transcript");
+    }
+  }
+
+  // Tier 2: Deepgram Nova-3 (direct audio URL preferred — zero downloading)
+  if (canTranscribe) {
+    const audioUrl = String(item?.au || "").trim();
+    if (/^https?:\/\//i.test(audioUrl)) {
+      const dg = await deepgramUrlFn(audioUrl, { fetchImpl });
+      if (dg.stopRun) return { ok: false, skipped: true, reason: dg.reason, deepgramStop: true };
+      if (dg.ok && dg.text) {
+        const res = await summarizeText("Podcast episode", item, dg.text, geminiFn, "transcript");
+        if (res.ok) return { ...res, transcriptText: dg.text, transcribed: true };
+        return { ...res, transcribed: true };
+      }
+    } else if (ytUrl) {
+      const audio = await audioExtractor(ytUrl);
+      if (audio && audio.buffer && audio.buffer.length) {
+        const dg = await deepgramBufferFn(audio.buffer, audio.contentType, { fetchImpl });
+        if (dg.stopRun) return { ok: false, skipped: true, reason: dg.reason, deepgramStop: true };
+        if (dg.ok && dg.text) {
+          const res = await summarizeText("Podcast episode", item, dg.text, geminiFn, "transcript");
+          if (res.ok) return { ...res, transcriptText: dg.text, transcribed: true };
+          return { ...res, transcribed: true };
+        }
+      }
+    }
+  }
+
+  // Tier 3: Substantial show notes fallback (Podcasts only, >= 400 chars after sponsor stripping)
+  const rawNotes = item?.contentEncoded || item?.notes || item?.description || item?.x || "";
+  const cleanNotes = stripSponsorBoilerplate(rawNotes);
+  if (cleanNotes.length >= MIN_SHOW_NOTES_CHARS) {
+    return summarizeText("Podcast episode", item, cleanNotes, geminiFn, "show_notes");
+  }
+
+  return { ok: false, skipped: true, reason: "no_transcript" };
 }
 
 export async function runMediaSummarization({
   root = ROOT,
   dataDir = DATA_DIR,
-  videoLimit = argNum("--video-limit", "MEDIA_VIDEO_LIMIT", 3),
-  podcastLimit = argNum("--podcast-limit", "MEDIA_PODCAST_LIMIT", 2),
+  videoLimit = argNum("--video-limit", "MEDIA_VIDEO_LIMIT", 8),
+  podcastLimit = argNum("--podcast-limit", "MEDIA_PODCAST_LIMIT", 4),
+  transcribeLimit = argNum("--transcribe-limit", "MEDIA_TRANSCRIBE_LIMIT", DEFAULT_TRANSCRIBE_LIMIT),
   dryRun = process.argv.includes("--dry-run") || process.env.MEDIA_DRY_RUN === "true",
   fetchImpl = fetch,
   geminiFn = callGeminiJSON,
   transcriptFetcher = fetchYouTubeTranscript,
   podTranscriptFetcher = fetchPodcastTranscript,
+  deepgramUrlFn = transcribeUrlWithDeepgram,
+  deepgramBufferFn = transcribeBufferWithDeepgram,
+  audioExtractor = extractYouTubeAudio,
+  deepgramEnabled = hasDeepgramKey(),
   now = Date.now(),
 } = {}) {
   if (geminiFn === callGeminiJSON && !hasGeminiKey()) {
     console.log("[summarize-media] GEMINI_API_KEY is not set; skipping media summarization cleanly.");
-    return { skipped: true, reason: "missing_key", videosDone: 0, podcastsDone: 0 };
+    return { skipped: true, reason: "missing_key", videosDone: 0, podcastsDone: 0, transcribedCount: 0 };
   }
 
   const summariesPath = path.join(dataDir, "media-summaries.json");
+  const transcriptsDir = path.join(dataDir, "media-transcripts");
   const cachePath = path.join(dataDir, "ai-cache-media.json");
   const cache = loadAiCache(cachePath);
 
@@ -203,7 +368,6 @@ export async function runMediaSummarization({
     ? existing
     : { v: 1, updatedAt: null, items: {} };
 
-  // Collect candidate videos & podcasts from latest.json + film/latest.json + DoP archive
   const latest = readJson(path.join(dataDir, "feed", "latest.json"), []);
   const filmLatest = readJson(path.join(dataDir, "film", "latest.json"), []);
   const words = readJson(dopWordsArchivePath(dataDir), null);
@@ -219,8 +383,8 @@ export async function runMediaSummarization({
     if (seenKey.has(id) || seenKey.has(urlKey)) return;
     seenKey.add(id);
     seenKey.add(urlKey);
-    const isYt = Boolean(extractYouTubeId(urlKey));
-    const isPod = item.m === "a" || Boolean(item.au) || Boolean(item.transcriptUrl);
+    const isYt = Boolean(extractYouTubeId(item.vidUrl || urlKey));
+    const isPod = item.m === "a" || Boolean(item.au) || Boolean(item.transcriptUrl) || item.k === "Podcast";
     if (isPod) podcasts.push({ ...item, id });
     else if (isYt && (item.m === "v" || !item.m)) videos.push({ ...item, id });
   };
@@ -238,28 +402,75 @@ export async function runMediaSummarization({
 
   let videosDone = 0;
   let podcastsDone = 0;
+  let transcribedCount = 0;
+  let deepgramHalted = !deepgramEnabled;
   let skippedNoSource = 0;
   let videoAttempts = 0;
   let podcastAttempts = 0;
-  const maxVideoAttempts = videoLimit * 8; // looking for captions costs no Gemini call
-  const maxPodcastAttempts = podcastLimit * 8;
+  const maxVideoAttempts = Math.max(videoLimit * 8, 16);
+  const maxPodcastAttempts = Math.max(podcastLimit * 8, 16);
   const HARD_STOP_REASONS = new Set(["rate_limited", "quota_exhausted", "server_error", "timeout", "network_error", "missing_key", "api_error"]);
 
-  const saveSummary = (item, summary) => {
-    store.items[item.id] = { tldr: summary.tldr, keyPoints: summary.keyPoints, gearMentioned: summary.gearMentioned, summarySource: summary.summarySource, hasTranscript: false, transcriptId: "", u: item.u, at: new Date(now).toISOString() };
+  const saveSummary = (item, summary, transcriptText = "") => {
+    let transcriptId = "";
+    let hasTranscript = false;
+    if (transcriptText && !dryRun) {
+      transcriptId = safeFileId(item.id);
+      fs.mkdirSync(transcriptsDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(transcriptsDir, `${transcriptId}.json`),
+        JSON.stringify({
+          id: item.id,
+          u: item.u,
+          t: item.t || "",
+          s: item.s || "",
+          source: "deepgram-nova-3",
+          text: transcriptText,
+          at: new Date(now).toISOString(),
+        }, null, 2) + "\n",
+        "utf8"
+      );
+      hasTranscript = true;
+    } else if (transcriptText && dryRun) {
+      transcriptId = safeFileId(item.id);
+      hasTranscript = true;
+    }
+    store.items[item.id] = {
+      tldr: summary.tldr,
+      keyPoints: summary.keyPoints,
+      gearMentioned: summary.gearMentioned,
+      summarySource: summary.summarySource,
+      hasTranscript,
+      transcriptId,
+      u: item.u,
+      at: new Date(now).toISOString(),
+    };
   };
 
   for (const v of videos) {
     if (videosDone >= videoLimit || videoAttempts >= maxVideoAttempts) break;
     if (store.items[v.id]?.keyPoints?.length) continue;
-    const h = contentHash({ u: v.u, t: v.t });
+    const h = contentHash({ u: v.vidUrl || v.u, t: v.t });
     if (cacheHas(cache, `vid:${v.id}`, h, { ttlDays: 60, now })) continue;
 
     videoAttempts++;
-    const r = await summarizeVideoItem(v, { fetchImpl, geminiFn, transcriptFetcher });
+    const canTranscribe = !deepgramHalted && transcribedCount < transcribeLimit;
+    const r = await summarizeVideoItem(v, {
+      fetchImpl,
+      geminiFn,
+      transcriptFetcher,
+      canTranscribe,
+      deepgramBufferFn,
+      audioExtractor,
+    });
+    if (r.deepgramStop) {
+      deepgramHalted = true;
+      console.warn(`[summarize-media] Deepgram halted (${r.reason}); continuing with Tier 1/3 only.`);
+    }
+    if (r.transcribed) transcribedCount++;
     if (r.ok && r.summary) {
-      saveSummary(v, r.summary);
-      cacheSet(cache, `vid:${v.id}`, { ok: true, src: r.summary.summarySource }, h, now);
+      saveSummary(v, r.summary, r.transcriptText || "");
+      cacheSet(cache, `vid:${v.id}`, { ok: true, src: r.summary.summarySource, dg: Boolean(r.transcribed) }, h, now);
       videosDone++;
     } else {
       skippedNoSource++;
@@ -267,26 +478,36 @@ export async function runMediaSummarization({
         console.warn(`[summarize-media] Stopping video pass early (${r.reason}) after ${videoAttempts} attempts.`);
         break;
       }
-      cacheSet(cache, `vid:${v.id}`, { ok: false, reason: r.reason }, h, now);
+      if (!r.deepgramStop) cacheSet(cache, `vid:${v.id}`, { ok: false, reason: r.reason }, h, now);
     }
   }
 
   for (const p of podcasts) {
-    if (!p.transcriptUrl) continue; // looked at again when its feed links a transcript
     if (podcastsDone >= podcastLimit || podcastAttempts >= maxPodcastAttempts) break;
     if (store.items[p.id]?.keyPoints?.length) continue;
-    const h = contentHash({ u: p.u, au: p.au || "", tr: p.transcriptUrl || "" });
+    const h = contentHash({ u: p.u, au: p.au || "", tr: p.transcriptUrl || "", notes: (p.contentEncoded || p.x || "").slice(0, 200) });
     if (cacheHas(cache, `pod:${p.id}`, h, { ttlDays: 60, now })) continue;
 
     podcastAttempts++;
+    const canTranscribe = !deepgramHalted && transcribedCount < transcribeLimit;
     const r = await summarizePodcastItem(p, {
       fetchImpl,
       geminiFn,
       transcriptFetcher: podTranscriptFetcher,
+      ytTranscriptFetcher: transcriptFetcher,
+      canTranscribe,
+      deepgramUrlFn,
+      deepgramBufferFn,
+      audioExtractor,
     });
+    if (r.deepgramStop) {
+      deepgramHalted = true;
+      console.warn(`[summarize-media] Deepgram halted (${r.reason}); continuing with Tier 1/3 only.`);
+    }
+    if (r.transcribed) transcribedCount++;
     if (r.ok && r.summary) {
-      saveSummary(p, r.summary);
-      cacheSet(cache, `pod:${p.id}`, { ok: true, src: r.summary.summarySource }, h, now);
+      saveSummary(p, r.summary, r.transcriptText || "");
+      cacheSet(cache, `pod:${p.id}`, { ok: true, src: r.summary.summarySource, dg: Boolean(r.transcribed) }, h, now);
       podcastsDone++;
     } else {
       skippedNoSource++;
@@ -294,7 +515,7 @@ export async function runMediaSummarization({
         console.warn(`[summarize-media] Stopping podcast pass early (${r.reason}) after ${podcastAttempts} attempts.`);
         break;
       }
-      cacheSet(cache, `pod:${p.id}`, { ok: false, reason: r.reason }, h, now);
+      if (!r.deepgramStop) cacheSet(cache, `pod:${p.id}`, { ok: false, reason: r.reason }, h, now);
     }
   }
 
@@ -305,8 +526,8 @@ export async function runMediaSummarization({
     saveAiCache(cachePath, cache, { maxEntries: 6000, ttlDays: 180, now });
   }
 
-  console.log(`[summarize-media] Done: videos=${videosDone}/${videoLimit}, podcasts=${podcastsDone}/${podcastLimit}, skipped=${skippedNoSource}${dryRun ? " (dry-run)" : ""}`);
-  return { skipped: false, videosDone, podcastsDone, skippedNoSource };
+  console.log(`[summarize-media] Done: videos=${videosDone}/${videoLimit}, podcasts=${podcastsDone}/${podcastLimit}, deepgram=${transcribedCount}/${transcribeLimit}, skipped=${skippedNoSource}${dryRun ? " (dry-run)" : ""}`);
+  return { skipped: false, videosDone, podcastsDone, transcribedCount, skippedNoSource };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {

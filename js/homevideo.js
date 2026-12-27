@@ -4,7 +4,7 @@
    auto-verified quality/Leak/EN-VI subtitle pills, 8 torrent + 7 subtitle links, and recent alerts. */
 import { esc, getJSON, filmMetadataFor, when } from "./state.js";
 import { dopLinks } from "./festivals.js";
-import { HOME_VIDEO_CONFIG, TORRENT_LINKS, SUBTITLE_LINKS, fillLink } from "./homevideoconfig.js";
+import { HOME_VIDEO_CONFIG, TORRENT_LINKS, SUBTITLE_LINKS, TV_TORRENT_LINKS, TV_SUBTITLE_LINKS, fillLink, fillTvLink } from "./homevideoconfig.js";
 
 var HV={data:null,err:false,loading:false,wait:[]};
 var MIN_YEAR=2026;
@@ -186,6 +186,16 @@ function hvLinksHTML(f){
   return'<p class="hv-l"><span class="hv-lh">Torrent</span>'+linkList(TORRENT_LINKS,f)+"</p>"
     +'<p class="hv-l"><span class="hv-lh">Subtitles (EN / VI)</span>'+linkList(SUBTITLE_LINKS,f)+"</p>";
 }
+function tvLinkList(L,tv){
+  return L.map(function(t){
+    var l=fillTvLink(t,tv);
+    return l?'<a href="'+esc(l.href)+'" target="_blank" rel="noopener noreferrer">'+esc(l.label)+" ↗</a>":"";
+  }).join("");
+}
+function hvTvLinksHTML(tv){
+  return'<p class="hv-l"><span class="hv-lh">Torrent</span>'+tvLinkList(TV_TORRENT_LINKS,tv)+"</p>"
+    +'<p class="hv-l"><span class="hv-lh">Subtitles (EN / VI)</span>'+tvLinkList(TV_SUBTITLE_LINKS,tv)+"</p>";
+}
 
 function getAlertsSeen(){try{return Number(localStorage.getItem(HV_SEEN_KEY))||0}catch(e){return 0}}
 function markAlertsSeen(ms){try{localStorage.setItem(HV_SEEN_KEY,String(ms||Date.now()))}catch(e){}}
@@ -203,4 +213,4 @@ function alertsHTML(alerts,open){
   return'<details class="rl-al" id="rlAlerts"'+(open?" open":"")+'><summary><span class="rl-al-h">Recent drops &amp; alerts</span><span class="rl-al-r">'+(newN>0?'<span class="hv-new">'+newN+" new</span> ":"")+'<span class="n">'+list.length+'</span></span></summary><div class="rl-al-bd"><ul class="rl-all">'+rows+'</ul><p class="rl-al-f"><a href="rss-releases.xml" type="application/rss+xml">RSS feed (rss-releases.xml)</a>'+(newN>0?' · <button type="button" class="linkbtn" id="rlAlertsSeen">Mark seen</button>':"")+"</p></div></details>";
 }
 
-export { HV, MIN_YEAR, CAT_LABEL, CAT_ORDER, HV_OPTS, HOME_VIDEO_CONFIG, cleanTitle, hvNorm, isAdmin, hasTor, pvodDate, hasHomeRel, dayDiff, isLeak, loadHV, retryHV, buildHvIndex, matchHvFilm, effectiveCats, hvPills, hvBadges, hvLinksHTML, markAlertsSeen, alertsHTML };
+export { HV, MIN_YEAR, CAT_LABEL, CAT_ORDER, HV_OPTS, HOME_VIDEO_CONFIG, cleanTitle, hvNorm, isAdmin, hasTor, pvodDate, hasHomeRel, dayDiff, isLeak, loadHV, retryHV, buildHvIndex, matchHvFilm, effectiveCats, hvPills, hvBadges, hvLinksHTML, hvTvLinksHTML, markAlertsSeen, alertsHTML };

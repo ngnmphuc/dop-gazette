@@ -175,9 +175,9 @@ function renderHome(){
   if(tv)stripTV(tvn);else strip(film);
   // Two topics only (24 Dec 2026: the page was too full); every other one is a tab away, and in Latest
   $("hTopics").innerHTML=tv
-    ?tvn?block("tv-awards","Awards",used,3)+block("tv-criticism","Reviews & criticism",used,3):block("tv-talks","Interviews",used,3)+block("tv-case-studies","Case studies",used,3)
+    ?tvn?block("tv-awards-reviews","Awards & Reviews",used,3)+block("tv-craft-interviews","Craft & Interviews",used,3):block("tv-talks","Interviews",used,3)+block("tv-case-studies","Case studies",used,3)
     :film
-    ?block("film-festivals","Festivals",used,3)+block("criticism","Reviews & criticism",used,3)
+    ?block("film-festivals","Awards & Festivals",used,3)+block("reviews","Reviews",used,3)
     :block("interviews","Interviews",used,3)+block("case-studies","Case studies",used,3);
   // DoP spotlight: the cinematographer in the most stories this week
   var S=film||tv?null:spotPick(used);

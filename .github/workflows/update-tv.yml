@@ -11,6 +11,7 @@ on:
       - "js/tvcore.js"
       - "scripts/trailers.mjs"
       - "scripts/lib/tv-facts.mjs"
+      - "scripts/lib/trakt.mjs"
       - "scripts/lib/tmdb.mjs"
       - "config/tv-series.json"
       - ".github/workflows/update-tv.yml"
@@ -39,6 +40,7 @@ jobs:
     env:
       TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
       TMDB_TOKEN: ${{ secrets.TMDB_TOKEN }}
+      TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5

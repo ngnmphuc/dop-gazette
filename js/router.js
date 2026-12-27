@@ -52,7 +52,7 @@ function pillsHTML(cur,part){
   return'<div class="sw">'+[[false,"Cinematography",tv?"home-tv":"home"],[true,"News",tv?"home-news-tv":"home-news"]].map(function(s){var on=news===s[0];return'<a href="#'+s[2]+'"'+(on?' aria-current="'+(cur?"true":"page")+'"':"")+">"+s[1]+"</a>"}).join("")+"</div>"
     +'<div class="sw">'+mediaSwitch(news?"home-news":"home",tv)+'</div><div class="tabs">'
     +'<a class="pill" href="#'+F[1]+'"'+(cur?"":' aria-current="true"')+">Top Stories</a>"
-    +PILLS.filter(function(p){return p[2]===part&&p[0]!==front}).map(function(p){var n=subList(p[0]).length;return!n&&cur!==p[0]?"":'<a class="pill" href="#home-'+p[0]+'"'+(cur===p[0]?' aria-current="true"':"")+">"+esc(p[1])+"</a>"}).join("")
+    +PILLS.filter(function(p){return p[2]===part&&p[0]!==front}).map(function(p){var n=subList(p[0]).length;return!n&&cur!==p[0]&&!news?"":'<a class="pill" href="#home-'+p[0]+'"'+(cur===p[0]?' aria-current="true"':"")+">"+esc(p[1])+"</a>"}).join("")
     +"</div>";
 }
 function renderTicker(){

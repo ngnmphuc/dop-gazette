@@ -1,6 +1,6 @@
 // feed.js: Story cards and rows, the home page, Latest and its filters, Tech, Film News lists.
 // ES module, loaded by index.html without a build step.
-import { pillarOf } from "./filmpillars.js";
+import { pillarOf, filmNewsTabOf, tvNewsTabOf } from "./filmpillars.js";
 import { seriesIndex, tvOf } from "./tvcore.js";
 import { pillKey, findFeed, loadFilmDay, filmDayLoading, $, norm, LS, loadErrHTML, ALL, CATS, D, G, LANG, PLAY_SVG, TECH_LABEL, TECH_TAGS, catHref, catLabel, catOfItem, conn, dayKey, dayLabel, dayPromises, dm, dmy, ensureScopeData, esc, feedAll, fhay, filmAll, fresh, ft, getJSON, hm, host, inCat, isPill, pillPart, kindTxt, loaded, nk, pillLabel, plural, safeUrl, slug, timeShort, ts, tt, tx, ui, when, offTopic, fmtTag, utcStamp, isRead } from "./state.js";
 import { cineVerdict, gateContext, isDeath, oneAwardEach, oneDeathEach } from "./cinegate.js";
@@ -245,8 +245,8 @@ function subList(p){
     if(p==="news-tv")return tvAll().filter(function(x){return!tvCine(x)});
     var k=pillKey(p);
     if(pillPart(p)==="tvc")return tvAll().filter(function(x){return tvCine(x)&&(verdict(x).pillar||"case_studies")===k});
-    if(pillPart(p)==="tvn")return tvAll().filter(function(x){return tvTopic(x)===k});
-    if(pillPart(p)==="film")return filmNews().filter(function(x){return filmTopic(x)===k});
+    if(pillPart(p)==="tvn")return tvAll().filter(function(x){return!tvCine(x)&&tvNewsTabOf(x,filmTopic(x))===k});
+    if(pillPart(p)==="film")return filmNews().filter(function(x){return filmNewsTabOf(x,filmTopic(x))===k});
     // Podcast episodes about cinematography are interviews too: Home's stream leaves them out, this tab does not
     var pods=k==="interviews"?feedAll().filter(function(x){return x.m==="a"&&onCine(x)&&verdict(x).pillar===k&&!isTv(x)}):[];
     return uniq(cineAll().concat(pods).filter(function(x){return verdict(x).pillar===k})).sort(byTime);
@@ -378,7 +378,8 @@ function stageTag(x){var s=STAGES.filter(function(z){return z[0]===x._stg})[0];r
 
 /* ---------- lists ---------- */
 var SUB_NOTE={cinematography:"every cinematography story, newest first","case-studies":"how films and scenes were lit, framed and shot",interviews:"cinematographers and their crews on their work, in print, video and podcast","gear-optics":"cameras, lenses, lighting and grip made for cinema","film-color":"film stock, the lab, color, and virtual production",societies:"cinematography prizes, the societies and Camerimage",
-  production:"new films, shoots and the people hired to make them","film-crafts":"making of, and every craft behind the picture","film-interviews":"filmmakers on their work","film-festivals":"line-ups, juries, prizes and awards",criticism:"reviews, essays and profiles"};
+  production:"greenlights, shoots, casting, film commissions and studio moves","film-crafts":"making of, VFX, editing, sound and every craft behind the picture","film-interviews":"filmmakers and cinematographers on their work","film-festivals":"awards races, nominations, festival line-ups and juries",reviews:"film reviews, essays and critical analysis","box-office":"weekend grosses, ticket sales and box-office analysis",
+  "tv-series-news":"scripted series orders, renewals, premieres and TV production news","tv-craft-interviews":"TV cinematography, craft breakdowns and showrunner/DoP interviews","tv-awards-reviews":"Emmy, BAFTA TV, Golden Globes coverage and series reviews"};
 function listSource(r){
   var F=feedAll();
   if(r.v==="latest"&&!r.p)return homeAll().filter(onCine);

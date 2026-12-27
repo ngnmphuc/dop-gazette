@@ -16,15 +16,18 @@ import { key, seriesIndex, seriesOf } from "../js/tvcore.js";
 import { tmdbClient, pickTrailer, seasonCrew, sameTitle } from "./lib/tmdb.mjs";
 import { wikiFacts, ascSpecs } from "./lib/tv-facts.mjs";
 import { lookupShow } from "./lib/justwatch.mjs";
-import { samePerson, nominated, reported, pickShow, toSeries, worthy, followed, sane } from "./lib/tv-series.mjs";
+import { traktClient } from "./lib/trakt.mjs";
+import { samePerson, nominated, reported, pickShow, toSeries, worthy, followed, sane, evaluateTvLifecycle, matchWatchlistDopsFromAggregateCredits } from "./lib/tv-series.mjs";
 
 const ROOT = process.env.TV_ROOT ? path.resolve(process.env.TV_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const P = (...a) => path.join(ROOT, ...a), DRY = process.argv.includes("--dry-run"), NOW = Date.now();
 const MAZE = process.env.TV_MAZE || "https://api.tvmaze.com", IMDB = process.env.TV_IMDB || "https://datasets.imdbws.com/title.ratings.tsv.gz", WD = process.env.TV_WD || "https://query.wikidata.org/sparql";
 const GAP = Number(process.env.TV_GAP ?? 560), UA = "DoPGazette/1.0 (+https://github.com/ngnmphuc/dop-gazette)";
 const conf = await readJSON(P("config", "tv-series.json"), null), prev = await readJSON(P("data", "tv.json"), null), fest = await readJSON(P("data", "festivals.json"), {});
+const watchlistDoc = await readJSON(P("data", "watchlist.json"), { names: [] });
+const watchlistNames = (watchlistDoc?.names || []).map((w) => (typeof w === "string" ? w : w?.name || "")).filter(Boolean);
 if (!conf) { console.error("config/tv-series.json cannot be read"); process.exit(1); }
-const src = { tvmaze: { ok: true, n: 0, failed: 0 }, imdb: { ok: false }, wikidata: { ok: false } };
+const src = { tvmaze: { ok: true, n: 0, failed: 0 }, imdb: { ok: false }, wikidata: { ok: false }, trakt: { ok: true, n: 0, failed: 0, skipped: true } };
 const old = new Map((prev?.series || []).map((s) => [key(s.t), s]));
 
 let last = 0;
@@ -41,15 +44,25 @@ async function maze(p) {
   }
 }
 
-// 1. Candidates
+// 1. Candidates (owner list, awards, anticipated Trakt shows, press buzz)
 const noms = nominated(fest, NOW), pool = new Map(), put = (t, o) => { const k = key(t); pool.set(k, { t, ...(pool.get(k) || {}), ...o }); };
 for (const s of conf.series) put(s.t, { seed: true, y: s.y, conf: s });
 for (const [, r] of noms) put(r.t, { n: r.n, cam: r.cam, dop: r.dop, ev: [...r.ev], ...(pool.get(key(r.t))?.seed ? { t: pool.get(key(r.t)).t } : {}) });
 for (const t of conf.candidates || []) if (!pool.has(key(t))) put(t, { cand: true });
 for (const s of prev?.series || []) if (!pool.has(key(s.t))) put(s.t, { y: s.y, had: true, outlets: s.why === "press" || s.why === "new" ? conf.gate.press.outlets : 0 });
 const stories = []; for (const f of ["data/film/latest.json", "data/feed/latest.json"]) { const d = await readJSON(P(f), []); stories.push(...(Array.isArray(d) ? d : [])); }
-for (const r of reported(stories, followed(conf, prev), conf.gate.press.outlets, NOW)) put(r.t, { outlets: r.outlets });
-console.log(`TV: ${pool.size} candidates (${conf.series.length} followed, ${noms.size} nominated)`);
+for (const r of reported(stories, followed(conf, prev), Math.min(2, conf.gate.press.outlets), NOW)) put(r.t, { outlets: r.outlets });
+
+const trakt = traktClient();
+const anticipatedMap = trakt.on ? await trakt.anticipatedShows(100) : new Map();
+if (trakt.on && anticipatedMap.size) {
+  for (const [, a] of anticipatedMap) {
+    if (a.anticipatedCount >= 5000 && a.title && !pool.has(key(a.title))) {
+      put(a.title, { y: a.year, anticipatedCount: a.anticipatedCount });
+    }
+  }
+}
+console.log(`TV: ${pool.size} candidates (${conf.series.length} followed, ${noms.size} nominated, ${anticipatedMap.size} Trakt anticipated)`);
 
 // 2. TVmaze
 const found = [], missing = [];
@@ -60,8 +73,20 @@ for (const c of pool.values()) {
   show = await maze(`/shows/${id}?embed[]=seasons&embed[]=nextepisode`);
   if (!show) { if (was) found.push([was, c]); continue; }
   const s = toSeries(show, { y: c.y }); if (c.seed) s.t = c.conf.t;
+  s.type = show.type || "";
   c.animation = /^animation$/i.test(show.type || "");
-  found.push([{ ...s, dop: was?.dop || [], by: was?.by || [], ir: was?.ir || 0, iv: was?.iv || 0 }, c]);
+  const ant = s.im && anticipatedMap.get(s.im.toLowerCase());
+  const anticipatedCount = ant?.anticipatedCount || c.anticipatedCount || was?.anticipatedCount || 0;
+  found.push([{
+    ...s,
+    dop: was?.dop || [],
+    by: was?.by || [],
+    ir: was?.ir || 0,
+    iv: was?.iv || 0,
+    totalPlays: was?.totalPlays || 0,
+    watchers: was?.watchers || 0,
+    anticipatedCount,
+  }, c]);
 }
 if (src.tvmaze.failed > pool.size / 4) src.tvmaze.ok = false;
 
@@ -73,13 +98,34 @@ try {
   src.imdb = { ok: true, n };
 } catch (e) { src.imdb = { ok: false, err: e.message }; }
 
-// 4. The gate, before asking more
+// 3b. Trakt cumulative totalPlays & watchers (anchored strictly by imdb_id; graceful fallback when TRAKT_CLIENT_ID unset)
+if (trakt.on) {
+  for (const [s] of found) {
+    if (!s.im || !trakt.stat.ok) continue;
+    const st = await trakt.showStats(s.im);
+    if (st) {
+      if (st.totalPlays > 0) s.totalPlays = st.totalPlays;
+      if (st.watchers > 0) s.watchers = st.watchers;
+    }
+  }
+}
+src.trakt = { ...trakt.stat };
+
+// 4. The gate (2-Stage Lifecycle Gating + legacy worthy labels for backwards compatibility)
 const kept = [], out = [], keys = new Set();
 for (const [s, c] of found) {
-  const why = worthy(s, c, conf.gate, conf.networks, NOW);
-  if (!why) { out.push(`${s.t} (${s.ir || "no rating"}, ${s.iv || 0})`); continue; }
+  const hasWl = (s.dop || []).some((d) => watchlistNames.some((w) => samePerson(w, d))) || (c.dop || []).some((d) => watchlistNames.some((w) => samePerson(w, d)));
+  const lc = evaluateTvLifecycle(s, { ...c, watchlistDop: hasWl }, NOW);
+  const legacyWhy = worthy(s, c, conf.gate, conf.networks, NOW);
+  const lowRated = !c.seed && s.ir > 0 && s.ir < 6.5 && (s.iv || 0) > 1500 && !hasWl && !(c.cam > 0) && !lc.gates.includes("festivals");
+  const why = (lc.pruned || lowRated) ? "" : (legacyWhy || (lc.pass ? lc.reason : ""));
+  if (!why) { out.push(`${s.t} (${s.ir || "no rating"}, ${s.iv || 0}, ${lowRated ? "low_rated" : lc.reason})`); continue; }
   if (keys.has(s.tvm)) continue; keys.add(s.tvm);
-  s.why = why; for (const d of c.dop || []) if (!s.dop.some((x) => samePerson(x, d))) s.dop.push(d);
+  s.why = why;
+  s.stage = lc.stage;
+  s.gates = lc.gates;
+  delete s.type;
+  for (const d of c.dop || []) if (!s.dop.some((x) => samePerson(x, d))) s.dop.push(d);
   if (c.conf) for (const f of ["own", "film", "aka"]) if (c.conf[f]) s[f] = c.conf[f];
   kept.push(s);
 }
@@ -133,12 +179,21 @@ if (FACTS) {
   const pages = new Map(Object.entries(fest.filmInfo || {}).filter(([, f]) => f.im).map(([p, f]) => [f.im, p]));
   for (const s of kept) {
     const was = old.get(key(s.t)) || {}, cur = s.seasons.filter((x) => x.s && x.s <= day0).at(-1) || s.seasons[0];
-    for (const f of ["tmdb", "dir", "rt", "links", "bud", "views", "ar", "kit", "yt", "wp"]) if (was[f] && !s[f]) s[f] = was[f];
+    for (const f of ["tmdb", "dir", "rt", "links", "bud", "views", "ar", "kit", "yt", "wp", "totalPlays", "watchers", "anticipatedCount"]) if (was[f] && !s[f]) s[f] = was[f];
     for (const x of s.seasons) { const w = (was.seasons || []).find((y) => y.n === x.n); for (const f of ["dop", "dir", "yt", "spec"]) if (w?.[f]) x[f] = w[f]; }
     if (tm.on && tm.stat.failed < 12) {
       if (!s.tmdb && s.im) s.tmdb = (await tm.get(`/find/${s.im}?external_source=imdb_id`))?.tv_results?.[0]?.id;
       if (!s.tmdb) { const r = (await tm.get(`/search/tv?query=${encodeURIComponent(s.t)}`))?.results?.filter((x) => sameTitle(x, s.t, s.y)) || []; if (r.length === 1) s.tmdb = r[0].id; }
       if (s.tmdb) {
+        // Series-level /tv/{id}/aggregate_credits catches pilot and multi-episode Watchlist DoPs
+        const agg = await tm.get(`/tv/${s.tmdb}/aggregate_credits`);
+        if (agg) {
+          for (const d of matchWatchlistDopsFromAggregateCredits(agg, watchlistNames)) {
+            if (!s.dop.some((z) => samePerson(z, d))) s.dop.push(d);
+            if (!Array.isArray(s.gates)) s.gates = [];
+            if (!s.gates.includes("watchlist_dop")) s.gates.push("watchlist_dop");
+          }
+        }
         // A season over for good is read once; the last one and the next one every time
         for (const x of s.seasons) if (!x.dir || x === s.seasons.at(-1) || x === cur) {
           const r = await tm.get(`/tv/${s.tmdb}/season/${x.n}?append_to_response=aggregate_credits,videos&include_video_language=en,null`); if (!r) continue;
@@ -173,7 +228,15 @@ if (FACTS) {
   }
   src.facts = { ok: bad.jw < 5 && bad.wiki < 5 && tm.stat.failed < 12, ...n, ...(bad.why ? { wikiErr: bad.why } : {}), ...(tm.stat.err ? { tmdbErr: tm.stat.err } : {}), ...(tm.on ? {} : { tmdbKey: false }) };
 }
-for (const s of kept) { s.dop = s.dop.slice(0, 8); s.by = s.by.slice(0, 4); }
+// Refresh Watchlist DoP gate after Wikidata/TMDb credits are populated
+for (const s of kept) {
+  s.dop = s.dop.slice(0, 8);
+  s.by = s.by.slice(0, 4);
+  if ((s.dop || []).some((d) => watchlistNames.some((w) => samePerson(w, d)))) {
+    if (!Array.isArray(s.gates)) s.gates = [];
+    if (!s.gates.includes("watchlist_dop")) s.gates.push("watchlist_dop");
+  }
+}
 
 kept.sort((a, b) => a.t.localeCompare(b.t));
 const data = { v: 1, updatedAt: new Date(NOW).toISOString(), src, series: kept };
@@ -181,6 +244,6 @@ const bad = sane(data, prev, conf.series.length);
 console.log(`TV: ${kept.length} series kept (${Object.entries(kept.reduce((n, s) => ((n[s.why] = (n[s.why] || 0) + 1), n), {})).map((x) => x.join(" ")).join(", ")}); sources ${JSON.stringify(src)}`);
 console.log("not on TVmaze: " + (missing.join("; ") || "none"));
 console.log("below the gate: " + (out.join("; ") || "none"));
-if (DRY || process.env.TV_PRINT) for (const s of kept) console.log(`  ${s.t} (${s.y || "?"}) ${s.net} · ${s.st} · ${s.ir}/${s.iv} · ${s.why} · ${s.fmt} · DoP ${s.dop.join(", ") || "-"} · by ${s.by.join(", ") || "-"} · ${s.seasons.slice(-1).map((x) => `S${x.n} ${x.s}→${x.e} ${x.ep}ep`)}${s.next ? " next " + s.next.d : ""}`);
+if (DRY || process.env.TV_PRINT) for (const s of kept) console.log(`  ${s.t} (${s.y || "?"}) ${s.net} · ${s.st} · ${s.ir}/${s.iv} · plays=${s.totalPlays || 0} ant=${s.anticipatedCount || 0} · ${s.why} [${(s.gates || []).join(",")}] · ${s.fmt} · DoP ${s.dop.join(", ") || "-"} · by ${s.by.join(", ") || "-"} · ${s.seasons.slice(-1).map((x) => `S${x.n} ${x.s}→${x.e} ${x.ep}ep`)}${s.next ? " next " + s.next.d : ""}`);
 if (bad) { console.error("Not saved, the previous file stays: " + bad); process.exit(1); }
 if (!DRY) await fs.writeFile(P("data", "tv.json"), JSON.stringify(data) + "\n");

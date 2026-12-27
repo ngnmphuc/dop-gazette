@@ -235,9 +235,11 @@
 </div></footer>
 <div class="player" id="player" hidden>
   <section class="tx" id="txPanel" aria-label="Transcript" hidden></section>
+  <section class="tx pl-take" id="plTakePanel" aria-label="Key Takeaways" hidden></section>
+  <div class="pl-yt" id="plYtWrap" hidden><div id="plYtFrame"></div></div>
   <div class="pl-meta"><a id="plTitle" href="#podcasts"></a><span id="plShow"></span><a class="pl-src" id="plSrc" href="#" target="_blank" rel="noopener noreferrer" hidden>Listen on the source ↗</a></div>
-  <div class="pl-ctl"><button type="button" id="plBack" aria-label="Rewind 15 seconds">−15</button><button type="button" class="pl-play paused" id="plPlay" aria-label="Play"></button><button type="button" id="plFwd" aria-label="Forward 30 seconds">+30</button></div>
-  <div class="pl-seek"><span id="plCur">0:00</span><input id="plRange" type="range" min="0" max="1000" step="1" value="0" aria-label="Seek timeline" aria-valuetext="0:00"><span id="plDur">0:00</span><button type="button" class="pl-rate" id="plText" aria-pressed="false" aria-controls="txPanel">Text</button><button type="button" class="pl-rate" id="plRate" aria-label="Change playback speed: 1×">1×</button></div>
+  <div class="pl-ctl"><button type="button" id="plBack" aria-label="Rewind 15 seconds">−15</button><button type="button" class="pl-play paused" id="plPlay" aria-label="Play"></button><button type="button" id="plFwd" aria-label="Forward 15 seconds">+15</button></div>
+  <div class="pl-seek"><span id="plCur">0:00</span><input id="plRange" type="range" min="0" max="1000" step="1" value="0" aria-label="Seek timeline" aria-valuetext="0:00"><span id="plDur">0:00</span><button type="button" class="pl-rate" id="plVid" aria-pressed="false" hidden>Video</button><button type="button" class="pl-rate" id="plTake" aria-pressed="false" aria-controls="plTakePanel" hidden>Takeaways</button><button type="button" class="pl-rate" id="plText" aria-pressed="false" aria-controls="txPanel">Text</button><button type="button" class="pl-rate" id="plRate" aria-label="Change playback speed: 1×">1×</button></div>
   <button type="button" class="pl-x" id="plClose" aria-label="Close audio player">✕</button>
   <audio id="plAudio" preload="metadata"></audio>
 </div>

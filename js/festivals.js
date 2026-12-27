@@ -252,8 +252,22 @@ function filmFacts(f,t,year,tv,opt){
   n.push(fi.rt?'<span class="fx-r" title="Rotten Tomatoes Tomatometer"><b>RT</b> '+esc(String(fi.rt).replace(/%?$/,"%"))+"</span>":'<span class="fx-r"><b>RT</b> '+TBA+"</span>");
   // Budget and box office: a cinema release's figures (not shown for television), always in US dollars
   var fy=+fi.y||+fi.releaseYear||+String(fi.rel||fi.th||((fi.rels||[])[0]||{}).d||year||"").slice(0,4)||0;
+  var fmtCompact=function(v){var num=Number(v)||0;if(num<=0)return"";if(num>=1e6)return(num/1e6).toFixed(1).replace(/\.0$/,"")+"M";if(num>=1e3)return(num/1e3).toFixed(1).replace(/\.0$/,"")+"K";return String(Math.round(num))};
   if(!isTv){n.push(usdRow("Budget",fi.bud,fy));n.push(usdRow("Box office",fi.gro,fy))}
-  else{n.push("<span><em>Budget</em> "+(fi.budTv?esc(fi.budTv):TBA)+"</span>");n.push("<span><em>Views</em> "+(fi.views?esc(fi.views):TBA)+"</span>")}
+  else{
+    n.push("<span><em>Budget</em> "+(fi.budTv?esc(fi.budTv):TBA)+"</span>");
+    var tvs=fi.tvs||{};
+    var plays=Number(fi.totalPlays||tvs.totalPlays||0),watchers=Number(fi.watchers||tvs.watchers||0),antic=Number(fi.anticipatedCount||tvs.anticipatedCount||0);
+    var isUpcoming=Boolean(fi.upcoming||(antic>0&&!plays));
+    if(isUpcoming){
+      var aTxt=antic>0?fmtCompact(antic)+" anticipated":(fi.iv>0?fmtCompact(fi.iv)+" IMDb votes":"");
+      n.push('<span title="Trakt watchlist anticipation"><em>Anticipated</em> '+(aTxt?esc(aTxt):TBA)+"</span>");
+    }else{
+      var pTxt=plays>0?fmtCompact(plays)+" plays":(fi.iv>0?fmtCompact(fi.iv)+" IMDb votes":"");
+      var wTip=watchers>0?' title="'+esc(fmtCompact(watchers)+" unique viewers (Trakt)")+'"':"";
+      n.push("<span"+wTip+"><em>Total Plays</em> "+(pTxt?esc(pTxt):TBA)+"</span>");
+    }
+  }
   var aspectRatios=Array.isArray(fi.aspectRatio)?fi.aspectRatio.filter(Boolean):(fi.ar?[fi.ar]:[]);
   n.push("<span><em>Aspect ratio</em> "+(aspectRatios.length?esc(aspectRatios.join(" · ")):TBA)+"</span>");
   var rd=function(d){var dt=Date.parse(d+"T12:00:00");return isNaN(dt)?esc(d):esc(dmy(new Date(dt)))};

@@ -2215,3 +2215,99 @@ export async function sendTelegramAlerts(alerts, fetchFn = globalThis.fetch, { t
   }
 }
 
+/* ---------- Wave 2: TV-Native Torrent & Subtitle Matching (Zero Regression to Feature Films) ---------- */
+const TV_REJECT_CAM = /\b(?:(?:hd|hq|new|pro|real|web|clean|hand)[-._ ]?)?(?:cam|ts|tc)(?:rip)?\b|\b(?:telesync|tele-?sync|telecine|predvd|dvdscr|bdscr|webscr|screener|workprint|bootleg|480p|360p|240p|sample|trailer)\b/i;
+const TV_SEASON_EP_RE = /\bS(\d{1,2})E(\d{1,2})\b/i;
+const TV_SEASON_PACK_RE = /\b(?:S(\d{1,2})(?:\s*[-._]?\s*(?:complete|full|pack))?|Season\s*(\d{1,2})(?:\s*[-._]?\s*(?:complete|full|pack))?)\b/i;
+const TV_HD_RES_RE = /\b(2160p|4k|1080p|720p)\b/i;
+const TV_CLEAN_SRC_RE = /\b(web[\s._-]?dl|web[\s._-]?rip|blu[\s._-]?ray|bdrip|brrip|remux|hdtv)\b/i;
+
+/** Parse TV release naming (S01E01, S01 Complete, Season 1, S\d{2}) and quality/clean status */
+export function parseTvReleaseTag(releaseTitle) {
+  const raw = String(releaseTitle || "").trim();
+  if (!raw || TV_REJECT_CAM.test(raw)) {
+    return { valid: false, season: 0, episode: 0, complete: false, quality: "", clean: false };
+  }
+  const epM = TV_SEASON_EP_RE.exec(raw);
+  const packM = !epM ? TV_SEASON_PACK_RE.exec(raw) : null;
+  if (!epM && !packM) {
+    return { valid: false, season: 0, episode: 0, complete: false, quality: "", clean: false };
+  }
+  const season = Number(epM ? epM[1] : (packM[1] || packM[2])) || 0;
+  const episode = epM ? (Number(epM[2]) || 0) : 0;
+  const complete = Boolean(!epM && (/\b(?:complete|full|pack)\b/i.test(raw) || (packM && !epM)));
+  const resM = TV_HD_RES_RE.exec(raw);
+  const srcM = TV_CLEAN_SRC_RE.exec(raw);
+  const res = resM ? resM[1].toUpperCase().replace("2160P", "2160p").replace("1080P", "1080p").replace("720P", "720p") : "";
+  const src = srcM ? srcM[1].replace(/[\s._-]+/g, "-").toUpperCase().replace("BLURAY", "BluRay").replace("BLU-RAY", "BluRay").replace("WEBRIP", "WEBRip") : "";
+  const clean = Boolean(res && (src || SCENE_WEB.test(raw)));
+  const quality = [res, src || (clean ? "WEB" : "")].filter(Boolean).join(" ");
+  return { valid: season > 0, season, episode, complete, quality, clean };
+}
+
+/** Verify whether a torrent release title is a clean HD+ TV release matching showTitle (and optional target season) */
+export function isTvReleaseMatch(releaseTitle, showTitle, { season = 0 } = {}) {
+  const tag = parseTvReleaseTag(releaseTitle);
+  if (!tag.valid || !tag.clean) return { match: false, tag };
+  if (season > 0 && tag.season !== season) return { match: false, tag };
+  const nt = norm(showTitle);
+  const nr = norm(releaseTitle);
+  if (!nt || !nr) return { match: false, tag };
+  const words = nt.split(" ").filter(Boolean);
+  const prefixOk = nr.startsWith(nt + " ") || nr === nt || words.every((w) => nr.includes(w));
+  if (!prefixOk) return { match: false, tag };
+  return { match: true, tag };
+}
+
+/** Query EZTV JSON API (eztvx.to) strictly by numeric imdb_id (without "tt" prefix) */
+export async function fetchEztvTorrents(imdbId, fetchJSON, { showTitle = "", season = 0, limit = 100 } = {}) {
+  const m = /^tt0*(\d+)$/i.exec(String(imdbId || "").trim());
+  if (!m || typeof fetchJSON !== "function") return [];
+  const imdbNum = m[1];
+  const url = `https://eztvx.to/api/get-torrents?imdb_id=${encodeURIComponent(imdbNum)}&limit=${limit}`;
+  const data = await fetchJSON(url).catch(() => null);
+  const list = Array.isArray(data?.torrents) ? data.torrents : [];
+  const out = [];
+  for (const item of list) {
+    const title = String(item?.title || item?.filename || "").trim();
+    if (!title) continue;
+    const tag = parseTvReleaseTag(title);
+    if (!tag.valid || !tag.clean) continue;
+    if (season > 0 && tag.season !== season) continue;
+    if (showTitle) {
+      const check = isTvReleaseMatch(title, showTitle, { season });
+      if (!check.match) continue;
+    }
+    const seeds = Number(item?.seeds || 0);
+    const sizeBytes = Number(item?.size_bytes || 0);
+    out.push({
+      title,
+      season: Number(item?.season) || tag.season,
+      episode: Number(item?.episode) || tag.episode,
+      complete: tag.complete,
+      quality: tag.quality,
+      seeds,
+      sizeBytes,
+      magnet: String(item?.magnet_url || ""),
+      source: "EZTV",
+    });
+  }
+  return out.sort((a, b) => (b.complete ? 1 : 0) - (a.complete ? 1 : 0) || b.season - a.season || b.episode - a.episode || b.seeds - a.seeds);
+}
+
+/** Verify a TV Series season against EZTV (primary) + optional subtitle verification */
+export async function verifyTvSeriesRelease(show, fetchJSON, { season = 0 } = {}) {
+  const imdb = String(show?.im || show?.imdb || "").trim();
+  const title = String(show?.t || "").trim();
+  const hits = imdb ? await fetchEztvTorrents(imdb, fetchJSON, { showTitle: title, season }) : [];
+  const best = hits[0] || null;
+  return {
+    ok: Boolean(best),
+    source: best ? best.source : "",
+    best: best ? best.quality : "",
+    season: best ? best.season : season,
+    episode: best ? best.episode : 0,
+    complete: Boolean(best && best.complete),
+    hits: hits.length,
+  };
+}

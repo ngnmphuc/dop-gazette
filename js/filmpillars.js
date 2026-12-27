@@ -108,4 +108,78 @@ function pillarOf(x) {
   if (x.hint && PILLARS.indexOf(x.hint) > -1) return r(x.hint, "source");
   return { pillar: "", by: "" };
 }
-export { execMove, screenTrade, PILLARS, PILLAR_LABEL, PATH_PILLAR, pathPillar, pillarOf };
+
+/* ---------- Wave 2: Redesigned Film News (6 sub-tabs) & TV News (3 sub-tabs) + Legacy Migration ---------- */
+var NEWS_SUBTABS = ["production", "craft", "interviews", "awards_festivals", "reviews", "box_office"];
+var NEWS_SUBTAB_LABEL = {
+  production: "Production",
+  craft: "Craft",
+  interviews: "Interviews",
+  awards_festivals: "Awards & Festivals",
+  reviews: "Reviews",
+  box_office: "Box Office",
+};
+var TV_NEWS_SUBTABS = ["series_news", "craft_interviews", "awards_reviews"];
+var TV_NEWS_SUBTAB_LABEL = {
+  series_news: "Series & News",
+  craft_interviews: "Craft & Interviews",
+  awards_reviews: "Awards & Reviews",
+};
+var BOX_OFFICE_RE = /\bbox[- ]office\b|opening weekend|weekend (?:gross|box|ticket|haul|tally)|\bgrosse[sd]\b|ticket sales|\badmissions\b|\bdomestic gross\b|\bglobal gross\b|\bworldwide gross\b|\bcinema[sc]ore\b|\bper[- ]theater average\b/i;
+var BOX_OFFICE_DOM = /(^|\.)(boxofficepro\.com|the-numbers\.com|boxofficemojo\.com|boxofficevietnam\.com|comscore\.com)$/i;
+var BOX_OFFICE_PATH = /\/box-?office(?:\/|$)/i;
+
+function isBoxOfficeStory(x) {
+  if (!x) return false;
+  var text = [x.te, x.t, x.title, x.original].filter(Boolean).join(" ");
+  if (BOX_OFFICE_RE.test(text)) return true;
+  var u = String(x.u || x.url || "");
+  if (BOX_OFFICE_PATH.test(u)) return true;
+  try {
+    var h = u ? new URL(u).hostname.replace(/^www\./, "") : String(x.d || "");
+    if (BOX_OFFICE_DOM.test(h)) return true;
+  } catch (e) {}
+  return false;
+}
+
+/**
+ * Map any Film News story (current or legacy archived category) to one of the 6 Film News sub-tabs:
+ *   production | craft | interviews | awards_festivals | reviews | box_office
+ * Legacy migrations:
+ *   criticism -> reviews
+ *   festivals / awards -> awards_festivals
+ *   industry -> box_office (if box-office related) else production
+ */
+function filmNewsTabOf(x, rawPillar) {
+  var aiTab = String((x && x.ai && x.ai.newsTab) || (x && x.newsTab) || "").toLowerCase().trim();
+  if (NEWS_SUBTABS.indexOf(aiTab) >= 0) return aiTab;
+  var raw = String(rawPillar || (x && x.ai && x.ai.p) || (x && x.pillar) || "").toLowerCase().trim();
+  if (!raw && x) {
+    raw = pillarOf({ title: x.te || x.t || x.title || "", original: x.t || x.original || "", url: x.u || x.url || "" }).pillar;
+  }
+  if (raw === "box_office" || raw === "box-office" || raw === "boxoffice" || isBoxOfficeStory(x)) return "box_office";
+  if (raw === "criticism" || raw === "reviews" || raw === "review") return "reviews";
+  if (raw === "festivals" || raw === "awards" || raw === "awards_festivals" || raw === "awards-festivals") return "awards_festivals";
+  if (raw === "craft" || raw === "crafts") return "craft";
+  if (raw === "interviews" || raw === "interview") return "interviews";
+  if (raw === "industry" || raw === "industry-news" || raw === "production") return "production";
+  return "production";
+}
+
+/**
+ * Map any TV News story (current or legacy archived category) to one of the 3 TV News sub-tabs:
+ *   series_news | craft_interviews | awards_reviews
+ */
+function tvNewsTabOf(x, rawPillar) {
+  var aiTab = String((x && x.ai && x.ai.tvTab) || (x && x.tvTab) || "").toLowerCase().trim();
+  if (TV_NEWS_SUBTABS.indexOf(aiTab) >= 0) return aiTab;
+  var raw = String(rawPillar || (x && x.ai && x.ai.p) || (x && x.pillar) || "").toLowerCase().trim();
+  if (!raw && x) {
+    raw = pillarOf({ title: x.te || x.t || x.title || "", original: x.t || x.original || "", url: x.u || x.url || "" }).pillar;
+  }
+  if (raw === "craft" || raw === "crafts" || raw === "interviews" || raw === "interview" || raw === "craft_interviews") return "craft_interviews";
+  if (raw === "festivals" || raw === "awards" || raw === "awards_festivals" || raw === "criticism" || raw === "reviews" || raw === "awards_reviews") return "awards_reviews";
+  return "series_news";
+}
+
+export { execMove, screenTrade, PILLARS, PILLAR_LABEL, PATH_PILLAR, pathPillar, pillarOf, NEWS_SUBTABS, NEWS_SUBTAB_LABEL, TV_NEWS_SUBTABS, TV_NEWS_SUBTAB_LABEL, isBoxOfficeStory, filmNewsTabOf, tvNewsTabOf };
