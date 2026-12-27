@@ -291,6 +291,11 @@ export function mergeable(a, b, { hours = 72 } = {}) {
   // two titles in quotes and none in common: two works
   const qa = quotedTitles(a), qb = quotedTitles(b);
   if (qa.length && qb.length && !qa.some((x) => qb.some((y) => x === y || x.includes(y) || y.includes(x)))) return false;
+  // one work, and not one more word in common: two stories about it (a new scene, a talk with the cast), not one event
+  if (qa.length && qb.length) {
+    const T = new Set([...qa, ...qb].join(" ").split(" ")), W = (x) => new Set(fold(stripPublisher(x.te || x.t || "", x.s)).split(/[^\p{L}\p{N}]+/u).filter((w) => (w.length > 2 || /\d/.test(w)) && !T.has(w) && !STOP2.has(w) && !/^(?:series|season|film|movie|show|premieres?|more|that|this|first|all)$/.test(w)));
+    const B = W(b); if (![...W(a)].some((w) => B.has(w))) return false;
+  }
   return true;
 }
 // The story that stands for the group: craft and editorial depth first, then the trades, then a full summary and a
