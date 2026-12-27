@@ -426,14 +426,115 @@ export class SourceError extends Error {
 }
 const CHALLENGE = /awswaf|aws-waf-token|cf-chl|challenge-platform|<title>\s*(?:Just a moment|Attention Required|Access Denied)|verify you are (?:a )?human/i;
 /** SUCCESS here means "a page came back"; the technical data still has to be found in it. */
-export function classifyResponse(status, body = "") {
+export function classifyResponse(status, body = "", headers = null) {
+  const wafAction = headers && typeof headers.get === "function"
+    ? headers.get("x-amzn-waf-action")
+    : (headers && (headers["x-amzn-waf-action"] || headers["X-Amzn-Waf-Action"]));
+  if (status === 202 || wafAction) return "BLOCKED"; // AWS WAF challenge or accepted-not-delivered bot check
   if (status === 429) return "RATE_LIMITED";
   if ([401, 403, 451].includes(status)) return "BLOCKED";
-  if (status === 202) return "BLOCKED"; // accepted, not delivered: a bot check answers this way
   if (status >= 500) return CHALLENGE.test(body) ? "BLOCKED" : "NETWORK_ERROR";
   if (status === 404 || status === 410) return "NO_DATA";
   if (status < 200 || status >= 300) return "NETWORK_ERROR";
-  return CHALLENGE.test(body) && !/<h1\b/i.test(body) ? "BLOCKED" : "SUCCESS";
+  return CHALLENGE.test(body) && !/<h1\b/i.test(body) && !/"technicalSpecifications"/.test(body) ? "BLOCKED" : "SUCCESS";
+}
+
+const IMDB_GRAPHQL_URL = "https://graphql.imdb.com/";
+const IMDB_TECH_QUERY = `query TechSpecs($id: ID!) {
+  title(id: $id) {
+    id
+    titleText { text }
+    releaseYear { year }
+    technicalSpecifications {
+      aspectRatios { items { aspectRatio attributes { text } } }
+      cameras { items { camera attributes { text } } }
+      negativeFormats { items { negativeFormat attributes { text } } }
+      processes { items { process attributes { text } } }
+    }
+  }
+}`;
+
+export function imdbTechnicalUrl(imdb) {
+  const id = String(imdb || "").trim();
+  return /^tt\d+$/.test(id) ? `https://www.imdb.com/title/${id}/technical/` : "";
+}
+
+export function parseImdbTechnicalSpecs(payload) {
+  const title = payload?.data?.title;
+  const ts = title?.technicalSpecifications || {};
+  const cameraEntries = [];
+  for (const item of ts.cameras?.items || []) {
+    const raw = stripSceneQualifiers(String(item?.camera || "").trim());
+    if (raw && isUsableGearValue(raw) && !cameraEntries.some((v) => v.toLowerCase() === raw.toLowerCase())) {
+      cameraEntries.push(raw);
+    }
+  }
+  const split = splitCameraLens(cameraEntries);
+  const normalized = normalizeGearLists(split.camera, split.lens);
+  const negative = [];
+  const recordingFormat = [];
+  for (const item of ts.negativeFormats?.items || []) {
+    const base = String(item?.negativeFormat || "").trim();
+    if (!base) continue;
+    const attrs = (item?.attributes || []).map((a) => String(a?.text || "").trim()).filter(Boolean);
+    const label = attrs.length ? `${base} (${attrs.join(", ")})` : base;
+    if (isFilmNegativeFormat(label)) {
+      if (!negative.some((v) => v.toLowerCase() === label.toLowerCase())) negative.push(label);
+    } else if (DIGITAL_RECORDING.test(label)) {
+      if (!recordingFormat.some((v) => v.toLowerCase() === label.toLowerCase())) recordingFormat.push(label);
+    }
+  }
+  const aspectRatio = [];
+  for (const item of ts.aspectRatios?.items || []) {
+    const raw = String(item?.aspectRatio || "").replace(/\s*:\s*/g, ":").trim();
+    const cleaned = cleanAspectRatio(raw);
+    if (cleaned && !aspectRatio.some((v) => v.toLowerCase() === cleaned.toLowerCase())) aspectRatio.push(cleaned);
+  }
+  return {
+    id: String(title?.id || "").trim(),
+    title: String(title?.titleText?.text || "").trim(),
+    year: Number(title?.releaseYear?.year || 0) || null,
+    cameraEntries,
+    camera: normalized.camera,
+    lens: normalized.lens,
+    negative,
+    aspectRatio,
+    recordingFormat,
+  };
+}
+
+export async function fetchImdbTechnicalSpecs(imdb, fetchImpl = fetch) {
+  const id = String(imdb || "").trim();
+  const url = imdbTechnicalUrl(id);
+  if (!url) throw new SourceError("Invalid IMDb ID: " + id, "NO_DATA", "invalid-imdb");
+  let response;
+  try {
+    response = await fetchImpl(IMDB_GRAPHQL_URL, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        "accept": "application/json",
+        "x-imdb-client-name": "imdb-web-next",
+        "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
+      },
+      body: JSON.stringify({ query: IMDB_TECH_QUERY, variables: { id } }),
+      signal: AbortSignal.timeout(15000),
+    });
+  } catch (e) {
+    throw new SourceError("IMDb GraphQL request failed: " + (e?.message || e), "NETWORK_ERROR");
+  }
+  let kind = classifyResponse(response.status, "", response.headers);
+  if (kind === "BLOCKED" || kind === "RATE_LIMITED") return { response, url, sourceStatus: kind };
+  const text = await response.text();
+  kind = classifyResponse(response.status, text, response.headers);
+  if (kind === "BLOCKED" || kind === "RATE_LIMITED") return { response, url, sourceStatus: kind };
+  if (kind !== "SUCCESS") throw new SourceError("IMDb GraphQL HTTP " + response.status, kind);
+  let json;
+  try { json = JSON.parse(text); } catch { throw new SourceError("IMDb GraphQL returned non-JSON body", "PARSE_ERROR"); }
+  if (!json?.data?.title || json.data.title.id !== id) {
+    throw new SourceError("IMDb GraphQL title not found for " + id, "NO_DATA", "title-not-found");
+  }
+  return { response, url, data: json, parsed: parseImdbTechnicalSpecs(json), sourceStatus: "SUCCESS" };
 }
 
 export async function resolveCinematecaFilmPage(film, fetchImpl = fetch) {
@@ -602,7 +703,8 @@ const PARSER_V = 2;
 /** Where each field was read: camera and lens may come from different pages, now or later. */
 export function fieldSources(record) {
   const out = {};
-  for (const k of ["camera", "lens", "negative", "aspectRatio", "recordingFormat"]) if (record[k]?.length) out[k] = { name: "Cinemateca", url: record.resolvedUrl || record.url, at: record.dataAt || record.checkedAt, status: "SUCCESS" };
+  const name = record.source || "Cinemateca";
+  for (const k of ["camera", "lens", "negative", "aspectRatio", "recordingFormat"]) if (record[k]?.length) out[k] = { name, url: record.resolvedUrl || record.url, at: record.dataAt || record.checkedAt, status: "SUCCESS" };
   return out;
 }
 /** Answered by the source within the last day, by this version of the parser (an outage is not an answer). */
@@ -634,6 +736,10 @@ export function recordFailedLookup(record, cached, sourceStatus, { reason = "", 
     for (const k of ["notes", "recordingFormat", "fields", "parserV"]) if (cached[k]) kept[k] = cached[k];
     if (cached.dataAt || cached.checkedAt) kept.dataAt = cached.dataAt || cached.checkedAt;
     return kept;
+  }
+  // Transient IMDb outage or WAF block must never erase previously verified gear from a legacy source.
+  if (record.source === "IMDb" && cached.status === "found" && ["BLOCKED", "RATE_LIMITED", "NETWORK_ERROR", "PARSE_ERROR"].includes(sourceStatus)) {
+    return { ...cached, checkedAt: out.checkedAt, dataAt: cached.dataAt || cached.checkedAt, sourceStatus, ...(reason ? { reason } : {}), ...(error ? { error } : {}) };
   }
   // Read earlier from a title-only address, before the film's year was known. A page of another year or director is
   // evidence against it; a missing or unreachable page is not.
@@ -673,13 +779,18 @@ async function main() {
   const state = read(file, { v: 1, updatedAt: null, lastRunAt: null, items: {} });
   const festivalData = read(path.join(DATA, "festivals.json"), {});
   state.items ||= {};
-  // Reparse cached source pairings with the current camera/lens parser. This upgrades existing
-  // records without another Cinemateca request, and moves known camera bodies out of the lens list.
+  // Switch active source to IMDb GraphQL (retiring Cinemateca after persistent blocking).
+  // Clear any stale Cinemateca blockedUntil cooldown so IMDb GraphQL starts immediately.
+  if (state.source !== "IMDb") {
+    delete state.blockedUntil;
+    state.source = "IMDb";
+  }
   let cacheNormalizationChanged = false;
   for (const [id, entry] of Object.entries(state.items)) {
     const before = JSON.stringify(entry);
     let next = reparseCachedGearRecord(entry);
-    if (isSeriesRecord(entry)) next = quarantineRecord(next, "a series record was given a film page with the same title");
+    // Legacy Cinemateca film pages never describe a series; IMDb GraphQL queries by exact tt ID so series are valid.
+    if (next.source !== "IMDb" && isSeriesRecord(entry)) next = quarantineRecord(next, "a series record was given a film page with the same title");
     next.sourceStatus = sourceStatusOf(next.quarantined && !entry.sourceStatus ? { ...next, status: "unavailable", error: "mismatch" } : next);
     state.items[id] = next;
     if (before !== JSON.stringify(next)) cacheNormalizationChanged = true;
@@ -692,9 +803,6 @@ async function main() {
   const priorityIds = ["tt21357150", "tt31378509", "tt22084616", "tt11995650", "tt33764258"];
   const priority = new Map(priorityIds.map((id, index) => [id, index]));
   const festivalTiers = cinematographyPriorityTiers(festivalData, meta.films || []);
-  // Series have no Cinemateca film page; they are left out here and counted in the log, not queried and mismatched
-  const seriesIds = new Set((meta.films || []).filter(isSeriesRecord).map((f) => String(f.im || f.imdb || "")));
-  for (const id of seriesIds) festivalTiers.delete(id);
   const festivalPriorityIds = new Set(festivalTiers.keys());
   const priorityNeedsCheck = hasUnseenPriorityFilm(festivalPriorityIds, state.items);
   const priorityOnly = !force && priorityNeedsCheck;
@@ -703,50 +811,45 @@ async function main() {
     state.updatedAt = new Date().toISOString();
     state.stats = sourceStats(state.items);
     writeState(file, state);
-    console.log("Reparsed cached Cinemateca camera/lens pairings without network requests.");
+    console.log("Reparsed cached camera/lens pairings without network requests.");
   };
   if (Number.isFinite(blockedUntil) && now < blockedUntil) {
     saveCacheNormalization();
-    console.log("Cinemateca technical-data backfill paused until " + state.blockedUntil + " after a Cinemateca access error.");
+    console.log("IMDb technical-data backfill paused until " + state.blockedUntil + " after an IMDb access error.");
     return;
   }
   if (shouldSkipDailyInterval(lastRun, now, interval, force) && !priorityNeedsCheck) {
     saveCacheNormalization();
-    console.log("Cinemateca technical-data backfill skipped: daily interval has not elapsed.");
+    console.log("IMDb technical-data backfill skipped: daily interval has not elapsed.");
     return;
   }
-  const limit = Math.max(1, Math.min(200, Number(process.env.CAMERA_LENS_LIMIT || 200)));
-  const queue = (meta.films || []).filter((f) => /^tt\d+$/.test(String(f.im || f.imdb || "")) && !isSeriesRecord(f))
+  const limit = Math.max(1, Math.min(250, Number(process.env.CAMERA_LENS_LIMIT || 200)));
+  const queue = (meta.films || []).filter((f) => /^tt\d+$/.test(String(f.im || f.imdb || "")))
     .filter((f) => {
       const id = String(f.im || f.imdb || "");
-      // Forced runs refresh the full priority set. When the daily interval is active,
-      // a targeted completion pass fetches only priority films with no cached record;
-      // existing source pairings are reparsed above without re-hitting Cinemateca.
-      // A film read in the last day is not asked for again: the schedule starts a forced run every half hour, and each
-      // one re-read the same first 100 films while 858 others waited (24 Dec 2026).
-      if (readRecently(state.items[id], now)) return false;
-      if (force && (priority.has(id) || festivalPriorityIds.has(id))) return true;
-      if (priorityOnly) return festivalPriorityIds.has(id) && !state.items[id];
       const old = state.items[id];
-      if (!old || !String(old.source || "").startsWith("Cinemateca")) return true;
-      // Refresh legacy title-only slugs so a same-title film from another year
-      // cannot remain attached to this IMDb record.
-      if (old.url !== cinematecaMovieUrl(f)) return true;
+      // Upgrade any missing or non-IMDb entry (including legacy Cinemateca NO_DATA/unavailable/series records).
+      if (!old || old.source !== "IMDb") return true;
+      // Never block retry on transient failures (BLOCKED / RATE_LIMITED / NETWORK_ERROR / PARSE_ERROR).
+      if (readRecently(old, now)) return false;
+      if (force && (priority.has(id) || festivalPriorityIds.has(id))) return true;
+      if (priorityOnly) return festivalPriorityIds.has(id) && (!old || old.source !== "IMDb");
+      if (old.url !== imdbTechnicalUrl(id)) return true;
       if (old.status === "found" && (old.parserV || 1) < PARSER_V) return true;
-      // Revisit camera/lens records written by the first Cinemateca pass before these two fields existed.
       if (!Array.isArray(old.negative) || !Array.isArray(old.aspectRatio)) return true;
       const invalidGear = (values) => (Array.isArray(values) ? values : []).some((v) => !isUsableGearValue(v));
       if (invalidGear(old.camera) || invalidGear(old.lens) || invalidGear(old.cameraEntries)) return true;
       if ((old.negative || []).some((v) => !isFilmNegativeFormat(v))) return true;
-      if (!(old.lens || []).length && (old.cameraEntries || []).some((v) => String(v).includes(","))) return true;
-      const days = old.status === "found" ? 180 : old.status === "no-data" ? 7 : 3;
+      // Cache policy: found = 180d, verified 200 OK with no specs yet = 7d, blocked/error = retry immediately on next run.
+      if (!["SUCCESS", "NO_DATA"].includes(old.sourceStatus)) return true;
+      const days = old.status === "found" ? 180 : 7;
       return now - Date.parse(old.checkedAt || 0) > days * DAY;
     })
     .sort((a, b) => {
       const aid = String(a.im || a.imdb || ""), bid = String(b.im || b.imdb || "");
       const priorityRank = (id) => priority.has(id) ? priority.get(id) : 999;
       const festivalRank = (id) => festivalTiers.get(id) || 3; // camera prizes, then Best Picture, then the rest
-      const score = (f) => ((f.dop || []).length ? 4 : 0) + (f.y && f.y >= 2020 ? 2 : 0) + 1;
+      const score = (f) => ((f.dop || []).length ? 4 : 0) + (f.y && f.y >= 2020 ? 2 : 0) + (f.media === "tv" ? 2 : 0) + 1;
       return priorityRank(aid) - priorityRank(bid) || festivalRank(aid) - festivalRank(bid) || score(b) - score(a) || Number(b.y || 0) - Number(a.y || 0);
     });
   const candidates = queue.slice(0, limit);
@@ -758,49 +861,52 @@ async function main() {
     if (Date.now() > deadline) break;
     done++;
     const imdb = String(film.im || film.imdb);
-    const url = cinematecaMovieUrl(film);
-    const record = { imdb, title: film.t || film.title, year: normalizedFilmIdentity(film).year || null, url, checkedAt: new Date().toISOString(), status: "unavailable", cameraEntries: [], camera: [], lens: [], negative: [], aspectRatio: [], source: "Cinemateca" };
+    const url = imdbTechnicalUrl(imdb);
+    const record = {
+      imdb,
+      title: film.t || film.title,
+      year: normalizedFilmIdentity(film).year || null,
+      ...(film.media === "tv" ? { media: "tv" } : {}),
+      url,
+      checkedAt: new Date().toISOString(),
+      status: "unavailable",
+      cameraEntries: [],
+      camera: [],
+      lens: [],
+      negative: [],
+      aspectRatio: [],
+      source: "IMDb",
+    };
     try {
-      const resolved = await resolveCinematecaFilmPage(film);
+      const resolved = await fetchImdbTechnicalSpecs(imdb);
       const response = resolved.response;
       record.resolvedUrl = resolved.url;
       if (resolved.sourceStatus === "BLOCKED" || resolved.sourceStatus === "RATE_LIMITED") {
         state.items[imdb] = recordFailedLookup(record, state.items[imdb], resolved.sourceStatus, { error: "HTTP " + response.status });
-        state.blockedUntil = new Date(now + (resolved.sourceStatus === "BLOCKED" ? 3 : 1) * DAY).toISOString();
+        state.blockedUntil = new Date(now + 6 * 3600000).toISOString();
         failed++;
-        console.log("Cinemateca technical page " + resolved.sourceStatus + " (" + response.status + "); pausing to respect source limits.");
+        console.log("IMDb GraphQL " + resolved.sourceStatus + " (HTTP " + response.status + "); pausing 6h without caching empty data.");
         break;
       }
-      const html = resolved.html ?? await response.text();
-      if (!/\bTechnical\b/i.test(html)) throw new SourceError("Cinemateca technical section missing; not recording false no-data", "PARSE_ERROR");
-      const entries = parseCameraEntries(html);
-      const parts = splitCameraLens(entries);
-      const technical = parseCinematecaTechnicalFields(html);
-      // A refresh must never erase previously captured gear when the source returns a partial section.
-      // Never carry technical fields across a URL/film-identity change. This also
-      // purges stale data previously scraped from a same-title film (e.g. 1994).
+      const parsed = resolved.parsed;
       const cached = state.items[imdb] || {};
       const sameFilm = cached.url === url ? cached : {};
-      // Entries read under the source's own headings are the whole field: an older, mis-split reading of the same page
-      // does not stay beside them. Any other reading is merged, so a partial page never erases what was known.
-      const previous = entries.some((v) => STATED.test(v)) ? { ...sameFilm, cameraEntries: [], camera: [], lens: [] } : sameFilm;
-      if (cached.quarantined) record.quarantined = cached.quarantined;
       const mergeKnown = (fresh, old, gear = false) => {
         const out = [];
-        for (const value of [...(Array.isArray(old) ? old : []), ...(Array.isArray(fresh) ? fresh : [])]) {
+        for (const value of [...(Array.isArray(fresh) ? fresh : []), ...(Array.isArray(old) ? old : [])]) {
           const text = String(value || "").trim();
           const key = text.toLowerCase();
           if (text && (!gear || isUsableGearValue(text)) && !out.some((item) => String(item).trim().toLowerCase() === key)) out.push(text);
         }
         return out;
       };
-      record.cameraEntries = mergeKnown(entries, previous.cameraEntries, true);
-      record.camera = mergeKnown(parts.camera, previous.camera, true);
-      record.lens = mergeKnown(parts.lens, previous.lens, true);
+      record.cameraEntries = mergeKnown(parsed.cameraEntries, sameFilm.cameraEntries, true);
+      record.camera = mergeKnown(parsed.camera, sameFilm.camera, true);
+      record.lens = mergeKnown(parsed.lens, sameFilm.lens, true);
       Object.assign(record, reparseCachedGearRecord(record));
-      record.negative = mergeKnown(technical.negative, previous.negative);
-      record.aspectRatio = mergeKnown(technical.aspectRatio, previous.aspectRatio);
-      const recording = mergeKnown(parseRecordingFormat(html), previous.recordingFormat);
+      record.negative = mergeKnown(parsed.negative, sameFilm.negative);
+      record.aspectRatio = mergeKnown(parsed.aspectRatio, sameFilm.aspectRatio);
+      const recording = mergeKnown(parsed.recordingFormat, sameFilm.recordingFormat);
       if (recording.length) record.recordingFormat = recording;
       const hasData = record.camera.length || record.lens.length || record.negative.length || record.aspectRatio.length;
       record.status = hasData ? "found" : "no-data";
@@ -814,7 +920,7 @@ async function main() {
       failed++;
     }
     if (done % 10 === 0) writeState(file, state);
-    await new Promise((resolve) => setTimeout(resolve, 1100));
+    await new Promise((resolve) => setTimeout(resolve, 450));
   }
   if (found || empty) delete state.blockedUntil;
   state.lastRunAt = new Date().toISOString();
@@ -822,7 +928,7 @@ async function main() {
   state.stats = sourceStats(state.items);
   state.deferred = queue.length - done;
   writeState(file, state);
-  console.log("Cinemateca film technical-data backfill" + (force ? " (forced priority refresh)" : "") + ": " + done + " checked this run, " + state.deferred + " left for later runs, " + seriesIds.size + " series not on this source; " + found + " found, " + empty + " no data, " + failed + " without data (" + Object.entries(state.stats.bySourceStatus).map(([k, n]) => k + " " + n).join(", ") + " in all); " + festivalPriorityIds.size + " festival cinematography-priority films queued; " + state.stats.checked + " cached total.");
+  console.log("IMDb technical-data backfill" + (force ? " (forced priority refresh)" : "") + ": " + done + " checked this run, " + state.deferred + " left for later runs; " + found + " found, " + empty + " no data, " + failed + " without data (" + Object.entries(state.stats.bySourceStatus).map(([k, n]) => k + " " + n).join(", ") + " in all); " + festivalPriorityIds.size + " festival cinematography-priority titles queued; " + state.stats.checked + " cached total.");
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) await main();

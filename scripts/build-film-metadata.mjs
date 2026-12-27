@@ -3,7 +3,7 @@
 // Releases and Home Video. This consolidates data already gathered by the existing pipelines;
 // it does not perform duplicate API lookups. [gather]
 import fs from "node:fs";
-import { stripSceneQualifiers, cinematecaMovieUrl, normalizedFilmIdentity, isSeriesRecord, releaseYearOf } from "./enrich-camera-lens.mjs";
+import { stripSceneQualifiers, cinematecaMovieUrl, imdbTechnicalUrl, normalizedFilmIdentity, isSeriesRecord, releaseYearOf } from "./enrich-camera-lens.mjs";
 const read=(p,d)=>{try{return JSON.parse(fs.readFileSync(p,"utf8"))}catch{return d}};
 const fest=read("data/festivals.json",{filmInfo:{},festivals:[],announced:[]});
 const releases=read("data/releases.json",{});
@@ -83,22 +83,25 @@ for(const film of records){
 }
 for(const [imdb,entry] of Object.entries(cameraLensItems)){
  const x=byImdb.get(imdb);if(!x||entry?.status!=="found")continue;
- // Cinemateca film pages never describe a series; a same-title film's equipment is refused.
- if(isSeriesRecord(x)||isSeriesRecord(entry))continue;
- // Normalize both source titles, including Wikipedia-style film / TV-series suffixes.
- // A year can be explicit or embedded in the title; otherwise require a unique IMDb title.
- const filmIdentity=normalizedFilmIdentity({t:x.t,y:x.y});
- const entryIdentity=normalizedFilmIdentity({t:entry.title,y:entry.year});
- const expectedTitle=norm(filmIdentity.title),entryTitle=norm(entryIdentity.title);
- const expectedYear=filmIdentity.year,entryYear=entryIdentity.year;
- // The film's year may only be known from its first dated release: a record read under that year is accepted, and one
- // read before any year was known keeps serving until the next request confirms or refuses it.
- const datedYear=expectedYear||releaseYearOf(x);
- if(!expectedTitle||entryTitle!==expectedTitle||(entryYear!==expectedYear&&entryYear!==datedYear))continue;
- const siblings=filmsByTitle.get(expectedTitle)||[];
- const sameIdentity=expectedYear?siblings.filter(v=>v.year===expectedYear):siblings;
- if(sameIdentity.length!==1||sameIdentity[0].im!==imdb)continue;
- if(entry.url!==cinematecaMovieUrl({t:x.t,y:expectedYear||null})&&entry.url!==cinematecaMovieUrl({t:x.t,y:datedYear||null}))continue;
+ const isImdbDirect=entry.source==="IMDb"&&entry.url===imdbTechnicalUrl(imdb);
+ if(!isImdbDirect){
+  // Legacy Cinemateca film pages never describe a series; a same-title film's equipment is refused.
+  if(isSeriesRecord(x)||isSeriesRecord(entry))continue;
+  // Normalize both source titles, including Wikipedia-style film / TV-series suffixes.
+  // A year can be explicit or embedded in the title; otherwise require a unique IMDb title.
+  const filmIdentity=normalizedFilmIdentity({t:x.t,y:x.y});
+  const entryIdentity=normalizedFilmIdentity({t:entry.title,y:entry.year});
+  const expectedTitle=norm(filmIdentity.title),entryTitle=norm(entryIdentity.title);
+  const expectedYear=filmIdentity.year,entryYear=entryIdentity.year;
+  // The film's year may only be known from its first dated release: a record read under that year is accepted, and one
+  // read before any year was known keeps serving until the next request confirms or refuses it.
+  const datedYear=expectedYear||releaseYearOf(x);
+  if(!expectedTitle||entryTitle!==expectedTitle||(entryYear!==expectedYear&&entryYear!==datedYear))continue;
+  const siblings=filmsByTitle.get(expectedTitle)||[];
+  const sameIdentity=expectedYear?siblings.filter(v=>v.year===expectedYear):siblings;
+  if(sameIdentity.length!==1||sameIdentity[0].im!==imdb)continue;
+  if(entry.url!==cinematecaMovieUrl({t:x.t,y:expectedYear||null})&&entry.url!==cinematecaMovieUrl({t:x.t,y:datedYear||null}))continue;
+ }
  for(const k of ["camera","lens","negative","aspectRatio"]){const vals=Array.isArray(entry[k])?entry[k]:[];if(!Array.isArray(x[k]))x[k]=[];for(const v of vals)if(v&&!x[k].some(z=>norm(z)===norm(v)))x[k].push(v)}
  if(Array.isArray(entry.notes)&&entry.notes.length)x.gearNotes=entry.notes;
  if(Array.isArray(entry.recordingFormat)&&entry.recordingFormat.length)x.recordingFormat=entry.recordingFormat;

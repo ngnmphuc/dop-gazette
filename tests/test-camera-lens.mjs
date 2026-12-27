@@ -419,3 +419,81 @@ assert.deepEqual([
   readRecently({ status: "found", sourceStatus: "SUCCESS", parserV: 2, checkedAt: weekAgo }, Date.now()),
   readRecently(undefined, Date.now()),
 ], [true, true, false, false, false, false], "answered today: not asked again; an older parser, an outage or an unread film: asked");
+
+import { imdbTechnicalUrl, parseImdbTechnicalSpecs, fetchImdbTechnicalSpecs } from "../scripts/enrich-camera-lens.mjs";
+assert.equal(imdbTechnicalUrl("tt1375666"), "https://www.imdb.com/title/tt1375666/technical/");
+assert.equal(classifyResponse(202, ""), "BLOCKED", "HTTP 202 is always BLOCKED even when response.ok is true");
+assert.equal(classifyResponse(200, "{}", new Headers({ "x-amzn-waf-action": "challenge" })), "BLOCKED", "x-amzn-waf-action header is always BLOCKED");
+
+const mockImdbPayload = {
+  data: {
+    title: {
+      id: "tt15799564",
+      titleText: { text: "Wild Horse Nine" },
+      releaseYear: { year: 2026 },
+      technicalSpecifications: {
+        aspectRatios: { items: [{ aspectRatio: "2.39 : 1", attributes: [] }] },
+        cameras: {
+          items: [
+            { camera: "Arri Alexa 35, Bausch & Lomb Super Baltar, Cooke Speed Panchro and Zeiss Super Speed Lenses", attributes: [] },
+            { camera: "Arriflex 16 SR3 Advanced", attributes: [{ text: "some scenes" }] },
+          ],
+        },
+        negativeFormats: {
+          items: [
+            { negativeFormat: "16 mm", attributes: [{ text: "Kodak" }] },
+            { negativeFormat: "Codex", attributes: [] },
+          ],
+        },
+      },
+    },
+  },
+};
+const parsedImdb = parseImdbTechnicalSpecs(mockImdbPayload);
+assert.deepEqual(parsedImdb.camera, ["Arri Alexa 35", "Arriflex 16 SR3 Advanced"]);
+assert.deepEqual(parsedImdb.lens, ["Bausch & Lomb Super Baltar", "Cooke Speed Panchro", "Zeiss Super Speed"]);
+assert.deepEqual(parsedImdb.negative, ["16 mm (Kodak)"]);
+assert.deepEqual(parsedImdb.recordingFormat, ["Codex"]);
+assert.deepEqual(parsedImdb.aspectRatio, ["2.39:1"]);
+
+const okResp = await fetchImdbTechnicalSpecs("tt15799564", async () => ({
+  status: 200,
+  ok: true,
+  headers: new Headers(),
+  text: async () => JSON.stringify(mockImdbPayload),
+}));
+assert.equal(okResp.sourceStatus, "SUCCESS");
+assert.equal(okResp.url, "https://www.imdb.com/title/tt15799564/technical/");
+assert.deepEqual(okResp.parsed.aspectRatio, ["2.39:1"]);
+
+const wafResp = await fetchImdbTechnicalSpecs("tt15799564", async () => ({
+  status: 202,
+  ok: true,
+  headers: new Headers({ "x-amzn-waf-action": "challenge" }),
+  text: async () => "<html></html>",
+}));
+assert.equal(wafResp.sourceStatus, "BLOCKED", "HTTP 202 / AWS WAF challenge returns BLOCKED instead of empty NO_DATA");
+
+const legacyFound = {
+  imdb: "tt15799564",
+  url: "https://cinemateca.co/movie/wild-horse-nine-2026",
+  source: "Cinemateca",
+  status: "found",
+  sourceStatus: "SUCCESS",
+  camera: ["Arri Alexa 35"],
+  lens: ["Cooke Speed Panchro"],
+  negative: ["16 mm"],
+  aspectRatio: ["2.39:1"],
+  checkedAt: "2026-12-20T00:00:00Z",
+};
+const imdbBlocked = recordFailedLookup(
+  { imdb: "tt15799564", url: imdbTechnicalUrl("tt15799564"), source: "IMDb", checkedAt: "2026-12-26T00:00:00Z", camera: [], lens: [], negative: [], aspectRatio: [] },
+  legacyFound,
+  "BLOCKED",
+  { error: "HTTP 202" }
+);
+assert.equal(imdbBlocked.status, "found", "transient IMDb WAF block preserves prior verified gear");
+assert.deepEqual(imdbBlocked.camera, ["Arri Alexa 35"]);
+assert.equal(readRecently(imdbBlocked, Date.now()), false, "BLOCKED record is never treated as recently answered");
+console.log("IMDb GraphQL technical specs, WAF 202 detection and cache preservation passed");
+
