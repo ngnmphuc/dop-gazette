@@ -664,8 +664,14 @@ server.listen(0, async () => {
       const tt = await p.evaluate(() => [...document.querySelectorAll("#v-films :is(li,article) h3")].map((h) => h.textContent.trim()));
       check(tt.length > 3 && tt.every((x) => [...names].some((n) => x.startsWith(n))), `Trending, TV Series: ${tt.length} followed series and nothing else`);
       await go("releases-tv", 1500);
-      const rt = await p.evaluate(() => ({ n: document.querySelectorAll("#v-releases .film h4").length, tabs: document.querySelectorAll("#v-releases .rl-tabs button").length, dl: document.querySelectorAll('#v-releases a[href^="magnet:"], #v-releases .film a[href*="subtitle"]').length }));
-      check(rt.tabs === 3 && rt.n > 0 && !rt.dl, `Releases, TV Series: three lists, ${rt.n} series, no download link`);
+      const rt = await p.evaluate(() => {
+        const c0 = document.querySelector("#v-releases .hv-card");
+        const torr = c0 ? c0.querySelectorAll('.hv-l a[href*="knaben"], .hv-l a[href*="ext.to"], .hv-l a[href*="therarbg.com"], .hv-l a[href*="uindex"], .hv-l a[href*="bt4gprx"], .hv-l a[href*="bitsearch.eu"], .hv-l a[href*="thepiratebay"], .hv-l a[href*="1337x"]').length : 0;
+        const subs = c0 ? c0.querySelectorAll('.hv-l a[href*="opensubtitles"], .hv-l a[href*="subdl"], .hv-l a[href*="subsource"], .hv-l a[href*="yifysubtitles"], .hv-l a[href*="podnapisi"], .hv-l a[href*="subtitlecat"]').length : 0;
+        const noNet = ![...document.querySelectorAll("#v-releases .fx em")].some((e) => /^Network$/i.test(e.textContent.trim()));
+        return { n: document.querySelectorAll("#v-releases .film h4").length, tabs: document.querySelectorAll("#v-releases .rl-tabs button").length, torr, subs, clean: !!document.getElementById("tvClean"), noNet };
+      });
+      check(rt.tabs === 3 && rt.n > 0 && rt.torr === 8 && rt.subs === 7 && rt.clean && rt.noNet, `Releases, TV Series: three lists, ${rt.n} series, 8 torrent + 7 sub links, Verified clean filter, Streaming only (no Network) (${JSON.stringify(rt)})`);
       await go("home-tv", 1500);
       const ht = await p.evaluate(() => ({ on: (document.querySelector("#homePills .sw a[aria-current]") || {}).textContent, h: document.documentElement.scrollWidth <= innerWidth + 1, posters: document.querySelectorAll("#hStripList li").length }));
       check(ht.on === "Cinematography" && ht.h && ht.posters > 2, `Home, Cinematography, TV Series: its own front (${ht.posters} posters)`);

@@ -268,6 +268,52 @@ if (runJustWatch) {
     }
   } catch {}
 
+  // Also include followed TV Series from data/tv.json (with a 2026+ season) so #releases-tv gets auto-verified torrents & EN/VI subs
+  {
+    const tvData = readJson(path.join(DATA, "tv.json"), { series: [] });
+    const byImdb = new Map(films.filter((f) => f.imdb).map((f) => [String(f.imdb).toLowerCase(), f]));
+    const byKey = new Map(films.map((f) => [f.k, f]));
+    for (const s of tvData.series || []) {
+      if (!s || !s.t) continue;
+      const latest = (s.seasons || []).filter((x) => x && x.s).slice(-1)[0];
+      const y = Number(String((latest && latest.s) || "").slice(0, 4)) || Number(s.y) || 0;
+      if (y < 2026) continue;
+      const k = keyOf(s.t, y);
+      const im = String(s.im || "").toLowerCase();
+      const existing = (im && byImdb.get(im)) || byKey.get(k) || null;
+      if (existing) {
+        if (!existing.media) existing.media = "tv";
+        if (latest && latest.n && !existing.season) existing.season = `S${latest.n}`;
+        if (!existing.img && s.img) existing.img = s.img;
+        continue;
+      }
+      const rec = {
+        k,
+        t: s.t,
+        y,
+        media: "tv",
+        ...(latest && latest.n ? { season: `S${latest.n}` } : {}),
+        dop: [],
+        dir: [],
+        src: "tv-series",
+        vod: { date: (latest && latest.s) || today, type: "SVOD", on: s.net || "", src: "tv-series" },
+        ...(s.links && s.links.length ? { jw: { providers: s.links.map((l) => l.n), links: s.links, checkedAt: today } } : {}),
+        img: s.img || "",
+        imdb: s.im || "",
+        g: s.g || [],
+        sig: { ...(s.ir ? { imdbRating: s.ir } : {}), ...(s.iv ? { imdbVotes: s.iv } : {}) },
+        cats: ["acclaimed"],
+        badges: [],
+        fest: [],
+        qualRev: 7,
+        addedAt: today,
+      };
+      films.push(rec);
+      byKey.set(k, rec);
+      if (im) byImdb.set(im, rec);
+    }
+  }
+
   const jwCutoff = Date.parse(today) - 2 * 864e5;
   const dueJw = films
     .filter((f) => {

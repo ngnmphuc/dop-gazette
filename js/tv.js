@@ -2,8 +2,9 @@
 // data/tv.json (scripts/tv-series.mjs: the owner's list, and nominated, acclaimed or widely reported series that pass a
 // quality gate); awards come from festivals.json, stories from the two streams. js/tvcore.js says what is television.
 // ES module, loaded by index.html without a build step.
-import { $, D, G, dm, dmy, esc, feedAll, ft, isSynd, loaded, loadErrHTML, plural, safeUrl, slug, ts, tt } from "./state.js";
+import { $, D, G, dm, dmy, esc, feedAll, ft, isSynd, loaded, loadErrHTML, plural, safeUrl, slug, ts, tt, ui } from "./state.js";
 import { TBA, dopLinks, fShort, festList, festivalHref, filmFacts, genreHTML, people, posterHTML, trailerUrl } from "./festivals.js";
+import { HV, hasTor, loadHV, buildHvIndex, matchHvFilm, hvPills, hvLinksHTML } from "./homevideo.js";
 import { filmYear } from "./home.js";
 import { storyTv, tvSeries } from "./feed.js";
 import { key } from "./tvcore.js";
@@ -100,10 +101,11 @@ function recordOf(s, season) {
   var air = [["Premiere", S.s || ""], ["Finale", fin && S.e]];
   if (S.e && S.e === S.s) air[1] = ["Finale", "all episodes at once", 1];
   if (nx && nx.d !== S.s) air.push(["Next episode", dmy(at(nx.d)) + (nx.e ? " · episode " + nx.e : ""), 1]);
-  air.push(["Episodes", S.ep ? String(S.ep) : "", 1]); air.push(["Network", s.net || "", 1]);
+  air.push(["Episodes", S.ep ? String(S.ep) : "", 1]);
+  var streamList = s.links && s.links.length ? s.links : (s.url && s.net ? [{ n: s.net, u: s.url }] : (s.net ? [s.net] : []));
   return { tvs: s, t: s.t, y: Number(String(S.s || "").slice(0, 4)) || s.y, sn: lim ? 0 : S.n || 0, media: "tv", img: s.img, im: s.im, g: s.g || [], dir: some(S.dir, others("dir") ? [] : s.dir), dop: some(S.dop, others("dop") && s.dop.length > 2 ? [] : s.dop),
     ir: s.ir || 0, iv: s.iv || 0, rt: s.rt || "", budTv: s.bud || "", views: s.views || "", aspectRatio: some(sp.ar, s.ar), camera: sp.camera || [], lens: sp.lens || [], negative: sp.negative || [],
-    kit: sp.camera && sp.camera.length ? [] : s.kit || [], streaming: s.links || (s.url && s.net ? [{ n: s.net, u: s.url }] : []), yt: S.yt || s.yt || "", air: air.filter(function (a) { return !a[2] || a[1]; }) };
+    kit: sp.camera && sp.camera.length ? [] : s.kit || [], streaming: streamList, yt: S.yt || s.yt || "", air: air.filter(function (a) { return !a[2] || a[1]; }) };
 }
 // The record of a title named by an award, or null
 function tvRecord(t) {
@@ -121,11 +123,17 @@ function trendCard(o, i) {
   return '<li class="film"><span class="rk">' + (i + 1) + "</span>" + posterHTML(f, u) + '<div class="fb"><h3>' + title(f, u) + " " + seasonTag(s, f) + "</h3>" + genreHTML(f) + credits(f) + filmFacts(f, f.t, f.y, true) + buzz
     + (circ ? '<div class="circ"><em>Circuit</em> ' + circ + "</div>" : "") + (news ? '<ul class="tnews">' + news + "</ul>" : "") + "</div></li>";
 }
-// A season in Releases: the film card of that page
-function relCardTV(o) {
+// A season in Releases: the same card as Feature Films Releases (auto-verified pills + 8 Torrent & 7 Subtitles links)
+function relCardTV(o, hvIdx, day) {
   var s = o.s, f = recordOf(s, o.n.s), u = trailerUrl(f, f.t, f.y);
+  var h = matchHvFilm(hvIdx, { t: f.t, y: f.y, im: f.im, imdb: f.im });
+  var pillStr = h ? hvPills(h, day) : "";
+  var linkItem = { t: f.t, y: f.y, imdb: f.im || (h && h.imdb) || "" };
   return '<li class="film rl-row hv-card">' + posterHTML(f, u) + '<div class="fb hv-bd"><div class="rl-card-top"><h4 class="rl-t hv-t">' + title(f, u) + ' <span class="rl-y hv-y">' + esc(String(f.y || "")) + '</span></h4><div class="rl-m">' + seasonTag(s, f)
-    + '<span class="rl-k">' + esc(s.net || "") + "</span></div></div>" + (genreHTML(f) || '<div class="gn">Genre ' + TBA + "</div>") + credits(f) + filmFacts(f, f.t, f.y, true) + "</div></li>";
+    + "</div></div>" + (genreHTML(f) || '<div class="gn">Genre ' + TBA + "</div>") + credits(f) + filmFacts(f, f.t, f.y, true)
+    + (pillStr ? '<div class="rl-tags"><div class="hv-ps">' + pillStr + "</div></div>" : "")
+    + '<div class="rl-links">' + hvLinksHTML(linkItem) + "</div>"
+    + "</div></li>";
 }
 function posterLi(s, sub, i) {
   var f = recordOf(s), u = trailerUrl(f, f.t, f.y);
@@ -154,17 +162,27 @@ function releaseLists() {
 }
 function renderReleasesTV(box) {
   if (!D.tv) { box.innerHTML = noData(""); $("relSub").textContent = ""; return; }
-  var R = releaseLists(), tab = TABS.some(function (t) { return t[0] === G.tvTab; }) ? G.tvTab : "air", q = key(G.tvQ || ""), day = today(), last = "", html = "";
-  var L = R[tab].filter(function (o) { return !q || key([o.s.t, o.s.net, (o.s.dop || []).join(" "), (o.s.by || []).join(" "), o.s.g.join(" ")].join(" ")).indexOf(q) > -1; });
+  if (!HV.data && !HV.err && !HV.loading) loadHV(function () { if (ui.r.v === "releases" && ui.r.p === "tv") renderReleasesTV($("relBox")); });
+  var hvIdx = buildHvIndex((HV.data && Array.isArray(HV.data.films)) ? HV.data.films : []);
+  var R = releaseLists(), tab = TABS.some(function (t) { return t[0] === G.tvTab; }) ? G.tvTab : "air", q = key(G.tvQ || ""), cleanOnly = !!G.tvClean, day = today(), last = "", html = "";
+  var L = R[tab].filter(function (o) {
+    if (cleanOnly) {
+      var y = Number(String((o.n.s && o.n.s.s) || "").slice(0, 4)) || o.s.y;
+      if (!hasTor(matchHvFilm(hvIdx, { t: o.s.t, y: y, im: o.s.im, imdb: o.s.im }))) return false;
+    }
+    return !q || key([o.s.t, o.s.net, (o.s.links || []).map(function (x) { return x.n; }).join(" "), (o.s.dir || []).join(" "), (o.s.dop || []).join(" "), (o.s.by || []).join(" "), (o.s.g || []).join(" ")].join(" ")).indexOf(q) > -1;
+  });
   L.forEach(function (o) {
     var d = tab === "done" ? o.n.end : o.n.s.s, dd = dayDiff(d, day), m = at(d);
     var head = tab === "soon" ? (dd === 0 ? "Today" : dd === 1 ? "Tomorrow" : dd <= 7 ? "In the next 7 days" : m.toLocaleDateString("en-GB", { month: "long", year: "numeric" })) : tab === "air" ? (dd >= -7 ? "Began this week" : "Began in " + m.toLocaleDateString("en-GB", { month: "long", year: "numeric" })) : "Ended in " + m.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
-    if (head !== last) { html += (last ? "</ul>" : "") + '<h3 class="dayh">' + esc(head) + '</h3><ul class="films rl-list">'; last = head; }
-    html += relCardTV(o);
+    if (head !== last) { html += (last ? "</ul>" : "") + '<h3 class="dayh">' + esc(head) + '</h3><ul class="films rl-list hv-list">'; last = head; }
+    html += relCardTV(o, hvIdx, day);
   });
   var f = document.activeElement && document.activeElement.id === "tvQ" ? $("tvQ").selectionStart : -1;
   box.innerHTML = '<div class="views rl-tabs t3" role="group" aria-label="Which seasons">' + TABS.map(function (t) { return '<button type="button" data-tvtab="' + t[0] + '" aria-pressed="' + (t[0] === tab) + '">' + t[1] + ' <span class="n">' + R[t[0]].length + "</span></button>"; }).join("") + "</div>"
-    + '<div class="mtools"><input type="search" class="search" id="tvQ" placeholder="Series, network, cinematographer…" aria-label="Find a series" autocomplete="off" value="' + esc(G.tvQ || "") + '"></div>' + (html ? html + "</ul>" : '<p class="empty">No series here' + (q ? " with this search" : "") + ".</p>");
+    + '<div class="mtools hv-tools"><input type="search" class="search" id="tvQ" placeholder="Series, streaming, director, cinematographer…" aria-label="Find a series" autocomplete="off" value="' + esc(G.tvQ || "") + '">'
+    + '<button type="button" class="chip hv-clean" id="tvClean" aria-pressed="' + (cleanOnly ? "true" : "false") + '">Verified clean</button></div>'
+    + (html ? html + "</ul>" : '<p class="empty">No series here' + (q || cleanOnly ? " matching this filter" : "") + ".</p>");
   if (f > -1) { $("tvQ").focus(); try { $("tvQ").setSelectionRange(f, f); } catch (e) { /* not selectable */ } }
   $("relSub").textContent = R.air.length + " on air · " + R.soon.length + " coming up";
 }
@@ -189,7 +207,8 @@ function nextPremieres() {
   return L.length ? '<div class="hfest"><h2 class="box-h hsec"><span>Next premieres</span><a href="#releases-tv">All ›</a></h2><ol>' + L.map(function (o) { return "<li><b>" + esc(o.s.t) + '</b><span class="hf-d">' + (o.s.fmt === "limited" ? "" : "Season " + o.n.s.n + " · ") + esc(dm(at(o.n.s.s))) + " · " + esc(o.s.net) + "</span></li>"; }).join("") + "</ol></div>" : "";
 }
 document.addEventListener("click", function (e) {
-  var b = e.target.closest && e.target.closest("[data-tvtab],[data-tvmore]"); if (!b) return;
+  var b = e.target.closest && e.target.closest("[data-tvtab],[data-tvmore],#tvClean"); if (!b) return;
+  if (b.id === "tvClean") { G.tvClean = !G.tvClean; renderReleasesTV($("relBox")); var c = $("tvClean"); if (c) c.focus(); return; }
   if (b.hasAttribute("data-tvmore")) { G[b.getAttribute("data-tvmore")] = 999; renderTrendingTV($("filmsBox")); return; }
   G.tvTab = b.getAttribute("data-tvtab"); renderReleasesTV($("relBox")); var x = document.querySelector('[data-tvtab="' + G.tvTab + '"]'); if (x) x.focus();
 });
