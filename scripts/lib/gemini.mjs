@@ -5,7 +5,7 @@
 // strict timeouts, and graceful fallback when GEMINI_API_KEY is absent.
 // Never log or expose GEMINI_API_KEY; always pass it via x-goog-api-key header.
 
-export const DEFAULT_GEMINI_MODEL = "gemini-2.5-flash";
+export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 const GEMINI_API_BASE = "https://generativelanguage.googleapis.com/v1beta/models";
 const GEMINI_FILES_BASE = "https://generativelanguage.googleapis.com/v1beta";
 const GEMINI_UPLOAD_BASE = "https://generativelanguage.googleapis.com/upload/v1beta/files";

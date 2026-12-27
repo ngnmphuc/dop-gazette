@@ -51,7 +51,7 @@ jobs:
         id: extract
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
           TQ_DATA_DIR: /tmp/dg-data
           TQ_MAX_FILMS: ${{ inputs.max_films || '3' }}
         run: |
@@ -92,7 +92,7 @@ jobs:
         if: failure()
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
           GH_TOKEN: ${{ github.token }}
           DIAG_WORKFLOW: "Techniques Auto-Update (Gemini)"
           DIAG_RUN_URL: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

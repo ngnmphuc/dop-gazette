@@ -23,7 +23,7 @@ try {
     const prevKey = process.env.GEMINI_API_KEY;
     delete process.env.GEMINI_API_KEY;
     ok(!hasGeminiKey(), "hasGeminiKey() returns false when GEMINI_API_KEY is unset");
-    ok(getGeminiModel() === DEFAULT_GEMINI_MODEL && DEFAULT_GEMINI_MODEL === "gemini-2.5-flash", "default model is gemini-2.5-flash");
+    ok(getGeminiModel() === DEFAULT_GEMINI_MODEL && DEFAULT_GEMINI_MODEL === "gemini-3.5-flash-lite", "default model is gemini-3.5-flash-lite");
     const missing = await callGeminiJSON({ prompt: "hi", quiet: true });
     ok(!missing.ok && missing.skipped && missing.reason === "missing_key", "callGeminiJSON() skips cleanly when key is missing");
 
