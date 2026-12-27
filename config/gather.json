@@ -37,10 +37,6 @@
   "filmTranslateBackfill": 15,
   "techniquesPerRun": 3,
   "makingPerRun": 3
- },
- "blockDomains": [
-  "vnexpress.net",
-  "dantri.com.vn"
  ],
  "syndication": {
   "note": "Republishers and press-release wires (Bing/Google News often list their copies): never gathered, and hidden on the site and in the indexes. The same list is in js/state.js (SYND); tests/test-overrides.mjs checks they match.",
