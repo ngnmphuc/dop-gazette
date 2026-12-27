@@ -62,6 +62,8 @@ jobs:
 
       - name: Save media summaries & transcripts to data branch
         if: ${{ !inputs.dry_run }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           SAVE_FILES=()
           for p in data/media-summaries.json data/media-transcripts data/ai-cache-media.json; do
@@ -71,8 +73,8 @@ jobs:
             echo "No media summary files generated; nothing to save."
             exit 0
           fi
-          bash scripts/wait-gather.sh
-          bash scripts/save-data-files.sh "Update Gemini media summaries & transcripts" "${SAVE_FILES[@]}"
+          bash scripts/wait-gather.sh "${{ github.repository }}" update.yml
+          bash scripts/save-data-files.sh media-summaries "${SAVE_FILES[@]}"
 
       - name: Diagnose failure with Gemini
         if: failure()
