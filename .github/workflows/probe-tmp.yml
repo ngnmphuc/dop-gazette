@@ -1,0 +1,11 @@
+name: Probe tmp
+on: { push: { branches: [probe/tmp] } }
+permissions: { contents: read, models: read }
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - env: { GH_TOKEN: "${{ github.token }}" }
+        run: node scripts/probe-tmp.mjs
