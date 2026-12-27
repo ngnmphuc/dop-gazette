@@ -33,6 +33,10 @@ rm -f "$SITE/data/releases-cache.json" "$SITE/data/trailers.json"  # trailers ar
 [ -f "$SITE/data/live.json" ] || echo '{"v":1,"updatedAt":null,"live":false,"events":[]}' > "$SITE/data/live.json"
 # Film press archive index: an empty one until the first gather run writes data/film/days (the page always asks for it)
 [ -f "$SITE/data/film/index.json" ] || { mkdir -p "$SITE/data/film"; echo '{"v":1,"updatedAt":null,"keepDays":365,"total":0,"days":[]}' > "$SITE/data/film/index.json"; }
+# Wave 2 Gemini data files: empty stubs until the first scheduled Gemini runs populate them (prevents 404s in browser)
+[ -f "$SITE/data/media-summaries.json" ] || echo '{"v":1,"updatedAt":null,"items":{}}' > "$SITE/data/media-summaries.json"
+[ -f "$SITE/data/reader-cache.json" ] || echo '{"v":1,"updatedAt":null,"items":{}}' > "$SITE/data/reader-cache.json"
+[ -f "$SITE/data/feed/search/keywords.json" ] || { mkdir -p "$SITE/data/feed/search"; echo '{"v":1,"updatedAt":null,"articles":{},"techniques":{}}' > "$SITE/data/feed/search/keywords.json"; }
 # Fingerprint of the data published (see scripts/site-paths.sh)
 source scripts/site-paths.sh
 site_fp > "$SITE/site-data.txt"
