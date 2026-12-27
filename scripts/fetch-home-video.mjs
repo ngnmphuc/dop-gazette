@@ -276,6 +276,7 @@ if (runJustWatch) {
       if (existing && !f.jw) applyJustWatch(f, existing, today);
       const hasLinks = existing && Array.isArray(existing.links) && existing.links.some((l) => l && l.u);
       if (existing && existing.providers && existing.providers.length && !hasLinks) return true; // backfill direct URLs
+      if (f.media !== "tv" && f.vod && f.vod.src === "justwatch" && !(existing && existing.date)) return true; // a day that was only the day we looked (before 27 Dec 2026)
       const checkedMs = existing && existing.checkedAt ? Date.parse(existing.checkedAt) : 0;
       return !checkedMs || checkedMs < jwCutoff;
     })
@@ -284,7 +285,7 @@ if (runJustWatch) {
       const bNoVod = !(b.pvod || (b.vod && b.vod.date)) ? 0 : 1;
       return aNoVod - bNoVod;
     })
-    .slice(0, +(process.env.HV_JW_MAX || 80));
+    .slice(0, +(process.env.HV_JW_MAX || 160));
 
   let jwFails = 0;
   for (const f of dueJw) {
@@ -294,6 +295,8 @@ if (runJustWatch) {
     if (jw.error) { jwFails++; continue; }
     jwFails = 0;
     if (jw.providers.length) jwStats.found++;
+    // JustWatch's own date is asked again every time: a film it no longer offers, or only on pre-order, has none
+    if (f.media !== "tv" && f.vod && f.vod.src === "justwatch") delete f.vod;
     const promoted = applyJustWatch(f, jw, today);
     if (promoted) jwStats.promoted++;
     if (cache[f.k]) cache[f.k].jw = f.jw;

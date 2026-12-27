@@ -682,6 +682,16 @@ try {
     "lookupJustWatch() excludes CINEMA & channel wrappers, extracts direct streaming URLs, and applyJustWatch() promotes to VOD"
   );
 
+  // Two calendars, the earlier day; a pre-order is no release and a disc seller no place to stream (27 Dec 2026)
+  {
+    const off = (mt, n, from, seen) => ({ monetizationType: mt, availableFromTime: from ? from + "T05:00:00Z" : null, dateCreated: seen || null, standardWebURL: "https://x.org/" + n, package: { clearName: n } });
+    const ask = async (film, offers) => { const jw = await JW.lookupJustWatch(film, async () => ({ data: { popularTitles: { edges: [{ node: { objectType: "MOVIE", content: { title: film.t, originalReleaseYear: 2026, externalIds: { imdbId: film.imdb } }, offers } }] } } }), { today }); JW.applyJustWatch(film, jw, today); return film; };
+    const art = await ask({ t: "Artificial", y: 2026, imdb: "tt37171180", th: "2026-12-25", vod: { date: "2027-02-09", type: "PVOD", on: "" }, pvod: "2027-02-09" }, [off("BUY", "Fandango At Home", "", "2026-12-26"), off("BUY", "Barnes & Noble", "", "2026-12-26"), off("BUY", "Amazon DVD / Blu-ray", "", "2026-12-20")]);
+    const early = await ask({ t: "Early", y: 2026, imdb: "tt9", th: "2026-10-02", vod: { date: "2026-12-20", type: "PVOD", on: "" }, pvod: "2026-12-20" }, [off("RENT", "Amazon Video", "2026-12-08", "2026-12-09"), off("BUY", "Apple TV Store", "2026-12-08")]);
+    const none = await ask({ t: "None", y: 2026, imdb: "tt8", th: "2026-10-02" }, [off("FLATRATE", "MUBI", "", "2026-12-11"), off("RENT", "Fandango At Home", "", "2000-07-14")]);
+    ok(art.vod.date === "2027-02-09" && !art.jw.providers.some((n) => /barnes|dvd/i.test(n)) && early.vod.date === "2026-12-08" && early.vod.src === "justwatch" && !early.pvod && none.vod.date === "2026-12-11", "JustWatch dates: the earlier of two calendars, none from a pre-order or a disc shop");
+  }
+
   // Prestige TV Series editorial gate
   ok(
     JW.isPrestigeTvSeries({ scoring: { imdbScore: 8.6, imdbVotes: 25000 }, genres: ["drm"], providers: ["HBO Max"] })

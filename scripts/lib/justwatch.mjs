@@ -307,7 +307,7 @@ export function applyJustWatch(film, jw, today = "") {
   // for, and replaces a later one. Offers for sale only, without a date, are pre-orders: they say nothing yet.
   const known = [film.pvod, film.vod && film.vod.date].filter(Boolean).sort()[0] || "";
   if (!known && !jw.date && !flatrate.length) return false;
-  if (!known || (jw.date && jw.date < known)) {
+  if (!known || (film.media !== "tv" && jw.date && jw.date < known)) {
     if (known) delete film.pvod;
     film.vod = {
       date: jw.date || today || new Date().toISOString().slice(0, 10),

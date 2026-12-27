@@ -234,7 +234,7 @@ function streamingListOf(fi){
     var n=typeof item==="object"&&item?String(item.n||item.name||"").trim():String(item||"").trim();
     var u=typeof item==="object"&&item?safeUrl(item.u||item.url||""):"";
     var k=n.toLowerCase();
-    if(!n)return;
+    if(!n||/dvd|blu-?ray|barnes|gruv/i.test(n))return; // sellers of discs are not a place to stream
     if(!by[k]){by[k]={n:n,u:u};order.push(k)}
     else if(u&&!by[k].u){by[k].u=u}
   });
