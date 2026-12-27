@@ -1,5 +1,4 @@
-# Weekly Books & DoP Profiles Enrichment via Gemini Structured Outputs.
-# Enriches only entries missing descriptions or craft tags, validates with test-books.mjs,
+# Weekly descriptions for discovered books that have none, via Gemini Structured Outputs. Validates with test-books.mjs
 # and commits only config/books-discovered.json directly to main if tests pass.
 name: Enrich Books & Profiles (Gemini)
 
@@ -38,7 +37,7 @@ jobs:
           if git cat-file -e "FETCH_HEAD:data/ai-cache-enrich.json" 2>/dev/null; then
             git show "FETCH_HEAD:data/ai-cache-enrich.json" > /tmp/dg-enrich/ai-cache-enrich.json
           fi
-      - name: Enrich missing book descriptions and craft tags via Gemini
+      - name: Write missing book descriptions via Gemini
         id: enrich
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -63,7 +62,7 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add config/books-discovered.json
           if git diff --cached --quiet; then echo "No diff to commit"; exit 0; fi
-          git commit -m "Books: enrich descriptions and craft tags (+${{ steps.enrich.outputs.enriched_books }} via Gemini)"
+          git commit -m "Books: descriptions (+${{ steps.enrich.outputs.enriched_books }} via Gemini)"
           for i in 1 2 3 4; do
             if git pull -q --rebase origin main && git push -q origin HEAD:main; then exit 0; fi
             sleep $((i * 5))

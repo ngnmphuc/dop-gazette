@@ -1,5 +1,5 @@
 # Daily Full Metadata Backfill (Two-Tier Gemini + Google Search Grounding).
-# Pulls data-branch JSON files, fills genuinely empty metadata fields in rate-limit-safe batches,
+# Pulls data-branch JSON files, fills the empty fields the site uses (books, film genres and credits, names in news),
 # validates all modified data files, saves them back to the orphan `data` branch with a lease
 # (never committing data/*.json to main), and opens a Failure Diagnostics issue on error.
 name: Backfill Missing Metadata (Gemini)
@@ -49,7 +49,7 @@ jobs:
         run: |
           git fetch -q origin data
           git rev-parse FETCH_HEAD > /tmp/data-read
-          for f in data/books.json data/dop-profiles.json data/film-metadata.json data/feed/latest.json data/dop-words.json data/ai-cache-backfill.json; do
+          for f in data/books.json data/film-metadata.json data/feed/latest.json data/ai-cache-backfill.json; do
             if git cat-file -e "FETCH_HEAD:$f" 2>/dev/null; then
               mkdir -p "$(dirname "$f")"
               git show "FETCH_HEAD:$f" > "$f"
@@ -72,10 +72,9 @@ jobs:
       - name: Validate backfilled data files and test suite
         run: |
           set +e
-          {
-            [ -f data/books.json ] && node scripts/validate-books.mjs data/books.json
-            [ -f data/dop-profiles.json ] && node scripts/validate-dop-profiles.mjs data/dop-profiles.json
-            node tests/test-techniques.mjs
+          { # each check stops the save
+            { [ ! -f data/books.json ] || node scripts/validate-books.mjs data/books.json; } &&
+            node tests/test-techniques.mjs &&
             node tests/test-gemini-pipelines.mjs
           } 2>&1 | tee -a /tmp/workflow-step.log
           exit ${PIPESTATUS[0]}

@@ -116,6 +116,14 @@ assert.equal(shared.films[0].fid,"imdb:tt7654321","canonical ID prefers the veri
 assert.ok(shared.films[0].titles.some(x=>x.indexOf("Festival Film")===0),"source title/page aliases are retained");
 
 
+// Genres no source gives stay with the film when the index is rebuilt; a source's own genres win; nothing else is carried
+{
+ const F=(o)=>({v:2,films:[{t:"Festival Film",y:2026,im:"tt7654321",synopsis:"x",craftTags:["lens"],...o}]}),again=()=>{const r=spawnSync(process.execPath,[script],{cwd:root,encoding:"utf8"});assert.equal(r.status,0,r.stderr);return JSON.parse(fs.readFileSync(path.join(root,"data/film-metadata.json"),"utf8")).films[0]};
+ put("film-metadata.json",F({g:["Drama"]}));let x=again();assert.deepEqual(x.g,["Drama"]);assert.ok(!("synopsis" in x)&&!("craftTags" in x));assert.deepEqual(again().g,["Drama"]);
+ put("film-metadata.json",F({im:"tt0000001",g:["Horror"]}));assert.deepEqual(again().g,[],"another film of that title and year gives nothing");
+ put("festivals.json",{filmInfo:{"Festival Film":{page:"Festival Film (2026 film)",im:"tt7654321",y:2026,g:["Comedy"]}}});put("film-metadata.json",F({g:["Drama"]}));assert.deepEqual(again().g,["Comedy"]);
+}
+
 put("festivals.json",{filmInfo:{
  "東京映画":{page:"Tokyo Movie",y:2026},
  "한국 영화":{page:"Korean Film",y:2026}

@@ -22,7 +22,7 @@ write("2026-10-31", [story("f0000000003", "2026-10-31", { n: ["Ari Wegner"], t: 
 const duplicateAt = new Date(Date.now() - 45 * 60_000).toISOString();
 const duplicateA = story("f0000000007", "2026-11-01", { t: "Roger Deakins on lighting a night exterior for Team Deakins", n: ["Duplicate DoP"], f: "yt-teamdeakins", v: "yt", s: "Team Deakins", d: "youtube.com", p: duplicateAt, at: duplicateAt });
 const duplicateB = story("f0000000008", "2026-11-01", { t: "Roger Deakins on lighting a night exterior for Team Deakins", n: ["Duplicate DoP"], f: "yt-teamdeakins", v: "yt", s: "Team Deakins", d: "teamdeakins.libsyn.com", p: duplicateAt, at: duplicateAt });
-write("2026-11-01", [story("f0000000004", "2026-11-01", { n: ["Roger Deakins", "Ari Wegner"], tg: ["lens"] }), duplicateA, duplicateB]);
+write("2026-11-01", [story("f0000000004", "2026-11-01", { n: ["Roger Deakins", "Ari Wegner"], tg: ["lens"], kw: ["negative fill", "tungsten"] }), duplicateA, duplicateB]);
 fs.mkdirSync(path.join(tmp, "data/feed"), { recursive: true });
 fs.writeFileSync(path.join(tmp, "data/feed/latest.json"), JSON.stringify([duplicateA, duplicateB]));
 
@@ -31,6 +31,7 @@ run(); const B = snap();
 check(same(A, B) === "", "nothing changed: incremental = full " + same(A, B));
 
 const dupIndex = JSON.parse(A["data/feed/search/2026-11.json"]);
+check(dupIndex.find((e) => e.id === "f0000000004")?.kw?.join() === "negative fill,tungsten", "the search words of a story (kw) reach the Search index");
 const dupA = dupIndex.find((e) => e.id === "f0000000007");
 const dupB = dupIndex.find((e) => e.id === "f0000000008");
 check(dupA?.dup && dupA.dup === dupB?.dup && [dupA.id, dupB.id].includes(dupA.dup), "Search index assigns the same canonical duplicate key to both publisher copies");

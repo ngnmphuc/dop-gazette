@@ -10,7 +10,7 @@ import { pickTechniqueCandidates, fetchReadableArticle } from "../scripts/lib/te
 import { runAutoTechniques } from "../scripts/auto-techniques.mjs";
 import { runNewsCuration } from "../scripts/curate-news-gemini.mjs";
 import { normalizeAnnouncement, mergeWatchedAnnouncement, runWatchAwards } from "../scripts/watch-awards.mjs";
-import { runEnrichBooksAndProfiles } from "../scripts/enrich-books-profiles-gemini.mjs";
+import { runEnrichBooks } from "../scripts/enrich-books-profiles-gemini.mjs";
 import { MAJOR, judgePress, verdictOf, clusterPress, groupByKey, nearKeys, mergeGroups, applyPressClusters, newReport, reportMarkdown } from "../scripts/lib/press-ai.mjs";
 import { mergeable, pressLead } from "../scripts/lib/dup-title.mjs";
 import { filmGate } from "../scripts/lib/classify.mjs";
@@ -244,16 +244,16 @@ try {
         { title: "Painting with Light", authors: ["John Alton"], description: "" },
       ],
     }));
-    const eRes = await runEnrichBooksAndProfiles({
+    const eRes = await runEnrichBooks({
       root,
       dataDir: path.join(root, "data"),
       geminiFn: async () => ({
         ok: true,
-        data: { items: [{ key: "book:painting with light", description: "Classic treatise on noir lighting, shadow placement, and practical studio setups.", craftTags: ["lighting", "framing"] }] },
+        data: { items: [{ key: "book:painting with light", description: "Classic treatise on noir lighting, shadow placement, and practical studio setups.", craftTags: ["lighting"] }] },
       }),
     });
     const savedBooks = JSON.parse(fs.readFileSync(path.join(root, "config", "books-discovered.json"), "utf8"));
-    ok(eRes.changedBooks && eRes.enrichedBooks === 1 && savedBooks.books[0].description === "Existing blurb." && savedBooks.books[1].craftTags.includes("lighting"), "runEnrichBooksAndProfiles() enriches only missing entries without overwriting existing descriptions");
+    ok(eRes.changedBooks && eRes.enrichedBooks === 1 && savedBooks.books[0].description === "Existing blurb." && /noir lighting/.test(savedBooks.books[1].description) && !savedBooks.books[1].craftTags, "runEnrichBooks() enriches only missing entries without overwriting existing descriptions");
   }
 
   // 7. Failure Diagnostics (scripts/diagnose-failure.mjs)
@@ -286,7 +286,6 @@ try {
       verifyGroundedUrl,
       applyGroundedFilmFields,
       applyGroundedBookFields,
-      applyGroundedProfileFields,
       runBackfillMissing,
     } = await import("../scripts/backfill-missing-gemini.mjs");
 
@@ -349,10 +348,9 @@ try {
     // Book & Profile Tier 2 verification
     const bk = { title: "Cinematography", publisher: "", isbn13: "" };
     ok(!applyGroundedBookFields(bk, { publisher: "Focal Press", isbn13: "9780240812090" }, []), "applyGroundedBookFields() rejects ungrounded data");
-    ok(applyGroundedBookFields(bk, { publisher: "Focal Press", publishYear: 2016, pageCount: 384, isbn13: "978-0-240-81209-0" }, groundedSources) && bk.isbn13 === "9780240812090", "applyGroundedBookFields() normalizes verified ISBN-13 when grounded");
-
-    const pr = { n: "Roger Deakins", birthYear: null, society: "" };
-    ok(applyGroundedProfileFields(pr, { birthYear: 1949, nationality: "British", society: "ASC, BSC", notableAwards: ["Academy Award for Best Cinematography"] }, groundedSources) && pr.birthYear === 1949 && pr.society === "ASC, BSC", "applyGroundedProfileFields() fills verified biography fields when grounded");
+    ok(applyGroundedBookFields(bk, { publisher: "Focal Press", publishYear: 2016, pageCount: 384, isbn13: "978-0-240-81209-0" }, groundedSources) && bk.isbn13 === "9780240812090" && bk.pageCount === undefined, "applyGroundedBookFields() normalizes verified ISBN-13 when grounded, and takes no page count");
+    const by = {}; applyGroundedBookFields(by, { publishYear: 1995, isbn13: "9780240812091" }, groundedSources); const dupe = {}; applyGroundedBookFields(dupe, { isbn13: "9780240812090" }, groundedSources, { taken: new Set(["9780240812090"]) }); const soon = { shelf: "announced" }; applyGroundedBookFields(soon, { publishYear: 2020 }, groundedSources);
+    ok(by.publishDate === "1995" && by.sortDate === "1995-00-00" && !by.isbn13 && !dupe.isbn13 && !soon.publishYear, "a year comes with its date; a wrong check digit, another book's ISBN and a past year on Coming Soon are refused");
 
     // Full offline runBackfillMissing() + delta cache hit on 2nd run
     const bfRoot = path.join(tmp, "bf-repo");
@@ -360,28 +358,60 @@ try {
     fs.writeFileSync(path.join(bfRoot, "data", "books.json"), JSON.stringify({ meta: {}, books: [{ id: "b1", title: "Painting with Light", authors: ["John Alton"], description: "", craftTags: [], publisher: "", isbn13: "" }] }));
     fs.writeFileSync(path.join(bfRoot, "data", "dop-profiles.json"), JSON.stringify({ meta: {}, profiles: { "roger-deakins": { n: "Roger Deakins", f: [["Blade Runner 2049", 2017]], w: [], m: [] } } }));
     fs.writeFileSync(path.join(bfRoot, "data", "film-metadata.json"), JSON.stringify({ v: 2, films: [{ t: "Fatherland", y: 2026, dir: [], dop: [], camera: [], lens: [], aspectRatio: [], im: "" }] }));
-    fs.writeFileSync(path.join(bfRoot, "data", "feed", "latest.json"), JSON.stringify([{ id: "n1", t: "Roger Deakins on Practical Lighting", u: "https://theasc.com/deakins", s: "ASC", n: [] }]));
+    fs.writeFileSync(path.join(bfRoot, "data", "feed", "latest.json"), JSON.stringify([{ id: "n1", t: "Roger Deakins on Practical Lighting", u: "https://theasc.com/deakins", s: "ASC" }]));
     let bfCalls = 0;
     const mockBfGem = async ({ prompt, searchGrounding }) => {
       bfCalls++;
-      if (!searchGrounding && prompt.includes("book")) return { ok: true, data: { items: [{ key: "t1:book:b1", description: "Classic guide to film noir lighting and composition.", craftTags: ["lighting", "framing"], topics: ["lighting"] }] }, groundingSources: [] };
-      if (!searchGrounding && prompt.includes("cinematographer bios")) return { ok: true, data: { items: [{ key: "t1:dop:roger-deakins", bio: "British cinematographer known for naturalistic lighting.", visualStyle: "Clean framing and motivated practicals.", craftTags: ["lighting", "framing"] }] }, groundingSources: [] };
-      if (!searchGrounding && prompt.includes("synopses")) return { ok: true, data: { items: [{ key: "t1:film:fatherland|2026", synopsis: "A stark drama exploring memory and identity.", genres: ["Drama"], craftTags: ["lighting"] }] }, groundingSources: [] };
-      if (!searchGrounding && prompt.includes("news/interviews")) return { ok: true, data: { items: [{ key: "t1:feed:n1", aiSummary: "Deakins discusses motivated practical lighting rigs.", aiTopics: ["Lighting"], aiFilms: [], dops: ["Roger Deakins"] }] }, groundingSources: [] };
-      if (searchGrounding && prompt.includes("Fatherland")) return { ok: true, data: { dir: ["Dir A"], dop: ["Łukasz Żal"], camera: ["Arricam LT"], im: "tt37304295" }, groundingSources: groundedSources };
+      if (!searchGrounding && prompt.includes("book")) return { ok: true, data: { items: [{ key: "t1:book:b1", description: "Classic guide to film noir lighting and composition.", craftTags: ["lighting"], topics: ["cinematography", "noir"] }] }, groundingSources: [] };
+      if (!searchGrounding && prompt.includes("genres")) return { ok: true, data: { items: [{ key: "t1:film:fatherland|2026", synopsis: "A stark drama.", genres: ["Drama"], craftTags: ["lighting"] }] }, groundingSources: [] };
+      if (!searchGrounding && prompt.includes("headlines")) return { ok: true, data: { items: [{ key: "t1:feed:n1", aiSummary: "A summary.", aiTopics: ["Lighting"], dops: ["Roger Deakins", "Someone Else"] }] }, groundingSources: [] };
+      if (searchGrounding && prompt.includes("Fatherland")) return { ok: true, data: { dir: ["Dir A"], dop: ["Łukasz Żal"], camera: ["Arricam LT"], im: "tt37304295", country: "Poland", runtime: 82 }, groundingSources: groundedSources };
       if (searchGrounding && prompt.includes("Painting with Light")) return { ok: true, data: { publisher: "University of California Press", publishYear: 1995, pageCount: 224, isbn13: "9780520200685" }, groundingSources: groundedSources };
-      if (searchGrounding && prompt.includes("Roger Deakins")) return { ok: true, data: { birthYear: 1949, nationality: "British", society: "ASC, BSC" }, groundingSources: groundedSources };
       return { ok: true, data: {}, groundingSources: [] };
     };
     const bf1 = await runBackfillMissing({ root: bfRoot, dataDir: path.join(bfRoot, "data"), limit: 10, groundedLimit: 10, geminiFn: mockBfGem });
     const callsAfterFirst = bfCalls;
     const bf2 = await runBackfillMissing({ root: bfRoot, dataDir: path.join(bfRoot, "data"), limit: 10, groundedLimit: 10, geminiFn: mockBfGem });
     ok(
-      bf1.stats.t1Books === 1 && bf1.stats.t1Profiles === 1 && bf1.stats.t1Films === 1 && bf1.stats.t1News === 1
-        && bf1.stats.t2Films === 1 && bf1.stats.t2Books === 1 && bf1.stats.t2Profiles === 1
+      JSON.stringify(bf1.stats) === '{"t1Books":1,"t1Films":1,"t1News":1,"t2Films":1,"t2Books":1}' && callsAfterFirst === 5
         && bf2.changedFiles.length === 0 && bfCalls === callsAfterFirst,
-      "runBackfillMissing() backfills Tier 1 + grounded Tier 2 across all 4 targets and caches so second run makes 0 Gemini calls"
+      "runBackfillMissing() fills books, film genres and credits, and names in news; a second run makes 0 Gemini calls"
     );
+    const D = (f) => JSON.parse(fs.readFileSync(path.join(bfRoot, "data", f), "utf8")), UNUSED = /"(?:bio|visualStyle|aiBlurb|craftTags|synopsis|pageCount|birthYear|nationality|society|notableAwards|keyFilms|aiSummary|aiTopics|aiFilms|country|runtime)":/;
+    ok(!UNUSED.test(JSON.stringify([D("books.json").books.map(({ craftTags, ...b }) => b), D("dop-profiles.json"), D("film-metadata.json"), D("feed/latest.json")])), "no field that nothing reads is written, even when the model sends it");
+    ok(D("feed/latest.json")[0].n.join() === "Roger Deakins" && D("books.json").books[0].topics.join() === "cinematography" && D("film-metadata.json").films[0].g.join() === "Drama", "a cinematographer named in the headline goes into n, a name that is not there does not; topics keep to the site's list");
+
+    // What costs a request and what does not (28 Dec 2026)
+    const calls = async (files, { cache = null, answer = () => ({ items: [] }), days = 0 } = {}) => {
+      const root = fs.mkdtempSync(path.join(tmp, "need-")), dir = path.join(root, "data"); fs.mkdirSync(path.join(dir, "feed"), { recursive: true });
+      for (const [f, v] of Object.entries(files)) fs.writeFileSync(path.join(dir, f), JSON.stringify(v));
+      const at = Date.parse("2026-12-28T05:10:00Z"); if (cache) fs.writeFileSync(path.join(dir, "ai-cache-backfill.json"), JSON.stringify({ v: 1, entries: cache }));
+      const asked = []; const r = await runBackfillMissing({ root, dataDir: dir, now: at + days * 864e5, geminiFn: async (o) => { asked.push(o); return { ok: true, data: answer(o), groundingSources: o.searchGrounding ? groundedSources : [] }; } });
+      return { n: asked.length, asked, r, read: (f) => JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")), dir };
+    };
+    const film = { t: "Dune", y: 2021, im: "tt1160419", dir: ["A"], dop: ["B"], camera: ["C"], lens: ["D"], aspectRatio: ["2.39:1"], g: ["Drama"] }, book = { id: "b", title: "Book", authors: ["A"], description: "x", topics: ["cinematography"], publisher: "P", publishYear: 2001, publishDate: "2001", isbn13: "9780240812090", shelf: "backlist" }, story = { id: "s1", t: "Roger Deakins on light", u: "https://a.example/1", n: ["Roger Deakins"] };
+    const F = (f) => ({ "film-metadata.json": { v: 2, films: [f] } }), B = (b) => ({ "books.json": { books: [b] } }), S = (x) => ({ "feed/latest.json": [x] });
+    ok((await calls({ "dop-profiles.json": { profiles: { a: { n: "Roger Deakins", f: [["1917", 2019]] } } } })).n === 0, "0 calls: a cinematographer's profile without bio, birth year or society");
+    ok((await calls(F(film))).n === 0, "0 calls: a film with g and no synopsis");
+    ok((await calls(B(book))).n === 0, "0 calls: a book complete but for its page count");
+    ok((await calls(S(story))).n === 0 && (await calls(S({ ...story, n: undefined, filterTrace: { aiClassified: true } }))).n === 0, "0 calls: a story without the three AI fields that has its names, or that the news desk has read for names");
+    const g0 = await calls(F({ ...film, g: [] }), { answer: () => ({ items: [{ key: "t1:film:tt1160419", genres: ["Sci-Fi"] }] }) });
+    ok(g0.n === 1 && g0.read("film-metadata.json").films[0].g[0] === "Sci-Fi", "1 call: a film without g gets it");
+    const b0 = await calls(B({ ...book, description: "" }), { answer: () => ({ items: [{ key: "t1:book:b", description: "On light." }] }) });
+    ok(b0.n === 1 && b0.read("books.json").books[0].description === "On light." && !("craftTags" in b0.asked[0].responseSchema.properties.items.items.properties), "1 call: a book without a description gets it");
+    ok((await calls(B({ ...book, isbn13: null }))).n === 1 && (await calls(S({ ...story, n: undefined }))).n === 1, "1 call each: a book without an ISBN, a story with no name on it yet");
+    // Caches of the version before: they never put a dropped field back, nor keep a needed one from being filled
+    const { contentHash } = await import("../scripts/lib/ai-cache.mjs"), at = "2026-12-27T05:10:00Z", bh = contentHash({ title: book.title, authors: book.authors, publisher: book.publisher }), fh = contentHash({ t: film.t, y: film.y, dir: film.dir, dop: film.dop });
+    const old = { "t1:book:b": { hash: bh, at, value: { ok: true } }, "t1:film:tt1160419": { hash: fh, at, value: { ok: true } }, "t1:dop:a": { at, value: { ok: true, bio: "x" } } };
+    const o1 = await calls({ ...B({ ...book, description: "" }), ...F({ ...film, g: [] }) }, { cache: old }), o2 = await calls({ ...B(book), ...F(film) }, { cache: old });
+    ok(o1.n === 2 && o2.n === 0 && !/bio/.test(JSON.stringify(o1.r)), "an old cache entry: a record that still lacks a needed field is asked about once more, a complete one is not");
+    const kept = { "t1:film:tt1160419": { hash: fh, at, value: { v: 2, ok: true, g: ["Drama"], synopsis: "x" } } }, o3 = await calls(F({ ...film, g: [] }), { cache: kept });
+    ok(o3.n === 0 && o3.read("film-metadata.json").films[0].g[0] === "Drama" && !o3.read("film-metadata.json").films[0].synopsis, "an answer in the cache is used again without a call, and only for the fields in use");
+    // the weekly job, books only
+    const wk = async (b, cache) => { const root = fs.mkdtempSync(path.join(tmp, "wk-")); for (const d of ["config", "data"]) fs.mkdirSync(path.join(root, d)); fs.writeFileSync(path.join(root, "config", "books-discovered.json"), JSON.stringify({ books: [b] })); fs.writeFileSync(path.join(root, "data", "dop-profiles.json"), JSON.stringify({ profiles: { a: { n: "A", f: [["X", 2001]] } } })); if (cache) fs.writeFileSync(path.join(root, "data", "ai-cache-enrich.json"), JSON.stringify({ v: 1, entries: cache })); let n = 0; const before = fs.readFileSync(path.join(root, "data", "dop-profiles.json"), "utf8"); await runEnrichBooks({ root, dataDir: path.join(root, "data"), geminiFn: async () => { n++; return { ok: true, data: { items: [{ key: "book:9780240812090", description: "On light." }] } }; } }); return { n, same: before === fs.readFileSync(path.join(root, "data", "dop-profiles.json"), "utf8"), b: JSON.parse(fs.readFileSync(path.join(root, "config", "books-discovered.json"), "utf8")).books[0] }; };
+    const w1 = await wk(book), w2 = await wk({ ...book, description: null }), w3 = await wk({ ...book, description: "" }, { "book:9780240812090": { hash: bh, at, value: { description: "", craftTags: ["lighting"] } } }), w4 = await wk({ ...book, description: "" }, { "book:9780240812090": { hash: bh, at, value: { description: "Kept.", craftTags: ["lighting"] } } });
+    ok(w1.n === 0 && w1.same && w2.n === 1 && w2.b.description === "On light.", "the weekly job: 0 calls for profiles and for a book with a description but no craft tags, 1 for a book without a description");
+    ok(w3.n === 1 && w4.n === 0 && w4.b.description === "Kept." && !w4.b.craftTags, "the weekly job: an old entry with tags alone does not stand for a description; one with a description is used, without its tags");
   }
 
   // 10. Models by tier, pauses, circuit breaker, length cap, text only (27 Dec 2026)
@@ -520,7 +550,7 @@ try {
     // grounded search: three a day over all targets and all runs
     fs.writeFileSync(path.join(D, "feed", "latest.json"), "[]");
     fs.writeFileSync(path.join(D, "film-metadata.json"), JSON.stringify({ v: 2, films: Array.from({ length: 9 }, (_, i) => ({ t: "Film " + i, y: 2026 })) }));
-    fs.writeFileSync(path.join(D, "books.json"), JSON.stringify({ books: [{ id: "b", title: "Book", description: "x", craftTags: ["lens"] }] }));
+    fs.writeFileSync(path.join(D, "books.json"), JSON.stringify({ books: [{ id: "b", title: "Book", description: "x", topics: ["cinematography"] }] }));
     let g = 0; const ground = async (o) => { assert.equal(o.tier, "lite"); if (o.searchGrounding) g++; return { ok: true, data: { items: [] }, groundingSources: [] }; }, day = Date.parse("2026-12-27T05:10:00Z");
     await runBackfillMissing({ root, dataDir: D, geminiFn: ground, now: day }); const g1 = g; await runBackfillMissing({ root, dataDir: D, geminiFn: ground, now: day + 36e5 }); const g2 = g; await runBackfillMissing({ root, dataDir: D, geminiFn: ground, now: day + 864e5 });
     ok(g1 === 3 && g2 === 3 && g === 6, "backfill: at most 3 grounded searches a day in all, also over several runs");

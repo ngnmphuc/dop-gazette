@@ -125,6 +125,13 @@ for(const c of read("config/camera-lens-curated.json",{films:[]}).films||[]){
  const x=hits[0];
  for(const k of ["camera","lens","negative"])if((c[k]||[]).length&&!(x[k]||[]).length){x[k]=c[k].slice();x.gearFields={...(x.gearFields||{}),[k]:{name:new URL(c.source).hostname.replace(/^www\./,""),url:c.source,at:"2026-12-24"}}}
 }
+// Genres that no source gives (28 Dec 2026): the ones the previous index had for the same film are kept. The daily
+// backfill (scripts/backfill-missing-gemini.mjs) writes them there, and this rebuild used to drop them.
+for(const p of read("data/film-metadata.json",{films:[]}).films||[]){
+ if(!Array.isArray(p.g)||!p.g.length)continue;
+ const x=(p.im&&byImdb.get(p.im))||(p.qid&&byQid.get(p.qid))||(p.tmdbId&&byTmdb.get(String(p.tmdbId)))||(p.y&&byTitleYear.get(norm(p.t)+"|"+p.y))||null;
+ if(x&&!(x.g||[]).length&&!identityConflict(x,p))x.g=p.g.slice();
+}
 // Remove IMDb scope notes from the canonical film facts, including already-cached records.
 for(const film of records){
  for(const k of ["camera","lens"]){
