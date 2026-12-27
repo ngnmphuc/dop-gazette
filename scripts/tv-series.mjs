@@ -116,7 +116,13 @@ for (const s of kept) if (!s.own && films.has(key(s.t))) s.film = true;
 }
 // 6. The same facts a film card has (27 Dec 2026). Each source fills what it states; one that does not answer keeps the
 // values of the run before, and nothing is worked out from another season or series.
-const J = async (u, o = {}) => { const r = await fetch(u, { ...o, headers: { "user-agent": UA, ...(o.headers || {}) }, signal: AbortSignal.timeout(20000) }); if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); };
+const J = async (u, o = {}) => {
+  for (let i = 0; ; i++) {
+    const r = await fetch(u, { ...o, headers: { "user-agent": UA, ...(o.headers || {}) }, signal: AbortSignal.timeout(20000) });
+    if ((r.status === 429 || r.status === 503) && i < 3) { await sleep(Math.min(30, Number(r.headers.get("retry-after")) || 5 * (i + 1)) * 1000); continue; }
+    if (!r.ok) throw new Error("HTTP " + r.status); return r.json();
+  }
+};
 const uniq = (L) => [...new Set(L.filter(Boolean))], day0 = new Date(NOW).toISOString().slice(0, 10), FACTS = process.env.TV_FACTS !== "0";
 if (FACTS) {
   const tm = tmdbClient(), n = { tmdb: 0, jw: 0, wiki: 0, asc: 0 }, bad = { jw: 0, wiki: 0 };
@@ -148,7 +154,7 @@ if (FACTS) {
       const is = (p) => { const w = p?.revisions?.[0]?.slots?.main?.content || ""; return /\{\{\s*infobox television/i.test(w) ? w : ""; };
       let page = s.wp || pages.get(s.im) || "", wt = "";
       for (const t of uniq([page, `${s.t} (TV series)`, `${s.t} (${s.y} TV series)`, `${s.t} (American TV series)`, `${s.t} (miniseries)`, s.t])) {
-        const p = await read(t), w = is(p); await sleep(60);
+        const p = await read(t), w = is(p); await sleep(250);
         // The right article: its first episode is of the year of this series
         if (w && (t === page || new RegExp("first_aired\\s*=[^\\n]*" + (s.y || "x")).test(w))) { page = p.title; wt = w; break; }
       }
@@ -158,14 +164,14 @@ if (FACTS) {
         const f = wikiFacts(wt, sea); for (const k of ["bud", "views"]) if (f[k]) s[k] = f[k]; for (const k of ["ar", "kit"]) if (f[k].length) s[k] = f[k];
         if (!(cur?.dir || []).length && !(s.dir || []).length && f.dir.length) s.dir = f.dir.slice(0, 6);
       }
-    } catch { bad.wiki++; }
+    } catch (e) { bad.wiki++; bad.why = e.message; }
     for (const [u, t] of asc) if (t ? seriesOf(t, [...seriesIndex([{ ...s, own: true }])]) : u.includes(s.k)) try {
       const html = await (await fetch(u, { headers: { "user-agent": UA }, signal: AbortSignal.timeout(20000) })).text(), sp = ascSpecs(html), of = (h) => Number((/season[ -]?(\d+)/i.exec(h) || [])[1]) || 0;
       // Each block belongs to one season: the one it names, else the one the article is on; a series of one season needs no name
       for (const b of sp) { const num = of(b.h) || (b.h ? 0 : of(u + " " + t)) || (!b.h && s.seasons.filter((x) => x.s && x.s <= day0).length === 1 ? 1 : 0), x = s.seasons.find((y) => y.n === num); if (x) { x.spec = { ar: b.ar, camera: b.camera, lens: b.lens, negative: b.negative }; n.asc++; } }
     } catch { /* the article is read again next time */ }
   }
-  src.facts = { ok: bad.jw < 5 && bad.wiki < 5 && tm.stat.failed < 12, ...n, ...(tm.on ? {} : { tmdbKey: false }) };
+  src.facts = { ok: bad.jw < 5 && bad.wiki < 5 && tm.stat.failed < 12, ...n, ...(bad.why ? { wikiErr: bad.why } : {}), ...(tm.stat.err ? { tmdbErr: tm.stat.err } : {}), ...(tm.on ? {} : { tmdbKey: false }) };
 }
 for (const s of kept) { s.dop = s.dop.slice(0, 8); s.by = s.by.slice(0, 4); }
 
