@@ -1,0 +1,11 @@
+name: Probe two
+on: { push: { branches: ["probe/two"] } }
+permissions: { contents: read }
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env: { TMDB_API_KEY: "${{ secrets.TMDB_API_KEY }}", OMDB_API_KEY: "${{ secrets.OMDB_API_KEY }}" }
+    steps:
+      - uses: actions/checkout@v5
+      - run: node tmp/p.mjs
