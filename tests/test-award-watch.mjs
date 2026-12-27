@@ -34,7 +34,7 @@ const fest = {
       cine("Outstanding Cinematography", '"Episode 4" Geoff Thomas and Cian O\'Clery (Netflix)', ""),
       cine("Lifetime Achievement", "Honorary Person", ""), // not a camera prize
     ] },
-    { id: "tvold", name: "TV Awards", year: 2026, media: "TV", start: "2026-05-01", end: "2026-05-01", cine: [cine("Cinematography in a Series", "Series Nominee", "S")] },
+    { id: "tvold", name: "TV Awards", year: 2026, media: "TV", start: "2026-05-01", end: "2026-05-01", cine: [cine("Cinematography in a Series", "Series Nominee", "S"), cine("Cinematography in a Series", "Timothy Grucza, Jeremy Gould, Nick Kraus", "S2"), cine("Outstanding Cinematography for a Reality Program", "Reality Camera", "R")] },
     { id: "nodate", name: "No Date", year: 2027, start: "", end: "", cine: [cine("Best Cinematography", "Dateless Nominee", "Z")] },
   ],
   announced: [{ id: "ann", name: "Announced Awards", year: 2027, start: "2027-03-14", end: "2027-03-14", cine: [cine("Best Cinematography", 'Karl Someone, ASC, BVK for "The Film" (Netflix)', "Z")] }],
@@ -58,7 +58,9 @@ check(N.includes("Yu Jing-pin") && by("Yu Jing-pin").aw[0].won === true, "a winn
 check(N.includes("Old Nominee") && by("Old Nominee").aw[0].to < "2026-12-05", "a nominee of the past year is followed, but no longer searched first");
 check(N.includes("Far Nominee") && by("Far Nominee").aw[0].from === "2026-12-05", "a nominee already named for an awards 99 days away is followed from today");
 check(N.includes("Karl Someone") && !N.some((n) => /ASC|BVK|\bfor\b/.test(n)), "announced editions count; society letters and film titles are not names");
-check(!["Ancient Nominee", "Later Nominee", "Dateless Nominee", "Series Nominee"].some((n) => N.includes(n)), "editions over a year old, over 150 days away, without dates, and past television prizes are left out");
+check(!["Ancient Nominee", "Later Nominee", "Dateless Nominee"].some((n) => N.includes(n)), "editions over a year old, over 150 days away and without dates are left out");
+// 27 Dec 2026, asked by the owner: the nominees of television's cinematography prizes are followed as well, each on their own
+check(["Series Nominee", "Timothy Grucza", "Jeremy Gould", "Nick Kraus"].every((n) => N.includes(n)) && !N.some((n) => /,|Reality Camera/.test(n)), "television nominees of the past year join one by one; reality crews do not");
 check(N.includes("Geoff Thomas") && N.includes("Cian O'Clery") && !N.some((n) => /Episode|Netflix/.test(n)), "episode titles and networks are stripped from nominee strings");
 check(!N.some((n) => /^(A One|F Six)$/.test(n)), "a crew list of more than 4 people is skipped");
 check(!N.includes("Honorary Person"), "a lifetime/honorary prize is not a camera prize");

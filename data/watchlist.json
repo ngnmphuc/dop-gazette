@@ -312,7 +312,7 @@
 {"hints":[],"id":"paul-sarossy","name":"Paul Sarossy","note":"Instagram @sarossyp","src":"instagram"},
 {"hints":[],"id":"pedro-luque","name":"Pedro Luque","note":"Instagram @pedroluque","src":"instagram"},
 {"hints":["Liao Pen-jung","zh-TW:廖本榕"],"id":"pen-jung-liao","name":"Pen-jung Liao","note":""},
-{"hints":[],"id":"pete-konczal","name":"Pete Konczal","note":"Instagram @petekonczal_asc","src":"instagram"},
+{"hints":["Peter Konczal"],"id":"pete-konczal","name":"Pete Konczal","note":"Instagram @petekonczal_asc","src":"instagram"},
 {"hints":[],"id":"peter-deming","name":"Peter Deming","note":"Instagram @peter_deming","src":"instagram"},
 {"hints":[],"id":"peter-flinckenberg","name":"Peter Flinckenberg","note":"Instagram @peterflinckenberg","src":"instagram"},
 {"hints":[],"id":"philippe-le-sourd","name":"Philippe Le Sourd","note":"Instagram @philippe.lesourd.asc","src":"instagram"},

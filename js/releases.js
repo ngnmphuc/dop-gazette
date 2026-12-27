@@ -80,7 +80,9 @@ function uniqNames(list){
 function mergeRecord(x,h,kind){
   var hv=h||{};
   var t=cleanTitle(x.t||hv.t||"");
-  var date=x.date||(kind==="disc"?(hv.disc&&hv.disc.date):(hv.pvod||(hv.vod&&hv.vod.date)))||"";
+  // When To Stream and JustWatch: the earlier of the two days
+  var jwd=kind==="vod"&&hv.vod&&hv.vod.src==="justwatch"&&hv.vod.date||"";
+  var date=jwd&&(!x.date||jwd<x.date)?jwd:x.date||(kind==="disc"?(hv.disc&&hv.disc.date):(hv.pvod||(hv.vod&&hv.vod.date)))||"";
   var vod=hv.vod||(kind==="vod"?{date:date,type:x.type||"",on:x.on||""}:null);
   var disc=hv.disc||(kind==="disc"?{date:date,fmt:x.fmt||[],ed:x.ed||[],studio:x.studio||""}:null);
   return{

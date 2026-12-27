@@ -21,6 +21,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { norm, slug, hash } from "./lib/util.mjs";
+import { splitPeople } from "../js/people.js";
 
 const argv = process.argv.slice(2);
 const opt = (k) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : undefined; };
@@ -36,27 +37,13 @@ const out = (o) => { console.log(JSON.stringify(o)); };
 
 // Prize names that are not about cinematography (the site's camera-prize filter, js/festivals.js NOT_CAM)
 const TV_CAT = /series|television|\btv\b|episode|miniseries|limited|telefilm|music video|commercial|programme/i;
+const UNSCRIPTED = /reality|nonfiction|non-fiction|factual|documentar|news|sports?|variety|talk|music video|commercial|children|competition|unscripted|current affairs/i;
 const NOT_CAM = /artistic contribution|cam[eé]ra d.or|lifetime|honorary|career achievement|president'?s award|board of governors/i;
 
-// "Name", "A and B", "A, B", "\"Episode\" Name (Network)", "Name, : \"Title\"" → individual names
-function namesOf(who) {
-  let s = String(who || "").replace(/[\u200b-\u200f\ufeff]/g, "")
-    .replace(/"[^"]*"|“[^”]*”/g, " ")     // episode or film titles in quotes
-    .replace(/\([^)]*\)/g, " ")          // (Network), (ASC)
-    .replace(/\bEpisode\s+\d+.*$/i, " ") // "Name Episode 5: Ice Melts"
-    .replace(/,?\s*:.*$/, " ")           // ", : "Title""
-    .replace(/,?\s*\b(?:ASC|BSC|AFC|CSC|AEC|FSF|ISC|ACS|SOC|AIC|BVK|PSC|HFC|ACO|NSC|DFF|SBC|SASC|HKSC|JSC|KSC|AMC|ABC|ADF|GBCT|ACC|ICSC|SCF|RSC|ACK|DAFB)\b\.?/g, " ") // society letters
-    .replace(/\s+for\s*$/i, " ")
-    .replace(/\s+/g, " ").trim();
-  if (!s) return [];
-  const parts = s.split(/\s*(?:,|;|\/|&|\band\b|\by\b|\bet\b|\bund\b)\s*/i).map((x) => x.trim()).filter(Boolean);
-  if (parts.length > 4) return []; // a crew list, not a cinematographer
-  return parts.filter((n) => {
-    if (n.length < 4 || n.length > 50 || /\d|@|https?:|not listed|tba|various/i.test(n)) return false;
-    const w = n.split(/\s+/);
-    if (w.length < 2 || w.length > 5) return /[぀-鿿가-힯]/.test(n) && n.length >= 2; // CJK names have no spaces
-    return /^\p{Lu}/u.test(n);
-  });
+// The names of a nomination, each on its own (js/people.js); a list longer than max is a crew, not a cinematographer
+function namesOf(who, max) {
+  const L = splitPeople(who).filter((n) => n.length >= 4 || /[\u3040-\u9fff\uac00-\ud7af]/.test(n));
+  return L.length > max ? [] : L;
 }
 
 async function main() {
@@ -80,9 +67,10 @@ async function main() {
     const from = Math.min(start - BEFORE * DAY, Math.floor(NOW / DAY) * DAY), under = NOW <= to;
     for (const c of e.cine || []) {
       if (!c || NOT_CAM.test(c.a || "")) continue;
-      // television prizes: only while they are under way, as before
-      if ((e.media === "TV" || TV_CAT.test(c.a || "")) && !(under && NOW >= start - BEFORE * DAY)) continue;
-      for (const name of namesOf(c.who)) {
+      // Television too (27 Dec 2026), scripted only: reality, factual and news prizes name whole camera crews
+      const tv = e.media === "TV" || TV_CAT.test(c.a || "");
+      if (tv && UNSCRIPTED.test(c.a || "")) continue;
+      for (const name of namesOf(c.who, tv ? 8 : 4)) {
         records.push({ name, rec: { e: key, n: (e.short || e.name) + " " + e.year, a: c.a || "Cinematography", film: c.film || undefined, won: !!c.winner, from: day(under ? from : start - BEFORE * DAY), to: day(to) } });
       }
     }

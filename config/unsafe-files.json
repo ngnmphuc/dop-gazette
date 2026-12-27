@@ -1,0 +1,6 @@
+{
+  "note": "Files reported as malware. The film shows no file until its own home release date, whatever the trackers list. Add {t, y, imdb, why, date}.",
+  "films": [
+    { "t": "Artificial", "y": 2026, "imdb": "tt37171180", "date": "2026-12-27", "why": "Artificial.2026.1080p.WEB.h264-FLUX is malware (tracker warning, reported by the owner); the film is in cinemas since 25 Dec 2026, home release 9 Feb 2027" }
+  ]
+}

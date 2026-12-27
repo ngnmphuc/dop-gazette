@@ -410,6 +410,12 @@ for (const f of films) {
   if (Object.keys(cached).length) cache[f.k] = cached;
 }
 
+// Files reported as malware, or tied to the film by one common word only, are never listed before the home release
+const hidden = new Set();
+{
+  const { unsafeFile, NO_FILE } = await import("./lib/unsafe-files.mjs"), reported = read("config/unsafe-files.json", { films: [] }).films;
+  for (const f of films) { const why = unsafeFile(f, reported, today); if (!why) continue; f.tor = { ...NO_FILE }; f.verified = false; hidden.add(f.imdb || f.t + "|" + f.y); console.log(`hidden: ${f.t} (${f.y}): ${why}`); }
+}
 // Recompute verified status, svodExcl, and strict Leak status for every film (including kept entries)
 for (const f of films) {
   if (runVerify) {
@@ -445,7 +451,7 @@ if (prev && Array.isArray(prev.films) && prev.films.length >= 10 && (films.lengt
 
 const nowIso = new Date().toISOString();
 const newAlerts = diffAlerts(prev, films, today, nowIso);
-const alerts = mergeAlerts((prev && prev.alerts) || [], newAlerts, nowIso);
+const alerts = mergeAlerts((prev && prev.alerts) || [], newAlerts, nowIso).filter((a) => !hidden.has(a.imdb || a.t + "|" + a.y));
 const isDryRun = String(process.env.HV_DRY_RUN || "").toLowerCase() === "true" || process.env.HV_DRY_RUN === "1";
 const tgToken = process.env.TG_BOT_TOKEN || "";
 const tgChatId = process.env.TG_CHAT_ID || "";
