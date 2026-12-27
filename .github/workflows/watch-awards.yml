@@ -1,0 +1,86 @@
+# Daily Official Awards & Shortlists Watcher (BAFTA, Oscars, ASC, BSC, Camerimage) via Gemini Structured Outputs.
+# Parses new official announcements into config/festival-nominations.json, validates with test-festival-nominations.mjs
+# and test-award-watch.mjs, and commits directly to main if all tests pass.
+name: Watch Awards & Shortlists (Gemini)
+
+on:
+  schedule:
+    - cron: "30 2 * * *" # Daily 09:30 Vietnam time
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Check official pages without committing to main"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: watch-awards-gemini
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: main }
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: Pull read-only cache from data branch into temp dir
+        run: |
+          mkdir -p /tmp/dg-awards
+          git fetch -q origin data
+          if git cat-file -e "FETCH_HEAD:data/ai-cache-awards.json" 2>/dev/null; then
+            git show "FETCH_HEAD:data/ai-cache-awards.json" > /tmp/dg-awards/ai-cache-awards.json
+          fi
+      - name: Monitor official award pages via Gemini
+        id: watch
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+          AWARDS_DATA_DIR: /tmp/dg-awards
+        run: |
+          ARGS=""
+          if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="--dry-run"; fi
+          set +e
+          node scripts/watch-awards.mjs $ARGS 2>&1 | tee /tmp/workflow-step.log
+          exit ${PIPESTATUS[0]}
+      - name: Validate config/festival-nominations.json
+        run: |
+          set +e
+          { node tests/test-festival-nominations.mjs && node tests/test-award-watch.mjs; } 2>&1 | tee -a /tmp/workflow-step.log
+          exit ${PIPESTATUS[0]}
+      - name: Commit and push config/festival-nominations.json to main
+        if: ${{ steps.watch.outputs.changed == 'true' && inputs.dry_run != true }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add config/festival-nominations.json
+          if git diff --cached --quiet; then echo "No diff to commit"; exit 0; fi
+          git commit -m "Awards: auto-update nominations (${{ steps.watch.outputs.summary }})"
+          for i in 1 2 3 4; do
+            if git pull -q --rebase origin main && git push -q origin HEAD:main; then exit 0; fi
+            sleep $((i * 5))
+          done
+          echo "::error::Could not push config/festival-nominations.json to main"
+          exit 1
+      - name: Publish site (queue gather if none running)
+        if: ${{ steps.watch.outputs.changed == 'true' && inputs.dry_run != true }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/start-gather.sh "$GITHUB_REPOSITORY"
+      - name: Failure Diagnostics (Gemini root-cause issue, no auto-retry)
+        if: failure()
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+          GH_TOKEN: ${{ github.token }}
+          DIAG_WORKFLOW: "Watch Awards & Shortlists (Gemini)"
+          DIAG_RUN_URL: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          DIAG_LOG_FILE: /tmp/workflow-step.log
+        run: node scripts/diagnose-failure.mjs

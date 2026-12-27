@@ -1,0 +1,81 @@
+# Weekly Books & DoP Profiles Enrichment via Gemini Structured Outputs.
+# Enriches only entries missing descriptions or craft tags, validates with test-books.mjs,
+# and commits only config/books-discovered.json directly to main if tests pass.
+name: Enrich Books & Profiles (Gemini)
+
+on:
+  schedule:
+    - cron: "45 4 * * 0" # Sundays 11:45 Vietnam time
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run enrichment without committing to main"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: enrich-books-profiles-gemini
+  cancel-in-progress: false
+
+jobs:
+  enrich:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: main }
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: Pull read-only cache from data branch into temp dir
+        run: |
+          mkdir -p /tmp/dg-enrich
+          git fetch -q origin data
+          if git cat-file -e "FETCH_HEAD:data/ai-cache-enrich.json" 2>/dev/null; then
+            git show "FETCH_HEAD:data/ai-cache-enrich.json" > /tmp/dg-enrich/ai-cache-enrich.json
+          fi
+      - name: Enrich missing book descriptions and craft tags via Gemini
+        id: enrich
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+          ENRICH_DATA_DIR: /tmp/dg-enrich
+        run: |
+          ARGS=""
+          if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="--dry-run"; fi
+          set +e
+          node scripts/enrich-books-profiles-gemini.mjs $ARGS 2>&1 | tee /tmp/workflow-step.log
+          exit ${PIPESTATUS[0]}
+      - name: Validate books test suite
+        run: |
+          set +e
+          node tests/test-books.mjs 2>&1 | tee -a /tmp/workflow-step.log
+          exit ${PIPESTATUS[0]}
+      - name: Commit and push config/books-discovered.json to main
+        if: ${{ steps.enrich.outputs.changed_books == 'true' && inputs.dry_run != true }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add config/books-discovered.json
+          if git diff --cached --quiet; then echo "No diff to commit"; exit 0; fi
+          git commit -m "Books: enrich descriptions and craft tags (+${{ steps.enrich.outputs.enriched_books }} via Gemini)"
+          for i in 1 2 3 4; do
+            if git pull -q --rebase origin main && git push -q origin HEAD:main; then exit 0; fi
+            sleep $((i * 5))
+          done
+          echo "::error::Could not push config/books-discovered.json to main"
+          exit 1
+      - name: Failure Diagnostics (Gemini root-cause issue, no auto-retry)
+        if: failure()
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+          GH_TOKEN: ${{ github.token }}
+          DIAG_WORKFLOW: "Enrich Books & Profiles (Gemini)"
+          DIAG_RUN_URL: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          DIAG_LOG_FILE: /tmp/workflow-step.log
+        run: node scripts/diagnose-failure.mjs

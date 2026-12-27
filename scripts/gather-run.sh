@@ -119,6 +119,9 @@ read -r REQ FAILED < <(sed -nE 's/^Gather .*Z: ([0-9]+) requests \(([0-9]+) fail
 REQ=${REQ:-0}; FAILED=${FAILED:-0}
 if [ "$REQ" -gt 0 ] && [ $((FAILED * 100 / REQ)) -ge 50 ]; then stage "gather" partial "$FAILED of $REQ requests failed"
 else stage "gather" ok "$REQ requests, $FAILED failed"; fi
+if [ -n "${GEMINI_API_KEY:-}" ]; then
+  timeout 90 node scripts/curate-news-gemini.mjs || echo "::warning::Gemini news curation skipped/failed; keeping gathered feed intact"
+fi
 
 cp data/festivals.json "$TMP/festivals.prev.json" 2>/dev/null || true
 cp data/festivals-cache.json "$TMP/festivals-cache.prev.json" 2>/dev/null || true

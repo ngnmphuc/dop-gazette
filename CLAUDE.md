@@ -175,3 +175,15 @@ Mọi chữ hiển thị trên trang viết **tiếng Anh** (từ 30/11/2026), n
 - **Ngày VOD:** lấy ngày sớm hơn giữa When To Stream và JustWatch (`homeDate` trong `justwatch.mjs`). Bản chỉ bán (BUY) không ghi ngày là đặt trước, không tính. Cửa hàng bán đĩa không phải nơi xem.
 - **Tệp độc hại:** `config/unsafe-files.json` ghi phim bị báo; `scripts/lib/unsafe-files.mjs` ẩn tệp trước ngày phát hành tại nhà (cả phim có tên một từ mà chỉ một nguồn). Chỉ dùng để gỡ, không dùng để tìm thêm.
 - Test: `test-people`, `test-tv-facts`, `test-trailers`, `test-quotes`, `test-unsafe-files`.
+
+## Tự động hoá biên tập & giám sát bằng Gemini API (27/12/2026)
+- **Bảo mật & cấu hình:** `GEMINI_API_KEY` chỉ lưu trong **GitHub Secrets** (tuyệt đối không đưa vào frontend hay artifact `gh-pages`), truyền qua header `x-goog-api-key`. Model mặc định `gemini-2.5-flash` (đổi qua biến repo `GEMINI_MODEL`). Nếu thiếu key hoặc bị rate-limit/lỗi, mọi script thoát êm (exit 0) và giữ nguyên dữ liệu cũ.
+- **Hạ tầng dùng chung:** `scripts/lib/gemini.mjs` (native `fetch`, Structured Outputs `responseSchema`, retry exponential backoff cho 429/5xx, timeout, log token) và `scripts/lib/ai-cache.mjs` (cache hash SHA-256 theo URL/nội dung để chỉ xử lý delta).
+- **5 luồng tự động (chạy test trước khi commit lên `main`, không tự retry khi lỗi):**
+  1. **Daily Techniques Auto-Update** (`.github/workflows/techniques-auto.yml`, `scripts/lib/techniques-candidates.mjs`, `scripts/auto-techniques.mjs`): chọn 2–3 phim/ngày xen kẽ Nhóm A (mùa giải/đề cử/trending), Nhóm B (Watchlist DoP ưu tiên người chưa có phim) và bổ sung phim `< 5` kỹ thuật; xác minh bài viết HTTP 200 + link video `more`, trích xuất 5–10 kỹ thuật chuẩn schema `test-techniques.mjs`, chạy `test-techniques.mjs` + `test-making.mjs` rồi mới commit `data/techniques.json` lên `main`.
+  2. **Smart News & Interviews Curation** (`scripts/curate-news-gemini.mjs`, móc tuỳ chọn không làm fail trong `scripts/gather-run.sh` + `update.yml`): chấm lọc craft theo batch + cache cho `latest.json` và `dop-words.json`, thêm tóm tắt 1–2 câu và gắn thẻ DoP/phim/chủ đề.
+  3. **Awards & Shortlists Watcher** (`.github/workflows/watch-awards.yml`, `scripts/watch-awards.mjs`): theo dõi trang chính thức BAFTA, Oscars, ASC, BSC, Camerimage (băm nội dung, 0 token nếu trang không đổi), phân tích shortlist/nominated vào `config/festival-nominations.json` (không hạ cấp `nominated` → `shortlist`), chạy `test-festival-nominations.mjs` + `test-award-watch.mjs` trước khi commit.
+  4. **Books & DoP Profiles Enrichment** (`.github/workflows/enrich-books-profiles.yml`, `scripts/enrich-books-profiles-gemini.mjs`): chỉ bổ sung mô tả/nhãn nghề (`craftTags`) cho mục còn thiếu theo batch + cache, chạy `test-books.mjs` trước khi commit `config/books-discovered.json`.
+  5. **Workflow Failure Diagnostics** (`scripts/diagnose-failure.mjs`): khi bất kỳ workflow Gemini nào đỏ, tóm tắt log lỗi bằng Gemini và mở/cập nhật GitHub Issue `[Diagnostics] ...` — không tự động chạy lại vòng lặp.
+- Test: `tests/test-gemini-pipelines.mjs`.
+

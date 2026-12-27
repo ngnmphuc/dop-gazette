@@ -1,0 +1,100 @@
+# Daily Techniques Auto-Update (#techniques) via Gemini Structured Outputs.
+# Picks 2-3 candidate films (Group A current season, Group B Watchlist DoPs, or <5 techniques enrichment),
+# extracts concrete techniques from live HTTP 200 sources, validates with test-techniques.mjs & test-making.mjs,
+# and commits only data/techniques.json directly to main if all tests pass.
+name: Techniques Auto-Update (Gemini)
+
+on:
+  schedule:
+    - cron: "15 3 * * *" # Daily 10:15 Vietnam time
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Run extraction without committing to main"
+        type: boolean
+        default: false
+      max_films:
+        description: "Maximum films to process (1-5)"
+        type: string
+        default: "3"
+
+permissions:
+  contents: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: techniques-auto-gemini
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with: { ref: main }
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: Pull read-only data inputs from data branch into temp dir
+        run: |
+          mkdir -p /tmp/dg-data/feed /tmp/dg-data/film
+          git fetch -q origin data
+          for f in data/festivals.json data/dop-words.json data/dop-profiles.json data/feed/latest.json data/film/latest.json data/film-metadata.json data/ai-cache-techniques.json; do
+            if git cat-file -e "FETCH_HEAD:$f" 2>/dev/null; then
+              out="/tmp/dg-data/${f#data/}"
+              mkdir -p "$(dirname "$out")"
+              git show "FETCH_HEAD:$f" > "$out"
+            fi
+          done
+      - name: Extract concrete cinematography techniques via Gemini
+        id: extract
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+          TQ_DATA_DIR: /tmp/dg-data
+          TQ_MAX_FILMS: ${{ inputs.max_films || '3' }}
+        run: |
+          ARGS=""
+          if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="--dry-run"; fi
+          set +e
+          node scripts/auto-techniques.mjs $ARGS 2>&1 | tee /tmp/workflow-step.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          if [ -f techniques-auto-report.md ]; then cat techniques-auto-report.md >> "$GITHUB_STEP_SUMMARY"; fi
+          exit $rc
+      - name: Validate data/techniques.json against test suite
+        run: |
+          set +e
+          { node tests/test-techniques.mjs && node tests/test-making.mjs; } 2>&1 | tee -a /tmp/workflow-step.log
+          exit ${PIPESTATUS[0]}
+      - name: Commit and push data/techniques.json to main
+        if: ${{ steps.extract.outputs.changed == 'true' && inputs.dry_run != true }}
+        run: |
+          rm -f techniques-auto-report.md
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/techniques.json
+          if git diff --cached --quiet; then echo "No diff to commit"; exit 0; fi
+          git commit -m "Techniques: auto-update (+${{ steps.extract.outputs.added }} added, +${{ steps.extract.outputs.enriched }} enriched via Gemini)"
+          for i in 1 2 3 4; do
+            if git pull -q --rebase origin main && git push -q origin HEAD:main; then exit 0; fi
+            sleep $((i * 5))
+          done
+          echo "::error::Could not push data/techniques.json to main"
+          exit 1
+      - name: Publish site (queue gather if none running)
+        if: ${{ steps.extract.outputs.changed == 'true' && inputs.dry_run != true }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/start-gather.sh "$GITHUB_REPOSITORY"
+      - name: Failure Diagnostics (Gemini root-cause issue, no auto-retry)
+        if: failure()
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+          GH_TOKEN: ${{ github.token }}
+          DIAG_WORKFLOW: "Techniques Auto-Update (Gemini)"
+          DIAG_RUN_URL: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          DIAG_LOG_FILE: /tmp/workflow-step.log
+        run: node scripts/diagnose-failure.mjs
