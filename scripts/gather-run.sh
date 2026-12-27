@@ -195,7 +195,7 @@ else
 fi
 fi
 
-if [ "$RUN_MODE" = "full" ] && [ -n "${GEMINI_API_KEY:-}" ]; then
+if [ "$RUN_MODE" = "full" ] && [ -z "${GATHER_CMD:-}" ] && [ -n "${GEMINI_API_KEY:-}" ]; then
   timeout 90 node scripts/reader-fallback-gemini.mjs || echo "::warning::Gemini reader fallback skipped/failed; keeping prior cache intact"
   timeout 90 node scripts/enrich-search-gemini.mjs || echo "::warning::Gemini search enrichment skipped/failed; keeping prior keywords intact"
 fi

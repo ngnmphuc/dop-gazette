@@ -395,6 +395,11 @@ export async function runMediaSummarization({
   let podcastsDone = 0;
   let transcriptsWritten = 0;
   let skippedNoSource = 0;
+  let videoAttempts = 0;
+  let podcastAttempts = 0;
+  const maxVideoAttempts = Math.max(videoLimit * 3, videoLimit > 0 ? 4 : 0);
+  const maxPodcastAttempts = Math.max(podcastLimit * 3, podcastLimit > 0 ? 4 : 0);
+  const HARD_STOP_REASONS = new Set(["rate_limited", "missing_key", "api_error"]);
 
   const saveSummary = (item, summary) => {
     const fid = safeFileId(item.id);
@@ -429,28 +434,34 @@ export async function runMediaSummarization({
   };
 
   for (const v of videos) {
-    if (videosDone >= videoLimit) break;
+    if (videosDone >= videoLimit || videoAttempts >= maxVideoAttempts) break;
     if (store.items[v.id]?.keyPoints?.length) continue;
     const h = contentHash({ u: v.u, t: v.t });
     if (cacheHas(cache, `vid:${v.id}`, h, { ttlDays: 60, now })) continue;
 
+    videoAttempts++;
     const r = await summarizeVideoItem(v, { fetchImpl, geminiFn, transcriptFetcher });
     if (r.ok && r.summary) {
       saveSummary(v, r.summary);
       cacheSet(cache, `vid:${v.id}`, { ok: true, src: r.summary.summarySource }, h, now);
       videosDone++;
     } else {
-      cacheSet(cache, `vid:${v.id}`, { ok: false, reason: r.reason }, h, now);
       skippedNoSource++;
+      if (HARD_STOP_REASONS.has(r.reason)) {
+        console.warn(`[summarize-media] Stopping video pass early (${r.reason}) after ${videoAttempts} attempts.`);
+        break;
+      }
+      cacheSet(cache, `vid:${v.id}`, { ok: false, reason: r.reason }, h, now);
     }
   }
 
   for (const p of podcasts) {
-    if (podcastsDone >= podcastLimit) break;
+    if (podcastsDone >= podcastLimit || podcastAttempts >= maxPodcastAttempts) break;
     if (store.items[p.id]?.keyPoints?.length) continue;
     const h = contentHash({ u: p.u, au: p.au || "", tr: p.transcriptUrl || "" });
     if (cacheHas(cache, `pod:${p.id}`, h, { ttlDays: 60, now })) continue;
 
+    podcastAttempts++;
     const r = await summarizePodcastItem(p, {
       fetchImpl,
       geminiFn,
@@ -463,8 +474,12 @@ export async function runMediaSummarization({
       cacheSet(cache, `pod:${p.id}`, { ok: true, src: r.summary.summarySource }, h, now);
       podcastsDone++;
     } else {
-      cacheSet(cache, `pod:${p.id}`, { ok: false, reason: r.reason }, h, now);
       skippedNoSource++;
+      if (HARD_STOP_REASONS.has(r.reason)) {
+        console.warn(`[summarize-media] Stopping podcast pass early (${r.reason}) after ${podcastAttempts} attempts.`);
+        break;
+      }
+      cacheSet(cache, `pod:${p.id}`, { ok: false, reason: r.reason }, h, now);
     }
   }
 
