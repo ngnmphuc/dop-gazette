@@ -62,7 +62,6 @@
     <div class="trend-head" id="trendHead" hidden><h2 class="vh" id="trendH">Top stories</h2></div>
     <div class="top home-top"><div><div id="hero"></div><div class="subs" id="subs"></div></div></div>
     <section class="hstrip" id="hStrip" hidden aria-labelledby="hStripH"><h2 class="box-h hsec" id="hStripH"></h2><ul class="posters" id="hStripList"></ul></section>
-    <section class="hstrip" id="hStrip2" hidden aria-labelledby="hStrip2H"><h2 class="box-h hsec" id="hStrip2H"></h2><ul class="posters" id="hStrip2List"></ul></section>
     <div id="hTopics"></div>
     <section class="hblk" id="hWatch" hidden aria-labelledby="hWatchH"><h2 class="box-h hsec" id="hWatchH"><span>Videos</span><a href="#videos">More ›</a></h2><div class="hw-v" id="hWatchBody"></div></section>
     <section class="hblk" id="hPods" hidden aria-labelledby="hPodsH"><h2 class="box-h hsec" id="hPodsH"><span>Podcasts</span><a href="#podcasts">More ›</a></h2><div class="hw-a" id="hPodsBody"></div></section>
@@ -129,6 +128,7 @@
   <section class="view" id="v-techniques" hidden inert>
     <div class="pagehead"><h2 data-h1>Techniques</h2><span id="tqSub"></span></div>
     <h2 class="vh">How the pictures were made</h2>
+    <nav class="sw two" id="tqMedia" aria-label="Feature films or TV series"></nav>
     <div class="views" id="tqViews" role="group" aria-label="Films and series of this season, the archive or the press"></div>
     <div class="mtools" id="tqTools"><input type="search" class="search" id="tqQ" placeholder="Find a film, series or technique…" aria-label="Find a film, series or technique"><label class="vh" for="tqDop">Cinematographer</label><select id="tqDop"></select></div>
     <div id="tqBox"></div>
@@ -142,8 +142,9 @@
 
   <section class="view" id="v-festivals" hidden inert>
     <div class="pagehead"><h2 data-h1>Festivals &amp; Awards</h2><span id="festSub"></span></div>
+    <nav class="sw two" id="festMedia" aria-label="Feature films or TV series"></nav>
     <div class="views" id="festViews" role="group" aria-label="Upcoming, results, prizes or news"></div>
-    <div class="chips" id="festTier" role="group" aria-label="Feature film or television"></div>
+    <div class="chips" id="festTier" role="group" aria-label="All or independent festivals"></div>
     <div id="festLive"></div>
     <div class="fv" id="fvUp"><div id="festNowBox" hidden><h2 class="fv-h dayh">Live now</h2><ul class="films" id="festNow"></ul></div><section id="festUp" aria-label="Upcoming festivals and awards"></section></div>
     <div class="fv" id="fvRes" hidden><h2 class="vh">Results</h2><ul class="films" id="festGrid"></ul></div>

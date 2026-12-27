@@ -6,6 +6,7 @@
 //   node scripts/festivals.mjs             refresh now
 //   node scripts/festivals.mjs --if-stale  refresh only if data/festivals.json is older than 6 hours
 //                                          (always refreshes on a manual "Run workflow")
+import { tmdbAuth } from "./lib/tmdb.mjs";
 import { refreshDays } from "./lib/film-refresh.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -435,7 +436,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     if (!response.ok) throw new Error("HTTP " + response.status);
     return response.json();
   }, {
-    tmdbKey: process.env.TMDB_API_KEY || "", tmdbToken: process.env.TMDB_TOKEN || "",
+    tmdbKey: tmdbAuth().key, tmdbToken: tmdbAuth().token,
     omdbKey: process.env.OMDB_API_KEY || "", cache: cache.externalFilms, today: iso(now), maxLookups: 60,
   });
   const externalMeta = new Map();
@@ -867,7 +868,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     const response = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/json", ...headers }, signal: AbortSignal.timeout(18000) });
     if (!response.ok) throw new Error("HTTP " + response.status);
     return response.json();
-  }, { tmdbKey: process.env.TMDB_API_KEY || "", tmdbToken: process.env.TMDB_TOKEN || "", omdbKey: process.env.OMDB_API_KEY || "", cache: cache.nominees, today: iso(now) });
+  }, { tmdbKey: tmdbAuth().key, tmdbToken: tmdbAuth().token, omdbKey: process.env.OMDB_API_KEY || "", cache: cache.nominees, today: iso(now) });
   let announced = buildAnnouncedEditions(nominationAnnouncements, cfg, now);
   announced = announced.filter((a) => {
     const scraped = editions.find((e) => e.id === a.id && Number(e.year) === Number(a.year));

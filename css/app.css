@@ -1369,3 +1369,10 @@ li.fcard[data-st="now"] .ein{color:var(--tally);font-weight:600}
 @media (max-width:559px){.posters.wrapg li{flex:1 1 98px;max-width:calc(33.33% - 10px)}.posters.wrapg .pst{width:100%;height:auto;aspect-ratio:2/3}}
 .tvc h3,.tvc h4{margin:0}
 @media (max-width:559px){.views.rl-tabs.t3{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* A cinematographer's own words on the Techniques tab (27 Dec 2026) */
+.tq-q{margin:0;font:500 16px/1.5 var(--f-body);color:var(--ink)}
+.tq-q .tq-f{font-size:13px}
+/* Home: Cinematography or News, then films or series */
+#homePills .sw,#latestPills .sw{grid-template-columns:repeat(2,auto)}
+@media (max-width:899px){#homePills .sw+.sw,#latestPills .sw+.sw{margin-top:8px}}
+@media (min-width:900px){#homePills,#latestPills{gap:16px}}

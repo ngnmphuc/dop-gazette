@@ -24,7 +24,7 @@ const have = new Set(tech.films.map((f) => norm(bareTitle(f.t)))), dops = new Ma
 for (const w of wl.names) for (const n of [w.name, ...(w.hints || [])]) dops.set(norm(String(n).replace(/^[a-z]{2}:/, "")), w);
 const stories = [...(Array.isArray(feed) ? feed : []), ...(Array.isArray(film) ? film : [])], text = (x) => x.te || x.t || "";
 const pool = new Map(), put = (t0, o) => {
-  const t = bareTitle(t0 || "").trim(), w = o.w; if (!t || !w || have.has(norm(t))) return;
+  const t = bareTitle(String(t0 || "").replace(/\s*\(\s*\d{4}\s*\)$/, "")).trim(), w = o.w; if (!t || !w || have.has(norm(t))) return;
   const k = (o.tv ? "tv:" : "") + norm(t) + "|" + w.id, p = pool.get(k) || { t, w, y: o.y || 0, tv: !!o.tv, img: o.img || "", s: 0, why: new Set() };
   p.s += o.s; p.why.add(o.why); if (!p.y && o.y) p.y = o.y; if (!p.img && o.img) p.img = o.img; pool.set(k, p);
 };
@@ -66,7 +66,9 @@ for (const { id, p, read } of queue) {
     try { const x = await fetch(r.u, { headers: { "user-agent": "DoPGazette/1.0 (+https://github.com/ngnmphuc/dop-gazette)", accept: "text/html" }, signal: AbortSignal.timeout(20000) }); if ([401, 403, 429, 451].includes(x.status)) { blocked.add(host); continue; } if (x.ok) html = await x.text(); else if (x.status >= 500) continue; } catch { continue; }
     seen[r.u] = new Date(NOW).toISOString().slice(0, 10);
     const season = p.tv && /season[ -](\d+)/i.exec(r.t + " " + r.u.replace(/-/g, " "))?.[1];
-    for (const q of quotesOf(html, p.w.name)) if (!f.k.some((k) => k.x === q.x)) f.k.push({ ...q, ...(season ? { sn: +season } : {}), src: [[r.s || host, r.u]] });
+    // A sentence on another film of the same cinematographer is not about this one
+    const other = (prof.profiles?.[p.w.id]?.f || []).map((x) => bareTitle(x[0])).filter((x) => x.length > 6 && !norm(p.t).includes(norm(x)) && !norm(x).includes(norm(p.t)));
+    for (const q of quotesOf(html, p.w.name)) if (!f.k.some((k) => k.x === q.x) && !other.some((x) => q.x.includes(x))) f.k.push({ ...q, ...(season ? { sn: +season } : {}), src: [[r.s || host, r.u]] });
     await sleep(GAP);
   }
   if (f.k.length) { f.k = f.k.slice(0, 6); f.why = [...p.why]; f.at = f.at || new Date(NOW).toISOString().slice(0, 10); if (!kept.has(id)) fresh++; kept.set(id, f); }

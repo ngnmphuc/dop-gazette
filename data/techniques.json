@@ -1470,104 +1470,10 @@
    "t": "Euphoria",
    "y": 2026,
    "dop": "Marcell Rév",
-   "tv": "Seasons 1–3",
+   "tv": "Season 3",
+   "sn": 3,
    "img": "https://static.tvmaze.com/uploads/images/medium_portrait/621/1552657.jpg",
    "k": [
-    {
-     "n": "Reversal film, developed the wrong way",
-     "tp": [
-      "Negative",
-      "Color"
-     ],
-     "x": "Season 2: about half was shot on Ektachrome 100D, a slide film made again for the show, and cross-processed as a negative. The image comes out greenish, with hard contrast.",
-     "src": [
-      [
-       "American Cinematographer",
-       "https://theasc.com/article/euphoria-season-2/"
-      ],
-      [
-       "Kodak",
-       "https://www.kodak.com/en/motion/blog-post/euphoria"
-      ]
-     ]
-    },
-    {
-     "n": "Four times the light",
-     "tp": [
-      "Lighting",
-      "Exposure"
-     ],
-     "x": "Ektachrome holds only four to five stops and needs over four times the light of 500T. Night exteriors were lit with 18K HMI and 20K tungsten lamps on cranes, plus balloons, and a lot of soft fill.",
-     "src": [
-      [
-       "American Cinematographer",
-       "https://theasc.com/article/euphoria-season-2/"
-      ],
-      [
-       "Kodak",
-       "https://www.kodak.com/en/motion/blog-post/euphoria"
-      ]
-     ]
-    },
-    {
-     "n": "Negative that passes for reversal",
-     "tp": [
-      "Negative",
-      "Exposure"
-     ],
-     "x": "The other half of season 2 is on Vision3 500T, underexposed and pushed one stop, then lit and graded to look like the Ektachrome scenes beside it.",
-     "src": [
-      [
-       "Kodak",
-       "https://www.kodak.com/en/motion/blog-post/euphoria"
-      ],
-      [
-       "American Cinematographer",
-       "https://theasc.com/article/euphoria-season-2/"
-      ]
-     ]
-    },
-    {
-     "n": "Paper lanterns for close-ups",
-     "tp": [
-      "Lighting"
-     ],
-     "x": "Season 2 faces are lit from the front with paper lanterns: soft, but with a slight contrast left in.",
-     "src": [
-      [
-       "American Cinematographer",
-       "https://theasc.com/article/euphoria-season-2/"
-      ]
-     ]
-    },
-    {
-     "n": "One lens for a whole season",
-     "tp": [
-      "Lens",
-      "Format"
-     ],
-     "x": "Season 1 was digital, on the large Alexa 65. Rév says 95 to 98 percent of it is on one 65mm T1.6 lens, close to a 35mm in Super 35. A halo in the glass takes away the digital edge.",
-     "src": [
-      [
-       "American Cinematographer",
-       "https://theasc.com/article/euphoria-season-2/"
-      ]
-     ]
-    },
-    {
-     "n": "Yellow against blue, day and night",
-     "tp": [
-      "Color",
-      "Lighting"
-     ],
-     "x": "Season 1 keeps one color contrast everywhere. By day, tungsten sun against daylight ambience; by night, sodium street lamps against cool HMI or fluorescent backlight.",
-     "src": [
-      [
-       "American Cinematographer",
-       "https://theasc.com/article/euphoria-season-2/"
-      ]
-     ]
-    },
     {
      "n": "A new stock in 65mm",
      "tp": [
@@ -1588,7 +1494,7 @@
       "Lighting",
       "In camera"
      ],
-     "x": "Season 3, the Silver Slipper club: a ring of hanging bulbs around the pole stage, with one light from below. During the dance, the balance between top and bottom light was changed by dimmer.",
+     "x": "The Silver Slipper club: a ring of hanging bulbs around the pole stage, with one light from below. During the dance, the balance between top and bottom light was changed by dimmer.",
      "src": [
       [
        "Kodak",
@@ -1618,13 +1524,6 @@
      "s": "British Cinematographer",
      "u": "https://britishcinematographer.co.uk/marcell-rev-asc-hca-euphoria/",
      "p": "2026-06"
-    },
-    {
-     "k": "Video",
-     "t": "Euphoria Cinematography Breakdown — DP Marcell Rév on Lighting, Camera Movement, and Oners",
-     "s": "StudioBinder",
-     "u": "https://www.youtube.com/watch?v=eqvM4r4GDAM",
-     "p": "2022"
     }
    ]
   },
@@ -1808,27 +1707,10 @@
    "t": "Severance",
    "y": 2025,
    "dop": "Jessica Lee Gagné",
-   "tv": "Seasons 1–2",
+   "tv": "Season 2",
+   "sn": 2,
    "img": "https://static.tvmaze.com/uploads/images/medium_portrait/548/1371406.jpg",
    "k": [
-    {
-     "n": "The elevator zolly",
-     "tp": [
-      "Movement",
-      "Lens"
-     ],
-     "x": "The change from one self to the other is a dolly and a zoom at the same time, on a 19–90mm. A motion-control system tracks the dolly by laser and drives the zoom, while a grip pushes by hand.",
-     "src": [
-      [
-       "Filmmaker Magazine",
-       "https://filmmakermagazine.com/114130-interview-dp-jessica-lee-gagne-severance/"
-      ],
-      [
-       "British Cinematographer",
-       "https://britishcinematographer.co.uk/jessica-lee-gagne-suzie-lavelle-bsc-isc-and-david-lanzenberg-asc-severance/"
-      ]
-     ]
-    },
     {
      "n": "A run built from a robot and a runner",
      "tp": [
@@ -1857,50 +1739,6 @@
       [
        "British Cinematographer",
        "https://britishcinematographer.co.uk/jessica-lee-gagne-suzie-lavelle-bsc-isc-and-david-lanzenberg-asc-severance/"
-      ]
-     ]
-    },
-    {
-     "n": "The Silver Bullet",
-     "tp": [
-      "Lens"
-     ],
-     "x": "Close-ups in the office come almost always from one lens: a close-focus 50mm Panavision C Series anamorphic that can be used at T2.",
-     "src": [
-      [
-       "Filmmaker Magazine",
-       "https://filmmakermagazine.com/114130-interview-dp-jessica-lee-gagne-severance/"
-      ],
-      [
-       "British Cinematographer",
-       "https://britishcinematographer.co.uk/jessica-lee-gagne-suzie-lavelle-bsc-isc-and-david-lanzenberg-asc-severance/"
-      ]
-     ]
-    },
-    {
-     "n": "Straight lines for the wide shots",
-     "tp": [
-      "Lens"
-     ],
-     "x": "Anamorphic glass bends the office grid, so the wide shots use a 20mm H Series and a 24mm P70 instead. A 14mm looked straight down through a ceiling square that could be taken out.",
-     "src": [
-      [
-       "Filmmaker Magazine",
-       "https://filmmakermagazine.com/114130-interview-dp-jessica-lee-gagne-severance/"
-      ]
-     ]
-    },
-    {
-     "n": "Dark by choice",
-     "tp": [
-      "Exposure",
-      "Camera"
-     ],
-     "x": "Season 1 was shot on the Sony Venice at 2500 ASA and strongly underexposed. With three cameras running, exposure was corrected all the time with the internal ND filters, not the iris.",
-     "src": [
-      [
-       "Filmmaker Magazine",
-       "https://filmmakermagazine.com/114130-interview-dp-jessica-lee-gagne-severance/"
       ]
      ]
     },
@@ -1961,7 +1799,167 @@
      "s": "The Cinematography Podcast",
      "u": "https://podcasts.apple.com/us/podcast/jessica-lee-gagn%C3%A9-pushing-boundaries-in-severance-season-2/id812436884?i=1000705617478",
      "p": "2025-04"
+    }
+   ]
+  },
+  {
+   "t": "Euphoria",
+   "y": 2022,
+   "dop": "Marcell Rév",
+   "tv": "Season 2",
+   "sn": 2,
+   "img": "https://static.tvmaze.com/uploads/images/medium_portrait/621/1552657.jpg",
+   "k": [
+    {
+     "n": "Reversal film, developed the wrong way",
+     "tp": [
+      "Negative",
+      "Color"
+     ],
+     "x": "About half was shot on Ektachrome 100D, a slide film made again for the show, and cross-processed as a negative. The image comes out greenish, with hard contrast.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/article/euphoria-season-2/"
+      ],
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/euphoria"
+      ]
+     ]
     },
+    {
+     "n": "Four times the light",
+     "tp": [
+      "Lighting",
+      "Exposure"
+     ],
+     "x": "Ektachrome holds only four to five stops and needs over four times the light of 500T. Night exteriors were lit with 18K HMI and 20K tungsten lamps on cranes, plus balloons, and a lot of soft fill.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/article/euphoria-season-2/"
+      ],
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/euphoria"
+      ]
+     ]
+    },
+    {
+     "n": "Negative that passes for reversal",
+     "tp": [
+      "Negative",
+      "Exposure"
+     ],
+     "x": "The other half of season 2 is on Vision3 500T, underexposed and pushed one stop, then lit and graded to look like the Ektachrome scenes beside it.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/euphoria"
+      ],
+      [
+       "American Cinematographer",
+       "https://theasc.com/article/euphoria-season-2/"
+      ]
+     ]
+    },
+    {
+     "n": "Paper lanterns for close-ups",
+     "tp": [
+      "Lighting"
+     ],
+     "x": "Season 2 faces are lit from the front with paper lanterns: soft, but with a slight contrast left in.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/article/euphoria-season-2/"
+      ]
+     ]
+    }
+   ],
+   "more": [
+    {
+     "k": "Video",
+     "t": "Euphoria Cinematography Breakdown — DP Marcell Rév on Lighting, Camera Movement, and Oners",
+     "s": "StudioBinder",
+     "u": "https://www.youtube.com/watch?v=eqvM4r4GDAM",
+     "p": "2022"
+    }
+   ]
+  },
+  {
+   "t": "Severance",
+   "y": 2022,
+   "dop": "Jessica Lee Gagné",
+   "tv": "Season 1",
+   "sn": 1,
+   "img": "https://static.tvmaze.com/uploads/images/medium_portrait/548/1371406.jpg",
+   "k": [
+    {
+     "n": "The elevator zolly",
+     "tp": [
+      "Movement",
+      "Lens"
+     ],
+     "x": "The change from one self to the other is a dolly and a zoom at the same time, on a 19–90mm. A motion-control system tracks the dolly by laser and drives the zoom, while a grip pushes by hand.",
+     "src": [
+      [
+       "Filmmaker Magazine",
+       "https://filmmakermagazine.com/114130-interview-dp-jessica-lee-gagne-severance/"
+      ],
+      [
+       "British Cinematographer",
+       "https://britishcinematographer.co.uk/jessica-lee-gagne-suzie-lavelle-bsc-isc-and-david-lanzenberg-asc-severance/"
+      ]
+     ]
+    },
+    {
+     "n": "The Silver Bullet",
+     "tp": [
+      "Lens"
+     ],
+     "x": "Close-ups in the office come almost always from one lens: a close-focus 50mm Panavision C Series anamorphic that can be used at T2.",
+     "src": [
+      [
+       "Filmmaker Magazine",
+       "https://filmmakermagazine.com/114130-interview-dp-jessica-lee-gagne-severance/"
+      ],
+      [
+       "British Cinematographer",
+       "https://britishcinematographer.co.uk/jessica-lee-gagne-suzie-lavelle-bsc-isc-and-david-lanzenberg-asc-severance/"
+      ]
+     ]
+    },
+    {
+     "n": "Straight lines for the wide shots",
+     "tp": [
+      "Lens"
+     ],
+     "x": "Anamorphic glass bends the office grid, so the wide shots use a 20mm H Series and a 24mm P70 instead. A 14mm looked straight down through a ceiling square that could be taken out.",
+     "src": [
+      [
+       "Filmmaker Magazine",
+       "https://filmmakermagazine.com/114130-interview-dp-jessica-lee-gagne-severance/"
+      ]
+     ]
+    },
+    {
+     "n": "Dark by choice",
+     "tp": [
+      "Exposure",
+      "Camera"
+     ],
+     "x": "Season 1 was shot on the Sony Venice at 2500 ASA and strongly underexposed. With three cameras running, exposure was corrected all the time with the internal ND filters, not the iris.",
+     "src": [
+      [
+       "Filmmaker Magazine",
+       "https://filmmakermagazine.com/114130-interview-dp-jessica-lee-gagne-severance/"
+      ]
+     ]
+    }
+   ],
+   "more": [
     {
      "k": "Feature",
      "t": "“We Can Give Clint Eastwood His Lens”: DP Jessica Lee Gagné on Severance",
@@ -1977,6 +1975,45 @@
      "p": "2022-10"
     }
    ]
+  },
+  {
+   "t": "Euphoria",
+   "y": 2019,
+   "dop": "Marcell Rév",
+   "tv": "Season 1",
+   "sn": 1,
+   "img": "https://static.tvmaze.com/uploads/images/medium_portrait/621/1552657.jpg",
+   "k": [
+    {
+     "n": "One lens for a whole season",
+     "tp": [
+      "Lens",
+      "Format"
+     ],
+     "x": "Season 1 was digital, on the large Alexa 65. Rév says 95 to 98 percent of it is on one 65mm T1.6 lens, close to a 35mm in Super 35. A halo in the glass takes away the digital edge.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/article/euphoria-season-2/"
+      ]
+     ]
+    },
+    {
+     "n": "Yellow against blue, day and night",
+     "tp": [
+      "Color",
+      "Lighting"
+     ],
+     "x": "Season 1 keeps one color contrast everywhere. By day, tungsten sun against daylight ambience; by night, sodium street lamps against cool HMI or fluorescent backlight.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/article/euphoria-season-2/"
+      ]
+     ]
+    }
+   ],
+   "more": []
   },
   {
    "t": "Nosferatu",

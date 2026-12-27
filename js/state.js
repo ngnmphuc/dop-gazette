@@ -14,10 +14,12 @@ var CATS=[["interviews","Interviews","Interview"],["podcasts","Podcasts","Podcas
 // part it belongs to. Each part has five subjects: js/cinegate.js CINE_PILLARS and js/filmpillars.js PILLARS (24 Dec 2026)
 var PILLS=[["cinematography","All stories","cine"],["case-studies","Case Studies","cine","case_studies"],["interviews","Interviews","cine","interviews"],["gear-optics","Gear & Optics","cine","gear_optics"],["film-color","Film & Color","cine","workflow_color"],["societies","Societies & Honors","cine","societies_festivals"],
   ["news","All stories","film"],["production","Production","film","production"],["film-crafts","Craft & BTS","film","craft"],["film-interviews","Interviews","film","interviews"],["film-festivals","Festivals","film","festivals"],["criticism","Criticism","film","criticism"],["industry-news","Industry News","film","industry"],
-  // The third part, television (27 Dec 2026): the same stories, told apart by js/tvcore.js; its cinematography first
-  ["tv","All stories","tv"],["tv-cinematography","Cinematography","tv","cinematography"],["tv-production","Production","tv","production"],["tv-crafts","Craft & BTS","tv","craft"],["tv-interviews","Interviews","tv","interviews"],["tv-awards","Awards","tv","festivals"],["tv-criticism","Criticism","tv","criticism"]];
+  // Each part has a television side with the same tabs (27 Dec 2026): Cinematography (tvc) and News (tvn), told apart from
+  // the films by js/tvcore.js
+  ["tv","All stories","tvc"],["tv-case-studies","Case Studies","tvc","case_studies"],["tv-talks","Interviews","tvc","interviews"],["tv-gear","Gear & Optics","tvc","gear_optics"],["tv-color","Film & Color","tvc","workflow_color"],["tv-societies","Societies & Honors","tvc","societies_festivals"],
+  ["news-tv","All stories","tvn"],["tv-production","Production","tvn","production"],["tv-crafts","Craft & BTS","tvn","craft"],["tv-interviews","Interviews","tvn","interviews"],["tv-awards","Awards","tvn","festivals"],["tv-criticism","Criticism","tvn","criticism"]];
 // Tabs of before that day lead to the subject that holds their stories now
-var PILL_WAS={bts:"case-studies",analysis:"case-studies",crafts:"case-studies",masterclass:"interviews",masterclasses:"interviews",tech:"gear-optics","cine-awards":"societies",projects:"production",trailers:"production",casting:"production","film-awards":"film-festivals",reviews:"criticism",boxoffice:"news"};
+var PILL_WAS={"tv-cinematography":"tv",bts:"case-studies",analysis:"case-studies",crafts:"case-studies",masterclass:"interviews",masterclasses:"interviews",tech:"gear-optics","cine-awards":"societies",projects:"production",trailers:"production",casting:"production","film-awards":"film-festivals",reviews:"criticism",boxoffice:"news"};
 function pillNow(c){return Object.prototype.hasOwnProperty.call(PILL_WAS,c)?PILL_WAS[c]:c}
 function pillKey(c){for(var i=0;i<PILLS.length;i++)if(PILLS[i][0]===c)return PILLS[i][3]||"";return""}
 function pillPart(c){for(var i=0;i<PILLS.length;i++)if(PILLS[i][0]===c)return PILLS[i][2];return"cine"}

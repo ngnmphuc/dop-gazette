@@ -63,8 +63,9 @@ function xfmtHTML(x){
 // The kicker of a cinematography story names the tab it is under (js/cinegate.js), not the gatherer's first guess
 var KICK={case_studies:["Case study","case-studies"],interviews:["Interview","interviews"],gear_optics:["Gear & Optics","gear-optics"],workflow_color:["Film & Color","film-color"],societies_festivals:["Societies & Honors","societies"]};
 var FKICK={production:["Production","production"],craft:["Craft & BTS","film-crafts"],interviews:["Interview","film-interviews"],festivals:["Festivals","film-festivals"],criticism:["Criticism","criticism"],industry:["Industry News","industry-news"]};
-var TKICK={cinematography:["Cinematography","tv-cinematography"],production:["Production","tv-production"],craft:["Craft & BTS","tv-crafts"],interviews:["Interview","tv-interviews"],festivals:["Awards","tv-awards"],criticism:["Criticism","tv-criticism"]};
-function kick(x){if(x.m==="a"||x.k==="Podcast")return null;if(isTv(x)){var tk=TKICK[tvTopic(x)];return tk?[tk[0],tk[1],1]:null}if(x.fz&&!inCine(x))return FKICK[filmTopic(x)]||null;var v=verdict(x);return v.keep?v.topic==="projects"?FKICK.production:KICK[v.pillar]||null:null}
+var CTKICK={case_studies:["Case Study","tv-case-studies"],interviews:["Interview","tv-talks"],gear_optics:["Gear & Optics","tv-gear"],workflow_color:["Film & Color","tv-color"],societies_festivals:["Societies & Honors","tv-societies"]};
+var TKICK={production:["Production","tv-production"],craft:["Craft & BTS","tv-crafts"],interviews:["Interview","tv-interviews"],festivals:["Awards","tv-awards"],criticism:["Criticism","tv-criticism"]};
+function kick(x){if(x.m==="a"||x.k==="Podcast")return null;if(isTv(x)){var tk=tvCine(x)?CTKICK[verdict(x).pillar]||["Cinematography","tv"]:TKICK[tvTopic(x)];return tk?[tk[0],tk[1],1]:null}if(x.fz&&!inCine(x))return FKICK[filmTopic(x)]||null;var v=verdict(x);return v.keep?v.topic==="projects"?FKICK.production:KICK[v.pillar]||null:null}
 function kickTxt(x){var k=kick(x);return k?k[0]+(x.m==="v"?" · Video":""):kindTxt(x)}
 function kickHref(x){var k=kick(x);return k?"#home-"+k[1]:catHref(catOfItem(x))}
 function metaHTML(x,opt){
@@ -213,7 +214,10 @@ function tvAll(){return memo("tv",function(){
   var pods=feedAll().filter(function(x){return x.m==="a"&&onCine(x)});
   return uniq(oneDeathEach(homeAll().filter(function(x){return x.fz?!(D.offFilm&&D.offFilm.has(x.id)):inCine(x)||newFilm(x)}),1).concat(pods).filter(isTv)).sort(byTime);
 })}
-function latestTv(){return groupSeries(tvAll())}
+// The two sides of television: how it is shot (Cinematography) and the rest (News)
+function tvCine(x){return tvTopic(x)==="cinematography"}
+function latestTv(){return groupSeries(subList("tv"))}
+function latestTvNews(){return groupSeries(subList("news-tv"))}
 function cineAll(){return memo("cine",function(){return oneAwardEach(homeAll().filter(function(x){return inCine(x)&&!isTv(x)}),gateCtx(),function(x){return verdict(x).topic==="awards"})})}
 function newFilm(x){var v=verdict(x);return!x.fz&&v.keep&&v.topic==="projects"&&!offTopic(x)}
 function filmNews(){return memo("film",function(){return oneDeathEach(homeAll().filter(function(x){return x.fz?!(D.offFilm&&D.offFilm.has(x.id))&&!inCine(x)&&!isTv(x):newFilm(x)&&!isTv(x)}),1)})}
@@ -234,9 +238,11 @@ function subList(p){
   return memo("sub-"+p,function(){
     if(p==="cinematography")return cineAll();
     if(p==="news")return filmNews();
-    if(p==="tv")return tvAll();
+    if(p==="tv")return tvAll().filter(tvCine);
+    if(p==="news-tv")return tvAll().filter(function(x){return!tvCine(x)});
     var k=pillKey(p);
-    if(pillPart(p)==="tv")return tvAll().filter(function(x){return tvTopic(x)===k});
+    if(pillPart(p)==="tvc")return tvAll().filter(function(x){return tvCine(x)&&(verdict(x).pillar||"case_studies")===k});
+    if(pillPart(p)==="tvn")return tvAll().filter(function(x){return tvTopic(x)===k});
     if(pillPart(p)==="film")return filmNews().filter(function(x){return filmTopic(x)===k});
     // Podcast episodes about cinematography are interviews too: Home's stream leaves them out, this tab does not
     var pods=k==="interviews"?feedAll().filter(function(x){return x.m==="a"&&onCine(x)&&verdict(x).pillar===k&&!isTv(x)}):[];
@@ -396,7 +402,7 @@ function renderList(r){
     info='<div class="chips" aria-label="Production stage">'+[["","All",base.length]].concat(STAGES.filter(function(z){return sc[z[0]]}).map(function(z){return[z[0],z[1],sc[z[0]]]})).map(function(z){return'<button type="button" class="chip" data-stg="'+z[0]+'" aria-pressed="'+((ui.stg||"")===z[0])+'">'+esc(z[1])+'<span class="n">'+z[2]+"</span></button>"}).join("")+"</div>";
     if(ui.stg)base=base.filter(function(x){return x._stg===ui.stg});
   }
-  if(r.v==="latest"){title=r.p?{cinematography:"Cinematography","film-interviews":"Film News: Interviews",tv:"TV Series","tv-cinematography":"TV Series: Cinematography","tv-production":"TV Series: Production","tv-crafts":"TV Series: Craft & BTS","tv-interviews":"TV Series: Interviews","tv-awards":"TV Series: Awards","tv-criticism":"TV Series: Criticism"}[r.p]||pillLabel(r.p):"All stories";sub=r.p?SUB_NOTE[r.p]||"":"cinematography and Film News, newest first"}
+  if(r.v==="latest"){title=r.p?{cinematography:"Cinematography"}[r.p]||pillLabel(r.p):"All stories";sub=r.p?SUB_NOTE[r.p]||"":"cinematography and Film News, newest first"}
   else if(r.v==="watch"){
     title="Watchlist";sub="stories that mention a tracked cinematographer";ensureScopeData();renderWatchPanel();
     // "Award season": stories naming a nominee or winner of a camera prize whose festival or awards is under way
@@ -438,7 +444,7 @@ function renderList(r){
   else more.hidden=true;
 }
 // Film press archive: older days of data/film/days not loaded yet (the days latest.json no longer covers in full)
-function filmView(r){return(r.v==="home"&&(r.p==="news"||r.p==="tv"))||(r.v==="latest"&&pillPart(r.p)!=="cine")}
+function filmView(r){return(r.v==="home"&&!!r.p)||(r.v==="latest"&&pillPart(r.p)!=="cine")}
 function olderFilmKeys(){
   if(!D.filmIdx||!Array.isArray(D.filmIdx.days))return[];
   var lim=D.filmOldest?vnDayOf(D.filmOldest):"";
@@ -467,4 +473,4 @@ function isTech(x){return!!(x.tg&&x.tg.length)}
 function techMatch(x,t){if(!isTech(x))return false;if(t==="all")return true;if(t==="dop")return!!(x.n&&x.n.length)||["Interview","BTS","Masterclass","Podcast","Analysis"].indexOf(x.k)>-1;return x.tg.indexOf(t)>-1}
 function techTagsTxt(x){return(x.tg||[]).map(function(t){return TECH_LABEL[t]}).filter(Boolean).join(" · ")}
 
-export { storyTv, tvSeries, isTv, tvAll, latestTv, inCine, latestFilm, latestCine, filmKeys, xfmtHTML, isLowQ, genPic, projStage, projectsAll, trending, STAGES, byTime, uniq, everyAll, homeAll, isReview, isBox, isCraft, subList, isNotable, newestNotable, arrive, pic, readHref, titleA, srcA, origHTML, metaHTML, heroHTML, subHTML, leadHTML, rowHTML, cardHTML, latestLi, justIn, byDay, FILM_NOTE, filmPanel, topPicks, TREND_OFF, verdict, gateCtx, filmTopic, filmNews, cineAll, dkey, serOnce, gearCap, trendNote, isShortV, stageTag, listSource, chipsHTML, renderList, olderDayKeys, vnDayOf, loadDay, isTech, techMatch, techTagsTxt, olderKeysFor, olderLoading, loadOlderFor, seriesOf, groupSeries };
+export { storyTv, tvSeries, isTv, tvAll, tvCine, latestTv, latestTvNews, inCine, latestFilm, latestCine, filmKeys, xfmtHTML, isLowQ, genPic, projStage, projectsAll, trending, STAGES, byTime, uniq, everyAll, homeAll, isReview, isBox, isCraft, subList, isNotable, newestNotable, arrive, pic, readHref, titleA, srcA, origHTML, metaHTML, heroHTML, subHTML, leadHTML, rowHTML, cardHTML, latestLi, justIn, byDay, FILM_NOTE, filmPanel, topPicks, TREND_OFF, verdict, gateCtx, filmTopic, filmNews, cineAll, dkey, serOnce, gearCap, trendNote, isShortV, stageTag, listSource, chipsHTML, renderList, olderDayKeys, vnDayOf, loadDay, isTech, techMatch, techTagsTxt, olderKeysFor, olderLoading, loadOlderFor, seriesOf, groupSeries };
