@@ -1359,7 +1359,7 @@ li.fcard[data-st="now"] .ein{color:var(--tally);font-weight:600}
 /* TV Series (27 Dec 2026): the Feature Films / TV Series switch of Trending and Releases, and the series' cards */
 .sw.two{grid-template-columns:1fr 1fr;margin:14px 0 0}
 @media (max-width:899px){.sw a{padding:10px 6px;font-size:13px}}
-@media (min-width:560px){.sw.two{display:inline-grid;min-width:320px}}
+@media (min-width:560px){.sw.two{width:max-content;min-width:320px}}
 #v-films .sw.two+.vh+div,#relBox{margin-top:16px}
 .tv-air{margin:2px 0 4px;font:600 13px/1.4 var(--f-body);color:var(--mute)}
 .tv-air.air{color:var(--ok,#6fcf97)}
