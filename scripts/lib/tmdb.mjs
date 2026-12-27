@@ -6,8 +6,8 @@ import { norm } from "./util.mjs";
 /** TMDB gives two secrets, a short key and a long "read access token"; the token was saved as TMDB_API_KEY, so every
  *  call was refused (found 27 Dec 2026). Either one works under either name. */
 export function tmdbAuth(env = process.env) {
-  const a = String(env.TMDB_API_KEY || "").trim(), b = String(env.TMDB_TOKEN || "").trim(), long = [b, a].find((x) => /^ey[\w-]+\./.test(x)) || "";
-  return { key: long ? "" : a || b, token: long };
+  const a = String(env.TMDB_API_KEY || "").trim(), b = String(env.TMDB_TOKEN || "").trim(), long = /^ey[\w-]+\./.test(a);
+  return { key: long ? "" : a, token: b || (long ? a : "") };
 }
 export function tmdbClient({ key = tmdbAuth().key, token = tmdbAuth().token, base = process.env.TMDB_API || "https://api.themoviedb.org/3", gap = 30, fetchFn = fetch } = {}) {
   let last = 0; const stat = { n: 0, failed: 0 };
