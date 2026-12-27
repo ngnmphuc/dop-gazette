@@ -17,7 +17,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-DATA_PATHS=(data/feed data/film data/festivals.json data/festivals-cache.json data/live.json data/live-eval.json data/releases.json data/releases-cache.json data/film-metadata.json data/camera-lens.json data/books.json data/books-state.json data/dop-profiles.json data/dop-profiles-state.json data/dop-words.json data/home-video.json data/tv.json data/trailers.json data/techniques-auto.json)  # books*, dop-profiles*: written by update-books.yml / update-dop-profiles.yml (weekly), carried over here
+DATA_PATHS=(data/feed data/film data/festivals.json data/festivals-cache.json data/live.json data/live-eval.json data/releases.json data/releases-cache.json data/film-metadata.json data/camera-lens.json data/books.json data/books-state.json data/dop-profiles.json data/dop-profiles-state.json data/dop-words.json data/home-video.json data/tv.json data/trailers.json data/techniques-auto.json data/media-summaries.json data/media-transcripts data/reader-cache.json)  # books*, dop-profiles*, media-*: carried over here
 # What a reader sees (SITE_PATHS, CODE_PATHS) and its fingerprint (site_fp): scripts/site-paths.sh
 source scripts/site-paths.sh
 TMP="${RUNNER_TEMP:-/tmp}"
@@ -193,6 +193,11 @@ else
   cp "$TMP/live.prev.json" data/live.json 2>/dev/null || rm -f data/live.json
   stage "live results" partial "live.mjs exited with $L_RC: previous results kept"
 fi
+fi
+
+if [ "$RUN_MODE" = "full" ] && [ -n "${GEMINI_API_KEY:-}" ]; then
+  timeout 90 node scripts/reader-fallback-gemini.mjs || echo "::warning::Gemini reader fallback skipped/failed; keeping prior cache intact"
+  timeout 90 node scripts/enrich-search-gemini.mjs || echo "::warning::Gemini search enrichment skipped/failed; keeping prior keywords intact"
 fi
 
 node scripts/build-indexes.mjs || fail "indexes" "scripts/build-indexes.mjs failed: nothing saved"

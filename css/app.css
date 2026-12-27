@@ -1376,3 +1376,24 @@ li.fcard[data-st="now"] .ein{color:var(--tally);font-weight:600}
 #homePills .sw,#latestPills .sw{grid-template-columns:repeat(2,auto)}
 @media (max-width:899px){#homePills .sw+.sw,#latestPills .sw+.sw{margin-top:8px}}
 @media (min-width:900px){#homePills,#latestPills{gap:16px}}
+/* Collapsible Key Takeaways & Transcript panels on Videos, Podcasts, and Reader (Wave 2) */
+.msum{margin-top:8px;max-width:100%}
+.msum-btn{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border:1px solid var(--line);border-radius:var(--r-2);background:var(--bg2);color:var(--head);font:600 12px/1.4 var(--f-body);cursor:pointer;list-style:none}
+.msum-btn::-webkit-details-marker{display:none}
+.msum-btn::before{content:"▸";font-size:10px;color:var(--brand)}
+.msum[open]>.msum-btn::before{content:"▾"}
+.msum-btn:hover{border-color:var(--brand)}
+.msum-body{margin-top:8px;padding:10px 12px;border:1px solid var(--line);border-left:3px solid var(--brand);border-radius:var(--r-2);background:var(--bg2);color:var(--ink);font:400 13.5px/1.55 var(--f-body);overflow-wrap:anywhere}
+.msum-tldr{margin:0 0 8px;color:var(--head);font-weight:500}
+.msum-pts{margin:0;padding-left:18px}
+.msum-pts li{margin:4px 0}
+.msum-gear{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}
+.msum-gear span{display:inline-block;padding:2px 7px;border:1px solid var(--line);border-radius:var(--r-1);background:var(--bg);color:var(--ink);font:500 11.5px/1.35 var(--f-mono)}
+.mtrans{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}
+.mtrans-btn{display:inline-flex;align-items:center;gap:5px;font:600 12px/1.4 var(--f-body);color:var(--head);cursor:pointer;list-style:none}
+.mtrans-btn::-webkit-details-marker{display:none}
+.mtrans-btn::before{content:"▸";font-size:10px;color:var(--brand)}
+.mtrans[open]>.mtrans-btn::before{content:"▾"}
+.mtrans-body{margin-top:8px;max-height:320px;overflow-y:auto;padding:8px 10px;border:1px solid var(--line);border-radius:var(--r-1);background:var(--bg);color:var(--ink);font:400 13px/1.6 var(--f-body);overflow-wrap:anywhere}
+.rd-vi{margin:10px 0 14px}
+

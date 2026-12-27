@@ -113,6 +113,17 @@ function huntFilm(id){
 }
 function notFoundHTML(){return'<div class="rd-gone"><h1>Story not found</h1><p>This story does not exist or has been removed from the archive. The link may be mistyped or out of date.</p><div class="actions"><a class="cta" href="#home">Back to the front page</a><a class="ghost" href="#search">Search the archive</a></div></div>'}
 function rdLede(x){return tx(x)?'<p class="lede">'+esc(tx(x))+"</p>":""}
+var rdFallbackCache=null;
+function tryReaderCache(x){
+  if(!x||!x.id)return Promise.reject(new Error("no cache"));
+  var p=rdFallbackCache?Promise.resolve(rdFallbackCache):getJSON("reader-cache.json").then(function(d){rdFallbackCache=(d&&typeof d.items==="object"&&d.items)?d.items:{};return rdFallbackCache},function(){rdFallbackCache={};return rdFallbackCache});
+  return p.then(function(items){
+    var rec=items[x.id];
+    if(!rec||!Array.isArray(rec.paragraphs)||!rec.paragraphs.length)throw new Error("no cache");
+    var html=rec.paragraphs.map(function(pg){return"<p>"+esc(pg)+"</p>"}).join("")+(Array.isArray(rec.captions)&&rec.captions.length?rec.captions.map(function(c){return"<figcaption>"+esc(c)+"</figcaption>"}).join(""):"");
+    return{h:sanitize(html,safeUrl(x.u)||location.href),via:rec.via||"gemini",t:rec.title||tt(x),viSummary:rec.craftViSummary||""};
+  });
+}
 function loadText(x,quiet){
   var el=$("rdBody");if(!el)return;
   if(x.gn){if(!quiet){var e0=new Error("gn");e0.why=(x.gnf||0)>=2?"Google News did not give the publisher’s own link for this story, so it can only be read on the original page.":"This story still links through Google News; the publisher’s own link is looked up within the hour, then the full text can be shown here.";showFail(x,e0)}return}
@@ -127,7 +138,7 @@ function loadText(x,quiet){
     if(G.rdFor!==x.id)return;
     if(c){rdMem[x.id]=c;showText(x,c,quiet);return}
     if(!navigator.onLine){if(!quiet)showFail(x,new Error("offline"));return}
-    return fetchText(u).then(function(r){rdMem[x.id]=r;rdCachePut(x.id,r);if(G.rdFor===x.id)showText(x,r,quiet)},function(e){if(G.rdFor===x.id&&!quiet)showFail(x,e)});
+    return fetchText(u).catch(function(e){return tryReaderCache(x).catch(function(){throw e})}).then(function(r){rdMem[x.id]=r;rdCachePut(x.id,r);if(G.rdFor===x.id)showText(x,r,quiet)},function(e){if(G.rdFor===x.id&&!quiet)showFail(x,e)});
   });
 }
 // fetch with a timeout; `stop` (an AbortSignal) cancels it early when another source already answered
@@ -299,7 +310,8 @@ function showText(x,r,quiet){
   var el=$("rdBody");if(!el)return;
   var words=rdWords(r.h);if(quiet&&words<40)return;
   var foreign=langOfItem(x)!=="en";
-  el.innerHTML=(quiet?"":rdBadge(true))+'<div class="rd-head"><span>'+(quiet?"Episode notes":"Full text")+" · "+Math.max(1,Math.round(words/230))+" min read · from "+esc(host(x.u))+"</span>"+(foreign?'<span id="rdTr"></span>':"")+'</div><div class="rd-text" id="rdText" lang="'+esc(langOfItem(x))+'"></div>';
+  var viHtml=r.viSummary?'<details class="msum rd-vi"><summary class="msum-btn">Craft Summary (VI)</summary><div class="msum-body"><p class="msum-tldr">'+esc(r.viSummary)+"</p></div></details>":"";
+  el.innerHTML=(quiet?"":rdBadge(true))+'<div class="rd-head"><span>'+(quiet?"Episode notes":"Full text")+" · "+Math.max(1,Math.round(words/230))+" min read · from "+esc(host(x.u))+"</span>"+(foreign?'<span id="rdTr"></span>':"")+"</div>"+viHtml+'<div class="rd-text" id="rdText" lang="'+esc(langOfItem(x))+'"></div>';
   $("rdText").innerHTML=purify(r.h); // sanitised again at display: cached copies come back from IndexedDB
   if(foreign)rdTranslate(x,r);
 }

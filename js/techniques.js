@@ -11,9 +11,10 @@ import { contendersTV, recordOf, trendingTV, tvRecord } from "./tv.js";
 import { WORDS, loadWords } from "./dop.js";
 import { famsOf, isNoise } from "./techcore.js";
 
-var TQ={data:null,auto:[],err:false,busy:false,view:"now",q:"",dop:"",n:24};
+var TQ={data:null,auto:[],kw:{},err:false,busy:false,view:"now",q:"",dop:"",n:24};
 function load(){
   if(TQ.data||TQ.busy)return;TQ.busy=true;TQ.err=false;
+  getJSON("feed/search/keywords.json").then(function(v){TQ.kw=(v&&typeof v.techniques==="object"&&v.techniques)?v.techniques:{}},function(){TQ.kw={}});
   // The cinematographers' own words on films without a card yet, found by the site itself (scripts/techniques-auto.mjs)
   getJSON("techniques-auto.json").then(function(v){TQ.auto=(v&&v.films||[]).filter(function(f){return f.k&&f.k.length>1&&f.dop})},function(){TQ.auto=[]}).then(function(){if(TQ.data&&ui.r&&ui.r.v==="techniques")renderTechniques()});
   getJSON("techniques.json").then(function(v){if(!v||!Array.isArray(v.films))throw new Error("bad");TQ.data=v.films;TQ.busy=false},function(){TQ.err=true;TQ.busy=false}).then(function(){if(ui.r&&ui.r.v==="techniques")renderTechniques()},function(){TQ.err=true});
@@ -38,7 +39,8 @@ function films(list){
 }
 function hit(o,k){
   if(TQ.dop&&o.f.dop!==TQ.dop)return false;
-  return!TQ.q||norm([o.f.t,o.f.y,o.f.tv||"",o.f.dop,k.n||"",k.x,k.tp.join(" ")].join(" ")).indexOf(norm(TQ.q))>-1;
+  var kw=Array.isArray(k.searchKeywords)?k.searchKeywords:Array.isArray(k.kw)?k.kw:[];
+  return!TQ.q||norm([o.f.t,o.f.y,o.f.tv||"",o.f.dop,k.n||"",k.x,k.tp.join(" "),kw.join(" ")].join(" ")).indexOf(norm(TQ.q))>-1;
 }
 function filmHTML(o){
   var f=o.f,K=f.k.filter(function(k){return hit(o,k)});if(!K.length)return"";

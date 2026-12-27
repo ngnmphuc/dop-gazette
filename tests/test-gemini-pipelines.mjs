@@ -376,7 +376,288 @@ try {
     );
   }
 
+  // 10. Wave 2: YouTube Native Input + Gemini File API (upload, poll ACTIVE, guaranteed DELETE cleanup in finally)
+  {
+    const { buildUserParts, withGeminiUploadedFile } = await import("../scripts/lib/gemini.mjs");
+    const ytParts = buildUserParts({ youtubeUrl: "https://www.youtube.com/watch?v=dQw4w9WgXcQ", prompt: "Summarize" });
+    ok(
+      ytParts.length === 2 && ytParts[0]?.fileData?.fileUri === "https://www.youtube.com/watch?v=dQw4w9WgXcQ" && ytParts[1]?.text === "Summarize",
+      "buildUserParts() attaches YouTube URL via fileData.fileUri alongside prompt text"
+    );
+
+    const events = [];
+    let pollCount = 0;
+    const mockFileFetch = async (url, init = {}) => {
+      const method = (init.method || "GET").toUpperCase();
+      events.push(`${method}:${url}`);
+      if (method === "POST" && url.includes("/upload/v1beta/files")) {
+        assert.equal(init.headers["x-goog-api-key"], "secret-k");
+        return { ok: true, status: 200, headers: new Headers({ "x-goog-upload-url": "https://upload.example/session-1" }), text: async () => "" };
+      }
+      if (method === "POST" && url === "https://upload.example/session-1") {
+        return {
+          ok: true, status: 200, headers: new Headers(),
+          text: async () => JSON.stringify({ file: { name: "files/abc123", uri: "https://generativelanguage.googleapis.com/v1beta/files/abc123", mimeType: "audio/mpeg", state: "PROCESSING" } }),
+        };
+      }
+      if (method === "GET" && url.endsWith("/files/abc123")) {
+        pollCount++;
+        return {
+          ok: true, status: 200, headers: new Headers(),
+          text: async () => JSON.stringify({ name: "files/abc123", uri: "https://generativelanguage.googleapis.com/v1beta/files/abc123", mimeType: "audio/mpeg", state: pollCount >= 2 ? "ACTIVE" : "PROCESSING" }),
+        };
+      }
+      if (method === "DELETE" && url.endsWith("/files/abc123")) {
+        return { ok: true, status: 200, headers: new Headers(), text: async () => "{}" };
+      }
+      return { ok: false, status: 404, headers: new Headers(), text: async () => "" };
+    };
+
+    const upRes = await withGeminiUploadedFile(
+      Buffer.from("fake-mp3-bytes"),
+      { mimeType: "audio/mpeg", displayName: "ep1.mp3", apiKey: "secret-k", fetchImpl: mockFileFetch, pollMs: 1, maxWaitMs: 5000 },
+      async (file) => ({ usedUri: file.uri }),
+    );
+    ok(
+      upRes.ok && upRes.result?.usedUri.endsWith("/files/abc123") && pollCount === 2 && events.some((e) => e.startsWith("DELETE:") && e.endsWith("/files/abc123")),
+      "withGeminiUploadedFile() uploads, polls until ACTIVE, executes callback, and DELETEs remote file"
+    );
+
+    // Ensure DELETE still executes even when callback throws!
+    let deletedOnThrow = false;
+    const mockThrowFetch = async (url, init = {}) => {
+      const m = (init.method || "GET").toUpperCase();
+      if (m === "DELETE" && url.endsWith("/files/err99")) { deletedOnThrow = true; return { ok: true, status: 200, headers: new Headers(), text: async () => "{}" }; }
+      if (m === "POST" && url.includes("/upload/v1beta/files")) return { ok: true, status: 200, headers: new Headers({ "x-goog-upload-url": "https://upload.example/s2" }), text: async () => "" };
+      if (m === "POST" && url === "https://upload.example/s2") return { ok: true, status: 200, headers: new Headers(), text: async () => JSON.stringify({ file: { name: "files/err99", uri: "https://generativelanguage.googleapis.com/v1beta/files/err99", state: "ACTIVE" } }) };
+      return { ok: false, status: 500, headers: new Headers(), text: async () => "" };
+    };
+    let caught = false;
+    try {
+      await withGeminiUploadedFile(Buffer.from("abc"), { apiKey: "secret-k", fetchImpl: mockThrowFetch, pollMs: 1 }, async () => { throw new Error("boom"); });
+    } catch { caught = true; }
+    ok(caught && deletedOnThrow, "withGeminiUploadedFile() ALWAYS deletes remote file in finally even when generateContent throws");
+  }
+
+  // 11. Wave 2: Podcast & Video Transcript + Summarization (never summarizes from title alone)
+  {
+    const { summarizeVideoItem, summarizePodcastItem, runMediaSummarization, MAX_AUDIO_BYTES } = await import("../scripts/summarize-media-gemini.mjs");
+    const sampleData = {
+      tldr: "Roger Deakins explains motivated single-source soft lighting using an ARRI SkyPanel through unbleached muslin.",
+      keyPoints: [
+        "Bounced soft key light through unbleached muslin for natural skin falloff.",
+        "Shot wide open on ARRI Signature Primes to isolate subjects in dim interiors.",
+        "Kept negative fill close on the shadow side to maintain contrast ratio.",
+      ],
+      gearMentioned: ["ARRI ALEXA Mini LF", "ARRI Signature Primes", "ARRI SkyPanel"],
+      transcript: "[00:00] Host: Welcome back to the show. [00:15] Roger Deakins: We kept the rig minimal with a single bounced key and heavy negative fill on the shadow side.",
+    };
+
+    // Video 1: captions available -> summarySource: "transcript"
+    const vCap = await summarizeVideoItem(
+      { id: "v1", t: "Lighting Breakdown", u: "https://www.youtube.com/watch?v=abcdefghijk", s: "ASC" },
+      {
+        transcriptFetcher: async () => "We used an ARRI ALEXA Mini LF with Signature Primes and bounced a SkyPanel into unbleached muslin with heavy negative fill on set for every interior scene.",
+        geminiFn: async () => ({ ok: true, data: sampleData }),
+      },
+    );
+    ok(vCap.ok && vCap.summary.summarySource === "transcript" && vCap.summary.keyPoints.length === 3, "summarizeVideoItem() uses captions first (summarySource: 'transcript')");
+
+    // Video 2: no captions -> falls back to Gemini native YouTube URL input
+    let seenYtUri = "";
+    const vYt = await summarizeVideoItem(
+      { id: "v2", t: "Anamorphic Test", u: "https://youtu.be/12345678901", s: "Cooke" },
+      {
+        transcriptFetcher: async () => "",
+        geminiFn: async (opts) => { seenYtUri = opts.youtubeUrl || ""; return { ok: true, data: sampleData }; },
+      },
+    );
+    ok(vYt.ok && vYt.summary.summarySource === "youtube" && seenYtUri === "https://www.youtube.com/watch?v=12345678901", "summarizeVideoItem() falls back to native YouTube URL input (summarySource: 'youtube')");
+
+    // Video 3: non-YouTube URL -> skips cleanly (NEVER summarizes from title alone)
+    let calledOnNonYt = false;
+    const vSkip = await summarizeVideoItem(
+      { id: "v3", t: "Vimeo Short", u: "https://vimeo.com/12345678", s: "Vimeo" },
+      { geminiFn: async () => { calledOnNonYt = true; return { ok: true, data: sampleData }; } },
+    );
+    ok(!vSkip.ok && vSkip.skipped && !calledOnNonYt, "summarizeVideoItem() skips cleanly without calling Gemini on title alone");
+
+    // Podcast 1: no transcriptUrl and no audio URL -> skips cleanly (NEVER summarizes from title alone)
+    let calledOnTitleOnlyPod = false;
+    const pSkip = await summarizePodcastItem(
+      { id: "p1", t: "Episode 100", u: "https://podcasts.apple.com/ep100", s: "Team Deakins" },
+      { geminiFn: async () => { calledOnTitleOnlyPod = true; return { ok: true, data: sampleData }; } },
+    );
+    ok(!pSkip.ok && pSkip.skipped && !calledOnTitleOnlyPod, "summarizePodcastItem() skips cleanly when no transcript or audio URL exists");
+
+    // Podcast 2: MP3 exceeds 80 MB cap -> skips cleanly
+    const pBig = await summarizePodcastItem(
+      { id: "p2", t: "Huge Episode", u: "https://pod.example/ep2", au: "https://pod.example/ep2.mp3" },
+      { audioDownloader: async () => ({ ok: false, reason: "too_large", bytes: MAX_AUDIO_BYTES + 10 }) },
+    );
+    ok(!pBig.ok && pBig.skipped && pBig.reason === "too_large", "summarizePodcastItem() skips cleanly when MP3 exceeds 80 MB cap");
+
+    // Full runMediaSummarization() writes media-summaries.json + media-transcripts/<id>.json and caches
+    const mRoot = path.join(tmp, "media-repo");
+    fs.mkdirSync(path.join(mRoot, "data", "feed"), { recursive: true });
+    fs.writeFileSync(path.join(mRoot, "data", "feed", "latest.json"), JSON.stringify([
+      { id: "fv1", t: "Deakins on Lighting", u: "https://www.youtube.com/watch?v=abcdefghijk", m: "v", s: "ASC" },
+      { id: "fp1", t: "Team Deakins Ep 1", u: "https://pod.example/1", au: "https://pod.example/1.mp3", m: "a", s: "Team Deakins" },
+    ]));
+    let mCalls = 0;
+    const mockMediaGem = async () => { mCalls++; return { ok: true, data: sampleData }; };
+    const m1 = await runMediaSummarization({
+      root: mRoot, dataDir: path.join(mRoot, "data"), videoLimit: 5, podcastLimit: 5,
+      geminiFn: mockMediaGem,
+      transcriptFetcher: async () => "",
+      audioDownloader: async () => ({ ok: true, buffer: Buffer.from("mp3"), mimeType: "audio/mpeg", bytes: 3 }),
+      withUploadedFileFn: async (_buf, _opts, fn) => ({ ok: true, result: await fn({ name: "files/p1", uri: "https://files/p1", mimeType: "audio/mpeg" }) }),
+    });
+    const mCallsAfter1 = mCalls;
+    const m2 = await runMediaSummarization({
+      root: mRoot, dataDir: path.join(mRoot, "data"), videoLimit: 5, podcastLimit: 5,
+      geminiFn: mockMediaGem, transcriptFetcher: async () => "",
+    });
+    const savedSummaries = JSON.parse(fs.readFileSync(path.join(mRoot, "data", "media-summaries.json"), "utf8"));
+    ok(
+      m1.videosDone === 1 && m1.podcastsDone === 1 && m1.transcriptsWritten === 2
+        && savedSummaries.items.fv1.summarySource === "youtube" && savedSummaries.items.fp1.summarySource === "audio"
+        && fs.existsSync(path.join(mRoot, "data", "media-transcripts", "fv1.json"))
+        && m2.videosDone === 0 && m2.podcastsDone === 0 && mCalls === mCallsAfter1,
+      "runMediaSummarization() writes compact summaries + sharded transcripts and skips cached episodes on 2nd run"
+    );
+  }
+
+  // 12. Wave 2: 4-Lane Semantic Classification + 48h Semantic Story Clustering (with automatic regex/deterministic fallback)
+  {
+    const { classifyLaneBatch, semanticCluster48h } = await import("../scripts/curate-news-gemini.mjs");
+    const batch = [
+      { key: "k1", title: "How Hoyte van Hoytema Shot IMAX 65mm Night Exteriors", source: "American Cinematographer", snippet: "Custom Panavision lenses and tungsten rigs." },
+      { key: "k2", title: "A24 Acquires North American Rights to Sundance Title", source: "Deadline", snippet: "Distribution deal closed for $5M." },
+    ];
+    const clsRes = await classifyLaneBatch(batch, {
+      geminiFn: async () => ({
+        ok: true,
+        data: {
+          items: [
+            { key: "k1", lane: "main_craft", craft: true, summary: "Hoytema breaks down IMAX 65mm night shooting.", dops: ["Hoyte van Hoytema"], films: [], topics: ["Format", "Night"] },
+            { key: "k2", lane: "rejected", craft: false, summary: "", dops: [], films: [], topics: [] },
+          ],
+        },
+      }),
+    });
+    ok(
+      clsRes.ok && !clsRes.usedFallback && clsRes.results.get("k1")?.lane === "main_craft" && clsRes.results.get("k2")?.lane === "rejected",
+      "classifyLaneBatch() classifies articles into exact 4 lanes (main_craft vs rejected distribution deal)"
+    );
+
+    // Fallback when Gemini is rate-limited
+    const clsFallback = await classifyLaneBatch(batch, {
+      geminiFn: async () => ({ ok: false, reason: "rate_limited", error: "HTTP 429" }),
+    });
+    ok(clsFallback.ok && clsFallback.usedFallback && clsFallback.results.size === 2, "classifyLaneBatch() falls back cleanly to regex classifier when Gemini is rate-limited");
+
+    // 48h semantic clustering grouping completely different headlines + picking strongest craft source as lead
+    const now = Date.parse("2026-12-27T12:00:00Z");
+    const stories = [
+      { id: "f1111111111", t: "ASC Announces 2027 Feature Cinematography Nominees", s: "American Cinematographer", at: "2026-12-27T10:00:00Z" },
+      { id: "f2222222222", t: "Camera Guild Reveals Five Contenders for Top Prize", s: "Film Aggregator", at: "2026-12-27T11:00:00Z" },
+      { id: "f3333333333", t: "Kodak Releases New 16mm Daylight Stock", s: "IndieWire", at: "2026-12-27T09:00:00Z" },
+    ];
+    const clRes = await semanticCluster48h(stories, {
+      now,
+      geminiFn: async () => ({
+        ok: true,
+        data: { clusters: [{ topic: "ASC 2027 nominees", leadId: "f1111111111", memberIds: ["f1111111111", "f2222222222"] }] },
+      }),
+    });
+    ok(
+      clRes.ok && !clRes.usedFallback && clRes.clusters === 1
+        && stories[0].cl === stories[1].cl && stories[0].cr === true && !stories[1].cr && !stories[2].cl,
+      "semanticCluster48h() clusters different-headline duplicates within 48h and marks strongest craft source as lead"
+    );
+
+    // Fallback to deterministic clusterStories on Gemini error
+    let fbCalled = false;
+    const clFb = await semanticCluster48h(stories, {
+      now,
+      geminiFn: async () => ({ ok: false, reason: "server_error", error: "HTTP 503" }),
+      fallbackClusterFn: () => { fbCalled = true; return 1; },
+    });
+    ok(clFb.ok && clFb.usedFallback && fbCalled, "semanticCluster48h() falls back to deterministic clusterStories() when Gemini errors");
+  }
+
+  // 13. Wave 2: Reader Extraction Fallback + Craft-Accurate Translation
+  {
+    const { extractArticleWithGemini, buildCraftTranslationPrompt } = await import("../scripts/reader-fallback-gemini.mjs");
+    const trPrompt = buildCraftTranslationPrompt("vi");
+    ok(
+      trPrompt.includes("neg fill") && trPrompt.includes("key light") && trPrompt.includes("push 1 stop") && trPrompt.includes("anamorphic squeeze") && trPrompt.includes("T-stop"),
+      "buildCraftTranslationPrompt() explicitly preserves cinematography technical terminology"
+    );
+
+    const mockRdFetch = async (url) => {
+      if (url.startsWith("https://r.jina.ai/")) return { ok: false, status: 403, text: async () => "Forbidden" };
+      return { ok: true, status: 200, text: async () => "<html><body><nav>Menu</nav><article><h1>Lighting Night</h1><p>" + "Cinematographer shot on 35mm with pushed 500T stock and strong neg fill. ".repeat(10) + "</p></article></body></html>" };
+    };
+    const extracted = await extractArticleWithGemini("https://theasc.com/lighting-night", {
+      fetchImpl: mockRdFetch,
+      geminiFn: async () => ({
+        ok: true,
+        data: {
+          title: "Lighting Night",
+          lang: "en",
+          paragraphs: [
+            "Cinematographer shot on 35mm film using Kodak Vision3 500T pushed 1 stop to retain shadow texture under practical streetlights across the entire night exterior sequence.",
+            "The crew placed heavy neg fill on the camera-left side and bounced an M18 HMI into unbleached muslin to create a soft key light metered at T2.8 with natural falloff.",
+            "Anamorphic squeeze 2x optics from Panavision C-Series lenses gave the night exteriors subtle horizontal halation and controlled flare without overpowering the actors' faces.",
+          ],
+          captions: ["On set with the Arricam LT and Panavision C-Series anamorphics."],
+          craftViSummary: "Đoàn phim quay bằng phim nhựa 35mm Kodak 500T push 1 stop, dùng neg fill để giữ độ tương phản và bounce đèn M18 qua vải muslin tạo key light mềm ở T2.8.",
+        },
+      }),
+    });
+    ok(
+      extracted.ok && extracted.via === "gemini" && extracted.paragraphs.length === 3 && extracted.captions.length === 1 && extracted.craftViSummary.includes("neg fill"),
+      "extractArticleWithGemini() falls back from blocked Jina Reader to raw HTML + Gemini extraction with clean paragraphs, captions, and VI craft summary"
+    );
+  }
+
+  // 14. Wave 2: Semantic Search Index Enrichment (searchKeywords)
+  {
+    const { runSearchEnrichment } = await import("../scripts/enrich-search-gemini.mjs");
+    const sRoot = path.join(tmp, "search-repo");
+    fs.mkdirSync(path.join(sRoot, "data", "feed", "search"), { recursive: true });
+    fs.writeFileSync(path.join(sRoot, "data", "feed", "latest.json"), JSON.stringify([
+      { id: "fa111111111", t: "Bouncing M18 into unbleached muslin for daylight interiors", x: "Soft daylight rig on location.", tg: ["light"] },
+    ]));
+    fs.writeFileSync(path.join(sRoot, "data", "techniques.json"), JSON.stringify({
+      films: [{ t: "Test Film", y: 2026, dop: "Roger Deakins", k: [{ n: "Muslin Bounce", x: "Bouncing M18 into unbleached muslin through the window.", tp: ["Lighting"] }] }],
+    }));
+    let sCalls = 0;
+    const mockSearchGem = async ({ prompt }) => {
+      sCalls++;
+      const keys = [...prompt.matchAll(/"key":"([^"]+)"/g)].map((m) => m[1]);
+      return {
+        ok: true,
+        data: { items: keys.map((key) => ({ key, searchKeywords: ["soft light", "HMI", "daylight", "diffusion"] })) },
+      };
+    };
+    const s1 = await runSearchEnrichment({ root: sRoot, dataDir: path.join(sRoot, "data"), geminiFn: mockSearchGem });
+    const sCallsAfter1 = sCalls;
+    const s2 = await runSearchEnrichment({ root: sRoot, dataDir: path.join(sRoot, "data"), geminiFn: mockSearchGem });
+    const kwDoc = JSON.parse(fs.readFileSync(path.join(sRoot, "data", "feed", "search", "keywords.json"), "utf8"));
+    ok(
+      s1.articlesEnriched === 1 && s1.techniquesEnriched === 1
+        && kwDoc.articles.fa111111111.includes("soft light") && kwDoc.articles.fa111111111.includes("hmi")
+        && Object.keys(kwDoc.techniques).length === 1
+        && s2.articlesEnriched === 0 && s2.techniquesEnriched === 0 && sCalls === sCallsAfter1,
+      "runSearchEnrichment() generates cached semantic searchKeywords for articles and techniques and makes 0 Gemini calls on 2nd run"
+    );
+  }
+
   console.log(`Gemini pipelines test: all ${passed} passed`);
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
 }
+

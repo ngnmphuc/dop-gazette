@@ -1,6 +1,6 @@
 // media.js: Videos (one live iframe at a time) and Podcasts with the persistent player.
 // ES module, loaded by index.html without a build step.
-import { $, inCat, ALL, D, PLAY_SVG, dayPromises, esc, feedAll, fhay, filmAll, findFeed, ft, host, loaded, p2, plural, reduce, safeUrl, slug, timeShort, toast, tt, tx, ui, offTopic, norm } from "./state.js";
+import { $, inCat, ALL, D, PLAY_SVG, dayPromises, esc, feedAll, fhay, filmAll, findFeed, ft, getJSON, host, loaded, p2, plural, reduce, safeUrl, slug, timeShort, toast, tt, tx, ui, offTopic, norm } from "./state.js";
 import { everyAll, genPic, groupSeries, isCraft, isTech, loadDay, olderDayKeys, readHref, seriesOf } from "./feed.js";
 import { dedupeStories } from "./dedupe.js";
 import { WORDS, loadWords } from "./dop.js";
@@ -8,6 +8,51 @@ import { wlNames } from "./watchlist.js";
 import { capMount, vpMount, vpOff } from "./vplayer.js";
 import { VM_CC, YT_CC, appleEmbed, httpsUrl, rdItem, vimeoId, ytId } from "./reader.js";
 
+/* ---------- AI Key Takeaways & on-demand Transcripts (data/media-summaries.json) ---------- */
+var MSUM={loaded:false,busy:false,byId:{},byUrl:{},trCache:{}};
+function loadMediaSummaries(cb){
+  if(MSUM.loaded){if(cb)cb();return}
+  if(MSUM.busy)return;
+  MSUM.busy=true;
+  getJSON("media-summaries.json").then(function(v){
+    var items=v&&typeof v.items==="object"&&v.items?v.items:{};
+    MSUM.byId=items;MSUM.byUrl={};
+    Object.keys(items).forEach(function(k){var it=items[k];if(it&&it.u)MSUM.byUrl[String(it.u).trim()]=it});
+    MSUM.loaded=true;MSUM.busy=false;
+    if(cb)cb();
+  },function(){MSUM.loaded=true;MSUM.busy=false});
+}
+function mediaSummaryOf(x){
+  if(!x||!MSUM.loaded)return null;
+  return MSUM.byId[x.id]||(x.u?MSUM.byUrl[String(x.u).trim()]:null)||null;
+}
+function mediaSummaryHTML(x){
+  var s=mediaSummaryOf(x);
+  if(!s||!Array.isArray(s.keyPoints)||!s.keyPoints.length)return"";
+  var pts=s.keyPoints.slice(0,6).map(function(p){return"<li>"+esc(p)+"</li>"}).join("");
+  var gear=Array.isArray(s.gearMentioned)&&s.gearMentioned.length?'<div class="msum-gear">'+s.gearMentioned.slice(0,10).map(function(g){return"<span>"+esc(g)+"</span>"}).join("")+"</div>":"";
+  var tr=s.hasTranscript&&s.transcriptId?'<details class="mtrans" data-mtrans-id="'+esc(s.transcriptId)+'"><summary class="mtrans-btn">Transcript</summary><div class="mtrans-body"><p class="mute">Loading transcript…</p></div></details>':"";
+  return'<details class="msum"><summary class="msum-btn">Key Takeaways</summary><div class="msum-body">'+(s.tldr?'<p class="msum-tldr">'+esc(s.tldr)+"</p>":"")+'<ul class="msum-pts">'+pts+"</ul>"+gear+tr+"</div></details>";
+}
+if(typeof document!=="undefined"){
+  document.addEventListener("toggle",function(e){
+    var el=e.target;
+    if(!el||!el.open||!el.getAttribute)return;
+    var tid=el.getAttribute("data-mtrans-id");
+    if(!tid||el._trLoaded)return;
+    el._trLoaded=true;
+    var body=el.querySelector(".mtrans-body");if(!body)return;
+    var show=function(txt){
+      if(!txt){body.innerHTML='<p class="mute">Transcript unavailable.</p>';return}
+      body.innerHTML='<div class="mtrans-txt">'+esc(txt).replace(/\n+/g,"<br>")+"</div>";
+    };
+    if(MSUM.trCache[tid]){show(MSUM.trCache[tid]);return}
+    getJSON("media-transcripts/"+encodeURIComponent(tid)+".json").then(function(d){
+      var txt=d&&typeof d.text==="string"?d.text:"";
+      MSUM.trCache[tid]=txt;show(txt);
+    },function(){show("")});
+  },true);
+}
 
 /* ---------- from the archive (25 Dec 2026) ----------
    The older podcasts and videos of data/dop-words.json (interviews with the Watchlist cinematographers of any year).
@@ -121,7 +166,7 @@ function rlBuild(all){
 function rlCount(L){return L.reduce(function(a,x){return a+1+(x._ser?x._ser.items.length:0)},0)}
 function renderReels(p){
   rl.open=true;
-  var all=rlAll();loadWords(function(){if(ui.r.v==="reels")renderReels("")});
+  var all=rlAll();loadWords(function(){if(ui.r.v==="reels")renderReels("")});loadMediaSummaries(function(){if(ui.r.v==="reels"){rl.sig="";renderReels("")}});
   if(p){rl.q="";rl.dop="";$("vq").value=""}
   if(p&&all.some(function(x){return x.id===p})&&!rl.list.some(function(x){return x.id===p})){var px=all.find(function(x){return x.id===p});rl.filter=isShort(px)?"shorts":"all";rl.ser="";
     // a video folded into its series tile: open the series
@@ -150,7 +195,7 @@ function renderReels(p){
 }
 function arVid(x){
   var th=thumbOf(x),y=arYear(x);
-  return'<article class="vcard" data-ar="'+esc(x.id)+'"><button type="button" class="vthumb" data-arwatch="'+esc(x.id)+'" aria-label="'+esc("Play: "+x.t)+'">'+(th?'<img src="'+esc(th)+'" alt="" loading="lazy" decoding="async" width="480" height="270" referrerpolicy="no-referrer">':"")+'<span class="vplay">'+PLAY_SVG+'</span></button><div class="vbody"><div class="vsrc">'+esc([x.s||host(x.u),y||""].filter(Boolean).join(" · "))+arNew(x)+'</div><h3><a href="'+esc(x.u)+'" target="_blank" rel="noopener noreferrer">'+esc(x.t)+'</a></h3><div class="vnames">'+nameLinks(x)+"</div></div></article>";
+  return'<article class="vcard" data-ar="'+esc(x.id)+'"><button type="button" class="vthumb" data-arwatch="'+esc(x.id)+'" aria-label="'+esc("Play: "+x.t)+'">'+(th?'<img src="'+esc(th)+'" alt="" loading="lazy" decoding="async" width="480" height="270" referrerpolicy="no-referrer">':"")+'<span class="vplay">'+PLAY_SVG+'</span></button><div class="vbody"><div class="vsrc">'+esc([x.s||host(x.u),y||""].filter(Boolean).join(" · "))+arNew(x)+'</div><h3><a href="'+esc(x.u)+'" target="_blank" rel="noopener noreferrer">'+esc(x.t)+'</a></h3><div class="vnames">'+nameLinks(x)+"</div>"+mediaSummaryHTML(x)+"</div></article>";
 }
 // Under the newest: a few older finds, or every match while the reader searches. In the archive view: all of it.
 function rlArchive(L){
@@ -175,7 +220,7 @@ function arWatch(id){
 function reelHTML(x,i){
   var th=thumbOf(x),u=safeUrl(x.u),S=x._ser&&x._ser.items.length?x._ser:null;
   var names=(x.n||[]).slice(0,2).map(function(n){return'<a href="#dop-'+slug(n)+'">'+esc(n)+"</a>"}).join(", ");
-  return'<article class="vcard" data-i="'+i+'" data-id="'+esc(x.id)+'"><button type="button" class="vthumb" data-rgo="'+i+'" data-gen="'+esc(genPic(x))+'" aria-label="Play: '+esc(tt(x))+'">'+(th?'<img src="'+esc(th)+'" alt="" loading="lazy" decoding="async" width="480" height="270" referrerpolicy="no-referrer">':"")+(isShort(x)&&!S?'<span class="vtag">Short</span>':"")+(S?'<span class="vtag vser-n">'+esc(plural(S.items.length+1,"video"))+"</span>":"")+'<span class="vplay">'+PLAY_SVG+'</span></button><div class="vbody"><div class="vsrc">'+esc(rlSrc(x))+'</div><h3><a href="'+readHref(x)+'">'+esc(tt(x))+"</a></h3>"+(names?'<div class="vnames">'+names+"</div>":"")+(S?'<button type="button" class="vser" data-vser="'+esc(S.key)+'">Series · '+esc(S.label)+" · all "+esc(String(S.items.length+1))+" ›</button>":"")+'<div class="vacts">'+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(host(u))+" ↗</a>":"")+"</div></div></article>";
+  return'<article class="vcard" data-i="'+i+'" data-id="'+esc(x.id)+'"><button type="button" class="vthumb" data-rgo="'+i+'" data-gen="'+esc(genPic(x))+'" aria-label="Play: '+esc(tt(x))+'">'+(th?'<img src="'+esc(th)+'" alt="" loading="lazy" decoding="async" width="480" height="270" referrerpolicy="no-referrer">':"")+(isShort(x)&&!S?'<span class="vtag">Short</span>':"")+(S?'<span class="vtag vser-n">'+esc(plural(S.items.length+1,"video"))+"</span>":"")+'<span class="vplay">'+PLAY_SVG+'</span></button><div class="vbody"><div class="vsrc">'+esc(rlSrc(x))+'</div><h3><a href="'+readHref(x)+'">'+esc(tt(x))+"</a></h3>"+(names?'<div class="vnames">'+names+"</div>":"")+(S?'<button type="button" class="vser" data-vser="'+esc(S.key)+'">Series · '+esc(S.label)+" · all "+esc(String(S.items.length+1))+" ›</button>":"")+'<div class="vacts">'+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(host(u))+" ↗</a>":"")+"</div>"+mediaSummaryHTML(x)+"</div></article>";
 }
 function rlMore(n){
   var feed=$("rlFeed"),html="",end=Math.min(n,rl.list.length);
@@ -197,7 +242,7 @@ function rlStage(play){
   if(st.getAttribute("data-id")!==x.id||play){
     rlStop();
     st.setAttribute("data-id",x.id);
-    st.innerHTML='<div class="vscreen" data-gen="'+esc(genPic(x))+'">'+(play?reelFrame(x):(th?'<img src="'+esc(th)+'" alt="" width="1280" height="720" referrerpolicy="no-referrer">':"")+'<button type="button" class="vplay big" data-rplay="1" aria-label="Play: '+esc(tt(x))+'">'+PLAY_SVG+"</button>")+'</div><div class="vinfo"><div class="vsrc">'+esc(rlSrc(x))+'</div><h2><a href="'+readHref(x)+'">'+esc(tt(x))+"</a></h2>"+(names?'<div class="vnames">'+names+"</div>":"")+(x._ser&&x._ser.items.length?'<button type="button" class="vser" data-vser="'+esc(x._ser.key)+'">Series · '+esc(x._ser.label)+" · all "+esc(String(x._ser.items.length+1))+" ›</button>":"")+'<div class="vacts"><button type="button" data-rstep="-1"'+(rl.cur<=0?" disabled":"")+'>← Previous</button><button type="button" data-rstep="1"'+(rl.cur>=rl.list.length-1&&!olderDayKeys().length?" disabled":"")+'>Next →</button>'+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">Open on '+esc(host(u))+" ↗</a>":"")+"</div></div>";
+    st.innerHTML='<div class="vscreen" data-gen="'+esc(genPic(x))+'">'+(play?reelFrame(x):(th?'<img src="'+esc(th)+'" alt="" width="1280" height="720" referrerpolicy="no-referrer">':"")+'<button type="button" class="vplay big" data-rplay="1" aria-label="Play: '+esc(tt(x))+'">'+PLAY_SVG+"</button>")+'</div><div class="vinfo"><div class="vsrc">'+esc(rlSrc(x))+'</div><h2><a href="'+readHref(x)+'">'+esc(tt(x))+"</a></h2>"+(names?'<div class="vnames">'+names+"</div>":"")+(x._ser&&x._ser.items.length?'<button type="button" class="vser" data-vser="'+esc(x._ser.key)+'">Series · '+esc(x._ser.label)+" · all "+esc(String(x._ser.items.length+1))+" ›</button>":"")+'<div class="vacts"><button type="button" data-rstep="-1"'+(rl.cur<=0?" disabled":"")+'>← Previous</button><button type="button" data-rstep="1"'+(rl.cur>=rl.list.length-1&&!olderDayKeys().length?" disabled":"")+'>Next →</button>'+(u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">Open on '+esc(host(u))+" ↗</a>":"")+"</div>"+mediaSummaryHTML(x)+"</div>";
     if(play)vpMount(st.querySelector("iframe"),x,st.querySelector(".vscreen"));
   }
   st.hidden=false;
@@ -328,7 +373,7 @@ function epHTML(x){
   var p=posGet(x.id),done=!!(p&&p.done),pct=p&&p.d&&!done?Math.min(100,Math.round(p.t/p.d*100)):0,t=ft(x),img=safeUrl(x.i),u=safeUrl(x.u),play=canPlay(x),on=play&&pl.x&&pl.x.id===x.id&&!$("plAudio").paused;
   var inStory=!play&&(!!appleEmbed(x.u)||!!ytId(x.u));
   var act=play?'<button type="button" class="ep-play" data-play="'+esc(x.id)+'" aria-pressed="'+(on?"true":"false")+'" aria-label="'+(on?"Pause":"Play")+'">'+(on?PAUSE_SVG:PLAY_SVG)+"</button>":inStory?'<a class="ep-ext" href="'+readHref(x)+'">Listen in the story</a>':u?'<a class="ep-ext" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" title="'+esc("Listen on "+(host(u)||"the source"))+'">Listen ↗<small>'+esc(host(u))+"</small></a>":"";
-  return'<article class="ep'+(done?" done":"")+'">'+(img?'<img class="ep-art" src="'+esc(img)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'<span class="ep-art" aria-hidden="true"></span>')+'<div class="ep-main"><div class="ep-show">'+esc(x.s||"Podcast")+(t?" · "+esc(timeShort(t)):"")+(x.du?" · "+esc(x.du):"")+(done?" · Played":pct?" · "+pct+"% heard":"")+'</div><h3><a href="'+(isArch(x)?esc(x.u)+'" target="_blank" rel="noopener noreferrer':readHref(x))+'">'+esc(tt(x))+"</a></h3>"+(tx(x)?'<p class="x">'+esc(tx(x))+"</p>":"")+(pct?'<div class="ep-bar" aria-hidden="true"><i style="width:'+pct+'%"></i></div>':"")+"</div>"+act+"</article>";
+  return'<article class="ep'+(done?" done":"")+'">'+(img?'<img class="ep-art" src="'+esc(img)+'" alt="" loading="lazy" referrerpolicy="no-referrer">':'<span class="ep-art" aria-hidden="true"></span>')+'<div class="ep-main"><div class="ep-show">'+esc(x.s||"Podcast")+(t?" · "+esc(timeShort(t)):"")+(x.du?" · "+esc(x.du):"")+(done?" · Played":pct?" · "+pct+"% heard":"")+'</div><h3><a href="'+(isArch(x)?esc(x.u)+'" target="_blank" rel="noopener noreferrer':readHref(x))+'">'+esc(tt(x))+"</a></h3>"+(tx(x)?'<p class="x">'+esc(tx(x))+"</p>":"")+(pct?'<div class="ep-bar" aria-hidden="true"><i style="width:'+pct+'%"></i></div>':"")+mediaSummaryHTML(x)+"</div>"+act+"</article>";
 }
 // One episode of the archive: its year, show, title and cinematographers. It plays here when the feed gives its audio,
 // in Apple's own player when that is its address, else on its page.
@@ -336,7 +381,7 @@ function arHTML(x){
   var on=canPlay(x)&&pl.x&&pl.x.id===x.id&&!$("plAudio").paused,em=!canPlay(x)&&appleEmbed(x.u);
   var act=canPlay(x)?'<button type="button" class="ep-play" data-play="'+esc(x.id)+'" aria-pressed="'+(on?"true":"false")+'" aria-label="'+(on?"Pause":"Play")+'">'+(on?PAUSE_SVG:PLAY_SVG)+"</button>":em?'<button type="button" class="ep-play" data-arplay="'+esc(x.id)+'" aria-pressed="false" aria-label="'+esc("Play: "+x.t)+'">'+PLAY_SVG+"</button>":'<a class="ep-ext" href="'+esc(x.u)+'" target="_blank" rel="noopener noreferrer">Listen ↗<small>'+esc(host(x.u))+"</small></a>";
   var d=Date.parse(x.p);
-  return'<article class="ep ar" data-ar="'+esc(x.id)+'"><div class="ep-main"><div class="ep-show">'+esc([x.s||"Podcast",isNaN(d)?String(x.p||""):new Intl.DateTimeFormat("en-GB",{month:"short",year:"numeric"}).format(new Date(d))].filter(Boolean).join(" · "))+arNew(x)+'</div><h3><a href="'+esc(x.u)+'" target="_blank" rel="noopener noreferrer">'+esc(x.t)+'</a></h3><div class="vnames">'+nameLinks(x)+"</div></div>"+act+"</article>";
+  return'<article class="ep ar" data-ar="'+esc(x.id)+'"><div class="ep-main"><div class="ep-show">'+esc([x.s||"Podcast",isNaN(d)?String(x.p||""):new Intl.DateTimeFormat("en-GB",{month:"short",year:"numeric"}).format(new Date(d))].filter(Boolean).join(" · "))+arNew(x)+'</div><h3><a href="'+esc(x.u)+'" target="_blank" rel="noopener noreferrer">'+esc(x.t)+'</a></h3><div class="vnames">'+nameLinks(x)+"</div>"+mediaSummaryHTML(x)+"</div>"+act+"</article>";
 }
 // Apple's player for one archive episode, under its row; one at a time
 function arPlay(id){
@@ -357,7 +402,7 @@ function epGroups(L){
   }).join("");
 }
 function renderPods(){
-  loadWords(function(){if(ui.r.v==="pods")renderPods()});
+  loadWords(function(){if(ui.r.v==="pods")renderPods()});loadMediaSummaries(function(){if(ui.r.v==="pods")renderPods()});
   var all=dedupeStories(everyAll().filter(function(x){return isPod(x)&&!offTopic(x)}),D.dupMap,D.dupGroups),cnt={};
   // One row per episode: the audio before the video before the page
   var ep={},rk=function(x){return x.m==="a"?0:x.m==="v"?1:2};

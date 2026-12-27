@@ -152,7 +152,9 @@ export async function buildIndexes({ full = false } = {}) {
   if (ssCount.marked) console.log(`duplicates (one outlet, or across outlets): ${ssCount.pairs} pairs, ${ssCount.marked} copies marked`);
   const filterText = await fs.readFile(path.join(ROOT, "config", "filter-rules.json"), "utf8").catch(() => "{}");
   const filterV4Text = await fs.readFile(path.join(ROOT, "config", "filter-v4.json"), "utf8").catch(() => "{}");
-  const ruleKey = sha([cfgText, filterText, filterV4Text, await fs.readFile(path.join(ROOT, "config", "overrides.json"), "utf8").catch(() => ""), ...(await Promise.all(["build-indexes.mjs", "lib/taxonomy.mjs", "lib/classify.mjs", "lib/filter-v4.mjs", "lib/film-news.mjs", "lib/cluster.mjs", "lib/util.mjs", "lib/overrides.mjs", "lib/dup-title.mjs"].map((f) => fs.readFile(path.join(here, f), "utf8").catch(() => ""))))].join("\u0000"));
+  const keywordsText = await fs.readFile(path.join(FEED, "search", "keywords.json"), "utf8").catch(() => "");
+  const keywordsMap = (() => { try { const j = JSON.parse(keywordsText || "{}"); return j && typeof j.articles === "object" && j.articles ? j.articles : {}; } catch { return {}; } })();
+  const ruleKey = sha([cfgText, filterText, filterV4Text, keywordsText, await fs.readFile(path.join(ROOT, "config", "overrides.json"), "utf8").catch(() => ""), ...(await Promise.all(["build-indexes.mjs", "lib/taxonomy.mjs", "lib/classify.mjs", "lib/filter-v4.mjs", "lib/film-news.mjs", "lib/cluster.mjs", "lib/util.mjs", "lib/overrides.mjs", "lib/dup-title.mjs"].map((f) => fs.readFile(path.join(here, f), "utf8").catch(() => ""))))].join("\u0000"));
   const CACHE = path.join(FEED, "index-cache.json");
   let cache = full ? null : JSON.parse(await fs.readFile(CACHE, "utf8").catch(() => "null"));
   if (!cache || cache.v !== 1 || cache.key !== ruleKey) cache = { v: 1, key: ruleKey, months: {} };
@@ -210,6 +212,8 @@ export async function buildIndexes({ full = false } = {}) {
         e.tr = tierOf(x, src);
         e.cf = confidenceOf(x, src, rt); // automatic labels: confidence 0–100
         if (e.cf < REVIEW_BELOW) e.rv = 1; // low confidence: flagged for review on the site
+        const kw = keywordsMap[x.id];
+        if (Array.isArray(kw) && kw.length) e.kw = kw;
         if (x.old) e.old = 1;
         // Re-screened with the current cinematography gate: a story gathered under older rules that now fails is
         // flagged (kept in the archive and id map, excluded from the front, all sections, DoP lists and default Search)

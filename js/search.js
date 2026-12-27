@@ -23,7 +23,7 @@ var RELEVANCE_LABEL={};
 var TIER_LABEL={1:"Tier 1 · Official & professional",2:"Tier 2 · Specialist",3:"Tier 3 · General press & search",4:"Tier 4 · Commercial"};
 // Accent- and punctuation-insensitive text: "Lubézki" = "lubezki", "Newport-Berra" = "newport berra", "đ" = "d"
 function tok(s){return" "+norm(s).replace(/[^\p{L}\p{N}]+/gu," ").trim()+" "}
-function sxHay(e){return tok([e.t,e.te,e.x,e.s,(e.n||[]).join(" "),KIND_LABEL[e.k]||e.k,LANG[e.l]||""].join(" "))}
+function sxHay(e){return tok([e.t,e.te,e.x,e.s,(e.n||[]).join(" "),KIND_LABEL[e.k]||e.k,LANG[e.l]||"",(e.kw||[]).join(" "),(e.aiTopics||[]).join(" "),e.aiSummary||""].join(" "))}
 function addSx(list,month){list.forEach(function(e){if(e&&typeof e.id==="string"&&!SX.seen.has(e.id)){SX.seen.add(e.id);e._h=sxHay(e);e._t=tok((e.t||"")+" "+(e.te||""));e._n=tok((e.n||[]).join(" "));e._s=tok(e.s);SX.list.push(e)}});SX.loaded.push(month)}
 // Runs fn over items with at most n requests at a time (keeps a phone's network and memory calm as the archive grows)
 function pool(items,n,fn){var i=0;function lane(){if(i>=items.length)return Promise.resolve();var x=items[i++];return Promise.resolve(fn(x)).then(lane,lane)}var lanes=[];for(var k=0;k<Math.min(n,items.length);k++)lanes.push(lane());return Promise.all(lanes)}

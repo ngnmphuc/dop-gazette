@@ -1,0 +1,86 @@
+name: Summarize Podcasts & Videos (Gemini)
+
+on:
+  schedule:
+    - cron: '15 6 * * *'
+  workflow_dispatch:
+    inputs:
+      video_limit:
+        description: 'Max YouTube videos per run (default 8)'
+        type: string
+        default: '8'
+      podcast_limit:
+        description: 'Max podcast episodes per run (default 4)'
+        type: string
+        default: '4'
+      dry_run:
+        description: 'Run without writing or saving to data branch'
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: gemini-summarize-media
+  cancel-in-progress: false
+
+jobs:
+  summarize-media:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Pull current data branch files
+        run: |
+          if git ls-remote --exit-code --heads origin data >/dev/null 2>&1; then
+            git fetch -q origin data
+            git archive FETCH_HEAD | tar -x
+          fi
+
+      - name: Run Gemini media summarization & transcription
+        id: media
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+          MEDIA_VIDEO_LIMIT: ${{ inputs.video_limit || '8' }}
+          MEDIA_PODCAST_LIMIT: ${{ inputs.podcast_limit || '4' }}
+          MEDIA_DRY_RUN: ${{ inputs.dry_run || false }}
+        run: |
+          set -o pipefail
+          node scripts/summarize-media-gemini.mjs 2>&1 | tee /tmp/summarize-media.log
+
+      - name: Run Gemini pipeline validation tests
+        run: |
+          set -o pipefail
+          node tests/test-gemini-pipelines.mjs 2>&1 | tee -a /tmp/summarize-media.log
+
+      - name: Save media summaries & transcripts to data branch
+        if: ${{ !inputs.dry_run }}
+        run: |
+          SAVE_FILES=()
+          for p in data/media-summaries.json data/media-transcripts data/ai-cache-media.json; do
+            [ -e "$p" ] && SAVE_FILES+=("$p")
+          done
+          if [ "${#SAVE_FILES[@]}" -eq 0 ]; then
+            echo "No media summary files generated; nothing to save."
+            exit 0
+          fi
+          bash scripts/wait-gather.sh
+          bash scripts/save-data-files.sh "Update Gemini media summaries & transcripts" "${SAVE_FILES[@]}"
+
+      - name: Diagnose failure with Gemini
+        if: failure()
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_WORKFLOW: ${{ github.workflow }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
+        run: node scripts/diagnose-failure.mjs /tmp/summarize-media.log || true

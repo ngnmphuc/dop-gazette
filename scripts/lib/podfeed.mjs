@@ -7,7 +7,10 @@ const pick = (b, tag) => { const m = new RegExp("<" + tag + "(?:\\s[^>]*)?>([\\s
 export function episode(b) {
   const text = (s) => stripHtml(decodeEntities(s)).replace(/\s+/g, " ").trim(), link = decodeEntities(pick(b, "link"));
   const enc = /<enclosure\b[^>]*\burl\s*=\s*["']([^"']+)["']/i.exec(b), t = Date.parse(pick(b, "pubDate"));
-  return { t: text(pick(b, "title")), u: /^https?:/i.test(link) ? link : "", au: enc ? decodeEntities(enc[1]) : "", guid: text(pick(b, "guid")), p: Number.isFinite(t) ? new Date(t).toISOString().slice(0, 10) : "", x: text((pick(b, "description") || pick(b, "itunes:summary")).slice(0, 6000)).slice(0, 2500) };
+  const tr = /<podcast:transcript\b[^>]*\burl\s*=\s*["']([^"']+)["']/i.exec(b);
+  const out = { t: text(pick(b, "title")), u: /^https?:/i.test(link) ? link : "", au: enc ? decodeEntities(enc[1]) : "", guid: text(pick(b, "guid")), p: Number.isFinite(t) ? new Date(t).toISOString().slice(0, 10) : "", x: text((pick(b, "description") || pick(b, "itunes:summary")).slice(0, 6000)).slice(0, 2500) };
+  if (tr && /^https?:/i.test(tr[1])) out.transcriptUrl = decodeEntities(tr[1]);
+  return out;
 }
 /** Reads a web stream (Response.body) and hands each finished <item> to `each`; `each` returning false stops it.
  *  → {items, bytes, cut}: cut says which limit ended the reading ("" = the feed's end). */
