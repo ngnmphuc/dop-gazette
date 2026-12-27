@@ -35,7 +35,7 @@ export function spoken(html, name) {
     if (answer && !/[“"]/.test(p) && !/\?$/.test(p)) { out.push(p); continue; }
     const q = [...p.matchAll(/[“"]([^”"]{40,900})[”"]/g)].map((m) => m[1]); if (!q.length) continue;
     // A quotation belongs to the last person named as speaking; another speaker in the paragraph makes it unsafe
-    const say = [...p.matchAll(/(?:\b(?:says?|said|explains?|explained|notes?|noted|recalls?|recalled|adds?|added|continues?|offers?|admits?|observes?|reveals?|remembers?|reflects?)\s+((?:[\p{Lu}][\p{L}.’'-]+\s?){1,3}))|((?:[\p{Lu}][\p{L}.’'-]+\s?){1,3})\s?(?:says?|said|explains?|explained|notes?|noted|recalls?|recalled|adds?|added|continues?|offers?|admits?|observes?|reveals?|remembers?|reflects?)\b/gu)].map((m) => (m[1] || m[2]).trim()).filter((n) => !/^(?:He|She|They|I|We|It)$/.test(n));
+    const say = [...p.matchAll(/(?:\b(?:says?|said|explains?|explained|notes?|noted|recalls?|recalled|adds?|added|continues?|offers?|admits?|observes?|reveals?|remembers?|reflects?)\s+(?:(?:the |[a-z][a-z-]+ ){0,4}?)((?:[\p{Lu}][\p{L}.’'-]+\s?){1,3}))|((?:[\p{Lu}][\p{L}.’'-]+\s?){1,3})\s?(?:says?|said|explains?|explained|notes?|noted|recalls?|recalled|adds?|added|continues?|offers?|admits?|observes?|reveals?|remembers?|reflects?)\b/gu)].map((m) => (m[1] || m[2]).trim()).filter((n) => !/^(?:He|She|They|I|We|It)$/.test(n));
     if (say.length) { if (say.some((n) => !own.test(n))) { who = say.every((n) => own.test(n)); continue; } who = true; }
     else if (!own.test(p) && !who) continue;
     out.push(...q);

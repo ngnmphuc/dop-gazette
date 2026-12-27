@@ -22,7 +22,7 @@ node scripts/build-static.mjs "$SITE"
 node scripts/build-meta.mjs "$SITE"
 # Live award results: an empty file until the first ceremony window (the page always asks for it)
 [ -f "$SITE/data/releases.json" ] || echo '{"v":1,"updatedAt":null,"vod":[],"disc":[]}' > "$SITE/data/releases.json"
-rm -f "$SITE/data/releases-cache.json"
+rm -f "$SITE/data/releases-cache.json" "$SITE/data/trailers.json"  # trailers are already on the films (film-metadata.json)
 [ -f "$SITE/data/home-video.json" ] || echo '{"v":1,"updatedAt":null,"alerts":[],"films":[]}' > "$SITE/data/home-video.json"
 [ -f "$SITE/data/techniques-auto.json" ] || echo '{"v":1,"updatedAt":null,"films":[]}' > "$SITE/data/techniques-auto.json"
 [ -f "$SITE/data/tv.json" ] || echo '{"v":1,"updatedAt":null,"series":[]}' > "$SITE/data/tv.json"
