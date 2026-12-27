@@ -60,3 +60,7 @@ export function saveAiCache(filePath, cache, { maxEntries = 5000, ttlDays = 180,
   fs.renameSync(tmp, filePath);
   return out;
 }
+
+export function dopWordsArchivePath(dataDir) {
+  return path.join(dataDir, "dop-words.json");
+}

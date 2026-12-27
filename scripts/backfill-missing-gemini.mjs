@@ -15,7 +15,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { callGeminiJSON, hasGeminiKey } from "./lib/gemini.mjs";
-import { contentHash, loadAiCache, saveAiCache, cacheHas, cacheSet } from "./lib/ai-cache.mjs";
+import { contentHash, loadAiCache, saveAiCache, cacheHas, cacheSet, dopWordsArchivePath } from "./lib/ai-cache.mjs";
 
 const ROOT = process.env.BACKFILL_ROOT ? path.resolve(process.env.BACKFILL_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DATA_DIR = process.env.BACKFILL_DATA_DIR ? path.resolve(process.env.BACKFILL_DATA_DIR) : path.join(ROOT, "data");
@@ -301,7 +301,7 @@ export async function runBackfillMissing({
   const profilesPath = path.join(dataDir, "dop-profiles.json");
   const filmMetaPath = path.join(dataDir, "film-metadata.json");
   const latestPath = path.join(dataDir, "feed", "latest.json");
-  const wordsPath = path.join(dataDir, "dop-words.json");
+  const wordsPath = dopWordsArchivePath(dataDir);
 
   const booksDoc = readJson(booksPath, null);
   const profilesDoc = readJson(profilesPath, null);

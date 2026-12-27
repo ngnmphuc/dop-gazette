@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Smart News & Interviews Curation (data/feed/latest.json & data/dop-words.json) via batched, cached Gemini pass.
+// Smart News & Interviews Curation (latest.json & DoP interview archive) via batched, cached Gemini pass.
 // Filters non-craft noise (distribution deals, box-office fluff), writes 1-2 sentence craft-focused summaries,
 // and auto-tags DoPs, films, and cinematography topics.
 // Exits cleanly (code 0) without modifying files if GEMINI_API_KEY is missing or rate-limited.
@@ -7,7 +7,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { callGeminiJSON, hasGeminiKey } from "./lib/gemini.mjs";
-import { contentHash, loadAiCache, saveAiCache, cacheGet, cacheSet } from "./lib/ai-cache.mjs";
+import { contentHash, loadAiCache, saveAiCache, cacheGet, cacheSet, dopWordsArchivePath } from "./lib/ai-cache.mjs";
 
 const ROOT = process.env.CURATE_ROOT ? path.resolve(process.env.CURATE_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const readJson = (p, fallback) => { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch { return fallback; } };
@@ -96,7 +96,7 @@ export async function runNewsCuration({
   }
 
   const latestPath = path.join(root, "data", "feed", "latest.json");
-  const wordsPath = path.join(root, "data", "dop-words.json");
+  const wordsPath = dopWordsArchivePath(path.join(root, "data"));
   const cachePath = path.join(root, "data", "ai-cache-curation.json");
   const cache = loadAiCache(cachePath);
 

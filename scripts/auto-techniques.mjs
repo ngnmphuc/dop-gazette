@@ -9,7 +9,7 @@ import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { norm } from "./lib/util.mjs";
 import { callGeminiJSON, hasGeminiKey } from "./lib/gemini.mjs";
-import { contentHash, loadAiCache, saveAiCache, cacheHas, cacheSet } from "./lib/ai-cache.mjs";
+import { contentHash, loadAiCache, saveAiCache, cacheHas, cacheSet, dopWordsArchivePath } from "./lib/ai-cache.mjs";
 import { VALID_TOPICS, pickTechniqueCandidates, fetchReadableArticle, verifyMoreLink } from "./lib/techniques-candidates.mjs";
 
 const ROOT = process.env.TQ_ROOT ? path.resolve(process.env.TQ_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -137,7 +137,7 @@ export async function runAutoTechniques({
 
   const nom = readJson(path.join(root, "config", "festival-nominations.json"), { announcements: [] });
   const fest = readJson(path.join(dataDir, "festivals.json"), {});
-  const words = readJson(path.join(dataDir, "dop-words.json"), {});
+  const words = readJson(dopWordsArchivePath(dataDir), {});
   const prof = readJson(path.join(dataDir, "dop-profiles.json"), {});
   const feed = readJson(path.join(dataDir, "feed", "latest.json"), []);
   const film = readJson(path.join(dataDir, "film", "latest.json"), []);
