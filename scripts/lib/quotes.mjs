@@ -43,6 +43,11 @@ export function spoken(html, name) {
   return full.length ? out : [];
 }
 /** The best quotations: [{tp: ["Lens"], x: "…"}] */
+/** An article about a series: its title or address says so, or it keeps speaking of episodes, seasons, a showrunner */
+export function isSeriesPage(head, html) {
+  if (/\b(?:tv|season[ -]\d+|(?:limited|tv|television)[ -]series|miniseries|showrunner)\b/i.test(String(head || "").replace(/[-_/]/g, " "))) return true;
+  return (paragraphs(html).join(" ").match(/\b(?:episodes?|seasons? (?:\d+|one|two|three|four|five)|showrunners?|the pilot)\b/gi) || []).length >= 4;
+}
 export function quotesOf(html, name, max = 3) {
   const cand = [];
   for (const part of spoken(html, name)) {
