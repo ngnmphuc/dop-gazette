@@ -74,7 +74,7 @@ export const slug = (s) => norm(s).replace(/\s+/g, "-");
 export const keyOf = (t, y) => norm(cleanFilmTitle(t)) + "|" + (y || "");
 const day = (s) => Date.parse(String(s).slice(0, 10) + "T00:00:00Z");
 const addDays = (iso, n) => new Date(day(iso) + n * 864e5).toISOString().slice(0, 10);
-const dayDiff = (a, b) => Math.round((day(a) - day(b)) / 864e5);
+export const dayDiff = (a, b) => Math.round((day(a) - day(b)) / 864e5);
 
 function decodeHtml(s) {
   return String(s || "")

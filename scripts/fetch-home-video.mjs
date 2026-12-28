@@ -42,6 +42,7 @@ import {
   fetchEztvTorrents,
   is1080pPlus,
   isTvAlertQualified,
+  dayDiff,
 } from "./lib/home-video-status.mjs";
 
 const ROOT = process.env.HV_ROOT || path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
