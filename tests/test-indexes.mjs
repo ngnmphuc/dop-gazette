@@ -26,6 +26,8 @@ write("2026-11-01", [story("f0000000004", "2026-11-01", { n: ["Roger Deakins", "
 fs.mkdirSync(path.join(tmp, "data/feed"), { recursive: true });
 fs.writeFileSync(path.join(tmp, "data/feed/latest.json"), JSON.stringify([duplicateA, duplicateB]));
 
+fs.mkdirSync(path.join(tmp, "data/feed/search"), { recursive: true });
+fs.writeFileSync(path.join(tmp, "data/feed/search/keywords.json"), JSON.stringify({ articles: { f0000000004: [" "] } }));
 run("--full"); const A = snap();
 run(); const B = snap();
 check(same(A, B) === "", "nothing changed: incremental = full " + same(A, B));

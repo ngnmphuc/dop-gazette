@@ -41,7 +41,8 @@ export function normalizeKeywords(arr) {
   const out = [];
   const seen = new Set();
   for (const raw of Array.isArray(arr) ? arr : []) {
-    const s = String(raw || "").replace(/\s+/g, " ").trim().toLowerCase();
+    if (typeof raw !== "string") continue;
+    const s = raw.replace(/\s+/g, " ").trim().toLowerCase();
     if (!s || s.length < 2 || s.length > 48 || seen.has(s)) continue;
     seen.add(s);
     out.push(s);
@@ -108,19 +109,21 @@ export async function runSearchEnrichment({
     : { v: 1, updatedAt: null, articles: {}, techniques: {} };
 
   const pending = [];
+  const queued = new Set();
   const register = (kind, id, text) => {
     const clean = String(text || "").replace(/\s+/g, " ").trim();
     if (!id || clean.length < 15) return;
     const key = `${kind}:${id}`;
     const h = contentHash(clean.slice(0, 320));
-    const cached = cacheGet(cache, key, h, { ttlDays: 180, now });
-    if (Array.isArray(cached) && cached.length) {
-      if (kind === "art" && !store.articles[id]) store.articles[id] = cached;
-      if (kind === "tech" && !store.techniques[id]) store.techniques[id] = cached;
+    const bucket = kind === "art" ? store.articles : store.techniques;
+    if (queued.has(key) || normalizeKeywords(bucket[id]).length) return;
+    const cached = normalizeKeywords(cacheGet(cache, key, h, { ttlDays: 180, now }));
+    if (cached.length) {
+      bucket[id] = cached;
       return;
     }
-    if ((kind === "art" && store.articles[id]?.length) || (kind === "tech" && store.techniques[id]?.length)) return;
     if (pending.length < maxNewItems) {
+      queued.add(key);
       pending.push({ key, kind, id, text: clean.slice(0, 320), hash: h });
     }
   };
@@ -128,6 +131,12 @@ export async function runSearchEnrichment({
   // 1) Recent articles from latest.json
   const latest = readJson(path.join(dataDir, "feed", "latest.json"), []);
   if (Array.isArray(latest)) {
+    // Collect existing keywords first, even if an earlier copy of the ID lacks them.
+    for (const x of latest) {
+      if (!x?.id || x.hid || normalizeKeywords(store.articles[x.id]).length) continue;
+      const kw = normalizeKeywords(x.kw);
+      if (kw.length) store.articles[x.id] = kw;
+    }
     for (const x of latest) {
       if (!x || !x.id || x.hid) continue;
       register("art", x.id, [x.te || x.t || "", x.xe || x.x || "", (x.tg || []).join(" ")].filter(Boolean).join(" — "));

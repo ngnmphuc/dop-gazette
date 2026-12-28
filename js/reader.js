@@ -121,7 +121,7 @@ function tryReaderCache(x){
     var rec=items[x.id];
     if(!rec||!Array.isArray(rec.paragraphs)||!rec.paragraphs.length)throw new Error("no cache");
     var html=rec.paragraphs.map(function(pg){return"<p>"+esc(pg)+"</p>"}).join("")+(Array.isArray(rec.captions)&&rec.captions.length?rec.captions.map(function(c){return"<figcaption>"+esc(c)+"</figcaption>"}).join(""):"");
-    return{h:sanitize(html,safeUrl(x.u)||location.href),via:rec.via||"gemini",t:rec.title||tt(x),viSummary:rec.craftViSummary||""};
+    return{h:sanitize(html,safeUrl(x.u)||location.href),via:rec.via||"gemini",t:rec.title||tt(x)};
   });
 }
 function loadText(x,quiet){
@@ -310,8 +310,7 @@ function showText(x,r,quiet){
   var el=$("rdBody");if(!el)return;
   var words=rdWords(r.h);if(quiet&&words<40)return;
   var foreign=langOfItem(x)!=="en";
-  var viHtml=r.viSummary?'<details class="msum rd-vi"><summary class="msum-btn">Craft Summary (VI)</summary><div class="msum-body"><p class="msum-tldr">'+esc(r.viSummary)+"</p></div></details>":"";
-  el.innerHTML=(quiet?"":rdBadge(true))+'<div class="rd-head"><span>'+(quiet?"Episode notes":"Full text")+" · "+Math.max(1,Math.round(words/230))+" min read · from "+esc(host(x.u))+"</span>"+(foreign?'<span id="rdTr"></span>':"")+"</div>"+viHtml+'<div class="rd-text" id="rdText" lang="'+esc(langOfItem(x))+'"></div>';
+  el.innerHTML=(quiet?"":rdBadge(true))+'<div class="rd-head"><span>'+(quiet?"Episode notes":"Full text")+" · "+Math.max(1,Math.round(words/230))+" min read · from "+esc(host(x.u))+"</span>"+(foreign?'<span id="rdTr"></span>':"")+"</div>"+'<div class="rd-text" id="rdText" lang="'+esc(langOfItem(x))+'"></div>';
   $("rdText").innerHTML=purify(r.h); // sanitised again at display: cached copies come back from IndexedDB
   if(foreign)rdTranslate(x,r);
 }

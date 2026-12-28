@@ -220,7 +220,9 @@ export async function buildIndexes({ full = false } = {}) {
         e.tr = tierOf(x, src);
         e.cf = confidenceOf(x, src, rt); // automatic labels: confidence 0–100
         if (e.cf < REVIEW_BELOW) e.rv = 1; // low confidence: flagged for review on the site
-        const kw = keywordsMap[x.id] || x.kw;
+        const stored = keywordsMap[x.id];
+        const kw = Array.isArray(stored) && stored.some((w) => typeof w === "string" && w.trim().length >= 2 && w.trim().length <= 48)
+          ? stored : x.kw;
         if (Array.isArray(kw) && kw.length) e.kw = kw;
         if (x.old) e.old = 1;
         // Re-screened with the current cinematography gate: a story gathered under older rules that now fails is

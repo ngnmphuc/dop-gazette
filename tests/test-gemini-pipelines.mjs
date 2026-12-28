@@ -191,6 +191,7 @@ try {
     const r1 = await runNewsCuration({ root, geminiFn: mockGem });
     const r2 = await runNewsCuration({ root, geminiFn: mockGem });
     const savedLatest = JSON.parse(fs.readFileSync(path.join(root, "data", "feed", "latest.json"), "utf8"));
+    assert.doesNotMatch(JSON.stringify(savedLatest), /"ai(Summary|Topics|Films)":/);
     ok(r1.processed === 2 && r2.processed === 0 && gemCalls === 1 && savedLatest[0].aiCraft === true && savedLatest[0].n.includes("Greig Fraser") && savedLatest[1].aiCraft === false, "runNewsCuration() batches craft curation, tags DoP, and caches URLs so second run makes 0 Gemini calls");
   }
 
@@ -598,7 +599,7 @@ try {
 
   // 13. Wave 2: Reader Extraction Fallback + Craft-Accurate Translation
   {
-    const { extractArticle, articleFromHtml, summarizeCraft, buildCraftTranslationPrompt } = await import("../scripts/reader-fallback-gemini.mjs");
+    const { extractArticle, articleFromHtml, runReaderFallback, buildCraftTranslationPrompt } = await import("../scripts/reader-fallback-gemini.mjs");
     const trPrompt = buildCraftTranslationPrompt("vi");
     ok(
       trPrompt.includes("neg fill") && trPrompt.includes("key light") && trPrompt.includes("push 1 stop") && trPrompt.includes("anamorphic squeeze") && trPrompt.includes("T-stop"),
@@ -614,8 +615,21 @@ try {
     ok(extracted.ok && extracted.via === "html" && extracted.paragraphs.length === 7, "a page Jina Reader refuses is read without a model");
     const closed = await extractArticle("https://theasc.com/closed", { fetchImpl: async () => ({ ok: false, status: 403, text: async () => "" }) });
     ok(!closed.ok && closed.reason === "html_http_403", "a page that refuses the request is left alone");
-    let sentText = ""; const sum = await summarizeCraft("T", extracted.paragraphs, { geminiFn: async (o) => { sentText = o.prompt; assert.equal(o.tier, "lite"); return { ok: true, data: { craftViSummary: "Dùng neg fill." } }; } });
-    ok(sum.ok && !/<[a-z]/i.test(sentText) && sentText.length < 8200, "a craft summary gets cleaned text, never HTML");
+    const dataDir = path.join(tmp, "reader-data");
+    fs.mkdirSync(path.join(dataDir, "feed"), { recursive: true });
+    const readerPath = path.join(dataDir, "reader-cache.json");
+    const old = { paragraphs: ["Existing article"], craftViSummary: "Legacy" };
+    fs.writeFileSync(readerPath, JSON.stringify({ items: { old } }));
+    fs.writeFileSync(path.join(dataDir, "feed/latest.json"), JSON.stringify([
+      { id: "old", u: "https://theasc.com/old" },
+      { id: "new", u: "https://theasc.com/new" },
+    ]));
+    let calls = 0;
+    await runReaderFallback({ dataDir, fetchImpl: mockRdFetch, geminiFn: () => { calls++; } });
+    const items = JSON.parse(fs.readFileSync(readerPath, "utf8")).items;
+    assert.deepEqual(items.old, old);
+    assert.deepEqual(items.new.paragraphs, extracted.paragraphs);
+    ok(calls === 0 && !("craftViSummary" in items.new), "Reader preserves old articles and extracts new ones without Gemini");
   }
 
   // 14. Wave 2: Semantic Search Index Enrichment (searchKeywords)
@@ -624,7 +638,9 @@ try {
     const sRoot = path.join(tmp, "search-repo");
     fs.mkdirSync(path.join(sRoot, "data", "feed", "search"), { recursive: true });
     fs.writeFileSync(path.join(sRoot, "data", "feed", "latest.json"), JSON.stringify([
-      { id: "fa111111111", t: "Bouncing M18 into unbleached muslin for daylight interiors", x: "Soft daylight rig on location.", tg: ["light"] },
+      { id: "existing", t: "Existing keywords for an interview" },
+      { id: "existing", t: "Existing keywords for an interview", kw: ["HMI"] },
+      { id: "fa111111111", t: "Bouncing M18 into unbleached muslin for daylight interiors", x: "Soft daylight rig on location.", tg: ["light"], kw: ["  ", null, {}] },
     ]));
     fs.writeFileSync(path.join(sRoot, "data", "techniques.json"), JSON.stringify({
       films: [{ t: "Test Film", y: 2026, dop: "Roger Deakins", k: [{ n: "Muslin Bounce", x: "Bouncing M18 into unbleached muslin through the window.", tp: ["Lighting"] }] }],
@@ -632,6 +648,7 @@ try {
     let sCalls = 0;
     const mockSearchGem = async ({ prompt }) => {
       sCalls++;
+      assert.ok(!prompt.includes("art:existing"));
       const keys = [...prompt.matchAll(/"key":"([^"]+)"/g)].map((m) => m[1]);
       return {
         ok: true,
@@ -643,7 +660,7 @@ try {
     const s2 = await runSearchEnrichment({ root: sRoot, dataDir: path.join(sRoot, "data"), geminiFn: mockSearchGem });
     const kwDoc = JSON.parse(fs.readFileSync(path.join(sRoot, "data", "feed", "search", "keywords.json"), "utf8"));
     ok(
-      s1.articlesEnriched === 1 && s1.techniquesEnriched === 1
+      kwDoc.articles.existing.includes("hmi") && s1.articlesEnriched === 1 && s1.techniquesEnriched === 1
         && kwDoc.articles.fa111111111.includes("soft light") && kwDoc.articles.fa111111111.includes("hmi")
         && Object.keys(kwDoc.techniques).length === 1
         && s2.articlesEnriched === 0 && s2.techniquesEnriched === 0 && sCalls === sCallsAfter1,

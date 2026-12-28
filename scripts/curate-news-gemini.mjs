@@ -39,13 +39,10 @@ export const CURATION_SCHEMA = {
             description: "Exact lane: main_craft (core cinematography craft, DoP interviews, lighting/lens/camera breakdowns), gear_minor (minor firmware/accessory/product blurbs), film_press (serious cinema/festival/director news relevant to visual craft), rejected (generic festival distribution deals, box-office fluff, casting gossip, PR promos, off-topic).",
           },
           craft: { type: "BOOLEAN", description: "True if genuine cinematography craft, lighting/lens/camera/color breakdown, or DoP interview; false for generic distribution deals, box-office fluff, casting gossip, or PR promos." },
-          summary: { type: "STRING", description: "Concise 1-2 sentence cinematography-focused summary (under 240 chars). Empty string if rejected." },
           dops: { type: "ARRAY", items: { type: "STRING" }, description: "Cinematographers named or featured." },
-          films: { type: "ARRAY", items: { type: "STRING" }, description: "Films or TV series discussed." },
           searchKeywords: { type: "ARRAY", items: { type: "STRING" }, description: "3 to 5 short lowercase craft search words (lighting, lens, format, technique) that are not in the title." },
-          topics: { type: "ARRAY", items: { type: "STRING" }, description: "Up to 3 craft topics (e.g. Lighting, Lens, Exposure, Negative, Color, Format, Camera, Movement, Night, DI)." },
         },
-        required: ["key", "lane", "craft", "summary", "dops", "films", "topics", "searchKeywords"],
+        required: ["key", "lane", "craft", "dops", "searchKeywords"],
       },
     },
   },
@@ -93,10 +90,7 @@ export function regexFallbackLane(item) {
       craft: true,
       newsTab: filmNewsTabOf(story, "craft"),
       tvTab: tvNewsTabOf(story, "craft"),
-      summary: "",
       dops: [],
-      films: [],
-      topics: [],
       fallback: true,
     };
   }
@@ -107,10 +101,7 @@ export function regexFallbackLane(item) {
       craft: false,
       newsTab: filmNewsTabOf(story, fg.code),
       tvTab: tvNewsTabOf(story, fg.code),
-      summary: "",
       dops: [],
-      films: [],
-      topics: [],
       fallback: true,
     };
   }
@@ -119,10 +110,7 @@ export function regexFallbackLane(item) {
     craft: false,
     newsTab: "",
     tvTab: "",
-    summary: "",
     dops: [],
-    films: [],
-    topics: [],
     fallback: true,
   };
 }
@@ -143,7 +131,7 @@ export async function curateBatch(batch, { geminiFn = callGeminiJSON, allowFallb
     "- `film_press`: substantive film/TV/festival/director news with visual craft relevance (not generic PR).",
     "- `rejected`: generic festival distribution acquisitions/sales deals, box-office gross fluff, casting rumors, release-date promos, celebrity gossip, or off-topic noise.",
     "- Set `craft: true` for genuine cinematography craft (`main_craft` or substantive craft interviews); `craft: false` for `rejected` and non-craft noise.",
-    "- For non-rejected items, write a sharp 1-2 sentence cinematography-focused `summary` (max 240 chars) and tag relevant `dops`, `films`, and up to 3 craft `topics`.",
+    "- For non-rejected items, tag relevant `dops` and provide `searchKeywords`.",
     "- Return one object per input `key` using the exact `key` string.",
   ].join("\n");
 
@@ -175,10 +163,7 @@ export async function curateBatch(batch, { geminiFn = callGeminiJSON, allowFallb
     results.set(row.key, {
       lane,
       craft: lane === "rejected" ? false : craft,
-      summary: lane === "rejected" ? "" : String(row.summary || "").replace(/\s+/g, " ").trim().slice(0, 260),
       dops: [...new Set((Array.isArray(row.dops) ? row.dops : []).map((s) => String(s || "").trim()).filter(Boolean))].slice(0, 4),
-      films: [...new Set((Array.isArray(row.films) ? row.films : []).map((s) => String(s || "").trim()).filter(Boolean))].slice(0, 4),
-      topics: [...new Set((Array.isArray(row.topics) ? row.topics : []).map((s) => String(s || "").trim()).filter(Boolean))].slice(0, 3),
       ...(lane !== "rejected" && cleanKeywords(row.searchKeywords).length ? { kw: cleanKeywords(row.searchKeywords) } : {}),
     });
   }
@@ -301,10 +286,7 @@ function applyCuration(target, cur) {
     changed = true;
   }
   if (target.aiCraft !== cur.craft) { target.aiCraft = cur.craft; changed = true; }
-  if (cur.craft && cur.summary && target.aiSummary !== cur.summary) { target.aiSummary = cur.summary; changed = true; }
-  if (cur.topics.length && JSON.stringify(target.aiTopics || []) !== JSON.stringify(cur.topics)) { target.aiTopics = cur.topics; changed = true; }
   if (cur.kw && cur.kw.length && JSON.stringify(target.kw || []) !== JSON.stringify(cur.kw)) { target.kw = cur.kw; changed = true; }
-  if (cur.films.length && JSON.stringify(target.aiFilms || []) !== JSON.stringify(cur.films)) { target.aiFilms = cur.films; changed = true; }
   if (cur.dops.length && Array.isArray(target.n)) {
     for (const d of cur.dops) if (!target.n.includes(d)) { target.n.push(d); changed = true; }
   }
