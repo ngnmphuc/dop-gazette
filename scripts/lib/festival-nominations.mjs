@@ -22,6 +22,7 @@ export function buildAnnouncedEditions(announcements = [], registry = {}, now = 
           dir: Array.isArray(n.dir) ? n.dir.filter(Boolean) : undefined,
           dop: Array.isArray(n.dop) ? n.dop.filter(Boolean) : undefined,
           g: Array.isArray(n.g) ? n.g.filter(Boolean) : undefined,
+          w: n.winner === true || undefined, // a critics' circle publishes its winners only
           ir: n.ir || undefined, iv: n.iv || undefined, rt: n.rt || undefined, mc: n.mc || undefined,
         })).filter((n) => n.t || n.who);
         return { a: clean(c.name), cine: camera || undefined, stage, n: nominees };
@@ -33,7 +34,7 @@ export function buildAnnouncedEditions(announcements = [], registry = {}, now = 
     const dateSource = clean(a.dateSource || (event.datesSrc && event.datesSrc[String(year)]));
     const cameraCategories = categories.filter((c) => c.cine);
     const cine = cameraCategories.flatMap((c) => c.n.map((n) => ({
-      a: c.a, who: n.who, film: n.t, winner: false, stage: c.stage,
+      a: c.a, who: n.who, film: n.t, winner: n.w === true, stage: c.stage,
     })));
     const titleCount = uniq(categories.flatMap((c) => c.n.map((n) => n.t || n.who))).length;
     const cameraCount = uniq(cameraCategories.flatMap((c) => c.n.map((n) => n.t || n.who))).length;

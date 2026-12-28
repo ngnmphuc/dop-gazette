@@ -40,8 +40,8 @@ function formatTranscriptHTML(txt){
 function mediaSummaryHTML(x){
   var s=mediaSummaryOf(x);
   if(!s||!Array.isArray(s.keyPoints)||!s.keyPoints.length)return"";
-  var srcLabel=s.summarySource==="show_notes"?"Show Notes":"Transcript";
-  var srcBadge='<span class="msum-src'+(s.summarySource==="show_notes"?" notes":"")+'">'+esc(srcLabel)+"</span>";
+  var srcLabel=s.summarySource==="show_notes"?"Show Notes":s.summarySource==="description"?"Video Description":"Transcript";
+  var srcBadge='<span class="msum-src'+(srcLabel!=="Transcript"?" notes":"")+'">'+esc(srcLabel)+"</span>";
   var pts=s.keyPoints.slice(0,6).map(function(p){return"<li>"+esc(p)+"</li>"}).join("");
   var gear=Array.isArray(s.gearMentioned)&&s.gearMentioned.length?'<div class="msum-gear">'+s.gearMentioned.slice(0,10).map(function(g){return"<span>"+esc(g)+"</span>"}).join("")+"</div>":"";
   var tr=s.hasTranscript&&s.transcriptId?'<details class="mtrans" data-mtrans-id="'+esc(s.transcriptId)+'"><summary class="mtrans-btn">Transcript</summary><div class="mtrans-body"><p class="mute">Loading transcript…</p></div></details>':"";

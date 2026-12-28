@@ -63,6 +63,7 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           DEEPGRAM_API_KEY: ${{ secrets.DEEPGRAM_API_KEY }}
+          YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }} # optional: whole descriptions of every video
           GEMINI_MODEL_LITE: ${{ vars.GEMINI_MODEL_LITE || 'gemini-3.5-flash-lite' }}
           GEMINI_MODEL_CRAFT: ${{ vars.GEMINI_MODEL_CRAFT || 'gemini-helium' }}
           MEDIA_VIDEO_LIMIT: ${{ inputs.video_limit || '8' }}

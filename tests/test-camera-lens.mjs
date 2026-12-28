@@ -497,3 +497,9 @@ assert.deepEqual(imdbBlocked.camera, ["Arri Alexa 35"]);
 assert.equal(readRecently(imdbBlocked, Date.now()), false, "BLOCKED record is never treated as recently answered");
 console.log("IMDb GraphQL technical specs, WAF 202 detection and cache preservation passed");
 
+{ // IMDb is asked again sooner when it gave no camera (28 Dec 2026)
+  const { recheckDays } = await import("../scripts/enrich-camera-lens.mjs"), now = Date.parse("2026-12-28");
+  const full = { status: "found", camera: ["Arri Alexa 35"], lens: ["Cooke S4"] }, part = { status: "found", camera: [], lens: [], aspectRatio: ["2.39:1"] };
+  assert.deepEqual([recheckDays(full, 2026, now), recheckDays(part, 2026, now), recheckDays(part, 1975, now), recheckDays({ status: "no-data" }, 2026, now)], [180, 10, 90, 7]);
+  console.log("Recheck of partly answered films passed");
+}

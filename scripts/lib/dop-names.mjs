@@ -37,7 +37,9 @@ export function buildRoster(watchlist, master) {
   };
   for (const w of (watchlist && watchlist.names) || []) {
     if (!w || !w.name) continue;
+    const native = (w.hints || []).map((h) => /^(?:ja|ko|zh)(?:-[A-Z]{2})?:(.+)$/.exec(h)).filter(Boolean).map((m) => m[1].trim());
     add(w.name, (w.hints || []).filter((h) => !/^[a-z]{2}(-[A-Z]{2})?:/.test(h)), { watch: true });
+    if (native.length) { const d = out.find((x) => x.name === w.name); if (d) d.native = native; } // 瀧本幹也: how a Japanese catalogue lists his books
   }
   for (const d of (master && master.dops) || []) if (d && d.name) add(d.name, d.aka, { common: d.common });
   // A name in free text: its words in order, with optional single-letter middle initials ("roger a deakins")

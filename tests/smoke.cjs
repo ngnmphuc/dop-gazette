@@ -664,6 +664,16 @@ server.listen(0, async () => {
       await go("films", 1500);
       const ft = await p.evaluate(() => ({ sw: [...document.querySelectorAll("#filmsMedia a")].map((a) => a.textContent.trim()).join("|"), tv: document.querySelectorAll(".tfilms .tv-tag").length }));
       check(/Feature Film.*TV Series/.test(ft.sw) && !ft.tv, `Trending: films and series apart (${ft.sw}; ${ft.tv} series among the films)`);
+      const hp = await p.evaluate(() => [...document.querySelectorAll(".tfilms h3")].filter((h) => /^\W*Harry Potter\W*$/.test(h.textContent.trim())).length);
+      check(!hp, "Trending, Feature Films: the Harry Potter series is not taken for a film");
+      { // On a phone the video on the stage is not listed again under itself (28 Dec 2026)
+        const was = p.viewportSize(), seen = () => p.evaluate(() => { const c = document.querySelector("#rlFeed .vcard.on"); return { stage: !document.getElementById("rlStage").hidden, on: !!c, shown: !!c && c.offsetHeight > 0, rest: [...document.querySelectorAll("#rlFeed .vcard")].filter((x) => x.offsetHeight > 0).length }; });
+        await p.setViewportSize({ width: 390, height: 844 }); await go("videos", 1200);
+        await p.click("#rlTheater"); await p.waitForTimeout(500); const ph = await seen();
+        await p.setViewportSize({ width: 1280, height: 900 }); await p.waitForTimeout(300); const dk = await seen();
+        await p.click("#rlGrid"); await p.setViewportSize(was);
+        check(ph.stage && ph.on && !ph.shown && ph.rest > 0 && dk.shown, "Videos, theater: the playing video is not repeated in the list on a phone; on a wide screen it stays marked in the grid " + JSON.stringify([ph, dk]));
+      }
       await go("films-tv", 1500);
       const tt = await p.evaluate(() => [...document.querySelectorAll("#v-films :is(li,article) h3")].map((h) => h.textContent.trim()));
       check(tt.length > 3 && tt.every((x) => [...names].some((n) => x.startsWith(n))), `Trending, TV Series: ${tt.length} followed series and nothing else`);

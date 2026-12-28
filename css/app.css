@@ -334,6 +334,8 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 .vinfo .vacts{margin-top:10px;gap:8px 18px}
 .vinfo .vacts button[data-rstep]{padding:7px 12px;border:var(--bd);color:var(--head)}
 #v-reels.theater .vgrid{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}
+/* one column: the video on the stage is not listed again right under itself */
+@media (max-width:640px){#v-reels.theater #rlFeed .vcard.on{display:none}}
 /* podcasts tab and the player */
 .ep{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:12px 14px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .ep-art{display:block;width:72px;height:72px;border-radius:4px;object-fit:cover;background:var(--bg2)}

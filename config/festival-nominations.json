@@ -829,45 +829,6 @@
       ]
     },
     {
-      "id": "astra",
-      "year": 2027,
-      "edition": "2027 Astra Film Awards",
-      "stage": "nominees",
-      "source": "https://theastras.com/2027-astra-film-awards-nominations-creative-arts/",
-      "categories": [
-        {
-          "name": "Best Cinematography",
-          "camera": true,
-          "nominees": [
-            {
-              "film": "Project Hail Mary",
-              "cinematographer": "Greig Fraser"
-            },
-            {
-              "film": "La Bola Negra",
-              "cinematographer": "Gris Jordana"
-            },
-            {
-              "film": "Digger",
-              "cinematographer": "Emmanuel Lubezki"
-            },
-            {
-              "film": "Dune: Part Three",
-              "cinematographer": "Linus Sandgren"
-            },
-            {
-              "film": "Wuthering Heights",
-              "cinematographer": "Linus Sandgren"
-            },
-            {
-              "film": "The Odyssey",
-              "cinematographer": "Hoyte van Hoytema"
-            }
-          ]
-        }
-      ]
-    },
-    {
       "id": "cinema-eye",
       "year": 2027,
       "edition": "Cinema Eye Honors 2027",
@@ -965,6 +926,70 @@
             {
               "film": "Isn't She Lovely",
               "cinematographer": "Benjamin Elliott"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "nyfcc",
+      "year": 2026,
+      "edition": "2026 New York Film Critics Circle Awards",
+      "stage": "winners",
+      "announcedAt": "2026-12-01",
+      "source": "https://variety.com/2026/film/awards/new-york-film-critics-circle-winners-2026-1236961688/",
+      "categories": [
+        {
+          "name": "Best Cinematography",
+          "camera": true,
+          "nominees": [
+            {
+              "film": "Everytime",
+              "cinematographer": "Gregory Oke",
+              "winner": true
+            }
+          ]
+        },
+        {
+          "name": "Best Film",
+          "camera": false,
+          "nominees": [
+            {
+              "film": "You Can See Everything",
+              "winner": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lafca",
+      "year": 2026,
+      "edition": "2026 Los Angeles Film Critics Association Awards",
+      "stage": "winners",
+      "announcedAt": "2026-12-06",
+      "source": "https://deadline.com/2026/12/los-angeles-film-critics-association-2026-awards-winners-list-1237241916/",
+      "categories": [
+        {
+          "name": "Best Cinematography",
+          "camera": true,
+          "nominees": [
+            {
+              "film": "Fatherland",
+              "cinematographer": "Łukasz Żal",
+              "year": 2026,
+              "imdb": "tt37304295",
+              "winner": true
+            }
+          ]
+        },
+        {
+          "name": "Best Picture",
+          "camera": false,
+          "nominees": [
+            {
+              "film": "Possible Love",
+              "winner": true
             }
           ]
         }

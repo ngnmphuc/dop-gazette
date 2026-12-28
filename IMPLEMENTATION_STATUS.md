@@ -5,6 +5,9 @@ verified), PARTIAL, NOT IMPLEMENTED, BROKEN, BLOCKED, NOT VERIFIED (exists, not 
 
 | Area | Status | Evidence and what remains |
 |---|---|---|
+| Requests of 28 Dec 2026: series tags, prestige awards, photobooks, repeated books, video takeaways, theater on a phone | DONE | See CLAUDE.md, section of 28 Dec 2026. Tests: gemini-pipelines, books, camera-lens, smoke |
+| Key Takeaways of videos outside the followed channels | BLOCKED | Needs the free secret `YOUTUBE_API_KEY` (YouTube Data API v3); YouTube refuses captions and audio to GitHub's servers |
+| Camera & Lens: coverage | PARTIAL | 1,350 titles asked at IMDb: 854 have a page with data, 501 a camera, 433 lenses; 468 have nothing there yet (asked again every 7 days) |
 | Publishing stuck since 14:53 UTC, 23 Dec | DONE | Every run failed one smoke check. `filmMetadataFor` turned "two films share this title" (`false`) into "unknown" (`null`). Fixed in `16218d4`, deployed by run 51400042104, live build `23af3dd` read in a browser |
 | Trending Films: no limit of 40, nominations across events | DONE | 334 eligible films instead of 40; nominees counted one by one; shortlists are not nominations. Opening time 13.4 s to 3.1–3.8 s at 4x CPU throttle |
 | Camera Prize lists: posters and facts of nominees given without an ID | DONE | Seen live on 23 Dec 2026, build 754e3f2. The film is identified by cinematographer, or by one film of that title in the award's season; never by title alone. Oscars 2027: cards with a poster 44 to 95, with a camera 33 to 81. 974 empty title-only registry rows removed, 1,357 identified films unchanged |
@@ -14,7 +17,7 @@ verified), PARTIAL, NOT IMPLEMENTED, BROKEN, BLOCKED, NOT VERIFIED (exists, not 
 | Camera & Lens: parser | DONE | Second Cinemateca page layout, film stock, recording format, full camera models. Gate: 20 films, 3 runs, identical results, camera 22/23, lens 25/27 against independent references (`scripts/camera-lens-gate.mjs`, run 51404477989) |
 | Camera & Lens: lost runs | DONE | 8 of the 14 gather runs before the fix were stopped at 240 s before saving; the step now ends by itself and saves every 10 films |
 | Camera & Lens: source status and provenance | DONE | SUCCESS, NO_DATA, BLOCKED, RATE_LIMITED, PARSE_ERROR, NETWORK_ERROR; name, address and date per field |
-| Camera & Lens: other sources (ASC, ARRI, Panavision, Kodak) | NOT IMPLEMENTED | Only Cinemateca is read automatically |
+| Camera & Lens: other sources (ASC, ARRI, Panavision, Kodak) | NOT IMPLEMENTED | Only IMDb is read automatically |
 | Books: owned books, and filmmaking / cinematography books the site finds itself | DONE | Owner's decision of 24 Dec 2026. `config/books-scope.json` = discover. Weekly search of publishers, bookshops, Crossref, Google Books, Open Library; `discoveryReject` leaves out scripts of one film, narrow film studies, art and photo books, optics. Earlier finds stay when a source is down (`config/books-discovered.json`, 302 titles). A store card joins the owned book |
 | Books: metadata completeness | PARTIAL | Of the owned books 100 lack an ISBN, 17 a cover, 84 a description (of 165). Google Books' daily quota was used up on 23 Dec; the weekly run continues |
 | Festivals & Awards: categories, statuses | PARTIAL | All categories of parsed pages kept; empty template rows removed. Eight festivals have no edition page to read: Shanghai, Clermont-Ferrand, Warsaw, Mar del Plata, Tallinn, Cairo, Tribeca, New York |

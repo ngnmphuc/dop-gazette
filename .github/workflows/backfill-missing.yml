@@ -1,5 +1,5 @@
-# Daily Full Metadata Backfill (Two-Tier Gemini + Google Search Grounding).
-# Pulls data-branch JSON files, fills the empty fields the site uses (books, film genres and credits, names in news),
+# Daily metadata backfill (Gemini lite; no web search).
+# Pulls data-branch JSON files, fills the empty fields the site uses (book descriptions, film genres, names in news),
 # validates all modified data files, saves them back to the orphan `data` branch with a lease
 # (never committing data/*.json to main), and opens a Failure Diagnostics issue on error.
 name: Backfill Missing Metadata (Gemini)
@@ -10,13 +10,9 @@ on:
   workflow_dispatch:
     inputs:
       limit:
-        description: "Tier 1 batch limit per target (default 10)"
+        description: "Batch limit per target (default 10)"
         type: string
         default: "10"
-      grounded_limit:
-        description: "Tier 2 grounded requests a day in all (default 3)"
-        type: string
-        default: "3"
       dry_run:
         description: "Run backfill without saving to data branch"
         type: boolean
@@ -55,14 +51,13 @@ jobs:
               git show "FETCH_HEAD:$f" > "$f"
             fi
           done
-      - name: Run Two-Tier Gemini Metadata Backfill
+      - name: Run Gemini metadata backfill
         id: run
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL_LITE: ${{ vars.GEMINI_MODEL_LITE || 'gemini-3.5-flash-lite' }}
           GEMINI_MODEL_CRAFT: ${{ vars.GEMINI_MODEL_CRAFT || 'gemini-helium' }}
           BACKFILL_LIMIT: ${{ inputs.limit || '10' }}
-          BACKFILL_GROUNDED_LIMIT: ${{ inputs.grounded_limit || '3' }}
         run: |
           ARGS=""
           if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="--dry-run"; fi
@@ -78,7 +73,7 @@ jobs:
             node tests/test-gemini-pipelines.mjs
           } 2>&1 | tee -a /tmp/workflow-step.log
           exit ${PIPESTATUS[0]}
-      # the cache is saved even when nothing was filled: it holds the day's count of grounded requests
+      # the cache is saved even when nothing was filled: a record already asked about is not asked about again
       - name: Save updated files to the data branch (with lease)
         if: ${{ inputs.dry_run != true }}
         run: |

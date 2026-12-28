@@ -1,5 +1,5 @@
 {
-  "note": "Festival line-ups come from the Wikipedia page of each edition. tier: A = on FIAPF's A-list (17 festivals, 2026 calendar), major = influential festival not on the A-list, awards = tier-1 awards ceremony (line-ups from Wikipedia, and tracked in the upcoming list with config dates only, since Wikipedia/Wikidata give the eligibility period). title: page name pattern, or a list of patterns ({year} = year, {ord} = edition number = year - ordBase). sections: regular expressions for the section holding the competition table, tried in order; jury lists with the same name are skipped because they have no table. multi: how many sections to take. grid: awards-ceremony pages laid out as category boxes (Golden Horse). qid: the festival's Wikidata item (official website); wp: its Wikipedia article (used to find the qid when none is given). awards: extra regular expression for award sections with unusual names. highlights: row colours that mark prizes (Camerimage frogs). focus: shown first as the cinematographers' festival. kind: a specialised festival (Animation, Short films). dates: known edition dates by year (YYYY-MM-DD start and end) with their source in datesSrc: FIAPF's calendar and official announcements; Wikipedia and Wikidata fill in the rest, and the next edition is estimated from the last one when its dates are not out yet (shown as expected). notes: a note on an edition by year, with its source (postponed, cancelled). Add a festival by adding a line. ceremonies: tier-1 film awards tracked in the upcoming list only (no line-ups): one-day dates with their source; site and wp (Wikipedia article) for links; kind Cinematography for the cinematographers' awards; tba [year, note, source] when no date is known yet. title {prev} = the year before (pages named after the films' year). cats: every category with its nominees comes from grid pages; allCine: every category is a cinematography award (ASC). media: TV for television festivals and awards. ceremonies may set tier (a festival tracked without line-ups, like Monte-Carlo).",
+  "note": "Festival line-ups come from the Wikipedia page of each edition. tier: A = on FIAPF's A-list (17 festivals, 2026 calendar), major = influential festival not on the A-list, awards = tier-1 awards ceremony (line-ups from Wikipedia, and tracked in the upcoming list with config dates only, since Wikipedia/Wikidata give the eligibility period). title: page name pattern, or a list of patterns ({year} = year, {ord} = edition number = year - ordBase). sections: regular expressions for the section holding the competition table, tried in order; jury lists with the same name are skipped because they have no table. multi: how many sections to take. grid: awards-ceremony pages laid out as category boxes (Golden Horse). qid: the festival's Wikidata item (official website); wp: its Wikipedia article (used to find the qid when none is given). awards: extra regular expression for award sections with unusual names. highlights: row colours that mark prizes (Camerimage frogs). focus: shown first as the cinematographers' festival. kind: a specialised festival (Animation, Short films). dates: known edition dates by year (YYYY-MM-DD start and end) with their source in datesSrc: FIAPF's calendar and official announcements; Wikipedia and Wikidata fill in the rest, and the next edition is estimated from the last one when its dates are not out yet (shown as expected). notes: a note on an edition by year, with its source (postponed, cancelled). Add a festival by adding a line. ceremonies: tier-1 film awards tracked in the upcoming list only (no line-ups): one-day dates with their source; site and wp (Wikipedia article) for links; kind Cinematography for the cinematographers' awards; tba [year, note, source] when no date is known yet. title {prev} = the year before (pages named after the films' year). cats: every category with its nominees comes from grid pages; allCine: every category is a cinematography award (ASC). media: TV for television festivals and awards. ceremonies may set tier (a festival tracked without line-ups, like Monte-Carlo). Selection (28 Dec 2026, the owner: only places of high standing): a festival is here when its main prize changes a film's life (Cannes, Venice, Berlin, Toronto, Sundance, Locarno, San Sebastián, Busan, Tokyo, Karlovy Vary, Rotterdam, Telluride, New York, SXSW, Tribeca, Annecy, Clermont-Ferrand, Shanghai, Tallinn, Camerimage, Series Mania, Canneseries); an award when it is given by an academy, a guild, a society of cinematographers or a leading critics' circle. FIAPF accreditation alone is not enough. Left out: Satellite, Astra, Platino, Canadian Screen Awards, Golden Rooster, Red Sea, IFFI Goa, Cairo, Warsaw, Mar del Plata, Monte-Carlo TV. They are not to be put back by a job or an agent.",
   "festivals": [
     {
       "id": "camerimage",
@@ -338,52 +338,6 @@
       "allCats": true
     },
     {
-      "id": "red-sea",
-      "name": "Red Sea International Film Festival",
-      "short": "Red Sea",
-      "country": "Saudi Arabia",
-      "title": "{year} Red Sea International Film Festival",
-      "prize": "Golden Yusr",
-      "sections": [
-        "^In Competition$",
-        "^Red Sea Competition",
-        "^Official Competition"
-      ],
-      "tier": "major",
-      "notes": {
-        "2026": [
-          "Postponed: the sixth edition (planned for 3–12 Dec 2026) moves to late 2027, dates to be announced.",
-          "https://www.thenationalnews.com/arts-culture/2026/09/21/red-sea-film-festival-cancels-2026-event/"
-        ]
-      },
-      "wp": "Red Sea International Film Festival"
-    },
-    {
-      "id": "iffi",
-      "name": "International Film Festival of India",
-      "short": "IFFI Goa",
-      "country": "India",
-      "title": "{ord} International Film Festival of India",
-      "ordBase": 1969,
-      "prize": "Golden Peacock",
-      "sections": [
-        "^International Competition",
-        "^Competition$",
-        "^Main Competition"
-      ],
-      "tier": "A",
-      "dates": {
-        "2026": [
-          "2026-11-20",
-          "2026-11-28"
-        ]
-      },
-      "datesSrc": {
-        "2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"
-      },
-      "wp": "International Film Festival of India"
-    },
-    {
       "id": "apsa",
       "name": "Asia Pacific Screen Awards",
       "short": "APSA",
@@ -543,60 +497,6 @@
       }
     },
     {
-      "id": "warsaw",
-      "name": "Warsaw International Film Festival",
-      "short": "Warsaw",
-      "country": "Poland",
-      "tier": "A",
-      "wp": "Warsaw International Film Festival",
-      "title": [
-        "{ord} Warsaw International Film Festival",
-        "{ord} Warsaw Film Festival"
-      ],
-      "ordBase": 1984,
-      "prize": "Grand Prix",
-      "sections": [
-        "^International Competition$",
-        "^Competition$",
-        "^Main Competition$"
-      ],
-      "dates": {
-        "2026": [
-          "2026-10-09",
-          "2026-10-18"
-        ]
-      },
-      "datesSrc": {
-        "2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"
-      }
-    },
-    {
-      "id": "mar-del-plata",
-      "name": "Mar del Plata International Film Festival",
-      "short": "Mar del Plata",
-      "country": "Argentina",
-      "tier": "A",
-      "wp": "Mar del Plata International Film Festival",
-      "title": [
-        "{ord} Mar del Plata International Film Festival"
-      ],
-      "ordBase": 1985,
-      "prize": "Golden Astor",
-      "sections": [
-        "^International Competition$",
-        "^Competition$"
-      ],
-      "dates": {
-        "2026": [
-          "2026-11-05",
-          "2026-11-15"
-        ]
-      },
-      "datesSrc": {
-        "2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"
-      }
-    },
-    {
       "id": "tallinn",
       "name": "Tallinn Black Nights Film Festival",
       "short": "Tallinn Black Nights",
@@ -618,33 +518,6 @@
         "2026": [
           "2026-11-06",
           "2026-11-22"
-        ]
-      },
-      "datesSrc": {
-        "2026": "https://fiapf.org/wp-content/uploads/2026/03/2026_Calendar_FIAPF_Accredited_Festivals_20260311-2.pdf"
-      }
-    },
-    {
-      "id": "cairo",
-      "name": "Cairo International Film Festival",
-      "short": "Cairo",
-      "country": "Egypt",
-      "tier": "A",
-      "wp": "Cairo International Film Festival",
-      "title": [
-        "{ord} Cairo International Film Festival"
-      ],
-      "ordBase": 1979,
-      "prize": "Golden Pyramid",
-      "sections": [
-        "^International Competition$",
-        "^Official Competition$",
-        "^Competition$"
-      ],
-      "dates": {
-        "2026": [
-          "2026-11-11",
-          "2026-11-20"
         ]
       },
       "datesSrc": {
@@ -1081,21 +954,6 @@
       "allCats": true
     },
     {
-      "id": "golden-rooster",
-      "name": "Golden Rooster Awards",
-      "short": "Golden Rooster",
-      "country": "China",
-      "wp": "Golden Rooster Awards",
-      "title": "{ord} Golden Rooster Awards",
-      "ordBase": 1987,
-      "prize": "Best Picture",
-      "grid": {
-        "films": "^Best Picture$"
-      },
-      "tier": "awards",
-      "allCats": true
-    },
-    {
       "id": "aacta",
       "name": "AACTA Awards",
       "short": "AACTA",
@@ -1106,21 +964,6 @@
       "prize": "Best Film",
       "grid": {
         "films": "^Best Film$"
-      },
-      "tier": "awards",
-      "allCats": true
-    },
-    {
-      "id": "csa",
-      "name": "Canadian Screen Awards",
-      "short": "Canadian Screen Awards",
-      "country": "Canada",
-      "wp": "Canadian Screen Awards",
-      "title": "{ord} Canadian Screen Awards",
-      "ordBase": 2012,
-      "prize": "Best Motion Picture",
-      "grid": {
-        "films": "^Best Motion Picture$"
       },
       "tier": "awards",
       "allCats": true
@@ -1138,45 +981,6 @@
         "films": "^Best Picture$"
       },
       "tier": "awards",
-      "allCats": true
-    },
-    {
-      "id": "platino",
-      "name": "Platino Awards",
-      "short": "Platino",
-      "country": "Ibero-America",
-      "wp": "Platino Awards",
-      "title": "{ord} Platino Awards",
-      "ordBase": 2013,
-      "prize": "Best Ibero-American Film",
-      "grid": {
-        "films": "^Best Ibero-American Film$"
-      },
-      "tier": "awards",
-      "allCats": true
-    },
-    {
-      "id": "satellite",
-      "name": "Satellite Awards",
-      "short": "Satellite",
-      "country": "United States",
-      "wp": "Satellite Awards",
-      "title": "{ord} Satellite Awards",
-      "ordBase": 1996,
-      "prize": "Best Motion Picture – Drama",
-      "grid": {
-        "films": "^Best Motion Picture – Drama$"
-      },
-      "tier": "awards",
-      "dates": {
-        "2027": [
-          "2027-02-14",
-          "2027-02-14"
-        ]
-      },
-      "datesSrc": {
-        "2027": "https://www.pressacademy.com/schedule/"
-      },
       "allCats": true
     },
     {
@@ -1289,29 +1093,13 @@
       "kind": "Cinematography",
       "site": "https://bscine.com",
       "dates": {
-        "2027": ["2027-02-06", "2027-02-06"]
-      },
-      "datesSrc": {
-        "2027": "https://bscine.com/"
-      }
-    },
-    {
-      "id": "monte-carlo-tv",
-      "name": "Monte-Carlo Television Festival",
-      "short": "Monte-Carlo TV",
-      "country": "Monaco",
-      "media": "TV",
-      "tier": "major",
-      "wp": "Monte-Carlo Television Festival",
-      "site": "https://www.tvfestival.com",
-      "dates": {
-        "2026": [
-          "2026-06-12",
-          "2026-06-16"
+        "2027": [
+          "2027-02-06",
+          "2027-02-06"
         ]
       },
       "datesSrc": {
-        "2026": "https://www.tvfestival.com/docs/press/communiques/FTV26_CP_Dates_EN.pdf"
+        "2027": "https://bscine.com/"
       }
     },
     {
@@ -1362,20 +1150,6 @@
       }
     },
     {
-      "id": "astra",
-      "name": "Astra Film Awards",
-      "short": "Astra Awards",
-      "country": "United States",
-      "site": "https://theastras.com",
-      "tier": "awards",
-      "dates": {
-        "2027": ["2027-01-06", "2027-01-06"]
-      },
-      "datesSrc": {
-        "2027": "https://nerdtropolis.com/astra-awards-film-creative-arts-nominations-10th-anniversary/"
-      }
-    },
-    {
       "id": "cinema-eye",
       "name": "Cinema Eye Honors",
       "short": "Cinema Eye",
@@ -1384,10 +1158,156 @@
       "tier": "awards",
       "media": "TV",
       "dates": {
-        "2027": ["2027-01-11", "2027-01-11"]
+        "2027": [
+          "2027-01-11",
+          "2027-01-11"
+        ]
       },
       "datesSrc": {
         "2027": "https://cinemaeyehonors.com/news/cinema-eye-honors-announces-feature-film-nominations-for-20th-annual-awards-ceremony/"
+      }
+    },
+    {
+      "id": "nyfcc",
+      "name": "New York Film Critics Circle Awards",
+      "short": "NYFCC",
+      "country": "United States",
+      "wp": "New York Film Critics Circle Awards",
+      "site": "https://www.nyfcc.com",
+      "tier": "awards",
+      "dates": {
+        "2026": [
+          "2026-12-01",
+          "2026-12-01"
+        ]
+      },
+      "datesSrc": {
+        "2026": "https://awardsradar.com/2026/12/01/new-york-film-critics-circle-awards-for-2026-give-top-prize-to-you-can-see-everything/"
+      }
+    },
+    {
+      "id": "lafca",
+      "name": "Los Angeles Film Critics Association Awards",
+      "short": "LAFCA",
+      "country": "United States",
+      "wp": "Los Angeles Film Critics Association",
+      "site": "https://www.lafca.net",
+      "tier": "awards",
+      "dates": {
+        "2026": [
+          "2026-12-06",
+          "2026-12-06"
+        ]
+      },
+      "datesSrc": {
+        "2026": "https://www.screendaily.com/news/los-angeles-film-critics-name-possible-love-best-film/5223103.article"
+      }
+    },
+    {
+      "id": "nsfc",
+      "name": "National Society of Film Critics Awards",
+      "short": "NSFC",
+      "country": "United States",
+      "wp": "National Society of Film Critics",
+      "site": "https://nationalsocietyoffilmcritics.com",
+      "tier": "awards",
+      "dates": {
+        "2027": [
+          "2027-01-02",
+          "2027-01-02"
+        ]
+      },
+      "datesSrc": {
+        "2027": "https://www.goldderby.com/film/2026/99th-and-100th-oscars-calendar-key-dates-2027-2028/"
+      }
+    },
+    {
+      "id": "dga",
+      "name": "Directors Guild of America Awards",
+      "short": "DGA Awards",
+      "country": "United States",
+      "wp": "Directors Guild of America Awards",
+      "site": "https://www.dga.org/Awards.aspx",
+      "tier": "awards",
+      "dates": {
+        "2027": [
+          "2027-01-30",
+          "2027-01-30"
+        ]
+      },
+      "datesSrc": {
+        "2027": "https://www.dga.org/News/PressReleases/2026/260416_DGA-Announces-Date-For-2027-Awards-Ceremony"
+      }
+    },
+    {
+      "id": "pga",
+      "name": "Producers Guild of America Awards",
+      "short": "PGA Awards",
+      "country": "United States",
+      "wp": "Producers Guild of America Awards",
+      "site": "https://producersguildawards.com",
+      "tier": "awards",
+      "dates": {
+        "2027": [
+          "2027-02-27",
+          "2027-02-27"
+        ]
+      },
+      "datesSrc": {
+        "2027": "https://www.screendaily.com/news/pga-sag-aftra-date-2026-2027-ceremonies/5215450.article"
+      }
+    },
+    {
+      "id": "sag",
+      "name": "Actor Awards (SAG-AFTRA)",
+      "short": "Actor Awards",
+      "country": "United States",
+      "wp": "Actor Awards",
+      "site": "https://www.sagawards.org",
+      "tier": "awards",
+      "dates": {
+        "2027": [
+          "2027-02-28",
+          "2027-02-28"
+        ]
+      },
+      "datesSrc": {
+        "2027": "https://www.thewrap.com/creative-content/movies/actor-awards-set-2027-2028-dates-at-netflix/"
+      }
+    },
+    {
+      "id": "deutscher-filmpreis",
+      "name": "German Film Awards (Deutscher Filmpreis)",
+      "short": "Lola",
+      "country": "Germany",
+      "wp": "German Film Award",
+      "site": "https://www.deutscher-filmpreis.de",
+      "tier": "awards",
+      "dates": {
+        "2026": [
+          "2026-05-29",
+          "2026-05-29"
+        ]
+      },
+      "datesSrc": {
+        "2026": "https://www.tvmovie.de/news/deutscher-filmpreis-2026-alle-nominierungen-fuer-die-goldene-lola-157354"
+      }
+    },
+    {
+      "id": "baeksang",
+      "name": "Baeksang Arts Awards",
+      "short": "Baeksang",
+      "country": "South Korea",
+      "wp": "Baeksang Arts Awards",
+      "tier": "awards",
+      "dates": {
+        "2026": [
+          "2026-05-08",
+          "2026-05-08"
+        ]
+      },
+      "datesSrc": {
+        "2026": "https://news.mydramalist.com/article/62nd-baeksang-arts-awards-confirms-ceremony-date"
       }
     }
   ]

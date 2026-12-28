@@ -308,7 +308,9 @@ export function discoveryReject(b) {
   if (!dop && !visual && NOT_VISUAL.test(head) && !SCREEN.test(head) && !craft && /\blighting\b|composition|colou?r/i.test(head)) return "not about film";
   if (/^\s*(?:introduction to )?(?:modern )?(?:optics|lens design)\b/i.test(head)) return "optics, not cinematography";
   if (dop && !(b.matchedDops || []).length && b.contributorRole === "subject" && !FILM_WORD.test(head + " " + desc.slice(0, 300))) return "not about film";
-  if (dop) return FILM_WORD.test(head + " " + desc) || !desc ? "" : "photographs, not film";
+  // a cinematographer's own photobook belongs here (28 Dec 2026); a photobook that only mentions one does not
+  const ownPhotos = (b.authors || []).some((a) => (b.matchedDops || []).some((d) => norm(d) === norm(a))) && AUTHOR_PHOTO_SIGNAL.test(head + " " + desc);
+  if (dop) return ownPhotos || FILM_WORD.test(head + " " + desc) || !desc ? "" : "photographs, not film";
   const trade = (b.sources || []).some((x) => ["asc-store", "mwp", "duclos", "taschen", "mack", "faber"].includes(x)); // film bookshops and film lists
   if (!craft && !trade && !FILM_WORD.test(head + " " + desc)) return "not about film";
   if (/\bpsychotherapy|worship|archaeolog/i.test(head) || (ACADEMIC.test(head) && !/\bguide\b|handbook|manual/i.test(head))) return "film studies of a narrow subject";
@@ -343,7 +345,11 @@ export function otherEdition(o, b) {
   return x === y && x.split(" ").length >= 3 && !volKey(o.title) && (!!volKey(b.title) || yearOf(o) >= yearOf(b));
 }
 /** A book found automatically is shown only with enough to recognise it: an author, a year, and a cover or a description. */
-export function discoveryBare(b) { return !(b.authors || []).length || !b.publishDate || !(b.coverUrl || b.description); }
+export function discoveryBare(b) {
+  if (!(b.authors || []).length || !b.publishDate) return true;
+  // publishers announce a book to Crossref months before it has a cover or a text: that is not a reason to hide it
+  return !(b.coverUrl || b.description) && !(b.shelf === "upcoming" && trusted(b.publisher) && craftBook(b));
+}
 
 // ---------- Shopify ----------
 const NOT_BOOK = /\b(dvd|blu-?ray|4k uhd|vhs|digital (download|video)|download|streaming|video|t-?shirt|tee|shirt|hoodie|sweat(shirt)?|hat|cap|beanie|socks?|pin|enamel|mug|tote|bag|poster|print|lithograph|sticker|patch|vinyl|\blp\b|soundtrack|cassette|candle|calendar|gift ?card|subscription|keychain|magnet|toy|figure|blanket|towel|puzzle|jacket|apparel|bundle)\b/i;
@@ -567,6 +573,59 @@ export function workKeys(b) {
 //   Cinematography"): two different books shared the short title "Roger A. Deakins" and became one card;
 // - Open Library may give the author as the title and the title as the subtitle;
 // - the first word of the next sentence is no surname ("By John Alton Few cinematographers …" → John Alton).
+/** A shop's title without what is said of the copy: "Works (Signed Edition)", "[SIGNED] Works", "Works | Copia firmata",
+ * "Works – Collector's Edition with print", "Works (Used)" are one book */
+const COPY = "(?:hand-?)?(?:signed|autographed|inscribed|numbered|copia firmata|firmato|collector['’]?s?|deluxe|limited|special|slipcased?|used|second-?hand|pre-?\\s?order)";
+const COPY_TAIL = new RegExp("\\s*(?:[-–—|,:]\\s*|[(\\[]\\s*)" + COPY + "(?:\\s+(?:&|and)\\s+" + COPY + ")*(?:\\s+(?:cop(?:y|ies)|editions?|edizione|book|version|set))?(?:\\s+(?:by|with|of|from)\\b[^)\\]]*)?\\s*[)\\]]?\\s*$", "i");
+const COPY_HEAD = new RegExp("^\\s*(?:[(\\[]\\s*" + COPY + "(?:\\s+(?:copy|edition))?\\s*[)\\]]|(?:signed|autographed)(?:\\s+(?:copy|edition))?(?:\\s*[:–—-]|\\s+of\\b))\\s*", "i");
+export function plainTitle(t) {
+  let s = String(t || "").trim();
+  for (let i = 0; i < 3; i++) { const n = s.replace(COPY_TAIL, "").replace(COPY_HEAD, "").trim(); if (!n || n === s) break; s = n; }
+  return s;
+}
+const SMALL = /^(?:the|a|an|of|and|to|in|on|for|with|by|that|its|your|ever|edition|revised|updated|second|third|fourth|fifth|\d+(?:st|nd|rd|th))$/;
+const wordSet = (t) => new Set(fullKey(t).split(" ").filter((w) => w && !SMALL.test(w)));
+/** One work on two cards that the title keys keep apart (28 Dec 2026): the same words in a different spelling, or a
+ * short title that is part of the full one, by the same author in the same year. Volumes and different subtitles stay apart. */
+export function repeats(a, b) {
+  if (a === b || volKey(a.title) !== volKey(b.title)) return false;
+  const full = (x) => wordSet(x.title + (x.subtitle && !fullKey(x.title).includes(fullKey(x.subtitle)) ? " " + x.subtitle : "")), A = full(a), B = full(b);
+  const au = (a.authors || []).some((x) => surname(x) && (b.authors || []).some((y) => surname(y) === surname(x)));
+  const both = [...A].filter((w) => B.has(w)).length, all = new Set([...A, ...B]).size;
+  if (both === all && both >= 5) return true; // the same long title: the interviewer on one card, the interviewed on the other
+  if (!au) return false;
+  if (both === all && both >= 2) return true;
+  const x = wordSet(a.title), y = wordSet(b.title), [s, l] = x.size <= y.size ? [x, y] : [y, x], short = x.size <= y.size ? a : b;
+  return s.size >= 2 && !short.subtitle && !/\d/.test(short.title) && [...s].every((w) => l.has(w)) && !!a.publishYear && a.publishYear === b.publishYear;
+}
+/** Folds repeated cards. The better card stays (owned, canon, more sources, later year) and takes the other's links and gaps. */
+export function foldRepeats(books, { same = [], owned = () => false, extra = [] } = {}) {
+  const rank = (b) => (owned(b) ? 8 : 0) + (b.isCanon ? 4 : 0) + ((b.sources || []).includes("supplement") ? 16 : 0) + (b.isbn13 ? 2 : 0) + Math.min(1.5, (b.sources || []).length / 3) + (b.publishYear || 0) / 1e4;
+  const gone = new Set(), folded = [];
+  const join = (keep, o) => {
+    if (gone.has(keep) || gone.has(o) || keep === o) return;
+    gone.add(o); folded.push([o.title, keep.title]);
+    if (keep.publishDate == null && o.publishDate != null) for (const f of ["publishDate", "publishYear", "sortDate", "shelf", "isNew"]) keep[f] = o[f];
+    for (const f of ["coverUrl", "description", "publisher", "pageCount", "whyItMatters"]) if (keep[f] == null && o[f] != null) keep[f] = o[f];
+    const u = new Set((keep.links || []).map((l) => l.url)); keep.links = [...(keep.links || []), ...(o.links || []).filter((l) => !u.has(l.url))];
+    keep.isbns = printFirst([...new Set([...(keep.isbns || []), ...(o.isbns || [])])]); keep.sources = [...new Set([...(keep.sources || []), ...(o.sources || [])])];
+    keep.matchedDops = [...new Set([...(keep.matchedDops || []), ...(o.matchedDops || [])])]; keep.isCanon = keep.isCanon || o.isCanon;
+  };
+  const named = (t, not) => books.find((b) => b !== not && !gone.has(b) && fullKey(b.title) === fullKey(t));
+  for (const [from, to] of same) { const o = named(from), k = o && named(to, o); if (o && k) rank(o) > rank(k) && fullKey(from) === fullKey(to) ? join(o, k) : join(k, o); }
+  for (const [o, k] of extra) rank(o) > rank(k) ? join(o, k) : join(k, o);
+  for (let i = 0; i < books.length; i++) for (let j = i + 1; j < books.length; j++) {
+    const a = books[i], b = books[j];
+    if (gone.has(a) || gone.has(b) || (a.isCanon && b.isCanon) || !repeats(a, b)) continue;
+    rank(a) >= rank(b) ? join(a, b) : join(b, a);
+  }
+  return { books: books.filter((b) => !gone.has(b)), folded };
+}
+/** Books the owner does not want (config/books-biblio-supplements.json leaveOut) */
+export function leftOut(list) {
+  const L = (list || []).filter((x) => x && x.title).map((x) => ({ t: norm(x.title).replace(/[^a-z0-9]+/g, " ").trim(), a: norm(x.author || "") }));
+  return (b) => { const t = norm(b.title).replace(/[^a-z0-9]+/g, " ").trim(); return L.some((x) => t === x.t && (!x.a || norm([...(b.authors || []), ...(b.matchedDops || []), b.title].join(" ")).includes(x.a))); };
+}
 export function normalizeListings(list) {
   const plain = (n) => norm(n).replace(/\b[a-z]\b\.?/g, " ").replace(/^\s*sir\b/, " ").replace(/[^a-z0-9]+/g, " ").trim();
   const known = new Map();
@@ -574,7 +633,7 @@ export function normalizeListings(list) {
   return list.map((b0) => {
     const b = { ...b0 };
     if (!(b.authors || []).length) { const fa = authorsFromDesc(b.description); if (fa.length) b.authors = fa.map((a) => { const w = a.split(/\s+/), cut = w.slice(0, -1).join(" "); return w.length > 2 && known.has(plain(cut)) && !known.has(plain(a)) ? cut : a; }); }
-    b.title = String(b.title || "").replace(/\s*[-–—(]\s*(?:signed(?: cop(?:y|ies))?|pre-?\s?order)\)?\s*$/i, "");
+    b.title = plainTitle(b.title);
     const m = /^([^:]{5,60}):\s*(\S.*)$/.exec(b.title), who = plain(m ? m[1] : b.title), rest = m ? m[2] : b.subtitle;
     if (rest && who.includes(" ") && known.has(who) && (!(b.authors || []).length || b.authors.some((a) => plain(a) === who))) {
       b.title = rest; if (!m || fullKey(b.subtitle || "") === fullKey(rest) || (b.subtitle && known.has(plain(b.subtitle)))) b.subtitle = null;
@@ -775,11 +834,13 @@ export function applyExact(books, supp, series, today) {
   if (!E.length) return books;
   const isbns = new Set(E.flatMap((m) => [m.isbn13, ...(m.isbns || [])]).filter(Boolean)), titles = new Set(E.map((m) => fullKey(m.title)));
   const S = (series || []).map((s) => ({ au: norm(s.author), re: new RegExp(s.match, "i") }));
-  const other = (b) => [b.isbn13, ...(b.isbns || [])].some((x) => isbns.has(x)) || titles.has(fullKey(b.title))
+  // the same title is the same book only by the same author ("Buenos Aires", "Crossover")
+  const byTitle = (b) => titles.has(fullKey(b.title)) && (!(b.authors || []).length || E.some((m) => fullKey(m.title) === fullKey(b.title) && (m.authors || []).some((a) => b.authors.some((x) => surname(x) === surname(a)))));
+  const other = (b) => [b.isbn13, ...(b.isbns || [])].some((x) => isbns.has(x)) || byTitle(b)
     || S.some((s) => norm([...(b.authors || []), b.title].join(" ")).includes(s.au) && s.re.test([b.title, b.subtitle].join(" ")));
   const gone = books.filter(other), why = gone.map((b) => b.whyItMatters).find(Boolean) || null;
   const made = E.map((m) => finalize({
-    title: m.title, subtitle: m.subtitle || null, authors: m.authors || [], publisher: m.publisher || null, publishDate: m.publishDate || null, isbn13: m.isbn13 || null, isbns: m.isbns || [],
+    title: m.title, subtitle: m.subtitle || null, authors: m.authors || [], publisher: m.publisher || null, publishDate: m.publishDate || null, isbn13: m.isbn13 || null, isbns: m.isbns || [], pageCount: m.pageCount || null,
     description: m.description || null, coverUrl: m.coverUrl || null, catalog: !!m.catalog, contributorRole: m.contributorRole || null, matchedDops: m.dop ? [m.dop] : [], hint: ["cinematography"],
     links: m.links && m.links.length ? m.links : [{ label: m.label || "Source", url: m.source }], sources: ["supplement", ...(m.canon ? ["canon"] : [])], isCanon: !!m.canon, whyItMatters: m.canon ? why : null,
     pressLinks: [],

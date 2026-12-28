@@ -638,6 +638,14 @@ export function cinematographyPriorityIds(festivalData, films = []) {
   return new Set(cinematographyPriorityTiers(festivalData, films).keys());
 }
 
+/** Days before IMDb is asked again. A page that gave only an aspect ratio is not a finished answer: 353 of 854 "found"
+ * films had no camera and would have waited 180 days (28 Dec 2026). */
+export function recheckDays(item, year, now = Date.now()) {
+  if (item.status !== "found") return 7;
+  if ((item.camera || []).length && (item.lens || []).length) return 180;
+  const recent = !year || year >= new Date(now).getUTCFullYear() - 2;
+  return recent ? ((item.camera || []).length ? 30 : 10) : 90;
+}
 /** IMDb ID → 1 for a film up for a camera prize, 2 for a Best Picture film that is not. */
 export function cinematographyPriorityTiers(festivalData, films = []) {
   const ids = new Map();
@@ -840,9 +848,9 @@ async function main() {
       const invalidGear = (values) => (Array.isArray(values) ? values : []).some((v) => !isUsableGearValue(v));
       if (invalidGear(old.camera) || invalidGear(old.lens) || invalidGear(old.cameraEntries)) return true;
       if ((old.negative || []).some((v) => !isFilmNegativeFormat(v))) return true;
-      // Cache policy: found = 180d, verified 200 OK with no specs yet = 7d, blocked/error = retry immediately on next run.
+      // Cache policy: found with camera and lens = 180d, found in part = recheckDays(), verified 200 OK with no specs yet = 7d, blocked/error = retry immediately on next run.
       if (!["SUCCESS", "NO_DATA"].includes(old.sourceStatus)) return true;
-      const days = old.status === "found" ? 180 : 7;
+      const days = recheckDays(old, Number(f.y || old.year || 0), now);
       return now - Date.parse(old.checkedAt || 0) > days * DAY;
     })
     .sort((a, b) => {

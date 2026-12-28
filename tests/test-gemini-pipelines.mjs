@@ -279,13 +279,10 @@ try {
     ok(rep.posted && rep.created === 99 && postedUrl.endsWith("/issues"), "reportFailureIssue() opens GitHub Issue cleanly even when Gemini is unavailable");
   }
 
-  // 8. Google Search Grounding + HTTP 400 Schema Fallback + Two-Tier Full Metadata Backfill
+  // 8. Google Search Grounding in the shared client (HTTP 400 schema fallback) + the metadata backfill, which does not use it
   {
     const {
       fillScalar,
-      verifyGroundedUrl,
-      applyGroundedFilmFields,
-      applyGroundedBookFields,
       runBackfillMissing,
     } = await import("../scripts/backfill-missing-gemini.mjs");
 
@@ -329,28 +326,8 @@ try {
       "callGeminiJSON(searchGrounding: true) sends google_search tool, auto-falls back on HTTP 400, and extracts groundingSources"
     );
 
-    // Reject ungrounded Tier 2 fields & protect forbidden fields
-    const ungroundedFilm = { t: "Mystery Film", dir: ["Existing Dir"], dop: [], camera: [], tor: { ok: true }, img: "https://keep.example/p.jpg" };
-    ok(!applyGroundedFilmFields(ungroundedFilm, { dir: ["Overwritten"], dop: ["Invented DoP"], camera: ["ALEXA 35"], im: "tt1234567" }, []), "applyGroundedFilmFields() rejects ALL Tier 2 fields when groundingSources is empty");
-    ok(ungroundedFilm.dop.length === 0 && ungroundedFilm.dir[0] === "Existing Dir", "ungrounded film remains untouched");
-
-    const groundedSources = [{ uri: "https://www.imdb.com/title/tt1234567/", title: "IMDb" }];
-    ok(applyGroundedFilmFields(ungroundedFilm, { dir: ["Overwritten"], dop: ["Łukasz Żal"], camera: ["ARRI Alexa 35"], aspectRatio: ["2.39:1"], im: "tt1234567", runtime: null }, groundedSources), "applyGroundedFilmFields() fills only empty fields when grounded");
-    ok(ungroundedFilm.dir[0] === "Existing Dir" && ungroundedFilm.dop[0] === "Łukasz Żal" && ungroundedFilm.im === "tt1234567" && ungroundedFilm.runtime === undefined, "non-destructive merge keeps existing dir and ignores null runtime");
-    ok(!fillScalar(ungroundedFilm, "img", "https://evil.example/new.jpg") && !fillScalar(ungroundedFilm, "tor", "bad"), "forbidden keys (img, tor, sub, coverUrl) are never overwritten");
-
-    // HTTP 200 URL guard
-    const okUrl = await verifyGroundedUrl("https://www.imdb.com/title/tt1234567/", groundedSources, async () => ({ status: 200 }));
-    const notInSources = await verifyGroundedUrl("https://invented.example/page", groundedSources, async () => ({ status: 200 }));
-    const deadUrl = await verifyGroundedUrl("https://www.imdb.com/title/tt1234567/", groundedSources, async () => ({ status: 404 }));
-    ok(okUrl === "https://www.imdb.com/title/tt1234567/" && notInSources === null && deadUrl === null, "verifyGroundedUrl() accepts only verbatim groundingSources URLs that return HTTP 200");
-
-    // Book & Profile Tier 2 verification
-    const bk = { title: "Cinematography", publisher: "", isbn13: "" };
-    ok(!applyGroundedBookFields(bk, { publisher: "Focal Press", isbn13: "9780240812090" }, []), "applyGroundedBookFields() rejects ungrounded data");
-    ok(applyGroundedBookFields(bk, { publisher: "Focal Press", publishYear: 2016, pageCount: 384, isbn13: "978-0-240-81209-0" }, groundedSources) && bk.isbn13 === "9780240812090" && bk.pageCount === undefined, "applyGroundedBookFields() normalizes verified ISBN-13 when grounded, and takes no page count");
-    const by = {}; applyGroundedBookFields(by, { publishYear: 1995, isbn13: "9780240812091" }, groundedSources); const dupe = {}; applyGroundedBookFields(dupe, { isbn13: "9780240812090" }, groundedSources, { taken: new Set(["9780240812090"]) }); const soon = { shelf: "announced" }; applyGroundedBookFields(soon, { publishYear: 2020 }, groundedSources);
-    ok(by.publishDate === "1995" && by.sortDate === "1995-00-00" && !by.isbn13 && !dupe.isbn13 && !soon.publishYear, "a year comes with its date; a wrong check digit, another book's ISBN and a past year on Coming Soon are refused");
+    const guarded = { t: "Mystery Film", img: "https://keep.example/p.jpg" };
+    ok(!fillScalar(guarded, "img", "https://evil.example/new.jpg") && !fillScalar(guarded, "tor", "bad"), "forbidden keys (img, tor, sub, coverUrl) are never overwritten");
 
     // Full offline runBackfillMissing() + delta cache hit on 2nd run
     const bfRoot = path.join(tmp, "bf-repo");
@@ -360,22 +337,21 @@ try {
     fs.writeFileSync(path.join(bfRoot, "data", "film-metadata.json"), JSON.stringify({ v: 2, films: [{ t: "Fatherland", y: 2026, dir: [], dop: [], camera: [], lens: [], aspectRatio: [], im: "" }] }));
     fs.writeFileSync(path.join(bfRoot, "data", "feed", "latest.json"), JSON.stringify([{ id: "n1", t: "Roger Deakins on Practical Lighting", u: "https://theasc.com/deakins", s: "ASC" }]));
     let bfCalls = 0;
+    let bfSearch = 0;
     const mockBfGem = async ({ prompt, searchGrounding }) => {
-      bfCalls++;
+      bfCalls++; if (searchGrounding) bfSearch++;
       if (!searchGrounding && prompt.includes("book")) return { ok: true, data: { items: [{ key: "t1:book:b1", description: "Classic guide to film noir lighting and composition.", craftTags: ["lighting"], topics: ["cinematography", "noir"] }] }, groundingSources: [] };
       if (!searchGrounding && prompt.includes("genres")) return { ok: true, data: { items: [{ key: "t1:film:fatherland|2026", synopsis: "A stark drama.", genres: ["Drama"], craftTags: ["lighting"] }] }, groundingSources: [] };
       if (!searchGrounding && prompt.includes("headlines")) return { ok: true, data: { items: [{ key: "t1:feed:n1", aiSummary: "A summary.", aiTopics: ["Lighting"], dops: ["Roger Deakins", "Someone Else"] }] }, groundingSources: [] };
-      if (searchGrounding && prompt.includes("Fatherland")) return { ok: true, data: { dir: ["Dir A"], dop: ["Łukasz Żal"], camera: ["Arricam LT"], im: "tt37304295", country: "Poland", runtime: 82 }, groundingSources: groundedSources };
-      if (searchGrounding && prompt.includes("Painting with Light")) return { ok: true, data: { publisher: "University of California Press", publishYear: 1995, pageCount: 224, isbn13: "9780520200685" }, groundingSources: groundedSources };
       return { ok: true, data: {}, groundingSources: [] };
     };
-    const bf1 = await runBackfillMissing({ root: bfRoot, dataDir: path.join(bfRoot, "data"), limit: 10, groundedLimit: 10, geminiFn: mockBfGem });
+    const bf1 = await runBackfillMissing({ root: bfRoot, dataDir: path.join(bfRoot, "data"), limit: 10, geminiFn: mockBfGem });
     const callsAfterFirst = bfCalls;
-    const bf2 = await runBackfillMissing({ root: bfRoot, dataDir: path.join(bfRoot, "data"), limit: 10, groundedLimit: 10, geminiFn: mockBfGem });
+    const bf2 = await runBackfillMissing({ root: bfRoot, dataDir: path.join(bfRoot, "data"), limit: 10, geminiFn: mockBfGem });
     ok(
-      JSON.stringify(bf1.stats) === '{"t1Books":1,"t1Films":1,"t1News":1,"t2Films":1,"t2Books":1}' && callsAfterFirst === 5
+      JSON.stringify(bf1.stats) === '{"t1Books":1,"t1Films":1,"t1News":1}' && callsAfterFirst === 3 && bfSearch === 0
         && bf2.changedFiles.length === 0 && bfCalls === callsAfterFirst,
-      "runBackfillMissing() fills books, film genres and credits, and names in news; a second run makes 0 Gemini calls"
+      "runBackfillMissing() fills books, film genres and names in news with no web search; a second run makes 0 Gemini calls"
     );
     const D = (f) => JSON.parse(fs.readFileSync(path.join(bfRoot, "data", f), "utf8")), UNUSED = /"(?:bio|visualStyle|aiBlurb|craftTags|synopsis|pageCount|birthYear|nationality|society|notableAwards|keyFilms|aiSummary|aiTopics|aiFilms|country|runtime)":/;
     ok(!UNUSED.test(JSON.stringify([D("books.json").books.map(({ craftTags, ...b }) => b), D("dop-profiles.json"), D("film-metadata.json"), D("feed/latest.json")])), "no field that nothing reads is written, even when the model sends it");
@@ -386,7 +362,7 @@ try {
       const root = fs.mkdtempSync(path.join(tmp, "need-")), dir = path.join(root, "data"); fs.mkdirSync(path.join(dir, "feed"), { recursive: true });
       for (const [f, v] of Object.entries(files)) fs.writeFileSync(path.join(dir, f), JSON.stringify(v));
       const at = Date.parse("2026-12-28T05:10:00Z"); if (cache) fs.writeFileSync(path.join(dir, "ai-cache-backfill.json"), JSON.stringify({ v: 1, entries: cache }));
-      const asked = []; const r = await runBackfillMissing({ root, dataDir: dir, now: at + days * 864e5, geminiFn: async (o) => { asked.push(o); return { ok: true, data: answer(o), groundingSources: o.searchGrounding ? groundedSources : [] }; } });
+      const asked = []; const r = await runBackfillMissing({ root, dataDir: dir, now: at + days * 864e5, geminiFn: async (o) => { asked.push(o); return { ok: true, data: answer(o), groundingSources: [] }; } });
       return { n: asked.length, asked, r, read: (f) => JSON.parse(fs.readFileSync(path.join(dir, f), "utf8")), dir };
     };
     const film = { t: "Dune", y: 2021, im: "tt1160419", dir: ["A"], dop: ["B"], camera: ["C"], lens: ["D"], aspectRatio: ["2.39:1"], g: ["Drama"] }, book = { id: "b", title: "Book", authors: ["A"], description: "x", topics: ["cinematography"], publisher: "P", publishYear: 2001, publishDate: "2001", isbn13: "9780240812090", shelf: "backlist" }, story = { id: "s1", t: "Roger Deakins on light", u: "https://a.example/1", n: ["Roger Deakins"] };
@@ -400,7 +376,7 @@ try {
     ok(g0.n === 1 && g0.read("film-metadata.json").films[0].g[0] === "Sci-Fi", "1 call: a film without g gets it");
     const b0 = await calls(B({ ...book, description: "" }), { answer: () => ({ items: [{ key: "t1:book:b", description: "On light." }] }) });
     ok(b0.n === 1 && b0.read("books.json").books[0].description === "On light." && !("craftTags" in b0.asked[0].responseSchema.properties.items.items.properties), "1 call: a book without a description gets it");
-    ok((await calls(B({ ...book, isbn13: null }))).n === 1 && (await calls(S({ ...story, n: undefined }))).n === 1, "1 call each: a book without an ISBN, a story with no name on it yet");
+    ok((await calls(B({ ...book, isbn13: null }))).n === 0 && (await calls(S({ ...story, n: undefined }))).n === 1, "0 calls for a book without an ISBN (catalogues give those), 1 for a story with no name on it yet");
     // Caches of the version before: they never put a dropped field back, nor keep a needed one from being filled
     const { contentHash } = await import("../scripts/lib/ai-cache.mjs"), at = "2026-12-27T05:10:00Z", bh = contentHash({ title: book.title, authors: book.authors, publisher: book.publisher }), fh = contentHash({ t: film.t, y: film.y, dir: film.dir, dop: film.dop });
     const old = { "t1:book:b": { hash: bh, at, value: { ok: true } }, "t1:film:tt1160419": { hash: fh, at, value: { ok: true } }, "t1:dop:a": { at, value: { ok: true, bio: "x" } } };
@@ -548,13 +524,14 @@ try {
     resetGeminiState(); const m = await runMediaSummarization({ root, dataDir: D, videoLimit: 5, podcastLimit: 0, geminiFn: limited, transcriptFetcher: async () => "We bounced a SkyPanel into muslin with heavy negative fill on set. ".repeat(6) });
     const kept = JSON.parse(fs.readFileSync(path.join(D, "media-summaries.json"), "utf8"));
     ok(m.videosDone === 1 && Object.keys(kept.items).length === 1 && n <= 3, "media: the first summary is saved when the quota runs out, and the rest is left for the next run");
-    // grounded search: three a day over all targets and all runs
+    // no web search, whatever is missing (28 Dec 2026)
     fs.writeFileSync(path.join(D, "feed", "latest.json"), "[]");
     fs.writeFileSync(path.join(D, "film-metadata.json"), JSON.stringify({ v: 2, films: Array.from({ length: 9 }, (_, i) => ({ t: "Film " + i, y: 2026 })) }));
     fs.writeFileSync(path.join(D, "books.json"), JSON.stringify({ books: [{ id: "b", title: "Book", description: "x", topics: ["cinematography"] }] }));
-    let g = 0; const ground = async (o) => { assert.equal(o.tier, "lite"); if (o.searchGrounding) g++; return { ok: true, data: { items: [] }, groundingSources: [] }; }, day = Date.parse("2026-12-27T05:10:00Z");
-    await runBackfillMissing({ root, dataDir: D, geminiFn: ground, now: day }); const g1 = g; await runBackfillMissing({ root, dataDir: D, geminiFn: ground, now: day + 36e5 }); const g2 = g; await runBackfillMissing({ root, dataDir: D, geminiFn: ground, now: day + 864e5 });
-    ok(g1 === 3 && g2 === 3 && g === 6, "backfill: at most 3 grounded searches a day in all, also over several runs");
+    let g = 0; const day = Date.parse("2026-12-27T05:10:00Z");
+    await runBackfillMissing({ root, dataDir: D, geminiFn: async (o) => { assert.equal(o.tier, "lite"); if (o.searchGrounding) g++; return { ok: true, data: { items: [] } }; }, now: day });
+    ok(g === 0, "backfill: films without credits and books without an ISBN start no web search");
+    fs.writeFileSync(path.join(D, "film-metadata.json"), JSON.stringify({ v: 2, films: Array.from({ length: 9 }, (_, i) => ({ t: "Other " + i, y: 2026 })) }));
     let q = 0; await runBackfillMissing({ root, dataDir: D, geminiFn: async () => { q++; return { ok: false, reason: "quota_exhausted", quotaExhausted: true }; }, now: day + 5 * 864e5 });
     ok(q === 1, "backfill: nothing more is asked once the quota is gone");
     resetGeminiState();
@@ -805,10 +782,13 @@ try {
     const s1Dop = evaluateTvLifecycle({ t: "Pilot DoP Show", net: "Prime Video", seasons: [{ n: 1, s: "2027-03-01" }] }, { watchlistDop: true }, nowMs);
     ok(s1Ant.pass && s1Ant.stage === 1 && !s1NetflixNoSig.pass && s1Dop.pass && s1Dop.gates.includes("watchlist_dop"), "Stage 1 upcoming gating requires >= 1 pre-release signal (Anticipated / Watchlist DoP / etc.) and blocks unvetted Netflix filler");
 
-    const s2Good = evaluateTvLifecycle({ t: "Acclaimed HBO", net: "HBO", ir: 8.6, iv: 60000, totalPlays: 5000000, seasons: [{ n: 1, s: "2026-01-10" }] }, { n: 3, ev: ["Berlinale Series 2026"], watchlistDop: true }, nowMs);
+    const s2Good = evaluateTvLifecycle({ t: "Acclaimed HBO", net: "HBO", ir: 8.6, iv: 60000, watchers: 210000, seasons: [{ n: 1, s: "2026-01-10", dir: ["Steve McQueen"] }] }, { n: 3, ev: ["Berlinale Series 2026"], watchlistDop: true }, nowMs);
     const s2Pruned = evaluateTvLifecycle({ t: "Bad Ended Show", net: "HBO", st: "Ended", ir: 5.8, iv: 12000, seasons: [{ n: 1, s: "2026-01-10", e: "2026-03-01" }] }, {}, nowMs);
     const s2Protected = evaluateTvLifecycle({ t: "Polarizing DoP Show", net: "Netflix", st: "Ended", ir: 6.1, iv: 5000, seasons: [{ n: 1, s: "2026-01-10", e: "2026-03-01" }] }, { watchlistDop: true }, nowMs);
-    ok(s2Good.pass && s2Good.stage === 2 && s2Good.gates.length === 6 && !s2Pruned.pass && s2Pruned.pruned && s2Protected.pass, "Stage 2 evaluates all 6 curated gates and applies Post-Air Quality Prune unless protected by Watchlist DoP/Festival/Award");
+    ok(s2Good.pass && s2Good.stage === 2 && s2Good.gates.length === 6 && s2Good.gates.includes("auteur") && !s2Pruned.pass && s2Pruned.pruned && s2Protected.pass, "Stage 2 evaluates all 6 curated gates (Auteur in place of Arthouse) and applies Post-Air Quality Prune unless protected by Watchlist DoP/Festival/Award");
+
+    const soap = evaluateTvLifecycle({ t: "Long Sitcom", net: "CBS", ir: 6.9, iv: 14000, totalPlays: 900000, watchers: 27500, seasons: [{ n: 1, s: "2018-10-01" }] }, {}, nowMs), netOnly = evaluateTvLifecycle({ t: "HBO Filler", net: "HBO", ir: 7.1, iv: 9000, watchers: 20000, seasons: [{ n: 1, s: "2025-01-10" }] }, {}, nowMs), pop = evaluateTvLifecycle({ t: "Popular", net: "Netflix", ir: 7.6, iv: 90000, watchers: 120000, seasons: [{ n: 1, s: "2023-01-10" }] }, {}, nowMs);
+    ok(!soap.pass && !netOnly.pass && pop.pass && !pop.gates.length && pop.reason === "popular", "many episodes are not many viewers, a network's name is not a merit; a popular series is followed without a Most Watched tag");
 
     // TV-Native Torrent & Subtitle Matching (EZTV numeric imdb_id, S01E01 / S01 Complete, links)
     const epTag = parseTvReleaseTag("The.Pitt.S02E04.1080p.WEB-DL.DDP5.1.H.264");
@@ -912,6 +892,20 @@ try {
     const trFile = path.join(dgRoot, "data", "media-transcripts", "dgv1.json");
     const dgSumStore = JSON.parse(fs.readFileSync(path.join(dgRoot, "data", "media-summaries.json"), "utf8"));
     ok(dgRun.transcribedCount === 2 && dgCalls === 2 && fs.existsSync(trFile) && dgSumStore.items.dgv1.hasTranscript === true && dgSumStore.items.dgv1.transcriptId === "dgv1", "runMediaSummarization() enforces --transcribe-limit cap and writes diarized transcripts to data/media-transcripts/<id>.json");
+
+    // Videos: the maker's own description when YouTube gives neither captions nor audio; a story turned down gets nothing (28 Dec 2026)
+    const { fetchVideoDescriptions } = await import("../scripts/summarize-media-gemini.mjs");
+    const longD = "We break down how the night exterior was lit with a single HMI through a frame of muslin, why the crew chose vintage anamorphic lenses, and how the camera moved on a slider. ".repeat(3);
+    const urls = []; const dFetch = async (u) => { urls.push(String(u)); return { ok: true, text: async () => u.includes("feeds/videos.xml") ? `<feed><entry><yt:videoId>chanvideo01</yt:videoId><media:description>${longD}</media:description></entry></feed>` : JSON.stringify({ items: [{ id: "othervideo1", snippet: { description: longD } }] }) }; };
+    const vids = [{ id: "c", f: "yt-x", u: "https://www.youtube.com/watch?v=chanvideo01" }, { id: "o", f: "Making: X", u: "https://www.youtube.com/watch?v=othervideo1" }];
+    const dNo = await fetchVideoDescriptions(vids, { channels: [{ id: "yt-x", channelId: "UC1" }], fetchImpl: dFetch }), nNo = urls.length, dYes = await fetchVideoDescriptions(vids, { channels: [{ id: "yt-x", channelId: "UC1" }], apiKey: "k", fetchImpl: dFetch });
+    ok(dNo.size === 1 && nNo === 1 && dYes.size === 2, "fetchVideoDescriptions(): the channel's feed for followed channels, the Data API for the rest only with a key");
+    const dRoot = path.join(tmp, "desc-repo"), dData = path.join(dRoot, "data"); fs.mkdirSync(path.join(dData, "feed"), { recursive: true });
+    fs.writeFileSync(path.join(dData, "feed", "latest.json"), JSON.stringify([...Array(6)].map((_, i) => ({ id: "dv" + i, t: "Vid " + i, u: "https://www.youtube.com/watch?v=descvideo0" + i, m: "v" })).concat([{ id: "bad", t: "Antiques review of the year", u: "https://pod.example/a", au: "https://pod.example/a.mp3", m: "a", x: longD, lane: "rejected" }])));
+    fs.writeFileSync(path.join(dData, "media-summaries.json"), JSON.stringify({ v: 1, items: { bad: { tldr: "x", keyPoints: ["y"] }, old: { tldr: "keep", keyPoints: ["kept point"] } } }));
+    let tries = 0, asked = 0; const dRun = await runMediaSummarization({ root: dRoot, dataDir: dData, deepgramEnabled: true, geminiFn: async (o) => { asked++; return liteGem(o); }, transcriptFetcher: async () => "", podTranscriptFetcher: async () => "", audioExtractor: async () => { tries++; return null; }, deepgramUrlFn: async () => ({ ok: true, text: diag.text }), descriptionsFn: async () => new Map([["descvideo05", longD], ["descvideo04", "Subscribe!"]]) });
+    const dStore = JSON.parse(fs.readFileSync(path.join(dData, "media-summaries.json"), "utf8")).items;
+    ok(dRun.videosDone === 1 && asked === 1 && tries === 3 && dStore.dv5.summarySource === "description" && !dStore.dv4 && !dStore.bad && dStore.old, "videos: summarized from a full description, never from a title or a line of links; audio is given up after three refusals; a rejected story keeps no takeaways");
   }
 
   // ---------- 17. Wave 2 Part 3: Unified Video Embed Extraction & Podcast MP3 Recovery ----------

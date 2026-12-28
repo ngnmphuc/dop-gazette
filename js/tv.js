@@ -7,11 +7,10 @@ import { TBA, dopLinks, fShort, festList, festivalHref, filmFacts, genreHTML, pe
 import { HV, hasTor, loadHV, buildHvIndex, matchHvFilm, hvPills, hvTvLinksHTML } from "./homevideo.js";
 import { filmYear } from "./home.js";
 import { storyTv, tvSeries } from "./feed.js";
-import { key } from "./tvcore.js";
+import { key, mostWatched, auteurOf } from "./tvcore.js";
 
-var TV_GATE_LABEL={most_watched:"Most Watched",acclaimed:"Acclaimed",arthouse:"Arthouse",awards:"Awards",festivals:"Festivals",watchlist_dop:"Watchlist DoP"};
-var TV_GATE_ORDER=["most_watched","acclaimed","arthouse","awards","festivals","watchlist_dop"];
-var TV_PRESTIGE_NET=/^(?:hbo|hbo\s*max|max|fx|fx\s+on\s+hulu|apple\s*tv\+?|a24|mubi|arte|bbc\s*film|bbc\s*one|bbc\s*two|bbc\s*iplayer|film4|channel\s*4|canal\+)$/i;
+var TV_GATE_LABEL={most_watched:"Most Watched",acclaimed:"Acclaimed",auteur:"Auteur",awards:"Awards",festivals:"Festivals",watchlist_dop:"Watchlist DoP"};
+var TV_GATE_ORDER=["most_watched","acclaimed","auteur","awards","festivals","watchlist_dop"];
 
 function today() { return new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10); }
 function dayDiff(a, b) { return Math.round((Date.parse(a + "T00:00:00Z") - Date.parse(b + "T00:00:00Z")) / 864e5); }
@@ -80,12 +79,13 @@ function awardsOf(s) {
 }
 /* ---------- editorial gates (unified with Feature Films) ---------- */
 function tvGatesOf(s, f) {
-  var out = Array.isArray(s.gates) ? s.gates.slice() : [];
+  // Most Watched and Auteur are always worked out from the figures and credits, so an older data/tv.json shows them right
+  var out = (Array.isArray(s.gates) ? s.gates : []).filter(function (g) { return g !== "most_watched"; });
   var add = function (g) { if (out.indexOf(g) < 0) out.push(g); };
   var a = awardsOf(s);
-  if (Number(s.totalPlays || 0) >= 500000 || Number(s.anticipatedCount || 0) >= 5000 || Number(s.iv || 0) >= 50000) add("most_watched");
+  if (Number(s.anticipatedCount || 0) >= 5000 || mostWatched(s)) add("most_watched");
   if ((Number(s.ir || 0) >= 8.0 && Number(s.iv || 0) >= 5000) || Number(s.mc || 0) >= 78) add("acclaimed");
-  if (TV_PRESTIGE_NET.test(String(s.net || "").trim())) add("arthouse");
+  if (auteurOf(s)) add("auteur");
   if (a.n > 0 || a.cam > 0) add("awards");
   if ((Array.isArray(s.festivals) && s.festivals.length) || a.ev.some(function (v) { return v.e && v.e.tier !== "awards"; })) add("festivals");
   var dops = (f && f.dop && f.dop.length ? f.dop : s.dop) || [];
@@ -97,7 +97,7 @@ function tvGateOpts(upcoming, list, selected) {
     ["", "All series"],
     ["most_watched", upcoming ? "Anticipated" : "Most Watched"],
     ["acclaimed", "Acclaimed"],
-    ["arthouse", "Arthouse"],
+    ["auteur", "Auteur"],
     ["awards", "Awards"],
     ["festivals", "Festivals"],
     ["watchlist_dop", "Watchlist DoPs"]

@@ -1,4 +1,41 @@
 {
   "note": "Optional safety net for the Books tab (scripts/fetch-books.mjs): forthcoming titles announced on a personal site or forum before any catalogue or Google Books lists them. Each entry needs the page that announced it (url) and only facts that page states: {title, authors, publisher, publishDate (YYYY, YYYY-MM or YYYY-MM-DD), isbn13, url, label}. A title the catalogues already have adds nothing (merged by ISBN or title). Leave empty when the automatic sources cover everything.",
-  "books": []
+  "books": [
+    {
+      "title": "Cinematography: Theory and Practice: For Cinematographers and Directors, 5th Edition",
+      "authors": [
+        "Blain Brown"
+      ],
+      "publisher": "Routledge",
+      "publishDate": "2027-01-29",
+      "isbn13": "9781032953366",
+      "url": "https://www.routledge.com/Cinematography-Theory-and-Practice-For-Cinematographers-and-Directors/Brown/p/book/9781032953366",
+      "label": "Publisher",
+      "description": "Fifth edition, updated throughout for current cameras and lighting, UHD color spaces and shooting on a small budget."
+    },
+    {
+      "title": "Lighting for Cinematography: A Practical Guide to the Art and Craft of Lighting for the Moving Image, 2nd Edition",
+      "authors": [
+        "David Landau"
+      ],
+      "publisher": "Bloomsbury Academic",
+      "publishDate": "2027-03-18",
+      "isbn13": "9798216383833",
+      "url": "https://www.bokus.com/bok/9798216383833/lighting-for-cinematography",
+      "label": "Bookshop page",
+      "description": "Second edition of the practical lighting course: from exposure and key light to night exteriors and effects."
+    },
+    {
+      "title": "Exploring the Science of Cinematography: Tools, Tests, and Measurements",
+      "authors": [
+        "J. Gordon Arkenberg"
+      ],
+      "publisher": "Routledge",
+      "publishDate": "2027",
+      "isbn13": "9781041224846",
+      "url": "https://www.routledge.com/Exploring-the-Science-of-Cinematography-Tools-Tests-and-Measurements/Arkenberg/p/book/9781041224846",
+      "label": "Publisher",
+      "description": "Hands-on experiments in photometry, sensitometry, colorimetry and lens and camera tests; companion to An Introduction to the Science of Cinematography."
+    }
+  ]
 }

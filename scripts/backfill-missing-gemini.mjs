@@ -1,21 +1,18 @@
 #!/usr/bin/env node
-// Two-tier metadata backfill with the Gemini API. It asks only for fields the site shows, filters or searches by
-// (28 Dec 2026: no biographies, synopses, craft tags, page counts or news summaries; nothing read them).
-// - Tier 1 (batched, default --limit 10/target, "lite" model):
-//     Books (description, topics), Films (genres "g"), News (cinematographers named in the headline, into "n").
-// - Tier 2 (Google Search Grounding, at most --grounded-limit 3 requests a day in all, films first):
-//     Films (dir, dop, y, camera, lens, negative, aspectRatio, companies, im), Books (publisher, publishYear, isbn13).
+// Metadata backfill with the Gemini API ("lite" model, batched, --limit 10 a target). It asks only for fields the site
+// shows, filters or searches by, and only for what a language model can answer from the record itself:
+//   Books (description, topics), Films (genres "g"), News (cinematographers named in the headline, into "n").
+// Credits, camera and lens data, ISBNs and dates never come from here: they come from IMDb, Wikidata, publishers and
+// library catalogues. (The Google Search lookup was taken out on 28 Dec 2026 at the owner's request.)
 // A record that lacks none of these is passed over before any request.
-// Verification Gate: Tier 2 fields are ONLY saved when groundingSources is non-empty.
-// URL Safety: Never invent URLs or image links; any URL must appear verbatim in groundingSources AND return HTTP 200.
 // Non-destructive: Only fills null, "", or []. Never touches tor/sub/leak/vod/disc/img/coverUrl.
 // Graceful exit (code 0, no edits) if GEMINI_API_KEY is unset or nothing needs backfilling.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { callGeminiJSON, hasGeminiKey, outOfQuota } from "./lib/gemini.mjs";
-import { contentHash, loadAiCache, saveAiCache, cacheGet, cacheHas, cacheSet } from "./lib/ai-cache.mjs";
-import { TOPICS, PUBLISHED, isbn13 } from "./lib/book-utils.mjs";
+import { contentHash, loadAiCache, saveAiCache, cacheGet, cacheSet } from "./lib/ai-cache.mjs";
+import { TOPICS } from "./lib/book-utils.mjs";
 
 const ROOT = process.env.BACKFILL_ROOT ? path.resolve(process.env.BACKFILL_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DATA_DIR = process.env.BACKFILL_DATA_DIR ? path.resolve(process.env.BACKFILL_DATA_DIR) : path.join(ROOT, "data");
@@ -73,29 +70,7 @@ export function fillArray(obj, key, values, { max = 6, filterFn = null } = {}) {
   return true;
 }
 
-export async function verifyGroundedUrl(url, groundingSources, fetchImpl = fetch) {
-  const u = String(url || "").trim();
-  if (!/^https:\/\//i.test(u)) return null;
-  const inSources = (Array.isArray(groundingSources) ? groundingSources : []).some((s) => s && s.uri === u);
-  if (!inSources) return null;
-  try {
-    const r = await fetchImpl(u, {
-      method: "HEAD",
-      headers: { "user-agent": "Mozilla/5.0 (compatible; DoPGazette/1.0)" },
-      signal: AbortSignal.timeout(10000),
-    });
-    if (r.status === 200) return u;
-    if (r.status === 405) {
-      const r2 = await fetchImpl(u, { method: "GET", headers: { "user-agent": "Mozilla/5.0 (compatible; DoPGazette/1.0)" }, signal: AbortSignal.timeout(10000) });
-      return r2.status === 200 ? u : null;
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-/* ---------- Tier 1 Schemas (Descriptive & Classification) ---------- */
+/* ---------- Schemas (Descriptive & Classification) ---------- */
 
 const itemsOf = (properties) => ({ type: "OBJECT", properties: { items: { type: "ARRAY", items: { type: "OBJECT", properties: { key: { type: "STRING" }, ...properties }, required: ["key"] } } }, required: ["items"] });
 const TIER1_BOOKS_SCHEMA = itemsOf({ description: { type: "STRING", nullable: true }, topics: { type: "ARRAY", items: { type: "STRING", enum: TOPICS } } });
@@ -109,8 +84,6 @@ export const bookNeeds = (b) => ["description", "topics"].filter((k) => isEmptyV
 export const filmNeedsGenres = (f) => isEmptyValue(f.g) && !(isEmptyValue(f.im) && isEmptyValue(f.y) && isEmptyValue(f.dir) && isEmptyValue(f.dop));
 /** A story no one is named on yet, and that the news desk (curate-news-gemini.mjs) has not read for names already */
 export const newsNeedsDops = (x) => isEmptyValue(x.n) && isEmptyValue(x.aiSummary) && !x.filterTrace?.aiClassified;
-/** The year counts only for a book that is out: a coming one gets its date from the publishers */
-export const bookFactsMissing = (b) => ["publisher", "isbn13"].some((k) => isEmptyValue(b[k])) || (isEmptyValue(b.publishYear) && isEmptyValue(b.publishDate) && (!b.shelf || PUBLISHED.has(b.shelf)));
 
 const flatName = (s) => " " + String(s || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim() + " ";
 /** Full names that stand in the headline itself; anything else is a guess */
@@ -119,75 +92,12 @@ export function dopsInHeadline(names, headline) {
   return [...new Set((Array.isArray(names) ? names : []).map((d) => String(d || "").replace(/\s+/g, " ").trim()).filter((d) => d.includes(" ") && h.includes(flatName(d))))];
 }
 
-/* ---------- Tier 2 Schemas (Factual & Technical — Grounded Only) ---------- */
-
-const TIER2_FILM_SCHEMA = {
-  type: "OBJECT",
-  properties: {
-    dir: { type: "ARRAY", items: { type: "STRING" } },
-    dop: { type: "ARRAY", items: { type: "STRING" } },
-    y: { type: "INTEGER", nullable: true },
-    camera: { type: "ARRAY", items: { type: "STRING" } },
-    lens: { type: "ARRAY", items: { type: "STRING" } },
-    negative: { type: "ARRAY", items: { type: "STRING" } },
-    aspectRatio: { type: "ARRAY", items: { type: "STRING" } },
-    companies: { type: "ARRAY", items: { type: "STRING" } },
-    im: { type: "STRING", nullable: true },
-  },
-};
-
-const TIER2_BOOK_SCHEMA = {
-  type: "OBJECT",
-  properties: {
-    publisher: { type: "STRING", nullable: true },
-    publishYear: { type: "INTEGER", nullable: true },
-    isbn13: { type: "STRING", nullable: true },
-  },
-};
-
-/* ---------- Tier 2 Safe Appliers (Require non-empty groundingSources) ---------- */
-
-export function applyGroundedFilmFields(film, data, groundingSources) {
-  if (!film || !data || !Array.isArray(groundingSources) || !groundingSources.length) return false;
-  let changed = false;
-  if (fillArray(film, "dir", data.dir, { max: 4 })) changed = true;
-  if (fillArray(film, "dop", data.dop, { max: 4 })) changed = true;
-  if (Number.isInteger(data.y) && data.y >= 1900 && data.y <= 2035 && fillScalar(film, "y", data.y)) changed = true;
-  if (fillArray(film, "camera", data.camera, { max: 6 })) changed = true;
-  if (fillArray(film, "lens", data.lens, { max: 6 })) changed = true;
-  if (fillArray(film, "negative", data.negative, { max: 4 })) changed = true;
-  if (fillArray(film, "aspectRatio", data.aspectRatio, { max: 3, filterFn: (s) => /\d/.test(s) && s.includes(":") && s.length <= 40 })) changed = true;
-  if (fillArray(film, "companies", data.companies, { max: 5 })) changed = true;
-  const imdb = String(data.im || "").trim();
-  if (/^tt\d{6,10}$/.test(imdb) && fillScalar(film, "im", imdb)) changed = true;
-  return changed;
-}
-
-/** taken: ISBNs other books of the catalogue have. What is written always passes scripts/validate-books.mjs. */
-export function applyGroundedBookFields(book, data, groundingSources, { taken = new Set(), year = new Date().getFullYear() } = {}) {
-  if (!book || !data || !Array.isArray(groundingSources) || !groundingSources.length) return false;
-  let changed = false;
-  if (fillScalar(book, "publisher", data.publisher)) changed = true;
-  const y = data.publishYear;
-  if (Number.isInteger(y) && y >= 1900 && y <= year && isEmptyValue(book.publishDate) && (!book.shelf || PUBLISHED.has(book.shelf)) && fillScalar(book, "publishYear", y)) {
-    book.publishDate = String(y); book.sortDate = `${y}-00-00`; // the catalogue derives the year from the date
-    changed = true;
-  }
-  const isbn = isbn13(data.isbn13);
-  if (isbn && !taken.has(isbn) && fillScalar(book, "isbn13", isbn)) {
-    if (Array.isArray(book.isbns) && !book.isbns.includes(isbn)) book.isbns.unshift(isbn);
-    changed = true;
-  }
-  return changed;
-}
-
 /* ---------- Main Orchestrator ---------- */
 
 export async function runBackfillMissing({
   root = ROOT,
   dataDir = DATA_DIR,
   limit = argNum("--limit", "BACKFILL_LIMIT", 10),
-  groundedLimit = argNum("--grounded-limit", "BACKFILL_GROUNDED_LIMIT", 3),
   batchSize = 15,
   dryRun = process.argv.includes("--dry-run"),
   geminiFn = callGeminiJSON,
@@ -202,7 +112,7 @@ export async function runBackfillMissing({
   const cache = loadAiCache(cachePath);
   const changedFiles = new Set();
   const stats = {
-    t1Books: 0, t1Films: 0, t1News: 0, t2Films: 0, t2Books: 0,
+    t1Books: 0, t1Films: 0, t1News: 0,
   };
 
   const booksPath = path.join(dataDir, "books.json");
@@ -213,10 +123,6 @@ export async function runBackfillMissing({
   const filmMetaDoc = readJson(filmMetaPath, null);
   const latestDoc = readJson(latestPath, null);
 
-  // Search grounding has a small daily allowance: the requests of a day are counted in the cache, over all runs
-  const dayKey = "t2:day:" + new Date(now).toISOString().slice(0, 10);
-  const spent = () => Number(cache.entries?.[dayKey]?.value?.n || 0);
-  const spend = () => cacheSet(cache, dayKey, { n: spent() + 1 }, "", now);
   let stop = false; // out of quota: nothing more is asked, everything done so far is saved
 
   const STRICT_RULE = "If you are not 100% certain of a field, return null (or empty array). Never guess or invent URLs, ISBNs, IDs, or specs.";
@@ -256,7 +162,7 @@ export async function runBackfillMissing({
     }
   };
 
-  // ===== TIER 1: Books (description, topics) =====
+  // ===== Books (description, topics) =====
   await tier1({
     list: Array.isArray(booksDoc?.books) ? booksDoc.books : [], file: booksPath, stat: "t1Books",
     needs: (b) => b.title && bookNeeds(b).length,
@@ -270,7 +176,7 @@ export async function runBackfillMissing({
     fill: (b, a) => { const d = fillScalar(b, "description", a.description), t = fillArray(b, "topics", a.topics, { max: 3, filterFn: (x) => TOPICS.includes(x) }); return d || t; },
   });
 
-  // ===== TIER 1: Films (genres). scripts/build-film-metadata.mjs carries them over when it rebuilds the file =====
+  // ===== Films (genres). scripts/build-film-metadata.mjs carries them over when it rebuilds the file =====
   await tier1({
     list: Array.isArray(filmMetaDoc?.films) ? filmMetaDoc.films : [], file: filmMetaPath, stat: "t1Films",
     needs: (f) => f.t && filmNeedsGenres(f),
@@ -284,7 +190,7 @@ export async function runBackfillMissing({
     fill: (f, a) => fillArray(f, "g", a.g, { max: 3 }),
   });
 
-  // ===== TIER 1: News (cinematographers named in the headline) =====
+  // ===== News (cinematographers named in the headline) =====
   await tier1({
     list: Array.isArray(latestDoc) ? latestDoc : [], file: latestPath, stat: "t1News",
     needs: (x) => x.t && newsNeedsDops(x),
@@ -297,75 +203,6 @@ export async function runBackfillMissing({
     keep: (r) => ({ dops: r.dops || [] }),
     fill: (x, a) => fillArray(x, "n", dopsInHeadline(a.dops, `${x.te || ""} ${x.t}`), { max: 3 }),
   });
-
-  // ===== TIER 2 (Grounded): Films factual & technical specs =====
-  if (filmMetaDoc && Array.isArray(filmMetaDoc.films) && !stop && spent() < groundedLimit) {
-    for (const f of filmMetaDoc.films) {
-      if (spent() >= groundedLimit) break;
-      if (!f?.t) continue;
-      const missingCore = isEmptyValue(f.dir) || isEmptyValue(f.dop) || isEmptyValue(f.camera) || isEmptyValue(f.lens) || (isEmptyValue(f.aspectRatio) && isEmptyValue(f.ar)) || isEmptyValue(f.im);
-      if (!missingCore) continue;
-      const key = `t2:film:${f.im || `${f.t.toLowerCase()}|${f.y || ""}`}`;
-      const h = contentHash({ t: f.t, y: f.y });
-      if (cacheHas(cache, key, h, { ttlDays: 30, now })) continue;
-      spend();
-      const res = await geminiFn({
-        tier: "lite",
-        prompt: `Find verified factual and technical cinematography metadata for the film "${f.t}"${f.y ? ` (${f.y})` : ""}${f.im ? ` [IMDb: ${f.im}]` : ""}. Return JSON with fields: dir, dop, y, camera, lens, negative, aspectRatio, companies, im.`,
-        systemInstruction: `Use Google Search to verify every factual and technical specification. ${STRICT_RULE} Only return im (tt...) if directly verified in search results. Never invent specs.`,
-        responseSchema: TIER2_FILM_SCHEMA,
-        searchGrounding: true,
-        temperature: 0.05,
-        maxOutputTokens: 2048,
-      });
-      if (!res.ok) {
-        console.warn(`[backfill-missing] Search request failed: ${res.reason}${res.error ? " · " + String(res.error).slice(0, 200) : ""}`);
-        if (outOfQuota(res)) { stop = true; break; }
-        continue;
-      }
-      const grounded = Array.isArray(res.groundingSources) && res.groundingSources.length > 0;
-      const entryMeta = { grounded, sources: (res.groundingSources || []).length };
-      cacheSet(cache, key, entryMeta, h, now);
-      if (grounded && applyGroundedFilmFields(f, res.data, res.groundingSources)) {
-        if (f.im) cacheSet(cache, `t2:film:${f.im}`, entryMeta, h, now);
-        stats.t2Films++;
-        changedFiles.add(filmMetaPath);
-      }
-    }
-  }
-
-  // ===== TIER 2 (Grounded): Books factual metadata (publisher, publishYear, isbn13) =====
-  if (booksDoc && Array.isArray(booksDoc.books) && !stop && spent() < groundedLimit) {
-    for (const b of booksDoc.books) {
-      if (spent() >= groundedLimit) break;
-      if (!b?.title) continue;
-      if (!bookFactsMissing(b)) continue;
-      const key = `t2:book:${b.id || b.title.toLowerCase()}`;
-      const h = contentHash({ title: b.title, authors: b.authors });
-      if (cacheHas(cache, key, h, { ttlDays: 30, now })) continue;
-      spend();
-      const res = await geminiFn({
-        tier: "lite",
-        prompt: `Find verified bibliographic metadata for the book "${b.title}" by ${(b.authors || []).join(", ") || "unknown author"}. Return JSON with fields: publisher, publishYear, isbn13.`,
-        systemInstruction: `Use Google Search to verify publisher, publication year, and 13-digit ISBN. ${STRICT_RULE}`,
-        responseSchema: TIER2_BOOK_SCHEMA,
-        searchGrounding: true,
-        temperature: 0.05,
-        maxOutputTokens: 1024,
-      });
-      if (!res.ok) {
-        console.warn(`[backfill-missing] Search request failed: ${res.reason}${res.error ? " · " + String(res.error).slice(0, 200) : ""}`);
-        if (outOfQuota(res)) { stop = true; break; }
-        continue;
-      }
-      const grounded = Array.isArray(res.groundingSources) && res.groundingSources.length > 0;
-      cacheSet(cache, key, { grounded, sources: (res.groundingSources || []).length }, h, now);
-      if (grounded && applyGroundedBookFields(b, res.data, res.groundingSources, { taken: new Set(booksDoc.books.flatMap((x) => (x === b ? [] : [x.isbn13, ...(x.isbns || [])]))), year: new Date(now).getFullYear() })) {
-        stats.t2Books++;
-        changedFiles.add(booksPath);
-      }
-    }
-  }
 
   if (!dryRun) {
     try { saveAiCache(cachePath, cache, { maxEntries: 10000, ttlDays: 180, now }); } catch {}

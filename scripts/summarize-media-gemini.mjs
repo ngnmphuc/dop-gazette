@@ -5,7 +5,10 @@
 //     - Podcasts with direct .mp3/.m4a URL: JSON { url } straight to Deepgram (no download/ffmpeg).
 //     - Captionless YouTube videos: yt-dlp audio-only extraction streamed to Deepgram, temp file cleaned in finally.
 //     - Saves clean diarized transcript (Speaker 0/1 + timestamps) to data/media-transcripts/<id>.json.
-//   Tier 3 (Podcasts only fallback): strip sponsor/ad boilerplate from RSS show notes; if >= 400 chars remain,
+//   Tier 3 (Videos): the maker's own description of the video, from the channel's public feed or, with YOUTUBE_API_KEY,
+//     from the YouTube Data API. YouTube asks GitHub's servers to prove they are no robot, for captions and audio alike
+//     (0 of 252 videos on 27 Dec 2026); that check is not worked around. summarySource: "description".
+//   Tier 3 (Podcasts): strip sponsor/ad boilerplate from RSS show notes; if >= 400 chars remain,
 //     summarize via Gemini tier "lite" (gemini-3.5-flash-lite) and tag summarySource: "show_notes".
 // Never summarizes from a title alone. Keeps Wave 1's tier: "lite" (5s pacing, 60K guard) & ai-cache dedup.
 import fs from "node:fs";
@@ -24,6 +27,7 @@ const DATA_DIR = process.env.MEDIA_DATA_DIR ? path.resolve(process.env.MEDIA_DAT
 export const MAX_TRANSCRIPT_CHARS = 18000;
 export const MIN_TRANSCRIPT_CHARS = 120;
 export const MIN_SHOW_NOTES_CHARS = 400;
+export const MIN_DESCRIPTION_CHARS = 300;
 export const DEFAULT_TRANSCRIBE_LIMIT = 4;
 const readJson = (p, fallback) => { try { return JSON.parse(fs.readFileSync(p, "utf8")); } catch { return fallback; } };
 
@@ -157,6 +161,32 @@ export async function fetchYouTubeTranscript(url, { fetchImpl = fetch, timeoutMs
   }
 }
 
+/**
+ * Whole descriptions of YouTube videos, by video id. The feed keeps only the first 240 characters.
+ * channels: config/gather.json youtube; a video of one of them is looked up in that channel's own feed (its last 15).
+ * The others need the Data API (key: YOUTUBE_API_KEY; one unit of the free 10,000 a day for 50 videos).
+ */
+export async function fetchVideoDescriptions(videos, { channels = [], apiKey = "", fetchImpl = fetch, timeoutMs = 20000 } = {}) {
+  const out = new Map(), idOf = (v) => extractYouTubeId(v.vidUrl || v.u), byFeed = new Map(channels.filter((c) => c.channelId).map((c) => [c.id, c.channelId]));
+  const get = async (u) => { try { const r = await fetchImpl(u, { signal: AbortSignal.timeout(timeoutMs) }); return r.ok ? await r.text() : ""; } catch { return ""; } };
+  for (const ch of new Set(videos.map((v) => byFeed.get(v.f)).filter(Boolean))) {
+    const xml = await get("https://www.youtube.com/feeds/videos.xml?channel_id=" + ch);
+    for (const e of xml.split("<entry>").slice(1)) {
+      const id = /<yt:videoId>([\w-]{11})</.exec(e)?.[1], d = /<media:description[^>]*>([\s\S]*?)<\/media:description>/.exec(e)?.[1];
+      if (id && d) out.set(id, d);
+    }
+  }
+  if (apiKey) {
+    const ids = [...new Set(videos.map(idOf).filter((id) => id && !out.has(id)))];
+    for (let i = 0; i < ids.length; i += 50) {
+      const txt = await get(`https://www.googleapis.com/youtube/v3/videos?part=snippet&fields=items(id,snippet/description)&id=${ids.slice(i, i + 50).join(",")}&key=${encodeURIComponent(apiKey)}`);
+      if (!txt) break;
+      try { for (const it of JSON.parse(txt).items || []) if (it.snippet?.description) out.set(it.id, it.snippet.description); } catch { break; }
+    }
+  }
+  return out;
+}
+
 /** Fetch an existing <podcast:transcript> URL (VTT/SRT/TXT/JSON). */
 export async function fetchPodcastTranscript(transcriptUrl, { fetchImpl = fetch, timeoutMs = 15000 } = {}) {
   if (!/^https?:\/\//i.test(String(transcriptUrl || ""))) return "";
@@ -210,7 +240,7 @@ const SYSTEM_PROMPT = [
 
 async function summarizeText(kind, item, text, geminiFn, summarySource = "transcript") {
   if (!text || text.length < MIN_TRANSCRIPT_CHARS) return { ok: false, skipped: true, reason: "no_transcript" };
-  const label = summarySource === "show_notes" ? "Show notes" : "Transcript";
+  const label = { show_notes: "Show notes", description: "The maker's description of the video (not a transcript: say only what it says)" }[summarySource] || "Transcript";
   const res = await geminiFn({
     tier: "lite",
     prompt: `${kind}: ${item.t || ""}\nFrom: ${item.s || ""}\n\n${label}:\n${capText(text, MAX_TRANSCRIPT_CHARS)}`,
@@ -225,7 +255,7 @@ async function summarizeText(kind, item, text, geminiFn, summarySource = "transc
 }
 
 /**
- * Video 2-tier funnel (Tier 1: YouTube captions → Tier 2: yt-dlp + Deepgram Nova-3).
+ * Video funnel (Tier 1: YouTube captions → Tier 2: yt-dlp + Deepgram Nova-3 → Tier 3: the description).
  * Never summarizes from a title alone.
  */
 export async function summarizeVideoItem(
@@ -237,6 +267,7 @@ export async function summarizeVideoItem(
     canTranscribe = false,
     deepgramBufferFn = transcribeBufferWithDeepgram,
     audioExtractor = extractYouTubeAudio,
+    description = "",
   } = {}
 ) {
   const ytUrl = canonicalYouTubeUrl(item?.vidUrl || item?.u || "");
@@ -261,6 +292,10 @@ export async function summarizeVideoItem(
       }
     }
   }
+
+  // Tier 3: the maker's description, when it says enough
+  const desc = stripSponsorBoilerplate(description);
+  if (desc.length >= MIN_DESCRIPTION_CHARS) return summarizeText("Video", item, desc, geminiFn, "description");
 
   return { ok: false, skipped: true, reason: "no_transcript" };
 }
@@ -433,6 +468,7 @@ export async function runMediaSummarization({
   deepgramBufferFn = transcribeBufferWithDeepgram,
   audioExtractor = extractYouTubeAudio,
   deepgramEnabled = hasDeepgramKey(),
+  descriptionsFn = fetchVideoDescriptions,
   now = Date.now(),
 } = {}) {
   if (geminiFn === callGeminiJSON && !hasGeminiKey()) {
@@ -457,6 +493,7 @@ export async function runMediaSummarization({
     || readJson(path.join(root, "data", "watchlist.json"), null);
   const wlMatcher = buildWatchlistMatcher(watchlistData);
 
+  let pruned = 0;
   const videos = [];
   const podcasts = [];
   const seenKey = new Set();
@@ -476,7 +513,11 @@ export async function runMediaSummarization({
   };
 
   for (const x of [...(Array.isArray(latest) ? latest : []), ...(Array.isArray(filmLatest) ? filmLatest : [])]) {
-    if (x && !x.hid) pushCandidate(x);
+    if (!x) continue;
+    // A story the news desk turned down (an antiques podcast whose guest shares a cinematographer's name) gets no
+    // takeaways, and loses those it had
+    if (x.lane === "rejected" || x.aiLane === "rejected") { if (store.items[x.id]) { delete store.items[x.id]; pruned++; } continue; }
+    if (!x.hid) pushCandidate(x);
   }
   if (words && words.people && typeof words.people === "object") {
     for (const [personName, person] of Object.entries(words.people)) {
@@ -489,6 +530,15 @@ export async function runMediaSummarization({
   // Strictly prioritize Watchlist DoP videos & podcasts (favourites first, then other Watchlist DoPs, then everyone else)
   const orderedVideos = prioritizeWatchlistCandidates(videos, wlMatcher);
   const orderedPodcasts = prioritizeWatchlistCandidates(podcasts, wlMatcher);
+
+  const descriptions = await descriptionsFn(videos.filter((v) => !store.items[v.id]?.keyPoints?.length), {
+    channels: readJson(path.join(root, "config", "gather.json"), {}).youtube || [], apiKey: process.env.YOUTUBE_API_KEY || "", fetchImpl,
+  });
+  const descOf = (v) => descriptions.get(extractYouTubeId(v.vidUrl || v.u)) || "";
+  console.log(`[summarize-media] ${videos.length} videos, ${descriptions.size} descriptions read, ${videos.filter((v) => stripSponsorBoilerplate(descOf(v)).length >= MIN_DESCRIPTION_CHARS).length} long enough to summarize`);
+  // Audio refused three times in a row is refused for the whole run: no more minutes are spent on it
+  let audioMisses = 0;
+  const extractor = async (u) => { if (audioMisses >= 3) return null; const a = await audioExtractor(u); audioMisses = a ? 0 : audioMisses + 1; if (audioMisses === 3) console.warn("[summarize-media] YouTube gives no audio to this server; not asked again in this run"); return a; };
 
   let videosDone = 0;
   let podcastsDone = 0;
@@ -541,7 +591,8 @@ export async function runMediaSummarization({
     for (const v of list) {
       if (videosDone >= videoLimit || videoAttempts >= maxVideoAttempts) break;
       if (store.items[v.id]?.keyPoints?.length) continue;
-      const h = contentHash({ u: v.vidUrl || v.u, t: v.t });
+      const description = descOf(v);
+      const h = contentHash({ u: v.vidUrl || v.u, t: v.t, ...(description ? { d: description.slice(0, 200) } : {}) });
       if (cacheHas(cache, `vid:${v.id}`, h, { ttlDays: 60, now })) continue;
 
       videoAttempts++;
@@ -552,7 +603,8 @@ export async function runMediaSummarization({
         transcriptFetcher,
         canTranscribe,
         deepgramBufferFn,
-        audioExtractor,
+        audioExtractor: extractor,
+        description,
       });
       if (r.deepgramStop) {
         deepgramHalted = true;
@@ -592,7 +644,7 @@ export async function runMediaSummarization({
         canTranscribe,
         deepgramUrlFn,
         deepgramBufferFn,
-        audioExtractor,
+        audioExtractor: extractor,
       });
       if (r.deepgramStop) {
         deepgramHalted = true;
@@ -622,12 +674,14 @@ export async function runMediaSummarization({
   const wlPodcasts = orderedPodcasts.filter((p) => watchlistPriorityOf(p, wlMatcher) > 0);
   const otherPodcasts = orderedPodcasts.filter((p) => watchlistPriorityOf(p, wlMatcher) === 0);
 
-  const vidOk = await processVideoList(wlVideos);
+  // Within each group the videos that can be summarized come first, so the tries are not spent on those that cannot
+  const canDo = (list) => [...list].sort((a, b) => (stripSponsorBoilerplate(descOf(b)).length >= MIN_DESCRIPTION_CHARS) - (stripSponsorBoilerplate(descOf(a)).length >= MIN_DESCRIPTION_CHARS));
+  const vidOk = await processVideoList(canDo(wlVideos));
   const podOk = await processPodcastList(wlPodcasts);
-  if (vidOk) await processVideoList(otherVideos);
+  if (vidOk) await processVideoList(canDo(otherVideos));
   if (podOk) await processPodcastList(otherPodcasts);
 
-  if (!dryRun && (videosDone > 0 || podcastsDone > 0 || Object.keys(cache.entries || {}).length > 0)) {
+  if (!dryRun && (videosDone > 0 || podcastsDone > 0 || pruned > 0 || Object.keys(cache.entries || {}).length > 0)) {
     store.updatedAt = new Date(now).toISOString();
     fs.mkdirSync(dataDir, { recursive: true });
     fs.writeFileSync(summariesPath, JSON.stringify(store, null, 2) + "\n", "utf8");

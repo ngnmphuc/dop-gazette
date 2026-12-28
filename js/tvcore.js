@@ -94,4 +94,27 @@ function tvOf(x, index) {
   return null;
 }
 var FMT_LABEL = { series: "TV series", limited: "Limited series", movie: "TV movie" };
-export { key, seriesIndex, seriesOf, context, award, formatOf, tvOf, FMT_LABEL };
+// ---- tags of a series (28 Dec 2026), used by scripts/lib/tv-series.mjs and js/tv.js ----
+// Most Watched: how many people, not how many episodes. Trakt's plays grow with every episode (a sitcom of 150 episodes
+// had 900,000 plays from 27,000 people), so the measure is Trakt's watchers, or IMDb votes for what Trakt sees less of.
+// 150,000 watchers or 500,000 votes is the top quarter of the list; a series of the last 180 days needs half of that.
+var WATCHED = { watchers: 150000, votes: 500000, fresh: 75000, freshDays: 180 };
+// Enough of an audience to be followed at all, without the tag
+var POPULAR = { watchers: 100000, votes: 150000 };
+function mostWatched(s, now) {
+  var w = Number(s && s.watchers || 0), v = Number(s && s.iv || 0), L = (s && s.seasons || []).filter(function (x) { return x && x.s; }), age = L[0] ? (now || Date.now()) - Date.parse(L[0].s + "T00:00:00Z") : Infinity;
+  return v >= WATCHED.votes || w >= WATCHED.watchers || (age >= 0 && age < WATCHED.freshDays * 864e5 && w >= WATCHED.fresh);
+}
+function popular(s) { return Number(s && s.watchers || 0) >= POPULAR.watchers || Number(s && s.iv || 0) >= POPULAR.votes; }
+// Auteur, in place of Arthouse: a network's name says nothing about a series (Apple TV and HBO make sitcoms too). The
+// series of a film-maker known for cinema: they created it, led its first season (four directors at most) or
+// directed a whole season alone. Add a name only for a director with a body of work in the cinema.
+var AUTEURS = ["Krzysztof Kieślowski", "David Lynch", "Ingmar Bergman", "Rainer Werner Fassbinder", "Edgar Reitz", "Steve McQueen", "Barry Jenkins", "Steven Soderbergh", "Nicolas Winding Refn", "Jean-Marc Vallée", "Justin Kurzel", "Saverio Costanzo", "Alice Rohrwacher", "Luca Guadagnino", "Paolo Sorrentino", "Marco Bellocchio", "Marco Tullio Giordana", "David Fincher", "Michael Mann", "Martin Scorsese", "Kogonada", "Cary Joji Fukunaga", "Andrea Arnold", "Lana Wachowski", "Lilly Wachowski", "the Wachowskis", "Tom Tykwer", "Steven Zaillian", "Alfonso Cuarón", "Alejandro González Iñárritu", "Park Chan-wook", "Bong Joon-ho", "Hirokazu Kore-eda", "Kiyoshi Kurosawa", "Lars von Trier", "Thomas Vinterberg", "Joachim Trier", "Olivier Assayas", "Bruno Dumont", "Claire Denis", "Mia Hansen-Løve", "Xavier Dolan", "Jane Campion", "Lynne Ramsay", "Joanna Hogg", "Andrew Haigh", "Todd Haynes", "Todd Field", "Ava DuVernay", "Derek Cianfrance", "Garth Davis", "Denis Villeneuve", "Yorgos Lanthimos", "Wong Kar-wai", "Edward Yang", "Jafar Panahi", "Asghar Farhadi", "Edward Berger", "Hiro Murai", "Sterlin Harjo", "Robert Eggers", "Ari Aster"].map(key);
+function auteurOf(s) {
+  var is = function (n) { return AUTEURS.indexOf(key(n)) >= 0; }, L = (s && s.seasons || []).filter(function (x) { return x && (x.dir || []).length; }), hit = (s && s.by || []).filter(is)[0];
+  if (hit) return hit;
+  if (L[0] && L[0].dir.length <= 4 && is(L[0].dir[0])) return L[0].dir[0];
+  var solo = L.filter(function (x) { return x.dir.length === 1 && is(x.dir[0]); })[0];
+  return solo ? solo.dir[0] : "";
+}
+export { key, seriesIndex, seriesOf, context, award, formatOf, tvOf, FMT_LABEL, mostWatched, popular, auteurOf };

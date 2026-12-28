@@ -19,6 +19,9 @@ on:
       - "config/books-scope.json"
       - "scripts/fetch-books.mjs"
       - "scripts/lib/book-utils.mjs"
+      - "scripts/lib/book-screen.mjs"
+      - "config/books-biblio-supplements.json"
+      - "config/books-upcoming.json"
       - "tests/test-books.mjs"
       - "js/books.js"
   workflow_dispatch:
@@ -71,6 +74,9 @@ jobs:
           GOOGLE_BOOKS_KEY: ${{ secrets.GOOGLE_BOOKS_KEY }}
           # Crossref polite pool (optional): a contact address kept out of the repo
           CROSSREF_MAILTO: ${{ vars.CROSSREF_MAILTO || secrets.CROSSREF_MAILTO }}
+          # reads new finds once (scripts/lib/book-screen.mjs); without it the word rules stand alone
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL_LITE: ${{ vars.GEMINI_MODEL_LITE || 'gemini-3.5-flash-lite' }}
           DEBUG: ${{ inputs.debug && '--debug' || '' }}
         run: |
           # A catalogue the guard refused keeps the previous file, but the run goes red (tee would hide the exit code)

@@ -14,12 +14,13 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { applyExact, visualBook, discoveryReject, discoveryBare, sameWork, otherEdition, volKey, mixedLinks, normalizeListings, fromShopify, fromProductPage, productLinks, rssItems, fromGoogle, sameBook, dedupe, mergeInto, pressFor, finalize, whitelisted, PUBLISHER_WHITELIST, isbn13, parseDate, titleKey, surname, https, slugify, damianiDetails, stripTags, isScreenplay, lowContent, reputable, filmRelevant, authorWorkRelevant, PUBLISHED, fromCrossref, trusted, printFirst, stripDiacritics, relevantBook, sameTitle, collectionTest } from "./lib/book-utils.mjs";
+import { applyExact, foldRepeats, leftOut, visualBook, discoveryReject, discoveryBare, sameWork, otherEdition, volKey, mixedLinks, normalizeListings, fromShopify, fromProductPage, productLinks, rssItems, fromGoogle, sameBook, dedupe, mergeInto, pressFor, finalize, whitelisted, PUBLISHER_WHITELIST, isbn13, parseDate, titleKey, surname, https, slugify, damianiDetails, stripTags, isScreenplay, lowContent, reputable, filmRelevant, authorWorkRelevant, PUBLISHED, fromCrossref, trusted, printFirst, stripDiacritics, relevantBook, sameTitle, collectionTest } from "./lib/book-utils.mjs";
 import { buildRoster, dopOfAuthor, dopsInText, textWords, byDop } from "./lib/dop-names.mjs";
 import { biblioSections, parseBiblioHtml, bookRadar, fromArchive } from "./lib/biblio.mjs";
 import { SPARQL, resolveQuery, resolveRows, worksQuery, worksRows, WORK_RELS } from "./lib/wikidata.mjs";
 import { validateBooks } from "./validate-books.mjs";
 import { norm } from "./lib/util.mjs";
+import { screenBooks } from "./lib/book-screen.mjs";
 
 const argv = process.argv.slice(2);
 const opt = (k) => { const i = argv.indexOf(k); return i >= 0 ? argv[i + 1] : undefined; };
@@ -400,6 +401,7 @@ function sweepAccept(dop, b) {
   // Called only after the returned author has been matched to this exact cinematographer identity.
   return !!b && !!b.title && !lowContent(b) && !isScreenplay(b) && authorWorkRelevant(b);
 }
+const NATIVE_SIGNAL = /写真|映画|撮影|カメラ|作品集|摄影|攝影|电影|電影|사진|촬영|영화/;
 async function authorSweep(roster, state) {
   const out = [];
   if (!KEY) { status("google-books-dops", "Google Books (cinematographer authors)", "error", 0, "no API key (secret GOOGLE_BOOKS_KEY)"); return { out, scanned: 0 }; }
@@ -410,7 +412,7 @@ async function authorSweep(roster, state) {
   const batch = [...master.slice(start), ...master.slice(0, start)].slice(0, BATCH);
   let req = 0, scanned = 0, found = 0, failedAt = null; const checked = new Set(), F = ((state.found = state.found || {}).gb = state.found.gb || {});
   for (const d of [...due, ...batch]) {
-    const need = d.common ? 1 : 4;
+    const need = (d.common ? 1 : 4) + (d.native ? 1 : 0);
     if (req + need > SWEEP_MAX || gFail >= 3) { failedAt = failedAt || (gFail >= 3 ? "quota" : "budget"); break; }
     const before = gFail;
     const byL = await google(`inauthor:"${d.name}"`, 20); req++;
@@ -425,6 +427,13 @@ async function authorSweep(roster, state) {
       vecC = (await google(`"${d.name}"`, 20)) || []; req++;
     }
     if (!byL || gFail > before) { dbg("sweep", d.name, "failed"); continue; }
+    // The name as Japanese, Korean and Chinese catalogues write it: photobooks above all. No namesake risk worth a guard
+    // beyond a word of photography or film in the record
+    for (const nat of (d.native || []).slice(0, 1)) {
+      const L = (await google(`inauthor:"${nat}"`, 20)) || []; req++;
+      const bare = (x) => String(x || "").replace(/\s+/g, "");
+      for (const b of L) if ((b.authors || []).some((x) => bare(x) === bare(nat)) && (authorWorkRelevant(b) || NATIVE_SIGNAL.test([b.title, b.subtitle, b.description, (b.categories || []).join(" ")].join(" ")))) byL.push({ ...b, authors: b.authors.map((x) => (bare(x) === bare(nat) ? d.name : x)), categories: [...(b.categories || []), "Photography"] });
+    }
     scanned++; checked.add(d.id); F[d.id] = [];
     for (const b of byL) {
       if (!(b.authors || []).some((a) => dopOfAuthor([d], a))) continue; // a namesake spelled differently, or an editor
@@ -963,6 +972,13 @@ if (DISCOVER) {
   log(`  collection and Essential Canon: ${own.length}; found by the site: ${found.length} (${carried} from earlier runs)`);
   for (const [k, v] of Object.entries(out)) { log(`  left out, ${k}: ${v.length}`); for (const t of v) dbg("left out:", k, "|", t); }
 }
+// One work, one card; then the reading by Gemini of what the site found itself (new books only, answers kept)
+{ const r = foldRepeats(books, { same: suppCfg.same, owned: inCollection }); if (r.folded.length) log(`  one work on two cards: ${r.folded.map(([a, b]) => `${a} → ${b}`).join("; ")}`); books = r.books; }
+if (DISCOVER) {
+  const fixed = (b) => inCollection(b) || (b.sources || []).some((x) => x === "supplement" || x === "manual"), r = await screenBooks(books, state, { fixed, log });
+  if (r.asked || r.drop.size || r.same.length) log(`  Gemini screen: ${r.asked} requests, ${r.drop.size} left out${r.drop.size ? " (" + [...r.drop].map(([b, w]) => `${b.title}: ${w}`).join("; ") + ")" : ""}, ${r.same.length} joined`);
+  books = foldRepeats(books.filter((b) => !r.drop.has(b)), { extra: r.same, owned: inCollection }).books;
+}
 const missing = canonCfg.filter((c) => !books.some((b) => b.isCanon && titleKey(b.title) === titleKey(c.title)));
 if (missing.length) log("  Essential Canon missing: " + missing.map((c) => c.title).join("; "));
 // Covers (11 Dec 2026: wrong and repeated covers): a cover from Google Books or Open Library is downloaded and kept
@@ -979,6 +995,7 @@ for (const b of books) {
 if (kept) log(`  ${kept} covers and descriptions kept from the previous catalogue`);
 // Curated records that are kept exactly as written take the place of every other listing of the same books
 { const n = books.length; books = applyExact(books, supp, suppCfg.exactSeries, today); if (books.length !== n) log(`  exact records: ${n} → ${books.length} books`); }
+{ const out = leftOut(suppCfg.leaveOut), n = books.length; books = books.filter((b) => !out(b)); if (books.length !== n) log(`  left out at the owner's request: ${n - books.length}`); }
 const coverStats = await checkCovers(books);
 log(`  covers: ${coverStats.checked} checked, ${coverStats.dropped} dropped (${coverStats.why.join(", ") || "none"})`);
 // Coming soon: nearest date first; Published: newest first
