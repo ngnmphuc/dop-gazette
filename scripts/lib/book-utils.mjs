@@ -809,7 +809,7 @@ export function finalize(b, today) {
   const text = [b.title, b.subtitle, (b.categories || []).join(" "), (b.description || "").slice(0, 300)].join(" ");
   const matchedDops = [...new Set(b.matchedDops || [])];
   const out = {
-    id, isbn13: b.isbn13 || null, isbns: printFirst([b.isbn13, ...(b.isbns || [])].filter(Boolean)), title: b.title, subtitle: b.subtitle || null, authors: cleanAuthors(b.authors), publisher: b.publisher || null,
+    id, isbn13: b.isbn13 || null, isbns: printFirst([b.isbn13, ...(b.isbns || [])].filter(Boolean)), title: decode(b.title), subtitle: b.subtitle ? decode(b.subtitle) : null, authors: cleanAuthors(b.authors), publisher: b.publisher || null,
     publishDate: b.publishDate || null, publishYear: null, sortDate: null, shelf: null, isNew: false, isCanon: !!b.isCanon, preorder: !!b.preorder,
     contributorRole: ROLES.includes(b.contributorRole) ? b.contributorRole : roleOf(b, matchedDops), catalog: !!b.catalog,
     topics: topicsOf(text, b.hint || [], matchedDops, b), matchedDops, description: b.description || null, whyItMatters: b.whyItMatters || null,
