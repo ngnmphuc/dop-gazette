@@ -664,6 +664,8 @@ server.listen(0, async () => {
       await go("films", 1500);
       const ft = await p.evaluate(() => ({ sw: [...document.querySelectorAll("#filmsMedia a")].map((a) => a.textContent.trim()).join("|"), tv: document.querySelectorAll(".tfilms .tv-tag").length }));
       check(/Feature Film.*TV Series/.test(ft.sw) && !ft.tv, `Trending: films and series apart (${ft.sw}; ${ft.tv} series among the films)`);
+      const bare = await p.evaluate(() => [...document.querySelectorAll(".tfilms > li")].slice(0, 40).filter((li) => ![...li.querySelectorAll('a[href^="#dop-"]')].length && !/Director(?!TBA)\s*\p{Lu}/u.test(li.textContent.replace(/Not confirmed yet/g, ""))).map((li) => li.querySelector("h3")?.textContent.trim()));
+      check(bare.length <= 3, "Trending: the leading films are identified, whichever list names them (" + (bare.join(", ") || "none bare") + ")");
       const hp = await p.evaluate(() => [...document.querySelectorAll(".tfilms h3")].filter((h) => /^\W*Harry Potter\W*$/.test(h.textContent.trim())).length);
       check(!hp, "Trending, Feature Films: the Harry Potter series is not taken for a film");
       { // On a phone the video on the stage is not listed again under itself (28 Dec 2026)

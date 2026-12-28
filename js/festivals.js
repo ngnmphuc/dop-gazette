@@ -611,7 +611,10 @@ function filmsIndex(){
       ev.nom=nominationKeys(ev.nomKeys).length;
     }
     (e.films||[]).forEach(function(f){add(f,{won:f.won||[],nom:(f.nom||[]).length,nomKeys:/^(?:short|long)list$/.test(e.nominationStage||"")?[]:(f.nom||[]).map(function(n){return normT(n)})},evIsTv||f.media==="tv")});
-    (e.cats||[]).forEach(function(c){var catIsTv=evIsTv||tvCat.test(c.a);(c.n||[]).forEach(function(n){if(!n.t)return;var fi=filmInfoFor(n);add({t:n.t,wp:n.wp,dir:fi.dir,dop:fi.dop,g:fi.g,img:fi.img},{won:n.w?[c.a]:[],nomKeys:c.stage==="longlist"||c.stage==="shortlist"?[]:[normT(c.a)+"|"+normT(n.who)]},catIsTv)})});
+    (e.cats||[]).forEach(function(c){var catIsTv=evIsTv||tvCat.test(c.a);(c.n||[]).forEach(function(n){if(!n.t)return;
+      // An announcement gives a title and a name only: the film is found by its cinematographer or season, as on the event's
+      // own page, or a film known from one list alone ("Werwulf", the Oscars' shortlist) would stand here without its facts
+      var m=n.wp||n.qid||n.im?n:identified(n,evIsTv||catIsTv?{media:"TV"}:e,c.cine?n.who:""),fi=filmInfoFor(m);add({t:n.t,wp:m.wp,qid:m.qid,page:m.page,dir:fi.dir,dop:fi.dop,g:fi.g,img:fi.img},{won:n.w?[c.a]:[],nomKeys:c.stage==="longlist"||c.stage==="shortlist"?[]:[normT(c.a)+"|"+normT(n.who)]},catIsTv)})});
   });
   return Object.keys(by).map(function(k){var x=by[k],fi=filmInfoFor(x);if(!x.dir.length&&fi.dir)x.dir=fi.dir;if(!x.dop.length&&fi.dop)x.dop=fi.dop;if(!x.g.length&&fi.g)x.g=fi.g;if(!x.img&&fi.img)x.img=fi.img;return x});
 }
