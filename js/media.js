@@ -82,6 +82,8 @@ function archiveAll(){
   AR={src:P,wl:D.wl,list:L.sort(function(a,b){return String(b.p).localeCompare(String(a.p))||a.t.localeCompare(b.t)})};
   return AR.list;
 }
+// The archive's record of a page, when it is a video or a podcast that plays here
+function arItem(u){archiveAll();if(AR.by!==AR.list){AR.by=AR.list;AR.url=new Map(AR.list.map(function(x){return[x.u,x]}))}return AR.url&&AR.url.get(safeUrl(u))||null}
 function isArch(x){return/^arch-/.test(x&&x.id||"")}
 function mHref(x){return isArch(x)?"#podcasts":readHref(x)}
 // The archive items of one page, without what its newest rows already have
@@ -178,7 +180,13 @@ function rlCount(L){return L.reduce(function(a,x){return a+1+(x._ser?x._ser.item
 function renderReels(p){
   rl.open=true;
   var all=rlAll();loadWords(function(){if(ui.r.v==="reels")renderReels("")});loadMediaSummaries(function(){if(ui.r.v==="reels"){rl.sig="";renderReels("")}});
-  if(p){rl.q="";rl.dop="";$("vq").value=""}
+  if(p){rl.q="";rl.dop="";$("vq").value="";rl.want=""}else if(rl.want)p=rl.want;
+  // A video from a cinematographer's page may be of the archive, or a recent one this list leaves out: it stands first
+  if(p&&!all.some(function(x){return x.id===p})){
+    var out=epById(p);
+    if(out&&(isArch(out)?out.k==="Video":isVid(out))){if(!rl.extra||rl.extra.id!==p){rl.extra=out;rl.filter="all";rl.ser="";rl.sig=""}rl.want=""}
+    else rl.want=/^arch-/.test(p)&&!WORDS.data?p:"";
+  }else if(p)rl.extra=null;
   if(p&&all.some(function(x){return x.id===p})&&!rl.list.some(function(x){return x.id===p})){var px=all.find(function(x){return x.id===p});rl.filter=isShort(px)?"shorts":"all";rl.ser="";
     // a video folded into its series tile: open the series
     var ps=seriesOf(px);if(ps&&!rlBuild(all).some(function(x){return x.id===p}))rl.ser=ps.key}
@@ -187,7 +195,7 @@ function renderReels(p){
   fillSelect("vDop",dopOptions(all.concat(arch),rl.dop));
   $("rlChips").innerHTML=(rl.ser?'<button type="button" class="pill ser-on" data-vser="" aria-pressed="true" aria-label="Series: '+esc(serLabel)+'. Show all videos">Series · '+esc(serLabel)+' <span aria-hidden="true">✕</span></button>':"")+RL_FILTERS.map(function(f){var n=pool.filter(function(x){return rlMatch(x,f[0])}).length;return n||f[0]===rl.filter?'<button type="button" class="pill" data-rf="'+f[0]+'" aria-pressed="'+(!rl.ser&&rl.filter===f[0])+'">'+esc(f[1])+' <span class="n">'+n+"</span></button>":""}).join("");
   var sig=rl.filter+"|"+rl.ser+"|"+rl.q+"|"+rl.dop+"|"+loaded;
-  if(rl.sig!==sig){rl.sig=sig;rl.list=rlBuild(all);rl.shown=0;$("rlFeed").innerHTML=""}
+  if(rl.sig!==sig){rl.sig=sig;rl.list=rlBuild(all);if(rl.extra){if(rl.filter==="all"&&!rl.ser&&!rl.q&&!rl.dop)rl.list=[rl.extra].concat(rl.list.filter(function(x){return x.id!==rl.extra.id}));else rl.extra=null}rl.shown=0;$("rlFeed").innerHTML=""}
   $("rlSub").textContent=rl.list.length?plural(rlCount(rl.list),"video"):"";
   if(p){var k=rl.list.findIndex(function(x){return x.id===p});if(k>=0){rl.mode="theater";rl.cur=k}}
   if(rl.mode==="theater"&&rl.cur<0&&rl.list.length)rl.cur=0;
@@ -201,7 +209,9 @@ function renderReels(p){
   if(rl.arch){rlStop();$("rlStage").hidden=true;$("rlMore").hidden=true;$("rlSub").textContent=plural(old.length,"older video","older videos");return}
   if(!rl.list.length){rlStop();$("rlStage").hidden=true;$("rlFeed").innerHTML='<p class="empty">'+(loaded?rl.q||rl.dop?"No recent videos match.":"No videos here yet.":"Loading videos…")+"</p>";$("rlMore").hidden=true;return}
   if(!rl.shown)rlMore(Math.max(RL_PAGE,rl.cur+1));
-  if(rl.mode==="theater")rlStage(false);else{rlStop();$("rlStage").hidden=true}
+  // A click on a video elsewhere on the site starts it, as a click in the grid does; an address opened cold does not
+  var go=!!p&&ui.playVid===p&&!!rl.list[rl.cur]&&rl.list[rl.cur].id===p;if(go)ui.playVid="";
+  if(rl.mode==="theater")rlStage(go);else{rlStop();$("rlStage").hidden=true}
   rlMark();
 }
 function arVid(x){
@@ -548,7 +558,7 @@ function arHTML(x){
 // Apple's player for one archive episode, under its row; one at a time
 function arPlay(id){
   var row=document.querySelector('[data-ar="'+id+'"]'),x=epById(id),open=row&&row.querySelector(".ar-em");
-  document.querySelectorAll("#podArch .ar-em").forEach(function(e){e.closest(".ep").querySelectorAll("[data-arplay]").forEach(function(b){b.setAttribute("aria-pressed","false")});if(e._off)e._off();e.remove()});
+  document.querySelectorAll("[data-ar] .ar-em").forEach(function(e){e.closest("[data-ar]").querySelectorAll("[data-arplay]").forEach(function(b){b.setAttribute("aria-pressed","false")});if(e._off)e._off();e.remove()});
   if(!row||!x||open)return;
   plPause();
   row.insertAdjacentHTML("beforeend",'<div class="ar-em"><iframe src="'+esc(appleEmbed(x.u))+'" title="'+esc(x.t)+'" height="175" loading="lazy" allow="autoplay *; encrypted-media *" sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-top-navigation-by-user-activation"></iframe></div>');
@@ -607,4 +617,4 @@ function renderPods(){
     +(S.length>n?'<button type="button" class="more-btn" data-armore="p">Show more ('+(S.length-n)+")</button>":"");
 }
 
-export { archiveAll, arPlay, arWatch, RL_FILTERS, PAUSE_SVG, rl, rlAll, vidUrlOf, isVid, isShort, rlMatch, thumbOf, renderReels, reelHTML, rlMore, reelFrame, rlStage, rlPlay, rlSetMode, rlShowMore, rlExtend, rlStop, rlClose, rlLeave, rlGo, POS_KEY, PL_KEY, RATES, pl, posAll, posGet, posPut, fmtT, podYtId, canPlay, isPod, podKey, epById, plSnap, plStore, plShow, playEp, plToggle, plPause, plCycleRate, plSeekFrac, plToggleVideo, plToggleTakeaways, plCurTime, plDuration, plIsPlaying, plErr, plSavePos, plTimes, plSync, plSkip, plMedia, plClose, plRestore, epHTML, renderPods };
+export { arItem, archiveAll, arPlay, arWatch, RL_FILTERS, PAUSE_SVG, rl, rlAll, vidUrlOf, isVid, isShort, rlMatch, thumbOf, renderReels, reelHTML, rlMore, reelFrame, rlStage, rlPlay, rlSetMode, rlShowMore, rlExtend, rlStop, rlClose, rlLeave, rlGo, POS_KEY, PL_KEY, RATES, pl, posAll, posGet, posPut, fmtT, podYtId, canPlay, isPod, podKey, epById, plSnap, plStore, plShow, playEp, plToggle, plPause, plCycleRate, plSeekFrac, plToggleVideo, plToggleTakeaways, plCurTime, plDuration, plIsPlaying, plErr, plSavePos, plTimes, plSync, plSkip, plMedia, plClose, plRestore, epHTML, renderPods };

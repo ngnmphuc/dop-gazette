@@ -1101,7 +1101,7 @@ table.stk td:empty{display:none}
 .dwords{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:0 40px}
 @media (min-width:900px){.dwords{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .dwords li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:8px;padding:12px 0;border-bottom:var(--bd)}
-.dwords a{display:block;font:600 15px/1.45 var(--f-body);color:var(--head);text-decoration:none;overflow-wrap:anywhere}.dwords a:hover{color:var(--brand)}
+.dwords a,.dwords .vtitle-btn{display:block;font:600 15px/1.45 var(--f-body);color:var(--head);text-decoration:none;overflow-wrap:anywhere}.dwords a:hover,.dwords .vtitle-btn:hover{color:var(--brand)}
 .dwords div span{display:block;margin-top:3px;font-size:12.5px;color:var(--mute)}
 /* Home Video (#home-video, 12 Dec 2026) */
 .nbadge{display:inline-block;min-width:1.4em;padding:0 .35em;margin-left:.3em;border-radius:999px;background:var(--brand-fill,#C42A42);color:#fff;font-size:.72em;line-height:1.45em;text-align:center;font-weight:700;vertical-align:.15em}

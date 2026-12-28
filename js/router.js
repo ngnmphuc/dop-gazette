@@ -160,7 +160,7 @@ function renderView(){
   else if(v==="books")renderBooks();
   else if(v==="festival")renderFestival(r.p);
   else if(v==="read")renderRead(r.p);
-  else if(v==="reels")renderReels(r.p);
+  else if(v==="reels"){if(!r.p&&rl.extra){rl.extra=null;rl.sig=""}renderReels(r.p)}
   else if(v==="pods")renderPods();
   else if(v==="search")renderSearch();
   else if(v==="archive")renderArchive();

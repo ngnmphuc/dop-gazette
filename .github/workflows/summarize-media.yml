@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       video_limit:
-        description: 'Max YouTube videos per run (default 8)'
+        description: 'YouTube videos this run (default 8, up to 25 to catch up on older ones)'
         type: string
         default: '8'
       podcast_limit:
@@ -14,7 +14,7 @@ on:
         type: string
         default: '4'
       transcribe_limit:
-        description: 'Max Deepgram Nova-3 transcriptions per run (default 4)'
+        description: 'Max podcast transcriptions by Deepgram Nova-3 per run (default 4)'
         type: string
         default: '4'
       dry_run:
@@ -45,17 +45,6 @@ jobs:
           if git ls-remote --exit-code --heads origin data >/dev/null 2>&1; then
             git fetch -q origin data
             git archive FETCH_HEAD | tar -x
-          fi
-
-      - name: Install yt-dlp for captionless YouTube audio extraction
-        env:
-          DEEPGRAM_API_KEY: ${{ secrets.DEEPGRAM_API_KEY }}
-        run: |
-          if [ -n "$DEEPGRAM_API_KEY" ]; then
-            python3 -m pip install --user --quiet --upgrade yt-dlp || true
-            echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          else
-            echo "DEEPGRAM_API_KEY not set; skipping yt-dlp install."
           fi
 
       - name: Run 3-tier media transcription & Gemini summaries

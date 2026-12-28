@@ -6,7 +6,7 @@ import { $, host, ft, tx, LS, loadErrHTML, D, G, ago, byFt, dm, dmy, esc, feedAl
 import { latestLi, rowHTML, tvSeries } from "./feed.js";
 import { key } from "./tvcore.js";
 import { wlNames } from "./watchlist.js";
-import { filmIdentityKey, quotedFilmCandidates, findSameFilm, mergeFilmRecords, aggregateAwardTotals, nominationKeys, nomineeFilm, assessBoxOffice, isFilmArticle, pressCandidateEligible, pressTrendEligible } from "./trendingfilmcore.js";
+import { filmIdentityKey, quotedFilmCandidates, findSameFilm, mergeFilmRecords, aggregateAwardTotals, nominationKeys, nomineeFilm, assessBoxOffice, isFilmArticle, pressCandidateEligible, pressTrendEligible, trendYears, outInYears } from "./trendingfilmcore.js";
 import { toUSD } from "./money.js";
 
 
@@ -222,7 +222,7 @@ function earliestReleaseOf(fi){
   (fi.rels||[]).forEach(function(r){if(r&&r.d)add(r.d,r.c)});
   if(fi.rel)add(fi.rel,fi.relCountry||((fi.rels||[]).filter(function(r){return r&&r.d===fi.rel})[0]||{}).c||"");
   if(fi.firstRel)add(fi.firstRel,"");
-  if(fi.th)add(fi.th,"");
+  if(fi.th&&!(+fi.y>+String(fi.th).slice(0,4)))add(fi.th,""); // a cinema date before the film's own year is a mistake (Michael, 2025 for 2026)
   if(!cands.length)return null;
   cands.sort(function(a,b){return a.d<b.d?-1:a.d>b.d?1:(b.c?1:0)-(a.c?1:0)});
   return cands[0];
@@ -536,7 +536,9 @@ function renderFestival(id){
     var tv=e.media==="TV"||tvCatName(c.a);
     if(tv)f=asSeries(f);
     var trN2=trailerUrl(f,f.t,e.year);
-    var cr=[who&&norm(who)!==norm(x.t)?"<span><em>"+(cine?"Cinematographer":"Nominee")+"</em>"+(cine?dopLinks([who]):esc(who))+"</span>":"","<span><em>Director</em>"+(f.dir.length?esc(f.dir.join(", ")):TBA)+"</span>",!cine||!who||norm(who)===norm(x.t)?'<span><em>Cinematographer</em>'+(f.dop.length?dopLinks(f.dop):TBA)+"</span>":"",f.c?"<span><em>Country</em>"+esc(f.c)+"</span>":""].join("");
+    // The director always comes before the cinematographer (28 Dec 2026), also where the cinematographer is the nominee
+    var named=who&&norm(who)!==norm(x.t);
+    var cr=[named&&!cine?"<span><em>Nominee</em>"+esc(who)+"</span>":"","<span><em>Director</em>"+(f.dir.length?esc(f.dir.join(", ")):TBA)+"</span>",named&&cine?"<span><em>Cinematographer</em>"+dopLinks([who])+"</span>":"",!cine||!who||norm(who)===norm(x.t)?'<span><em>Cinematographer</em>'+(f.dop.length?dopLinks(f.dop):TBA)+"</span>":"",f.c?"<span><em>Country</em>"+esc(f.c)+"</span>":""].join("");
     return'<li class="film'+(x.w?" won":"")+'">'+posterHTML(f,trN2)+'<div class="fb"><h3>'+filmTitleLink(f,f.t,e.year)+(f.o?'<span class="orig">'+esc(f.o)+"</span>":"")+(x.live?liveTag(x.live):x.w?'<span class="wtag">Winner</span>':"")+"</h3>"+genreHTML(f)+'<div class="cr">'+cr+"</div>"+filmFacts(f,f.t,e.year,tv)+"</div></li>";
   }
   function catHTML(c){
@@ -585,6 +587,7 @@ var TF={sig:"",list:[]};
 // norm() of the same few thousand titles is asked for again on every comparison: remembered for the page's life
 var NM=new Map();
 function normT(v){var k=String(v||""),n=NM.get(k);if(n===undefined){n=norm(k);NM.set(k,n)}return n}
+function titleYear(f){return Number((/\((\d{4})\b[^)]*\)/.exec(String(f.page||f.wp||""))||[])[1])||0}
 function filmsIndex(){
   var by={},all=[],since=Date.now()-400*864e5;
   var tvCat=/series|television|\btv\b|episode|miniseries|limited|factual|telefilm|programme|drama programme/i;
@@ -600,8 +603,8 @@ function filmsIndex(){
       // The same film can have multiple Wikipedia titles across festival sources. Wikidata QID is the
       // stable identity; exact title fallback is only for records without resolved entity metadata.
       if(!x)x=findSameFilm(all,identity,normT);
-      if(!x)x=by[k]={t:f.t,wp:f.wp||"",qid:identity.qid,page:identity.page,o:f.o||"",dir:[],dop:[],g:[],img:"",c:f.c||"",ev:[],year:+e.year,media:isTv?"tv":""},all.push(x);
-      else {if(!x.wp&&f.wp)x.wp=f.wp;if(!x.qid&&identity.qid)x.qid=identity.qid;if(!x.page&&identity.page)x.page=identity.page;if(isTv&&!x.media)x.media="tv";}
+      if(!x)x=by[k]={t:f.t,wp:f.wp||"",qid:identity.qid,page:identity.page,im:f.im||"",o:f.o||"",dir:[],dop:[],g:[],img:"",c:f.c||"",ev:[],year:+e.year,media:isTv?"tv":""},all.push(x);
+      else {if(!x.wp&&f.wp)x.wp=f.wp;if(!x.im&&f.im)x.im=f.im;if(!x.qid&&identity.qid)x.qid=identity.qid;if(!x.page&&identity.page)x.page=identity.page;if(isTv&&!x.media)x.media="tv";}
       ["dir","dop","g"].forEach(function(n){if(!x[n].length&&(f[n]||[]).length)x[n]=f[n]});
       if(!x.img&&f.img)x.img=f.img;
       var ev=x.ev.filter(function(v){return v.e===e})[0];
@@ -614,9 +617,11 @@ function filmsIndex(){
     (e.cats||[]).forEach(function(c){var catIsTv=evIsTv||tvCat.test(c.a);(c.n||[]).forEach(function(n){if(!n.t)return;
       // An announcement gives a title and a name only: the film is found by its cinematographer or season, as on the event's
       // own page, or a film known from one list alone ("Werwulf", the Oscars' shortlist) would stand here without its facts
-      var m=n.wp||n.qid||n.im?n:identified(n,evIsTv||catIsTv?{media:"TV"}:e,c.cine?n.who:""),fi=filmInfoFor(m);add({t:n.t,wp:m.wp,qid:m.qid,page:m.page,dir:fi.dir,dop:fi.dop,g:fi.g,img:fi.img},{won:n.w?[c.a]:[],nomKeys:c.stage==="longlist"||c.stage==="shortlist"?[]:[normT(c.a)+"|"+normT(n.who)]},catIsTv)})});
+      var m=n.wp||n.qid||n.im?n:identified(n,evIsTv||catIsTv?{media:"TV"}:e,c.cine?n.who:""),fi=filmInfoFor(m);add({t:n.t,wp:m.wp,qid:m.qid,page:m.page,im:m.im,dir:fi.dir,dop:fi.dop,g:fi.g,img:fi.img},{won:n.w?[c.a]:[],nomKeys:c.stage==="longlist"||c.stage==="shortlist"?[]:[normT(c.a)+"|"+normT(n.who)]},catIsTv)})});
   });
-  return Object.keys(by).map(function(k){var x=by[k],fi=filmInfoFor(x);if(!x.dir.length&&fi.dir)x.dir=fi.dir;if(!x.dop.length&&fi.dop)x.dop=fi.dop;if(!x.g.length&&fi.g)x.g=fi.g;if(!x.img&&fi.img)x.img=fi.img;return x});
+  // The year of a ceremony is not the film's: "Obsession (2025 film)", nominated for 2027, was looked up as a film of 2027
+  // and lost its facts (28 Dec 2026)
+  return Object.keys(by).map(function(k){var x=by[k];x.year=titleYear(x)||x.year;var fi=filmInfoFor(x);if(!x.dir.length&&fi.dir)x.dir=fi.dir;if(!x.dop.length&&fi.dop)x.dop=fi.dop;if(!x.g.length&&fi.g)x.g=fi.g;if(!x.img&&fi.img)x.img=fi.img;return x});
 }
 // A series with a film's name ("Harry Potter", 28 Dec 2026) is told apart by its record: the index holds the season on
 // air as television, and its IMDb id is the one of data/tv.json
@@ -708,8 +713,9 @@ function trendingFilms(){
     // Box-office performance adds ranking weight and can support a current press trend; it never proves profit.
     f.hot=(pressGate&&(circuitGate||!!(f.boxOffice&&f.boxOffice.ratio>=3)||pressTrendEligible(Math.max(hits.length,f.pressOutlets||0),outlets)))||f.noms>=3||f.wins>=2||(eventCount>=2&&f.noms+f.wins>=2);
   });
-  // Every eligible film: the list has no size limit (renderFilms draws it in steps instead)
-  TF.list=F.filter(function(f){return f.hot&&f.media!=="tv"&&!(!f.ev.length&&seriesRecord(filmInfoFor(f)))&&!(!f.page&&!f.qid&&tvNames()[key(f.t)])&&!/\((?:[^)]*\b)?(?:TV |mini|web )?series\)/i.test(String(f.page||f.wp||""))}).sort(function(a,b){return b.score-a.score});
+  // Every eligible film of the year: the list has no size limit (renderFilms draws it in steps instead)
+  var years=trendYears(new Date());
+  TF.list=F.filter(function(f){if(!f.hot||f.media==="tv")return false;return outInYears(filmInfoFor(f),titleYear(f)||(f.ev.length?0:f.year),years)}).filter(function(f){return f.hot&&f.media!=="tv"&&!(!f.ev.length&&seriesRecord(filmInfoFor(f)))&&!(!f.page&&!f.qid&&tvNames()[key(f.t)])&&!/\((?:[^)]*\b)?(?:TV |mini|web )?series\)/i.test(String(f.page||f.wp||""))}).sort(function(a,b){return b.score-a.score});
   TF.sig=sig;return TF.list;
 }
 // Feature films and television are ranked apart (27 Dec 2026): #films and #films-tv

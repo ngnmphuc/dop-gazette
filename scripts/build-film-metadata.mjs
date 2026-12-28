@@ -125,6 +125,10 @@ for(const c of read("config/camera-lens-curated.json",{films:[]}).films||[]){
  const x=hits[0];
  for(const k of ["camera","lens","negative"])if((c[k]||[]).length&&!(x[k]||[]).length){x[k]=c[k].slice();x.gearFields={...(x.gearFields||{}),[k]:{name:new URL(c.source).hostname.replace(/^www\./,""),url:c.source,at:"2026-12-24"}}}
 }
+// An identity once found is kept: a film named by one awards list only lost its Wikidata item and page when that list
+// was no longer followed (28 Dec 2026). By IMDb id, and only when no other film has that item or page.
+{const known=[...Object.entries(read("config/film-identities.json",{films:{}}).films||{}).map(([im,v])=>({...v,im})),...(read("data/film-metadata.json",{films:[]}).films||[])];
+ for(const p of known){const x=p.im&&byImdb.get(p.im);if(!x||x.qid||x.page||!p.qid||byQid.get(p.qid)||p.page&&byPage.get(norm(p.page)))continue;x.qid=p.qid;put(byQid,p.qid,x);if(p.page){x.page=p.page;put(byPage,norm(p.page),x)}}}
 // Genres that no source gives (28 Dec 2026): the ones the previous index had for the same film are kept. The daily
 // backfill (scripts/backfill-missing-gemini.mjs) writes them there, and this rebuild used to drop them.
 for(const p of read("data/film-metadata.json",{films:[]}).films||[]){

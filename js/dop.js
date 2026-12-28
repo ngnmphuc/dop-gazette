@@ -9,6 +9,8 @@ import { dopBooksHTML } from "./books.js";
 import { cardHTML, verdict, renderList } from "./feed.js";
 import { bareTitle, groupByFilm } from "./wordfilm.js";
 import { frequentDirectors } from "./directors.js";
+import { arItem, arPlay, canPlay } from "./media.js";
+import { appleEmbed } from "./reader.js";
 
 var DP={k:"",films:false,awards:false,words:false};
 var bare=bareTitle;
@@ -36,7 +38,12 @@ function archive(k,base){
   base.forEach(function(x){seen.add(key(tt(x)));seen.add(x.u)});
   return L.filter(function(x){return safeUrl(x.u)&&!seen.has(key(x.t))&&!seen.has(x.u)});
 }
-function wordsItem(x){return'<li><span class="y">'+esc(String(x.p||"").slice(0,4)||"–")+'</span><div><a href="'+esc(safeUrl(x.u))+'" target="_blank" rel="noopener noreferrer">'+esc(x.t)+"</a><span>"+esc([x.k,x.s].filter(Boolean).join(" · "))+"</span></div></li>"}
+// A video opens in the player of Videos, a podcast plays as in Podcasts (the player bar, or Apple's under the row); an
+// article opens at its publisher
+function wordsItem(x){
+  var m=arItem(x.u),pod=m&&m.k==="Podcast",T=esc(x.t),btn=function(a){return'<button type="button" class="vtitle-btn" '+a+'="'+esc(m.id)+'" aria-pressed="false">'+T+"</button>"};
+  var head=m&&m.k==="Video"?'<a href="#videos-'+esc(m.id)+'">'+T+"</a>":pod&&canPlay(m)?btn("data-wpod"):pod&&appleEmbed(m.u)?btn("data-arplay"):'<a href="'+esc(safeUrl(x.u))+'" target="_blank" rel="noopener noreferrer">'+T+"</a>";
+  return'<li'+(m?' data-ar="'+esc(m.id)+'"':"")+'><span class="y">'+esc(String(x.p||"").slice(0,4)||"–")+"</span><div>"+head+"<span>"+esc([x.k,x.s].filter(Boolean).join(" · "))+"</span></div></li>"}
 // The archive is read film by film, the newest film first; talks about the craft in general come last
 function wordsHTML(recent,old,films){
   var G_=groupByFilm(old,films),lim=DP.words?G_.length:4,CUT=6;
@@ -160,6 +167,7 @@ function dopClick(e){
     if(more){var q={films:".fnames>li",awards:".aw-l>li",words:".dw-f"}[more],n=document.querySelectorAll(q).length;DP[more]=true;renderList(ui.r);var f=document.querySelectorAll(q)[n];if(f){f.setAttribute("tabindex","-1");f.focus({preventScroll:true})}return}
     PROF.err=false;loadProfiles(again(DP.k));renderList(ui.r);return;
   }
+  var ap=t.closest("[data-arplay]");if(ap){arPlay(ap.getAttribute("data-arplay"));return}
   // A Watchlist row opens the page of its cinematographer (its links keep their own target)
   var r=!t.closest("a,button,input,select,summary")&&t.closest("#watchBody tr[data-dop]");
   if(r)location.hash="#dop-"+r.getAttribute("data-dop");

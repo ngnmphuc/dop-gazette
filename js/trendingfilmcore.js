@@ -217,4 +217,21 @@ function quotedFilmCandidates(records, normalize, minOutlets) {
     return x;
   }).filter(function (x) { return x.outlets.length >= threshold; });
 }
-export { filmIdentityKey, quotedFilmCandidates, findSameFilm, mergeFilmRecords, nominationKeys, nomineeFilm, aggregateAwardTotals, parseMoney, assessBoxOffice, isFilmArticle, pressCandidateEligible, pressTrendEligible };
+/* Trending holds the films of the year (28 Dec 2026): first in cinemas in it, or first shown at a festival in it. A film
+   shown at a festival last year and in cinemas this year belongs to this year; one already in cinemas somewhere last year
+   does not, whatever country gets it now. Until the end of March, when the season's last awards are given, the year
+   before still counts, or January would start with an empty page. */
+function trendYears(now) { var y = now.getFullYear(); return now.getMonth() < 3 ? [y, y - 1] : [y]; }
+var FESTIVAL_PLACE = /festival|cannes|berlinale|biennale|sundance|sxsw|\btiff\b/i;
+// fi: rels [{d, c}] (a country, or a festival's name), rel (first shown anywhere), firstRel and th (cinemas), y
+function outInYears(fi, year, years) {
+  fi = fi || {};
+  var own = Number(fi.y || fi.releaseYear || year) || 0, iso = function (d) { return /^\d{4}-\d{2}-\d{2}/.test(String(d || "")) ? String(d).slice(0, 10) : ""; };
+  // A cinema date of a year before the film's own year is a mistake in the source, not a release
+  var ok = function (d) { return d && (!Number(fi.y) || +d.slice(0, 4) >= Number(fi.y)); }, rels = (fi.rels || []).filter(function (r) { return r && iso(r.d); });
+  var cinema = rels.filter(function (r) { return !FESTIVAL_PLACE.test(r.c || ""); }).map(function (r) { return iso(r.d); }).concat(iso(fi.firstRel), iso(fi.th)).filter(ok).sort()[0] || "";
+  var shown = rels.map(function (r) { return iso(r.d); }).concat(iso(fi.rel), cinema).filter(ok).sort()[0] || "";
+  var L = [cinema, shown].filter(Boolean).map(function (d) { return +d.slice(0, 4); });
+  return (L.length ? L : [own]).some(function (y) { return years.indexOf(y) > -1; });
+}
+export { filmIdentityKey, quotedFilmCandidates, findSameFilm, mergeFilmRecords, nominationKeys, nomineeFilm, aggregateAwardTotals, parseMoney, assessBoxOffice, isFilmArticle, pressCandidateEligible, pressTrendEligible, trendYears, outInYears };

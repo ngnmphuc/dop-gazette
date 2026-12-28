@@ -173,3 +173,16 @@ assert.equal(pick({ t: "The Odyssey" }, "", [ody26, { ...ody26, im: "tt9" }]), n
 assert.equal(pick({ t: "The Odyssey", y: 1997 }, "", [ody26, ody97], 1998), ody97, "a stated year is respected");
 assert.equal(pick({ t: "The Odyssey", im: "tt1" }, "", [ody26]), null, "a nominee with an ID keeps it");
 console.log("Trending film core: award nominees without IDs passed");
+
+{ // The films of the year (28 Dec 2026)
+  const { trendYears, outInYears } = await import("../js/trendingfilmcore.js"), A = (await import("node:assert/strict")).default;
+  A.deepEqual(trendYears(new Date(2026, 11, 28)), [2026]); A.deepEqual(trendYears(new Date(2027, 0, 2)), [2027, 2026]); A.deepEqual(trendYears(new Date(2027, 3, 1)), [2027]);
+  const y26 = (fi) => outInYears(fi, 0, [2026]);
+  A.ok(y26({ y: 2025, rel: "2025-09-05", th: "2026-05-15", firstRel: "2026-05-13", rels: [{ c: "France", d: "2026-05-13" }] })); // Obsession: a festival last year, cinemas this year
+  A.ok(y26({ y: 2025, rel: "2025-08-30", rels: [{ c: "82nd Venice International Film Festival", d: "2025-08-30" }, { c: "United Kingdom", d: "2026-04-24" }] }));
+  A.ok(!y26({ rel: "2025-05-18", th: "2026-02-06", rels: [{ c: "2025 Cannes Film Festival", d: "2025-05-18" }, { c: "Japan", d: "2025-06-06" }] })); // in cinemas at home last year
+  A.ok(y26({ y: 2026, th: "2025-04-24", rel: "2026-04-10", rels: [{ c: "Hungary", d: "2026-04-22" }] })); // Michael: a cinema date before the film's own year is a mistake
+  A.ok(y26({ rel: "2026-09-02", th: "2027-01-15" })); // first shown this year, in cinemas next year
+  A.ok(!y26({ y: 2025, rel: "2025-10-19", rels: [{ c: "Adelaide Film Festival", d: "2025-10-19" }] }) && !y26({ y: 2026, th: "2027-02-01" }) && y26({ y: 2026 }) && !y26({}));
+  console.log("Trending film core: films of the year passed");
+}

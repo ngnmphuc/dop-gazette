@@ -1,0 +1,85 @@
+{
+ "note": "Wikidata item and Wikipedia page of films whose only source for them was an awards page that is no longer followed (Satellite and others, 28 Dec 2026). By IMDb id; read by scripts/build-film-metadata.mjs only for a film that has none.",
+ "films": {
+  "tt28834646": {
+   "t": "Little Trouble Girls",
+   "qid": "Q132174492",
+   "page": "Little Trouble Girls"
+  },
+  "tt29344894": {
+   "t": "All That's Left of You",
+   "qid": "Q131439095",
+   "page": "All That's Left of You"
+  },
+  "tt35522483": {
+   "t": "Nirvanna the Band the Show the Movie",
+   "qid": "Q126086666",
+   "page": "Nirvanna the Band the Show the Movie"
+  },
+  "tt29550683": {
+   "t": "Whistle (2025 film)",
+   "qid": "Q126285101",
+   "page": "Whistle (2025 film)"
+  },
+  "tt1094229": {
+   "t": "Heartland (Canadian TV series)",
+   "qid": "Q521858",
+   "page": "Heartland (Canadian TV series)"
+  },
+  "tt34491649": {
+   "t": "Zero A.D.: The Birth of Christ",
+   "qid": "Q131144618",
+   "page": "Zero A.D.: The Birth of Christ"
+  },
+  "tt27200708": {
+   "t": "Mother Mary (2026 film)",
+   "qid": "Q120735817",
+   "page": "Mother Mary (2026 film)"
+  },
+  "tt37510326": {
+   "t": "The Social Reckoning",
+   "qid": "Q136387857",
+   "page": "The Social Reckoning"
+  },
+  "tt33612209": {
+   "t": "The Devil Wears Prada 2",
+   "qid": "Q134611972",
+   "page": "The Devil Wears Prada 2"
+  },
+  "tt39150288": {
+   "t": "The Last First: Winter K2",
+   "qid": "Q137556371",
+   "page": "The Last First: Winter K2"
+  },
+  "tt35514120": {
+   "t": "Werwulf",
+   "qid": "Q131853471",
+   "page": "Werwulf"
+  },
+  "tt34379051": {
+   "t": "By Any Means (2026 film)",
+   "qid": "Q133864224",
+   "page": "By Any Means (2026 film)"
+  },
+  "tt27041231": {
+   "t": "Musk (film)",
+   "qid": "Q117253374",
+   "page": "Musk (film)"
+  },
+  "tt33988336": {
+   "t": "Maserati: The Brothers",
+   "qid": "Q131293830",
+   "page": "Maserati: The Brothers"
+  },
+  "tt34890576": {
+   "t": "Clayface (film)",
+   "qid": "Q131460936",
+   "page": "Clayface (film)"
+  },
+  "tt28535715": {
+   "t": "Whalefall (film)",
+   "qid": "Q134876629",
+   "page": "Whalefall (film)"
+  }
+ }
+}

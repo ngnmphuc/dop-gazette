@@ -14,7 +14,7 @@ import { booksClick, booksInput } from "./books.js";
 import { loadText, rdApply, rdItem, rdMem, rdShowTr, rdSet, rdProgress, rdStep } from "./reader.js";
 import { techInit } from "./techniques.js";
 import { txInit } from "./transcript.js";
-import { arPlay, arWatch, POS_KEY, RATES, epById, fmtT, pl, plClose, plCycleRate, plDuration, plErr, plRestore, plSavePos, plSeekFrac, plSkip, plSync, plTimes, plToggle, plToggleTakeaways, plToggleVideo, playEp, posAll, posPut, renderPods, renderReels, rl, rlClose, rlGo, rlPlay, rlSetMode, rlShowMore, rlStage } from "./media.js";
+import { canPlay, isPod, isVid, arPlay, arWatch, POS_KEY, RATES, epById, fmtT, pl, plClose, plCycleRate, plDuration, plErr, plRestore, plSavePos, plSeekFrac, plSkip, plSync, plTimes, plToggle, plToggleTakeaways, plToggleVideo, playEp, posAll, posPut, renderPods, renderReels, rl, rlClose, rlGo, rlPlay, rlSetMode, rlShowMore, rlStage } from "./media.js";
 import { renderScope } from "./sources.js";
 /* In the minutes after a deploy a cache can still hand out the previous page with the new code; parts the code needs are
    then missing and the page stays empty. Load the page once more. */
@@ -205,6 +205,15 @@ $("listMore").addEventListener("click",function(){
   renderList(ui.r);
 });
 document.addEventListener("click",function(e){
+  var wp=e.target.closest("[data-wpod]");if(wp){var wx=epById(wp.getAttribute("data-wpod"));if(wx)playEp(wx);return}
+  // On the Watchlist and a cinematographer's page a video or a podcast goes to its player, not to the reader
+  var ml=e.target.closest("a[href^='#read-']");
+  if(ml&&(ui.r.v==="dop"||ui.r.v==="watch")&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){
+    var mx=epById(decodeURIComponent(ml.getAttribute("href").slice(6)));
+    if(mx&&isVid(mx)){e.preventDefault();ui.playVid=mx.id;location.hash="#videos-"+encodeURIComponent(mx.id);return}
+    if(mx&&isPod(mx)&&canPlay(mx)){e.preventDefault();playEp(mx);return}
+  }
+  var vl=e.target.closest("a[href^='#videos-']");if(vl)ui.playVid=decodeURIComponent(vl.getAttribute("href").slice(8));
   var pb=e.target.closest("[data-play]");
   if(pb){var ex=epById(pb.getAttribute("data-play"));if(ex)playEp(ex);return}
   var rb=e.target.closest("button[data-rd]");

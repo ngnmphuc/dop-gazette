@@ -371,7 +371,7 @@ server.listen(0, async () => {
       {
         const films = Array.from({ length: 40 }, (_, i) => ["Smoke Film " + (i + 1), 2025 - i]);
         overrides.set("/data/dop-profiles.json", JSON.stringify({ v: 1, meta: { generatedAt: new Date().toISOString(), totalProfiles: 1, completedCount: 1 }, profiles: { "roger-deakins": { n: "Roger Deakins", f: films, w: [["Academy Awards – Best Cinematography", "Smoke Film 3", 2023]], m: [["BAFTA Awards – Best Cinematography", "Smoke Film 5", 2021], ["ASC Awards – Feature Film", null, 2020]], h: [["Camerimage – Lifetime Achievement Award", null, 2011]], s: { i: 25 }, c: "2026-12-13", d: { "Smoke Film 1|2025": ["Smoke Director", "Smoke Partner"], "Smoke Film 3|2023": ["Smoke Director"], "Smoke Film 4|2022": ["Smoke Director"], "Smoke Film 6|2020": ["Smoke Partner"], "Smoke Film 9|2017": ["Smoke Once"] } } } }));
-        overrides.set("/data/dop-words.json", JSON.stringify({ v: 1, meta: {}, people: { "roger-deakins": { c: "2026-12-24", w: Array.from({ length: 11 }, (_, i) => ({ t: "Smoke Archive Talk " + (i + 1), u: "https://example.org/talk" + i, s: "Smoke Mag", k: "Interview", p: (2020 - i) + "-05-01" })).concat({ t: "Smoke Archive Episode", u: "https://example.org/episode", s: "Smoke Podcast", k: "Podcast", p: "2019-05-01" }, { t: "Smoke Archive Video", u: "https://www.youtube.com/watch?v=smokeSmoke1", s: "Smoke Channel", k: "Video", p: "2018-05-01" }) } } }));
+        overrides.set("/data/dop-words.json", JSON.stringify({ v: 1, meta: {}, people: { "roger-deakins": { c: "2026-12-24", w: Array.from({ length: 11 }, (_, i) => ({ t: "Smoke Archive Talk " + (i + 1), u: "https://example.org/talk" + i, s: "Smoke Mag", k: "Interview", p: (2020 - i) + "-05-01" })).concat({ t: "Smoke Archive Episode", u: "https://example.org/episode", au: "https://example.org/episode.mp3", s: "Smoke Podcast", k: "Podcast", p: "2019-05-01" }, { t: "Smoke Archive Video", u: "https://www.youtube.com/watch?v=smokeSmoke1", s: "Smoke Channel", k: "Video", p: "2018-05-01" }) } } }));
         let reqs = 0; const cnt = (r) => { if (/dop-profiles\.json/.test(r.url())) reqs++; }; p.on("request", cnt);
         await p.goto(base + "#home"); await p.reload(); await p.waitForTimeout(1800);
         check(reqs === 0, "Home does not load data/dop-profiles.json");
@@ -406,6 +406,15 @@ server.listen(0, async () => {
         { const wd = await p.evaluate(() => ({ n: document.querySelectorAll("#d-words .dwords li").length, first: (document.querySelector("#d-words .dwords li") || {}).textContent, more: (document.querySelector("#d-words .dw-m summary") || {}).textContent }));
           await p.click("#d-words .dw-m summary"); await p.waitForTimeout(300);
           check(wd.n === 13 && /^2020Smoke Archive Talk 1/.test(wd.first) && wd.more === "7 more" && await p.evaluate(() => document.querySelectorAll("#d-words .dwords li").length === 13), `DoP page: what they said in earlier years, on their page (${JSON.stringify(wd)})`);
+          { // A video or a podcast of the page opens in the site's players (the owner, 28 December 2026)
+            const w = await p.evaluate(() => { const L = [...document.querySelectorAll("#d-words .dwords li")], of = (t) => L.find((l) => l.textContent.includes(t)), v = of("Smoke Archive Video"), e = of("Smoke Archive Episode"); return { v: v && v.querySelector("a") && v.querySelector("a").getAttribute("href"), e: !!(e && e.querySelector("button[data-wpod],button[data-arplay]")), ext: L.filter((l) => /youtube\.com|youtu\.be/.test((l.querySelector("a") || {}).href || "")).length }; });
+            await p.evaluate(() => [...document.querySelectorAll("#d-words .dwords button")][0].click()); await p.waitForTimeout(500);
+            const played = await p.evaluate(() => !!document.querySelector("#d-words .ar-em iframe") || !document.getElementById("player").hidden);
+            await p.evaluate(() => { document.getElementById("plClose").click(); document.querySelector('#d-words .dwords a[href^="#videos-"]').click(); }); await p.waitForTimeout(1800);
+            const st = await p.evaluate(() => ({ h: location.hash, frame: !!document.querySelector("#rlStage iframe"), t: (document.querySelector("#rlStage h2") || {}).textContent, n: document.querySelectorAll("#rlFeed .vcard").length }));
+            check(/^#videos-arch-/.test(w.v || "") && w.e && !w.ext && played && st.frame && /Smoke Archive Video/.test(st.t || "") && st.n > 1, "DoP page: videos open and start in the Videos player, podcasts play as in Podcasts " + JSON.stringify([w, played, st]));
+            await p.evaluate(() => document.getElementById("rlGrid").click());
+          }
           for (const r of ["home", "home-news", "videos", "podcasts"]) { await go(r, 900); check(await p.evaluate(() => !/Smoke Archive Talk/.test(document.body.innerText)), `the archive of interviews is not on #${r}`); }
           // Older episodes and videos: on their tabs, below everything new, never on the front (the owner, 25 December 2026)
           for (const [r, box, news, t] of [["podcasts", "podArch", "#podList .ep", "Smoke Archive Episode"], ["videos", "rlArch", "#rlFeed [data-rl], #rlFeed article, #rlFeed .vcard", "Smoke Archive Video"]]) {
@@ -666,6 +675,13 @@ server.listen(0, async () => {
       check(/Feature Film.*TV Series/.test(ft.sw) && !ft.tv, `Trending: films and series apart (${ft.sw}; ${ft.tv} series among the films)`);
       const bare = await p.evaluate(() => [...document.querySelectorAll(".tfilms > li")].slice(0, 40).filter((li) => ![...li.querySelectorAll('a[href^="#dop-"]')].length && !/Director(?!TBA)\s*\p{Lu}/u.test(li.textContent.replace(/Not confirmed yet/g, ""))).map((li) => li.querySelector("h3")?.textContent.trim()));
       check(bare.length <= 3, "Trending: the leading films are identified, whichever list names them (" + (bare.join(", ") || "none bare") + ")");
+      const Y = new Date().getFullYear(), YS = new Date().getMonth() < 3 ? [Y, Y - 1] : [Y], old = await p.evaluate((YS) => [...document.querySelectorAll(".tfilms > li")].map((li) => [li.querySelector("h3").textContent.trim(), (/Release\s*(?:\d{1,2} \p{L}+ )?(\d{4})/u.exec(li.textContent) || [])[1]]).filter((x) => x[1] && +x[1] < Math.min(...YS) - 1), YS);
+      // An old first showing at a festival is allowed only with a cinema release of the year in the shared film index
+      const FM = JSON.parse(fs.readFileSync(path.join(ROOT, "data/film-metadata.json"), "utf8")).films, bareT = (t) => String(t || "").replace(/ \([^)]*\)$/, "");
+      for (let i = old.length - 1; i >= 0; i--) if (FM.some((m) => bareT(m.t) === old[i][0] && [m.firstRel, m.th].some((d) => YS.includes(+String(d || "").slice(0, 4))))) old.splice(i, 1);
+      check(!old.length, "Trending: only films of the year (" + (old.slice(0, 4).join("; ") || "no older one") + ")");
+      const order = await p.evaluate(() => [...document.querySelectorAll(".tfilms .cr")].filter((c) => { const t = c.textContent; return t.indexOf("Cinematographer") > -1 && t.indexOf("Cinematographer") < t.indexOf("Director"); }).length);
+      check(!order, "Trending: the director comes before the cinematographer");
       const hp = await p.evaluate(() => [...document.querySelectorAll(".tfilms h3")].filter((h) => /^\W*Harry Potter\W*$/.test(h.textContent.trim())).length);
       check(!hp, "Trending, Feature Films: the Harry Potter series is not taken for a film");
       { // On a phone the video on the stage is not listed again under itself (28 Dec 2026)

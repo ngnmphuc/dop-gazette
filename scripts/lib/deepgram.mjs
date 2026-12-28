@@ -1,5 +1,5 @@
 // Shared Deepgram Nova-3 pre-recorded transcription helper (Node.js 22+ native fetch, zero dependencies).
-// Supports direct audio URL transcription (Podcasts) and binary buffer upload (yt-dlp YouTube audio),
+// Supports direct audio URL transcription (Podcasts) and binary buffer upload,
 // with speaker diarization, paragraphs, punctuation, and cinematography domain keyterms.
 
 export const DEEPGRAM_KEYTERMS = [
@@ -157,7 +157,7 @@ export async function transcribeUrlWithDeepgram(audioUrl, opts = {}) {
   });
 }
 
-/** Transcribe a raw audio buffer (e.g. extracted via yt-dlp for captionless YouTube videos) via Deepgram Nova-3 */
+/** Transcribe a raw audio buffer via Deepgram Nova-3 */
 export async function transcribeBufferWithDeepgram(buffer, contentType = "audio/mpeg", opts = {}) {
   if (!buffer || !buffer.length) {
     return { ok: false, skipped: true, reason: "empty_audio_buffer", status: 0, stopRun: false };

@@ -877,6 +877,7 @@ try {
       { id: "dgv1", t: "Captionless Vid 1", u: "https://www.youtube.com/watch?v=dgvideo0001", m: "v", s: "ASC" },
       { id: "dgp1", t: "Podcast Ep 1", u: "https://pod.example/dg1", au: "https://pod.example/dg1.mp3", m: "a", s: "Team Deakins" },
       { id: "dgp2", t: "Podcast Ep 2", u: "https://pod.example/dg2", au: "https://pod.example/dg2.mp3", m: "a", s: "Team Deakins" },
+      { id: "dgp3", t: "Podcast Ep 3", u: "https://pod.example/dg3", au: "https://pod.example/dg3.mp3", m: "a", s: "Team Deakins" },
     ]));
     let dgCalls = 0;
     const dgRun = await runMediaSummarization({
@@ -885,16 +886,18 @@ try {
       geminiFn: liteGem,
       transcriptFetcher: async () => "",
       podTranscriptFetcher: async () => "",
-      audioExtractor: async () => ({ buffer: Buffer.from("yt-audio"), contentType: "audio/mp4" }),
       deepgramUrlFn: async () => { dgCalls++; return { ok: true, text: diag.text }; },
-      deepgramBufferFn: async () => { dgCalls++; return { ok: true, text: diag.text }; },
     });
-    const trFile = path.join(dgRoot, "data", "media-transcripts", "dgv1.json");
+    const trFile = path.join(dgRoot, "data", "media-transcripts", "dgp1.json");
     const dgSumStore = JSON.parse(fs.readFileSync(path.join(dgRoot, "data", "media-summaries.json"), "utf8"));
-    ok(dgRun.transcribedCount === 2 && dgCalls === 2 && fs.existsSync(trFile) && dgSumStore.items.dgv1.hasTranscript === true && dgSumStore.items.dgv1.transcriptId === "dgv1", "runMediaSummarization() enforces --transcribe-limit cap and writes diarized transcripts to data/media-transcripts/<id>.json");
+    ok(dgRun.transcribedCount === 2 && dgCalls === 2 && fs.existsSync(trFile) && dgSumStore.items.dgp1.hasTranscript === true && dgSumStore.items.dgp1.transcriptId === "dgp1" && !dgSumStore.items.dgp3 && !dgSumStore.items.dgv1, "runMediaSummarization() enforces the --transcribe-limit cap, transcribes podcasts only (never a YouTube video) and writes diarized transcripts to data/media-transcripts/<id>.json");
 
     // Videos: the maker's own description when YouTube gives neither captions nor audio; a story turned down gets nothing (28 Dec 2026)
     const { fetchVideoDescriptions } = await import("../scripts/summarize-media-gemini.mjs");
+    const { fetchYouTubeTranscript } = await import("../scripts/summarize-media-gemini.mjs"); let pageAsked = 0; const capPage = async (u) => { pageAsked++; return { ok: true, text: async () => String(u).includes("watch") ? '"captionTracks":[{"languageCode":"en","baseUrl":"https://cap.example/t"}]' : "<text>" + "Soft key light through muslin on the night exterior. ".repeat(6) + "</text>" }; };
+    const onGh = await fetchYouTubeTranscript("https://www.youtube.com/watch?v=abcdefghijk", { fetchImpl: capPage, env: { GITHUB_ACTIONS: "true" } }), asked0 = pageAsked, atHome = await fetchYouTubeTranscript("https://www.youtube.com/watch?v=abcdefghijk", { fetchImpl: capPage, env: {} });
+    ok(onGh === "" && asked0 === 0 && atHome.length > 120, "YouTube is not asked for captions from GitHub Actions; on a computer of one's own it still is");
+    ok(!/yt-dlp/.test(fs.readFileSync(new URL("../.github/workflows/summarize-media.yml", import.meta.url), "utf8")), "no YouTube audio download in the workflow");
     const longD = "We break down how the night exterior was lit with a single HMI through a frame of muslin, why the crew chose vintage anamorphic lenses, and how the camera moved on a slider. ".repeat(3);
     const urls = []; const dFetch = async (u) => { urls.push(String(u)); return { ok: true, text: async () => u.includes("feeds/videos.xml") ? `<feed><entry><yt:videoId>chanvideo01</yt:videoId><media:description>${longD}</media:description></entry></feed>` : JSON.stringify({ items: [{ id: "othervideo1", snippet: { description: longD } }] }) }; };
     const vids = [{ id: "c", f: "yt-x", u: "https://www.youtube.com/watch?v=chanvideo01" }, { id: "o", f: "Making: X", u: "https://www.youtube.com/watch?v=othervideo1" }];
@@ -903,9 +906,9 @@ try {
     const dRoot = path.join(tmp, "desc-repo"), dData = path.join(dRoot, "data"); fs.mkdirSync(path.join(dData, "feed"), { recursive: true });
     fs.writeFileSync(path.join(dData, "feed", "latest.json"), JSON.stringify([...Array(6)].map((_, i) => ({ id: "dv" + i, t: "Vid " + i, u: "https://www.youtube.com/watch?v=descvideo0" + i, m: "v" })).concat([{ id: "bad", t: "Antiques review of the year", u: "https://pod.example/a", au: "https://pod.example/a.mp3", m: "a", x: longD, lane: "rejected" }])));
     fs.writeFileSync(path.join(dData, "media-summaries.json"), JSON.stringify({ v: 1, items: { bad: { tldr: "x", keyPoints: ["y"] }, old: { tldr: "keep", keyPoints: ["kept point"] } } }));
-    let tries = 0, asked = 0; const dRun = await runMediaSummarization({ root: dRoot, dataDir: dData, deepgramEnabled: true, geminiFn: async (o) => { asked++; return liteGem(o); }, transcriptFetcher: async () => "", podTranscriptFetcher: async () => "", audioExtractor: async () => { tries++; return null; }, deepgramUrlFn: async () => ({ ok: true, text: diag.text }), descriptionsFn: async () => new Map([["descvideo05", longD], ["descvideo04", "Subscribe!"]]) });
+    let asked = 0; const dRun = await runMediaSummarization({ root: dRoot, dataDir: dData, deepgramEnabled: true, geminiFn: async (o) => { asked++; return liteGem(o); }, transcriptFetcher: async () => "", podTranscriptFetcher: async () => "", deepgramUrlFn: async () => ({ ok: true, text: diag.text }), descriptionsFn: async () => new Map([["descvideo05", longD], ["descvideo04", "Subscribe!"]]) });
     const dStore = JSON.parse(fs.readFileSync(path.join(dData, "media-summaries.json"), "utf8")).items;
-    ok(dRun.videosDone === 1 && asked === 1 && tries === 3 && dStore.dv5.summarySource === "description" && !dStore.dv4 && !dStore.bad && dStore.old, "videos: summarized from a full description, never from a title or a line of links; audio is given up after three refusals; a rejected story keeps no takeaways");
+    ok(dRun.videosDone === 1 && asked === 1 && dStore.dv5.summarySource === "description" && !dStore.dv4 && !dStore.bad && dStore.old, "videos: summarized from a full description, never from a title or a line of links; a rejected story keeps no takeaways");
   }
 
   // ---------- 17. Wave 2 Part 3: Unified Video Embed Extraction & Podcast MP3 Recovery ----------
