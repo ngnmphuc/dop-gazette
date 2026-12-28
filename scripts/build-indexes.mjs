@@ -8,6 +8,7 @@
 //   totalStories, latestPublishedAt (publication date, or the collection time when the source gave none or a later one),
 //   latestStoryId, latestTitle, over the whole archive, so the Watchlist page is not limited to the stories it loads.
 // Files are only rewritten when their content changes.
+import { excludedPromo } from "../js/cinegate.js";
 import fs from "node:fs/promises";
 import crypto from "node:crypto";
 import path from "node:path";
@@ -162,7 +163,7 @@ export async function buildIndexes({ full = false } = {}) {
   const filterV4Text = await fs.readFile(path.join(ROOT, "config", "filter-v4.json"), "utf8").catch(() => "{}");
   const keywordsText = await fs.readFile(path.join(FEED, "search", "keywords.json"), "utf8").catch(() => "");
   const keywordsMap = (() => { try { const j = JSON.parse(keywordsText || "{}"); return j && typeof j.articles === "object" && j.articles ? j.articles : {}; } catch { return {}; } })();
-  const ruleKey = sha([cfgText, filterText, filterV4Text, keywordsText, await fs.readFile(path.join(ROOT, "config", "overrides.json"), "utf8").catch(() => ""), ...(await Promise.all(["build-indexes.mjs", "lib/taxonomy.mjs", "lib/classify.mjs", "lib/filter-v4.mjs", "lib/film-news.mjs", "lib/cluster.mjs", "lib/util.mjs", "lib/overrides.mjs", "lib/dup-title.mjs"].map((f) => fs.readFile(path.join(here, f), "utf8").catch(() => ""))))].join("\u0000"));
+  const ruleKey = sha([cfgText, filterText, filterV4Text, keywordsText, await fs.readFile(path.join(ROOT, "config", "overrides.json"), "utf8").catch(() => ""), ...(await Promise.all(["build-indexes.mjs", "../js/cinegate.js", "lib/taxonomy.mjs", "lib/classify.mjs", "lib/filter-v4.mjs", "lib/film-news.mjs", "lib/cluster.mjs", "lib/util.mjs", "lib/overrides.mjs", "lib/dup-title.mjs"].map((f) => fs.readFile(path.join(here, f), "utf8").catch(() => ""))))].join("\u0000"));
   const CACHE = path.join(FEED, "index-cache.json");
   let cache = full ? null : JSON.parse(await fs.readFile(CACHE, "utf8").catch(() => "null"));
   if (!cache || cache.v !== 1 || cache.key !== ruleKey) cache = { v: 1, key: ruleKey, months: {} };
@@ -195,7 +196,7 @@ export async function buildIndexes({ full = false } = {}) {
         if (!seenId.has(x.id)) { seenId.add(x.id); idl.push([x.id, day]); }
         const rule = overrideOf(OVR, x);
         if (rule) applyOverride(x, rule);
-        if (x.hid || synd(x)) continue; // hidden by an override (or a republisher copy): still found by id, not listed in Search or the DoP statistics
+        if (x.hid || excludedPromo(x.t) || excludedPromo(x.te) || synd(x)) continue; // hidden by an override (or a republisher copy): still found by id, not listed in Search or the DoP statistics
         const g = screenStored(x);
         // DoP counts and pages must not be inflated by a story that the current cinematography gate hides.
         if (g.ok && !duplicateOf[x.id] && Array.isArray(x.n) && !seenEv.has(x.id)) { seenEv.add(x.id); ev.push([x.id, when(x), x.te || x.t || "", [...new Set(x.n)]]); }

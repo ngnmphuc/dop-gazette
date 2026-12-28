@@ -10,7 +10,7 @@ import { filmYear } from "./home.js";
 import { storyTv, tvSeries } from "./feed.js";
 import { key, mostWatched, auteurOf } from "./tvcore.js";
 
-var TV_GATE_LABEL={most_watched:"Most Watched",acclaimed:"Acclaimed",auteur:"Auteur",awards:"Awards",festivals:"Festivals",watchlist_dop:"Watchlist DoP"};
+var TV_GATE_LABEL={most_watched:"Most Watched",acclaimed:"Acclaimed",auteur:"Auteur",awards:"Awards & Festivals",festivals:"Awards & Festivals",watchlist_dop:"Watchlist DoP"};
 var TV_GATE_ORDER=["most_watched","acclaimed","auteur","awards","festivals","watchlist_dop"];
 
 function today() { return new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10); }
@@ -116,7 +116,8 @@ function tvGateBadgesHTML(gates, upcoming, a) {
   var out = [];
   (gates || []).forEach(function (g) {
     var label = (g === "most_watched" && upcoming) ? "Anticipated" : (TV_GATE_LABEL[g] || g);
-    out.push('<span class="hv-b">' + esc(label) + "</span>");
+    var badge = '<span class="hv-b">' + esc(label) + "</span>";
+    if (!out.includes(badge)) out.push(badge);
   });
   if (a && Array.isArray(a.ev) && a.ev.length) {
     a.ev.slice().sort(function (x, y) { return ts(y.e.end || y.e.start) - ts(x.e.end || x.e.start); }).slice(0, 6).forEach(function (v) {
@@ -264,7 +265,7 @@ function renderReleasesTV(box) {
   $("relSub").textContent = R.air.length + " on air · " + R.soon.length + " coming up";
 }
 /* ---------- Home ---------- */
-// Most nominated for cinematography, television only: the prizes for the work of one year (as for the films, filmYear())
+// Most nominated for cinematography, television only: the prizes for the work of one year (estimated from the ceremony date)
 function contendersTV(year) {
   var by = {};
   festList().forEach(function (e) {

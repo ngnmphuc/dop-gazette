@@ -858,6 +858,7 @@ a.lab:hover{border-color:var(--brand);color:var(--brand)}
 .tnews{list-style:none;padding-left:0}
 .tnews li{padding-left:10px;border-left:2px solid var(--line)}
 .tnews a,.fx a{color:var(--head);text-decoration:none}
+.tnews a{text-decoration:underline;text-underline-offset:3px}
 /* Links inside a line of text are underlined (not told apart by colour alone) */
 .circ a{color:var(--head);text-decoration:underline;text-decoration-color:var(--mute);text-decoration-thickness:1px;text-underline-offset:2px}
 .tnews a:hover,.circ a:hover,.fx a:hover{color:var(--brand);text-decoration:underline}
@@ -1182,8 +1183,7 @@ li.fcard[data-st="now"] .ein{color:var(--tally);font-weight:600}
 .sw a{padding:9px 16px;border-radius:3px;text-align:center;font:600 14px/1.2 var(--f-body);color:var(--mute);text-decoration:none;white-space:nowrap}
 .sw a:hover{color:var(--head)}
 .sw a[aria-current]{background:var(--head);color:var(--bg)}
-.tabs{display:flex;gap:22px;overflow-x:auto;scrollbar-width:none;-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);padding-right:28px}
-.tabs::-webkit-scrollbar{display:none}
+.tabs{display:flex;flex-wrap:wrap;gap:0 22px;max-width:100%}
 .tabs .pill{padding:12px 0;border:0;border-radius:0;background:none;color:var(--mute);font:500 14px/1.2 var(--f-body);box-shadow:none}
 .tabs .pill:hover{color:var(--head)}
 .tabs .pill[aria-current="true"]{background:none;color:var(--head);font-weight:700;box-shadow:none}
@@ -1381,7 +1381,12 @@ li.fcard[data-st="now"] .ein{color:var(--tally);font-weight:600}
 /* Home: Cinematography or News, then films or series */
 #homePills .sw,#latestPills .sw{grid-template-columns:repeat(2,auto)}
 @media (max-width:899px){#homePills .sw+.sw,#latestPills .sw+.sw{margin-top:8px}}
-@media (min-width:900px){#homePills,#latestPills{gap:16px}}
+@media (min-width:560px){
+  #homePills,#latestPills{flex-flow:row wrap;align-items:center;gap:8px 16px}
+  #homePills .sw+.sw,#latestPills .sw+.sw{margin-top:0}
+  .sect .tabs{flex:1 1 max-content;min-width:0}
+}
+@media (max-width:559px){.sect .tabs{gap:0 16px}.sect .tabs .pill{padding:9px 0}}
 /* Collapsible Key Takeaways & Transcript panels on Videos, Podcasts, and Reader (Wave 2) */
 .msum{margin-top:8px;max-width:100%}
 .msum-btn{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border:1px solid var(--line);border-radius:var(--r-2);background:var(--bg2);color:var(--head);font:600 12px/1.4 var(--f-body);cursor:pointer;list-style:none}

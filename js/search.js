@@ -175,6 +175,7 @@ function renderSearch(){
 // A result row: the usual story row, plus the research labels from the index (marked as automatic)
 function sxRow(x,e){
   var html=rowHTML(x,true,false),lab=[];
+  if(x.fromIndex&&(x.m==="a"||x.m==="v"||x.k==="Podcast"))html=html.replace("<article ","<article data-index-media ");
   if(e.p&&e.d&&e.p!==e.d)lab.push('<span class="lab dim" title="Publication date from the source; archive date is when the gatherer found it">Published '+esc(dmy(new Date(e.p+"T12:00:00")))+" · collected "+esc(dmy(new Date(e.d+"T12:00:00")))+"</span>");
   if(!lab.length)return html;
   // inside the text column (a third child of the row's grid fell under the thumbnail on a phone)

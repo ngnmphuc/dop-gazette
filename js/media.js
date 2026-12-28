@@ -3,6 +3,7 @@
 import { $, inCat, ALL, D, PLAY_SVG, dayPromises, esc, feedAll, fhay, filmAll, findFeed, ft, getJSON, host, loaded, p2, plural, reduce, safeUrl, slug, timeShort, toast, tt, tx, ui, offTopic, norm } from "./state.js";
 import { everyAll, genPic, groupSeries, isCraft, isTech, loadDay, olderDayKeys, readHref, seriesOf } from "./feed.js";
 import { dedupeStories } from "./dedupe.js";
+import { excludedPromo } from "./cinegate.js";
 import { WORDS, loadWords } from "./dop.js";
 import { wlNames } from "./watchlist.js";
 import { capMount, vpMount, vpOff } from "./vplayer.js";
@@ -75,7 +76,7 @@ function archiveAll(){
   var P=WORDS.data;if(!P)return[];if(AR.src===P&&AR.wl===D.wl)return AR.list;
   var name={},by={},L=[];wlNames().forEach(function(w){name[slug(w.name)]=w.name});
   Object.keys(P).forEach(function(k){(P[k].w||[]).forEach(function(x){
-    var u=safeUrl(x.u),vid=!!u&&(!!ytId(u)||!!vimeoId(u));if(!u||!vid&&x.k!=="Podcast"||!name[k])return;
+    var u=safeUrl(x.u),vid=!!u&&(!!ytId(u)||!!vimeoId(u));if(excludedPromo(x.t)||!u||!vid&&x.k!=="Podcast"||!name[k])return;
     var id=arId(u),o=by[id];if(!o){o=by[id]={id:id,t:x.t,u:u,au:x.au||"",s:x.s||"",p:x.p||"",k:vid?"Video":"Podcast",m:vid?"v":"a",a:x.a||"",n:[]};L.push(o)}
     if(o.n.indexOf(name[k])<0)o.n.push(name[k]);
   })});
@@ -556,10 +557,11 @@ function arHTML(x){
   return'<article class="ep ar" data-ar="'+esc(x.id)+'"><div class="ep-main"><div class="ep-show">'+esc([x.s||"Podcast",isNaN(d)?String(x.p||""):new Intl.DateTimeFormat("en-GB",{month:"short",year:"numeric"}).format(new Date(d))].filter(Boolean).join(" · "))+arNew(x)+'</div><h3>'+heading+'</h3><div class="vnames">'+nameLinks(x)+"</div>"+mediaSummaryHTML(x)+"</div>"+act+"</article>";
 }
 // Apple's player for one archive episode, under its row; one at a time
-function arPlay(id){
-  var row=document.querySelector('[data-ar="'+id+'"]'),x=epById(id),open=row&&row.querySelector(".ar-em");
+function arPlay(id,hostRow){
+  var row=hostRow||document.querySelector('[data-ar="'+id+'"]'),x=epById(id),open=row&&row.querySelector(".ar-em");
   document.querySelectorAll("[data-ar] .ar-em").forEach(function(e){e.closest("[data-ar]").querySelectorAll("[data-arplay]").forEach(function(b){b.setAttribute("aria-pressed","false")});if(e._off)e._off();e.remove()});
   if(!row||!x||open)return;
+  if(hostRow)row.setAttribute("data-ar",id);
   plPause();
   row.insertAdjacentHTML("beforeend",'<div class="ar-em"><iframe src="'+esc(appleEmbed(x.u))+'" title="'+esc(x.t)+'" height="175" loading="lazy" allow="autoplay *; encrypted-media *" sandbox="allow-forms allow-popups allow-same-origin allow-scripts allow-top-navigation-by-user-activation"></iframe></div>');
   row.querySelectorAll("[data-arplay]").forEach(function(b){b.setAttribute("aria-pressed","true")});

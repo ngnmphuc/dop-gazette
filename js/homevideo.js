@@ -8,7 +8,7 @@ import { HOME_VIDEO_CONFIG, TORRENT_LINKS, SUBTITLE_LINKS, TV_TORRENT_LINKS, TV_
 
 var HV={data:null,err:false,loading:false,wait:[]};
 var MIN_YEAR=2026;
-var CAT_LABEL={blockbuster:"Box Office",acclaimed:"Acclaimed",arthouse:"Arthouse",awards:"Awards",festival:"Festival",watchlist_dop:"Watchlist DoP",pinned:"Pinned"};
+var CAT_LABEL={blockbuster:"Box Office",acclaimed:"Acclaimed",arthouse:"Arthouse",awards:"Awards & Festivals",festival:"Awards & Festivals",watchlist_dop:"Watchlist DoP",pinned:"Pinned"};
 var CAT_ORDER=["blockbuster","acclaimed","arthouse","awards","festival","watchlist_dop","pinned"];
 var HV_OPTS=[["","All films"],["blockbuster","Box Office"],["acclaimed","Acclaimed"],["arthouse","Arthouse"],["awards_festival","Awards & Festivals"],["watchlist_dop","Watchlist DoPs"]];
 var TENTPOLE_STUDIO=/\b(warner|wb\b|universal|disney|buena vista|20th century|marvel|pixar|lucasfilm|sony|columbia|paramount|lionsgate|lions gate|amazon mgm|mgm)\b/i;
@@ -167,7 +167,8 @@ function hvPills(f,today){
 function hvBadges(f,cats){
   var out=[],fests=(f&&f.fest)||[];
   (cats||(f&&f.cats)||[]).filter(function(c){return CAT_LABEL[c]}).forEach(function(c){
-    out.push('<span class="hv-b">'+esc(CAT_LABEL[c])+"</span>");
+    var badge='<span class="hv-b">'+esc(CAT_LABEL[c])+"</span>";
+    if(!out.includes(badge))out.push(badge);
   });
   ((f&&f.badges)||[]).forEach(function(b){
     var m=fests.find(function(e){return e&&e.n&&b.toLowerCase().indexOf(e.n.toLowerCase())===0});

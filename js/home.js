@@ -7,7 +7,7 @@ import { pillsHTML } from "./router.js";
 import { dedupeStories } from "./dedupe.js";
 import { awardSlugs } from "./watchlist.js";
 import { byDay, byTime, cardHTML, cineAll, dkey, everyAll, filmNews, filmTopic, gateCtx, groupSeries, heroHTML, homeAll, inCine, isLowQ, isShortV, isTv, storyTv, latestCine, latestFilm, latestTv, latestTvNews, tvCine, latestLi, olderKeysFor, olderLoading, readHref, serOnce, subHTML, subList, trending, trendNote, TREND_OFF, uniq, verdict, pic, titleA, metaHTML, stageTag } from "./feed.js";
-import { cineCats, cineWho, dayOf, festList, isCeremony, fRange, gmt7Date, gmt7Time, identified, posterHTML, trailerUrl, trendingFilms, upList, upWhen } from "./festivals.js";
+import { cineCats, cineWho, filmInfoFor, dayOf, festList, isCeremony, fRange, gmt7Date, gmt7Time, identified, posterHTML, trailerUrl, trendingFilms, upList, upWhen } from "./festivals.js";
 import { epHTML, podKey, isPod, isShort, isVid, thumbOf } from "./media.js";
 import { isDeath } from "./cinegate.js";
 import { splitPeople } from "./people.js";
@@ -70,31 +70,32 @@ function tvLead(news){
   },5).map(function(x){return{lead:x,rest:[]}});
 }
 /* ---------- the strip of posters ---------- */
-// Cinematography: the films of one film year with two or more nominations for a cinematography prize. An awards
-// ceremony of January to June honours the year before (the 2027 Oscars are for the films of 2026); a festival, and a
-// ceremony later in the year, its own year. The strip shows the year now, or the last one until this one has enough.
+// TV still uses the ceremony season. For films use the individual release year below.
 function filmYear(e){
   var d=dayOf(e.start)||dayOf(e.end),y=d?d.getUTCFullYear():+e.year,m=d?d.getUTCMonth():0;
   return isCeremony(e)&&m<6?y-1:y;
 }
 function contendersOf(year){
-  var by={};
+  var by=new Map();
   festList().forEach(function(e){
-    if(e.media==="TV"||filmYear(e)!==year)return;
+    if(e.media==="TV")return;
     cineCats(e).forEach(function(c){
-      if(/series|television|\btv\b|music video|documentar|broadcast|short/i.test(c.a))return;
-      var seen={};
+      if(!/^(nominees|nominated)$/.test(c.stage)||/series|television|\btv\b|music video|documentar|broadcast|short/i.test(c.a))return;
       c.n.forEach(function(x){
-        if(!x.t||seen[norm(x.t)])return;seen[norm(x.t)]=1;
-        var f=identified(x,e,cineWho(x)),k=norm(x.t),o=by[k]||(by[k]={t:x.t,img:"",who:"",at:{},sl:0});
-        if(c.stage==="shortlist")o.sl++;else o.at[e.id]=1; // two categories of one event count once
+        if(!x.t)return;
+        var f=filmInfoFor(identified(x,e,cineWho(x)));
+        var y=Number(f.y||f.year||f.releaseYear||(/\(((?:19|20)\d{2})(?: [^)]*)? film\)/i.exec(f.page||f.wp||"")||[])[1]);
+        if(y!==year)return;
+        var k=norm(x.t),o=by.get(k);
+        if(!o){o={t:x.t,img:"",who:"",at:{}};by.set(k,o)}
+        o.at[e.id+"-"+e.year]=1;
         if(!o.img)o.img=f.img||"";if(!o.who&&x.who)o.who=cineWho(x);
       });
     });
   });
-  return Object.keys(by).map(function(k){var o=by[k];o.n=Object.keys(o.at).length;return o}).filter(function(f){return safeUrl(f.img)&&f.n>1}).sort(function(a,b){return(b.n*2+b.sl)-(a.n*2+a.sl)||a.t.localeCompare(b.t)}).slice(0,16);
+  return Array.from(by.values()).map(function(o){o.n=Object.keys(o.at).length;return o}).filter(function(f){return f.n>1}).sort(function(a,b){return b.n-a.n||a.t.localeCompare(b.t)}).slice(0,16);
 }
-function contenders(){var y=new Date().getFullYear(),L=contendersOf(y);if(L.length<3){y--;L=contendersOf(y)}L.year=y;return L}
+function contenders(){var y=new Date().getFullYear(),L=contendersOf(y);L.year=y;return L}
 function whoLinks(s){return splitPeople(s).slice(0,3).map(function(n){return'<a href="#dop-'+esc(slug(n))+'">'+esc(n)+"</a>"}).join(", ")}
 // The same strip for series: those most nominated for cinematography, or the trending ones on the News side
 function stripTV(news){
@@ -113,7 +114,7 @@ function strip(film){
       L=C.map(function(f){var u=trailerUrl(f,f.t,C.year);return"<li>"+posterHTML(f,u)+'<b><a class="film-tr" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" title="Watch trailer on YouTube">'+esc(f.t)+"</a></b>"+(f.who?"<span>"+whoLinks(f.who)+"</span>":"")+"<i>"+esc(plural(f.n,"nomination","nominations"))+"</i></li>"});
     }
   }
-  box.hidden=L.length<3;
+  box.hidden=film?L.length<3:!L.length;
   $("hStripH").innerHTML=head;
   $("hStripList").innerHTML=box.hidden?"":L.join("");
 }

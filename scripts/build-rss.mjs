@@ -2,6 +2,7 @@
 //   node scripts/build-rss.mjs <siteDir>     (reads <siteDir>/data/feed/latest.json, writes <siteDir>/feed.xml)
 // Up to 100 stories, newest first as on the Latest page; titles in English where a translation exists. Links go
 // to the original article (a Google News redirect goes to the story's page on the site instead).
+import { excludedPromo } from "../js/cinegate.js";
 import { stripPublisher } from "./lib/dup-title.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -25,8 +26,8 @@ const byTime = (a, b) => eff(b) - eff(a);
 const GCFG = (() => { try { return JSON.parse(fs.readFileSync(path.join(path.dirname(new URL(import.meta.url).pathname), "..", "config", "gather.json"), "utf8")); } catch { return {}; } })();
 const SY_D = GCFG.syndication?.domains || [], SY_S = GCFG.syndication?.sourcePattern ? new RegExp(GCFG.syndication.sourcePattern) : null;
 const synd = (x) => { const d = String(x.d || "").toLowerCase().replace(/^www\./, ""); return SY_D.some((b) => d === b || d.endsWith("." + b)) || !!(SY_S && SY_S.test(String(x.s || "").trim())); };
-const cine = list.filter((x) => x && !x.hid && !synd(x)).sort(byTime);
-const every = (() => { const m = new Map(); for (const x of list.concat(film)) if (x && x.id && !x.hid && !synd(x) && !m.has(x.id)) m.set(x.id, x); return [...m.values()].sort(byTime); })();
+const cine = list.filter((x) => x && !x.hid && !excludedPromo(x.t) && !excludedPromo(x.te) && !synd(x)).sort(byTime);
+const every = (() => { const m = new Map(); for (const x of list.concat(film)) if (x && x.id && !x.hid && !excludedPromo(x.t) && !excludedPromo(x.te) && !synd(x) && !m.has(x.id)) m.set(x.id, x); return [...m.values()].sort(byTime); })();
 const item = (x) => {
   const own = SITE + "#read-" + x.id;
   const link = httpUrl(x.u) || own;

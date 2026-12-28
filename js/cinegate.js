@@ -79,9 +79,14 @@ const LIGHTCRAFT = /\bhow (?:to|i) (?:light|shoot|frame|expose|film)\b|\bnight e
 
 /* ctx.film: RegExp of the films in the running at festivals and awards now; ctx.dop: RegExp of followed cinematographers.
    → { keep, topic, why, hot } topic: interviews | bts | masterclass | analysis | projects | crafts | tech | awards | news */
+// Portfolio reels and the cast promo that matched "camera featurette" in Making.
+function excludedPromo(title) {
+  return /\b(?:show|demo)[\s–—-]*reels?\b|\bzendaya\s+(?:and|&)\s+her\s+camera\s+featurette\b/i.test(title || "");
+}
 function cineVerdict(x, ctx = {}) {
   const t = both(x), all = t + " " + body(x), src = String(x.s || "") + " " + String(x.d || "");
   const no = (why) => ({ keep: false, topic: "", pillar: "", why, code: NO_CODE[why] || "outside_cinematography", hot: false });
+  if (excludedPromo(t)) return no("promotional reel");
   const yes = (v) => { v.pillar = cinePillar(x, v, ctx); return v; };
   const house = HOUSE.test(src), pure = PURE.test(src) || (x.m === "a" || x.m === "v") && /cinematograph(?:y|ers?|innen)\b/i.test(String(x.s || "")), ft = fold(t);
   // ctx.dop: every followed name; ctx.sure: those not shared with anyone else in the news
@@ -187,4 +192,4 @@ function gateContext(fest, wl, now = Date.now()) {
     sure: namesRe(names.filter((w) => !(w.hints || []).some((h) => !/^[a-z]{2}(-[A-Za-z]{2})?:/.test(h)) && !common.test(fold(w.name))).map((w) => w.name), 7) };
 }
 const CINE_TOPICS = ["interviews", "bts", "masterclass", "analysis", "projects", "crafts", "awards", "tech"];
-export { isDeath, fold, oneDeathEach, oneAwardEach, cineVerdict, namesRe, gateContext, CINE_TOPICS, CINE_PILLARS, CINE_PILLAR_LABEL, cinePillar };
+export { excludedPromo, isDeath, fold, oneDeathEach, oneAwardEach, cineVerdict, namesRe, gateContext, CINE_TOPICS, CINE_PILLARS, CINE_PILLAR_LABEL, cinePillar };

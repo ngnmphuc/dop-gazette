@@ -1,5 +1,6 @@
 // state.js: Constants, shared state (D, ui, G), helpers, read stories, toast, data loading (fetch, polling, IndexedDB-free JSON).
 // ES module, loaded by index.html without a build step.
+import { excludedPromo } from "./cinegate.js";
 import { refresh, renderChrome, renderView } from "./router.js";
 import { wlNames } from "./watchlist.js";
 import { festList } from "./festivals.js";
@@ -102,7 +103,7 @@ function byFt(a,b){return ft(b)-ft(a)||(b.sc||0)-(a.sc||0)}
 // Casting and development news ("X to Star as…", "Y to Direct…") is never behind-the-scenes, even when the film
 // is about the making of another one (same rule as CASTING in scripts/lib/classify.mjs)
 var CASTING=/\b(to (star|direct|helm|lead|play)|set to (star|direct)|cast (as|in)|joins? (the )?cast|starring|tapped to|boards?)\b/i;
-function nk(x){if(x&&KMAP[x.k])x.k=KMAP[x.k];if(x&&x.k==="BTS"&&CASTING.test(x.te||x.t||""))x.k="News";return x}
+function nk(x){if(x&&(excludedPromo(x.t)||excludedPromo(x.te)))x.hid=true;if(x&&KMAP[x.k])x.k=KMAP[x.k];if(x&&x.k==="BTS"&&CASTING.test(x.te||x.t||""))x.k="News";return x}
 // Off-topic for the cinematography front (ticker, Trending, Latest, Videos, Podcasts): politics, casting, streaming
 // lists, film music and celebrity features, unless the story names a cinematographer, carries a gear tag or uses a
 // camera word. Same patterns as the penalties in config/filter-rules.json (which keep them out of data/feed).
@@ -293,7 +294,7 @@ function filmMetadataFor(f){
 }
 // Identified films with this title (for award lists that give no ID: js/trendingfilmcore.js nomineeFilm decides)
 function filmsNamed(t){filmMetadataFor({});return FILM_META_INDEX.named&&FILM_META_INDEX.named[norm(t)]||[]}
-function loadFilmMeta(){if(D.filmMeta)return Promise.resolve(D.filmMeta);return getJSON("film-metadata.json").then(function(v){if(!v||!Array.isArray(v.films))throw new Error("bad");D.filmMeta=v;if(loaded&&ui.r.v!=="home")refresh();return v}).catch(function(){return null})}
+function loadFilmMeta(){if(D.filmMeta)return Promise.resolve(D.filmMeta);return getJSON("film-metadata.json").then(function(v){if(!v||!Array.isArray(v.films))throw new Error("bad");D.filmMeta=v;if(loaded&&(ui.r.v!=="home"||D.fest))refresh();return v}).catch(function(){return null})}
 // The series followed (data/tv.json, scripts/tv-series.mjs): which stories are television, and the TV Series pages
 function loadTV(){LS.tv="";return getJSON("tv.json").then(function(v){if(!v||!Array.isArray(v.series))throw new Error("bad");D.tv=v;LS.tv="ok"}).catch(function(){if(!D.tv)D.tv=false;LS.tv="err"})}
 function loadFest(){loadFilmMeta();getJSON("event-times.json").then(function(v){D.times=v&&v.items||{};if(D.fest&&ui.r&&ui.r.v!=="home")refresh()}).catch(function(){D.times={}});return getJSON("festivals.json").then(function(v){if(!v||!Array.isArray(v.festivals))throw new Error("bad");D.fest=v;LS.fest="ok"}).catch(function(){if(!D.fest)D.fest=false;LS.fest="err"})}

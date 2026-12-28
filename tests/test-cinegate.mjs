@@ -7,6 +7,9 @@ const now = Date.parse("2026-12-24T05:00:00Z");
 const ctx = gateContext({ festivals: [], announced: [{ id: "oscars", films: [], cats: [{ a: "Best Cinematography", n: [{ t: "Dune: Part Three" }, { t: "The Odyssey" }, { t: "Digger" }, { t: "La Bola Negra" }] }] }] },
   { names: [{ name: "Linus Sandgren" }, { name: "Hoyte van Hoytema" }, { name: "Emmanuel Lubezki" }, { name: "Adolpho Veloso" }, { name: "Caleb Deschanel" }, { name: "Roger Deakins" }, { name: "Ben Davis", hints: ["Ben Davis BSC"] }, { name: "Kim Ji-yong" }] }, now);
 const v = (t, s = "Example", o = {}) => cineVerdict({ id: t, t, s, k: "News", ...o }, ctx);
+for (const t of ["ARRI France Showreel 2026 [4K HDR]", "Cinematography Show Reel", "DP Demo-Reel", "Dune: Part Three - Zendaya And Her Camera Featurette"]) {
+  check(!v(t, "ARRIChannel", { m: "v", n: ["Linus Sandgren"] }).keep, "skip promo: " + t);
+}
 // Left out: the owner's own examples (24 Dec 2026) first
 for (const [t, s, o] of [
   ["RØDE Brings a New Switching Workflow and USB-C 4K ISO Recording to RØDECaster Video", "No Film School"],

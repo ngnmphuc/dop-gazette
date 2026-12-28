@@ -1,6 +1,7 @@
 // Videos on how a known film was shot (25 Dec 2026): studios title them by the film alone ("Primetime | Production
 // Diary | Behind the Scenes | A24"), without the cinematographer's name. Films are those of the season with a known
 // cinematographer and those of data/techniques.json. Pure functions, tested by tests/test-making.mjs.
+import { excludedPromo } from "../../js/cinegate.js";
 import { norm } from "./util.mjs";
 
 const MAKING = /behind[- ]the[- ](?:scenes|camera|lens|shot)|\bbts\b|production diar(?:y|ies)|\bmaking of\b|\bhow (?:they|he|she|we|it was|[‘'“"]).*\b(?:shot|filmed|made|lit)\b|\bcinematograph\w*|director of photography|\bshot on (?:film|imax|\d\dmm|vistavision)|\bshooting (?:on|in|with)\b|\b(?:lighting|camera|imax|vistavision|65mm|35mm|16mm) (?:breakdown|test|featurette|look)/i;
@@ -8,7 +9,7 @@ const OUT = /\bgag reel|\bcast\b|\bon set with\b|[“\"][^”\"]+ (?:&|and) [^�
 const plain = (s) => " " + norm(String(s || "")).replace(/[^\p{L}\p{N}]+/gu, " ").trim() + " ";
 
 /** Does a title speak of how a film was shot, and not of its cast? A studio's "Featurette" alone does not. */
-export const isMaking = (t) => { t = String(t || ""); return t.length > 7 && t.length <= 200 && MAKING.test(t) && !OUT.test(t); };
+export const isMaking = (t) => { t = String(t || ""); return t.length > 7 && t.length <= 200 && !excludedPromo(t) && MAKING.test(t) && !OUT.test(t); };
 
 /** films: [{ t, y?, dop: [names] }] → [{ t, dop, k }] with the same film once and its cinematographers together */
 export function makingFilms(...lists) {

@@ -10,6 +10,7 @@ const yes = (t, f) => assert.equal(makingOf(t, F)?.t, f, t), no = (t) => assert.
 const A24 = "Primetime | Production Diary | Behind the Scenes | A24";
 yes(A24, "Primetime"); yes("Behind the Scenes of DUNE: PART THREE in IMAX", "Dune: Part Three"); yes("The Odyssey | Shot on IMAX Featurette", "The Odyssey"); yes("The Making of ‘Nope’", "Nope");
 no("Primetime | Official Trailer HD | A24"); no("The Odyssey Cast Gag Reel and Behind the Scenes"); no("Behind the scenes of primetime television news"); no("Nope, I am not showing you behind the scenes"); no("Primetime"); no("Behind the Scenes at A24");
+no("Dune: Part Three - Zendaya And Her Camera Featurette");
 no('Dune: Part Three | "Zendaya & Rob" BTS | Now Playing'); no("The Odyssey - Cast - Behind the Scenes"); no("The Odyssey | Official Featurette"); no("THE ODYSSEY Behind The Scenes (2026) 4K"); no("The Odyssey Behind The Scenes Footage | On Set With Zendaya");
 yes("An Inside Look at the Cinematography of The Odyssey | Netflix", "The Odyssey");
 const base = { title: A24, trust: "film", dom: "youtube.com" };

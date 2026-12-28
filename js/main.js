@@ -11,7 +11,7 @@ import { RELEVANCE, RELEVANCE_LABEL, RESEARCH, RESEARCH_LABEL, SPAGE, histAdd, h
 import { renderAwardsNews, renderFestivals } from "./festivals.js";
 import { relClick, relInput } from "./releases.js";
 import { booksClick, booksInput } from "./books.js";
-import { loadText, rdApply, rdItem, rdMem, rdShowTr, rdSet, rdProgress, rdStep } from "./reader.js";
+import { appleEmbed, huntStory, loadText, rdApply, rdItem, rdMem, rdShowTr, rdSet, rdProgress, rdStep } from "./reader.js";
 import { techInit } from "./techniques.js";
 import { txInit } from "./transcript.js";
 import { canPlay, isPod, isVid, arPlay, arWatch, POS_KEY, RATES, epById, fmtT, pl, plClose, plCycleRate, plDuration, plErr, plRestore, plSavePos, plSeekFrac, plSkip, plSync, plTimes, plToggle, plToggleTakeaways, plToggleVideo, playEp, posAll, posPut, renderPods, renderReels, rl, rlClose, rlGo, rlPlay, rlSetMode, rlShowMore, rlStage } from "./media.js";
@@ -204,14 +204,30 @@ $("listMore").addEventListener("click",function(){
   loadOlderFor(ui.r,k).then(function(){ui.lim+=PAGE;if(viewOf(ui.r.v)==="list")renderList(ui.r)});
   renderList(ui.r);
 });
+function openStoryMedia(x,link){
+  if(!x)return false;
+  if(isVid(x)){ui.playVid=x.id;location.hash="#videos-"+encodeURIComponent(x.id);return true}
+  if(!isPod(x))return false;
+  if(canPlay(x)){playEp(x);return true}
+  var row=link.closest("article,li")||link.parentElement;
+  if(row&&appleEmbed(x.u)){arPlay(x.id,row);return true}
+  return false;
+}
 document.addEventListener("click",function(e){
   var wp=e.target.closest("[data-wpod]");if(wp){var wx=epById(wp.getAttribute("data-wpod"));if(wx)playEp(wx);return}
-  // On the Watchlist and a cinematographer's page a video or a podcast goes to its player, not to the reader
+  // Play media from any story list, including related coverage and the ticker.
   var ml=e.target.closest("a[href^='#read-']");
-  if(ml&&(ui.r.v==="dop"||ui.r.v==="watch")&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){
-    var mx=epById(decodeURIComponent(ml.getAttribute("href").slice(6)));
-    if(mx&&isVid(mx)){e.preventDefault();ui.playVid=mx.id;location.hash="#videos-"+encodeURIComponent(mx.id);return}
-    if(mx&&isPod(mx)&&canPlay(mx)){e.preventDefault();playEp(mx);return}
+  if(ml&&!e.defaultPrevented&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){
+    var id=decodeURIComponent(ml.hash.slice(6)),mx=epById(id);
+    if(openStoryMedia(mx,ml)){e.preventDefault();return}
+    if(!mx&&ml.closest("[data-index-media]")){
+      e.preventDefault();
+      var origin=location.hash;
+      huntStory(id).catch(function(){return null}).then(function(x){
+        if(location.hash===origin&&!openStoryMedia(x,ml))location.hash=ml.hash;
+      });
+      return;
+    }
   }
   var vl=e.target.closest("a[href^='#videos-']");if(vl)ui.playVid=decodeURIComponent(vl.getAttribute("href").slice(8));
   var pb=e.target.closest("[data-play]");

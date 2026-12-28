@@ -9,7 +9,7 @@
 // Tuỳ chọn: --dry (không ghi file). Biến môi trường GATHER_REWRITE=http://127.0.0.1:port/ chuyển mọi
 // request sang máy chủ thử nghiệm (xem scripts/test-gather.mjs).
 
-import { cineVerdict, gateContext } from "../js/cinegate.js";
+import { cineVerdict, gateContext, excludedPromo } from "../js/cinegate.js";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -911,7 +911,7 @@ const outletOf = (r) => { const f = majorFeed(r); if (f) return pressReport.outl
 for (const r of raws) {
   const po = outletOf(r);
   if (po && r.url) { const k = canonUrl(r.url); if (pressSeen.has(k)) continue; pressSeen.add(k); po.fetched++; }
-  if (!r.title || !/^https?:\/\//i.test(r.url || "") || isPromo(r.title) || junkTitle(r.title, r.src)) { rej.junk++; continue; }
+  if (!r.title || !/^https?:\/\//i.test(r.url || "") || excludedPromo(r.title) || isPromo(r.title) || junkTitle(r.title, r.src)) { rej.junk++; continue; }
   if (SOCIAL.test(r.dom || "") || /^(facebook|instagram|tiktok|x|threads)$/i.test(r.src || "")) { rej.junk++; continue; }
   // a search result that links straight to a section, category, tag, search or pagination page (no article)
   if ((r.via === "gnews" || r.via === "bing") && !/(^|\.)news\.google\.com$/.test(hostOf(r.url)) && junkUrl(r.url)) { rej.junk++; continue; }
