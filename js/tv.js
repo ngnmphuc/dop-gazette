@@ -193,9 +193,7 @@ function relCardTV(o, hvIdx, day) {
   var gates = tvGatesOf(s, f);
   var badgesHtml = tvGateBadgesHTML(gates, o.n.state === "soon", awardsOf(s));
   var seasonNum = f.sn || (o.n && o.n.s && o.n.s.n) || 1;
-  var completed = Boolean(o.n && (o.n.state === "done" || o.n.once));
-  var latestEp = (!completed && s.next && s.next.s === seasonNum && s.next.e > 1) ? (s.next.e - 1) : 0;
-  var linkItem = { t: f.t, y: f.y, imdb: f.im || (h && h.imdb) || "", season: seasonNum, episode: latestEp, completed: completed };
+  var linkItem = { t: f.t, y: f.y, imdb: f.im || (h && h.imdb) || "", season: seasonNum };
   return '<li class="film rl-row hv-card">' + posterHTML(f, u) + '<div class="fb hv-bd"><div class="rl-card-top"><h4 class="rl-t hv-t">' + title(f, u) + ' <span class="rl-y hv-y">' + esc(String(f.y || "")) + '</span></h4><div class="rl-m">' + seasonTag(s, f)
     + "</div></div>" + (genreHTML(f) || '<div class="gn">Genre ' + TBA + "</div>") + credits(f) + filmFacts(f, f.t, f.y, true)
     + (pillStr || badgesHtml ? '<div class="rl-tags">' + (pillStr ? '<div class="hv-ps">' + pillStr + "</div>" : "") + badgesHtml + "</div>" : "")

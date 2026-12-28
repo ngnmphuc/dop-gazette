@@ -30,29 +30,28 @@ function fillLink(tpl,film){
   return{label:tpl.label,href:href};
 }
 var TV_TORRENT_LINKS=[
-  {id:"eztv",label:"EZTV",url:"https://eztvx.to/search/{tvt}",fallback:"https://eztvx.to/search/{tvt}"},
+  {id:"eztv",label:"EZTV",url:"https://eztvx.to/search/{tvq}",fallback:"https://eztvx.to/search/{tvq}"},
   {id:"knaben-tv",label:"Knaben",url:"https://knaben.org/search/{tvq}/0/1/seeders"},
   {id:"1337x-tv",label:"1337x",url:"https://1337x.to/category-search/{tvq}/TV/1/"},
-  {id:"therarbg-tv",label:"TheRARBG",url:"https://therarbg.com/get-posts/keywords:{imdb}/",fallback:"https://therarbg.com/get-posts/keywords:{tvq}/"},
+  {id:"therarbg-tv",label:"TheRARBG",url:"https://therarbg.com/get-posts/keywords:{tvq}/",fallback:"https://therarbg.com/get-posts/keywords:{tvt}/"},
   {id:"tgx-tv",label:"TorrentGalaxy",url:"https://torrentgalaxy.to/torrents.php?search={tvq}"}
 ];
 var TV_SUBTITLE_LINKS=[
   {id:"subdl-tv",label:"SubDL",url:"https://subdl.com/search/{imdb}",fallback:"https://subdl.com/search/{tvq}"},
   {id:"os-tv-en",label:"OpenSubtitles · EN",url:"https://www.opensubtitles.com/en/en/search-all/q-{imdb}/hearing_impaired-include/machine_translated-/trusted_sources-",fallback:"https://www.opensubtitles.com/en/en/search-all/q-{tvq}/hearing_impaired-include/machine_translated-/trusted_sources-"},
-  {id:"os-tv-vi",label:"OpenSubtitles · VI",url:"https://www.opensubtitles.org/en/search/sublanguageid-vie/imdbid-{imdbNum}",fallback:"https://www.opensubtitles.org/en/search2/sublanguageid-vie/moviename-{tvt}"},
+  {id:"os-tv-vi",label:"OpenSubtitles · VI",url:"https://www.opensubtitles.org/en/search/sublanguageid-vie/imdbid-{imdbNum}",fallback:"https://www.opensubtitles.org/en/search2/sublanguageid-vie/moviename-{tvq}"},
   {id:"addic7ed",label:"Addic7ed",url:"https://www.addic7ed.com/srch.php?search={tvq}&Submit=Search"},
-  {id:"subsource-tv",label:"SubSource",url:"https://subsource.net/search?q={imdb}",fallback:"https://subsource.net/search?q={tvt}"}
+  {id:"subsource-tv",label:"SubSource",url:"https://subsource.net/search?q={imdb}",fallback:"https://subsource.net/search?q={tvq}"}
 ];
-/** A filled TV-native link {label, href} using S01 / S01E01 / Season Pack release naming */
+/** A filled TV-native link {label, href} searching by full season (S01, S02, ...) rather than single episode */
 function fillTvLink(tpl,tv){
   var imdb=/^tt\d+$/.test(tv.imdb||"")?tv.imdb:"";
   var src=/\{imdb(Num)?\}/.test(tpl.url)&&!imdb?tpl.fallback:tpl.url;
   if(!src)return null;
   var cleanT=String(tv.t||"").replace(/\s*\(\s*(?:19|20)\d{2}\s*\)\s*$/g,"").replace(/\s*\[\s*(?:19|20)\d{2}\s*\]\s*$/g,"").trim();
   var sNum=Math.max(0,parseInt(tv.season,10)||0);
-  var eNum=Math.max(0,parseInt(tv.episode,10)||0);
   var pad=function(n){return n<10?"0"+n:String(n)};
-  var sTag=sNum?("S"+pad(sNum)+(tv.completed?"":(eNum?"E"+pad(eNum):""))):"";
+  var sTag=sNum?("S"+pad(sNum)):"";
   var tvq=(cleanT+(sTag?" "+sTag:"")).trim();
   var href=src
     .replace(/\{tvq\}/g,encodeURIComponent(tvq))

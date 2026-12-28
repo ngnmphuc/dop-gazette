@@ -807,7 +807,7 @@ try {
 
     const tvLinks = TV_TORRENT_LINKS.map((t) => fillTvLink(t, { t: "The Pitt", imdb: "tt31938062", season: 2, episode: 4, completed: false }));
     const tvSubs = TV_SUBTITLE_LINKS.map((t) => fillTvLink(t, { t: "The Pitt", imdb: "tt31938062", season: 2, episode: 4, completed: false }));
-    ok(tvLinks.length === 5 && tvLinks[0].href.includes("eztvx.to") && tvLinks[2].href.includes("S02E04") && tvLinks[2].href.includes("/TV/1/") && tvSubs.length === 5 && tvSubs.some((l) => l.href.includes("addic7ed.com")) && tvSubs.some((l) => l.href.includes("subdl.com")), "TV-native torrent & subtitle links use EZTV/Knaben/1337x TV/TheRARBG/TorrentGalaxy + SubDL/OpenSubtitles/Addic7ed/SubSource");
+    ok(tvLinks.length === 5 && tvLinks[0].href.includes("eztvx.to") && tvLinks[0].href.includes("S02") && !tvLinks[0].href.includes("E04") && tvLinks[2].href.includes("S02") && !tvLinks[2].href.includes("E04") && tvLinks[2].href.includes("/TV/1/") && tvSubs.length === 5 && tvSubs.some((l) => l.href.includes("addic7ed.com") && l.href.includes("S02") && !l.href.includes("E04")) && tvSubs.some((l) => l.href.includes("subdl.com")), "TV-native torrent & subtitle links search by full season (S02, never single episode) across EZTV/Knaben/1337x/TheRARBG/TorrentGalaxy + SubDL/OpenSubtitles/Addic7ed/SubSource");
   }
 
   // ---------- 16. Wave 2 Part 2: Deepgram Nova-3 + 3-Tier Podcast & Video Funnel ----------
