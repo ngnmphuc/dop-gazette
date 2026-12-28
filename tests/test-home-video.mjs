@@ -494,20 +494,26 @@ try {
   const prevSnap = {
     alerts: [{ id: "release:tt9000001", at: "2026-12-20T00:00:00Z", type: "release", t: "Already Alerted", y: 2026, sent: true }],
     films: [
-      { k: "leak film|2026", t: "Leak Film", y: 2026, imdb: "tt9000010", vod: { date: "2027-01-10", type: "PVOD", on: "MUBI" }, pvod: "2027-01-10", tor: { ok: false, best: "", tier: "", leak: false }, sub: { en: false, vi: false } },
-      { k: "new drop|2026", t: "New Drop", y: 2026, imdb: "tt9000011", vod: { date: "2026-12-25", type: "SVOD", on: "MUBI" }, tor: { ok: false, best: "", tier: "", leak: false }, sub: { en: false, vi: false } },
-      { k: "upgrade film|2026", t: "Upgrade Film", y: 2026, imdb: "tt9000012", vod: { date: "2026-11-10", type: "PVOD" }, disc: { date: "2026-12-25", studio: "Criterion" }, tor: { ok: true, best: "1080p WEB-DL", tier: "vod", leak: false }, sub: { en: true, vi: false } },
-      { k: "already alerted|2026", t: "Already Alerted", y: 2026, imdb: "tt9000001", vod: { date: "2026-12-20", type: "SVOD" }, tor: { ok: false }, sub: { en: false, vi: false } },
-      { k: "old classic|2025", t: "Old Classic", y: 2025, imdb: "tt9000099", vod: { date: "2025-12-01", type: "SVOD" }, tor: { ok: false }, sub: { en: false, vi: false } },
+      { k: "leak film|2026", t: "Leak Film", y: 2026, imdb: "tt9000010", cats: ["arthouse"], vod: { date: "2027-01-10", type: "PVOD", on: "MUBI" }, pvod: "2027-01-10", tor: { ok: false, best: "", tier: "", leak: false }, sub: { en: false, vi: false } },
+      { k: "new drop|2026", t: "New Drop", y: 2026, imdb: "tt9000011", cats: ["acclaimed"], vod: { date: "2026-12-25", type: "SVOD", on: "MUBI" }, tor: { ok: false, best: "", tier: "", leak: false }, sub: { en: false, vi: false } },
+      { k: "upgrade film|2026", t: "Upgrade Film", y: 2026, imdb: "tt9000012", cats: ["awards"], vod: { date: "2026-12-23", type: "PVOD" }, disc: { date: "2026-12-25", studio: "Criterion" }, tor: { ok: true, best: "1080p WEB-DL", tier: "vod", leak: false }, sub: { en: true, vi: false } },
+      { k: "stale vod|2026", t: "Stale VOD Film", y: 2026, imdb: "tt9000013", cats: ["acclaimed"], vod: { date: "2026-12-22", type: "SVOD" }, tor: { ok: false }, sub: { en: false, vi: false } },
+      { k: "low res|2026", t: "Low Res 720p", y: 2026, imdb: "tt9000014", cats: ["festival"], vod: { date: "2026-12-25", type: "SVOD" }, tor: { ok: false }, sub: { en: false, vi: false } },
+      { k: "box office only|2026", t: "Box Office Only", y: 2026, imdb: "tt9000015", cats: ["blockbuster"], vod: { date: "2026-12-25", type: "PVOD" }, tor: { ok: false }, sub: { en: false, vi: false } },
+      { k: "already alerted|2026", t: "Already Alerted", y: 2026, imdb: "tt9000001", cats: ["watchlist_dop"], vod: { date: "2026-12-24", type: "SVOD" }, tor: { ok: false }, sub: { en: false, vi: false } },
+      { k: "old classic|2025", t: "Old Classic", y: 2025, imdb: "tt9000099", cats: ["acclaimed"], vod: { date: "2025-12-01", type: "SVOD" }, tor: { ok: false }, sub: { en: false, vi: false } },
     ],
   };
   const nextFilms = [
-    { k: "leak film|2026", t: "Leak Film", y: 2026, imdb: "tt9000010", vod: { date: "2027-01-04", type: "PVOD", on: "MUBI" }, pvod: "2027-01-04", tor: { ok: true, best: "2160p WEB-DL", tier: "vod", leak: true }, sub: { en: false, vi: false } },
-    { k: "new drop|2026", t: "New Drop", y: 2026, imdb: "tt9000011", vod: { date: "2026-12-25", type: "SVOD", on: "MUBI" }, tor: { ok: true, best: "1080p WEB-DL", tier: "vod", leak: false }, sub: { en: true, vi: true } },
-    { k: "upgrade film|2026", t: "Upgrade Film", y: 2026, imdb: "tt9000012", vod: { date: "2026-11-10", type: "PVOD" }, disc: { date: "2026-12-25", studio: "Criterion" }, tor: { ok: true, best: "2160p REMUX", tier: "bluray", leak: false }, sub: { en: true, vi: true } },
-    { k: "theater only|2026", t: "Avengers: Doomsday", y: 2026, imdb: "tt21357150", th: "2026-12-18", tor: { ok: true, best: "1080p WEB-DL", tier: "vod", leak: true }, sub: { en: false, vi: false } },
-    { k: "already alerted|2026", t: "Already Alerted", y: 2026, imdb: "tt9000001", vod: { date: "2026-12-20", type: "SVOD" }, tor: { ok: true, best: "1080p WEB-DL", tier: "vod", leak: false }, sub: { en: false, vi: false } },
-    { k: "old classic|2025", t: "Old Classic", y: 2025, imdb: "tt9000099", vod: { date: "2025-12-01", type: "SVOD" }, tor: { ok: true, best: "1080p BluRay", tier: "bluray", leak: false }, sub: { en: true, vi: true } },
+    { k: "leak film|2026", t: "Leak Film", y: 2026, imdb: "tt9000010", cats: ["arthouse"], vod: { date: "2027-01-04", type: "PVOD", on: "MUBI" }, pvod: "2027-01-04", tor: { ok: true, best: "2160p WEB-DL", tier: "vod", leak: true }, sub: { en: false, vi: false } },
+    { k: "new drop|2026", t: "New Drop", y: 2026, imdb: "tt9000011", cats: ["acclaimed"], vod: { date: "2026-12-25", type: "SVOD", on: "MUBI" }, tor: { ok: true, best: "1080p WEB-DL", tier: "vod", leak: false }, sub: { en: true, vi: true } },
+    { k: "upgrade film|2026", t: "Upgrade Film", y: 2026, imdb: "tt9000012", cats: ["awards"], vod: { date: "2026-12-23", type: "PVOD" }, disc: { date: "2026-12-25", studio: "Criterion" }, tor: { ok: true, best: "2160p REMUX", tier: "bluray", leak: false }, sub: { en: true, vi: true } },
+    { k: "stale vod|2026", t: "Stale VOD Film", y: 2026, imdb: "tt9000013", cats: ["acclaimed"], vod: { date: "2026-12-22", type: "SVOD" }, tor: { ok: true, best: "1080p WEB-DL", tier: "vod", leak: false }, sub: { en: false, vi: false } },
+    { k: "low res|2026", t: "Low Res 720p", y: 2026, imdb: "tt9000014", cats: ["festival"], vod: { date: "2026-12-25", type: "SVOD" }, tor: { ok: true, best: "720p WEB-DL", tier: "vod", leak: false }, sub: { en: false, vi: false } },
+    { k: "box office only|2026", t: "Box Office Only", y: 2026, imdb: "tt9000015", cats: ["blockbuster"], vod: { date: "2026-12-25", type: "PVOD" }, tor: { ok: true, best: "1080p WEB-DL", tier: "vod", leak: false }, sub: { en: false, vi: false } },
+    { k: "theater only|2026", t: "Avengers: Doomsday", y: 2026, imdb: "tt21357150", cats: ["acclaimed"], th: "2026-12-18", tor: { ok: true, best: "1080p WEB-DL", tier: "vod", leak: true }, sub: { en: false, vi: false } },
+    { k: "already alerted|2026", t: "Already Alerted", y: 2026, imdb: "tt9000001", cats: ["watchlist_dop"], vod: { date: "2026-12-24", type: "SVOD" }, tor: { ok: true, best: "1080p WEB-DL", tier: "vod", leak: false }, sub: { en: false, vi: false } },
+    { k: "old classic|2025", t: "Old Classic", y: 2025, imdb: "tt9000099", cats: ["acclaimed"], vod: { date: "2025-12-01", type: "SVOD" }, tor: { ok: true, best: "1080p BluRay", tier: "bluray", leak: false }, sub: { en: true, vi: true } },
   ];
   const dAlerts = H.diffAlerts(prevSnap, nextFilms, nowDay, "2026-12-25T06:00:00Z");
   const dTypes = dAlerts.map((a) => `${a.type}:${a.imdb}`);
@@ -516,62 +522,78 @@ try {
       && !dTypes.includes("release:tt9000010")
       && dTypes.includes("release:tt9000011")
       && dTypes.includes("sub_vi:tt9000011")
-      && dTypes.includes("sub_en:tt9000011")
+      && !dTypes.includes("sub_en:tt9000011")
       && dTypes.includes("upgrade:tt9000012")
       && dTypes.includes("sub_vi:tt9000012")
-      && !dTypes.includes("sub_en:tt9000012")
+      && !dTypes.some((x) => x.includes("tt9000013"))
+      && !dTypes.some((x) => x.includes("tt9000014"))
+      && !dTypes.some((x) => x.includes("tt9000015"))
       && !dTypes.includes("release:tt9000001")
       && !dTypes.some((x) => x.includes("tt21357150"))
       && !dTypes.some((x) => x.includes("tt9000099")),
-    "diffAlerts() detects VOD-tab leak/release/upgrade/subs while excluding theatrical-only films (no VOD date), prior alerts, and pre-2026 films"
+    "diffAlerts() enforces 1080p+, curated filters (Acclaimed/Arthouse/Awards/Festival/Watchlist DoP), VOD <= +2d window, and VI Sub only"
+  );
+
+  // TV Series new-episode alerts: Anticipated/Acclaimed/Awards/Watchlist DoP, clean 1080p+, [-1d..+1d] air window + VI Sub
+  const tvAlerts = H.diffTvAlerts(prevSnap.alerts, [
+    { show: { t: "The Pitt", y: 2026, im: "tt31938062", net: "Max", gates: ["acclaimed", "awards"] }, season: 2, episode: 4, airDate: "2026-12-24", ok: true, best: "1080p WEB-DL", sub: { en: true, vi: true } },
+    { show: { t: "Too Old Ep", y: 2026, im: "tt31938063", net: "HBO", gates: ["acclaimed"] }, season: 1, episode: 2, airDate: "2026-12-22", ok: true, best: "1080p WEB-DL", sub: { en: false, vi: false } },
+    { show: { t: "Low Res TV", y: 2026, im: "tt31938064", net: "HBO", gates: ["watchlist_dop"] }, season: 1, episode: 1, airDate: "2026-12-25", ok: true, best: "720p WEB-DL", sub: { en: false, vi: false } },
+    { show: { t: "Junk Reality", y: 2026, im: "tt31938065", net: "Netflix", gates: [] }, season: 1, episode: 1, airDate: "2026-12-25", ok: true, best: "1080p WEB-DL", sub: { en: false, vi: true } },
+  ], nowDay, "2026-12-25T06:00:00Z");
+  ok(
+    tvAlerts.length === 2
+      && tvAlerts.some((a) => a.type === "tv_ep" && a.ep === "S02E04" && a.imdb === "tt31938062")
+      && tvAlerts.some((a) => a.type === "sub_vi" && a.ep === "S02E04" && a.imdb === "tt31938062"),
+    "diffTvAlerts() emits 1080p+ TV EP & VI Sub alerts only for qualified shows within [-1d..+1d] of episode air date"
   );
 
   // mergeAlerts() deduplicates, expires >30d items, and caps at 50
+  const allNewAlerts = [...dAlerts, ...tvAlerts];
   const mergedAlerts = H.mergeAlerts(
     [
       { id: "release:tt0000old", at: "2026-10-01T00:00:00Z", type: "release", t: "Expired", y: 2026, sent: true },
       ...prevSnap.alerts,
     ],
-    dAlerts,
+    allNewAlerts,
     "2026-12-25T06:00:00Z"
   );
   ok(
-    mergedAlerts.length === dAlerts.length + 1
+    mergedAlerts.length === allNewAlerts.length + 1
       && !mergedAlerts.some((a) => a.id === "release:tt0000old")
       && H.diffAlerts({ films: nextFilms, alerts: mergedAlerts }, nextFilms, nowDay, "2026-12-25T10:00:00Z").length === 0,
     "mergeAlerts() keeps 30-day window without duplicates and prevents repeat alerts on the next run"
   );
 
-  // Telegram message formatting & delivery (VOD uploaded torrents only: LEAK / NEW HD+ / BLURAY; skips sub-only)
-  const msg = H.formatTelegramMessage(dAlerts);
+  // Telegram message formatting & delivery (LEAK / NEW 1080p+ / TV EP / BLURAY / VI SUB; never EN SUB)
+  const msg = H.formatTelegramMessage(allNewAlerts);
   ok(
-    msg.includes("[LEAK]") && msg.includes("[NEW HD+]") && msg.includes("[BLURAY]")
-      && !msg.includes("[VI SUB]") && !msg.includes("[EN SUB]")
-      && msg.includes("https://ngnmphuc.github.io/dop-gazette/#torrent")
+    msg.includes("[LEAK]") && msg.includes("[NEW 1080p+]") && msg.includes("[TV EP]") && msg.includes("The Pitt S02E04") && msg.includes("[BLURAY]")
+      && msg.includes("[VI SUB]") && !msg.includes("[EN SUB]")
+      && msg.includes("https://ngnmphuc.github.io/dop-gazette/#releases")
       && msg.length <= 3500,
-    "formatTelegramMessage() renders VOD torrent uploads only (LEAK/NEW HD+/BLURAY) with direct VOD link under 3500 chars"
+    "formatTelegramMessage() renders LEAK/NEW 1080p+/TV EP/BLURAY/VI SUB (never EN SUB) under 3500 chars"
   );
-  const skipNoTok = await H.sendTelegramAlerts(dAlerts, async () => { throw new Error("should not call"); }, { token: "", chatId: "" });
+  const skipNoTok = await H.sendTelegramAlerts(allNewAlerts, async () => { throw new Error("should not call"); }, { token: "", chatId: "" });
   ok(skipNoTok.skipped && !skipNoTok.ok, "sendTelegramAlerts() skips cleanly when token or chatId is missing");
 
-  const fail500 = await H.sendTelegramAlerts(dAlerts, async () => ({ ok: false, status: 500 }), { token: "tok", chatId: "123" });
-  ok(!fail500.ok && !fail500.skipped && fail500.status === 500 && dAlerts.every((a) => !a.sent), "sendTelegramAlerts() never throws on HTTP 500 and leaves alerts unsent");
+  const fail500 = await H.sendTelegramAlerts(allNewAlerts, async () => ({ ok: false, status: 500 }), { token: "tok", chatId: "123" });
+  ok(!fail500.ok && !fail500.skipped && fail500.status === 500 && allNewAlerts.every((a) => !a.sent), "sendTelegramAlerts() never throws on HTTP 500 and leaves alerts unsent");
 
   let tgPayload = null;
-  const torAlerts = dAlerts.filter((a) => ["leak", "release", "upgrade"].includes(a.type));
   const okSend = await H.sendTelegramAlerts(
-    dAlerts,
+    allNewAlerts,
     async (url, opts) => { tgPayload = { url, body: JSON.parse(opts.body) }; return { ok: true, status: 200 }; },
     { token: "tok123", chatId: "999" }
   );
-  const skipAlreadySent = await H.sendTelegramAlerts(dAlerts, async () => { throw new Error("should not resend"); }, { token: "tok123", chatId: "999" });
+  const skipAlreadySent = await H.sendTelegramAlerts(allNewAlerts, async () => { throw new Error("should not resend"); }, { token: "tok123", chatId: "999" });
   ok(
-    okSend.ok && okSend.count === torAlerts.length
+    okSend.ok && okSend.count === allNewAlerts.length
       && tgPayload && tgPayload.url === "https://api.telegram.org/bottok123/sendMessage"
       && tgPayload.body.chat_id === "999" && tgPayload.body.parse_mode === "HTML" && tgPayload.body.disable_web_page_preview === true
-      && torAlerts.every((a) => a.sent === true)
+      && allNewAlerts.every((a) => a.sent === true)
       && skipAlreadySent.skipped,
-    "sendTelegramAlerts() sends one HTML message for VOD torrent uploads only, marks them sent, and skips on replay"
+    "sendTelegramAlerts() sends one HTML message for curated film drops, TV episodes, and VI Sub, marks them sent, and skips on replay"
   );
 }
 

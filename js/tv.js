@@ -98,14 +98,16 @@ function tvGateOpts(upcoming, list, selected) {
     ["most_watched", upcoming ? "Anticipated" : "Most Watched"],
     ["acclaimed", "Acclaimed"],
     ["auteur", "Auteur"],
-    ["awards", "Awards"],
-    ["festivals", "Festivals"],
+    ["awards_festival", "Awards & Festivals"],
     ["watchlist_dop", "Watchlist DoPs"]
   ];
   if (!Array.isArray(list)) return base;
   var counts = {};
   list.forEach(function (o) {
-    tvGatesOf(o.s || o).forEach(function (g) { counts[g] = (counts[g] || 0) + 1; });
+    tvGatesOf(o.s || o).forEach(function (g) {
+      var k = (g === "awards" || g === "festivals") ? "awards_festival" : g;
+      counts[k] = (counts[k] || 0) + 1;
+    });
   });
   return base.filter(function (o) { return !o[0] || counts[o[0]] > 0 || o[0] === selected; });
 }
@@ -235,7 +237,10 @@ function renderReleasesTV(box) {
   if (cat !== (G.tvCat || "")) G.tvCat = cat;
   var q = key(G.tvQ || ""), cleanOnly = !!G.tvClean, day = today(), last = "", html = "";
   var L = R[tab].filter(function (o) {
-    if (cat && tvGatesOf(o.s).indexOf(cat) < 0) return false;
+    if (cat) {
+      var g = tvGatesOf(o.s);
+      if (cat === "awards_festival" ? (g.indexOf("awards") < 0 && g.indexOf("festivals") < 0) : g.indexOf(cat) < 0) return false;
+    }
     if (cleanOnly) {
       var y = Number(String((o.n.s && o.n.s.s) || "").slice(0, 4)) || o.s.y;
       if (!hasTor(matchHvFilm(hvIdx, { t: o.s.t, y: y, im: o.s.im, imdb: o.s.im }))) return false;

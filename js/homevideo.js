@@ -10,12 +10,12 @@ var HV={data:null,err:false,loading:false,wait:[]};
 var MIN_YEAR=2026;
 var CAT_LABEL={blockbuster:"Box Office",acclaimed:"Acclaimed",arthouse:"Arthouse",awards:"Awards",festival:"Festival",watchlist_dop:"Watchlist DoP",pinned:"Pinned"};
 var CAT_ORDER=["blockbuster","acclaimed","arthouse","awards","festival","watchlist_dop","pinned"];
-var HV_OPTS=[["","All films"],["blockbuster","Box Office"],["acclaimed","Acclaimed"],["arthouse","Arthouse"],["awards","Awards"],["festival","Festivals"],["watchlist_dop","Watchlist DoPs"]];
+var HV_OPTS=[["","All films"],["blockbuster","Box Office"],["acclaimed","Acclaimed"],["arthouse","Arthouse"],["awards_festival","Awards & Festivals"],["watchlist_dop","Watchlist DoPs"]];
 var TENTPOLE_STUDIO=/\b(warner|wb\b|universal|disney|buena vista|20th century|marvel|pixar|lucasfilm|sony|columbia|paramount|lionsgate|lions gate|amazon mgm|mgm)\b/i;
 var ARTHOUSE_COMPANY=/\b(a24|neon|mubi|ifc films|janus films|sideshow|bleecker street|magnolia|oscilloscope|strand releasing|kino lorber|cohen media|curzon|altitude|picturehouse|studiocanal|pathe|gaumont|mk2|losange|wild bunch|haut et court|pyramide|arte|film4|bbc film|bfi|hanway|protagonist|match factory|goodfellas|charades|celluloid dreams|coproduction office|el deseo|lucky red|rai cinema|beta cinema|komplizen|zentropa|nordisk|cj enm|showbox|lotte|gaga|bitters end)\b/i;
 var ARTHOUSE_SERVICE=/\b(mubi|criterion channel|shudder|sundancenow|sundance now|ifc films unlimited|metrograph|ovid)\b/i;
 var AWARDS_BADGE=/\b(oscars?|academy|bafta|golden globes?|gotham|spirit|asc|bsc|cesar|césar|goya|critics choice|sag|dga|pga|wga|bifa|ida|cinema eye|awards?)\b/i;
-var ALERT_LABEL={leak:"LEAK",release:"NEW HD+",upgrade:"BLURAY",sub_vi:"VI SUB",sub_en:"EN SUB"};
+var ALERT_LABEL={leak:"LEAK",release:"NEW 1080p+",tv_ep:"TV EP",upgrade:"BLURAY",sub_vi:"VI SUB",sub_en:"EN SUB"};
 var HV_SEEN_KEY="dg.relAlertsSeen";
 
 function cleanTitle(t){
@@ -207,8 +207,9 @@ function alertsHTML(alerts,open){
   var newN=list.filter(isNew).length;
   var rows=list.slice(0,15).map(function(a){
     var tag=ALERT_LABEL[a.type]||String(a.type||"UPDATE").toUpperCase();
+    var title=a.ep?(esc(a.t)+" "+esc(a.ep)):(esc(a.t)+(a.y?" ("+esc(String(a.y))+")":""));
     var meta=[a.best||"",a.on||"",a.at?when(a.at):""].filter(Boolean).join(" · ");
-    return'<li class="rl-ali'+(isNew(a)?" is-new":"")+'"><span class="rl-altg'+(a.type==="leak"?" leak":"")+'">'+esc(tag)+'</span><span class="rl-alt">'+esc(a.t)+(a.y?" ("+esc(String(a.y))+")":"")+'</span>'+(meta?'<span class="rl-alm">'+esc(meta)+"</span>":"")+"</li>";
+    return'<li class="rl-ali'+(isNew(a)?" is-new":"")+'"><span class="rl-altg'+(a.type==="leak"?" leak":"")+'">'+esc(tag)+'</span><span class="rl-alt">'+title+'</span>'+(meta?'<span class="rl-alm">'+esc(meta)+"</span>":"")+"</li>";
   }).join("");
   return'<details class="rl-al" id="rlAlerts"'+(open?" open":"")+'><summary><span class="rl-al-h">Recent drops &amp; alerts</span><span class="rl-al-r">'+(newN>0?'<span class="hv-new">'+newN+" new</span> ":"")+'<span class="n">'+list.length+'</span></span></summary><div class="rl-al-bd"><ul class="rl-all">'+rows+'</ul><p class="rl-al-f"><a href="rss-releases.xml" type="application/rss+xml">RSS feed (rss-releases.xml)</a>'+(newN>0?' · <button type="button" class="linkbtn" id="rlAlertsSeen">Mark seen</button>':"")+"</p></div></details>";
 }

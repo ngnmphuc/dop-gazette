@@ -36,8 +36,12 @@ import {
   verifySubtitles,
   verifyFilm,
   diffAlerts,
+  diffTvAlerts,
   mergeAlerts,
   sendTelegramAlerts,
+  fetchEztvTorrents,
+  is1080pPlus,
+  isTvAlertQualified,
 } from "./lib/home-video-status.mjs";
 
 const ROOT = process.env.HV_ROOT || path.join(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -499,7 +503,48 @@ if (prev && Array.isArray(prev.films) && prev.films.length >= 10 && (films.lengt
 }
 
 const nowIso = new Date().toISOString();
-const newAlerts = diffAlerts(prev, films, today, nowIso);
+const newFilmAlerts = diffAlerts(prev, films, today, nowIso);
+
+// TV Series new-episode alerts: only Anticipated / Acclaimed / Awards / Watchlist DoP series within [-1d, +1d] of episode air date, 1080p+ clean + VI Sub
+const tvChecks = [];
+if (!process.env.HV_ROOT && !diagImdb) {
+  const tvData = read("data/tv.json", { series: [] });
+  const tvSeries = Array.isArray(tvData && tvData.series) ? tvData.series : [];
+  for (const s of tvSeries) {
+    if (!s || !s.im || !isTvAlertQualified(s)) continue;
+    const epCandidates = [];
+    if (s.next && s.next.s && s.next.e && s.next.d) {
+      epCandidates.push({ season: Number(s.next.s), episode: Number(s.next.e), airDate: String(s.next.d).slice(0, 10) });
+    }
+    for (const se of (s.seasons || [])) {
+      if (se && se.n && se.s && !epCandidates.some((c) => c.season === Number(se.n) && c.episode === 1)) {
+        epCandidates.push({ season: Number(se.n), episode: 1, airDate: String(se.s).slice(0, 10) });
+      }
+    }
+    for (const ep of epCandidates) {
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(ep.airDate)) continue;
+      if (Math.abs(dayDiff(today, ep.airDate)) > 1) continue;
+      const hits = await fetchEztvTorrents(s.im, fetchJSON, { showTitle: s.t, season: ep.season }).catch(() => []);
+      const epHit = hits.find((h) => h.episode === ep.episode && is1080pPlus(h.quality))
+        || hits.find((h) => h.complete && is1080pPlus(h.quality))
+        || null;
+      const subRes = epHit ? await verifySubtitles({ t: s.t, y: s.y, imdb: s.im }, fetchText, { subdlKey }).catch(() => ({ en: false, vi: false })) : { en: false, vi: false };
+      if (epHit || subRes.vi) {
+        tvChecks.push({
+          show: s,
+          season: ep.season,
+          episode: ep.episode,
+          airDate: ep.airDate,
+          ok: Boolean(epHit),
+          best: epHit ? epHit.quality : "",
+          sub: { en: Boolean(subRes.en), vi: Boolean(subRes.vi) },
+        });
+      }
+    }
+  }
+}
+const newTvAlerts = diffTvAlerts((prev && prev.alerts) || [], tvChecks, today, nowIso);
+const newAlerts = [...newFilmAlerts, ...newTvAlerts];
 const alerts = mergeAlerts((prev && prev.alerts) || [], newAlerts, nowIso).filter((a) => !hidden.has(a.imdb || a.t + "|" + a.y));
 const isDryRun = String(process.env.HV_DRY_RUN || "").toLowerCase() === "true" || process.env.HV_DRY_RUN === "1";
 const tgToken = process.env.TG_BOT_TOKEN || "";

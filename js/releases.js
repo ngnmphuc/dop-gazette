@@ -202,8 +202,8 @@ function whenBar(whenMode,availN,upN,isHomeTab){
   var opts=isHomeTab
     ?[["avail","Available",availN],["up","Upcoming",upN]]
     :[["up","Upcoming",upN],["avail","Released",availN]];
-  return'<div class="chips rl-when" role="group" aria-label="Release timing">'+opts.map(function(o){
-    return'<button type="button" class="chip" data-relwhen="'+o[0]+'" aria-pressed="'+(whenMode===o[0])+'">'+o[1]+'<span class="n">'+o[2]+"</span></button>";
+  return'<div class="views rl-when-seg" role="group" aria-label="Release timing">'+opts.map(function(o){
+    return'<button type="button" data-relwhen="'+o[0]+'" aria-pressed="'+(whenMode===o[0])+'">'+o[1]+' <span class="n">'+o[2]+"</span></button>";
   }).join("")+"</div>";
 }
 function matchesSearch(x,q,fi){
@@ -353,24 +353,23 @@ function renderReleases(){
   var q=(G.hvQ||"").toLowerCase().trim();
   var cleanOnly=!!G.hvClean;
 
-  var FIL=tab==="thr"?[["all","All"],["fest","Festival films"]]
-    :tab==="dop"?[["all","All"],["thr","In theaters"],["vod","Streaming & digital"],["disc","Physical releases"]]
-    :tab==="vod"?[["all","All"],["svod","Streaming services"],["pvod","Digital (rent/buy)"],["fest","Festival films"]]
-    :[["all","Latest films"],["fest","Festival films"]];
+  var FIL=tab==="dop"?[["all","All"],["thr","In theaters"],["vod","Streaming & digital"],["disc","Physical releases"]]:[];
   if(!FIL.some(function(z){return z[0]===f}))f="all";
 
   var keepChip=function(x,chip){
-    if(chip==="fest")return!!fi[hvNorm(x.t)]||catsFor(x,fi,wi).indexOf("festival")>=0;
     if(tab==="dop"&&(chip==="thr"||chip==="vod"||chip==="disc"))return x._k===chip;
-    if(chip==="svod")return x.type==="SVOD";
-    if(chip==="pvod")return x.type==="PVOD";
     return true;
+  };
+  var matchesCat=function(cats,selected){
+    if(!selected)return true;
+    if(selected==="awards_festival")return cats.indexOf("awards")>=0||cats.indexOf("festival")>=0;
+    return cats.indexOf(selected)>=0;
   };
   var keepAll=function(x){
     if(!keepChip(x,f))return false;
     if(showPending&&hasTor(x))return false;
     if(cleanOnly&&!hasTor(x))return false;
-    if(cat&&catsFor(x,fi,wi).indexOf(cat)<0)return false;
+    if(cat&&!matchesCat(catsFor(x,fi,wi),cat))return false;
     if(q&&!matchesSearch(x,q,fi))return false;
     return true;
   };
@@ -409,6 +408,7 @@ function renderReleases(){
 
   var pendingN=admin?all.filter(function(x){return(!x.y||x.y>=MIN_YEAR)&&!hasTor(x)}).length:0;
   var hvTools='<div class="mtools hv-tools">'
+    +whenBar(whenMode,availTotal,up.length,isHomeTab)
     +'<label class="vh" for="hvQ">Search releases</label><input id="hvQ" class="search" type="search" placeholder="Title, original title, director, DoP, festival, platform…" value="'+esc(G.hvQ||"")+'" autocomplete="off">'
     +'<label class="vh" for="hvCat">Category</label><select id="hvCat">'+HV_OPTS.map(function(o){return'<option value="'+esc(o[0])+'"'+(o[0]===cat?" selected":"")+">"+esc(o[1])+"</option>"}).join("")+"</select>"
     +'<button type="button" class="chip hv-clean" id="hvClean" aria-pressed="'+(cleanOnly?"true":"false")+'">Verified clean</button>'
@@ -430,18 +430,20 @@ function renderReleases(){
     if(home)return list.filter(function(x){return isLeak(x,today)||(x.date&&x.date<today&&x.date>=cutoff&&(!x.y||x.y>=MIN_YEAR))}).length;
     return list.filter(function(x){return x.date&&x.date>=today}).length;
   };
+  var filRow=FIL.length
+    ?'<div class="chips rl-fil" role="group" aria-label="Filter">'+FIL.map(function(z){var n=counts(z[0]);return n||z[0]==="all"||z[0]===f?'<button type="button" class="chip" data-relf="'+z[0]+'" aria-pressed="'+(f===z[0])+'">'+esc(z[1])+'<span class="n">'+n+"</span></button>":""}).join("")+"</div>"
+    :"";
   box.innerHTML=tabBar(tab,{
       thr:countFor(thrL,false),
       vod:countFor(vodL,true),
       disc:countFor(discL,true),
       dop:countFor(dopAll,false)
     })
-    +alertBox
     +hvErrBanner
-    +whenBar(whenMode,availTotal,up.length,isHomeTab)
     +hvTools
-    +'<div class="chips rl-fil" role="group" aria-label="Filter">'+FIL.map(function(z){var n=counts(z[0]);return n||z[0]==="all"||z[0]===f?'<button type="button" class="chip" data-relf="'+z[0]+'" aria-pressed="'+(f===z[0])+'">'+esc(z[1])+'<span class="n">'+n+"</span></button>":""}).join("")+"</div>"
+    +filRow
     +'<p class="rl-src">'+srcLine+"</p>"
+    +alertBox
     +mainBody
     +emptyMsg;
 
