@@ -7,6 +7,7 @@ import path from "node:path";
 import { loadOverrides, overrideOf } from "./lib/overrides.mjs";
 import { fileURLToPath } from "node:url";
 import { shapeErrors } from "./lib/validate-festivals.mjs";
+import { excludedPromo } from "../js/cinegate.js";
 
 const ROOT = path.resolve(process.argv[2] || path.join(path.dirname(fileURLToPath(import.meta.url)), ".."));
 const D = (...p) => path.join(ROOT, "data", ...p);
@@ -43,7 +44,7 @@ for (const f of dayFiles) {
     if (!x || !ID.test(x.id || "")) { fail(f + ": story with a malformed id " + (x && x.id)); continue; }
     if (byId.has(x.id)) fail(`duplicate story id ${x.id} in ${byId.get(x.id)} and ${f}`);
     byId.set(x.id, f.slice(0, 10));
-    if (x.hid || synd(x) || overrideOf(OVR, x)?.hidden) unlisted.add(x.id);
+    if (x.hid || excludedPromo(x.t) || excludedPromo(x.te) || synd(x) || overrideOf(OVR, x)?.hidden) unlisted.add(x.id);
     if (typeof x.t !== "string" || !x.t.trim()) fail(f + ": story " + x.id + " has no title");
     if (!/^https?:\/\//.test(x.u || "")) fail(f + ": story " + x.id + " has no http(s) link");
     if (!Date.parse(x.at || "")) fail(f + ": story " + x.id + " has no collection date");
