@@ -3,6 +3,354 @@
  "checked": "2026-12-28",
  "films": [
   {
+   "t": "Club Kid",
+   "y": 2026,
+   "dop": "Adam Newport-Berra",
+   "page": "Club Kid (film)",
+   "k": [
+    {
+     "n": "Pushing 500T film for night parties",
+     "tp": [
+      "Negative",
+      "Night"
+     ],
+     "x": "For night scenes and real party lighting, Newport-Berra shot on KODAK VISION3 500T 5219 film and pushed it one stop to get maximum information out of the negative.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/club-kid/"
+      ]
+     ],
+     "kw": [
+      "500t",
+      "negative",
+      "night",
+      "push"
+     ]
+    },
+    {
+     "n": "Underexposing in low daylight",
+     "tp": [
+      "Exposure",
+      "Negative"
+     ],
+     "x": "When starting a long apartment scene with insufficient daylight, Newport-Berra dropped the exposure two stops, then brought it up in the digital intermediate to enhance grain.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/club-kid/"
+      ]
+     ],
+     "kw": [
+      "underexposure",
+      "daylight",
+      "grain",
+      "di"
+     ]
+    },
+    {
+     "n": "Custom ultra-speed lenses for low light",
+     "tp": [
+      "Lens"
+     ],
+     "x": "Newport-Berra teamed up with Panavision to build custom ultra-speed lenses that achieve close focus, open very wide, and capture extreme low light.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/club-kid/"
+      ]
+     ],
+     "kw": [
+      "lenses",
+      "panavision",
+      "low light",
+      "focus"
+     ]
+    },
+    {
+     "n": "Color and contrast with 200T stock",
+     "tp": [
+      "Negative",
+      "Color"
+     ],
+     "x": "For daylight scenes, Newport-Berra used KODAK VISION3 200T 5213 film to capture more color, contrast, and grain structure.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/club-kid/"
+      ]
+     ],
+     "kw": [
+      "200t",
+      "daylight",
+      "color",
+      "grain"
+     ]
+    },
+    {
+     "n": "Wild camera movement with Steadicam and shoulder",
+     "tp": [
+      "Camera",
+      "Movement"
+     ],
+     "x": "The first party scene at Market Hotel used Steadicam and handheld shoulder camera work to run around with the actors and create an inclusive feel.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/club-kid/"
+      ]
+     ],
+     "kw": [
+      "steadicam",
+      "shoulder",
+      "party",
+      "movement"
+     ]
+    },
+    {
+     "n": "Synchronized dolly and zoom for apartment reveal",
+     "tp": [
+      "Camera",
+      "Movement",
+      "Lens"
+     ],
+     "x": "During the piano scene, a rooftop camera zoomed out while another camera on a dolly outside pulled back at the same speed to capture the apartment.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/club-kid/"
+      ]
+     ],
+     "kw": [
+      "dolly",
+      "zoom",
+      "rooftop",
+      "apartment"
+     ]
+    }
+   ],
+   "more": [
+    {
+     "k": "Feature",
+     "t": "'Club Kid' — Cinematographer Adam Newport-Berra, ASC",
+     "s": "American Cinematographer (Vimeo)",
+     "u": "https://vimeo.com/1248438342",
+     "p": "2026-11-19"
+    },
+    {
+     "k": "Video",
+     "t": "The Making of Club Kid: Behind Every Frame (2026)",
+     "s": "YouTube",
+     "u": "https://www.youtube.com/watch?v=AcHt3uDynEw",
+     "p": "2026-12-26"
+    },
+    {
+     "k": "Feature",
+     "t": "How Adam Newport-Berra shot Jordan Firstman's 'Club Kid' in 35mm as both a gritty and colorful father-son story",
+     "s": "Kodak",
+     "u": "https://www.kodak.com/en/motion/blog-post/club-kid/",
+     "p": "2026-11-23"
+    },
+    {
+     "k": "Interview",
+     "t": "‘Club Kid’ Cinematographer Adam Newport-Berra on Capturing Intimate and Authentic New York Moments",
+     "s": "Variety",
+     "u": "https://variety.com/2026/artisans/news/club-kid-cinematography-new-york-adam-newport-berra-1236938607/",
+     "p": "2026-11-14"
+    }
+   ]
+  },
+  {
+   "t": "Wicked: For Good",
+   "y": 2025,
+   "dop": "Alice Brooks",
+   "k": [
+    {
+     "n": "Mirror stitch for the bubble",
+     "tp": [
+      "Camera",
+      "Movement",
+      "In camera"
+     ],
+     "x": "The three and a half minute song blends five Steadicam takes and two techno crane takes into one continuous motion, passing seamlessly through four distinct mirror surfaces.",
+     "src": [
+      [
+       "The Credits",
+       "https://www.motionpictures.org/2025/11/wicked-for-good-cinematographer-alice-brooks-on-harnessing-fire-shadows-and-mirrors-to-forge-an-unforgettable-finale/"
+      ],
+      [
+       "Gold Derby",
+       "https://www.goldderby.com/film/2025/wicked-for-good-cinematographer-alice-brooks-interview/"
+      ]
+     ],
+     "kw": [
+      "mirror",
+      "steadicam",
+      "crane",
+      "stitch"
+     ]
+    },
+    {
+     "n": "Focal lengths for the two leads",
+     "tp": [
+      "Lens"
+     ],
+     "x": "Cynthia Erivo as Elphaba is shot close-up on a 65mm lens, while Ariana Grande as Glinda is shot on a 75mm lens during camera tests and production.",
+     "src": [
+      [
+       "Gold Derby",
+       "https://www.goldderby.com/film/2025/wicked-for-good-cinematographer-alice-brooks-interview/"
+      ]
+     ],
+     "kw": [
+      "focal",
+      "length",
+      "lenses",
+      "close-up"
+     ]
+    },
+    {
+     "n": "Practical torchlight and real flames",
+     "tp": [
+      "Lighting"
+     ],
+     "x": "Scenes at Kiama Ko Castle use real flaming torches and wind so the moving light reflects on faces and the purple wardrobe, providing orange as a transformation color.",
+     "src": [
+      [
+       "The Credits",
+       "https://www.motionpictures.org/2025/11/wicked-for-good-cinematographer-alice-brooks-on-harnessing-fire-shadows-and-mirrors-to-forge-an-unforgettable-finale/"
+      ],
+      [
+       "Gold Derby",
+       "https://www.goldderby.com/film/2025/cinematography-frankenstein-testament-of-ann-lee-wicked-for-good/"
+      ]
+     ],
+     "kw": [
+      "torches",
+      "flames",
+      "lighting",
+      "orange"
+     ]
+    },
+    {
+     "n": "In camera split screen for the melting scene",
+     "tp": [
+      "In camera",
+      "Camera"
+     ],
+     "x": "The set was torn apart to film Glinda and Elphaba simultaneously, putting Glinda on the right in soft blue light and Elphaba on the left in orange torchlight.",
+     "src": [
+      [
+       "The Credits",
+       "https://www.motionpictures.org/2025/11/wicked-for-good-cinematographer-alice-brooks-on-harnessing-fire-shadows-and-mirrors-to-forge-an-unforgettable-finale/"
+      ]
+     ],
+     "kw": [
+      "split",
+      "screen",
+      "camera",
+      "melting"
+     ]
+    },
+    {
+     "n": "Obscuring the frame with a Petzval lens",
+     "tp": [
+      "Lens"
+     ],
+     "x": "Exterior cuts employ a Petzval glass to mask the image boundaries, ensuring spectators experience the same restricted perspective as Glinda through a doorway gap.",
+     "src": [
+      [
+       "The Credits",
+       "https://www.motionpictures.org/2025/11/wicked-for-good-cinematographer-alice-brooks-on-harnessing-fire-shadows-and-mirrors-to-forge-an-unforgettable-finale/"
+      ]
+     ],
+     "kw": [
+      "petzval",
+      "lens",
+      "frame",
+      "mask"
+     ]
+    },
+    {
+     "n": "Switching to a 65mm alpha lens for the finale",
+     "tp": [
+      "Lens"
+     ],
+     "x": "For the very last scene when Glinda finds her true power, the camera switches to shoot her on an Alpha with a 65mm lens.",
+     "src": [
+      [
+       "Gold Derby",
+       "https://www.goldderby.com/film/2025/wicked-for-good-cinematographer-alice-brooks-interview/"
+      ]
+     ],
+     "kw": [
+      "alpha",
+      "lens",
+      "65mm",
+      "finale"
+     ]
+    }
+   ],
+   "more": [
+    {
+     "k": "Feature",
+     "t": "Wicked: For Good | British Cinematographer in conversation with Alice Brooks ASC and David Smith",
+     "s": "British Cinematographer",
+     "u": "https://www.youtube.com/watch?v=Y7IDhCuh5U8",
+     "p": "2025-12-15"
+    },
+    {
+     "k": "Feature",
+     "t": "WICKED: FOR GOOD | DP Alice Brooks, ASC | ShotDeck: Shot Talk",
+     "s": "ShotDeck",
+     "u": "https://www.youtube.com/watch?v=MOqFMB_ls7w",
+     "p": "2025-12-09"
+    },
+    {
+     "k": "Feature",
+     "t": "Wicked: For Good | A Look Behind the Camera with Alice Brooks",
+     "s": "Wicked Movie",
+     "u": "https://www.youtube.com/watch?v=A_-SD9ge8Ng",
+     "p": "2025-12-06"
+    },
+    {
+     "k": "Feature",
+     "t": "Ep. 15 - Behind-The-Scenes with Wicked director Jon M. Chu on the Universal lot talking Wicked, Wicked: For Good, Cinematography, Score, Per",
+     "s": "On Film…With Kevin McCarthy",
+     "u": "https://podcasts.apple.com/us/podcast/ep-15-behind-the-scenes-with-wicked-director-jon-m-chu/id1834491248?i=1000739891725",
+     "p": "2025-12-05"
+    },
+    {
+     "k": "Feature",
+     "t": "The Cinematography of Wicked: For Good, with Alice Brooks and Jon M. Chu | #DolbyCreatorTalks",
+     "s": "Dolby",
+     "u": "https://www.youtube.com/watch?v=-76qdlE-5dU",
+     "p": "2025-11-25"
+    },
+    {
+     "k": "Interview",
+     "t": "\"Wicked: For Good\" DP Alice Brooks on Harnessing Fire & Shadows to Forge an Unforgettable Finale",
+     "s": "The Credits",
+     "u": "https://www.motionpictures.org/2025/11/wicked-for-good-cinematographer-alice-brooks-on-harnessing-fire-shadows-and-mirrors-to-forge-an-unforgettable-finale/",
+     "p": "2025-11-20"
+    },
+    {
+     "k": "Interview",
+     "t": "‘Wicked: For Good’ cinematographer Alice Brooks breaks down ‘Girl in the Bubble’ scene, the film’s emotional core",
+     "s": "Gold Derby",
+     "u": "https://www.goldderby.com/film/2025/wicked-for-good-cinematographer-alice-brooks-interview/",
+     "p": "2025-11-18"
+    },
+    {
+     "k": "Feature",
+     "t": "Film cinematography roundtable celebrates ‘Frankenstein,’ ‘The Testament of Ann Lee,’ and ‘Wicked: For Good’",
+     "s": "Gold Derby",
+     "u": "https://www.goldderby.com/film/2025/cinematography-frankenstein-testament-of-ann-lee-wicked-for-good/",
+     "p": "2025-11-18"
+    }
+   ]
+  },
+  {
    "t": "Your Mother Your Mother Your Mother",
    "y": 2026,
    "dop": "Katelin Arizmendi",
