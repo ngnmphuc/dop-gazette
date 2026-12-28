@@ -67,7 +67,7 @@ if(typeof document!=="undefined"){
 
 /* ---------- from the archive (25 Dec 2026) ----------
    The older podcasts and videos of data/dop-words.json (interviews with the Watchlist cinematographers of any year).
-   Each page has two views: the newest (with a few older finds under it) and the whole archive, by year, by the day it
+   Each page has two views: the newest and the whole archive, by year, by the day it
    was found, by show and cinematographer. An older item never stands above or among the newest rows. */
 var ARS=[["new","Newest first"],["found","Just found"],["old","Oldest first"]];
 var AR={src:null,wl:null,list:[]};
@@ -106,15 +106,6 @@ function arSpans(L){
   return S;
 }
 function inSpan(L,k){if(!k)return L;var p=k.split("-");return L.filter(function(x){var y=arYear(x);return y>=+p[0]&&y<=+p[1]})}
-// A few older finds under the newest rows: from what was found last, one per cinematographer, another choice every day
-function arPick(L,n){
-  var lim=new Date(Date.now()-90*864e5).toISOString().slice(0,10),day=new Date().toISOString().slice(0,10),top="",h=function(x){return arId(x.id+day)};
-  L.forEach(function(x){if(x.a>top)top=x.a});
-  var from=top?new Date(Date.parse(top)-14*864e5).toISOString().slice(0,10):"";
-  var P=L.filter(function(x){return x.p&&x.p<lim}).map(function(x){return[top&&x.a>=from?0:1,h(x),x]}).sort(function(a,b){return a[0]-b[0]||(a[1]<b[1]?-1:1)}),seen={},out=[];
-  P.forEach(function(z){var k=(z[2].n||[])[0];if(out.length<n&&!seen[k]){seen[k]=1;out.push(z[2])}});
-  return out;
-}
 function viewSwitch(id,arch,nNew,nOld,what){
   $(id).innerHTML='<button type="button" data-mview="new" aria-pressed="'+!arch+'">New'+(nNew?' <span class="n">'+nNew+"</span>":"")+'</button><button type="button" data-mview="arch" aria-pressed="'+!!arch+'">'+what+(nOld?' <span class="n">'+nOld+"</span>":"")+"</button>";
 }
@@ -223,13 +214,11 @@ function arVid(x){
 function rlArchive(L){
   var el=$("rlArch"),q=!!(rl.q||rl.dop),k=[rl.arch,rl.arS,rl.arY,rl.arN,rl.q,rl.dop,L.length].join("|");
   if(el.querySelector("iframe")&&el._k===k)return;el._k=k;
-  if(!L.length){el.hidden=!rl.arch;el.innerHTML=rl.arch?'<p class="empty">'+(WORDS.data?q?"No older videos match.":"No older videos yet.":"Loading the archive…")+"</p>":"";return}
-  el.hidden=false;
-  if(!rl.arch&&!q){
-    el.innerHTML='<h2 class="box-h hsec"><span>From the archive</span></h2><p class="march-n">Older videos with the cinematographers of the Watchlist, a new choice every day.</p><div class="vgrid">'+arPick(L,8).map(arVid).join("")+'</div><button type="button" class="more-btn" data-mview="arch">All '+plural(L.length,"older video","older videos")+"</button>";return;
-  }
-  var S=arSort(inSpan(L,rl.arch?rl.arY:""),rl.arch?rl.arS:"new");
-  el.innerHTML=(rl.arch?'<h2 class="vh">From the archive</h2>'+arTools(L,rl.arS,rl.arY):'<h2 class="box-h hsec"><span>From the archive <i class="n">'+L.length+"</i></span></h2>")+'<div class="vgrid">'+S.slice(0,rl.arN).map(arVid).join("")+"</div>"
+  el.hidden=!rl.arch;
+  if(!rl.arch){el.innerHTML="";return}
+  if(!L.length){el.innerHTML='<p class="empty">'+(WORDS.data?q?"No older videos match.":"No older videos yet.":"Loading the archive…")+"</p>";return}
+  var S=arSort(inSpan(L,rl.arY),rl.arS);
+  el.innerHTML='<h2 class="vh">From the archive</h2>'+arTools(L,rl.arS,rl.arY)+'<div class="vgrid">'+S.slice(0,rl.arN).map(arVid).join("")+"</div>"
     +(S.length>rl.arN?'<button type="button" class="more-btn" data-armore="v">Show more ('+(S.length-rl.arN)+")</button>":"");
 }
 // An archive video plays in its own tile, one at a time
@@ -593,28 +582,28 @@ function renderPods(){
   fillSelect("podDop",dopOptions(both,dop));$("podDop").value=dop;
   var pass=function(L){return byWords(byName(L,dop),ui.pq).filter(function(x){return ui.pf===ALL||(x.s||"Podcast")===ui.pf})};
   var list=pass(all),old=pass(arch),pos=posAll(),plain=ui.pf===ALL&&!ui.pq&&!dop;
-  var resume=plain?all.concat(arch).filter(function(x){var q=pos[x.id];return q&&!q.done&&q.t>30&&canPlay(x)}).sort(function(a,b){return pos[b.id].at-pos[a.id].at}).slice(0,3):[];
+  var resume=plain?all.filter(function(x){var q=pos[x.id];return q&&!q.done&&q.t>30&&canPlay(x)}).sort(function(a,b){return pos[b.id].at-pos[a.id].at}).slice(0,3):[];
   $("podResume").innerHTML=resume.length?'<h2 class="box-h mt"><span>Continue listening</span></h2>'+resume.map(epHTML).join(""):"";
   var inA=ui.pv==="arch";
   viewSwitch("podViews",inA,list.length,old.length,"From the archive");
   $("podSub").textContent=inA?plural(old.length,"older episode","older episodes"):loaded?plural(list.length,"new episode","new episodes"):"";
   ["podList","podResume"].forEach(function(id){$(id).hidden=inA});
-  $("podList").innerHTML=list.length?epGroups(list.slice(0,ui.plim)):'<p class="empty">'+(loaded?plain?"No playable episodes in the days loaded.":"No new episodes match.":"Loading episodes…")+"</p>";
+  // Keep each playable episode in just one row, including after "Show more".
+  var rows=list.filter(function(x){return !resume.includes(x)});
+  $("podList").innerHTML=list.length?epGroups(rows.slice(0,ui.plim)):'<p class="empty">'+(loaded?plain?"No playable episodes in the days loaded.":"No new episodes match.":"Loading episodes…")+"</p>";
   var more=$("podMore"),older=olderDayKeys();
-  if(list.length>ui.plim){more.hidden=false;more.disabled=false;more.textContent="Show more"}
+  if(rows.length>ui.plim){more.hidden=false;more.disabled=false;more.textContent="Show more"}
   else if(older.length){more.hidden=false;more.disabled=!!dayPromises[older[0]];more.textContent=more.disabled?"Loading…":"Load older episodes"}
   else more.hidden=true;
   if(inA)more.hidden=true;
   var el=$("podArch"),n=ui.arN||15,k=[ui.pf,ui.pq,dop,n,inA,ui.arS||"",ui.arY||"",old.length].join("|"),h4=function(x){return arHTML(x).replace("<h3>","<h4>").replace("</h3>","</h4>")};
   if(el.querySelector(".ar-em")&&el._k===k)return;
   el._k=k;
-  if(!old.length){el.hidden=!inA;el.innerHTML=inA?'<p class="empty">'+(WORDS.data?"No older episodes match.":"Loading the archive…")+"</p>":"";return}
-  el.hidden=false;
-  if(!inA&&plain){
-    el.innerHTML='<h2 class="box-h hsec"><span>From the archive</span></h2><p class="march-n">Older interviews with the cinematographers of the Watchlist, a new choice every day.</p>'+arPick(old,8).map(h4).join("")+'<button type="button" class="more-btn" data-mview="arch">All '+plural(old.length,"older episode","older episodes")+"</button>";return;
-  }
-  var S=inA?arSort(inSpan(old,ui.arY),ui.arS):old,yr="",byF=inA&&ui.arS==="found";
-  el.innerHTML=(inA?'<h2 class="vh">From the archive</h2>'+arTools(old,ui.arS||"new",ui.arY||""):'<h2 class="box-h hsec"><span>From the archive <i class="n">'+old.length+"</i></span></h2>")
+  el.hidden=!inA;
+  if(!inA){el.innerHTML="";return}
+  if(!old.length){el.innerHTML='<p class="empty">'+(WORDS.data?"No older episodes match.":"Loading the archive…")+"</p>";return}
+  var S=arSort(inSpan(old,ui.arY),ui.arS),yr="",byF=ui.arS==="found";
+  el.innerHTML='<h2 class="vh">From the archive</h2>'+arTools(old,ui.arS||"new",ui.arY||"")
     +S.slice(0,n).map(function(x){var y=byF?"":String(arYear(x)||"Undated"),h=y!==yr?'<h3 class="dayh">'+esc(y)+"</h3>":"";yr=y;return h+h4(x)}).join("")
     +(S.length>n?'<button type="button" class="more-btn" data-armore="p">Show more ('+(S.length-n)+")</button>":"");
 }

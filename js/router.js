@@ -43,8 +43,6 @@ function renderNav(){
   $("navIn").innerHTML=NAV.map(function(n){return'<a href="#'+n[0]+'"'+(key===n[0]?' aria-current="page"':"")+">"+esc(n[1])+"</a>"}).join("");
   $("navUtil").innerHTML='<a href="#search"'+(key==="search"?' aria-current="page"':"")+' aria-label="Search">'+SEARCH_SVG+'<span class="lbl">Search</span></a>';
 }
-// Home: Cinematography or News, each for feature films or for series: [part, address, its full list]
-var PARTS=[["cine","home","cinematography"],["film","home-news","news"],["tvc","home-tv","tv"],["tvn","home-news-tv","news-tv"]];
 // Home's two parts and the tabs of the part on screen. cur: the tab that is open ("" on the front of a part)
 function homeTopics(part,cur){
   return PILLS.filter(function(p){
@@ -53,10 +51,9 @@ function homeTopics(part,cur){
 }
 function pillsHTML(cur,part){
   part=part||pillPart(cur);
-  var F=PARTS.filter(function(p){return p[0]===part})[0]||PARTS[0],news=/^(?:film|tvn)$/.test(part),tv=/^tv/.test(part);
+  var news=/^(?:film|tvn)$/.test(part),tv=/^tv/.test(part);
   return'<div class="sw">'+[[false,"Cinematography",tv?"home-tv":"home"],[true,"News",tv?"home-news-tv":"home-news"]].map(function(s){var on=news===s[0];return'<a href="#'+s[2]+'"'+(on?' aria-current="'+(cur?"true":"page")+'"':"")+">"+s[1]+"</a>"}).join("")+"</div>"
-    +'<div class="sw">'+mediaSwitch(news?"home-news":"home",tv)+'</div><div class="tabs">'
-    +'<a class="pill" href="#'+F[1]+'"'+(cur?"":' aria-current="true"')+">Top Stories</a>"
+    +'<div class="sw">'+mediaSwitch(news?"home-news":"home",tv)+'</div><div class="tabs" data-part="'+esc(part)+'">'
     +homeTopics(part,cur).map(function(p){return'<a class="pill" href="#home-'+p[0]+'"'+(cur===p[0]?' aria-current="true"':"")+">"+esc(p[1])+"</a>"}).join("")
     +"</div>";
 }
@@ -184,7 +181,7 @@ var scrT=0;
 function curKey(){return location.hash||"#home"}
 // The story nearest the top of the screen is kept as an anchor: images or blocks that settle after the list is
 // drawn again would shift a plain pixel position
-function topAnchor(){var as=document.querySelectorAll('main section.view:not([hidden]) a[href^="#read-"]');for(var i=0;i<as.length;i++){var r=as[i].getBoundingClientRect();if(r.height&&r.top>=0)return{a:as[i].getAttribute("href"),o:Math.round(r.top),area:(as[i].closest("#homeList,#listBody,#hTopics,#hero,#subs,#topicHero,#topicSubs")||{}).id,pic:as[i].classList.contains("pic")}}return null}
+function topAnchor(){var as=document.querySelectorAll('main section.view:not([hidden]) a[href^="#read-"]');for(var i=0;i<as.length;i++){var r=as[i].getBoundingClientRect();if(r.height&&r.top>=0)return{a:as[i].getAttribute("href"),o:Math.round(r.top),area:(as[i].closest("#homeList,#listBody,#hTopics,#hero,#subs")||{}).id,pic:as[i].classList.contains("pic")}}return null}
 window.addEventListener("scroll",function(){if(ui.r&&(ui.r.v==="read"||ui.r.v==="reels"&&location.hash.indexOf("#videos")!==0))return;var k=curKey(),t=topAnchor();SCR[k]={y:window.scrollY,lim:ui.lim,a:t&&t.a,o:t&&t.o,area:t&&t.area,pic:t&&t.pic};clearTimeout(scrT);scrT=setTimeout(function(){try{sessionStorage.setItem("dgScroll",JSON.stringify(SCR))}catch(e){}},300)},{passive:true});
 var userMoved=false;["wheel","touchstart","keydown"].forEach(function(ev){window.addEventListener(ev,function(){userMoved=true},{passive:true})});
 function restoreScroll(s){

@@ -1,6 +1,5 @@
 // feed.js: Story cards and rows, the home page, Latest and its filters, Tech, Film News lists.
 // ES module, loaded by index.html without a build step.
-import { renderTopic } from "./home.js";
 import { pillarOf, filmNewsTabOf, tvNewsTabOf } from "./filmpillars.js";
 import { seriesIndex, tvOf } from "./tvcore.js";
 import { pillKey, findFeed, loadFilmDay, filmDayLoading, $, norm, LS, loadErrHTML, ALL, CATS, D, G, LANG, PLAY_SVG, TECH_LABEL, TECH_TAGS, catHref, catLabel, catOfItem, conn, dayKey, dayLabel, dayPromises, dm, dmy, ensureScopeData, esc, feedAll, fhay, filmAll, fresh, ft, getJSON, hm, host, inCat, isPill, pillPart, kindTxt, loaded, nk, pillLabel, plural, safeUrl, slug, timeShort, ts, tt, tx, ui, when, offTopic, fmtTag, utcStamp, isRead } from "./state.js";
@@ -436,7 +435,6 @@ function renderList(r){
   $("listSub").textContent=loaded?plural(list.length,"story","stories")+(sub?" · "+sub:""):"";
   $("listInfo").innerHTML=info;$("listInfo").hidden=!info;
   var shown=groupSeries(list);ui.listN=shown.length;
-  renderTopic(sub_&&pillKey(r.p)?shown:null);
   // Latest and each section carry a Film news block after the 8th story
   var fp="";
   // A file that failed to load gets an error with Retry, never "no stories"

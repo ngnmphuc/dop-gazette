@@ -93,7 +93,7 @@ function contendersOf(year){
       });
     });
   });
-  return Array.from(by.values()).map(function(o){o.n=Object.keys(o.at).length;return o}).filter(function(f){return f.n>1}).sort(function(a,b){return b.n-a.n||a.t.localeCompare(b.t)}).slice(0,16);
+  return Array.from(by.values()).map(function(o){o.n=Object.keys(o.at).length;return o}).sort(function(a,b){return b.n-a.n||a.t.localeCompare(b.t)});
 }
 function contenders(){var y=new Date().getFullYear(),L=contendersOf(y);L.year=y;return L}
 function whoLinks(s){return splitPeople(s).slice(0,3).map(function(n){return'<a href="#dop-'+esc(slug(n))+'">'+esc(n)+"</a>"}).join(", ")}
@@ -154,26 +154,11 @@ function renderLead(P,hero,subs){
   subs.innerHTML=P.slice(1).map(function(c){return subHTML(c.lead).replace(/<\/div><\/article>$/,trendNote(c)+"</div></article>")}).join("");
   hero.parentElement.classList.toggle("solo",P.length===1);
 }
-function renderMedia(W,prefix){
-  $(prefix+"WatchBody").innerHTML=W.v.map(function(x){var th=thumbOf(x);return'<article class="hw"><a class="vthumb" href="#videos-'+esc(x.id)+'" aria-label="Watch: '+esc(tt(x))+'">'+(th?'<img src="'+esc(th)+'" alt="" loading="lazy" decoding="async" width="480" height="270" referrerpolicy="no-referrer">':"")+'<span class="vplay">'+PLAY_SVG+'</span></a><h3><a href="#videos-'+esc(x.id)+'">'+esc(tt(x))+'</a></h3><div class="vsrc">'+esc(x.s||x.d||"")+"</div></article>"}).join("");
-  $(prefix+"Watch").hidden=!W.v.length;
-  $(prefix+"PodsBody").innerHTML=W.a.map(epHTML).join("");
-  $(prefix+"Pods").hidden=!W.a.length;
-}
-function renderTopic(list){
-  var active=!!list;
-  $("v-list").classList.toggle("topic",active);
-  $("listTitle").parentElement.classList.toggle("vh",active);
-  $("topicLatest").hidden=!active;
-  var pool=(list||[]).filter(function(x){return!isDeath(x)&&!isLowQ(x)&&!isPod(x)}).slice(0,40);
-  var now=Date.now(),lead=pickLead(pool,function(x){
-    return (safeUrl(x.i)?4:0)+verdictHot(x)-(now-ft(x))/864e5;
-  },5);
-  $("topicTop").hidden=!lead.length;
-  renderLead(lead.map(function(x){return{lead:x,rest:[]}}),$("topicHero"),$("topicSubs"));
-  var used=new Set(lead.map(function(x){return x.id}));
-  var rest=(list||[]).filter(function(x){return!used.has(x.id)&&!isDeath(x)});
-  renderMedia({v:rest.filter(function(x){return isVid(x)&&!isShort(x)&&!isPod(x)}).slice(0,3),a:rest.filter(isPod).slice(0,3)},"topic");
+function renderMedia(W){
+  $("hWatchBody").innerHTML=W.v.map(function(x){var th=thumbOf(x);return'<article class="hw"><a class="vthumb" href="#videos-'+esc(x.id)+'" aria-label="Watch: '+esc(tt(x))+'">'+(th?'<img src="'+esc(th)+'" alt="" loading="lazy" decoding="async" width="480" height="270" referrerpolicy="no-referrer">':"")+'<span class="vplay">'+PLAY_SVG+'</span></a><h3><a href="#videos-'+esc(x.id)+'">'+esc(tt(x))+'</a></h3><div class="vsrc">'+esc(x.s||x.d||"")+"</div></article>"}).join("");
+  $("hWatch").hidden=!W.v.length;
+  $("hPodsBody").innerHTML=W.a.map(epHTML).join("");
+  $("hPods").hidden=!W.a.length;
 }
 // The page opens with twelve of the latest stories, not a full list; "Show more" adds the usual step
 var HOLD=28;
@@ -215,7 +200,7 @@ function renderHome(){
   }
   $("hSpot").hidden=!S;
   var W=watchPick(used,film,tv?tvn?"news":"cine":"");W.v.concat(W.a).forEach(function(x){used.add(x.id)});
-  renderMedia(W,"h");
+  renderMedia(W);
   var fs=tv?nextPremieres():festStrip();
   $("hDates").innerHTML=fs;$("hDates").hidden=!fs;
   // Every story of this part, newest first; a story shown above is listed here too
@@ -229,4 +214,4 @@ function renderHome(){
   else more.hidden=true;
 }
 
-export { renderTopic, filmYear, contendersOf, renderHome, contenders };
+export { filmYear, contendersOf, renderHome, contenders };
