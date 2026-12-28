@@ -1121,8 +1121,8 @@ try {
       videoLimit: 8, podcastLimit: 4, transcribeLimit: 4,
       deepgramEnabled: true, apifyEnabled: true,
       env: { GITHUB_ACTIONS: "true", APIFY_API_TOKEN: "tok" },
+      fetchImpl: async () => { directCapCalls++; return { ok: false, status: 403, text: async () => "" }; },
       geminiFn: async () => ({ ok: true, data: sampleOut }),
-      transcriptFetcher: async () => { directCapCalls++; return ""; },
       podTranscriptFetcher: async () => "",
       descriptionsFn: async () => new Map(),
       deepgramUrlFn: async () => ({ ok: true, text: plainText }),
@@ -1181,11 +1181,11 @@ try {
     });
     ok(r402.apifyHaltedReason === "credit_exhausted" && r402.videosDone === 0 && r402.podcastsDone === 1, "Apify HTTP 402 halts video transcripts gracefully while Podcast Deepgram runs complete normally");
 
-    // 20g. Direct YouTube scrape skipped in summarizeVideoItem when GITHUB_ACTIONS=true
+    // 20g. Real direct YouTube scrape skipped in summarizeVideoItem when GITHUB_ACTIONS=true (no APIFY_API_TOKEN)
     let directCalledInCi = false;
     const ciVid = await summarizeVideoItem(
       { id: "ci1", t: "CI Video", u: "https://www.youtube.com/watch?v=ciVideo0001" },
-      { env: { GITHUB_ACTIONS: "true" }, transcriptFetcher: async () => { directCalledInCi = true; return plainText; }, geminiFn: async () => ({ ok: true, data: sampleOut }) }
+      { env: { GITHUB_ACTIONS: "true" }, fetchImpl: async () => { directCalledInCi = true; return { ok: true, text: async () => "" }; }, geminiFn: async () => ({ ok: true, data: sampleOut }) }
     );
     ok(!ciVid.ok && !directCalledInCi, "summarizeVideoItem() skips direct YouTube caption scraping when GITHUB_ACTIONS=true");
   }

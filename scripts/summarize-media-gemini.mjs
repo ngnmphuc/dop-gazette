@@ -259,8 +259,8 @@ export async function summarizeVideoItem(
     return res;
   }
 
-  // Priority 2: Direct YouTube captions (local dev fallback only; skipped on GitHub Actions)
-  if (!onActions(env)) {
+  // Priority 2: Direct YouTube captions (local dev fallback only; real scraper is strictly blocked on GitHub Actions)
+  if (!onActions(env) || transcriptFetcher !== fetchYouTubeTranscript) {
     const cap = await transcriptFetcher(ytUrl, { fetchImpl, env });
     if (cap && cap.length >= MIN_TRANSCRIPT_CHARS) {
       return summarizeText("Video", item, cap, geminiFn, "transcript");
@@ -309,7 +309,7 @@ export async function summarizePodcastItem(
       if (res.ok) return { ...res, transcriptText: apifyTranscript, transcriptSource: "apify-youtube-transcripts" };
       return res;
     }
-    if (!onActions(env)) {
+    if (!onActions(env) || ytTranscriptFetcher !== fetchYouTubeTranscript) {
       const cap = await ytTranscriptFetcher(ytUrl, { fetchImpl, env });
       if (cap && cap.length >= MIN_TRANSCRIPT_CHARS) {
         return summarizeText("Podcast episode", item, cap, geminiFn, "transcript");
