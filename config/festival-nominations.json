@@ -905,6 +905,70 @@
           ]
         }
       ]
+    },
+    {
+      "id": "bsc",
+      "year": 2027,
+      "edition": "2027 BSC Awards",
+      "stage": "nominated",
+      "announcedAt": "2026-12-28",
+      "source": "https://bscine.com/awards",
+      "categories": [
+        {
+          "name": "Cinematography In A Short Film (BSC Club)",
+          "camera": true,
+          "nominees": [
+            {
+              "film": "Siobhan",
+              "cinematographer": "Jonathon Le Grice"
+            },
+            {
+              "film": "Magid & Zafar",
+              "cinematographer": "Jaime Ackroyd"
+            },
+            {
+              "film": "Molly",
+              "cinematographer": "Darius Shu"
+            }
+          ]
+        },
+        {
+          "name": "Cinematography In A Short Film (Postgraduate Student)",
+          "camera": true,
+          "nominees": [
+            {
+              "film": "Sugar Apples In Monsoon",
+              "cinematographer": "Swarnim Gawade"
+            },
+            {
+              "film": "Pickled",
+              "cinematographer": "Hayley Grant"
+            },
+            {
+              "film": "Shuck",
+              "cinematographer": "Vaibhav Sanghavi"
+            }
+          ]
+        },
+        {
+          "name": "Cinematography In A Short Film (Undergraduate Student)",
+          "camera": true,
+          "nominees": [
+            {
+              "film": "The Ambrose Finch",
+              "cinematographer": "Arnav Sharma"
+            },
+            {
+              "film": "Culling",
+              "cinematographer": "Joe Nicholls"
+            },
+            {
+              "film": "Isn't She Lovely",
+              "cinematographer": "Benjamin Elliott"
+            }
+          ]
+        }
+      ]
     }
   ]
 }
