@@ -1,22 +1,23 @@
 #!/usr/bin/env node
-// 3-Tier Podcast & Video Transcript + Craft Summary Pipeline (Wave 2):
-//   Tier 1 (0 API cost): <podcast:transcript> from RSS or YouTube captions.
-//   Tier 2 (Deepgram Nova-3, when DEEPGRAM_API_KEY is set, capped at --transcribe-limit 4/run):
-//     - Podcasts with direct .mp3/.m4a URL: JSON { url } straight to Deepgram (no download/ffmpeg).
-//     - Never YouTube: its audio is not downloaded (yt-dlp was taken out on 28 Dec 2026).
-//     - Saves clean diarized transcript (Speaker 0/1 + timestamps) to data/media-transcripts/<id>.json.
-//   Tier 3 (Videos): the maker's own description of the video, from the channel's public feed or, with YOUTUBE_API_KEY,
-//     from the YouTube Data API. YouTube asks GitHub's servers to prove they are no robot, for captions and audio alike
-//     (0 of 252 videos on 27 Dec 2026); that check is not worked around. summarySource: "description".
-//   Tier 3 (Podcasts): strip sponsor/ad boilerplate from RSS show notes; if >= 400 chars remain,
-//     summarize via Gemini tier "lite" (gemini-3.5-flash-lite) and tag summarySource: "show_notes".
-// Never summarizes from a title alone. Keeps Wave 1's tier: "lite" (5s pacing, 60K guard) & ai-cache dedup.
+// Podcast & Video Transcript + Craft Summary Pipeline:
+//   Podcasts (.mp3/.m4a):
+//     - Tier 1 (0 API cost): <podcast:transcript> from RSS.
+//     - Tier 2 (Deepgram Nova-3, when DEEPGRAM_API_KEY is set, capped at --transcribe-limit 4/run):
+//       Direct RSS audio URL JSON { url } -> diarized transcript saved to data/media-transcripts/<id>.json.
+//     - Tier 3: Strip sponsor/ad boilerplate from RSS show notes; if >= 400 chars remain -> summarySource: "show_notes".
+//   YouTube Videos & YouTube-hosted Podcasts:
+//     - Cloud-safe primary (CI): Apify batched YouTube transcript provider (APIFY_API_TOKEN, default farovin~youtube-transcripts),
+//       cached permanently in data/media-transcripts/<id>.json + ai-cache (including no_captions). No yt-dlp on Actions.
+//     - Local dev fallback (!GITHUB_ACTIONS && !APIFY_API_TOKEN): direct YouTube watch-page captionTracks.
+//     - Description fallback: maker's description (>= 300 chars) -> summarySource: "description".
+// Never summarizes from a title alone. Keeps Wave 1's tier: "lite" (5s pacing, 18K/60K guard) & ai-cache dedup.
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { callGeminiJSON, hasGeminiKey, capText } from "./lib/gemini.mjs";
 import { contentHash, loadAiCache, saveAiCache, cacheHas, cacheSet, dopWordsArchivePath } from "./lib/ai-cache.mjs";
 import { hasDeepgramKey, transcribeUrlWithDeepgram } from "./lib/deepgram.mjs";
+import { hasApifyToken, fetchYouTubeTranscriptsViaApify } from "./lib/apify.mjs";
 
 const ROOT = process.env.MEDIA_ROOT ? path.resolve(process.env.MEDIA_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DATA_DIR = process.env.MEDIA_DATA_DIR ? path.resolve(process.env.MEDIA_DATA_DIR) : path.join(ROOT, "data");
@@ -231,7 +232,10 @@ async function summarizeText(kind, item, text, geminiFn, summarySource = "transc
 }
 
 /**
- * Video funnel (captions, on a computer of your own only → the maker's description).
+ * Video funnel:
+ *   1) Cloud-safe Apify transcript (when pre-fetched via APIFY_API_TOKEN)
+ *   2) Direct YouTube captions (local dev fallback only, skipped when GITHUB_ACTIONS=true)
+ *   3) Substantial maker description (>= 300 chars)
  * Never summarizes from a title alone.
  */
 export async function summarizeVideoItem(
@@ -241,18 +245,29 @@ export async function summarizeVideoItem(
     geminiFn = callGeminiJSON,
     transcriptFetcher = fetchYouTubeTranscript,
     description = "",
+    apifyTranscript = "",
+    env = process.env,
   } = {}
 ) {
   const ytUrl = canonicalYouTubeUrl(item?.vidUrl || item?.u || "");
   if (!ytUrl) return { ok: false, skipped: true, reason: "not_youtube" };
 
-  // Tier 1: YouTube captions (0 API cost)
-  const cap = await transcriptFetcher(ytUrl, { fetchImpl });
-  if (cap && cap.length >= MIN_TRANSCRIPT_CHARS) {
-    return summarizeText("Video", item, cap, geminiFn, "transcript");
+  // Priority 1: Cloud-safe Apify YouTube transcript
+  if (apifyTranscript && apifyTranscript.length >= MIN_TRANSCRIPT_CHARS) {
+    const res = await summarizeText("Video", item, apifyTranscript, geminiFn, "transcript");
+    if (res.ok) return { ...res, transcriptText: apifyTranscript, transcriptSource: "apify-youtube-transcripts" };
+    return res;
   }
 
-  // Tier 3: the maker's description, when it says enough
+  // Priority 2: Direct YouTube captions (local dev fallback only; skipped on GitHub Actions)
+  if (!onActions(env)) {
+    const cap = await transcriptFetcher(ytUrl, { fetchImpl, env });
+    if (cap && cap.length >= MIN_TRANSCRIPT_CHARS) {
+      return summarizeText("Video", item, cap, geminiFn, "transcript");
+    }
+  }
+
+  // Priority 3: The maker's description, when it says enough
   const desc = stripSponsorBoilerplate(description);
   if (desc.length >= MIN_DESCRIPTION_CHARS) return summarizeText("Video", item, desc, geminiFn, "description");
 
@@ -261,8 +276,8 @@ export async function summarizeVideoItem(
 
 /**
  * Podcast 3-tier funnel:
- *   Tier 1: <podcast:transcript> (or YouTube captions for video podcasts)
- *   Tier 2: Deepgram Nova-3 (direct audio URL JSON { url }; a podcast hosted on YouTube goes on to its notes)
+ *   Tier 1: <podcast:transcript> (or Apify / local YouTube captions for YouTube-hosted podcasts)
+ *   Tier 2: Deepgram Nova-3 strictly for direct RSS podcast audio URLs (.mp3/.m4a)
  *   Tier 3: Substantial show notes (>= 400 chars after sponsor stripping) -> summarySource: "show_notes"
  */
 export async function summarizePodcastItem(
@@ -274,6 +289,8 @@ export async function summarizePodcastItem(
     ytTranscriptFetcher = fetchYouTubeTranscript,
     canTranscribe = false,
     deepgramUrlFn = transcribeUrlWithDeepgram,
+    apifyTranscript = "",
+    env = process.env,
   } = {}
 ) {
   // Tier 1: Published <podcast:transcript>
@@ -284,12 +301,19 @@ export async function summarizePodcastItem(
     }
   }
 
-  // Tier 1b: YouTube captions if podcast episode is hosted on YouTube
+  // Tier 1b: YouTube transcript if podcast episode is hosted on YouTube (Apify in CI, direct captions locally)
   const ytUrl = canonicalYouTubeUrl(item?.vidUrl || item?.u || "");
   if (ytUrl) {
-    const cap = await ytTranscriptFetcher(ytUrl, { fetchImpl });
-    if (cap && cap.length >= MIN_TRANSCRIPT_CHARS) {
-      return summarizeText("Podcast episode", item, cap, geminiFn, "transcript");
+    if (apifyTranscript && apifyTranscript.length >= MIN_TRANSCRIPT_CHARS) {
+      const res = await summarizeText("Podcast episode", item, apifyTranscript, geminiFn, "transcript");
+      if (res.ok) return { ...res, transcriptText: apifyTranscript, transcriptSource: "apify-youtube-transcripts" };
+      return res;
+    }
+    if (!onActions(env)) {
+      const cap = await ytTranscriptFetcher(ytUrl, { fetchImpl, env });
+      if (cap && cap.length >= MIN_TRANSCRIPT_CHARS) {
+        return summarizeText("Podcast episode", item, cap, geminiFn, "transcript");
+      }
     }
   }
 
@@ -412,12 +436,15 @@ export async function runMediaSummarization({
   podTranscriptFetcher = fetchPodcastTranscript,
   deepgramUrlFn = transcribeUrlWithDeepgram,
   deepgramEnabled = hasDeepgramKey(),
+  apifyBatchFn = fetchYouTubeTranscriptsViaApify,
+  env = process.env,
+  apifyEnabled = hasApifyToken(env),
   descriptionsFn = fetchVideoDescriptions,
   now = Date.now(),
 } = {}) {
   if (geminiFn === callGeminiJSON && !hasGeminiKey()) {
     console.log("[summarize-media] GEMINI_API_KEY is not set; skipping media summarization cleanly.");
-    return { skipped: true, reason: "missing_key", videosDone: 0, podcastsDone: 0, transcribedCount: 0 };
+    return { skipped: true, reason: "missing_key", videosDone: 0, podcastsDone: 0, transcribedCount: 0, apifyFetched: 0 };
   }
 
   const summariesPath = path.join(dataDir, "media-summaries.json");
@@ -476,10 +503,60 @@ export async function runMediaSummarization({
   const orderedPodcasts = prioritizeWatchlistCandidates(podcasts, wlMatcher);
 
   const descriptions = await descriptionsFn(videos.filter((v) => !store.items[v.id]?.keyPoints?.length), {
-    channels: readJson(path.join(root, "config", "gather.json"), {}).youtube || [], apiKey: process.env.YOUTUBE_API_KEY || "", fetchImpl,
+    channels: readJson(path.join(root, "config", "gather.json"), {}).youtube || [], apiKey: env.YOUTUBE_API_KEY || "", fetchImpl,
   });
   const descOf = (v) => descriptions.get(extractYouTubeId(v.vidUrl || v.u)) || "";
-  console.log(`[summarize-media] ${videos.length} videos, ${descriptions.size} descriptions read, ${videos.filter((v) => stripSponsorBoilerplate(descOf(v)).length >= MIN_DESCRIPTION_CHARS).length} long enough to summarize`);
+
+  // Single batched Apify YouTube transcript request for pending Watchlist-prioritized videos & YT-hosted podcasts
+  const apifyTranscripts = new Map();
+  const apifyNoCaptions = new Set();
+  let apifyHaltedReason = "";
+  if (apifyEnabled && (videoLimit > 0 || podcastLimit > 0)) {
+    const batchUrls = [];
+    const seenYt = new Set();
+    const queueYt = (item, cap) => {
+      if (batchUrls.length >= cap) return;
+      if (store.items[item.id]?.keyPoints?.length) return;
+      const ytUrl = canonicalYouTubeUrl(item.vidUrl || item.u);
+      const ytId = extractYouTubeId(ytUrl);
+      if (!ytId || seenYt.has(ytId)) return;
+      // Permanent zero-rebill cache for captionless videos
+      if (cacheHas(cache, `apify:${ytId}`, ytId, { ttlDays: 3650, now })) return;
+      seenYt.add(ytId);
+      batchUrls.push(ytUrl);
+    };
+    const vidCap = Math.max(0, videoLimit);
+    for (const v of orderedVideos) {
+      const description = descOf(v);
+      const h = contentHash({ u: v.vidUrl || v.u, t: v.t, ...(description ? { d: description.slice(0, 200) } : {}) });
+      if (cacheHas(cache, `vid:${v.id}`, h, { ttlDays: 60, now })) continue;
+      queueYt(v, vidCap);
+    }
+    const totalCap = batchUrls.length + Math.max(0, podcastLimit);
+    for (const p of orderedPodcasts) {
+      if (p.transcriptUrl || p.au) continue;
+      const h = contentHash({ u: p.u, au: p.au || "", tr: p.transcriptUrl || "", notes: (p.contentEncoded || p.x || "").slice(0, 200) });
+      if (cacheHas(cache, `pod:${p.id}`, h, { ttlDays: 60, now })) continue;
+      queueYt(p, totalCap);
+    }
+
+    if (batchUrls.length) {
+      const apRes = await apifyBatchFn(batchUrls, { fetchImpl });
+      if (apRes?.ok) {
+        for (const [ytId, text] of apRes.transcripts || []) apifyTranscripts.set(ytId, text);
+        for (const ytId of apRes.noCaptions || []) {
+          apifyNoCaptions.add(ytId);
+          cacheSet(cache, `apify:${ytId}`, { ok: false, reason: "no_captions" }, ytId, now);
+        }
+        console.log(`[summarize-media] Apify batch: requested=${batchUrls.length}, fetched=${apifyTranscripts.size}, no_captions=${apifyNoCaptions.size}`);
+      } else if (apRes?.stopRun) {
+        apifyHaltedReason = apRes.reason || "error";
+        console.warn(`[summarize-media] Apify halted (${apifyHaltedReason}, status=${apRes.status || 0}); continuing with remaining sources & podcasts.`);
+      }
+    }
+  }
+
+  console.log(`[summarize-media] ${videos.length} videos, ${apifyTranscripts.size} Apify transcripts, ${descriptions.size} descriptions read`);
 
   let videosDone = 0;
   let podcastsDone = 0;
@@ -492,7 +569,7 @@ export async function runMediaSummarization({
   const maxPodcastAttempts = Math.max(podcastLimit * 8, 16);
   const HARD_STOP_REASONS = new Set(["rate_limited", "quota_exhausted", "server_error", "timeout", "network_error", "missing_key", "api_error"]);
 
-  const saveSummary = (item, summary, transcriptText = "") => {
+  const saveSummary = (item, summary, transcriptText = "", transcriptSource = "deepgram-nova-3") => {
     let transcriptId = "";
     let hasTranscript = false;
     if (transcriptText && !dryRun) {
@@ -505,7 +582,7 @@ export async function runMediaSummarization({
           u: item.u,
           t: item.t || "",
           s: item.s || "",
-          source: "deepgram-nova-3",
+          source: transcriptSource,
           text: transcriptText,
           at: new Date(now).toISOString(),
         }, null, 2) + "\n",
@@ -532,9 +609,11 @@ export async function runMediaSummarization({
     for (const v of list) {
       if (videosDone >= videoLimit || videoAttempts >= maxVideoAttempts) break;
       if (store.items[v.id]?.keyPoints?.length) continue;
+      const ytId = extractYouTubeId(v.vidUrl || v.u);
+      const apifyText = ytId ? (apifyTranscripts.get(ytId) || "") : "";
       const description = descOf(v);
       const h = contentHash({ u: v.vidUrl || v.u, t: v.t, ...(description ? { d: description.slice(0, 200) } : {}) });
-      if (cacheHas(cache, `vid:${v.id}`, h, { ttlDays: 60, now })) continue;
+      if (!apifyText && cacheHas(cache, `vid:${v.id}`, h, { ttlDays: 60, now })) continue;
 
       videoAttempts++;
       const r = await summarizeVideoItem(v, {
@@ -542,10 +621,12 @@ export async function runMediaSummarization({
         geminiFn,
         transcriptFetcher,
         description,
+        apifyTranscript: apifyText,
+        env,
       });
       if (r.ok && r.summary) {
-        saveSummary(v, r.summary);
-        cacheSet(cache, `vid:${v.id}`, { ok: true, src: r.summary.summarySource }, h, now);
+        saveSummary(v, r.summary, r.transcriptText || "", r.transcriptSource || "apify-youtube-transcripts");
+        cacheSet(cache, `vid:${v.id}`, { ok: true, src: r.summary.summarySource, apify: Boolean(r.transcriptText) }, h, now);
         videosDone++;
       } else {
         skippedNoSource++;
@@ -553,7 +634,8 @@ export async function runMediaSummarization({
           console.warn(`[summarize-media] Stopping video pass early (${r.reason}) after ${videoAttempts} attempts.`);
           return false;
         }
-        cacheSet(cache, `vid:${v.id}`, { ok: false, reason: r.reason }, h, now);
+        const reason = apifyNoCaptions.has(ytId) ? "no_captions" : r.reason;
+        cacheSet(cache, `vid:${v.id}`, { ok: false, reason }, h, now);
       }
     }
     return true;
@@ -563,8 +645,10 @@ export async function runMediaSummarization({
     for (const p of list) {
       if (podcastsDone >= podcastLimit || podcastAttempts >= maxPodcastAttempts) break;
       if (store.items[p.id]?.keyPoints?.length) continue;
+      const ytId = extractYouTubeId(p.vidUrl || p.u);
+      const apifyText = ytId ? (apifyTranscripts.get(ytId) || "") : "";
       const h = contentHash({ u: p.u, au: p.au || "", tr: p.transcriptUrl || "", notes: (p.contentEncoded || p.x || "").slice(0, 200) });
-      if (cacheHas(cache, `pod:${p.id}`, h, { ttlDays: 60, now })) continue;
+      if (!apifyText && cacheHas(cache, `pod:${p.id}`, h, { ttlDays: 60, now })) continue;
 
       podcastAttempts++;
       const canTranscribe = !deepgramHalted && transcribedCount < transcribeLimit;
@@ -575,6 +659,8 @@ export async function runMediaSummarization({
         ytTranscriptFetcher: transcriptFetcher,
         canTranscribe,
         deepgramUrlFn,
+        apifyTranscript: apifyText,
+        env,
       });
       if (r.deepgramStop) {
         deepgramHalted = true;
@@ -582,8 +668,8 @@ export async function runMediaSummarization({
       }
       if (r.transcribed) transcribedCount++;
       if (r.ok && r.summary) {
-        saveSummary(p, r.summary, r.transcriptText || "");
-        cacheSet(cache, `pod:${p.id}`, { ok: true, src: r.summary.summarySource, dg: Boolean(r.transcribed) }, h, now);
+        saveSummary(p, r.summary, r.transcriptText || "", r.transcriptSource || "deepgram-nova-3");
+        cacheSet(cache, `pod:${p.id}`, { ok: true, src: r.summary.summarySource, dg: Boolean(r.transcribed), apify: r.transcriptSource === "apify-youtube-transcripts" }, h, now);
         podcastsDone++;
       } else {
         skippedNoSource++;
@@ -604,22 +690,28 @@ export async function runMediaSummarization({
   const wlPodcasts = orderedPodcasts.filter((p) => watchlistPriorityOf(p, wlMatcher) > 0);
   const otherPodcasts = orderedPodcasts.filter((p) => watchlistPriorityOf(p, wlMatcher) === 0);
 
-  // Within each group the videos that can be summarized come first, so the tries are not spent on those that cannot
-  const canDo = (list) => [...list].sort((a, b) => (stripSponsorBoilerplate(descOf(b)).length >= MIN_DESCRIPTION_CHARS) - (stripSponsorBoilerplate(descOf(a)).length >= MIN_DESCRIPTION_CHARS));
+  // Within each group: videos with an Apify transcript first, then long descriptions, so slots are well spent
+  const videoRank = (v) => {
+    const ytId = extractYouTubeId(v.vidUrl || v.u);
+    if (ytId && apifyTranscripts.has(ytId)) return 2;
+    if (stripSponsorBoilerplate(descOf(v)).length >= MIN_DESCRIPTION_CHARS) return 1;
+    return 0;
+  };
+  const canDo = (list) => [...list].sort((a, b) => videoRank(b) - videoRank(a));
   const vidOk = await processVideoList(canDo(wlVideos));
   const podOk = await processPodcastList(wlPodcasts);
   if (vidOk) await processVideoList(canDo(otherVideos));
   if (podOk) await processPodcastList(otherPodcasts);
 
-  if (!dryRun && (videosDone > 0 || podcastsDone > 0 || pruned > 0 || Object.keys(cache.entries || {}).length > 0)) {
+  if (!dryRun && (videosDone > 0 || podcastsDone > 0 || pruned > 0 || apifyNoCaptions.size > 0 || Object.keys(cache.entries || {}).length > 0)) {
     store.updatedAt = new Date(now).toISOString();
     fs.mkdirSync(dataDir, { recursive: true });
     fs.writeFileSync(summariesPath, JSON.stringify(store, null, 2) + "\n", "utf8");
     saveAiCache(cachePath, cache, { maxEntries: 6000, ttlDays: 180, now });
   }
 
-  console.log(`[summarize-media] Done: videos=${videosDone}/${videoLimit}, podcasts=${podcastsDone}/${podcastLimit}, deepgram=${transcribedCount}/${transcribeLimit}, skipped=${skippedNoSource}${dryRun ? " (dry-run)" : ""}`);
-  return { skipped: false, videosDone, podcastsDone, transcribedCount, skippedNoSource };
+  console.log(`[summarize-media] Done: videos=${videosDone}/${videoLimit}, podcasts=${podcastsDone}/${podcastLimit}, apify=${apifyTranscripts.size}, deepgram=${transcribedCount}/${transcribeLimit}, skipped=${skippedNoSource}${dryRun ? " (dry-run)" : ""}`);
+  return { skipped: false, videosDone, podcastsDone, transcribedCount, apifyFetched: apifyTranscripts.size, apifyHaltedReason, skippedNoSource };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {

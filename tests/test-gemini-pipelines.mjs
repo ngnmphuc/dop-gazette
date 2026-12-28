@@ -1019,6 +1019,177 @@ try {
     ok(r2.videosDone === 1 && r2.podcastsDone === 1 && !!st2.items.v_other && !!st2.items.p_other, "runMediaSummarization() falls through to non-Watchlist videos/podcasts once Watchlist items are done");
   }
 
+  // ---------- 20. Apify Cloud-Safe YouTube Transcript Provider ----------
+  {
+    const {
+      DEFAULT_APIFY_YT_ACTOR,
+      buildApifyEndpoint,
+      extractApifyTranscriptText,
+      fetchYouTubeTranscriptsViaApify,
+    } = await import("../scripts/lib/apify.mjs");
+    const { runMediaSummarization, summarizeVideoItem } = await import("../scripts/summarize-media-gemini.mjs");
+
+    // 20a. Endpoint & actor override (token never in URL)
+    const epDefault = buildApifyEndpoint();
+    const epCustom = buildApifyEndpoint("custom~actor-id");
+    ok(
+      DEFAULT_APIFY_YT_ACTOR === "farovin~youtube-transcripts"
+        && epDefault === "https://api.apify.com/v2/acts/farovin~youtube-transcripts/run-sync-get-dataset-items"
+        && epCustom === "https://api.apify.com/v2/acts/custom~actor-id/run-sync-get-dataset-items",
+      "buildApifyEndpoint() defaults to farovin~youtube-transcripts and supports custom actor override"
+    );
+
+    // 20b. Batched POST request, Authorization: Bearer header, token absent from URL, defensive plain + segment parsing
+    let apUrl = "", apAuth = "", apBody = null;
+    const plainText = "We lit the entire practical corridor with an ARRI SkyPanel bounced through unbleached muslin and paired it with Cooke Anamorphic primes at T2.8 across the night shoot. ".repeat(2);
+    const apBatchRes = await fetchYouTubeTranscriptsViaApify(
+      [
+        "https://www.youtube.com/watch?v=apifyVid001",
+        "https://youtu.be/apifyVid002",
+        "https://www.youtube.com/watch?v=apifyNoCap3",
+      ],
+      {
+        apiToken: "apify_secret_test_token_123",
+        fetchImpl: async (u, init) => {
+          apUrl = String(u);
+          apAuth = init.headers?.Authorization || "";
+          apBody = JSON.parse(init.body);
+          return {
+            ok: true,
+            status: 200,
+            json: async () => [
+              { videoId: "apifyVid001", text: plainText },
+              {
+                url: "https://www.youtube.com/watch?v=apifyVid002",
+                segments: [
+                  { start: 5, text: "For the daytime desert exterior we used Kodak Vision3 500T 65mm stock with heavy negative fill on the shadow side." },
+                  { start: 60, text: "We kept the camera on a 40mm Panavision Primo lens and rated the negative at EI 320 for rich highlight rolloff." },
+                ],
+              },
+              { videoId: "apifyNoCap3", text: "" },
+            ],
+          };
+        },
+      }
+    );
+    ok(
+      apBatchRes.ok
+        && !apUrl.includes("apify_secret_test_token_123")
+        && apAuth === "Bearer apify_secret_test_token_123"
+        && Array.isArray(apBody?.videos) && apBody.videos.length === 3
+        && apBatchRes.transcripts.get("apifyVid001")?.includes("ARRI SkyPanel")
+        && apBatchRes.transcripts.get("apifyVid002")?.includes("[00:05]")
+        && apBatchRes.transcripts.get("apifyVid002")?.includes("[01:00]")
+        && apBatchRes.noCaptions.has("apifyNoCap3"),
+      "fetchYouTubeTranscriptsViaApify() sends one batched POST with Bearer auth (no token in URL), parses plain text & timestamped segments, and flags no_captions"
+    );
+
+    // 20c. Defensive extractApifyTranscriptText on error/empty payloads
+    ok(extractApifyTranscriptText({ error: "No captions" }) === "", "extractApifyTranscriptText() returns empty string on error item");
+
+    // 20d. Graceful stop on 402, 429, and timeout
+    const ap402 = await fetchYouTubeTranscriptsViaApify(["https://www.youtube.com/watch?v=apifyErr001"], {
+      apiToken: "tok", fetchImpl: async () => ({ ok: false, status: 402 }),
+    });
+    const ap429 = await fetchYouTubeTranscriptsViaApify(["https://www.youtube.com/watch?v=apifyErr002"], {
+      apiToken: "tok", fetchImpl: async () => ({ ok: false, status: 429 }),
+    });
+    const apTimeout = await fetchYouTubeTranscriptsViaApify(["https://www.youtube.com/watch?v=apifyErr003"], {
+      apiToken: "tok", fetchImpl: async () => { const e = new Error("The operation was aborted due to timeout"); e.name = "TimeoutError"; throw e; },
+    });
+    ok(
+      !ap402.ok && ap402.stopRun && ap402.reason === "credit_exhausted"
+        && !ap429.ok && ap429.stopRun && ap429.reason === "rate_limited"
+        && !apTimeout.ok && apTimeout.stopRun && apTimeout.reason === "timeout",
+      "fetchYouTubeTranscriptsViaApify() stops gracefully on HTTP 402, 429, and actor timeout"
+    );
+
+    // 20e. Full runMediaSummarization(): single Apify batch, permanent transcript + no_captions cache, 0 re-billing on 2nd run
+    const apRoot = path.join(tmp, "apify-media-repo");
+    const apData = path.join(apRoot, "data");
+    fs.mkdirSync(path.join(apData, "feed"), { recursive: true });
+    fs.writeFileSync(path.join(apData, "feed", "latest.json"), JSON.stringify([
+      { id: "apv1", t: "Lighting Night Exteriors", u: "https://www.youtube.com/watch?v=apifyRun001", m: "v", s: "ASC" },
+      { id: "apv2", t: "Captionless Music Reel", u: "https://www.youtube.com/watch?v=apifyRun002", m: "v", s: "Reel" },
+      { id: "app1", t: "Team Deakins Ep", u: "https://pod.example/ep1", au: "https://cdn.pod.example/ep1.mp3", m: "a", s: "Team Deakins" },
+    ]));
+    const apBatches = [];
+    const sampleOut = { tldr: "SkyPanel muslin bounce with Cooke anamorphics.", keyPoints: ["Bounced SkyPanel through unbleached muslin", "Cooke Anamorphic primes at T2.8", "Heavy negative fill on shadow side"], gearMentioned: ["ARRI SkyPanel", "Cooke Anamorphic"] };
+    let directCapCalls = 0;
+    const rAp1 = await runMediaSummarization({
+      root: apRoot, dataDir: apData,
+      videoLimit: 8, podcastLimit: 4, transcribeLimit: 4,
+      deepgramEnabled: true, apifyEnabled: true,
+      env: { GITHUB_ACTIONS: "true", APIFY_API_TOKEN: "tok" },
+      geminiFn: async () => ({ ok: true, data: sampleOut }),
+      transcriptFetcher: async () => { directCapCalls++; return ""; },
+      podTranscriptFetcher: async () => "",
+      descriptionsFn: async () => new Map(),
+      deepgramUrlFn: async () => ({ ok: true, text: plainText }),
+      apifyBatchFn: async (urls) => {
+        apBatches.push(urls);
+        return { ok: true, stopRun: false, status: 200, transcripts: new Map([["apifyRun001", plainText]]), noCaptions: new Set(["apifyRun002"]) };
+      },
+    });
+    const apStore1 = JSON.parse(fs.readFileSync(path.join(apData, "media-summaries.json"), "utf8"));
+    const apTrFile = path.join(apData, "media-transcripts", "apv1.json");
+    const apTrData = fs.existsSync(apTrFile) ? JSON.parse(fs.readFileSync(apTrFile, "utf8")) : null;
+    ok(
+      apBatches.length === 1 && apBatches[0].length === 2
+        && rAp1.videosDone === 1 && rAp1.podcastsDone === 1
+        && directCapCalls === 0
+        && apStore1.items.apv1?.hasTranscript === true && apStore1.items.apv1?.summarySource === "transcript"
+        && apTrData?.source === "apify-youtube-transcripts" && apTrData?.text.includes("ARRI SkyPanel")
+        && !apStore1.items.apv2,
+      "runMediaSummarization() batches YouTube URLs to Apify, skips direct caption scrape in GITHUB_ACTIONS=true, and persists Apify transcripts"
+    );
+
+    // 2nd run: apv1 already summarized and apv2 permanently cached as no_captions -> 0 Apify calls!
+    await runMediaSummarization({
+      root: apRoot, dataDir: apData,
+      videoLimit: 8, podcastLimit: 4, transcribeLimit: 4,
+      deepgramEnabled: true, apifyEnabled: true,
+      env: { GITHUB_ACTIONS: "true", APIFY_API_TOKEN: "tok" },
+      geminiFn: async () => ({ ok: true, data: sampleOut }),
+      transcriptFetcher: async () => "",
+      podTranscriptFetcher: async () => "",
+      descriptionsFn: async () => new Map(),
+      deepgramUrlFn: async () => ({ ok: true, text: plainText }),
+      apifyBatchFn: async (urls) => { apBatches.push(urls); return { ok: true, transcripts: new Map(), noCaptions: new Set() }; },
+    });
+    ok(apBatches.length === 1, "runMediaSummarization() permanently caches no_captions so Apify is never re-billed on subsequent runs");
+
+    // 20f. Apify 402 credit exhaustion does NOT break Podcast Deepgram runs
+    const ap402Root = path.join(tmp, "apify-402-repo");
+    const ap402Data = path.join(ap402Root, "data");
+    fs.mkdirSync(path.join(ap402Data, "feed"), { recursive: true });
+    fs.writeFileSync(path.join(ap402Data, "feed", "latest.json"), JSON.stringify([
+      { id: "v402", t: "Video During 402", u: "https://www.youtube.com/watch?v=apify402001", m: "v" },
+      { id: "p402", t: "Podcast Still Works", u: "https://pod.example/p402", au: "https://cdn.pod.example/p402.mp3", m: "a" },
+    ]));
+    const r402 = await runMediaSummarization({
+      root: ap402Root, dataDir: ap402Data,
+      videoLimit: 8, podcastLimit: 4, transcribeLimit: 4,
+      deepgramEnabled: true, apifyEnabled: true,
+      env: { GITHUB_ACTIONS: "true", APIFY_API_TOKEN: "tok" },
+      geminiFn: async () => ({ ok: true, data: sampleOut }),
+      transcriptFetcher: async () => "",
+      podTranscriptFetcher: async () => "",
+      descriptionsFn: async () => new Map(),
+      deepgramUrlFn: async () => ({ ok: true, text: plainText }),
+      apifyBatchFn: async () => ({ ok: false, stopRun: true, reason: "credit_exhausted", status: 402, transcripts: new Map(), noCaptions: new Set() }),
+    });
+    ok(r402.apifyHaltedReason === "credit_exhausted" && r402.videosDone === 0 && r402.podcastsDone === 1, "Apify HTTP 402 halts video transcripts gracefully while Podcast Deepgram runs complete normally");
+
+    // 20g. Direct YouTube scrape skipped in summarizeVideoItem when GITHUB_ACTIONS=true
+    let directCalledInCi = false;
+    const ciVid = await summarizeVideoItem(
+      { id: "ci1", t: "CI Video", u: "https://www.youtube.com/watch?v=ciVideo0001" },
+      { env: { GITHUB_ACTIONS: "true" }, transcriptFetcher: async () => { directCalledInCi = true; return plainText; }, geminiFn: async () => ({ ok: true, data: sampleOut }) }
+    );
+    ok(!ciVid.ok && !directCalledInCi, "summarizeVideoItem() skips direct YouTube caption scraping when GITHUB_ACTIONS=true");
+  }
+
   console.log(`Gemini pipelines test: all ${passed} passed`);
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });
