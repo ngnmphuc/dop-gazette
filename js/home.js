@@ -1,9 +1,9 @@
 // home.js: the front page (24 Dec 2026). Two parts with the same layout: Cinematography (#home) and Film News
-// (#home-news). Each has a lead with four headlines beside it, a strip of posters, two topics, videos, podcasts, and
+// (#home-news). Each has a lead with four headlines beside it, a strip of posters, all its topics, videos, podcasts, and
 // the latest stories.
 // ES module, loaded by index.html without a build step.
 import { $, D, PLAY_SVG, conn, dayKey, dm, esc, feedAll, ft, loaded, norm, plural, safeUrl, slug, ts, tt, ui } from "./state.js";
-import { pillsHTML } from "./router.js";
+import { homeTopics, pillsHTML } from "./router.js";
 import { dedupeStories } from "./dedupe.js";
 import { awardSlugs } from "./watchlist.js";
 import { byDay, byTime, cardHTML, cineAll, dkey, everyAll, filmNews, filmTopic, gateCtx, groupSeries, heroHTML, homeAll, inCine, isLowQ, isShortV, isTv, storyTv, latestCine, latestFilm, latestTv, latestTvNews, tvCine, latestLi, olderKeysFor, olderLoading, readHref, serOnce, subHTML, subList, trending, trendNote, TREND_OFF, uniq, verdict, pic, titleA, metaHTML, stageTag } from "./feed.js";
@@ -127,9 +127,9 @@ function block(tab,title,used,n){
   var seen={},own=[],more=[];L.slice(0,40).forEach(function(x){var k=x.s||x.d||x.id;if(seen[k])more.push(x);else{seen[k]=1;own.push(x)}});
   L=own.length>=n?own:own.concat(more);
   L=L.slice(0,14).sort(function(a,b){return(safeUrl(b.i)?1:0)-(safeUrl(a.i)?1:0)||(verdictHot(b)-verdictHot(a))||ft(b)-ft(a)}).slice(0,n);
-  if(L.length<2)return"";
+  if(!L.length)L=subList(tab).filter(function(x){return!used.has(x.id)&&!isLowQ(x)&&!isDeath(x)}).slice(0,n);
   L.sort(function(a,b){return(safeUrl(b.i)?1:0)-(safeUrl(a.i)?1:0)||ft(b)-ft(a)}).forEach(function(x){used.add(x.id)});
-  return'<section class="tblk"><h2 class="box-h hsec"><span>'+esc(title)+'</span><a href="#home-'+tab+'">More ›</a></h2><div class="tgrid">'+L.map(function(x){var h=cardHTML(x);return x._stg?h.replace("<h3>","<h3>"+stageTag(x)+" "):h}).join("")+"</div></section>";
+  return'<section class="tblk"><h2 class="box-h hsec"><span>'+esc(title)+'</span><a href="#home-'+tab+'" aria-label="More '+esc(title)+'">More ›</a></h2><div class="tgrid">'+L.map(function(x){var h=cardHTML(x);return x._stg?h.replace("<h3>","<h3>"+stageTag(x)+" "):h}).join("")+"</div></section>";
 }
 function verdictHot(x){return!x.fz&&verdict(x).hot?1:0}
 /* ---------- the rail ---------- */
@@ -148,6 +148,32 @@ function watchPick(used,film,tv){
     else if(v.length<3&&isVid(x)&&!isShort(x)&&one(x))v.push(x);
   });
   return{v:v,a:a};
+}
+function renderLead(P,hero,subs){
+  hero.innerHTML=P.length?heroHTML(P[0].lead).replace(/<\/div><\/article>$/,trendNote(P[0])+"</div></article>"):'<p class="empty">No stories in this part yet.</p>';
+  subs.innerHTML=P.slice(1).map(function(c){return subHTML(c.lead).replace(/<\/div><\/article>$/,trendNote(c)+"</div></article>")}).join("");
+  hero.parentElement.classList.toggle("solo",P.length===1);
+}
+function renderMedia(W,prefix){
+  $(prefix+"WatchBody").innerHTML=W.v.map(function(x){var th=thumbOf(x);return'<article class="hw"><a class="vthumb" href="#videos-'+esc(x.id)+'" aria-label="Watch: '+esc(tt(x))+'">'+(th?'<img src="'+esc(th)+'" alt="" loading="lazy" decoding="async" width="480" height="270" referrerpolicy="no-referrer">':"")+'<span class="vplay">'+PLAY_SVG+'</span></a><h3><a href="#videos-'+esc(x.id)+'">'+esc(tt(x))+'</a></h3><div class="vsrc">'+esc(x.s||x.d||"")+"</div></article>"}).join("");
+  $(prefix+"Watch").hidden=!W.v.length;
+  $(prefix+"PodsBody").innerHTML=W.a.map(epHTML).join("");
+  $(prefix+"Pods").hidden=!W.a.length;
+}
+function renderTopic(list){
+  var active=!!list;
+  $("v-list").classList.toggle("topic",active);
+  $("listTitle").parentElement.classList.toggle("vh",active);
+  $("topicLatest").hidden=!active;
+  var pool=(list||[]).filter(function(x){return!isDeath(x)&&!isLowQ(x)&&!isPod(x)}).slice(0,40);
+  var now=Date.now(),lead=pickLead(pool,function(x){
+    return (safeUrl(x.i)?4:0)+verdictHot(x)-(now-ft(x))/864e5;
+  },5);
+  $("topicTop").hidden=!lead.length;
+  renderLead(lead.map(function(x){return{lead:x,rest:[]}}),$("topicHero"),$("topicSubs"));
+  var used=new Set(lead.map(function(x){return x.id}));
+  var rest=(list||[]).filter(function(x){return!used.has(x.id)&&!isDeath(x)});
+  renderMedia({v:rest.filter(function(x){return isVid(x)&&!isShort(x)&&!isPod(x)}).slice(0,3),a:rest.filter(isPod).slice(0,3)},"topic");
 }
 // The page opens with twelve of the latest stories, not a full list; "Show more" adds the usual step
 var HOLD=28;
@@ -169,17 +195,19 @@ function renderHome(){
     return;
   }
   var used=new Set(),P=tv?tvLead(tvn):film?filmLead():cineLead();
+  var topics=homeTopics($("v-home").dataset.part);
+  // Keep a story for each sparse section, even when it would also make the lead.
+  topics.forEach(function(t){
+    var ids=new Set(subList(t[0]).filter(function(x){return!isLowQ(x)&&!isDeath(x)}).map(function(x){return x.id}));
+    if(!ids.size||ids.size>P.length||P.length<2)return;
+    var matches=P.filter(function(c){return ids.has(c.lead.id)});
+    if(matches.length===ids.size)P.splice(P.indexOf(matches.pop()),1);
+  });
   P.forEach(function(c){used.add(c.lead.id);c.rest.forEach(function(x){used.add(x.id)})});
   $("trendHead").hidden=false;
-  $("hero").innerHTML=P.length?heroHTML(P[0].lead).replace(/<\/div><\/article>$/,trendNote(P[0])+"</div></article>"):'<p class="empty">No stories in this part yet.</p>';
-  $("subs").innerHTML=P.slice(1).map(function(c){return subHTML(c.lead).replace(/<\/div><\/article>$/,trendNote(c)+"</div></article>")}).join("");
+  renderLead(P,$("hero"),$("subs"));
   if(tv)stripTV(tvn);else strip(film);
-  // Two topics only (24 Dec 2026: the page was too full); every other one is a tab away, and in Latest
-  $("hTopics").innerHTML=tv
-    ?tvn?block("tv-awards-reviews","Awards & Reviews",used,3)+block("tv-craft-interviews","Craft & Interviews",used,3):block("tv-talks","Interviews",used,3)+block("tv-case-studies","Case studies",used,3)
-    :film
-    ?block("film-festivals","Awards & Festivals",used,3)+block("reviews","Reviews",used,3)
-    :block("interviews","Interviews",used,3)+block("case-studies","Case studies",used,3);
+  $("hTopics").innerHTML=topics.map(function(t){return block(t[0],t[1],used,3)}).join("");
   // DoP spotlight: the cinematographer in the most stories this week
   var S=film||tv?null:spotPick(used);
   if(S){S.rest.forEach(function(x){used.add(x.id)});var k=slug(S.name);
@@ -187,10 +215,7 @@ function renderHome(){
   }
   $("hSpot").hidden=!S;
   var W=watchPick(used,film,tv?tvn?"news":"cine":"");W.v.concat(W.a).forEach(function(x){used.add(x.id)});
-  $("hWatchBody").innerHTML=W.v.map(function(x){var th=thumbOf(x);return'<article class="hw"><a class="vthumb" href="#videos-'+esc(x.id)+'" aria-label="Watch: '+esc(tt(x))+'">'+(th?'<img src="'+esc(th)+'" alt="" loading="lazy" decoding="async" width="480" height="270" referrerpolicy="no-referrer">':"")+'<span class="vplay">'+PLAY_SVG+'</span></a><h3><a href="#videos-'+esc(x.id)+'">'+esc(tt(x))+'</a></h3><div class="vsrc">'+esc(x.s||x.d||"")+"</div></article>"}).join("");
-  $("hWatch").hidden=!W.v.length;
-  $("hPodsBody").innerHTML=W.a.map(epHTML).join("");
-  $("hPods").hidden=!W.a.length;
+  renderMedia(W,"h");
   var fs=tv?nextPremieres():festStrip();
   $("hDates").innerHTML=fs;$("hDates").hidden=!fs;
   // Every story of this part, newest first; a story shown above is listed here too
@@ -204,4 +229,4 @@ function renderHome(){
   else more.hidden=true;
 }
 
-export { filmYear, contendersOf, renderHome, contenders };
+export { renderTopic, filmYear, contendersOf, renderHome, contenders };

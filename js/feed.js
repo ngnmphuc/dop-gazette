@@ -1,5 +1,6 @@
 // feed.js: Story cards and rows, the home page, Latest and its filters, Tech, Film News lists.
 // ES module, loaded by index.html without a build step.
+import { renderTopic } from "./home.js";
 import { pillarOf, filmNewsTabOf, tvNewsTabOf } from "./filmpillars.js";
 import { seriesIndex, tvOf } from "./tvcore.js";
 import { pillKey, findFeed, loadFilmDay, filmDayLoading, $, norm, LS, loadErrHTML, ALL, CATS, D, G, LANG, PLAY_SVG, TECH_LABEL, TECH_TAGS, catHref, catLabel, catOfItem, conn, dayKey, dayLabel, dayPromises, dm, dmy, ensureScopeData, esc, feedAll, fhay, filmAll, fresh, ft, getJSON, hm, host, inCat, isPill, pillPart, kindTxt, loaded, nk, pillLabel, plural, safeUrl, slug, timeShort, ts, tt, tx, ui, when, offTopic, fmtTag, utcStamp, isRead } from "./state.js";
@@ -403,7 +404,7 @@ function renderList(r){
     // Film projects: a chip per stage; each story carries its stage
     var sc={};base.forEach(function(x){x._stg=projStage(x)||"";if(x._stg)sc[x._stg]=(sc[x._stg]||0)+1});
     if(ui.stg&&!sc[ui.stg])ui.stg="";
-    info='<div class="chips" aria-label="Production stage">'+[["","All",base.length]].concat(STAGES.filter(function(z){return sc[z[0]]}).map(function(z){return[z[0],z[1],sc[z[0]]]})).map(function(z){return'<button type="button" class="chip" data-stg="'+z[0]+'" aria-pressed="'+((ui.stg||"")===z[0])+'">'+esc(z[1])+'<span class="n">'+z[2]+"</span></button>"}).join("")+"</div>";
+    info='<div class="chips" role="group" aria-label="Production stage">'+[["","All",base.length]].concat(STAGES.filter(function(z){return sc[z[0]]}).map(function(z){return[z[0],z[1],sc[z[0]]]})).map(function(z){return'<button type="button" class="chip" data-stg="'+z[0]+'" aria-pressed="'+((ui.stg||"")===z[0])+'">'+esc(z[1])+'<span class="n">'+z[2]+"</span></button>"}).join("")+"</div>";
     if(ui.stg)base=base.filter(function(x){return x._stg===ui.stg});
   }
   if(r.v==="latest"){title=r.p?{cinematography:"Cinematography"}[r.p]||pillLabel(r.p):"All stories";sub=r.p?SUB_NOTE[r.p]||"":"cinematography and Film News, newest first"}
@@ -434,13 +435,14 @@ function renderList(r){
   $("listTitle").textContent=title;
   $("listSub").textContent=loaded?plural(list.length,"story","stories")+(sub?" · "+sub:""):"";
   $("listInfo").innerHTML=info;$("listInfo").hidden=!info;
+  var shown=groupSeries(list);ui.listN=shown.length;
+  renderTopic(sub_&&pillKey(r.p)?shown:null);
   // Latest and each section carry a Film news block after the 8th story
   var fp="";
   // A file that failed to load gets an error with Retry, never "no stories"
   var failed=!list.length&&loaded&&(LS.flatest==="err"&&!feedAll().length);
   if(failed){$("listBody").innerHTML=loadErrHTML("core");$("listSub").textContent="";return}
   var deco=r.v==="latest"&&r.p==="production"?function(x,h){return h.replace(/<h([34])>/,"<h$1>"+stageTag(x)+" ")}:null;
-  var shown=groupSeries(list);ui.listN=shown.length;
   $("listBody").innerHTML=list.length?byDay(shown.slice(0,ui.lim),true,8,fp,deco):'<p class="empty">'+(loaded?(r.v==="dop"?"No stories about this name in the days loaded.":r.v==="film"?(D.film===null?"Loading news…":"No film news yet."):"No stories of this type in the days loaded."):"Loading stories…")+"</p>"+(list.length?"":fp);
   var more=$("listMore"),older=olderKeysFor(r);
   if(shown.length>ui.lim){more.hidden=false;more.disabled=false;more.textContent="Show more"}

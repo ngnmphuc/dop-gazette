@@ -82,6 +82,10 @@
   <section class="view" id="v-list" hidden inert>
     <nav class="sect" id="latestPills" aria-label="Home sections" hidden></nav>
     <div class="pagehead"><h2 data-h1 id="listTitle"></h2><span id="listSub"></span></div>
+    <div class="top home-top" id="topicTop" hidden><div><div id="topicHero"></div><div class="subs" id="topicSubs"></div></div></div>
+    <section class="hblk" id="topicWatch" hidden aria-labelledby="topicWatchH"><h2 class="box-h hsec" id="topicWatchH"><span>Videos</span><a href="#videos">More ›</a></h2><div class="hw-v" id="topicWatchBody"></div></section>
+    <section class="hblk" id="topicPods" hidden aria-labelledby="topicPodsH"><h2 class="box-h hsec" id="topicPodsH"><span>Podcasts</span><a href="#podcasts">More ›</a></h2><div class="hw-a" id="topicPodsBody"></div></section>
+    <h2 class="box-h hsec" id="topicLatest" hidden>Latest</h2>
     <div id="listInfo" hidden></div>
     <h2 class="vh">Stories</h2>
     <div class="wpanel" id="watchPanel" hidden>
@@ -103,7 +107,7 @@
     <div class="chips tchips" id="techChips" hidden aria-label="Technical topics"></div>
     <nav class="chips tchips" id="filmChips" hidden aria-label="Film news by type"></nav>
     <div class="tools">
-      <div class="chips" id="langChips" aria-label="Filter by language"></div>
+      <div class="chips" id="langChips" role="group" aria-label="Filter by language"></div>
       <input id="lq" class="search" type="search" placeholder="Filter this section…" aria-label="Filter this section" autocomplete="off">
     </div>
     <div id="listBody"></div>

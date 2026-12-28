@@ -46,13 +46,18 @@ function renderNav(){
 // Home: Cinematography or News, each for feature films or for series: [part, address, its full list]
 var PARTS=[["cine","home","cinematography"],["film","home-news","news"],["tvc","home-tv","tv"],["tvn","home-news-tv","news-tv"]];
 // Home's two parts and the tabs of the part on screen. cur: the tab that is open ("" on the front of a part)
+function homeTopics(part,cur){
+  return PILLS.filter(function(p){
+    return p[2]===part&&p[3]&&(p[0]===cur||subList(p[0]).length||part==="film"||part==="tvn");
+  });
+}
 function pillsHTML(cur,part){
   part=part||pillPart(cur);
-  var F=PARTS.filter(function(p){return p[0]===part})[0]||PARTS[0],front=F[2],news=/^(?:film|tvn)$/.test(part),tv=/^tv/.test(part);
+  var F=PARTS.filter(function(p){return p[0]===part})[0]||PARTS[0],news=/^(?:film|tvn)$/.test(part),tv=/^tv/.test(part);
   return'<div class="sw">'+[[false,"Cinematography",tv?"home-tv":"home"],[true,"News",tv?"home-news-tv":"home-news"]].map(function(s){var on=news===s[0];return'<a href="#'+s[2]+'"'+(on?' aria-current="'+(cur?"true":"page")+'"':"")+">"+s[1]+"</a>"}).join("")+"</div>"
     +'<div class="sw">'+mediaSwitch(news?"home-news":"home",tv)+'</div><div class="tabs">'
     +'<a class="pill" href="#'+F[1]+'"'+(cur?"":' aria-current="true"')+">Top Stories</a>"
-    +PILLS.filter(function(p){return p[2]===part&&p[0]!==front}).map(function(p){var n=subList(p[0]).length;return!n&&cur!==p[0]&&!news?"":'<a class="pill" href="#home-'+p[0]+'"'+(cur===p[0]?' aria-current="true"':"")+">"+esc(p[1])+"</a>"}).join("")
+    +homeTopics(part,cur).map(function(p){return'<a class="pill" href="#home-'+p[0]+'"'+(cur===p[0]?' aria-current="true"':"")+">"+esc(p[1])+"</a>"}).join("")
     +"</div>";
 }
 function renderTicker(){
@@ -212,4 +217,4 @@ function route(first){
   }
 }
 
-export { catsPresent, NAV, filmCatLabel, navKey, renderNav, pillsHTML, renderTicker, renderChrome, CAT_LEGACY, parseHash, viewOf, renderView, refresh, route };
+export { homeTopics, catsPresent, NAV, filmCatLabel, navKey, renderNav, pillsHTML, renderTicker, renderChrome, CAT_LEGACY, parseHash, viewOf, renderView, refresh, route };

@@ -1191,53 +1191,53 @@ li.fcard[data-st="now"] .ein{color:var(--tally);font-weight:600}
 @media (min-width:900px){.sect{flex-direction:row;align-items:center;gap:32px;padding-top:24px}.sw{flex:none}.sw a{padding:8px 16px}.tabs{flex:1 1 auto;min-width:0;gap:24px}}
 #v-home #homePills:empty{min-height:92px}
 /* Room between the sections, one quiet kind of heading, and less said on each story */
-#v-home .hsec{margin:0;padding:0;border:0;font:700 22px/1.25 var(--f-head);letter-spacing:-.01em;text-transform:none}
-#v-home .hsec a{font-size:13.5px}
-#v-home .hstrip,#v-home .tblk,#v-home .tblk:first-child,#v-home .hblk{margin-top:56px}
-#v-home .tgrid,#v-home .hw-v,#v-home .hw-a{padding-top:18px}
-#v-home .meta .xfmt,#v-home .tblk .meta .k,#v-home .subs .meta .k,#v-home .serial,#homeList p.x{display:none}
-#v-home .home-grid{display:flex;flex-direction:column;gap:0;margin-top:56px}
-#v-home .home-main{display:block;min-width:0}
-#v-home .home-rail{display:contents}
-#v-home .home-main{order:2}#v-home #hSpot{order:1;margin:0 0 56px}#v-home #hDates{order:3}
-#v-home .wire-h{margin:0}
-#homeList .dayh{margin:26px 0 0;padding:0 0 8px;border:0;border-bottom:var(--bd);font:600 13px/1.3 var(--f-body);letter-spacing:0;text-transform:none;color:var(--mute)}
-#homeList .dayh:first-child{margin-top:14px}
-#homeList .it.row{padding-block:18px}
+:is(#v-home,#v-list.topic) .hsec{margin:0;padding:0;border:0;font:700 22px/1.25 var(--f-head);letter-spacing:-.01em;text-transform:none}
+:is(#v-home,#v-list.topic) .hsec a{font-size:13.5px}
+:is(#v-home,#v-list.topic) .hstrip,:is(#v-home,#v-list.topic) .tblk,:is(#v-home,#v-list.topic) .tblk:first-child,:is(#v-home,#v-list.topic) .hblk{margin-top:56px}
+:is(#v-home,#v-list.topic) .tgrid,:is(#v-home,#v-list.topic) .hw-v,:is(#v-home,#v-list.topic) .hw-a{padding-top:18px}
+:is(#v-home,#v-list.topic) .meta .xfmt,:is(#v-home,#v-list.topic) .tblk .meta .k,:is(#v-home,#v-list.topic) .subs .meta .k,:is(#v-home,#v-list.topic) .serial,:is(#homeList,#v-list.topic #listBody) p.x{display:none}
+:is(#v-home,#v-list.topic) .home-grid{display:flex;flex-direction:column;gap:0;margin-top:56px}
+:is(#v-home,#v-list.topic) .home-main{display:block;min-width:0}
+:is(#v-home,#v-list.topic) .home-rail{display:contents}
+:is(#v-home,#v-list.topic) .home-main{order:2}:is(#v-home,#v-list.topic) #hSpot{order:1;margin:0 0 56px}:is(#v-home,#v-list.topic) #hDates{order:3}
+:is(#v-home,#v-list.topic) .wire-h{margin:0}
+:is(#homeList,#v-list.topic #listBody) .dayh{margin:26px 0 0;padding:0 0 8px;border:0;border-bottom:var(--bd);font:600 13px/1.3 var(--f-body);letter-spacing:0;text-transform:none;color:var(--mute)}
+:is(#homeList,#v-list.topic #listBody) .dayh:first-child{margin-top:14px}
+:is(#homeList,#v-list.topic #listBody) .it.row{padding-block:18px}
 .spot{border:0;padding-top:12px}
 .home-top{padding-top:22px}
-#v-home .hero{display:block}
-#v-home .hero h2{margin-top:16px;font-size:clamp(23px,2.7vw,32px);line-height:1.24}
-#v-home .hero .x{margin-top:10px;-webkit-line-clamp:3}
-#v-home .subs{display:block;margin-top:24px;padding:0}
-#v-home .sub{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:16px;align-items:start;padding:18px 0;border:0;border-top:var(--bd)}
-#v-home .sub.noimg{grid-template-columns:1fr}
-#v-home .sub>:first-child:not(:last-child){grid-column:2;grid-row:1;width:104px}
-#v-home .sub>div:last-child{grid-column:1;grid-row:1;min-width:0}
-#v-home .sub h3{margin:0;font-size:17px;line-height:1.35}
+:is(#v-home,#v-list.topic) .hero{display:block}
+:is(#v-home,#v-list.topic) .hero h2{margin-top:16px;font-size:clamp(23px,2.7vw,32px);line-height:1.24}
+:is(#v-home,#v-list.topic) .hero .x{margin-top:10px;-webkit-line-clamp:3}
+:is(#v-home,#v-list.topic) .subs{display:block;margin-top:24px;padding:0}
+:is(#v-home,#v-list.topic) .sub{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:16px;align-items:start;padding:18px 0;border:0;border-top:var(--bd)}
+:is(#v-home,#v-list.topic) .sub.noimg{grid-template-columns:1fr}
+:is(#v-home,#v-list.topic) .sub>:first-child:not(:last-child){grid-column:2;grid-row:1;width:104px}
+:is(#v-home,#v-list.topic) .sub>div:last-child{grid-column:1;grid-row:1;min-width:0}
+:is(#v-home,#v-list.topic) .sub h3{margin:0;font-size:17px;line-height:1.35}
 .hw-v{display:grid;gap:26px;grid-template-columns:minmax(0,1fr)}
 .hw h3{margin:12px 0 0;font:700 16px/1.4 var(--f-head)}
 .hw .vsrc{margin-top:6px}
-#v-home .hw-a{display:grid;gap:0}
-#v-home .hw-a .ep{border-top:0}#v-home .hw-a .x{display:none}
+:is(#v-home,#v-list.topic) .hw-a{display:grid;gap:0}
+:is(#v-home,#v-list.topic) .hw-a .ep{border-top:0}:is(#v-home,#v-list.topic) .hw-a .x{display:none}
 @media (max-width:639px){.hw-v{display:flex;overflow-x:auto;scroll-snap-type:x proximity;gap:16px;padding-bottom:8px;overscroll-behavior-x:contain}.hw-v>.hw{flex:0 0 80%;scroll-snap-align:start;min-width:0}}
 @media (min-width:640px){.hw-v{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media (min-width:900px){
-#v-home .home-top>div{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:0 48px;align-items:start}
-#v-home .subs{margin:0}
-#v-home .sub,#v-home .sub.noimg{grid-template-columns:1fr;padding:20px 0}
-#v-home .sub:first-child{padding-top:0;border-top:0}
-#v-home .sub>:first-child:not(:last-child){display:none}
-#v-home .hw-a{grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}
-#v-home .hw-a .ep{border:0;padding:0;grid-template-columns:72px minmax(0,1fr);grid-template-areas:"art main" ". act"}
-#v-home .hw-a .ep>.ep-art{grid-area:art;width:72px;height:72px}#v-home .hw-a .ep>.ep-main{grid-area:main}#v-home .hw-a .ep>.ep-play,#v-home .hw-a .ep>.ep-ext{grid-area:act;justify-self:start}
-#v-home .hstrip,#v-home .tblk,#v-home .tblk:first-child,#v-home .hblk{margin-top:72px}
-#v-home .hsec{font-size:24px}
-#v-home .home-grid{margin-top:72px}}
+:is(#v-home,#v-list.topic) .home-top>div{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:0 48px;align-items:start}
+:is(#v-home,#v-list.topic) .subs{margin:0}
+:is(#v-home,#v-list.topic) .sub,:is(#v-home,#v-list.topic) .sub.noimg{grid-template-columns:1fr;padding:20px 0}
+:is(#v-home,#v-list.topic) .sub:first-child{padding-top:0;border-top:0}
+:is(#v-home,#v-list.topic) .sub>:first-child:not(:last-child){display:none}
+:is(#v-home,#v-list.topic) .hw-a{grid-template-columns:repeat(3,minmax(0,1fr));gap:32px}
+:is(#v-home,#v-list.topic) .hw-a .ep{border:0;padding:0;grid-template-columns:72px minmax(0,1fr);grid-template-areas:"art main" ". act"}
+:is(#v-home,#v-list.topic) .hw-a .ep>.ep-art{grid-area:art;width:72px;height:72px}:is(#v-home,#v-list.topic) .hw-a .ep>.ep-main{grid-area:main}:is(#v-home,#v-list.topic) .hw-a .ep>.ep-play,:is(#v-home,#v-list.topic) .hw-a .ep>.ep-ext{grid-area:act;justify-self:start}
+:is(#v-home,#v-list.topic) .hstrip,:is(#v-home,#v-list.topic) .tblk,:is(#v-home,#v-list.topic) .tblk:first-child,:is(#v-home,#v-list.topic) .hblk{margin-top:72px}
+:is(#v-home,#v-list.topic) .hsec{font-size:24px}
+:is(#v-home,#v-list.topic) .home-grid{margin-top:72px}}
 @media (min-width:1024px){
-#v-home .home-grid{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:0 64px;align-items:start}
-#v-home .home-rail{display:block;position:static;max-height:none;overflow:visible;padding:0;order:2}#v-home .home-main{order:1}
-#v-home #hSpot{margin:0}#v-home #hDates{margin-top:48px}}
+:is(#v-home,#v-list.topic) .home-grid{display:grid;grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);gap:0 64px;align-items:start}
+:is(#v-home,#v-list.topic) .home-rail{display:block;position:static;max-height:none;overflow:visible;padding:0;order:2}:is(#v-home,#v-list.topic) .home-main{order:1}
+:is(#v-home,#v-list.topic) #hSpot{margin:0}:is(#v-home,#v-list.topic) #hDates{margin-top:48px}}
 /* Posters: the films in the running (Cinematography), the trending films (Film News) */
 .posters{list-style:none;margin:12px 0 0;padding:0 0 8px;display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x proximity;overscroll-behavior-x:contain;scrollbar-width:thin}
 .posters li{position:relative;flex:0 0 118px;min-width:0;scroll-snap-align:start;display:flex;flex-direction:column;gap:3px;font-size:12.5px;line-height:1.35;color:var(--mute)}
@@ -1260,33 +1260,33 @@ li.fcard[data-st="now"] .ein{color:var(--tally);font-weight:600}
 .tgrid .it.card:not(:first-child):not(.noimg)>:not(:first-child){grid-column:1}
 .tgrid .it.card .gen-l{font-size:26px}}
 @media (min-width:640px){.tgrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 28px}.tgrid .it.card{padding:0;border:0}}
-#v-home .trend-head{margin:0}
+:is(#v-home,#v-list.topic) .trend-head{margin:0}
 /* Home and Festivals: finishing touches of the quieter layout */
-#v-home .subs{border:0}
-#homeList .it.row:not(.noimg){grid-template-columns:112px minmax(0,1fr);gap:16px}
-@media (min-width:760px){#homeList .it.row:not(.noimg){grid-template-columns:168px minmax(0,1fr);gap:24px}}
-#v-home .hw-a .ep-play{width:36px;height:36px}#v-home .hw-a .ep-play svg{width:12px;height:12px}
-#v-home .hfest .hsec a{color:var(--mute)}
+:is(#v-home,#v-list.topic) .subs{border:0}
+:is(#homeList,#v-list.topic #listBody) .it.row:not(.noimg){grid-template-columns:112px minmax(0,1fr);gap:16px}
+@media (min-width:760px){:is(#homeList,#v-list.topic #listBody) .it.row:not(.noimg){grid-template-columns:168px minmax(0,1fr);gap:24px}}
+:is(#v-home,#v-list.topic) .hw-a .ep-play{width:36px;height:36px}:is(#v-home,#v-list.topic) .hw-a .ep-play svg{width:12px;height:12px}
+:is(#v-home,#v-list.topic) .hfest .hsec a{color:var(--mute)}
 /* Column rules on Home (24 Dec 2026): a hairline in the middle of every gap between columns; none on a phone */
 .hyr{font-style:normal;font-weight:500;color:var(--mute)}
 @media (min-width:640px){
-#v-home .tgrid,#v-home .hw-v{gap:28px 40px}
-#v-home .tgrid>*,#v-home .hw-v>*{position:relative}
-#v-home .tgrid>:not(:nth-child(3n+1))::before,#v-home .hw-v>:not(:nth-child(3n+1))::before{content:"";position:absolute;left:-20px;top:0;bottom:0;border-left:1px solid var(--line)}}
+:is(#v-home,#v-list.topic) .tgrid,:is(#v-home,#v-list.topic) .hw-v{gap:28px 40px}
+:is(#v-home,#v-list.topic) .tgrid>*,:is(#v-home,#v-list.topic) .hw-v>*{position:relative}
+:is(#v-home,#v-list.topic) .tgrid>:not(:nth-child(3n+1))::before,:is(#v-home,#v-list.topic) .hw-v>:not(:nth-child(3n+1))::before{content:"";position:absolute;left:-20px;top:0;bottom:0;border-left:1px solid var(--line)}}
 @media (min-width:900px){
-#v-home .home-top>div{gap:0;align-items:stretch}
-#v-home .home-top #hero{padding-right:28px}
-#v-home .home-top .subs{padding-left:28px;border-left:1px solid var(--line)}
-#v-home .hw-a{gap:40px}
-#v-home .hw-a .ep{position:relative}
-#v-home .hw-a .ep:not(:first-child)::before{content:"";position:absolute;left:-20px;top:0;bottom:0;border-left:1px solid var(--line)}}
+:is(#v-home,#v-list.topic) .home-top>div{gap:0;align-items:stretch}
+:is(#v-home,#v-list.topic) .home-top>div:not(.solo)>:first-child{padding-right:28px}
+:is(#v-home,#v-list.topic) .home-top .subs{padding-left:28px;border-left:1px solid var(--line)}
+:is(#v-home,#v-list.topic) .hw-a{gap:40px}
+:is(#v-home,#v-list.topic) .hw-a .ep{position:relative}
+:is(#v-home,#v-list.topic) .hw-a .ep:not(:first-child)::before{content:"";position:absolute;left:-20px;top:0;bottom:0;border-left:1px solid var(--line)}}
 @media (min-width:1024px){
-#v-home .home-grid{gap:0;align-items:stretch}
-#v-home .home-main{padding-right:32px}
-#v-home .home-rail{padding-left:32px;border-left:1px solid var(--line)}}
-@media (min-width:1024px){#v-home #hSpot[hidden]+#hDates{margin-top:0}}
+:is(#v-home,#v-list.topic) .home-grid{gap:0;align-items:stretch}
+:is(#v-home,#v-list.topic) .home-main{padding-right:32px}
+:is(#v-home,#v-list.topic) .home-rail{padding-left:32px;border-left:1px solid var(--line)}}
+@media (min-width:1024px){:is(#v-home,#v-list.topic) #hSpot[hidden]+#hDates{margin-top:0}}
 /* A rule under every section title of Home (25 Dec 2026) */
-#v-home .hsec{padding-bottom:12px;border-bottom:1px solid var(--line)}
+:is(#v-home,#v-list.topic) .hsec{padding-bottom:12px;border-bottom:1px solid var(--line)}
 #v-home .hfest ol,#v-home .spot{padding-top:6px}
 /* Festivals: the two prizes, each with its sign and tint (25 Dec 2026) */
 :root{--pic:#7A5A1E;--cam:#1F6B62}
@@ -1421,3 +1421,10 @@ li.fcard[data-st="now"] .ein{color:var(--tally);font-weight:600}
 .pl-take .msum{margin-top:0}
 .tv-net{border-color:var(--line);color:var(--head)}
 
+
+#v-list.topic #topicLatest{margin-top:56px}
+#v-list.topic .tools{margin-top:16px}
+:is(#v-home,#v-list.topic) .home-top>div.solo{display:block;max-width:780px}
+.home-top .solo .subs:empty{display:none}
+#hTopics .tgrid:empty{display:none}
+@media(min-width:640px){#hTopics .tgrid:has(>:only-child){grid-template-columns:minmax(0,1fr)}#hTopics .tgrid>.it:only-child{max-width:580px}}

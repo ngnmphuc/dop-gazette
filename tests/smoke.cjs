@@ -581,8 +581,8 @@ server.listen(0, async () => {
     check(navs.pills === "Cinematography|News|Feature Films|TV Series|Top Stories|Case Studies|Interviews|Gear & Optics|Film & Color|Societies & Honors", `Home sub tabs: ${navs.pills}`);
     const hm = await p.evaluate(() => ({ n: document.querySelectorAll("#homeList .it").length, film: !!document.querySelector("#hero .fzp, #subs .fzp"), other: !!document.querySelector("#v-home #festHome, #v-home #wlHome, #v-home #sections, #v-home #rankList") }));
     check(hm.n > 10 && !hm.film && !hm.other, `Home front leads with cinematography stories only (${hm.n} stories, film press ${hm.film})`);
-    { const bl = await p.evaluate(() => ({ heads: [...document.querySelectorAll("#hTopics .tblk h2 span")].map((x) => x.textContent), few: [...document.querySelectorAll("#hTopics .tgrid")].filter((g) => g.children.length < 2).length, posters: document.querySelectorAll("#hStripList li").length, dead: [...document.querySelectorAll("#hero h2, #subs h3, #hTopics h3, #tk")].filter((h) => /\b(dies|dead at|obituary|passed away)\b/i.test(h.textContent)).map((h) => h.textContent) }));
-      check(bl.heads.includes("Interviews") && bl.heads.length === 2 && !bl.few, `Home: two topics (${bl.heads.join(", ")})`);
+    { const bl = await p.evaluate(() => ({ heads: [...document.querySelectorAll("#hTopics .tblk h2 span")].map((x) => x.textContent), few: [...document.querySelectorAll("#hTopics .tgrid")].filter((g) => !g.children.length).length, posters: document.querySelectorAll("#hStripList li").length, dead: [...document.querySelectorAll("#hero h2, #subs h3, #hTopics h3, #tk")].filter((h) => /\b(dies|dead at|obituary|passed away)\b/i.test(h.textContent)).map((h) => h.textContent) }));
+      check(bl.heads.join("|") === "Case Studies|Interviews|Gear & Optics|Film & Color|Societies & Honors" && !bl.few, `Home: all topics in navigation order (${bl.heads.join(", ")})`);
       const st = await p.evaluate(() => [...document.querySelectorAll("#homeList .it :is(h3,h4) a")].slice(0, 12).filter((x) => getComputedStyle(x).textDecorationLine !== "none" || !/Serif/i.test(getComputedStyle(x).fontFamily)).length);
       check(st === 0, `Home: headlines of the list carry the headline style (${st} without)`);
       check(!bl.dead.length, `Home: no death leads the page or its blocks (${bl.dead.join(" | ") || "none"})`);
@@ -642,13 +642,14 @@ server.listen(0, async () => {
     await go("home-news", 900);
     check(await p.evaluate(() => { const its = [...document.querySelectorAll("#homeList .it")]; return its.length > 0 && its.every((i) => i.querySelector(".fzp") || /Production/.test(i.textContent)); }), "Film News front shows Film News only");
     check(await p.evaluate(() => !document.querySelector("#homeList details.more-src")), "Film News: no per-outlet cap");
-    { const fnTabs = await p.evaluate(() => ({ t: [...document.querySelectorAll("#homePills .tabs a")].map((a) => a.textContent).join("|"), b: document.querySelectorAll("#hTopics .tblk").length, on: (document.querySelector("#homePills .sw a[aria-current]") || {}).textContent })); check(fnTabs.on === "News" && fnTabs.t === "Top Stories|Production|Craft|Interviews|Awards & Festivals|Reviews|Box Office" && fnTabs.b >= 2, `Film News has its 6 redesigned tabs and blocks (${fnTabs.t}; ${fnTabs.b} blocks)`); }
+    { const fnTabs = await p.evaluate(() => ({ t: [...document.querySelectorAll("#homePills .tabs a")].map((a) => a.textContent).join("|"), b: document.querySelectorAll("#hTopics .tblk").length, on: (document.querySelector("#homePills .sw a[aria-current]") || {}).textContent })); check(fnTabs.on === "News" && fnTabs.t === "Top Stories|Production|Craft|Interviews|Awards & Festivals|Reviews|Box Office" && fnTabs.b === 6, `Film News has its 6 redesigned tabs and blocks (${fnTabs.t}; ${fnTabs.b} blocks)`); }
     await go("home-news-tv", 900);
     { const tvTabs = await p.evaluate(() => ({ t: [...document.querySelectorAll("#homePills .tabs a")].map((a) => a.textContent).join("|"), on: (document.querySelector("#homePills .sw a[aria-current]") || {}).textContent })); check(tvTabs.on === "News" && tvTabs.t === "Top Stories|Series & News|Craft & Interviews|Awards & Reviews", `TV News has its 3 redesigned tabs (${tvTabs.t})`); }
     await go("home", 600);
-    for (const c of ["interviews", "cinematography", "gear-optics"]) {
+    for (const c of ["interviews", "cinematography", "gear-optics", "case-studies", "film-color", "societies", "production"]) {
       await go("home-" + c);
       const ok = await p.evaluate(() => !!document.querySelector('#latestPills a[aria-current="true"]') && document.querySelectorAll("#listBody .it").length > 0);
+      if (c !== "cinematography") check(await p.evaluate(() => !!document.querySelector("#topicTop:not([hidden]) .hero h2 a") && !document.getElementById("topicLatest").hidden && document.documentElement.scrollWidth <= innerWidth + 1), `Home layout on ${c}`);
       check(ok, `sub tab #home-${c} works`);
     }
     { // one card per film, whatever the number of festivals and awards it is at (24 Dec 2026)
