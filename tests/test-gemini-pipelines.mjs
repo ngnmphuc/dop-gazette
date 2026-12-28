@@ -970,6 +970,58 @@ try {
     );
   }
 
+  // ---------- 19. Media Summarization Watchlist DoP Prioritization ----------
+  {
+    const { runMediaSummarization, buildWatchlistMatcher, prioritizeWatchlistCandidates } = await import("../scripts/summarize-media-gemini.mjs");
+    const wlFixture = {
+      names: [
+        { id: "roger-deakins", name: "Roger Deakins", fav: true, hints: [] },
+        { id: "ari-wegner", name: "Ari Wegner", hints: [] },
+      ],
+    };
+    const matcher = buildWatchlistMatcher(wlFixture);
+    const ordered = prioritizeWatchlistCandidates([
+      { id: "other1", t: "Random Camera Test", n: ["Unknown DP"] },
+      { id: "wl1", t: "Lighting on Location", n: ["Ari Wegner"] },
+      { id: "fav1", t: "Roger Deakins on Practical Lighting" },
+    ], matcher);
+    ok(ordered.map((x) => x.id).join(",") === "fav1,wl1,other1", "prioritizeWatchlistCandidates() ranks favourite Watchlist DoPs first, then Watchlist DoPs, then others");
+
+    const wlRoot = path.join(tmp, "wl-media-repo");
+    fs.mkdirSync(path.join(wlRoot, "data", "feed"), { recursive: true });
+    fs.writeFileSync(path.join(wlRoot, "data", "watchlist.json"), JSON.stringify(wlFixture));
+    fs.writeFileSync(path.join(wlRoot, "data", "feed", "latest.json"), JSON.stringify([
+      { id: "v_other", t: "Generic Lens Review", u: "https://www.youtube.com/watch?v=otherVid001", m: "v" },
+      { id: "v_wl", t: "Ari Wegner on Framing", u: "https://www.youtube.com/watch?v=watchVid001", m: "v", n: ["Ari Wegner"] },
+      { id: "p_other", t: "General Indie Podcast", u: "https://pod.example/other", m: "a", au: "https://cdn.example/other.mp3" },
+      { id: "p_wl", t: "Conversation with Roger Deakins", u: "https://pod.example/deakins", m: "a", au: "https://cdn.example/deakins.mp3" },
+    ]));
+    const longCap = "We lit the entire corridor with bounced Tungsten 2K fresnels through unbleached muslin at T2.8 on Alexa Mini LF with Cooke S4 primes. ".repeat(5);
+    const sampleOut = { tldr: "Watchlist DoP craft summary.", keyPoints: ["Bounced Tungsten 2K through muslin", "T2.8 on Alexa Mini LF", "Cooke S4 primes"], gearMentioned: ["Alexa Mini LF", "Cooke S4"] };
+    const r1 = await runMediaSummarization({
+      root: wlRoot, dataDir: path.join(wlRoot, "data"),
+      videoLimit: 1, podcastLimit: 1, transcribeLimit: 1, deepgramEnabled: true,
+      geminiFn: async () => ({ ok: true, data: sampleOut }),
+      transcriptFetcher: async () => longCap,
+      podTranscriptFetcher: async () => "",
+      deepgramUrlFn: async () => ({ ok: true, text: longCap }),
+    });
+    const st1 = JSON.parse(fs.readFileSync(path.join(wlRoot, "data", "media-summaries.json"), "utf8"));
+    ok(r1.videosDone === 1 && r1.podcastsDone === 1 && !!st1.items.v_wl && !st1.items.v_other && !!st1.items.p_wl && !st1.items.p_other, "runMediaSummarization() gives Key Takeaways & Deepgram slots to Watchlist DoP videos/podcasts before non-Watchlist items");
+
+    // 2nd run: Watchlist items already done -> now processes non-Watchlist items
+    const r2 = await runMediaSummarization({
+      root: wlRoot, dataDir: path.join(wlRoot, "data"),
+      videoLimit: 1, podcastLimit: 1, transcribeLimit: 1, deepgramEnabled: true,
+      geminiFn: async () => ({ ok: true, data: sampleOut }),
+      transcriptFetcher: async () => longCap,
+      podTranscriptFetcher: async () => "",
+      deepgramUrlFn: async () => ({ ok: true, text: longCap }),
+    });
+    const st2 = JSON.parse(fs.readFileSync(path.join(wlRoot, "data", "media-summaries.json"), "utf8"));
+    ok(r2.videosDone === 1 && r2.podcastsDone === 1 && !!st2.items.v_other && !!st2.items.p_other, "runMediaSummarization() falls through to non-Watchlist videos/podcasts once Watchlist items are done");
+  }
+
   console.log(`Gemini pipelines test: all ${passed} passed`);
 } finally {
   fs.rmSync(tmp, { recursive: true, force: true });

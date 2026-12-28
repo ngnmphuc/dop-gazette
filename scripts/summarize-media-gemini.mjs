@@ -351,6 +351,73 @@ export async function summarizePodcastItem(
   return { ok: false, skipped: true, reason: "no_transcript" };
 }
 
+function normPersonName(s) {
+  return String(s || "")
+    .replace(/^[a-z]{2}(?:-[A-Za-z]{2})?:/, "")
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .trim();
+}
+
+export function buildWatchlistMatcher(watchlistData) {
+  const allNames = new Set();
+  const favNames = new Set();
+  const fullPatterns = [];
+  const entries = Array.isArray(watchlistData?.names) ? watchlistData.names : [];
+  for (const w of entries) {
+    if (!w || !w.name) continue;
+    const isFav = Boolean(w.fav);
+    const variants = [w.name, ...(Array.isArray(w.hints) ? w.hints : [])];
+    for (const v of variants) {
+      const k = normPersonName(v);
+      if (!k) continue;
+      allNames.add(k);
+      if (isFav) favNames.add(k);
+      if (k.includes(" ") && k.length >= 6) {
+        fullPatterns.push({ k, isFav });
+      }
+    }
+  }
+  return { allNames, favNames, fullPatterns };
+}
+
+export function watchlistPriorityOf(item, matcher) {
+  if (!item || !matcher || !matcher.allNames.size) return 0;
+  const tagged = [
+    ...(Array.isArray(item.n) ? item.n : []),
+    item.canonicalDoP || "",
+    item._dopName || "",
+  ];
+  let best = 0;
+  for (const name of tagged) {
+    const k = normPersonName(name);
+    if (!k) continue;
+    if (matcher.favNames.has(k)) return 2;
+    if (matcher.allNames.has(k)) best = Math.max(best, 1);
+  }
+  if (best > 0) return best;
+  const hay = ` ${normPersonName(`${item.t || ""} ${item.x || ""}`)} `;
+  if (hay.length > 2) {
+    for (const p of matcher.fullPatterns) {
+      if (hay.includes(` ${p.k} `)) {
+        if (p.isFav) return 2;
+        best = Math.max(best, 1);
+      }
+    }
+  }
+  return best;
+}
+
+export function prioritizeWatchlistCandidates(list, matcher) {
+  if (!Array.isArray(list) || !list.length || !matcher || !matcher.allNames.size) return list;
+  return list
+    .map((item, idx) => ({ item, idx, prio: watchlistPriorityOf(item, matcher) }))
+    .sort((a, b) => b.prio - a.prio || a.idx - b.idx)
+    .map((x) => x.item);
+}
+
 export async function runMediaSummarization({
   root = ROOT,
   dataDir = DATA_DIR,
@@ -386,12 +453,15 @@ export async function runMediaSummarization({
   const latest = readJson(path.join(dataDir, "feed", "latest.json"), []);
   const filmLatest = readJson(path.join(dataDir, "film", "latest.json"), []);
   const words = readJson(dopWordsArchivePath(dataDir), null);
+  const watchlistData = readJson(path.join(dataDir, "watchlist.json"), null)
+    || readJson(path.join(root, "data", "watchlist.json"), null);
+  const wlMatcher = buildWatchlistMatcher(watchlistData);
 
   const videos = [];
   const podcasts = [];
   const seenKey = new Set();
 
-  const pushCandidate = (item) => {
+  const pushCandidate = (item, dopName = "") => {
     if (!item || !item.u) return;
     const id = String(item.id || safeFileId(item.u));
     const urlKey = String(item.u).trim();
@@ -400,20 +470,25 @@ export async function runMediaSummarization({
     seenKey.add(urlKey);
     const isYt = Boolean(extractYouTubeId(item.vidUrl || urlKey));
     const isPod = item.m === "a" || Boolean(item.au) || Boolean(item.transcriptUrl) || item.k === "Podcast";
-    if (isPod) podcasts.push({ ...item, id });
-    else if (isYt && (item.m === "v" || !item.m)) videos.push({ ...item, id });
+    const entry = dopName ? { ...item, id, _dopName: dopName } : { ...item, id };
+    if (isPod) podcasts.push(entry);
+    else if (isYt && (item.m === "v" || !item.m)) videos.push(entry);
   };
 
   for (const x of [...(Array.isArray(latest) ? latest : []), ...(Array.isArray(filmLatest) ? filmLatest : [])]) {
     if (x && !x.hid) pushCandidate(x);
   }
   if (words && words.people && typeof words.people === "object") {
-    for (const person of Object.values(words.people)) {
+    for (const [personName, person] of Object.entries(words.people)) {
       for (const w of person?.w || []) {
-        if (w && w.u) pushCandidate(w);
+        if (w && w.u) pushCandidate(w, person?.name || personName);
       }
     }
   }
+
+  // Strictly prioritize Watchlist DoP videos & podcasts (favourites first, then other Watchlist DoPs, then everyone else)
+  const orderedVideos = prioritizeWatchlistCandidates(videos, wlMatcher);
+  const orderedPodcasts = prioritizeWatchlistCandidates(podcasts, wlMatcher);
 
   let videosDone = 0;
   let podcastsDone = 0;
@@ -462,77 +537,95 @@ export async function runMediaSummarization({
     };
   };
 
-  for (const v of videos) {
-    if (videosDone >= videoLimit || videoAttempts >= maxVideoAttempts) break;
-    if (store.items[v.id]?.keyPoints?.length) continue;
-    const h = contentHash({ u: v.vidUrl || v.u, t: v.t });
-    if (cacheHas(cache, `vid:${v.id}`, h, { ttlDays: 60, now })) continue;
+  const processVideoList = async (list) => {
+    for (const v of list) {
+      if (videosDone >= videoLimit || videoAttempts >= maxVideoAttempts) break;
+      if (store.items[v.id]?.keyPoints?.length) continue;
+      const h = contentHash({ u: v.vidUrl || v.u, t: v.t });
+      if (cacheHas(cache, `vid:${v.id}`, h, { ttlDays: 60, now })) continue;
 
-    videoAttempts++;
-    const canTranscribe = !deepgramHalted && transcribedCount < transcribeLimit;
-    const r = await summarizeVideoItem(v, {
-      fetchImpl,
-      geminiFn,
-      transcriptFetcher,
-      canTranscribe,
-      deepgramBufferFn,
-      audioExtractor,
-    });
-    if (r.deepgramStop) {
-      deepgramHalted = true;
-      console.warn(`[summarize-media] Deepgram halted (${r.reason}); continuing with Tier 1/3 only.`);
-    }
-    if (r.transcribed) transcribedCount++;
-    if (r.ok && r.summary) {
-      saveSummary(v, r.summary, r.transcriptText || "");
-      cacheSet(cache, `vid:${v.id}`, { ok: true, src: r.summary.summarySource, dg: Boolean(r.transcribed) }, h, now);
-      videosDone++;
-    } else {
-      skippedNoSource++;
-      if (HARD_STOP_REASONS.has(r.reason)) {
-        console.warn(`[summarize-media] Stopping video pass early (${r.reason}) after ${videoAttempts} attempts.`);
-        break;
+      videoAttempts++;
+      const canTranscribe = !deepgramHalted && transcribedCount < transcribeLimit;
+      const r = await summarizeVideoItem(v, {
+        fetchImpl,
+        geminiFn,
+        transcriptFetcher,
+        canTranscribe,
+        deepgramBufferFn,
+        audioExtractor,
+      });
+      if (r.deepgramStop) {
+        deepgramHalted = true;
+        console.warn(`[summarize-media] Deepgram halted (${r.reason}); continuing with Tier 1/3 only.`);
       }
-      if (!r.deepgramStop) cacheSet(cache, `vid:${v.id}`, { ok: false, reason: r.reason }, h, now);
-    }
-  }
-
-  for (const p of podcasts) {
-    if (podcastsDone >= podcastLimit || podcastAttempts >= maxPodcastAttempts) break;
-    if (store.items[p.id]?.keyPoints?.length) continue;
-    const h = contentHash({ u: p.u, au: p.au || "", tr: p.transcriptUrl || "", notes: (p.contentEncoded || p.x || "").slice(0, 200) });
-    if (cacheHas(cache, `pod:${p.id}`, h, { ttlDays: 60, now })) continue;
-
-    podcastAttempts++;
-    const canTranscribe = !deepgramHalted && transcribedCount < transcribeLimit;
-    const r = await summarizePodcastItem(p, {
-      fetchImpl,
-      geminiFn,
-      transcriptFetcher: podTranscriptFetcher,
-      ytTranscriptFetcher: transcriptFetcher,
-      canTranscribe,
-      deepgramUrlFn,
-      deepgramBufferFn,
-      audioExtractor,
-    });
-    if (r.deepgramStop) {
-      deepgramHalted = true;
-      console.warn(`[summarize-media] Deepgram halted (${r.reason}); continuing with Tier 1/3 only.`);
-    }
-    if (r.transcribed) transcribedCount++;
-    if (r.ok && r.summary) {
-      saveSummary(p, r.summary, r.transcriptText || "");
-      cacheSet(cache, `pod:${p.id}`, { ok: true, src: r.summary.summarySource, dg: Boolean(r.transcribed) }, h, now);
-      podcastsDone++;
-    } else {
-      skippedNoSource++;
-      if (HARD_STOP_REASONS.has(r.reason)) {
-        console.warn(`[summarize-media] Stopping podcast pass early (${r.reason}) after ${podcastAttempts} attempts.`);
-        break;
+      if (r.transcribed) transcribedCount++;
+      if (r.ok && r.summary) {
+        saveSummary(v, r.summary, r.transcriptText || "");
+        cacheSet(cache, `vid:${v.id}`, { ok: true, src: r.summary.summarySource, dg: Boolean(r.transcribed) }, h, now);
+        videosDone++;
+      } else {
+        skippedNoSource++;
+        if (HARD_STOP_REASONS.has(r.reason)) {
+          console.warn(`[summarize-media] Stopping video pass early (${r.reason}) after ${videoAttempts} attempts.`);
+          return false;
+        }
+        if (!r.deepgramStop) cacheSet(cache, `vid:${v.id}`, { ok: false, reason: r.reason }, h, now);
       }
-      if (!r.deepgramStop) cacheSet(cache, `pod:${p.id}`, { ok: false, reason: r.reason }, h, now);
     }
-  }
+    return true;
+  };
+
+  const processPodcastList = async (list) => {
+    for (const p of list) {
+      if (podcastsDone >= podcastLimit || podcastAttempts >= maxPodcastAttempts) break;
+      if (store.items[p.id]?.keyPoints?.length) continue;
+      const h = contentHash({ u: p.u, au: p.au || "", tr: p.transcriptUrl || "", notes: (p.contentEncoded || p.x || "").slice(0, 200) });
+      if (cacheHas(cache, `pod:${p.id}`, h, { ttlDays: 60, now })) continue;
+
+      podcastAttempts++;
+      const canTranscribe = !deepgramHalted && transcribedCount < transcribeLimit;
+      const r = await summarizePodcastItem(p, {
+        fetchImpl,
+        geminiFn,
+        transcriptFetcher: podTranscriptFetcher,
+        ytTranscriptFetcher: transcriptFetcher,
+        canTranscribe,
+        deepgramUrlFn,
+        deepgramBufferFn,
+        audioExtractor,
+      });
+      if (r.deepgramStop) {
+        deepgramHalted = true;
+        console.warn(`[summarize-media] Deepgram halted (${r.reason}); continuing with Tier 1/3 only.`);
+      }
+      if (r.transcribed) transcribedCount++;
+      if (r.ok && r.summary) {
+        saveSummary(p, r.summary, r.transcriptText || "");
+        cacheSet(cache, `pod:${p.id}`, { ok: true, src: r.summary.summarySource, dg: Boolean(r.transcribed) }, h, now);
+        podcastsDone++;
+      } else {
+        skippedNoSource++;
+        if (HARD_STOP_REASONS.has(r.reason)) {
+          console.warn(`[summarize-media] Stopping podcast pass early (${r.reason}) after ${podcastAttempts} attempts.`);
+          return false;
+        }
+        if (!r.deepgramStop) cacheSet(cache, `pod:${p.id}`, { ok: false, reason: r.reason }, h, now);
+      }
+    }
+    return true;
+  };
+
+  // Pass 1: Watchlist DoP videos & podcasts (favourites first, then all Watchlist DoPs)
+  // Pass 2: Non-Watchlist videos & podcasts only after Watchlist candidates are processed
+  const wlVideos = orderedVideos.filter((v) => watchlistPriorityOf(v, wlMatcher) > 0);
+  const otherVideos = orderedVideos.filter((v) => watchlistPriorityOf(v, wlMatcher) === 0);
+  const wlPodcasts = orderedPodcasts.filter((p) => watchlistPriorityOf(p, wlMatcher) > 0);
+  const otherPodcasts = orderedPodcasts.filter((p) => watchlistPriorityOf(p, wlMatcher) === 0);
+
+  const vidOk = await processVideoList(wlVideos);
+  const podOk = await processPodcastList(wlPodcasts);
+  if (vidOk) await processVideoList(otherVideos);
+  if (podOk) await processPodcastList(otherPodcasts);
 
   if (!dryRun && (videosDone > 0 || podcastsDone > 0 || Object.keys(cache.entries || {}).length > 0)) {
     store.updatedAt = new Date(now).toISOString();
