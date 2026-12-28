@@ -1,7 +1,332 @@
 {
  "v": 2,
- "checked": "2026-12-27",
+ "checked": "2026-12-28",
  "films": [
+  {
+   "t": "Your Mother Your Mother Your Mother",
+   "y": 2026,
+   "dop": "Katelin Arizmendi",
+   "page": "Your Mother Your Mother Your Mother",
+   "k": [
+    {
+     "n": "A long lens for the first fight",
+     "tp": [
+      "Lens",
+      "Camera"
+     ],
+     "x": "The first fight relies on a locked-off camera and a long lens to make the action feel more abstract, showing the killer with calmness and precision.",
+     "src": [
+      [
+       "The Hollywood Reporter",
+       "https://www.hollywoodreporter.com/movies/movie-news/dp-katelin-arizmendi-on-your-mother-your-mother-your-mother-1236751569/"
+      ]
+     ],
+     "kw": [
+      "long lens",
+      "locked off",
+      "fight scene",
+      "abstract"
+     ]
+    },
+    {
+     "n": "Wide views for the home fight",
+     "tp": [
+      "Lens",
+      "Lighting"
+     ],
+     "x": "During the home confrontation, a wide shot takes in the entire room to show the family presence and children's artwork on the wall when the man is killed.",
+     "src": [
+      [
+       "The Hollywood Reporter",
+       "https://www.hollywoodreporter.com/movies/movie-news/dp-katelin-arizmendi-on-your-mother-your-mother-your-mother-1236751569/"
+      ]
+     ],
+     "kw": [
+      "wide",
+      "home",
+      "artwork",
+      "room"
+     ]
+    },
+    {
+     "n": "A bird's-eye view from above",
+     "tp": [
+      "Camera"
+     ],
+     "x": "Every action sequence features a towering bird's-eye shot before or after the event, pointing to an overarching presence observing and weighing the character's deeds.",
+     "src": [
+      [
+       "The Hollywood Reporter",
+       "https://www.hollywoodreporter.com/movies/movie-news/dp-katelin-arizmendi-on-your-mother-your-mother-your-mother-1236751569/"
+      ]
+     ],
+     "kw": [
+      "birds-eye",
+      "high-angle",
+      "camera",
+      "action"
+     ]
+    },
+    {
+     "n": "Joining Steadicam and crane shots",
+     "tp": [
+      "Movement",
+      "Camera"
+     ],
+     "x": "The crew combined a moving Steadicam shot with an overhead crane shot to create a single continuous movement right before the final confrontation at the mansion.",
+     "src": [
+      [
+       "The Hollywood Reporter",
+       "https://www.hollywoodreporter.com/movies/movie-news/dp-katelin-arizmendi-on-your-mother-your-mother-your-mother-1236751569/"
+      ]
+     ],
+     "kw": [
+      "steadicam",
+      "crane",
+      "stitch",
+      "movement"
+     ]
+    },
+    {
+     "n": "Honest lighting for prayer times",
+     "tp": [
+      "Lighting"
+     ],
+     "x": "Set lighting on the stage matched exact prayer times rather than using prettier directional low golden light during high noon.",
+     "src": [
+      [
+       "The Hollywood Reporter",
+       "https://www.hollywoodreporter.com/movies/movie-news/dp-katelin-arizmendi-on-your-mother-your-mother-your-mother-1236751569/"
+      ]
+     ],
+     "kw": [
+      "lighting",
+      "prayer times",
+      "stage",
+      "noon"
+     ]
+    },
+    {
+     "n": "Practical water rig for the return to life",
+     "tp": [
+      "In camera",
+      "Camera"
+     ],
+     "x": "An art director built a platform rig allowing a Libra head camera to move below and shoot practically through water to simulate coming back to life.",
+     "src": [
+      [
+       "The Hollywood Reporter",
+       "https://www.hollywoodreporter.com/movies/movie-news/dp-katelin-arizmendi-on-your-mother-your-mother-your-mother-1236751569/"
+      ]
+     ],
+     "kw": [
+      "water",
+      "libra head",
+      "practical",
+      "rig"
+     ]
+    }
+   ],
+   "more": [
+    {
+     "k": "Video",
+     "t": "YOUR MOTHER YOUR MOTHER YOUR MOTHER Behind The Scenes (2026) 4K",
+     "s": "YouTube",
+     "u": "https://www.youtube.com/watch?v=RKdFRDFRbrs",
+     "p": "2026-12-07"
+    },
+    {
+     "k": "Video",
+     "t": "Your Mother, Your Mother, Your Mother - Behind The Scenes Footage | On Set With Mahershala Ali",
+     "s": "YouTube",
+     "u": "https://www.youtube.com/watch?v=fxyAhDyGyOM",
+     "p": "2026-12-03"
+    },
+    {
+     "k": "Video",
+     "t": "YOUR MOTHER YOUR MOTHER YOUR MOTHER Featurette - \"Sword Work\" (2026) 4K",
+     "s": "YouTube",
+     "u": "https://www.youtube.com/watch?v=QWOfsGFK4-8",
+     "p": "2026-11-04"
+    },
+    {
+     "k": "Video",
+     "t": "Your Mother Your Mother Your Mother Exclusive Featurette - Sword Work (2026)",
+     "s": "YouTube",
+     "u": "https://www.youtube.com/watch?v=UZDl1rW4y2I",
+     "p": "2026-10-27"
+    },
+    {
+     "k": "Interview",
+     "t": "Katelin Arizmendi on Bringing a New Perspective to Action With ‘Your Mother Your Mother Your Mother’",
+     "s": "The Hollywood Reporter",
+     "u": "https://www.hollywoodreporter.com/movies/movie-news/dp-katelin-arizmendi-on-your-mother-your-mother-your-mother-1236751569/",
+     "p": "2026-11-10"
+    },
+    {
+     "k": "Feature",
+     "t": "‘Your Mother Your Mother Your Mother’ DP On Balancing Action Sequences With A Man’s “Spiritual Journey And Struggles Of Trying To Step Up As",
+     "s": "Deadline",
+     "u": "https://deadline.com/2026/11/katelin-arizmendi-your-mother-your-mother-your-mother-1237226385/",
+     "p": "2026-11-16"
+    }
+   ]
+  },
+  {
+   "t": "The Social Reckoning",
+   "y": 2026,
+   "dop": "Jeff Cronenweth",
+   "k": [
+    {
+     "n": "Red Raptor and ARRI DNA LF glass",
+     "tp": [
+      "Format",
+      "Lens"
+     ],
+     "x": "The production captured images using a RED V-RAPTOR XL 8K VV body with a global shutter sensor. The cinematographer chose ARRI DNA LF spherical prime lenses for their unique personality and artifacts to avoid a sterile digital aesthetic.",
+     "src": [
+      [
+       "Film and Digital Times",
+       "https://www.fdtimes.com/2026/11/11/social-reckoning/"
+      ],
+      [
+       "The Credits",
+       "https://www.motionpictures.org/2026/10/the-testimony-jeff-cronenweth-on-lighting-power-doubt-control-in-the-social-reckoning/"
+      ]
+     ],
+     "kw": [
+      "red",
+      "raptor",
+      "arri",
+      "dna",
+      "lenses"
+     ]
+    },
+    {
+     "n": "Lighting the Senate hearing rehearsal",
+     "tp": [
+      "Lighting"
+     ],
+     "x": "Inside a university amphitheater serving as a rehearsal space, crews erected towers equipped with intense hard units. Talent was staged to step through these powerful beams to generate sharp outlines and stark silhouettes.",
+     "src": [
+      [
+       "Film and Digital Times",
+       "https://www.fdtimes.com/2026/11/11/social-reckoning/"
+      ]
+     ],
+     "kw": [
+      "amphitheater",
+      "towers",
+      "hard",
+      "lights",
+      "silhouettes"
+     ]
+    },
+    {
+     "n": "Filling shadows on the main character",
+     "tp": [
+      "Lighting",
+      "Exposure"
+     ],
+     "x": "To avoid making Mark Zuckerberg look villainous with deep shadows, the cinematographer went against his nature and added more fill light so audiences could watch him process information and make choices.",
+     "src": [
+      [
+       "The Credits",
+       "https://www.motionpictures.org/2026/10/the-testimony-jeff-cronenweth-on-lighting-power-doubt-control-in-the-social-reckoning/"
+      ]
+     ],
+     "kw": [
+      "fill light",
+      "shadows",
+      "zuckerberg",
+      "exposure"
+     ]
+    },
+    {
+     "n": "Observational park meetings through branches",
+     "tp": [
+      "Camera",
+      "Movement"
+     ],
+     "x": "For the first meeting between Frances and reporter Jeff Horwitz in a park, the camera stayed back and framed shots through tree branches. This observational framing created a mysterious sense that a third person was watching them.",
+     "src": [
+      [
+       "Film and Digital Times",
+       "https://www.fdtimes.com/2026/11/11/social-reckoning/"
+      ]
+     ],
+     "kw": [
+      "park",
+      "branches",
+      "observational",
+      "camera"
+     ]
+    },
+    {
+     "n": "Narrow shutter for riot scene tension",
+     "tp": [
+      "Camera",
+      "In camera"
+     ],
+     "x": "For the riot scenes, the cinematographer introduced a narrow shutter angle to create a staccato effect and remove motion blur. This technique increased action tension in a small area without many extras.",
+     "src": [
+      [
+       "Film and Digital Times",
+       "https://www.fdtimes.com/2026/11/11/social-reckoning/"
+      ]
+     ],
+     "kw": [
+      "narrow shutter",
+      "staccato",
+      "riot",
+      "tension"
+     ]
+    },
+    {
+     "n": "Clean black and white for flashbacks",
+     "tp": [
+      "Color",
+      "Negative"
+     ],
+     "x": "Flashbacks were rendered in clean black-and-white during the digital intermediate rather than in-camera or with heavy moving grain. This choice provided an obvious temporal delineation that felt elegant and consistent with the film's visual style.",
+     "src": [
+      [
+       "Film and Digital Times",
+       "https://www.fdtimes.com/2026/11/11/social-reckoning/"
+      ]
+     ],
+     "kw": [
+      "black and white",
+      "flashbacks",
+      "grading",
+      "clean"
+     ]
+    }
+   ],
+   "more": [
+    {
+     "k": "Feature",
+     "t": "Jeff Cronenweth on Tron: Aeres, The Social Reckoning, Fight Club, and The Social Network",
+     "s": "Following Films Podcast",
+     "u": "https://podcasts.apple.com/us/podcast/jeff-cronenweth-on-tron-aeres-the-social-reckoning/id1507624430?i=1000732900781",
+     "p": "2025-10-22"
+    },
+    {
+     "k": "Interview",
+     "t": "Jeff Cronenweth, ASC on THE SOCIAL RECKONING",
+     "s": "Film and Digital Times",
+     "u": "https://www.fdtimes.com/2026/11/11/social-reckoning/",
+     "p": "2026-11-11"
+    },
+    {
+     "k": "Interview",
+     "t": "The Testimony: DP Jeff Cronenweth on Lighting Power, Doubt & Control in “The Social Reckoning”",
+     "s": "The Credits",
+     "u": "https://www.motionpictures.org/2026/10/the-testimony-jeff-cronenweth-on-lighting-power-doubt-control-in-the-social-reckoning/",
+     "p": "2026-10-09"
+    }
+   ]
+  },
   {
    "t": "Primetime",
    "y": 2026,
