@@ -1341,9 +1341,13 @@ li.fcard[data-st="now"] .ein{color:var(--tally);font-weight:600}
 .mtools select{min-width:0;width:100%;min-height:42px;padding:8px 10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);font:500 15px/1.4 var(--f-body)}
 #v-reels .mtools select{grid-column:1/-1}
 @media (min-width:760px){.mtools{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) minmax(0,1fr)}.mtools .search{grid-column:auto}#v-reels .mtools{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}#v-reels .mtools select{grid-column:auto}}
-.mtools .views.rl-when-seg{grid-column:1/-1;margin:0;width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
-.mtools .views.rl-when-seg>*{padding:8px 12px;font-size:13px;white-space:nowrap}
-@media (min-width:560px){.mtools .views.rl-when-seg{width:auto;justify-self:start;display:inline-grid}}
+#relAlertsBox{max-width:900px}
+.rl-switches{display:flex;align-items:center;flex-wrap:wrap;gap:10px}
+.rl-switches .views{margin:0}
+@media(max-width:559px){.rl-switches .views{width:100%}}
+.rl-switches .views.rl-when-seg{margin:0;width:100%;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.rl-switches .views.rl-when-seg>*{padding-inline:12px;white-space:nowrap}
+@media (min-width:560px){.rl-switches .views.rl-when-seg{width:auto;justify-self:start;display:inline-grid}}
 .in-arch .vmode{display:none}.in-arch .march,#podList[hidden]~.march{margin-top:10px}
 .ar-t{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;margin-bottom:8px}
 .ar-t .pills{min-width:0;flex:1 1 320px}

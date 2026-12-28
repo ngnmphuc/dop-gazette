@@ -16,4 +16,35 @@ function splitPeople(who) {
   });
 }
 
-export { splitPeople };
+// Resolve middle initials only within one credit list, and only for an unambiguous expansion.
+function releaseDirectors(names) {
+  const credits = new Map();
+  for (const item of names || []) {
+    const name = String(typeof item === "string" ? item : item?.n || "").trim();
+    const key = name.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase()
+      .replace(/ł/g, "l").replace(/ø/g, "o").replace(/đ/g, "d")
+      .replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+    if (!key) continue;
+    const old = credits.get(key);
+    if (!old || (/[^\x00-\x7f]/.test(name) && !/[^\x00-\x7f]/.test(old))) credits.set(key, name);
+  }
+  const keys = [...credits.keys()];
+  const result = new Set();
+  for (const key of keys) {
+    const parts = key.split(" ");
+    const initial = (part, i) => i > 0 && i < parts.length - 1 && part.length === 1;
+    if (!parts.some(initial)) {
+      result.add(credits.get(key));
+      continue;
+    }
+    const matches = keys.filter(other => {
+      const full = other.split(" ");
+      return full.length === parts.length && parts.every((part, i) =>
+        initial(part, i) ? full[i].length > 1 && full[i].startsWith(part) : full[i] === part);
+    });
+    result.add(credits.get(matches.length === 1 ? matches[0] : key));
+  }
+  return [...result];
+}
+
+export { splitPeople, releaseDirectors };

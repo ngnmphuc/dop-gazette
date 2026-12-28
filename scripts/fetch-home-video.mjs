@@ -3,6 +3,7 @@
 // plus notable recent theatrical releases, data/festivals.json, data/watchlist.json, and config/home-video-watchlist.json,
 // enriches with TMDB + OMDb + Wikidata posters, tags Box Office / Arthouse / Acclaimed / Awards / Festival / Watchlist DoP,
 // and auto-verifies clean HD+ torrent availability across JSON APIs + web trackers plus EN/VI subtitle badges.
+import { releaseDirectors } from "../js/people.js";
 import { tmdbAuth } from "./lib/tmdb.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -457,7 +458,10 @@ for (const f of films) {
     // Legacy cache metadata has no verifiable identity and may belong to a same-title remake.
     for (const key of ["img","imdb","dir","dop","ot","bud","gro","rt","mc","imdbRating","imdbVotes","voteAvg","voteCount","companies","firstRel","discDate","vodDate","tmdbId","boxOffice"]) delete cached[key];
   }
-  if ((f.dir || []).length) cached.dir = f.dir.slice();
+  if (f.dir?.length) {
+    f.dir = releaseDirectors(f.dir);
+    cached.dir = f.dir.slice();
+  }
   if ((f.dop || []).length) cached.dop = f.dop.map((d) => typeof d === "string" ? d : d.n).filter(Boolean);
   if (f.img) cached.img = f.img;
   cached.identity = { title: f.t, year: Number(f.y) || 0, imdb: f.imdb || (sameIdentity ? oldId.imdb : "") || "", tmdbId: sameIdentity ? (oldId.tmdbId || cached.tmdbId || null) : (cached.tmdbId || null) };

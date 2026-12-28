@@ -4,11 +4,12 @@
    of the 7 category filters: Box Office, Acclaimed, Arthouse, Awards, Festival, Watchlist DoP, Pinned) are listed.
    All 4 tabs share the unified VOD-standard film card; VOD/Blu-ray/Leak cards also carry auto-verified pills and
    8 torrent + 7 subtitle links. An Available / Upcoming switcher puts released drops at the top without scrolling. */
+import { releaseDirectors } from "./people.js";
 import { nomineeFilm } from "./trendingfilmcore.js";
 import { renderReleasesTV } from "./tv.js";
 import { mediaSwitch, posterHTML, dopLinks, filmFacts, genreHTML, TBA, trailerUrl } from "./festivals.js";
 import { $, D, G, ui, dm, esc, festFilms, getJSON, loadFilmMeta, filmMetadataFor, filmsNamed, norm, slug, when } from "./state.js";
-import { HV, MIN_YEAR, HV_OPTS, cleanTitle, hvNorm, isAdmin, hasTor, dayDiff, isLeak, loadHV, retryHV, buildHvIndex, matchHvFilm, effectiveCats, hvPills, hvBadges, hvLinksHTML, markAlertsSeen, alertsHTML } from "./homevideo.js";
+import { HV, MIN_YEAR, HV_OPTS, cleanTitle, hvNorm, isAdmin, hasTor, dayDiff, isLeak, loadHV, retryHV, buildHvIndex, matchHvFilm, effectiveCats, hvPills, hvBadges, hvLinksHTML, markAlertsSeen, releaseFilters, alertsHTML } from "./homevideo.js";
 
 var REL={data:null,err:false,loading:false};
 var MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
@@ -16,7 +17,7 @@ function todayStr(d){return(d&&d.today)||new Date(Date.now()+7*3600000).toISOStr
 function loadReleases(done){
   var rerun=function(){if(REL.data&&ui.r.v==="releases")renderReleases()};
   loadFilmMeta().then(rerun);
-  loadHV(rerun);
+  if(!HV.data&&!HV.loading&&!HV.err)loadHV(rerun);
   if(REL.data||REL.loading)return;
   REL.loading=true;REL.err=false;
   getJSON("releases.json")
@@ -105,7 +106,7 @@ function mergeRecord(x,h,kind){
     season:hv.season||x.season||"",
     imdb:x.imdb||x.im||hv.imdb||"",
     img:x.img||hv.img||"",
-    dir:uniqNames((hv.dir&&hv.dir.length?hv.dir:x.dir)||[]),
+    dir:releaseDirectors((hv.dir&&hv.dir.length?hv.dir:x.dir)||[]),
     dop:(hv.dop&&hv.dop.length?hv.dop:x.dop)||[],
     sig:hv.sig||{},
     ir:x.ir||x.imdbRating||(hv.sig&&hv.sig.imdbRating)||0,
@@ -151,7 +152,7 @@ function formatTag(x,kind){
 function relCard(x,fi,kind,today){
   var e=fi[hvNorm(x.t)],m=metaOf(x);
   var dop=uniqNames(dopsOf(x).concat(m.dop||[]));
-  var dir=uniqNames((x.dir&&x.dir.length?x.dir:[]).concat(m.dir||[]));
+  var dir=releaseDirectors((x.dir&&x.dir.length?x.dir:[]).concat(m.dir||[]));
   var dopHtml=dop.length?dopLinks(dop):TBA;
   var ot=cleanTitle(x.ot||m.ot||m.o||"");
   if(ot&&hvNorm(ot)===hvNorm(x.t))ot="";
@@ -326,6 +327,8 @@ function archiveGroupsHTML(past,today,row,lim){
 function renderReleases(){
   var box=$("relBox");
   if(!box)return;
+  if(!HV.data&&!HV.err&&!HV.loading)loadHV(function(){if(ui.r.v==="releases")renderReleases()});
+  $("relAlertsBox").innerHTML=HV.data&&Array.isArray(HV.data.alerts)?alertsHTML(HV.data.alerts,!!G.rlAlertsOpen):"";
   $("relMedia").innerHTML=mediaSwitch("releases",ui.r.p==="tv");
   if(ui.r.p==="tv"){renderReleasesTV(box);return}
   if(!REL.data){
@@ -333,7 +336,6 @@ function renderReleases(){
     box.innerHTML=REL.err?'<p class="empty lerr" role="alert"><b>The release calendar could not be loaded.</b> <button type="button" class="linkbtn" id="relRetry">Retry</button></p>':'<p class="empty">Loading the release calendar…</p>';
     return;
   }
-  if(!HV.data&&!HV.err&&!HV.loading)loadHV(function(){if(REL.data&&ui.r.v==="releases")renderReleases()});
   var d=REL.data,tab=/^(vod|disc|dop)$/.test(G.relTab||"")?G.relTab:"thr",f=G.relF||"all",fi=D.fest?festIndex():{},wi=wlIndex();
   var today=todayStr(d),admin=isAdmin();
   var cutoff=new Date(Date.parse(today+"T00:00:00Z")-365*86400000).toISOString().slice(0,10);
@@ -408,16 +410,12 @@ function renderReleases(){
 
   var pendingN=admin?all.filter(function(x){return(!x.y||x.y>=MIN_YEAR)&&!hasTor(x)}).length:0;
   var hvTools='<div class="mtools hv-tools">'
-    +whenBar(whenMode,availTotal,up.length,isHomeTab)
-    +'<label class="vh" for="hvQ">Search releases</label><input id="hvQ" class="search" type="search" placeholder="Title, original title, director, DoP, festival, platform…" value="'+esc(G.hvQ||"")+'" autocomplete="off">'
-    +'<label class="vh" for="hvCat">Category</label><select id="hvCat">'+HV_OPTS.map(function(o){return'<option value="'+esc(o[0])+'"'+(o[0]===cat?" selected":"")+">"+esc(o[1])+"</option>"}).join("")+"</select>"
-    +'<button type="button" class="chip hv-clean" id="hvClean" aria-pressed="'+(cleanOnly?"true":"false")+'">Verified clean</button>'
+    +releaseFilters("hv",G.hvQ,HV_OPTS,cat,cleanOnly)
     +(admin?'<button type="button" class="linkbtn" id="hvPending">'+(showPending?"Show releases":"Unverified ("+pendingN+")")+"</button>":"")
     +"</div>";
 
   var stale=tab==="vod"?!!(d.src&&d.src.wts&&d.src.wts.ok===false&&d.src.dvdsreleasedates&&d.src.dvdsreleasedates.ok===false&&d.src.bluray&&d.src.bluray.ok===false):tab==="disc"?!!(d.src&&d.src.bluray&&d.src.bluray.ok===false&&d.src.dvdsreleasedates&&d.src.dvdsreleasedates.ok===false):tab==="thr"?!!(d.src&&d.src.wts&&d.src.wts.ok===false):false;
   var hvErrBanner=HV.err?'<p class="rl-hv-err" role="status">Torrent &amp; subtitle verification data could not be loaded. <button type="button" class="linkbtn" id="hvRetry">Retry</button></p>':"";
-  var alertBox=HV.data&&Array.isArray(HV.data.alerts)?alertsHTML(HV.data.alerts,!!G.rlAlertsOpen):"";
   var srcLine=(d.updatedAt?"Calendar updated "+esc(when(d.updatedAt)):"")
     +(HV.data&&HV.data.updatedAt?" · Torrent checks "+esc(when(HV.data.updatedAt)):"")
     +(stale?" · <b>last update failed, earlier list shown</b>":"");
@@ -433,17 +431,17 @@ function renderReleases(){
   var filRow=FIL.length
     ?'<div class="chips rl-fil" role="group" aria-label="Filter">'+FIL.map(function(z){var n=counts(z[0]);return n||z[0]==="all"||z[0]===f?'<button type="button" class="chip" data-relf="'+z[0]+'" aria-pressed="'+(f===z[0])+'">'+esc(z[1])+'<span class="n">'+n+"</span></button>":""}).join("")+"</div>"
     :"";
-  box.innerHTML=tabBar(tab,{
+  box.innerHTML='<div class="rl-switches">'+tabBar(tab,{
       thr:countFor(thrL,false),
       vod:countFor(vodL,true),
       disc:countFor(discL,true),
       dop:countFor(dopAll,false)
     })
+    +whenBar(whenMode,availTotal,up.length,isHomeTab)+"</div>"
     +hvErrBanner
     +hvTools
     +filRow
     +'<p class="rl-src">'+srcLine+"</p>"
-    +alertBox
     +mainBody
     +emptyMsg;
 

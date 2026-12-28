@@ -1,6 +1,11 @@
 // The names inside a credit line (js/people.js): every cinematographer apart, nothing else taken for a name
 import assert from "node:assert/strict";
-import { splitPeople } from "../js/people.js";
+import { splitPeople, releaseDirectors } from "../js/people.js";
+const full = "Alejandro González Iñárritu";
+assert.deepEqual(releaseDirectors(["Alejandro G. Iñárritu", full]), [full]);
+assert.deepEqual(releaseDirectors([full, "Alejandro G. Inarritu", "Other Director"]), [full, "Other Director"]);
+const ambiguous = ["Alex J. Smith", "Alex John Smith", "Alex Jane Smith"];
+assert.deepEqual(releaseDirectors(ambiguous), ambiguous);
 const is = (s, L) => assert.deepEqual(splitPeople(s), L, s);
 is("Timothy Grucza, Jeremy Gould, Nick Kraus", ["Timothy Grucza", "Jeremy Gould", "Nick Kraus"]);
 is('"The End of Wondering" Justin Zweifach and Christoper LaMarca (HBO)', ["Justin Zweifach", "Christoper LaMarca"]);

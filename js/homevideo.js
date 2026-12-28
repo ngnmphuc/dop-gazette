@@ -199,6 +199,17 @@ function hvTvLinksHTML(tv){
 
 function getAlertsSeen(){try{return Number(localStorage.getItem(HV_SEEN_KEY))||0}catch(e){return 0}}
 function markAlertsSeen(ms){try{localStorage.setItem(HV_SEEN_KEY,String(ms||Date.now()))}catch(e){}}
+function releaseFilters(prefix,query,options,selected,cleanOnly){
+  var label=prefix==="tv"?"Search series":"Search films";
+  var choices=options.map(function(o){
+    return '<option value="'+esc(o[0])+'"'+(o[0]===selected?" selected":"")+'>'+esc(o[0]?o[1]:"All categories")+'</option>';
+  }).join("");
+  return '<label class="vh" for="'+prefix+'Q">'+label+'</label>'
+    +'<input class="search" id="'+prefix+'Q" type="search" placeholder="Title, director, DoP, platform…" value="'+esc(query||"")+'" autocomplete="off">'
+    +'<label class="vh" for="'+prefix+'Cat">Category</label><select id="'+prefix+'Cat">'+choices+'</select>'
+    +'<button type="button" class="chip hv-clean" id="'+prefix+'Clean" aria-pressed="'+(cleanOnly?"true":"false")+'">Verified clean</button>';
+}
+
 function alertsHTML(alerts,open){
   var list=(alerts||[]).filter(function(a){return a&&a.t}).slice(0,20);
   if(!list.length)return"";
@@ -214,4 +225,4 @@ function alertsHTML(alerts,open){
   return'<details class="rl-al" id="rlAlerts"'+(open?" open":"")+'><summary><span class="rl-al-h">Recent drops &amp; alerts</span><span class="rl-al-r">'+(newN>0?'<span class="hv-new">'+newN+" new</span> ":"")+'<span class="n">'+list.length+'</span></span></summary><div class="rl-al-bd"><ul class="rl-all">'+rows+'</ul><p class="rl-al-f"><a href="rss-releases.xml" type="application/rss+xml">RSS feed (rss-releases.xml)</a>'+(newN>0?' · <button type="button" class="linkbtn" id="rlAlertsSeen">Mark seen</button>':"")+"</p></div></details>";
 }
 
-export { HV, MIN_YEAR, CAT_LABEL, CAT_ORDER, HV_OPTS, HOME_VIDEO_CONFIG, cleanTitle, hvNorm, isAdmin, hasTor, pvodDate, hasHomeRel, dayDiff, isLeak, loadHV, retryHV, buildHvIndex, matchHvFilm, effectiveCats, hvPills, hvBadges, hvLinksHTML, hvTvLinksHTML, markAlertsSeen, alertsHTML };
+export { HV, MIN_YEAR, CAT_LABEL, CAT_ORDER, HV_OPTS, HOME_VIDEO_CONFIG, cleanTitle, hvNorm, isAdmin, hasTor, pvodDate, hasHomeRel, dayDiff, isLeak, loadHV, retryHV, buildHvIndex, matchHvFilm, effectiveCats, hvPills, hvBadges, hvLinksHTML, hvTvLinksHTML, markAlertsSeen, releaseFilters, alertsHTML };

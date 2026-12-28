@@ -2,9 +2,10 @@
 // data/tv.json (scripts/tv-series.mjs: the owner's list, and nominated, acclaimed or widely reported series that pass a
 // quality gate); awards come from festivals.json, stories from the two streams. js/tvcore.js says what is television.
 // ES module, loaded by index.html without a build step.
-import { $, D, G, dm, dmy, esc, feedAll, ft, isSynd, loaded, loadErrHTML, plural, safeUrl, slug, ts, tt, ui, when } from "./state.js";
+import { releaseDirectors } from "./people.js";
+import { $, D, G, dm, dmy, esc, feedAll, ft, isSynd, loaded, loadErrHTML, plural, safeUrl, slug, ts, tt, when } from "./state.js";
 import { TBA, dopLinks, fShort, festList, festivalHref, filmFacts, genreHTML, people, posterHTML, trailerUrl } from "./festivals.js";
-import { HV, hasTor, loadHV, buildHvIndex, matchHvFilm, hvPills, hvTvLinksHTML } from "./homevideo.js";
+import { HV, releaseFilters, hasTor, buildHvIndex, matchHvFilm, hvPills, hvTvLinksHTML } from "./homevideo.js";
 import { filmYear } from "./home.js";
 import { storyTv, tvSeries } from "./feed.js";
 import { key, mostWatched, auteurOf } from "./tvcore.js";
@@ -165,7 +166,7 @@ function recordOf(s, season) {
   var streamList = s.links && s.links.length ? s.links : (s.url && s.net ? [{ n: s.net, u: s.url }] : (s.net ? [s.net] : []));
   var firstPrem = S.s || ((s.seasons || [])[0] && s.seasons[0].s) || "";
   var isUpcoming = n.state === "soon" || n.state === "tba" || (firstPrem && dayDiff(day, firstPrem) < 14);
-  return { tvs: s, t: s.t, y: Number(String(S.s || "").slice(0, 4)) || s.y, sn: lim ? 0 : S.n || 0, media: "tv", img: s.img, im: s.im, g: s.g || [], dir: some(S.dir, others("dir") ? [] : s.dir), dop: some(S.dop, others("dop") && s.dop.length > 2 ? [] : s.dop),
+  return { tvs: s, t: s.t, y: Number(String(S.s || "").slice(0, 4)) || s.y, sn: lim ? 0 : S.n || 0, media: "tv", img: s.img, im: s.im, g: s.g || [], dir: releaseDirectors(some(S.dir, others("dir") ? [] : s.dir)), dop: some(S.dop, others("dop") && s.dop.length > 2 ? [] : s.dop),
     ir: s.ir || 0, iv: s.iv || 0, rt: s.rt || "", budTv: s.bud || "", views: s.views || "",
     totalPlays: s.totalPlays || 0, watchers: s.watchers || 0, anticipatedCount: s.anticipatedCount || 0, upcoming: isUpcoming,
     aspectRatio: some(sp.ar, s.ar), camera: sp.camera || [], lens: sp.lens || [], negative: sp.negative || [],
@@ -229,7 +230,6 @@ function releaseLists() {
 }
 function renderReleasesTV(box) {
   if (!D.tv) { box.innerHTML = noData(""); $("relSub").textContent = ""; return; }
-  if (!HV.data && !HV.err && !HV.loading) loadHV(function () { if (ui.r.v === "releases" && ui.r.p === "tv") renderReleasesTV($("relBox")); });
   var hvIdx = buildHvIndex((HV.data && Array.isArray(HV.data.films)) ? HV.data.films : []);
   var R = releaseLists(), tab = TABS.some(function (t) { return t[0] === G.tvTab; }) ? G.tvTab : "air";
   var opts = tvGateOpts(tab === "soon", R[tab], "");
@@ -253,12 +253,11 @@ function renderReleasesTV(box) {
     if (head !== last) { html += (last ? "</ul>" : "") + '<h3 class="dayh">' + esc(head) + '</h3><ul class="films rl-list hv-list">'; last = head; }
     html += relCardTV(o, hvIdx, day);
   });
-  var srcLine = [D.tv && D.tv.builtAt ? "TV schedule updated " + esc(when(D.tv.builtAt)) : "", HV.data && HV.data.updatedAt ? "Torrent checks " + esc(when(HV.data.updatedAt)) : ""].filter(Boolean).join(" · ");
+  var updated = D.tv.updatedAt || D.tv.builtAt;
+  var srcLine = [updated ? "Calendar updated " + esc(when(updated)) : "", HV.data && HV.data.updatedAt ? "Torrent checks " + esc(when(HV.data.updatedAt)) : ""].filter(Boolean).join(" · ");
   var f = document.activeElement && document.activeElement.id === "tvQ" ? $("tvQ").selectionStart : -1;
-  box.innerHTML = '<div class="views rl-tabs t3" role="group" aria-label="Which seasons">' + TABS.map(function (t) { return '<button type="button" data-tvtab="' + t[0] + '" aria-pressed="' + (t[0] === tab) + '">' + t[1] + ' <span class="n">' + R[t[0]].length + "</span></button>"; }).join("") + "</div>"
-    + '<div class="mtools hv-tools"><label class="vh" for="tvQ">Find a series</label><input type="search" class="search" id="tvQ" placeholder="Series, streaming, director, DoP, award…" aria-label="Find a series" autocomplete="off" value="' + esc(G.tvQ || "") + '">'
-    + '<label class="vh" for="tvCat">Category</label><select id="tvCat">' + opts.map(function (o) { return '<option value="' + esc(o[0]) + '"' + (o[0] === cat ? " selected" : "") + ">" + esc(o[1]) + "</option>"; }).join("") + "</select>"
-    + '<button type="button" class="chip hv-clean" id="tvClean" aria-pressed="' + (cleanOnly ? "true" : "false") + '">Verified clean</button></div>'
+  box.innerHTML = '<div class="rl-switches"><div class="views rl-tabs t3" role="group" aria-label="Which seasons">' + TABS.map(function (t) { return '<button type="button" data-tvtab="' + t[0] + '" aria-pressed="' + (t[0] === tab) + '">' + t[1] + ' <span class="n">' + R[t[0]].length + "</span></button>"; }).join("") + "</div></div>"
+    + '<div class="mtools hv-tools">' + releaseFilters("tv", G.tvQ, opts, cat, cleanOnly) + "</div>"
     + (srcLine ? '<p class="rl-src">' + srcLine + "</p>" : "")
     + (html ? html + "</ul>" : '<p class="empty">No series here' + (q || cat || cleanOnly ? " matching this filter" : "") + ".</p>");
   if (f > -1) { $("tvQ").focus(); try { $("tvQ").setSelectionRange(f, f); } catch (e) { /* not selectable */ } }
