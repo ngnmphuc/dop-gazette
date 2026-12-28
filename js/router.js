@@ -184,18 +184,30 @@ var scrT=0;
 function curKey(){return location.hash||"#home"}
 // The story nearest the top of the screen is kept as an anchor: images or blocks that settle after the list is
 // drawn again would shift a plain pixel position
-function topAnchor(){var as=document.querySelectorAll('main section:not([hidden]) a[href^="#read-"]');for(var i=0;i<as.length;i++){var r=as[i].getBoundingClientRect();if(r.height&&r.top>=0)return{a:as[i].getAttribute("href"),o:Math.round(r.top)}}return null}
-window.addEventListener("scroll",function(){if(ui.r&&ui.r.v==="read")return;var k=curKey(),t=topAnchor();SCR[k]={y:window.scrollY,lim:ui.lim,a:t&&t.a,o:t&&t.o};clearTimeout(scrT);scrT=setTimeout(function(){try{sessionStorage.setItem("dgScroll",JSON.stringify(SCR))}catch(e){}},300)},{passive:true});
+function topAnchor(){var as=document.querySelectorAll('main section.view:not([hidden]) a[href^="#read-"]');for(var i=0;i<as.length;i++){var r=as[i].getBoundingClientRect();if(r.height&&r.top>=0)return{a:as[i].getAttribute("href"),o:Math.round(r.top),area:(as[i].closest("#homeList,#listBody,#hTopics,#hero,#subs,#topicHero,#topicSubs")||{}).id,pic:as[i].classList.contains("pic")}}return null}
+window.addEventListener("scroll",function(){if(ui.r&&(ui.r.v==="read"||ui.r.v==="reels"&&location.hash.indexOf("#videos")!==0))return;var k=curKey(),t=topAnchor();SCR[k]={y:window.scrollY,lim:ui.lim,a:t&&t.a,o:t&&t.o,area:t&&t.area,pic:t&&t.pic};clearTimeout(scrT);scrT=setTimeout(function(){try{sessionStorage.setItem("dgScroll",JSON.stringify(SCR))}catch(e){}},300)},{passive:true});
 var userMoved=false;["wheel","touchstart","keydown"].forEach(function(ev){window.addEventListener(ev,function(){userMoved=true},{passive:true})});
 function restoreScroll(s){
-  userMoved=false;var n=0,t0=Date.now();
-  function target(){if(s.a){var el=document.querySelector('main section:not([hidden]) a[href="'+s.a+'"]');if(el&&el.getClientRects().length)return window.scrollY+el.getBoundingClientRect().top-(s.o||0)}return s.y}
+  userMoved=false;var n=0,t0=Date.now(),key=curKey();
+  function target(){
+    var root=s.area?$(s.area):document.querySelector("main section.view:not([hidden])");
+    if(s.a&&root){
+      var links=root.querySelectorAll('a[href^="#read-"]');
+      for(var i=0;i<links.length;i++){
+        var el=links[i];
+        if(el.getAttribute("href")===s.a&&el.classList.contains("pic")===!!s.pic&&el.getClientRects().length)
+          return window.scrollY+el.getBoundingClientRect().top-(s.o||0);
+      }
+    }
+    return s.y;
+  }
   // Re-applied while the page settles (about 1.5 s), unless the reader scrolls first
-  (function go(){if(userMoved)return;var y=Math.max(0,Math.round(target()));if(Math.abs(window.scrollY-y)>1)window.scrollTo(0,y);if(Date.now()-t0<1500)setTimeout(go,++n<4?50:150)})();
+  (function go(){if(userMoved||curKey()!==key)return;var y=Math.max(0,Math.round(target()));if(Math.abs(window.scrollY-y)>1)window.scrollTo(0,y);if(Date.now()-t0<1500)setTimeout(go,++n<4?50:150)})();
 }
 function route(first){
   var prev=ui.r;ui.r=parseHash();
-  var back=!first&&prev&&prev.v==="read"&&ui.r.v!=="read"&&SCR[curKey()];
+  // A video from Home now opens in the player. Back must restore the originating list just as Reader does.
+  var back=!first&&prev&&(prev.v==="read"||(prev.v==="reels"&&G.prevHash===curKey().slice(1)))&&ui.r.v!=="read"&&SCR[curKey()];
   // Old links (#section-…, #video, #industry…) are rewritten to the address of the page they now open
   if(ui.r.canon&&history.replaceState){try{history.replaceState(null,"","#"+ui.r.canon)}catch(e){}}
   if(prev.v!==ui.r.v||prev.p!==ui.r.p||prev.awards!==ui.r.awards||prev.topic!==ui.r.topic){ui.lim=PAGE;ui.lq="";ui.lang=ALL;$("lq").value="";if(ui.r.v!=="dop"||prev.p!==ui.r.p)ui.dtab="all";ui.plim=PAGE}
