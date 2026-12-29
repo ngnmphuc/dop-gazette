@@ -12,6 +12,22 @@ const SY = new RegExp(cfg.syndication.sourcePattern);
 const synd = (x) => cfg.syndication.domains.some((b) => x.d === b || x.d.endsWith("." + b)) || SY.test(x.s);
 const now = Date.parse("2026-12-05T00:00:00Z");
 const st = (id, t, s, d, extra = {}) => ({ id, t, s, d, v: "rss", p: "2026-12-04T06:00:00Z", at: "2026-12-04T07:00:00Z", ...extra });
+// A channel repeats its boilerplate across distinct clips, including Shorts.
+{
+  const clip = (id, title, url) => st(id, title, "Frame & Reference Podcast", "youtube.com", {
+    m: "v", v: "yt", u: url, contentSignals: { shingleHashes: [100, 101, 102, 103, 104] }
+  });
+  const clips = [
+    clip("lut", "Linus Sandgren on Creative LUTs", "https://www.youtube.com/shorts/5U8Yk4UgFUM"),
+    clip("light", "Using PixelBrutes on Dune 3", "https://www.youtube.com/shorts/oTTeVV1DP50"),
+    clip("blender", "Linus Sandgren on using Blender on Dune 3", "https://www.youtube.com/shorts/Nlv_hVAJM_E")
+  ];
+  clusterStories(clips, now);
+  check(clips.every(x => !x.cl), "distinct clips survive a shared channel description");
+  const copy = clip("copy", "Creative LUTs with Linus Sandgren", "https://youtu.be/5U8Yk4UgFUM");
+  clusterStories([...clips, copy], now);
+  check(copy.cl && copy.cl === clips[0].cl && !clips[1].cl && !clips[2].cl, "the same upload via a short URL still clusters without hiding other clips");
+}
 // The real pair from 4 Dec 2026: the MSN copy and The Hollywood Reporter's own story
 const msn = st("f000000000a", "Jörgen Persson Dead: 'Pelle the Conqueror' Cinematographer Was 90", "Hollywood Reporter on MSN", "msn.com", { v: "bing" });
 const thr = st("f000000000b", "Jörgen Persson, Cinematographer on ‘Pelle the Conqueror,’ ‘A Swedish Love Story’ and ‘Elvira Madigan,’ Dies at 90", "The Hollywood Reporter", "hollywoodreporter.com");

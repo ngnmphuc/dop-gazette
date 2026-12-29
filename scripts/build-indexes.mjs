@@ -18,7 +18,7 @@ import { loadOverrides, overrideOf, applyOverride } from "./lib/overrides.mjs";
 import { screenStored, syndicated, filmGate } from "./lib/classify.mjs";
 import { pillarOf } from "../js/filmpillars.js";
 import { applyPressClusters } from "./lib/press-ai.mjs";
-import { clusterStories } from "./lib/cluster.mjs";
+import { clusterStories, distinctChannelVideos } from "./lib/cluster.mjs";
 import { sameSourceDup, crossOutletDup, eventDup, docFreq, sourceKey, richer } from "./lib/dup-title.mjs";
 const filmShown = (x) => { const g = filmGate(x); return g.ok && !g.pending; };
 
@@ -202,7 +202,10 @@ export async function buildIndexes({ full = false } = {}) {
         if (g.ok && !duplicateOf[x.id] && Array.isArray(x.n) && !seenEv.has(x.id)) { seenEv.add(x.id); ev.push([x.id, when(x), x.te || x.t || "", [...new Set(x.n)]]); }
         if (m.has(x.id)) continue;
         const e = { id: x.id, t: x.t || "", d: day, s: x.s || x.d || "", k: x.k || "News" };
-        if (x.cl && x.clv === 2) { e.cl = x.cl; e.clv = 2; }
+        // A stored cluster ID is "c" plus the representative's story ID.
+        if (x.cl && x.clv === 2 && !distinctChannelVideos(x, shownStories.get(String(x.cl).slice(1)))) {
+          e.cl = x.cl; e.clv = 2;
+        }
         const duplicateKey = duplicateOf[x.id] || (duplicateGroups[x.id] ? x.id : "");
         if (duplicateKey) e.dup = duplicateKey;
         if (x.te && x.te !== x.t) e.te = x.te;

@@ -93,6 +93,25 @@ check(!oldFilmOff.f0000000104, "Film News archive keeps a genuine screen adaptat
   check(grouped, "duplicate copies gathered months ago still group (window ends at the newest story in the data, not now)");
   check(!same(G1, G2), "two builds of the same data are identical " + same(G1, G2));
 }
+// Archive rows may still carry the old cluster formed from a channel's boilerplate.
+{
+  const video = (id, t, key) => story(id, "2026-11-21", {
+    t, s: "Frame & Reference Podcast", d: "youtube.com", m: "v", v: "yt",
+    u: "https://www.youtube.com/shorts/" + key, cl: "cf185b81b176", clv: 2,
+    n: ["Linus Sandgren"], contentSignals: { shingleHashes: ["a", "b", "c"] }
+  });
+  const clips = [
+    video("f185b81b176", "Linus Sandgren on Creative LUTs", "5U8Yk4UgFUM"),
+    video("f268d246845", "Linus Sandgren on using Blender on Dune 3", "Nlv_hVAJM_E")
+  ];
+  write("2026-11-21", clips);
+  fs.writeFileSync(path.join(tmp, "data/feed/latest.json"), JSON.stringify(clips));
+  run("--full");
+  const search = JSON.parse(snap()["data/feed/search/2026-11.json"]);
+  const rows = search.filter(row => clips.some(clip => row.id === clip.id));
+  check(rows.length === 2 && rows.every(row => !row.off && !row.dup) && !rows.find(row => row.id === clips[1].id).cl,
+    "Search drops stale duplicate labels for different uploads from one channel");
+}
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(fail ? `Index test: ${fail} failures` : "Index test: all passed");
 process.exit(fail ? 1 : 0);

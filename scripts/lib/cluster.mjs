@@ -1,6 +1,7 @@
 import { normalizeEntityName, canonicalEntityId, canonicalEntityName, awardRegistry, extractCanonicalEntities, DIRECTOR_ALIASES, TALK_CITIES } from "./filter-v4.mjs";
 import { normalizeCanonicalUrl } from "./content-signals.mjs";
 import { stripPublisher } from "./dup-title.mjs";
+import { canonicalVideoKey } from "./media-resolve.mjs";
 // Duplicate-story clusters: collapse near-identical reports of the same event from multiple outlets.
 // A shared film title, cinematographer or awards season is not enough on its own: reviews, interviews,
 // development news and production updates about the same work remain separate stories.
@@ -241,6 +242,15 @@ function sameStory(a, b) {
   return false;
 }
 
+// Channel descriptions and citations repeat across different uploads. Keep
+// same-title reposts and alternate links to one upload eligible for deduplication.
+export function distinctChannelVideos(a, b) {
+  if (a?.m !== "v" || b?.m !== "v" || (a.s || a.d) !== (b.s || b.d)) return false;
+  const first = canonicalVideoKey(a.vidUrl || a.u), second = canonicalVideoKey(b.vidUrl || b.u);
+  return !!first && !!second && first !== second && first.split(":")[0] === second.split(":")[0]
+    && normalizeEntityName(a.t) !== normalizeEntityName(b.t);
+}
+
 // rank(x): lower is better (source tier); used to pick the original/most authoritative story for a cluster.
 export function clusterStories(list, nowMs = Date.now(), hours = 72, rank = () => 3) {
   for (const x of list) { delete x.cl; delete x.cr; delete x.clv; delete x.relatedCoverage; }
@@ -258,7 +268,7 @@ export function clusterStories(list, nowMs = Date.now(), hours = 72, rank = () =
     const sameSource = (pool[i].s || pool[i].d) === (pool[j].s || pool[j].d);
     const contentReason = contentMatch(a,b);
     const match = contentReason || sameStory(a, b);
-    if (!match) continue;
+    if (!match || distinctChannelVideos(pool[i], pool[j])) continue;
     const awardPair = a.awardBodies.size || b.awardBodies.size;
     const gearPair = !!(a.gear || b.gear);
     const interviewPair = a.ev.has("interview") && b.ev.has("interview") && a.media !== b.media;
