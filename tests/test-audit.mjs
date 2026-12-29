@@ -34,6 +34,17 @@ const has = (o, layer) => o.out.includes(`[${layer}]`);
 
 { const { root } = fixture(); const r = run(root); ok(r.code === 0, "consistent archive: audit passes"); }
 
+// The 9 Dec archive starts on 8 Dec at 17:00 UTC, midnight in Vietnam.
+{
+  const { root, feed } = fixture();
+  const file = path.join(feed, "index.json"), index = JSON.parse(fs.readFileSync(file, "utf8"));
+  for (const [updatedAt, stale] of [["2026-12-08T16:59:59Z", true], ["2026-12-08T17:00:00Z", false], ["2026-12-09T01:46:00+07:00", false]]) {
+    w(file, { ...index, updatedAt });
+    const result = run(root);
+    ok(result.code === 0 && result.out.includes("updatedAt not before the newest day") === stale, "archive day compared in Vietnam time at " + updatedAt);
+  }
+}
+
 // 1. The 9 Dec case: the archive has the day, feed/index.json stops at 8 Dec
 { const { root, feed } = fixture(); const i = JSON.parse(fs.readFileSync(path.join(feed, "index.json"), "utf8")); i.days = i.days.filter((d) => d[0] !== "2026-12-09"); i.total -= 3; w(path.join(feed, "index.json"), i);
   const r = run(root); ok(r.code === 1 && has(r, "feed-index") && /day 2026-12-09 listed/.test(r.out), "archive day missing from feed index: reported by name"); }

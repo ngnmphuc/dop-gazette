@@ -7,6 +7,7 @@
 // Nothing is written except the report file. Added after the 11 Dec 2026 review (incident brief, phase 4).
 import fs from "node:fs";
 import path from "node:path";
+import { vnDay } from "./lib/util.mjs";
 
 const arg = (n, d) => { const i = process.argv.indexOf(n); return i > 0 ? process.argv[i + 1] : d; };
 const ROOT = path.resolve(arg("--root", "data"));
@@ -72,7 +73,9 @@ else {
   const at = Date.parse(fi.updatedAt);
   if (!Number.isFinite(at)) err("feed-index", "feed/index.json", "updatedAt ISO time", String(fi.updatedAt));
   else if (MAX_AGE_H && Date.now() - at > MAX_AGE_H * 3600e3) warn("feed-index", "feed/index.json", `updatedAt within ${MAX_AGE_H} h`, `${fi.updatedAt} (${((Date.now() - at) / 3600e3).toFixed(1)} h ago)`);
-  if (at && Date.parse(fi.updatedAt) < Date.parse([...dayCount.keys()].sort().pop() + "T00:00:00Z")) warn("feed-index", "feed/index.json", "updatedAt not before the newest day", fi.updatedAt);
+  // gather.mjs names each archive day in Vietnam time, even while UTC is still on the previous date.
+  const newestDay = [...dayCount.keys()].sort().pop();
+  if (newestDay && Number.isFinite(at) && vnDay(fi.updatedAt) < newestDay) warn("feed-index", "feed/index.json", "updatedAt not before the newest day", fi.updatedAt);
 }
 
 // ---- Search index ----
