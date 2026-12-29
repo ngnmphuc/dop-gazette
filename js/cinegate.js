@@ -2,6 +2,7 @@
    Pure functions, shared by the pages (js/feed.js), the gather and the tests: no DOM, no state.
    A story is kept for what its headline (or summary) is about: people who shoot films, how a film was shot, the craft,
    or a tool made for cinema. Phones, apps, firmware, streaming and broadcast kit, shops and namesakes are left out. */
+import { titleContext } from "./wordfilm.js";
 const T = (x) => String(x.te || x.t || "");
 const both = (x) => (T(x) + " " + (x.te ? String(x.t || "") : "")).replace(/the american society of cinematographers \| /gi, "");
 const body = (x) => String(x.xe || x.x || "").slice(0, 500);
@@ -87,6 +88,7 @@ function cineVerdict(x, ctx = {}) {
   const t = both(x), all = t + " " + body(x), src = String(x.s || "") + " " + String(x.d || "");
   const no = (why) => ({ keep: false, topic: "", pillar: "", why, code: NO_CODE[why] || "outside_cinematography", hot: false });
   if (excludedPromo(t)) return no("promotional reel");
+  if (x.mk && !titleContext(x.t||x.te, x.mk, x.n)) return no("ambiguous film title");
   const yes = (v) => { v.pillar = cinePillar(x, v, ctx); return v; };
   const house = HOUSE.test(src), pure = PURE.test(src) || (x.m === "a" || x.m === "v") && /cinematograph(?:y|ers?|innen)\b/i.test(String(x.s || "")), ft = fold(t);
   // ctx.dop: every followed name; ctx.sure: those not shared with anyone else in the news

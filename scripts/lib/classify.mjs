@@ -1,4 +1,5 @@
 // Lọc và phân loại tin: có liên quan đến cinematography không, thuộc dạng nào, nhắc tới ai trong watchlist.
+import { titleContext } from "../../js/wordfilm.js";
 import { isMaking } from "./making.mjs";
 import { norm, fold } from "./util.mjs";
 import { filmNewsV4, FILTER_RULES_V4 } from "./filter-v4.mjs";
@@ -567,6 +568,8 @@ export function cineReject(story) {
 export function screen(story) {
   const title = String(story.title || ""), lede = String(story.desc || "").slice(0, 320), trust = story.trust || "";
   const names = story.names || [];
+  // Previously indexed videos can carry a film and DoP assigned from a travel idiom.
+  if (story.mk && !titleContext(title, story.mk, names)) return { ok: false, why: "ambiguous film title", code: "insufficient_film_context" };
   const core = CORE_TERM.test(title);
   // Gazette scope: Film / Cinema and Film Awards only. Dedicated TV feeds and any series/television headline
   // are rejected before trusted-source or cinematography-craft exceptions can run.

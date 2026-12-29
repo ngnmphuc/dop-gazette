@@ -1,6 +1,7 @@
 // Videos on how a known film was shot (25 Dec 2026): studios title them by the film alone ("Primetime | Production
 // Diary | Behind the Scenes | A24"), without the cinematographer's name. Films are those of the season with a known
 // cinematographer and those of data/techniques.json. Pure functions, tested by tests/test-making.mjs.
+import { titleContext } from "../../js/wordfilm.js";
 import { excludedPromo } from "../../js/cinegate.js";
 import { norm } from "./util.mjs";
 
@@ -29,7 +30,7 @@ export function makingOf(title, films) {
   if (!isMaking(t)) return null;
   const h = plain(t), parts = t.split(/\s*[|–—:•]\s*|\s+-\s+|[“”"‘]|(?<=\w)’(?!\w)|(?<!\w)'|'(?!\w)|\s*[([\])]\s*/).map((s) => plain(s).trim());
   for (const f of films || []) {
-    if (!h.includes(" " + f.k + " ")) continue;
+    if (!h.includes(" " + f.k + " ") || !titleContext(t, f.t, f.dop)) continue;
     if (f.k.includes(" ") ? f.k.length > 6 || parts.includes(f.k) : parts.some((p) => p === f.k || p === "the making of " + f.k || p === "making of " + f.k || p === "behind the scenes of " + f.k)) return { t: f.t, dop: f.dop };
   }
   return null;

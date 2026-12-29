@@ -9,9 +9,9 @@ function quoted(h,t){return fold(h).split(/"|(?:^|[\s(\[,:])'|'(?=$|[\s)\],:.;!?
 // The archive owner and a cached search label are not independent evidence of the film.
 function titleContext(headline,title,dop){
   if(words(bareTitle(title)).toLowerCase()!=="on the road")return true;
-  var h=fold(headline).toLowerCase(),n=words(dop).toLowerCase(),s=" "+words(h)+" ";
+  var h=fold(headline).toLowerCase(),s=" "+words(h)+" ";
   return /(?:^|[^\p{L}\p{N}])(["'])on the road[,.!?]?\1(?:$|[^\p{L}\p{N}])/u.test(h)
-    ||!!n&&s.indexOf(" "+n+" ")!==-1
+    ||[].concat(dop||[]).some(function(name){var n=words(name).toLowerCase();return !!n&&s.indexOf(" "+n+" ")!==-1})
     ||/ (?:cinematography of|director of photography on|film|movie) on the road | on the road (?:cinematographer|cinematography|dp) /.test(s);
 }
 /** films: [[title, year], …]. The longest title found in the headline, or "" */

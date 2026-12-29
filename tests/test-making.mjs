@@ -20,4 +20,26 @@ assert.ok(screenStored(x).ok && !screenStored({ ...x, mk: undefined }).ok);
 const v = cineVerdict(x, {}); assert.ok(v.keep && v.topic === "bts" && v.people);
 assert.equal(ownItem(x, "David Bolen").k, "Video"); assert.equal(ownItem({ ...x, mk: "" }, "David Bolen"), null);
 assert.ok(!screenStored({ ...x, t: "Primetime - Cast - Behind the Scenes" }).ok);
+// #85: the gather used a second title matcher. A stale mk tag also let these videos bypass screening.
+const road = "On the Road", dp = "Ximena Amann", films = makingFilms([{t: road, dop: dp}]);
+for (const t of [
+  "Behind the Scenes with a TV Chef | A Day on the Road with Peter Sidwell",
+  "On The Road! 😱👉Incredible Making of Crafting Broom From a Tube🧹",
+  "Behind The Scenes Of The Wear-Tyne Derby, Newcastle United 0-1 Sunderland AFC | On The Road",
+  "SCS On The Road: Volvo Trucks Iceland DLC Commercial Behind The Scenes",
+  "Eric Church - On The Road (Free The Machine Tour: Behind The Scenes)",
+  "Behind The Scenes Of HUGE Away Win | Everton 0-2 Sunderland | On The Road",
+  "Behind the Scenes with Crystal Watson | Helping Drivers Get Back on the Road!"
+]) {
+  const old = {...x, t, mk: road, n: [dp], f: "Making: " + road};
+  assert.equal(makingOf(t, films), null, t);
+  assert.equal(screenStored(old).ok, false, t);
+  assert.equal(cineVerdict(old, {}).keep, false, t);
+  assert.equal(ownItem(old, dp), null, t);
+}
+for (const t of ["Behind the Scenes of ‘On the Road’", "On the Road | Behind the Scenes with Ximena Amann"]) {
+  const good = {...x, t, mk: road, n: [dp]};
+  assert.equal(makingOf(t, films)?.t, road);
+  assert.ok(screenStored(good).ok && cineVerdict(good, {}).keep && ownItem(good, dp));
+}
 console.log("test-making: all passed");

@@ -1,7 +1,7 @@
 // What a cinematographer said over the years: which interviews, podcasts, videos and pieces on their craft belong in
 // data/dop-words.json (scripts/fetch-dop-words.mjs). Pure functions, tested by tests/test-dop-words.mjs.
 import { norm, hostOf, decodeEntities, stripHtml } from "./util.mjs";
-import { bareTitle, filmOf } from "../../js/wordfilm.js";
+import { bareTitle, filmOf, titleContext } from "../../js/wordfilm.js";
 import { canon } from "./podfeed.mjs";
 
 const OUT = /\bdies\b|\bdied\b|dead at|\bobituar|passes away|passed away|in memoriam|remembering|\btribute to\b|\bwins?\b|\bwon\b|\bwinners?\b|nominat|nominee|shortlist|longlist|to receive|honou?red|to be honou?r|lifetime achievement|\bhall of fame\b|to star\b|\bcast(?:s|ing)?\b(?! light)|joins\b|\bsigns with\b|\bboards\b|box office|\btrailer\b|\bteaser\b|\bfirst look\b|best (?:films|movies|shows)|where to watch|what to watch|release date|\breview\b|\bjury\b|line-?up|\bset to (?:shoot|direct|helm)|for sale|\bjob\b|\bobit\b|\bdiscount\b|welcomed (?:in)?to\b|net worth|\bheight\b.*\bage\b/i;
@@ -65,7 +65,7 @@ export function wikiRefs(wt) {
  *  names the cinematographer in full; anything else is null. */
 export function ownItem(x, name) {
   const t = String(x.te || x.t || ""), u = String(x.u || ""), v = /youtube\.com|youtu\.be|vimeo\.com/.test(hostOf(u)), k = v ? "Video" : /podcast/i.test(x.k || "") || x.m === "a" ? "Podcast" : /interview|masterclass/i.test(x.k || "") ? "Interview" : "";
-  if (!k || !/^https?:/.test(u) || /\/shorts\//.test(u) || !names(t, name) && !(x.mk && v) || OUT.test(t) || v && VIDEO_OUT.test(t)) return null;
+  if (!k || !/^https?:/.test(u) || /\/shorts\//.test(u) || !names(t, name) && !(x.mk && v && titleContext(t, x.mk, name)) || OUT.test(t) || v && VIDEO_OUT.test(t)) return null;
   return { t: cleanTitle(t), u, s: x.s || hostOf(u), k, p: String(x.p || x.at || "").slice(0, 10) };
 }
 /** Is this video one in which the cinematographer speaks, or one on their work? A title that names them in full.
