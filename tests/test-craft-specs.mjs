@@ -248,6 +248,16 @@ const catalog = loadCraftCatalog(ROOT);
 
   // Build index (first pass)
   const idx = buildCraftIndex({ root: tmp, dataDir, currentYear: 2026 });
+  ok(
+    fs.existsSync(path.join(dataDir, "craft-catalog.json")),
+    "build-craft-index emits the catalog artifact consumed by the Specs loader"
+  );
+  ok(
+    /build-craft-index\.mjs/.test(fs.readFileSync(path.join(ROOT, "scripts", "publish.sh"), "utf8")) &&
+      /craft-profiles\.json/.test(fs.readFileSync(path.join(ROOT, "scripts", "publish.sh"), "utf8")) &&
+      /craft-images\.json/.test(fs.readFileSync(path.join(ROOT, "scripts", "publish.sh"), "utf8")),
+    "publish includes the craft index and fallback profile/image artifacts"
+  );
 
   // Cohort isolation check
   ok(
