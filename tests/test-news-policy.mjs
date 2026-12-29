@@ -49,6 +49,21 @@ assert.equal(newsExclusion({t:"A short essay",u:"https://www.lwlies.com/a-short-
 for(const title of ["CAPRICORN (Sun, Moon, Asc)","Behind the scenes in the studio for our new track","Wedding Cinematography #shorts","Kyle Sandilands Radioinfo Interview"]) {
   assert.equal(screen({title,trust:"core",names:["Kyle Sandilands"]}).ok,false,title);
 }
+// A Google News making-of search for The Pitt returned a private wedding video.
+for (const title of [
+  "HIndu Wedding Full Video | #WeddingCinematography #BangladeshiWedding #SpecialMoments",
+  "Wedding Full Video | Cinematography",
+  "A & B | #WeddingCinematography",
+  "Wedding day | #wedding_videography",
+]) {
+  const video = {t:title, f:"Making: The Pitt", v:"gnews", m:"v", d:"youtube.com"};
+  assert.equal(screen({title, feed:video.f, trust:"film"}).code, "portfolio_or_social", title);
+  assert.equal(screenStored({...video, aiLane:"rejected", aiExclusion:"social_clip"}).ok, false, title);
+  assert.equal(filmGate({...video, ai:{k:1,p:"craft"}}).ok, false, title);
+}
+for (const title of ["How we lit a wedding scene | #WeddingCinematography", "Wedding full video lighting breakdown", "Cinematographer on shooting Monsoon Wedding"]) {
+  assert.ok(screen({title, trust:"core"}).ok, title);
+}
 // A watchlist name in a show title or host credit is not evidence of a DoP interview.
 for (const [show, name, title, description] of [
   ["1517715529", "Chris Teague", "Jack Nerad & Chris Teague test the 2027 Subaru WRX Base", "America on the Road"],

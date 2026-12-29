@@ -32,7 +32,7 @@ const VISUAL = /\b(?:cinematographer|director of photography|gaffer|camera movem
 const ANALYSIS = /\b(?:review|hands[- ]on|field test|comparison|compared|versus|vs\.?|tutorial|breakdown|case study|on set|behind the scenes|how to|interview|masterclass|workshop|announces?|launches?|introduces?|unveils?|first look)\b/i;
 const FINANCE = /\b(?:credit facilit(?:y|ies)|revolving credit|bank loans?|debt refinancing|quarterly earnings|earnings call|share buybacks?|stock price|shareholder returns?|M\s*&\s*A|mergers? and acquisitions?|(?:media|hollywood) megadeals?|merger (?:talks|rumou?rs|speculation|bids?)|takeover bids?)\b/i;
 const PRODUCTION = /\b(?:film tax credit|production incentives?|film rebate|distribution rights|financ(?:e|es|ing) (?:a |the |an )?(?:new |upcoming )?(?:feature|film|documentary|series)|greenlit|greenlights?|starts? filming|production (?:halts?|begins?)|on set)\b/i;
-const SOCIAL = /\b(?:wedding (?:cinematography|videography|film|teaser|highlights?)|pre[- ]wedding shoot|bridal shoot|housewarming (?:shorts|ceremony)|cinematography (?:demo ?reel|show ?reel|reel)|(?:demo|show) ?reel (?:20\d\d|cinematography)|ASMR.{0,55}book page turning|full review up now)\b/i;
+const SOCIAL = /\b(?:wedding[-_ ]?(?:cinematography|videography|film|teaser|highlights?|full[-_ ]?(?:video|film))|pre[- ]wedding shoot|bridal shoot|housewarming (?:shorts|ceremony)|cinematography (?:demo ?reel|show ?reel|reel)|(?:demo|show) ?reel (?:20\d\d|cinematography)|ASMR.{0,55}book page turning|full review up now)\b/i;
 const genericCasino = /\b(?:casino games?|online casinos?|casino bonuses|(?:movies|filmmakers|films)\b.{0,55}\b(?:the casino|casinos))\b/i;
 const reason = (code, field = "headline") => ({ code, field });
 
