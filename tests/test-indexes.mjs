@@ -119,8 +119,11 @@ check(!oldFilmOff.f0000000104, "Film News archive keeps a genuine screen adaptat
   const kept = story("f00000fa002", day, { t: "Cinematographer Roger Deakins on camera movement", n: ["Roger Deakins"] });
   const bank = story("f00000fa003", day, { t: "Producer closes $20m credit facility with bank", f:"deadline-film", k:"Interview", ai:{k:1,p:"production"} });
   const latestPath = path.join(tmp, "data/feed/latest.json");
-  write(day,[clip,kept]);
-  fs.writeFileSync(latestPath, JSON.stringify([{...clip,aiLane:"rejected",aiExclusion:"unrelated_bts"},kept]));
+  const pod = { m:"a", k:"Podcast", v:"itunes", d:"podcasts.apple.com", n:["Chris Teague"] };
+  const road = story("f00000fa004", day, { ...pod, t:"Chris Teague road tests a Subaru", u:"https://podcasts.apple.com/us/podcast/test/id1517715529?i=1" });
+  const dp = story("f00000fa005", day, { ...pod, t:"Cinematographer Chris Teague on lighting interiors", u:"https://podcasts.apple.com/us/podcast/talk/id12345?i=2" });
+  write(day,[clip,kept,road,dp]);
+  fs.writeFileSync(latestPath, JSON.stringify([{...clip,aiLane:"rejected",aiExclusion:"unrelated_bts"},kept,road,dp]));
   fs.mkdirSync(path.join(tmp, "data/film"),{recursive:true});
   fs.writeFileSync(path.join(tmp, "data/film/latest.json"),JSON.stringify([bank]));
   run();
@@ -131,6 +134,9 @@ check(!oldFilmOff.f0000000104, "Film News archive keeps a genuine screen adaptat
   check(rows.find(e=>e.id===clip.id)?.off === "ai_unrelated_bts", "corroborated rejection also hides the archived search row");
   execFileSync(process.execPath,[path.join(REPO,"scripts/build-rss.mjs"),tmp]);
   const rss = file => fs.readFileSync(path.join(tmp,file),"utf8");
+  const stats = JSON.parse(current["data/feed/dop-stats.json"]).dops["chris-teague"];
+  check(stats?.totalStories === 1 && stats.latestStoryId === dp.id && rows.find(e=>e.id===road.id)?.off === "unrelated_namesake", "only the real interview counts toward the DoP profile and search");
+  check(["feed.xml","rss.xml","rss-podcasts.xml"].every(file=>!rss(file).includes(road.id) && rss(file).includes(dp.id)), "RSS keeps the cinematographer, not the road test");
   check(!rss("rss-interviews.xml").includes(bank.id) && !rss("feed.xml").includes(clip.id) && rss("feed.xml").includes(kept.id), "RSS excludes rejected news and keeps real interviews");
 }
 fs.rmSync(tmp, { recursive: true, force: true });

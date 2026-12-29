@@ -1,3 +1,5 @@
+import { podcastNamesake } from "../../js/cinegate.js";
+
 // Shared by ingestion, archive re-screening and the two Gemini classifiers.
 // Decisions describe editorial scope, never the worth or popularity of a filmmaker.
 export const NEWS_BRIEF = [
@@ -57,6 +59,7 @@ export function newsExclusion(x) {
   if (cs.gamblingLink || (Array.isArray(cs.outboundUrls) && cs.outboundUrls.some(gamblingLink))) return reason("gambling_promotion","contentSignals.outboundUrls");
   if (!h) return null;
   if (/\b(?:casino (?:bonus|deposit|promo|free spins)|free spins|bet now|odds boost|sign[- ]up bonus|sponsored post|paid partnership|advertorial|coupon code|discount code|promo code|buy now|shop now)\b/i.test(h)) return reason("commercial_promo");
+  if (parsed && podcastNamesake(x, parsed)) return reason("unrelated_namesake", "podcast_collection");
   const corroborated = supportedRejection(x);
   if (corroborated) return reason("ai_" + corroborated, "ai+text");
   // Little White Lies puts index pages at /topic and articles under /section/slug.

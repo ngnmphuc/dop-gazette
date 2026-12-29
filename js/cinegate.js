@@ -80,6 +80,31 @@ const LIGHTCRAFT = /\bhow (?:to|i) (?:light|shoot|frame|expose|film)\b|\bnight e
 
 /* ctx.film: RegExp of the films in the running at festivals and awards now; ctx.dop: RegExp of followed cinematographers.
    → { keep, topic, why, hot } topic: interviews | bts | masterclass | analysis | projects | crafts | tech | awards | news */
+// Apple episode search also matches hosts and unrelated guests. The collection
+// ID survives changes to the episode slug and storefront. Only challenge the
+// specific name on that show, and allow explicit cinematography coverage.
+const PODCAST_NAMESAKES = new Map([
+  ["1517715529", /\bChris Teague\b/i],     // America on the Road
+  ["791671205", /\bChris Teague\b/i],      // LA Catholic Morning
+  ["1439071126", /\bBen Davis\b/i],        // Ben Davis & Kelly K Show
+  ["1171005292", /\bMichael Chapman\b/i],  // The IVF Journey
+  ["1412469278", /\bJ\.? Stevens\b/i],     // Harkening Deer (Sean J Stevens)
+  ["1788550490", /\bMichael Marshall\b/i], // The Know Rogan Experience
+]);
+
+function podcastNamesake(x, page) {
+  if (!page) {
+    try { page = new URL(x.u || x.url); } catch { return false; }
+  }
+  if (page.hostname !== "podcasts.apple.com") return false;
+  const show = /\/id(\d+)\/?$/.exec(page.pathname)?.[1];
+  const namesake = PODCAST_NAMESAKES.get(show);
+  if (!namesake) return false;
+  const episode = [x.t || x.title, x.te || x.titleEn, x.x || x.desc || x.snippet, x.xe].join(" ");
+  return namesake.test([episode, x.s, x.source, x.f, x.feed, x.n, x.names].join(" "))
+    && !/\b(?:cinematography|cinematographers?|director of photography|DoP|camera department|camera movement|lighting breakdown|lensed by|shot (?:by|on|with)|ASC|BSC)\b/i.test(episode);
+}
+
 // Portfolio reels and the cast promo that matched "camera featurette" in Making.
 function excludedPromo(title) {
   return /\b(?:show|demo|portfolio|(?:cinematography|cinematographer(?:[’\x27]s)?|director of photography|d\.?o?\.?p\.?)(?:[\s–—:/|_-]+(?:commercial|narrative|documentary|music video|20\d\d))?)[\s–—:/|_-]*reels?\b|\bzendaya\s+(?:and|&)\s+her\s+camera\s+featurette\b/i.test(title || "");
@@ -212,4 +237,4 @@ function gateContext(fest, wl, now = Date.now()) {
     sure: namesRe(names.filter((w) => !(w.hints || []).some((h) => !/^[a-z]{2}(-[A-Za-z]{2})?:/.test(h)) && !common.test(fold(w.name))).map((w) => w.name), 7) };
 }
 const CINE_TOPICS = ["interviews", "bts", "masterclass", "analysis", "projects", "crafts", "awards", "tech"];
-export { ascIssueIndex, excludedPromo, isDeath, fold, oneDeathEach, oneAwardEach, cineVerdict, namesRe, gateContext, CINE_TOPICS, CINE_PILLARS, CINE_PILLAR_LABEL, cinePillar };
+export { podcastNamesake, ascIssueIndex, excludedPromo, isDeath, fold, oneDeathEach, oneAwardEach, cineVerdict, namesRe, gateContext, CINE_TOPICS, CINE_PILLARS, CINE_PILLAR_LABEL, cinePillar };

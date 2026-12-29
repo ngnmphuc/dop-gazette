@@ -7,6 +7,10 @@ import { fileURLToPath } from "node:url";
 import { isVideoOf, ownItem, cleanTitle, isWords, kindOf, mergeWords, names, nextFilms, wikiRefs } from "../scripts/lib/dop-words.mjs";
 import { filmOf, groupByFilm } from "../js/wordfilm.js";
 import { pickTechniqueCandidates } from "../scripts/lib/techniques-candidates.mjs";
+const radio = {t:"LA Catholic Morning with Chris Teague", u:"https://podcasts.apple.com/us/podcast/morning/id791671205?i=1000803138450", k:"Podcast", x:"Robert Brennan on the film Jimmy. Chris Teague on Prayer Breakfast."};
+assert.equal(ownItem(radio, "Chris Teague"), null);
+assert.equal(isWords(radio, "Chris Teague"), false);
+assert.ok(ownItem({...radio,t:"Cinematographer Chris Teague on lighting interiors"}, "Chris Teague"));
 // Issue #85: a trip, a craft video, football and a truck commercial were attributed to Amann.
 const road = [["On the Road", 2025]];
 const travel = [

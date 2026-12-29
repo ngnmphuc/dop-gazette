@@ -2,6 +2,7 @@
 // data/dop-words.json (scripts/fetch-dop-words.mjs). Pure functions, tested by tests/test-dop-words.mjs.
 import { norm, hostOf, decodeEntities, stripHtml } from "./util.mjs";
 import { bareTitle, filmOf, titleContext } from "../../js/wordfilm.js";
+import { podcastNamesake } from "../../js/cinegate.js";
 import { canon } from "./podfeed.mjs";
 
 const OUT = /\bdies\b|\bdied\b|dead at|\bobituar|passes away|passed away|in memoriam|remembering|\btribute to\b|\bwins?\b|\bwon\b|\bwinners?\b|nominat|nominee|shortlist|longlist|to receive|honou?red|to be honou?r|lifetime achievement|\bhall of fame\b|to star\b|\bcast(?:s|ing)?\b(?! light)|joins\b|\bsigns with\b|\bboards\b|box office|\btrailer\b|\bteaser\b|\bfirst look\b|best (?:films|movies|shows)|where to watch|what to watch|release date|\breview\b|\bjury\b|line-?up|\bset to (?:shoot|direct|helm)|for sale|\bjob\b|\bobit\b|\bdiscount\b|welcomed (?:in)?to\b|net worth|\bheight\b.*\bage\b/i;
@@ -36,7 +37,7 @@ export function nextFilms(films, done, n, today, days = 180) {
 export function isWords(x, name, film) {
   const t = String(x.t || ""), h = hostOf(x.u || ""), trade = TRADE.test(hostOf(x.h || "") || h) || TRADE.test(String(x.h || ""));
   if (t.length < 8 || t.length > 260 || OUT.test(t) || JUNK.test(h) || JUNK.test(String(x.h || ""))) return false;
-  if (x.k === "Podcast") return names(t, name) && CRAFT.test([t, x.x, x.s].join(" "));
+  if (x.k === "Podcast") return !podcastNamesake(x) && names(t, name) && CRAFT.test([t, x.x, x.s].join(" "));
   if (names(t, name)) return SAYS.test(t) && (trade || CRAFT.test(t)) || trade && CRAFT.test(t + " " + (x.x || ""));
   if (film && trade && CRAFT.test(t) && filmOf(t, [[film]])) return true;
   // A trade magazine titles its features by the film: the name then stands in the standfirst
@@ -64,6 +65,7 @@ export function wikiRefs(wt) {
 /** A story of the Gazette's own feed (data/feed) as an item of the archive: an interview, video or podcast whose title
  *  names the cinematographer in full; anything else is null. */
 export function ownItem(x, name) {
+  if (podcastNamesake(x)) return null;
   const t = String(x.te || x.t || ""), u = String(x.u || ""), v = /youtube\.com|youtu\.be|vimeo\.com/.test(hostOf(u)), k = v ? "Video" : /podcast/i.test(x.k || "") || x.m === "a" ? "Podcast" : /interview|masterclass/i.test(x.k || "") ? "Interview" : "";
   if (!k || !/^https?:/.test(u) || /\/shorts\//.test(u) || !names(t, name) && !(x.mk && v && titleContext(t, x.mk, name)) || OUT.test(t) || v && VIDEO_OUT.test(t)) return null;
   return { t: cleanTitle(t), u, s: x.s || hostOf(u), k, p: String(x.p || x.at || "").slice(0, 10) };

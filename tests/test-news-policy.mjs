@@ -49,6 +49,24 @@ assert.equal(newsExclusion({t:"A short essay",u:"https://www.lwlies.com/a-short-
 for(const title of ["CAPRICORN (Sun, Moon, Asc)","Behind the scenes in the studio for our new track","Wedding Cinematography #shorts","Kyle Sandilands Radioinfo Interview"]) {
   assert.equal(screen({title,trust:"core",names:["Kyle Sandilands"]}).ok,false,title);
 }
+// A watchlist name in a show title or host credit is not evidence of a DoP interview.
+for (const [show, name, title, description] of [
+  ["1517715529", "Chris Teague", "Jack Nerad & Chris Teague test the 2027 Subaru WRX Base", "America on the Road"],
+  ["791671205", "Chris Teague", "LA Catholic Morning with Chris Teague", "Another guest on the film Jimmy. Chris Teague on Prayer Breakfast"],
+  ["1439071126", "Ben Davis", "Blind Ranking Christmas Movies", "Ben Davis & Kelly K Show"],
+  ["1171005292", "Michael Chapman", "Spinal Surgery Before IVF", "The IVF Journey with Dr Michael Chapman"],
+  ["1412469278", "J Stevens", "Light of Advent", "Meditation with Sean J Stevens"],
+  ["1788550490", "Michael Marshall", "Grievance studies", "Michael Marshall and Cecil Cicirello"]
+]) {
+  const url = `https://podcasts.apple.com/us/podcast/episode/id${show}?i=123`;
+  const episode = { t:title, x:description, u:url, n:[name], v:"itunes", m:"a", k:"Podcast" };
+  assert.equal(screenStored(episode).code, "unrelated_namesake", title);
+  assert.equal(filmGate(episode).ok, false, title);
+  assert.equal(screen({title, desc:description, url, names:[name]}).ok, false, title);
+  assert.equal(newsExclusion({...episode, t:"Cinematographer " + name + " on lighting a night exterior"}), null);
+  assert.equal(newsExclusion({...episode, u:"https://example.org/id" + show}), null);
+}
+assert.ok(screenStored({t:"Wild Horse Nine with Ben Davis, BSC", x:"Frame & Reference Podcast", n:["Ben Davis"], v:"itunes", u:"https://podcasts.apple.com/us/podcast/interview/id12345?i=1439071126"}).ok);
 const source = "<article><p>Introduction</p>" + "<p>More context about a movie.</p>".repeat(75) +
   '<p>Try <a href="https://casinosanalyzer.ca/online-casinos/new-casinos">new casinos</a></p></article>';
 const cs = compactSignals(extractContentSignals(source,"https://example.org/article","",{leadLinksOnly:true}));
