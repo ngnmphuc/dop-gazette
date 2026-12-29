@@ -161,7 +161,16 @@ function rlSrc(x){var t=ft(x);return(x.s||x.d||"")+(t?" · "+timeShort(t):"")}
 // version of a podcast episode on Podcasts lives there only
 function rlAll(){
   var podT=new Set(everyAll().filter(function(x){return isPod(x)&&!isVid(x)}).map(epKey));
-  return dedupeStories(everyAll().filter(function(x){return isVid(x)&&!offTopic(x)&&!podT.has(epKey(x))}),D.dupMap,D.dupGroups);
+  var list=dedupeStories(everyAll().filter(function(x){return isVid(x)&&!offTopic(x)&&!podT.has(epKey(x))}),D.dupMap,D.dupGroups);
+  var seenVid=new Set();
+  return list.filter(function(x){
+    var u=vidUrlOf(x),y=ytId(u),vm=y?"":(function(){var m=/vimeo\.com\/(?:video\/)?(\d{6,12})/i.exec(u||"");return m?m[1]:""})();
+    var k=y?"yt:"+y:vm?"vm:"+vm:"";
+    if(!k)return true;
+    if(seenVid.has(k))return false;
+    seenVid.add(k);
+    return true;
+  });
 }
 // The grid: one tile per video series (groupSeries: its newest video, "N videos" lists them all); rl.ser = one series
 function rlBuild(all){

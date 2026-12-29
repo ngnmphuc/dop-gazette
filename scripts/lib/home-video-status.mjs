@@ -47,7 +47,7 @@ const REJECT_MOVIE_TV_EP = /\b(?:s\d{1,2}e\d{1,2}|season\s*\d+|episode\s*\d+|\d{
 const CLEAN_SOURCE = /\b(web[\s._-]?dl|web[\s._-]?rip|blu[\s._-]?ray|bdrip|brrip|remux)\b/i;
 const SCENE_WEB = /\b(?:amzn|nf|dsnp|atvp|hmax|max|pcok|pmtp|ma|it|hulu|stan|crav|mubi|criterion|bcore|vudu|fandango|itunes|apple|netflix)[\s._-]+web\b|\b(?:2160p|4k|1080p|720p)[\s._-]+web\b|\bweb[\s._-]+(?:h\.?264|x264|264|avc|h\.?265|x265|265|hevc|av1|ddp|dd5|dd2|ac3|eac3|aac|flac|opus|10bit|dv|hdr)\b/i;
 const RESOLUTION = /\b(2160p|4k|1080p|720p)\b/i;
-const BLURAY_SRC = /\b(blu[\s._-]?ray|bdrip|brrip|remux)\b/i;
+const BLURAY_SRC = /\b(blu[\s._-]?ray|bd[\s._-]?rip|br[\s._-]?rip|bdremux|remux|4k[\s._-]?uhd|uhd[\s._-]?blu[\s._-]?ray)\b/i;
 const TPB_TV_CATS = new Set(["205", "208", "212"]);
 const NON_MOVIE_CAT = /\b(tv\s*shows?|tv\s*series|television|episodes?|anime|xxx|porn|adult|erotic|music|flac|mp3|audiobooks?|ebooks?|books?|games?|software|apps?|pc\s*games?)\b/i;
 const MOVIE_CAT = /\b(movies?|films?|cinema|uhd|4k\s*movies?)\b/i;
@@ -1200,8 +1200,8 @@ export function evalReleaseQuality(releaseName, filmTitle = "", { imdbMatched = 
   const rawRes = resM ? resM[1].toUpperCase() : "1080P";
   const res = rawRes === "4K" ? "2160p" : rawRes.toLowerCase();
   let tier = "vod", label = hasSrc ? "WEB-DL" : "HD", score = res === "2160p" ? 40 : res === "1080p" ? 30 : 20;
-  if (isRemux) { tier = "bluray"; label = "REMUX"; score += 10; }
-  else if (BLURAY_SRC.test(tail)) { tier = "bluray"; label = "BluRay"; score += 7; }
+  if (isRemux) { tier = "bluray"; label = "REMUX"; score += 110; }
+  else if (BLURAY_SRC.test(tail)) { tier = "bluray"; label = "BluRay"; score += 107; }
   else if (/\bweb[\s._-]?rip\b/i.test(tail)) { label = "WEBRip"; score += 3; }
   else if (hasSrc) { score += 5; }
   else { score += 1; }
@@ -1723,7 +1723,7 @@ export async function verifyTorrent(film, fetchJSON, { fetchText = null, siteSta
 
   const hits = groups.flat();
   if (!hits.length) return { ok: false, best: "", tier: "", seeds: 0, src: [] };
-  hits.sort((a, b) => b.score - a.score || b.seeds - a.seeds);
+  hits.sort((a, b) => (b.tier === "bluray" ? 1 : 0) - (a.tier === "bluray" ? 1 : 0) || b.score - a.score || b.seeds - a.seeds);
   return {
     ok: true,
     best: hits[0].quality,
@@ -2010,11 +2010,80 @@ export async function verifySubtitles(film, fetchJSON, auth = {}) {
   return { en, vi, src: [...src] };
 }
 
+/** Merge previous and newly verified torrent states with strict 4K UHD / Blu-ray > WEB-DL / WEB priority */
+export function mergeTorrentUpgrade(prevTor, torRes, { eligible = true } = {}) {
+  const prev = eligible && prevTor && prevTor.ok ? prevTor : { ok: false, best: "", tier: "", seeds: 0, src: [] };
+  const cur = eligible && torRes && torRes.ok ? torRes : { ok: false, best: "", tier: "", seeds: 0, src: [] };
+  const ok = Boolean(eligible && (cur.ok || prev.ok));
+  if (!ok) return { ok: false, best: "", tier: "", seeds: 0, src: [], leak: false };
+
+  const curIsBluray = cur.ok && cur.tier === "bluray";
+  const prevIsBluray = prev.ok && prev.tier === "bluray";
+  let best = "";
+  let tier = "";
+  if (curIsBluray) {
+    best = cur.best || prev.best || "";
+    tier = "bluray";
+  } else if (prevIsBluray) {
+    best = prev.best || cur.best || "";
+    tier = "bluray";
+  } else {
+    best = cur.best || prev.best || "";
+    tier = cur.tier || prev.tier || "";
+  }
+  return {
+    ok: true,
+    best,
+    tier,
+    seeds: Math.max(cur.seeds || 0, prev.seeds || 0),
+    src: [...new Set([...(prev.src || []), ...(cur.src || [])])],
+    leak: false,
+  };
+}
+
 /** Resolve exact movie IMDb ID if missing, verify clean HD+ torrent across backend verifiers and EN/VI subtitle badges */
 export async function verifyFilm(film, fetchJSON, { today, nowIso = "", osKey = "", subdlKey = "", wyzieKey = "", fetchText = null, siteState = null }) {
   if (!film.imdb || !/^tt\d+$/.test(film.imdb)) {
     const resolved = await resolveImdbId(film, fetchJSON);
     if (resolved) film.imdb = resolved;
+  }
+
+  // TV Series: enforce Air-Date Gate + Strict Season-Number Matching (never attach S01 torrents to un-aired S02)
+  if (film.media === "tv") {
+    const targetSeason = parseSeasonNumber(film.season);
+    const premiereDate = String((film.vod && film.vod.date) || film.premiereDate || "").slice(0, 10);
+    if (!isTvSeasonAired(premiereDate, today)) {
+      film.tor = { ok: false, best: "", tier: "", seeds: 0, src: [], leak: false, upcoming: true };
+      film.sub = { en: false, vi: false, src: [] };
+      film.verified = false;
+      film.verAt = today;
+      film.verTs = nowIso || new Date().toISOString();
+      film.verVod = premiereDate;
+      film.verDisc = "";
+      film.verRev = VERIFY_REV;
+      return film;
+    }
+    const [tvRes, subRes] = await Promise.all([
+      verifyTvSeriesRelease({ t: film.t, im: film.imdb }, fetchJSON, { season: targetSeason, premiereDate, today }),
+      verifySubtitles(film, fetchJSON, { osKey, subdlKey, wyzieKey }),
+    ]);
+    const torOk = Boolean(tvRes && tvRes.ok);
+    film.tor = {
+      ok: torOk,
+      best: torOk ? tvRes.best : "",
+      tier: torOk ? (BLURAY_SRC.test(tvRes.best || "") ? "bluray" : "vod") : "",
+      seeds: 0,
+      src: torOk && tvRes.source ? [tvRes.source] : [],
+      leak: false,
+    };
+    film.sub = { en: Boolean(subRes.en), vi: Boolean(subRes.vi), src: [...new Set(subRes.src || [])] };
+    film.verified = torOk;
+    film.verAt = today;
+    film.verTs = nowIso || new Date().toISOString();
+    film.verVod = premiereDate;
+    film.verDisc = "";
+    film.verRev = VERIFY_REV;
+    return film;
   }
 
   const earliestTh = earliestTheatricalDate(film);
@@ -2027,19 +2096,18 @@ export async function verifyFilm(film, fetchJSON, { today, nowIso = "", osKey = 
   const sameRev = film.verRev === VERIFY_REV;
   const prevTor = sameRev && eligibleForTor && film.tor ? film.tor : {};
   const prevSub = sameRev && film.sub ? film.sub : {};
-  const torOk = Boolean(eligibleForTor && (torRes.ok || prevTor.ok));
+  const mergedTor = mergeTorrentUpgrade(prevTor, torRes, { eligible: eligibleForTor });
+  const torOk = mergedTor.ok;
   const enOk = Boolean(subRes.en || prevSub.en);
   const viOk = Boolean(subRes.vi || prevSub.vi);
 
-  film.tor = {
-    ok: torOk,
-    best: torOk ? (torRes.best || prevTor.best || "") : "",
-    tier: torOk ? (torRes.tier || prevTor.tier || "") : "",
-    seeds: torOk ? Math.max(torRes.seeds || 0, prevTor.seeds || 0) : 0,
-    src: torOk ? [...new Set([...(prevTor.src || []), ...(torRes.src || [])])] : [],
-    leak: false,
-  };
+  film.tor = mergedTor;
   film.tor.leak = torOk && isFilmLeak(film, today);
+
+  // If a verified Blu-ray/4K UHD release is confirmed, surface it on the Blu-ray tab even if disc calendar lagged
+  if (torOk && film.tor.tier === "bluray" && (!film.disc || !film.disc.date)) {
+    film.disc = { date: today, fmt: ["Blu-ray"], src: "torrent" };
+  }
 
   film.sub = {
     en: enOk,
@@ -2307,15 +2375,31 @@ export async function sendTelegramAlerts(alerts, fetchFn = globalThis.fetch, { t
 
 /* ---------- Wave 2: TV-Native Torrent & Subtitle Matching (Zero Regression to Feature Films) ---------- */
 const TV_REJECT_CAM = /\b(?:(?:hd|hq|new|pro|real|web|clean|hand)[-._ ]?)?(?:cam|ts|tc)(?:rip)?\b|\b(?:telesync|tele-?sync|telecine|predvd|dvdscr|bdscr|webscr|screener|workprint|bootleg|480p|360p|240p|sample|trailer)\b/i;
-const TV_SEASON_EP_RE = /\bS(\d{1,2})E(\d{1,2})\b/i;
-const TV_SEASON_PACK_RE = /\b(?:S(\d{1,2})(?:\s*[-._]?\s*(?:complete|full|pack))?|Season\s*(\d{1,2})(?:\s*[-._]?\s*(?:complete|full|pack))?)\b/i;
+const TV_SEASON_EP_RE = /\bS0?(\d{1,2})E(\d{1,2})\b/i;
+const TV_SEASON_PACK_RE = /\b(?:S0?(\d{1,2})(?:[\s._-]*(?:complete|full|pack))?|Season[\s._-]*0?(\d{1,2})(?:[\s._-]*(?:complete|full|pack))?)\b/i;
+const TV_MULTI_SEASON_RE = /\b(?:S0?\d{1,2}\s*[-–]\s*S?0?\d{1,2}|Seasons?\s*0?\d{1,2}\s*(?:-|to|&)\s*0?\d{1,2}|Complete\s+Series)\b/i;
 const TV_HD_RES_RE = /\b(2160p|4k|1080p|720p)\b/i;
 const TV_CLEAN_SRC_RE = /\b(web[\s._-]?dl|web[\s._-]?rip|blu[\s._-]?ray|bdrip|brrip|remux|hdtv)\b/i;
+
+/** Parse a season label ("S2", "S02", "Season 2", 2) into a positive integer season number (0 if missing) */
+export function parseSeasonNumber(raw) {
+  if (typeof raw === "number" && Number.isFinite(raw) && raw > 0) return Math.floor(raw);
+  const m = /(?:^|\b)(?:S|Season\s*)0?(\d{1,2})\b/i.exec(String(raw || "").trim());
+  return m ? Number(m[1]) : 0;
+}
+
+/** Guard 1 — Air-Date Gate: returns true ONLY when premiereDate is a confirmed YYYY-MM-DD date <= today */
+export function isTvSeasonAired(premiereDate, today) {
+  const pd = String(premiereDate || "").slice(0, 10);
+  const td = String(today || "").slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(pd) || !/^\d{4}-\d{2}-\d{2}$/.test(td)) return false;
+  return pd <= td;
+}
 
 /** Parse TV release naming (S01E01, S01 Complete, Season 1, S\d{2}) and quality/clean status */
 export function parseTvReleaseTag(releaseTitle) {
   const raw = String(releaseTitle || "").trim();
-  if (!raw || TV_REJECT_CAM.test(raw)) {
+  if (!raw || TV_REJECT_CAM.test(raw) || TV_MULTI_SEASON_RE.test(raw)) {
     return { valid: false, season: 0, episode: 0, complete: false, quality: "", clean: false };
   }
   const epM = TV_SEASON_EP_RE.exec(raw);
@@ -2335,11 +2419,12 @@ export function parseTvReleaseTag(releaseTitle) {
   return { valid: season > 0, season, episode, complete, quality, clean };
 }
 
-/** Verify whether a torrent release title is a clean HD+ TV release matching showTitle (and optional target season) */
+/** Guard 2 — Strict Season-Number Matching: requires explicit season N markers and rejects mismatched/missing seasons */
 export function isTvReleaseMatch(releaseTitle, showTitle, { season = 0 } = {}) {
   const tag = parseTvReleaseTag(releaseTitle);
   if (!tag.valid || !tag.clean) return { match: false, tag };
-  if (season > 0 && tag.season !== season) return { match: false, tag };
+  const targetSeason = parseSeasonNumber(season);
+  if (targetSeason > 0 && tag.season !== targetSeason) return { match: false, tag };
   const nt = norm(showTitle);
   const nr = norm(releaseTitle);
   if (!nt || !nr) return { match: false, tag };
@@ -2349,10 +2434,11 @@ export function isTvReleaseMatch(releaseTitle, showTitle, { season = 0 } = {}) {
   return { match: true, tag };
 }
 
-/** Query EZTV JSON API (eztvx.to) strictly by numeric imdb_id (without "tt" prefix) */
+/** Query EZTV JSON API (eztvx.to) strictly by numeric imdb_id (without "tt" prefix) and strict season match */
 export async function fetchEztvTorrents(imdbId, fetchJSON, { showTitle = "", season = 0, limit = 100 } = {}) {
   const m = /^tt0*(\d+)$/i.exec(String(imdbId || "").trim());
   if (!m || typeof fetchJSON !== "function") return [];
+  const targetSeason = parseSeasonNumber(season);
   const imdbNum = m[1];
   const url = `https://eztvx.to/api/get-torrents?imdb_id=${encodeURIComponent(imdbNum)}&limit=${limit}`;
   const data = await fetchJSON(url).catch(() => null);
@@ -2363,16 +2449,17 @@ export async function fetchEztvTorrents(imdbId, fetchJSON, { showTitle = "", sea
     if (!title) continue;
     const tag = parseTvReleaseTag(title);
     if (!tag.valid || !tag.clean) continue;
-    if (season > 0 && tag.season !== season) continue;
+    const apiSeason = Number(item?.season) || 0;
+    if (targetSeason > 0 && (tag.season !== targetSeason || (apiSeason > 0 && apiSeason !== targetSeason))) continue;
     if (showTitle) {
-      const check = isTvReleaseMatch(title, showTitle, { season });
+      const check = isTvReleaseMatch(title, showTitle, { season: targetSeason });
       if (!check.match) continue;
     }
     const seeds = Number(item?.seeds || 0);
     const sizeBytes = Number(item?.size_bytes || 0);
     out.push({
       title,
-      season: Number(item?.season) || tag.season,
+      season: tag.season,
       episode: Number(item?.episode) || tag.episode,
       complete: tag.complete,
       quality: tag.quality,
@@ -2385,17 +2472,26 @@ export async function fetchEztvTorrents(imdbId, fetchJSON, { showTitle = "", sea
   return out.sort((a, b) => (b.complete ? 1 : 0) - (a.complete ? 1 : 0) || b.season - a.season || b.episode - a.episode || b.seeds - a.seeds);
 }
 
-/** Verify a TV Series season against EZTV (primary) + optional subtitle verification */
-export async function verifyTvSeriesRelease(show, fetchJSON, { season = 0 } = {}) {
+/** Verify a TV Series season against EZTV with mandatory Air-Date Gate + Strict Season-Number Matching */
+export async function verifyTvSeriesRelease(show, fetchJSON, { season = 0, premiereDate = "", today = "" } = {}) {
+  const targetSeason = parseSeasonNumber(season || show?.season);
+  const airDate = String(premiereDate || show?.premiereDate || (show?.vod && show.vod.date) || "").slice(0, 10);
+  if (airDate || today) {
+    const refToday = today || new Date().toISOString().slice(0, 10);
+    if (!isTvSeasonAired(airDate, refToday)) {
+      return { ok: false, upcoming: true, source: "", best: "", season: targetSeason, episode: 0, complete: false, hits: 0 };
+    }
+  }
   const imdb = String(show?.im || show?.imdb || "").trim();
   const title = String(show?.t || "").trim();
-  const hits = imdb ? await fetchEztvTorrents(imdb, fetchJSON, { showTitle: title, season }) : [];
+  const hits = imdb ? await fetchEztvTorrents(imdb, fetchJSON, { showTitle: title, season: targetSeason }) : [];
   const best = hits[0] || null;
   return {
     ok: Boolean(best),
+    upcoming: false,
     source: best ? best.source : "",
     best: best ? best.quality : "",
-    season: best ? best.season : season,
+    season: best ? best.season : targetSeason,
     episode: best ? best.episode : 0,
     complete: Boolean(best && best.complete),
     hits: hits.length,

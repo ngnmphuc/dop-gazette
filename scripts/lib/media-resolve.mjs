@@ -196,12 +196,110 @@ export async function recoverPodcastAudio(item, { fetchImpl = fetch, timeoutMs =
   return { playable: false, mode: "", au: "", ytId: "", reroute: true };
 }
 
+export function canonicalVideoKey(url) {
+  const ytId = extractYouTubeId(url);
+  if (ytId) return `yt:${ytId}`;
+  const vm = extractVimeoId(url);
+  if (vm && vm.id) return `vm:${vm.id}`;
+  return "";
+}
+
+const ARTICLE_VIDEO_HINT_RE = /\b(watch|video|behind the scenes|bts|featurette|breakdown|masterclass|q&a|clip|shot on|how .{3,40} was (?:shot|filmed|lit)|cinematography breakdown)\b/i;
+
+/**
+ * Deterministic (0 Gemini calls) sync: scan non-video articles across Home / News / Film Press
+ * for valid YouTube or Vimeo videos (inline fields, embeds, or HTML), and mirror unique videos
+ * into the Videos feed with strict canonical videoId deduplication and article backlink.
+ */
+export async function syncArticleVideos(items, { fetchImpl = null, maxArticleVideoFetches = 8 } = {}) {
+  const list = Array.isArray(items) ? items : [];
+  const seenVideoKeys = new Set();
+  const seenIds = new Set();
+
+  for (const x of list) {
+    if (!x || x._drop) continue;
+    if (x.id) seenIds.add(x.id);
+    if (x.m === "v" || x.k === "Video") {
+      const vk = canonicalVideoKey(x.vidUrl || x.u);
+      if (vk) seenVideoKeys.add(vk);
+    }
+  }
+
+  const mirrored = [];
+  let fetches = 0;
+
+  for (const x of list) {
+    if (!x || x._drop) continue;
+    if (x.m === "v" || x.m === "a" || x.k === "Podcast" || x.fromArticle) continue;
+    if (x.ai && x.ai.k === "reject") continue;
+
+    // 1. Check inline fields (vidUrl, url, excerpt, raw html) — 0 network calls
+    let hit = classifyEmbedUrl(x.vidUrl)
+      || classifyEmbedUrl(x.u)
+      || (x.html ? extractEmbedFromHtml(x.html) : null)
+      || (x.x ? classifyEmbedUrl(x.x) : null);
+    if (hit && !hit.embeddable) hit = null;
+
+    // 2. Bounded HTML embed scan for articles whose title/excerpt hints at an embedded video
+    if (!hit && typeof fetchImpl === "function" && fetches < maxArticleVideoFetches && /^https?:\/\//i.test(String(x.u || ""))) {
+      const textHint = `${x.t || ""} ${x.te || ""} ${x.x || ""}`;
+      if (ARTICLE_VIDEO_HINT_RE.test(textHint)) {
+        fetches++;
+        const r = await resolveVideoEmbed(x, { fetchImpl });
+        if (r && r.embeddable && r.vidUrl) hit = r;
+      }
+    }
+
+    if (!hit || !hit.vidUrl) continue;
+    const vKey = canonicalVideoKey(hit.vidUrl);
+    if (!vKey || seenVideoKeys.has(vKey)) continue;
+    seenVideoKeys.add(vKey);
+
+    const vidId = x.id ? `v-${x.id}` : `v-${vKey.replace(/[^a-z0-9]/gi, "")}`;
+    if (seenIds.has(vidId)) continue;
+    seenIds.add(vidId);
+
+    const thumb = (x.i && /^https?:\/\//i.test(x.i))
+      ? x.i
+      : (hit.ytId ? `https://i.ytimg.com/vi/${hit.ytId}/hqdefault.jpg` : "");
+
+    const mirroredItem = {
+      id: vidId,
+      t: x.t || "",
+      ...(x.te ? { te: x.te } : {}),
+      u: hit.vidUrl,
+      vidUrl: hit.vidUrl,
+      articleUrl: x.u || "",
+      srcArticle: x.u || "",
+      fromArticle: true,
+      s: x.s || "",
+      d: x.d || "",
+      p: x.p || x.at || "",
+      at: x.at || x.p || "",
+      k: "Video",
+      m: "v",
+      v: hit.provider === "youtube" ? "yt" : "vm",
+      l: x.l || "en",
+      ...(thumb ? { i: thumb } : {}),
+      ...(Array.isArray(x.n) && x.n.length ? { n: x.n.slice() } : {}),
+      ...(Array.isArray(x.tg) && x.tg.length ? { tg: x.tg.slice() } : {}),
+      ...(Array.isArray(x.rt) && x.rt.length ? { rt: x.rt.slice() } : {}),
+      ...(x.sc != null ? { sc: x.sc } : {}),
+    };
+    mirrored.push(mirroredItem);
+  }
+
+  for (const m of mirrored) list.push(m);
+  return { articleVideosMirrored: mirrored.length, mirrored };
+}
+
 /**
  * Post-process newly gathered media items (Videos & Podcasts) with bounded fetches:
  * - Video items without direct YT/Vimeo URL get HTML embed extraction; unembeddable ones re-route to m="t".
  * - Podcast items without direct audioUrl or YT ID get iTunes/RSS MP3 recovery; unplayable ones re-route to m="t".
+ * - Articles containing valid YouTube/Vimeo embeds/links are deterministically mirrored into the Videos tab.
  */
-export async function resolveGatheredMedia(items, { fetchImpl = fetch, maxVideoFetches = 12, maxPodLookups = 10 } = {}) {
+export async function resolveGatheredMedia(items, { fetchImpl = fetch, maxVideoFetches = 12, maxPodLookups = 10, maxArticleVideoFetches = 8 } = {}) {
   let vidResolved = 0, vidRerouted = 0, podRecovered = 0, podRerouted = 0;
   let vidFetches = 0, podLookups = 0;
 
@@ -256,5 +354,8 @@ export async function resolveGatheredMedia(items, { fetchImpl = fetch, maxVideoF
     }
   }
 
-  return { vidResolved, vidRerouted, podRecovered, podRerouted };
+  // 3. Mirror articles containing valid YouTube/Vimeo videos into Videos (strictly deduplicated by canonical videoId)
+  const syncRes = await syncArticleVideos(items, { fetchImpl, maxArticleVideoFetches });
+
+  return { vidResolved, vidRerouted, podRecovered, podRerouted, articleVideosMirrored: syncRes.articleVideosMirrored };
 }

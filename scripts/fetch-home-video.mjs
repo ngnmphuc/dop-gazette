@@ -43,6 +43,7 @@ import {
   fetchEztvTorrents,
   is1080pPlus,
   isTvAlertQualified,
+  isTvSeasonAired,
   dayDiff,
 } from "./lib/home-video-status.mjs";
 
@@ -318,6 +319,17 @@ if (runJustWatch) {
       byKey.set(k, rec);
       if (im) byImdb.set(im, rec);
     }
+    // Clean any cached TV Series entries whose target season has not aired yet (Air-Date Gate)
+    for (const f of films) {
+      if (!f || f.media !== "tv") continue;
+      const airDate = String((f.vod && f.vod.date) || f.premiereDate || "").slice(0, 10);
+      if (!isTvSeasonAired(airDate, today)) {
+        if (f.tor && f.tor.ok) {
+          f.tor = { ok: false, best: "", tier: "", seeds: 0, src: [], leak: false, upcoming: true };
+          f.verified = false;
+        }
+      }
+    }
   }
 
   const jwCutoff = Date.parse(today) - 2 * 864e5;
@@ -528,6 +540,7 @@ if (!process.env.HV_ROOT && !diagImdb) {
     }
     for (const ep of epCandidates) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(ep.airDate)) continue;
+      if (!isTvSeasonAired(ep.airDate, today)) continue;
       if (Math.abs(dayDiff(today, ep.airDate)) > 1) continue;
       const hits = await fetchEztvTorrents(s.im, fetchJSON, { showTitle: s.t, season: ep.season }).catch(() => []);
       const epHit = hits.find((h) => h.episode === ep.episode && is1080pPlus(h.quality))

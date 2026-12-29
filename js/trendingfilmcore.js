@@ -234,4 +234,56 @@ function outInYears(fi, year, years) {
   var L = [cinema, shown].filter(Boolean).map(function (d) { return +d.slice(0, 4); });
   return (L.length ? L : [own]).some(function (y) { return years.indexOf(y) > -1; });
 }
-export { filmIdentityKey, quotedFilmCandidates, findSameFilm, mergeFilmRecords, nominationKeys, nomineeFilm, aggregateAwardTotals, parseMoney, assessBoxOffice, isFilmArticle, pressCandidateEligible, pressTrendEligible, trendYears, outInYears };
+
+// Most Nominated for Cinematography: primary >= 2 nominations; controlled fallback (only when < minListSize)
+// allows 1-nomination films ONLY if they pass ALL THREE: high rating + box office success + critical/industry acclaim.
+function parsePct(v) {
+  var m = /(\d{1,3})/.exec(String(v == null ? "" : v));
+  return m ? Number(m[1]) : 0;
+}
+function grossAmount(v) {
+  var m = parseMoney(v);
+  return m && Number.isFinite(m.amount) ? m.amount : 0;
+}
+function isMostNominatedFallbackEligible(c) {
+  if (!c || (Number(c.n) || 0) !== 1) return false;
+  var ir = Number(c.ir || c.imdbRating || 0);
+  var iv = Number(c.iv || c.imdbVotes || 0);
+  var tr = Number(c.tmdbRating || 0);
+  var tv = Number(c.tmdbVotes || 0);
+  var highRating = (ir >= 7.5 && iv >= 5000) || (tr >= 7.4 && tv >= 500);
+  if (!highRating) return false;
+  var bo = assessBoxOffice(c.bud, c.gro);
+  var boHit = Boolean(bo && /^(?:hit|big_hit|major_hit|breakout_hit)$/.test(bo.status));
+  var boxOfficeOk = boHit || grossAmount(c.gro) >= 30e6;
+  if (!boxOfficeOk) return false;
+  var rtVal = parsePct(c.rt);
+  var mcVal = Number(c.mc || 0);
+  var acclaimedOk = rtVal >= 80 || mcVal >= 75 || Boolean(c.acclaimed || c.majorFestival);
+  return acclaimedOk;
+}
+function selectMostNominated(candidates, opts) {
+  var o = opts || {};
+  var minNoms = o.minNoms != null ? Number(o.minNoms) : 2;
+  var minListSize = o.minListSize != null ? Number(o.minListSize) : 5;
+  var list = Array.isArray(candidates) ? candidates : [];
+  var byRating = function (a, b) {
+    return (Number(b.ir || b.imdbRating || 0) - Number(a.ir || a.imdbRating || 0))
+      || (grossAmount(b.gro) - grossAmount(a.gro))
+      || String(a.t || "").localeCompare(String(b.t || ""));
+  };
+  var primary = list
+    .filter(function (c) { return (Number(c && c.n) || 0) >= minNoms; })
+    .map(function (c) { return Object.assign({}, c, { fallback: false }); })
+    .sort(function (a, b) { return (b.n - a.n) || byRating(a, b); });
+  if (primary.length >= minListSize) return primary;
+  var need = minListSize - primary.length;
+  var fallback = list
+    .filter(isMostNominatedFallbackEligible)
+    .map(function (c) { return Object.assign({}, c, { fallback: true }); })
+    .sort(byRating)
+    .slice(0, need);
+  return primary.concat(fallback);
+}
+
+export { filmIdentityKey, quotedFilmCandidates, findSameFilm, mergeFilmRecords, nominationKeys, nomineeFilm, aggregateAwardTotals, parseMoney, assessBoxOffice, isFilmArticle, pressCandidateEligible, pressTrendEligible, trendYears, outInYears, isMostNominatedFallbackEligible, selectMostNominated };

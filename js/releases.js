@@ -272,7 +272,7 @@ function buildVodList(d,hvFilms,hvIdx,today,fi,wi){
   });
   return dedupeRecords(out);
 }
-function buildDiscList(d,hvFilms,hvIdx,fi,wi){
+function buildDiscList(d,hvFilms,hvIdx,fi,wi,today){
   var out=[];
   (d.disc||[]).filter(function(x){return x.y>=MIN_YEAR&&x.media!=="tv"}).forEach(function(x){
     var h=matchHvFilm(hvIdx,x);
@@ -282,8 +282,10 @@ function buildDiscList(d,hvFilms,hvIdx,fi,wi){
   });
   (hvFilms||[]).forEach(function(h){
     if(!h||h.media==="tv"||!(h.y>=MIN_YEAR))return;
-    if(h.disc&&h.disc.date){
+    var hasBlurayTor=Boolean(h.tor&&h.tor.ok&&h.tor.tier==="bluray");
+    if((h.disc&&h.disc.date)||hasBlurayTor){
       var rec=hvAsRecord(h,"disc");
+      if(!rec.date&&hasBlurayTor)rec.date=h.verAt||(h.vod&&h.vod.date)||today||"";
       if(!isQualified(rec,fi,wi))return;
       out.push(rec);
     }
@@ -346,7 +348,7 @@ function renderReleases(){
 
   var thrL=buildThrList(d,hvFilms,hvIdx,today,fi,wi);
   var vodL=buildVodList(d,hvFilms,hvIdx,today,fi,wi);
-  var discL=buildDiscList(d,hvFilms,hvIdx,fi,wi);
+  var discL=buildDiscList(d,hvFilms,hvIdx,fi,wi,today);
   var dopAll=buildDopList(thrL,vodL,discL,wi,today);
   var all=tab==="thr"?thrL:tab==="vod"?vodL:tab==="disc"?discL:dopAll;
   var isHomeTab=tab==="vod"||tab==="disc";

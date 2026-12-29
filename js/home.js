@@ -12,6 +12,7 @@ import { epHTML, podKey, isPod, isShort, isVid, thumbOf } from "./media.js";
 import { isDeath } from "./cinegate.js";
 import { splitPeople } from "./people.js";
 import { homeStrips, nextPremieres, trendingTV } from "./tv.js";
+import { selectMostNominated } from "./trendingfilmcore.js";
 
 function festStrip(){
   if(!D.fest)return"";
@@ -77,23 +78,37 @@ function filmYear(e){
 }
 function contendersOf(year){
   var by=new Map();
+  var MAJOR_FEST=/cannes|venice|berlin|sundance|tiff|toronto|telluride|locarno|san sebasti|new york|camerimage/i;
   festList().forEach(function(e){
     if(e.media==="TV")return;
+    var efYear=filmYear(e);
     cineCats(e).forEach(function(c){
       if(!/^(nominees|nominated)$/.test(c.stage)||/series|television|\btv\b|music video|documentar|broadcast|short/i.test(c.a))return;
       c.n.forEach(function(x){
         if(!x.t)return;
         var f=filmInfoFor(identified(x,e,cineWho(x)));
-        var y=Number(f.y||f.year||f.releaseYear||(/\(((?:19|20)\d{2})(?: [^)]*)? film\)/i.exec(f.page||f.wp||"")||[])[1]);
+        var y=Number(f.y||f.year||f.releaseYear||x.y||(/\(((?:19|20)\d{2})(?: [^)]*)? film\)/i.exec(f.page||f.wp||"")||[])[1]||efYear);
         if(y!==year)return;
         var k=norm(x.t),o=by.get(k);
-        if(!o){o={t:x.t,img:"",who:"",at:{},companies:f.companies||[],y:year};by.set(k,o)}
+        if(!o){
+          o={t:x.t,img:"",who:"",at:{},companies:f.companies||[],y:year,ir:0,iv:0,rt:"",mc:0,gro:"",bud:"",majorFestival:false};
+          by.set(k,o);
+        }
         o.at[e.id+"-"+e.year]=1;
-        if(!o.img)o.img=f.img||"";if(!o.who&&x.who)o.who=cineWho(x);
+        if(!o.img)o.img=f.img||"";
+        if(!o.who&&x.who)o.who=cineWho(x);
+        if(Number(f.ir||x.ir||0)>o.ir)o.ir=Number(f.ir||x.ir||0);
+        if(Number(f.iv||x.iv||0)>o.iv)o.iv=Number(f.iv||x.iv||0);
+        if(!o.rt&&(f.rt||x.rt))o.rt=f.rt||x.rt||"";
+        if(Number(f.mc||x.mc||0)>o.mc)o.mc=Number(f.mc||x.mc||0);
+        if(!o.gro&&f.gro)o.gro=f.gro;
+        if(!o.bud&&f.bud)o.bud=f.bud;
+        if(MAJOR_FEST.test((e.name||"")+" "+(e.id||"")))o.majorFestival=true;
       });
     });
   });
-  return Array.from(by.values()).map(function(o){o.n=Object.keys(o.at).length;return o}).sort(function(a,b){return b.n-a.n||a.t.localeCompare(b.t)});
+  var all=Array.from(by.values()).map(function(o){o.n=Object.keys(o.at).length;return o});
+  return selectMostNominated(all,{minNoms:2,minListSize:5});
 }
 function contenders(){var y=new Date().getFullYear(),L=contendersOf(y);L.year=y;return L}
 function whoLinks(s){return splitPeople(s).slice(0,3).map(function(n){return'<a href="#dop-'+esc(slug(n))+'">'+esc(n)+"</a>"}).join(", ")}
