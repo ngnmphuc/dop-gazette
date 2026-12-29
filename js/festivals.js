@@ -173,7 +173,7 @@ function filmInfoFor(f){
   // A title-only match is allowed only when this index has exactly one record for the title and its known
   // IMDb/Wikidata identity and year do not contradict the nominee. Ambiguous titles are never used as identity.
   var out=Object.assign({},shared,fallback||{},exact,f||{});
-  ["dir","dop","g","kit","kitW","kitP","camera","lens","negative","aspectRatio","rels","streaming"].forEach(function(k){if((!Array.isArray(out[k])||!out[k].length)&&fallback&&fallback[k])out[k]=fallback[k];if((!Array.isArray(out[k])||!out[k].length)&&shared&&shared[k])out[k]=shared[k]});
+  ["companies","dir","dop","g","kit","kitW","kitP","camera","lens","negative","aspectRatio","rels","streaming"].forEach(function(k){if((!Array.isArray(out[k])||!out[k].length)&&fallback&&fallback[k])out[k]=fallback[k];if((!Array.isArray(out[k])||!out[k].length)&&shared&&shared[k])out[k]=shared[k]});
   ["img","qid","page","ir","iv","rt","rtid","bud","gro","ar","rel","relCountry","firstRel","th","pvod","svod","on","bd","wts","yt","im"].forEach(function(k){if(!out[k]&&fallback&&fallback[k])out[k]=fallback[k];if(!out[k]&&shared&&shared[k])out[k]=shared[k]});
   // Announcement records historically use "imdb"; the shared filmInfo schema uses "im".
   if(!out.im&&out.imdb)out.im=out.imdb;
@@ -240,6 +240,20 @@ function streamingListOf(fi){
   });
   return order.map(function(k){return by[k]});
 }
+// Disc labels, distributors and streaming platforms are not production credits.
+function studioRow(f,compact,ready){
+  var fi=ready?f:filmInfoFor(f),source=fi.tvs||fi,seen=new Set(),names=[];
+  [source.companies,source.production_companies,source.studios].forEach(function(L){
+    if(!Array.isArray(L))return;
+    L.forEach(function(c){
+      var name=String(typeof c==="string"?c:c&&c.name||"").trim().replace(/\s+/g," "),k=name.toLowerCase();
+      if(!name||/^(?:tba|unknown|n\/a|-)$/i.test(name)||seen.has(k))return;
+      seen.add(k);names.push(name);
+    });
+  });
+  if(compact&&!names.length)return "";
+  return '<span class="fx studios"><em>Studios</em> '+(names.length?esc(names.join(" · ")):TBA)+'</span>';
+}
 function filmFacts(f,t,year,tv,opt){
   // Festival cards still call this with the legacy (wp, title, year, tv) arguments;
   // Trending Films & Releases pass the complete record so identity-based metadata fallback is available.
@@ -294,8 +308,7 @@ function filmFacts(f,t,year,tv,opt){
   var KR=kitRows(fi);
   var krows=KR.map(function(z){return'<div class="fx kit"><em>'+z[0]+"</em> "+(z[1].length?esc(z[1].join(" · ")):TBA)+"</div>"}).join("");
   if(Array.isArray(fi.gearNotes)&&fi.gearNotes.length)krows+='<div class="fx kit"><em>Equipment notes</em> '+esc(fi.gearNotes.join(" · "))+"</div>";
-  if(opt&&opt.bare)return'<div class="fx">'+n.join("")+"</div>"+krows+streamRow;
-  return'<div class="fx">'+n.join("")+"</div>"+krows+rels+streamRow;
+  return studioRow(fi,false,true)+'<div class="fx">'+n.join("")+"</div>"+krows+(opt&&opt.bare?"":rels)+streamRow;
 }
 // A nominee given by title only, with the identity (and so the poster and facts) of the film it can be shown to be
 function identified(x,e,credits){
@@ -755,4 +768,4 @@ function renderFilms(){
 }
 var TFrun=0;
 
-export { people, isCeremony, TBA, usdRow, filmFacts, trailerUrl, startAt, festivalHref, identified, mergeFestFilms, festLinks, filmInfoFor, gmt7Date, gmt7Time, trendingFilms, mediaSwitch, renderFilms, dayOf, fStatus, festList, fRange, fStatusHTML, fShort, TIERS, tierHTML, isCineFest, tierOK, cineIds, mediaTag, upList, dayStart, upWhen, gcalUrl, upRow, renderFestUp, posterHTML, genreHTML, dopLinks, TOP_PRIZE, prizeRank, topWinner, festCats, FROG, frogRank, cineCats, festCard, cineWho, prizeRows, renderFestivals, renderAwardsNews, FEST_EXTRA, festNews, renderFestival };
+export { studioRow, people, isCeremony, TBA, usdRow, filmFacts, trailerUrl, startAt, festivalHref, identified, mergeFestFilms, festLinks, filmInfoFor, gmt7Date, gmt7Time, trendingFilms, mediaSwitch, renderFilms, dayOf, fStatus, festList, fRange, fStatusHTML, fShort, TIERS, tierHTML, isCineFest, tierOK, cineIds, mediaTag, upList, dayStart, upWhen, gcalUrl, upRow, renderFestUp, posterHTML, genreHTML, dopLinks, TOP_PRIZE, prizeRank, topWinner, festCats, FROG, frogRank, cineCats, festCard, cineWho, prizeRows, renderFestivals, renderAwardsNews, FEST_EXTRA, festNews, renderFestival };

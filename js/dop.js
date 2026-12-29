@@ -3,7 +3,8 @@
 // Drawn above the list of stories by renderList (js/feed.js). ES module, loaded by index.html without a build step.
 import { $, D, G, esc, filmsNamed, getJSON, ft, norm, plural, safeUrl, slug, ts, tt, ui } from "./state.js";
 import { PROF, awActive, dopStatLine, festNames, hintTxt, issueUrl, loadProfiles, nameKeys, wlNames, withFestAwards } from "./watchlist.js";
-import { cineCats, cineWho, festLinks, festivalHref, festList, fShort, identified, mergeFestFilms, posterHTML, TBA, trailerUrl } from "./festivals.js";
+import { excludedPromo } from "./cinegate.js";
+import { studioRow, cineCats, cineWho, festLinks, festivalHref, festList, fShort, identified, mergeFestFilms, posterHTML, TBA, trailerUrl } from "./festivals.js";
 import { festFilms } from "./state.js";
 import { dopBooksHTML } from "./books.js";
 import { cardHTML, verdict, renderList } from "./feed.js";
@@ -30,7 +31,7 @@ var WORDS={data:null,busy:false,wait:[]};
 function loadWords(done){
   if(WORDS.data)return;
   if(done)WORDS.wait.push(done);if(WORDS.busy)return;WORDS.busy=true;
-  getJSON("dop-words.json").catch(function(){return null}).then(function(v){WORDS.data=v&&v.people||{};WORDS.busy=false;var w=WORDS.wait;WORDS.wait=[];w.forEach(function(f){try{f()}catch(e){}})});
+  getJSON("dop-words.json").catch(function(){return null}).then(function(v){WORDS.data=v&&v.people||{};Object.values(WORDS.data).forEach(function(p){if(Array.isArray(p.w))p.w=p.w.filter(function(x){return !excludedPromo(x.t)})});WORDS.busy=false;var w=WORDS.wait;WORDS.wait=[];w.forEach(function(f){try{f()}catch(e){}})});
 }
 function key(t){return norm(t).replace(/[^\p{L}\p{N}]+/gu," ").trim()}
 function archive(k,base){
@@ -107,6 +108,7 @@ function seasonHTML(L){
   return'<ul class="films sea">'+L.map(function(f){
     var tr=trailerUrl(f,bare(f.t),f.y||f.releaseYear);
     return'<li class="film">'+posterHTML(f,tr)+'<div class="fb"><h3><a class="film-tr" href="'+esc(tr)+'" target="_blank" rel="noopener noreferrer" title="Watch trailer on YouTube">'+esc(bare(f.t))+"</a></h3>"+'<div class="cr"><span><em>Director</em>'+(f.dir.length?esc(f.dir.join(", ")):TBA)+"</span></div>"
+      +studioRow(f.ev&&f.ev.t?f.ev:f)
       +(f.n.length?'<ul class="sea-n">'+f.n.map(function(x){return'<li class="s-'+x.s+'"><b>'+SAY[x.s]+'</b> <a href="'+esc(festivalHref(x.e))+'">'+esc(fShort(x.e))+"</a> <span>"+esc(x.a)+"</span></li>"}).join("")+"</ul>":"")
       +(f.ev&&f.ev.ev?'<div class="fx lk">'+festLinks(f.ev)+"</div>":"")+"</div></li>"}).join("")+"</ul>";
 }
@@ -150,7 +152,7 @@ function dopPage(k,name,base){
     +wait+(PROF.err&&!PROF.data?'<p class="dp-pend">Filmography and awards could not be loaded. <button type="button" class="linkbtn" data-dpretry="1">Retry</button></p>':"")
     +sec("now","This season",S.length?seasonHTML(S):"")
     +sec("awards","Awards",awardsHTML(p))
-    +sec("films","Filmography",p.f.length?'<ul class="fnames">'+p.f.slice(0,lim).map(function(f){return'<li><span class="y">'+esc(f[1]||"–")+"</span><span>"+esc(bare(f[0]))+"</span></li>"}).join("")+"</ul>"+(p.f.length>lim?'<button type="button" class="more" data-dpmore="films">Show all '+p.f.length+" films</button>":""):"",p.f.length)
+    +sec("films","Filmography",p.f.length?'<ul class="fnames">'+p.f.slice(0,lim).map(function(f){return'<li><span class="y">'+esc(f[1]||"–")+"</span><span>"+esc(bare(f[0]))+studioRow({t:bare(f[0]),y:f[1]},true)+"</span></li>"}).join("")+"</ul>"+(p.f.length>lim?'<button type="button" class="more" data-dpmore="films">Show all '+p.f.length+" films</button>":""):"",p.f.length)
     +sec("directors","Frequent directors",directorsHTML(p))
     +sec("words","In their own words",said?wordsHTML(words,old,p.f.concat(S.map(function(f){return[f.t,new Date().getFullYear()]}).filter(function(f){return!p.f.some(function(g){return norm(bare(g[0]))===norm(bare(f[0]))})}))):"",said)
     +(books?'<div id="d-books">'+books+"</div>":"")

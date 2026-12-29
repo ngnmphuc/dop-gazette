@@ -698,6 +698,8 @@ td.lim{min-width:200px;max-width:340px;line-height:1.45}
 /* Not confirmed yet: the field stays, marked TBA */
 .tba{display:inline-block;padding:1px 5px;border:1px dashed var(--line);border-radius:3px;color:var(--mute);font:600 10.5px/1.4 var(--f-mono);letter-spacing:.06em;vertical-align:1px;cursor:help}
 .fx.kit{display:block}
+.fx.studios{display:block;overflow-wrap:anywhere;line-height:1.5}
+.posters .studios,.fnames .studios{font-size:12px;color:var(--mute);margin-top:2px}
 .fx.lk a{font-weight:600;font-size:12.5px}
 .fsrc{font-size:12px;color:var(--mute);margin-top:18px;line-height:1.5}
 

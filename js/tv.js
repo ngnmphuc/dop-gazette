@@ -4,7 +4,7 @@
 // ES module, loaded by index.html without a build step.
 import { releaseDirectors } from "./people.js";
 import { $, D, G, dm, dmy, esc, feedAll, ft, isSynd, loaded, loadErrHTML, plural, safeUrl, slug, ts, tt, when } from "./state.js";
-import { TBA, dopLinks, fShort, festList, festivalHref, filmFacts, genreHTML, people, posterHTML, trailerUrl } from "./festivals.js";
+import { studioRow, TBA, dopLinks, fShort, festList, festivalHref, filmFacts, genreHTML, people, posterHTML, trailerUrl } from "./festivals.js";
 import { HV, releaseFilters, hasTor, buildHvIndex, matchHvFilm, hvPills, hvTvLinksHTML } from "./homevideo.js";
 import { filmYear } from "./home.js";
 import { storyTv, tvSeries } from "./feed.js";
@@ -206,7 +206,7 @@ function relCardTV(o, hvIdx, day) {
 }
 function posterLi(s, sub, i) {
   var f = recordOf(s), u = trailerUrl(f, f.t, f.y);
-  return "<li>" + posterHTML(f, u) + (i ? '<span class="ps-n">' + i + "</span>" : "") + "<b>" + title(f, u) + "</b>" + (sub || "") + "</li>";
+  return "<li>" + posterHTML(f, u) + (i ? '<span class="ps-n">' + i + "</span>" : "") + "<b>" + title(f, u) + "</b>" + (sub || "") + studioRow(f,true) + "</li>";
 }
 function noData(what) { return '<p class="empty">' + (D.tv === false ? loadErrHTML("tv", "span") : loaded && D.tv ? what : "Loading…") + "</p>"; }
 

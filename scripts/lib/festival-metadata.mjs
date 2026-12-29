@@ -41,6 +41,7 @@ export async function enrichAnnouncedNominees(announcements=[],fetchJSON,{tmdbKe
      const detailImdb=String(d?.imdb_id||d?.external_ids?.imdb_id||"");
      const identityOK=d?.id===hit.id&&(item.imdb?detailImdb===item.imdb:!!item.year&&!!detailYear&&Math.abs(detailYear-item.year)<=1)&&(norm(d.title)===norm(item.title)||norm(d.original_title)===norm(item.title));
      if(identityOK){
+      if(d.production_companies?.length)meta.companies=d.production_companies.map(c=>c.name).filter(Boolean);
       meta.tmdbId=d.id;imdb=detailImdb||imdb;
       if(d.poster_path)meta.img="https://image.tmdb.org/t/p/w342"+d.poster_path;
       const crew=d.credits?.crew||[],dirs=crew.filter(x=>x.job==="Director").map(x=>x.name).filter(Boolean),dops=crew.filter(x=>/director of photography|cinematography/i.test(x.job||"")).map(x=>x.name).filter(Boolean);
@@ -147,6 +148,7 @@ export async function enrichFilmRecords(records = [], fetchJSON, {
           (imdbInput ? detailImdb === imdbInput : tmdbInput ? true : !!year && !!detailYear && Math.abs(detailYear - year) <= 1) &&
           (norm(d.title) === norm(title) || norm(d.original_title) === norm(title));
         if (identityOK) {
+          if (d.production_companies?.length) meta.companies = d.production_companies.map(c => c.name).filter(Boolean);
           meta.tmdbId = d.id;
           imdb = detailImdb || imdb;
           if (!meta.img && d.poster_path) meta.img = "https://image.tmdb.org/t/p/w500" + d.poster_path;

@@ -81,7 +81,7 @@ const LIGHTCRAFT = /\bhow (?:to|i) (?:light|shoot|frame|expose|film)\b|\bnight e
    → { keep, topic, why, hot } topic: interviews | bts | masterclass | analysis | projects | crafts | tech | awards | news */
 // Portfolio reels and the cast promo that matched "camera featurette" in Making.
 function excludedPromo(title) {
-  return /\b(?:show|demo)[\s–—-]*reels?\b|\bzendaya\s+(?:and|&)\s+her\s+camera\s+featurette\b/i.test(title || "");
+  return /\b(?:show|demo|portfolio|(?:cinematography|cinematographer(?:[’\x27]s)?|director of photography|d\.?o?\.?p\.?)(?:[\s–—:/|_-]+(?:commercial|narrative|documentary|music video|20\d\d))?)[\s–—:/|_-]*reels?\b|\bzendaya\s+(?:and|&)\s+her\s+camera\s+featurette\b/i.test(title || "");
 }
 function cineVerdict(x, ctx = {}) {
   const t = both(x), all = t + " " + body(x), src = String(x.s || "") + " " + String(x.d || "");

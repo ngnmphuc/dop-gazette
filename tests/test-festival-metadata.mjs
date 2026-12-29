@@ -18,9 +18,13 @@ const father=await enrichAnnouncedNominees([{edition:"99th Academy Awards",categ
 const fatherNom=father[0].categories[0].nominees[0];
 check(fatherCalls.some(x=>x.includes("/find/tt37304295"))&&fatherNom.imdb==="tt37304295"&&fatherNom.img==="https://image.tmdb.org/t/p/w342/fatherland-2026.jpg","Fatherland 2026 resolves by its exact IMDb ID, never the 1994 same-title film");
 // The shared film path covers scraped line-ups, not only manually configured announcements.
+import { productionCompanies } from "../scripts/lib/wikitext.mjs";
+check(productionCompanies("{{Infobox film|production_companies={{Plainlist|* [[A & B]]\n* [[C, Inc.]]}}|distributor=Distributor}}").join("|")==="A & B|C, Inc.","company names preserve punctuation and exclude distributors");
+check(!productionCompanies("{{Infobox film|distributor=Distributor}}").length,"no production company inferred from distribution");
 const filmCache={};const filmCalls=[];
-const filmFetch=async(url)=>{filmCalls.push(url);if(url.includes("/search/movie"))return{results:[{id:77,title:"Unique Feature",original_title:"Unique Feature",release_date:"2025-05-01"}]};if(url.includes("/movie/77"))return{id:77,title:"Unique Feature",original_title:"Unique Feature",release_date:"2025-05-01",imdb_id:"tt7654321",poster_path:"/unique.jpg",credits:{crew:[{job:"Director",name:"Feature Director"}]},genres:[{name:"Thriller"}]};throw Error(url)};
+const filmFetch=async(url)=>{filmCalls.push(url);if(url.includes("/search/movie"))return{results:[{id:77,title:"Unique Feature",original_title:"Unique Feature",release_date:"2025-05-01"}]};if(url.includes("/movie/77"))return{id:77,title:"Unique Feature",original_title:"Unique Feature",release_date:"2025-05-01",imdb_id:"tt7654321",poster_path:"/unique.jpg",production_companies:[{id:1,name:"A & B Films"}],credits:{crew:[{job:"Director",name:"Feature Director"}]},genres:[{name:"Thriller"}]};throw Error(url)};
 const films=await enrichFilmRecords([{key:"Unique Feature",title:"Unique Feature",year:2025,meta:{dop:["Verified DoP"]}}],filmFetch,{tmdbKey:"key",cache:filmCache,today:new Date().toISOString()});
+check(films[0].meta.companies?.join()==="A & B Films","production companies come from the verified movie");
 check(films[0].meta.img==="https://image.tmdb.org/t/p/w500/unique.jpg"&&films[0].meta.dir[0]==="Feature Director"&&films[0].meta.g[0]==="Thriller","shared film enrichment adds poster, director and genre");
 check(films[0].meta.dop[0]==="Verified DoP"&&films[0].meta.imdb==="tt7654321","shared enrichment preserves verified existing credits and adds IMDb ID");
 const filmCallCount=filmCalls.length;await enrichFilmRecords([{key:"Unique Feature",title:"Unique Feature",year:2025}],filmFetch,{tmdbKey:"key",cache:filmCache,today:new Date().toISOString()});

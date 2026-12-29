@@ -7,7 +7,7 @@ import { homeTopics, pillsHTML } from "./router.js";
 import { dedupeStories } from "./dedupe.js";
 import { awardSlugs } from "./watchlist.js";
 import { byDay, byTime, cardHTML, cineAll, dkey, everyAll, filmNews, filmTopic, gateCtx, groupSeries, heroHTML, homeAll, inCine, isLowQ, isShortV, isTv, storyTv, latestCine, latestFilm, latestTv, latestTvNews, tvCine, latestLi, olderKeysFor, olderLoading, readHref, serOnce, subHTML, subList, trending, trendNote, TREND_OFF, uniq, verdict, pic, titleA, metaHTML, stageTag } from "./feed.js";
-import { cineCats, cineWho, filmInfoFor, dayOf, festList, isCeremony, fRange, gmt7Date, gmt7Time, identified, posterHTML, trailerUrl, trendingFilms, upList, upWhen } from "./festivals.js";
+import { studioRow, cineCats, cineWho, filmInfoFor, dayOf, festList, isCeremony, fRange, gmt7Date, gmt7Time, identified, posterHTML, trailerUrl, trendingFilms, upList, upWhen } from "./festivals.js";
 import { epHTML, podKey, isPod, isShort, isVid, thumbOf } from "./media.js";
 import { isDeath } from "./cinegate.js";
 import { splitPeople } from "./people.js";
@@ -87,7 +87,7 @@ function contendersOf(year){
         var y=Number(f.y||f.year||f.releaseYear||(/\(((?:19|20)\d{2})(?: [^)]*)? film\)/i.exec(f.page||f.wp||"")||[])[1]);
         if(y!==year)return;
         var k=norm(x.t),o=by.get(k);
-        if(!o){o={t:x.t,img:"",who:"",at:{}};by.set(k,o)}
+        if(!o){o={t:x.t,img:"",who:"",at:{},companies:f.companies||[],y:year};by.set(k,o)}
         o.at[e.id+"-"+e.year]=1;
         if(!o.img)o.img=f.img||"";if(!o.who&&x.who)o.who=cineWho(x);
       });
@@ -108,10 +108,10 @@ function strip(film){
   if(D.fest){
     if(film){
       head='<span>Trending films</span><a href="#films">All films ›</a>';
-      L=trendingFilms().filter(function(f){return safeUrl(f.img)}).slice(0,7).map(function(f,i){var u=trailerUrl(f,f.t,f.y||f.releaseYear);return'<li>'+posterHTML(f,u)+'<span class="ps-n">'+(i+1)+'</span><b><a class="film-tr" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" title="Watch trailer on YouTube">'+esc(f.t)+"</a></b>"+((f.dir||[]).length?"<span>"+esc(f.dir[0])+"</span>":"")+"</li>"});
+      L=trendingFilms().filter(function(f){return safeUrl(f.img)}).slice(0,7).map(function(f,i){var u=trailerUrl(f,f.t,f.y||f.releaseYear);return'<li>'+posterHTML(f,u)+'<span class="ps-n">'+(i+1)+'</span><b><a class="film-tr" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" title="Watch trailer on YouTube">'+esc(f.t)+"</a></b>"+((f.dir||[]).length?"<span>"+esc(f.dir[0])+"</span>":"")+studioRow(f,true)+"</li>"});
     }else{
       var C=contenders();head='<span>Most nominated for cinematography <i class="hyr">'+C.year+'</i></span><a href="#festivals">All prizes ›</a>';
-      L=C.map(function(f){var u=trailerUrl(f,f.t,C.year);return"<li>"+posterHTML(f,u)+'<b><a class="film-tr" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" title="Watch trailer on YouTube">'+esc(f.t)+"</a></b>"+(f.who?"<span>"+whoLinks(f.who)+"</span>":"")+"<i>"+esc(plural(f.n,"nomination","nominations"))+"</i></li>"});
+      L=C.map(function(f){var u=trailerUrl(f,f.t,C.year);return"<li>"+posterHTML(f,u)+'<b><a class="film-tr" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" title="Watch trailer on YouTube">'+esc(f.t)+"</a></b>"+(f.who?"<span>"+whoLinks(f.who)+"</span>":"")+"<i>"+esc(plural(f.n,"nomination","nominations"))+"</i>"+studioRow(f,true)+"</li>"});
     }
   }
   box.hidden=film?L.length<3:!L.length;

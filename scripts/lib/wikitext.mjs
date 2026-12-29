@@ -403,6 +403,25 @@ export function infoboxBlock(wt) {
 }
 
 /** One infobox field (e.g. cinematography) as a list of names. */
+// Company names can contain "&", commas and "and". Keep each list item intact.
+export function productionCompanies(wt) {
+  const box = infoboxBlock(wt);
+  if (!box) return [];
+  for (const part of splitTop(box, "|")) {
+    const m = /^\s*(?:production[ _]compan(?:y|ies)|studio|company)\s*=([\s\S]*)$/i.exec(part);
+    if (!m) continue;
+    let raw = stripRefs(m[1]).trim();
+    if (raw.startsWith("{{") && raw.endsWith("}}")) {
+      const [type,...args] = splitTop(raw.slice(2,-2),"|");
+      if (LIST_TPL.test(type.trim())) raw = args.filter(a => !/^\s*[a-z_ ]+=/i.test(a)).join("\n*");
+    }
+    const names = raw.split(/<br\s*\/?\s*>|(?:^|\n)\s*\*+/i).map(clean)
+      .filter(n => n && n.length < 120 && !/^(?:n\/a|none|unknown|tba|–|—)$/i.test(n));
+    if (names.length) return [...new Set(names)];
+  }
+  return [];
+}
+
 export function infoboxField(wt, field) {
   const box = infoboxBlock(wt);
   if (!box) return [];

@@ -98,6 +98,7 @@ function mergeRecord(x,h,kind){
     fmt:(x.fmt&&x.fmt.length?x.fmt:(disc&&disc.fmt)||[]),
     ed:(x.ed&&x.ed.length?x.ed:(disc&&disc.ed)||[]),
     studio:x.studio||(disc&&disc.studio)||"",
+    companies:hv.companies||x.companies||[],
     th:x.th||hv.th||"",
     rel:hv.rel||x.rel||"",
     relCountry:hv.relCountry||x.relCountry||"",
@@ -167,6 +168,7 @@ function relCard(x,fi,kind,today){
   var jwLinks=(x.jw&&Array.isArray(x.jw.links)&&x.jw.links.length?x.jw.links:(x.jw&&Array.isArray(x.jw.providers)?x.jw.providers:[])).concat(Array.isArray(m.streaming)?m.streaming:[]);
   var factsObj=Object.assign({},m,{
     t:x.t,y:x.y,media:isTv?"tv":"",im:x.imdb||m.im||"",img:x.img||m.img||"",dir:dir,dop:dop,
+    companies:x.companies&&x.companies.length?x.companies:m.companies,
     g:(x.g&&x.g.length?x.g:m.g)||[],
     ir:sig.imdbRating||x.ir||m.ir||0,
     rt:sig.rt?String(sig.rt).replace(/%?$/,"%"):(x.rt?String(x.rt).replace(/%?$/,"%"):m.rt||""),

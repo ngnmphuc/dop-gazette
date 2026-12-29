@@ -14,6 +14,7 @@ import { fileURLToPath } from "node:url";
 import { readJSON, sleep } from "./lib/util.mjs";
 import { key, seriesIndex, seriesOf } from "../js/tvcore.js";
 import { tmdbClient, pickTrailer, seasonCrew, sameTitle } from "./lib/tmdb.mjs";
+import { productionCompanies } from "./lib/wikitext.mjs";
 import { wikiFacts, ascSpecs } from "./lib/tv-facts.mjs";
 import { lookupShow } from "./lib/justwatch.mjs";
 import { traktClient } from "./lib/trakt.mjs";
@@ -179,7 +180,7 @@ if (FACTS) {
   const pages = new Map(Object.entries(fest.filmInfo || {}).filter(([, f]) => f.im).map(([p, f]) => [f.im, p]));
   for (const s of kept) {
     const was = old.get(key(s.t)) || {}, cur = s.seasons.filter((x) => x.s && x.s <= day0).at(-1) || s.seasons[0];
-    for (const f of ["tmdb", "dir", "rt", "links", "bud", "views", "ar", "kit", "yt", "wp", "totalPlays", "watchers", "anticipatedCount"]) if (was[f] && !s[f]) s[f] = was[f];
+    for (const f of ["tmdb", "companies", "dir", "rt", "links", "bud", "views", "ar", "kit", "yt", "wp", "totalPlays", "watchers", "anticipatedCount"]) if (was[f] && !s[f]) s[f] = was[f];
     for (const x of s.seasons) { const w = (was.seasons || []).find((y) => y.n === x.n); for (const f of ["dop", "dir", "yt", "spec"]) if (w?.[f]) x[f] = w[f]; }
     if (tm.on && tm.stat.failed < 12) {
       if (!s.tmdb && s.im) s.tmdb = (await tm.get(`/find/${s.im}?external_source=imdb_id`))?.tv_results?.[0]?.id;
@@ -199,7 +200,9 @@ if (FACTS) {
           const r = await tm.get(`/tv/${s.tmdb}/season/${x.n}?append_to_response=aggregate_credits,videos&include_video_language=en,null`); if (!r) continue;
           const c = seasonCrew(r); x.dir = c.dir.slice(0, 6); if (c.dop.length) x.dop = c.dop.slice(0, 6); const y = pickTrailer(r.videos, { released: x.s }); if (y) x.yt = y; n.tmdb++;
         }
-        const v = await tm.get(`/tv/${s.tmdb}/videos?language=en-US&include_video_language=en,null`), y = v && pickTrailer(v); if (y) s.yt = y;
+        const detail = await tm.get(`/tv/${s.tmdb}?append_to_response=videos&language=en-US&include_video_language=en,null`);
+        if (detail?.id === s.tmdb && detail.production_companies?.length) s.companies = detail.production_companies.map(c => c.name).filter(Boolean);
+        const y = detail?.videos && pickTrailer(detail.videos); if (y) s.yt = y;
       }
     }
     for (const x of s.seasons) for (const d of x.dop || []) if (!s.dop.some((z) => samePerson(z, d))) s.dop.push(d);
@@ -215,6 +218,7 @@ if (FACTS) {
       }
       if (wt) {
         s.wp = page; n.wiki++;
+        if (!s.companies?.length) s.companies = productionCompanies(wt);
         const sea = s.fmt !== "limited" && cur ? is(await read(`${page.replace(/\s*\([^)]*\)$/, "")} season ${cur.n}`)) : "";
         const f = wikiFacts(wt, sea); for (const k of ["bud", "views"]) if (f[k]) s[k] = f[k]; for (const k of ["ar", "kit"]) if (f[k].length) s[k] = f[k];
         if (!(cur?.dir || []).length && !(s.dir || []).length && f.dir.length) s.dir = f.dir.slice(0, 6);

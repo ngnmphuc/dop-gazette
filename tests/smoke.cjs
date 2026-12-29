@@ -174,7 +174,7 @@ server.listen(0, async () => {
           && document.querySelector('[data-reltab="thr"]')?.getAttribute("aria-pressed") === "true"
           && document.querySelector('[data-relwhen="up"]')?.getAttribute("aria-pressed") === "true"
           && /In theaters/.test(document.querySelector("#relBox .rl-k.th")?.textContent || "")
-          && /Director/.test(t) && /Cinematographer/.test(t) && /IMDb/.test(t) && /RT/.test(t) && /Box office/.test(t) && /Camera/.test(t)
+          && /Director/.test(t) && /Cinematographer/.test(t) && /Studios/.test(t) && /IMDb/.test(t) && /RT/.test(t) && /Box office/.test(t) && /Camera/.test(t)
           && !/Smoke Unfiltered Junk/.test(txt)
           && !document.getElementById("relLeakH")
           && torr === 8 && subs === 7

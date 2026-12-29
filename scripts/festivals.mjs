@@ -15,7 +15,7 @@ import { readJSON, writePretty, norm, pool, wikiPoster } from "./lib/util.mjs";
 import { validateFestivals } from "./lib/validate-festivals.mjs";
 import { buildAnnouncedEditions, mergeAnnouncement, dropPlaceholderNominees, mergeFestivalAwardCategories, mergeNominationData, selectFestivalCategories } from "./lib/festival-nominations.mjs";
 import { enrichAnnouncedNominees, enrichFilmRecords, prioritizeFilmRecords } from "./lib/festival-metadata.mjs";
-import { clean, filmsFromTable, filmsFromList, awardsFromBullets, awardsFromGrid, infoboxField, infoboxDates, leadGenres, infoboxMoney, gearMentions, gearText } from "./lib/wikitext.mjs";
+import { clean, filmsFromTable, filmsFromList, awardsFromBullets, awardsFromGrid, productionCompanies, infoboxField, infoboxDates, leadGenres, infoboxMoney, gearMentions, gearText } from "./lib/wikitext.mjs";
 import { gunzipSync } from "node:zlib";
 import { wtsSlug, parseWts } from "./lib/whentostream.mjs";
 
@@ -368,7 +368,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   // Press-only films often have no festival entry to supply their credits or artwork. Enrich them from
   // Wikidata's director (P57), cinematographer (P344), genre (P136) and image (P18) claims.
   const relatedIds = new Set();
-  for (const claims of Object.values(pressClaims)) for (const prop of ["P57", "P344", "P136"]) {
+  for (const claims of Object.values(pressClaims)) for (const prop of ["P57", "P344", "P136", "P272"]) {
     for (const c of claims[prop] || []) {
       const id = c.mainsnak?.datavalue?.value?.id;
       if (id) relatedIds.add(id);
@@ -385,10 +385,10 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   const pressDetails = {};
   for (const qid of pressQids) {
     const claims = pressClaims[qid] || {};
-    const names = (prop) => (claims[prop] || []).map((c) => relatedLabels[c.mainsnak?.datavalue?.value?.id] || "").filter(Boolean);
+    const names = (prop) => (claims[prop] || []).filter(c => c.rank !== "deprecated").map((c) => relatedLabels[c.mainsnak?.datavalue?.value?.id] || "").filter(Boolean);
     const imageClaim = (claims.P18 || []).map((c) => c.mainsnak?.datavalue?.value).find((v) => typeof v === "string");
     pressDetails[qid] = {
-      dir: names("P57"), dop: names("P344"), g: names("P136"),
+      dir: names("P57"), dop: names("P344"), g: names("P136"), companies: names("P272"),
       img: imageClaim ? "https://commons.wikimedia.org/wiki/Special:FilePath/" + encodeURIComponent(imageClaim.replace(/ /g, "_")) : "",
     };
   }
@@ -418,7 +418,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     const copy = (target, value) => {
       if (value != null && value !== "" && !(Array.isArray(value) && !value.length)) meta[target] = value;
     };
-    for (const k of ["img","dir","dop","g","ir","iv","rt","mc"]) copy(k, source[k] ?? article[k]);
+    for (const k of ["img","dir","dop","g","companies","ir","iv","rt","mc"]) copy(k, source[k] ?? article[k]);
     copy("imdb", imdb);
     const old = externalInputs.get(id) || { key: title, title, year, meta: {}, priority: false };
     old.priority = old.priority || !!source._priority || (Array.isArray(source.nom) && source.nom.some((n) => /cinematograph|camera\s*prize|best\s+picture/i.test(String(n))));
@@ -463,6 +463,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     if (!c.img && meta.img) c.img = meta.img;
     if (!c.dir?.length && meta.dir?.length) c.dir = meta.dir;
     if (!c.dop?.length && meta.dop?.length) c.dop = meta.dop;
+    if (meta.companies?.length) c.companies = meta.companies;
     if (!c.g?.length && meta.g?.length) c.g = meta.g;
     if (!c.im && meta.imdb) c.im = meta.imdb;
     if (!c.ir && meta.ir) c.ir = meta.ir;
@@ -476,7 +477,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     return now.getTime() - Date.parse(c.at || 0) > refreshDays(c, now) * DAY;
   });
   // Articles read before budget, box office and camera details were kept (x: 1): 400 a run until all have them
-  const noX = titles.filter((t) => cache.films[t] && cache.films[t].v === CACHE_V && !cache.films[t].x && !due.includes(t)).slice(0, 400);
+  const noX = titles.filter((t) => cache.films[t] && cache.films[t].v === CACHE_V && (!cache.films[t].x || !cache.films[t].companies) && !due.includes(t)).slice(0, 400);
   const stale = [...due, ...noX].slice(0, maxFilmLookups);
   for (let i = 0; i < stale.length; i += 40) {
     const batch = stale.slice(i, i + 40);
@@ -488,8 +489,9 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
         const p = get(t);
         if (p && !p.missing && !p.revisions) continue; // content cut off by the API size limit: retry next time
         const content = p?.revisions?.[0]?.slots?.main?.content || "";
-        const img = wikiPoster(p);
+        const img = wikiPoster(p), companies = productionCompanies(content);
         cache.films[t] = {
+          companies: companies.length ? companies : cache.films[t]?.companies || [],
           dop: infoboxField(content, "cinematography"), dir: infoboxField(content, "director"), g: leadGenres(content),
           img: /^https:\/\/upload\.wikimedia\.org\//.test(img) ? img : "", qid: p?.pageprops?.wikibase_item || "",
           at: iso(now), page: p && !p.missing ? p.title : "", v: CACHE_V,
@@ -534,7 +536,8 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
   }
   for (const [t, ids] of Object.entries(gOf)) cache.films[t].g = [...new Set(ids.map((id) => gLabel[id]).filter(Boolean))].slice(0, 3);
   // IMDb id, Rotten Tomatoes score, trailer and money figures from Wikidata (asked again after 10 days)
-  const noExt = titles.filter((t) => cache.films[t]?.qid && (!cache.films[t].xw || cache.films[t].xv !== 5 || now.getTime() - Date.parse(cache.films[t].xw) > refreshDays(cache.films[t], now) * DAY)).slice(0, 1500);
+  const noExt = titles.filter((t) => cache.films[t]?.qid && (!cache.films[t].xw || cache.films[t].xv !== 6 || now.getTime() - Date.parse(cache.films[t].xw) > refreshDays(cache.films[t], now) * DAY)).slice(0, 1500);
+  const companyIds = new Map(); // P272 production companies, never P750 distributors
   const arIds = new Map(); // film → aspect-ratio item ids (labels fetched below)
   const relIds = new Map(); // film → [{ p: place item id, d }]
   const usesIds = new Map(); // film → equipment item ids (P2283)
@@ -576,19 +579,25 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
         // Equipment the film "uses" (P2283), kept only when the label names camera, lens or film-stock gear
         const uses = val("P2283").map((v) => v.id).filter(Boolean);
         if (uses.length) usesIds.set(t, uses); else delete c.kitW;
-        c.xw = iso(now); c.xv = 5;
+        const companies = val("P272").map(v => v.id).filter(Boolean);
+        if (companies.length && !c.companies?.length) companyIds.set(t, companies);
+        c.xw = iso(now); c.xv = 6;
       }
     } catch (err) {
       stats.errs.push("wikidata details: " + (err.message || err));
     }
   }
-  const arAll = [...new Set([...[...arIds.values()].flat(), ...[...relIds.values()].flat().map((x) => x.p), ...[...usesIds.values()].flat()])];
+  const arAll = [...new Set([...[...arIds.values()].flat(), ...[...relIds.values()].flat().map((x) => x.p), ...[...usesIds.values()].flat(), ...[...companyIds.values()].flat()])];
   const arLabel = {};
   for (let i = 0; i < arAll.length; i += 50) {
     try {
       const j = await getJSON("https://www.wikidata.org/w/api.php?" + new URLSearchParams({ action: "wbgetentities", format: "json", props: "labels", languages: "en", ids: arAll.slice(i, i + 50).join("|") }));
       for (const [id, ent] of Object.entries(j.entities || {})) { const l = String(ent.labels?.en?.value || "").trim(); if (/^\d+(?:\.\d+)?\s*:\s*1$|^\d+:\d+$/.test(l)) arLabel[id] = l.replace(/\s+/g, ""); else if (l) arLabel[id] = l; }
     } catch (err) { stats.errs.push("wikidata aspect ratios: " + (err.message || err)); }
+  }
+  for (const [t, ids] of companyIds) {
+    const names = [...new Set(ids.map(id => arLabel[id]).filter(Boolean))];
+    if (names.length) cache.films[t].companies = names;
   }
   for (const [t, L] of relIds) { const r = L.map((x) => ({ c: arLabel[x.p] || "", d: x.d })).filter((x) => x.c && x.c.length < 40).slice(0, 8); if (r.length) cache.films[t].rels = r; else delete cache.films[t].rels; }
   for (const [t, ids] of usesIds) { const g = [...new Set(ids.map((id) => arLabel[id]).filter((l) => l && gearText(l).length))].slice(0, 6); if (g.length) cache.films[t].kitW = g; else delete cache.films[t].kitW; }
@@ -679,6 +688,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     if (ci?.page) v.page = ci.page;
     if (ci?.dop?.length || ext.dop?.length) v.dop = ci?.dop?.length ? ci.dop : ext.dop;
     if (ci?.dir?.length || ext.dir?.length) v.dir = ci?.dir?.length ? ci.dir : ext.dir;
+    if (ci?.companies?.length || ext.companies?.length) v.companies = ci?.companies?.length ? ci.companies : ext.companies;
     if (ci?.g?.length || ext.g?.length) v.g = ci?.g?.length ? ci.g : ext.g;
     if (ci?.img || ext.img) v.img = ci?.img || ext.img;
     if (ci?.im || ext.imdb) v.im = ci?.im || ext.imdb;
@@ -697,6 +707,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
     const pressMeta = pressPage && pressDetails[pressPage.qid] || {};
     // Press-only films need the same metadata path as festival-line-up films.
     // The article cache is authoritative for its poster and infobox credits; Wikidata fills gaps.
+    if (ci.companies?.length || pressMeta.companies?.length) v.companies = ci.companies?.length ? ci.companies : pressMeta.companies;
     if (!v.dir?.length && ci.dir?.length) v.dir = ci.dir;
     if (!v.dop?.length && ci.dop?.length) v.dop = ci.dop;
     if (!v.g?.length && ci.g?.length) v.g = ci.g;
