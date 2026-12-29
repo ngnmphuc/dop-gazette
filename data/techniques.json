@@ -1,7 +1,892 @@
 {
  "v": 2,
- "checked": "2026-12-29",
+ "checked": "2026-12-30",
  "films": [
+  {
+   "t": "All of a Sudden",
+   "y": 2026,
+   "dop": "Alan Guichaoua",
+   "k": [
+    {
+     "n": "A garden still visible at night",
+     "tp": [
+      "Exposure",
+      "Lighting",
+      "Night"
+     ],
+     "x": "For night interiors filmed in daylight, Guichaoua fitted dense Plexiglas over the windows. Just enough light came through to keep the nursing home garden faintly visible from inside.",
+     "src": [
+      [
+       "AFC",
+       "https://www.afcinema.com/Interview-with-Alan-Guichaoua-about-All-of-a-Sudden-by-Ryusuke-Hamaguchi.html"
+      ]
+     ],
+     "kw": [
+      "plexiglas",
+      "windows",
+      "garden",
+      "night"
+     ]
+    },
+    {
+     "n": "A bounce above each window",
+     "tp": [
+      "Lighting"
+     ],
+     "x": "For two meetings in the dining hall, the crew hung cotton reflectors above each window and bounced a 9kW HMI into them. The light reached the table from outside the space the actors needed to move.",
+     "src": [
+      [
+       "AFC",
+       "https://www.afcinema.com/Interview-with-Alan-Guichaoua-about-All-of-a-Sudden-by-Ryusuke-Hamaguchi.html"
+      ]
+     ],
+     "kw": [
+      "cotton",
+      "windows",
+      "bounce",
+      "hmi"
+     ]
+    },
+    {
+     "n": "Sun breaks into the second meeting",
+     "tp": [
+      "Lighting",
+      "In camera"
+     ],
+     "x": "For the second meeting, Guichaoua added Maxi-Brutes fitted with six tungsten lamps each. Shafts of sunlight appear in the room partway through the scene.",
+     "src": [
+      [
+       "AFC",
+       "https://www.afcinema.com/Interview-with-Alan-Guichaoua-about-All-of-a-Sudden-by-Ryusuke-Hamaguchi.html"
+      ]
+     ],
+     "kw": [
+      "tungsten",
+      "sunlight",
+      "beams",
+      "meeting"
+     ]
+    },
+    {
+     "n": "Room for two and the trees above",
+     "tp": [
+      "Format",
+      "Camera"
+     ],
+     "x": "A 1.5:1 frame gave two people room side by side. In the nursing home garden, Guichaoua left generous headroom so the foliage fills the space above them.",
+     "src": [
+      [
+       "AFC",
+       "https://www.afcinema.com/Interview-with-Alan-Guichaoua-about-All-of-a-Sudden-by-Ryusuke-Hamaguchi.html"
+      ]
+     ],
+     "kw": [
+      "headroom",
+      "garden",
+      "framing",
+      "foliage"
+     ]
+    },
+    {
+     "n": "Swirls at the edge of the night frame",
+     "tp": [
+      "Lens",
+      "Format",
+      "Night"
+     ],
+     "x": "Guichaoua often used the 8K sensor area at night to keep the outer edges of the Leica R image. The out-of-focus background takes on a swirl near the edges.",
+     "src": [
+      [
+       "AFC",
+       "https://www.afcinema.com/Interview-with-Alan-Guichaoua-about-All-of-a-Sudden-by-Ryusuke-Hamaguchi.html"
+      ]
+     ],
+     "kw": [
+      "bokeh",
+      "leica",
+      "edges",
+      "sensor"
+     ]
+    },
+    {
+     "n": "Where the lamps give way to dawn",
+     "tp": [
+      "Lighting",
+      "Exposure"
+     ],
+     "x": "For a cigarette in the garden at dawn, the plan was to dim the spotlights as daylight grew. Hamaguchi kept the first take, when the first trace of daylight is barely visible.",
+     "src": [
+      [
+       "AFC",
+       "https://www.afcinema.com/Interview-with-Alan-Guichaoua-about-All-of-a-Sudden-by-Ryusuke-Hamaguchi.html"
+      ]
+     ],
+     "kw": [
+      "dawn",
+      "dimming",
+      "garden",
+      "exposure"
+     ]
+    }
+   ]
+  },
+  {
+   "t": "Queen at Sea",
+   "y": 2026,
+   "dop": "Adolpho Veloso",
+   "k": [
+    {
+     "n": "A frame that stays with the house",
+     "tp": [
+      "Camera",
+      "Movement"
+     ],
+     "x": "Veloso held the frame as the older couple moved through their home. They sometimes end up at the edges. The room stays familiar even as the people in it slip out of the center.",
+     "src": [
+      [
+       "Offguard",
+       "https://offguardmagazine.com/conversations2/behind-the-camera-with-cinematographer-adolpho-veloso"
+      ],
+      [
+       "American Cinematographer",
+       "https://theasc.com/article/berlinale-2026-cinematography/"
+      ]
+     ],
+     "kw": [
+      "static",
+      "margins",
+      "framing",
+      "house"
+     ]
+    },
+    {
+     "n": "When the older couple gets a handheld camera",
+     "tp": [
+      "Movement",
+      "Camera"
+     ],
+     "x": "A handheld camera followed the teenagers and kept them near the center. When the older couple broke their routine, Veloso gave them the same freedom, letting the camera react to their movements.",
+     "src": [
+      [
+       "Offguard",
+       "https://offguardmagazine.com/conversations2/behind-the-camera-with-cinematographer-adolpho-veloso"
+      ]
+     ],
+     "kw": [
+      "handheld",
+      "blocking",
+      "teenagers",
+      "routine"
+     ]
+    },
+    {
+     "n": "Rehearse the frame on a phone",
+     "tp": [
+      "Camera",
+      "Movement"
+     ],
+     "x": "Veloso recorded two weeks of rehearsals in the house on his phone. He could plan how the actors would pass through each frame before shooting most scenes in just one or two setups on 35mm.",
+     "src": [
+      [
+       "Offguard",
+       "https://offguardmagazine.com/conversations2/behind-the-camera-with-cinematographer-adolpho-veloso"
+      ]
+     ],
+     "kw": [
+      "rehearsal",
+      "phone",
+      "blocking",
+      "framing"
+     ]
+    },
+    {
+     "n": "Keep the grain steady under cloudy skies",
+     "tp": [
+      "Negative",
+      "Texture",
+      "Color"
+     ],
+     "x": "After testing stocks, Veloso stayed on 500T for the film’s cool, overcast look. Sticking to one stock kept changes in grain size to a minimum. He left the grain alone in the lab.",
+     "src": [
+      [
+       "Offguard",
+       "https://offguardmagazine.com/conversations2/behind-the-camera-with-cinematographer-adolpho-veloso"
+      ]
+     ],
+     "kw": [
+      "grain",
+      "overcast",
+      "500t",
+      "stock"
+     ]
+    },
+    {
+     "n": "Daylight in a crowded house",
+     "tp": [
+      "Lighting"
+     ],
+     "x": "The real house left barely enough room for a camera. Veloso lit the daytime interiors almost entirely with available light, keeping the cramped rooms clear of extra fixtures.",
+     "src": [
+      [
+       "Offguard",
+       "https://offguardmagazine.com/conversations2/behind-the-camera-with-cinematographer-adolpho-veloso"
+      ]
+     ],
+     "kw": [
+      "daylight",
+      "house",
+      "interiors",
+      "available"
+     ]
+    }
+   ]
+  },
+  {
+   "t": "Backrooms",
+   "y": 2026,
+   "dop": "Jeremy Cox",
+   "k": [
+    {
+     "n": "A wider lens across the threshold",
+     "tp": [
+      "Lens"
+     ],
+     "x": "Cox used 18mm or wider inside the maze and generally started around 25mm or 28mm outside. The repeating walls offer so few clues to scale that even a 14mm can feel ordinary inside.",
+     "src": [
+      [
+       "Sony Cine",
+       "https://sony-cinematography.com/dp-jeremy-cox-and-venice-2-ground-the-extradimensional-reality-of-backrooms/"
+      ]
+     ],
+     "kw": [
+      "maze",
+      "wide",
+      "threshold",
+      "scale"
+     ]
+    },
+    {
+     "n": "A lens where the battery would be",
+     "tp": [
+      "Camera"
+     ],
+     "x": "Cox planned low angles in Blender, then separated the VENICE 2 sensor block from the body using RIALTO 2. He could point straight up from the floor without cutting a hole for the battery.",
+     "src": [
+      [
+       "Sony Cine",
+       "https://sony-cinematography.com/dp-jeremy-cox-and-venice-2-ground-the-extradimensional-reality-of-backrooms/"
+      ]
+     ],
+     "kw": [
+      "rialto",
+      "blender",
+      "floor",
+      "corner"
+     ]
+    },
+    {
+     "n": "Float through a crawl space",
+     "tp": [
+      "Movement",
+      "Camera"
+     ],
+     "x": "For the narrow tunnels, the crew mounted a VENICE 2 on a Libra head at the tip of a truss. Pushing the truss through the opening let the camera glide along the tunnel as Clark crawls.",
+     "src": [
+      [
+       "Sony Cine",
+       "https://sony-cinematography.com/dp-jeremy-cox-and-venice-2-ground-the-extradimensional-reality-of-backrooms/"
+      ]
+     ],
+     "kw": [
+      "libra",
+      "truss",
+      "tunnel",
+      "movement"
+     ]
+    },
+    {
+     "n": "Hold the stop as clouds pass",
+     "tp": [
+      "Exposure",
+      "Lens"
+     ],
+     "x": "Cox aimed for a stop between T2.8 and T4 outdoors. As sunlight changed, he switched the internal ND in one-stop steps to stay near that aperture without waiting for a filter change.",
+     "src": [
+      [
+       "Sony Cine",
+       "https://sony-cinematography.com/dp-jeremy-cox-and-venice-2-ground-the-extradimensional-reality-of-backrooms/"
+      ]
+     ],
+     "kw": [
+      "aperture",
+      "nd",
+      "clouds",
+      "exposure"
+     ]
+    },
+    {
+     "n": "Night light from the ground",
+     "tp": [
+      "Night",
+      "Exposure",
+      "Lighting"
+     ],
+     "x": "Cox shot nights at ISO 3200 and used small LEDs at ground level. The extra sensitivity let him work on zooms and keep faint lights already in the scene visible alongside the added light.",
+     "src": [
+      [
+       "Sony Cine",
+       "https://sony-cinematography.com/dp-jeremy-cox-and-venice-2-ground-the-extradimensional-reality-of-backrooms/"
+      ]
+     ],
+     "kw": [
+      "night",
+      "sensitivity",
+      "zoom",
+      "practicals"
+     ]
+    },
+    {
+     "n": "Straight lines in an empty room",
+     "tp": [
+      "Lens"
+     ],
+     "x": "Cox tested lenses against long stretches of uniform color. Even a slight gradient showed up on those surfaces, so he chose Zeiss Supreme primes for a clean image with little distortion.",
+     "src": [
+      [
+       "Sony Cine",
+       "https://sony-cinematography.com/dp-jeremy-cox-and-venice-2-ground-the-extradimensional-reality-of-backrooms/"
+      ]
+     ],
+     "kw": [
+      "distortion",
+      "zeiss",
+      "walls",
+      "gradient"
+     ]
+    }
+   ]
+  },
+  {
+   "t": "Sirāt",
+   "y": 2025,
+   "dop": "Mauro Herce",
+   "k": [
+    {
+     "n": "Match desert daylight to night grain",
+     "tp": [
+      "Negative",
+      "Texture"
+     ],
+     "x": "Herce passed over 50D for the desert exteriors. On Super 16, the grain of 250D came closer to the 500T he used at night, making the two stocks easier to match in the grade.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/sirat/"
+      ]
+     ],
+     "kw": [
+      "grain",
+      "250d",
+      "500t",
+      "desert"
+     ]
+    },
+    {
+     "n": "Three wheels for a walking shot",
+     "tp": [
+      "Movement",
+      "Camera"
+     ],
+     "x": "Herce could see the rhythm of his stride in shots made with an Easyrig. For traveling shots alongside the actors, the crew pushed a three-wheeled rig carrying the camera on a three-axis Black Arm.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/sirat/"
+      ]
+     ],
+     "kw": [
+      "tracking",
+      "wheels",
+      "stride",
+      "stabilization"
+     ]
+    },
+    {
+     "n": "Scout for moonlight before dark",
+     "tp": [
+      "Night",
+      "Lighting"
+     ],
+     "x": "Herce chose locations where the crew could mount HMIs high enough to cover the landscape as moonlight. Closer to the actors, he used Vortex units, SkyPanels and Titan tubes.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/sirat/"
+      ]
+     ],
+     "kw": [
+      "moonlight",
+      "hmi",
+      "night",
+      "scouting"
+     ]
+    },
+    {
+     "n": "A dozen scenes under a moving sun",
+     "tp": [
+      "Lighting",
+      "Exposure"
+     ],
+     "x": "At the minefield, Herce planned the order of a dozen scenes around the path of the sun. Bounce, diffusion and negative fill helped keep the daylight consistent across the exteriors.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/sirat/"
+      ]
+     ],
+     "kw": [
+      "sun",
+      "continuity",
+      "diffusion",
+      "bounce"
+     ]
+    },
+    {
+     "n": "A road cut for a 90-degree view",
+     "tp": [
+      "Camera"
+     ],
+     "x": "The quarry gave the crew only a 90-degree arc to cover the accident. They had a road cut to line up the vehicles with the available camera positions and used green screens to replace the background.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/sirat/"
+      ]
+     ],
+     "kw": [
+      "quarry",
+      "road",
+      "angles",
+      "accident"
+     ]
+    }
+   ]
+  },
+  {
+   "t": "On the Road",
+   "y": 2025,
+   "dop": "Ximena Amann",
+   "k": [
+    {
+     "n": "Carry the battery on your back",
+     "tp": [
+      "Camera",
+      "Movement"
+     ],
+     "x": "Amann moved the ALEXA Mini LF battery to a backpack. That freed up 15 to 20 cm behind the camera, enough to get closer to the actors while working handheld in the moving truck cab.",
+     "src": [
+      [
+       "23.98 fps · AMC No. 100, pp. 5–18",
+       "https://embed-rech-01.dialog.cm/23.98fps/docs/numero_100_de_la_revista_de_la_amc"
+      ],
+      [
+       "Leitz Cine",
+       "https://www.leitz-cine.com/production/en-el-camino-2025"
+      ]
+     ],
+     "kw": [
+      "battery",
+      "backpack",
+      "cab",
+      "handheld"
+     ]
+    },
+    {
+     "n": "Close focus without a diopter",
+     "tp": [
+      "Lens",
+      "Texture"
+     ],
+     "x": "Amann tested lenses for the detail they could hold in skin at very short distances. The Leitz Hugo primes focused close enough to pick up that texture without an extra diopter.",
+     "src": [
+      [
+       "23.98 fps · AMC No. 100, pp. 5–18",
+       "https://embed-rech-01.dialog.cm/23.98fps/docs/numero_100_de_la_revista_de_la_amc"
+      ],
+      [
+       "Leitz Cine",
+       "https://www.leitz-cine.com/production/en-el-camino-2025"
+      ]
+     ],
+     "kw": [
+      "leitz",
+      "hugo",
+      "skin",
+      "diopter"
+     ]
+    },
+    {
+     "n": "Move with both bodies in the cab",
+     "tp": [
+      "Lens",
+      "Movement"
+     ],
+     "x": "Inside the cab, Amann stayed close on wide lenses and moved the handheld camera in response to both actors. The frame follows the way their bodies move together in the heat.",
+     "src": [
+      [
+       "23.98 fps · AMC No. 100, pp. 5–18",
+       "https://embed-rech-01.dialog.cm/23.98fps/docs/numero_100_de_la_revista_de_la_amc"
+      ]
+     ],
+     "kw": [
+      "wide",
+      "blocking",
+      "handheld",
+      "cab"
+     ]
+    },
+    {
+     "n": "Take neon out of the truck",
+     "tp": [
+      "Lighting",
+      "Color"
+     ],
+     "x": "The trucks already came with strobes and fluorescent lights. Amann took some of the lighting away to keep the colored glow inside the cab from overwhelming the scene.",
+     "src": [
+      [
+       "23.98 fps · AMC No. 100, pp. 5–18",
+       "https://embed-rech-01.dialog.cm/23.98fps/docs/numero_100_de_la_revista_de_la_amc"
+      ]
+     ],
+     "kw": [
+      "neon",
+      "truck",
+      "practicals",
+      "color"
+     ]
+    },
+    {
+     "n": "Plan the cab angles with stills",
+     "tp": [
+      "Camera",
+      "Movement"
+     ],
+     "x": "During prep, Amann, Pablos and the first AD spent days taking stills inside a truck. They worked out which side to shoot from and when to hold the frame still as the actors moved.",
+     "src": [
+      [
+       "23.98 fps · AMC No. 100, pp. 5–18",
+       "https://embed-rech-01.dialog.cm/23.98fps/docs/numero_100_de_la_revista_de_la_amc"
+      ]
+     ],
+     "kw": [
+      "blocking",
+      "stills",
+      "angles",
+      "cab"
+     ]
+    }
+   ]
+  },
+  {
+   "t": "Stranger Things",
+   "y": 2019,
+   "dop": "Tim Ives",
+   "tv": "Season 3",
+   "sn": 3,
+   "k": [
+    {
+     "n": "A tent over the mall skylight",
+     "tp": [
+      "Lighting",
+      "Exposure"
+     ],
+     "x": "The Starcourt skylight flooded the mall with more daylight than the crew could use. Covering it with a tent let Ives shoot there by day or night and control how bright the interior looked.",
+     "src": [
+      [
+       "Awards Daily",
+       "https://www.awardsdaily.com/2020/06/17/tim-ives-interview/"
+      ]
+     ],
+     "kw": [
+      "starcourt",
+      "skylight",
+      "tent",
+      "daylight"
+     ]
+    },
+    {
+     "n": "Wire the mall for a sudden flicker",
+     "tp": [
+      "Lighting",
+      "In camera"
+     ],
+     "x": "The gaffers mapped out the position and color of the neon alongside the fluorescents. Every fixture had to switch off or flicker on cue so the disturbance could play across the mall in camera.",
+     "src": [
+      [
+       "Awards Daily",
+       "https://www.awardsdaily.com/2020/06/17/tim-ives-interview/"
+      ],
+      [
+       "CineD",
+       "https://www.cined.com/stranger-scenes-dp-tim-ives/"
+      ]
+     ],
+     "kw": [
+      "starcourt",
+      "neon",
+      "flicker",
+      "fluorescent"
+     ]
+    },
+    {
+     "n": "A different hill after dark",
+     "tp": [
+      "Night",
+      "Lighting"
+     ],
+     "x": "Tractors got the Technocranes up the hill for the first episode, but the crew could not get lights up there at night. Ives shot the night material on grass near the stages against blue screen.",
+     "src": [
+      [
+       "Awards Daily",
+       "https://www.awardsdaily.com/2020/06/17/tim-ives-interview/"
+      ]
+     ],
+     "kw": [
+      "hill",
+      "night",
+      "bluescreen",
+      "location"
+     ]
+    }
+   ]
+  },
+  {
+   "t": "The Lord of the Rings: The Rings of Power",
+   "y": 2022,
+   "dop": "Alex Disenhof",
+   "tv": "Season 1",
+   "sn": 1,
+   "k": [
+    {
+     "n": "Break up the moonlight across the village",
+     "tp": [
+      "Night",
+      "Lighting"
+     ],
+     "x": "Before the attack in episode six, overhead softboxes gave the village a cool wash. Lights on cranes picked out uneven patches of hillside so the terrain stays legible in the dark.",
+     "src": [
+      [
+       "Awards Radar",
+       "https://awardsradar.com/2023/06/08/interview-alex-disenhof-cinematographer-rings-of-power/"
+      ]
+     ],
+     "kw": [
+      "moonlight",
+      "hillside",
+      "softbox",
+      "village"
+     ]
+    },
+    {
+     "n": "Let the torches take over the key",
+     "tp": [
+      "Lighting",
+      "Night",
+      "Color"
+     ],
+     "x": "As the orcs entered, Disenhof let their real torches become the key against the blue moonlight. The crew had about a minute before the flames started to dim, so they had to coordinate dozens of torches.",
+     "src": [
+      [
+       "Awards Radar",
+       "https://awardsradar.com/2023/06/08/interview-alex-disenhof-cinematographer-rings-of-power/"
+      ]
+     ],
+     "kw": [
+      "torches",
+      "fire",
+      "key",
+      "moonlight"
+     ]
+    },
+    {
+     "n": "Ride alongside the charge",
+     "tp": [
+      "Movement",
+      "Camera"
+     ],
+     "x": "The second unit ran a crane on a Porsche Cayenne alongside the horses. Repeating the charge along roughly 200 yards of field let the crew change angles as the riders crested the hill through smoke.",
+     "src": [
+      [
+       "Awards Radar",
+       "https://awardsradar.com/2023/06/08/interview-alex-disenhof-cinematographer-rings-of-power/"
+      ]
+     ],
+     "kw": [
+      "horses",
+      "tracking",
+      "crane",
+      "smoke"
+     ]
+    },
+    {
+     "n": "Turn a village into a softbox",
+     "tp": [
+      "Lighting",
+      "Color",
+      "In camera"
+     ],
+     "x": "For episode seven, the crew rebuilt the village indoors and lined the walls and ceiling with muslin. Hundreds of LED panels behind it lit the smoke a reddish orange that turns yellow in the highlights.",
+     "src": [
+      [
+       "Awards Radar",
+       "https://awardsradar.com/2023/06/08/interview-alex-disenhof-cinematographer-rings-of-power/"
+      ]
+     ],
+     "kw": [
+      "muslin",
+      "smoke",
+      "panels",
+      "village"
+     ]
+    }
+   ]
+  },
+  {
+   "t": "The Acolyte",
+   "y": 2024,
+   "dop": "Chris Teague",
+   "tv": "Season 1",
+   "sn": 1,
+   "k": [
+    {
+     "n": "Keep ND in reserve for deeper focus",
+     "tp": [
+      "Exposure",
+      "Lens"
+     ],
+     "x": "Teague lit for a few stops of ND. When a long-lens close-up lost too much of the set, he pulled the ND and closed the iris by a few stops to bring the background back into focus.",
+     "src": [
+      [
+       "Sony Cine",
+       "https://sony-cinematography.com/the-acolyte-dp-chris-teague-uses-sony-to-craft-a-visual-language-with-movement/"
+      ]
+     ],
+     "kw": [
+      "nd",
+      "depth",
+      "iris",
+      "background"
+     ]
+    },
+    {
+     "n": "Move the sunset past the trees",
+     "tp": [
+      "Lighting",
+      "Color",
+      "In camera"
+     ],
+     "x": "The crew moved two 20K Fresnels on GF-16 cranes outside the forest set to simulate the sinking sun. Vittorio Storaro Orange gel made the last direct light register almost red on camera.",
+     "src": [
+      [
+       "Sony Cine",
+       "https://sony-cinematography.com/the-acolyte-dp-chris-teague-uses-sony-to-craft-a-visual-language-with-movement/"
+      ]
+     ],
+     "kw": [
+      "sunset",
+      "fresnel",
+      "orange",
+      "forest"
+     ]
+    },
+    {
+     "n": "Light the room around the buttons",
+     "tp": [
+      "Lighting",
+      "Exposure"
+     ],
+     "x": "The bright controls on the ships sat against dark walls. Teague raised the ambient level until he could expose for the actors and keep the glowing buttons from clipping.",
+     "src": [
+      [
+       "Sony Cine",
+       "https://sony-cinematography.com/the-acolyte-dp-chris-teague-uses-sony-to-craft-a-visual-language-with-movement/"
+      ]
+     ],
+     "kw": [
+      "controls",
+      "contrast",
+      "ambient",
+      "highlights"
+     ]
+    }
+   ]
+  },
+  {
+   "t": "Star Wars: Episode IX - The Rise of Skywalker",
+   "y": 2019,
+   "dop": "Dan Mindel",
+   "k": [
+    {
+     "n": "Light the face separately from the set",
+     "tp": [
+      "Lighting"
+     ],
+     "x": "LEDs covered large areas of the background. Mindel kept 20Ks, incandescent lamps and focused Fresnels for the actors so he could shape each face independently of the light on the set.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/star-wars-the-rise-of-skywalker/"
+      ]
+     ],
+     "kw": [
+      "fresnel",
+      "tungsten",
+      "background",
+      "faces"
+     ]
+    },
+    {
+     "n": "Lower contrast without losing separation",
+     "tp": [
+      "Lens",
+      "Color"
+     ],
+     "x": "Dan Sasaki rebuilt the Panavision Retro C anamorphics for Episode IX. Mindel wanted less contrast and a little warmth, but still wanted foreground figures to stand apart from the background.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/star-wars-the-rise-of-skywalker/"
+      ]
+     ],
+     "kw": [
+      "anamorphic",
+      "contrast",
+      "warmth",
+      "separation"
+     ]
+    },
+    {
+     "n": "Leave room for winter sun on 50D",
+     "tp": [
+      "Negative",
+      "Exposure"
+     ],
+     "x": "For the sunlit desert in Jordan, Mindel switched from his usual 500T to 50D. He found he could let highlights run three or four stops over and still hold detail in the bright areas.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/star-wars-the-rise-of-skywalker/"
+      ]
+     ],
+     "kw": [
+      "50d",
+      "highlights",
+      "desert",
+      "exposure"
+     ]
+    }
+   ]
+  },
   {
    "t": "F1",
    "y": 2025,
@@ -4284,6 +5169,46 @@
        "British Cinematographer",
        "https://britishcinematographer.co.uk/greig-fraser-asc-acs-dune-part-two/"
       ]
+     ]
+    },
+    {
+     "n": "Turn the aircraft under the real sun",
+     "tp": [
+      "Lighting",
+      "In camera"
+     ],
+     "x": "A crane lifted the roughly 11-ton ornithopter more than 30 feet and spun it outdoors. As the aircraft circles the worm, real sunlight travels across the actors and large fans supply the wind.",
+     "src": [
+      [
+       "Vanity Fair",
+       "https://www.vanityfair.com/hollywood/2021/12/awards-insider-dune-cinematography-shot-list"
+      ]
+     ],
+     "kw": [
+      "ornithopter",
+      "sunlight",
+      "rotation",
+      "crane"
+     ]
+    },
+    {
+     "n": "Bolt the viewpoint to the aircraft",
+     "tp": [
+      "Camera",
+      "Movement"
+     ],
+     "x": "Fraser fixed the camera to the ornithopter’s fuselage wherever he could. As the aircraft banks, the viewer stays with the passengers and sees the worm shift in relation to them.",
+     "src": [
+      [
+       "Vanity Fair",
+       "https://www.vanityfair.com/hollywood/2021/12/awards-insider-dune-cinematography-shot-list"
+      ]
+     ],
+     "kw": [
+      "fuselage",
+      "mount",
+      "ornithopter",
+      "viewpoint"
      ]
     }
    ],
