@@ -3,6 +3,7 @@
 // Releases and Home Video. This consolidates data already gathered by the existing pipelines;
 // it does not perform duplicate API lookups. [gather]
 import fs from "node:fs";
+import { releaseDirectors } from "../js/people.js";
 import { stripSceneQualifiers, cinematecaMovieUrl, imdbTechnicalUrl, normalizedFilmIdentity, isSeriesRecord, releaseYearOf } from "./enrich-camera-lens.mjs";
 const read=(p,d)=>{try{return JSON.parse(fs.readFileSync(p,"utf8"))}catch{return d}};
 const fest=read("data/festivals.json",{filmInfo:{},festivals:[],announced:[]});
@@ -136,8 +137,10 @@ for(const p of read("data/film-metadata.json",{films:[]}).films||[]){
  const x=(p.im&&byImdb.get(p.im))||(p.qid&&byQid.get(p.qid))||(p.tmdbId&&byTmdb.get(String(p.tmdbId)))||(p.y&&byTitleYear.get(norm(p.t)+"|"+p.y))||null;
  if(x&&!(x.g||[]).length&&!identityConflict(x,p))x.g=p.g.slice();
 }
-// Remove IMDb scope notes from the canonical film facts, including already-cached records.
+// Normalize credits after merging all sources so ambiguous initials stay distinct.
 for(const film of records){
+ if(film.dir.length>1&&film.dir.every(name=>typeof name==="string"))film.dir=releaseDirectors(film.dir);
+ // Remove IMDb scope notes from the canonical film facts, including already-cached records.
  for(const k of ["camera","lens"]){
   const seen=new Set();
   film[k]=(Array.isArray(film[k])?film[k]:[]).map(stripSceneQualifiers).filter(v=>{

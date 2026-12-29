@@ -136,5 +136,24 @@ assert.equal(nonLatinRun.status,0,nonLatinRun.stderr||nonLatinRun.stdout);
 const nonLatinFilms=JSON.parse(fs.readFileSync(path.join(root,"data/film-metadata.json"),"utf8"));
 assert.equal(nonLatinFilms.total,2,"non-Latin titles remain distinct when normalized title strings contain no ASCII characters");
 
+// Resolve aliases only after all sources have contributed to the same film.
+put("festivals.json",{filmInfo:{
+ Digger:{im:"tt31450459",y:2026,dir:["Alejandro G. Iñárritu"]},
+ Fatherland:{im:"tt37304295",y:2026,dir:["Paweł Pawlikowski"]},
+ Ensemble:{im:"tt0000002",y:2026,dir:["Alex J. Smith","Other Director"]}
+}});
+put("releases.json",{vod:[
+ {t:"Digger",imdb:"tt31450459",y:2026,dir:["Alejandro González Iñárritu"]},
+ {t:"Fatherland",imdb:"tt37304295",y:2026,dir:["Pawel Pawlikowski"]},
+ {t:"Ensemble",imdb:"tt0000002",y:2026,dir:["Alex Jane Smith"]}
+]});
+put("home-video.json",{films:[{t:"Ensemble",imdb:"tt0000002",y:2026,dir:["Alex John Smith"]}]});
+const creditRun=spawnSync(process.execPath,[script],{cwd:root,encoding:"utf8"});
+assert.equal(creditRun.status,0,creditRun.stderr);
+const credits=JSON.parse(fs.readFileSync(path.join(root,"data/film-metadata.json"),"utf8")).films;
+assert.deepEqual(credits.find(f=>f.im==="tt31450459").dir,["Alejandro González Iñárritu"]);
+assert.deepEqual(credits.find(f=>f.im==="tt37304295").dir,["Paweł Pawlikowski"]);
+assert.deepEqual(credits.find(f=>f.im==="tt0000002").dir,["Alex J. Smith","Other Director","Alex Jane Smith","Alex John Smith"]);
+
 fs.rmSync(root,{recursive:true,force:true});
 console.log("Shared film metadata index: identity resolution, source merging, camera/lens enrichment and separation passed");
