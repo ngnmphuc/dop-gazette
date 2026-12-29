@@ -40,15 +40,34 @@ export function buildAnnouncedEditions(announcements = [], registry = {}, now = 
     const cameraCount = uniq(cameraCategories.flatMap((c) => c.n.map((n) => n.t || n.who))).length;
     const date = start && Date.parse(start + "T00:00:00Z");
     const status = !date ? "upcoming" : date > now.getTime() ? "upcoming" : (end && Date.parse(end + "T23:59:59Z") >= now.getTime() ? "now" : "past");
+    const retainedShortlists = Array.isArray(a.shortlists) ? a.shortlists.filter((c) => c && clean(c.name || c.a) && Array.isArray(c.nominees || c.n) && (c.nominees || c.n).length).map((c) => ({
+      a: clean(c.name || c.a),
+      cine: (c.camera === true || c.cine === true) || undefined,
+      stage: clean(c.stage || "shortlist"),
+      source: clean(c.source || a.shortlistSource) || undefined,
+      announcedAt: clean(c.announcedAt || a.shortlistAnnouncedAt) || undefined,
+      n: (c.nominees || c.n).map((n) => ({
+        t: clean(n.film || n.title || n.t),
+        who: clean(n.cinematographer || n.who),
+        wp: clean(n.wikipedia || n.wp) || undefined,
+        img: clean(n.img || n.poster) || undefined,
+        tmdbId: n.tmdbId || undefined,
+        imdb: clean(n.imdb) || undefined,
+      })).filter((n) => n.t || n.who),
+    })) : undefined;
     return [{
       id: event.id, name: event.name, short: event.short || event.name, country: event.country || "",
       tier: event.tier || "awards", kind: event.kind || undefined, media: event.media || undefined,
-      indie: event.indie || undefined, year, edition: clean(a.edition) || (event.short || event.name) + " " + year,
+      indie: event.indie || undefined, year,
+      ...(Number.isInteger(Number(a.filmYear)) ? { filmYear: Number(a.filmYear) } : {}),
+      ...(Number.isInteger(Number(a.ceremonyYear)) ? { ceremonyYear: Number(a.ceremonyYear) } : {}),
+      edition: clean(a.edition) || (event.short || event.name) + " " + year,
       start, end, status, _st: status, dates: start ? (dateSource ? "confirmed" : "wiki") : "tba", src: dateSource,
       site: event.site || "", url: clean(a.url || a.source),
       source: clean(a.source), nominationSource: clean(a.source), creditsSource: clean(a.creditsSource),
       nominationAnnouncedAt: clean(a.announcedAt), nominationStage: clean(a.stage || "nominees"),
       nominationCount: titleCount, cameraNominationCount: cameraCount,
+      ...(retainedShortlists && retainedShortlists.length ? { shortlists: retainedShortlists } : {}),
       announcementOnly: true, sections: categories.map((c) => c.a), films: [], winners: [], cats: categories, cine,
     }];
   });

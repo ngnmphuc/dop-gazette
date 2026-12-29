@@ -1,0 +1,563 @@
+{
+  "version": 1,
+  "note": "Unified official press-room & source registry for all tracked major craft/guild awards and film/TV festivals in The DoP Gazette. Only includes events tracked in config/festivals.json.",
+  "sources": [
+    {
+      "id": "oscars",
+      "name": "Academy Awards",
+      "type": "award",
+      "ordBase": 1928,
+      "editionPattern": "{ord}th Academy Awards",
+      "officialUrls": [
+        "https://press.oscars.org/news"
+      ],
+      "urlMatchPatterns": [
+        "oscars?.*(shortlist|nomination|winner|award)",
+        "academy-awards.*(shortlist|nomination|winner)"
+      ],
+      "stagesSupported": ["shortlist", "nominees", "winner"],
+      "typicalWindow": [12, 1, 2, 3],
+      "cinematographyCategories": ["Cinematography", "Best Cinematography"]
+    },
+    {
+      "id": "asc",
+      "name": "ASC Awards",
+      "type": "award",
+      "ordBase": 1986,
+      "editionPattern": "{ord}th Annual ASC Awards",
+      "officialUrls": [
+        "https://theasc.com/asc-awards",
+        "https://theasc.com/news"
+      ],
+      "urlMatchPatterns": [
+        "asc-awards.*(nominee|nomination|winner|announc)",
+        "annual-asc-awards.*(nominee|winner)"
+      ],
+      "stagesSupported": ["nominees", "winner"],
+      "typicalWindow": [1, 2, 3],
+      "cinematographyCategories": [
+        "Theatrical Feature Film",
+        "Spotlight Award",
+        "Episode of a One-Hour Regular Series",
+        "Episode of a Half-Hour Series",
+        "Limited or Anthology Series or Motion Picture Made for Television",
+        "Documentary Award"
+      ]
+    },
+    {
+      "id": "bafta",
+      "name": "EE BAFTA Film Awards",
+      "type": "award",
+      "editionPattern": "{year} EE BAFTA Film Awards",
+      "officialUrls": [
+        "https://www.bafta.org/awards/film/",
+        "https://www.bafta.org/media-centre/press-releases/"
+      ],
+      "urlMatchPatterns": [
+        "bafta-film-awards.*(longlist|nomination|nominee|winner)",
+        "film-awards.*(longlist|nomination|winner)"
+      ],
+      "stagesSupported": ["longlist", "nominees", "winner"],
+      "typicalWindow": [1, 2, 3],
+      "cinematographyCategories": ["Cinematography", "Best Cinematography"]
+    },
+    {
+      "id": "bafta-tv-craft",
+      "name": "BAFTA Television Craft Awards",
+      "type": "award",
+      "editionPattern": "{year} BAFTA Television Craft Awards",
+      "officialUrls": [
+        "https://www.bafta.org/awards/television-craft/",
+        "https://www.bafta.org/media-centre/press-releases/"
+      ],
+      "urlMatchPatterns": [
+        "television-craft.*(nomination|nominee|winner)",
+        "tv-craft.*(nomination|winner)"
+      ],
+      "stagesSupported": ["nominees", "winner"],
+      "typicalWindow": [3, 4, 5],
+      "cinematographyCategories": ["Photography & Lighting: Fiction", "Photography: Factual"]
+    },
+    {
+      "id": "bsc",
+      "name": "BSC Awards",
+      "type": "award",
+      "editionPattern": "{year} BSC Awards",
+      "officialUrls": [
+        "https://bscine.com/awards",
+        "https://bscine.com/news"
+      ],
+      "urlMatchPatterns": [
+        "bsc.*(award|nominee|nomination|winner)",
+        "cinematography.*(feature|drama|award)"
+      ],
+      "stagesSupported": ["nominees", "winner"],
+      "typicalWindow": [1, 2, 3],
+      "cinematographyCategories": [
+        "Best Cinematography in a Theatrical Feature Film",
+        "Best Cinematography in a Television Drama"
+      ]
+    },
+    {
+      "id": "camerimage",
+      "name": "EnergaCAMERIMAGE",
+      "type": "festival",
+      "editionPattern": "Camerimage {year}",
+      "officialUrls": [
+        "https://camerimage.pl/en/",
+        "https://camerimage.pl/en/news/"
+      ],
+      "urlMatchPatterns": [
+        "(main-competition|golden-frog|winners|lineup|selection|debut|tv-series|documentary).*camerimage",
+        "camerimage.*(competition|winners|frog|lineup)"
+      ],
+      "stagesSupported": ["nominees", "winner"],
+      "typicalWindow": [10, 11],
+      "cinematographyCategories": [
+        "Main Competition (Golden Frog)",
+        "Cinematographers' Debuts Competition",
+        "TV Series Competition",
+        "Documentary Features Competition"
+      ]
+    },
+    {
+      "id": "cesar",
+      "name": "César Awards",
+      "type": "award",
+      "ordBase": 1975,
+      "editionPattern": "{ord}th César Awards",
+      "officialUrls": [
+        "https://www.academie-cinema.org/en/palmares/",
+        "https://www.academie-cinema.org/actualites/"
+      ],
+      "urlMatchPatterns": [
+        "cesar.*(nomination|nominee|palmares|laureat|winner)"
+      ],
+      "stagesSupported": ["nominees", "winner"],
+      "typicalWindow": [1, 2, 3],
+      "cinematographyCategories": ["Meilleure Photo", "Best Cinematography"]
+    },
+    {
+      "id": "efa",
+      "name": "European Film Awards",
+      "type": "award",
+      "editionPattern": "{year} European Film Awards",
+      "officialUrls": [
+        "https://www.europeanfilmawards.eu/news/",
+        "https://www.europeanfilmawards.eu/award-categories/"
+      ],
+      "urlMatchPatterns": [
+        "european-film-awards.*(shortlist|selection|nomination|nominee|winner|excellence)"
+      ],
+      "stagesSupported": ["shortlist", "nominees", "winner"],
+      "typicalWindow": [8, 9, 10, 11, 12, 1],
+      "cinematographyCategories": ["European Cinematography"]
+    },
+    {
+      "id": "spirit",
+      "name": "Film Independent Spirit Awards",
+      "type": "award",
+      "editionPattern": "{year} Independent Spirit Awards",
+      "officialUrls": [
+        "https://www.filmindependent.org/spirit-awards/",
+        "https://www.filmindependent.org/press-releases/"
+      ],
+      "urlMatchPatterns": [
+        "spirit-awards.*(nominee|nomination|winner)"
+      ],
+      "stagesSupported": ["nominees", "winner"],
+      "typicalWindow": [12, 1, 2, 3],
+      "cinematographyCategories": ["Best Cinematography"]
+    },
+    {
+      "id": "gotham",
+      "name": "Gotham Awards",
+      "type": "award",
+      "editionPattern": "{year} Gotham Awards",
+      "officialUrls": [
+        "https://awards.thegotham.org/",
+        "https://thegotham.org/press/"
+      ],
+      "urlMatchPatterns": [
+        "gotham.*(nominee|nomination|winner|award)"
+      ],
+      "stagesSupported": ["nominees", "winner"],
+      "typicalWindow": [10, 11, 12],
+      "cinematographyCategories": ["Best Feature", "Best International Feature"]
+    },
+    {
+      "id": "bifa",
+      "name": "British Independent Film Awards",
+      "type": "award",
+      "editionPattern": "{year} BIFA",
+      "officialUrls": [
+        "https://www.bifa.film/awards/",
+        "https://www.bifa.film/news/"
+      ],
+      "urlMatchPatterns": [
+        "bifa.*(longlist|nomination|nominee|winner|craft)"
+      ],
+      "stagesSupported": ["longlist", "nominees", "winner"],
+      "typicalWindow": [10, 11, 12],
+      "cinematographyCategories": ["Best Cinematography"]
+    },
+    {
+      "id": "asian-film-awards",
+      "name": "Asian Film Awards",
+      "type": "award",
+      "editionPattern": "{year} Asian Film Awards",
+      "officialUrls": [
+        "https://www.afa-academy.com/news/",
+        "https://www.afa-academy.com/awards/"
+      ],
+      "urlMatchPatterns": [
+        "asian-film-awards.*(nomination|nominee|winner)"
+      ],
+      "stagesSupported": ["nominees", "winner"],
+      "typicalWindow": [1, 2, 3],
+      "cinematographyCategories": ["Best Cinematography"]
+    },
+    {
+      "id": "golden-horse",
+      "name": "Golden Horse Awards",
+      "type": "award",
+      "editionPattern": "{year} Golden Horse Awards",
+      "officialUrls": [
+        "https://www.goldenhorse.org.tw/awards/nw/",
+        "https://www.goldenhorse.org.tw/news/list/"
+      ],
+      "urlMatchPatterns": [
+        "golden-?horse.*(nominee|nomination|winner|awards)"
+      ],
+      "stagesSupported": ["nominees", "winner"],
+      "typicalWindow": [10, 11],
+      "cinematographyCategories": ["Best Cinematography"]
+    },
+    {
+      "id": "critics-choice",
+      "name": "Critics Choice Awards",
+      "type": "award",
+      "editionPattern": "{year} Critics Choice Awards",
+      "officialUrls": [
+        "https://www.criticschoice.com/press-releases/"
+      ],
+      "urlMatchPatterns": [
+        "critics-choice.*(nomination|nominee|winner)"
+      ],
+      "stagesSupported": ["nominees", "winner"],
+      "typicalWindow": [12, 1, 2],
+      "cinematographyCategories": ["Best Cinematography"]
+    },
+    {
+      "id": "emmys",
+      "name": "Primetime & Creative Arts Emmy Awards",
+      "type": "award",
+      "editionPattern": "{year} Emmy Awards",
+      "officialUrls": [
+        "https://www.televisionacademy.com/awards/nominees-winners",
+        "https://www.televisionacademy.com/news"
+      ],
+      "urlMatchPatterns": [
+        "emmy.*(nomination|nominee|winner|creative-arts)"
+      ],
+      "stagesSupported": ["nominees", "winner"],
+      "typicalWindow": [7, 8, 9],
+      "cinematographyCategories": [
+        "Outstanding Cinematography for a Series (One Hour)",
+        "Outstanding Cinematography for a Series (Half-Hour)",
+        "Outstanding Cinematography for a Limited or Anthology Series or Movie",
+        "Outstanding Cinematography for a Nonfiction Program"
+      ]
+    },
+    {
+      "id": "golden-globes",
+      "name": "Golden Globe Awards",
+      "type": "award",
+      "editionPattern": "{year} Golden Globe Awards",
+      "officialUrls": [
+        "https://goldenglobes.com/articles/",
+        "https://goldenglobes.com/winners-nominees/"
+      ],
+      "urlMatchPatterns": [
+        "golden-globe.*(nomination|nominee|winner)"
+      ],
+      "stagesSupported": ["nominees", "winner"],
+      "typicalWindow": [12, 1],
+      "cinematographyCategories": ["Best Motion Picture - Drama", "Best Motion Picture - Musical or Comedy"]
+    },
+    {
+      "id": "goya",
+      "name": "Goya Awards",
+      "type": "award",
+      "editionPattern": "{year} Goya Awards",
+      "officialUrls": [
+        "https://www.premiosgoya.com/noticias/"
+      ],
+      "urlMatchPatterns": [
+        "goya.*(nominad|ganador|palmares|edicion)"
+      ],
+      "stagesSupported": ["nominees", "winner"],
+      "typicalWindow": [12, 1, 2],
+      "cinematographyCategories": ["Mejor Dirección de Fotografía", "Best Cinematography"]
+    },
+    {
+      "id": "david",
+      "name": "David di Donatello",
+      "type": "award",
+      "editionPattern": "{year} David di Donatello",
+      "officialUrls": [
+        "https://www.daviddidonatello.it/news/"
+      ],
+      "urlMatchPatterns": [
+        "david.*(candidat|vincitor|nomination|winner)"
+      ],
+      "stagesSupported": ["nominees", "winner"],
+      "typicalWindow": [3, 4, 5],
+      "cinematographyCategories": ["Miglior Autore della Fotografia", "Best Cinematography"]
+    },
+    {
+      "id": "cannes",
+      "name": "Cannes Film Festival",
+      "type": "festival",
+      "editionPattern": "{year} Cannes Film Festival",
+      "officialUrls": [
+        "https://www.festival-cannes.com/en/press/press-releases/"
+      ],
+      "urlMatchPatterns": [
+        "(official-selection|competition|awards-list|palme-d-or|winners|lineup)"
+      ],
+      "stagesSupported": ["nominees", "winner"],
+      "typicalWindow": [4, 5],
+      "cinematographyCategories": ["Palme d'Or", "Caméra d'Or", "CST Artist-Technician Award"]
+    },
+    {
+      "id": "venice",
+      "name": "Venice International Film Festival",
+      "type": "festival",
+      "editionPattern": "Venice {year}",
+      "officialUrls": [
+        "https://www.labiennale.org/en/news"
+      ],
+      "urlMatchPatterns": [
+        "(venezia|venice|cinema).*(lineup|selection|official-awards|golden-lion|winners)"
+      ],
+      "stagesSupported": ["nominees", "winner"],
+      "typicalWindow": [7, 8, 9],
+      "cinematographyCategories": ["Golden Lion", "In Competition"]
+    },
+    {
+      "id": "berlin",
+      "name": "Berlin International Film Festival",
+      "type": "festival",
+      "editionPattern": "Berlinale {year}",
+      "officialUrls": [
+        "https://www.berlinale.de/en/news-topics/news/press-releases.html"
+      ],
+      "urlMatchPatterns": [
+        "berlinale.*(competition|prizes|awards|golden-bear|silver-bear|artistic-contribution)"
+      ],
+      "stagesSupported": ["nominees", "winner"],
+      "typicalWindow": [1, 2],
+      "cinematographyCategories": ["Silver Bear for Outstanding Artistic Contribution", "Golden Bear"]
+    },
+    {
+      "id": "sundance",
+      "name": "Sundance Film Festival",
+      "type": "festival",
+      "editionPattern": "Sundance {year}",
+      "officialUrls": [
+        "https://www.sundance.org/blogs/news/"
+      ],
+      "urlMatchPatterns": [
+        "sundance.*(program|lineup|award|winner|cinematography)"
+      ],
+      "stagesSupported": ["nominees", "winner"],
+      "typicalWindow": [12, 1, 2],
+      "cinematographyCategories": [
+        "U.S. Dramatic Special Jury Award for Cinematography",
+        "World Cinema Dramatic Special Jury Award for Cinematography",
+        "U.S. Documentary Special Jury Award for Cinematography"
+      ]
+    },
+    {
+      "id": "locarno",
+      "name": "Locarno Film Festival",
+      "type": "festival",
+      "editionPattern": "Locarno {year}",
+      "officialUrls": [
+        "https://www.locarnofestival.ch/festival/press/press-releases.html"
+      ],
+      "urlMatchPatterns": [
+        "locarno.*(selection|lineup|pardo|leopard|winners|awards)"
+      ],
+      "stagesSupported": ["nominees", "winner"],
+      "typicalWindow": [7, 8],
+      "cinematographyCategories": ["Golden Leopard (Pardo d'Oro)", "Concorso Internazionale"]
+    },
+    {
+      "id": "san-sebastian",
+      "name": "San Sebastián International Film Festival",
+      "type": "festival",
+      "editionPattern": "San Sebastián {year}",
+      "officialUrls": [
+        "https://www.sansebastianfestival.com/2026/news/1/en"
+      ],
+      "urlMatchPatterns": [
+        "(official-selection|jury-prize|best-cinematography|golden-shell|awards)"
+      ],
+      "stagesSupported": ["nominees", "winner"],
+      "typicalWindow": [7, 8, 9],
+      "cinematographyCategories": ["Jury Prize for Best Cinematography", "Golden Shell"]
+    },
+    {
+      "id": "karlovy-vary",
+      "name": "Karlovy Vary International Film Festival",
+      "type": "festival",
+      "editionPattern": "Karlovy Vary {year}",
+      "officialUrls": [
+        "https://www.kviff.com/en/news"
+      ],
+      "urlMatchPatterns": [
+        "(crystal-globe|competition|awards|winners|lineup)"
+      ],
+      "stagesSupported": ["nominees", "winner"],
+      "typicalWindow": [5, 6, 7],
+      "cinematographyCategories": ["Crystal Globe Competition"]
+    },
+    {
+      "id": "toronto",
+      "name": "Toronto International Film Festival",
+      "type": "festival",
+      "editionPattern": "TIFF {year}",
+      "officialUrls": [
+        "https://tiff.net/press/news"
+      ],
+      "urlMatchPatterns": [
+        "tiff.*(lineup|selection|gala|special-presentations|platform|awards|winners)"
+      ],
+      "stagesSupported": ["nominees", "winner"],
+      "typicalWindow": [7, 8, 9],
+      "cinematographyCategories": ["People's Choice Award", "Platform Prize"]
+    },
+    {
+      "id": "rotterdam",
+      "name": "International Film Festival Rotterdam",
+      "type": "festival",
+      "editionPattern": "IFFR {year}",
+      "officialUrls": [
+        "https://iffr.com/en/news"
+      ],
+      "urlMatchPatterns": [
+        "(tiger-competition|awards|winners|lineup|selection)"
+      ],
+      "stagesSupported": ["nominees", "winner"],
+      "typicalWindow": [12, 1, 2],
+      "cinematographyCategories": ["Tiger Competition"]
+    },
+    {
+      "id": "telluride",
+      "name": "Telluride Film Festival",
+      "type": "festival",
+      "editionPattern": "Telluride {year}",
+      "officialUrls": [
+        "https://www.telluridefilmfestival.org/News"
+      ],
+      "urlMatchPatterns": [
+        "telluride.*(program|lineup|selection|tribute)"
+      ],
+      "stagesSupported": ["nominees", "winner"],
+      "typicalWindow": [8, 9],
+      "cinematographyCategories": ["Official Selection"]
+    },
+    {
+      "id": "nyff",
+      "name": "New York Film Festival",
+      "type": "festival",
+      "editionPattern": "NYFF {year}",
+      "officialUrls": [
+        "https://www.filmlinc.org/nyff/news/"
+      ],
+      "urlMatchPatterns": [
+        "nyff.*(main-slate|lineup|selection|announced)"
+      ],
+      "stagesSupported": ["nominees", "winner"],
+      "typicalWindow": [8, 9, 10],
+      "cinematographyCategories": ["Main Slate"]
+    },
+    {
+      "id": "busan",
+      "name": "Busan International Film Festival",
+      "type": "festival",
+      "editionPattern": "BIFF {year}",
+      "officialUrls": [
+        "https://www.biff.kr/eng/addon/10000001/page.asp?page_num=176"
+      ],
+      "urlMatchPatterns": [
+        "(biff|busan).*(selection|awards|winners|new-currents)"
+      ],
+      "stagesSupported": ["nominees", "winner"],
+      "typicalWindow": [8, 9, 10],
+      "cinematographyCategories": ["New Currents", "Kim Jiseok Award"]
+    },
+    {
+      "id": "tokyo",
+      "name": "Tokyo International Film Festival",
+      "type": "festival",
+      "editionPattern": "TIFF Tokyo {year}",
+      "officialUrls": [
+        "https://2026.tiff-jp.net/news/en/"
+      ],
+      "urlMatchPatterns": [
+        "(competition|lineup|awards|winners|grand-prix)"
+      ],
+      "stagesSupported": ["nominees", "winner"],
+      "typicalWindow": [9, 10, 11],
+      "cinematographyCategories": ["Competition", "Tokyo Grand Prix"]
+    },
+    {
+      "id": "tallinn",
+      "name": "Tallinn Black Nights Film Festival",
+      "type": "festival",
+      "editionPattern": "PÖFF {year}",
+      "officialUrls": [
+        "https://poff.ee/en/news/"
+      ],
+      "urlMatchPatterns": [
+        "(official-selection|competition|best-cinematography|awards|winners)"
+      ],
+      "stagesSupported": ["nominees", "winner"],
+      "typicalWindow": [10, 11],
+      "cinematographyCategories": ["Best Cinematography", "Official Selection Competition"]
+    },
+    {
+      "id": "series-mania",
+      "name": "Series Mania",
+      "type": "festival",
+      "editionPattern": "Series Mania {year}",
+      "officialUrls": [
+        "https://seriesmania.com/en/news/"
+      ],
+      "urlMatchPatterns": [
+        "series-mania.*(selection|competition|awards|winners)"
+      ],
+      "stagesSupported": ["nominees", "winner"],
+      "typicalWindow": [2, 3],
+      "cinematographyCategories": ["International Competition"]
+    },
+    {
+      "id": "canneseries",
+      "name": "CANNESERIES",
+      "type": "festival",
+      "editionPattern": "CANNESERIES {year}",
+      "officialUrls": [
+        "https://canneseries.com/en/news/"
+      ],
+      "urlMatchPatterns": [
+        "canneseries.*(selection|competition|awards|winners)"
+      ],
+      "stagesSupported": ["nominees", "winner"],
+      "typicalWindow": [3, 4],
+      "cinematographyCategories": ["Official Competition"]
+    }
+  ]
+}

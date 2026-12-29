@@ -30,19 +30,19 @@ function ok(cond, msg) {
   const homeSrc = fs.readFileSync(path.join(ROOT, "js", "home.js"), "utf8");
   const tvSrc = fs.readFileSync(path.join(ROOT, "js", "tv.js"), "utf8");
 
-  // Feature Films: Most nominated strip does NOT call studioRow; Trending strip still calls studioRow
+  // Feature Films: Both Most nominated and Home Trending films strips omit studioRow
   const mostNomMatch = homeSrc.match(/function strip\(film\)\{[\s\S]*?\n\}/);
   ok(Boolean(mostNomMatch), "js/home.js strip(film) found");
   const stripBody = mostNomMatch[0];
   const [trendBranch, nomBranch] = stripBody.split("}else{");
   ok(Boolean(trendBranch) && Boolean(nomBranch), "strip(film) has both Trending and Most Nominated branches");
-  ok(trendBranch.includes("studioRow(f,true)"), "Trending films strip still renders studioRow");
+  ok(!trendBranch.includes("studioRow"), "Home Trending films strip omits studioRow");
   ok(!nomBranch.includes("studioRow"), "Most nominated for cinematography (films) omits studioRow completely");
 
-  // TV Series: posterLi accepts noStudio flag and cam strip passes true
+  // TV Series: posterLi accepts noStudio flag and both Home cam & trend strips pass true
   ok(/function posterLi\(s,\s*sub,\s*i,\s*noStudio\)/.test(tvSrc), "js/tv.js posterLi() accepts noStudio flag");
   ok(/cam:[^\n]*posterLi\(o\.s,[^\n]*,\s*0,\s*true\)/.test(tvSrc), "js/tv.js Most nominated for cinematography (TV) passes noStudio=true");
-  ok(/trend:[^\n]*posterLi\(o\.s,[^\n]*i \+ 1\)/.test(tvSrc) && !/trend:[^\n]*true\)/.test(tvSrc), "js/tv.js Trending series still displays studio/network");
+  ok(/trend:[^\n]*posterLi\(o\.s,[^\n]*i \+ 1,\s*true\)/.test(tvSrc), "js/tv.js Home Trending series strip passes noStudio=true");
 }
 
 // =========================================================================

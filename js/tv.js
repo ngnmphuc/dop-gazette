@@ -277,7 +277,7 @@ function contendersTV(year) {
 }
 function homeStrips() {
   var T = trendingTV().filter(function (o) { return safeUrl(o.s.img); }).slice(0, 10), Y = new Date().getFullYear(), C = contendersTV(Y); if (C.length < 3) { Y--; C = contendersTV(Y); }
-  return { year: Y, trend: T.length < 3 ? "" : T.map(function (o, i) { return posterLi(o.s, "<span>" + esc(airLine(o.s)) + "</span>", i + 1); }).join(""),
+  return { year: Y, trend: T.length < 3 ? "" : T.map(function (o, i) { return posterLi(o.s, "<span>" + esc(airLine(o.s)) + "</span>", i + 1, true); }).join(""),
     cam: C.length < 3 ? "" : C.map(function (o) { return posterLi(o.s, "<span>" + o.who.slice(0, 3).map(function (d) { return '<a href="#dop-' + esc(slug(d)) + '">' + esc(d) + "</a>"; }).join(", ") + "</span><i>" + esc(plural(o.a.cam, "nomination", "nominations")) + (o.a.camW ? " · " + esc(plural(o.a.camW, "win", "wins")) : "") + "</i>", 0, true); }).join("") };
 }
 function nextPremieres() {

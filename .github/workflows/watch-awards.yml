@@ -6,12 +6,17 @@ name: Watch Awards & Shortlists (Gemini)
 on:
   schedule:
     - cron: "10 2 * * *" # Daily 09:10 Vietnam time; the Gemini jobs start an hour apart: 02:10, 03:10, 04:10, 05:10, 06:10 UTC
+    - cron: "10 8,14,20 * 12,1,2,3 *" # Peak awards season boost (Dec-Mar): every 6 hours, 0 API calls when no new press URLs exist
   workflow_dispatch:
     inputs:
       dry_run:
         description: "Check official pages without committing to main"
         type: boolean
         default: false
+      url:
+        description: "Optional specific official announcement URL to ingest directly"
+        type: string
+        default: ""
 
 permissions:
   contents: write
@@ -31,23 +36,30 @@ jobs:
         with: { ref: main }
       - uses: actions/setup-node@v5
         with: { node-version: 22 }
-      - name: Pull read-only cache from data branch into temp dir
+      - name: Pull read-only cache and film metadata from data branch into temp dir
         run: |
           mkdir -p /tmp/dg-awards
           git fetch -q origin data
           if git cat-file -e "FETCH_HEAD:data/ai-cache-awards.json" 2>/dev/null; then
             git show "FETCH_HEAD:data/ai-cache-awards.json" > /tmp/dg-awards/ai-cache-awards.json
           fi
-      - name: Monitor official award pages via Gemini
+          if git cat-file -e "FETCH_HEAD:data/film-metadata.json" 2>/dev/null; then
+            git show "FETCH_HEAD:data/film-metadata.json" > /tmp/dg-awards/film-metadata.json
+          fi
+      - name: Monitor official award & festival press rooms
         id: watch
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GEMINI_MODEL_LITE: ${{ vars.GEMINI_MODEL_LITE || 'gemini-3.5-flash-lite' }}
           GEMINI_MODEL_CRAFT: ${{ vars.GEMINI_MODEL_CRAFT || 'gemini-helium' }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          TG_BOT_TOKEN: ${{ secrets.TG_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TG_CHAT_ID }}
           AWARDS_DATA_DIR: /tmp/dg-awards
         run: |
           ARGS=""
-          if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="--dry-run"; fi
+          if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="$ARGS --dry-run"; fi
+          if [ -n "${{ inputs.url }}" ]; then ARGS="$ARGS --url ${{ inputs.url }}"; fi
           set +e
           node scripts/watch-awards.mjs $ARGS 2>&1 | tee /tmp/workflow-step.log
           exit ${PIPESTATUS[0]}

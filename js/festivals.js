@@ -567,9 +567,15 @@ function renderFestival(id){
   body+=BF.concat(CC,others.filter(function(c){return BF.indexOf(c)<0})).map(catHTML).join("");
   // 3. The shortlists the nominees were chosen from
   var SL=(e.shortlists||[]).slice().sort(function(a,b){return(b.cine?1:0)-(a.cine?1:0)});
-  if(SL.length)body+='<h2 class="fsec">Shortlists <span>· before the nominations</span></h2>'+SL.map(function(c){return'<details class="slist"><summary>'+esc(c.a)+' · '+esc(plural(c.n.length,c.stage==="longlist"?"longlisted title":"shortlisted title",c.stage==="longlist"?"longlisted titles":"shortlisted titles"))+'</summary><ul class="films">'+c.n.map(function(x){return nomLi(c,x)}).join("")+"</ul></details>"}).join("");
+  if(SL.length)body+='<h2 class="fsec">Shortlists <span>· before the nominations</span></h2>'+SL.map(function(c){var su=safeUrl(c.source||"");return'<details class="slist"><summary>'+esc(c.a)+' · '+esc(plural(c.n.length,c.stage==="longlist"?"longlisted title":"shortlisted title",c.stage==="longlist"?"longlisted titles":"shortlisted titles"))+(c.announcedAt?" · "+esc(c.announcedAt):"")+'</summary>'+(su?'<p class="pend"><a href="'+esc(su)+'" target="_blank" rel="noopener noreferrer">Official source ↗</a></p>':"")+'<ul class="films">'+c.n.map(function(x){return nomLi(c,x)}).join("")+"</ul></details>"}).join("");
+  var stg=e.nominationStage==="shortlist"?"Shortlist":e.nominationStage==="longlist"?"Longlist":e.nominationStage==="winners"||e.nominationStage==="winner"?"Winners":e.nominationStage==="nominated"||e.nominationStage==="nominees"?"Nominees":"";
+  var camN=e.cameraNominationCount||(CC[0]&&CC[0].n?CC[0].n.length:0);
+  var stgBadge=stg?'<span class="stg">'+esc(stg+(camN&&(e.nominationStage==="shortlist"||e.nominationStage==="longlist")?" · "+plural(camN,"film","films"):""))+"</span>":"";
+  var annDate=e.nominationAnnouncedAt?'<span>Announced '+esc(e.nominationAnnouncedAt)+"</span>":"";
+  var offSrc=safeUrl(e.nominationSource||e.source||"");
+  var offLink=offSrc?'<a href="'+esc(offSrc)+'" target="_blank" rel="noopener noreferrer">Official source ↗</a>':"";
   var nd=films.filter(function(f){return(f.dop||[]).length}).length;
-  box.innerHTML=liveBanner(ev)+'<div class="fhead"><nav class="crumb" aria-label="Breadcrumb"><a href="#home">Home</a> › <a href="#festivals">Festivals &amp; Awards</a></nav><h1>'+esc(e.edition)+'</h1><div class="meta">'+fStatusHTML(e)+tierHTML(e)+"<span>"+esc(fRange(e))+"</span>"+(e.country?"<span>"+esc(e.country)+"</span>":"")+'</div></div><div style="max-width:900px"><div>'+body+'</div></div>';
+  box.innerHTML=liveBanner(ev)+'<div class="fhead"><nav class="crumb" aria-label="Breadcrumb"><a href="#home">Home</a> › <a href="#festivals">Festivals &amp; Awards</a></nav><h1>'+esc(e.edition)+'</h1><div class="meta">'+fStatusHTML(e)+tierHTML(e)+stgBadge+annDate+"<span>"+esc(fRange(e))+"</span>"+(e.country?"<span>"+esc(e.country)+"</span>":"")+offLink+'</div></div><div style="max-width:900px"><div>'+body+'</div></div>';
 }
 // One entry per film, with every festival and award it is at (ev: event, its wins)
 function mergeFestFilms(hits){

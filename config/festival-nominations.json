@@ -5,6 +5,8 @@
     {
       "id": "oscars",
       "year": 2027,
+      "filmYear": 2026,
+      "ceremonyYear": 2027,
       "edition": "99th Academy Awards",
       "stage": "shortlist",
       "announcedAt": "2026-12-15",
