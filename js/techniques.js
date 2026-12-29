@@ -11,7 +11,6 @@ import { contendersTV, recordOf, trendingTV, tvRecord } from "./tv.js";
 import { WORDS, loadWords } from "./dop.js";
 import { titleContext } from "./wordfilm.js";
 import { famsOf, isNoise } from "./techcore.js";
-import { filmCraftChipsHTML } from "./craftdata.js";
 
 var TQ={data:null,kw:{},err:false,busy:false,view:"now",q:"",dop:"",n:24};
 function load(){
@@ -47,7 +46,6 @@ function filmHTML(o){
   var tr=trailerOf(f,o.img);
   return'<article class="tq"><div class="tq-h">'+posterHTML({t:f.t,img:o.img},tr)+'<div><h3><a class="film-tr" href="'+esc(tr)+'" target="_blank" rel="noopener noreferrer" title="Watch trailer on YouTube">'+esc(f.t)+'</a> <i>'+(f.y||"")+(f.tv&&f.tv!=="Series"?' <span class="tv-tag">'+esc(f.tv)+"</span>":"")+'</i></h3><p class="tq-d"><a href="#dop-'+esc(slug(f.dop))+'">'+esc(f.dop)+"</a></p>"
     +studioRow(f.tv?(tvRecord(f.t)||{tvs:{}}):f)
-    +(f.tv?"":filmCraftChipsHTML(f,function(){if(ui.r&&ui.r.v==="techniques")renderTechniques()}))
     +(o.n||o.hot?'<p class="tq-b">'+(o.n?"<span>"+esc(plural(o.n,"cinematography nomination","cinematography nominations"))+"</span>":"")+(o.hot?'<a href="#films'+(f.tv?"-tv":"")+'">Trending</a>':"")+"</p>":"")+'</div></div><ul class="tq-l">'
     +K.map(function(k){return'<li>'+"<h4>"+esc(k.n)+"</h4><p>"+esc(k.x)+"</p>"+'<p class="tq-s"><span class="tq-f">'+esc(k.tp.join(", "))+'</span> Source: '+k.src.filter(function(s){return safeUrl(s[1])}).map(function(s){return'<a href="'+esc(safeUrl(s[1]))+'" target="_blank" rel="noopener noreferrer">'+esc(s[0])+" ↗</a>"}).join(", ")+"</p></li>"}).join("")+"</ul>"+moreHTML(o)+"</article>";
 }

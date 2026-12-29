@@ -4,7 +4,6 @@ import { $, LS, loadErrHTML, D, G, REPO, dm, dmy, esc, feedAll, festFilms, ft, g
 import { renderList } from "./feed.js";
 import { dedupeStories } from "./dedupe.js";
 import { BKS, loadBooks, dopBookCount } from "./books.js";
-import { dopSignatureHTML } from "./craftdata.js";
 
 function wlNames(){return D.wl&&Array.isArray(D.wl.names)?D.wl.names:[]}
 // Award season (scripts/award-watch.mjs): the camera-prize records of a name whose festival or awards is under way,
@@ -41,8 +40,7 @@ function renderWatchPanel(){
   $("watchCount").closest("details").hidden=!ws.length&&!(LS.wl==="err"&&!D.wl);
   // the last column holds the owner's Remove link only: readers do not get an empty column
   var lastTh=$("watchBody").closest("table").querySelector("thead th:last-child");if(lastTh)lastTh.hidden=!G.admin;
-  var onCraft=function(){if(ui.r&&ui.r.v==="watch")renderWatchPanel()};
-  $("watchBody").innerHTML=wf.length?wf.map(function(w){var k=slug(w.name);var nb=dopBookCount(k);return'<tr data-dop="'+k+'"><td><a href="#dop-'+k+'">'+esc(w.name)+"</a>"+(nb?' <a class="bk-n" href="#books-dop-'+k+'" aria-label="'+esc(nb+(nb>1?" books":" book")+" by or about "+w.name)+'">'+nb+(nb>1?" books":" book")+"</a>":"")+(w.fav?' <span class="fav" title="Featured">★</span>':"")+(w.added&&Date.now()-ts(w.added)<14*864e5?' <span class="ok-tag">New</span>':"")+awLine(w)+dopSignatureHTML(w.name,onCraft)+'</td><td class="sm">'+esc(hintTxt(w))+"</td>"+(ts(nc[w.id])?'<td class="tm">'+esc(when(ts(nc[w.id])))+"</td>":'<td class="na">Not checked yet</td>')+(lastStory[k]?'<td class="tm">'+esc(dm(new Date(lastStory[k])))+"</td>":'<td class="na">'+(ts(nc[w.id])?"No recent news":"—")+"</td>")+'<td class="n">'+(cnt[k]||"")+"</td>"+(G.admin?'<td><a class="rm" href="'+esc(issueUrl("remove",w.name))+'" target="_blank" rel="noopener noreferrer" title="Opens a pre-filled GitHub issue">Remove</a></td>':"")+"</tr>"}).join(""):'<tr><td colspan="'+(G.admin?6:5)+'">'+(ws.length?"No name matches.":LS.wl==="err"&&!D.wl?loadErrHTML("wl","span"):(D.wl===null?"Loading…":"The watchlist is empty."))+"</td></tr>";
+  $("watchBody").innerHTML=wf.length?wf.map(function(w){var k=slug(w.name);var nb=dopBookCount(k);return'<tr data-dop="'+k+'"><td><a href="#dop-'+k+'">'+esc(w.name)+"</a>"+(nb?' <a class="bk-n" href="#books-dop-'+k+'" aria-label="'+esc(nb+(nb>1?" books":" book")+" by or about "+w.name)+'">'+nb+(nb>1?" books":" book")+"</a>":"")+(w.fav?' <span class="fav" title="Featured">★</span>':"")+(w.added&&Date.now()-ts(w.added)<14*864e5?' <span class="ok-tag">New</span>':"")+awLine(w)+'</td><td class="sm">'+esc(hintTxt(w))+"</td>"+(ts(nc[w.id])?'<td class="tm">'+esc(when(ts(nc[w.id])))+"</td>":'<td class="na">Not checked yet</td>')+(lastStory[k]?'<td class="tm">'+esc(dm(new Date(lastStory[k])))+"</td>":'<td class="na">'+(ts(nc[w.id])?"No recent news":"—")+"</td>")+'<td class="n">'+(cnt[k]||"")+"</td>"+(G.admin?'<td><a class="rm" href="'+esc(issueUrl("remove",w.name))+'" target="_blank" rel="noopener noreferrer" title="Opens a pre-filled GitHub issue">Remove</a></td>':"")+"</tr>"}).join(""):'<tr><td colspan="'+(G.admin?6:5)+'">'+(ws.length?"No name matches.":LS.wl==="err"&&!D.wl?loadErrHTML("wl","span"):(D.wl===null?"Loading…":"The watchlist is empty."))+"</td></tr>";
 }
 
 /* ---------- data ---------- */

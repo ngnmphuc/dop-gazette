@@ -579,64 +579,8 @@ server.listen(0, async () => {
     }
     await go("home", 900);
     const navs = await p.evaluate(() => ({ nav: [...document.querySelectorAll("#navIn a")].map((a) => a.textContent).join("|"), pills: [...document.querySelectorAll("#homePills a")].map((a) => a.firstChild.textContent).join("|") }));
-    check(navs.nav === "Home|Techniques|Specs|Trending|Festivals & Awards|Releases|Books|Watchlist|Videos|Podcasts", `main navigation: ${navs.nav}`);
+    check(navs.nav === "Home|Techniques|Trending|Festivals & Awards|Releases|Books|Watchlist|Videos|Podcasts", `main navigation: ${navs.nav}`);
     check(navs.pills === "Cinematography|News|Feature Films|TV Series|Case Studies|Interviews|Gear & Optics|Film & Color|Societies & Honors", `Home sub tabs: ${navs.pills}`);
-    {
-      await go("specs", 900);
-      const sp1 = await p.evaluate(() => ({
-        h1: [...document.querySelectorAll("h1")].filter((e) => e.getClientRects().length).map((e) => e.textContent.trim()),
-        tabs: [...document.querySelectorAll("#specsViews button")].map((b) => b.textContent.trim()).join("|"),
-        sample: !!document.querySelector("#specsBox .sp-sample"),
-        overflow: document.documentElement.scrollWidth > innerWidth
-      }));
-      check(sp1.h1.length === 1 && sp1.h1[0] === "Specs" && sp1.tabs === "Trends & Stats|Cameras|Lenses|Aspect Ratios|Film Negatives|Lighting" && sp1.sample && !sp1.overflow, `Specs: 6 sub-tabs, sample size, 1 h1, 0 overflow (${sp1.tabs})`);
-
-      await go("specs/camera/arri-alexa-35", 700);
-      const dr = await p.evaluate(() => ({
-        open: !document.getElementById("spDrawer").hidden,
-        title: (document.querySelector("#spDrawer .sp-phead h2") || {}).textContent || "",
-        hasNull: /\bnull\b/i.test((document.querySelector("#spDrawer .sp-specs-tbl") || {}).textContent || "")
-      }));
-      check(dr.open && /ALEXA 35/.test(dr.title) && !dr.hasNull, `Specs: deep-link opens Side Drawer with verified non-null specs (${dr.title})`);
-      await p.keyboard.press("Escape"); await p.waitForTimeout(300);
-      check(await p.evaluate(() => document.getElementById("spDrawer").hidden), "Specs: Esc closes Side Drawer cleanly");
-
-      await go("specs/aspects", 700);
-      await p.click('#spStudio [data-armode="height"]'); await p.waitForTimeout(200);
-      const arH = await p.evaluate(() => document.querySelector("#spStudio .sp-ar-stage")?.getAttribute("data-mode"));
-      await p.click('#spStudio [data-armode="width"]'); await p.waitForTimeout(200);
-      const arW = await p.evaluate(() => document.querySelector("#spStudio .sp-ar-stage")?.getAttribute("data-mode"));
-      const hasFs = await p.evaluate(() => !!document.getElementById("spFsBtn"));
-      check(arH === "height" && arW === "width" && hasFs, `Specs: Aspect Ratio Compare Studio switches Overlay/Height/Width and wires Full Screen (${arH}/${arW})`);
-
-      await go("specs/lighting", 700);
-      const lt = await p.evaluate(() => ({
-        subs: document.querySelectorAll("#specsBox .sp-lsubs button").length,
-        hasKitCart: /project kit|shopping cart|power calculator/i.test(document.getElementById("specsBox").textContent || ""),
-        cards: document.querySelectorAll("#specsBox .sp-lcard").length
-      }));
-      await p.fill("#spLightQ", "5000B"); await p.waitForTimeout(200);
-      const ltQ = await p.evaluate(() => document.querySelectorAll("#specsBox .sp-lcard").length);
-      await p.fill("#spLightQ", ""); await p.waitForTimeout(200);
-      await p.click('#specsBox .sp-cmpbtn >> nth=0'); await p.waitForTimeout(150);
-      await p.click('#specsBox .sp-cmpbtn >> nth=1'); await p.waitForTimeout(150);
-      await p.click("#spCmpOpen"); await p.waitForTimeout(200);
-      const cmpOpen = await p.evaluate(() => !!document.getElementById("spCmpModal"));
-      await p.keyboard.press("Escape"); await p.waitForTimeout(200);
-      check(lt.subs === 10 && lt.cards >= 100 && ltQ >= 1 && ltQ < lt.cards && cmpOpen && !lt.hasKitCart, `Specs: Lighting has 9 subcategories + All, instant search (${ltQ}), Quick Compare, and NO Project Kit List`);
-
-      await go("watchlist", 800);
-      const wlNoDev = await p.evaluate(() => !document.querySelector("#watchPanel select[id*='cam'], #watchPanel select[id*='lens'], #watchPanel [data-spcam], #watchPanel [data-splens]"));
-      check(wlNoDev, "Watchlist: NO equipment/device filter bar");
-
-      // Light mode sanity check on Specs
-      await p.evaluate(() => document.documentElement.setAttribute("data-theme", "light"));
-      await go("specs", 400);
-      const lightOk = await p.evaluate(() => document.documentElement.getAttribute("data-theme") === "light" && document.documentElement.scrollWidth <= innerWidth);
-      await p.evaluate(() => document.documentElement.setAttribute("data-theme", "dark"));
-      check(lightOk, "Specs: renders cleanly in Light mode with 0 horizontal overflow");
-      await go("home", 600);
-    }
     const hm = await p.evaluate(() => ({ n: document.querySelectorAll("#homeList .it").length, film: !!document.querySelector("#hero .fzp, #subs .fzp"), other: !!document.querySelector("#v-home #festHome, #v-home #wlHome, #v-home #sections, #v-home #rankList") }));
     check(hm.n > 10 && !hm.film && !hm.other, `Home front leads with cinematography stories only (${hm.n} stories, film press ${hm.film})`);
     { const bl = await p.evaluate(() => ({ heads: [...document.querySelectorAll("#hTopics .tblk h2 span")].map((x) => x.textContent), few: [...document.querySelectorAll("#hTopics .tgrid")].filter((g) => !g.children.length).length, posters: document.querySelectorAll("#hStripList li").length, dead: [...document.querySelectorAll("#hero h2, #subs h3, #hTopics h3, #tk")].filter((h) => /\b(dies|dead at|obituary|passed away)\b/i.test(h.textContent)).map((h) => h.textContent) }));

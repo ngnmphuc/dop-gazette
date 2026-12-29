@@ -12,7 +12,6 @@ import { bareTitle, groupByFilm } from "./wordfilm.js";
 import { frequentDirectors } from "./directors.js";
 import { arItem, arPlay, canPlay } from "./media.js";
 import { appleEmbed } from "./reader.js";
-import { dopCraftFootprintHTML } from "./craftdata.js";
 
 var DP={k:"",films:false,awards:false,words:false};
 var bare=bareTitle;
@@ -142,8 +141,7 @@ function dopPage(k,name,base){
   var last=S.filter(function(f){return own(f).length})[0],first=last&&own(last)[0],M=majors(p.w);
   var stats=[[p.f.length,"film","films","d-films"],[p.w.length,"win","wins","d-awards"],[p.m.length,"nomination","nominations","d-awards"],[+bn||0,"book","books","d-books"],[base.length,"story","stories","d-news"]].filter(function(s){return s[0]});
   var ig=w&&/^Instagram @([A-Za-z0-9._]+)$/.exec(w.note||"");
-  var craft=name?dopCraftFootprintHTML(name,again(k)):"";
-  var tabs=[["d-now","This season",S.length],["d-craft","Craft footprint",craft?1:0],["d-awards","Awards",p.w.length+p.m.length+(p.h||[]).length],["d-films","Filmography",p.f.length],["d-directors","Directors",directorsOf(p).length],["d-words","In their words",said],["d-books","Books",+bn||0],["d-news","News",base.length]].filter(function(t){return t[2]});
+  var tabs=[["d-now","This season",S.length],["d-awards","Awards",p.w.length+p.m.length+(p.h||[]).length],["d-films","Filmography",p.f.length],["d-directors","Directors",directorsOf(p).length],["d-words","In their words",said],["d-books","Books",+bn||0],["d-news","News",base.length]].filter(function(t){return t[2]});
   var lim=DP.films?p.f.length:36;
   return'<div class="dhero'+(fan.length?"":" nofan")+'"><div class="dh-t"><p class="dh-k">'+(w?"Cinematographer":"Film-maker")+(ig?' · <a href="https://www.instagram.com/'+esc(ig[1])+'/" target="_blank" rel="noopener noreferrer">Instagram</a>':"")+'</p><p class="dh-n" aria-hidden="true">'+esc(name||"Cinematographer")+"</p>"
     +(first?'<p class="dh-now"><b>'+SAY[first.s]+"</b> "+esc(fShort(first.e))+" · <i>"+esc(bare(last.t))+"</i>"+(now>1?" and "+esc(plural(now-1,"more this season","more this season")):"")+"</p>":p.f[0]?'<p class="dh-now"><b>Latest film</b> <i>'+esc(bare(p.f[0][0]))+"</i>"+(p.f[0][1]?" ("+esc(p.f[0][1])+")":"")+"</p>":"")
@@ -153,7 +151,6 @@ function dopPage(k,name,base){
     +(tabs.length>1?'<nav class="dnav" aria-label="On this page">'+tabs.map(function(t){return'<button type="button" data-dpgo="'+t[0]+'">'+esc(t[1])+"</button>"}).join("")+"</nav>":"")
     +wait+(PROF.err&&!PROF.data?'<p class="dp-pend">Filmography and awards could not be loaded. <button type="button" class="linkbtn" data-dpretry="1">Retry</button></p>':"")
     +sec("now","This season",S.length?seasonHTML(S):"")
-    +sec("craft","Craft footprint",craft)
     +sec("awards","Awards",awardsHTML(p))
     +sec("films","Filmography",p.f.length?'<ul class="fnames">'+p.f.slice(0,lim).map(function(f){return'<li><span class="y">'+esc(f[1]||"–")+"</span><span>"+esc(bare(f[0]))+studioRow({t:bare(f[0]),y:f[1]},true)+"</span></li>"}).join("")+"</ul>"+(p.f.length>lim?'<button type="button" class="more" data-dpmore="films">Show all '+p.f.length+" films</button>":""):"",p.f.length)
     +sec("directors","Frequent directors",directorsHTML(p))

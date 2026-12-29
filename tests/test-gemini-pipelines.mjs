@@ -404,10 +404,10 @@ try {
     for (const k of ["GEMINI_MODEL", "GEMINI_MODEL_LITE", "GEMINI_MODEL_CRAFT"]) delete process.env[k];
     const src = (f) => fs.readFileSync(f, "utf8"), all = fs.readdirSync("scripts").filter((f) => f.endsWith(".mjs")).map((f) => "scripts/" + f).concat("scripts/lib/press-ai.mjs");
     const craft = all.filter((f) => /tier: "craft"/.test(src(f))).sort();
-    ok(craft.join() === "scripts/auto-techniques.mjs,scripts/enrich-craft-profiles.mjs,scripts/watch-awards.mjs", "only techniques, craft profiles, and awards jobs use the craft model");
+    ok(craft.join() === "scripts/auto-techniques.mjs,scripts/watch-awards.mjs", "only the techniques and awards jobs use the craft model");
     ok(all.concat("scripts/lib/gemini.mjs").every((f) => !/fileData|file_data|upload\/v1beta|youtubeUrl|withGeminiUploadedFile/.test(src(f))), "no script uploads a file or sends a video address");
     ok(fs.readdirSync(".github/workflows").every((f) => !/^\s*GEMINI_MODEL:/m.test(src(".github/workflows/" + f))), "no workflow passes one model for everything");
-    const crons = ["watch-awards", "techniques-auto", "enrich-books-profiles", "backfill-missing", "summarize-media", "update-craft-specs"].map((f) => { const m = /cron: ["'](\d+) (\d+) /.exec(src(`.github/workflows/${f}.yml`)); return +m[2] * 60 + +m[1]; });
+    const crons = ["watch-awards", "techniques-auto", "enrich-books-profiles", "backfill-missing", "summarize-media"].map((f) => { const m = /cron: ["'](\d+) (\d+) /.exec(src(`.github/workflows/${f}.yml`)); return +m[2] * 60 + +m[1]; });
     ok(crons.every((t, i) => !i || t - crons[i - 1] >= 60), "the daily Gemini jobs start at least an hour apart");
 
     ok(PACE_MS.lite === 5000 && PACE_MS.craft === 15000, "5 seconds between lite calls, 15 between craft calls");
