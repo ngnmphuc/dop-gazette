@@ -8,6 +8,8 @@ import { newsExclusion } from "../scripts/lib/news-policy.mjs";
 import { curateBatch } from "../scripts/curate-news-gemini.mjs";
 
 const spam = [
+  ["United Way of Sheboygan County Now Accepting 2027 Spirit Award Nominations","seehafernews.com","spirit-award-nominations","Awards: Spirit Awards","unrelated_namesake"],
+  ["Spirit Awards celebrate local United Way volunteers","example.org","awards","Awards: Spirit Awards","unrelated_namesake"],
   ["Flatpack Festival","lwlies.com","flatpack-festival","Site: Little White Lies","not_article"],
   ["Edge of Frame","lwlies.com","edge-of-frame","Site: Little White Lies","not_article"],
   ["Why Indie Filmmakers Keep Going Back to the Casino","moviemaker.com","why-casino","moviemaker","gambling_filler"],
@@ -28,6 +30,9 @@ for(const item of spam) {
 }
 assert.equal(screen({title:"SmallRig Macro Photography LED Light: Hands-On Field Test",trust:"core"}).ok,false,"a still-photo test alone is not cinema");
 const keep = [
+  ["Awards: Spirit Awards","Bushwick Actor Juan Collado Stars in Spirit Award Nominee"],
+  ["Awards: Spirit Awards","Film Independent Spirit Awards announce nominations"],
+  ["Awards: Spirit Awards","Documentary about United Way volunteers wins a Spirit Award"],
   ["variety-film","Hiam Abbass and Sofia Asir Reunite for Gaza-Set Sci-Fi ‘Song of the Birds’"],
   ["variety-awards","Inside SAG’s Oscar-Predicting Power: 122,000 Eligible Voters and an Elections Firm Counting the Ballots"],
   ["deadline-film","Neon Acquires North American Rights to Cannes Winner ‘Fjord’"],
@@ -103,4 +108,4 @@ const rejected={aiExclusion:results.results.get("ok").exclusion,aiLane:"rejected
 assert.ok(newsExclusion({...rejected,t:"Inside a recording studio"}));
 assert.equal(newsExclusion({...rejected,t:"Inside a feature film"}),null);
 assert.equal(newsExclusion({...rejected,t:"How we shot a dance rehearsal"}),null);
-console.log("News policy: eight incidents, legitimate reporting, link evidence and AI guards passed");
+console.log("News policy: exclusions, legitimate reporting, link evidence and AI guards passed");

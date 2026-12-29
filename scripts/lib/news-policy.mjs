@@ -73,6 +73,9 @@ export function newsExclusion(x) {
   // angle for generic gambling explainers from the recurring contributor feed.
   if (genericCasino.test(h) && (dom === "moviemaker.com" || /\b(?:online casinos?|casino bonuses)\b/i.test(h))
       && !craft && !/[‘“"][^’”"]{2,70}[’”"]|\b(?:scorsese|casino royale|film noir|documentary)\b/i.test(h)) return reason("gambling_filler");
+  // United Way's volunteer honors share a name with Film Independent's Spirit Awards.
+  if (/\bspirit awards?\b/i.test(h) && /\bunited way\b/i.test(h) && !VISUAL.test(h)
+      && !/\b(?:films?|filmmakers?|movies?|cinema|documentar(?:y|ies)|independent spirit|screenplay|actors?|actress(?:es)?)\b/i.test(h)) return reason("unrelated_namesake");
   // Watchlist and society abbreviations also match radio, sports and astrology.
   if (!VISUAL.test(h) && !/\b(?:documentary|film festival|shot by|film crew|how we filmed)\b/i.test(h)
       && /\b(?:sun,? moon,? asc|afc (?:east|west|north|south) (?:clinch|standings)|antiques trade gazette|cinematography minister\b.{0,60}\bentry|wants to explore filmmaking and cinematography)/i.test(h)) return reason("unrelated_namesake");

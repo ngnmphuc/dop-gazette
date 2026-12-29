@@ -117,6 +117,8 @@ check(!oldFilmOff.f0000000104, "Film News archive keeps a genuine screen adaptat
   const day = "2026-11-22";
   const clip = story("f00000fa001", day, { t: "Behind the scenes at a recording studio", s: "YouTube", m: "v", v: "yt" });
   const kept = story("f00000fa002", day, { t: "Cinematographer Roger Deakins on camera movement", n: ["Roger Deakins"] });
+  const civic = story("f00000fa006", day, { t:"United Way of Sheboygan County Now Accepting 2027 Spirit Award Nominations", f:"Awards: Spirit Awards", k:"Awards", v:"gnews", lane:"film_press" });
+  const indie = story("f00000fa007", day, { t:"Film Independent Spirit Awards announce nominations", f:"Awards: Spirit Awards", k:"Awards", v:"gnews" });
   const bank = story("f00000fa003", day, { t: "Producer closes $20m credit facility with bank", f:"deadline-film", k:"Interview", ai:{k:1,p:"production"} });
   const latestPath = path.join(tmp, "data/feed/latest.json");
   const pod = { m:"a", k:"Podcast", v:"itunes", d:"podcasts.apple.com", n:["Chris Teague"] };
@@ -125,10 +127,11 @@ check(!oldFilmOff.f0000000104, "Film News archive keeps a genuine screen adaptat
   write(day,[clip,kept,road,dp]);
   fs.writeFileSync(latestPath, JSON.stringify([{...clip,aiLane:"rejected",aiExclusion:"unrelated_bts"},kept,road,dp]));
   fs.mkdirSync(path.join(tmp, "data/film"),{recursive:true});
-  fs.writeFileSync(path.join(tmp, "data/film/latest.json"),JSON.stringify([bank]));
+  fs.writeFileSync(path.join(tmp, "data/film/latest.json"),JSON.stringify([bank,civic,indie]));
   run();
   const current = snap();
   const off = JSON.parse(current["data/feed/offfront.json"]);
+  check(off.film[civic.id] === "unrelated_namesake" && !off.film[indie.id], "Film News excludes United Way's Spirit Awards and keeps Film Independent");
   check(off.film[bank.id] === "corporate_finance" && off.ids[clip.id] === "ai_unrelated_bts" && !off.ids[kept.id], "archive and latest use the same exclusions");
   const rows = JSON.parse(current["data/feed/search/2026-11.json"]);
   check(rows.find(e=>e.id===clip.id)?.off === "ai_unrelated_bts", "corroborated rejection also hides the archived search row");
