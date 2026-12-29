@@ -999,7 +999,7 @@ server.listen(0, async () => {
       const rx = await p.evaluate((t) => { const d = new DOMParser().parseFromString(t, "application/xml"); return { err: !!d.querySelector("parsererror") || !t, rss: d.documentElement.nodeName === "rss" && d.documentElement.getAttribute("version") === "2.0", n: d.querySelectorAll("channel > item").length, ok: [...d.querySelectorAll("item")].every((i) => i.querySelector("title")?.textContent && /^https?:/.test(i.querySelector("link")?.textContent || "") && i.querySelector("guid")) }; }, xmlTxt);
       check(!rx.err && rx.rss && rx.n >= Math.min(50, JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/latest.json"), "utf8")).length) && rx.n <= 100 && rx.ok, `feed.xml is valid RSS 2.0 (${rx.n} items)`);
       await go("home", 600);
-      check(await p.evaluate(() => !!document.querySelector('head link[rel="alternate"][type="application/rss+xml"][href="feed.xml"]') && !document.querySelector("footer nav, #footLinks")), "RSS linked in the head; the footer has no link list");
+      check(await p.evaluate(() => !!document.querySelector('head link[rel="alternate"][type="application/rss+xml"][href="feed.xml"]') && !document.querySelector("footer, .tagl")), "RSS linked in the head; header tagline and footer are removed");
     }
     {
       const fc = await b.newContext({ serviceWorkers: "block", viewport: { width: 1280, height: 900 }, acceptDownloads: true });
@@ -1020,11 +1020,11 @@ server.listen(0, async () => {
     }
     const nj = await b.newContext({ javaScriptEnabled: false });
     const np = await nj.newPage(); await np.goto(base); await np.waitForTimeout(300);
-    const st = await np.evaluate(() => { return { adminText: /Admin mode|Add a cinematographer|Issues from other GitHub|Gather Log|New domains spotted/.test(document.body.textContent) || !!document.querySelector("#addForm, #adminExit, #domBody, #plArt"), err: /could not be loaded|Check your connection/i.test(document.body.textContent), emptyImg: [...document.images].filter((i) => !i.getAttribute("src")).length, credits: /original publishers/.test(document.querySelector("footer").textContent) && !!document.querySelector('footer a[href="https://github.com/ngnmphuc/dop-gazette"]') }; });
+    const st = await np.evaluate(() => { const txt = document.body.textContent || ""; return { adminText: /Admin mode|Add a cinematographer|Issues from other GitHub|Gather Log|New domains spotted/.test(txt) || !!document.querySelector("#addForm, #adminExit, #domBody, #plArt"), err: /could not be loaded|Check your connection/i.test(txt), emptyImg: [...document.images].filter((i) => !i.getAttribute("src")).length, removedChrome: !document.querySelector("footer, .tagl") && !/Cinematography news from around the world, gathered automatically from the press, podcasts and YouTube/.test(txt) && !/Stories are gathered automatically from the press, podcasts and YouTube/.test(txt) }; });
     check(!st.adminText, "no-JS page: no owner-only text or controls");
     check(!st.err, "no-JS page: no error sentence in the static page");
     check(st.emptyImg === 0, `no-JS page: no <img> without a source (${st.emptyImg})`);
-    check(st.credits, "no-JS page: footer credits and repository link");
+    check(st.removedChrome, "no-JS page: header tagline and footer text/block are completely removed");
     {
       const rc = await b.newContext({ serviceWorkers: "block", viewport: { width: 1280, height: 900 } });
       await rc.route(/^https?:\/\/(?!localhost)/, (r) => r.abort());
