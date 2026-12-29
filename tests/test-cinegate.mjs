@@ -10,6 +10,9 @@ const v = (t, s = "Example", o = {}) => cineVerdict({ id: t, t, s, k: "News", ..
 for (const t of ["Phoebe Rensink // Cinematography Reel 2022", "DP Reel 2027", "Director of Photography | Reel", "Cinematography 2026 Reel", "ARRI France Showreel 2026 [4K HDR]", "Cinematography Show Reel", "DP Demo-Reel", "Dune: Part Three - Zendaya And Her Camera Featurette"]) {
   check(!v(t, "ARRIChannel", { m: "v", n: ["Linus Sandgren"] }).keep, "skip promo: " + t);
 }
+check(!v("1924 · American Cinematographer issue archive", "The ASC", { aiCraft: true }).keep, "skip ASC directory even with a positive craft label");
+check(!v("The cinematography of Arrival", "The ASC", { u: "https://theasc.com/magazine_issue/?issues=1932" }).keep, "skip ASC year URL even if the title changes");
+check(v("From the Archives: Cinematography of The Northman", "The ASC", { u: "https://theasc.com/article/the-northman/" }).keep, "keep ASC archive features");
 // Left out: the owner's own examples (24 Dec 2026) first
 for (const [t, s, o] of [
   ["RØDE Brings a New Switching Workflow and USB-C 4K ISO Recording to RØDECaster Video", "No Film School"],

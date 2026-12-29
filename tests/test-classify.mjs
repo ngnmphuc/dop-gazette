@@ -64,6 +64,18 @@ check(syndicated("wisevoter.com", "Wisevoter"), "press-release site blocked: Wis
 check(syndicated("www.prnewswire.com", "PR Newswire") && syndicated("example.com", "Variety via Flipboard"), "PR wire and Flipboard copies blocked");
 check(kindOf("Lily Collins to Star as Audrey Hepburn in Gia Coppola’s ‘Golightly’", "the 'Breakfast at Tiffany's' making of adaptation", "text") !== "BTS", "casting news is never Behind the scenes");
 
+// Google News surfaced annual ASC indexes as fresh case studies, sometimes before resolving the URL.
+for (const year of [1924, 1932, 1967]) {
+  const t = year + " · American Cinematographer issue archive";
+  const u = "https://theasc.com/magazine_issue/?issues=" + year;
+  check(junkTitle(t, "The ASC") && junkUrl(u), "reject ASC index by title and URL independently " + year);
+  reject(t, "craft", { url: "https://news.google.com/rss/articles/abc" });
+  const item = { t, u, s: "The ASC", d: "theasc.com", v: "gnews", aiCraft: true };
+  check(screenStored(item).code === "not_article" && !filmGate(item).ok, "exclude stored ASC index in both streams " + year);
+}
+reject("Cinematography of The Northman", "craft", { url: "https://www.theasc.com/magazine_issue?ref=x&issues=1955" });
+keep("From the Archives: Filming The Northman on 35mm", "craft", { url: "https://theasc.com/article/the-northman/" });
+check(!junkUrl("https://theasc.com/article/the-northman/") && !junkUrl("https://theasc.com/magazine_issue/december-2026/"), "retain individual ASC stories and issue pages");
 // Legitimate editorial/community URLs must not be mistaken for archive pages.
 for (const u of [
   "https://cinematography.com/topic/104983-lighting-a-church-hall-for-documentary/",

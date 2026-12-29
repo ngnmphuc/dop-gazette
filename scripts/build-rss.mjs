@@ -2,7 +2,7 @@
 //   node scripts/build-rss.mjs <siteDir>     (reads <siteDir>/data/feed/latest.json, writes <siteDir>/feed.xml)
 // Up to 100 stories, newest first as on the Latest page; titles in English where a translation exists. Links go
 // to the original article (a Google News redirect goes to the story's page on the site instead).
-import { excludedPromo } from "../js/cinegate.js";
+import { ascIssueIndex, excludedPromo } from "../js/cinegate.js";
 import { stripPublisher } from "./lib/dup-title.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -18,8 +18,9 @@ const esc = (s) => clean(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace
 const date = (s) => { const t = Date.parse(s || ""); return Number.isFinite(t) ? new Date(t).toUTCString() : ""; };
 const httpUrl = (u) => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ""; } catch { return ""; } };
 
-const list = JSON.parse(fs.readFileSync(path.join(dir, "data/feed/latest.json"), "utf8"));
-const film = (() => { try { return JSON.parse(fs.readFileSync(path.join(dir, "data/film/latest.json"), "utf8")); } catch { return []; } })();
+const articles = (x) => x && !ascIssueIndex(x.t, x.u, x.te);
+const list = JSON.parse(fs.readFileSync(path.join(dir, "data/feed/latest.json"), "utf8")).filter(articles);
+const film = (() => { try { return JSON.parse(fs.readFileSync(path.join(dir, "data/film/latest.json"), "utf8")).filter(articles); } catch { return []; } })();
 // Newest first by effective time (publication capped at collection), as on the site
 const eff = (x) => { const p = Date.parse(x.p || ""), a = Date.parse(x.at || ""); return Number.isFinite(p) && Number.isFinite(a) ? Math.min(p, a) : Number.isFinite(p) ? p : Number.isFinite(a) ? a : 0; };
 const byTime = (a, b) => eff(b) - eff(a);

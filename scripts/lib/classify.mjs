@@ -1,5 +1,6 @@
 // Lọc và phân loại tin: có liên quan đến cinematography không, thuộc dạng nào, nhắc tới ai trong watchlist.
 import { titleContext } from "../../js/wordfilm.js";
+import { ascIssueIndex } from "../../js/cinegate.js";
 import { isMaking } from "./making.mjs";
 import { norm, fold } from "./util.mjs";
 import { filmNewsV4, FILTER_RULES_V4 } from "./filter-v4.mjs";
@@ -240,6 +241,7 @@ const SECTION_TITLE = new RegExp("^(?:" + SEC_LEAD + "[\\s-]+){0,2}" + SEC_MEDIU
 const SECTION_OTHER = /^(?:filmography|categories|category|topics?|tags?|archives?|index|directory|database|sitemap|search( results)?|results|browse|all (?:posts|articles|stories)|page \d+)$|^(?:berita|info)\s+(?:film|hiburan|drama|selebriti|terbaru)(?:\s+(?:korea|terbaru|hari ini))?$|^(?:film|drama|serial)\s+(?:korea|terbaru|indonesia|asia|jepang)(?:\s+terbaru)?$|^(?:semua|daftar)\s+(?:film|drama)$|^(?:한국\s*)?(?:영화|드라마)(?:\s*(?:&|및|·)\s*(?:영화|드라마))?(?:\s*(?:뉴스|정보|목록))?$|^(?:연예|영화|드라마)\s*뉴스$|^(?:最新)?(?:电影|電影|映画|ドラマ)(?:\s*(?:新闻|新聞|ニュース))?$/i;
 export function sectionTitle(title, src) {
   let t = String(title || "").replace(/\s+/g, " ").trim();
+  if (ascIssueIndex(t)) return true;
   // "Korean Movies & Dramas - HanCinema", "HanCinema | Korean Movies"
   if (src) { const sn = norm(src); t = t.split(/\s+[-–—|:·]\s+/).filter((p) => norm(p) !== sn).join(" - "); }
   t = t.replace(/\s+[-–—|]\s+[^-–—|]{2,40}$/, (m) => (SECTION_TITLE.test(t.replace(m, "")) ? "" : m)).trim();
@@ -259,6 +261,7 @@ export function junkTitle(title, src) {
 }
 // Links that are not stories (found once a Google News link is resolved)
 export function junkUrl(u) {
+  if (ascIssueIndex("", u)) return true;
   let x;
   try { x = new URL(u); } catch { return true; }
   const p = x.pathname.replace(/\/{2,}/g, "/");
@@ -587,7 +590,7 @@ export function screen(story) {
   // positive signal (the "Awards: BSC Awards" search brought "BSC Young Boys vs Thun Kick-off Time…")
   { const sp = sportNews(title, story.dom || "", lede) || (story.titleEn ? sportNews(story.titleEn, "", lede) : null); if (sp) return { ok: false, why: sp.why, code: sp.code }; }
   // Not a story page: a section, category or directory title
-  if (sectionTitle(title)) return { ok: false, why: "not an article", code: "not_article" };
+  if (sectionTitle(title) || ascIssueIndex(story.titleEn, story.url || story.u)) return { ok: false, why: "not an article", code: "not_article" };
   const unified = filmNewsV4({ title, original:title, description:lede, leadText:story.contentSignals?.leadText || lede, contentSignals:story.contentSignals || {}, url:story.url || story.u || "", sourceTier:trust });
   // Explicit game-industry stories must not bypass the gate just because they came from a trusted outlet/channel.
   // A game-to-film/TV adaptation may belong in Film News, but it only enters the cinematography stream with a

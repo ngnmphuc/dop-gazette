@@ -84,9 +84,21 @@ const LIGHTCRAFT = /\bhow (?:to|i) (?:light|shoot|frame|expose|film)\b|\bnight e
 function excludedPromo(title) {
   return /\b(?:show|demo|portfolio|(?:cinematography|cinematographer(?:[’\x27]s)?|director of photography|d\.?o?\.?p\.?)(?:[\s–—:/|_-]+(?:commercial|narrative|documentary|music video|20\d\d))?)[\s–—:/|_-]*reels?\b|\bzendaya\s+(?:and|&)\s+her\s+camera\s+featurette\b/i.test(title || "");
 }
+// Google News can surface annual issue directories before the ASC URL is resolved.
+function ascIssueIndex(title, url, translated) {
+  const heading = /^\s*\d{4}\s*[·|–—-]\s*American Cinematographer issue archive\s*$/i;
+  if (heading.test(title) || (translated && heading.test(translated))) return true;
+  if (!/\/magazine_issue\/?\?/i.test(url)) return false;
+  try {
+    const page = new URL(url);
+    return /^(?:www\.)?theasc\.com$/i.test(page.hostname) && /^\/magazine_issue\/?$/i.test(page.pathname)
+      && /^\d{4}$/.test(page.searchParams.get("issues"));
+  } catch { return false; }
+}
 function cineVerdict(x, ctx = {}) {
   const t = both(x), all = t + " " + body(x), src = String(x.s || "") + " " + String(x.d || "");
   const no = (why) => ({ keep: false, topic: "", pillar: "", why, code: NO_CODE[why] || "outside_cinematography", hot: false });
+  if (ascIssueIndex(x.t, x.u, x.te)) return no("issue archive");
   if (excludedPromo(t)) return no("promotional reel");
   if (x.mk && !titleContext(x.t||x.te, x.mk, x.n)) return no("ambiguous film title");
   const yes = (v) => { v.pillar = cinePillar(x, v, ctx); return v; };
@@ -194,4 +206,4 @@ function gateContext(fest, wl, now = Date.now()) {
     sure: namesRe(names.filter((w) => !(w.hints || []).some((h) => !/^[a-z]{2}(-[A-Za-z]{2})?:/.test(h)) && !common.test(fold(w.name))).map((w) => w.name), 7) };
 }
 const CINE_TOPICS = ["interviews", "bts", "masterclass", "analysis", "projects", "crafts", "awards", "tech"];
-export { excludedPromo, isDeath, fold, oneDeathEach, oneAwardEach, cineVerdict, namesRe, gateContext, CINE_TOPICS, CINE_PILLARS, CINE_PILLAR_LABEL, cinePillar };
+export { ascIssueIndex, excludedPromo, isDeath, fold, oneDeathEach, oneAwardEach, cineVerdict, namesRe, gateContext, CINE_TOPICS, CINE_PILLARS, CINE_PILLAR_LABEL, cinePillar };
