@@ -171,11 +171,13 @@ export function buildCraftIndex({
   // Load Watchlist DoPs (preserving diacritics)
   const watchlistRaw = readJsonSafe(path.join(dataDir, "watchlist.json"), null)
     || readJsonSafe(path.join(root, "data", "watchlist.json"), []);
-  const watchlistArr = Array.isArray(watchlistRaw?.dops)
-    ? watchlistRaw.dops
-    : Array.isArray(watchlistRaw)
-      ? watchlistRaw
-      : [];
+  const watchlistArr = Array.isArray(watchlistRaw?.names)
+    ? watchlistRaw.names
+    : Array.isArray(watchlistRaw?.dops)
+      ? watchlistRaw.dops
+      : Array.isArray(watchlistRaw)
+        ? watchlistRaw
+        : [];
   const watchlistLookup = buildWatchlistLookup(watchlistArr);
 
   // Merge deterministic Layer 1 + AI-extracted Layer 2 films
@@ -456,6 +458,7 @@ export function buildCraftIndex({
     subcategories: subcats,
   };
 
+  writeJsonAtomic(path.join(dataDir, "craft-catalog.json"), catalog);
   writeJsonAtomic(path.join(dataDir, "craft-links.json"), craftLinksOut);
   writeJsonAtomic(path.join(dataDir, "craft-stats.json"), craftStatsOut);
   writeJsonAtomic(path.join(dataDir, "dop-craft-stats.json"), dopCraftStatsOut);

@@ -8,6 +8,7 @@ import { key } from "./tvcore.js";
 import { wlNames } from "./watchlist.js";
 import { filmIdentityKey, quotedFilmCandidates, findSameFilm, mergeFilmRecords, aggregateAwardTotals, nominationKeys, nomineeFilm, assessBoxOffice, isFilmArticle, pressCandidateEligible, pressTrendEligible, trendYears, outInYears } from "./trendingfilmcore.js";
 import { toUSD } from "./money.js";
+import { filmCraftChipsHTML } from "./craftdata.js";
 
 
 /* ---------- festivals ---------- */
@@ -308,7 +309,8 @@ function filmFacts(f,t,year,tv,opt){
   var KR=kitRows(fi);
   var krows=KR.map(function(z){return'<div class="fx kit"><em>'+z[0]+"</em> "+(z[1].length?esc(z[1].join(" · ")):TBA)+"</div>"}).join("");
   if(Array.isArray(fi.gearNotes)&&fi.gearNotes.length)krows+='<div class="fx kit"><em>Equipment notes</em> '+esc(fi.gearNotes.join(" · "))+"</div>";
-  return studioRow(fi,false,true)+'<div class="fx">'+n.join("")+"</div>"+krows+(opt&&opt.bare?"":rels)+streamRow;
+  var spChips=opt&&opt.bare?"":filmCraftChipsHTML(fi);
+  return studioRow(fi,false,true)+'<div class="fx">'+n.join("")+"</div>"+krows+spChips+(opt&&opt.bare?"":rels)+streamRow;
 }
 // A nominee given by title only, with the identity (and so the poster and facts) of the film it can be shown to be
 function identified(x,e,credits){
