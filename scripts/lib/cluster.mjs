@@ -113,6 +113,7 @@ export function compactSignals(cs) {
   if (!cs || typeof cs !== "object") return undefined;
   const lead = String(cs.leadText || "");
   return {
+    ...(cs.gamblingLink ? { gamblingLink: true } : {}),
     leadText: lead.slice(0, 280), shingleHashes: Array.isArray(cs.shingleHashes) ? cs.shingleHashes.slice(0, 160) : shingleHashes(lead).slice(0, 160),
     quotes: (cs.quotes || []).slice(0, 3).map((q) => String(q).slice(0, 200)), citedOutlets: (cs.citedOutlets || []).slice(0, 6),
     outboundUrls: (cs.outboundUrls || []).slice(0, 6), normalizedSlug: String(cs.normalizedSlug || "").slice(0, 160),

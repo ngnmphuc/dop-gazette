@@ -1,5 +1,6 @@
 // Shared Two-Layer Editorial Gatekeeper, 3-Tier Cinema Region Priority, Quality/Notability Gate,
 // Editorial Scoring (1-100), and Headline Clutter Cleaner (pure Node.js, zero dependencies).
+import { newsExclusion } from "./news-policy.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -138,6 +139,8 @@ export function evaluateEditorialGate(item, { watchlistSet = null } = {}) {
   const src = String(item?.s || item?.source || "");
   const text = `${title} ${rawTitle} ${body}`;
 
+  const veto = newsExclusion(item);
+  if (veto) return { pass: false, reason: veto.code, field: veto.field, regionTier: 3, editorialScore: 0, signals: [] };
   if (isBlockedTabloidDomain(url || dom, src)) {
     return { pass: false, reason: "blocked_tabloid_domain", regionTier: 3, editorialScore: 0, signals: [] };
   }

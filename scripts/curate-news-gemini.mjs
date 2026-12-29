@@ -8,6 +8,7 @@
 // - Automatic Fallback: if GEMINI_API_KEY is unset, rate-limited, or errors, falls back cleanly
 //   to existing regex rules (scripts/lib/classify.mjs) and deterministic clustering (scripts/lib/cluster.mjs)
 //   without corrupting or emptying existing JSON files.
+import { AI_REASONS, NEWS_BRIEF } from "./lib/news-policy.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -34,6 +35,7 @@ export const CURATION_SCHEMA = {
         type: "OBJECT",
         properties: {
           key: { type: "STRING", description: "Exact item key passed in the input batch." },
+          exclusion: { type: "STRING", enum: AI_REASONS, description: "Use a specific reason only for a clear rejection supported in the supplied text; otherwise none." },
           lane: {
             type: "STRING",
             enum: VALID_LANES,
@@ -45,7 +47,7 @@ export const CURATION_SCHEMA = {
           editorialScore: { type: "INTEGER", description: "Editorial priority score from 1 to 100 combining craft depth, regional tier, notability (festivals/awards/acclaim/watchlist DoP), and source credibility (0 if rejected)." },
           regionTier: { type: "INTEGER", description: "Cinema region priority tier: 1 (Europe, Hollywood/North America, East Asia), 2 (Latin America, MENA, Southeast Asia), 3 (Sub-Saharan Africa, South Asia indie/festival only, Oceania)." },
         },
-        required: ["key", "lane", "craft", "dops", "searchKeywords"],
+        required: ["key", "lane", "craft", "dops", "searchKeywords", "exclusion"],
       },
     },
   },
@@ -168,23 +170,25 @@ export async function curateBatch(batch, { geminiFn = callGeminiJSON, allowFallb
     source: it.source,
     domain: it.d || "",
     snippet: String(it.snippet || "").slice(0, 260),
+    hasKeywords: it.hasKeywords || undefined,
     borderline: isBorderlineOutlet(it.u || it.d, it.source) ? true : undefined,
   }));
   const systemInstruction = [
-    "You are the chief cinematography editor for The DoP Gazette.",
+    NEWS_BRIEF,
+    "For a rejection, mark exclusion only with direct evidence: unrelated namesake, social_clip with no instruction, unrelated_bts outside filmmaking, or advertorial. Use none otherwise. A real on-set breakdown stays even if tagged #shorts.",
     "Enforce our 3-Tier Cinema Region Priority & 6-Signal Quality/Notability Gate across Cinematography, Film News, and TV Series:",
     "- Region Tier 1 (Core): Europe, Hollywood & North America, East Asia (Japan, South Korea, Taiwan, Hong Kong, China).",
     "- Region Tier 2 (Auteur & High-Growth): Latin America, MENA, Southeast Asia.",
     "- Region Tier 3 (Selective): Sub-Saharan Africa, South Asia (INDEPENDENT & FESTIVAL BRANCH ONLY — accept Cannes/Locarno/Venice/Sundance/arthouse South Asian cinema; STRICTLY REJECT commercial Bollywood/regional PR, celebrity sequel/cameo rumors, and mass-market fluff), Oceania.",
-    "- Quality & Notability Gate (accept only if tied to >=1 signal): (1) Recognized Film/TV Festivals, (2) Awards & Craft Prizes (Oscars, ASC, BAFTA, BSC, Camerimage, Emmys, Spirit, Gotham, BIFA, EFA, Asian Film Awards), (3) Tier-1 Craft/Film Press, (4) High Ratings/Critical Acclaim, (5) Major Box Office Breakout, (6) Tracked/Watchlist DoPs or Deep Technical Craft.",
+    "- Quality & Notability Gate (accept only if tied to >=1 signal): (1) Recognized Film/TV Festivals, (2) Awards & Craft Prizes (Oscars, ASC, BAFTA, BSC, Camerimage, Emmys, Spirit, Gotham, BIFA, EFA, Asian Film Awards), (3) substantial reporting about a specific work or filmmaker, (4) High Ratings/Critical Acclaim, (5) Major Box Office Breakout, (6) Tracked/Watchlist DoPs or Deep Technical Craft.",
     "Classify each article into one of 4 exact lanes:",
     "- `main_craft`: genuine cinematography craft, DoP interviews, lighting/lens/camera/film-stock/DI breakdowns, camera-prize news.",
-    "- `gear_minor`: minor camera/lens firmware updates, routine accessory drops, or commercial gear blurbs.",
+    "- `gear_minor`: minor camera/lens firmware updates, routine accessory updates with a concrete on-set use.",
     "- `film_press`: substantive film/TV/festival/director news meeting the Quality Gate.",
     "- `rejected`: tabloid gossip, celebrity rumors ('Will [Actor] Return...'), commercial Bollywood/regional PR, generic distribution deals, box-office fluff, PR promos, clickbait, or filler without notability.",
     "- Set `craft: true` ONLY for genuine cinematography craft (`main_craft` or substantive craft interviews); `craft: false` for `rejected` and non-craft noise.",
     "- Score `editorialScore` (1-100; 0 if rejected) combining craft depth, regional tier, notability, and source credibility, and set `regionTier` (1, 2, or 3).",
-    "- For non-rejected items, tag relevant `dops` and provide `searchKeywords`. Never invent summary fields.",
+    "- Only tag cinematographers explicitly named in the input. Return empty searchKeywords for rejected items and those flagged hasKeywords. Never invent summary fields.",
     "- Return one object per input `key` using the exact `key` string.",
   ].join("\n");
 
@@ -207,11 +211,13 @@ export async function curateBatch(batch, { geminiFn = callGeminiJSON, allowFallb
 
   for (const row of Array.isArray(res.data?.items) ? res.data.items : []) {
     if (!row || typeof row.key !== "string") continue;
-    const inputItem = byKey.get(row.key) || {};
+    if (!byKey.has(row.key) || results.has(row.key) || typeof row.craft !== "boolean") continue;
+    if (row.lane != null && !VALID_LANE_SET.has(row.lane)) continue;
+    const inputItem = byKey.get(row.key);
     const gate = evaluateEditorialGate(inputItem);
-    const rawLane = String(row.lane || "").trim();
-    const craft = Boolean(row.craft);
-    const lane = VALID_LANE_SET.has(rawLane) ? rawLane : (craft ? "main_craft" : "rejected");
+    const rawLane = row.lane;
+    const craft = row.craft;
+    const lane = rawLane ?? (craft ? "main_craft" : "rejected");
     const rawScore = Number(row.editorialScore);
     const editorialScore = lane === "rejected"
       ? 0
@@ -221,6 +227,7 @@ export async function curateBatch(batch, { geminiFn = callGeminiJSON, allowFallb
     results.set(row.key, {
       lane,
       craft: lane === "rejected" ? false : craft,
+      ...(lane === "rejected" && AI_REASONS.includes(row.exclusion) && row.exclusion !== "none" ? { exclusion: row.exclusion } : {}),
       dops: [...new Set((Array.isArray(row.dops) ? row.dops : []).map((s) => String(s || "").trim()).filter(Boolean))].slice(0, 4),
       editorialScore,
       regionTier,
@@ -452,7 +459,13 @@ function applyCuration(target, cur) {
         aiClassified: !cur.deterministicReject,
       };
     }
-    if (cur.deterministicReject) target.hid = 1;
+    // Preserve explicit blocklist behaviour. Other exclusions are reversible.
+    if (cur.blockedSource) target.hid = 1;
+    changed = true;
+  }
+  if (!cur.fallback && !cur.deterministicReject && target.aiExclusion !== cur.exclusion) {
+    if (cur.exclusion) target.aiExclusion = cur.exclusion;
+    else delete target.aiExclusion;
     changed = true;
   }
   if (target.aiCraft !== cur.craft) { target.aiCraft = cur.craft; changed = true; }
@@ -464,9 +477,9 @@ function applyCuration(target, cur) {
     target.regionTier = cur.regionTier;
     changed = true;
   }
-  if (cur.kw && cur.kw.length && JSON.stringify(target.kw || []) !== JSON.stringify(cur.kw)) { target.kw = cur.kw; changed = true; }
-  if (Array.isArray(cur.dops) && cur.dops.length && Array.isArray(target.n)) {
-    for (const d of cur.dops) if (!target.n.includes(d)) { target.n.push(d); changed = true; }
+  if (cur.kw && cur.kw.length && !target.kw?.length) { target.kw = cur.kw; changed = true; }
+  if (cur.lane !== "rejected" && Array.isArray(cur.dops) && cur.dops.length && Array.isArray(target.n)) {
+    for (const d of cur.dops) if (!target.n.includes(d) && [target.t, target.te, target.x, target.xe, target.contentSignals?.leadText].join(" ").toLowerCase().includes(d.toLowerCase())) { target.n.push(d); changed = true; }
   }
   // Deterministically clean redundant trailing site names / [EXCLUSIVE] clutter on display title
   if (target.t && typeof target.t === "string") {
@@ -504,21 +517,21 @@ export async function runNewsCuration({
   const register = (item, key, title, source, snippet) => {
     if (!key || !title) return;
     // Layer 1 deterministic pre-filter runs even before cache/Gemini
-    const gate = evaluateEditorialGate({ ...item, title, source, snippet });
+    const gate = evaluateEditorialGate({ ...item, aiExclusion: undefined, title, source, snippet });
     if (!gate.pass) {
-      const rej = { lane: "rejected", craft: false, dops: [], editorialScore: 0, regionTier: 3, deterministicReject: true };
+      const rej = { lane: "rejected", craft: false, dops: [], editorialScore: 0, regionTier: 3, deterministicReject: true, blockedSource: gate.reason === "blocked_tabloid_domain" };
       if (applyCuration(item, rej)) deterministicUpdated++;
       return;
     }
     const cleanTitle = cleanHeadlineClutter(title, source) || title;
-    const h = contentHash({ v: 3, title: cleanTitle, snippet: String(snippet || "").slice(0, 260) });
+    const h = contentHash({ v: 4, title: cleanTitle, snippet: String(snippet || "").slice(0, 260) });
     const cached = cacheGet(cache, key, h, { ttlDays: 90, now });
     if (cached) {
       if (applyCuration(item, cached)) deterministicUpdated++;
       return;
     }
-    if (pending.length < maxNewItems && !targetsByKey.has(key)) {
-      pending.push({ key, title: cleanTitle, source, snippet, d: item.d || "", u: item.u || "", n: item.n || [], hash: h, priority: isBorderlineOutlet(item.u || item.d, source) ? 1 : 0 });
+    if (!targetsByKey.has(key)) {
+      pending.push({ key, title: cleanTitle, source, snippet, hasKeywords: !!item.kw?.length, d: item.d || "", u: item.u || "", n: item.n || [], hash: h, priority: isBorderlineOutlet(item.u || item.d, source) ? 1 : 0 });
       targetsByKey.set(key, item);
     }
   };
@@ -526,7 +539,7 @@ export async function runNewsCuration({
   if (Array.isArray(latest)) {
     for (const x of latest) {
       if (!x || !x.u) continue;
-      register(x, `feed:${x.id || x.u}`, x.te || x.t || "", x.s || x.d || "", x.xe || x.x || "");
+      register(x, `feed:${x.id || x.u}`, x.te || x.t || "", x.s || x.d || "", x.xe || x.contentSignals?.leadText || x.x || "");
     }
   }
   if (words && words.people && typeof words.people === "object") {
@@ -540,6 +553,7 @@ export async function runNewsCuration({
 
   // Prioritize borderline outlets for Gemini inspection first
   pending.sort((a, b) => b.priority - a.priority);
+  pending.splice(Math.max(0, maxNewItems));
 
   let processed = 0;
   let updated = deterministicUpdated;
@@ -604,9 +618,9 @@ export async function runPressDesk({ root = ROOT, geminiFn = callGeminiJSON, now
   const recent = latest.filter((x) => x && x.id && !x.hid && now - storyTimestampMs(x) <= hours * 3600e3);
   // 1. unjudged stories already in the list
   const open = recent.filter((x) => majorFeed(x) && (!x.ai || (x.ai.k && x.ai.s === undefined)));
-  const ai = open.length ? await judgePress(open.map((x) => ({ url: x.u, title: x.te || x.t, desc: x.xe || x.x || "", outlet: x.s, section: majorFeed(x).section || "" })), { cache, geminiFn, now, maxItems: 60, budgetMs: 60000, upgrade: true, known: recent.filter((x) => x.ai && x.ai.s).map((x) => x.ai.s) }) : { judged: 0, kept: 0, rejected: 0, cached: 0, failed: "" };
+  const ai = open.length ? await judgePress(open.map((x) => ({ url: x.u, title: x.te || x.t, desc: x.xe || x.x || "", contentSignals: x.contentSignals, hasKeywords: !!x.kw?.length, outlet: x.s, section: majorFeed(x).section || "" })), { cache, geminiFn, now, maxItems: 60, budgetMs: 60000, upgrade: true, known: recent.filter((x) => x.ai && x.ai.s).map((x) => x.ai.s) }) : { judged: 0, kept: 0, rejected: 0, cached: 0, failed: "" };
   let marked = 0;
-  for (const x of open) { const c = verdictOf(cache, x.u, now); if (c) { const { w, ...v } = c; x.ai = v; if (w) x.kw = w; if (v.tv) x.sec = "tv"; marked++; } }
+  for (const x of open) { const c = verdictOf(cache, x.u, now); if (c) { const { w, ...v } = c; x.ai = v; if (w && !x.kw?.length) x.kw = w; if (v.tv) x.sec = "tv"; marked++; } }
   if (marked && !dryRun) { save(latestPath, "[\n" + latest.map((x) => JSON.stringify(x)).join(",\n") + "\n]\n"); saveAiCache(feed("press-ai.json"), cache, { maxEntries: 12000, ttlDays: 120, now }); }
   // 2. one event, several outlets
   const shown = recent.filter((x) => { const g = filmGate(x); return g.ok && !g.pending; });

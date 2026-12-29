@@ -18,9 +18,10 @@ const esc = (s) => clean(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace
 const date = (s) => { const t = Date.parse(s || ""); return Number.isFinite(t) ? new Date(t).toUTCString() : ""; };
 const httpUrl = (u) => { try { const x = new URL(u); return /^https?:$/.test(x.protocol) ? x.href : ""; } catch { return ""; } };
 
-const articles = (x) => x && !ascIssueIndex(x.t, x.u, x.te);
-const list = JSON.parse(fs.readFileSync(path.join(dir, "data/feed/latest.json"), "utf8")).filter(articles);
-const film = (() => { try { return JSON.parse(fs.readFileSync(path.join(dir, "data/film/latest.json"), "utf8")).filter(articles); } catch { return []; } })();
+const off = (() => { try { return JSON.parse(fs.readFileSync(path.join(dir, "data/feed/offfront.json"), "utf8")); } catch { return {}; } })();
+const articles = (x) => x && !ascIssueIndex(x.t, x.u, x.te) && !off.duplicates?.[x.id];
+const list = JSON.parse(fs.readFileSync(path.join(dir, "data/feed/latest.json"), "utf8")).filter(x => articles(x) && !off.ids?.[x.id]);
+const film = (() => { try { return JSON.parse(fs.readFileSync(path.join(dir, "data/film/latest.json"), "utf8")).filter(x => articles(x) && !off.film?.[x.id]); } catch { return []; } })();
 // Newest first by effective time (publication capped at collection), as on the site
 const eff = (x) => { const p = Date.parse(x.p || ""), a = Date.parse(x.at || ""); return Number.isFinite(p) && Number.isFinite(a) ? Math.min(p, a) : Number.isFinite(p) ? p : Number.isFinite(a) ? a : 0; };
 const byTime = (a, b) => eff(b) - eff(a);

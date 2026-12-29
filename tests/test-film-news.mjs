@@ -7,6 +7,7 @@
 // fails when the real-case accuracy falls under 95 % or a miss is not marked "known".
 // Plus reason codes and structure checks.
 import "./tv-config-only.mjs";
+import "./test-news-policy.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";

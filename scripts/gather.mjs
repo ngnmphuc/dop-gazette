@@ -901,7 +901,7 @@ const outletOf = (r) => { const f = majorFeed(r); if (f) return pressReport.outl
     r.sec = s && s.size === 1 && s.has("tv") ? "tv" : 1;
     const pt = r.pub ? Date.parse(r.pub) : 0, tk = titleKey(r.title || "");
     if (seen.has(hash(cu)) || (tk && seen.has(hash("t:" + tk))) || (pt && NOW_MS - pt > FILM_DAYS * DAY) || !r.title || junkTitle(r.title, r.src)) continue;
-    todo.push({ url: r.url, title: r.title, desc: r.desc || "", outlet: majorFeed(r).outlet || r.src, section: majorFeed(r).section || "" });
+    todo.push({ url: r.url, title: r.title, desc: r.desc || "", contentSignals: r.contentSignals, outlet: majorFeed(r).outlet || r.src, section: majorFeed(r).section || "" });
   }
   // The integration harness (GATHER_REWRITE) never calls out
   pressReport.ai = process.env.GATHER_REWRITE ? { judged: 0, kept: 0, rejected: 0, cached: 0, failed: "", skipped: true } : await judgePress(todo, { cache: pressCache, now: NOW_MS, maxItems: L.pressAiPerRun ?? 90, known: (await readJSON(P("data", "film", "latest.json"), [])).filter((x) => x.ai && x.ai.s && NOW_MS - Date.parse(x.at || 0) < 3 * DAY).map((x) => x.ai.s) });
@@ -960,7 +960,7 @@ for (const r of raws) {
   else ok = strong || tech || (names.length > 0 && r.via !== "itunes" && (hasFilm(text) || r.via === "yt")); // a watchlist DoP in a video title is enough
   // The cinematography gate (classify.mjs screen()): hard headline patterns, social prompts and source-tier strictness
   let screenWhy = "";
-  if (ok) { const g = screen({ mk: mk && names.length ? mk.t : "", title: r.title, desc: r.desc || "", titleEn: r.te || "", trust: r.trust || "", names, dom: r.dom || "", feed: r.feed || "", sec: r.sec || "", url: r.url || "" }); if (!g.ok) { ok = false; screenWhy = g.why || "cinematography-screen"; } }
+  if (ok) { const g = screen({ contentSignals: r.contentSignals, source: r.src, mk: mk && names.length ? mk.t : "", title: r.title, desc: r.desc || "", titleEn: r.te || "", trust: r.trust || "", names, dom: r.dom || "", feed: r.feed || "", sec: r.sec || "", url: r.url || "" }); if (!g.ok) { ok = false; screenWhy = g.why || "cinematography-screen"; } }
   if (ok && pressGate.filterTrace?.matchedRules?.includes("actor-only-award-selection")) ok = false;
   // Politics, casting, streaming lists, film music, celebrity features (filter-rules scope "cinematography"):
   // never in the cinematography stream unless the headline names a watchlist DoP or a cinematography term

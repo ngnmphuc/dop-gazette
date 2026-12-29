@@ -79,16 +79,17 @@ const urls = [{ loc: SITE, freq: "hourly", pri: "1.0" }];
 // ---- stories of the last 30 days
 const now = Date.now(), since = now - DAYS * 864e5;
 const seen = new Map();
-const add = (x) => { if (x && safeId(x.id) && x.t && !x.hid && !excludedPromo(x.t) && !excludedPromo(x.te) && !synd(x) && !seen.has(x.id)) { const t = Date.parse(x.p || x.at || ""); if (Number.isFinite(t) && t >= since && t <= now + 864e5) seen.set(x.id, x); } };
+const excluded = read("data/feed/offfront.json", {});
+const add = (x, film = false) => { if (x && !(film ? excluded.film : excluded.ids)?.[x.id] && safeId(x.id) && x.t && !x.hid && !excludedPromo(x.t) && !excludedPromo(x.te) && !synd(x) && !seen.has(x.id)) { const t = Date.parse(x.p || x.at || ""); if (Number.isFinite(t) && t >= since && t <= now + 864e5) seen.set(x.id, x); } };
 const daysDir = path.join(dir, "data/feed/days");
 const dayFiles = fs.existsSync(daysDir) ? fs.readdirSync(daysDir).filter((f) => /^\d{4}-\d{2}-\d{2}\.json$/.test(f)).sort().reverse() : [];
 for (const f of dayFiles) {
   if (Date.parse(f.slice(0, 10)) < since - 864e5) break;
   const L = read("data/feed/days/" + f, []);
-  (Array.isArray(L) ? L : L.items || []).forEach(add);
+  (Array.isArray(L) ? L : L.items || []).forEach(x => add(x));
 }
-read("data/feed/latest.json", []).forEach(add);
-read("data/film/latest.json", []).forEach(add);
+read("data/feed/latest.json", []).forEach(x => add(x));
+read("data/film/latest.json", []).forEach(x => add(x, true));
 const stories = [...seen.values()].sort((a, b) => Date.parse(b.p || b.at) - Date.parse(a.p || a.at));
 const kindType = { Interview: "Interview", Podcast: "PodcastEpisode", Video: "VideoObject" };
 writeAll("s", stories.map((x) => {

@@ -1,4 +1,5 @@
 // Zero-request RSS/Atom content extraction. Preserve links and quoted/source signals before HTML is stripped.
+import { gamblingLink } from "./news-policy.mjs";
 const TRACKING = /^(utm_[a-z0-9_]+|fbclid|gclid|mc_[a-z]+|ref|ref_src|campaign|source)$/i;
 const SOCIAL_HOST = /(^|\.)(facebook|instagram|x|twitter|tiktok|threads|pinterest|linkedin)\.com$/i;
 const SHARE_PATH = /\/(?:share|sharing|intent|newsletter|subscribe|signup)(?:\/|$)/i;
@@ -65,6 +66,12 @@ export function extractContentSignals(rawHtml, articleUrl = "", fallbackText = "
     if (!outboundUrls.includes(url)) outboundUrls.push(url);
   }
   const quotes = quotedPassages(leadText + "\n" + bodyText.slice(0,1200));
-  return { outboundUrls, leadText, bodyText, quotes, citedOutlets:citedOutlets(leadText), normalizedSlug: (()=>{try{return decode(new URL(articleUrl).pathname.split("/").filter(Boolean).join(" ")).replace(/[-_]+/g," ").toLowerCase()}catch{return ""}})() };
+  // Keep citation clustering restricted to the lead. Scan body paragraphs
+  // separately for commercial destinations, without retaining the article.
+  const article = html.slice(0, 500000).match(/<article\b[^>]*>([\s\S]*?)<\/article>/i)?.[1] || html.slice(0, 500000);
+  const gambling = /casino|gambl|poker|betting|slots/i.test(article)
+    && [...article.matchAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi)].some(p =>
+      [...p[1].matchAll(/<a\b[^>]*\bhref\s*=\s*["']([^"']+)["']/gi)].some(m => gamblingLink(m[1])));
+  return { ...(gambling ? { gamblingLink: true } : {}), outboundUrls, leadText, bodyText, quotes, citedOutlets:citedOutlets(leadText), normalizedSlug: (()=>{try{return decode(new URL(articleUrl).pathname.split("/").filter(Boolean).join(" ")).replace(/[-_]+/g," ").toLowerCase()}catch{return ""}})() };
 }
 export function normalizeCanonicalUrl(url) { return normalizeContentUrl(url); }

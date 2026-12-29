@@ -31,6 +31,7 @@ export async function selectiveLeadFetch(items,{fetchImpl=globalThis.fetch,skipF
     if(cache.has(key)){x.contentSignals={...(x.contentSignals||{}),...cache.get(key)};x.leadFetchStatus="ok";continue}
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),Math.min(TIMEOUT_MS,timeoutMs));
     try{const r=await fetchImpl(url,{signal:controller.signal,headers:{accept:"text/html"}});if(!r.ok)throw new Error("http_"+r.status);const html=await r.text();const lead=parseLead(html);const fetched=extractContentSignals(html,url,"",{leadLinksOnly:true});const merged={
+      ...(fetched.gamblingLink ? { gamblingLink: true } : {}),
       leadText:lead||fetched.leadText,
       bodyText:fetched.bodyText||cs.bodyText||"",
       outboundUrls:[...new Set([...(cs.outboundUrls||[]),...fetched.outboundUrls])],

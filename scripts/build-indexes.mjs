@@ -62,6 +62,15 @@ export async function buildIndexes({ full = false } = {}) {
   const recentById = new Map();
   for (const x of await readArray(path.join(FEED, "latest.json"))) if (x && typeof x.id === "string" && !recentById.has(x.id)) recentById.set(x.id, { ...x, _stream: "cinematography" });
   for (const x of await readArray(path.join(ROOT, "data", "film", "latest.json"))) if (x && typeof x.id === "string" && !recentById.has(x.id)) recentById.set(x.id, { ...x, _stream: "film" });
+  // Curation is written after gathering. Project only corroborated exclusions
+  // onto day copies with the same ID so Search and DoP counts agree with Home.
+  const reviewed = new Map();
+  for (const x of recentById.values()) {
+    if (x._stream === "cinematography" && x.aiExclusion && x.aiLane === "rejected") {
+      const decision = screenStored(x);
+      if (!decision.ok && decision.code?.startsWith("ai_")) reviewed.set(x.id, decision);
+    }
+  }
   const recentStories = [...recentById.values()].filter((x) => !x.hid && !synd(x) && (x._stream === "film" ? filmShown(x) : screenStored(x).ok));
   // The 72-hour window ends at the newest collection time in the data, not at the wall clock: with Date.now() the
   // groups changed whenever a story crossed the 72-hour mark between two runs, so a run without news rewrote the data
@@ -163,7 +172,7 @@ export async function buildIndexes({ full = false } = {}) {
   const filterV4Text = await fs.readFile(path.join(ROOT, "config", "filter-v4.json"), "utf8").catch(() => "{}");
   const keywordsText = await fs.readFile(path.join(FEED, "search", "keywords.json"), "utf8").catch(() => "");
   const keywordsMap = (() => { try { const j = JSON.parse(keywordsText || "{}"); return j && typeof j.articles === "object" && j.articles ? j.articles : {}; } catch { return {}; } })();
-  const ruleKey = sha([cfgText, filterText, filterV4Text, keywordsText, await fs.readFile(path.join(ROOT, "config", "overrides.json"), "utf8").catch(() => ""), ...(await Promise.all(["build-indexes.mjs", "../js/cinegate.js", "lib/taxonomy.mjs", "lib/classify.mjs", "lib/filter-v4.mjs", "lib/film-news.mjs", "lib/cluster.mjs", "lib/util.mjs", "lib/overrides.mjs", "lib/dup-title.mjs"].map((f) => fs.readFile(path.join(here, f), "utf8").catch(() => ""))))].join("\u0000"));
+  const ruleKey = sha([JSON.stringify([...reviewed]), cfgText, filterText, filterV4Text, keywordsText, await fs.readFile(path.join(ROOT, "config", "overrides.json"), "utf8").catch(() => ""), ...(await Promise.all(["build-indexes.mjs", "../js/cinegate.js", "lib/taxonomy.mjs", "lib/classify.mjs", "lib/editorial-gate.mjs", "lib/news-policy.mjs", "../config/editorial-priority.json", "lib/filter-v4.mjs", "lib/film-news.mjs", "lib/cluster.mjs", "lib/util.mjs", "lib/overrides.mjs", "lib/dup-title.mjs"].map((f) => fs.readFile(path.join(here, f), "utf8").catch(() => ""))))].join("\u0000"));
   const CACHE = path.join(FEED, "index-cache.json");
   let cache = full ? null : JSON.parse(await fs.readFile(CACHE, "utf8").catch(() => "null"));
   if (!cache || cache.v !== 1 || cache.key !== ruleKey) cache = { v: 1, key: ruleKey, months: {} };
@@ -197,7 +206,7 @@ export async function buildIndexes({ full = false } = {}) {
         const rule = overrideOf(OVR, x);
         if (rule) applyOverride(x, rule);
         if (x.hid || excludedPromo(x.t) || excludedPromo(x.te) || synd(x)) continue; // hidden by an override (or a republisher copy): still found by id, not listed in Search or the DoP statistics
-        const g = screenStored(x);
+        const g = reviewed.get(x.id) || screenStored(x);
         // DoP counts and pages must not be inflated by a story that the current cinematography gate hides.
         if (g.ok && !duplicateOf[x.id] && Array.isArray(x.n) && !seenEv.has(x.id)) { seenEv.add(x.id); ev.push([x.id, when(x), x.te || x.t || "", [...new Set(x.n)]]); }
         if (m.has(x.id)) continue;

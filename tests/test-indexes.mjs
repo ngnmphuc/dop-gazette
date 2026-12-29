@@ -112,6 +112,27 @@ check(!oldFilmOff.f0000000104, "Film News archive keeps a genuine screen adaptat
   check(rows.length === 2 && rows.every(row => !row.off && !row.dup) && !rows.find(row => row.id === clips[1].id).cl,
     "Search drops stale duplicate labels for different uploads from one channel");
 }
+// The two lists and the archive must agree even if Gemini ran after the day file was saved.
+{
+  const day = "2026-11-22";
+  const clip = story("f00000fa001", day, { t: "Behind the scenes at a recording studio", s: "YouTube", m: "v", v: "yt" });
+  const kept = story("f00000fa002", day, { t: "Cinematographer Roger Deakins on camera movement", n: ["Roger Deakins"] });
+  const bank = story("f00000fa003", day, { t: "Producer closes $20m credit facility with bank", f:"deadline-film", k:"Interview", ai:{k:1,p:"production"} });
+  const latestPath = path.join(tmp, "data/feed/latest.json");
+  write(day,[clip,kept]);
+  fs.writeFileSync(latestPath, JSON.stringify([{...clip,aiLane:"rejected",aiExclusion:"unrelated_bts"},kept]));
+  fs.mkdirSync(path.join(tmp, "data/film"),{recursive:true});
+  fs.writeFileSync(path.join(tmp, "data/film/latest.json"),JSON.stringify([bank]));
+  run();
+  const current = snap();
+  const off = JSON.parse(current["data/feed/offfront.json"]);
+  check(off.film[bank.id] === "corporate_finance" && off.ids[clip.id] === "ai_unrelated_bts" && !off.ids[kept.id], "archive and latest use the same exclusions");
+  const rows = JSON.parse(current["data/feed/search/2026-11.json"]);
+  check(rows.find(e=>e.id===clip.id)?.off === "ai_unrelated_bts", "corroborated rejection also hides the archived search row");
+  execFileSync(process.execPath,[path.join(REPO,"scripts/build-rss.mjs"),tmp]);
+  const rss = file => fs.readFileSync(path.join(tmp,file),"utf8");
+  check(!rss("rss-interviews.xml").includes(bank.id) && !rss("feed.xml").includes(clip.id) && rss("feed.xml").includes(kept.id), "RSS excludes rejected news and keeps real interviews");
+}
 fs.rmSync(tmp, { recursive: true, force: true });
 console.log(fail ? `Index test: ${fail} failures` : "Index test: all passed");
 process.exit(fail ? 1 : 0);

@@ -7,6 +7,7 @@ import { filmNewsV4, FILTER_RULES_V4 } from "./filter-v4.mjs";
 import { filmNewsCheck, FILM_NEWS_V, tabloidPersonal, isTvStory, isEditorialTvStory, pressReject, leadReject, castingOnly, craftRescue, quotedTitle, dbPage, majorNoise, majorPillar } from "./film-news.mjs";
 import { execMove, pillarOf } from "../../js/filmpillars.js";
 import { sportNews, SPORT_DOM } from "./sport.mjs";
+import { subjectCollision, tradeEvidence } from "./news-policy.mjs";
 import { evaluateEditorialGate } from "./editorial-gate.mjs";
 import fsSync from "node:fs";
 import pathMod from "node:path";
@@ -570,6 +571,8 @@ export function cineReject(story) {
   return null;
 }
 export function screen(story) {
+  const policy = evaluateEditorialGate({ ...story, t: story.title, te: story.titleEn, x: story.desc, u: story.url, d: story.dom });
+  if (!policy.pass) return { ok: false, why: policy.reason, code: policy.reason };
   const title = String(story.title || ""), lede = String(story.desc || "").slice(0, 320), trust = story.trust || "";
   const names = story.names || [];
   // Previously indexed videos can carry a film and DoP assigned from a travel idiom.
@@ -730,20 +733,36 @@ const FILM_FEED = (x) => ["film", "craft", "core"].includes(TIER.get(String(x.f 
 const TRADES = /(^|\.)(variety|deadline|hollywoodreporter|ew|thewrap|indiewire|goldderby)\.com$/i;
 const LOCAL = (() => { const c = (FILTER_RULES_V4.filmNews || {}).localPress || {}; return { d: c.domains || [], s: new RegExp(c.sources || "(?!)", "i") }; })();
 const localPress = (x, dom) => LOCAL.d.some((d) => dom === d || dom.endsWith("." + d)) || LOCAL.s.test(String(x.s || "").trim());
-/** Film News: the rules, and for the major film press (config majorFilmPress) what Gemini or the relaxed rules decided */
+/** Editorial exclusions precede both AI and craft/source preferences. */
 export function filmGate(x) {
+  // Nothing, including an old positive verdict, can override a shared exclusion.
+  const policy = evaluateEditorialGate(x);
+  if (!policy.pass) {
+    const code = ({ not_article: "not_article", corporate_finance: "reject_industry_biz", list_filler: "reject_listicle",
+      clickbait_rumor_fluff: "reject_gossip", blocked_tabloid_domain: "reject_gossip", south_asia_commercial_pr: "reject_pop_promo",
+      unrelated_namesake: "insufficient_film_context", unrelated_bts: "insufficient_film_context" })[policy.reason] || "irrelevant_promotion";
+    return { ok: false, code, why: policy.reason, detail: policy.reason, lane: "reject",
+      filterTrace: { lane: "reject", action: "reject", matchedRules: [policy.reason], matchedField: policy.field || "editorial", shieldApplied: false, grayZone: false, reason: policy.reason, clusterKey: "" } };
+  }
   const g = pressGate(x), m = majorFeed(x);
   // an address that is no article, a republisher or a foreign headline waiting for its translation: the rules alone
   if (!m || g.code === "not_article" || g.pending || !String(x.te || x.title || x.t || "").trim()) return g;
   const title = String(x.te || x.title || x.t || ""), original = String(x.t || x.title || ""), url = String(x.u || x.url || ""), ai = x.ai && (x.ai.k === 0 || x.ai.k === 1) ? x.ai : null;
   const say = (ok, code, rule, detail) => ({ ...g, ok, why: ok ? "" : code, code, pillar: ok ? code : undefined, by: ok ? "press" : undefined, detail, uncertain: false, lane: ok ? "film_press" : "reject", filterTrace: { ...(g.filterTrace || {}), lane: ok ? "film_press" : "reject", action: ok ? "accept" : "reject", matchedRules: [ok ? rule : code], matchedField: ai ? "ai" : "headline", reason: detail } });
+  // An AI keep can resolve ambiguity, never reinstate an ad or database page.
+  if (!g.ok && (g.code === "irrelevant_database" || /^(?:betting-promo|crypto-promo|coupon-deal|explicit-product-ad|url-commercial-path|dp-world-entity|korean-democratic-party-politics|gear sale)$/.test(g.detail))) return g;
+  const n = majorNoise({ title, original: original !== title ? original : "", url, desc: x.xe || x.x || "", dom: x.d, source: x.s });
+  if (n && !subjectCollision(title, n.code)) {
+    const drop = say(false, n.code, "", n.why);
+    drop.filterTrace.matchedField = "trade_rules";
+    return drop;
+  }
   if (ai && !ai.k) return say(false, NOISE_CODE[ai.r] || "irrelevant_gossip", "", "smart filter: " + ai.r);
   if (g.ok) return ai && ai.p && g.by !== "headline" ? say(true, ai.p, "major-press", "smart filter") : g;
-  if (ai) return say(true, ai.p || majorPillar({ title, section: m.section, code: g.detail }), "major-press", "smart filter");
-  const n = majorNoise({ title, original: original !== title ? original : "", url });
-  if (n) return say(false, n.code, "", n.why);
+  if (ai && ai.p) return say(true, ai.p, "major-press", "smart filter");
+  if (!tradeEvidence(x, m.section)) return say(false, "insufficient_film_context", "", "no film or craft evidence");
   const p = pillarOf({ title, original, url, hint: m.pillar || "" });
-  return say(true, majorPillar({ title, section: m.section, pillar: p.pillar }), "major-press", "major film press: not noise (" + g.code + ")");
+  return say(true, majorPillar({ title, section: m.section, pillar: p.pillar }), "major-press", "trade subject (" + g.code + ")");
 }
 function pressGate(x) {
   const title = String(x.te || x.title || x.t || "").replace(/\s+/g, " ").trim();

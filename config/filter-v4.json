@@ -20,7 +20,7 @@
     },
     {
       "id": "betting-promo",
-      "pattern": "\\b(?:sportsbook|betting (?:odds|tips|site|promo|bonus)|sports betting|casino|odds boost|stake now|bet now)\\b"
+      "pattern": "\\b(?:sportsbook|betting (?:odds|tips|site|promo|bonus)|sports betting|casino (?:bonus|promo|offers?|sites?|deposit|free spins)|odds boost|stake now|bet now)\\b"
     },
     {
       "id": "coupon-deal",
