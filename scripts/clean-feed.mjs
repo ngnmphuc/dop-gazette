@@ -6,6 +6,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { norm, stripHtml, clip, readJSON, writeLines } from "./lib/util.mjs";
 import { hasStrong, kindOf, nameMatcher, isPromo, junkTitle, junkUrl, techTags, isDeal, isCineShow, RULES, screenStored, filmGate } from "./lib/classify.mjs";
+import { evaluateEditorialGate } from "./lib/editorial-gate.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const FEED = path.join(ROOT, "data", "feed");
@@ -72,6 +73,7 @@ function clean(x) {
   // [gather] Reprocess the complete stored archive with the strengthened page-type classifier.
   if (x.u && junkUrl(x.u)) return null;
   if (/^(?:the-numbers\.com|boxofficemojo\.com)$/i.test(String(x.d || "").replace(/^www\./, ""))) return null;
+  if (!evaluateEditorialGate(x).pass) return null;
   if (isPromo(x.t) || blocked(x) || junkTitle(x.t, x.s)) return null;
   if (isDeal(x.t) && !hasStrong(x.t)) return null;
   // Search results whose publisher link turned out to be a tag, section or home page
@@ -137,7 +139,7 @@ if (Array.isArray(film) || toFilm.size) {
   const cur = Array.isArray(film) ? film : [];
   const moved = [...toFilm.values()].filter((x) => !cur.some((y) => y.id === x.id));
   const keep = [...moved, ...cur]
-    .filter((x) => !(NO_FILM.has(x.f) || isPromo(x.t) || blocked(x) || junkTitle(x.t, x.s) || (isDeal(x.t) && !hasStrong(x.t)) || (x.u && junkUrl(x.u)) || /^(?:the-numbers\.com|boxofficemojo\.com)$/i.test(String(x.d || "").replace(/^www\./, "")) || !filmGate({ t: x.t || "", te: x.te || "", x: x.x || "", xe: x.xe || "", d: x.d || "", u: x.u || "" }).ok || /(^|\.)(facebook\.com|instagram\.com|x\.com|twitter\.com|tiktok\.com)$/.test(x.d || "")))
+    .filter((x) => !(NO_FILM.has(x.f) || !evaluateEditorialGate(x).pass || isPromo(x.t) || blocked(x) || junkTitle(x.t, x.s) || (isDeal(x.t) && !hasStrong(x.t)) || (x.u && junkUrl(x.u)) || /^(?:the-numbers\.com|boxofficemojo\.com)$/i.test(String(x.d || "").replace(/^www\./, "")) || !filmGate({ t: x.t || "", te: x.te || "", x: x.x || "", xe: x.xe || "", d: x.d || "", u: x.u || "" }).ok || /(^|\.)(facebook\.com|instagram\.com|x\.com|twitter\.com|tiktok\.com)$/.test(x.d || "")))
     .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0) || Date.parse(b.p || 0) - Date.parse(a.p || 0))
     .slice(0, (CFG.limits || {}).filmLatest ?? 400);
   if (moved.length || keep.length !== cur.length) {

@@ -79,14 +79,16 @@ function subHTML(x){var p=pic(x);return'<article class="it sub'+(p?"":" noimg")+
 function leadHTML(x){var p=pic(x);return'<article class="it lead'+(p?"":" noimg")+arrive(x.id)+'">'+p+"<h3>"+titleA(x)+"</h3>"+origHTML(x)+(tx(x)?'<p class="x">'+esc(tx(x))+"</p>":"")+metaHTML(x,{pic:!!p})+"</article>"}
 // lv: the heading level of the headline (4 under a date heading, 3 elsewhere)
 function rowHTML(x,wide,noSnip,lv){var p=pic(x),h="h"+(lv||3);return'<article class="it row'+(wide?" wide":"")+(p?"":" noimg")+arrive(x.id)+'">'+p+"<div><"+h+">"+titleA(x)+"</"+h+">"+origHTML(x)+(tx(x)&&!noSnip?'<p class="x">'+esc(tx(x))+"</p>":"")+metaHTML(x,{pic:!!p})+serHTML(x)+alsoHTML(x)+"</div></article>"}
-// The copies of a story marked as duplicates (offfront.json duplicateGroups: the same outlet twice, or another outlet's
-// re-blog): named under the story instead of a second card
+// The copies of a story marked as duplicates (offfront.json duplicateGroups or clustered relatedSources):
+// shown as a compact expandable "+N related" toggle under the canonical lead
 function alsoHTML(x){
-  var ids=D.dupGroups&&D.dupGroups[x.id];if(!ids||!ids.length)return"";
-  var seen=new Set([x.s||x.d]),R=[];
-  ids.forEach(function(id){var y=findFeed(id);if(!y)return;var k=y.s||y.d;if(!k||seen.has(k))return;seen.add(k);R.push(y)});
+  var ids=D.dupGroups&&D.dupGroups[x.id],rel=Array.isArray(x.relatedSources)?x.relatedSources:[];
+  if((!ids||!ids.length)&&!rel.length)return"";
+  var seen=new Set([x.s||x.d,x.u||""]),R=[];
+  rel.forEach(function(y){if(!y)return;var k=y.u||y.id||y.s||y.d;if(!k||seen.has(k))return;seen.add(k);R.push(y)});
+  if(ids&&ids.length)ids.forEach(function(id){var y=findFeed(id);if(!y)return;var k=y.u||y.s||y.d;if(!k||seen.has(k))return;seen.add(k);R.push(y)});
   if(!R.length)return"";
-  return'<p class="trn"><b>Also covered by ('+R.length+')</b> '+R.slice(0,3).map(function(y){return'<a href="'+readHref(y)+'">'+esc(y.s||y.d||"")+"</a>"}).join(" · ")+(R.length>3?" · +"+(R.length-3)+" more":"")+"</p>";
+  return'<details class="trn rel-more"><summary>+'+R.length+' related</summary><span class="rel-links">'+R.map(function(y){var href=y.id&&findFeed(y.id)?readHref(findFeed(y.id)):safeUrl(y.u)||"#";var ext=href.indexOf("http")===0?' target="_blank" rel="noopener noreferrer"':"";var tag=y.m==="v"?" [Video]":y.m==="a"?" [Audio]":"";return'<a href="'+esc(href)+'"'+ext+'>'+esc((y.s||y.d||"Source")+tag)+"</a>"}).join(" · ")+"</span></details>";
 }
 /* ---------- video series ----------
    A channel posting a numbered series ("… | Road to Pro 1.6", "ToruńCAMERIMAGE 2026 | Day 7") fills a list with one
@@ -329,10 +331,13 @@ function trending(F){
 function awKick(html,c){return c.alert?html.replace(/<(h[23])>/,'<p class="awk">'+esc(c.alert.label)+"</p><$1>"):html}
 // "Also covered by (N)": the other outlets of a cluster; the first three named, all of them behind a toggle
 function trendNote(c){
-  var seen=new Set([c.lead.s||c.lead.d]),R=c.rest.filter(function(x){var k=x.s||x.d;if(seen.has(k))return false;seen.add(k);return true});
+  var seen=new Set([c.lead.s||c.lead.d,c.lead.u||""]),R=[];
+  (c.rest||[]).concat(Array.isArray(c.lead.relatedSources)?c.lead.relatedSources:[]).forEach(function(x){
+    if(!x)return;var k=x.u||x.s||x.d;if(!k||seen.has(k))return;seen.add(k);R.push(x);
+  });
   if(!R.length)return"";
-  var a=function(x){return'<a href="'+readHref(x)+'">'+esc(x.s||x.d||"")+"</a>"};
-  return'<p class="trn"><b>Also covered by ('+R.length+')</b> '+R.slice(0,3).map(a).join(" · ")+(R.length>3?' <details class="trn-more"><summary>+'+(R.length-3)+' more</summary>'+R.slice(3).map(a).join(" · ")+"</details>":"")+"</p>";
+  var a=function(x){var href=x.id&&findFeed(x.id)?readHref(findFeed(x.id)):safeUrl(x.u)||"#";var ext=href.indexOf("http")===0?' target="_blank" rel="noopener noreferrer"':"";var tag=x.m==="v"?" [Video]":x.m==="a"?" [Audio]":"";return'<a href="'+esc(href)+'"'+ext+'>'+esc((x.s||x.d||"Source")+tag)+"</a>"};
+  return'<details class="trn rel-more"><summary>+'+R.length+' related</summary><span class="rel-links">'+R.map(a).join(" · ")+"</span></details>";
 }
 // Home, six blocks, no story twice: 1 Lead and 2 Trending (stories the most outlets covered in 48 hours), 3 Craft &
 // Technique, 4 Latest wire (All / Cinematography / Film news, newest first by day), 5 DoP spotlight (the

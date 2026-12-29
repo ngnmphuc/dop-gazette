@@ -7,6 +7,7 @@ import { filmNewsV4, FILTER_RULES_V4 } from "./filter-v4.mjs";
 import { filmNewsCheck, FILM_NEWS_V, tabloidPersonal, isTvStory, isEditorialTvStory, pressReject, leadReject, castingOnly, craftRescue, quotedTitle, dbPage, majorNoise, majorPillar } from "./film-news.mjs";
 import { execMove, pillarOf } from "../../js/filmpillars.js";
 import { sportNews, SPORT_DOM } from "./sport.mjs";
+import { evaluateEditorialGate } from "./editorial-gate.mjs";
 import fsSync from "node:fs";
 import pathMod from "node:path";
 import { fileURLToPath } from "node:url";
@@ -655,6 +656,7 @@ export function screenStored(x, trust) {
   // the translated headline too, including stories from trusted core/craft sources.
   const titles = [x.t || "", x.te || ""].filter(Boolean).join(" ");
   { const tb = tabloidPersonal(x.te || "", x.t || ""); if (tb) return { ok: false, why: tb.why, code: tb.code }; }
+  { const eg = evaluateEditorialGate(x); if (!eg.pass) return { ok: false, why: eg.reason, code: eg.reason }; }
   { const aa = actorAward(x.t || "", x.te || ""); if (aa) return { ok: false, why: aa.why, code: aa.code }; }
   if (sectionTitle(x.t || "", x.s) || (x.te && sectionTitle(x.te, x.s))) return { ok: false, why: "not an article", code: "not_article" };
   if ((x.v === "gnews" || x.v === "bing") && x.u && !/news\.google\.com/.test(x.u) && junkUrl(x.u)) return { ok: false, why: "not an article (listing URL)", code: "not_article" };

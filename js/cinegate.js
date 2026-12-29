@@ -95,11 +95,17 @@ function ascIssueIndex(title, url, translated) {
       && /^\d{4}$/.test(page.searchParams.get("issues"));
   } catch { return false; }
 }
+// Layer 1 anti-fluff & tabloid blocking (shared policy with config/editorial-priority.json)
+const TABLOID_SRC = /\b(?:bollywoodshaadis|zoom\s*tv|zoomtventertainment|news18|pinkvilla|koimoi|bollywood\s*hungama|filmfare|startefacts|tellychakkar|india\s*forums|times\s*now|filmibeat|spotboye|peepingmoon|lehren)\b/i;
+const CLICKBAIT_FLUFF = /\bwill\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?\s+return\b|\breacts?\s+to\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?[’']s\s+cameo\b|\bamid\s+legal\s+controvers(?:y|ies)\b|\bthink\s+your\s+tv[’']s\s+acting\s+up\b|\bnetizens\s+react\b|\breflects\s+on\s+plans\s+for\s+sequel\b/i;
+
 function cineVerdict(x, ctx = {}) {
-  const t = both(x), all = t + " " + body(x), src = String(x.s || "") + " " + String(x.d || "");
+  const t = both(x), all = t + " " + body(x), src = String(x.s || "") + " " + String(x.d || "") + " " + String(x.u || "");
   const no = (why) => ({ keep: false, topic: "", pillar: "", why, code: NO_CODE[why] || "outside_cinematography", hot: false });
   if (ascIssueIndex(x.t, x.u, x.te)) return no("issue archive");
   if (excludedPromo(t)) return no("promotional reel");
+  if (TABLOID_SRC.test(src)) return no("not about cinematography");
+  if (CLICKBAIT_FLUFF.test(t)) return no("not about cinematography");
   if (x.mk && !titleContext(x.t||x.te, x.mk, x.n)) return no("ambiguous film title");
   const yes = (v) => { v.pillar = cinePillar(x, v, ctx); return v; };
   const house = HOUSE.test(src), pure = PURE.test(src) || (x.m === "a" || x.m === "v") && /cinematograph(?:y|ers?|innen)\b/i.test(String(x.s || "")), ft = fold(t);

@@ -47,8 +47,9 @@ function cineLead(){
   var pool=L.filter(function(x){return now-ft(x)<4*864e5});
   if(pool.length<8)pool=L.slice(0,40);
   return pickLead(pool,function(x){
-    var v=verdict(x),also=D.dupGroups&&D.dupGroups[x.id]?D.dupGroups[x.id].length:0,age=(now-ft(x))/864e5;
-    return(TOPIC_W[v.topic]||0)+(v.hot?4:0)+((x.n||[]).some(function(n){return aw.has(slug(n))})?3:0)+(safeUrl(x.i)?4:-2)+Math.min(also,4)+(x.te?-2:0)+(x.m==="v"?-1:0)-age*1.6;
+    var v=verdict(x),also=(D.dupGroups&&D.dupGroups[x.id]?D.dupGroups[x.id].length:0)+(Array.isArray(x.relatedSources)?x.relatedSources.length:0),age=(now-ft(x))/864e5;
+    var ed=typeof x.editorialScore==="number"?(x.editorialScore-50)/10:0;
+    return(TOPIC_W[v.topic]||0)+(v.hot?4:0)+((x.n||[]).some(function(n){return aw.has(slug(n))})?3:0)+(safeUrl(x.i)?4:-2)+Math.min(also,4)+ed+(x.te?-2:0)+(x.m==="v"?-1:0)-age*1.6;
   },5).map(function(x){return{lead:x,rest:[]}});
 }
 function filmLead(){
@@ -57,7 +58,7 @@ function filmLead(){
   function add(c){if(out.length>=5||used.has(c.lead.id))return;var K=subjects(c.lead);if(K.some(function(k){return used.has(k)}))return;K.concat(c.lead.id,c.rest.map(function(x){return x.id})).forEach(function(k){used.add(k)});out.push(c)}
   T.forEach(add);
   var now=Date.now();
-  filmNews().filter(function(x){return ok(x)&&safeUrl(x.i)&&now-ft(x)<3*864e5}).sort(function(a,b){return(b.sc||0)-(a.sc||0)||ft(b)-ft(a)}).forEach(function(x){add({lead:x,rest:[]})});
+  filmNews().filter(function(x){return ok(x)&&safeUrl(x.i)&&now-ft(x)<3*864e5}).sort(function(a,b){return((b.sc||0)+(b.editorialScore||50)/10)-((a.sc||0)+(a.editorialScore||50)/10)||ft(b)-ft(a)}).forEach(function(x){add({lead:x,rest:[]})});
   return out;
 }
 // Television: how it was made first, then the news of the series people talk about, one story per series
@@ -66,8 +67,9 @@ function tvLead(news){
   trendingTV().slice(0,30).forEach(function(o,i){o.news.forEach(function(x){rank[x.id]=30-i})});
   var pool=L.filter(function(x){return now-ft(x)<(news?6:14)*864e5});if(pool.length<8)pool=L.slice(0,40);
   return pickLead(pool,function(x){
-    var also=D.dupGroups&&D.dupGroups[x.id]?D.dupGroups[x.id].length:0;
-    return(news?0:7)+(rank[x.id]||0)/5+(safeUrl(x.i)?4:-2)+Math.min(also,4)+(x.te?-2:0)+(x.m==="v"?-1:0)-(now-ft(x))/864e5*1.4;
+    var also=(D.dupGroups&&D.dupGroups[x.id]?D.dupGroups[x.id].length:0)+(Array.isArray(x.relatedSources)?x.relatedSources.length:0);
+    var ed=typeof x.editorialScore==="number"?(x.editorialScore-50)/10:0;
+    return(news?0:7)+(rank[x.id]||0)/5+(safeUrl(x.i)?4:-2)+Math.min(also,4)+ed+(x.te?-2:0)+(x.m==="v"?-1:0)-(now-ft(x))/864e5*1.4;
   },5).map(function(x){return{lead:x,rest:[]}});
 }
 /* ---------- the strip of posters ---------- */
@@ -126,7 +128,7 @@ function strip(film){
       L=trendingFilms().filter(function(f){return safeUrl(f.img)}).slice(0,7).map(function(f,i){var u=trailerUrl(f,f.t,f.y||f.releaseYear);return'<li>'+posterHTML(f,u)+'<span class="ps-n">'+(i+1)+'</span><b><a class="film-tr" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" title="Watch trailer on YouTube">'+esc(f.t)+"</a></b>"+((f.dir||[]).length?"<span>"+esc(f.dir[0])+"</span>":"")+studioRow(f,true)+"</li>"});
     }else{
       var C=contenders();head='<span>Most nominated for cinematography <i class="hyr">'+C.year+'</i></span><a href="#festivals">All prizes ›</a>';
-      L=C.map(function(f){var u=trailerUrl(f,f.t,C.year);return"<li>"+posterHTML(f,u)+'<b><a class="film-tr" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" title="Watch trailer on YouTube">'+esc(f.t)+"</a></b>"+(f.who?"<span>"+whoLinks(f.who)+"</span>":"")+"<i>"+esc(plural(f.n,"nomination","nominations"))+"</i>"+studioRow(f,true)+"</li>"});
+      L=C.map(function(f){var u=trailerUrl(f,f.t,C.year);return"<li>"+posterHTML(f,u)+'<b><a class="film-tr" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" title="Watch trailer on YouTube">'+esc(f.t)+"</a></b>"+(f.who?"<span>"+whoLinks(f.who)+"</span>":"")+"<i>"+esc(plural(f.n,"nomination","nominations"))+"</i></li>"});
     }
   }
   box.hidden=film?L.length<3:!L.length;

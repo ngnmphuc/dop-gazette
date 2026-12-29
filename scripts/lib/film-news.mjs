@@ -10,6 +10,7 @@ import { fileURLToPath } from "node:url";
 import { SPORT_RE, SPORT_CJK, SCREEN_WORK, SPORT_DOM, sportNews } from "./sport.mjs";
 import { PILLARS, screenTrade } from "../../js/filmpillars.js";
 import { seriesIndex, seriesOf, context as tvContext, award as tvAwardHead } from "../../js/tvcore.js";
+import { isBlockedTabloidDomain, isClickbaitFluffTitle, isSouthAsiaCommercialFluff } from "./editorial-gate.mjs";
 
 // Celebrity gossip outlets: no Film News value whatever the headline names (13 Dec 2026: Celebitchy)
 const GOSSIP_DOM = /(^|\.)(celebitchy\.com|tmz\.com|pagesix\.com|perezhilton\.com|justjared\.com|hollywoodlife\.com|radaronline\.com|okmagazine\.com|intouchweekly\.com|lifeandstylemag\.com|starcasm\.net|thesun\.co\.uk|dailymail\.co\.uk|the-sun\.com|celebuzz\.com|socialitelife\.com|dlisted\.com|laineygossip\.com|crazydaysandnights\.net|blind ?gossip\.com)$/i;
@@ -295,6 +296,9 @@ export function majorNoise(x) {
   const title = String(x.title || "").replace(/\s+/g, " ").trim(), original = String(x.original || "").trim(), H = original && original !== title ? title + " | " + original : title;
   const hit = (code, why) => ({ code, why: String(why).toLowerCase().trim() });
   const tb = tabloidPersonal(title, original); if (tb) return hit(tb.code, tb.why);
+  if (isBlockedTabloidDomain(x.url || x.dom || "", x.source || x.s || "")) return hit("irrelevant_gossip", "blocked tabloid/pr outlet");
+  if (isClickbaitFluffTitle(title) || isClickbaitFluffTitle(original)) return hit("irrelevant_gossip", "clickbait/rumor headline");
+  if (isSouthAsiaCommercialFluff({ t: title, te: original, x: x.desc || "", u: x.url || "", d: x.dom || "", s: x.source || x.s || "" })) return hit("reject_pop_promo", "commercial south asia pr");
   const seg = pathOf(x.url).split("/").filter(Boolean).slice(0, -1).find((s) => Object.prototype.hasOwnProperty.call(MAJOR_PATH, s));
   if (seg) return hit(MAJOR_PATH[seg], "url: /" + seg + "/");
   const rc = RECAP.exec(H); if (rc) return hit(/recap/i.test(rc[0]) ? "irrelevant_tv_entertainment" : "irrelevant_streaming_guide", rc[0]);
@@ -348,6 +352,9 @@ export function filmNewsCheck(x) {
   // expose franchise index pages (e.g. “Ant-Man” Movies) as if they were news headlines.
   if (/(^|\.)the-numbers\.com$/i.test(dom)) return out(false, "irrelevant_database", "The Numbers database page, not editorial news");
   if (dom && GOSSIP_DOM.test(dom)) return out(false, "irrelevant_gossip", "celebrity gossip outlet");
+  if (isBlockedTabloidDomain(x.url || dom, x.source || x.s || "")) return out(false, "irrelevant_gossip", "blocked tabloid/pr outlet");
+  if (isClickbaitFluffTitle(title) || isClickbaitFluffTitle(original)) return out(false, "irrelevant_gossip", "clickbait/rumor headline");
+  if (isSouthAsiaCommercialFluff({ t: title, te: original, x: D, u: x.url || "", d: dom, s: x.source || x.s || "" })) return out(false, "reject_pop_promo", "commercial south asia pr");
 
   // 1. Hard exclusions: no positive signal lifts them; only the rule's own narrow exception
   // Quoted titles are left out of the exclusion test: 'Kiss of the Spider Woman', 'The Wedding Banquet' are films

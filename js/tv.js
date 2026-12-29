@@ -204,9 +204,9 @@ function relCardTV(o, hvIdx, day) {
     + '<div class="rl-links">' + hvTvLinksHTML(linkItem) + "</div>"
     + "</div></li>";
 }
-function posterLi(s, sub, i) {
+function posterLi(s, sub, i, noStudio) {
   var f = recordOf(s), u = trailerUrl(f, f.t, f.y);
-  return "<li>" + posterHTML(f, u) + (i ? '<span class="ps-n">' + i + "</span>" : "") + "<b>" + title(f, u) + "</b>" + (sub || "") + studioRow(f,true) + "</li>";
+  return "<li>" + posterHTML(f, u) + (i ? '<span class="ps-n">' + i + "</span>" : "") + "<b>" + title(f, u) + "</b>" + (sub || "") + (noStudio ? "" : studioRow(f, true)) + "</li>";
 }
 function noData(what) { return '<p class="empty">' + (D.tv === false ? loadErrHTML("tv", "span") : loaded && D.tv ? what : "Loading…") + "</p>"; }
 
@@ -278,7 +278,7 @@ function contendersTV(year) {
 function homeStrips() {
   var T = trendingTV().filter(function (o) { return safeUrl(o.s.img); }).slice(0, 10), Y = new Date().getFullYear(), C = contendersTV(Y); if (C.length < 3) { Y--; C = contendersTV(Y); }
   return { year: Y, trend: T.length < 3 ? "" : T.map(function (o, i) { return posterLi(o.s, "<span>" + esc(airLine(o.s)) + "</span>", i + 1); }).join(""),
-    cam: C.length < 3 ? "" : C.map(function (o) { return posterLi(o.s, "<span>" + o.who.slice(0, 3).map(function (d) { return '<a href="#dop-' + esc(slug(d)) + '">' + esc(d) + "</a>"; }).join(", ") + "</span><i>" + esc(plural(o.a.cam, "nomination", "nominations")) + (o.a.camW ? " · " + esc(plural(o.a.camW, "win", "wins")) : "") + "</i>"); }).join("") };
+    cam: C.length < 3 ? "" : C.map(function (o) { return posterLi(o.s, "<span>" + o.who.slice(0, 3).map(function (d) { return '<a href="#dop-' + esc(slug(d)) + '">' + esc(d) + "</a>"; }).join(", ") + "</span><i>" + esc(plural(o.a.cam, "nomination", "nominations")) + (o.a.camW ? " · " + esc(plural(o.a.camW, "win", "wins")) : "") + "</i>", 0, true); }).join("") };
 }
 function nextPremieres() {
   var L = D.tv ? releaseLists().soon.slice(0, 5) : [];

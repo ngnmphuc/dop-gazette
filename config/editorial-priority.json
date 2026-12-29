@@ -1,0 +1,148 @@
+{
+  "version": 1,
+  "blockedDomains": [
+    "bollywoodshaadis.com",
+    "zoomtventertainment.com",
+    "news18.com",
+    "pinkvilla.com",
+    "koimoi.com",
+    "bollywoodhungama.com",
+    "filmfare.com",
+    "startefacts.com",
+    "tellychakkar.com",
+    "indiaforums.com",
+    "timesnownews.com",
+    "indiatimes.com",
+    "filmibeat.com",
+    "spotboye.com",
+    "peepingmoon.com",
+    "lehren.com",
+    "mensxp.com",
+    "idiva.com",
+    "freepressjournal.in",
+    "dnaindia.com",
+    "republicworld.com",
+    "mid-day.com"
+  ],
+  "blockedSources": [
+    "bollywoodshaadis",
+    "zoom tv",
+    "zoomtventertainment",
+    "news18",
+    "pinkvilla",
+    "koimoi",
+    "bollywood hungama",
+    "filmfare",
+    "startefacts",
+    "tellychakkar",
+    "india forums",
+    "times now",
+    "filmibeat",
+    "spotboye",
+    "peepingmoon"
+  ],
+  "borderlineOutlets": [
+    "variety.com",
+    "deadline.com",
+    "collider.com",
+    "screenrant.com",
+    "cbr.com",
+    "movieweb.com",
+    "fandomwire.com",
+    "comingsoon.net",
+    "hollywoodreporter.com",
+    "thewrap.com",
+    "dexerto.com",
+    "comicbook.com"
+  ],
+  "tier1CraftJournals": [
+    "theasc.com",
+    "britishcinematographer.co.uk",
+    "afcinema.com",
+    "camerimage.pl",
+    "imago.org",
+    "kodak.com",
+    "panavision.com",
+    "arri.com",
+    "cookeoptics.com",
+    "cined.com",
+    "newsshooter.com",
+    "ymcinema.com",
+    "fdtimes.com",
+    "cinematographyworld.com",
+    "definitionmagazine.com",
+    "filmmakermagazine.com",
+    "indiewire.com",
+    "screendaily.com",
+    "cineuropa.org",
+    "mubi.com",
+    "bfi.org.uk",
+    "cahiersducinema.com",
+    "awardscircuit.com",
+    "awardswatch.com",
+    "goldderby.com",
+    "thefilmstage.com",
+    "theplaylist.net",
+    "moviemaker.com",
+    "btlnews.com",
+    "mande.net",
+    "motionpictures.org"
+  ],
+  "clickbaitPatterns": [
+    "\\bwill\\s+[A-Z][a-z]+(?:\\s+[A-Z][a-z]+)?\\s+return\\b",
+    "\\breacts?\\s+to\\s+[A-Z][a-z]+(?:\\s+[A-Z][a-z]+)?[’']s\\s+cameo\\b",
+    "\\bamid\\s+legal\\s+controvers(?:y|ies)\\b",
+    "\\bthink\\s+your\\s+tv[’']s\\s+acting\\s+up\\b",
+    "\\bhere[’']s\\s+why\\s+your\\s+tv\\b",
+    "\\bnetizens\\s+react\\b",
+    "\\bbreaks?\\s+(?:his|her|their)\\s+silence\\s+on\\b",
+    "\\bspills?\\s+the\\s+beans\\b",
+    "\\byou\\s+won[’']t\\s+believe\\b",
+    "\\bgoes?\\s+viral\\b",
+    "\\bfans\\s+(?:lose\\s+it|go\\s+wild|react|slam|troll)\\b",
+    "\\breflects\\s+on\\s+plans\\s+for\\s+sequel\\b"
+  ],
+  "regions": {
+    "tier1": {
+      "label": "Core (Europe, Hollywood & North America, East Asia)",
+      "bonus": 14,
+      "entries": [
+        { "rank": 1, "id": "europe", "name": "Europe", "notes": "Leading festival/auteur cinema & craft" },
+        { "rank": 2, "id": "north_america", "name": "Hollywood & North America", "notes": "Industrial/technical standards, prestige cinema & TV" },
+        { "rank": 3, "id": "east_asia", "name": "East Asia", "notes": "Japan, South Korea, Taiwan, Hong Kong, China" }
+      ]
+    },
+    "tier2": {
+      "label": "Auteur & High-Growth (Latin America, MENA, Southeast Asia)",
+      "bonus": 8,
+      "entries": [
+        { "rank": 4, "id": "latin_america", "name": "Latin America", "notes": "Auteur & international festival cinema" },
+        { "rank": 5, "id": "mena", "name": "Middle East & North Africa (MENA)", "notes": "Festival & international craft standouts" },
+        { "rank": 6, "id": "southeast_asia", "name": "Southeast Asia", "notes": "Rising independent/debut cinema & regional relevance" }
+      ]
+    },
+    "tier3": {
+      "label": "Selective Tracking (Sub-Saharan Africa, South Asia Independent/Festival Only, Oceania)",
+      "bonus": 3,
+      "entries": [
+        { "rank": 7, "id": "sub_saharan_africa", "name": "Sub-Saharan Africa", "notes": "Emerging festival wave" },
+        { "rank": 8, "id": "south_asia_indie", "name": "South Asia (Independent & Festival Branch Only)", "notes": "Strictly accept festival-selected, arthouse, or critically acclaimed works; reject routine commercial Bollywood/regional PR" },
+        { "rank": 9, "id": "oceania", "name": "Oceania", "notes": "Selective acclaimed genre & indie standouts" }
+      ]
+    }
+  },
+  "qualitySignals": {
+    "festivals": [
+      "cannes", "venice", "mostra", "berlinale", "berlin film festival", "sundance", "tiff", "toronto international",
+      "locarno", "rotterdam", "iffr", "telluride", "nyff", "new york film festival", "bfi london", "sxsw",
+      "san sebastian", "karlovy vary", "camerimage", "series mania", "canneseries", "berlinale series",
+      "busan", "tokyo international", "hong kong international", "golden horse", "mar del plata", "idfa", "annecy"
+    ],
+    "awards": [
+      "oscar", "academy award", "asc award", "american society of cinematographers", "bafta",
+      "bsc award", "british society of cinematographers", "golden frog", "emmy", "emmys",
+      "independent spirit", "gotham award", "bifa", "european film award", "asian film award",
+      "cesar", "césar", "goya", "david di donatello", "palme d'or", "golden lion", "golden bear"
+    ]
+  }
+}
