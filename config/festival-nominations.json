@@ -873,8 +873,8 @@
       "id": "bsc",
       "year": 2027,
       "edition": "2027 BSC Awards",
-      "stage": "nominated",
-      "announcedAt": "2026-12-28",
+      "stage": "winners",
+      "announcedAt": "2026-12-29",
       "source": "https://bscine.com/awards",
       "categories": [
         {
@@ -883,7 +883,8 @@
           "nominees": [
             {
               "film": "Siobhan",
-              "cinematographer": "Jonathon Le Grice"
+              "cinematographer": "Jonathon Le Grice",
+              "winner": true
             },
             {
               "film": "Magid & Zafar",
@@ -891,7 +892,10 @@
             },
             {
               "film": "Molly",
-              "cinematographer": "Darius Shu"
+              "cinematographer": "Darius Shu",
+              "tmdbId": 1500449,
+              "img": "https://image.tmdb.org/t/p/w342/4Sxj2sMxqjIitYzNLIzDVcqahnD.jpg",
+              "imdb": "tt20158014"
             }
           ]
         },
@@ -901,11 +905,15 @@
           "nominees": [
             {
               "film": "Sugar Apples In Monsoon",
-              "cinematographer": "Swarnim Gawade"
+              "cinematographer": "Swarnim Gawade",
+              "winner": true
             },
             {
               "film": "Pickled",
-              "cinematographer": "Hayley Grant"
+              "cinematographer": "Hayley Grant",
+              "tmdbId": 1649048,
+              "img": "https://image.tmdb.org/t/p/w342/uaikpQGoLZO9k5ZX5kW3zAq7752.jpg",
+              "imdb": "tt40547006"
             },
             {
               "film": "Shuck",
@@ -919,7 +927,8 @@
           "nominees": [
             {
               "film": "The Ambrose Finch",
-              "cinematographer": "Arnav Sharma"
+              "cinematographer": "Arnav Sharma",
+              "winner": true
             },
             {
               "film": "Culling",
@@ -931,7 +940,9 @@
             }
           ]
         }
-      ]
+      ],
+      "filmYear": 2026,
+      "ceremonyYear": 2027
     },
     {
       "id": "nyfcc",
@@ -992,6 +1003,146 @@
             {
               "film": "Possible Love",
               "winner": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bifa",
+      "year": 2026,
+      "filmYear": 2026,
+      "ceremonyYear": 2026,
+      "edition": "2026 BIFA",
+      "stage": "nominated",
+      "announcedAt": "2026-12-29",
+      "source": "https://www.bifa.film/awards/2026/winners-nominations/",
+      "categories": [
+        {
+          "name": "Best Cinematography",
+          "camera": true,
+          "nominees": [
+            {
+              "film": "Elsinore",
+              "cinematographer": "Mike Eley",
+              "tmdbId": 1599230,
+              "img": "https://image.tmdb.org/t/p/w342/kohUtEueIVyDXC30MaOdi36aAwn.jpg",
+              "imdb": "tt37363222"
+            },
+            {
+              "film": "Everybody Digs Bill Evans",
+              "cinematographer": "Piers McGrail",
+              "tmdbId": 1378791,
+              "img": "https://image.tmdb.org/t/p/w342/zXZel9xntywX8PV7GgeP5fRYH33.jpg",
+              "imdb": "tt34347792"
+            },
+            {
+              "film": "I See Buildings Fall Like Lightning",
+              "cinematographer": "Simon Tindall",
+              "imdb": "tt38991615",
+              "img": "https://upload.wikimedia.org/wikipedia/en/3/34/I_See_Buildings_Fall_like_Lightning_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=original"
+            },
+            {
+              "film": "A Long Winter",
+              "cinematographer": "André Turpin",
+              "imdb": "tt38220998",
+              "tmdbId": 1534221,
+              "img": "https://upload.wikimedia.org/wikipedia/en/3/3b/A_Long_Winter_poster.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+            },
+            {
+              "film": "Straight Circle",
+              "cinematographer": "Christopher Ripley",
+              "imdb": "tt29630535",
+              "img": "https://m.media-amazon.com/images/M/MV5BMjUyZThiYzMtNDUxOS00Zjk3LTk0YWQtNDQ4ODljNDBkMDBlXkEyXkFqcGc@._V1_QL75_UY562_CR1,0,380,562_.jpg"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "bifa",
+      "year": 2025,
+      "filmYear": 2025,
+      "ceremonyYear": 2025,
+      "edition": "2025 BIFA",
+      "stage": "nominated",
+      "announcedAt": "2026-12-29",
+      "source": "https://www.bifa.film/awards/2025/winners-nominations/",
+      "categories": [
+        {
+          "name": "Best Cinematography",
+          "camera": true,
+          "nominees": [
+            {
+              "film": "Die My Love",
+              "cinematographer": "Seamus McGarvey",
+              "imdb": "tt9362736",
+              "img": "https://upload.wikimedia.org/wikipedia/en/1/18/Die_My_Love_2025.jpeg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+            },
+            {
+              "film": "H is for Hawk",
+              "cinematographer": "Charlotte Bruus Christensen",
+              "tmdbId": 1243006,
+              "img": "https://image.tmdb.org/t/p/w342/eg301AEGyYX4gtc0A8DEXQ0VMhK.jpg",
+              "imdb": "tt10329560"
+            },
+            {
+              "film": "Mother Vera",
+              "cinematographer": "Cécile Embleton",
+              "tmdbId": 639908,
+              "img": "https://image.tmdb.org/t/p/w342/3Y6dKlAA1LHN1yztX3WEnNrIdW4.jpg",
+              "imdb": "tt32123163"
+            },
+            {
+              "film": "My Father’s Shadow",
+              "cinematographer": "Jermaine Edwards",
+              "imdb": "tt35695538",
+              "img": "https://upload.wikimedia.org/wikipedia/en/f/f7/My_Father%27s_Shadow_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+            },
+            {
+              "film": "A Pale View of Hills",
+              "cinematographer": "Piotr Niemyjski",
+              "tmdbId": 1337985,
+              "img": "https://image.tmdb.org/t/p/w342/9A9FOqFH4UX9EGPxg9SFxO9gnag.jpg",
+              "imdb": "tt33253688"
+            }
+          ]
+        },
+        {
+          "name": "Best British Independent Film",
+          "nominees": [
+            {
+              "film": "The Ballad of Wallis Island",
+              "cinematographer": "G. Magni Ágústsson",
+              "imdb": "tt27674982",
+              "img": "https://upload.wikimedia.org/wikipedia/en/e/e9/003_Ballad_1080x1600_DigitalPayoff_V2.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+            },
+            {
+              "film": "I Swear",
+              "tmdbId": 1317149,
+              "img": "https://image.tmdb.org/t/p/w342/vUwyhNWBKkSwK8ELvEeBRwV724h.jpg",
+              "imdb": "tt31514146",
+              "cinematographer": "James Blann"
+            },
+            {
+              "film": "My Father’s Shadow",
+              "cinematographer": "Jermaine Edwards",
+              "imdb": "tt35695538",
+              "img": "https://upload.wikimedia.org/wikipedia/en/f/f7/My_Father%27s_Shadow_poster.jpg?utm_source=en.wikipedia.org&utm_campaign=api&utm_content=thumbnail_unscaled"
+            },
+            {
+              "film": "Pillion",
+              "tmdbId": 1287141,
+              "img": "https://image.tmdb.org/t/p/w342/7Pd6ChSQjSXy4snJiorSdzg2cG3.jpg",
+              "imdb": "tt32321317",
+              "cinematographer": "Nick Morris"
+            },
+            {
+              "film": "Urchin",
+              "tmdbId": 1283320,
+              "img": "https://image.tmdb.org/t/p/w342/zc8n3hm3S2VxFxlNH1MNN28LVMa.jpg",
+              "imdb": "tt35715953",
+              "cinematographer": "Josée Deshaies"
             }
           ]
         }
