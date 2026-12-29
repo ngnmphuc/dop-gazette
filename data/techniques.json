@@ -3,6 +3,120 @@
  "checked": "2026-12-29",
  "films": [
   {
+   "t": "F1",
+   "y": 2025,
+   "dop": "Claudio Miranda",
+   "k": [
+    {
+     "n": "Sensors on a stick for race cars",
+     "tp": [
+      "Camera",
+      "Lens"
+     ],
+     "x": "Sony built small units named sensors on a stick so the team could capture a dozen unique angles at once during races while panning and tilting the shot.",
+     "src": [
+      [
+       "TheWrap",
+       "https://www.thewrap.com/f1-cinematographer-claudio-miranda-interview/"
+      ],
+      [
+       "IndieWire",
+       "https://www.indiewire.com/features/craft/f1-claudio-miranda-cinematography-brad-pitt-kosinski-1235136452/"
+      ]
+     ],
+     "kw": [
+      "sensors",
+      "stick",
+      "sony",
+      "cameras"
+     ]
+    },
+    {
+     "n": "Balcony dialogue lit by Vegas lights",
+     "tp": [
+      "Lighting",
+      "Night"
+     ],
+     "x": "The hotel balcony scene was shot on location in Las Vegas with just one camera. City lights from underneath and blinking signs lit the scene without studio consistency.",
+     "src": [
+      [
+       "IndieWire",
+       "https://www.indiewire.com/features/craft/f1-claudio-miranda-cinematography-brad-pitt-kosinski-1235136452/"
+      ]
+     ],
+     "kw": [
+      "lighting",
+      "balcony",
+      "las",
+      "vegas"
+     ]
+    },
+    {
+     "n": "Shutter compromise for ad visibility",
+     "tp": [
+      "Exposure",
+      "Camera"
+     ],
+     "x": "Formula One prefers a tight shutter on auto-mounted cameras to show car advertisements, while the cinematographer likes an open shutter for motion blur, leading to a compromise.",
+     "src": [
+      [
+       "TheWrap",
+       "https://www.thewrap.com/f1-cinematographer-claudio-miranda-interview/"
+      ]
+     ],
+     "kw": [
+      "shutter",
+      "motion",
+      "blur",
+      "cars"
+     ]
+    },
+    {
+     "n": "Shooting race scenes in ten-minute slots",
+     "tp": [
+      "Camera",
+      "Movement"
+     ],
+     "x": "The crew fit shoots into short time slots during actual Formula One warmup laps, filming in 15, 10, or three-minute chunks before cars had to leave the track.",
+     "src": [
+      [
+       "TheWrap",
+       "https://www.thewrap.com/f1-cinematographer-claudio-miranda-interview/"
+      ]
+     ],
+     "kw": [
+      "track",
+      "warmup",
+      "laps",
+      "timing"
+     ]
+    }
+   ],
+   "more": [
+    {
+     "k": "Interview",
+     "t": "'F1' Cinematographer Claudio Miranda on Creating Tension Through Framing",
+     "s": "Variety",
+     "u": "https://variety.com/2026/artisans/news/f1-cinematographer-claudio-miranda-1236631315/",
+     "p": "2026-01-14"
+    },
+    {
+     "k": "Interview",
+     "t": "‘F1’ DP Claudio Miranda Breaks Down the Extreme Lengths He Went to for His ‘Crazy Ideas’",
+     "s": "TheWrap",
+     "u": "https://www.thewrap.com/f1-cinematographer-claudio-miranda-interview/",
+     "p": "2025-11-26"
+    },
+    {
+     "k": "Interview",
+     "t": "On and Off the Track, ‘F1’ Cinematographer Claudio Miranda Kept the Camera on the Limit",
+     "s": "IndieWire",
+     "u": "https://www.indiewire.com/features/craft/f1-claudio-miranda-cinematography-brad-pitt-kosinski-1235136452/",
+     "p": "2025-07-02"
+    }
+   ]
+  },
+  {
    "t": "Club Kid",
    "y": 2026,
    "dop": "Adam Newport-Berra",
