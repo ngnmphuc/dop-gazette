@@ -14,6 +14,9 @@ cp -r index.html manifest.webmanifest sw.js icons css js data vendor robots.txt 
 touch "$SITE/.nojekyll"
 # Build cache of the indexes and gatherer bookkeeping are not served
 rm -f "$SITE/data/feed/index-cache.json" "$SITE/data/books-state.json" "$SITE/data/dop-profiles-state.json"
+rm -f "$SITE/data/ai-cache-craft-extract.json" "$SITE/data/ai-cache-craft-profiles.json" "$SITE/data/ai-cache-craft-images.json" "$SITE/data/craft-extracted.json"
+# Craft Specs deterministic index & standalone lighting library (0 Gemini calls)
+node scripts/build-craft-index.mjs "$SITE"
 # RSS feeds (feed.xml and the topic feeds rss-*.xml next to the page)
 node scripts/build-rss.mjs "$SITE"
 # Share pages (s/<id>, dop/<slug>, film/<slug>), sitemap.xml, and the newest stories as plain links in index.html
