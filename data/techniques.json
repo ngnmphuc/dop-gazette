@@ -1,6 +1,6 @@
 {
  "v": 2,
- "checked": "2026-12-28",
+ "checked": "2026-12-29",
  "films": [
   {
    "t": "Club Kid",
@@ -157,6 +157,315 @@
      "s": "Variety",
      "u": "https://variety.com/2026/artisans/news/club-kid-cinematography-new-york-adam-newport-berra-1236938607/",
      "p": "2026-11-14"
+    }
+   ]
+  },
+  {
+   "t": "Wildwood",
+   "y": 2026,
+   "dop": "Caleb Deschanel",
+   "page": "Wildwood (film)",
+   "k": [
+    {
+     "n": "Finding eye level on the forest floor",
+     "tp": [
+      "Camera"
+     ],
+     "x": "Deschanel lay on the forest floor to photograph a ParaNorman puppet in sun and fog. The tests helped him choose angles from which the trees tower over a character without giving away the scale of the puppet.",
+     "src": [
+      [
+       "AwardsWatch",
+       "https://awardswatch.com/interview-with-wildwood-caleb-deschanel-takes-on-the-most-challenging-work-of-his-career-and-he-could-make-history-with-it/"
+      ]
+     ],
+     "kw": [
+      "puppet",
+      "forest",
+      "scale"
+     ]
+    },
+    {
+     "n": "Sunlight from the next stage",
+     "tp": [
+      "Lighting"
+     ],
+     "x": "For a longer throw, Deschanel sometimes opened the curtain to an idle set and placed the lamp there. Rays crossed the miniature at nearly the same angle, giving even a small patch of woodland the scale of an exterior.",
+     "src": [
+      [
+       "AwardsWatch",
+       "https://awardswatch.com/interview-with-wildwood-caleb-deschanel-takes-on-the-most-challenging-work-of-his-career-and-he-could-make-history-with-it/"
+      ]
+     ],
+     "kw": [
+      "sunlight",
+      "miniature",
+      "long throw"
+     ]
+    },
+    {
+     "n": "Designing windows for depth",
+     "tp": [
+      "Lighting"
+     ],
+     "x": "While rooms were still being built, Deschanel could ask production designer Nelson Lowry for a second window. Two openings gave him separate ways to shape the light at the front and back of a room.",
+     "src": [
+      [
+       "AwardsWatch",
+       "https://awardswatch.com/interview-with-wildwood-caleb-deschanel-takes-on-the-most-challenging-work-of-his-career-and-he-could-make-history-with-it/"
+      ]
+     ],
+     "kw": [
+      "windows",
+      "production design"
+     ]
+    },
+    {
+     "n": "Pockets of daylight underground",
+     "tp": [
+      "Lighting"
+     ],
+     "x": "Openings overhead let shafts of daylight reach the underground set. As Prue speaks with Alexandra, moving between isolated pools of light and shadow marks shifts in the conversation.",
+     "src": [
+      [
+       "AwardsWatch",
+       "https://awardswatch.com/interview-with-wildwood-caleb-deschanel-takes-on-the-most-challenging-work-of-his-career-and-he-could-make-history-with-it/"
+      ]
+     ],
+     "kw": [
+      "daylight",
+      "underground"
+     ]
+    },
+    {
+     "n": "Passing a move between rigs",
+     "tp": [
+      "Movement",
+      "Camera"
+     ],
+     "x": "A camera move around a bird could take three motion-control rigs. The crew matched the last frame of one setup on the next rig, extending a frame-by-frame push into an arc and a close-up.",
+     "src": [
+      [
+       "AwardsWatch",
+       "https://awardswatch.com/interview-with-wildwood-caleb-deschanel-takes-on-the-most-challenging-work-of-his-career-and-he-could-make-history-with-it/"
+      ]
+     ],
+     "kw": [
+      "motion control",
+      "stop motion",
+      "rig"
+     ]
+    }
+   ]
+  },
+  {
+   "t": "You Can See Everything",
+   "y": 2026,
+   "dop": "David Bolen",
+   "page": "You Can See Everything",
+   "k": [
+    {
+     "n": "Covering a conversation from fixed zones",
+     "tp": [
+      "Camera",
+      "Lens"
+     ],
+     "x": "Two operators covered different parts of the house with 25–250mm zooms. Each could move from a room view to a reaction without walking into the conversation or asking anyone to repeat a line.",
+     "src": [
+      [
+       "CineD",
+       "https://www.cined.com/how-you-can-see-everything-was-shot-no-lights-three-cameras-and-a-day-of-getting-it-wrong/"
+      ],
+      [
+       "American Cinematographer",
+       "https://theasc.com/video/clubhouse-conversations-you-can-see-everything/"
+      ]
+     ],
+     "kw": [
+      "zoom",
+      "25–250mm",
+      "documentary"
+     ]
+    },
+    {
+     "n": "A roaming 12mm for surprises",
+     "tp": [
+      "Lens",
+      "Movement"
+     ],
+     "x": "Alongside the two long zooms, a third camera carried a 12mm lens. Its wide field of view kept people and their surroundings together when the action moved outside the tighter frames.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/video/clubhouse-conversations-you-can-see-everything/"
+      ]
+     ],
+     "kw": [
+      "12mm",
+      "wide angle",
+      "three cameras"
+     ]
+    },
+    {
+     "n": "Keeping operators outside a 4:3 frame",
+     "tp": [
+      "Format"
+     ],
+     "x": "A 4:3 frame gave the other operators room to work just outside the picture. In close-up, the same narrow frame reduced the space on either side of a face, drawing attention to small reactions.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/video/clubhouse-conversations-you-can-see-everything/"
+      ],
+      [
+       "CineD",
+       "https://www.cined.com/how-you-can-see-everything-was-shot-no-lights-three-cameras-and-a-day-of-getting-it-wrong/"
+      ]
+     ],
+     "kw": [
+      "4:3",
+      "framing"
+     ]
+    },
+    {
+     "n": "Setting mood through white balance",
+     "tp": [
+      "Color",
+      "Lighting"
+     ],
+     "x": "Bolen worked with the light already present in the beach house. He adjusted white balance for the emotional tone of a scene, changing how the room felt while people carried on without a relight.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/video/clubhouse-conversations-you-can-see-everything/"
+      ]
+     ],
+     "kw": [
+      "white balance",
+      "available light"
+     ]
+    },
+    {
+     "n": "A hotel room lit by screens and lamps",
+     "tp": [
+      "Lighting",
+      "Night"
+     ],
+     "x": "For a rainy New York hotel scene, Bolen used lamps and screens as sources, taking a cue from Se7en. The light falls in small patches, closing in the space around the people in the room.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/video/clubhouse-conversations-you-can-see-everything/"
+      ]
+     ],
+     "kw": [
+      "screen light",
+      "practicals",
+      "Se7en"
+     ]
+    }
+   ]
+  },
+  {
+   "t": "Wuthering Heights",
+   "y": 2026,
+   "dop": "Linus Sandgren",
+   "page": "Wuthering Heights (2026 film)",
+   "k": [
+    {
+     "n": "Changing negative size for distant figures",
+     "tp": [
+      "Format",
+      "Negative",
+      "Texture"
+     ],
+     "x": "Sandgren kept a 1.85:1 frame across 3-perf 35mm and 8-perf VistaVision. The larger negative gave wide landscapes finer grain where the eye has to pick out a small figure on the moors.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/wuthering-heights/"
+      ]
+     ],
+     "kw": [
+      "vistavision",
+      "3-perf",
+      "8-perf"
+     ]
+    },
+    {
+     "n": "A slit of sunset under a painted horizon",
+     "tp": [
+      "Lighting",
+      "In camera"
+     ],
+     "x": "The crew suspended printed Rosco SoftDrops clear of the floor. Light through the gap under the cloth could put a bright strip of sunset at the horizon, independent of the light on the landscape.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/wuthering-heights/"
+      ]
+     ],
+     "kw": [
+      "softdrop",
+      "sunset",
+      "backdrop"
+     ]
+    },
+    {
+     "n": "Joining the sky to the backdrop",
+     "tp": [
+      "Lighting",
+      "Texture"
+     ],
+     "x": "Gray silks above the stage matched the tone at the top of the printed sky. Light passing through them, with fog and rain on set, softened the transition into the overhead space.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/wuthering-heights/"
+      ]
+     ],
+     "kw": [
+      "gray silk",
+      "fog",
+      "sky"
+     ]
+    },
+    {
+     "n": "Matching tungsten stocks to the light",
+     "tp": [
+      "Negative",
+      "Exposure"
+     ],
+     "x": "Sandgren used Kodak 200T for interiors where he wanted stronger contrast. For deep night, fire and candlelight, 500T let him work at lower light levels while keeping the two stocks close in color.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/wuthering-heights/"
+      ]
+     ],
+     "kw": [
+      "200t",
+      "500t",
+      "tungsten"
+     ]
+    },
+    {
+     "n": "Building flicker one bulb at a time",
+     "tp": [
+      "Lighting",
+      "Color"
+     ],
+     "x": "Real flames supplied the rich reds Sandgren wanted. When a scene needed more light, the crew varied small tungsten bulbs independently on a dimmer board to keep the extra flicker irregular.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/wuthering-heights/"
+      ]
+     ],
+     "kw": [
+      "firelight",
+      "flicker",
+      "tungsten"
+     ]
     }
    ]
   },
@@ -2476,6 +2785,107 @@
    ]
   },
   {
+   "t": "28 Years Later",
+   "y": 2025,
+   "dop": "Anthony Dod Mantle",
+   "page": "28 Years Later",
+   "k": [
+    {
+     "n": "Eight to twenty views of an impact",
+     "tp": [
+      "Camera",
+      "Movement"
+     ],
+     "x": "An array of 8 to 20 iPhones recorded the same action from different positions. For an arrow strike, Union stitched the views and added the arrow, letting the viewpoint jump around a single instant.",
+     "src": [
+      [
+       "befores & afters",
+       "https://beforesandafters.com/2026/08/07/what-it-took-to-film-with-iphones-on-28-years-later/"
+      ]
+     ],
+     "kw": [
+      "iphone",
+      "array",
+      "arrow"
+     ]
+    },
+    {
+     "n": "Fracturing a reaction across ten angles",
+     "tp": [
+      "Camera",
+      "Movement"
+     ],
+     "x": "When Isla hears news about Spike, ten views of her outburst let the cut change position in the middle of a gesture. A device used for physical impacts makes her disorientation visible here.",
+     "src": [
+      [
+       "befores & afters",
+       "https://beforesandafters.com/2026/08/07/what-it-took-to-film-with-iphones-on-28-years-later/"
+      ]
+     ],
+     "kw": [
+      "isla",
+      "array",
+      "multiple angles"
+     ]
+    },
+    {
+     "n": "Switching off internal stabilization",
+     "tp": [
+      "Camera"
+     ],
+     "x": "The team disabled phone stabilization for shots that needed camera tracking. Keeping the original camera movement in the plates gave the effects crew a path to match when adding elements to the scene.",
+     "src": [
+      [
+       "befores & afters",
+       "https://beforesandafters.com/2026/08/07/what-it-took-to-film-with-iphones-on-28-years-later/"
+      ]
+     ],
+     "kw": [
+      "iphone",
+      "stabilization",
+      "tracking"
+     ]
+    },
+    {
+     "n": "Carrying vintage edges into the composite",
+     "tp": [
+      "Lens",
+      "Texture"
+     ],
+     "x": "Vintage lenses adapted to the phones softened and darkened the frame edges. Union reproduced that falloff in effects work so that added details shared the optical character of the photographed scene.",
+     "src": [
+      [
+       "befores & afters",
+       "https://beforesandafters.com/2026/08/07/what-it-took-to-film-with-iphones-on-28-years-later/"
+      ]
+     ],
+     "kw": [
+      "vintage lenses",
+      "vignetting"
+     ]
+    },
+    {
+     "n": "Flying into the chase",
+     "tp": [
+      "Movement",
+      "Camera"
+     ],
+     "x": "For the hillside pursuit, the drone team flew a small FPV rig carrying a GoPro close to the running cast. The low, fast approach puts the camera inside the chase and makes shifts in distance abrupt.",
+     "src": [
+      [
+       "befores & afters",
+       "https://beforesandafters.com/2026/08/07/what-it-took-to-film-with-iphones-on-28-years-later/"
+      ]
+     ],
+     "kw": [
+      "fpv",
+      "gopro",
+      "drone"
+     ]
+    }
+   ]
+  },
+  {
    "t": "Euphoria",
    "y": 2022,
    "dop": "Marcell Rév",
@@ -3107,6 +3517,104 @@
      "s": "No Film School",
      "u": "https://nofilmschool.com/lighthouse-robert-eggers-blaschke-interview",
      "p": "2019"
+    }
+   ]
+  },
+  {
+   "t": "Arrival",
+   "y": 2016,
+   "dop": "Bradford Young",
+   "page": "Arrival (film)",
+   "k": [
+    {
+     "n": "A wide frame from Open Gate",
+     "tp": [
+      "Camera",
+      "Format"
+     ],
+     "x": "Young recorded ARRIRAW in Open Gate on the Alexa XT. Composing for 2.39:1 across the width of the sensor gave him room for the landscape and small human figures with spherical lenses.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/article/arrival-cinematography-bradford-young/"
+      ]
+     ],
+     "kw": [
+      "open gate",
+      "alexa xt",
+      "2.39:1"
+     ]
+    },
+    {
+     "n": "Letting memory slip out of focus",
+     "tp": [
+      "Lens"
+     ],
+     "x": "A 35mm Zeiss Super Speed at T1.3 gave the family vignettes a narrow plane of focus. As people drift out of it, the images take on the fleeting quality of a home movie.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/article/arrival-cinematography-bradford-young/"
+      ]
+     ],
+     "kw": [
+      "super speed",
+      "t1.3",
+      "memory"
+     ]
+    },
+    {
+     "n": "A second exposure level for memory",
+     "tp": [
+      "Exposure"
+     ],
+     "x": "Young exposed the family vignettes two stops under and the rest of the film at least one stop under. The lower exposure gives even intimate moments the weight of the surrounding shadows.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/article/arrival-cinematography-bradford-young/"
+      ]
+     ],
+     "kw": [
+      "underexposure",
+      "memory"
+     ]
+    },
+    {
+     "n": "Dimming the chamber as actors approach",
+     "tp": [
+      "Lighting"
+     ],
+     "x": "Behind the chamber screen, 32 LED fixtures formed a single broad source. The team brought them down from 100 to 20 percent as the actors approached, controlling the rising light on their suits.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/article/arrival-cinematography-bradford-young/"
+      ]
+     ],
+     "kw": [
+      "led",
+      "dimmer",
+      "chamber"
+     ]
+    },
+    {
+     "n": "Subtracting daylight in a glass house",
+     "tp": [
+      "Lighting"
+     ],
+     "x": "In the daytime cottage scenes, black fabric outside the frame absorbed stray daylight. One window supplied the key and a small opening opposite admitted fill, keeping shape in the face even amid glass.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/article/arrival-cinematography-bradford-young/"
+      ]
+     ],
+     "kw": [
+      "negative fill",
+      "window",
+      "daylight"
+     ]
     }
    ]
   },

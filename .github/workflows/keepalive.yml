@@ -44,7 +44,7 @@ jobs:
               echo "  a gather run started after $since: nothing to do"
             else
               echo "  no gather run since $since: starting a $2 run"
-              gh api -X POST "repos/$REPO/actions/workflows/update.yml/dispatches" -f ref=main -f "inputs[mode]=$2" || echo "  dispatch failed"
+              gh api -X POST "repos/$REPO/actions/workflows/update.yml/dispatches" -f ref=main -f "inputs[mode]=$2" -f "inputs[scheduled_fallback]=true" || echo "  dispatch failed"
             fi
           }
           # A watcher that replaces another one just after a slot checks that slot too (it would otherwise wait

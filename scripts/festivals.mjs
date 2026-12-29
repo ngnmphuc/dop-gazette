@@ -5,7 +5,7 @@
 // the article does not name come from Wikidata. No Claude needed.
 //   node scripts/festivals.mjs             refresh now
 //   node scripts/festivals.mjs --if-stale  refresh only if data/festivals.json is older than 6 hours
-//                                          (always refreshes on a manual "Run workflow")
+//   The workflow omits --if-stale for an explicit manual refresh.
 import { tmdbAuth } from "./lib/tmdb.mjs";
 import { refreshDays } from "./lib/film-refresh.mjs";
 import fs from "node:fs";
@@ -929,7 +929,7 @@ export async function refreshFestivals({ now = new Date(), log = console.log, ma
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  if (process.argv.includes("--if-stale") && process.env.GITHUB_EVENT_NAME !== "workflow_dispatch") {
+  if (process.argv.includes("--if-stale")) {
     const prev = await readJSON(P("data", "festivals.json"), null);
     const age = prev?.updatedAt ? Date.now() - Date.parse(prev.updatedAt) : Infinity;
     if (age < 6 * 3600000) {

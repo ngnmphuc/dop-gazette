@@ -15,8 +15,8 @@ const stories = Array.isArray(feed) ? feed : feed.items || [];
 // Reading on a film: the archive of its cinematographer, then this week's stories that name both
 function reading(title, w) {
   const L = [], seen = new Set(), films = [[title, 0]], add = (x) => { if (/^https:\/\/(?!news\.google\.)\S{1,300}$/.test(x.u || "") && !seen.has(norm(x.t)) && !isNoise(x.t)) { seen.add(norm(x.t)); L.push(x); } };
-  for (const x of words.people?.[w.id]?.w || []) if (filmOf(x.t, films)) add(x);
-  for (const x of stories) if (filmOf(x.t, films) && ((x.n || []).includes(w.name) || norm(x.t).includes(norm(w.name)))) add(x);
+  for (const x of words.people?.[w.id]?.w || []) if (filmOf(x.t, films, w.name)) add(x);
+  for (const x of stories) if (((x.n || []).includes(w.name) || norm(x.t).includes(norm(w.name))) && filmOf(x.t, films, w.name)) add(x);
   return L;
 }
 const season = new Map();

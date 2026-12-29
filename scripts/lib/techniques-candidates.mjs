@@ -2,7 +2,7 @@
 // Alternates Group A (current season: nominations/festivals/trending) and Group B (Watchlist DoPs, prioritizing
 // DoPs with 0 films in data/techniques.json), plus Enrichment for existing films with < 5 techniques.
 import { norm } from "./util.mjs";
-import { filmOf, bareTitle } from "../../js/wordfilm.js";
+import { filmOf, bareTitle, titleContext } from "../../js/wordfilm.js";
 import { isNoise } from "../../js/techcore.js";
 import { splitPeople } from "../../js/people.js";
 import { seriesIndex, seriesOf } from "../../js/tvcore.js";
@@ -89,7 +89,7 @@ function collectSourcesForFilm(title, year, dopName, dopId, { words, stories, ex
   const seenUrl = new Set(existingUrls);
   const films = [[title, year || 0]], ix = tv ? seriesIndex([{ k: "x", t: title, own: true }]) : null, long = norm(title).split(" ").sort((a, b) => b.length - a.length)[0] || "";
   // a headline without the longest word of the title is about something else: said cheaply, before the real reading
-  const about = (t) => normOf(t).includes(long) && (ix ? seriesOf(t, ix) : filmOf(t, films));
+  const about = (t) => normOf(t).includes(long) && (ix ? seriesOf(t, ix) : filmOf(t, films, dopName));
   const dopNorm = norm(dopName);
 
   const consider = (raw) => {
@@ -107,7 +107,7 @@ function collectSourcesForFilm(title, year, dopName, dopId, { words, stories, ex
   };
 
   for (const x of words?.people?.[dopId]?.w || []) {
-    if (about(x.t || "") || norm(x.f || "") === norm(title)) consider(x);
+    if (about(x.t || "") || (norm(x.f || "") === norm(title) && (tv || titleContext(x.t, title, dopName)))) consider(x);
   }
   for (const x of stories || []) {
     const txt = x.te || x.t || "";
@@ -224,7 +224,7 @@ export function pickTechniqueCandidates({
   for (const c of groupAMap.values()) {
     const src = collectSourcesForFilm(c.t, c.y, c.dop, c.dopId, { words, stories, allowExtra });
     if (!src.articles.length) continue;
-    const recentHits = recentStories.filter((s) => normOf(s.te || s.t || "").includes(norm(c.t).split(" ").sort((a, b) => b.length - a.length)[0] || "") && filmOf(s.te || s.t || "", [[c.t, c.y]])).length;
+    const recentHits = recentStories.filter((s) => normOf(s.te || s.t || "").includes(norm(c.t).split(" ").sort((a, b) => b.length - a.length)[0] || "") && filmOf(s.te || s.t || "", [[c.t, c.y]], c.dop)).length;
     c.score += Math.min(recentHits * 2, 8) + src.articles.length;
     groupAList.push({ ...c, why: [...c.why], articles: src.articles, more: src.more });
   }

@@ -9,6 +9,7 @@ import { studioRow, mediaSwitch, posterHTML, trailerUrl, trendingFilms } from ".
 import { contendersOf } from "./home.js";
 import { contendersTV, recordOf, trendingTV, tvRecord } from "./tv.js";
 import { WORDS, loadWords } from "./dop.js";
+import { titleContext } from "./wordfilm.js";
 import { famsOf, isNoise } from "./techcore.js";
 
 var TQ={data:null,kw:{},err:false,busy:false,view:"now",q:"",dop:"",n:24};
@@ -61,7 +62,7 @@ function moreHTML(o){
   (TQ.found||[]).forEach(function(x){
     if(L.length>=8)return;
     var h=" "+norm(tt(x))+" ",byDop=(x.n||[]).some(function(n){return norm(n)===dop})||h.indexOf(dop)>-1;
-    if(h.indexOf(t)<0||!(byDop||f.t.length>9&&famsOf(tt(x)).length))return;
+    if(h.indexOf(t)<0||!titleContext(tt(x),f.t,f.dop)||!(byDop||f.t.length>9&&famsOf(tt(x)).length))return;
     add(x.m==="v"?"Video":x.m==="a"?"Podcast":x.k==="Interview"?"Interview":"Story",tt(x),x.s,x.u,ago(ft(x)));
   });
   return L.length?'<div class="tq-w"><h4>Watch, Listen and Read</h4><ul>'+L.join("")+"</ul></div>":"";
@@ -73,7 +74,7 @@ function press(){
     var t=tt(x);if(seen[x.id]||isSynd(x)||isDeath(x)||isNoise(t))return false;
     if(!famsOf(t).length||isTv(x)!==(ui.r.p==="tv"))return false;
     var h=" "+norm(t+" "+String(tx(x)||"").slice(0,200))+" ";
-    if(!(x.n&&x.n.length)&&!names.some(function(n){return h.indexOf(" "+n+" ")>-1}))return false;
+    if(!(x.n&&x.n.length)&&!names.some(function(n){return h.indexOf(" "+n+" ")>-1&&titleContext(t,n)}))return false;
     seen[x.id]=1;return true;
   }).sort(function(a,b){return ft(b)-ft(a)});
 }

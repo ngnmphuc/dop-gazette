@@ -46,8 +46,8 @@ function wordsItem(x){
   var head=m&&m.k==="Video"?'<a href="#videos-'+esc(m.id)+'">'+T+"</a>":pod&&canPlay(m)?btn("data-wpod"):pod&&appleEmbed(m.u)?btn("data-arplay"):'<a href="'+esc(safeUrl(x.u))+'" target="_blank" rel="noopener noreferrer">'+T+"</a>";
   return'<li'+(m?' data-ar="'+esc(m.id)+'"':"")+'><span class="y">'+esc(String(x.p||"").slice(0,4)||"–")+"</span><div>"+head+"<span>"+esc([x.k,x.s].filter(Boolean).join(" · "))+"</span></div></li>"}
 // The archive is read film by film, the newest film first; talks about the craft in general come last
-function wordsHTML(recent,old,films){
-  var G_=groupByFilm(old,films),lim=DP.words?G_.length:4,CUT=6;
+function wordsHTML(recent,old,films,name){
+  var G_=groupByFilm(old,films,name),lim=DP.words?G_.length:4,CUT=6;
   var li=wordsItem;
   var ul=function(L){return'<ul class="dwords">'+L.map(li).join("")+"</ul>"};
   // The general talks are never hidden behind the films
@@ -154,7 +154,7 @@ function dopPage(k,name,base){
     +sec("awards","Awards",awardsHTML(p))
     +sec("films","Filmography",p.f.length?'<ul class="fnames">'+p.f.slice(0,lim).map(function(f){return'<li><span class="y">'+esc(f[1]||"–")+"</span><span>"+esc(bare(f[0]))+studioRow({t:bare(f[0]),y:f[1]},true)+"</span></li>"}).join("")+"</ul>"+(p.f.length>lim?'<button type="button" class="more" data-dpmore="films">Show all '+p.f.length+" films</button>":""):"",p.f.length)
     +sec("directors","Frequent directors",directorsHTML(p))
-    +sec("words","In their own words",said?wordsHTML(words,old,p.f.concat(S.map(function(f){return[f.t,new Date().getFullYear()]}).filter(function(f){return!p.f.some(function(g){return norm(bare(g[0]))===norm(bare(f[0]))})}))):"",said)
+    +sec("words","In their own words",said?wordsHTML(words,old,p.f.concat(S.map(function(f){return[f.t,new Date().getFullYear()]}).filter(function(f){return!p.f.some(function(g){return norm(bare(g[0]))===norm(bare(f[0]))})})),name):"",said)
     +(books?'<div id="d-books">'+books+"</div>":"")
     +'<h2 class="box-h hsec" id="d-news"><span>News'+(base.length?' <i class="n">'+base.length+"</i>":"")+"</span></h2>"
     +(G.admin&&name?'<p class="sm">'+(w?'<a href="'+esc(issueUrl("remove",w.name))+'" target="_blank" rel="noopener noreferrer">Remove from watchlist</a>'+(w.hints&&w.hints.length?" · other spellings: "+esc(hintTxt(w)):""):'<a href="'+esc(issueUrl("add",name))+'" target="_blank" rel="noopener noreferrer">+ Add to watchlist</a>')+"</p>":"")

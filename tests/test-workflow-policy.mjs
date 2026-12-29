@@ -29,6 +29,19 @@ check(/created_at >=/.test(keep) && !/conclusion/.test(keep), "the schedule keep
 const alert = code("scripts/alert.sh");
 check(/= "failure" \] \|\| exit 0/.test(alert) && /timed_out/.test(alert) && !/dispatches/.test(alert), "alerts report failures and time-outs, not cancellations, and start nothing");
 const gather = code("scripts/gather-run.sh");
+const update = code(".github/workflows/update.yml");
+check(keep.includes('-f "inputs[mode]=$2" -f "inputs[scheduled_fallback]=true"') &&
+  /scheduled_fallback:\s*description: [^\n]+\s+type: boolean\s+default: false/.test(update),
+  "keeper identifies fallback dispatches without changing full/live, manual runs default to explicit refresh");
+for (const [flag, tag] of [["FORCE_FESTIVAL_REFRESH", "gather"], ["CAMERA_LENS_FORCE", "camera-refresh"]]) {
+  const line = update.split("\n").find((l) => l.trim().startsWith(flag + ":"));
+  const expected = "(github.event_name == 'workflow_dispatch' && !inputs.scheduled_fallback) || (github.event_name == 'push' && contains(github.event.head_commit.message, '[" + tag + "]'))";
+  check(line?.trim() === flag + ": $" + "{{ " + expected + " }}", flag + " only on explicit dispatch or [" + tag + "] push");
+}
+check(gather.includes("node scripts/festivals.mjs --if-stale") && update.includes('if [ "$FORCE_FESTIVAL_REFRESH" = "true" ]') &&
+  update.includes('FEST_CMD="node scripts/festivals.mjs"') &&
+  /if \(process\.argv\.includes\("--if-stale"\)\) \{[\s\S]*?age < 6 \* 3600000/.test(code("scripts/festivals.mjs")),
+  "an explicit --if-stale uses the six-hour cache even during workflow_dispatch");
 check(/verify-live\.sh/.test(gather) && gather.indexOf("scripts/publish.sh || fail") < gather.indexOf("verify-live.sh"), "gather runs check the live site after publishing");
 let body = "old code:1";
 const srv = http.createServer((q, r) => { r.writeHead(200); r.end(body + "\n"); }).listen(0);

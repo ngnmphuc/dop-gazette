@@ -6,6 +6,36 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { isVideoOf, ownItem, cleanTitle, isWords, kindOf, mergeWords, names, nextFilms, wikiRefs } from "../scripts/lib/dop-words.mjs";
 import { filmOf, groupByFilm } from "../js/wordfilm.js";
+import { pickTechniqueCandidates } from "../scripts/lib/techniques-candidates.mjs";
+// Issue #85: a trip, a craft video, football and a truck commercial were attributed to Amann.
+const road = [["On the Road", 2025]];
+const travel = [
+  "Behind the Scenes with a TV Chef A Day on the Road with Peter Sidwell",
+  "On The Road! 😱👉Incredible Making of Crafting Broom From a Tube🧹",
+  "Behind The Scenes Of The Wear-Tyne Derby, Newcastle United 0-1 Sunderland AFC On The Road",
+  "SCS On The Road: Volvo Trucks Iceland DLC Commercial Behind The Scenes"
+];
+for (const t of travel) {
+  assert.equal(filmOf(t, road, "Ximena Amann"), "", t);
+  assert.equal(groupByFilm([{t, f: "On the Road"}], road)[0].t, "", "ignore stale search attribution");
+}
+for (const t of ["Lighting ‘On the Road’", "Ximena Amann on shooting On the Road", "The cinematography of On the Road"])
+  assert.equal(filmOf(t, road, "Ximena Amann"), "On the Road", t);
+assert.equal(filmOf("A Day on the Road with Peter", [["A Day on the Road"], ...road]), "A Day on the Road");
+// A cached film tag must not re-admit the same clips in the daily selector.
+const who = "Ximena Amann", film = "On the Road";
+const [candidate] = pickTechniqueCandidates({
+  wl: { names: [{id: "xa", name: who}] },
+  fest: { festivals: [{year: 2026, cine: [{film, who}]}] },
+  words: {people: {xa: {w: [
+    ...travel.map((t,i) => ({t, f: film, u: "https://www.youtube.com/watch?v=bad" + i})),
+    {t: "Shooting On the Road with Ximena Amann", u: "https://www.youtube.com/watch?v=craft"},
+    {t: "Lighting ‘On the Road’", u: "https://theasc.com/article/test-fixture/"}
+  ]}}}
+});
+assert.equal(candidate.articles.length, 1);
+assert.deepEqual(candidate.more.map(x => x.t), ["Shooting On the Road with Ximena Amann"]);
+assert.equal(filmOf("Cinematographer David Bolen on You Can See Everything", [["You Can See Everything", 2026]]), "You Can See Everything");
 const N = "Linus Sandgren", ok = (x, n = N) => isWords({ u: "https://example.org/a", ...x }, n);
 assert.ok(ok({ t: "Cinematographer Linus Sandgren on shooting La La Land in one take" }));
 assert.ok(ok({ t: "Interview: Linus Sandgren, ASC, FSF" }));
