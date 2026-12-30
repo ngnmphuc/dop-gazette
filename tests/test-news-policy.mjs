@@ -7,7 +7,21 @@ import { compactSignals } from "../scripts/lib/cluster.mjs";
 import { newsExclusion } from "../scripts/lib/news-policy.mjs";
 import { curateBatch } from "../scripts/curate-news-gemini.mjs";
 
+const criterion = "Site: The Criterion Collection – Current";
+const nonPosts = [
+  ["Odette Casamayor-Cisneros","current/author/1040-odette-casamayor-cisneros"],
+  ["Treasure Island (1969)","films/34930-treasure-island"],
+  ["4K Discs","shop/browse?format=4k_ultra_hd&popular=coming-soon"],
+  ["Wes Anderson Archive Ringer T-shirt","shop/product/298-wes-anderson-archive-ringer-t-shirt"],
+  ["Christina Ricci’s Closet Picks","shop/collection/1047-christina-ricci-s-closet-picks"],
+];
+for (const [,path] of nonPosts) assert.ok(junkUrl("https://criterion.com/"+path),path);
+const essay = {t:"Clint Eastwood Rewrote the American Myth",f:criterion,d:"criterion.com",u:"https://www.criterion.com/current/posts/9382-clint-eastwood-rewrote-the-american-myth"};
+assert.equal(junkUrl(essay.u),false);
+assert.ok(filmGate(essay).ok);
+assert.equal(newsExclusion({...essay,u:"https://example.org/films/34930-treasure-island"}),null);
 const spam = [
+  ...nonPosts.map(([t,path])=>[t,"criterion.com",path,criterion,"not_article"]),
   ["Golden Globes - News on Date, Nominations and Hosts - The Mirror - Page 14","mirror.co.uk","all-about/the-golden-globes/?pageNumber=14","Awards: Golden Globes","not_article"],
   ["La dérive","sabzian.be","event/la-d%C3%A9rive","Site: Sabzian","not_article"],
   ["Ken Jacobs Travelogue","sabzian.be","index.php/event/ken-jacobs-travelogue?x=2","Site: Sabzian","not_article"],

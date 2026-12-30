@@ -48,6 +48,11 @@ export function gamblingLink(url) {
 
 // Search feeds also return CMS directories and publisher topic indexes.
 export function nonArticlePath(host, path) {
+  // Criterion Current shares its domain with a store, film catalogue and author index.
+  if (host === "criterion.com") {
+    if (/^\/shop\/(?:browse|product|collection)(?:\/|$)/i.test(path)) return true;
+    if (/^\/(?:films|current\/author)\/\d+-[^/]+\/?$/i.test(path)) return true;
+  }
   return /^\/wp-includes(?:\/|$)/i.test(path)
     || (host === "mirror.co.uk" && /^\/all-about\/[^/]+\/?$/i.test(path))
     || (host === "sabzian.be" && /^\/(?:index\.php\/)?(?:director|event)\/[^/]+\/?$/i.test(path));
