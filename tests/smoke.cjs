@@ -477,23 +477,53 @@ server.listen(0, async () => {
       overrides.set("/data/books.json", "{bad"); await p.goto(base + "#books"); await p.reload(); await p.waitForTimeout(4500);
       check(await p.evaluate(() => /book list could not be loaded/.test(document.getElementById("bkBox").textContent) && !!document.getElementById("bkRetry")), "#books: a broken file says so, with Retry");
       overrides.delete("/data/books.json"); await go("home", 300); await p.reload(); await p.waitForTimeout(800);
-      // Screenplays (#screenplays): nav link, Films/TV Series toggle, qualification filter pills
+      // Screenplays (#screenplays): nav link right after Techniques, separate Films/TV Series sub-tabs, 5 dedicated tags each, no Season/Sort/All, stacked credits & unified DoP font
       check(await p.evaluate(() => !!document.querySelector('#navIn a[href="#screenplays"]')), "Screenplays is in the main navigation");
       overrides.set("/data/screenplays.json", JSON.stringify({
-        v: 1,
-        meta: { generatedAt: "2026-12-30T00:00:00Z", total: 2, films: 1, series: 1, sources: [] },
+        v: 2,
+        meta: { generatedAt: "2026-12-30T00:00:00Z", total: 3, films: 2, series: 1, sources: [] },
         items: [
-          { id: "fm-smoke-2026", title: "Smoke Film Script", mediaType: "film", year: 2026, writers: ["Jane Writer"], director: "John Dir", dop: "Roger Deakins", tags: ["screenplay-award", "watchlist-dop"], screenplayAwards: [{ award: "Academy Awards", category: "Best Original Screenplay", year: 2027, won: false }], primaryUrl: "https://www.scriptslug.com/script/smoke-film-2026", linkType: "page", accessType: "public", status: "live", sourceName: "ScriptSlug", alternateLinks: [] },
-          { id: "tv-smoke-2026", title: "Smoke TV Pilot", mediaType: "series", year: 2026, episodeLabel: "S01E01 · Pilot", scriptType: "Pilot", writers: ["Sam Showrunner"], director: "Sam Showrunner", dop: "", tags: ["awards", "box-office"], screenplayAwards: [], primaryUrl: "https://8flix.com/assets/teleplays/smoke-pilot.pdf", linkType: "pdf", accessType: "public", status: "live", sourceName: "8FLiX", alternateLinks: [] }
+          { id: "fm-smoke-2026", title: "Smoke Film Script", mediaType: "film", year: 2026, writers: ["Jane Writer"], director: "John Dir", dop: "Roger Deakins", tags: ["screenplay-award", "best-picture", "watchlist-dop"], festivals: ["Cannes"], screenplayAwards: [{ award: "Academy Awards", category: "Best Original Screenplay", year: 2027, status: "winner", won: true }], bestPictureAwards: [{ award: "Academy Awards", category: "Best Picture", year: 2027, status: "nominee", won: false }], primaryUrl: "https://assets.scriptslug.com/live/pdf/scripts/smoke-film-2026.pdf", linkType: "pdf", accessType: "public", status: "live", sourceName: "Script Slug", alternateLinks: [] },
+          { id: "fm-nonwl-2026", title: "Smoke NonWL Film", mediaType: "film", year: 2026, writers: ["Alex Scripter"], director: "Pat Helmer", dop: "Unknown Cinematographer", tags: ["box-office"], festivals: ["Venice"], screenplayAwards: [], primaryUrl: "https://assets.scriptslug.com/live/pdf/scripts/smoke-nonwl-2026.pdf", linkType: "pdf", accessType: "public", status: "live", sourceName: "Script Slug", alternateLinks: [] },
+          { id: "tv-smoke-2026", title: "Smoke TV Pilot", mediaType: "series", year: 2026, episodeLabel: "S01E01 · Pilot", scriptType: "Pilot", writers: ["Sam Showrunner"], creators: ["Sam Showrunner"], director: "Sam Showrunner", dop: "NonWL TV DoP", tags: ["best-series", "acclaimed"], bestSeriesAwards: [{ award: "Emmy Awards", category: "Outstanding Drama Series", year: 2026, status: "winner", won: true }], screenplayAwards: [], primaryUrl: "https://assets.scriptslug.com/live/pdf/scripts/smoke-pilot.pdf", linkType: "pdf", accessType: "public", status: "live", sourceName: "Script Slug", alternateLinks: [] }
         ]
       }));
       await p.goto(base + "#screenplays"); await p.reload(); await p.waitForTimeout(1200);
-      check(await p.evaluate(() => !document.getElementById("v-screenplays").hidden && document.querySelectorAll("#spList .sp-card").length === 2), "#screenplays: renders both film and TV script cards");
+      const spFilm = await p.evaluate(() => {
+        const box = document.getElementById("spBox");
+        const med = [...box.querySelectorAll("[data-spmed]")].map((b) => b.firstChild.textContent.trim());
+        const tags = [...box.querySelectorAll("[data-sptag]")].map((b) => b.textContent.trim());
+        const hasSeason = /\bseason\b/i.test(box.textContent);
+        const hasSort = !!document.getElementById("spSort");
+        const hasAllBtn = [...box.querySelectorAll("button")].some((b) => /^all\b/i.test(b.textContent.trim()));
+        const has2026Pill = tags.some((t) => /2026/.test(t));
+        const cards = box.querySelectorAll("#spList .sp-card").length;
+        // Verify stacked credits and identical font-family & font-size for non-Watchlist DoP vs Written by
+        const nonWlCard = [...box.querySelectorAll("#spList .sp-card")].find((c) => /Smoke NonWL Film/.test(c.textContent));
+        const rows = nonWlCard ? [...nonWlCard.querySelectorAll(".sp-cr-row")] : [];
+        const dds = rows.map((r) => r.querySelector("dd"));
+        const fontMatch = dds.length === 3 && dds.every((d) => getComputedStyle(d).fontFamily === getComputedStyle(dds[0]).fontFamily && getComputedStyle(d).fontSize === getComputedStyle(dds[0]).fontSize);
+        const stacked = rows.length === 3 && rows[1].getBoundingClientRect().top > rows[0].getBoundingClientRect().top && rows[2].getBoundingClientRect().top > rows[1].getBoundingClientRect().top;
+        return { hidden: document.getElementById("v-screenplays").hidden, med, tags, hasSeason, hasSort, hasAllBtn, has2026Pill, cards, fontMatch, stacked };
+      });
+      check(!spFilm.hidden && spFilm.cards === 2, `#screenplays: Films sub-tab active by default (${spFilm.cards} film cards)`);
+      check(spFilm.med.join("|") === "Films|TV Series", `#screenplays: separate Films and TV Series sub-tabs (${spFilm.med.join("|")})`);
+      check(spFilm.tags.join("|") === "Screenplay Awards|Best Picture|Cinematography|DoP Watchlist|Box Office", `#screenplays: exact 5 Film tags (${spFilm.tags.join("|")})`);
+      check(!spFilm.hasSeason && !spFilm.hasSort && !spFilm.hasAllBtn && !spFilm.has2026Pill, `#screenplays: zero Season/Sort/All/2026 pill (${JSON.stringify({ hasSeason: spFilm.hasSeason, hasSort: spFilm.hasSort, hasAllBtn: spFilm.hasAllBtn, has2026Pill: spFilm.has2026Pill })})`);
+      check(spFilm.stacked && spFilm.fontMatch, `#screenplays: stacked credit rows and identical non-Watchlist DoP font (${JSON.stringify({ stacked: spFilm.stacked, fontMatch: spFilm.fontMatch })})`);
+      await p.click('#spBox [data-sptag="box-office"]'); await p.waitForTimeout(200);
+      check(await p.evaluate(() => document.querySelectorAll("#spList .sp-card").length === 1 && /Smoke NonWL Film/.test(document.getElementById("spList").textContent)), "#screenplays: Box Office filter works");
+      await p.click('#spBox [data-sptag="box-office"]'); await p.waitForTimeout(200);
+      check(await p.evaluate(() => document.querySelectorAll("#spList .sp-card").length === 2), "#screenplays: clicking active tag again toggles it off");
+      await p.click('#spBox [data-sptag="box-office"]'); await p.waitForTimeout(150);
       await p.click('#spBox [data-spmed="series"]'); await p.waitForTimeout(200);
-      check(await p.evaluate(() => document.querySelectorAll("#spList .sp-card").length === 1 && /Smoke TV Pilot/.test(document.getElementById("spList").textContent)), "#screenplays: TV Series filter works");
-      await p.click('#spBox [data-spmed="all"]'); await p.waitForTimeout(200);
-      await p.click('#spBox [data-sptag="screenplay-award"]'); await p.waitForTimeout(200);
-      check(await p.evaluate(() => document.querySelectorAll("#spList .sp-card").length === 1 && /Smoke Film Script/.test(document.getElementById("spList").textContent)), "#screenplays: Screenplay Awards filter works");
+      const spTv = await p.evaluate(() => {
+        const box = document.getElementById("spBox");
+        const tags = [...box.querySelectorAll("[data-sptag]")].map((b) => b.textContent.trim());
+        return { cards: box.querySelectorAll("#spList .sp-card").length, text: box.querySelector("#spList").textContent, tags };
+      });
+      check(spTv.cards === 1 && /Smoke TV Pilot/.test(spTv.text), "#screenplays: switching to TV Series clears incompatible Film tag and shows TV cards");
+      check(spTv.tags.join("|") === "Screenplay Awards|Best Series|Cinematography|DoP Watchlist|Acclaimed", `#screenplays: exact 5 TV Series tags (${spTv.tags.join("|")})`);
       overrides.delete("/data/screenplays.json"); await go("home", 300); await p.reload(); await p.waitForTimeout(800);
     }
     {
@@ -597,7 +627,7 @@ server.listen(0, async () => {
     }
     await go("home", 900);
     const navs = await p.evaluate(() => ({ nav: [...document.querySelectorAll("#navIn a")].map((a) => a.textContent).join("|"), pills: [...document.querySelectorAll("#homePills a")].map((a) => a.firstChild.textContent).join("|") }));
-    check(navs.nav === "Home|Techniques|Trending|Festivals & Awards|Releases|Books|Screenplays|Watchlist|Videos|Podcasts", `main navigation: ${navs.nav}`);
+    check(navs.nav === "Home|Techniques|Screenplays|Trending|Awards & Festivals|Releases|Books|Watchlist|Videos|Podcasts", `main navigation: ${navs.nav}`);
     check(navs.pills === "Cinematography|News|Feature Films|TV Series|Case Studies|Interviews|Gear & Optics|Film & Color|Societies & Honors", `Home sub tabs: ${navs.pills}`);
     const hm = await p.evaluate(() => ({ n: document.querySelectorAll("#homeList .it").length, film: !!document.querySelector("#hero .fzp, #subs .fzp"), other: !!document.querySelector("#v-home #festHome, #v-home #wlHome, #v-home #sections, #v-home #rankList") }));
     check(hm.n > 10 && !hm.film && !hm.other, `Home front leads with cinematography stories only (${hm.n} stories, film press ${hm.film})`);
@@ -785,7 +815,8 @@ server.listen(0, async () => {
       const seen = [];
       for (const v of ["res", "pz", "news", "up"]) { await p.click(`#festViews [data-fv="${v}"]`); seen.push(await p.evaluate(() => [...document.querySelectorAll("#v-festivals .fv")].filter((e) => !e.hidden).map((e) => e.id).join() + ":" + document.querySelector('#festViews [aria-pressed="true"]').dataset.fv)); }
       check(seen.join(" ") === "fvRes:res fvPz:pz fvNews:news fvUp:up", `Festivals: Upcoming, Results, Prizes and News are views of one page (${seen.join(" ")})`);
-      await go("awards", 1200); check(await p.evaluate(() => !document.getElementById("fvNews").hidden), "#awards opens the news of Festivals & Awards");
+      await go("awards-festivals", 800); check(await p.evaluate(() => !document.getElementById("v-festivals").hidden && document.querySelector("#v-festivals h1")?.textContent.trim() === "Awards & Festivals"), "#awards-festivals opens Awards & Festivals");
+      await go("awards", 1200); check(await p.evaluate(() => !document.getElementById("fvNews").hidden), "#awards opens the news of Awards & Festivals");
       await p.click('#festViews [data-fv="up"]'); await go("festivals", 900);
       const two = await p.evaluate(() => { const c = (q) => { const e = document.querySelector(q); return e && getComputedStyle(e).color; }; return [c(".bz-pic .bz-l"), c(".bz-dp .bz-l"), document.querySelectorAll(".bz .bz-i").length]; });
       check(two[0] && two[1] && two[0] !== two[1] && two[2] > 0, `Best Picture and Best Cinematography are told apart by sign and color (${two.join(" · ")})`);

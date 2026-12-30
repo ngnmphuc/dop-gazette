@@ -1,6 +1,5 @@
 {
   "roundup": "https://theplaylist.net/2026-movie-screenplays-read-download-20261229/",
-  "season": 2026,
   "links": [
     {
       "title": "Bedford Park",
@@ -299,6 +298,195 @@
       "year": 2023,
       "source": "Script Slug",
       "url": "https://www.scriptslug.com/script/anatomy-of-a-fall-2023"
+    },
+    {
+      "title": "Oppenheimer",
+      "year": 2023,
+      "url": "https://assets.scriptslug.com/live/pdf/scripts/oppenheimer-2023.pdf",
+      "sourceUrl": "https://www.scriptslug.com/script/oppenheimer-2023",
+      "source": "Script Slug",
+      "pdf": true,
+      "writers": [
+        "Christopher Nolan"
+      ],
+      "director": "Christopher Nolan",
+      "dop": "Hoyte van Hoytema"
+    },
+    {
+      "title": "Poor Things",
+      "year": 2023,
+      "url": "https://assets.scriptslug.com/live/pdf/scripts/poor-things-2023.pdf",
+      "sourceUrl": "https://www.scriptslug.com/script/poor-things-2023",
+      "source": "Script Slug",
+      "pdf": true,
+      "writers": [
+        "Tony McNamara"
+      ],
+      "director": "Yorgos Lanthimos",
+      "dop": "Robbie Ryan"
+    },
+    {
+      "title": "The Brutalist",
+      "year": 2024,
+      "url": "https://assets.scriptslug.com/live/pdf/scripts/the-brutalist-2024.pdf",
+      "sourceUrl": "https://www.scriptslug.com/script/the-brutalist-2024",
+      "source": "Script Slug",
+      "pdf": true,
+      "writers": [
+        "Brady Corbet",
+        "Mona Fastvold"
+      ],
+      "director": "Brady Corbet",
+      "dop": "Lol Crawley"
+    },
+    {
+      "title": "Conclave",
+      "year": 2024,
+      "url": "https://assets.scriptslug.com/live/pdf/scripts/conclave-2024.pdf",
+      "sourceUrl": "https://www.scriptslug.com/script/conclave-2024",
+      "source": "Script Slug",
+      "pdf": true,
+      "writers": [
+        "Peter Straughan"
+      ],
+      "director": "Edward Berger",
+      "dop": "Stéphane Fontaine"
+    },
+    {
+      "title": "Parasite",
+      "year": 2019,
+      "url": "https://assets.scriptslug.com/live/pdf/scripts/parasite-2019.pdf",
+      "sourceUrl": "https://www.scriptslug.com/script/parasite-2019",
+      "source": "Script Slug",
+      "pdf": true,
+      "writers": [
+        "Bong Joon-ho",
+        "Han Jin-won"
+      ],
+      "director": "Bong Joon-ho",
+      "dop": "Hong Kyung-pyo"
+    },
+    {
+      "title": "1917",
+      "year": 2019,
+      "url": "https://assets.scriptslug.com/live/pdf/scripts/1917-2019.pdf",
+      "sourceUrl": "https://www.scriptslug.com/script/1917-2019",
+      "source": "Script Slug",
+      "pdf": true,
+      "writers": [
+        "Sam Mendes",
+        "Krysty Wilson-Cairns"
+      ],
+      "director": "Sam Mendes",
+      "dop": "Roger Deakins"
+    },
+    {
+      "title": "Blade Runner 2049",
+      "year": 2017,
+      "url": "https://assets.scriptslug.com/live/pdf/scripts/blade-runner-2049.pdf",
+      "sourceUrl": "https://www.scriptslug.com/script/blade-runner-2049-2017",
+      "source": "Script Slug",
+      "pdf": true,
+      "writers": [
+        "Hampton Fancher",
+        "Michael Green"
+      ],
+      "director": "Denis Villeneuve",
+      "dop": "Roger Deakins"
+    },
+    {
+      "title": "Dune",
+      "year": 2021,
+      "url": "https://assets.scriptslug.com/live/pdf/scripts/dune-2021.pdf",
+      "sourceUrl": "https://www.scriptslug.com/script/dune-2021",
+      "source": "Script Slug",
+      "pdf": true,
+      "writers": [
+        "Jon Spaihts",
+        "Denis Villeneuve",
+        "Eric Roth"
+      ],
+      "director": "Denis Villeneuve",
+      "dop": "Greig Fraser"
+    },
+    {
+      "title": "Tár",
+      "year": 2022,
+      "url": "https://assets.scriptslug.com/live/pdf/scripts/tar-2022.pdf",
+      "sourceUrl": "https://www.scriptslug.com/script/tar-2022",
+      "source": "Script Slug",
+      "pdf": true,
+      "writers": [
+        "Todd Field"
+      ],
+      "director": "Todd Field",
+      "dop": "Florian Hoffmeister"
+    },
+    {
+      "title": "The Zone of Interest",
+      "year": 2023,
+      "url": "https://assets.scriptslug.com/live/pdf/scripts/the-zone-of-interest-2023.pdf",
+      "sourceUrl": "https://www.scriptslug.com/script/the-zone-of-interest-2023",
+      "source": "Script Slug",
+      "pdf": true,
+      "writers": [
+        "Jonathan Glazer"
+      ],
+      "director": "Jonathan Glazer",
+      "dop": "Łukasz Żal"
+    },
+    {
+      "title": "Past Lives",
+      "year": 2023,
+      "url": "https://assets.scriptslug.com/live/pdf/scripts/past-lives-2023.pdf",
+      "sourceUrl": "https://www.scriptslug.com/script/past-lives-2023",
+      "source": "Script Slug",
+      "pdf": true,
+      "writers": [
+        "Celine Song"
+      ],
+      "director": "Celine Song",
+      "dop": "Shabier Kirchner"
+    },
+    {
+      "title": "No Country for Old Men",
+      "year": 2007,
+      "url": "https://assets.scriptslug.com/live/pdf/scripts/no-country-for-old-men-2007.pdf",
+      "sourceUrl": "https://www.scriptslug.com/script/no-country-for-old-men-2007",
+      "source": "Script Slug",
+      "pdf": true,
+      "writers": [
+        "Joel Coen",
+        "Ethan Coen"
+      ],
+      "director": "Joel Coen, Ethan Coen",
+      "dop": "Roger Deakins"
+    },
+    {
+      "title": "There Will Be Blood",
+      "year": 2007,
+      "url": "https://assets.scriptslug.com/live/pdf/scripts/there-will-be-blood-2007.pdf",
+      "sourceUrl": "https://www.scriptslug.com/script/there-will-be-blood-2007",
+      "source": "Script Slug",
+      "pdf": true,
+      "writers": [
+        "Paul Thomas Anderson"
+      ],
+      "director": "Paul Thomas Anderson",
+      "dop": "Robert Elswit"
+    },
+    {
+      "title": "Moonlight",
+      "year": 2016,
+      "url": "https://assets.scriptslug.com/live/pdf/scripts/moonlight-2016.pdf",
+      "sourceUrl": "https://www.scriptslug.com/script/moonlight-2016",
+      "source": "Script Slug",
+      "pdf": true,
+      "writers": [
+        "Barry Jenkins"
+      ],
+      "director": "Barry Jenkins",
+      "dop": "James Laxton"
     }
   ],
   "oscars": {
@@ -417,5 +605,853 @@
     "Thor: Ragnarok": 2017,
     "Coco": 2017,
     "Independence Day": 1996
-  }
+  },
+  "year": 2026,
+  "tvLinks": [
+    {
+      "title": "A Knight of the Seven Kingdoms",
+      "year": 2026,
+      "episodeLabel": "S01E05 · In the Name of the Mother",
+      "scriptType": "Episode",
+      "writers": [
+        "Ira Parker"
+      ],
+      "url": "https://assets.scriptslug.com/live/pdf/scripts/a-knight-of-the-seven-kingdoms-105-in-the-name-of-the-mother-2026.pdf",
+      "sourceUrl": "https://www.scriptslug.com/script/a-knight-of-the-seven-kingdoms-105-in-the-name-of-the-mother-2026",
+      "source": "Script Slug",
+      "pdf": true
+    },
+    {
+      "title": "Adolescence",
+      "year": 2025,
+      "episodeLabel": "S01E03 · Episode 3",
+      "scriptType": "Episode",
+      "writers": [
+        "Jack Thorne",
+        "Stephen Graham"
+      ],
+      "url": "https://assets.scriptslug.com/live/pdf/scripts/adolescence-103-episode-3-2025.pdf",
+      "sourceUrl": "https://www.scriptslug.com/script/adolescence-103-episode-3-2025",
+      "source": "Script Slug",
+      "pdf": true
+    },
+    {
+      "title": "The Pitt",
+      "year": 2025,
+      "episodeLabel": "S01E01 · 7:00 A.M.",
+      "scriptType": "Pilot",
+      "writers": [
+        "R. Scott Gemmill"
+      ],
+      "url": "https://assets.scriptslug.com/live/pdf/scripts/the-pitt-101-700-am-2025.pdf",
+      "sourceUrl": "https://www.scriptslug.com/script/the-pitt-101-700-a-m-2025",
+      "source": "Script Slug",
+      "pdf": true
+    },
+    {
+      "title": "Severance",
+      "year": 2022,
+      "episodeLabel": "S02E10 · Cold Harbor",
+      "scriptType": "Episode",
+      "writers": [
+        "Dan Erickson"
+      ],
+      "url": "https://assets.scriptslug.com/live/pdf/scripts/severance-210-cold-harbor-2025.pdf",
+      "sourceUrl": "https://www.scriptslug.com/script/severance-210-cold-harbor-2025",
+      "source": "Script Slug",
+      "pdf": true
+    },
+    {
+      "title": "Andor",
+      "year": 2022,
+      "episodeLabel": "S02E09 · Welcome to the Rebellion",
+      "scriptType": "Episode",
+      "writers": [
+        "Dan Gilroy"
+      ],
+      "url": "https://assets.scriptslug.com/live/pdf/scripts/andor-209-welcome-to-the-rebellion-2025.pdf",
+      "sourceUrl": "https://www.scriptslug.com/script/andor-209-welcome-to-the-rebellion-2025",
+      "source": "Script Slug",
+      "pdf": true
+    },
+    {
+      "title": "Industry",
+      "year": 2020,
+      "episodeLabel": "S03E04 · White Mischief",
+      "scriptType": "Episode",
+      "writers": [
+        "Mickey Down",
+        "Konrad Kay"
+      ],
+      "url": "https://assets.scriptslug.com/live/pdf/scripts/industry-304-white-mischief-2024.pdf",
+      "sourceUrl": "https://www.scriptslug.com/script/industry-304-white-mischief-2024",
+      "source": "Script Slug",
+      "pdf": true
+    },
+    {
+      "title": "Shōgun",
+      "year": 2024,
+      "episodeLabel": "S01E01 · Anjin",
+      "scriptType": "Pilot",
+      "writers": [
+        "Rachel Kondo",
+        "Justin Marks"
+      ],
+      "url": "https://assets.scriptslug.com/live/pdf/scripts/shogun-101-anjin-2024.pdf",
+      "sourceUrl": "https://www.scriptslug.com/script/shogun-101-anjin-2024",
+      "source": "Script Slug",
+      "pdf": true
+    },
+    {
+      "title": "Ripley",
+      "year": 2024,
+      "episodeLabel": "S01E01 · I. A Hard Man to Find",
+      "scriptType": "Pilot",
+      "writers": [
+        "Steven Zaillian"
+      ],
+      "url": "https://assets.scriptslug.com/live/pdf/scripts/ripley-101-i-a-hard-man-to-find-2024.pdf",
+      "sourceUrl": "https://www.scriptslug.com/script/ripley-101-i-a-hard-man-to-find-2024",
+      "source": "Script Slug",
+      "pdf": true
+    },
+    {
+      "title": "Succession",
+      "year": 2018,
+      "episodeLabel": "S04E03 · Connor's Wedding",
+      "scriptType": "Episode",
+      "writers": [
+        "Jesse Armstrong"
+      ],
+      "url": "https://assets.scriptslug.com/live/pdf/scripts/succession-403-connors-wedding-2023.pdf",
+      "sourceUrl": "https://www.scriptslug.com/script/succession-403-connors-wedding-2023",
+      "source": "Script Slug",
+      "pdf": true
+    },
+    {
+      "title": "The White Lotus",
+      "year": 2021,
+      "episodeLabel": "S02E05 · That's Amore",
+      "scriptType": "Episode",
+      "writers": [
+        "Mike White"
+      ],
+      "url": "https://assets.scriptslug.com/live/pdf/scripts/the-white-lotus-205-thats-amore-2022.pdf",
+      "sourceUrl": "https://www.scriptslug.com/script/the-white-lotus-205-thats-amore-2022",
+      "source": "Script Slug",
+      "pdf": true
+    },
+    {
+      "title": "Euphoria",
+      "year": 2019,
+      "episodeLabel": "S02E02 · Out of Touch",
+      "scriptType": "Episode",
+      "writers": [
+        "Sam Levinson"
+      ],
+      "url": "https://assets.scriptslug.com/live/pdf/scripts/euphoria-202-out-of-touch-2022.pdf",
+      "sourceUrl": "https://www.scriptslug.com/script/euphoria-202-out-of-touch-2022",
+      "source": "Script Slug",
+      "pdf": true
+    },
+    {
+      "title": "Hacks",
+      "year": 2021,
+      "episodeLabel": "S01E01 · There Is No Line",
+      "scriptType": "Pilot",
+      "writers": [
+        "Lucia Aniello",
+        "Paul W. Downs",
+        "Jen Statsky"
+      ],
+      "url": "https://assets.scriptslug.com/live/pdf/scripts/hacks-101-there-is-no-line-2021.pdf",
+      "sourceUrl": "https://www.scriptslug.com/script/hacks-101-there-is-no-line-2021",
+      "source": "Script Slug",
+      "pdf": true
+    },
+    {
+      "title": "Better Call Saul",
+      "year": 2015,
+      "episodeLabel": "S06E13 · Saul Gone",
+      "scriptType": "Episode",
+      "writers": [
+        "Peter Gould"
+      ],
+      "url": "https://assets.scriptslug.com/live/pdf/scripts/better-call-saul-613-saul-gone-2022.pdf",
+      "sourceUrl": "https://www.scriptslug.com/script/better-call-saul-613-saul-gone-2022",
+      "source": "Script Slug",
+      "pdf": true
+    },
+    {
+      "title": "Beef",
+      "year": 2023,
+      "episodeLabel": "S01E01 · The Birds Don't Sing",
+      "scriptType": "Pilot",
+      "writers": [
+        "Lee Sung Jin"
+      ],
+      "url": "https://assets.scriptslug.com/live/pdf/scripts/beef-101-the-birds-dont-sing-they-screech-in-pain-2023.pdf",
+      "sourceUrl": "https://www.scriptslug.com/script/beef-101-the-birds-dont-sing-they-screech-in-pain-2023",
+      "source": "Script Slug",
+      "pdf": true
+    },
+    {
+      "title": "Fallout",
+      "year": 2024,
+      "episodeLabel": "S02E01 · The Innovator",
+      "scriptType": "Episode",
+      "writers": [
+        "Geneva Robertson-Dworet",
+        "Graham Wagner"
+      ],
+      "url": "https://assets.scriptslug.com/live/pdf/scripts/fallout-201-the-innovator-2025.pdf",
+      "sourceUrl": "https://www.scriptslug.com/script/fallout-201-the-innovator-2025",
+      "source": "Script Slug",
+      "pdf": true
+    },
+    {
+      "title": "True Detective",
+      "year": 2014,
+      "episodeLabel": "S04E06 · Night Country Part 6",
+      "scriptType": "Episode",
+      "writers": [
+        "Issa López"
+      ],
+      "url": "https://assets.scriptslug.com/live/pdf/scripts/true-detective-406-night-country-part-6-2024.pdf",
+      "sourceUrl": "https://www.scriptslug.com/script/true-detective-406-night-country-part-6-2024",
+      "source": "Script Slug",
+      "pdf": true
+    }
+  ],
+  "screenplayAwards": [
+    {
+      "title": "Oppenheimer",
+      "year": 2023,
+      "award": "Academy Awards",
+      "category": "Best Adapted Screenplay",
+      "ceremonyYear": 2024,
+      "status": "nominee"
+    },
+    {
+      "title": "Poor Things",
+      "year": 2023,
+      "award": "Academy Awards",
+      "category": "Best Adapted Screenplay",
+      "ceremonyYear": 2024,
+      "status": "nominee"
+    },
+    {
+      "title": "The Brutalist",
+      "year": 2024,
+      "award": "Academy Awards",
+      "category": "Best Original Screenplay",
+      "ceremonyYear": 2025,
+      "status": "nominee"
+    },
+    {
+      "title": "The Zone of Interest",
+      "year": 2023,
+      "award": "Academy Awards",
+      "category": "Best Adapted Screenplay",
+      "ceremonyYear": 2024,
+      "status": "nominee"
+    },
+    {
+      "title": "Past Lives",
+      "year": 2023,
+      "award": "Academy Awards",
+      "category": "Best Original Screenplay",
+      "ceremonyYear": 2024,
+      "status": "nominee"
+    },
+    {
+      "title": "Tár",
+      "year": 2022,
+      "award": "Academy Awards",
+      "category": "Best Original Screenplay",
+      "ceremonyYear": 2023,
+      "status": "nominee"
+    },
+    {
+      "title": "1917",
+      "year": 2019,
+      "award": "Academy Awards",
+      "category": "Best Original Screenplay",
+      "ceremonyYear": 2020,
+      "status": "nominee"
+    },
+    {
+      "title": "Dune",
+      "year": 2021,
+      "award": "Academy Awards",
+      "category": "Best Adapted Screenplay",
+      "ceremonyYear": 2022,
+      "status": "nominee"
+    },
+    {
+      "title": "There Will Be Blood",
+      "year": 2007,
+      "award": "Academy Awards",
+      "category": "Best Adapted Screenplay",
+      "ceremonyYear": 2008,
+      "status": "nominee"
+    },
+    {
+      "title": "Succession",
+      "year": 2018,
+      "mediaType": "series",
+      "award": "Emmy Awards",
+      "category": "Outstanding Writing for a Drama Series",
+      "ceremonyYear": 2023,
+      "status": "winner"
+    },
+    {
+      "title": "Beef",
+      "year": 2023,
+      "mediaType": "series",
+      "award": "Emmy Awards",
+      "category": "Outstanding Writing for a Limited Series",
+      "ceremonyYear": 2023,
+      "status": "winner"
+    },
+    {
+      "title": "Hacks",
+      "year": 2021,
+      "mediaType": "series",
+      "award": "Emmy Awards",
+      "category": "Outstanding Writing for a Comedy Series",
+      "ceremonyYear": 2021,
+      "status": "winner"
+    },
+    {
+      "title": "The White Lotus",
+      "year": 2021,
+      "mediaType": "series",
+      "award": "Emmy Awards",
+      "category": "Outstanding Writing for a Limited Series",
+      "ceremonyYear": 2022,
+      "status": "winner"
+    },
+    {
+      "title": "Andor",
+      "year": 2022,
+      "mediaType": "series",
+      "award": "Emmy Awards",
+      "category": "Outstanding Writing for a Drama Series",
+      "ceremonyYear": 2025,
+      "status": "winner"
+    },
+    {
+      "title": "Adolescence",
+      "year": 2025,
+      "mediaType": "series",
+      "award": "Emmy Awards",
+      "category": "Outstanding Writing for a Limited Series",
+      "ceremonyYear": 2025,
+      "status": "winner"
+    },
+    {
+      "title": "Severance",
+      "year": 2022,
+      "mediaType": "series",
+      "award": "WGA Awards",
+      "category": "Drama Series",
+      "ceremonyYear": 2023,
+      "status": "winner"
+    },
+    {
+      "title": "Shōgun",
+      "year": 2024,
+      "mediaType": "series",
+      "award": "Emmy Awards",
+      "category": "Outstanding Writing for a Drama Series",
+      "ceremonyYear": 2024,
+      "status": "nominee"
+    },
+    {
+      "title": "Ripley",
+      "year": 2024,
+      "mediaType": "series",
+      "award": "Emmy Awards",
+      "category": "Outstanding Writing for a Limited Series",
+      "ceremonyYear": 2024,
+      "status": "nominee"
+    },
+    {
+      "title": "Better Call Saul",
+      "year": 2015,
+      "mediaType": "series",
+      "award": "Emmy Awards",
+      "category": "Outstanding Writing for a Drama Series",
+      "ceremonyYear": 2023,
+      "status": "nominee"
+    },
+    {
+      "title": "The Pitt",
+      "year": 2025,
+      "mediaType": "series",
+      "award": "Emmy Awards",
+      "category": "Outstanding Writing for a Drama Series",
+      "ceremonyYear": 2025,
+      "status": "nominee"
+    }
+  ],
+  "bestPictureAwards": [
+    {
+      "title": "Anora",
+      "year": 2024,
+      "award": "Academy Awards",
+      "category": "Best Picture",
+      "ceremonyYear": 2025,
+      "status": "winner",
+      "festival": "Cannes"
+    },
+    {
+      "title": "Anora",
+      "year": 2024,
+      "award": "Cannes",
+      "category": "Palme d'Or",
+      "ceremonyYear": 2024,
+      "status": "winner",
+      "festival": "Cannes"
+    },
+    {
+      "title": "Anatomy of a Fall",
+      "year": 2023,
+      "award": "Cannes",
+      "category": "Palme d'Or",
+      "ceremonyYear": 2023,
+      "status": "winner",
+      "festival": "Cannes"
+    },
+    {
+      "title": "Anatomy of a Fall",
+      "year": 2023,
+      "award": "Academy Awards",
+      "category": "Best Picture",
+      "ceremonyYear": 2024,
+      "status": "nominee"
+    },
+    {
+      "title": "Oppenheimer",
+      "year": 2023,
+      "award": "Academy Awards",
+      "category": "Best Picture",
+      "ceremonyYear": 2024,
+      "status": "winner"
+    },
+    {
+      "title": "Poor Things",
+      "year": 2023,
+      "award": "Venice",
+      "category": "Golden Lion",
+      "ceremonyYear": 2023,
+      "status": "winner",
+      "festival": "Venice"
+    },
+    {
+      "title": "Poor Things",
+      "year": 2023,
+      "award": "Academy Awards",
+      "category": "Best Picture",
+      "ceremonyYear": 2024,
+      "status": "nominee"
+    },
+    {
+      "title": "The Brutalist",
+      "year": 2024,
+      "award": "Academy Awards",
+      "category": "Best Picture",
+      "ceremonyYear": 2025,
+      "status": "nominee",
+      "festival": "Venice"
+    },
+    {
+      "title": "Conclave",
+      "year": 2024,
+      "award": "BAFTA",
+      "category": "Best Film",
+      "ceremonyYear": 2025,
+      "status": "winner"
+    },
+    {
+      "title": "Conclave",
+      "year": 2024,
+      "award": "Academy Awards",
+      "category": "Best Picture",
+      "ceremonyYear": 2025,
+      "status": "nominee"
+    },
+    {
+      "title": "Parasite",
+      "year": 2019,
+      "award": "Academy Awards",
+      "category": "Best Picture",
+      "ceremonyYear": 2020,
+      "status": "winner",
+      "festival": "Cannes"
+    },
+    {
+      "title": "Parasite",
+      "year": 2019,
+      "award": "Cannes",
+      "category": "Palme d'Or",
+      "ceremonyYear": 2019,
+      "status": "winner",
+      "festival": "Cannes"
+    },
+    {
+      "title": "Moonlight",
+      "year": 2016,
+      "award": "Academy Awards",
+      "category": "Best Picture",
+      "ceremonyYear": 2017,
+      "status": "winner"
+    },
+    {
+      "title": "No Country for Old Men",
+      "year": 2007,
+      "award": "Academy Awards",
+      "category": "Best Picture",
+      "ceremonyYear": 2008,
+      "status": "winner"
+    },
+    {
+      "title": "There Will Be Blood",
+      "year": 2007,
+      "award": "Academy Awards",
+      "category": "Best Picture",
+      "ceremonyYear": 2008,
+      "status": "nominee"
+    },
+    {
+      "title": "Pulp Fiction",
+      "year": 1994,
+      "award": "Cannes",
+      "category": "Palme d'Or",
+      "ceremonyYear": 1994,
+      "status": "winner",
+      "festival": "Cannes"
+    },
+    {
+      "title": "1917",
+      "year": 2019,
+      "award": "BAFTA",
+      "category": "Best Film",
+      "ceremonyYear": 2020,
+      "status": "winner"
+    },
+    {
+      "title": "Dune",
+      "year": 2021,
+      "award": "Academy Awards",
+      "category": "Best Picture",
+      "ceremonyYear": 2022,
+      "status": "nominee",
+      "festival": "Venice"
+    },
+    {
+      "title": "Tár",
+      "year": 2022,
+      "award": "Academy Awards",
+      "category": "Best Picture",
+      "ceremonyYear": 2023,
+      "status": "nominee",
+      "festival": "Venice"
+    },
+    {
+      "title": "The Zone of Interest",
+      "year": 2023,
+      "award": "Academy Awards",
+      "category": "Best Picture",
+      "ceremonyYear": 2024,
+      "status": "nominee",
+      "festival": "Cannes"
+    },
+    {
+      "title": "Past Lives",
+      "year": 2023,
+      "award": "Academy Awards",
+      "category": "Best Picture",
+      "ceremonyYear": 2024,
+      "status": "nominee",
+      "festival": "Sundance"
+    },
+    {
+      "title": "Fargo",
+      "year": 1996,
+      "award": "Academy Awards",
+      "category": "Best Picture",
+      "ceremonyYear": 1997,
+      "status": "nominee",
+      "festival": "Cannes"
+    }
+  ],
+  "bestSeriesAwards": [
+    {
+      "title": "The Pitt",
+      "year": 2025,
+      "award": "Emmy Awards",
+      "category": "Outstanding Drama Series",
+      "ceremonyYear": 2025,
+      "status": "winner"
+    },
+    {
+      "title": "Adolescence",
+      "year": 2025,
+      "award": "Emmy Awards",
+      "category": "Outstanding Limited Series",
+      "ceremonyYear": 2025,
+      "status": "winner"
+    },
+    {
+      "title": "Shōgun",
+      "year": 2024,
+      "award": "Emmy Awards",
+      "category": "Outstanding Drama Series",
+      "ceremonyYear": 2024,
+      "status": "winner"
+    },
+    {
+      "title": "Succession",
+      "year": 2018,
+      "award": "Emmy Awards",
+      "category": "Outstanding Drama Series",
+      "ceremonyYear": 2023,
+      "status": "winner"
+    },
+    {
+      "title": "Beef",
+      "year": 2023,
+      "award": "Emmy Awards",
+      "category": "Outstanding Limited Series",
+      "ceremonyYear": 2023,
+      "status": "winner"
+    },
+    {
+      "title": "Hacks",
+      "year": 2021,
+      "award": "Emmy Awards",
+      "category": "Outstanding Comedy Series",
+      "ceremonyYear": 2024,
+      "status": "winner"
+    },
+    {
+      "title": "The White Lotus",
+      "year": 2021,
+      "award": "Emmy Awards",
+      "category": "Outstanding Limited Series",
+      "ceremonyYear": 2022,
+      "status": "winner"
+    },
+    {
+      "title": "Severance",
+      "year": 2022,
+      "award": "Emmy Awards",
+      "category": "Outstanding Drama Series",
+      "ceremonyYear": 2025,
+      "status": "nominee"
+    },
+    {
+      "title": "Andor",
+      "year": 2022,
+      "award": "Emmy Awards",
+      "category": "Outstanding Drama Series",
+      "ceremonyYear": 2025,
+      "status": "nominee"
+    },
+    {
+      "title": "Ripley",
+      "year": 2024,
+      "award": "Emmy Awards",
+      "category": "Outstanding Limited Series",
+      "ceremonyYear": 2024,
+      "status": "nominee"
+    },
+    {
+      "title": "Better Call Saul",
+      "year": 2015,
+      "award": "Emmy Awards",
+      "category": "Outstanding Drama Series",
+      "ceremonyYear": 2023,
+      "status": "nominee"
+    },
+    {
+      "title": "Fallout",
+      "year": 2024,
+      "award": "Emmy Awards",
+      "category": "Outstanding Drama Series",
+      "ceremonyYear": 2024,
+      "status": "nominee"
+    }
+  ],
+  "cinematographyAwards": [
+    {
+      "title": "The Brutalist",
+      "year": 2024,
+      "award": "Academy Awards",
+      "category": "Best Cinematography",
+      "ceremonyYear": 2025,
+      "status": "winner"
+    },
+    {
+      "title": "Oppenheimer",
+      "year": 2023,
+      "award": "Academy Awards",
+      "category": "Best Cinematography",
+      "ceremonyYear": 2024,
+      "status": "winner"
+    },
+    {
+      "title": "1917",
+      "year": 2019,
+      "award": "Academy Awards",
+      "category": "Best Cinematography",
+      "ceremonyYear": 2020,
+      "status": "winner"
+    },
+    {
+      "title": "Blade Runner 2049",
+      "year": 2017,
+      "award": "Academy Awards",
+      "category": "Best Cinematography",
+      "ceremonyYear": 2018,
+      "status": "winner"
+    },
+    {
+      "title": "Dune",
+      "year": 2021,
+      "award": "Academy Awards",
+      "category": "Best Cinematography",
+      "ceremonyYear": 2022,
+      "status": "winner"
+    },
+    {
+      "title": "There Will Be Blood",
+      "year": 2007,
+      "award": "Academy Awards",
+      "category": "Best Cinematography",
+      "ceremonyYear": 2008,
+      "status": "winner"
+    },
+    {
+      "title": "Poor Things",
+      "year": 2023,
+      "award": "Academy Awards",
+      "category": "Best Cinematography",
+      "ceremonyYear": 2024,
+      "status": "nominee"
+    },
+    {
+      "title": "Elvis",
+      "year": 2022,
+      "award": "ASC Awards",
+      "category": "Theatrical Feature Film",
+      "ceremonyYear": 2023,
+      "status": "winner"
+    },
+    {
+      "title": "Tár",
+      "year": 2022,
+      "award": "Camerimage",
+      "category": "Golden Frog",
+      "ceremonyYear": 2022,
+      "status": "winner"
+    },
+    {
+      "title": "The Zone of Interest",
+      "year": 2023,
+      "award": "BSC Awards",
+      "category": "Best Cinematography",
+      "ceremonyYear": 2024,
+      "status": "nominee"
+    },
+    {
+      "title": "No Country for Old Men",
+      "year": 2007,
+      "award": "Academy Awards",
+      "category": "Best Cinematography",
+      "ceremonyYear": 2008,
+      "status": "nominee"
+    },
+    {
+      "title": "Moonlight",
+      "year": 2016,
+      "award": "Academy Awards",
+      "category": "Best Cinematography",
+      "ceremonyYear": 2017,
+      "status": "nominee"
+    },
+    {
+      "title": "Fargo",
+      "year": 1996,
+      "award": "Academy Awards",
+      "category": "Best Cinematography",
+      "ceremonyYear": 1997,
+      "status": "nominee"
+    },
+    {
+      "title": "Shōgun",
+      "year": 2024,
+      "mediaType": "series",
+      "award": "Emmy Awards",
+      "category": "Outstanding Cinematography for a Series (One Hour)",
+      "ceremonyYear": 2024,
+      "status": "winner"
+    },
+    {
+      "title": "Ripley",
+      "year": 2024,
+      "mediaType": "series",
+      "award": "Emmy Awards",
+      "category": "Outstanding Cinematography for a Limited Series",
+      "ceremonyYear": 2024,
+      "status": "winner"
+    },
+    {
+      "title": "Severance",
+      "year": 2022,
+      "mediaType": "series",
+      "award": "Emmy Awards",
+      "category": "Outstanding Cinematography for a Series (One Hour)",
+      "ceremonyYear": 2025,
+      "status": "winner"
+    },
+    {
+      "title": "Adolescence",
+      "year": 2025,
+      "mediaType": "series",
+      "award": "Emmy Awards",
+      "category": "Outstanding Cinematography for a Limited Series",
+      "ceremonyYear": 2025,
+      "status": "winner"
+    },
+    {
+      "title": "Euphoria",
+      "year": 2019,
+      "mediaType": "series",
+      "award": "Emmy Awards",
+      "category": "Outstanding Cinematography for a Single-Camera Series",
+      "ceremonyYear": 2022,
+      "status": "winner"
+    },
+    {
+      "title": "Andor",
+      "year": 2022,
+      "mediaType": "series",
+      "award": "Emmy Awards",
+      "category": "Outstanding Cinematography for a Series (One Hour)",
+      "ceremonyYear": 2025,
+      "status": "nominee"
+    },
+    {
+      "title": "True Detective",
+      "year": 2014,
+      "mediaType": "series",
+      "award": "Emmy Awards",
+      "category": "Outstanding Cinematography for a Limited Series",
+      "ceremonyYear": 2024,
+      "status": "nominee"
+    }
+  ]
 }

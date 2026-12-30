@@ -225,4 +225,60 @@ function ok(cond, msg) {
   fs.rmSync(tmpDir, { recursive: true, force: true });
 }
 
-console.log(`PASS: ${passed} Phase 1 screenplays tests`);
+// 8. Multi-year awards, Approach A festival selections, TV Acclaimed & strict Films vs. TV tag separation
+{
+  const { classifyAwardCategory, isAcclaimedSeries, createScreenplayIndex, FILM_TAGS, SERIES_TAGS } = await import("../scripts/lib/screenplay-enrich.mjs");
+
+  ok(FILM_TAGS.join("|") === "screenplay-award|best-picture|cinematography-award|watchlist-dop|box-office", "FILM_TAGS has exact 5 film tags");
+  ok(SERIES_TAGS.join("|") === "screenplay-award|best-series|cinematography-award|watchlist-dop|acclaimed", "SERIES_TAGS has exact 5 TV series tags");
+
+  ok(classifyAwardCategory("Best Original Screenplay", false)?.kind === "screenplay", "Classifies film screenplay category");
+  ok(classifyAwardCategory("Best Scripted Casting", true) === null, "Does NOT misclassify Best Scripted Casting as screenplay");
+  ok(classifyAwardCategory("Palme d'Or", false)?.kind === "best-picture", "Classifies Palme d'Or as best-picture");
+  ok(classifyAwardCategory("Best Film Editing", false) === null, "Does NOT misclassify Best Film Editing as best-picture");
+  ok(classifyAwardCategory("Outstanding Drama Series", true)?.kind === "best-series", "Classifies Outstanding Drama Series as best-series");
+  ok(classifyAwardCategory("Golden Frog", false)?.kind === "cinematography", "Classifies Camerimage Golden Frog as cinematography");
+  ok(classifyAwardCategory("Outstanding Cinematography for a Limited Series", true)?.kind === "cinematography", "Classifies Emmy TV cinematography");
+
+  ok(isAcclaimedSeries({ ir: 8.4, iv: 45000 }), "High rating + votes qualifies TV series as acclaimed");
+  ok(!isAcclaimedSeries({ ir: 6.2, iv: 800 }), "Low rating TV series is not acclaimed");
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "dop-sp-enrich-"));
+  fs.mkdirSync(path.join(tmpDir, "config"), { recursive: true });
+  fs.mkdirSync(path.join(tmpDir, "data"), { recursive: true });
+  fs.writeFileSync(path.join(tmpDir, "data", "watchlist.json"), JSON.stringify({ names: [{ id: "roger-deakins", name: "Roger Deakins" }] }));
+  fs.writeFileSync(path.join(tmpDir, "data", "tv.json"), JSON.stringify({
+    series: [{ t: "Severance", y: 2022, ir: 8.7, iv: 250000, rt: "97%", why: "acclaimed", by: ["Dan Erickson"], dop: ["Jessica Lee Gagné"], im: "tt11280740" }],
+  }));
+  fs.writeFileSync(path.join(tmpDir, "data", "festivals.json"), JSON.stringify({
+    festivals: [
+      { id: "cannes", short: "Cannes", tier: "A", year: 2025, films: [{ t: "Festival Gem", y: 2025, won: ["Best Screenplay"] }, { t: "Approach A Film", y: 2025 }] },
+      { id: "oscars", short: "Oscars", tier: "awards", year: 2025, cats: [{ a: "Best Cinematography", n: [{ t: "1917", y: 2019, w: true }] }] },
+      { id: "emmys", short: "Emmys", media: "TV", tier: "awards", year: 2025, cats: [{ a: "Outstanding Drama Series", n: [{ t: "Severance", y: 2022, w: false }] }] },
+    ],
+  }));
+  fs.writeFileSync(path.join(tmpDir, "config", "festival-nominations.json"), JSON.stringify({ announcements: [] }));
+  fs.writeFileSync(path.join(tmpDir, "config", "screenplay-catalog.json"), JSON.stringify({
+    worldwide: { "1917": 2019 },
+    oscars: {},
+  }));
+
+  const idx = createScreenplayIndex({ rootDir: tmpDir, dataDir: path.join(tmpDir, "data") });
+
+  const festGem = idx.enrichItem({ title: "Festival Gem", year: 2025, mediaType: "film", tags: ["acclaimed", "awards", "festival"] });
+  ok(festGem.tags.includes("screenplay-award"), "Festival Best Screenplay winner receives screenplay-award tag");
+  ok(!festGem.tags.includes("acclaimed") && !festGem.tags.includes("awards") && !festGem.tags.includes("festival"), "Strips disallowed tags from films");
+  ok(festGem.festivals.includes("Cannes"), "Records compact festival badge");
+
+  const approachA = idx.enrichItem({ title: "Approach A Film", year: 2025, mediaType: "film" });
+  ok(approachA.tags.length === 0 && approachA.festivals.includes("Cannes") && approachA.qualifies === true, "Approach A allows major festival selection into default list without adding a filter pill");
+
+  const tvItem = idx.enrichItem({ title: "Severance", year: 2022, mediaType: "series", tags: ["box-office", "best-picture"] });
+  ok(tvItem.tags.includes("acclaimed") && tvItem.tags.includes("best-series"), "TV series receives acclaimed and best-series tags");
+  ok(!tvItem.tags.includes("box-office") && !tvItem.tags.includes("best-picture"), "Never applies box-office or best-picture to TV series");
+  ok(tvItem.creators.includes("Dan Erickson") && tvItem.dop === "Jessica Lee Gagné", "Preserves TV creators and non-watchlist DoP");
+
+  fs.rmSync(tmpDir, { recursive: true, force: true });
+}
+
+console.log(`PASS: ${passed} screenplays tests`);

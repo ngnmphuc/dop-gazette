@@ -51,7 +51,7 @@ const check = (ok, msg) => { if (!ok) fails.push(msg); console.log((ok ? "  ok  
     await go("read-" + id, 3000);
     check(await p.evaluate(() => !!document.querySelector("#readBox h1") && !/not found/i.test(document.querySelector("#readBox h1").textContent)), `story ${id} opens by id`);
     await go("festivals");
-    check(await p.evaluate(() => document.querySelectorAll("#festGrid .fcard").length > 0) && !(await errShown()), "Festivals & Awards lists line-ups");
+    check(await p.evaluate(() => document.querySelectorAll("#festGrid .fcard").length > 0) && !(await errShown()), "Awards & Festivals lists line-ups");
     await go("sources", 3500);
     check(await p.evaluate(() => document.querySelectorAll("#gsBody tr td a").length > 0) && !(await errShown()), "Sources lists the sources");
     for (const r of ["home", "films", "home-tech", "videos", "podcasts", "home-reviews"]) { await go(r, 2000); check(!(await errShown()), `#${r} loads without an error message`); }

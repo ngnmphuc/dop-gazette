@@ -27,7 +27,7 @@ function isPill(c){return PILLS.some(function(p){return p[0]===c})}
 function pillLabel(c){for(var i=0;i<PILLS.length;i++)if(PILLS[i][0]===c)return PILLS[i][1];return""}
 // Where a story's type tag leads, and the name shown for it (breadcrumbs)
 function catHref(c){c=c==="projects"||c==="awards"?c:pillNow(c);return c==="projects"?"#home-production":isPill(c)?"#home-"+c:c==="podcasts"?"#podcasts":c==="video"?"#videos":c==="awards"?"#awards":"#home"}
-function catCrumb(c){if(c!=="awards")c=pillNow(c);return isPill(c)?pillLabel(c):c==="podcasts"?"Podcasts":c==="video"?"Videos":c==="awards"?"Festivals & Awards":"News"}
+function catCrumb(c){if(c!=="awards")c=pillNow(c);return isPill(c)?pillLabel(c):c==="podcasts"?"Podcasts":c==="video"?"Videos":c==="awards"?"Awards & Festivals":"News"}
 var TECH_TAGS=[["gear","New gear"],["dop","DoPs on technique"],["cam","Cameras"],["lens","Lenses"],["light","Lighting"],["color","Color & post"],["film","Film & formats"],["grip","Movement & grip"],["vp","Virtual production"]];
 var TECH_LABEL={gear:"New gear",cam:"Cameras",lens:"Lenses",light:"Lighting",color:"Color & post",film:"Film & formats",grip:"Movement & grip",vp:"Virtual production"};
 var KIND_LABEL={Interview:"Interview",Podcast:"Podcast",Video:"Video",BTS:"Behind the scenes",Masterclass:"Masterclass",Analysis:"Analysis",Project:"Film project",Awards:"Awards",News:"News"};
@@ -334,7 +334,7 @@ function showLoadError(msg,partial){$("errRetry").textContent="Retry";$("errHead
 function hideLoadError(){$("errWrap").hidden=true;homeBlocks(true)}
 function loadAll(){
   var timer=setTimeout(function(){if(!loaded){conn="off";refresh();showLoadError("The server is taking too long to answer. Check your connection and try again.")}},10000);
-  if(/^#?(festivals|films|trending-films|festival-|awards|search|topic-|dop-)/.test(location.hash||""))ensureFest();
+  if(/^#?(festivals|awards-festivals|films|trending-films|festival-|awards|search|topic-|dop-)/.test(location.hash||""))ensureFest();
   else setTimeout(ensureFest,2500);
   loadLive();
   // Home depends on these three auxiliary files as well as the core feed. Resolve them together before the

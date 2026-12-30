@@ -492,7 +492,7 @@ function renderLiveList(){
 function renderFestival(id){
   var m=/^(.*)-(\d{4})$/.exec(id),wantedId=m?m[1]:id,wantedYear=m?+m[2]:0;
   var e=festList().filter(function(x){return x.id===wantedId&&(!wantedYear||+x.year===wantedYear)})[0],box=$("festBox");
-  if(!e){box.innerHTML='<p class="empty">'+(D.fest===null?"Loading…":"This festival is not in the line-ups.")+'</p><p><a href="#festivals">← Festivals &amp; Awards</a></p>';return}
+  if(!e){box.innerHTML='<p class="empty">'+(D.fest===null?"Loading…":"This festival is not in the line-ups.")+'</p><p><a href="#festivals">← Awards &amp; Festivals</a></p>';return}
   if(e.announcementOnly){
     var stage=e.nominationStage==="shortlist"?"Shortlist":e.nominationStage==="longlist"?"Longlist":e.nominationStage==="winners"?"Winners":"Nominees";
     var rows=(e.cats||[]).map(function(c){
@@ -505,7 +505,7 @@ function renderFestival(id){
       }).join("");
       return '<h2 class="fsec'+(c.cine?' cine':'')+'">'+esc(kind+" · "+c.a)+' <span>· '+esc(plural((c.n||[]).length,"entry","entries"))+'</span></h2><ul class="films">'+items+'</ul>';
     }).join("");
-    box.innerHTML='<div class="fhead"><nav class="crumb" aria-label="Breadcrumb"><a href="#home">Home</a> › <a href="#festivals">Festivals &amp; Awards</a></nav><h1>'+esc(e.edition||fShort(e))+'</h1><div class="meta"><span>'+esc(stage+" announced")+'</span><span>'+esc(fRange(e))+'</span>'+(e.country?'<span>'+esc(e.country)+'</span>':"")+'</div></div><div style="max-width:900px"><p class="na">'+esc(stage+" published "+(e.nominationAnnouncedAt||"")+(e.nominationStage==="winners"?".":". This is a pre-event announcement, not a result."))+'</p>'+rows+'</div>';
+    box.innerHTML='<div class="fhead"><nav class="crumb" aria-label="Breadcrumb"><a href="#home">Home</a> › <a href="#festivals">Awards &amp; Festivals</a></nav><h1>'+esc(e.edition||fShort(e))+'</h1><div class="meta"><span>'+esc(stage+" announced")+'</span><span>'+esc(fRange(e))+'</span>'+(e.country?'<span>'+esc(e.country)+'</span>':"")+'</div></div><div style="max-width:900px"><p class="na">'+esc(stage+" published "+(e.nominationAnnouncedAt||"")+(e.nominationStage==="winners"?".":". This is a pre-event announcement, not a result."))+'</p>'+rows+'</div>';
     return;
   }
   var grid=e.sections&&e.sections.length===1&&e.prize===e.sections[0]&&(e.films||[]).every(function(f){return(f.nom||[]).indexOf(e.prize)>-1});
@@ -576,7 +576,7 @@ function renderFestival(id){
   var offSrc=safeUrl(e.nominationSource||e.source||"");
   var offLink=offSrc?'<a href="'+esc(offSrc)+'" target="_blank" rel="noopener noreferrer">Official source ↗</a>':"";
   var nd=films.filter(function(f){return(f.dop||[]).length}).length;
-  box.innerHTML=liveBanner(ev)+'<div class="fhead"><nav class="crumb" aria-label="Breadcrumb"><a href="#home">Home</a> › <a href="#festivals">Festivals &amp; Awards</a></nav><h1>'+esc(e.edition)+'</h1><div class="meta">'+fStatusHTML(e)+tierHTML(e)+stgBadge+annDate+"<span>"+esc(fRange(e))+"</span>"+(e.country?"<span>"+esc(e.country)+"</span>":"")+offLink+'</div></div><div style="max-width:900px"><div>'+body+'</div></div>';
+  box.innerHTML=liveBanner(ev)+'<div class="fhead"><nav class="crumb" aria-label="Breadcrumb"><a href="#home">Home</a> › <a href="#festivals">Awards &amp; Festivals</a></nav><h1>'+esc(e.edition)+'</h1><div class="meta">'+fStatusHTML(e)+tierHTML(e)+stgBadge+annDate+"<span>"+esc(fRange(e))+"</span>"+(e.country?"<span>"+esc(e.country)+"</span>":"")+offLink+'</div></div><div style="max-width:900px"><div>'+body+'</div></div>';
 }
 // One entry per film, with every festival and award it is at (ev: event, its wins)
 function mergeFestFilms(hits){
@@ -598,7 +598,7 @@ function asSeries(f){
   var o=Object.assign({},s,{t:f.t,o:f.o,c:f.c,nom:f.nom,won:f.won,sec:f.sec,info:f.info,note:f.note});
   ["dir","dop","g"].forEach(function(k){if((f[k]||[]).length)o[k]=f[k]});if(f.img)o.img=f.img;return o;
 }
-function festLinks(f){return'<span><em>'+(f.ev.length>1?"Festivals &amp; awards":"Festival")+"</em>"+f.ev.map(function(v){return'<a href="'+esc(festivalHref(v.e))+'">'+esc(fShort(v.e))+"</a>"}).join(" · ")+"</span>"}
+function festLinks(f){return'<span><em>'+(f.ev.length>1?"Awards &amp; festivals":"Festival")+"</em>"+f.ev.map(function(v){return'<a href="'+esc(festivalHref(v.e))+'">'+esc(fShort(v.e))+"</a>"}).join(" · ")+"</span>"}
 /* ---------- trending films ----------
    The films of the festival and awards line-ups that the press is talking about now: headlines and snippets of the
    last 14 days that name the film (titles of one short word only when quoted), plus its run on the circuit

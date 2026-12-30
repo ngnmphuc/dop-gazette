@@ -10,6 +10,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { createScreenplayIndex } from "./lib/screenplay-enrich.mjs";
 
 const ROOT = process.env.SCREENPLAYS_ROOT ? path.resolve(process.env.SCREENPLAYS_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DATA_DIR = process.env.SCREENPLAYS_DATA_DIR ? path.resolve(process.env.SCREENPLAYS_DATA_DIR) : path.join(ROOT, "data");
@@ -704,7 +705,26 @@ export async function runFetchScreenplays({
     }
   }
 
-  const items = dedupePdfItems(verifiedItems);
+  const enricher = createScreenplayIndex({ rootDir: root, dataDir });
+  const items = dedupePdfItems(verifiedItems).map((item) => {
+    const enr = enricher.enrichItem(item, null, true);
+    return {
+      ...item,
+      year: enr.year || item.year,
+      tags: enr.tags,
+      festivals: enr.festivals,
+      screenplayAwards: enr.screenplayAwards,
+      bestPictureAwards: enr.bestPictureAwards,
+      bestSeriesAwards: enr.bestSeriesAwards,
+      cinematographyAwards: enr.cinematographyAwards,
+      writers: enr.writers,
+      creators: enr.creators,
+      director: enr.director,
+      dop: enr.dop,
+      imdbId: enr.imdbId,
+      posterPath: enr.posterPath,
+    };
+  });
   const output = {
     generatedAt: isoNow,
     sourcesReport,
