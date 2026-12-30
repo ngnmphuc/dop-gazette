@@ -1,6 +1,6 @@
 // What belongs under Cinematography (js/cinegate.js), on real headlines of December 2026.
 //   node tests/test-cinegate.mjs
-import { cineVerdict, gateContext, isDeath, oneAwardEach, oneDeathEach } from "../js/cinegate.js";
+import { videoInScope, cineVerdict, gateContext, isDeath, oneAwardEach, oneDeathEach } from "../js/cinegate.js";
 let bad = 0;
 const check = (ok, what) => { console.log((ok ? "  ok   " : "  FAIL ") + what); if (!ok) bad++; };
 const now = Date.parse("2026-12-24T05:00:00Z");
@@ -76,4 +76,32 @@ check(oneDeathEach([...L, d("Hans Beimler, Writer-Producer, Dies at 73", "2026-1
 // The same nomination of the same person: once a week, the trade press first
 const A = [d("Brazilian Adolpho Veloso is on the Oscar shortlist for best cinematography", "2026-12-16T10:00:00Z", "a"), { ...d("Adolpho Veloso Makes Oscar Cinematography Shortlist Again", "2026-12-17T10:00:00Z", "b"), s: "Variety" }, d("‘Wildwood’ DP Caleb Deschanel to Receive Seattle Film Critics Award", "2026-12-17T10:00:00Z", "c"), d("Adolpho Veloso and Linus Sandgren among cinematography nominees", "2026-12-17T10:00:00Z", "d")];
 check(oneAwardEach(A, ctx).map((x) => x.id).join() === "b,c,d", "one story per person and award week; a round-up of several people stays");
+
+// Google News supplies a query label even for unrelated results. A film match can
+// inject a real DoP into the metadata without any mention in the video itself.
+const discoveredVideo = { m: "v", s: "YouTube", v: "gnews", f: "Making: Wuthering Heights", mk: "Wuthering Heights", n: ["Linus Sandgren"], x: "Interview with cinematographer Linus Sandgren, ASC" };
+for (const t of [
+  "A Gay Adaptation of Wuthering Heights Chapter 15 | Behind-the-Scenes (Final Footage at the end)",
+  "How to Set Up 3-Point Lighting for Cinematic Videos",
+  "Austin Brown – Hard Candy Christmas | Music Video Reaction & Cinematography Critique",
+  "Kumki Shooting-ல யானைதான் என்னோட Assistant! 😂🐘 | Cinematographer Sukumar | Journey With Ananya Bhat",
+  "🌸 Baby Shower Candid Cinematography | Beautiful Moments & Emotions | Vicithiram Studio 🌸",
+  "🎬 CINEMATOGRAPHY – LIGHTING A SCENE | LIVE FILMMAKING MASTERCLASS",
+  "Dharmendra Sisodia Wins Best Cinematography – Film 2026 | Raibaar | YUCA 2026",
+  "\"Train Set-அ Real-அ Accurate Dimensions-ல பண்ணோம்! 🚂\" | Cinematographer Fowzia Fathima Masterclass",
+  "Event Cinematography Behind The Scenes | Sony FX30",
+  "Behind the scenes in the studio #cinematography",
+  "Best Cinematography nominees | Local Movie Club",
+  "Lionel Big Bay Repair & Lighting Upgrade!!!!"
+]) {
+  if (videoInScope({ ...discoveredVideo, t })) throw new Error("Off-topic video admitted: " + t);
+}
+for (const story of [
+  { ...discoveredVideo, t: "How Dune was shot on Kodak 65mm film" },
+  { ...discoveredVideo, t: "Linus Sandgren on lighting Dune" },
+  { ...discoveredVideo, t: "Paper Tiger's Lighting Explained" },
+  { ...discoveredVideo, t: "Wildwood | Interview with Caleb Deschanel", n: ["Caleb Deschanel"] },
+  { m: "v", v: "yt", s: "Wandering DP", t: "How I Stop Windows Blowing Out on Location" },
+  { m: "a", t: "Music video reaction" }
+]) if (!videoInScope(story)) throw new Error("Unexpected rejection: " + story.t);
 console.log(bad ? bad + " failures" : "All cinematography gate checks passed"); process.exit(bad ? 1 : 0);

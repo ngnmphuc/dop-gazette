@@ -1,6 +1,6 @@
 // Lọc và phân loại tin: có liên quan đến cinematography không, thuộc dạng nào, nhắc tới ai trong watchlist.
 import { titleContext } from "../../js/wordfilm.js";
-import { ascIssueIndex, gearScope } from "../../js/cinegate.js";
+import { videoInScope, ascIssueIndex, gearScope } from "../../js/cinegate.js";
 import { isMaking } from "./making.mjs";
 import { norm, fold } from "./util.mjs";
 import { filmNewsV4, FILTER_RULES_V4 } from "./filter-v4.mjs";
@@ -656,6 +656,11 @@ export function screen(story) {
 // global game / still-photo exclusions before trusted-source handling; the translation is also judged as a
 // cinematography signal when the original headline has no signal.
 export function screenStored(x, trust) {
+  const result = screenStoredStory(x, trust);
+  if (result.ok && !videoInScope(x)) return { ok: false, why: "off-topic video", code: "video_scope" };
+  return result;
+}
+function screenStoredStory(x, trust) {
   // the stored film-stock tag is not trusted (screen recomputes tags from the text): an older rule took "celluloid" in
   // "one of the biggest robberies in celluloid history" for film stock
   const base = { mk: x.mk || "", trust: trust ?? trustOf(x), names: x.n || [], tags: (x.tg || []).filter((t) => t !== "film") };

@@ -106,6 +106,33 @@ function podcastNamesake(x, page) {
 }
 
 // Portfolio reels and the cast promo that matched "camera featurette" in Making.
+// A search label, inherited film crew and description credits are not video evidence.
+// Evaluate only headlines. Curated channel feeds can carry terse episode titles.
+function videoInScope(x) {
+  if (x.m !== "v") return true;
+  const t = fold(both(x)).replace(/[-–—_]+/g, " ").replace(/\s+/g, " ").trim();
+  if (!t || excludedPromo(x.t) || excludedPromo(x.te)) return false;
+  if (/\b(?:baby ?shower|pre ?wedding|wedding ?(?:cinematography|film|teaser|highlights?|full video|videography)|bridal shoot|candid cinematography|music video reaction|reaction (?:to|and|&)|fan (?:film|edit|made)|final footage at the end|studio tour tickets|live filmmaking masterclass|talking head videos?|cinematic videos? for beginners)\b/.test(t)) return false;
+  if (/\b(?:wins?|won|nominees? for) (?:the )?best cinematography\b|\bbest cinematography nominees?\b|\b(?:3|three) point lighting\b.*\b(?:cinematic videos?|beginners?|setup|youtube)\b/.test(t)) return false;
+
+  const search = /^(?:youtube|youtu\.be|vimeo)(?:\.com)?$/i.test(x.s || "") ||
+    /site:(?:www\.)?(?:youtube|vimeo)\.com/i.test(x.f || "") ||
+    (/^(?:gnews|bing)$/.test(x.v || "") && /(?:^|\.)(?:youtube\.com|youtu\.be|vimeo\.com)$/i.test(x.d || ""));
+  if (!search) return true;
+  if (/\b(?:event cinematography|cast interview|radioinfo|iphone|smartphone|official trailer|reissue trailer|reaction|unboxing|photo dump|fanmade|ad film|chapter \d+|buy now)\b/.test(t)) return false;
+  const h = t.replace(/#[\p{L}\p{N}_]+/gu, "").trim();
+  const named = (x.n || []).some((n) => {
+    const name = fold(n).replace(/[-–—_]+/g, " ").trim();
+    return name.includes(" ") && h.includes(name);
+  });
+  if (named && /\b(?:cinematographer|director of photography|dop|asc|bsc|acs|afc|fsf|interview with|conversation|roundtable|masterclass|gaffer|shooting|lensing|digital cinema|filming|lighting|camera|lenses|anamorphic)\b/.test(h)) return true;
+  if (/\b(?:cinematographer|director of photography)\b.{3,65}\b(?:on (?:crafting|creating|capturing|shooting|lighting|lensing)|interview)\b/.test(h)) return true;
+  const craft = /\b(?:cinematography|cinematographers?|director of photography|gaffer|lighting|camera movement|camera operating|lens choices?|anamorphic|cine lenses|film stock|film lighting|color grading|colour grading|steadicam|snorricam|long take|oner|arri alexa|sony venice|imax|35 ?mm camera|16 ?mm camera)\b/.test(h);
+  const insight = /\b(?:breakdown|analysis|explained|deconstructing|case study|video essay|roundtable|interview with|in conversation with|on shooting|on filming|on lighting|on using|how (?:we|they|he|she|the crew)|lens test|camera test|deep dive)\b/.test(h);
+  return (craft && insight) ||
+    /\b(?:cinematography (?:of|behind) ['“"‘]?|(?:shot|shooting|filmed) (?:on film|for imax|in black and white|on (?:arri|kodak|imax|35mm|16mm))|why .+ (?:uses?|chose) .{0,30}lenses|inside .{0,50}35 ?mm camera)\b/.test(h);
+}
+
 function excludedPromo(title) {
   return /\b(?:show|demo|portfolio|(?:cinematography|cinematographer(?:[’\x27]s)?|director of photography|d\.?o?\.?p\.?)(?:[\s–—:/|_-]+(?:commercial|narrative|documentary|music video|20\d\d))?)[\s–—:/|_-]*reels?\b|\bzendaya\s+(?:and|&)\s+her\s+camera\s+featurette\b/i.test(title || "");
 }
@@ -273,4 +300,4 @@ function gateContext(fest, wl, now = Date.now()) {
     sure: namesRe(names.filter((w) => !(w.hints || []).some((h) => !/^[a-z]{2}(-[A-Za-z]{2})?:/.test(h)) && !common.test(fold(w.name))).map((w) => w.name), 7) };
 }
 const CINE_TOPICS = ["interviews", "bts", "masterclass", "analysis", "projects", "crafts", "awards", "tech"];
-export { gearScope, podcastNamesake, ascIssueIndex, excludedPromo, isDeath, fold, oneDeathEach, oneAwardEach, cineVerdict, namesRe, gateContext, CINE_TOPICS, CINE_PILLARS, CINE_PILLAR_LABEL, cinePillar };
+export { videoInScope, gearScope, podcastNamesake, ascIssueIndex, excludedPromo, isDeath, fold, oneDeathEach, oneAwardEach, cineVerdict, namesRe, gateContext, CINE_TOPICS, CINE_PILLARS, CINE_PILLAR_LABEL, cinePillar };

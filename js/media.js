@@ -3,7 +3,7 @@
 import { $, inCat, ALL, D, PLAY_SVG, dayPromises, esc, feedAll, fhay, filmAll, findFeed, ft, getJSON, host, loaded, p2, plural, reduce, safeUrl, slug, timeShort, toast, tt, tx, ui, offTopic, norm } from "./state.js";
 import { everyAll, genPic, groupSeries, isCraft, isTech, loadDay, olderDayKeys, readHref, seriesOf } from "./feed.js";
 import { dedupeStories } from "./dedupe.js";
-import { excludedPromo } from "./cinegate.js";
+import { videoInScope, excludedPromo } from "./cinegate.js";
 import { WORDS, loadWords } from "./dop.js";
 import { wlNames } from "./watchlist.js";
 import { capMount, vpMount, vpOff } from "./vplayer.js";
@@ -133,7 +133,7 @@ var PAUSE_SVG='<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 1h2.2v8H2
 var RL_PAGE=24;
 var rl={open:false,sig:"",filter:"all",ser:"",q:"",dop:"",arN:12,arch:false,arS:"new",arY:"",mode:"grid",list:[],shown:0,cur:-1,loading:false};
 function vidUrlOf(x){return(x&&(x.vidUrl||x.u))||""}
-function isVid(x){var vu=vidUrlOf(x);return x.m==="v"&&(!!ytId(vu)||!!vimeoId(vu))}
+function isVid(x){var vu=vidUrlOf(x);return x.m==="v"&&videoInScope(x)&&(!!ytId(vu)||!!vimeoId(vu))}
 function isShort(x){var vu=vidUrlOf(x);return!!x.sh||/youtube\.com\/shorts\//.test(vu)}
 function hasTg(x,a){return(x.tg||[]).some(function(t){return a.indexOf(t)>=0})||(x.rt||[]).some(function(t){return a.indexOf(t)>=0})}
 var RX={

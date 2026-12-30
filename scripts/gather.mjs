@@ -9,7 +9,7 @@
 // Tuỳ chọn: --dry (không ghi file). Biến môi trường GATHER_REWRITE=http://127.0.0.1:port/ chuyển mọi
 // request sang máy chủ thử nghiệm (xem scripts/test-gather.mjs).
 
-import { cineVerdict, gateContext, excludedPromo } from "../js/cinegate.js";
+import { videoInScope, cineVerdict, gateContext, excludedPromo } from "../js/cinegate.js";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -1324,8 +1324,12 @@ const oldFilm = (await readJSON(path.join(FILM_DIR, "latest.json"), [])).filter(
 const gnFilm = (await resolveGoogle(filmItems, L.filmResolvePerRun ?? 10)) + (await resolveGoogle(oldFilm, 5));
 const imgFilm = (await enrich(filmItems, L.filmOgPerRun ?? 15)) + (await enrich(oldFilm, 5));
 const trFilm = (await translateItems(filmItems, L.filmTranslatePerRun ?? 10)) + (await translateItems(oldFilm, L.filmTranslateBackfill ?? 5));
+// Google News may become a video only after URL resolution and translation.
+for (const list of [items, filmItems]) {
+  for (let i = list.length - 1; i >= 0; i--) if (!videoInScope(list[i])) list.splice(i, 1);
+}
 const filmLatest = [...filmItems, ...oldFilm]
-  .filter((x) => !x._drop)
+  .filter((x) => !x._drop && videoInScope(x))
   .filter((x, i, a) => a.findIndex((y) => y.id === x.id) === i)
   .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0) || Date.parse(b.p || 0) - Date.parse(a.p || 0))
   .slice(0, L.filmLatest ?? 400);
@@ -1386,7 +1390,7 @@ applyPatch(dayItems);
 // shops, namesakes) stays in its day file and in Search, and leaves room here for the ones that are (js/cinegate.js)
 const GATE_CTX = gateContext(FEST_DATA, { names: WATCH });
 const latest = [...items, ...oldLatest]
-  .filter((x) => !x._drop && cineVerdict(x, GATE_CTX).keep)
+  .filter((x) => !x._drop && videoInScope(x) && cineVerdict(x, GATE_CTX).keep)
   .filter((x, i, a) => a.findIndex((y) => y.id === x.id) === i)
   .sort((a, b) => (a.at < b.at ? 1 : a.at > b.at ? -1 : 0) || Date.parse(b.p || 0) - Date.parse(a.p || 0))
   .slice(0, L.latest);
