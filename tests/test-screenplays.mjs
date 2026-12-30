@@ -1,9 +1,5 @@
-// Offline unit tests for the Screenplays & Teleplays pipeline (0 Gemini API calls):
-// 1. Extracts film & TV series script entries cleanly without inventing URLs
-// 2. Handles The Script Lab as login-required / page link (never faking direct PDF) and falls back when FYC PDF is expired
-// 3. Accurate tagging across all 5 qualification criteria (screenplay-award, festival, awards, watchlist-dop, box-office)
-//    for both films and TV series, rejecting unqualified filler
-// 4. Deduplicates & merges multiple sources into primaryUrl + alternateLinks[]
+// Phase 1 Offline Unit Tests for Direct-PDF Screenplay Extraction, Verification, Deduplication & Citation.
+// Zero network calls, 0 Gemini calls, 0 TMDB calls.
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -11,12 +7,14 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import {
-  extractScriptLinksFromHtml,
-  discoverFromGazetteFeed,
-  checkLinkStatus,
-  buildGazetteLookup,
-  qualifyAndEnrichEntry,
-  dedupeAndMergeScreenplays,
+  isExcludedDomain,
+  sanitizePdfUrl,
+  looksLikeDirectPdfUrl,
+  extractPdfCandidatesFromHtml,
+  discoverRoundupUrlsFromGazetteFeed,
+  verifyPdfUrl,
+  dedupePdfItems,
+  parseCliArgs,
   runFetchScreenplays,
 } from "../scripts/fetch-screenplays.mjs";
 
@@ -28,164 +26,203 @@ function ok(cond, msg) {
 }
 
 // =========================================================================
-// 1. Config & Multi-Source Extraction (Films + TV Series, Zero Fabricated URLs)
+// 1. PDF-Only Sources Registry & Exclusions
 // =========================================================================
 {
   const cfg = JSON.parse(fs.readFileSync(path.join(ROOT, "config", "screenplay-sources.json"), "utf8"));
-  ok(Array.isArray(cfg.sources) && cfg.sources.length >= 12, `config/screenplay-sources.json has ${cfg.sources.length} sources`);
-  for (const id of ["theplaylist-fyc-2026", "deadline-screenplays", "scriptslug", "8flix", "imsdb", "thescriptlab", "cinephiliabeyond", "dailyscript", "studiobinder", "bbc-writersroom", "tvwriting"]) {
-    ok(cfg.sources.some((s) => s.id === id), `Registry includes ${id}`);
+  ok(Array.isArray(cfg.excludedDomains) && cfg.excludedDomains.includes("imsdb.com") && cfg.excludedDomains.includes("thescriptlab.com"), "excludedDomains explicitly blocks imsdb.com and thescriptlab.com");
+  for (const id of ["the-playlist-2026-fyc", "deadline-read-the-screenplay", "simplyscripts-oscar", "nofilmschool-fyc", "gazette-news-discovery", "scriptslug-film", "8flix-film", "dailyscript", "cinephilia-beyond", "studiobinder-library", "8flix-tv", "scriptslug-tv", "bbc-writersroom", "tvwriting"]) {
+    ok(cfg.sources.some((s) => s.id === id), `Registry includes source '${id}'`);
   }
-  const scriptLab = cfg.sources.find((s) => s.id === "thescriptlab");
-  ok(scriptLab.accessType === "login-required" && scriptLab.linkType === "page", "The Script Lab is marked login-required / page only");
+  ok(isExcludedDomain("https://imsdb.com/scripts/Alien.html", cfg.excludedDomains), "Rejects imsdb.com");
+  ok(isExcludedDomain("https://www.thescriptlab.com/screenplay/rocky.pdf", cfg.excludedDomains), "Rejects www.thescriptlab.com");
+  ok(!isExcludedDomain("https://amazonmgmstudiosguilds.com/app/uploads/2026/08/I_Play_Rocky_Screenplay.pdf", cfg.excludedDomains), "Allows studio FYC PDF domain");
+}
 
-  const roundupHtml = `
+// =========================================================================
+// 2. URL Sanitization & Direct-PDF Extraction (Films + TV Series)
+// =========================================================================
+{
+  const cleaned = sanitizePdfUrl("https://amazonmgmstudiosguilds.com/app/uploads/2026/08/I_Play_Rocky_Screenplay.pdf?utm_source=playlist&utm_medium=web&token=abc123#page=1");
+  ok(cleaned === "https://amazonmgmstudiosguilds.com/app/uploads/2026/08/I_Play_Rocky_Screenplay.pdf?token=abc123", "sanitizePdfUrl strips utm_* and hash while preserving meaningful query params");
+  ok(looksLikeDirectPdfUrl(cleaned), "Direct .pdf URL recognized");
+  ok(!looksLikeDirectPdfUrl("https://www.dailyscript.com/scripts/alien.html"), "Daily Script .html rejected as non-PDF");
+  ok(!looksLikeDirectPdfUrl("https://www.dailyscript.com/scripts/alien.txt"), "Daily Script .txt rejected as non-PDF");
+
+  const html = `
     <html><body>
-      <p><a href="https://studios.example.com/fyc/2026/werwulf-fyc.pdf">Werwulf (2026) FYC Screenplay</a> written by Robert Eggers.</p>
+      <p><a href="https://amazonmgmstudiosguilds.com/app/uploads/2026/08/I_Play_Rocky_Screenplay.pdf?utm_source=fyc">I Play Rocky (2026)</a> written by Peter Gamble.</p>
       <p><a href="https://8flix.com/assets/teleplays/severance-s01e01-pilot.pdf">Severance S01E01 Pilot Teleplay</a> written by Dan Erickson.</p>
-      <p><a href="https://8flix.com/tv-show-bibles/stranger-things-series-bible.pdf">Stranger Things Series Bible</a></p>
-      <p><a href="https://theplaylist.net/about">About</a></p>
+      <p><a href="https://8flix.com/tv-show-bibles/the-wire-series-bible.pdf">The Wire Series Bible</a></p>
+      <p><a href="https://imsdb.com/scripts/Alien.html">Alien</a></p>
+      <p><a href="https://thescriptlab.com/screenplay/rocky.pdf">Rocky Script Lab</a></p>
+      <p><a href="https://www.dailyscript.com/scripts/chinatown.html">Chinatown HTML</a></p>
+      <iframe src="https://studios.example.com/fyc/2026/Werwulf_Screenplay.pdf"></iframe>
     </body></html>
   `;
-  const roundupSrc = cfg.sources.find((s) => s.id === "theplaylist-fyc-2026");
-  const got = extractScriptLinksFromHtml(roundupHtml, roundupSrc, "https://theplaylist.net/2026-movie-screenplays-read-download-20261229/");
-  ok(got.length === 3, `Extracted 3 script entries and ignored navigation link (got ${got.length})`);
-  const film = got.find((x) => x.title === "Werwulf");
-  const tvPilot = got.find((x) => x.title.includes("Severance"));
-  const bible = got.find((x) => x.episodeLabel === "Series Bible");
-  ok(film && film.mediaType === "film" && film.linkType === "pdf" && film.primaryUrl === "https://studios.example.com/fyc/2026/werwulf-fyc.pdf", "Extracts exact film FYC PDF verbatim");
-  ok(tvPilot && tvPilot.mediaType === "series" && tvPilot.episodeLabel === "S01E01 · Pilot" && tvPilot.scriptType === "Pilot", "Extracts TV series S01E01 Pilot cleanly");
-  ok(bible && bible.mediaType === "series" && bible.scriptType === "Series Bible", "Extracts TV Series Bible cleanly");
+  const src = { id: "the-playlist-2026-fyc", name: "The Playlist", role: "seasonal-fyc", mediaTypes: ["film"], priority: 1 };
+  const cands = extractPdfCandidatesFromHtml(html, src, "https://theplaylist.net/2026-movie-screenplays-read-download-20261229/");
+  ok(cands.length === 4, `Extracted 4 direct PDFs and excluded imsdb/scriptlab/html (got ${cands.length})`);
+
+  const rocky = cands.find((c) => c.title === "I Play Rocky");
+  ok(rocky && rocky.mediaType === "film" && rocky.year === 2026 && rocky.originalPdfUrl === "https://amazonmgmstudiosguilds.com/app/uploads/2026/08/I_Play_Rocky_Screenplay.pdf" && rocky.writersFromSource.includes("Peter Gamble"), "Extracts I Play Rocky with sanitized URL, year 2026, and writer");
+
+  const sev = cands.find((c) => c.title.includes("Severance"));
+  ok(sev && sev.mediaType === "series" && sev.episodeLabel === "S01E01 · Pilot", "Extracts TV series S01E01 · Pilot");
+
+  const bible = cands.find((c) => c.episodeLabel === "Series Bible");
+  ok(bible && bible.mediaType === "series" && bible.episodeLabel === "Series Bible", "Extracts TV Series Bible");
+
+  const embedded = cands.find((c) => c.originalPdfUrl.includes("Werwulf_Screenplay.pdf"));
+  ok(embedded && embedded.title === "Werwulf", "Extracts embedded iframe PDF and derives clean title from filename");
 
   // Gazette feed discovery
-  const feedDisc = discoverFromGazetteFeed([
-    { t: "Read the Screenplay for 'Fatherland' Ahead of Oscars Voting", u: "https://deadline.com/2026/12/fatherland-screenplay-read-123/", s: "Deadline", p: "2026-12-20T00:00:00Z" },
-    { t: "Box Office Weekend Report", u: "https://deadline.com/2026/12/box-office-123/", s: "Deadline", p: "2026-12-20T00:00:00Z" },
+  const roundups = discoverRoundupUrlsFromGazetteFeed([
+    { t: "2026 FYC Screenplays to Read and Download", u: "https://deadline.com/2026/12/fyc-screenplays-read/" },
+    { t: "Box Office Report", u: "https://deadline.com/2026/12/box-office/" },
+    { t: "Read Screenplay PDF on Script Lab", u: "https://thescriptlab.com/screenplay/x" },
   ]);
-  ok(feedDisc.length === 1 && feedDisc[0].title === "Fatherland", "Gazette feed discovery finds screenplay announcements and skips unrelated articles");
+  ok(roundups.length === 1 && roundups[0] === "https://deadline.com/2026/12/fyc-screenplays-read/", "Gazette feed discovery picks roundup URLs and excludes blocked domains");
 }
 
 // =========================================================================
-// 2. The Script Lab (login-required/page) & Expired FYC PDF Automatic Fallback
+// 3. Strict PDF Verification (HEAD -> Ranged GET bytes=0-4 + Stream Cancel)
 // =========================================================================
 {
-  const scriptLabSrc = { id: "thescriptlab", name: "The Script Lab", accessType: "login-required", linkType: "page", parser: "scriptlab", linkPriority: 6 };
-  const slHtml = `<a href="https://thescriptlab.com/screenplay/werwulf-2026/">Werwulf (2026)</a>`;
-  const slEntries = extractScriptLinksFromHtml(slHtml, scriptLabSrc, "https://thescriptlab.com/screenplays/");
-  ok(slEntries.length === 1 && slEntries[0].accessType === "login-required" && slEntries[0].linkType === "page" && slEntries[0].status === "login-required", "The Script Lab entry marked login-required / page (never faking PDF)");
+  const makeHeaders = (obj) => ({ get: (k) => obj[String(k).toLowerCase()] ?? null });
 
-  // HEAD status check marks 404 FYC PDF as expired and 200 ScriptSlug as live
-  const cache = {};
-  const mockHead = async (u) => ({ ok: !u.includes("expired"), status: u.includes("expired") ? 404 : 200 });
-  const stExp = await checkLinkStatus("https://studio.example.com/expired-fyc.pdf", { fetchImpl: mockHead, cache });
-  const stLive = await checkLinkStatus("https://www.scriptslug.com/script/werwulf-2026", { fetchImpl: mockHead, cache });
-  const stLab = await checkLinkStatus("https://thescriptlab.com/screenplay/werwulf-2026/", { fetchImpl: mockHead, cache });
-  ok(stExp === "expired" && stLive === "live" && stLab === "login-required", "checkLinkStatus marks expired, live, and login-required accurately");
-
-  // Merge expired FYC PDF + live ScriptSlug + IMSDb + The Script Lab -> live ScriptSlug promoted to primaryUrl
-  const merged = dedupeAndMergeScreenplays([
-    {
-      title: "Werwulf", mediaType: "film", year: 2026, imdbId: "tt9990001",
-      primaryUrl: "https://studio.example.com/expired-fyc.pdf", linkType: "pdf", status: "expired",
-      sourceName: "The Playlist FYC", sourceUrl: "https://theplaylist.net/fyc", linkPriority: 1,
-      tags: ["watchlist-dop"], writers: ["Robert Eggers"], screenplayAwards: [],
-    },
-    {
-      title: "Werwulf", mediaType: "film", year: 2026, imdbId: "tt9990001",
-      primaryUrl: "https://www.scriptslug.com/script/werwulf-2026", linkType: "page", status: "live",
-      sourceName: "ScriptSlug", sourceUrl: "https://www.scriptslug.com/script/werwulf-2026", linkPriority: 2,
-      tags: ["awards"], writers: ["Robert Eggers"], screenplayAwards: [],
-    },
-    {
-      title: "Werwulf", mediaType: "film", year: 2026, imdbId: "tt9990001",
-      primaryUrl: "https://thescriptlab.com/screenplay/werwulf-2026/", linkType: "page", accessType: "login-required", status: "login-required",
-      sourceName: "The Script Lab", sourceUrl: "https://thescriptlab.com/screenplays/", linkPriority: 6,
-      tags: ["awards"], writers: [], screenplayAwards: [],
-    },
-  ]);
-  ok(merged.length === 1, "Deduplicates 3 sources for Werwulf into 1 record");
-  ok(merged[0].primaryUrl === "https://www.scriptslug.com/script/werwulf-2026" && merged[0].status === "live", "Expired FYC PDF automatically falls back to live ScriptSlug archive");
-  ok(merged[0].alternateLinks.length === 1 && merged[0].alternateLinks[0].label === "The Script Lab" && merged[0].alternateLinks[0].accessType === "login-required", "Preserves The Script Lab in alternateLinks[] while dropping expired PDF");
-  ok(merged[0].tags.includes("watchlist-dop") && merged[0].tags.includes("awards"), "Merges qualification tags across sources");
-}
-
-// =========================================================================
-// 3. Accurate Tagging Across All 5 Criteria (Films & TV Series) & Filler Rejection
-// =========================================================================
-{
-  const lookup = buildGazetteLookup({
-    watchlist: { names: [{ name: "Jarin Blaschke" }, { name: "Jessica Lee Gagné" }] },
-    filmMeta: {
-      films: [
-        { t: "Werwulf", y: 2026, im: "tt9990001", dop: ["Jarin Blaschke"], dir: ["Robert Eggers"], gro: "$120M", img: "https://image.tmdb.org/t/p/w342/werwulf.jpg" },
-      ],
-    },
-    festivals: {
-      events: [
-        {
-          id: "cannes", name: "Cannes Film Festival", year: 2026, tier: "A",
-          films: [{ t: "Werwulf" }],
-          cats: [{ a: "Best Screenplay", n: [{ t: "Werwulf", w: 1 }] }],
-        },
-      ],
-    },
-    nominations: {
-      announcements: [
-        { id: "oscars", year: 2027, edition: "99th Academy Awards", categories: [{ name: "Best Cinematography", camera: true, nominees: [{ film: "Werwulf", cinematographer: "Jarin Blaschke" }] }] },
-      ],
-    },
-    tv: {
-      series: [
-        { t: "Severance", y: 2022, im: "tt11280740", dop: ["Jessica Lee Gagné"], by: ["Dan Erickson"], gates: ["awards", "watchlist_dop", "acclaimed"], ir: 8.7 },
-      ],
+  // 3A. HEAD returns 200 application/pdf
+  const vHead = await verifyPdfUrl("https://studio.example.com/a.pdf", {
+    fetchImpl: async (u, opts) => {
+      ok(opts.method === "HEAD", "Tries HEAD first");
+      return {
+        ok: true, status: 200, url: "https://cdn.example.com/final/a.pdf?utm_source=x",
+        headers: makeHeaders({ "content-type": "application/pdf; charset=binary", "content-length": "512000" }),
+      };
     },
   });
+  ok(vHead.pdfStatus === "live" && vHead.httpStatus === 200 && vHead.contentType === "application/pdf" && vHead.contentLengthBytes === 512000 && vHead.resolvedUrl === "https://cdn.example.com/final/a.pdf", "HEAD 200 application/pdf -> live with resolved sanitized URL and contentLengthBytes");
 
-  const qFilm = await qualifyAndEnrichEntry({
-    title: "Werwulf", mediaType: "film", year: 2026,
-    primaryUrl: "https://www.scriptslug.com/script/werwulf-2026", linkType: "page", status: "live", sourceName: "ScriptSlug",
-  }, lookup, { tmdbToken: "" });
-  ok(Boolean(qFilm), "Werwulf qualifies");
-  for (const tag of ["screenplay-award", "festival", "awards", "watchlist-dop", "box-office"]) {
-    ok(qFilm.tags.includes(tag), `Werwulf receives tag '${tag}'`);
-  }
-  ok(qFilm.screenplayAwards.length === 1 && qFilm.screenplayAwards[0].won === true, "Werwulf records screenplayAwards with won=true");
+  // 3B. HEAD returns 405 -> ranged GET bytes=0-4 reads "%PDF-" and cancels stream
+  let cancelled = false;
+  let rangeHeaderSeen = "";
+  const vRange = await verifyPdfUrl("https://studio.example.com/b.pdf", {
+    fetchImpl: async (u, opts) => {
+      if (opts.method === "HEAD") return { ok: false, status: 405, url: u, headers: makeHeaders({}) };
+      rangeHeaderSeen = opts.headers.Range || "";
+      return {
+        ok: true, status: 206, url: u,
+        headers: makeHeaders({ "content-type": "application/octet-stream", "content-range": "bytes 0-4/987654" }),
+        body: {
+          getReader: () => ({
+            read: async () => ({ value: new Uint8Array([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0x2e, 0x37]), done: false }),
+            cancel: async () => { cancelled = true; },
+          }),
+        },
+      };
+    },
+  });
+  ok(rangeHeaderSeen === "bytes=0-4" && cancelled === true, "Ranged GET sends Range: bytes=0-4 and cancels stream immediately after 5 bytes");
+  ok(vRange.pdfStatus === "live" && vRange.contentLengthBytes === 987654, "Magic bytes %PDF- accepted as live with total contentLengthBytes from Content-Range");
 
-  const qTv = await qualifyAndEnrichEntry({
-    title: "Severance", mediaType: "series", year: 2022, episodeLabel: "S01E01 · Pilot",
-    primaryUrl: "https://8flix.com/assets/teleplays/severance-s01e01-pilot.pdf", linkType: "pdf", status: "live", sourceName: "8FLiX",
-  }, lookup, { tmdbToken: "" });
-  ok(Boolean(qTv) && qTv.mediaType === "series" && qTv.dop === "Jessica Lee Gagné", "Severance TV series enriches Watchlist DoP");
-  ok(qTv.tags.includes("awards") && qTv.tags.includes("watchlist-dop") && qTv.tags.includes("box-office"), "Severance receives awards, watchlist-dop, and box-office/acclaimed tags");
+  // 3C. HTML disguised as .pdf -> rejected as non-pdf
+  const vHtml = await verifyPdfUrl("https://fake.example.com/not-a-pdf.pdf", {
+    fetchImpl: async (u, opts) => {
+      if (opts.method === "HEAD") return { ok: true, status: 200, url: u, headers: makeHeaders({ "content-type": "text/html" }) };
+      return {
+        ok: true, status: 200, url: u,
+        headers: makeHeaders({ "content-type": "text/html" }),
+        text: async () => "<!DOCTYPE html><html>Login</html>",
+      };
+    },
+  });
+  ok(vHtml.pdfStatus === "non-pdf", "HTML page disguised as .pdf is marked non-pdf");
 
-  // Unqualified random filler is rejected
-  const qFiller = await qualifyAndEnrichEntry({
-    title: "Obscure Unlisted Student Short 999", mediaType: "film", year: 2026,
-    primaryUrl: "https://example.com/obscure.pdf", linkType: "pdf", status: "live", sourceName: "Random",
-  }, lookup, { tmdbToken: "" });
-  ok(qFiller === null, "Unqualified filler matching 0 criteria is rejected");
+  // 3D. 404 -> expired; 403 -> blocked
+  const v404 = await verifyPdfUrl("https://studio.example.com/gone.pdf", {
+    fetchImpl: async (u) => ({ ok: false, status: 404, url: u, headers: makeHeaders({}) }),
+  });
+  ok(v404.pdfStatus === "expired" && v404.httpStatus === 404, "HTTP 404 marked expired");
+
+  const v403 = await verifyPdfUrl("https://studio.example.com/cf.pdf", {
+    fetchImpl: async (u) => ({ ok: false, status: 403, url: u, headers: makeHeaders({ "cf-mitigated": "challenge" }) }),
+  });
+  ok(v403.pdfStatus === "blocked" && v403.httpStatus === 403, "HTTP 403 / Cloudflare marked blocked");
 }
 
 // =========================================================================
-// 4. End-to-End Fault-Tolerant Offline Run (1 failing source never crashes run)
+// 4. Deduplication, Exact Citation Schema & Fault-Tolerant E2E Run
 // =========================================================================
 {
-  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "dop-sp-test-"));
+  const cli = parseCliArgs(["--source", "the-playlist-2026-fyc", "--limit", "5", "--skip-verify", "--out", "/tmp/out.json"]);
+  ok(cli.source === "the-playlist-2026-fyc" && cli.limit === 5 && cli.skipVerify === true && cli.out === "/tmp/out.json", "CLI flags parsed accurately");
+
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "dop-sp-p1-"));
   fs.mkdirSync(path.join(tmpDir, "config"), { recursive: true });
   fs.mkdirSync(path.join(tmpDir, "data"), { recursive: true });
-  fs.copyFileSync(path.join(ROOT, "config", "screenplay-sources.json"), path.join(tmpDir, "config", "screenplay-sources.json"));
-  fs.copyFileSync(path.join(ROOT, "data", "watchlist.json"), path.join(tmpDir, "data", "watchlist.json"));
+  fs.writeFileSync(path.join(tmpDir, "config", "screenplay-sources.json"), JSON.stringify({
+    version: 1,
+    excludedDomains: ["imsdb.com", "thescriptlab.com"],
+    sources: [
+      { id: "blocked-src", name: "Blocked Site", role: "seasonal-fyc", mediaTypes: ["film"], urls: ["https://blocked.example.com/fyc"], priority: 1 },
+      { id: "the-playlist-2026-fyc", name: "The Playlist", role: "seasonal-fyc", mediaTypes: ["film"], urls: ["https://theplaylist.net/2026-movie-screenplays-read-download-20261229/"], priority: 1 },
+      { id: "8flix-film", name: "8FLiX", role: "film-archive", mediaTypes: ["film"], urls: ["https://8flix.com/scripts/film/"], priority: 3 },
+    ],
+  }), "utf8");
 
-  const out = await runFetchScreenplays({
+  const makeHeaders = (obj) => ({ get: (k) => obj[String(k).toLowerCase()] ?? null });
+  const mockFetch = async (u, opts = {}) => {
+    if (u.includes("blocked.example.com")) {
+      return { ok: false, status: 403, url: u, headers: makeHeaders({ "cf-mitigated": "challenge" }), text: async () => "<title>Just a moment...</title>" };
+    }
+    if (u.includes("theplaylist.net")) {
+      return {
+        ok: true, status: 200, url: u, headers: makeHeaders({ "content-type": "text/html" }),
+        text: async () => `
+          <a href="https://amazonmgmstudiosguilds.com/app/uploads/2026/08/I_Play_Rocky_Screenplay.pdf">I Play Rocky (2026)</a>
+          <a href="https://fake.example.com/fake.pdf">Fake HTML Script</a>
+        `,
+      };
+    }
+    if (u.includes("8flix.com/scripts/film")) {
+      return {
+        ok: true, status: 200, url: u, headers: makeHeaders({ "content-type": "text/html" }),
+        text: async () => `<a href="https://8flix.com/assets/screenplays/i-play-rocky-2026.pdf">I Play Rocky (2026)</a>`,
+      };
+    }
+    if (u.includes("fake.pdf")) {
+      return { ok: true, status: 200, url: u, headers: makeHeaders({ "content-type": "text/html" }), text: async () => "<html>Not a PDF</html>" };
+    }
+    if (u.endsWith(".pdf")) {
+      return { ok: true, status: 200, url: u, headers: makeHeaders({ "content-type": "application/pdf", "content-length": "333333" }) };
+    }
+    return { ok: false, status: 404, url: u, headers: makeHeaders({}), text: async () => "" };
+  };
+
+  const outFile = path.join(tmpDir, "data", "screenplays.json");
+  const result = await runFetchScreenplays({
     root: tmpDir,
     dataDir: path.join(tmpDir, "data"),
-    fetchImpl: async () => { throw new Error("network_blocked"); },
-    checkUrls: false,
-    tmdbToken: "",
+    outPath: outFile,
+    fetchImpl: mockFetch,
+    now: Date.parse("2026-12-30T07:00:00Z"),
   });
-  ok(out && out.items.length >= 15 && out.meta.films >= 10 && out.meta.series >= 5, `Fault-tolerant run succeeds despite unreachable sources (${out.meta.films} films, ${out.meta.series} TV series)`);
-  ok(fs.existsSync(path.join(tmpDir, "data", "screenplays.json")), "Writes data/screenplays.json cleanly");
+
+  ok(result.generatedAt === "2026-12-30T07:00:00.000Z", "Output includes generatedAt ISO timestamp");
+  ok(result.sourcesReport.length === 3, "sourcesReport records all 3 sources");
+  const blockedRep = result.sourcesReport.find((r) => r.sourceId === "blocked-src");
+  const plRep = result.sourcesReport.find((r) => r.sourceId === "the-playlist-2026-fyc");
+  ok(blockedRep.status === "blocked", "Blocked source isolated with status='blocked' without crashing run");
+  ok(plRep.status === "ok" && plRep.candidatesFound === 2 && plRep.verifiedLivePdfs === 1 && plRep.rejectedNonPdf === 1, "Playlist report counts 2 candidates, 1 verified live PDF, 1 rejected non-PDF");
+
+  ok(result.items.length === 1, "Deduplicated I Play Rocky across 2 sources into 1 item and excluded non-PDF");
+  const item = result.items[0];
+  ok(item.id === "film-2026-i-play-rocky" && item.title === "I Play Rocky" && item.mediaType === "film" && item.year === 2026, "Exact id, title, mediaType, and year");
+  ok(item.originalPdfUrl === "https://amazonmgmstudiosguilds.com/app/uploads/2026/08/I_Play_Rocky_Screenplay.pdf" && item.pdfStatus === "live" && item.httpStatus === 200 && item.contentType === "application/pdf", "Prefers higher-priority Playlist FYC PDF as originalPdfUrl");
+  ok(item.sourceId === "the-playlist-2026-fyc" && item.sourceName === "The Playlist" && item.sourceUrl === "https://theplaylist.net/2026-movie-screenplays-read-download-20261229/", "Includes exact sourceId, sourceName, sourceUrl citation");
+  ok(Array.isArray(item.alternatePdfUrls) && item.alternatePdfUrls.length === 1 && item.alternatePdfUrls[0].url === "https://8flix.com/assets/screenplays/i-play-rocky-2026.pdf", "Preserves secondary verified PDF in alternatePdfUrls[]");
+
   fs.rmSync(tmpDir, { recursive: true, force: true });
 }
 
-console.log(`PASS: ${passed} screenplays tests`);
+console.log(`PASS: ${passed} Phase 1 screenplays tests`);

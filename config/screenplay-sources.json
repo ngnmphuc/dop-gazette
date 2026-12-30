@@ -1,131 +1,95 @@
 {
   "version": 1,
-  "note": "Structured screenplay & teleplay source registry for The DoP Gazette (0 Gemini API calls). Never fabricate PDF URLs; The Script Lab is metadata/landing-page only (login-required).",
+  "phase": 1,
+  "note": "Phase 1 PDF-Only Screenplays & Teleplays source registry (0 Gemini calls, 0 TMDB calls). Extract ONLY explicit direct .pdf links from verified sources; never invent or guess PDF URLs.",
+  "excludedDomains": [
+    "imsdb.com",
+    "thescriptlab.com"
+  ],
   "sources": [
     {
-      "id": "theplaylist-fyc-2026",
-      "name": "The Playlist FYC",
+      "id": "the-playlist-2026-fyc",
+      "name": "The Playlist",
       "role": "seasonal-fyc",
       "mediaTypes": ["film"],
       "urls": [
         "https://theplaylist.net/2026-movie-screenplays-read-download-20261229/"
       ],
-      "linkPriority": 1,
-      "accessType": "public",
-      "parser": "roundup-links"
+      "priority": 1,
+      "optional": false,
+      "parser": "direct-pdf-roundup"
     },
     {
-      "id": "deadline-screenplays",
-      "name": "Deadline Read The Screenplay",
+      "id": "deadline-read-the-screenplay",
+      "name": "Deadline",
       "role": "seasonal-fyc",
       "mediaTypes": ["film", "series"],
       "urls": [
         "https://deadline.com/tag/read-the-screenplay/",
         "https://deadline.com/tag/read-the-screenplay/feed/"
       ],
-      "linkPriority": 1,
-      "accessType": "public",
-      "parser": "roundup-links"
+      "priority": 1,
+      "optional": true,
+      "parser": "direct-pdf-roundup"
     },
     {
       "id": "simplyscripts-oscar",
-      "name": "SimplyScripts Oscar Screenplays",
+      "name": "SimplyScripts",
       "role": "seasonal-fyc",
       "mediaTypes": ["film"],
       "urls": [
         "https://www.simplyscripts.com/oscar-screenplays.html"
       ],
-      "linkPriority": 2,
-      "accessType": "public",
-      "parser": "roundup-links"
+      "priority": 2,
+      "optional": true,
+      "parser": "direct-pdf-roundup"
     },
     {
       "id": "nofilmschool-fyc",
-      "name": "No Film School FYC",
+      "name": "No Film School",
       "role": "seasonal-fyc",
       "mediaTypes": ["film"],
       "urls": [
         "https://nofilmschool.com/tags/screenplays"
       ],
-      "linkPriority": 2,
-      "accessType": "public",
-      "parser": "roundup-links"
+      "priority": 2,
+      "optional": true,
+      "parser": "direct-pdf-roundup"
     },
     {
-      "id": "gazette-feed-discovery",
+      "id": "gazette-news-discovery",
       "name": "Gazette News Discovery",
       "role": "seasonal-fyc",
       "mediaTypes": ["film", "series"],
       "urls": [],
-      "linkPriority": 2,
-      "accessType": "public",
+      "priority": 2,
+      "optional": true,
       "parser": "gazette-feed",
       "matchPattern": "(?:screenplay|teleplay|script).*(?:read|download|fyc|pdf)|(?:read|download|fyc|pdf).*(?:screenplay|teleplay|script)"
     },
     {
-      "id": "scriptslug",
+      "id": "scriptslug-film",
       "name": "ScriptSlug",
       "role": "film-archive",
-      "mediaTypes": ["film", "series"],
+      "mediaTypes": ["film"],
       "urls": [
-        "https://www.scriptslug.com/",
-        "https://www.scriptslug.com/scripts/medium/film",
-        "https://www.scriptslug.com/scripts/medium/series"
+        "https://www.scriptslug.com/scripts/medium/film"
       ],
-      "linkPriority": 2,
-      "accessType": "public",
-      "parser": "scriptslug"
+      "priority": 2,
+      "optional": true,
+      "parser": "direct-pdf-archive"
     },
     {
-      "id": "8flix",
+      "id": "8flix-film",
       "name": "8FLiX",
       "role": "film-archive",
-      "mediaTypes": ["film", "series"],
-      "urls": [
-        "https://8flix.com/scripts/film/",
-        "https://8flix.com/scripts/television/",
-        "https://8flix.com/tv-show-bibles/"
-      ],
-      "linkPriority": 3,
-      "accessType": "public",
-      "parser": "8flix"
-    },
-    {
-      "id": "imsdb",
-      "name": "IMSDb",
-      "role": "film-archive",
       "mediaTypes": ["film"],
       "urls": [
-        "https://imsdb.com/all-scripts.html"
+        "https://8flix.com/scripts/film/"
       ],
-      "linkPriority": 4,
-      "accessType": "public",
-      "parser": "imsdb"
-    },
-    {
-      "id": "thescriptlab",
-      "name": "The Script Lab",
-      "role": "film-archive",
-      "mediaTypes": ["film", "series"],
-      "urls": [
-        "https://thescriptlab.com/screenplays/"
-      ],
-      "linkPriority": 6,
-      "accessType": "login-required",
-      "linkType": "page",
-      "parser": "scriptlab"
-    },
-    {
-      "id": "cinephiliabeyond",
-      "name": "Cinephilia & Beyond",
-      "role": "film-archive",
-      "mediaTypes": ["film"],
-      "urls": [
-        "https://cinephiliabeyond.org/category/screenplays/"
-      ],
-      "linkPriority": 4,
-      "accessType": "public",
-      "parser": "roundup-links"
+      "priority": 3,
+      "optional": true,
+      "parser": "direct-pdf-archive"
     },
     {
       "id": "dailyscript",
@@ -136,21 +100,58 @@
         "https://www.dailyscript.com/movie.html",
         "https://www.dailyscript.com/tv.html"
       ],
-      "linkPriority": 4,
-      "accessType": "public",
-      "parser": "dailyscript"
+      "priority": 3,
+      "optional": true,
+      "parser": "direct-pdf-only"
     },
     {
-      "id": "studiobinder",
+      "id": "cinephilia-beyond",
+      "name": "Cinephilia & Beyond",
+      "role": "film-archive",
+      "mediaTypes": ["film"],
+      "urls": [
+        "https://cinephiliabeyond.org/category/screenplays/"
+      ],
+      "priority": 3,
+      "optional": true,
+      "parser": "direct-pdf-only"
+    },
+    {
+      "id": "studiobinder-library",
       "name": "StudioBinder Script Library",
       "role": "film-archive",
       "mediaTypes": ["film", "series"],
       "urls": [
         "https://www.studiobinder.com/blog/best-free-movie-scripts-online/"
       ],
-      "linkPriority": 5,
-      "accessType": "public",
-      "parser": "roundup-links"
+      "priority": 4,
+      "optional": true,
+      "parser": "direct-pdf-only"
+    },
+    {
+      "id": "8flix-tv",
+      "name": "8FLiX TV",
+      "role": "tv-archive",
+      "mediaTypes": ["series"],
+      "urls": [
+        "https://8flix.com/scripts/television/",
+        "https://8flix.com/tv-show-bibles/"
+      ],
+      "priority": 2,
+      "optional": true,
+      "parser": "direct-pdf-archive"
+    },
+    {
+      "id": "scriptslug-tv",
+      "name": "ScriptSlug TV",
+      "role": "tv-archive",
+      "mediaTypes": ["series"],
+      "urls": [
+        "https://www.scriptslug.com/scripts/medium/series"
+      ],
+      "priority": 2,
+      "optional": true,
+      "parser": "direct-pdf-archive"
     },
     {
       "id": "bbc-writersroom",
@@ -161,9 +162,9 @@
         "https://www.bbc.co.uk/writers/scripts/tv-drama",
         "https://www.bbc.co.uk/writers/scripts/tv-comedy"
       ],
-      "linkPriority": 3,
-      "accessType": "public",
-      "parser": "bbc-writers"
+      "priority": 3,
+      "optional": true,
+      "parser": "direct-pdf-only"
     },
     {
       "id": "tvwriting",
@@ -173,330 +174,9 @@
       "urls": [
         "https://sites.google.com/site/tvwriting"
       ],
-      "linkPriority": 3,
-      "accessType": "public",
-      "parser": "tvwriting"
-    }
-  ],
-  "curatedArchiveSeeds": [
-    {
-      "title": "Sinners",
-      "mediaType": "film",
-      "year": 2025,
-      "writers": ["Ryan Coogler"],
-      "director": "Ryan Coogler",
-      "dop": "Autumn Durald Arkapaw",
-      "scriptType": "Original",
-      "draftInfo": "FYC",
-      "primaryUrl": "https://www.scriptslug.com/script/sinners-2025",
-      "linkType": "page",
-      "sourceName": "ScriptSlug",
-      "sourceUrl": "https://www.scriptslug.com/script/sinners-2025",
-      "tags": ["awards", "watchlist-dop", "box-office"],
-      "screenplayAwards": []
-    },
-    {
-      "title": "The Brutalist",
-      "mediaType": "film",
-      "year": 2024,
-      "writers": ["Brady Corbet", "Mona Fastvold"],
-      "director": "Brady Corbet",
-      "dop": "Lol Crawley",
-      "scriptType": "Original",
-      "draftInfo": "FYC",
-      "primaryUrl": "https://www.scriptslug.com/script/the-brutalist-2024",
-      "linkType": "page",
-      "sourceName": "ScriptSlug",
-      "sourceUrl": "https://www.scriptslug.com/script/the-brutalist-2024",
-      "tags": ["screenplay-award", "festival", "awards", "watchlist-dop"],
-      "screenplayAwards": [
-        { "award": "Academy Awards", "category": "Best Original Screenplay", "year": 2025, "won": false },
-        { "award": "BAFTA Film Awards", "category": "Best Original Screenplay", "year": 2025, "won": false }
-      ]
-    },
-    {
-      "title": "Anora",
-      "mediaType": "film",
-      "year": 2024,
-      "writers": ["Sean Baker"],
-      "director": "Sean Baker",
-      "dop": "Drew Daniels",
-      "scriptType": "Original",
-      "draftInfo": "FYC",
-      "primaryUrl": "https://www.scriptslug.com/script/anora-2024",
-      "linkType": "page",
-      "sourceName": "ScriptSlug",
-      "sourceUrl": "https://www.scriptslug.com/script/anora-2024",
-      "tags": ["screenplay-award", "festival", "awards"],
-      "screenplayAwards": [
-        { "award": "Academy Awards", "category": "Best Original Screenplay", "year": 2025, "won": true },
-        { "award": "WGA Awards", "category": "Best Original Screenplay", "year": 2025, "won": true }
-      ]
-    },
-    {
-      "title": "Conclave",
-      "mediaType": "film",
-      "year": 2024,
-      "writers": ["Peter Straughan"],
-      "director": "Edward Berger",
-      "dop": "Stéphane Fontaine",
-      "scriptType": "Adapted",
-      "draftInfo": "FYC",
-      "primaryUrl": "https://www.scriptslug.com/script/conclave-2024",
-      "linkType": "page",
-      "sourceName": "ScriptSlug",
-      "sourceUrl": "https://www.scriptslug.com/script/conclave-2024",
-      "tags": ["screenplay-award", "festival", "awards", "watchlist-dop", "box-office"],
-      "screenplayAwards": [
-        { "award": "Academy Awards", "category": "Best Adapted Screenplay", "year": 2025, "won": true },
-        { "award": "BAFTA Film Awards", "category": "Best Adapted Screenplay", "year": 2025, "won": true }
-      ]
-    },
-    {
-      "title": "Oppenheimer",
-      "mediaType": "film",
-      "year": 2023,
-      "writers": ["Christopher Nolan"],
-      "director": "Christopher Nolan",
-      "dop": "Hoyte van Hoytema",
-      "scriptType": "Adapted",
-      "draftInfo": "Published Script",
-      "primaryUrl": "https://www.scriptslug.com/script/oppenheimer-2023",
-      "linkType": "page",
-      "sourceName": "ScriptSlug",
-      "sourceUrl": "https://www.scriptslug.com/script/oppenheimer-2023",
-      "tags": ["screenplay-award", "awards", "watchlist-dop", "box-office"],
-      "screenplayAwards": [
-        { "award": "Academy Awards", "category": "Best Adapted Screenplay", "year": 2024, "won": false }
-      ]
-    },
-    {
-      "title": "Anatomy of a Fall",
-      "mediaType": "film",
-      "year": 2023,
-      "writers": ["Justine Triet", "Arthur Harari"],
-      "director": "Justine Triet",
-      "dop": "Simon Beaufils",
-      "scriptType": "Original",
-      "draftInfo": "FYC",
-      "primaryUrl": "https://www.scriptslug.com/script/anatomy-of-a-fall-2023",
-      "linkType": "page",
-      "sourceName": "ScriptSlug",
-      "sourceUrl": "https://www.scriptslug.com/script/anatomy-of-a-fall-2023",
-      "tags": ["screenplay-award", "festival", "awards"],
-      "screenplayAwards": [
-        { "award": "Academy Awards", "category": "Best Original Screenplay", "year": 2024, "won": true },
-        { "award": "BAFTA Film Awards", "category": "Best Original Screenplay", "year": 2024, "won": true }
-      ]
-    },
-    {
-      "title": "Poor Things",
-      "mediaType": "film",
-      "year": 2023,
-      "writers": ["Tony McNamara"],
-      "director": "Yorgos Lanthimos",
-      "dop": "Robbie Ryan",
-      "scriptType": "Adapted",
-      "draftInfo": "FYC",
-      "primaryUrl": "https://www.scriptslug.com/script/poor-things-2023",
-      "linkType": "page",
-      "sourceName": "ScriptSlug",
-      "sourceUrl": "https://www.scriptslug.com/script/poor-things-2023",
-      "tags": ["screenplay-award", "festival", "awards", "watchlist-dop", "box-office"],
-      "screenplayAwards": [
-        { "award": "Academy Awards", "category": "Best Adapted Screenplay", "year": 2024, "won": false }
-      ]
-    },
-    {
-      "title": "Tár",
-      "mediaType": "film",
-      "year": 2022,
-      "writers": ["Todd Field"],
-      "director": "Todd Field",
-      "dop": "Florian Hoffmeister",
-      "scriptType": "Original",
-      "draftInfo": "FYC",
-      "primaryUrl": "https://www.scriptslug.com/script/tar-2022",
-      "linkType": "page",
-      "sourceName": "ScriptSlug",
-      "sourceUrl": "https://www.scriptslug.com/script/tar-2022",
-      "tags": ["screenplay-award", "festival", "awards", "watchlist-dop"],
-      "screenplayAwards": [
-        { "award": "Academy Awards", "category": "Best Original Screenplay", "year": 2023, "won": false }
-      ]
-    },
-    {
-      "title": "Parasite",
-      "mediaType": "film",
-      "year": 2019,
-      "writers": ["Bong Joon-ho", "Han Jin-won"],
-      "director": "Bong Joon-ho",
-      "dop": "Hong Kyung-pyo",
-      "scriptType": "Original",
-      "draftInfo": "FYC",
-      "primaryUrl": "https://www.scriptslug.com/script/parasite-2019",
-      "linkType": "page",
-      "sourceName": "ScriptSlug",
-      "sourceUrl": "https://www.scriptslug.com/script/parasite-2019",
-      "tags": ["screenplay-award", "festival", "awards", "watchlist-dop", "box-office"],
-      "screenplayAwards": [
-        { "award": "Academy Awards", "category": "Best Original Screenplay", "year": 2020, "won": true },
-        { "award": "BAFTA Film Awards", "category": "Best Original Screenplay", "year": 2020, "won": true }
-      ]
-    },
-    {
-      "title": "No Country for Old Men",
-      "mediaType": "film",
-      "year": 2007,
-      "writers": ["Joel Coen", "Ethan Coen"],
-      "director": "Joel Coen, Ethan Coen",
-      "dop": "Roger Deakins",
-      "scriptType": "Adapted",
-      "draftInfo": "Shooting Script",
-      "primaryUrl": "https://www.scriptslug.com/script/no-country-for-old-men-2007",
-      "linkType": "page",
-      "sourceName": "ScriptSlug",
-      "sourceUrl": "https://www.scriptslug.com/script/no-country-for-old-men-2007",
-      "alternateLinks": [
-        { "label": "IMSDb", "url": "https://imsdb.com/scripts/No-Country-for-Old-Men.html", "linkType": "html", "status": "live" }
-      ],
-      "tags": ["screenplay-award", "festival", "awards", "watchlist-dop", "box-office"],
-      "screenplayAwards": [
-        { "award": "Academy Awards", "category": "Best Adapted Screenplay", "year": 2008, "won": true }
-      ]
-    },
-    {
-      "title": "There Will Be Blood",
-      "mediaType": "film",
-      "year": 2007,
-      "writers": ["Paul Thomas Anderson"],
-      "director": "Paul Thomas Anderson",
-      "dop": "Robert Elswit",
-      "scriptType": "Adapted",
-      "draftInfo": "Shooting Script",
-      "primaryUrl": "https://www.scriptslug.com/script/there-will-be-blood-2007",
-      "linkType": "page",
-      "sourceName": "ScriptSlug",
-      "sourceUrl": "https://www.scriptslug.com/script/there-will-be-blood-2007",
-      "alternateLinks": [
-        { "label": "IMSDb", "url": "https://imsdb.com/scripts/There-Will-Be-Blood.html", "linkType": "html", "status": "live" }
-      ],
-      "tags": ["screenplay-award", "festival", "awards", "watchlist-dop"],
-      "screenplayAwards": [
-        { "award": "Academy Awards", "category": "Best Adapted Screenplay", "year": 2008, "won": false }
-      ]
-    },
-    {
-      "title": "Severance",
-      "mediaType": "series",
-      "year": 2022,
-      "episodeLabel": "S01E01 · Pilot",
-      "writers": ["Dan Erickson"],
-      "director": "Ben Stiller",
-      "dop": "Jessica Lee Gagné",
-      "scriptType": "Pilot",
-      "draftInfo": "Pilot Script",
-      "primaryUrl": "https://www.scriptslug.com/script/severance-101-good-news-about-hell-2022",
-      "linkType": "page",
-      "sourceName": "ScriptSlug",
-      "sourceUrl": "https://www.scriptslug.com/script/severance-101-good-news-about-hell-2022",
-      "tags": ["screenplay-award", "awards", "watchlist-dop", "box-office"],
-      "screenplayAwards": [
-        { "award": "Emmy Awards", "category": "Outstanding Writing for a Drama Series", "year": 2022, "won": false }
-      ]
-    },
-    {
-      "title": "Succession",
-      "mediaType": "series",
-      "year": 2018,
-      "episodeLabel": "S01E01 · Pilot",
-      "writers": ["Jesse Armstrong"],
-      "director": "Adam McKay",
-      "dop": "Andrij Parekh",
-      "scriptType": "Pilot",
-      "draftInfo": "Pilot Script",
-      "primaryUrl": "https://www.scriptslug.com/script/succession-101-celebration-2018",
-      "linkType": "page",
-      "sourceName": "ScriptSlug",
-      "sourceUrl": "https://www.scriptslug.com/script/succession-101-celebration-2018",
-      "tags": ["screenplay-award", "awards", "watchlist-dop", "box-office"],
-      "screenplayAwards": [
-        { "award": "Emmy Awards", "category": "Outstanding Writing for a Drama Series", "year": 2019, "won": true }
-      ]
-    },
-    {
-      "title": "The Bear",
-      "mediaType": "series",
-      "year": 2022,
-      "episodeLabel": "S01E01 · Pilot",
-      "writers": ["Christopher Storer"],
-      "director": "Christopher Storer",
-      "dop": "Andrew Wehde",
-      "scriptType": "Pilot",
-      "draftInfo": "Pilot Script",
-      "primaryUrl": "https://www.scriptslug.com/script/the-bear-101-system-2022",
-      "linkType": "page",
-      "sourceName": "ScriptSlug",
-      "sourceUrl": "https://www.scriptslug.com/script/the-bear-101-system-2022",
-      "tags": ["screenplay-award", "awards", "box-office"],
-      "screenplayAwards": [
-        { "award": "Emmy Awards", "category": "Outstanding Writing for a Comedy Series", "year": 2023, "won": true }
-      ]
-    },
-    {
-      "title": "Euphoria",
-      "mediaType": "series",
-      "year": 2019,
-      "episodeLabel": "S01E01 · Pilot",
-      "writers": ["Sam Levinson"],
-      "director": "Augustine Frizzell",
-      "dop": "Marcell Rév",
-      "scriptType": "Pilot",
-      "draftInfo": "Pilot Script",
-      "primaryUrl": "https://www.scriptslug.com/script/euphoria-101-pilot-2019",
-      "linkType": "page",
-      "sourceName": "ScriptSlug",
-      "sourceUrl": "https://www.scriptslug.com/script/euphoria-101-pilot-2019",
-      "tags": ["awards", "watchlist-dop", "box-office"],
-      "screenplayAwards": []
-    },
-    {
-      "title": "Better Call Saul",
-      "mediaType": "series",
-      "year": 2015,
-      "episodeLabel": "S01E01 · Pilot",
-      "writers": ["Vince Gilligan", "Peter Gould"],
-      "director": "Vince Gilligan",
-      "dop": "Arthur Albert",
-      "scriptType": "Pilot",
-      "draftInfo": "Pilot Script",
-      "primaryUrl": "https://www.scriptslug.com/script/better-call-saul-101-uno-2015",
-      "linkType": "page",
-      "sourceName": "ScriptSlug",
-      "sourceUrl": "https://www.scriptslug.com/script/better-call-saul-101-uno-2015",
-      "tags": ["screenplay-award", "awards", "box-office"],
-      "screenplayAwards": [
-        { "award": "WGA Awards", "category": "Episodic Drama", "year": 2016, "won": true }
-      ]
-    },
-    {
-      "title": "True Detective",
-      "mediaType": "series",
-      "year": 2014,
-      "episodeLabel": "S01E01 · Pilot",
-      "writers": ["Nic Pizzolatto"],
-      "director": "Cary Joji Fukunaga",
-      "dop": "Adam Arkapaw",
-      "scriptType": "Pilot",
-      "draftInfo": "Pilot Script",
-      "primaryUrl": "https://www.scriptslug.com/script/true-detective-101-the-long-bright-dark-2014",
-      "linkType": "page",
-      "sourceName": "ScriptSlug",
-      "sourceUrl": "https://www.scriptslug.com/script/true-detective-101-the-long-bright-dark-2014",
-      "tags": ["screenplay-award", "awards", "watchlist-dop", "box-office"],
-      "screenplayAwards": [
-        { "award": "Emmy Awards", "category": "Outstanding Writing for a Drama Series", "year": 2014, "won": false }
-      ]
+      "priority": 3,
+      "optional": true,
+      "parser": "direct-pdf-only"
     }
   ]
 }
