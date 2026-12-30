@@ -249,11 +249,19 @@ export function extractPdfCandidatesFromHtml(html, source, pageUrl, excludedDoma
     if (!title || title.length < 2) return;
 
     const { mediaType, episodeLabel } = parseEpisodeAndMedia(`${anchorText} ${title}`, cleanUrl, defaultMedia);
-    const year = extractYearFrom(anchorText, extractYearFrom(cleanUrl, pageYear));
+    // Daily Script puts the release year after the byline. The filename and the
+    // second line often contain an earlier draft date, even for a different decade.
+    const row = source.id === "dailyscript" && /\/movie\.html(?:[?#]|$)/i.test(pageUrl)
+      ? raw.slice(matchIndex + matchLen, matchIndex + matchLen + 900).split(/<\/?p\b|<a\b[^>]*href=["'][^"']*\.pdf/i)[0] : "";
+    const byline = cleanText(row.split(/<br\b/i)[0]);
+    const release = /^by\b.*\b((?:19|20)\d{2})$/i.exec(byline);
+    const imdb = release && /href=["']https?:\/\/(?:www\.|us\.)?imdb\.com\/(?:title\/tt|title\?)(\d{7,9})\b/i.exec(row);
+    const year = release ? Number(release[1]) : extractYearFrom(anchorText, extractYearFrom(cleanUrl, pageYear));
     candidates.push({
       title,
       mediaType,
       year: year || null,
+      ...(imdb ? { imdbId: "tt" + imdb[1] } : {}),
       episodeLabel,
       draftInfo: extractDraftInfo(`${anchorText} ${ctx}`) || (source.role === "seasonal-fyc" ? "FYC" : null),
       writersFromSource: extractWritersNear(ctx),
@@ -508,6 +516,7 @@ export function dedupePdfItems(items) {
       existing.writersFromSource = [...new Set([...existing.writersFromSource, ...(it.writersFromSource || [])])];
       if (!existing.draftInfo && it.draftInfo) existing.draftInfo = it.draftInfo;
       if (!existing.year && it.year) existing.year = it.year;
+      if (!existing.imdbId && it.imdbId) existing.imdbId = it.imdbId;
       if (newRank > curRank && it.originalPdfUrl !== existing.originalPdfUrl) {
         const oldPrimary = {
           url: existing.originalPdfUrl,
@@ -551,6 +560,7 @@ export function dedupePdfItems(items) {
         title: x.title,
         mediaType: x.mediaType,
         year: x.year,
+        ...(x.imdbId ? { imdbId: x.imdbId } : {}),
         episodeLabel: x.episodeLabel,
         draftInfo: x.draftInfo,
         writersFromSource: x.writersFromSource,

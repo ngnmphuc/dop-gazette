@@ -265,6 +265,9 @@ function ok(cond, msg) {
   }));
 
   const idx = createScreenplayIndex({ rootDir: tmpDir, dataDir: path.join(tmpDir, "data") });
+  const archive = { title: "Festival Gem", mediaType: "film", sourceId: "dailyscript" };
+  ok(!idx.enrichItem(archive, null, true).matched && !idx.enrichItem({ ...archive, year: 2024 }, null, true).matched &&
+    idx.enrichItem({ ...archive, year: 2025 }, null, true).matched, "Archive films need an exact year, not a sole title or neighbouring production");
 
   const festGem = idx.enrichItem({ title: "Festival Gem", year: 2025, mediaType: "film", tags: ["acclaimed", "awards", "festival"] });
   ok(festGem.tags.includes("screenplay-award"), "Festival Best Screenplay winner receives screenplay-award tag");
@@ -313,6 +316,68 @@ function ok(cond, msg) {
     normalizeScriptSlugUrl("https://amazonmgmstudiosguilds.com/app/uploads/2026/08/I_Play_Rocky_Screenplay.pdf") === "https://amazonmgmstudiosguilds.com/app/uploads/2026/08/I_Play_Rocky_Screenplay.pdf",
     "Leaves non-ScriptSlug domains untouched"
   );
+}
+
+// Archive bylines identify the film, independently of the draft date and title.
+{
+  const base = "https://www.dailyscript.com/movie.html";
+  const source = { id: "dailyscript" };
+  const input = '<p><a href="scripts/Flight.pdf">Flight</a>&nbsp;by John Gatins&nbsp;2012<br>December 2011 draft <a href="http://www.imdb.com/title/tt1907668/">imdb</a></p>' +
+    '<p><a href="scripts/CONAN-2-2010-LOBEL-DRAFT.pdf">Conan</a> by Andrew Lobel 2011<br>2010 draft <a href="http://imdb.com/Title?0816462">imdb</a></p>' +
+    '<p><a href="scripts/Unknown.pdf">Unknown</a><br>1995 draft</p>';
+  const hits = dedupePdfItems(extractPdfCandidatesFromHtml(input, source, base));
+  ok(hits.some(x => x.title === "Flight" && x.year === 2012 && x.imdbId === "tt1907668"), "Preserve the release year and IMDb ID through PDF deduplication");
+  ok(hits.some(x => x.title === "Conan" && x.year === 2011 && x.imdbId === "tt0816462"), "Use the archive year before the draft filename");
+  ok(hits.some(x => x.title === "Unknown" && !x.year && !x.imdbId), "Do not borrow a neighbouring ID or draft year");
+  const { enrichMissingWithTmdb } = await import("../scripts/lib/screenplay-enrich.mjs");
+  const item = { title: "Frankenstein", year: 1994, mediaType: "film", imdbId: "tt0109836" };
+  const fetchImpl = async url => ({ ok: true, json: async () => url.includes("/search/")
+    ? { results: [{ id: 3034, release_date: "1974-12-15" }, { id: 3036, release_date: "1994-11-04" }] }
+    : { id: 3036, imdb_id: "tt0072431", poster_path: "/wrong.jpg" } });
+  await enrichMissingWithTmdb([item], { apiKey: "mock", fetchImpl });
+  ok(!item.tmdbId && !item.posterPath, "Do not mix credits when the IMDb ID conflicts");
+  const film = { ...item };
+  await enrichMissingWithTmdb([film], { apiKey: "mock", fetchImpl: async url => url.includes("/movie/3036?")
+    ? { ok: true, json: async () => ({ id: 3036, imdb_id: film.imdbId, poster_path: "/correct.jpg" }) } : fetchImpl(url) });
+  ok(film.tmdbId === 3036 && film.posterPath.endsWith("/correct.jpg"), "Use the matching release instead of the first search hit");
+}
+
+// Rebuild persisted cards without conflating remakes or losing any reading URLs.
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dop-sp-editions-"));
+  try {
+    const file = path.join(dir, "screenplays.json");
+    const daily = "https://www.dailyscript.com/scripts/";
+    const marvel = "https://www.studiobinder.com/blog/the-avengers-script-screenplay-pdf-download/";
+    const badBoys = { title: "Bad Boys", mediaType: "film", primaryUrl: daily + "bad_boys.pdf", linkType: "pdf" };
+    fs.writeFileSync(file, JSON.stringify({ items: [
+      { ...badBoys, year: 1995, imdbId: "tt0112442", dop: "Howard Atherton", tags: ["box-office"] },
+      { ...badBoys, year: 1983, dop: "Bruce Surtees", tags: ["watchlist-dop"] },
+      { title: "The Avengers", year: 2012, mediaType: "film", imdbId: "tt0848228", primaryUrl: daily + "Avengers.html",
+        director: "Joss Whedon", posterPath: "/marvel.jpg", alternateLinks: [{ url: marvel, label: "StudioBinder" }] },
+      { title: "Frankenstein", year: 1994, mediaType: "film", imdbId: "tt0072431", primaryUrl: daily + "Frankenstein+(1994).txt",
+        posterPath: "/wrong.jpg", director: "Mel Brooks", tmdbId: 3034 },
+      { title: "Frankenstein", year: 2025, mediaType: "film", primaryUrl: "https://example.org/Frankenstein+(1994).txt", dop: "Dan Laustsen" }
+    ] }));
+    const publish = () => {
+      execFileSync(process.execPath, [path.join(ROOT, "scripts/screenplay-catalog.mjs"), dir]);
+      return JSON.parse(fs.readFileSync(file, "utf8")).items;
+    };
+    const items = publish();
+    const byUrl = url => items.find(x => x.primaryUrl === url);
+    const merged = byUrl(badBoys.primaryUrl);
+    ok(items.filter(x => x.primaryUrl === badBoys.primaryUrl).length === 1 && merged.year === 1995 &&
+      merged.dop === "Howard Atherton" && merged.tags.includes("box-office"), "Merge duplicate PDF with the right credits and tags");
+    const older = byUrl(daily + "Avengers.html");
+    ok(older.year === 1998 && older.director === "Jeremiah S. Chechik" && !older.alternateLinks.length &&
+      byUrl(marvel).year === 2012 && byUrl(marvel).posterPath === "/marvel.jpg", "Separate the two Avengers scripts");
+    const corrected = byUrl(daily + "Frankenstein+(1994).txt");
+    ok(corrected.dop === "Roger Pratt" && !corrected.posterPath && !corrected.tmdbId &&
+      byUrl("https://example.org/Frankenstein+(1994).txt").dop === "Dan Laustsen", "Replace only the mismatched archive edition");
+    assert.deepEqual(publish(), items, "Repeated builds must retain exactly the same cards");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 // A Daily Script byline linked to the poem, not a script for the 2007 film.

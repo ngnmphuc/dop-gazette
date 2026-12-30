@@ -41,8 +41,33 @@ const defaultYear = Number(registry.year || registry.season || new Date().getFul
 
 const entries = new Map();
 
+// Repair legacy title-only imports using the specific edition listed at
+// https://www.dailyscript.com/movie.html, before forming the title/year key.
+function resolveEdition(x) {
+  const file = /^https?:\/\/(?:www\.)?dailyscript\.com\/scripts\/([^?#/]+)/i.exec(x.primaryUrl)?.[1];
+  const edition = file && registry.dailyScriptEditions?.[file];
+  if (!edition?.imdbId || x.mediaType !== "film" || (edition.title && x.title !== edition.title)) return x;
+  const { year, imdbId, director, dop, separateUrl, separateId } = edition;
+  if (x.imdbId === imdbId) return { ...x, year };
+
+  // Two imported cards grouped a StudioBinder link for a different adaptation.
+  // Keep the original credits with that link and the draft with its own film.
+  let alternateLinks = x.alternateLinks || [];
+  const other = separateUrl && x.imdbId === separateId && alternateLinks.find(a => a.url === separateUrl);
+  if (other) {
+    add({ id: x.id, title: x.title, year: x.year, mediaType: x.mediaType, imdbId: x.imdbId,
+      tmdbId: x.tmdbId, posterPath: x.posterPath, director: x.director, dop: x.dop,
+      writers: edition.separateWriters || x.writers, tags: x.tags, sourceName: other.label,
+      primaryUrl: other.url, sourceUrl: other.url, linkType: "page", accessType: other.accessType || "public" });
+    alternateLinks = alternateLinks.filter(a => a.url !== separateUrl);
+  }
+  return { ...x, year, imdbId, director, dop, alternateLinks, writers: edition.writers || x.writers,
+    id: x.id?.replace(/-\d{4}$/, "-" + year), tmdbId: null, posterPath: null, tags: [] };
+}
+
 function add(x) {
   if (!urlOK(x.primaryUrl) || x.status === "expired" || !normKey(x.title)) return;
+  x = resolveEdition(x);
   x = { ...x, primaryUrl: normalizeScriptSlugUrl(x.primaryUrl) };
   const tv = x.mediaType === "series";
   const k = [tv ? "tv" : "film", normKey(x.title), x.year || "", tv ? normKey(x.episodeLabel) : ""].join("|");

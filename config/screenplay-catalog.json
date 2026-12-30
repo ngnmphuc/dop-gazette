@@ -1,5 +1,31 @@
 {
   "roundup": "https://theplaylist.net/2026-movie-screenplays-read-download-20261229/",
+  "dailyScriptEditions": {
+    "12AngryMen.pdf": {"year": 1997, "imdbId": "tt0118528", "director": "William Friedkin", "dop": "Fred Schuler", "separateUrl": "https://www.studiobinder.com/blog/12-angry-men-script-screenplay-pdf-download/", "separateId": "tt0050083"},
+    "13_days.html": {"year": 2000, "imdbId": "tt0146309", "director": "Roger Donaldson", "dop": "Andrzej Bartkowiak"},
+    "thirteen_ghosts.pdf": {"year": 2001, "imdbId": "tt0245674", "director": "Steve Beck", "dop": "Gale Tattersall"},
+    "2001.html": {"year": 1968, "imdbId": "tt0062622", "director": "Stanley Kubrick", "dop": "Geoffrey Unsworth"},
+    "Avengers.html": {"year": 1998, "imdbId": "tt0118661", "director": "Jeremiah S. Chechik", "dop": "Roger Pratt", "separateUrl": "https://www.studiobinder.com/blog/the-avengers-script-screenplay-pdf-download/", "separateId": "tt0848228", "writers": ["Don Macpherson"], "separateWriters": ["Joss Whedon", "Zak Penn"]},
+    "bad_boys.pdf": {"year": 1995, "imdbId": "tt0112442", "director": "Michael Bay", "dop": "Howard Atherton"},
+    "bigeasy.pdf": {"year": 1987, "imdbId": "tt0092654", "director": "Jim McBride", "dop": "Affonso Beato"},
+    "casablanca.pdf": {"year": 1942, "imdbId": "tt0034583", "director": "Michael Curtiz", "dop": "Arthur Edeson"},
+    "Charlies_Angels.pdf": {"year": 2000, "imdbId": "tt0160127", "director": "McG", "dop": "Russell Carpenter"},
+    "CONAN-2-2010-LOBEL-DRAFT.pdf": {"year": 2011, "imdbId": "tt0816462", "director": "Marcus Nispel", "dop": "Thomas Kloss"},
+    "Day%20The%20Earth%20Stood%20Still,%20The.txt": {"year": 1951, "imdbId": "tt0043456", "director": "Robert Wise", "dop": "Leo Tover"},
+    "diner.pdf": {"year": 1982, "imdbId": "tt0083833", "director": "Barry Levinson", "dop": "Peter Sova"},
+    "Flight.pdf": {"year": 2012, "imdbId": "tt1907668", "director": "Robert Zemeckis", "dop": "Don Burgess"},
+    "Frankenstein+(1994).txt": {"year": 1994, "imdbId": "tt0109836", "director": "Kenneth Branagh", "dop": "Roger Pratt"},
+    "hero1.html": {"year": 1992, "imdbId": "tt0104412", "director": "Stephen Frears", "dop": "Oliver Stapleton"},
+    "TheHitcher.pdf": {"year": 1986, "imdbId": "tt0091209", "director": "Robert Harmon", "dop": "John Seale"},
+    "The_Hulk-France.pdf": {"year": 2003, "imdbId": "tt0286716", "director": "Ang Lee", "dop": "Frederick Elmes"},
+    "isawthelight_screenplay.pdf": {"year": 2016, "imdbId": "tt1490785", "director": "Marc Abraham", "dop": "Dante Spinotti"},
+    "Jade.pdf": {"year": 1995, "imdbId": "tt0113451", "director": "William Friedkin", "dop": "Andrzej Bartkowiak"},
+    "janeeyre.html": {"year": 1944, "imdbId": "tt0036969", "director": "Robert Stevenson", "dop": "George Barnes"},
+    "jp3.html": {"year": 2001, "imdbId": "tt0163025", "director": "Joe Johnston", "dop": "Shelly Johnson"},
+    "k2.pdf": {"year": 1991, "imdbId": "tt0102178", "director": "Franc Roddam", "dop": "Gabriel Beristain"},
+    "legallblonde-shooting.pdf": {"year": 2001, "imdbId": "tt0250494", "director": "Robert Luketic", "dop": "Anthony B. Richmond"},
+    "Life.txt": {"year": 1999, "imdbId": "tt0123964", "director": "Ted Demme", "dop": "Geoffrey Simpson", "title": "Life"}
+  },
   "links": [
     {
       "title": "Bedford Park",

@@ -455,7 +455,10 @@ export function createScreenplayIndex({ rootDir, dataDir }) {
 
   function enrichItem(item, prev = null, allowNearYear = false) {
     const mediaType = item.mediaType === "series" ? "series" : "film";
-    const m = matchEntry(mediaType, item.title, item.year, item.imdbId, allowNearYear);
+    // A single watchlist film with a similar year is not evidence for an archive draft.
+    const dailyFilm = mediaType === "film" && item.sourceId === "dailyscript";
+    const m = dailyFilm && !item.year && !item.imdbId ? null :
+      matchEntry(mediaType, item.title, item.year, item.imdbId, allowNearYear && !dailyFilm);
     const year = mediaType === "series"
       ? (item.year || m?.year || prev?.year || null)
       : (m?.year || item.year || prev?.year || null);
@@ -558,17 +561,23 @@ export async function enrichMissingWithTmdb(
       const sr = await fetchImpl(searchUrl, { signal: AbortSignal.timeout(timeoutMs) });
       if (!sr.ok) continue;
       const sj = await sr.json();
-      const hit = (sj.results || [])[0];
+      const hit = (sj.results || []).find(r => {
+        if (item.tmdbId) return String(r.id) === String(item.tmdbId);
+        if (isTv) return true;
+        if (item.year && Number(r.release_date?.slice(0, 4)) !== Number(item.year)) return false;
+        return item.imdbId || [r.title, r.original_title].some(t => normKey(t) === normKey(item.title));
+      });
       if (!hit || !hit.id) continue;
 
       const detailUrl = `https://api.themoviedb.org/3/${isTv ? "tv" : "movie"}/${hit.id}?api_key=${encodeURIComponent(key)}&append_to_response=${isTv ? "aggregate_credits" : "credits"},external_ids`;
       const dr = await fetchImpl(detailUrl, { signal: AbortSignal.timeout(timeoutMs) });
       if (!dr.ok) continue;
       const dj = await dr.json();
+      const extImdb = dj.external_ids?.imdb_id || dj.imdb_id || null;
+      if (item.imdbId && item.imdbId !== extImdb) continue;
 
       let changed = false;
       if (!item.tmdbId && dj.id) { item.tmdbId = dj.id; changed = true; }
-      const extImdb = dj.external_ids?.imdb_id || dj.imdb_id || null;
       if (!item.imdbId && extImdb) { item.imdbId = extImdb; changed = true; }
       if (!item.posterPath && dj.poster_path) {
         item.posterPath = `https://image.tmdb.org/t/p/w342${dj.poster_path}`;
