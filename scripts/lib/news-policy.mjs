@@ -46,9 +46,10 @@ export function gamblingLink(url) {
   } catch { return false; }
 }
 
-// Search feeds also return CMS directories and Sabzian's director taxonomy.
+// Search feeds also return CMS directories and publisher topic indexes.
 export function nonArticlePath(host, path) {
   return /^\/wp-includes(?:\/|$)/i.test(path)
+    || (host === "mirror.co.uk" && /^\/all-about\/[^/]+\/?$/i.test(path))
     || (host === "sabzian.be" && /^\/(?:index\.php\/)?(?:director|event)\/[^/]+\/?$/i.test(path));
 }
 

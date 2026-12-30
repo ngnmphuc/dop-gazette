@@ -8,6 +8,7 @@ import { newsExclusion } from "../scripts/lib/news-policy.mjs";
 import { curateBatch } from "../scripts/curate-news-gemini.mjs";
 
 const spam = [
+  ["Golden Globes - News on Date, Nominations and Hosts - The Mirror - Page 14","mirror.co.uk","all-about/the-golden-globes/?pageNumber=14","Awards: Golden Globes","not_article"],
   ["La dérive","sabzian.be","event/la-d%C3%A9rive","Site: Sabzian","not_article"],
   ["Ken Jacobs Travelogue","sabzian.be","index.php/event/ken-jacobs-travelogue?x=2","Site: Sabzian","not_article"],
   ["Paula Delsol","sabzian.be","director/paula-delsol","Site: Sabzian","not_article"],
@@ -24,9 +25,9 @@ const spam = [
   ["BondIt Media Capital Closes $50 Million Credit Facility With East West Bank","deadline.com","bank","deadline-film","corporate_finance"],
   ["SmallRig RM 06B Macro Photography LED Light","nofilmschool.com","led","no-film-school","product_listing","Ideal for macro image capture, this kit delivers powerful lighting."],
 ].map(([t,d,path,f,reason,x=""])=>({ t,d,u:"https://www."+d+"/"+path,f,reason,x }));
-for (const u of ["https://sabzian.be/director/paula-delsol","https://www.sensesofcinema.com/wp-includes/pomo/"]) assert.ok(junkUrl(u),u);
+for (const u of ["https://www.mirror.co.uk/all-about/the-golden-globes/?pageNumber=14","https://mirror.co.uk/all-about/the-golden-globes","https://sabzian.be/director/paula-delsol","https://www.sensesofcinema.com/wp-includes/pomo/"]) assert.ok(junkUrl(u),u);
 assert.equal(newsExclusion({title:"Index of /uploads/",url:"https://example.org/uploads/"})?.code,"not_article");
-for (const u of ["https://sabzian.be/text/paula-delsol","https://sabzian.be/index.php/screening-room/interview-with-peter-watkins","https://example.org/director/paula-delsol","https://www.sensesofcinema.com/2026/feature-articles/paula-delsol/"]) {
+for (const u of ["https://www.mirror.co.uk/film/golden-globes-nominations-12345678?pageNumber=2","https://example.org/all-about/cinematography/","https://sabzian.be/text/paula-delsol","https://sabzian.be/index.php/screening-room/interview-with-peter-watkins","https://example.org/director/paula-delsol","https://www.sensesofcinema.com/2026/feature-articles/paula-delsol/"]) {
   assert.equal(junkUrl(u),false,u);
   assert.equal(newsExclusion({t:"Paula Delsol",u}),null,u);
 }

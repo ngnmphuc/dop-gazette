@@ -119,6 +119,7 @@ check(!oldFilmOff.f0000000104, "Film News archive keeps a genuine screen adaptat
   const kept = story("f00000fa002", day, { t: "Cinematographer Roger Deakins on camera movement", n: ["Roger Deakins"] });
   const directory = story("f00000fa008", day, { t:"Index of /wp-includes/pomo/", u:"https://www.sensesofcinema.com/wp-includes/pomo/", f:"Site: Senses of Cinema", v:"gnews" });
   const director = story("f00000fa009", day, { t:"Paula Delsol", u:"https://sabzian.be/director/paula-delsol", f:"Site: Sabzian", v:"gnews", lane:"film_press", ai:{k:1,p:"criticism"} });
+  const topic = story("f00000fa010", day, { t:"Golden Globes - News on Date, Nominations and Hosts - The Mirror - Page 14", u:"https://www.mirror.co.uk/all-about/the-golden-globes/?pageNumber=14", f:"Awards: Golden Globes", k:"Awards", v:"gnews", lane:"film_press" });
   const civic = story("f00000fa006", day, { t:"United Way of Sheboygan County Now Accepting 2027 Spirit Award Nominations", f:"Awards: Spirit Awards", k:"Awards", v:"gnews", lane:"film_press" });
   const indie = story("f00000fa007", day, { t:"Film Independent Spirit Awards announce nominations", f:"Awards: Spirit Awards", k:"Awards", v:"gnews" });
   const bank = story("f00000fa003", day, { t: "Producer closes $20m credit facility with bank", f:"deadline-film", k:"Interview", ai:{k:1,p:"production"} });
@@ -129,11 +130,11 @@ check(!oldFilmOff.f0000000104, "Film News archive keeps a genuine screen adaptat
   write(day,[clip,kept,road,dp]);
   fs.writeFileSync(latestPath, JSON.stringify([{...clip,aiLane:"rejected",aiExclusion:"unrelated_bts"},kept,road,dp]));
   fs.mkdirSync(path.join(tmp, "data/film"),{recursive:true});
-  fs.writeFileSync(path.join(tmp, "data/film/latest.json"),JSON.stringify([bank,civic,indie,directory,director]));
+  fs.writeFileSync(path.join(tmp, "data/film/latest.json"),JSON.stringify([bank,civic,indie,directory,director,topic]));
   run();
   const current = snap();
   const off = JSON.parse(current["data/feed/offfront.json"]);
-  check([director,directory].every(x=>off.film[x.id] === "not_article"), "Film News rechecks stored director and file indexes despite source or AI approval");
+  check([director,directory,topic].every(x=>off.film[x.id] === "not_article"), "Film News rechecks stored director, file and topic indexes despite source or AI approval");
   check(off.film[civic.id] === "unrelated_namesake" && !off.film[indie.id], "Film News excludes United Way's Spirit Awards and keeps Film Independent");
   check(off.film[bank.id] === "corporate_finance" && off.ids[clip.id] === "ai_unrelated_bts" && !off.ids[kept.id], "archive and latest use the same exclusions");
   const rows = JSON.parse(current["data/feed/search/2026-11.json"]);
