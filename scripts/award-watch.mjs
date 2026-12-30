@@ -6,15 +6,13 @@
 // data/watchlist.json; writes data/watchlist.json when something changed and prints one JSON line:
 //   {"changed":bool,"added":[names],"updated":[names],"active":n,"message":"…"}
 // "Under way" (the award window): from 60 days before the first day (nominations are out; the press covers the
-// nominees) to 30 days after the last day; an awards that has already named its nominees or shortlist counts from the
-// day they are known, up to 150 days ahead. Editions of the past year that are over add their nominees too (24 Dec
-// 2026: every cinematographer named for a cinematography prize is followed), without searching them first. Editions
-// with no camera-prize nominee yet or no dates are skipped.
+// nominees) to 30 days after the last day. Published nominations count up to 150 days ahead.
+// Eligible editions of the past year also add names without prioritising them after the window.
 // Each name gets one "aw" record per edition and prize: {e, n, a, film, won, from, to}. New names are added with
 // src "award" and a note naming the prize; names already in the watchlist only get the "aw" record (nothing else of
 // theirs changes). A name is matched exactly (accents, case and punctuation aside) against names and other spellings:
-// two cinematographers with similar names are never merged. Names are never removed: once added, a cinematographer
-// stays tracked; the window only decides when they are searched first.
+// two cinematographers with similar names are never merged. Eligible names stay tracked after the award window.
+// Remove obsolete award links separately, preserving personal entries and other qualifying prizes.
 // Nominations listing a whole crew (more than 4 people, e.g. reality television) are skipped: they do not name the
 // cinematographer of a film.
 import fs from "node:fs/promises";
@@ -35,15 +33,56 @@ const day = (t) => new Date(t).toISOString().slice(0, 10);
 const readJ = async (f) => JSON.parse(await fs.readFile(f, "utf8"));
 const out = (o) => { console.log(JSON.stringify(o)); };
 
-// Prize names that are not about cinematography (the site's camera-prize filter, js/festivals.js NOT_CAM)
-const TV_CAT = /series|television|\btv\b|episode|miniseries|limited|telefilm|music video|commercial|programme/i;
-const UNSCRIPTED = /reality|nonfiction|non-fiction|factual|documentar|news|sports?|variety|talk|music video|commercial|children|competition|unscripted|current affairs/i;
-const NOT_CAM = /artistic contribution|cam[eé]ra d.or|lifetime|honorary|career achievement|president'?s award|board of governors/i;
+// Only reviewed event IDs and full category names qualify. Unknown formats
+// stay in Festivals & Awards until the category can be reviewed.
+const FEATURE_PRIZES = new Set([
+  "oscars", "bafta", "critics-choice", "spirit", "bifa", "efa", "cesar", "goya",
+  "david", "deutscher-filmpreis", "aacta", "ariel", "platino", "csa", "apsa",
+  "golden-horse", "blue-dragon", "hkfa", "japan-academy", "asian-film-awards",
+  "nyfcc", "lafca", "nsfc", "san-sebastian", "venice", "berlin", "sundance",
+  "camerimage", "bsc", "asc", "prix-afc",
+]);
+const SPECIAL_PRIZES = {
+  efa: ["European Cinematographer"],
+  "blue-dragon": ["Best Cinematography and Lighting"],
+  "san-sebastian": ["Jury Prize for Best Cinematography"],
+  camerimage: ["Golden Frog", "Silver Frog", "Bronze Frog", "Golden Frog – Main Competition", "TV Series Competition"],
+  bsc: ["Cinematography in a Feature Film", "Best Cinematography in a Feature Film",
+    "Cinematography in a Television Drama", "Best Cinematography in a Television Drama",
+    "Cinematography in a Television Drama (UK)", "Cinematography in a Television Drama (International)",
+    "Cinematography in a Television Drama (UK Terrestrial)", "Cinematography in a Television Drama (International/Streaming)"],
+  asc: ["Theatrical Feature Film", "Feature Film", "Spotlight Award",
+    "Episode of a Half-Hour Series", "Episode of a One-Hour Regular Series",
+    "Episode of a One-Hour Series", "Limited or Anthology Series or Motion Picture Made for Television"],
+  "prix-afc": ["Best Cinematography – Feature Film", "Best Cinematography of a Series",
+    "Best French Cinematographer’s Debut (1st or 2nd Feature Film)"],
+  "bafta-tv-craft": ["Best Photography and Lighting: Fiction", "Photography and Lighting: Fiction"],
+  "creative-emmys": ["Outstanding Cinematography for a Series (Half-Hour)",
+    "Outstanding Cinematography for a Series (One Hour)",
+    "Outstanding Cinematography for a Limited or Anthology Series or Movie"],
+  aacta: ["Best Cinematography in Television"],
+  platino: ["Best Cinematography for a Miniseries or TV series"],
+  csa: ["Photography in a comedy series", "Photography in a drama program or series"],
+};
+const TV_CAT = /series|television|\btv\b|episode|limited|telefilm/i;
+function eligible(id, category, stage) {
+  // Older edition pages have no stage. They list nominees and winners in cine.
+  if (stage && !/^(?:nominees?|nominations?|nominated|winner-only|winners?|won)$/i.test(stage)) return false;
+  const label = norm(category || "");
+  if (!label || /\b(?:short\w*|student\w*|\w*graduate\w*|scholarship)\b/.test(label)) return false;
+  if (FEATURE_PRIZES.has(id) && label === "best cinematography") return true;
+  return Object.hasOwn(SPECIAL_PRIZES, id) && SPECIAL_PRIZES[id].some((a) => norm(a) === label);
+}
 
 // The names of a nomination, each on its own (js/people.js); a list longer than max is a crew, not a cinematographer
 function namesOf(who, max) {
   const L = splitPeople(who).filter((n) => n.length >= 4 || /[\u3040-\u9fff\uac00-\ud7af]/.test(n));
   return L.length > max ? [] : L;
+}
+
+function awardNote(aw) {
+  const last = aw.slice().sort((a, b) => (a.to < b.to ? 1 : -1))[0];
+  return (last.won ? "Won" : "Nominated") + ": " + last.n + " · " + last.a + (last.film ? " (" + last.film + ")" : "");
 }
 
 async function main() {
@@ -66,15 +105,38 @@ async function main() {
     if (start - NOW > AHEAD * DAY || NOW - to > (YEAR - AFTER) * DAY) continue;
     const from = Math.min(start - BEFORE * DAY, Math.floor(NOW / DAY) * DAY), under = NOW <= to;
     for (const c of e.cine || []) {
-      if (!c || NOT_CAM.test(c.a || "")) continue;
-      // Television too (27 Dec 2026), scripted only: reality, factual and news prizes name whole camera crews
-      const tv = e.media === "TV" || TV_CAT.test(c.a || "");
-      if (tv && UNSCRIPTED.test(c.a || "")) continue;
+      if (!c || !eligible(e.id, c.a, c.stage || e.stage || e.nominationStage)) continue;
+      const tv = e.media === "TV" || TV_CAT.test(c.a);
       for (const name of namesOf(c.who, tv ? 8 : 4)) {
         records.push({ name, rec: { e: key, n: (e.short || e.name) + " " + e.year, a: c.a || "Cinematography", film: c.film || undefined, won: !!c.winner, from: day(under ? from : start - BEFORE * DAY), to: day(to) } });
       }
     }
   }
+
+  // Legacy records omitted stage. The Oscars 2027 shortlist was imported
+  // before nominations. Reconcile only those records while still shortlisted.
+  const shortlisted = new Set([...(fest.festivals || []), ...(fest.announced || [])]
+    .filter(e => e.nominationStage === "shortlist" || e.cine?.some(c => c.stage === "shortlist"))
+    .map(e => e.id + "-" + e.year));
+  const removed = [], updated = new Set();
+  wl.names = wl.names.filter(w => {
+    if (!w.aw?.length) return true;
+    const valid = w.aw.filter(r => eligible(r.e.replace(/-\d{4}$/, ""), r.a, r.stage)
+      && (!shortlisted.has(r.e) || r.won || records.some(({ name, rec }) =>
+        rec.e === r.e && rec.a === r.a && rec.film === r.film && norm(name) === norm(w.name))));
+    if (valid.length === w.aw.length) return true;
+    if (!valid.length && w.src === "award" && !w.fav && !w.hints?.length && /^(Won|Nominated): /.test(w.note)) {
+      removed.push(w.name);
+      return false;
+    }
+    if (valid.length) w.aw = valid;
+    else delete w.aw;
+    if (w.src === "award" && /^(Won|Nominated): /.test(w.note)) {
+      w.note = valid.length ? awardNote(valid) : "";
+    }
+    updated.add(w.name);
+    return true;
+  });
 
   const byKey = new Map();
   const keyOf = (s) => norm(String(s).replace(/^[a-z]{2}(-[A-Za-z]{2})?:/, ""));
@@ -82,7 +144,7 @@ async function main() {
     byKey.set(keyOf(w.name), w);
     for (const h of w.hints || []) if (!byKey.has(keyOf(h))) byKey.set(keyOf(h), w);
   }
-  const added = [], updated = new Set();
+  const added = [];
   const today = day(NOW);
   for (const { name, rec } of records) {
     let w = byKey.get(keyOf(name));
@@ -100,18 +162,17 @@ async function main() {
     else if ((rec.from = same.from < rec.from ? same.from : rec.from), same.won !== rec.won || same.from !== rec.from || same.to !== rec.to || same.n !== rec.n) { Object.assign(same, rec); if (!added.includes(w.name)) updated.add(w.name); }
     // The note of a name added by this script says why it is tracked (newest prize first)
     if (w.src === "award") {
-      const last = aw.slice().sort((a, b) => (a.to < b.to ? 1 : -1))[0];
-      const note = (last.won ? "Won" : "Nominated") + ": " + last.n + " · " + last.a + (last.film ? " (" + last.film + ")" : "");
+      const note = awardNote(aw);
       if (w.note !== note) { w.note = note; if (!added.includes(w.name)) updated.add(w.name); }
     }
   }
   const active = wl.names.filter((w) => (w.aw || []).some((r) => Date.parse(r.from) <= NOW && NOW <= Date.parse(r.to + "T23:59:59Z"))).length;
-  const changed = added.length > 0 || updated.size > 0;
+  const changed = removed.length > 0 || added.length > 0 || updated.size > 0;
   if (changed && !DRY) {
     wl.names.sort((a, b) => a.id.localeCompare(b.id));
     const { names, ...head } = wl;
     await fs.writeFile(FILE, JSON.stringify(head).slice(0, -1) + ',"names":[\n' + names.map((n) => JSON.stringify(n)).join(",\n") + "\n]}\n");
   }
-  out({ changed, added, updated: [...updated], active, message: changed ? `Watchlist: ${added.length} cinematographers added from award nominations${updated.size ? ", " + updated.size + " updated" : ""}` : "no change" });
+  out({ changed, added, removed, updated: [...updated], active, message: changed ? `Watchlist: ${added.length} cinematographers added from award nominations, ${removed.length} removed${updated.size ? ", " + updated.size + " updated" : ""}` : "no change" });
 }
 main().catch((e) => { console.error("award-watch: " + (e.message || e)); process.exit(1); });

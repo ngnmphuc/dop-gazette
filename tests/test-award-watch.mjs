@@ -17,27 +17,27 @@ const NOW = "2026-12-05T12:00:00Z";
 const cine = (a, who, film, winner = false) => ({ a, who, film, winner });
 const fest = {
   festivals: [
-    { id: "cc", name: "Critics Choice Awards", short: "Critics Choice", year: 2027, start: "2027-01-03", end: "2027-01-03", cine: [
+    { id: "critics-choice", name: "Critics Choice Awards", short: "Critics Choice", year: 2027, start: "2027-01-03", end: "2027-01-03", cine: [
       cine("Best Cinematography", "Linus Sandgren", "Dune: Part Three"),
       cine("Best Cinematography", "Gris Jordana", "La bola negra"),
       cine("Best Cinematography", "Kyung-pyo Hong", "Hope"), // an other spelling of a watchlist name
       cine("Best Cinematography", "Linus Sandgreen", "Fake Film"), // similar to Linus Sandgren: a different person
     ] },
     { id: "efa", name: "European Film Awards", short: "", year: 2027, start: "", end: "", cine: [cine("European Cinematographer", "Frank van den Eeden and Łukasz Żal", "Coward")] }, // dates from upcoming
-    { id: "gh", name: "Golden Horse Awards", short: "Golden Horse", year: 2026, start: "2026-11-22", end: "2026-11-22", cine: [cine("Best Cinematography", "Yu Jing-pin", "A", true)] },
-    { id: "old", name: "Old Awards", year: 2026, start: "2026-03-01", end: "2026-03-01", cine: [cine("Best Cinematography", "Old Nominee", "X")] }, // ended 9 months ago
-    { id: "far", name: "Far Awards", year: 2027, start: "2027-03-14", end: "2027-03-14", cine: [cine("Best Cinematography", "Far Nominee", "Y")] }, // 99 days away
-    { id: "ancient", name: "Ancient Awards", year: 2025, start: "2025-03-01", end: "2025-03-01", cine: [cine("Best Cinematography", "Ancient Nominee", "X")] },
-    { id: "later", name: "Later Awards", year: 2027, start: "2027-06-14", end: "2027-06-14", cine: [cine("Best Cinematography", "Later Nominee", "Y")] }, // 190 days away
-    { id: "emmy", name: "Creative Emmys", year: 2026, start: "2026-12-20", end: "2026-12-20", cine: [
+    { id: "golden-horse", name: "Golden Horse Awards", short: "Golden Horse", year: 2026, start: "2026-11-22", end: "2026-11-22", cine: [cine("Best Cinematography", "Yu Jing-pin", "A", true)] },
+    { id: "cesar", name: "Old Awards", year: 2026, start: "2026-03-01", end: "2026-03-01", cine: [cine("Best Cinematography", "Old Nominee", "X")] }, // ended 9 months ago
+    { id: "oscars", name: "Far Awards", year: 2027, start: "2027-03-14", end: "2027-03-14", cine: [cine("Best Cinematography", "Far Nominee", "Y")] }, // 99 days away
+    { id: "bafta", name: "Ancient Awards", year: 2025, start: "2025-03-01", end: "2025-03-01", cine: [cine("Best Cinematography", "Ancient Nominee", "X")] },
+    { id: "goya", name: "Later Awards", year: 2027, start: "2027-06-14", end: "2027-06-14", cine: [cine("Best Cinematography", "Later Nominee", "Y")] }, // 190 days away
+    { id: "creative-emmys", name: "Creative Emmys", year: 2026, start: "2026-12-20", end: "2026-12-20", cine: [
       cine("Outstanding Cinematography for a Reality Program", "A One, B Two, C Three, D Four, E Five and F Six (CBS)", ""), // crew list
-      cine("Outstanding Cinematography", '"Episode 4" Geoff Thomas and Cian O\'Clery (Netflix)', ""),
+      cine("Outstanding Cinematography for a Series (One Hour)", '"Episode 4" Geoff Thomas and Cian O\'Clery (Netflix)', ""),
       cine("Lifetime Achievement", "Honorary Person", ""), // not a camera prize
     ] },
-    { id: "tvold", name: "TV Awards", year: 2026, media: "TV", start: "2026-05-01", end: "2026-05-01", cine: [cine("Cinematography in a Series", "Series Nominee", "S"), cine("Cinematography in a Series", "Timothy Grucza, Jeremy Gould, Nick Kraus", "S2"), cine("Outstanding Cinematography for a Reality Program", "Reality Camera", "R")] },
-    { id: "nodate", name: "No Date", year: 2027, start: "", end: "", cine: [cine("Best Cinematography", "Dateless Nominee", "Z")] },
+    { id: "prix-afc", name: "TV Awards", year: 2026, media: "TV", start: "2026-05-01", end: "2026-05-01", cine: [cine("Best Cinematography of a Series", "Series Nominee", "S"), cine("Best Cinematography of a Series", "Timothy Grucza, Jeremy Gould, Nick Kraus", "S2"), cine("Outstanding Cinematography for a Reality Program", "Reality Camera", "R")] },
+    { id: "bifa", name: "No Date", year: 2027, start: "", end: "", cine: [cine("Best Cinematography", "Dateless Nominee", "Z")] },
   ],
-  announced: [{ id: "ann", name: "Announced Awards", year: 2027, start: "2027-03-14", end: "2027-03-14", cine: [cine("Best Cinematography", 'Karl Someone, ASC, BVK for "The Film" (Netflix)', "Z")] }],
+  announced: [{ id: "spirit", name: "Announced Awards", year: 2027, start: "2027-03-14", end: "2027-03-14", cine: [cine("Best Cinematography", 'Karl Someone, ASC, BVK for "The Film" (Netflix)', "Z")] }],
   upcoming: [{ id: "efa", year: 2027, start: "2027-01-16", end: "2027-01-16" }],
 };
 const wl = { note: "test", perRun: 10, names: [
@@ -65,7 +65,7 @@ check(N.includes("Geoff Thomas") && N.includes("Cian O'Clery") && !N.some((n) =>
 check(!N.some((n) => /^(A One|F Six)$/.test(n)), "a crew list of more than 4 people is skipped");
 check(!N.includes("Honorary Person"), "a lifetime/honorary prize is not a camera prize");
 const ls = by("Linus Sandgren");
-check(ls.note === "Instagram @linus" && ls.src === "instagram" && ls.aw.length === 1 && ls.aw[0].e === "cc-2027", "a name already tracked only gets the award record; its note and source stay");
+check(ls.note === "Instagram @linus" && ls.src === "instagram" && ls.aw.length === 1 && ls.aw[0].e === "critics-choice-2027", "a name already tracked only gets the award record; its note and source stay");
 check(by("Hong Kyung-pyo").aw?.length === 1 && !N.includes("Kyung-pyo Hong"), "another spelling of a tracked name matches it (no duplicate)");
 check(N.includes("Linus Sandgreen") && by("Linus Sandgreen").id !== "linus-sandgren", "a similar but different name is a separate entry");
 const gj = by("Gris Jordana");
