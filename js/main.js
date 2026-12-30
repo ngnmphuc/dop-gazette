@@ -11,6 +11,7 @@ import { RELEVANCE, RELEVANCE_LABEL, RESEARCH, RESEARCH_LABEL, SPAGE, histAdd, h
 import { renderAwardsNews, renderFestivals } from "./festivals.js";
 import { relClick, relInput } from "./releases.js";
 import { booksClick, booksInput } from "./books.js";
+import { screenplaysClick, screenplaysInput } from "./screenplays.js";
 import { appleEmbed, huntStory, loadText, rdApply, rdItem, rdMem, rdShowTr, rdSet, rdProgress, rdStep } from "./reader.js";
 import { techInit } from "./techniques.js";
 import { txInit } from "./transcript.js";
@@ -317,10 +318,10 @@ document.addEventListener("click",function(e){var b=e.target.closest&&e.target.c
 // Releases page: tabs, filters, search, category dropdown, alerts, Show more/all, Retry
 document.addEventListener("click",function(e){if(ui.r.v==="releases")relClick(e)});
 document.addEventListener("input",function(e){if(ui.r.v==="releases")relInput(e)});
-document.addEventListener("click",function(e){if(ui.r.v==="books")booksClick(e)});
+document.addEventListener("click",function(e){if(ui.r.v==="books")booksClick(e);else if(ui.r.v==="screenplays")screenplaysClick(e)});
 // DoP profile panel (Watchlist rows, Profile buttons, the DoP page): clicks, arrow keys on its tabs, focus back on close
 document.addEventListener("click",dopClick);
-document.addEventListener("input",function(e){if(ui.r.v==="books")booksInput(e)});
+document.addEventListener("input",function(e){if(ui.r.v==="books")booksInput(e);else if(ui.r.v==="screenplays")screenplaysInput(e)});
 // Upcoming festivals: the first 8, then all
 document.addEventListener("click",function(e){if(e.target.closest&&e.target.closest("#festUpMore")){G.upAll=true;renderFestivals()}else if(e.target.closest&&e.target.closest("#festResMore")){G.resAll=true;renderFestivals()}});
 // Award season chip on the Watchlist (Follow was removed on 6 Dec 2026; names followed before stay in the backup)

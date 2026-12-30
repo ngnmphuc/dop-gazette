@@ -26,6 +26,8 @@ rm -f "$SITE/data/releases-cache.json" "$SITE/data/trailers.json"  # trailers ar
 [ -f "$SITE/data/home-video.json" ] || echo '{"v":1,"updatedAt":null,"alerts":[],"films":[]}' > "$SITE/data/home-video.json"
 [ -f "$SITE/data/tv.json" ] || echo '{"v":1,"updatedAt":null,"series":[]}' > "$SITE/data/tv.json"
 [ -f "$SITE/data/books.json" ] || echo '{"meta":{"generatedAt":null,"totalBooks":0,"upcomingCount":0,"newReleasesCount":0,"canonCount":0,"sources":[]},"books":[]}' > "$SITE/data/books.json"
+[ -f "$SITE/data/screenplays.json" ] || echo '{"v":1,"meta":{"generatedAt":null,"total":0,"films":0,"series":0,"sources":[]},"items":[]}' > "$SITE/data/screenplays.json"
+rm -f "$SITE/data/screenplays-cache.json"
 # DoP profiles (Watchlist panel): an empty file until the first weekly run (the panel then says "pending")
 [ -f "$SITE/data/dop-profiles.json" ] || echo '{"v":1,"meta":{"generatedAt":null,"totalProfiles":0,"completedCount":0},"profiles":{}}' > "$SITE/data/dop-profiles.json"
 [ -f "$SITE/data/dop-words.json" ] || echo '{"v":1,"meta":{},"people":{}}' > "$SITE/data/dop-words.json"

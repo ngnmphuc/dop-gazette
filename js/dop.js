@@ -7,6 +7,7 @@ import { excludedPromo, podcastNamesake } from "./cinegate.js";
 import { studioRow, cineCats, cineWho, festLinks, festivalHref, festList, fShort, identified, mergeFestFilms, posterHTML, TBA, trailerUrl } from "./festivals.js";
 import { festFilms } from "./state.js";
 import { dopBooksHTML } from "./books.js";
+import { dopScreenplaysHTML } from "./screenplays.js";
 import { cardHTML, verdict, renderList } from "./feed.js";
 import { bareTitle, groupByFilm } from "./wordfilm.js";
 import { frequentDirectors } from "./directors.js";
@@ -156,6 +157,7 @@ function dopPage(k,name,base){
     +sec("directors","Frequent directors",directorsHTML(p))
     +sec("words","In their own words",said?wordsHTML(words,old,p.f.concat(S.map(function(f){return[f.t,new Date().getFullYear()]}).filter(function(f){return!p.f.some(function(g){return norm(bare(g[0]))===norm(bare(f[0]))})})),name):"",said)
     +(books?'<div id="d-books">'+books+"</div>":"")
+    +dopScreenplaysHTML(k,name,again(k))
     +'<h2 class="box-h hsec" id="d-news"><span>News'+(base.length?' <i class="n">'+base.length+"</i>":"")+"</span></h2>"
     +(G.admin&&name?'<p class="sm">'+(w?'<a href="'+esc(issueUrl("remove",w.name))+'" target="_blank" rel="noopener noreferrer">Remove from watchlist</a>'+(w.hints&&w.hints.length?" · other spellings: "+esc(hintTxt(w)):""):'<a href="'+esc(issueUrl("add",name))+'" target="_blank" rel="noopener noreferrer">+ Add to watchlist</a>')+"</p>":"")
     +(base.length?"":'<div class="dop-st">'+dopStatLine(k)+"</div>");

@@ -10,6 +10,7 @@ import { renderReleasesTV } from "./tv.js";
 import { mediaSwitch, posterHTML, dopLinks, filmFacts, genreHTML, TBA, trailerUrl } from "./festivals.js";
 import { $, D, G, ui, dm, esc, festFilms, getJSON, loadFilmMeta, filmMetadataFor, filmsNamed, norm, slug, when } from "./state.js";
 import { HV, MIN_YEAR, HV_OPTS, cleanTitle, hvNorm, isAdmin, hasTor, dayDiff, isLeak, loadHV, retryHV, buildHvIndex, matchHvFilm, effectiveCats, hvPills, hvBadges, hvLinksHTML, markAlertsSeen, releaseFilters, alertsHTML } from "./homevideo.js";
+import { scriptChipHTML } from "./screenplays.js";
 
 var REL={data:null,err:false,loading:false};
 var MONTHS=["January","February","March","April","May","June","July","August","September","October","November","December"];
@@ -189,7 +190,7 @@ function relCard(x,fi,kind,today){
   var badgesHtml=hvBadges(x,cats);
   return'<li class="film rl-row hv-card" data-k="'+esc(x.k)+'">'+posterHTML(factsObj,trUrl)+'<div class="fb hv-bd">'
     +'<div class="rl-card-top"><h4 class="rl-t hv-t"><a class="film-tr" href="'+esc(trUrl)+'" target="_blank" rel="noopener noreferrer" title="Watch trailer on YouTube">'+esc(x.t)+'</a>'+(x.y?' <span class="rl-y hv-y">'+esc(String(x.y))+"</span>":"")+(ot?'<span class="orig hv-ot">'+esc(ot)+"</span>":"")+"</h4>"
-    +'<div class="rl-m">'+tag+extra+"</div></div>"
+    +'<div class="rl-m">'+tag+extra+scriptChipHTML(x.t,x.imdb||m.im||"")+"</div></div>"
     +gHtml
     +'<div class="cr"><span><em>Director</em>'+(dir.length?esc(dir.join(", ")):TBA)+"</span><span><em>Cinematographer</em>"+dopHtml+"</span></div>"
     +filmFacts(factsObj,x.t,x.y,isTv)

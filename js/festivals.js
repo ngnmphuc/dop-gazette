@@ -8,6 +8,7 @@ import { key } from "./tvcore.js";
 import { wlNames } from "./watchlist.js";
 import { filmIdentityKey, quotedFilmCandidates, findSameFilm, mergeFilmRecords, aggregateAwardTotals, nominationKeys, nomineeFilm, assessBoxOffice, isFilmArticle, pressCandidateEligible, pressTrendEligible, trendYears, outInYears } from "./trendingfilmcore.js";
 import { toUSD } from "./money.js";
+import { scriptChipHTML } from "./screenplays.js";
 
 
 /* ---------- festivals ---------- */
@@ -552,7 +553,7 @@ function renderFestival(id){
     // The director always comes before the cinematographer (28 Dec 2026), also where the cinematographer is the nominee
     var named=who&&norm(who)!==norm(x.t);
     var cr=[named&&!cine?"<span><em>Nominee</em>"+esc(who)+"</span>":"","<span><em>Director</em>"+(f.dir.length?esc(f.dir.join(", ")):TBA)+"</span>",named&&cine?"<span><em>Cinematographer</em>"+dopLinks([who])+"</span>":"",!cine||!who||norm(who)===norm(x.t)?'<span><em>Cinematographer</em>'+(f.dop.length?dopLinks(f.dop):TBA)+"</span>":"",f.c?"<span><em>Country</em>"+esc(f.c)+"</span>":""].join("");
-    return'<li class="film'+(x.w?" won":"")+'">'+posterHTML(f,trN2)+'<div class="fb"><h3>'+filmTitleLink(f,f.t,e.year)+(f.o?'<span class="orig">'+esc(f.o)+"</span>":"")+(x.live?liveTag(x.live):x.w?'<span class="wtag">Winner</span>':"")+"</h3>"+genreHTML(f)+'<div class="cr">'+cr+"</div>"+filmFacts(f,f.t,e.year,tv)+"</div></li>";
+    return'<li class="film'+(x.w?" won":"")+'">'+posterHTML(f,trN2)+'<div class="fb"><h3>'+filmTitleLink(f,f.t,e.year)+(f.o?'<span class="orig">'+esc(f.o)+"</span>":"")+(x.live?liveTag(x.live):x.w?'<span class="wtag">Winner</span>':"")+scriptChipHTML(f.t,f.im||f.imdb||"")+"</h3>"+genreHTML(f)+'<div class="cr">'+cr+"</div>"+filmFacts(f,f.t,e.year,tv)+"</div></li>";
   }
   function catHTML(c){
     var isW=function(x){return x.w||!!liveWin(c.a,x.t)};

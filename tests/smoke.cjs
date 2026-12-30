@@ -477,6 +477,24 @@ server.listen(0, async () => {
       overrides.set("/data/books.json", "{bad"); await p.goto(base + "#books"); await p.reload(); await p.waitForTimeout(4500);
       check(await p.evaluate(() => /book list could not be loaded/.test(document.getElementById("bkBox").textContent) && !!document.getElementById("bkRetry")), "#books: a broken file says so, with Retry");
       overrides.delete("/data/books.json"); await go("home", 300); await p.reload(); await p.waitForTimeout(800);
+      // Screenplays (#screenplays): nav link, Films/TV Series toggle, qualification filter pills
+      check(await p.evaluate(() => !!document.querySelector('#navIn a[href="#screenplays"]')), "Screenplays is in the main navigation");
+      overrides.set("/data/screenplays.json", JSON.stringify({
+        v: 1,
+        meta: { generatedAt: "2026-12-30T00:00:00Z", total: 2, films: 1, series: 1, sources: [] },
+        items: [
+          { id: "fm-smoke-2026", title: "Smoke Film Script", mediaType: "film", year: 2026, writers: ["Jane Writer"], director: "John Dir", dop: "Roger Deakins", tags: ["screenplay-award", "watchlist-dop"], screenplayAwards: [{ award: "Academy Awards", category: "Best Original Screenplay", year: 2027, won: false }], primaryUrl: "https://www.scriptslug.com/script/smoke-film-2026", linkType: "page", accessType: "public", status: "live", sourceName: "ScriptSlug", alternateLinks: [] },
+          { id: "tv-smoke-2026", title: "Smoke TV Pilot", mediaType: "series", year: 2026, episodeLabel: "S01E01 · Pilot", scriptType: "Pilot", writers: ["Sam Showrunner"], director: "Sam Showrunner", dop: "", tags: ["awards", "box-office"], screenplayAwards: [], primaryUrl: "https://8flix.com/assets/teleplays/smoke-pilot.pdf", linkType: "pdf", accessType: "public", status: "live", sourceName: "8FLiX", alternateLinks: [] }
+        ]
+      }));
+      await p.goto(base + "#screenplays"); await p.reload(); await p.waitForTimeout(1200);
+      check(await p.evaluate(() => !document.getElementById("v-screenplays").hidden && document.querySelectorAll("#spList .sp-card").length === 2), "#screenplays: renders both film and TV script cards");
+      await p.click('#spBox [data-spmed="series"]'); await p.waitForTimeout(200);
+      check(await p.evaluate(() => document.querySelectorAll("#spList .sp-card").length === 1 && /Smoke TV Pilot/.test(document.getElementById("spList").textContent)), "#screenplays: TV Series filter works");
+      await p.click('#spBox [data-spmed="all"]'); await p.waitForTimeout(200);
+      await p.click('#spBox [data-sptag="screenplay-award"]'); await p.waitForTimeout(200);
+      check(await p.evaluate(() => document.querySelectorAll("#spList .sp-card").length === 1 && /Smoke Film Script/.test(document.getElementById("spList").textContent)), "#screenplays: Screenplay Awards filter works");
+      overrides.delete("/data/screenplays.json"); await go("home", 300); await p.reload(); await p.waitForTimeout(800);
     }
     {
       await go("home", 1200);
@@ -579,7 +597,7 @@ server.listen(0, async () => {
     }
     await go("home", 900);
     const navs = await p.evaluate(() => ({ nav: [...document.querySelectorAll("#navIn a")].map((a) => a.textContent).join("|"), pills: [...document.querySelectorAll("#homePills a")].map((a) => a.firstChild.textContent).join("|") }));
-    check(navs.nav === "Home|Techniques|Trending|Festivals & Awards|Releases|Books|Watchlist|Videos|Podcasts", `main navigation: ${navs.nav}`);
+    check(navs.nav === "Home|Techniques|Trending|Festivals & Awards|Releases|Books|Screenplays|Watchlist|Videos|Podcasts", `main navigation: ${navs.nav}`);
     check(navs.pills === "Cinematography|News|Feature Films|TV Series|Case Studies|Interviews|Gear & Optics|Film & Color|Societies & Honors", `Home sub tabs: ${navs.pills}`);
     const hm = await p.evaluate(() => ({ n: document.querySelectorAll("#homeList .it").length, film: !!document.querySelector("#hero .fzp, #subs .fzp"), other: !!document.querySelector("#v-home #festHome, #v-home #wlHome, #v-home #sections, #v-home #rankList") }));
     check(hm.n > 10 && !hm.film && !hm.other, `Home front leads with cinematography stories only (${hm.n} stories, film press ${hm.film})`);

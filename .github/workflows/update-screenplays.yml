@@ -1,0 +1,70 @@
+# Screenplays tab (#screenplays): deterministic multi-source screenplay & teleplay pipeline (0 Gemini API calls).
+# Runs daily during Nov–Mar awards season and weekly Apr–Oct, plus manual workflow_dispatch.
+# Saves data/screenplays.json & data/screenplays-cache.json to the "data" branch outside the gather queue,
+# after waiting for running gathers, with a lease, then triggers a publish-only run.
+name: Update Screenplays
+
+on:
+  schedule:
+    - cron: "20 7 * 11,12,1,2,3 *" # Daily 07:20 UTC during Nov-Mar awards season
+    - cron: "20 7 * 4-10 1"        # Weekly Mondays 07:20 UTC Apr-Oct
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Fetch and validate only without saving to the data branch"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+  actions: write
+  issues: write
+
+concurrency:
+  group: screenplays
+  cancel-in-progress: false
+
+jobs:
+  screenplays:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22 }
+      - name: Pull existing datasets and previous screenplays from data branch
+        run: |
+          git fetch -q origin data
+          for f in data/film-metadata.json data/festivals.json data/releases.json data/tv.json data/feed/latest.json data/film/latest.json data/screenplays.json data/screenplays-cache.json; do
+            if git cat-file -e "FETCH_HEAD:$f" 2>/dev/null; then
+              mkdir -p "$(dirname "$f")"
+              git show "FETCH_HEAD:$f" > "$f"
+            fi
+          done
+      - name: Screenplays unit tests
+        run: node tests/test-screenplays.mjs
+      - name: Fetch and enrich screenplays (0 Gemini API calls)
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+        run: |
+          ARGS=""
+          if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="--dry-run"; fi
+          set +e
+          node scripts/fetch-screenplays.mjs $ARGS | tee screenplays.log
+          rc=${PIPESTATUS[0]}
+          set -e
+          { echo "### Screenplays"; echo '```'; tail -30 screenplays.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          exit $rc
+      - name: Wait until no gather run is in progress
+        if: ${{ inputs.dry_run != true }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/wait-gather.sh "${{ github.repository }}" update.yml
+      - name: Save to the data branch
+        if: ${{ inputs.dry_run != true }}
+        run: bash scripts/save-data-files.sh screenplays data/screenplays.json data/screenplays-cache.json
+      - name: Publish site (queue gather if none running)
+        if: ${{ inputs.dry_run != true }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash scripts/start-gather.sh "$GITHUB_REPOSITORY"
