@@ -570,6 +570,23 @@ server.listen(0, async () => {
       });
       check(spTv.cards === 1 && /Smoke TV Pilot/.test(spTv.text), "#screenplays: switching to TV Series clears incompatible Film tag and shows TV cards");
       check(spTv.tags.join("|") === "Screenplay Awards|Best Series|Cinematography|DoP Watchlist|Acclaimed", `#screenplays: exact 5 TV Series tags (${spTv.tags.join("|")})`);
+      const onlyScript = (media, title) => p.evaluate(([m, name]) => {
+        const cards = document.querySelectorAll("#spList .sp-card");
+        return document.querySelector('#spBox [data-spmed][aria-pressed="true"]').dataset.spmed === m &&
+          cards.length === 1 && cards[0].textContent.includes(name) && !!document.querySelector("#spAct [data-spdop]");
+      }, [media, title]);
+      await p.fill("#spQ", "Pilot");
+      await p.click('#spBox [data-sptag="acclaimed"]');
+      await p.selectOption("#spYear", "2026");
+      await go("screenplays-dop-roger-deakins", 300);
+      check(await onlyScript("film", "Smoke Film Script") && !await p.inputValue("#spQ") && !await p.inputValue("#spYear") &&
+        !await p.locator('#spBox [data-sptag][aria-pressed="true"]').count(), "#screenplays: DoP link switches from TV to films and clears stale filters");
+      await p.click("#spAct [data-spdop]");
+      check(p.url().endsWith("#screenplays") && await p.locator("#spList .sp-card").count() === 2, "#screenplays: removing DoP restores films and URL");
+      await go("screenplays-dop-roger-deakins", 300);
+      check(await onlyScript("film", "Smoke Film Script"), "#screenplays: reopening the same DoP link reapplies the filter");
+      await go("screenplays-dop-nonwl-tv-dop", 300);
+      check(await onlyScript("series", "Smoke TV Pilot"), "#screenplays: TV-only DoP link switches back to series");
       overrides.delete("/data/screenplays.json"); await go("home", 300); await p.reload(); await p.waitForTimeout(800);
     }
     {

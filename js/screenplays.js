@@ -1,9 +1,9 @@
 /* ---------- Screenplays (#screenplays) ----------
    Feature film screenplays and TV series teleplays / pilots / series bibles from data/screenplays.json.
    Separate Films & TV Series sub-tabs with dedicated 5-tag bars, stacked editorial credits, and lazy cross-link chip. */
-import { $, G, esc, safeUrl, norm, slug, getJSON, plural, when, ui, wlFind } from "./state.js";
+import { $, esc, safeUrl, norm, slug, getJSON, plural, when, ui, wlFind } from "./state.js";
 
-var SP={data:null,err:false,loading:false,wait:[],byKey:{},byImdb:{},byDop:{}};
+var SP={data:null,err:false,loading:false,wait:[],byKey:{},byImdb:{},byDop:{},route:null};
 var MEDIA=[["film","Films"],["series","TV Series"]];
 var FILM_TAGS=[
   ["screenplay-award","Screenplay Awards"],
@@ -298,13 +298,17 @@ function renderScreenplays(){
     return;
   }
   if(!SP.data.items.length){box.innerHTML='<p class="empty">No screenplays listed yet.</p>';return}
-  var p=ui.r&&ui.r.v==="screenplays"?ui.r.p||"":"";
-  if(p!==(G.spRoute||"")){
-    G.spRoute=p;st.dop=p&&SP.byDop[p]?p:"";st.lim=48;
-    if(st.dop&&SP.byDop[st.dop]){
-      var hasFilm=SP.byDop[st.dop].items.some(function(x){return x.mediaType==="film"});
-      var hasTv=SP.byDop[st.dop].items.some(function(x){return x.mediaType==="series"});
-      if(!hasFilm&&hasTv){st.media="series";st.tag=""}
+  // Apply a profile link once per navigation, leaving subsequent filter edits intact.
+  if(ui.r&&ui.r!==SP.route){
+    SP.route=ui.r;
+    var p=ui.r.p,person=p&&SP.byDop[p];
+    if(person||st.dop)st.lim=48;
+    st.dop=person?p:"";
+    if(person){
+      clearTimeout(spQT);
+      st.q=st.year=st.tag="";
+      if($("spQ"))$("spQ").value="";
+      if(!person.items.some(function(x){return x.mediaType===st.media}))st.media=person.items[0].mediaType;
     }
   }
   if(!$("spList"))box.innerHTML=controls();
@@ -318,7 +322,12 @@ function screenplaysClick(e){
   var t=e.target.closest&&e.target.closest("[data-spmed],[data-sptag],[data-spdop],#spMore,#spRetry");if(!t)return;
   if(t.id==="spRetry"){SP.err=false;renderScreenplays();return}
   if(t.id==="spMore"){st.lim+=48;renderList();return}
-  if(t.hasAttribute("data-spdop")){st.dop=t.getAttribute("data-spdop")||"";st.lim=48;if(location.hash!=="#screenplays")history.replaceState(null,"","#screenplays");renderList();return}
+  if(t.hasAttribute("data-spdop")){
+    st.dop="";st.lim=48;
+    if(ui.r&&ui.r.v==="screenplays")ui.r.p=null;
+    if(location.hash!=="#screenplays")history.replaceState(null,"","#screenplays");
+    renderList();return
+  }
   if(t.hasAttribute("data-spmed")){
     var nextM=t.getAttribute("data-spmed");
     if(nextM!==st.media){
