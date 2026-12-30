@@ -1430,13 +1430,13 @@ li.fcard[data-st="now"] .ein{color:var(--tally);font-weight:600}
 /* Screenplays (#screenplays) & cross-link chip */
 .sp-cv{position:relative}
 .sp-mb{position:absolute;top:6px;left:6px;z-index:2;padding:2px 6px;border-radius:3px;background:rgba(15,15,18,.84);color:#fff;font:700 10px/1.3 var(--f-body);letter-spacing:.05em;text-transform:uppercase}
-.sp-cr{display:grid;gap:3px;margin:7px 0 0}
-.sp-cr-row{display:grid;grid-template-columns:98px minmax(0,1fr);gap:2px 10px;align-items:baseline}
+.sp-cr{display:grid;gap:5px;margin:7px 0 0}
+.sp-cr-row{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:11px;row-gap:4px;align-items:baseline}
 .sp-cr dt{margin:0;font:600 11px/1.45 var(--f-body);letter-spacing:.04em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
-.sp-cr dd{margin:0;font:500 13.5px/1.45 var(--f-body);color:var(--head);overflow-wrap:anywhere}
+.sp-cr dd{margin:0;min-width:0;font:500 13.5px/1.45 var(--f-body);color:var(--head);overflow-wrap:break-word}
 .sp-cr dd a.sp-dop-link{font:inherit;color:var(--link);text-decoration:none}
 .sp-cr dd a.sp-dop-link:hover{color:var(--brand);text-decoration:underline;text-underline-offset:2px}
-@media (max-width:420px){.sp-cr-row{grid-template-columns:90px minmax(0,1fr);gap:2px 8px}}
+@media (max-width:379px){.sp-cr-row{grid-template-columns:minmax(0,1fr);row-gap:1px}}
 .sp-act{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:10px}
 .sp-btn{display:inline-flex;align-items:center;text-decoration:none;padding:6px 11px;font-size:12.5px}
 .sp-alt{font-size:12px;color:var(--mute)}

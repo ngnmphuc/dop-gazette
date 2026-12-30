@@ -281,4 +281,37 @@ function ok(cond, msg) {
   fs.rmSync(tmpDir, { recursive: true, force: true });
 }
 
+// 9. ScriptSlug ?page=1 URL normalization
+{
+  const { normalizeScriptSlugUrl } = await import("../scripts/fetch-screenplays.mjs");
+  ok(
+    normalizeScriptSlugUrl("https://www.scriptslug.com/script/the-odyssey-2026") === "https://www.scriptslug.com/script/the-odyssey-2026?page=1",
+    "Appends ?page=1 to www.scriptslug.com/script/... URLs"
+  );
+  ok(
+    normalizeScriptSlugUrl("https://scriptslug.com/script/anora-2024") === "https://scriptslug.com/script/anora-2024?page=1",
+    "Appends ?page=1 to bare scriptslug.com/script/... URLs"
+  );
+  ok(
+    normalizeScriptSlugUrl("https://www.scriptslug.com/script/the-odyssey-2026?page=1") === "https://www.scriptslug.com/script/the-odyssey-2026?page=1",
+    "Idempotent when ?page=1 is already present"
+  );
+  ok(
+    normalizeScriptSlugUrl("https://www.scriptslug.com/script/the-odyssey-2026?page=5") === "https://www.scriptslug.com/script/the-odyssey-2026?page=5",
+    "Preserves existing page query parameter without duplicating"
+  );
+  ok(
+    normalizeScriptSlugUrl("https://assets.scriptslug.com/live/pdf/scripts/the-odyssey-2026.pdf") === "https://assets.scriptslug.com/live/pdf/scripts/the-odyssey-2026.pdf",
+    "Leaves direct assets.scriptslug.com .pdf URLs untouched"
+  );
+  ok(
+    normalizeScriptSlugUrl("https://www.scriptslug.com/scripts/format/film") === "https://www.scriptslug.com/scripts/format/film",
+    "Leaves non-/script/ ScriptSlug pages untouched"
+  );
+  ok(
+    normalizeScriptSlugUrl("https://amazonmgmstudiosguilds.com/app/uploads/2026/08/I_Play_Rocky_Screenplay.pdf") === "https://amazonmgmstudiosguilds.com/app/uploads/2026/08/I_Play_Rocky_Screenplay.pdf",
+    "Leaves non-ScriptSlug domains untouched"
+  );
+}
+
 console.log(`PASS: ${passed} screenplays tests`);

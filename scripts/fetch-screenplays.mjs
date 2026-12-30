@@ -73,9 +73,23 @@ export function sanitizePdfUrl(rawUrl, baseUrl = "") {
     for (const key of [...u.searchParams.keys()]) {
       if (TRACKING_PARAMS.test(key)) u.searchParams.delete(key);
     }
-    return u.href;
+    return normalizeScriptSlugUrl(u.href);
   } catch {
     return "";
+  }
+}
+
+export function normalizeScriptSlugUrl(rawUrl) {
+  if (!rawUrl || typeof rawUrl !== "string") return rawUrl || "";
+  try {
+    const u = new URL(rawUrl);
+    if ((u.hostname === "scriptslug.com" || u.hostname === "www.scriptslug.com") && u.pathname.startsWith("/script/")) {
+      if (!u.searchParams.has("page")) u.searchParams.set("page", "1");
+      return u.toString();
+    }
+    return rawUrl;
+  } catch {
+    return rawUrl;
   }
 }
 

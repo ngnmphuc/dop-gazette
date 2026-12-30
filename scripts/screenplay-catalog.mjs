@@ -17,6 +17,19 @@ const urlOK = (s) => {
     return false;
   }
 };
+const normalizeScriptSlugUrl = (raw) => {
+  if (!raw || typeof raw !== "string") return raw;
+  try {
+    const u = new URL(raw);
+    if ((u.hostname === "scriptslug.com" || u.hostname === "www.scriptslug.com") && u.pathname.startsWith("/script/")) {
+      if (!u.searchParams.has("page")) u.searchParams.set("page", "1");
+      return u.toString();
+    }
+    return raw;
+  } catch {
+    return raw;
+  }
+};
 
 const prior = read("screenplays");
 const enricher = createScreenplayIndex({ rootDir: root, dataDir: dir });
@@ -27,6 +40,7 @@ const entries = new Map();
 
 function add(x) {
   if (!urlOK(x.primaryUrl) || x.status === "expired" || !normKey(x.title)) return;
+  x = { ...x, primaryUrl: normalizeScriptSlugUrl(x.primaryUrl) };
   const tv = x.mediaType === "series";
   const k = [tv ? "tv" : "film", normKey(x.title), x.year || "", tv ? normKey(x.episodeLabel) : ""].join("|");
   // Also check existing key without year if year was missing
@@ -47,7 +61,7 @@ function add(x) {
 
   for (const a of [prev, x, ...(prev?.alternateLinks || []), ...(x.alternateLinks || [])]) {
     if (!a) continue;
-    const url = a.primaryUrl || a.url;
+    const url = normalizeScriptSlugUrl(a.primaryUrl || a.url);
     if (urlOK(url) && url !== best.primaryUrl && !alternateLinks.some((b) => b.url === url)) {
       alternateLinks.push({ url, label: a.sourceName || a.label, accessType: a.accessType });
     }

@@ -57,11 +57,24 @@ function findScreenplay(title,imdbId){
   var k=norm(title||"");
   var hit=k?SP.byKey[k]:null;return hit&&imdbId&&hit.imdbId&&hit.imdbId!==imdbId?null:hit||null;
 }
+function normalizeScriptSlugUrl(raw){
+  var u=safeUrl(raw);
+  if(!u)return"";
+  try{
+    var p=new URL(u);
+    if((p.hostname==="scriptslug.com"||p.hostname==="www.scriptslug.com")&&p.pathname.indexOf("/script/")===0){
+      if(!p.searchParams.has("page"))p.searchParams.set("page","1");
+      return p.toString();
+    }
+    return u;
+  }catch(e){return u}
+}
+
 function scriptChipHTML(title,imdbId){
   if(!SP.data){if(!SP.err&&!SP.loading)loadScreenplays();return""}
   var x=findScreenplay(title,imdbId);
   if(!x)return"";
-  var u=safeUrl(x.primaryUrl);
+  var u=normalizeScriptSlugUrl(x.primaryUrl);
   if(u)return' <a class="sp-chip" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" title="Read screenplay ('+esc(x.sourceName||"Script")+')">Script ↗</a>';
   return' <a class="sp-chip" href="#screenplays">Script</a>';
 }
@@ -70,7 +83,7 @@ function dopScreenplaysHTML(k,name,onLoad){
   var d=SP.byDop[k];
   if(!d||!d.items.length)return"";
   var L=d.items;
-  return'<div class="dop-bk"><b>Screenplays shot by '+esc(name||d.name)+"</b> ("+L.length+"): "+L.slice(0,5).map(function(x){var u=safeUrl(x.primaryUrl);return u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer"><i>'+esc(x.title)+"</i></a>":"<i>"+esc(x.title)+"</i>"}).join(", ")+(L.length>5?", …":"")+' · <a href="#screenplays-dop-'+esc(k)+'">See in Screenplays ›</a></div>';
+  return'<div class="dop-bk"><b>Screenplays shot by '+esc(name||d.name)+"</b> ("+L.length+"): "+L.slice(0,5).map(function(x){var u=normalizeScriptSlugUrl(x.primaryUrl);return u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer"><i>'+esc(x.title)+"</i></a>":"<i>"+esc(x.title)+"</i>"}).join(", ")+(L.length>5?", …":"")+' · <a href="#screenplays-dop-'+esc(k)+'">See in Screenplays ›</a></div>';
 }
 
 function poster(x){
@@ -114,14 +127,13 @@ function creditsHTML(x){
   if(x.dop){
     var w=wlFind(x.dop);
     var val=w?'<a class="sp-dop-link" href="#dop-'+esc(slug(w.name))+'">'+esc(w.name)+"</a>":esc(x.dop);
-    rows.push('<div class="sp-cr-row"><dt>Cinematography</dt><dd>'+val+"</dd></div>");
+    rows.push('<div class="sp-cr-row"><dt>Shot by</dt><dd>'+val+"</dd></div>");
   }
   return rows.length?'<dl class="sp-cr">'+rows.join("")+"</dl>":"";
 }
 
 function card(x,hl){
-  var u=safeUrl(x.primaryUrl);
-  var btnLbl=x.linkType==="pdf"?"Read PDF ↗":x.linkType==="source"?"Open source ↗":"Read Script ↗";
+  var u=normalizeScriptSlugUrl(x.primaryUrl);
   var chips=[];
   (x.tags||[]).forEach(function(t){
     if(t==="screenplay-award"){
@@ -147,7 +159,7 @@ function card(x,hl){
   });
   if(x.draftInfo)chips.push('<span class="bk-b">'+esc(x.draftInfo)+"</span>");
   var alts=(x.alternateLinks||[]).filter(function(a){return safeUrl(a.url)}).slice(0,4).map(function(a){
-    return'<a href="'+esc(safeUrl(a.url))+'" target="_blank" rel="noopener noreferrer">'+(esc(a.label||"Mirror"))+(a.accessType==="login-required"?" (login)":"")+"</a>";
+    return'<a href="'+esc(normalizeScriptSlugUrl(a.url))+'" target="_blank" rel="noopener noreferrer">'+(esc(a.label||"Mirror"))+(a.accessType==="login-required"?" (login)":"")+"</a>";
   }).join(" · ");
   if(x.roundup&&safeUrl(x.roundup))alts+=(alts?" · ":"")+'<a href="'+esc(safeUrl(x.roundup))+'" target="_blank" rel="noopener noreferrer">The Playlist ↗</a>';
   return'<article class="bk sp-card">'+poster(x)+'<div class="bk-bd">'
@@ -155,7 +167,7 @@ function card(x,hl){
     +(x.episodeLabel?'<p class="bk-st">'+esc(x.episodeLabel)+"</p>":"")
     +creditsHTML(x)
     +(chips.length?'<div class="bk-tags">'+chips.join("")+"</div>":"")
-    +'<div class="sp-act">'+(u?'<a class="btn sp-btn" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">'+esc(btnLbl)+"</a>":"")
+    +'<div class="sp-act">'+(u?'<a class="btn sp-btn" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer">Read</a>':"")
     +(x.accessType==="login-required"?'<span class="na">Free login on source</span>':"")
     +(alts?'<span class="sp-alt">'+alts+"</span>":"")
     +"</div></div></article>";
