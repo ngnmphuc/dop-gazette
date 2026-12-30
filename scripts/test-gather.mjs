@@ -187,6 +187,18 @@ function run() {
 for (round = 0; round < 5; round++) {
   console.log(`\n===== Lần ${round + 1} =====`);
   console.log(await run());
+  if (round === 0) {
+    // A previous video filter removed these from latest, but retained the day file.
+    const dir = path.join(tmp, "data", "feed");
+    const [{ at }] = JSON.parse(await fs.readFile(path.join(dir, "latest.json"), "utf8"));
+    const file = path.join(dir, "days", new Date(Date.parse(at) + 7 * 3600000).toISOString().slice(0, 10) + ".json");
+    const rows = JSON.parse(await fs.readFile(file, "utf8"));
+    const clip = { at, p: at, s: "YouTube", d: "youtube.com", v: "gnews", m: "v", n: ["Caleb Deschanel"] };
+    rows.push(
+      { ...clip, id: "fdf511d884f", t: "WILDWOOD | The Art of Cinematography with Caleb Deschanel", u: "https://www.youtube.com/watch?v=WBqbf5Fx9MI" },
+      { ...clip, id: "fddbc233c76", t: "Baby Shower Candid Cinematography", u: "https://www.youtube.com/watch?v=6dhTU07n54c" });
+    await fs.writeFile(file, JSON.stringify(rows));
+  }
 }
 const feed = path.join(tmp, "data", "feed");
 const files = await fs.readdir(path.join(feed, "days"));
@@ -217,6 +229,8 @@ server.close();
 const fails = [];
 const check = (ok, msg) => { console.log((ok ? "  ok   " : "  FAIL ") + msg); if (!ok) fails.push(msg); };
 const all = [];
+check(latest.filter(x => x.id === "fdf511d884f").length === 1 && !latest.some(x => x.id === "fddbc233c76"),
+  "reconsider recent archived videos once without reintroducing off-topic footage");
 for (const f of files) all.push(...JSON.parse(await fs.readFile(path.join(feed, "days", f), "utf8")));
 check(all.length > 0, `stories gathered (${all.length})`);
 check(new Set(all.map((x) => x.id)).size === all.length, "no duplicate story id");

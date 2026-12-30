@@ -125,7 +125,7 @@ function videoInScope(x) {
     const name = fold(n).replace(/[-–—_]+/g, " ").trim();
     return name.includes(" ") && h.includes(name);
   });
-  if (named && /\b(?:cinematographer|director of photography|dop|asc|bsc|acs|afc|fsf|interview with|conversation|roundtable|masterclass|gaffer|shooting|lensing|digital cinema|filming|lighting|camera|lenses|anamorphic)\b/.test(h)) return true;
+  if (named && /\b(?:cinematographer|cinematography (?:with|featurette)|director of photography|dop|asc|bsc|acs|afc|fsf|interview with|conversation|roundtable|masterclass|gaffer|shooting|lensing|digital cinema|filming|lighting|camera|lenses|anamorphic)\b/.test(h)) return true;
   if (/\b(?:cinematographer|director of photography)\b.{3,65}\b(?:on (?:crafting|creating|capturing|shooting|lighting|lensing)|interview)\b/.test(h)) return true;
   const craft = /\b(?:cinematography|cinematographers?|director of photography|gaffer|lighting|camera movement|camera operating|lens choices?|anamorphic|cine lenses|film stock|film lighting|color grading|colour grading|steadicam|snorricam|long take|oner|arri alexa|sony venice|imax|35 ?mm camera|16 ?mm camera)\b/.test(h);
   const insight = /\b(?:breakdown|analysis|explained|deconstructing|case study|video essay|roundtable|interview with|in conversation with|on shooting|on filming|on lighting|on using|how (?:we|they|he|she|the crew)|lens test|camera test|deep dive)\b/.test(h);

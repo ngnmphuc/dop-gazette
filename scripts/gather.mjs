@@ -19,7 +19,7 @@ import { parseFeed, looksLikeFeed, bingTarget, googleTarget, stripSourceSuffix, 
 import { makingFilms, makingOf } from "./lib/making.mjs";
 import { majorFeed, judgePress, verdictOf, newReport } from "./lib/press-ai.mjs";
 import { loadAiCache, saveAiCache } from "./lib/ai-cache.mjs";
-import { KIND_V, hasStrong, hasFilm, kindOf, isPromo, isCinePodcast, nameMatcher, langOf, hintLocale, localeFor, hasSociety, junkTitle, junkUrl, FILM_DOMAINS, techTags, techStrong, isDeal, craftWords, isCineShow, RULES, FR, ruleAdjust, screen, NAME_CONTEXT, filmGate } from "./lib/classify.mjs";
+import { KIND_V, hasStrong, hasFilm, kindOf, isPromo, isCinePodcast, nameMatcher, langOf, hintLocale, localeFor, hasSociety, junkTitle, junkUrl, FILM_DOMAINS, techTags, techStrong, isDeal, craftWords, isCineShow, RULES, FR, ruleAdjust, screen, screenStored, NAME_CONTEXT, filmGate } from "./lib/classify.mjs";
 import { loadOverrides, overrideOf, applyOverride } from "./lib/overrides.mjs";
 import { clusterStories, compactSignals } from "./lib/cluster.mjs";
 import { selectiveLeadFetch } from "./lib/lead-fetch.mjs";
@@ -1376,6 +1376,26 @@ function applyPatch(list) {
 
 // ---------- ghi file ----------
 const today = vnDay(NOW);
+// A stricter video filter can remove a clip from latest while its URL remains
+// marked as seen. Recheck named DoP videos only inside the current time window.
+// Keep the original dates and skip enrichment, so these never count as new.
+const oldest = oldLatest.at(-1)?.at;
+if (oldLatest.length < L.latest && Number.isFinite(Date.parse(oldest))) {
+  const known = new Set([...items, ...oldLatest].map(x => x.id));
+  const firstDay = vnDay(oldest);
+  for (const file of await fs.readdir(DAYS_DIR)) {
+    if (!/^\d{4}-\d{2}-\d{2}\.json$/.test(file) || file.slice(0, 10) < firstDay || file.slice(0, 10) > today) continue;
+    const rows = await readJSON(path.join(DAYS_DIR, file), []);
+    if (!Array.isArray(rows)) continue;
+    for (const x of rows) {
+      if (x?.m !== "v" || !Array.isArray(x.n) || !x.n.length || !x.id || known.has(x.id)) continue;
+      if (!x.at || x.at < oldest || x.at > NOW_ISO || x.hid || x.lane === "rejected" || x.aiLane === "rejected" || x.aiExclusion) continue;
+      if (syndicated(x.d, x.s) || !screenStored(x).ok) continue;
+      known.add(x.id);
+      oldLatest.push(x);
+    }
+  }
+}
 // Manual corrections (config/overrides.json): applied to new and recent stories, and to their day files via the patch
 const OVR = loadOverrides(ROOT);
 if (OVR.bad.length) stats.errs.push("overrides: " + OVR.bad.slice(0, 3).join("; "));

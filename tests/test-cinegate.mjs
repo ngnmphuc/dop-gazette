@@ -90,6 +90,9 @@ for (const t of [
   "Dharmendra Sisodia Wins Best Cinematography – Film 2026 | Raibaar | YUCA 2026",
   "\"Train Set-அ Real-அ Accurate Dimensions-ல பண்ணோம்! 🚂\" | Cinematographer Fowzia Fathima Masterclass",
   "Event Cinematography Behind The Scenes | Sony FX30",
+  "Wuthering Heights | Cinematography Featurette",
+  "Linus Sandgren | Cinematography Featurette | Showreel",
+  "Linus Sandgren | Behind the Scenes #cinematography #featurette",
   "Behind the scenes in the studio #cinematography",
   "Best Cinematography nominees | Local Movie Club",
   "Lionel Big Bay Repair & Lighting Upgrade!!!!"
@@ -101,6 +104,8 @@ for (const story of [
   { ...discoveredVideo, t: "Linus Sandgren on lighting Dune" },
   { ...discoveredVideo, t: "Paper Tiger's Lighting Explained" },
   { ...discoveredVideo, t: "Wildwood | Interview with Caleb Deschanel", n: ["Caleb Deschanel"] },
+  { ...discoveredVideo, t: "WILDWOOD | The Art of Cinematography with Caleb Deschanel", n: ["Caleb Deschanel"] },
+  { ...discoveredVideo, t: "LA BOLA NEGRA | GRIS JORDANA CINEMATOGRAPHY FEATURETTE | IN UK & IRISH CINEMAS NOW | Altitude Films", n: ["Gris Jordana"] },
   { m: "v", v: "yt", s: "Wandering DP", t: "How I Stop Windows Blowing Out on Location" },
   { m: "a", t: "Music video reaction" }
 ]) if (!videoInScope(story)) throw new Error("Unexpected rejection: " + story.t);
