@@ -47,6 +47,10 @@ function loadScreenplays(done){
       if(x.dop){var dk=slug(x.dop);(byDop[dk]=byDop[dk]||{name:x.dop,items:[]}).items.push(x)}
     });
     SP.data=v;SP.byKey=byKey;SP.byImdb=byImdb;SP.byDop=byDop;
+    // Fill only the cards still mounted when the catalogue arrives, without resetting the view.
+    document.querySelectorAll("template[data-sp-pending]").forEach(function(el){
+      el.outerHTML=scriptChipHTML(el.dataset.spPending,el.dataset.spImdb);
+    });
   }).catch(function(){SP.err=true}).then(function(){SP.loading=false;flush()});
 }
 function flush(){var w=SP.wait;SP.wait=[];w.forEach(function(f){try{f()}catch(e){}})}
@@ -71,7 +75,10 @@ function normalizeScriptSlugUrl(raw){
 }
 
 function scriptChipHTML(title,imdbId){
-  if(!SP.data){if(!SP.err&&!SP.loading)loadScreenplays();return""}
+  if(!SP.data){
+    if(!SP.err&&!SP.loading)loadScreenplays();
+    return '<template data-sp-pending="'+esc(title)+'" data-sp-imdb="'+esc(imdbId)+'"></template>';
+  }
   var x=findScreenplay(title,imdbId);
   if(!x)return"";
   var u=normalizeScriptSlugUrl(x.primaryUrl);

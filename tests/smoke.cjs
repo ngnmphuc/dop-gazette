@@ -479,6 +479,25 @@ server.listen(0, async () => {
       overrides.delete("/data/books.json"); await go("home", 300); await p.reload(); await p.waitForTimeout(800);
       // Screenplays (#screenplays): nav link right after Techniques, separate Films/TV Series sub-tabs, 5 dedicated tags each, no Season/Sort/All, stacked credits & unified DoP font
       check(await p.evaluate(() => !!document.querySelector('#navIn a[href="#screenplays"]')), "Screenplays is in the main navigation");
+      // Deliver the catalogue only after Techniques has painted its first card.
+      {
+        const cold = await ctx.newPage(); watch(cold);
+        const link = "https://example.org/script.pdf", title = 'Light & "Shadow"';
+        const films = [title, "Unmatched"].map(t => ({ t, y: new Date().getFullYear(), dop: "Test DoP",
+          k: [{ n: "Daylight", x: "Window lighting", tp: ["Lighting"], src: [] }] }));
+        await cold.route(/\/data\/techniques\.json/, route => route.fulfill({ json: { films } }));
+        const first = cold.locator("#tqBox .tq-h h3").filter({ hasText: title });
+        await cold.route(/\/data\/screenplays\.json/, async route => {
+          await first.waitFor({ state: "visible" });
+          await route.fulfill({ json: { items: [{ title, primaryUrl: link }] } });
+        });
+        await cold.goto(base + "#techniques", { waitUntil: "domcontentloaded" });
+        const chip = first.locator("a.sp-chip");
+        await chip.waitFor({ state: "visible" });
+        check(await chip.getAttribute("href") === link && await cold.locator("#tqBox .sp-chip").count() === 1,
+          "Techniques: the first visit shows the matching script without navigating away");
+        await cold.close();
+      }
       overrides.set("/data/screenplays.json", JSON.stringify({
         v: 2,
         meta: { generatedAt: "2026-12-30T00:00:00Z", total: 3, films: 2, series: 1, sources: [] },
