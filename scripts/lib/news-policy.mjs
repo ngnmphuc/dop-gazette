@@ -49,7 +49,7 @@ export function gamblingLink(url) {
 // Search feeds also return CMS directories and Sabzian's director taxonomy.
 export function nonArticlePath(host, path) {
   return /^\/wp-includes(?:\/|$)/i.test(path)
-    || (host === "sabzian.be" && /^\/(?:index\.php\/)?director\/[^/]+\/?$/i.test(path));
+    || (host === "sabzian.be" && /^\/(?:index\.php\/)?(?:director|event)\/[^/]+\/?$/i.test(path));
 }
 
 export function newsExclusion(x) {

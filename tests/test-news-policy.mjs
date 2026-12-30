@@ -8,6 +8,8 @@ import { newsExclusion } from "../scripts/lib/news-policy.mjs";
 import { curateBatch } from "../scripts/curate-news-gemini.mjs";
 
 const spam = [
+  ["La dérive","sabzian.be","event/la-d%C3%A9rive","Site: Sabzian","not_article"],
+  ["Ken Jacobs Travelogue","sabzian.be","index.php/event/ken-jacobs-travelogue?x=2","Site: Sabzian","not_article"],
   ["Paula Delsol","sabzian.be","director/paula-delsol","Site: Sabzian","not_article"],
   ["Paula Delsol","sabzian.be","index.php/director/paula-delsol/?page=2","Site: Sabzian","not_article"],
   ["Index of /wp-includes/pomo/","sensesofcinema.com","wp-includes/pomo/","Site: Senses of Cinema","not_article"],
