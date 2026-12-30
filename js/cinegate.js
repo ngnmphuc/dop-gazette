@@ -131,7 +131,7 @@ const OPTIC = /\b(?:lens(?:es)?|primes?|zooms?|anamorphics?|viltrox|helios[- ]?4
 const ACCESSORY = /\b(?:accessor(?:y|ies)|gear friday|clears inventory|items for|cages?|monitors?|recorders?|tripods?|gimbals?|batter(?:ies|y)|matte box|follow focus|adapters?|filters?|rigs?|housings?|speed booster|microphones?|firmware|skypanel|nanlux|nanlite|aputure|smallhd|teradek|light meters?|led lights?|light kits?)\b/i;
 const PHOTO_SPEC = /\b(?:af|autofocus)\s*\d+\s*mm|\d\s*mm\s*f\s*\/?\s*\d|\b(?:mirrorless|dslr|still[s]? photography|photo lens|hybrid camera)\b/i;
 const PRACTICE = /\b(?:used to shoot|shot (?:on|with|by)|was shot|cinematographer explains|i built|adapting .+ for|shoot films with|i shoot on|ad film .+crew|on shooting|how .{1,65} (?:shot|lit|filmed)|behind the (?:scenes|shot|lens)|lighting in|camera movement|camera department|lenses behind|used in the filming|cinematographer on)\b/i;
-export function gearScope(x) {
+function gearScope(x) {
   const t = both(x).trim(), lead = body(x).slice(0, 220);
   const launch = NEWKIT.test(t) || /\b(?:debuts?|testing|tested|tests?|new|hands on)\b/i.test(t);
   if (/\bnatural light vs artificial light\b/i.test(t)) return "craft";
@@ -270,4 +270,4 @@ function gateContext(fest, wl, now = Date.now()) {
     sure: namesRe(names.filter((w) => !(w.hints || []).some((h) => !/^[a-z]{2}(-[A-Za-z]{2})?:/.test(h)) && !common.test(fold(w.name))).map((w) => w.name), 7) };
 }
 const CINE_TOPICS = ["interviews", "bts", "masterclass", "analysis", "projects", "crafts", "awards", "tech"];
-export { podcastNamesake, ascIssueIndex, excludedPromo, isDeath, fold, oneDeathEach, oneAwardEach, cineVerdict, namesRe, gateContext, CINE_TOPICS, CINE_PILLARS, CINE_PILLAR_LABEL, cinePillar };
+export { gearScope, podcastNamesake, ascIssueIndex, excludedPromo, isDeath, fold, oneDeathEach, oneAwardEach, cineVerdict, namesRe, gateContext, CINE_TOPICS, CINE_PILLARS, CINE_PILLAR_LABEL, cinePillar };
