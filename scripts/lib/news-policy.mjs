@@ -99,6 +99,9 @@ export function newsExclusion(x) {
   if (!craft && SOCIAL.test(h) && !/\b(?:festival|feature film|documentary|award|how to make)\b/i.test(h)) return reason("portfolio_or_social");
   if (/\b(?:Kyle Sandilands|Jackie ['’]?O['’]? Henderson)\b/i.test(h) && /\b(?:radioinfo|jackie ['’]?o|kiis|radio host)\b/i.test(h) && !VISUAL.test(h)) return reason("unrelated_namesake");
   if (!VISUAL.test(h) && !/\b(?:film set|lighting|vfx|cinematography|camera|how we)\b/i.test(h) && /\b(?:behind[- ]the[- ]scenes|making of)\b/i.test(h) && /\b(?:studio tour|new track|recording (?:their|our) (?:new |upcoming )?(?:record|album)|florist|dance studio)\b/i.test(h)) return reason("unrelated_bts");
+  // A camera bag can be the subject of a kit breakdown. Require product copy as well.
+  if (!craft && /\bcamera[- ]bags?\b/i.test(h)
+      && /\b(?:keep your (?:video )?camera\b.{0,80}\bprotected|offers? organized storage for accessories|shop now|buy now)\b/i.test(desc)) return reason("product_listing","description");
   if (!craft && /\b(?:photography|vlogging|selfie|smartphone|macro|portrait)\b/i.test(h)
       && /\b(?:light|kit|tripod|monopod|stabilizer|flash|ring light|gimbal|softbox|light stand)\b/i.test(h)
       && /\b(?:ideal for|designed for|perfect for|featuring|delivers|shop now|buy now)\b/i.test(desc)) return reason("product_listing","description");

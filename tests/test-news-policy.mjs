@@ -38,7 +38,13 @@ const spam = [
   ["Media M&A’s Next Puzzle: In 2027, All Eyes Will Be On Netflix And Comcast","deadline.com","deals","deadline-film","corporate_finance"],
   ["BondIt Media Capital Closes $50 Million Credit Facility With East West Bank","deadline.com","bank","deadline-film","corporate_finance"],
   ["SmallRig RM 06B Macro Photography LED Light","nofilmschool.com","led","no-film-school","product_listing","Ideal for macro image capture, this kit delivers powerful lighting."],
+  ["SHAPE Dry Camera Bag (36L)","nofilmschool.com","shape-dry-camera-bag-36l","no-film-school","product_listing",'Keep your video camera measuring up to 20" in length protected when you\'re on the go in this 36L Dry Camera Bag from SHAPE. It offers organized storage for accessories.'],
 ].map(([t,d,path,f,reason,x=""])=>({ t,d,u:"https://www."+d+"/"+path,f,reason,x }));
+const bag = spam.find(item => item.t === "SHAPE Dry Camera Bag (36L)");
+assert.equal(newsExclusion({ t:bag.t, contentSignals:{ leadText:bag.x } })?.code, "product_listing");
+assert.equal(newsExclusion({ t:bag.t }), null);
+assert.equal(newsExclusion({ t:"Inside a cinematographer’s camera bag on set", x:bag.x }), null);
+assert.equal(newsExclusion({ t:"Camera bag field test in the rain", x:bag.x }), null);
 for (const u of ["https://www.mirror.co.uk/all-about/the-golden-globes/?pageNumber=14","https://mirror.co.uk/all-about/the-golden-globes","https://sabzian.be/director/paula-delsol","https://www.sensesofcinema.com/wp-includes/pomo/"]) assert.ok(junkUrl(u),u);
 assert.equal(newsExclusion({title:"Index of /uploads/",url:"https://example.org/uploads/"})?.code,"not_article");
 for (const u of ["https://www.mirror.co.uk/film/golden-globes-nominations-12345678?pageNumber=2","https://example.org/all-about/cinematography/","https://sabzian.be/text/paula-delsol","https://sabzian.be/index.php/screening-room/interview-with-peter-watkins","https://example.org/director/paula-delsol","https://www.sensesofcinema.com/2026/feature-articles/paula-delsol/"]) {
