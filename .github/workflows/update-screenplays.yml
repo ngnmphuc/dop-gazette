@@ -35,7 +35,7 @@ jobs:
       - name: Pull existing datasets and previous screenplays from data branch
         run: |
           git fetch -q origin data
-          for f in data/film-metadata.json data/festivals.json data/releases.json data/tv.json data/feed/latest.json data/film/latest.json data/screenplays.json data/screenplays-cache.json; do
+          for f in data/film-metadata.json data/dop-profiles.json data/festivals.json data/releases.json data/tv.json data/feed/latest.json data/film/latest.json data/screenplays.json data/screenplays-cache.json; do
             if git cat-file -e "FETCH_HEAD:$f" 2>/dev/null; then
               mkdir -p "$(dirname "$f")"
               git show "FETCH_HEAD:$f" > "$f"
@@ -50,11 +50,12 @@ jobs:
           ARGS=""
           if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="--dry-run"; fi
           set +e
-          node scripts/fetch-screenplays.mjs $ARGS | tee screenplays.log
+          node scripts/fetch-screenplays.mjs --out data/screenplays-pdf.json | tee screenplays.log
           rc=${PIPESTATUS[0]}
           set -e
           { echo "### Screenplays"; echo '```'; tail -30 screenplays.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          exit $rc
+          if [ "$rc" -ne 0 ]; then exit "$rc"; fi
+          node scripts/screenplay-catalog.mjs data --discover $ARGS
       - name: Wait until no gather run is in progress
         if: ${{ inputs.dry_run != true }}
         env:

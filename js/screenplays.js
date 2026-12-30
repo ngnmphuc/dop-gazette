@@ -5,7 +5,7 @@ import { $, G, esc, safeUrl, norm, slug, getJSON, plural, when, ui, wlFind } fro
 
 var SP={data:null,err:false,loading:false,wait:[],byKey:{},byImdb:{},byDop:{}};
 var MEDIA=[["all","All"],["film","Films"],["series","TV Series"]];
-var TAGS=[["","All"],["screenplay-award","Screenplay Awards"],["festival","Festivals"],["awards","Awards"],["watchlist-dop","DoP Watchlist"],["box-office","Box Office"]];
+var TAGS=[["","All"],["roundup","The Playlist 2026"],["won","Screenplay Winners"],["screenplay-award","Screenplay Awards"],["festival","Festivals"],["awards","Awards"],["watchlist-dop","DoP Watchlist"],["box-office","Box Office"]];
 var TAG_LABEL={"screenplay-award":"Screenplay Award",festival:"Festival",awards:"Awards","watchlist-dop":"Watchlist DoP","box-office":"Box Office"};
 var st={media:"all",tag:"",year:"",sort:"season",q:"",dop:"",lim:48};
 
@@ -15,10 +15,11 @@ function loadScreenplays(done){
   SP.loading=true;SP.err=false;
   getJSON("screenplays.json").then(function(v){
     if(!v||!Array.isArray(v.items))throw new Error("bad");
-    var byKey={},byImdb={},byDop={};
+    var byKey=Object.create(null),byImdb=Object.create(null),byDop=Object.create(null);
     v.items.forEach(function(x){
+      if(!x.primaryUrl&&x.pdfStatus==="live"&&safeUrl(x.originalPdfUrl)){x.primaryUrl=x.originalPdfUrl;x.linkType="pdf";x.writers=x.writersFromSource||[]}
       var k=norm(x.title||"");
-      if(k&&!byKey[k])byKey[k]=x;
+      if(k){if(Object.prototype.hasOwnProperty.call(byKey,k)&&byKey[k]?.year!==x.year)byKey[k]=null;else if(!Object.prototype.hasOwnProperty.call(byKey,k))byKey[k]=x;}
       if(x.imdbId&&!byImdb[x.imdbId])byImdb[x.imdbId]=x;
       if(x.dop){var dk=slug(x.dop);(byDop[dk]=byDop[dk]||{name:x.dop,items:[]}).items.push(x)}
     });
@@ -31,7 +32,7 @@ function findScreenplay(title,imdbId){
   if(!SP.data)return null;
   if(imdbId&&SP.byImdb[imdbId])return SP.byImdb[imdbId];
   var k=norm(title||"");
-  return k?SP.byKey[k]||null:null;
+  var hit=k?SP.byKey[k]:null;return hit&&imdbId&&hit.imdbId&&hit.imdbId!==imdbId?null:hit||null;
 }
 function scriptChipHTML(title,imdbId){
   if(!SP.data){if(!SP.err&&!SP.loading)loadScreenplays();return""}
@@ -57,7 +58,7 @@ function poster(x){
 }
 
 function awardChipLabel(x){
-  var a=(x.screenplayAwards||[])[0];
+  var a=(x.screenplayAwards||[]).find(function(v){return v.won})||(x.screenplayAwards||[])[0];
   if(!a)return"Screenplay Award";
   var sh=String(a.award||"").replace(/Academy Awards/i,"Oscar").replace(/BAFTA Film Awards/i,"BAFTA").replace(/Emmy Awards/i,"Emmy").replace(/WGA Awards/i,"WGA");
   return sh+(a.won?" Screenplay Winner":" Screenplay");
@@ -65,7 +66,7 @@ function awardChipLabel(x){
 
 function card(x,hl){
   var u=safeUrl(x.primaryUrl);
-  var btnLbl=x.linkType==="pdf"?"Read PDF ↗":"Read Script ↗";
+  var btnLbl=x.linkType==="pdf"?"Read PDF ↗":x.linkType==="source"?"Open source ↗":"Read Script ↗";
   var w=x.dop?wlFind(x.dop):null;
   var dopHtml=x.dop?(w?'<a class="bk-dop" href="#dop-'+esc(slug(w.name))+'">DoP: '+esc(w.name)+"</a>":'<span class="sp-meta-v">DoP: '+esc(x.dop)+"</span>"):"";
   var chips=(x.tags||[]).map(function(t){
@@ -77,6 +78,7 @@ function card(x,hl){
   var alts=(x.alternateLinks||[]).filter(function(a){return safeUrl(a.url)}).slice(0,4).map(function(a){
     return'<a href="'+esc(safeUrl(a.url))+'" target="_blank" rel="noopener noreferrer">'+(esc(a.label||"Mirror"))+(a.accessType==="login-required"?" (login)":"")+"</a>";
   }).join(" · ");
+  if(x.roundup&&safeUrl(x.roundup))alts+=(alts?" · ":"")+'<a href="'+esc(safeUrl(x.roundup))+'" target="_blank" rel="noopener noreferrer">The Playlist ↗</a>';
   var metaParts=[];
   if((x.writers||[]).length)metaParts.push("<span><em>Written by</em> "+esc(x.writers.join(", "))+"</span>");
   if(x.director)metaParts.push("<span><em>"+(x.mediaType==="series"?"Creator / Dir":"Director")+"</em> "+esc(x.director)+"</span>");
@@ -92,13 +94,15 @@ function card(x,hl){
     +"</div></div></article>";
 }
 
-function hay(x){return x._h||(x._h=norm([x.title,x.episodeLabel,(x.writers||[]).join(" "),x.director,x.dop,x.year,x.sourceName,(x.tags||[]).join(" ")].join(" ")))}
+function hay(x){return x._h||(x._h=norm([x.title,x.episodeLabel,(x.writers||[]).join(" "),x.director,x.dop,x.year,x.sourceName,x.primaryUrl,x.roundup?"The Playlist":"",(x.alternateLinks||[]).map(function(a){return a.label}).join(" "),(x.screenplayAwards||[]).map(function(a){return a.award+" "+a.category}).join(" "),(x.tags||[]).join(" ")].join(" ")))}
 
 function filtered(mediaOverride){
   var L=SP.data.items,q=norm(st.q.trim()),m=mediaOverride||st.media;
   return L.filter(function(x){
     if(m!=="all"&&x.mediaType!==m)return false;
-    if(st.tag&&(x.tags||[]).indexOf(st.tag)<0)return false;
+    if(st.tag==="won"){if(!(x.screenplayAwards||[]).some(function(a){return a.won}))return false}
+    else if(st.tag==="roundup"){if(!x.roundup)return false}
+    else if(st.tag&&(x.tags||[]).indexOf(st.tag)<0)return false;
     if(st.year&&String(x.year||"")!==st.year)return false;
     if(st.dop&&(!x.dop||slug(x.dop)!==st.dop))return false;
     return!q||hay(x).indexOf(q)>-1;
@@ -136,7 +140,7 @@ function controls(){
   var yKeys=Object.keys(yrs).sort(function(a,b){return Number(b)-Number(a)});
   return'<div class="views sp-med" role="group" aria-label="Media type">'+MEDIA.map(function(m){return'<button type="button" data-spmed="'+m[0]+'" aria-pressed="'+(st.media===m[0])+'">'+m[1]+' <span class="n">'+filtered(m[0]).length+"</span></button>"}).join("")+"</div>"
     +'<div class="chips sp-tags" role="group" aria-label="Qualification">'+TAGS.map(function(t){return'<button type="button" class="chip" data-sptag="'+t[0]+'" aria-pressed="'+(st.tag===t[0])+'">'+esc(t[1])+"</button>"}).join("")+"</div>"
-    +'<div class="mtools sp-f"><input id="spQ" class="search" type="search" placeholder="Title, writer, director, creator, DoP…" aria-label="Search screenplays" autocomplete="off" value="'+esc(st.q)+'">'
+    +'<div class="mtools sp-f"><input id="spQ" class="search" type="search" placeholder="Title, writer, director, DoP, source…" aria-label="Search screenplays" autocomplete="off" value="'+esc(st.q)+'">'
     +'<label class="vh" for="spYear">Year</label><select id="spYear"><option value="">All years</option>'+yKeys.map(function(y){return'<option value="'+esc(y)+'"'+(st.year===y?" selected":"")+">"+esc(y)+" ("+yrs[y]+")</option>"}).join("")+"</select>"
     +'<label class="vh" for="spSort">Sort</label><select id="spSort"><option value="season"'+(st.sort==="season"?" selected":"")+'>Newest / Season</option><option value="awards"'+(st.sort==="awards"?" selected":"")+'>Awards &amp; Prestige</option><option value="az"'+(st.sort==="az"?" selected":"")+'>A–Z</option></select></div>'
     +'<div class="chips bk-act" id="spAct" role="group" aria-label="Active filter"></div>'
@@ -191,7 +195,7 @@ function screenplaysClick(e){
   if(t.id==="spMore"){st.lim+=48;renderList();return}
   if(t.hasAttribute("data-spdop")){st.dop=t.getAttribute("data-spdop")||"";st.lim=48;if(location.hash!=="#screenplays")history.replaceState(null,"","#screenplays");renderList();return}
   if(t.hasAttribute("data-spmed")){st.media=t.getAttribute("data-spmed");st.lim=48}
-  else st.tag=t.getAttribute("data-sptag");
+  else {st.tag=t.getAttribute("data-sptag");st.lim=48}
   renderList();
 }
 var spQT=null;
