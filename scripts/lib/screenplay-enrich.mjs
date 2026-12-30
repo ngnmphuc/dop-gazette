@@ -82,7 +82,91 @@ export function isAcclaimedSeries(s) {
   return false;
 }
 
-function mergeAwardList(lists) {
+export const AWARD_PRESTIGE_RANK = {
+  film: [
+    { rank: 1, key: "oscars", pattern: /academy\s+awards|oscar/i },
+    { rank: 2, key: "bafta", pattern: /\bbafta\b/i },
+    { rank: 3, key: "cannes", pattern: /\bcannes\b|palme\s+d['’]or/i },
+    { rank: 4, key: "venice", pattern: /\bvenice\b|golden\s+lion|golden\s+osella/i },
+    { rank: 5, key: "berlinale", pattern: /\bberlin(?:ale)?\b|golden\s+bear|silver\s+bear/i },
+    { rank: 6, key: "wga", pattern: /\bwga\b|writers\s+guild/i },
+    { rank: 7, key: "asc", pattern: /\basc\b|american\s+society\s+of\s+cinematographers/i },
+    { rank: 8, key: "camerimage", pattern: /camerimage|golden\s+frog|silver\s+frog|bronze\s+frog/i },
+    { rank: 9, key: "bsc", pattern: /\bbsc\b|british\s+society\s+of\s+cinematographers/i },
+    { rank: 10, key: "golden-globes", pattern: /golden\s+globe/i },
+    { rank: 11, key: "critics-choice", pattern: /critics['’]?\s+choice/i },
+    { rank: 12, key: "indie-euro", pattern: /independent\s+spirit|spirit\s+awards|\bgotham\b|\befa\b|european\s+film|\bbifa\b|c[eé]sar|asian\s+film\s+awards/i },
+    { rank: 13, key: "major-festival", pattern: /sundance|san\s+sebasti[aá]n|karlovy\s+vary|locarno|\btiff\b|toronto|telluride|\bnyff\b|new\s+york\s+film|rotterdam|\biffr\b|annecy|\bbfi\b|london\s+film|busan|tokyo|tallinn/i },
+  ],
+  series: [
+    { rank: 1, key: "emmys", pattern: /\bemmy|emmys\b/i },
+    { rank: 2, key: "bafta-tv", pattern: /\bbafta\b/i },
+    { rank: 3, key: "wga-tv", pattern: /\bwga\b|writers\s+guild/i },
+    { rank: 4, key: "craft-tv", pattern: /\basc\b|\bbsc\b|camerimage/i },
+    { rank: 5, key: "major-tv", pattern: /golden\s+globe|peabody|critics['’]?\s+choice/i },
+    { rank: 6, key: "tv-festival", pattern: /canneseries|series\s+mania|berlinale\s+series|\bgotham\b|independent\s+spirit|spirit\s+awards/i },
+  ],
+};
+
+export function getAwardPrestigeRank(awardName, mediaType = "film") {
+  const s = String(awardName || "").trim();
+  const list = mediaType === "series" ? AWARD_PRESTIGE_RANK.series : AWARD_PRESTIGE_RANK.film;
+  const fallback = mediaType === "series" ? 7 : 13;
+  if (!s) return fallback + 1;
+  for (const row of list) {
+    if (row.pattern.test(s)) return row.rank;
+  }
+  return fallback;
+}
+
+export function compareAwardsByPrestige(a, b, mediaType = "film") {
+  const ra = getAwardPrestigeRank(a?.award || a, mediaType);
+  const rb = getAwardPrestigeRank(b?.award || b, mediaType);
+  if (ra !== rb) return ra - rb;
+  const wa = (a?.status === "winner" || a?.won === true || a?.won === 1) ? 1 : 0;
+  const wb = (b?.status === "winner" || b?.won === true || b?.won === 1) ? 1 : 0;
+  if (wa !== wb) return wb - wa;
+  const ya = Number(a?.year || 0);
+  const yb = Number(b?.year || 0);
+  if (ya !== yb) return yb - ya;
+  return String(a?.award || a || "").localeCompare(String(b?.award || b || ""), "en");
+}
+
+function normalizeScriptSlug(raw) {
+  if (!raw || typeof raw !== "string") return "";
+  try {
+    const u = new URL(raw);
+    if (!/^https?:$/i.test(u.protocol)) return "";
+    if ((u.hostname === "scriptslug.com" || u.hostname === "www.scriptslug.com") && u.pathname.startsWith("/script/")) {
+      if (!u.searchParams.has("page")) u.searchParams.set("page", "1");
+      return u.toString();
+    }
+    return raw;
+  } catch {
+    return "";
+  }
+}
+
+export function resolveReadUrl(item) {
+  if (!item) return "";
+  const status = String(item.originalStatus || item.pdfStatus || item.status || "").toLowerCase();
+  const isDead = status === "expired" || status === "blocked" || status === "non-pdf";
+  const orig = normalizeScriptSlug(item.originalPdfUrl || item.primaryUrl || "");
+  const r2 = normalizeScriptSlug(item.r2Url || "");
+
+  if (orig && !isDead) return orig;
+  if (r2) return r2;
+
+  for (const m of [...(item.alternatePdfUrls || []), ...(item.alternateLinks || [])]) {
+    const ms = String(m?.status || m?.pdfStatus || "").toLowerCase();
+    if (ms === "expired" || ms === "blocked" || ms === "non-pdf") continue;
+    const mu = normalizeScriptSlug(m?.url || m?.originalPdfUrl || "");
+    if (mu) return mu;
+  }
+  return orig || "";
+}
+
+function mergeAwardList(lists, mediaType = "film") {
   const map = new Map();
   for (const list of lists) {
     for (const a of list || []) {
@@ -102,9 +186,7 @@ function mergeAwardList(lists) {
       }
     }
   }
-  return [...map.values()].sort(
-    (a, b) => (b.status === "winner" ? 1 : 0) - (a.status === "winner" ? 1 : 0) || (b.year || 0) - (a.year || 0) || a.award.localeCompare(b.award, "en")
-  );
+  return [...map.values()].sort((a, b) => compareAwardsByPrestige(a, b, mediaType));
 }
 
 export function createScreenplayIndex({ rootDir, dataDir }) {
@@ -378,11 +460,13 @@ export function createScreenplayIndex({ rootDir, dataDir }) {
       ? (item.year || m?.year || prev?.year || null)
       : (m?.year || item.year || prev?.year || null);
 
-    const screenplayAwards = mergeAwardList([prev?.screenplayAwards, item.screenplayAwards, m?.screenplayAwards]);
-    const bestPictureAwards = mediaType === "film" ? mergeAwardList([prev?.bestPictureAwards, item.bestPictureAwards, m?.bestPictureAwards]) : [];
-    const bestSeriesAwards = mediaType === "series" ? mergeAwardList([prev?.bestSeriesAwards, item.bestSeriesAwards, m?.bestSeriesAwards]) : [];
-    const cinematographyAwards = mergeAwardList([prev?.cinematographyAwards, item.cinematographyAwards, m?.cinematographyAwards]);
-    const festivals = [...new Set([...(prev?.festivals || []), ...(item.festivals || []), ...(m?.festivals || [])])];
+    const screenplayAwards = mergeAwardList([prev?.screenplayAwards, item.screenplayAwards, m?.screenplayAwards], mediaType);
+    const bestPictureAwards = mediaType === "film" ? mergeAwardList([prev?.bestPictureAwards, item.bestPictureAwards, m?.bestPictureAwards], "film") : [];
+    const bestSeriesAwards = mediaType === "series" ? mergeAwardList([prev?.bestSeriesAwards, item.bestSeriesAwards, m?.bestSeriesAwards], "series") : [];
+    const cinematographyAwards = mergeAwardList([prev?.cinematographyAwards, item.cinematographyAwards, m?.cinematographyAwards], mediaType);
+    const festivals = [...new Set([...(prev?.festivals || []), ...(item.festivals || []), ...(m?.festivals || [])])].sort(
+      (a, b) => compareAwardsByPrestige({ award: a }, { award: b }, mediaType)
+    );
 
     const dopRaw = item.dop || prev?.dop || m?.dop || null;
     const dopTracked = dopRaw ? wlNames.get(normKey(dopRaw)) : null;
@@ -420,6 +504,7 @@ export function createScreenplayIndex({ rootDir, dataDir }) {
       writers,
       creators,
       director: item.director || prev?.director || m?.director || null,
+      tmdbId: item.tmdbId || prev?.tmdbId || null,
       imdbId: item.imdbId || prev?.imdbId || m?.imdbId || null,
       posterPath: item.posterPath || prev?.posterPath || m?.posterPath || null,
       dop,
@@ -437,4 +522,89 @@ export function createScreenplayIndex({ rootDir, dataDir }) {
     enrichItem,
     sanitizeTags,
   };
+}
+
+/**
+ * Deterministic TMDB enrichment (0 Gemini API calls): fills ONLY genuinely missing
+ * tmdbId, imdbId, posterPath, writers, director/creators, and dop (linked to Watchlist DoP).
+ * Gracefully skips if TMDB_API_KEY is unset.
+ */
+export async function enrichMissingWithTmdb(
+  items,
+  { apiKey = process.env.TMDB_API_KEY || "", wlNames = new Map(), fetchImpl = fetch, limit = 30, timeoutMs = 10000 } = {}
+) {
+  const key = String(apiKey || "").trim();
+  if (!key) return { skipped: true, enriched: 0 };
+
+  let enriched = 0;
+  let queried = 0;
+  for (const item of items || []) {
+    if (queried >= limit) break;
+    const needs =
+      !item.posterPath ||
+      !item.imdbId ||
+      !item.tmdbId ||
+      !(item.writers && item.writers.length) ||
+      !item.dop ||
+      (item.mediaType === "film" && !item.director);
+    if (!needs || !item.title) continue;
+
+    queried++;
+    const isTv = item.mediaType === "series";
+    try {
+      const sp = new URLSearchParams({ api_key: key, query: item.title });
+      if (item.year) sp.set(isTv ? "first_air_date_year" : "year", String(item.year));
+      const searchUrl = `https://api.themoviedb.org/3/search/${isTv ? "tv" : "movie"}?${sp.toString()}`;
+      const sr = await fetchImpl(searchUrl, { signal: AbortSignal.timeout(timeoutMs) });
+      if (!sr.ok) continue;
+      const sj = await sr.json();
+      const hit = (sj.results || [])[0];
+      if (!hit || !hit.id) continue;
+
+      const detailUrl = `https://api.themoviedb.org/3/${isTv ? "tv" : "movie"}/${hit.id}?api_key=${encodeURIComponent(key)}&append_to_response=${isTv ? "aggregate_credits" : "credits"},external_ids`;
+      const dr = await fetchImpl(detailUrl, { signal: AbortSignal.timeout(timeoutMs) });
+      if (!dr.ok) continue;
+      const dj = await dr.json();
+
+      let changed = false;
+      if (!item.tmdbId && dj.id) { item.tmdbId = dj.id; changed = true; }
+      const extImdb = dj.external_ids?.imdb_id || dj.imdb_id || null;
+      if (!item.imdbId && extImdb) { item.imdbId = extImdb; changed = true; }
+      if (!item.posterPath && dj.poster_path) {
+        item.posterPath = `https://image.tmdb.org/t/p/w342${dj.poster_path}`;
+        changed = true;
+      }
+
+      const crew = isTv ? (dj.aggregate_credits?.crew || []) : (dj.credits?.crew || []);
+      const jobsOf = (c) => (Array.isArray(c.jobs) ? c.jobs.map((j) => j.job) : [c.job]).filter(Boolean);
+
+      if (!item.writers || !item.writers.length) {
+        const wr = crew.filter((c) => jobsOf(c).some((j) => /screenplay|writer|teleplay|story/i.test(j))).map((c) => c.name);
+        if (wr.length) { item.writers = [...new Set(wr)].slice(0, 4); changed = true; }
+      }
+      if (isTv && (!item.creators || !item.creators.length) && Array.isArray(dj.created_by) && dj.created_by.length) {
+        item.creators = dj.created_by.map((c) => c.name).filter(Boolean).slice(0, 4);
+        changed = true;
+      }
+      if (!item.director) {
+        const dirs = crew.filter((c) => jobsOf(c).some((j) => /^director$/i.test(j))).map((c) => c.name);
+        if (dirs.length) { item.director = [...new Set(dirs)].slice(0, 3).join(", "); changed = true; }
+      }
+      if (!item.dop) {
+        const dops = crew.filter((c) => jobsOf(c).some((j) => /director of photography|cinematographer/i.test(j))).map((c) => c.name);
+        if (dops.length) {
+          const tracked = dops.map((n) => wlNames.get(normKey(n))).find(Boolean);
+          item.dop = tracked || dops[0];
+          if (tracked && Array.isArray(item.tags) && !item.tags.includes("watchlist-dop")) {
+            item.tags.push("watchlist-dop");
+          }
+          changed = true;
+        }
+      }
+      if (changed) enriched++;
+    } catch {
+      // Fault-tolerant: skip single title failures
+    }
+  }
+  return { skipped: false, enriched, queried };
 }

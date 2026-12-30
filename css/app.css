@@ -1437,6 +1437,7 @@ li.fcard[data-st="now"] .ein{color:var(--tally);font-weight:600}
 .sp-cr dd a.sp-dop-link{font:inherit;color:var(--link);text-decoration:none}
 .sp-cr dd a.sp-dop-link:hover{color:var(--brand);text-decoration:underline;text-underline-offset:2px}
 @media (max-width:379px){.sp-cr-row{grid-template-columns:minmax(0,1fr);row-gap:1px}}
+.sp-draft{display:inline-block;padding:2px 6px;border-radius:3px;font:600 10.5px/1.4 var(--f-body);letter-spacing:.04em;color:var(--mute);border:1px dashed var(--line)}
 .sp-act{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-top:10px}
 .sp-btn{display:inline-flex;align-items:center;text-decoration:none;padding:6px 11px;font-size:12.5px}
 .sp-alt{font-size:12px;color:var(--mute)}

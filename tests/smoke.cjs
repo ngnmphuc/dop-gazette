@@ -502,8 +502,8 @@ server.listen(0, async () => {
         v: 2,
         meta: { generatedAt: "2026-12-30T00:00:00Z", total: 3, films: 2, series: 1, sources: [] },
         items: [
-          { id: "fm-smoke-2026", title: "Smoke Film Script", mediaType: "film", year: 2026, writers: ["Jane Writer", "Second Long-Name Screenwriter"], director: "John Dir", dop: "Roger Deakins", tags: ["screenplay-award", "best-picture", "watchlist-dop"], festivals: ["Cannes"], screenplayAwards: [{ award: "Academy Awards", category: "Best Original Screenplay", year: 2027, status: "winner", won: true }], bestPictureAwards: [{ award: "Academy Awards", category: "Best Picture", year: 2027, status: "nominee", won: false }], primaryUrl: "https://www.scriptslug.com/script/the-odyssey-2026", linkType: "page", accessType: "public", status: "live", sourceName: "Script Slug", alternateLinks: [] },
-          { id: "fm-nonwl-2026", title: "Smoke NonWL Film", mediaType: "film", year: 2026, writers: ["Alex Scripter"], director: "Pat Helmer", dop: "Unknown Cinematographer", tags: ["box-office"], festivals: ["Venice"], screenplayAwards: [], primaryUrl: "https://assets.scriptslug.com/live/pdf/scripts/smoke-nonwl-2026.pdf", linkType: "pdf", accessType: "public", status: "live", sourceName: "Script Slug", alternateLinks: [] },
+          { id: "fm-smoke-2026", title: "Smoke Film Script", mediaType: "film", year: 2026, draftInfo: "FYC", writers: ["Jane Writer", "Second Long-Name Screenwriter"], director: "John Dir", dop: "Roger Deakins", tags: ["screenplay-award", "best-picture", "watchlist-dop", "box-office"], festivals: ["Cannes"], screenplayAwards: [{ award: "BAFTA", category: "Best Original Screenplay", year: 2027, status: "winner", won: true }, { award: "Academy Awards", category: "Best Original Screenplay", year: 2027, status: "winner", won: true }], bestPictureAwards: [{ award: "Academy Awards", category: "Best Picture", year: 2027, status: "nominee", won: false }], primaryUrl: "https://www.scriptslug.com/script/the-odyssey-2026", linkType: "page", accessType: "public", status: "live", sourceName: "Script Slug", alternateLinks: [] },
+          { id: "fm-nonwl-2026", title: "Smoke NonWL Film", mediaType: "film", year: 2026, writers: ["Alex Scripter"], director: "Pat Helmer", dop: "Unknown Cinematographer", tags: ["box-office"], festivals: ["Venice"], screenplayAwards: [], primaryUrl: "https://studio.example/expired-fyc.pdf", originalPdfUrl: "https://studio.example/expired-fyc.pdf", originalStatus: "expired", r2Url: "https://scripts.example.com/screenplays/films/2026/2026-smoke-nonwl-film.pdf", linkType: "pdf", accessType: "public", status: "expired", sourceName: "Studio FYC", alternateLinks: [] },
           { id: "tv-smoke-2026", title: "Smoke TV Pilot", mediaType: "series", year: 2026, episodeLabel: "S01E01 · Pilot", scriptType: "Pilot", writers: ["Sam Showrunner"], creators: ["Sam Showrunner"], director: "Sam Showrunner", dop: "NonWL TV DoP", tags: ["best-series", "acclaimed"], bestSeriesAwards: [{ award: "Emmy Awards", category: "Outstanding Drama Series", year: 2026, status: "winner", won: true }], screenplayAwards: [], primaryUrl: "https://assets.scriptslug.com/live/pdf/scripts/smoke-pilot.pdf", linkType: "pdf", accessType: "public", status: "live", sourceName: "Script Slug", alternateLinks: [] }
         ]
       }));
@@ -515,8 +515,12 @@ server.listen(0, async () => {
           const allRead = btns.length > 0 && btns.every((b) => b.textContent.trim() === "Read");
           const slugLink = btns.find((b) => /scriptslug\.com\/script\//.test(b.href));
           const slugHasPage1 = !!slugLink && slugLink.href === "https://www.scriptslug.com/script/the-odyssey-2026?page=1";
-          const pdfLink = btns.find((b) => /assets\.scriptslug\.com/.test(b.href));
-          const pdfUntouched = !!pdfLink && !/[?&]page=/.test(pdfLink.href);
+          const r2Link = btns.find((b) => /scripts\.example\.com\/screenplays\/films\/2026\/2026-smoke-nonwl-film\.pdf/.test(b.href));
+          const r2FallbackOk = !!r2Link;
+          const firstCard = [...box.querySelectorAll("#spList .sp-card")].find((c) => /Smoke Film Script/.test(c.textContent));
+          const badgeKinds = firstCard ? [...firstCard.querySelectorAll(".bk-tags [data-sp-badge]")].map((el) => el.getAttribute("data-sp-badge")) : [];
+          const awardTexts = firstCard ? [...firstCard.querySelectorAll('.bk-tags [data-sp-badge="award"]')].map((el) => el.textContent.trim()) : [];
+          const badgeOrderOk = badgeKinds.length >= 4 && /^filter+(?:,filter)*,award+(?:,award)*,draft$/.test(badgeKinds.join(",")) && /^Oscar\b/.test(awardTexts[0] || "");
           let overlaps = 0;
           for (const row of box.querySelectorAll("#spList .sp-cr-row")) {
             const dt = row.querySelector("dt"), dd = row.querySelector("dd");
@@ -526,7 +530,7 @@ server.listen(0, async () => {
             if (sameLine && a.right >= b.left) overlaps++;
           }
           const overflow = document.documentElement.scrollWidth > window.innerWidth + 1;
-          return { lbl, allRead, slugHasPage1, pdfUntouched, overlaps, overflow };
+          return { lbl, allRead, slugHasPage1, r2FallbackOk, badgeOrderOk, awardTexts, overlaps, overflow };
         }, label);
       };
       const spFilm = await p.evaluate(() => {
@@ -555,10 +559,10 @@ server.listen(0, async () => {
       check(spFilm.tags.join("|") === "Screenplay Awards|Best Picture|Cinematography|DoP Watchlist|Box Office", `#screenplays: exact 5 Film tags (${spFilm.tags.join("|")})`);
       check(!spFilm.hasSeason && !spFilm.hasSort && !spFilm.hasAllBtn && !spFilm.has2026Pill, `#screenplays: zero Season/Sort/All/2026 pill (${JSON.stringify({ hasSeason: spFilm.hasSeason, hasSort: spFilm.hasSort, hasAllBtn: spFilm.hasAllBtn, has2026Pill: spFilm.has2026Pill })})`);
       check(spFilm.stacked && spFilm.fontMatch, `#screenplays: stacked credit rows and identical non-Watchlist DoP font (${JSON.stringify({ stacked: spFilm.stacked, fontMatch: spFilm.fontMatch })})`);
-      check(spDesk.allRead && spDesk.slugHasPage1 && spDesk.pdfUntouched && spDesk.overlaps === 0 && !spDesk.overflow, `#screenplays desktop 1280x800: Read CTA, ScriptSlug ?page=1, 0 credit overlaps, 0 overflow (${JSON.stringify(spDesk)})`);
-      check(spMob.allRead && spMob.slugHasPage1 && spMob.pdfUntouched && spMob.overlaps === 0 && !spMob.overflow, `#screenplays mobile 390x844: Read CTA, ScriptSlug ?page=1, 0 credit overlaps, 0 overflow (${JSON.stringify(spMob)})`);
+      check(spDesk.allRead && spDesk.slugHasPage1 && spDesk.r2FallbackOk && spDesk.badgeOrderOk && spDesk.overlaps === 0 && !spDesk.overflow, `#screenplays desktop 1280x800: Read CTA, ScriptSlug ?page=1, R2 fallback, Filter->Award(Oscar)->FYC order, 0 overlaps, 0 overflow (${JSON.stringify(spDesk)})`);
+      check(spMob.allRead && spMob.slugHasPage1 && spMob.r2FallbackOk && spMob.badgeOrderOk && spMob.overlaps === 0 && !spMob.overflow, `#screenplays mobile 390x844: Read CTA, ScriptSlug ?page=1, R2 fallback, Filter->Award(Oscar)->FYC order, 0 overlaps, 0 overflow (${JSON.stringify(spMob)})`);
       await p.click('#spBox [data-sptag="box-office"]'); await p.waitForTimeout(200);
-      check(await p.evaluate(() => document.querySelectorAll("#spList .sp-card").length === 1 && /Smoke NonWL Film/.test(document.getElementById("spList").textContent)), "#screenplays: Box Office filter works");
+      check(await p.evaluate(() => document.querySelectorAll("#spList .sp-card").length === 2), "#screenplays: Box Office filter works");
       await p.click('#spBox [data-sptag="box-office"]'); await p.waitForTimeout(200);
       check(await p.evaluate(() => document.querySelectorAll("#spList .sp-card").length === 2), "#screenplays: clicking active tag again toggles it off");
       await p.click('#spBox [data-sptag="box-office"]'); await p.waitForTimeout(150);

@@ -38,9 +38,10 @@
       "role": "seasonal-fyc",
       "mediaTypes": ["film"],
       "urls": [
+        "https://www.simplyscripts.com/oscar-screenplays-99.html",
         "https://www.simplyscripts.com/oscar-screenplays.html"
       ],
-      "priority": 2,
+      "priority": 1,
       "optional": true,
       "parser": "direct-pdf-roundup"
     },
@@ -52,7 +53,7 @@
       "urls": [
         "https://nofilmschool.com/tags/screenplays"
       ],
-      "priority": 2,
+      "priority": 1,
       "optional": true,
       "parser": "direct-pdf-roundup"
     },
@@ -62,7 +63,7 @@
       "role": "seasonal-fyc",
       "mediaTypes": ["film", "series"],
       "urls": [],
-      "priority": 2,
+      "priority": 1,
       "optional": true,
       "parser": "gazette-feed",
       "matchPattern": "(?:screenplay|teleplay|script).*(?:read|download|fyc|pdf)|(?:read|download|fyc|pdf).*(?:screenplay|teleplay|script)"
@@ -80,14 +81,14 @@
       "parser": "direct-pdf-archive"
     },
     {
-      "id": "8flix-film",
-      "name": "8FLiX",
-      "role": "film-archive",
-      "mediaTypes": ["film"],
+      "id": "scriptslug-tv",
+      "name": "ScriptSlug TV",
+      "role": "tv-archive",
+      "mediaTypes": ["series"],
       "urls": [
-        "https://8flix.com/scripts/film/"
+        "https://www.scriptslug.com/scripts/medium/series"
       ],
-      "priority": 3,
+      "priority": 2,
       "optional": true,
       "parser": "direct-pdf-archive"
     },
@@ -117,43 +118,6 @@
       "parser": "direct-pdf-only"
     },
     {
-      "id": "studiobinder-library",
-      "name": "StudioBinder Script Library",
-      "role": "film-archive",
-      "mediaTypes": ["film", "series"],
-      "urls": [
-        "https://www.studiobinder.com/blog/best-free-movie-scripts-online/"
-      ],
-      "priority": 4,
-      "optional": true,
-      "parser": "direct-pdf-only"
-    },
-    {
-      "id": "8flix-tv",
-      "name": "8FLiX TV",
-      "role": "tv-archive",
-      "mediaTypes": ["series"],
-      "urls": [
-        "https://8flix.com/scripts/television/",
-        "https://8flix.com/tv-show-bibles/"
-      ],
-      "priority": 2,
-      "optional": true,
-      "parser": "direct-pdf-archive"
-    },
-    {
-      "id": "scriptslug-tv",
-      "name": "ScriptSlug TV",
-      "role": "tv-archive",
-      "mediaTypes": ["series"],
-      "urls": [
-        "https://www.scriptslug.com/scripts/medium/series"
-      ],
-      "priority": 2,
-      "optional": true,
-      "parser": "direct-pdf-archive"
-    },
-    {
       "id": "bbc-writersroom",
       "name": "BBC Writersroom",
       "role": "tv-archive",
@@ -177,6 +141,43 @@
       "priority": 3,
       "optional": true,
       "parser": "direct-pdf-only"
+    },
+    {
+      "id": "studiobinder-library",
+      "name": "StudioBinder Script Library",
+      "role": "film-archive",
+      "mediaTypes": ["film", "series"],
+      "urls": [
+        "https://www.studiobinder.com/blog/best-free-movie-scripts-online/"
+      ],
+      "priority": 4,
+      "optional": true,
+      "parser": "direct-pdf-only"
+    },
+    {
+      "id": "8flix-film",
+      "name": "8FLiX",
+      "role": "film-archive",
+      "mediaTypes": ["film"],
+      "urls": [
+        "https://8flix.com/scripts/film/"
+      ],
+      "priority": 5,
+      "optional": true,
+      "parser": "direct-pdf-archive"
+    },
+    {
+      "id": "8flix-tv",
+      "name": "8FLiX TV",
+      "role": "tv-archive",
+      "mediaTypes": ["series"],
+      "urls": [
+        "https://8flix.com/scripts/television/",
+        "https://8flix.com/tv-show-bibles/"
+      ],
+      "priority": 5,
+      "optional": true,
+      "parser": "direct-pdf-archive"
     }
   ]
 }

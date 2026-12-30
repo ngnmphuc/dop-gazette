@@ -74,6 +74,25 @@ function normalizeScriptSlugUrl(raw){
   }catch(e){return u}
 }
 
+function resolveReadUrl(x){
+  if(!x)return"";
+  var st0=String(x.originalStatus||x.pdfStatus||x.status||"").toLowerCase();
+  var dead=st0==="expired"||st0==="blocked"||st0==="non-pdf";
+  var orig=normalizeScriptSlugUrl(x.originalPdfUrl||x.primaryUrl||"");
+  var r2=safeUrl(x.r2Url||"");
+  if(orig&&!dead)return orig;
+  if(r2)return r2;
+  var mirrors=(x.alternatePdfUrls||[]).concat(x.alternateLinks||[]);
+  for(var i=0;i<mirrors.length;i++){
+    var m=mirrors[i];if(!m)continue;
+    var ms=String(m.status||m.pdfStatus||"").toLowerCase();
+    if(ms==="expired"||ms==="blocked"||ms==="non-pdf")continue;
+    var mu=normalizeScriptSlugUrl(m.url||m.originalPdfUrl||"");
+    if(mu)return mu;
+  }
+  return orig||"";
+}
+
 function scriptChipHTML(title,imdbId){
   if(!SP.data){
     if(!SP.err&&!SP.loading)loadScreenplays();
@@ -81,7 +100,7 @@ function scriptChipHTML(title,imdbId){
   }
   var x=findScreenplay(title,imdbId);
   if(!x)return"";
-  var u=normalizeScriptSlugUrl(x.primaryUrl);
+  var u=resolveReadUrl(x);
   if(u)return' <a class="sp-chip" href="'+esc(u)+'" target="_blank" rel="noopener noreferrer" title="Read screenplay ('+esc(x.sourceName||"Script")+')">Script ↗</a>';
   return' <a class="sp-chip" href="#screenplays">Script</a>';
 }
@@ -90,7 +109,7 @@ function dopScreenplaysHTML(k,name,onLoad){
   var d=SP.byDop[k];
   if(!d||!d.items.length)return"";
   var L=d.items;
-  return'<div class="dop-bk"><b>Screenplays shot by '+esc(name||d.name)+"</b> ("+L.length+"): "+L.slice(0,5).map(function(x){var u=normalizeScriptSlugUrl(x.primaryUrl);return u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer"><i>'+esc(x.title)+"</i></a>":"<i>"+esc(x.title)+"</i>"}).join(", ")+(L.length>5?", …":"")+' · <a href="#screenplays-dop-'+esc(k)+'">See in Screenplays ›</a></div>';
+  return'<div class="dop-bk"><b>Screenplays shot by '+esc(name||d.name)+"</b> ("+L.length+"): "+L.slice(0,5).map(function(x){var u=resolveReadUrl(x);return u?'<a href="'+esc(u)+'" target="_blank" rel="noopener noreferrer"><i>'+esc(x.title)+"</i></a>":"<i>"+esc(x.title)+"</i>"}).join(", ")+(L.length>5?", …":"")+' · <a href="#screenplays-dop-'+esc(k)+'">See in Screenplays ›</a></div>';
 }
 
 function poster(x){
@@ -100,6 +119,41 @@ function poster(x){
   return'<div class="bk-cv sp-cv">'+badge+(u?'<img src="'+esc(u)+'" alt="" width="200" height="300" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-jk="1"><template class="bk-jt">'+jk+"</template>":jk)+"</div>";
 }
 
+var AWARD_PRESTIGE_RANK={
+  film:[
+    [1,"oscars",/academy\s+awards|oscar/i],
+    [2,"bafta",/\bbafta\b/i],
+    [3,"cannes",/\bcannes\b|palme\s+d['’]or/i],
+    [4,"venice",/\bvenice\b|golden\s+lion|golden\s+osella/i],
+    [5,"berlinale",/\bberlin(?:ale)?\b|golden\s+bear|silver\s+bear/i],
+    [6,"wga",/\bwga\b|writers\s+guild/i],
+    [7,"asc",/\basc\b|american\s+society\s+of\s+cinematographers/i],
+    [8,"camerimage",/camerimage|golden\s+frog|silver\s+frog|bronze\s+frog/i],
+    [9,"bsc",/\bbsc\b|british\s+society\s+of\s+cinematographers/i],
+    [10,"golden-globes",/golden\s+globe/i],
+    [11,"critics-choice",/critics['’]?\s+choice/i],
+    [12,"indie-euro",/independent\s+spirit|spirit\s+awards|\bgotham\b|\befa\b|european\s+film|\bbifa\b|c[eé]sar|asian\s+film\s+awards/i],
+    [13,"major-festival",/sundance|san\s+sebasti[aá]n|karlovy\s+vary|locarno|\btiff\b|toronto|telluride|\bnyff\b|new\s+york\s+film|rotterdam|\biffr\b|annecy|\bbfi\b|london\s+film|busan|tokyo|tallinn/i]
+  ],
+  series:[
+    [1,"emmys",/\bemmy|emmys\b/i],
+    [2,"bafta-tv",/\bbafta\b/i],
+    [3,"wga-tv",/\bwga\b|writers\s+guild/i],
+    [4,"craft-tv",/\basc\b|\bbsc\b|camerimage/i],
+    [5,"major-tv",/golden\s+globe|peabody|critics['’]?\s+choice/i],
+    [6,"tv-festival",/canneseries|series\s+mania|berlinale\s+series|\bgotham\b|independent\s+spirit|spirit\s+awards/i]
+  ]
+};
+
+function awardPrestigeInfo(name,mediaType){
+  var s=String(name||"").trim();
+  var list=mediaType==="series"?AWARD_PRESTIGE_RANK.series:AWARD_PRESTIGE_RANK.film;
+  var fallback=mediaType==="series"?7:13;
+  for(var i=0;i<list.length;i++){
+    if(list[i][2].test(s))return{rank:list[i][0],bodyKey:list[i][1]};
+  }
+  return{rank:fallback,bodyKey:norm(shortAward(s))||"other"};
+}
 function isWinner(a){return!!(a&&(a.status==="winner"||a.won))}
 function shortAward(name){
   return String(name||"")
@@ -112,12 +166,37 @@ function shortAward(name){
     .replace(/Golden Globes/i,"Golden Globe")
     .replace(/Critics Choice/i,"Critics Choice");
 }
-function awardChip(list,noun,fallback){
-  var arr=list||[];
-  var a=arr.find(isWinner)||arr[0];
-  if(!a)return{lbl:fallback,won:false};
-  var won=isWinner(a),sh=shortAward(a.award);
-  return{lbl:(sh?sh+" ":"")+noun+(won?" Winner":" Nominee"),won:won};
+
+function buildAwardBadges(x){
+  var m=x.mediaType==="series"?"series":"film";
+  var byBody=Object.create(null);
+  function consider(rawAward,noun,won,kindPri,clsBase,isFestOnly){
+    var info=awardPrestigeInfo(rawAward,m);
+    var sh=shortAward(rawAward);
+    var bodyKey=info.rank<=11||(m==="series"&&info.rank<=3)?info.bodyKey:norm(sh||rawAward);
+    var lbl=isFestOnly?sh:(sh?sh+" ":"")+noun+(won?" Winner":" Nominee");
+    var cand={rank:info.rank,won:won?1:0,kindPri:kindPri,lbl:lbl,cls:won?"bk-b canon":clsBase,bodyKey:bodyKey};
+    var prev=byBody[bodyKey];
+    if(!prev||cand.won>prev.won||(cand.won===prev.won&&cand.kindPri<prev.kindPri)){
+      byBody[bodyKey]=cand;
+    }
+  }
+  (x.screenplayAwards||[]).forEach(function(a){consider(a.award,"Screenplay",isWinner(a),1,"bk-b new",false)});
+  if(m==="film")(x.bestPictureAwards||[]).forEach(function(a){consider(a.award,"Best Picture",isWinner(a),2,"bk-b",false)});
+  else (x.bestSeriesAwards||[]).forEach(function(a){consider(a.award,"Best Series",isWinner(a),2,"bk-b",false)});
+  (x.cinematographyAwards||[]).forEach(function(a){consider(a.award,"Cinematography",isWinner(a),3,"bk-b",false)});
+  (x.festivals||[]).forEach(function(f){consider(f,"",false,4,"lab",true)});
+
+  var list=Object.keys(byBody).map(function(k){return byBody[k]});
+  if(!list.length){
+    var t=x.tags||[];
+    if(t.indexOf("screenplay-award")>-1)list.push({rank:14,won:0,kindPri:1,lbl:"Screenplay Award",cls:"bk-b new"});
+    if(t.indexOf("best-picture")>-1)list.push({rank:14,won:0,kindPri:2,lbl:"Best Picture",cls:"bk-b"});
+    if(t.indexOf("best-series")>-1)list.push({rank:14,won:0,kindPri:2,lbl:"Best Series",cls:"bk-b"});
+    if(t.indexOf("cinematography-award")>-1)list.push({rank:14,won:0,kindPri:3,lbl:"Cinematography",cls:"bk-b"});
+  }
+  list.sort(function(a,b){return a.rank-b.rank||b.won-a.won||a.kindPri-b.kindPri||a.lbl.localeCompare(b.lbl,"en")});
+  return list.slice(0,5);
 }
 
 function creditsHTML(x){
@@ -140,31 +219,20 @@ function creditsHTML(x){
 }
 
 function card(x,hl){
-  var u=normalizeScriptSlugUrl(x.primaryUrl);
+  var u=resolveReadUrl(x);
+  var tags=x.tags||[];
   var chips=[];
-  (x.tags||[]).forEach(function(t){
-    if(t==="screenplay-award"){
-      var sp=awardChip(x.screenplayAwards,"Screenplay","Screenplay Award");
-      chips.push('<span class="bk-b '+(sp.won?"canon":"new")+'">'+esc(sp.lbl)+"</span>");
-    }else if(t==="best-picture"){
-      var bp=awardChip(x.bestPictureAwards,"Best Picture","Best Picture");
-      chips.push('<span class="bk-b'+(bp.won?" canon":"")+'">'+esc(bp.lbl)+"</span>");
-    }else if(t==="best-series"){
-      var bs=awardChip(x.bestSeriesAwards,"Best Series","Best Series");
-      chips.push('<span class="bk-b'+(bs.won?" canon":"")+'">'+esc(bs.lbl)+"</span>");
-    }else if(t==="cinematography-award"){
-      var ci=awardChip(x.cinematographyAwards,"Cinematography","Cinematography");
-      chips.push('<span class="bk-b'+(ci.won?" canon":"")+'">'+esc(ci.lbl)+"</span>");
-    }else if(t==="watchlist-dop"){
-      chips.push('<span class="bk-b pre">DoP Watchlist</span>');
-    }else if(TAG_LABEL[t]){
-      chips.push('<span class="lab">'+esc(TAG_LABEL[t])+"</span>");
-    }
+  // 1. Filter / Qualification tags FIRST (never interleaved with awards)
+  if(tags.indexOf("watchlist-dop")>-1)chips.push('<span class="bk-b pre" data-sp-badge="filter">DoP Watchlist</span>');
+  if(x.mediaType==="film"&&tags.indexOf("box-office")>-1)chips.push('<span class="lab" data-sp-badge="filter">Box Office</span>');
+  if(x.mediaType==="series"&&tags.indexOf("acclaimed")>-1)chips.push('<span class="lab" data-sp-badge="filter">Acclaimed</span>');
+  // 2. Award & Festival tags SECOND (strictly sorted by AWARD_PRESTIGE_RANK: Oscar/Emmy first, winner before nominee)
+  buildAwardBadges(x).forEach(function(b){
+    chips.push('<span class="'+b.cls+'" data-sp-badge="award">'+esc(b.lbl)+"</span>");
   });
-  (x.festivals||[]).slice(0,2).forEach(function(f){
-    chips.push('<span class="lab">'+esc(f)+"</span>");
-  });
-  if(x.draftInfo)chips.push('<span class="bk-b">'+esc(x.draftInfo)+"</span>");
+  // 3. Subtle trailing draft/origin label LAST (e.g. FYC)
+  if(x.draftInfo)chips.push('<span class="sp-draft" data-sp-badge="draft">'+esc(x.draftInfo)+"</span>");
+
   var alts=(x.alternateLinks||[]).filter(function(a){return safeUrl(a.url)}).slice(0,4).map(function(a){
     return'<a href="'+esc(normalizeScriptSlugUrl(a.url))+'" target="_blank" rel="noopener noreferrer">'+(esc(a.label||"Mirror"))+(a.accessType==="login-required"?" (login)":"")+"</a>";
   }).join(" · ");
@@ -205,18 +273,21 @@ function filtered(mediaOverride,ignoreTag){
   });
 }
 
-function prestigeScore(x){
-  var sc=0;
-  if((x.screenplayAwards||[]).some(isWinner))sc+=45;
-  else if((x.tags||[]).indexOf("screenplay-award")>-1)sc+=24;
-  if((x.bestPictureAwards||[]).some(isWinner)||(x.bestSeriesAwards||[]).some(isWinner))sc+=36;
-  else if((x.tags||[]).indexOf("best-picture")>-1||(x.tags||[]).indexOf("best-series")>-1)sc+=20;
-  if((x.cinematographyAwards||[]).some(isWinner))sc+=32;
-  else if((x.tags||[]).indexOf("cinematography-award")>-1)sc+=18;
-  if((x.tags||[]).indexOf("watchlist-dop")>-1)sc+=22;
-  if((x.tags||[]).indexOf("box-office")>-1||(x.tags||[]).indexOf("acclaimed")>-1)sc+=10;
-  if((x.festivals||[]).length)sc+=8;
-  return sc;
+function bestPrestigeScore(x){
+  var m=x.mediaType==="series"?"series":"film";
+  var all=(x.screenplayAwards||[]).concat(m==="film"?(x.bestPictureAwards||[]):(x.bestSeriesAwards||[]),x.cinematographyAwards||[]);
+  var best=0;
+  all.forEach(function(a){
+    var r=awardPrestigeInfo(a.award,m).rank;
+    var tierBase=(20-r)*100+(isWinner(a)?50:0);
+    if(tierBase>best)best=tierBase;
+  });
+  var tags=x.tags||[];
+  if(!best&&tags.indexOf("screenplay-award")>-1)best=400;
+  if(tags.indexOf("watchlist-dop")>-1)best+=30;
+  if(tags.indexOf("box-office")>-1||tags.indexOf("acclaimed")>-1)best+=15;
+  if((x.festivals||[]).length)best+=5;
+  return best;
 }
 
 function winnerBoostForTag(x,tag){
@@ -231,7 +302,7 @@ function sorted(L){
   return L.slice().sort(function(a,b){
     return(b.year||0)-(a.year||0)
       ||winnerBoostForTag(b,st.tag)-winnerBoostForTag(a,st.tag)
-      ||prestigeScore(b)-prestigeScore(a)
+      ||bestPrestigeScore(b)-bestPrestigeScore(a)
       ||a.title.localeCompare(b.title,"en");
   });
 }

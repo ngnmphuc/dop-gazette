@@ -338,4 +338,103 @@ function ok(cond, msg) {
   }
 }
 
+// 11. Phase 2: AWARD_PRESTIGE_RANK, Cloudflare R2 SigV4 Archiver & Read Link Fallback
+{
+  const { getAwardPrestigeRank, compareAwardsByPrestige, resolveReadUrl } = await import("../scripts/lib/screenplay-enrich.mjs");
+  const { getR2Config, buildR2ObjectKey, signAwsV4Put, archiveScreenplaysToR2, MAX_PDF_BYTES } = await import("../scripts/lib/r2-archive.mjs");
+
+  // Prestige hierarchy: Films (Oscars #1 > BAFTA > Cannes > Venice > Berlinale > WGA > ASC > Camerimage > BSC > Golden Globes)
+  ok(getAwardPrestigeRank("Academy Awards", "film") === 1, "Oscars ranks #1 for films");
+  ok(getAwardPrestigeRank("BAFTA Film Awards", "film") === 2, "BAFTA ranks #2 for films");
+  ok(getAwardPrestigeRank("Cannes", "film") === 3, "Cannes ranks #3 for films");
+  ok(getAwardPrestigeRank("Venice", "film") === 4, "Venice ranks #4 for films");
+  ok(getAwardPrestigeRank("WGA Awards", "film") < getAwardPrestigeRank("ASC Awards", "film"), "WGA ranks above ASC for films");
+  ok(getAwardPrestigeRank("ASC Awards", "film") < getAwardPrestigeRank("Camerimage", "film"), "ASC ranks above Camerimage");
+  ok(getAwardPrestigeRank("Camerimage", "film") < getAwardPrestigeRank("BSC Awards", "film"), "Camerimage ranks above BSC");
+  ok(
+    compareAwardsByPrestige({ award: "Academy Awards", status: "nominee" }, { award: "BAFTA", status: "winner" }, "film") < 0,
+    "Academy Awards strictly outranks BAFTA"
+  );
+  ok(
+    compareAwardsByPrestige({ award: "Academy Awards", status: "winner" }, { award: "Academy Awards", status: "nominee" }, "film") < 0,
+    "Winner strictly outranks nominee within same award tier"
+  );
+
+  // Prestige hierarchy: TV Series (Emmy #1 > BAFTA TV > WGA TV)
+  ok(getAwardPrestigeRank("Emmy Awards", "series") === 1, "Emmys rank #1 for TV series");
+  ok(getAwardPrestigeRank("BAFTA TV Craft", "series") === 2, "BAFTA TV ranks #2 for TV series");
+  ok(getAwardPrestigeRank("WGA Awards", "series") === 3, "WGA TV ranks #3 for TV series");
+
+  // Read URL fallback
+  ok(
+    resolveReadUrl({ originalPdfUrl: "https://studio.example/fyc.pdf", originalStatus: "expired", r2Url: "https://scripts.example.com/screenplays/films/2026/2026-test.pdf" }) === "https://scripts.example.com/screenplays/films/2026/2026-test.pdf",
+    "resolveReadUrl switches to r2Url when originalStatus is expired"
+  );
+  ok(
+    resolveReadUrl({ originalPdfUrl: "https://www.scriptslug.com/script/the-odyssey-2026", originalStatus: "live", r2Url: "https://scripts.example.com/x.pdf" }) === "https://www.scriptslug.com/script/the-odyssey-2026?page=1",
+    "resolveReadUrl keeps live ScriptSlug URL with ?page=1"
+  );
+  ok(
+    resolveReadUrl({ originalPdfUrl: "https://studio.example/dead.pdf", originalStatus: "blocked", alternatePdfUrls: [{ url: "https://www.scriptslug.com/script/anora-2024", pdfStatus: "live" }] }) === "https://www.scriptslug.com/script/anora-2024?page=1",
+    "resolveReadUrl falls back to live mirror when original is blocked and r2Url is absent"
+  );
+
+  // R2 object key layout
+  const fk = buildR2ObjectKey({ mediaType: "film", year: 2026, title: "I Play Rocky", draftInfo: "FYC" }, "screenplays");
+  ok(fk.key === "screenplays/films/2026/2026-i-play-rocky-fyc.pdf", `Film R2 key matches layout (${fk.key})`);
+  const sk = buildR2ObjectKey({ mediaType: "series", year: 2026, title: "A Knight of the Seven Kingdoms", episodeLabel: "S01E05 · In the Name of the Mother" }, "screenplays");
+  ok(sk.key === "screenplays/series/2026/2026-a-knight-of-the-seven-kingdoms-s01e05-in-the-name-of-the-mother.pdf", `TV Series R2 key matches layout (${sk.key})`);
+
+  // Deterministic AWS SigV4 header generation
+  const samplePdf = Buffer.from("%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF\n", "ascii");
+  const sig = signAwsV4Put({
+    accountId: "acc123",
+    accessKeyId: "AKIA_TEST",
+    secretAccessKey: "SECRET_TEST",
+    bucketName: "gazette-scripts",
+    objectKey: fk.key,
+    payloadBuffer: samplePdf,
+    filename: fk.filename,
+    nowDate: new Date("2026-12-30T12:00:00Z"),
+  });
+  ok(sig.url === "https://acc123.r2.cloudflarestorage.com/gazette-scripts/screenplays/films/2026/2026-i-play-rocky-fyc.pdf", "SigV4 generates exact R2 S3 PUT endpoint");
+  ok(/^AWS4-HMAC-SHA256 Credential=AKIA_TEST\/20261230\/auto\/s3\/aws4_request, SignedHeaders=/.test(sig.headers.Authorization), "SigV4 Authorization uses auto/s3/aws4_request");
+  ok(sig.headers["Content-Disposition"] === 'inline; filename="2026-i-play-rocky-fyc.pdf"', "Sets Content-Disposition: inline");
+  ok(sig.headers["Cache-Control"] === "public, max-age=31536000, immutable", "Sets immutable Cache-Control");
+
+  // Graceful skip when R2 env vars are absent
+  ok(!getR2Config({}).configured, "Detects unconfigured R2 env");
+  const skipRes = await archiveScreenplaysToR2([{ title: "Test", originalPdfUrl: "https://example.com/a.pdf", pdfStatus: "live" }], { env: {}, logger: () => {} });
+  ok(skipRes.skipped === true && skipRes.uploaded === 0, "Gracefully skips R2 archival when secrets are absent");
+
+  // Mocked R2 upload: validates %PDF- magic, rejects HTML & >50MB, skips already-archived r2Key
+  const r2Env = {
+    R2_ACCOUNT_ID: "acc123",
+    R2_ACCESS_KEY_ID: "AKIA_TEST",
+    R2_SECRET_ACCESS_KEY: "SECRET_TEST",
+    R2_BUCKET_NAME: "gazette-scripts",
+    R2_PUBLIC_BASE_URL: "https://scripts.example.com/",
+  };
+  let putCalls = 0;
+  const mockR2Fetch = async (url, opts = {}) => {
+    if (opts.method === "PUT") {
+      putCalls++;
+      return { ok: true, status: 200, headers: new Headers() };
+    }
+    if (url.includes("good.pdf")) return { ok: true, status: 200, headers: new Headers({ "content-length": String(samplePdf.length) }), arrayBuffer: async () => samplePdf };
+    if (url.includes("html.pdf")) return { ok: true, status: 200, headers: new Headers({ "content-length": "25" }), arrayBuffer: async () => Buffer.from("<html>Login wall</html>") };
+    if (url.includes("huge.pdf")) return { ok: true, status: 200, headers: new Headers({ "content-length": String(MAX_PDF_BYTES + 10) }), body: { cancel: async () => {} } };
+    return { ok: false, status: 404, headers: new Headers() };
+  };
+  const r2Items = [
+    { title: "Already Archived", year: 2026, mediaType: "film", originalPdfUrl: "https://example.com/good.pdf", pdfStatus: "live", r2Key: "screenplays/films/2026/existing.pdf", r2Url: "https://scripts.example.com/screenplays/films/2026/existing.pdf" },
+    { title: "Valid Script", year: 2026, mediaType: "film", originalPdfUrl: "https://example.com/good.pdf", pdfStatus: "live" },
+    { title: "HTML Trap", year: 2026, mediaType: "film", originalPdfUrl: "https://example.com/html.pdf", pdfStatus: "live" },
+    { title: "Huge Script", year: 2026, mediaType: "film", originalPdfUrl: "https://example.com/huge.pdf", pdfStatus: "live" },
+  ];
+  const r2Run = await archiveScreenplaysToR2(r2Items, { env: r2Env, fetchImpl: mockR2Fetch, nowDate: new Date("2026-12-30T12:00:00Z"), logger: () => {} });
+  ok(r2Run.uploaded === 1 && r2Run.existing === 1 && r2Run.rejected === 2 && putCalls === 1, `R2 archiver uploads 1 valid PDF, skips 1 existing, rejects HTML + >50MB (${JSON.stringify(r2Run)}, puts=${putCalls})`);
+  ok(r2Items[1].r2Url === "https://scripts.example.com/screenplays/films/2026/2026-valid-script.pdf" && r2Items[1].r2Bytes === samplePdf.length && /^[a-f0-9]{64}$/.test(r2Items[1].r2Sha256), "Persists r2Url, r2Bytes, and r2Sha256 on uploaded item");
+}
+
 console.log(`PASS: ${passed} screenplays tests`);

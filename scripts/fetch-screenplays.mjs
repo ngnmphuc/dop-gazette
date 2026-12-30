@@ -10,7 +10,16 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { createScreenplayIndex } from "./lib/screenplay-enrich.mjs";
+import {
+  createScreenplayIndex,
+  AWARD_PRESTIGE_RANK,
+  getAwardPrestigeRank,
+  compareAwardsByPrestige,
+  resolveReadUrl,
+} from "./lib/screenplay-enrich.mjs";
+import { archiveScreenplaysToR2 } from "./lib/r2-archive.mjs";
+
+export { AWARD_PRESTIGE_RANK, getAwardPrestigeRank, compareAwardsByPrestige, resolveReadUrl };
 
 const ROOT = process.env.SCREENPLAYS_ROOT ? path.resolve(process.env.SCREENPLAYS_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DATA_DIR = process.env.SCREENPLAYS_DATA_DIR ? path.resolve(process.env.SCREENPLAYS_DATA_DIR) : path.join(ROOT, "data");
@@ -562,11 +571,12 @@ export function dedupePdfItems(items) {
 }
 
 export function parseCliArgs(argv = process.argv.slice(2)) {
-  const args = { source: "", limit: 0, skipVerify: false, out: "" };
+  const args = { source: "", limit: 0, archiveLimit: null, skipVerify: false, out: "" };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--source" && argv[i + 1]) args.source = argv[++i];
     else if (a === "--limit" && argv[i + 1]) args.limit = Math.max(0, Number(argv[++i]) || 0);
+    else if (a === "--archive-limit" && argv[i + 1]) args.archiveLimit = Math.max(0, Number(argv[++i]) || 0);
     else if (a === "--skip-verify") args.skipVerify = true;
     else if (a === "--out" && argv[i + 1]) args.out = argv[++i];
   }
@@ -578,9 +588,11 @@ export async function runFetchScreenplays({
   dataDir = DATA_DIR,
   sourceFilter = "",
   limit = 0,
+  archiveLimit = null,
   skipVerify = false,
   outPath = "",
   fetchImpl = fetch,
+  env = process.env,
   timeoutMs = DEFAULT_TIMEOUT_MS,
   now = Date.now(),
 } = {}) {
@@ -719,10 +731,15 @@ export async function runFetchScreenplays({
     }
   }
 
+  const targetOut = outPath ? path.resolve(outPath) : path.join(dataDir, "screenplays.json");
+  const priorOut = readJson(targetOut, { items: [] });
+  const priorById = new Map((priorOut.items || []).map((p) => [p.id, p]));
+
   const enricher = createScreenplayIndex({ rootDir: root, dataDir });
   const items = dedupePdfItems(verifiedItems).map((item) => {
-    const enr = enricher.enrichItem(item, null, true);
-    return {
+    const prev = priorById.get(item.id) || null;
+    const enr = enricher.enrichItem(item, prev, true);
+    const merged = {
       ...item,
       year: enr.year || item.year,
       tags: enr.tags,
@@ -735,17 +752,30 @@ export async function runFetchScreenplays({
       creators: enr.creators,
       director: enr.director,
       dop: enr.dop,
+      tmdbId: enr.tmdbId,
       imdbId: enr.imdbId,
       posterPath: enr.posterPath,
     };
+    if (prev?.r2Key && prev?.r2Url) {
+      merged.r2Key = prev.r2Key;
+      merged.r2Url = prev.r2Url;
+      merged.r2ArchivedAt = prev.r2ArchivedAt || null;
+      merged.r2Bytes = prev.r2Bytes || null;
+      merged.r2Sha256 = prev.r2Sha256 || null;
+    }
+    return merged;
   });
+
+  if (!skipVerify) {
+    await archiveScreenplaysToR2(items, { env, archiveLimit, fetchImpl, nowDate: new Date(now) });
+  }
+
   const output = {
     generatedAt: isoNow,
     sourcesReport,
     items,
   };
 
-  const targetOut = outPath ? path.resolve(outPath) : path.join(dataDir, "screenplays.json");
   fs.mkdirSync(path.dirname(targetOut), { recursive: true });
   fs.writeFileSync(targetOut, JSON.stringify(output, null, 2) + "\n", "utf8");
 
@@ -762,6 +792,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
   await runFetchScreenplays({
     sourceFilter: cli.source,
     limit: cli.limit,
+    archiveLimit: cli.archiveLimit,
     skipVerify: cli.skipVerify,
     outPath: cli.out,
   });

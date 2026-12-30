@@ -14,6 +14,10 @@ on:
         description: "Fetch and validate only without saving to the data branch"
         type: boolean
         default: false
+      archive_limit:
+        description: "Max PDFs to archive to Cloudflare R2 in this run (default 25)"
+        type: string
+        default: "25"
 
 permissions:
   contents: write
@@ -43,19 +47,26 @@ jobs:
           done
       - name: Screenplays unit tests
         run: node tests/test-screenplays.mjs
-      - name: Fetch and enrich screenplays (0 Gemini API calls)
+      - name: Fetch, enrich, and archive screenplays to Cloudflare R2 (0 Gemini API calls)
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME || vars.R2_BUCKET_NAME }}
+          R2_PUBLIC_BASE_URL: ${{ secrets.R2_PUBLIC_BASE_URL || vars.R2_PUBLIC_BASE_URL }}
+          R2_KEY_PREFIX: ${{ vars.R2_KEY_PREFIX || 'screenplays' }}
         run: |
           ARGS=""
           if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="--dry-run"; fi
+          AL="${{ inputs.archive_limit || '25' }}"
           set +e
-          node scripts/fetch-screenplays.mjs --out data/screenplays-pdf.json | tee screenplays.log
+          node scripts/fetch-screenplays.mjs --out data/screenplays-pdf.json --archive-limit "$AL" | tee screenplays.log
           rc=${PIPESTATUS[0]}
           set -e
           { echo "### Screenplays"; echo '```'; tail -30 screenplays.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           if [ "$rc" -ne 0 ]; then exit "$rc"; fi
-          node scripts/screenplay-catalog.mjs data --discover $ARGS
+          node scripts/screenplay-catalog.mjs data --discover --archive-limit "$AL" $ARGS
       - name: Wait until no gather run is in progress
         if: ${{ inputs.dry_run != true }}
         env:

@@ -2,7 +2,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createScreenplayIndex, normKey } from "./lib/screenplay-enrich.mjs";
+import { createScreenplayIndex, enrichMissingWithTmdb, normKey } from "./lib/screenplay-enrich.mjs";
+import { archiveScreenplaysToR2 } from "./lib/r2-archive.mjs";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const dir = path.resolve(process.argv[2] || "data");
@@ -88,9 +89,15 @@ function add(x) {
     writers: enr.writers,
     creators: enr.creators,
     director: enr.director,
+    tmdbId: enr.tmdbId,
     imdbId: enr.imdbId,
     posterPath: enr.posterPath,
     dop: enr.dop,
+    r2Key: x.r2Key || prev?.r2Key || undefined,
+    r2Url: x.r2Url || prev?.r2Url || undefined,
+    r2ArchivedAt: x.r2ArchivedAt || prev?.r2ArchivedAt || undefined,
+    r2Bytes: x.r2Bytes || prev?.r2Bytes || undefined,
+    r2Sha256: x.r2Sha256 || prev?.r2Sha256 || undefined,
   };
   if (finalKey !== k) entries.delete(k);
   entries.set(finalKey, merged);
@@ -241,6 +248,13 @@ if (process.argv.includes("--discover")) {
 }
 
 const items = [...entries.values()];
+if (process.argv.includes("--discover") && !process.argv.includes("--dry-run")) {
+  const alIdx = process.argv.indexOf("--archive-limit");
+  const archiveLimit = alIdx > -1 && process.argv[alIdx + 1] ? Number(process.argv[alIdx + 1]) : undefined;
+  const tmdbRes = await enrichMissingWithTmdb(items, { wlNames: enricher.wlNames });
+  if (!tmdbRes.skipped) console.log("TMDB enriched", tmdbRes.enriched, "of", tmdbRes.queried, "queried");
+  await archiveScreenplaysToR2(items, { archiveLimit });
+}
 const films = items.filter((x) => x.mediaType === "film").length;
 const meta = {
   ...prior.meta,
