@@ -17,6 +17,19 @@ const NOW = "2026-12-05T12:00:00Z";
 const cine = (a, who, film, winner = false) => ({ a, who, film, winner });
 const fest = {
   festivals: [
+    { id: "bsc", year: 2027, short: "BSC", start: "2027-02-01", cine: [
+      cine("Cinematography In A Short Film (BSC Club)", "Short Winner", "Short", true),
+      cine("Cinematography In A Short Film (Undergraduate Student)", "Student One", "A"),
+      cine("Cinematography In A Short Film (Postgraduate Student)", "Student Two", "B"),
+      { ...cine("Best Cinematography", "Early Name", "C"), stage: "shortlist" },
+      cine("Cinematography in a Feature Film", "Feature Winner", "D", true),
+      cine("Cinematography In A Television Drama (International/Streaming)", "Drama Nominee", "E"),
+    ] },
+    { id: "aacta", year: 2027, start: "2027-01-15", cine: [
+      cine("Best Cinematography in Television", "Factual Crew", "The Jury: Skeleton in the Garden"),
+      { ...cine("Best Cinematography", "Short Form", "F"), format: "Short Form" },
+    ] },
+    { id: "local", year: 2027, start: "2027-01-15", cine: [cine("Best Cinematography", "Local Name", "G")] },
     { id: "critics-choice", name: "Critics Choice Awards", short: "Critics Choice", year: 2027, start: "2027-01-03", end: "2027-01-03", cine: [
       cine("Best Cinematography", "Linus Sandgren", "Dune: Part Three"),
       cine("Best Cinematography", "Gris Jordana", "La bola negra"),
@@ -52,6 +65,8 @@ const by = (n) => names().find((x) => x.name === n);
 
 const r1 = run();
 const N = names().map((x) => x.name);
+check(["Feature Winner", "Drama Nominee"].every(n => N.includes(n)), "professional BSC film and drama prizes qualify");
+check(!["Short Winner", "Student One", "Student Two", "Early Name", "Factual Crew", "Short Form", "Local Name"].some(n => N.includes(n)), "exclude shorts, students, shortlists, factual TV and unreviewed events");
 check(r1.changed && r1.added.includes("Gris Jordana"), "a Critics Choice nominee (in 29 days) is added");
 check(["Frank van den Eeden", "Łukasz Żal"].every((n) => N.includes(n)), "two cinematographers in one nomination are both added; dates come from the upcoming list");
 check(N.includes("Yu Jing-pin") && by("Yu Jing-pin").aw[0].won === true, "a winner of an awards that ended 13 days ago is added, marked won");
@@ -74,7 +89,7 @@ check(r1.active >= 8, `active names counted (${r1.active})`);
 const r2 = run();
 check(!r2.changed, "a second run changes nothing");
 // The winner is announced: the record updates
-fest.festivals[0].cine[1].winner = true;
+fest.festivals.find(e => e.id === "critics-choice").cine[1].winner = true;
 fs.writeFileSync(path.join(W, "data", "festivals.json"), JSON.stringify(fest));
 const r3 = run("2027-01-04T12:00:00Z");
 check(r3.changed && by("Gris Jordana").aw[0].won && /^Won:/.test(by("Gris Jordana").note), "a win announced later updates the record and the note");
