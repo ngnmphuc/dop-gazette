@@ -134,6 +134,9 @@ const PRACTICE = /\b(?:used to shoot|shot (?:on|with|by)|was shot|cinematographe
 function gearScope(x) {
   const t = both(x).trim(), lead = body(x).slice(0, 220);
   const launch = NEWKIT.test(t) || /\b(?:debuts?|testing|tested|tests?|new|hands on)\b/i.test(t);
+  // Explicit lighting field tests for working cinematographers are craft, not product launches.
+  if (/\b(?:lighting|lights?)\b/i.test(t) && /\bfield tests? for cinematographers?\b/i.test(t)
+      && !/\b(?:launch\w*|announc\w*|unveil\w*|introduc\w*|sale|discount|pre-?order)\b/i.test(t)) return "craft";
   if (/\bnatural light vs artificial light\b/i.test(t)) return "craft";
   if (!launch && (PRACTICE.test(t) || LIGHTCRAFT.test(t))) return "craft";
   if (/\b(?:support for|compact lenses|save \$|on sale|discounts?|in stock|pre-?order|firmware)\b/i.test(t) && (CINE_BODY.test(t) || OPTIC.test(t))) return "reject";

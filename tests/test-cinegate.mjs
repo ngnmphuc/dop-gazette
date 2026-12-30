@@ -18,6 +18,8 @@ for (const t of ["Sony FX6 camera review", "ARRI ALEXA 35", "Viltrox launches 40
   "Vintage Canon FD lenses for filmmaking", "Using vintage Helios 44 lenses for cinematography",
   "Canon Cinema EOS C400 announced"])
   check(v(t, "The ASC").pillar === "gear_optics", "cinema gear: " + t);
+check(v("SmallRig Macro Photography LED Light: Hands-On Field Test for cinematographers", "The ASC").pillar === "case_studies", "lighting field tests for cinematographers stay outside gear");
+check(!v("SmallRig launches an LED light: field test for cinematographers", "The ASC").keep, "a launch still fails the accessory gate");
 check(v("Film Noir Lighting in a Tight Space | Aputure STORM XT52", "The ASC").pillar === "case_studies", "lighting lesson stays outside gear");
 for (const t of ["Phoebe Rensink // Cinematography Reel 2022", "DP Reel 2027", "Director of Photography | Reel", "Cinematography 2026 Reel", "ARRI France Showreel 2026 [4K HDR]", "Cinematography Show Reel", "DP Demo-Reel", "Dune: Part Three - Zendaya And Her Camera Featurette"]) {
   check(!v(t, "ARRIChannel", { m: "v", n: ["Linus Sandgren"] }).keep, "skip promo: " + t);
