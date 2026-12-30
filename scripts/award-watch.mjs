@@ -50,7 +50,7 @@ const SPECIAL_PRIZES = {
   bsc: ["Cinematography in a Feature Film", "Best Cinematography in a Feature Film",
     "Cinematography in a Television Drama", "Best Cinematography in a Television Drama",
     "Cinematography in a Television Drama (UK)", "Cinematography in a Television Drama (International)",
-    "Cinematography in a Television Drama (UK Terrestrial)", "Cinematography in a Television Drama (International/Streaming)"],
+    "Cinematography in a Television Drama (UK Terrestrial)", "Cinematography in a Television Drama (Streaming/International)", "Cinematography in a Television Drama (International/Streaming)"],
   asc: ["Theatrical Feature Film", "Feature Film", "Spotlight Award",
     "Episode of a Half-Hour Series", "Episode of a One-Hour Regular Series",
     "Episode of a One-Hour Series", "Limited or Anthology Series or Motion Picture Made for Television"],
@@ -65,7 +65,11 @@ const SPECIAL_PRIZES = {
   csa: ["Photography in a comedy series", "Photography in a drama program or series"],
 };
 const TV_CAT = /series|television|\btv\b|episode|limited|telefilm/i;
-function eligible(id, category, stage) {
+// Some broad television categories include factual programmes. Check the
+// production as well as the category, including on older watchlist records.
+function eligible(id, category, stage, film, format = "") {
+  if (/short|student|graduate|documentar|unscripted|reality|non.fiction|music video|commercial/i.test(format)) return false;
+  if (id === "aacta" && /^the jury\s*:?\s*skeleton in the garden\b/i.test(String(film || "").trim())) return false;
   // Older edition pages have no stage. They list nominees and winners in cine.
   if (stage && !/^(?:nominees?|nominations?|nominated|winner-only|winners?|won)$/i.test(stage)) return false;
   const label = norm(category || "");
@@ -105,7 +109,8 @@ async function main() {
     if (start - NOW > AHEAD * DAY || NOW - to > (YEAR - AFTER) * DAY) continue;
     const from = Math.min(start - BEFORE * DAY, Math.floor(NOW / DAY) * DAY), under = NOW <= to;
     for (const c of e.cine || []) {
-      if (!c || !eligible(e.id, c.a, c.stage || e.stage || e.nominationStage)) continue;
+      if (!c || !eligible(e.id, c.a, c.stage || e.stage || e.nominationStage, c.film,
+        [c.format, c.type, c.genre, c.medium, c.section].filter(Boolean).join(" "))) continue;
       const tv = e.media === "TV" || TV_CAT.test(c.a);
       for (const name of namesOf(c.who, tv ? 8 : 4)) {
         records.push({ name, rec: { e: key, n: (e.short || e.name) + " " + e.year, a: c.a || "Cinematography", film: c.film || undefined, won: !!c.winner, from: day(under ? from : start - BEFORE * DAY), to: day(to) } });
@@ -121,7 +126,7 @@ async function main() {
   const removed = [], updated = new Set();
   wl.names = wl.names.filter(w => {
     if (!w.aw?.length) return true;
-    const valid = w.aw.filter(r => eligible(r.e.replace(/-\d{4}$/, ""), r.a, r.stage)
+    const valid = w.aw.filter(r => eligible(r.e.replace(/-\d{4}$/, ""), r.a, r.stage, r.film)
       && (!shortlisted.has(r.e) || r.won || records.some(({ name, rec }) =>
         rec.e === r.e && rec.a === r.a && rec.film === r.film && norm(name) === norm(w.name))));
     if (valid.length === w.aw.length) return true;
