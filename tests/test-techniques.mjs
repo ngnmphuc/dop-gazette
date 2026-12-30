@@ -3,10 +3,23 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { famsOf, isNoise } from "../js/techcore.js";
 const D = JSON.parse(readFileSync(new URL("../data/techniques.json", import.meta.url))), TOPICS = new Set("Lighting Exposure Negative Lens Color Format Camera Movement Texture Night Infrared In_camera".split(" ").map((t) => t.replace("_", " ")));
-const wl = JSON.stringify(JSON.parse(readFileSync(new URL("../data/watchlist.json", import.meta.url)))), seen = new Set();
+const roster = JSON.parse(readFileSync(new URL("../data/watchlist.json", import.meta.url))).names;
+const wl = new Set(roster.flatMap(n => [n.name, ...(n.hints || [])])), seen = new Set();
+// Research survives an unfollow. Pin the reviewed historical credits by film
+// and year, so an unrelated title or a misspelled DoP still fails validation.
+const archivedCredits = new Map([
+  ["All of a Sudden|2026", "Alan Guichaoua"],
+  ["Star Wars: Episode IX - The Rise of Skywalker|2019", "Dan Mindel"],
+  ["You Can See Everything|2026", "David Bolen"],
+  ["Primetime|2026", "David Bolen"],
+  ["Rose|2026", "Gerald Kerkletz"],
+  ["Paper Tiger|2026", "Joaquín Baca-Asay"],
+]);
 for (const f of D.films) {
   assert.ok(f.t && f.y > 1900 && f.k.length, f.t); assert.ok(!seen.has(f.t + f.y), "twice: " + f.t); seen.add(f.t + f.y);
-  assert.ok(wl.includes(f.dop), f.dop + " is on the Watchlist");
+  const credit = archivedCredits.get(f.t + "|" + f.y);
+  if (credit) assert.equal(f.dop, credit, f.t + " historical DoP credit");
+  else assert.ok(wl.has(f.dop), f.t + " requires a tracked or reviewed DoP credit");
   for (const k of f.k) {
     assert.ok(k.tp.length && k.tp.length < 4 && k.tp.every((t) => TOPICS.has(t)), f.t + ": " + k.tp); assert.ok(k.n.length < 50 && k.x.length > 60 && k.x.length < 300, f.t + ": " + k.n);
     assert.ok(k.src.length && k.src.every((s) => s[0] && /^https:\/\//.test(s[1])), "a source for " + k.n);
