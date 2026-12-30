@@ -1,6 +1,7 @@
 // Phase 1 Offline Unit Tests for Direct-PDF Screenplay Extraction, Verification, Deduplication & Citation.
 // Zero network calls, 0 Gemini calls, 0 TMDB calls.
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -312,6 +313,29 @@ function ok(cond, msg) {
     normalizeScriptSlugUrl("https://amazonmgmstudiosguilds.com/app/uploads/2026/08/I_Play_Rocky_Screenplay.pdf") === "https://amazonmgmstudiosguilds.com/app/uploads/2026/08/I_Play_Rocky_Screenplay.pdf",
     "Leaves non-ScriptSlug domains untouched"
   );
+}
+
+// A Daily Script byline linked to the poem, not a script for the 2007 film.
+{
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dop-sp-links-"));
+  try {
+    const file = path.join(dir, "screenplays.json");
+    const script = "https://www.dailyscript.com/scripts/example.html";
+    const pdf = "https://example.org/draft.pdf";
+    fs.writeFileSync(file, JSON.stringify({ items: [
+      { title: "Beowulf", year: 2007, primaryUrl: "http://en.wikipedia.org/wiki/Beowulf", sourceName: "Daily Script" },
+      { title: "Example Script", primaryUrl: script, sourceName: "Daily Script",
+        alternateLinks: [{ url: "https://fr.wikipedia.org/wiki/Exemple" }, { url: pdf }] },
+    ] }));
+    execFileSync(process.execPath, [path.join(ROOT, "scripts/screenplay-catalog.mjs"), dir]);
+    const { items, meta } = JSON.parse(fs.readFileSync(file, "utf8"));
+    ok(!items.some(x => x.primaryUrl === "http://en.wikipedia.org/wiki/Beowulf"), "Exclude encyclopedia links from imported script cards");
+    const kept = items.find(x => x.primaryUrl === script);
+    ok(kept?.alternateLinks.length === 1 && kept.alternateLinks[0].url === pdf, "Keep the archive script and its PDF, excluding Wikipedia mirrors");
+    ok(meta.total === items.length, "Catalogue counts match published scripts");
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
 }
 
 console.log(`PASS: ${passed} screenplays tests`);

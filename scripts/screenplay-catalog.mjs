@@ -12,7 +12,9 @@ const read = (name, fallback = {}) => {
 };
 const urlOK = (s) => {
   try {
-    return /^https?:$/.test(new URL(s).protocol);
+    const url = new URL(s);
+    // Older archive imports include Wikipedia references from script credits.
+    return /^https?:$/.test(url.protocol) && !/(^|\.)wikipedia\.org\.?$/i.test(url.hostname);
   } catch {
     return false;
   }
