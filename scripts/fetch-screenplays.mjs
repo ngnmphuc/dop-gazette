@@ -776,7 +776,9 @@ export async function runFetchScreenplays({
     return merged;
   });
 
-  if (!skipVerify) {
+  // The workflow rebuilds this staging file even on dry runs. Only the final
+  // catalogue has the retained R2 keys and owns the per-run upload budget.
+  if (!skipVerify && path.basename(targetOut) !== "screenplays-pdf.json") {
     await archiveScreenplaysToR2(items, { env, archiveLimit, fetchImpl, nowDate: new Date(now) });
   }
 

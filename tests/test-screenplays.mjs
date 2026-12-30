@@ -223,6 +223,23 @@ function ok(cond, msg) {
   ok(item.sourceId === "the-playlist-2026-fyc" && item.sourceName === "The Playlist" && item.sourceUrl === "https://theplaylist.net/2026-movie-screenplays-read-download-20261229/", "Includes exact sourceId, sourceName, sourceUrl citation");
   ok(Array.isArray(item.alternatePdfUrls) && item.alternatePdfUrls.length === 1 && item.alternatePdfUrls[0].url === "https://8flix.com/assets/screenplays/i-play-rocky-2026.pdf", "Preserves secondary verified PDF in alternatePdfUrls[]");
 
+  // Update Screenplays fetches this temporary file even on a dry run.
+  const staged = path.join(tmpDir, "data", "screenplays-pdf.json");
+  const writes = [];
+  const stage = await runFetchScreenplays({
+    root: tmpDir, dataDir: path.dirname(staged), outPath: staged, archiveLimit: 1,
+    env: { R2_ACCOUNT_ID: "mock", R2_ACCESS_KEY_ID: "mock", R2_SECRET_ACCESS_KEY: "mock",
+      R2_BUCKET_NAME: "mock", R2_PUBLIC_BASE_URL: "https://example.org" },
+    fetchImpl: async (url, opts) => {
+      if (opts?.method === "PUT") { writes.push(url); return { ok: true }; }
+      const res = await mockFetch(url, opts);
+      return res.headers.get("content-type") === "application/pdf"
+        ? { ...res, arrayBuffer: async () => Buffer.from("%PDF-test") } : res;
+    }
+  });
+  ok(stage.items.length === 1 && stage.items[0].pdfStatus === "live" && !writes.length && !stage.items[0].r2Key,
+    "Verify staged PDFs without spending the catalogue R2 budget or uploading during dry runs");
+
   fs.rmSync(tmpDir, { recursive: true, force: true });
 }
 
@@ -500,6 +517,15 @@ function ok(cond, msg) {
   const r2Run = await archiveScreenplaysToR2(r2Items, { env: r2Env, fetchImpl: mockR2Fetch, nowDate: new Date("2026-12-30T12:00:00Z"), logger: () => {} });
   ok(r2Run.uploaded === 1 && r2Run.existing === 1 && r2Run.rejected === 2 && putCalls === 1, `R2 archiver uploads 1 valid PDF, skips 1 existing, rejects HTML + >50MB (${JSON.stringify(r2Run)}, puts=${putCalls})`);
   ok(r2Items[1].r2Url === "https://scripts.example.com/screenplays/films/2026/2026-valid-script.pdf" && r2Items[1].r2Bytes === samplePdf.length && /^[a-f0-9]{64}$/.test(r2Items[1].r2Sha256), "Persists r2Url, r2Bytes, and r2Sha256 on uploaded item");
+  const catalogue = ["First", "Second"].map(title => ({
+    title, primaryUrl: "https://example.com/" + title + "/good.pdf", linkType: "pdf", pdfStatus: "live",
+  }));
+  const archive = () => archiveScreenplaysToR2(catalogue, { env: r2Env, archiveLimit: 1, fetchImpl: mockR2Fetch, logger: () => {} });
+  putCalls = 0;
+  await archive();
+  ok(putCalls === 1 && catalogue[0].r2Key && !catalogue[1].r2Key, "Apply the upload limit once to final catalogue PDFs");
+  const resumed = await archive();
+  ok(putCalls === 2 && resumed.existing === 1 && catalogue[1].r2Key, "Resume at the next PDF without uploading the first again");
 }
 
 console.log(`PASS: ${passed} screenplays tests`);
