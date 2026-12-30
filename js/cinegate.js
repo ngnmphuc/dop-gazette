@@ -124,6 +124,33 @@ function ascIssueIndex(title, url, translated) {
 const TABLOID_SRC = /\b(?:bollywoodshaadis|zoom\s*tv|zoomtventertainment|news18|pinkvilla|koimoi|bollywood\s*hungama|filmfare|startefacts|tellychakkar|india\s*forums|times\s*now|filmibeat|spotboye|peepingmoon|lehren)\b/i;
 const CLICKBAIT_FLUFF = /\bwill\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?\s+return\b|\breacts?\s+to\s+[A-Z][a-z]+(?:\s+[A-Z][a-z]+)?[’']s\s+cameo\b|\bamid\s+legal\s+controvers(?:y|ies)\b|\bthink\s+your\s+tv[’']s\s+acting\s+up\b|\bnetizens\s+react\b|\breflects\s+on\s+plans\s+for\s+sequel\b/i;
 
+// Classify the subject, never the outlet, mount alone or a compatible camera.
+const CINE_BODY = /\b(?:cinema (?:line|cameras?)|cinema eos|alexa (?:mini|lf|35|65|265)|arricam|arriflex|panaflex|sony (?:venice|burano)|fx(?:2|3a?|6|9|30)|canon (?:eos )?c(?:50|70|80|100|200|300|400|500|700)|red (?:komodo|v-raptor|ranger)|v-raptor|ursa (?:cine|mini)|pyxis|bmpcc\w*|eterna 55|nikon zr)\b/i;
+const CINE_GLASS = /\b(?:(?:cine|cinema|motion picture)[- ](?:[a-z\d.-]+ ){0,3}(?:lens(?:es)?|primes?|zooms?|anamorphics?)|(?:master|ultra|signature|supreme|blackwing7) primes?|cooke (?:s[478]|panchro|sp3|anamorphic)|leitz (?:hugo|elsie)|zeiss (?:cp\.?[23]|supreme|nano prime)|atlas orion|dzofilm vespid|ironglass adapters|ang[eé]nieux optimo|panavision\b.{0,55}\b(?:anamorphic|c-series)|7artisans floral bloom|cine[- ]rehoused)\b/i;
+const OPTIC = /\b(?:lens(?:es)?|primes?|zooms?|anamorphics?|viltrox|helios[- ]?44\w*|canon fd|takumar)\b|\d\s*mm\s*(?:[ft]\s*\/?\s*\d|af\b)/i;
+const ACCESSORY = /\b(?:accessor(?:y|ies)|gear friday|clears inventory|items for|cages?|monitors?|recorders?|tripods?|gimbals?|batter(?:ies|y)|matte box|follow focus|adapters?|filters?|rigs?|housings?|speed booster|microphones?|firmware|skypanel|nanlux|nanlite|aputure|smallhd|teradek|light meters?|led lights?|light kits?)\b/i;
+const PHOTO_SPEC = /\b(?:af|autofocus)\s*\d+\s*mm|\d\s*mm\s*f\s*\/?\s*\d|\b(?:mirrorless|dslr|still[s]? photography|photo lens|hybrid camera)\b/i;
+const PRACTICE = /\b(?:used to shoot|shot (?:on|with|by)|was shot|cinematographer explains|i built|adapting .+ for|shoot films with|i shoot on|ad film .+crew|on shooting|how .{1,65} (?:shot|lit|filmed)|behind the (?:scenes|shot|lens)|lighting in|camera movement|camera department|lenses behind|used in the filming|cinematographer on)\b/i;
+export function gearScope(x) {
+  const t = both(x).trim(), lead = body(x).slice(0, 220);
+  const launch = NEWKIT.test(t) || /\b(?:debuts?|testing|tested|tests?|new|hands on)\b/i.test(t);
+  if (/\bnatural light vs artificial light\b/i.test(t)) return "craft";
+  if (!launch && (PRACTICE.test(t) || LIGHTCRAFT.test(t))) return "craft";
+  if (/\b(?:support for|compact lenses|save \$|on sale|discounts?|in stock|pre-?order|firmware)\b/i.test(t) && (CINE_BODY.test(t) || OPTIC.test(t))) return "reject";
+  if (ACCESSORY.test(t.replace(/\bironglass adapters\b/ig, "")) || /\b(?:cineback|camera cage|shoulder rig)\b/i.test(lead) && CINE_BODY.test(t)) return "reject";
+  const optics = OPTIC.test(t);
+  if (CINE_GLASS.test(t) || optics && /\bT\/?\d(?:\.\d+)?\b/i.test(t) && /anamorphic|lens|prime|zoom|\dmm/i.test(t)) return "gear";
+  if (optics && /\b(?:vintage|rehous\w*|helios[- ]?44\w*|canon fd|takumar)\b/i.test(t)) {
+    return /\b(?:cinematograph\w*|filmmak\w*|filming|motion picture|cine[- ]mod\w*|(?:rehoused|adapted|used) for cinema|shooting (?:a |on )?film|shot .{1,50} with)\b/i.test(t+" "+lead) ? "gear" : "reject";
+  }
+  if (PHOTO_SPEC.test(t) || optics && /\b(?:for|on) (?:the |your )?(?:sony |arri |canon )?(?:fx\d+|alexa|cinema cameras?)\b/i.test(t)) return "reject";
+  if (optics && !/\bfor (?:the )?(?:cine|cinema) cameras?/i.test(t) && (CINE_GLASS.test(lead) || /\bT\/?\d(?:\.\d+)?\b.*\bPL[- ]mount/i.test(lead))) return "gear";
+  if (CINE_BODY.test(t) && !/\b(?:for|on|with) (?:the |your )?(?:\w+ ){0,2}cinema camera/i.test(t) && !(optics && /\b(?:for|on|with)\b/i.test(t))) return "gear";
+  if (launch && (optics || /\b(?:cameras?|lighting kit|lights?|gimbal|drone|flash|microphone)\b/i.test(t) || /\b(?:viltrox|arri|canon|nikon|sony|fujifilm|panasonic|leica|sigma|tamron|tilta|dji|blackmagic design)\b/i.test(t)) && !WORKFLOW_I.test(t)) return "reject";
+  if (optics && /\b(?:viltrox|lens kit|compact lenses|anamorphic lenses|photo lenses|lenses for)\b/i.test(t)) return "reject";
+  return "other";
+}
+
 function cineVerdict(x, ctx = {}) {
   const t = both(x), all = t + " " + body(x), src = String(x.s || "") + " " + String(x.d || "") + " " + String(x.u || "");
   const no = (why) => ({ keep: false, topic: "", pillar: "", why, code: NO_CODE[why] || "outside_cinematography", hot: false });
@@ -132,7 +159,13 @@ function cineVerdict(x, ctx = {}) {
   if (TABLOID_SRC.test(src)) return no("not about cinematography");
   if (CLICKBAIT_FLUFF.test(t)) return no("not about cinematography");
   if (x.mk && !titleContext(x.t||x.te, x.mk, x.n)) return no("ambiguous film title");
-  const yes = (v) => { v.pillar = cinePillar(x, v, ctx); return v; };
+  const scope = gearScope(x);
+  if (scope === "reject") return no("kit that is not a cinema tool");
+  const yes = (v) => {
+    if (v.topic === "tech" && scope === "craft") v.topic = "crafts";
+    v.pillar = cinePillar(x, v, ctx);
+    return v.pillar === "gear_optics" && scope !== "gear" ? no("kit that is not a cinema tool") : v;
+  };
   const house = HOUSE.test(src), pure = PURE.test(src) || (x.m === "a" || x.m === "v") && /cinematograph(?:y|ers?|innen)\b/i.test(String(x.s || "")), ft = fold(t);
   // ctx.dop: every followed name; ctx.sure: those not shared with anyone else in the news
   const named = !!(ctx.dop && ctx.dop.test(ft)), sure = !!(ctx.sure && ctx.sure.test(ft));
@@ -143,18 +176,18 @@ function cineVerdict(x, ctx = {}) {
   if (NOISE.test(t) && !(who && /interview|oscar/i.test(t))) return no("not about cinematography");
   if (isDeath(x)) return who || named || house ? yes({ keep: true, topic: "news", why: "obituary", hot: false, obit: true }) : no("an obituary of someone else");
   // product news: only tools made for cinema, and only the tool itself (no firmware, apps, phones, deals, broadcast)
-  const cinekit = CINEKIT.test(t), teach = TEACH.test(src), product = KIT.test(t) && (NEWKIT.test(t) && !(teach && /\b(?:why|how|where|rule|look)\b/i.test(t)) || !who && !craft && !film && !teach);
+  const cinekit = scope === "gear" || CINEKIT.test(t), teach = TEACH.test(src), product = KIT.test(t) && (NEWKIT.test(t) && !(teach && /\b(?:why|how|where|rule|look)\b/i.test(t)) || !who && !craft && !film && !teach);
   const people = named || /\b(?:cinematographer|director of photography|dop|dp)\b/i.test(t);
   const cinecam = /\bcinema cameras?\b|\brialto\b|\bv-?raptor\b/i.test(t) && !/\bfirmware\b|\bapps?\b|\bios\b|\bversion \d|\bhousing\b|\bpre-?order|\bdeals?\b|\bsave\b/i.test(t);
   const lesson = COLORIST.test(src) && /\b(?:how|why|start here|balance|look|colou?r|grad\w*)\b/i.test(t) && !/\b(?:update|released|version)\b/i.test(t);
   if (SMALL.test(t) && !people && !LIGHTCRAFT.test(t) && !lesson && !cinecam) return no("consumer, software or broadcast kit");
-  if (product && x.k !== "Interview" && !people && !film && !(craft && house) && !LIGHTCRAFT.test(t)) return cinekit && !/\brumou?rs?\b|\bvs\.?\b|better than|over the\b|\bbest\b.*\bcameras\b|\bworst\b/i.test(t) ? yes({ keep: true, topic: "tech", why: "a cinema tool", hot: false }) : no("kit that is not a cinema tool");
+  if (scope !== "craft" && (product || scope === "gear") && x.k !== "Interview" && !people && !film && !(craft && house) && !LIGHTCRAFT.test(t)) return cinekit && !/\brumou?rs?\b|\bvs\.?\b|better than|over the\b|\bbest\b.*\bcameras\b|\bworst\b/i.test(t) ? yes({ keep: true, topic: "tech", why: "a cinema tool", hot: false }) : no("kit that is not a cinema tool");
   const award = AWARD.test(t), own = OWN_AWARD.test(t) && (/\b(?:awards?|awarded|nomin\w*|nominees?|winners?|wins?|honou?r\w*|prize|jur(?:y|ies)|competition|line-?up)\b/i.test(t) || who || named);
   if (own && award && !/\b(?:shop|market|badge|actors?|actress|editor|soundscoring|vip)\b/i.test(t)) return yes({ keep: true, topic: "awards", why: "", hot: named || film, people: who || named });
   if (award && !who && !named && !/cinematograph|photograph|camera/i.test(all.slice(0, t.length + 160))) return no("awards news without cinematography");
   // The making of a known film: marked by the gather, which knows who shot it (scripts/lib/making.mjs)
   if (x.mk && (x.n || []).length) return yes({ keep: true, topic: "bts", why: "", hot: true, people: true });
-  const context = who || cinekit || SURE.test(t) || teach || CASE(x, t) || /\bhow (?:to|i) (?:light|shoot|frame|expose|film)\b|\bnight exteriors?\b/i.test(t) || pure && !KIT.test(t) || named || (craft && (FILMCTX.test(all) || film || house || /cinematography\.com/i.test(src))) || (film && /\b(?:shot|filmed|filming|camera|imax|look|visual|editor|editing|production design|stunt|vfx)\b/i.test(t)) || (house && (FILMCTX.test(all) || x.m === "v" || x.m === "a"));
+  const context = scope === "craft" && PRACTICE.test(t) && CINEKIT.test(t) || who || cinekit || SURE.test(t) || teach || CASE(x, t) || /\bhow (?:to|i) (?:light|shoot|frame|expose|film)\b|\bnight exteriors?\b/i.test(t) || pure && !KIT.test(t) || named || (craft && (FILMCTX.test(all) || film || house || /cinematography\.com/i.test(src))) || (film && /\b(?:shot|filmed|filming|camera|imax|look|visual|editor|editing|production design|stunt|vfx)\b/i.test(t)) || (house && (FILMCTX.test(all) || x.m === "v" || x.m === "a"));
   if (!context) return no("nothing about how a film is shot");
   // a name shared with someone else: the summary has to speak of film
   if (!who && named && !sure && !pure && !craft && !film && !FILMCTX.test(all)) return no("a namesake");
@@ -178,7 +211,7 @@ const NO_CODE = { "consumer, software or broadcast kit": "reject_consumer_gear",
    societies_festivals  prizes, nominations and news of the cinematographers' societies and Camerimage
    interviews           a cinematographer or crew member speaking: interview, talk, masterclass, podcast
    workflow_color       film stock, lab, DI, color, LUT and ACES, dailies, virtual production
-   gear_optics          cameras, lenses, lights and grip made for cinema
+   gear_optics          cinema cameras, cine lenses and vintage glass used for filmmaking
    case_studies         how a film or a scene was shot, and everything else about the craft */
 const CINE_PILLARS = ["case_studies", "interviews", "gear_optics", "workflow_color", "societies_festivals"];
 const CINE_PILLAR_LABEL = { case_studies: "Case Studies", interviews: "Interviews", gear_optics: "Gear & Optics", workflow_color: "Film & Color", societies_festivals: "Societies & Honors" };

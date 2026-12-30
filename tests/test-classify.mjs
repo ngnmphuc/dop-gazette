@@ -347,7 +347,11 @@ for (const u of ["https://www.hancinema.net/hancinema-news-cinematographer-hong-
   reject("손흥민, 토트넘전 결승골… 축구 팬들 열광", "");
   keep("‘Sunderland ’Til I Die’ cinematographer on filming the Premier League", "film");
   reject("Netflix football docuseries: cinematographer on shooting the World Cup in 8K", "film");
-  keep("Viltrox AF 40mm F1.2 Pro lens review for cinema cameras", "tech");
+  reject("The American Society of Cinematographers | Viltrox Launches AF 40mm F1.2 Pro", "core");
+  check(!screenStored({ t: "Viltrox Launches AF 40mm F1.2 Pro", d: "theasc.com", tg: ["lens"] }, "core").ok, "reject archived photo product on ASC");
+  keep("Vintage Canon FD lenses for filmmaking", "tech");
+  keep("Viltrox announces 40mm T2.0 Cine Lens", "tech");
+  reject("Viltrox AF 40mm F1.2 Pro lens review for cinema cameras", "tech");
   keep("Roger Deakins, CBE, ASC, BSC on lighting ‘Empire of Light’", "film");
   keep("BSC Awards 2027 nominees announced for Best Cinematography", "film");
   keep("Lol Crawley BSC talks ‘The Brutalist’", "film");

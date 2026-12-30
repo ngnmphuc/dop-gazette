@@ -1,6 +1,6 @@
 // Lọc và phân loại tin: có liên quan đến cinematography không, thuộc dạng nào, nhắc tới ai trong watchlist.
 import { titleContext } from "../../js/wordfilm.js";
-import { ascIssueIndex } from "../../js/cinegate.js";
+import { ascIssueIndex, gearScope } from "../../js/cinegate.js";
 import { isMaking } from "./making.mjs";
 import { norm, fold } from "./util.mjs";
 import { filmNewsV4, FILTER_RULES_V4 } from "./filter-v4.mjs";
@@ -570,6 +570,8 @@ export function cineReject(story) {
     const m = r.re.exec(t);
     if (m && !(r.unless && r.unless.test(t))) return { code: r.code, why: r.code.replace(/^reject_/, "").replace(/_/g, " ") + ": " + m[0].trim() };
   }
+  if (gearScope({ t: story.title, te: story.titleEn, x: story.desc }) === "reject")
+    return { code: "reject_consumer_gear", why: "outside cinema camera and optics coverage" };
   return null;
 }
 export function screen(story) {

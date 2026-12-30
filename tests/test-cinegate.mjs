@@ -7,6 +7,18 @@ const now = Date.parse("2026-12-24T05:00:00Z");
 const ctx = gateContext({ festivals: [], announced: [{ id: "oscars", films: [], cats: [{ a: "Best Cinematography", n: [{ t: "Dune: Part Three" }, { t: "The Odyssey" }, { t: "Digger" }, { t: "La Bola Negra" }] }] }] },
   { names: [{ name: "Linus Sandgren" }, { name: "Hoyte van Hoytema" }, { name: "Emmanuel Lubezki" }, { name: "Adolpho Veloso" }, { name: "Caleb Deschanel" }, { name: "Roger Deakins" }, { name: "Ben Davis", hints: ["Ben Davis BSC"] }, { name: "Kim Ji-yong" }] }, now);
 const v = (t, s = "Example", o = {}) => cineVerdict({ id: t, t, s, k: "News", ...o }, ctx);
+for (const t of [
+  "The American Society of Cinematographers | Viltrox Launches AF 40mm F1.2 Pro",
+  "Viltrox AF 40mm F1.2 Pro lens review for cinema cameras",
+  "New cage for Sony FX6 cinema camera", "ARRI launches SkyPanel lights",
+  "Vintage Canon FD lenses for portrait photography", "Sony announces mirrorless camera",
+  "New 50mm lens for Sony FX3", "Vintage Helios 44 lens review",
+]) check(!v(t, "The ASC", { x: "Works with ARRI ALEXA 35 and PL mount cameras." }).keep, "exclude gear: " + t);
+for (const t of ["Sony FX6 camera review", "ARRI ALEXA 35", "Viltrox launches 40mm T2.0 Cine Lens",
+  "Vintage Canon FD lenses for filmmaking", "Using vintage Helios 44 lenses for cinematography",
+  "Canon Cinema EOS C400 announced"])
+  check(v(t, "The ASC").pillar === "gear_optics", "cinema gear: " + t);
+check(v("Film Noir Lighting in a Tight Space | Aputure STORM XT52", "The ASC").pillar === "case_studies", "lighting lesson stays outside gear");
 for (const t of ["Phoebe Rensink // Cinematography Reel 2022", "DP Reel 2027", "Director of Photography | Reel", "Cinematography 2026 Reel", "ARRI France Showreel 2026 [4K HDR]", "Cinematography Show Reel", "DP Demo-Reel", "Dune: Part Three - Zendaya And Her Camera Featurette"]) {
   check(!v(t, "ARRIChannel", { m: "v", n: ["Linus Sandgren"] }).keep, "skip promo: " + t);
 }
