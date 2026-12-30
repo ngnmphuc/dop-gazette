@@ -3,6 +3,194 @@
  "checked": "2026-12-30",
  "films": [
   {
+   "t": "One Battle After Another",
+   "y": 2025,
+   "dop": "Michael Bauman",
+   "k": [
+    {
+     "n": "VistaVision and the intended aspect ratio",
+     "tp": [
+      "Format",
+      "Camera"
+     ],
+     "x": "The film was shot in the 1.50:1 aspect ratio using VistaVision, allowing viewers in specialized theaters to experience the full scale and intended framing.",
+     "src": [
+      [
+       "The Film Stage",
+       "https://thefilmstage.com/youre-leaning-into-the-ugliness-michael-bauman-on-shooting-one-battle-after-another-for-paul-thomas-anderson/"
+      ]
+     ],
+     "kw": [
+      "vistavision",
+      "aspect",
+      "ratio",
+      "format"
+     ]
+    },
+    {
+     "n": "Lighting a tiny set entirely from outside",
+     "tp": [
+      "Lighting"
+     ],
+     "x": "Bob and Willa's house measured about 500 square feet and required all lights to be placed outside while it poured rain, leaving barely enough room for the camera.",
+     "src": [
+      [
+       "The Film Stage",
+       "https://thefilmstage.com/youre-leaning-into-the-ugliness-michael-bauman-on-shooting-one-battle-after-another-for-paul-thomas-anderson/"
+      ]
+     ],
+     "kw": [
+      "lighting",
+      "small",
+      "exterior",
+      "interior"
+     ]
+    },
+    {
+     "n": "Embracing drab practical locations",
+     "tp": [
+      "Lighting",
+      "Camera"
+     ],
+     "x": "To capture the oppressive look of modern America, production sought out banal spaces like a prison room and a medal ceremony hall, using existing lighting and multiple shadows on faces.",
+     "src": [
+      [
+       "The Film Stage",
+       "https://thefilmstage.com/youre-leaning-into-the-ugliness-michael-bauman-on-shooting-one-battle-after-another-for-paul-thomas-anderson/"
+      ]
+     ],
+     "kw": [
+      "practical",
+      "locations",
+      "shadows",
+      "lighting"
+     ]
+    },
+    {
+     "n": "Raw hospital scene lighting",
+     "tp": [
+      "Lighting"
+     ],
+     "x": "In the prison hospital set, the overhead bed light was used with a small bounce into the ceiling for ambiance and a desk practical turned on to keep the aesthetic raw and bland.",
+     "src": [
+      [
+       "The Film Stage",
+       "https://thefilmstage.com/youre-leaning-into-the-ugliness-michael-bauman-on-shooting-one-battle-after-another-for-paul-thomas-anderson/"
+      ]
+     ],
+     "kw": [
+      "hospital",
+      "lighting",
+      "bland",
+      "practical"
+     ]
+    },
+    {
+     "n": "Minimal footprint in working spaces",
+     "tp": [
+      "Lighting",
+      "Camera"
+     ],
+     "x": "Shooting inside a working grocery store involved keeping the footprint minimal by taking one checkout lane, using the existing sun, and adding a touch of negative fill or fill light.",
+     "src": [
+      [
+       "The Film Stage",
+       "https://thefilmstage.com/youre-leaning-into-the-ugliness-michael-bauman-on-shooting-one-battle-after-another-for-paul-thomas-anderson/"
+      ]
+     ],
+     "kw": [
+      "grocery",
+      "store",
+      "footprint",
+      "fill"
+     ]
+    },
+    {
+     "n": "Jittery and natural camera movement",
+     "tp": [
+      "Camera",
+      "Movement"
+     ],
+     "x": "Camera placement and movement embraced natural jitteriness throughout the scene as a positive part of the experience rather than a flaw.",
+     "src": [
+      [
+       "The Film Stage",
+       "https://thefilmstage.com/youre-leaning-into-the-ugliness-michael-bauman-on-shooting-one-battle-after-another-for-paul-thomas-anderson/"
+      ]
+     ],
+     "kw": [
+      "camera movement",
+      "jittery",
+      "handheld",
+      "natural"
+     ]
+    },
+    {
+     "n": "Skipping last looks before rolling",
+     "tp": [
+      "Camera"
+     ],
+     "x": "The production skipped last looks from the makeup department before shooting, leaving hair and wardrobe without a final cleanup.",
+     "src": [
+      [
+       "The Film Stage",
+       "https://thefilmstage.com/youre-leaning-into-the-ugliness-michael-bauman-on-shooting-one-battle-after-another-for-paul-thomas-anderson/"
+      ]
+     ],
+     "kw": [
+      "makeup",
+      "wardrobe",
+      "last looks",
+      "preparation"
+     ]
+    }
+   ],
+   "more": [
+    {
+     "k": "Feature",
+     "t": "Interview With \"One Battle After Another\" Cinematographer Michael Bauman",
+     "s": "Next Best Picture",
+     "u": "https://www.youtube.com/watch?v=tdfLFpWtPvI",
+     "p": "2026-03-04"
+    },
+    {
+     "k": "Feature",
+     "t": "One Battle After Another with Cinematographer Michael Bauman",
+     "s": "Cinemapod",
+     "u": "https://podcasts.apple.com/us/podcast/one-battle-after-another-with-cinematographer-michael/id1515134150?i=1000750300526",
+     "p": "2026-02-18"
+    },
+    {
+     "k": "Feature",
+     "t": "One Battle After Another DP Michael Bauman Talks Rooftop & Chase Scenes, More | Interview",
+     "s": "ComingSoon Interviews",
+     "u": "https://www.youtube.com/watch?v=pT1_SxTxRL8",
+     "p": "2026-01-21"
+    },
+    {
+     "k": "Feature",
+     "t": "Cinematographer Michael Bauman Discusses 'One Battle After Another\"",
+     "s": "AwardsRadar",
+     "u": "https://www.youtube.com/watch?v=YAkujg8ncfk",
+     "p": "2026-01-19"
+    },
+    {
+     "k": "Feature",
+     "t": "ONE BATTLE AFTER ANOTHER | DP Michael Bauman & Producer Sara Murphy | ShotDeck: Shot Talk",
+     "s": "ShotDeck",
+     "u": "https://www.youtube.com/watch?v=ih_vKRnrwPU",
+     "p": "2025-11-26"
+    },
+    {
+     "k": "Interview",
+     "t": "“You’re Leaning Into the Ugliness”: Michael Bauman on Shooting One Battle After Another for Paul Thomas Anderson",
+     "s": "The Film Stage",
+     "u": "https://thefilmstage.com/youre-leaning-into-the-ugliness-michael-bauman-on-shooting-one-battle-after-another-for-paul-thomas-anderson/",
+     "p": "2026-01-20"
+    }
+   ]
+  },
+  {
    "t": "All of a Sudden",
    "y": 2026,
    "dop": "Alan Guichaoua",
