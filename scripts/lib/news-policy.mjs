@@ -46,6 +46,12 @@ export function gamblingLink(url) {
   } catch { return false; }
 }
 
+// Search feeds also return CMS directories and Sabzian's director taxonomy.
+export function nonArticlePath(host, path) {
+  return /^\/wp-includes(?:\/|$)/i.test(path)
+    || (host === "sabzian.be" && /^\/(?:index\.php\/)?director\/[^/]+\/?$/i.test(path));
+}
+
 export function newsExclusion(x) {
   const raw = String(x.t || x.title || "").trim();
   const translated = String(x.te || x.titleEn || "").trim();
@@ -57,6 +63,8 @@ export function newsExclusion(x) {
   let parsed;
   try { if (url) { parsed = new URL(url); dom = parsed.hostname.replace(/^www\./,""); } } catch { /* malformed feed URL */ }
   if (cs.gamblingLink || (Array.isArray(cs.outboundUrls) && cs.outboundUrls.some(gamblingLink))) return reason("gambling_promotion","contentSignals.outboundUrls");
+  if (parsed && nonArticlePath(dom, parsed.pathname)) return reason("not_article","url");
+  if ([raw, translated].some(t => /^index of \/\S*$/i.test(t))) return reason("not_article");
   if (!h) return null;
   if (/\b(?:casino (?:bonus|deposit|promo|free spins)|free spins|bet now|odds boost|sign[- ]up bonus|sponsored post|paid partnership|advertorial|coupon code|discount code|promo code|buy now|shop now)\b/i.test(h)) return reason("commercial_promo");
   if (parsed && podcastNamesake(x, parsed)) return reason("unrelated_namesake", "podcast_collection");

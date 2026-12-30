@@ -7,7 +7,7 @@ import { filmNewsV4, FILTER_RULES_V4 } from "./filter-v4.mjs";
 import { filmNewsCheck, FILM_NEWS_V, tabloidPersonal, isTvStory, isEditorialTvStory, pressReject, leadReject, castingOnly, craftRescue, quotedTitle, dbPage, majorNoise, majorPillar } from "./film-news.mjs";
 import { execMove, pillarOf } from "../../js/filmpillars.js";
 import { sportNews, SPORT_DOM } from "./sport.mjs";
-import { subjectCollision, tradeEvidence } from "./news-policy.mjs";
+import { nonArticlePath, subjectCollision, tradeEvidence } from "./news-policy.mjs";
 import { evaluateEditorialGate } from "./editorial-gate.mjs";
 import fsSync from "node:fs";
 import pathMod from "node:path";
@@ -269,6 +269,8 @@ export function junkUrl(u) {
   const p = x.pathname.replace(/\/{2,}/g, "/");
   const segs = p.replace(/\.(php|html?|aspx?)$/i, "").split("/").filter(Boolean);
   const host = x.hostname.toLowerCase().replace(/^www\./, "");
+
+  if (nonArticlePath(host, p)) return true;
 
   // [gather] Reprocess the feed after correcting article-vs-archive URL classification.
   // Real discussion topics use a numeric topic ID and a descriptive slug; they are editorial/community posts.

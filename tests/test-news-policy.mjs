@@ -1,6 +1,6 @@
 // Runs inside test-film-news.mjs (required deploy suite), with no network or keys.
 import assert from "node:assert/strict";
-import { filmGate, screen, screenStored } from "../scripts/lib/classify.mjs";
+import { filmGate, screen, screenStored, junkUrl } from "../scripts/lib/classify.mjs";
 import { judgePress, verdictOf } from "../scripts/lib/press-ai.mjs";
 import { extractContentSignals } from "../scripts/lib/content-signals.mjs";
 import { compactSignals } from "../scripts/lib/cluster.mjs";
@@ -8,6 +8,9 @@ import { newsExclusion } from "../scripts/lib/news-policy.mjs";
 import { curateBatch } from "../scripts/curate-news-gemini.mjs";
 
 const spam = [
+  ["Paula Delsol","sabzian.be","director/paula-delsol","Site: Sabzian","not_article"],
+  ["Paula Delsol","sabzian.be","index.php/director/paula-delsol/?page=2","Site: Sabzian","not_article"],
+  ["Index of /wp-includes/pomo/","sensesofcinema.com","wp-includes/pomo/","Site: Senses of Cinema","not_article"],
   ["United Way of Sheboygan County Now Accepting 2027 Spirit Award Nominations","seehafernews.com","spirit-award-nominations","Awards: Spirit Awards","unrelated_namesake"],
   ["Spirit Awards celebrate local United Way volunteers","example.org","awards","Awards: Spirit Awards","unrelated_namesake"],
   ["Flatpack Festival","lwlies.com","flatpack-festival","Site: Little White Lies","not_article"],
@@ -19,6 +22,12 @@ const spam = [
   ["BondIt Media Capital Closes $50 Million Credit Facility With East West Bank","deadline.com","bank","deadline-film","corporate_finance"],
   ["SmallRig RM 06B Macro Photography LED Light","nofilmschool.com","led","no-film-school","product_listing","Ideal for macro image capture, this kit delivers powerful lighting."],
 ].map(([t,d,path,f,reason,x=""])=>({ t,d,u:"https://www."+d+"/"+path,f,reason,x }));
+for (const u of ["https://sabzian.be/director/paula-delsol","https://www.sensesofcinema.com/wp-includes/pomo/"]) assert.ok(junkUrl(u),u);
+assert.equal(newsExclusion({title:"Index of /uploads/",url:"https://example.org/uploads/"})?.code,"not_article");
+for (const u of ["https://sabzian.be/text/paula-delsol","https://sabzian.be/index.php/screening-room/interview-with-peter-watkins","https://example.org/director/paula-delsol","https://www.sensesofcinema.com/2026/feature-articles/paula-delsol/"]) {
+  assert.equal(junkUrl(u),false,u);
+  assert.equal(newsExclusion({t:"Paula Delsol",u}),null,u);
+}
 for(const item of spam) {
   for(const ai of [undefined,{k:1,p:"craft",c:1}]) {
     const res = filmGate({...item,ai});
