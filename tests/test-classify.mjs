@@ -286,6 +286,9 @@ reject("Actor ♥ Cinematographer couple born..'Premarital pregnancy' Ahn Si-ha,
 reject("Musical actress Ahn Si-ha and her cinematographer husband get married ‘one year after registering their marriage’… Son's first birthday party and special celebration", "");
 reject("Jang Na-ra, '6 years younger' ♥ Cinematographer husband revealed", "");
 reject("Star Cinematographer Ties the Knot With K-Drama Actress", "core");
+reject("Meera Vasudevan Announces Divorce From Cinematographer Vipin Puthiyankam", "");
+reject("Cinematographer confirms his divorce from actor", "core");
+keep("Cinematographer on lighting the divorce scene in ‘Marriage Story’", "film");
 keep("Director Jane Doe and her cinematographer husband on shooting their new film", "");
 keep("Roger Deakins on lighting the wedding scene in ‘1917’", "");
 { const r = screenStored({ t: "배우♥촬영감독 부부 탄생했다..'혼전임신' 안시하, 13일 뒤늦은 결혼식[전문]", te: "Actor ♥ Cinematographer couple born..'Premarital pregnancy' Ahn Si-ha, belated wedding on the 13th [Full text]", d: "sportschosun.com", f: "Search (ko): 촬영감독 영화" }); check(!r.ok && r.code === "tabloid_personal_life", `stored story: tabloid_personal_life on the original or the translation (${r.why})`); }
