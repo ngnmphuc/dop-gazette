@@ -15,13 +15,9 @@ on:
         type: boolean
         default: false
       archive_limit:
-        description: "Max non-FYC PDFs to archive to Cloudflare R2 in this run (FYC PDFs are archived first; default 25)"
+        description: "Max FYC PDFs to archive to Cloudflare R2 in this run (FYC-only policy; default 200)"
         type: string
-        default: "25"
-      fyc_only:
-        description: "Archive only unarchived FYC screenplays to R2 (skip non-FYC uploads)"
-        type: boolean
-        default: false
+        default: "200"
       test_r2:
         description: "Run --test-r2 PutObject->HeadObject->DeleteObject probe before archiving"
         type: boolean
@@ -68,7 +64,7 @@ jobs:
           R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME || vars.R2_BUCKET_NAME }}
           R2_PUBLIC_BASE_URL: ${{ secrets.R2_PUBLIC_BASE_URL || vars.R2_PUBLIC_BASE_URL }}
         run: node scripts/fetch-screenplays.mjs --test-r2
-      - name: Fetch, enrich, and archive screenplays to Cloudflare R2 (0 Gemini API calls)
+      - name: Fetch, enrich, and archive FYC screenplays to Cloudflare R2 (0 Gemini API calls)
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
           R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
@@ -80,18 +76,16 @@ jobs:
         run: |
           ARGS=""
           if [ "${{ inputs.dry_run }}" = "true" ]; then ARGS="$ARGS --dry-run"; fi
-          FYC_ARG=""
-          if [ "${{ inputs.fyc_only }}" = "true" ]; then FYC_ARG="--fyc-only"; fi
-          AL="${{ inputs.archive_limit || '25' }}"
+          AL="${{ inputs.archive_limit || '200' }}"
           set +e
-          node scripts/fetch-screenplays.mjs --out data/screenplays-pdf.json --archive-limit "$AL" $FYC_ARG | tee screenplays.log
+          node scripts/fetch-screenplays.mjs --out data/screenplays-pdf.json --archive-limit "$AL" | tee screenplays.log
           rc=${PIPESTATUS[0]}
           set -e
           if [ "$rc" -ne 0 ]; then
             { echo "### Screenplays (fetch failed)"; echo '```'; tail -40 screenplays.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
             exit "$rc"
           fi
-          node scripts/screenplay-catalog.mjs data --discover --archive-limit "$AL" $FYC_ARG $ARGS | tee catalog.log
+          node scripts/screenplay-catalog.mjs data --discover --archive-limit "$AL" $ARGS | tee catalog.log
           { echo "### Screenplays"; echo '```'; tail -30 screenplays.log; echo "---"; tail -30 catalog.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Wait until no gather run is in progress
         if: ${{ inputs.dry_run != true }}

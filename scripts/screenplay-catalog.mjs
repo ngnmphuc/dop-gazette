@@ -283,10 +283,9 @@ for (const item of items) item.isFyc = isFycScreenplay(item);
 if (process.argv.includes("--discover") && !process.argv.includes("--dry-run")) {
   const alIdx = process.argv.indexOf("--archive-limit");
   const archiveLimit = alIdx > -1 && process.argv[alIdx + 1] ? Number(process.argv[alIdx + 1]) : undefined;
-  const fycOnly = process.argv.includes("--fyc-only");
   const tmdbRes = await enrichMissingWithTmdb(items, { wlNames: enricher.wlNames });
   if (!tmdbRes.skipped) console.log("TMDB enriched", tmdbRes.enriched, "of", tmdbRes.queried, "queried");
-  await archiveScreenplaysToR2(items, { archiveLimit, fycOnly });
+  await archiveScreenplaysToR2(items, { archiveLimit });
 }
 const films = items.filter((x) => x.mediaType === "film").length;
 const meta = {

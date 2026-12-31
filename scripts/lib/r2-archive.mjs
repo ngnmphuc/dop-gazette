@@ -1,6 +1,7 @@
 // Cloudflare R2 S3-compatible PDF archiver using official @aws-sdk/client-s3.
-// Prioritizes archiving ALL unarchived FYC screenplays first, then Non-FYC up to archiveLimit.
-// Supports --test-r2 healthcheck probe (PutObject -> HeadObject -> DeleteObject) and --fyc-only mode.
+// Strictly FYC-only: downloads and uploads ONLY FYC screenplays to R2 (up to archiveLimit, default 200).
+// Non-FYC archive scripts stay in data/screenplays.json with their source links and are never uploaded to R2.
+// Supports --test-r2 healthcheck probe (PutObject -> HeadObject -> DeleteObject).
 import crypto from "node:crypto";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -109,7 +110,11 @@ export function getR2Config(env = process.env) {
   const bucketName = String(env.R2_BUCKET_NAME || "").trim();
   const publicBaseUrl = String(env.R2_PUBLIC_BASE_URL || "").trim().replace(/\/+$/, "");
   const keyPrefix = String(env.R2_KEY_PREFIX || "screenplays").trim().replace(/^\/+|\/+$/g, "") || "screenplays";
-  const archiveLimit = Math.max(0, Number(env.R2_ARCHIVE_LIMIT || 25) || 25);
+  const rawLimit = env.R2_ARCHIVE_LIMIT;
+  const archiveLimit =
+    rawLimit !== undefined && rawLimit !== "" && Number.isFinite(Number(rawLimit))
+      ? Math.max(0, Number(rawLimit))
+      : DEFAULT_FYC_CEILING;
 
   const missing = [];
   if (!accountId) missing.push("R2_ACCOUNT_ID");
@@ -319,6 +324,7 @@ export async function archivePdfToR2(
   cfg,
   { client, sdk, fetchImpl = fetch, timeoutMs = 25000, nowDate = new Date() } = {}
 ) {
+  if (!isFycScreenplay(item)) return { status: "skipped-non-fyc", reason: "policy: FYC-only" };
   const sourcePdfUrl = candidateDirectPdfUrl(item);
   if (!sourcePdfUrl) return { status: "skipped", reason: "no-direct-pdf-url" };
   if (item.r2Key && item.r2Url) return { status: "existing", reason: "already-archived" };
@@ -401,9 +407,9 @@ export function formatR2Summary(summary) {
   const fycArchived = summary.fyc.alreadyOnR2 + summary.fyc.uploaded;
   const lines = [
     "=== Cloudflare R2 Archival Summary ===",
-    `  r2Configured       : ${summary.r2Configured}${summary.missingEnv.length ? ` (missing: ${summary.missingEnv.join(", ")})` : ""}${summary.fycOnly ? " [fyc-only]" : ""}`,
-    `  FYC                : eligible=${summary.fyc.eligible} | alreadyOnR2=${summary.fyc.alreadyOnR2} | uploaded=${summary.fyc.uploaded} | failed=${summary.fyc.failed}`,
-    `  Non-FYC            : eligible=${summary.nonFyc.eligible} | alreadyOnR2=${summary.nonFyc.alreadyOnR2} | uploaded=${summary.nonFyc.uploaded} | skippedByLimit=${summary.nonFyc.skippedByLimit} | failed=${summary.nonFyc.failed}`,
+    `  r2Configured       : ${summary.r2Configured}${summary.missingEnv.length ? ` (missing: ${summary.missingEnv.join(", ")})` : ""} (policy: FYC-only)`,
+    `  FYC                : eligible=${summary.fyc.eligible} | alreadyOnR2=${summary.fyc.alreadyOnR2} | uploaded=${summary.fyc.uploaded} | skippedByLimit=${summary.fyc.skippedByLimit} | failed=${summary.fyc.failed}`,
+    `  Non-FYC skipped (policy: FYC-only): ${summary.nonFycSkipped}`,
     `  skippedLoginWalled : ${summary.skippedLoginWalled}`,
     `  FYC R2 coverage    : ${fycArchived} / ${fycTotal} archived`,
   ];
@@ -474,8 +480,6 @@ export async function archiveScreenplaysToR2(
   {
     env = process.env,
     archiveLimit,
-    fycCeiling = DEFAULT_FYC_CEILING,
-    fycOnly = false,
     concurrency = 3,
     perHostDelayMs = 150,
     fetchImpl = fetch,
@@ -491,9 +495,9 @@ export async function archiveScreenplaysToR2(
     r2Configured: cfg.configured,
     missingEnv: cfg.missing,
     skipped: !cfg.configured,
-    fycOnly: Boolean(fycOnly),
+    policy: "fyc-only",
     fyc: makeBucketStats(),
-    nonFyc: makeBucketStats(),
+    nonFycSkipped: 0,
     eligible: 0,
     alreadyArchived: 0,
     existing: 0,
@@ -510,15 +514,17 @@ export async function archiveScreenplaysToR2(
   };
 
   const fycQueue = [];
-  const nonFycQueue = [];
 
   for (const item of items || []) {
     const fyc = isFycScreenplay(item);
     item.isFyc = fyc;
-    const bucket = fyc ? summary.fyc : summary.nonFyc;
+    if (!fyc) {
+      summary.nonFycSkipped++;
+      continue;
+    }
 
     if (item.r2Key && item.r2Url) {
-      bucket.alreadyOnR2++;
+      summary.fyc.alreadyOnR2++;
       summary.alreadyArchived++;
       summary.existing++;
       continue;
@@ -531,21 +537,19 @@ export async function archiveScreenplaysToR2(
       summary.skippedLoginWalled++;
       continue;
     }
-    bucket.eligible++;
+    summary.fyc.eligible++;
     summary.eligible++;
-    if (fyc) fycQueue.push(item);
-    else nonFycQueue.push(item);
+    fycQueue.push(item);
   }
 
   fycQueue.sort(compareArchivePriority);
-  nonFycQueue.sort(compareArchivePriority);
 
   if (!cfg.configured) {
     logger(formatR2Summary(summary));
     return summary;
   }
 
-  const nonFycLimit =
+  const fycCap =
     archiveLimit != null && Number.isFinite(Number(archiveLimit))
       ? Math.max(0, Number(archiveLimit))
       : cfg.archiveLimit;
@@ -567,7 +571,7 @@ export async function archiveScreenplaysToR2(
     return summary;
   }
 
-  const processOne = async (item, bucket) => {
+  const processOne = async (item) => {
     const res = await archivePdfToR2(item, cfg, { client: s3Client, sdk: s3Sdk, fetchImpl, timeoutMs, nowDate });
     if (res.status === "uploaded") {
       item.r2Key = res.r2Key;
@@ -575,31 +579,31 @@ export async function archiveScreenplaysToR2(
       item.r2ArchivedAt = res.r2ArchivedAt;
       item.r2Bytes = res.r2Bytes;
       item.r2Sha256 = res.r2Sha256;
-      bucket.uploaded++;
+      summary.fyc.uploaded++;
       summary.uploaded++;
       return true;
     }
     if (res.status === "download-failed") {
-      bucket.failed++;
+      summary.fyc.failed++;
       summary.downloadFailed++;
       summary.failed++;
-      if (bucket.failureSamples.length < 5) bucket.failureSamples.push({ kind: `HTTP ${res.httpStatus ?? "ERR"}`, reason: res.reason, url: res.url });
+      if (summary.fyc.failureSamples.length < 5) summary.fyc.failureSamples.push({ kind: `HTTP ${res.httpStatus ?? "ERR"}`, reason: res.reason, url: res.url });
       if (summary.downloadFailureSamples.length < 5) {
         summary.downloadFailureSamples.push({ httpStatus: res.httpStatus, reason: res.reason, url: res.url });
       }
     } else if (res.status === "not-pdf") {
-      bucket.failed++;
+      summary.fyc.failed++;
       summary.notPdfRejected++;
       summary.rejected++;
-      if (bucket.failureSamples.length < 5) bucket.failureSamples.push({ kind: "not-pdf", reason: res.reason, url: res.url });
+      if (summary.fyc.failureSamples.length < 5) summary.fyc.failureSamples.push({ kind: "not-pdf", reason: res.reason, url: res.url });
       if (summary.notPdfSamples.length < 5) {
         summary.notPdfSamples.push({ reason: res.reason, url: res.url });
       }
     } else if (res.status === "r2-put-failed") {
-      bucket.failed++;
+      summary.fyc.failed++;
       summary.r2PutFailed++;
       summary.failed++;
-      if (bucket.failureSamples.length < 5) bucket.failureSamples.push({ kind: res.code, reason: res.reason, url: res.url });
+      if (summary.fyc.failureSamples.length < 5) summary.fyc.failureSamples.push({ kind: res.code, reason: res.reason, url: res.url });
       if (summary.r2PutFailureSamples.length < 5) {
         summary.r2PutFailureSamples.push({ code: res.code, httpStatus: res.httpStatus, reason: res.reason, key: res.key });
       }
@@ -607,30 +611,16 @@ export async function archiveScreenplaysToR2(
     return false;
   };
 
-  // 1. Priority Queue: ALL unarchived FYC PDFs first (up to generous safety ceiling, ignoring non-FYC archiveLimit)
   if (fycQueue.length) {
-    const fycCap = Math.max(0, Number(fycCeiling) || DEFAULT_FYC_CEILING);
-    const fycRes = await runQueueWithPacing(fycQueue, (item) => processOne(item, summary.fyc), {
-      concurrency,
-      perHostDelayMs,
-      maxUploads: fycCap,
-    });
-    summary.fyc.skippedByLimit = Math.max(0, fycQueue.length - fycRes.processed);
-  }
-
-  // 2. Secondary Queue: Non-FYC PDFs only after FYC finishes, capped at archiveLimit (or skipped in --fyc-only mode)
-  if (fycOnly) {
-    summary.nonFyc.skippedByLimit = nonFycQueue.length;
-  } else if (nonFycQueue.length) {
-    if (nonFycLimit <= 0) {
-      summary.nonFyc.skippedByLimit = nonFycQueue.length;
+    if (fycCap <= 0) {
+      summary.fyc.skippedByLimit = fycQueue.length;
     } else {
-      const nonFycRes = await runQueueWithPacing(nonFycQueue, (item) => processOne(item, summary.nonFyc), {
+      const fycRes = await runQueueWithPacing(fycQueue, processOne, {
         concurrency,
         perHostDelayMs,
-        maxUploads: nonFycLimit,
+        maxUploads: fycCap,
       });
-      summary.nonFyc.skippedByLimit = Math.max(0, nonFycQueue.length - nonFycRes.processed);
+      summary.fyc.skippedByLimit = Math.max(0, fycQueue.length - fycRes.processed);
     }
   }
 
