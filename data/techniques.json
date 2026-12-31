@@ -1,7 +1,305 @@
 {
  "v": 2,
- "checked": "2026-12-30",
+ "checked": "2026-12-31",
  "films": [
+  {
+   "t": "Teenage Sex and Death at Camp Miasma",
+   "y": 2026,
+   "dop": "Eric K. Yue",
+   "k": [
+    {
+     "n": "Haze for the summer camp footage",
+     "tp": [
+      "Lens",
+      "Texture"
+     ],
+     "x": "Yue put a Black Pro-Mist 1 in front of the lens for the 1980s slasher scenes. The filter spreads a veil of haze across the image and takes some of the contrast out of the camp footage.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/teenage-sex-and-death-at-camp-miasma/"
+      ]
+     ],
+     "kw": [
+      "diffusion",
+      "haze",
+      "contrast",
+      "slasher"
+     ]
+    },
+    {
+     "n": "Grain that changes with memory",
+     "tp": [
+      "Texture",
+      "Color"
+     ],
+     "x": "Colorist Mikey Rossiter simulated a 16mm print in Resolve. The team varied the strength of the effect from scene to scene so the texture shifts with the way Kris remembers the movie.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/teenage-sex-and-death-at-camp-miasma/"
+      ]
+     ],
+     "kw": [
+      "memory",
+      "grain",
+      "resolve",
+      "print"
+     ]
+    },
+    {
+     "n": "Plan the cuts before scouting",
+     "tp": [
+      "Movement",
+      "Camera"
+     ],
+     "x": "Yue marked hidden cuts on storyboards before scouting the musical sequence. Rehearsing the moves on a phone to the song helped join eleven shots at different locations into one apparent take.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/teenage-sex-and-death-at-camp-miasma/"
+      ]
+     ],
+     "kw": [
+      "previs",
+      "timing",
+      "cuts",
+      "choreography"
+     ]
+    },
+    {
+     "n": "Put the camera on the performer’s back",
+     "tp": [
+      "Camera",
+      "Movement"
+     ],
+     "x": "For the unbroken cabin shot, the crew loaded an ARRIFLEX 235 with 200-foot rolls to keep the weight down. A SnorriCam on Jack Haven’s back kept the lens facing the performer throughout the run.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/teenage-sex-and-death-at-camp-miasma/"
+      ]
+     ],
+     "kw": [
+      "snorricam",
+      "cabin",
+      "rig",
+      "tracking"
+     ]
+    },
+    {
+     "n": "Two views of a single performance",
+     "tp": [
+      "Camera"
+     ],
+     "x": "Yue filmed the final scene in profile and from directly overhead at the same time. The second angle held a close-up on Kris, preserving the entire change in her expression in one take.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/teenage-sex-and-death-at-camp-miasma/"
+      ]
+     ],
+     "kw": [
+      "overhead",
+      "profile",
+      "coverage",
+      "reaction"
+     ]
+    }
+   ]
+  },
+  {
+   "t": "The Beloved",
+   "y": 2026,
+   "dop": "Álex de Pablo",
+   "k": [
+    {
+     "n": "Five cameras behind mirrors",
+     "tp": [
+      "Camera"
+     ],
+     "x": "For the opening encounter, the art department built two-way mirrors into the set. Five cameras behind them covered Bardem and Luengo for nearly twenty minutes with no crew in the room.",
+     "src": [
+      [
+       "ARRI",
+       "https://www.arri.com/news-es/alex-de-pablo-sobre-el-ser-querido"
+      ]
+     ],
+     "kw": [
+      "mirrors",
+      "multicamera",
+      "blocking",
+      "performance"
+     ]
+    },
+    {
+     "n": "Light the room before leaving it",
+     "tp": [
+      "Lighting"
+     ],
+     "x": "De Pablo adjusted the practicals before the opening scene and sent three ARRIMAX units through the windows. The key came from outside, leaving the actors free to play the scene without lighting changes.",
+     "src": [
+      [
+       "ARRI",
+       "https://www.arri.com/news-es/alex-de-pablo-sobre-el-ser-querido"
+      ]
+     ],
+     "kw": [
+      "windows",
+      "arrimax",
+      "practicals",
+      "daylight"
+     ]
+    },
+    {
+     "n": "Let the grain change between shots",
+     "tp": [
+      "Format",
+      "Texture",
+      "Color"
+     ],
+     "x": "De Pablo skipped a unifying LUT when cutting between digital, 16mm, 35mm and 65mm. Each format keeps its own grain and color response as the characters’ memories shift.",
+     "src": [
+      [
+       "ARRI",
+       "https://www.arri.com/news-es/alex-de-pablo-sobre-el-ser-querido"
+      ]
+     ],
+     "kw": [
+      "grain",
+      "formats",
+      "memory",
+      "color"
+     ]
+    },
+    {
+     "n": "Six cameras for one family meal",
+     "tp": [
+      "Camera",
+      "Movement",
+      "Format"
+     ],
+     "x": "De Pablo operated one of six cameras handheld at the outdoor family lunch. Mixing formats let the texture change within a single meal, filmed over a week of shifting daylight.",
+     "src": [
+      [
+       "ARRI",
+       "https://www.arri.com/news-en/alex-de-pablo-on-the-beloved"
+      ]
+     ],
+     "kw": [
+      "handheld",
+      "lunch",
+      "multicamera",
+      "formats"
+     ]
+    }
+   ]
+  },
+  {
+   "t": "The Secret Agent",
+   "y": 2025,
+   "dop": "Evgenia Alexandrova",
+   "k": [
+    {
+     "n": "Two sharp faces at opposite depths",
+     "tp": [
+      "Lens",
+      "In camera"
+     ],
+     "x": "At the reunion, Alexandrova used a split diopter to hold the boy’s eyes near the lens and his father’s eyes far behind him. In the ID room the same trick keeps a killer sharp behind his target.",
+     "src": [
+      [
+       "ARRI",
+       "https://www.arri.com/news-en/evgenia-alexandrova-afc-the-secret-agent-with-arri-alexa-35"
+      ]
+     ],
+     "kw": [
+      "diopter",
+      "focus",
+      "reunion",
+      "depth"
+     ]
+    },
+    {
+     "n": "Track into the airport glare",
+     "tp": [
+      "Lens",
+      "Movement"
+     ],
+     "x": "As the two killers arrive in Recife, the camera tracks sideways in a wide profile shot facing the airport windows. Alexandrova let the flares wash across their faces as they walked.",
+     "src": [
+      [
+       "ARRI",
+       "https://www.arri.com/news-en/evgenia-alexandrova-afc-the-secret-agent-with-arri-alexa-35"
+      ]
+     ],
+     "kw": [
+      "flare",
+      "airport",
+      "profile",
+      "tracking"
+     ]
+    },
+    {
+     "n": "Let faces go soft at the edges",
+     "tp": [
+      "Lens"
+     ],
+     "x": "On the 100mm L Series anamorphic, focus fell away sharply toward the sides. Alexandrova and Mendonça Filho kept shots where a face near the edge slips out of focus.",
+     "src": [
+      [
+       "ARRI",
+       "https://www.arri.com/news-en/evgenia-alexandrova-afc-the-secret-agent-with-arri-alexa-35"
+      ]
+     ],
+     "kw": [
+      "anamorphic",
+      "falloff",
+      "edges",
+      "focus"
+     ]
+    },
+    {
+     "n": "Follow a man until the crowd hides him",
+     "tp": [
+      "Movement",
+      "Camera"
+     ],
+     "x": "The crew laid track from inside the cinema out to the street. They filmed the exit as one take, raising the camera until the carnival swallowed up Wagner Moura. The edit shortened the move.",
+     "src": [
+      [
+       "ARRI",
+       "https://www.arri.com/news-en/evgenia-alexandrova-afc-the-secret-agent-with-arri-alexa-35"
+      ]
+     ],
+     "kw": [
+      "tracking",
+      "carnival",
+      "crowd",
+      "reveal"
+     ]
+    },
+    {
+     "n": "Grade the walls from memory",
+     "tp": [
+      "Color"
+     ],
+     "x": "In the final grade, Mendonça Filho adjusted the hues of walls and the ground in selected shots. Those small areas of color help the streets resemble the Recife he remembers.",
+     "src": [
+      [
+       "ARRI",
+       "https://www.arri.com/news-en/evgenia-alexandrova-afc-the-secret-agent-with-arri-alexa-35"
+      ]
+     ],
+     "kw": [
+      "recife",
+      "grade",
+      "walls",
+      "pavement"
+     ]
+    }
+   ]
+  },
   {
    "t": "One Battle After Another",
    "y": 2025,
@@ -2936,6 +3234,65 @@
        "https://www.motionpictures.org/2026/12/a-love-story-across-time-cinematographer-gris-jordana-on-crafting-the-timeless-beauty-of-la-bola-negra/"
       ]
      ]
+    },
+    {
+     "n": "Let the dancer set the camera’s rhythm",
+     "tp": [
+      "Movement"
+     ],
+     "x": "For the 1932 nightclub scene, Jordana asked operator Peke Griffin to follow Carlos on the first take. The camera stays with his dance in one continuous shot, picking up the rhythm of the seguiriya.",
+     "src": [
+      [
+       "Definition",
+       "https://definitionmagazine.com/features/dop-gris-jordana-on-capturing-the-interweaving-stories-of-la-bola-negra-in-35mm/"
+      ]
+     ],
+     "kw": [
+      "dance",
+      "rhythm",
+      "blocking",
+      "oner"
+     ]
+    },
+    {
+     "n": "Light the beach from the hills",
+     "tp": [
+      "Lighting",
+      "Night",
+      "In camera"
+     ],
+     "x": "Wind ruled out lighting balloons. Jordana scouted a beach where nearby hills gave her the angle and distance for a base level of light. Real fireworks then played over a deliberately dark scene.",
+     "src": [
+      [
+       "Definition",
+       "https://definitionmagazine.com/features/dop-gris-jordana-on-capturing-the-interweaving-stories-of-la-bola-negra-in-35mm/"
+      ]
+     ],
+     "kw": [
+      "beach",
+      "fireworks",
+      "wind",
+      "hills"
+     ]
+    },
+    {
+     "n": "Give a flashback its own palette",
+     "tp": [
+      "Color"
+     ],
+     "x": "Jordana and the directors switched to black and white for the last meeting between Rapún and Lorca. The sudden loss of color marks a flashback within a film already moving among three periods.",
+     "src": [
+      [
+       "Definition",
+       "https://definitionmagazine.com/features/dop-gris-jordana-on-capturing-the-interweaving-stories-of-la-bola-negra-in-35mm/"
+      ]
+     ],
+     "kw": [
+      "flashback",
+      "monochrome",
+      "time",
+      "lorca"
+     ]
     }
    ],
    "more": [
@@ -3136,6 +3493,110 @@
        "Y.M.Cinema",
        "https://ymcinema.com/2026/12/09/hollywood-film-cinematography-2026/"
       ]
+     ]
+    },
+    {
+     "n": "Dim daylight to reveal a laptop",
+     "tp": [
+      "Lighting",
+      "Color"
+     ],
+     "x": "At the farmhouse, a green curtain cut the window light behind Daniel and Jane. With less daylight competing, the laptop lights their faces from below and a blue-green cast settles over both of them.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/disclosure-day/"
+      ]
+     ],
+     "kw": [
+      "curtain",
+      "laptop",
+      "daylight",
+      "color"
+     ]
+    },
+    {
+     "n": "Balance the kitchen to the sun",
+     "tp": [
+      "Lighting",
+      "Exposure"
+     ],
+     "x": "For Scanlon’s appearance in the kitchen, Kamiński lit the faces up to the level of the sunny exterior. The windows hold their view and the room stays dark, giving the people an oddly artificial brightness.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/disclosure-day/"
+      ]
+     ],
+     "kw": [
+      "windows",
+      "balance",
+      "kitchen",
+      "contrast"
+     ]
+    },
+    {
+     "n": "Grade the negative against a print",
+     "tp": [
+      "Negative",
+      "Color"
+     ],
+     "x": "Kamiński had both the test negative and a positive print scanned. He asked the color team to match the negative scan to the print, using the print’s rendering of the emulsion as the reference for the grade.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/disclosure-day/"
+      ]
+     ],
+     "kw": [
+      "print",
+      "negative",
+      "grade",
+      "reference"
+     ]
+    },
+    {
+     "n": "Move the ground beneath a stationary train",
+     "tp": [
+      "In camera",
+      "Movement"
+     ],
+     "x": "For the climb out of the car, the crew fixed it to a stationary train and moved the ground underneath. Sparks, dust and smoke sell the motion around the actors as they climb onto the roof.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/disclosure-day/"
+      ]
+     ],
+     "kw": [
+      "train",
+      "ground",
+      "motion",
+      "sparks"
+     ]
+    },
+    {
+     "n": "Let the train block the sun",
+     "tp": [
+      "Lighting",
+      "Movement"
+     ],
+     "x": "Kamiński matched the sunlight from the location shoot for the stunt work. He let the caboose block the sun and used the curve in the track to motivate changes in the light during the escape.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/disclosure-day/"
+      ],
+      [
+       "Definition",
+       "https://definitionmagazine.com/features/production-disclosure-day/"
+      ]
+     ],
+     "kw": [
+      "sunlight",
+      "train",
+      "continuity",
+      "shadow"
      ]
     }
    ]
@@ -4694,6 +5155,87 @@
        "No Film School",
        "https://nofilmschool.com/lighthouse-robert-eggers-blaschke-interview"
       ]
+     ]
+    },
+    {
+     "n": "Shape the sky outside small windows",
+     "tp": [
+      "Lighting",
+      "Exposure"
+     ],
+     "x": "Blaschke bounced 18K and 9K HMIs into a sweep of muslin outside the windows. He varied the brightness across the cloth to steer daylight through the room, usually keeping the lens at T2.8.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/robert-eggers-the-lighthouse/"
+      ]
+     ],
+     "kw": [
+      "muslin",
+      "windows",
+      "bounce",
+      "daylight"
+     ]
+    },
+    {
+     "n": "Meter the filter again under tungsten",
+     "tp": [
+      "Exposure",
+      "Night"
+     ],
+     "x": "Under tungsten the filter cost an extra two thirds of a stop. Blaschke lit night interiors for ISO 50, putting 100 to 200 foot-candles on the actors so he could hold T2.8.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/robert-eggers-the-lighthouse/"
+      ]
+     ],
+     "kw": [
+      "tungsten",
+      "filter",
+      "exposure",
+      "halogen"
+     ]
+    },
+    {
+     "n": "Expose more and develop less",
+     "tp": [
+      "Negative",
+      "Exposure"
+     ],
+     "x": "Blaschke exposed Double-X two thirds of a stop above its box rating and pulled development half a stop. He wanted a straighter response curve and more latitude before restoring contrast in the print.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/robert-eggers-the-lighthouse/"
+      ]
+     ],
+     "kw": [
+      "doublex",
+      "processing",
+      "latitude",
+      "pull"
+     ]
+    },
+    {
+     "n": "Follow the fog to the island",
+     "tp": [
+      "Camera",
+      "Movement",
+      "In camera"
+     ],
+     "x": "For the opening approach, the picture boat followed a second vessel carrying a fog machine. Blaschke kept the camera behind the men so the view of the island holds the stillness of the opening compositions.",
+     "src": [
+      [
+       "The Credits",
+       "https://www.motionpictures.org/2020/02/the-lighthouse-cinematographer-jarin-blaschke-on-capturing-madness-2/"
+      ]
+     ],
+     "kw": [
+      "fog",
+      "boat",
+      "framing",
+      "tableau"
      ]
     }
    ],
