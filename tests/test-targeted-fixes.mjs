@@ -76,8 +76,10 @@ function ok(cond, msg) {
   });
   const sync = await syncArticleVideos(items, { fetchImpl: mockFetch, maxArticleVideoFetches: 5 });
   ok(sync.articleVideosMirrored === 2, `mirrored exactly 2 new unique videos (got ${sync.articleVideosMirrored})`);
-  const ytMirror = items.find((x) => x.id === "v-artNewYt");
-  const vmMirror = items.find((x) => x.id === "v-artNewVm");
+  const ytMirror = items.find((x) => x.fromArticle === true && canonicalVideoKey(x.vidUrl) === "yt:xyz98765432");
+  const vmMirror = items.find((x) => x.fromArticle === true && canonicalVideoKey(x.vidUrl) === "vm:987654321");
+  ok(ytMirror && /^f[0-9a-f]{10}$/.test(ytMirror.id) && ytMirror.id !== "artNewYt", `YouTube mirrored video ID strictly matches /^f[0-9a-f]{10}$/ (got ${ytMirror && ytMirror.id})`);
+  ok(vmMirror && /^f[0-9a-f]{10}$/.test(vmMirror.id) && vmMirror.id !== "artNewVm", `Vimeo mirrored video ID strictly matches /^f[0-9a-f]{10}$/ (got ${vmMirror && vmMirror.id})`);
   ok(ytMirror && ytMirror.m === "v" && ytMirror.fromArticle === true && ytMirror.articleUrl === "https://theasc.com/articles/fatherland-lighting" && canonicalVideoKey(ytMirror.vidUrl) === "yt:xyz98765432", "YouTube article video mirrored with articleUrl backlink and canonical URL");
   ok(vmMirror && vmMirror.m === "v" && vmMirror.v === "vm" && vmMirror.articleUrl === "https://example.com/bts-camera-test" && canonicalVideoKey(vmMirror.vidUrl) === "vm:987654321", "Vimeo HTML-embedded article video mirrored with articleUrl backlink");
   ok(items.filter((x) => canonicalVideoKey(x.vidUrl || x.u) === "yt:abcDEF12345" && x.m === "v").length === 1, "existing YouTube channel video is never duplicated");
@@ -159,6 +161,29 @@ function ok(cond, msg) {
     { season: 2, premiereDate: "2027-06-15", today: "2027-06-20" }
   );
   ok(s2Aired.ok && s2Aired.season === 2 && s2Aired.episode === 1 && s2Aired.hits === 1, "aired Season 2 rejects S01 torrent and matches valid S02E01 torrent");
+}
+
+// 5. 2027-01-01 Year-Rollover Resilience & Mirrored Video ID Integrity
+{
+  const fs = await import("node:fs");
+  const path = await import("node:path");
+  const { fileURLToPath } = await import("node:url");
+  const { trendYears } = await import("../js/trendingfilmcore.js");
+  const { mirroredVideoId } = await import("../scripts/lib/media-resolve.mjs");
+
+  const jan1 = new Date("2027-01-01T00:05:00Z");
+  const years = trendYears(jan1);
+  ok(years.includes(2027) && years.includes(2026), `trendYears(2027-01-01) keeps both 2027 and 2026 (${JSON.stringify(years)})`);
+
+  const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+  const homeSrc = fs.readFileSync(path.join(repoRoot, "js", "home.js"), "utf8");
+  const dopSrc = fs.readFileSync(path.join(repoRoot, "js", "dop.js"), "utf8");
+  ok(/function contenders\([^)]*\)\{[^}]*contendersOf\(y-1\)/.test(homeSrc), "js/home.js contenders() falls back to previous film year when new year has < 3 nominated films");
+  ok(/minYear=now\.getMonth\(\)<3\?year-1:year/.test(dopSrc), "js/dop.js season() keeps prior-year fall festivals during Jan-Mar awards season");
+
+  const id1 = mirroredVideoId("yt:abcDEF12345", "f762e4f77d4");
+  const id2 = mirroredVideoId("yt:abcDEF12345", "f762e4f77d4");
+  ok(id1 === id2 && /^f[0-9a-f]{10}$/.test(id1) && !id1.startsWith("v-"), `mirroredVideoId is deterministic and strictly matches /^f[0-9a-f]{10}$/ (${id1})`);
 }
 
 console.log(`test-targeted-fixes: ${passed} passed, ${failed} failed`);

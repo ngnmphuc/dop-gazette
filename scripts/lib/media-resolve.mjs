@@ -4,6 +4,7 @@
 // 2) Podcasts: recovers missing direct .mp3/.m4a URLs via free iTunes Search API / show RSS feed.
 //    Items with neither direct audioUrl nor YouTube ID are re-routed out of Podcasts (zero "Listen in the story").
 
+import crypto from "node:crypto";
 import { decodeEntities, norm } from "./util.mjs";
 
 const YT_RE = /(?:youtube(?:-nocookie)?\.com\/(?:watch\?[^"'<\s]*v=|embed\/|shorts\/|live\/)|youtu\.be\/)([\w-]{11})/i;
@@ -206,6 +207,10 @@ export function canonicalVideoKey(url) {
 
 const ARTICLE_VIDEO_HINT_RE = /\b(watch|video|behind the scenes|bts|featurette|breakdown|masterclass|q&a|clip|shot on|how .{3,40} was (?:shot|filmed|lit)|cinematography breakdown)\b/i;
 
+export function mirroredVideoId(vKey, articleId = "") {
+  return "f" + crypto.createHash("sha1").update(`video:${vKey}:${articleId}`).digest("hex").slice(0, 10);
+}
+
 /**
  * Deterministic (0 Gemini calls) sync: scan non-video articles across Home / News / Film Press
  * for valid YouTube or Vimeo videos (inline fields, embeds, or HTML), and mirror unique videos
@@ -255,7 +260,7 @@ export async function syncArticleVideos(items, { fetchImpl = null, maxArticleVid
     if (!vKey || seenVideoKeys.has(vKey)) continue;
     seenVideoKeys.add(vKey);
 
-    const vidId = x.id ? `v-${x.id}` : `v-${vKey.replace(/[^a-z0-9]/gi, "")}`;
+    const vidId = mirroredVideoId(vKey, x.id || "");
     if (seenIds.has(vidId)) continue;
     seenIds.add(vidId);
 

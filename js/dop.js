@@ -89,11 +89,11 @@ var CAMERA=/cinemato|photograph|camera(?! d.or)|image|frog|visual (?:style|achie
 /* ---------- this season: nominations and line-ups of the films on the circuit now ---------- */
 function season(k,name){
   if(!D.fest)return[];
-  var keys=nameKeys(name),year=new Date().getFullYear(),by={},out=[];
+  var keys=nameKeys(name),now=new Date(),year=now.getFullYear(),minYear=now.getMonth()<3?year-1:year,by={},out=[];
   function film(f){var id=norm(bare(f.t)),o=by[id];if(!o){o=by[id]={t:f.t,img:f.img||"",dir:f.dir||[],n:[],ev:[]};out.push(o)}if(!o.img&&f.img)o.img=f.img;if(!o.dir.length&&f.dir)o.dir=f.dir;return o}
   mergeFestFilms(festFilms().filter(function(h){return(h.f.dop||[]).some(function(n){return slug(n)===k})})).forEach(function(f){var o=film(f);o.ev=f;f.ev.forEach(function(v){v.won.forEach(function(w){o.n.push({s:CAMERA.test(w)?"won":"film",a:w,e:v.e})})})});
   festList().forEach(function(e){
-    if(+e.year<year)return;
+    if(+e.year<minYear)return;
     cineCats(e).forEach(function(c){c.n.forEach(function(x){
       if(!x.t||!festNames(x.who).some(function(n){return keys.indexOf(norm(n).trim())>-1}))return;
       film(identified(x,e,cineWho(x))).n.push({s:x.w?"won":c.stage==="shortlist"?"short":"nom",a:c.a,e:e});
