@@ -286,4 +286,39 @@ function selectMostNominated(candidates, opts) {
   return primary.concat(fallback);
 }
 
-export { filmIdentityKey, quotedFilmCandidates, findSameFilm, mergeFilmRecords, nominationKeys, nomineeFilm, aggregateAwardTotals, parseMoney, assessBoxOffice, isFilmArticle, pressCandidateEligible, pressTrendEligible, trendYears, outInYears, isMostNominatedFallbackEligible, selectMostNominated };
+/* Year-agnostic display and awards-season helpers (2028+ safeguard):
+   - getDefaultDisplayYear(availableYears, now): selects the latest year that actually has data,
+     never assuming new Date().getFullYear() is already populated on Jan 1.
+   - getActiveAwardsSeasonYear(date): during Jan–Mar awards season, keeps year - 1 active alongside
+     year and computes dynamic ceremony numbers (e.g. Oscars ceremony = ceremonyYear - 1928). */
+function getDefaultDisplayYear(availableYears, now) {
+  var d = now instanceof Date ? now : (now ? new Date(now) : new Date());
+  var cur = d.getFullYear();
+  var yrs = (Array.isArray(availableYears) ? availableYears : [])
+    .map(function (y) { return Number(y); })
+    .filter(function (y) { return Number.isInteger(y) && y >= 1900 && y <= cur + 2; })
+    .sort(function (a, b) { return b - a; });
+  if (!yrs.length) return cur;
+  if (yrs.indexOf(cur) > -1) return cur;
+  for (var i = 0; i < yrs.length; i++) {
+    if (yrs[i] <= cur) return yrs[i];
+  }
+  return yrs[0];
+}
+function getActiveAwardsSeasonYear(date) {
+  var d = date instanceof Date ? date : (date ? new Date(date) : new Date());
+  var year = d.getFullYear();
+  var inAwardsSeason = d.getMonth() < 3; // Jan–Mar awards season
+  var filmYear = inAwardsSeason ? year - 1 : year;
+  var ceremonyYear = inAwardsSeason ? year : year + 1;
+  return {
+    year: year,
+    filmYear: filmYear,
+    activeFilmYears: inAwardsSeason ? [year, year - 1] : [year],
+    ceremonyYear: ceremonyYear,
+    oscarsCeremonyNumber: ceremonyYear - 1928,
+    inAwardsSeason: inAwardsSeason
+  };
+}
+
+export { filmIdentityKey, quotedFilmCandidates, findSameFilm, mergeFilmRecords, nominationKeys, nomineeFilm, aggregateAwardTotals, parseMoney, assessBoxOffice, isFilmArticle, pressCandidateEligible, pressTrendEligible, trendYears, outInYears, isMostNominatedFallbackEligible, selectMostNominated, getDefaultDisplayYear, getActiveAwardsSeasonYear };

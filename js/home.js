@@ -12,7 +12,7 @@ import { epHTML, podKey, isPod, isShort, isVid, thumbOf } from "./media.js";
 import { isDeath } from "./cinegate.js";
 import { splitPeople } from "./people.js";
 import { homeStrips, nextPremieres, trendingTV } from "./tv.js";
-import { selectMostNominated } from "./trendingfilmcore.js";
+import { selectMostNominated, getDefaultDisplayYear } from "./trendingfilmcore.js";
 
 function festStrip(){
   if(!D.fest)return"";
@@ -112,7 +112,7 @@ function contendersOf(year){
   var all=Array.from(by.values()).map(function(o){o.n=Object.keys(o.at).length;return o});
   return selectMostNominated(all,{minNoms:2,minListSize:5});
 }
-function contenders(now){var d=now||new Date(),y=d.getFullYear(),L=contendersOf(y);if(L.length<3){var p=contendersOf(y-1);if(p.length){L=p;y=y-1}}L.year=y;return L}
+function contenders(now){var d=now||new Date(),cy=d.getFullYear(),cand=[cy,cy-1,cy-2],byY={};cand.forEach(function(y){byY[y]=contendersOf(y)});var populated=cand.filter(function(y){return byY[y].length>=3});if(!populated.length)populated=cand.filter(function(y){return byY[y].length>0});var y=getDefaultDisplayYear(populated,d),L=byY[y]||contendersOf(y);L.year=y;return L}
 function whoLinks(s){return splitPeople(s).slice(0,3).map(function(n){return'<a href="#dop-'+esc(slug(n))+'">'+esc(n)+"</a>"}).join(", ")}
 // The same strip for series: those most nominated for cinematography, or the trending ones on the News side
 function stripTV(news){

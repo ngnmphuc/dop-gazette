@@ -187,8 +187,8 @@ function contentMatch(a,b) {
     if(qa>=0.70 || cited) return "quote_or_citation_cluster";
     if(a.talkCue && b.talkCue && a.city && a.city===b.city) return "talk_location_cluster";
   }
-  const projectSignal = /\b(shoot|shooting|2027|biopic|next film|production)\b/i.test(a.title+" "+a.leadText) &&
-    /\b(shoot|shooting|2027|biopic|next film|production)\b/i.test(b.title+" "+b.leadText);
+  const projectSignal = /\b(shoot|shooting|20\d\d|biopic|next film|production)\b/i.test(a.title+" "+a.leadText) &&
+    /\b(shoot|shooting|20\d\d|biopic|next film|production)\b/i.test(b.title+" "+b.leadText);
   if(sameDop && sameDirector && projectSignal) return "project_collab_cluster";
   return "";
 }

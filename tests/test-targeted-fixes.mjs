@@ -163,24 +163,54 @@ function ok(cond, msg) {
   ok(s2Aired.ok && s2Aired.season === 2 && s2Aired.episode === 1 && s2Aired.hits === 1, "aired Season 2 rejects S01 torrent and matches valid S02E01 torrent");
 }
 
-// 5. 2027-01-01 Year-Rollover Resilience & Mirrored Video ID Integrity
+// 5. Future-Proof Year-Rollover Resilience (2027 & 2028+) & Mirrored Video ID Integrity
 {
   const fs = await import("node:fs");
   const path = await import("node:path");
   const { fileURLToPath } = await import("node:url");
-  const { trendYears } = await import("../js/trendingfilmcore.js");
+  const { trendYears, getDefaultDisplayYear, getActiveAwardsSeasonYear } = await import("../js/trendingfilmcore.js");
   const { mirroredVideoId } = await import("../scripts/lib/media-resolve.mjs");
+  const { pool } = await import("../scripts/lib/util.mjs");
 
-  const jan1 = new Date("2027-01-01T00:05:00Z");
-  const years = trendYears(jan1);
-  ok(years.includes(2027) && years.includes(2026), `trendYears(2027-01-01) keeps both 2027 and 2026 (${JSON.stringify(years)})`);
+  // 2027-01-01 rollover
+  const jan2027 = new Date("2027-01-01T00:05:00Z");
+  ok(trendYears(jan2027).includes(2027) && trendYears(jan2027).includes(2026), "trendYears(2027-01-01) keeps both 2027 and 2026");
+
+  // 2028-01-01T00:05:00Z rollover with ZERO 2028 records
+  const jan2028 = new Date("2028-01-01T00:05:00Z");
+  ok(getDefaultDisplayYear([2026, 2027], jan2028) === 2027, "getDefaultDisplayYear([2026, 2027], 2028-01-01) falls back cleanly to 2027 when zero 2028 records exist");
+  ok(getDefaultDisplayYear([2026, 2027, 2028], jan2028) === 2028, "getDefaultDisplayYear selects 2028 once 2028 data exists");
+  ok(getDefaultDisplayYear([], jan2028) === 2028, "getDefaultDisplayYear handles empty array without throwing");
+
+  const s2028Jan = getActiveAwardsSeasonYear(jan2028);
+  ok(
+    s2028Jan.inAwardsSeason === true &&
+      s2028Jan.filmYear === 2027 &&
+      s2028Jan.ceremonyYear === 2028 &&
+      s2028Jan.oscarsCeremonyNumber === 100 &&
+      s2028Jan.activeFilmYears.includes(2027) &&
+      s2028Jan.activeFilmYears.includes(2028),
+    `getActiveAwardsSeasonYear(2028-01-01) keeps 2027 active alongside 2028 and computes 100th Oscars (${JSON.stringify(s2028Jan)})`
+  );
+  const s2028May = getActiveAwardsSeasonYear(new Date("2028-05-15T12:00:00Z"));
+  ok(s2028May.inAwardsSeason === false && s2028May.filmYear === 2028 && s2028May.oscarsCeremonyNumber === 101, "getActiveAwardsSeasonYear(2028-05-15) switches cleanly to 2028 film year / 101st Oscars");
 
   const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
   const homeSrc = fs.readFileSync(path.join(repoRoot, "js", "home.js"), "utf8");
   const dopSrc = fs.readFileSync(path.join(repoRoot, "js", "dop.js"), "utf8");
-  ok(/function contenders\([^)]*\)\{[^}]*contendersOf\(y-1\)/.test(homeSrc), "js/home.js contenders() falls back to previous film year when new year has < 3 nominated films");
-  ok(/minYear=now\.getMonth\(\)<3\?year-1:year/.test(dopSrc), "js/dop.js season() keeps prior-year fall festivals during Jan-Mar awards season");
+  const gatherCfg = JSON.parse(fs.readFileSync(path.join(repoRoot, "config", "gather.json"), "utf8"));
+  ok(homeSrc.includes("getDefaultDisplayYear("), "js/home.js contenders() uses year-agnostic getDefaultDisplayYear()");
+  ok(dopSrc.includes("getActiveAwardsSeasonYear("), "js/dop.js season() uses year-agnostic getActiveAwardsSeasonYear()");
+  ok(!(gatherCfg.techniqueQueries || []).some((q) => /\b2026\b/.test(q)), "config/gather.json techniqueQueries contains no hardcoded 2026");
 
+  // Per-source fault isolation in gather pool(): a single 404 new-year feed never aborts other sources
+  const poolRes = await pool([
+    async () => { throw new Error("HTTP 404: 2028 feed not published yet"); },
+    async () => 12,
+  ], 2);
+  ok(poolRes[0].ok === false && /404/.test(String(poolRes[0].error?.message || "")) && poolRes[1].ok === true && poolRes[1].value === 12, "gather pool() isolates per-source 404 errors without failing healthy feeds");
+
+  // Mirrored video ID format compatible with scripts/test-data.mjs
   const id1 = mirroredVideoId("yt:abcDEF12345", "f762e4f77d4");
   const id2 = mirroredVideoId("yt:abcDEF12345", "f762e4f77d4");
   ok(id1 === id2 && /^f[0-9a-f]{10}$/.test(id1) && !id1.startsWith("v-"), `mirroredVideoId is deterministic and strictly matches /^f[0-9a-f]{10}$/ (${id1})`);
