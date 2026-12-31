@@ -751,16 +751,23 @@ const LOCAL = (() => { const c = (FILTER_RULES_V4.filmNews || {}).localPress || 
 const localPress = (x, dom) => LOCAL.d.some((d) => dom === d || dom.endsWith("." + d)) || LOCAL.s.test(String(x.s || "").trim());
 /** Editorial exclusions precede both AI and craft/source preferences. */
 export function filmGate(x) {
-  // Nothing, including an old positive verdict, can override a shared exclusion.
-  const policy = evaluateEditorialGate(x);
-  if (!policy.pass) {
+  // Nothing, including an old positive verdict, can override a shared hard exclusion.
+  const hard = evaluateEditorialGate(x, { isFilmGate: true, skipThreeTier: true });
+  if (!hard.pass) {
     const code = ({ not_article: "not_article", corporate_finance: "reject_industry_biz", list_filler: "reject_listicle",
       clickbait_rumor_fluff: "reject_gossip", blocked_tabloid_domain: "reject_gossip", south_asia_commercial_pr: "reject_pop_promo",
-      unrelated_namesake: "insufficient_film_context", unrelated_bts: "insufficient_film_context" })[policy.reason] || "irrelevant_promotion";
-    return { ok: false, code, why: policy.reason, detail: policy.reason, lane: "reject",
-      filterTrace: { lane: "reject", action: "reject", matchedRules: [policy.reason], matchedField: policy.field || "editorial", shieldApplied: false, grayZone: false, reason: policy.reason, clusterKey: "" } };
+      unrelated_namesake: "insufficient_film_context", unrelated_bts: "insufficient_film_context" })[hard.reason] || "irrelevant_promotion";
+    return { ok: false, code, why: hard.reason, detail: hard.reason, lane: "reject",
+      filterTrace: { lane: "reject", action: "reject", matchedRules: [hard.reason], matchedField: hard.field || "editorial", shieldApplied: false, grayZone: false, reason: hard.reason, clusterKey: "" } };
   }
   const g = pressGate(x), m = majorFeed(x);
+  if (g.ok) {
+    const tiered = evaluateEditorialGate(x, { isFilmGate: true });
+    if (!tiered.pass) {
+      return { ok: false, code: "irrelevant_promotion", why: tiered.reason, detail: tiered.reason, lane: "reject",
+        filterTrace: { lane: "reject", action: "reject", matchedRules: [tiered.reason], matchedField: "editorial", shieldApplied: false, grayZone: false, reason: tiered.reason, clusterKey: "" } };
+    }
+  }
   // an address that is no article, a republisher or a foreign headline waiting for its translation: the rules alone
   if (!m || g.code === "not_article" || g.pending || !String(x.te || x.title || x.t || "").trim()) return g;
   const title = String(x.te || x.title || x.t || ""), original = String(x.t || x.title || ""), url = String(x.u || x.url || ""), ai = x.ai && (x.ai.k === 0 || x.ai.k === 1) ? x.ai : null;

@@ -10,11 +10,12 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { evaluateEditorialGate, cleanHeadlineClutter, isBlockedTabloidDomain, isClickbaitFluffTitle, isSouthAsiaCommercialFluff } from "../scripts/lib/editorial-gate.mjs";
+import { evaluateEditorialGate, cleanHeadlineClutter, isBlockedTabloidDomain, isClickbaitFluffTitle, isSouthAsiaCommercialFluff, classifySourceTier, isTier2AnalyticalChannel, hasVerifiedGazetteAnchor } from "../scripts/lib/editorial-gate.mjs";
 import { cineVerdict } from "../js/cinegate.js";
-import { screenStored } from "../scripts/lib/classify.mjs";
+import { screenStored, filmGate } from "../scripts/lib/classify.mjs";
 import { filmNewsCheck, majorNoise } from "../scripts/lib/film-news.mjs";
 import { curateBatch, semanticCluster48h, runNewsCuration } from "../scripts/curate-news-gemini.mjs";
+import { discoverRoundupUrlsFromGazetteFeed } from "../scripts/fetch-screenplays.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 let passed = 0;
@@ -308,6 +309,158 @@ function ok(cond, msg) {
   ok(!run2.skipped && run2.processed === 0 && geminiCalls === 0, `Run 2 reused cache with 0 Gemini calls (got calls=${geminiCalls})`);
 
   fs.rmSync(tmpDir, { recursive: true, force: true });
+}
+
+// =========================================================================
+// 6. Three-Tier Channel & Qualification Gate (Videos & News)
+// =========================================================================
+{
+  // Open YouTube keyword scraping removed from config/gather.json techniqueQueries
+  const gatherCfg = JSON.parse(fs.readFileSync(path.join(ROOT, "config", "gather.json"), "utf8"));
+  ok(
+    !(gatherCfg.techniqueQueries || []).some((q) => /site:youtube\.com/i.test(q)),
+    "config/gather.json techniqueQueries contains no open site:youtube.com keyword scraping"
+  );
+
+  // 1. Rejected: Tier 3 aggregator interview with no Gazette anchor (Vijay Kartik Kannan | RVS)
+  const vijayRvs = {
+    id: "t3-rvs-1",
+    t: "The Visuals Of Jailer, Daaku Maharaaj & Kaaka | Cinematographer Vijay Kartik Kannan interview | RVS",
+    u: "https://www.youtube.com/watch?v=rvs12345678",
+    s: "YouTube",
+    d: "youtube.com",
+    m: "v",
+    v: "gnews",
+    k: "Interview",
+    f: "Search (en-IN): cinematographer interview",
+  };
+  ok(classifySourceTier(vijayRvs) === 3, "RVS YouTube interview classified as Tier 3");
+  const gVijay = evaluateEditorialGate(vijayRvs);
+  ok(!gVijay.pass && gVijay.reason === "tier3_no_gazette_anchor", `Rejects unanchored RVS interview (${gVijay.reason})`);
+  ok(!screenStored(vijayRvs, "film").ok, "screenStored rejects unanchored RVS interview");
+
+  // 2. Rejected: Tier 3 how-to tutorial with no Gazette anchor (Nicole Shapiro)
+  const nicoleTut = {
+    id: "f71b87f759f",
+    t: "How to Light On-Location: Cinematography Breakdown | Nicole Shapiro",
+    u: "https://www.youtube.com/watch?v=h_srX1r0tMk",
+    s: "YouTube",
+    d: "youtube.com",
+    m: "v",
+    v: "gnews",
+    k: "Analysis",
+    f: "Technique: cinematographer lighting breakdown site:youtube.com",
+  };
+  ok(classifySourceTier(nicoleTut) === 3, "Nicole Shapiro YouTube clip classified as Tier 3");
+  const gNicole = evaluateEditorialGate(nicoleTut);
+  ok(!gNicole.pass && gNicole.reason === "tier3_tutorial_or_promo", `Rejects Tier 3 how-to lighting tutorial (${gNicole.reason})`);
+  ok(!screenStored(nicoleTut, "film").ok, "screenStored rejects Tier 3 how-to lighting tutorial");
+
+  // 3. Accepted (Tier 2): Wandering DP lighting breakdown without Oscar/Watchlist anchor
+  const wanderingBreakdown = {
+    id: "t2-wdp-1",
+    t: "Commercial Lighting Breakdown: Motivated Daylight Through Practical Windows",
+    u: "https://www.youtube.com/watch?v=wdp98765432",
+    s: "Wandering DP",
+    d: "youtube.com",
+    m: "v",
+    v: "yt",
+    f: "yt-wandering-dp",
+    k: "Analysis",
+  };
+  ok(classifySourceTier(wanderingBreakdown) === 2 && isTier2AnalyticalChannel(wanderingBreakdown), "Wandering DP classified as Tier 2 analytical channel");
+  const gWdp = evaluateEditorialGate(wanderingBreakdown);
+  ok(gWdp.pass && gWdp.sourceTier === 2, `Wandering DP lighting breakdown passes without Oscar/Watchlist anchor (${JSON.stringify(gWdp)})`);
+  ok(screenStored(wanderingBreakdown, "core").ok, "screenStored keeps Wandering DP lighting breakdown");
+
+  // 4. Accepted (Tier 2): StudioBinder film-analysis essay without Watchlist DoP reference
+  const studioBinderEssay = {
+    id: "t2-sb-1",
+    t: "How Blocking and Camera Movement Build Tension — Cinematography Breakdown",
+    u: "https://www.youtube.com/watch?v=sb123456789",
+    s: "StudioBinder",
+    d: "youtube.com",
+    m: "v",
+    v: "yt",
+    f: "yt-studiobinder",
+    k: "Analysis",
+  };
+  ok(classifySourceTier(studioBinderEssay) === 2 && isTier2AnalyticalChannel(studioBinderEssay), "StudioBinder classified as Tier 2 analytical channel");
+  const gSb = evaluateEditorialGate(studioBinderEssay);
+  ok(gSb.pass && gSb.sourceTier === 2, `StudioBinder essay passes without Watchlist DoP reference (${JSON.stringify(gSb)})`);
+  ok(screenStored(studioBinderEssay, "film").ok, "screenStored keeps StudioBinder visual essay");
+
+  // 5. Rejected (Tier 2 promo): Wandering DP / StudioBinder course sale / enroll now / giveaway
+  for (const promoTitle of [
+    "Cinematography Masterclass Course Promo — Enroll Now & Save 40%",
+    "Black Friday Camera Giveaway | Channel Update",
+    "Patreon Teaser: Lighting Rig Unboxing",
+  ]) {
+    const promoItem = {
+      t: promoTitle,
+      u: "https://www.youtube.com/watch?v=promo123",
+      s: "Wandering DP",
+      d: "youtube.com",
+      m: "v",
+      v: "yt",
+      f: "yt-wandering-dp",
+    };
+    const gp = evaluateEditorialGate(promoItem);
+    ok(!gp.pass && (gp.reason === "tier2_promo_fluff" || gp.reason === "commercial_promo"), `Rejects Tier 2 promo clip: "${promoTitle}" (${gp.reason})`);
+  }
+
+  // 6. Accepted (Tier 3 with verified Gazette anchor): Watchlist DoP & Cannes-tracked international/Indian film
+  const tier3Watchlist = {
+    id: "t3-ok-1",
+    t: "In Conversation with Cinematographer Roger Deakins on Natural Light",
+    u: "https://www.youtube.com/watch?v=indie99999",
+    s: "Small Indie Cinema Channel",
+    d: "youtube.com",
+    m: "v",
+    v: "gnews",
+    k: "Interview",
+  };
+  ok(classifySourceTier(tier3Watchlist) === 3 && hasVerifiedGazetteAnchor(tier3Watchlist), "Tier 3 interview with Watchlist DoP has verified Gazette anchor");
+  ok(evaluateEditorialGate(tier3Watchlist).pass, "Tier 3 interview featuring Watchlist DoP passes");
+
+  const tier3CannesIndia = {
+    id: "t3-ok-2",
+    t: "Cannes Grand Prix Winner 'All We Imagine as Light': Cinematographer Ranabir Das Interview",
+    u: "https://www.youtube.com/watch?v=cannes8888",
+    s: "Independent Cinema Talks",
+    d: "youtube.com",
+    m: "v",
+    v: "gnews",
+    k: "Interview",
+  };
+  ok(classifySourceTier(tier3CannesIndia) === 3 && hasVerifiedGazetteAnchor(tier3CannesIndia), "Tier 3 interview on Cannes-tracked Indian film has verified Gazette anchor");
+  ok(evaluateEditorialGate(tier3CannesIndia).pass, "Tier 3 interview on Cannes-tracked Indian film passes (no nationality blocklist)");
+
+  // 7. Accepted (FYC News): FYC screenplay roundup articles from The Playlist & Deadline pass intact and remain discoverable
+  const fycPlaylist = {
+    id: "fyc-pl-1",
+    t: "Read & Download 2026 Oscar FYC Movie Screenplays (PDF Links)",
+    u: "https://theplaylist.net/2026-movie-screenplays-read-download-20261229/",
+    s: "The Playlist",
+    d: "theplaylist.net",
+    f: "the-playlist",
+    v: "rss",
+    k: "News",
+  };
+  const fycDeadline = {
+    id: "fyc-dl-1",
+    t: "Read The Screenplay: 'Project Hail Mary' FYC Script Now Available",
+    u: "https://deadline.com/2026/12/project-hail-mary-screenplay-read-fyc-123456/",
+    s: "Deadline",
+    d: "deadline.com",
+    f: "deadline-film",
+    v: "rss",
+    k: "News",
+  };
+  ok(classifySourceTier(fycPlaylist) === 1 && evaluateEditorialGate(fycPlaylist).pass && filmGate(fycPlaylist).ok, "The Playlist FYC screenplay roundup passes Tier 1 & filmGate");
+  ok(classifySourceTier(fycDeadline) === 1 && evaluateEditorialGate(fycDeadline).pass && filmGate(fycDeadline).ok, "Deadline FYC screenplay roundup passes Tier 1 & filmGate");
+  const discovered = discoverRoundupUrlsFromGazetteFeed([fycPlaylist, fycDeadline]);
+  ok(discovered.length === 2, `FYC screenplay discovery still finds both roundup URLs (got ${discovered.length})`);
 }
 
 console.log(`PASS: ${passed} editorial upgrade tests`);
