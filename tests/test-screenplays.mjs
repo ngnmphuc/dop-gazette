@@ -599,4 +599,103 @@ function ok(cond, msg) {
   ok(sentCommands.length === 2 && resumed.alreadyArchived === 1 && catalogue[1].r2Key, "Resume at the next PDF without uploading the first again");
 }
 
+// 12. FYC-First Archival Queue, isFycScreenplay(), archiveLimit separation & --fyc-only
+{
+  const { isFycScreenplay, archiveScreenplaysToR2, formatR2Summary } = await import("../scripts/lib/r2-archive.mjs");
+  const { parseCliArgs } = await import("../scripts/fetch-screenplays.mjs");
+
+  // 12a. isFycScreenplay classifier
+  ok(isFycScreenplay({ originalPdfUrl: "https://amazonmgmstudiosguilds.com/app/uploads/2026/08/Crime-101-Script.pdf" }), "Detects studio guilds domain as FYC");
+  ok(isFycScreenplay({ originalPdfUrl: "https://focusfeaturesguilds.com/elsinore/screenplay/Elsinore.pdf" }), "Detects focusfeaturesguilds.com as FYC");
+  ok(isFycScreenplay({ originalPdfUrl: "https://a24awards.com/scripts/test.pdf" }), "Detects a24awards.com as FYC");
+  ok(isFycScreenplay({ sourceName: "The Playlist", primaryUrl: "https://s3.documentcloud.org/documents/1/x.pdf" }), "Detects The Playlist roundup as FYC");
+  ok(isFycScreenplay({ sourceName: "SimplyScripts", primaryUrl: "https://example.com/a.pdf" }), "Detects SimplyScripts as FYC");
+  ok(isFycScreenplay({ sourceName: "Deadline", primaryUrl: "https://example.com/a.pdf" }), "Detects Deadline as FYC");
+  ok(isFycScreenplay({ draftInfo: "FYC Shooting Script", primaryUrl: "https://example.com/a.pdf" }), "Detects FYC draftInfo label");
+  ok(isFycScreenplay({ isFyc: true, primaryUrl: "https://example.com/a.pdf" }), "Honors explicit isFyc: true");
+  ok(!isFycScreenplay({ title: "Pulp Fiction", year: 1994, sourceName: "Script Slug", primaryUrl: "https://assets.scriptslug.com/live/pdf/scripts/pulp-fiction-1994.pdf" }), "Returns false for standard ScriptSlug archive");
+  ok(!isFycScreenplay({ title: "Chinatown", year: 1974, sourceName: "Daily Script", primaryUrl: "https://www.dailyscript.com/scripts/chinatown.pdf" }), "Returns false for standard Daily Script archive");
+  ok(parseCliArgs(["--fyc-only", "--archive-limit", "10"]).fycOnly === true, "parseCliArgs parses --fyc-only flag");
+
+  // 12b. FYC-first queue ordering & archiveLimit=2 uploads ALL 4 FYC items + strictly 2 non-FYC items
+  const samplePdf = Buffer.from("%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF\n", "ascii");
+  const uploadOrder = [];
+  class MockPutObjectCommand { constructor(input) { this.type = "PutObject"; this.input = input; } }
+  class MockS3Client {
+    async send(cmd) {
+      uploadOrder.push(cmd.input.Key);
+      return { $metadata: { httpStatusCode: 200 } };
+    }
+  }
+  const mockSdk = { S3Client: MockS3Client, PutObjectCommand: MockPutObjectCommand };
+  const mockFetch = async () => ({
+    ok: true,
+    status: 200,
+    headers: new Headers({ "content-length": String(samplePdf.length) }),
+    arrayBuffer: async () => samplePdf,
+  });
+  const r2Env = {
+    R2_ACCOUNT_ID: "acc123",
+    R2_ACCESS_KEY_ID: "AKIA_TEST",
+    R2_SECRET_ACCESS_KEY: "SECRET_TEST",
+    R2_BUCKET_NAME: "gazette-scripts",
+    R2_PUBLIC_BASE_URL: "https://scripts.example.com",
+  };
+
+  const mixedItems = [
+    { title: "Archive Classic A", year: 2024, mediaType: "film", sourceName: "Script Slug", primaryUrl: "https://assets.scriptslug.com/live/pdf/scripts/a.pdf", linkType: "pdf", pdfStatus: "live" },
+    { title: "Archive Classic B", year: 2023, mediaType: "film", sourceName: "Script Slug", primaryUrl: "https://assets.scriptslug.com/live/pdf/scripts/b.pdf", linkType: "pdf", pdfStatus: "live" },
+    { title: "Archive Classic C", year: 2022, mediaType: "film", sourceName: "Daily Script", primaryUrl: "https://www.dailyscript.com/scripts/c.pdf", linkType: "pdf", pdfStatus: "live" },
+    { title: "FYC One", year: 2026, mediaType: "film", draftInfo: "FYC", originalPdfUrl: "https://amazonmgmstudiosguilds.com/one.pdf", pdfStatus: "live" },
+    { title: "FYC Two", year: 2026, mediaType: "film", draftInfo: "FYC", originalPdfUrl: "https://focusfeaturesguilds.com/two.pdf", pdfStatus: "live", screenplayAwards: [{ award: "Academy Awards", status: "winner" }] },
+    { title: "FYC Three", year: 2026, mediaType: "film", sourceName: "The Playlist", originalPdfUrl: "https://s3.documentcloud.org/three.pdf", pdfStatus: "live" },
+    { title: "FYC Four", year: 2025, mediaType: "film", sourceName: "Deadline", originalPdfUrl: "https://s3.documentcloud.org/four.pdf", pdfStatus: "live" },
+  ];
+
+  const runAll = await archiveScreenplaysToR2(mixedItems, {
+    env: r2Env,
+    sdk: mockSdk,
+    fetchImpl: mockFetch,
+    archiveLimit: 2,
+    concurrency: 1,
+    perHostDelayMs: 0,
+    logger: () => {},
+  });
+
+  ok(runAll.fyc.uploaded === 4 && runAll.nonFyc.uploaded === 2 && runAll.nonFyc.skippedByLimit === 1, `Uploads all 4 FYC + 2 non-FYC when archiveLimit=2 (${JSON.stringify({ fyc: runAll.fyc, nonFyc: runAll.nonFyc })})`);
+  ok(
+    uploadOrder.slice(0, 4).every((k) => /fyc-(?:one|two|three|four)/i.test(k)) &&
+      uploadOrder[0].includes("fyc-two") &&
+      uploadOrder.slice(4).every((k) => /archive-classic/i.test(k)),
+    `All 4 FYC items uploaded strictly before any non-FYC item, with Oscar FYC first (${uploadOrder.join(" -> ")})`
+  );
+  const summaryText = formatR2Summary(runAll);
+  ok(summaryText.includes("FYC R2 coverage    : 4 / 4 archived") && summaryText.includes("skippedByLimit=1"), "Summary clearly reports FYC R2 coverage and non-FYC skippedByLimit");
+
+  // 12c. --fyc-only uploads ONLY FYC items and leaves non-FYC untouched
+  uploadOrder.length = 0;
+  const fycOnlyItems = [
+    { title: "Archive Untouched", year: 2024, mediaType: "film", sourceName: "Script Slug", primaryUrl: "https://assets.scriptslug.com/live/pdf/scripts/u.pdf", linkType: "pdf", pdfStatus: "live" },
+    { title: "FYC Only Target", year: 2026, mediaType: "film", draftInfo: "FYC", originalPdfUrl: "https://wbawards.com/target.pdf", pdfStatus: "live" },
+  ];
+  const runFycOnly = await archiveScreenplaysToR2(fycOnlyItems, {
+    env: r2Env,
+    sdk: mockSdk,
+    fetchImpl: mockFetch,
+    archiveLimit: 25,
+    fycOnly: true,
+    concurrency: 1,
+    perHostDelayMs: 0,
+    logger: () => {},
+  });
+  ok(
+    runFycOnly.fyc.uploaded === 1 &&
+      runFycOnly.nonFyc.uploaded === 0 &&
+      runFycOnly.nonFyc.skippedByLimit === 1 &&
+      Boolean(fycOnlyItems[1].r2Url) &&
+      !fycOnlyItems[0].r2Url,
+    "--fyc-only uploads only FYC items and leaves non-FYC untouched"
+  );
+}
+
 console.log(`PASS: ${passed} screenplays tests`);

@@ -17,9 +17,9 @@ import {
   compareAwardsByPrestige,
   resolveReadUrl,
 } from "./lib/screenplay-enrich.mjs";
-import { archiveScreenplaysToR2, probeR2Connection } from "./lib/r2-archive.mjs";
+import { archiveScreenplaysToR2, probeR2Connection, isFycScreenplay } from "./lib/r2-archive.mjs";
 
-export { AWARD_PRESTIGE_RANK, getAwardPrestigeRank, compareAwardsByPrestige, resolveReadUrl };
+export { AWARD_PRESTIGE_RANK, getAwardPrestigeRank, compareAwardsByPrestige, resolveReadUrl, isFycScreenplay };
 
 const ROOT = process.env.SCREENPLAYS_ROOT ? path.resolve(process.env.SCREENPLAYS_ROOT) : path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DATA_DIR = process.env.SCREENPLAYS_DATA_DIR ? path.resolve(process.env.SCREENPLAYS_DATA_DIR) : path.join(ROOT, "data");
@@ -581,12 +581,13 @@ export function dedupePdfItems(items) {
 }
 
 export function parseCliArgs(argv = process.argv.slice(2)) {
-  const args = { source: "", limit: 0, archiveLimit: null, skipVerify: false, out: "" };
+  const args = { source: "", limit: 0, archiveLimit: null, fycOnly: false, skipVerify: false, out: "" };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--source" && argv[i + 1]) args.source = argv[++i];
     else if (a === "--limit" && argv[i + 1]) args.limit = Math.max(0, Number(argv[++i]) || 0);
     else if (a === "--archive-limit" && argv[i + 1]) args.archiveLimit = Math.max(0, Number(argv[++i]) || 0);
+    else if (a === "--fyc-only") args.fycOnly = true;
     else if (a === "--skip-verify") args.skipVerify = true;
     else if (a === "--out" && argv[i + 1]) args.out = argv[++i];
   }
@@ -599,6 +600,7 @@ export async function runFetchScreenplays({
   sourceFilter = "",
   limit = 0,
   archiveLimit = null,
+  fycOnly = false,
   skipVerify = false,
   outPath = "",
   fetchImpl = fetch,
@@ -766,6 +768,7 @@ export async function runFetchScreenplays({
       imdbId: enr.imdbId,
       posterPath: enr.posterPath,
     };
+    merged.isFyc = isFycScreenplay(merged);
     if (prev?.r2Key && prev?.r2Url) {
       merged.r2Key = prev.r2Key;
       merged.r2Url = prev.r2Url;
@@ -779,7 +782,7 @@ export async function runFetchScreenplays({
   // The workflow rebuilds this staging file even on dry runs. Only the final
   // catalogue has the retained R2 keys and owns the per-run upload budget.
   if (!skipVerify && path.basename(targetOut) !== "screenplays-pdf.json") {
-    await archiveScreenplaysToR2(items, { env, archiveLimit, fetchImpl, nowDate: new Date(now) });
+    await archiveScreenplaysToR2(items, { env, archiveLimit, fycOnly, fetchImpl, nowDate: new Date(now) });
   }
 
   const output = {
@@ -809,6 +812,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
     sourceFilter: cli.source,
     limit: cli.limit,
     archiveLimit: cli.archiveLimit,
+    fycOnly: cli.fycOnly,
     skipVerify: cli.skipVerify,
     outPath: cli.out,
   });

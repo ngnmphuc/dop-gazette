@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { createScreenplayIndex, enrichMissingWithTmdb, normKey } from "./lib/screenplay-enrich.mjs";
-import { archiveScreenplaysToR2 } from "./lib/r2-archive.mjs";
+import { archiveScreenplaysToR2, isFycScreenplay } from "./lib/r2-archive.mjs";
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const dir = path.resolve(process.argv[2] || "data");
@@ -279,12 +279,14 @@ if (process.argv.includes("--discover")) {
 }
 
 const items = [...entries.values()];
+for (const item of items) item.isFyc = isFycScreenplay(item);
 if (process.argv.includes("--discover") && !process.argv.includes("--dry-run")) {
   const alIdx = process.argv.indexOf("--archive-limit");
   const archiveLimit = alIdx > -1 && process.argv[alIdx + 1] ? Number(process.argv[alIdx + 1]) : undefined;
+  const fycOnly = process.argv.includes("--fyc-only");
   const tmdbRes = await enrichMissingWithTmdb(items, { wlNames: enricher.wlNames });
   if (!tmdbRes.skipped) console.log("TMDB enriched", tmdbRes.enriched, "of", tmdbRes.queried, "queried");
-  await archiveScreenplaysToR2(items, { archiveLimit });
+  await archiveScreenplaysToR2(items, { archiveLimit, fycOnly });
 }
 const films = items.filter((x) => x.mediaType === "film").length;
 const meta = {

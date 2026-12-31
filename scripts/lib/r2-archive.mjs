@@ -1,19 +1,81 @@
 // Cloudflare R2 S3-compatible PDF archiver using official @aws-sdk/client-s3.
-// Supports --test-r2 healthcheck probe (PutObject -> HeadObject -> DeleteObject) and explicit diagnostics.
-// Never commits binary PDFs to Git; stores verified PDFs in R2 and persists r2Key/r2Url metadata in screenplays.json.
+// Prioritizes archiving ALL unarchived FYC screenplays first, then Non-FYC up to archiveLimit.
+// Supports --test-r2 healthcheck probe (PutObject -> HeadObject -> DeleteObject) and --fyc-only mode.
 import crypto from "node:crypto";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import { getAwardPrestigeRank } from "./screenplay-enrich.mjs";
 
 export const MAX_PDF_BYTES = 50 * 1024 * 1024; // 50 MB hard cap
+export const DEFAULT_FYC_CEILING = 200;
 const PDF_MAGIC = Buffer.from("%PDF-", "ascii");
 const PROBE_KEY = "_probe/healthcheck.pdf";
 const PROBE_PDF = Buffer.from("%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n", "ascii");
 const BROWSER_UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
+const FYC_SOURCE_RE =
+  /(?:the[- ]?playlist|simplyscripts|deadline|indiewire|variety|no[- ]?film[- ]?school|awardsdaily|gazette[- ]?news[- ]?discovery|go[- ]?into[- ]?the[- ]?story)/i;
+
+const FYC_DOMAINS = [
+  "amazonmgmstudiosguilds.com",
+  "wbawards.com",
+  "universalpicturesawards.com",
+  "focusfeaturesguilds.com",
+  "sonyclassics.com",
+  "netflixawards.com",
+  "a24awards.com",
+  "neonratedawards.com",
+  "disneystudiosawards.com",
+  "searchlightpictures.com",
+  "paramountguilds.com",
+  "deadline.com",
+  "theplaylist.net",
+  "simplyscripts.com",
+  "indiewire.com",
+  "variety.com",
+  "nofilmschool.com",
+  "awardsdaily.com",
+  "spc.cimediacloud.com",
+];
+
 function sha256Hex(data) {
   return crypto.createHash("sha256").update(data).digest("hex");
+}
+
+function hostOf(rawUrl) {
+  try {
+    return new URL(rawUrl).hostname.toLowerCase();
+  } catch {
+    return "";
+  }
+}
+
+function isFycDomain(rawUrl) {
+  const host = hostOf(rawUrl);
+  if (!host) return false;
+  if (/(?:awards|guilds)\./i.test(host)) return true;
+  return FYC_DOMAINS.some((d) => host === d || host.endsWith("." + d));
+}
+
+/**
+ * Deterministic FYC classifier: returns true if the item is a studio/seasonal FYC screenplay.
+ */
+export function isFycScreenplay(item) {
+  if (!item || typeof item !== "object") return false;
+  if (item.isFyc === true) return true;
+  if (/\bfyc\b/i.test(String(item.draftInfo || ""))) return true;
+  if (Array.isArray(item.tags) && item.tags.some((t) => /\bfyc\b/i.test(String(t)))) return true;
+  if (Array.isArray(item.badges) && item.badges.some((b) => /\bfyc\b/i.test(String(b)))) return true;
+  if (item.roundup) return true;
+  if (item.sourceRole === "fyc" || item.sourceRole === "seasonal-fyc") return true;
+  if (FYC_SOURCE_RE.test(String(item.sourceId || "")) || FYC_SOURCE_RE.test(String(item.sourceName || ""))) {
+    return true;
+  }
+  for (const u of [item.originalPdfUrl, item.primaryUrl, item.sourceUrl]) {
+    if (u && isFycDomain(u)) return true;
+  }
+  return false;
 }
 
 export function slugifyKeyPart(s) {
@@ -146,6 +208,31 @@ export function candidateDirectPdfUrl(item) {
     if (item.linkType === "pdf" || /\.pdf(\?|$)/i.test(item.primaryUrl)) return item.primaryUrl;
   }
   return "";
+}
+
+function bestItemPrestigeScore(item) {
+  const mediaType = item?.mediaType === "series" ? "series" : "film";
+  const all = [
+    ...(item?.screenplayAwards || []),
+    ...(mediaType === "film" ? item?.bestPictureAwards || [] : item?.bestSeriesAwards || []),
+    ...(item?.cinematographyAwards || []),
+  ];
+  let best = 0;
+  for (const a of all) {
+    const r = getAwardPrestigeRank(a?.award, mediaType);
+    const won = a?.status === "winner" || a?.won === true || a?.won === 1 ? 50 : 0;
+    const score = (20 - r) * 100 + won;
+    if (score > best) best = score;
+  }
+  return best;
+}
+
+export function compareArchivePriority(a, b) {
+  return (
+    (Number(b?.year) || 0) - (Number(a?.year) || 0) ||
+    bestItemPrestigeScore(b) - bestItemPrestigeScore(a) ||
+    String(a?.title || "").localeCompare(String(b?.title || ""), "en")
+  );
 }
 
 function buildDownloadHeaders(item, pdfUrl) {
@@ -310,17 +397,22 @@ export async function archivePdfToR2(
 }
 
 export function formatR2Summary(summary) {
+  const fycTotal = summary.fyc.alreadyOnR2 + summary.fyc.eligible;
+  const fycArchived = summary.fyc.alreadyOnR2 + summary.fyc.uploaded;
   const lines = [
     "=== Cloudflare R2 Archival Summary ===",
-    `  r2Configured       : ${summary.r2Configured}${summary.missingEnv.length ? ` (missing: ${summary.missingEnv.join(", ")})` : ""}`,
-    `  eligible           : ${summary.eligible}`,
-    `  alreadyArchived    : ${summary.alreadyArchived}`,
-    `  uploaded           : ${summary.uploaded}`,
+    `  r2Configured       : ${summary.r2Configured}${summary.missingEnv.length ? ` (missing: ${summary.missingEnv.join(", ")})` : ""}${summary.fycOnly ? " [fyc-only]" : ""}`,
+    `  FYC                : eligible=${summary.fyc.eligible} | alreadyOnR2=${summary.fyc.alreadyOnR2} | uploaded=${summary.fyc.uploaded} | failed=${summary.fyc.failed}`,
+    `  Non-FYC            : eligible=${summary.nonFyc.eligible} | alreadyOnR2=${summary.nonFyc.alreadyOnR2} | uploaded=${summary.nonFyc.uploaded} | skippedByLimit=${summary.nonFyc.skippedByLimit} | failed=${summary.nonFyc.failed}`,
     `  skippedLoginWalled : ${summary.skippedLoginWalled}`,
-    `  downloadFailed     : ${summary.downloadFailed}`,
-    `  notPdfRejected     : ${summary.notPdfRejected}`,
-    `  r2PutFailed        : ${summary.r2PutFailed}`,
+    `  FYC R2 coverage    : ${fycArchived} / ${fycTotal} archived`,
   ];
+  if (summary.fyc.failureSamples.length) {
+    lines.push("  FYC failureSamples:");
+    for (const s of summary.fyc.failureSamples) {
+      lines.push(`    - [${s.kind}] ${s.reason} · ${s.url}`);
+    }
+  }
   if (summary.downloadFailureSamples.length) {
     lines.push("  downloadFailureSamples:");
     for (const s of summary.downloadFailureSamples) {
@@ -342,15 +434,64 @@ export function formatR2Summary(summary) {
   return lines.join("\n");
 }
 
+function makeBucketStats() {
+  return { eligible: 0, alreadyOnR2: 0, uploaded: 0, skippedByLimit: 0, failed: 0, failureSamples: [] };
+}
+
+async function runQueueWithPacing(queue, worker, { concurrency = 3, perHostDelayMs = 150, maxUploads = Infinity } = {}) {
+  let cursor = 0;
+  let uploadedCount = 0;
+  const lastHostTime = new Map();
+  const workers = Math.max(1, Math.min(concurrency, queue.length || 1));
+
+  async function next() {
+    while (true) {
+      if (uploadedCount >= maxUploads) return;
+      const idx = cursor++;
+      if (idx >= queue.length) return;
+      const item = queue[idx];
+      const host = hostOf(candidateDirectPdfUrl(item));
+      if (perHostDelayMs > 0 && host) {
+        const last = lastHostTime.get(host) || 0;
+        const wait = perHostDelayMs - (Date.now() - last);
+        if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+        lastHostTime.set(host, Date.now());
+      }
+      if (uploadedCount >= maxUploads) return;
+      const didUpload = await worker(item);
+      if (didUpload) uploadedCount++;
+    }
+  }
+
+  await Promise.all(Array.from({ length: workers }, () => next()));
+  return { processed: Math.min(cursor, queue.length), uploaded: uploadedCount };
+}
+
 export async function archiveScreenplaysToR2(
   items,
-  { env = process.env, archiveLimit, fetchImpl = fetch, sdk = null, client = null, timeoutMs = 25000, nowDate = new Date(), logger = console.log } = {}
+  {
+    env = process.env,
+    archiveLimit,
+    fycCeiling = DEFAULT_FYC_CEILING,
+    fycOnly = false,
+    concurrency = 3,
+    perHostDelayMs = 150,
+    fetchImpl = fetch,
+    sdk = null,
+    client = null,
+    timeoutMs = 25000,
+    nowDate = new Date(),
+    logger = console.log,
+  } = {}
 ) {
   const cfg = getR2Config(env);
   const summary = {
     r2Configured: cfg.configured,
     missingEnv: cfg.missing,
     skipped: !cfg.configured,
+    fycOnly: Boolean(fycOnly),
+    fyc: makeBucketStats(),
+    nonFyc: makeBucketStats(),
     eligible: 0,
     alreadyArchived: 0,
     existing: 0,
@@ -366,8 +507,16 @@ export async function archiveScreenplaysToR2(
     r2PutFailureSamples: [],
   };
 
+  const fycQueue = [];
+  const nonFycQueue = [];
+
   for (const item of items || []) {
+    const fyc = isFycScreenplay(item);
+    item.isFyc = fyc;
+    const bucket = fyc ? summary.fyc : summary.nonFyc;
+
     if (item.r2Key && item.r2Url) {
+      bucket.alreadyOnR2++;
       summary.alreadyArchived++;
       summary.existing++;
       continue;
@@ -380,15 +529,21 @@ export async function archiveScreenplaysToR2(
       summary.skippedLoginWalled++;
       continue;
     }
+    bucket.eligible++;
     summary.eligible++;
+    if (fyc) fycQueue.push(item);
+    else nonFycQueue.push(item);
   }
+
+  fycQueue.sort(compareArchivePriority);
+  nonFycQueue.sort(compareArchivePriority);
 
   if (!cfg.configured) {
     logger(formatR2Summary(summary));
     return summary;
   }
 
-  const limit =
+  const nonFycLimit =
     archiveLimit != null && Number.isFinite(Number(archiveLimit))
       ? Math.max(0, Number(archiveLimit))
       : cfg.archiveLimit;
@@ -410,15 +565,7 @@ export async function archiveScreenplaysToR2(
     return summary;
   }
 
-  for (const item of items || []) {
-    if (item.r2Key && item.r2Url) continue;
-    if (summary.uploaded >= limit) break;
-    const url = candidateDirectPdfUrl(item);
-    if (!url) continue;
-    const st = String(item.originalStatus || item.pdfStatus || item.status || "").toLowerCase();
-    if (st === "expired" || st === "blocked" || st === "non-pdf") continue;
-    if (isLoginWalledSource(item, url)) continue;
-
+  const processOne = async (item, bucket) => {
     const res = await archivePdfToR2(item, cfg, { client: s3Client, sdk: s3Sdk, fetchImpl, timeoutMs, nowDate });
     if (res.status === "uploaded") {
       item.r2Key = res.r2Key;
@@ -426,25 +573,62 @@ export async function archiveScreenplaysToR2(
       item.r2ArchivedAt = res.r2ArchivedAt;
       item.r2Bytes = res.r2Bytes;
       item.r2Sha256 = res.r2Sha256;
+      bucket.uploaded++;
       summary.uploaded++;
-    } else if (res.status === "download-failed") {
+      return true;
+    }
+    if (res.status === "download-failed") {
+      bucket.failed++;
       summary.downloadFailed++;
       summary.failed++;
+      if (bucket.failureSamples.length < 5) bucket.failureSamples.push({ kind: `HTTP ${res.httpStatus ?? "ERR"}`, reason: res.reason, url: res.url });
       if (summary.downloadFailureSamples.length < 5) {
         summary.downloadFailureSamples.push({ httpStatus: res.httpStatus, reason: res.reason, url: res.url });
       }
     } else if (res.status === "not-pdf") {
+      bucket.failed++;
       summary.notPdfRejected++;
       summary.rejected++;
+      if (bucket.failureSamples.length < 5) bucket.failureSamples.push({ kind: "not-pdf", reason: res.reason, url: res.url });
       if (summary.notPdfSamples.length < 5) {
         summary.notPdfSamples.push({ reason: res.reason, url: res.url });
       }
     } else if (res.status === "r2-put-failed") {
+      bucket.failed++;
       summary.r2PutFailed++;
       summary.failed++;
+      if (bucket.failureSamples.length < 5) bucket.failureSamples.push({ kind: res.code, reason: res.reason, url: res.url });
       if (summary.r2PutFailureSamples.length < 5) {
         summary.r2PutFailureSamples.push({ code: res.code, httpStatus: res.httpStatus, reason: res.reason, key: res.key });
       }
+    }
+    return false;
+  };
+
+  // 1. Priority Queue: ALL unarchived FYC PDFs first (up to generous safety ceiling, ignoring non-FYC archiveLimit)
+  if (fycQueue.length) {
+    const fycCap = Math.max(0, Number(fycCeiling) || DEFAULT_FYC_CEILING);
+    const fycRes = await runQueueWithPacing(fycQueue, (item) => processOne(item, summary.fyc), {
+      concurrency,
+      perHostDelayMs,
+      maxUploads: fycCap,
+    });
+    summary.fyc.skippedByLimit = Math.max(0, fycQueue.length - fycRes.processed);
+  }
+
+  // 2. Secondary Queue: Non-FYC PDFs only after FYC finishes, capped at archiveLimit (or skipped in --fyc-only mode)
+  if (fycOnly) {
+    summary.nonFyc.skippedByLimit = nonFycQueue.length;
+  } else if (nonFycQueue.length) {
+    if (nonFycLimit <= 0) {
+      summary.nonFyc.skippedByLimit = nonFycQueue.length;
+    } else {
+      const nonFycRes = await runQueueWithPacing(nonFycQueue, (item) => processOne(item, summary.nonFyc), {
+        concurrency,
+        perHostDelayMs,
+        maxUploads: nonFycLimit,
+      });
+      summary.nonFyc.skippedByLimit = Math.max(0, nonFycQueue.length - nonFycRes.processed);
     }
   }
 
