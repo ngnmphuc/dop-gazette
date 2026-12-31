@@ -1,7 +1,7 @@
 // sources.js: Sources & Methodology, Gather log, Pipeline health.
 // ES module, loaded by index.html without a build step.
 import { $, G, norm, LS, loadErrHTML, D, LANG, VIA, ensureLogData, ensureScopeData, esc, feedAll, findFeed, host, nk, plural, safeUrl, ts, ui, when } from "./state.js";
-import { rowHTML } from "./feed.js";
+import { rowHTML, vnDayOf } from "./feed.js";
 import { wlNames } from "./watchlist.js";
 import { TIER_LABEL } from "./search.js";
 import { BKS, loadBooks, bookDate } from "./books.js";
@@ -46,7 +46,7 @@ function healthChecks(runs,st){
   // 3. New stories: the last 24 h against the usual day (median of the complete archive days, the first one aside)
   var covered=runs.length&&now-ts(runs[runs.length-1].at)>=DAY;
   var days=((D.fidx&&D.fidx.days)||[]).slice().sort(function(a,b){return a[0]<b[0]?-1:1});
-  var today=new Date().toISOString().slice(0,10),full=days.filter(function(d,k){return k>0&&d[0]<today}).map(function(d){return d[1]}).slice(-7).sort(function(a,b){return a-b});
+  var today=vnDayOf(new Date(now).toISOString()),full=days.filter(function(d,k){return k>0&&d[0]<today}).map(function(d){return d[1]}).slice(-7).sort(function(a,b){return a-b});
   var usual=full.length>=3?full[Math.floor(full.length/2)]:0,n24=day.reduce(function(n,r){return n+(r.added||0)},0);
   if(covered&&usual>=10&&n24<usual*0.3)add("warn","New stories",n24+" cinematography stories in 24 h; a usual day brings about "+usual+".");
   else if(covered)add("ok","New stories",n24+" cinematography stories and "+day.reduce(function(n,r){return n+(r.film||0)},0)+" Film News stories in 24 h"+(usual?" (usual day: about "+usual+" cinematography stories)":"")+".");
@@ -59,9 +59,11 @@ function healthChecks(runs,st){
   }
   // 5. Archive days: a calendar day with no file in the last 30 days (no run saved anything that day)
   if(days.length){
-    var have=new Set(days.map(function(d){return d[0]})),miss=[],first=Math.max(Date.parse(days[0][0]+"T00:00:00Z"),now-30*DAY);
-    for(var t=first;t<now-DAY;t+=DAY){var k=new Date(t).toISOString().slice(0,10);if(!have.has(k))miss.push(k)}
-    add(miss.length?"bad":"ok","Archive days",miss.length?"No stories saved on "+miss.join(", ")+".":"Every day since "+days[0][0]+" has its file ("+days.length+" days).");
+    // Archive filenames use Vietnam dates. Walk whole date labels up to, but excluding, today.
+    var end=Date.parse(today+"T00:00:00Z"),first=Math.max(Date.parse(days[0][0]+"T00:00:00Z"),end-30*DAY);
+    var have=new Set(days.map(function(d){return d[0]})),miss=[];
+    for(var t=first;t<end;t+=DAY){var k=new Date(t).toISOString().slice(0,10);if(!have.has(k))miss.push(k)}
+    add(miss.length?"bad":"ok","Archive days",miss.length?"No stories saved on "+miss.join(", ")+".":"No missing days since "+new Date(first).toISOString().slice(0,10)+" ("+days.length+" days in archive).");
   }
   // 6. Stale sources: cinematography outlets that have not been read for two days
   var cfg=(st&&st.config)||{},feeds=(st&&st.feeds)||{},core=(cfg.feeds||[]).filter(function(f){return f.core||f.type==="craft"});

@@ -677,18 +677,25 @@ server.listen(0, async () => {
     check(ck.n >= 3 && ck.build && !/undefined|NaN/.test(ck.txt), `Pipeline health › Checks: ${ck.n} checks and the live build line`);
     {
       const runs = JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/runs.json"), "utf8"));
-      const old = new Date(Date.now() - 6 * 36e5).toISOString().replace(/\.\d+Z$/, "Z");
+      // Just after midnight in Vietnam. Keep this clock isolated from the other checks.
+      const health = await ctx.newPage(); watch(health);
+      const now = Date.parse("2026-12-31T17:01:00Z");
+      await health.addInitScript(t => { Date.now = () => t; }, now);
+      const old = new Date(now - 6 * 36e5).toISOString().replace(/\.\d+Z$/, "Z");
       const r0 = Object.assign({}, runs[0], { at: old, stages: [{ n: "festivals", st: "partial", at: old, s: 3, note: "festivals.mjs exited with 1" }] });
       const fi = JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/index.json"), "utf8"));
-      const days = (fi.days || []).slice().sort((a, b) => (a[0] < b[0] ? -1 : 1));
-      const fi2 = Object.assign({}, fi, { days: days.length > 2 ? days.filter((d, k) => k !== 1) : days });
+      const dayKey = back => new Date(now + 7 * 36e5 - back * 864e5).toISOString().slice(0, 10);
+      const days = Array.from({ length: 34 }, (_, i) => [dayKey(i), 1]).filter((_, i) => ![0, 1, 30, 31].includes(i));
+      const fi2 = Object.assign({}, fi, { days });
       overrides.set("/data/feed/runs.json", JSON.stringify([r0].concat(runs.slice(1).map((r) => Object.assign({}, r, { at: old })))));
       overrides.set("/data/feed/index.json", JSON.stringify(fi2));
-      await p.goto(base + "#sources-health"); await p.reload(); await p.waitForTimeout(2200);
-      const an = await p.evaluate(() => [...document.querySelectorAll(".hl-checks li")].map((l) => l.textContent).join(" | "));
+      await health.goto(base + "#sources-health");
+      await health.waitForFunction(() => document.querySelector(".hl-checks")?.textContent.includes("Archive days"));
+      const an = await health.evaluate(() => [...document.querySelectorAll(".hl-checks li")].map((l) => l.textContent).join(" | "));
       check(/Problem\s*Updates/.test(an), "Checks: no run for hours is a problem");
       check(/Check\s*Last run stages.*festivals: partial/.test(an), "Checks: a partial stage of the last run is listed");
-      check(days.length <= 2 || /Problem\s*Archive days.*No stories saved on/.test(an), "Checks: a missing archive day is a problem");
+      check(/Problem\s*Archive days/.test(an) && an.includes("No stories saved on 2026-12-02, 2026-12-31."), "Checks: missing archive days include yesterday and day 30, excluding today and day 31 in Vietnam");
+      await health.close();
       overrides.delete("/data/feed/runs.json"); overrides.delete("/data/feed/index.json");
       await p.reload(); await p.waitForTimeout(800);
     }
