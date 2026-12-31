@@ -53,7 +53,8 @@ fi
 
 # 3. Month restore: a lost day file and lost stories come back; a story already there is kept as it is
 C="$W/copy"; mkdir -p "$C"; cp -r "$REPO/data" "$C/"
-month=$(ls data/feed/days | tail -1 | cut -c1-7)
+# Latest month with at least two archive days (the first days of a new month or year have only one)
+month=$(ls data/feed/days | cut -c1-7 | sort | uniq -c | awk '$1>=2{m=$2} END{print m}')
 # Pick two distinct days; the "kept" day must contain at least two stories so keep and gone are different records.
 selection=$(node - "$C/data/feed/days" "$month" <<'NODE'
 const fs = require("fs"), dir = process.argv[2], month = process.argv[3];
