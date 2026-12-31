@@ -13,6 +13,15 @@ reject("Trump Issues Order Renaming San Bernadino National Forest After John Way
 reject("Trump Signs Order Renaming San Bernardino National Forest After John Wayne", "film");
 reject("Billy Ray Cyrus & Jason Earles To Headline Music-Themed Sitcom 'Clyde'", "film");
 reject("Phoebe Bridgers on Her 'Primetime' Acting Debut and Writing for the Screen", "film");
+// A teaser was indexed as an interview just because the headline started with "DOP Says".
+{
+  const promo = { t:"DOP Says This Chiranjeevi Shot Will Thrill Fans", d:"flipit.money", k:"Interview", v:"gnews" };
+  reject(promo.t, "film");
+  check(screenStored(promo).code === "clickbait_rumor_fluff", "old interview label cannot rescue a fan teaser");
+  check(!filmGate({ ...promo, ai:{ k:1, p:"craft" } }).ok, "fan teaser stays out of Film News even with a craft label");
+  keep("The Visuals Of Jailer, Daaku Maharaaj & Kaaka | Cinematographer Vijay Kartik Kannan interview | RVS", "film");
+  keep("DOP says this Chiranjeevi shot was lit with a single light", "film");
+}
 reject("29 Best Movies New to Streaming in December: 'Cliff Booth,' 'La Bola Negra'", "film");
 reject("Lily Collins to Star as Audrey Hepburn in Gia Coppola’s ‘Golightly’", "film");
 reject("Inside the Truly Unique Score of 'Behemoth!' w/Tony Gilroy & Composers | Filmmaker Toolkit Podcast", "film");

@@ -100,6 +100,7 @@
     "\\byou\\s+won[’']t\\s+believe\\b",
     "\\bgoes?\\s+viral\\b",
     "\\bfans\\s+(?:lose\\s+it|go\\s+wild|react|slam|troll)\\b",
+    "\\bthis\\s+(?:\\S+\\s+){0,6}(?:shot|scene|sequence)\\s+will\\s+thrill\\s+fans\\b",
     "\\breflects\\s+on\\s+plans\\s+for\\s+sequel\\b"
   ],
   "regions": {
