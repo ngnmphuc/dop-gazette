@@ -568,6 +568,10 @@ export function cineReject(story) {
   for (const t of [story.title, story.titleEn].filter(Boolean).map(String)) for (const r of CINE_REJECT) {
     if (r.forum && !forum) continue;
     const m = r.re.exec(t);
+    // "Dirección de fotografía" is cinematography. Machine translation can
+    // render it as "film photography direction", triggering the stills veto.
+    if (m && r.code === "reject_still_photo" && t === story.titleEn && /^film photography$/i.test(m[0])
+        && /\bfilm photography direction\b/i.test(t) && /\bdirecci[oó]n de fotograf[ií]a\b/i.test(story.title)) continue;
     if (m && !(r.unless && r.unless.test(t))) return { code: r.code, why: r.code.replace(/^reject_/, "").replace(/_/g, " ") + ": " + m[0].trim() };
   }
   if (gearScope({ t: story.title, te: story.titleEn, x: story.desc }) === "reject")

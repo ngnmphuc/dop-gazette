@@ -20,7 +20,17 @@ const essay = {t:"Clint Eastwood Rewrote the American Myth",f:criterion,d:"crite
 assert.equal(junkUrl(essay.u),false);
 assert.ok(filmGate(essay).ok);
 assert.equal(newsExclusion({...essay,u:"https://example.org/films/34930-treasure-island"}),null);
+const workshop = {t:"JIIFF convoca a workshop de dirección de fotografía en soporte fílmico con Robbie Ryan", te:"JIIFF convenes a film photography direction workshop with Robbie Ryan", n:["Robbie Ryan"], d:"latamcinema.com"};
+assert.equal(screenStored(workshop).ok,true);
+assert.equal(screenStored({...workshop,t:"Taller de fotografía",te:"Film photography workshop with Robbie Ryan"}).ok,false);
+const bareHit = {t:"cinematography and editing",d:"youtube.com",u:"https://news.google.com/rss/articles/test"};
+assert.equal(screenStored(bareHit).ok,false);
+assert.equal(newsExclusion({...bareHit,x:"How we shot the night exteriors on 35mm"}),null);
+assert.equal(newsExclusion({t:"Host previews jokes and Oscar nominations for cinematography"}),null);
+assert.equal(newsExclusion({t:"撮影監督の同姓同名を見分ける",u:"https://example.org/interview/film"}),null);
 const spam = [
+  ["撮影監督・若林優の人物像に迫る代表作や最新出演情報、同姓同名を見分けるポイント","example.org","soccer/wakabayashiyuu","search","unrelated_namesake"],
+  ["Nikki Glaser hints at Taylor Swift and Tom Cruise jokes during 2027 Golden Globes","ew.com","golden-globes-jokes","Awards: Golden Globes","celebrity_gossip"],
   ...nonPosts.map(([t,path])=>[t,"criterion.com",path,criterion,"not_article"]),
   ["Golden Globes - News on Date, Nominations and Hosts - The Mirror - Page 14","mirror.co.uk","all-about/the-golden-globes/?pageNumber=14","Awards: Golden Globes","not_article"],
   ["La dérive","sabzian.be","event/la-d%C3%A9rive","Site: Sabzian","not_article"],

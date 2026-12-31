@@ -72,6 +72,18 @@ export function newsExclusion(x) {
   if (parsed && nonArticlePath(dom, parsed.pathname)) return reason("not_article","url");
   if ([raw, translated].some(t => /^index of \/\S*$/i.test(t))) return reason("not_article");
   if (!h) return null;
+  // Bare subject tags in unresolved YouTube search hits have no identifiable story.
+  if (dom === "news.google.com" && /^(?:www\.)?youtube(?:\.com)?$/i.test(x.s || x.src || x.d || x.dom || "")
+      && /^cinematography (?:and|&) editing$/i.test(raw) && !desc.trim() && !cs.leadText && !translated)
+    return reason("insufficient_film_context", "url");
+  // Name-disambiguation pages in sports directories can mention a DoP in the heading.
+  if (parsed && /^\/soccer\//i.test(parsed.pathname) && /同姓同名を見分ける/.test(raw)
+      && !desc.trim() && !cs.leadText) return reason("unrelated_namesake", "url");
+  // Awards-show celebrity joke previews are not craft or awards reporting.
+  if (/\b(?:golden globes?|oscars?|emmys?|baftas?)\b/i.test(h)
+      && /\b(?:hints? at|teases?|previews?)\b.{1,100}\bjokes?\b/i.test(h)
+      && !VISUAL.test(h) && !/\b(?:nominees?|nominations?|winners?|cinematography|monologue writing)\b/i.test(h))
+    return reason("celebrity_gossip");
   if (/\b(?:casino (?:bonus|deposit|promo|free spins)|free spins|bet now|odds boost|sign[- ]up bonus|sponsored post|paid partnership|advertorial|coupon code|discount code|promo code|buy now|shop now)\b/i.test(h)) return reason("commercial_promo");
   if (parsed && podcastNamesake(x, parsed)) return reason("unrelated_namesake", "podcast_collection");
   const corroborated = supportedRejection(x);

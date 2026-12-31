@@ -31,6 +31,21 @@ const AWARD_BODIES = awardRegistry().map((award) => [award.id, award.aliases.map
 const ENTITY_STOP = new Set("the new best golden globe globes academy award awards oscar oscars bafta emmy emmys spirit gotham camerimage critics choice nomination nominations nominated nominees longlist shortlist nod nods list leads lead top tops with nine director directors cinematographer cinematographers filmmaker filmmakers film films movie movies series season review reviews interview interviews trailer trailers first official exclusive dead dies died".split(" "));
 for (const w of "actor actors actress actresses male female cinematography lighting camera award awards winner winners selected chosen voted".split(" ")) ENTITY_STOP.add(w);
 
+// Aggregator descriptions and publisher footers are identical across unrelated
+// articles. Drop their cached hashes too when re-indexing older day files.
+function storyLead(cs) {
+  const lead = String(cs.leadText || "");
+  return /^(?:Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News\.?|\[\s*Read the whole post on screenanarchy\.com\.*\s*\])$/i.test(lead.trim())
+    ? { lead: "", hashes: [] }
+    : { lead, hashes: Array.isArray(cs.shingleHashes) ? cs.shingleHashes : shingleHashes(lead.slice(0,600)) };
+}
+// Korean production notices often transliterate the same title differently.
+function debutShoot(title) {
+  if (!/크랭크인|첫 촬영 돌입/.test(title) || /인터뷰|리뷰|비하인드/.test(title)) return "";
+  const dp = title.match(/([가-힣]{3,4})\s+촬영감독|촬영감독\s+([가-힣]{3,4})/);
+  const film = title.match(/(?:첫 연출작|연출 데뷔작)\s*['‘“"]([^'’”"]{2,60})['’”"]/);
+  return dp && film ? (dp[1] || dp[2]) + ":" + film[1] : "";
+}
 function signature(x) {
   // Keep both source-language and English titles. Translation is enrichment, never a replacement for source text.
   // without the publisher's name around it ("The American Society of Cinematographers | …", "… - Variety")
@@ -65,9 +80,10 @@ function signature(x) {
   const awardYear = yearMatch ? yearMatch[1] : "";
   const gear = gearSignature(rawText);
   const cs = x.contentSignals || {};
-  const leadText = String(cs.leadText || "").slice(0,600);
+  const { lead, hashes } = storyLead(cs);
+  const leadText = lead.slice(0,600);
   // Stored stories keep hashed shingles of their first 600 lead characters (compactSignals), not the text itself
-  const shingles = new Set(Array.isArray(cs.shingleHashes) ? cs.shingleHashes : shingleHashes(leadText));
+  const shingles = new Set(hashes);
   const leadQuotes = [...new Set([...(cs.quotes||[]),...q].map(v=>normalizeEntityName(v)).filter(v=>v.length>=8))];
   const citedOutlets = [...new Set((cs.citedOutlets||[]).map(v=>normalizeEntityName(v)))];
   const outboundUrls = [...new Set((cs.outboundUrls||[]).map(normalizeCanonicalUrl).filter(Boolean))];
@@ -80,7 +96,7 @@ function signature(x) {
   const talkCue = /\b(interview|in conversation|talks?|panel|masterclass|screening|festival|Q\s*&\s*A)\b|訪談|對談|座談|대담|인터뷰/iu.test(raw+" "+leadText);
   const cityText = raw+" "+leadText;
   const city = (TALK_CITIES.find((c) => c.re.test(cityText)) || {}).id || "";
-  return { q, words, ev, ents, personIds, awardBodies, awardSubtype: subtype, awardYear, cj, gear, media: x.m || "", url: canonicalStoryUrl(x.u || ""), source: x.s || "", title: x.t || "", titleVariants: [x.t, x.te].filter(Boolean),
+  return { debut: x.m === "t" ? debutShoot(x.t || "") : "", q, words, ev, ents, personIds, awardBodies, awardSubtype: subtype, awardYear, cj, gear, media: x.m || "", url: canonicalStoryUrl(x.u || ""), source: x.s || "", title: x.t || "", titleVariants: [x.t, x.te].filter(Boolean),
     leadText, shingles, leadQuotes, citedOutlets, outboundUrls, canonicalDoP, canonicalDirector, canonicalFilm, talkCue, city };
 }
 const GEAR_ACTION = /\b(firmware|firmware update|software update|support(?:s|ed)?|release[sd]?|launch(?:es|ed)?|announc(?:e|es|ed|ement)|adds? support)\b/i;
@@ -111,10 +127,10 @@ export function shingleHashes(text) {
 // and the lead's shingles are kept as hashes for the 72-hour clustering of later runs
 export function compactSignals(cs) {
   if (!cs || typeof cs !== "object") return undefined;
-  const lead = String(cs.leadText || "");
+  const { lead, hashes } = storyLead(cs);
   return {
     ...(cs.gamblingLink ? { gamblingLink: true } : {}),
-    leadText: lead.slice(0, 280), shingleHashes: Array.isArray(cs.shingleHashes) ? cs.shingleHashes.slice(0, 160) : shingleHashes(lead).slice(0, 160),
+    leadText: lead.slice(0, 280), shingleHashes: hashes.slice(0, 160),
     quotes: (cs.quotes || []).slice(0, 3).map((q) => String(q).slice(0, 200)), citedOutlets: (cs.citedOutlets || []).slice(0, 6),
     outboundUrls: (cs.outboundUrls || []).slice(0, 6), normalizedSlug: String(cs.normalizedSlug || "").slice(0, 160),
   };
@@ -143,6 +159,7 @@ function canonicalStoryUrl(raw) {
 function contentMatch(a,b) {
   // Preserve V4's cross-award safety guard before any content-level merge path.
   if (a.awardBodies.size && b.awardBodies.size && ![...a.awardBodies].some(id=>b.awardBodies.has(id))) return "";
+  if (a.debut && a.debut === b.debut) return "debut_shoot";
   if (a.url && b.url && a.url === b.url) return "same_canonical_url";
   if (a.url && b.outboundUrls.includes(a.url)) return "outbound_link_citation";
   if (b.url && a.outboundUrls.includes(b.url)) return "outbound_link_citation";

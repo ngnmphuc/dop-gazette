@@ -2,7 +2,7 @@
 // node tests/test-cluster.mjs
 import fs from "node:fs";
 import path from "node:path";
-import { clusterStories } from "../scripts/lib/cluster.mjs";
+import { clusterStories, compactSignals, shingleHashes } from "../scripts/lib/cluster.mjs";
 import { titleKey } from "../scripts/lib/util.mjs";
 const REPO = path.resolve(path.dirname(new URL(import.meta.url).pathname), "..");
 let fail = 0;
@@ -226,5 +226,20 @@ check(!!site && site.domains.join() === cfg.syndication.domains.join() && site.s
   check(differentPeople.every((x) => !x.cl), "different actors at the same award event are not deduplicated");
 }
 
+{
+  const notices = ["이모개 촬영감독 첫 연출작 '남벌' 첫 촬영 돌입", "'파묘' 촬영감독 이모개 첫 연출작 '남벌' 크랭크인", "이모개 촬영감독 연출 데뷔작 '남벌' 크랭크인", "이모개 촬영감독 첫 연출작 '다른 영화' 크랭크인"]
+    .map((title,i) => st("kr"+i,title,"Press"+i,"press"+i+".com",{m:"t"}));
+  clusterStories(notices,now);
+  check(notices[0].cl && notices.slice(1,3).every(x=>x.cl===notices[0].cl) && !notices[3].cl, "match Korean first-day notices by DP and original film title");
+}
+for (const leadText of ["Comprehensive up-to-date news coverage, aggregated from sources all over the world by Google News.", "[ Read the whole post on screenanarchy.com... ]", "We photographed the entire second unit on a large format camera using vintage lenses and a custom rig."]) {
+  const cached = {leadText, shingleHashes:shingleHashes(leadText)};
+  const real = leadText.startsWith("We photographed");
+  check(!!compactSignals(cached).shingleHashes.length === real, "only editorial leads keep hashes: " + leadText.slice(0,24));
+  const pair = [st("one","Panasonic introduces a cinema camera","A","a.com",{contentSignals:cached}),
+    st("two","Shooting Lord of the Flies on location","B","b.com",{contentSignals:cached})];
+  clusterStories(pair, now);
+  check(!!pair[0].cl === real, "cached lead clustering: " + leadText.slice(0,24));
+}
 console.log(fail ? `Cluster test: ${fail} failures` : "Cluster test: all passed");
 process.exit(fail ? 1 : 0);
