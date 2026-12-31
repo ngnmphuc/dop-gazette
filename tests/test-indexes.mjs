@@ -129,8 +129,9 @@ check(!oldFilmOff.f0000000104, "Film News archive keeps a genuine screen adaptat
   const road = story("f00000fa004", day, { ...pod, t:"Chris Teague road tests a Subaru", u:"https://podcasts.apple.com/us/podcast/test/id1517715529?i=1" });
   const dp = story("f00000fa005", day, { ...pod, t:"Cinematographer Chris Teague on lighting interiors", u:"https://podcasts.apple.com/us/podcast/talk/id12345?i=2" });
   const personal = story("f8b65575e8c", day, { t:"Meera Vasudevan Announces Divorce From Cinematographer Vipin Puthiyankam", v:"gnews", f:"Film: Company", d:"technosports.co.in" });
-  write(day,[clip,kept,road,dp,personal]);
-  fs.writeFileSync(latestPath, JSON.stringify([{...clip,aiLane:"rejected",aiExclusion:"unrelated_bts"},kept,road,dp,{...personal,aiLane:"rejected"}]));
+  const reaction = story("f21698aa508", day, { t:"DC Talk’s Kevin Max Praises Cinematography of Horror Film Featuring Child Sexual Abuse", v:"gnews", d:"churchleaders.com", k:"News" });
+  write(day,[clip,kept,road,dp,personal,reaction]);
+  fs.writeFileSync(latestPath, JSON.stringify([{...clip,aiLane:"rejected",aiExclusion:"unrelated_bts"},kept,road,dp,{...personal,aiLane:"rejected"},{...reaction,aiLane:"rejected"}]));
   fs.mkdirSync(path.join(tmp, "data/film"),{recursive:true});
   fs.writeFileSync(path.join(tmp, "data/film/latest.json"),JSON.stringify([bank,civic,indie,directory,director,topic,product]));
   run();
@@ -144,6 +145,7 @@ check(!oldFilmOff.f0000000104, "Film News archive keeps a genuine screen adaptat
   check(rows.find(e=>e.id===clip.id)?.off === "ai_unrelated_bts", "corroborated rejection also hides the archived search row");
   execFileSync(process.execPath,[path.join(REPO,"scripts/build-rss.mjs"),tmp]);
   const rss = file => fs.readFileSync(path.join(tmp,file),"utf8");
+  check(off.ids[reaction.id] && rows.find(e=>e.id===reaction.id)?.off && ["feed.xml","rss.xml"].every(file=>!rss(file).includes(reaction.id) && rss(file).includes(kept.id)), "celebrity reaction stays out of Home, search and RSS without hiding a camera interview");
   check(off.ids[personal.id] && rows.find(e=>e.id===personal.id)?.off && ["feed.xml","rss.xml"].every(file=>!rss(file).includes(personal.id) && rss(file).includes(kept.id)), "divorce announcement stays out of Home, archive search and both RSS feeds while a camera interview stays in");
   const stats = JSON.parse(current["data/feed/dop-stats.json"]).dops["chris-teague"];
   check(stats?.totalStories === 1 && stats.latestStoryId === dp.id && rows.find(e=>e.id===road.id)?.off === "unrelated_namesake", "only the real interview counts toward the DoP profile and search");

@@ -22,6 +22,15 @@ reject("Phoebe Bridgers on Her 'Primetime' Acting Debut and Writing for the Scre
   keep("The Visuals Of Jailer, Daaku Maharaaj & Kaaka | Cinematographer Vijay Kartik Kannan interview | RVS", "film");
   keep("DOP says this Chiranjeevi shot was lit with a single light", "film");
 }
+// A reaction headline about disturbing content isn't reporting on how the film was shot.
+{
+  const reaction = { t:"DC Talk’s Kevin Max Praises Cinematography of Horror Film Featuring Child Sexual Abuse", d:"churchleaders.com", k:"News", v:"gnews" };
+  reject(reaction.t, "film");
+  check(screenStored(reaction).code === "clickbait_rumor_fluff", "reaction is not craft just because it praises cinematography");
+  check(!filmGate({ ...reaction, ai:{ k:1, p:"craft" } }).ok, "reaction cannot enter Film News through a craft label");
+  keep("Werwulf | Robert Eggers Talks Shooting on Film", "film");
+  keep("Director praises the cinematography of a horror film featuring practical lighting", "film");
+}
 reject("29 Best Movies New to Streaming in December: 'Cliff Booth,' 'La Bola Negra'", "film");
 reject("Lily Collins to Star as Audrey Hepburn in Gia Coppola’s ‘Golightly’", "film");
 reject("Inside the Truly Unique Score of 'Behemoth!' w/Tony Gilroy & Composers | Filmmaker Toolkit Podcast", "film");

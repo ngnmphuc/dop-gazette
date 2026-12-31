@@ -101,6 +101,7 @@
     "\\bgoes?\\s+viral\\b",
     "\\bfans\\s+(?:lose\\s+it|go\\s+wild|react|slam|troll)\\b",
     "\\bthis\\s+(?:\\S+\\s+){0,6}(?:shot|scene|sequence)\\s+will\\s+thrill\\s+fans\\b",
+    "\\bpraises?\\s+(?:the\\s+)?cinematography\\s+of\\s+(?:an?\\s+)?(?:horror\\s+)?(?:film|movie)\\s+(?:featuring|depicting|containing)\\s+(?:(?:graphic|explicit|child|sexual|extreme)\\s+){0,3}(?:abuse|violence|nudity)\\b",
     "\\breflects\\s+on\\s+plans\\s+for\\s+sequel\\b"
   ],
   "regions": {
