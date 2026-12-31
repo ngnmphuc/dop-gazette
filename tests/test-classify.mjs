@@ -56,6 +56,17 @@ reject("‘Toy Story 5’ Director Andrew Stanton on Returning to the Franchise"
 reject("DC’s ‘Injustice 3’ Game Revealed for 2027 With New Fighters Like Static Shock, Constantine and Beast Boy", "core");
 reject("The 2027 BAFTA Game Awards longlist will be revealed on Tuesday", "craft");
 reject("Lady Gaga Joins ‘The Witcher 4’ as Game Sets 2028 Release", "tech");
+{
+  const title = "‘The Witcher IV’ Casts Lady Gaga, Matthew Lewis and Travis Fimmel as New Cinematic Trailer Debuts";
+  const names = ["Matthew Lewis"];
+  reject(title, "", { names });
+  check(!screenStored({ t: title, n: names, f: "Name: Matthew Lewis", k: "Project" }).ok, "a game cast member is not the Watchlist cinematographer");
+  check(!filmGate({ t: title, d: "theartsshelf.com" }).ok, "game trailer without the word game stays out of Film News");
+  check(!filmGate({ t: "Lady Gaga Plays a Bloodthirsty Villain in Trailer for 'The Witcher IV'", d: "phantasmag.com" }).ok, "game villain trailer is not a film announcement");
+  check(filmGate({ t: "‘The Witcher IV’ Film Adaptation Starts Shooting in London", d: "variety.com" }).ok, "a film adaptation is still Film News");
+  keep("Matthew Lewis on the cinematography of Adolescence", "", { names });
+  reject("It's Neville Longbottom in his pants! Matthew Lewis strips off to reveal his hunky body in sexy shoot", "", { names });
+}
 reject("Amazon’s ‘Secret Level’ Video Game Anthology Sets Season 2 Episodes and More Adaptations", "core");
 reject("Parowozy z Zamościa i Zwierzyńca dojechały na wystawę do Warszawy. Dziś szczególny dzień! Autor zdjęć Zenon Koryszko obchodzi 70. rocznicę rozpoczęcia pracy na kolei", "film");
 

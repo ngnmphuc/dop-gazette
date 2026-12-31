@@ -92,6 +92,12 @@ const PODCAST_NAMESAKES = new Map([
   ["1788550490", /\bMichael Marshall\b/i], // The Know Rogan Experience
 ]);
 
+// Tabloid photo shoots can match both a watchlisted name and the craft keyword "shoot".
+function celebrityShoot(title) {
+  return /\bstrips? off\b/i.test(title) && /\b(?:sexy|steamy|underwear) (?:photo[- ]?)?shoot\b/i.test(title)
+    && !/\b(?:cinematograph(?:y|er)|director of photography|Do?P|lighting breakdown|shot by)\b/i.test(title);
+}
+
 function podcastNamesake(x, page) {
   if (!page) {
     try { page = new URL(x.u || x.url); } catch { return false; }
@@ -300,4 +306,4 @@ function gateContext(fest, wl, now = Date.now()) {
     sure: namesRe(names.filter((w) => !(w.hints || []).some((h) => !/^[a-z]{2}(-[A-Za-z]{2})?:/.test(h)) && !common.test(fold(w.name))).map((w) => w.name), 7) };
 }
 const CINE_TOPICS = ["interviews", "bts", "masterclass", "analysis", "projects", "crafts", "awards", "tech"];
-export { videoInScope, gearScope, podcastNamesake, ascIssueIndex, excludedPromo, isDeath, fold, oneDeathEach, oneAwardEach, cineVerdict, namesRe, gateContext, CINE_TOPICS, CINE_PILLARS, CINE_PILLAR_LABEL, cinePillar };
+export { videoInScope, gearScope, celebrityShoot, podcastNamesake, ascIssueIndex, excludedPromo, isDeath, fold, oneDeathEach, oneAwardEach, cineVerdict, namesRe, gateContext, CINE_TOPICS, CINE_PILLARS, CINE_PILLAR_LABEL, cinePillar };

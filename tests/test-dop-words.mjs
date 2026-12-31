@@ -10,6 +10,9 @@ import { pickTechniqueCandidates } from "../scripts/lib/techniques-candidates.mj
 const radio = {t:"LA Catholic Morning with Chris Teague", u:"https://podcasts.apple.com/us/podcast/morning/id791671205?i=1000803138450", k:"Podcast", x:"Robert Brennan on the film Jimmy. Chris Teague on Prayer Breakfast."};
 assert.equal(ownItem(radio, "Chris Teague"), null);
 assert.equal(isWords(radio, "Chris Teague"), false);
+const portrait = { t: "It's Neville Longbottom in his pants! Matthew Lewis strips off to reveal his hunky body in sexy shoot", u: "https://www.irishmirror.ie/showbiz/celebrity-news/its-neville-longbottom-pants-matthew-5736344" };
+assert.equal(isWords(portrait, "Matthew Lewis"), false, "a celebrity photo shoot is not a cinematographer interview");
+assert.equal(isWords({ t: "Filming Netflix's Boiling Point | An interview with DP Matthew Lewis", u: "https://example.org/interview" }, "Matthew Lewis"), true);
 assert.ok(ownItem({...radio,t:"Cinematographer Chris Teague on lighting interiors"}, "Chris Teague"));
 // Issue #85: a trip, a craft video, football and a truck commercial were attributed to Amann.
 const road = [["On the Road", 2025]];

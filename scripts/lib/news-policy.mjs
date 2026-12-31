@@ -1,4 +1,4 @@
-import { podcastNamesake } from "../../js/cinegate.js";
+import { celebrityShoot, podcastNamesake } from "../../js/cinegate.js";
 
 // Shared by ingestion, archive re-screening and the two Gemini classifiers.
 // Decisions describe editorial scope, never the worth or popularity of a filmmaker.
@@ -72,6 +72,7 @@ export function newsExclusion(x) {
   if (parsed && nonArticlePath(dom, parsed.pathname)) return reason("not_article","url");
   if ([raw, translated].some(t => /^index of \/\S*$/i.test(t))) return reason("not_article");
   if (!h) return null;
+  if (celebrityShoot(h)) return reason("celebrity_gossip");
   // Bare subject tags in unresolved YouTube search hits have no identifiable story.
   if (dom === "news.google.com" && /^(?:www\.)?youtube(?:\.com)?$/i.test(x.s || x.src || x.d || x.dom || "")
       && /^cinematography (?:and|&) editing$/i.test(raw) && !desc.trim() && !cs.leadText && !translated)

@@ -514,6 +514,9 @@ const GAME_ADAPTATION = /\b(adaptations?|adapted|based on|inspired by)\b/i;
 const SCREEN_PROJECT = /\b(film|movie|series|television|tv|season \d+|episodes?|showrunner|scripted series|streaming series)\b/i;
 function gameNews(text, allowScreenAdaptations = false) {
   const t = String(text || "");
+  // Cast and trailer headlines for the game can omit "game" and match a DoP's namesake.
+  if (/\bthe witcher (?:iv|4)\b/i.test(t) && /\b(?:casts?|joins?|joining|trailer|villain)\b/i.test(t)
+      && !SCREEN_PROJECT.test(t) && !GAME_ADAPTATION.test(t)) return true;
   if (!GAME_NEWS.test(t) && !GAME_ACTION.test(t)) return false;
   if (allowScreenAdaptations && ((GAME_ADAPTATION.test(t) && SCREEN_PROJECT.test(t)) || (GAME_AWARDS.test(t) && SCREEN_PROJECT.test(t)))) return false;
   return true;

@@ -3,7 +3,7 @@
 // Drawn above the list of stories by renderList (js/feed.js). ES module, loaded by index.html without a build step.
 import { $, D, G, esc, filmsNamed, getJSON, ft, norm, plural, safeUrl, slug, ts, tt, ui } from "./state.js";
 import { PROF, awActive, dopStatLine, festNames, hintTxt, issueUrl, loadProfiles, nameKeys, wlNames, withFestAwards } from "./watchlist.js";
-import { excludedPromo, podcastNamesake } from "./cinegate.js";
+import { celebrityShoot, excludedPromo, podcastNamesake } from "./cinegate.js";
 import { studioRow, cineCats, cineWho, festLinks, festivalHref, festList, fShort, identified, mergeFestFilms, posterHTML, TBA, trailerUrl } from "./festivals.js";
 import { festFilms } from "./state.js";
 import { dopBooksHTML } from "./books.js";
@@ -32,7 +32,7 @@ var WORDS={data:null,busy:false,wait:[]};
 function loadWords(done){
   if(WORDS.data)return;
   if(done)WORDS.wait.push(done);if(WORDS.busy)return;WORDS.busy=true;
-  getJSON("dop-words.json").catch(function(){return null}).then(function(v){WORDS.data=v&&v.people||{};Object.values(WORDS.data).forEach(function(p){if(Array.isArray(p.w))p.w=p.w.filter(function(x){return !excludedPromo(x.t)&&!podcastNamesake(x)})});WORDS.busy=false;var w=WORDS.wait;WORDS.wait=[];w.forEach(function(f){try{f()}catch(e){}})});
+  getJSON("dop-words.json").catch(function(){return null}).then(function(v){WORDS.data=v&&v.people||{};Object.values(WORDS.data).forEach(function(p){if(Array.isArray(p.w))p.w=p.w.filter(function(x){return !excludedPromo(x.t)&&!podcastNamesake(x)&&!celebrityShoot(x.t)})});WORDS.busy=false;var w=WORDS.wait;WORDS.wait=[];w.forEach(function(f){try{f()}catch(e){}})});
 }
 function key(t){return norm(t).replace(/[^\p{L}\p{N}]+/gu," ").trim()}
 function archive(k,base){
