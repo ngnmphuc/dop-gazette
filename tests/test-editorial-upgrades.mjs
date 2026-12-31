@@ -10,7 +10,7 @@ import os from "node:os";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { evaluateEditorialGate, cleanHeadlineClutter, isBlockedTabloidDomain, isClickbaitFluffTitle, isSouthAsiaCommercialFluff, classifySourceTier, isTier2AnalyticalChannel, hasVerifiedGazetteAnchor } from "../scripts/lib/editorial-gate.mjs";
+import { evaluateEditorialGate, cleanHeadlineClutter, isBlockedTabloidDomain, isClickbaitFluffTitle, isSouthAsiaCommercialFluff, classifySourceTier, isTier2AnalyticalChannel, hasVerifiedGazetteAnchor, isGeneralMoviePollOrHub, isScreenwritingAdviceOrTweetReprint } from "../scripts/lib/editorial-gate.mjs";
 import { cineVerdict } from "../js/cinegate.js";
 import { screenStored, filmGate } from "../scripts/lib/classify.mjs";
 import { filmNewsCheck, majorNoise } from "../scripts/lib/film-news.mjs";
@@ -461,6 +461,100 @@ function ok(cond, msg) {
   ok(classifySourceTier(fycDeadline) === 1 && evaluateEditorialGate(fycDeadline).pass && filmGate(fycDeadline).ok, "Deadline FYC screenplay roundup passes Tier 1 & filmGate");
   const discovered = discoverRoundupUrlsFromGazetteFeed([fycPlaylist, fycDeadline]);
   ok(discovered.length === 2, `FYC screenplay discovery still finds both roundup URLs (got ${discovered.length})`);
+}
+
+// =========================================================================
+// 7. General Multi-Role Movie Polls / Thin Hubs & Screenwriting-Advice Blogs
+// =========================================================================
+{
+  // go-into-the-story removed from config/gather.json feeds
+  const gatherCfg = JSON.parse(fs.readFileSync(path.join(ROOT, "config", "gather.json"), "utf8"));
+  ok(
+    !(gatherCfg.feeds || []).some((f) => f.id === "go-into-the-story" || /gointothestory|blcklst\.com/i.test(f.url || "")),
+    "config/gather.json no longer includes Go Into The Story (gointothestory.blcklst.com) in News/Videos feeds"
+  );
+
+  // 1. Rejected: Cine21 111576 general multi-role year-end movie poll & thin hub
+  const cine21Poll = {
+    id: "cine21-111576",
+    t: "[특집] 2026 BEST MOVIE - 한국영화·해외영화 베스트, 올해의 감독·배우·제작자·시나리오·촬영감독",
+    u: "https://cine21.com/news/view/?mag_id=111576",
+    s: "씨네21",
+    d: "cine21.com",
+    f: "Site: Cine21",
+    v: "gnews",
+    l: "ko",
+    k: "News",
+    x: "이어지는 기사 1/4 — 2026년 한국영화와 해외영화 베스트 10, 올해의 감독·배우·제작자·시나리오·촬영감독을 선정했습니다.",
+  };
+  ok(isGeneralMoviePollOrHub(cine21Poll), "Cine21 111576 flagged as general multi-role movie poll / thin hub");
+  const gC21 = evaluateEditorialGate(cine21Poll);
+  ok(!gC21.pass && gC21.reason === "general_movie_poll", `Rejects Cine21 111576 poll (${gC21.reason})`);
+  ok(!screenStored(cine21Poll, "film").ok, "screenStored rejects Cine21 111576 poll");
+  ok(!filmGate(cine21Poll).ok, "filmGate rejects Cine21 111576 poll");
+
+  // 2. Rejected: Go Into The Story Tweetstorm & screenwriting-advice formats
+  const gitsTweet = {
+    id: "f10192f9bc6",
+    t: "Tweetstorm: Daniel Kunka on the Importance of Ideas",
+    u: "https://gointothestory.blcklst.com/tweetstorm-daniel-kunka-on-the-importance-of-ideas/",
+    s: "Go Into The Story (The Black List)",
+    d: "gointothestory.blcklst.com",
+    f: "go-into-the-story",
+    v: "rss",
+    k: "News",
+  };
+  ok(isScreenwritingAdviceOrTweetReprint(gitsTweet), "Go Into The Story Tweetstorm flagged as screenwriting advice / tweet reprint");
+  const gGits = evaluateEditorialGate(gitsTweet);
+  ok(!gGits.pass && gGits.reason === "screenwriting_advice_blog", `Rejects Go Into The Story Tweetstorm (${gGits.reason})`);
+  ok(!screenStored(gitsTweet, "film").ok && !filmGate(gitsTweet).ok, "screenStored and filmGate both reject Go Into The Story Tweetstorm");
+
+  for (const adviceTitle of [
+    "Screenwriting 101: Anthony Minghella",
+    "Page One: Opening Scenes That Hook Readers",
+    "Daily Dialogue: Writing Subtext in Spec Scripts",
+    "Writing Prompt: Build a Three-Act Turning Point",
+  ]) {
+    const adviceItem = {
+      t: adviceTitle,
+      u: "https://nofilmschool.com/example-writing-advice",
+      s: "No Film School",
+      d: "nofilmschool.com",
+      v: "rss",
+      k: "News",
+    };
+    const ga = evaluateEditorialGate(adviceItem);
+    ok(!ga.pass && ga.reason === "screenwriting_advice_blog", `Rejects pure screenwriting-advice format: "${adviceTitle}" (${ga.reason})`);
+  }
+
+  // 3. Accepted: Dedicated Cine21 cinematographer column/interview
+  const cine21DopInterview = {
+    id: "f49761cce1a",
+    t: "[박홍열의 촬영 미학] 진창의 룩, 박홍열 촬영감독 인터뷰",
+    te: "[Park Hong-yeol's Cinematography Aesthetics] Interview with Cinematographer Park Hong-yeol on Lighting and Camera Movement",
+    u: "https://cine21.com/news/view/?mag_id=111409",
+    s: "씨네21",
+    d: "cine21.com",
+    f: "Site: Cine21",
+    v: "gnews",
+    l: "ko",
+    k: "Interview",
+  };
+  ok(!isGeneralMoviePollOrHub(cine21DopInterview), "Dedicated Cine21 DoP interview is NOT flagged as a general poll");
+  ok(evaluateEditorialGate(cine21DopInterview).pass, "Dedicated Cine21 DoP interview passes evaluateEditorialGate");
+
+  // 4. Accepted: Dedicated cinematography-only year-end roundup (ASC Most-Read Stories)
+  const ascRoundup = {
+    id: "asc-wrapped-2026",
+    t: "AC Wrapped: Our 10 Most-Read Cinematography Stories of 2026",
+    u: "https://theasc.com/articles/ac-wrapped-most-read-stories-2026",
+    s: "American Cinematographer",
+    d: "theasc.com",
+    f: "Site: American Cinematographer (theasc.com)",
+    v: "gnews",
+    k: "News",
+  };
+  ok(!isGeneralMoviePollOrHub(ascRoundup) && evaluateEditorialGate(ascRoundup).pass, "Dedicated ASC cinematography year-end roundup passes");
 }
 
 console.log(`PASS: ${passed} editorial upgrade tests`);

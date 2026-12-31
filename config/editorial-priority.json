@@ -275,6 +275,24 @@
     "\\b(?:demo\\s+|show\\s*)?reel\\b",
     "\\bbts\\s+vlog\\b"
   ],
+  "screenwritingAdviceDomains": [
+    "gointothestory.blcklst.com",
+    "blcklst.com",
+    "scriptmag.com",
+    "bang2write.com",
+    "screencraft.org",
+    "industrialscripts.com"
+  ],
+  "screenwritingAdvicePatterns": [
+    "^\\s*tweetstorm\\s*:",
+    "\\btweetstorm\\b",
+    "\\bscreenwriting\\s+(?:101|tips|advice|lessons?)\\b",
+    "^\\s*page\\s+one\\s*:",
+    "\\bdaily\\s+dialogue\\b",
+    "\\bwriting\\s+prompt\\b",
+    "\\bspec\\s+script\\s+(?:tips|advice)\\b",
+    "\\bstory\\s+idea\\s+(?:tips|advice)\\b"
+  ],
   "clickbaitPatterns": [
     "\\bwill\\s+[A-Z][a-z]+(?:\\s+[A-Z][a-z]+)?\\s+return\\b",
     "\\breacts?\\s+to\\s+[A-Z][a-z]+(?:\\s+[A-Z][a-z]+)?[’']s\\s+cameo\\b",

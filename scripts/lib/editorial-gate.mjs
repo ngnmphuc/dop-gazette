@@ -78,6 +78,9 @@ function compilePatterns(list) {
 const CLICKBAIT_RES = compilePatterns(POLICY.clickbaitPatterns);
 const TIER2_PROMO_RES = compilePatterns(POLICY.tier2PromoPatterns);
 const TIER3_TUTORIAL_RES = compilePatterns(POLICY.tier3TutorialPatterns);
+const SCREENWRITING_DOM_SET = new Set((POLICY.screenwritingAdviceDomains || []).map((d) => String(d).toLowerCase()));
+const SCREENWRITING_ADVICE_RES = compilePatterns(POLICY.screenwritingAdvicePatterns);
+const FYC_ROUNDUP_RE = /(?:screenplay|teleplay|script).*(?:read|download|fyc|pdf)|(?:read|download|fyc|pdf).*(?:screenplay|teleplay|script)/i;
 const TIER1_BEGINNER_OR_PROMO_RES = [
   /\bhow\s+to\s+light\b/i,
   /\bbeginner(?:s|'s)?\b/i,
@@ -384,9 +387,112 @@ export function cleanHeadlineClutter(title, sourceName = "") {
   return t.trim() || String(title || "").trim();
 }
 
+const CINE_ONLY_DOMAINS = new Set([
+  "theasc.com",
+  "britishcinematographer.co.uk",
+  "afcinema.com",
+  "camerimage.pl",
+  "imago.org",
+  "cinematographyworld.com",
+]);
+
+const KO_NON_CAMERA_ROLES = [
+  /감독/,
+  /배우/,
+  /제작자/,
+  /시나리오/,
+  /각본/,
+  /신인감독/,
+  /신인배우/,
+  /스태프/,
+  /프로듀서/,
+];
+
+const EN_NON_CAMERA_ROLES = [
+  /\bactors?\b/i,
+  /\bactress(?:es)?\b/i,
+  /\bdirectors?\b/i,
+  /\bproducers?\b/i,
+  /\bscreenwriters?\b/i,
+  /\bwriters?\b/i,
+  /\beditors?\b/i,
+  /\bcomposers?\b/i,
+];
+
+/**
+ * Exclude pure screenwriting-advice blogs and tweet-reprint formats from News/Videos
+ * while preserving FYC screenplay roundups on trade outlets (for #screenplays discovery).
+ */
+export function isScreenwritingAdviceOrTweetReprint(item) {
+  const f = String(item?.f || item?.feed || "").trim().toLowerCase();
+  const src = String(item?.s || item?.source || "").toLowerCase().trim();
+  if (f === "go-into-the-story" || /\bgo into the story\b/i.test(src)) return true;
+  for (const raw of [item?.u, item?.url, item?.d, item?.dom]) {
+    const h = hostOf(raw);
+    if (domainMatchesSet(h, SCREENWRITING_DOM_SET)) return true;
+  }
+  const title = String(item?.te || item?.t || item?.title || "").trim();
+  const rawTitle = String(item?.t || item?.title || "").trim();
+  const combined = `${title} ${rawTitle}`.trim();
+  if (!combined) return false;
+  // Preserve trade FYC screenplay roundups (The Playlist, Deadline, IndieWire, No Film School, etc.)
+  if (FYC_ROUNDUP_RE.test(combined)) return false;
+  if (DEEP_CRAFT_RE.test(combined)) return false;
+  return SCREENWRITING_ADVICE_RES.some((re) => re.test(title) || re.test(rawTitle));
+}
+
+/**
+ * Exclude general multi-category year-end movie polls and thin series-intro hub stubs
+ * (e.g., Cine21 "2026 BEST MOVIE" multi-role surveys / "이어지는 기사 1/4" stubs)
+ * while keeping dedicated cinematography-only roundups and dedicated DoP interviews allowed.
+ */
+export function isGeneralMoviePollOrHub(item) {
+  const title = String(item?.te || item?.t || item?.title || "").trim();
+  const rawTitle = String(item?.t || item?.title || "").trim();
+  const body = String(item?.xe || item?.x || item?.snippet || item?.contentSignals?.leadText || "").trim();
+  const combinedTitle = `${rawTitle} ${title}`.trim();
+  if (!combinedTitle) return false;
+
+  // Never block dedicated cinematography-only craft journals (e.g., ASC Most-Read Stories)
+  for (const raw of [item?.u, item?.url, item?.d, item?.dom]) {
+    if (domainMatchesSet(hostOf(raw), CINE_ONLY_DOMAINS)) return false;
+  }
+
+  // 1. Korean multi-role year-end polls (strip 촬영감독 first so it doesn't count as 감독)
+  const koNoDop = combinedTitle.replace(/촬영\s*감독/g, " ");
+  const koRoleHits = KO_NON_CAMERA_ROLES.filter((re) => re.test(koNoDop)).length;
+  const isKoPollFrame = /(?:BEST\s+MOVIE|베스트|올해의|특집|결산|선정)/i.test(combinedTitle);
+  if (koRoleHits >= 2 && (isKoPollFrame || /촬영\s*감독/.test(combinedTitle))) {
+    return true;
+  }
+  if (/(?:20\d\d\s+BEST\s+MOVIE|한국영화\s*[·,/\s]\s*해외영화\s*베스트|(?:한국|해외|올해의)\s*영화\s*베스트(?:\s*\d+)?|베스트\s*10)/i.test(combinedTitle)) {
+    const isDedicatedKoCine = /촬영\s*(?:베스트|미학|특집)|올해의\s*촬영/i.test(combinedTitle) && koRoleHits === 0;
+    if (!isDedicatedKoCine) return true;
+  }
+
+  // 2. Thin series-intro / table-of-contents hub stubs (e.g., Cine21 "이어지는 기사" 1/4 blurb)
+  if (/이어지는\s*기사/i.test(body) && (/(?:\b1\s*\/\s*[2-9]\b|BEST\s+MOVIE|베스트|특집)/i.test(`${combinedTitle} ${body}`) && !DEEP_CRAFT_RE.test(`${combinedTitle} ${body}`))) {
+    return true;
+  }
+
+  // 3. English multi-role year-end polls / general Best Movies of the Year surveys
+  const enNoDop = combinedTitle.replace(/\b(?:cinematographers?|directors?\s+of\s+photography)\b/gi, " ");
+  const enRoleHits = EN_NON_CAMERA_ROLES.filter((re) => re.test(enNoDop)).length;
+  if (enRoleHits >= 2 && /\b(?:best\s+(?:movies|films|of\s+20\d\d)|of\s+the\s+year|poll|survey|roundup)\b/i.test(combinedTitle)) {
+    return true;
+  }
+  if (/\b(?:best\s+(?:movies|films)\s+of\s+(?:20\d\d|the\s+year)|year[- ]end\s+(?:movie|film)\s+poll|critics['’]?\s+(?:poll|survey)\s*[:—–-]\s*best\s+(?:movies|films))\b/i.test(combinedTitle)) {
+    const isDedicatedEnCine = /\b(?:best\s+cinematography|cinematography\s+(?:stories|roundup|highlights)|best[- ]shot\s+films)\b/i.test(combinedTitle) && enRoleHits === 0;
+    if (!isDedicatedEnCine) return true;
+  }
+
+  return false;
+}
+
 /**
  * Shared deterministic Editorial Gate + Three-Tier Channel Gate + Priority Scorer (1-100):
  * - Layer 1 anti-fluff & tabloid blocking
+ * - Structural exclusion of general multi-role movie polls, thin series-intro hubs, and screenwriting-advice/tweet-reprint blogs
  * - Three-Tier Channel & Qualification Gate (Tier 1 authoritative, Tier 2 Wandering DP & StudioBinder, Tier 3 format + Gazette anchor)
  * - 3-Tier Cinema Region Priority & 6-Signal Quality Gate
  */
@@ -409,6 +515,12 @@ export function evaluateEditorialGate(item, { watchlistSet = null, trackedFilmsS
   }
   if (isSouthAsiaCommercialFluff(item)) {
     return { pass: false, reason: "south_asia_commercial_pr", sourceTier: 3, regionTier: 3, editorialScore: 0, signals: [] };
+  }
+  if (isScreenwritingAdviceOrTweetReprint(item)) {
+    return { pass: false, reason: "screenwriting_advice_blog", sourceTier: 3, regionTier: 3, editorialScore: 0, signals: [] };
+  }
+  if (isGeneralMoviePollOrHub(item)) {
+    return { pass: false, reason: "general_movie_poll", sourceTier: 3, regionTier: 3, editorialScore: 0, signals: [] };
   }
 
   const sourceTier = classifySourceTier(item);
