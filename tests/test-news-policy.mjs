@@ -41,6 +41,7 @@ const spam = [
   ["United Way of Sheboygan County Now Accepting 2027 Spirit Award Nominations","seehafernews.com","spirit-award-nominations","Awards: Spirit Awards","unrelated_namesake"],
   ["Spirit Awards celebrate local United Way volunteers","example.org","awards","Awards: Spirit Awards","unrelated_namesake"],
   ["Flatpack Festival","lwlies.com","flatpack-festival","Site: Little White Lies","not_article"],
+  ["Long Read","lwlies.com","long-read/p8","Site: Little White Lies","not_article"],
   ["Edge of Frame","lwlies.com","edge-of-frame","Site: Little White Lies","not_article"],
   ["Why Indie Filmmakers Keep Going Back to the Casino","moviemaker.com","why-casino","moviemaker","gambling_filler"],
   ["How Movies Explain Casino Games Without Stopping the Story","moviemaker.com","casino-games","moviemaker","gambling_filler"],
@@ -92,6 +93,11 @@ for(const title of ["SmallRig Macro Photography LED Light: Hands-On Field Test f
   assert.ok(screen({title,desc:"Ideal for macro image capture",trust:"core"}).ok,title);
 }
 assert.ok(filmGate({t:"Flatpack Festival announces competition lineup",u:"https://www.lwlies.com/festivals/flatpack-2027",d:"lwlies.com",f:"Site: Little White Lies"}).ok);
+assert.ok(junkUrl("https://lwlies.com/reviews/p12/?ref=feed"));
+assert.ok(filmGate({t:"The AI List",u:"https://www.lwlies.com/long-read/the-ai-list",d:"lwlies.com",f:"Site: Little White Lies"}).ok);
+for (const u of ["https://www.lwlies.com/reviews/p8-film-review","https://example.org/long-read/p8"]) {
+  assert.equal(newsExclusion({t:"Long Read",u}),null,u);
+}
 assert.equal(newsExclusion({t:"A short essay",u:"https://www.lwlies.com/a-short-essay",x:"An in-depth essay about film."}),null);
 for(const title of ["CAPRICORN (Sun, Moon, Asc)","Behind the scenes in the studio for our new track","Wedding Cinematography #shorts","Kyle Sandilands Radioinfo Interview"]) {
   assert.equal(screen({title,trust:"core",names:["Kyle Sandilands"]}).ok,false,title);

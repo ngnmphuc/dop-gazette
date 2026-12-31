@@ -54,6 +54,7 @@ export function nonArticlePath(host, path) {
     if (/^\/(?:films|current\/author)\/\d+-[^/]+\/?$/i.test(path)) return true;
   }
   return /^\/wp-includes(?:\/|$)/i.test(path)
+    || (host === "lwlies.com" && /^\/[^/]+\/p[1-9]\d*\/?$/i.test(path))
     || (host === "mirror.co.uk" && /^\/all-about\/[^/]+\/?$/i.test(path))
     || (host === "sabzian.be" && /^\/(?:index\.php\/)?(?:director|event)\/[^/]+\/?$/i.test(path));
 }
