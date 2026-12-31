@@ -441,30 +441,32 @@ function makeBucketStats() {
 async function runQueueWithPacing(queue, worker, { concurrency = 3, perHostDelayMs = 150, maxUploads = Infinity } = {}) {
   let cursor = 0;
   let uploadedCount = 0;
-  const lastHostTime = new Map();
+  let slots = Math.floor(maxUploads);
+  const nextHostTime = new Map();
   const workers = Math.max(1, Math.min(concurrency, queue.length || 1));
 
   async function next() {
-    while (true) {
-      if (uploadedCount >= maxUploads) return;
-      const idx = cursor++;
-      if (idx >= queue.length) return;
-      const item = queue[idx];
+    while (cursor < queue.length && slots > 0) {
+      // A pending upload counts against the cap until it fails.
+      slots--;
+      const item = queue[cursor++];
       const host = hostOf(candidateDirectPdfUrl(item));
       if (perHostDelayMs > 0 && host) {
-        const last = lastHostTime.get(host) || 0;
-        const wait = perHostDelayMs - (Date.now() - last);
+        // Reserve a distinct start time before yielding to other workers on this host.
+        const now = Date.now();
+        const start = Math.max(now, nextHostTime.get(host) || 0);
+        nextHostTime.set(host, start + perHostDelayMs);
+        const wait = start - now;
         if (wait > 0) await new Promise((r) => setTimeout(r, wait));
-        lastHostTime.set(host, Date.now());
       }
-      if (uploadedCount >= maxUploads) return;
       const didUpload = await worker(item);
       if (didUpload) uploadedCount++;
+      else slots++;
     }
   }
 
   await Promise.all(Array.from({ length: workers }, () => next()));
-  return { processed: Math.min(cursor, queue.length), uploaded: uploadedCount };
+  return { processed: cursor, uploaded: uploadedCount };
 }
 
 export async function archiveScreenplaysToR2(

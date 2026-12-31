@@ -672,6 +672,32 @@ function ok(cond, msg) {
   const summaryText = formatR2Summary(runAll);
   ok(summaryText.includes("FYC R2 coverage    : 4 / 4 archived") && summaryText.includes("skippedByLimit=1"), "Summary clearly reports FYC R2 coverage and non-FYC skippedByLimit");
 
+  // The workflow uses three concurrent workers, including when only one upload remains.
+  const scripts = (n, isFyc = false) => Array.from({ length: n }, (_, i) => ({
+    title: "Queue " + i, originalPdfUrl: "https://example.org/" + (isFyc ? "fyc-" : "") + i + ".pdf", isFyc,
+  }));
+  const opts = { env: r2Env, sdk: mockSdk, fetchImpl: mockFetch, logger: () => {}, perHostDelayMs: 0 };
+  const starts = [];
+  const paced = await archiveScreenplaysToR2(scripts(3), {
+    ...opts, archiveLimit: 3, perHostDelayMs: 30,
+    fetchImpl: async () => { starts.push(Date.now()); return mockFetch(); },
+  });
+  ok(paced.uploaded === 3 && starts[2] - starts[0] >= 55, "three downloads on one host observe two pacing intervals");
+  const before = uploadOrder.length;
+  const capped = await archiveScreenplaysToR2([...scripts(4, true), ...scripts(30)], {
+    ...opts, fycCeiling: 1, archiveLimit: 25,
+  });
+  ok(capped.fyc.uploaded === 1 && capped.fyc.skippedByLimit === 3 &&
+    capped.nonFyc.uploaded === 25 && capped.nonFyc.skippedByLimit === 5 && uploadOrder.length - before === 26,
+    "concurrent PUTs respect both limits and count only attempted items: " + JSON.stringify([capped.fyc, capped.nonFyc]));
+  let attempts = 0;
+  const fallback = await archiveScreenplaysToR2(scripts(6), {
+    ...opts, archiveLimit: 2,
+    fetchImpl: async () => ++attempts === 1 ? { ok: false, status: 403 } : mockFetch(),
+  });
+  ok(attempts === 3 && fallback.downloadFailed === 1 && fallback.uploaded === 2 && fallback.nonFyc.skippedByLimit === 3,
+    "failed downloads free a slot for the next screenplay without exceeding the cap");
+
   // 12c. --fyc-only uploads ONLY FYC items and leaves non-FYC untouched
   uploadOrder.length = 0;
   const fycOnlyItems = [
