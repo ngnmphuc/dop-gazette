@@ -1,0 +1,8 @@
+{
+  "name": "dop-gazette",
+  "private": true,
+  "description": "The DoP Gazette automation dependencies (frontend remains zero-dependency static HTML/CSS/ESM)",
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.1200.0"
+  }
+}

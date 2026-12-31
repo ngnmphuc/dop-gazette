@@ -17,7 +17,7 @@ import {
   compareAwardsByPrestige,
   resolveReadUrl,
 } from "./lib/screenplay-enrich.mjs";
-import { archiveScreenplaysToR2 } from "./lib/r2-archive.mjs";
+import { archiveScreenplaysToR2, probeR2Connection } from "./lib/r2-archive.mjs";
 
 export { AWARD_PRESTIGE_RANK, getAwardPrestigeRank, compareAwardsByPrestige, resolveReadUrl };
 
@@ -800,6 +800,10 @@ export async function runFetchScreenplays({
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  if (process.argv.includes("--test-r2")) {
+    const res = await probeR2Connection();
+    process.exit(res.ok ? 0 : 1);
+  }
   const cli = parseCliArgs(process.argv.slice(2));
   await runFetchScreenplays({
     sourceFilter: cli.source,

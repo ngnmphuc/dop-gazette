@@ -150,7 +150,8 @@ for (const x of [...(registry.links || []), ...(registry.archives || [])]) {
   const roundup = !x.source;
   const sourceName =
     x.source || (x.url.includes("scriptslug.com") ? "Script Slug" : new URL(x.url).hostname.replace(/^www\./, ""));
-  const direct = x.pdf || verified.has(x.url);
+  const vPdf = verified.get(x.url);
+  const direct = x.pdf || Boolean(vPdf);
 
   add({
     title: x.title,
@@ -167,6 +168,11 @@ for (const x of [...(registry.links || []), ...(registry.archives || [])]) {
     accessType: x.login ? "login-required" : "public",
     pdfStatus: direct ? "live" : undefined,
     draftInfo: roundup ? "FYC" : null,
+    r2Key: vPdf?.r2Key,
+    r2Url: vPdf?.r2Url,
+    r2ArchivedAt: vPdf?.r2ArchivedAt,
+    r2Bytes: vPdf?.r2Bytes,
+    r2Sha256: vPdf?.r2Sha256,
   });
 }
 

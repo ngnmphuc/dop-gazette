@@ -420,10 +420,10 @@ function ok(cond, msg) {
   }
 }
 
-// 11. Phase 2: AWARD_PRESTIGE_RANK, Cloudflare R2 SigV4 Archiver & Read Link Fallback
+// 11. Phase 2: AWARD_PRESTIGE_RANK, Cloudflare R2 (@aws-sdk/client-s3) Archiver & Read Link Fallback
 {
   const { getAwardPrestigeRank, compareAwardsByPrestige, resolveReadUrl } = await import("../scripts/lib/screenplay-enrich.mjs");
-  const { getR2Config, buildR2ObjectKey, signAwsV4Put, archiveScreenplaysToR2, MAX_PDF_BYTES } = await import("../scripts/lib/r2-archive.mjs");
+  const { getR2Config, normalizeAccountId, buildR2ObjectKey, probeR2Connection, archiveScreenplaysToR2, formatR2Summary, MAX_PDF_BYTES } = await import("../scripts/lib/r2-archive.mjs");
 
   // Prestige hierarchy: Films (Oscars #1 > BAFTA > Cannes > Venice > Berlinale > WGA > ASC > Camerimage > BSC > Golden Globes)
   ok(getAwardPrestigeRank("Academy Awards", "film") === 1, "Oscars ranks #1 for films");
@@ -461,35 +461,68 @@ function ok(cond, msg) {
     "resolveReadUrl falls back to live mirror when original is blocked and r2Url is absent"
   );
 
+  // Env var trimming & normalization
+  ok(normalizeAccountId("  https://acc123.r2.cloudflarestorage.com/  ") === "acc123", "Strips https:// and .r2.cloudflarestorage.com from R2_ACCOUNT_ID");
+  const messyCfg = getR2Config({
+    R2_ACCOUNT_ID: "  https://acc123.r2.cloudflarestorage.com/bucket ",
+    R2_ACCESS_KEY_ID: "  AKIA_TEST \n",
+    R2_SECRET_ACCESS_KEY: "  SECRET_TEST  ",
+    R2_BUCKET_NAME: " gazette-scripts ",
+    R2_PUBLIC_BASE_URL: " https://scripts.example.com/// ",
+  });
+  ok(
+    messyCfg.configured &&
+      messyCfg.accountId === "acc123" &&
+      messyCfg.endpoint === "https://acc123.r2.cloudflarestorage.com" &&
+      messyCfg.accessKeyId === "AKIA_TEST" &&
+      messyCfg.secretAccessKey === "SECRET_TEST" &&
+      messyCfg.bucketName === "gazette-scripts" &&
+      messyCfg.publicBaseUrl === "https://scripts.example.com",
+    "Trims whitespace and normalizes all R2_* env vars cleanly"
+  );
+
   // R2 object key layout
   const fk = buildR2ObjectKey({ mediaType: "film", year: 2026, title: "I Play Rocky", draftInfo: "FYC" }, "screenplays");
   ok(fk.key === "screenplays/films/2026/2026-i-play-rocky-fyc.pdf", `Film R2 key matches layout (${fk.key})`);
   const sk = buildR2ObjectKey({ mediaType: "series", year: 2026, title: "A Knight of the Seven Kingdoms", episodeLabel: "S01E05 · In the Name of the Mother" }, "screenplays");
   ok(sk.key === "screenplays/series/2026/2026-a-knight-of-the-seven-kingdoms-s01e05-in-the-name-of-the-mother.pdf", `TV Series R2 key matches layout (${sk.key})`);
 
-  // Deterministic AWS SigV4 header generation
-  const samplePdf = Buffer.from("%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF\n", "ascii");
-  const sig = signAwsV4Put({
-    accountId: "acc123",
-    accessKeyId: "AKIA_TEST",
-    secretAccessKey: "SECRET_TEST",
-    bucketName: "gazette-scripts",
-    objectKey: fk.key,
-    payloadBuffer: samplePdf,
-    filename: fk.filename,
-    nowDate: new Date("2026-12-30T12:00:00Z"),
-  });
-  ok(sig.url === "https://acc123.r2.cloudflarestorage.com/gazette-scripts/screenplays/films/2026/2026-i-play-rocky-fyc.pdf", "SigV4 generates exact R2 S3 PUT endpoint");
-  ok(/^AWS4-HMAC-SHA256 Credential=AKIA_TEST\/20261230\/auto\/s3\/aws4_request, SignedHeaders=/.test(sig.headers.Authorization), "SigV4 Authorization uses auto/s3/aws4_request");
-  ok(sig.headers["Content-Disposition"] === 'inline; filename="2026-i-play-rocky-fyc.pdf"', "Sets Content-Disposition: inline");
-  ok(sig.headers["Cache-Control"] === "public, max-age=31536000, immutable", "Sets immutable Cache-Control");
-
   // Graceful skip when R2 env vars are absent
-  ok(!getR2Config({}).configured, "Detects unconfigured R2 env");
-  const skipRes = await archiveScreenplaysToR2([{ title: "Test", originalPdfUrl: "https://example.com/a.pdf", pdfStatus: "live" }], { env: {}, logger: () => {} });
-  ok(skipRes.skipped === true && skipRes.uploaded === 0, "Gracefully skips R2 archival when secrets are absent");
+  const missingCfg = getR2Config({ R2_ACCOUNT_ID: "acc123" });
+  ok(!missingCfg.configured && missingCfg.missing.includes("R2_ACCESS_KEY_ID") && missingCfg.missing.includes("R2_PUBLIC_BASE_URL"), "Reports exact missing R2 env var names");
+  const skipLogs = [];
+  const skipRes = await archiveScreenplaysToR2([{ title: "Test", originalPdfUrl: "https://example.com/a.pdf", pdfStatus: "live" }], { env: {}, logger: (m) => skipLogs.push(m) });
+  ok(skipRes.r2Configured === false && skipRes.skipped === true && skipRes.uploaded === 0 && skipRes.eligible === 1, "Gracefully skips R2 archival when secrets are absent");
+  ok(skipLogs.join("\n").includes("r2Configured       : false"), "Explicitly logs r2Configured: false in summary");
 
-  // Mocked R2 upload: validates %PDF- magic, rejects HTML & >50MB, skips already-archived r2Key
+  // Mock @aws-sdk/client-s3 SDK
+  const sentCommands = [];
+  let clientInitConfig = null;
+  let failNextPutWith = null;
+  class MockPutObjectCommand { constructor(input) { this.type = "PutObject"; this.input = input; } }
+  class MockHeadObjectCommand { constructor(input) { this.type = "HeadObject"; this.input = input; } }
+  class MockDeleteObjectCommand { constructor(input) { this.type = "DeleteObject"; this.input = input; } }
+  class MockS3Client {
+    constructor(opts) { clientInitConfig = opts; }
+    async send(cmd) {
+      sentCommands.push(cmd);
+      if (cmd.type === "PutObject" && failNextPutWith) {
+        const err = failNextPutWith;
+        failNextPutWith = null;
+        throw err;
+      }
+      if (cmd.type === "HeadObject") return { $metadata: { httpStatusCode: 200 }, ContentLength: 48 };
+      if (cmd.type === "DeleteObject") return { $metadata: { httpStatusCode: 204 } };
+      return { $metadata: { httpStatusCode: 200 } };
+    }
+  }
+  const mockSdk = {
+    S3Client: MockS3Client,
+    PutObjectCommand: MockPutObjectCommand,
+    HeadObjectCommand: MockHeadObjectCommand,
+    DeleteObjectCommand: MockDeleteObjectCommand,
+  };
+
   const r2Env = {
     R2_ACCOUNT_ID: "acc123",
     R2_ACCESS_KEY_ID: "AKIA_TEST",
@@ -497,35 +530,73 @@ function ok(cond, msg) {
     R2_BUCKET_NAME: "gazette-scripts",
     R2_PUBLIC_BASE_URL: "https://scripts.example.com/",
   };
-  let putCalls = 0;
+
+  // --test-r2 probe (PutObject -> HeadObject -> DeleteObject)
+  const probeOk = await probeR2Connection({ env: r2Env, sdk: mockSdk, logger: () => {} });
+  ok(
+    probeOk.ok === true &&
+      clientInitConfig.region === "auto" &&
+      clientInitConfig.endpoint === "https://acc123.r2.cloudflarestorage.com" &&
+      clientInitConfig.forcePathStyle === true &&
+      sentCommands.map((c) => c.type).join(",") === "PutObject,HeadObject,DeleteObject" &&
+      sentCommands[0].input.Key === "_probe/healthcheck.pdf",
+    "probeR2Connection runs PutObject -> HeadObject -> DeleteObject with region=auto and forcePathStyle=true"
+  );
+
+  // --test-r2 probe explicit S3 error reporting
+  failNextPutWith = Object.assign(new Error("The AWS Access Key Id you provided does not exist."), { Code: "InvalidAccessKeyId", $metadata: { httpStatusCode: 403 } });
+  const probeErr = await probeR2Connection({ env: r2Env, sdk: mockSdk, logger: () => {} });
+  ok(probeErr.ok === false && probeErr.stage === "PutObject" && probeErr.error.code === "InvalidAccessKeyId" && probeErr.error.httpStatus === 403, "probeR2Connection surfaces exact S3 error code and HTTP status");
+
+  // Full archival pass: realistic headers + Referer, %PDF- check, 50MB cap, 8flix login skip, idempotency, S3 PUT error reporting
+  const samplePdf = Buffer.from("%PDF-1.7\n1 0 obj\n<<>>\nendobj\n%%EOF\n", "ascii");
+  const downloadHeadersSeen = [];
   const mockR2Fetch = async (url, opts = {}) => {
-    if (opts.method === "PUT") {
-      putCalls++;
-      return { ok: true, status: 200, headers: new Headers() };
-    }
+    downloadHeadersSeen.push({ url, headers: opts.headers || {} });
     if (url.includes("good.pdf")) return { ok: true, status: 200, headers: new Headers({ "content-length": String(samplePdf.length) }), arrayBuffer: async () => samplePdf };
     if (url.includes("html.pdf")) return { ok: true, status: 200, headers: new Headers({ "content-length": "25" }), arrayBuffer: async () => Buffer.from("<html>Login wall</html>") };
     if (url.includes("huge.pdf")) return { ok: true, status: 200, headers: new Headers({ "content-length": String(MAX_PDF_BYTES + 10) }), body: { cancel: async () => {} } };
+    if (url.includes("forbid.pdf")) return { ok: false, status: 403, headers: new Headers() };
     return { ok: false, status: 404, headers: new Headers() };
   };
+  sentCommands.length = 0;
   const r2Items = [
     { title: "Already Archived", year: 2026, mediaType: "film", originalPdfUrl: "https://example.com/good.pdf", pdfStatus: "live", r2Key: "screenplays/films/2026/existing.pdf", r2Url: "https://scripts.example.com/screenplays/films/2026/existing.pdf" },
-    { title: "Valid Script", year: 2026, mediaType: "film", originalPdfUrl: "https://example.com/good.pdf", pdfStatus: "live" },
+    { title: "Valid Script", year: 2026, mediaType: "film", originalPdfUrl: "https://cdn.studio.example/good.pdf", sourceUrl: "https://studio.example/fyc-page", pdfStatus: "live" },
     { title: "HTML Trap", year: 2026, mediaType: "film", originalPdfUrl: "https://example.com/html.pdf", pdfStatus: "live" },
     { title: "Huge Script", year: 2026, mediaType: "film", originalPdfUrl: "https://example.com/huge.pdf", pdfStatus: "live" },
+    { title: "Blocked Studio", year: 2026, mediaType: "film", originalPdfUrl: "https://example.com/forbid.pdf", pdfStatus: "live" },
+    { title: "Login Wall", year: 2026, mediaType: "film", primaryUrl: "https://8flix.com/assets/scripts/login.pdf", linkType: "pdf", pdfStatus: "live" },
   ];
-  const r2Run = await archiveScreenplaysToR2(r2Items, { env: r2Env, fetchImpl: mockR2Fetch, nowDate: new Date("2026-12-30T12:00:00Z"), logger: () => {} });
-  ok(r2Run.uploaded === 1 && r2Run.existing === 1 && r2Run.rejected === 2 && putCalls === 1, `R2 archiver uploads 1 valid PDF, skips 1 existing, rejects HTML + >50MB (${JSON.stringify(r2Run)}, puts=${putCalls})`);
+  const r2Run = await archiveScreenplaysToR2(r2Items, { env: r2Env, sdk: mockSdk, fetchImpl: mockR2Fetch, nowDate: new Date("2026-12-30T12:00:00Z"), logger: () => {} });
+  ok(
+    r2Run.r2Configured === true &&
+      r2Run.eligible === 4 &&
+      r2Run.alreadyArchived === 1 &&
+      r2Run.uploaded === 1 &&
+      r2Run.skippedLoginWalled === 1 &&
+      r2Run.downloadFailed === 1 &&
+      r2Run.notPdfRejected === 2 &&
+      r2Run.r2PutFailed === 0 &&
+      sentCommands.length === 1,
+    `R2 archiver uploads 1 valid PDF, skips 1 existing & 1 login-walled, rejects HTML + >50MB, logs 1 download failure (${JSON.stringify(r2Run)}, puts=${sentCommands.length})`
+  );
+  const validDownload = downloadHeadersSeen.find((d) => d.url.includes("good.pdf"));
+  ok(validDownload?.headers?.Referer === "https://studio.example/fyc-page" && /Mozilla\/5\.0/.test(validDownload?.headers?.["User-Agent"] || ""), "Sends realistic browser User-Agent and originating Referer on PDF downloads");
+  ok(sentCommands[0].input.ContentType === "application/pdf" && sentCommands[0].input.ContentDisposition === 'inline; filename="2026-valid-script.pdf"', "Sets ContentType and inline ContentDisposition on PutObjectCommand");
   ok(r2Items[1].r2Url === "https://scripts.example.com/screenplays/films/2026/2026-valid-script.pdf" && r2Items[1].r2Bytes === samplePdf.length && /^[a-f0-9]{64}$/.test(r2Items[1].r2Sha256), "Persists r2Url, r2Bytes, and r2Sha256 on uploaded item");
-  const catalogue = ["First", "Second"].map(title => ({
+  ok(formatR2Summary(r2Run).includes("downloadFailureSamples:") && formatR2Summary(r2Run).includes("[403]"), "Summary includes explicit downloadFailureSamples with HTTP status");
+
+  // Upload limit & idempotent resume across runs
+  const catalogue = ["First", "Second"].map((title) => ({
     title, primaryUrl: "https://example.com/" + title + "/good.pdf", linkType: "pdf", pdfStatus: "live",
   }));
-  const archive = () => archiveScreenplaysToR2(catalogue, { env: r2Env, archiveLimit: 1, fetchImpl: mockR2Fetch, logger: () => {} });
-  putCalls = 0;
+  const archive = () => archiveScreenplaysToR2(catalogue, { env: r2Env, sdk: mockSdk, archiveLimit: 1, fetchImpl: mockR2Fetch, logger: () => {} });
+  sentCommands.length = 0;
   await archive();
-  ok(putCalls === 1 && catalogue[0].r2Key && !catalogue[1].r2Key, "Apply the upload limit once to final catalogue PDFs");
+  ok(sentCommands.length === 1 && catalogue[0].r2Key && !catalogue[1].r2Key, "Apply the upload limit once to final catalogue PDFs");
   const resumed = await archive();
-  ok(putCalls === 2 && resumed.existing === 1 && catalogue[1].r2Key, "Resume at the next PDF without uploading the first again");
+  ok(sentCommands.length === 2 && resumed.alreadyArchived === 1 && catalogue[1].r2Key, "Resume at the next PDF without uploading the first again");
 }
 
 console.log(`PASS: ${passed} screenplays tests`);

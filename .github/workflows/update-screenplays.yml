@@ -18,6 +18,10 @@ on:
         description: "Max PDFs to archive to Cloudflare R2 in this run (default 25)"
         type: string
         default: "25"
+      test_r2:
+        description: "Run --test-r2 PutObject->HeadObject->DeleteObject probe before archiving"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -35,7 +39,11 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
-        with: { node-version: 22 }
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install Node dependencies (@aws-sdk/client-s3)
+        run: npm ci --no-audit --no-fund
       - name: Pull existing datasets and previous screenplays from data branch
         run: |
           git fetch -q origin data
@@ -47,6 +55,15 @@ jobs:
           done
       - name: Screenplays unit tests
         run: node tests/test-screenplays.mjs
+      - name: Optional Cloudflare R2 healthcheck probe (--test-r2)
+        if: ${{ inputs.test_r2 == true }}
+        env:
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          R2_BUCKET_NAME: ${{ secrets.R2_BUCKET_NAME || vars.R2_BUCKET_NAME }}
+          R2_PUBLIC_BASE_URL: ${{ secrets.R2_PUBLIC_BASE_URL || vars.R2_PUBLIC_BASE_URL }}
+        run: node scripts/fetch-screenplays.mjs --test-r2
       - name: Fetch, enrich, and archive screenplays to Cloudflare R2 (0 Gemini API calls)
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
@@ -64,9 +81,12 @@ jobs:
           node scripts/fetch-screenplays.mjs --out data/screenplays-pdf.json --archive-limit "$AL" | tee screenplays.log
           rc=${PIPESTATUS[0]}
           set -e
-          { echo "### Screenplays"; echo '```'; tail -30 screenplays.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          if [ "$rc" -ne 0 ]; then exit "$rc"; fi
-          node scripts/screenplay-catalog.mjs data --discover --archive-limit "$AL" $ARGS
+          if [ "$rc" -ne 0 ]; then
+            { echo "### Screenplays (fetch failed)"; echo '```'; tail -40 screenplays.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+            exit "$rc"
+          fi
+          node scripts/screenplay-catalog.mjs data --discover --archive-limit "$AL" $ARGS | tee catalog.log
+          { echo "### Screenplays"; echo '```'; tail -30 screenplays.log; echo "---"; tail -30 catalog.log; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Wait until no gather run is in progress
         if: ${{ inputs.dry_run != true }}
         env:

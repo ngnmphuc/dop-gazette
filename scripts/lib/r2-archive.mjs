@@ -1,17 +1,19 @@
-// Zero-dependency Cloudflare R2 S3-compatible PDF archiver using AWS Signature Version 4 (AWS4-HMAC-SHA256).
+// Cloudflare R2 S3-compatible PDF archiver using official @aws-sdk/client-s3.
+// Supports --test-r2 healthcheck probe (PutObject -> HeadObject -> DeleteObject) and explicit diagnostics.
 // Never commits binary PDFs to Git; stores verified PDFs in R2 and persists r2Key/r2Url metadata in screenplays.json.
 import crypto from "node:crypto";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
 
 export const MAX_PDF_BYTES = 50 * 1024 * 1024; // 50 MB hard cap
 const PDF_MAGIC = Buffer.from("%PDF-", "ascii");
-const DEFAULT_UA = "Mozilla/5.0 (compatible; DoPGazette/1.0; +https://ngnmphuc.github.io/dop-gazette/)";
+const PROBE_KEY = "_probe/healthcheck.pdf";
+const PROBE_PDF = Buffer.from("%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\n%%EOF\n", "ascii");
+const BROWSER_UA =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
 
 function sha256Hex(data) {
   return crypto.createHash("sha256").update(data).digest("hex");
-}
-
-function hmacSha256(key, data) {
-  return crypto.createHmac("sha256", key).update(data).digest();
 }
 
 export function slugifyKeyPart(s) {
@@ -26,8 +28,20 @@ export function slugifyKeyPart(s) {
     .slice(0, 80);
 }
 
+/**
+ * Normalize R2_ACCOUNT_ID: trim whitespace and strip accidental https://, .r2.cloudflarestorage.com, or path slashes.
+ */
+export function normalizeAccountId(raw) {
+  return String(raw || "")
+    .trim()
+    .replace(/^https?:\/\//i, "")
+    .replace(/\.r2\.cloudflarestorage\.com.*$/i, "")
+    .replace(/\/.*$/, "")
+    .trim();
+}
+
 export function getR2Config(env = process.env) {
-  const accountId = String(env.R2_ACCOUNT_ID || "").trim();
+  const accountId = normalizeAccountId(env.R2_ACCOUNT_ID);
   const accessKeyId = String(env.R2_ACCESS_KEY_ID || "").trim();
   const secretAccessKey = String(env.R2_SECRET_ACCESS_KEY || "").trim();
   const bucketName = String(env.R2_BUCKET_NAME || "").trim();
@@ -42,6 +56,8 @@ export function getR2Config(env = process.env) {
   if (!bucketName) missing.push("R2_BUCKET_NAME");
   if (!publicBaseUrl) missing.push("R2_PUBLIC_BASE_URL");
 
+  const endpoint = accountId ? `https://${accountId}.r2.cloudflarestorage.com` : "";
+
   return {
     configured: missing.length === 0,
     missing,
@@ -52,6 +68,7 @@ export function getR2Config(env = process.env) {
     publicBaseUrl,
     keyPrefix,
     archiveLimit,
+    endpoint,
     endpointHost: accountId ? `${accountId}.r2.cloudflarestorage.com` : "",
   };
 }
@@ -83,111 +100,143 @@ export function buildR2ObjectKey(item, prefix = "screenplays") {
   };
 }
 
-function encodeRfc3986Path(pathStr) {
-  return String(pathStr || "")
-    .split("/")
-    .map((seg) => encodeURIComponent(seg).replace(/[!'()*]/g, (c) => "%" + c.charCodeAt(0).toString(16).toUpperCase()))
-    .join("/");
+export function extractS3ErrorInfo(err) {
+  const code = err?.Code || err?.code || err?.name || "UnknownS3Error";
+  const httpStatus = err?.$metadata?.httpStatusCode || err?.statusCode || null;
+  const message = err?.message || String(err || "Unknown error");
+  return { code, httpStatus, message };
 }
 
-/**
- * Generate deterministic AWS Signature Version 4 (AWS4-HMAC-SHA256) headers for Cloudflare R2 S3 PUT.
- */
-export function signAwsV4Put({
-  accountId,
-  accessKeyId,
-  secretAccessKey,
-  bucketName,
-  objectKey,
-  payloadBuffer,
-  filename,
-  nowDate = new Date(),
-}) {
-  const host = `${accountId}.r2.cloudflarestorage.com`;
-  const region = "auto";
-  const service = "s3";
+async function loadS3Sdk(sdkOverride = null) {
+  if (sdkOverride) return sdkOverride;
+  return import("@aws-sdk/client-s3");
+}
 
-  const isoFull = nowDate.toISOString().replace(/[:-]|\.\d{3}/g, ""); // YYYYMMDDTHHMMSSZ
-  const dateStamp = isoFull.slice(0, 8); // YYYYMMDD
-  const payloadHash = sha256Hex(payloadBuffer);
-  const safeFilename = String(filename || "screenplay.pdf").replace(/["\\\r\n]/g, "");
-
-  const canonicalUri = `/${encodeRfc3986Path(bucketName)}/${encodeRfc3986Path(objectKey)}`;
-  const canonicalQuerystring = "";
-
-  const headersToSign = {
-    "cache-control": "public, max-age=31536000, immutable",
-    "content-disposition": `inline; filename="${safeFilename}"`,
-    "content-type": "application/pdf",
-    host,
-    "x-amz-content-sha256": payloadHash,
-    "x-amz-date": isoFull,
-  };
-
-  const sortedKeys = Object.keys(headersToSign).sort();
-  const canonicalHeaders = sortedKeys.map((k) => `${k}:${headersToSign[k]}\n`).join("");
-  const signedHeaders = sortedKeys.join(";");
-
-  const canonicalRequest = [
-    "PUT",
-    canonicalUri,
-    canonicalQuerystring,
-    canonicalHeaders,
-    signedHeaders,
-    payloadHash,
-  ].join("\n");
-
-  const credentialScope = `${dateStamp}/${region}/${service}/aws4_request`;
-  const stringToSign = [
-    "AWS4-HMAC-SHA256",
-    isoFull,
-    credentialScope,
-    sha256Hex(canonicalRequest),
-  ].join("\n");
-
-  const kDate = hmacSha256(`AWS4${secretAccessKey}`, dateStamp);
-  const kRegion = hmacSha256(kDate, region);
-  const kService = hmacSha256(kRegion, service);
-  const kSigning = hmacSha256(kService, "aws4_request");
-  const signature = crypto.createHmac("sha256", kSigning).update(stringToSign).digest("hex");
-
-  const authorization = `AWS4-HMAC-SHA256 Credential=${accessKeyId}/${credentialScope}, SignedHeaders=${signedHeaders}, Signature=${signature}`;
-
-  return {
-    url: `https://${host}${canonicalUri}`,
-    payloadHash,
-    headers: {
-      Host: host,
-      "Content-Type": "application/pdf",
-      "Content-Disposition": `inline; filename="${safeFilename}"`,
-      "Cache-Control": "public, max-age=31536000, immutable",
-      "x-amz-content-sha256": payloadHash,
-      "x-amz-date": isoFull,
-      Authorization: authorization,
+export async function createR2Client(cfg, { sdk = null } = {}) {
+  const mod = await loadS3Sdk(sdk);
+  const client = new mod.S3Client({
+    region: "auto",
+    endpoint: cfg.endpoint,
+    forcePathStyle: true,
+    credentials: {
+      accessKeyId: cfg.accessKeyId,
+      secretAccessKey: cfg.secretAccessKey,
     },
-  };
+  });
+  return { client, sdk: mod };
 }
 
-function isLoginWalledUrl(item, url) {
-  if (item.accessType === "login-required") return true;
+export function isLoginWalledSource(item, url) {
+  if (item?.accessType === "login-required") return true;
   try {
     const u = new URL(url);
     const host = u.hostname.toLowerCase();
     if (host === "thescriptlab.com" || host.endsWith(".thescriptlab.com")) return true;
-    if ((host === "8flix.com" || host.endsWith(".8flix.com")) && !/\.pdf$/i.test(u.pathname)) return true;
+    if (host === "8flix.com" || host.endsWith(".8flix.com")) return true;
     return false;
   } catch {
     return true;
   }
 }
 
-export async function archivePdfToR2(item, cfg, { fetchImpl = fetch, timeoutMs = 20000, nowDate = new Date() } = {}) {
-  const sourcePdfUrl = item.originalPdfUrl || (item.linkType === "pdf" ? item.primaryUrl : "");
+export function candidateDirectPdfUrl(item) {
+  if (!item) return "";
+  if (item.originalPdfUrl && /^https?:\/\//i.test(item.originalPdfUrl)) return item.originalPdfUrl;
+  if (item.primaryUrl && /^https?:\/\//i.test(item.primaryUrl)) {
+    if (item.linkType === "pdf" || /\.pdf(\?|$)/i.test(item.primaryUrl)) return item.primaryUrl;
+  }
+  return "";
+}
+
+function buildDownloadHeaders(item, pdfUrl) {
+  let referer = "";
+  if (item?.sourceUrl && /^https?:\/\//i.test(item.sourceUrl)) {
+    referer = item.sourceUrl;
+  } else {
+    try {
+      referer = new URL(pdfUrl).origin + "/";
+    } catch {}
+  }
+  const headers = {
+    "User-Agent": BROWSER_UA,
+    Accept: "application/pdf,application/octet-stream;q=0.9,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9",
+  };
+  if (referer) headers.Referer = referer;
+  return headers;
+}
+
+/**
+ * Real PutObject -> HeadObject -> DeleteObject healthcheck probe under _probe/healthcheck.pdf.
+ */
+export async function probeR2Connection({ env = process.env, sdk = null, client = null, logger = console.log } = {}) {
+  const cfg = getR2Config(env);
+  if (!cfg.configured) {
+    const msg = `[r2-probe] FAILED: r2Configured=false (missing env: ${cfg.missing.join(", ")})`;
+    logger(msg);
+    return { ok: false, configured: false, missing: cfg.missing, stage: "config" };
+  }
+
+  logger(`[r2-probe] Testing Cloudflare R2: endpoint=${cfg.endpoint} bucket=${cfg.bucketName} key=${PROBE_KEY}`);
+  const { client: s3, sdk: mod } = client ? { client, sdk: await loadS3Sdk(sdk) } : await createR2Client(cfg, { sdk });
+
+  let putStatus = null;
+  let headStatus = null;
+  let deleteStatus = null;
+
+  try {
+    const putOut = await s3.send(
+      new mod.PutObjectCommand({
+        Bucket: cfg.bucketName,
+        Key: PROBE_KEY,
+        Body: PROBE_PDF,
+        ContentType: "application/pdf",
+        ContentDisposition: 'inline; filename="healthcheck.pdf"',
+        CacheControl: "no-store",
+      })
+    );
+    putStatus = putOut?.$metadata?.httpStatusCode ?? 200;
+    logger(`[r2-probe] PutObject OK (HTTP ${putStatus})`);
+  } catch (err) {
+    const info = extractS3ErrorInfo(err);
+    logger(`[r2-probe] PutObject FAILED: code=${info.code} http=${info.httpStatus ?? "n/a"} message=${info.message}`);
+    return { ok: false, configured: true, stage: "PutObject", error: info };
+  }
+
+  try {
+    const headOut = await s3.send(new mod.HeadObjectCommand({ Bucket: cfg.bucketName, Key: PROBE_KEY }));
+    headStatus = headOut?.$metadata?.httpStatusCode ?? 200;
+    logger(`[r2-probe] HeadObject OK (HTTP ${headStatus}, bytes=${headOut?.ContentLength ?? PROBE_PDF.length})`);
+  } catch (err) {
+    const info = extractS3ErrorInfo(err);
+    logger(`[r2-probe] HeadObject FAILED: code=${info.code} http=${info.httpStatus ?? "n/a"} message=${info.message}`);
+    return { ok: false, configured: true, stage: "HeadObject", putStatus, error: info };
+  }
+
+  try {
+    const delOut = await s3.send(new mod.DeleteObjectCommand({ Bucket: cfg.bucketName, Key: PROBE_KEY }));
+    deleteStatus = delOut?.$metadata?.httpStatusCode ?? 204;
+    logger(`[r2-probe] DeleteObject OK (HTTP ${deleteStatus})`);
+  } catch (err) {
+    const info = extractS3ErrorInfo(err);
+    logger(`[r2-probe] DeleteObject FAILED: code=${info.code} http=${info.httpStatus ?? "n/a"} message=${info.message}`);
+    return { ok: false, configured: true, stage: "DeleteObject", putStatus, headStatus, error: info };
+  }
+
+  logger(`[r2-probe] PASS: PutObject(${putStatus}) -> HeadObject(${headStatus}) -> DeleteObject(${deleteStatus})`);
+  return { ok: true, configured: true, putStatus, headStatus, deleteStatus, endpoint: cfg.endpoint, bucket: cfg.bucketName };
+}
+
+export async function archivePdfToR2(
+  item,
+  cfg,
+  { client, sdk, fetchImpl = fetch, timeoutMs = 25000, nowDate = new Date() } = {}
+) {
+  const sourcePdfUrl = candidateDirectPdfUrl(item);
   if (!sourcePdfUrl) return { status: "skipped", reason: "no-direct-pdf-url" };
   if (item.r2Key && item.r2Url) return { status: "existing", reason: "already-archived" };
-  if (isLoginWalledUrl(item, sourcePdfUrl)) return { status: "skipped", reason: "login-walled" };
+  if (isLoginWalledSource(item, sourcePdfUrl)) return { status: "login-walled", reason: "login-walled-source", url: sourcePdfUrl };
 
-  // Download PDF with streaming size check (<= 50 MB)
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   let buf;
@@ -195,60 +244,59 @@ export async function archivePdfToR2(item, cfg, { fetchImpl = fetch, timeoutMs =
     const res = await fetchImpl(sourcePdfUrl, {
       method: "GET",
       redirect: "follow",
-      headers: { "User-Agent": DEFAULT_UA, Accept: "application/pdf,*/*;q=0.8" },
+      headers: buildDownloadHeaders(item, sourcePdfUrl),
       signal: ctrl.signal,
     });
-    if (!res.ok) return { status: "failed", reason: `download-http-${res.status}` };
+    if (!res.ok) {
+      return { status: "download-failed", httpStatus: res.status, reason: `HTTP ${res.status}`, url: sourcePdfUrl };
+    }
     const declaredLen = Number(res.headers?.get?.("content-length") || 0);
     if (declaredLen > MAX_PDF_BYTES) {
       if (res.body && typeof res.body.cancel === "function") {
         try { await res.body.cancel(); } catch {}
       }
-      return { status: "rejected", reason: `exceeds-50mb (${declaredLen})` };
+      return { status: "not-pdf", reason: `exceeds-50mb (${declaredLen} bytes)`, url: sourcePdfUrl };
     }
     const ab = await res.arrayBuffer();
     buf = Buffer.from(ab);
   } catch (err) {
-    return { status: "failed", reason: `download-error:${err?.message || "unknown"}` };
+    return { status: "download-failed", httpStatus: null, reason: err?.message || "network-error", url: sourcePdfUrl };
   } finally {
     clearTimeout(timer);
   }
 
   if (buf.length > MAX_PDF_BYTES) {
-    return { status: "rejected", reason: `exceeds-50mb (${buf.length})` };
+    return { status: "not-pdf", reason: `exceeds-50mb (${buf.length} bytes)`, url: sourcePdfUrl };
   }
   if (buf.length < 5 || !buf.subarray(0, 5).equals(PDF_MAGIC)) {
-    return { status: "rejected", reason: "invalid-pdf-magic" };
+    return { status: "not-pdf", reason: "missing-%PDF-magic-bytes", url: sourcePdfUrl };
   }
 
   const { key, filename } = buildR2ObjectKey(item, cfg.keyPrefix);
-  const signed = signAwsV4Put({
-    accountId: cfg.accountId,
-    accessKeyId: cfg.accessKeyId,
-    secretAccessKey: cfg.secretAccessKey,
-    bucketName: cfg.bucketName,
-    objectKey: key,
-    payloadBuffer: buf,
-    filename,
-    nowDate,
-  });
+  const safeFilename = String(filename || "screenplay.pdf").replace(/["\\\r\n]/g, "");
+  const sha256 = sha256Hex(buf);
 
-  const putCtrl = new AbortController();
-  const putTimer = setTimeout(() => putCtrl.abort(), timeoutMs);
   try {
-    const putRes = await fetchImpl(signed.url, {
-      method: "PUT",
-      headers: signed.headers,
-      body: buf,
-      signal: putCtrl.signal,
-    });
-    if (!putRes.ok) {
-      return { status: "failed", reason: `r2-put-http-${putRes.status}` };
-    }
+    await client.send(
+      new sdk.PutObjectCommand({
+        Bucket: cfg.bucketName,
+        Key: key,
+        Body: buf,
+        ContentType: "application/pdf",
+        ContentDisposition: `inline; filename="${safeFilename}"`,
+        CacheControl: "public, max-age=31536000, immutable",
+      })
+    );
   } catch (err) {
-    return { status: "failed", reason: `r2-put-error:${err?.message || "unknown"}` };
-  } finally {
-    clearTimeout(putTimer);
+    const info = extractS3ErrorInfo(err);
+    return {
+      status: "r2-put-failed",
+      key,
+      code: info.code,
+      httpStatus: info.httpStatus,
+      reason: info.message,
+      url: sourcePdfUrl,
+    };
   }
 
   return {
@@ -257,57 +305,156 @@ export async function archivePdfToR2(item, cfg, { fetchImpl = fetch, timeoutMs =
     r2Url: `${cfg.publicBaseUrl}/${key}`,
     r2ArchivedAt: nowDate.toISOString(),
     r2Bytes: buf.length,
-    r2Sha256: signed.payloadHash,
+    r2Sha256: sha256,
   };
+}
+
+export function formatR2Summary(summary) {
+  const lines = [
+    "=== Cloudflare R2 Archival Summary ===",
+    `  r2Configured       : ${summary.r2Configured}${summary.missingEnv.length ? ` (missing: ${summary.missingEnv.join(", ")})` : ""}`,
+    `  eligible           : ${summary.eligible}`,
+    `  alreadyArchived    : ${summary.alreadyArchived}`,
+    `  uploaded           : ${summary.uploaded}`,
+    `  skippedLoginWalled : ${summary.skippedLoginWalled}`,
+    `  downloadFailed     : ${summary.downloadFailed}`,
+    `  notPdfRejected     : ${summary.notPdfRejected}`,
+    `  r2PutFailed        : ${summary.r2PutFailed}`,
+  ];
+  if (summary.downloadFailureSamples.length) {
+    lines.push("  downloadFailureSamples:");
+    for (const s of summary.downloadFailureSamples) {
+      lines.push(`    - [${s.httpStatus ?? "ERR"}] ${s.reason} · ${s.url}`);
+    }
+  }
+  if (summary.notPdfSamples.length) {
+    lines.push("  notPdfSamples:");
+    for (const s of summary.notPdfSamples) {
+      lines.push(`    - ${s.reason} · ${s.url}`);
+    }
+  }
+  if (summary.r2PutFailureSamples.length) {
+    lines.push("  r2PutFailureSamples:");
+    for (const s of summary.r2PutFailureSamples) {
+      lines.push(`    - [${s.code}${s.httpStatus ? ` / HTTP ${s.httpStatus}` : ""}] ${s.reason} · key=${s.key}`);
+    }
+  }
+  return lines.join("\n");
 }
 
 export async function archiveScreenplaysToR2(
   items,
-  { env = process.env, archiveLimit, fetchImpl = fetch, timeoutMs = 20000, nowDate = new Date(), logger = console.log } = {}
+  { env = process.env, archiveLimit, fetchImpl = fetch, sdk = null, client = null, timeoutMs = 25000, nowDate = new Date(), logger = console.log } = {}
 ) {
   const cfg = getR2Config(env);
-  if (!cfg.configured) {
-    logger(`[r2-archive] Skipping Cloudflare R2 archival (missing env: ${cfg.missing.join(", ")}). Keeping verified originalPdfUrl links.`);
-    return { skipped: true, uploaded: 0, existing: 0, rejected: 0, failed: 0 };
-  }
-
-  const limit = archiveLimit != null && Number.isFinite(Number(archiveLimit))
-    ? Math.max(0, Number(archiveLimit))
-    : cfg.archiveLimit;
-
-  let uploaded = 0;
-  let existing = 0;
-  let rejected = 0;
-  let failed = 0;
+  const summary = {
+    r2Configured: cfg.configured,
+    missingEnv: cfg.missing,
+    skipped: !cfg.configured,
+    eligible: 0,
+    alreadyArchived: 0,
+    existing: 0,
+    uploaded: 0,
+    skippedLoginWalled: 0,
+    downloadFailed: 0,
+    notPdfRejected: 0,
+    rejected: 0,
+    r2PutFailed: 0,
+    failed: 0,
+    downloadFailureSamples: [],
+    notPdfSamples: [],
+    r2PutFailureSamples: [],
+  };
 
   for (const item of items || []) {
     if (item.r2Key && item.r2Url) {
-      existing++;
+      summary.alreadyArchived++;
+      summary.existing++;
       continue;
     }
-    if (uploaded >= limit) break;
-    const isDirectLive =
-      (item.originalPdfUrl && item.pdfStatus === "live") ||
-      (item.linkType === "pdf" && item.primaryUrl && item.pdfStatus !== "expired" && item.pdfStatus !== "blocked");
-    if (!isDirectLive) continue;
+    const url = candidateDirectPdfUrl(item);
+    if (!url) continue;
+    const st = String(item.originalStatus || item.pdfStatus || item.status || "").toLowerCase();
+    if (st === "expired" || st === "blocked" || st === "non-pdf") continue;
+    if (isLoginWalledSource(item, url)) {
+      summary.skippedLoginWalled++;
+      continue;
+    }
+    summary.eligible++;
+  }
 
-    const res = await archivePdfToR2(item, cfg, { fetchImpl, timeoutMs, nowDate });
+  if (!cfg.configured) {
+    logger(formatR2Summary(summary));
+    return summary;
+  }
+
+  const limit =
+    archiveLimit != null && Number.isFinite(Number(archiveLimit))
+      ? Math.max(0, Number(archiveLimit))
+      : cfg.archiveLimit;
+
+  let s3Client = client;
+  let s3Sdk = sdk;
+  try {
+    const created = s3Client
+      ? { client: s3Client, sdk: await loadS3Sdk(s3Sdk) }
+      : await createR2Client(cfg, { sdk: s3Sdk });
+    s3Client = created.client;
+    s3Sdk = created.sdk;
+  } catch (err) {
+    const info = extractS3ErrorInfo(err);
+    summary.r2PutFailed++;
+    summary.failed++;
+    summary.r2PutFailureSamples.push({ code: info.code, httpStatus: info.httpStatus, reason: info.message, key: "(client-init)" });
+    logger(formatR2Summary(summary));
+    return summary;
+  }
+
+  for (const item of items || []) {
+    if (item.r2Key && item.r2Url) continue;
+    if (summary.uploaded >= limit) break;
+    const url = candidateDirectPdfUrl(item);
+    if (!url) continue;
+    const st = String(item.originalStatus || item.pdfStatus || item.status || "").toLowerCase();
+    if (st === "expired" || st === "blocked" || st === "non-pdf") continue;
+    if (isLoginWalledSource(item, url)) continue;
+
+    const res = await archivePdfToR2(item, cfg, { client: s3Client, sdk: s3Sdk, fetchImpl, timeoutMs, nowDate });
     if (res.status === "uploaded") {
       item.r2Key = res.r2Key;
       item.r2Url = res.r2Url;
       item.r2ArchivedAt = res.r2ArchivedAt;
       item.r2Bytes = res.r2Bytes;
       item.r2Sha256 = res.r2Sha256;
-      uploaded++;
-    } else if (res.status === "existing") {
-      existing++;
-    } else if (res.status === "rejected") {
-      rejected++;
-    } else if (res.status === "failed") {
-      failed++;
+      summary.uploaded++;
+    } else if (res.status === "download-failed") {
+      summary.downloadFailed++;
+      summary.failed++;
+      if (summary.downloadFailureSamples.length < 5) {
+        summary.downloadFailureSamples.push({ httpStatus: res.httpStatus, reason: res.reason, url: res.url });
+      }
+    } else if (res.status === "not-pdf") {
+      summary.notPdfRejected++;
+      summary.rejected++;
+      if (summary.notPdfSamples.length < 5) {
+        summary.notPdfSamples.push({ reason: res.reason, url: res.url });
+      }
+    } else if (res.status === "r2-put-failed") {
+      summary.r2PutFailed++;
+      summary.failed++;
+      if (summary.r2PutFailureSamples.length < 5) {
+        summary.r2PutFailureSamples.push({ code: res.code, httpStatus: res.httpStatus, reason: res.reason, key: res.key });
+      }
     }
   }
 
-  logger(`[r2-archive] Done: uploaded=${uploaded} existing=${existing} rejected=${rejected} failed=${failed} (limit=${limit})`);
-  return { skipped: false, uploaded, existing, rejected, failed };
+  logger(formatR2Summary(summary));
+  return summary;
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  if (process.argv.includes("--test-r2")) {
+    const res = await probeR2Connection();
+    process.exit(res.ok ? 0 : 1);
+  }
 }
