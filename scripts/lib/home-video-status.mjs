@@ -850,6 +850,11 @@ export function applySharedMetadata(films, metadata, wl = { names: [] }) {
   return stats;
 }
 
+// Wikidata falls back to the entity ID when a person has no label in the requested language.
+export function isUnresolvedCredit(value) {
+  return /^Q\d+$/.test(String(typeof value === "string" ? value : value?.n || "").trim());
+}
+
 /** Fill missing director and director-of-photography credits from Wikidata, matched by IMDb ID. */
 export async function fillWikidataCredits(films, fetchJSON, wl = { names: [] }) {
   const need = (films || []).filter((f) => f.imdb && /^tt\d+$/.test(f.imdb) && (!(f.dir || []).length || !(f.dop || []).length));
@@ -879,8 +884,8 @@ export async function fillWikidataCredits(films, fetchJSON, wl = { names: [] }) 
       if (!imdb || !byImdb.has(imdb)) continue;
       const dir = row.directorLabel && row.directorLabel.value;
       const dop = row.dopLabel && row.dopLabel.value;
-      if (dir) { if (!dirs.has(imdb)) dirs.set(imdb, new Set()); dirs.get(imdb).add(dir); }
-      if (dop) { if (!dops.has(imdb)) dops.set(imdb, new Set()); dops.get(imdb).add(dop); }
+      if (dir && !isUnresolvedCredit(dir)) { if (!dirs.has(imdb)) dirs.set(imdb, new Set()); dirs.get(imdb).add(dir); }
+      if (dop && !isUnresolvedCredit(dop)) { if (!dops.has(imdb)) dops.set(imdb, new Set()); dops.get(imdb).add(dop); }
     }
     for (const imdb of byImdb.keys()) for (const f of byImdb.get(imdb)) {
       const haveDir = new Set((f.dir || []).map(norm));

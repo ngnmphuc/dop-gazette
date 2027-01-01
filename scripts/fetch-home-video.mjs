@@ -21,6 +21,7 @@ import {
   applyEnrichEntry,
   applySharedMetadata,
   fillWikidataCredits,
+  isUnresolvedCredit,
   fillWikidataPosters,
   buildFilms,
   recheckFilmQualification,
@@ -142,11 +143,17 @@ const fetchText = async (url) => {
 };
 
 const cache = { ...((prev && prev.cache) || {}) };
+const sharedMeta = read("data/film-metadata.json", { films: [] });
+// Clean all three inputs before merging. A cached ID can otherwise block a missing-credit lookup.
+for (const record of [...Object.values(cache), ...(prev?.films || []), ...(sharedMeta?.films || [])]) {
+  for (const key of ["dir", "dop"]) {
+    if (Array.isArray(record?.[key])) record[key] = record[key].filter(name => !isUnresolvedCredit(name));
+  }
+}
 
 // 0. Optional single-film 10-verifier diagnostic mode (exits cleanly without modifying data/home-video.json)
 if (diagImdb) {
   const diagFilms = buildFilms({ releases, fest, wl, pins, cache, prev, today });
-  const sharedMeta = read("data/film-metadata.json", { films: [] });
   applySharedMetadata(diagFilms, sharedMeta, wl);
   applyFestivalPedigree(diagFilms, fest, wl);
   const want = diagImdb.toLowerCase();
@@ -219,7 +226,6 @@ if (enrichStats.enabled) {
 }
 
 let films = buildFilms({ releases, fest, wl, pins, cache, prev, today });
-const sharedMeta = read("data/film-metadata.json", { films: [] });
 const sharedStats = applySharedMetadata(films, sharedMeta, wl);
 films = sortFilms(films, today);
 

@@ -197,9 +197,11 @@ ok(H.MIN_YEAR === 2026, "Torrent catalog starts from 2026 onward (no 2024/2025 t
     return { results: { bindings: [
       { imdb: { value: "tt1000003" }, directorLabel: { value: "Verified Director" }, dopLabel: { value: "Verified DoP" } },
       { imdb: { value: "tt1000003" }, directorLabel: { value: "Co-director" }, dopLabel: { value: "Second DoP" } },
+      { imdb: { value: "tt1000003" }, directorLabel: { value: "Q113990990" }, dopLabel: { value: " Q134742614 " } },
     ] } };
   };
   const stats = await H.fillWikidataCredits([f], fakeFetch, wl);
+  ok(!f.dir.includes("Q113990990") && !f.dop.some(d => d.n.trim() === "Q134742614"), "unresolved Wikidata labels are not credited as people");
   ok(stats.directors === 2 && stats.cinematographers === 2 && f.dir.includes("Verified Director") && f.dop.some((x) => x.n === "Verified DoP"), "Wikidata credits fill all IMDb-matched directors and cinematographers");
 }
 
@@ -371,6 +373,23 @@ try {
   const o = run();
   const out = JSON.parse(fs.readFileSync(path.join(tmp, "data/home-video.json"), "utf8"));
   ok(o.status === 0 && out.films.length === 6 && out.films.every((f) => (f.cats || []).length > 0), "fetch-home-video writes only curated qualifying 2026+ titles cleanly offline (6 films): " + o.stdout.trim());
+
+  // Both the cache and shared index feed the next refresh, even when Wikidata is offline.
+  const film = out.films.find(x => x.t === "Arthouse Indie");
+  const cached = out.cache[film.k];
+  cached.dir = ["Simon Hynd", "Q113990990"];
+  cached.dop = ["Q134742614"];
+  cached.qid = "Q12345";
+  fs.writeFileSync(path.join(tmp, "data/home-video.json"), JSON.stringify(out));
+  fs.writeFileSync(path.join(tmp, "data/film-metadata.json"), JSON.stringify({ films: [
+    { t: film.t, y: film.y, dir: ["Q137218816"], dop: ["Álvaro Gutiérrez", "Q115272117"] }
+  ] }));
+  const rerun = run();
+  const refreshed = JSON.parse(fs.readFileSync(path.join(tmp, "data/home-video.json"), "utf8"));
+  const row = refreshed.films.find(x => x.k === film.k), saved = refreshed.cache[film.k];
+  ok(rerun.status === 0 && row.dir.includes("Simon Hynd") && row.dop.some(d => d.n === "Álvaro Gutiérrez")
+    && saved.qid === "Q12345" && !/Q\d+/.test(JSON.stringify([row.dir, row.dop, saved.dir, saved.dop])),
+    "refresh removes stale QIDs from director and DoP names only, preserving real credits and identity");
 } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 
 // cleanFilmTitle(), applySharedMetadata() original title + diacritic director dedup, and fillLink() year-suffix stripping
