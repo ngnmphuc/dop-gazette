@@ -552,16 +552,18 @@ if (!process.env.HV_ROOT && !diagImdb) {
       const epHit = hits.find((h) => h.episode === ep.episode && is1080pPlus(h.quality))
         || hits.find((h) => h.complete && is1080pPlus(h.quality))
         || null;
-      const subRes = epHit ? await verifySubtitles({ t: s.t, y: s.y, imdb: s.im }, fetchText, { subdlKey }).catch(() => ({ en: false, vi: false })) : { en: false, vi: false };
-      if (epHit || subRes.vi) {
+      if (epHit) {
+        // A movie or series-wide subtitle result cannot confirm this specific episode.
+        const subs = await fetchJSON(`https://opensubtitles-v3.strem.io/subtitles/series/${s.im}:${ep.season}:${ep.episode}.json`);
+        const langs = new Set(Array.isArray(subs?.subtitles) ? subs.subtitles.map(row => String(row?.lang || "").toLowerCase()) : []);
         tvChecks.push({
           show: s,
           season: ep.season,
           episode: ep.episode,
           airDate: ep.airDate,
-          ok: Boolean(epHit),
-          best: epHit ? epHit.quality : "",
-          sub: { en: Boolean(subRes.en), vi: Boolean(subRes.vi) },
+          ok: true,
+          best: epHit.quality,
+          sub: { en: langs.has("eng") || langs.has("en"), vi: langs.has("vie") || langs.has("vi") },
         });
       }
     }

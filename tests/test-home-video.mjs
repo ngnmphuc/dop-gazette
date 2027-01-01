@@ -390,6 +390,34 @@ try {
   ok(rerun.status === 0 && row.dir.includes("Simon Hynd") && row.dop.some(d => d.n === "Álvaro Gutiérrez")
     && saved.qid === "Q12345" && !/Q\d+/.test(JSON.stringify([row.dir, row.dop, saved.dir, saved.dop])),
     "refresh removes stale QIDs from director and DoP names only, preserving real credits and identity");
+
+  // Exercise the production TV branch (HV_ROOT skips it), with isolated data and no network.
+  fs.mkdirSync(path.join(tmp, "scripts"));
+  fs.copyFileSync(path.join(ROOT, "scripts/fetch-home-video.mjs"), path.join(tmp, "scripts/fetch-home-video.mjs"));
+  for (const dir of ["js", "scripts/lib"]) fs.symlinkSync(path.join(ROOT, dir), path.join(tmp, dir), "junction");
+  const show = { t: "The Pitt", im: "tt31938062", gates: ["acclaimed"], next: { s: 2, e: 4, d: today } };
+  fs.writeFileSync(path.join(tmp, "data/tv.json"), JSON.stringify({ series: [show, {
+    ...show, t: "Another Show", im: "tt1234567"
+  }] }));
+  fs.writeFileSync(path.join(tmp, "offline.mjs"), `
+    globalThis.fetch = async url => {
+      const id = new URL(url).searchParams.get("imdb_id");
+      if (id) return Response.json({ torrents: [{ title: (id === "31938062" ? "The.Pitt" : "Another.Show") + ".S02E04.1080p.WEB-DL" }] });
+      if (url === "https://opensubtitles-v3.strem.io/subtitles/series/tt31938062:2:4.json")
+        return Response.json({ subtitles: [{ lang: "eng" }, { lang: "vie" }] });
+      return new Response(null, { status: 503 });
+    };
+  `);
+  const tvRun = spawnSync(process.execPath, ["--import", "./offline.mjs", "scripts/fetch-home-video.mjs"], {
+    cwd: tmp, encoding: "utf8", env: { HV_TODAY: today, HV_DRY_RUN: "1", HV_SKIP_VERIFY: "1", HV_SKIP_METADATA_LOOKUP: "1" }
+  });
+  const alerts = JSON.parse(fs.readFileSync(path.join(tmp, "data/home-video.json"), "utf8")).alerts;
+  ok(tvRun.status === 0 && alerts.some(a => a.id === "tv_ep:tt31938062:s02e04" && a.sub.en && a.sub.vi)
+    && alerts.some(a => a.id === "sub_vi:tt31938062:s02e04"),
+    "TV build checks JSON subtitles for the exact episode and saves both alerts" + (tvRun.status ? tvRun.stderr : ""));
+  ok(alerts.some(a => a.id === "tv_ep:tt1234567:s02e04" && !a.sub.vi)
+    && !alerts.some(a => a.id === "sub_vi:tt1234567:s02e04"),
+    "subtitle outage keeps the episode alert without claiming Vietnamese subtitles");
 } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
 
 // cleanFilmTitle(), applySharedMetadata() original title + diacritic director dedup, and fillLink() year-suffix stripping
