@@ -1,3 +1,4 @@
+import { storyImages } from "./thumbnails.js";
 // feed.js: Story cards and rows, the home page, Latest and its filters, Tech, Film News lists.
 // ES module, loaded by index.html without a build step.
 import { pillarOf, filmNewsTabOf, tvNewsTabOf } from "./filmpillars.js";
@@ -14,21 +15,21 @@ import { dopPage } from "./dop.js";
 
 /* ---------- story blocks ---------- */
 function arrive(id){return(fresh.has(id)?" arrive":"")+(isRead(id)?" seen":"")}
-// A story without a picture gets a drawn one: the first letter of its headline on a colour taken from the outlet
-// (the same outlet, the same colour), with the outlet's name
+// Local artwork remains available when a publisher blocks remote images.
 function genPic(x){
-  var t=String(tt(x)||"").replace(/^[^\p{L}\p{N}]+/u,""),l=(t.match(/^[\p{L}\p{N}]/u)||["·"])[0].toUpperCase();
-  var s=String(x.s||x.d||""),h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%360;
-  return'<span class="gen" style="--gh:'+h+'"><span class="gen-l">'+esc(l)+'</span><span class="gen-s">'+esc(s.replace(/ ↗$/,"").slice(0,40))+"</span></span>";
+  var s=String(x.s||x.d||host(x.u)||"DoP Gazette").replace(/ ↗$/,""),h=0;
+  for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%360;
+  return '<span class="gen" style="--gh:'+h+'" aria-hidden="true"><span class="gen-s">'+esc(s.slice(0,50))+'</span></span>';
 }
 function pic(x,big){
-  var img=safeUrl(x.i);
+  var ids=D.dupGroups?.[x.id]||[];
+  var related=(Array.isArray(x.relatedSources)?x.relatedSources:[]).concat(Array.isArray(ids)?ids.map(findFeed):[]);
+  var images=storyImages(x,x.m==="v"?thumbOf(x):x.i,related), img=images.shift();
   var md=x.m==="v"?'<span class="md">'+PLAY_SVG+" Video</span>":x.m==="a"?'<span class="md">Podcast'+(x.du?" · "+esc(x.du):"")+"</span>":"";
-  if(!img)return x.m==="a"?"":'<a class="pic g" href="'+readHref(x)+'" tabindex="-1" aria-hidden="true">'+genPic(x)+md+"</a>";
-  // Width and height reserve the box before the picture arrives (no layout shift); the lead picture loads first
-  var inner='<img src="'+esc(img)+'" alt="" '+(x.m==="a"?'width="300" height="300"':'width="640" height="360"')+' loading="'+(big?"eager":"lazy")+'"'+(big?' fetchpriority="high"':"")+' decoding="async" referrerpolicy="no-referrer">'+md;
-  // The drawn picture travels with the real one, for when that one fails to load
-  return'<a class="pic'+(x.m==="a"?" sq":"")+'" href="'+readHref(x)+'" tabindex="-1" aria-hidden="true"'+(x.m==="a"?"":' data-gen="'+esc(genPic(x))+'"')+">"+inner+"</a>";
+  var art=genPic(x);
+  var next=images.length?' data-next="'+esc(JSON.stringify(images))+'"':"";
+  var inner=img?'<img src="'+esc(img)+'" alt="" '+(x.m==="a"?'width="300" height="300"':'width="640" height="360"')+' loading="'+(big?"eager":"lazy")+'"'+(big?' fetchpriority="high"':"")+next+' decoding="async" referrerpolicy="no-referrer">':art;
+  return '<a class="pic'+(x.m==="a"?" sq":"")+(img?"":" g")+'" href="'+readHref(x)+'" tabindex="-1" aria-hidden="true"'+(img?' data-gen="'+esc(art)+'"':"")+">"+inner+md+"</a>";
 }
 // Stories open in the site's reader (#read-id); the source name in the meta line links to the original page
 function readHref(x){return"#read-"+encodeURIComponent(x.id)}

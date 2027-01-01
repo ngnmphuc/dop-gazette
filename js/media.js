@@ -1,3 +1,4 @@
+import { storyImage } from "./thumbnails.js";
 // media.js: Videos (one live iframe at a time) and Podcasts with the persistent player.
 // ES module, loaded by index.html without a build step.
 import { $, inCat, ALL, D, PLAY_SVG, dayPromises, esc, feedAll, fhay, filmAll, findFeed, ft, getJSON, host, loaded, p2, plural, reduce, safeUrl, slug, timeShort, toast, tt, tx, ui, offTopic, norm } from "./state.js";
@@ -155,7 +156,7 @@ function rlMatch(x,f){
   if(f==="fest")return RX.fest.test(t);
   return true;
 }
-function thumbOf(x){var y=ytId(vidUrlOf(x));return safeUrl(x.i)||(y?"https://i.ytimg.com/vi/"+y+"/hqdefault.jpg":"")}
+function thumbOf(x){var y=ytId(vidUrlOf(x));return storyImage(x.i,x.u)||(y?"https://i.ytimg.com/vi/"+y+"/hqdefault.jpg":"")}
 function rlSrc(x){var t=ft(x);return(x.s||x.d||"")+(t?" · "+timeShort(t):"")}
 // Every video of the page: off-topic stories (film music, celebrity features…) stay out; a video that is the filmed
 // version of a podcast episode on Podcasts lives there only
@@ -217,7 +218,7 @@ function renderReels(p){
 }
 function arVid(x){
   var th=thumbOf(x),y=arYear(x);
-  return'<article class="vcard" data-ar="'+esc(x.id)+'"><button type="button" class="vthumb" data-arwatch="'+esc(x.id)+'" aria-label="'+esc("Play: "+x.t)+'">'+(th?'<img src="'+esc(th)+'" alt="" loading="lazy" decoding="async" width="480" height="270" referrerpolicy="no-referrer">':"")+'<span class="vplay">'+PLAY_SVG+'</span></button><div class="vbody"><div class="vsrc">'+esc([x.s||host(x.u),y||""].filter(Boolean).join(" · "))+arNew(x)+'</div><h3><button type="button" class="vtitle-btn" data-arwatch="'+esc(x.id)+'">'+esc(x.t)+'</button></h3><div class="vnames">'+nameLinks(x)+"</div>"+mediaSummaryHTML(x)+"</div></article>";
+  return'<article class="vcard" data-ar="'+esc(x.id)+'"><button type="button" class="vthumb" data-gen="'+esc(genPic(x))+'" data-arwatch="'+esc(x.id)+'" aria-label="'+esc("Play: "+x.t)+'">'+(th?'<img src="'+esc(th)+'" alt="" loading="lazy" decoding="async" width="480" height="270" referrerpolicy="no-referrer">':genPic(x))+'<span class="vplay">'+PLAY_SVG+'</span></button><div class="vbody"><div class="vsrc">'+esc([x.s||host(x.u),y||""].filter(Boolean).join(" · "))+arNew(x)+'</div><h3><button type="button" class="vtitle-btn" data-arwatch="'+esc(x.id)+'">'+esc(x.t)+'</button></h3><div class="vnames">'+nameLinks(x)+"</div>"+mediaSummaryHTML(x)+"</div></article>";
 }
 // Under the newest: a few older finds, or every match while the reader searches. In the archive view: all of it.
 function rlArchive(L){
@@ -242,7 +243,7 @@ function arWatch(id){
 function reelHTML(x,i){
   var th=thumbOf(x),S=x._ser&&x._ser.items.length?x._ser:null;
   var names=(x.n||[]).slice(0,2).map(function(n){return'<a href="#dop-'+slug(n)+'">'+esc(n)+"</a>"}).join(", ");
-  return'<article class="vcard" data-i="'+i+'" data-id="'+esc(x.id)+'"><button type="button" class="vthumb" data-rgo="'+i+'" data-gen="'+esc(genPic(x))+'" aria-label="Play: '+esc(tt(x))+'">'+(th?'<img src="'+esc(th)+'" alt="" loading="lazy" decoding="async" width="480" height="270" referrerpolicy="no-referrer">':"")+(isShort(x)&&!S?'<span class="vtag">Short</span>':"")+(S?'<span class="vtag vser-n">'+esc(plural(S.items.length+1,"video"))+"</span>":"")+'<span class="vplay">'+PLAY_SVG+'</span></button><div class="vbody"><div class="vsrc">'+esc(rlSrc(x))+'</div><h3><button type="button" class="vtitle-btn" data-rgo="'+i+'">'+esc(tt(x))+"</button></h3>"+(names?'<div class="vnames">'+names+"</div>":"")+(S?'<button type="button" class="vser" data-vser="'+esc(S.key)+'">Series · '+esc(S.label)+" · all "+esc(String(S.items.length+1))+" ›</button>":"")+mediaSummaryHTML(x)+"</div></article>";
+  return'<article class="vcard" data-i="'+i+'" data-id="'+esc(x.id)+'"><button type="button" class="vthumb" data-rgo="'+i+'" data-gen="'+esc(genPic(x))+'" aria-label="Play: '+esc(tt(x))+'">'+(th?'<img src="'+esc(th)+'" alt="" loading="lazy" decoding="async" width="480" height="270" referrerpolicy="no-referrer">':genPic(x))+(isShort(x)&&!S?'<span class="vtag">Short</span>':"")+(S?'<span class="vtag vser-n">'+esc(plural(S.items.length+1,"video"))+"</span>":"")+'<span class="vplay">'+PLAY_SVG+'</span></button><div class="vbody"><div class="vsrc">'+esc(rlSrc(x))+'</div><h3><button type="button" class="vtitle-btn" data-rgo="'+i+'">'+esc(tt(x))+"</button></h3>"+(names?'<div class="vnames">'+names+"</div>":"")+(S?'<button type="button" class="vser" data-vser="'+esc(S.key)+'">Series · '+esc(S.label)+" · all "+esc(String(S.items.length+1))+" ›</button>":"")+mediaSummaryHTML(x)+"</div></article>";
 }
 function rlMore(n){
   var feed=$("rlFeed"),html="",end=Math.min(n,rl.list.length);
@@ -264,7 +265,7 @@ function rlStage(play){
   if(st.getAttribute("data-id")!==x.id||play){
     rlStop();
     st.setAttribute("data-id",x.id);
-    st.innerHTML='<div class="vscreen" data-gen="'+esc(genPic(x))+'">'+(play?reelFrame(x):(th?'<img src="'+esc(th)+'" alt="" width="1280" height="720" referrerpolicy="no-referrer">':"")+'<button type="button" class="vplay big" data-rplay="1" aria-label="Play: '+esc(tt(x))+'">'+PLAY_SVG+"</button>")+'</div><div class="vinfo"><div class="vsrc">'+esc(rlSrc(x))+'</div><h2>'+esc(tt(x))+"</h2>"+(names?'<div class="vnames">'+names+"</div>":"")+(x._ser&&x._ser.items.length?'<button type="button" class="vser" data-vser="'+esc(x._ser.key)+'">Series · '+esc(x._ser.label)+" · all "+esc(String(x._ser.items.length+1))+" ›</button>":"")+'<div class="vacts"><button type="button" data-rstep="-1"'+(rl.cur<=0?" disabled":"")+'>← Previous</button><button type="button" data-rstep="1"'+(rl.cur>=rl.list.length-1&&!olderDayKeys().length?" disabled":"")+'>Next →</button>'+(vu?'<a href="'+esc(vu)+'" target="_blank" rel="noopener noreferrer">Open on '+esc(host(vu))+" ↗</a>":"")+(artUrl?'<a class="vsrc-art" href="'+esc(artUrl)+'" target="_blank" rel="noopener noreferrer">Read source article ↗</a>':"")+"</div>"+mediaSummaryHTML(x)+"</div>";
+    st.innerHTML='<div class="vscreen" data-gen="'+esc(genPic(x))+'">'+(play?reelFrame(x):(th?'<img src="'+esc(th)+'" alt="" width="1280" height="720" referrerpolicy="no-referrer">':genPic(x))+'<button type="button" class="vplay big" data-rplay="1" aria-label="Play: '+esc(tt(x))+'">'+PLAY_SVG+"</button>")+'</div><div class="vinfo"><div class="vsrc">'+esc(rlSrc(x))+'</div><h2>'+esc(tt(x))+"</h2>"+(names?'<div class="vnames">'+names+"</div>":"")+(x._ser&&x._ser.items.length?'<button type="button" class="vser" data-vser="'+esc(x._ser.key)+'">Series · '+esc(x._ser.label)+" · all "+esc(String(x._ser.items.length+1))+" ›</button>":"")+'<div class="vacts"><button type="button" data-rstep="-1"'+(rl.cur<=0?" disabled":"")+'>← Previous</button><button type="button" data-rstep="1"'+(rl.cur>=rl.list.length-1&&!olderDayKeys().length?" disabled":"")+'>Next →</button>'+(vu?'<a href="'+esc(vu)+'" target="_blank" rel="noopener noreferrer">Open on '+esc(host(vu))+" ↗</a>":"")+(artUrl?'<a class="vsrc-art" href="'+esc(artUrl)+'" target="_blank" rel="noopener noreferrer">Read source article ↗</a>':"")+"</div>"+mediaSummaryHTML(x)+"</div>";
     if(play)vpMount(st.querySelector("iframe"),x,st.querySelector(".vscreen"));
   }
   st.hidden=false;

@@ -1,3 +1,4 @@
+import { genericArt } from "../../js/thumbnails.js";
 import { extractContentSignals } from "./content-signals.mjs";
 // Đọc RSS 2.0 và Atom bằng biểu thức chính quy (đủ cho RSS báo, podcast, YouTube, Google News, Bing News).
 import { decodeEntities, stripHtml, isoOrNull } from "./util.mjs";
@@ -48,28 +49,28 @@ export function httpsImage(u, base) {
 }
 
 /** Ảnh đầu tiên của một mục RSS/Atom: media:thumbnail, media:content, enclosure ảnh, itunes:image, News:Image, <img> trong mô tả. */
-function itemImage(b) {
+function itemImage(b, base) {
   const tryAttr = (re) => {
     const m = b.match(re);
     return m ? m[1] : "";
   };
   const cands = [
-    tryAttr(/<media:thumbnail\b[^>]*\burl\s*=\s*["']([^"']+)["']/i),
     tryAttr(/<media:content\b(?=[^>]*\b(?:medium\s*=\s*["']image["']|type\s*=\s*["']image\/))[^>]*\burl\s*=\s*["']([^"']+)["']/i),
     tryAttr(/<media:content\b[^>]*\burl\s*=\s*["']([^"']+\.(?:jpe?g|png|webp)(?:\?[^"']*)?)["']/i),
     tryAttr(/<enclosure\b(?=[^>]*\btype\s*=\s*["']image\/)[^>]*\burl\s*=\s*["']([^"']+)["']/i),
+    tryAttr(/<media:thumbnail\b[^>]*\burl\s*=\s*["']([^"']+)["']/i),
     tryAttr(/<itunes:image\b[^>]*\bhref\s*=\s*["']([^"']+)["']/i),
     unwrap((b.match(/<News:Image>([\s\S]*?)<\/News:Image>/i) || [])[1] || ""),
   ];
   for (const c of cands) {
-    const u = httpsImage(c);
-    if (u) return u;
+    const u = httpsImage(c, base);
+    if (u && !genericArt(u)) return u;
   }
   const html = decodeEntities(unwrap(inner(b, "content:encoded") || inner(b, "description") || inner(b, "content") || inner(b, "summary")));
   for (const m of html.matchAll(/<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>/gi)) {
     if (/\bwidth\s*=\s*["']?1["'\s>]/i.test(m[0])) continue;
-    const u = httpsImage(m[1]);
-    if (u) return u;
+    const u = httpsImage(m[1], base);
+    if (u && !genericArt(u)) return u;
   }
   return "";
 }
@@ -116,7 +117,7 @@ export function parseFeed(xml) {
     const videoId = stripHtml(inner(b, "yt:videoId"));
     const author = stripHtml(inner(b, "author") ? inner(inner(b, "author"), "name") || inner(b, "author") : inner(b, "dc:creator"));
     if (!title && !link) continue;
-    const img = itemImage(b);
+    const img = itemImage(b, link);
     items.push({ title, link, guid, pub, desc, rawContent, contentSignals, source, sourceUrl, duration, enclosure, transcript, videoId, author, img });
   }
   return { title: feedTitle, image: feedImage, items };
@@ -190,11 +191,24 @@ export function metaImage(html, base) {
     if (!["og:image", "og:image:secure_url", "og:image:url", "twitter:image", "twitter:image:src", "image", "thumbnailurl"].includes(key)) continue;
     const c = (t.match(/\bcontent\s*=\s*["']([^"']+)["']/i) || [])[1];
     const u = httpsImage(c, base);
-    if (!u) continue;
+    if (!u || genericArt(u)) continue;
     if (key.startsWith("og:")) return u;
     fallback ||= u;
   }
-  return fallback;
+  if (fallback) return fallback;
+  // Only use article-level structured data, never a publisher or author portrait.
+  for (const m of String(html).matchAll(/<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi)) {
+    let data;
+    try { data = JSON.parse(m[1]); } catch { continue; }
+    for (const item of [].concat(data?.["@graph"] || data)) {
+      if (![].concat(item?.["@type"]).some(t => /^(?:NewsArticle|Article|BlogPosting|Review|ReportageNewsArticle)$/i.test(t))) continue;
+      for (const image of [].concat(item.image || item.thumbnailUrl || [])) {
+        const u = httpsImage(typeof image === "string" ? image : image?.url || image?.contentUrl, base);
+        if (u && !genericArt(u)) return u;
+      }
+    }
+  }
+  return "";
 }
 
 /** First article picture in a page body, for pages with no og:image (skips logos, icons, avatars, tracking pixels). */
@@ -205,10 +219,11 @@ export function bodyImage(html, base) {
     if (/logo|icon|avatar|sprite|pixel|badge|emoji|gravatar|spinner|placeholder|blank\.gif/i.test(t)) continue;
     const w = +((t.match(/\bwidth\s*=\s*["']?(\d+)/i) || [])[1] || 0);
     if (w && w < 200) continue;
-    const src = (t.match(/\b(?:data-src|data-lazy-src|src)\s*=\s*["']([^"']+)["']/i) || [])[1];
+    const src = (t.match(/\b(?:data-src|data-lazy-src)\s*=\s*["']([^"']+)["']/i) || [])[1] ||
+      (t.match(/\bsrc\s*=\s*["']([^"']+)["']/i) || [])[1];
     if (!src || /^data:|\.svg(\?|$)/i.test(src)) continue;
     const u = httpsImage(src, base);
-    if (u) return u;
+    if (u && !genericArt(u)) return u;
   }
   return "";
 }

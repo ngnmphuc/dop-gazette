@@ -247,8 +247,19 @@ document.addEventListener("toggle",function(e){
   var day=d.getAttribute("data-day");
   if(d.open&&day&&!D.fdays[day]&&!dayPromises[day])loadDay(day).then(function(){if(ui.r.v==="archive")renderArchive()});
 },true);
-// Broken images (blocked by the source, removed…): drop the frame, the story shows as text.
+// Each candidate is tried once. Keep the card and media controls in place.
 function brokenImg(img){
+  if(img.classList.contains("rd-card-img")){img.remove();return}
+  if(img.closest(".pic,.vthumb,.vscreen")){
+    if(/^https?:\/\/(?:i\d*\.ytimg\.com|img\.youtube\.com)\/vi(?:_webp)?\/[\w-]{11}\/(maxresdefault|sddefault|hq720)\./.test(img.src)){
+      img.src="https://i.ytimg.com/vi/"+img.src.split("/")[4]+"/hqdefault.jpg";return
+    }
+    if(img.dataset.next){
+      var urls=JSON.parse(img.dataset.next),next=urls.shift();
+      img.dataset.next=JSON.stringify(urls);
+      if(next){img.src=next;return}
+    }
+  }
   if(img.closest(".rd-text,.pod")){var fig=img.closest("figure");if(fig&&!fig.textContent.trim())fig.remove();else img.remove();return}
   if(img.classList.contains("ep-art")){var sp=document.createElement("span");sp.className="ep-art";img.replaceWith(sp);return}
   if(img.classList.contains("pst")){var ps=document.createElement("span");ps.className="pst none";ps.setAttribute("aria-hidden","true");img.replaceWith(ps);return}
@@ -261,13 +272,12 @@ function brokenImg(img){
   if(g){img.outerHTML=g;box.classList.add("g")}else{box.remove();if(art)art.classList.add("noimg")}
 }
 document.addEventListener("error",function(e){var img=e.target;if(img&&img.tagName==="IMG")brokenImg(img)},true);
-// YouTube answers a missing thumbnail with a 120×90 grey placeholder instead of an error: try the standard size
-// (hqdefault) for the large variants, otherwise treat it as a broken picture
 document.addEventListener("load",function(e){
-  var img=e.target;if(!img||img.tagName!=="IMG"||img.naturalWidth>120||!/ytimg\.com\/vi(_webp)?\//.test(img.currentSrc||img.src))return;
-  var src=img.currentSrc||img.src;
-  if(/\/(maxresdefault|sddefault|hq720)\./.test(src)){img.src=src.replace(/\/(maxresdefault|sddefault|hq720)\./,"/hqdefault.");return}
-  brokenImg(img);
+  var img=e.target;
+  if(!img||img.tagName!=="IMG"||!img.closest(".pic,.vthumb,.vscreen"))return;
+  var w=img.naturalWidth,h=img.naturalHeight;
+  if(w<=120||h<68||w/h>4||h/w>3)brokenImg(img);
+  else if(h>w)img.classList.add("portrait");
 },true);
 var tkEl=$("tk");
 ["mouseenter","focusin"].forEach(function(ev){tkEl.addEventListener(ev,function(){G.tkHold=true})});

@@ -9,6 +9,7 @@
 // Tuỳ chọn: --dry (không ghi file). Biến môi trường GATHER_REWRITE=http://127.0.0.1:port/ chuyển mọi
 // request sang máy chủ thử nghiệm (xem scripts/test-gather.mjs).
 
+import { genericArt } from "../js/thumbnails.js";
 import { videoInScope, cineVerdict, gateContext, excludedPromo } from "../js/cinegate.js";
 import fs from "node:fs/promises";
 import path from "node:path";
@@ -180,7 +181,7 @@ async function get(url, { accept = "*/*", headers = {}, cond = null, timeout = L
 }
 
 /** Đọc phần đầu một trang HTML (tới </head> hoặc tối đa ~300 KB) để lấy og:image hay link RSS. */
-async function getHead(url, max = 300000) {
+async function getHead(url, max = 300000, article = false) {
   stats.req++;
   const target = REWRITE ? REWRITE + encodeURIComponent(url) : url;
   const ctl = new AbortController();
@@ -191,13 +192,17 @@ async function getHead(url, max = 300000) {
     if (!/html|xml/i.test(r.headers.get("content-type") || "")) throw new Error("not HTML");
     const reader = r.body.getReader();
     const dec = new TextDecoder("utf-8");
-    let html = "", n = 0;
+    let html = "", n = 0, checkedHead = false;
     for (;;) {
       const { done, value } = await reader.read();
       if (done) break;
       n += value.length;
       html += dec.decode(value, { stream: true });
-      if (n > max || /<\/head>/i.test(html)) break;
+      if (n > max || /<\/article>/i.test(html)) break;
+      if (!checkedHead && /<\/head>/i.test(html)) {
+        checkedHead = true;
+        if (!article || metaImage(html, url)) break;
+      }
     }
     try {
       await reader.cancel();
@@ -1187,8 +1192,9 @@ let imgNotes = 0;
 async function pageImage(x) {
   const why = [];
   try {
-    const r = await getHead(x.u);
-    const img = metaImage(r.html, r.url || x.u);
+    const r = await getHead(x.u, 300000, true);
+    const article = r.html.match(/<article\b[\s\S]*?(?:<\/article>|$)/i)?.[0];
+    const img = metaImage(r.html, r.url) || (article && bodyImage(article, r.url));
     if (img) return img;
     why.push("no og:image");
   } catch (e) {
@@ -1223,6 +1229,7 @@ let imgSkipped = 0;
 async function enrich(list, cap) {
   list = list.filter((x) => !x._drop);
   for (const x of list) {
+    if (x.m === "t" && x.i && genericArt(x.i)) delete x.i;
     if (!x.i && x.v === "yt") {
       const t = ytThumb(x.u);
       if (t) {
@@ -1232,7 +1239,7 @@ async function enrich(list, cap) {
     }
   }
   const want = list.filter((x) => !x.i && (x.ni || 0) < IMG_TRIES && !x.gn && /^https:\/\//.test(x.u || "") && !NOIMG.test(hostOf(x.u)));
-  const todo = want.filter((x) => !imgHostCooling(imgHostOf(x))).slice(0, cap);
+  const todo = want.filter((x) => !imgHostCooling(imgHostOf(x))).sort((a, b) => (a.ni || 0) - (b.ni || 0)).slice(0, cap);
   imgSkipped += want.length - want.filter((x) => !imgHostCooling(imgHostOf(x))).length;
   const res = await pool(todo.map((x) => () => pageImage(x)), L.concurrency);
   let n = 0;
