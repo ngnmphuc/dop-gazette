@@ -1,9 +1,9 @@
 // Shared by RSS ingestion and the browser, including items already archived.
-export function genericArt(path) {
+function genericArt(path) {
   return /\/(?:lwl-social-v\d+|wp_logo_200x200|logo-latam-fb|logo|favicon|placeholder|default[-_]image|no[-_]image)\.[a-z0-9]+(?:[?#]|$)|\/logos\//i.test(path);
 }
 
-export function storyImage(value, base) {
+function storyImage(value, base) {
   if (!value) return "";
   try {
     const url = new URL(value, base);
@@ -14,7 +14,7 @@ export function storyImage(value, base) {
 }
 
 // A duplicate cluster may contain several films. Only reuse an identical headline.
-export function storyImages(x, primary, related) {
+function storyImages(x, primary, related) {
   const images = new Set();
   function add(item, src) {
     const u = storyImage(src, item.u);
@@ -30,3 +30,4 @@ export function storyImages(x, primary, related) {
   }
   return [...images];
 }
+export { genericArt, storyImage, storyImages };
