@@ -73,6 +73,38 @@ export function newsExclusion(x) {
   if (parsed && nonArticlePath(dom, parsed.pathname)) return reason("not_article","url");
   if ([raw, translated].some(t => /^index of \/\S*$/i.test(t))) return reason("not_article");
   if (!h) return null;
+  if (dom === "coloristsociety.com" && /^\/colorist-mixer\/?$/i.test(parsed?.pathname || "")
+      && /^join us\b/i.test(raw) && !ANALYSIS.test(h)) return reason("not_article","url");
+  if (/\b(?:hotel bookings|room occupancy|bookings dip|lodging demand)\b/i.test(h)
+      && /\b(?:without sundance|winter sports|ski season)\b/i.test(h)
+      && !/\b(?:film production|filmmakers?|crew|location shooting|film industry)\b/i.test(h+" "+desc))
+    return reason("insufficient_film_context");
+  // A bare title from the film index can inherit the outlet's criticism label.
+  if (dom === "sabzian.be" && parsed && /^\/(?:index\.php\/)?film\/[^/]+\/?$/i.test(parsed.pathname)
+      && !desc.trim() && !cs.leadText && !ANALYSIS.test(h)) return reason("not_article","url");
+  // A figurative "Oscars" headline alone is not evidence of a film prize.
+  if (/['‘“"]oscars?['’”"]\s+(?:of (?:world )?(?:tourism|hospitality|travel|real estate)|ceremony)\b/i.test(h)
+      && !/\b(?:academy awards?|cinematograph\w*|film\w*|movies?|documentar\w*|nominees?|actors?|actresses|directors?|screenplay)\b/i.test(h+" "+desc)
+      && (!desc.trim() || /\b(?:tourism|hospitality|travel|real estate)\b/i.test(h)))
+    return reason("insufficient_film_context");
+  // Don't infer craft from a product pitch mentioning the gear it can carry.
+  if (/\bbest (?:travel|carry-on|camera) (?:cases?|bags?) for (?:video|photo)graphers?\b/i.test(h)
+      && !/\b(?:kit breakdown|on set|how (?:we|I) (?:pack|shot|filmed)|camera department)\b/i.test(h))
+    return reason("product_listing");
+  // A cast photoshoot dispute is not a scripted TV production update.
+  if (/\bcast reacts?\b/i.test(h) && /\b(?:calls?|called) (?:the )?(?:cops|police)\b/i.test(h)
+      && /\bphoto[- ]?shoot\b/i.test(h) && !VISUAL.test(h)) return reason("celebrity_gossip");
+  // A named source's personal holiday podcast or generic year-end greeting
+  // can pass on outlet reputation alone. Keep actual film discussions.
+  if (/\b(?:ring in|happy) (?:the )?new year\b/i.test(h)
+      && /\bpodcast\b/i.test(desc) && /\b(?:forgiveness|compassion|wellness|self-care)\b/i.test(desc)
+      && !/\b(?:cinema\w*|film\w*|movies?|documentar\w*|directors?|screenwrit\w*|actors?|lighting)\b/i.test(h+" "+desc))
+    return reason("insufficient_film_context","description");
+  if (/^that['’]s a wrap on 20\d\d[^\p{L}\p{N}]*$/iu.test(raw)
+      && /^for more about .{1,90}(?:festival|programming)\b/i.test(desc)
+      && !VISUAL.test(desc)) return reason("portfolio_or_social");
+  if (/\b(?:red band|studio|anniversary|horror) reel\b/i.test(h) && /\b\d+ years? of .{0,45}(?:vfx|visual effects)\b/i.test(h)
+      && !ANALYSIS.test(h) && !VISUAL.test(h)) return reason("portfolio_or_social");
   if (celebrityShoot(h)) return reason("celebrity_gossip");
   // Bare subject tags in unresolved YouTube search hits have no identifiable story.
   if (dom === "news.google.com" && /^(?:www\.)?youtube(?:\.com)?$/i.test(x.s || x.src || x.d || x.dom || "")

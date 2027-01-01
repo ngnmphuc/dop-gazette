@@ -29,7 +29,7 @@ function eventOf(t) {
 }
 const AWARD_BODIES = awardRegistry().map((award) => [award.id, award.aliases.map(normalizeEntityName)]);
 const ENTITY_STOP = new Set("the new best golden globe globes academy award awards oscar oscars bafta emmy emmys spirit gotham camerimage critics choice nomination nominations nominated nominees longlist shortlist nod nods list leads lead top tops with nine director directors cinematographer cinematographers filmmaker filmmakers film films movie movies series season review reviews interview interviews trailer trailers first official exclusive dead dies died".split(" "));
-for (const w of "actor actors actress actresses male female cinematography lighting camera award awards winner winners selected chosen voted".split(" ")) ENTITY_STOP.add(w);
+for (const w of "actor actors actress actresses male female cinematography lighting camera award awards win wins winner winners selected chosen voted".split(" ")) ENTITY_STOP.add(w);
 
 // Aggregator descriptions and publisher footers are identical across unrelated
 // articles. Drop their cached hashes too when re-indexing older day files.
@@ -46,13 +46,20 @@ function debutShoot(title) {
   const film = title.match(/(?:첫 연출작|연출 데뷔작)\s*['‘“"]([^'’”"]{2,60})['’”"]/);
   return dp && film ? (dp[1] || dp[2]) + ":" + film[1] : "";
 }
+// The ASC publishes an episode page and the playable interview separately.
+// Match the exact episode link in the official description, not just a film title.
+function ascEpisode(x) {
+  if (x.m !== "v" || x.s !== "American Cinematographer (Vimeo)" || !/^https:\/\/vimeo\.com\/\d+/.test(x.u || "")) return "";
+  const match = /^Find our complete episode notes here:\s*(https:\/\/theasc\.com\/video\/clubhouse-conversations-[\w-]+\/?)(?:\s|$)/i.exec(x.x || "");
+  return match ? canonicalStoryUrl(match[1]) : "";
+}
 function signature(x) {
   // Keep both source-language and English titles. Translation is enrichment, never a replacement for source text.
   // without the publisher's name around it ("The American Society of Cinematographers | …", "… - Variety")
   const titles = [x.t, x.te].filter((v, i, a) => v && a.indexOf(v) === i).map((v) => stripPublisher(String(v), x.s));
   const raw = titles.join(" ");
   const t = normalizeEntityName(raw);
-  const q = [...new Set(titles.flatMap((title) => [...title.matchAll(QUOTE)].map((m) => normalizeEntityName(m[1]))).filter((v) => v.length >= 4))];
+  const q = [...new Set(titles.flatMap((title) => [...title.matchAll(QUOTE)].map((m) => normalizeEntityName(m[1]))).filter((v) => v.length >= 4 && !/^(?:oscars?|academy awards?|golden globes?)$/.test(v)))];
   const ev = new Set(eventOf(t));
   const awardText = normalizeEntityName(raw);
   const awardBodies = new Set(AWARD_BODIES.filter(([, aliases]) => aliases.some((alias) => alias && awardText.includes(alias))).map(([id]) => id));
@@ -96,7 +103,7 @@ function signature(x) {
   const talkCue = /\b(interview|in conversation|talks?|panel|masterclass|screening|festival|Q\s*&\s*A)\b|訪談|對談|座談|대담|인터뷰/iu.test(raw+" "+leadText);
   const cityText = raw+" "+leadText;
   const city = (TALK_CITIES.find((c) => c.re.test(cityText)) || {}).id || "";
-  return { debut: x.m === "t" ? debutShoot(x.t || "") : "", q, words, ev, ents, personIds, awardBodies, awardSubtype: subtype, awardYear, cj, gear, media: x.m || "", url: canonicalStoryUrl(x.u || ""), source: x.s || "", title: x.t || "", titleVariants: [x.t, x.te].filter(Boolean),
+  return { episode: ascEpisode(x), debut: x.m === "t" ? debutShoot(x.t || "") : "", q, words, ev, ents, personIds, awardBodies, awardSubtype: subtype, awardYear, cj, gear, media: x.m || "", url: canonicalStoryUrl(x.u || ""), source: x.s || "", title: x.t || "", titleVariants: [x.t, x.te].filter(Boolean),
     leadText, shingles, leadQuotes, citedOutlets, outboundUrls, canonicalDoP, canonicalDirector, canonicalFilm, talkCue, city };
 }
 const GEAR_ACTION = /\b(firmware|firmware update|software update|support(?:s|ed)?|release[sd]?|launch(?:es|ed)?|announc(?:e|es|ed|ement)|adds? support)\b/i;
@@ -159,6 +166,8 @@ function canonicalStoryUrl(raw) {
 function contentMatch(a,b) {
   // Preserve V4's cross-award safety guard before any content-level merge path.
   if (a.awardBodies.size && b.awardBodies.size && ![...a.awardBodies].some(id=>b.awardBodies.has(id))) return "";
+  if ((a.episode && a.episode === b.url && b.media === "t") ||
+      (b.episode && b.episode === a.url && a.media === "t")) return "episode_notes";
   if (a.debut && a.debut === b.debut) return "debut_shoot";
   if (a.url && b.url && a.url === b.url) return "same_canonical_url";
   if (a.url && b.outboundUrls.includes(a.url)) return "outbound_link_citation";
@@ -330,7 +339,9 @@ export function clusterStories(list, nowMs = Date.now(), hours = 72, rank = () =
       // scripts that cannot be English, leaving unknown records neutral.
       return /[\\u0400-\\u04FF\\u0600-\\u06FF\\u0E00-\\u0E7F\\u3040-\\u30FF\\u3400-\\u9FFF\\uAC00-\\uD7AF]/.test(String(x.t || "")) ? 1 : 0;
     };
+    const linkedPlayer = (x) => SIG.get(x).episode && M.some(y => SIG.get(y).url === SIG.get(x).episode) ? 1 : 0;
     const rep = M.slice().sort((a, b) =>
+      linkedPlayer(b) - linkedPlayer(a) ||
       cred.get(b) - cred.get(a) ||
       languagePenalty(a) - languagePenalty(b) ||
       Number(republisher(a)) - Number(republisher(b)) ||

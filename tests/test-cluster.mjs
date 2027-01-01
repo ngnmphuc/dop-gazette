@@ -241,5 +241,23 @@ for (const leadText of ["Comprehensive up-to-date news coverage, aggregated from
   clusterStories(pair, now);
   check(!!pair[0].cl === real, "cached lead clustering: " + leadText.slice(0,24));
 }
+{
+  const base = "https://theasc.com/video/clubhouse-conversations-";
+  const page = st("notes","Katelin Arizmendi: Your Mother Your Mother Your Mother [Vid]","The ASC","theasc.com",{m:"t",u:base+"your-mother/"});
+  const video = st("play","'Your Mother Your Mother Your Mother' — Cinematographer Katelin Arizmendi, ASC","American Cinematographer (Vimeo)","vimeo.com",{m:"v",u:"https://vimeo.com/1258986720",x:"Find our complete episode notes here: "+base+"your-mother More episodes here."});
+  clusterStories([page,video],now,72,x=>x===page?1:3);
+  check(video.cr && video.cl===page.cl && !page.cr,"ASC notes link keeps the playable episode as representative");
+  clusterStories([{...page,u:base+"another-episode/"},video],now);
+  check(!video.cl,"a different ASC URL alone is not the same episode");
+}
+{
+  const unrelated = [
+    st("welsh","Two Welsh winners at 'Oscars' ceremony","Western Mail","a.com"),
+    st("eastwood","Clint Eastwood's 4 Oscars And 5 Actors He Directed To Wins","Cinema","b.com"),
+    st("nikkan","Children Untold Wins Best Film at the 39th Nikkan Sports Film Awards, Shinya Tsukamoto Named Best Director","Japan","c.com")
+  ];
+  clusterStories(unrelated,now);
+  check(unrelated.every(x=>!x.cl),"Wins is not a shared person and quoted Oscars is not a shared film");
+}
 console.log(fail ? `Cluster test: ${fail} failures` : "Cluster test: all passed");
 process.exit(fail ? 1 : 0);

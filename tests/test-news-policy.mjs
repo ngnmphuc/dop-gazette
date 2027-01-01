@@ -28,7 +28,29 @@ assert.equal(screenStored(bareHit).ok,false);
 assert.equal(newsExclusion({...bareHit,x:"How we shot the night exteriors on 35mm"}),null);
 assert.equal(newsExclusion({t:"Host previews jokes and Oscar nominations for cinematography"}),null);
 assert.equal(newsExclusion({t:"撮影監督の同姓同名を見分ける",u:"https://example.org/interview/film"}),null);
+for (const [t,x] of [
+  ["How we pack our camera department kit: best travel case for videographers",""],
+  ["Happy New Year: a director on framing forgiveness","A podcast about compassion in documentaries"],
+  ["That's a wrap on 2026","How we lit the final night exterior"],
+  ["Rodeo FX Red Band Reel: a breakdown of 20 years of horror VFX",""],
+  ["The Wire cast reacts to the lighting breakdown from their photoshoot",""]
+]) assert.equal(newsExclusion({t,x}),null,t);
+assert.equal(newsExclusion({t:"The Bigamist",u:"https://sabzian.be/text/the-bigamist"}),null);
+assert.equal(newsExclusion({t:"The Bigamist",u:"https://sabzian.be/film/the-bigamist",x:"A close reading of Ida Lupino’s staging."}),null);
+assert.equal(newsExclusion({t:"Two Welsh winners at ‘Oscars’ ceremony",x:"The film won Best Cinematography."}),null);
+assert.equal(newsExclusion({t:"Join us for a colorist workshop",u:"https://coloristsociety.com/Colorist-Mixer/"}),null);
+assert.equal(newsExclusion({t:"How hotel bookings affect location shooting during ski season"}),null);
 const spam = [
+  ["Join us in 2027 for another round of Colorist Mixers!","coloristsociety.com","Colorist-Mixer/","craft","not_article"],
+  ["Park City’s bookings dip without Sundance as winter sports take the lead role","townlift.com","lodging","festival","insufficient_film_context"],
+  ["The Bigamist","sabzian.be","film/the-bigamist","Site: Sabzian","not_article"],
+  ["Portugal wins 16 “Oscars” of world tourism","theportugalnews.com","tourism","Awards: Oscars","insufficient_film_context"],
+  ["Two Welsh winners at 'Oscars' ceremony | Western Mail - newspaper","magzter.com","welsh","Awards: Oscars","insufficient_film_context"],
+  ["A Case for This Pelican Protector Carry-On Being the Best Travel Case for Videographers","nofilmschool.com","pelican-case","gear","product_listing","Cameras, lenses, and lights are intricate machines."],
+  ["The Wire Cast Reacts After White Woman Calls Cops on Their Photoshoot","variety.com","tv/news/incident","variety","celebrity_gossip"],
+  ["Ring in the New Year with The Power of Forgiveness","rogerebert.com","chazs-blog/podcast","film","insufficient_film_context","Her podcast appearance about the power of forgiveness and compassion."],
+  ["That's a wrap on 2026 🎬 🍾 👋","youtube.com","shorts/example","TIFF","portfolio_or_social","For more about the Toronto International Film Festival and our programming, visit our site."],
+  ["Rodeo FX's Red Band Reel Packs In 20 Years of Horror VFX","awn.com","news/red-band-reel","film","portfolio_or_social"],
   ["撮影監督・若林優の人物像に迫る代表作や最新出演情報、同姓同名を見分けるポイント","example.org","soccer/wakabayashiyuu","search","unrelated_namesake"],
   ["Nikki Glaser hints at Taylor Swift and Tom Cruise jokes during 2027 Golden Globes","ew.com","golden-globes-jokes","Awards: Golden Globes","celebrity_gossip"],
   ...nonPosts.map(([t,path])=>[t,"criterion.com",path,criterion,"not_article"]),
