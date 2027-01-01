@@ -18,8 +18,8 @@ import { loadOverrides, overrideOf, applyOverride } from "./lib/overrides.mjs";
 import { screenStored, syndicated, filmGate } from "./lib/classify.mjs";
 import { pillarOf } from "../js/filmpillars.js";
 import { applyPressClusters } from "./lib/press-ai.mjs";
-import { clusterStories, distinctChannelVideos } from "./lib/cluster.mjs";
-import { sameSourceDup, crossOutletDup, eventDup, docFreq, sourceKey, richer } from "./lib/dup-title.mjs";
+import { clusterStories, createClusterGuard } from "./lib/cluster.mjs";
+import { sameSourceDup, crossOutletDup, eventDup, docFreq, sourceKey, richer, urlSlug } from "./lib/dup-title.mjs";
 const filmShown = (x) => { const g = filmGate(x); return g.ok && !g.pending; };
 
 // INDEX_ROOT: another copy of the repository (tests)
@@ -92,6 +92,7 @@ export async function buildIndexes({ full = false } = {}) {
   // of a direct link). The copies stay in the day files and in Search's archive; they are marked as duplicates of the
   // richer record (offfront.json), so the page shows one. A copy already in a cross-outlet group joins that group.
   const shownStories = new Map();
+  const independent = createClusterGuard();
   const ssCount = await (async () => {
     const all = shownStories;
     for (const x of recentStories) all.set(x.id, x);
@@ -116,6 +117,8 @@ export async function buildIndexes({ full = false } = {}) {
         if (repOf.has(y.id)) continue;
         const r = repOf.get(x.id) ? all.get(repOf.get(x.id)) : x;
         if (!sameSourceDup(r, y)) continue;
+        // A publisher can file one article under multiple sections with an identical slug.
+        if (!(urlSlug(r) && urlSlug(r) === urlSlug(y)) && independent(r, y, { lexical: true })) continue;
         pairs++;
         const R = richer(r, y), C = R === r ? y : r;
         const list = [...(members.get(r.id) || [r]), y].filter((m) => m.id !== R.id);
@@ -131,7 +134,7 @@ export async function buildIndexes({ full = false } = {}) {
     const lead = (a, b) => { const ra = tierRank(a), rb = tierRank(b); if (ra !== rb) return ra < rb ? a : b; const ga = /news\.google\.com/.test(a.u || ""), gb = /news\.google\.com/.test(b.u || ""); if (ga !== gb) return ga ? b : a; return t(a) <= t(b) ? a : b; };
     const S = [...all.values()].filter((x) => t(x)).sort((a, b) => t(a) - t(b));
     const DF = docFreq(S); // rare-word event duplicates (eventDup)
-    const same = (a, b) => crossOutletDup(a, b) || eventDup(a, b, DF);
+    const same = (a, b) => (crossOutletDup(a, b) || eventDup(a, b, DF)) && !independent(a, b, { lexical: true });
     let cross = 0;
     for (let i = 0; i < S.length; i++) for (let j = i + 1; j < S.length && t(S[j]) - t(S[i]) <= 72 * 36e5; j++) {
       const x = S[i], y = S[j];
@@ -212,7 +215,8 @@ export async function buildIndexes({ full = false } = {}) {
         if (m.has(x.id)) continue;
         const e = { id: x.id, t: x.t || "", d: day, s: x.s || x.d || "", k: x.k || "News" };
         // A stored cluster ID is "c" plus the representative's story ID.
-        if (x.cl && x.clv === 2 && !distinctChannelVideos(x, shownStories.get(String(x.cl).slice(1)))) {
+        const representative = x.cl && shownStories.get(String(x.cl).slice(1));
+        if (x.cl && x.clv === 2 && (!representative || representative.id === x.id || !independent(x, representative))) {
           e.cl = x.cl; e.clv = 2;
         }
         const duplicateKey = duplicateOf[x.id] || (duplicateGroups[x.id] ? x.id : "");

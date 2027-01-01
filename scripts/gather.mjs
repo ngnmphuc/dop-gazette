@@ -21,7 +21,7 @@ import { majorFeed, judgePress, verdictOf, newReport } from "./lib/press-ai.mjs"
 import { loadAiCache, saveAiCache } from "./lib/ai-cache.mjs";
 import { KIND_V, hasStrong, hasFilm, kindOf, isPromo, isCinePodcast, nameMatcher, langOf, hintLocale, localeFor, hasSociety, junkTitle, junkUrl, FILM_DOMAINS, techTags, techStrong, isDeal, craftWords, isCineShow, RULES, FR, ruleAdjust, screen, screenStored, NAME_CONTEXT, filmGate } from "./lib/classify.mjs";
 import { loadOverrides, overrideOf, applyOverride } from "./lib/overrides.mjs";
-import { clusterStories, compactSignals } from "./lib/cluster.mjs";
+import { clusterStories, compactSignals, clearCluster } from "./lib/cluster.mjs";
 import { selectiveLeadFetch } from "./lib/lead-fetch.mjs";
 import { extractCanonicalEntities, DIRECTOR_ALIASES } from "./lib/filter-v4.mjs";
 import { sourceIndex, tierOf } from "./lib/taxonomy.mjs";
@@ -1470,17 +1470,18 @@ async function writeFilmDays() {
   await fs.writeFile(path.join(FILM_DIR, "index.json"), JSON.stringify({ v: 1, updatedAt: NOW_ISO, keepDays: keep, total: days.reduce((n, d) => n + d[1], 0), days }) + "\n");
 }
 const both = [...latest, ...filmLatest];
-for (const x of both) if (syndicated(x.d, x.s)) { delete x.cl; delete x.cr; }
+for (const x of both) if (syndicated(x.d, x.s)) clearCluster(x);
 const nClusters = clusterStories(both.filter((x) => !syndicated(x.d, x.s)), NOW_MS, 72, (x) => tierOf(x, SRC_IX.get(String(x.s || "").toLowerCase()) || null));
 const clusterMeta = new Map(both.filter((x) => x.cl && x.clv === 2).map((x) => [x.id, { cl: x.cl, clv: 2, cr: x.cr || undefined, relatedCoverage: x.relatedCoverage || undefined, filterTrace: x.filterTrace || undefined }]));
 function applyClusterMeta(list) {
   let changed = false;
   for (const x of list) {
-    const before = x.cl + "|" + x.clv + "|" + x.cr;
-    delete x.cl; delete x.clv; delete x.cr;
+    const state = () => JSON.stringify([x.cl, x.clv, x.cr, x.relatedCoverage, x.filterTrace]);
+    const before = state();
+    clearCluster(x);
     const meta = clusterMeta.get(x.id);
     if (meta) { x.cl = meta.cl; x.clv = 2; if (meta.cr) x.cr = 1; if (meta.relatedCoverage) x.relatedCoverage = meta.relatedCoverage; if (meta.filterTrace) x.filterTrace = meta.filterTrace; }
-    if (before !== (x.cl + "|" + x.clv + "|" + x.cr)) changed = true;
+    if (before !== state()) changed = true;
   }
   return changed;
 }

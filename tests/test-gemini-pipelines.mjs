@@ -737,7 +737,10 @@ try {
 
     // The desk on disk: nothing lost, nothing asked twice
     const root = path.join(tmp, "desk"); fs.mkdirSync(path.join(root, "data", "film"), { recursive: true }); fs.mkdirSync(path.join(root, "data", "feed"), { recursive: true });
-    const stored = all.map((x) => ({ ...x, f: { Variety: "variety-film", Deadline: "deadline-film", TheWrap: "thewrap-movies", IndieWire: "indiewire-film" }[x.s] }));
+    // The press gate checks the URL before invoking the mock. Use each fixture's
+    // own outlet so this exercises all eight stories, including the independent interview.
+    const domains = { Variety: "variety.com", Deadline: "deadline.com", TheWrap: "thewrap.com", IndieWire: "indiewire.com" };
+    const stored = all.map((x) => ({ ...x, u: "https://" + domains[x.s] + "/fixture/" + x.id, f: { Variety: "variety-film", Deadline: "deadline-film", TheWrap: "thewrap-movies", IndieWire: "indiewire-film" }[x.s] }));
     fs.writeFileSync(path.join(root, "data", "film", "latest.json"), JSON.stringify(stored)); fs.writeFileSync(path.join(root, "data", "feed", "press-report.json"), JSON.stringify(newReport("now")));
     let n = 0; const both = async (o) => { n++; return o.responseSchema.properties.events ? greedy(o) : smart(o); };
     const k1 = await runPressDesk({ root, geminiFn: both }), n1 = n; await runPressDesk({ root, geminiFn: both });

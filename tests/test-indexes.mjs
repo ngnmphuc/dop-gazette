@@ -112,6 +112,24 @@ check(!oldFilmOff.f0000000104, "Film News archive keeps a genuine screen adaptat
   check(rows.length === 2 && rows.every(row => !row.off && !row.dup) && !rows.find(row => row.id === clips[1].id).cl,
     "Search drops stale duplicate labels for different uploads from one channel");
 }
+// Old day files contain cluster labels even after a story has left latest.json.
+{
+  const day = "2026-11-21";
+  const pair = ["River Glass", "The Orchard"].map((film, i) => story("f00000cb00" + i, day, {
+    t: 'Roger Deakins on shooting "' + film + '" with the same camera crew in ' + (2025 + i),
+    canonicalFilm: film, canonicalDoP: "roger-deakins", canonicalDirector: "same-director",
+    n: ["Roger Deakins"], k: "Interview", cl: "cf00000cb000", clv: 2,
+    s: "Outlet " + i, d: i + ".example.com"
+  }));
+  write(day, pair);
+  fs.writeFileSync(path.join(tmp, "data/feed/latest.json"), "[]");
+  run("--full");
+  const files = snap();
+  const rows = JSON.parse(files["data/feed/search/2026-11.json"]).filter(row => pair.some(x => x.id === row.id));
+  const { duplicates } = JSON.parse(files["data/feed/offfront.json"]);
+  check(rows.length === 2 && rows.every(row => !row.off && !row.dup && !duplicates[row.id]) &&
+    !rows.find(row => row.id === pair[1].id)?.cl, "Search and archive dedupe do not restore a stale cross-film project cluster");
+}
 // The two lists and the archive must agree even if Gemini ran after the day file was saved.
 {
   const day = "2026-11-22";

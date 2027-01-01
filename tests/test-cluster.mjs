@@ -12,6 +12,71 @@ const SY = new RegExp(cfg.syndication.sourcePattern);
 const synd = (x) => cfg.syndication.domains.some((b) => x.d === b || x.d.endsWith("." + b)) || SY.test(x.s);
 const now = Date.parse("2026-12-05T00:00:00Z");
 const st = (id, t, s, d, extra = {}) => ({ id, t, s, d, v: "rss", p: "2026-12-04T06:00:00Z", at: "2026-12-04T07:00:00Z", ...extra });
+// A year describes the project, not the publication date or its identity.
+{
+  const crew = { canonicalDoP: "same-dp", canonicalDirector: "same-director" };
+  const pair = (a, b, extra = {}) => {
+    const rows = [a, b].map(({ t, ...rest }, i) => st("project" + i, t, "Outlet " + i, i + ".example",
+      { ...crew, ...extra, u: "https://" + i + ".example/story", ...rest }));
+    clusterStories(rows, now);
+    return rows;
+  };
+  const separate = (a, b, label, extra) => {
+    const rows = pair(a, b, extra);
+    check(rows.every(x => !x.cl && !x.cr && !x.relatedCoverage && !x.filterTrace?.clusterReason), label);
+  };
+  separate({ t: "River Glass (2025) in cold light", canonicalFilm: "river glass" },
+    { t: "The Last Orchard (2026) in close-up", canonicalFilm: "the last orchard" },
+    "different films and years with the same DoP and director are independent");
+  separate({ t: 'Ari Wegner begins shooting "River Glass" with Jane Campion in 2031' },
+    { t: 'Ari Wegner begins shooting "The Orchard" with Jane Campion in 2031' },
+    "shared shooting event and names cannot bypass conflicting quoted films");
+  separate({ t: "The next film starts shooting in 2030" }, { t: "Production will begin in 2031" },
+    "untitled productions with conflicting years stay apart");
+  separate({ t: "A Paris diary from 2031" }, { t: "Looking back on 2031" }, "a shared year alone is insufficient");
+  separate({ t: "The next film begins shooting" }, { t: "Production starts on a biopic" },
+    "untitled projects need corroboration beyond two generic production cues");
+  separate({ t: "Shooting ‘River Glass’ in 2030" }, { t: "Production of ‘River Glass’ in 2031" },
+    "the same quoted film does not erase contradictory dates");
+  separate({ t: "Shooting ‘River Glass’ outdoors", k: "BTS" }, { t: "Shooting ‘River Glass’ with primes", k: "Analysis" },
+    "independent case studies survive a shared quoted title");
+  separate({ t: "Case study: shooting ‘River Glass’ in 2031" }, { t: "Interview: shooting ‘River Glass’ in 2031" },
+    "a case study and interview remain separate without category metadata");
+  separate({ t: "Interview with ‘La Gradiva’ Director, Marine Atlan", m: "a" },
+    { t: 'Interview: Marine Atlan on Capturing the Pulse in "La Gradiva"', m: "t" },
+    "different podcast and text interviews about the same film survive");
+  separate({ t: "Go Into The Story Interview (Part 2): Jordan Santacana" },
+    { t: "Go Into The Story Interview (Part 3): Jordan Santacana" }, "different interview installments survive");
+  separate({ t: "‘Coward’ Director Lukas Dhont on keeping queer stories alive", k: "Interview" },
+    { t: "‘Coward’ Review: Belgian soldiers find love" }, "a reused introduction does not merge an interview and review",
+    { contentSignals: { leadText: "A shared introduction about one word titles and the director's work." } });
+  separate({ t: "London interview on shooting night scenes" }, { t: "London interview on shooting daylight" },
+    "a city, year and crew are not evidence of the same interview", { contentSignals: { leadText: "In 2031" } });
+  separate({ t: "Shooting River Glass in 2031" }, { t: "Shooting The Orchard in 2031" },
+    "missing film metadata does not imply two unnamed production announcements");
+  separate({ t: "Interview: lighting ‘River Glass’", contentSignals: { outboundUrls: ["https://1.example/story"] } },
+    { t: "Case study: lens choices for ‘River Glass’" }, "a link to another feature does not make it a copy");
+  separate({ t: "River Glass shoot in 2032", canonicalFilm: "River Glass" }, { t: "The next film shoots in 2032" },
+    "a partially identified project is not an untitled pair");
+  separate({ t: "The next film enters production in 2032" }, { t: "Production design on a biopic in 2032" },
+    "the word production alone is not a shooting schedule");
+  const repaired = pair({ t: "River Glass (2025)", canonicalFilm: "river glass" },
+    { t: "The Orchard (2026)", canonicalFilm: "the orchard" }, {
+      cl: "cproject0", clv: 2, relatedCoverage: [{ url: "https://stale.example/" }],
+      filterTrace: { lane: "main_craft", action: "merged", clusterKey: "cproject0", clusterReason: "project_collab_cluster" }
+    });
+  check(repaired.every(x => !x.cl && !x.relatedCoverage && !x.filterTrace.clusterKey && !x.filterTrace.clusterReason &&
+    x.filterTrace.action === "accept" && x.filterTrace.lane === "main_craft"), "reclustering removes stale traces and keeps editorial metadata");
+  for (const year of [2025, 2028, 2042]) {
+    const rows = pair({ t: "Camera team to shoot ‘River Glass’ in " + year },
+      { t: "Production begins on River Glass in " + year, canonicalFilm: "River-Glass" });
+    check(rows.every(x => x.cl && x.filterTrace.clusterReason === "project_collab_cluster"),
+      "same named production still matches in " + year);
+    const unnamed = pair({ t: "Biopic to shoot in " + year }, { t: "Production begins on the next film in " + year });
+    check(unnamed.every(x => x.cl && x.filterTrace.clusterReason === "project_collab_cluster"),
+      "corroborated production schedule still matches in " + year);
+  }
+}
 // A channel repeats its boilerplate across distinct clips, including Shorts.
 {
   const clip = (id, title, url) => st(id, title, "Frame & Reference Podcast", "youtube.com", {
