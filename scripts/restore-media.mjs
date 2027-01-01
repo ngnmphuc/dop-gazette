@@ -5,18 +5,19 @@ import { extractYouTubeId, safeFileId, summarizeText, MIN_TRANSCRIPT_CHARS, buil
 import { fetchYouTubeTranscriptsViaApify } from "./lib/apify.mjs";
 import { transcribeUrlWithDeepgram } from "./lib/deepgram.mjs";
 import { callGeminiJSON } from "./lib/gemini.mjs";
-import { loadAiCache, cacheSet, cacheHas, saveAiCache } from "./lib/ai-cache.mjs";
+import {previousCaptions} from "./lib/previous-captions.mjs";
+import { dopWordsArchivePath, loadAiCache, cacheSet, cacheHas, saveAiCache } from "./lib/ai-cache.mjs";
 
 export async function restore({ dir="data", videoLimit=8, podcastLimit=4,
   captions=fetchYouTubeTranscriptsViaApify, audio=transcribeUrlWithDeepgram,
-  gemini=callGeminiJSON, dry=false }={}) {
+  gemini=callGeminiJSON, dry=false, history=previousCaptions }={}) {
   const file=name=>path.join(dir,name);
   const read=(name,fallback)=>fs.existsSync(file(name))?JSON.parse(fs.readFileSync(file(name),"utf8")):fallback;
   const write=(name,obj)=>{if(!dry)fs.writeFileSync(file(name),JSON.stringify(obj,null,2)+"\n")};
   const store=read("media-summaries.json",{v:1,items:{}});
   const cache=loadAiCache(file("ai-cache-media.json"));
   const latest=[...read("feed/latest.json",[]),...read("film/latest.json",[])];
-  const words=Object.values(read("dop-words.json",{}).people||{}).flatMap(p=>p.w||[]);
+  const words=Object.values(read(path.relative(dir,dopWordsArchivePath(dir)),{}).people||{}).flatMap(p=>p.w||[]);
   const archive=fs.existsSync(file("feed/days"))?fs.readdirSync(file("feed/days")).filter(n=>n.endsWith(".json")).flatMap(n=>read("feed/days/"+n,[])):[];
   const sources=new Map();
   for(const x of [...latest,...words,...archive])if(x?.u&&(!sources.has(x.u)||x.au))sources.set(x.u,x);
@@ -56,13 +57,29 @@ export async function restore({ dir="data", videoLimit=8, podcastLimit=4,
     if(q.old?.hasTranscript)report.restored++;else report.created++;
   }
   // Never send an existing transcript to the transcription providers again.
-  const batch=videos.sort((a,b)=>Number(!!b.old?.hasTranscript)-Number(!!a.old?.hasTranscript)).slice(0,videoLimit);
+  const lost=missing.filter(q=>q.yt&&q.old);
+  if(lost.length&&videoLimit>0){
+    const saved=await history(new Set(lost.map(q=>q.yt)));
+    for(const q of lost){
+      if(saved.has(q.yt)){
+        attach(q,saved.get(q.yt),"apify-youtube-transcripts");
+        delete cache.entries["apify:"+q.yt];
+      }else if(q.old.hasTranscript&&!videos.includes(q)&&!cache.entries["recovery:"+q.yt]){
+        // A previous successful extraction contradicts the negative cache. Retry only once.
+        videos.push(q);
+      }
+    }
+  }
+  const batch=videos.filter(q=>!q.text).sort((a,b)=>Number(!!b.old?.hasTranscript)-Number(!!a.old?.hasTranscript)).slice(0,videoLimit);
   if(batch.length){
     const r=await captions(batch.map(q=>"https://www.youtube.com/watch?v="+q.yt));
     if(!r.ok)report.captionsError=r.reason;
     else for(const q of batch){
       if(r.transcripts.has(q.yt))attach(q,r.transcripts.get(q.yt),"apify-youtube-transcripts");
-      else if(r.noCaptions.has(q.yt))cacheSet(cache,"apify:"+q.yt,{ok:false,reason:"no_captions"},q.yt);
+      else if(r.noCaptions.has(q.yt)){
+        cacheSet(cache,"apify:"+q.yt,{ok:false,reason:"no_captions"},q.yt);
+        if(q.old)cacheSet(cache,"recovery:"+q.yt,{ok:false},q.yt);
+      }
     }
   }
   for(const q of podcasts.slice(0,podcastLimit)){

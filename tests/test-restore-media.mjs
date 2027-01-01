@@ -1,3 +1,4 @@
+import {previousCaptions} from "../scripts/lib/previous-captions.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
@@ -16,7 +17,7 @@ try{
   const old=x=>({u:x.u,hasTranscript:true,transcriptId:x.id,keyPoints:["preserve me"],summarySource:"transcript"});
   write("media-summaries.json",{items:{v:old(vid),p:old(pod)}});
   const text="An example transcript for the regression test. ".repeat(10);
-  const r=await restore({dir,captions:async urls=>{
+  const r=await restore({dir,history:async()=>new Map(),captions:async urls=>{
     assert.equal(urls.length,2);
     return {ok:true,transcripts:new Map([["abcdefghijk",text],["abcdefghijl",text]])};
   },audio:async u=>{assert.equal(u,pod.au);return {ok:true,text}},gemini:async()=>({ok:false,reason:"quota_exhausted"})});
@@ -36,3 +37,10 @@ try{
   for(const id of ["v","p","n"])assert.equal(read("media-transcripts/"+items[id].transcriptId).text,text);
   console.log("Transcript recovery, retry, idempotency and data branch round trip passed");
 }finally{fs.rmSync(temp,{force:true,recursive:true})}
+
+const saved=await previousCaptions(new Set(["abcdefghijk"]),{token:"test",fetchImpl:async url=>({
+  ok:true,json:async()=>url.includes("/runs?")?{data:{items:[{defaultDatasetId:"test"}]}}:
+  [{videoId:"abcdefghijl",text:"Wrong episode ".repeat(20)},{videoId:"abcdefghijk",text:"Correct episode ".repeat(20)}]
+})});
+assert.deepEqual([...saved.keys()],["abcdefghijk"]);
+assert.match(saved.get("abcdefghijk"),/^Correct episode/);
