@@ -392,6 +392,9 @@ a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible,te
 /* Techniques */
 .tq{padding:22px 0;border-bottom:1px solid var(--line)}
 .tq-h{display:flex;gap:14px;align-items:flex-start}
+/* The trailer link is the flex item, not its poster. Keep artwork at its declared width. */
+.tq-h>.pst-lk{flex:0 0 auto}
+.tq-h>div{min-width:0;overflow-wrap:anywhere}
 .tq-h h3{margin:0;font:700 clamp(20px,2.6vw,25px)/1.2 var(--f-head);color:var(--head);text-wrap:balance}
 .tq-h h3 i{font:500 14px/1 var(--f-mono);color:var(--mute)}
 .tq-d{margin:5px 0 0;font:600 14.5px/1.4 var(--f-body)}
