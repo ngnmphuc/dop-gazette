@@ -48,3 +48,26 @@ import {vimeoCaptions} from "../scripts/lib/vimeo-captions.mjs";
 const player=async url=>({ok:true,json:async()=>({video:{id:1234567},request:{text_tracks:[{lang:"en",url:"/texttrack/123"}]}}),text:async()=>"WEBVTT\n\n1\n00:00:01.000 --> 00:00:03.100\nA hard light."});
 assert.equal(await vimeoCaptions("1234567",player),"A hard light.");
 assert.equal(await vimeoCaptions("1234568",player),"");
+
+import { buildWatchlistMatcher, linkArchivePeople, mediaPriority, mediaExclusion, prioritizeWatchlistCandidates } from "../scripts/summarize-media-gemini.mjs";
+const matcher=linkArchivePeople(buildWatchlistMatcher({names:[{name:"Ari Wegner"}]},{
+  festivals:[{cats:[
+    {a:"Best Cinematography",stage:"nominees",n:[{t:"The Power of the Dog"}]},
+    {a:"Best Picture",stage:"nominees",n:[{t:"Other Movie"}]},
+    {a:"Best Cinematography",stage:"shortlist",n:[{t:"Shortlisted Movie"}]}
+  ]}]
+}),{"ari-wegner":{w:[{u:"https://pod.example/episode"}]}});
+const examples=[
+  {t:"Other Movie",p:"2027-01-01"},
+  {t:"Lighting breakdown"},
+  {t:"The Power of the Dog"},
+  {t:"Interview",u:"https://pod.example/episode"},
+  {t:"Ari Wegner explains lighting The Power of the Dog",p:"2021-09-01"}
+];
+assert.deepEqual(prioritizeWatchlistCandidates(examples,matcher),[...examples].reverse());
+assert.equal(mediaPriority({t:"Shortlisted Movie"},matcher),0);
+assert.equal(mediaPriority({t:"Other Movie"},matcher),0);
+const reject=mediaExclusion([{u:"https://www.youtube.com/watch?v=JeldQrJB4l4",lane:"rejected"}]);
+assert.ok(reject({u:"https://youtu.be/JeldQrJB4l4",lane:"main_craft"}));
+assert.ok(reject({t:'Dune: Part Three | "Zendaya & Rob" BTS | Now Playing'}));
+console.log("Media ranking and rejected archive duplicates passed");

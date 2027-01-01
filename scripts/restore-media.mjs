@@ -3,7 +3,7 @@ import {extractVimeoId} from "./lib/media-resolve.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { extractYouTubeId, safeFileId, summarizeText, MIN_TRANSCRIPT_CHARS, buildWatchlistMatcher, prioritizeWatchlistCandidates } from "./summarize-media-gemini.mjs";
+import { extractYouTubeId, safeFileId, summarizeText, MIN_TRANSCRIPT_CHARS, buildWatchlistMatcher, linkArchivePeople, mediaPriority, mediaExclusion } from "./summarize-media-gemini.mjs";
 import { fetchYouTubeTranscriptsViaApify } from "./lib/apify.mjs";
 import { transcribeUrlWithDeepgram } from "./lib/deepgram.mjs";
 import { callGeminiJSON } from "./lib/gemini.mjs";
@@ -19,7 +19,9 @@ export async function restore({ dir="data", videoLimit=8, podcastLimit=4,
   const store=read("media-summaries.json",{v:1,items:{}});
   const cache=loadAiCache(file("ai-cache-media.json"));
   const latest=[...read("feed/latest.json",[]),...read("film/latest.json",[])];
-  const words=Object.values(read(path.relative(dir,dopWordsArchivePath(dir)),{}).people||{}).flatMap(p=>p.w||[]);
+  const people=read(path.relative(dir,dopWordsArchivePath(dir)),{}).people||{};
+  const matcher=linkArchivePeople(buildWatchlistMatcher(read("watchlist.json",null),read("festivals.json",{})),people);
+  const words=Object.values(people).flatMap(p=>p.w||[]);
   const archive=fs.existsSync(file("feed/days"))?fs.readdirSync(file("feed/days")).filter(n=>n.endsWith(".json")).flatMap(n=>read("feed/days/"+n,[])):[];
   const sources=new Map();
   for(const x of [...latest,...words,...archive])if(x?.u&&(!sources.has(x.u)||x.au))sources.set(x.u,x);
@@ -40,13 +42,16 @@ export async function restore({ dir="data", videoLimit=8, podcastLimit=4,
     if(done&&text&&old.hasTranscript&&old.transcriptId===tid)return;
     queue.push({x,id,old,yt,vm,tid,name,text,done});
   }
+  const excluded=mediaExclusion(latest);
   for(const [id,old] of Object.entries(store.items)){
     const x=sources.get(old.u)||{u:old.u};
-    if(old.hasTranscript||extractYouTubeId(x.u)||extractVimeoId(x.u))add(x,id,old);
+    if(old.hasTranscript||(!excluded(x)&&(extractYouTubeId(x.u)||extractVimeoId(x.u))))add(x,id,old);
   }
-  const eligible=[...latest,...words].filter(x=>x?.u&&!x.hid&&x.lane!=="rejected"&&x.aiLane!=="rejected"&&
+  const eligible=[...latest,...words].filter(x=>x?.u&&!excluded(x)&&
     (!x.m||x.m==="v")&&x.k!=="Podcast"&&!x.au&&(extractYouTubeId(x.vidUrl||x.u)||extractVimeoId(x.vidUrl||x.u)));
-  for(const x of prioritizeWatchlistCandidates(eligible,buildWatchlistMatcher(read("watchlist.json",null))))add(x,x.id||safeFileId(x.u));
+  for(const x of eligible)add(x,x.id||safeFileId(x.u));
+  for(const q of queue)q.score=mediaPriority(q.x,matcher);
+  queue.sort((a,b)=>b.score-a.score||(Date.parse(b.x.p)||0)-(Date.parse(a.x.p)||0));
   const missing=queue.filter(q=>!q.text);
   const videos=missing.filter(q=>q.yt&&!cacheHas(cache,"apify:"+q.yt,q.yt,{ttlDays:3650}));
   const podcasts=missing.filter(q=>!q.yt&&!q.vm&&q.old?.hasTranscript&&q.x.au);
@@ -76,7 +81,10 @@ export async function restore({ dir="data", videoLimit=8, podcastLimit=4,
   }
   const vimeo=missing.filter(q=>q.vm&&!cacheHas(cache,"vimeo:"+q.vm,q.vm,{ttlDays:7}));
   let vimeoCount=0;
-  for(const q of vimeo.slice(0,videoLimit)){
+  const slots=new Set([...videos,...vimeo].filter(q=>!q.text)
+    .sort((a,b)=>Number(!!b.old?.hasTranscript)-Number(!!a.old?.hasTranscript)||b.score-a.score||
+      (Date.parse(b.x.p)||0)-(Date.parse(a.x.p)||0)).slice(0,videoLimit));
+  for(const q of vimeo.filter(q=>slots.has(q))){
     const text=await vimeoCaptions(q.vm);
     if(valid(text)){attach(q,text,"vimeo-captions");vimeoCount++}
     else cacheSet(cache,"vimeo:"+q.vm,{ok:false,reason:"track_unavailable"},q.vm);

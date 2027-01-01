@@ -212,6 +212,7 @@ const SYSTEM_PROMPT = [
   "- `tldr`: 1-2 crisp sentences (max 220 characters) explaining the core visual/cinematography takeaway.",
   "- `keyPoints`: 3-5 concrete craft bullets covering lighting, lenses, camera movement, exposure/film stock, director collaboration, or DI/color workflow.",
   "- `gearMentioned`: ONLY cameras, lenses, lights, film stocks, or tools explicitly named in the source text. Return [] if none are named.",
+  "- Prioritize scene-specific technique breakdowns: visual intent, practical method and resulting image, only where the speaker explains them.",
   "- Never fabricate details not present in the source text.",
 ].join("\n");
 
@@ -366,7 +367,7 @@ function normPersonName(s) {
     .trim();
 }
 
-export function buildWatchlistMatcher(watchlistData) {
+export function buildWatchlistMatcher(watchlistData, awards = {}) {
   const allNames = new Set();
   const favNames = new Set();
   const fullPatterns = [];
@@ -385,7 +386,20 @@ export function buildWatchlistMatcher(watchlistData) {
       }
     }
   }
-  return { allNames, favNames, fullPatterns };
+  const nominees = new Set();
+  for (const event of awards?.festivals || []) {
+    if (event.media === "TV") continue;
+    for (const c of event.cats || []) {
+      if (!/^(nominees|nominated)$/i.test(c.stage)) continue;
+      if (!c.cine && !/cinematography|director of photography/i.test(c.a)) continue;
+      if (/short|student|series|television|\btv\b|music video/i.test(c.a)) continue;
+      for (const row of c.n || []) {
+        const title = normPersonName(row.t);
+        if (title) nominees.add(title);
+      }
+    }
+  }
+  return { allNames, favNames, fullPatterns, nominees };
 }
 
 export function watchlistPriorityOf(item, matcher) {
@@ -394,6 +408,7 @@ export function watchlistPriorityOf(item, matcher) {
     ...(Array.isArray(item.n) ? item.n : []),
     item.canonicalDoP || "",
     item._dopName || "",
+    ...(matcher.byUrl?.get(item.u) || []),
   ];
   let best = 0;
   for (const name of tagged) {
@@ -415,12 +430,50 @@ export function watchlistPriorityOf(item, matcher) {
   return best;
 }
 
+// Keep the archive's DoP link even when the same URL appears first in the feed.
+export function linkArchivePeople(matcher, people) {
+  matcher.byUrl = new Map();
+  for (const [slug, person] of Object.entries(people || {})) {
+    for (const x of person.w || []) {
+      if (!x.u) continue;
+      if (!matcher.byUrl.has(x.u)) matcher.byUrl.set(x.u, []);
+      matcher.byUrl.get(x.u).push(person.name || slug);
+    }
+  }
+  return matcher;
+}
+
+export function mediaExclusion(feed) {
+  const rejected = new Set();
+  const key = x => extractYouTubeId(x.vidUrl || x.u) || x.u;
+  for (const x of feed) {
+    if (x && (x.lane === "rejected" || x.aiLane === "rejected")) rejected.add(key(x));
+  }
+  return x => !x || x.hid || x.lane === "rejected" || x.aiLane === "rejected" ||
+    rejected.has(key(x)) || /\b(showreel|demo reel|cinematography reel|official trailer|official teaser)\b/i.test(x.t || "") ||
+    (/\b(now playing|get tickets|in theaters now)\b/i.test(x.t || "") &&
+     !/\b(cinematograph\w*|lighting|lens|camera|breakdown)\b/i.test(x.t || ""));
+}
+
+export function mediaPriority(x, matcher) {
+  const wl = watchlistPriorityOf(x, matcher);
+  const title = " " + normPersonName(x.t) + " ";
+  const text = title + normPersonName(x.x);
+  const craft = /\b(lighting|lenses|lens|optics|camera movement|camera placement|blocking|framing|composition|exposure|film stock|color grading|colour grading|cinematography|negative fill|handheld|anamorphic|shot design|long take|day for night)\b/.test(text);
+  const breakdown = /\b(lighting breakdown|shot breakdown|scene lighting|shooting in black and white|shooting stop motion|filming in black and white|lighting for night|camera movement breakdown|how (?:we|they|i) (?:shot|lit|filmed)|cinematography breakdown|shot by shot)\b/.test(title) || craft && /\b(breakdown|breaks? down|explained|explains|analysis|techniques?|setup|case study|how|why|behind the scenes|masterclass|shot by shot|lighting diagram)\b/.test(text);
+  const nominated = [...(matcher?.nominees || [])].some(film =>
+    normPersonName(x.mk) === film || normPersonName(x.filmTitle) === film || normPersonName(x.film) === film ||
+    (title.includes(" " + film + " ") && (film.includes(" ") ||
+      (film.length >= 5 && craft) || String(x.t).split(/['"‘’“”]/).some(part => normPersonName(part) === film))));
+  // Each additional match outranks any single criterion. Favourites break Watchlist ties.
+  return (wl ? 8 : 0) + (wl === 2 ? 1 : 0) + (nominated ? 6 : 0) + (breakdown ? 4 : 0);
+}
+
 export function prioritizeWatchlistCandidates(list, matcher) {
-  if (!Array.isArray(list) || !list.length || !matcher || !matcher.allNames.size) return list;
-  return list
-    .map((item, idx) => ({ item, idx, prio: watchlistPriorityOf(item, matcher) }))
-    .sort((a, b) => b.prio - a.prio || a.idx - b.idx)
-    .map((x) => x.item);
+  if (!Array.isArray(list) || !list.length) return list;
+  return list.map(item => ({item, score:mediaPriority(item, matcher), date:Date.parse(item.p) || 0}))
+    .sort((a,b) => b.score-a.score || b.date-a.date)
+    .map(row => row.item);
 }
 
 export async function runMediaSummarization({
@@ -462,15 +515,16 @@ export async function runMediaSummarization({
   const words = readJson(dopWordsArchivePath(dataDir), null);
   const watchlistData = readJson(path.join(dataDir, "watchlist.json"), null)
     || readJson(path.join(root, "data", "watchlist.json"), null);
-  const wlMatcher = buildWatchlistMatcher(watchlistData);
+  const wlMatcher = linkArchivePeople(buildWatchlistMatcher(watchlistData, readJson(path.join(dataDir, "festivals.json"), {})), words?.people);
 
   let pruned = 0;
   const videos = [];
   const podcasts = [];
   const seenKey = new Set();
 
+  const excluded = mediaExclusion([].concat(latest || [], filmLatest || []));
   const pushCandidate = (item, dopName = "") => {
-    if (!item || !item.u) return;
+    if (excluded(item) || !item.u) return;
     const id = String(item.id || safeFileId(item.u));
     const urlKey = String(item.u).trim();
     if (seenKey.has(id) || seenKey.has(urlKey)) return;
@@ -498,7 +552,7 @@ export async function runMediaSummarization({
     }
   }
 
-  // Strictly prioritize Watchlist DoP videos & podcasts (favourites first, then other Watchlist DoPs, then everyone else)
+  // Rank both queues before allocating any provider slots.
   const orderedVideos = prioritizeWatchlistCandidates(videos, wlMatcher);
   const orderedPodcasts = prioritizeWatchlistCandidates(podcasts, wlMatcher);
 
@@ -683,25 +737,9 @@ export async function runMediaSummarization({
     return true;
   };
 
-  // Pass 1: Watchlist DoP videos & podcasts (favourites first, then all Watchlist DoPs)
-  // Pass 2: Non-Watchlist videos & podcasts only after Watchlist candidates are processed
-  const wlVideos = orderedVideos.filter((v) => watchlistPriorityOf(v, wlMatcher) > 0);
-  const otherVideos = orderedVideos.filter((v) => watchlistPriorityOf(v, wlMatcher) === 0);
-  const wlPodcasts = orderedPodcasts.filter((p) => watchlistPriorityOf(p, wlMatcher) > 0);
-  const otherPodcasts = orderedPodcasts.filter((p) => watchlistPriorityOf(p, wlMatcher) === 0);
-
-  // Within each group: videos with an Apify transcript first, then long descriptions, so slots are well spent
-  const videoRank = (v) => {
-    const ytId = extractYouTubeId(v.vidUrl || v.u);
-    if (ytId && apifyTranscripts.has(ytId)) return 2;
-    if (stripSponsorBoilerplate(descOf(v)).length >= MIN_DESCRIPTION_CHARS) return 1;
-    return 0;
-  };
-  const canDo = (list) => [...list].sort((a, b) => videoRank(b) - videoRank(a));
-  const vidOk = await processVideoList(canDo(wlVideos));
-  const podOk = await processPodcastList(wlPodcasts);
-  if (vidOk) await processVideoList(canDo(otherVideos));
-  if (podOk) await processPodcastList(otherPodcasts);
+  // Preserve the same order for transcription and Gemini, including when quotas run out.
+  await processVideoList(orderedVideos);
+  await processPodcastList(orderedPodcasts);
 
   if (!dryRun && (videosDone > 0 || podcastsDone > 0 || pruned > 0 || apifyNoCaptions.size > 0 || Object.keys(cache.entries || {}).length > 0)) {
     store.updatedAt = new Date(now).toISOString();
