@@ -40,7 +40,13 @@ assert.equal(newsExclusion({t:"The Bigamist",u:"https://sabzian.be/film/the-biga
 assert.equal(newsExclusion({t:"Two Welsh winners at ‘Oscars’ ceremony",x:"The film won Best Cinematography."}),null);
 assert.equal(newsExclusion({t:"Join us for a colorist workshop",u:"https://coloristsociety.com/Colorist-Mixer/"}),null);
 assert.equal(newsExclusion({t:"How hotel bookings affect location shooting during ski season"}),null);
+assert.equal(newsExclusion({t:"Oscar winner on lighting a feature film: the year's top stories"}),null);
+assert.equal(newsExclusion({t:"Most-watched primetime telecasts: how the World Cup camera team shot the final"}),null);
+assert.equal(newsExclusion({t:"Oscar winner joins new World Cup documentary"}),null);
 const spam = [
+  ["From meeting two Oscar winners to fish shopping with Nobu to watching Shah Rukh Khan's King at 4.30am: My wildly entertaining 2026 in the UAE","gulfnews.com","year-in-review","Awards","insufficient_film_context"],
+  ["Matthew McConaughey, actor, Oscar winner, and Christian: the Cheek’s top stories","theothercheek.com.au","matthew-mcconaughey-actor-oscar-winner-and-christian-the-cheeks-top-stories/","Awards: Actor Awards","insufficient_film_context"],
+  ["The 100 Most-Watched Primetime Telecasts of 2026: Football, World Cup, Oscars — Plus So Many ‘Tracker’ and ‘Marshals’ Episodes","variety.com","2026/tv/news/most-watched-primetime-telecasts-1234567/","Awards","list_filler"],
   ["Join us in 2027 for another round of Colorist Mixers!","coloristsociety.com","Colorist-Mixer/","craft","not_article"],
   ["Park City’s bookings dip without Sundance as winter sports take the lead role","townlift.com","lodging","festival","insufficient_film_context"],
   ["The Bigamist","sabzian.be","film/the-bigamist","Site: Sabzian","not_article"],

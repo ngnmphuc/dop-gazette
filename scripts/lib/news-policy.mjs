@@ -82,6 +82,15 @@ export function newsExclusion(x) {
   // A bare title from the film index can inherit the outlet's criticism label.
   if (dom === "sabzian.be" && parsed && /^\/(?:index\.php\/)?film\/[^/]+\/?$/i.test(parsed.pathname)
       && !desc.trim() && !cs.leadText && !ANALYSIS.test(h)) return reason("not_article","url");
+  // Award mentions in personal roundups and sports-heavy TV rankings are incidental.
+  if (/\b(?:oscars?|academy award) winners?\b/i.test(h)
+      && /(?:\btop stories\b|\bmy\b.{0,50}\b20\d\d in (?:the )?.{1,45}$)/i.test(h)
+      && /\b(?:actor|actress),|(?:meeting|met) (?:\w+ )?oscar winners?\b/i.test(h)
+      && !VISUAL.test(h) && !ANALYSIS.test(h) && !/\b(?:cinematography|film\w*|movie\w*|documentar\w*|festival|nomination\w*|directors?)\b/i.test(h))
+    return reason("insufficient_film_context");
+  if (/\bmost[- ]watched primetime telecasts\b/i.test(h) && /\b(?:football|world cup|nfl)\b/i.test(h)
+      && !VISUAL.test(h) && !/\b(?:camera|cinematography|shot|filmed|scripted|dramas?)\b/i.test(h))
+    return reason("list_filler");
   // A figurative "Oscars" headline alone is not evidence of a film prize.
   if (/['‘“"]oscars?['’”"]\s+(?:of (?:world )?(?:tourism|hospitality|travel|real estate)|ceremony)\b/i.test(h)
       && !/\b(?:academy awards?|cinematograph\w*|film\w*|movies?|documentar\w*|nominees?|actors?|actresses|directors?|screenplay)\b/i.test(h+" "+desc)

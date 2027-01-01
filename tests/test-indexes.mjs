@@ -161,8 +161,19 @@ check(!oldFilmOff.f0000000104, "Film News archive keeps a genuine screen adaptat
   check(off.film[bank.id] === "corporate_finance" && off.ids[clip.id] === "ai_unrelated_bts" && !off.ids[kept.id], "archive and latest use the same exclusions");
   const rows = JSON.parse(current["data/feed/search/2026-11.json"]);
   check(rows.find(e=>e.id===clip.id)?.off === "ai_unrelated_bts", "corroborated rejection also hides the archived search row");
+  fs.writeFileSync(path.join(tmp,"data/home-video.json"), JSON.stringify({alerts:[
+    {id:"tv_ep:tt33043892:s02e10",type:"tv_ep",t:"Dexter: Resurrection",y:2027,ep:"S02E10"},
+    {id:"sub_vi:tt11041332:s04e07",type:"sub_vi",t:"Yellowjackets",y:2027,ep:"S04E07"},
+    {id:"release:tt1234567",type:"release",t:"Feature Film",y:2026}
+  ]}));
   execFileSync(process.execPath,[path.join(REPO,"scripts/build-rss.mjs"),tmp]);
   const rss = file => fs.readFileSync(path.join(tmp,file),"utf8");
+  const drops = rss("rss-releases.xml");
+  check(drops.includes("<title>[TV EP] Dexter: Resurrection S02E10</title>") &&
+    drops.includes("<description>Dexter: Resurrection S02E10") &&
+    drops.includes("<title>[VI SUB] Yellowjackets S04E07</title>") &&
+    drops.includes("<title>[NEW HD+] Feature Film (2026)</title>"),
+    "release RSS names the episode for TV and subtitle alerts and keeps the film year");
   check(off.ids[reaction.id] && rows.find(e=>e.id===reaction.id)?.off && ["feed.xml","rss.xml"].every(file=>!rss(file).includes(reaction.id) && rss(file).includes(kept.id)), "celebrity reaction stays out of Home, search and RSS without hiding a camera interview");
   check(off.ids[personal.id] && rows.find(e=>e.id===personal.id)?.off && ["feed.xml","rss.xml"].every(file=>!rss(file).includes(personal.id) && rss(file).includes(kept.id)), "divorce announcement stays out of Home, archive search and both RSS feeds while a camera interview stays in");
   const stats = JSON.parse(current["data/feed/dop-stats.json"]).dops["chris-teague"];

@@ -80,13 +80,14 @@ ${L.map(item).join("\n")}
 {
   const hv = (() => { try { return JSON.parse(fs.readFileSync(path.join(dir, "data/home-video.json"), "utf8")); } catch { return {}; } })();
   const alerts = (Array.isArray(hv.alerts) ? hv.alerts : []).filter((a) => a && a.id && a.t).slice(0, 50);
-  const labelOf = { leak: "LEAK", release: "NEW HD+", upgrade: "BLURAY", sub_vi: "VI SUB", sub_en: "EN SUB" };
+  const labelOf = { leak: "LEAK", release: "NEW HD+", tv_ep: "TV EP", upgrade: "BLURAY", sub_vi: "VI SUB", sub_en: "EN SUB" };
   const built = date((alerts[0] && alerts[0].at) || hv.updatedAt) || new Date().toUTCString();
   const relItems = alerts.map((a) => {
     const tag = labelOf[a.type] || String(a.type || "UPDATE").toUpperCase();
-    const titleParts = [`[${tag}] ${a.t}${a.y ? ` (${a.y})` : ""}`];
+    const name = a.ep ? `${a.t} ${a.ep}` : `${a.t}${a.y ? ` (${a.y})` : ""}`;
+    const titleParts = [`[${tag}] ${name}`];
     if (a.best) titleParts.push(a.best);
-    const descParts = [`${a.t}${a.y ? ` (${a.y})` : ""}`];
+    const descParts = [name];
     if (a.best) descParts.push(`Quality: ${a.best}`);
     if (a.on) descParts.push(`Platform: ${a.on}`);
     if (a.sub && (a.sub.vi || a.sub.en)) {
