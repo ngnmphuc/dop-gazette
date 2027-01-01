@@ -509,10 +509,10 @@ try {
     const savedSummaries = JSON.parse(fs.readFileSync(path.join(mRoot, "data", "media-summaries.json"), "utf8"));
     ok(
       m1.videosDone === 1 && m1.podcastsDone === 1
-        && savedSummaries.items.fv1.summarySource === "transcript" && savedSummaries.items.fp1.summarySource === "transcript" && savedSummaries.items.fv1.hasTranscript === false
-        && !fs.existsSync(path.join(mRoot, "data", "media-transcripts"))
+        && savedSummaries.items.fv1.summarySource === "transcript" && savedSummaries.items.fp1.summarySource === "transcript" && savedSummaries.items.fv1.hasTranscript === true
+        && ["fv1","fp1"].every(id=>JSON.parse(fs.readFileSync(path.join(mRoot, "data", "media-transcripts", id+".json"), "utf8")).text===spoken)
         && m2.videosDone === 0 && m2.podcastsDone === 0 && mCalls === mCallsAfter1,
-      "runMediaSummarization() writes summaries only, no transcript files, and skips what is done on the 2nd run"
+      "runMediaSummarization() persists both local captions and RSS transcripts, and skips what is done on the 2nd run"
     );
   }
 

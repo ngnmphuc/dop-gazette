@@ -14,7 +14,21 @@ FILE="$1"
 git config user.name >/dev/null || git config user.name "github-actions[bot]"
 git config user.email >/dev/null || git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 declare -a ADD=()
-for f in "$@"; do [ -f "$f" ] && ADD+=("$(git hash-object -w "$f"),$f"); done
+for f in "$@"; do
+  if [ "$f" = data/media-transcripts ] && [ -d "$f" ]; then
+    for file in "$f"/*.json; do
+      [ -f "$file" ] && [ ! -L "$file" ] || continue
+      [[ "$file" =~ ^data/media-transcripts/[a-zA-Z0-9_-]+\.json$ ]] || exit 1
+      oid=$(git hash-object -w "$file")
+      ADD+=("$oid,$file")
+    done
+  elif [ -f "$f" ]; then
+    oid=$(git hash-object -w "$f")
+    ADD+=("$oid,$f")
+  elif [ -d "$f" ]; then
+    echo "::error::Unsupported directory $f"; exit 1
+  fi
+done
 TMPI="${RUNNER_TEMP:-/tmp}/$TAG-index"
 for i in 1 2 3 4 5; do
   git fetch -q "$REMOTE" data

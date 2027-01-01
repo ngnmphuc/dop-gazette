@@ -1,0 +1,100 @@
+import fs from "node:fs";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
+import { extractYouTubeId, safeFileId, summarizeText, MIN_TRANSCRIPT_CHARS, buildWatchlistMatcher, prioritizeWatchlistCandidates } from "./summarize-media-gemini.mjs";
+import { fetchYouTubeTranscriptsViaApify } from "./lib/apify.mjs";
+import { transcribeUrlWithDeepgram } from "./lib/deepgram.mjs";
+import { callGeminiJSON } from "./lib/gemini.mjs";
+import { loadAiCache, cacheSet, cacheHas, saveAiCache } from "./lib/ai-cache.mjs";
+
+export async function restore({ dir="data", videoLimit=8, podcastLimit=4,
+  captions=fetchYouTubeTranscriptsViaApify, audio=transcribeUrlWithDeepgram,
+  gemini=callGeminiJSON, dry=false }={}) {
+  const file=name=>path.join(dir,name);
+  const read=(name,fallback)=>fs.existsSync(file(name))?JSON.parse(fs.readFileSync(file(name),"utf8")):fallback;
+  const write=(name,obj)=>{if(!dry)fs.writeFileSync(file(name),JSON.stringify(obj,null,2)+"\n")};
+  const store=read("media-summaries.json",{v:1,items:{}});
+  const cache=loadAiCache(file("ai-cache-media.json"));
+  const latest=[...read("feed/latest.json",[]),...read("film/latest.json",[])];
+  const words=Object.values(read("dop-words.json",{}).people||{}).flatMap(p=>p.w||[]);
+  const archive=fs.existsSync(file("feed/days"))?fs.readdirSync(file("feed/days")).filter(n=>n.endsWith(".json")).flatMap(n=>read("feed/days/"+n,[])):[];
+  const sources=new Map();
+  for(const x of [...latest,...words,...archive])if(x?.u&&(!sources.has(x.u)||x.au))sources.set(x.u,x);
+  const valid=t=>typeof t==="string"&&t.trim().length>=MIN_TRANSCRIPT_CHARS;
+  const queue=[],seen=new Set(),ids=new Set();
+  function add(x,id,old) {
+    const yt=extractYouTubeId(x.vidUrl||x.u);
+    const key=yt||x.u;
+    if(seen.has(key)||ids.has(id))return;
+    seen.add(key);ids.add(id);
+    const tid=safeFileId(id), name="media-transcripts/"+tid+".json";
+    let tr;
+    try { tr=read(name,null) } catch(e) { if(!(e instanceof SyntaxError))throw e }
+    if(tr&&(tr.id!==id||tr.u!==x.u))throw Error("Transcript identity mismatch: "+tid);
+    const text=valid(tr?.text)?tr.text:"";
+    const done=old?.keyPoints?.length&&!["description","show_notes"].includes(old.summarySource);
+    if(done&&text&&old.hasTranscript&&old.transcriptId===tid)return;
+    queue.push({x,id,old,yt,tid,name,text,done});
+  }
+  for(const [id,old] of Object.entries(store.items)){
+    const x=sources.get(old.u)||{u:old.u};
+    if(old.hasTranscript||extractYouTubeId(x.u))add(x,id,old);
+  }
+  const eligible=[...latest,...words].filter(x=>x?.u&&!x.hid&&x.lane!=="rejected"&&x.aiLane!=="rejected"&&
+    (!x.m||x.m==="v")&&x.k!=="Podcast"&&!x.au&&extractYouTubeId(x.vidUrl||x.u));
+  for(const x of prioritizeWatchlistCandidates(eligible,buildWatchlistMatcher(read("watchlist.json",null))))add(x,x.id||safeFileId(x.u));
+  const missing=queue.filter(q=>!q.text);
+  const videos=missing.filter(q=>q.yt&&!cacheHas(cache,"apify:"+q.yt,q.yt,{ttlDays:3650}));
+  const podcasts=missing.filter(q=>!q.yt&&q.old?.hasTranscript&&q.x.au);
+  const report={pendingVideos:missing.filter(q=>q.yt).length,pendingPodcasts:missing.filter(q=>!q.yt).length,restored:0,created:0,summarized:0};
+  const at=new Date().toISOString();
+  if(!dry)fs.mkdirSync(file("media-transcripts"),{recursive:true});
+  function attach(q,text,source){
+    if(!valid(text))return;
+    write(q.name,{id:q.id,u:q.x.u,t:q.x.t||"",s:q.x.s||"",source,text,at});
+    q.text=text;
+    if(q.old?.hasTranscript)report.restored++;else report.created++;
+  }
+  // Never send an existing transcript to the transcription providers again.
+  const batch=videos.sort((a,b)=>Number(!!b.old?.hasTranscript)-Number(!!a.old?.hasTranscript)).slice(0,videoLimit);
+  if(batch.length){
+    const r=await captions(batch.map(q=>"https://www.youtube.com/watch?v="+q.yt));
+    if(!r.ok)report.captionsError=r.reason;
+    else for(const q of batch){
+      if(r.transcripts.has(q.yt))attach(q,r.transcripts.get(q.yt),"apify-youtube-transcripts");
+      else if(r.noCaptions.has(q.yt))cacheSet(cache,"apify:"+q.yt,{ok:false,reason:"no_captions"},q.yt);
+    }
+  }
+  for(const q of podcasts.slice(0,podcastLimit)){
+    const r=await audio(q.x.au);
+    if(r.ok)attach(q,r.text,"deepgram-nova-3");
+    else {report.audioError=r.reason;if(r.stopRun)break}
+  }
+  let attempts=0;
+  for(const q of queue){
+    if(!q.text)continue;
+    if(q.done){Object.assign(q.old,{hasTranscript:true,transcriptId:q.tid});continue}
+    if(attempts>=videoLimit)continue;
+    attempts++;
+    const r=await summarizeText(q.yt?"Video":"Podcast episode",q.x,q.text,gemini);
+    if(!r.ok||r.summary.keyPoints.length<3){
+      report.summaryError=r.reason||"insufficient_points";
+      if(["quota_exhausted","rate_limited","missing_key"].includes(r.reason))attempts=videoLimit;
+      continue;
+    }
+    store.items[q.id]={...q.old,...r.summary,hasTranscript:true,transcriptId:q.tid,u:q.x.u,at};
+    report.summarized++;
+  }
+  report.unrecovered=queue.filter(q=>q.old?.hasTranscript&&!q.text).map(q=>q.id);
+  if(!dry){
+    if(report.restored||report.created||report.summarized||queue.some(q=>q.done&&q.text)){
+      store.updatedAt=at;write("media-summaries.json",store);
+    }
+    saveAiCache(file("ai-cache-media.json"),cache,{maxEntries:6000,ttlDays:180});
+  }
+  console.log("[restore-media]",JSON.stringify(report));
+  return report;
+}
+if(process.argv[1]&&import.meta.url===pathToFileURL(path.resolve(process.argv[1])).href){
+  await restore({videoLimit:Math.min(25,Number(process.env.MEDIA_VIDEO_LIMIT||8)),podcastLimit:Math.min(14,Number(process.env.MEDIA_TRANSCRIBE_LIMIT||4)),dry:process.env.MEDIA_DRY_RUN==="true"});
+}

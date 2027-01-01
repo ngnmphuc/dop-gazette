@@ -1,6 +1,9 @@
 name: Summarize Podcasts & Videos (Gemini + Deepgram + Apify)
 
 on:
+  push:
+    branches: [main]
+    paths: ["scripts/restore-media.mjs"]
   schedule:
     - cron: '10 6 * * *' # staggered 1h from other Gemini jobs
   workflow_dispatch:
@@ -32,8 +35,9 @@ concurrency:
 
 jobs:
   summarize-media:
+    if: github.event_name != 'push' || contains(github.event.head_commit.message, '[restore-media]')
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v4
@@ -46,6 +50,9 @@ jobs:
             git fetch -q origin data
             git archive FETCH_HEAD | tar -x
           fi
+
+      - name: Test transcript persistence before provider calls
+        run: node tests/test-restore-media.mjs
 
       - name: Run 3-tier media transcription & Gemini summaries
         id: media
@@ -63,7 +70,13 @@ jobs:
           MEDIA_DRY_RUN: ${{ inputs.dry_run || false }}
         run: |
           set -o pipefail
-          node scripts/summarize-media-gemini.mjs 2>&1 | tee /tmp/summarize-media.log
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            MEDIA_VIDEO_LIMIT=25 MEDIA_TRANSCRIBE_LIMIT=14 node scripts/restore-media.mjs 2>&1 | tee /tmp/summarize-media.log
+            MEDIA_VIDEO_LIMIT=25 MEDIA_TRANSCRIBE_LIMIT=0 node scripts/restore-media.mjs 2>&1 | tee -a /tmp/summarize-media.log
+          else
+            node scripts/restore-media.mjs 2>&1 | tee /tmp/summarize-media.log
+            MEDIA_VIDEO_LIMIT=0 node scripts/summarize-media-gemini.mjs 2>&1 | tee -a /tmp/summarize-media.log
+          fi
 
       - name: Run Gemini pipeline validation tests
         run: |

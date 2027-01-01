@@ -215,7 +215,7 @@ const SYSTEM_PROMPT = [
   "- Never fabricate details not present in the source text.",
 ].join("\n");
 
-async function summarizeText(kind, item, text, geminiFn, summarySource = "transcript") {
+export async function summarizeText(kind, item, text, geminiFn, summarySource = "transcript") {
   if (!text || text.length < MIN_TRANSCRIPT_CHARS) return { ok: false, skipped: true, reason: "no_transcript" };
   const label = { show_notes: "Show notes", description: "The maker's description of the video (not a transcript: say only what it says)" }[summarySource] || "Transcript";
   const res = await geminiFn({
@@ -263,7 +263,7 @@ export async function summarizeVideoItem(
   if (!onActions(env) || transcriptFetcher !== fetchYouTubeTranscript) {
     const cap = await transcriptFetcher(ytUrl, { fetchImpl, env });
     if (cap && cap.length >= MIN_TRANSCRIPT_CHARS) {
-      return summarizeText("Video", item, cap, geminiFn, "transcript");
+      return { ...await summarizeText("Video", item, cap, geminiFn, "transcript"), transcriptText: cap, transcriptSource: "youtube-captions" };
     }
   }
 
@@ -297,7 +297,7 @@ export async function summarizePodcastItem(
   if (item?.transcriptUrl) {
     const tr = await transcriptFetcher(item.transcriptUrl, { fetchImpl });
     if (tr && tr.length >= MIN_TRANSCRIPT_CHARS) {
-      return summarizeText("Podcast episode", item, tr, geminiFn, "transcript");
+      return { ...await summarizeText("Podcast episode", item, tr, geminiFn, "transcript"), transcriptText: tr, transcriptSource: "rss" };
     }
   }
 
@@ -312,7 +312,7 @@ export async function summarizePodcastItem(
     if (!onActions(env) || ytTranscriptFetcher !== fetchYouTubeTranscript) {
       const cap = await ytTranscriptFetcher(ytUrl, { fetchImpl, env });
       if (cap && cap.length >= MIN_TRANSCRIPT_CHARS) {
-        return summarizeText("Podcast episode", item, cap, geminiFn, "transcript");
+        return { ...await summarizeText("Podcast episode", item, cap, geminiFn, "transcript"), transcriptText: cap, transcriptSource: "youtube-captions" };
       }
     }
   }

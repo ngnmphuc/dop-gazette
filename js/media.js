@@ -61,8 +61,8 @@ if(typeof document!=="undefined"){
     if(MSUM.trCache[tid]){show(MSUM.trCache[tid]);return}
     getJSON("media-transcripts/"+encodeURIComponent(tid)+".json").then(function(d){
       var txt=d&&typeof d.text==="string"?d.text:"";
-      MSUM.trCache[tid]=txt;show(txt);
-    },function(){show("")});
+      if(txt)MSUM.trCache[tid]=txt;else el._trLoaded=false;show(txt);
+    },function(){el._trLoaded=false;show("")});
   },true);
 }
 
