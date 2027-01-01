@@ -44,3 +44,7 @@ const saved=await previousCaptions(new Set(["abcdefghijk"]),{token:"test",fetchI
 })});
 assert.deepEqual([...saved.keys()],["abcdefghijk"]);
 assert.match(saved.get("abcdefghijk"),/^Correct episode/);
+import {vimeoCaptions} from "../scripts/lib/vimeo-captions.mjs";
+const player=async url=>({ok:true,json:async()=>({video:{id:1234567},request:{text_tracks:[{lang:"en",url:"/texttrack/123"}]}}),text:async()=>"WEBVTT\n\n1\n00:00:01.000 --> 00:00:03.100\nA hard light."});
+assert.equal(await vimeoCaptions("1234567",player),"A hard light.");
+assert.equal(await vimeoCaptions("1234568",player),"");

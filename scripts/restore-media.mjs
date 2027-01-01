@@ -1,3 +1,5 @@
+import {vimeoCaptions} from "./lib/vimeo-captions.mjs";
+import {extractVimeoId} from "./lib/media-resolve.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -25,7 +27,8 @@ export async function restore({ dir="data", videoLimit=8, podcastLimit=4,
   const queue=[],seen=new Set(),ids=new Set();
   function add(x,id,old) {
     const yt=extractYouTubeId(x.vidUrl||x.u);
-    const key=yt||x.u;
+    const vm=extractVimeoId(x.vidUrl||x.u)?.id;
+    const key=yt||(vm?"vimeo:"+vm:x.u);
     if(seen.has(key)||ids.has(id))return;
     seen.add(key);ids.add(id);
     const tid=safeFileId(id), name="media-transcripts/"+tid+".json";
@@ -35,19 +38,19 @@ export async function restore({ dir="data", videoLimit=8, podcastLimit=4,
     const text=valid(tr?.text)?tr.text:"";
     const done=old?.keyPoints?.length&&!["description","show_notes"].includes(old.summarySource);
     if(done&&text&&old.hasTranscript&&old.transcriptId===tid)return;
-    queue.push({x,id,old,yt,tid,name,text,done});
+    queue.push({x,id,old,yt,vm,tid,name,text,done});
   }
   for(const [id,old] of Object.entries(store.items)){
     const x=sources.get(old.u)||{u:old.u};
-    if(old.hasTranscript||extractYouTubeId(x.u))add(x,id,old);
+    if(old.hasTranscript||extractYouTubeId(x.u)||extractVimeoId(x.u))add(x,id,old);
   }
   const eligible=[...latest,...words].filter(x=>x?.u&&!x.hid&&x.lane!=="rejected"&&x.aiLane!=="rejected"&&
-    (!x.m||x.m==="v")&&x.k!=="Podcast"&&!x.au&&extractYouTubeId(x.vidUrl||x.u));
+    (!x.m||x.m==="v")&&x.k!=="Podcast"&&!x.au&&(extractYouTubeId(x.vidUrl||x.u)||extractVimeoId(x.vidUrl||x.u)));
   for(const x of prioritizeWatchlistCandidates(eligible,buildWatchlistMatcher(read("watchlist.json",null))))add(x,x.id||safeFileId(x.u));
   const missing=queue.filter(q=>!q.text);
   const videos=missing.filter(q=>q.yt&&!cacheHas(cache,"apify:"+q.yt,q.yt,{ttlDays:3650}));
-  const podcasts=missing.filter(q=>!q.yt&&q.old?.hasTranscript&&q.x.au);
-  const report={pendingVideos:missing.filter(q=>q.yt).length,pendingPodcasts:missing.filter(q=>!q.yt).length,restored:0,created:0,summarized:0};
+  const podcasts=missing.filter(q=>!q.yt&&!q.vm&&q.old?.hasTranscript&&q.x.au);
+  const report={pendingVideos:missing.filter(q=>q.yt||q.vm).length,pendingPodcasts:missing.filter(q=>!q.yt&&!q.vm).length,restored:0,created:0,summarized:0};
   const at=new Date().toISOString();
   if(!dry)fs.mkdirSync(file("media-transcripts"),{recursive:true});
   function attach(q,text,source){
@@ -57,10 +60,11 @@ export async function restore({ dir="data", videoLimit=8, podcastLimit=4,
     if(q.old?.hasTranscript)report.restored++;else report.created++;
   }
   // Never send an existing transcript to the transcription providers again.
-  const lost=missing.filter(q=>q.yt&&q.old);
+  const lost=missing.filter(q=>q.yt&&q.old&&!cacheHas(cache,"history:"+q.yt,q.yt,{ttlDays:7}));
   if(lost.length&&videoLimit>0){
     const saved=await history(new Set(lost.map(q=>q.yt)));
     for(const q of lost){
+      cacheSet(cache,"history:"+q.yt,{found:saved.has(q.yt)},q.yt);
       if(saved.has(q.yt)){
         attach(q,saved.get(q.yt),"apify-youtube-transcripts");
         delete cache.entries["apify:"+q.yt];
@@ -70,7 +74,14 @@ export async function restore({ dir="data", videoLimit=8, podcastLimit=4,
       }
     }
   }
-  const batch=videos.filter(q=>!q.text).sort((a,b)=>Number(!!b.old?.hasTranscript)-Number(!!a.old?.hasTranscript)).slice(0,videoLimit);
+  const vimeo=missing.filter(q=>q.vm&&!cacheHas(cache,"vimeo:"+q.vm,q.vm,{ttlDays:7}));
+  let vimeoCount=0;
+  for(const q of vimeo.slice(0,videoLimit)){
+    const text=await vimeoCaptions(q.vm);
+    if(valid(text)){attach(q,text,"vimeo-captions");vimeoCount++}
+    else cacheSet(cache,"vimeo:"+q.vm,{ok:false,reason:"track_unavailable"},q.vm);
+  }
+  const batch=videos.filter(q=>!q.text).sort((a,b)=>Number(!!b.old?.hasTranscript)-Number(!!a.old?.hasTranscript)).slice(0,videoLimit-vimeoCount);
   if(batch.length){
     const r=await captions(batch.map(q=>"https://www.youtube.com/watch?v="+q.yt));
     if(!r.ok)report.captionsError=r.reason;
@@ -93,7 +104,7 @@ export async function restore({ dir="data", videoLimit=8, podcastLimit=4,
     if(q.done){Object.assign(q.old,{hasTranscript:true,transcriptId:q.tid});continue}
     if(attempts>=videoLimit)continue;
     attempts++;
-    const r=await summarizeText(q.yt?"Video":"Podcast episode",q.x,q.text,gemini);
+    const r=await summarizeText(q.yt||q.vm?"Video":"Podcast episode",q.x,q.text,gemini);
     if(!r.ok||r.summary.keyPoints.length<3){
       report.summaryError=r.reason||"insufficient_points";
       if(["quota_exhausted","rate_limited","missing_key"].includes(r.reason))attempts=videoLimit;

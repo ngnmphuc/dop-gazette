@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
     inputs:
       video_limit:
-        description: 'YouTube videos this run (default 8, up to 25 to backfill older ones)'
+        description: 'Videos this run (default 8, up to 25 to backfill older ones)'
         type: string
         default: '8'
       podcast_limit:
@@ -64,7 +64,7 @@ jobs:
           YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }} # optional: whole descriptions of every video
           GEMINI_MODEL_LITE: ${{ vars.GEMINI_MODEL_LITE || 'gemini-3.5-flash-lite' }}
           GEMINI_MODEL_CRAFT: ${{ vars.GEMINI_MODEL_CRAFT || 'gemini-helium' }}
-          MEDIA_VIDEO_LIMIT: ${{ inputs.video_limit || '8' }}
+          MEDIA_VIDEO_LIMIT: ${{ inputs.video_limit || '25' }}
           MEDIA_PODCAST_LIMIT: ${{ inputs.podcast_limit || '4' }}
           MEDIA_TRANSCRIBE_LIMIT: ${{ inputs.transcribe_limit || '4' }}
           MEDIA_DRY_RUN: ${{ inputs.dry_run || false }}
