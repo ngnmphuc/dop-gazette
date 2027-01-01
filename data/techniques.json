@@ -1,7 +1,382 @@
 {
  "v": 2,
- "checked": "2026-12-31",
+ "checked": "2027-01-01",
  "films": [
+  {
+   "t": "Nino",
+   "y": 2025,
+   "dop": "Lucie Baudinaud",
+   "k": [
+    {
+     "n": "Hide the bulb and keep the bounce",
+     "tp": [
+      "Lighting"
+     ],
+     "x": "Baudinaud concealed the bulbs in the practical lamps and bounced their light onto the actors. Without a bright globe in the frame, the face remains the first thing the eye finds.",
+     "src": [
+      [
+       "AFC",
+       "https://www.afcinema.com/Lucie-Baudinaud-AFC-parle-de-son-travail-sur-Nino-de-Pauline-Loques.html"
+      ]
+     ],
+     "kw": [
+      "practicals",
+      "bounce",
+      "faces",
+      "bulbs"
+     ]
+    },
+    {
+     "n": "Watch the walk home from inside",
+     "tp": [
+      "Camera"
+     ],
+     "x": "On the walk home, Baudinaud filmed from inside shops and cafés, looking out through the glass. The camera occupies the social world of Paris while the man on the pavement stays outside it.",
+     "src": [
+      [
+       "AFC",
+       "https://www.afcinema.com/Lucie-Baudinaud-AFC-parle-de-son-travail-sur-Nino-de-Pauline-Loques.html"
+      ]
+     ],
+     "kw": [
+      "glass",
+      "windows",
+      "isolation",
+      "framing"
+     ]
+    },
+    {
+     "n": "Save the first subjective shot for the end",
+     "tp": [
+      "Camera"
+     ],
+     "x": "Early high angles pick out a solitary figure in a crowd. Only in the emergency room at the end does the camera take his place and show exactly what he sees.",
+     "src": [
+      [
+       "AFC",
+       "https://www.afcinema.com/Lucie-Baudinaud-AFC-parle-de-son-travail-sur-Nino-de-Pauline-Loques.html"
+      ]
+     ],
+     "kw": [
+      "overhead",
+      "pov",
+      "isolation",
+      "viewpoint"
+     ]
+    },
+    {
+     "n": "Find the subject before pulling focus",
+     "tp": [
+      "Lens",
+      "Movement"
+     ],
+     "x": "A long lens searches the scene and stops on a person or object. Focus arrives a beat later. Loquès kept some of the camera tests in the cut, preserving the pause between looking and recognizing.",
+     "src": [
+      [
+       "AFC",
+       "https://www.afcinema.com/Lucie-Baudinaud-AFC-parle-de-son-travail-sur-Nino-de-Pauline-Loques.html"
+      ]
+     ],
+     "kw": [
+      "telephoto",
+      "focus",
+      "delay",
+      "movement"
+     ]
+    },
+    {
+     "n": "Hold the shock on a 100mm",
+     "tp": [
+      "Lens",
+      "Camera"
+     ],
+     "x": "Loquès and Baudinaud covered the entire scene in the caretaker’s lodge in one shot on a 100mm. The frame sometimes falls out of step with the action, echoing the shock of the moment.",
+     "src": [
+      [
+       "AFC",
+       "https://www.afcinema.com/Lucie-Baudinaud-AFC-parle-de-son-travail-sur-Nino-de-Pauline-Loques.html"
+      ]
+     ],
+     "kw": [
+      "telephoto",
+      "reaction",
+      "timing",
+      "oner"
+     ]
+    },
+    {
+     "n": "Bring in the backlight gradually",
+     "tp": [
+      "Lighting"
+     ],
+     "x": "At the party, Baudinaud gradually shifted from bright white light to backlight. As the two friends drew closer, she strengthened the backlight so the change in mood follows their behavior.",
+     "src": [
+      [
+       "AFC",
+       "https://www.afcinema.com/Lucie-Baudinaud-AFC-parle-de-son-travail-sur-Nino-de-Pauline-Loques.html"
+      ]
+     ],
+     "kw": [
+      "backlight",
+      "party",
+      "timing",
+      "intimacy"
+     ]
+    },
+    {
+     "n": "Give soft portraits a moving texture",
+     "tp": [
+      "Texture",
+      "Color"
+     ],
+     "x": "The color team increased the Super 16 grain effect beyond the level in the tests. The fine movement across the skin complements the softness of the lenses and brings out the warmth in the faces.",
+     "src": [
+      [
+       "AFC",
+       "https://www.afcinema.com/Lucie-Baudinaud-AFC-parle-de-son-travail-sur-Nino-de-Pauline-Loques.html"
+      ]
+     ],
+     "kw": [
+      "grain",
+      "skin",
+      "softness",
+      "portraits"
+     ]
+    }
+   ]
+  },
+  {
+   "t": "Leviticus",
+   "y": 2026,
+   "dop": "Tyson Perkins",
+   "k": [
+    {
+     "n": "Save the church light for the mill",
+     "tp": [
+      "Lighting",
+      "Color"
+     ],
+     "x": "Perkins blocked every church window for five days of shooting. He reserved the warm shafts of sunlight for the abandoned mill, giving the boys’ private refuge the light of a sanctuary.",
+     "src": [
+      [
+       "People of Post",
+       "https://peopleofpost.com/cinematography/tyson-perkins-leviticus-cinematography/"
+      ]
+     ],
+     "kw": [
+      "church",
+      "mill",
+      "sunlight",
+      "contrast"
+     ]
+    },
+    {
+     "n": "Mute the pink before it reaches the grade",
+     "tp": [
+      "Color"
+     ],
+     "x": "Perkins and Chiarella carried subdued pinks and teals through the sets, wardrobe and makeup. The colors recur in the church and bedroom, always held back from full intensity.",
+     "src": [
+      [
+       "People of Post",
+       "https://peopleofpost.com/cinematography/tyson-perkins-leviticus-cinematography/"
+      ]
+     ],
+     "kw": [
+      "pink",
+      "teal",
+      "costume",
+      "palette"
+     ]
+    },
+    {
+     "n": "Draw the eye to the center on a 50mm",
+     "tp": [
+      "Lens"
+     ],
+     "x": "After a close portrait test on the 50mm, Perkins chose Panavision C Series anamorphics. The way focus falls off around a centered face gives the eye a clear place to settle.",
+     "src": [
+      [
+       "People of Post",
+       "https://peopleofpost.com/cinematography/tyson-perkins-leviticus-cinematography/"
+      ]
+     ],
+     "kw": [
+      "anamorphic",
+      "portrait",
+      "falloff",
+      "center"
+     ]
+    },
+    {
+     "n": "Let a scene play in a fixed frame",
+     "tp": [
+      "Camera"
+     ],
+     "x": "Perkins held long, static compositions and kept coverage to a minimum. The actors could carry a scene through in one frame without constantly adjusting their performances to the camera.",
+     "src": [
+      [
+       "People of Post",
+       "https://peopleofpost.com/cinematography/tyson-perkins-leviticus-cinematography/"
+      ]
+     ],
+     "kw": [
+      "static",
+      "coverage",
+      "acting",
+      "duration"
+     ]
+    },
+    {
+     "n": "Follow the action in one slow crane move",
+     "tp": [
+      "Movement"
+     ],
+     "x": "For the return to the mill, Chiarella sketched a single slow crane move months ahead. The camera follows the actors through the space, letting their movements set the pace of the shot.",
+     "src": [
+      [
+       "People of Post",
+       "https://peopleofpost.com/cinematography/tyson-perkins-leviticus-cinematography/"
+      ]
+     ],
+     "kw": [
+      "crane",
+      "mill",
+      "blocking",
+      "movement"
+     ]
+    }
+   ]
+  },
+  {
+   "t": "Blade Runner 2049",
+   "y": 2017,
+   "dop": "Roger Deakins",
+   "k": [
+    {
+     "n": "Move the sun without moving a lamp",
+     "tp": [
+      "Lighting",
+      "In camera"
+     ],
+     "x": "In Wallace’s room, the crew removed the barn doors to pack 256 Fresnels into two rings. A slow chase across the 300-watt lamps makes one soft patch of sunlight appear to circle the subject.",
+     "src": [
+      [
+       "ARRI",
+       "https://www.arri.com/news-en/lighting-blade-runner-2049-"
+      ]
+     ],
+     "kw": [
+      "fresnel",
+      "chase",
+      "sunlight",
+      "dimmer"
+     ]
+    },
+    {
+     "n": "Switch on a ceiling row by row",
+     "tp": [
+      "Lighting",
+      "In camera"
+     ],
+     "x": "The crew boxed each of the library’s 100 S60 SkyPanels into its own ceiling recess above milk glass. The boxes kept the light contained so successive rows could come on as the actors crossed.",
+     "src": [
+      [
+       "ARRI",
+       "https://www.arri.com/news-en/lighting-blade-runner-2049-"
+      ]
+     ],
+     "kw": [
+      "skypanel",
+      "ceiling",
+      "glass",
+      "spill"
+     ]
+    },
+    {
+     "n": "Move the lights along curtain tracks",
+     "tp": [
+      "Lighting",
+      "In camera"
+     ],
+     "x": "In the Replicant Hallway, crew members on a catwalk slid three lights by hand along curtain tracks. They cut the beams to keep them from overlapping or spilling onto the walls.",
+     "src": [
+      [
+       "ARRI",
+       "https://www.arri.com/news-en/lighting-blade-runner-2049-"
+      ]
+     ],
+     "kw": [
+      "hallway",
+      "tracking",
+      "spill",
+      "flags"
+     ]
+    },
+    {
+     "n": "Bounce the pool onto the walls",
+     "tp": [
+      "Lighting",
+      "In camera"
+     ],
+     "x": "Deakins angled eight 10K Fresnels down at the pool to throw reflections onto the walls. He asked for long barn door extensions so the two beams on each side would meet in a single pattern on the water.",
+     "src": [
+      [
+       "PremiumBeat",
+       "https://www.premiumbeat.com/blog/blade-runner-2049-lighting-cinematography/"
+      ]
+     ],
+     "kw": [
+      "pool",
+      "caustics",
+      "reflection",
+      "fresnel"
+     ]
+    },
+    {
+     "n": "A yellow sky inside a red frame",
+     "tp": [
+      "Color",
+      "Lighting",
+      "Lens"
+     ],
+     "x": "For the Vegas exterior, Deakins put a custom pink and orange filter pack on the lens. He left the overhead lights neutral and gelled 20 Maxi-Brutes green at the sides to give the red scene a yellow highlight in the sky.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/article/uncanny-valley-blade-runner-2049/"
+      ]
+     ],
+     "kw": [
+      "vegas",
+      "filter",
+      "green",
+      "sky"
+     ]
+    },
+    {
+     "n": "Vary the amber across a painted skyline",
+     "tp": [
+      "Lighting",
+      "Color",
+      "In camera"
+     ],
+     "x": "The Vegas view through the window began as a painted backing. The crew alternated light and heavy amber gels across 75 2K Blondes. Some shots retain the painting alone, others add digital detail to buildings.",
+     "src": [
+      [
+       "American Cinematographer",
+       "https://theasc.com/article/uncanny-valley-blade-runner-2049/"
+      ]
+     ],
+     "kw": [
+      "backing",
+      "amber",
+      "skyline",
+      "vegas"
+     ]
+    }
+   ]
+  },
   {
    "t": "Teenage Sex and Death at Camp Miasma",
    "y": 2026,
@@ -1370,6 +1745,64 @@
       "desert",
       "exposure"
      ]
+    },
+    {
+     "n": "Give each side its own glass",
+     "tp": [
+      "Lens"
+     ],
+     "x": "Mindel divided the anamorphics by allegiance. He shot the villains on Primos and the heroes on Retro C and Retro Panatar lenses, giving each side a distinct optical signature.",
+     "src": [
+      [
+       "Panavision",
+       "https://www.panavision.com/highlights/highlights-detail/the-circle-is-complete"
+      ]
+     ],
+     "kw": [
+      "anamorphic",
+      "primo",
+      "heroes",
+      "villains"
+     ]
+    },
+    {
+     "n": "Turn workshop lights to liquid",
+     "tp": [
+      "Lens",
+      "Exposure"
+     ],
+     "x": "Mindel shot the droid workshop portraits on a Retro C 75mm at its widest stop, T2.8. Behind C-3PO, the warm highlights blur into liquid shapes that make the close-ups feel intimate.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/star-wars-the-rise-of-skywalker/"
+      ]
+     ],
+     "kw": [
+      "bokeh",
+      "portrait",
+      "aperture",
+      "workshop"
+     ]
+    },
+    {
+     "n": "Match the grain across a composite",
+     "tp": [
+      "Texture"
+     ],
+     "x": "Computer animation came out too clean next to the photographed action. The team used grain patterns and film emulation in post so the digital elements share the texture of the scanned negative.",
+     "src": [
+      [
+       "Kodak",
+       "https://www.kodak.com/en/motion/blog-post/star-wars-the-rise-of-skywalker/"
+      ]
+     ],
+     "kw": [
+      "grain",
+      "composite",
+      "emulation",
+      "vfx"
+     ]
     }
    ]
   },
@@ -1460,6 +1893,46 @@
       "warmup",
       "laps",
       "timing"
+     ]
+    },
+    {
+     "n": "Slip the ND behind the 10mm",
+     "tp": [
+      "Camera",
+      "Exposure"
+     ],
+     "x": "The 10mm made a front filter hard to fit. Sony built a slot between the lens mount and sensor so the crew could slide in neutral density filters and control exposure without adding a bulky wheel to the onboard camera.",
+     "src": [
+      [
+       "Film and Digital Times",
+       "https://www.fdtimes.com/2025/07/07/f1/"
+      ]
+     ],
+     "kw": [
+      "filter",
+      "nd",
+      "onboard",
+      "sensor"
+     ]
+    },
+    {
+     "n": "Pull focus through an onboard pan",
+     "tp": [
+      "Lens",
+      "Movement"
+     ],
+     "x": "A pan away from the driver could take focus from 4 feet to 50. The crew mapped the lenses to Preston handsets and gave operators separate pan knobs so the focus puller could follow the change in distance.",
+     "src": [
+      [
+       "Film and Digital Times",
+       "https://www.fdtimes.com/2025/07/07/f1/"
+      ]
+     ],
+     "kw": [
+      "preston",
+      "focus",
+      "pan",
+      "onboard"
      ]
     }
    ],
@@ -4687,6 +5160,66 @@
        "Filmmaker Magazine",
        "https://filmmakermagazine.com/114130-interview-dp-jessica-lee-gagne-severance/"
       ]
+     ]
+    },
+    {
+     "n": "Change how the camera moves at work",
+     "tp": [
+      "Camera",
+      "Movement",
+      "Lens"
+     ],
+     "x": "Outside work, Gagné usually kept the camera well back to observe Mark. Underground, she paired wider lenses with mechanical camera moves, making even a routine office view feel awkward.",
+     "src": [
+      [
+       "Awards Daily",
+       "https://www.awardsdaily.com/2022/06/10/severance-cinematographer-jessica-lee-gagne-on-infinite-angles-and-how-the-colors-change-for-innies-and-outies/"
+      ]
+     ],
+     "kw": [
+      "distance",
+      "movement",
+      "wide",
+      "office"
+     ]
+    },
+    {
+     "n": "Use cool colors for a false calm",
+     "tp": [
+      "Color"
+     ],
+     "x": "Blues and cool greens give Lumon an air of serenity. Gagné and Stiller shifted toward browns and reds in spaces where Mark feels out of place, letting the warmer colors signal discomfort.",
+     "src": [
+      [
+       "Awards Daily",
+       "https://www.awardsdaily.com/2022/06/10/severance-cinematographer-jessica-lee-gagne-on-infinite-angles-and-how-the-colors-change-for-innies-and-outies/"
+      ]
+     ],
+     "kw": [
+      "palette",
+      "blue",
+      "green",
+      "red"
+     ]
+    },
+    {
+     "n": "Rehearse the light and let the camera improvise",
+     "tp": [
+      "Movement",
+      "Lighting"
+     ],
+     "x": "For Defiant Jazz, Gagné and the gaffer spent weeks testing how the lighting could build with the music. The Steadicam operator could then follow Milchick’s improvised dance as color took over the white office.",
+     "src": [
+      [
+       "Awards Daily",
+       "https://www.awardsdaily.com/2022/06/10/severance-cinematographer-jessica-lee-gagne-on-infinite-angles-and-how-the-colors-change-for-innies-and-outies/"
+      ]
+     ],
+     "kw": [
+      "steadicam",
+      "dance",
+      "color",
+      "crescendo"
      ]
     }
    ],
