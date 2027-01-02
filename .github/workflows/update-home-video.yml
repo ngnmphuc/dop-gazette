@@ -1,4 +1,4 @@
-# Torrent (#torrent): official US streaming / digital and Blu-ray / 4K dates of notable films, every 4 hours
+# Torrent (#torrent): official US streaming / digital and Blu-ray / 4K dates of notable films, every 3 hours
 # (scripts/fetch-home-video.mjs). Built from the data branch's releases.json (the Releases calendar: no site is read
 # again), festivals.json and watchlist.json, enriched via TMDB / OMDb secrets (cached in data/home-video-cache.json).
 # A result that loses more than half of the films, or an unreadable calendar, keeps the previous file. The save waits
@@ -14,7 +14,7 @@ on:
       - 'tests/test-home-video.mjs'
       - '.github/workflows/update-home-video.yml'
   schedule:
-    - cron: '0 */4 * * *'
+    - cron: '17 */3 * * *'
   workflow_dispatch:
     inputs:
       dry_run:

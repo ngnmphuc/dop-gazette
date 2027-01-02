@@ -44,6 +44,7 @@ const REJECT_RELEASE = new RegExp(
   "i"
 );
 const REJECT_MOVIE_TV_EP = /\b(?:s\d{1,2}e\d{1,2}|season\s*\d+|episode\s*\d+|\d{1,2}x\d{2})\b/i;
+const DCP_SOURCE = /\bdcp\b/i;
 const CLEAN_SOURCE = /\b(web[\s._-]?dl|web[\s._-]?rip|blu[\s._-]?ray|bdrip|brrip|remux)\b/i;
 const SCENE_WEB = /\b(?:amzn|nf|dsnp|atvp|hmax|max|pcok|pmtp|ma|it|hulu|stan|crav|mubi|criterion|bcore|vudu|fandango|itunes|apple|netflix)[\s._-]+web\b|\b(?:2160p|4k|1080p|720p)[\s._-]+web\b|\bweb[\s._-]+(?:h\.?264|x264|264|avc|h\.?265|x265|265|hevc|av1|ddp|dd5|dd2|ac3|eac3|aac|flac|opus|10bit|dv|hdr)\b/i;
 const RESOLUTION = /\b(2160p|4k|1080p|720p)\b/i;
@@ -532,10 +533,18 @@ export function earliestTheatricalDate(film) {
   return dates.sort()[0] || "";
 }
 
+// Keep current theatrical titles in scope across monthly calendar rollovers.
+export function inTheaters(f, today) {
+  if (!f?.th || f.media === "tv" || f.th > today) return false;
+  const age = dayDiff(today, earliestTheatricalDate(f));
+  return age >= 0 && age <= THEATER_LEAK_DAYS &&
+    ![pvodDateOf(f), f.vod?.date, f.disc?.date].some(d => d && d <= today);
+}
+
 /** Strict Leak check:
  *  1) Clean HD+ torrent strictly before earliest VOD/PVOD date; OR
  *  2) Clean HD+ torrent strictly before physical Disc date (when no VOD date); OR
- *  3) Clean HD+ torrent for a film with no VOD/Disc date yet, strictly BEFORE its earliest global theatrical release date. */
+ *  3) Clean HD+ torrent for a film with no VOD/Disc date yet, before premiere or a confirmed DCP during the theatrical window. */
 export function isFilmLeak(film, today) {
   if (!film || !film.tor || !film.tor.ok) return false;
   const pv = pvodDateOf(film);
@@ -552,6 +561,7 @@ export function isFilmLeak(film, today) {
   }
 
   const earliestTh = earliestTheatricalDate(film);
+  if (inTheaters(film, today) && film.tor.tier === "dcp") return true;
   if (!film.vod && !film.disc && earliestTh && today < earliestTh) {
     return true;
   }
@@ -1191,13 +1201,13 @@ export function matchesTitleYear(releaseName, title, year, altTitle = "") {
   return false;
 }
 
-/** Strictly accepts only HD+ clean digital/disc sources (WEB-DL, WEBRip, BluRay, REMUX); rejects CAM/TS/TC/SCR/PreDVD/bootlegs */
+/** Strictly accepts only HD+ clean movie sources (DCP, WEB-DL, WEBRip, BluRay, REMUX); rejects CAM/TS/TC/SCR/PreDVD/bootlegs */
 export function evalReleaseQuality(releaseName, filmTitle = "", { imdbMatched = false, isTv = false } = {}) {
   if (!releaseName) return null;
   const tail = stripFilmTitle(releaseName, filmTitle);
   if (REJECT_RELEASE.test(tail)) return null;
   if (!isTv && REJECT_MOVIE_TV_EP.test(tail)) return null;
-  const hasSrc = CLEAN_SOURCE.test(tail) || SCENE_WEB.test(tail);
+  const hasSrc = (!isTv && DCP_SOURCE.test(tail)) || CLEAN_SOURCE.test(tail) || SCENE_WEB.test(tail);
   const resM = tail.match(RESOLUTION);
   const isRemux = /\bremux\b/i.test(tail);
   if ((!hasSrc && !imdbMatched) || (!resM && !isRemux)) return null;
@@ -1205,7 +1215,8 @@ export function evalReleaseQuality(releaseName, filmTitle = "", { imdbMatched = 
   const rawRes = resM ? resM[1].toUpperCase() : "1080P";
   const res = rawRes === "4K" ? "2160p" : rawRes.toLowerCase();
   let tier = "vod", label = hasSrc ? "WEB-DL" : "HD", score = res === "2160p" ? 40 : res === "1080p" ? 30 : 20;
-  if (isRemux) { tier = "bluray"; label = "REMUX"; score += 110; }
+  if (!isTv && DCP_SOURCE.test(tail)) { tier = "dcp"; label = "DCP"; score += 2; }
+  else if (isRemux) { tier = "bluray"; label = "REMUX"; score += 110; }
   else if (BLURAY_SRC.test(tail)) { tier = "bluray"; label = "BluRay"; score += 107; }
   else if (/\bweb[\s._-]?rip\b/i.test(tail)) { label = "WEBRip"; score += 3; }
   else if (hasSrc) { score += 5; }
@@ -1219,7 +1230,7 @@ function explainReleaseReject(releaseName, filmTitle = "", { imdbMatched = false
   if (!releaseName) return "empty_title";
   const tail = stripFilmTitle(releaseName, filmTitle);
   if (REJECT_RELEASE.test(tail) || (!isTv && REJECT_MOVIE_TV_EP.test(tail))) return "reject_release_tag";
-  const hasSrc = CLEAN_SOURCE.test(tail) || SCENE_WEB.test(tail);
+  const hasSrc = (!isTv && DCP_SOURCE.test(tail)) || CLEAN_SOURCE.test(tail) || SCENE_WEB.test(tail);
   const resM = tail.match(RESOLUTION);
   const isRemux = /\bremux\b/i.test(tail);
   if (!hasSrc && !imdbMatched) return "no_clean_source";
@@ -1483,9 +1494,30 @@ export async function resolveImdbId(film, fetchJSON) {
   return "";
 }
 
-/** True when any home release date (PVOD, VOD, or Disc) falls within [today - 7d, today + 2d] */
+// Reddit is a discovery signal only. Never trust a post as a tracker hit.
+export function sceneSignals(feed, films, nowMs = Date.now()) {
+  const signals = new Set();
+  const posts = feed?.data?.children;
+  if (!Array.isArray(posts)) return signals;
+  for (const row of posts.slice(0, 100)) {
+    const post = row?.data;
+    const ts = Number(post?.created_utc) * 1000;
+    if (!Number.isFinite(ts) || ts > nowMs || nowMs - ts > 7 * 864e5 ||
+        typeof post.title !== "string" || post.title.length > 300 || post.link_flair_text === "TV") continue;
+    const name = norm(cleanReleasePrefix(post.title));
+    for (const f of films) {
+      if (f.media === "tv" || f.tor?.ok || !f.y || ts <= (Date.parse(f.verTs) || 0)) continue;
+      const title = [f.t, f.ot].find(t => t && name.startsWith(norm(cleanFilmTitle(t)) + " " + f.y + " "));
+      if (title && evalReleaseQuality(post.title, title)) signals.add(f);
+    }
+  }
+  return signals;
+}
+
+/** True during theatrical tracking or when any home release date (PVOD, VOD, or Disc) falls within [today - 7d, today + 2d] */
 export function isInHotWindow(f, today) {
   if (!f || !today) return false;
+  if (inTheaters(f, today)) return true;
   const dates = [pvodDateOf(f), f.vod && f.vod.date, f.disc && f.disc.date]
     .filter((d) => /^\d{4}-\d{2}-\d{2}$/.test(String(d || "")));
   return dates.some((d) => {
@@ -1517,6 +1549,8 @@ export function isDueVerify(f, today, force = false, nowMs = Date.now()) {
     if (isInHotWindow(f, today)) {
       const ts = f.verTs ? Date.parse(f.verTs) : NaN;
       if (!Number.isFinite(ts)) return true;
+      // A delayed Actions start must not skip the following three-hour slot.
+      if (inTheaters(f, today)) return Math.floor(nowMs / HOT_VERIFY_INTERVAL_MS) > Math.floor(ts / HOT_VERIFY_INTERVAL_MS);
       return nowMs - ts >= HOT_VERIFY_INTERVAL_MS;
     }
     return f.verAt < today;
@@ -1527,7 +1561,7 @@ export function isDueVerify(f, today, force = false, nowMs = Date.now()) {
 }
 
 /** Verify clean HD+ torrent availability across JSON APIs + web trackers (IMDb-first with strict Title+Year / original-title fallbacks) */
-export async function verifyTorrent(film, fetchJSON, { fetchText = null, siteState = null } = {}) {
+export async function verifyTorrent(film, fetchJSON, { fetchText = null, siteState = null, dcpOnly = false } = {}) {
   const imdb = film && film.imdb && /^tt\d+$/.test(film.imdb) ? film.imdb : "";
   const titleOnly = cleanFilmTitle(film && film.t);
   const query = `${titleOnly}${film.y ? " " + film.y : ""}`.trim();
@@ -1726,7 +1760,7 @@ export async function verifyTorrent(film, fetchJSON, { fetchText = null, siteSta
     runHtml("1337x", `https://1337x.to/category-search/${encQ}/Movies/1/`, parse1337x),
   ]);
 
-  const hits = groups.flat();
+  const hits = groups.flat().filter(hit => !dcpOnly || hit.tier === "dcp");
   if (!hits.length) return { ok: false, best: "", tier: "", seeds: 0, src: [] };
   hits.sort((a, b) => (b.tier === "bluray" ? 1 : 0) - (a.tier === "bluray" ? 1 : 0) || b.score - a.score || b.seeds - a.seeds);
   return {
@@ -2092,14 +2126,15 @@ export async function verifyFilm(film, fetchJSON, { today, nowIso = "", osKey = 
   }
 
   const earliestTh = earliestTheatricalDate(film);
-  const eligibleForTor = hasHomeRelease(film) || Boolean(earliestTh && today < earliestTh);
+  const dcpOnly = !hasHomeRelease(film) && inTheaters(film, today);
+  const eligibleForTor = dcpOnly || hasHomeRelease(film) || Boolean(earliestTh && today < earliestTh);
   const [torRes, subRes] = await Promise.all([
-    eligibleForTor ? verifyTorrent(film, fetchJSON, { fetchText, siteState }) : Promise.resolve({ ok: false, best: "", tier: "", seeds: 0, src: [] }),
+    eligibleForTor ? verifyTorrent(film, fetchJSON, { fetchText, siteState, dcpOnly }) : Promise.resolve({ ok: false, best: "", tier: "", seeds: 0, src: [] }),
     verifySubtitles(film, fetchJSON, { osKey, subdlKey, wyzieKey }),
   ]);
 
   const sameRev = film.verRev === VERIFY_REV;
-  const prevTor = sameRev && eligibleForTor && film.tor ? film.tor : {};
+  const prevTor = sameRev && eligibleForTor && film.tor && (!dcpOnly || film.tor.tier === "dcp") ? film.tor : {};
   const prevSub = sameRev && film.sub ? film.sub : {};
   const mergedTor = mergeTorrentUpgrade(prevTor, torRes, { eligible: eligibleForTor });
   const torOk = mergedTor.ok;
@@ -2170,6 +2205,7 @@ export function releaseScope(releases, series, today) {
     if (shows.has(id(f)) || !f.t || !f.y) return false;
     const matches = rows.filter(r => keyOf(r.t, r.y) === keyOf(f.t, f.y));
     if (id(f) && rows.some(r => id(r) === id(f))) return true;
+    if (!matches.length && f.kept && f.src === "releases" && /^tt\d+$/.test(id(f)) && inTheaters(f, today)) return true;
     return matches.length > 0 && matches.every(r => !id(r) || !id(f))
       && new Set(matches.map(id).filter(Boolean)).size <= 1;
   }

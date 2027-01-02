@@ -705,7 +705,36 @@ try {
   );
 }
 
-// verifyFilm() skips torrent verification for already-in-theaters films without VOD/Disc, but tracks pre-theatrical leaks
+// Verify in-theater titles for DCP and keep pre-premiere checks.
+// Theatrical DCP detection across a calendar rollover, with no VOD or disc date.
+{
+  const name = "Avengers.Doomsday.2026.2160p.DCP.SDR.AC3.H265-AOC";
+  const date = "2027-01-02", now = Date.parse(date + "T06:17:00Z");
+  const film = { t: "Avengers: Doomsday", y: 2026, imdb: "tt21357150", th: "2026-12-18",
+    firstRel: "2026-12-16", kept: 1, src: "releases", verRev: H.VERIFY_REV,
+    verAt: date, verTs: date + "T03:23:00Z", tor: { ok: false } };
+  const scope = H.releaseScope({}, [], date);
+  ok(scope.includes(film) && !scope.includes({...film, imdb:""}) &&
+    !H.releaseScope({thr:[{...film, date:film.th, imdb:"tt123"}]}, [], date).includes(film) &&
+    !H.inTheaters(film, "2027-01-31"), "Retained theatrical films require an IMDb identity, no conflict and a current 45-day window");
+  ok(H.isDueVerify(film, date, false, now) && !H.isDueVerify(film, date, false, now - 3600000),
+    "A late run does not skip the next theatrical verification slot");
+  const post = title => ({data:{title, created_utc: now/1000 - 60}});
+  const signals = (...names) => H.sceneSignals({data:{children:names.map(post)}}, [film], now);
+  ok(signals(name).has(film) && !film.tor.ok && !H.sceneSignals(null,[film]).size &&
+    !signals(name.replace("2026","2025"), name.replace("DCP","TS"), name.replace("Doomsday","Other")).size,
+    "SceneReleases prioritizes matching posts without verifying them");
+  ok(H.evalReleaseQuality(name,film.t)?.quality === "2160p DCP" &&
+    ["CAM","TS","SCR","TELESYNC","HDTC","Trailer","Sample"].every(tag =>
+      !H.evalReleaseQuality(name.replace("DCP", "DCP."+tag), film.t, {imdbMatched:true})),
+    "DCP cannot override disallowed release tags");
+  const tracker = title => async url => url.includes("apibay") ? [{name:title, imdb:film.imdb, seeders:2}] : null;
+  await H.verifyFilm(film, tracker(name.replace("DCP","WEB-DL")), {today:date});
+  ok(!film.tor.ok, "An ordinary WEB listing alone cannot verify a theater-only film");
+  await H.verifyFilm(film, tracker(name), {today:date});
+  ok(film.tor.ok && film.tor.best === "2160p DCP" && film.tor.leak && !film.vod && !film.disc &&
+    !H.isFilmLeak({...film, pvod:date},date), "Tracker DCP confirms a leak without creating a home release date");
+}
 {
   let calledOpen = false;
   const thOpen = { k: "avengers doomsday|2026", t: "Avengers: Doomsday", y: 2026, imdb: "tt21357150", th: "2026-12-01" };
@@ -714,10 +743,10 @@ try {
   const thFuture = { k: "future premiere|2026", t: "Future Premiere", y: 2026, imdb: "tt21359999", rel: "2026-12-30", th: "2027-01-15" };
   await H.verifyFilm(thFuture, async (u) => { if (u.includes("knaben") || u.includes("apibay")) calledPre = true; return null; }, { today });
   ok(
-    !calledOpen && !thOpen.tor.ok && !thOpen.tor.leak
+    calledOpen && !thOpen.tor.ok && !thOpen.tor.leak
       && calledPre
       && H.earliestTheatricalDate(thFuture) === "2026-12-30",
-    "verifyFilm() skips already-in-theaters films without VOD/Disc, tracks pre-theatrical leaks before earliest global release date"
+    "verifyFilm() checks already-in-theaters films without VOD/Disc, tracks pre-theatrical leaks before earliest global release date"
   );
 }
 

@@ -30,6 +30,7 @@ import {
   computeSvodExcl,
   isInHotWindow,
   verifyPriority,
+  sceneSignals,
   isDueVerify,
   isFilmLeak,
   isCfOrBlockHtml,
@@ -393,10 +394,15 @@ if (runVerify) {
   const osKey = process.env.OPENSUBTITLES_API_KEY || "";
   const subdlKey = process.env.SUBDL_API_KEY || "";
   const wyzieKey = process.env.WYZIE_API_KEY || "";
-  const dueVerify = films
-    .filter(scope.includes)
-    .filter((f) => isDueVerify(f, today, forceVerify))
-    .sort((a, b) => verifyPriority(a, today) - verifyPriority(b, today))
+  const candidates = films.filter(scope.includes);
+  const feed = process.env.HV_ROOT ? null : await fetchJSON("https://www.reddit.com/r/SceneReleases/new.json?limit=100&raw_json=1");
+  const signals = sceneSignals(feed, candidates);
+  verifyStats.sceneReleases = { ok: Array.isArray(feed?.data?.children), matched: signals.size };
+  console.log("SceneReleases", verifyStats.sceneReleases);
+  const priority = f => signals.has(f) ? -1 : verifyPriority(f, today);
+  const dueVerify = candidates
+    .filter((f) => signals.has(f) || isDueVerify(f, today, forceVerify))
+    .sort((a, b) => priority(a) - priority(b))
     .slice(0, maxVerify);
 
   let idx = 0;
