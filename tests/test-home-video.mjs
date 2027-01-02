@@ -721,6 +721,9 @@ try {
     "A late run does not skip the next theatrical verification slot");
   const post = title => ({data:{title, created_utc: now/1000 - 60}});
   const signals = (...names) => H.sceneSignals({data:{children:names.map(post)}}, [film], now);
+  const listing = `<shreddit-post created-timestamp="2027-01-02T06:16:00Z" post-title="${name}" permalink="/r/SceneReleases/comments/example/"></shreddit-post>`;
+  ok(H.sceneSignals(H.sceneListing(listing),[film],now).has(film) &&
+    !H.sceneListing(listing.replace("SceneReleases","Other")), "Only posts from the requested subreddit supply listing signals");
   const atom = H.sceneAtom(`<feed><title>SceneReleases</title><entry><published>2027-01-02T06:16:00Z</published><title>${name}</title></entry></feed>`);
   ok(H.sceneSignals(atom, [film], now).has(film) && !H.sceneAtom("<html>Unavailable</html>"),
     "Public Atom fallback supplies the same signal and ignores non-feed responses");

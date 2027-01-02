@@ -1510,6 +1510,22 @@ export function sceneAtom(xml) {
   return children.length ? { data: { children } } : null;
 }
 
+// The public listing also exposes titles and timestamps on individual post elements.
+export function sceneListing(html) {
+  if (typeof html !== "string") return null;
+  const children = [];
+  for (const [tag] of html.matchAll(/<shreddit-post\b[^>]*>/gi)) {
+    const title = tag.match(/\spost-title="([^"]+)"/i)?.[1];
+    const created = tag.match(/\screated-timestamp="([^"]+)"/i)?.[1];
+    if (!/\s(?:subreddit-prefixed-name="r\/SceneReleases"|permalink="\/r\/SceneReleases\/comments\/)/i.test(tag)) continue;
+    if (title && Number.isFinite(Date.parse(created))) {
+      children.push({ data: { title: decodeEntities(title.trim()), created_utc: Date.parse(created) / 1000 } });
+    }
+    if (children.length >= 100) break;
+  }
+  return children.length ? { data: { children } } : null;
+}
+
 // Reddit is a discovery signal only. Never trust a post as a tracker hit.
 export function sceneSignals(feed, films, nowMs = Date.now()) {
   const signals = new Set();

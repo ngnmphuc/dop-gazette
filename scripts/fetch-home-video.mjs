@@ -32,6 +32,7 @@ import {
   verifyPriority,
   sceneSignals,
   sceneAtom,
+  sceneListing,
   isDueVerify,
   isFilmLeak,
   isCfOrBlockHtml,
@@ -403,6 +404,12 @@ if (runVerify) {
     source = "atom";
     feed = rss.ok ? sceneAtom(rss.text) : null;
     if (!feed) console.log("SceneReleases Atom unavailable", rss.status);
+  }
+  if (!process.env.HV_ROOT && !feed) {
+    const page = await fetchText("https://www.reddit.com/r/SceneReleases/new/");
+    source = "listing";
+    feed = page.ok ? sceneListing(page.text) : null;
+    if (!feed) console.log("SceneReleases listing unavailable", page.status);
   }
   const signals = sceneSignals(feed, candidates);
   verifyStats.sceneReleases = { source, ok: Array.isArray(feed?.data?.children), matched: signals.size };
