@@ -4,7 +4,7 @@
 // web trackers, and EN/VI subtitle verification by IMDb ID.
 
 import { toUSD } from "../../js/money.js";
-import { wikiPoster } from "./util.mjs";
+import { decodeEntities, wikiPoster } from "./util.mjs";
 
 export const RETAIN_DAYS = 365;
 export const PRE_RELEASE_DAYS = 30;
@@ -1492,6 +1492,22 @@ export async function resolveImdbId(film, fetchJSON) {
     if (id && /^tt\d+$/.test(id) && (!y || !ry || Math.abs(ry - y) <= 1)) return id;
   }
   return "";
+}
+
+// Normalize public Atom entries to the same minimal fields as Reddit JSON.
+export function sceneAtom(xml) {
+  if (typeof xml !== "string" || !/<feed\b/i.test(xml)) return null;
+  const children = [];
+  for (const [, entry] of xml.matchAll(/<entry\b[^>]*>([\s\S]*?)<\/entry>/gi)) {
+    const title = entry.match(/<title\b[^>]*>([^<]+)<\/title>/i)?.[1];
+    const published = entry.match(/<published>([^<]+)<\/published>/i)?.[1] ||
+      entry.match(/<updated>([^<]+)<\/updated>/i)?.[1];
+    if (title && Number.isFinite(Date.parse(published))) {
+      children.push({ data: { title: decodeEntities(title.trim()), created_utc: Date.parse(published) / 1000 } });
+    }
+    if (children.length >= 100) break;
+  }
+  return children.length ? { data: { children } } : null;
 }
 
 // Reddit is a discovery signal only. Never trust a post as a tracker hit.

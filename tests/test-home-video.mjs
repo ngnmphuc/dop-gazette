@@ -721,6 +721,9 @@ try {
     "A late run does not skip the next theatrical verification slot");
   const post = title => ({data:{title, created_utc: now/1000 - 60}});
   const signals = (...names) => H.sceneSignals({data:{children:names.map(post)}}, [film], now);
+  const atom = H.sceneAtom(`<feed><title>SceneReleases</title><entry><published>2027-01-02T06:16:00Z</published><title>${name}</title></entry></feed>`);
+  ok(H.sceneSignals(atom, [film], now).has(film) && !H.sceneAtom("<html>Unavailable</html>"),
+    "Public Atom fallback supplies the same signal and ignores non-feed responses");
   ok(signals(name).has(film) && !film.tor.ok && !H.sceneSignals(null,[film]).size &&
     !signals(name.replace("2026","2025"), name.replace("DCP","TS"), name.replace("Doomsday","Other")).size,
     "SceneReleases prioritizes matching posts without verifying them");

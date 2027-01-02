@@ -31,6 +31,7 @@ import {
   isInHotWindow,
   verifyPriority,
   sceneSignals,
+  sceneAtom,
   isDueVerify,
   isFilmLeak,
   isCfOrBlockHtml,
@@ -395,9 +396,16 @@ if (runVerify) {
   const subdlKey = process.env.SUBDL_API_KEY || "";
   const wyzieKey = process.env.WYZIE_API_KEY || "";
   const candidates = films.filter(scope.includes);
-  const feed = process.env.HV_ROOT ? null : await fetchJSON("https://www.reddit.com/r/SceneReleases/new.json?limit=100&raw_json=1");
+  let feed = process.env.HV_ROOT ? null : await fetchJSON("https://www.reddit.com/r/SceneReleases/new.json?limit=100&raw_json=1");
+  let source = "json";
+  if (!process.env.HV_ROOT && !Array.isArray(feed?.data?.children)) {
+    const rss = await fetchText("https://www.reddit.com/r/SceneReleases/new/.rss?limit=100");
+    source = "atom";
+    feed = rss.ok ? sceneAtom(rss.text) : null;
+    if (!feed) console.log("SceneReleases Atom unavailable", rss.status);
+  }
   const signals = sceneSignals(feed, candidates);
-  verifyStats.sceneReleases = { ok: Array.isArray(feed?.data?.children), matched: signals.size };
+  verifyStats.sceneReleases = { source, ok: Array.isArray(feed?.data?.children), matched: signals.size };
   console.log("SceneReleases", verifyStats.sceneReleases);
   const priority = f => signals.has(f) ? -1 : verifyPriority(f, today);
   const dueVerify = candidates
