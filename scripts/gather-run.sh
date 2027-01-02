@@ -17,7 +17,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-DATA_PATHS=(data/feed data/film data/festivals.json data/festivals-cache.json data/live.json data/live-eval.json data/releases.json data/releases-cache.json data/film-metadata.json data/camera-lens.json data/books.json data/books-state.json data/screenplays.json data/screenplays-cache.json data/dop-profiles.json data/dop-profiles-state.json data/dop-words.json data/home-video.json data/tv.json data/trailers.json data/techniques-auto.json data/media-summaries.json data/media-transcripts data/reader-cache.json data/ai-cache-curation.json data/ai-cache-search.json data/ai-cache-reader.json data/ai-cache-media.json data/ai-cache-backfill.json data/ai-cache-enrich.json data/ai-cache-awards.json data/ai-cache-techniques.json)  # books*, screenplays*, dop-profiles*, media-*: carried over here
+DATA_PATHS=(data/feed data/film data/festivals.json data/festivals-cache.json data/live.json data/live-eval.json data/releases.json data/releases-cache.json data/film-metadata.json data/camera-lens.json data/books.json data/books-state.json data/screenplays.json data/screenplays-cache.json data/dop-profiles.json data/dop-profiles-state.json data/dop-words.json data/home-video.json data/tv.json data/trailers.json data/techniques-auto.json data/article-summaries.json data/media-summaries.json data/media-transcripts data/reader-cache.json data/ai-cache-curation.json data/ai-cache-search.json data/ai-cache-reader.json data/ai-cache-media.json data/ai-cache-backfill.json data/ai-cache-enrich.json data/ai-cache-awards.json data/ai-cache-techniques.json)  # books*, screenplays*, dop-profiles*, media-*: carried over here
 # What a reader sees (SITE_PATHS, CODE_PATHS) and its fingerprint (site_fp): scripts/site-paths.sh
 source scripts/site-paths.sh
 TMP="${RUNNER_TEMP:-/tmp}"
@@ -198,6 +198,9 @@ fi
 # Reader copies of pages the live reader cannot open: plain extraction, no key needed. Search words are written inside the
 # news and techniques passes (27 Dec 2026), so no separate sweep runs here.
 if [ "$RUN_MODE" = "full" ] && [ -z "${GATHER_CMD:-}" ]; then
+  if [ -n "${GEMINI_API_KEY:-}" ]; then
+    timeout 90 node scripts/summarize-articles.mjs || echo "::warning::Article summaries interrupted; keeping saved summaries"
+  fi
   timeout 90 node scripts/reader-fallback-gemini.mjs || echo "::warning::Reader fallback skipped/failed; keeping prior cache intact"
 fi
 

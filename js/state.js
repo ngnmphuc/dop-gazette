@@ -332,6 +332,15 @@ function homeBlocks(on){
 }
 function showLoadError(msg,partial){$("errRetry").textContent="Retry";$("errHead").textContent=partial?"Some data could not be loaded.":"The news could not be loaded.";$("errMsg").textContent=msg;$("errWrap").hidden=false;if(!D.flatest.length)homeBlocks(false)}
 function hideLoadError(){$("errWrap").hidden=true;homeBlocks(true)}
+function loadArticleSummaries(){
+  return getJSON("article-summaries.json").then(function(data){
+    var index=new Map();
+    Object.values(data.items||{}).forEach(function(item){
+      if(item&&safeUrl(item.u)&&typeof item.summary==="string"&&item.summary.trim())index.set(item.u.trim(),item.summary.trim());
+    });
+    D.articleSummaries=index;
+  });
+}
 function loadAll(){
   var timer=setTimeout(function(){if(!loaded){conn="off";refresh();showLoadError("The server is taking too long to answer. Check your connection and try again.")}},10000);
   if(/^#?(festivals|awards-festivals|films|trending-films|festival-|awards|search|topic-|dop-)/.test(location.hash||""))ensureFest();
@@ -339,7 +348,7 @@ function loadAll(){
   loadLive();
   // Home depends on these three auxiliary files as well as the core feed. Resolve them together before the
   // first populated render; otherwise Film News/off-front corrections arrive later and replace the whole lead grid.
-  var aux=settle([getJSON("feed/topics.json"),getJSON("feed/offfront.json"),loadFilm(),ensureFest(),loadTV()]);
+  var aux=settle([getJSON("feed/topics.json"),getJSON("feed/offfront.json"),loadFilm(),ensureFest(),loadTV(),loadArticleSummaries()]);
   var core=settle([getJSON("feed/index.json"),getJSON("feed/latest.json"),getJSON("watchlist.json")]);
   return Promise.all([core,aux]).then(function(pair){
     var r=pair[0],a=pair[1];
@@ -386,7 +395,7 @@ function applyUpdate(){
     if(today&&D.fdays[today])delete D.fdays[today];
     if(D.fstate!==null)scopeReq=false;
     if(D.fruns!==null)logReq=false;
-    return settle([getJSON("feed/latest.json"),getJSON("watchlist.json"),getJSON("festivals.json"),getJSON("film/latest.json")]).then(function(r){
+    return settle([getJSON("feed/latest.json"),getJSON("watchlist.json"),getJSON("festivals.json"),getJSON("film/latest.json"),loadArticleSummaries()]).then(function(r){
       if(r[1].ok)D.wl=r[1].v;
       if(r[3].ok)applyFilm(r[3].v);
       if(r[2].ok&&r[2].v&&Array.isArray(r[2].v.festivals))D.fest=r[2].v;

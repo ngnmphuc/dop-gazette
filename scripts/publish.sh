@@ -37,6 +37,7 @@ rm -f "$SITE/data/screenplays-cache.json" "$SITE/data/screenplays-pdf.json"
 [ -f "$SITE/data/film/index.json" ] || { mkdir -p "$SITE/data/film"; echo '{"v":1,"updatedAt":null,"keepDays":365,"total":0,"days":[]}' > "$SITE/data/film/index.json"; }
 # Wave 2 Gemini data files: empty stubs until the first scheduled Gemini runs populate them (prevents 404s in browser)
 [ -f "$SITE/data/media-summaries.json" ] || echo '{"v":1,"updatedAt":null,"items":{}}' > "$SITE/data/media-summaries.json"
+[ -f "$SITE/data/article-summaries.json" ] || echo '{"v":1,"items":{}}' > "$SITE/data/article-summaries.json"
 [ -f "$SITE/data/reader-cache.json" ] || echo '{"v":1,"updatedAt":null,"items":{}}' > "$SITE/data/reader-cache.json"
 [ -f "$SITE/data/feed/search/keywords.json" ] || { mkdir -p "$SITE/data/feed/search"; echo '{"v":1,"updatedAt":null,"articles":{},"techniques":{}}' > "$SITE/data/feed/search/keywords.json"; }
 # Fingerprint of the data published (see scripts/site-paths.sh)

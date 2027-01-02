@@ -1389,6 +1389,8 @@ li.fcard[data-st="now"] .ein{color:var(--tally);font-weight:600}
 @media (max-width:559px){.sect .tabs{gap:0 16px}.sect .tabs .pill{padding:9px 0}}
 /* Collapsible Key Takeaways & Transcript panels on Videos, Podcasts, and Reader (Wave 2) */
 .msum{margin-top:8px;max-width:100%}
+.article-summary .msum-body{white-space:pre-line}
+.rd .article-summary .msum-body{font-size:1em;line-height:1.6}
 .msum-btn{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border:1px solid var(--line);border-radius:var(--r-2);background:var(--bg2);color:var(--head);font:600 12px/1.4 var(--f-body);cursor:pointer;list-style:none}
 .msum-btn::-webkit-details-marker{display:none}
 .msum-btn::before{content:"▸";font-size:10px;color:var(--brand)}

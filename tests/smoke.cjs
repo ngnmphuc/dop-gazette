@@ -999,6 +999,16 @@ server.listen(0, async () => {
     const tidAll = JSON.parse(fs.readFileSync(path.join(ROOT, "data/feed/latest.json"), "utf8")).filter((x) => (!x.m || x.m === "t") && !/youtube|youtu\.be|vimeo/.test(x.u));
     const tid = (tidAll.find((x) => !offF.has(x.id)) || tidAll[0])?.id;
     if (tid) {
+      const reader = await ctx.newPage(); watch(reader);
+      const story = tidAll.find(x => x.id === tid);
+      const prose = "The crew used reflected light to soften the shadows. <b>Natural light</b> shaped the scene.";
+      await reader.route(/\/data\/article-summaries\.json/, route => route.fulfill({json: {items: { [tid]: {u: story.u, summary: prose} }}}));
+      await reader.goto(base + "#read-" + tid, {waitUntil:"domcontentloaded"});
+      const panel = reader.locator("#readBox .rd > details.article-summary");
+      await panel.locator("summary").click();
+      check(await panel.locator(".msum-body").isVisible() && await panel.locator(".msum-body").textContent() === prose &&
+        await panel.locator("b").count() === 0, "Summaries: expand Gemini prose as plain text independently of full-text access");
+      await reader.close();
       await go("read-" + tid, 1000);
       await p.waitForSelector("#rdBody .rd-text, #rdBody .rd-card", { timeout: 20000 }).catch(() => {});
       check(await p.evaluate(() => !!document.querySelector("#rdBody .rd-text, #rdBody .rd-card a[href^='http']")), "a text story shows its text or the fallback card with the original link");

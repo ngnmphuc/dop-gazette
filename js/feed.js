@@ -69,11 +69,17 @@ var TKICK={production:["Production","tv-production"],craft:["Craft & BTS","tv-cr
 function kick(x){if(x.m==="a"||x.k==="Podcast")return null;if(isTv(x)){var tk=tvCine(x)?CTKICK[verdict(x).pillar]||["Cinematography","tv"]:TKICK[tvTopic(x)];return tk?[tk[0],tk[1],1]:null}if(x.fz&&!inCine(x))return FKICK[filmTopic(x)]||null;var v=verdict(x);return v.keep?v.topic==="projects"?FKICK.production:KICK[v.pillar]||null:null}
 function kickTxt(x){var k=kick(x);return k?k[0]+(x.m==="v"?" · Video":""):kindTxt(x)}
 function kickHref(x){var k=kick(x);return k?"#home-"+k[1]:catHref(catOfItem(x))}
+function articleSummaryHTML(x){
+  if((x.m&&x.m!=="t")||!D.articleSummaries)return"";
+  var summary=D.articleSummaries.get(safeUrl(x.u).trim());
+  if(!summary)return"";
+  return '<details class="msum article-summary"><summary class="msum-btn">Summaries <span class="msum-src">Gemini</span></summary><div class="msum-body" lang="en">'+esc(summary)+'</div></details>';
+}
 function metaHTML(x,opt){
   opt=opt||{};
   var t=ft(x),film=!!x.fz&&!inCine(x);
   var names=(x.n||[]).slice(0,3).map(function(n){return'<a class="nm" href="#dop-'+slug(n)+'">'+esc(n)+"</a>"}).join(", ");
-  return'<div class="meta"><a class="k" href="'+(film&&!kick(x)?"#home-news":kickHref(x))+'">'+(kick(x)&&kick(x)[2]?'<span class="fzp">TV Series · </span>':film?'<span class="fzp">Film News · </span>':"")+esc(kickTxt(x))+"</a>"+srcA(x)+(fmtTag(x)&&x.m!=="v"&&x.m!=="a"?'<span class="fmt">'+fmtTag(x)+"</span>":"")+(t?'<time datetime="'+new Date(t).toISOString()+'" title="'+esc((ts(x.p)?"Published ":"Collected ")+utcStamp(t)+(x.pd==="url"?" (date from the article's URL)":ts(x.p)?"":" (publication date unknown)"))+'">'+esc(timeShort(t))+"</time>":"")+(x.du&&x.m==="a"&&!opt.pic?"<span>"+esc(x.du)+"</span>":"")+(x.te?'<span title="'+esc("Original: "+x.t)+'">Translated from '+esc(LANG[x.tr]||LANG[x.l]||x.tr||x.l)+"</span>":x.l&&x.l!=="en"?"<span>"+esc(LANG[x.l]||x.l)+"</span>":"")+(x.old?"<span>Older story</span>":"")+(!ts(x.p)&&x.nd?'<span title="The source gave no publication date; the time shown is when it was collected">Date unknown</span>':"")+(names?"<span>"+names+"</span>":"")+xfmtHTML(x)+"</div>";
+  return'<div class="meta"><a class="k" href="'+(film&&!kick(x)?"#home-news":kickHref(x))+'">'+(kick(x)&&kick(x)[2]?'<span class="fzp">TV Series · </span>':film?'<span class="fzp">Film News · </span>':"")+esc(kickTxt(x))+"</a>"+srcA(x)+(fmtTag(x)&&x.m!=="v"&&x.m!=="a"?'<span class="fmt">'+fmtTag(x)+"</span>":"")+(t?'<time datetime="'+new Date(t).toISOString()+'" title="'+esc((ts(x.p)?"Published ":"Collected ")+utcStamp(t)+(x.pd==="url"?" (date from the article's URL)":ts(x.p)?"":" (publication date unknown)"))+'">'+esc(timeShort(t))+"</time>":"")+(x.du&&x.m==="a"&&!opt.pic?"<span>"+esc(x.du)+"</span>":"")+(x.te?'<span title="'+esc("Original: "+x.t)+'">Translated from '+esc(LANG[x.tr]||LANG[x.l]||x.tr||x.l)+"</span>":x.l&&x.l!=="en"?"<span>"+esc(LANG[x.l]||x.l)+"</span>":"")+(x.old?"<span>Older story</span>":"")+(!ts(x.p)&&x.nd?'<span title="The source gave no publication date; the time shown is when it was collected">Date unknown</span>':"")+(names?"<span>"+names+"</span>":"")+xfmtHTML(x)+"</div>"+articleSummaryHTML(x);
 }
 function heroHTML(x){var p=pic(x,true);return'<article class="it hero'+(p?"":" noimg")+arrive(x.id)+'">'+p+"<div><h2>"+titleA(x)+"</h2>"+origHTML(x)+(tx(x)?'<p class="x">'+esc(tx(x))+"</p>":"")+metaHTML(x,{pic:!!p})+"</div></article>"}
 function subHTML(x){var p=pic(x);return'<article class="it sub'+(p?"":" noimg")+arrive(x.id)+'">'+p+"<div><h3>"+titleA(x)+"</h3>"+metaHTML(x,{pic:!!p,noSave:true})+"</div></article>"}
